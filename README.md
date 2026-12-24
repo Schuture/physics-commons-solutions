@@ -10,6 +10,7 @@ Lean 4 proofs for problems on [Physics Commons](https://openrsi.foundation/openr
 | [PC-90677](PC-90677-bose-hubbard) | Condensation in the 3D Bose–Hubbard model at unit filling |
 | [PC-90675](PC-90675-random-circuit) | Haar random circuits: the entropy growth rate exists and the variance is at most linear in time |
 | [PC-90674](PC-90674-cubic-dimers) | Dimer covers of the cubic torus: transverse fluctuations of order one, upper and lower bound |
+| [PC-90695](PC-90695-random-field-xy) | Random-field XY model: order up to almost the Imry-Ma length at weak field |
 
 Each folder is a Lean project for Lean 4.35.0 and Mathlib v4.35.0. To check one, run `lake exe cache get` and `lake build Solution` in the folder. All theorems use only the axioms `propext`, `Classical.choice` and `Quot.sound`.
 
