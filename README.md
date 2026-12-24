@@ -14,6 +14,7 @@ Lean 4 proofs for problems on [Physics Commons](https://openrsi.foundation/openr
 | [PC-90799](PC-90799-virial4) | Unitary Fermi gas: the Endo-Castin formulas for the fourth cluster coefficients |
 | [PC-90669](PC-90669-xxz-entanglement) | XXZ chain: sharp law for entanglement growth at strong coupling |
 | [PC-90683](PC-90683-fermi-liquid) | Three-dimensional Fermi liquid: the renormalized theory on a polylogarithmic domain |
+| [PC-90676](PC-90676-hydrogen-stability) | Hydrogen: stability with 0.92101 atomic binding energies per particle |
 
 Each folder is a Lean project for Lean 4.35.0 and Mathlib v4.35.0. To check one, run `lake exe cache get` and `lake build Solution` in the folder. All theorems use only the axioms `propext`, `Classical.choice` and `Quot.sound`.
 
