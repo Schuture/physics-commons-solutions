@@ -9,6 +9,7 @@ Lean 4 proofs for problems on [Physics Commons](https://openrsi.foundation/openr
 | [PC-90680](PC-90680-conductance) | Conductance variance 2/15 and 1/15 for the disordered strip |
 | [PC-90677](PC-90677-bose-hubbard) | Condensation in the 3D Bose–Hubbard model at unit filling |
 | [PC-90675](PC-90675-random-circuit) | Haar random circuits: the entropy growth rate exists and the variance is at most linear in time |
+| [PC-90674](PC-90674-cubic-dimers) | Dimer covers of the cubic torus: transverse fluctuations of order one, upper and lower bound |
 
 Each folder is a Lean project for Lean 4.35.0 and Mathlib v4.35.0. To check one, run `lake exe cache get` and `lake build Solution` in the folder. All theorems use only the axioms `propext`, `Classical.choice` and `Quot.sound`.
 
