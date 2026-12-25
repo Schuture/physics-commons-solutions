@@ -1,0 +1,74 @@
+=== 1. Rectangular 2-tori T^2 (Lx x Ly) ===
+  T^2(1,1): H^0=Z, H^1=Z^3, H^2=Z^2  [GSD=1]
+  T^2(1,3): H^0=Z, H^1=Z^3 + Z_3, H^2=Z^2  [GSD=1]
+  T^2(2,2): H^0=Z, H^1=Z^3 + Z_2 + Z_2, H^2=Z^2 + Z_2  [GSD=2]
+  T^2(2,3): H^0=Z, H^1=Z^3 + Z_6, H^2=Z^2  [GSD=1]
+  T^2(2,4): H^0=Z, H^1=Z^3 + Z_2 + Z_4, H^2=Z^2 + Z_2  [GSD=2]
+  T^2(3,3): H^0=Z, H^1=Z^3 + Z_3 + Z_3, H^2=Z^2 + Z_3  [GSD=3]
+  T^2(3,4): H^0=Z, H^1=Z^3 + Z_12, H^2=Z^2  [GSD=1]
+  T^2(3,6): H^0=Z, H^1=Z^3 + Z_3 + Z_6, H^2=Z^2 + Z_3  [GSD=3]
+  T^2(4,4): H^0=Z, H^1=Z^3 + Z_4 + Z_4, H^2=Z^2 + Z_4  [GSD=4]
+  T^2(4,6): H^0=Z, H^1=Z^3 + Z_2 + Z_12, H^2=Z^2 + Z_2  [GSD=2]
+  T^2(5,5): H^0=Z, H^1=Z^3 + Z_5 + Z_5, H^2=Z^2 + Z_5  [GSD=5]
+  T^2(6,6): H^0=Z, H^1=Z^3 + Z_6 + Z_6, H^2=Z^2 + Z_6  [GSD=6]
+
+=== 2. Mapping-cone quasi-isomorphism check (T^2) ===
+  T^2(2,3): iota chain map, H(M)=H(C_Villain)=H(Aff_Lambda*), homotopy s verified OK
+  T^2(2,4): iota chain map, H(M)=H(C_Villain)=H(Aff_Lambda*), homotopy s verified OK
+  T^2(3,6): iota chain map, H(M)=H(C_Villain)=H(Aff_Lambda*), homotopy s verified OK
+  T^2(4,4): iota chain map, H(M)=H(C_Villain)=H(Aff_Lambda*), homotopy s verified OK
+
+=== 3. Slanted 2-tori Z^2 / (Z v1 + Z v2) ===
+  (3, 0), (1, -1) (SNF=[1, 3]): H^1=Z^3 + Z_3, H^2=Z^2  [GSD=1]
+  (4, 0), (1, -1) (SNF=[1, 4]): H^1=Z^3 + Z_4, H^2=Z^2  [GSD=1]
+  (6, 0), (1, -1) (SNF=[1, 6]): H^1=Z^3 + Z_6, H^2=Z^2  [GSD=1]
+  (4, 0), (2, 2) (SNF=[2, 4]): H^1=Z^3 + Z_2 + Z_4, H^2=Z^2 + Z_2  [GSD=2]
+  (4, 2), (0, 3) (SNF=[1, 12]): H^1=Z^3 + Z_12, H^2=Z^2  [GSD=1]
+  (6, 0), (2, 4) (SNF=[2, 12]): H^1=Z^3 + Z_2 + Z_12, H^2=Z^2 + Z_2  [GSD=2]
+  (6, 3), (0, 6) (SNF=[3, 12]): H^1=Z^3 + Z_3 + Z_12, H^2=Z^2 + Z_3  [GSD=3]
+
+=== 4. Klein bottles K(Lx, Ly) (site-centered shift_y=0 and bond-centered shift_y=1) ===
+  [site-centered]
+    K(2,2): H^0=Z, H^1=Z^2 + Z_2 + Z_2, H^2=Z + Z_2 + Z_2  [GSD=4]
+    K(2,3): H^0=Z, H^1=Z^2 + Z_2, H^2=Z + Z_2  [GSD=2]
+    K(2,4): H^0=Z, H^1=Z^2 + Z_2 + Z_2, H^2=Z + Z_2 + Z_2  [GSD=4]
+    K(3,3): H^0=Z, H^1=Z^2 + Z_3, H^2=Z + Z_2  [GSD=2]
+    K(3,4): H^0=Z, H^1=Z^2 + Z_6, H^2=Z + Z_4  [GSD=4]
+    K(4,4): H^0=Z, H^1=Z^2 + Z_2 + Z_4, H^2=Z + Z_2 + Z_2  [GSD=4]
+    K(4,6): H^0=Z, H^1=Z^2 + Z_2 + Z_4, H^2=Z + Z_2 + Z_2  [GSD=4]
+  [bond-centered]
+    K(2,2): H^0=Z, H^1=Z^2 + Z_4, H^2=Z + Z_2  [GSD=2]
+    K(2,3): H^0=Z, H^1=Z^2 + Z_2, H^2=Z + Z_2  [GSD=2]
+    K(2,4): H^0=Z, H^1=Z^2 + Z_4, H^2=Z + Z_2  [GSD=2]
+    K(3,3): H^0=Z, H^1=Z^2 + Z_3, H^2=Z + Z_2  [GSD=2]
+    K(3,4): H^0=Z, H^1=Z^2 + Z_6, H^2=Z + Z_2  [GSD=2]
+    K(4,4): H^0=Z, H^1=Z^2 + Z_8, H^2=Z + Z_2  [GSD=2]
+    K(4,6): H^0=Z, H^1=Z^2 + Z_8, H^2=Z + Z_2  [GSD=2]
+
+=== 5. 3-tori T^3 (Lx x Ly x Lz) ===
+  T^3(1,2,3): H^1=Z^6 + Z_6, H^2=Z^8, H^3=Z^3  [GSD=1]
+  T^3(2,2,2): H^1=Z^6 + Z_2 + Z_2 + Z_2, H^2=Z^8 + Z_2 + Z_2 + Z_2, H^3=Z^3 + Z_2  [GSD=8]
+  T^3(2,2,3): H^1=Z^6 + Z_2 + Z_6, H^2=Z^8 + Z_2, H^3=Z^3  [GSD=2]
+  T^3(2,3,3): H^1=Z^6 + Z_3 + Z_6, H^2=Z^8 + Z_3, H^3=Z^3  [GSD=3]
+  T^3(2,2,4): H^1=Z^6 + Z_2 + Z_2 + Z_4, H^2=Z^8 + Z_2 + Z_2 + Z_2, H^3=Z^3 + Z_2  [GSD=8]
+
+=== 6. 3D Bieberbach half-turn screw manifold G_2 (group cohomology Aff_Lambda*) ===
+  G_2(Lx=2,Ly=2,Lz=2): H^0=Z, H^1=Z^4 + Z_2 + Z_2, H^2=Z^4 + Z_2 + Z_4 + Z_4, H^3=Z + Z_2 + Z_2  [|Tors H^2|=32]
+  G_2(Lx=2,Ly=2,Lz=3): H^0=Z, H^1=Z^4 + Z_2, H^2=Z^4 + Z_2 + Z_4, H^3=Z + Z_2 + Z_2  [|Tors H^2|=8]
+  G_2(Lx=4,Ly=2,Lz=2): H^0=Z, H^1=Z^4 + Z_2 + Z_2 + Z_2, H^2=Z^4 + Z_2 + Z_2 + Z_2 + Z_2 + Z_2, H^3=Z + Z_2 + Z_2 + Z_2  [|Tors H^2|=32]
+  G_2(Lx=4,Ly=3,Lz=4): H^0=Z, H^1=Z^4 + Z_2 + Z_2, H^2=Z^4 + Z_2 + Z_2 + Z_2, H^3=Z + Z_2 + Z_2  [|Tors H^2|=8]
+  G_2(Lx=2,Ly=3,Lz=3): H^0=Z, H^1=Z^4, H^2=Z^4 + Z_2 + Z_6, H^3=Z + Z_2 + Z_2  [|Tors H^2|=12]
+
+=== 7. Full 2+1d spacetime modified Villain complex on S^1_tau x T^2 + torsion invariant ===
+  S^1_2 x T^2(2,2): H^1=Z^4 + Z_2 + Z_2, H^2=Z^5 + Z_2 + Z_2 + Z_2, H^3=Z^2 + Z_2  [Kunneth + t-inv OK]
+  S^1_2 x T^2(2,3): H^1=Z^4 + Z_6, H^2=Z^5 + Z_6, H^3=Z^2  [Kunneth + t-inv OK]
+  S^1_2 x T^2(2,4): H^1=Z^4 + Z_2 + Z_4, H^2=Z^5 + Z_2 + Z_2 + Z_4, H^3=Z^2 + Z_2  [Kunneth + t-inv OK]
+  S^1_2 x T^2(3,3): H^1=Z^4 + Z_3 + Z_3, H^2=Z^5 + Z_3 + Z_3 + Z_3, H^3=Z^2 + Z_3  [Kunneth + t-inv OK]
+
+=== 8. Explicit 9-patch good cover Cech-Deligne 2-cocycles on T^2 ===
+  T^2(2,2): checked 2025 quadruple overlaps; mag-flux Q_x=1 (n_sample=(-2, 0, 1)), torsion m=1..g, flat A_xx/A_xy periods ALL OK
+  T^2(2,3): checked 2025 quadruple overlaps; mag-flux Q_x=1 (n_sample=(-3, 0, 1)), torsion m=1..g, flat A_xx/A_xy periods ALL OK
+  T^2(4,6): checked 2025 quadruple overlaps; mag-flux Q_x=1 (n_sample=(-6, 0, 1)), torsion m=1..g, flat A_xx/A_xy periods ALL OK
+  T^2(6,9): checked 2025 quadruple overlaps; mag-flux Q_x=1 (n_sample=(-9, 0, 1)), torsion m=1..g, flat A_xx/A_xy periods ALL OK
+
+ALL CHECKS PASSED SUCCESSFULLY!
