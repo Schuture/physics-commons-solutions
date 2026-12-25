@@ -1,0 +1,34 @@
+=== task-236: finite_t vs steady_v2 (phi=0.5, v0=1.0) & steady_v2 vs fast_v2 (phi=6.0, v0=0.1) ===
+=== 1. finite_t vs steady_v2 at phi=0.5, v0=1.0 ===
+# SUMMARY mode=RF phi=0.500000 v0=1 T1=10.000 dt=0.05000 M=20000 it=12 conv=1 c=0.190000(0.000755) p=0.082343(0.000650) e=0.030478(0.000431) sig_dir=0.055506(0.000948) sig_MR=0.056347 sig_PB=0.055574 D_na=0.035233 zeta_eff=1.056349 f0_hat=1.056349 sig_RF=0.056349 chi_end=-0.000103 chi_end_f=0.0010 mc_end_f=0.0000 negSpec=4.89e-04 minR=0.4733
+  3.0000   3.00000   0.21779   0.18980   0.08261   0.03057   0.05527
+# SUMMARY mode=SH phi=0.500000 v0=1 T1=14.000 dt=0.05000 M=20000 it=11 conv=1 c=0.170912(0.000822) p=0.064028(0.000616) e=0.023371(0.000457) sig_dir=0.042740(0.001175) sig_MR=0.042692 sig_PB=0.042405 D_na=0.026034 zeta_eff=1.073722 f0_hat=1.073722 sig_RF=0.073722 chi_end=0.000213 chi_end_f=0.0020 mc_end_f=0.0084 negSpec=6.16e-04 minR=0.4657
+  3.0000   3.00000   0.21393   0.18257   0.06595   0.02348   0.03861
+=== 2. steady_v2 cross-check of dmft_fast at phi=6.0, v0=0.1 ===
+# SUMMARY mode=RF phi=6.000000 v0=0.1 T1=50.000 dt=0.12500 M=10000 it=23 conv=1 c=2.109300(0.013707) p=0.580216(0.006688) e=0.130664(0.002584) sig_dir=0.271256(0.009165) sig_MR=0.271406 sig_PB=0.259471 D_na=0.068766 zeta_eff=3.713846 f0_hat=0.371385 sig_RF=0.271385 chi_end=-0.001573 chi_end_f=0.0010 mc_end_f=0.0000 negSpec=2.31e-03 minR=0.1346
+# SUMMARY mode=SH phi=6.000000 v0=0.1 T1=80.000 dt=0.20000 M=10000 it=24 conv=1 c=2.038800(0.013999) p=0.549867(0.006626) e=0.123561(0.002620) sig_dir=0.237087(0.010847) sig_MR=0.241114 sig_PB=0.264656 D_na=0.059660 zeta_eff=3.927748 f0_hat=0.392775 sig_RF=0.292775 chi_end=-0.003846 chi_end_f=0.0026 mc_end_f=0.0025 negSpec=1.52e-03 minR=0.1273
+=== task-244: fast_v2 vs steady_v2 (phi=6.0, v0=0.1) & phi=10.0 v0=0.003 seed=12345 ===
+=== 1. fast_v2 vs steady_v2 at phi=6.0, v0=0.1 ===
+# SUMMARY mode=RF phi=6.000000 v0=0.1 T1=60.00 dt_fast=0.0500 dt_max=0.394 N=360 M=10000 Km3=36 Kc=28 wexp=0.50 it=50 conv=0 c=2.112600(0.013692) p=0.579609(0.006711) e=0.131055(0.002627) sig_dir=0.271476(0.009407) sig_MR=0.276268 sig_PB=0.255615 PB_hi=0.034588 D_na=0.068093 D_na_v=0.680935 zeta_eff=3.766384 f0_hat=0.376638 sig_RF=0.276638 chi_end_f=0.0003 mc_end_f=0.0000 fitM=1.94e-03 earlyM=7.31e-04 fitC=2.59e-04 relM=2.12e-03 relC=1.57e-03
+real	1m29.098s
+# SUMMARY mode=SH phi=6.000000 v0=0.1 T1=90.00 dt_fast=0.0500 dt_max=0.660 N=380 M=10000 Km3=36 Kc=28 wexp=0.50 it=23 conv=1 c=2.020800(0.014067) p=0.535700(0.006488) e=0.117996(0.002552) sig_dir=0.238165(0.011358) sig_MR=0.245051 sig_PB=0.233205 PB_hi=0.036958 D_na=0.054365 D_na_v=0.543649 zeta_eff=4.132596 f0_hat=0.413260 sig_RF=0.313260 chi_end_f=0.0019 mc_end_f=0.0034 fitM=3.86e-03 earlyM=5.32e-04 fitC=2.01e-04 relM=9.03e-04 relC=8.63e-04
+real	1m0.117s
+=== 2. fast_v2 at phi=10.0, v0=0.003 (check conv, sig_PB, shift vs v1) ===
+# SUMMARY mode=RF phi=10.000000 v0=0.003 T1=3200.00 dt_fast=0.0500 dt_max=59.252 N=380 M=8000 Km3=36 Kc=28 wexp=0.50 it=38 conv=1 c=3.490000(0.025666) p=0.894521(0.011898) e=0.193262(0.004534) sig_dir=0.173513(0.015170) sig_MR=0.192129 sig_PB=0.235898 PB_hi=0.019784 D_na=0.005285 D_na_v=1.761570 zeta_eff=64.891808 f0_hat=0.194675 sig_RF=0.191675 chi_end_f=0.0054 mc_end_f=0.0000 fitM=7.49e-03 earlyM=6.57e-05 fitC=1.88e-04 relM=1.94e-03 relC=4.97e-04
+real	1m57.120s
+=== task-267: phi=10.0 v0=0.03 seeds 111/222, dt0=0.015 & v0=0.003 seed=99999 ===
+=== A. phi=10, v0=0.03, dt0=0.05, seed=111 ===
+# SUMMARY mode=RF phi=10.000000 v0=0.03 T1=350.00 dt_fast=0.0500 dt_max=4.384 N=360 M=12000 Km3=36 Kc=28 wexp=0.50 it=33 conv=1 c=3.738750(0.019823) p=1.209918(0.012329) e=0.328806(0.006002) sig_dir=0.342437(0.016643) sig_MR=0.327899 sig_PB=0.368852 PB_hi=0.064591 D_na=0.039427 D_na_v=1.314231 zeta_eff=11.947451 f0_hat=0.358424 sig_RF=0.328424 chi_end_f=0.0039 mc_end_f=0.0000 fitM=2.46e-03 earlyM=9.20e-05 fitC=1.82e-04 relM=7.84e-04 relC=1.13e-04
+=== B. phi=10, v0=0.03, dt0=0.05, seed=222 ===
+# SUMMARY mode=RF phi=10.000000 v0=0.03 T1=350.00 dt_fast=0.0500 dt_max=4.384 N=360 M=12000 Km3=36 Kc=28 wexp=0.50 it=37 conv=1 c=3.687917(0.020081) p=1.185401(0.012409) e=0.325291(0.006225) sig_dir=0.332568(0.016849) sig_MR=0.325491 sig_PB=0.347863 PB_hi=0.036265 D_na=0.039485 D_na_v=1.316153 zeta_eff=11.814925 f0_hat=0.354448 sig_RF=0.324448 chi_end_f=0.0049 mc_end_f=0.0000 fitM=5.46e-03 earlyM=2.10e-04 fitC=2.70e-04 relM=9.40e-04 relC=9.15e-04
+=== C. phi=10, v0=0.03, dt0=0.015, seed=111 ===
+# SUMMARY mode=RF phi=10.000000 v0=0.03 T1=350.00 dt_fast=0.0150 dt_max=4.304 N=460 M=12000 Km3=36 Kc=28 wexp=0.50 it=35 conv=1 c=3.727083(0.019884) p=1.192627(0.012217) e=0.321350(0.005846) sig_dir=0.342023(0.016491) sig_MR=0.319598 sig_PB=0.374269 PB_hi=0.049981 D_na=0.039758 D_na_v=1.325279 zeta_eff=11.639887 f0_hat=0.349197 sig_RF=0.319197 chi_end_f=0.0062 mc_end_f=0.0000 fitM=2.82e-03 earlyM=1.02e-04 fitC=1.27e-04 relM=8.79e-04 relC=7.28e-04
+=== D. phi=10, v0=0.003, dt0=0.05, seed=99999 ===
+# SUMMARY mode=RF phi=10.000000 v0=0.003 T1=3200.00 dt_fast=0.0500 dt_max=59.252 N=380 M=8000 Km3=36 Kc=28 wexp=0.50 it=40 conv=0 c=3.563750(0.025294) p=0.887300(0.011707) e=0.188369(0.004453) sig_dir=0.183964(0.015600) sig_MR=0.199048 sig_PB=0.082135 PB_hi=0.000033 D_na=0.005340 D_na_v=1.779861 zeta_eff=67.765535 f0_hat=0.203297 sig_RF=0.200297 chi_end_f=0.0013 mc_end_f=0.0000 fitM=4.60e-03 earlyM=6.47e-04 fitC=2.09e-04 relM=7.36e-03 relC=7.23e-04
+=== task-291: phi=10.0 v0=0.03 Marsaglia polar seed=111 ===
+=== 1. qs_compare.py (exact RS spinodal) ===
+=== Hard-sphere RS equilibrium check (gamma=0, phi_out=phi_in) ===
+=== Hard-sphere RS state-following: SH vs RF at phi_in=phi_out=6.0 ===
+=== 2. dmft_fast_v2 speed check at phi=10, v0=0.03 ===
+# SUMMARY mode=RF phi=10.000000 v0=0.03 T1=350.00 dt_fast=0.0500 dt_max=4.384 N=360 M=12000 Km3=36 Kc=28 wexp=0.50 it=18 conv=1 c=3.736250(0.019836) p=1.188611(0.012128) e=0.317794(0.005810) sig_dir=0.354939(0.016486) sig_MR=0.331886 sig_PB=0.310885 PB_hi=0.032426 D_na=0.038665 D_na_v=1.288822 zeta_eff=12.093358 f0_hat=0.362801 sig_RF=0.332801 chi_end_f=0.0001 mc_end_f=0.0000 fitM=2.26e-03 earlyM=1.27e-04 fitC=2.05e-04 relM=9.25e-04 relC=4.37e-04
+real	0m44.967s

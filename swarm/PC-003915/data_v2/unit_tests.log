@@ -1,0 +1,9 @@
+[PASS] OU(3): lyap=1.3e-16 expm=1.1e-16 cov=0.0e+00 min_eig=6.45e-05 ft_err=2.4e-15
+[PASS] Adjoint vs central FD (with release/recontact): max_err=9.46e-11, max|fd|=0.0696
+[PASS] Relative-force norm concentration d*|c_ij|^2 (F=1, M=50000):
+    d=   4: mean(d|c|^2)=1.0055, std=0.7142 (th=0.7071), proj kurt=3.010
+    d=  16: mean(d|c|^2)=0.9998, std=0.3552 (th=0.3536), proj kurt=3.008
+    d=  64: mean(d|c|^2)=0.9991, std=0.1765 (th=0.1768), proj kurt=3.008
+    d= 256: mean(d|c|^2)=0.9996, std=0.0881 (th=0.0884), proj kurt=3.016
+    d=1024: mean(d|c|^2)=1.0000, std=0.0444 (th=0.0442), proj kurt=2.986
+    Normal-product g1*g2 (SH & Eq.9): var=0.9979, kurt=9.035 (exact=9.000)

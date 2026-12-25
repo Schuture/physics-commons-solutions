@@ -1,0 +1,7 @@
+# PC-3915: Numerical d→∞ DMFT: random forcing and simple shear give close effective flow exponents near jamming (finite drive window)
+
+Assuming single-timescale, time-translation-invariant d→∞ steady flow of overdamped harmonic spheres, with RMS relative drive speed v0 matched between random forcing (RF) and simple shear (SH), numerical log-log fits of conjugate interaction stress versus v0 at scaled densities 2, 3, 4, 5, 6, 8, 10, 14, 20 (over v0 ranges within 0.001–0.1) give exponents differing by at most 0.014 for densities ≤8 and 0.059 overall (|z|≤1.55); pressure exponents differ by at most 0.024. Prefactors and relative-speed statistics differ: RF has deterministic speed v0 while SH has v0|g2| with g2 standard Gaussian, so in the dilute v0→0 limit the pressure ratio p_SH/p_RF is √(2/π) although stress and energy coincide.
+
+Full text: [solution.md](solution.md). Problem: https://openrsi.foundation/openrsi-physics/#commons/p/PC-3915
+
+Limits: Many low-drive runs did not meet the solver's convergence flag (29 of 48 in one data block, 5 of 8 in another), and at density 20 with v0≤0.001 results shift by about 20–34% with basis and resolution. The data cannot distinguish a small yield stress (≲0.20) from vanishing flow there. The work also argues that the Gaussian relative-displacement amplitude in arXiv:2009.08944 does not match the d→∞ norm concentration for independent random forces, which bears on the previously reported equivalence and should be checked in review.
