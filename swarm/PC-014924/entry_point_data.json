@@ -1,0 +1,137 @@
+{
+  "model1a_tori": [
+    {
+      "size": [
+        2,
+        2
+      ],
+      "n_links": 12,
+      "n_plaqs": 4,
+      "n_verts": 8,
+      "ord_S": 1073741824,
+      "GSD": 4,
+      "comm_errors": 0,
+      "global_Z2_equals_prod_Wp": true,
+      "M_em_phase": -1,
+      "U_m_sq": -1,
+      "U_e_sq": 1,
+      "U_c_val": -1,
+      "U_c_sq": 1,
+      "U_f_sq": 1,
+      "m_sq_equals_Q_loop": true
+    },
+    {
+      "size": [
+        2,
+        3
+      ],
+      "n_links": 18,
+      "n_plaqs": 6,
+      "n_verts": 12,
+      "ord_S": 70368744177664,
+      "GSD": 4,
+      "comm_errors": 0,
+      "global_Z2_equals_prod_Wp": true,
+      "M_em_phase": -1,
+      "U_m_sq": -1,
+      "U_e_sq": 1,
+      "U_c_val": -1,
+      "U_c_sq": 1,
+      "U_f_sq": 1,
+      "m_sq_equals_Q_loop": true
+    },
+    {
+      "size": [
+        3,
+        3
+      ],
+      "n_links": 27,
+      "n_plaqs": 9,
+      "n_verts": 18,
+      "ord_S": 1180591620717411303424,
+      "GSD": 4,
+      "comm_errors": 0,
+      "global_Z2_equals_prod_Wp": true,
+      "M_em_phase": -1,
+      "U_m_sq": -1,
+      "U_e_sq": 1,
+      "U_c_val": -1,
+      "U_c_sq": 1,
+      "U_f_sq": 1,
+      "m_sq_equals_Q_loop": true
+    }
+  ],
+  "model1a_ed": {
+    "S2_3plaq": {
+      "dim": 2048,
+      "GSD": 1,
+      "gap": 1,
+      "spectrum": {
+        "-10": 1,
+        "-9": 5,
+        "-8": 26,
+        "-7": 72,
+        "-6": 162,
+        "-5": 346,
+        "-4": 516,
+        "-3": 480,
+        "-2": 293,
+        "-1": 121,
+        "0": 26
+      },
+      "U_m_val": "i",
+      "U_m_sq": -1,
+      "U_c_val": -1,
+      "U_c_sq": 1,
+      "U_e_sq": 1,
+      "U_f_sq": 1
+    },
+    "T2_2x1_Ql1": {
+      "dim": 256,
+      "GSD": 4
+    }
+  },
+  "model1b_eCmC": {
+    "pentagon_256_max_err": 4.898587196589414e-16,
+    "cocycle_1024_max_err": 4.898587196589414e-16,
+    "dw_3x3_comp_err": 1.4695761589768234e-15,
+    "dw_3x3_comm_err": 4.898587196589413e-16,
+    "dw_3x3_shift_inv_err": 0.0,
+    "dw_z4_p2_modular_verified": true,
+    "eCmC_anyons": {
+      "e": [
+        0,
+        1
+      ],
+      "m": [
+        2,
+        1
+      ],
+      "psi": [
+        2,
+        2
+      ],
+      "c": [
+        0,
+        2
+      ],
+      "bare_flux_20_is_fermion": true
+    },
+    "U_e_sq": -1,
+    "U_m_sq": -1,
+    "U_psi_sq": 1,
+    "U_f_sq": 1,
+    "M_em": -1,
+    "undressed_Vl2_unique_values": [
+      [
+        -1.0,
+        -0.0
+      ],
+      [
+        1.0,
+        0.0
+      ]
+    ],
+    "note_F_formula": "F^{abc} = exp((i*pi/4)*a*(b+c-[b+c]_4)) = (-1)^{a*floor((b+c)/4)}"
+  }
+}

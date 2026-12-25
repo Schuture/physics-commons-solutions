@@ -1,0 +1,231 @@
+{
+  "eq177_refutation": [
+    {
+      "group": "Z2",
+      "order": 2,
+      "functions_tested": 4,
+      "interp_A_nontrivial_H2": 0,
+      "interp_B_non_cocycle_of_nonzero_norm_f": "1/1"
+    },
+    {
+      "group": "Z4",
+      "order": 4,
+      "functions_tested": 16,
+      "interp_A_nontrivial_H2": 0,
+      "interp_B_non_cocycle_of_nonzero_norm_f": "7/7"
+    },
+    {
+      "group": "Z2xZ2",
+      "order": 4,
+      "functions_tested": 16,
+      "interp_A_nontrivial_H2": 0,
+      "interp_B_non_cocycle_of_nonzero_norm_f": "7/7"
+    },
+    {
+      "group": "S3",
+      "order": 6,
+      "functions_tested": 64,
+      "interp_A_nontrivial_H2": 0,
+      "interp_B_non_cocycle_of_nonzero_norm_f": "31/31"
+    },
+    {
+      "group": "D4",
+      "order": 8,
+      "functions_tested": 256,
+      "interp_A_nontrivial_H2": 0,
+      "interp_B_non_cocycle_of_nonzero_norm_f": "127/127"
+    },
+    {
+      "group": "Z2xZ4",
+      "order": 8,
+      "functions_tested": 256,
+      "interp_A_nontrivial_H2": 0,
+      "interp_B_non_cocycle_of_nonzero_norm_f": "127/127"
+    }
+  ],
+  "o2_nontrivial_witness": {
+    "unitary_abelian_scan_all_split": true,
+    "antiunitary_witness": {
+      "source": "Bulmash & Barkeshli, PRB 105, 155126 (2022), arXiv:2109.10922, Sec. VI.A Eqs. (94)-(97)",
+      "C": "U(1)_2 x {1, psi} (semion-fermion)",
+      "E": "U(1)_2 x U(1)_{-4}",
+      "G_b": "Z_2^T (anti-unitary, G_f = Z_2^T x Z_2^f, omega_2 = 0)",
+      "theta_formula": "exp(2*pi*i * (2*a^2 - b^2)/8) on Z_2 x Z_4",
+      "C_objects": [
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          2
+        ],
+        [
+          1,
+          0
+        ],
+        [
+          1,
+          2
+        ]
+      ],
+      "lifts": [
+        {
+          "T_s": [
+            1,
+            2
+          ],
+          "T_v": [
+            1,
+            1
+          ],
+          "T2_equals_alpha_psi": true,
+          "T2_on_v": [
+            0,
+            3
+          ]
+        },
+        {
+          "T_s": [
+            1,
+            2
+          ],
+          "T_v": [
+            1,
+            3
+          ],
+          "T2_equals_alpha_psi": true,
+          "T2_on_v": [
+            0,
+            3
+          ]
+        }
+      ],
+      "o2_class_in_H2_Z2T_Z2": 1,
+      "literal_eq177_class_all_f": 0
+    },
+    "unitary_omega2_shift_note": "By arXiv:2109.10922 Eq. (128) & Cor. VI.5 (pp. 25-27), for unitary G_b with [omega_2] != 0, switching between v-type and sigma-type minimal modular extensions shifts [o_2] by [omega_2] (all 8 extensions with only v-type vortices have [o_2]=0 when alpha_psi respects locality, explaining why every v-type Abelian scan above split)."
+  },
+  "z4xz4_h2_bulk_surface": {
+    "group": "Z_4 x Z_4",
+    "order": 16,
+    "n2": "g_1 * h_2 mod 2",
+    "n3": "g_1 * h_1 * h_2 * k_2 + floor(g_1/2) * h_2 * k_2 mod 2",
+    "dn2_mismatches_4096": 0,
+    "n2_asymmetric_witness": {
+      "n2(e1,e2)": 1,
+      "n2(e2,e1)": 0
+    },
+    "dn3_eq_n2cupn2_mismatches_65536": 0,
+    "dn3_ones_count": 4096,
+    "O5_random_500_cocycle_failures": 0,
+    "O5_random_500_counts_mod4": [
+      465,
+      7,
+      20,
+      8
+    ],
+    "fusion_qdim_checks": [
+      {
+        "a": 0,
+        "b": 0,
+        "n2": 0,
+        "c": 0,
+        "pq": [
+          1,
+          0
+        ],
+        "d_lhs": 1.0,
+        "d_rhs": 1.0
+      },
+      {
+        "a": 0,
+        "b": 0,
+        "n2": 1,
+        "c": 1,
+        "pq": [
+          1,
+          1
+        ],
+        "d_lhs": 1.414214,
+        "d_rhs": 1.414214
+      },
+      {
+        "a": 0,
+        "b": 1,
+        "n2": 0,
+        "c": 1,
+        "pq": [
+          1,
+          1
+        ],
+        "d_lhs": 1.414214,
+        "d_rhs": 1.414214
+      },
+      {
+        "a": 0,
+        "b": 1,
+        "n2": 1,
+        "c": 0,
+        "pq": [
+          1,
+          1
+        ],
+        "d_lhs": 2.0,
+        "d_rhs": 2.0
+      },
+      {
+        "a": 1,
+        "b": 0,
+        "n2": 0,
+        "c": 1,
+        "pq": [
+          1,
+          1
+        ],
+        "d_lhs": 1.414214,
+        "d_rhs": 1.414214
+      },
+      {
+        "a": 1,
+        "b": 0,
+        "n2": 1,
+        "c": 0,
+        "pq": [
+          1,
+          1
+        ],
+        "d_lhs": 2.0,
+        "d_rhs": 2.0
+      },
+      {
+        "a": 1,
+        "b": 1,
+        "n2": 0,
+        "c": 0,
+        "pq": [
+          1,
+          1
+        ],
+        "d_lhs": 2.0,
+        "d_rhs": 2.0
+      },
+      {
+        "a": 1,
+        "b": 1,
+        "n2": 1,
+        "c": 1,
+        "pq": [
+          2,
+          2
+        ],
+        "d_lhs": 2.828427,
+        "d_rhs": 2.828427
+      }
+    ],
+    "ising_pentagon_max_err": 2.220446049250313e-16,
+    "ising_pentagon_equations": 19683,
+    "n2_bulk_conservation_65536": true,
+    "majorana_koszul_sign_verified": true
+  }
+}
