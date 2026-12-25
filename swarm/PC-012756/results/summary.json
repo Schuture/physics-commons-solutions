@@ -1,0 +1,181 @@
+{
+  "parameters": {},
+  "checks": {
+    "max_rel_err_GL64_vs_exact_Ei": 1.5266774882683135e-14,
+    "rel_err_iso_DLR": 1.2778484094786473e-15,
+    "rel_err_iso_SLR": 6.439352815802605e-16,
+    "max_rel_err_noniso_SLR": 7.23861047333655e-16,
+    "max_rel_err_DLR_asymmetry_linear_and_ANL": 2.450038037807281e-16,
+    "max_rel_err_SLR_asymmetry": 4.440892098500626e-16,
+    "max_rel_crossover_residual_at_minus_ES": 1.2914323113055972e-10,
+    "rel_err_DLR_ceiling_at_Qstar_eq_ED": 0.0,
+    "strict_dip_at_Qstar_eq_minus_ES_oxidised": [
+      {
+        "p_Pa": 100.0,
+        "W0_HC": 25.734924041579806,
+        "J_HC_over_J_CH": 0.9930827214012276
+      },
+      {
+        "p_Pa": 10000.0,
+        "W0_HC": 2.5734924041579808,
+        "J_HC_over_J_CH": 0.9448430864726595
+      },
+      {
+        "p_Pa": 100000.0,
+        "W0_HC": 0.8138097538281795,
+        "J_HC_over_J_CH": 0.8869411586980319
+      },
+      {
+        "p_Pa": 1000000.0,
+        "W0_HC": 0.25734924041579804,
+        "J_HC_over_J_CH": 0.8485988354628539
+      }
+    ],
+    "isothermal_time_lag_s_exact": 12346.57361064873,
+    "isothermal_time_lag_s_num": 12346.974541097501,
+    "isothermal_time_lag_rel_err": 3.247301327600426e-05
+  },
+  "key_results": {
+    "dlr_ensemble_2p5x": {
+      "Tc_270C": {
+        "HC_Q0_vs_Tc_range": [
+          1.99,
+          2.432
+        ],
+        "HC_Q0_vs_Tmean_range": [
+          1.016,
+          1.158
+        ],
+        "HC_Q0_vs_Th_range": [
+          0.548,
+          0.594
+        ],
+        "Q25_HC_Tc_kJ_range": [
+          2.22,
+          18.7
+        ],
+        "Q25_HC_Tmean_kJ_range": [
+          70.22,
+          82.38
+        ],
+        "Q25_HC_Th_kJ_range": [
+          153.41,
+          159.81
+        ]
+      },
+      "Tc_330C": {
+        "HC_Q0_vs_Tc_range": [
+          1.767,
+          2.081
+        ],
+        "HC_Q0_vs_Tmean_range": [
+          1.022,
+          1.136
+        ],
+        "HC_Q0_vs_Th_range": [
+          0.615,
+          0.656
+        ],
+        "Q25_HC_Tc_kJ_range": [
+          19.05,
+          36.31
+        ],
+        "Q25_HC_Tmean_kJ_range": [
+          90.97,
+          103.48
+        ],
+        "Q25_HC_Th_kJ_range": [
+          176.52,
+          182.92
+        ]
+      },
+      "Tc_400C": {
+        "HC_Q0_vs_Tc_range": [
+          1.593,
+          1.817
+        ],
+        "HC_Q0_vs_Tmean_range": [
+          1.024,
+          1.115
+        ],
+        "HC_Q0_vs_Th_range": [
+          0.677,
+          0.712
+        ],
+        "Q25_HC_Tc_kJ_range": [
+          42.72,
+          60.8
+        ],
+        "Q25_HC_Tmean_kJ_range": [
+          118.58,
+          131.43
+        ],
+        "Q25_HC_Th_kJ_range": [
+          206.31,
+          212.71
+        ]
+      }
+    },
+    "asymmetry_bias_bounds_houben_Tc270": {
+      "Q_-30": {
+        "min_bias_kJmol": -25.96021897218952,
+        "max_bias_kJmol": -1.9757928055105949,
+        "SLR_exact_bias_kJmol": -23.0
+      },
+      "Q_-15": {
+        "min_bias_kJmol": -13.374769469789415,
+        "max_bias_kJmol": -1.2198116115662196,
+        "SLR_exact_bias_kJmol": -8.0
+      },
+      "Q_-7": {
+        "min_bias_kJmol": -7.506678741951688,
+        "max_bias_kJmol": -0.015969155638025766,
+        "SLR_exact_bias_kJmol": 0.0
+      },
+      "Q_+0": {
+        "min_bias_kJmol": -3.271554901434976,
+        "max_bias_kJmol": 6.982355587427483,
+        "SLR_exact_bias_kJmol": 7.0
+      },
+      "Q_+10": {
+        "min_bias_kJmol": -0.057518261410888956,
+        "max_bias_kJmol": 16.98060853668047,
+        "SLR_exact_bias_kJmol": 17.0
+      },
+      "Q_+20": {
+        "min_bias_kJmol": 0.4212615242724132,
+        "max_bias_kJmol": 26.980018399909497,
+        "SLR_exact_bias_kJmol": 27.0
+      },
+      "Q_+40": {
+        "min_bias_kJmol": 1.4112297594118208,
+        "max_bias_kJmol": 46.982651796239935,
+        "SLR_exact_bias_kJmol": 47.0
+      },
+      "Q_+80": {
+        "min_bias_kJmol": 3.9199082199386757,
+        "max_bias_kJmol": 86.99268625752077,
+        "SLR_exact_bias_kJmol": 87.0
+      }
+    }
+  },
+  "wall_time_s": 202.25,
+  "files_written": [
+    "asymptotic_verification.csv",
+    "fig1_verification_convergence.png",
+    "fig2_enhancement_vs_qstar_refs.png",
+    "fig3_qstar_W_map_and_bias.png",
+    "fig4_crossover_and_profiles.png",
+    "fig5_pressure_regime_sweep.png",
+    "finite_downstream_pressure.csv",
+    "htm_parameters.csv",
+    "isolated_gradT_flux.csv",
+    "nonlinear_kT_comparison.csv",
+    "pde_convergence.csv",
+    "pde_time_convergence.csv",
+    "qstar_2p5x_inversion.csv",
+    "slr_dlr_qstar_bias.csv",
+    "summary.json",
+    "transition_pressures.csv"
+  ]
+}

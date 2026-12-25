@@ -1,0 +1,7 @@
+dataset,kind,isotope_src,D0_m2s,ED_kJmol,S0_molm3Pa05,ES_kJmol,P0_DS_ratio_to_rep,EP_minus_rep_kJmol,T_range_K,note
+houben_2019,bulk,D,6.000e-07,51.00,0.1000,7.00,0.750,0.00,673.1-773.1,"HTM D0*S0=6e-8 vs reported P0=8e-8 (ratio 0.75); P measured 300-550 C, D/S 400-500 C."
+reiter_1996,bulk,H,3.700e-07,51.90,0.8209,13.10,n/a,n/a,500.0-1200.0,"Reiter compilation avg (10 D papers, 5 S papers); HTM note typo says 'diffusivity' for S."
+forcey_1988,bulk,H,3.820e-07,45.50,1.5000,18.51,3.183,-0.02,523.1-873.1,HTM flags 'TODO fit Forcey data ourselves': D0*S0=5.73e-7 = 3.18*P0_reported!
+xiukui_1989,bulk,H,4.790e-07,51.59,0.8142,12.47,1.000,0.00,473.1-703.1,S derived thermodynamically as P/D from HTM xiukui_permeability & xiukui_diffusivity.
+perujo_clean,surface,T,kd0=1.60e-03,Ekd=48.20,kr0=6.80e-03 (S0=0.4851),Ekr=20.40 (ES=13.90),consistent,0.00,450.0-620.0,"HTM esteban_* from perujo_low_1996 (clean, stationary). S0_eff=0.4851, ES_eff=13.90 kJ/mol."
+perujo_oxidised,surface,T,kd0=1.30e-06,Ekd=68.90,kr0=5.50e-06 (S0=0.4862),Ekr=41.20 (ES=13.85),consistent,0.00,450.0-620.0,"HTM esteban_* from perujo_low_1996 (oxidised, stationary). S0_eff=0.4862, ES_eff=13.85 kJ/mol."

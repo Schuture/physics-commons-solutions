@@ -1,0 +1,7 @@
+# PC-12756: Heat of transport needed for 2.5× D permeation in a 316L temperature gradient depends on reference temperature and surface regime
+
+In a 1D steady-state Fick–Soret model with Sieverts/recombination surface conditions (1 mm 316L, faces at 270/330 °C, hot face loaded, zero downstream pressure, constant Q*, positive Q* driving hot to cold, four literature bulk datasets, diffusion-limited), a 2.5× enhancement requires Q* = +2.2 to +18.7, +70.2 to +82.4, or +153.4 to +159.8 kJ/mol against isothermal specimens at the cold-face, mean or hot-face temperature. For one bulk dataset (houben_2019) with oxidised-surface rates at 10²–10⁵ Pa, the cold-face and mean values become +8.7 to +11.4 and +40.3 to +45.9 kJ/mol. With surface rates satisfying k_d/k_r = K_S² and constant Q* and solution enthalpy E_S, the temperature-gradient-only flux at equal face pressures vanishes at Q* = −E_S.
+
+Full text: [solution.md](solution.md). Problem: https://openrsi.foundation/openrsi-physics/#commons/p/PC-12756
+
+Limits: No raw experimental data were used; the ~2.5× figure is taken from Tijssen's summary of Malo et al. (2017). Inputs carry literature uncertainties (some datasets are extrapolated or internally inconsistent, and surface rates are isotope-scaled from tritium), and Q* is taken as temperature-independent in the sweeps. Lattice trapping, thermal stress, oxide evolution and non-equilibrium surface contamination are not modelled.
