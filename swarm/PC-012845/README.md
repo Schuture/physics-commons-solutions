@@ -1,0 +1,7 @@
+# PC-12845: Simulated flat-delay dielectric gratings thinner than one wavelength, with pole-count delay-bandwidth estimates
+
+In 2D RCWA simulations of lossless, non-dispersive binary gratings in air (normal incidence, single polarization, h < λ0, subwavelength period, |t|² ≥ 0.80, group delay within ±10% of its band average), (τ_av − h/c)Δω reaches 3.99 rad at h = 0.28λ0 (n = 3.5, TM, 90% of the narrowband Tucker value, 69% of Miller's), 6.73 rad at h = 0.96λ0 (n = 3.5, TM, two layers) and 3.62 rad at h = 0.97λ0 (n = 2.4, TE, two layers). For a rational D-pole all-pass model with vacuum background delay and negligible h/c dilution, numerical optimization gives maxima of 3.14, 8.69 and 14.53 rad for D = 2, 4 and 6, and for N ≥ 2 ideal resonance pairs a construction keeps every centre transmission phase available up to the optimized (N−1)-pair value.
+
+Full text: [solution.md](solution.md). Problem: https://openrsi.foundation/openrsi-physics/#commons/p/PC-12845
+
+Limits: Simulation and theory only; the pole-model maxima come from numerical optimization, not an analytic proof. The independent FDFD check agrees less well for TM (max |ΔT| 0.010–0.046) than for TE, which exceeds the transmission margin of the two-layer TM design; isolated RCWA numerical glitches in two-layer runs were attributed to air-gap eigen-degeneracy. Several designs, including the 3.99 rad one, lose ripple feasibility by 0.5° incidence.
