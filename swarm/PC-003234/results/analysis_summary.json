@@ -1,0 +1,1498 @@
+{
+  "n_total_records": 991,
+  "n_qc_passed": 535,
+  "qc_fail_counts": {
+    "insufficient_peak_coverage": 401,
+    "cov_no_whalf": 191,
+    "cov_lo_lt_0.6": 48,
+    "no_interior_peak": 50,
+    "cov_hi_lt_1.2": 162,
+    "sub_debye_artifact": 2,
+    "spike_only": 2,
+    "too_few_pts": 1
+  },
+  "nielsen_2009_crosscheck": {
+    "n_matched_spectra": 85,
+    "w_half_median_diff": 0.02227783028432495,
+    "w_half_iqr_diff": 0.057881810418177304,
+    "beta_min_median_diff": -8.480412156730566e-06,
+    "beta_min_iqr_diff": 0.0009120048850509987
+  },
+  "subset_stats": {
+    "diel_all": {
+      "n_liquids": 32,
+      "liquids": [
+        "126HT",
+        "2-butanol",
+        "23EPPE",
+        "2E1H",
+        "2M3H",
+        "4M3H",
+        "5M3H",
+        "5PPE",
+        "APAED",
+        "BP2IB",
+        "DC704",
+        "DC705",
+        "DCHMS",
+        "DEP",
+        "DHIQ",
+        "DOP",
+        "DPGDME",
+        "DiIsoBP",
+        "Glycerol",
+        "Isoeugenol",
+        "PB20",
+        "PG",
+        "PoC",
+        "Sorbitol",
+        "Squalane",
+        "TCP",
+        "TODDA",
+        "TPE",
+        "TPG",
+        "TolPyr",
+        "Xylitol",
+        "nPB"
+      ],
+      "beta_GG2": {
+        "n_liquids": 32,
+        "median": 0.5988,
+        "ci95_median": [
+          0.4447,
+          0.6915
+        ],
+        "iqr": 0.3835,
+        "min": 0.2,
+        "max": 1.3,
+        "loo_mae": 0.2717
+      },
+      "beta_CD": {
+        "n_liquids": 32,
+        "median": 0.4238,
+        "ci95_median": [
+          0.3562,
+          0.4639
+        ],
+        "iqr": 0.22,
+        "min": 0.2,
+        "max": 0.9827,
+        "loo_mae": 0.156
+      },
+      "beta_KWW": {
+        "n_liquids": 32,
+        "median": 0.5944,
+        "ci95_median": [
+          0.5201,
+          0.6305
+        ],
+        "iqr": 0.1765,
+        "min": 0.3005,
+        "max": 0.9806,
+        "loo_mae": 0.1316
+      },
+      "beta_min_2.0": {
+        "n_liquids": 29,
+        "median": 0.4857,
+        "ci95_median": [
+          0.4085,
+          0.5167
+        ],
+        "iqr": 0.186,
+        "min": 0.1656,
+        "max": 0.9604,
+        "loo_mae": 0.1395
+      },
+      "w_half": {
+        "n_liquids": 32,
+        "median": 1.8096,
+        "ci95_median": [
+          1.7325,
+          2.1422
+        ],
+        "iqr": 0.6487,
+        "min": 1.1489,
+        "max": 4.498,
+        "loo_mae": 0.5206
+      },
+      "median_rmse_GG2_0.5": 0.03275,
+      "median_rmse_CD_0.5": 0.03886,
+      "median_rmse_KWW_0.5": 0.04167,
+      "median_rmse_KWW_0.67": 0.04084,
+      "median_rmse_GG2_free": 0.00696,
+      "n_compat_GG2_0.5_t015": 5,
+      "n_compat_GG2_0.5_t025": 10,
+      "n_compat_GG2_0.5_t040": 18,
+      "n_compat_KWW_0.67_t025": 10,
+      "n_compat_CD_0.5_t025": 12,
+      "n_compat_KWW_0.5_t025": 9,
+      "n_GG2_0.5_beats_KWW_0.67": 19
+    },
+    "diel_no_monoalcohols": {
+      "n_liquids": 27,
+      "liquids": [
+        "126HT",
+        "23EPPE",
+        "5PPE",
+        "APAED",
+        "BP2IB",
+        "DC704",
+        "DC705",
+        "DCHMS",
+        "DEP",
+        "DHIQ",
+        "DOP",
+        "DPGDME",
+        "DiIsoBP",
+        "Glycerol",
+        "Isoeugenol",
+        "PB20",
+        "PG",
+        "PoC",
+        "Sorbitol",
+        "Squalane",
+        "TCP",
+        "TODDA",
+        "TPE",
+        "TPG",
+        "TolPyr",
+        "Xylitol",
+        "nPB"
+      ],
+      "beta_GG2": {
+        "n_liquids": 27,
+        "median": 0.5729,
+        "ci95_median": [
+          0.4418,
+          0.6505
+        ],
+        "iqr": 0.3455,
+        "min": 0.2,
+        "max": 1.3,
+        "loo_mae": 0.1987
+      },
+      "beta_CD": {
+        "n_liquids": 27,
+        "median": 0.411,
+        "ci95_median": [
+          0.3336,
+          0.4486
+        ],
+        "iqr": 0.1894,
+        "min": 0.2,
+        "max": 0.7073,
+        "loo_mae": 0.1062
+      },
+      "beta_KWW": {
+        "n_liquids": 27,
+        "median": 0.5835,
+        "ci95_median": [
+          0.5115,
+          0.6167
+        ],
+        "iqr": 0.1625,
+        "min": 0.3005,
+        "max": 0.7986,
+        "loo_mae": 0.0935
+      },
+      "beta_min_2.0": {
+        "n_liquids": 24,
+        "median": 0.477,
+        "ci95_median": [
+          0.4085,
+          0.5135
+        ],
+        "iqr": 0.1495,
+        "min": 0.1656,
+        "max": 0.687,
+        "loo_mae": 0.1046
+      },
+      "w_half": {
+        "n_liquids": 27,
+        "median": 1.8424,
+        "ci95_median": [
+          1.7348,
+          2.3
+        ],
+        "iqr": 0.5936,
+        "min": 1.3497,
+        "max": 4.498,
+        "loo_mae": 0.4393
+      },
+      "median_rmse_GG2_0.5": 0.02912,
+      "median_rmse_CD_0.5": 0.03096,
+      "median_rmse_KWW_0.5": 0.0394,
+      "median_rmse_KWW_0.67": 0.03519,
+      "median_rmse_GG2_free": 0.0058,
+      "n_compat_GG2_0.5_t015": 5,
+      "n_compat_GG2_0.5_t025": 10,
+      "n_compat_GG2_0.5_t040": 18,
+      "n_compat_KWW_0.67_t025": 10,
+      "n_compat_CD_0.5_t025": 12,
+      "n_compat_KWW_0.5_t025": 9,
+      "n_GG2_0.5_beats_KWW_0.67": 17
+    },
+    "diel_apolar_weakly_polar_vdW": {
+      "n_liquids": 7,
+      "liquids": [
+        "5PPE",
+        "DC704",
+        "DC705",
+        "DHIQ",
+        "Squalane",
+        "TPE",
+        "nPB"
+      ],
+      "beta_GG2": {
+        "n_liquids": 7,
+        "median": 0.5301,
+        "ci95_median": [
+          0.3678,
+          0.6289
+        ],
+        "iqr": 0.1357,
+        "min": 0.2,
+        "max": 0.7369,
+        "loo_mae": 0.1178
+      },
+      "beta_CD": {
+        "n_liquids": 7,
+        "median": 0.3852,
+        "ci95_median": [
+          0.2901,
+          0.4366
+        ],
+        "iqr": 0.0781,
+        "min": 0.2,
+        "max": 0.5001,
+        "loo_mae": 0.0675
+      },
+      "beta_KWW": {
+        "n_liquids": 7,
+        "median": 0.5637,
+        "ci95_median": [
+          0.4711,
+          0.6069
+        ],
+        "iqr": 0.07,
+        "min": 0.3005,
+        "max": 0.6446,
+        "loo_mae": 0.0703
+      },
+      "beta_min_2.0": {
+        "n_liquids": 6,
+        "median": 0.5023,
+        "ci95_median": [
+          0.2895,
+          0.5588
+        ],
+        "iqr": 0.085,
+        "min": 0.1705,
+        "max": 0.6009,
+        "loo_mae": 0.0999
+      },
+      "w_half": {
+        "n_liquids": 7,
+        "median": 1.9272,
+        "ci95_median": [
+          1.7769,
+          2.3
+        ],
+        "iqr": 0.2839,
+        "min": 1.7348,
+        "max": 3.722,
+        "loo_mae": 0.3769
+      },
+      "median_rmse_GG2_0.5": 0.02097,
+      "median_rmse_CD_0.5": 0.0367,
+      "median_rmse_KWW_0.5": 0.02318,
+      "median_rmse_KWW_0.67": 0.04016,
+      "median_rmse_GG2_free": 0.00447,
+      "n_compat_GG2_0.5_t015": 3,
+      "n_compat_GG2_0.5_t025": 4,
+      "n_compat_GG2_0.5_t040": 5,
+      "n_compat_KWW_0.67_t025": 2,
+      "n_compat_CD_0.5_t025": 2,
+      "n_compat_KWW_0.5_t025": 4,
+      "n_GG2_0.5_beats_KWW_0.67": 6
+    },
+    "diel_polar_vdW": {
+      "n_liquids": 10,
+      "liquids": [
+        "23EPPE",
+        "APAED",
+        "BP2IB",
+        "DCHMS",
+        "DEP",
+        "DOP",
+        "DPGDME",
+        "DiIsoBP",
+        "TCP",
+        "TolPyr"
+      ],
+      "beta_GG2": {
+        "n_liquids": 10,
+        "median": 0.6389,
+        "ci95_median": [
+          0.495,
+          0.7836
+        ],
+        "iqr": 0.1803,
+        "min": 0.3555,
+        "max": 0.9064,
+        "loo_mae": 0.1394
+      },
+      "beta_CD": {
+        "n_liquids": 10,
+        "median": 0.4467,
+        "ci95_median": [
+          0.3613,
+          0.5168
+        ],
+        "iqr": 0.0929,
+        "min": 0.2761,
+        "max": 0.5635,
+        "loo_mae": 0.0693
+      },
+      "beta_KWW": {
+        "n_liquids": 10,
+        "median": 0.6119,
+        "ci95_median": [
+          0.5413,
+          0.6638
+        ],
+        "iqr": 0.0694,
+        "min": 0.4686,
+        "max": 0.7007,
+        "loo_mae": 0.0591
+      },
+      "beta_min_2.0": {
+        "n_liquids": 8,
+        "median": 0.4818,
+        "ci95_median": [
+          0.3773,
+          0.547
+        ],
+        "iqr": 0.0894,
+        "min": 0.3361,
+        "max": 0.5711,
+        "loo_mae": 0.0753
+      },
+      "w_half": {
+        "n_liquids": 10,
+        "median": 1.734,
+        "ci95_median": [
+          1.6165,
+          2.0264
+        ],
+        "iqr": 0.1922,
+        "min": 1.5083,
+        "max": 2.402,
+        "loo_mae": 0.1954
+      },
+      "median_rmse_GG2_0.5": 0.02773,
+      "median_rmse_CD_0.5": 0.01831,
+      "median_rmse_KWW_0.5": 0.04167,
+      "median_rmse_KWW_0.67": 0.0241,
+      "median_rmse_GG2_free": 0.00792,
+      "n_compat_GG2_0.5_t015": 1,
+      "n_compat_GG2_0.5_t025": 3,
+      "n_compat_GG2_0.5_t040": 7,
+      "n_compat_KWW_0.67_t025": 5,
+      "n_compat_CD_0.5_t025": 7,
+      "n_compat_KWW_0.5_t025": 2,
+      "n_GG2_0.5_beats_KWW_0.67": 4
+    },
+    "diel_H_bonded_polyol": {
+      "n_liquids": 6,
+      "liquids": [
+        "126HT",
+        "Glycerol",
+        "PG",
+        "Sorbitol",
+        "TPG",
+        "Xylitol"
+      ],
+      "beta_GG2": {
+        "n_liquids": 6,
+        "median": 0.6831,
+        "ci95_median": [
+          0.2953,
+          1.0982
+        ],
+        "iqr": 0.4512,
+        "min": 0.2629,
+        "max": 1.3,
+        "loo_mae": 0.3334
+      },
+      "beta_CD": {
+        "n_liquids": 6,
+        "median": 0.4624,
+        "ci95_median": [
+          0.2338,
+          0.6338
+        ],
+        "iqr": 0.2374,
+        "min": 0.2103,
+        "max": 0.7073,
+        "loo_mae": 0.1607
+      },
+      "beta_KWW": {
+        "n_liquids": 6,
+        "median": 0.6265,
+        "ci95_median": [
+          0.4345,
+          0.7479
+        ],
+        "iqr": 0.1883,
+        "min": 0.4113,
+        "max": 0.7986,
+        "loo_mae": 0.1274
+      },
+      "beta_min_2.0": {
+        "n_liquids": 6,
+        "median": 0.5012,
+        "ci95_median": [
+          0.2949,
+          0.6419
+        ],
+        "iqr": 0.2406,
+        "min": 0.2873,
+        "max": 0.687,
+        "loo_mae": 0.1685
+      },
+      "w_half": {
+        "n_liquids": 6,
+        "median": 1.7387,
+        "ci95_median": [
+          1.4595,
+          2.5413
+        ],
+        "iqr": 0.6103,
+        "min": 1.3497,
+        "max": 2.7218,
+        "loo_mae": 0.4052
+      },
+      "median_rmse_GG2_0.5": 0.04029,
+      "median_rmse_CD_0.5": 0.04099,
+      "median_rmse_KWW_0.5": 0.04498,
+      "median_rmse_KWW_0.67": 0.0375,
+      "median_rmse_GG2_free": 0.00493,
+      "n_compat_GG2_0.5_t015": 0,
+      "n_compat_GG2_0.5_t025": 1,
+      "n_compat_GG2_0.5_t040": 3,
+      "n_compat_KWW_0.67_t025": 3,
+      "n_compat_CD_0.5_t025": 3,
+      "n_compat_KWW_0.5_t025": 1,
+      "n_GG2_0.5_beats_KWW_0.67": 3
+    },
+    "shear_all": {
+      "n_liquids": 23,
+      "liquids": [
+        "126HT",
+        "2-butanol",
+        "2E1H",
+        "2M3H",
+        "5PPE",
+        "DBP",
+        "DC704",
+        "DC705",
+        "DEP",
+        "DHIQ",
+        "GlyWat03",
+        "GlyWat05",
+        "GlyWat06",
+        "GlyWat07",
+        "GlyWat08",
+        "Glycerol",
+        "PB20",
+        "PG",
+        "PIB680",
+        "Squalane",
+        "TPE",
+        "TPG",
+        "mTol"
+      ],
+      "beta_GG2": {
+        "n_liquids": 23,
+        "median": 0.3526,
+        "ci95_median": [
+          0.3134,
+          0.392
+        ],
+        "iqr": 0.0877,
+        "min": 0.2,
+        "max": 0.5452,
+        "loo_mae": 0.0764
+      },
+      "beta_CD": {
+        "n_liquids": 23,
+        "median": 0.2759,
+        "ci95_median": [
+          0.2441,
+          0.2945
+        ],
+        "iqr": 0.0579,
+        "min": 0.2,
+        "max": 0.3929,
+        "loo_mae": 0.046
+      },
+      "beta_KWW": {
+        "n_liquids": 23,
+        "median": 0.4627,
+        "ci95_median": [
+          0.4411,
+          0.4908
+        ],
+        "iqr": 0.0553,
+        "min": 0.26,
+        "max": 0.5694,
+        "loo_mae": 0.0538
+      },
+      "beta_min_2.0": {
+        "n_liquids": 23,
+        "median": 0.364,
+        "ci95_median": [
+          0.2773,
+          0.3912
+        ],
+        "iqr": 0.136,
+        "min": 0.0847,
+        "max": 0.5285,
+        "loo_mae": 0.0871
+      },
+      "w_half": {
+        "n_liquids": 23,
+        "median": 2.4222,
+        "ci95_median": [
+          2.2385,
+          2.5416
+        ],
+        "iqr": 0.5042,
+        "min": 1.9213,
+        "max": 5.585,
+        "loo_mae": 0.4897
+      },
+      "median_rmse_GG2_0.5": 0.03086,
+      "median_rmse_CD_0.5": 0.07182,
+      "median_rmse_KWW_0.5": 0.01849,
+      "median_rmse_KWW_0.67": 0.07396,
+      "median_rmse_GG2_free": 0.00404,
+      "n_compat_GG2_0.5_t015": 5,
+      "n_compat_GG2_0.5_t025": 8,
+      "n_compat_GG2_0.5_t040": 17,
+      "n_compat_KWW_0.67_t025": 0,
+      "n_compat_CD_0.5_t025": 0,
+      "n_compat_KWW_0.5_t025": 18,
+      "n_GG2_0.5_beats_KWW_0.67": 23
+    },
+    "shear_molecular_no_mix_no_olig": {
+      "n_liquids": 16,
+      "liquids": [
+        "126HT",
+        "2-butanol",
+        "2E1H",
+        "2M3H",
+        "5PPE",
+        "DBP",
+        "DC704",
+        "DC705",
+        "DEP",
+        "DHIQ",
+        "Glycerol",
+        "PG",
+        "Squalane",
+        "TPE",
+        "TPG",
+        "mTol"
+      ],
+      "beta_GG2": {
+        "n_liquids": 16,
+        "median": 0.3422,
+        "ci95_median": [
+          0.3074,
+          0.4234
+        ],
+        "iqr": 0.1175,
+        "min": 0.2147,
+        "max": 0.5452,
+        "loo_mae": 0.0871
+      },
+      "beta_CD": {
+        "n_liquids": 16,
+        "median": 0.2693,
+        "ci95_median": [
+          0.2441,
+          0.3183
+        ],
+        "iqr": 0.076,
+        "min": 0.2,
+        "max": 0.3929,
+        "loo_mae": 0.0534
+      },
+      "beta_KWW": {
+        "n_liquids": 16,
+        "median": 0.4612,
+        "ci95_median": [
+          0.4411,
+          0.5094
+        ],
+        "iqr": 0.0708,
+        "min": 0.3572,
+        "max": 0.5694,
+        "loo_mae": 0.0558
+      },
+      "beta_min_2.0": {
+        "n_liquids": 16,
+        "median": 0.3449,
+        "ci95_median": [
+          0.2773,
+          0.3926
+        ],
+        "iqr": 0.1121,
+        "min": 0.1782,
+        "max": 0.5285,
+        "loo_mae": 0.0843
+      },
+      "w_half": {
+        "n_liquids": 16,
+        "median": 2.3586,
+        "ci95_median": [
+          2.1237,
+          2.6059
+        ],
+        "iqr": 0.447,
+        "min": 1.9213,
+        "max": 3.7245,
+        "loo_mae": 0.4222
+      },
+      "median_rmse_GG2_0.5": 0.03039,
+      "median_rmse_CD_0.5": 0.07148,
+      "median_rmse_KWW_0.5": 0.0187,
+      "median_rmse_KWW_0.67": 0.07452,
+      "median_rmse_GG2_free": 0.00326,
+      "n_compat_GG2_0.5_t015": 5,
+      "n_compat_GG2_0.5_t025": 6,
+      "n_compat_GG2_0.5_t040": 12,
+      "n_compat_KWW_0.67_t025": 0,
+      "n_compat_CD_0.5_t025": 0,
+      "n_compat_KWW_0.5_t025": 13,
+      "n_GG2_0.5_beats_KWW_0.67": 16
+    },
+    "shear_apolar_weakly_polar_vdW": {
+      "n_liquids": 6,
+      "liquids": [
+        "5PPE",
+        "DC704",
+        "DC705",
+        "DHIQ",
+        "Squalane",
+        "TPE"
+      ],
+      "beta_GG2": {
+        "n_liquids": 6,
+        "median": 0.4392,
+        "ci95_median": [
+          0.2837,
+          0.5288
+        ],
+        "iqr": 0.1269,
+        "min": 0.2147,
+        "max": 0.5452,
+        "loo_mae": 0.1008
+      },
+      "beta_CD": {
+        "n_liquids": 6,
+        "median": 0.3273,
+        "ci95_median": [
+          0.2379,
+          0.3838
+        ],
+        "iqr": 0.0785,
+        "min": 0.2,
+        "max": 0.3929,
+        "loo_mae": 0.0606
+      },
+      "beta_KWW": {
+        "n_liquids": 6,
+        "median": 0.5187,
+        "ci95_median": [
+          0.413,
+          0.5626
+        ],
+        "iqr": 0.0691,
+        "min": 0.3572,
+        "max": 0.5694,
+        "loo_mae": 0.0601
+      },
+      "beta_min_2.0": {
+        "n_liquids": 6,
+        "median": 0.4317,
+        "ci95_median": [
+          0.2455,
+          0.499
+        ],
+        "iqr": 0.128,
+        "min": 0.1851,
+        "max": 0.5285,
+        "loo_mae": 0.0985
+      },
+      "w_half": {
+        "n_liquids": 6,
+        "median": 2.091,
+        "ci95_median": [
+          1.9356,
+          3.0141
+        ],
+        "iqr": 0.2825,
+        "min": 1.9213,
+        "max": 3.7235,
+        "loo_mae": 0.4031
+      },
+      "median_rmse_GG2_0.5": 0.01173,
+      "median_rmse_CD_0.5": 0.05362,
+      "median_rmse_KWW_0.5": 0.01605,
+      "median_rmse_KWW_0.67": 0.05636,
+      "median_rmse_GG2_free": 0.00262,
+      "n_compat_GG2_0.5_t015": 4,
+      "n_compat_GG2_0.5_t025": 4,
+      "n_compat_GG2_0.5_t040": 5,
+      "n_compat_KWW_0.67_t025": 0,
+      "n_compat_CD_0.5_t025": 0,
+      "n_compat_KWW_0.5_t025": 5,
+      "n_GG2_0.5_beats_KWW_0.67": 6
+    },
+    "shear_H_bonded_and_monoalc": {
+      "n_liquids": 8,
+      "liquids": [
+        "126HT",
+        "2-butanol",
+        "2E1H",
+        "2M3H",
+        "Glycerol",
+        "PG",
+        "TPG",
+        "mTol"
+      ],
+      "beta_GG2": {
+        "n_liquids": 8,
+        "median": 0.3104,
+        "ci95_median": [
+          0.259,
+          0.3318
+        ],
+        "iqr": 0.0366,
+        "min": 0.215,
+        "max": 0.3627,
+        "loo_mae": 0.0363
+      },
+      "beta_CD": {
+        "n_liquids": 8,
+        "median": 0.2455,
+        "ci95_median": [
+          0.2,
+          0.2628
+        ],
+        "iqr": 0.0256,
+        "min": 0.2,
+        "max": 0.2782,
+        "loo_mae": 0.021
+      },
+      "beta_KWW": {
+        "n_liquids": 8,
+        "median": 0.4423,
+        "ci95_median": [
+          0.4105,
+          0.4537
+        ],
+        "iqr": 0.0283,
+        "min": 0.3746,
+        "max": 0.4774,
+        "loo_mae": 0.0245
+      },
+      "beta_min_2.0": {
+        "n_liquids": 8,
+        "median": 0.2969,
+        "ci95_median": [
+          0.2511,
+          0.3538
+        ],
+        "iqr": 0.0706,
+        "min": 0.1782,
+        "max": 0.364,
+        "loo_mae": 0.0681
+      },
+      "w_half": {
+        "n_liquids": 8,
+        "median": 2.495,
+        "ci95_median": [
+          2.4124,
+          2.8278
+        ],
+        "iqr": 0.3392,
+        "min": 2.2637,
+        "max": 3.7245,
+        "loo_mae": 0.2979
+      },
+      "median_rmse_GG2_0.5": 0.03716,
+      "median_rmse_CD_0.5": 0.07834,
+      "median_rmse_KWW_0.5": 0.01945,
+      "median_rmse_KWW_0.67": 0.08064,
+      "median_rmse_GG2_free": 0.00428,
+      "n_compat_GG2_0.5_t015": 0,
+      "n_compat_GG2_0.5_t025": 0,
+      "n_compat_GG2_0.5_t040": 5,
+      "n_compat_KWW_0.67_t025": 0,
+      "n_compat_CD_0.5_t025": 0,
+      "n_compat_KWW_0.5_t025": 6,
+      "n_GG2_0.5_beats_KWW_0.67": 8
+    },
+    "bulk_K_all": {
+      "n_liquids": 4,
+      "liquids": [
+        "126HT",
+        "5PPE",
+        "DC704",
+        "Squalane"
+      ],
+      "beta_GG2": {
+        "n_liquids": 4,
+        "median": 0.3677,
+        "ci95_median": [
+          0.2804,
+          0.4492
+        ],
+        "iqr": 0.1198,
+        "min": 0.2804,
+        "max": 0.4492,
+        "loo_mae": 0.1197
+      },
+      "beta_CD": {
+        "n_liquids": 4,
+        "median": 0.2839,
+        "ci95_median": [
+          0.2265,
+          0.3362
+        ],
+        "iqr": 0.0796,
+        "min": 0.2265,
+        "max": 0.3362,
+        "loo_mae": 0.0795
+      },
+      "beta_KWW": {
+        "n_liquids": 4,
+        "median": 0.4759,
+        "ci95_median": [
+          0.4189,
+          0.5205
+        ],
+        "iqr": 0.074,
+        "min": 0.4189,
+        "max": 0.5205,
+        "loo_mae": 0.074
+      },
+      "beta_min_2.0": {
+        "n_liquids": 4,
+        "median": 0.4603,
+        "ci95_median": [
+          0.2735,
+          0.663
+        ],
+        "iqr": 0.2532,
+        "min": 0.2735,
+        "max": 0.663,
+        "loo_mae": 0.2532
+      },
+      "w_half": {
+        "n_liquids": 4,
+        "median": 2.3209,
+        "ci95_median": [
+          2.0415,
+          2.6338
+        ],
+        "iqr": 0.4354,
+        "min": 2.0415,
+        "max": 2.6338,
+        "loo_mae": 0.4354
+      },
+      "median_rmse_GG2_0.5": 0.03495,
+      "median_rmse_CD_0.5": 0.07054,
+      "median_rmse_KWW_0.5": 0.02467,
+      "median_rmse_KWW_0.67": 0.07303,
+      "median_rmse_GG2_free": 0.01687,
+      "n_compat_GG2_0.5_t015": 0,
+      "n_compat_GG2_0.5_t025": 1,
+      "n_compat_GG2_0.5_t040": 3,
+      "n_compat_KWW_0.67_t025": 0,
+      "n_compat_CD_0.5_t025": 0,
+      "n_compat_KWW_0.5_t025": 2,
+      "n_GG2_0.5_beats_KWW_0.67": 4
+    }
+  },
+  "bic_sensitivity": {
+    "diel_no_mono_sigma_0.005": {
+      "HN_free": 147,
+      "GG2_free": 53,
+      "KWW_0.5": 3,
+      "KWW_free": 39,
+      "CD_0.5": 1,
+      "CD_free": 17,
+      "KWW_0.67": 3,
+      "GG2_0.5": 4
+    },
+    "shear_molecular_sigma_0.005": {
+      "KWW_free": 26,
+      "GG2_free": 48,
+      "HN_free": 36,
+      "GG2_0.5": 7,
+      "KWW_0.5": 4
+    },
+    "diel_no_mono_sigma_0.015": {
+      "KWW_0.67": 22,
+      "CD_free": 35,
+      "GG2_free": 98,
+      "GG2_0.5": 27,
+      "HN_free": 11,
+      "KWW_0.5": 14,
+      "KWW_free": 49,
+      "CD_0.5": 11
+    },
+    "shear_molecular_sigma_0.015": {
+      "KWW_0.5": 26,
+      "GG2_free": 47,
+      "GG2_0.5": 21,
+      "KWW_free": 25,
+      "HN_free": 2
+    },
+    "diel_no_mono_sigma_0.03": {
+      "KWW_0.67": 36,
+      "CD_0.5": 36,
+      "GG2_free": 57,
+      "GG2_0.5": 49,
+      "CD_free": 24,
+      "KWW_free": 27,
+      "KWW_0.5": 38
+    },
+    "shear_molecular_sigma_0.03": {
+      "KWW_0.5": 40,
+      "GG2_free": 33,
+      "GG2_0.5": 31,
+      "KWW_free": 17
+    }
+  },
+  "paired_diel_shear_count": 15,
+  "octanol_isomers_182.5K": [
+    {
+      "liquid": "2M3H",
+      "chem_class": "monoalcohol_ring",
+      "T_diel_K": 182.5,
+      "T_shear_K": 170.0,
+      "log10_fmax_diel": 1.0576,
+      "log10_fmax_shear": 1.1169,
+      "delta_log10_fmax": 0.059,
+      "decouple_log10_fG_over_fd_sameT": null,
+      "diel_w_half": 2.8675,
+      "shear_w_half": 2.6848,
+      "diff_w_half_d_minus_s": 0.1827,
+      "diel_beta_min_2.0": 0.2494,
+      "shear_beta_min_2.0": 0.2639,
+      "diff_beta_min_d_minus_s": -0.0145,
+      "diel_beta_GG2": 0.2201,
+      "shear_beta_GG2": 0.2851,
+      "diel_rmse_GG2_0.5": 0.06296,
+      "shear_rmse_GG2_0.5": 0.04168,
+      "diel_rmse_KWW_0.67": 0.10428,
+      "shear_rmse_KWW_0.67": 0.08443,
+      "diel_vs_shear_rms_log10": 0.04634,
+      "T_times_deps_diel": null,
+      "bulk_K_w_half": null,
+      "bulk_K_beta_GG2": null,
+      "bulk_K_rmse_GG2_0.5": null
+    }
+  ],
+  "monoalcohol_debye_alpha_decomp": [
+    {
+      "liquid": "2-butanol",
+      "temp_K": 146.0,
+      "log10_fmax_Debye": 0.8299,
+      "n_pts": 50,
+      "fixed_GG2_0.5": {
+        "f_Debye": 0.9878339875851914,
+        "one_over_1_minus_f_Debye": 82.19620085072299,
+        "log10_r_wd_over_wa": -2.626950311526262,
+        "rmse_log10": 0.005672663816717424
+      },
+      "free_GG2_beta": {
+        "f_Debye": 0.9836727562441503,
+        "one_over_1_minus_f_Debye": 61.24732471405169,
+        "log10_r_wd_over_wa": -2.7087284404444776,
+        "beta_alpha_resid": 0.250000006122882,
+        "rmse_log10": 0.00454871383384002
+      }
+    },
+    {
+      "liquid": "2-butanol",
+      "temp_K": 146.0,
+      "log10_fmax_Debye": 0.8299,
+      "n_pts": 50,
+      "fixed_GG2_0.5": {
+        "f_Debye": 0.9878334140750217,
+        "one_over_1_minus_f_Debye": 82.1923262751117,
+        "log10_r_wd_over_wa": -2.6268097757827515,
+        "rmse_log10": 0.005673430208603677
+      },
+      "free_GG2_beta": {
+        "f_Debye": 0.9836719254854958,
+        "one_over_1_minus_f_Debye": 61.24420850184749,
+        "log10_r_wd_over_wa": -2.7086342095466507,
+        "beta_alpha_resid": 0.25000000030770797,
+        "rmse_log10": 0.0045487989553411184
+      }
+    },
+    {
+      "liquid": "2-butanol",
+      "temp_K": 143.0,
+      "log10_fmax_Debye": 0.4062,
+      "n_pts": 52,
+      "fixed_GG2_0.5": {
+        "f_Debye": 0.9875631616534878,
+        "one_over_1_minus_f_Debye": 80.40628752567488,
+        "log10_r_wd_over_wa": -2.6408480494491537,
+        "rmse_log10": 0.0055213504634222
+      },
+      "free_GG2_beta": {
+        "f_Debye": 0.9832875860487695,
+        "one_over_1_minus_f_Debye": 59.83576058600285,
+        "log10_r_wd_over_wa": -2.7261632180238733,
+        "beta_alpha_resid": 0.25000000000000216,
+        "rmse_log10": 0.0044508374591232585
+      }
+    },
+    {
+      "liquid": "2E1H",
+      "temp_K": 178.0,
+      "log10_fmax_Debye": 0.925,
+      "n_pts": 49,
+      "fixed_GG2_0.5": {
+        "f_Debye": 0.9857318060190555,
+        "one_over_1_minus_f_Debye": 70.08595491030782,
+        "log10_r_wd_over_wa": -2.5761030173929313,
+        "rmse_log10": 0.010201922559175345
+      },
+      "free_GG2_beta": {
+        "f_Debye": 0.9809893389060165,
+        "one_over_1_minus_f_Debye": 52.60206339254972,
+        "log10_r_wd_over_wa": -2.626228928271684,
+        "beta_alpha_resid": 0.25000000000000117,
+        "rmse_log10": 0.008813698378070247
+      }
+    },
+    {
+      "liquid": "2E1H",
+      "temp_K": 175.0,
+      "log10_fmax_Debye": 0.5693,
+      "n_pts": 51,
+      "fixed_GG2_0.5": {
+        "f_Debye": 0.9867161775328603,
+        "one_over_1_minus_f_Debye": 75.27953662989032,
+        "log10_r_wd_over_wa": -2.5447613950233565,
+        "rmse_log10": 0.00931811355254104
+      },
+      "free_GG2_beta": {
+        "f_Debye": 0.9822737603620907,
+        "one_over_1_minus_f_Debye": 56.413544013102545,
+        "log10_r_wd_over_wa": -2.592509135055467,
+        "beta_alpha_resid": 0.25000000000000006,
+        "rmse_log10": 0.008101320476488223
+      }
+    },
+    {
+      "liquid": "2E1H",
+      "temp_K": 181.0,
+      "log10_fmax_Debye": 1.2599,
+      "n_pts": 47,
+      "fixed_GG2_0.5": {
+        "f_Debye": 0.9851700835503577,
+        "one_over_1_minus_f_Debye": 67.4312632438413,
+        "log10_r_wd_over_wa": -2.530272379119182,
+        "rmse_log10": 0.010218202199312276
+      },
+      "free_GG2_beta": {
+        "f_Debye": 0.9802462539299263,
+        "one_over_1_minus_f_Debye": 50.62330944483316,
+        "log10_r_wd_over_wa": -2.572393425220576,
+        "beta_alpha_resid": 0.25000000000000006,
+        "rmse_log10": 0.008768315216388963
+      }
+    },
+    {
+      "liquid": "5M3H",
+      "temp_K": 182.5,
+      "log10_fmax_Debye": 0.2053,
+      "n_pts": 61,
+      "fixed_GG2_0.5": {
+        "f_Debye": 0.9250127531696035,
+        "one_over_1_minus_f_Debye": 13.335600949075578,
+        "log10_r_wd_over_wa": -1.4503121441901965,
+        "rmse_log10": 0.015408694766844075
+      },
+      "free_GG2_beta": {
+        "f_Debye": 0.815076181250463,
+        "one_over_1_minus_f_Debye": 5.40763221721271,
+        "log10_r_wd_over_wa": -0.22359467554823456,
+        "beta_alpha_resid": 0.3206031336223905,
+        "rmse_log10": 0.004824525954068347
+      }
+    }
+  ],
+  "high_pressure_isochronal": {
+    "126HT": {
+      "n_spec": 16,
+      "P_min_MPa": 98.5,
+      "P_max_MPa": 398.65,
+      "corr_P_beta_GG2_spearman": -0.768,
+      "corr_P_w_half_spearman": 0.794,
+      "isochronal_groups": [
+        {
+          "n": 5,
+          "mean_log10_fmax": 2.999,
+          "T_range_K": [
+            235.6,
+            245.3
+          ],
+          "P_range_MPa": [
+            198.0,
+            398.6
+          ],
+          "isochronal_rms_log10": 0.00797,
+          "w_half_range": [
+            1.7554,
+            1.8412
+          ],
+          "beta_GG2_range": [
+            0.6185,
+            0.6933
+          ],
+          "rmse_GG2_0.5_range": [
+            0.02003,
+            0.03095
+          ]
+        },
+        {
+          "n": 6,
+          "mean_log10_fmax": 3.555,
+          "T_range_K": [
+            235.6,
+            248.5
+          ],
+          "P_range_MPa": [
+            101.1,
+            347.2
+          ],
+          "isochronal_rms_log10": 0.00915,
+          "w_half_range": [
+            1.6581,
+            1.7489
+          ],
+          "beta_GG2_range": [
+            0.6979,
+            0.7895
+          ],
+          "rmse_GG2_0.5_range": [
+            0.03183,
+            0.04566
+          ]
+        },
+        {
+          "n": 5,
+          "mean_log10_fmax": 4.045,
+          "T_range_K": [
+            240.5,
+            250.5
+          ],
+          "P_range_MPa": [
+            98.5,
+            298.4
+          ],
+          "isochronal_rms_log10": 0.00775,
+          "w_half_range": [
+            1.6132,
+            1.6865
+          ],
+          "beta_GG2_range": [
+            0.7697,
+            0.8512
+          ],
+          "rmse_GG2_0.5_range": [
+            0.04104,
+            0.05218
+          ]
+        }
+      ]
+    },
+    "5PPE": {
+      "n_spec": 11,
+      "P_min_MPa": 0.6,
+      "P_max_MPa": 301.45,
+      "corr_P_beta_GG2_spearman": -0.533,
+      "corr_P_w_half_spearman": 0.515,
+      "isochronal_groups": [
+        {
+          "n": 4,
+          "mean_log10_fmax": 0.254,
+          "T_range_K": [
+            255.6,
+            316.9
+          ],
+          "P_range_MPa": [
+            0.7,
+            301.4
+          ],
+          "isochronal_rms_log10": 0.00247,
+          "w_half_range": [
+            1.8842,
+            1.9097
+          ],
+          "beta_GG2_range": [
+            0.5386,
+            0.5553
+          ],
+          "rmse_GG2_0.5_range": [
+            0.00703,
+            0.00997
+          ]
+        },
+        {
+          "n": 4,
+          "mean_log10_fmax": 3.062,
+          "T_range_K": [
+            267.1,
+            332.4
+          ],
+          "P_range_MPa": [
+            0.7,
+            301.1
+          ],
+          "isochronal_rms_log10": 0.00647,
+          "w_half_range": [
+            1.8074,
+            1.8774
+          ],
+          "beta_GG2_range": [
+            0.5514,
+            0.5825
+          ],
+          "rmse_GG2_0.5_range": [
+            0.01184,
+            0.01646
+          ]
+        },
+        {
+          "n": 3,
+          "mean_log10_fmax": 3.964,
+          "T_range_K": [
+            271.9,
+            317.9
+          ],
+          "P_range_MPa": [
+            0.6,
+            199.0
+          ],
+          "isochronal_rms_log10": 0.00696,
+          "w_half_range": [
+            1.7852,
+            1.8152
+          ],
+          "beta_GG2_range": [
+            0.6611,
+            0.7518
+          ],
+          "rmse_GG2_0.5_range": [
+            0.02804,
+            0.04382
+          ]
+        }
+      ]
+    },
+    "DEP": {
+      "n_spec": 15,
+      "P_min_MPa": 199.65,
+      "P_max_MPa": 400.65,
+      "corr_P_beta_GG2_spearman": 0.129,
+      "corr_P_w_half_spearman": 0.107,
+      "isochronal_groups": [
+        {
+          "n": 3,
+          "mean_log10_fmax": 1.683,
+          "T_range_K": [
+            236.4,
+            247.5
+          ],
+          "P_range_MPa": [
+            300.3,
+            399.4
+          ],
+          "isochronal_rms_log10": 0.00491,
+          "w_half_range": [
+            1.7276,
+            1.7366
+          ],
+          "beta_GG2_range": [
+            0.6406,
+            0.6535
+          ],
+          "rmse_GG2_0.5_range": [
+            0.02465,
+            0.02568
+          ]
+        },
+        {
+          "n": 3,
+          "mean_log10_fmax": 2.384,
+          "T_range_K": [
+            240.4,
+            251.4
+          ],
+          "P_range_MPa": [
+            300.1,
+            399.6
+          ],
+          "isochronal_rms_log10": 0.01286,
+          "w_half_range": [
+            1.7425,
+            1.7616
+          ],
+          "beta_GG2_range": [
+            0.6265,
+            0.6447
+          ],
+          "rmse_GG2_0.5_range": [
+            0.02245,
+            0.02477
+          ]
+        },
+        {
+          "n": 4,
+          "mean_log10_fmax": 3.388,
+          "T_range_K": [
+            239.5,
+            258.2
+          ],
+          "P_range_MPa": [
+            248.4,
+            400.1
+          ],
+          "isochronal_rms_log10": 0.00167,
+          "w_half_range": [
+            1.7606,
+            1.7757
+          ],
+          "beta_GG2_range": [
+            0.6097,
+            0.6156
+          ],
+          "rmse_GG2_0.5_range": [
+            0.01826,
+            0.02025
+          ]
+        },
+        {
+          "n": 5,
+          "mean_log10_fmax": 4.29,
+          "T_range_K": [
+            240.5,
+            265.0
+          ],
+          "P_range_MPa": [
+            199.7,
+            400.6
+          ],
+          "isochronal_rms_log10": 0.00183,
+          "w_half_range": [
+            1.766,
+            1.7833
+          ],
+          "beta_GG2_range": [
+            0.588,
+            0.6103
+          ],
+          "rmse_GG2_0.5_range": [
+            0.0174,
+            0.01994
+          ]
+        }
+      ]
+    },
+    "Glycerol": {
+      "n_spec": 8,
+      "P_min_MPa": 99.9,
+      "P_max_MPa": 299.7,
+      "corr_P_beta_GG2_spearman": -0.667,
+      "corr_P_w_half_spearman": 0.667,
+      "isochronal_groups": [
+        {
+          "n": 3,
+          "mean_log10_fmax": 4.06,
+          "T_range_K": [
+            236.6,
+            240.4
+          ],
+          "P_range_MPa": [
+            198.2,
+            299.4
+          ],
+          "isochronal_rms_log10": 0.00484,
+          "w_half_range": [
+            1.5603,
+            1.5913
+          ],
+          "beta_GG2_range": [
+            0.8624,
+            0.8994
+          ],
+          "rmse_GG2_0.5_range": [
+            0.05286,
+            0.05769
+          ]
+        },
+        {
+          "n": 5,
+          "mean_log10_fmax": 4.524,
+          "T_range_K": [
+            237.5,
+            245.3
+          ],
+          "P_range_MPa": [
+            99.9,
+            299.7
+          ],
+          "isochronal_rms_log10": 0.00439,
+          "w_half_range": [
+            1.5176,
+            1.5503
+          ],
+          "beta_GG2_range": [
+            0.9031,
+            0.9572
+          ],
+          "rmse_GG2_0.5_range": [
+            0.06007,
+            0.06682
+          ]
+        }
+      ]
+    }
+  },
+  "nielsen_53_liquids_count": 53,
+  "nielsen_DBAF_protic_ionic_liquid": [
+    {
+      "abbrev": "DBAF",
+      "name": "DBAF\t\tdibutylammonium formide",
+      "T_low_K": 161.96,
+      "log10_fmax_low": 0.419,
+      "beta_min_low": 0.6697,
+      "w_half_low": 1.2836,
+      "n_temps": 8
+    }
+  ]
+}
