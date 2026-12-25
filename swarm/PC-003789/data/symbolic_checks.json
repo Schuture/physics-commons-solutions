@@ -1,0 +1,32 @@
+{
+  "gw_1d_metric": {
+    "det_g": "1",
+    "R_bar": "-Derivative(f(x), x)**2/2",
+    "div_LW_x": "-W(x)*Derivative(f(x), x)**2 + 4*Derivative(W(x), (x, 2))/3",
+    "div_LW_y": "0",
+    "div_LW_z": "0",
+    "LW_sq": "2*W(x)**2*Derivative(f(x), x)**2 + 8*Derivative(W(x), x)**2/3",
+    "passed": true
+  },
+  "tt_and_ift_symbol_3d": {
+    "A_TT_sq": "2*fx(x)**2 + 2*fy(y)**2 + 2*fz(z)**2",
+    "det_M_s_plus": "-4*(qx**2 + qy**2 + qz**2)**2*(qx**2 + qx*qy + qx*qz + qy**2 + qy*qz + qz**2)/3",
+    "det_M_s_minus": "-4*(qx**2 + qy**2 + qz**2)**2*(qx**2 - qx*qy - qx*qz + qy**2 - qy*qz + qz**2)/3",
+    "s_plus_bound": "det M(q) = -(2/3) q^6 - (2/3) q^4 (qx+qy+qz)^2 <= -(2/3) q^6",
+    "s_minus_null_ray": "qx = qy = qz",
+    "passed": true
+  },
+  "bcg_zero_mode": {
+    "u_eq_verified": true,
+    "v_ode_verified": true,
+    "v_prime_at_1": "a**2*(a**2 - 5)/(a**2 + 1)**(5/2)",
+    "f_max_at_sqrt5": "25*sqrt(5)/216",
+    "passed": true
+  },
+  "hamiltonian_hessian": {
+    "dE_dpsi_matches_minus_H": true,
+    "q_raw": "7*A2/psi**8 + c1 + 5*c5*psi**4",
+    "q_onshell": "12*A2/psi**8 - 4*c1 + 40*lap/psi",
+    "passed": true
+  }
+}

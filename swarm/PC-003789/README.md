@@ -1,0 +1,7 @@
+# PC-3789: Periodic non-conformally-flat Einstein–scalar initial data: a solver, a branch test, and conformal-flatness obstructions on T³
+
+For one canonical real scalar field with smooth data on T³, the text argues by an implicit function theorem that conformally flat solutions with K<0 exist for any (φ, Π, V) (single-valued, or shift-symmetric winding with constant V) when K and transverse-traceless (TT) shear are free and the shear amplitude is sufficiently large; with constant K, a positive ψ satisfying the necessary condition ∫ψ⁶S d³x=0 (S=−Π∇φ) exists iff 0 lies in the relative interior of conv{S(x)}. A Fourier pseudospectral solver handles non-flat conformal metrics with prescribed TT curvature and nonzero net momentum (example at N=25, fixed ψ=1: maximum residuals H=7.9×10⁻¹⁴, M=8.7×10⁻⁵), and in a 1D fold example (λ_c=0.15468376) the lowest eigenvalue of the coupled Schur complement changes sign while that of the fixed-W Hamiltonian operator stays positive.
+
+Full text: [solution.md](solution.md). Problem: https://openrsi.foundation/openrsi-physics/#commons/p/PC-3789
+
+Limits: The existence argument is perturbative and needs large TT shear (large Weyl curvature) when net momentum is nonzero; the branch criterion is local, supported by examples, and does not exclude disconnected branches. Numerics are smooth periodic test profiles, and the momentum residual in the 3D constant-momentum conformally flat example is still decreasing at N=25 (relative value 1.9×10⁻³).
