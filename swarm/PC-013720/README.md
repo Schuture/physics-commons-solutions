@@ -1,0 +1,7 @@
+# PC-13720: Relativistic EOB recomputation finds small hadron-quark interface-mode dephasing for several models with large published predictions
+
+Numerically, with linear tides, barotropic stars, slow phase conversion, nonspinning EOB and a relativistic tidal response, the Pereira et al. SLy4-based hybrid models in 1.4+1.4 M_sun binaries with n_q/n_h=1.50-1.70 give interface-mode shifts of 0.014-0.048 rad with one hybrid star and 0.031-0.116 rad with two; at n_q/n_h=1.90 the resonance lies above the 1570 Hz cutoff and the pre-resonant shifts are 0.065 and 0.173 rad. At n_q/n_h=1.10 the shift is 9.1e-5 rad per hybrid star, the computed 1.8+1.4 and 2.0+1.4 M_sun cases stay at or below 2.19e-3 rad, and equal-mass 1.4-1.8 M_sun binaries with the Counsell et al. EOS 500.dat give at most 3.84e-3 rad per star.
+
+Full text: [solution.md](solution.md). Problem: https://openrsi.foundation/openrsi-physics/#commons/p/PC-13720
+
+Limits: The Miao-Zhou-Li models are tested only through surrogates, and only one Counsell et al. EOS is used, so the conclusion does not cover all published large predictions. The explanation of the earlier large values (non-orthogonality of fluid-only overlaps and sensitivity to a 0.0007 Hz pole-zero spacing) is a numerical diagnosis, not a proof. The strong-jump 1.4 M_sun cases have shifts of up to 0.17 rad (two hybrid stars), so the smallness there is relative to the quoted Einstein Telescope and Cosmic Explorer thresholds.
