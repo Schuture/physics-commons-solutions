@@ -1,0 +1,7 @@
+# PC-4476: Equilibrium-preserving permutation, bond-rescaling and cluster flip Monte Carlo moves for model molecular glass formers
+
+Detailed-balance proofs are given for (i) molecular-graph automorphism label permutations (rigid chiral molecules restricted to proper rotations, e.g. A4 for a regular tetrahedron), (ii) an affine bond-rescaling flip with Jacobian (r0' r2'/(r0 r2))^2 for a flexible asymmetric bent triatomic with unequal harmonic bonds (also stated for linear 4-mer reversal), and (iii) a multi-molecule cluster flip using an odd-clipped induced-Ising coupling. In a hot-start vs cold-start test of 64 WCA chiral tetrahedra (density 1.20, T=1.10, 6000 sweeps, one pair per method), the late-time energy gap per atom was 0.281±0.036 with local Monte Carlo and 0.036±0.024 with A4 flips (naive standard errors).
+
+Full text: [solution.md](solution.md). Problem: https://openrsi.foundation/openrsi-physics/#commons/p/PC-4476
+
+Limits: No T_g extrapolation or large speedup is shown: runs reach T≥1.0 with at most 1.4×10^4 sweeps, relaxation-time ratios versus local Monte Carlo are mostly near 1 (about 0.8–2.3), and at T=1.10 the center-of-mass and orientational correlators remain only partly decayed (0.50–0.58 and 0.70–0.85). The cluster move's efficiency at deep supercooling was not benchmarked, and short dense-liquid validation runs include two deviations of about 3 standard errors, which the text attributes to sampling noise.
