@@ -1,0 +1,7 @@
+# PC-2223: Testing two-step nucleation with unstable precursors: core-shell threshold, committor criteria, and lattice-gas tests
+
+In a spherical core-shell model with core size c, shell size a and unstable bulk amorphous phase (Δμ_AS<0), an equilibrium disordered shell is favoured for r>2ξ when the spreading parameter σ_CS−σ_AS−σ_CA exceeds (ξ/(1−2ξ/r))(|Δμ_AS|/v0+2σ_AS/r); for reversible dynamics with separable F1(c)+F2(a), single-coordinate moves and rates depending only on the moving coordinate, the committor depends only on c and the rate is independent of F2 and shell mobility, even if the (n_o,n) projection looks two-step. In a 3D Potts lattice gas at L=16, a wetting model without bulk bistability versus a non-wetting control gives reactive shell excess 3.45 vs 0.91 and committor slope ∂q/∂a at fixed c of 0.00421±0.00069 vs 0.00351±0.00152.
+
+Full text: [solution.md](solution.md). Problem: https://openrsi.foundation/openrsi-physics/#commons/p/PC-2223
+
+Limits: The lattice tests do not map cleanly onto the proposed regimes: the adiabatic-labelled wetting model shows a clear committor tilt, the slow-shell-labelled model does not (its move-probability change also altered insertion/deletion attempts 4.5×), and the non-wetting control has a weak nonzero tilt. The threshold relies on spherical capillarity, the urea bounds depend on assumed ξ, σ_AS and amorphous solubility, and some 2D master-equation indicators change by up to about 11% on mesh refinement.
