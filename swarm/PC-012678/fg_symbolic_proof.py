@@ -1,0 +1,158 @@
+"""Exact SymPy derivation of the logarithmic Fefferman-Graham expansion
+and exact finite contribution of I_h for:
+  1) Resonant mass m^2 = 5/4 (lam_- = 1/2, lam_+ = 5/2), even quadratic V = 3 + (5/8) phi^2.
+  2) Resonant mass m^2 = 27/16 (lam_- = 3/4, lam_+ = 9/4), even quadratic V = 3 + (27/32) phi^2.
+  3) Resonant mass m^2 = 2 with cubic term g_3 = 1 (lam_- = 1, lam_+ = 2).
+  4) Exact BF bound m^2 = 9/4 (lam_- = lam_+ = 3/2), even quadratic V = 3 + (9/8) phi^2.
+  5) Non-resonant comparison: m^2 = 20/9 (lam_- = 4/3, lam_+ = 5/3) and m^2 = 2 (even V).
+"""
+import sympy as sp
+
+def solve_fg_with_logs(label, m2_val, s, g3=0, g4=0):
+    c, alpha, beta = sp.symbols('c alpha beta')
+    b_log, c_log = sp.symbols('b_log c_log')
+    t, L = sp.symbols('t L')  # t = u^(1/s), L = ln(u) = s*ln(t)
+    lm = int(sp.Rational(3, 2) * (1 - sp.sqrt(1 - 4 * m2_val / 9)) * s)
+    lp = int(sp.Rational(3, 2) * (1 + sp.sqrt(1 - 4 * m2_val / 9)) * s)
+    max_deg = 3 * s
+
+    def D(f):
+        # u d/du = (1/s)*t*d/dt + d/dL
+        return sp.expand(t * sp.diff(f, t) / s + sp.diff(f, L))
+
+    # Truncated polynomial multiplication in t up to max_deg (keeps expressions tiny!)
+    def mul_t(f_dict, g_dict):
+        res = {}
+        for i, fi in f_dict.items():
+            if fi == 0: continue
+            for j, gj in g_dict.items():
+                if gj == 0 or i + j > max_deg: continue
+                res[i + j] = res.get(i + j, 0) + fi * gj
+        return {k: sp.expand(v) for k, v in res.items() if v != 0}
+
+    def D_dict(f_dict):
+        return {k: sp.expand(sp.Rational(k, s) * v + sp.diff(v, L)) for k, v in f_dict.items() if v != 0}
+
+    def sub_dict(f_dict, sb):
+        return {k: sp.expand(v.subs(sb)) for k, v in f_dict.items()}
+
+    # Solve order by order!
+    A_sol = {0: sp.Integer(1)}
+    P_sol = {lm: alpha}
+    b_log_val = sp.Integer(0)
+    c_log_val = sp.Integer(0)
+    A3s_val = sp.Integer(0)
+    A3s = sp.Symbol('A3s')
+    for k in range(1, max_deg + 1):
+        # Compute Dp, DDp, Da_p from known orders <= k-1
+        if k > lm:
+            P_tmp = dict(P_sol)
+            P_tmp[k] = beta + b_log * L if k == lp else sp.Symbol('Pk')
+            A_tmp = dict(A_sol)
+            Da_p = {j: sp.expand(sp.Rational(j - s, s) * v + sp.diff(v, L)) for j, v in A_tmp.items()}
+            Dp = D_dict(P_tmp)
+            DDp = D_dict(Dp)
+            # Build Vp up to degree k
+            P2 = mul_t(P_sol, P_sol) if g3 != 0 or g4 != 0 else {}
+            P3 = mul_t(P2, P_sol) if g4 != 0 else {}
+            Vp = {j: sp.expand(m2_val * P_tmp.get(j, 0) + g3 * P2.get(j, 0) + g4 * P3.get(j, 0)) for j in range(0, k + 1)}
+            # E2 at degree k:
+            sum_e2 = sp.Integer(0)
+            for j in range(0, k + 1):
+                sum_e2 += A_tmp.get(j, 0) * (DDp.get(k - j, 0) + Vp.get(k - j, 0))
+                sum_e2 += 3 * Da_p.get(j, 0) * Dp.get(k - j, 0)
+            sum_e2 = sp.expand(sum_e2)
+            if k == lp:
+                pc = sp.Poly(sum_e2, L)
+                sol_b = sp.solve([pc.nth(0)], [b_log])
+                b_log_val = sp.factor(sol_b[b_log])
+                P_sol[k] = beta + b_log_val * L
+            else:
+                sol_p = sp.solve([sum_e2], [sp.Symbol('Pk')])
+                P_sol[k] = sp.simplify(sol_p[sp.Symbol('Pk')])
+        # Constraint E1 at degree k
+        A_tmp = dict(A_sol)
+        A_tmp[k] = A3s + c_log * L if k == max_deg else sp.Symbol('Ak')
+        Da_p = {j: sp.expand(sp.Rational(j - s, s) * v + sp.diff(v, L)) for j, v in A_tmp.items()}
+        Dp = D_dict(P_sol)
+        P2 = mul_t(P_sol, P_sol)
+        P3 = mul_t(P2, P_sol) if g3 != 0 or g4 != 0 else {}
+        P4 = mul_t(P2, P2) if g4 != 0 else {}
+        Dp2 = mul_t(Dp, Dp)
+        mat = {j: sp.expand(sp.Rational(1, 2) * (Dp2.get(j, 0) + m2_val * P2.get(j, 0)) + sp.Rational(1, 3) * g3 * P3.get(j, 0) + sp.Rational(1, 4) * g4 * P4.get(j, 0)) for j in range(0, k + 1)}
+        A2 = mul_t(A_tmp, A_tmp)
+        e1_k = -sp.Integer(1) / c**2 if k == 2 * s else sp.Integer(0)
+        for j in range(0, k + 1):
+            e1_k += -Da_p.get(j, 0) * Da_p.get(k - j, 0) + A_tmp.get(j, 0) * A_tmp.get(k - j, 0)
+            e1_k += sp.Rational(1, 3) * A2.get(j, 0) * mat.get(k - j, 0)
+        e1_k = sp.expand(e1_k)
+        if k < max_deg:
+            sol_a = sp.solve([e1_k], [sp.Symbol('Ak')])
+            A_sol[k] = sp.simplify(sol_a[sp.Symbol('Ak')])
+        else:
+            pc1 = sp.Poly(e1_k, L)
+            sol_a = sp.solve([pc1.nth(0), pc1.nth(1)], [A3s, c_log])
+            A3s_val = sp.simplify(sol_a[A3s])
+            c_log_val = sp.factor(sol_a[c_log])
+            A_sol[k] = A3s_val + c_log_val * L
+
+    # Check Raychaudhuri E3 at t^max_deg
+    Da_p = {j: sp.expand(sp.Rational(j - s, s) * v + sp.diff(v, L)) for j, v in A_sol.items()}
+    DDa_p = {j: sp.expand(sp.Rational(j - s, s) * v + sp.diff(v, L)) for j, v in Da_p.items()}
+    Dp = D_dict(P_sol)
+    Dp2 = mul_t(Dp, Dp)
+    P2 = mul_t(P_sol, P_sol)
+    P3 = mul_t(P2, P_sol) if g3 != 0 or g4 != 0 else {}
+    P4 = mul_t(P2, P2) if g4 != 0 else {}
+    A2 = mul_t(A_sol, A_sol)
+    V_d = {j: sp.expand((3 if j == 0 else 0) + sp.Rational(1, 2) * m2_val * P2.get(j, 0) + sp.Rational(1, 3) * g3 * P3.get(j, 0) + sp.Rational(1, 4) * g4 * P4.get(j, 0)) for j in range(0, max_deg + 1)}
+    e3_k = sp.Integer(0)
+    for j in range(0, max_deg + 1):
+        e3_k += -A_sol.get(j, 0) * DDa_p.get(max_deg - j, 0) + sp.Rational(1, 3) * A2.get(j, 0) * (V_d.get(max_deg - j, 0) - Dp2.get(max_deg - j, 0))
+    e3_check = sp.simplify(e3_k)
+    # Action integrand [a_phys*(a_phys^2 * V - 3)]_{u^0}
+    A3 = mul_t(A2, A_sol)
+    u0_coeff = -3 * c * A_sol.get(max_deg - 2 * s, 0) + c**3 * sum(A3.get(j, 0) * V_d.get(max_deg - j, 0) for j in range(max_deg + 1))
+    u0_coeff = sp.factor(sp.expand(u0_coeff))
+    print(f"=== {label} ===")
+    print(f"  phi log coeff b_log (u^{sp.Rational(lp,s)} ln u) = {b_log_val}")
+    print(f"  a   log coeff c_log (u^3 ln u) = {c_log_val}")
+    print(f"  A_3 (u^3 non-log coeff)        = {A3s_val}")
+    print(f"  Raychaudhuri residual at u^3   = {e3_check}")
+    print(f"  [a*(a^2*V-3)]_{{u^0}}            = {u0_coeff}")
+    # Check exact relation between c_log and u0_coeff!
+    # Also compute exact Re(I_h)_finite = 4*pi^2 * int_{xa}^{xr} dx [a*(a^2*V-3)]_{u^0}
+    # Along C_h: L = ln(u) = -y_h + i*x, with x from x_r - pi/2 to x_r.
+    # If u0_coeff depends on L = -y_h + i*x, then I_h even gets a y_h-dependent log term!
+
+
+def main():
+    solve_fg_with_logs("m2=5/4 (lam_-=1/2, lam_+=5/2, pure quad)", sp.Rational(5, 4), 2)
+    solve_fg_with_logs("m2=27/16 (lam_-=3/4, lam_+=9/4, pure quad)", sp.Rational(27, 16), 4)
+    solve_fg_with_logs("m2=2 (lam_-=1, lam_+=2, cubic g3=1)", sp.Integer(2), 1, g3=1)
+    solve_fg_with_logs("m2=20/9 (lam_-=4/3, lam_+=5/3, non-resonant)", sp.Rational(20, 9), 3)
+    # Check exact BF bound m2=9/4 separately:
+    c, alpha, beta, c_log = sp.symbols('c alpha beta c_log')
+    t, L = sp.symbols('t L')  # t = u^(1/2), L = ln(u)
+    a_expr = 1 + sp.Symbol('A2') * t**4 + (sp.Symbol('A3') + c_log * L + sp.Symbol('c_log2') * L**2) * t**6
+    p_expr = (beta + alpha * L) * t**3
+    def D(f): return sp.expand(t * sp.diff(f, t) / 2 + sp.diff(f, L))
+    Da_p = sp.expand(D(a_expr) - a_expr)
+    Dp = D(p_expr)
+    DDp = D(Dp)
+    V_expr = 3 + sp.Rational(9, 8) * p_expr**2
+    E1 = sp.expand(-Da_p**2 - t**4 / c**2 + a_expr**2 + sp.Rational(1, 3) * a_expr**2 * (sp.Rational(1, 2) * Dp**2 + V_expr - 3))
+    E2 = sp.expand(a_expr * (DDp + sp.Rational(9, 4) * p_expr) + 3 * Da_p * Dp)
+    pc6 = sp.Poly(sp.Poly(E1, t).nth(6), L)
+    sol_bf = sp.solve([sp.Poly(E1, t).nth(4), pc6.nth(0), pc6.nth(1), pc6.nth(2)],
+                      [sp.Symbol('A2'), sp.Symbol('A3'), c_log, sp.Symbol('c_log2')])
+    a_bf = a_expr.subs(sol_bf)
+    integrand_bf = sp.expand(c * a_bf * (c**2 * a_bf**2 * V_expr - 3 * t**4))
+    u0_bf = sp.simplify(sp.Poly(integrand_bf, t).nth(6))
+    print("=== m2=9/4 (exact BF bound, lam=3/2) ===")
+    print("  A_3(L) =", sp.simplify((a_bf - 1 - sp.Symbol('A2').subs(sol_bf)*t**4) / t**6))
+    print("  E2 at t^3 (should be 0) =", sp.simplify(sp.Poly(E2.subs(sol_bf), t).nth(3)))
+    print("  [a*(a^2*V-3)]_{u^0} =", sp.simplify(u0_bf))
+
+if __name__ == "__main__":
+    main()

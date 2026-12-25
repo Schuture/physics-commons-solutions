@@ -1,0 +1,7 @@
+# PC-12678: Finite-cutoff EAdS data in no-boundary Einstein-scalar minisuperspace are not fixed by final (b, χ) without a contour split
+
+In semiclassical 4D homogeneous isotropic Einstein-scalar gravity with round S³ boundary, fixed potential and counterterms, moving the split point within a singularity-free asymptotic EAdS region leaves the total on-shell action unchanged (Cauchy's theorem) while the cutoff data (b_h, χ_h) vary, so (b, χ) alone do not fix them. On a fixed saddle and homotopy class, for non-resonant 0 < m² < 9H²/4 and splits approaching the line x = x_r − π/(2H) as y_h → ∞, the rescaled source (b_h H)^λ₋ χ_h nevertheless has the unique limit exp(−iπλ₋/2) times its de Sitter value, where λ₋ = (3/2)(1 − √(1 − 4m²/(9H²))).
+
+Full text: [solution.md](solution.md). Problem: https://openrsi.foundation/openrsi-physics/#commons/p/PC-12678
+
+Limits: The non-uniqueness is a finite-cutoff statement that follows largely from the freedom to place the split; the text also reports, numerically for m² = (20/9)H², two EAdS legs x_r ∓ π/(2H) on one saddle with different scalar sources and regulated actions. It reports a nonzero finite horizontal-contour term at the resonant mass m² = (5/4)H², which differs from the general [I_h]_finite = 0 statement attributed to arXiv:1111.6090; the numerical check agrees only to about 10⁻³ to 10⁻⁴ for the real part and should be reviewed. Results are tree-level minisuperspace only, and the ODE evidence covers selected parameter values.
