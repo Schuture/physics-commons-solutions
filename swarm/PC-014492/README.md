@@ -1,0 +1,7 @@
+# PC-14492: Energy-pole expansion of tree-level AdS4 Einstein-gravity Dirichlet correlators, and limits of a direct Yang-Mills double copy
+
+For tree-level (N+1)-point graviton correlators in pure Einstein gravity on Euclidean AdS4 (Dirichlet conditions at z=0, TT external polarizations, generic non-degenerate momenta), an explicit recursive expansion is derived in Fefferman-Graham gauge: energy-pole blocks indexed by set partitions of subsets of the first N legs, given by derivatives in E_π acting on 1/(E_π+k_{N+1}), plus an algebraic boundary-metric contact term. It is checked against independent ADM Witten diagrams at N+1=3, 4, 5 (at five points for helicities +++++, ++++-, +++--). A differential-operator double copy of the Yang-Mills cubic amplitude holds at three points in the exponential boundary metric, while at N+1≥4 numerical and structural obstructions are identified for a direct vertex-replacement prescription without TT projection, dilaton/conformal subtraction, constraint modes or contact terms.
+
+Full text: [solution.md](solution.md). Problem: https://openrsi.foundation/openrsi-physics/#commons/p/PC-14492
+
+Limits: The double-copy obstructions are not a general no-go theorem: they concern a direct, polarization-independent prescription, and several are numerical tests of specific choices such as canonical numerators or operators acting only on the total energy. The leading-pole KLT match, using strictly TT merged polarizations, is checked numerically only for a=2,3,4. Tree level and Dirichlet boundary conditions only.
