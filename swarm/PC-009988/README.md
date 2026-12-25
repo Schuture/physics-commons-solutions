@@ -1,0 +1,7 @@
+# PC-9988: Limits on some bounded-degree gadgets for constant-temperature quantum Gibbs sampling hardness
+
+For H0 diagonal in Z (‖h_a‖ ≤ 1, each qubit in ≤ Δ0 terms), β > 0 and U = U_L⊗I_F leaving flag qubits F untouched, any estimator of a data input bit x_i from the flags and other data bits has error ≥ (1+e^{2βΔ0})^{-1}. For an IQP circuit H^{⊗N} e^{iφ(x)} H^{⊗N} with phase monomials θ_S of size ≤ k_D, each qubit in ≤ d monomials of size ≥ 2, and output supported on a linear code C_X: distance d(C_X) > d(k_D−1)+1 forces a product state, and for CSS codes (C_X, C_Z) with θ_S ∈ πZ and Z-logical distance > d(k_D−1), e^{iφ} is a phase times a ±1 linear character on every coset of C_Z. For any H with ‖h_a‖ ≤ 1 and degree ≤ Δ, every rank-1 projector on t qubits has Gibbs-state probability ≥ 2^{-t} e^{-2βtΔ}.
+
+Full text: [solution.md](solution.md). Problem: https://openrsi.foundation/openrsi-physics/#commons/p/PC-9988
+
+Limits: The limits apply only under the stated hypotheses; they do not cover non-diagonal H0, non-IQP circuits, approximate code support, or anticoncentration of the bounded-degree 3D-lattice family. The CCZ-code analysis concerns pre-CCZ Pauli noise and low-order Hamiltonian moments, not thermal states in general. The result is AI-written; numerical checks cover small instances only, and novelty rests on a literature search that found no prior statement of these theorems.
