@@ -1,0 +1,65 @@
+{
+  "model": "unconstrained range-3 hard-rod deformed XXZ (arXiv:2108.13724, arXiv:2611.29351)",
+  "symbolic_R": {
+    "R_nnz": 26,
+    "RLL_bad_entries": "0/69",
+    "braiding_unitarity_bad": "0/256",
+    "regularity_bad": "0/256",
+    "L0_equals_inv_rho7": "0",
+    "rho7_ratio_equals_S22": "0",
+    "YBE_64x64_err": 1.6223282711433578e-14,
+    "unprojected_L4_RTT_err": 1.3092278833360675e-16
+  },
+  "bhr_and_eigenvalues": {
+    "RTT_AB_L7_vac_err": 5.530259263078839e-16,
+    "RTT_D3B_L7_vac_err": 2.305045436800919e-18,
+    "comm_BB_L7_vac_err": 1.3877787807814457e-17,
+    "offshell_BHR_N_rods": {
+      "N=1_L=7": 1.330187523432936e-16,
+      "N=2_L=7": 8.683970747662663e-16,
+      "N=3_L=8": 1.3763508562077743e-15,
+      "N=4_L=10": 3.613759686734454e-15
+    },
+    "periodic_eigenvalues_and_D12": {
+      "N=1_L=7_eta=0.81-0.15j": {
+        "t_rel_err": 9.689397116009447e-16,
+        "D1_rel_norm": 0.1820112408102969,
+        "D2_rel_norm": 0.18346448531080498,
+        "wraparound_configs_omitted_by_BHR": 1
+      },
+      "N=2_L=7_eta=0.81-0.15j": {
+        "t_rel_err": 2.899874214669367e-15,
+        "D1_rel_norm": 0.1839601492381059,
+        "D2_rel_norm": 0.21802362842844636,
+        "wraparound_configs_omitted_by_BHR": 4
+      },
+      "N=3_L=8_eta=0.81-0.15j": {
+        "t_rel_err": 5.214682154654969e-15,
+        "D1_rel_norm": 0.0557361233384703,
+        "D2_rel_norm": 0.050365927728912574,
+        "wraparound_configs_omitted_by_BHR": 6
+      },
+      "N=3_L=10_eta=0.81-0.15j": {
+        "t_rel_err": 4.28506421766808e-15,
+        "D1_rel_norm": 0.02097907647789922,
+        "D2_rel_norm": 0.011920229599365968,
+        "wraparound_configs_omitted_by_BHR": 15
+      },
+      "N=4_L=10_eta=0.9j": {
+        "t_rel_err": 7.395904520406425e-16,
+        "D1_rel_norm": 0.35145596209747354,
+        "D2_rel_norm": 0.3440570334531669,
+        "wraparound_configs_omitted_by_BHR": 10
+      },
+      "N=4_L=11_eta=0.9j": {
+        "t_rel_err": 1.1039688407152098e-15,
+        "D1_rel_norm": 0.23616265457516827,
+        "D2_rel_norm": 0.2118752879398798,
+        "wraparound_configs_omitted_by_BHR": 20
+      }
+    },
+    "N1_rod_plus_M1_particle_L8_err": 0.0,
+    "n1_3x3_intertwiner_N_zero": true
+  },
+  "elapsed_sec": 4.48
+}

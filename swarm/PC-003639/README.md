@@ -1,0 +1,7 @@
+# PC-3639: Range-4 constrained XXZ: transfer eigenvalues from the Lax operator and a monodromy raising operator on on-shell Bethe states
+
+For the b=0 range-4 Rydberg-constrained XXZ chain, with L≥2, distinct nonzero roots of z_k^L = ∏_{j≠k} S(z_j,z_k), S(z_a,z_b) = -(z_b/z_a)(1+a z_b+z_a z_b)/(1+a z_a+z_a z_b), 1+a z_j+z_j z_k≠0 and v∉{0,-z_k}, an explicit MPO×MPS intertwiner argument gives t(v)|Ψ_n> = [∏L(v,z_k) + (-v)^L ∏M(v,z_k)]|Ψ_n>, where g(v)=1-av+v², L(v,z)=g(v)²(1-av-vz)/(z²(v+z)) and M(v,z)=g(v)²(1+az-vz)/(vz(v+z)). Under the same assumptions, the single monodromy combination B(v) = T_{000,010} - (g(v)/v)(T_{000,100}+T_{001,101}) satisfies Π B(v)|Ψ_n> = -(g(v)²/v) ∏L(v,z_k) |Ψ_{n+1}(-v,z_1,…,z_n)>, with Π the Rydberg-blockade projector.
+
+Full text: [solution.md](solution.md). Problem: https://openrsi.foundation/openrsi-physics/#commons/p/PC-3639
+
+Limits: The raising operator needs an on-shell input: applying it three times to the reference state at L=8 misses the 3-magnon state (relative error 0.981), and the Bethe equations here come from a cyclicity lemma on the matrix-product state, not from cancelling RTT unwanted terms. The spectrum and Bethe equations were already known, the construction requires a sign correction to the Lax operator of arXiv:2405.15848, and completeness and singular roots are not treated. Supplementary results for the range-3 hard-rod XXZ chain are also partial: the off-shell creation formula is checked only numerically (N≤4, L≤10) and omits wraparound-rod configurations.
