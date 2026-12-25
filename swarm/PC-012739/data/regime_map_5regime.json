@@ -1,0 +1,99 @@
+{
+  "t_star_h": 1000.0,
+  "rho_pin0_m2": 1000000000.0,
+  "L_diss_nm": 50.00000000000001,
+  "L_ohm_nm": 1067.4677882781566,
+  "L_pin_cut_nm": 28.952341376037122,
+  "lambda_nu": 0.5366750419289199,
+  "D_pass_50nm_coupled_m2s": 1.0569956188611505e-23,
+  "D_pass_150nm_coupled_m2s": 9.51967315903826e-24,
+  "D_pass_150nm_nodiss_m2s": 8.807429029180377e-25,
+  "regime_key": {
+    "0": "stable_window",
+    "1": "ohmic_limited",
+    "2": "self_passivation",
+    "3": "dissolution",
+    "4": "pinhole_shunt"
+  },
+  "regime_counts_180x160": {
+    "0": 3957,
+    "1": 3200,
+    "2": 8530,
+    "3": 793,
+    "4": 12320
+  },
+  "pde_spot_checks": [
+    {
+      "case": "stable_window",
+      "L_nm": 100.0,
+      "D_ion_m2s": 1e-25,
+      "N_ox": 241,
+      "dt_max_h": 5.0,
+      "J0_mA_cm2": 34.99999984871778,
+      "Jend_mA_cm2": 34.99999983715858,
+      "L_end_nm": 49.99999999999924,
+      "t_pass_50_h": null,
+      "t_diss_fail_h": null
+    },
+    {
+      "case": "sacrificial_renewal",
+      "L_nm": 150.0,
+      "D_ion_m2s": 3e-24,
+      "N_ox": 241,
+      "dt_max_h": 5.0,
+      "J0_mA_cm2": 34.99999849162324,
+      "Jend_mA_cm2": 27.934003802616406,
+      "L_end_nm": 100.00000000000043,
+      "t_pass_50_h": null,
+      "t_diss_fail_h": null
+    },
+    {
+      "case": "dissolution_dom",
+      "L_nm": 40.0,
+      "D_ion_m2s": 1e-25,
+      "N_ox": 241,
+      "dt_max_h": 5.0,
+      "J0_mA_cm2": 34.99999999209138,
+      "Jend_mA_cm2": 35.00000000309492,
+      "L_end_nm": 0.5,
+      "t_pass_50_h": null,
+      "t_diss_fail_h": 790.0000003980613
+    },
+    {
+      "case": "passivation_dom",
+      "L_nm": 150.0,
+      "D_ion_m2s": 1e-23,
+      "N_ox": 241,
+      "dt_max_h": 5.0,
+      "J0_mA_cm2": 34.99999849162324,
+      "Jend_mA_cm2": 11.861655532975814,
+      "L_end_nm": 100.00000000000043,
+      "t_pass_50_h": 153.0184770918698,
+      "t_diss_fail_h": null
+    },
+    {
+      "case": "ohmic_limited",
+      "L_nm": 1500.0,
+      "D_ion_m2s": 1e-25,
+      "N_ox": 241,
+      "dt_max_h": 5.0,
+      "J0_mA_cm2": 12.351125270515107,
+      "Jend_mA_cm2": 10.656652768519725,
+      "L_end_nm": 1450.000000000015,
+      "t_pass_50_h": null,
+      "t_diss_fail_h": null
+    }
+  ],
+  "dt_max_0p25h_check": {
+    "steps": 313,
+    "J_25h_mA_cm2": 3.574937201831186
+  },
+  "buried_junction_screened_Es0_sensitivity": {
+    "psi_bg_zero_miec_t_bt_h": 431.1539220508042,
+    "psi_bg_zero_miec_J_min_mA_cm2": 2.0651197469324325,
+    "psi_bg_zero_miec_J_end_mA_cm2": 4.809841798443954,
+    "psi_bg_zero_mpnp_g0_pass_500h": 0.7546197739350391,
+    "psi_bg_zero_mpnp_g0_J_500h_mA_cm2": 3.5610292671760093,
+    "psi_bg_zero_mpnp_g0_dpsi_ox_500h_V": 0.13504359666595878
+  }
+}

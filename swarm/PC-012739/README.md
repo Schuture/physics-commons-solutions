@@ -1,0 +1,7 @@
+# PC-12739: Coupled ion–carrier model of an n-Si/a-TiO2/NiFe photoanode in KOH: passivation front-speed law and model-based failure regimes
+
+For a continuum model of n-Si/a-TiO2/NiFe in 1.0 M KOH (298.15 K, AM1.5G, J_L = 35 mA cm^-2), in the high-Péclet, fast-passivation, steric drift limit the passivation front obeys l_p^2 = 2Kt, with K/K_drift = λ(ν) = (1+2ν) − 2√(ν+ν²) and ν = N_d0/c_max; the full 1D moving-boundary PDE matches λ(ν) to within 1.8–9.9% for ν from 0.05 to 2.0. With swept, not independently measured, ionic and corrosion parameters (t = 1000 h, dissolution rate 0.05 nm/h, σ_e = 3×10^-4 S/m, pinhole density 10^5 cm^-2, radius 50 nm), the model gives pinhole shunting below 29.0 nm, dissolution failure at 29.0–50.0 nm for low to moderate ion diffusivity, ohmic limitation from 1067.5 nm, and between 50.0 and 1067.5 nm either a stable window or self-passivation depending on ion diffusivity.
+
+Full text: [solution.md](solution.md). Problem: https://openrsi.foundation/openrsi-physics/#commons/p/PC-12739
+
+Limits: Model-only: lifetimes and regime boundaries depend on unpinned transport and corrosion parameters, mixed-conductor and Poisson–Nernst–Planck treatments give different breakthrough behaviour, and one passivation spot-check time shifts from 153 to 176 h on mesh refinement. The source's proposed test saying the front slows 4× in time per decade of ν conflicts with its own large-ν law λ ≈ 1/(4ν), which implies about 10× per decade.
