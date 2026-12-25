@@ -1,0 +1,31 @@
+=== 2a. BP q=20 d=5 (U=5000, niter=120) ===
+BP q=20 d= 5 p=100 c= 68.00 alpha=34.00 cKS_d=104.97 cKS_inf= 83.72 qov=0.00009 Sigma=-0.0019+/-0.0055
+BP q=20 d= 5 p=100 c= 70.00 alpha=35.00 cKS_d=104.97 cKS_inf= 83.72 qov=0.00008 Sigma=+0.0043+/-0.0056
+BP q=20 d= 5 p=100 c= 72.00 alpha=36.00 cKS_d=104.97 cKS_inf= 83.72 qov=0.00008 Sigma=-0.0016+/-0.0056
+BP q=20 d= 5 p=100 c= 74.00 alpha=37.00 cKS_d=104.97 cKS_inf= 83.72 qov=0.84054 Sigma=+0.0292+/-0.0555
+BP q=20 d= 5 p=100 c= 76.00 alpha=38.00 cKS_d=104.97 cKS_inf= 83.72 qov=0.92710 Sigma=+0.0273+/-0.0537
+BP q=20 d= 5 p=100 c= 78.00 alpha=39.00 cKS_d=104.97 cKS_inf= 83.72 qov=0.94909 Sigma=+0.0516+/-0.0554
+BP q=20 d= 5 p=100 c= 80.00 alpha=40.00 cKS_d=104.97 cKS_inf= 83.72 qov=0.96205 Sigma=-0.1880+/-0.0579
+BP q=20 d= 5 p=100 c= 82.00 alpha=41.00 cKS_d=104.97 cKS_inf= 83.72 qov=0.97100 Sigma=-0.1163+/-0.0577
+BP q=20 d= 5 p=100 c= 84.00 alpha=42.00 cKS_d=104.97 cKS_inf= 83.72 qov=0.97350 Sigma=-0.2339+/-0.0585
+=== 2b. BP q=20 d=10 (U=4000, niter=120) ===
+BP q=20 d=10 p=200 c= 66.00 alpha=33.00 cKS_d= 93.49 cKS_inf= 83.72 qov=0.00008 Sigma=+0.0019+/-0.0064
+BP q=20 d=10 p=200 c= 68.00 alpha=34.00 cKS_d= 93.49 cKS_inf= 83.72 qov=0.00009 Sigma=+0.0029+/-0.0065
+BP q=20 d=10 p=200 c= 70.00 alpha=35.00 cKS_d= 93.49 cKS_inf= 83.72 qov=0.87798 Sigma=+0.0918+/-0.0586
+BP q=20 d=10 p=200 c= 72.00 alpha=36.00 cKS_d= 93.49 cKS_inf= 83.72 qov=0.92792 Sigma=-0.0623+/-0.0647
+BP q=20 d=10 p=200 c= 74.00 alpha=37.00 cKS_d= 93.49 cKS_inf= 83.72 qov=0.95547 Sigma=-0.0482+/-0.0590
+BP q=20 d=10 p=200 c= 76.00 alpha=38.00 cKS_d= 93.49 cKS_inf= 83.72 qov=0.96592 Sigma=-0.1509+/-0.0623
+BP q=20 d=10 p=200 c= 78.00 alpha=39.00 cKS_d= 93.49 cKS_inf= 83.72 qov=0.97114 Sigma=-0.1950+/-0.0636
+BP q=20 d=10 p=200 c= 80.00 alpha=40.00 cKS_d= 93.49 cKS_inf= 83.72 qov=0.97543 Sigma=-0.2732+/-0.0612
+=== 2c. BP q=14 d=5 (U=5000, niter=120) ===
+BP q=14 d= 5 p= 70 c= 36.00 alpha=18.00 cKS_d= 48.49 cKS_inf= 38.52 qov=0.00008 Sigma=+0.0039+/-0.0058
+BP q=14 d= 5 p= 70 c= 39.00 alpha=19.50 cKS_d= 48.49 cKS_inf= 38.52 qov=0.00009 Sigma=-0.0149+/-0.0061
+BP q=14 d= 5 p= 70 c= 42.00 alpha=21.00 cKS_d= 48.49 cKS_inf= 38.52 qov=0.00009 Sigma=-0.0049+/-0.0063
+BP q=14 d= 5 p= 70 c= 45.00 alpha=22.50 cKS_d= 48.49 cKS_inf= 38.52 qov=0.81680 Sigma=+0.0321+/-0.0395
+BP q=14 d= 5 p= 70 c= 48.00 alpha=24.00 cKS_d= 48.49 cKS_inf= 38.52 qov=0.92996 Sigma=-0.1108+/-0.0427
+=== 2d. BP q=4 d=10 (U=5000, niter=120) ===
+BP q= 4 d=10 p= 40 c=  2.20 alpha= 1.10 cKS_d=  2.73 cKS_inf=  2.47 qov=0.00009 Sigma=-0.0012+/-0.0067
+BP q= 4 d=10 p= 40 c=  2.40 alpha= 1.20 cKS_d=  2.73 cKS_inf=  2.47 qov=0.00009 Sigma=-0.0109+/-0.0070
+BP q= 4 d=10 p= 40 c=  2.60 alpha= 1.30 cKS_d=  2.73 cKS_inf=  2.47 qov=0.00027 Sigma=-0.0033+/-0.0074
+BP q= 4 d=10 p= 40 c=  2.80 alpha= 1.40 cKS_d=  2.73 cKS_inf=  2.47 qov=0.03713 Sigma=-0.0150+/-0.0075
+BP q= 4 d=10 p= 40 c=  3.20 alpha= 1.60 cKS_d=  2.73 cKS_inf=  2.47 qov=0.18145 Sigma=-0.0021+/-0.0083
