@@ -1,0 +1,7 @@
+# PC-3682: Product-group WZW crossing matrix for mass-deformed ABJM and perturbative checks of the modified forward term through O(1/k²)
+
+Assuming the single-gauge-factor crossing conjectures of arXiv:2210.07272 and a shared braid integer, bifundamental 2→2 scattering in U(N)_k×U(N)_{−k} mass-deformed ABJM (unbroken vacuum, |k|≥N+2) has crossing matrix C(N,q)⊗C(N,q), q=e^{2πi/k}, C=[[[N+1]_q/[2]_q, [N−1]_q/[2]_q],[1/[2]_q, −1/[2]_q]], [x]_q=sin(πx/k)/sin(π/k), with anyonic phases (0,−2/k,2/k,0) in the particle–particle and (0,N/k,−N/k,0) in the particle–antiparticle channels. Tree amplitudes obey this crossing at O(1/k); taking the vanishing of the analytic one-loop amplitude from arXiv:0812.3367, adding the forward term −(π²/2)ν_a²·2πδ(θ) restores partial-wave unitarity at O(1/k²) in the tested channels (numerical error about 10⁻¹⁶), while its O(1/k³) cross term with the Hermitian tree amplitude vanishes, so it does not by itself generate an s-channel two-loop cut.
+
+Full text: [solution.md](solution.md). Problem: https://openrsi.foundation/openrsi-physics/#commons/p/PC-3682
+
+Limits: The forward delta term is obtained from Aharonov–Bohm partial waves, a Poincaré–Bertrand identity and unitarity, not from a direct relativistic one-loop Feynman integral at finite mass. The vanishing of the analytic one-loop amplitude is taken from the literature; crossing at O(1/k²) is trivial on it, and the O(1/k³) crossing check covers only the Aharonov–Bohm and m/E contact terms.

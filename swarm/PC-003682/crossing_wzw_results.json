@@ -1,0 +1,494 @@
+{
+  "single_factor": {
+    "nu_SU": {
+      "s": "(1 - N)/(N*kappa)",
+      "a": "(N + 1)/(N*kappa)",
+      "I": "(N**2 - 1)/(N*kappa)",
+      "Adj": "-1/(N*kappa)"
+    },
+    "nu_TypeI": {
+      "s": "-1/kappa",
+      "a": "1/kappa",
+      "I": "N/kappa",
+      "Adj": "0"
+    },
+    "nu_TypeII": {
+      "s": "(-N + kappa + 1)/(kappa*(N - kappa))",
+      "a": "(N - kappa + 1)/(kappa*(N - kappa))",
+      "I": "(N*(N - kappa) - 1)/(kappa*(N - kappa))",
+      "Adj": "-1/(kappa*(N - kappa))"
+    },
+    "typo_noted_2210_eq205_206": "2210.07272 Eqs. (205)-(206) write nu_s=-1/kappa, nu_a=+1/kappa for SU(N) and Type II, omitting +1/(N*kappa) for SU(N) and -1/(|k|*kappa) for Type II, which are present in Eqs. (199), (201), (203), and Skein ratios (209)-(210). All shifts cancel identically in U(N)_k x U(N)_{-k} and SU(N)_k x SU(N)_{-k}.",
+    "eq108_corrected_check": {
+      "SU_s_I": "1 (exact symbolic)",
+      "SU_s_Adj": "1 (exact symbolic)",
+      "SU_a_I": "1 (exact symbolic)",
+      "SU_a_Adj": "1 (exact symbolic)",
+      "TypeI_s_I": "1 (exact symbolic)",
+      "TypeI_s_Adj": "1 (exact symbolic)",
+      "TypeI_a_I": "1 (exact symbolic)",
+      "TypeI_a_Adj": "1 (exact symbolic)",
+      "TypeII_s_I": "1 (verified numerically at 30 digits for N=2,3,4)",
+      "TypeII_s_Adj": "1 (verified numerically at 30 digits for N=2,3,4)",
+      "TypeII_a_I": "1 (verified numerically at 30 digits for N=2,3,4)",
+      "TypeII_a_Adj": "1 (verified numerically at 30 digits for N=2,3,4)"
+    },
+    "typo_noted_2210_eq108": "2210.07272 Eq. (108) prints exp(-i*pi*(4hF-hs-ha)) (and half in numerator); changing that sign to '+' leaves Type I unchanged (since 4hF-hs-ha=0) and is required for SU(N) and Type II so the 1/N and 1/|k| shifts cancel cleanly.",
+    "level_rank_verified": true
+  },
+  "bifundamental_UN_k_x_UN_minus_k": {
+    "universal_nu_ff": {
+      "(s,sbar)": "0",
+      "(s,abar)": "-2/kappa",
+      "(a,sbar)": "2/kappa",
+      "(a,abar)": "0"
+    },
+    "universal_nu_fa": {
+      "(I,I)": "0",
+      "(I,Adj)": "N/kappa",
+      "(Adj,I)": "-N/kappa",
+      "(Adj,Adj)": "0"
+    },
+    "h_Z_zero_all_types": true,
+    "sheet_phases_fa_general_over_ipi": {
+      "(I,I)": "2*N*(n1 - n2)/kappa",
+      "(I,Adj)": "N*(2*n1 - 1)/kappa",
+      "(Adj,I)": "N*(1 - 2*n2)/kappa",
+      "(Adj,Adj)": "0"
+    },
+    "sheet_phases_fa_diag_over_ipi": {
+      "(I,I)": "0",
+      "(I,Adj)": "N*(2*n - 1)/kappa",
+      "(Adj,I)": "N*(1 - 2*n)/kappa",
+      "(Adj,Adj)": "0"
+    },
+    "sheet_phase_cancellation_requires_n1_eq_n2": {
+      "holds_for_n1_eq_n2": true,
+      "SU_minus_TypeI_I_Adj_over_ipi": "2*(-n1 + n2)/(N*kappa)",
+      "TypeII_minus_TypeI_I_Adj_over_ipi": "2*(-n1 + n2)/(kappa*(N - kappa))"
+    },
+    "symbolic_crossing_sq_eq_I4": true,
+    "symbolic_orth_unitary_sym": true,
+    "product_group_level_rank_verified": true,
+    "qdim_sum_rule": true,
+    "M_ff_fa_classical": [
+      [
+        "(N + 1)**2/4",
+        "(N - 1)*(N + 1)/4",
+        "(N - 1)*(N + 1)/4",
+        "(N - 1)**2/4"
+      ],
+      [
+        "N/4 + 1/4",
+        "-N/4 - 1/4",
+        "N/4 - 1/4",
+        "1/4 - N/4"
+      ],
+      [
+        "N/4 + 1/4",
+        "N/4 - 1/4",
+        "-N/4 - 1/4",
+        "1/4 - N/4"
+      ],
+      [
+        "1/4",
+        "-1/4",
+        "-1/4",
+        "1/4"
+      ]
+    ],
+    "M_fa_ff_classical": [
+      [
+        "N**(-2)",
+        "(N - 1)/N**2",
+        "(N - 1)/N**2",
+        "(N - 1)**2/N**2"
+      ],
+      [
+        "N**(-2)",
+        "-(N + 1)/N**2",
+        "(N - 1)/N**2",
+        "-(N - 1)*(N + 1)/N**2"
+      ],
+      [
+        "N**(-2)",
+        "(N - 1)/N**2",
+        "-(N + 1)/N**2",
+        "-(N - 1)*(N + 1)/N**2"
+      ],
+      [
+        "N**(-2)",
+        "-(N + 1)/N**2",
+        "-(N + 1)/N**2",
+        "(N + 1)**2/N**2"
+      ]
+    ],
+    "M_ff_fa_taylor_O_eps2": [
+      [
+        "-pi**2*(N - 1)*(N + 1)**2*(N + 3)/12",
+        "-pi**2*(N - 1)*(N + 1)*(N**2 - 3)/12",
+        "-pi**2*(N - 1)*(N + 1)*(N**2 - 3)/12",
+        "-pi**2*(N - 3)*(N - 1)**2*(N + 1)/12"
+      ],
+      [
+        "-pi**2*(N + 1)*(N**2 + 2*N - 6)/24",
+        "pi**2*(N + 1)*(N**2 + 2*N - 6)/24",
+        "-pi**2*(N - 1)*(N**2 - 2*N - 6)/24",
+        "pi**2*(N - 1)*(N**2 - 2*N - 6)/24"
+      ],
+      [
+        "-pi**2*(N + 1)*(N**2 + 2*N - 6)/24",
+        "-pi**2*(N - 1)*(N**2 - 2*N - 6)/24",
+        "pi**2*(N + 1)*(N**2 + 2*N - 6)/24",
+        "pi**2*(N - 1)*(N**2 - 2*N - 6)/24"
+      ],
+      [
+        "pi**2/4",
+        "-pi**2/4",
+        "-pi**2/4",
+        "pi**2/4"
+      ]
+    ],
+    "M_ff_fa_taylor_through_O_eps4": [
+      [
+        "eps**4*((N + 1)**2*((pi*N + pi)**5/(60*pi*(N + 1)) + (pi*N + pi)**6/(36*pi**2*(N + 1)**2))/4 + 4*pi**4*(N + 1)**2/15 - pi*(N + 1)*(pi*N + pi)**3/9) + eps**2*(pi**2*(N + 1)**2/3 - (N + 1)*(pi*N + pi)**3/(12*pi)) + (N + 1)**2/4",
+        "N**2/4 + eps**4*(4*pi**4*N**2/15 + pi**4*N*(N - 1)**5/480 - pi**4*N*(N - 1)**3/18 + pi**4*N*(N + 1)**5/480 - pi**4*N*(N + 1)**3/18 + pi**4*(N - 1)**5/480 + pi**4*(N - 1)**3*(N + 1)**3/144 - pi**4*(N - 1)**3/18 - pi**4*(N + 1)**5/480 + pi**4*(N + 1)**3/18 - 4*pi**4/15) + eps**2*(pi**2*N**2/3 - pi**2*N*(N - 1)**3/24 - pi**2*N*(N + 1)**3/24 - pi**2*(N - 1)**3/24 + pi**2*(N + 1)**3/24 - pi**2/3) - 1/4",
+        "N**2/4 + eps**4*(4*pi**4*N**2/15 + pi**4*N*(N - 1)**5/480 - pi**4*N*(N - 1)**3/18 + pi**4*N*(N + 1)**5/480 - pi**4*N*(N + 1)**3/18 + pi**4*(N - 1)**5/480 + pi**4*(N - 1)**3*(N + 1)**3/144 - pi**4*(N - 1)**3/18 - pi**4*(N + 1)**5/480 + pi**4*(N + 1)**3/18 - 4*pi**4/15) + eps**2*(pi**2*N**2/3 - pi**2*N*(N - 1)**3/24 - pi**2*N*(N + 1)**3/24 - pi**2*(N - 1)**3/24 + pi**2*(N + 1)**3/24 - pi**2/3) - 1/4",
+        "eps**4*((N - 1)**2*((pi*N - pi)**5/(60*pi*(N - 1)) + (pi*N - pi)**6/(36*pi**2*(N - 1)**2))/4 + 4*pi**4*(N - 1)**2/15 - pi*(N - 1)*(pi*N - pi)**3/9) + eps**2*(pi**2*(N - 1)**2/3 - (N - 1)*(pi*N - pi)**3/(12*pi)) + (N - 1)**2/4"
+      ],
+      [
+        "N/4 + eps**4*(307*pi**4*N/1440 + pi**4*(N + 1)**5/480 - 7*pi**4*(N + 1)**3/144 + 307*pi**4/1440) + eps**2*(7*pi**2*N/24 - pi**2*(N + 1)**3/24 + 7*pi**2/24) + 1/4",
+        "-N/4 + eps**4*(-307*pi**4*N/1440 - pi**4*(N + 1)**5/480 + 7*pi**4*(N + 1)**3/144 - 307*pi**4/1440) + eps**2*(-7*pi**2*N/24 + pi**2*(N + 1)**3/24 - 7*pi**2/24) - 1/4",
+        "N/4 + eps**4*(307*pi**4*N/1440 + pi**4*(N - 1)**5/480 - 7*pi**4*(N - 1)**3/144 - 307*pi**4/1440) + eps**2*(7*pi**2*N/24 - pi**2*(N - 1)**3/24 - 7*pi**2/24) - 1/4",
+        "-N/4 + eps**4*(-307*pi**4*N/1440 - pi**4*(N - 1)**5/480 + 7*pi**4*(N - 1)**3/144 + 307*pi**4/1440) + eps**2*(-7*pi**2*N/24 + pi**2*(N - 1)**3/24 + 7*pi**2/24) + 1/4"
+      ],
+      [
+        "N/4 + eps**4*(307*pi**4*N/1440 + pi**4*(N + 1)**5/480 - 7*pi**4*(N + 1)**3/144 + 307*pi**4/1440) + eps**2*(7*pi**2*N/24 - pi**2*(N + 1)**3/24 + 7*pi**2/24) + 1/4",
+        "N/4 + eps**4*(307*pi**4*N/1440 + pi**4*(N - 1)**5/480 - 7*pi**4*(N - 1)**3/144 - 307*pi**4/1440) + eps**2*(7*pi**2*N/24 - pi**2*(N - 1)**3/24 - 7*pi**2/24) - 1/4",
+        "-N/4 + eps**4*(-307*pi**4*N/1440 - pi**4*(N + 1)**5/480 + 7*pi**4*(N + 1)**3/144 - 307*pi**4/1440) + eps**2*(-7*pi**2*N/24 + pi**2*(N + 1)**3/24 - 7*pi**2/24) - 1/4",
+        "-N/4 + eps**4*(-307*pi**4*N/1440 - pi**4*(N - 1)**5/480 + 7*pi**4*(N - 1)**3/144 + 307*pi**4/1440) + eps**2*(-7*pi**2*N/24 + pi**2*(N - 1)**3/24 + 7*pi**2/24) + 1/4"
+      ],
+      [
+        "pi**4*eps**4/6 + pi**2*eps**2/4 + 1/4",
+        "-pi**4*eps**4/6 - pi**2*eps**2/4 - 1/4",
+        "-pi**4*eps**4/6 - pi**2*eps**2/4 - 1/4",
+        "pi**4*eps**4/6 + pi**2*eps**2/4 + 1/4"
+      ]
+    ],
+    "M_fa_ff_taylor_through_O_eps4": [
+      [
+        "eps**4*(pi**4*N**2/15 - pi**4/9 + 2*pi**4/(45*N**2)) + eps**2*(pi**2/3 - pi**2/(3*N**2)) + N**(-2)",
+        "eps**4*(pi**4*N**3/15 - pi**4*N**2/15 - pi**4*N/18 - pi**4*(N - 1)**3/18 + pi**4/18 + pi**4/(120*N) + pi**4*(N - 1)**5/(120*N**2) + pi**4*(N - 1)**3/(36*N**2) - pi**4/(120*N**2)) + eps**2*(pi**2*N/3 - pi**2/3 - pi**2/(6*N) - pi**2*(N - 1)**3/(6*N**2) + pi**2/(6*N**2)) + 1/N - 1/N**2",
+        "eps**4*(pi**4*N**3/15 - pi**4*N**2/15 - pi**4*N/18 - pi**4*(N - 1)**3/18 + pi**4/18 + pi**4/(120*N) + pi**4*(N - 1)**5/(120*N**2) + pi**4*(N - 1)**3/(36*N**2) - pi**4/(120*N**2)) + eps**2*(pi**2*N/3 - pi**2/3 - pi**2/(6*N) - pi**2*(N - 1)**3/(6*N**2) + pi**2/(6*N**2)) + 1/N - 1/N**2",
+        "eps**4*(pi**4*N**2*(N - 1)**2/15 - pi*(N - 1)*(pi*N - pi)**3/9 + (N - 1)**2*((pi*N - pi)**5/(60*pi*(N - 1)) + (pi*N - pi)**6/(36*pi**2*(N - 1)**2))/N**2) + eps**2*(pi**2*(N - 1)**2/3 - (N - 1)*(pi*N - pi)**3/(3*pi*N**2)) + (N - 1)**2/N**2"
+      ],
+      [
+        "eps**4*(pi**4*N**2/15 - pi**4/9 + 2*pi**4/(45*N**2)) + eps**2*(pi**2/3 - pi**2/(3*N**2)) + N**(-2)",
+        "eps**4*(-pi**4*N**3/15 - pi**4*N**2/15 + pi**4*N/18 + pi**4*(N + 1)**3/18 + pi**4/18 - pi**4/(120*N) - pi**4*(N + 1)**5/(120*N**2) - pi**4*(N + 1)**3/(36*N**2) - pi**4/(120*N**2)) + eps**2*(-pi**2*N/3 - pi**2/3 + pi**2/(6*N) + pi**2*(N + 1)**3/(6*N**2) + pi**2/(6*N**2)) - 1/N - 1/N**2",
+        "eps**4*(pi**4*N**3/15 - pi**4*N**2/15 - pi**4*N/18 - pi**4*(N - 1)**3/18 + pi**4/18 + pi**4/(120*N) + pi**4*(N - 1)**5/(120*N**2) + pi**4*(N - 1)**3/(36*N**2) - pi**4/(120*N**2)) + eps**2*(pi**2*N/3 - pi**2/3 - pi**2/(6*N) - pi**2*(N - 1)**3/(6*N**2) + pi**2/(6*N**2)) + 1/N - 1/N**2",
+        "eps**4*(-pi**4*N**4/15 + pi**4*N**2/15 + pi**4*N*(N - 1)**3/18 + pi**4*N*(N + 1)**3/18 + pi**4*(N - 1)**3/18 - pi**4*(N + 1)**3/18 - pi**4*(N - 1)**5/(120*N) - pi**4*(N + 1)**5/(120*N) - pi**4*(N - 1)**5/(120*N**2) - pi**4*(N - 1)**3*(N + 1)**3/(36*N**2) + pi**4*(N + 1)**5/(120*N**2)) + eps**2*(-pi**2*N**2/3 + pi**2/3 + pi**2*(N - 1)**3/(6*N) + pi**2*(N + 1)**3/(6*N) + pi**2*(N - 1)**3/(6*N**2) - pi**2*(N + 1)**3/(6*N**2)) - 1 + N**(-2)"
+      ],
+      [
+        "eps**4*(pi**4*N**2/15 - pi**4/9 + 2*pi**4/(45*N**2)) + eps**2*(pi**2/3 - pi**2/(3*N**2)) + N**(-2)",
+        "eps**4*(pi**4*N**3/15 - pi**4*N**2/15 - pi**4*N/18 - pi**4*(N - 1)**3/18 + pi**4/18 + pi**4/(120*N) + pi**4*(N - 1)**5/(120*N**2) + pi**4*(N - 1)**3/(36*N**2) - pi**4/(120*N**2)) + eps**2*(pi**2*N/3 - pi**2/3 - pi**2/(6*N) - pi**2*(N - 1)**3/(6*N**2) + pi**2/(6*N**2)) + 1/N - 1/N**2",
+        "eps**4*(-pi**4*N**3/15 - pi**4*N**2/15 + pi**4*N/18 + pi**4*(N + 1)**3/18 + pi**4/18 - pi**4/(120*N) - pi**4*(N + 1)**5/(120*N**2) - pi**4*(N + 1)**3/(36*N**2) - pi**4/(120*N**2)) + eps**2*(-pi**2*N/3 - pi**2/3 + pi**2/(6*N) + pi**2*(N + 1)**3/(6*N**2) + pi**2/(6*N**2)) - 1/N - 1/N**2",
+        "eps**4*(-pi**4*N**4/15 + pi**4*N**2/15 + pi**4*N*(N - 1)**3/18 + pi**4*N*(N + 1)**3/18 + pi**4*(N - 1)**3/18 - pi**4*(N + 1)**3/18 - pi**4*(N - 1)**5/(120*N) - pi**4*(N + 1)**5/(120*N) - pi**4*(N - 1)**5/(120*N**2) - pi**4*(N - 1)**3*(N + 1)**3/(36*N**2) + pi**4*(N + 1)**5/(120*N**2)) + eps**2*(-pi**2*N**2/3 + pi**2/3 + pi**2*(N - 1)**3/(6*N) + pi**2*(N + 1)**3/(6*N) + pi**2*(N - 1)**3/(6*N**2) - pi**2*(N + 1)**3/(6*N**2)) - 1 + N**(-2)"
+      ],
+      [
+        "eps**4*(pi**4*N**2/15 - pi**4/9 + 2*pi**4/(45*N**2)) + eps**2*(pi**2/3 - pi**2/(3*N**2)) + N**(-2)",
+        "eps**4*(-pi**4*N**3/15 - pi**4*N**2/15 + pi**4*N/18 + pi**4*(N + 1)**3/18 + pi**4/18 - pi**4/(120*N) - pi**4*(N + 1)**5/(120*N**2) - pi**4*(N + 1)**3/(36*N**2) - pi**4/(120*N**2)) + eps**2*(-pi**2*N/3 - pi**2/3 + pi**2/(6*N) + pi**2*(N + 1)**3/(6*N**2) + pi**2/(6*N**2)) - 1/N - 1/N**2",
+        "eps**4*(-pi**4*N**3/15 - pi**4*N**2/15 + pi**4*N/18 + pi**4*(N + 1)**3/18 + pi**4/18 - pi**4/(120*N) - pi**4*(N + 1)**5/(120*N**2) - pi**4*(N + 1)**3/(36*N**2) - pi**4/(120*N**2)) + eps**2*(-pi**2*N/3 - pi**2/3 + pi**2/(6*N) + pi**2*(N + 1)**3/(6*N**2) + pi**2/(6*N**2)) - 1/N - 1/N**2",
+        "eps**4*(pi**4*N**2*(N + 1)**2/15 - pi*(N + 1)*(pi*N + pi)**3/9 + (N + 1)**2*((pi*N + pi)**5/(60*pi*(N + 1)) + (pi*N + pi)**6/(36*pi**2*(N + 1)**2))/N**2) + eps**2*(pi**2*(N + 1)**2/3 - (N + 1)*(pi*N + pi)**3/(3*pi*N**2)) + (N + 1)**2/N**2"
+      ]
+    ],
+    "cos_pi_nu_ff_through_O_eps4": {
+      "(s,sbar)": "1",
+      "(s,abar)": "2*pi**4*eps**4/3 - 2*pi**2*eps**2 + 1",
+      "(a,sbar)": "2*pi**4*eps**4/3 - 2*pi**2*eps**2 + 1",
+      "(a,abar)": "1"
+    },
+    "cos_pi_nu_fa_through_O_eps4": {
+      "(I,I)": "1",
+      "(I,Adj)": "pi**4*N**4*eps**4/24 - pi**2*N**2*eps**2/2 + 1",
+      "(Adj,I)": "pi**4*N**4*eps**4/24 - pi**2*N**2*eps**2/2 + 1",
+      "(Adj,Adj)": "1"
+    },
+    "finite_N": {
+      "1": {
+        "nu_ff": {
+          "(s,sbar)": "0",
+          "(s,abar)": "-2/kappa",
+          "(a,sbar)": "2/kappa",
+          "(a,abar)": "0"
+        },
+        "nu_fa": {
+          "(I,I)": "0",
+          "(I,Adj)": "1/kappa",
+          "(Adj,I)": "-1/kappa",
+          "(Adj,Adj)": "0"
+        },
+        "M_ff_fa_00_through_O_eps4": "1",
+        "M_ff_fa_11_through_O_eps4": "-5*pi**4*eps**4/48 - pi**2*eps**2/4 - 1/2",
+        "M_ff_fa_33_through_O_eps4": "pi**4*eps**4/6 + pi**2*eps**2/4 + 1/4",
+        "M_ff_fa_O_eps2_coeff": [
+          [
+            "0",
+            "0",
+            "0",
+            "0"
+          ],
+          [
+            "pi**2/4",
+            "-pi**2/4",
+            "0",
+            "0"
+          ],
+          [
+            "pi**2/4",
+            "0",
+            "-pi**2/4",
+            "0"
+          ],
+          [
+            "pi**2/4",
+            "-pi**2/4",
+            "-pi**2/4",
+            "pi**2/4"
+          ]
+        ],
+        "numerical_kap": 12,
+        "err_M2_M1_minus_I": 1.1102230246251565e-16,
+        "err_Morth_unitarity": 0.0,
+        "qdims_ff_num": {
+          "(s,sbar)": 1.0,
+          "(s,abar)": 0.0,
+          "(a,sbar)": 0.0,
+          "(a,abar)": 0.0
+        },
+        "qdims_fa_num": {
+          "(I,I)": 1.0,
+          "(I,Adj)": 0.0,
+          "(Adj,I)": 0.0,
+          "(Adj,Adj)": 0.0
+        }
+      },
+      "2": {
+        "nu_ff": {
+          "(s,sbar)": "0",
+          "(s,abar)": "-2/kappa",
+          "(a,sbar)": "2/kappa",
+          "(a,abar)": "0"
+        },
+        "nu_fa": {
+          "(I,I)": "0",
+          "(I,Adj)": "2/kappa",
+          "(Adj,I)": "-2/kappa",
+          "(Adj,Adj)": "0"
+        },
+        "M_ff_fa_00_through_O_eps4": "3*pi**4*eps**4/2 - 15*pi**2*eps**2/4 + 9/4",
+        "M_ff_fa_11_through_O_eps4": "pi**4*eps**4/6 + pi**2*eps**2/4 - 3/4",
+        "M_ff_fa_33_through_O_eps4": "pi**4*eps**4/6 + pi**2*eps**2/4 + 1/4",
+        "M_ff_fa_O_eps2_coeff": [
+          [
+            "-15*pi**2/4",
+            "-pi**2/4",
+            "-pi**2/4",
+            "pi**2/4"
+          ],
+          [
+            "-pi**2/4",
+            "pi**2/4",
+            "pi**2/4",
+            "-pi**2/4"
+          ],
+          [
+            "-pi**2/4",
+            "pi**2/4",
+            "pi**2/4",
+            "-pi**2/4"
+          ],
+          [
+            "pi**2/4",
+            "-pi**2/4",
+            "-pi**2/4",
+            "pi**2/4"
+          ]
+        ],
+        "numerical_kap": 13,
+        "err_M2_M1_minus_I": 1.6367288318024093e-16,
+        "err_Morth_unitarity": 2.220446049250313e-16,
+        "qdims_ff_num": {
+          "(s,sbar)": 7.6779535960751515,
+          "(s,abar)": 2.7709120513064196,
+          "(a,sbar)": 2.7709120513064196,
+          "(a,abar)": 1.0
+        },
+        "qdims_fa_num": {
+          "(I,I)": 1.0,
+          "(I,Adj)": 2.7709120513064196,
+          "(Adj,I)": 2.7709120513064196,
+          "(Adj,Adj)": 7.6779535960751515
+        }
+      },
+      "3": {
+        "nu_ff": {
+          "(s,sbar)": "0",
+          "(s,abar)": "-2/kappa",
+          "(a,sbar)": "2/kappa",
+          "(a,abar)": "0"
+        },
+        "nu_fa": {
+          "(I,I)": "0",
+          "(I,Adj)": "3/kappa",
+          "(Adj,I)": "-3/kappa",
+          "(Adj,Adj)": "0"
+        },
+        "M_ff_fa_00_through_O_eps4": "64*pi**4*eps**4/3 - 16*pi**2*eps**2 + 4",
+        "M_ff_fa_11_through_O_eps4": "pi**4*eps**4/8 + 3*pi**2*eps**2/2 - 1",
+        "M_ff_fa_33_through_O_eps4": "pi**4*eps**4/6 + pi**2*eps**2/4 + 1/4",
+        "M_ff_fa_O_eps2_coeff": [
+          [
+            "-16*pi**2",
+            "-4*pi**2",
+            "-4*pi**2",
+            "0"
+          ],
+          [
+            "-3*pi**2/2",
+            "3*pi**2/2",
+            "pi**2/4",
+            "-pi**2/4"
+          ],
+          [
+            "-3*pi**2/2",
+            "pi**2/4",
+            "3*pi**2/2",
+            "-pi**2/4"
+          ],
+          [
+            "pi**2/4",
+            "-pi**2/4",
+            "-pi**2/4",
+            "pi**2/4"
+          ]
+        ],
+        "numerical_kap": 14,
+        "err_M2_M1_minus_I": 1.1102230246251565e-16,
+        "err_Morth_unitarity": 4.0936182527114335e-17,
+        "qdims_ff_num": {
+          "(s,sbar)": 25.491566301328994,
+          "(s,abar)": 14.146752018566916,
+          "(a,sbar)": 14.146752018566916,
+          "(a,abar)": 7.850855075327144
+        },
+        "qdims_fa_num": {
+          "(I,I)": 1.0,
+          "(I,Adj)": 6.850855075327144,
+          "(Adj,I)": 6.850855075327144,
+          "(Adj,Adj)": 46.934215263135684
+        }
+      },
+      "4": {
+        "nu_ff": {
+          "(s,sbar)": "0",
+          "(s,abar)": "-2/kappa",
+          "(a,sbar)": "2/kappa",
+          "(a,abar)": "0"
+        },
+        "nu_fa": {
+          "(I,I)": "0",
+          "(I,Adj)": "4/kappa",
+          "(Adj,I)": "-4/kappa",
+          "(Adj,Adj)": "0"
+        },
+        "M_ff_fa_00_through_O_eps4": "665*pi**4*eps**4/6 - 175*pi**2*eps**2/4 + 25/4",
+        "M_ff_fa_11_through_O_eps4": "-3*pi**4*eps**4/2 + 15*pi**2*eps**2/4 - 5/4",
+        "M_ff_fa_33_through_O_eps4": "pi**4*eps**4/6 + pi**2*eps**2/4 + 1/4",
+        "M_ff_fa_O_eps2_coeff": [
+          [
+            "-175*pi**2/4",
+            "-65*pi**2/4",
+            "-65*pi**2/4",
+            "-15*pi**2/4"
+          ],
+          [
+            "-15*pi**2/4",
+            "15*pi**2/4",
+            "-pi**2/4",
+            "pi**2/4"
+          ],
+          [
+            "-15*pi**2/4",
+            "-pi**2/4",
+            "15*pi**2/4",
+            "pi**2/4"
+          ],
+          [
+            "pi**2/4",
+            "-pi**2/4",
+            "-pi**2/4",
+            "pi**2/4"
+          ]
+        ],
+        "numerical_kap": 15,
+        "err_M2_M1_minus_I": 1.5174019942735851e-16,
+        "err_Morth_unitarity": 1.1102230246251565e-16,
+        "qdims_ff_num": {
+          "(s,sbar)": 57.91936065517815,
+          "(s,abar)": 39.31079373255489,
+          "(a,sbar)": 39.31079373255489,
+          "(a,abar)": 26.680862606264277
+        },
+        "qdims_fa_num": {
+          "(I,I)": 1.0,
+          "(I,Adj)": 11.775829160040933,
+          "(Adj,I)": 11.775829160040933,
+          "(Adj,Adj)": 138.67015240647035
+        }
+      }
+    },
+    "exact_all_orders_AB_crossing": true,
+    "AB_crossing_fa": [
+      "0",
+      "-(-1/u + 1/t)*sin(pi*N/kappa)",
+      "(-1/u + 1/t)*sin(pi*N/kappa)",
+      "0"
+    ],
+    "AB_sin_pi_N_over_kap_taylor": "-pi**3*N**3*eps**3/6 + pi*N*eps",
+    "AB_M_of_q_on_tree_only_taylor": "pi**3*N**3*eps**3/6 - 2*pi**3*N*eps**3/3 - pi*N*eps",
+    "AB_difference_from_2loop_ZZ_AB": "2*pi**3*N*eps**3/3",
+    "thooft_limit_scaled_M_ff_fa": [
+      [
+        "sin(pi*lambda)**2/(4*pi**2*lambda**2)",
+        "sin(pi*lambda)**2/(4*pi**2*lambda**2)",
+        "sin(pi*lambda)**2/(4*pi**2*lambda**2)",
+        "sin(pi*lambda)**2/(4*pi**2*lambda**2)"
+      ],
+      [
+        "sin(pi*lambda)/(4*pi*lambda)",
+        "-sin(pi*lambda)/(4*pi*lambda)",
+        "sin(pi*lambda)/(4*pi*lambda)",
+        "-sin(pi*lambda)/(4*pi*lambda)"
+      ],
+      [
+        "sin(pi*lambda)/(4*pi*lambda)",
+        "sin(pi*lambda)/(4*pi*lambda)",
+        "-sin(pi*lambda)/(4*pi*lambda)",
+        "-sin(pi*lambda)/(4*pi*lambda)"
+      ],
+      [
+        "1/4",
+        "-1/4",
+        "-1/4",
+        "1/4"
+      ]
+    ],
+    "braiding_ZZ_t_u": {
+      "(s,sbar)": "1",
+      "(s,abar)": "-exp(2*I*pi/kappa)",
+      "(a,sbar)": "-exp(-2*I*pi/kappa)",
+      "(a,abar)": "1"
+    },
+    "single_factor_AB_crossing_verified": true
+  }
+}

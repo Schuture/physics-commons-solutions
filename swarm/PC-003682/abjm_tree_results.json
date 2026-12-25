@@ -1,0 +1,484 @@
+{
+  "kinematics": {
+    "expr_t": "-4*E*sin(theta)/(1 - cos(theta))",
+    "expr_u": "4*E*sin(theta)/(cos(theta) + 1)",
+    "expr_s": "2*p**2*sin(theta)/E",
+    "num_t_exact": "8*E*p**2*sin(theta)",
+    "t_exact": "-4*p**2*sin(theta/2)**2",
+    "num_t_over_t": "-4*E*sin(theta)/(1 - cos(theta))",
+    "h_t_U1_check": "-pi*sin(theta)/(k*(cos(theta) - 1))",
+    "0812_eq5_8_A_t": "g * (-2*m + 2*i*E*cot(theta/2))  [note: 0812.3367 uses g = 4*pi/k and P^{mu nu} = g*eps*p/(2*p^2)]",
+    "exact_M_to_h_factor": "T = 4*sqrt(s)*h = 8*E*h; S_id = 8*E*(2*pi*delta(theta)) = 16*pi*E*delta(theta)",
+    "massless_limit_note": "As m -> 0 (E = p), quartic contact term (-2m) vanishes, leaving pure CS exchange +-2*i*E*cot(theta/2) and tan(theta/2)."
+  },
+  "finite_N": {
+    "1": {
+      "jacobi_max_errors": [
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "K_MN_normalization": "diag(+1/2 I, -1/2 I) with Tr(T^a T^b) = 1/2 delta^{ab} (matches 0812.3367 Eq. (5.9))",
+      "Ups0_equals_minus_2_Ct_ff": true,
+      "quartic_Vq_over_minus_Lq": 0.0,
+      "quartic_Vr_over_plus_LqR": 0.0,
+      "quartic_V_mixed_QR_abs": 8.327840125439044e-16,
+      "M_cl": [
+        [
+          1.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ]
+      ],
+      "M_cl_23": [
+        [
+          1.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ]
+      ],
+      "eig_ff": {
+        "C_t_gluon": {
+          "(s,sbar)": 0.0,
+          "(s,abar)": null,
+          "(a,sbar)": null,
+          "(a,abar)": null
+        },
+        "C_u_gluon": {
+          "(s,sbar)": 0.0,
+          "(s,abar)": null,
+          "(a,sbar)": null,
+          "(a,abar)": null
+        },
+        "C_contact_Z1Z2_Z1Z2": {
+          "(s,sbar)": 0.0,
+          "(s,abar)": null,
+          "(a,sbar)": null,
+          "(a,abar)": null
+        },
+        "C_contact_Z1Z2_Z2Z1": {
+          "(s,sbar)": 0.0,
+          "(s,abar)": null,
+          "(a,sbar)": null,
+          "(a,abar)": null
+        }
+      },
+      "eig_fa": {
+        "C_t_gluon": {
+          "(I,I)": 0.0,
+          "(I,Adj)": null,
+          "(Adj,I)": null,
+          "(Adj,Adj)": null
+        },
+        "C_s_gluon": {
+          "(I,I)": 0.0,
+          "(I,Adj)": null,
+          "(Adj,I)": null,
+          "(Adj,Adj)": null
+        },
+        "C_contact_Z1Zb2_Z1Zb2": {
+          "(I,I)": 0.0,
+          "(I,Adj)": null,
+          "(Adj,I)": null,
+          "(Adj,Adj)": null
+        },
+        "C_contact_Z1Zb1_Z2Zb2": {
+          "(I,I)": 0.0,
+          "(I,Adj)": null,
+          "(Adj,I)": null,
+          "(Adj,Adj)": null
+        }
+      }
+    },
+    "2": {
+      "jacobi_max_errors": [
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "K_MN_normalization": "diag(+1/2 I, -1/2 I) with Tr(T^a T^b) = 1/2 delta^{ab} (matches 0812.3367 Eq. (5.9))",
+      "Ups0_equals_minus_2_Ct_ff": true,
+      "quartic_Vq_over_minus_Lq": 0.9999999999999981,
+      "quartic_Vr_over_plus_LqR": 0.9999999999996035,
+      "quartic_V_mixed_QR_abs": 1.4210854715202004e-14,
+      "M_cl": [
+        [
+          2.25,
+          -0.75,
+          -0.75,
+          0.25
+        ],
+        [
+          0.75,
+          0.75,
+          -0.25,
+          -0.25
+        ],
+        [
+          0.75,
+          -0.25,
+          0.75,
+          -0.25
+        ],
+        [
+          0.25,
+          0.25,
+          0.25,
+          0.25
+        ]
+      ],
+      "M_cl_23": [
+        [
+          2.25,
+          0.75,
+          0.75,
+          0.25
+        ],
+        [
+          0.75,
+          -0.75,
+          0.25,
+          -0.25
+        ],
+        [
+          0.75,
+          0.25,
+          -0.75,
+          -0.25
+        ],
+        [
+          0.25,
+          -0.25,
+          -0.25,
+          0.25
+        ]
+      ],
+      "eig_ff": {
+        "C_t_gluon": {
+          "(s,sbar)": 0.0,
+          "(s,abar)": 1.0,
+          "(a,sbar)": -1.0,
+          "(a,abar)": 0.0
+        },
+        "C_u_gluon": {
+          "(s,sbar)": 0.0,
+          "(s,abar)": -1.0,
+          "(a,sbar)": 1.0,
+          "(a,abar)": 0.0
+        },
+        "C_contact_Z1Z2_Z1Z2": {
+          "(s,sbar)": 0.0,
+          "(s,abar)": 2.0,
+          "(a,sbar)": -2.0,
+          "(a,abar)": 0.0
+        },
+        "C_contact_Z1Z2_Z2Z1": {
+          "(s,sbar)": 0.0,
+          "(s,abar)": -2.0,
+          "(a,sbar)": 2.0,
+          "(a,abar)": 0.0
+        }
+      },
+      "eig_fa": {
+        "C_t_gluon": {
+          "(I,I)": 0.0,
+          "(I,Adj)": -1.0,
+          "(Adj,I)": 1.0,
+          "(Adj,Adj)": 0.0
+        },
+        "C_s_gluon": {
+          "(I,I)": 0.0,
+          "(I,Adj)": -1.0,
+          "(Adj,I)": 1.0,
+          "(Adj,Adj)": 0.0
+        },
+        "C_contact_Z1Zb2_Z1Zb2": {
+          "(I,I)": 0.0,
+          "(I,Adj)": 2.0,
+          "(Adj,I)": -2.0,
+          "(Adj,Adj)": 0.0
+        },
+        "C_contact_Z1Zb1_Z2Zb2": {
+          "(I,I)": 0.0,
+          "(I,Adj)": -2.0,
+          "(Adj,I)": 2.0,
+          "(Adj,Adj)": 0.0
+        }
+      }
+    },
+    "3": {
+      "jacobi_max_errors": [
+        3.3306690738754696e-16,
+        1.1102230246251565e-16,
+        2.220446049250313e-16,
+        2.220446049250313e-16
+      ],
+      "K_MN_normalization": "diag(+1/2 I, -1/2 I) with Tr(T^a T^b) = 1/2 delta^{ab} (matches 0812.3367 Eq. (5.9))",
+      "Ups0_equals_minus_2_Ct_ff": true,
+      "quartic_Vq_over_minus_Lq": 0.9999999999999978,
+      "quartic_Vr_over_plus_LqR": 0.9999999999999999,
+      "quartic_V_mixed_QR_abs": 3.197442310920451e-14,
+      "M_cl": [
+        [
+          4.000000000000001,
+          -2.0,
+          -2.0,
+          1.0
+        ],
+        [
+          1.0,
+          1.0,
+          -0.5,
+          -0.5
+        ],
+        [
+          1.0,
+          -0.5,
+          1.0,
+          -0.5
+        ],
+        [
+          0.25,
+          0.24999999999999994,
+          0.25,
+          0.24999999999999994
+        ]
+      ],
+      "M_cl_23": [
+        [
+          4.000000000000001,
+          2.0,
+          2.0,
+          1.0
+        ],
+        [
+          1.0,
+          -1.0,
+          0.5,
+          -0.5
+        ],
+        [
+          1.0,
+          0.5,
+          -1.0,
+          -0.5
+        ],
+        [
+          0.25,
+          -0.24999999999999994,
+          -0.25,
+          0.24999999999999994
+        ]
+      ],
+      "eig_ff": {
+        "C_t_gluon": {
+          "(s,sbar)": 0.0,
+          "(s,abar)": 1.0,
+          "(a,sbar)": -1.0,
+          "(a,abar)": 0.0
+        },
+        "C_u_gluon": {
+          "(s,sbar)": 0.0,
+          "(s,abar)": -1.0,
+          "(a,sbar)": 1.0,
+          "(a,abar)": 0.0
+        },
+        "C_contact_Z1Z2_Z1Z2": {
+          "(s,sbar)": 0.0,
+          "(s,abar)": 2.0,
+          "(a,sbar)": -2.0,
+          "(a,abar)": 0.0
+        },
+        "C_contact_Z1Z2_Z2Z1": {
+          "(s,sbar)": 0.0,
+          "(s,abar)": -2.0,
+          "(a,sbar)": 2.0,
+          "(a,abar)": 0.0
+        }
+      },
+      "eig_fa": {
+        "C_t_gluon": {
+          "(I,I)": -0.0,
+          "(I,Adj)": -1.5,
+          "(Adj,I)": 1.5,
+          "(Adj,Adj)": -0.0
+        },
+        "C_s_gluon": {
+          "(I,I)": 0.0,
+          "(I,Adj)": -1.5,
+          "(Adj,I)": 1.5,
+          "(Adj,Adj)": 0.0
+        },
+        "C_contact_Z1Zb2_Z1Zb2": {
+          "(I,I)": 0.0,
+          "(I,Adj)": 3.0,
+          "(Adj,I)": -3.0,
+          "(Adj,Adj)": 0.0
+        },
+        "C_contact_Z1Zb1_Z2Zb2": {
+          "(I,I)": 0.0,
+          "(I,Adj)": -3.0,
+          "(Adj,I)": 3.0,
+          "(Adj,Adj)": 0.0
+        }
+      }
+    },
+    "4": {
+      "jacobi_max_errors": [
+        3.3306690738754696e-16,
+        1.1102230246251565e-16,
+        2.220446049250313e-16,
+        4.163336342344337e-16
+      ],
+      "K_MN_normalization": "diag(+1/2 I, -1/2 I) with Tr(T^a T^b) = 1/2 delta^{ab} (matches 0812.3367 Eq. (5.9))",
+      "Ups0_equals_minus_2_Ct_ff": true,
+      "quartic_Vq_over_minus_Lq": 1.0000000000000056,
+      "quartic_Vr_over_plus_LqR": 1.0000000000000127,
+      "quartic_V_mixed_QR_abs": 1.2789769243681803e-13,
+      "M_cl": [
+        [
+          6.25,
+          -3.75,
+          -3.75,
+          2.25
+        ],
+        [
+          1.25,
+          1.25,
+          -0.75,
+          -0.75
+        ],
+        [
+          1.25,
+          -0.75,
+          1.25,
+          -0.75
+        ],
+        [
+          0.25,
+          0.25,
+          0.25,
+          0.25
+        ]
+      ],
+      "M_cl_23": [
+        [
+          6.25,
+          3.75,
+          3.75,
+          2.25
+        ],
+        [
+          1.25,
+          -1.25,
+          0.75,
+          -0.75
+        ],
+        [
+          1.25,
+          0.75,
+          -1.25,
+          -0.75
+        ],
+        [
+          0.25,
+          -0.25,
+          -0.25,
+          0.25
+        ]
+      ],
+      "eig_ff": {
+        "C_t_gluon": {
+          "(s,sbar)": 0.0,
+          "(s,abar)": 1.0,
+          "(a,sbar)": -1.0,
+          "(a,abar)": 0.0
+        },
+        "C_u_gluon": {
+          "(s,sbar)": 0.0,
+          "(s,abar)": -1.0,
+          "(a,sbar)": 1.0,
+          "(a,abar)": 0.0
+        },
+        "C_contact_Z1Z2_Z1Z2": {
+          "(s,sbar)": 0.0,
+          "(s,abar)": 2.0,
+          "(a,sbar)": -2.0,
+          "(a,abar)": 0.0
+        },
+        "C_contact_Z1Z2_Z2Z1": {
+          "(s,sbar)": 0.0,
+          "(s,abar)": -2.0,
+          "(a,sbar)": 2.0,
+          "(a,abar)": 0.0
+        }
+      },
+      "eig_fa": {
+        "C_t_gluon": {
+          "(I,I)": 0.0,
+          "(I,Adj)": -2.0,
+          "(Adj,I)": 2.0,
+          "(Adj,Adj)": -0.0
+        },
+        "C_s_gluon": {
+          "(I,I)": 0.0,
+          "(I,Adj)": -2.0,
+          "(Adj,I)": 2.0,
+          "(Adj,Adj)": 0.0
+        },
+        "C_contact_Z1Zb2_Z1Zb2": {
+          "(I,I)": 0.0,
+          "(I,Adj)": 4.0,
+          "(Adj,I)": -4.0,
+          "(Adj,Adj)": 0.0
+        },
+        "C_contact_Z1Zb1_Z2Zb2": {
+          "(I,I)": 0.0,
+          "(I,Adj)": -4.0,
+          "(Adj,I)": 4.0,
+          "(Adj,Adj)": 0.0
+        }
+      }
+    }
+  }
+}
