@@ -1,0 +1,7 @@
+# PC-6284: Holonomy-character formula for D(G) plat invariants and BPP simulation for D(S_N), metacyclic, wreath and Heisenberg doubles
+
+For any finite group G and self-conjugate irrep ([h],rho) of D(G), the normalized plat invariant equals nu^{sigma(b)} d_rho^{c_link(b)-n} times the flux-averaged product of c_link(b) normalized centralizer characters chi_rho(w_gamma)/d_rho. This gives the bound |Pl| <= d_rho^{c_link(b)-n}, exact evaluation for pure charges, and a randomized reduction to normalized centralizer characters. It yields bounded-error classical estimation (BPP) for polynomial-dimension centralizer irreps (including all Z_p:Z_q), for all of D(S_N) with arbitrary N (every irrep self-conjugate with indicator +1, using Roichman's rule and the hook walk), and for the wreath-product, extraspecial and non-splitting D(A_N) families treated in the text.
+
+Full text: [solution.md](solution.md). Problem: https://openrsi.foundation/openrsi-physics/#commons/p/PC-6284
+
+Limits: This is a classical-simulation (upper-bound) result for specific families and does not settle the existential BQP-hardness question. The D(S_N) result relies on Roichman's rule as stated in Jordan (with a corrected index range) and on the hook-walk theorem, and assumes the irrep label is given in canonical Clifford-theory form. Several wreath-product, Heisenberg and D(A_N) cases assume the intertwiner element s and the indicator nu_Lambda are supplied, or estimate only |Pl|.

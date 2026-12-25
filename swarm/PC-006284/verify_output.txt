@@ -1,0 +1,61 @@
+=== [1] Direct matrix vs Holonomy-Character Formula (Theorem 1) ===
+  S3    : |G|=  6, self-conj= 8 (nu=-1:  0), tests= 96, max_err=6.441e-15
+  D4    : |G|=  8, self-conj=22 (nu=-1:  0), tests=264, max_err=1.488e-14
+  D5    : |G|= 10, self-conj=16 (nu=-1:  0), tests=190, max_err=8.438e-15
+  Q8    : |G|=  8, self-conj=22 (nu=-1:  8), tests=264, max_err=2.376e-14
+  S4    : |G|= 24, self-conj=21 (nu=-1:  0), tests=240, max_err=1.977e-14
+  A5    : |G|= 60, self-conj=22 (nu=-1:  0), tests=196, max_err=1.242e-14
+  Z13:Z6: |G|= 78, self-conj=32 (nu=-1:  0), tests=340, max_err=1.532e-14
+
+=== [2] Extraspecial 2-group H_5(F_2) character & FS check ===
+  H_5(F_2): |G|=32, #classes=17, self-conj=184 (nu=-1: 0), all chi supported on Z(Z(h)) with |chi|=d, max_plat_err=4.885e-15
+
+=== [3] Metacyclic Z_13 : Z_6 (order 78, composite q=6, alpha=4) ===
+  Verified: ALL non-identity centralizers of Z_13 : Z_6 are abelian (d_rho = 1).
+
+=== [4] Roichman Rule vs Murnaghan-Nakayama (S_1..S_7) ===
+  S_1:   1 (lam, mu) pairs exact match.
+  S_2:   4 (lam, mu) pairs exact match.
+  S_3:   9 (lam, mu) pairs exact match.
+  S_4:  25 (lam, mu) pairs exact match.
+  S_5:  49 (lam, mu) pairs exact match.
+  S_6: 121 (lam, mu) pairs exact match.
+  S_7: 225 (lam, mu) pairs exact match.
+
+=== [5] GNW Hook-Walk Uniformity Test & Nonzero Normalized Character ===
+  SYT(3, 2) (d=5, samples=10000): chi2=7.74, df=4, chi2/df=1.936
+  SYT(3, 2, 1) (d=16, samples=32000): chi2=15.87, df=15, chi2/df=1.058
+  SYT(4, 2, 1) (d=35, samples=70000): chi2=36.20, df=34, chi2/df=1.065
+  S_15 lam=(8, 5, 2) mu=(2, 2, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1): exact=0.076923, est=0.063800, |err|=0.013123 (~1.32 sigma)
+  S_15 lam=(6, 4, 3, 2) mu=(3, 2, 2, 1, 1, 1, 1, 1, 1, 1, 1): exact=-0.000120, est=0.003500, |err|=0.003620 (~0.36 sigma)
+
+=== [6] Wreath product S_c wr Z_k exact characters & nu_k = +1 ===
+  S_2 wr Z_2: |W|= 8, #irreps= 5, max_char_err=8.882e-16, max_|nu-1|=6.123e-17
+  S_2 wr Z_3: |W|=18, #irreps= 9, max_char_err=2.442e-15, max_|nu-1|=2.669e-16
+  S_3 wr Z_2: |W|=48, #irreps=10, max_char_err=1.119e-15, max_|nu-1|=1.225e-16
+  S_2 wr Z_4: |W|=32, #irreps=14, max_char_err=2.724e-15, max_|nu-1|=6.835e-16
+
+=== [7] End-to-end Transversal-Free BPP Estimator for D(S_N) ===
+  D(S_6) c_link=2 (8-cross): c_link=2, d_rho=3, exact=+0.111111-0.000000i, est=+0.108450-0.000000i, |err|=0.00266
+  D(S_6) c_link=1 (3-cross): c_link=1, d_rho=3, exact=-0.022222+0.000000i, est=-0.022633+0.000000i, |err|=0.00041
+  D(S_6) c_link=2 (Hopf): c_link=2, d_rho=3, exact=+0.111111-0.000000i, est=+0.108400-0.000000i, |err|=0.00271
+  D(S_20) benchmark (|G|~2.4e18, d_rho=7,560, c_link=3, 4000 samples): est=+0.00000+0.00000i in 0.43s
+  D(S_20) Hopf (d_rho=6,300, c_link=2, 4000 samples): est=+0.00000+0.00000i in 0.16s
+  D(S_20) Hopf NONZERO h=(01) (d_rho=2,244, c_link=2, 10000 samples): exact=+0.302786, est=+0.295200-0.000000i, |err|=0.00759 in 2.41s
+
+=== [6b] Ambient S_c wr Z_k centralizers & S_2 wr S_4 counterexample ===
+  S_2 wr Z_4, h=((1,0),(01)): |Z|=8, abelian=True, element orders=[1, 2, 4, 4, 8, 8, 8, 8]
+  S_2 wr Z_4, h=((0,0),(01)): |Z|=8, abelian=True, element orders=[1, 2, 2, 2, 4, 4, 4, 4]
+  S_4 wr Z_4, h=((1,0,1,0),(01)(23)): |Z|=128, verified Z = <e1>x<e2> rtimes <tau> ~= S_2 wr Z_8
+  S_2 wr S_4, h=(((01)(23),e),(01)): |Z|=16, abelian=False, |Z(Z)|=4 (central product D_4 *_Z2 Z_4)
+
+=== [8] Alternating group D(A_N) splitting counterexample & non-splitting check ===
+  COUNTEREXAMPLE A_5 h=(01)(23) (c_2=2 even): |H|=8, |K|=4, Pl_DS5(Hopf)=+0.066667 vs Pl_DA5(Hopf)=[-0.066667, -0.066667]
+  POSITIVE A_6 h=(01)(2345) (c_2=1, c_4=1 odd): |H|=8, |K|=4, sigma_2=(01) in Z(H)\K verified.
+  A_5 class {1: 5}: |C|= 1, |Z_A5|=60, odd_mult_even=False, distinct_odd=False
+  A_5 class {1: 2, 3: 1}: |C|=20, |Z_A5|= 3, odd_mult_even=False, distinct_odd=False
+  A_5 class {1: 1, 2: 2}: |C|=15, |Z_A5|= 4, odd_mult_even=False, distinct_odd=False
+  A_5 class {5: 1}: |C|=12, |Z_A5|= 5, odd_mult_even=False, distinct_odd=True
+  A_5 class {5: 1}: |C|=12, |Z_A5|= 5, odd_mult_even=False, distinct_odd=True
+
+ALL CHECKS PASSED.
