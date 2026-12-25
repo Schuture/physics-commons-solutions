@@ -1,0 +1,7 @@
+# PC-15152: Muon-site spontaneous fields in LaNiC2 and Re: model estimates of bulk magnetization, domain walls, screening and muon self-current
+
+At published DFT+μ sites, London screening changes the bulk dipolar tensor only by about 1e-7 to 1e-6 (relative), and for Re with opposite collinear moments on its two sublattices, P·T symmetry gives zero field and spin density at the octahedral site, while the metastable tetrahedral site gives 7.3-14.6 G at 0.002 μB/Re. In a two-component Ginzburg-Landau model partly calibrated to LaNiC2, with unmeasured couplings swept, domain walls give peak screened fields of 1.07-8.57 G off the principal axes (zero along them), with screened/unscreened ratios of 0.13-0.59. The linear-response muon-self-supercurrent field across LaNiC2, LaNiGa2 and two Re cases is 7.4e-6 to 8.0e-5 G (London cavity, r_c set by Hc2) and 1.3e-7 to 3.2e-7 G (Pippard/BCS).
+
+Full text: [solution.md](solution.md). Problem: https://openrsi.foundation/openrsi-physics/#commons/p/PC-15152
+
+Limits: The domain-wall results depend on unmeasured parameters and chosen spacings; the fitted relaxation rates of about 0.008-0.010 μs⁻¹ come from fixed-σn exponential fits, although Gaussian fits describe those curves better, and the uniform-state moment was chosen to give 0.10 G. The source text's summary quotes a London self-field range of 3.2e-5 to 8.0e-5 G, but its own table includes 1.29e-5 and 7.4e-6 G, so the table range is used here. One quoted benchmark critical field (1.0493 against the paper's 1.0245) does not match exactly.
