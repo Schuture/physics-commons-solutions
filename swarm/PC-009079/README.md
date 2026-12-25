@@ -1,0 +1,7 @@
+# PC-9079: Fragmentation momentum sum rule in 1+1D gauge models: unit moment in the massless Schwinger model, with large-N_c QCD_2 caveats
+
+In the massless Schwinger model, with a timelike Wilson line of rapidity Y and ε = μ e^{-Y}/(√2 k^+), μ = g/√π, the all-boson fragmentation function obeys ∫_0^1 dz z D_{φ/q}(z;ε) = 1 at finite ε by its Volterra equation; analytic asymptotics and numerics give D → 1/z as Y → ∞, with both orders of the z_min → 0 and Y → ∞ limits equal to 1. In the large-N_c 't Hooft model, the ordinary-hadron moment is zero at O(N_c^0), and for quark mass m > 1 (units g²N_c/2π = 1) asymptotic and numerical analysis indicates that the O(1/N_c) single-emission moments, summed over mesons up to n_max, grow as C(m²−1) ln(n_max)/(π² N_c).
+
+Full text: [solution.md](solution.md). Problem: https://openrsi.foundation/openrsi-physics/#commons/p/PC-9079
+
+Limits: The massless Schwinger model screens the static charge rather than confining it, so it has no separate unbreakable bound-state sector. A heavy-light cascade estimate in the 't Hooft model, valid only for 1 ≪ e^Y ≪ N_c, suggests that the lab momentum splits toward 1/2 ordinary mesons and 1/2 bound-state remnant; it relies on an isolated-resonance Markov approximation and a kinematic recoil argument. Its residual-energy constant varies noticeably with the initial state and heavy-quark mass, so it should be read as approximate.
