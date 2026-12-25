@@ -1,0 +1,7 @@
+# PC-3683: Matter Chern–Simons S-matrix bootstrap: large-N boson saturates bounds without t,u cuts, and in parity-even 2+1D at λ=±1/2
+
+Taking the conjectured modified identity and crossing rules as given (strict large-N 't Hooft limit, external mass 1, T=o(|s|), bounded at threshold, partial-wave unitarity), and assuming only the s≥4 cut, the exact large-N fundamental-boson singlet S-matrix uniquely maximizes the coupling g_B² to a single singlet pole at s_B=m_B²∈(0,4) for all |λ|<1, with bound 16(4−m_B²)(2+√(4−m_B²)) at λ=±1/2. For 0<λ<1, pole-free amplitudes at s*<4 are bounded below by the critical-boson (dual massive-fermion) S-matrix and above by its threshold-pole limit; at λ=±1/2, parity-even regular singlet amplitudes (keeping the Aharonov–Bohm term) are forced to have no t- or u-channel dependence, so the bounds extend to that 2+1D sector.
+
+Full text: [solution.md](solution.md). Problem: https://openrsi.foundation/openrsi-physics/#commons/p/PC-3683
+
+Limits: For λ≤0.15 the multi-channel numerics give couplings well above the large-N value, but they are not converged and show residual unitarity and positivity violations, so they do not establish that the exact S-matrix is off the boundary there. Finite-N numerics cover only Type I U(N)_k with an O(1/κ) Aharonov–Bohm term omitted and approximate braiding phases, often with inaccurate solver status. The crossing rules themselves are conjectural.
