@@ -1,0 +1,163 @@
+[
+  {
+    "name": "Sigma5_310_STGB",
+    "type": "STGB",
+    "misorientation_deg": 36.87,
+    "n_atoms_small": 36,
+    "box_small_A": [
+      8.9714,
+      2.837,
+      17.9428
+    ],
+    "area_small_A2": 25.4518,
+    "dmin_small_A": 2.4569,
+    "z_gb_small_A": 8.9714,
+    "n_voids_found": 20,
+    "max_void_radius_A": 2.1513,
+    "n_atoms_large": 1824,
+    "box_large_A": [
+      26.9141,
+      22.696,
+      35.8855
+    ],
+    "note": "Matches Azocar Guzman & Janisch (2024) arXiv:2403.04741 Sigma5(310)[001] (40 Fe small cell w/ 2 GBs)"
+  },
+  {
+    "name": "Sigma3_112_STGB",
+    "type": "STGB",
+    "misorientation_deg": 70.53,
+    "n_atoms_small": 96,
+    "box_small_A": [
+      8.0242,
+      4.9138,
+      27.7968
+    ],
+    "area_small_A2": 39.4298,
+    "dmin_small_A": 1.1582,
+    "z_gb_small_A": 13.8984,
+    "n_voids_found": 20,
+    "max_void_radius_A": 2.1065,
+    "n_atoms_large": 3456,
+    "box_large_A": [
+      48.1455,
+      19.6553,
+      41.6952
+    ],
+    "note": "Matches arXiv:2403.04741 Sigma3(112)[1-10] (96 Fe small cell w/ 2 GBs); twin boundary!"
+  },
+  {
+    "name": "Sigma5_210_STGB",
+    "type": "STGB",
+    "misorientation_deg": 53.13,
+    "n_atoms_small": 116,
+    "box_small_A": [
+      6.3437,
+      5.674,
+      38.0623
+    ],
+    "area_small_A2": 35.9943,
+    "dmin_small_A": 1.9031,
+    "z_gb_small_A": 19.0312,
+    "n_voids_found": 20,
+    "max_void_radius_A": 2.2203,
+    "n_atoms_large": 3712,
+    "box_large_A": [
+      25.3749,
+      45.392,
+      38.0623
+    ],
+    "note": "Cross-check STGB from Ito (2025/2026) arXiv:2512.22934"
+  },
+  {
+    "name": "Sigma5_001_Twist",
+    "type": "Twist",
+    "misorientation_deg": 36.87,
+    "n_atoms_small": 120,
+    "box_small_A": [
+      6.3437,
+      6.3437,
+      34.044
+    ],
+    "area_small_A2": 40.2428,
+    "dmin_small_A": 1.6784,
+    "z_gb_small_A": 17.022,
+    "n_voids_found": 20,
+    "max_void_radius_A": 1.7907,
+    "n_atoms_large": 2560,
+    "box_large_A": [
+      25.3749,
+      25.3749,
+      45.392
+    ],
+    "note": "Pure [001] 36.87 deg twist GB (zero mismatch; non-tilt geometry)"
+  },
+  {
+    "name": "Sigma5_Asym_100_430",
+    "type": "ATGB_general_like",
+    "misorientation_deg": 36.87,
+    "n_atoms_small": 110,
+    "box_small_A": [
+      14.185,
+      2.837,
+      31.207
+    ],
+    "area_small_A2": 40.2428,
+    "dmin_small_A": 1.2687,
+    "z_gb_small_A": 14.185,
+    "n_voids_found": 20,
+    "max_void_radius_A": 1.8423,
+    "n_atoms_large": 2160,
+    "box_large_A": [
+      28.37,
+      17.022,
+      51.066
+    ],
+    "note": "Zero-mismatch asymmetric tilt (100)/(430)[001] (36.87 deg, in 25.4-47.9 deg general-GB window)"
+  },
+  {
+    "name": "Sigma29_Asym_100_21_20_0",
+    "type": "HighSigma_ATGB",
+    "misorientation_deg": 43.6,
+    "n_atoms_small": 419,
+    "box_small_A": [
+      82.273,
+      2.837,
+      52.0
+    ],
+    "area_small_A2": 233.4085,
+    "dmin_small_A": 1.1407,
+    "z_gb_small_A": 18.0,
+    "n_voids_found": 20,
+    "max_void_radius_A": 2.0165,
+    "n_atoms_large": 1383,
+    "box_large_A": [
+      82.273,
+      8.511,
+      56.0
+    ],
+    "note": "Exact zero-mismatch high-Sigma (Sigma29^2) asymmetric tilt (100)/(21,20,0)[001] (43.60 deg)"
+  },
+  {
+    "name": "Sigma17_410_STGB",
+    "type": "HighSigma_STGB",
+    "misorientation_deg": 28.07,
+    "n_atoms_small": 132,
+    "box_small_A": [
+      11.6973,
+      2.837,
+      46.789
+    ],
+    "area_small_A2": 33.1851,
+    "dmin_small_A": 1.7202,
+    "z_gb_small_A": 23.3945,
+    "n_voids_found": 20,
+    "max_void_radius_A": 2.3397,
+    "n_atoms_large": 1584,
+    "box_large_A": [
+      23.3945,
+      17.022,
+      46.789
+    ],
+    "note": "High-Sigma symmetric tilt Sigma17(410)[001] (28.07 deg, in 25.4-47.9 deg window)"
+  }
+]
