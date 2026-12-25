@@ -1,0 +1,7 @@
+# PC-15853: Gaussian entanglement from Hawking and superradiant mixing in draining-vortex analogues, with an azimuth-resolved measurement protocol
+
+For linearized fluctuations on a fixed nondispersive draining-bathtub vortex (vacuum horizon inputs, thermal exterior input of occupation n_env; g = ergoregion gain |R_m|²−1, h = Hawking occupation at ω−mΩ_H, Γ_m = 1−|R_m|²), out|dn is entangled in non-superradiant modes iff n_env < Γ_m/(1−Γ_m), and out|down in superradiant modes iff g(1+n_env+h) − n_env·h > 0; numerically, at zero bath temperature the integrated out|down entanglement rate overtakes the out|dn rate at B/A = 0.9893. In a prescribed dispersive Bogoliubov draining-vortex model the two-stage Hawking-then-ergoregion cascade fails numerically: at ω = 0.40, m = 3, ξ = 0.25, anomalous-to-normal ratios that are compared to test it are 0.1653 (exterior) versus 0.0477 and 0.5762 (two interior channels).
+
+Full text: [solution.md](solution.md). Problem: https://openrsi.foundation/openrsi-physics/#commons/p/PC-15853
+
+Limits: Both models use fixed, prescribed stationary flows without backreaction; the dispersive profile is not a self-consistent Gross-Pitaevskii steady state, and its cavity loss is applied only after scattering. The closed-form cascade relations used for isolation hold for the nondispersive model, and reversing m also shifts the Hawking occupation, so the ±m difference needs the separate calibrations to be interpreted.
