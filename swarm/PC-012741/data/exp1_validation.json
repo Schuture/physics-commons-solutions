@@ -1,0 +1,321 @@
+{
+  "PMC8433790_conductivity_rows": [
+    {
+      "membrane": "Selemion_AMVN",
+      "ion": "HCO3-",
+      "phi_w": 0.22,
+      "c_fix_M": 5.4245,
+      "meas_mScm": 4.1,
+      "mm_strict_noMan": 0.8147,
+      "mm_strict_Man_f0": 0.4701,
+      "mm_strict_Man_f1": 0.7417,
+      "mm_eff_noMan": 3.7031,
+      "mm_eff_Man_f0": 2.1369,
+      "mm_eff_Man_f1": 3.3713,
+      "perc_2p5_noMan": 5.5033,
+      "perc_2p5_Man_f0": 3.1757,
+      "perc_2p5_Man_f1": 5.0101,
+      "bruggeman_noMan": 25.0149,
+      "bruggeman_Man_f0": 14.435,
+      "bruggeman_Man_f1": 22.7733
+    },
+    {
+      "membrane": "Selemion_AMVN",
+      "ion": "Cl-",
+      "phi_w": 0.15,
+      "c_fix_M": 8.585,
+      "meas_mScm": 7.0,
+      "mm_strict_noMan": 0.6454,
+      "mm_strict_Man_f0": 0.3724,
+      "mm_strict_Man_f1": 0.5876,
+      "mm_eff_noMan": 4.3026,
+      "mm_eff_Man_f0": 2.4828,
+      "mm_eff_Man_f1": 3.917,
+      "perc_2p5_noMan": 5.7032,
+      "perc_2p5_Man_f0": 3.2911,
+      "perc_2p5_Man_f1": 5.1921,
+      "bruggeman_noMan": 38.0213,
+      "bruggeman_Man_f0": 21.9405,
+      "bruggeman_Man_f1": 34.6142
+    },
+    {
+      "membrane": "PEGDA_APTA_A8",
+      "ion": "HCO3-",
+      "phi_w": 0.49,
+      "c_fix_M": 0.1626,
+      "meas_mScm": 0.9,
+      "mm_strict_noMan": 0.375,
+      "mm_strict_Man_f0": 0.367,
+      "mm_strict_Man_f1": 0.367,
+      "mm_eff_noMan": 0.7653,
+      "mm_eff_Man_f0": 0.7491,
+      "mm_eff_Man_f1": 0.7491,
+      "perc_2p5_noMan": 1.2215,
+      "perc_2p5_Man_f0": 1.1956,
+      "perc_2p5_Man_f1": 1.1956,
+      "bruggeman_noMan": 2.4928,
+      "bruggeman_Man_f0": 2.4399,
+      "bruggeman_Man_f1": 2.4399
+    },
+    {
+      "membrane": "PEGDA_APTA_A8",
+      "ion": "Cl-",
+      "phi_w": 0.46,
+      "c_fix_M": 0.182,
+      "meas_mScm": 1.0,
+      "mm_strict_noMan": 0.5693,
+      "mm_strict_Man_f0": 0.5572,
+      "mm_strict_Man_f1": 0.5572,
+      "mm_eff_noMan": 1.2376,
+      "mm_eff_Man_f0": 1.2114,
+      "mm_eff_Man_f1": 1.2114,
+      "perc_2p5_noMan": 1.9907,
+      "perc_2p5_Man_f0": 1.9485,
+      "perc_2p5_Man_f1": 1.9485,
+      "bruggeman_noMan": 4.3277,
+      "bruggeman_Man_f0": 4.2359,
+      "bruggeman_Man_f1": 4.2359
+    },
+    {
+      "membrane": "PEGDA_APTA_A12",
+      "ion": "HCO3-",
+      "phi_w": 0.5,
+      "c_fix_M": 0.2318,
+      "meas_mScm": 0.8,
+      "mm_strict_noMan": 0.5755,
+      "mm_strict_Man_f0": 0.5562,
+      "mm_strict_Man_f1": 0.5562,
+      "mm_eff_noMan": 1.151,
+      "mm_eff_Man_f0": 1.1123,
+      "mm_eff_Man_f1": 1.1123,
+      "perc_2p5_noMan": 1.8312,
+      "perc_2p5_Man_f0": 1.7697,
+      "perc_2p5_Man_f1": 1.7697,
+      "bruggeman_noMan": 3.6624,
+      "bruggeman_Man_f0": 3.5393,
+      "bruggeman_Man_f1": 3.5393
+    },
+    {
+      "membrane": "PEGDA_APTA_A12",
+      "ion": "Cl-",
+      "phi_w": 0.46,
+      "c_fix_M": 0.2699,
+      "meas_mScm": 1.2,
+      "mm_strict_noMan": 0.8444,
+      "mm_strict_Man_f0": 0.816,
+      "mm_strict_Man_f1": 0.816,
+      "mm_eff_noMan": 1.8357,
+      "mm_eff_Man_f0": 1.774,
+      "mm_eff_Man_f1": 1.774,
+      "perc_2p5_noMan": 2.9527,
+      "perc_2p5_Man_f0": 2.8535,
+      "perc_2p5_Man_f1": 2.8535,
+      "bruggeman_noMan": 6.4189,
+      "bruggeman_Man_f0": 6.2032,
+      "bruggeman_Man_f1": 6.2032
+    }
+  ],
+  "PMC8433790_MRE_noManning": {
+    "mm_strict": 0.55,
+    "mm_eff": 0.3063,
+    "perc_2p5": 0.7708,
+    "bruggeman": 3.7596
+  },
+  "PMC8433790_MRE_Manning_f1": {
+    "mm_strict": 0.5658,
+    "mm_eff": 0.311,
+    "perc_2p5": 0.7245,
+    "bruggeman": 3.5066
+  },
+  "PMC8433790_phi_w_checks": [
+    {
+      "membrane": "PEGDA_A0",
+      "phi_w_meas": 0.45,
+      "phi_w_calc": 0.4542,
+      "abs_err": 0.0042
+    },
+    {
+      "membrane": "PEGDA_APTA_A8_HCO3",
+      "phi_w_meas": 0.49,
+      "phi_w_calc": 0.4912,
+      "abs_err": 0.0012
+    },
+    {
+      "membrane": "PEGDA_APTA_A12_HCO3",
+      "phi_w_meas": 0.5,
+      "phi_w_calc": 0.5039,
+      "abs_err": 0.0039
+    },
+    {
+      "membrane": "Selemion_AMVN_HCO3",
+      "phi_w_meas": 0.22,
+      "phi_w_calc": 0.2164,
+      "abs_err": 0.0036
+    },
+    {
+      "membrane": "Selemion_AMVN_Cl",
+      "phi_w_meas": 0.15,
+      "phi_w_calc": 0.1542,
+      "abs_err": 0.0042
+    }
+  ],
+  "commercial_lit_checks": [
+    {
+      "membrane": "Nafion117_H",
+      "phi_w": 0.33,
+      "c_fix_M": 3.654,
+      "sigma_mm_strict_mScm": 15.62,
+      "ASR_mm_strict_ohm_cm2": 1.409,
+      "sigma_mm_eff_mScm": 47.32,
+      "ASR_mm_eff_ohm_cm2": 0.465,
+      "P_MeOH_yasuda_cm2s": 1.771e-06,
+      "sigma_perc_2p5_mScm": 75.81,
+      "ASR_perc_2p5_ohm_cm2": 0.29,
+      "sigma_bruggeman_mScm": 229.72,
+      "ASR_bruggeman_ohm_cm2": 0.096
+    },
+    {
+      "membrane": "Nafion117_K",
+      "phi_w": 0.25,
+      "c_fix_M": 5.399,
+      "sigma_mm_strict_mScm": 1.84,
+      "ASR_mm_strict_ohm_cm2": 11.408,
+      "sigma_mm_eff_mScm": 7.36,
+      "ASR_mm_eff_ohm_cm2": 2.852,
+      "P_MeOH_yasuda_cm2s": 7.869e-07,
+      "sigma_perc_2p5_mScm": 11.27,
+      "ASR_perc_2p5_ohm_cm2": 1.863,
+      "sigma_bruggeman_mScm": 45.1,
+      "ASR_bruggeman_ohm_cm2": 0.466
+    },
+    {
+      "membrane": "Sustainion_X37",
+      "phi_w": 0.47,
+      "c_fix_M": 1.364,
+      "sigma_mm_strict_mScm": 19.07,
+      "ASR_mm_strict_ohm_cm2": 0.378,
+      "sigma_mm_eff_mScm": 40.58,
+      "ASR_mm_eff_ohm_cm2": 0.177,
+      "sigma_perc_2p5_mScm": 65.12,
+      "ASR_perc_2p5_ohm_cm2": 0.111,
+      "sigma_bruggeman_mScm": 138.55,
+      "ASR_bruggeman_ohm_cm2": 0.052
+    },
+    {
+      "membrane": "PiperION_A50",
+      "phi_w": 0.37,
+      "c_fix_M": 4.308,
+      "sigma_mm_strict_mScm": 10.92,
+      "ASR_mm_strict_ohm_cm2": 0.568,
+      "sigma_mm_eff_mScm": 29.52,
+      "ASR_mm_eff_ohm_cm2": 0.21,
+      "sigma_perc_2p5_mScm": 47.71,
+      "ASR_perc_2p5_ohm_cm2": 0.13,
+      "sigma_bruggeman_mScm": 128.96,
+      "ASR_bruggeman_ohm_cm2": 0.048
+    }
+  ],
+  "PMC9453797_manning_limit_rel_err": 4.49e-08,
+  "Manning1969_crit_1_minus_A_over_3": 0.865582,
+  "Jensen_g_double_prime_min_exact": 1.614e-16,
+  "Jensen_g_symmetry_max_err": 4.96e-15,
+  "Pe_mig_theorem_checks": [
+    {
+      "membrane": "Nafion117_K",
+      "dV_ohm_V": 0.2852,
+      "Pe_mig_theory": 11.1009,
+      "Pe_mig_model": 11.1009,
+      "rel_err": 2.71e-07
+    },
+    {
+      "membrane": "Selemion_AMVN",
+      "dV_ohm_V": 0.3667,
+      "Pe_mig_theory": 14.272,
+      "Pe_mig_model": 14.272,
+      "rel_err": 2.77e-08
+    },
+    {
+      "membrane": "PiperION_A50",
+      "dV_ohm_V": 0.021,
+      "Pe_mig_theory": 0.8174,
+      "Pe_mig_model": 0.8174,
+      "rel_err": 5.23e-08
+    },
+    {
+      "membrane": "Sustainion_X37",
+      "dV_ohm_V": 0.0177,
+      "Pe_mig_theory": 0.6906,
+      "Pe_mig_model": 0.6906,
+      "rel_err": 8.77e-08
+    }
+  ],
+  "PMC12811668_1h_benchmark": [
+    {
+      "system": "AEM (PiperION 50um)",
+      "measured_crossover": "80-90%",
+      "ASR_ohm_cm2": 0.21,
+      "Pe_EtOH_100": 0.224,
+      "Pe_OAc_100": 1.7,
+      "model_EtOH_1h_crossover_pct": 73.53,
+      "model_OAc_1h_crossover_pct": 88.63,
+      "mass_err_EtOH": 3.48e-13
+    },
+    {
+      "system": "AEM (Sustainion 50um)",
+      "measured_crossover": "80-90%",
+      "ASR_ohm_cm2": 0.177,
+      "Pe_EtOH_100": 0.125,
+      "Pe_OAc_100": 1.075,
+      "model_EtOH_1h_crossover_pct": 86.73,
+      "model_OAc_1h_crossover_pct": 87.32,
+      "mass_err_EtOH": 3.45e-13
+    },
+    {
+      "system": "CEM (Nafion 212 51um)",
+      "measured_crossover": "25%",
+      "ASR_ohm_cm2": 0.815,
+      "Pe_EtOH_100": -1.1,
+      "Pe_OAc_100": 1.515,
+      "model_EtOH_1h_crossover_pct": 18.36,
+      "model_OAc_1h_crossover_pct": 21.06,
+      "mass_err_EtOH": 2.92e-14
+    },
+    {
+      "system": "FB-BPM (PiperION+Nafion212, J1 trap, tank=2mm)",
+      "measured_crossover": "<10% (~20% trapped)",
+      "ASR_ohm_cm2": 1.025,
+      "measured_ASR_PMC12811668": 1.5,
+      "Pe_A_EtOH_100": 0.224,
+      "Pe_C_EtOH_100": -1.1,
+      "EtOH_deltaJ10um": {
+        "loss_pct_of_gen": 19.46,
+        "trapped_mem_plus_J_pct_of_gen": 1.62,
+        "trapped_J_pct_of_gen": 0.43,
+        "catholyte_pct_of_gen": 78.92,
+        "mass_err": 4.34e-12
+      },
+      "OAc_deltaJ10um": {
+        "loss_pct_of_gen": 53.44,
+        "trapped_mem_plus_J_pct_of_gen": 6.16,
+        "trapped_J_pct_of_gen": 0.85,
+        "catholyte_pct_of_gen": 40.41,
+        "mass_err": 2.27e-11
+      },
+      "EtOH_deltaJ50um": {
+        "loss_pct_of_gen": 18.94,
+        "trapped_mem_plus_J_pct_of_gen": 3.28,
+        "trapped_J_pct_of_gen": 2.11,
+        "catholyte_pct_of_gen": 77.78,
+        "mass_err": 3.81e-12
+      },
+      "OAc_deltaJ50um": {
+        "loss_pct_of_gen": 51.08,
+        "trapped_mem_plus_J_pct_of_gen": 9.32,
+        "trapped_J_pct_of_gen": 4.14,
+        "catholyte_pct_of_gen": 39.59,
+        "mass_err": 2.32e-11
+      }
+    }
+  ],
+  "weak_acid_internal_external_pH_equiv_err": 9.06e-16
+}

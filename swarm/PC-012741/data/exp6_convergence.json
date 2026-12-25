@@ -1,0 +1,191 @@
+{
+  "spatial_convergence_single": [
+    {
+      "N_x": 25,
+      "Q_an_tot": 0.028007922427,
+      "rel_err_vs_N800": 4.212e-07,
+      "obs_order": null,
+      "mass_closure_err": 1.51e-14
+    },
+    {
+      "N_x": 50,
+      "Q_an_tot": 0.028007933889,
+      "rel_err_vs_N800": 1.193e-08,
+      "obs_order": 5.142,
+      "mass_closure_err": 5.61e-14
+    },
+    {
+      "N_x": 100,
+      "Q_an_tot": 0.028007934302,
+      "rel_err_vs_N800": 2.81e-09,
+      "obs_order": 2.085,
+      "mass_closure_err": 3.81e-13
+    },
+    {
+      "N_x": 200,
+      "Q_an_tot": 0.028007934252,
+      "rel_err_vs_N800": 1.011e-09,
+      "obs_order": 1.474,
+      "mass_closure_err": 1.83e-13
+    },
+    {
+      "N_x": 400,
+      "Q_an_tot": 0.028007934229,
+      "rel_err_vs_N800": 2.19e-10,
+      "obs_order": 2.207,
+      "mass_closure_err": 4.72e-12
+    }
+  ],
+  "temporal_convergence_single": [
+    {
+      "scheme": "be",
+      "N_t": 200,
+      "dt_s": 0.5,
+      "cum_out": 0.028008067582,
+      "rel_err_vs_Floquet": 4.759e-06,
+      "obs_order": null,
+      "mass_balance_rel_err": 2.98e-13
+    },
+    {
+      "scheme": "be",
+      "N_t": 400,
+      "dt_s": 0.25,
+      "cum_out": 0.028007995392,
+      "rel_err_vs_Floquet": 2.181e-06,
+      "obs_order": 1.125,
+      "mass_balance_rel_err": 3.49e-13
+    },
+    {
+      "scheme": "be",
+      "N_t": 800,
+      "dt_s": 0.125,
+      "cum_out": 0.028007963527,
+      "rel_err_vs_Floquet": 1.044e-06,
+      "obs_order": 1.064,
+      "mass_balance_rel_err": 2.27e-13
+    },
+    {
+      "scheme": "be",
+      "N_t": 1600,
+      "dt_s": 0.0625,
+      "cum_out": 0.028007948592,
+      "rel_err_vs_Floquet": 5.103e-07,
+      "obs_order": 1.032,
+      "mass_balance_rel_err": 1.45e-14
+    },
+    {
+      "scheme": "be",
+      "N_t": 3200,
+      "dt_s": 0.03125,
+      "cum_out": 0.028007941367,
+      "rel_err_vs_Floquet": 2.523e-07,
+      "obs_order": 1.016,
+      "mass_balance_rel_err": 1.69e-13
+    },
+    {
+      "scheme": "trbdf2",
+      "N_t": 200,
+      "dt_s": 0.5,
+      "cum_out": 0.028007933398,
+      "rel_err_vs_Floquet": 3.219e-08,
+      "obs_order": null,
+      "mass_balance_rel_err": 8.34e-14
+    },
+    {
+      "scheme": "trbdf2",
+      "N_t": 400,
+      "dt_s": 0.25,
+      "cum_out": 0.028007934075,
+      "rel_err_vs_Floquet": 8.018e-09,
+      "obs_order": 2.005,
+      "mass_balance_rel_err": 7.33e-14
+    },
+    {
+      "scheme": "trbdf2",
+      "N_t": 800,
+      "dt_s": 0.125,
+      "cum_out": 0.028007934243,
+      "rel_err_vs_Floquet": 2e-09,
+      "obs_order": 2.003,
+      "mass_balance_rel_err": 3.95e-14
+    },
+    {
+      "scheme": "trbdf2",
+      "N_t": 1600,
+      "dt_s": 0.0625,
+      "cum_out": 0.028007934286,
+      "rel_err_vs_Floquet": 4.996e-10,
+      "obs_order": 2.001,
+      "mass_balance_rel_err": 1.44e-13
+    },
+    {
+      "scheme": "trbdf2",
+      "N_t": 3200,
+      "dt_s": 0.03125,
+      "cum_out": 0.028007934296,
+      "rel_err_vs_Floquet": 1.248e-10,
+      "obs_order": 2.001,
+      "mass_balance_rel_err": 1.12e-13
+    }
+  ],
+  "cycle_convergence_to_floquet": [
+    {
+      "Fo_cyc": 0.1,
+      "rel_err_by_cycle": {
+        "1": 0.9006,
+        "2": 0.393,
+        "5": 0.0119,
+        "10": 6.238e-05,
+        "20": 9.688e-05,
+        "40": 9.688e-05
+      },
+      "mass_err": 8.12e-14
+    },
+    {
+      "Fo_cyc": 1.0,
+      "rel_err_by_cycle": {
+        "1": 0.0839,
+        "2": 0.0005587,
+        "5": 0.000559,
+        "10": 0.000559,
+        "20": 0.000559,
+        "40": 0.000559
+      },
+      "mass_err": 8.33e-14
+    },
+    {
+      "Fo_cyc": 10.0,
+      "rel_err_by_cycle": {
+        "1": 0.007038,
+        "2": 0.00129,
+        "5": 0.00129,
+        "10": 0.00129,
+        "20": 0.00129,
+        "40": 0.00129
+      },
+      "mass_err": 2.96e-14
+    }
+  ],
+  "fb_bpm_reciprocal_convergence": [
+    {
+      "NA_eq_NC": 20,
+      "cum_out_rel_err_vs_reciprocal": 1.971e-14,
+      "mass_balance_rel_err": 3.05e-14
+    },
+    {
+      "NA_eq_NC": 40,
+      "cum_out_rel_err_vs_reciprocal": 5.991e-14,
+      "mass_balance_rel_err": 5.85e-14
+    },
+    {
+      "NA_eq_NC": 80,
+      "cum_out_rel_err_vs_reciprocal": 1.3e-13,
+      "mass_balance_rel_err": 1.07e-13
+    },
+    {
+      "NA_eq_NC": 160,
+      "cum_out_rel_err_vs_reciprocal": 3.21e-13,
+      "mass_balance_rel_err": 3.46e-13
+    }
+  ]
+}

@@ -1,0 +1,4360 @@
+{
+  "S_req_dV0p10V_R0p90_1M_FE60_D0p5": {
+    "MeOH": 193000000000.0,
+    "EtOH": 385900000000.0,
+    "formate": 64320000000.0,
+    "acetate": 257300000000.0
+  },
+  "best_feasible_designs": {
+    "CEM_K__MeOH": {
+      "best_dV_le_0p10V": {
+        "phi_w": 0.216,
+        "IEC": 3.0,
+        "L_um": 25.0,
+        "sigma_mScm": 5.66,
+        "S_Ss_m3": 12870000000.0,
+        "dV_ohm_peak_V": 0.0884,
+        "R_cyc": -0.464,
+        "Pe_peak": -0.612
+      },
+      "best_dV_le_0p20V": {
+        "phi_w": 0.14,
+        "IEC": 2.5,
+        "L_um": 25.0,
+        "sigma_mScm": 3.31,
+        "S_Ss_m3": 46500000000.0,
+        "dV_ohm_peak_V": 0.1512,
+        "R_cyc": 0.8515,
+        "Pe_peak": -3.874
+      }
+    },
+    "CEM_K__EtOH": {
+      "best_dV_le_0p10V": {
+        "phi_w": 0.216,
+        "IEC": 3.0,
+        "L_um": 25.0,
+        "sigma_mScm": 5.66,
+        "S_Ss_m3": 47800000000.0,
+        "dV_ohm_peak_V": 0.0884,
+        "R_cyc": 0.4238,
+        "Pe_peak": -2.273
+      },
+      "best_dV_le_0p20V": {
+        "phi_w": 0.14,
+        "IEC": 1.0,
+        "L_um": 25.0,
+        "sigma_mScm": 2.54,
+        "S_Ss_m3": 289300000000.0,
+        "dV_ohm_peak_V": 0.1969,
+        "R_cyc": 0.9661,
+        "Pe_peak": -30.993
+      }
+    },
+    "CEM_K__formate": {
+      "best_dV_le_0p10V": {
+        "phi_w": 0.216,
+        "IEC": 3.0,
+        "L_um": 25.0,
+        "sigma_mScm": 5.66,
+        "S_Ss_m3": 73370000000.0,
+        "dV_ohm_peak_V": 0.0884,
+        "R_cyc": 0.8359,
+        "Pe_peak": 1.993
+      },
+      "best_dV_le_0p20V": {
+        "phi_w": 0.14,
+        "IEC": 3.0,
+        "L_um": 25.0,
+        "sigma_mScm": 3.43,
+        "S_Ss_m3": 174200000000.0,
+        "dV_ohm_peak_V": 0.1458,
+        "R_cyc": 0.96,
+        "Pe_peak": 1.806
+      }
+    },
+    "CEM_K__acetate": {
+      "best_dV_le_0p10V": {
+        "phi_w": 0.216,
+        "IEC": 3.0,
+        "L_um": 25.0,
+        "sigma_mScm": 5.66,
+        "S_Ss_m3": 97600000000.0,
+        "dV_ohm_peak_V": 0.0884,
+        "R_cyc": 0.5614,
+        "Pe_peak": 1.512
+      },
+      "best_dV_le_0p20V": {
+        "phi_w": 0.14,
+        "IEC": 3.0,
+        "L_um": 25.0,
+        "sigma_mScm": 3.43,
+        "S_Ss_m3": 231900000000.0,
+        "dV_ohm_peak_V": 0.1458,
+        "R_cyc": 0.9132,
+        "Pe_peak": 0.519
+      }
+    },
+    "CEM_H__MeOH": {
+      "best_dV_le_0p10V": {
+        "phi_w": 0.14,
+        "IEC": 1.0,
+        "L_um": 50.0,
+        "sigma_mScm": 11.76,
+        "S_Ss_m3": 165400000000.0,
+        "dV_ohm_peak_V": 0.085,
+        "R_cyc": 0.9295,
+        "Pe_peak": -5.23
+      },
+      "best_dV_le_0p20V": {
+        "phi_w": 0.14,
+        "IEC": 1.0,
+        "L_um": 100.0,
+        "sigma_mScm": 11.76,
+        "S_Ss_m3": 165400000000.0,
+        "dV_ohm_peak_V": 0.1701,
+        "R_cyc": 0.9657,
+        "Pe_peak": -10.46
+      }
+    },
+    "CEM_H__EtOH": {
+      "best_dV_le_0p10V": {
+        "phi_w": 0.14,
+        "IEC": 1.0,
+        "L_um": 50.0,
+        "sigma_mScm": 11.76,
+        "S_Ss_m3": 1340000000000.0,
+        "dV_ohm_peak_V": 0.085,
+        "R_cyc": 0.9831,
+        "Pe_peak": -42.377
+      },
+      "best_dV_le_0p20V": {
+        "phi_w": 0.14,
+        "IEC": 1.0,
+        "L_um": 100.0,
+        "sigma_mScm": 11.76,
+        "S_Ss_m3": 1340000000000.0,
+        "dV_ohm_peak_V": 0.1701,
+        "R_cyc": 0.9916,
+        "Pe_peak": -84.754
+      }
+    },
+    "CEM_H__formate": {
+      "best_dV_le_0p10V": {
+        "phi_w": 0.14,
+        "IEC": 1.0,
+        "L_um": 50.0,
+        "sigma_mScm": 11.76,
+        "S_Ss_m3": 359400000000.0,
+        "dV_ohm_peak_V": 0.085,
+        "R_cyc": 0.9895,
+        "Pe_peak": -11.194
+      },
+      "best_dV_le_0p20V": {
+        "phi_w": 0.14,
+        "IEC": 1.5,
+        "L_um": 100.0,
+        "sigma_mScm": 13.54,
+        "S_Ss_m3": 414300000000.0,
+        "dV_ohm_peak_V": 0.1478,
+        "R_cyc": 0.9948,
+        "Pe_peak": -22.464
+      }
+    },
+    "CEM_H__acetate": {
+      "best_dV_le_0p10V": {
+        "phi_w": 0.14,
+        "IEC": 1.0,
+        "L_um": 50.0,
+        "sigma_mScm": 11.76,
+        "S_Ss_m3": 2691000000000.0,
+        "dV_ohm_peak_V": 0.085,
+        "R_cyc": 0.9944,
+        "Pe_peak": -84.979
+      },
+      "best_dV_le_0p20V": {
+        "phi_w": 0.14,
+        "IEC": 1.0,
+        "L_um": 100.0,
+        "sigma_mScm": 11.76,
+        "S_Ss_m3": 2691000000000.0,
+        "dV_ohm_peak_V": 0.1701,
+        "R_cyc": 0.9972,
+        "Pe_peak": -169.958
+      }
+    },
+    "AEM_OH__MeOH": {
+      "best_dV_le_0p10V": {
+        "phi_w": 0.14,
+        "IEC": 1.0,
+        "L_um": 25.0,
+        "sigma_mScm": 6.74,
+        "S_Ss_m3": 94820000000.0,
+        "dV_ohm_peak_V": 0.0741,
+        "R_cyc": 0.4016,
+        "Pe_peak": 3.227
+      },
+      "best_dV_le_0p20V": {
+        "phi_w": 0.14,
+        "IEC": 1.0,
+        "L_um": 50.0,
+        "sigma_mScm": 6.74,
+        "S_Ss_m3": 94820000000.0,
+        "dV_ohm_peak_V": 0.1483,
+        "R_cyc": 0.4878,
+        "Pe_peak": 6.454
+      }
+    },
+    "AEM_OH__EtOH": {
+      "best_dV_le_0p10V": {
+        "phi_w": 0.14,
+        "IEC": 1.0,
+        "L_um": 25.0,
+        "sigma_mScm": 6.74,
+        "S_Ss_m3": 768300000000.0,
+        "dV_ohm_peak_V": 0.0741,
+        "R_cyc": 0.0804,
+        "Pe_peak": 26.146
+      },
+      "best_dV_le_0p20V": {
+        "phi_w": 0.14,
+        "IEC": 0.2,
+        "L_um": 25.0,
+        "sigma_mScm": 2.53,
+        "S_Ss_m3": 288000000000.0,
+        "dV_ohm_peak_V": 0.1978,
+        "R_cyc": 0.1555,
+        "Pe_peak": 23.928
+      }
+    },
+    "AEM_OH__formate": {
+      "best_dV_le_0p10V": {
+        "phi_w": 0.522,
+        "IEC": 0.2,
+        "L_um": 180.0,
+        "sigma_mScm": 36.2,
+        "S_Ss_m3": 17750000000.0,
+        "dV_ohm_peak_V": 0.0995,
+        "R_cyc": -0.0288,
+        "Pe_peak": 4.601
+      },
+      "best_dV_le_0p20V": {
+        "phi_w": 0.407,
+        "IEC": 0.2,
+        "L_um": 180.0,
+        "sigma_mScm": 19.84,
+        "S_Ss_m3": 17300000000.0,
+        "dV_ohm_peak_V": 0.1815,
+        "R_cyc": 0.0262,
+        "Pe_peak": 8.503
+      }
+    },
+    "AEM_OH__acetate": {
+      "best_dV_le_0p10V": {
+        "phi_w": 0.522,
+        "IEC": 0.2,
+        "L_um": 180.0,
+        "sigma_mScm": 36.2,
+        "S_Ss_m3": 23620000000.0,
+        "dV_ohm_peak_V": 0.0995,
+        "R_cyc": -2.221,
+        "Pe_peak": 4.843
+      },
+      "best_dV_le_0p20V": {
+        "phi_w": 0.407,
+        "IEC": 0.2,
+        "L_um": 180.0,
+        "sigma_mScm": 19.84,
+        "S_Ss_m3": 23010000000.0,
+        "dV_ohm_peak_V": 0.1815,
+        "R_cyc": -2.0745,
+        "Pe_peak": 8.978
+      }
+    },
+    "AEM_HCO3__MeOH": {
+      "best_dV_le_0p10V": {
+        "phi_w": 0.293,
+        "IEC": 1.5,
+        "L_um": 25.0,
+        "sigma_mScm": 5.2,
+        "S_Ss_m3": 4501000000.0,
+        "dV_ohm_peak_V": 0.0962,
+        "R_cyc": -3.8313,
+        "Pe_peak": 0.319
+      },
+      "best_dV_le_0p20V": {
+        "phi_w": 0.178,
+        "IEC": 2.0,
+        "L_um": 25.0,
+        "sigma_mScm": 2.66,
+        "S_Ss_m3": 12660000000.0,
+        "dV_ohm_peak_V": 0.1881,
+        "R_cyc": -0.3547,
+        "Pe_peak": 2.036
+      }
+    },
+    "AEM_HCO3__EtOH": {
+      "best_dV_le_0p10V": {
+        "phi_w": 0.293,
+        "IEC": 1.5,
+        "L_um": 25.0,
+        "sigma_mScm": 5.2,
+        "S_Ss_m3": 11510000000.0,
+        "dV_ohm_peak_V": 0.0962,
+        "R_cyc": -3.291,
+        "Pe_peak": 0.816
+      },
+      "best_dV_le_0p20V": {
+        "phi_w": 0.178,
+        "IEC": 2.0,
+        "L_um": 25.0,
+        "sigma_mScm": 2.66,
+        "S_Ss_m3": 63870000000.0,
+        "dV_ohm_peak_V": 0.1881,
+        "R_cyc": -0.8117,
+        "Pe_peak": 10.276
+      }
+    },
+    "AEM_HCO3__formate": {
+      "best_dV_le_0p10V": {
+        "phi_w": 0.484,
+        "IEC": 0.2,
+        "L_um": 50.0,
+        "sigma_mScm": 11.97,
+        "S_Ss_m3": 7051000000.0,
+        "dV_ohm_peak_V": 0.0835,
+        "R_cyc": -1.5337,
+        "Pe_peak": 3.535
+      },
+      "best_dV_le_0p20V": {
+        "phi_w": 0.484,
+        "IEC": 0.2,
+        "L_um": 100.0,
+        "sigma_mScm": 11.97,
+        "S_Ss_m3": 7051000000.0,
+        "dV_ohm_peak_V": 0.1671,
+        "R_cyc": -1.2044,
+        "Pe_peak": 7.069
+      }
+    },
+    "AEM_HCO3__acetate": {
+      "best_dV_le_0p10V": {
+        "phi_w": 0.484,
+        "IEC": 0.2,
+        "L_um": 50.0,
+        "sigma_mScm": 11.97,
+        "S_Ss_m3": 9377000000.0,
+        "dV_ohm_peak_V": 0.0835,
+        "R_cyc": -6.7586,
+        "Pe_peak": 3.625
+      },
+      "best_dV_le_0p20V": {
+        "phi_w": 0.484,
+        "IEC": 0.2,
+        "L_um": 100.0,
+        "sigma_mScm": 11.97,
+        "S_Ss_m3": 9377000000.0,
+        "dV_ohm_peak_V": 0.1671,
+        "R_cyc": -5.7787,
+        "Pe_peak": 7.251
+      }
+    }
+  },
+  "pareto_frontiers": [
+    {
+      "key": "CEM_K__MeOH",
+      "arch": "CEM_K",
+      "product": "MeOH",
+      "frontier": [
+        {
+          "phi_w": 0.56,
+          "IEC": 3.0,
+          "L_um": 25.0,
+          "sigma_mScm": 24.5,
+          "S_Ss_m3": 4524000000.0,
+          "dV_ohm_peak_V": 0.0204,
+          "R_cyc": -19.6875,
+          "Pe_peak": -0.042
+        },
+        {
+          "phi_w": 0.522,
+          "IEC": 3.0,
+          "L_um": 25.0,
+          "sigma_mScm": 21.3,
+          "S_Ss_m3": 4535000000.0,
+          "dV_ohm_peak_V": 0.0235,
+          "R_cyc": -16.907,
+          "Pe_peak": -0.049
+        },
+        {
+          "phi_w": 0.484,
+          "IEC": 3.0,
+          "L_um": 25.0,
+          "sigma_mScm": 18.47,
+          "S_Ss_m3": 4610000000.0,
+          "dV_ohm_peak_V": 0.0271,
+          "R_cyc": -14.2347,
+          "Pe_peak": -0.059
+        },
+        {
+          "phi_w": 0.445,
+          "IEC": 3.0,
+          "L_um": 25.0,
+          "sigma_mScm": 15.95,
+          "S_Ss_m3": 4766000000.0,
+          "dV_ohm_peak_V": 0.0313,
+          "R_cyc": -11.6874,
+          "Pe_peak": -0.072
+        },
+        {
+          "phi_w": 0.407,
+          "IEC": 3.0,
+          "L_um": 25.0,
+          "sigma_mScm": 13.72,
+          "S_Ss_m3": 5033000000.0,
+          "dV_ohm_peak_V": 0.0364,
+          "R_cyc": -9.2853,
+          "Pe_peak": -0.09
+        },
+        {
+          "phi_w": 0.56,
+          "IEC": 3.0,
+          "L_um": 50.0,
+          "sigma_mScm": 24.5,
+          "S_Ss_m3": 4524000000.0,
+          "dV_ohm_peak_V": 0.0408,
+          "R_cyc": -9.2372,
+          "Pe_peak": -0.083
+        },
+        {
+          "phi_w": 0.369,
+          "IEC": 3.0,
+          "L_um": 25.0,
+          "sigma_mScm": 11.73,
+          "S_Ss_m3": 5460000000.0,
+          "dV_ohm_peak_V": 0.0426,
+          "R_cyc": -7.0526,
+          "Pe_peak": -0.117
+        },
+        {
+          "phi_w": 0.331,
+          "IEC": 3.0,
+          "L_um": 25.0,
+          "sigma_mScm": 9.95,
+          "S_Ss_m3": 6138000000.0,
+          "dV_ohm_peak_V": 0.0502,
+          "R_cyc": -5.018,
+          "Pe_peak": -0.158
+        },
+        {
+          "phi_w": 0.293,
+          "IEC": 3.0,
+          "L_um": 25.0,
+          "sigma_mScm": 8.37,
+          "S_Ss_m3": 7244000000.0,
+          "dV_ohm_peak_V": 0.0598,
+          "R_cyc": -3.2152,
+          "Pe_peak": -0.225
+        },
+        {
+          "phi_w": 0.255,
+          "IEC": 3.0,
+          "L_um": 25.0,
+          "sigma_mScm": 6.94,
+          "S_Ss_m3": 9163000000.0,
+          "dV_ohm_peak_V": 0.072,
+          "R_cyc": -1.6831,
+          "Pe_peak": -0.35
+        },
+        {
+          "phi_w": 0.216,
+          "IEC": 3.0,
+          "L_um": 25.0,
+          "sigma_mScm": 5.66,
+          "S_Ss_m3": 12870000000.0,
+          "dV_ohm_peak_V": 0.0884,
+          "R_cyc": -0.464,
+          "Pe_peak": -0.612
+        },
+        {
+          "phi_w": 0.178,
+          "IEC": 3.0,
+          "L_um": 25.0,
+          "sigma_mScm": 4.5,
+          "S_Ss_m3": 21400000000.0,
+          "dV_ohm_peak_V": 0.1112,
+          "R_cyc": 0.3971,
+          "Pe_peak": -1.299
+        },
+        {
+          "phi_w": 0.14,
+          "IEC": 3.0,
+          "L_um": 25.0,
+          "sigma_mScm": 3.43,
+          "S_Ss_m3": 48220000000.0,
+          "dV_ohm_peak_V": 0.1458,
+          "R_cyc": 0.8515,
+          "Pe_peak": -3.879
+        },
+        {
+          "phi_w": 0.14,
+          "IEC": 3.0,
+          "L_um": 50.0,
+          "sigma_mScm": 3.43,
+          "S_Ss_m3": 48220000000.0,
+          "dV_ohm_peak_V": 0.2916,
+          "R_cyc": 0.9312,
+          "Pe_peak": -7.759
+        },
+        {
+          "phi_w": 0.14,
+          "IEC": 3.0,
+          "L_um": 100.0,
+          "sigma_mScm": 3.43,
+          "S_Ss_m3": 48220000000.0,
+          "dV_ohm_peak_V": 0.5832,
+          "R_cyc": 0.9657,
+          "Pe_peak": -15.518
+        }
+      ]
+    },
+    {
+      "key": "CEM_K__EtOH",
+      "arch": "CEM_K",
+      "product": "EtOH",
+      "frontier": [
+        {
+          "phi_w": 0.56,
+          "IEC": 3.0,
+          "L_um": 25.0,
+          "sigma_mScm": 24.5,
+          "S_Ss_m3": 6988000000.0,
+          "dV_ohm_peak_V": 0.0204,
+          "R_cyc": -25.6341,
+          "Pe_peak": -0.064
+        },
+        {
+          "phi_w": 0.522,
+          "IEC": 3.0,
+          "L_um": 25.0,
+          "sigma_mScm": 21.3,
+          "S_Ss_m3": 7294000000.0,
+          "dV_ohm_peak_V": 0.0235,
+          "R_cyc": -21.1017,
+          "Pe_peak": -0.079
+        },
+        {
+          "phi_w": 0.484,
+          "IEC": 3.0,
+          "L_um": 25.0,
+          "sigma_mScm": 18.47,
+          "S_Ss_m3": 7770000000.0,
+          "dV_ohm_peak_V": 0.0271,
+          "R_cyc": -16.8972,
+          "Pe_peak": -0.099
+        },
+        {
+          "phi_w": 0.445,
+          "IEC": 3.0,
+          "L_um": 25.0,
+          "sigma_mScm": 15.95,
+          "S_Ss_m3": 8486000000.0,
+          "dV_ohm_peak_V": 0.0313,
+          "R_cyc": -13.0547,
+          "Pe_peak": -0.128
+        },
+        {
+          "phi_w": 0.407,
+          "IEC": 3.0,
+          "L_um": 25.0,
+          "sigma_mScm": 13.72,
+          "S_Ss_m3": 9564000000.0,
+          "dV_ohm_peak_V": 0.0364,
+          "R_cyc": -9.6101,
+          "Pe_peak": -0.171
+        },
+        {
+          "phi_w": 0.369,
+          "IEC": 3.0,
+          "L_um": 25.0,
+          "sigma_mScm": 11.73,
+          "S_Ss_m3": 11220000000.0,
+          "dV_ohm_peak_V": 0.0426,
+          "R_cyc": -6.6009,
+          "Pe_peak": -0.24
+        },
+        {
+          "phi_w": 0.331,
+          "IEC": 3.0,
+          "L_um": 25.0,
+          "sigma_mScm": 9.95,
+          "S_Ss_m3": 13900000000.0,
+          "dV_ohm_peak_V": 0.0502,
+          "R_cyc": -4.0634,
+          "Pe_peak": -0.357
+        },
+        {
+          "phi_w": 0.293,
+          "IEC": 3.0,
+          "L_um": 25.0,
+          "sigma_mScm": 8.37,
+          "S_Ss_m3": 18530000000.0,
+          "dV_ohm_peak_V": 0.0598,
+          "R_cyc": -2.0302,
+          "Pe_peak": -0.577
+        },
+        {
+          "phi_w": 0.255,
+          "IEC": 3.0,
+          "L_um": 25.0,
+          "sigma_mScm": 6.94,
+          "S_Ss_m3": 27470000000.0,
+          "dV_ohm_peak_V": 0.072,
+          "R_cyc": -0.5273,
+          "Pe_peak": -1.048
+        },
+        {
+          "phi_w": 0.216,
+          "IEC": 3.0,
+          "L_um": 25.0,
+          "sigma_mScm": 5.66,
+          "S_Ss_m3": 47800000000.0,
+          "dV_ohm_peak_V": 0.0884,
+          "R_cyc": 0.4238,
+          "Pe_peak": -2.273
+        },
+        {
+          "phi_w": 0.178,
+          "IEC": 3.0,
+          "L_um": 25.0,
+          "sigma_mScm": 4.5,
+          "S_Ss_m3": 108000000000.0,
+          "dV_ohm_peak_V": 0.1112,
+          "R_cyc": 0.8379,
+          "Pe_peak": -6.554
+        },
+        {
+          "phi_w": 0.14,
+          "IEC": 3.0,
+          "L_um": 25.0,
+          "sigma_mScm": 3.43,
+          "S_Ss_m3": 390700000000.0,
+          "dV_ohm_peak_V": 0.1458,
+          "R_cyc": 0.9661,
+          "Pe_peak": -31.434
+        },
+        {
+          "phi_w": 0.14,
+          "IEC": 3.0,
+          "L_um": 50.0,
+          "sigma_mScm": 3.43,
+          "S_Ss_m3": 390700000000.0,
+          "dV_ohm_peak_V": 0.2916,
+          "R_cyc": 0.9831,
+          "Pe_peak": -62.869
+        },
+        {
+          "phi_w": 0.14,
+          "IEC": 3.0,
+          "L_um": 100.0,
+          "sigma_mScm": 3.43,
+          "S_Ss_m3": 390700000000.0,
+          "dV_ohm_peak_V": 0.5832,
+          "R_cyc": 0.9916,
+          "Pe_peak": -125.738
+        }
+      ]
+    },
+    {
+      "key": "CEM_K__formate",
+      "arch": "CEM_K",
+      "product": "formate",
+      "frontier": [
+        {
+          "phi_w": 0.56,
+          "IEC": 3.0,
+          "L_um": 25.0,
+          "sigma_mScm": 24.5,
+          "S_Ss_m3": 15610000000.0,
+          "dV_ohm_peak_V": 0.0204,
+          "R_cyc": -1.4025,
+          "Pe_peak": 0.681
+        },
+        {
+          "phi_w": 0.522,
+          "IEC": 3.0,
+          "L_um": 25.0,
+          "sigma_mScm": 21.3,
+          "S_Ss_m3": 17150000000.0,
+          "dV_ohm_peak_V": 0.0235,
+          "R_cyc": -0.9452,
+          "Pe_peak": 0.772
+        },
+        {
+          "phi_w": 0.484,
+          "IEC": 3.0,
+          "L_um": 25.0,
+          "sigma_mScm": 18.47,
+          "S_Ss_m3": 19060000000.0,
+          "dV_ohm_peak_V": 0.0271,
+          "R_cyc": -0.5585,
+          "Pe_peak": 0.876
+        },
+        {
+          "phi_w": 0.445,
+          "IEC": 3.0,
+          "L_um": 25.0,
+          "sigma_mScm": 15.95,
+          "S_Ss_m3": 21460000000.0,
+          "dV_ohm_peak_V": 0.0313,
+          "R_cyc": -0.2325,
+          "Pe_peak": 0.994
+        },
+        {
+          "phi_w": 0.407,
+          "IEC": 3.0,
+          "L_um": 25.0,
+          "sigma_mScm": 13.72,
+          "S_Ss_m3": 24550000000.0,
+          "dV_ohm_peak_V": 0.0364,
+          "R_cyc": 0.0413,
+          "Pe_peak": 1.127
+        },
+        {
+          "phi_w": 0.369,
+          "IEC": 3.0,
+          "L_um": 25.0,
+          "sigma_mScm": 11.73,
+          "S_Ss_m3": 28630000000.0,
+          "dV_ohm_peak_V": 0.0426,
+          "R_cyc": 0.2698,
+          "Pe_peak": 1.278
+        },
+        {
+          "phi_w": 0.331,
+          "IEC": 3.0,
+          "L_um": 25.0,
+          "sigma_mScm": 9.95,
+          "S_Ss_m3": 34220000000.0,
+          "dV_ohm_peak_V": 0.0502,
+          "R_cyc": 0.459,
+          "Pe_peak": 1.446
+        },
+        {
+          "phi_w": 0.293,
+          "IEC": 3.0,
+          "L_um": 25.0,
+          "sigma_mScm": 8.37,
+          "S_Ss_m3": 42190000000.0,
+          "dV_ohm_peak_V": 0.0598,
+          "R_cyc": 0.6138,
+          "Pe_peak": 1.63
+        },
+        {
+          "phi_w": 0.255,
+          "IEC": 3.0,
+          "L_um": 25.0,
+          "sigma_mScm": 6.94,
+          "S_Ss_m3": 54150000000.0,
+          "dV_ohm_peak_V": 0.072,
+          "R_cyc": 0.7384,
+          "Pe_peak": 1.821
+        },
+        {
+          "phi_w": 0.216,
+          "IEC": 3.0,
+          "L_um": 25.0,
+          "sigma_mScm": 5.66,
+          "S_Ss_m3": 73370000000.0,
+          "dV_ohm_peak_V": 0.0884,
+          "R_cyc": 0.8359,
+          "Pe_peak": 1.993
+        },
+        {
+          "phi_w": 0.178,
+          "IEC": 3.0,
+          "L_um": 25.0,
+          "sigma_mScm": 4.5,
+          "S_Ss_m3": 107100000000.0,
+          "dV_ohm_peak_V": 0.1112,
+          "R_cyc": 0.9091,
+          "Pe_peak": 2.069
+        },
+        {
+          "phi_w": 0.14,
+          "IEC": 3.0,
+          "L_um": 25.0,
+          "sigma_mScm": 3.43,
+          "S_Ss_m3": 174200000000.0,
+          "dV_ohm_peak_V": 0.1458,
+          "R_cyc": 0.96,
+          "Pe_peak": 1.806
+        },
+        {
+          "phi_w": 0.14,
+          "IEC": 3.0,
+          "L_um": 50.0,
+          "sigma_mScm": 3.43,
+          "S_Ss_m3": 174200000000.0,
+          "dV_ohm_peak_V": 0.2916,
+          "R_cyc": 0.9702,
+          "Pe_peak": 3.612
+        },
+        {
+          "phi_w": 0.14,
+          "IEC": 3.0,
+          "L_um": 100.0,
+          "sigma_mScm": 3.43,
+          "S_Ss_m3": 174200000000.0,
+          "dV_ohm_peak_V": 0.5832,
+          "R_cyc": 0.974,
+          "Pe_peak": 7.225
+        }
+      ]
+    },
+    {
+      "key": "CEM_K__acetate",
+      "arch": "CEM_K",
+      "product": "acetate",
+      "frontier": [
+        {
+          "phi_w": 0.56,
+          "IEC": 3.0,
+          "L_um": 25.0,
+          "sigma_mScm": 24.5,
+          "S_Ss_m3": 20740000000.0,
+          "dV_ohm_peak_V": 0.0204,
+          "R_cyc": -6.1597,
+          "Pe_peak": 0.643
+        },
+        {
+          "phi_w": 0.522,
+          "IEC": 3.0,
+          "L_um": 25.0,
+          "sigma_mScm": 21.3,
+          "S_Ss_m3": 22800000000.0,
+          "dV_ohm_peak_V": 0.0235,
+          "R_cyc": -4.7831,
+          "Pe_peak": 0.725
+        },
+        {
+          "phi_w": 0.484,
+          "IEC": 3.0,
+          "L_um": 25.0,
+          "sigma_mScm": 18.47,
+          "S_Ss_m3": 25330000000.0,
+          "dV_ohm_peak_V": 0.0271,
+          "R_cyc": -3.6191,
+          "Pe_peak": 0.816
+        },
+        {
+          "phi_w": 0.445,
+          "IEC": 3.0,
+          "L_um": 25.0,
+          "sigma_mScm": 15.95,
+          "S_Ss_m3": 28520000000.0,
+          "dV_ohm_peak_V": 0.0313,
+          "R_cyc": -2.6378,
+          "Pe_peak": 0.918
+        },
+        {
+          "phi_w": 0.407,
+          "IEC": 3.0,
+          "L_um": 25.0,
+          "sigma_mScm": 13.72,
+          "S_Ss_m3": 32630000000.0,
+          "dV_ohm_peak_V": 0.0364,
+          "R_cyc": -1.8143,
+          "Pe_peak": 1.029
+        },
+        {
+          "phi_w": 0.369,
+          "IEC": 3.0,
+          "L_um": 25.0,
+          "sigma_mScm": 11.73,
+          "S_Ss_m3": 38050000000.0,
+          "dV_ohm_peak_V": 0.0426,
+          "R_cyc": -1.1274,
+          "Pe_peak": 1.15
+        },
+        {
+          "phi_w": 0.331,
+          "IEC": 3.0,
+          "L_um": 25.0,
+          "sigma_mScm": 9.95,
+          "S_Ss_m3": 45490000000.0,
+          "dV_ohm_peak_V": 0.0502,
+          "R_cyc": -0.5597,
+          "Pe_peak": 1.276
+        },
+        {
+          "phi_w": 0.293,
+          "IEC": 3.0,
+          "L_um": 25.0,
+          "sigma_mScm": 8.37,
+          "S_Ss_m3": 56090000000.0,
+          "dV_ohm_peak_V": 0.0598,
+          "R_cyc": -0.0965,
+          "Pe_peak": 1.398
+        },
+        {
+          "phi_w": 0.255,
+          "IEC": 3.0,
+          "L_um": 25.0,
+          "sigma_mScm": 6.94,
+          "S_Ss_m3": 72010000000.0,
+          "dV_ohm_peak_V": 0.072,
+          "R_cyc": 0.2741,
+          "Pe_peak": 1.495
+        },
+        {
+          "phi_w": 0.216,
+          "IEC": 3.0,
+          "L_um": 25.0,
+          "sigma_mScm": 5.66,
+          "S_Ss_m3": 97600000000.0,
+          "dV_ohm_peak_V": 0.0884,
+          "R_cyc": 0.5614,
+          "Pe_peak": 1.512
+        },
+        {
+          "phi_w": 0.178,
+          "IEC": 3.0,
+          "L_um": 25.0,
+          "sigma_mScm": 4.5,
+          "S_Ss_m3": 142500000000.0,
+          "dV_ohm_peak_V": 0.1112,
+          "R_cyc": 0.7728,
+          "Pe_peak": 1.317
+        },
+        {
+          "phi_w": 0.14,
+          "IEC": 3.0,
+          "L_um": 25.0,
+          "sigma_mScm": 3.43,
+          "S_Ss_m3": 231900000000.0,
+          "dV_ohm_peak_V": 0.1458,
+          "R_cyc": 0.9132,
+          "Pe_peak": 0.519
+        },
+        {
+          "phi_w": 0.14,
+          "IEC": 3.0,
+          "L_um": 50.0,
+          "sigma_mScm": 3.43,
+          "S_Ss_m3": 231900000000.0,
+          "dV_ohm_peak_V": 0.2916,
+          "R_cyc": 0.9504,
+          "Pe_peak": 1.038
+        },
+        {
+          "phi_w": 0.14,
+          "IEC": 3.0,
+          "L_um": 100.0,
+          "sigma_mScm": 3.43,
+          "S_Ss_m3": 231900000000.0,
+          "dV_ohm_peak_V": 0.5832,
+          "R_cyc": 0.9679,
+          "Pe_peak": 2.076
+        }
+      ]
+    },
+    {
+      "key": "CEM_H__MeOH",
+      "arch": "CEM_H",
+      "product": "MeOH",
+      "frontier": [
+        {
+          "phi_w": 0.56,
+          "IEC": 3.0,
+          "L_um": 25.0,
+          "sigma_mScm": 98.25,
+          "S_Ss_m3": 18140000000.0,
+          "dV_ohm_peak_V": 0.0051,
+          "R_cyc": -19.7326,
+          "Pe_peak": -0.033
+        },
+        {
+          "phi_w": 0.522,
+          "IEC": 3.0,
+          "L_um": 25.0,
+          "sigma_mScm": 86.83,
+          "S_Ss_m3": 18490000000.0,
+          "dV_ohm_peak_V": 0.0058,
+          "R_cyc": -16.9559,
+          "Pe_peak": -0.038
+        },
+        {
+          "phi_w": 0.484,
+          "IEC": 3.0,
+          "L_um": 25.0,
+          "sigma_mScm": 76.52,
+          "S_Ss_m3": 19100000000.0,
+          "dV_ohm_peak_V": 0.0065,
+          "R_cyc": -14.2874,
+          "Pe_peak": -0.045
+        },
+        {
+          "phi_w": 0.445,
+          "IEC": 3.0,
+          "L_um": 25.0,
+          "sigma_mScm": 67.18,
+          "S_Ss_m3": 20070000000.0,
+          "dV_ohm_peak_V": 0.0074,
+          "R_cyc": -11.7438,
+          "Pe_peak": -0.054
+        },
+        {
+          "phi_w": 0.407,
+          "IEC": 3.0,
+          "L_um": 25.0,
+          "sigma_mScm": 58.7,
+          "S_Ss_m3": 21540000000.0,
+          "dV_ohm_peak_V": 0.0085,
+          "R_cyc": -9.3453,
+          "Pe_peak": -0.067
+        },
+        {
+          "phi_w": 0.369,
+          "IEC": 3.0,
+          "L_um": 25.0,
+          "sigma_mScm": 50.98,
+          "S_Ss_m3": 23730000000.0,
+          "dV_ohm_peak_V": 0.0098,
+          "R_cyc": -7.116,
+          "Pe_peak": -0.085
+        },
+        {
+          "phi_w": 0.331,
+          "IEC": 3.0,
+          "L_um": 25.0,
+          "sigma_mScm": 43.92,
+          "S_Ss_m3": 27080000000.0,
+          "dV_ohm_peak_V": 0.0114,
+          "R_cyc": -5.0844,
+          "Pe_peak": -0.113
+        },
+        {
+          "phi_w": 0.293,
+          "IEC": 3.0,
+          "L_um": 25.0,
+          "sigma_mScm": 37.45,
+          "S_Ss_m3": 32430000000.0,
+          "dV_ohm_peak_V": 0.0134,
+          "R_cyc": -3.284,
+          "Pe_peak": -0.16
+        },
+        {
+          "phi_w": 0.255,
+          "IEC": 3.0,
+          "L_um": 25.0,
+          "sigma_mScm": 31.49,
+          "S_Ss_m3": 41570000000.0,
+          "dV_ohm_peak_V": 0.0159,
+          "R_cyc": -1.7526,
+          "Pe_peak": -0.244
+        },
+        {
+          "phi_w": 0.216,
+          "IEC": 3.0,
+          "L_um": 25.0,
+          "sigma_mScm": 25.99,
+          "S_Ss_m3": 59090000000.0,
+          "dV_ohm_peak_V": 0.0192,
+          "R_cyc": -0.5309,
+          "Pe_peak": -0.422
+        },
+        {
+          "phi_w": 0.178,
+          "IEC": 3.0,
+          "L_um": 25.0,
+          "sigma_mScm": 20.87,
+          "S_Ss_m3": 99330000000.0,
+          "dV_ohm_peak_V": 0.024,
+          "R_cyc": 0.3426,
+          "Pe_peak": -0.886
+        },
+        {
+          "phi_w": 0.14,
+          "IEC": 3.0,
+          "L_um": 25.0,
+          "sigma_mScm": 16.06,
+          "S_Ss_m3": 225800000000.0,
+          "dV_ohm_peak_V": 0.0311,
+          "R_cyc": 0.8346,
+          "Pe_peak": -2.623
+        },
+        {
+          "phi_w": 0.14,
+          "IEC": 3.0,
+          "L_um": 50.0,
+          "sigma_mScm": 16.06,
+          "S_Ss_m3": 225800000000.0,
+          "dV_ohm_peak_V": 0.0623,
+          "R_cyc": 0.9295,
+          "Pe_peak": -5.246
+        },
+        {
+          "phi_w": 0.14,
+          "IEC": 3.0,
+          "L_um": 100.0,
+          "sigma_mScm": 16.06,
+          "S_Ss_m3": 225800000000.0,
+          "dV_ohm_peak_V": 0.1245,
+          "R_cyc": 0.9657,
+          "Pe_peak": -10.492
+        },
+        {
+          "phi_w": 0.14,
+          "IEC": 3.0,
+          "L_um": 180.0,
+          "sigma_mScm": 16.06,
+          "S_Ss_m3": 225800000000.0,
+          "dV_ohm_peak_V": 0.2241,
+          "R_cyc": 0.981,
+          "Pe_peak": -18.885
+        }
+      ]
+    },
+    {
+      "key": "CEM_H__EtOH",
+      "arch": "CEM_H",
+      "product": "EtOH",
+      "frontier": [
+        {
+          "phi_w": 0.56,
+          "IEC": 3.0,
+          "L_um": 25.0,
+          "sigma_mScm": 98.25,
+          "S_Ss_m3": 28020000000.0,
+          "dV_ohm_peak_V": 0.0051,
+          "R_cyc": -25.7238,
+          "Pe_peak": -0.051
+        },
+        {
+          "phi_w": 0.522,
+          "IEC": 3.0,
+          "L_um": 25.0,
+          "sigma_mScm": 86.83,
+          "S_Ss_m3": 29730000000.0,
+          "dV_ohm_peak_V": 0.0058,
+          "R_cyc": -21.1986,
+          "Pe_peak": -0.061
+        },
+        {
+          "phi_w": 0.484,
+          "IEC": 3.0,
+          "L_um": 25.0,
+          "sigma_mScm": 76.52,
+          "S_Ss_m3": 32200000000.0,
+          "dV_ohm_peak_V": 0.0065,
+          "R_cyc": -17.0013,
+          "Pe_peak": -0.076
+        },
+        {
+          "phi_w": 0.445,
+          "IEC": 3.0,
+          "L_um": 25.0,
+          "sigma_mScm": 67.18,
+          "S_Ss_m3": 35740000000.0,
+          "dV_ohm_peak_V": 0.0074,
+          "R_cyc": -13.1655,
+          "Pe_peak": -0.096
+        },
+        {
+          "phi_w": 0.407,
+          "IEC": 3.0,
+          "L_um": 25.0,
+          "sigma_mScm": 58.7,
+          "S_Ss_m3": 40930000000.0,
+          "dV_ohm_peak_V": 0.0085,
+          "R_cyc": -9.7272,
+          "Pe_peak": -0.127
+        },
+        {
+          "phi_w": 0.369,
+          "IEC": 3.0,
+          "L_um": 25.0,
+          "sigma_mScm": 50.98,
+          "S_Ss_m3": 48790000000.0,
+          "dV_ohm_peak_V": 0.0098,
+          "R_cyc": -6.7231,
+          "Pe_peak": -0.175
+        },
+        {
+          "phi_w": 0.331,
+          "IEC": 3.0,
+          "L_um": 25.0,
+          "sigma_mScm": 43.92,
+          "S_Ss_m3": 61330000000.0,
+          "dV_ohm_peak_V": 0.0114,
+          "R_cyc": -4.1885,
+          "Pe_peak": -0.256
+        },
+        {
+          "phi_w": 0.293,
+          "IEC": 3.0,
+          "L_um": 25.0,
+          "sigma_mScm": 37.45,
+          "S_Ss_m3": 82950000000.0,
+          "dV_ohm_peak_V": 0.0134,
+          "R_cyc": -2.1533,
+          "Pe_peak": -0.408
+        },
+        {
+          "phi_w": 0.255,
+          "IEC": 3.0,
+          "L_um": 25.0,
+          "sigma_mScm": 31.49,
+          "S_Ss_m3": 124600000000.0,
+          "dV_ohm_peak_V": 0.0159,
+          "R_cyc": -0.6371,
+          "Pe_peak": -0.732
+        },
+        {
+          "phi_w": 0.216,
+          "IEC": 3.0,
+          "L_um": 25.0,
+          "sigma_mScm": 25.99,
+          "S_Ss_m3": 219500000000.0,
+          "dV_ohm_peak_V": 0.0192,
+          "R_cyc": 0.3543,
+          "Pe_peak": -1.567
+        },
+        {
+          "phi_w": 0.178,
+          "IEC": 3.0,
+          "L_um": 25.0,
+          "sigma_mScm": 20.87,
+          "S_Ss_m3": 501300000000.0,
+          "dV_ohm_peak_V": 0.024,
+          "R_cyc": 0.831,
+          "Pe_peak": -4.471
+        },
+        {
+          "phi_w": 0.14,
+          "IEC": 3.0,
+          "L_um": 25.0,
+          "sigma_mScm": 16.06,
+          "S_Ss_m3": 1830000000000.0,
+          "dV_ohm_peak_V": 0.0311,
+          "R_cyc": 0.9661,
+          "Pe_peak": -21.253
+        },
+        {
+          "phi_w": 0.14,
+          "IEC": 3.0,
+          "L_um": 50.0,
+          "sigma_mScm": 16.06,
+          "S_Ss_m3": 1830000000000.0,
+          "dV_ohm_peak_V": 0.0623,
+          "R_cyc": 0.9831,
+          "Pe_peak": -42.506
+        },
+        {
+          "phi_w": 0.14,
+          "IEC": 3.0,
+          "L_um": 100.0,
+          "sigma_mScm": 16.06,
+          "S_Ss_m3": 1830000000000.0,
+          "dV_ohm_peak_V": 0.1245,
+          "R_cyc": 0.9916,
+          "Pe_peak": -85.012
+        },
+        {
+          "phi_w": 0.14,
+          "IEC": 3.0,
+          "L_um": 180.0,
+          "sigma_mScm": 16.06,
+          "S_Ss_m3": 1830000000000.0,
+          "dV_ohm_peak_V": 0.2241,
+          "R_cyc": 0.9954,
+          "Pe_peak": -153.022
+        }
+      ]
+    },
+    {
+      "key": "CEM_H__formate",
+      "arch": "CEM_H",
+      "product": "formate",
+      "frontier": [
+        {
+          "phi_w": 0.56,
+          "IEC": 3.0,
+          "L_um": 25.0,
+          "sigma_mScm": 98.25,
+          "S_Ss_m3": 19920000000.0,
+          "dV_ohm_peak_V": 0.0051,
+          "R_cyc": -5.291,
+          "Pe_peak": -0.035
+        },
+        {
+          "phi_w": 0.522,
+          "IEC": 3.0,
+          "L_um": 25.0,
+          "sigma_mScm": 86.83,
+          "S_Ss_m3": 20650000000.0,
+          "dV_ohm_peak_V": 0.0058,
+          "R_cyc": -4.3537,
+          "Pe_peak": -0.041
+        },
+        {
+          "phi_w": 0.484,
+          "IEC": 3.0,
+          "L_um": 25.0,
+          "sigma_mScm": 76.52,
+          "S_Ss_m3": 21770000000.0,
+          "dV_ohm_peak_V": 0.0065,
+          "R_cyc": -3.4665,
+          "Pe_peak": -0.05
+        },
+        {
+          "phi_w": 0.445,
+          "IEC": 3.0,
+          "L_um": 25.0,
+          "sigma_mScm": 67.18,
+          "S_Ss_m3": 23410000000.0,
+          "dV_ohm_peak_V": 0.0074,
+          "R_cyc": -2.6358,
+          "Pe_peak": -0.061
+        },
+        {
+          "phi_w": 0.407,
+          "IEC": 3.0,
+          "L_um": 25.0,
+          "sigma_mScm": 58.7,
+          "S_Ss_m3": 25820000000.0,
+          "dV_ohm_peak_V": 0.0085,
+          "R_cyc": -1.869,
+          "Pe_peak": -0.078
+        },
+        {
+          "phi_w": 0.369,
+          "IEC": 3.0,
+          "L_um": 25.0,
+          "sigma_mScm": 50.98,
+          "S_Ss_m3": 29400000000.0,
+          "dV_ohm_peak_V": 0.0098,
+          "R_cyc": -1.1742,
+          "Pe_peak": -0.103
+        },
+        {
+          "phi_w": 0.331,
+          "IEC": 3.0,
+          "L_um": 25.0,
+          "sigma_mScm": 43.92,
+          "S_Ss_m3": 34930000000.0,
+          "dV_ohm_peak_V": 0.0114,
+          "R_cyc": -0.5608,
+          "Pe_peak": -0.143
+        },
+        {
+          "phi_w": 0.293,
+          "IEC": 3.0,
+          "L_um": 25.0,
+          "sigma_mScm": 37.45,
+          "S_Ss_m3": 44000000000.0,
+          "dV_ohm_peak_V": 0.0134,
+          "R_cyc": -0.0386,
+          "Pe_peak": -0.213
+        },
+        {
+          "phi_w": 0.255,
+          "IEC": 3.0,
+          "L_um": 25.0,
+          "sigma_mScm": 31.49,
+          "S_Ss_m3": 60260000000.0,
+          "dV_ohm_peak_V": 0.0159,
+          "R_cyc": 0.3827,
+          "Pe_peak": -0.348
+        },
+        {
+          "phi_w": 0.216,
+          "IEC": 3.0,
+          "L_um": 25.0,
+          "sigma_mScm": 25.99,
+          "S_Ss_m3": 93610000000.0,
+          "dV_ohm_peak_V": 0.0192,
+          "R_cyc": 0.6952,
+          "Pe_peak": -0.658
+        },
+        {
+          "phi_w": 0.178,
+          "IEC": 3.0,
+          "L_um": 25.0,
+          "sigma_mScm": 20.87,
+          "S_Ss_m3": 178600000000.0,
+          "dV_ohm_peak_V": 0.024,
+          "R_cyc": 0.8938,
+          "Pe_peak": -1.568
+        },
+        {
+          "phi_w": 0.14,
+          "IEC": 3.0,
+          "L_um": 25.0,
+          "sigma_mScm": 16.06,
+          "S_Ss_m3": 492400000000.0,
+          "dV_ohm_peak_V": 0.0311,
+          "R_cyc": 0.9786,
+          "Pe_peak": -5.634
+        },
+        {
+          "phi_w": 0.14,
+          "IEC": 3.0,
+          "L_um": 50.0,
+          "sigma_mScm": 16.06,
+          "S_Ss_m3": 492400000000.0,
+          "dV_ohm_peak_V": 0.0623,
+          "R_cyc": 0.9895,
+          "Pe_peak": -11.269
+        },
+        {
+          "phi_w": 0.14,
+          "IEC": 3.0,
+          "L_um": 100.0,
+          "sigma_mScm": 16.06,
+          "S_Ss_m3": 492400000000.0,
+          "dV_ohm_peak_V": 0.1245,
+          "R_cyc": 0.9948,
+          "Pe_peak": -22.538
+        },
+        {
+          "phi_w": 0.14,
+          "IEC": 3.0,
+          "L_um": 180.0,
+          "sigma_mScm": 16.06,
+          "S_Ss_m3": 492400000000.0,
+          "dV_ohm_peak_V": 0.2241,
+          "R_cyc": 0.9971,
+          "Pe_peak": -40.568
+        }
+      ]
+    },
+    {
+      "key": "CEM_H__acetate",
+      "arch": "CEM_H",
+      "product": "acetate",
+      "frontier": [
+        {
+          "phi_w": 0.56,
+          "IEC": 3.0,
+          "L_um": 25.0,
+          "sigma_mScm": 98.25,
+          "S_Ss_m3": 30050000000.0,
+          "dV_ohm_peak_V": 0.0051,
+          "R_cyc": -15.596,
+          "Pe_peak": -0.054
+        },
+        {
+          "phi_w": 0.522,
+          "IEC": 3.0,
+          "L_um": 25.0,
+          "sigma_mScm": 86.83,
+          "S_Ss_m3": 32390000000.0,
+          "dV_ohm_peak_V": 0.0058,
+          "R_cyc": -12.5679,
+          "Pe_peak": -0.067
+        },
+        {
+          "phi_w": 0.484,
+          "IEC": 3.0,
+          "L_um": 25.0,
+          "sigma_mScm": 76.52,
+          "S_Ss_m3": 35710000000.0,
+          "dV_ohm_peak_V": 0.0065,
+          "R_cyc": -9.7996,
+          "Pe_peak": -0.084
+        },
+        {
+          "phi_w": 0.445,
+          "IEC": 3.0,
+          "L_um": 25.0,
+          "sigma_mScm": 67.18,
+          "S_Ss_m3": 40480000000.0,
+          "dV_ohm_peak_V": 0.0074,
+          "R_cyc": -7.3127,
+          "Pe_peak": -0.109
+        },
+        {
+          "phi_w": 0.407,
+          "IEC": 3.0,
+          "L_um": 25.0,
+          "sigma_mScm": 58.7,
+          "S_Ss_m3": 47520000000.0,
+          "dV_ohm_peak_V": 0.0085,
+          "R_cyc": -5.1287,
+          "Pe_peak": -0.147
+        },
+        {
+          "phi_w": 0.369,
+          "IEC": 3.0,
+          "L_um": 25.0,
+          "sigma_mScm": 50.98,
+          "S_Ss_m3": 58370000000.0,
+          "dV_ohm_peak_V": 0.0098,
+          "R_cyc": -3.2674,
+          "Pe_peak": -0.209
+        },
+        {
+          "phi_w": 0.331,
+          "IEC": 3.0,
+          "L_um": 25.0,
+          "sigma_mScm": 43.92,
+          "S_Ss_m3": 76150000000.0,
+          "dV_ohm_peak_V": 0.0114,
+          "R_cyc": -1.7448,
+          "Pe_peak": -0.318
+        },
+        {
+          "phi_w": 0.293,
+          "IEC": 3.0,
+          "L_um": 25.0,
+          "sigma_mScm": 37.45,
+          "S_Ss_m3": 107900000000.0,
+          "dV_ohm_peak_V": 0.0134,
+          "R_cyc": -0.5701,
+          "Pe_peak": -0.53
+        },
+        {
+          "phi_w": 0.255,
+          "IEC": 3.0,
+          "L_um": 25.0,
+          "sigma_mScm": 31.49,
+          "S_Ss_m3": 172200000000.0,
+          "dV_ohm_peak_V": 0.0159,
+          "R_cyc": 0.2571,
+          "Pe_peak": -1.01
+        },
+        {
+          "phi_w": 0.216,
+          "IEC": 3.0,
+          "L_um": 25.0,
+          "sigma_mScm": 25.99,
+          "S_Ss_m3": 329200000000.0,
+          "dV_ohm_peak_V": 0.0192,
+          "R_cyc": 0.7464,
+          "Pe_peak": -2.347
+        },
+        {
+          "phi_w": 0.178,
+          "IEC": 3.0,
+          "L_um": 25.0,
+          "sigma_mScm": 20.87,
+          "S_Ss_m3": 844400000000.0,
+          "dV_ohm_peak_V": 0.024,
+          "R_cyc": 0.9362,
+          "Pe_peak": -7.521
+        },
+        {
+          "phi_w": 0.14,
+          "IEC": 3.0,
+          "L_um": 25.0,
+          "sigma_mScm": 16.06,
+          "S_Ss_m3": 3681000000000.0,
+          "dV_ohm_peak_V": 0.0311,
+          "R_cyc": 0.9888,
+          "Pe_peak": -42.698
+        },
+        {
+          "phi_w": 0.14,
+          "IEC": 3.0,
+          "L_um": 50.0,
+          "sigma_mScm": 16.06,
+          "S_Ss_m3": 3681000000000.0,
+          "dV_ohm_peak_V": 0.0623,
+          "R_cyc": 0.9944,
+          "Pe_peak": -85.395
+        },
+        {
+          "phi_w": 0.14,
+          "IEC": 3.0,
+          "L_um": 100.0,
+          "sigma_mScm": 16.06,
+          "S_Ss_m3": 3681000000000.0,
+          "dV_ohm_peak_V": 0.1245,
+          "R_cyc": 0.9972,
+          "Pe_peak": -170.791
+        },
+        {
+          "phi_w": 0.14,
+          "IEC": 3.0,
+          "L_um": 180.0,
+          "sigma_mScm": 16.06,
+          "S_Ss_m3": 3681000000000.0,
+          "dV_ohm_peak_V": 0.2241,
+          "R_cyc": 0.9985,
+          "Pe_peak": -307.424
+        }
+      ]
+    },
+    {
+      "key": "AEM_OH__MeOH",
+      "arch": "AEM_OH",
+      "product": "MeOH",
+      "frontier": [
+        {
+          "phi_w": 0.56,
+          "IEC": 3.0,
+          "L_um": 25.0,
+          "sigma_mScm": 60.84,
+          "S_Ss_m3": 11230000000.0,
+          "dV_ohm_peak_V": 0.0082,
+          "R_cyc": -20.101,
+          "Pe_peak": 0.038
+        },
+        {
+          "phi_w": 0.56,
+          "IEC": 2.0,
+          "L_um": 25.0,
+          "sigma_mScm": 58.75,
+          "S_Ss_m3": 10850000000.0,
+          "dV_ohm_peak_V": 0.0085,
+          "R_cyc": -20.0992,
+          "Pe_peak": 0.037
+        },
+        {
+          "phi_w": 0.56,
+          "IEC": 1.0,
+          "L_um": 25.0,
+          "sigma_mScm": 54.42,
+          "S_Ss_m3": 10050000000.0,
+          "dV_ohm_peak_V": 0.0092,
+          "R_cyc": -20.0947,
+          "Pe_peak": 0.036
+        },
+        {
+          "phi_w": 0.522,
+          "IEC": 2.5,
+          "L_um": 25.0,
+          "sigma_mScm": 52.41,
+          "S_Ss_m3": 11160000000.0,
+          "dV_ohm_peak_V": 0.0095,
+          "R_cyc": -17.3274,
+          "Pe_peak": 0.044
+        },
+        {
+          "phi_w": 0.522,
+          "IEC": 1.5,
+          "L_um": 25.0,
+          "sigma_mScm": 49.55,
+          "S_Ss_m3": 10550000000.0,
+          "dV_ohm_peak_V": 0.0101,
+          "R_cyc": -17.3246,
+          "Pe_peak": 0.043
+        },
+        {
+          "phi_w": 0.484,
+          "IEC": 3.0,
+          "L_um": 25.0,
+          "sigma_mScm": 46.54,
+          "S_Ss_m3": 11620000000.0,
+          "dV_ohm_peak_V": 0.0107,
+          "R_cyc": -14.6634,
+          "Pe_peak": 0.052
+        },
+        {
+          "phi_w": 0.484,
+          "IEC": 2.0,
+          "L_um": 25.0,
+          "sigma_mScm": 44.54,
+          "S_Ss_m3": 11120000000.0,
+          "dV_ohm_peak_V": 0.0112,
+          "R_cyc": -14.6616,
+          "Pe_peak": 0.052
+        },
+        {
+          "phi_w": 0.445,
+          "IEC": 3.0,
+          "L_um": 25.0,
+          "sigma_mScm": 40.5,
+          "S_Ss_m3": 12100000000.0,
+          "dV_ohm_peak_V": 0.0123,
+          "R_cyc": -12.1237,
+          "Pe_peak": 0.063
+        },
+        {
+          "phi_w": 0.445,
+          "IEC": 2.0,
+          "L_um": 25.0,
+          "sigma_mScm": 38.59,
+          "S_Ss_m3": 11530000000.0,
+          "dV_ohm_peak_V": 0.013,
+          "R_cyc": -12.1219,
+          "Pe_peak": 0.063
+        },
+        {
+          "phi_w": 0.407,
+          "IEC": 3.0,
+          "L_um": 25.0,
+          "sigma_mScm": 35.09,
+          "S_Ss_m3": 12870000000.0,
+          "dV_ohm_peak_V": 0.0142,
+          "R_cyc": -9.7291,
+          "Pe_peak": 0.079
+        },
+        {
+          "phi_w": 0.407,
+          "IEC": 2.0,
+          "L_um": 25.0,
+          "sigma_mScm": 33.27,
+          "S_Ss_m3": 12210000000.0,
+          "dV_ohm_peak_V": 0.015,
+          "R_cyc": -9.7273,
+          "Pe_peak": 0.078
+        },
+        {
+          "phi_w": 0.56,
+          "IEC": 3.0,
+          "L_um": 50.0,
+          "sigma_mScm": 60.84,
+          "S_Ss_m3": 11230000000.0,
+          "dV_ohm_peak_V": 0.0164,
+          "R_cyc": -9.6505,
+          "Pe_peak": 0.075
+        },
+        {
+          "phi_w": 0.369,
+          "IEC": 2.5,
+          "L_um": 25.0,
+          "sigma_mScm": 29.49,
+          "S_Ss_m3": 13730000000.0,
+          "dV_ohm_peak_V": 0.017,
+          "R_cyc": -7.5029,
+          "Pe_peak": 0.101
+        },
+        {
+          "phi_w": 0.369,
+          "IEC": 1.5,
+          "L_um": 25.0,
+          "sigma_mScm": 27.1,
+          "S_Ss_m3": 12620000000.0,
+          "dV_ohm_peak_V": 0.0184,
+          "R_cyc": -7.5003,
+          "Pe_peak": 0.1
+        },
+        {
+          "phi_w": 0.331,
+          "IEC": 2.5,
+          "L_um": 25.0,
+          "sigma_mScm": 25.16,
+          "S_Ss_m3": 15510000000.0,
+          "dV_ohm_peak_V": 0.0199,
+          "R_cyc": -5.4752,
+          "Pe_peak": 0.136
+        },
+        {
+          "phi_w": 0.331,
+          "IEC": 1.5,
+          "L_um": 25.0,
+          "sigma_mScm": 22.94,
+          "S_Ss_m3": 14150000000.0,
+          "dV_ohm_peak_V": 0.0218,
+          "R_cyc": -5.4728,
+          "Pe_peak": 0.134
+        },
+        {
+          "phi_w": 0.293,
+          "IEC": 2.5,
+          "L_um": 25.0,
+          "sigma_mScm": 21.24,
+          "S_Ss_m3": 18390000000.0,
+          "dV_ohm_peak_V": 0.0235,
+          "R_cyc": -3.6788,
+          "Pe_peak": 0.193
+        },
+        {
+          "phi_w": 0.293,
+          "IEC": 1.5,
+          "L_um": 25.0,
+          "sigma_mScm": 19.22,
+          "S_Ss_m3": 16640000000.0,
+          "dV_ohm_peak_V": 0.026,
+          "R_cyc": -3.6766,
+          "Pe_peak": 0.191
+        },
+        {
+          "phi_w": 0.255,
+          "IEC": 2.5,
+          "L_um": 25.0,
+          "sigma_mScm": 17.7,
+          "S_Ss_m3": 23370000000.0,
+          "dV_ohm_peak_V": 0.0282,
+          "R_cyc": -2.1519,
+          "Pe_peak": 0.297
+        },
+        {
+          "phi_w": 0.255,
+          "IEC": 1.5,
+          "L_um": 25.0,
+          "sigma_mScm": 15.89,
+          "S_Ss_m3": 20970000000.0,
+          "dV_ohm_peak_V": 0.0315,
+          "R_cyc": -2.1499,
+          "Pe_peak": 0.295
+        },
+        {
+          "phi_w": 0.216,
+          "IEC": 2.5,
+          "L_um": 25.0,
+          "sigma_mScm": 14.48,
+          "S_Ss_m3": 32930000000.0,
+          "dV_ohm_peak_V": 0.0345,
+          "R_cyc": -0.9358,
+          "Pe_peak": 0.517
+        },
+        {
+          "phi_w": 0.216,
+          "IEC": 1.5,
+          "L_um": 25.0,
+          "sigma_mScm": 12.89,
+          "S_Ss_m3": 29320000000.0,
+          "dV_ohm_peak_V": 0.0388,
+          "R_cyc": -0.934,
+          "Pe_peak": 0.514
+        },
+        {
+          "phi_w": 0.178,
+          "IEC": 2.5,
+          "L_um": 25.0,
+          "sigma_mScm": 11.54,
+          "S_Ss_m3": 54950000000.0,
+          "dV_ohm_peak_V": 0.0433,
+          "R_cyc": -0.0719,
+          "Pe_peak": 1.093
+        },
+        {
+          "phi_w": 0.178,
+          "IEC": 1.5,
+          "L_um": 25.0,
+          "sigma_mScm": 10.19,
+          "S_Ss_m3": 48530000000.0,
+          "dV_ohm_peak_V": 0.049,
+          "R_cyc": -0.0704,
+          "Pe_peak": 1.088
+        },
+        {
+          "phi_w": 0.14,
+          "IEC": 2.5,
+          "L_um": 25.0,
+          "sigma_mScm": 8.83,
+          "S_Ss_m3": 124100000000.0,
+          "dV_ohm_peak_V": 0.0566,
+          "R_cyc": 0.3984,
+          "Pe_peak": 3.253
+        },
+        {
+          "phi_w": 0.14,
+          "IEC": 1.5,
+          "L_um": 25.0,
+          "sigma_mScm": 7.74,
+          "S_Ss_m3": 108800000000.0,
+          "dV_ohm_peak_V": 0.0646,
+          "R_cyc": 0.3997,
+          "Pe_peak": 3.242
+        },
+        {
+          "phi_w": 0.14,
+          "IEC": 3.0,
+          "L_um": 50.0,
+          "sigma_mScm": 9.16,
+          "S_Ss_m3": 128800000000.0,
+          "dV_ohm_peak_V": 0.1092,
+          "R_cyc": 0.4839,
+          "Pe_peak": 6.51
+        },
+        {
+          "phi_w": 0.14,
+          "IEC": 2.0,
+          "L_um": 50.0,
+          "sigma_mScm": 8.38,
+          "S_Ss_m3": 117800000000.0,
+          "dV_ohm_peak_V": 0.1193,
+          "R_cyc": 0.4849,
+          "Pe_peak": 6.497
+        },
+        {
+          "phi_w": 0.14,
+          "IEC": 1.0,
+          "L_um": 50.0,
+          "sigma_mScm": 6.74,
+          "S_Ss_m3": 94820000000.0,
+          "dV_ohm_peak_V": 0.1483,
+          "R_cyc": 0.4878,
+          "Pe_peak": 6.454
+        },
+        {
+          "phi_w": 0.14,
+          "IEC": 2.5,
+          "L_um": 100.0,
+          "sigma_mScm": 8.83,
+          "S_Ss_m3": 124100000000.0,
+          "dV_ohm_peak_V": 0.2266,
+          "R_cyc": 0.5193,
+          "Pe_peak": 13.01
+        },
+        {
+          "phi_w": 0.14,
+          "IEC": 1.5,
+          "L_um": 100.0,
+          "sigma_mScm": 7.74,
+          "S_Ss_m3": 108800000000.0,
+          "dV_ohm_peak_V": 0.2585,
+          "R_cyc": 0.5208,
+          "Pe_peak": 12.966
+        },
+        {
+          "phi_w": 0.14,
+          "IEC": 3.0,
+          "L_um": 180.0,
+          "sigma_mScm": 9.16,
+          "S_Ss_m3": 128800000000.0,
+          "dV_ohm_peak_V": 0.3931,
+          "R_cyc": 0.5342,
+          "Pe_peak": 23.437
+        },
+        {
+          "phi_w": 0.14,
+          "IEC": 2.0,
+          "L_um": 180.0,
+          "sigma_mScm": 8.38,
+          "S_Ss_m3": 117800000000.0,
+          "dV_ohm_peak_V": 0.4296,
+          "R_cyc": 0.5351,
+          "Pe_peak": 23.389
+        },
+        {
+          "phi_w": 0.14,
+          "IEC": 1.0,
+          "L_um": 180.0,
+          "sigma_mScm": 6.74,
+          "S_Ss_m3": 94820000000.0,
+          "dV_ohm_peak_V": 0.5338,
+          "R_cyc": 0.5381,
+          "Pe_peak": 23.233
+        }
+      ]
+    },
+    {
+      "key": "AEM_OH__EtOH",
+      "arch": "AEM_OH",
+      "product": "EtOH",
+      "frontier": [
+        {
+          "phi_w": 0.56,
+          "IEC": 3.0,
+          "L_um": 25.0,
+          "sigma_mScm": 60.84,
+          "S_Ss_m3": 17350000000.0,
+          "dV_ohm_peak_V": 0.0082,
+          "R_cyc": -26.4608,
+          "Pe_peak": 0.058
+        },
+        {
+          "phi_w": 0.56,
+          "IEC": 2.0,
+          "L_um": 25.0,
+          "sigma_mScm": 58.75,
+          "S_Ss_m3": 16760000000.0,
+          "dV_ohm_peak_V": 0.0085,
+          "R_cyc": -26.4571,
+          "Pe_peak": 0.057
+        },
+        {
+          "phi_w": 0.56,
+          "IEC": 1.0,
+          "L_um": 25.0,
+          "sigma_mScm": 54.42,
+          "S_Ss_m3": 15520000000.0,
+          "dV_ohm_peak_V": 0.0092,
+          "R_cyc": -26.4482,
+          "Pe_peak": 0.056
+        },
+        {
+          "phi_w": 0.522,
+          "IEC": 2.5,
+          "L_um": 25.0,
+          "sigma_mScm": 52.41,
+          "S_Ss_m3": 17950000000.0,
+          "dV_ohm_peak_V": 0.0095,
+          "R_cyc": -21.942,
+          "Pe_peak": 0.07
+        },
+        {
+          "phi_w": 0.522,
+          "IEC": 1.5,
+          "L_um": 25.0,
+          "sigma_mScm": 49.55,
+          "S_Ss_m3": 16970000000.0,
+          "dV_ohm_peak_V": 0.0101,
+          "R_cyc": -21.9364,
+          "Pe_peak": 0.069
+        },
+        {
+          "phi_w": 0.484,
+          "IEC": 3.0,
+          "L_um": 25.0,
+          "sigma_mScm": 46.54,
+          "S_Ss_m3": 19580000000.0,
+          "dV_ohm_peak_V": 0.0107,
+          "R_cyc": -17.7541,
+          "Pe_peak": 0.088
+        },
+        {
+          "phi_w": 0.484,
+          "IEC": 2.0,
+          "L_um": 25.0,
+          "sigma_mScm": 44.54,
+          "S_Ss_m3": 18740000000.0,
+          "dV_ohm_peak_V": 0.0112,
+          "R_cyc": -17.7503,
+          "Pe_peak": 0.087
+        },
+        {
+          "phi_w": 0.445,
+          "IEC": 3.0,
+          "L_um": 25.0,
+          "sigma_mScm": 40.5,
+          "S_Ss_m3": 21550000000.0,
+          "dV_ohm_peak_V": 0.0123,
+          "R_cyc": -13.9263,
+          "Pe_peak": 0.113
+        },
+        {
+          "phi_w": 0.445,
+          "IEC": 2.0,
+          "L_um": 25.0,
+          "sigma_mScm": 38.59,
+          "S_Ss_m3": 20530000000.0,
+          "dV_ohm_peak_V": 0.013,
+          "R_cyc": -13.9226,
+          "Pe_peak": 0.112
+        },
+        {
+          "phi_w": 0.407,
+          "IEC": 3.0,
+          "L_um": 25.0,
+          "sigma_mScm": 35.09,
+          "S_Ss_m3": 24470000000.0,
+          "dV_ohm_peak_V": 0.0142,
+          "R_cyc": -10.4962,
+          "Pe_peak": 0.15
+        },
+        {
+          "phi_w": 0.407,
+          "IEC": 2.0,
+          "L_um": 25.0,
+          "sigma_mScm": 33.27,
+          "S_Ss_m3": 23200000000.0,
+          "dV_ohm_peak_V": 0.015,
+          "R_cyc": -10.4926,
+          "Pe_peak": 0.149
+        },
+        {
+          "phi_w": 0.369,
+          "IEC": 3.0,
+          "L_um": 25.0,
+          "sigma_mScm": 30.22,
+          "S_Ss_m3": 28920000000.0,
+          "dV_ohm_peak_V": 0.0165,
+          "R_cyc": -7.5005,
+          "Pe_peak": 0.209
+        },
+        {
+          "phi_w": 0.369,
+          "IEC": 2.0,
+          "L_um": 25.0,
+          "sigma_mScm": 28.51,
+          "S_Ss_m3": 27280000000.0,
+          "dV_ohm_peak_V": 0.0175,
+          "R_cyc": -7.4971,
+          "Pe_peak": 0.207
+        },
+        {
+          "phi_w": 0.331,
+          "IEC": 3.0,
+          "L_um": 25.0,
+          "sigma_mScm": 25.83,
+          "S_Ss_m3": 36070000000.0,
+          "dV_ohm_peak_V": 0.0194,
+          "R_cyc": -4.9751,
+          "Pe_peak": 0.308
+        },
+        {
+          "phi_w": 0.331,
+          "IEC": 2.0,
+          "L_um": 25.0,
+          "sigma_mScm": 24.24,
+          "S_Ss_m3": 33860000000.0,
+          "dV_ohm_peak_V": 0.0206,
+          "R_cyc": -4.9718,
+          "Pe_peak": 0.306
+        },
+        {
+          "phi_w": 0.293,
+          "IEC": 3.0,
+          "L_um": 25.0,
+          "sigma_mScm": 21.86,
+          "S_Ss_m3": 48420000000.0,
+          "dV_ohm_peak_V": 0.0229,
+          "R_cyc": -2.9509,
+          "Pe_peak": 0.495
+        },
+        {
+          "phi_w": 0.293,
+          "IEC": 2.0,
+          "L_um": 25.0,
+          "sigma_mScm": 20.41,
+          "S_Ss_m3": 45210000000.0,
+          "dV_ohm_peak_V": 0.0245,
+          "R_cyc": -2.9478,
+          "Pe_peak": 0.492
+        },
+        {
+          "phi_w": 0.255,
+          "IEC": 3.0,
+          "L_um": 25.0,
+          "sigma_mScm": 18.25,
+          "S_Ss_m3": 72230000000.0,
+          "dV_ohm_peak_V": 0.0274,
+          "R_cyc": -1.4504,
+          "Pe_peak": 0.893
+        },
+        {
+          "phi_w": 0.255,
+          "IEC": 2.0,
+          "L_um": 25.0,
+          "sigma_mScm": 16.96,
+          "S_Ss_m3": 67090000000.0,
+          "dV_ohm_peak_V": 0.0295,
+          "R_cyc": -1.4475,
+          "Pe_peak": 0.888
+        },
+        {
+          "phi_w": 0.216,
+          "IEC": 3.0,
+          "L_um": 25.0,
+          "sigma_mScm": 14.97,
+          "S_Ss_m3": 126400000000.0,
+          "dV_ohm_peak_V": 0.0334,
+          "R_cyc": -0.4869,
+          "Pe_peak": 1.925
+        },
+        {
+          "phi_w": 0.216,
+          "IEC": 2.0,
+          "L_um": 25.0,
+          "sigma_mScm": 13.83,
+          "S_Ss_m3": 116800000000.0,
+          "dV_ohm_peak_V": 0.0362,
+          "R_cyc": -0.484,
+          "Pe_peak": 1.917
+        },
+        {
+          "phi_w": 0.178,
+          "IEC": 3.0,
+          "L_um": 25.0,
+          "sigma_mScm": 11.95,
+          "S_Ss_m3": 287100000000.0,
+          "dV_ohm_peak_V": 0.0418,
+          "R_cyc": -0.0515,
+          "Pe_peak": 5.523
+        },
+        {
+          "phi_w": 0.178,
+          "IEC": 2.0,
+          "L_um": 25.0,
+          "sigma_mScm": 10.99,
+          "S_Ss_m3": 264000000000.0,
+          "dV_ohm_peak_V": 0.0455,
+          "R_cyc": -0.0488,
+          "Pe_peak": 5.506
+        },
+        {
+          "phi_w": 0.14,
+          "IEC": 3.0,
+          "L_um": 25.0,
+          "sigma_mScm": 9.16,
+          "S_Ss_m3": 1043000000000.0,
+          "dV_ohm_peak_V": 0.0546,
+          "R_cyc": 0.0726,
+          "Pe_peak": 26.376
+        },
+        {
+          "phi_w": 0.14,
+          "IEC": 2.0,
+          "L_um": 25.0,
+          "sigma_mScm": 8.38,
+          "S_Ss_m3": 954700000000.0,
+          "dV_ohm_peak_V": 0.0597,
+          "R_cyc": 0.0744,
+          "Pe_peak": 26.322
+        },
+        {
+          "phi_w": 0.14,
+          "IEC": 1.0,
+          "L_um": 25.0,
+          "sigma_mScm": 6.74,
+          "S_Ss_m3": 768300000000.0,
+          "dV_ohm_peak_V": 0.0741,
+          "R_cyc": 0.0804,
+          "Pe_peak": 26.146
+        },
+        {
+          "phi_w": 0.14,
+          "IEC": 2.5,
+          "L_um": 50.0,
+          "sigma_mScm": 8.83,
+          "S_Ss_m3": 1006000000000.0,
+          "dV_ohm_peak_V": 0.1133,
+          "R_cyc": 0.0903,
+          "Pe_peak": 52.71
+        },
+        {
+          "phi_w": 0.14,
+          "IEC": 0.2,
+          "L_um": 25.0,
+          "sigma_mScm": 2.53,
+          "S_Ss_m3": 288000000000.0,
+          "dV_ohm_peak_V": 0.1978,
+          "R_cyc": 0.1555,
+          "Pe_peak": 23.928
+        },
+        {
+          "phi_w": 0.14,
+          "IEC": 0.2,
+          "L_um": 100.0,
+          "sigma_mScm": 2.53,
+          "S_Ss_m3": 288000000000.0,
+          "dV_ohm_peak_V": 0.7911,
+          "R_cyc": 0.181,
+          "Pe_peak": 95.713
+        }
+      ]
+    },
+    {
+      "key": "AEM_OH__formate",
+      "arch": "AEM_OH",
+      "product": "formate",
+      "frontier": [
+        {
+          "phi_w": 0.56,
+          "IEC": 3.0,
+          "L_um": 25.0,
+          "sigma_mScm": 60.84,
+          "S_Ss_m3": 15710000000.0,
+          "dV_ohm_peak_V": 0.0082,
+          "R_cyc": -4.6725,
+          "Pe_peak": 0.51
+        },
+        {
+          "phi_w": 0.56,
+          "IEC": 2.5,
+          "L_um": 25.0,
+          "sigma_mScm": 59.96,
+          "S_Ss_m3": 15770000000.0,
+          "dV_ohm_peak_V": 0.0083,
+          "R_cyc": -4.544,
+          "Pe_peak": 0.492
+        },
+        {
+          "phi_w": 0.56,
+          "IEC": 2.0,
+          "L_um": 25.0,
+          "sigma_mScm": 58.75,
+          "S_Ss_m3": 15850000000.0,
+          "dV_ohm_peak_V": 0.0085,
+          "R_cyc": -4.383,
+          "Pe_peak": 0.477
+        },
+        {
+          "phi_w": 0.56,
+          "IEC": 1.5,
+          "L_um": 25.0,
+          "sigma_mScm": 57.04,
+          "S_Ss_m3": 15980000000.0,
+          "dV_ohm_peak_V": 0.0088,
+          "R_cyc": -4.168,
+          "Pe_peak": 0.466
+        },
+        {
+          "phi_w": 0.56,
+          "IEC": 1.0,
+          "L_um": 25.0,
+          "sigma_mScm": 54.42,
+          "S_Ss_m3": 16210000000.0,
+          "dV_ohm_peak_V": 0.0092,
+          "R_cyc": -3.8547,
+          "Pe_peak": 0.462
+        },
+        {
+          "phi_w": 0.522,
+          "IEC": 1.5,
+          "L_um": 25.0,
+          "sigma_mScm": 49.55,
+          "S_Ss_m3": 15750000000.0,
+          "dV_ohm_peak_V": 0.0101,
+          "R_cyc": -3.6537,
+          "Pe_peak": 0.55
+        },
+        {
+          "phi_w": 0.56,
+          "IEC": 0.5,
+          "L_um": 25.0,
+          "sigma_mScm": 48.05,
+          "S_Ss_m3": 16950000000.0,
+          "dV_ohm_peak_V": 0.0104,
+          "R_cyc": -3.1343,
+          "Pe_peak": 0.495
+        },
+        {
+          "phi_w": 0.56,
+          "IEC": 0.2,
+          "L_um": 25.0,
+          "sigma_mScm": 43.48,
+          "S_Ss_m3": 17880000000.0,
+          "dV_ohm_peak_V": 0.0115,
+          "R_cyc": -2.5808,
+          "Pe_peak": 0.53
+        },
+        {
+          "phi_w": 0.522,
+          "IEC": 0.2,
+          "L_um": 25.0,
+          "sigma_mScm": 36.2,
+          "S_Ss_m3": 17750000000.0,
+          "dV_ohm_peak_V": 0.0138,
+          "R_cyc": -2.0864,
+          "Pe_peak": 0.639
+        },
+        {
+          "phi_w": 0.484,
+          "IEC": 0.2,
+          "L_um": 25.0,
+          "sigma_mScm": 29.91,
+          "S_Ss_m3": 17620000000.0,
+          "dV_ohm_peak_V": 0.0167,
+          "R_cyc": -1.6618,
+          "Pe_peak": 0.776
+        },
+        {
+          "phi_w": 0.445,
+          "IEC": 0.2,
+          "L_um": 25.0,
+          "sigma_mScm": 24.49,
+          "S_Ss_m3": 17470000000.0,
+          "dV_ohm_peak_V": 0.0204,
+          "R_cyc": -1.2999,
+          "Pe_peak": 0.952
+        },
+        {
+          "phi_w": 0.56,
+          "IEC": 0.2,
+          "L_um": 50.0,
+          "sigma_mScm": 43.48,
+          "S_Ss_m3": 17880000000.0,
+          "dV_ohm_peak_V": 0.023,
+          "R_cyc": -1.0516,
+          "Pe_peak": 1.061
+        },
+        {
+          "phi_w": 0.407,
+          "IEC": 0.2,
+          "L_um": 25.0,
+          "sigma_mScm": 19.84,
+          "S_Ss_m3": 17300000000.0,
+          "dV_ohm_peak_V": 0.0252,
+          "R_cyc": -0.995,
+          "Pe_peak": 1.181
+        },
+        {
+          "phi_w": 0.522,
+          "IEC": 0.2,
+          "L_um": 50.0,
+          "sigma_mScm": 36.2,
+          "S_Ss_m3": 17750000000.0,
+          "dV_ohm_peak_V": 0.0276,
+          "R_cyc": -0.8175,
+          "Pe_peak": 1.278
+        },
+        {
+          "phi_w": 0.369,
+          "IEC": 0.2,
+          "L_um": 25.0,
+          "sigma_mScm": 15.87,
+          "S_Ss_m3": 17110000000.0,
+          "dV_ohm_peak_V": 0.0315,
+          "R_cyc": -0.7426,
+          "Pe_peak": 1.485
+        },
+        {
+          "phi_w": 0.484,
+          "IEC": 0.2,
+          "L_um": 50.0,
+          "sigma_mScm": 29.91,
+          "S_Ss_m3": 17620000000.0,
+          "dV_ohm_peak_V": 0.0334,
+          "R_cyc": -0.6212,
+          "Pe_peak": 1.553
+        },
+        {
+          "phi_w": 0.331,
+          "IEC": 0.2,
+          "L_um": 25.0,
+          "sigma_mScm": 12.51,
+          "S_Ss_m3": 16890000000.0,
+          "dV_ohm_peak_V": 0.04,
+          "R_cyc": -0.54,
+          "Pe_peak": 1.899
+        },
+        {
+          "phi_w": 0.445,
+          "IEC": 0.2,
+          "L_um": 50.0,
+          "sigma_mScm": 24.49,
+          "S_Ss_m3": 17470000000.0,
+          "dV_ohm_peak_V": 0.0408,
+          "R_cyc": -0.4597,
+          "Pe_peak": 1.904
+        },
+        {
+          "phi_w": 0.56,
+          "IEC": 0.2,
+          "L_um": 100.0,
+          "sigma_mScm": 43.48,
+          "S_Ss_m3": 17880000000.0,
+          "dV_ohm_peak_V": 0.046,
+          "R_cyc": -0.334,
+          "Pe_peak": 2.122
+        },
+        {
+          "phi_w": 0.407,
+          "IEC": 0.2,
+          "L_um": 50.0,
+          "sigma_mScm": 19.84,
+          "S_Ss_m3": 17300000000.0,
+          "dV_ohm_peak_V": 0.0504,
+          "R_cyc": -0.3308,
+          "Pe_peak": 2.362
+        },
+        {
+          "phi_w": 0.522,
+          "IEC": 0.2,
+          "L_um": 100.0,
+          "sigma_mScm": 36.2,
+          "S_Ss_m3": 17750000000.0,
+          "dV_ohm_peak_V": 0.0553,
+          "R_cyc": -0.2365,
+          "Pe_peak": 2.556
+        },
+        {
+          "phi_w": 0.369,
+          "IEC": 0.2,
+          "L_um": 50.0,
+          "sigma_mScm": 15.87,
+          "S_Ss_m3": 17110000000.0,
+          "dV_ohm_peak_V": 0.063,
+          "R_cyc": -0.2326,
+          "Pe_peak": 2.97
+        },
+        {
+          "phi_w": 0.484,
+          "IEC": 0.2,
+          "L_um": 100.0,
+          "sigma_mScm": 29.91,
+          "S_Ss_m3": 17620000000.0,
+          "dV_ohm_peak_V": 0.0669,
+          "R_cyc": -0.1603,
+          "Pe_peak": 3.105
+        },
+        {
+          "phi_w": 0.445,
+          "IEC": 0.2,
+          "L_um": 100.0,
+          "sigma_mScm": 24.49,
+          "S_Ss_m3": 17470000000.0,
+          "dV_ohm_peak_V": 0.0817,
+          "R_cyc": -0.1034,
+          "Pe_peak": 3.808
+        },
+        {
+          "phi_w": 0.56,
+          "IEC": 0.2,
+          "L_um": 180.0,
+          "sigma_mScm": 43.48,
+          "S_Ss_m3": 17880000000.0,
+          "dV_ohm_peak_V": 0.0828,
+          "R_cyc": -0.0658,
+          "Pe_peak": 3.819
+        },
+        {
+          "phi_w": 0.522,
+          "IEC": 0.2,
+          "L_um": 180.0,
+          "sigma_mScm": 36.2,
+          "S_Ss_m3": 17750000000.0,
+          "dV_ohm_peak_V": 0.0995,
+          "R_cyc": -0.0288,
+          "Pe_peak": 4.601
+        },
+        {
+          "phi_w": 0.484,
+          "IEC": 0.2,
+          "L_um": 180.0,
+          "sigma_mScm": 29.91,
+          "S_Ss_m3": 17620000000.0,
+          "dV_ohm_peak_V": 0.1204,
+          "R_cyc": -0.0024,
+          "Pe_peak": 5.589
+        },
+        {
+          "phi_w": 0.445,
+          "IEC": 0.2,
+          "L_um": 180.0,
+          "sigma_mScm": 24.49,
+          "S_Ss_m3": 17470000000.0,
+          "dV_ohm_peak_V": 0.147,
+          "R_cyc": 0.0154,
+          "Pe_peak": 6.854
+        },
+        {
+          "phi_w": 0.407,
+          "IEC": 0.2,
+          "L_um": 180.0,
+          "sigma_mScm": 19.84,
+          "S_Ss_m3": 17300000000.0,
+          "dV_ohm_peak_V": 0.1815,
+          "R_cyc": 0.0262,
+          "Pe_peak": 8.503
+        },
+        {
+          "phi_w": 0.369,
+          "IEC": 0.2,
+          "L_um": 180.0,
+          "sigma_mScm": 15.87,
+          "S_Ss_m3": 17110000000.0,
+          "dV_ohm_peak_V": 0.2268,
+          "R_cyc": 0.0308,
+          "Pe_peak": 10.693
+        }
+      ]
+    },
+    {
+      "key": "AEM_OH__acetate",
+      "arch": "AEM_OH",
+      "product": "acetate",
+      "frontier": [
+        {
+          "phi_w": 0.56,
+          "IEC": 3.0,
+          "L_um": 25.0,
+          "sigma_mScm": 60.84,
+          "S_Ss_m3": 20890000000.0,
+          "dV_ohm_peak_V": 0.0082,
+          "R_cyc": -16.3333,
+          "Pe_peak": 0.572
+        },
+        {
+          "phi_w": 0.56,
+          "IEC": 2.5,
+          "L_um": 25.0,
+          "sigma_mScm": 59.96,
+          "S_Ss_m3": 20970000000.0,
+          "dV_ohm_peak_V": 0.0083,
+          "R_cyc": -15.9092,
+          "Pe_peak": 0.548
+        },
+        {
+          "phi_w": 0.56,
+          "IEC": 2.0,
+          "L_um": 25.0,
+          "sigma_mScm": 58.75,
+          "S_Ss_m3": 21090000000.0,
+          "dV_ohm_peak_V": 0.0085,
+          "R_cyc": -15.3877,
+          "Pe_peak": 0.526
+        },
+        {
+          "phi_w": 0.56,
+          "IEC": 1.5,
+          "L_um": 25.0,
+          "sigma_mScm": 57.04,
+          "S_Ss_m3": 21260000000.0,
+          "dV_ohm_peak_V": 0.0088,
+          "R_cyc": -14.7051,
+          "Pe_peak": 0.507
+        },
+        {
+          "phi_w": 0.56,
+          "IEC": 1.0,
+          "L_um": 25.0,
+          "sigma_mScm": 54.42,
+          "S_Ss_m3": 21570000000.0,
+          "dV_ohm_peak_V": 0.0092,
+          "R_cyc": -13.7274,
+          "Pe_peak": 0.497
+        },
+        {
+          "phi_w": 0.522,
+          "IEC": 1.5,
+          "L_um": 25.0,
+          "sigma_mScm": 49.55,
+          "S_Ss_m3": 20960000000.0,
+          "dV_ohm_peak_V": 0.0101,
+          "R_cyc": -13.1815,
+          "Pe_peak": 0.602
+        },
+        {
+          "phi_w": 0.56,
+          "IEC": 0.5,
+          "L_um": 25.0,
+          "sigma_mScm": 48.05,
+          "S_Ss_m3": 22550000000.0,
+          "dV_ohm_peak_V": 0.0104,
+          "R_cyc": -11.5264,
+          "Pe_peak": 0.525
+        },
+        {
+          "phi_w": 0.56,
+          "IEC": 0.2,
+          "L_um": 25.0,
+          "sigma_mScm": 43.48,
+          "S_Ss_m3": 23780000000.0,
+          "dV_ohm_peak_V": 0.0115,
+          "R_cyc": -9.8429,
+          "Pe_peak": 0.558
+        },
+        {
+          "phi_w": 0.522,
+          "IEC": 0.2,
+          "L_um": 25.0,
+          "sigma_mScm": 36.2,
+          "S_Ss_m3": 23620000000.0,
+          "dV_ohm_peak_V": 0.0138,
+          "R_cyc": -8.3609,
+          "Pe_peak": 0.673
+        },
+        {
+          "phi_w": 0.484,
+          "IEC": 0.2,
+          "L_um": 25.0,
+          "sigma_mScm": 29.91,
+          "S_Ss_m3": 23440000000.0,
+          "dV_ohm_peak_V": 0.0167,
+          "R_cyc": -7.0896,
+          "Pe_peak": 0.818
+        },
+        {
+          "phi_w": 0.445,
+          "IEC": 0.2,
+          "L_um": 25.0,
+          "sigma_mScm": 24.49,
+          "S_Ss_m3": 23240000000.0,
+          "dV_ohm_peak_V": 0.0204,
+          "R_cyc": -6.0082,
+          "Pe_peak": 1.004
+        },
+        {
+          "phi_w": 0.56,
+          "IEC": 0.2,
+          "L_um": 50.0,
+          "sigma_mScm": 43.48,
+          "S_Ss_m3": 23780000000.0,
+          "dV_ohm_peak_V": 0.023,
+          "R_cyc": -5.2559,
+          "Pe_peak": 1.116
+        },
+        {
+          "phi_w": 0.407,
+          "IEC": 0.2,
+          "L_um": 25.0,
+          "sigma_mScm": 19.84,
+          "S_Ss_m3": 23010000000.0,
+          "dV_ohm_peak_V": 0.0252,
+          "R_cyc": -5.1001,
+          "Pe_peak": 1.247
+        },
+        {
+          "phi_w": 0.522,
+          "IEC": 0.2,
+          "L_um": 50.0,
+          "sigma_mScm": 36.2,
+          "S_Ss_m3": 23620000000.0,
+          "dV_ohm_peak_V": 0.0276,
+          "R_cyc": -4.5585,
+          "Pe_peak": 1.345
+        },
+        {
+          "phi_w": 0.369,
+          "IEC": 0.2,
+          "L_um": 25.0,
+          "sigma_mScm": 15.87,
+          "S_Ss_m3": 22760000000.0,
+          "dV_ohm_peak_V": 0.0315,
+          "R_cyc": -4.3529,
+          "Pe_peak": 1.571
+        },
+        {
+          "phi_w": 0.484,
+          "IEC": 0.2,
+          "L_um": 50.0,
+          "sigma_mScm": 29.91,
+          "S_Ss_m3": 23440000000.0,
+          "dV_ohm_peak_V": 0.0334,
+          "R_cyc": -3.9761,
+          "Pe_peak": 1.635
+        },
+        {
+          "phi_w": 0.331,
+          "IEC": 0.2,
+          "L_um": 25.0,
+          "sigma_mScm": 12.51,
+          "S_Ss_m3": 22470000000.0,
+          "dV_ohm_peak_V": 0.04,
+          "R_cyc": -3.7585,
+          "Pe_peak": 2.012
+        },
+        {
+          "phi_w": 0.445,
+          "IEC": 0.2,
+          "L_um": 50.0,
+          "sigma_mScm": 24.49,
+          "S_Ss_m3": 23240000000.0,
+          "dV_ohm_peak_V": 0.0408,
+          "R_cyc": -3.5002,
+          "Pe_peak": 2.008
+        },
+        {
+          "phi_w": 0.56,
+          "IEC": 0.2,
+          "L_um": 100.0,
+          "sigma_mScm": 43.48,
+          "S_Ss_m3": 23780000000.0,
+          "dV_ohm_peak_V": 0.046,
+          "R_cyc": -3.1161,
+          "Pe_peak": 2.231
+        },
+        {
+          "phi_w": 0.522,
+          "IEC": 0.2,
+          "L_um": 100.0,
+          "sigma_mScm": 36.2,
+          "S_Ss_m3": 23620000000.0,
+          "dV_ohm_peak_V": 0.0553,
+          "R_cyc": -2.8313,
+          "Pe_peak": 2.69
+        },
+        {
+          "phi_w": 0.484,
+          "IEC": 0.2,
+          "L_um": 100.0,
+          "sigma_mScm": 29.91,
+          "S_Ss_m3": 23440000000.0,
+          "dV_ohm_peak_V": 0.0669,
+          "R_cyc": -2.6115,
+          "Pe_peak": 3.271
+        },
+        {
+          "phi_w": 0.445,
+          "IEC": 0.2,
+          "L_um": 100.0,
+          "sigma_mScm": 24.49,
+          "S_Ss_m3": 23240000000.0,
+          "dV_ohm_peak_V": 0.0817,
+          "R_cyc": -2.4501,
+          "Pe_peak": 4.016
+        },
+        {
+          "phi_w": 0.56,
+          "IEC": 0.2,
+          "L_um": 180.0,
+          "sigma_mScm": 43.48,
+          "S_Ss_m3": 23780000000.0,
+          "dV_ohm_peak_V": 0.0828,
+          "R_cyc": -2.3256,
+          "Pe_peak": 4.016
+        },
+        {
+          "phi_w": 0.522,
+          "IEC": 0.2,
+          "L_um": 180.0,
+          "sigma_mScm": 36.2,
+          "S_Ss_m3": 23620000000.0,
+          "dV_ohm_peak_V": 0.0995,
+          "R_cyc": -2.221,
+          "Pe_peak": 4.843
+        },
+        {
+          "phi_w": 0.484,
+          "IEC": 0.2,
+          "L_um": 180.0,
+          "sigma_mScm": 29.91,
+          "S_Ss_m3": 23440000000.0,
+          "dV_ohm_peak_V": 0.1204,
+          "R_cyc": -2.1481,
+          "Pe_peak": 5.888
+        },
+        {
+          "phi_w": 0.445,
+          "IEC": 0.2,
+          "L_um": 180.0,
+          "sigma_mScm": 24.49,
+          "S_Ss_m3": 23240000000.0,
+          "dV_ohm_peak_V": 0.147,
+          "R_cyc": -2.1007,
+          "Pe_peak": 7.228
+        },
+        {
+          "phi_w": 0.407,
+          "IEC": 0.2,
+          "L_um": 180.0,
+          "sigma_mScm": 19.84,
+          "S_Ss_m3": 23010000000.0,
+          "dV_ohm_peak_V": 0.1815,
+          "R_cyc": -2.0745,
+          "Pe_peak": 8.978
+        },
+        {
+          "phi_w": 0.369,
+          "IEC": 0.2,
+          "L_um": 180.0,
+          "sigma_mScm": 15.87,
+          "S_Ss_m3": 22760000000.0,
+          "dV_ohm_peak_V": 0.2268,
+          "R_cyc": -2.0676,
+          "Pe_peak": 11.308
+        }
+      ]
+    },
+    {
+      "key": "AEM_HCO3__MeOH",
+      "arch": "AEM_HCO3",
+      "product": "MeOH",
+      "frontier": [
+        {
+          "phi_w": 0.56,
+          "IEC": 3.0,
+          "L_um": 25.0,
+          "sigma_mScm": 19.91,
+          "S_Ss_m3": 3676000000.0,
+          "dV_ohm_peak_V": 0.0251,
+          "R_cyc": -20.1767,
+          "Pe_peak": 0.052
+        },
+        {
+          "phi_w": 0.56,
+          "IEC": 1.5,
+          "L_um": 25.0,
+          "sigma_mScm": 19.33,
+          "S_Ss_m3": 3569000000.0,
+          "dV_ohm_peak_V": 0.0259,
+          "R_cyc": -20.1626,
+          "Pe_peak": 0.049
+        },
+        {
+          "phi_w": 0.56,
+          "IEC": 0.2,
+          "L_um": 25.0,
+          "sigma_mScm": 17.78,
+          "S_Ss_m3": 3283000000.0,
+          "dV_ohm_peak_V": 0.0281,
+          "R_cyc": -20.0951,
+          "Pe_peak": 0.036
+        },
+        {
+          "phi_w": 0.522,
+          "IEC": 2.0,
+          "L_um": 25.0,
+          "sigma_mScm": 16.58,
+          "S_Ss_m3": 3530000000.0,
+          "dV_ohm_peak_V": 0.0302,
+          "R_cyc": -17.4057,
+          "Pe_peak": 0.061
+        },
+        {
+          "phi_w": 0.522,
+          "IEC": 0.5,
+          "L_um": 25.0,
+          "sigma_mScm": 15.03,
+          "S_Ss_m3": 3200000000.0,
+          "dV_ohm_peak_V": 0.0333,
+          "R_cyc": -17.3546,
+          "Pe_peak": 0.05
+        },
+        {
+          "phi_w": 0.484,
+          "IEC": 2.5,
+          "L_um": 25.0,
+          "sigma_mScm": 14.17,
+          "S_Ss_m3": 3538000000.0,
+          "dV_ohm_peak_V": 0.0353,
+          "R_cyc": -14.7564,
+          "Pe_peak": 0.076
+        },
+        {
+          "phi_w": 0.484,
+          "IEC": 1.0,
+          "L_um": 25.0,
+          "sigma_mScm": 13.31,
+          "S_Ss_m3": 3322000000.0,
+          "dV_ohm_peak_V": 0.0376,
+          "R_cyc": -14.7309,
+          "Pe_peak": 0.069
+        },
+        {
+          "phi_w": 0.445,
+          "IEC": 2.5,
+          "L_um": 25.0,
+          "sigma_mScm": 11.92,
+          "S_Ss_m3": 3562000000.0,
+          "dV_ohm_peak_V": 0.0419,
+          "R_cyc": -12.2284,
+          "Pe_peak": 0.095
+        },
+        {
+          "phi_w": 0.445,
+          "IEC": 1.0,
+          "L_um": 25.0,
+          "sigma_mScm": 11.06,
+          "S_Ss_m3": 3304000000.0,
+          "dV_ohm_peak_V": 0.0452,
+          "R_cyc": -12.2012,
+          "Pe_peak": 0.087
+        },
+        {
+          "phi_w": 0.56,
+          "IEC": 3.0,
+          "L_um": 50.0,
+          "sigma_mScm": 19.91,
+          "S_Ss_m3": 3676000000.0,
+          "dV_ohm_peak_V": 0.0502,
+          "R_cyc": -9.7273,
+          "Pe_peak": 0.104
+        },
+        {
+          "phi_w": 0.56,
+          "IEC": 1.5,
+          "L_um": 50.0,
+          "sigma_mScm": 19.33,
+          "S_Ss_m3": 3569000000.0,
+          "dV_ohm_peak_V": 0.0517,
+          "R_cyc": -9.713,
+          "Pe_peak": 0.098
+        },
+        {
+          "phi_w": 0.56,
+          "IEC": 0.2,
+          "L_um": 50.0,
+          "sigma_mScm": 17.78,
+          "S_Ss_m3": 3283000000.0,
+          "dV_ohm_peak_V": 0.0562,
+          "R_cyc": -9.6445,
+          "Pe_peak": 0.073
+        },
+        {
+          "phi_w": 0.369,
+          "IEC": 2.5,
+          "L_um": 25.0,
+          "sigma_mScm": 8.3,
+          "S_Ss_m3": 3863000000.0,
+          "dV_ohm_peak_V": 0.0603,
+          "R_cyc": -7.6354,
+          "Pe_peak": 0.162
+        },
+        {
+          "phi_w": 0.369,
+          "IEC": 1.0,
+          "L_um": 25.0,
+          "sigma_mScm": 7.47,
+          "S_Ss_m3": 3478000000.0,
+          "dV_ohm_peak_V": 0.0669,
+          "R_cyc": -7.6055,
+          "Pe_peak": 0.149
+        },
+        {
+          "phi_w": 0.484,
+          "IEC": 2.0,
+          "L_um": 50.0,
+          "sigma_mScm": 13.98,
+          "S_Ss_m3": 3490000000.0,
+          "dV_ohm_peak_V": 0.0715,
+          "R_cyc": -7.0251,
+          "Pe_peak": 0.149
+        },
+        {
+          "phi_w": 0.331,
+          "IEC": 2.0,
+          "L_um": 25.0,
+          "sigma_mScm": 6.67,
+          "S_Ss_m3": 4114000000.0,
+          "dV_ohm_peak_V": 0.075,
+          "R_cyc": -5.618,
+          "Pe_peak": 0.222
+        },
+        {
+          "phi_w": 0.293,
+          "IEC": 3.0,
+          "L_um": 25.0,
+          "sigma_mScm": 5.71,
+          "S_Ss_m3": 4949000000.0,
+          "dV_ohm_peak_V": 0.0875,
+          "R_cyc": -3.8498,
+          "Pe_peak": 0.334
+        },
+        {
+          "phi_w": 0.293,
+          "IEC": 1.5,
+          "L_um": 25.0,
+          "sigma_mScm": 5.2,
+          "S_Ss_m3": 4501000000.0,
+          "dV_ohm_peak_V": 0.0962,
+          "R_cyc": -3.8313,
+          "Pe_peak": 0.319
+        },
+        {
+          "phi_w": 0.255,
+          "IEC": 2.5,
+          "L_um": 25.0,
+          "sigma_mScm": 4.51,
+          "S_Ss_m3": 5958000000.0,
+          "dV_ohm_peak_V": 0.1108,
+          "R_cyc": -2.3424,
+          "Pe_peak": 0.527
+        },
+        {
+          "phi_w": 0.255,
+          "IEC": 1.0,
+          "L_um": 25.0,
+          "sigma_mScm": 3.83,
+          "S_Ss_m3": 5050000000.0,
+          "dV_ohm_peak_V": 0.1307,
+          "R_cyc": -2.3117,
+          "Pe_peak": 0.491
+        },
+        {
+          "phi_w": 0.216,
+          "IEC": 2.0,
+          "L_um": 25.0,
+          "sigma_mScm": 3.45,
+          "S_Ss_m3": 7837000000.0,
+          "dV_ohm_peak_V": 0.1451,
+          "R_cyc": -1.1552,
+          "Pe_peak": 0.935
+        },
+        {
+          "phi_w": 0.178,
+          "IEC": 3.0,
+          "L_um": 25.0,
+          "sigma_mScm": 2.86,
+          "S_Ss_m3": 13630000000.0,
+          "dV_ohm_peak_V": 0.1746,
+          "R_cyc": -0.3633,
+          "Pe_peak": 2.063
+        },
+        {
+          "phi_w": 0.178,
+          "IEC": 1.5,
+          "L_um": 25.0,
+          "sigma_mScm": 2.49,
+          "S_Ss_m3": 11860000000.0,
+          "dV_ohm_peak_V": 0.2007,
+          "R_cyc": -0.3461,
+          "Pe_peak": 2.01
+        },
+        {
+          "phi_w": 0.14,
+          "IEC": 2.5,
+          "L_um": 25.0,
+          "sigma_mScm": 2.07,
+          "S_Ss_m3": 29150000000.0,
+          "dV_ohm_peak_V": 0.2412,
+          "R_cyc": 0.0027,
+          "Pe_peak": 6.254
+        },
+        {
+          "phi_w": 0.14,
+          "IEC": 1.0,
+          "L_um": 25.0,
+          "sigma_mScm": 1.62,
+          "S_Ss_m3": 22840000000.0,
+          "dV_ohm_peak_V": 0.3077,
+          "R_cyc": 0.0306,
+          "Pe_peak": 6.049
+        },
+        {
+          "phi_w": 0.14,
+          "IEC": 0.2,
+          "L_um": 25.0,
+          "sigma_mScm": 0.77,
+          "S_Ss_m3": 10850000000.0,
+          "dV_ohm_peak_V": 0.6478,
+          "R_cyc": 0.2555,
+          "Pe_peak": 4.368
+        }
+      ]
+    },
+    {
+      "key": "AEM_HCO3__EtOH",
+      "arch": "AEM_HCO3",
+      "product": "EtOH",
+      "frontier": [
+        {
+          "phi_w": 0.56,
+          "IEC": 3.0,
+          "L_um": 25.0,
+          "sigma_mScm": 19.91,
+          "S_Ss_m3": 5678000000.0,
+          "dV_ohm_peak_V": 0.0251,
+          "R_cyc": -26.6134,
+          "Pe_peak": 0.08
+        },
+        {
+          "phi_w": 0.56,
+          "IEC": 2.0,
+          "L_um": 25.0,
+          "sigma_mScm": 19.59,
+          "S_Ss_m3": 5586000000.0,
+          "dV_ohm_peak_V": 0.0255,
+          "R_cyc": -26.5982,
+          "Pe_peak": 0.078
+        },
+        {
+          "phi_w": 0.56,
+          "IEC": 1.0,
+          "L_um": 25.0,
+          "sigma_mScm": 18.95,
+          "S_Ss_m3": 5406000000.0,
+          "dV_ohm_peak_V": 0.0264,
+          "R_cyc": -26.5634,
+          "Pe_peak": 0.073
+        },
+        {
+          "phi_w": 0.56,
+          "IEC": 0.2,
+          "L_um": 25.0,
+          "sigma_mScm": 17.78,
+          "S_Ss_m3": 5071000000.0,
+          "dV_ohm_peak_V": 0.0281,
+          "R_cyc": -26.4489,
+          "Pe_peak": 0.056
+        },
+        {
+          "phi_w": 0.522,
+          "IEC": 2.5,
+          "L_um": 25.0,
+          "sigma_mScm": 16.77,
+          "S_Ss_m3": 5742000000.0,
+          "dV_ohm_peak_V": 0.0298,
+          "R_cyc": -22.1099,
+          "Pe_peak": 0.099
+        },
+        {
+          "phi_w": 0.522,
+          "IEC": 1.5,
+          "L_um": 25.0,
+          "sigma_mScm": 16.31,
+          "S_Ss_m3": 5586000000.0,
+          "dV_ohm_peak_V": 0.0307,
+          "R_cyc": -22.0859,
+          "Pe_peak": 0.095
+        },
+        {
+          "phi_w": 0.522,
+          "IEC": 0.5,
+          "L_um": 25.0,
+          "sigma_mScm": 15.03,
+          "S_Ss_m3": 5146000000.0,
+          "dV_ohm_peak_V": 0.0333,
+          "R_cyc": -21.9968,
+          "Pe_peak": 0.08
+        },
+        {
+          "phi_w": 0.484,
+          "IEC": 3.0,
+          "L_um": 25.0,
+          "sigma_mScm": 14.32,
+          "S_Ss_m3": 6024000000.0,
+          "dV_ohm_peak_V": 0.0349,
+          "R_cyc": -17.9501,
+          "Pe_peak": 0.129
+        },
+        {
+          "phi_w": 0.484,
+          "IEC": 2.0,
+          "L_um": 25.0,
+          "sigma_mScm": 13.98,
+          "S_Ss_m3": 5882000000.0,
+          "dV_ohm_peak_V": 0.0358,
+          "R_cyc": -17.9324,
+          "Pe_peak": 0.126
+        },
+        {
+          "phi_w": 0.484,
+          "IEC": 1.0,
+          "L_um": 25.0,
+          "sigma_mScm": 13.31,
+          "S_Ss_m3": 5600000000.0,
+          "dV_ohm_peak_V": 0.0376,
+          "R_cyc": -17.8909,
+          "Pe_peak": 0.117
+        },
+        {
+          "phi_w": 0.445,
+          "IEC": 3.0,
+          "L_um": 25.0,
+          "sigma_mScm": 12.07,
+          "S_Ss_m3": 6419000000.0,
+          "dV_ohm_peak_V": 0.0414,
+          "R_cyc": -14.1477,
+          "Pe_peak": 0.171
+        },
+        {
+          "phi_w": 0.445,
+          "IEC": 2.0,
+          "L_um": 25.0,
+          "sigma_mScm": 11.73,
+          "S_Ss_m3": 6241000000.0,
+          "dV_ohm_peak_V": 0.0426,
+          "R_cyc": -14.1289,
+          "Pe_peak": 0.166
+        },
+        {
+          "phi_w": 0.445,
+          "IEC": 1.0,
+          "L_um": 25.0,
+          "sigma_mScm": 11.06,
+          "S_Ss_m3": 5883000000.0,
+          "dV_ohm_peak_V": 0.0452,
+          "R_cyc": -14.0842,
+          "Pe_peak": 0.155
+        },
+        {
+          "phi_w": 0.407,
+          "IEC": 2.5,
+          "L_um": 25.0,
+          "sigma_mScm": 9.98,
+          "S_Ss_m3": 6957000000.0,
+          "dV_ohm_peak_V": 0.0501,
+          "R_cyc": -10.7381,
+          "Pe_peak": 0.232
+        },
+        {
+          "phi_w": 0.407,
+          "IEC": 1.5,
+          "L_um": 25.0,
+          "sigma_mScm": 9.52,
+          "S_Ss_m3": 6640000000.0,
+          "dV_ohm_peak_V": 0.0525,
+          "R_cyc": -10.7089,
+          "Pe_peak": 0.222
+        },
+        {
+          "phi_w": 0.369,
+          "IEC": 3.0,
+          "L_um": 25.0,
+          "sigma_mScm": 8.43,
+          "S_Ss_m3": 8071000000.0,
+          "dV_ohm_peak_V": 0.0593,
+          "R_cyc": -7.7842,
+          "Pe_peak": 0.338
+        },
+        {
+          "phi_w": 0.369,
+          "IEC": 2.0,
+          "L_um": 25.0,
+          "sigma_mScm": 8.11,
+          "S_Ss_m3": 7766000000.0,
+          "dV_ohm_peak_V": 0.0616,
+          "R_cyc": -7.7637,
+          "Pe_peak": 0.328
+        },
+        {
+          "phi_w": 0.369,
+          "IEC": 1.0,
+          "L_um": 25.0,
+          "sigma_mScm": 7.47,
+          "S_Ss_m3": 7149000000.0,
+          "dV_ohm_peak_V": 0.0669,
+          "R_cyc": -7.713,
+          "Pe_peak": 0.306
+        },
+        {
+          "phi_w": 0.331,
+          "IEC": 2.5,
+          "L_um": 25.0,
+          "sigma_mScm": 6.85,
+          "S_Ss_m3": 9559000000.0,
+          "dV_ohm_peak_V": 0.073,
+          "R_cyc": -5.2918,
+          "Pe_peak": 0.51
+        },
+        {
+          "phi_w": 0.331,
+          "IEC": 1.5,
+          "L_um": 25.0,
+          "sigma_mScm": 6.43,
+          "S_Ss_m3": 8972000000.0,
+          "dV_ohm_peak_V": 0.0778,
+          "R_cyc": -5.2598,
+          "Pe_peak": 0.49
+        },
+        {
+          "phi_w": 0.293,
+          "IEC": 3.0,
+          "L_um": 25.0,
+          "sigma_mScm": 5.71,
+          "S_Ss_m3": 12660000000.0,
+          "dV_ohm_peak_V": 0.0875,
+          "R_cyc": -3.3337,
+          "Pe_peak": 0.854
+        },
+        {
+          "phi_w": 0.293,
+          "IEC": 2.0,
+          "L_um": 25.0,
+          "sigma_mScm": 5.43,
+          "S_Ss_m3": 12030000000.0,
+          "dV_ohm_peak_V": 0.0921,
+          "R_cyc": -3.3116,
+          "Pe_peak": 0.835
+        },
+        {
+          "phi_w": 0.293,
+          "IEC": 1.0,
+          "L_um": 25.0,
+          "sigma_mScm": 4.85,
+          "S_Ss_m3": 10740000000.0,
+          "dV_ohm_peak_V": 0.1031,
+          "R_cyc": -3.254,
+          "Pe_peak": 0.782
+        },
+        {
+          "phi_w": 0.255,
+          "IEC": 2.5,
+          "L_um": 25.0,
+          "sigma_mScm": 4.51,
+          "S_Ss_m3": 17860000000.0,
+          "dV_ohm_peak_V": 0.1108,
+          "R_cyc": -1.9154,
+          "Pe_peak": 1.579
+        },
+        {
+          "phi_w": 0.255,
+          "IEC": 1.5,
+          "L_um": 25.0,
+          "sigma_mScm": 4.15,
+          "S_Ss_m3": 16420000000.0,
+          "dV_ohm_peak_V": 0.1205,
+          "R_cyc": -1.8791,
+          "Pe_peak": 1.528
+        },
+        {
+          "phi_w": 0.216,
+          "IEC": 3.0,
+          "L_um": 25.0,
+          "sigma_mScm": 3.68,
+          "S_Ss_m3": 31110000000.0,
+          "dV_ohm_peak_V": 0.1358,
+          "R_cyc": -1.1202,
+          "Pe_peak": 3.534
+        },
+        {
+          "phi_w": 0.216,
+          "IEC": 2.0,
+          "L_um": 25.0,
+          "sigma_mScm": 3.45,
+          "S_Ss_m3": 29110000000.0,
+          "dV_ohm_peak_V": 0.1451,
+          "R_cyc": -1.0953,
+          "Pe_peak": 3.474
+        },
+        {
+          "phi_w": 0.216,
+          "IEC": 1.0,
+          "L_um": 25.0,
+          "sigma_mScm": 2.96,
+          "S_Ss_m3": 25020000000.0,
+          "dV_ohm_peak_V": 0.1688,
+          "R_cyc": -1.0246,
+          "Pe_peak": 3.305
+        },
+        {
+          "phi_w": 0.178,
+          "IEC": 2.5,
+          "L_um": 25.0,
+          "sigma_mScm": 2.78,
+          "S_Ss_m3": 66700000000.0,
+          "dV_ohm_peak_V": 0.1801,
+          "R_cyc": -0.8245,
+          "Pe_peak": 10.357
+        },
+        {
+          "phi_w": 0.178,
+          "IEC": 1.5,
+          "L_um": 25.0,
+          "sigma_mScm": 2.49,
+          "S_Ss_m3": 59850000000.0,
+          "dV_ohm_peak_V": 0.2007,
+          "R_cyc": -0.7901,
+          "Pe_peak": 10.142
+        },
+        {
+          "phi_w": 0.14,
+          "IEC": 2.0,
+          "L_um": 25.0,
+          "sigma_mScm": 1.98,
+          "S_Ss_m3": 225100000000.0,
+          "dV_ohm_peak_V": 0.253,
+          "R_cyc": -0.7416,
+          "Pe_peak": 50.409
+        },
+        {
+          "phi_w": 0.216,
+          "IEC": 0.2,
+          "L_um": 25.0,
+          "sigma_mScm": 1.83,
+          "S_Ss_m3": 15430000000.0,
+          "dV_ohm_peak_V": 0.2737,
+          "R_cyc": -0.5991,
+          "Pe_peak": 2.231
+        },
+        {
+          "phi_w": 0.178,
+          "IEC": 0.2,
+          "L_um": 25.0,
+          "sigma_mScm": 1.23,
+          "S_Ss_m3": 29510000000.0,
+          "dV_ohm_peak_V": 0.407,
+          "R_cyc": -0.2575,
+          "Pe_peak": 6.82
+        },
+        {
+          "phi_w": 0.255,
+          "IEC": 0.2,
+          "L_um": 100.0,
+          "sigma_mScm": 2.59,
+          "S_Ss_m3": 10240000000.0,
+          "dV_ohm_peak_V": 0.7731,
+          "R_cyc": -0.2245,
+          "Pe_peak": 3.944
+        }
+      ]
+    },
+    {
+      "key": "AEM_HCO3__formate",
+      "arch": "AEM_HCO3",
+      "product": "formate",
+      "frontier": [
+        {
+          "phi_w": 0.56,
+          "IEC": 3.0,
+          "L_um": 25.0,
+          "sigma_mScm": 19.91,
+          "S_Ss_m3": 5139000000.0,
+          "dV_ohm_peak_V": 0.0251,
+          "R_cyc": -5.8392,
+          "Pe_peak": 1.239
+        },
+        {
+          "phi_w": 0.56,
+          "IEC": 2.5,
+          "L_um": 25.0,
+          "sigma_mScm": 19.77,
+          "S_Ss_m3": 5198000000.0,
+          "dV_ohm_peak_V": 0.0253,
+          "R_cyc": -5.6711,
+          "Pe_peak": 1.214
+        },
+        {
+          "phi_w": 0.56,
+          "IEC": 2.0,
+          "L_um": 25.0,
+          "sigma_mScm": 19.59,
+          "S_Ss_m3": 5284000000.0,
+          "dV_ohm_peak_V": 0.0255,
+          "R_cyc": -5.4651,
+          "Pe_peak": 1.192
+        },
+        {
+          "phi_w": 0.56,
+          "IEC": 1.5,
+          "L_um": 25.0,
+          "sigma_mScm": 19.33,
+          "S_Ss_m3": 5416000000.0,
+          "dV_ohm_peak_V": 0.0259,
+          "R_cyc": -5.196,
+          "Pe_peak": 1.173
+        },
+        {
+          "phi_w": 0.56,
+          "IEC": 1.0,
+          "L_um": 25.0,
+          "sigma_mScm": 18.95,
+          "S_Ss_m3": 5647000000.0,
+          "dV_ohm_peak_V": 0.0264,
+          "R_cyc": -4.8099,
+          "Pe_peak": 1.162
+        },
+        {
+          "phi_w": 0.56,
+          "IEC": 0.5,
+          "L_um": 25.0,
+          "sigma_mScm": 18.11,
+          "S_Ss_m3": 6388000000.0,
+          "dV_ohm_peak_V": 0.0276,
+          "R_cyc": -3.9319,
+          "Pe_peak": 1.183
+        },
+        {
+          "phi_w": 0.56,
+          "IEC": 0.2,
+          "L_um": 25.0,
+          "sigma_mScm": 17.78,
+          "S_Ss_m3": 7309000000.0,
+          "dV_ohm_peak_V": 0.0281,
+          "R_cyc": -3.2366,
+          "Pe_peak": 1.186
+        },
+        {
+          "phi_w": 0.522,
+          "IEC": 0.2,
+          "L_um": 25.0,
+          "sigma_mScm": 14.65,
+          "S_Ss_m3": 7187000000.0,
+          "dV_ohm_peak_V": 0.0341,
+          "R_cyc": -2.7877,
+          "Pe_peak": 1.441
+        },
+        {
+          "phi_w": 0.484,
+          "IEC": 0.2,
+          "L_um": 25.0,
+          "sigma_mScm": 11.97,
+          "S_Ss_m3": 7051000000.0,
+          "dV_ohm_peak_V": 0.0418,
+          "R_cyc": -2.4192,
+          "Pe_peak": 1.767
+        },
+        {
+          "phi_w": 0.445,
+          "IEC": 0.2,
+          "L_um": 25.0,
+          "sigma_mScm": 9.67,
+          "S_Ss_m3": 6900000000.0,
+          "dV_ohm_peak_V": 0.0517,
+          "R_cyc": -2.1267,
+          "Pe_peak": 2.191
+        },
+        {
+          "phi_w": 0.56,
+          "IEC": 0.2,
+          "L_um": 50.0,
+          "sigma_mScm": 17.78,
+          "S_Ss_m3": 7309000000.0,
+          "dV_ohm_peak_V": 0.0562,
+          "R_cyc": -1.829,
+          "Pe_peak": 2.372
+        },
+        {
+          "phi_w": 0.522,
+          "IEC": 0.2,
+          "L_um": 50.0,
+          "sigma_mScm": 14.65,
+          "S_Ss_m3": 7187000000.0,
+          "dV_ohm_peak_V": 0.0682,
+          "R_cyc": -1.658,
+          "Pe_peak": 2.882
+        },
+        {
+          "phi_w": 0.484,
+          "IEC": 0.2,
+          "L_um": 50.0,
+          "sigma_mScm": 11.97,
+          "S_Ss_m3": 7051000000.0,
+          "dV_ohm_peak_V": 0.0835,
+          "R_cyc": -1.5337,
+          "Pe_peak": 3.535
+        },
+        {
+          "phi_w": 0.445,
+          "IEC": 0.2,
+          "L_um": 50.0,
+          "sigma_mScm": 9.67,
+          "S_Ss_m3": 6900000000.0,
+          "dV_ohm_peak_V": 0.1034,
+          "R_cyc": -1.4521,
+          "Pe_peak": 4.383
+        },
+        {
+          "phi_w": 0.56,
+          "IEC": 0.2,
+          "L_um": 100.0,
+          "sigma_mScm": 17.78,
+          "S_Ss_m3": 7309000000.0,
+          "dV_ohm_peak_V": 0.1125,
+          "R_cyc": -1.2631,
+          "Pe_peak": 4.744
+        },
+        {
+          "phi_w": 0.522,
+          "IEC": 0.2,
+          "L_um": 100.0,
+          "sigma_mScm": 14.65,
+          "S_Ss_m3": 7187000000.0,
+          "dV_ohm_peak_V": 0.1365,
+          "R_cyc": -1.2239,
+          "Pe_peak": 5.764
+        },
+        {
+          "phi_w": 0.484,
+          "IEC": 0.2,
+          "L_um": 100.0,
+          "sigma_mScm": 11.97,
+          "S_Ss_m3": 7051000000.0,
+          "dV_ohm_peak_V": 0.1671,
+          "R_cyc": -1.2044,
+          "Pe_peak": 7.069
+        },
+        {
+          "phi_w": 0.56,
+          "IEC": 0.2,
+          "L_um": 180.0,
+          "sigma_mScm": 17.78,
+          "S_Ss_m3": 7309000000.0,
+          "dV_ohm_peak_V": 0.2025,
+          "R_cyc": -1.0733,
+          "Pe_peak": 8.539
+        },
+        {
+          "phi_w": 0.522,
+          "IEC": 0.2,
+          "L_um": 180.0,
+          "sigma_mScm": 14.65,
+          "S_Ss_m3": 7187000000.0,
+          "dV_ohm_peak_V": 0.2457,
+          "R_cyc": -1.0722,
+          "Pe_peak": 10.376
+        }
+      ]
+    },
+    {
+      "key": "AEM_HCO3__acetate",
+      "arch": "AEM_HCO3",
+      "product": "acetate",
+      "frontier": [
+        {
+          "phi_w": 0.56,
+          "IEC": 3.0,
+          "L_um": 25.0,
+          "sigma_mScm": 19.91,
+          "S_Ss_m3": 6836000000.0,
+          "dV_ohm_peak_V": 0.0251,
+          "R_cyc": -20.0178,
+          "Pe_peak": 1.325
+        },
+        {
+          "phi_w": 0.56,
+          "IEC": 2.5,
+          "L_um": 25.0,
+          "sigma_mScm": 19.77,
+          "S_Ss_m3": 6915000000.0,
+          "dV_ohm_peak_V": 0.0253,
+          "R_cyc": -19.4469,
+          "Pe_peak": 1.289
+        },
+        {
+          "phi_w": 0.56,
+          "IEC": 2.0,
+          "L_um": 25.0,
+          "sigma_mScm": 19.59,
+          "S_Ss_m3": 7028000000.0,
+          "dV_ohm_peak_V": 0.0255,
+          "R_cyc": -18.7635,
+          "Pe_peak": 1.256
+        },
+        {
+          "phi_w": 0.56,
+          "IEC": 1.5,
+          "L_um": 25.0,
+          "sigma_mScm": 19.33,
+          "S_Ss_m3": 7203000000.0,
+          "dV_ohm_peak_V": 0.0259,
+          "R_cyc": -17.8914,
+          "Pe_peak": 1.227
+        },
+        {
+          "phi_w": 0.56,
+          "IEC": 1.0,
+          "L_um": 25.0,
+          "sigma_mScm": 18.95,
+          "S_Ss_m3": 7512000000.0,
+          "dV_ohm_peak_V": 0.0264,
+          "R_cyc": -16.669,
+          "Pe_peak": 1.206
+        },
+        {
+          "phi_w": 0.56,
+          "IEC": 0.5,
+          "L_um": 25.0,
+          "sigma_mScm": 18.11,
+          "S_Ss_m3": 8495000000.0,
+          "dV_ohm_peak_V": 0.0276,
+          "R_cyc": -13.9649,
+          "Pe_peak": 1.217
+        },
+        {
+          "phi_w": 0.56,
+          "IEC": 0.2,
+          "L_um": 25.0,
+          "sigma_mScm": 17.78,
+          "S_Ss_m3": 9719000000.0,
+          "dV_ohm_peak_V": 0.0281,
+          "R_cyc": -11.8388,
+          "Pe_peak": 1.215
+        },
+        {
+          "phi_w": 0.522,
+          "IEC": 0.2,
+          "L_um": 25.0,
+          "sigma_mScm": 14.65,
+          "S_Ss_m3": 9557000000.0,
+          "dV_ohm_peak_V": 0.0341,
+          "R_cyc": -10.4971,
+          "Pe_peak": 1.477
+        },
+        {
+          "phi_w": 0.484,
+          "IEC": 0.2,
+          "L_um": 25.0,
+          "sigma_mScm": 11.97,
+          "S_Ss_m3": 9377000000.0,
+          "dV_ohm_peak_V": 0.0418,
+          "R_cyc": -9.3992,
+          "Pe_peak": 1.813
+        },
+        {
+          "phi_w": 0.445,
+          "IEC": 0.2,
+          "L_um": 25.0,
+          "sigma_mScm": 9.67,
+          "S_Ss_m3": 9176000000.0,
+          "dV_ohm_peak_V": 0.0517,
+          "R_cyc": -8.5323,
+          "Pe_peak": 2.249
+        },
+        {
+          "phi_w": 0.56,
+          "IEC": 0.2,
+          "L_um": 50.0,
+          "sigma_mScm": 17.78,
+          "S_Ss_m3": 9719000000.0,
+          "dV_ohm_peak_V": 0.0562,
+          "R_cyc": -7.6247,
+          "Pe_peak": 2.43
+        },
+        {
+          "phi_w": 0.522,
+          "IEC": 0.2,
+          "L_um": 50.0,
+          "sigma_mScm": 14.65,
+          "S_Ss_m3": 9557000000.0,
+          "dV_ohm_peak_V": 0.0682,
+          "R_cyc": -7.1209,
+          "Pe_peak": 2.954
+        },
+        {
+          "phi_w": 0.484,
+          "IEC": 0.2,
+          "L_um": 50.0,
+          "sigma_mScm": 11.97,
+          "S_Ss_m3": 9377000000.0,
+          "dV_ohm_peak_V": 0.0835,
+          "R_cyc": -6.7586,
+          "Pe_peak": 3.625
+        },
+        {
+          "phi_w": 0.445,
+          "IEC": 0.2,
+          "L_um": 50.0,
+          "sigma_mScm": 9.67,
+          "S_Ss_m3": 9176000000.0,
+          "dV_ohm_peak_V": 0.1034,
+          "R_cyc": -6.5252,
+          "Pe_peak": 4.498
+        },
+        {
+          "phi_w": 0.56,
+          "IEC": 0.2,
+          "L_um": 100.0,
+          "sigma_mScm": 17.78,
+          "S_Ss_m3": 9719000000.0,
+          "dV_ohm_peak_V": 0.1125,
+          "R_cyc": -5.9406,
+          "Pe_peak": 4.86
+        },
+        {
+          "phi_w": 0.522,
+          "IEC": 0.2,
+          "L_um": 100.0,
+          "sigma_mScm": 14.65,
+          "S_Ss_m3": 9557000000.0,
+          "dV_ohm_peak_V": 0.1365,
+          "R_cyc": -5.83,
+          "Pe_peak": 5.909
+        },
+        {
+          "phi_w": 0.484,
+          "IEC": 0.2,
+          "L_um": 100.0,
+          "sigma_mScm": 11.97,
+          "S_Ss_m3": 9377000000.0,
+          "dV_ohm_peak_V": 0.1671,
+          "R_cyc": -5.7787,
+          "Pe_peak": 7.251
+        },
+        {
+          "phi_w": 0.56,
+          "IEC": 0.2,
+          "L_um": 180.0,
+          "sigma_mScm": 17.78,
+          "S_Ss_m3": 9719000000.0,
+          "dV_ohm_peak_V": 0.2025,
+          "R_cyc": -5.3737,
+          "Pe_peak": 8.749
+        }
+      ]
+    }
+  ],
+  "cem_h_conservative_check": [
+    {
+      "phi_w": 0.2,
+      "IEC": 0.91,
+      "L_um": 50.0,
+      "dV_ohm_peak_V": 0.038,
+      "R_cyc_MeOH_yasuda": 0.5093,
+      "R_cyc_MeOH_same_mm_eff": 0.7678
+    },
+    {
+      "phi_w": 0.2,
+      "IEC": 1.5,
+      "L_um": 50.0,
+      "dV_ohm_peak_V": 0.032,
+      "R_cyc_MeOH_yasuda": 0.5095,
+      "R_cyc_MeOH_same_mm_eff": 0.7679
+    },
+    {
+      "phi_w": 0.2,
+      "IEC": 2.0,
+      "L_um": 50.0,
+      "dV_ohm_peak_V": 0.029,
+      "R_cyc_MeOH_yasuda": 0.5096,
+      "R_cyc_MeOH_same_mm_eff": 0.768
+    },
+    {
+      "phi_w": 0.25,
+      "IEC": 0.91,
+      "L_um": 50.0,
+      "dV_ohm_peak_V": 0.029,
+      "R_cyc_MeOH_yasuda": -0.217,
+      "R_cyc_MeOH_same_mm_eff": 0.5566
+    },
+    {
+      "phi_w": 0.25,
+      "IEC": 1.5,
+      "L_um": 50.0,
+      "dV_ohm_peak_V": 0.025,
+      "R_cyc_MeOH_yasuda": -0.2166,
+      "R_cyc_MeOH_same_mm_eff": 0.5569
+    },
+    {
+      "phi_w": 0.25,
+      "IEC": 2.0,
+      "L_um": 50.0,
+      "dV_ohm_peak_V": 0.023,
+      "R_cyc_MeOH_yasuda": -0.2165,
+      "R_cyc_MeOH_same_mm_eff": 0.557
+    },
+    {
+      "phi_w": 0.33,
+      "IEC": 0.91,
+      "L_um": 50.0,
+      "dV_ohm_peak_V": 0.021,
+      "R_cyc_MeOH_yasuda": -1.9355,
+      "R_cyc_MeOH_same_mm_eff": 0.0362
+    },
+    {
+      "phi_w": 0.33,
+      "IEC": 1.5,
+      "L_um": 50.0,
+      "dV_ohm_peak_V": 0.018,
+      "R_cyc_MeOH_yasuda": -1.9348,
+      "R_cyc_MeOH_same_mm_eff": 0.0368
+    },
+    {
+      "phi_w": 0.33,
+      "IEC": 2.0,
+      "L_um": 50.0,
+      "dV_ohm_peak_V": 0.017,
+      "R_cyc_MeOH_yasuda": -1.9345,
+      "R_cyc_MeOH_same_mm_eff": 0.037
+    },
+    {
+      "phi_w": 0.4,
+      "IEC": 0.91,
+      "L_um": 50.0,
+      "dV_ohm_peak_V": 0.016,
+      "R_cyc_MeOH_yasuda": -3.8681,
+      "R_cyc_MeOH_same_mm_eff": -0.6324
+    },
+    {
+      "phi_w": 0.4,
+      "IEC": 1.5,
+      "L_um": 50.0,
+      "dV_ohm_peak_V": 0.014,
+      "R_cyc_MeOH_yasuda": -3.8672,
+      "R_cyc_MeOH_same_mm_eff": -0.6316
+    },
+    {
+      "phi_w": 0.4,
+      "IEC": 2.0,
+      "L_um": 50.0,
+      "dV_ohm_peak_V": 0.013,
+      "R_cyc_MeOH_yasuda": -3.8669,
+      "R_cyc_MeOH_same_mm_eff": -0.6312
+    }
+  ],
+  "obstruction_sensitivity": [
+    {
+      "membrane": "Nafion117_K",
+      "product": "MeOH",
+      "mode": "mm_strict",
+      "sigma_mScm": 1.84,
+      "dV_ohm_peak_V": 2.282,
+      "Pe_peak": -2.51,
+      "R_cyc": 0.7792
+    },
+    {
+      "membrane": "Nafion117_K",
+      "product": "MeOH",
+      "mode": "mm_eff",
+      "sigma_mScm": 7.36,
+      "dV_ohm_peak_V": 0.57,
+      "Pe_peak": -2.51,
+      "R_cyc": 0.7792
+    },
+    {
+      "membrane": "Nafion117_K",
+      "product": "MeOH",
+      "mode": "perc_2p5",
+      "sigma_mScm": 11.27,
+      "dV_ohm_peak_V": 0.373,
+      "Pe_peak": -2.51,
+      "R_cyc": 0.7792
+    },
+    {
+      "membrane": "Nafion117_K",
+      "product": "MeOH",
+      "mode": "bruggeman",
+      "sigma_mScm": 45.1,
+      "dV_ohm_peak_V": 0.093,
+      "Pe_peak": -2.51,
+      "R_cyc": 0.7792
+    },
+    {
+      "membrane": "Nafion117_K",
+      "product": "formate",
+      "mode": "mm_strict",
+      "sigma_mScm": 1.84,
+      "dV_ohm_peak_V": 2.282,
+      "Pe_peak": 53.96,
+      "R_cyc": 0.881
+    },
+    {
+      "membrane": "Nafion117_K",
+      "product": "formate",
+      "mode": "mm_eff",
+      "sigma_mScm": 7.36,
+      "dV_ohm_peak_V": 0.57,
+      "Pe_peak": 13.5,
+      "R_cyc": 0.8745
+    },
+    {
+      "membrane": "Nafion117_K",
+      "product": "formate",
+      "mode": "perc_2p5",
+      "sigma_mScm": 11.27,
+      "dV_ohm_peak_V": 0.373,
+      "Pe_peak": 8.82,
+      "R_cyc": 0.8699
+    },
+    {
+      "membrane": "Nafion117_K",
+      "product": "formate",
+      "mode": "bruggeman",
+      "sigma_mScm": 45.1,
+      "dV_ohm_peak_V": 0.093,
+      "Pe_peak": 2.2,
+      "R_cyc": 0.8157
+    },
+    {
+      "membrane": "Nafion212_K",
+      "product": "MeOH",
+      "mode": "mm_strict",
+      "sigma_mScm": 1.84,
+      "dV_ohm_peak_V": 0.652,
+      "Pe_peak": -0.72,
+      "R_cyc": -0.0652
+    },
+    {
+      "membrane": "Nafion212_K",
+      "product": "MeOH",
+      "mode": "mm_eff",
+      "sigma_mScm": 7.36,
+      "dV_ohm_peak_V": 0.163,
+      "Pe_peak": -0.72,
+      "R_cyc": -0.0652
+    },
+    {
+      "membrane": "Nafion212_K",
+      "product": "MeOH",
+      "mode": "perc_2p5",
+      "sigma_mScm": 11.27,
+      "dV_ohm_peak_V": 0.106,
+      "Pe_peak": -0.72,
+      "R_cyc": -0.0652
+    },
+    {
+      "membrane": "Nafion212_K",
+      "product": "MeOH",
+      "mode": "bruggeman",
+      "sigma_mScm": 45.1,
+      "dV_ohm_peak_V": 0.027,
+      "Pe_peak": -0.72,
+      "R_cyc": -0.0652
+    },
+    {
+      "membrane": "PiperION_A50",
+      "product": "formate",
+      "mode": "mm_strict",
+      "sigma_mScm": 10.92,
+      "dV_ohm_peak_V": 0.114,
+      "Pe_peak": 8.0,
+      "R_cyc": -0.7342
+    },
+    {
+      "membrane": "PiperION_A50",
+      "product": "formate",
+      "mode": "mm_eff",
+      "sigma_mScm": 29.52,
+      "dV_ohm_peak_V": 0.042,
+      "Pe_peak": 2.96,
+      "R_cyc": -1.1457
+    },
+    {
+      "membrane": "PiperION_A50",
+      "product": "formate",
+      "mode": "perc_2p5",
+      "sigma_mScm": 47.71,
+      "dV_ohm_peak_V": 0.026,
+      "Pe_peak": 1.83,
+      "R_cyc": -1.676
+    },
+    {
+      "membrane": "PiperION_A50",
+      "product": "formate",
+      "mode": "bruggeman",
+      "sigma_mScm": 128.96,
+      "dV_ohm_peak_V": 0.01,
+      "Pe_peak": 0.68,
+      "R_cyc": -4.4036
+    },
+    {
+      "membrane": "Sustainion_X37",
+      "product": "EtOH",
+      "mode": "mm_strict",
+      "sigma_mScm": 19.07,
+      "dV_ohm_peak_V": 0.076,
+      "Pe_peak": 0.25,
+      "R_cyc": -7.1558
+    },
+    {
+      "membrane": "Sustainion_X37",
+      "product": "EtOH",
+      "mode": "mm_eff",
+      "sigma_mScm": 40.58,
+      "dV_ohm_peak_V": 0.035,
+      "Pe_peak": 0.25,
+      "R_cyc": -7.1558
+    },
+    {
+      "membrane": "Sustainion_X37",
+      "product": "EtOH",
+      "mode": "perc_2p5",
+      "sigma_mScm": 65.12,
+      "dV_ohm_peak_V": 0.022,
+      "Pe_peak": 0.25,
+      "R_cyc": -7.1558
+    },
+    {
+      "membrane": "Sustainion_X37",
+      "product": "EtOH",
+      "mode": "bruggeman",
+      "sigma_mScm": 138.55,
+      "dV_ohm_peak_V": 0.01,
+      "Pe_peak": 0.25,
+      "R_cyc": -7.1558
+    },
+    {
+      "membrane": "Selemion_AMVN",
+      "product": "formate",
+      "mode": "mm_strict",
+      "sigma_mScm": 0.66,
+      "dV_ohm_peak_V": 3.333,
+      "Pe_peak": 186.95,
+      "R_cyc": -3.8685
+    },
+    {
+      "membrane": "Selemion_AMVN",
+      "product": "formate",
+      "mode": "mm_eff",
+      "sigma_mScm": 3.0,
+      "dV_ohm_peak_V": 0.733,
+      "Pe_peak": 41.13,
+      "R_cyc": -3.9604
+    },
+    {
+      "membrane": "Selemion_AMVN",
+      "product": "formate",
+      "mode": "perc_2p5",
+      "sigma_mScm": 4.46,
+      "dV_ohm_peak_V": 0.493,
+      "Pe_peak": 27.68,
+      "R_cyc": -4.0176
+    },
+    {
+      "membrane": "Selemion_AMVN",
+      "product": "formate",
+      "mode": "bruggeman",
+      "sigma_mScm": 20.26,
+      "dV_ohm_peak_V": 0.109,
+      "Pe_peak": 6.09,
+      "R_cyc": -4.6489
+    }
+  ],
+  "aging_envelope": [
+    {
+      "case": "PiperION_A50_formate_0p05M",
+      "dV0_V": 0.042,
+      "R0": 0.8927,
+      "k_d_per_day": 0.001,
+      "dphi_per_100d": 0.0,
+      "cycles_to_dV_gt_0p15V": null,
+      "cycles_to_R_lt_0p85": null
+    },
+    {
+      "case": "PiperION_A50_formate_0p05M",
+      "dV0_V": 0.042,
+      "R0": 0.8927,
+      "k_d_per_day": 0.001,
+      "dphi_per_100d": 0.05,
+      "cycles_to_dV_gt_0p15V": null,
+      "cycles_to_R_lt_0p85": 636
+    },
+    {
+      "case": "PiperION_A50_formate_0p05M",
+      "dV0_V": 0.042,
+      "R0": 0.8927,
+      "k_d_per_day": 0.001,
+      "dphi_per_100d": 0.1,
+      "cycles_to_dV_gt_0p15V": null,
+      "cycles_to_R_lt_0p85": 291
+    },
+    {
+      "case": "PiperION_A50_formate_0p05M",
+      "dV0_V": 0.042,
+      "R0": 0.8927,
+      "k_d_per_day": 0.003,
+      "dphi_per_100d": 0.0,
+      "cycles_to_dV_gt_0p15V": null,
+      "cycles_to_R_lt_0p85": null
+    },
+    {
+      "case": "PiperION_A50_formate_0p05M",
+      "dV0_V": 0.042,
+      "R0": 0.8927,
+      "k_d_per_day": 0.003,
+      "dphi_per_100d": 0.05,
+      "cycles_to_dV_gt_0p15V": null,
+      "cycles_to_R_lt_0p85": 717
+    },
+    {
+      "case": "PiperION_A50_formate_0p05M",
+      "dV0_V": 0.042,
+      "R0": 0.8927,
+      "k_d_per_day": 0.003,
+      "dphi_per_100d": 0.1,
+      "cycles_to_dV_gt_0p15V": null,
+      "cycles_to_R_lt_0p85": 336
+    },
+    {
+      "case": "PiperION_A50_formate_0p05M",
+      "dV0_V": 0.042,
+      "R0": 0.8927,
+      "k_d_per_day": 0.01,
+      "dphi_per_100d": 0.0,
+      "cycles_to_dV_gt_0p15V": null,
+      "cycles_to_R_lt_0p85": null
+    },
+    {
+      "case": "PiperION_A50_formate_0p05M",
+      "dV0_V": 0.042,
+      "R0": 0.8927,
+      "k_d_per_day": 0.01,
+      "dphi_per_100d": 0.05,
+      "cycles_to_dV_gt_0p15V": null,
+      "cycles_to_R_lt_0p85": 736
+    },
+    {
+      "case": "PiperION_A50_formate_0p05M",
+      "dV0_V": 0.042,
+      "R0": 0.8927,
+      "k_d_per_day": 0.01,
+      "dphi_per_100d": 0.1,
+      "cycles_to_dV_gt_0p15V": null,
+      "cycles_to_R_lt_0p85": 366
+    },
+    {
+      "case": "PiperION_A50_formate_0p05M",
+      "dV0_V": 0.042,
+      "R0": 0.8927,
+      "k_d_per_day": 0.03,
+      "dphi_per_100d": 0.0,
+      "cycles_to_dV_gt_0p15V": null,
+      "cycles_to_R_lt_0p85": null
+    },
+    {
+      "case": "PiperION_A50_formate_0p05M",
+      "dV0_V": 0.042,
+      "R0": 0.8927,
+      "k_d_per_day": 0.03,
+      "dphi_per_100d": 0.05,
+      "cycles_to_dV_gt_0p15V": null,
+      "cycles_to_R_lt_0p85": 736
+    },
+    {
+      "case": "PiperION_A50_formate_0p05M",
+      "dV0_V": 0.042,
+      "R0": 0.8927,
+      "k_d_per_day": 0.03,
+      "dphi_per_100d": 0.1,
+      "cycles_to_dV_gt_0p15V": null,
+      "cycles_to_R_lt_0p85": 368
+    },
+    {
+      "case": "HighIEC_CEM_K_formate_1p0M",
+      "dV0_V": 0.0853,
+      "R0": 0.8888,
+      "k_d_per_day": 0.001,
+      "dphi_per_100d": 0.0,
+      "cycles_to_dV_gt_0p15V": 749,
+      "cycles_to_R_lt_0p85": 203
+    },
+    {
+      "case": "HighIEC_CEM_K_formate_1p0M",
+      "dV0_V": 0.0853,
+      "R0": 0.8888,
+      "k_d_per_day": 0.001,
+      "dphi_per_100d": 0.05,
+      "cycles_to_dV_gt_0p15V": null,
+      "cycles_to_R_lt_0p85": 39
+    },
+    {
+      "case": "HighIEC_CEM_K_formate_1p0M",
+      "dV0_V": 0.0853,
+      "R0": 0.8888,
+      "k_d_per_day": 0.001,
+      "dphi_per_100d": 0.1,
+      "cycles_to_dV_gt_0p15V": null,
+      "cycles_to_R_lt_0p85": 22
+    },
+    {
+      "case": "HighIEC_CEM_K_formate_1p0M",
+      "dV0_V": 0.0853,
+      "R0": 0.8888,
+      "k_d_per_day": 0.003,
+      "dphi_per_100d": 0.0,
+      "cycles_to_dV_gt_0p15V": 250,
+      "cycles_to_R_lt_0p85": 68
+    },
+    {
+      "case": "HighIEC_CEM_K_formate_1p0M",
+      "dV0_V": 0.0853,
+      "R0": 0.8888,
+      "k_d_per_day": 0.003,
+      "dphi_per_100d": 0.05,
+      "cycles_to_dV_gt_0p15V": null,
+      "cycles_to_R_lt_0p85": 29
+    },
+    {
+      "case": "HighIEC_CEM_K_formate_1p0M",
+      "dV0_V": 0.0853,
+      "R0": 0.8888,
+      "k_d_per_day": 0.003,
+      "dphi_per_100d": 0.1,
+      "cycles_to_dV_gt_0p15V": null,
+      "cycles_to_R_lt_0p85": 18
+    },
+    {
+      "case": "HighIEC_CEM_K_formate_1p0M",
+      "dV0_V": 0.0853,
+      "R0": 0.8888,
+      "k_d_per_day": 0.01,
+      "dphi_per_100d": 0.0,
+      "cycles_to_dV_gt_0p15V": 75,
+      "cycles_to_R_lt_0p85": 21
+    },
+    {
+      "case": "HighIEC_CEM_K_formate_1p0M",
+      "dV0_V": 0.0853,
+      "R0": 0.8888,
+      "k_d_per_day": 0.01,
+      "dphi_per_100d": 0.05,
+      "cycles_to_dV_gt_0p15V": null,
+      "cycles_to_R_lt_0p85": 15
+    },
+    {
+      "case": "HighIEC_CEM_K_formate_1p0M",
+      "dV0_V": 0.0853,
+      "R0": 0.8888,
+      "k_d_per_day": 0.01,
+      "dphi_per_100d": 0.1,
+      "cycles_to_dV_gt_0p15V": null,
+      "cycles_to_R_lt_0p85": 11
+    },
+    {
+      "case": "HighIEC_CEM_K_formate_1p0M",
+      "dV0_V": 0.0853,
+      "R0": 0.8888,
+      "k_d_per_day": 0.03,
+      "dphi_per_100d": 0.0,
+      "cycles_to_dV_gt_0p15V": 25,
+      "cycles_to_R_lt_0p85": 7
+    },
+    {
+      "case": "HighIEC_CEM_K_formate_1p0M",
+      "dV0_V": 0.0853,
+      "R0": 0.8888,
+      "k_d_per_day": 0.03,
+      "dphi_per_100d": 0.05,
+      "cycles_to_dV_gt_0p15V": 30,
+      "cycles_to_R_lt_0p85": 6
+    },
+    {
+      "case": "HighIEC_CEM_K_formate_1p0M",
+      "dV0_V": 0.0853,
+      "R0": 0.8888,
+      "k_d_per_day": 0.03,
+      "dphi_per_100d": 0.1,
+      "cycles_to_dV_gt_0p15V": 39,
+      "cycles_to_R_lt_0p85": 6
+    }
+  ]
+}

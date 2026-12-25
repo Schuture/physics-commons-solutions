@@ -1,0 +1,90 @@
+{
+  "id": "PC-012741",
+  "title": "Product-retaining ion-conducting membranes for intermittently driven solar fuels",
+  "verdict": "partial",
+  "claim": "Constructed and solved a transient 1D coupled Nernst-Planck-Donnan-Manning + electro-osmotic advection + Yasuda/Mackie-Meares free-volume + acid-base speciation + bilayer FB-BPM interfacial-trap PDE model (Scharfetter-Gummel BE/TR-BDF2 + exact matrix-exponential Floquet PSS) across CEM, AEM, neutral PEGDA, and FB-BPM under periodic/diurnal solar-fuel cycling, deriving five exact analytical criteria: (1) Universal migration Peclet Pe_mig = -z*F*dV_ohm/(RT) for anions at pH >> pKa (rel err <= 2.71e-7 at pH 11); (2) Master selectivity bound S_i = sigma_m/P_i (phi_w and f_eff cancel identically for anions at pH >> pKa, leaving S_A^CEM ~ c_fix^2/(Gamma^2 c_ext) * (D0_ct f_M,ct)/(D0_A f_M,co) and S_A^AEM ~ c_ext * (D0_carrier f_M,carrier)/(D0_A f_M,A), independent of c_fix; pure-diffusion g=1 baseline requires S_req = 6.43e10-3.86e11 S*s/m^3 at dV<=0.10 V, R>=0.90, 1 M, FE=60%, D=0.5, rising 2.49x for formate at dV=0.10 V without opposing drag); (3) Strict Jensen penalty of intermittency at fixed daily charge (exact g''>0 on R with g''(+-40)=1.614e-16 endpoint value; QS ratio up to 33.54x at Pe_avg=-6, D=0.5; Nafion 117 EtOH 99.6% dark loss, X_cyc=11.8% vs ~0.0% steady 1-sun; MeOH 81.9% dark loss, cloud>half-sine>square>cont); (4) Exact nocturnal Reciprocal Theorem (FB-BPM PDE match <= 3.21e-13); (5) Asymmetric FB-BPM J1/J2 design (L_A/L_C=0.25, k_hA/k_hC=4 cuts w_J 0.473->0.053 EtOH and 0.184->0.014 formate, reverses superficial Darcy velocity v_net to -0.956 um/s toward cathode at 0.115x diffusion, and reduces normalized blistering pressure dP_J/dP_sym to 0.188). Aging envelopes reveal 'silent retention collapse' in high-IEC CEMs (retention breaks 3.7x earlier than voltage; swelling creep masks the voltage fault).",
+  "still_open": "Ab-initio chemical polymer degradation kinetics (e.g., alkaline Hofmann elimination, radical attack), cyclic mechanical delamination fatigue of FB-BPM junctions under oscillating dP_J(t), full non-ideal Maxwell-Stefan off-diagonal cross-diffusivities for multicomponent product mixtures, external mass-transfer boundary layers, diurnal ambient-temperature swings, continuous cathode condensate-sweep coupling in FB-BPM MEAs, and direct experimental validation over repeated on/off current cycles (PC-012741 entry point).",
+  "closest_prior_result": "PMC12811668 (Angew. Chem. Int. Ed. 2026, 10.1002/anie.202517470) compares AEM, CEM, and FB-BPM at fixed current (100-200 mA/cm^2); PMC9862150 (Membranes 2023) and PMC8433790 (Polymers 2021) measure steady single- and co-permeation in PEGDA-PEGMA, PEGDA-APTA, and Selemion AMVN; PMC9453797 (ACS Omega 2022) evaluates Manning-Donnan vs dielectric saturation; fenrg.2024.1483914 (Front. Energy Res. 2024) outlines diurnal cycling challenges without quantitative membrane transport laws. New here: transient periodic/diurnal coupled PDE framework, five exact analytical criteria (Pe_mig, S_i with exact phi_w cancellation, strict Jensen penalty, Reciprocal Theorem, FB-BPM J1/J2 asymmetry), zero-fit validation across PMC8433790/PMC9453797/PMC12811668, polymer-structure Pareto frontiers, and 'silent retention collapse' aging sensitivity.",
+  "searches": [
+    "Opened full text: PMC12811668 (10.1002/anie.202517470), PMC9862150 (10.3390/membranes13010017), PMC8433790 (10.3390/polym13172885), PMC9610993 (10.3390/membranes12100942), PMC9453797 (10.1021/acsomega.2c02258), PMC11857237 (10.3390/membranes15020055), Front. Energy Res. 2024 (10.3389/fenrg.2024.1483914)",
+    "Indexed metadata checked (not opened in full; not used for fitting): 10.1016/j.jcou.2026.103418, 10.1021/acs.chemmater.6c03123, 10.1149/1945-7111/ae9b74, 10.1039/d6ey00012f, 10.1002/cssc.202501583, 10.1002/pol.20200771",
+    "Web & PMC E-utilities searches through late 2026 for intermittent/diurnal CO2RR ion-exchange membrane crossover, electro-osmotic drag, Manning/Mackie-Meares, Nafion/Sustainion/PiperION/Fumasep parameters"
+  ],
+  "verification": "Independently verified by hfo2 (isolated repro of run_experiments.py in 170.4 s on 1 core gave EXACT MATCH across exp1..exp6). Checked full texts of PMC8433790, PMC9453797, and PMC12811668 plus late-2026 literature. Independently verified Manning 1-A/3 (0.865574), (e*xi)^-1 plateau (4.49e-8 at X=1e8), Jensen g'\\>0 (50-digit Decimal), QS ratio 33.53820541421789 (16 digits), phi_w-cancellation in S_A^CEM/S_A^AEM, exp2-5 results, and +1 finer convergence (TR-BDF2 Nt=6400: 3.112e-11, 4.01x drop, mass err 1.76e-13; SG N=400 vs 800: 2.19e-10). All 5 initial audit issues (verdict/schema, spurious 1/phi_w, minor A12/tau_D numbers, theorem qualifiers, J2 Darcy/FB-BPM trapped-gap notes) were fixed and re-checked. Verdict=partial confirmed.",
+  "weakest_step": "The 1D isothermal batch FB-BPM benchmark overpredicts 1 h crossover (EtOH 18.9-19.5% vs <10% lit.; OAc- 51.1-53.4%) and underpredicts trapped interfacial inventory (1.6-3.3% EtOH and 6.2-9.3% OAc- in mem+J vs ~20% FE deficit hypothesized in PMC12811668) because continuous cathode condensate sweep (69 uL/h), denser CEL selectivity, and interfacial blister geometry are unmodeled; secondary caveats are phenomenological degradation rates (k_d, dphi/100d), continuum dielectric-screening approximation for co-transport, and zero-fit mm_eff conductivity MRE of 30.6%.",
+  "key_results": {
+    "validation_PMC8433790_mm_eff_MRE": 0.3063,
+    "validation_PMC8433790_mm_strict_MRE": 0.55,
+    "validation_PMC8433790_phi_w_max_abs_err": 0.0042,
+    "validation_Manning_PMC9453797_limit_rel_err": 4.49e-08,
+    "validation_Manning1969_crit_factor": 0.865582,
+    "validation_PMC12811668_1h_EtOH_crossover_pct": {
+      "Sustainion_AEM_model": 86.73,
+      "PiperION_AEM_model": 73.53,
+      "AEM_lit": "80-90%",
+      "Nafion212_CEM_model": 18.36,
+      "CEM_lit": "25%",
+      "FB_BPM_50_50_model_deltaJ10um": 19.46,
+      "FB_BPM_50_50_model_trapped_mem_plus_J_pct": 1.62,
+      "FB_BPM_50_50_model_deltaJ50um_trapped_pct": 3.28,
+      "FB_BPM_lit": "<10% (~20% trapped)",
+      "FB_BPM_ASR_model_ohm_cm2": 1.025,
+      "FB_BPM_ASR_lit_ohm_cm2": 1.5
+    },
+    "theorem_Pe_mig_max_rel_err_pH11": 2.71e-07,
+    "theorem_Jensen_gpp_endpoint_pm40": 1.614e-16,
+    "theorem_Jensen_QS_ratio_D0p5_Pe_m6": 33.5382,
+    "theorem_reciprocal_FB_BPM_max_rel_err": 3.21e-13,
+    "diurnal_Nafion117_K_MeOH_X_cyc_FE60": 0.2208,
+    "diurnal_Nafion117_K_MeOH_dark_share": 0.819,
+    "diurnal_Nafion117_K_EtOH_X_cyc_FE60": 0.118,
+    "diurnal_Nafion117_K_EtOH_dark_share": 0.996,
+    "waveform_Nafion117_K_MeOH_ratios_vs_cont": {
+      "square": 1.222,
+      "rev_night_m5pct": 1.286,
+      "halfsine": 1.296,
+      "cloud": 1.414
+    },
+    "diurnal_pH_swing_Nafion212_formate_pHn3_ratio": 1.657,
+    "FB_BPM_20_80_wJ_EtOH": 0.053,
+    "FB_BPM_20_80_wJ_formate": 0.014,
+    "FB_BPM_J2_kh4_20_80_v_net_darcy_um_s": -0.956,
+    "FB_BPM_J2_kh4_20_80_dP_over_sym": 0.188,
+    "FB_BPM_J2_kh4_20_80_J_over_diff": 0.115,
+    "master_selectivity_S_req_g1_baseline_dV0p10V_R0p90_1M_FE60_D0p5_Ss_m3": {
+      "formate_g1_baseline": 64320000000.0,
+      "MeOH_g1_baseline": 193000000000.0,
+      "acetate_g1_baseline": 257300000000.0,
+      "EtOH_g1_baseline": 385900000000.0
+    },
+    "convergence": {
+      "spatial_SG_N400_vs_N800_rel_err": 2.19e-10,
+      "temporal_BE_Nt3200_rel_err": 2.523e-07,
+      "temporal_BE_final_order": 1.016,
+      "temporal_TRBDF2_Nt3200_rel_err": 1.248e-10,
+      "temporal_TRBDF2_final_order": 2.001,
+      "max_mass_balance_rel_err": 4.72e-12
+    }
+  },
+  "artifacts": [
+    "submission/PC-012741/solution.md",
+    "submission/PC-012741/membrane_params.py",
+    "submission/PC-012741/pde_solver.py",
+    "submission/PC-012741/analytic_theory.py",
+    "submission/PC-012741/run_experiments.py",
+    "submission/PC-012741/make_figures.py",
+    "submission/PC-012741/data/exp1_validation.json",
+    "submission/PC-012741/data/exp2_diurnal_regimes.json",
+    "submission/PC-012741/data/exp3_speciation_cotransport.json",
+    "submission/PC-012741/data/exp4_fb_bpm_cycling.json",
+    "submission/PC-012741/data/exp5_pareto_aging.json",
+    "submission/PC-012741/data/exp6_convergence.json",
+    "submission/PC-012741/figures/fig1_validation.png",
+    "submission/PC-012741/figures/fig2_diurnal_regimes.png",
+    "submission/PC-012741/figures/fig3_speciation_cotransport.png",
+    "submission/PC-012741/figures/fig4_fb_bpm.png",
+    "submission/PC-012741/figures/fig5_pareto_aging.png",
+    "submission/PC-012741/figures/fig6_convergence.png"
+  ],
+  "repro_cmd": "OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 NUMEXPR_NUM_THREADS=1 TMPDIR=.tmp python3 submission/PC-012741/run_experiments.py && python3 submission/PC-012741/make_figures.py"
+}
