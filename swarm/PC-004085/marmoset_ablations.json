@@ -1,0 +1,1541 @@
+{
+  "meta": {
+    "animal": "marmoset",
+    "fps": 85.0,
+    "n_eval_cells": 45,
+    "grid_sz": 6,
+    "L": 8
+  },
+  "ablation_1_reg_check": [
+    {
+      "reg_frac": 1e-05,
+      "val_I_xf_bits_K8": {
+        "past_pca": 4.1677,
+        "mse_rrr": 5.7571,
+        "gaussian_pib": 5.6323
+      },
+      "val_mse_r2_K8": {
+        "past_pca": 0.5571,
+        "mse_rrr": 0.6097,
+        "gaussian_pib": 0.5845
+      },
+      "sta_energy_K8": {
+        "past_pca": 0.2009,
+        "mse_rrr": 0.0223,
+        "gaussian_pib": 0.0183
+      }
+    },
+    {
+      "reg_frac": 0.0001,
+      "val_I_xf_bits_K8": {
+        "past_pca": 4.1677,
+        "mse_rrr": 5.7574,
+        "gaussian_pib": 5.6333
+      },
+      "val_mse_r2_K8": {
+        "past_pca": 0.5571,
+        "mse_rrr": 0.6097,
+        "gaussian_pib": 0.5847
+      },
+      "sta_energy_K8": {
+        "past_pca": 0.2009,
+        "mse_rrr": 0.0224,
+        "gaussian_pib": 0.0183
+      }
+    },
+    {
+      "reg_frac": 0.001,
+      "val_I_xf_bits_K8": {
+        "past_pca": 4.1677,
+        "mse_rrr": 5.7599,
+        "gaussian_pib": 5.6432
+      },
+      "val_mse_r2_K8": {
+        "past_pca": 0.5571,
+        "mse_rrr": 0.6098,
+        "gaussian_pib": 0.5862
+      },
+      "sta_energy_K8": {
+        "past_pca": 0.2009,
+        "mse_rrr": 0.0229,
+        "gaussian_pib": 0.0188
+      }
+    },
+    {
+      "reg_frac": 0.01,
+      "val_I_xf_bits_K8": {
+        "past_pca": 4.1677,
+        "mse_rrr": 5.7726,
+        "gaussian_pib": 5.7023
+      },
+      "val_mse_r2_K8": {
+        "past_pca": 0.5571,
+        "mse_rrr": 0.6102,
+        "gaussian_pib": 0.5962
+      },
+      "sta_energy_K8": {
+        "past_pca": 0.2009,
+        "mse_rrr": 0.0266,
+        "gaussian_pib": 0.0224
+      }
+    },
+    {
+      "reg_frac": 0.1,
+      "val_I_xf_bits_K8": {
+        "past_pca": 4.1677,
+        "mse_rrr": 5.7362,
+        "gaussian_pib": 5.7338
+      },
+      "val_mse_r2_K8": {
+        "past_pca": 0.5571,
+        "mse_rrr": 0.6095,
+        "gaussian_pib": 0.6075
+      },
+      "sta_energy_K8": {
+        "past_pca": 0.2009,
+        "mse_rrr": 0.045,
+        "gaussian_pib": 0.0424
+      }
+    }
+  ],
+  "ablation_2_photoreceptor_noise": [
+    {
+      "sigma_n": 0.0,
+      "sta_energy_K8": {
+        "past_pca": 0.2077,
+        "mse_rrr": 0.0229,
+        "gaussian_pib": 0.0196
+      },
+      "filter_props_K8": {
+        "past_pca": {
+          "k_centroid": 0.2321,
+          "biphasic_idx": 0.0798,
+          "recency_idx": 0.5008,
+          "dynamic_power_frac": 0.1147
+        },
+        "mse_rrr": {
+          "k_centroid": 0.3569,
+          "biphasic_idx": 0.1636,
+          "recency_idx": 0.9177,
+          "dynamic_power_frac": 0.8612
+        },
+        "gaussian_pib": {
+          "k_centroid": 0.445,
+          "biphasic_idx": 0.1005,
+          "recency_idx": 0.9291,
+          "dynamic_power_frac": 0.8366
+        }
+      },
+      "cc_norm_ln_K8": {
+        "past_pca": {
+          "mean": 0.5693,
+          "sem": 0.0331,
+          "by_type": {
+            "OFF midget": 0.702,
+            "OFF parasol": 0.5635,
+            "unclassified": 0.4893,
+            "ON midget": 0.3776,
+            "ON parasol": 0.5592
+          }
+        },
+        "mse_rrr": {
+          "mean": 0.4195,
+          "sem": 0.0366,
+          "by_type": {
+            "OFF midget": 0.6501,
+            "OFF parasol": 0.237,
+            "unclassified": 0.3281,
+            "ON midget": 0.3428,
+            "ON parasol": 0.1894
+          }
+        },
+        "gaussian_pib": {
+          "mean": 0.4029,
+          "sem": 0.0372,
+          "by_type": {
+            "OFF midget": 0.6423,
+            "OFF parasol": 0.2207,
+            "unclassified": 0.2648,
+            "ON midget": 0.3162,
+            "ON parasol": 0.2018
+          }
+        }
+      }
+    },
+    {
+      "sigma_n": 0.1,
+      "sta_energy_K8": {
+        "past_pca": 0.2077,
+        "mse_rrr": 0.0264,
+        "gaussian_pib": 0.0225
+      },
+      "filter_props_K8": {
+        "past_pca": {
+          "k_centroid": 0.2321,
+          "biphasic_idx": 0.0798,
+          "recency_idx": 0.5008,
+          "dynamic_power_frac": 0.1147
+        },
+        "mse_rrr": {
+          "k_centroid": 0.3191,
+          "biphasic_idx": 0.1352,
+          "recency_idx": 0.9372,
+          "dynamic_power_frac": 0.8366
+        },
+        "gaussian_pib": {
+          "k_centroid": 0.3974,
+          "biphasic_idx": 0.1019,
+          "recency_idx": 0.94,
+          "dynamic_power_frac": 0.8089
+        }
+      },
+      "cc_norm_ln_K8": {
+        "past_pca": {
+          "mean": 0.5693,
+          "sem": 0.0331,
+          "by_type": {
+            "OFF midget": 0.702,
+            "OFF parasol": 0.5635,
+            "unclassified": 0.4893,
+            "ON midget": 0.3776,
+            "ON parasol": 0.5592
+          }
+        },
+        "mse_rrr": {
+          "mean": 0.42,
+          "sem": 0.0367,
+          "by_type": {
+            "OFF midget": 0.6512,
+            "OFF parasol": 0.2373,
+            "unclassified": 0.3272,
+            "ON midget": 0.3433,
+            "ON parasol": 0.1893
+          }
+        },
+        "gaussian_pib": {
+          "mean": 0.4049,
+          "sem": 0.037,
+          "by_type": {
+            "OFF midget": 0.6406,
+            "OFF parasol": 0.2247,
+            "unclassified": 0.2738,
+            "ON midget": 0.3214,
+            "ON parasol": 0.1993
+          }
+        }
+      }
+    },
+    {
+      "sigma_n": 0.3,
+      "sta_energy_K8": {
+        "past_pca": 0.2077,
+        "mse_rrr": 0.0425,
+        "gaussian_pib": 0.0372
+      },
+      "filter_props_K8": {
+        "past_pca": {
+          "k_centroid": 0.2321,
+          "biphasic_idx": 0.0798,
+          "recency_idx": 0.5008,
+          "dynamic_power_frac": 0.1147
+        },
+        "mse_rrr": {
+          "k_centroid": 0.2838,
+          "biphasic_idx": 0.087,
+          "recency_idx": 0.9433,
+          "dynamic_power_frac": 0.7512
+        },
+        "gaussian_pib": {
+          "k_centroid": 0.3262,
+          "biphasic_idx": 0.0947,
+          "recency_idx": 0.9381,
+          "dynamic_power_frac": 0.7215
+        }
+      },
+      "cc_norm_ln_K8": {
+        "past_pca": {
+          "mean": 0.5693,
+          "sem": 0.0331,
+          "by_type": {
+            "OFF midget": 0.702,
+            "OFF parasol": 0.5635,
+            "unclassified": 0.4893,
+            "ON midget": 0.3776,
+            "ON parasol": 0.5592
+          }
+        },
+        "mse_rrr": {
+          "mean": 0.4228,
+          "sem": 0.0372,
+          "by_type": {
+            "OFF midget": 0.6603,
+            "OFF parasol": 0.2371,
+            "unclassified": 0.3225,
+            "ON midget": 0.3415,
+            "ON parasol": 0.1912
+          }
+        },
+        "gaussian_pib": {
+          "mean": 0.4187,
+          "sem": 0.037,
+          "by_type": {
+            "OFF midget": 0.6559,
+            "OFF parasol": 0.2329,
+            "unclassified": 0.3175,
+            "ON midget": 0.3367,
+            "ON parasol": 0.1931
+          }
+        }
+      }
+    },
+    {
+      "sigma_n": 0.6,
+      "sta_energy_K8": {
+        "past_pca": 0.2077,
+        "mse_rrr": 0.0759,
+        "gaussian_pib": 0.0704
+      },
+      "filter_props_K8": {
+        "past_pca": {
+          "k_centroid": 0.2321,
+          "biphasic_idx": 0.0798,
+          "recency_idx": 0.5008,
+          "dynamic_power_frac": 0.1147
+        },
+        "mse_rrr": {
+          "k_centroid": 0.2783,
+          "biphasic_idx": 0.0534,
+          "recency_idx": 0.9134,
+          "dynamic_power_frac": 0.5902
+        },
+        "gaussian_pib": {
+          "k_centroid": 0.3015,
+          "biphasic_idx": 0.0462,
+          "recency_idx": 0.9064,
+          "dynamic_power_frac": 0.5674
+        }
+      },
+      "cc_norm_ln_K8": {
+        "past_pca": {
+          "mean": 0.5693,
+          "sem": 0.0331,
+          "by_type": {
+            "OFF midget": 0.702,
+            "OFF parasol": 0.5635,
+            "unclassified": 0.4893,
+            "ON midget": 0.3776,
+            "ON parasol": 0.5592
+          }
+        },
+        "mse_rrr": {
+          "mean": 0.4278,
+          "sem": 0.0383,
+          "by_type": {
+            "OFF midget": 0.6747,
+            "OFF parasol": 0.2332,
+            "unclassified": 0.324,
+            "ON midget": 0.3441,
+            "ON parasol": 0.1896
+          }
+        },
+        "gaussian_pib": {
+          "mean": 0.4264,
+          "sem": 0.0383,
+          "by_type": {
+            "OFF midget": 0.6748,
+            "OFF parasol": 0.2306,
+            "unclassified": 0.3318,
+            "ON midget": 0.3373,
+            "ON parasol": 0.1939
+          }
+        }
+      }
+    },
+    {
+      "sigma_n": 1.0,
+      "sta_energy_K8": {
+        "past_pca": 0.2077,
+        "mse_rrr": 0.1152,
+        "gaussian_pib": 0.111
+      },
+      "filter_props_K8": {
+        "past_pca": {
+          "k_centroid": 0.2321,
+          "biphasic_idx": 0.0798,
+          "recency_idx": 0.5008,
+          "dynamic_power_frac": 0.1147
+        },
+        "mse_rrr": {
+          "k_centroid": 0.2776,
+          "biphasic_idx": 0.0127,
+          "recency_idx": 0.8542,
+          "dynamic_power_frac": 0.3909
+        },
+        "gaussian_pib": {
+          "k_centroid": 0.2913,
+          "biphasic_idx": 0.0,
+          "recency_idx": 0.8484,
+          "dynamic_power_frac": 0.3778
+        }
+      },
+      "cc_norm_ln_K8": {
+        "past_pca": {
+          "mean": 0.5693,
+          "sem": 0.0331,
+          "by_type": {
+            "OFF midget": 0.702,
+            "OFF parasol": 0.5635,
+            "unclassified": 0.4893,
+            "ON midget": 0.3776,
+            "ON parasol": 0.5592
+          }
+        },
+        "mse_rrr": {
+          "mean": 0.4273,
+          "sem": 0.0398,
+          "by_type": {
+            "OFF midget": 0.6849,
+            "OFF parasol": 0.2229,
+            "unclassified": 0.3179,
+            "ON midget": 0.3432,
+            "ON parasol": 0.1755
+          }
+        },
+        "gaussian_pib": {
+          "mean": 0.4282,
+          "sem": 0.0396,
+          "by_type": {
+            "OFF midget": 0.6874,
+            "OFF parasol": 0.2216,
+            "unclassified": 0.3279,
+            "ON midget": 0.34,
+            "ON parasol": 0.1801
+          }
+        }
+      }
+    },
+    {
+      "sigma_n": 2.0,
+      "sta_energy_K8": {
+        "past_pca": 0.2077,
+        "mse_rrr": 0.1621,
+        "gaussian_pib": 0.1607
+      },
+      "filter_props_K8": {
+        "past_pca": {
+          "k_centroid": 0.2321,
+          "biphasic_idx": 0.0798,
+          "recency_idx": 0.5008,
+          "dynamic_power_frac": 0.1147
+        },
+        "mse_rrr": {
+          "k_centroid": 0.2767,
+          "biphasic_idx": 0.0,
+          "recency_idx": 0.7271,
+          "dynamic_power_frac": 0.1503
+        },
+        "gaussian_pib": {
+          "k_centroid": 0.2823,
+          "biphasic_idx": 0.0,
+          "recency_idx": 0.7243,
+          "dynamic_power_frac": 0.1463
+        }
+      },
+      "cc_norm_ln_K8": {
+        "past_pca": {
+          "mean": 0.5693,
+          "sem": 0.0331,
+          "by_type": {
+            "OFF midget": 0.702,
+            "OFF parasol": 0.5635,
+            "unclassified": 0.4893,
+            "ON midget": 0.3776,
+            "ON parasol": 0.5592
+          }
+        },
+        "mse_rrr": {
+          "mean": 0.4198,
+          "sem": 0.042,
+          "by_type": {
+            "OFF midget": 0.6946,
+            "OFF parasol": 0.1891,
+            "unclassified": 0.3114,
+            "ON midget": 0.3376,
+            "ON parasol": 0.1672
+          }
+        },
+        "gaussian_pib": {
+          "mean": 0.421,
+          "sem": 0.042,
+          "by_type": {
+            "OFF midget": 0.6977,
+            "OFF parasol": 0.1886,
+            "unclassified": 0.3156,
+            "ON midget": 0.3363,
+            "ON parasol": 0.1705
+          }
+        }
+      }
+    }
+  ],
+  "ablation_3_optimal_readout_lag": [
+    {
+      "lag_shift_frames": 0,
+      "lag_shift_ms": 0.0,
+      "sigma_n_0": {
+        "past_pca": {
+          "mean": 0.5693,
+          "sem": 0.0331,
+          "by_type": {
+            "OFF midget": 0.702,
+            "OFF parasol": 0.5635,
+            "unclassified": 0.4893,
+            "ON midget": 0.3776,
+            "ON parasol": 0.5592
+          }
+        },
+        "mse_rrr": {
+          "mean": 0.4195,
+          "sem": 0.0366,
+          "by_type": {
+            "OFF midget": 0.6501,
+            "OFF parasol": 0.237,
+            "unclassified": 0.3281,
+            "ON midget": 0.3428,
+            "ON parasol": 0.1894
+          }
+        },
+        "gaussian_pib": {
+          "mean": 0.4029,
+          "sem": 0.0372,
+          "by_type": {
+            "OFF midget": 0.6423,
+            "OFF parasol": 0.2207,
+            "unclassified": 0.2648,
+            "ON midget": 0.3162,
+            "ON parasol": 0.2018
+          }
+        }
+      },
+      "sigma_n_1": {
+        "past_pca": {
+          "mean": 0.5693,
+          "sem": 0.0331,
+          "by_type": {
+            "OFF midget": 0.702,
+            "OFF parasol": 0.5635,
+            "unclassified": 0.4893,
+            "ON midget": 0.3776,
+            "ON parasol": 0.5592
+          }
+        },
+        "mse_rrr": {
+          "mean": 0.4273,
+          "sem": 0.0398,
+          "by_type": {
+            "OFF midget": 0.6849,
+            "OFF parasol": 0.2229,
+            "unclassified": 0.3179,
+            "ON midget": 0.3432,
+            "ON parasol": 0.1755
+          }
+        },
+        "gaussian_pib": {
+          "mean": 0.4282,
+          "sem": 0.0396,
+          "by_type": {
+            "OFF midget": 0.6874,
+            "OFF parasol": 0.2216,
+            "unclassified": 0.3279,
+            "ON midget": 0.34,
+            "ON parasol": 0.1801
+          }
+        }
+      }
+    },
+    {
+      "lag_shift_frames": 1,
+      "lag_shift_ms": 11.8,
+      "sigma_n_0": {
+        "past_pca": {
+          "mean": 0.5981,
+          "sem": 0.0319,
+          "by_type": {
+            "OFF midget": 0.7007,
+            "OFF parasol": 0.5966,
+            "unclassified": 0.5383,
+            "ON midget": 0.4192,
+            "ON parasol": 0.6795
+          }
+        },
+        "mse_rrr": {
+          "mean": 0.4366,
+          "sem": 0.0381,
+          "by_type": {
+            "OFF midget": 0.6761,
+            "OFF parasol": 0.2465,
+            "unclassified": 0.3256,
+            "ON midget": 0.361,
+            "ON parasol": 0.2038
+          }
+        },
+        "gaussian_pib": {
+          "mean": 0.4162,
+          "sem": 0.0384,
+          "by_type": {
+            "OFF midget": 0.6623,
+            "OFF parasol": 0.2278,
+            "unclassified": 0.2717,
+            "ON midget": 0.3272,
+            "ON parasol": 0.217
+          }
+        }
+      },
+      "sigma_n_1": {
+        "past_pca": {
+          "mean": 0.5981,
+          "sem": 0.0319,
+          "by_type": {
+            "OFF midget": 0.7007,
+            "OFF parasol": 0.5966,
+            "unclassified": 0.5383,
+            "ON midget": 0.4192,
+            "ON parasol": 0.6795
+          }
+        },
+        "mse_rrr": {
+          "mean": 0.4312,
+          "sem": 0.0413,
+          "by_type": {
+            "OFF midget": 0.6997,
+            "OFF parasol": 0.2104,
+            "unclassified": 0.3158,
+            "ON midget": 0.3468,
+            "ON parasol": 0.1891
+          }
+        },
+        "gaussian_pib": {
+          "mean": 0.4319,
+          "sem": 0.0408,
+          "by_type": {
+            "OFF midget": 0.6993,
+            "OFF parasol": 0.2108,
+            "unclassified": 0.3254,
+            "ON midget": 0.347,
+            "ON parasol": 0.1907
+          }
+        }
+      }
+    },
+    {
+      "lag_shift_frames": 2,
+      "lag_shift_ms": 23.5,
+      "sigma_n_0": {
+        "past_pca": {
+          "mean": 0.6073,
+          "sem": 0.0274,
+          "by_type": {
+            "OFF midget": 0.7028,
+            "OFF parasol": 0.5908,
+            "unclassified": 0.5512,
+            "ON midget": 0.4559,
+            "ON parasol": 0.6935
+          }
+        },
+        "mse_rrr": {
+          "mean": 0.4466,
+          "sem": 0.0401,
+          "by_type": {
+            "OFF midget": 0.6937,
+            "OFF parasol": 0.2401,
+            "unclassified": 0.3358,
+            "ON midget": 0.3777,
+            "ON parasol": 0.2127
+          }
+        },
+        "gaussian_pib": {
+          "mean": 0.4315,
+          "sem": 0.0399,
+          "by_type": {
+            "OFF midget": 0.687,
+            "OFF parasol": 0.2337,
+            "unclassified": 0.286,
+            "ON midget": 0.3412,
+            "ON parasol": 0.2209
+          }
+        }
+      },
+      "sigma_n_1": {
+        "past_pca": {
+          "mean": 0.6073,
+          "sem": 0.0274,
+          "by_type": {
+            "OFF midget": 0.7028,
+            "OFF parasol": 0.5908,
+            "unclassified": 0.5512,
+            "ON midget": 0.4559,
+            "ON parasol": 0.6935
+          }
+        },
+        "mse_rrr": {
+          "mean": 0.4215,
+          "sem": 0.0429,
+          "by_type": {
+            "OFF midget": 0.7033,
+            "OFF parasol": 0.1751,
+            "unclassified": 0.3062,
+            "ON midget": 0.3466,
+            "ON parasol": 0.1753
+          }
+        },
+        "gaussian_pib": {
+          "mean": 0.422,
+          "sem": 0.0427,
+          "by_type": {
+            "OFF midget": 0.7053,
+            "OFF parasol": 0.1764,
+            "unclassified": 0.3179,
+            "ON midget": 0.3405,
+            "ON parasol": 0.1754
+          }
+        }
+      }
+    },
+    {
+      "lag_shift_frames": 3,
+      "lag_shift_ms": 35.3,
+      "sigma_n_0": {
+        "past_pca": {
+          "mean": 0.5735,
+          "sem": 0.0251,
+          "by_type": {
+            "OFF midget": 0.6848,
+            "OFF parasol": 0.4621,
+            "unclassified": 0.5136,
+            "ON midget": 0.5324,
+            "ON parasol": 0.5859
+          }
+        },
+        "mse_rrr": {
+          "mean": 0.4288,
+          "sem": 0.043,
+          "by_type": {
+            "OFF midget": 0.6962,
+            "OFF parasol": 0.1773,
+            "unclassified": 0.3247,
+            "ON midget": 0.3819,
+            "ON parasol": 0.1799
+          }
+        },
+        "gaussian_pib": {
+          "mean": 0.4144,
+          "sem": 0.0421,
+          "by_type": {
+            "OFF midget": 0.6868,
+            "OFF parasol": 0.1723,
+            "unclassified": 0.29,
+            "ON midget": 0.35,
+            "ON parasol": 0.1794
+          }
+        }
+      },
+      "sigma_n_1": {
+        "past_pca": {
+          "mean": 0.5735,
+          "sem": 0.0251,
+          "by_type": {
+            "OFF midget": 0.6848,
+            "OFF parasol": 0.4621,
+            "unclassified": 0.5136,
+            "ON midget": 0.5324,
+            "ON parasol": 0.5859
+          }
+        },
+        "mse_rrr": {
+          "mean": 0.3918,
+          "sem": 0.0451,
+          "by_type": {
+            "OFF midget": 0.6928,
+            "OFF parasol": 0.1113,
+            "unclassified": 0.2844,
+            "ON midget": 0.3293,
+            "ON parasol": 0.1242
+          }
+        },
+        "gaussian_pib": {
+          "mean": 0.3943,
+          "sem": 0.045,
+          "by_type": {
+            "OFF midget": 0.6971,
+            "OFF parasol": 0.1143,
+            "unclassified": 0.2929,
+            "ON midget": 0.3272,
+            "ON parasol": 0.1237
+          }
+        }
+      }
+    },
+    {
+      "lag_shift_frames": 4,
+      "lag_shift_ms": 47.1,
+      "sigma_n_0": {
+        "past_pca": {
+          "mean": 0.5146,
+          "sem": 0.0276,
+          "by_type": {
+            "OFF midget": 0.6622,
+            "OFF parasol": 0.3433,
+            "unclassified": 0.4354,
+            "ON midget": 0.535,
+            "ON parasol": 0.3748
+          }
+        },
+        "mse_rrr": {
+          "mean": 0.3961,
+          "sem": 0.045,
+          "by_type": {
+            "OFF midget": 0.6846,
+            "OFF parasol": 0.1073,
+            "unclassified": 0.3016,
+            "ON midget": 0.3663,
+            "ON parasol": 0.1094
+          }
+        },
+        "gaussian_pib": {
+          "mean": 0.3839,
+          "sem": 0.0437,
+          "by_type": {
+            "OFF midget": 0.6739,
+            "OFF parasol": 0.1061,
+            "unclassified": 0.2718,
+            "ON midget": 0.3378,
+            "ON parasol": 0.1171
+          }
+        }
+      },
+      "sigma_n_1": {
+        "past_pca": {
+          "mean": 0.5146,
+          "sem": 0.0276,
+          "by_type": {
+            "OFF midget": 0.6622,
+            "OFF parasol": 0.3433,
+            "unclassified": 0.4354,
+            "ON midget": 0.535,
+            "ON parasol": 0.3748
+          }
+        },
+        "mse_rrr": {
+          "mean": 0.353,
+          "sem": 0.0468,
+          "by_type": {
+            "OFF midget": 0.6683,
+            "OFF parasol": 0.0541,
+            "unclassified": 0.2408,
+            "ON midget": 0.3019,
+            "ON parasol": 0.0449
+          }
+        },
+        "gaussian_pib": {
+          "mean": 0.3553,
+          "sem": 0.0465,
+          "by_type": {
+            "OFF midget": 0.6696,
+            "OFF parasol": 0.0567,
+            "unclassified": 0.2562,
+            "ON midget": 0.3024,
+            "ON parasol": 0.0441
+          }
+        }
+      }
+    }
+  ],
+  "ablation_4_horizon_with_noise_06": [
+    {
+      "dt_frames": 1,
+      "dt_ms": 11.8,
+      "sta_energy_K8": {
+        "past_pca": 0.2077,
+        "mse_rrr": 0.0789,
+        "gaussian_pib": 0.0808
+      },
+      "filter_props_pib": {
+        "k_centroid": 0.2913,
+        "biphasic_idx": 0.0,
+        "recency_idx": 0.9066,
+        "dynamic_power_frac": 0.507
+      },
+      "filter_props_rrr": {
+        "k_centroid": 0.2763,
+        "biphasic_idx": 0.006,
+        "recency_idx": 0.9103,
+        "dynamic_power_frac": 0.5161
+      },
+      "cc_norm_lag0": {
+        "past_pca": {
+          "mean": 0.5693,
+          "sem": 0.0331,
+          "by_type": {
+            "OFF midget": 0.702,
+            "OFF parasol": 0.5635,
+            "unclassified": 0.4893,
+            "ON midget": 0.3776,
+            "ON parasol": 0.5592
+          }
+        },
+        "mse_rrr": {
+          "mean": 0.425,
+          "sem": 0.0394,
+          "by_type": {
+            "OFF midget": 0.6789,
+            "OFF parasol": 0.2254,
+            "unclassified": 0.3098,
+            "ON midget": 0.3445,
+            "ON parasol": 0.1682
+          }
+        },
+        "gaussian_pib": {
+          "mean": 0.4268,
+          "sem": 0.0391,
+          "by_type": {
+            "OFF midget": 0.681,
+            "OFF parasol": 0.2233,
+            "unclassified": 0.3163,
+            "ON midget": 0.3469,
+            "ON parasol": 0.1775
+          }
+        }
+      },
+      "cc_norm_lag3": {
+        "past_pca": {
+          "mean": 0.5735,
+          "sem": 0.0251,
+          "by_type": {
+            "OFF midget": 0.6848,
+            "OFF parasol": 0.4621,
+            "unclassified": 0.5136,
+            "ON midget": 0.5324,
+            "ON parasol": 0.5859
+          }
+        },
+        "mse_rrr": {
+          "mean": 0.4015,
+          "sem": 0.0444,
+          "by_type": {
+            "OFF midget": 0.6942,
+            "OFF parasol": 0.129,
+            "unclassified": 0.294,
+            "ON midget": 0.3368,
+            "ON parasol": 0.1553
+          }
+        },
+        "gaussian_pib": {
+          "mean": 0.4042,
+          "sem": 0.0443,
+          "by_type": {
+            "OFF midget": 0.6989,
+            "OFF parasol": 0.1298,
+            "unclassified": 0.2953,
+            "ON midget": 0.3389,
+            "ON parasol": 0.158
+          }
+        }
+      }
+    },
+    {
+      "dt_frames": 6,
+      "dt_ms": 70.6,
+      "sta_energy_K8": {
+        "past_pca": 0.2077,
+        "mse_rrr": 0.0759,
+        "gaussian_pib": 0.0704
+      },
+      "filter_props_pib": {
+        "k_centroid": 0.3015,
+        "biphasic_idx": 0.0462,
+        "recency_idx": 0.9064,
+        "dynamic_power_frac": 0.5674
+      },
+      "filter_props_rrr": {
+        "k_centroid": 0.2783,
+        "biphasic_idx": 0.0534,
+        "recency_idx": 0.9134,
+        "dynamic_power_frac": 0.5902
+      },
+      "cc_norm_lag0": {
+        "past_pca": {
+          "mean": 0.5693,
+          "sem": 0.0331,
+          "by_type": {
+            "OFF midget": 0.702,
+            "OFF parasol": 0.5635,
+            "unclassified": 0.4893,
+            "ON midget": 0.3776,
+            "ON parasol": 0.5592
+          }
+        },
+        "mse_rrr": {
+          "mean": 0.4278,
+          "sem": 0.0383,
+          "by_type": {
+            "OFF midget": 0.6747,
+            "OFF parasol": 0.2332,
+            "unclassified": 0.324,
+            "ON midget": 0.3441,
+            "ON parasol": 0.1896
+          }
+        },
+        "gaussian_pib": {
+          "mean": 0.4264,
+          "sem": 0.0383,
+          "by_type": {
+            "OFF midget": 0.6748,
+            "OFF parasol": 0.2306,
+            "unclassified": 0.3318,
+            "ON midget": 0.3373,
+            "ON parasol": 0.1939
+          }
+        }
+      },
+      "cc_norm_lag3": {
+        "past_pca": {
+          "mean": 0.5735,
+          "sem": 0.0251,
+          "by_type": {
+            "OFF midget": 0.6848,
+            "OFF parasol": 0.4621,
+            "unclassified": 0.5136,
+            "ON midget": 0.5324,
+            "ON parasol": 0.5859
+          }
+        },
+        "mse_rrr": {
+          "mean": 0.4144,
+          "sem": 0.0437,
+          "by_type": {
+            "OFF midget": 0.7,
+            "OFF parasol": 0.1413,
+            "unclassified": 0.3056,
+            "ON midget": 0.3642,
+            "ON parasol": 0.1637
+          }
+        },
+        "gaussian_pib": {
+          "mean": 0.4155,
+          "sem": 0.0433,
+          "by_type": {
+            "OFF midget": 0.7019,
+            "OFF parasol": 0.1441,
+            "unclassified": 0.3189,
+            "ON midget": 0.3592,
+            "ON parasol": 0.1626
+          }
+        }
+      }
+    },
+    {
+      "dt_frames": 12,
+      "dt_ms": 141.2,
+      "sta_energy_K8": {
+        "past_pca": 0.2077,
+        "mse_rrr": 0.0665,
+        "gaussian_pib": 0.0593
+      },
+      "filter_props_pib": {
+        "k_centroid": 0.3105,
+        "biphasic_idx": 0.0584,
+        "recency_idx": 0.9045,
+        "dynamic_power_frac": 0.6393
+      },
+      "filter_props_rrr": {
+        "k_centroid": 0.2836,
+        "biphasic_idx": 0.0993,
+        "recency_idx": 0.9109,
+        "dynamic_power_frac": 0.6733
+      },
+      "cc_norm_lag0": {
+        "past_pca": {
+          "mean": 0.5693,
+          "sem": 0.0331,
+          "by_type": {
+            "OFF midget": 0.702,
+            "OFF parasol": 0.5635,
+            "unclassified": 0.4893,
+            "ON midget": 0.3776,
+            "ON parasol": 0.5592
+          }
+        },
+        "mse_rrr": {
+          "mean": 0.4326,
+          "sem": 0.0368,
+          "by_type": {
+            "OFF midget": 0.6624,
+            "OFF parasol": 0.255,
+            "unclassified": 0.3209,
+            "ON midget": 0.3559,
+            "ON parasol": 0.208
+          }
+        },
+        "gaussian_pib": {
+          "mean": 0.433,
+          "sem": 0.0362,
+          "by_type": {
+            "OFF midget": 0.6592,
+            "OFF parasol": 0.2587,
+            "unclassified": 0.3232,
+            "ON midget": 0.3562,
+            "ON parasol": 0.2147
+          }
+        }
+      },
+      "cc_norm_lag3": {
+        "past_pca": {
+          "mean": 0.5735,
+          "sem": 0.0251,
+          "by_type": {
+            "OFF midget": 0.6848,
+            "OFF parasol": 0.4621,
+            "unclassified": 0.5136,
+            "ON midget": 0.5324,
+            "ON parasol": 0.5859
+          }
+        },
+        "mse_rrr": {
+          "mean": 0.4339,
+          "sem": 0.043,
+          "by_type": {
+            "OFF midget": 0.7077,
+            "OFF parasol": 0.1685,
+            "unclassified": 0.3167,
+            "ON midget": 0.3946,
+            "ON parasol": 0.1932
+          }
+        },
+        "gaussian_pib": {
+          "mean": 0.4367,
+          "sem": 0.042,
+          "by_type": {
+            "OFF midget": 0.7038,
+            "OFF parasol": 0.1764,
+            "unclassified": 0.3205,
+            "ON midget": 0.4,
+            "ON parasol": 0.2028
+          }
+        }
+      }
+    },
+    {
+      "dt_frames": 16,
+      "dt_ms": 188.2,
+      "sta_energy_K8": {
+        "past_pca": 0.2077,
+        "mse_rrr": 0.06,
+        "gaussian_pib": 0.0506
+      },
+      "filter_props_pib": {
+        "k_centroid": 0.3283,
+        "biphasic_idx": 0.0497,
+        "recency_idx": 0.8974,
+        "dynamic_power_frac": 0.6406
+      },
+      "filter_props_rrr": {
+        "k_centroid": 0.2919,
+        "biphasic_idx": 0.0955,
+        "recency_idx": 0.9053,
+        "dynamic_power_frac": 0.6865
+      },
+      "cc_norm_lag0": {
+        "past_pca": {
+          "mean": 0.5693,
+          "sem": 0.0331,
+          "by_type": {
+            "OFF midget": 0.702,
+            "OFF parasol": 0.5635,
+            "unclassified": 0.4893,
+            "ON midget": 0.3776,
+            "ON parasol": 0.5592
+          }
+        },
+        "mse_rrr": {
+          "mean": 0.4295,
+          "sem": 0.0366,
+          "by_type": {
+            "OFF midget": 0.66,
+            "OFF parasol": 0.2554,
+            "unclassified": 0.3331,
+            "ON midget": 0.3446,
+            "ON parasol": 0.1993
+          }
+        },
+        "gaussian_pib": {
+          "mean": 0.4228,
+          "sem": 0.0357,
+          "by_type": {
+            "OFF midget": 0.6486,
+            "OFF parasol": 0.2524,
+            "unclassified": 0.3339,
+            "ON midget": 0.3382,
+            "ON parasol": 0.1963
+          }
+        }
+      },
+      "cc_norm_lag3": {
+        "past_pca": {
+          "mean": 0.5735,
+          "sem": 0.0251,
+          "by_type": {
+            "OFF midget": 0.6848,
+            "OFF parasol": 0.4621,
+            "unclassified": 0.5136,
+            "ON midget": 0.5324,
+            "ON parasol": 0.5859
+          }
+        },
+        "mse_rrr": {
+          "mean": 0.4318,
+          "sem": 0.0427,
+          "by_type": {
+            "OFF midget": 0.7043,
+            "OFF parasol": 0.172,
+            "unclassified": 0.3169,
+            "ON midget": 0.3895,
+            "ON parasol": 0.1836
+          }
+        },
+        "gaussian_pib": {
+          "mean": 0.4318,
+          "sem": 0.0417,
+          "by_type": {
+            "OFF midget": 0.6996,
+            "OFF parasol": 0.1776,
+            "unclassified": 0.32,
+            "ON midget": 0.3916,
+            "ON parasol": 0.1764
+          }
+        }
+      }
+    },
+    {
+      "dt_frames": 24,
+      "dt_ms": 282.4,
+      "sta_energy_K8": {
+        "past_pca": 0.2077,
+        "mse_rrr": 0.0604,
+        "gaussian_pib": 0.0472
+      },
+      "filter_props_pib": {
+        "k_centroid": 0.3703,
+        "biphasic_idx": 0.0557,
+        "recency_idx": 0.8438,
+        "dynamic_power_frac": 0.5616
+      },
+      "filter_props_rrr": {
+        "k_centroid": 0.3194,
+        "biphasic_idx": 0.0998,
+        "recency_idx": 0.8582,
+        "dynamic_power_frac": 0.6453
+      },
+      "cc_norm_lag0": {
+        "past_pca": {
+          "mean": 0.5693,
+          "sem": 0.0331,
+          "by_type": {
+            "OFF midget": 0.702,
+            "OFF parasol": 0.5635,
+            "unclassified": 0.4893,
+            "ON midget": 0.3776,
+            "ON parasol": 0.5592
+          }
+        },
+        "mse_rrr": {
+          "mean": 0.4204,
+          "sem": 0.0385,
+          "by_type": {
+            "OFF midget": 0.6685,
+            "OFF parasol": 0.2248,
+            "unclassified": 0.315,
+            "ON midget": 0.3343,
+            "ON parasol": 0.1898
+          }
+        },
+        "gaussian_pib": {
+          "mean": 0.4143,
+          "sem": 0.0378,
+          "by_type": {
+            "OFF midget": 0.668,
+            "OFF parasol": 0.2222,
+            "unclassified": 0.2456,
+            "ON midget": 0.3331,
+            "ON parasol": 0.1844
+          }
+        }
+      },
+      "cc_norm_lag3": {
+        "past_pca": {
+          "mean": 0.5735,
+          "sem": 0.0251,
+          "by_type": {
+            "OFF midget": 0.6848,
+            "OFF parasol": 0.4621,
+            "unclassified": 0.5136,
+            "ON midget": 0.5324,
+            "ON parasol": 0.5859
+          }
+        },
+        "mse_rrr": {
+          "mean": 0.4117,
+          "sem": 0.044,
+          "by_type": {
+            "OFF midget": 0.7023,
+            "OFF parasol": 0.1341,
+            "unclassified": 0.2908,
+            "ON midget": 0.3618,
+            "ON parasol": 0.1626
+          }
+        },
+        "gaussian_pib": {
+          "mean": 0.395,
+          "sem": 0.0422,
+          "by_type": {
+            "OFF midget": 0.6801,
+            "OFF parasol": 0.1375,
+            "unclassified": 0.2221,
+            "ON midget": 0.3426,
+            "ON parasol": 0.1564
+          }
+        }
+      }
+    }
+  ],
+  "ablation_5_rectified_behavior_probe": {
+    "sn0.0_dt6": {
+      "past_pca": {
+        "luminance": {
+          "lin": 0.3327,
+          "on_off_rect": 0.3635
+        },
+        "contrast": {
+          "lin": 0.0485,
+          "on_off_rect": 0.0423
+        },
+        "edge_energy": {
+          "lin": 0.0047,
+          "on_off_rect": 0.0534
+        },
+        "temporal_change": {
+          "lin": 0.0,
+          "on_off_rect": 0.0097
+        },
+        "gaze_vx": {
+          "lin": 0.0004,
+          "on_off_rect": 0.0
+        },
+        "gaze_vy": {
+          "lin": 0.0027,
+          "on_off_rect": 0.002
+        },
+        "log_gaze_speed": {
+          "lin": 0.0,
+          "on_off_rect": 0.0205
+        },
+        "saccade_or_cut": {
+          "lin": 0.0,
+          "on_off_rect": 0.0161
+        }
+      },
+      "mse_rrr": {
+        "luminance": {
+          "lin": 0.3299,
+          "on_off_rect": 0.3446
+        },
+        "contrast": {
+          "lin": 0.0485,
+          "on_off_rect": 0.0453
+        },
+        "edge_energy": {
+          "lin": 0.0077,
+          "on_off_rect": 0.1014
+        },
+        "temporal_change": {
+          "lin": 0.0,
+          "on_off_rect": 0.0
+        },
+        "gaze_vx": {
+          "lin": 0.0001,
+          "on_off_rect": 0.0
+        },
+        "gaze_vy": {
+          "lin": 0.0,
+          "on_off_rect": 0.0005
+        },
+        "log_gaze_speed": {
+          "lin": 0.0,
+          "on_off_rect": 0.0
+        },
+        "saccade_or_cut": {
+          "lin": 0.0,
+          "on_off_rect": 0.0
+        }
+      },
+      "gaussian_pib": {
+        "luminance": {
+          "lin": 0.3457,
+          "on_off_rect": 0.371
+        },
+        "contrast": {
+          "lin": 0.0408,
+          "on_off_rect": 0.0304
+        },
+        "edge_energy": {
+          "lin": 0.006,
+          "on_off_rect": 0.1336
+        },
+        "temporal_change": {
+          "lin": 0.0,
+          "on_off_rect": 0.0
+        },
+        "gaze_vx": {
+          "lin": 0.0,
+          "on_off_rect": 0.0
+        },
+        "gaze_vy": {
+          "lin": 0.0,
+          "on_off_rect": 0.0
+        },
+        "log_gaze_speed": {
+          "lin": 0.0,
+          "on_off_rect": 0.0
+        },
+        "saccade_or_cut": {
+          "lin": 0.0,
+          "on_off_rect": 0.0
+        }
+      }
+    },
+    "sn0.6_dt6": {
+      "past_pca": {
+        "luminance": {
+          "lin": 0.3327,
+          "on_off_rect": 0.3635
+        },
+        "contrast": {
+          "lin": 0.0485,
+          "on_off_rect": 0.0423
+        },
+        "edge_energy": {
+          "lin": 0.0047,
+          "on_off_rect": 0.0534
+        },
+        "temporal_change": {
+          "lin": 0.0,
+          "on_off_rect": 0.0097
+        },
+        "gaze_vx": {
+          "lin": 0.0004,
+          "on_off_rect": 0.0
+        },
+        "gaze_vy": {
+          "lin": 0.0027,
+          "on_off_rect": 0.002
+        },
+        "log_gaze_speed": {
+          "lin": 0.0,
+          "on_off_rect": 0.0205
+        },
+        "saccade_or_cut": {
+          "lin": 0.0,
+          "on_off_rect": 0.0161
+        }
+      },
+      "mse_rrr": {
+        "luminance": {
+          "lin": 0.331,
+          "on_off_rect": 0.3498
+        },
+        "contrast": {
+          "lin": 0.0496,
+          "on_off_rect": 0.0455
+        },
+        "edge_energy": {
+          "lin": 0.0066,
+          "on_off_rect": 0.0768
+        },
+        "temporal_change": {
+          "lin": 0.0,
+          "on_off_rect": 0.0
+        },
+        "gaze_vx": {
+          "lin": 0.0005,
+          "on_off_rect": 0.0
+        },
+        "gaze_vy": {
+          "lin": 0.0,
+          "on_off_rect": 0.0
+        },
+        "log_gaze_speed": {
+          "lin": 0.0,
+          "on_off_rect": 0.0003
+        },
+        "saccade_or_cut": {
+          "lin": 0.0,
+          "on_off_rect": 0.0029
+        }
+      },
+      "gaussian_pib": {
+        "luminance": {
+          "lin": 0.3331,
+          "on_off_rect": 0.3731
+        },
+        "contrast": {
+          "lin": 0.0529,
+          "on_off_rect": 0.0456
+        },
+        "edge_energy": {
+          "lin": 0.0057,
+          "on_off_rect": 0.0835
+        },
+        "temporal_change": {
+          "lin": 0.0,
+          "on_off_rect": 0.0
+        },
+        "gaze_vx": {
+          "lin": 0.0006,
+          "on_off_rect": 0.0
+        },
+        "gaze_vy": {
+          "lin": 0.0,
+          "on_off_rect": 0.0
+        },
+        "log_gaze_speed": {
+          "lin": 0.0,
+          "on_off_rect": 0.001
+        },
+        "saccade_or_cut": {
+          "lin": 0.0,
+          "on_off_rect": 0.0033
+        }
+      }
+    },
+    "real_rgc_pop": {
+      "luminance": 0.5211,
+      "contrast": 0.0336,
+      "edge_energy": 0.004,
+      "temporal_change": 0.4535,
+      "gaze_vx": 0.0,
+      "gaze_vy": 0.0,
+      "log_gaze_speed": 0.2702,
+      "saccade_or_cut": 0.3684
+    }
+  },
+  "ablation_6_single_frame_controls_K8": {
+    "spatial_pca_lag0_only": [
+      0.4076,
+      0.0381
+    ],
+    "spatial_pca_lag3_only": [
+      0.4199,
+      0.0433
+    ]
+  },
+  "elapsed_sec": 198.4
+}

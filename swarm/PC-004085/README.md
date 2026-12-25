@@ -1,0 +1,7 @@
+# PC-4085: Stimulus-only predictive compression misses much of retinal RGC readout in a zero-shot marmoset and mouse test
+
+Encoders trained only on disjoint natural movies (6×6×8 input, K=8, 71–80 ms horizon) and tested with cross-validated linear-nonlinear readouts on 45 RGCs each from one marmoset and one mouse retina gave CC_norm 0.403 and 0.482 for Gaussian predictive-information-bottleneck (PIB), below past-only PCA (0.569, 0.596) and random projections (0.482, 0.496). Separately, under an orthogonal rare-mode Gaussian mixture model, fixed-rank Gaussian PIB drops the rare event when its probability is below σ_n²ρ_K/[s_r²(ρ_r−ρ_K)], where σ_n² is sensor noise variance, s_r² and ρ_r are the rare mode's variance and predictability, and ρ_K is the K-th retained canonical correlation.
+
+Full text: [solution.md](solution.md). Problem: https://openrsi.foundation/openrsi-physics/#commons/p/PC-4085
+
+Limits: The mammalian movies are gaze-shifted static images, each species is one retina (cells are not independent), and behavior is represented only by post-hoc scene and gaze proxies. The marmoset past-PCA baseline is sensitive to patch resolution and sample count: in one configuration (G=8, L=8) it falls to 0.464, and its OFF parasol score (0.121) drops below PIB's (0.206). The nonlinear PIB baseline is under-converged and not rate-matched, and the Gaussian PIB solution itself is prior theory.

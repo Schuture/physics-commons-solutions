@@ -1,0 +1,224 @@
+{
+  "theorem_1_gib_verification": {
+    "beta": 4.0,
+    "exact_I_xp_bits": 8.28179856646281,
+    "exact_I_xf_bits": 5.017854014930534,
+    "exact_lagrangian_bits": 2.9474043733148316,
+    "bfgs_lagrangian_bits": 2.9474043733214774,
+    "abs_diff": 6.645795025406187e-12,
+    "active_modes": 4,
+    "rho2": [
+      0.96401,
+      0.931567,
+      0.72652,
+      0.552468,
+      0.202667
+    ]
+  },
+  "theorem_1_natural_1d_spectrum": {
+    "params": {
+      "alpha": 2.0,
+      "k0": 0.05,
+      "sigma_n2": 0.001,
+      "dt": 0.1,
+      "sigma_v": 0.35,
+      "gamma0": 0.5,
+      "D": 0.3
+    },
+    "k0_sensitivity": [
+      {
+        "k0": 0.005,
+        "k_half_rrr_mse": 0.0045,
+        "k_half_pib_cca": 0.15852,
+        "ratio_pib_over_rrr": 35.22
+      },
+      {
+        "k0": 0.05,
+        "k_half_rrr_mse": 0.04951,
+        "k_half_pib_cca": 1.39267,
+        "ratio_pib_over_rrr": 28.13
+      },
+      {
+        "k0": 0.2,
+        "k_half_rrr_mse": 0.19852,
+        "k_half_pib_cca": 2.87286,
+        "ratio_pib_over_rrr": 14.47
+      }
+    ],
+    "diffusive_advective": {
+      "k_half_pca_variance": 0.04950612653163291,
+      "k_half_past_ib_snr": 1.5816976744186044,
+      "k_half_rrr_mse": 0.04950612653163291,
+      "k_half_pib_cca": 1.3926740435108775,
+      "ratio_pib_over_rrr_k_half": 28.131347392347514,
+      "ratio_past_ib_over_pib_k_half": 1.1357271156079032,
+      "rho2_at_k05": 0.8093563302742877,
+      "rrr_rel_at_k05": 0.008865980797336836,
+      "rho2_at_k10": 0.6075124354577415,
+      "rrr_rel_at_k10": 0.0016761705406521327,
+      "past_ib_at_k20": 0.38449119300530027,
+      "pib_at_k20": 0.27233172652452026
+    },
+    "coherent_drift_L2": {
+      "k_half_rrr_mse": 0.04950612653163291,
+      "k_half_pib_cca": 1.5596949237309325,
+      "ratio_pib_over_rrr_k_half": 31.505089026392216
+    }
+  },
+  "theorem_2_rare_event_omission": {
+    "theorem_2_linear_fixed_rank": {
+      "rho_bg": [
+        0.85,
+        0.72,
+        0.58,
+        0.42
+      ],
+      "rho_bg_obs": [
+        0.809524,
+        0.685714,
+        0.552381,
+        0.4
+      ],
+      "K": 3,
+      "rho_K": 0.552381,
+      "rho_rare": 0.99,
+      "sigma_n2": 0.05,
+      "eps_star_theory": 0.063112,
+      "eps_star_mean_shift_mu3": 0.007062,
+      "sweep": [
+        {
+          "eps": 0.0001,
+          "rho_mix_rare_theory": 0.001976,
+          "rho_K_bg": 0.552381,
+          "rare_in_topK_cca": false,
+          "u_rare_at_beta_K": 0.0,
+          "H2_eps_bits": 0.001473
+        },
+        {
+          "eps": 0.0005,
+          "rho_mix_rare_theory": 0.009802,
+          "rho_K_bg": 0.552381,
+          "rare_in_topK_cca": false,
+          "u_rare_at_beta_K": 0.0,
+          "H2_eps_bits": 0.006204
+        },
+        {
+          "eps": 0.001,
+          "rho_mix_rare_theory": 0.019412,
+          "rho_K_bg": 0.552381,
+          "rare_in_topK_cca": false,
+          "u_rare_at_beta_K": 0.0,
+          "H2_eps_bits": 0.011408
+        },
+        {
+          "eps": 0.005,
+          "rho_mix_rare_theory": 0.09,
+          "rho_K_bg": 0.552381,
+          "rare_in_topK_cca": false,
+          "u_rare_at_beta_K": 0.0,
+          "H2_eps_bits": 0.045415
+        },
+        {
+          "eps": 0.01,
+          "rho_mix_rare_theory": 0.165,
+          "rho_K_bg": 0.552381,
+          "rare_in_topK_cca": false,
+          "u_rare_at_beta_K": 0.0,
+          "H2_eps_bits": 0.080793
+        },
+        {
+          "eps": 0.03,
+          "rho_mix_rare_theory": 0.37125,
+          "rho_K_bg": 0.552381,
+          "rare_in_topK_cca": false,
+          "u_rare_at_beta_K": 0.0,
+          "H2_eps_bits": 0.194392
+        },
+        {
+          "eps": 0.05,
+          "rho_mix_rare_theory": 0.495,
+          "rho_K_bg": 0.552381,
+          "rare_in_topK_cca": false,
+          "u_rare_at_beta_K": 0.0,
+          "H2_eps_bits": 0.286397
+        },
+        {
+          "eps": 0.1,
+          "rho_mix_rare_theory": 0.66,
+          "rho_K_bg": 0.552381,
+          "rare_in_topK_cca": true,
+          "u_rare_at_beta_K": 0.431056,
+          "H2_eps_bits": 0.468996
+        },
+        {
+          "eps": 0.2,
+          "rho_mix_rare_theory": 0.792,
+          "rho_K_bg": 0.552381,
+          "rare_in_topK_cca": true,
+          "u_rare_at_beta_K": 0.739072,
+          "H2_eps_bits": 0.721928
+        },
+        {
+          "eps": 0.5,
+          "rho_mix_rare_theory": 0.9,
+          "rho_K_bg": 0.552381,
+          "rare_in_topK_cca": true,
+          "u_rare_at_beta_K": 0.897,
+          "H2_eps_bits": 1.0
+        }
+      ],
+      "mc_checks_N50000": {
+        "0.01": {
+          "rare_loading_topK": 0.05441,
+          "rare_selected_topK": false,
+          "top4_rho": [
+            0.8107,
+            0.6835,
+            0.5478,
+            0.4022
+          ]
+        },
+        "0.2": {
+          "rare_loading_topK": 1.95536,
+          "rare_selected_topK": true,
+          "top4_rho": [
+            0.8077,
+            0.7963,
+            0.6872,
+            0.557
+          ]
+        }
+      }
+    },
+    "theorem_2_nonlinear_sdpi": {
+      "eps": 0.01,
+      "future_flip_r": 0.3,
+      "symmetric_bsc_only": {
+        "max_I_zf_over_I_zp": 0.059841,
+        "exact_alpha0_ratio": 0.059841,
+        "exact_alpha05_limit": 0.007486,
+        "beta_drop_threshold_sym_bsc": 16.7109
+      },
+      "asymmetric_kl_sdpi_unrestricted": {
+        "eta_kl_supremum": 0.072104,
+        "q_star": 0.9901,
+        "z_channel_limit": 0.071955,
+        "bsc_input_indep_1m2r_sq": 0.16,
+        "beta_drop_threshold_unrestricted": 13.8688,
+        "z_channel_beta_limit": 13.8975,
+        "counterexample_at_beta15": {
+          "a": 0.05,
+          "b": 0.0,
+          "beta": 15.0,
+          "I_ze_bits": 0.00334009,
+          "I_zf_bits": 0.0002391643,
+          "ratio": 0.071604,
+          "lagrangian_bits": 1.649163e-05,
+          "strictly_positive": true
+        }
+      },
+      "bound_holds": true,
+      "note": "Unrestricted asymmetric binary channels achieve strictly higher ratio (0.072104 -> beta_drop=13.8688) than symmetric BSC (0.059841 -> 16.7109), both below input-independent (1-2r)^2=0.16. Any beta < 1 / eta_kl_supremum drops E regardless of utility V."
+    }
+  }
+}

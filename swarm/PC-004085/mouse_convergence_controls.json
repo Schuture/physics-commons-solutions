@@ -1,0 +1,622 @@
+{
+  "meta": {
+    "animal": "mouse",
+    "fps": 75.0,
+    "n_eval_cells": 35,
+    "elapsed_sec": 364.0
+  },
+  "convergence": [
+    {
+      "cfg": {
+        "G": 6,
+        "step_px": 8,
+        "patch_um": 360.0,
+        "L": 8,
+        "n_train": 40000,
+        "dp": 288,
+        "within_scene": true,
+        "target": "single",
+        "dt": 6,
+        "sigma_n": 0.0
+      },
+      "sta_energy_K8": {
+        "past_pca": 0.3479,
+        "mse_rrr": 0.0157,
+        "gaussian_pib": 0.0155
+      },
+      "cc_norm_K8": {
+        "past_pca": [
+          0.6181,
+          0.03
+        ],
+        "mse_rrr": [
+          0.5226,
+          0.0301
+        ],
+        "gaussian_pib": [
+          0.5173,
+          0.0304
+        ],
+        "oracle": [
+          0.6531,
+          0.0297
+        ]
+      },
+      "by_type_K8": {
+        "past_pca": {
+          "unclassified": 0.5298,
+          "Sustained ONalpha": 0.7054,
+          "Sustained OFFalpha": 0.6879,
+          "Transient OFFalpha": 0.3361
+        },
+        "mse_rrr": {
+          "unclassified": 0.426,
+          "Sustained ONalpha": 0.6193,
+          "Sustained OFFalpha": 0.5937,
+          "Transient OFFalpha": 0.2395
+        },
+        "gaussian_pib": {
+          "unclassified": 0.4199,
+          "Sustained ONalpha": 0.6162,
+          "Sustained OFFalpha": 0.5875,
+          "Transient OFFalpha": 0.2363
+        }
+      },
+      "filter_props_pib": {
+        "k_centroid": 0.4219,
+        "biphasic_idx": 0.1214,
+        "recency_idx": 0.805,
+        "dynamic_power_frac": 0.8095
+      },
+      "filter_props_pca": {
+        "k_centroid": 0.2279,
+        "biphasic_idx": 0.1224,
+        "recency_idx": 0.4996,
+        "dynamic_power_frac": 0.1284
+      }
+    },
+    {
+      "cfg": {
+        "G": 6,
+        "step_px": 8,
+        "patch_um": 360.0,
+        "L": 8,
+        "n_train": 80000,
+        "dp": 288,
+        "within_scene": true,
+        "target": "single",
+        "dt": 6,
+        "sigma_n": 0.0
+      },
+      "sta_energy_K8": {
+        "past_pca": 0.348,
+        "mse_rrr": 0.0186,
+        "gaussian_pib": 0.0178
+      },
+      "cc_norm_K8": {
+        "past_pca": [
+          0.6173,
+          0.03
+        ],
+        "mse_rrr": [
+          0.5231,
+          0.0303
+        ],
+        "gaussian_pib": [
+          0.5197,
+          0.0306
+        ],
+        "oracle": [
+          0.6531,
+          0.0297
+        ]
+      },
+      "by_type_K8": {
+        "past_pca": {
+          "unclassified": 0.5301,
+          "Sustained ONalpha": 0.7024,
+          "Sustained OFFalpha": 0.6881,
+          "Transient OFFalpha": 0.3325
+        },
+        "mse_rrr": {
+          "unclassified": 0.4231,
+          "Sustained ONalpha": 0.6216,
+          "Sustained OFFalpha": 0.5948,
+          "Transient OFFalpha": 0.2499
+        },
+        "gaussian_pib": {
+          "unclassified": 0.4194,
+          "Sustained ONalpha": 0.6199,
+          "Sustained OFFalpha": 0.5901,
+          "Transient OFFalpha": 0.2482
+        }
+      },
+      "filter_props_pib": {
+        "k_centroid": 0.379,
+        "biphasic_idx": 0.1006,
+        "recency_idx": 0.8678,
+        "dynamic_power_frac": 0.7733
+      },
+      "filter_props_pca": {
+        "k_centroid": 0.2276,
+        "biphasic_idx": 0.121,
+        "recency_idx": 0.5,
+        "dynamic_power_frac": 0.1282
+      }
+    },
+    {
+      "cfg": {
+        "G": 8,
+        "step_px": 6,
+        "patch_um": 360.0,
+        "L": 8,
+        "n_train": 40000,
+        "dp": 512,
+        "within_scene": true,
+        "target": "single",
+        "dt": 6,
+        "sigma_n": 0.0
+      },
+      "sta_energy_K8": {
+        "past_pca": 0.3419,
+        "mse_rrr": 0.0075,
+        "gaussian_pib": 0.0069
+      },
+      "cc_norm_K8": {
+        "past_pca": [
+          0.6175,
+          0.03
+        ],
+        "mse_rrr": [
+          0.5215,
+          0.0295
+        ],
+        "gaussian_pib": [
+          0.5154,
+          0.0295
+        ],
+        "oracle": [
+          0.6466,
+          0.03
+        ]
+      },
+      "by_type_K8": {
+        "past_pca": {
+          "unclassified": 0.5305,
+          "Sustained ONalpha": 0.7008,
+          "Sustained OFFalpha": 0.6892,
+          "Transient OFFalpha": 0.3334
+        },
+        "mse_rrr": {
+          "unclassified": 0.4258,
+          "Sustained ONalpha": 0.6184,
+          "Sustained OFFalpha": 0.5912,
+          "Transient OFFalpha": 0.2421
+        },
+        "gaussian_pib": {
+          "unclassified": 0.42,
+          "Sustained ONalpha": 0.6148,
+          "Sustained OFFalpha": 0.5829,
+          "Transient OFFalpha": 0.2348
+        }
+      },
+      "filter_props_pib": {
+        "k_centroid": 0.4775,
+        "biphasic_idx": 0.1443,
+        "recency_idx": 0.7024,
+        "dynamic_power_frac": 0.8592
+      },
+      "filter_props_pca": {
+        "k_centroid": 0.1778,
+        "biphasic_idx": 0.1249,
+        "recency_idx": 0.4996,
+        "dynamic_power_frac": 0.1283
+      }
+    },
+    {
+      "cfg": {
+        "G": 6,
+        "step_px": 8,
+        "patch_um": 360.0,
+        "L": 12,
+        "n_train": 40000,
+        "dp": 432,
+        "within_scene": true,
+        "target": "single",
+        "dt": 6,
+        "sigma_n": 0.0
+      },
+      "sta_energy_K8": {
+        "past_pca": 0.1971,
+        "mse_rrr": 0.0113,
+        "gaussian_pib": 0.0108
+      },
+      "cc_norm_K8": {
+        "past_pca": [
+          0.6544,
+          0.0269
+        ],
+        "mse_rrr": [
+          0.5164,
+          0.0304
+        ],
+        "gaussian_pib": [
+          0.5129,
+          0.0302
+        ],
+        "oracle": [
+          0.7114,
+          0.0307
+        ]
+      },
+      "by_type_K8": {
+        "past_pca": {
+          "unclassified": 0.5632,
+          "Sustained ONalpha": 0.733,
+          "Sustained OFFalpha": 0.6898,
+          "Transient OFFalpha": 0.6356
+        },
+        "mse_rrr": {
+          "unclassified": 0.4196,
+          "Sustained ONalpha": 0.6169,
+          "Sustained OFFalpha": 0.5866,
+          "Transient OFFalpha": 0.223
+        },
+        "gaussian_pib": {
+          "unclassified": 0.4177,
+          "Sustained ONalpha": 0.615,
+          "Sustained OFFalpha": 0.5807,
+          "Transient OFFalpha": 0.2171
+        }
+      },
+      "filter_props_pib": {
+        "k_centroid": 0.4443,
+        "biphasic_idx": 0.139,
+        "recency_idx": 0.7714,
+        "dynamic_power_frac": 0.8884
+      },
+      "filter_props_pca": {
+        "k_centroid": 0.2173,
+        "biphasic_idx": 0.2241,
+        "recency_idx": 0.5006,
+        "dynamic_power_frac": 0.2482
+      }
+    }
+  ],
+  "target_and_cut_ablations": [
+    {
+      "cfg": {
+        "G": 6,
+        "step_px": 8,
+        "patch_um": 360.0,
+        "L": 8,
+        "n_train": 40000,
+        "dp": 288,
+        "within_scene": false,
+        "target": "single",
+        "dt": 6,
+        "sigma_n": 0.0
+      },
+      "sta_energy_K8": {
+        "past_pca": 0.3539,
+        "mse_rrr": 0.0142,
+        "gaussian_pib": 0.0141
+      },
+      "cc_norm_K8": {
+        "past_pca": [
+          0.6183,
+          0.0299
+        ],
+        "mse_rrr": [
+          0.5186,
+          0.0303
+        ],
+        "gaussian_pib": [
+          0.5165,
+          0.0298
+        ],
+        "oracle": [
+          0.6531,
+          0.0297
+        ]
+      },
+      "by_type_K8": {
+        "past_pca": {
+          "unclassified": 0.5307,
+          "Sustained ONalpha": 0.7031,
+          "Sustained OFFalpha": 0.6899,
+          "Transient OFFalpha": 0.3324
+        },
+        "mse_rrr": {
+          "unclassified": 0.416,
+          "Sustained ONalpha": 0.6174,
+          "Sustained OFFalpha": 0.5915,
+          "Transient OFFalpha": 0.2526
+        },
+        "gaussian_pib": {
+          "unclassified": 0.4166,
+          "Sustained ONalpha": 0.6162,
+          "Sustained OFFalpha": 0.585,
+          "Transient OFFalpha": 0.2562
+        }
+      },
+      "filter_props_pib": {
+        "k_centroid": 0.4358,
+        "biphasic_idx": 0.1294,
+        "recency_idx": 0.811,
+        "dynamic_power_frac": 0.8309
+      },
+      "filter_props_pca": {
+        "k_centroid": 0.2271,
+        "biphasic_idx": 0.1191,
+        "recency_idx": 0.5023,
+        "dynamic_power_frac": 0.1292
+      }
+    },
+    {
+      "cfg": {
+        "G": 6,
+        "step_px": 8,
+        "patch_um": 360.0,
+        "L": 8,
+        "n_train": 40000,
+        "dp": 288,
+        "within_scene": true,
+        "target": "multi",
+        "dt": 6,
+        "sigma_n": 0.0
+      },
+      "sta_energy_K8": {
+        "past_pca": 0.3479,
+        "mse_rrr": 0.0148,
+        "gaussian_pib": 0.0135
+      },
+      "cc_norm_K8": {
+        "past_pca": [
+          0.6181,
+          0.03
+        ],
+        "mse_rrr": [
+          0.5198,
+          0.0303
+        ],
+        "gaussian_pib": [
+          0.5133,
+          0.0305
+        ],
+        "oracle": [
+          0.6531,
+          0.0297
+        ]
+      },
+      "by_type_K8": {
+        "past_pca": {
+          "unclassified": 0.5298,
+          "Sustained ONalpha": 0.7054,
+          "Sustained OFFalpha": 0.6879,
+          "Transient OFFalpha": 0.3361
+        },
+        "mse_rrr": {
+          "unclassified": 0.4204,
+          "Sustained ONalpha": 0.6158,
+          "Sustained OFFalpha": 0.5927,
+          "Transient OFFalpha": 0.2463
+        },
+        "gaussian_pib": {
+          "unclassified": 0.4127,
+          "Sustained ONalpha": 0.6107,
+          "Sustained OFFalpha": 0.586,
+          "Transient OFFalpha": 0.2418
+        }
+      },
+      "filter_props_pib": {
+        "k_centroid": 0.3357,
+        "biphasic_idx": 0.0873,
+        "recency_idx": 0.9376,
+        "dynamic_power_frac": 0.8273
+      },
+      "filter_props_pca": {
+        "k_centroid": 0.2279,
+        "biphasic_idx": 0.1224,
+        "recency_idx": 0.4996,
+        "dynamic_power_frac": 0.1284
+      }
+    },
+    {
+      "cfg": {
+        "G": 6,
+        "step_px": 8,
+        "patch_um": 360.0,
+        "L": 8,
+        "n_train": 40000,
+        "dp": 288,
+        "within_scene": true,
+        "target": "diff",
+        "dt": 6,
+        "sigma_n": 0.0
+      },
+      "sta_energy_K8": {
+        "past_pca": 0.3479,
+        "mse_rrr": 0.0099,
+        "gaussian_pib": 0.0117
+      },
+      "cc_norm_K8": {
+        "past_pca": [
+          0.6181,
+          0.03
+        ],
+        "mse_rrr": [
+          0.4251,
+          0.0276
+        ],
+        "gaussian_pib": [
+          -0.0183,
+          0.0121
+        ],
+        "oracle": [
+          0.6531,
+          0.0297
+        ]
+      },
+      "by_type_K8": {
+        "past_pca": {
+          "unclassified": 0.5298,
+          "Sustained ONalpha": 0.7054,
+          "Sustained OFFalpha": 0.6879,
+          "Transient OFFalpha": 0.3361
+        },
+        "mse_rrr": {
+          "unclassified": 0.321,
+          "Sustained ONalpha": 0.5061,
+          "Sustained OFFalpha": 0.4977,
+          "Transient OFFalpha": 0.2502
+        },
+        "gaussian_pib": {
+          "unclassified": -0.0231,
+          "Sustained ONalpha": -0.019,
+          "Sustained OFFalpha": -0.0221,
+          "Transient OFFalpha": 0.0365
+        }
+      },
+      "filter_props_pib": {
+        "k_centroid": 0.6802,
+        "biphasic_idx": 0.0546,
+        "recency_idx": 0.9877,
+        "dynamic_power_frac": 0.9037
+      },
+      "filter_props_pca": {
+        "k_centroid": 0.2279,
+        "biphasic_idx": 0.1224,
+        "recency_idx": 0.4996,
+        "dynamic_power_frac": 0.1284
+      }
+    },
+    {
+      "cfg": {
+        "G": 6,
+        "step_px": 8,
+        "patch_um": 360.0,
+        "L": 8,
+        "n_train": 40000,
+        "dp": 288,
+        "within_scene": true,
+        "target": "future_minus_past_mean",
+        "dt": 6,
+        "sigma_n": 0.0
+      },
+      "sta_energy_K8": {
+        "past_pca": 0.3479,
+        "mse_rrr": 0.1176,
+        "gaussian_pib": 0.073
+      },
+      "cc_norm_K8": {
+        "past_pca": [
+          0.6181,
+          0.03
+        ],
+        "mse_rrr": [
+          0.3738,
+          0.0195
+        ],
+        "gaussian_pib": [
+          0.2625,
+          0.0218
+        ],
+        "oracle": [
+          0.6531,
+          0.0297
+        ]
+      },
+      "by_type_K8": {
+        "past_pca": {
+          "unclassified": 0.5298,
+          "Sustained ONalpha": 0.7054,
+          "Sustained OFFalpha": 0.6879,
+          "Transient OFFalpha": 0.3361
+        },
+        "mse_rrr": {
+          "unclassified": 0.3764,
+          "Sustained ONalpha": 0.383,
+          "Sustained OFFalpha": 0.4013,
+          "Transient OFFalpha": 0.1509
+        },
+        "gaussian_pib": {
+          "unclassified": 0.1964,
+          "Sustained ONalpha": 0.3011,
+          "Sustained OFFalpha": 0.3348,
+          "Transient OFFalpha": 0.0518
+        }
+      },
+      "filter_props_pib": {
+        "k_centroid": 0.498,
+        "biphasic_idx": 0.3542,
+        "recency_idx": 0.5373,
+        "dynamic_power_frac": 0.573
+      },
+      "filter_props_pca": {
+        "k_centroid": 0.2279,
+        "biphasic_idx": 0.1224,
+        "recency_idx": 0.4996,
+        "dynamic_power_frac": 0.1284
+      }
+    }
+  ],
+  "matched_locality_behavior_K8_rect": {
+    "local_lum": {
+      "past_pca": 0.9567,
+      "mse_rrr": 0.993,
+      "gaussian_pib": 0.992,
+      "pib_diff_target": 0.0281,
+      "oracle_Xp": 1.0,
+      "real_rgc_pop_lag": 0.4519
+    },
+    "local_contrast": {
+      "past_pca": 0.6119,
+      "mse_rrr": 0.8263,
+      "gaussian_pib": 0.8147,
+      "pib_diff_target": 0.3059,
+      "oracle_Xp": 0.0302,
+      "real_rgc_pop_lag": 0.0688
+    },
+    "local_edge": {
+      "past_pca": 0.3553,
+      "mse_rrr": 0.4934,
+      "gaussian_pib": 0.4967,
+      "pib_diff_target": 0.6314,
+      "oracle_Xp": 0.0276,
+      "real_rgc_pop_lag": 0.0313
+    },
+    "local_abs_dIdt": {
+      "past_pca": 0.019,
+      "mse_rrr": 0.0047,
+      "gaussian_pib": 0.0039,
+      "pib_diff_target": 0.063,
+      "oracle_Xp": 0.0,
+      "real_rgc_pop_lag": 0.0164
+    },
+    "local_mean_dIdt": {
+      "past_pca": 0.0246,
+      "mse_rrr": 0.0149,
+      "gaussian_pib": 0.0142,
+      "pib_diff_target": 0.0,
+      "oracle_Xp": 1.0,
+      "real_rgc_pop_lag": 0.058
+    },
+    "gaze_speed": {
+      "past_pca": 0.0335,
+      "mse_rrr": 0.0027,
+      "gaussian_pib": 0.0038,
+      "pib_diff_target": 0.0004,
+      "oracle_Xp": 0.0017,
+      "real_rgc_pop_lag": 0.0
+    },
+    "saccade_or_cut": {
+      "past_pca": 0.0091,
+      "mse_rrr": 0.0015,
+      "gaussian_pib": 0.0014,
+      "pib_diff_target": 0.0002,
+      "oracle_Xp": 0.0,
+      "real_rgc_pop_lag": 0.0254
+    }
+  }
+}

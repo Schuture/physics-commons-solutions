@@ -1,0 +1,999 @@
+{
+  "analytic_grad_max_err": 1.5274621097041002e-10,
+  "movies_used": [
+    "bushes",
+    "leaves",
+    "fish",
+    "opticflow"
+  ],
+  "N4": {
+    "dt1_17ms__same_trial": {
+      "n_eval": 80,
+      "I_full_bits": [
+        0.05369,
+        0.00264
+      ],
+      "I_full_mm_bits": [
+        0.05308,
+        0.00263
+      ],
+      "I_auto_sum_bits": [
+        0.04448,
+        0.00233
+      ],
+      "I_auto_sum_mm_bits": [
+        0.04445,
+        0.00233
+      ],
+      "I_pcg_self_bits": [
+        0.03811,
+        0.00189
+      ],
+      "I_pcg_lomo_bits": [
+        0.03783,
+        0.0019
+      ],
+      "I_ccg_self_bits": [
+        0.00751,
+        0.00058
+      ],
+      "I_ccg_lomo_bits": [
+        0.0077,
+        0.00058
+      ],
+      "I_wta_self_bits": [
+        0.01477,
+        0.0016
+      ],
+      "I_wta_lomo_bits": [
+        0.01095,
+        0.00131
+      ],
+      "I_pca0_self_bits": [
+        0.01373,
+        0.00154
+      ],
+      "I_pca0_lomo_bits": [
+        0.01219,
+        0.00147
+      ],
+      "I_rand_self_bits": [
+        0.00373,
+        0.00052
+      ],
+      "frac_pcg_of_full": [
+        0.7099,
+        0.0084
+      ],
+      "frac_ccg_of_full": [
+        0.1399,
+        0.007
+      ],
+      "frac_wta_of_full": [
+        0.2751,
+        0.0243
+      ],
+      "frac_pca0_of_full": [
+        0.2558,
+        0.0213
+      ],
+      "frac_auto_sum_of_full": [
+        0.8286,
+        0.0133
+      ],
+      "frac_auto_sum_of_full_mm": [
+        0.8375,
+        0.0134
+      ],
+      "lomo_transfer_pcg": [
+        0.9926,
+        0.0026
+      ],
+      "lomo_transfer_ccg": [
+        1.0251,
+        0.0365
+      ],
+      "lomo_transfer_wta": [
+        0.7413,
+        0.0748
+      ],
+      "lomo_transfer_pca0": [
+        0.8881,
+        0.0663
+      ],
+      "lomo_frac_pcg_of_full": [
+        0.7047,
+        0.0088
+      ],
+      "mean_p1_pcg": [
+        0.27801,
+        0.04466
+      ],
+      "mean_p1_wta": [
+        0.03633,
+        0.00191
+      ],
+      "mean_p1_ccg": [
+        0.02368,
+        0.00127
+      ]
+    },
+    "dt1_17ms__cross_trial_stim_only": {
+      "n_eval": 80,
+      "I_full_bits": [
+        0.04012,
+        0.00242
+      ],
+      "I_full_mm_bits": [
+        0.03995,
+        0.00242
+      ],
+      "I_auto_sum_bits": [
+        0.03624,
+        0.00232
+      ],
+      "I_auto_sum_mm_bits": [
+        0.03623,
+        0.00232
+      ],
+      "I_pcg_self_bits": [
+        0.0266,
+        0.00143
+      ],
+      "I_pcg_lomo_bits": [
+        0.0252,
+        0.00137
+      ],
+      "I_ccg_self_bits": [
+        0.00616,
+        0.00044
+      ],
+      "I_ccg_lomo_bits": [
+        0.00641,
+        0.00046
+      ],
+      "I_wta_self_bits": [
+        0.01389,
+        0.00115
+      ],
+      "I_wta_lomo_bits": [
+        0.01144,
+        0.00105
+      ],
+      "I_pca0_self_bits": [
+        0.01126,
+        0.00101
+      ],
+      "I_pca0_lomo_bits": [
+        0.01002,
+        0.00088
+      ],
+      "I_rand_self_bits": [
+        0.0022,
+        0.00027
+      ],
+      "frac_pcg_of_full": [
+        0.6629,
+        0.012
+      ],
+      "frac_ccg_of_full": [
+        0.1536,
+        0.0069
+      ],
+      "frac_wta_of_full": [
+        0.3463,
+        0.0195
+      ],
+      "frac_pca0_of_full": [
+        0.2807,
+        0.0168
+      ],
+      "frac_auto_sum_of_full": [
+        0.9032,
+        0.0068
+      ],
+      "frac_auto_sum_of_full_mm": [
+        0.907,
+        0.0067
+      ],
+      "lomo_transfer_pcg": [
+        0.9473,
+        0.0121
+      ],
+      "lomo_transfer_ccg": [
+        1.0392,
+        0.0354
+      ],
+      "lomo_transfer_wta": [
+        0.823,
+        0.0597
+      ],
+      "lomo_transfer_pca0": [
+        0.8894,
+        0.0499
+      ],
+      "lomo_frac_pcg_of_full": [
+        0.628,
+        0.0129
+      ],
+      "mean_p1_pcg": [
+        0.28879,
+        0.04395
+      ],
+      "mean_p1_wta": [
+        0.03633,
+        0.00191
+      ],
+      "mean_p1_ccg": [
+        0.02368,
+        0.00127
+      ]
+    },
+    "dt6_100ms__same_trial": {
+      "n_eval": 80,
+      "I_full_bits": [
+        0.01467,
+        0.00079
+      ],
+      "I_full_mm_bits": [
+        0.01416,
+        0.00078
+      ],
+      "I_auto_sum_bits": [
+        0.00852,
+        0.00056
+      ],
+      "I_auto_sum_mm_bits": [
+        0.00849,
+        0.00056
+      ],
+      "I_pcg_self_bits": [
+        0.00956,
+        0.00056
+      ],
+      "I_pcg_lomo_bits": [
+        0.00892,
+        0.00055
+      ],
+      "I_ccg_self_bits": [
+        0.00239,
+        0.00017
+      ],
+      "I_ccg_lomo_bits": [
+        0.00249,
+        0.00019
+      ],
+      "I_wta_self_bits": [
+        0.00509,
+        0.00043
+      ],
+      "I_wta_lomo_bits": [
+        0.00454,
+        0.00043
+      ],
+      "I_pca0_self_bits": [
+        0.00391,
+        0.00036
+      ],
+      "I_pca0_lomo_bits": [
+        0.00377,
+        0.00035
+      ],
+      "I_rand_self_bits": [
+        0.00064,
+        9e-05
+      ],
+      "frac_pcg_of_full": [
+        0.6514,
+        0.0145
+      ],
+      "frac_ccg_of_full": [
+        0.1626,
+        0.0078
+      ],
+      "frac_wta_of_full": [
+        0.347,
+        0.0198
+      ],
+      "frac_pca0_of_full": [
+        0.2666,
+        0.0154
+      ],
+      "frac_auto_sum_of_full": [
+        0.5808,
+        0.0149
+      ],
+      "frac_auto_sum_of_full_mm": [
+        0.5997,
+        0.015
+      ],
+      "lomo_transfer_pcg": [
+        0.9334,
+        0.0133
+      ],
+      "lomo_transfer_ccg": [
+        1.0445,
+        0.043
+      ],
+      "lomo_transfer_wta": [
+        0.8917,
+        0.062
+      ],
+      "lomo_transfer_pca0": [
+        0.9635,
+        0.0538
+      ],
+      "lomo_frac_pcg_of_full": [
+        0.608,
+        0.0174
+      ],
+      "mean_p1_pcg": [
+        0.38221,
+        0.0482
+      ],
+      "mean_p1_wta": [
+        0.03641,
+        0.00192
+      ],
+      "mean_p1_ccg": [
+        0.02374,
+        0.00128
+      ]
+    },
+    "dt6_100ms__cross_trial_stim_only": {
+      "n_eval": 80,
+      "I_full_bits": [
+        0.01195,
+        0.0007
+      ],
+      "I_full_mm_bits": [
+        0.0118,
+        0.00069
+      ],
+      "I_auto_sum_bits": [
+        0.00724,
+        0.00049
+      ],
+      "I_auto_sum_mm_bits": [
+        0.00723,
+        0.00049
+      ],
+      "I_pcg_self_bits": [
+        0.00809,
+        0.0005
+      ],
+      "I_pcg_lomo_bits": [
+        0.00704,
+        0.00041
+      ],
+      "I_ccg_self_bits": [
+        0.00191,
+        0.00016
+      ],
+      "I_ccg_lomo_bits": [
+        0.00202,
+        0.00018
+      ],
+      "I_wta_self_bits": [
+        0.00415,
+        0.00038
+      ],
+      "I_wta_lomo_bits": [
+        0.00375,
+        0.00037
+      ],
+      "I_pca0_self_bits": [
+        0.00318,
+        0.00031
+      ],
+      "I_pca0_lomo_bits": [
+        0.00302,
+        0.00028
+      ],
+      "I_rand_self_bits": [
+        0.00044,
+        6e-05
+      ],
+      "frac_pcg_of_full": [
+        0.6772,
+        0.0149
+      ],
+      "frac_ccg_of_full": [
+        0.1595,
+        0.0094
+      ],
+      "frac_wta_of_full": [
+        0.3472,
+        0.0207
+      ],
+      "frac_pca0_of_full": [
+        0.2659,
+        0.016
+      ],
+      "frac_auto_sum_of_full": [
+        0.6059,
+        0.0145
+      ],
+      "frac_auto_sum_of_full_mm": [
+        0.6129,
+        0.0146
+      ],
+      "lomo_transfer_pcg": [
+        0.8707,
+        0.0248
+      ],
+      "lomo_transfer_ccg": [
+        1.0606,
+        0.0488
+      ],
+      "lomo_transfer_wta": [
+        0.9048,
+        0.0719
+      ],
+      "lomo_transfer_pca0": [
+        0.9512,
+        0.0583
+      ],
+      "lomo_frac_pcg_of_full": [
+        0.5897,
+        0.0221
+      ],
+      "mean_p1_pcg": [
+        0.27867,
+        0.04351
+      ],
+      "mean_p1_wta": [
+        0.03641,
+        0.00192
+      ],
+      "mean_p1_ccg": [
+        0.02374,
+        0.00128
+      ]
+    }
+  },
+  "N6": {
+    "dt1_17ms__same_trial": {
+      "n_eval": 40,
+      "I_full_bits": [
+        0.09359,
+        0.00546
+      ],
+      "I_full_mm_bits": [
+        0.09128,
+        0.00535
+      ],
+      "I_auto_sum_bits": [
+        0.0709,
+        0.00449
+      ],
+      "I_auto_sum_mm_bits": [
+        0.07086,
+        0.00449
+      ],
+      "I_pcg_self_bits": [
+        0.05694,
+        0.00344
+      ],
+      "I_pcg_lomo_bits": [
+        0.05606,
+        0.0034
+      ],
+      "I_ccg_self_bits": [
+        0.00777,
+        0.00065
+      ],
+      "I_ccg_lomo_bits": [
+        0.00774,
+        0.00065
+      ],
+      "I_wta_self_bits": [
+        0.01976,
+        0.00227
+      ],
+      "I_wta_lomo_bits": [
+        0.01946,
+        0.00238
+      ],
+      "I_pca0_self_bits": [
+        0.02533,
+        0.0032
+      ],
+      "I_pca0_lomo_bits": [
+        0.0218,
+        0.00308
+      ],
+      "I_rand_self_bits": [
+        0.00693,
+        0.00118
+      ],
+      "frac_pcg_of_full": [
+        0.6084,
+        0.0079
+      ],
+      "frac_ccg_of_full": [
+        0.083,
+        0.005
+      ],
+      "frac_wta_of_full": [
+        0.2111,
+        0.0182
+      ],
+      "frac_pca0_of_full": [
+        0.2706,
+        0.0236
+      ],
+      "frac_auto_sum_of_full": [
+        0.7575,
+        0.0129
+      ],
+      "frac_auto_sum_of_full_mm": [
+        0.7762,
+        0.0127
+      ],
+      "lomo_transfer_pcg": [
+        0.9845,
+        0.004
+      ],
+      "lomo_transfer_ccg": [
+        0.996,
+        0.0342
+      ],
+      "lomo_transfer_wta": [
+        0.9849,
+        0.0276
+      ],
+      "lomo_transfer_pca0": [
+        0.861,
+        0.0643
+      ],
+      "lomo_frac_pcg_of_full": [
+        0.599,
+        0.0076
+      ],
+      "mean_p1_pcg": [
+        0.33429,
+        0.06153
+      ],
+      "mean_p1_wta": [
+        0.04078,
+        0.00254
+      ],
+      "mean_p1_ccg": [
+        0.02059,
+        0.00124
+      ]
+    },
+    "dt1_17ms__cross_trial_stim_only": {
+      "n_eval": 40,
+      "I_full_bits": [
+        0.06551,
+        0.0047
+      ],
+      "I_full_mm_bits": [
+        0.06469,
+        0.00467
+      ],
+      "I_auto_sum_bits": [
+        0.05616,
+        0.00446
+      ],
+      "I_auto_sum_mm_bits": [
+        0.05615,
+        0.00446
+      ],
+      "I_pcg_self_bits": [
+        0.03915,
+        0.00263
+      ],
+      "I_pcg_lomo_bits": [
+        0.03823,
+        0.00263
+      ],
+      "I_ccg_self_bits": [
+        0.006,
+        0.00055
+      ],
+      "I_ccg_lomo_bits": [
+        0.00589,
+        0.00054
+      ],
+      "I_wta_self_bits": [
+        0.0172,
+        0.00184
+      ],
+      "I_wta_lomo_bits": [
+        0.01626,
+        0.00194
+      ],
+      "I_pca0_self_bits": [
+        0.01869,
+        0.00235
+      ],
+      "I_pca0_lomo_bits": [
+        0.01585,
+        0.00215
+      ],
+      "I_rand_self_bits": [
+        0.00386,
+        0.00073
+      ],
+      "frac_pcg_of_full": [
+        0.5977,
+        0.0083
+      ],
+      "frac_ccg_of_full": [
+        0.0915,
+        0.0065
+      ],
+      "frac_wta_of_full": [
+        0.2626,
+        0.0189
+      ],
+      "frac_pca0_of_full": [
+        0.2853,
+        0.0213
+      ],
+      "frac_auto_sum_of_full": [
+        0.8572,
+        0.0126
+      ],
+      "frac_auto_sum_of_full_mm": [
+        0.8679,
+        0.0124
+      ],
+      "lomo_transfer_pcg": [
+        0.9765,
+        0.0057
+      ],
+      "lomo_transfer_ccg": [
+        0.9824,
+        0.0342
+      ],
+      "lomo_transfer_wta": [
+        0.945,
+        0.0344
+      ],
+      "lomo_transfer_pca0": [
+        0.8479,
+        0.0495
+      ],
+      "lomo_frac_pcg_of_full": [
+        0.5836,
+        0.0088
+      ],
+      "mean_p1_pcg": [
+        0.28703,
+        0.05682
+      ],
+      "mean_p1_wta": [
+        0.04078,
+        0.00254
+      ],
+      "mean_p1_ccg": [
+        0.02059,
+        0.00124
+      ]
+    },
+    "dt6_100ms__same_trial": {
+      "n_eval": 40,
+      "I_full_bits": [
+        0.02945,
+        0.00185
+      ],
+      "I_full_mm_bits": [
+        0.02754,
+        0.00175
+      ],
+      "I_auto_sum_bits": [
+        0.0116,
+        0.00084
+      ],
+      "I_auto_sum_mm_bits": [
+        0.01156,
+        0.00084
+      ],
+      "I_pcg_self_bits": [
+        0.01717,
+        0.00114
+      ],
+      "I_pcg_lomo_bits": [
+        0.01569,
+        0.00111
+      ],
+      "I_ccg_self_bits": [
+        0.00258,
+        0.00022
+      ],
+      "I_ccg_lomo_bits": [
+        0.00259,
+        0.00022
+      ],
+      "I_wta_self_bits": [
+        0.00721,
+        0.00074
+      ],
+      "I_wta_lomo_bits": [
+        0.00692,
+        0.00075
+      ],
+      "I_pca0_self_bits": [
+        0.00785,
+        0.00092
+      ],
+      "I_pca0_lomo_bits": [
+        0.00685,
+        0.00088
+      ],
+      "I_rand_self_bits": [
+        0.00186,
+        0.00044
+      ],
+      "frac_pcg_of_full": [
+        0.5829,
+        0.0109
+      ],
+      "frac_ccg_of_full": [
+        0.0876,
+        0.0055
+      ],
+      "frac_wta_of_full": [
+        0.2448,
+        0.0165
+      ],
+      "frac_pca0_of_full": [
+        0.2664,
+        0.0199
+      ],
+      "frac_auto_sum_of_full": [
+        0.394,
+        0.0138
+      ],
+      "frac_auto_sum_of_full_mm": [
+        0.4198,
+        0.0143
+      ],
+      "lomo_transfer_pcg": [
+        0.9139,
+        0.0177
+      ],
+      "lomo_transfer_ccg": [
+        1.0035,
+        0.0257
+      ],
+      "lomo_transfer_wta": [
+        0.9598,
+        0.0436
+      ],
+      "lomo_transfer_pca0": [
+        0.8732,
+        0.0514
+      ],
+      "lomo_frac_pcg_of_full": [
+        0.5327,
+        0.0172
+      ],
+      "mean_p1_pcg": [
+        0.35991,
+        0.06282
+      ],
+      "mean_p1_wta": [
+        0.0409,
+        0.00255
+      ],
+      "mean_p1_ccg": [
+        0.02063,
+        0.00125
+      ]
+    },
+    "dt6_100ms__cross_trial_stim_only": {
+      "n_eval": 40,
+      "I_full_bits": [
+        0.0229,
+        0.00161
+      ],
+      "I_full_mm_bits": [
+        0.02222,
+        0.00158
+      ],
+      "I_auto_sum_bits": [
+        0.01055,
+        0.00078
+      ],
+      "I_auto_sum_mm_bits": [
+        0.01054,
+        0.00078
+      ],
+      "I_pcg_self_bits": [
+        0.01421,
+        0.00102
+      ],
+      "I_pcg_lomo_bits": [
+        0.01289,
+        0.00097
+      ],
+      "I_ccg_self_bits": [
+        0.00204,
+        0.00021
+      ],
+      "I_ccg_lomo_bits": [
+        0.00203,
+        0.00021
+      ],
+      "I_wta_self_bits": [
+        0.0061,
+        0.00068
+      ],
+      "I_wta_lomo_bits": [
+        0.00574,
+        0.00068
+      ],
+      "I_pca0_self_bits": [
+        0.00655,
+        0.0008
+      ],
+      "I_pca0_lomo_bits": [
+        0.00562,
+        0.00076
+      ],
+      "I_rand_self_bits": [
+        0.00114,
+        0.00027
+      ],
+      "frac_pcg_of_full": [
+        0.6206,
+        0.0106
+      ],
+      "frac_ccg_of_full": [
+        0.0889,
+        0.0068
+      ],
+      "frac_wta_of_full": [
+        0.2666,
+        0.0193
+      ],
+      "frac_pca0_of_full": [
+        0.2863,
+        0.021
+      ],
+      "frac_auto_sum_of_full": [
+        0.4607,
+        0.0127
+      ],
+      "frac_auto_sum_of_full_mm": [
+        0.4743,
+        0.013
+      ],
+      "lomo_transfer_pcg": [
+        0.9072,
+        0.0165
+      ],
+      "lomo_transfer_ccg": [
+        0.9998,
+        0.0305
+      ],
+      "lomo_transfer_wta": [
+        0.9413,
+        0.0483
+      ],
+      "lomo_transfer_pca0": [
+        0.8575,
+        0.0523
+      ],
+      "lomo_frac_pcg_of_full": [
+        0.563,
+        0.0166
+      ],
+      "mean_p1_pcg": [
+        0.2708,
+        0.05602
+      ],
+      "mean_p1_wta": [
+        0.0409,
+        0.00255
+      ],
+      "mean_p1_ccg": [
+        0.02063,
+        0.00125
+      ]
+    }
+  },
+  "summary": {
+    "N4": {
+      "dt1_17ms": {
+        "I_full_same_trial_bits": 0.05369,
+        "I_full_cross_trial_stim_bits": 0.04012,
+        "I_full_same_trial_mm_bits": 0.05308,
+        "I_full_cross_trial_stim_mm_bits": 0.03995,
+        "stim_driven_fraction": 0.7473,
+        "stim_driven_fraction_mm": 0.7526,
+        "intrinsic_non_stim_fraction": 0.2527,
+        "intrinsic_non_stim_fraction_mm": 0.2474,
+        "same_trial_auto_sum_over_full": 0.8286,
+        "same_trial_auto_sum_over_full_mm": 0.8375,
+        "cross_trial_auto_sum_over_full": 0.9032,
+        "cross_trial_auto_sum_over_full_mm": 0.907,
+        "pcg_vs_wta_same": 2.5802,
+        "pcg_lomo_transfer_same": [
+          0.9926,
+          0.0026
+        ],
+        "pcg_lomo_transfer_stim": [
+          0.9473,
+          0.0121
+        ]
+      },
+      "dt6_100ms": {
+        "I_full_same_trial_bits": 0.01467,
+        "I_full_cross_trial_stim_bits": 0.01195,
+        "I_full_same_trial_mm_bits": 0.01416,
+        "I_full_cross_trial_stim_mm_bits": 0.0118,
+        "stim_driven_fraction": 0.8146,
+        "stim_driven_fraction_mm": 0.8333,
+        "intrinsic_non_stim_fraction": 0.1854,
+        "intrinsic_non_stim_fraction_mm": 0.1667,
+        "same_trial_auto_sum_over_full": 0.5808,
+        "same_trial_auto_sum_over_full_mm": 0.5997,
+        "cross_trial_auto_sum_over_full": 0.6059,
+        "cross_trial_auto_sum_over_full_mm": 0.6129,
+        "pcg_vs_wta_same": 1.8782,
+        "pcg_lomo_transfer_same": [
+          0.9334,
+          0.0133
+        ],
+        "pcg_lomo_transfer_stim": [
+          0.8707,
+          0.0248
+        ]
+      }
+    },
+    "N6": {
+      "dt1_17ms": {
+        "I_full_same_trial_bits": 0.09359,
+        "I_full_cross_trial_stim_bits": 0.06551,
+        "I_full_same_trial_mm_bits": 0.09128,
+        "I_full_cross_trial_stim_mm_bits": 0.06469,
+        "stim_driven_fraction": 0.7,
+        "stim_driven_fraction_mm": 0.7087,
+        "intrinsic_non_stim_fraction": 0.3,
+        "intrinsic_non_stim_fraction_mm": 0.2913,
+        "same_trial_auto_sum_over_full": 0.7575,
+        "same_trial_auto_sum_over_full_mm": 0.7762,
+        "cross_trial_auto_sum_over_full": 0.8572,
+        "cross_trial_auto_sum_over_full_mm": 0.8679,
+        "pcg_vs_wta_same": 2.8816,
+        "pcg_lomo_transfer_same": [
+          0.9845,
+          0.004
+        ],
+        "pcg_lomo_transfer_stim": [
+          0.9765,
+          0.0057
+        ]
+      },
+      "dt6_100ms": {
+        "I_full_same_trial_bits": 0.02945,
+        "I_full_cross_trial_stim_bits": 0.0229,
+        "I_full_same_trial_mm_bits": 0.02754,
+        "I_full_cross_trial_stim_mm_bits": 0.02222,
+        "stim_driven_fraction": 0.7776,
+        "stim_driven_fraction_mm": 0.8068,
+        "intrinsic_non_stim_fraction": 0.2224,
+        "intrinsic_non_stim_fraction_mm": 0.1932,
+        "same_trial_auto_sum_over_full": 0.394,
+        "same_trial_auto_sum_over_full_mm": 0.4198,
+        "cross_trial_auto_sum_over_full": 0.4607,
+        "cross_trial_auto_sum_over_full_mm": 0.4743,
+        "pcg_vs_wta_same": 2.3814,
+        "pcg_lomo_transfer_same": [
+          0.9139,
+          0.0177
+        ],
+        "pcg_lomo_transfer_stim": [
+          0.9072,
+          0.0165
+        ]
+      }
+    }
+  }
+}
