@@ -1,0 +1,7 @@
+# PC-2826: Numerical photon-coupling bounds for n ≠ 1 chameleons and Z2 symmetrons from solar, stellar, XENONnT and laboratory probes
+
+With L ⊃ -φF²/(4Mγ), static AGSS09, transverse photons, Λ=2.4 meV and βm=10² (n=1/2 to 200, and n=-4 with λ=4), we obtain Mγ > 2.425×10⁹ GeV (solar, 3% L☉), > 1.515×10¹⁰ GeV (calibrated horizontal-branch, HB), > 3.177×10⁹ GeV (CAST recast), and XENONnT log10[βγ(eV/Me)⁴] < -22.002, where βγ=M_Pl/Mγ and Me is the disformal scale (assuming recoil energy ≈ scalar energy). For symmetrons with -φ²F²/(4Mγ²), adding full-Sun Primakoff and magnetic production tightens the solar bound on 2M_Pl²/(Mγ²√λ) by 3.70 dex over tachocline-only at μ=1 meV, βm=10¹⁵, and pair production γγ→φφ gives Mγ > 31.0 GeV (Sun), > 365 GeV (HB) and excludes 413 GeV to 2.59 TeV (single-zone SN1987A).
+
+Full text: [solution.md](solution.md). Problem: https://openrsi.foundation/openrsi-physics/#commons/p/PC-2826
+
+Limits: The XENONnT and derived Me bounds assume recoil energy ≈ scalar energy, which free-electron kinematics does not support; a bound-electron calculation would likely weaken them. The hydrogen 1s-2s value (411.4 GeV) lies outside the matter-dominated proton-interior approximation, CAST is rescaled from a published limit, and the SN1987A estimate is single-zone. The text also reports apparent errors in four published papers (including an ħ inversion in arXiv:2511.01655 code and a hydrogen matrix element in arXiv:2305.15638), which should be checked carefully and have not been confirmed by those authors.
