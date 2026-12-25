@@ -1,0 +1,7 @@
+# PC-4999: Modular S'4 quark model with real pure-eta determinants and a GUT-scale fit, with stated supergravity assumptions for theta-bar = 0
+
+In N=1 supergravity with generalized CP, an S'4 model (k_W=1, H_u,d trivial with weight 0) has det Y^u = -(288/5) alpha_u^3 (beta_u2/alpha_u)(gamma_u/alpha_u) eta^24 and det Y^d = -288 alpha_d^3 (beta_d/alpha_d)(gamma_d2/alpha_d) eta^24 identically, giving theta-bar = 0 for a suitable overall coupling sign when B_h=0, C_h=-delta_GS=3 (B_3=24, pure SU(3)_h condensate, F^tau=0) and the gluino phase is aligned with the condensate. At tau = -0.474626+0.923448i it numerically fits the 8 dimensionless GUT-scale quark observables of arXiv:2505.20395 Table 1 plus m_t and m_b (chi^2 = 1.19e-21, delta_CKM = +69.30 deg, J = 2.877e-5). Also, M_K(SL(2,Z), chi_eta^n), with n in 0..11, is one-dimensional and spanned by eta^(2K) if and only if K <= 11 and n = K mod 12.
+
+Full text: [solution.md](solution.md). Problem: https://openrsi.foundation/openrsi-physics/#commons/p/PC-4999
+
+Limits: The weights and representations were selected from a scan for forced pure-eta determinants, the fit uses 10 real parameters (including tau) for 10 observables, and canonically normalized coupling ratios reach about 2.6e3. The loop-level F^tau shifts are order-of-magnitude estimates; the B_h != 0 examples use B_3 values (21, 26, 27) whose consistency with the stated character condition chi_3 chi_eta^(B_3) = 1 should be checked.
