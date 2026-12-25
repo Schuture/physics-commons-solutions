@@ -1,0 +1,189 @@
+{
+  "tree_moments_eq77_Omu2": {
+    "2": {
+      "a_tree_mu0": 0.1,
+      "a_tree_Omu2": -0.8,
+      "c0_over_lam": "1",
+      "c1_over_lam": "-8",
+      "rich_err": 1.394999996565e-09
+    },
+    "3": {
+      "a_tree_mu0": -1.369450918707965e-36,
+      "a_tree_Omu2": -0.3,
+      "c0_over_lam": "0",
+      "c1_over_lam": "-3",
+      "rich_err": 1.00499999638125e-09
+    },
+    "4": {
+      "a_tree_mu0": 0.025,
+      "a_tree_Omu2": -0.25,
+      "c0_over_lam": "1/4",
+      "c1_over_lam": "-5/2",
+      "rich_err": 7.012499971837505e-10
+    },
+    "5": {
+      "a_tree_mu0": -4.890056499420716e-35,
+      "a_tree_Omu2": -0.125,
+      "c0_over_lam": "0",
+      "c1_over_lam": "-5/4",
+      "rich_err": 4.874999978296872e-10
+    },
+    "6": {
+      "a_tree_mu0": 0.00625,
+      "a_tree_Omu2": -0.075,
+      "c0_over_lam": "1/16",
+      "c1_over_lam": "-3/4",
+      "rich_err": 2.953124984821919e-10
+    },
+    "7": {
+      "a_tree_mu0": -4.634268928681786e-34,
+      "a_tree_Omu2": -0.04375,
+      "c0_over_lam": "0",
+      "c1_over_lam": "-7/16",
+      "rich_err": 1.959374989464541e-10
+    }
+  },
+  "radial_width_and_thresholds": {
+    "gamma_rho_mu0_num": 0.0028134884879909565,
+    "gamma_rho_mu0_analytic_lam_m0_16pi": 0.0028134884879909565,
+    "gamma_rho_mu0_rel_err": 4.178067036135909e-36,
+    "dGamma_rho_dmu2": -0.004220232732105302,
+    "dGamma_over_Gamma0_dmu2": -1.500000000042249,
+    "dGamma_rho_dmu2_check_rich": 3.1656203022360654e-09,
+    "width_over_m0_lam0.1": 0.0019894367886486917,
+    "double_pole_width_shift_n2_Olam3": -1.9789293680144097e-07,
+    "thresholds_finite_mu": [
+      {
+        "mu": 0.01,
+        "s1_and_s_mp": 2.0006,
+        "s_pp": 8.0024,
+        "u2_and_u_mp": 1.999800059988002,
+        "u2_minus_2M2_over_mu2": -1.999400119980502,
+        "u_pp": 7.9992,
+        "u_pp_minus_8M2_over_mu2": -8.0,
+        "abs_s_star": 10002.0001
+      },
+      {
+        "mu": 0.03,
+        "s1_and_s_mp": 2.0054,
+        "s_pp": 8.0216,
+        "u2_and_u_mp": 1.9982048512647816,
+        "u2_minus_2M2_over_mu2": -1.9946097057982812,
+        "u_pp": 7.9928,
+        "u_pp_minus_8M2_over_mu2": -8.0,
+        "abs_s_star": 1113.112011111111
+      },
+      {
+        "mu": 0.1,
+        "s1_and_s_mp": 2.06,
+        "s_pp": 8.24,
+        "u2_and_u_mp": 1.9805881928957252,
+        "u2_minus_2M2_over_mu2": -1.9411807104274825,
+        "u_pp": 7.92,
+        "u_pp_minus_8M2_over_mu2": -8.0,
+        "abs_s_star": 102.01
+      },
+      {
+        "mu": 0.2,
+        "s1_and_s_mp": 2.24,
+        "s_pp": 8.96,
+        "u2_and_u_mp": 1.9288797627099785,
+        "u2_minus_2M2_over_mu2": -1.7780059322505368,
+        "u_pp": 7.68,
+        "u_pp_minus_8M2_over_mu2": -8.0,
+        "abs_s_star": 27.04
+      }
+    ],
+    "outer_instability_bounds_lam0.1": [
+      {
+        "mu": 0.1,
+        "s_star": 102.01,
+        "gamma_peak": 6.955230168058917e-05,
+        "outer_instab_bound_n2": 4.3405911639582425e-07,
+        "bound_over_lam_mu2_n2": 0.0004340591163958242,
+        "outer_instab_bound_n3": 4.255064370118854e-09,
+        "bound_over_lam_mu2_n3": 4.255064370118853e-06,
+        "outer_instab_bound_n4": 5.56163038933288e-11,
+        "bound_over_lam_mu2_n4": 5.5616303893328804e-08
+      },
+      {
+        "mu": 0.03,
+        "s_star": 1113.112011111111,
+        "gamma_peak": 6.259707151253026e-06,
+        "outer_instab_bound_n2": 3.580100925998034e-09,
+        "bound_over_lam_mu2_n2": 3.977889917775593e-05,
+        "outer_instab_bound_n3": 3.216298890193781e-12,
+        "bound_over_lam_mu2_n3": 3.573665433548645e-08,
+        "outer_instab_bound_n4": 3.852620830115457e-15,
+        "bound_over_lam_mu2_n4": 4.280689811239396e-11
+      },
+      {
+        "mu": 0.01,
+        "s_star": 10002.0001,
+        "gamma_peak": 6.955230168058918e-07,
+        "outer_instab_bound_n2": 4.426951611761934e-11,
+        "bound_over_lam_mu2_n2": 4.426951611761934e-06,
+        "outer_instab_bound_n3": 4.426066354230425e-15,
+        "bound_over_lam_mu2_n3": 4.426066354230425e-10,
+        "outer_instab_bound_n4": 5.90024169829849e-19,
+        "bound_over_lam_mu2_n4": 5.90024169829849e-14
+      },
+      {
+        "mu": 0.003,
+        "s_star": 111113.1111201111,
+        "gamma_peak": 6.259707151253026e-08,
+        "outer_instab_bound_n2": 3.586483450553965e-13,
+        "bound_over_lam_mu2_n2": 3.984981611726628e-07,
+        "outer_instab_bound_n3": 3.2277770052510244e-18,
+        "bound_over_lam_mu2_n3": 3.5864188947233605e-12,
+        "outer_instab_bound_n4": 3.873262687259124e-23,
+        "bound_over_lam_mu2_n4": 4.3036252080656934e-17
+      }
+    ]
+  },
+  "tree_vs_1loop_comparison_lam0.1": {
+    "2": {
+      "tree_Omu2_lam0.1": -0.8,
+      "cut_0.1_to_1.5_Omu2": -0.0021690254611868194,
+      "cut_2.5_to_40_Omu2": -0.0009892735169041691,
+      "cut_low_over_tree": 0.0027112818264835243,
+      "cut_hi_over_tree": 0.0012365918961302113
+    },
+    "3": {
+      "tree_Omu2_lam0.1": -0.3,
+      "cut_0.1_to_1.5_Omu2": -0.0015698903126690814,
+      "cut_2.5_to_40_Omu2": 0.0004870539111007826,
+      "cut_low_over_tree": 0.005232967708896938,
+      "cut_hi_over_tree": -0.0016235130370026087
+    },
+    "4": {
+      "tree_Omu2_lam0.1": -0.25,
+      "cut_0.1_to_1.5_Omu2": -0.0026117982022008223,
+      "cut_2.5_to_40_Omu2": -9.086706093690608e-05,
+      "cut_low_over_tree": 0.01044719280880329,
+      "cut_hi_over_tree": 0.00036346824374762434
+    },
+    "5": {
+      "tree_Omu2_lam0.1": -0.125,
+      "cut_0.1_to_1.5_Omu2": -0.0029115989196263903,
+      "cut_2.5_to_40_Omu2": 6.734689110522976e-05,
+      "cut_low_over_tree": 0.023292791357011122,
+      "cut_hi_over_tree": -0.000538775128841838
+    },
+    "6": {
+      "tree_Omu2_lam0.1": -0.075,
+      "cut_0.1_to_1.5_Omu2": -0.029054703745211418,
+      "cut_2.5_to_40_Omu2": -1.0259958926299038e-05,
+      "cut_low_over_tree": 0.38739604993615223,
+      "cut_hi_over_tree": 0.00013679945235065384
+    }
+  },
+  "sigma01_ir_log_check": {
+    "Re_Sigma01_over_mu_w_cutkosky_algebraic": 0.0039788735772973835,
+    "Re_Sigma01_over_mu_w_formula_lam_8pi": 0.0039788735772973835,
+    "diff": 0.0,
+    "note": "Algebraic identity matching the formula lam/(8 pi); Im + (lam/(8 pi^2))*ln(w^2/m^2) = -lam/(8 pi^2) was observed in archived diagnostic 03_oneloop_mu2_full.py (not independently re-integrated numerically here)."
+  },
+  "propagator_expansion_pole_ratio": "1",
+  "elapsed_s": 0.47
+}
