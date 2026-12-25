@@ -1,0 +1,2324 @@
+{
+  "SXS:BBH:0304": {
+    "sxs_id": "SXS:BBH:0304",
+    "caltech_id": "qdh4d-zf436",
+    "doi": null,
+    "category": "q1_ns_5lev",
+    "levs": {
+      "Lev0": {
+        "h5_size": 2850224,
+        "md5": "00a94b4b1efd551273be4ab39876062c",
+        "n_times": 22384,
+        "reference_mass_ratio": null,
+        "reference_dimensionless_spin1": [
+          7.357962229591414e-09,
+          -1.195488999902626e-08,
+          0.4994103627676193
+        ],
+        "reference_dimensionless_spin2": [
+          1.947725635832022e-08,
+          5.879766697719946e-10,
+          -0.49955161684228216
+        ],
+        "reference_eccentricity": 4.08e-05,
+        "reference_orbital_frequency": [
+          -5.6430182773995104e-11,
+          -1.0219314263752483e-10,
+          0.012553132270321
+        ],
+        "reference_time": 1240.0,
+        "relaxation_time": 1240.0,
+        "common_horizon_time": 9875.601415043186,
+        "number_of_orbits": null,
+        "remnant_mass": 0.951737392548676,
+        "remnant_dimensionless_spin": [
+          -8.111282157454289e-09,
+          -8.936824604410657e-08,
+          0.6852132382456098
+        ],
+        "initial_separation": 18.2
+      },
+      "Lev1": {
+        "h5_size": 2602673,
+        "md5": "722ea2823a52a1d9cbbb1f1ef49a53e1",
+        "n_times": 22488,
+        "reference_mass_ratio": null,
+        "reference_dimensionless_spin1": [
+          1.8976115967605863e-09,
+          -2.6494931962006593e-09,
+          0.4995128128907261
+        ],
+        "reference_dimensionless_spin2": [
+          -2.9593788367272206e-09,
+          -2.396159766844799e-09,
+          -0.4994909945875027
+        ],
+        "reference_eccentricity": 0.0001177,
+        "reference_orbital_frequency": [
+          -5.620627907365359e-11,
+          6.725480017818775e-11,
+          0.012165073940116185
+        ],
+        "reference_time": 460.0,
+        "relaxation_time": 460.0,
+        "common_horizon_time": 9922.736037681156,
+        "number_of_orbits": null,
+        "remnant_mass": 0.9517321560193142,
+        "remnant_dimensionless_spin": [
+          -5.3625984309258876e-09,
+          -6.237879867017119e-09,
+          0.6854991875003468
+        ],
+        "initial_separation": 18.2
+      },
+      "Lev2": {
+        "h5_size": 2507749,
+        "md5": "9249a32dee19b765d7834a902ac7fcb2",
+        "n_times": 22559,
+        "reference_mass_ratio": null,
+        "reference_dimensionless_spin1": [
+          -9.937349440296293e-09,
+          -4.728567138067057e-09,
+          0.49950611216064095
+        ],
+        "reference_dimensionless_spin2": [
+          6.11087072904199e-09,
+          1.6169655605057205e-08,
+          -0.4994905755858384
+        ],
+        "reference_eccentricity": 0.0001047,
+        "reference_orbital_frequency": [
+          -1.3341277927145135e-10,
+          8.51814430495781e-11,
+          0.012219486065477044
+        ],
+        "reference_time": 570.0,
+        "relaxation_time": 570.0,
+        "common_horizon_time": 9919.889124293151,
+        "number_of_orbits": null,
+        "remnant_mass": 0.9518827180057704,
+        "remnant_dimensionless_spin": [
+          -1.1911036165431525e-08,
+          7.800933314034841e-10,
+          0.6855229992911213
+        ],
+        "initial_separation": 18.2
+      },
+      "Lev3": {
+        "h5_size": 2353535,
+        "md5": "5e677142ae23f439b9c597e7bf9270c6",
+        "n_times": 22536,
+        "reference_mass_ratio": null,
+        "reference_dimensionless_spin1": [
+          -7.70092335307838e-09,
+          1.4096792876098211e-08,
+          0.4995181957236247
+        ],
+        "reference_dimensionless_spin2": [
+          -1.984314932443402e-09,
+          -1.8571652051380603e-09,
+          -0.4994963041915541
+        ],
+        "reference_eccentricity": 0.0001258,
+        "reference_orbital_frequency": [
+          5.974042124668265e-11,
+          -3.867927854541406e-12,
+          0.012585466810665904
+        ],
+        "reference_time": 1308.0,
+        "relaxation_time": 1308.0,
+        "common_horizon_time": 9931.608612867038,
+        "number_of_orbits": null,
+        "remnant_mass": 0.9518389267698326,
+        "remnant_dimensionless_spin": [
+          1.041255416842141e-09,
+          -2.436019286538595e-09,
+          0.6855315177418149
+        ],
+        "initial_separation": 18.2
+      },
+      "Lev4": {
+        "h5_size": 2246942,
+        "md5": "57e0a9edcc33b7598a66985e741dbccc",
+        "n_times": 22514,
+        "reference_mass_ratio": null,
+        "reference_dimensionless_spin1": [
+          2.0800986541855603e-08,
+          1.2322375493016787e-08,
+          0.4994955013449397
+        ],
+        "reference_dimensionless_spin2": [
+          5.897339170290646e-09,
+          2.8166624567835093e-09,
+          -0.49949197571099024
+        ],
+        "reference_eccentricity": 6.55e-05,
+        "reference_orbital_frequency": [
+          2.4205027622263777e-10,
+          6.199204749655639e-12,
+          0.01233504926248804
+        ],
+        "reference_time": 813.0,
+        "relaxation_time": 813.0,
+        "common_horizon_time": 9929.205238921952,
+        "number_of_orbits": null,
+        "remnant_mass": 0.9518510244377173,
+        "remnant_dimensionless_spin": [
+          1.9711663030690306e-08,
+          1.5048430200897197e-09,
+          0.6855493891602311
+        ],
+        "initial_separation": 18.2
+      }
+    }
+  },
+  "SXS:BBH:1154": {
+    "sxs_id": "SXS:BBH:1154",
+    "caltech_id": "vstn4-yhh16",
+    "doi": null,
+    "category": "q1_ns_41orb",
+    "levs": {
+      "Lev1": {
+        "h5_size": 2609685,
+        "md5": "822d301862821bb8b1c1078fed001860",
+        "n_times": 29241,
+        "reference_mass_ratio": null,
+        "reference_dimensionless_spin1": [
+          3.9892122904888504e-08,
+          -1.64354219119074e-08,
+          -1.3097624688899074e-05
+        ],
+        "reference_dimensionless_spin2": [
+          -3.929499730656381e-08,
+          1.4428931309240573e-08,
+          -1.3560210821247679e-05
+        ],
+        "reference_eccentricity": 0.0003139,
+        "reference_orbital_frequency": [
+          1.8362215633050623e-11,
+          -1.7586036038286985e-11,
+          0.009969282366585317
+        ],
+        "reference_time": 160.0,
+        "relaxation_time": 160.0,
+        "common_horizon_time": 16641.559290864116,
+        "number_of_orbits": null,
+        "remnant_mass": 0.9518238614129599,
+        "remnant_dimensionless_spin": [
+          5.632008211363474e-10,
+          -2.1712345671682184e-09,
+          0.6863957031225896
+        ],
+        "initial_separation": 20.7902832031
+      },
+      "Lev2": {
+        "h5_size": 2313097,
+        "md5": "048a982ecf747de00c2e8a9cb34431a9",
+        "n_times": 29293,
+        "reference_mass_ratio": null,
+        "reference_dimensionless_spin1": [
+          1.2787017858929656e-09,
+          -1.3705228546319192e-08,
+          -4.464828092928904e-06
+        ],
+        "reference_dimensionless_spin2": [
+          -1.0645091485914432e-09,
+          1.243303722975195e-08,
+          -4.304652369947606e-06
+        ],
+        "reference_eccentricity": 0.0001475,
+        "reference_orbital_frequency": [
+          1.336774074493564e-11,
+          -1.2082375337780216e-11,
+          0.009970450706672188
+        ],
+        "reference_time": 160.0,
+        "relaxation_time": 160.0,
+        "common_horizon_time": 16682.314165685784,
+        "number_of_orbits": null,
+        "remnant_mass": 0.9516712128602659,
+        "remnant_dimensionless_spin": [
+          9.811088410014613e-10,
+          -1.3399935461877592e-09,
+          0.6864192068921977
+        ],
+        "initial_separation": 20.7902832031
+      },
+      "Lev3": {
+        "h5_size": 2349843,
+        "md5": "a935eb6211819342e84adc941dd54a96",
+        "n_times": 29351,
+        "reference_mass_ratio": null,
+        "reference_dimensionless_spin1": [
+          -7.633496872275095e-09,
+          -2.748508977344144e-09,
+          2.633718265333775e-05
+        ],
+        "reference_dimensionless_spin2": [
+          1.0330396453397936e-08,
+          -3.334245612246183e-10,
+          2.6258864018053127e-05
+        ],
+        "reference_eccentricity": 5.75e-05,
+        "reference_orbital_frequency": [
+          1.8025320346590956e-11,
+          -4.172516430262893e-11,
+          0.01021053051994156
+        ],
+        "reference_time": 1277.5,
+        "relaxation_time": 1277.5,
+        "common_horizon_time": 16706.353350419708,
+        "number_of_orbits": null,
+        "remnant_mass": 0.9516029400657013,
+        "remnant_dimensionless_spin": [
+          1.922290410761406e-09,
+          -2.9701094759371274e-09,
+          0.6864402890599812
+        ],
+        "initial_separation": 20.7902832031
+      }
+    }
+  },
+  "SXS:BBH:3984": {
+    "sxs_id": "SXS:BBH:3984",
+    "caltech_id": "m1202-mbk15",
+    "doi": null,
+    "category": "q1.5_ns_marsat",
+    "levs": {
+      "Lev2": {
+        "h5_size": 3676471,
+        "md5": "bf9767901674a2b61cb52cf5404ec056",
+        "n_times": 30801,
+        "reference_mass_ratio": null,
+        "reference_dimensionless_spin1": [
+          -1.1637797685791725e-08,
+          4.173716493211637e-09,
+          1.2216512395600069e-06
+        ],
+        "reference_dimensionless_spin2": [
+          -1.2659811885992502e-09,
+          2.2758506515596788e-09,
+          1.5465210087516917e-06
+        ],
+        "reference_eccentricity": 9.48e-05,
+        "reference_orbital_frequency": [
+          -1.5841971591238126e-11,
+          2.947697954791784e-11,
+          0.012299999290671958
+        ],
+        "reference_time": 340.0,
+        "relaxation_time": 340.0,
+        "common_horizon_time": 9858.479819072172,
+        "number_of_orbits": null,
+        "remnant_mass": 0.9553748087507832,
+        "remnant_dimensionless_spin": [
+          2.312117477106021e-09,
+          3.4315647941359534e-10,
+          0.6640075165971279
+        ],
+        "initial_separation": 18.0
+      },
+      "Lev3": {
+        "h5_size": 3145248,
+        "md5": "75a3ad9a39b350ed12862edeaf20cbfe",
+        "n_times": 30854,
+        "reference_mass_ratio": null,
+        "reference_dimensionless_spin1": [
+          -1.1637797685791725e-08,
+          4.173716493211637e-09,
+          1.2216512395600069e-06
+        ],
+        "reference_dimensionless_spin2": [
+          -1.2659811885992502e-09,
+          2.2758506515596788e-09,
+          1.5465210087516917e-06
+        ],
+        "reference_eccentricity": 9.43e-05,
+        "reference_orbital_frequency": [
+          -1.5841971591238126e-11,
+          2.947697954791784e-11,
+          0.012299999290671958
+        ],
+        "reference_time": 340.0,
+        "relaxation_time": 340.0,
+        "common_horizon_time": 9882.617674675672,
+        "number_of_orbits": null,
+        "remnant_mass": 0.9552385412967104,
+        "remnant_dimensionless_spin": [
+          -3.4109546388294837e-09,
+          3.2003473985517776e-09,
+          0.6640779692842881
+        ],
+        "initial_separation": 18.0
+      },
+      "Lev4": {
+        "h5_size": 2970087,
+        "md5": "3283d1ee6ae30db2413bfca37e263f87",
+        "n_times": 30836,
+        "reference_mass_ratio": null,
+        "reference_dimensionless_spin1": [
+          -7.942819986641365e-09,
+          5.108945644761853e-09,
+          1.222143936634902e-06
+        ],
+        "reference_dimensionless_spin2": [
+          1.0968475391186442e-09,
+          -1.849278472823593e-11,
+          1.6582349628717543e-06
+        ],
+        "reference_eccentricity": 0.0001863,
+        "reference_orbital_frequency": [
+          -1.6385131524526837e-11,
+          -4.186499464484284e-12,
+          0.012239101434804308
+        ],
+        "reference_time": 164.0,
+        "relaxation_time": 164.0,
+        "common_horizon_time": 9878.360128639973,
+        "number_of_orbits": null,
+        "remnant_mass": 0.9552690295446911,
+        "remnant_dimensionless_spin": [
+          -2.1812992942616803e-09,
+          2.7605942811163596e-09,
+          0.66409568749884
+        ],
+        "initial_separation": 18.0
+      }
+    }
+  },
+  "SXS:BBH:1167": {
+    "sxs_id": "SXS:BBH:1167",
+    "caltech_id": "z2jft-5zv44",
+    "doi": null,
+    "category": "q2_ns_41orb",
+    "levs": {
+      "Lev1": {
+        "h5_size": 4232121,
+        "md5": "6f2f6c6695847090a2abd5d59422a109",
+        "n_times": 28467,
+        "reference_mass_ratio": null,
+        "reference_dimensionless_spin1": [
+          -1.9343287947309087e-07,
+          1.7473808670279068e-07,
+          5.932010635042689e-05
+        ],
+        "reference_dimensionless_spin2": [
+          -7.650401750112439e-08,
+          -1.3071066905571808e-09,
+          3.574927521682555e-05
+        ],
+        "reference_eccentricity": 0.0003169,
+        "reference_orbital_frequency": [
+          -1.1644992815836565e-09,
+          1.281971910946756e-09,
+          0.010643772696347918
+        ],
+        "reference_time": 472.0,
+        "relaxation_time": 472.0,
+        "common_horizon_time": 15778.159971204732,
+        "number_of_orbits": null,
+        "remnant_mass": 0.9612098274263027,
+        "remnant_dimensionless_spin": [
+          -1.379198313510093e-07,
+          5.609920962898131e-08,
+          0.6231561994091835
+        ],
+        "initial_separation": 19.9219360352
+      },
+      "Lev2": {
+        "h5_size": 3875570,
+        "md5": "1a2f5322a5787e1dd335c287096af349",
+        "n_times": 28506,
+        "reference_mass_ratio": null,
+        "reference_dimensionless_spin1": [
+          -1.508892463389303e-08,
+          -5.7538354841211114e-08,
+          -4.625654530893698e-05
+        ],
+        "reference_dimensionless_spin2": [
+          5.647948206996883e-08,
+          -2.6621253424897523e-08,
+          2.8886426853467856e-05
+        ],
+        "reference_eccentricity": 0.0002322,
+        "reference_orbital_frequency": [
+          -1.088180549185975e-09,
+          -9.44191933983037e-11,
+          0.011083668882255421
+        ],
+        "reference_time": 2072.0,
+        "relaxation_time": 2072.0,
+        "common_horizon_time": 15791.378278292788,
+        "number_of_orbits": null,
+        "remnant_mass": 0.9611717670665562,
+        "remnant_dimensionless_spin": [
+          -6.304806997116897e-08,
+          -5.525724914508037e-08,
+          0.6233281654965996
+        ],
+        "initial_separation": 19.9219360352
+      },
+      "Lev3": {
+        "h5_size": 3333276,
+        "md5": "1b462509f9ad002738c3effcdd5453a5",
+        "n_times": 28560,
+        "reference_mass_ratio": null,
+        "reference_dimensionless_spin1": [
+          2.5542703985547313e-08,
+          -2.7782005217252994e-08,
+          -6.925289029829183e-05
+        ],
+        "reference_dimensionless_spin2": [
+          3.6141560649913364e-08,
+          -6.705374605366021e-09,
+          4.732735217205511e-06
+        ],
+        "reference_eccentricity": 0.0003617,
+        "reference_orbital_frequency": [
+          -9.215883615559435e-11,
+          -3.1825862675423126e-10,
+          0.01076859200935808
+        ],
+        "reference_time": 956.5,
+        "relaxation_time": 956.5,
+        "common_horizon_time": 15790.29181086764,
+        "number_of_orbits": null,
+        "remnant_mass": 0.9612620080847758,
+        "remnant_dimensionless_spin": [
+          2.8546563752467164e-09,
+          -2.3697082809185467e-08,
+          0.6233880909008627
+        ],
+        "initial_separation": 19.9219360352
+      }
+    }
+  },
+  "SXS:BBH:2265": {
+    "sxs_id": "SXS:BBH:2265",
+    "caltech_id": "258wv-a5t45",
+    "doi": null,
+    "category": "q3_ns_66orb",
+    "levs": {
+      "Lev1": {
+        "h5_size": 6547508,
+        "md5": "5d58638343a1860e823d497232fffcb1",
+        "n_times": 40838,
+        "reference_mass_ratio": null,
+        "reference_dimensionless_spin1": [
+          6.788230822486586e-08,
+          -6.226637643232804e-09,
+          4.514232279684518e-05
+        ],
+        "reference_dimensionless_spin2": [
+          -1.2162375581047653e-08,
+          5.714106096213025e-08,
+          -2.216543975627625e-05
+        ],
+        "reference_eccentricity": 0.0001359,
+        "reference_orbital_frequency": [
+          2.0049444168554863e-09,
+          -2.918871493521096e-10,
+          0.008853146546329682
+        ],
+        "reference_time": 513.5,
+        "relaxation_time": 513.5,
+        "common_horizon_time": 30464.853987979757,
+        "number_of_orbits": null,
+        "remnant_mass": 0.9713613349620595,
+        "remnant_dimensionless_spin": [
+          1.3625274300302668e-07,
+          6.98876011339703e-08,
+          0.5404558194609667
+        ],
+        "initial_separation": 22.5560302734
+      },
+      "Lev2": {
+        "h5_size": 6246326,
+        "md5": "6c98c77914cd7cd30f558b35f6fd7d7c",
+        "n_times": 41017,
+        "reference_mass_ratio": null,
+        "reference_dimensionless_spin1": [
+          -2.0612350445136664e-08,
+          -3.4721532167834404e-07,
+          2.22690218660035e-06
+        ],
+        "reference_dimensionless_spin2": [
+          2.8642881865530604e-08,
+          -7.283532730570545e-08,
+          -1.3290708294605457e-05
+        ],
+        "reference_eccentricity": 0.0002298,
+        "reference_orbital_frequency": [
+          -2.1314931553126053e-09,
+          -4.309961370456027e-10,
+          0.008863858255657256
+        ],
+        "reference_time": 602.0,
+        "relaxation_time": 602.0,
+        "common_horizon_time": 30504.979484341362,
+        "number_of_orbits": null,
+        "remnant_mass": 0.9712455535668816,
+        "remnant_dimensionless_spin": [
+          -1.1900949594949083e-07,
+          -2.166967244897371e-07,
+          0.5406086009756078
+        ],
+        "initial_separation": 22.5560302734
+      },
+      "Lev3": {
+        "h5_size": 5894558,
+        "md5": "2a7336507c63dbea3b3980cd6d3a783a",
+        "n_times": 41113,
+        "reference_mass_ratio": null,
+        "reference_dimensionless_spin1": [
+          7.139661994914472e-08,
+          -5.454190023516652e-08,
+          8.310310779581836e-06
+        ],
+        "reference_dimensionless_spin2": [
+          6.404327245255476e-08,
+          1.4342777428877783e-08,
+          7.14361976879799e-06
+        ],
+        "reference_eccentricity": 7.17e-05,
+        "reference_orbital_frequency": [
+          2.1953587344379267e-10,
+          -7.829705482951386e-10,
+          0.008914743768429604
+        ],
+        "reference_time": 1077.5,
+        "relaxation_time": 1077.5,
+        "common_horizon_time": 30550.0389096856,
+        "number_of_orbits": null,
+        "remnant_mass": 0.9711020615823694,
+        "remnant_dimensionless_spin": [
+          5.3326860993654436e-08,
+          -7.735070876293862e-08,
+          0.5406090348112912
+        ],
+        "initial_separation": 22.5560302734
+      }
+    }
+  },
+  "SXS:BBH:1220": {
+    "sxs_id": "SXS:BBH:1220",
+    "caltech_id": "c91dz-82f98",
+    "doi": null,
+    "category": "q4_ns",
+    "levs": {
+      "Lev2": {
+        "h5_size": 4171651,
+        "md5": "717d10bfa288bec5e156f0462cf2f230",
+        "n_times": 20311,
+        "reference_mass_ratio": null,
+        "reference_dimensionless_spin1": [
+          -1.0267225626716024e-06,
+          3.4886117675835197e-06,
+          0.0001913624385322952
+        ],
+        "reference_dimensionless_spin2": [
+          6.266624779065e-08,
+          1.9161676758691504e-06,
+          -5.972464082142308e-05
+        ],
+        "reference_eccentricity": 0.0005155,
+        "reference_orbital_frequency": [
+          3.724309438792887e-08,
+          5.6090859560189475e-08,
+          0.016040259027293453
+        ],
+        "reference_time": 738.5,
+        "relaxation_time": 738.5,
+        "common_horizon_time": 7219.568398992527,
+        "number_of_orbits": null,
+        "remnant_mass": 0.9777013758205384,
+        "remnant_dimensionless_spin": [
+          5.988041200400884e-07,
+          3.961445815154053e-06,
+          0.47180511388999147
+        ],
+        "initial_separation": 15.2
+      },
+      "Lev3": {
+        "h5_size": 3515517,
+        "md5": "b330fc6d1abef3188ffb82bbb82d6b18",
+        "n_times": 20158,
+        "reference_mass_ratio": null,
+        "reference_dimensionless_spin1": [
+          -3.054309677490555e-07,
+          4.71022517641707e-07,
+          -0.00011480853503757119
+        ],
+        "reference_dimensionless_spin2": [
+          -1.9425004016961278e-07,
+          -5.529246672967757e-08,
+          4.317201910573495e-05
+        ],
+        "reference_eccentricity": 0.0008176,
+        "reference_orbital_frequency": [
+          1.4188768313700916e-09,
+          1.539873933097589e-08,
+          0.016223411261383526
+        ],
+        "reference_time": 952.5,
+        "relaxation_time": 952.5,
+        "common_horizon_time": 7220.876553871721,
+        "number_of_orbits": null,
+        "remnant_mass": 0.9777464517725408,
+        "remnant_dimensionless_spin": [
+          -1.0303414912389705e-07,
+          7.711201131800811e-07,
+          0.4715521042568861
+        ],
+        "initial_separation": 15.2
+      },
+      "Lev4": {
+        "h5_size": 3166722,
+        "md5": "876b628222cad93b3535d9f4d73ef8ba",
+        "n_times": 20171,
+        "reference_mass_ratio": null,
+        "reference_dimensionless_spin1": [
+          -4.760203609828433e-07,
+          -5.8289616364980466e-08,
+          -3.4961017198971034e-05
+        ],
+        "reference_dimensionless_spin2": [
+          -9.532745913859571e-08,
+          -2.6777841717365807e-07,
+          4.4338801296721793e-05
+        ],
+        "reference_eccentricity": 0.0001099,
+        "reference_orbital_frequency": [
+          -3.896227353725514e-09,
+          2.007912685598636e-09,
+          0.0162845668735941
+        ],
+        "reference_time": 994.5,
+        "relaxation_time": 994.5,
+        "common_horizon_time": 7187.633554640622,
+        "number_of_orbits": null,
+        "remnant_mass": 0.9780615014001168,
+        "remnant_dimensionless_spin": [
+          -3.672792998973513e-07,
+          3.977977901047925e-08,
+          0.47155264695854265
+        ],
+        "initial_separation": 15.2
+      }
+    }
+  },
+  "SXS:BBH:1107": {
+    "sxs_id": "SXS:BBH:1107",
+    "caltech_id": "tnzwg-vvz27",
+    "doi": null,
+    "category": "q10_ns",
+    "levs": {
+      "Lev1": {
+        "h5_size": 3683312,
+        "md5": "d9e6feddc81b06297f3305b29c716e9a",
+        "n_times": 20104,
+        "reference_mass_ratio": null,
+        "reference_dimensionless_spin1": [
+          5.84328203850027e-08,
+          8.456692918777208e-08,
+          1.499984541766722e-05
+        ],
+        "reference_dimensionless_spin2": [
+          7.614549036406278e-08,
+          5.5408914652508094e-08,
+          1.9008557794892677e-06
+        ],
+        "reference_eccentricity": 0.0011345,
+        "reference_orbital_frequency": [
+          1.664584665779247e-09,
+          -5.732967430413793e-10,
+          0.019457505136763205
+        ],
+        "reference_time": 350.0,
+        "relaxation_time": 350.0,
+        "common_horizon_time": 7036.732242032107,
+        "number_of_orbits": null,
+        "remnant_mass": 0.9917207524184863,
+        "remnant_dimensionless_spin": [
+          7.650540369011523e-08,
+          6.171670751210026e-09,
+          0.26105783208989175
+        ],
+        "initial_separation": 13.0
+      },
+      "Lev2": {
+        "h5_size": 3367898,
+        "md5": "60aa512c55238cde43decf8da6289f08",
+        "n_times": 20115,
+        "reference_mass_ratio": null,
+        "reference_dimensionless_spin1": [
+          -5.7810178047920886e-08,
+          6.005100497752858e-10,
+          8.599947156516942e-06
+        ],
+        "reference_dimensionless_spin2": [
+          4.024082978628165e-09,
+          2.0288302449256803e-10,
+          -5.143113890611803e-07
+        ],
+        "reference_eccentricity": 0.0012115,
+        "reference_orbital_frequency": [
+          2.3279084611936144e-09,
+          -2.364375243638941e-09,
+          0.019471410914210965
+        ],
+        "reference_time": 390.0,
+        "relaxation_time": 390.0,
+        "common_horizon_time": 7030.390708188479,
+        "number_of_orbits": null,
+        "remnant_mass": 0.9918016311923864,
+        "remnant_dimensionless_spin": [
+          1.102242861201645e-08,
+          -3.862793656131047e-08,
+          0.2607167062475122
+        ],
+        "initial_separation": 13.0
+      },
+      "Lev3": {
+        "h5_size": 3250892,
+        "md5": "f5e15db0792778a15674ec578346105d",
+        "n_times": 20165,
+        "reference_mass_ratio": null,
+        "reference_dimensionless_spin1": [
+          -1.6511575869158804e-08,
+          3.7723588621527804e-08,
+          1.1530150176564062e-06
+        ],
+        "reference_dimensionless_spin2": [
+          -1.3430859075278888e-08,
+          2.0436856790438524e-08,
+          -1.6344432414883323e-06
+        ],
+        "reference_eccentricity": 0.0011213,
+        "reference_orbital_frequency": [
+          2.146242293982372e-09,
+          -3.1221416247266352e-09,
+          0.019488943967521336
+        ],
+        "reference_time": 420.0,
+        "relaxation_time": 420.0,
+        "common_horizon_time": 7026.444235161067,
+        "number_of_orbits": null,
+        "remnant_mass": 0.9917277074447562,
+        "remnant_dimensionless_spin": [
+          1.753772091609775e-08,
+          -2.347633298474512e-08,
+          0.26063443345759885
+        ],
+        "initial_separation": 13.0
+      },
+      "Lev4": {
+        "h5_size": 3071003,
+        "md5": "b16edda6006a27fb2426b800e4235b26",
+        "n_times": 20218,
+        "reference_mass_ratio": null,
+        "reference_dimensionless_spin1": [
+          -5.8237618458621455e-08,
+          -1.3517178087865664e-07,
+          3.7228021369762274e-06
+        ],
+        "reference_dimensionless_spin2": [
+          -1.4234572005070514e-08,
+          4.769130759580786e-08,
+          -4.2056756118237116e-08
+        ],
+        "reference_eccentricity": 0.0010512,
+        "reference_orbital_frequency": [
+          -1.3122435613294102e-10,
+          5.916418821955452e-11,
+          0.01957502992850707
+        ],
+        "reference_time": 500.0,
+        "relaxation_time": 500.0,
+        "common_horizon_time": 7024.5180496025605,
+        "number_of_orbits": null,
+        "remnant_mass": 0.9917472119831002,
+        "remnant_dimensionless_spin": [
+          -2.6285301209751864e-08,
+          -6.683801308919976e-08,
+          0.2605196786254056
+        ],
+        "initial_separation": 13.0
+      }
+    }
+  },
+  "SXS:BBH:0172": {
+    "sxs_id": "SXS:BBH:0172",
+    "caltech_id": "rnhtg-1bf83",
+    "doi": null,
+    "category": "q1_aligned_hi",
+    "levs": {
+      "Lev1": {
+        "h5_size": 2727640,
+        "md5": "d167db93228f0259373905eb7ebec83b",
+        "n_times": 19734,
+        "reference_mass_ratio": null,
+        "reference_dimensionless_spin1": [
+          3.0908437902297206e-08,
+          9.707606367534727e-10,
+          0.9793294265493505
+        ],
+        "reference_dimensionless_spin2": [
+          -2.5720499399335786e-08,
+          2.2991099016568906e-09,
+          0.9793268451255929
+        ],
+        "reference_eccentricity": 0.0011241,
+        "reference_orbital_frequency": [
+          1.4886495847993843e-11,
+          -4.3655890435722163e-11,
+          0.01594248191604609
+        ],
+        "reference_time": 820.5,
+        "relaxation_time": 820.5,
+        "common_horizon_time": 6414.834741235791,
+        "number_of_orbits": null,
+        "remnant_mass": 0.8889720185960982,
+        "remnant_dimensionless_spin": [
+          -1.709817185445145e-09,
+          4.856963164685138e-09,
+          0.947003157243521
+        ],
+        "initial_separation": 15.366
+      },
+      "Lev2": {
+        "h5_size": 2816524,
+        "md5": "1b2438831303b7fcd3b2b3beb1fe7ee5",
+        "n_times": 19795,
+        "reference_mass_ratio": null,
+        "reference_dimensionless_spin1": [
+          1.0200477004027726e-08,
+          6.0100432189304264e-09,
+          0.9793473096889362
+        ],
+        "reference_dimensionless_spin2": [
+          -1.2760942881256952e-08,
+          -3.50113585437373e-09,
+          0.9793474892948156
+        ],
+        "reference_eccentricity": 0.000965,
+        "reference_orbital_frequency": [
+          -3.515952664848793e-11,
+          -2.7326793654729854e-13,
+          0.01569986746149232
+        ],
+        "reference_time": 617.5,
+        "relaxation_time": 617.5,
+        "common_horizon_time": 6401.751281735168,
+        "number_of_orbits": null,
+        "remnant_mass": 0.8892223713094978,
+        "remnant_dimensionless_spin": [
+          -2.258894154466146e-09,
+          -5.920428347761633e-10,
+          0.9469371524378851
+        ],
+        "initial_separation": 15.366
+      },
+      "Lev3": {
+        "h5_size": 2627438,
+        "md5": "49b0b197ebf823b981a77b20631ad6d5",
+        "n_times": 19825,
+        "reference_mass_ratio": null,
+        "reference_dimensionless_spin1": [
+          1.4583716344266498e-08,
+          -4.725322475109547e-08,
+          0.9794747935586429
+        ],
+        "reference_dimensionless_spin2": [
+          -1.4737345589590085e-08,
+          4.051535629807268e-08,
+          0.9794740242850701
+        ],
+        "reference_eccentricity": 0.0005477,
+        "reference_orbital_frequency": [
+          8.279130725758301e-11,
+          -5.050512989801573e-12,
+          0.015713022651988134
+        ],
+        "reference_time": 635.0,
+        "relaxation_time": 635.0,
+        "common_horizon_time": 6415.47865883686,
+        "number_of_orbits": null,
+        "remnant_mass": 0.8891971128738453,
+        "remnant_dimensionless_spin": [
+          3.36763988194873e-09,
+          -7.8296365480589e-10,
+          0.9469722814293199
+        ],
+        "initial_separation": 15.366
+      },
+      "Lev4": {
+        "h5_size": 2461023,
+        "md5": "494229ec4db174617c184e0fbb3ff6dd",
+        "n_times": 19825,
+        "reference_mass_ratio": null,
+        "reference_dimensionless_spin1": [
+          5.05034561808083e-08,
+          -4.115911962234162e-09,
+          0.9794042094442694
+        ],
+        "reference_dimensionless_spin2": [
+          -4.9922592681785315e-08,
+          3.2857261803252e-09,
+          0.9794044817298708
+        ],
+        "reference_eccentricity": 0.0007732,
+        "reference_orbital_frequency": [
+          -5.344224829225567e-12,
+          6.078449062922493e-12,
+          0.016116617155243103
+        ],
+        "reference_time": 1013.5,
+        "relaxation_time": 1013.5,
+        "common_horizon_time": 6410.706185392414,
+        "number_of_orbits": null,
+        "remnant_mass": 0.8892343271200326,
+        "remnant_dimensionless_spin": [
+          -2.068924418854202e-10,
+          -1.0589492528998888e-10,
+          0.9469579324912767
+        ],
+        "initial_separation": 15.366
+      }
+    }
+  },
+  "SXS:BBH:2128": {
+    "sxs_id": "SXS:BBH:2128",
+    "caltech_id": "amrmb-f9d52",
+    "doi": null,
+    "category": "q2_aligned_marsat",
+    "levs": {
+      "Lev1": {
+        "h5_size": 3145039,
+        "md5": "0aa6df5af34994bc85074582608919fd",
+        "n_times": 17682,
+        "reference_mass_ratio": null,
+        "reference_dimensionless_spin1": [
+          5.730304517858853e-08,
+          -2.032567220796733e-07,
+          0.5998737204620425
+        ],
+        "reference_dimensionless_spin2": [
+          1.3600296310340846e-07,
+          -2.8827747440583523e-08,
+          -0.6000569169970487
+        ],
+        "reference_eccentricity": 0.0006548,
+        "reference_orbital_frequency": [
+          2.7933091332261027e-10,
+          -2.352184109937153e-09,
+          0.015640889461730388
+        ],
+        "reference_time": 629.0,
+        "relaxation_time": 629.0,
+        "common_horizon_time": 6205.415117199694,
+        "number_of_orbits": null,
+        "remnant_mass": 0.9509383450024649,
+        "remnant_dimensionless_spin": [
+          7.506412373291839e-08,
+          -1.698019336831216e-07,
+          0.7756291578087768
+        ],
+        "initial_separation": 15.4913047468
+      },
+      "Lev2": {
+        "h5_size": 2976954,
+        "md5": "7ec851a1229d352b54e58fb77addc025",
+        "n_times": 17982,
+        "reference_mass_ratio": null,
+        "reference_dimensionless_spin1": [
+          -5.725262750014418e-09,
+          6.193690030611211e-08,
+          0.5999640927816446
+        ],
+        "reference_dimensionless_spin2": [
+          -7.099295634283817e-08,
+          8.531408921392383e-08,
+          -0.6000940697736373
+        ],
+        "reference_eccentricity": 0.0002489,
+        "reference_orbital_frequency": [
+          1.3919751570371724e-09,
+          1.5373442211061165e-10,
+          0.016563733248390087
+        ],
+        "reference_time": 1435.5,
+        "relaxation_time": 1435.5,
+        "common_horizon_time": 6188.256636042743,
+        "number_of_orbits": null,
+        "remnant_mass": 0.9511799136221846,
+        "remnant_dimensionless_spin": [
+          4.558398806351104e-08,
+          -1.1671590580153076e-09,
+          0.7755274234109941
+        ],
+        "initial_separation": 15.4913047468
+      },
+      "Lev3": {
+        "h5_size": 2904616,
+        "md5": "969d286ed436118a32d7307890d5e62b",
+        "n_times": 17979,
+        "reference_mass_ratio": null,
+        "reference_dimensionless_spin1": [
+          -3.817047534530711e-08,
+          -2.325582649365691e-08,
+          0.6000839462204636
+        ],
+        "reference_dimensionless_spin2": [
+          -4.783261163303225e-09,
+          -1.1977824814505813e-07,
+          -0.5999450705768806
+        ],
+        "reference_eccentricity": 0.0004716,
+        "reference_orbital_frequency": [
+          -4.703754241467671e-10,
+          4.421612894508827e-10,
+          0.016648605894034784
+        ],
+        "reference_time": 1507.0,
+        "relaxation_time": 1507.0,
+        "common_horizon_time": 6179.927684105998,
+        "number_of_orbits": null,
+        "remnant_mass": 0.9512079163859415,
+        "remnant_dimensionless_spin": [
+          -3.851718097502238e-08,
+          7.995803494500074e-09,
+          0.775551544475894
+        ],
+        "initial_separation": 15.4913047468
+      },
+      "Lev4": {
+        "h5_size": 2710190,
+        "md5": "4abe6cc793123d0ecdb67dc51db08eb8",
+        "n_times": 18194,
+        "reference_mass_ratio": null,
+        "reference_dimensionless_spin1": [
+          -4.4022986458504604e-08,
+          -4.336396739452499e-08,
+          0.6000671603715879
+        ],
+        "reference_dimensionless_spin2": [
+          1.831344905430898e-08,
+          -8.631275945934492e-09,
+          -0.5998460597518416
+        ],
+        "reference_eccentricity": 0.0001346,
+        "reference_orbital_frequency": [
+          -2.361029148489992e-10,
+          -9.694135485674815e-10,
+          0.01652424872859834
+        ],
+        "reference_time": 1404.0,
+        "relaxation_time": 1404.0,
+        "common_horizon_time": 6183.244905322219,
+        "number_of_orbits": null,
+        "remnant_mass": 0.9512100282147599,
+        "remnant_dimensionless_spin": [
+          -1.3253294720511486e-08,
+          -4.6094041028867656e-08,
+          0.775529581478778
+        ],
+        "initial_separation": 15.4913047468
+      }
+    }
+  },
+  "SXS:BBH:2160": {
+    "sxs_id": "SXS:BBH:2160",
+    "caltech_id": "7d94a-4rx17",
+    "doi": null,
+    "category": "q3_aligned_marsat",
+    "levs": {
+      "Lev1": {
+        "h5_size": 3652571,
+        "md5": "0c216131acffc258adfc126af126596c",
+        "n_times": 18674,
+        "reference_mass_ratio": null,
+        "reference_dimensionless_spin1": [
+          -4.412406802355684e-07,
+          2.6848809113592264e-07,
+          0.6002679902627291
+        ],
+        "reference_dimensionless_spin2": [
+          -2.1647395430400598e-07,
+          -4.622244509669194e-07,
+          -0.40002588914180526
+        ],
+        "reference_eccentricity": 0.0003668,
+        "reference_orbital_frequency": [
+          1.5997008016341324e-10,
+          -8.585140782165572e-12,
+          0.016709904695668475
+        ],
+        "reference_time": 980.5,
+        "relaxation_time": 980.5,
+        "common_horizon_time": 6662.051462398141,
+        "number_of_orbits": null,
+        "remnant_mass": 0.9584482915819441,
+        "remnant_dimensionless_spin": [
+          -2.2275126763566304e-07,
+          1.2168843954650733e-07,
+          0.7858809361037089
+        ],
+        "initial_separation": 14.9508746463
+      },
+      "Lev2": {
+        "h5_size": 3358225,
+        "md5": "e0478d0034e8b87dc86067cafb9d4c43",
+        "n_times": 18695,
+        "reference_mass_ratio": null,
+        "reference_dimensionless_spin1": [
+          2.3493648281963954e-07,
+          -1.1866048197585128e-07,
+          0.6001037483953943
+        ],
+        "reference_dimensionless_spin2": [
+          4.902473733988861e-07,
+          3.3193938760644165e-07,
+          -0.40001225665749685
+        ],
+        "reference_eccentricity": 4.58e-05,
+        "reference_orbital_frequency": [
+          3.903072075942766e-10,
+          -7.198794833622759e-09,
+          0.017166951408581845
+        ],
+        "reference_time": 1381.0,
+        "relaxation_time": 1381.0,
+        "common_horizon_time": 6630.815738642987,
+        "number_of_orbits": null,
+        "remnant_mass": 0.9588361877149053,
+        "remnant_dimensionless_spin": [
+          1.2760421194113305e-07,
+          -3.0750027575995744e-07,
+          0.7856005774678602
+        ],
+        "initial_separation": 14.9508746463
+      },
+      "Lev3": {
+        "h5_size": 3278403,
+        "md5": "bf16cf1a4f9d146c534a64889b82b7d0",
+        "n_times": 19061,
+        "reference_mass_ratio": null,
+        "reference_dimensionless_spin1": [
+          1.3364060693483784e-07,
+          8.97598509879825e-07,
+          0.6000324675830616
+        ],
+        "reference_dimensionless_spin2": [
+          -5.532259217860329e-07,
+          -2.2764983543320165e-07,
+          -0.3998315405606015
+        ],
+        "reference_eccentricity": 0.0002269,
+        "reference_orbital_frequency": [
+          -1.2359271552320131e-09,
+          1.2453240859756062e-08,
+          0.016785384164291837
+        ],
+        "reference_time": 1045.5,
+        "relaxation_time": 1045.5,
+        "common_horizon_time": 6631.635580893587,
+        "number_of_orbits": null,
+        "remnant_mass": 0.9588624438816646,
+        "remnant_dimensionless_spin": [
+          -4.861220326557166e-09,
+          7.552871690075409e-07,
+          0.7855111788795963
+        ],
+        "initial_separation": 14.9508746463
+      },
+      "Lev4": {
+        "h5_size": 2961763,
+        "md5": "5c49b6d66f1d6085626b5fdcbfd770bf",
+        "n_times": 19042,
+        "reference_mass_ratio": null,
+        "reference_dimensionless_spin1": [
+          -8.060174013021234e-08,
+          1.5419640263708296e-07,
+          0.6000448488264483
+        ],
+        "reference_dimensionless_spin2": [
+          -1.0871020119377927e-07,
+          -9.156669407721987e-08,
+          -0.39986228861138345
+        ],
+        "reference_eccentricity": 0.0002039,
+        "reference_orbital_frequency": [
+          6.845683011866746e-10,
+          3.545181445494139e-09,
+          0.01715094964120946
+        ],
+        "reference_time": 1376.0,
+        "relaxation_time": 1376.0,
+        "common_horizon_time": 6630.813765498428,
+        "number_of_orbits": null,
+        "remnant_mass": 0.9589001738664051,
+        "remnant_dimensionless_spin": [
+          -1.3385278652823365e-08,
+          1.7512521248253111e-07,
+          0.7854843617401093
+        ],
+        "initial_separation": 14.9508746463
+      }
+    }
+  },
+  "SXS:BBH:1205": {
+    "sxs_id": "SXS:BBH:1205",
+    "caltech_id": "c4p8v-v0274",
+    "doi": null,
+    "category": "q1_prec",
+    "levs": {
+      "Lev1": {
+        "h5_size": 3307369,
+        "md5": "021f226a8c85be4bf63dcb8d1cfc29ef",
+        "n_times": 15506,
+        "reference_mass_ratio": null,
+        "reference_dimensionless_spin1": [
+          -0.7598516419548376,
+          -0.3694460548699622,
+          0.09056663023501656
+        ],
+        "reference_dimensionless_spin2": [
+          0.045596277695162744,
+          0.8477224957695807,
+          -0.03886353676668179
+        ],
+        "reference_eccentricity": 0.0002548,
+        "reference_orbital_frequency": [
+          0.0018417061521002146,
+          0.001250520705380124,
+          0.01603339526632442
+        ],
+        "reference_time": 798.0,
+        "relaxation_time": 798.0,
+        "common_horizon_time": 5069.334523946018,
+        "number_of_orbits": null,
+        "remnant_mass": 0.9487376343408136,
+        "remnant_dimensionless_spin": [
+          -0.017432811248817227,
+          0.12009200435719303,
+          0.6986451319188791
+        ],
+        "initial_separation": 15.4163818359
+      },
+      "Lev2": {
+        "h5_size": 3196581,
+        "md5": "db0dd9c7640f1c46ec1c949694fddd1e",
+        "n_times": 15544,
+        "reference_mass_ratio": null,
+        "reference_dimensionless_spin1": [
+          -0.4194559302757169,
+          -0.7322481975287314,
+          0.09929957776585062
+        ],
+        "reference_dimensionless_spin2": [
+          -0.41024417569221744,
+          0.7437764731120269,
+          0.024969334444390343
+        ],
+        "reference_eccentricity": 0.0006679,
+        "reference_orbital_frequency": [
+          0.002503391793214451,
+          0.0030442179783049233,
+          0.016596624460352136
+        ],
+        "reference_time": 1371.5,
+        "relaxation_time": 1371.5,
+        "common_horizon_time": 5048.724754548215,
+        "number_of_orbits": null,
+        "remnant_mass": 0.9490581321115001,
+        "remnant_dimensionless_spin": [
+          -0.018070496132223515,
+          0.11942691192460235,
+          0.6992205604463437
+        ],
+        "initial_separation": 15.4163818359
+      },
+      "Lev3": {
+        "h5_size": 3224288,
+        "md5": "7a6a7e28383b26af0cd8ba4b71f13a3f",
+        "n_times": 15590,
+        "reference_mass_ratio": null,
+        "reference_dimensionless_spin1": [
+          -0.6712229897782108,
+          -0.5120820031791516,
+          0.09654258927051836
+        ],
+        "reference_dimensionless_spin2": [
+          -0.11543838092935109,
+          0.841668416237563,
+          -0.02275632021676539
+        ],
+        "reference_eccentricity": 0.0003929,
+        "reference_orbital_frequency": [
+          0.0021612965842896905,
+          0.0017961411990573713,
+          0.016210641505957867
+        ],
+        "reference_time": 995.5,
+        "relaxation_time": 995.5,
+        "common_horizon_time": 5061.914163389424,
+        "number_of_orbits": null,
+        "remnant_mass": 0.948953648281497,
+        "remnant_dimensionless_spin": [
+          -0.017663829180517565,
+          0.11979042420743877,
+          0.6988791397712254
+        ],
+        "initial_separation": 15.4163818359
+      }
+    }
+  },
+  "SXS:BBH:1215": {
+    "sxs_id": "SXS:BBH:1215",
+    "caltech_id": "x0tqr-fqp08",
+    "doi": null,
+    "category": "q2_prec",
+    "levs": {
+      "Lev1": {
+        "h5_size": 4081268,
+        "md5": "96b688d90496273897ccba96e512e8ef",
+        "n_times": 16143,
+        "reference_mass_ratio": null,
+        "reference_dimensionless_spin1": [
+          -0.16192974257967174,
+          0.8294944893471886,
+          0.09106683250207155
+        ],
+        "reference_dimensionless_spin2": [
+          -0.3095043913853309,
+          0.7828117487980414,
+          0.11712372115252372
+        ],
+        "reference_eccentricity": 0.0014252,
+        "reference_orbital_frequency": [
+          0.004875713982746709,
+          -0.0006744372909473436,
+          0.016109129120988844
+        ],
+        "reference_time": 791.0,
+        "relaxation_time": 791.0,
+        "common_horizon_time": 4993.759640111875,
+        "number_of_orbits": null,
+        "remnant_mass": 0.9537570615703448,
+        "remnant_dimensionless_spin": [
+          0.09748951711360615,
+          0.26094380687951163,
+          0.6841297217186874
+        ],
+        "initial_separation": 14.9341430664
+      },
+      "Lev2": {
+        "h5_size": 3945213,
+        "md5": "efb665bd7ac4fff83911bc5be496ebe1",
+        "n_times": 16166,
+        "reference_mass_ratio": null,
+        "reference_dimensionless_spin1": [
+          -0.47846104159996594,
+          0.6621345447829201,
+          0.23436858467709681
+        ],
+        "reference_dimensionless_spin2": [
+          -0.7322712595227476,
+          0.2897016828759043,
+          0.31928274544264257
+        ],
+        "reference_eccentricity": 0.0004498,
+        "reference_orbital_frequency": [
+          0.008564244117491699,
+          0.0013291219520965595,
+          0.01559165027646884
+        ],
+        "reference_time": 1384.5,
+        "relaxation_time": 1384.5,
+        "common_horizon_time": 4998.324378599024,
+        "number_of_orbits": null,
+        "remnant_mass": 0.9537064897585982,
+        "remnant_dimensionless_spin": [
+          0.09688924827150093,
+          0.2600875632609628,
+          0.6847759181443683
+        ],
+        "initial_separation": 14.9341430664
+      },
+      "Lev3": {
+        "h5_size": 3816206,
+        "md5": "4adb8602f378d37b5339987f1edefc3e",
+        "n_times": 16112,
+        "reference_mass_ratio": null,
+        "reference_dimensionless_spin1": [
+          -0.5007456932934707,
+          0.6384878341638598,
+          0.25251240479907133
+        ],
+        "reference_dimensionless_spin2": [
+          -0.7399626621667584,
+          0.23041637375675786,
+          0.34864926551855663
+        ],
+        "reference_eccentricity": 0.0003954,
+        "reference_orbital_frequency": [
+          0.009349794217724836,
+          0.0018658245789449613,
+          0.0152183128049021
+        ],
+        "reference_time": 1466.0,
+        "relaxation_time": 1466.0,
+        "common_horizon_time": 4997.565167857144,
+        "number_of_orbits": null,
+        "remnant_mass": 0.9537905851874583,
+        "remnant_dimensionless_spin": [
+          0.0969661223599297,
+          0.2601774015524111,
+          0.6847368467068993
+        ],
+        "initial_separation": 14.9341430664
+      }
+    }
+  },
+  "SXS:BBH:2075": {
+    "sxs_id": "SXS:BBH:2075",
+    "caltech_id": "p312n-hbp83",
+    "doi": null,
+    "category": "q4_prec",
+    "levs": {
+      "Lev1": {
+        "h5_size": 4350513,
+        "md5": "a70f6a4930223cc28c6cff136440aa0d",
+        "n_times": 15315,
+        "reference_mass_ratio": null,
+        "reference_dimensionless_spin1": [
+          0.19172275084802243,
+          -0.7658397441930052,
+          0.12776424393631539
+        ],
+        "reference_dimensionless_spin2": [
+          0.1978962798652253,
+          -0.7510496636860948,
+          0.18970838416447575
+        ],
+        "reference_eccentricity": 0.0004479,
+        "reference_orbital_frequency": [
+          -0.008649290861391518,
+          0.001036280604914176,
+          0.016998480655370917
+        ],
+        "reference_time": 1011.0,
+        "relaxation_time": 1011.0,
+        "common_horizon_time": 4965.528140185866,
+        "number_of_orbits": null,
+        "remnant_mass": 0.9733018001936482,
+        "remnant_dimensionless_spin": [
+          -0.1170976747325754,
+          -0.4017759754450121,
+          0.5497917444420297
+        ],
+        "initial_separation": 13.8316650391
+      },
+      "Lev2": {
+        "h5_size": 4155761,
+        "md5": "96d3caaecdcc7303e0609925466860a2",
+        "n_times": 15361,
+        "reference_mass_ratio": null,
+        "reference_dimensionless_spin1": [
+          0.27700784512064647,
+          -0.7299824379840667,
+          0.1738114314577362
+        ],
+        "reference_dimensionless_spin2": [
+          0.4568623238954752,
+          -0.5701010435178689,
+          0.32475078330615686
+        ],
+        "reference_eccentricity": 0.0005074,
+        "reference_orbital_frequency": [
+          -0.010214099872242711,
+          0.00030225132582916195,
+          0.01657899519682907
+        ],
+        "reference_time": 1222.0,
+        "relaxation_time": 1222.0,
+        "common_horizon_time": 4949.314762842031,
+        "number_of_orbits": null,
+        "remnant_mass": 0.9745838526078108,
+        "remnant_dimensionless_spin": [
+          -0.11988935685992397,
+          -0.4034588568591123,
+          0.551849665006122
+        ],
+        "initial_separation": 13.8316650391
+      },
+      "Lev3": {
+        "h5_size": 4075969,
+        "md5": "b79a12a00c12d4f0a8b0ea1ed69ed12a",
+        "n_times": 15523,
+        "reference_mass_ratio": null,
+        "reference_dimensionless_spin1": [
+          0.2802416417339092,
+          -0.7281815072187059,
+          0.17664523116053668
+        ],
+        "reference_dimensionless_spin2": [
+          0.4702874148605838,
+          -0.5532872229015983,
+          0.3346650772096612
+        ],
+        "reference_eccentricity": 0.0006505,
+        "reference_orbital_frequency": [
+          -0.010260393093539094,
+          0.0003570071960011833,
+          0.01655924193875754
+        ],
+        "reference_time": 1234.0,
+        "relaxation_time": 1234.0,
+        "common_horizon_time": 4949.568556573901,
+        "number_of_orbits": null,
+        "remnant_mass": 0.9746729434013275,
+        "remnant_dimensionless_spin": [
+          -0.120149525744197,
+          -0.4036860813877872,
+          0.5520654658759203
+        ],
+        "initial_separation": 13.8316650391
+      }
+    }
+  },
+  "SXS:BBH:0165": {
+    "sxs_id": "SXS:BBH:0165",
+    "caltech_id": "2ebcm-gh043",
+    "doi": null,
+    "category": "q6_prec",
+    "levs": {
+      "Lev0": {
+        "h5_size": 3899333,
+        "md5": "6e6d486fa5cae87b39dbb7f81a9aaa6b",
+        "n_times": 10561,
+        "reference_mass_ratio": null,
+        "reference_dimensionless_spin1": [
+          0.6433000417870713,
+          0.4894601418288097,
+          -0.41727605486185104
+        ],
+        "reference_dimensionless_spin2": [
+          0.055131267107719824,
+          -0.09779867966859097,
+          -0.2736258578263084
+        ],
+        "reference_eccentricity": 0.0020845,
+        "reference_orbital_frequency": [
+          0.004163009331513112,
+          -0.014317703445116431,
+          0.02826702405363777
+        ],
+        "reference_time": 420.0,
+        "relaxation_time": 420.0,
+        "common_horizon_time": 1058.040460713958,
+        "number_of_orbits": null,
+        "remnant_mass": 0.9877666529571175,
+        "remnant_dimensionless_spin": [
+          0.5149203382543344,
+          0.18744752341302487,
+          0.12517976892636626
+        ],
+        "initial_separation": 10.0
+      },
+      "Lev1": {
+        "h5_size": 3705973,
+        "md5": "74e56f6d55bc327e575d4bca7e80280e",
+        "n_times": 10548,
+        "reference_mass_ratio": null,
+        "reference_dimensionless_spin1": [
+          0.6424567531254631,
+          0.49429075399457967,
+          -0.41261256975405586
+        ],
+        "reference_dimensionless_spin2": [
+          0.07003690498674024,
+          -0.08669197144689958,
+          -0.27753561481538935
+        ],
+        "reference_eccentricity": 0.0022533,
+        "reference_orbital_frequency": [
+          0.0043271596283958975,
+          -0.015058731333732587,
+          0.02797183529629353
+        ],
+        "reference_time": 430.0,
+        "relaxation_time": 430.0,
+        "common_horizon_time": 1060.5070136271656,
+        "number_of_orbits": null,
+        "remnant_mass": 0.9878542955560603,
+        "remnant_dimensionless_spin": [
+          0.5149754819545783,
+          0.18736845063430305,
+          0.1251508289106487
+        ],
+        "initial_separation": 10.0
+      },
+      "Lev2": {
+        "h5_size": 3471515,
+        "md5": "26e765efee07275bdf5318160d146db6",
+        "n_times": 10583,
+        "reference_mass_ratio": null,
+        "reference_dimensionless_spin1": [
+          0.6668423578195165,
+          0.43012906592219563,
+          -0.4445772790844692
+        ],
+        "reference_dimensionless_spin2": [
+          -0.025938418481567214,
+          -0.10349436334989455,
+          -0.2803149249388113
+        ],
+        "reference_eccentricity": 0.0015751,
+        "reference_orbital_frequency": [
+          0.003528795971985948,
+          -0.011851252023821722,
+          0.028594464739140738
+        ],
+        "reference_time": 342.0,
+        "relaxation_time": 342.0,
+        "common_horizon_time": 1059.1361328891235,
+        "number_of_orbits": null,
+        "remnant_mass": 0.987862322998318,
+        "remnant_dimensionless_spin": [
+          0.5148988896583622,
+          0.1875944031599425,
+          0.1249067922227403
+        ],
+        "initial_separation": 10.0
+      },
+      "Lev3": {
+        "h5_size": 3170348,
+        "md5": "afc44c54b2b9c4e76cecfbee03ed01e4",
+        "n_times": 10585,
+        "reference_mass_ratio": null,
+        "reference_dimensionless_spin1": [
+          0.5256384941378227,
+          0.7289215802424442,
+          -0.14013179432420098
+        ],
+        "reference_dimensionless_spin2": [
+          0.13942104138988648,
+          0.2616294788463784,
+          0.04595982158798749
+        ],
+        "reference_eccentricity": "simulation too short",
+        "reference_orbital_frequency": [
+          0.012553756169406814,
+          -0.03403868375832783,
+          0.017055000592397354
+        ],
+        "reference_time": 790.0,
+        "relaxation_time": 790.0,
+        "common_horizon_time": 1059.3967388803594,
+        "number_of_orbits": null,
+        "remnant_mass": 0.9878572186474285,
+        "remnant_dimensionless_spin": [
+          0.5149308437511413,
+          0.1875427532495152,
+          0.12488041751378333
+        ],
+        "initial_separation": 10.0
+      }
+    }
+  },
+  "SXS:BBH:1357": {
+    "sxs_id": "SXS:BBH:1357",
+    "caltech_id": "jtnht-mx884",
+    "doi": null,
+    "category": "q1_ecc_0.22",
+    "levs": {
+      "Lev1": {
+        "h5_size": 1992027,
+        "md5": "beec8292c55c036b5930db6e977e4068",
+        "n_times": 14963,
+        "reference_mass_ratio": null,
+        "reference_dimensionless_spin1": [
+          9.645504956355457e-08,
+          3.1574124854618275e-08,
+          1.206101225886512e-05
+        ],
+        "reference_dimensionless_spin2": [
+          -7.877555658899489e-08,
+          -4.21384309503186e-08,
+          1.1974744062018625e-05
+        ],
+        "reference_eccentricity": 0.19116276211555386,
+        "reference_orbital_frequency": [
+          -7.870453538123548e-11,
+          -1.0476693484417835e-10,
+          0.01425003781636814
+        ],
+        "reference_time": 330.0,
+        "relaxation_time": 330.0,
+        "common_horizon_time": 3610.3232077611556,
+        "number_of_orbits": null,
+        "remnant_mass": 0.9518348358650424,
+        "remnant_dimensionless_spin": [
+          -5.345557131492341e-10,
+          -8.105029061457483e-09,
+          0.6865148866374068
+        ],
+        "initial_separation": 16.2363377828926
+      },
+      "Lev2": {
+        "h5_size": 1965220,
+        "md5": "8bfe4457ee885d8f03d2398d09bbc376",
+        "n_times": 14965,
+        "reference_mass_ratio": null,
+        "reference_dimensionless_spin1": [
+          -1.5217999925757676e-08,
+          5.259979200931457e-08,
+          -2.1602218181117803e-05
+        ],
+        "reference_dimensionless_spin2": [
+          1.885116564870181e-08,
+          -5.039308084445411e-08,
+          -2.165963741192436e-05
+        ],
+        "reference_eccentricity": 0.17171258146491775,
+        "reference_orbital_frequency": [
+          3.126803194352878e-11,
+          -6.677366745146698e-11,
+          0.01524788921097031
+        ],
+        "reference_time": 1285.5,
+        "relaxation_time": 1285.5,
+        "common_horizon_time": 3604.184090521491,
+        "number_of_orbits": null,
+        "remnant_mass": 0.9519229557004676,
+        "remnant_dimensionless_spin": [
+          2.268492296569405e-09,
+          -2.281007656947927e-09,
+          0.6864409355332336
+        ],
+        "initial_separation": 16.2363377828926
+      },
+      "Lev3": {
+        "h5_size": 2151350,
+        "md5": "9e42d0d81a58e3dab8abe62f10ff4ded",
+        "n_times": 14964,
+        "reference_mass_ratio": null,
+        "reference_dimensionless_spin1": [
+          2.982661384235122e-08,
+          -4.5463047145238887e-08,
+          -2.7085709371584618e-05
+        ],
+        "reference_dimensionless_spin2": [
+          -2.989752383490787e-08,
+          5.0337652498707925e-08,
+          -2.717430623002352e-05
+        ],
+        "reference_eccentricity": 0.1656266540337857,
+        "reference_orbital_frequency": [
+          7.103961386074096e-11,
+          -5.1888626007242363e-11,
+          0.021049880267660973
+        ],
+        "reference_time": 1410.5,
+        "relaxation_time": 1410.5,
+        "common_horizon_time": 3603.237961905269,
+        "number_of_orbits": null,
+        "remnant_mass": 0.9519244209839074,
+        "remnant_dimensionless_spin": [
+          1.9130858480183515e-09,
+          -9.138731987529685e-10,
+          0.6864436574285633
+        ],
+        "initial_separation": 16.2363377828926
+      },
+      "Lev4": {
+        "h5_size": 1991578,
+        "md5": "b191933012e02ec178095e56d9c1282c",
+        "n_times": 14993,
+        "reference_mass_ratio": null,
+        "reference_dimensionless_spin1": [
+          1.0094499925329797e-09,
+          3.003421838274295e-08,
+          -2.5440137745384747e-05
+        ],
+        "reference_dimensionless_spin2": [
+          -1.5436834986254643e-09,
+          -2.9585084142181852e-08,
+          -2.5470980869883273e-05
+        ],
+        "reference_eccentricity": 0.18005388863072874,
+        "reference_orbital_frequency": [
+          2.008928841864882e-13,
+          2.188679781333407e-12,
+          0.02586766261830556
+        ],
+        "reference_time": 1500.0,
+        "relaxation_time": 1500.0,
+        "common_horizon_time": 3603.0526366399768,
+        "number_of_orbits": null,
+        "remnant_mass": 0.9519386251145433,
+        "remnant_dimensionless_spin": [
+          -1.0265397983058612e-10,
+          1.4184378786832953e-10,
+          0.6864416144370478
+        ],
+        "initial_separation": 16.2363377828926
+      },
+      "Lev5": {
+        "h5_size": 2010913,
+        "md5": "5a4efced9f1402a7553c360b2432fe3c",
+        "n_times": 15021,
+        "reference_mass_ratio": null,
+        "reference_dimensionless_spin1": [
+          -7.86302420836465e-09,
+          1.678033796119715e-08,
+          -1.8752521697644458e-05
+        ],
+        "reference_dimensionless_spin2": [
+          6.092373897393444e-09,
+          -2.005792959173429e-08,
+          -1.8766985680155606e-05
+        ],
+        "reference_eccentricity": 0.18145389821943,
+        "reference_orbital_frequency": [
+          9.391495552309425e-12,
+          6.112830222707323e-11,
+          0.02567458226959355
+        ],
+        "reference_time": 1507.5,
+        "relaxation_time": 1507.5,
+        "common_horizon_time": 3604.4033196275304,
+        "number_of_orbits": null,
+        "remnant_mass": 0.9519437728471338,
+        "remnant_dimensionless_spin": [
+          -9.024596101590937e-11,
+          9.307506613702076e-10,
+          0.6864698147263835
+        ],
+        "initial_separation": 16.2363377828926
+      }
+    }
+  },
+  "SXS:BBH:1360": {
+    "sxs_id": "SXS:BBH:1360",
+    "caltech_id": "576wd-kvn85",
+    "doi": null,
+    "category": "q1_ecc_0.36",
+    "levs": {
+      "Lev1": {
+        "h5_size": 2475130,
+        "md5": "601d96c3b834f793c04aac06843569aa",
+        "n_times": 14576,
+        "reference_mass_ratio": null,
+        "reference_dimensionless_spin1": [
+          2.689008197206604e-09,
+          -1.803413329301097e-08,
+          1.9475815169378294e-05
+        ],
+        "reference_dimensionless_spin2": [
+          9.289052223783159e-10,
+          1.134021323805278e-08,
+          1.9371619966612496e-05
+        ],
+        "reference_eccentricity": 0.26272880331716736,
+        "reference_orbital_frequency": [
+          -2.513590000501146e-11,
+          -4.50549503567055e-11,
+          0.013168810484379356
+        ],
+        "reference_time": 330.0,
+        "relaxation_time": 330.0,
+        "common_horizon_time": 3087.5140502330096,
+        "number_of_orbits": null,
+        "remnant_mass": 0.9515181306519335,
+        "remnant_dimensionless_spin": [
+          7.952465619387067e-10,
+          -3.1548661683416637e-09,
+          0.6847409127906271
+        ],
+        "initial_separation": 16.701915925872
+      },
+      "Lev2": {
+        "h5_size": 2566644,
+        "md5": "8004451a90a7278ff86e38f4812fd69e",
+        "n_times": 14564,
+        "reference_mass_ratio": null,
+        "reference_dimensionless_spin1": [
+          -2.631988113017686e-08,
+          6.438181002676763e-08,
+          -1.4275166731905717e-05
+        ],
+        "reference_dimensionless_spin2": [
+          3.1027058084000306e-08,
+          -6.026331718081968e-08,
+          -1.489987869624642e-05
+        ],
+        "reference_eccentricity": 0.23219417186940322,
+        "reference_orbital_frequency": [
+          5.9607204554158685e-12,
+          -2.6434584454533413e-11,
+          0.014829167588154559
+        ],
+        "reference_time": 1250.5,
+        "relaxation_time": 1250.5,
+        "common_horizon_time": 3081.5696434057227,
+        "number_of_orbits": null,
+        "remnant_mass": 0.9515652457736404,
+        "remnant_dimensionless_spin": [
+          1.2099290108002165e-09,
+          -3.1950164616575796e-10,
+          0.6847770221432108
+        ],
+        "initial_separation": 16.701915925872
+      },
+      "Lev3": {
+        "h5_size": 2652170,
+        "md5": "8df95e8939f76148a68e65f3d0cf5189",
+        "n_times": 14568,
+        "reference_mass_ratio": null,
+        "reference_dimensionless_spin1": [
+          2.491999872585951e-08,
+          -2.4669868423892506e-08,
+          -1.3067186790652365e-05
+        ],
+        "reference_dimensionless_spin2": [
+          -2.5948524874435052e-08,
+          2.4987538813265837e-08,
+          -1.3091355466232657e-05
+        ],
+        "reference_eccentricity": 0.24087784587672556,
+        "reference_orbital_frequency": [
+          8.06935839290296e-11,
+          2.034964984538381e-11,
+          0.02873107685989665
+        ],
+        "reference_time": 1475.0,
+        "relaxation_time": 1475.0,
+        "common_horizon_time": 3080.229848635056,
+        "number_of_orbits": null,
+        "remnant_mass": 0.9515632842495361,
+        "remnant_dimensionless_spin": [
+          1.533367842077757e-09,
+          6.070838617116501e-10,
+          0.6847943127613285
+        ],
+        "initial_separation": 16.701915925872
+      },
+      "Lev4": {
+        "h5_size": 2419481,
+        "md5": "21e8b1d93ba0fbdaa492ce8b2854f6a6",
+        "n_times": 14574,
+        "reference_mass_ratio": null,
+        "reference_dimensionless_spin1": [
+          -1.64331407814482e-09,
+          5.695659327261002e-09,
+          -6.686801140896579e-06
+        ],
+        "reference_dimensionless_spin2": [
+          7.802341320573347e-10,
+          -5.264971118473512e-09,
+          -6.655920662043912e-06
+        ],
+        "reference_eccentricity": 0.26141116146575155,
+        "reference_orbital_frequency": [
+          -7.957743189854989e-12,
+          2.8781090838918265e-12,
+          0.012591650978304746
+        ],
+        "reference_time": 350.0,
+        "relaxation_time": 350.0,
+        "common_horizon_time": 3080.404500137219,
+        "number_of_orbits": null,
+        "remnant_mass": 0.9515765089337951,
+        "remnant_dimensionless_spin": [
+          -5.855705664256158e-10,
+          1.2463148940930901e-10,
+          0.684800497309167
+        ],
+        "initial_separation": 16.701915925872
+      },
+      "Lev5": {
+        "h5_size": 2329424,
+        "md5": "3892000f804ea1dae1f63f3d1f9d14a4",
+        "n_times": 14609,
+        "reference_mass_ratio": null,
+        "reference_dimensionless_spin1": [
+          -1.038628224316995e-09,
+          6.94778166857622e-09,
+          -4.380791514036653e-07
+        ],
+        "reference_dimensionless_spin2": [
+          2.0130808974968358e-09,
+          -6.671811012733626e-09,
+          -4.650196113039685e-07
+        ],
+        "reference_eccentricity": 0.2677916373007478,
+        "reference_orbital_frequency": [
+          1.065804740744021e-11,
+          2.046294813073042e-12,
+          0.015251225606847166
+        ],
+        "reference_time": 290.0,
+        "relaxation_time": 290.0,
+        "common_horizon_time": 3081.0812103326725,
+        "number_of_orbits": null,
+        "remnant_mass": 0.9515727548926786,
+        "remnant_dimensionless_spin": [
+          6.221719469655918e-10,
+          3.1056295595303913e-10,
+          0.6848039189102268
+        ],
+        "initial_separation": 16.701915925872
+      }
+    }
+  },
+  "SXS:BBH:1415": {
+    "sxs_id": "SXS:BBH:1415",
+    "caltech_id": "5g653-j2p75",
+    "doi": null,
+    "category": "q1.5_aligned_148orb",
+    "levs": {
+      "Lev1": {
+        "h5_size": 13175380,
+        "md5": "1e143ea2d87ea3497466a234ffd80dbc",
+        "n_times": 81943,
+        "reference_mass_ratio": null,
+        "reference_dimensionless_spin1": [
+          -2.5409336581827607e-08,
+          7.968248909960493e-08,
+          0.5000062465107634
+        ],
+        "reference_dimensionless_spin2": [
+          -1.2180200144627054e-08,
+          -2.4339464667993558e-08,
+          0.5000110986073978
+        ],
+        "reference_eccentricity": 2.03e-05,
+        "reference_orbital_frequency": [
+          -1.4638760102739886e-11,
+          1.7104013188227225e-10,
+          0.005006947106987642
+        ],
+        "reference_time": 390.0,
+        "relaxation_time": 390.0,
+        "common_horizon_time": 115727.51961180933,
+        "number_of_orbits": null,
+        "remnant_mass": 0.9378060217415397,
+        "remnant_dimensionless_spin": [
+          1.6795503676508157e-06,
+          1.0008916575186221e-06,
+          0.8216454514298502
+        ],
+        "initial_separation": 33.246887207
+      },
+      "Lev2": {
+        "h5_size": 11796768,
+        "md5": "8ba5fe369433b84ccaa7a197f73ae4d7",
+        "n_times": 82617,
+        "reference_mass_ratio": null,
+        "reference_dimensionless_spin1": [
+          -1.9363653428937596e-08,
+          -4.59024233109552e-09,
+          0.49996782413427515
+        ],
+        "reference_dimensionless_spin2": [
+          4.309812367042641e-08,
+          -6.356450639349308e-09,
+          0.5000063683632646
+        ],
+        "reference_eccentricity": 0.0001297,
+        "reference_orbital_frequency": [
+          -5.670804057247568e-11,
+          -5.270812352013709e-11,
+          0.005010330940760064
+        ],
+        "reference_time": 703.0,
+        "relaxation_time": 703.0,
+        "common_horizon_time": 116886.70644776155,
+        "number_of_orbits": null,
+        "remnant_mass": 0.936600255564033,
+        "remnant_dimensionless_spin": [
+          -7.153074276447749e-08,
+          3.837881216688633e-08,
+          0.8220706078703575
+        ],
+        "initial_separation": 33.246887207
+      },
+      "Lev3": {
+        "h5_size": 10555484,
+        "md5": "d780b0bd97a9f39aa276269f92ba2981",
+        "n_times": 82408,
+        "reference_mass_ratio": null,
+        "reference_dimensionless_spin1": [
+          1.5141251341630133e-08,
+          1.7991074992972958e-08,
+          0.49998586116011473
+        ],
+        "reference_dimensionless_spin2": [
+          1.2971102972026524e-09,
+          -5.3409778582447855e-09,
+          0.5000054300478634
+        ],
+        "reference_eccentricity": 1.95e-05,
+        "reference_orbital_frequency": [
+          7.911174918960527e-11,
+          3.3596708445107806e-11,
+          0.005012003313340233
+        ],
+        "reference_time": 695.0,
+        "relaxation_time": 695.0,
+        "common_horizon_time": 116280.861919389,
+        "number_of_orbits": null,
+        "remnant_mass": 0.9372244517959877,
+        "remnant_dimensionless_spin": [
+          1.138504986742664e-08,
+          1.3064938523587472e-08,
+          0.8219088981941417
+        ],
+        "initial_separation": 33.246887207
+      }
+    }
+  },
+  "SXS:BBH:1110": {
+    "sxs_id": "SXS:BBH:1110",
+    "caltech_id": "fb7ch-rtq03",
+    "doi": null,
+    "category": "q7_ns_176orb",
+    "levs": {
+      "Lev0": {
+        "h5_size": 16241972,
+        "md5": "72ea0d0023370782850f35ffca9ce9dd",
+        "n_times": 78012,
+        "reference_mass_ratio": null,
+        "reference_dimensionless_spin1": [
+          5.829250938036229e-09,
+          5.63844066308097e-09,
+          4.092501186807129e-06
+        ],
+        "reference_dimensionless_spin2": [
+          4.7174089094664437e-08,
+          3.756581530920984e-09,
+          -6.07115916367314e-06
+        ],
+        "reference_eccentricity": 0.0003212,
+        "reference_orbital_frequency": [
+          6.84184562514626e-11,
+          -3.1335026898729283e-10,
+          0.006784744902875499
+        ],
+        "reference_time": 960.0,
+        "relaxation_time": 960.0,
+        "common_horizon_time": 106151.70391744522,
+        "number_of_orbits": null,
+        "remnant_mass": 0.9865962612253156,
+        "remnant_dimensionless_spin": [
+          -7.941249732913377e-07,
+          -4.3144003942448827e-07,
+          0.33724446891242504
+        ],
+        "initial_separation": 27.0
+      },
+      "Lev1": {
+        "h5_size": 14851699,
+        "md5": "439916fa7d69f4bf66d448169d8d5a2d",
+        "n_times": 78336,
+        "reference_mass_ratio": null,
+        "reference_dimensionless_spin1": [
+          -6.58994875175623e-09,
+          -1.7667543397850478e-09,
+          1.1113766827902267e-06
+        ],
+        "reference_dimensionless_spin2": [
+          4.6466747625858375e-08,
+          3.5177105174294793e-09,
+          -3.422155989216996e-07
+        ],
+        "reference_eccentricity": 0.0003079,
+        "reference_orbital_frequency": [
+          1.3022598180171816e-10,
+          -4.349599480295226e-10,
+          0.006776032342530566
+        ],
+        "reference_time": 660.0,
+        "relaxation_time": 660.0,
+        "common_horizon_time": 106636.48172244908,
+        "number_of_orbits": null,
+        "remnant_mass": 0.9871722613947599,
+        "remnant_dimensionless_spin": [
+          1.152925082318887e-06,
+          5.977833723506816e-07,
+          0.33679971144611115
+        ],
+        "initial_separation": 27.0
+      },
+      "Lev2": {
+        "h5_size": 12836918,
+        "md5": "3a12e4b154e9760edef0edc517f7cc3f",
+        "n_times": 78093,
+        "reference_mass_ratio": null,
+        "reference_dimensionless_spin1": [
+          -2.3932050265337483e-09,
+          2.5797286668969914e-08,
+          3.5921940898911063e-06
+        ],
+        "reference_dimensionless_spin2": [
+          1.5300521274624723e-08,
+          5.3803402471510015e-09,
+          -4.625160970293914e-07
+        ],
+        "reference_eccentricity": 0.0003319,
+        "reference_orbital_frequency": [
+          7.285930065816027e-11,
+          -2.3360883090132814e-10,
+          0.006784778417437258
+        ],
+        "reference_time": 990.0,
+        "relaxation_time": 990.0,
+        "common_horizon_time": 106234.42552733894,
+        "number_of_orbits": null,
+        "remnant_mass": 0.9874823645976925,
+        "remnant_dimensionless_spin": [
+          -1.1218888406342815e-07,
+          -4.389470351038527e-08,
+          0.33662859107379334
+        ],
+        "initial_separation": 27.0
+      },
+      "Lev3": {
+        "h5_size": 11775431,
+        "md5": "6aefe77302a10f03d938b235bda03910",
+        "n_times": 78141,
+        "reference_mass_ratio": null,
+        "reference_dimensionless_spin1": [
+          -7.635107730512089e-09,
+          -7.465393167900671e-10,
+          3.7825144096539106e-06
+        ],
+        "reference_dimensionless_spin2": [
+          -3.2868070297567063e-09,
+          -1.2316696301345503e-08,
+          -2.034210805883434e-07
+        ],
+        "reference_eccentricity": 0.0002972,
+        "reference_orbital_frequency": [
+          -8.150971693836775e-12,
+          2.271893391010024e-10,
+          0.006784518966183838
+        ],
+        "reference_time": 1090.0,
+        "relaxation_time": 1090.0,
+        "common_horizon_time": 106366.50507609377,
+        "number_of_orbits": null,
+        "remnant_mass": 0.9876247099374529,
+        "remnant_dimensionless_spin": [
+          -4.0681323911291056e-08,
+          -6.629148430231869e-09,
+          0.33654963966867035
+        ],
+        "initial_separation": 27.0
+      }
+    }
+  }
+}

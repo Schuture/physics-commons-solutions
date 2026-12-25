@@ -1,0 +1,98 @@
+[
+  {
+    "sxs_id": "SXS:BBH:3984",
+    "lev": "Lev4",
+    "M_det": 1000000.0,
+    "marsat_snr": 2458.1,
+    "our_tdi2_AE_nofg": 2425.4139507978525,
+    "our_tdi1_AE_nofg": 2425.4171848365695,
+    "our_tdi2_T_nofg": 18.350219145568772,
+    "our_tdi2_AET_fg4yr": 2292.281989016115,
+    "ratio_tdi2_nofg_to_marsat": 0.9867027178706532,
+    "tdi2_vs_tdi1_rel": 1.3333948226314663e-06
+  },
+  {
+    "sxs_id": "SXS:BBH:3984",
+    "lev": "Lev4",
+    "M_det": 10000000.0,
+    "marsat_snr": 6263.7,
+    "our_tdi2_AE_nofg": 6083.376952927993,
+    "our_tdi1_AE_nofg": 6083.381294091856,
+    "our_tdi2_T_nofg": 5.182309749924209,
+    "our_tdi2_AET_fg4yr": 3605.482375554317,
+    "ratio_tdi2_nofg_to_marsat": 0.9712114170423222,
+    "tdi2_vs_tdi1_rel": 7.136103513365691e-07
+  },
+  {
+    "sxs_id": "SXS:BBH:2265",
+    "lev": "Lev3",
+    "M_det": 1000000.0,
+    "marsat_snr": 2046.9,
+    "our_tdi2_AE_nofg": 2009.634617614771,
+    "our_tdi1_AE_nofg": 2009.6467183784614,
+    "our_tdi2_T_nofg": 14.58129445718534,
+    "our_tdi2_AET_fg4yr": 1891.347005108292,
+    "ratio_tdi2_nofg_to_marsat": 0.9817942340196253,
+    "tdi2_vs_tdi1_rel": 6.021338765504637e-06
+  },
+  {
+    "sxs_id": "SXS:BBH:2265",
+    "lev": "Lev3",
+    "M_det": 10000000.0,
+    "marsat_snr": 4850.7,
+    "our_tdi2_AE_nofg": 4805.423363164896,
+    "our_tdi1_AE_nofg": 4805.427244780248,
+    "our_tdi2_T_nofg": 4.2009069094845035,
+    "our_tdi2_AET_fg4yr": 3033.6510526047505,
+    "ratio_tdi2_nofg_to_marsat": 0.9906659581431332,
+    "tdi2_vs_tdi1_rel": 8.07756554039082e-07
+  },
+  {
+    "sxs_id": "SXS:BBH:2128",
+    "lev": "Lev4",
+    "M_det": 1000000.0,
+    "marsat_snr": 2504.5,
+    "our_tdi2_AE_nofg": 2463.4294822824904,
+    "our_tdi1_AE_nofg": 2463.5310391592666,
+    "our_tdi2_T_nofg": 23.51375895061286,
+    "our_tdi2_AET_fg4yr": 2337.8877537737644,
+    "ratio_tdi2_nofg_to_marsat": 0.983601310553999,
+    "tdi2_vs_tdi1_rel": 4.122411090497823e-05
+  },
+  {
+    "sxs_id": "SXS:BBH:2128",
+    "lev": "Lev4",
+    "M_det": 10000000.0,
+    "marsat_snr": 7986.4,
+    "our_tdi2_AE_nofg": 7719.102070585339,
+    "our_tdi1_AE_nofg": 7719.110359925727,
+    "our_tdi2_T_nofg": 7.471868540912424,
+    "our_tdi2_AET_fg4yr": 5402.720579630562,
+    "ratio_tdi2_nofg_to_marsat": 0.9665308612873559,
+    "tdi2_vs_tdi1_rel": 1.0738725061962414e-06
+  },
+  {
+    "sxs_id": "SXS:BBH:2160",
+    "lev": "Lev4",
+    "M_det": 1000000.0,
+    "marsat_snr": 2331.7,
+    "our_tdi2_AE_nofg": 2283.8675100335145,
+    "our_tdi1_AE_nofg": 2284.0238566579533,
+    "our_tdi2_T_nofg": 22.593301207288757,
+    "our_tdi2_AET_fg4yr": 2171.0892006759746,
+    "ratio_tdi2_nofg_to_marsat": 0.9794860016440857,
+    "tdi2_vs_tdi1_rel": 6.845227294060828e-05
+  },
+  {
+    "sxs_id": "SXS:BBH:2160",
+    "lev": "Lev4",
+    "M_det": 10000000.0,
+    "marsat_snr": 7640.4,
+    "our_tdi2_AE_nofg": 7409.759225171411,
+    "our_tdi1_AE_nofg": 7409.76852814017,
+    "our_tdi2_T_nofg": 7.457287997246713,
+    "our_tdi2_AET_fg4yr": 5517.789525306853,
+    "ratio_tdi2_nofg_to_marsat": 0.9698129973785943,
+    "tdi2_vs_tdi1_rel": 1.2555005899772683e-06
+  }
+]
