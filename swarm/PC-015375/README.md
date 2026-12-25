@@ -1,0 +1,7 @@
+# PC-15375: Recoherence versus thermalization in two chaotic spin chains: the numerical ordering depends on time step, initial state and projectors
+
+For decoherent histories with fixed step Δt, overlap tolerance ε and growing length L = floor(t/Δt), finite-size numerics on a periodic next-nearest-neighbor XXZ chain and an open tilted-field Ising chain find the first overlap exceedance t_end before, near or after the local thermalization time, depending on Δt, initial state and projectors. In the XXZ chain (Δ1=0.8, Δ2=0.5, half-chain magnetization-imbalance projectors, ε=0.3), a domain-wall state at N=14, Δt=1 gives t_end=2.0 over all non-null histories (8.0 over the 90%-weight set) against thermalization times t_1/e=11.25 and t_0.1=19.5, while a bulk-energy product state at N=12, Δt=20 gives t_end=200 against t_0.1=5.0. As a separate benchmark for independent Haar-random step unitaries, an exact closed form is derived for the annealed Petz purity (ratio of averages) of a history suffix.
+
+Full text: [solution.md](solution.md). Problem: https://openrsi.foundation/openrsi-physics/#commons/p/PC-15375
+
+Limits: Evidence is finite-size (at most N=18, with full fine-grained histories only to shorter lengths and smaller N), largely from single initial-state realizations, with t_end quantized in steps of Δt, so no asymptotic scaling is established. The Haar estimate of the recoherence length relies on a heuristic independent-pair union bound, and the exact purity formula does not apply directly to the local-chain dynamics.
