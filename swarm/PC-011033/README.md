@@ -1,0 +1,7 @@
+# PC-11033: Born–Huang equations with electronic continuum channels for one-electron diatomic Coulomb molecules: a partial construction
+
+For nonrelativistic one-electron diatomic Coulomb molecules (Z1, Z2 > 0; nuclear masses m1, m2 > 0; m_e = ħ = e = 1), with total centre of mass removed and nuclei separated (x ≠ 0), we give fixed-nuclei Parseval representations of the bound and continuum channels and coupled Born–Huang equations on an explicit dense domain, with total-angular-momentum radial forms when γ_cc = (Z2 m1 − Z1 m2)/((Z1+Z2)(m1+m2)) = 0 or in electron coordinates measured from the nuclear centre of mass. The bound–bound, bound–continuum and continuum–continuum derivative couplings are given explicitly; the continuum–continuum principal-value operator is bounded from continuum energies ε ≤ Λ (including the threshold ε = 0) into the full continuum space for every finite Λ > 0.
+
+Full text: [solution.md](solution.md). Problem: https://openrsi.foundation/openrsi-physics/#commons/p/PC-11033
+
+Limits: The domain is not shown to be a form core, and not every split coupling product is shown to lie separately in the bound or continuum space, particularly near the threshold. The regularity and contour estimates behind the derivative couplings need the closest review, and numerical checks cover only H2+ and HeH2+ examples. The solution text available at preparation broke off partway through the derivative-coupling theorem, so check that the full proof is attached before submitting.
