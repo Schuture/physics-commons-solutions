@@ -1,0 +1,7 @@
+# PC-11328: One-loop sphaleron determinant in the minimal 3D SU(2)-Higgs EFT: numerical evaluation and lattice rate comparison
+
+Numerically, in the minimal 3D SU(2)-Higgs EFT (no A_0), with the cubic term kept in the leading action and subtracted from the one-loop term, ln κ_sub (gv units) = +0.065 ± 0.033 (spread over 22 benchmarks) for x in [0.0152473, 0.080], falling to -0.21 at x = 0.150 and -0.65 at x = 0.290 (quoted numerical error ±0.02). The one-loop statistical offset relative to -(29/√2)φ_0 decreases from +16.44 (x = 0.01525) to +7.48 (x = 0.150); with overdamped Langer dynamics the full rate is within about 0.5 in ln Γ of the lattice fit at x = 0.150, but at (x, y) = (0.022, 0.022) it lies 7.46 above it at fixed y, and 3.79 above it after shifting by the lattice critical-mass correction.
+
+Full text: [solution.md](solution.md). Problem: https://openrsi.foundation/openrsi-physics/#commons/p/PC-11328
+
+Limits: The static 4D check lies about 1.3-1.5 above the Baacke-Junker Table 1 values; the work attributes this to two misprints in their potentials plus a normalisation fix in its own code, which has no independent external confirmation. The freeze-out threshold x̄ = 0.0245 (lattice 0.0251) depends on an analytic NLO critical-mass shift that overshoots the lattice value at small x (raw fixed-y value 0.0205). Gauge-parameter cancellation was checked numerically only in the K = 0 channel at one benchmark, and lattice values come from published fits and figures.
