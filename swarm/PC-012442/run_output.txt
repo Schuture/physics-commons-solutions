@@ -1,0 +1,176 @@
+=================================================================
+STEP 1: VERIFY EXACT ANALYTICAL IDENTITIES
+=================================================================
+Max err master formula: 3.58e-08
+Max err r(m) formula  : 9.10e-14
+Max err R_S formula   : 1.78e-15
+Max err dlnF/dlnm=eta : 6.81e-10
+
+=================================================================
+STEP 2: REPRODUCE PUBLISHED BENCHMARK FITS
+=================================================================
+arXiv:2512.16863 Table I check: chi2/dof=2.731/9 (pub 2.70/9), y=2.089 (2.081), C=7.37 (7.16), Delta=3.200 (3.237), P=0.1049 (0.1050), A=0.521 (0.527), B=-0.0293 (-0.0328)
+arXiv:2305.03665 Table I check: chi2/dof=21.06/19 (pub 21.3/19), y=2.096 (2.091), Bpi=2.43 (2.45), Delta=3.06 (3.06), fpi2=6.06e-05 (6.1e-5), P=0.1028 (0.1023), md2/fd2=1.97 (1.94)
+arXiv:2401.00267 V_4 check    : chi2/dof=26.62/20 (pub 26.7/20), y=2.092 (2.087), Bpi=2.13 (2.16), fpi2=2.85e-06 (3.0e-6), P=0.1018 (0.1011), md2/fd2=0.501 (0.499)
+
+=================================================================
+STEP 3: POTENTIAL-INDEPENDENT DIAGNOSTICS (R_S, eta, M_d/F_pi)
+=================================================================
+LSD Nf=8 R_{S,8}(m_q), M_d/F_pi, M_d/M_N:
+  mq=0.00125: RS=1.179(96)  Md/Fpi=5.415(239)  MN/Fpi=10.74  Md/MN=0.515  Md/Mpi=1.448
+  mq=0.00222: RS=1.089(129)  Md/Fpi=5.530(311)  MN/Fpi=11.42  Md/MN=0.494  Md/Mpi=1.421
+  mq=0.00500: RS=1.022(77)  Md/Fpi=6.047(240)  MN/Fpi=11.06  Md/MN=0.549  Md/Mpi=1.453
+  mq=0.00750: RS=1.019(67)  Md/Fpi=5.680(200)  MN/Fpi=10.19  Md/MN=0.561  Md/Mpi=1.334
+  mq=0.00889: RS=1.001(89)  Md/Fpi=5.720(247)  MN/Fpi=10.95  Md/MN=0.518  Md/Mpi=1.336
+  R_{S,8} const fit: 1.048+/-0.038, chi2/dof=2.53/4
+  R_{S,8} lin fit  : a=1.162+/-0.089, b=-20.0+/-14.2, chi2/dof=0.55/3
+  R_{S,8} vs m_D=0 : chi2(y=2)=4.10/5, chi2(y=2.091)=8.37/5
+  Log-slope test (LSD23_FV largest-vol M_N):
+    [0.00125,0.00222]: eta_F=0.442(0.041)  eta_B=0.549(0.262)  eta_rho=0.438(0.073)  eta_S=0.374
+    [0.00222,0.00500]: eta_F=0.436(0.029)  eta_B=0.417(0.096)  eta_rho=0.393(0.033)  eta_S=0.431
+    [0.00500,0.00750]: eta_F=0.477(0.058)  eta_B=0.420(0.037)  eta_rho=0.495(0.052)  eta_S=0.459
+    [0.00750,0.00889]: eta_F=0.503(0.138)  eta_B=0.540(0.050)  eta_rho=0.600(0.033)  eta_S=0.469
+  LSD23_FV (largest-vol M_N, 25 pts) fits:
+    FV VDelta_25: chi2/dof=7.94/18 Delta=2.911 mD/MB=0.418 r1=2.60 MB/fpi=10.84
+    FV V4_25    : chi2/dof=15.27/19 mD/MB=0.193 r1=16.76 MB/fpi=10.86
+
+LatKMI Nf=8 M_d/F_pi(LSD conv), M_N/F_pi, M_d/M_N:
+  mf=0.009: Md/Fpi=3.989(1322)  MN/Fpi=11.40  Md/MN=0.350  Md/Mpi=0.803  Mpi/Fpi=4.97
+  mf=0.012: Md/Fpi=4.702(908)  MN/Fpi=11.51  Md/MN=0.408  Md/Mpi=0.923  Mpi/Fpi=5.09
+  mf=0.015: Md/Fpi=4.533(2142)  MN/Fpi=11.75  Md/MN=0.386  Md/Mpi=0.870  Mpi/Fpi=5.21
+  mf=0.020: Md/Fpi=4.595(1029)  MN/Fpi=11.54  Md/MN=0.398  Md/Mpi=0.862  Mpi/Fpi=5.33
+  mf=0.030: Md/Fpi=5.572(714)  MN/Fpi=11.94  Md/MN=0.467  Md/Mpi=1.003  Mpi/Fpi=5.56
+  mf=0.040: Md/Fpi=6.246(791)  MN/Fpi=11.87  Md/MN=0.526  Md/Mpi=1.090  Mpi/Fpi=5.73
+  mf=0.060: Md/Fpi=6.419(1939)  MN/Fpi=12.25  Md/MN=0.524  Md/Mpi=1.070  Mpi/Fpi=6.00
+
+=================================================================
+STEP 4: JOINT dEFT + BARYON FITS (LSD Nf=8)
+=================================================================
+  VDelta_20_noFS        : chi2/dof=  3.77/13  AIC= 17.8  Delta=3.099  y=2.091  P=0.1055  r1=3.05  mD/fpi=4.17  mD/MB=0.378  Gamma/mD=1.150
+  VDelta_25_FS          : chi2/dof=  5.83/18  AIC= 19.8  Delta=2.826  y=2.088  P=0.1072  r1=2.54  mD/fpi=4.67  mD/MB=0.423  Gamma/mD=1.464
+  VDelta_30_FS_a0       : chi2/dof= 22.02/23  AIC= 36.0  Delta=3.013  y=2.098  P=0.1030  r1=2.70  mD/fpi=4.45  mD/MB=0.396  Gamma/mD=1.279
+  V4_20_noFS            : chi2/dof=  5.96/14  AIC= 18.0  Delta=4.000  y=2.079  P=0.1049  r1=18.61  mD/fpi=2.05  mD/MB=0.186  Gamma/mD=0.276
+  V4_25_FS              : chi2/dof= 13.63/19  AIC= 25.6  Delta=4.000  y=2.080  P=0.1068  r1=18.54  mD/fpi=2.07  mD/MB=0.187  Gamma/mD=0.287
+  V4_30_FS_a0           : chi2/dof= 28.40/24  AIC= 40.4  Delta=4.000  y=2.095  P=0.1021  r1=13.29  mD/fpi=2.21  mD/MB=0.196  Gamma/mD=0.312
+  VDelta_25_NLO_mpisq   : chi2/dof=  5.66/17  AIC= 21.7  Delta=2.867  y=2.088  P=0.1069  r1=2.57  mD/fpi=4.60  mD/MB=0.471  Gamma/mD=1.420
+  VDelta_25_NLO_mq      : chi2/dof=  5.63/17  AIC= 21.6  Delta=2.874  y=2.088  P=0.1069  r1=2.58  mD/fpi=4.59  mD/MB=0.422  Gamma/mD=1.412
+  mD=0_dEFT_25          : chi2/dof= 35.25/20  AIC= 45.3  y=1.941  P=0.1241  RS_pred=1.030
+  generic_CFT_25        : chi2/dof= 34.50/19  AIC= 46.5  gamma*=1.050
+  mD=0_dEFT_30          : chi2/dof=121.80/25  AIC=131.8
+  generic_CFT_30        : chi2/dof=228.00/23  AIC=242.0
+
+  LSD Nf=8 fixed-Delta profile (25 pts: Mpi,Fpi,Md,FS,MN):
+    Delta=1.50: chi2= 11.19 (dchi2=+5.37)  mD/MB=0.583  r1=1.90  Gamma/mD=2.867
+    Delta=2.00: chi2=  8.36 (dchi2=+2.53)  mD/MB=0.528  r1=2.04  Gamma/mD=2.323
+    Delta=2.25: chi2=  7.18 (dchi2=+1.35)  mD/MB=0.498  r1=2.14  Gamma/mD=2.058
+    Delta=2.50: chi2=  6.30 (dchi2=+0.47)  mD/MB=0.467  r1=2.27  Gamma/mD=1.797
+    Delta=2.75: chi2=  5.85 (dchi2=+0.03)  mD/MB=0.433  r1=2.47  Gamma/mD=1.541
+    Delta=3.00: chi2=  5.98 (dchi2=+0.15)  mD/MB=0.397  r1=2.76  Gamma/mD=1.290
+    Delta=3.25: chi2=  6.80 (dchi2=+0.97)  mD/MB=0.358  r1=3.26  Gamma/mD=1.041
+    Delta=3.50: chi2=  8.38 (dchi2=+2.55)  mD/MB=0.312  r1=4.22  Gamma/mD=0.794
+    Delta=3.70: chi2= 10.18 (dchi2=+4.36)  mD/MB=0.270  r1=5.92  Gamma/mD=0.594
+    Delta=3.85: chi2= 11.82 (dchi2=+5.99)  mD/MB=0.233  r1=8.97  Gamma/mD=0.442
+    Delta=3.95: chi2= 13.01 (dchi2=+7.18)  mD/MB=0.204  r1=13.78  Gamma/mD=0.339
+    Delta=3.99: chi2= 13.51 (dchi2=+7.68)  mD/MB=0.191  r1=17.37  Gamma/mD=0.298
+    Delta=4.00: chi2= 13.63 (dchi2=+7.81)  mD/MB=0.187  r1=18.54  Gamma/mD=0.287
+
+  LSD Nf=8 mass-range convergence (VDelta & V4, with FS+MN):
+    n_ens=3 (mq<=0.00500): VDelta chi2/dof=2.41/8 Delta=3.57 mD/MB=0.307 r1=4.61 | V4 chi2/dof=2.79/9 mD/MB=0.208 r1=11.72
+    n_ens=4 (mq<=0.00750): VDelta chi2/dof=5.03/13 Delta=2.98 mD/MB=0.403 r1=2.75 | V4 chi2/dof=9.69/14 mD/MB=0.198 r1=14.12
+    n_ens=5 (mq<=0.00889): VDelta chi2/dof=5.83/18 Delta=2.83 mD/MB=0.423 r1=2.54 | V4 chi2/dof=13.63/19 mD/MB=0.187 r1=18.54
+
+  LSD Nf=8 3-term potential V_3 sensitivity (Delta=3.06, 25 pts):
+    kappa=-0.20: chi2/dof= 6.31/19  mD/MB=0.481  r1=2.22  y=2.077
+    kappa=-0.10: chi2/dof= 5.90/19  mD/MB=0.429  r1=2.54  y=2.090
+    kappa=+0.00: chi2/dof= 6.11/19  mD/MB=0.388  r1=2.86  y=2.093
+    kappa=+0.10: chi2/dof= 6.30/19  mD/MB=0.356  r1=3.14  y=2.094
+    kappa=+0.25: chi2/dof= 6.45/19  mD/MB=0.320  r1=3.47  y=2.094
+    kappa=+0.50: chi2/dof= 6.56/19  mD/MB=0.277  r1=3.84  y=2.093
+    kappa=+1.00: chi2/dof= 6.63/19  mD/MB=0.227  r1=4.24  y=2.093
+
+=================================================================
+STEP 5: JOINT dEFT + BARYON FITS (LatKMI Nf=8, 2016+2025)
+=================================================================
+  tot_n4   (mf<=0.020): VDelta chi2/dof= 5.83/ 9 D=2.73 mD/MB=0.351 r1=2.71 | V4 chi2/dof= 7.32/10 mD/MB=0.165 r1=13.04 | CFT chi2/dof=155.52/11 Achi4=155.52/11
+  tot_n5   (mf<=0.030): VDelta chi2/dof=50.58/13 D=3.68 mD/MB=0.244 r1=5.47 | V4 chi2/dof=51.44/14 mD/MB=0.177 r1=12.46 | CFT chi2/dof=720.57/15 Achi4=720.57/15
+  tot_n6   (mf<=0.040): VDelta chi2/dof=77.41/17 D=4.00 mD/MB=0.194 r1=9.33 | V4 chi2/dof=77.41/18 mD/MB=0.194 r1=9.34 | CFT chi2/dof=1683.62/19 Achi4=1683.62/19
+  tot_n7   (mf<=0.060): VDelta chi2/dof=148.89/21 D=4.00 mD/MB=0.204 r1=7.27 | V4 chi2/dof=148.89/22 mD/MB=0.204 r1=7.28 | CFT chi2/dof=3354.96/23 Achi4=3354.96/23
+  stat_n5  (mf<=0.030): VDelta chi2/dof=52.28/13 D=3.71 mD/MB=0.229 r1=5.76 | V4 chi2/dof=52.99/14 mD/MB=0.170 r1=12.46 | CFT chi2/dof=722.27/15 Achi4=722.27/15
+  stat_n7  (mf<=0.060): VDelta chi2/dof=152.51/21 D=4.00 mD/MB=0.193 r1=7.27 | V4 chi2/dof=152.51/22 mD/MB=0.193 r1=7.28 | CFT chi2/dof=3358.69/23 Achi4=3358.69/23
+  half_n5  (mf<=0.030): VDelta chi2/dof=51.40/13 D=3.70 mD/MB=0.236 r1=5.63 | V4 chi2/dof=52.18/14 mD/MB=0.173 r1=12.46 | CFT chi2/dof=721.40/15 Achi4=721.40/15
+
+  LatKMI Nf=8 fixed-Delta profile (5 pts, mf<=0.03, eMd_tot):
+    Delta=1.50: chi2= 88.24 (dchi2=+37.66)  mD/MB=0.503  r1=1.75  P=0.0458
+    Delta=2.00: chi2= 73.64 (dchi2=+23.06)  mD/MB=0.458  r1=1.93  P=0.0460
+    Delta=2.50: chi2= 62.23 (dchi2=+11.65)  mD/MB=0.406  r1=2.24  P=0.0461
+    Delta=3.00: chi2= 54.52 (dchi2=+3.94)  mD/MB=0.347  r1=2.81  P=0.0462
+    Delta=3.25: chi2= 52.17 (dchi2=+1.59)  mD/MB=0.314  r1=3.33  P=0.0463
+    Delta=3.50: chi2= 50.86 (dchi2=+0.28)  mD/MB=0.276  r1=4.24  P=0.0463
+    Delta=3.70: chi2= 50.58 (dchi2=+0.00)  mD/MB=0.241  r1=5.64  P=0.0463
+    Delta=3.85: chi2= 50.82 (dchi2=+0.24)  mD/MB=0.211  r1=7.71  P=0.0463
+    Delta=3.95: chi2= 51.19 (dchi2=+0.61)  mD/MB=0.189  r1=10.33  P=0.0463
+    Delta=4.00: chi2= 51.44 (dchi2=+0.86)  mD/MB=0.177  r1=12.46  P=0.0463
+
+  LatKMI 2505 M_sigma^2 = d0 + d1 M_pi^2 (mf<=0.03, stat): d0=-0.0052(0.0061) [pub -0.0066(62)], d1=0.94(0.19) [pub 1.01(20)], chi2/dof=1.36/3 [pub 0.21*3=0.63]
+  LatKMI chi = 2 Nf (M_pi / 4 pi F)^2 on mf=[0.009,0.03]: [ 4.39  6.04  7.81 10.96 17.83] (>> 1, outside log regime!)
+
+=================================================================
+STEP 6: LSD Nf=4 BENCHMARK (beta_F=6.6, 3 mass points)
+=================================================================
+  LSD Nf=4 Delta=2.0: chi2/dof= 47.63/ 6  y=2.072  P=0.1824  r1=1.15  mD/MB=0.607  Gamma/mD=1.223
+  LSD Nf=4 Delta=2.5: chi2/dof= 38.72/ 6  y=2.079  P=0.1774  r1=1.17  mD/MB=0.563  Gamma/mD=1.024
+  LSD Nf=4 Delta=3.0: chi2/dof= 30.58/ 6  y=2.085  P=0.1722  r1=1.19  mD/MB=0.517  Gamma/mD=0.840
+  LSD Nf=4 Delta=3.5: chi2/dof= 23.32/ 6  y=2.091  P=0.1669  r1=1.22  mD/MB=0.470  Gamma/mD=0.673
+  LSD Nf=4 Delta=4.0: chi2/dof= 17.02/ 6  y=2.095  P=0.1614  r1=1.26  mD/MB=0.421  Gamma/mD=0.523
+  LSD Nf=4 free D  : chi2/dof= 17.02/ 5  D=4.00  y=2.095  P=0.1614  r1=1.26  mD/MB=0.421
+  LSD Nf=4 mD=0    : dEFT_Achi4 chi2/dof=2224.09/ 7  generic_CFT chi2/dof=2224.09/ 7
+  KMI Nf=4 free D  : chi2/dof= 14.09/ 3  D=4.00  mD/fpi=4.45  r1=1.33
+  KMI Nf=4 V4      : chi2/dof= 14.09/ 4  mD/fpi=4.45  r1=1.33
+  KMI Nf=4 CFT     : chi2/dof=13703.53/ 5
+
+=================================================================
+STEP 7: PARAMETRIC BOOTSTRAP & MC CONVERGENCE CHECK
+=================================================================
+  MC convergence (LSD 25pt V_Delta mD/MB):
+    N=100: 0.416 [0.358, 0.485]
+    N=200: 0.419 [0.359, 0.492]
+    N=400: 0.423 [0.360, 0.484]
+    N=598: 0.424 [0.361, 0.484]
+  LSD V_Delta (25pt)   (fail=2/600): mD/MB=0.424 [0.361, 0.484] (95%: [0.294, 0.549])  Delta=2.81 [2.37, 3.23]  r1=2.51 [2.12, 3.23]  Gamma/mD=1.46 [1.05, 1.97]
+  LSD V_4 (25pt)       (fail=1/600): mD/MB=0.188 [0.167, 0.208] (95%: [0.144, 0.224])  Delta=4.00 [4.00, 4.00]  r1=18.27 [9.04, 48.48]  Gamma/mD=0.28 [0.23, 0.34]
+  KMI V_Delta (n=5)    (fail=5/600): mD/MB=0.238 [0.184, 0.302] (95%: [0.159, 0.365])  Delta=3.67 [3.36, 4.00]  r1=5.42 [3.64, 11.70]  Gamma/mD=0.22 [0.13, 0.41]
+  KMI V_4 (n=5)        (fail=8/600): mD/MB=0.176 [0.160, 0.193] (95%: [0.144, 0.212])  Delta=4.00 [4.00, 4.00]  r1=12.40 [11.17, 14.13]  Gamma/mD=0.12 [0.08, 0.18]
+
+=================================================================
+STEP 8: CHIRAL-LIMIT (M_pi=0) D->pi pi WIDTH & UNITARIZED POLE
+=================================================================
+  QCD_Nf2_ref         : mD_tree/MB=0.568  G_tree/mD=0.863  Kmat_all: [0.461-0.160i(G/m=0.69); 2.269-0.737i(G/m=0.65)]  Bub(MB,c0): mP/MB=0.451 G/m=0.33
+  Nf4_LSD_V4          : mD_tree/MB=0.421  G_tree/mD=0.523  Kmat_all: [0.403-0.135i(G/m=0.67); 0.623-0.299i(G/m=0.96)]  Bub(MB,c0): mP/MB=0.356 G/m=0.25
+  Nf8_LSD_VDelta_25   : mD_tree/MB=0.423  G_tree/mD=1.464  Kmat_all: [0.263-0.159i(G/m=1.21); 1.053-0.252i(G/m=0.48)]  Bub(MB,c0): mP/MB=0.301 G/m=0.33
+  Nf8_LSD_V4_25       : mD_tree/MB=0.187  G_tree/mD=0.287  Kmat_all: [0.183-0.026i(G/m=0.29); 0.630-0.467i(G/m=1.48)]  Bub(MB,c0): mP/MB=0.164 G/m=0.15
+  Nf8_LSD_GS2020      : mD_tree/MB=0.160  G_tree/mD=0.162  Kmat_all: [0.159-0.013i(G/m=0.16); 0.426-0.360i(G/m=1.69)]  Bub(MB,c0): mP/MB=0.146 G/m=0.10
+  Nf8_KMI_V4_n5       : mD_tree/MB=0.177  G_tree/mD=0.125  Kmat_all: [0.178-0.011i(G/m=0.12); 0.280-0.247i(G/m=1.76)]  Bub(MB,c0): mP/MB=0.165 G/m=0.09
+  Nf8_KMI_VDelta_n5   : mD_tree/MB=0.244  G_tree/mD=0.238  Kmat_all: [0.253-0.030i(G/m=0.24); 0.285-0.224i(G/m=1.57)]  Bub(MB,c0): mP/MB=0.220 G/m=0.14
+  Nf8_KMI_VDelta_n4   : mD_tree/MB=0.351  G_tree/mD=0.414  Kmat_all: [0.254-0.203i(G/m=1.60); 0.399-0.044i(G/m=0.22)]  Bub(MB,c0): mP/MB=0.303 G/m=0.21
+  Nf8_KMI_V4_n4       : mD_tree/MB=0.165  G_tree/mD=0.092  Kmat_all: [0.166-0.008i(G/m=0.09); 0.273-0.249i(G/m=1.82)]  Bub(MB,c0): mP/MB=0.157 G/m=0.07
+  Nf8_pure_Weinberg   : mD_tree/MB=nan  G_tree/mD=nan  Kmat_all: [0.230-0.230i(G/m=2.00)]
+
+  Threshold crossing M_D(m) = 2 M_pi(m) for LSD Nf=8:
+    VDelta_25_FS    : am_thr=1.834e-04 (0.15 x 0.00125), Mpi/Fpi=2.55, r=1.38
+    V4_25_FS        : am_thr=1.280e-06 (0.00 x 0.00125), Mpi/Fpi=1.37, r=1.47
+
+  K-matrix pole ratio m_pole/M_B across Nf (fixed N_f*P = 0.82, M_B/f_pi = 10.9):
+    Nf= 2 (fd/fpi=1.56): 0.05->mP=0.050(G/m=0.00,Gt=0.00)  0.15->mP=0.150(G/m=0.03,Gt=0.03)  0.25->mP=0.250(G/m=0.09,Gt=0.09)  0.40->mP=0.400(G/m=0.24,Gt=0.23)
+    Nf= 4 (fd/fpi=2.21): 0.05->mP=0.050(G/m=0.01,Gt=0.01)  0.15->mP=0.150(G/m=0.08,Gt=0.08)  0.25->mP=0.247(G/m=0.23,Gt=0.23)  0.40->mP=0.363(G/m=0.63,Gt=0.58)
+    Nf= 6 (fd/fpi=2.71): 0.05->mP=0.050(G/m=0.01,Gt=0.01)  0.15->mP=0.149(G/m=0.13,Gt=0.13)  0.25->mP=0.242(G/m=0.36,Gt=0.35)  0.40->mP=0.312(G/m=0.93,Gt=0.90)
+    Nf= 8 (fd/fpi=3.12): 0.05->mP=0.050(G/m=0.02,Gt=0.02)  0.15->mP=0.149(G/m=0.17,Gt=0.17)  0.25->mP=0.234(G/m=0.49,Gt=0.48)  0.40->mP=0.270(G/m=1.14,Gt=1.22)
+    Nf=10 (fd/fpi=3.49): 0.05->mP=0.050(G/m=0.02,Gt=0.02)  0.15->mP=0.148(G/m=0.22,Gt=0.22)  0.25->mP=0.225(G/m=0.62,Gt=0.60)  0.40->mP=0.238(G/m=1.28,Gt=1.54)
+    Nf=12 (fd/fpi=3.83): 0.05->mP=0.050(G/m=0.03,Gt=0.03)  0.15->mP=0.147(G/m=0.26,Gt=0.26)  0.25->mP=0.214(G/m=0.74,Gt=0.72)  0.40->mP=0.214(G/m=1.38,Gt=1.85)
+
+=================================================================
+STEP 9: UNCONSTRAINED AIP EQS.(1)-(3) WITH M_N & F_S
+=================================================================
+  LSD23 25pt (+FS+MN): chi2/dof=5.42/18  Delta=2.796  y=2.088  P=0.1067  A=0.490  B=-0.0089  phase=confining  mD/MB=0.426
+  KMI 5pt (+MN,tot)  : chi2/dof=50.83/13  Delta=3.676  y=2.360  P=0.0451  A=0.282  B=-0.0919  phase=confining  mD/MB=0.242
+
+Saved all results to results_data.json
