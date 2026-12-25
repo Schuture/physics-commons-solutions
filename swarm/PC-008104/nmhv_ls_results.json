@@ -1,0 +1,551 @@
+{
+  "calibration_mhv_mpmppp": {
+    "R2_S2_box(2,34,5,61)": {
+      "g_over_PT_R_norm": "-1",
+      "q_over_PT_S_norm": "1",
+      "N4_over_PT_norm": "-1"
+    },
+    "1m_box_g_over_PT_norm": "-1"
+  },
+  "planar_15_box_classification": {
+    "---+++": {
+      "gluon": {
+        "1m": 6,
+        "2mh": 6,
+        "2me": 0
+      },
+      "quark": {
+        "1m": 0,
+        "2mh": 0,
+        "2me": 0
+      },
+      "scalar": {
+        "1m": 0,
+        "2mh": 0,
+        "2me": 0
+      },
+      "N4": {
+        "1m": 6,
+        "2mh": 6,
+        "2me": 0
+      }
+    },
+    "--+-++": {
+      "gluon": {
+        "1m": 6,
+        "2mh": 6,
+        "2me": 0
+      },
+      "quark": {
+        "1m": 2,
+        "2mh": 3,
+        "2me": 0
+      },
+      "scalar": {
+        "1m": 2,
+        "2mh": 3,
+        "2me": 0
+      },
+      "N4": {
+        "1m": 6,
+        "2mh": 6,
+        "2me": 0
+      }
+    },
+    "-+-+-+": {
+      "gluon": {
+        "1m": 6,
+        "2mh": 6,
+        "2me": 0
+      },
+      "quark": {
+        "1m": 6,
+        "2mh": 6,
+        "2me": 0
+      },
+      "scalar": {
+        "1m": 6,
+        "2mh": 6,
+        "2me": 0
+      },
+      "N4": {
+        "1m": 6,
+        "2mh": 6,
+        "2me": 0
+      }
+    },
+    "--++++": {
+      "gluon": {
+        "1m": 6,
+        "2mh": 0,
+        "2me": 3
+      },
+      "quark": {
+        "1m": 0,
+        "2mh": 0,
+        "2me": 0
+      },
+      "scalar": {
+        "1m": 0,
+        "2mh": 0,
+        "2me": 0
+      },
+      "N4": {
+        "1m": 6,
+        "2mh": 0,
+        "2me": 3
+      }
+    },
+    "-+-+++": {
+      "gluon": {
+        "1m": 6,
+        "2mh": 0,
+        "2me": 3
+      },
+      "quark": {
+        "1m": 2,
+        "2mh": 0,
+        "2me": 1
+      },
+      "scalar": {
+        "1m": 2,
+        "2mh": 0,
+        "2me": 1
+      },
+      "N4": {
+        "1m": 6,
+        "2mh": 0,
+        "2me": 3
+      }
+    },
+    "-++-++": {
+      "gluon": {
+        "1m": 6,
+        "2mh": 0,
+        "2me": 3
+      },
+      "quark": {
+        "1m": 2,
+        "2mh": 0,
+        "2me": 2
+      },
+      "scalar": {
+        "1m": 2,
+        "2mh": 0,
+        "2me": 2
+      },
+      "N4": {
+        "1m": 6,
+        "2mh": 0,
+        "2me": 3
+      }
+    }
+  },
+  "three_mass_triangles_forde": {
+    "---+++_r1_(12|34|56)": {
+      "lambda": 73744,
+      "abs_g": 5.751059922270438e-164,
+      "abs_q": 0.0,
+      "abs_s": 0.0,
+      "abs_N4": 5.751059922270438e-164,
+      "nonzero": false
+    },
+    "---+++_r2_(23|45|61)": {
+      "lambda": 29169,
+      "abs_g": 1.9259893424786768e-162,
+      "abs_q": 0.0,
+      "abs_s": 0.0,
+      "abs_N4": 1.9259893424786768e-162,
+      "nonzero": false
+    },
+    "--+-++_r1_(12|34|56)": {
+      "lambda": 73744,
+      "abs_g": 1.2866081557967294e-163,
+      "abs_q": 0.0,
+      "abs_s": 0.0,
+      "abs_N4": 1.2866081557967294e-163,
+      "nonzero": false
+    },
+    "--+-++_r2_(23|45|61)": {
+      "lambda": 29169,
+      "abs_g": 94.69382252408471,
+      "abs_q": 81.5517849333288,
+      "abs_s": 38.585552868205085,
+      "abs_N4": 1.5691962651148354e-144,
+      "nonzero": true,
+      "algebraicity": {
+        "gluon": {
+          "c3_rational": {
+            "pslq_p": 0,
+            "v_pmax_den": 3,
+            "total_lam_power_in_den": 3,
+            "den_digits": 23
+          },
+          "diff_times_r_rational": {
+            "pslq_p": 0,
+            "v_pmax_den": 0,
+            "total_lam_power_in_den": 0,
+            "den_digits": 14
+          }
+        },
+        "quark": {
+          "c3_rational": {
+            "pslq_p": 0,
+            "v_pmax_den": 3,
+            "total_lam_power_in_den": 3,
+            "den_digits": 24
+          },
+          "diff_times_r_rational": {
+            "pslq_p": 0,
+            "v_pmax_den": 0,
+            "total_lam_power_in_den": 0,
+            "den_digits": 15
+          }
+        },
+        "scalar": {
+          "c3_rational": {
+            "pslq_p": 0,
+            "v_pmax_den": 3,
+            "total_lam_power_in_den": 3,
+            "den_digits": 24
+          },
+          "diff_times_r_rational": {
+            "pslq_p": 0,
+            "v_pmax_den": 0,
+            "total_lam_power_in_den": 0,
+            "den_digits": 15
+          }
+        }
+      }
+    },
+    "-+-+-+_r1_(12|34|56)": {
+      "lambda": 73744,
+      "abs_g": 0.5243514416764008,
+      "abs_q": 0.18605163967470512,
+      "abs_s": 0.036642519503736606,
+      "abs_N4": 2.809339029978858e-142,
+      "nonzero": true,
+      "algebraicity": {
+        "gluon": {
+          "c3_rational": {
+            "pslq_p": 0,
+            "v_pmax_den": 3,
+            "total_lam_power_in_den": 3,
+            "den_digits": 32
+          },
+          "diff_times_r_rational": {
+            "pslq_p": 0,
+            "v_pmax_den": 0,
+            "total_lam_power_in_den": 0,
+            "den_digits": 20
+          }
+        },
+        "quark": {
+          "c3_rational": {
+            "pslq_p": 0,
+            "v_pmax_den": 3,
+            "total_lam_power_in_den": 3,
+            "den_digits": 32
+          },
+          "diff_times_r_rational": {
+            "pslq_p": 0,
+            "v_pmax_den": 0,
+            "total_lam_power_in_den": 0,
+            "den_digits": 20
+          }
+        },
+        "scalar": {
+          "c3_rational": {
+            "pslq_p": 0,
+            "v_pmax_den": 3,
+            "total_lam_power_in_den": 3,
+            "den_digits": 31
+          },
+          "diff_times_r_rational": {
+            "pslq_p": 0,
+            "v_pmax_den": 0,
+            "total_lam_power_in_den": 0,
+            "den_digits": 20
+          }
+        }
+      }
+    },
+    "-+-+-+_r2_(23|45|61)": {
+      "lambda": 29169,
+      "abs_g": 2.193719165933124,
+      "abs_q": 1.2244563482816633,
+      "abs_s": 0.4506843711989216,
+      "abs_N4": 5.172255070441486e-145,
+      "nonzero": true,
+      "algebraicity": {
+        "gluon": {
+          "c3_rational": {
+            "pslq_p": 0,
+            "v_pmax_den": 3,
+            "total_lam_power_in_den": 3,
+            "den_digits": 28
+          },
+          "diff_times_r_rational": {
+            "pslq_p": 0,
+            "v_pmax_den": 0,
+            "total_lam_power_in_den": 0,
+            "den_digits": 19
+          }
+        },
+        "quark": {
+          "c3_rational": {
+            "pslq_p": 0,
+            "v_pmax_den": 3,
+            "total_lam_power_in_den": 3,
+            "den_digits": 28
+          },
+          "diff_times_r_rational": {
+            "pslq_p": 0,
+            "v_pmax_den": 0,
+            "total_lam_power_in_den": 0,
+            "den_digits": 20
+          }
+        },
+        "scalar": {
+          "c3_rational": {
+            "pslq_p": 0,
+            "v_pmax_den": 3,
+            "total_lam_power_in_den": 3,
+            "den_digits": 29
+          },
+          "diff_times_r_rational": {
+            "pslq_p": 0,
+            "v_pmax_den": 0,
+            "total_lam_power_in_den": 0,
+            "den_digits": 20
+          }
+        }
+      }
+    },
+    "--++++_r1_(12|34|56)": {
+      "lambda": 73744,
+      "abs_g": 0.0,
+      "abs_q": 0.0,
+      "abs_s": 0.0,
+      "abs_N4": 0.0,
+      "nonzero": false
+    },
+    "--++++_r2_(23|45|61)": {
+      "lambda": 29169,
+      "abs_g": 0.0,
+      "abs_q": 0.0,
+      "abs_s": 0.0,
+      "abs_N4": 0.0,
+      "nonzero": false
+    },
+    "-+-+++_r1_(12|34|56)": {
+      "lambda": 73744,
+      "abs_g": 0.0,
+      "abs_q": 0.0,
+      "abs_s": 0.0,
+      "abs_N4": 0.0,
+      "nonzero": false
+    },
+    "-+-+++_r2_(23|45|61)": {
+      "lambda": 29169,
+      "abs_g": 0.0,
+      "abs_q": 0.0,
+      "abs_s": 0.0,
+      "abs_N4": 0.0,
+      "nonzero": false
+    },
+    "-++-++_r1_(12|34|56)": {
+      "lambda": 73744,
+      "abs_g": 0.0,
+      "abs_q": 0.0,
+      "abs_s": 0.0,
+      "abs_N4": 0.0,
+      "nonzero": false
+    },
+    "-++-++_r2_(23|45|61)": {
+      "lambda": 29169,
+      "abs_g": 0.0,
+      "abs_q": 0.0,
+      "abs_s": 0.0,
+      "abs_N4": 0.0,
+      "nonzero": false
+    }
+  },
+  "tree_mmmppp_bcfw_check": {
+    "shift_34_over_16": "1",
+    "bcfw_over_2term_MP": "1"
+  },
+  "double_triangle_selection_rules": {
+    "---+++": {
+      "r3_DP197_(12|45|3,6)": {
+        "gluon": 1,
+        "Nf1_L": 0,
+        "Nf1_R": 0,
+        "Nf1_big": 0
+      },
+      "r4_DP187_(23|56|4,1)": {
+        "gluon": 1,
+        "Nf1_L": 0,
+        "Nf1_R": 0,
+        "Nf1_big": 0
+      },
+      "r5_DP197p_(34|61|5,2)": {
+        "gluon": 3,
+        "Nf1_L": 2,
+        "Nf1_R": 2,
+        "Nf1_big": 0
+      }
+    },
+    "--+-++": {
+      "r3_DP197_(12|45|3,6)": {
+        "gluon": 2,
+        "Nf1_L": 0,
+        "Nf1_R": 2,
+        "Nf1_big": 0
+      },
+      "r4_DP187_(23|56|4,1)": {
+        "gluon": 2,
+        "Nf1_L": 2,
+        "Nf1_R": 0,
+        "Nf1_big": 1
+      },
+      "r5_DP197p_(34|61|5,2)": {
+        "gluon": 3,
+        "Nf1_L": 2,
+        "Nf1_R": 2,
+        "Nf1_big": 0
+      }
+    },
+    "-+-+-+": {
+      "r3_DP197_(12|45|3,6)": {
+        "gluon": 3,
+        "Nf1_L": 2,
+        "Nf1_R": 2,
+        "Nf1_big": 0
+      },
+      "r4_DP187_(23|56|4,1)": {
+        "gluon": 3,
+        "Nf1_L": 2,
+        "Nf1_R": 2,
+        "Nf1_big": 0
+      },
+      "r5_DP197p_(34|61|5,2)": {
+        "gluon": 3,
+        "Nf1_L": 2,
+        "Nf1_R": 2,
+        "Nf1_big": 0
+      }
+    },
+    "--++++": {
+      "r3_DP197_(12|45|3,6)": {
+        "gluon": 0,
+        "Nf1_L": 0,
+        "Nf1_R": 0,
+        "Nf1_big": 0
+      },
+      "r4_DP187_(23|56|4,1)": {
+        "gluon": 0,
+        "Nf1_L": 0,
+        "Nf1_R": 0,
+        "Nf1_big": 0
+      },
+      "r5_DP197p_(34|61|5,2)": {
+        "gluon": 0,
+        "Nf1_L": 0,
+        "Nf1_R": 0,
+        "Nf1_big": 0
+      }
+    },
+    "-+-+++": {
+      "r3_DP197_(12|45|3,6)": {
+        "gluon": 0,
+        "Nf1_L": 0,
+        "Nf1_R": 0,
+        "Nf1_big": 0
+      },
+      "r4_DP187_(23|56|4,1)": {
+        "gluon": 0,
+        "Nf1_L": 0,
+        "Nf1_R": 0,
+        "Nf1_big": 0
+      },
+      "r5_DP197p_(34|61|5,2)": {
+        "gluon": 0,
+        "Nf1_L": 0,
+        "Nf1_R": 0,
+        "Nf1_big": 0
+      }
+    },
+    "-++-++": {
+      "r3_DP197_(12|45|3,6)": {
+        "gluon": 0,
+        "Nf1_L": 0,
+        "Nf1_R": 0,
+        "Nf1_big": 0
+      },
+      "r4_DP187_(23|56|4,1)": {
+        "gluon": 0,
+        "Nf1_L": 0,
+        "Nf1_R": 0,
+        "Nf1_big": 0
+      },
+      "r5_DP197p_(34|61|5,2)": {
+        "gluon": 0,
+        "Nf1_L": 0,
+        "Nf1_R": 0,
+        "Nf1_big": 0
+      }
+    }
+  },
+  "double_triangle_Nf2_possible": false,
+  "r3_letter_identities": {
+    "r3_sq": "-4*s12*s45 + s123**2 + 2*s123*s345 + s345**2",
+    "W167_num_times_den": "4*s12*s45",
+    "W170_num_times_den": "4*(s12*s45 - s123*s345)",
+    "W173_num_times_den": "4*s12*(s12 - s123 - s345 + s45)"
+  },
+  "extra_11_nmhv_letters": {
+    "W118": {
+      "root": "r_1 = sqrt(lam(s12,s34,s56))",
+      "DP_integral": "257 (D1 D3 D5^2 D8, r_1/eps)",
+      "1loop_3m_nonzero_in": [
+        "-+-+-+"
+      ]
+    },
+    "W119": {
+      "root": "r_2 = sqrt(lam(s23,s45,s61))",
+      "DP_integral": "249 (D2 D4 D5^2 D7, r_2/eps)",
+      "1loop_3m_nonzero_in": [
+        "--+-++",
+        "-+-+-+"
+      ]
+    },
+    "W167_W170_W173": {
+      "root": "r_3 = sqrt(lam(s12,s36,s45))",
+      "DP_integral": "197 (D1 D3 D5 D7 D9, perm 123456)",
+      "helicity_allowed_NMHV": [
+        "---+++",
+        "--+-++",
+        "-+-+-+"
+      ]
+    },
+    "W168_W171_W174": {
+      "root": "r_4 = T(r_3)",
+      "DP_integral": "187 (D2 D4 D5 D6 D8, perm 123456)",
+      "helicity_allowed_NMHV": [
+        "---+++",
+        "--+-++",
+        "-+-+-+"
+      ]
+    },
+    "W169_W172_W175": {
+      "root": "r_5 = T^2(r_3)",
+      "DP_integral": "197' (D1 D3 D5 D7 D9, perm 165432)",
+      "helicity_allowed_NMHV": [
+        "---+++",
+        "--+-++",
+        "-+-+-+"
+      ]
+    }
+  }
+}
