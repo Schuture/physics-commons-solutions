@@ -1,0 +1,12 @@
+# cont 373K Omega=1e-18
+T=373 Omega=1e-18 L=1e-06 l_max=2.5819806e-08 neumann_ok=1 pulsed=0 t=1 events=3477 C_I1=0 C_V1=6.43e+20 C_He1=0 N_Icl=1.3e+20 mean_Icl=2.5153846 N_Vcl=1e+18 N_HV=0
+# cont 373K Omega=1e-17 (10x rescale)
+T=373 Omega=1e-17 L=2.1544347e-06 l_max=2.5819806e-08 neumann_ok=1 pulsed=0 t=1 events=33624 C_I1=1e+17 C_V1=6.316e+20 C_He1=0 N_Icl=1.392e+20 mean_Icl=2.496408 N_Vcl=1e+17 N_HV=0
+# pulsed 373K 1Hz Omega=1e-18
+T=373 Omega=1e-18 L=1e-06 l_max=2.5819806e-08 neumann_ok=1 pulsed=1 t=1 events=3666 C_I1=0 C_V1=3.45e+20 C_He1=0 N_Icl=1.44e+20 mean_Icl=2.5208333 N_Vcl=0 N_HV=0
+# pulsed 573K 1Hz Omega=1e-18
+T=573 Omega=1e-18 L=1e-06 l_max=2.5819806e-08 neumann_ok=1 pulsed=1 t=1 events=4505 C_I1=0 C_V1=0 C_He1=0 N_Icl=2.5e+19 mean_Icl=4 N_Vcl=0 N_HV=0
+# cont 573K Omega=1e-18
+T=573 Omega=1e-18 L=1e-06 l_max=2.5819806e-08 neumann_ok=1 pulsed=0 t=1 events=4480 C_I1=0 C_V1=0 C_He1=0 N_Icl=2.4e+19 mean_Icl=4 N_Vcl=0 N_HV=0
+# pulsed 773K 1Hz Omega=1e-18
+T=773 Omega=1e-18 L=1e-06 l_max=2.5819806e-08 neumann_ok=1 pulsed=1 t=1 events=4558 C_I1=0 C_V1=0 C_He1=0 N_Icl=0 mean_Icl=0 N_Vcl=0 N_HV=0
