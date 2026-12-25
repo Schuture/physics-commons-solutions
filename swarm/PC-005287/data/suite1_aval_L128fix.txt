@@ -1,0 +1,8 @@
+AVAL model=1 L=128 sigma=0.00000 d_div=1.000 d_iso=1.000 ndiv=20000 mean_S=0.26665 std_S=0.54630
+AVAL model=1 L=128 sigma=0.30000 d_div=1.000 d_iso=1.000 ndiv=20000 mean_S=0.50920 std_S=0.99801
+AVAL model=1 L=128 sigma=0.44000 d_div=1.000 d_iso=1.000 ndiv=20000 mean_S=1.26100 std_S=2.94044
+AVAL model=1 L=128 sigma=0.48000 d_div=1.000 d_iso=1.000 ndiv=20000 mean_S=2.17345 std_S=6.12488
+AVAL model=2 L=128 sigma=0.00000 d_div=1.000 d_iso=1.000 ndiv=20000 mean_S=0.73785 std_S=0.95975
+AVAL model=2 L=128 sigma=0.30000 d_div=1.000 d_iso=1.000 ndiv=20000 mean_S=1.46435 std_S=1.83331
+AVAL model=2 L=128 sigma=0.44000 d_div=1.000 d_iso=1.000 ndiv=20000 mean_S=3.60360 std_S=4.85858
+AVAL model=2 L=128 sigma=0.48000 d_div=1.000 d_iso=1.000 ndiv=20000 mean_S=6.06550 std_S=9.64974
