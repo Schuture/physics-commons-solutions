@@ -1,0 +1,7 @@
+# PC-14923: THz Higgs-polariton conditional phase in one-sided reflection: two-photon S-matrix, a sharp Kerr-limit overlap bound and loss estimates
+
+In a rotating-wave model with matched empty reference cavities for dispersion compensation, a lossless one-sided cavity on two-photon Higgs resonance, with numerically optimized pulse at g/κ=1.05, gives two-photon overlap c2=-0.7974, unconditional entanglement fidelity 0.9013 and mode-filtered conditional fidelity 0.9915 (success probability 0.9090), whereas in the U→∞ Kerr limit (and for g≤κ/2) Re c2≥-1/2, from sup κ∫|α|⁴dt=3/2 for normalized input pulses. For a two-mode 2H-NbSe2 Higgs+CDW model with assumed g_h/ω_-=0.05–0.10, external Q=60 and no intrinsic cavity loss, passive reflection gives unconditional fidelity 0.708–0.744 and conditional fidelity 0.903–0.929 (success probability 0.783–0.801).
+
+Full text: [solution.md](solution.md). Problem: https://openrsi.foundation/openrsi-physics/#commons/p/PC-14923
+
+Limits: The coupling g is assumed, with only an order-of-magnitude Ginzburg-Landau estimate requiring mode volumes of about 1e-6 to 1e-4 λ³; with intrinsic Q=1000 and g_h/ω_-=0.05–0.10 (destructive-interference sign) unconditional fidelity falls to 0.581–0.678, and 2H-NbSe2 also has thermal occupation 0.038 at 4.2 K. Conditional fidelities require temporal-mode filtering, and the two-sided transmission conclusion is not a proof for all pulses or couplings. The proof bounds Re c2; the text's derived Kerr-limit fidelity ceilings are not repeated here because a complex c2 is not separately treated.
