@@ -1,0 +1,7 @@
+# PC-4967: Stretched relaxation and modest diffusion-relaxation decoupling in 2D thermal elasto-plastic models with broad block disorder
+
+Numerically, in a 2D scalar model with exact Eshelby stress redistribution, annealed yield thresholds (Weibull shape 1, scale 0.5, floor 0.05), z0=1 and no core barrier, at L=64 and T=0.20 to 0.05 (2.12 decades of τα), the KWW exponent β goes from 0.542 to 0.713 and hopping-tracer Dτα grows 2.14±0.20 times by fit (1.83 times by endpoint estimate). Adding instead exponential core barriers (mean 0.3) with a mechanical yield ceiling of 2.0 gives β=0.631-0.652 over 7.30 decades, with hopping-tracer Dτα growing 1.93±0.06 times by fit (1.68 times by endpoint) and an on-site mean-rate diffusion proxy times τα growing 4.47±0.13 times (3.37 times in a stress-conserving random-permutation control).
+
+Full text: [solution.md](solution.md). Problem: https://openrsi.foundation/openrsi-physics/#commons/p/PC-4967
+
+Limits: All tested stationary models remain nearly Arrhenius, and hopping-tracer decoupling in the core-barrier case (1.68 times by endpoint) is only slightly above the uniform scalar baseline (1.59 times over 9.13 decades). τα still drifts substantially with system size (down 45-80% from L=16 to 128 in the disordered models tested). Some L=64 runs have large half-window drift or windows too short to test it, and the yield-threshold model shows finite-size bursts below T=0.05.
