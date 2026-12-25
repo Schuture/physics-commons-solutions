@@ -1,0 +1,47 @@
+{
+  "problem_id": "PC-012746",
+  "verdict": "partial",
+  "claim": "We built a conservative 1D transient, two-phase, non-isothermal finite-volume PDE solver (AEM + CL + DM + dynamic cathode channel, Bikerman steric Nernst-Planck with c_ion_max = 8 M, smooth Schroeder transition with exact analytical dc_w/dmu_w, quadratic zero-at-s<=s_res capillary/evaporation gates, and exponentially graded mesh resolving the sub-micron AEM/CL CO2+OH- reaction layer delta_R4) directly extending Heydari et al., Chem. Eng. J. 532 (2026) 174240 with zero transport refitting. (1) Steady-state limit reproduces Heydari's exact neutral-consumption balance point at i* = 130 mA/cm^2 (F_w,an = F_w,CH = +0.513 mmol/m^2/s, Net/St = -0.000; exp_A201: +0.506), thickness trends (20 um raises s_CL to 0.245 vs 0.192 at 80 um at 200 mA/cm^2; 80 um raises F_w,CH by +36% at 1000 mA/cm^2), CO2-limited OH- crossover shift (Net/St = +0.329 at 600 mA/cm^2, 0.05x), thermal-pumping sign reversal (-0.693 iso vs +3.254 mmol/m^2/s non-iso at 600 mA/cm^2), zero-buffer analytical beta (rel err 4.44e-3), Fourier diffusion (max L_inf 8.45e-4), and regularization invariance (kap=4.5e-7/4.5e-8 and C_dl=0.05/0.005 match to <5e-8 V; k5=1e-3/1e-2 match to 0.23 mV). (2) Across 44 transient water-budget audits (P1-P5), rel_res_MEA spans 3.26e-8 to 8.60e-4. A sharp 0.01->200 mA/cm^2 step exposes a 5-timescale hierarchy (tau90_ion = 0.04-0.12 s < tau90_T = 0.29-0.35 s < tau90_lam = 1.05-2.51 s [11.50 s balanced] < tau90_cap = 1.31-5.99 s), an instantaneous R5 buffer water burst (+20.71 mmol/m^2/s, 2x steady) buffering a -20.72 mmol/m^2/s EOD anode expulsion spike (-51.79 for exp_A201), and a +10.92 mmol/m^2/s rehydration surge with sign-reversed R5 (-2.33) on turn-OFF. (3) Operando comparisons: Disch (2022) 15-min steps yield monotone drying (-0.184 to -0.312 uL/cm^2) without 25 mA/cm^2 wetting or 300 mA/cm^2 reversal, supporting pretest/salt attribution; Bohn (2025) 400 mA/cm^2 rest refill yields 0.089 uL/cm^2 in CL+DM after 1 min (0.093 in 0.1 M KOH), 24.8x below Bohn's reported 2.2 uL/cm^2 (peak inward flux 8.70 uL/cm^2/min), falsifying pure-CL capillary refill and proving bulk GDL breakthrough/imbibition is required; Marufu (2026) 45/15 min pulsing at 40 C shows only j_R = 20 mA/cm^2 crosses p_cap = 0 (s_0 = 0.30), triggering 313x higher peak liquid flushing (0.512 vs 0.0016 mmol/m^2/s) and 29.9% lower max channel condensate (2.864 vs 4.089 uL/cm^2), while xi_K_drag = 5 leaves results unchanged because a closed-cathode no-flux K+ BC suppresses steady N_K. (4) Feed-RH cycling induces 0.218 lambda hysteresis in balanced_200mA; Ti hardware thermal mass amplifies diurnal water-flux hysteresis 10.1x (+0.0205 vs +0.0020 mmol/m^2/s). (5) Graded-mesh convergence (10,6,8)->(48,28,24) reaches 0.06% in s_CL, 0.97% in F_w,an, and 0.0026% in V_cell at (32,20,20); independent Radau IIA cross-check agrees with BDF(1e-7) to 1.42e-10 V, 1.82e-9 s_CL, and 1.49e-7 mmol/m^2/s F_w,an.",
+  "still_open": [
+    "Pixel-by-pixel validation against 2D operando neutron/X-ray radiographs (including channel-vs-land gradients and along-channel heating/condensation).",
+    "Dynamic salt precipitation/dissolution (KHCO3/K2CO3/HCOOK), electrowetting, and open K+ draining/sink boundary condition needed for Disch (2022) 300 mA/cm^2 reversal, Bohn (2025) 2.2 uL/cm^2 rest accumulation, and Marufu (2026) 10x K+ depletion discrepancy.",
+    "Liquid C2/alcohol product formation (ethylene, ethanol, formate, methanol) and product-driven wettability/pore-flooding dynamics (current model resolves COER + HER only).",
+    "Retrieval of paywalled Heydari et al. (2026) Table S1 and HTTP-403-blocked Garcia-Salaberri et al. (2026) Zenodo PDF to eliminate parent-literature parameter substitutions.",
+    "Full convergence of high-current dehydrated/balanced sweeps (alpha_scale = 0.01) across the steep Schroeder transition on stretch = 5.0 meshes."
+  ],
+  "closest_prior_result": "Heydari et al., Chem. Eng. J. 532 (2026) 174240 (steady-state 1D non-isothermal two-phase Tokuyama A201 model); Garcia-Salaberri et al., Electrochim. Acta 573 (2026) 149174 & JECE 14 (2026) 123908 (steady 1D); Hurkmans et al., EES Catal. 3 (2025) 305-317 (steady 2D non-isothermal); Wang et al., Electrochim. Acta 579 (2026) 149962 (transient methanol MEA, summary lacks spatial water maps); operando imaging: Disch et al. (2022) Nat. Commun. 13, 6099, Bohn et al. (2025) ACS Energy Lett. 10, 975-981 (snippet only), Yamagiwa et al. (2025) Energy Adv. 4, 1130-1134 (snippet only), Marufu et al. (2026) EES Catal. 4, 708-716.",
+  "searches": [
+    "Heydari et al. 2026 Chem. Eng. J. 532 174240 (TU Delft OA PDF read in full)",
+    "Subramanian et al. 2025 Chem Catalysis 5 101185 (TU Delft OA PDF read in full)",
+    "Marufu et al. 2026 EES Catal. 4 708-716 d6ey00012f (OSTI 3020643 AM PDF read in full; RSC 403)",
+    "Disch et al. 2022 Nat. Commun. 13 6099 PMC9569375 (NCBI PMC XML read in full)",
+    "Hurkmans et al. 2025 EES Catal. 3 305-317 PMC11721209 (NCBI PMC XML read in full)",
+    "Garcia-Salaberri et al. 2026 Zenodo 20555860 (HTTP 403 blocked, not bypassed) & Electrochim. Acta 149174 / JECE 123908 (abstract/search only)",
+    "Bohn et al. 2025 ACS Energy Lett. 10 975-981 (search summary only)",
+    "Yamagiwa et al. 2025 Energy Adv. d5ya00111k (RSC 403; search summary only)",
+    "Wang et al. 2026 Electrochim. Acta 579 149962 & Biemolt et al. 2026 Nat. Energy 11 955-961 (search summary only)",
+    "Late-2026 OpenAlex/ChemRxiv search: Pelzer et al. Oct 2026 (10.26434/chemrxiv.15010385/v1, 403), Ramakrishnan et al. CEJ 2026 178694, Plischka et al. J. CO2 Util. 2026 103508, Joensen et al. Joule 2024 1754-1771"
+  ],
+  "weakest_step": "Parameter and operando-validation gap: Heydari Table S1 was paywalled (requiring substituted parent-literature values for xi, capillary curves, k_MT, h_T, kinetics; sensitivity table ran on uniform (12,6,12) mesh), Bohn (2025) values are from search snippets rather than full PDF, and operando comparisons test published scalar metrics without 2D radiograph maps, salt precipitation/dissolution, electrowetting, or open K+ sink BCs. Also, undamped fixed-dt Backward Euler diverged on the stiff tau_EDL ~ 1e-6 s manifold, so the independent temporal cross-check uses Radau IIA rather than fixed-step BE; high-current dehydrated/balanced sweeps timed out on stretch=5.0.",
+  "verification": "Independently verified by ver-2 (PASS, verdict=partial). Verified exact Wegscheider R1-R5 equilibria (1.18e-16), atom/charge balances, thermal/Tafel/Bikerman steric signs, analytical dc_w/dmu_w vs central FD (max rel err 6.23e-7), zero-at-s<=s_res gates (N_L=0, evap<=6.3e-25), CGS-to-SI conversions, and all headline numbers across validation_steady/transients_protocols/onset_and_sensitivity/convergence.json (all 44 rel_res_MEA in [3.26e-8, 8.60e-4]) plus figs 1-5. Direct graded (16,10,12) repro matches convergence.json (BDF 1e-6: V=2.92716730, FwAn=0.894917, sCL=0.2177449), independent water budget closes to 4.83e-6 (MEA) / 4.20e-6 (ALL) reproducing the t=0+ R5 burst (+20.712/-20.718) and turn-OFF reversal (+11.007, R5=-2.330), steady (24,14,16) i*=130 gives Net/St=+0.00072, and +1 finer Radau(1e-8) agrees with JSON BDF(1e-7) to 3.79e-10 V / 1.77e-9 s_CL / 1.45e-7 mmol/m^2/s FwAn. Literature scope (Heydari 2026, Marufu 2026, Disch 2022, Bohn 2025) and partial-verdict caveats confirmed.",
+  "key_files": [
+    "submission/PC-012746/solution.md",
+    "submission/PC-012746/model_params.py",
+    "submission/PC-012746/transient_mea_solver.py",
+    "submission/PC-012746/run_validation.py",
+    "submission/PC-012746/run_transients.py",
+    "submission/PC-012746/run_onset_conv.py",
+    "submission/PC-012746/make_figures.py",
+    "submission/PC-012746/reproduce_all.sh",
+    "submission/PC-012746/data/validation_steady.json",
+    "submission/PC-012746/data/transients_protocols.json",
+    "submission/PC-012746/data/onset_and_sensitivity.json",
+    "submission/PC-012746/data/convergence.json",
+    "submission/PC-012746/figs/fig1_steady_validation.png",
+    "submission/PC-012746/figs/fig2_transients_steps_timescales.png",
+    "submission/PC-012746/figs/fig3_operando_comparisons.png",
+    "submission/PC-012746/figs/fig4_rh_hysteresis_and_diurnal.png",
+    "submission/PC-012746/figs/fig5_onset_sensitivity_convergence.png"
+  ],
+  "repro_cmd": "bash submission/PC-012746/reproduce_all.sh"
+}
