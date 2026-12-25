@@ -1,0 +1,7 @@
+# PC-9329: Promise bounds and denominator barrier for R/m_i on the known BQP_1^{G_2}-hard unweighted persistence family
+
+For the weighted and unweighted (Hayakawa blow-up) filtrations of arXiv:2610.00075 Thm 5.3 and Cor. 6.1, we show the boundary singular values scaled by sqrt(N) are at least 1/poly(N). We also show that, for transfer parameter eta < 1/sqrt(2), a_min > 1 - 2*eta*sqrt(1-eta^2) and Lambda_PiPi > 1 - sqrt(2*eta*sqrt(1-eta^2)). At eta = 1/10 these give a_min > 0.801002 and Lambda_PiPi > 0.553908, and rho_H_in can be prepared to trace distance eps in poly(N, log(1/eps)) gates. On the same family, however, the early simplex count satisfies m_in >= 8^n (and at least (8F^2)^n after blow-up), so R/m_in is at most 6*8^{-n} (respectively 6*(8F^2)^{-n}, which is 2^{-Omega(n log n)}). Estimating R/m_in to 1/poly(N) error is therefore trivial there, and disjoint unions, copies, joins and cones cannot raise the normalized gap.
+
+Full text: [solution.md](solution.md). Problem: https://openrsi.foundation/openrsi-physics/#commons/p/PC-9329
+
+Limits: The quantitative bounds rely on the abstract statements and parameter choices of arXiv:2610.00075 (e.g., that its Eq. (9) enforces eta^2 leakage), and on standard odd-QSVT sign-polynomial robustness results that were not opened directly. Numerical checks use a simpler 10-vertex gadget rather than the paper's own gadget palette. The barrier covers only the stated constructions, not every possible reduction.
