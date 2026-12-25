@@ -1,0 +1,2271 @@
+{
+  "normalization": "Diosi: E_DP = (G/2) int int [rho1(r)-rho2(r)][rho1(r')-rho2(r')]/|r-r'| d^3r d^3r', tau = hbar / E_DP",
+  "constants": {
+    "G": 6.6743e-11,
+    "hbar": 1.054571817e-34,
+    "c": 299792458.0,
+    "m_u": 1.6605390666e-27,
+    "m_e": 9.1093837015e-31,
+    "m_C12": 1.99447347289326e-26
+  },
+  "lower_bounds_Diosi_m": {
+    "XENONnT_2026_95CL": 4.5e-10,
+    "XENONnT_2026_90CL": 4.9e-10,
+    "Majorana_2022_2023_95CL_converted": 8.671357603342256e-11,
+    "LNGS_2021_95prob_converted": 1.8435169707892986e-11,
+    "Vinante_Ulbricht_2021_heating": 4.6e-12
+  },
+  "self_tests": {
+    "rel_err_block_vs_point": 0.0011564415810333337,
+    "rel_err_block_vs_dipole": 3.2668535142701953e-09,
+    "rel_err_block_vs_infslab": 0.0006360869143539277,
+    "rel_err_sphere_vs_salart": 0.00015221282788825292,
+    "rel_err_sphere_vs_dipole": 3.0003910853265235e-07,
+    "rel_err_cap_vs_QW31": 0.0011702935769671175,
+    "rel_err_cap_vs_quadrupole": 2.917753274732415e-06,
+    "rel_err_pm_inf_vs_QW37": 0.0004015771985316009,
+    "ratio_pm_finite_vs_QW37": 0.7690913865945359,
+    "rel_err_pm_vs_dipole": 3.415252943176044e-09,
+    "rel_err_condensation_vs_quadrupole": 2.858468069245094e-06,
+    "rel_err_bubble_vs_cavity_monopole": 0.0010062830517486457,
+    "rel_err_bubble_vs_smallR0_exact": 2.497614127110059e-06,
+    "rel_err_sheet_1d_vs_3d_kquad": 1.629277961924877e-14,
+    "rel_diff_graphene_lat200_vs_sqcont_4p5A": -0.021784335197757215,
+    "rel_diff_graphene_lat200_vs_cont_plus_bragg_0p5A": -0.021799261815739376
+  },
+  "universal_thresholds_XENON95": {
+    "tau_1e-06s": {
+      "M_diff_min_kg": 3.550004827520192e-14,
+      "M_diff_min_u": 21378628777394.113,
+      "W1_min_kg_m": 5.533909855541785e-23
+    },
+    "tau_0.0001s": {
+      "M_diff_min_kg": 3.5500048275201917e-15,
+      "M_diff_min_u": 2137862877739.4111,
+      "W1_min_kg_m": 5.533909855541785e-24
+    },
+    "tau_0.001s": {
+      "M_diff_min_kg": 1.1226100959557003e-15,
+      "M_diff_min_u": 676051601877.8623,
+      "W1_min_kg_m": 1.7499759509565413e-24
+    },
+    "tau_0.01s": {
+      "M_diff_min_kg": 3.550004827520192e-16,
+      "M_diff_min_u": 213786287773.94113,
+      "W1_min_kg_m": 5.533909855541786e-25
+    },
+    "tau_0.1s": {
+      "M_diff_min_kg": 1.1226100959557003e-16,
+      "M_diff_min_u": 67605160187.78624,
+      "W1_min_kg_m": 1.7499759509565412e-25
+    },
+    "tau_1s": {
+      "M_diff_min_kg": 3.550004827520192e-17,
+      "M_diff_min_u": 21378628777.394115,
+      "W1_min_kg_m": 5.533909855541786e-26
+    }
+  },
+  "graphene_2406_benchmarks": {
+    "mono_25um": {
+      "L_m": 2.5e-05,
+      "d_m": 0.0001,
+      "M_kg": 4.757046882091066e-16,
+      "N_atoms": 23851141400.19276,
+      "tau_Diosi_at_1A_s": 64.13101058908326,
+      "tau_Diosi_at_4p5A_s": 64.1333492572488,
+      "tau_8pi_at_1A_s": 2.551691835182821,
+      "tau_8pi_at_4p5A_s": 2.55178488783252,
+      "R0_max_Diosi_tau0p01s_m": null,
+      "R0_max_8pi_tau0p01s_m": null
+    },
+    "mono_246um": {
+      "L_m": 0.000246,
+      "d_m": 0.000984,
+      "M_kg": 4.606039185865967e-14,
+      "N_atoms": 2309401076758.504,
+      "tau_Diosi_at_1A_s": 0.06730986559221122,
+      "tau_Diosi_at_4p5A_s": 0.06731011503763323,
+      "tau_8pi_at_1A_s": 0.0026781744569628753,
+      "tau_8pi_at_4p5A_s": 0.0026781843820808614,
+      "R0_max_Diosi_tau0p01s_m": null,
+      "R0_max_8pi_tau0p01s_m": 0.00012922487049939145
+    },
+    "mono_25um_dscan": {
+      "d_0.1L": {
+        "d_m": 2.5e-06,
+        "tau_Diosi_at_4p5A_s": 2851.9849459616694,
+        "tau_8pi_at_4p5A_s": 113.47687544336794,
+        "tau_Diosi_at_100um_s": 23911231.839804765
+      },
+      "d_1L": {
+        "d_m": 2.5e-05,
+        "tau_Diosi_at_4p5A_s": 93.79941053076318,
+        "tau_8pi_at_4p5A_s": 3.7321599612692355,
+        "tau_Diosi_at_100um_s": 240217.53808974772
+      },
+      "d_4L": {
+        "d_m": 0.0001,
+        "tau_Diosi_at_4p5A_s": 64.1333492572488,
+        "tau_8pi_at_4p5A_s": 2.55178488783252,
+        "tau_Diosi_at_100um_s": 16075.854969330885
+      },
+      "d_10L": {
+        "d_m": 0.00025,
+        "tau_Diosi_at_4p5A_s": 60.75753886225858,
+        "tau_8pi_at_4p5A_s": 2.4174656600065956,
+        "tau_Diosi_at_100um_s": 3596.2829849051973
+      },
+      "d_100L": {
+        "d_m": 0.0025,
+        "tau_Diosi_at_4p5A_s": 58.910393952947594,
+        "tau_8pi_at_4p5A_s": 2.3439700992756274,
+        "tau_Diosi_at_100um_s": 1334.4969581200683
+      },
+      "d_1e+06L": {
+        "d_m": 25.0,
+        "tau_Diosi_at_4p5A_s": 58.71226614966179,
+        "tau_8pi_at_4p5A_s": 2.3360868444614087,
+        "tau_Diosi_at_100um_s": 1239.7274844635815
+      }
+    },
+    "L_min_mono_Diosi_m": 0.0004644741624336887,
+    "N_min_mono_Diosi": 8232889193444.363,
+    "L_min_mono_8pi_m": 0.00015856803527688538,
+    "N_min_mono_8pi": 959534158990.4707,
+    "rhomb_246um_tau_8pi_4p5A_s": 0.0033017552989011503,
+    "rhomb_246um_R0_max_8pi_m": 9.993266968448432e-05,
+    "cubes": {
+      "cube_0.1um": {
+        "L_m": 1e-07,
+        "M_kg": 2.2720223914464787e-18,
+        "N_atoms": 113915899.22480121,
+        "tau_Diosi_4p5A_s": 18754.322863381072,
+        "tau_8pi_4p5A_s": 746.2107970121115,
+        "R0_max_Diosi_m": null,
+        "R0_max_8pi_m": null
+      },
+      "cube_1um": {
+        "L_m": 1e-06,
+        "M_kg": 2.2720223914464788e-15,
+        "N_atoms": 113915899224.80121,
+        "tau_Diosi_4p5A_s": 0.18751457993420032,
+        "tau_8pi_4p5A_s": 0.007460968074582078,
+        "R0_max_Diosi_m": null,
+        "R0_max_8pi_m": 2.4373798270531176e-07
+      },
+      "cube_10um": {
+        "L_m": 1e-05,
+        "M_kg": 2.27202239144648e-12,
+        "N_atoms": 113915899224801.27,
+        "tau_Diosi_4p5A_s": 1.8751429083348614e-06,
+        "tau_8pi_4p5A_s": 7.46095657163015e-08,
+        "R0_max_Diosi_m": 0.00013462223191718192,
+        "R0_max_8pi_m": 0.0003951815730381493
+      },
+      "cube_25um": {
+        "L_m": 2.5e-05,
+        "M_kg": 3.550034986635124e-11,
+        "N_atoms": 1779935925387519.5,
+        "tau_Diosi_4p5A_s": 1.9201463129935502e-08,
+        "tau_8pi_4p5A_s": 7.64001942931503e-10,
+        "R0_max_Diosi_m": 0.0015534473640849299,
+        "R0_max_8pi_m": 0.004550792637754928
+      },
+      "L_min_cube_Diosi_m": 1.7972434722611011e-06,
+      "N_min_cube_Diosi": 661309996138.0599,
+      "L_min_cube_8pi_m": 9.431028410257858e-07,
+      "N_min_cube_8pi": 95556778972.66293
+    }
+  },
+  "QW2026_time_integrated_Fig8": {
+    "ds_inf_m": 9e-09,
+    "tau_piezo_s": 6.5e-07,
+    "T_G_at_100nm_s": 6.672484016011115e-07,
+    "ds_at_TG_100nm_A": 57.75788014294051,
+    "T_G_at_4p5A_s": 6.671160808382842e-07,
+    "R0_max_TG_1us_m": 0.00011711164613826961,
+    "R0_max_TG_10ms_m": 0.010804880302013193
+  },
+  "criteria": {
+    "graphene_mono_25um_d100um": {
+      "category": "2406_benchmark",
+      "description": "25 um square graphene monolayer displaced by 100 um",
+      "E_DP_at_XENON95_J": 1.6443423417198266e-36,
+      "tau_at_XENON95_s": 64.13334925724881,
+      "tau_at_XENON90_s": 64.13361653976628,
+      "tau_at_Majorana95_s": 64.13092181231148,
+      "tau_at_LNGS95_s": 64.13046559419587,
+      "windows_XENON95": {
+        "tau_0.01s": {
+          "tau_max_s": 0.01,
+          "allowed": false,
+          "R0_max_m": null
+        },
+        "tau_0.1s": {
+          "tau_max_s": 0.1,
+          "allowed": false,
+          "R0_max_m": null
+        },
+        "tau_1s": {
+          "tau_max_s": 1.0,
+          "allowed": false,
+          "R0_max_m": null
+        }
+      },
+      "M_diff_kg": 4.757046882091065e-16,
+      "W1_kg_m": 4.757046882091066e-20,
+      "tau_lower_bound_universal_at_XENON95_s": 0.005569074455273773
+    },
+    "graphene_mono_246um_d984um": {
+      "category": "2406_benchmark",
+      "description": "246 um square graphene monolayer displaced by 984 um",
+      "E_DP_at_XENON95_J": 1.5667360194086532e-33,
+      "tau_at_XENON95_s": 0.06731011503763322,
+      "tau_at_XENON90_s": 0.06731014354574814,
+      "tau_at_Majorana95_s": 0.06730985612298139,
+      "tau_at_LNGS95_s": 0.06730980746100884,
+      "windows_XENON95": {
+        "tau_0.01s": {
+          "tau_max_s": 0.01,
+          "allowed": false,
+          "R0_max_m": null
+        },
+        "tau_0.1s": {
+          "tau_max_s": 0.1,
+          "allowed": true,
+          "R0_max_m": 3.670747856151244e-05
+        },
+        "tau_1s": {
+          "tau_max_s": 1.0,
+          "allowed": true,
+          "R0_max_m": 0.00032083744633199147
+        }
+      },
+      "M_diff_kg": 4.606039185865968e-14,
+      "W1_kg_m": 4.532342558892113e-17,
+      "tau_lower_bound_universal_at_XENON95_s": 5.940221378765713e-07
+    },
+    "speck_3d_25um_water_d100um": {
+      "category": "macro_eye_3d",
+      "description": "25 um cube of water (M=1.56e-11 kg) displaced by 100 um",
+      "E_DP_at_XENON95_J": 1.0639387427443612e-27,
+      "tau_at_XENON95_s": 9.911959914908261e-08,
+      "tau_at_XENON90_s": 9.911959919498541e-08,
+      "tau_at_Majorana95_s": 9.911959891104144e-08,
+      "tau_at_LNGS95_s": 9.911959890227613e-08,
+      "windows_XENON95": {
+        "tau_0.01s": {
+          "tau_max_s": 0.01,
+          "allowed": true,
+          "R0_max_m": 0.000898647574560371
+        },
+        "tau_0.1s": {
+          "tau_max_s": 0.1,
+          "allowed": true,
+          "R0_max_m": 0.0019365966704570686
+        }
+      },
+      "M_diff_kg": 1.5625000000000004e-11,
+      "W1_kg_m": 1.5625000000000004e-15,
+      "tau_lower_bound_universal_at_XENON95_s": 5.1619980392106645e-12
+    },
+    "speck_3d_25um_graphite_d100um": {
+      "category": "macro_eye_3d",
+      "description": "25 um cube of graphite (M=3.55e-11 kg) displaced by 100 um",
+      "E_DP_at_XENON95_J": 5.492143019850916e-27,
+      "tau_at_XENON95_s": 1.9201463129935502e-08,
+      "tau_at_XENON90_s": 1.92014631388278e-08,
+      "tau_at_Majorana95_s": 1.9201463083822132e-08,
+      "tau_at_LNGS95_s": 1.9201463082124116e-08,
+      "windows_XENON95": {
+        "tau_0.01s": {
+          "tau_max_s": 0.01,
+          "allowed": true,
+          "R0_max_m": 0.0015534473640849299
+        },
+        "tau_0.1s": {
+          "tau_max_s": 0.1,
+          "allowed": true,
+          "R0_max_m": 0.0033471012365917964
+        }
+      },
+      "M_diff_kg": 3.550034986635124e-11,
+      "W1_kg_m": 3.550034986635124e-15,
+      "tau_lower_bound_universal_at_XENON95_s": 9.999830091889582e-13
+    },
+    "speck_3d_25um_gold_d100um": {
+      "category": "macro_eye_3d",
+      "description": "25 um cube of gold (M=3.02e-10 kg) displaced by 100 um",
+      "E_DP_at_XENON95_J": 3.9712832856974272e-25,
+      "tau_at_XENON95_s": 2.655493806745138e-10,
+      "tau_at_XENON90_s": 2.6554938079749104e-10,
+      "tau_at_Majorana95_s": 2.6554938003678235e-10,
+      "tau_at_LNGS95_s": 2.6554938001329937e-10,
+      "windows_XENON95": {
+        "tau_0.01s": {
+          "tau_max_s": 0.01,
+          "allowed": true,
+          "R0_max_m": 0.006472514478737708
+        },
+        "tau_0.1s": {
+          "tau_max_s": 0.1,
+          "allowed": true,
+          "R0_max_m": 0.013944681811968482
+        }
+      },
+      "M_diff_kg": 3.0187500000000006e-10,
+      "W1_kg_m": 3.018750000000001e-14,
+      "tau_lower_bound_universal_at_XENON95_s": 1.3829408049700867e-14
+    },
+    "MSPB_mirror_10um_d1fm_100pm": {
+      "category": "optomech_benchmark",
+      "description": "10 um Si cube (M=2.33e-12 kg) displaced by 1e-13 m (0.001 A, photon-recoil scale; cf. MSPB 2003)",
+      "E_DP_at_XENON95_J": 7.587697720190286e-45,
+      "tau_at_XENON95_s": 13898442661.913963,
+      "tau_at_XENON90_s": 13898630865.726822,
+      "tau_at_Majorana95_s": 13896733522.454193,
+      "tau_at_LNGS95_s": 13896412333.06079,
+      "windows_XENON95": {
+        "tau_0.002s": {
+          "tau_max_s": 0.002,
+          "allowed": false,
+          "R0_max_m": null
+        },
+        "tau_0.01s": {
+          "tau_max_s": 0.01,
+          "allowed": false,
+          "R0_max_m": null
+        },
+        "tau_1s": {
+          "tau_max_s": 1.0,
+          "allowed": false,
+          "R0_max_m": null
+        }
+      },
+      "M_diff_kg": 2.330000000000001e-20,
+      "W1_kg_m": 2.3300000000000007e-25,
+      "tau_lower_bound_universal_at_XENON95_s": 2321378.967270839
+    },
+    "MSPB_mirror_10um_d40um": {
+      "category": "2406_benchmark",
+      "description": "10 um Si cube displaced by 4L=40 um (cf. 2406.18494 Fig. 3)",
+      "E_DP_at_XENON95_J": 5.914641372013411e-29,
+      "tau_at_XENON95_s": 1.782985223736417e-06,
+      "tau_at_XENON90_s": 1.7829852288966023e-06,
+      "tau_at_Majorana95_s": 1.7829851969759907e-06,
+      "tau_at_LNGS95_s": 1.7829851959905562e-06,
+      "windows_XENON95": {
+        "tau_0.01s": {
+          "tau_max_s": 0.01,
+          "allowed": true,
+          "R0_max_m": 0.00013691382733571443
+        }
+      },
+      "M_diff_kg": 2.3300000000000008e-12,
+      "W1_kg_m": 9.320000000000004e-17,
+      "tau_lower_bound_universal_at_XENON95_s": 2.3213789672708394e-10
+    },
+    "salart2008_mirror_2mg_block": {
+      "category": "macro_detector_mirror",
+      "description": "Salart et al. (2008) 2 mg mirror (3x2x0.15 mm^3) displaced along thickness by 12.6 nm",
+      "E_DP_at_XENON95_J": 2.544247599851792e-28,
+      "tau_at_XENON95_s": 4.1449260561803465e-07,
+      "tau_at_XENON90_s": 4.1449262399016594e-07,
+      "tau_at_Majorana95_s": 4.144925089078248e-07,
+      "tau_at_LNGS95_s": 4.144925052651854e-07,
+      "windows_XENON95": {
+        "tau_1e-06s": {
+          "tau_max_s": 1e-06,
+          "allowed": true,
+          "R0_max_m": 7.64385549044505e-05
+        },
+        "tau_1e-05s": {
+          "tau_max_s": 1e-05,
+          "allowed": true,
+          "R0_max_m": 0.0004114982663005343
+        },
+        "tau_6e-05s": {
+          "tau_max_s": 6e-05,
+          "allowed": true,
+          "R0_max_m": 0.0009415156441628994
+        },
+        "tau_0.01s": {
+          "tau_max_s": 0.01,
+          "allowed": true,
+          "R0_max_m": 0.005719445327669485
+        }
+      },
+      "M_diff_kg": 1.6800000000000001e-10,
+      "W1_kg_m": 2.52e-14,
+      "tau_lower_bound_universal_at_XENON95_s": 4.4651836293284665e-14
+    },
+    "salart2008_mirror_2mg_sphere_eq": {
+      "category": "macro_detector_mirror",
+      "description": "Salart et al. (2008) equal-volume sphere approximation (R=0.599 mm, M=2 mg, d=12.6 nm)",
+      "E_DP_at_XENON95_J": 9.863223678004613e-29,
+      "tau_at_XENON95_s": 1.0691958850651818e-06,
+      "tau_at_XENON90_s": 1.0691925281587124e-06,
+      "tau_at_Majorana95_s": 1.069196206930989e-06,
+      "tau_at_LNGS95_s": 1.069212848232169e-06,
+      "windows_XENON95": {
+        "tau_1e-06s": {
+          "tau_max_s": 1e-06,
+          "allowed": false,
+          "R0_max_m": null
+        },
+        "tau_1e-05s": {
+          "tau_max_s": 1e-05,
+          "allowed": true,
+          "R0_max_m": 0.0005043870653026363
+        },
+        "tau_6e-05s": {
+          "tau_max_s": 6e-05,
+          "allowed": true,
+          "R0_max_m": 0.0010073138423219872
+        },
+        "tau_0.01s": {
+          "tau_max_s": 0.01,
+          "allowed": true,
+          "R0_max_m": 0.005732151592808691
+        }
+      },
+      "M_diff_kg": 2.1037101955195413e-11,
+      "W1_kg_m": 2.52e-14,
+      "tau_lower_bound_universal_at_XENON95_s": 2.847646419738476e-12
+    },
+    "salart2008_PZT_140mg_d6p3nm_eff": {
+      "category": "macro_detector_mirror",
+      "description": "Salart et al. (2008) 140 mg PZT block (3x3x2 mm^3), effective 6.3 nm rigid shift (approx. half of 12.6 nm expansion)",
+      "E_DP_at_XENON95_J": 7.74494051910645e-27,
+      "tau_at_XENON95_s": 1.3616267476792295e-08,
+      "tau_at_XENON90_s": 1.3616267650662227e-08,
+      "tau_at_Majorana95_s": 1.3616266544856648e-08,
+      "tau_at_LNGS95_s": 1.361626650899951e-08,
+      "windows_XENON95": {
+        "tau_1e-06s": {
+          "tau_max_s": 1e-06,
+          "allowed": true,
+          "R0_max_m": 0.0027603534165456826
+        },
+        "tau_1e-05s": {
+          "tau_max_s": 1e-05,
+          "allowed": true,
+          "R0_max_m": 0.006099127147820119
+        },
+        "tau_6e-05s": {
+          "tau_max_s": 6e-05,
+          "allowed": true,
+          "R0_max_m": 0.011134729702865524
+        },
+        "tau_0.01s": {
+          "tau_max_s": 0.01,
+          "allowed": true,
+          "R0_max_m": 0.06139618441490233
+        }
+      },
+      "M_diff_kg": 4.409999999999999e-10,
+      "W1_kg_m": 8.82e-13,
+      "tau_lower_bound_universal_at_XENON95_s": 6.480085085646758e-15
+    },
+    "QW2026_isolated_SPAD_capacitor": {
+      "category": "isolated_detector",
+      "description": "Quandt-Wiese (2026) Fig. 7 isolated Cu/Al2O3/Cu plate capacitor (7x7 cm, d_diel=1 mm, dd=0.3e-3 A, continuum exact)",
+      "E_DP_at_XENON95_J": 4.6648983337383804e-36,
+      "tau_at_XENON95_s": 22.60653376672588,
+      "tau_at_XENON90_s": 22.606544373361604,
+      "tau_at_Majorana95_s": 22.606437436058314,
+      "tau_at_LNGS95_s": 22.606419331148896,
+      "windows_XENON95": {
+        "tau_0.01s": {
+          "tau_max_s": 0.01,
+          "allowed": false,
+          "R0_max_m": null
+        },
+        "tau_1s": {
+          "tau_max_s": 1.0,
+          "allowed": false,
+          "R0_max_m": null
+        },
+        "tau_30s": {
+          "tau_max_s": 30.0,
+          "allowed": true,
+          "R0_max_m": 2.804446978140621e-05
+        },
+        "tau_100s": {
+          "tau_max_s": 100.0,
+          "allowed": true,
+          "R0_max_m": 0.00027521011216045845
+        }
+      }
+    },
+    "QW2026_piezo_mirror_54A_static": {
+      "category": "macro_detector_mirror",
+      "description": "Quandt-Wiese (2026) Fig. 8: 11 mg PZT + 1.87 mg SiO2 mirror disk (R=1.5 mm), static Delta s = 54 A",
+      "E_DP_at_XENON95_J": 3.267094235763814e-28,
+      "tau_at_XENON95_s": 3.2278585828836724e-07,
+      "tau_at_XENON90_s": 3.227859190459843e-07,
+      "tau_at_Majorana95_s": 3.227853064801561e-07,
+      "tau_at_LNGS95_s": 3.2278520277019145e-07,
+      "windows_XENON95": {
+        "tau_6e-07s": {
+          "tau_max_s": 6e-07,
+          "allowed": true,
+          "R0_max_m": 8.379262962133382e-05
+        },
+        "tau_1e-06s": {
+          "tau_max_s": 1e-06,
+          "allowed": true,
+          "R0_max_m": 0.00014430482251660205
+        },
+        "tau_1e-05s": {
+          "tau_max_s": 1e-05,
+          "allowed": true,
+          "R0_max_m": 0.0006259438778395927
+        },
+        "tau_0.01s": {
+          "tau_max_s": 0.01,
+          "allowed": true,
+          "R0_max_m": 0.007679302215158929
+        }
+      }
+    },
+    "SPAD_avalanche_1e8e_d70um": {
+      "category": "electronic_detector",
+      "description": "1e8 electrons in SPAD avalanche shifted by 70 um (upper bound ignoring spread)",
+      "E_DP_at_XENON95_J": 6.943705871161424e-46,
+      "tau_at_XENON95_s": 151874494191.90466,
+      "tau_at_XENON90_s": 165374616729.59433,
+      "tau_at_Majorana95_s": 29265465236.600212,
+      "tau_at_LNGS95_s": 6221781065.331304,
+      "windows_XENON95": {
+        "tau_0.01s": {
+          "tau_max_s": 0.01,
+          "allowed": false,
+          "R0_max_m": null
+        },
+        "tau_1s": {
+          "tau_max_s": 1.0,
+          "allowed": false,
+          "R0_max_m": null
+        }
+      },
+      "M_diff_kg": 9.109383701500001e-23,
+      "W1_kg_m": 6.37656859105e-27,
+      "tau_lower_bound_universal_at_XENON95_s": 151872763681.34128
+    },
+    "PMT_cascade_1e7e_d5cm": {
+      "category": "electronic_detector",
+      "description": "1e7 electrons in PMT cascade shifted by 5 cm (upper bound ignoring spread)",
+      "E_DP_at_XENON95_J": 6.943784880283596e-48,
+      "tau_at_XENON95_s": 15187276610402.85,
+      "tau_at_XENON90_s": 16537256776998.986,
+      "tau_at_Majorana95_s": 2926540106971.0513,
+      "tau_at_LNGS95_s": 622177816511.5443,
+      "windows_XENON95": {
+        "tau_0.01s": {
+          "tau_max_s": 0.01,
+          "allowed": false,
+          "R0_max_m": null
+        },
+        "tau_1s": {
+          "tau_max_s": 1.0,
+          "allowed": false,
+          "R0_max_m": null
+        }
+      },
+      "M_diff_kg": 9.109383701500001e-24,
+      "W1_kg_m": 4.554691850750001e-25,
+      "tau_lower_bound_universal_at_XENON95_s": 15187276368134.129
+    },
+    "transmon_1CooperPair_d200um": {
+      "category": "superconducting",
+      "description": "Single Cooper pair (2 m_e) displaced by 200 um across transmon pads",
+      "E_DP_at_XENON95_J": 2.7775029196359735e-61,
+      "tau_at_XENON95_s": 3.796834233888815e+26,
+      "tau_at_XENON90_s": 4.134332075822895e+26,
+      "tau_at_Majorana95_s": 7.316355867404053e+25,
+      "tau_at_LNGS95_s": 1.555444794386948e+25,
+      "windows_XENON95": {
+        "tau_0.01s": {
+          "tau_max_s": 0.01,
+          "allowed": false,
+          "R0_max_m": null
+        },
+        "tau_1s": {
+          "tau_max_s": 1.0,
+          "allowed": false,
+          "R0_max_m": null
+        }
+      },
+      "M_diff_kg": 1.8218767403e-30,
+      "W1_kg_m": 3.6437534806000003e-34,
+      "tau_lower_bound_universal_at_XENON95_s": 3.796819092033533e+26
+    },
+    "flux_qubit_magnetic_energy_equiv": {
+      "category": "superconducting",
+      "description": "Superconducting flux qubit (I=1 uA, L=100 pH): mass-energy equiv 0.5 L I^2 / c^2 shifted 10 um (upper bound; exact Newtonian Delta rho = 0 for steady loop reversal)",
+      "E_DP_at_XENON95_J": 2.5896485565667506e-80,
+      "tau_at_XENON95_s": 4.072258431847246e+45,
+      "tau_at_XENON90_s": 4.434268399774681e+45,
+      "tau_at_Majorana95_s": 7.846607846849356e+44,
+      "tau_at_LNGS95_s": 1.6681562829857125e+44,
+      "windows_XENON95": {
+        "tau_0.01s": {
+          "tau_max_s": 0.01,
+          "allowed": false,
+          "R0_max_m": null
+        },
+        "tau_1s": {
+          "tau_max_s": 1.0,
+          "allowed": false,
+          "R0_max_m": null
+        }
+      },
+      "M_diff_kg": 5.563250280268093e-40,
+      "W1_kg_m": 5.563250280268093e-45,
+      "tau_lower_bound_universal_at_XENON95_s": 4.071933626790973e+45
+    },
+    "SNSPD_hotspot_thermal_expansion": {
+      "category": "superconducting",
+      "description": "SNSPD NbN hotspot (100x5x1000 nm^3, dT=8 K) thermal expansion (rigorous W1 upper bound)",
+      "E_DP_at_XENON95_J": 3.887680396877258e-39,
+      "tau_at_XENON95_s": 27125.990548170437,
+      "tau_at_XENON90_s": 35021.62592045764,
+      "tau_at_Majorana95_s": 194.09276857803195,
+      "tau_at_LNGS95_s": 2.926805972749363,
+      "windows_XENON95": {
+        "tau_0.01s": {
+          "tau_max_s": 0.01,
+          "allowed": false,
+          "R0_max_m": null
+        },
+        "tau_1s": {
+          "tau_max_s": 1.0,
+          "allowed": false,
+          "R0_max_m": null
+        }
+      },
+      "M_diff_kg": 4.2e-18,
+      "W1_kg_m": 3.3600000000000003e-28,
+      "tau_lower_bound_universal_at_XENON95_s": 27125.990548170437
+    },
+    "CMOS_DRAM_10fF_1V_cap_compression": {
+      "category": "electronic_detector",
+      "description": "DRAM/CMOS pixel capacitor (C=10 fF, V=1 V, SiO2 10 nm, Al plates 20 nm) electrostatic compression",
+      "E_DP_at_XENON95_J": 5.524547587937702e-50,
+      "tau_at_XENON95_s": 1908883578634660.0,
+      "tau_at_XENON90_s": 1911603225878659.0,
+      "tau_at_Majorana95_s": 1886557309517859.5,
+      "tau_at_LNGS95_s": 1882837934673051.5,
+      "windows_XENON95": {
+        "tau_0.01s": {
+          "tau_max_s": 0.01,
+          "allowed": false,
+          "R0_max_m": null
+        },
+        "tau_1s": {
+          "tau_max_s": 1.0,
+          "allowed": false,
+          "R0_max_m": null
+        }
+      }
+    },
+    "DAQ_1uF_5V_cap_compression": {
+      "category": "electronic_detector",
+      "description": "Macroscopic DAQ decoupling capacitor (C=1 uF, V=5 V, d=10 um, BaTiO3 eps_r=1000) electrostatic compression (single-layer equiv.)",
+      "E_DP_at_XENON95_J": 6.396298322926394e-37,
+      "tau_at_XENON95_s": 164.87220635411498,
+      "tau_at_XENON90_s": 164.87370921994736,
+      "tau_at_Majorana95_s": 164.8585595169724,
+      "tau_at_LNGS95_s": 164.85599513090995,
+      "windows_XENON95": {
+        "tau_0.001s": {
+          "tau_max_s": 0.001,
+          "allowed": false,
+          "R0_max_m": null
+        },
+        "tau_0.01s": {
+          "tau_max_s": 0.01,
+          "allowed": false,
+          "R0_max_m": null
+        },
+        "tau_1s": {
+          "tau_max_s": 1.0,
+          "allowed": false,
+          "R0_max_m": null
+        }
+      }
+    },
+    "cloud_droplet_condense_1um": {
+      "category": "cloud_chamber",
+      "description": "Cloud chamber water droplet a=1 um (M=4.19e-15 kg) condensing from 20 C vapor (R_v=39 um)",
+      "E_DP_at_XENON95_J": 6.753890154099871e-34,
+      "tau_at_XENON95_s": 0.1561428736533173,
+      "tau_at_XENON90_s": 0.15614288888203728,
+      "tau_at_Majorana95_s": 0.15614279450298044,
+      "tau_at_LNGS95_s": 0.1561427915964798,
+      "windows_XENON95": {
+        "tau_0.01s": {
+          "tau_max_s": 0.01,
+          "allowed": false,
+          "R0_max_m": null
+        },
+        "tau_0.1s": {
+          "tau_max_s": 0.1,
+          "allowed": false,
+          "R0_max_m": null
+        },
+        "tau_1s": {
+          "tau_max_s": 1.0,
+          "allowed": true,
+          "R0_max_m": 2.452379802247135e-06
+        }
+      }
+    },
+    "cloud_droplet_condense_5um": {
+      "category": "cloud_chamber",
+      "description": "Cloud chamber water droplet a=5 um (M=5.24e-13 kg) condensing from 20 C vapor (R_v=193 um)",
+      "E_DP_at_XENON95_J": 2.1105917398431942e-30,
+      "tau_at_XENON95_s": 4.9965694316530824e-05,
+      "tau_at_XENON90_s": 4.9965694555589786e-05,
+      "tau_at_Majorana95_s": 4.996569330821447e-05,
+      "tau_at_LNGS95_s": 4.996569327241197e-05,
+      "windows_XENON95": {
+        "tau_0.01s": {
+          "tau_max_s": 0.01,
+          "allowed": true,
+          "R0_max_m": 7.100823747203427e-05
+        },
+        "tau_0.1s": {
+          "tau_max_s": 0.1,
+          "allowed": true,
+          "R0_max_m": 0.0001287025675976022
+        },
+        "tau_1s": {
+          "tau_max_s": 1.0,
+          "allowed": true,
+          "R0_max_m": 0.0002135675867206331
+        }
+      }
+    },
+    "cloud_droplet_condense_10um": {
+      "category": "cloud_chamber",
+      "description": "Cloud chamber water droplet a=10 um (M=4.19e-12 kg) condensing from 20 C vapor (R_v=387 um)",
+      "E_DP_at_XENON95_J": 6.753893673150506e-29,
+      "tau_at_XENON95_s": 1.5614279229659107e-06,
+      "tau_at_XENON90_s": 1.56142792444423e-06,
+      "tau_at_Majorana95_s": 1.5614279148922417e-06,
+      "tau_at_LNGS95_s": 1.5614279126167783e-06,
+      "windows_XENON95": {
+        "tau_0.01s": {
+          "tau_max_s": 0.01,
+          "allowed": true,
+          "R0_max_m": 0.00033432537898301886
+        },
+        "tau_0.1s": {
+          "tau_max_s": 0.1,
+          "allowed": true,
+          "R0_max_m": 0.0005448292135996343
+        },
+        "tau_1s": {
+          "tau_max_s": 1.0,
+          "allowed": true,
+          "R0_max_m": 0.0008727849158066946
+        }
+      }
+    },
+    "cloud_droplet_condense_50um": {
+      "category": "cloud_chamber",
+      "description": "Cloud chamber water droplet a=50 um (M=5.24e-10 kg) condensing from 20 C vapor (R_v=1933 um)",
+      "E_DP_at_XENON95_J": 2.110591783377578e-25,
+      "tau_at_XENON95_s": 4.996569328590722e-10,
+      "tau_at_XENON90_s": 4.996569327864678e-10,
+      "tau_at_Majorana95_s": 4.996569327636519e-10,
+      "tau_at_LNGS95_s": 4.996569326838376e-10,
+      "windows_XENON95": {
+        "tau_0.01s": {
+          "tau_max_s": 0.01,
+          "allowed": true,
+          "R0_max_m": 0.00873195280924511
+        },
+        "tau_0.1s": {
+          "tau_max_s": 0.1,
+          "allowed": true,
+          "R0_max_m": 0.013853794637799767
+        },
+        "tau_1s": {
+          "tau_max_s": 1.0,
+          "allowed": true,
+          "R0_max_m": 0.02196597958118272
+        }
+      }
+    },
+    "cloud_droplet_fall10ms_1um": {
+      "category": "cloud_chamber",
+      "description": "Cloud chamber water droplet a=1 um Stokes-falling d=1.20 um in 10 ms",
+      "E_DP_at_XENON95_J": 4.843082349341446e-34,
+      "tau_at_XENON95_s": 0.21774806640308292,
+      "tau_at_XENON90_s": 0.2177481135196531,
+      "tau_at_Majorana95_s": 0.217747821989196,
+      "tau_at_LNGS95_s": 0.2177478129850321,
+      "windows_XENON95": {
+        "tau_0.01s": {
+          "tau_max_s": 0.01,
+          "allowed": false,
+          "R0_max_m": null
+        },
+        "tau_0.1s": {
+          "tau_max_s": 0.1,
+          "allowed": false,
+          "R0_max_m": null
+        }
+      },
+      "M_diff_kg": 4.1887902047863906e-15,
+      "W1_kg_m": 5.045062235599078e-21,
+      "tau_lower_bound_universal_at_XENON95_s": 7.182583254440711e-05
+    },
+    "cloud_droplet_fall10ms_5um": {
+      "category": "cloud_chamber",
+      "description": "Cloud chamber water droplet a=5 um Stokes-falling d=30.11 um in 10 ms",
+      "E_DP_at_XENON95_J": 3.7838191586471716e-30,
+      "tau_at_XENON95_s": 2.7870566028241184e-05,
+      "tau_at_XENON90_s": 2.7870566149854393e-05,
+      "tau_at_Majorana95_s": 2.7870565397607103e-05,
+      "tau_at_LNGS95_s": 2.7870565374378095e-05,
+      "windows_XENON95": {
+        "tau_0.01s": {
+          "tau_max_s": 0.01,
+          "allowed": true,
+          "R0_max_m": 4.137139634945299e-05
+        },
+        "tau_0.1s": {
+          "tau_max_s": 0.1,
+          "allowed": true,
+          "R0_max_m": 9.015598825569242e-05
+        }
+      },
+      "M_diff_kg": 5.235987755982987e-13,
+      "W1_kg_m": 1.5765819486247112e-17,
+      "tau_lower_bound_universal_at_XENON95_s": 4.5968532828420565e-09
+    },
+    "cloud_droplet_fall10ms_10um": {
+      "category": "cloud_chamber",
+      "description": "Cloud chamber water droplet a=10 um Stokes-falling d=120.44 um in 10 ms",
+      "E_DP_at_XENON95_J": 1.3080532128139475e-28,
+      "tau_at_XENON95_s": 8.062147676174075e-07,
+      "tau_at_XENON90_s": 8.062147684348993e-07,
+      "tau_at_Majorana95_s": 8.062147634440204e-07,
+      "tau_at_LNGS95_s": 8.062147632427121e-07,
+      "windows_XENON95": {
+        "tau_0.01s": {
+          "tau_max_s": 0.01,
+          "allowed": true,
+          "R0_max_m": 0.0004222107305815602
+        },
+        "tau_0.1s": {
+          "tau_max_s": 0.1,
+          "allowed": true,
+          "R0_max_m": 0.0009111165380831796
+        }
+      },
+      "M_diff_kg": 4.1887902047863894e-12,
+      "W1_kg_m": 5.045062235599076e-16,
+      "tau_lower_bound_universal_at_XENON95_s": 7.182583254440713e-11
+    },
+    "bubble_LH2_50um_Rch10cm": {
+      "category": "bubble_chamber",
+      "description": "Liquid-H2 bubble chamber (rho=71 kg/m^3, R_ch=10 cm), bubble radius a=50 um (m_cav=3.72e-11 kg)",
+      "E_DP_at_XENON95_J": 1.1064197460388351e-27,
+      "tau_at_XENON95_s": 9.531390060377544e-08,
+      "tau_at_XENON90_s": 9.531390060729975e-08,
+      "tau_at_Majorana95_s": 9.531390058506465e-08,
+      "tau_at_LNGS95_s": 9.531390058429801e-08,
+      "windows_XENON95": {
+        "tau_0.001s": {
+          "tau_max_s": 0.001,
+          "allowed": true,
+          "R0_max_m": 0.045208163500416794
+        },
+        "tau_0.01s": {
+          "tau_max_s": 0.01,
+          "allowed": true,
+          "R0_max_m": 0.08159899809722163
+        },
+        "tau_0.1s": {
+          "tau_max_s": 0.1,
+          "allowed": true,
+          "R0_max_m": 0.13507976632249144
+        }
+      }
+    },
+    "bubble_LH2_100um_Rch10cm": {
+      "category": "bubble_chamber",
+      "description": "Liquid-H2 bubble chamber (rho=71 kg/m^3, R_ch=10 cm), bubble radius a=100 um (m_cav=2.97e-10 kg)",
+      "E_DP_at_XENON95_J": 3.5390673471094494e-26,
+      "tau_at_XENON95_s": 2.9798014944850562e-09,
+      "tau_at_XENON90_s": 2.979801494513114e-09,
+      "tau_at_Majorana95_s": 2.979801494334987e-09,
+      "tau_at_LNGS95_s": 2.9798014943272206e-09,
+      "windows_XENON95": {
+        "tau_0.001s": {
+          "tau_max_s": 0.001,
+          "allowed": true,
+          "R0_max_m": 0.12287899507482743
+        },
+        "tau_0.01s": {
+          "tau_max_s": 0.01,
+          "allowed": true,
+          "R0_max_m": 0.19860650202205288
+        },
+        "tau_0.1s": {
+          "tau_max_s": 0.1,
+          "allowed": true,
+          "R0_max_m": 0.3171659101661913
+        }
+      }
+    },
+    "bubble_LH2_500um_Rch10cm": {
+      "category": "bubble_chamber",
+      "description": "Liquid-H2 bubble chamber (rho=71 kg/m^3, R_ch=10 cm), bubble radius a=500 um (m_cav=3.72e-08 kg)",
+      "E_DP_at_XENON95_J": 1.102268942806514e-22,
+      "tau_at_XENON95_s": 9.5672823214535e-13,
+      "tau_at_XENON90_s": 9.567282321469052e-13,
+      "tau_at_Majorana95_s": 9.567282321362421e-13,
+      "tau_at_LNGS95_s": 9.567282321337036e-13,
+      "windows_XENON95": {
+        "tau_0.001s": {
+          "tau_max_s": 0.001,
+          "allowed": true,
+          "R0_max_m": 0.8748090947617237
+        },
+        "tau_0.01s": {
+          "tau_max_s": 0.01,
+          "allowed": true,
+          "R0_max_m": 1.3870241465680102
+        },
+        "tau_0.1s": {
+          "tau_max_s": 0.1,
+          "allowed": true,
+          "R0_max_m": 2.1986289949589426
+        }
+      }
+    },
+    "bubble_LH2_100um_Rch0.01m": {
+      "category": "bubble_chamber",
+      "description": "Liquid-H2 bubble chamber (rho=71 kg/m^3, R_ch=0.01 m), bubble radius a=100 um",
+      "E_DP_at_XENON95_J": 3.5125022080484024e-26,
+      "tau_at_XENON95_s": 3.0023378051794463e-09,
+      "tau_at_XENON90_s": 3.0023378052642998e-09,
+      "tau_at_Majorana95_s": 3.002337804515156e-09,
+      "tau_at_LNGS95_s": 3.0023378044110543e-09,
+      "windows_XENON95": {
+        "tau_0.001s": {
+          "tau_max_s": 0.001,
+          "allowed": true,
+          "R0_max_m": 0.019860153645885222
+        },
+        "tau_0.01s": {
+          "tau_max_s": 0.01,
+          "allowed": true,
+          "R0_max_m": 0.03171582468375527
+        },
+        "tau_0.1s": {
+          "tau_max_s": 0.1,
+          "allowed": true,
+          "R0_max_m": 0.050416452517348144
+        }
+      }
+    },
+    "bubble_LH2_100um_Rch1m": {
+      "category": "bubble_chamber",
+      "description": "Liquid-H2 bubble chamber (rho=71 kg/m^3, R_ch=1 m), bubble radius a=100 um",
+      "E_DP_at_XENON95_J": 3.54172386087731e-26,
+      "tau_at_XENON95_s": 2.9775664575351027e-09,
+      "tau_at_XENON90_s": 2.9775664575625647e-09,
+      "tau_at_Majorana95_s": 2.977566457390294e-09,
+      "tau_at_LNGS95_s": 2.9775664573834863e-09,
+      "windows_XENON95": {
+        "tau_0.001s": {
+          "tau_max_s": 0.001,
+          "allowed": true,
+          "R0_max_m": 0.7351815317516232
+        },
+        "tau_0.01s": {
+          "tau_max_s": 0.01,
+          "allowed": true,
+          "R0_max_m": 1.2287902875885444
+        },
+        "tau_0.1s": {
+          "tau_max_s": 0.1,
+          "allowed": true,
+          "R0_max_m": 1.986065519133758
+        }
+      }
+    },
+    "photo_latent_image_100Ag_d100nm": {
+      "category": "photographic",
+      "description": "Photographic latent image: 100 Ag atoms clustered/moved 100 nm",
+      "E_DP_at_XENON95_J": 2.6634220235051097e-47,
+      "tau_at_XENON95_s": 3959461954182.4062,
+      "tau_at_XENON90_s": 4314497621129.445,
+      "tau_at_Majorana95_s": 758055361517.11,
+      "tau_at_LNGS95_s": 160966274300.26535,
+      "windows_XENON95": {
+        "tau_0.01s": {
+          "tau_max_s": 0.01,
+          "allowed": false,
+          "R0_max_m": null
+        },
+        "tau_1s": {
+          "tau_max_s": 1.0,
+          "allowed": false,
+          "R0_max_m": null
+        }
+      },
+      "M_diff_kg": 1.7912234911414202e-23,
+      "W1_kg_m": 1.79122349114142e-30,
+      "tau_lower_bound_universal_at_XENON95_s": 3927881118035.486
+    },
+    "photo_developed_Ag_grain_0p5um": {
+      "category": "photographic",
+      "description": "Developed photographic Ag grain (a=0.5 um, M=5.5e-15 kg) displaced by 2a=1 um",
+      "E_DP_at_XENON95_J": 2.818905222654961e-33,
+      "tau_at_XENON95_s": 0.03741068725988456,
+      "tau_at_XENON90_s": 0.03741071133544706,
+      "tau_at_Majorana95_s": 0.03741056234458935,
+      "tau_at_LNGS95_s": 0.037410557741207634,
+      "windows_XENON95": {
+        "tau_0.01s": {
+          "tau_max_s": 0.01,
+          "allowed": false,
+          "R0_max_m": null
+        },
+        "tau_0.1s": {
+          "tau_max_s": 0.1,
+          "allowed": true,
+          "R0_max_m": 3.1248482814836967e-07
+        },
+        "tau_1s": {
+          "tau_max_s": 1.0,
+          "allowed": true,
+          "R0_max_m": 9.110042874153286e-07
+        }
+      },
+      "M_diff_kg": 5.4925511560261545e-15,
+      "W1_kg_m": 5.4925511560261544e-21,
+      "tau_lower_bound_universal_at_XENON95_s": 4.177434665037614e-05
+    },
+    "relay_armature_10mg_d0p1mm": {
+      "category": "mechanical_pointer",
+      "description": "Electromechanical relay armature (10 mg, 3x1x0.4 mm^3) moved by 0.1 mm",
+      "E_DP_at_XENON95_J": 1.9537382740673283e-19,
+      "tau_at_XENON95_s": 5.397712841058147e-16,
+      "tau_at_XENON90_s": 5.397712841076314e-16,
+      "tau_at_Majorana95_s": 5.397712840963943e-16,
+      "tau_at_LNGS95_s": 5.397712840960462e-16,
+      "windows_XENON95": {
+        "tau_0.001s": {
+          "tau_max_s": 0.001,
+          "allowed": true,
+          "R0_max_m": 3.0987827010781803
+        },
+        "tau_0.01s": {
+          "tau_max_s": 0.01,
+          "allowed": true,
+          "R0_max_m": 6.676124995847131
+        }
+      },
+      "M_diff_kg": 2.5e-06,
+      "W1_kg_m": 1e-09,
+      "tau_lower_bound_universal_at_XENON95_s": 2.0164054840666664e-22
+    },
+    "pointer_needle_1mg_d1mm": {
+      "category": "mechanical_pointer",
+      "description": "Analog pointer needle (1 mg, 5x0.2x0.2 mm^3) displaced transversely by 1 mm",
+      "E_DP_at_XENON95_J": 5.99265055777054e-20,
+      "tau_at_XENON95_s": 1.7597752560969196e-15,
+      "tau_at_XENON90_s": 1.759775256101552e-15,
+      "tau_at_Majorana95_s": 1.7597752560729156e-15,
+      "tau_at_LNGS95_s": 1.7597752560720224e-15,
+      "windows_XENON95": {
+        "tau_0.01s": {
+          "tau_max_s": 0.01,
+          "allowed": true,
+          "R0_max_m": 6.676124973815902
+        },
+        "tau_0.1s": {
+          "tau_max_s": 0.1,
+          "allowed": true,
+          "R0_max_m": 14.383275297982854
+        }
+      },
+      "M_diff_kg": 1e-06,
+      "W1_kg_m": 1e-09,
+      "tau_lower_bound_universal_at_XENON95_s": 1.2602534275416668e-21
+    },
+    "human_eye_6photon_rod_cascade_BDF": {
+      "category": "visual_perception",
+      "description": "6-photon retinal rod cascade (BDF 2010: transducin + cGMP + 1.8e6 Na+ ions, rigorous M_diff/W1 upper bound)",
+      "E_DP_at_XENON95_J": 5.869454503401097e-40,
+      "tau_at_XENON95_s": 179671.18007114987,
+      "tau_at_XENON90_s": 195641.95163302985,
+      "tau_at_Majorana95_s": 34622.067853587585,
+      "tau_at_LNGS95_s": 7360.597102731219,
+      "windows_XENON95": {
+        "tau_0.01s": {
+          "tau_max_s": 0.01,
+          "allowed": false,
+          "R0_max_m": null
+        },
+        "tau_0.1s": {
+          "tau_max_s": 0.1,
+          "allowed": false,
+          "R0_max_m": null
+        },
+        "tau_1s": {
+          "tau_max_s": 1.0,
+          "allowed": false,
+          "R0_max_m": null
+        }
+      },
+      "M_diff_kg": 8.375094836303761e-20,
+      "W1_kg_m": 1.6750189672607522e-25,
+      "tau_lower_bound_universal_at_XENON95_s": 179671.18007114987
+    },
+    "human_eye_6rods_1e7Na_d50um": {
+      "category": "visual_perception",
+      "description": "6 retinal rods, 1e7 Na+ ions each moved 50 um (rigorous M_diff/W1 upper bound)",
+      "E_DP_at_XENON95_J": 4.394147604337966e-37,
+      "tau_at_XENON95_s": 239.9946273900566,
+      "tau_at_XENON90_s": 261.3274831580616,
+      "tau_at_Majorana95_s": 46.246205266223534,
+      "tau_at_LNGS95_s": 9.831870410929413,
+      "windows_XENON95": {
+        "tau_0.01s": {
+          "tau_max_s": 0.01,
+          "allowed": false,
+          "R0_max_m": null
+        },
+        "tau_0.1s": {
+          "tau_max_s": 0.1,
+          "allowed": false,
+          "R0_max_m": null
+        },
+        "tau_1s": {
+          "tau_max_s": 1.0,
+          "allowed": false,
+          "R0_max_m": null
+        }
+      },
+      "M_diff_kg": 2.291543911908e-18,
+      "W1_kg_m": 1.145771955954e-22,
+      "tau_lower_bound_universal_at_XENON95_s": 239.9946273900566
+    },
+    "human_cortex_1e7neurons_Na_ions_distributed": {
+      "category": "visual_perception",
+      "description": "1e7 separated cortical neurons, 1e7 Na+/neuron crossing 5 nm bilayer (A=1000 um^2 each; exact incoherent sum)",
+      "E_DP_at_XENON95_J": 2.7449898751886654e-39,
+      "tau_at_XENON95_s": 38418.058533914205,
+      "tau_at_XENON90_s": 38808.382064028236,
+      "tau_at_Majorana95_s": 35202.42055278138,
+      "tau_at_LNGS95_s": 34657.207558362184,
+      "windows_XENON95": {
+        "tau_0.01s": {
+          "tau_max_s": 0.01,
+          "allowed": false,
+          "R0_max_m": null
+        },
+        "tau_0.1s": {
+          "tau_max_s": 0.1,
+          "allowed": false,
+          "R0_max_m": null
+        },
+        "tau_1s": {
+          "tau_max_s": 1.0,
+          "allowed": false,
+          "R0_max_m": null
+        }
+      }
+    },
+    "human_cortex_1e7neurons_bilayer_swell_1nm": {
+      "category": "visual_perception",
+      "description": "1e7 separated cortical neurons: speculative 1 nm swelling of 5 nm lipid bilayer (1 mm x 1 um-radius axon, incoherent sum)",
+      "E_DP_at_XENON95_J": 1.1575859446381738e-31,
+      "tau_at_XENON95_s": 0.000911009521050834,
+      "tau_at_XENON90_s": 0.0009190025462046405,
+      "tau_at_Majorana95_s": 0.0008606143327304366,
+      "tau_at_LNGS95_s": 0.0008581440411280405,
+      "windows_XENON95": {
+        "tau_0.01s": {
+          "tau_max_s": 0.01,
+          "allowed": true,
+          "R0_max_m": 1.7486344931315312e-08
+        },
+        "tau_0.1s": {
+          "tau_max_s": 0.1,
+          "allowed": true,
+          "R0_max_m": 1.710847260550956e-07
+        },
+        "tau_1s": {
+          "tau_max_s": 1.0,
+          "allowed": true,
+          "R0_max_m": 1.4791126306289082e-06
+        }
+      }
+    },
+    "human_cortex_1e7neurons_Na_SINGLE_LUMP_BOUND": {
+      "category": "visual_perception_bound",
+      "description": "Loose single-lump W1/M_diff upper bound if all 1e14 Na+ ions were packed into one point mass shifted 10 nm (NOT realistic)",
+      "E_DP_at_XENON95_J": 1.2205965567605461e-24,
+      "tau_at_XENON95_s": 8.639806586042037e-11,
+      "tau_at_XENON90_s": 9.407789393690218e-11,
+      "tau_at_Majorana95_s": 1.6648633895840472e-11,
+      "tau_at_LNGS95_s": 3.539473347934589e-12,
+      "windows_XENON95": {
+        "tau_0.01s": {
+          "tau_max_s": 0.01,
+          "allowed": true,
+          "R0_max_m": 7.571392301302119e-07
+        },
+        "tau_0.1s": {
+          "tau_max_s": 0.1,
+          "allowed": true,
+          "R0_max_m": 1.6312070225765637e-06
+        },
+        "tau_1s": {
+          "tau_max_s": 1.0,
+          "allowed": true,
+          "R0_max_m": 3.514328996062568e-06
+        }
+      },
+      "M_diff_kg": 3.81923985318e-12,
+      "W1_kg_m": 3.81923985318e-20,
+      "tau_lower_bound_universal_at_XENON95_s": 8.639806586042037e-11
+    },
+    "human_cortex_BOLD_blood_21ug_d0p5mm": {
+      "category": "visual_perception_slow",
+      "description": "Cortical hemodynamic shift (~21 ug blood in 1 mm^3 V1 voxel shifted 0.5 mm; ~1-2 s timescale, NOT 0.1 s)",
+      "E_DP_at_XENON95_J": 1.517493974738899e-22,
+      "tau_at_XENON95_s": 6.949430011288515e-13,
+      "tau_at_XENON90_s": 6.949430011315479e-13,
+      "tau_at_Majorana95_s": 6.949430011121903e-13,
+      "tau_at_LNGS95_s": 6.9494300111211e-13,
+      "windows_XENON95": {
+        "tau_0.1s": {
+          "tau_max_s": 0.1,
+          "allowed": true,
+          "R0_max_m": 0.694056824276242
+        },
+        "tau_1s": {
+          "tau_max_s": 1.0,
+          "allowed": true,
+          "R0_max_m": 1.4953001213362247
+        },
+        "tau_2s": {
+          "tau_max_s": 2.0,
+          "allowed": true,
+          "R0_max_m": 1.8839601016317893
+        }
+      },
+      "M_diff_kg": 2.12e-08,
+      "W1_kg_m": 1.0600000000000001e-11,
+      "tau_lower_bound_universal_at_XENON95_s": 2.8040526600695682e-18
+    },
+    "XENONnT_10keV_ER_thermal_and_e": {
+      "category": "electronic_detector",
+      "description": "XENONnT 10 keV electronic recoil: thermal expansion mass (~1e-20 kg shifted ~1 um) + 730 drift electrons shifted 1 m (upper bound)",
+      "E_DP_at_XENON95_J": 9.275956411832319e-42,
+      "tau_at_XENON95_s": 11368874.218240166,
+      "tau_at_XENON90_s": 12379440.815417068,
+      "tau_at_Majorana95_s": 2190746.0865284135,
+      "tau_at_LNGS95_s": 465749.1680021037,
+      "windows_XENON95": {
+        "tau_0.001s": {
+          "tau_max_s": 0.001,
+          "allowed": false,
+          "R0_max_m": null
+        },
+        "tau_0.01s": {
+          "tau_max_s": 0.01,
+          "allowed": false,
+          "R0_max_m": null
+        },
+        "tau_1s": {
+          "tau_max_s": 1.0,
+          "allowed": false,
+          "R0_max_m": null
+        }
+      },
+      "M_diff_kg": 1.0528589974127864e-20,
+      "W1_kg_m": 1.1193574319352354e-26,
+      "tau_lower_bound_universal_at_XENON95_s": 11368874.218240166
+    }
+  },
+  "sensitivity_bounds": {
+    "graphene_mono_25um_d100um": {
+      "tau_obs_s": 0.01,
+      "R0_max_1efold_XENON95": null,
+      "R0_max_1efold_XENON90": null,
+      "R0_max_1efold_Maj95": null,
+      "R0_max_1efold_LNGS95": null,
+      "R0_max_100efold_XENON95": null,
+      "R0_max_100efold_XENON90": null
+    },
+    "graphene_mono_246um_d984um": {
+      "tau_obs_s": 0.01,
+      "R0_max_1efold_XENON95": null,
+      "R0_max_1efold_XENON90": null,
+      "R0_max_1efold_Maj95": null,
+      "R0_max_1efold_LNGS95": null,
+      "R0_max_100efold_XENON95": null,
+      "R0_max_100efold_XENON90": null
+    },
+    "speck_3d_25um_water_d100um": {
+      "tau_obs_s": 0.01,
+      "R0_max_1efold_XENON95": 0.000898647574560371,
+      "R0_max_1efold_XENON90": 0.0008986475745603718,
+      "R0_max_1efold_Maj95": 0.0008986475745603694,
+      "R0_max_1efold_LNGS95": 0.000898647574560371,
+      "R0_max_100efold_XENON95": 0.00019224230827954807,
+      "R0_max_100efold_XENON90": 0.00019224230827955967
+    },
+    "speck_3d_25um_graphite_d100um": {
+      "tau_obs_s": 0.01,
+      "R0_max_1efold_XENON95": 0.0015534473640849299,
+      "R0_max_1efold_XENON90": 0.001553447364084927,
+      "R0_max_1efold_Maj95": 0.0015534473640823815,
+      "R0_max_1efold_LNGS95": 0.0015534473640862875,
+      "R0_max_100efold_XENON95": 0.0003338924510586163,
+      "R0_max_100efold_XENON90": 0.00033389245105883814
+    },
+    "salart2008_mirror_2mg_block": {
+      "tau_obs_s": 1e-06,
+      "R0_max_1efold_XENON95": 7.64385549044505e-05,
+      "R0_max_1efold_XENON90": 7.643855490445064e-05,
+      "R0_max_1efold_Maj95": 7.643855490445077e-05,
+      "R0_max_1efold_LNGS95": 7.643855490444874e-05,
+      "R0_max_100efold_XENON95": null,
+      "R0_max_100efold_XENON90": null
+    },
+    "salart2008_mirror_2mg_block_10ms": {
+      "tau_obs_s": 0.01,
+      "R0_max_1efold_XENON95": 0.005719445327669485,
+      "R0_max_1efold_XENON90": 0.005719445327669476,
+      "R0_max_1efold_Maj95": 0.005719445327676521,
+      "R0_max_1efold_LNGS95": 0.005719445327669471,
+      "R0_max_100efold_XENON95": 0.0011499761648872,
+      "R0_max_100efold_XENON90": 0.0011499761648869201
+    },
+    "QW2026_piezo_mirror_54A_static": {
+      "tau_obs_s": 1e-06,
+      "R0_max_1efold_XENON95": 0.00014430482251660205,
+      "R0_max_1efold_XENON90": 0.00014430482251640852,
+      "R0_max_1efold_Maj95": 0.0001443048225163298,
+      "R0_max_1efold_LNGS95": 0.00014430482251650824,
+      "R0_max_100efold_XENON95": null,
+      "R0_max_100efold_XENON90": null
+    },
+    "cloud_droplet_condense_10um": {
+      "tau_obs_s": 0.01,
+      "R0_max_1efold_XENON95": 0.0003343253789830302,
+      "R0_max_1efold_XENON90": 0.0003343253789830355,
+      "R0_max_1efold_Maj95": 0.00033432537898297256,
+      "R0_max_1efold_LNGS95": 0.00033432537898300937,
+      "R0_max_100efold_XENON95": 9.634523164298577e-05,
+      "R0_max_100efold_XENON90": 9.634523164298732e-05
+    },
+    "bubble_LH2_100um_Rch10cm": {
+      "tau_obs_s": 0.01,
+      "R0_max_1efold_XENON95": 0.1986065020220532,
+      "R0_max_1efold_XENON90": 0.19860650202205338,
+      "R0_max_1efold_Maj95": 0.1986065020220411,
+      "R0_max_1efold_LNGS95": 0.19860650202205352,
+      "R0_max_100efold_XENON95": 0.07351812776248662,
+      "R0_max_100efold_XENON90": 0.073518127762487
+    },
+    "relay_armature_10mg_d0p1mm": {
+      "tau_obs_s": 0.01,
+      "R0_max_1efold_XENON95": 6.676124995847131,
+      "R0_max_1efold_XENON90": 6.67612499584714,
+      "R0_max_1efold_Maj95": 6.676124995847135,
+      "R0_max_1efold_LNGS95": 6.676124995847152,
+      "R0_max_100efold_XENON95": 1.4383274705381008,
+      "R0_max_100efold_XENON90": 1.438327470538096
+    },
+    "pointer_needle_1mg_d1mm": {
+      "tau_obs_s": 0.01,
+      "R0_max_1efold_XENON95": 6.676124973815902,
+      "R0_max_1efold_XENON90": 6.676124973815905,
+      "R0_max_1efold_Maj95": 6.676124973815914,
+      "R0_max_1efold_LNGS95": 6.676124973815885,
+      "R0_max_100efold_XENON95": 1.4383273682781375,
+      "R0_max_100efold_XENON90": 1.4383273682781423
+    }
+  },
+  "lattice_vs_continuum": {
+    "diamond_Si": [
+      {
+        "R_eff_m": 5e-12,
+        "ratio_Bragg_to_cont_slab": 102.0360117519781,
+        "G_min_inv_m": 20038291632.12172,
+        "exp_neg_Gmin2_R2": 0.9900118875608711
+      },
+      {
+        "R_eff_m": 1e-11,
+        "ratio_Bragg_to_cont_slab": 64.35336979861252,
+        "G_min_inv_m": 20038291632.12172,
+        "exp_neg_Gmin2_R2": 0.9606421487847211
+      },
+      {
+        "R_eff_m": 3e-11,
+        "ratio_Bragg_to_cont_slab": 5.166881141141309,
+        "G_min_inv_m": 20038291632.12172,
+        "exp_neg_Gmin2_R2": 0.6967143232998169
+      },
+      {
+        "R_eff_m": 5e-11,
+        "ratio_Bragg_to_cont_slab": 0.8805699721114334,
+        "G_min_inv_m": 20038291632.12172,
+        "exp_neg_Gmin2_R2": 0.36647212097313386
+      },
+      {
+        "R_eff_m": 1e-10,
+        "ratio_Bragg_to_cont_slab": 0.024077370490846812,
+        "G_min_inv_m": 20038291632.12172,
+        "exp_neg_Gmin2_R2": 0.018036977633312853
+      },
+      {
+        "R_eff_m": 2e-10,
+        "ratio_Bragg_to_cont_slab": 1.407549035537548e-07,
+        "G_min_inv_m": 20038291632.12172,
+        "exp_neg_Gmin2_R2": 1.058412759915883e-07
+      },
+      {
+        "R_eff_m": 3e-10,
+        "ratio_Bragg_to_cont_slab": 2.6870909559000844e-16,
+        "G_min_inv_m": 20038291632.12172,
+        "exp_neg_Gmin2_R2": 2.0205700000449387e-16
+      },
+      {
+        "R_eff_m": 4.5e-10,
+        "ratio_Bragg_to_cont_slab": 6.473285220652726e-36,
+        "G_min_inv_m": 20038291632.12172,
+        "exp_neg_Gmin2_R2": 4.867615623455482e-36
+      },
+      {
+        "R_eff_m": 1e-09,
+        "ratio_Bragg_to_cont_slab": 5.497751934853154e-175,
+        "G_min_inv_m": 20038291632.12172,
+        "exp_neg_Gmin2_R2": 4.134059028728916e-175
+      }
+    ],
+    "fcc_Cu": [
+      {
+        "R_eff_m": 5e-12,
+        "ratio_Bragg_to_cont_slab": 161.8602271912194,
+        "G_min_inv_m": 30104553763.223526,
+        "exp_neg_Gmin2_R2": 0.9775976406950094
+      },
+      {
+        "R_eff_m": 1e-11,
+        "ratio_Bragg_to_cont_slab": 66.62552408682367,
+        "G_min_inv_m": 30104553763.223526,
+        "exp_neg_Gmin2_R2": 0.9133570369606456
+      },
+      {
+        "R_eff_m": 3e-11,
+        "ratio_Bragg_to_cont_slab": 2.9125626673277183,
+        "G_min_inv_m": 30104553763.223526,
+        "exp_neg_Gmin2_R2": 0.44234916550671943
+      },
+      {
+        "R_eff_m": 5e-11,
+        "ratio_Bragg_to_cont_slab": 0.38389080924076513,
+        "G_min_inv_m": 30104553763.223526,
+        "exp_neg_Gmin2_R2": 0.10375630058272481
+      },
+      {
+        "R_eff_m": 1e-10,
+        "ratio_Bragg_to_cont_slab": 0.0003185014290070735,
+        "G_min_inv_m": 30104553763.223526,
+        "exp_neg_Gmin2_R2": 0.00011589318931232613
+      },
+      {
+        "R_eff_m": 2e-10,
+        "ratio_Bragg_to_cont_slab": 4.782457660690395e-16,
+        "G_min_inv_m": 30104553763.223526,
+        "exp_neg_Gmin2_R2": 1.8039797501264544e-16
+      },
+      {
+        "R_eff_m": 3e-10,
+        "ratio_Bragg_to_cont_slab": 9.998592335338462e-36,
+        "G_min_inv_m": 30104553763.223526,
+        "exp_neg_Gmin2_R2": 3.771561823012685e-36
+      },
+      {
+        "R_eff_m": 4.5e-10,
+        "ratio_Bragg_to_cont_slab": 5.255213933883245e-80,
+        "G_min_inv_m": 30104553763.223526,
+        "exp_neg_Gmin2_R2": 1.982315468025419e-80
+      },
+      {
+        "R_eff_m": 1e-09,
+        "ratio_Bragg_to_cont_slab": 0.0,
+        "G_min_inv_m": 30104553763.223526,
+        "exp_neg_Gmin2_R2": 0.0
+      }
+    ],
+    "fcc_Au": [
+      {
+        "R_eff_m": 5e-12,
+        "ratio_Bragg_to_cont_slab": 176.81854161401765,
+        "G_min_inv_m": 26686601729.78251,
+        "exp_neg_Gmin2_R2": 0.9823531934805018
+      },
+      {
+        "R_eff_m": 1e-11,
+        "ratio_Bragg_to_cont_slab": 84.37081386597623,
+        "G_min_inv_m": 26686601729.78251,
+        "exp_neg_Gmin2_R2": 0.9312593480275103
+      },
+      {
+        "R_eff_m": 3e-11,
+        "ratio_Bragg_to_cont_slab": 4.326389740852725,
+        "G_min_inv_m": 26686601729.78251,
+        "exp_neg_Gmin2_R2": 0.5267879197807874
+      },
+      {
+        "R_eff_m": 5e-11,
+        "ratio_Bragg_to_cont_slab": 0.6814699448118868,
+        "G_min_inv_m": 26686601729.78251,
+        "exp_neg_Gmin2_R2": 0.1685645056312809
+      },
+      {
+        "R_eff_m": 1e-10,
+        "ratio_Bragg_to_cont_slab": 0.002293012118830235,
+        "G_min_inv_m": 26686601729.78251,
+        "exp_neg_Gmin2_R2": 0.0008073549731268891
+      },
+      {
+        "R_eff_m": 2e-10,
+        "ratio_Bragg_to_cont_slab": 1.1278378565427524e-12,
+        "G_min_inv_m": 26686601729.78251,
+        "exp_neg_Gmin2_R2": 4.248719882983321e-13
+      },
+      {
+        "R_eff_m": 3e-10,
+        "ratio_Bragg_to_cont_slab": 3.86851920611413e-28,
+        "G_min_inv_m": 26686601729.78251,
+        "exp_neg_Gmin2_R2": 1.4574065699980138e-28
+      },
+      {
+        "R_eff_m": 4.5e-10,
+        "ratio_Bragg_to_cont_slab": 6.194705447769084e-63,
+        "G_min_inv_m": 26686601729.78251,
+        "exp_neg_Gmin2_R2": 2.3337623367832497e-63
+      },
+      {
+        "R_eff_m": 1e-09,
+        "ratio_Bragg_to_cont_slab": 0.0,
+        "G_min_inv_m": 26686601729.78251,
+        "exp_neg_Gmin2_R2": 5.08689153758063e-310
+      }
+    ],
+    "graphite_AB": [
+      {
+        "R_eff_m": 5e-12,
+        "ratio_Bragg_to_cont_slab": 59.465814689600805,
+        "G_min_inv_m": 9377888518.178488,
+        "exp_neg_Gmin2_R2": 0.9978037953677306
+      },
+      {
+        "R_eff_m": 1e-11,
+        "ratio_Bragg_to_cont_slab": 28.819844655001678,
+        "G_min_inv_m": 9377888518.178488,
+        "exp_neg_Gmin2_R2": 0.9912440790109623
+      },
+      {
+        "R_eff_m": 3e-11,
+        "ratio_Bragg_to_cont_slab": 2.0248213030810454,
+        "G_min_inv_m": 9377888518.178488,
+        "exp_neg_Gmin2_R2": 0.9239010389741696
+      },
+      {
+        "R_eff_m": 5e-11,
+        "ratio_Bragg_to_cont_slab": 0.4085499232459888,
+        "G_min_inv_m": 9377888518.178488,
+        "exp_neg_Gmin2_R2": 0.8026295671253919
+      },
+      {
+        "R_eff_m": 1e-10,
+        "ratio_Bragg_to_cont_slab": 0.019831542831997024,
+        "G_min_inv_m": 9377888518.178488,
+        "exp_neg_Gmin2_R2": 0.41501196385785105
+      },
+      {
+        "R_eff_m": 2e-10,
+        "ratio_Bragg_to_cont_slab": 5.157677564104807e-07,
+        "G_min_inv_m": 9377888518.178488,
+        "exp_neg_Gmin2_R2": 0.029664871162104787
+      },
+      {
+        "R_eff_m": 3e-10,
+        "ratio_Bragg_to_cont_slab": 1.184858588136422e-14,
+        "G_min_inv_m": 9377888518.178488,
+        "exp_neg_Gmin2_R2": 0.00036521242939139
+      },
+      {
+        "R_eff_m": 4.5e-10,
+        "ratio_Bragg_to_cont_slab": 7.698290026602147e-32,
+        "G_min_inv_m": 9377888518.178488,
+        "exp_neg_Gmin2_R2": 1.8438580622587235e-08
+      },
+      {
+        "R_eff_m": 1e-09,
+        "ratio_Bragg_to_cont_slab": 1.1161716078080728e-153,
+        "G_min_inv_m": 9377888518.178488,
+        "exp_neg_Gmin2_R2": 6.398256730380713e-39
+      }
+    ],
+    "diamond_Si_d12p6nm": [
+      {
+        "R_eff_m": 5e-12,
+        "ratio_Bragg_to_cont_slab": 0.0011461983147620898,
+        "G_min_inv_m": 20038291632.12172,
+        "exp_neg_Gmin2_R2": 0.9900118875608711
+      },
+      {
+        "R_eff_m": 1e-11,
+        "ratio_Bragg_to_cont_slab": 0.0008099449069559442,
+        "G_min_inv_m": 20038291632.12172,
+        "exp_neg_Gmin2_R2": 0.9606421487847211
+      },
+      {
+        "R_eff_m": 3e-11,
+        "ratio_Bragg_to_cont_slab": 0.00018954013606058948,
+        "G_min_inv_m": 20038291632.12172,
+        "exp_neg_Gmin2_R2": 0.6967143232998169
+      },
+      {
+        "R_eff_m": 5e-11,
+        "ratio_Bragg_to_cont_slab": 5.844873345745694e-05,
+        "G_min_inv_m": 20038291632.12172,
+        "exp_neg_Gmin2_R2": 0.36647212097313386
+      },
+      {
+        "R_eff_m": 1e-10,
+        "ratio_Bragg_to_cont_slab": 2.258560363881455e-06,
+        "G_min_inv_m": 20038291632.12172,
+        "exp_neg_Gmin2_R2": 0.018036977633312853
+      },
+      {
+        "R_eff_m": 2e-10,
+        "ratio_Bragg_to_cont_slab": 1.3234457399909514e-11,
+        "G_min_inv_m": 20038291632.12172,
+        "exp_neg_Gmin2_R2": 1.058412759915883e-07
+      },
+      {
+        "R_eff_m": 3e-10,
+        "ratio_Bragg_to_cont_slab": 2.5265329937238785e-20,
+        "G_min_inv_m": 20038291632.12172,
+        "exp_neg_Gmin2_R2": 2.0205700000449387e-16
+      },
+      {
+        "R_eff_m": 4.5e-10,
+        "ratio_Bragg_to_cont_slab": 6.086496123941554e-40,
+        "G_min_inv_m": 20038291632.12172,
+        "exp_neg_Gmin2_R2": 4.867615623455482e-36
+      },
+      {
+        "R_eff_m": 1e-09,
+        "ratio_Bragg_to_cont_slab": 5.169252504913076e-179,
+        "G_min_inv_m": 20038291632.12172,
+        "exp_neg_Gmin2_R2": 4.134059028728916e-175
+      }
+    ],
+    "water_PY_hs": [
+      {
+        "R_eff_m": 1e-10,
+        "ratio_PY_to_cont_slab": 0.02847044569648108
+      },
+      {
+        "R_eff_m": 2e-10,
+        "ratio_PY_to_cont_slab": 0.0008969732044477848
+      },
+      {
+        "R_eff_m": 3e-10,
+        "ratio_PY_to_cont_slab": 0.0002315791427245007
+      },
+      {
+        "R_eff_m": 4.5e-10,
+        "ratio_PY_to_cont_slab": 6.491983735873566e-05
+      },
+      {
+        "R_eff_m": 1e-09,
+        "ratio_PY_to_cont_slab": 5.719154240060533e-06
+      }
+    ],
+    "graphene_N80000_exact_vs_cont": [
+      {
+        "R_eff_m": 1e-11,
+        "E_lat_J": 9.957019967306278e-45,
+        "E_cont_J": 1.0095707381552904e-44,
+        "E_bragg_bulk_J": 8.666244978988826e-47,
+        "lat_over_cont": 0.9862627343478636,
+        "lat_over_cont_plus_bragg": 0.9778686231428311
+      },
+      {
+        "R_eff_m": 3e-11,
+        "E_lat_J": 9.877094695881799e-45,
+        "E_cont_J": 1.0084225367012718e-44,
+        "E_bragg_bulk_J": 9.713219724794215e-48,
+        "lat_over_cont": 0.9794599323604488,
+        "lat_over_cont_plus_bragg": 0.9785174152792423
+      },
+      {
+        "R_eff_m": 5e-11,
+        "E_lat_J": 9.859132717564337e-45,
+        "E_cont_J": 1.0072754674122747e-44,
+        "E_bragg_bulk_J": 1.2998588278967215e-48,
+        "lat_over_cont": 0.9787921017169998,
+        "lat_over_cont_plus_bragg": 0.9786658078251084
+      },
+      {
+        "R_eff_m": 1e-10,
+        "E_lat_J": 9.829504999590726e-45,
+        "E_cont_J": 1.0044127437469149e-44,
+        "E_bragg_bulk_J": 1.0451770947877817e-51,
+        "lat_over_cont": 0.9786320475108884,
+        "lat_over_cont_plus_bragg": 0.9786319456758907
+      },
+      {
+        "R_eff_m": 1.5e-10,
+        "E_lat_J": 9.800944091741266e-45,
+        "E_cont_J": 1.0015570838968129e-44,
+        "E_bragg_bulk_J": 1.3576483040905095e-56,
+        "lat_over_cont": 0.978570692506931,
+        "lat_over_cont_plus_bragg": 0.9785706925056046
+      },
+      {
+        "R_eff_m": 2e-10,
+        "E_lat_J": 9.772465031318215e-45,
+        "E_cont_J": 9.987084791361629e-45,
+        "E_bragg_bulk_J": 2.5207608967993626e-63,
+        "lat_over_cont": 0.9785102695604376,
+        "lat_over_cont_plus_bragg": 0.9785102695604376
+      },
+      {
+        "R_eff_m": 3e-10,
+        "E_lat_J": 9.715740692987979e-45,
+        "E_cont_J": 9.930323999799866e-45,
+        "E_bragg_bulk_J": 2.192243193420692e-82,
+        "lat_over_cont": 0.9783911071968838,
+        "lat_over_cont_plus_bragg": 0.9783911071968838
+      },
+      {
+        "R_eff_m": 4.5e-10,
+        "E_lat_J": 9.631227520983498e-45,
+        "E_cont_J": 9.845709762714297e-45,
+        "E_bragg_bulk_J": 4.66269290973921e-125,
+        "lat_over_cont": 0.9782156648022428,
+        "lat_over_cont_plus_bragg": 0.9782156648022428
+      },
+      {
+        "R_eff_m": 1e-09,
+        "E_lat_J": 9.327129703839069e-45,
+        "E_cont_J": 9.540831748725311e-45,
+        "E_bragg_bulk_J": 0.0,
+        "lat_over_cont": 0.9776013192020921,
+        "lat_over_cont_plus_bragg": 0.9776013192020921
+      }
+    ]
+  },
+  "QW2026_capacitor_curve": [
+    {
+      "R0_m": 1e-12,
+      "tau_cont_s": 22.606414707991696,
+      "tau_QW_amorphous_approx_s": 0.07722144617422283,
+      "tau_cont_plus_bragg_s": 0.07727007209432642
+    },
+    {
+      "R0_m": 3.1622776601683794e-12,
+      "tau_cont_s": 22.606415281346926,
+      "tau_QW_amorphous_approx_s": 0.10912968076830172,
+      "tau_cont_plus_bragg_s": 0.109817825964994
+    },
+    {
+      "R0_m": 1e-11,
+      "tau_cont_s": 22.60641709445597,
+      "tau_QW_amorphous_approx_s": 0.5148520521323312,
+      "tau_cont_plus_bragg_s": 0.5476088078140962
+    },
+    {
+      "R0_m": 3.1622776601683794e-11,
+      "tau_cont_s": 22.60642282801244,
+      "tau_QW_amorphous_approx_s": 6.899721721958795,
+      "tau_cont_plus_bragg_s": 10.22729503947675
+    },
+    {
+      "R0_m": 1e-10,
+      "tau_cont_s": 22.606440959130442,
+      "tau_QW_amorphous_approx_s": 20.988281034998938,
+      "tau_cont_plus_bragg_s": 22.603293392985872
+    },
+    {
+      "R0_m": 3.1622776601683795e-10,
+      "tau_cont_s": 22.606498294971395,
+      "tau_QW_amorphous_approx_s": 22.551124383330325,
+      "tau_cont_plus_bragg_s": 22.606498294971395
+    },
+    {
+      "R0_m": 1e-09,
+      "tau_cont_s": 22.606679608929202,
+      "tau_QW_amorphous_approx_s": 22.604923085939568,
+      "tau_cont_plus_bragg_s": 22.606679608929202
+    },
+    {
+      "R0_m": 3.1622776601683795e-09,
+      "tau_cont_s": 22.60725299509922,
+      "tau_QW_amorphous_approx_s": 22.607197437996337,
+      "tau_cont_plus_bragg_s": 22.60725299509922
+    },
+    {
+      "R0_m": 1e-08,
+      "tau_cont_s": 22.60906641231969,
+      "tau_QW_amorphous_approx_s": 22.609064655151236,
+      "tau_cont_plus_bragg_s": 22.60906641231969
+    },
+    {
+      "R0_m": 3.162277660168379e-08,
+      "tau_cont_s": 22.61480305135072,
+      "tau_QW_amorphous_approx_s": 22.61480299575593,
+      "tau_cont_plus_bragg_s": 22.61480305135072
+    },
+    {
+      "R0_m": 1e-07,
+      "tau_cont_s": 22.63296502562018,
+      "tau_QW_amorphous_approx_s": 22.632965023859295,
+      "tau_cont_plus_bragg_s": 22.63296502562018
+    },
+    {
+      "R0_m": 3.162277660168379e-07,
+      "tau_cont_s": 22.690610349592074,
+      "tau_QW_amorphous_approx_s": 22.690610349536104,
+      "tau_cont_plus_bragg_s": 22.690610349592074
+    },
+    {
+      "R0_m": 1e-06,
+      "tau_cont_s": 22.87504864802614,
+      "tau_QW_amorphous_approx_s": 22.87504864802434,
+      "tau_cont_plus_bragg_s": 22.87504864802614
+    },
+    {
+      "R0_m": 3.162277660168379e-06,
+      "tau_cont_s": 23.480647609167402,
+      "tau_QW_amorphous_approx_s": 23.48064760916734,
+      "tau_cont_plus_bragg_s": 23.480647609167402
+    },
+    {
+      "R0_m": 1e-05,
+      "tau_cont_s": 25.606526411071684,
+      "tau_QW_amorphous_approx_s": 25.60652641107168,
+      "tau_cont_plus_bragg_s": 25.606526411071684
+    },
+    {
+      "R0_m": 3.1622776601683795e-05,
+      "tau_cont_s": 30.646402943049935,
+      "tau_QW_amorphous_approx_s": 30.646402943049935,
+      "tau_cont_plus_bragg_s": 30.646402943049935
+    },
+    {
+      "R0_m": 0.0001,
+      "tau_cont_s": 41.68764088362983,
+      "tau_QW_amorphous_approx_s": 41.68764088362983,
+      "tau_cont_plus_bragg_s": 41.68764088362983
+    },
+    {
+      "R0_m": 0.00031622776601683794,
+      "tau_cont_s": 125.53503007669366,
+      "tau_QW_amorphous_approx_s": 125.53503007669366,
+      "tau_cont_plus_bragg_s": 125.53503007669366
+    },
+    {
+      "R0_m": 0.001,
+      "tau_cont_s": 2088.8126018819003,
+      "tau_QW_amorphous_approx_s": 2088.8126018819003,
+      "tau_cont_plus_bragg_s": 2088.8126018819003
+    },
+    {
+      "R0_m": 0.0031622776601683794,
+      "tau_cont_s": 67832.98719843257,
+      "tau_QW_amorphous_approx_s": 67832.98719843257,
+      "tau_cont_plus_bragg_s": 67832.98719843257
+    },
+    {
+      "R0_m": 0.01,
+      "tau_cont_s": 3065070.0018610535,
+      "tau_QW_amorphous_approx_s": 3065070.0018610535,
+      "tau_cont_plus_bragg_s": 3065070.0018610535
+    },
+    {
+      "R0_m": 0.03162277660168379,
+      "tau_cont_s": 318326415.4667329,
+      "tau_QW_amorphous_approx_s": 318326415.4667329,
+      "tau_cont_plus_bragg_s": 318326415.4667329
+    },
+    {
+      "R0_m": 0.1,
+      "tau_cont_s": 79912328124.19206,
+      "tau_QW_amorphous_approx_s": 79912328124.19206,
+      "tau_cont_plus_bragg_s": 79912328124.19206
+    },
+    {
+      "R0_m": 0.31622776601683794,
+      "tau_cont_s": 24624248698338.62,
+      "tau_QW_amorphous_approx_s": 24624248698338.62,
+      "tau_cont_plus_bragg_s": 24624248698338.62
+    },
+    {
+      "R0_m": 1.0,
+      "tau_cont_s": 7766477575107708.0,
+      "tau_QW_amorphous_approx_s": 7766477575107708.0,
+      "tau_cont_plus_bragg_s": 7766477575107708.0
+    }
+  ],
+  "QW2026_Fig7_all_components_continuum_plateau": {
+    "capacitor_QW31_inf_slab_tau_s": 22.471709703722247,
+    "capacitor_exact_4p5A_tau_s": 22.60653376672588,
+    "capacitor_exact_100nm_tau_s": 22.63296502562018,
+    "SPAD_disk_QW6_tau_s": 2045766.669457303,
+    "resistor_rod_QW6_tau_s": 13307881.346226953,
+    "wire_rod_QW6_tau_s": 7976542137345667.0,
+    "capacitor_electron_charge_shift_tau_4p5A_s": 1139171.9893440485
+  },
+  "convergence": {
+    "quadrature": {
+      "graphene_mono_246um_R0_4p5A": [
+        {
+          "epsrel": 1e-05,
+          "limit": 50,
+          "s_max_factor": 1000.0,
+          "E_DP_J": 1.5667360194018965e-33,
+          "tau_s": 0.0673101150379235,
+          "rel_err_vs_finest": 4.31262771992906e-12
+        },
+        {
+          "epsrel": 1e-07,
+          "limit": 100,
+          "s_max_factor": 10000.0,
+          "E_DP_J": 1.5667360194086553e-33,
+          "tau_s": 0.06731011503763314,
+          "rel_err_vs_finest": 1.3101653832695876e-15
+        },
+        {
+          "epsrel": 1e-09,
+          "limit": 150,
+          "s_max_factor": 100000.0,
+          "E_DP_J": 1.5667360194086532e-33,
+          "tau_s": 0.06731011503763322,
+          "rel_err_vs_finest": 0.0
+        },
+        {
+          "epsrel": 1e-11,
+          "limit": 200,
+          "s_max_factor": 1000000.0,
+          "E_DP_J": 1.5667360194086532e-33,
+          "tau_s": 0.06731011503763322,
+          "rel_err_vs_finest": 0.0
+        },
+        {
+          "epsrel": 1e-13,
+          "limit": 400,
+          "s_max_factor": 100000000.0,
+          "E_DP_J": 1.5667360194086532e-33,
+          "tau_s": 0.06731011503763322,
+          "rel_err_vs_finest": 0.0
+        }
+      ],
+      "salart_mirror_2mg_R0_0p1mm": [
+        {
+          "epsrel": 1e-05,
+          "limit": 50,
+          "s_max_factor": 1000.0,
+          "E_DP_J": 8.049068386340636e-29,
+          "tau_s": 1.3101787267575224e-06,
+          "rel_err_vs_finest": 9.169905033743302e-13
+        },
+        {
+          "epsrel": 1e-07,
+          "limit": 100,
+          "s_max_factor": 10000.0,
+          "E_DP_J": 8.049068386348009e-29,
+          "tau_s": 1.3101787267563222e-06,
+          "rel_err_vs_finest": 9.74929150003085e-16
+        },
+        {
+          "epsrel": 1e-09,
+          "limit": 150,
+          "s_max_factor": 100000.0,
+          "E_DP_J": 8.049068386348017e-29,
+          "tau_s": 1.3101787267563209e-06,
+          "rel_err_vs_finest": 0.0
+        },
+        {
+          "epsrel": 1e-11,
+          "limit": 200,
+          "s_max_factor": 1000000.0,
+          "E_DP_J": 8.049068386348017e-29,
+          "tau_s": 1.3101787267563209e-06,
+          "rel_err_vs_finest": 0.0
+        },
+        {
+          "epsrel": 1e-13,
+          "limit": 400,
+          "s_max_factor": 100000000.0,
+          "E_DP_J": 8.049068386348017e-29,
+          "tau_s": 1.3101787267563209e-06,
+          "rel_err_vs_finest": 0.0
+        }
+      ],
+      "QW_capacitor_R0_1mm": [
+        {
+          "epsrel": 1e-05,
+          "limit": 50,
+          "s_max_factor": 1000.0,
+          "E_DP_J": 5.048666481856206e-38,
+          "tau_s": 2088.8126018819003,
+          "rel_err_vs_finest": 0.0
+        },
+        {
+          "epsrel": 1e-07,
+          "limit": 100,
+          "s_max_factor": 10000.0,
+          "E_DP_J": 5.048666481856206e-38,
+          "tau_s": 2088.8126018819003,
+          "rel_err_vs_finest": 0.0
+        },
+        {
+          "epsrel": 1e-09,
+          "limit": 150,
+          "s_max_factor": 100000.0,
+          "E_DP_J": 5.048666481856206e-38,
+          "tau_s": 2088.8126018819003,
+          "rel_err_vs_finest": 0.0
+        },
+        {
+          "epsrel": 1e-11,
+          "limit": 200,
+          "s_max_factor": 1000000.0,
+          "E_DP_J": 5.048666481856206e-38,
+          "tau_s": 2088.8126018819003,
+          "rel_err_vs_finest": 0.0
+        },
+        {
+          "epsrel": 1e-13,
+          "limit": 400,
+          "s_max_factor": 100000000.0,
+          "E_DP_J": 5.048666481856206e-38,
+          "tau_s": 2088.8126018819003,
+          "rel_err_vs_finest": 0.0
+        }
+      ],
+      "QW_piezo_mirror_R0_1mm": [
+        {
+          "epsrel": 1e-05,
+          "limit": 50,
+          "s_max_factor": 1000.0,
+          "E_DP_J": 3.581777915985621e-30,
+          "tau_s": 2.9442691359880325e-05,
+          "rel_err_vs_finest": 3.973535828729612e-10
+        },
+        {
+          "epsrel": 1e-07,
+          "limit": 100,
+          "s_max_factor": 10000.0,
+          "E_DP_J": 3.5817779174074296e-30,
+          "tau_s": 2.944269134819287e-05,
+          "rel_err_vs_finest": 3.9748953524845223e-13
+        },
+        {
+          "epsrel": 1e-09,
+          "limit": 150,
+          "s_max_factor": 100000.0,
+          "E_DP_J": 3.581777917408852e-30,
+          "tau_s": 2.9442691348181178e-05,
+          "rel_err_vs_finest": 3.9122985752800414e-16
+        },
+        {
+          "epsrel": 1e-11,
+          "limit": 200,
+          "s_max_factor": 1000000.0,
+          "E_DP_J": 3.581777917408853e-30,
+          "tau_s": 2.9442691348181167e-05,
+          "rel_err_vs_finest": 0.0
+        },
+        {
+          "epsrel": 1e-13,
+          "limit": 400,
+          "s_max_factor": 100000000.0,
+          "E_DP_J": 3.581777917408853e-30,
+          "tau_s": 2.9442691348181167e-05,
+          "rel_err_vs_finest": 0.0
+        }
+      ]
+    },
+    "graphene_lattice_N_to_continuum_4p5A": [
+      {
+        "N1": 50,
+        "N_atoms": 5000,
+        "L_eq_nm": 11.446439766955823,
+        "E_lat_J": 1.3909196821843638e-46,
+        "E_sq_cont_J": 1.4237906231187007e-46,
+        "ratio_lat_over_sq_cont": 0.976913079493152
+      },
+      {
+        "N1": 100,
+        "N_atoms": 20000,
+        "L_eq_nm": 22.892879533911646,
+        "E_lat_J": 1.1727571759869947e-45,
+        "E_sq_cont_J": 1.199454888034324e-45,
+        "ratio_lat_over_sq_cont": 0.9777417956159388
+      },
+      {
+        "N1": 200,
+        "N_atoms": 80000,
+        "L_eq_nm": 45.78575906782329,
+        "E_lat_J": 9.631227520983498e-45,
+        "E_sq_cont_J": 9.845709762714297e-45,
+        "ratio_lat_over_sq_cont": 0.9782156648022428
+      },
+      {
+        "N1": 400,
+        "N_atoms": 320000,
+        "L_eq_nm": 91.57151813564658,
+        "E_lat_J": 7.806510812742107e-44,
+        "E_sq_cont_J": 7.978294557500538e-44,
+        "ratio_lat_over_sq_cont": 0.9784686133708946
+      },
+      {
+        "N1": 800,
+        "N_atoms": 1280000,
+        "L_eq_nm": 183.14303627129317,
+        "E_lat_J": 6.286198301878572e-43,
+        "E_sq_cont_J": 6.4236682681123864e-43,
+        "ratio_lat_over_sq_cont": 0.9785994605424713
+      }
+    ],
+    "sphere_kquad": {
+      "cloud_droplet_10um_R0_1mm": [
+        {
+          "epsrel": 1e-05,
+          "limit": 100,
+          "E_DP_J": 5.385099368712247e-35,
+          "tau_s": 1.958314498571978,
+          "rel_err_vs_finest": 7.206653198647852e-13
+        },
+        {
+          "epsrel": 1e-07,
+          "limit": 200,
+          "E_DP_J": 5.385099368712247e-35,
+          "tau_s": 1.958314498571978,
+          "rel_err_vs_finest": 7.206653198647852e-13
+        },
+        {
+          "epsrel": 1e-09,
+          "limit": 300,
+          "E_DP_J": 5.385099368712253e-35,
+          "tau_s": 1.958314498571976,
+          "rel_err_vs_finest": 7.216579718205219e-13
+        },
+        {
+          "epsrel": 1e-11,
+          "limit": 300,
+          "E_DP_J": 5.385099368712287e-35,
+          "tau_s": 1.9583144985719636,
+          "rel_err_vs_finest": 7.280109443372362e-13
+        },
+        {
+          "epsrel": 1e-13,
+          "limit": 600,
+          "E_DP_J": 5.385099368708366e-35,
+          "tau_s": 1.9583144985733894,
+          "rel_err_vs_finest": 0.0
+        }
+      ],
+      "bubble_LH2_100um_R0_1mm": [
+        {
+          "epsrel": 1e-05,
+          "limit": 100,
+          "E_DP_J": 1.6339620131745862e-27,
+          "tau_s": 6.45407793141468e-08,
+          "rel_err_vs_finest": 0.0
+        },
+        {
+          "epsrel": 1e-07,
+          "limit": 200,
+          "E_DP_J": 1.6339620131745862e-27,
+          "tau_s": 6.45407793141468e-08,
+          "rel_err_vs_finest": 0.0
+        },
+        {
+          "epsrel": 1e-09,
+          "limit": 300,
+          "E_DP_J": 1.6339620131745862e-27,
+          "tau_s": 6.45407793141468e-08,
+          "rel_err_vs_finest": 0.0
+        },
+        {
+          "epsrel": 1e-11,
+          "limit": 300,
+          "E_DP_J": 1.6339620131745862e-27,
+          "tau_s": 6.45407793141468e-08,
+          "rel_err_vs_finest": 0.0
+        },
+        {
+          "epsrel": 1e-13,
+          "limit": 600,
+          "E_DP_J": 1.6339620131745862e-27,
+          "tau_s": 6.45407793141468e-08,
+          "rel_err_vs_finest": 0.0
+        }
+      ],
+      "salart_sphere_R0_0p1mm": [
+        {
+          "epsrel": 1e-05,
+          "limit": 100,
+          "E_DP_J": 7.127808815998606e-29,
+          "tau_s": 1.4795175406963473e-06,
+          "rel_err_vs_finest": 0.0
+        },
+        {
+          "epsrel": 1e-07,
+          "limit": 200,
+          "E_DP_J": 7.127808815998606e-29,
+          "tau_s": 1.4795175406963473e-06,
+          "rel_err_vs_finest": 0.0
+        },
+        {
+          "epsrel": 1e-09,
+          "limit": 300,
+          "E_DP_J": 7.127808815998606e-29,
+          "tau_s": 1.4795175406963473e-06,
+          "rel_err_vs_finest": 0.0
+        },
+        {
+          "epsrel": 1e-11,
+          "limit": 300,
+          "E_DP_J": 7.127808815998606e-29,
+          "tau_s": 1.4795175406963473e-06,
+          "rel_err_vs_finest": 0.0
+        },
+        {
+          "epsrel": 1e-13,
+          "limit": 600,
+          "E_DP_J": 7.127808815998606e-29,
+          "tau_s": 1.4795175406963473e-06,
+          "rel_err_vs_finest": 0.0
+        }
+      ]
+    }
+  }
+}

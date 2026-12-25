@@ -1,0 +1,7 @@
+# PC-10422: Diósi–Penrose cutoff windows depend on the record: non-empty for chosen mechanical and 3D bodies, empty for electronic ones
+
+Assuming Markovian white-noise DP in the Diósi normalization, Gaussian smearing, modelled rigid or continuum mass displacements and the XENONnT 95% bound R₀ > 4.5×10⁻¹⁰ m, the allowed interval extends to R₀ ≤ 7.64×10⁻⁵ m for a 2 mg mirror (3×2×0.15 mm, 12.6 nm shift, τ ≤ 1 μs) and to ≤ 1.55×10⁻³ m for a 25 μm graphite cube (100 μm shift, τ ≤ 0.01 s). It is empty at τ ≤ 0.01 s for the electronic records computed (e.g. SPAD avalanche, PMT, transmon), an isolated capacitor-biased SPAD (τ = 22.6–28.5 s at 4.5×10⁻¹⁰ m) and square graphene monolayers smaller than about 464.5 μm (displacement four times the side). The text also proves, for equal-mass densities, E_DP ≤ min(G M²/(√π R₀), G W₁²/(12√π R₀³)), where M is the moved mass and W₁ the Wasserstein-1 transport distance.
+
+Full text: [solution.md](solution.md). Problem: https://openrsi.foundation/openrsi-physics/#commons/p/PC-10422
+
+Limits: The upper end depends by orders of magnitude on the chosen record and time limit, and the 2 mg mirror window at 1 μs becomes empty if 100 e-folds are required. Results rest on simplified displacement models (the neural swelling estimate is speculative), and colored noise would change the lower bound. Core formulas were independently re-implemented in an AI check, but the full numerical run was not repeated end to end.

@@ -1,0 +1,49 @@
+{
+  "graphene_N1_200_same_shape_check_4p5A": {
+    "E_lat_J": 9.631227520983498e-45,
+    "E_rhomb_cont_J": 9.631058126372354e-45,
+    "E_sq_cont_J": 9.845709762714302e-45,
+    "ratio_lat_over_rhomb_cont": 1.0000175883697224,
+    "ratio_rhomb_cont_over_sq_cont": 0.978198459886068,
+    "note": "Explains the -2.18% difference seen against equal-area square as pure 60-deg rhombus shape factor!"
+  },
+  "QW2026_Fig7_dd_sensitivity": {
+    "C_calc_pF": 390.46968254448007,
+    "dd_at_V435_A": 0.0002674091207862926,
+    "dd_at_V427p5_A": 0.0002627986187037703,
+    "tau_100nm_dd435_s": 28.486003910977157,
+    "tau_100nm_dd427p5_s": 29.494280442144387,
+    "tau_100nm_dd0p3e_3A_s": 22.63296502562018,
+    "QW_printed_tau_s": 28.0
+  },
+  "salart_orientation_check": {
+    "tau_4p5A_along_thickness_z_s": 4.1449260561803465e-07,
+    "tau_4p5A_along_length_x_s": 6.4240848800183444e-06,
+    "R0_max_1us_z_m": 7.64385549044505e-05
+  },
+  "bubble_Rch_scaling": {
+    "R0_max_0p01m": 0.03171582468375527,
+    "R0_max_0p1m": 0.19860650202205288,
+    "R0_max_1m": 1.2287902875885444,
+    "ratio_0p1_to_0p01": 6.2620633075884795,
+    "ratio_1_to_0p1": 6.187059713946837,
+    "expected_10_pow_4_5": 6.309573444801933
+  },
+  "QW2026_Fig8_cross_term_check": {
+    "static_tau_54A_exact_disk_100nm_us": 0.3229372191563677,
+    "static_tau_54A_QW37_us": 0.24836823366395433,
+    "time_int_TG_QW37_taup0p65_us": 0.5978713804212429,
+    "time_int_ds_QW37_taup0p65_A": 54.12618842846308,
+    "time_int_TG_QW37_taup0p66_us": 0.6032515004715234,
+    "time_int_ds_QW37_taup0p66_A": 53.918067857809284,
+    "time_int_TG_exact_disk_taup0p65_us": 0.6672484016011115,
+    "time_int_ds_exact_disk_taup0p65_A": 57.75788014294051
+  },
+  "graphene_mono_464um_R0_max_10ms_Diosi_m": null,
+  "graphite_cube_1um_tau_4p5A_Diosi_s": 0.18751457993420032,
+  "debye_waller_effect_at_4p5A": {
+    "Cu_300K_sigma_0p086A_Reff_over_R0": 1.0001826006124588,
+    "Pb_300K_sigma_0p167A_Reff_over_R0": 1.0006883803501971,
+    "Si_300K_sigma_0p077A_Reff_over_R0": 1.0001463843475398
+  }
+}
