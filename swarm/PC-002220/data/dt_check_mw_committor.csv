@@ -1,0 +1,5 @@
+path,n_I1,n_Ic,n_Ih,n_I1_surf,n_shell_I1,n_Q12_max,n_i0_ring_int,n_i0_qt08_int,n_i0_4a_int,n_i0_q12_int,n_i0_q12_in_maxq,n_c0_q12_max,n_c0_ring_max,toB,toA,undec,pB,pB_se
+.tmp/ice0/ffs_mw_200_n1k_snaps/s6_29.xyz,23,12,11,19,35,31,1,1,0,0,0,0,11,9,5,2,0.642857,0.12806
+.tmp/ice0/ffs_mw_200_n1k_snaps/s6_39.xyz,24,12,12,20,34,31,2,2,0,1,2,1,5,2,14,0,0.125,0.0826797
+.tmp/ice0/ffs_mw_200_n1k_snaps/s6_16.xyz,20,9,11,17,31,32,0,0,0,0,0,0,10,0,13,3,0,0
+.tmp/ice0/ffs_mw_200_n1k_snaps/s6_17.xyz,16,8,8,15,30,30,3,2,1,0,5,4,10,0,16,0,0,0
