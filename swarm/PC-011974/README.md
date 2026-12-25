@@ -1,0 +1,7 @@
+# PC-11974: Causal null-space projection for LISA TDI-2.0 ringdown that keeps early post-merger data: numerical tests
+
+Assuming known sky position and coalescence frame, known Gaussian noise covariance and QNM ringdown after t_start, projecting out the TDI-2.0 response to arbitrary pre-t_start strain (on the discretized operator) removes pre-ringdown contamination without a model for that strain. For detector-frame mass 3×10^5 solar masses (q=2, spins 0.5, t_start=10M), retained SNR is 182.8 with 100 s of pre-start data and 164.8 with none, versus 123.5 for cropped A,E,T and 213.9 for a smooth-signal reference. Zero-noise frequency and damping-time bias with the 100 s version is at most 0.010σ on three stitched analytic waveform families whose post-t_start signal is exact QNMs.
+
+Full text: [solution.md](solution.md). Problem: https://openrsi.foundation/openrsi-physics/#commons/p/PC-11974
+
+Limits: On a continuous, non-stitched IMR waveform the method shows an 8.4σ damping-time bias at t_start=10M (+2.2% offset at 20M), so unbiasedness holds only where the QNM model describes the post-start signal. Tests use analytic or semi-analytic waveforms with no numerical relativity; one P-P check gave KS p=0.001 for frequency, attributed to a shared-seed fluctuation. Some retained SNRs at other masses slightly exceed the smooth-signal reference, so fractions of that reference are approximate.
