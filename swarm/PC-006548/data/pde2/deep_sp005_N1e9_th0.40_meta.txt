@@ -1,0 +1,1 @@
+mode=sparse N=1e+09 theta0=0.4 W=1 w0=1 K=400 n_eta=18 alpha=0.06 evolve_E=0 batches=2141 n_over_N_final=31.9099 w_final=9.88197e-05 max_mass_err=2.88658e-15 max_frob_rel_err=1.6673e-14

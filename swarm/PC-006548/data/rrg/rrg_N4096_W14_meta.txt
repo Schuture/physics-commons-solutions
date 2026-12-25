@@ -1,0 +1,1 @@
+N=4096 W=14 n_real=8 w_stop=0.005 rec_ratio=1.1 random_sign=0 avg_steps_per_N=51.478 avg_up_jumps=8372 hit_max_count=0

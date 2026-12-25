@@ -1,0 +1,1 @@
+N=256 W=19 n_real=1000 w_stop=0.001 rec_ratio=1.1 random_sign=0 avg_steps_per_N=62.7719 avg_up_jumps=294.86 hit_max_count=0

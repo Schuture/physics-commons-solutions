@@ -1,0 +1,1 @@
+mode=lrp N=512 theta0=0.6 W=10 w0=1 n_real=8 evolve_E=0 avg_steps_per_N=7.89478 avg_up_jumps=8.625 worst_frob_rel_err=0
