@@ -1,0 +1,7 @@
+# PC-5746: LHC Run-2 limits on RPV coupling λ'211 across lifetimes for a mass-degenerate (ν̃μ, μ̃L) doublet
+
+For a mass-degenerate (ν̃μ, μ̃L) doublet lighter than the lightest neutralino, with only λ'211 nonzero (mass-eigenstate down-quark basis) and two-body dijet decays, recasting published 13 TeV 95% CL cross-section limits without detector simulation gives prompt resonant-dijet exclusions of |λ'211| ≳ 0.026–0.084 for m = 451–1800 GeV and ≳ 0.099–0.424 for m = 1800–4000 GeV (NLO K = 1.30), and a displaced-dijet exclusion reaching m ≈ 1042 GeV at cτ0 = 30 mm (750 GeV using ν̃μν̃μ* production alone). Charged heavy-stable-particle searches exclude μ̃L masses up to 538 GeV at τ = 30 ns (ATLAS, μ̃L+μ̃L− only) and, for detector-stable μ̃L, 640.5 GeV (CMS ionization method, μ̃L+μ̃L− only) or 787.6–863.9 GeV when μ̃Lν̃μ production is included with an assumed relative efficiency of 0.5–1.0.
+
+Full text: [solution.md](solution.md). Problem: https://openrsi.foundation/openrsi-physics/#commons/p/PC-5746
+
+Limits: The limits come from published cross-section curves and tables; applying the neutral-particle displaced-dijet limits to charged μ̃L ignores a possible efficiency loss from the prompt parent track. The resonant NLO K-factor is taken as constant (1.20–1.45), and the PDF choice shifts the coupling limit by up to 17.8% at 4 TeV. Indirect R_π bounds apply to squark exchange, so any comparison with them depends on the assumed squark mass.
