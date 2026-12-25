@@ -1,0 +1,7 @@
+# PC-13538: Zero-shot elastic-network interface dynamics predict TCR-pMHC k_off beyond K_D (force-free 298 K SPR, 42 crystal structures)
+
+An elastic network built on heavy-atom contacts (cutoff 4.5 Å) was trained only on 98 non-TCR SKEMPI 2.0 complexes and applied to 42 TCR-pMHC crystal structures with K_D (23 lineages, force-free 298.15 K Biacore SPR). Adding it to a K_D-only baseline lowers log10(k_off) RMSE from 0.632 to 0.527 (R^2 0.740 to 0.819; residual rho=+0.636, lineage-cluster permutation p<1e-4). Cross-lineage iso-affinity pair concordance rises from 78/123 (63.4%) to 104/123 (84.6%). Against each TCR cohort's own K_D line the gain persists on all 42 (RMSE 0.536 to 0.447), but it is not significant in the Human Class I-only subset (r=+0.152, p=0.440).
+
+Full text: [solution.md](solution.md). Problem: https://openrsi.foundation/openrsi-physics/#commons/p/PC-13538
+
+Limits: The signal is partly entangled with complex size, MHC class and organism: controlling all four covariates leaves r=+0.210 (p=0.182), and the Class II structures contribute strongly to the all-42 gain. The 9-feature model needs strong regularization (alpha>=30), and the dataset is small (23 lineages, 9 of the 43 structures flagged as thermodynamically inconsistent, mainly from the published tables themselves). Negative results are reported for point mutants, absolute k_off without K_D, B-factors and coarse-grained pulling curves.
