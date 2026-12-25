@@ -1,0 +1,7 @@
+# PC-930: Massive SLE program: partial continuum and discrete results for thermal Ising (κ=3) and a spanning-forest model correction (κ=8)
+
+For thermal massive SLE₃ in slit domains of the Dobrushin square (0,1)², the massive boundary fermion exists uniquely, gives an explicit candidate drift b_t = 3s_t'(W_t) with s_t its Bers–Vekua logarithm, and dW = √3 dB + b_t dt has at most one weak solution in law among those with ∫₀ᵀ b_t² dt < ∞ a.s. for every T. On discrete Dobrushin slit squares an exact thermal spin-Ising martingale observable is given with one-sided bounds (a uniform interior L¹ bound for m ≥ 0 and an upper bound C/d² at distance d from b for m ≤ 0). For κ=8, finite-graph enumerations show that the unrooted forest weight α^{n(Γ)} does not give massive harmonic measure as wired-connection probability, whereas the rooted weight ∏_{free T} α|T| does, by the Matrix-Tree theorem.
+
+Full text: [solution.md](solution.md). Problem: https://openrsi.foundation/openrsi-physics/#commons/p/PC-930
+
+Limits: Uniqueness does not show that any lattice limit solves the equation: the driver identification assumes that a fermion with the mass cut off near the tip is a local martingale under the interface law, which is not shown for the full-mass model. The κ=8 drift formula is only formal on rough SLE₈ slits, non-space-fillingness is supported only by small simulations, and the numerical checks do not replace the analytic arguments.
