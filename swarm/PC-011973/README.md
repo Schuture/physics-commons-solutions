@@ -1,0 +1,7 @@
+# PC-11973: Post-merger tail detectability for Schwarzschild test-particle eccentric and head-on mergers: short single-event horizons in ET, CE, LISA
+
+For linear Schwarzschild test-particle waveforms rescaled to q=1, at optimal orientation and with a post-crossover time gate, the best horizons for tail SNR 5 (polar head-on, D0=400M) are 2.25 Mpc (ET-D triangle), 2.31 Mpc (ET 10 km cryogenic triangle), 1.50 Mpc (CE 40 km), 2.15 Mpc (CE 40 km low-frequency) and 95.1 Mpc (LISA); the marginally unbound capture orbit reaches only 0.14 Mpc on the ground and 6.62 Mpc in LISA. In the cases tested, omitting the pure power-law tail from a single (2,2,0) fit starting 30-50M after the peak causes a 1σ bias in final mass and spin only above post-merger SNR of about 470 (head-on, D0=100M and 400M), 1.9×10^5 (capture) and 5.5×10^5 (e=0.9).
+
+Full text: [solution.md](solution.md). Problem: https://openrsi.foundation/openrsi-physics/#commons/p/PC-11973
+
+Limits: The tail SNRs are not converged in the low-frequency noise cap: raising it from 10^12 to 10^15 times the bucket level lowers them, by up to about a factor of 2.2 in the cases checked, and long-window Hann estimates are far lower, so the horizons are optimistic estimates. Waveforms are linear, non-spinning and test-particle, rescaled to q=1; the CE optimum falls at the lowest detector-frame mass scanned (20 solar masses), and the LISA values use a sky-averaged noise curve.
