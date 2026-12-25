@@ -1,0 +1,609 @@
+{
+  "symbolic_checks": {
+    "T_M_minus_T_vac_eq_EP_minus_half_EdotP_I": true,
+    "T_EL_minus_T_vac_eq_E_outer_P": true,
+    "T_H_minus_T_vac_eq_bind_plus_es": true,
+    "T_EL_minus_T_M_eq_half_PdotE_I": true,
+    "T_H_minus_T_A_eq_half_eps0_ge_E2_I": true,
+    "f_EL_minus_f_A_eq_half_grad_PdotE": true,
+    "f_H_minus_f_A_eq_half_grad_eps0_ge_E2": true,
+    "f_H_minus_f_EL_eq_half_grad_diff": true,
+    "f_A_minus_f_M_eq_abraham_term": true,
+    "g_M_minus_g_A_eq_P_cross_B": true,
+    "g_A_eq_g_vac_nonmagnetic": true,
+    "u_M_minus_u_vac_eq_half_EdotP": true,
+    "static_normal_surface_jump_gamma_e_independent": true,
+    "nonlinear_P_M_nonzero_at_rest": true,
+    "lossy_cycle_avg_P_M_eq_heat": true,
+    "smooth_layer_f_MA_eq_geometric_mean_P_lit": true
+  },
+  "numerical_3d_maxwell_checks": {
+    "max_err_f_vac_minus_lorentz": 6.493158788423159e-11,
+    "max_err_f_vac_minus_aniso_id": 7.670059032349741e-11,
+    "max_err_f_M_minus_zero": 6.461844948013606e-11,
+    "max_err_f_A_minus_f_Ab": 6.886846648512801e-11,
+    "max_err_f_H_minus_f_H_plus_Ab": 6.692274512332119e-11,
+    "max_err_f_EL_minus_dipole": 6.493158788423159e-11,
+    "max_err_f_EL_minus_f_MA": 7.670059032349741e-11,
+    "max_err_P_cross_dBdt_id": 1.4064277520375867e-11,
+    "err_P_vac_minus_EdotdPdt": 4.0616357499523303e-11,
+    "err_P_M_minus_zero": 3.903127820947816e-11,
+    "norm_f_vac_minus_f_Ab": 0.1988799106086291,
+    "norm_f_H_minus_f_MA": 0.017506727471411212
+  },
+  "iapws_r9_97_water": [
+    {
+      "label": "water_25C_532nm",
+      "lambda_um": 0.532,
+      "T_C": 25.0,
+      "rho_kgm3": 997.048,
+      "c_s_ms": 1496.7,
+      "beta_Kinv": 0.000257,
+      "c_p_JkgK": 4181.3,
+      "n": 1.3348851140054023,
+      "n_g": 1.3564100639914205,
+      "disp_Ab_factor": 1.0367472362610088,
+      "gamma_e_T": 0.8744303812813213,
+      "gamma_e_S": 0.8719205667009264,
+      "kappa_T_PaInv": 4.524517718571956e-10,
+      "kappa_S_PaInv": 4.4772816586092726e-10,
+      "cp_over_cv": 1.0105501649358721,
+      "dn_dp_T_PaInv": 1.4819162009731417e-10,
+      "dn_dp_S_PaInv": 1.462235933300872e-10,
+      "dn_dT_p_Kinv": -0.00010707558580815173,
+      "dn_dT_rho_Kinv": -2.290032397045394e-05,
+      "models": {
+        "MA_EL_ChuD": 0.7819182675932159,
+        "Helmholtz_LL": 0.985716993325208,
+        "Gladstone_Dale": 0.8940663071756273,
+        "Boettcher_cavity_2506_01993": 0.8650961538718305
+      },
+      "rel_err_vs_gamma_e_S_pct": {
+        "MA_EL_ChuD": -10.3223048686936,
+        "Helmholtz_LL": 13.05123780424764,
+        "Gladstone_Dale": 2.539880502933123,
+        "Boettcher_cavity_2506_01993": -0.7826874476556278
+      }
+    },
+    {
+      "label": "water_25C_587.6nm",
+      "lambda_um": 0.587562,
+      "T_C": 24.8,
+      "rho_kgm3": 997.097,
+      "c_s_ms": 1496.1,
+      "beta_Kinv": 0.000255,
+      "c_p_JkgK": 4181.3,
+      "n": 1.332932966930724,
+      "n_g": 1.3512911349828396,
+      "disp_Ab_factor": 1.0315049350932115,
+      "gamma_e_T": 0.8668043036674787,
+      "gamma_e_S": 0.8643584146929796,
+      "kappa_T_PaInv": 4.527123589410272e-10,
+      "kappa_S_PaInv": 4.4806533390129475e-10,
+      "cp_over_cv": 1.0103713112533632,
+      "dn_dp_T_PaInv": 1.4719908307059432e-10,
+      "dn_dp_S_PaInv": 1.4527701366018212e-10,
+      "dn_dT_p_Kinv": -0.00010547128441626262,
+      "dn_dT_rho_Kinv": -2.2558226175917184e-05,
+      "models": {
+        "MA_EL_ChuD": 0.7767102943307425,
+        "Helmholtz_LL": 0.9778032547705253,
+        "Gladstone_Dale": 0.8875546548000369,
+        "Boettcher_cavity_2506_01993": 0.8591998298082794
+      },
+      "rel_err_vs_gamma_e_S_pct": {
+        "MA_EL_ChuD": -10.140251876112039,
+        "Helmholtz_LL": 13.124745261818438,
+        "Gladstone_Dale": 2.6836367544702755,
+        "Boettcher_cavity_2506_01993": -0.596810859593766
+      }
+    },
+    {
+      "label": "water_25C_632.8nm",
+      "lambda_um": 0.6328,
+      "T_C": 25.0,
+      "rho_kgm3": 997.048,
+      "c_s_ms": 1496.7,
+      "beta_Kinv": 0.000257,
+      "c_p_JkgK": 4181.3,
+      "n": 1.3316193054338592,
+      "n_g": 1.348211329487931,
+      "disp_Ab_factor": 1.028574721320604,
+      "gamma_e_T": 0.8617198274274428,
+      "gamma_e_S": 0.8592862208251347,
+      "kappa_T_PaInv": 4.524517718571956e-10,
+      "kappa_S_PaInv": 4.4772816586092726e-10,
+      "cp_over_cv": 1.0105501649358721,
+      "dn_dp_T_PaInv": 1.4639569326347106e-10,
+      "dn_dp_S_PaInv": 1.4445819538274726e-10,
+      "dn_dT_p_Kinv": -0.00010541458278683498,
+      "dn_dT_rho_Kinv": -2.2259436738281124e-05,
+      "models": {
+        "MA_EL_ChuD": 0.7732099746041536,
+        "Helmholtz_LL": 0.9724945295466055,
+        "Gladstone_Dale": 0.8831813383405888,
+        "Boettcher_cavity_2506_01993": 0.8552364259832109
+      },
+      "rel_err_vs_gamma_e_S_pct": {
+        "MA_EL_ChuD": -10.017179856361002,
+        "Helmholtz_LL": 13.174691502996726,
+        "Gladstone_Dale": 2.7808100416772286,
+        "Boettcher_cavity_2506_01993": -0.47129754251556966
+      }
+    },
+    {
+      "label": "water_4C_532nm",
+      "lambda_um": 0.532,
+      "T_C": 4.0,
+      "rho_kgm3": 999.972,
+      "c_s_ms": 1421.6,
+      "beta_Kinv": 0.0,
+      "c_p_JkgK": 4205.5,
+      "n": 1.3363280420544135,
+      "n_g": 1.357997028264535,
+      "disp_Ab_factor": 1.0368514664287403,
+      "gamma_e_T": 0.8789514344909043,
+      "gamma_e_S": 0.8789514344909043,
+      "kappa_T_PaInv": 4.948314916273798e-10,
+      "kappa_S_PaInv": 4.948314916273798e-10,
+      "cp_over_cv": 1.0,
+      "dn_dp_T_PaInv": 1.6273431212612746e-10,
+      "dn_dp_S_PaInv": 1.6273431212612746e-10,
+      "dn_dT_p_Kinv": -2.298947132661766e-05,
+      "dn_dT_rho_Kinv": -2.298947132661766e-05,
+      "models": {
+        "MA_EL_ChuD": 0.7857726359809822,
+        "Helmholtz_LL": 0.9915855144664826,
+        "Gladstone_Dale": 0.8988891878531375,
+        "Boettcher_cavity_2506_01993": 0.8694594520463553
+      },
+      "rel_err_vs_gamma_e_S_pct": {
+        "MA_EL_ChuD": -10.601131627243088,
+        "Helmholtz_LL": 12.814596524416256,
+        "Gladstone_Dale": 2.2683566554255963,
+        "Boettcher_cavity_2506_01993": -1.0799211505976736
+      }
+    },
+    {
+      "label": "water_4C_632.8nm",
+      "lambda_um": 0.6328,
+      "T_C": 4.0,
+      "rho_kgm3": 999.972,
+      "c_s_ms": 1421.6,
+      "beta_Kinv": 0.0,
+      "c_p_JkgK": 4205.5,
+      "n": 1.333037070142481,
+      "n_g": 1.3497784070474539,
+      "disp_Ab_factor": 1.0287222293910703,
+      "gamma_e_T": 0.8661125701414639,
+      "gamma_e_S": 0.8661125701414639,
+      "kappa_T_PaInv": 4.948314916273798e-10,
+      "kappa_S_PaInv": 4.948314916273798e-10,
+      "cp_over_cv": 1.0,
+      "dn_dp_T_PaInv": 1.6075313455255812e-10,
+      "dn_dp_S_PaInv": 1.6075313455255812e-10,
+      "dn_dT_p_Kinv": -2.23456515513476e-05,
+      "dn_dT_rho_Kinv": -2.23456515513476e-05,
+      "models": {
+        "MA_EL_ChuD": 0.7769878303740496,
+        "Helmholtz_LL": 0.9782245265571738,
+        "Gladstone_Dale": 0.8879015204631375,
+        "Boettcher_cavity_2506_01993": 0.8595140682644051
+      },
+      "rel_err_vs_gamma_e_S_pct": {
+        "MA_EL_ChuD": -10.290202779629142,
+        "Helmholtz_LL": 12.944270788888158,
+        "Gladstone_Dale": 2.5157180570782867,
+        "Boettcher_cavity_2506_01993": -0.7618526857289476
+      }
+    }
+  ],
+  "waxler_weir_1963": [
+    {
+      "liquid": "Benzene",
+      "T_C": 24.8,
+      "lambda_um": 0.587562,
+      "n0": 1.49859,
+      "rho0_kgm3": 873.8737951465049,
+      "kappa_T_PaInv": 9.329626315767181e-10,
+      "dn_dp_T_PaInv": 5.039503468282903e-10,
+      "gamma_e_T_quad": 1.6132577047924648,
+      "sigma_ge_MC": 0.016081876548402475,
+      "gamma_e_T_2pt": 1.6227107142756994,
+      "gamma_e_T_lin": 1.64776301097739,
+      "gamma_e_T_cub": NaN,
+      "rms_resid_n": 3.071302889003618e-05,
+      "models": {
+        "MA_EL_ChuD": 1.2457719881000004,
+        "Helmholtz_LL": 1.7630879368782095,
+        "Gladstone_Dale": 1.4943639762000003,
+        "Boettcher_cavity_2506_01993": 1.3857512553215976
+      },
+      "rel_err_vs_emp_pct": {
+        "MA_EL_ChuD": -22.779108111542477,
+        "Helmholtz_LL": 9.287433225370489,
+        "Gladstone_Dale": -7.369791462285901,
+        "Boettcher_cavity_2506_01993": -14.102300506299736
+      }
+    },
+    {
+      "liquid": "Benzene",
+      "T_C": 34.5,
+      "lambda_um": 0.587562,
+      "n0": 1.49221,
+      "rho0_kgm3": 863.5205733776608,
+      "kappa_T_PaInv": 9.528535029418366e-10,
+      "dn_dp_T_PaInv": 5.117849650736725e-10,
+      "gamma_e_T_quad": 1.5873418641582038,
+      "sigma_ge_MC": 0.009306980401569409,
+      "gamma_e_T_2pt": 1.59484930551463,
+      "gamma_e_T_lin": 1.6572234074913959,
+      "gamma_e_T_cub": 1.5593384235117156,
+      "rms_resid_n": 4.1972155443368074e-05,
+      "models": {
+        "MA_EL_ChuD": 1.2266906841000003,
+        "Helmholtz_LL": 1.7282806955859094,
+        "Gladstone_Dale": 1.4689613682000002,
+        "Boettcher_cavity_2506_01993": 1.364536808497082
+      },
+      "rel_err_vs_emp_pct": {
+        "MA_EL_ChuD": -22.720447825488645,
+        "Helmholtz_LL": 8.8789210824757,
+        "Gladstone_Dale": -7.457782008476343,
+        "Boettcher_cavity_2506_01993": -14.036362342101993
+      }
+    },
+    {
+      "liquid": "Benzene",
+      "T_C": 54.34,
+      "lambda_um": 0.587562,
+      "n0": 1.4791,
+      "rho0_kgm3": 842.0556261946664,
+      "kappa_T_PaInv": 1.0989106965614086e-09,
+      "dn_dp_T_PaInv": 5.725734277635136e-10,
+      "gamma_e_T_quad": 1.5223423689651745,
+      "sigma_ge_MC": 0.008147724914858538,
+      "gamma_e_T_2pt": 1.5444542584390588,
+      "gamma_e_T_lin": 1.6050144842422138,
+      "gamma_e_T_cub": 1.5159729774450414,
+      "rms_resid_n": 3.0347861342687973e-05,
+      "models": {
+        "MA_EL_ChuD": 1.18773681,
+        "Helmholtz_LL": 1.6579763866096588,
+        "Gladstone_Dale": 1.4172736200000002,
+        "Boettcher_cavity_2506_01993": 1.3211711079285098
+      },
+      "rel_err_vs_emp_pct": {
+        "MA_EL_ChuD": -21.979652263940174,
+        "Helmholtz_LL": 8.90956071443263,
+        "Gladstone_Dale": -6.9017818269484055,
+        "Boettcher_cavity_2506_01993": -13.214587279299906
+      }
+    },
+    {
+      "liquid": "CCl4",
+      "T_C": 24.8,
+      "lambda_um": 0.587562,
+      "n0": 1.45791,
+      "rho0_kgm3": 1584.961881666746,
+      "kappa_T_PaInv": 9.681699239707145e-10,
+      "dn_dp_T_PaInv": 4.845134201311289e-10,
+      "gamma_e_T_quad": 1.4483503131683169,
+      "sigma_ge_MC": 0.010641306983388372,
+      "gamma_e_T_2pt": 1.4734631750432252,
+      "gamma_e_T_lin": 1.5080694275294002,
+      "gamma_e_T_cub": 1.4707780981799152,
+      "rms_resid_n": 2.9153805535839977e-05,
+      "models": {
+        "MA_EL_ChuD": 1.1255015681000002,
+        "Helmholtz_LL": 1.5477528280318535,
+        "Gladstone_Dale": 1.3351831362000002,
+        "Boettcher_cavity_2506_01993": 1.2517286652873325
+      },
+      "rel_err_vs_emp_pct": {
+        "MA_EL_ChuD": -22.29079126320439,
+        "Helmholtz_LL": 6.86315416648684,
+        "Gladstone_Dale": -7.813522456508437,
+        "Boettcher_cavity_2506_01993": -13.57555876456903
+      }
+    },
+    {
+      "liquid": "CCl4",
+      "T_C": 34.5,
+      "lambda_um": 0.587562,
+      "n0": 1.45197,
+      "rho0_kgm3": 1566.0480776759848,
+      "kappa_T_PaInv": 1.0361090054324664e-09,
+      "dn_dp_T_PaInv": 5.211415813136887e-10,
+      "gamma_e_T_quad": 1.4556843401529709,
+      "sigma_ge_MC": 0.009791912784796443,
+      "gamma_e_T_2pt": 1.4564948691526554,
+      "gamma_e_T_lin": 1.4895127840254576,
+      "gamma_e_T_cub": 1.4372706975472649,
+      "rms_resid_n": 3.8234852582340895e-05,
+      "models": {
+        "MA_EL_ChuD": 1.1082168809000001,
+        "Helmholtz_LL": 1.5175984326039087,
+        "Gladstone_Dale": 1.3124937617999999,
+        "Boettcher_cavity_2506_01993": 1.2324079192007737
+      },
+      "rel_err_vs_emp_pct": {
+        "MA_EL_ChuD": -23.86969823529578,
+        "Helmholtz_LL": 4.253263619256331,
+        "Gladstone_Dale": -9.836650323374629,
+        "Boettcher_cavity_2506_01993": -15.338244342776541
+      }
+    },
+    {
+      "liquid": "CCl4",
+      "T_C": 54.34,
+      "lambda_um": 0.587562,
+      "n0": 1.44067,
+      "rho0_kgm3": 1526.8107976059607,
+      "kappa_T_PaInv": 1.2038529040610418e-09,
+      "dn_dp_T_PaInv": 5.88723658347957e-10,
+      "gamma_e_T_quad": 1.388833788303545,
+      "sigma_ge_MC": 0.008998432185730971,
+      "gamma_e_T_2pt": 1.4231478123291073,
+      "gamma_e_T_lin": 1.4722523969162529,
+      "gamma_e_T_cub": 1.3881299852120668,
+      "rms_resid_n": 6.536665675789865e-05,
+      "models": {
+        "MA_EL_ChuD": 1.0755300488999997,
+        "Helmholtz_LL": 1.4611183442622782,
+        "Gladstone_Dale": 1.2697200977999996,
+        "Boettcher_cavity_2506_01993": 1.1958302771699212
+      },
+      "rel_err_vs_emp_pct": {
+        "MA_EL_ChuD": -22.55876419785586,
+        "Helmholtz_LL": 5.204694511862962,
+        "Gladstone_Dale": -8.576525967808024,
+        "Boettcher_cavity_2506_01993": -13.896804121490803
+      }
+    },
+    {
+      "liquid": "Water",
+      "T_C": 24.8,
+      "lambda_um": 0.587562,
+      "n0": 1.33293,
+      "rho0_kgm3": 997.1282705807275,
+      "kappa_T_PaInv": 4.5066675701163876e-10,
+      "dn_dp_T_PaInv": 1.4484980987819603e-10,
+      "gamma_e_T_quad": 0.852492402965401,
+      "sigma_ge_MC": 0.013867967145426393,
+      "gamma_e_T_2pt": 0.8412314117928157,
+      "gamma_e_T_lin": 0.8877023955252494,
+      "gamma_e_T_cub": 0.8362818598144999,
+      "rms_resid_n": 4.2661648499698e-05,
+      "models": {
+        "MA_EL_ChuD": 0.7767023848999999,
+        "Helmholtz_LL": 0.9777912498031158,
+        "Gladstone_Dale": 0.8875447697999999,
+        "Boettcher_cavity_2506_01993": 0.8591908743722135
+      },
+      "rel_err_vs_emp_pct": {
+        "MA_EL_ChuD": -8.890403926388668,
+        "Helmholtz_LL": 14.6979429261612,
+        "Gladstone_Dale": 4.111751226482374,
+        "Boettcher_cavity_2506_01993": 0.7857514487533024
+      }
+    },
+    {
+      "liquid": "Water",
+      "T_C": 34.5,
+      "lambda_um": 0.587562,
+      "n0": 1.33177,
+      "rho0_kgm3": 994.2334460131239,
+      "kappa_T_PaInv": 4.422000544915495e-10,
+      "dn_dp_T_PaInv": 1.430200164336172e-10,
+      "gamma_e_T_quad": 0.859269342280726,
+      "sigma_ge_MC": 0.014271583836005906,
+      "gamma_e_T_2pt": 0.8454247957139804,
+      "gamma_e_T_lin": 0.8747700352960768,
+      "gamma_e_T_cub": 0.8305316944123478,
+      "rms_resid_n": 3.0205532541666956e-05,
+      "models": {
+        "MA_EL_ChuD": 0.7736113328999998,
+        "Helmholtz_LL": 0.973102831030438,
+        "Gladstone_Dale": 0.8836826657999997,
+        "Boettcher_cavity_2506_01993": 0.8556909006883331
+      },
+      "rel_err_vs_emp_pct": {
+        "MA_EL_ChuD": -9.968703078986552,
+        "Helmholtz_LL": 13.247707458940416,
+        "Gladstone_Dale": 2.841172414516069,
+        "Boettcher_cavity_2506_01993": -0.41645167775855585
+      }
+    },
+    {
+      "liquid": "Water",
+      "T_C": 54.34,
+      "lambda_um": 0.587562,
+      "n0": 1.32866,
+      "rho0_kgm3": 986.0474288813291,
+      "kappa_T_PaInv": 4.38524423985116e-10,
+      "dn_dp_T_PaInv": 1.3988062161092363e-10,
+      "gamma_e_T_quad": 0.8449970790334013,
+      "sigma_ge_MC": 0.014202900362720518,
+      "gamma_e_T_2pt": 0.839013471460502,
+      "gamma_e_T_lin": 0.8645548304945135,
+      "gamma_e_T_cub": 0.8207189322588423,
+      "rms_resid_n": 1.963123559542406e-05,
+      "models": {
+        "MA_EL_ChuD": 0.7653373955999998,
+        "Helmholtz_LL": 0.9605845053012633,
+        "Gladstone_Dale": 0.8733547911999998,
+        "Boettcher_cavity_2506_01993": 0.8463210697152708
+      },
+      "rel_err_vs_emp_pct": {
+        "MA_EL_ChuD": -9.427214059074007,
+        "Helmholtz_LL": 13.679032642347511,
+        "Gladstone_Dale": 3.3559538689810875,
+        "Boettcher_cavity_2506_01993": 0.15668582942132137
+      }
+    }
+  ],
+  "waxler_weir_1963_summary_by_liquid": {
+    "Water": {
+      "MA_EL_ChuD": {
+        "mean_pct": -9.428773688149743,
+        "min_pct": -9.968703078986552,
+        "max_pct": -8.890403926388668
+      },
+      "Helmholtz_LL": {
+        "mean_pct": 13.87489434248304,
+        "min_pct": 13.247707458940416,
+        "max_pct": 14.6979429261612
+      },
+      "Gladstone_Dale": {
+        "mean_pct": 3.4362925033265106,
+        "min_pct": 2.841172414516069,
+        "max_pct": 4.111751226482374
+      },
+      "Boettcher_cavity_2506_01993": {
+        "mean_pct": 0.17532853347202262,
+        "min_pct": -0.41645167775855585,
+        "max_pct": 0.7857514487533024
+      }
+    },
+    "CCl4": {
+      "MA_EL_ChuD": {
+        "mean_pct": -22.906417898785346,
+        "min_pct": -23.86969823529578,
+        "max_pct": -22.29079126320439
+      },
+      "Helmholtz_LL": {
+        "mean_pct": 5.44037076586871,
+        "min_pct": 4.253263619256331,
+        "max_pct": 6.86315416648684
+      },
+      "Gladstone_Dale": {
+        "mean_pct": -8.742232915897029,
+        "min_pct": -9.836650323374629,
+        "max_pct": -7.813522456508437
+      },
+      "Boettcher_cavity_2506_01993": {
+        "mean_pct": -14.270202409612125,
+        "min_pct": -15.338244342776541,
+        "max_pct": -13.57555876456903
+      }
+    },
+    "Benzene": {
+      "MA_EL_ChuD": {
+        "mean_pct": -22.493069400323765,
+        "min_pct": -22.779108111542477,
+        "max_pct": -21.979652263940174
+      },
+      "Helmholtz_LL": {
+        "mean_pct": 9.025305007426272,
+        "min_pct": 8.8789210824757,
+        "max_pct": 9.287433225370489
+      },
+      "Gladstone_Dale": {
+        "mean_pct": -7.243118432570217,
+        "min_pct": -7.457782008476343,
+        "max_pct": -6.9017818269484055
+      },
+      "Boettcher_cavity_2506_01993": {
+        "mean_pct": -13.784416709233879,
+        "min_pct": -14.102300506299736,
+        "max_pct": -13.214587279299906
+      }
+    }
+  },
+  "waxler_weir_1963_adiabatic_bounds": {
+    "CCl4": {
+      "kappa_T_tait_PaInv": 1.0631298735231348e-09,
+      "cp_JkgK_std": 856.0,
+      "shifts_from_24.8C": {
+        "24.8->34.5C": {
+          "beta_Kinv": 0.001237635008100463,
+          "cp_over_cv_tait": 1.4628643125849345,
+          "dn_dT_rho_Kinv": 2.3887110899715243e-06,
+          "dge_S_over_ge_T_pct": 0.17985057505256474
+        },
+        "24.8->54.34C": {
+          "beta_Kinv": 0.0012653772411813223,
+          "cp_over_cv_tait": 1.4942178714868426,
+          "dn_dT_rho_Kinv": 4.492457041726461e-05,
+          "dge_S_over_ge_T_pct": 3.532396556752504
+        }
+      },
+      "at_WW_v0.60_dndT_rho_4.8e-5": {
+        "gamma_e_S": 1.5006938494550415,
+        "dge_S_over_ge_T_pct": 3.6140107687221867,
+        "MA_rel_err_pct": -25.001254019351627,
+        "H_LL_rel_err_pct": 3.135814716232832,
+        "Cav_rel_err_pct": -16.590004967243487
+      }
+    },
+    "Benzene": {
+      "kappa_T_tait_PaInv": 9.71154321605173e-10,
+      "cp_JkgK_std": 1738.0,
+      "shifts_from_24.8C": {
+        "24.8->34.5C": {
+          "beta_Kinv": 0.0012286848672728413,
+          "cp_over_cv_tait": 1.4387585471197337,
+          "dn_dT_rho_Kinv": 3.618153305725212e-06,
+          "dge_S_over_ge_T_pct": 0.2400386208011751
+        },
+        "24.8->54.34C": {
+          "beta_Kinv": 0.0012555819112632044,
+          "cp_over_cv_tait": 1.4672524673586902,
+          "dn_dT_rho_Kinv": 1.604433084527146e-05,
+          "dge_S_over_ge_T_pct": 1.1092699288230756
+        }
+      }
+    }
+  },
+  "astrath_2023_comparison": {
+    "25C": {
+      "n_532": 1.3348851140054023,
+      "cuvette_t_sq_ratio_agw_over_aw": 0.9836399801226526,
+      "cuvette_T_incoh_ratio_agw_over_aw": 0.9836399801226525,
+      "astrath_dn_dp_PaInv": 1.4e-10,
+      "iapws_dn_dp_S_632_PaInv": 1.4445819538274726e-10,
+      "dn_dp_ratio_iapws_over_astrath": 1.031844252733909,
+      "gamma_e_MA_532": 0.7819182675932159,
+      "gamma_e_LL_532": 0.985716993325208,
+      "gamma_e_emp_S_532": 0.8719205667009264,
+      "ratio_LL_over_MA": 1.260639422531072,
+      "ratio_emp_S_over_MA": 1.1151044844939384,
+      "PIL_amp_H_LL_over_Astrath_MA_same_dndp": 1.260639422531072,
+      "PIL_amp_selfcons_H_emp_over_Astrath_MA": 1.131790083100087,
+      "PIL_amp_selfcons_H_LL_over_Astrath_MA": 1.2795026982903714,
+      "PIL_amp_selfcons_MA_over_Astrath_MA": 1.0149632602488556,
+      "note_waist_scaling": "See simulate_coupled_acoustics.py benchmark_A.astrath_2023_exact_pil_audit for exact PIL_t2p w_e exponent (-1.564) and root (do not use F0 ~ w_e^-4)."
+    },
+    "4C": {
+      "n_532": 1.3363280420544135,
+      "cuvette_t_sq_ratio_agw_over_aw": 0.9838392563123821,
+      "cuvette_T_incoh_ratio_agw_over_aw": 0.983839256312382,
+      "astrath_dn_dp_PaInv": 1.68e-10,
+      "iapws_dn_dp_S_632_PaInv": 1.6075313455255812e-10,
+      "dn_dp_ratio_iapws_over_astrath": 0.9568638961461794,
+      "gamma_e_MA_532": 0.7857726359809822,
+      "gamma_e_LL_532": 0.9915855144664826,
+      "gamma_e_emp_S_532": 0.8789514344909043,
+      "ratio_LL_over_MA": 1.2619242119936607,
+      "ratio_emp_S_over_MA": 1.11858239170367,
+      "PIL_amp_H_LL_over_Astrath_MA_same_dndp": 1.2619242119936607,
+      "PIL_amp_selfcons_H_emp_over_Astrath_MA": 1.05303375882944,
+      "PIL_amp_selfcons_H_LL_over_Astrath_MA": 1.1879757862893272,
+      "PIL_amp_selfcons_MA_over_Astrath_MA": 0.9414002639766256,
+      "note_waist_scaling": "See simulate_coupled_acoustics.py benchmark_A.astrath_2023_exact_pil_audit for exact PIL_t2p w_e exponent (-1.564) and root (do not use F0 ~ w_e^-4)."
+    }
+  },
+  "cs2_1550nm_parametric": {
+    "source": "arXiv:2603.25472 (Seiderer et al. 2026), ambient liquid CS2 at 1550 nm",
+    "n": 1.5885,
+    "models": {
+      "MA_EL_ChuD": 1.5233322500000002,
+      "Helmholtz_LL": 2.296845964630021,
+      "Gladstone_Dale": 1.8696645,
+      "Boettcher_cavity_2506_01993": 1.6922904306797
+    },
+    "ratio_LL_over_MA": 1.5077774166666666,
+    "note": "Parametric model separation only; no empirical CS2 dn/dp from an opened primary paper included."
+  }
+}
