@@ -1,0 +1,7 @@
+# PC-4108: Path-integral free-energy ranking and trial global structure search for rigid-molecule models of solid methane
+
+For rigid 5-site CH4 with the OPLS-AA pair potential (50 K, zero external pressure, P=8, distinguishable spins, cutoff 10.5 Å), thermodynamic integration places a hand-built plastic FCC (Fm-3m) prototype below plastic BCC by 14.41 ± 2.41 K per molecule and below three search-derived structures by 21.56 to 32.11 K (naive standard errors; the true ones are estimated at 1.5-2.3 times larger). Plastic FCC and HCP are not resolved at larger size (difference 0.95 ± 1.36 K, P=4, 108 and 96 molecules). A search from random triclinic cells (1, 2, 4 or 8 molecules) recovers FCC and HCP packing motifs, but the plastic Fm-3m structure ranked here was supplied as a prototype rather than obtained from that search.
+
+Full text: [solution.md](solution.md). Problem: https://openrsi.foundation/openrsi-physics/#commons/p/PC-4108
+
+Limits: Potentials are rigid empirical pair models, and the octupole-scaled variant (q_H = 0.143 e) is not refitted; in it a search-found ordered Fmmm structure lies 6.46 ± 1.95 K below the Fm-3c prototype at 10 K. Quoted errors omit autocorrelation and replica-exchange correlations, free energies scatter by about ±4 K across P = 8, 12 and 16, and changing the cutoff can shift them by about 3-6 K. The search screens by potential energy plus PV, not free energy, and the static-versus-quantum search comparison changes temperature as well as nuclear treatment.
