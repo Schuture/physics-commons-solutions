@@ -1,0 +1,48 @@
+{
+  "resolved_conifold": {
+    "exact_Y0": "1/2",
+    "note": "Matches formal kappa=1/2 (2506.20725 Eq. 2.4) with zero bare constant after subtracting -1/(2 pi i t).",
+    "rows": [
+      {
+        "eps": "1e-4",
+        "Y0_reg": "0.49994764012278468429",
+        "abs_err": "5.236e-5"
+      },
+      {
+        "eps": "1e-8",
+        "Y0_reg": "0.49999999476401224402",
+        "abs_err": "5.236e-9"
+      },
+      {
+        "eps": "1e-12",
+        "Y0_reg": "0.49999999999947640122",
+        "abs_err": "5.236e-13"
+      },
+      {
+        "eps": "1e-16",
+        "Y0_reg": "0.49999999999999994764",
+        "abs_err": "5.236e-17"
+      }
+    ]
+  },
+  "local_p1xp1": {
+    "gv_diag_1_to_10": [
+      -4,
+      -4,
+      -12,
+      -48,
+      -240,
+      -1356,
+      -8428,
+      -56000,
+      -392040,
+      -2859120
+    ],
+    "Im_tc_quad": "0.3712268727107721629539639803994399712189",
+    "Im_tc_4G_over_pi2": "0.3712268727107721629539639803994399712189",
+    "Im_tc_diff": "0.0",
+    "Re_varpi1_inf": "2.51947353277e-30",
+    "conifold_z_c": "1/16",
+    "orbifold_z_inf_behavior": "C_ttt ~ -pi^3 sqrt(-16z) / log^3(-16z) (diverges like conifold, NO bare constant!)"
+  }
+}
