@@ -1,0 +1,284 @@
+{
+  "single_triangle": {
+    "kung_direct": {
+      "eigenvalues_eV": [
+        -1.108723,
+        4.058723,
+        4.25
+      ],
+      "product_eV3": -1.4625
+    },
+    "weber_reversed": {
+      "eigenvalues_eV": [
+        -0.877603,
+        2.95,
+        5.127603
+      ],
+      "product_eV3": 1.4625
+    }
+  },
+  "thresholds": {
+    "kF_over_pi": 0.28125,
+    "cos_kF": 0.6343932841636455,
+    "tp_c_nonint_eV": 2.837356644424501,
+    "tp_c_Upp_bound_eV": 5.989975138229502
+  },
+  "nonint_scan": {
+    "kung_direct": [
+      {
+        "t_prime": 0.65,
+        "mu": -1.693088,
+        "n_d": 0.776303,
+        "n_p": 0.348697,
+        "chi_dphi": -0.20219,
+        "nd_bound_elem": null,
+        "nd_bound_LW": null
+      },
+      {
+        "t_prime": 1.0,
+        "mu": -1.708763,
+        "n_d": 0.743419,
+        "n_p": 0.381581,
+        "chi_dphi": -0.299876,
+        "nd_bound_elem": null,
+        "nd_bound_LW": null
+      },
+      {
+        "t_prime": 1.5,
+        "mu": -1.809517,
+        "n_d": 0.68779,
+        "n_p": 0.43721,
+        "chi_dphi": -0.418938,
+        "nd_bound_elem": null,
+        "nd_bound_LW": null
+      },
+      {
+        "t_prime": 2.0,
+        "mu": -1.948352,
+        "n_d": 0.620032,
+        "n_p": 0.504968,
+        "chi_dphi": -0.51467,
+        "nd_bound_elem": null,
+        "nd_bound_LW": null
+      },
+      {
+        "t_prime": 2.5,
+        "mu": -2.152544,
+        "n_d": 0.538707,
+        "n_p": 0.585425,
+        "chi_dphi": -0.580581,
+        "nd_bound_elem": null,
+        "nd_bound_LW": null
+      },
+      {
+        "t_prime": 2.8,
+        "mu": -2.325759,
+        "n_d": 0.484593,
+        "n_p": 0.640407,
+        "chi_dphi": -0.602019,
+        "nd_bound_elem": null,
+        "nd_bound_LW": null
+      },
+      {
+        "t_prime": 3.0,
+        "mu": -2.476654,
+        "n_d": 0.446781,
+        "n_p": 0.678219,
+        "chi_dphi": -0.608152,
+        "nd_bound_elem": 1.125,
+        "nd_bound_LW": null
+      },
+      {
+        "t_prime": 3.5,
+        "mu": -2.946917,
+        "n_d": 0.349421,
+        "n_p": 0.775579,
+        "chi_dphi": -0.594021,
+        "nd_bound_elem": 1.125,
+        "nd_bound_LW": null
+      },
+      {
+        "t_prime": 4.0,
+        "mu": -3.406265,
+        "n_d": 0.282037,
+        "n_p": 0.842095,
+        "chi_dphi": -0.571007,
+        "nd_bound_elem": 1.125,
+        "nd_bound_LW": null
+      },
+      {
+        "t_prime": 6.0,
+        "mu": -5.342337,
+        "n_d": 0.13443,
+        "n_p": 0.99057,
+        "chi_dphi": -0.453549,
+        "nd_bound_elem": 1.125,
+        "nd_bound_LW": 1.125
+      },
+      {
+        "t_prime": 8.0,
+        "mu": -7.511576,
+        "n_d": 0.073401,
+        "n_p": 1.050731,
+        "chi_dphi": -0.354529,
+        "nd_bound_elem": 1.125,
+        "nd_bound_LW": 1.125
+      },
+      {
+        "t_prime": 10.0,
+        "mu": -9.834457,
+        "n_d": 0.045464,
+        "n_p": 1.0778,
+        "chi_dphi": -0.288548,
+        "nd_bound_elem": 1.120022,
+        "nd_bound_LW": 1.125
+      },
+      {
+        "t_prime": 12.0,
+        "mu": -12.211472,
+        "n_d": 0.029279,
+        "n_p": 1.095721,
+        "chi_dphi": -0.230423,
+        "nd_bound_elem": 0.708197,
+        "nd_bound_LW": 1.125
+      },
+      {
+        "t_prime": 20.0,
+        "mu": -22.100374,
+        "n_d": 0.0097,
+        "n_p": 1.1153,
+        "chi_dphi": -0.136644,
+        "nd_bound_elem": 0.228941,
+        "nd_bound_LW": 0.256348
+      }
+    ],
+    "weber_reversed": [
+      {
+        "t_prime": 0.65,
+        "mu": -1.571276,
+        "n_d": 0.85455,
+        "n_p": 0.268714,
+        "chi_dphi": 0.252295,
+        "nd_bound_elem": null,
+        "nd_bound_LW": null
+      },
+      {
+        "t_prime": 1.0,
+        "mu": -1.555517,
+        "n_d": 0.867226,
+        "n_p": 0.256906,
+        "chi_dphi": 0.418432,
+        "nd_bound_elem": null,
+        "nd_bound_LW": null
+      },
+      {
+        "t_prime": 1.5,
+        "mu": -1.548069,
+        "n_d": 0.877686,
+        "n_p": 0.246446,
+        "chi_dphi": 0.735466,
+        "nd_bound_elem": null,
+        "nd_bound_LW": null
+      },
+      {
+        "t_prime": 2.0,
+        "mu": -1.572202,
+        "n_d": 0.877608,
+        "n_p": 0.246524,
+        "chi_dphi": 1.255841,
+        "nd_bound_elem": null,
+        "nd_bound_LW": null
+      },
+      {
+        "t_prime": 2.5,
+        "mu": -1.651294,
+        "n_d": 0.85606,
+        "n_p": 0.268072,
+        "chi_dphi": 2.711609,
+        "nd_bound_elem": null,
+        "nd_bound_LW": null
+      },
+      {
+        "t_prime": 2.8,
+        "mu": -1.731243,
+        "n_d": 0.330477,
+        "n_p": 0.793655,
+        "chi_dphi": 4.544572,
+        "nd_bound_elem": null,
+        "nd_bound_LW": null
+      },
+      {
+        "t_prime": 3.0,
+        "mu": -1.792448,
+        "n_d": 0.257721,
+        "n_p": 0.867279,
+        "chi_dphi": 3.200518,
+        "nd_bound_elem": 1.125,
+        "nd_bound_LW": null
+      },
+      {
+        "t_prime": 3.5,
+        "mu": -2.033363,
+        "n_d": 0.148546,
+        "n_p": 0.976454,
+        "chi_dphi": 1.983325,
+        "nd_bound_elem": 1.125,
+        "nd_bound_LW": null
+      },
+      {
+        "t_prime": 4.0,
+        "mu": -2.395898,
+        "n_d": 0.08928,
+        "n_p": 1.03572,
+        "chi_dphi": 1.476217,
+        "nd_bound_elem": 1.125,
+        "nd_bound_LW": null
+      },
+      {
+        "t_prime": 6.0,
+        "mu": -4.417916,
+        "n_d": 0.022062,
+        "n_p": 1.10207,
+        "chi_dphi": 0.670622,
+        "nd_bound_elem": 1.125,
+        "nd_bound_LW": 1.125
+      },
+      {
+        "t_prime": 8.0,
+        "mu": -6.809145,
+        "n_d": 0.00844,
+        "n_p": 1.11656,
+        "chi_dphi": 0.449206,
+        "nd_bound_elem": 1.125,
+        "nd_bound_LW": 1.125
+      },
+      {
+        "t_prime": 10.0,
+        "mu": -9.277575,
+        "n_d": 0.004651,
+        "n_p": 1.120349,
+        "chi_dphi": 0.329186,
+        "nd_bound_elem": 1.120022,
+        "nd_bound_LW": 1.125
+      },
+      {
+        "t_prime": 12.0,
+        "mu": -11.772936,
+        "n_d": 0.002932,
+        "n_p": 1.122068,
+        "chi_dphi": 0.260263,
+        "nd_bound_elem": 0.708197,
+        "nd_bound_LW": 1.125
+      },
+      {
+        "t_prime": 20.0,
+        "mu": -21.84638,
+        "n_d": 0.000878,
+        "n_p": 1.124122,
+        "chi_dphi": 0.142218,
+        "nd_bound_elem": 0.228941,
+        "nd_bound_LW": 0.256348
+      }
+    ]
+  }
+}
