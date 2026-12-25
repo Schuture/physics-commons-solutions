@@ -1,0 +1,7 @@
+# PC-11566: Small-sample test of Ji's TLS-density relation in three 3D model glasses with cubic soft modes and direct double-well counting
+
+In 3D glasses with IPL12, IPL6 and attractive LJ interactions (N=500, ρ=0.58, 4–6 configurations per ensemble, 7 ensembles), Ji's relation, using cubic nonlinear modes, a kernel-density estimate of f(ω0) and no fit to n0, was compared with bistable tunneling states (|ΔE|≤E_win, weight in both wells) from NEB paths and a 1D Schrödinger equation. At Λ=0.060, direct/predicted ratios are 0.31–2.34 at E_win=3E_thr (E_thr=2πΛ²) for the four ensembles with hits and 0.08–0.77 at 10E_thr (log-factor corrected) for the six with hits; at Λ=0.0156–0.025 some IPL12 and LJ ratios at 10E_thr reach 1.11–16.07 (uncorrected).
+
+Full text: [solution.md](solution.md). Problem: https://openrsi.foundation/openrsi-physics/#commons/p/PC-11566
+
+Limits: Only 0–4 bistable states per ensemble (wide Poisson intervals, some ensembles with none), finite-time MD sampling, sensitivity of f(ω0) to kernel bandwidth, and a clamped ln(W/E) for IPL6 at Λ=0.040 and 0.060. The predictor ranking is partly built in, since asymmetry enters the bistability criterion and barrier and path length set the tunneling splitting. ω0/ωD at Λ=0.060 is 0.089–0.151, partly above Ji's 5–10%, and the large raw-count inflation from asymmetric wells (about 20-fold or more in some ensembles) is much smaller in others.
