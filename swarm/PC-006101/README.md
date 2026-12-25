@@ -1,0 +1,7 @@
+# PC-6101: Tree-level RSB estimate for d>6 spin-glass χ₃: |χ₃| ~ L, not L⁴, in the positive-overlap sector with cutoff p~1/L
+
+Assuming RSB at fixed T<T_c in d>6, tree-level replica field theory in the positive-overlap (q≥0) sector with infrared cutoff p~1/L gives G(p) ≃ (√u/w)/p, G(r) ~ r^-(d-1) and |χ₃| ~ L with χ₃<0; this applies to a side-L window in an infinite system (h→0⁺ after the system size), or to a periodic box with L^(-d/4) ≪ h ≪ L^(-3/2), where the last statement relies on a heuristic zero-mode cutoff. The L⁴ estimate is attributed to three mismatches: Read's α=d−4 describes the metastate-averaged-state correlator rather than a Gibbs-state correlator; below T_c the relevant correlator is G, not the average of ⟨S_iS_j⟩²; and equilibrium RSB has m(h)=χ_eq h − c h^(7/3), not the coarsening scaling form.
+
+Full text: [solution.md](solution.md). Problem: https://openrsi.foundation/openrsi-physics/#commons/p/PC-6101
+
+Limits: The 1/p singularity itself is prior work (De Dominicis et al. 2005); this adds a second derivation, a crossover formula in momentum and field, numerical robustness checks, and an account of the L⁴ discrepancy. The L exponent depends on the ensemble and order of limits: the text estimates L^d for a symmetric h→0⁺ state at fixed L and generically for post-hoc spin-flip selection, and the two-site correlator G is the only part of χ₃ analyzed for size growth.
