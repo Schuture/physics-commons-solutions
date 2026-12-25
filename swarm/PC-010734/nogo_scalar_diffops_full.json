@@ -1,0 +1,85 @@
+{
+  "el_ratio": "k1*k2*(k1 + k2)*(k3 + k4 + ks)**2*(k1**2 + 2*k1*k2 + k2**2 - k3**2 - 4*k3*k4 - k4**2)/(k1 + k2 - k3 - k4)**2",
+  "fp_tests": [
+    {
+      "label": "FULL f22 <- (P/E^0) d^0[F_sq]",
+      "m": 27,
+      "n": 15,
+      "rank": 15,
+      "consistent": false,
+      "cert_verified": true
+    },
+    {
+      "label": "FULL f22 <- (P/E^0) d^1[F_sq]",
+      "m": 105,
+      "n": 93,
+      "rank": 70,
+      "consistent": true,
+      "cert_verified": false
+    },
+    {
+      "label": "FULL f22 <- (P/E^1) d^0[F_sq]",
+      "m": 40,
+      "n": 28,
+      "rank": 28,
+      "consistent": false,
+      "cert_verified": true
+    },
+    {
+      "label": "FULL f22 <- (P/E^1) d^1[F_sq]",
+      "m": 145,
+      "n": 133,
+      "rank": 90,
+      "consistent": true,
+      "cert_verified": false
+    },
+    {
+      "label": "FULL f22 <- (P/E^0) d^0[F_lin]",
+      "m": 16,
+      "n": 4,
+      "rank": 4,
+      "consistent": false,
+      "cert_verified": true
+    },
+    {
+      "label": "FULL f22 <- (P/E^0) d^1[F_lin]",
+      "m": 31,
+      "n": 19,
+      "rank": 14,
+      "consistent": false,
+      "cert_verified": true
+    },
+    {
+      "label": "FULL f22 <- (P/E^0) d^2[F_lin]",
+      "m": 95,
+      "n": 83,
+      "rank": 48,
+      "consistent": true,
+      "cert_verified": false
+    },
+    {
+      "label": "Scalar s-ch psi_B_s <- (P/E^0) (1,sum k_a d_a,ks d_s,kt d_t) psi_A^2",
+      "m": 120,
+      "n": 108,
+      "rank": 60,
+      "consistent": false,
+      "cert_verified": true
+    },
+    {
+      "label": "Scalar s-ch psi_B_s <- (P/E^1) (1,sum k_a d_a,ks d_s,kt d_t) psi_A^2",
+      "m": 260,
+      "n": 248,
+      "rank": 128,
+      "consistent": false,
+      "cert_verified": true
+    },
+    {
+      "label": "Scalar s-ch psi_B_s <- P*(1, sum d_a, d_ks) psi_A^2 (rE=0)",
+      "m": 163,
+      "n": 151,
+      "rank": 130,
+      "consistent": false,
+      "cert_verified": true
+    }
+  ]
+}

@@ -1,0 +1,194 @@
+{
+  "fp_tests": [
+    {
+      "label": "Grav ++++ KLT p=0,even,degP=5 (|stab|=24)",
+      "m": 56,
+      "n": 44,
+      "rank": 17,
+      "consistent": false,
+      "cert_verified": true
+    },
+    {
+      "label": "Grav ++++ KLT p=1,even,degP=6 (|stab|=24)",
+      "m": 110,
+      "n": 98,
+      "rank": 36,
+      "consistent": false,
+      "cert_verified": true
+    },
+    {
+      "label": "Grav ++++ KLT p=2,even,degP=7 (|stab|=24)",
+      "m": 134,
+      "n": 122,
+      "rank": 45,
+      "consistent": false,
+      "cert_verified": true
+    },
+    {
+      "label": "Grav +++- KLT p=0,even,degP=5 (|stab|=6)",
+      "m": 181,
+      "n": 169,
+      "rank": 61,
+      "consistent": false,
+      "cert_verified": true
+    },
+    {
+      "label": "Grav --++ KLT p=0,even,degP=5 (|stab|=4)",
+      "m": 120,
+      "n": 108,
+      "rank": 88,
+      "consistent": false,
+      "cert_verified": true
+    },
+    {
+      "label": "Grav --++ KLT p=1,even,degP=6 (|stab|=4)",
+      "m": 220,
+      "n": 208,
+      "rank": 166,
+      "consistent": false,
+      "cert_verified": true
+    },
+    {
+      "label": "Grav -+-+ KLT p=0,even,degP=5 (|stab|=4)",
+      "m": 154,
+      "n": 142,
+      "rank": 88,
+      "consistent": false,
+      "cert_verified": true
+    },
+    {
+      "label": "Grav ++++ d^0(even)+d^1(k_a poly) on A_i A_j (p=0)",
+      "m": 190,
+      "n": 178,
+      "rank": 53,
+      "consistent": false,
+      "cert_verified": true
+    },
+    {
+      "label": "Grav ++++ d^0(even)+d^1(even A0^2) on A_i A_j (p=0)",
+      "m": 160,
+      "n": 148,
+      "rank": 95,
+      "consistent": false,
+      "cert_verified": true
+    },
+    {
+      "label": "Grav ++++ (id + Euler sum k_a d_a) KLT p=0,even",
+      "m": 100,
+      "n": 88,
+      "rank": 34,
+      "consistent": false,
+      "cert_verified": true
+    },
+    {
+      "label": "Grav --++ (id + Euler sum k_a d_a) KLT p=0,even",
+      "m": 228,
+      "n": 216,
+      "rank": 176,
+      "consistent": false,
+      "cert_verified": true
+    },
+    {
+      "label": "In-in <gamma^4>' ++++ <- (P/E^0) A_i A_j (even)",
+      "m": 56,
+      "n": 44,
+      "rank": 17,
+      "consistent": false,
+      "cert_verified": true
+    },
+    {
+      "label": "In-in <gamma^4>' ++++ <- (P/E^1) A_i A_j (even)",
+      "m": 110,
+      "n": 98,
+      "rank": 36,
+      "consistent": false,
+      "cert_verified": true
+    },
+    {
+      "label": "In-in <gamma^4>' +++- <- (P/E^0) A_i A_j (even)",
+      "m": 181,
+      "n": 169,
+      "rank": 61,
+      "consistent": false,
+      "cert_verified": true
+    },
+    {
+      "label": "In-in <gamma^4>' --++ <- (P/E^0) A_i A_j (even)",
+      "m": 120,
+      "n": 108,
+      "rank": 88,
+      "consistent": false,
+      "cert_verified": true
+    },
+    {
+      "label": "In-in <gamma^4>' -+-+ <- (P/E^0) A_i A_j (even)",
+      "m": 154,
+      "n": 142,
+      "rank": 88,
+      "consistent": false,
+      "cert_verified": true
+    }
+  ],
+  "flat_space_scaling": {
+    "++++": {
+      "psi_grav_E_exp": -1.9999999999231626,
+      "psi_ym_E_exp": 8.667327720604496e-11,
+      "ym_sq_E_exp": 1.7334655441208992e-10
+    },
+    "+++-": {
+      "psi_grav_E_exp": -1.999999999915908,
+      "psi_ym_E_exp": 2.51411467480075e-11,
+      "ym_sq_E_exp": 5.0282293496015e-11
+    },
+    "--++": {
+      "psi_grav_E_exp": -2.9999999999375904,
+      "psi_ym_E_exp": -0.9999999999946776,
+      "ym_sq_E_exp": -1.9999999999893552
+    },
+    "-+-+": {
+      "psi_grav_E_exp": -2.9999999999457043,
+      "psi_ym_E_exp": -1.0000000000121034,
+      "ym_sq_E_exp": -2.000000000024207
+    }
+  },
+  "collapsed_ks_scaling": {
+    "++++": {
+      "inin_exc_ks_exp": -2.9999992223844476,
+      "psi4_ks_exp": 7.139371599195544e-07,
+      "inin_tot_ks_exp": -2.999999222384447,
+      "ym_sq_ks_exp": 6.053502432434832e-07
+    },
+    "--++": {
+      "inin_exc_ks_exp": -2.999999222387003,
+      "psi4_ks_exp": 7.93841096932881e-07,
+      "inin_tot_ks_exp": -2.999999222387003,
+      "ym_sq_ks_exp": -6.367856309206539e-07
+    }
+  },
+  "eq44_dissection": {
+    "++++": {
+      "N2": 1.0524356014549818,
+      "trace": 0.022097259034410996,
+      "cont": 0.028716115268609736,
+      "spmlt": 0.07547233985195259
+    },
+    "+++-": {
+      "N2": 1.0387376864984648,
+      "trace": 0.016517169857932966,
+      "cont": 0.024226587778650555,
+      "spmlt": 0.06224816904887596
+    },
+    "--++": {
+      "N2": 0.2082441219946584,
+      "trace": 0.10360297245691003,
+      "cont": 0.13595003285751195,
+      "spmlt": 1.1578163697195756
+    },
+    "-+-+": {
+      "N2": 0.232429233563432,
+      "trace": 0.12198167366249743,
+      "cont": 0.1734478184145542,
+      "spmlt": 0.9844444015721258
+    }
+  }
+}

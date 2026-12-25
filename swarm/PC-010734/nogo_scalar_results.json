@@ -1,0 +1,330 @@
+[
+  {
+    "label": "Scalar full KLT p=0,q=0,even=True,degP=5",
+    "m": 56,
+    "n": 44,
+    "rank": 17,
+    "consistent": false,
+    "cert_verified": true
+  },
+  {
+    "label": "Scalar full KLT p=1,q=0,even=True,degP=6",
+    "m": 110,
+    "n": 98,
+    "rank": 36,
+    "consistent": false,
+    "cert_verified": true
+  },
+  {
+    "label": "Scalar full KLT p=2,q=0,even=True,degP=7",
+    "m": 134,
+    "n": 122,
+    "rank": 45,
+    "consistent": false,
+    "cert_verified": true
+  },
+  {
+    "label": "f22_pq <- (P/E^0z^0) d^0[F_sq]",
+    "m": 14,
+    "n": 2,
+    "rank": 2,
+    "consistent": false,
+    "cert_verified": true
+  },
+  {
+    "label": "f22_pq <- (P/E^0z^0) d^1[F_sq]",
+    "m": 24,
+    "n": 12,
+    "rank": 7,
+    "consistent": true,
+    "cert_verified": false
+  },
+  {
+    "label": "f22_pq <- (P/E^0z^0) d^2[F_sq]",
+    "m": 56,
+    "n": 44,
+    "rank": 15,
+    "consistent": true,
+    "cert_verified": false
+  },
+  {
+    "label": "f22_pq <- (P/E^0z^0) d^3[F_sq]",
+    "m": 134,
+    "n": 122,
+    "rank": 26,
+    "consistent": true,
+    "cert_verified": false
+  },
+  {
+    "label": "f22_pq <- (P/E^1z^0) d^0[F_sq]",
+    "m": 16,
+    "n": 4,
+    "rank": 4,
+    "consistent": true,
+    "cert_verified": false
+  },
+  {
+    "label": "f22_pq <- (P/E^1z^0) d^1[F_sq]",
+    "m": 32,
+    "n": 20,
+    "rank": 10,
+    "consistent": true,
+    "cert_verified": false
+  },
+  {
+    "label": "f22_pq <- (P/E^1z^0) d^2[F_sq]",
+    "m": 80,
+    "n": 68,
+    "rank": 20,
+    "consistent": true,
+    "cert_verified": false
+  },
+  {
+    "label": "f22_pq <- (P/E^1z^0) d^3[F_sq]",
+    "m": 188,
+    "n": 176,
+    "rank": 32,
+    "consistent": true,
+    "cert_verified": false
+  },
+  {
+    "label": "f22_pq <- (P/E^2z^0) d^0[F_sq]",
+    "m": 18,
+    "n": 6,
+    "rank": 6,
+    "consistent": true,
+    "cert_verified": false
+  },
+  {
+    "label": "f22_pq <- (P/E^2z^0) d^1[F_sq]",
+    "m": 42,
+    "n": 30,
+    "rank": 14,
+    "consistent": true,
+    "cert_verified": false
+  },
+  {
+    "label": "f22_pq <- (P/E^2z^0) d^2[F_sq]",
+    "m": 108,
+    "n": 96,
+    "rank": 25,
+    "consistent": true,
+    "cert_verified": false
+  },
+  {
+    "label": "f22_pq <- (P/E^1z^2) d^0[F_sq]",
+    "m": 21,
+    "n": 9,
+    "rank": 9,
+    "consistent": true,
+    "cert_verified": false
+  },
+  {
+    "label": "f22_pq <- (P/E^1z^2) d^1[F_sq]",
+    "m": 54,
+    "n": 42,
+    "rank": 18,
+    "consistent": true,
+    "cert_verified": false
+  },
+  {
+    "label": "f22_pq <- (P/E^1z^2) d^2[F_sq]",
+    "m": 142,
+    "n": 130,
+    "rank": 31,
+    "consistent": true,
+    "cert_verified": false
+  },
+  {
+    "label": "f22_pq <- (P/E^0z^2) d^0[F_sq]",
+    "m": 18,
+    "n": 6,
+    "rank": 6,
+    "consistent": false,
+    "cert_verified": true
+  },
+  {
+    "label": "f22_pq <- (P/E^0z^2) d^1[F_sq]",
+    "m": 42,
+    "n": 30,
+    "rank": 14,
+    "consistent": true,
+    "cert_verified": false
+  },
+  {
+    "label": "f22_pq <- (P/E^0z^2) d^2[F_sq]",
+    "m": 108,
+    "n": 96,
+    "rank": 25,
+    "consistent": true,
+    "cert_verified": false
+  },
+  {
+    "label": "f22_pq <- (P/E^0z^2) d^3[F_sq]",
+    "m": 252,
+    "n": 240,
+    "rank": 39,
+    "consistent": true,
+    "cert_verified": false
+  },
+  {
+    "label": "f22_pq <- (P/E^0z^0) d^2[F_lin]",
+    "m": 16,
+    "n": 4,
+    "rank": 4,
+    "consistent": true,
+    "cert_verified": false
+  },
+  {
+    "label": "f22_pq <- (P/E^0z^0) d^3[F_lin]",
+    "m": 32,
+    "n": 20,
+    "rank": 10,
+    "consistent": true,
+    "cert_verified": false
+  },
+  {
+    "label": "f22_pq <- (P/E^1z^0) d^2[F_lin]",
+    "m": 24,
+    "n": 12,
+    "rank": 7,
+    "consistent": true,
+    "cert_verified": false
+  },
+  {
+    "label": "f22_pq <- (P/E^1z^0) d^3[F_lin]",
+    "m": 56,
+    "n": 44,
+    "rank": 15,
+    "consistent": true,
+    "cert_verified": false
+  },
+  {
+    "label": "f22_pq <- (P/E^2z^0) d^3[F_lin]",
+    "m": 90,
+    "n": 78,
+    "rank": 20,
+    "consistent": true,
+    "cert_verified": false
+  },
+  {
+    "label": "f22_pq <- (P/E^2z^0) d^2[F_lin]",
+    "m": 38,
+    "n": 26,
+    "rank": 11,
+    "consistent": true,
+    "cert_verified": false
+  },
+  {
+    "label": "Scalar s-ch psi_B_s <- (P/E^0 ks^0) (psi_A_s)^2",
+    "m": 39,
+    "n": 27,
+    "rank": 17,
+    "consistent": false,
+    "cert_verified": true
+  },
+  {
+    "label": "Scalar s-ch sp+MLT <- (P/E^0 ks^0) (psi_A_s)^2",
+    "m": 39,
+    "n": 27,
+    "rank": 17,
+    "consistent": false,
+    "cert_verified": true
+  },
+  {
+    "label": "Scalar s-ch psi_B_s <- (P/E^1 ks^0) (psi_A_s)^2",
+    "m": 74,
+    "n": 62,
+    "rank": 36,
+    "consistent": false,
+    "cert_verified": true
+  },
+  {
+    "label": "Scalar s-ch sp+MLT <- (P/E^1 ks^0) (psi_A_s)^2",
+    "m": 74,
+    "n": 62,
+    "rank": 36,
+    "consistent": false,
+    "cert_verified": true
+  },
+  {
+    "label": "Scalar s-ch psi_B_s <- (P/E^2 ks^0) (psi_A_s)^2",
+    "m": 89,
+    "n": 77,
+    "rank": 45,
+    "consistent": false,
+    "cert_verified": true
+  },
+  {
+    "label": "Scalar s-ch sp+MLT <- (P/E^2 ks^0) (psi_A_s)^2",
+    "m": 89,
+    "n": 77,
+    "rank": 45,
+    "consistent": false,
+    "cert_verified": true
+  },
+  {
+    "label": "Scalar s-ch psi_B_s <- (P/E^0 ks^2) (psi_A_s)^2",
+    "m": 89,
+    "n": 77,
+    "rank": 45,
+    "consistent": false,
+    "cert_verified": true
+  },
+  {
+    "label": "Scalar s-ch sp+MLT <- (P/E^0 ks^2) (psi_A_s)^2",
+    "m": 89,
+    "n": 77,
+    "rank": 45,
+    "consistent": false,
+    "cert_verified": true
+  },
+  {
+    "label": "Scalar s-ch psi_B_s <- (P/E^1 ks^2) (psi_A_s)^2",
+    "m": 159,
+    "n": 147,
+    "rank": 83,
+    "consistent": false,
+    "cert_verified": true
+  },
+  {
+    "label": "Scalar s-ch sp+MLT <- (P/E^1 ks^2) (psi_A_s)^2",
+    "m": 159,
+    "n": 147,
+    "rank": 83,
+    "consistent": false,
+    "cert_verified": true
+  },
+  {
+    "label": "Scalar in-in <phi^4>' <- (P/E^0) A_i A_j (degP=5)",
+    "m": 56,
+    "n": 44,
+    "rank": 17,
+    "consistent": false,
+    "cert_verified": true
+  },
+  {
+    "label": "Scalar in-in <phi^4>' <- (P/E^1) A_i A_j (degP=6)",
+    "m": 110,
+    "n": 98,
+    "rank": 36,
+    "consistent": false,
+    "cert_verified": true
+  },
+  {
+    "label": "Scalar in-in <phi^4>'_g <- (P/E^0) I_i I_j (degP=5)",
+    "m": 56,
+    "n": 44,
+    "rank": 17,
+    "consistent": false,
+    "cert_verified": true
+  },
+  {
+    "label": "Scalar in-in <phi^4>'_g <- (P/E^1) I_i I_j (degP=6)",
+    "m": 110,
+    "n": 98,
+    "rank": 36,
+    "consistent": false,
+    "cert_verified": true
+  }
+]

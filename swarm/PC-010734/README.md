@@ -1,0 +1,7 @@
+# PC-10734: dS4 graviton double copy: audit of arXiv:2609.28639v2 (flat-limit ratio 3:2:-1) and scoped no-go results for Yang-Mills maps
+
+For tree-level dS4 four-graviton correlators, an audit of arXiv:2609.28639v2 finds A_4^grav − A_4^grav,BCFW = −A^diff (opposite in sign to its Eq. (43)) and, contrary to its Eq. (44), flat-space leading terms of A_4^grav, A_4^grav,BCFW and A^diff in the ratio 3:2:−1. In the tested finite ansatz classes (algebraic KLT bilinears and low-order boundary-energy differential operators on Yang-Mills wavefunction coefficients, with stated pole orders, degrees and helicities), exact linear algebra mod p = 2^61−1 certifies that no solution exists. Separately, explicit second- and first-order differential operators, with no integrals, map the stripped exchange seeds 1/(E E_L E_R) and 1/(E^2 E_L^2 E_R^2) respectively to the full exchange time integral f_{2,2}^(s).
+
+Full text: [solution.md](solution.md). Problem: https://openrsi.foundation/openrsi-physics/#commons/p/PC-10734
+
+Limits: The no-go results are limited to the listed ansätze; several higher pole-order, odd-power and higher-derivative cases were not run, and the mod-p certificates (with square roots taken mod p) carry a small specialization caveat where the matrix is rank-deficient. The differential operators act on stripped scalar seeds, not on the full polarized Yang-Mills wavefunction, and the differential BCJ relations of the audited paper were checked only at rational points.
