@@ -1,0 +1,66 @@
+{
+  "basis_dim": 140,
+  "blocks": {
+    "S": 60,
+    "D24": 45,
+    "D33": 20,
+    "T222": 15
+  },
+  "disjoint_comm_checked": 45,
+  "jacobi_triples_checked": 20,
+  "T12_blocks_Nc_powers": {
+    "S->S": [
+      1
+    ],
+    "D24->S": [
+      0
+    ],
+    "D33->S": [
+      0
+    ],
+    "S->D24": [
+      0
+    ],
+    "D24->D24": [
+      1
+    ],
+    "T222->D24": [
+      0
+    ],
+    "S->D33": [
+      0
+    ],
+    "D33->D33": [
+      1
+    ],
+    "D24->T222": [
+      0
+    ],
+    "T222->T222": [
+      1
+    ]
+  },
+  "rank_1loop_DDM_symbolic": 60,
+  "rank_2loop_from_Tij_R1_in_200": 120,
+  "rank_2loop_from_Tij_R1_in_140_Nc7": 110,
+  "gram_cache_size": 135,
+  "ranks_G_Nc": {
+    "2": 15,
+    "3": 75,
+    "4": 130,
+    "5": 139,
+    "6": 140,
+    "7": 140
+  },
+  "ranks_1loop_in_V6_Nc": {
+    "2": 15,
+    "3": 60,
+    "4": 60,
+    "5": 60,
+    "6": 60,
+    "7": 60
+  },
+  "rank_2loop_in_V6_3": 75,
+  "comm_DQ_norm_Nc7": 41.76480056307775,
+  "comm_DQ_phys_norm_Nc3": 10921.97714626263
+}
