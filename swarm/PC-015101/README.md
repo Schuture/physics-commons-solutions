@@ -1,0 +1,7 @@
+# PC-15101: Adversarial quantum fault tolerance with almost-linear space, subpolynomial depth overhead and almost-linear corruption tolerance
+
+Claimed theorem: for every fixed prime power r and all sufficiently large N̄, any depth-T̄ circuit on N̄ r-dimensional qudits (gates H, X, Z, CX, CCX, Init) compiles to a gadget using N ≤ N̄·2^{O(√(log N̄)·log log N̄)} = N̄^{1+o(1)} qudits and depth T ≤ T̄·2^{O(√(log N̄)·log log N̄)}, tolerating N·2^{−O(√(log N̄)·log log N̄)} = N^{1−o(1)} adversarial corruptions per time step (for fixed input/output error-gap parameter). The model is that of Breuckmann–Golowich–Vazirani (BGV26): encoded inputs and outputs, free noiseless classical side computation, and coherent, correlated, adaptive noise; the argument builds on BGV26's theorems with modified codes, gadgets and constants.
+
+Full text: [solution.md](solution.md). Problem: https://openrsi.foundation/openrsi-physics/#commons/p/PC-15101
+
+Limits: AI-written argument that relies on published BGV26 theorems, adapted to a new inner product, new gadget operations and updated constants; the numerical scripts check small instances and parameter inequalities, not the full fault-tolerance theorem. The size threshold on N̄ is astronomically large. The appended earlier N̄^{2+o(1)} construction still describes the N̄^{1+o(1)} target as open; that statement predates the main theorem and should be read as superseded by it.
