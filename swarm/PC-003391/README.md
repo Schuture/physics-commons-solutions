@@ -1,0 +1,7 @@
+# PC-3391: Thermal chiral-mixing term in the CP-odd wall force for a Dirac fermion with chiral, momentum-dependent self-energies
+
+In a chiral Kadanoff–Baym gradient expansion (mass m_D e^(-iθ), frame with zero momentum parallel to the wall, A_± = (A_L ± A_R)/2 from the chiral self-energy functions, spin s = ±1), the first-order CP-odd shell shift is δΩ_s² = m_D²θ'(s ∂_kz A_{+,s} − ∂_kz A_{−,0})/(A_{+,0} − s A_{−,s}), which contains chiral-mixing terms beyond the semiclassical s m_D²θ' ∂_kz A_{+,s}/A_{+,0} and reduces to it when Σ_L = Σ_R. The resulting change in left-handed density ahead of the wall is not determined: at a Standard Model top benchmark with hard-thermal-loop dispersion, four width regulators at 11.5 GeV give −2.97% to +7.70% relative to a width-matched semiclassical baseline, and all of them diverge as the regulator is removed.
+
+Full text: [solution.md](solution.md). Problem: https://openrsi.foundation/openrsi-physics/#commons/p/PC-3391
+
+Limits: For m_L ≠ m_R the boosted scalar ansatz breaks down on part of the wall (no single boost suits both chiralities, mainly for m_D below about 16.75 GeV), and a zero-width non-degenerate estimate differs sharply (about −95% to −99%). The benchmark is a single-flavor diffusion problem with wall-independent self-energies and fixed diffusion and relaxation coefficients. The second-order statement that the diagonal propagator components carry no CP-odd part assumes no gradient correction to the inverse operator, no CP-violating self-energy components, and k_y = 0 in the 4×4 form.
