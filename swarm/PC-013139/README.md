@@ -1,0 +1,7 @@
+# PC-13139: Finite-temperature barriers for excitations in a polydisperse r^-10 liquid: a partial, reference-dependent test of the spectrum shift
+
+Numerically, in the swap-equilibrated 3D polydisperse r^-10 liquid (ρ=0.58, N=500, 1,309 clean saddles), harmonic (Vineyard) free-energy barriers, with the attempt frequency referenced to its median at T=0.50, shift by +4.21 from T=0.50 to 0.30 (bare: +4.36±0.61; Ji et al. 2025, N=2000: +4.9); using a macroscopic t0 instead lowers this to +3.10 or +2.61. Anharmonic umbrella-sampling/WHAM corrections on a subset of straight excitations are small at T=0.30 (mean -0.27±0.25, median -0.06) but larger in magnitude at T=0.50 (mean -1.17±0.48), which steepens the referenced harmonic shift to about +5.1 to +5.6, or about +4.2 to +4.8 if Bennett-Chandler recrossing is included.
+
+Full text: [solution.md](solution.md). Problem: https://openrsi.foundation/openrsi-physics/#commons/p/PC-13139
+
+Limits: The agreement depends on the choice of reference frequency and is judged against literature N=2000 values; the in-house reheating E_a(T), which is compressed by melting fronts (+2.35 from 0.50 to 0.30), is closer to the macroscopic-t0 variants than to the bare or referenced shifts. Full-box harmonic entropy is not finite-size converged (N=500 and N=1000 differ). The anharmonic data cover about 10 straight excitations per temperature, with some spectator-wall contact at T≥0.50 and breakdown of single-saddle transition-state theory near T_c.
