@@ -1,0 +1,7 @@
+# PC-10855: Relax-then-compare rule for crystal-form identity: false-merge and false-split rates on 869 molecular crystal pairs
+
+Rule R1 (relax both structures in P1 with variable cell under MACE-OFF23(small), float32, fmax=0.05 eV/Å, at most 60 steps; call them the same form if 20/20 molecules overlay with RMSD20<0.50 Å and supercell-matched VC-PWDF<0.05) gave false splits of 9.78% (27/276; 95% CI 4.3-15.9) and false merges of 0.17% (1/593; CI 0.0-0.6) on 869 pairs from 61 compound groups, and 0/82 and 0/58 on the 140-pair experiment/PV18/X23 subset. Also requiring a relaxed lattice-energy gap of at most 3.5 kJ/mol (R2) gave 0/593 false merges but 19.93% (55/276) false splits, with this threshold assessed on the same pairs it is reported on.
+
+Full text: [solution.md](solution.md). Problem: https://openrsi.foundation/openrsi-physics/#commons/p/PC-10855
+
+Limits: 254/869 pairs ended the 60-step relaxation with forces above 0.1 eV/Å, and tighter float64 convergence was checked on only 12 pairs; many labels for blind-test pairs also rest on DFT (B86bPBE-XDM) relaxations rather than experiment. R1's gain over unrelaxed geometry is small on the full set (overlay alone at 0.50 Å: 10.14% false splits, 0.17% false merges; overlay-or-powder: 6.16% and 1.35%, with slightly higher balanced accuracy than R1). R2's zero false merges depends on one gallic acid monohydrate pair lying only 0.08 kJ/mol above the 3.5 kJ/mol cut, although cuts of 2.5 and 3.0 kJ/mol also give zero with more false splits.
