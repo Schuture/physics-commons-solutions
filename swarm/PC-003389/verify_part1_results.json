@@ -1,0 +1,48 @@
+{
+  "test1_isospin": "PASS",
+  "test2_dirac_renorm": {
+    "status": "PASS",
+    "c2_at_M": "4*M**3*a2 + 4*M**3*b2 + 2*M*a1 - a0/(2*M)"
+  },
+  "test3_wigner_and_bilinears": {
+    "status": "PASS",
+    "max_spinor_err": 1.4883927423881005e-14,
+    "max_bilin_err": 2.4700801926366103e-13,
+    "hrs_table2_err": 1.567061964132671e-12,
+    "k23_ig5_proj_err": 2.0539125955565396e-15,
+    "D0_unitarity_convergence": [
+      {
+        "l_max": 1,
+        "max_err_lstar_le_1": 0.0004016517903534522,
+        "max_err_full": 0.0004016517903534522
+      },
+      {
+        "l_max": 2,
+        "max_err_lstar_le_1": 3.168437290312909e-08,
+        "max_err_full": 0.0004303123957504207
+      },
+      {
+        "l_max": 3,
+        "max_err_lstar_le_1": 8.392397887746483e-12,
+        "max_err_full": 0.0004462311419870524
+      },
+      {
+        "l_max": 4,
+        "max_err_lstar_le_1": 1.5765166949677223e-14,
+        "max_err_full": 0.0004563595863094072
+      },
+      {
+        "l_max": 5,
+        "max_err_lstar_le_1": 1.865174681370263e-14,
+        "max_err_full": 0.00046337074361968433
+      },
+      {
+        "l_max": 6,
+        "max_err_lstar_le_1": 1.865174681370263e-14,
+        "max_err_full": 0.00046851178769180546
+      }
+    ],
+    "nucleon_pole_S11_residue": 2.439454888092385e-19,
+    "nucleon_pole_P11_residue": 0.032239967141492555
+  }
+}
