@@ -1,0 +1,7 @@
+# PC-3901: Inherent-structure mismatch energy rises on cooling in a 2D swap soft-sphere liquid; cavity trend remains uncertain
+
+In the 2D polydisperse non-additive r^-12 liquid of Guiselin, Tarjus and Berthier (N=576, rho=1), cooling from T=0.200 to 0.070 raises the disk-exchange inherent-structure mismatch energy per boundary length dE_IS/(2 pi R) at R=8 from 0.0866±0.0026 to 0.2951±0.0026, and its harmonic free-energy version (12 pairs per radius) from 0.137 to 0.338. The two-radius cavity estimate, assuming theta=1, changes from 0.132±0.080 to 0.079±0.042, or from 0.049±0.046 to 0.055±0.028 after rescaling by the measured asymptotic overlap jump, so these cavity data do not determine the sign of the change.
+
+Full text: [solution.md](solution.md). Problem: https://openrsi.foundation/openrsi-physics/#commons/p/PC-3901
+
+Limits: The cavity branch is weak: only 4-6 reference configurations, zero parallel-tempering round trips at R=4 for T=0.115 and 0.070, and alternative overlap-jump or pooled analyses give different trends or signs. The inherent-structure and harmonic values omit anharmonic, basin-merging and wetting contributions and are not established bounds on the equilibrium coefficient. Not every estimator in the data shows Upsilon/T rising on cooling (for example, the single-radius R=4 estimate falls), so no general rejection of Upsilon proportional to T or full reconciliation of earlier estimates is claimed.
