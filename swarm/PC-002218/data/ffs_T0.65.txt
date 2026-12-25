@@ -1,0 +1,7 @@
+FFS_STAGE 0 lam=16 n_cross=40 t_A=60.9 V_avg=996.75036 phi0=0.00065895582
+FFS_STAGE 1 lam_from=16 lam_to=28 succ=11 fail=39 un=0 P=0.22 P_err=0.058583274 J_cum=0.00014497028
+FFS_STAGE 2 lam_from=28 lam_to=42 succ=31 fail=19 un=0 P=0.62 P_err=0.068644009 J_cum=8.9881574e-05
+FFS_STAGE 3 lam_from=42 lam_to=58 succ=42 fail=8 un=0 P=0.84 P_err=0.051845926 J_cum=7.5500522e-05
+FFS_STAGE 4 lam_from=58 lam_to=76 succ=44 fail=6 un=0 P=0.88 P_err=0.045956501 J_cum=6.644046e-05
+FFS_STAGE 5 lam_from=76 lam_to=96 succ=50 fail=0 un=0 P=1 P_err=0 J_cum=6.644046e-05
+FFS_DONE N=1000 T=0.65 P=5.68 phi0=0.00065895582 J=6.644046e-05 tau_JV=15.10014

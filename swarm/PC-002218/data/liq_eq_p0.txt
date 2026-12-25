@@ -1,0 +1,1 @@
+LIQ_EQ pot=ljts rc=2.5 N=1000 T=0.36 P=0 samples=600 xtal_step=-1 rho=0.6152559 u=-5.284042 T_avg=0.3668946 P_avg=-0.2218294 betaT_est=88.77529 Q6=0.03531665 q6bar=0.2017949 nmax=4.016667 nsolid=8.923333 gr_pk_r=1.095 gr_min_r=1.485 S_avg=1.244585 S_max=11.29553 k_max=7.006264 tau_alpha=0.6320813 last_fs=0.3878081 last_t=0.6

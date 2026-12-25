@@ -1,0 +1,9 @@
+COMMITTOR cfg=.tmp/lj-spinodal/b1/ts_T0.65_0.cfg n0=35 Q6_0=0.0547244 rg0=2.42719 aniso0=1.95362 n_A=14 n_B=2 n_un=0 pB=0.125
+COMMITTOR cfg=.tmp/lj-spinodal/b1/ts_T0.65_1.cfg n0=36 Q6_0=0.0530331 rg0=2.28958 aniso0=1.83682 n_A=14 n_B=2 n_un=0 pB=0.125
+COMMITTOR cfg=.tmp/lj-spinodal/b1/ts_T0.65_2.cfg n0=37 Q6_0=0.0490351 rg0=2.3771 aniso0=1.35505 n_A=12 n_B=4 n_un=0 pB=0.25
+COMMITTOR cfg=.tmp/lj-spinodal/b1/ts_T0.58_0.cfg n0=38 Q6_0=0.0609406 rg0=1.99915 aniso0=1 n_A=2 n_B=14 n_un=0 pB=0.875
+COMMITTOR cfg=.tmp/lj-spinodal/b1/ts_T0.58_1.cfg n0=40 Q6_0=0.0553937 rg0=2.08986 aniso0=1 n_A=0 n_B=16 n_un=0 pB=1
+COMMITTOR cfg=.tmp/lj-spinodal/b1/ts_T0.58_2.cfg n0=35 Q6_0=0.0579572 rg0=2.17552 aniso0=1 n_A=2 n_B=14 n_un=0 pB=0.875
+COMMITTOR cfg=.tmp/lj-spinodal/b1/ts_T0.46_1.cfg n0=42 Q6_0=0.0586297 rg0=2.10318 aniso0=1 n_A=3 n_B=13 n_un=0 pB=0.8125
+COMMITTOR cfg=.tmp/lj-spinodal/b1/ts_T0.46_0.cfg n0=35 Q6_0=0.0567005 rg0=2.06336 aniso0=1 n_A=3 n_B=13 n_un=0 pB=0.8125
+COMMITTOR cfg=.tmp/lj-spinodal/b1/ts_T0.46_2.cfg n0=42 Q6_0=0.0633743 rg0=2.07694 aniso0=1.50822 n_A=1 n_B=15 n_un=0 pB=0.9375
