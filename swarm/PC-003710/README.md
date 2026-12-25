@@ -1,0 +1,7 @@
+# PC-3710: Gauge-covariant SL(3,C) complex Langevin kernels for finite-density lattice QCD: construction and small-lattice tests
+
+Two families of nonconstant holomorphic kernels, polynomial in the links and their inverses (a scalar h·1_8 and a non-scalar adjoint d^{abc}/f^{abc} 8x8 kernel), are given for SU(3) with the law H[U^g] = Ad(g_x) H[U] Ad(g_x)^T, with a proof that the modified Fokker-Planck generator maps gauge-invariant holomorphic observables to gauge-invariant quantities. In N_f=4 unimproved staggered QCD (4^4, beta=4.8, m_q a=0.1, mu a=0.30, gauge cooling, RK2 step 0.002, two seeds), two-seed averages are P=0.4018-0.4042, chiral condensate 1.226-1.258 and n_q=0.010-0.017 for no kernel and three kernel choices, against exact phase reweighting P=0.4082±0.0017, condensate 1.2032±0.0083, n_q=0.0092±0.0041.
+
+Full text: [solution.md](solution.md). Problem: https://openrsi.foundation/openrsi-physics/#commons/p/PC-3710
+
+Limits: No kernel benefit beyond step-size rescaling is shown, and singular-drift hits persist at mu a=0.45 without cooling and at mu a=0.60 with cooling. Agreement at mu a=0.30 is only approximate: some gaps exceed the tabulated errors (unkernelled condensate 1.242±0.004 vs 1.203±0.008), which the text says are underestimated because of slow autocorrelations. The Runge-Kutta stepper is formally only first-order for multi-dimensional field-dependent kernels (and has a noted bug in the scalar branch), and the zero-free kernel bounds hold on SU(3), not on all of SL(3,C).
