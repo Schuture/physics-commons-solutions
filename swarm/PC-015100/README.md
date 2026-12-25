@@ -1,0 +1,7 @@
+# PC-15100: Distance collapse of 3-factor RS subsystem products, plus poly-time decoders for two-factor BGV codes and 3-factor decoding to radius N^{2/3}
+
+For 3-factor plain quantum RS subsystem products over F_{p^m} (m>=4 for p=2, m>=2 for odd p) with explicit parameters meeting the Golowich–Guruswami rate-sum conditions with margin eps_p>0 and constant rate (e.g. p=2, (r_i)=(2,3,6)q/16, rate 15/128), the word x_add = ev(1-(X1+X2+X3)^{q-1}) is a nontrivial logical operator of weight q^2 = N^{2/3}, so d_X, d_Z <= N^{2/3} and no constant-fraction decoder exists for these codes. For the Breuckmann–Golowich–Vazirani construction at u=2, with any prime power q and twists beta_i, the paper gives an exact-coset decoder in poly(n, log q) time under rate conditions (e.g. k=(0.6n,0.3n), l=(0.8n,0.65n): rate 0.18, distance >= 0.07N). For u=3 dual-tensor RS codes it gives a poly(n, log q) bounded-distance decoder up to Omega_eps(N^{2/3}) errors that does not use 3-fold product expansion.
+
+Full text: [solution.md](solution.md). Problem: https://openrsi.foundation/openrsi-physics/#commons/p/PC-15100
+
+Limits: The u=3 results reach only sublinear radius N^{2/3}, and the margin eps_p in the distance-collapse theorem shrinks as p grows. The two-factor decoder needs asymmetric k_1-k_2 >= 2*eps*n. The full constant-fraction u=3 decoding is conditional on 3-fold product expansion and on an unfinished initialization step, so the main many-factor, noisy-syndrome problem is not addressed.
