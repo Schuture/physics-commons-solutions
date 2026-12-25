@@ -1,0 +1,7 @@
+# PC-7982: Light-cone AdS4 chiral higher-spin double copy from factorised cubic vertices (quartic closure checked case by case)
+
+In Metsaev's Poincaré-patch light-cone formalism, Metsaev's AdS4 cubic dressing has generating function G_λ(x)=∏_{a=1}^3(1-(β_{a+1}-β_{a+2})x/6)^{Λ-2λ_a} (Λ=Σλ_a≥1), so G_{λ+μ}=G_λ G_μ; this gives an explicit curvature-dependent cubic copy rule on the spectrum Φ^{λ,μ} with couplings g i^{Σ(|λ_i|+|μ_i|)} α^{Λ-1-a}/(Λ-1-a)! β^{M+a}/(M+a)! (M=Σμ_a, a an integer shift, Λ+M≥2 even, Λ≥1+a, M≥-a), reducing to Ponomarev's flat-space factorised double copy as R→∞. Quartic so(3,2) closure with no quartic vertex reduces by a Chu-Vandermonde identity to that of single-copy AdS4 chiral higher-spin gravity, which was checked in exact rational arithmetic on 15 helicity configurations (plus 16 active double-copy configurations), modulo radial total derivatives, not proved here for arbitrary helicities.
+
+Full text: [solution.md](solution.md). Problem: https://openrsi.foundation/openrsi-physics/#commons/p/PC-7982
+
+Limits: The CHS² case (two copies of chiral higher-spin gravity) is equivalent, for the chiral vertex, to a continuous S¹ family of single-copy theories with complex couplings, which limits how new that double copy is. Boundary cases with a vanishing parent vertex need an operator extension of the copy rule, and the colorless theory needs the (Λ odd, M odd) vertices; the three-point SDGR correlator is matched to the literature, while the four-point checks are internal consistency and flat-limit pole tests.
