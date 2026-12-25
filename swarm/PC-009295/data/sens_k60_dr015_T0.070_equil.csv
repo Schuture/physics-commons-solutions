@@ -1,0 +1,2 @@
+cfg_id,T,N,L,E_eq_first_half,E_eq_second_half,E_IS,G_shear,n_pairs,n_unique,n_elem,n_split,n_th_elem,acc_disp,acc_swap,wall_s
+0,0.07,1000,31.465839,0.26214332,0.25569498,0.18800864,7.8749514,2899,9,7,1,0,0.36555993,0.11974045,38.919245
