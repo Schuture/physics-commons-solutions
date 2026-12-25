@@ -1,0 +1,7 @@
+# PC-11975: GR-only LISA global fits can bias later GR tests: simulated masking, false violations and noise-PSD absorption
+
+In fixed-catalog LISA TDI-1.5 simulations with analytic aligned-spin waveforms and golden SNRs (2645–9677 over 5 days), a 3-massive-black-hole-binary cluster has masking ratio 0.514 for the ringdown deviation δf220, and testing on best-fit GR residuals gives 90% interval coverage of 0.00 for injected deviations of 4σ and above (σ from the global fit). An 8σ deviation in one binary gives |z|>3 false violations on a GR-obeying neighbour in 45% of 40 realizations (72.5% if the neighbour is refitted jointly while the deviating source is held to GR), and in a separate heavy-binary setup (2–10 day segments) freeing all nuisance sources but keeping the GR-fit noise PSD fixed lowers a 30σ −1PN deviation from z≈29–30 to 8–11.
+
+Full text: [solution.md](solution.md). Problem: https://openrsi.foundation/openrsi-physics/#commons/p/PC-11975
+
+Limits: Numerical evidence only, on 2–30 day data with at most 200 Galactic binaries and analytic waveform surrogates. Several full-Bayesian chains and the global-fit importance sampling have low effective sample sizes and some poor convergence diagnostics; the higher-precision Gauss–Newton/Fisher calibration cross-check covers only δf220 at 0σ and 2σ. The noise-PSD effect was tested on short segments and does not establish the behaviour for year-long data.
