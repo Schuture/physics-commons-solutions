@@ -1,0 +1,7 @@
+# PC-3908: Mode-by-mode plane-wave and localized-component decomposition of boson-peak eigenmodes in 2D model glasses (N=512–4096)
+
+In 2D polydisperse inverse-power-law and Kob-Andersen model glasses (125 configurations), plane-wave residual segmentation and a local-Hessian dictionary pursuit, tested on planted superpositions, decompose individual eigenmodes near the boson peak; the dictionary explains 53.2–58.4% of the non-acoustic residual per mode. In the Tp=0.06 glass, residual-normalized component counts grow with N=512–4096 as K_cc ~ N^0.837, K_ws ~ N^0.889 and K_omp ~ N^0.738, but large counts also occur in almost purely acoustic low-frequency modes (K_omp=30.58 at 0.22 ω_BP versus 31.03 at ω_BP, N=4096), so these counts include weak non-affine dressing and are not by themselves a number of participating quasilocalized vibrations.
+
+Full text: [solution.md](solution.md). Problem: https://openrsi.foundation/openrsi-physics/#commons/p/PC-3908
+
+Limits: Counts depend on method, threshold and normalization: on off-dictionary Eshelby tests the dictionary count has MAE 4.9 and Spearman 0.48, the total-energy counts anticorrelate with the true number at fixed plane-wave weight, and the plane-wave weight is biased upward by far-field overlap. The text gives two ranges for the baseline heuristic's false-positive rate (83.3–100% and 93.3–100%); source titles are not given in the text, so entries use authors and references.
