@@ -1,0 +1,130 @@
+{
+  "source": "Ding et al., arXiv:2611.09150 (Chiral Response of QCD Topology across the Thermal Crossover)",
+  "nf": "2+1",
+  "action": "HISQ + tree-level Symanzik gauge, Wilson flow (tau_f T^2 = 0.1) + eigenvalue reweighting",
+  "m_s_over_m_l_sim": 10.0,
+  "m_pi_sim_MeV": 220.61,
+  "H_phys_inv": 27.42,
+  "H_phys_inv_err": 0.12,
+  "continuum_T210p8_MeV": {
+    "T_MeV": 210.8,
+    "chi_top_sim_fm4": 0.00833,
+    "chi_top_sim_err_fm4": 0.00054,
+    "Ctop": 1.81,
+    "Ctop_err": 0.1,
+    "A_eff_fm4": 0.51,
+    "A_eff_err_fm4": 0.15,
+    "chi_top_phys_fm4": 0.00134,
+    "chi_top_phys_err_fm4": 0.00015,
+    "chi14_phys_MeV": 37.75397376767556,
+    "chi14_phys_err_MeV": 1.0565477733491293,
+    "bmwc2016_same_T_chi_fm4": 0.00133,
+    "bmwc2016_same_T_chi_err_fm4": 0.00014
+  },
+  "ctop_scan_extracted": [
+    {
+      "color": [
+        0.84,
+        0.1,
+        0.11
+      ],
+      "T_MeV": 70.2,
+      "Ctop": 0.9802259299562773,
+      "Ctop_err": 0.02062464611470316
+    },
+    {
+      "color": [
+        0.84,
+        0.1,
+        0.11
+      ],
+      "T_MeV": 93.5,
+      "Ctop": 0.9894429961883562,
+      "Ctop_err": 0.02595651305422675
+    },
+    {
+      "color": [
+        0.84,
+        0.1,
+        0.11
+      ],
+      "T_MeV": 105.2,
+      "Ctop": 1.0117614960188803,
+      "Ctop_err": 0.01132126754053453
+    },
+    {
+      "color": [
+        0.84,
+        0.1,
+        0.11
+      ],
+      "T_MeV": 120.3,
+      "Ctop": 1.0585648834709984,
+      "Ctop_err": 0.021284987527077748
+    },
+    {
+      "color": [
+        0.84,
+        0.1,
+        0.11
+      ],
+      "T_MeV": 140.3,
+      "Ctop": 1.1394631019194588,
+      "Ctop_err": 0.028274987351689873
+    },
+    {
+      "color": [
+        0.84,
+        0.1,
+        0.11
+      ],
+      "T_MeV": 168.4,
+      "Ctop": 1.502490342968719,
+      "Ctop_err": 0.028057048687912922
+    },
+    {
+      "color": [
+        0.84,
+        0.1,
+        0.11
+      ],
+      "T_MeV": 210.5,
+      "Ctop": 2.0380006847595267,
+      "Ctop_err": 0.03432693840302248
+    },
+    {
+      "color": [
+        0.84,
+        0.1,
+        0.11
+      ],
+      "T_MeV": 280.6,
+      "Ctop": 1.9917818294458272,
+      "Ctop_err": 0.011679255778660358
+    },
+    {
+      "color": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "T_MeV": 210.5,
+      "Ctop": 1.8138366133208197,
+      "Ctop_err": 0.10312723421829972
+    }
+  ],
+  "xlabels": [
+    100.0,
+    150.0,
+    200.0,
+    250.0
+  ],
+  "ylabels": [
+    1.0,
+    1.2,
+    1.4,
+    1.6,
+    1.8,
+    2.0
+  ]
+}

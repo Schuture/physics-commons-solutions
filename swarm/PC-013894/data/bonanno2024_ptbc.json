@@ -1,0 +1,72 @@
+{
+  "source": "Bonanno et al., JHEP 08 (2024) 236, arXiv:2404.14151, Tables 2, 4, 5 and Eq. (4.2)",
+  "nf": "2+1",
+  "action": "2-stout staggered + tree-level Symanzik gauge + multicanonical + PTBC (gluonic Q after cooling)",
+  "isospin": "symmetric (m_u = m_d = m_l)",
+  "m_s_over_m_l": 28.15,
+  "m_pi_MeV": 135.0,
+  "T0_points": [
+    {
+      "a_fm": 0.048,
+      "P_pct": 20,
+      "Ld": 2,
+      "chi14_ptbc_MeV": 81.7,
+      "chi14_ptbc_err_MeV": 2.3
+    },
+    {
+      "a_fm": 0.048,
+      "P_pct": 30,
+      "Ld": 2,
+      "chi14_ptbc_MeV": 81.4,
+      "chi14_ptbc_err_MeV": 2.9
+    },
+    {
+      "a_fm": 0.048,
+      "P_pct": 20,
+      "Ld": 4,
+      "chi14_ptbc_MeV": 82.8,
+      "chi14_ptbc_err_MeV": 2.8
+    },
+    {
+      "a_fm": 0.0397,
+      "P_pct": 30,
+      "Ld": 2,
+      "chi14_ptbc_MeV": 75.8,
+      "chi14_ptbc_err_MeV": 3.1
+    }
+  ],
+  "T570_finite_a": [
+    {
+      "a_fm": 0.0429,
+      "chi14_MeV": 36.7,
+      "chi14_err_MeV": 2.6,
+      "origin": "Athenodorou2022 gluonic"
+    },
+    {
+      "a_fm": 0.0343,
+      "chi14_MeV": 27.4,
+      "chi14_err_MeV": 1.1,
+      "origin": "PTBC Ld=2 (Ld=1 gives 28.2(1.3))"
+    },
+    {
+      "a_fm": 0.0286,
+      "chi14_MeV": 19.22,
+      "chi14_err_MeV": 0.71,
+      "origin": "PTBC Ld=2"
+    },
+    {
+      "a_fm": 0.0215,
+      "chi14_MeV": 14.44,
+      "chi14_err_MeV": 0.77,
+      "origin": "PTBC Ld=2 (LCP extrapolated)"
+    }
+  ],
+  "T570_continuum": {
+    "T_MeV": 570.0,
+    "chi14_MeV": 6.2,
+    "chi14_err_MeV": 1.2,
+    "chi14_excl_coarsest_MeV": 6.0,
+    "chi14_excl_coarsest_err_MeV": 1.5,
+    "note": "No scale-setting systematic included for a=0.0215 fm extrapolated LCP (authors' caveat p.15)."
+  }
+}

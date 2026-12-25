@@ -1,0 +1,216 @@
+{
+  "source": "Borsanyi et al., Nature 539 (2016) 69, arXiv:1606.07494, Table S9 (som_ana.tex ta:chi)",
+  "nf": "2+1+1+1 (includes bottom threshold at T=1.0,1.5,2.0 GeV as systematic)",
+  "isospin": "broken (includes factor 4 m_u m_d / (m_u+m_d)^2 approx 0.88)",
+  "m_u_over_m_d_factor_applied_by_authors": 0.88,
+  "direct_phys_point_range_MeV": [
+    130,
+    300
+  ],
+  "fixed_sector_3p1_bridge_range_MeV": [
+    300,
+    3000
+  ],
+  "rows": [
+    {
+      "T_MeV": 100.0,
+      "log10_chi_fm4": -1.66,
+      "err_log10_chi": 0.05,
+      "chi_fm4": 0.02187761623949553,
+      "chi14_MeV_iso_broken": 75.89033503766456,
+      "chi14_err_MeV_iso_broken": 2.184299427000627,
+      "chi14_lo_MeV_iso_broken": 73.7371707771463,
+      "chi14_hi_MeV_iso_broken": 78.10637282972614
+    },
+    {
+      "T_MeV": 120.0,
+      "log10_chi_fm4": -1.65,
+      "err_log10_chi": 0.07,
+      "chi_fm4": 0.0223872113856834,
+      "chi14_MeV_iso_broken": 76.32845472306002,
+      "chi14_err_MeV_iso_broken": 3.075673335290307,
+      "chi14_lo_MeV_iso_broken": 73.31392486996728,
+      "chi14_hi_MeV_iso_broken": 79.466936339086
+    },
+    {
+      "T_MeV": 140.0,
+      "log10_chi_fm4": -1.75,
+      "err_log10_chi": 0.09,
+      "chi_fm4": 0.01778279410038923,
+      "chi14_MeV_iso_broken": 72.05870785140247,
+      "chi14_err_MeV_iso_broken": 3.733229396678678,
+      "chi14_lo_MeV_iso_broken": 68.42053569320443,
+      "chi14_hi_MeV_iso_broken": 75.89033503766456
+    },
+    {
+      "T_MeV": 170.0,
+      "log10_chi_fm4": -2.18,
+      "err_log10_chi": 0.05,
+      "chi_fm4": 0.006606934480075957,
+      "chi14_MeV_iso_broken": 56.258282579178584,
+      "chi14_err_MeV_iso_broken": 1.6192435353032906,
+      "chi14_lo_MeV_iso_broken": 54.66211986165329,
+      "chi14_hi_MeV_iso_broken": 57.9010540895437
+    },
+    {
+      "T_MeV": 200.0,
+      "log10_chi_fm4": -2.72,
+      "err_log10_chi": 0.06,
+      "chi_fm4": 0.0019054607179632462,
+      "chi14_MeV_iso_broken": 41.227449666283086,
+      "chi14_err_MeV_iso_broken": 1.4239456653561866,
+      "chi14_lo_MeV_iso_broken": 39.82781398862106,
+      "chi14_hi_MeV_iso_broken": 42.67627157421987
+    },
+    {
+      "T_MeV": 240.0,
+      "log10_chi_fm4": -3.39,
+      "err_log10_chi": 0.06,
+      "chi_fm4": 0.0004073802778041126,
+      "chi14_MeV_iso_broken": 28.034090444149378,
+      "chi14_err_MeV_iso_broken": 0.9682631812851777,
+      "chi14_lo_MeV_iso_broken": 27.082357715250435,
+      "chi14_hi_MeV_iso_broken": 29.019269123241475
+    },
+    {
+      "T_MeV": 290.0,
+      "log10_chi_fm4": -4.11,
+      "err_log10_chi": 0.06,
+      "chi_fm4": 7.762471166286911e-05,
+      "chi14_MeV_iso_broken": 18.52193987730185,
+      "chi14_err_MeV_iso_broken": 0.6397251398221081,
+      "chi14_lo_MeV_iso_broken": 17.89313629906393,
+      "chi14_hi_MeV_iso_broken": 19.17284097569477
+    },
+    {
+      "T_MeV": 350.0,
+      "log10_chi_fm4": -4.74,
+      "err_log10_chi": 0.06,
+      "chi_fm4": 1.8197008586099827e-05,
+      "chi14_MeV_iso_broken": 12.888027976090894,
+      "chi14_err_MeV_iso_broken": 0.44513671643755676,
+      "chi14_lo_MeV_iso_broken": 12.450490754747914,
+      "chi14_hi_MeV_iso_broken": 13.340941203394722
+    },
+    {
+      "T_MeV": 420.0,
+      "log10_chi_fm4": -5.34,
+      "err_log10_chi": 0.07,
+      "chi_fm4": 4.570881896148752e-06,
+      "chi14_MeV_iso_broken": 9.124025074698382,
+      "chi14_err_MeV_iso_broken": 0.36765477218932674,
+      "chi14_lo_MeV_iso_broken": 8.76367917135422,
+      "chi14_hi_MeV_iso_broken": 9.49918771967788
+    },
+    {
+      "T_MeV": 500.0,
+      "log10_chi_fm4": -5.9,
+      "err_log10_chi": 0.08,
+      "chi_fm4": 1.2589254117941661e-06,
+      "chi14_MeV_iso_broken": 6.609771864737404,
+      "chi14_err_MeV_iso_broken": 0.3043912432767161,
+      "chi14_lo_MeV_iso_broken": 6.312283126117301,
+      "chi14_hi_MeV_iso_broken": 6.921280815670165
+    },
+    {
+      "T_MeV": 600.0,
+      "log10_chi_fm4": -6.49,
+      "err_log10_chi": 0.09,
+      "chi_fm4": 3.235936569296281e-07,
+      "chi14_MeV_iso_broken": 4.706374368204925,
+      "chi14_err_MeV_iso_broken": 0.24382861790125343,
+      "chi14_lo_MeV_iso_broken": 4.4687542289738715,
+      "chi14_hi_MeV_iso_broken": 4.956629646375167
+    },
+    {
+      "T_MeV": 720.0,
+      "log10_chi_fm4": -7.08,
+      "err_log10_chi": 0.11,
+      "chi_fm4": 8.317637711026709e-08,
+      "chi14_MeV_iso_broken": 3.35109291923743,
+      "chi14_err_MeV_iso_broken": 0.21219485652953518,
+      "chi14_lo_MeV_iso_broken": 3.145476682790592,
+      "chi14_hi_MeV_iso_broken": 3.570150055412399
+    },
+    {
+      "T_MeV": 860.0,
+      "log10_chi_fm4": -7.67,
+      "err_log10_chi": 0.13,
+      "chi_fm4": 2.1379620895022325e-08,
+      "chi14_MeV_iso_broken": 2.3860880743421293,
+      "chi14_err_MeV_iso_broken": 0.17856055199290932,
+      "chi14_lo_MeV_iso_broken": 2.2140451354048185,
+      "chi14_hi_MeV_iso_broken": 2.5714996534958803
+    },
+    {
+      "T_MeV": 1000.0,
+      "log10_chi_fm4": -8.17,
+      "err_log10_chi": 0.15,
+      "chi_fm4": 6.760829753919819e-09,
+      "chi14_MeV_iso_broken": 1.789313629906393,
+      "chi14_err_MeV_iso_broken": 0.1545017584092572,
+      "chi14_lo_MeV_iso_broken": 1.6412943335780683,
+      "chi14_hi_MeV_iso_broken": 1.9506819713372916
+    },
+    {
+      "T_MeV": 1200.0,
+      "log10_chi_fm4": -8.79,
+      "err_log10_chi": 0.17,
+      "chi_fm4": 1.6218100973589331e-09,
+      "chi14_MeV_iso_broken": 1.252236822227764,
+      "chi14_err_MeV_iso_broken": 0.12254372818979511,
+      "chi14_lo_MeV_iso_broken": 1.1354982523630646,
+      "chi14_hi_MeV_iso_broken": 1.3809770782823756
+    },
+    {
+      "T_MeV": 1500.0,
+      "log10_chi_fm4": -9.56,
+      "err_log10_chi": 0.2,
+      "chi_fm4": 2.754228703338163e-10,
+      "chi14_MeV_iso_broken": 0.8038712009359869,
+      "chi14_err_MeV_iso_broken": 0.09254909219812124,
+      "chi14_lo_MeV_iso_broken": 0.7164509619728993,
+      "chi14_hi_MeV_iso_broken": 0.9019583223320586
+    },
+    {
+      "T_MeV": 1800.0,
+      "log10_chi_fm4": -10.2,
+      "err_log10_chi": 0.23,
+      "chi_fm4": 6.309573444801942e-11,
+      "chi14_MeV_iso_broken": 0.5561429934373157,
+      "chi14_err_MeV_iso_broken": 0.0736325775600563,
+      "chi14_lo_MeV_iso_broken": 0.4871766560707774,
+      "chi14_hi_MeV_iso_broken": 0.6348724334289192
+    },
+    {
+      "T_MeV": 2100.0,
+      "log10_chi_fm4": -10.75,
+      "err_log10_chi": 0.26,
+      "chi_fm4": 1.7782794100389227e-11,
+      "chi14_MeV_iso_broken": 0.4052158926466187,
+      "chi14_err_MeV_iso_broken": 0.06064786480040469,
+      "chi14_lo_MeV_iso_broken": 0.3488883518546447,
+      "chi14_hi_MeV_iso_broken": 0.47063743682049236
+    },
+    {
+      "T_MeV": 2500.0,
+      "log10_chi_fm4": -11.38,
+      "err_log10_chi": 0.28,
+      "chi_fm4": 4.168693834703346e-12,
+      "chi14_MeV_iso_broken": 0.2819593301447987,
+      "chi14_err_MeV_iso_broken": 0.04544647452954002,
+      "chi14_lo_MeV_iso_broken": 0.23998631111230023,
+      "chi14_hi_MeV_iso_broken": 0.33127332757951145
+    },
+    {
+      "T_MeV": 3000.0,
+      "log10_chi_fm4": -12.05,
+      "err_log10_chi": 0.33,
+      "chi_fm4": 8.91250938133744e-13,
+      "chi14_MeV_iso_broken": 0.19172840975694772,
+      "chi14_err_MeV_iso_broken": 0.036421355702308665,
+      "chi14_lo_MeV_iso_broken": 0.15855738336340924,
+      "chi14_hi_MeV_iso_broken": 0.23183898679556036
+    }
+  ]
+}

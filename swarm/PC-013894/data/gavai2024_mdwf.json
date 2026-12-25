@@ -1,0 +1,36 @@
+{
+  "source": "Gavai et al., PRD 111 (2025) 034507, arXiv:2411.10217, chi_top_compare_hisq_mdwf.pdf",
+  "nf": "2+1",
+  "action": "MDWF-DSDR + Iwasaki gauge, Nt=8, Ls=16, overlap zero-mode counting for Q",
+  "isospin": "symmetric (m_u = m_d = m_l)",
+  "m_pi_MeV": 129.2,
+  "m_s_over_m_l": 27.0,
+  "scale_setting": "r0",
+  "rows": [
+    {
+      "T_MeV": 159.0,
+      "chi14_MeV": 67.59187068559555,
+      "chi14_err_MeV": 4.6049869783617865
+    },
+    {
+      "T_MeV": 164.0,
+      "chi14_MeV": 66.21758412919561,
+      "chi14_err_MeV": 3.3929101941297617
+    },
+    {
+      "T_MeV": 168.0,
+      "chi14_MeV": 63.365376842501895,
+      "chi14_err_MeV": 1.802343024786829
+    },
+    {
+      "T_MeV": 177.0,
+      "chi14_MeV": 54.21397985913106,
+      "chi14_err_MeV": 2.8071500861526424
+    },
+    {
+      "T_MeV": 186.0,
+      "chi14_MeV": 47.23891015308028,
+      "chi14_err_MeV": 2.113246921546832
+    }
+  ]
+}

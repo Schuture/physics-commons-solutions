@@ -1,0 +1,51 @@
+{
+  "source": "Athenodorou et al., JHEP 10 (2022) 197, arXiv:2208.08921, Table 2 (tab:final_values_chi_vs_T)",
+  "nf": "2+1",
+  "action": "2-stout staggered + tree-level Symanzik gauge + multicanonical",
+  "isospin": "symmetric (m_u = m_d = m_l)",
+  "m_s_over_m_l": 28.15,
+  "m_pi_MeV": 135.0,
+  "T0_MeV_note": "T=0 SP result: 80(10) MeV",
+  "rows": [
+    {
+      "T_MeV": 230.0,
+      "T_over_Tc": 1.48,
+      "chi14_sp_MeV": 49.0,
+      "chi14_sp_err_MeV": 11.0,
+      "chi14_gluo_MeV": 38.0,
+      "chi14_gluo_err_MeV": 8.0
+    },
+    {
+      "T_MeV": 300.0,
+      "T_over_Tc": 1.94,
+      "chi14_sp_MeV": 41.0,
+      "chi14_sp_err_MeV": 8.0,
+      "chi14_gluo_MeV": 32.0,
+      "chi14_gluo_err_MeV": 10.0
+    },
+    {
+      "T_MeV": 365.0,
+      "T_over_Tc": 2.35,
+      "chi14_sp_MeV": 26.5,
+      "chi14_sp_err_MeV": 5.5,
+      "chi14_gluo_MeV": 20.0,
+      "chi14_gluo_err_MeV": 7.0
+    },
+    {
+      "T_MeV": 430.0,
+      "T_over_Tc": 2.77,
+      "chi14_sp_MeV": 15.0,
+      "chi14_sp_err_MeV": 5.0,
+      "chi14_gluo_MeV": 14.0,
+      "chi14_gluo_err_MeV": 5.0
+    },
+    {
+      "T_MeV": 570.0,
+      "T_over_Tc": 3.68,
+      "chi14_sp_MeV": 8.0,
+      "chi14_sp_err_MeV": 6.0,
+      "chi14_gluo_MeV": 6.0,
+      "chi14_gluo_err_MeV": 6.0
+    }
+  ]
+}

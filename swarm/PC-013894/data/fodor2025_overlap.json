@@ -1,0 +1,88 @@
+{
+  "source": "Fodor, Kotov, Kovacs, Szabo, PoS QCHSC24 (2025) 057, arXiv:2503.22243, topsus_slab.pdf (4096x3072 raster)",
+  "nf": "2+1",
+  "action": "dynamical overlap fermions + tree-level Symanzik gauge, Nt=8, fixed topology + slab method, Ns/Nt=3,4,5 -> inf",
+  "isospin": "symmetric (m_u = m_d = m_l)",
+  "calibration": {
+    "x_ticks_px": [
+      698.5,
+      1165.5,
+      1632.5,
+      2099.0,
+      2565.5,
+      3032.5,
+      3499.5
+    ],
+    "y_ticks_px": [
+      738.0,
+      1156.0,
+      1574.5,
+      1992.5,
+      2410.5
+    ],
+    "image_size": [
+      4096,
+      3072
+    ],
+    "max_resid_T_MeV": 0.003060619275316867,
+    "max_resid_chi14_MeV": 0.004782972412328945
+  },
+  "rows_inf_vol": [
+    {
+      "T_MeV": 134.56,
+      "chi14_MeV": 65.87,
+      "chi14_err_MeV": 7.72,
+      "err_hi_MeV": 7.72,
+      "err_lo_MeV": 6.05,
+      "note": "bottom clipped at legend border; symmetric err_hi used"
+    },
+    {
+      "T_MeV": 139.44,
+      "chi14_MeV": 72.46,
+      "chi14_err_MeV": 8.66,
+      "err_hi_MeV": 8.65,
+      "err_lo_MeV": 8.67,
+      "note": ""
+    },
+    {
+      "T_MeV": 144.44,
+      "chi14_MeV": 71.2,
+      "chi14_err_MeV": 7.28,
+      "err_hi_MeV": 7.27,
+      "err_lo_MeV": 7.29,
+      "note": ""
+    },
+    {
+      "T_MeV": 149.56,
+      "chi14_MeV": 69.84,
+      "chi14_err_MeV": 7.29,
+      "err_hi_MeV": 7.39,
+      "err_lo_MeV": 7.2,
+      "note": ""
+    },
+    {
+      "T_MeV": 154.56,
+      "chi14_MeV": 53.18,
+      "chi14_err_MeV": 8.32,
+      "err_hi_MeV": 8.33,
+      "err_lo_MeV": 8.31,
+      "note": ""
+    },
+    {
+      "T_MeV": 159.44,
+      "chi14_MeV": 61.55,
+      "chi14_err_MeV": 10.44,
+      "err_hi_MeV": 10.46,
+      "err_lo_MeV": 10.41,
+      "note": ""
+    },
+    {
+      "T_MeV": 164.44,
+      "chi14_MeV": 59.86,
+      "chi14_err_MeV": 8.21,
+      "err_hi_MeV": 8.21,
+      "err_lo_MeV": 8.21,
+      "note": ""
+    }
+  ]
+}
