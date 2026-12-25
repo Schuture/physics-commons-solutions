@@ -1,0 +1,7 @@
+# PC-8662: Computed flaw-depth ratios keeping pre-a_t fatigue life at or below 5% at fillet-weld toes (linear-elastic crack-growth model)
+
+In a 2D linear-elastic FEM crack-growth model (25 mm transverse attachment, 45° flank, constant amplitude 150 MPa, R_eff = 0.5, a_t = 0.2 mm, a_f = 10 mm, m = 3, C = 1.0e-8 (mm/cycle, MPa√m), ΔK_th = 3.2 and ΔK_eff,th = 3.0 MPa√m, Tanaka–Akiniwa cyclic R-curve), keeping the pre-a_t life share f ≤ 5% requires a_i/a_t ≥ 0.660, 0.666, 0.680, 0.732, 0.784 and 0.835 for toe radius 0, 0.05, 0.15, 0.5, 1 and 2 mm, against 0.940 for a flat plate. At 0.5 mm radius the critical depth goes from 0.037 mm (a_t = 0.05 mm) to 0.872 mm (a_t = 1 mm), and in computed variable-amplitude (Weibull) cases the critical ratio can fall below or rise above the constant-amplitude value near threshold.
+
+Full text: [solution.md](solution.md). Problem: https://openrsi.foundation/openrsi-physics/#commons/p/PC-8662
+
+Limits: These are numerical model results with constant R_eff, independent identically distributed spectra and no coalescence. Against Leonetti's tests, predicted/measured life is 0.26–0.84 (constant amplitude) and 2.19–3.12 (variable amplitude, Tanaka–Akiniwa), and the spectrum-conversion explanation for the latter gap is a diagnosis, not a validation. The sharp-notch proxy also gives f of about 33–40% where Braun et al. report 2–12% for their sharp-notch specimens.
