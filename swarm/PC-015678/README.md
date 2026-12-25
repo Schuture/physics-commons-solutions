@@ -1,0 +1,7 @@
+# PC-15678: Sr₂RuO₄ nonlocal penetration depth with mixed nodes: band-selective cases tested in a clean three-band model
+
+In a clean-limit, kz-warped three-band tight-binding BCS model with λ(0) fixed at 134 nm, specular boundaries, assumed errors σᵢ=√(0.005²+(0.05yᵢ)²) on 20 digitized data points (T/Tc≤0.5) and a specific-heat gap window of 0.174–0.234 meV, vertical nodes on α,β with horizontal nodes on γ (equal 0.26 meV gaps) fits with χ²/N=0.57 and specific-heat gap 0.233 meV. The α,γ-horizontal/β-vertical case fits only marginally (1 of 121 gap pairs, χ²/N=1.07), the other four sheet-selective partitions have no joint fit on the grids scanned, and the tested all-sheet crossing states have χ²/N≥3.97. These exclusions depend on the boundary condition: with diffuse scattering, the α,γ-horizontal and γ-only-vertical cases also fit jointly.
+
+Full text: [solution.md](solution.md). Problem: https://openrsi.foundation/openrsi-physics/#commons/p/PC-15678
+
+Limits: The favored sheet-selective node assignments are phenomenological, not single irreducible representations of the crystal symmetry, and some kz forms are non-periodic single-plane proxies. Error bars are inferred rather than published, and χ² is divided by N, not by degrees of freedom. The source text says the diffuse-boundary vertical-only fit (gap 0.251 meV) satisfies both observables, but that value lies outside its own 0.174–0.234 meV window.
