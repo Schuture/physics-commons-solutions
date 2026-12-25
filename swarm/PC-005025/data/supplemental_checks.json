@@ -1,0 +1,47 @@
+{
+  "clarabel_chordal_stats": [
+    {"N": 2, "n": 64, "cones_decomp": 57, "cones_merged": 23, "variables": 3716, "constraints": 7037, "nnz_A": 10035, "max_svec_numel": 1128},
+    {"N": 3, "n": 81, "cones_decomp": 74, "cones_merged": 33, "variables": 5407, "constraints": 10093, "nnz_A": 14173, "max_svec_numel": 1770},
+    {"N": 4, "n": 100, "cones_decomp": 94, "cones_merged": 39, "variables": 7497, "constraints": 13629, "nnz_A": 19213, "max_svec_numel": 2016},
+    {"N": 5, "n": 121, "cones_decomp": 100, "cones_merged": 45, "variables": 9939, "constraints": 18605, "nnz_A": 25061, "max_svec_numel": 3003},
+    {"N": 6, "n": 144, "cones_decomp": 124, "cones_merged": 52, "variables": 12605, "constraints": 23323, "nnz_A": 31461, "max_svec_numel": 3486}
+  ],
+  "clarabel_merge_ablation_N2_tol1e4": [
+    {"chordal": true, "merge": "clique_graph", "compact": true, "status": "Solved", "obj_val": 1.001614, "iters": 21, "t_s": 9.52, "rss_mb": 583.2},
+    {"chordal": true, "merge": "clique_graph", "compact": false, "status": "Solved", "obj_val": 1.004315, "iters": 20, "t_s": 11.18, "rss_mb": 583.2},
+    {"chordal": true, "merge": "parent_child", "compact": true, "status": "Solved", "obj_val": 1.002781, "iters": 22, "t_s": 16.07, "rss_mb": 583.2},
+    {"chordal": true, "merge": "parent_child", "compact": false, "status": "Solved", "obj_val": 1.002191, "iters": 21, "t_s": 19.23, "rss_mb": 586.6},
+    {"chordal": true, "merge": "none", "compact": true, "status": "Solved", "obj_val": 1.013331, "iters": 18, "t_s": 12.81, "rss_mb": 586.6},
+    {"chordal": true, "merge": "none", "compact": false, "status": "Solved", "obj_val": 1.004328, "iters": 20, "t_s": 26.64, "rss_mb": 658.8}
+  ],
+  "clarabel_tol1e8_check": [
+    {"N": 3, "n": 81, "status": "Solved", "obj_val": 3.0466728, "d_cert": 3.0464296, "iters": 39, "t_opt_s": 24.7, "r_prim": 4.1e-9, "r_dual": 5.2e-13, "rdlb_d_cert": 3.0465731},
+    {"N": 5, "n": 121, "status": "AlmostSolved", "obj_val": 2.6486311, "d_cert": 2.6494174, "iters": 39, "t_opt_s": 135.1, "r_prim": 2.6e-8, "r_dual": 8.2e-12, "rdlb_d_cert": 2.6492260}
+  ],
+  "nnzL_asymptotics_2d_nd": [
+    {"N": 8, "Lg": 14, "n": 196, "nnzL": 4326, "max_col": 39, "nnzL_over_nlog2n": 2.899},
+    {"N": 16, "Lg": 22, "n": 484, "nnzL": 15670, "max_col": 63, "nnzL_over_nlog2n": 3.630},
+    {"N": 32, "Lg": 38, "n": 1444, "nnzL": 67104, "max_col": 111, "nnzL_over_nlog2n": 4.428},
+    {"N": 64, "Lg": 70, "n": 4900, "nnzL": 323619, "max_col": 207, "nnzL_over_nlog2n": 5.388},
+    {"N": 96, "Lg": 102, "n": 10404, "nnzL": 826778, "max_col": 303, "nnzL_over_nlog2n": 5.955},
+    {"N": 128, "Lg": 134, "n": 17956, "nnzL": 1600635, "max_col": 399, "nnzL_over_nlog2n": 6.308}
+  ],
+  "mpmath_cert_check_N2": {
+    "lmin_dense": 0.108348264229,
+    "lmax_dense": 102.057139,
+    "gershgorin_shift_0.05": 2.670e-13,
+    "certified": true,
+    "lambda_lb": 1.179018e-2,
+    "d_exact_mpmath_50digits": 4.316247672633457,
+    "d_cert": 4.316247672664756,
+    "margin_d_cert_minus_exact": 3.130e-11
+  },
+  "exhaustive_binary_N2": {
+    "num_designs": 16,
+    "best_phys": 1.0,
+    "best_mask": "0000",
+    "val_vac": 1.0,
+    "val_full": 0.47203983294305535
+  },
+  "note_clarabel_merge_rss": "In the merge ablation on N=2 all 6 runs shared a single Python process (hence inherited 583 MB RSS baseline); isolated subprocess RSS for clique_graph+compact is 356.2 MB (bench_results.json)."
+}
