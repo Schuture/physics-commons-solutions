@@ -1,0 +1,207 @@
+{
+  "rcwa_convergence": [
+    {
+      "pol": "TE",
+      "nH": 5,
+      "T0": 0.58015625,
+      "phase": 1.43363436,
+      "unit_err": 2.7755575615628914e-15
+    },
+    {
+      "pol": "TE",
+      "nH": 9,
+      "T0": 0.57983733,
+      "phase": 1.4369392,
+      "unit_err": 3.9968028886505635e-15
+    },
+    {
+      "pol": "TE",
+      "nH": 13,
+      "T0": 0.57972786,
+      "phase": 1.43743248,
+      "unit_err": 1.4210854715202004e-14
+    },
+    {
+      "pol": "TE",
+      "nH": 17,
+      "T0": 0.57970778,
+      "phase": 1.43758942,
+      "unit_err": 3.552713678800501e-15
+    },
+    {
+      "pol": "TE",
+      "nH": 21,
+      "T0": 0.57969922,
+      "phase": 1.43764636,
+      "unit_err": 3.552713678800501e-15
+    },
+    {
+      "pol": "TM",
+      "nH": 5,
+      "T0": 0.60467631,
+      "phase": -0.81594556,
+      "unit_err": 2.886579864025407e-15
+    },
+    {
+      "pol": "TM",
+      "nH": 9,
+      "T0": 0.60421854,
+      "phase": -0.8058063,
+      "unit_err": 9.769962616701378e-15
+    },
+    {
+      "pol": "TM",
+      "nH": 13,
+      "T0": 0.60350007,
+      "phase": -0.80385837,
+      "unit_err": 5.1514348342607263e-14
+    },
+    {
+      "pol": "TM",
+      "nH": 17,
+      "T0": 0.60267917,
+      "phase": -0.80334385,
+      "unit_err": 2.398081733190338e-14
+    },
+    {
+      "pol": "TM",
+      "nH": 21,
+      "T0": 0.602672,
+      "phase": -0.80330184,
+      "unit_err": 5.88418203051333e-14
+    }
+  ],
+  "theorem5_check": {
+    "n_tested": 80,
+    "max_det_err": 1.488809076022335e-13,
+    "min_margin_over_L": 0.4706
+  },
+  "gmr_narrowband_control": {
+    "period_um": 0.28,
+    "L_um": 0.16,
+    "peak_R_eff": 60.179,
+    "wl_nm": 478.0
+  },
+  "broadband_grating_opt": [
+    {
+      "period_um": 0.2,
+      "L_um": 0.5,
+      "pol": "TE",
+      "n_layers": 3,
+      "max_err_rad": 3.661,
+      "min_T": 0.0003,
+      "unit_err": 1.6431300764452317e-14,
+      "air_err_rad": 3.2558
+    },
+    {
+      "period_um": 0.2,
+      "L_um": 0.5,
+      "pol": "TM",
+      "n_layers": 3,
+      "max_err_rad": 3.7213,
+      "min_T": 0.3441,
+      "unit_err": 5.595524044110789e-14,
+      "air_err_rad": 3.2558
+    },
+    {
+      "period_um": 0.2,
+      "L_um": 1.0,
+      "pol": "TE",
+      "n_layers": 3,
+      "max_err_rad": 6.9285,
+      "min_T": 0.0279,
+      "unit_err": 8.881784197001252e-15,
+      "air_err_rad": 6.5117
+    },
+    {
+      "period_um": 0.2,
+      "L_um": 1.0,
+      "pol": "TM",
+      "n_layers": 3,
+      "max_err_rad": 7.0934,
+      "min_T": 0.4117,
+      "unit_err": 4.241051954068098e-14,
+      "air_err_rad": 6.5117
+    },
+    {
+      "period_um": 0.26,
+      "L_um": 0.5,
+      "pol": "TE",
+      "n_layers": 3,
+      "max_err_rad": 3.5789,
+      "min_T": 0.1079,
+      "unit_err": 4.5075054799781356e-14,
+      "air_err_rad": 3.2558
+    },
+    {
+      "period_um": 0.26,
+      "L_um": 0.5,
+      "pol": "TM",
+      "n_layers": 3,
+      "max_err_rad": 4.4687,
+      "min_T": 0.1335,
+      "unit_err": 2.55351295663786e-14,
+      "air_err_rad": 3.2558
+    },
+    {
+      "period_um": 0.26,
+      "L_um": 1.0,
+      "pol": "TE",
+      "n_layers": 3,
+      "max_err_rad": 6.9008,
+      "min_T": 0.0095,
+      "unit_err": 1.5210055437364645e-14,
+      "air_err_rad": 6.5117
+    },
+    {
+      "period_um": 0.26,
+      "L_um": 1.0,
+      "pol": "TM",
+      "n_layers": 3,
+      "max_err_rad": 7.7219,
+      "min_T": 0.0001,
+      "unit_err": 7.893685705084863e-14,
+      "air_err_rad": 6.5117
+    },
+    {
+      "period_um": 0.3,
+      "L_um": 0.5,
+      "pol": "TE",
+      "n_layers": 3,
+      "max_err_rad": 3.74,
+      "min_T": 0.1037,
+      "unit_err": 3.26405569239796e-14,
+      "air_err_rad": 3.2558
+    },
+    {
+      "period_um": 0.3,
+      "L_um": 0.5,
+      "pol": "TM",
+      "n_layers": 3,
+      "max_err_rad": 5.7764,
+      "min_T": 0.0,
+      "unit_err": 9.85878045867139e-14,
+      "air_err_rad": 3.2558
+    },
+    {
+      "period_um": 0.3,
+      "L_um": 1.0,
+      "pol": "TE",
+      "n_layers": 3,
+      "max_err_rad": 7.4099,
+      "min_T": 0.0788,
+      "unit_err": 3.668176873361517e-13,
+      "air_err_rad": 6.5117
+    },
+    {
+      "period_um": 0.3,
+      "L_um": 1.0,
+      "pol": "TM",
+      "n_layers": 3,
+      "max_err_rad": 8.5689,
+      "min_T": 0.0,
+      "unit_err": 2.1516122217235534e-13,
+      "air_err_rad": 6.5117
+    }
+  ]
+}

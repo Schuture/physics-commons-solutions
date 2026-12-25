@@ -1,0 +1,47 @@
+{
+  "emt_40per_TE": {
+    "L_um": 2.0,
+    "f": 0.25,
+    "period_nm": 50,
+    "R_eff": 0.6483,
+    "max_err_rad": 0.1511,
+    "T_min": 0.7241,
+    "T_avg": 0.8979
+  },
+  "emt_40per_TM": {
+    "L_um": 2.0,
+    "f": 0.25,
+    "period_nm": 50,
+    "R_eff": 1.2392,
+    "max_err_rad": 0.2225,
+    "T_min": 0.7521,
+    "T_avg": 0.9028
+  },
+  "narrowband_dbr_fp_te": {
+    "L_um": 0.902,
+    "wl_nm": 550.0,
+    "fwhm_nm": 8.65,
+    "NA": 0.05,
+    "R_eff": 4.22,
+    "max_err_rad": 0.0,
+    "T_min": 0.9972
+  },
+  "emt_sio2_40per_TE": {
+    "L_um": 2.0,
+    "f": 0.25,
+    "R_eff": 0.5561,
+    "T_min": 0.6708
+  },
+  "emt_sio2_40per_TM": {
+    "L_um": 2.0,
+    "f": 0.25,
+    "R_eff": 0.7043,
+    "T_min": 0.6869
+  },
+  "rutile_430_700": {
+    "n_o_430": 2.8717,
+    "n_e_430": 3.2402,
+    "n_o_400_extrap": 2.996,
+    "n_e_400_extrap": 3.4037
+  }
+}

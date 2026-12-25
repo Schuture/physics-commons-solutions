@@ -1,0 +1,100 @@
+=== 1. Exact Theorem Verification (Wigner-Smith, Theorems 1-3) ===
+  wigner_smith_max_err_k0: 2.172e-08
+  wigner_smith_max_err_kp: 4.352e-09
+  max_unitarity_err: 1.332e-15
+  ws_min_ratio_margin_above_nmin2_cot: 2.438e+00
+  theorem1_min_dphi_dkpar_hyperbola: 1.139e-03
+  theorem2_min_margin_above_boundary_bound: 5.665e-02
+  theorem3_max_phi_minus_hi: -3.640e-01
+  theorem3_max_lo_minus_phi: -1.664e-04
+  theorem3_prufer_sandwich_max_viol: -2.909e-04
+  dispersive_aTiO2_SiO2_th1_min_deriv: 2.186e-02
+  dispersive_aTiO2_SiO2_th2_min_margin: 1.186e-01
+
+=== 2. Asymptotic R_max Table (Class A, [400, 700] nm, NA=0.3) ===
+Low/High                      nL700  nH400    eta  R_exact  R_simp    Sh_c  Sh_heu normD
+Air/MgF2_o                    1.000  1.384   0.92    1.896   1.896    4.95    1.48  True
+Air/SiO2                      1.000  1.470   1.16    2.097   2.097    5.38    1.61  True
+Air/Al2O3_o                   1.000  1.786   2.19    2.835   2.835    7.20    2.16  True
+Air/HfO2                      1.000  1.937   2.75    3.186   3.186    8.19    2.46  True
+Air/Si3N4                     1.000  2.100   3.41    3.568   3.568    9.35    2.81  True
+Air/Ta2O5_Cheikh              1.000  2.264   4.12    3.949   3.949   10.61    3.18  True
+Air/ZnS                       1.000  2.554   5.52    4.626   4.626   13.08    3.92  True
+Air/Diamond                   1.000  2.464   5.07    4.416   4.416   12.28    3.68  True
+Air/a_TiO2_Jolivet            1.000  2.657   6.06    4.866   4.866   14.02    4.21  True
+Air/TiO2_Siefke               1.000  2.681   6.19    4.923   4.923   14.25    4.28  True
+Air/4H_SiC_o                  1.000  2.765   6.64    5.118   5.118   15.05    4.52  True
+Air/anatase_TiO2_Jolivet      1.000  2.773   6.69    5.138   5.138   15.14    4.54  True
+Air/4H_SiC_e                  1.000  2.835   7.04    5.282   5.282   15.75    4.73  True
+Air/TiO2_rutile_o             1.000  2.996   7.98    5.657   5.657   17.40    5.22  True
+Air/TiO2_rutile_e             1.000  3.404  10.59    6.609   6.609   22.01    6.60  True
+MgF2_o/a_TiO2_Jolivet         1.376  2.657   5.16    2.267   2.279   12.44    3.73  True
+SiO2/Si3N4                    1.455  2.100   2.29    1.367   1.381    7.38    2.21  True
+SiO2/Ta2O5_Cheikh             1.455  2.264   3.01    1.544   1.558    8.64    2.59  True
+SiO2/Diamond                  1.455  2.464   3.95    1.760   1.776   10.31    3.09  True
+SiO2/a_TiO2_Jolivet           1.455  2.657   4.94    1.967   1.986   12.05    3.61  True
+SiO2/anatase_TiO2_Jolivet     1.455  2.773   5.57    2.093   2.113   13.17    3.95  True
+SiO2/TiO2_rutile_e            1.455  3.404   9.47    2.772   2.799   20.04    6.01  True
+
+Critical n_H(400 nm) to evade R=10 bound:
+  Theorem 4 (air gaps, exact): n_H >= 4.8571
+  Theorem 4 (SiO2 low, simple): n_H >= 10.0224
+  Shastri 2022 heur (vgx=c*sin, air): n_H >= 4.2433 (eta >= 17.006)
+
+=== 3. Exact Finite-L Upper Bounds L_max(um) & Empty-Air Threshold L_air(um) ===
+  Air /a_TiO2_Jolivet       anch=True  tol=pi/10         T>=0.5: L_air=0.048 um, L_max_chain=0.123 um (12 hops)
+  Air /a_TiO2_Jolivet       anch=True  tol=pi/5 (lam/10) T>=0.5: L_air=0.096 um, L_max_chain=0.232 um (12 hops)
+  Air /a_TiO2_Jolivet       anch=True  tol=pi/4          T>=0.5: L_air=0.121 um, L_max_chain=0.286 um (12 hops)
+  Air /a_TiO2_Jolivet       anch=True  tol=pi/2 (lam/4)  T>=0.5: L_air=0.241 um, L_max_chain=0.559 um (12 hops)
+  Air /a_TiO2_Jolivet       anch=False tol=pi/10         T>=0.5: L_air=0.096 um, L_max_chain=0.232 um (12 hops)
+  Air /a_TiO2_Jolivet       anch=False tol=pi/5 (lam/10) T>=0.5: L_air=0.193 um, L_max_chain=0.450 um (12 hops)
+  Air /a_TiO2_Jolivet       anch=False tol=pi/4          T>=0.5: L_air=0.241 um, L_max_chain=0.559 um (12 hops)
+  Air /a_TiO2_Jolivet       anch=False tol=pi/2 (lam/4)  T>=0.5: L_air=0.482 um, L_max_chain=1.104 um (12 hops)
+  Air /anatase_TiO2_Jolivet anch=True  tol=pi/10         T>=0.5: L_air=0.048 um, L_max_chain=0.130 um (12 hops)
+  Air /anatase_TiO2_Jolivet anch=True  tol=pi/5 (lam/10) T>=0.5: L_air=0.096 um, L_max_chain=0.245 um (12 hops)
+  Air /anatase_TiO2_Jolivet anch=True  tol=pi/4          T>=0.5: L_air=0.121 um, L_max_chain=0.303 um (12 hops)
+  Air /anatase_TiO2_Jolivet anch=True  tol=pi/2 (lam/4)  T>=0.5: L_air=0.241 um, L_max_chain=0.591 um (12 hops)
+  Air /anatase_TiO2_Jolivet anch=False tol=pi/10         T>=0.5: L_air=0.096 um, L_max_chain=0.245 um (12 hops)
+  Air /anatase_TiO2_Jolivet anch=False tol=pi/5 (lam/10) T>=0.5: L_air=0.193 um, L_max_chain=0.476 um (12 hops)
+  Air /anatase_TiO2_Jolivet anch=False tol=pi/4          T>=0.5: L_air=0.241 um, L_max_chain=0.591 um (12 hops)
+  Air /anatase_TiO2_Jolivet anch=False tol=pi/2 (lam/4)  T>=0.5: L_air=0.482 um, L_max_chain=1.167 um (12 hops)
+  Air /TiO2_rutile_e        anch=True  tol=pi/10         T>=0.5: L_air=0.048 um, L_max_chain=0.190 um (12 hops)
+  Air /TiO2_rutile_e        anch=True  tol=pi/5 (lam/10) T>=0.5: L_air=0.096 um, L_max_chain=0.356 um (12 hops)
+  Air /TiO2_rutile_e        anch=True  tol=pi/4          T>=0.5: L_air=0.121 um, L_max_chain=0.438 um (12 hops)
+  Air /TiO2_rutile_e        anch=True  tol=pi/2 (lam/4)  T>=0.5: L_air=0.241 um, L_max_chain=0.851 um (12 hops)
+  Air /TiO2_rutile_e        anch=False tol=pi/10         T>=0.5: L_air=0.096 um, L_max_chain=0.356 um (12 hops)
+  Air /TiO2_rutile_e        anch=False tol=pi/5 (lam/10) T>=0.5: L_air=0.193 um, L_max_chain=0.686 um (12 hops)
+  Air /TiO2_rutile_e        anch=False tol=pi/4          T>=0.5: L_air=0.241 um, L_max_chain=0.851 um (12 hops)
+  Air /TiO2_rutile_e        anch=False tol=pi/2 (lam/4)  T>=0.5: L_air=0.482 um, L_max_chain=1.677 um (12 hops)
+  SiO2/a_TiO2_Jolivet       anch=True  tol=pi/10         T>=0.5: L_air=0.048 um, L_max_chain=0.080 um (26 hops)
+  SiO2/a_TiO2_Jolivet       anch=True  tol=pi/5 (lam/10) T>=0.5: L_air=0.096 um, L_max_chain=0.149 um (26 hops)
+  SiO2/a_TiO2_Jolivet       anch=True  tol=pi/4          T>=0.5: L_air=0.121 um, L_max_chain=0.184 um (26 hops)
+  SiO2/a_TiO2_Jolivet       anch=True  tol=pi/2 (lam/4)  T>=0.5: L_air=0.241 um, L_max_chain=0.359 um (26 hops)
+  SiO2/a_TiO2_Jolivet       anch=False tol=pi/10         T>=0.5: L_air=0.096 um, L_max_chain=0.149 um (26 hops)
+  SiO2/a_TiO2_Jolivet       anch=False tol=pi/5 (lam/10) T>=0.5: L_air=0.193 um, L_max_chain=0.289 um (26 hops)
+  SiO2/a_TiO2_Jolivet       anch=False tol=pi/4          T>=0.5: L_air=0.241 um, L_max_chain=0.359 um (26 hops)
+  SiO2/a_TiO2_Jolivet       anch=False tol=pi/2 (lam/4)  T>=0.5: L_air=0.482 um, L_max_chain=0.708 um (26 hops)
+
+=== 4. LP Cross-Check & Mesh Convergence on L_max ===
+  Air /a_TiO2_Jolivet  anch=True : Nk=60 -> 0.5869, Nk=120 -> 0.5852, Nk=240 -> 0.5674 um
+  Air /a_TiO2_Jolivet  anch=False: Nk=60 -> 1.1595, Nk=120 -> 1.1595, Nk=240 -> 1.1595 um
+  SiO2/a_TiO2_Jolivet  anch=True : Nk=60 -> 0.3766, Nk=120 -> 0.3766, Nk=240 -> 0.3693 um
+
+=== 5. Kronig-Penney Max Passband Group Index on [400, 700] nm ===
+  a-TiO2/air (const nH=2.657): max_ng = 2.8972, params = {'f_high': 0.665, 'period_um': 0.077, 'band_index': 0, 'max_abs_half_tr': 0.99711}
+  a-TiO2/SiO2 (nL=1.455, nH=2.657): max_ng = 2.8250, params = {'f_high': 0.83, 'period_um': 0.1517, 'band_index': 1, 'max_abs_half_tr': 0.99395}
+  anatase-TiO2/air (nH=2.773): max_ng = 3.0613, params = {'f_high': 0.53, 'period_um': 0.077, 'band_index': 0, 'max_abs_half_tr': 0.99828}
+
+=== 6. GaP Loss Control & Class B Bounds ===
+  GaP at 400 nm: n=4.195, k=0.275, alpha=8.63 um^-1, single-pass T=0.5 at L=80.3 nm
+  Class B (R=10, NA=0.3, T>=0.5): c*tau_g/L >= 3.145 (air voids), 4.577 (SiO2 matrix)
+  Class B (R=10, NA=0.3, T>=0.8): c*tau_g/L >= 3.202 (air voids), 4.659 (SiO2 matrix)
+  Class B (R=10, NA=0.3, T>=0.9): c*tau_g/L >= 3.245 (air voids), 4.722 (SiO2 matrix)
+  Class B (R=10, NA=0.3, T>=1.0): c*tau_g/L >= 3.300 (air voids), 4.802 (SiO2 matrix)
+  Class B Einstein causality on-axis: c*tau_0/L >= 2.8172 (at R=10, NA=0.3); max_a < 307.7 nm
+  Deeply subwavelength homogenization limit: a << 150.6 nm (a-TiO2)
+  Siefke a-TiO2 max k=0.00065 at 400.0 nm => T=0.5 bulk thickness = 33.9 um
+  KK in-band loss cap (n=2.5, T>=0.5, 550 nm): eps'' <= 0.01517 at L=10 um, 0.00152 at L=100 um
+  TM subwavelength EMT optimum (a-TiO2/air at 550 nm): f=0.267, n_o=1.5279, n_e=1.1341, R_eff=1.188
+
+Saved theorems_and_bounds_results.json

@@ -1,0 +1,1152 @@
+{
+  "verification": {
+    "wigner_smith_max_err_k0": 2.1723689513919453e-08,
+    "wigner_smith_max_err_kp": 4.352405186258679e-09,
+    "max_unitarity_err": 1.3322676295501878e-15,
+    "ws_min_ratio_margin_above_nmin2_cot": 2.4381867164977225,
+    "theorem1_min_dphi_dkpar_hyperbola": 0.0011391929290392696,
+    "theorem2_min_margin_above_boundary_bound": 0.05664843221122584,
+    "theorem3_max_phi_minus_hi": -0.3640339065604957,
+    "theorem3_max_lo_minus_phi": -0.00016640267493623132,
+    "theorem3_prufer_sandwich_max_viol": -0.00029094415681774066,
+    "dispersive_aTiO2_SiO2_th1_min_deriv": 0.02185502504436943,
+    "dispersive_aTiO2_SiO2_th2_min_margin": 0.11859750887435407
+  },
+  "asymptotic_table": [
+    {
+      "mat_low": "Air",
+      "mat_high": "MgF2_o",
+      "nL_700": 1.0,
+      "nL_400": 1.0,
+      "nH_700": 1.3761,
+      "nH_400": 1.3839,
+      "eta_max": 0.9151,
+      "normal_dispersion": true,
+      "max_k_high": 0.0,
+      "max_k_low": 0.0,
+      "n_hops": 12,
+      "R_max_exact_chain": 1.8957,
+      "R_max_simple_closed": 1.8957,
+      "R_shastri2022_loose_vgx_c": 4.9477,
+      "R_shastri2022_heuristic_vgx_csin": 1.4843
+    },
+    {
+      "mat_low": "Air",
+      "mat_high": "SiO2",
+      "nL_700": 1.0,
+      "nL_400": 1.0,
+      "nH_700": 1.4553,
+      "nH_400": 1.4701,
+      "eta_max": 1.1612,
+      "normal_dispersion": true,
+      "max_k_high": 0.0,
+      "max_k_low": 0.0,
+      "n_hops": 12,
+      "R_max_exact_chain": 2.0969,
+      "R_max_simple_closed": 2.0969,
+      "R_shastri2022_loose_vgx_c": 5.3819,
+      "R_shastri2022_heuristic_vgx_csin": 1.6146
+    },
+    {
+      "mat_low": "Air",
+      "mat_high": "Al2O3_o",
+      "nL_700": 1.0,
+      "nL_400": 1.0,
+      "nH_700": 1.7632,
+      "nH_400": 1.7865,
+      "eta_max": 2.1917,
+      "normal_dispersion": true,
+      "max_k_high": 0.0,
+      "max_k_low": 0.0,
+      "n_hops": 12,
+      "R_max_exact_chain": 2.8352,
+      "R_max_simple_closed": 2.8352,
+      "R_shastri2022_loose_vgx_c": 7.1997,
+      "R_shastri2022_heuristic_vgx_csin": 2.1599
+    },
+    {
+      "mat_low": "Air",
+      "mat_high": "HfO2",
+      "nL_700": 1.0,
+      "nL_400": 1.0,
+      "nH_700": 1.8902,
+      "nH_400": 1.9369,
+      "eta_max": 2.7516,
+      "normal_dispersion": true,
+      "max_k_high": 0.0,
+      "max_k_low": 0.0,
+      "n_hops": 12,
+      "R_max_exact_chain": 3.1861,
+      "R_max_simple_closed": 3.1861,
+      "R_shastri2022_loose_vgx_c": 8.1875,
+      "R_shastri2022_heuristic_vgx_csin": 2.4563
+    },
+    {
+      "mat_low": "Air",
+      "mat_high": "Si3N4",
+      "nL_700": 1.0,
+      "nL_400": 1.0,
+      "nH_700": 2.0321,
+      "nH_400": 2.1004,
+      "eta_max": 3.4118,
+      "normal_dispersion": true,
+      "max_k_high": 0.0,
+      "max_k_low": 0.0,
+      "n_hops": 12,
+      "R_max_exact_chain": 3.5676,
+      "R_max_simple_closed": 3.5676,
+      "R_shastri2022_loose_vgx_c": 9.3521,
+      "R_shastri2022_heuristic_vgx_csin": 2.8056
+    },
+    {
+      "mat_low": "Air",
+      "mat_high": "Ta2O5_Cheikh",
+      "nL_700": 1.0,
+      "nL_400": 1.0,
+      "nH_700": 2.1372,
+      "nH_400": 2.2637,
+      "eta_max": 4.1242,
+      "normal_dispersion": true,
+      "max_k_high": 0.0,
+      "max_k_low": 0.0,
+      "n_hops": 12,
+      "R_max_exact_chain": 3.9486,
+      "R_max_simple_closed": 3.9486,
+      "R_shastri2022_loose_vgx_c": 10.6089,
+      "R_shastri2022_heuristic_vgx_csin": 3.1827
+    },
+    {
+      "mat_low": "Air",
+      "mat_high": "ZnS",
+      "nL_700": 1.0,
+      "nL_400": 1.0,
+      "nH_700": 2.3318,
+      "nH_400": 2.5541,
+      "eta_max": 5.5232,
+      "normal_dispersion": true,
+      "max_k_high": 0.0,
+      "max_k_low": 0.0,
+      "n_hops": 12,
+      "R_max_exact_chain": 4.6261,
+      "R_max_simple_closed": 4.6261,
+      "R_shastri2022_loose_vgx_c": 13.077,
+      "R_shastri2022_heuristic_vgx_csin": 3.9231
+    },
+    {
+      "mat_low": "Air",
+      "mat_high": "Diamond",
+      "nL_700": 1.0,
+      "nL_400": 1.0,
+      "nH_700": 2.4062,
+      "nH_400": 2.4641,
+      "eta_max": 5.0719,
+      "normal_dispersion": true,
+      "max_k_high": 0.0,
+      "max_k_low": 0.0,
+      "n_hops": 12,
+      "R_max_exact_chain": 4.4163,
+      "R_max_simple_closed": 4.4163,
+      "R_shastri2022_loose_vgx_c": 12.2808,
+      "R_shastri2022_heuristic_vgx_csin": 3.6843
+    },
+    {
+      "mat_low": "Air",
+      "mat_high": "a_TiO2_Jolivet",
+      "nL_700": 1.0,
+      "nL_400": 1.0,
+      "nH_700": 2.3901,
+      "nH_400": 2.6567,
+      "eta_max": 6.058,
+      "normal_dispersion": true,
+      "max_k_high": 0.0,
+      "max_k_low": 0.0,
+      "n_hops": 12,
+      "R_max_exact_chain": 4.8656,
+      "R_max_simple_closed": 4.8656,
+      "R_shastri2022_loose_vgx_c": 14.0205,
+      "R_shastri2022_heuristic_vgx_csin": 4.2061
+    },
+    {
+      "mat_low": "Air",
+      "mat_high": "TiO2_Siefke",
+      "nL_700": 1.0,
+      "nL_400": 1.0,
+      "nH_700": 2.3653,
+      "nH_400": 2.6811,
+      "eta_max": 6.1884,
+      "normal_dispersion": true,
+      "max_k_high": 0.0006511824661719776,
+      "max_k_low": 0.0,
+      "n_hops": 12,
+      "R_max_exact_chain": 4.9226,
+      "R_max_simple_closed": 4.9226,
+      "R_shastri2022_loose_vgx_c": 14.2504,
+      "R_shastri2022_heuristic_vgx_csin": 4.2751
+    },
+    {
+      "mat_low": "Air",
+      "mat_high": "4H_SiC_o",
+      "nL_700": 1.0,
+      "nL_400": 1.0,
+      "nH_700": 2.6189,
+      "nH_400": 2.7647,
+      "eta_max": 6.6437,
+      "normal_dispersion": true,
+      "max_k_high": 0.0,
+      "max_k_low": 0.0,
+      "n_hops": 12,
+      "R_max_exact_chain": 5.1177,
+      "R_max_simple_closed": 5.1177,
+      "R_shastri2022_loose_vgx_c": 15.0536,
+      "R_shastri2022_heuristic_vgx_csin": 4.5161
+    },
+    {
+      "mat_low": "Air",
+      "mat_high": "anatase_TiO2_Jolivet",
+      "nL_700": 1.0,
+      "nL_400": 1.0,
+      "nH_700": 2.4468,
+      "nH_400": 2.7733,
+      "eta_max": 6.691,
+      "normal_dispersion": true,
+      "max_k_high": 0.0,
+      "max_k_low": 0.0,
+      "n_hops": 12,
+      "R_max_exact_chain": 5.1376,
+      "R_max_simple_closed": 5.1376,
+      "R_shastri2022_loose_vgx_c": 15.1372,
+      "R_shastri2022_heuristic_vgx_csin": 4.5411
+    },
+    {
+      "mat_low": "Air",
+      "mat_high": "4H_SiC_e",
+      "nL_700": 1.0,
+      "nL_400": 1.0,
+      "nH_700": 2.6694,
+      "nH_400": 2.8354,
+      "eta_max": 7.0393,
+      "normal_dispersion": true,
+      "max_k_high": 0.0,
+      "max_k_low": 0.0,
+      "n_hops": 12,
+      "R_max_exact_chain": 5.2825,
+      "R_max_simple_closed": 5.2825,
+      "R_shastri2022_loose_vgx_c": 15.7516,
+      "R_shastri2022_heuristic_vgx_csin": 4.7255
+    },
+    {
+      "mat_low": "Air",
+      "mat_high": "TiO2_rutile_o",
+      "nL_700": 1.0,
+      "nL_400": 1.0,
+      "nH_700": 2.5512,
+      "nH_400": 2.996,
+      "eta_max": 7.9757,
+      "normal_dispersion": true,
+      "max_k_high": 0.0,
+      "max_k_low": 0.0,
+      "n_hops": 12,
+      "R_max_exact_chain": 5.6572,
+      "R_max_simple_closed": 5.6572,
+      "R_shastri2022_loose_vgx_c": 17.4035,
+      "R_shastri2022_heuristic_vgx_csin": 5.2211
+    },
+    {
+      "mat_low": "Air",
+      "mat_high": "TiO2_rutile_e",
+      "nL_700": 1.0,
+      "nL_400": 1.0,
+      "nH_700": 2.8312,
+      "nH_400": 3.4037,
+      "eta_max": 10.5854,
+      "normal_dispersion": true,
+      "max_k_high": 0.0,
+      "max_k_low": 0.0,
+      "n_hops": 12,
+      "R_max_exact_chain": 6.6087,
+      "R_max_simple_closed": 6.6087,
+      "R_shastri2022_loose_vgx_c": 22.0073,
+      "R_shastri2022_heuristic_vgx_csin": 6.6022
+    },
+    {
+      "mat_low": "MgF2_o",
+      "mat_high": "a_TiO2_Jolivet",
+      "nL_700": 1.3761,
+      "nL_400": 1.3839,
+      "nH_700": 2.3901,
+      "nH_400": 2.6567,
+      "eta_max": 5.1644,
+      "normal_dispersion": true,
+      "max_k_high": 0.0,
+      "max_k_low": 0.0,
+      "n_hops": 24,
+      "R_max_exact_chain": 2.2671,
+      "R_max_simple_closed": 2.279,
+      "R_shastri2022_loose_vgx_c": 12.444,
+      "R_shastri2022_heuristic_vgx_csin": 3.7332
+    },
+    {
+      "mat_low": "SiO2",
+      "mat_high": "Si3N4",
+      "nL_700": 1.4553,
+      "nL_400": 1.4701,
+      "nH_700": 2.0321,
+      "nH_400": 2.1004,
+      "eta_max": 2.2939,
+      "normal_dispersion": true,
+      "max_k_high": 0.0,
+      "max_k_low": 0.0,
+      "n_hops": 26,
+      "R_max_exact_chain": 1.3675,
+      "R_max_simple_closed": 1.3805,
+      "R_shastri2022_loose_vgx_c": 7.3801,
+      "R_shastri2022_heuristic_vgx_csin": 2.214
+    },
+    {
+      "mat_low": "SiO2",
+      "mat_high": "Ta2O5_Cheikh",
+      "nL_700": 1.4553,
+      "nL_400": 1.4701,
+      "nH_700": 2.1372,
+      "nH_400": 2.2637,
+      "eta_max": 3.0063,
+      "normal_dispersion": true,
+      "max_k_high": 0.0,
+      "max_k_low": 0.0,
+      "n_hops": 26,
+      "R_max_exact_chain": 1.5435,
+      "R_max_simple_closed": 1.5582,
+      "R_shastri2022_loose_vgx_c": 8.6369,
+      "R_shastri2022_heuristic_vgx_csin": 2.5911
+    },
+    {
+      "mat_low": "SiO2",
+      "mat_high": "Diamond",
+      "nL_700": 1.4553,
+      "nL_400": 1.4701,
+      "nH_700": 2.4062,
+      "nH_400": 2.4641,
+      "eta_max": 3.954,
+      "normal_dispersion": true,
+      "max_k_high": 0.0,
+      "max_k_low": 0.0,
+      "n_hops": 26,
+      "R_max_exact_chain": 1.7595,
+      "R_max_simple_closed": 1.7763,
+      "R_shastri2022_loose_vgx_c": 10.3088,
+      "R_shastri2022_heuristic_vgx_csin": 3.0926
+    },
+    {
+      "mat_low": "SiO2",
+      "mat_high": "a_TiO2_Jolivet",
+      "nL_700": 1.4553,
+      "nL_400": 1.4701,
+      "nH_700": 2.3901,
+      "nH_400": 2.6567,
+      "eta_max": 4.9402,
+      "normal_dispersion": true,
+      "max_k_high": 0.0,
+      "max_k_low": 0.0,
+      "n_hops": 26,
+      "R_max_exact_chain": 1.967,
+      "R_max_simple_closed": 1.9858,
+      "R_shastri2022_loose_vgx_c": 12.0484,
+      "R_shastri2022_heuristic_vgx_csin": 3.6145
+    },
+    {
+      "mat_low": "SiO2",
+      "mat_high": "anatase_TiO2_Jolivet",
+      "nL_700": 1.4553,
+      "nL_400": 1.4701,
+      "nH_700": 2.4468,
+      "nH_400": 2.7733,
+      "eta_max": 5.5732,
+      "normal_dispersion": true,
+      "max_k_high": 0.0,
+      "max_k_low": 0.0,
+      "n_hops": 26,
+      "R_max_exact_chain": 2.0927,
+      "R_max_simple_closed": 2.1126,
+      "R_shastri2022_loose_vgx_c": 13.1651,
+      "R_shastri2022_heuristic_vgx_csin": 3.9495
+    },
+    {
+      "mat_low": "SiO2",
+      "mat_high": "TiO2_rutile_e",
+      "nL_700": 1.4553,
+      "nL_400": 1.4701,
+      "nH_700": 2.8312,
+      "nH_400": 3.4037,
+      "eta_max": 9.4675,
+      "normal_dispersion": true,
+      "max_k_high": 0.0,
+      "max_k_low": 0.0,
+      "n_hops": 26,
+      "R_max_exact_chain": 2.7722,
+      "R_max_simple_closed": 2.7986,
+      "R_shastri2022_loose_vgx_c": 20.0352,
+      "R_shastri2022_heuristic_vgx_csin": 6.0106
+    }
+  ],
+  "critical_nH_400": {
+    "theorem4_air_exact": 4.8571,
+    "theorem4_sio2_simple": 10.0224,
+    "shastri2022_heur_air": 4.2433
+  },
+  "finite_L_table": [
+    {
+      "low": "Air",
+      "high": "a_TiO2_Jolivet",
+      "anchored": true,
+      "tol_name": "pi/10",
+      "dphi_rad": 0.3142,
+      "T_min": 0.5,
+      "L_air_um": 0.0482,
+      "L_max_chain_um": 0.1227,
+      "n_hops": 12
+    },
+    {
+      "low": "Air",
+      "high": "a_TiO2_Jolivet",
+      "anchored": true,
+      "tol_name": "pi/5 (lam/10)",
+      "dphi_rad": 0.6283,
+      "T_min": 0.5,
+      "L_air_um": 0.0965,
+      "L_max_chain_um": 0.2317,
+      "n_hops": 12
+    },
+    {
+      "low": "Air",
+      "high": "a_TiO2_Jolivet",
+      "anchored": true,
+      "tol_name": "pi/4",
+      "dphi_rad": 0.7854,
+      "T_min": 0.5,
+      "L_air_um": 0.1206,
+      "L_max_chain_um": 0.2863,
+      "n_hops": 12
+    },
+    {
+      "low": "Air",
+      "high": "a_TiO2_Jolivet",
+      "anchored": true,
+      "tol_name": "pi/2 (lam/4)",
+      "dphi_rad": 1.5708,
+      "T_min": 0.5,
+      "L_air_um": 0.2412,
+      "L_max_chain_um": 0.5589,
+      "n_hops": 12
+    },
+    {
+      "low": "Air",
+      "high": "a_TiO2_Jolivet",
+      "anchored": false,
+      "tol_name": "pi/10",
+      "dphi_rad": 0.3142,
+      "T_min": 0.5,
+      "L_air_um": 0.0965,
+      "L_max_chain_um": 0.2317,
+      "n_hops": 12
+    },
+    {
+      "low": "Air",
+      "high": "a_TiO2_Jolivet",
+      "anchored": false,
+      "tol_name": "pi/5 (lam/10)",
+      "dphi_rad": 0.6283,
+      "T_min": 0.5,
+      "L_air_um": 0.193,
+      "L_max_chain_um": 0.4499,
+      "n_hops": 12
+    },
+    {
+      "low": "Air",
+      "high": "a_TiO2_Jolivet",
+      "anchored": false,
+      "tol_name": "pi/4",
+      "dphi_rad": 0.7854,
+      "T_min": 0.5,
+      "L_air_um": 0.2412,
+      "L_max_chain_um": 0.5589,
+      "n_hops": 12
+    },
+    {
+      "low": "Air",
+      "high": "a_TiO2_Jolivet",
+      "anchored": false,
+      "tol_name": "pi/2 (lam/4)",
+      "dphi_rad": 1.5708,
+      "T_min": 0.5,
+      "L_air_um": 0.4825,
+      "L_max_chain_um": 1.1043,
+      "n_hops": 12
+    },
+    {
+      "low": "Air",
+      "high": "anatase_TiO2_Jolivet",
+      "anchored": true,
+      "tol_name": "pi/10",
+      "dphi_rad": 0.3142,
+      "T_min": 0.5,
+      "L_air_um": 0.0482,
+      "L_max_chain_um": 0.1301,
+      "n_hops": 12
+    },
+    {
+      "low": "Air",
+      "high": "anatase_TiO2_Jolivet",
+      "anchored": true,
+      "tol_name": "pi/5 (lam/10)",
+      "dphi_rad": 0.6283,
+      "T_min": 0.5,
+      "L_air_um": 0.0965,
+      "L_max_chain_um": 0.2453,
+      "n_hops": 12
+    },
+    {
+      "low": "Air",
+      "high": "anatase_TiO2_Jolivet",
+      "anchored": true,
+      "tol_name": "pi/4",
+      "dphi_rad": 0.7854,
+      "T_min": 0.5,
+      "L_air_um": 0.1206,
+      "L_max_chain_um": 0.3029,
+      "n_hops": 12
+    },
+    {
+      "low": "Air",
+      "high": "anatase_TiO2_Jolivet",
+      "anchored": true,
+      "tol_name": "pi/2 (lam/4)",
+      "dphi_rad": 1.5708,
+      "T_min": 0.5,
+      "L_air_um": 0.2412,
+      "L_max_chain_um": 0.5908,
+      "n_hops": 12
+    },
+    {
+      "low": "Air",
+      "high": "anatase_TiO2_Jolivet",
+      "anchored": false,
+      "tol_name": "pi/10",
+      "dphi_rad": 0.3142,
+      "T_min": 0.5,
+      "L_air_um": 0.0965,
+      "L_max_chain_um": 0.2453,
+      "n_hops": 12
+    },
+    {
+      "low": "Air",
+      "high": "anatase_TiO2_Jolivet",
+      "anchored": false,
+      "tol_name": "pi/5 (lam/10)",
+      "dphi_rad": 0.6283,
+      "T_min": 0.5,
+      "L_air_um": 0.193,
+      "L_max_chain_um": 0.4756,
+      "n_hops": 12
+    },
+    {
+      "low": "Air",
+      "high": "anatase_TiO2_Jolivet",
+      "anchored": false,
+      "tol_name": "pi/4",
+      "dphi_rad": 0.7854,
+      "T_min": 0.5,
+      "L_air_um": 0.2412,
+      "L_max_chain_um": 0.5908,
+      "n_hops": 12
+    },
+    {
+      "low": "Air",
+      "high": "anatase_TiO2_Jolivet",
+      "anchored": false,
+      "tol_name": "pi/2 (lam/4)",
+      "dphi_rad": 1.5708,
+      "T_min": 0.5,
+      "L_air_um": 0.4825,
+      "L_max_chain_um": 1.1666,
+      "n_hops": 12
+    },
+    {
+      "low": "Air",
+      "high": "TiO2_rutile_e",
+      "anchored": true,
+      "tol_name": "pi/10",
+      "dphi_rad": 0.3142,
+      "T_min": 0.5,
+      "L_air_um": 0.0482,
+      "L_max_chain_um": 0.1904,
+      "n_hops": 12
+    },
+    {
+      "low": "Air",
+      "high": "TiO2_rutile_e",
+      "anchored": true,
+      "tol_name": "pi/5 (lam/10)",
+      "dphi_rad": 0.6283,
+      "T_min": 0.5,
+      "L_air_um": 0.0965,
+      "L_max_chain_um": 0.3555,
+      "n_hops": 12
+    },
+    {
+      "low": "Air",
+      "high": "TiO2_rutile_e",
+      "anchored": true,
+      "tol_name": "pi/4",
+      "dphi_rad": 0.7854,
+      "T_min": 0.5,
+      "L_air_um": 0.1206,
+      "L_max_chain_um": 0.4381,
+      "n_hops": 12
+    },
+    {
+      "low": "Air",
+      "high": "TiO2_rutile_e",
+      "anchored": true,
+      "tol_name": "pi/2 (lam/4)",
+      "dphi_rad": 1.5708,
+      "T_min": 0.5,
+      "L_air_um": 0.2412,
+      "L_max_chain_um": 0.8509,
+      "n_hops": 12
+    },
+    {
+      "low": "Air",
+      "high": "TiO2_rutile_e",
+      "anchored": false,
+      "tol_name": "pi/10",
+      "dphi_rad": 0.3142,
+      "T_min": 0.5,
+      "L_air_um": 0.0965,
+      "L_max_chain_um": 0.3555,
+      "n_hops": 12
+    },
+    {
+      "low": "Air",
+      "high": "TiO2_rutile_e",
+      "anchored": false,
+      "tol_name": "pi/5 (lam/10)",
+      "dphi_rad": 0.6283,
+      "T_min": 0.5,
+      "L_air_um": 0.193,
+      "L_max_chain_um": 0.6858,
+      "n_hops": 12
+    },
+    {
+      "low": "Air",
+      "high": "TiO2_rutile_e",
+      "anchored": false,
+      "tol_name": "pi/4",
+      "dphi_rad": 0.7854,
+      "T_min": 0.5,
+      "L_air_um": 0.2412,
+      "L_max_chain_um": 0.8509,
+      "n_hops": 12
+    },
+    {
+      "low": "Air",
+      "high": "TiO2_rutile_e",
+      "anchored": false,
+      "tol_name": "pi/2 (lam/4)",
+      "dphi_rad": 1.5708,
+      "T_min": 0.5,
+      "L_air_um": 0.4825,
+      "L_max_chain_um": 1.6766,
+      "n_hops": 12
+    },
+    {
+      "low": "SiO2",
+      "high": "a_TiO2_Jolivet",
+      "anchored": true,
+      "tol_name": "pi/10",
+      "dphi_rad": 0.3142,
+      "T_min": 0.5,
+      "L_air_um": 0.0482,
+      "L_max_chain_um": 0.0796,
+      "n_hops": 26
+    },
+    {
+      "low": "SiO2",
+      "high": "a_TiO2_Jolivet",
+      "anchored": true,
+      "tol_name": "pi/10",
+      "dphi_rad": 0.3142,
+      "T_min": 0.8,
+      "L_air_um": 0.0482,
+      "L_max_chain_um": 0.078,
+      "n_hops": 26
+    },
+    {
+      "low": "SiO2",
+      "high": "a_TiO2_Jolivet",
+      "anchored": true,
+      "tol_name": "pi/10",
+      "dphi_rad": 0.3142,
+      "T_min": 0.9,
+      "L_air_um": 0.0482,
+      "L_max_chain_um": 0.0773,
+      "n_hops": 26
+    },
+    {
+      "low": "SiO2",
+      "high": "a_TiO2_Jolivet",
+      "anchored": true,
+      "tol_name": "pi/5 (lam/10)",
+      "dphi_rad": 0.6283,
+      "T_min": 0.5,
+      "L_air_um": 0.0965,
+      "L_max_chain_um": 0.1494,
+      "n_hops": 26
+    },
+    {
+      "low": "SiO2",
+      "high": "a_TiO2_Jolivet",
+      "anchored": true,
+      "tol_name": "pi/5 (lam/10)",
+      "dphi_rad": 0.6283,
+      "T_min": 0.8,
+      "L_air_um": 0.0965,
+      "L_max_chain_um": 0.1478,
+      "n_hops": 26
+    },
+    {
+      "low": "SiO2",
+      "high": "a_TiO2_Jolivet",
+      "anchored": true,
+      "tol_name": "pi/5 (lam/10)",
+      "dphi_rad": 0.6283,
+      "T_min": 0.9,
+      "L_air_um": 0.0965,
+      "L_max_chain_um": 0.147,
+      "n_hops": 26
+    },
+    {
+      "low": "SiO2",
+      "high": "a_TiO2_Jolivet",
+      "anchored": true,
+      "tol_name": "pi/4",
+      "dphi_rad": 0.7854,
+      "T_min": 0.5,
+      "L_air_um": 0.1206,
+      "L_max_chain_um": 0.1842,
+      "n_hops": 26
+    },
+    {
+      "low": "SiO2",
+      "high": "a_TiO2_Jolivet",
+      "anchored": true,
+      "tol_name": "pi/4",
+      "dphi_rad": 0.7854,
+      "T_min": 0.8,
+      "L_air_um": 0.1206,
+      "L_max_chain_um": 0.1827,
+      "n_hops": 26
+    },
+    {
+      "low": "SiO2",
+      "high": "a_TiO2_Jolivet",
+      "anchored": true,
+      "tol_name": "pi/4",
+      "dphi_rad": 0.7854,
+      "T_min": 0.9,
+      "L_air_um": 0.1206,
+      "L_max_chain_um": 0.1819,
+      "n_hops": 26
+    },
+    {
+      "low": "SiO2",
+      "high": "a_TiO2_Jolivet",
+      "anchored": true,
+      "tol_name": "pi/2 (lam/4)",
+      "dphi_rad": 1.5708,
+      "T_min": 0.5,
+      "L_air_um": 0.2412,
+      "L_max_chain_um": 0.3587,
+      "n_hops": 26
+    },
+    {
+      "low": "SiO2",
+      "high": "a_TiO2_Jolivet",
+      "anchored": true,
+      "tol_name": "pi/2 (lam/4)",
+      "dphi_rad": 1.5708,
+      "T_min": 0.8,
+      "L_air_um": 0.2412,
+      "L_max_chain_um": 0.3571,
+      "n_hops": 26
+    },
+    {
+      "low": "SiO2",
+      "high": "a_TiO2_Jolivet",
+      "anchored": true,
+      "tol_name": "pi/2 (lam/4)",
+      "dphi_rad": 1.5708,
+      "T_min": 0.9,
+      "L_air_um": 0.2412,
+      "L_max_chain_um": 0.3563,
+      "n_hops": 26
+    },
+    {
+      "low": "SiO2",
+      "high": "a_TiO2_Jolivet",
+      "anchored": false,
+      "tol_name": "pi/10",
+      "dphi_rad": 0.3142,
+      "T_min": 0.5,
+      "L_air_um": 0.0965,
+      "L_max_chain_um": 0.1494,
+      "n_hops": 26
+    },
+    {
+      "low": "SiO2",
+      "high": "a_TiO2_Jolivet",
+      "anchored": false,
+      "tol_name": "pi/10",
+      "dphi_rad": 0.3142,
+      "T_min": 0.8,
+      "L_air_um": 0.0965,
+      "L_max_chain_um": 0.1478,
+      "n_hops": 26
+    },
+    {
+      "low": "SiO2",
+      "high": "a_TiO2_Jolivet",
+      "anchored": false,
+      "tol_name": "pi/10",
+      "dphi_rad": 0.3142,
+      "T_min": 0.9,
+      "L_air_um": 0.0965,
+      "L_max_chain_um": 0.147,
+      "n_hops": 26
+    },
+    {
+      "low": "SiO2",
+      "high": "a_TiO2_Jolivet",
+      "anchored": false,
+      "tol_name": "pi/5 (lam/10)",
+      "dphi_rad": 0.6283,
+      "T_min": 0.5,
+      "L_air_um": 0.193,
+      "L_max_chain_um": 0.2889,
+      "n_hops": 26
+    },
+    {
+      "low": "SiO2",
+      "high": "a_TiO2_Jolivet",
+      "anchored": false,
+      "tol_name": "pi/5 (lam/10)",
+      "dphi_rad": 0.6283,
+      "T_min": 0.8,
+      "L_air_um": 0.193,
+      "L_max_chain_um": 0.2873,
+      "n_hops": 26
+    },
+    {
+      "low": "SiO2",
+      "high": "a_TiO2_Jolivet",
+      "anchored": false,
+      "tol_name": "pi/5 (lam/10)",
+      "dphi_rad": 0.6283,
+      "T_min": 0.9,
+      "L_air_um": 0.193,
+      "L_max_chain_um": 0.2866,
+      "n_hops": 26
+    },
+    {
+      "low": "SiO2",
+      "high": "a_TiO2_Jolivet",
+      "anchored": false,
+      "tol_name": "pi/4",
+      "dphi_rad": 0.7854,
+      "T_min": 0.5,
+      "L_air_um": 0.2412,
+      "L_max_chain_um": 0.3587,
+      "n_hops": 26
+    },
+    {
+      "low": "SiO2",
+      "high": "a_TiO2_Jolivet",
+      "anchored": false,
+      "tol_name": "pi/4",
+      "dphi_rad": 0.7854,
+      "T_min": 0.8,
+      "L_air_um": 0.2412,
+      "L_max_chain_um": 0.3571,
+      "n_hops": 26
+    },
+    {
+      "low": "SiO2",
+      "high": "a_TiO2_Jolivet",
+      "anchored": false,
+      "tol_name": "pi/4",
+      "dphi_rad": 0.7854,
+      "T_min": 0.9,
+      "L_air_um": 0.2412,
+      "L_max_chain_um": 0.3563,
+      "n_hops": 26
+    },
+    {
+      "low": "SiO2",
+      "high": "a_TiO2_Jolivet",
+      "anchored": false,
+      "tol_name": "pi/2 (lam/4)",
+      "dphi_rad": 1.5708,
+      "T_min": 0.5,
+      "L_air_um": 0.4825,
+      "L_max_chain_um": 0.7075,
+      "n_hops": 26
+    },
+    {
+      "low": "SiO2",
+      "high": "a_TiO2_Jolivet",
+      "anchored": false,
+      "tol_name": "pi/2 (lam/4)",
+      "dphi_rad": 1.5708,
+      "T_min": 0.8,
+      "L_air_um": 0.4825,
+      "L_max_chain_um": 0.706,
+      "n_hops": 26
+    },
+    {
+      "low": "SiO2",
+      "high": "a_TiO2_Jolivet",
+      "anchored": false,
+      "tol_name": "pi/2 (lam/4)",
+      "dphi_rad": 1.5708,
+      "T_min": 0.9,
+      "L_air_um": 0.4825,
+      "L_max_chain_um": 0.7052,
+      "n_hops": 26
+    }
+  ],
+  "lp_convergence": [
+    {
+      "low": "Air",
+      "high": "a_TiO2_Jolivet",
+      "anchored": true,
+      "dphi": "pi/2",
+      "T_min": 0.5,
+      "Nk_60": 0.5869,
+      "Nk_120": 0.5852,
+      "Nk_240": 0.5674
+    },
+    {
+      "low": "Air",
+      "high": "a_TiO2_Jolivet",
+      "anchored": false,
+      "dphi": "pi/2",
+      "T_min": 0.5,
+      "Nk_60": 1.1595,
+      "Nk_120": 1.1595,
+      "Nk_240": 1.1595
+    },
+    {
+      "low": "SiO2",
+      "high": "a_TiO2_Jolivet",
+      "anchored": true,
+      "dphi": "pi/2",
+      "T_min": 0.5,
+      "Nk_60": 0.3766,
+      "Nk_120": 0.3766,
+      "Nk_240": 0.3693
+    }
+  ],
+  "kronig_penney_max_ng": {
+    "a-TiO2/air (const nH=2.657)": {
+      "max_ng": 2.8972,
+      "params": {
+        "f_high": 0.665,
+        "period_um": 0.077,
+        "band_index": 0,
+        "max_abs_half_tr": 0.99711
+      }
+    },
+    "a-TiO2/SiO2 (nL=1.455, nH=2.657)": {
+      "max_ng": 2.825,
+      "params": {
+        "f_high": 0.83,
+        "period_um": 0.1517,
+        "band_index": 1,
+        "max_abs_half_tr": 0.99395
+      }
+    },
+    "anatase-TiO2/air (nH=2.773)": {
+      "max_ng": 3.0613,
+      "params": {
+        "f_high": 0.53,
+        "period_um": 0.077,
+        "band_index": 0,
+        "max_abs_half_tr": 0.99828
+      }
+    }
+  },
+  "classB_bounds": {
+    "einstein_c_tau0_over_L": 2.8172,
+    "max_period_nm": 307.69,
+    "homog_scale_nm": 150.56,
+    "ws_bounds": {
+      "Tmin_0.5": {
+        "ws_air_c_tau_over_L": 3.1449,
+        "ws_sio2_c_tau_over_L": 4.5767
+      },
+      "Tmin_0.8": {
+        "ws_air_c_tau_over_L": 3.2016,
+        "ws_sio2_c_tau_over_L": 4.6592
+      },
+      "Tmin_0.9": {
+        "ws_air_c_tau_over_L": 3.245,
+        "ws_sio2_c_tau_over_L": 4.7224
+      },
+      "Tmin_1.0": {
+        "ws_air_c_tau_over_L": 3.3,
+        "ws_sio2_c_tau_over_L": 4.8025
+      }
+    }
+  },
+  "loss_checks": {
+    "GaP_L_T50_400nm_nm": 80.34,
+    "GaP_alpha_400_inv_um": 8.627,
+    "Siefke_aTiO2_max_k": 0.000651,
+    "kk_eps_pp_caps": {
+      "L_1.0um": {
+        "eps_pp_max_T50_n2p5": 0.15169
+      },
+      "L_5.0um": {
+        "eps_pp_max_T50_n2p5": 0.03034
+      },
+      "L_10.0um": {
+        "eps_pp_max_T50_n2p5": 0.01517
+      },
+      "L_50.0um": {
+        "eps_pp_max_T50_n2p5": 0.00303
+      },
+      "L_100.0um": {
+        "eps_pp_max_T50_n2p5": 0.00152
+      }
+    }
+  },
+  "R_vs_NA": [
+    {
+      "NA": 0.05,
+      "air_aTiO2_exact": 4.8656,
+      "sio2_aTiO2_exact": 1.9913,
+      "air_aTiO2_shastri_loose": 84.1228,
+      "air_aTiO2_shastri_heur": 4.2061
+    },
+    {
+      "NA": 0.1,
+      "air_aTiO2_exact": 4.8656,
+      "sio2_aTiO2_exact": 1.9893,
+      "air_aTiO2_shastri_loose": 42.0614,
+      "air_aTiO2_shastri_heur": 4.2061
+    },
+    {
+      "NA": 0.15,
+      "air_aTiO2_exact": 4.8656,
+      "sio2_aTiO2_exact": 1.986,
+      "air_aTiO2_shastri_loose": 28.0409,
+      "air_aTiO2_shastri_heur": 4.2061
+    },
+    {
+      "NA": 0.2,
+      "air_aTiO2_exact": 4.8656,
+      "sio2_aTiO2_exact": 1.9812,
+      "air_aTiO2_shastri_loose": 21.0307,
+      "air_aTiO2_shastri_heur": 4.2061
+    },
+    {
+      "NA": 0.25,
+      "air_aTiO2_exact": 4.8656,
+      "sio2_aTiO2_exact": 1.975,
+      "air_aTiO2_shastri_loose": 16.8246,
+      "air_aTiO2_shastri_heur": 4.2061
+    },
+    {
+      "NA": 0.3,
+      "air_aTiO2_exact": 4.8656,
+      "sio2_aTiO2_exact": 1.967,
+      "air_aTiO2_shastri_loose": 14.0205,
+      "air_aTiO2_shastri_heur": 4.2061
+    },
+    {
+      "NA": 0.35,
+      "air_aTiO2_exact": 4.8656,
+      "sio2_aTiO2_exact": 1.9575,
+      "air_aTiO2_shastri_loose": 12.0175,
+      "air_aTiO2_shastri_heur": 4.2061
+    },
+    {
+      "NA": 0.4,
+      "air_aTiO2_exact": 4.8656,
+      "sio2_aTiO2_exact": 1.9465,
+      "air_aTiO2_shastri_loose": 10.5153,
+      "air_aTiO2_shastri_heur": 4.2061
+    },
+    {
+      "NA": 0.45,
+      "air_aTiO2_exact": 4.8656,
+      "sio2_aTiO2_exact": 1.933,
+      "air_aTiO2_shastri_loose": 9.347,
+      "air_aTiO2_shastri_heur": 4.2061
+    },
+    {
+      "NA": 0.5,
+      "air_aTiO2_exact": 4.8656,
+      "sio2_aTiO2_exact": 1.9164,
+      "air_aTiO2_shastri_loose": 8.4123,
+      "air_aTiO2_shastri_heur": 4.2061
+    },
+    {
+      "NA": 0.55,
+      "air_aTiO2_exact": 4.8656,
+      "sio2_aTiO2_exact": 1.8996,
+      "air_aTiO2_shastri_loose": 7.6475,
+      "air_aTiO2_shastri_heur": 4.2061
+    },
+    {
+      "NA": 0.6,
+      "air_aTiO2_exact": 4.8656,
+      "sio2_aTiO2_exact": 1.8761,
+      "air_aTiO2_shastri_loose": 7.0102,
+      "air_aTiO2_shastri_heur": 4.2061
+    },
+    {
+      "NA": 0.65,
+      "air_aTiO2_exact": 4.8656,
+      "sio2_aTiO2_exact": 1.8506,
+      "air_aTiO2_shastri_loose": 6.471,
+      "air_aTiO2_shastri_heur": 4.2061
+    },
+    {
+      "NA": 0.7,
+      "air_aTiO2_exact": 4.8656,
+      "sio2_aTiO2_exact": 1.8244,
+      "air_aTiO2_shastri_loose": 6.0088,
+      "air_aTiO2_shastri_heur": 4.2061
+    },
+    {
+      "NA": 0.75,
+      "air_aTiO2_exact": 4.8656,
+      "sio2_aTiO2_exact": 1.7918,
+      "air_aTiO2_shastri_loose": 5.6082,
+      "air_aTiO2_shastri_heur": 4.2061
+    },
+    {
+      "NA": 0.8,
+      "air_aTiO2_exact": 4.8656,
+      "sio2_aTiO2_exact": 1.7417,
+      "air_aTiO2_shastri_loose": 5.2577,
+      "air_aTiO2_shastri_heur": 4.2061
+    }
+  ],
+  "emt_tm_aTiO2_air": {
+    "f_opt": 0.267,
+    "n_o_550": 1.5279,
+    "n_e_550": 1.1341,
+    "R_tm_550": 1.188
+  }
+}

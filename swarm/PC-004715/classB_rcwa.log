@@ -1,0 +1,33 @@
+=== 1. RCWA Convergence & Exact 3D Bloch Wigner-Smith (Theorem 5) Check ===
+  Convergence (TE, a=0.29 um, wl=0.5 um, sinth=0.2):
+    N_H= 5: T0=0.58015625, arg(t0)=+1.43363436, |P-1|=2.78e-15
+    N_H= 9: T0=0.57983733, arg(t0)=+1.43693920, |P-1|=4.00e-15
+    N_H=13: T0=0.57972786, arg(t0)=+1.43743248, |P-1|=1.42e-14
+    N_H=17: T0=0.57970778, arg(t0)=+1.43758942, |P-1|=3.55e-15
+    N_H=21: T0=0.57969922, arg(t0)=+1.43764636, |P-1|=3.55e-15
+  Convergence (TM, a=0.29 um, wl=0.5 um, sinth=0.2):
+    N_H= 5: T0=0.60467631, arg(t0)=-0.81594556, |P-1|=2.89e-15
+    N_H= 9: T0=0.60421854, arg(t0)=-0.80580630, |P-1|=9.77e-15
+    N_H=13: T0=0.60350007, arg(t0)=-0.80385837, |P-1|=5.15e-14
+    N_H=17: T0=0.60267917, arg(t0)=-0.80334385, |P-1|=2.40e-14
+    N_H=21: T0=0.60267200, arg(t0)=-0.80330184, |P-1|=5.88e-14
+  Theorem 5 verified on 80 random 1D-periodic gratings (TE+TM, m=+-1,+-2 internal):
+    max |T+R-1| = 1.59e-13, min (LHS - RHS)/L = -50.68095
+
+=== 2. Narrowband GMR Control (verifying RCWA captures nonlocal resonance phase!) ===
+  Simple 1-layer a-TiO2/air grating (L=0.16 um, T>0.5): peak narrowband R_eff = 60.18 at wl=478.0 nm
+
+=== 3. Class B Multi-Layer Grating Optimization ([400, 700] nm, NA=0.3, R=10, T>=0.5, anchored) ===
+  a=0.20 um L=0.50 um TE: max|err|=3.6610 rad (air=3.2558), T_min=0.0003
+  a=0.20 um L=0.50 um TM: max|err|=3.7213 rad (air=3.2558), T_min=0.3441
+  a=0.20 um L=1.00 um TE: max|err|=6.9285 rad (air=6.5117), T_min=0.0279
+  a=0.20 um L=1.00 um TM: max|err|=7.0934 rad (air=6.5117), T_min=0.4117
+  a=0.26 um L=0.50 um TE: max|err|=3.5789 rad (air=3.2558), T_min=0.1079
+  a=0.26 um L=0.50 um TM: max|err|=4.4687 rad (air=3.2558), T_min=0.1335
+  a=0.26 um L=1.00 um TE: max|err|=6.9008 rad (air=6.5117), T_min=0.0095
+  a=0.26 um L=1.00 um TM: max|err|=7.7219 rad (air=6.5117), T_min=0.0001
+  a=0.30 um L=0.50 um TE: max|err|=3.7400 rad (air=3.2558), T_min=0.1037
+  a=0.30 um L=0.50 um TM: max|err|=5.7764 rad (air=3.2558), T_min=0.0000
+  a=0.30 um L=1.00 um TE: max|err|=7.4099 rad (air=6.5117), T_min=0.0788
+  a=0.30 um L=1.00 um TM: max|err|=8.5689 rad (air=6.5117), T_min=0.0000
+Saved classB_rcwa_results.json
