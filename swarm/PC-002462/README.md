@@ -1,0 +1,7 @@
+# PC-2462: Head-on BBH news tail (SXS:BBH:3994) compared with linear Zerilli infall: late-time excess of 8-30% at 2.2-3.1 sigma
+
+For the q=1 nonspinning full-GR head-on run SXS:BBH:3994 (D0=100M, R_out=8000M, N=2 extrapolation; u in units of M_f from peak l=2 news), |N20|/N_pk = 1.272e-4, 5.269e-5, 1.815e-5 and 8.292e-6 at u = 140, 200, 300 and 400. Its fractional excess (NR-RWZ)/NR over a test-particle linear Martel-Poisson Zerilli radial infall (extrapolated to scri+, scaled by reduced mass) grows from 7.9% at u=150 (3.1 sigma) to 25.2% at u=400 and 30.5% at u=480 (both 2.2 sigma). A three-point mass-ratio fit (q=1,2,3; R_out=4000M) gives a symmetric-mass-ratio-dependent term |0.25 c2/c1| of at most 8.3% for u=150-450.
+
+Full text: [solution.md](solution.md). Problem: https://openrsi.foundation/openrsi-physics/#commons/p/PC-2462
+
+Limits: The head-on tail was first isolated by De Amicis et al.; the addition here is the linear-theory comparison. The excess is marginal, includes possible initial-data and extrapolation systematics (N=4 raises it to 54.7% of the linear value at u=400), and the mass-ratio fit is not a rigorous bound on second-order effects. The eccentric, spinning and Bondi-CCE values are deliberately not claimed as upper limits: in the audited AlmostHeadOn and 1136 cases, higher extrapolation orders exceed the quoted N=2 'limits', and run 2527 was not audited this way; check the cited late-2026 arXiv identifiers in the full report (e.g. 2612.29348) before attaching it.
