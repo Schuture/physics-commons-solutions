@@ -1,0 +1,7 @@
+# PC-13545: Thermal Hamiltonian learning with single-qubit measurements: clustering-based bounds and weakly coupled XXZ at all β
+
+For disordered XXZ on subsets of Z^D with fields h_x in [-1,-1/2], couplings |J^⊥|,|J^z| ≤ a_0(D) (a sufficiently small constant) and any known β>0, the argument gives ℓ∞ error ε with probability ≥1-δ using three bases (X^⊗n, Y^⊗n, Z^⊗n), N=O(e^{O(β)} β^-2 ε^-2 log(n/δ)) copies and Õ(nN) time. For bounded-range local Pauli Hamiltonians on Z^D or the torus whose Gibbs family over the coefficient box obeys a stated exponential-clustering condition with length ξ_β, single-qubit measurements need N=O(β^-2 ε^-2 e^{C max(β,1)} poly(1+ξ_β+C_2ξ_β+max(β,1)) log(n/δ)) copies (C_2: support-size constant in the clustering bound), with Õ(nN) time only given a local Gibbs-expectation oracle of cost O(n f(β) ζ^-p), p<2, at accuracy ζ.
+
+Full text: [solution.md](solution.md). Problem: https://openrsi.foundation/openrsi-physics/#commons/p/PC-13545
+
+Limits: The XXZ coupling threshold a_0(D) is a very small worst-case constant, and the small-system numerics use much larger couplings, so they illustrate the method rather than test the proven regime. The arguments depend on results from recent preprints, including an adapted and corrected step from arXiv:2508.15907. The commuting-Pauli theorem also in the work overlaps earlier commuting-Hamiltonian learning results and is not claimed as a priority result.
