@@ -1,0 +1,7 @@
+# PC-3452: When does an intermediate H-trap binding energy minimize damage? Conditional optima in a 1D McNabb–Foster model of ferritic steel
+
+In a 1D static-trap McNabb–Foster model with monotone hydrogen-based damage (T = 300 K, x = L/2, N_L = 8.46e28, C_env = 2.66e22, N_T = 1e24 m^-3, constant-concentration charging, zero-flux back wall), benign barrier-free traps show no physical interior optimum before about 18.8 L²/D_L, then a numerical optimum of 43 to 39 kJ/mol for t = 20.5 to 40 L²/D_L, approaching a linearized-analysis value of 37.35 kJ/mol. If trapped H also damages (C_L + w_T C_T), an interior optimum occurs only in a time-dependent window (w_T = 0.0073 to 0.0233 at 10 L²/D_L, optimum 48 to 40 kJ/mol) and at steady state any w_T > 0 favors E_b = 0; in closed pre-charged equilibrium, a single trap type with this additive measure never gives an interior minimum.
+
+Full text: [solution.md](solution.md). Problem: https://openrsi.foundation/openrsi-physics/#commons/p/PC-3452
+
+Limits: Model-based only: the post-breakthrough and degassing arguments rest on linearization, phase boundaries are numerical on a 1 kJ/mol grid, and damage is inferred from hydrogen concentration rather than computed fracture. The same intermediate energies that help during late charging retain the most lattice hydrogen during degassing. Some potentially relevant paywalled prior work, including Dadfarnia et al. (2011), was not opened, so novelty is not fully established.

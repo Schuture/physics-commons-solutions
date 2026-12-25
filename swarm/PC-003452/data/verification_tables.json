@@ -1,0 +1,81 @@
+{
+  "check1_fick_slab_rel_Linf": 6.832352297265507e-06,
+  "check2_dilute_oriani_rel_Linf": 1.826373447947318e-05,
+  "check2_oriani_theta_residual": 2.056126536392755e-13,
+  "check3_stefan_xi_exact": 0.11481949568151063,
+  "check3_stefan_xf_exact_m": 0.0003247585760352627,
+  "check3_stefan_xf_num_m": 0.00032250000000000003,
+  "check3_stefan_xf_rel_err": 0.006954630922563926,
+  "check3_stefan_Linf": 0.006807771853220778,
+  "check3_stefan_L1": 0.00039194799719311185,
+  "check4_tail_eigenvalue": [
+    {
+      "Eb_kJ": 20.0,
+      "tau_exact_s": 33.055059916909336,
+      "tau_num_s": 33.05316366586219,
+      "rel_err": 5.736643805544879e-05,
+      "tau_over_tauD_bare": 1.0358131583485877
+    },
+    {
+      "Eb_kJ": 30.0,
+      "tau_exact_s": 88.85421309400006,
+      "tau_num_s": 88.84915498173493,
+      "rel_err": 5.692596995689179e-05,
+      "tau_over_tauD_bare": 2.7843350860300022
+    },
+    {
+      "Eb_kJ": 37.35,
+      "tau_exact_s": 331.83867608681413,
+      "tau_num_s": 332.3903247092607,
+      "rel_err": 0.001662400022058484,
+      "tau_over_tauD_bare": 10.398494754016925
+    },
+    {
+      "Eb_kJ": 45.0,
+      "tau_exact_s": 82.8502891566063,
+      "tau_num_s": 82.86313293507378,
+      "rel_err": 0.00015502394256230884,
+      "tau_over_tauD_bare": 2.5961961617107265
+    },
+    {
+      "Eb_kJ": 60.0,
+      "tau_exact_s": 32.04856073137736,
+      "tau_num_s": 32.049766593053675,
+      "rel_err": 3.76260789501793e-05,
+      "tau_over_tauD_bare": 1.0042735059364665
+    },
+    {
+      "Eb_kJ": 80.0,
+      "tau_exact_s": 31.912228760752186,
+      "tau_num_s": 31.91039830297497,
+      "rel_err": 5.735913310662404e-05,
+      "tau_over_tauD_bare": 1.0000014081265662
+    }
+  ],
+  "Eb_buf_exact_kJ": 37.346570511834805,
+  "check5_closed_mass_drift": 2.1690301935483863e-13,
+  "check5_closed_mu_uniformity": 4.5157902279205257e-14,
+  "check6_open_stress_ss_rel_Linf": 6.41110747324306e-14,
+  "check7_radau_vs_trbdf2": [
+    {
+      "Eb_kJ": 45.0,
+      "t_over_tauD": 20.0,
+      "max_diff_cL_over_Cenv": 7.146501018677895e-07,
+      "max_diff_theta": 3.971195583485354e-08
+    },
+    {
+      "Eb_kJ": 65.0,
+      "t_over_tauD": 5.0,
+      "max_diff_cL_over_Cenv": 2.2118709009466207e-05,
+      "max_diff_theta": 0.00016792992073566548
+    },
+    {
+      "Eb_kJ": 65.0,
+      "t_over_tauD": 20.0,
+      "max_diff_cL_over_Cenv": 8.299301597824825e-05,
+      "max_diff_theta": 1.4492617106398598e-09
+    }
+  ],
+  "check8_two_mode_formula_kJ": 25.93308308770378,
+  "check8_two_mode_num_kJ": 25.93308308770378
+}
