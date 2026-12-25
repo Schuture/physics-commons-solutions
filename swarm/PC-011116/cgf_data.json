@@ -1,0 +1,150 @@
+{
+  "metadata": {
+    "problem_id": "PC-011116",
+    "description": "Published experimental inputs and theoretical benchmark constants used for non-Markovian CGF bounds. Every number is taken directly from the cited arXiv source opened locally.",
+    "units": "SI (m, kg, s, J, N, K) unless explicitly labeled"
+  },
+  "xenonnt_sr0": {
+    "source": "XENON Collaboration, PRL 136, 120201 (2026), arXiv:2506.05507; SR0 data/efficiency arXiv:2207.11330",
+    "element": "Xe",
+    "Z": 54,
+    "atomic_mass_u": 131.293,
+    "exposure_t_yr": 1.16,
+    "fiducial_mass_t": 4.37,
+    "energy_roi_keV": [1.0, 140.0],
+    "low_energy_roi_keV": [1.0, 30.0],
+    "published_er_rate_below_30keV_per_t_y_keV": 15.8,
+    "published_er_rate_err_below_30keV": 1.3,
+    "published_csl_90cl_lambda_over_rC2": 3.0e-3,
+    "published_csl_95cl_lambda_over_rC2": 3.7e-3,
+    "published_csl_best_fit_events_per_t_y": 50.0,
+    "alpha_intracule": 1.25,
+    "beta_intracule": 1.04,
+    "conservative_eff_3_to_30_keV": 0.65,
+    "note_eff": "From arXiv:2207.11330 Fig. efficiency_signal.pdf, total efficiency is ~0.80 (3-10 keV) and ~0.82 (10-30 keV); arXiv:2506.05507 reports ~17% shift in CSL limit from efficiency updates, so 0.65 is used as a conservative flat floor on [3, 30] keV.",
+    "orbitals_occupation_and_mean_radius_A": [
+      [2, 0.015], [2, 0.064], [6, 0.055],
+      [2, 0.170], [6, 0.165], [10, 0.149],
+      [2, 0.395], [6, 0.412], [10, 0.461],
+      [2, 1.024], [6, 1.231]
+    ]
+  },
+  "majorana_demonstrator": {
+    "source": "MAJORANA Collaboration, PRL 129, 080401 (2022) / Erratum (2023), arXiv:2202.01343",
+    "element": "Ge (88% enriched 76Ge)",
+    "Z": 32,
+    "atomic_mass_u": 75.53,
+    "n_quasifree_electrons": 30,
+    "exposure_kg_yr": 37.5,
+    "energy_roi_keV": [19.0, 100.0],
+    "bkg_rate_20keV_per_keV_kg_d": 0.01,
+    "efficiency_20keV": 0.924,
+    "published_R0_95cl_per_kg_d": 0.0368,
+    "published_csl_95cl_coherent_lambda_over_rC2": 0.494,
+    "published_csl_95cl_electron_only_lambda_over_rC2": 17.4
+  },
+  "gran_sasso_hpge": {
+    "source": "Donadi et al., EPJC 81, 773 (2021), arXiv:2107.11237",
+    "energy_roi_keV": [1000.0, 3800.0],
+    "exposure_kg_d_ge": 124.0,
+    "observed_counts_zc": 576,
+    "simulated_bkg_zb": 506,
+    "published_a_coefficient": 2.0986,
+    "published_csl_95cl_lambda_over_rC2": 52.0,
+    "note": "Exact Bayes posterior with uniform prior: P(Lambda_c <= Lambda_bar | z_c) = gammainc(z_c+1, Lambda_bar) = 0.95, Lambda_c = (z_b+1) + (z_s+1)."
+  },
+  "lisa_pathfinder_trans": {
+    "source": "Armano et al., PRD 110, 042004 (2024), arXiv:2405.05207; Carlesso et al., PRD 94, 124036 (2016), arXiv:1606.04581; Carlesso-Ferialdi-Bassi, EPJD 72, 159 (2018), arXiv:1805.10100; Dai-Miao-Ma, arXiv:2411.17588",
+    "cube_side_m": 0.046,
+    "mass_kg": 1.928,
+    "separation_m": 0.376,
+    "reference_freq_Hz": 3.0e-3,
+    "conservative_2018_SF_one_sided_N2_per_Hz": 3.15e-30,
+    "conservative_feb17_Sa_one_sided_m2_s4_per_Hz": 3.03e-30,
+    "model_subtracted_2411_17588_dSa_m2_s4_per_Hz": 0.075e-30,
+    "feb17_multi_freq_asd_fm_s2_rtHz": [
+      [1.8e-5, 62.0],
+      [3.6e-5, 21.0],
+      [6.0e-5, 16.0],
+      [1.0e-4, 8.3],
+      [1.7e-4, 5.4],
+      [2.8e-4, 3.6],
+      [4.7e-4, 2.7],
+      [7.8e-4, 2.3],
+      [1.3e-3, 1.95],
+      [2.2e-3, 1.78],
+      [3.6e-3, 1.74],
+      [6.0e-3, 1.76],
+      [1.0e-2, 1.88],
+      [1.7e-2, 2.2],
+      [2.8e-2, 3.3]
+    ],
+    "note_multifreq": "Conservative total measured ASD values read from Fig. Feb17Noise_paper.png of arXiv:2405.05207 (run 10, Feb 2017, blue native data points)."
+  },
+  "lisa_pathfinder_rot": {
+    "source": "Giordano Ario Altamura, Vinante, Carlesso, PRA 111, L020203 (2025), arXiv:2501.08971",
+    "cube_side_m": 0.046,
+    "mass_kg": 1.928,
+    "reference_freq_Hz": 3.0e-3,
+    "published_Stau_exp_N2_m2_per_Hz": 5.7e-34,
+    "note_psd": "Matches S_tau_CSL = hbar^2 eta_R convention in arXiv:2501.08971 (where S_tau_exp = I^2 S_Delta_gamma / 4)."
+  },
+  "vinante2020_micromagnet": {
+    "source": "Vinante, Gasbarri, Timberlake, Toros, Ulbricht, PRR 2, 043229 (2020), arXiv:2008.06245",
+    "radius_m": 27.0e-6,
+    "density_kg_m3": 7.4e3,
+    "freq_Hz": 56.8,
+    "temperature_K": 4.2,
+    "gamma0_over_2pi_90cl_Hz": 9.0e-6,
+    "lowest_measured_gamma_per_s": 1.68e-4
+  },
+  "multilayer_cantilever": {
+    "source": "Vinante et al., PRL 125, 100404 (2020), arXiv:2002.09782",
+    "cantilever_dims_m": [450.0e-6, 57.0e-6, 2.5e-6],
+    "cantilever_density_kg_m3": 2.33e3,
+    "sphere_radius_m": 15.5e-6,
+    "sphere_density_kg_m3": 7.43e3,
+    "multilayer_L1_m": 113.0e-6,
+    "multilayer_L2_m": 82.0e-6,
+    "multilayer_N_lay": 23,
+    "multilayer_d_m": 370.0e-9,
+    "multilayer_rho1_kg_m3": 7.17e3,
+    "multilayer_rho2_kg_m3": 2.20e3,
+    "freq_Hz": 3532.7,
+    "Q_30mK": 2.83e6,
+    "temperature_fit_min_K": 0.1,
+    "SF0_upper_95cl_one_sided_N2_per_Hz": 2.07e-36
+  },
+  "bulk_heating_cu": {
+    "source": "Adler & Vinante, PRA 97, 052119 (2018), arXiv:1801.06857; Carlesso-Ferialdi-Bassi, EPJD 72, 159 (2018), arXiv:1805.10100",
+    "residual_power_W_per_kg": 1.0e-11,
+    "sound_speed_m_s": 3000.0,
+    "sound_speed_alt_m_s": 4000.0,
+    "lattice_spacing_m": 2.55e-10
+  },
+  "cold_atoms_rb87": {
+    "source": "Bilardello, Donadi, Vinante, Bassi, Physica A 462, 764 (2016), arXiv:1605.01891; Carlesso-Ferialdi-Bassi, EPJD 72, 159 (2018), arXiv:1805.10100",
+    "atomic_mass_u": 87.0,
+    "heating_rate_mean_pK_per_s": 20.0,
+    "heating_rate_err_pK_per_s": 30.0,
+    "heating_rate_95cl_pK_per_s": 69.4,
+    "expansion_time_s": 1.1,
+    "note": "Exact non-Markovian momentum-diffusion/position-variance formula from arXiv:1805.10100; note 1605.01891 gives lambda/rC^2 ~ 1.4e6 s^-1 m^-2 at T=50 pK from free expansion variance."
+  },
+  "macro_graphene_disk": {
+    "source": "Toros & Bassi, J. Phys. A 51, 115302 (2018), arXiv:1601.03672; Gasbarri et al., PRD 96, 104013 (2017), arXiv:1701.02236",
+    "radius_m": 10.0e-6,
+    "surface_density_kg_m2": 7.6e-7,
+    "localization_time_s": 0.01,
+    "superposition_distance_m": 20.0e-6,
+    "decoherence_exponent_threshold": 1.0,
+    "decoherence_exponent_alt_90pct": 2.302585092994046
+  },
+  "benchmarks": {
+    "grw_lambda_s": 1.0e-16,
+    "grw_rC_m": 1.0e-7,
+    "adler_lambda_1e7_s": [1.0e-10, 1.0e-6],
+    "adler_lambda_1e6_s": [1.0e-8, 1.0e-4],
+    "ligo_gw150914_peak_strain": 1.0e-21
+  }
+}

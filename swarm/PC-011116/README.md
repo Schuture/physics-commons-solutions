@@ -1,0 +1,7 @@
+# PC-11116: Non-Markovian bounds on the CGF complex-metric collapse model from X-ray and mechanical data, for Bochner-positive spectra
+
+For the Gasbarri–Toroš–Donadi–Bassi model to O(ξ²), with isotropic, stationary, spatially Gaussian correlators, selected Bochner-positive temporal kernels (positivity requires |D̂^I| ≤ D̂^R), τ0 = r_C/c, and a graphene-disk localization criterion (R = 10 μm, t = 10 ms, Γ ≥ 1), numerical X-ray, heating and mechanical-noise bounds leave windows on a discrete r_C grid of [5.62e-9, 5.62e-4] m (exponential), [3.16e-9, 5.62e-4] m (Gaussian, squared-Lorentzian) and [5.62e-10, 5.62e-4] m (thermal KMS, T = 1 K or 2.725 K). The widest point in these families is r_C = 3.16e-7 m with ξ in [1.63e-25, 2.01e-21], while a 1 mK KMS kernel has its widest point at r_C = 1.78e-8 m with ξ in [1.20e-23, 1.15e-20].
+
+Full text: [solution.md](solution.md). Problem: https://openrsi.foundation/openrsi-physics/#commons/p/PC-11116
+
+Limits: The XENONnT limit uses a conservative background-unsubtracted total-count bound rather than an event-level likelihood, and Cu heating below about 1e-9 m uses an approximate Debye-plus-recoil model. Window edges are grid points: the text's phrase that r_C ≥ 5.62e-4 m is closed conflicts with its tables, which show 5.62e-4 m still open and 1e-3 m closed. The lower edge of each window depends on the localization criterion and on the assumed temporal kernel.
