@@ -1,0 +1,55 @@
+.local/lib/python3.10/site-packages/tenpy/networks/mps.py:1629: UserWarning: unit_cell_width is a new argument for MPS and similar classes. It is optional for now, but will become mandatory in a future release. The default value (unit_cell_width=len(sites)) is correct, iff the lattice is a Chain. For other lattices, it is incorrect. It is used for dipolar charges and correlation_function2.
+  super().__init__(sites, bc, unit_cell_width)
+final DMRG state not in canonical form up to norm_tol_final=1.00e-10: norm_err=3.82e-06, calling psi.canonical_form()
+hbh_idmrg.py:312: DeprecationWarning: The method `correlation_length` is deprecated. Use `correlation_length2` instead. Note the different units of the output for higher-dimensional lattices!
+  xi_uc = float(psi.correlation_length())
+[chi=200] E=-0.7643786781 xi=6.1002 S_col=1.8761/1.3416/0.9752/0.7815 std=0.00e+00 n_std=2.53e-05 docc=0.00000 trunc=1.44e-05 t=17.8s
+final DMRG state not in canonical form up to norm_tol_final=1.00e-10: norm_err=2.02e-06, calling psi.canonical_form()
+hbh_idmrg.py:312: DeprecationWarning: The method `correlation_length` is deprecated. Use `correlation_length2` instead. Note the different units of the output for higher-dimensional lattices!
+  xi_uc = float(psi.correlation_length())
+[chi=400] E=-0.7646984361 xi=6.9260 S_col=1.9100/1.3631/0.9921/0.7951 std=0.00e+00 n_std=2.66e-06 docc=0.00000 trunc=2.53e-06 t=41.3s
+final DMRG state not in canonical form up to norm_tol_final=1.00e-10: norm_err=7.35e-07, calling psi.canonical_form()
+hbh_idmrg.py:312: DeprecationWarning: The method `correlation_length` is deprecated. Use `correlation_length2` instead. Note the different units of the output for higher-dimensional lattices!
+  xi_uc = float(psi.correlation_length())
+[chi=800] E=-0.7647564207 xi=7.5545 S_col=1.9213/1.3693/0.9968/0.7989 std=0.00e+00 n_std=1.95e-07 docc=0.00000 trunc=3.68e-07 t=225.7s
+final DMRG state not in canonical form up to norm_tol_final=1.00e-10: norm_err=2.55e-07, calling psi.canonical_form()
+hbh_idmrg.py:312: DeprecationWarning: The method `correlation_length` is deprecated. Use `correlation_length2` instead. Note the different units of the output for higher-dimensional lattices!
+  xi_uc = float(psi.correlation_length())
+[chi=1200] E=-0.7647635892 xi=7.8275 S_col=1.9235/1.3703/0.9977/0.7996 std=0.00e+00 n_std=9.60e-08 docc=0.00000 trunc=1.11e-07 t=798.6s
+Traceback (most recent call last):
+  File "hbh_idmrg.py", line 496, in <module>
+    main()
+  File "hbh_idmrg.py", line 480, in main
+    res, _, _ = run_idmrg(
+  File "hbh_idmrg.py", line 362, in run_idmrg
+    es_dict = {str(int(q_val[0])): np.asarray(vals).tolist() for q_val, vals in es_by_q}
+  File "hbh_idmrg.py", line 362, in <dictcomp>
+    es_dict = {str(int(q_val[0])): np.asarray(vals).tolist() for q_val, vals in es_by_q}
+ValueError: too many values to unpack (expected 2)
+.local/lib/python3.10/site-packages/tenpy/networks/mps.py:1629: UserWarning: unit_cell_width is a new argument for MPS and similar classes. It is optional for now, but will become mandatory in a future release. The default value (unit_cell_width=len(sites)) is correct, iff the lattice is a Chain. For other lattices, it is incorrect. It is used for dipolar charges and correlation_function2.
+  super().__init__(sites, bc, unit_cell_width)
+final DMRG state not in canonical form up to norm_tol=1.00e-05: norm_err=2.09e-05
+final DMRG state not in canonical form up to norm_tol_final=1.00e-10: norm_err=6.26e-06, calling psi.canonical_form()
+hbh_idmrg.py:312: DeprecationWarning: The method `correlation_length` is deprecated. Use `correlation_length2` instead. Note the different units of the output for higher-dimensional lattices!
+  xi_uc = float(psi.correlation_length())
+[chi=200] E=-0.7355438427 xi=11.7568 S_col=2.5947/1.8344/1.3604/1.0932 std=0.00e+00 n_std=7.00e-04 docc=0.00000 trunc=3.06e-04 t=95.7s
+final DMRG state not in canonical form up to norm_tol=1.00e-05: norm_err=1.21e-04
+final DMRG state not in canonical form up to norm_tol_final=1.00e-10: norm_err=2.03e-06, calling psi.canonical_form()
+hbh_idmrg.py:312: DeprecationWarning: The method `correlation_length` is deprecated. Use `correlation_length2` instead. Note the different units of the output for higher-dimensional lattices!
+  xi_uc = float(psi.correlation_length())
+[chi=400] E=-0.7456236563 xi=8.2102 S_col=3.0341/2.2073/1.6670/1.3442 std=0.00e+00 n_std=5.63e-04 docc=0.00000 trunc=1.96e-04 t=239.6s
+final DMRG state not in canonical form up to norm_tol=1.00e-05: norm_err=3.70e-05
+final DMRG state not in canonical form up to norm_tol_final=1.00e-10: norm_err=7.22e-06, calling psi.canonical_form()
+hbh_idmrg.py:312: DeprecationWarning: The method `correlation_length` is deprecated. Use `correlation_length2` instead. Note the different units of the output for higher-dimensional lattices!
+  xi_uc = float(psi.correlation_length())
+[chi=800] E=-0.7527558253 xi=8.7248 S_col=3.3917/2.5456/1.9787/1.6052 std=0.00e+00 n_std=3.90e-04 docc=0.00000 trunc=1.20e-04 t=1191.1s
+Traceback (most recent call last):
+  File "hbh_idmrg.py", line 496, in <module>
+    chi_k=args.chi_k, do_pumping=args.do_pumping, pump_steps=args.pump_steps,
+  File "hbh_idmrg.py", line 480, in main
+    ap.add_argument('--chi-k', type=int, default=800)
+  File "hbh_idmrg.py", line 362, in run_idmrg
+    
+  File "hbh_idmrg.py", line 362, in <dictcomp>
+    
+ValueError: too many values to unpack (expected 2)
