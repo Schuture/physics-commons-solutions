@@ -1,0 +1,10 @@
+# mode=j Delta=0.362374890080 t_max=16.0000 dt_half=0.1000 chi_max=256 L=56 eps=1.0e-10
+T 0.0000 C 0.1250000000 maxchi 2 maxq 1 te 0.00e+00
+T 2.0000 C 0.1135547821 maxchi 108 maxq 3 te 6.37e-20
+T 4.0000 C 0.0980566591 maxchi 256 maxq 4 te 1.74e-19
+T 6.0000 C 0.0864568033 maxchi 256 maxq 4 te 3.53e-15
+T 8.0000 C 0.0795150809 maxchi 256 maxq 4 te 2.06e-12
+T 10.0000 C 0.0766753759 maxchi 256 maxq 4 te 1.50e-10
+T 12.0000 C 0.0768208612 maxchi 256 maxq 4 te 4.32e-09
+T 14.0000 C 0.0786750395 maxchi 256 maxq 4 te 5.58e-08
+T 16.0000 C 0.0810846442 maxchi 256 maxq 4 te 2.92e-07
