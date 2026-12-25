@@ -1,0 +1,7 @@
+# PC-6921: Kerr absorption spectral model: log-cancellation condition and a conditional integer-spin positivity obstruction to zero static response
+
+In the unsubtracted two-channel dispersion form, with one-sided Taylor-expandable signed density ν', the spurious O(ε^(2|s|+1) log ε) term cancels iff ν'(0+)=ν'(0−) and ν''(0+)=ν''(0−). For integer |s|≤2, non-negative weights supported on μ²≥M² with non-vanishing leading absorption give χ(0)>0 (possibly +∞), so zero static response cannot be met without a subtraction or contact term; for Schwarzschild this also holds with emission weights at 0≤μ²<M² if the net density on 0<x<M/2, x=(μ²−M²)/(2M), is the positive black-hole perturbation theory absorption. For s=±1/2, ±3/2 (retarded crossing sign −1), W(x)=c_|s|(1+2x²/Λ²)exp(−x²/Λ²)>0 on x≥0 gives a vanishing leading conservative coefficient with no subtraction or logarithm.
+
+Full text: [solution.md](solution.md). Problem: https://openrsi.foundation/openrsi-physics/#commons/p/PC-6921
+
+Limits: The integer-spin obstruction depends on the stated support or net-absorption assumptions: if only low-frequency absorption is matched, a non-negative below-threshold emission bump can set χ(0)=0. Kerr superradiant positivity is checked only at χ=0.8 and 0.95 up to 1.25 times the superradiant threshold. The half-integer construction matches only the leading on-shell absorption and has not been matched to full greybody spectra.
