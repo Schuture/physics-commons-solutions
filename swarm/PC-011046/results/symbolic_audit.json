@@ -1,0 +1,38 @@
+{
+  "part_iii_horizon_flux": {
+    "FH_primary_barycentric_x": "nu**2*(59*x/2 + 2) + nu*(-22*x - 4) + 4*x + 1",
+    "FH_primary_local_tbar_x": "nu**2*(27*x + 2) + nu*(-21*x - 4) + 4*x + 1",
+    "FH_CPY16_chi0_x": "nu**2*(59*x/2 + 2) + nu*(-22*x - 4) + 4*x + 1",
+    "FH_NA12_minus_bary": "-5*nu**2*x/2 + nu*x",
+    "FH_Alb22_Eq31": "-2*nu*(2 - 9*x) - 5*x + 1",
+    "FH_Alb22_equals_TP08_harm_direct_x": true,
+    "F1H_eps_y": "128*y**10/5 + 32*y**9/5",
+    "F2H_eps_y": "-1088*y**10/15 - 64*y**9/5",
+    "ratio_F2H_to_F1H_bary": "-6*x - 4",
+    "ratio_F2H_to_F1H_local": "-5*x - 4",
+    "EOB_Heff2_nu0": "(-4*x**2 + 4*x - 1)/(3*x - 1)",
+    "EOB_dHeff2_dnu_3PN": "x**4*(-4309/72 + 205*pi**2/96) - 35*x**3/12 + x**2/3",
+    "EOB_du_dnu_3PN": "-x**4*(-1585/72 + 41*pi**2/48) + 5*x**3/4 - x**2/3"
+  },
+  "part_ii_evolving_primary": {
+    "E_dm1": "y*(6*y - 1)/(3*(1 - 3*y)**(3/2))",
+    "E_dchi1": "2*y**(5/2)*sqrt(1 - 3*y)*(3*y - 2)/(3*(9*y**2 - 6*y + 1))",
+    "F1Extra_over_F1H": "y**(3/2)*(-108*y**3 + 117*y**2 - 42*y + 5)/(54*y**3 - 45*y**2 + 12*y - 1)",
+    "F1Extra_PN_ratio_to_F0": "-7*y**2/2 - 5*y/3",
+    "F1dM_F1_coeff": "sqrt(y)*sqrt(1 - 3*y)*(-54*y**3 + 81*y**2 - 27*y + 2)/(108*y**3 - 72*y**2 + 15*y - 1)",
+    "F1s1_F1_coeff": "y**2*sqrt(1 - 3*y)*(-72*y**2 + 66*y - 20)/(36*y**2 - 12*y + 1)",
+    "all_1PAT1ea_identities_verified": true
+  },
+  "part_i_schott_and_first_law": {
+    "S_expr": "-128*gamma_E/5 + 128*lnmb0/5 - 192*log(y)/5 - 256*log(2)/5 - 32/15",
+    "Ediss_per_nu2My5": "64*gamma_E/5 - 64*lnmb0/5 + 96*log(y)/5 + 16/15 + 128*log(2)/5",
+    "delta_F_coeff_equals_5S": true,
+    "E_bind_of_x_equals_E_FL_of_x": true,
+    "dydt_true_b0_independent": true,
+    "dPhi22_chain_rule_exact": true,
+    "dydt_mixed_b0_coeff": "-128*nu*y**4",
+    "rel_err_dydt_mixed_vs_true": "128*gamma_E*nu*y**4 - 128*lnmb0*nu*y**4 + 192*nu*y**4*log(y) + 736*nu*y**4/15 + 256*nu*y**4*log(2)",
+    "tail_shift_matches_Trestini_S": true,
+    "all_4PN_Schott_identities_verified": true
+  }
+}
