@@ -1,0 +1,7 @@
+# PC-15978: Interlayer exchange in R-3bar α-RuCl₃: 3D-to-2D parameter shifts and a Bayesian refit of in-plane couplings from scalar data
+
+For R-3bar stacking in classical/linear spin-wave theory, when the interlayer terms preserve the zigzag mirror plane (ΔK'=0, ΔΓ^xy=ΔΓ^xz), they act as stacking-dependent shifts of the 2D couplings, and the model with only {j_c1, K_c2} gave 0 of 4512 sampled base-valid points with both the ZZ1→ZZ2 transition and the required 13.5 T (0,0,L) dispersion sign (also argued analytically in the small-interlayer limit). Adding J_c2 allows both, and with a quantum factor η_c≈0.60±0.08 and published scalar observables the {j_c1, K_c2, J_c2} fit gives median K=-6.21, Γ=4.18, Γ'=2.15, J+3J3=4.68 meV (2D fit: -6.98, 4.36, 2.21, 5.20), with j_c1=0.34, K_c2=-0.07, J_c2=0.25 meV.
+
+Full text: [solution.md](solution.md). Problem: https://openrsi.foundation/openrsi-physics/#commons/p/PC-15978
+
+Limits: The fit uses classical/linear spin-wave formulas with one scalar quantum factor and published summary values rather than raw neutron spectra, and the ZZ1→ZZ2 ordering is imposed as a constraint in the sequential fits, although the transition field itself is not fitted. Results depend on modeling choices (pinning K_c2=0.20 meV moves K to -5.42 or -4.37 meV), and the larger fitted c1 couplings in the more general model exceed DFT estimates. The single H∥b exit matches Balz et al. 2021 but is in tension with a two-field remark by Sarkis et al.
