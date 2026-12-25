@@ -1,0 +1,57 @@
+========================================================================
+PART A: EXACT SYMBOLIC VERIFICATION (SYMPY)
+========================================================================
+[A1] V_1 Darboux unitary: e=q-lam, f=q, d=-pq, central lam=lam  [PASS]
+[A2] V_2 unitary (all 15 CCRs): e'=q-lam, f'=q, d'=-pq, V_2(s+u)V_2^*=2q+pq-lam-pr  [PASS]
+[A3] W_B pentagon, 6-leg Delta_D coassociativity, and Delta_D(e, f, d)  [PASS]
+[A4] 3-step QBT + BCH expansion of Delta_D(U_{s,t,u}): total phase = 0  [PASS]
+[A5] Mazac (5.63) = (e', f'-d', -d') and (5.64) == (5.71) via pentagon  [PASS]
+[A6] G_T kernel == K_2(q) K_1(p) (ls diff=0, phase diff=0), P_0 preserves rho  [PASS]
+
+========================================================================
+PART B: HIGH-PRECISION SPECIAL FUNCTION CHECKS (MPMATH, dps=35)
+========================================================================
+[B1] phi_b, s_b identities (unitarity, reflection, func eqs, exact value & residue):
+  theta=+0.30 (Q=1.9107): |phi|-1=1.87e-17, sym=0.00e+00, refl=5.50e-37, conj=4.55e-17, fe_b=1.16e-10, fe_1/b=4.61e-11, |s_b-b|=2.35e-17, |2pi i Res-1|=1.21e-12
+  theta=+0.70 (Q=1.5297): |phi|-1=2.61e-17, sym=0.00e+00, refl=5.91e-38, conj=5.21e-17, fe_b=1.71e-10, fe_1/b=4.98e-11, |s_b-b|=3.56e-17, |2pi i Res-1|=2.00e-12
+  theta=+1.20 (Q=0.7247): |phi|-1=7.52e-37, sym=8.41e-37, refl=1.29e-37, conj=1.52e-36, fe_b=3.62e-21, fe_1/b=6.27e-21, |s_b-b|=1.08e-21, |2pi i Res-1|=2.88e-12
+  theta=-0.60 (Q=1.6507): |phi|-1=1.67e-17, sym=0.00e+00, refl=2.00e-37, conj=4.53e-17, fe_b=4.41e-11, fe_1/b=1.60e-10, |s_b-b|=1.10e-17, |2pi i Res-1|=1.76e-12
+
+========================================================================
+PART C: CONVERGENCE TABLES (FT, 1D QBT, DELTA LIMIT, PENTAGON, TRACE)
+========================================================================
+
+[C1] Exact FT of phi_b(x)^{-1} (x = 0.4 - 0.25*Q*i, delta = 0.1*Q):
+  theta=0.00 (Q=2.0000): L= 6:7.49e-07  L=10:2.18e-10  L=14:6.14e-13  L=18:4.43e-13  L=22:4.43e-13
+  theta=0.30 (Q=1.9107): L= 6:1.18e-06  L=10:4.79e-10  L=14:1.81e-12  L=18:1.49e-12  L=22:1.49e-12
+  theta=0.70 (Q=1.5297): L= 6:8.50e-06  L=10:1.42e-08  L=14:2.28e-10  L=18:1.99e-10  L=22:1.99e-10
+  theta=1.10 (Q=0.9072): L= 6:2.94e-04  L=10:4.49e-06  L=14:8.43e-08  L=18:6.08e-09  L=22:4.20e-09
+
+[C2] Exact 1D QBT FT (t = 0.35 - 0.12*Q*i, w = -0.2 + 0.05*Q*i):
+  theta=0.30 (Q=1.9107): L= 4:4.46e-08  L= 8:1.55e-12  L=12:1.52e-12  L=16:1.52e-12
+  theta=0.70 (Q=1.5297): L= 4:1.11e-06  L= 8:1.76e-10  L=12:1.78e-10  L=16:1.78e-10
+  theta=1.10 (Q=0.9072): L= 4:2.75e-04  L= 8:8.60e-08  L=12:3.72e-09  L=16:3.69e-09
+
+[C3] Quantum binomial delta limit (5.47) with f(x)=exp(-x^2)*(1 + 0.7*x + 0.3j*x^2):
+  e2/e1=1.0: eps=2e-02:2.94e-02  eps=5e-03:7.44e-03  eps=1e-03:1.49e-03  eps=2e-04:2.99e-04
+  e2/e1=5.0: eps=2e-02:8.51e-02  eps=5e-03:2.25e-02  eps=1e-03:4.57e-03  eps=2e-04:9.17e-04
+  e2/e1=0.2: eps=2e-02:1.89e-02  eps=5e-03:4.79e-03  eps=1e-03:9.60e-04  eps=2e-04:1.92e-04
+
+[C4] Direct FFT operator test of phi_b(p) phi_b(x) = phi_b(x) phi_b(x+p) phi_b(p) on L^2(R):
+  theta=0.00 (Q=2.0000): (M= 256,R= 8):4.50e-15  (M= 512,R=10):4.37e-15  (M=1024,R=12):4.17e-15
+  theta=0.50 (Q=1.7552): (M= 256,R= 8):1.94e-15  (M= 512,R=10):1.90e-15  (M=1024,R=12):1.79e-15
+  theta=1.00 (Q=1.0806): (M= 256,R= 8):6.62e-12  (M= 512,R=10):7.84e-15  (M=1024,R=12):2.83e-15
+  theta=1.20 (Q=0.7247): (M= 256,R= 8):2.63e-08  (M= 512,R=10):2.50e-10  (M=1024,R=12):9.90e-12
+
+[C5] K_2(q) K_1(p) / KGT_true convergence in r-cutoff L:
+  theta=0.00 (Q=2.0000): L= 6:4.19e-04  L=10:2.75e-06  L=14:1.80e-08  L=18:2.10e-10  L=22:9.36e-11
+  theta=0.50 (Q=1.7552): L= 6:9.66e-04  L=10:1.17e-05  L=14:1.41e-07  L=18:2.86e-09  L=22:1.19e-09
+  theta=0.70 (Q=1.5297): L= 6:2.16e-03  L=10:4.62e-05  L=14:9.75e-07  L=18:3.23e-08  L=22:1.21e-08
+  theta=1.20 (Q=0.7247): L=10:8.28e-03  L=16:5.39e-04  L=22:3.55e-05  L=28:1.79e-06
+
+[C6] Direct trace integral vs F(0, -iQ, 0) (non-even Gaussian F):
+  Q=0.7 (|F(0,-iQ,0)|=1.4187): M=31:9.51e+00  M=41:3.10e-02  M=61:6.78e-14  M=81:1.48e-14
+  Q=1.4 (|F(0,-iQ,0)|=7.1474): M=31:4.78e+01  M=41:1.62e-01  M=61:3.38e-13  M=81:7.60e-14
+  Q=1.9 (|F(0,-iQ,0)|=43.8928): M=31:2.93e+02  M=41:1.04e+00  M=61:2.07e-12  M=81:4.72e-13
+
+ALL CHECKS COMPLETED.
