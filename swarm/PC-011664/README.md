@@ -1,0 +1,7 @@
+# PC-11664: Three-jet hadronization in restricted thrust fits: the quoted δαs = 0.0002 does not bound all tested deformations
+
+In pure massless QCD (n_f=5), with N³LL'+O(αs³) SCET thrust fitted to 216 HEPData bins in (6 GeV)/Q ≤ τ ≤ 0.15 and Ω1 refitted, the arXiv:2412.15164 deformation (τ_et=0.225) gives |δαs(mZ)| ≤ 0.00014 under pointwise rescaling, but keeping the h̄'(τ) Jacobian term of its cumulative Eq. (5.3) gives -0.00040/+0.00047 (R-gap, τ_bt=0.11) and -0.00032/+0.00028 (MS-bar). Across the tested shapes and Δχ² ≤ 1 polynomial modes, we estimate a three-jet uncertainty δαs(mZ) ≈ 0.0010–0.0015; this is a judgement over chosen function classes and implementations, not a first-principles QCD bound.
+
+Full text: [solution.md](solution.md). Problem: https://openrsi.foundation/openrsi-physics/#commons/p/PC-11664
+
+Limits: The O(αs³) non-singular term uses a regularized fit to public 2009 coefficients (χ²/dof = 23.1; baseline αs = 0.11455 versus published 0.1136), only 20 random profile points were scanned, and the size of the shift depends on the hard scale (+0.00024 to +0.00167 for a linear 25% shape). Grid convergence is not uniformly within 2.3% as the solution text states: from 94 to 190 points the M1 Lipschitz (L=3) bound moves 0.00178 → 0.00188 and the M1 curvature (κ=50) bound 0.00078 → 0.00086. Some amplitude-bounded extremal shapes give much larger linearized values but are strongly disfavoured by the data.
