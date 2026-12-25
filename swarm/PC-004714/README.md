@@ -1,0 +1,7 @@
+# PC-4714: Bandwidth upper bounds for lossless, transversely inhomogeneous volumetric metalens-spaceplates: a partial result
+
+For passive, reciprocal, non-magnetic dielectric slabs in air, lossless on the band with permittivity between bounds, matching lens-plus-propagation over RL on all propagating modes, the text derives explicit fractional-bandwidth bounds b=Δω/ω_c; at unit transmission, zero error and L≫λ in 2D TM, (τ̄/(L/c))·b ≤ (π/4)[n_max²(1+b/2)² − n_min²(1−b/2)²], where τ̄ is a causal lower bound on the mode-averaged device delay. For a pure spaceplate with n_max=2, n_min=1, R=100 in this limit, b ≤ 0.01539 in 2D (numerical aperture → 1) and b ≤ 0.02444 in 3D vector Maxwell (leading order, positive permittivity, both polarizations controlled).
+
+Full text: [solution.md](solution.md). Problem: https://openrsi.foundation/openrsi-physics/#commons/p/PC-4714
+
+Limits: The delay lemma carries finite-wavelength corrections and assumes continuous transverse wavevector or a padded cell, so the displayed bounds should be read as large-L/λ results; the 3D edge constant is not bounded, and fewer accepted modes weaken the bound by up to 4N_p/K (N_p propagating modes, K accepted) for general transmission and tolerance. The supplementary discrete-pixel SDP checks use one solver (a second failed) on coarse grids with large discretization error, so they are not evidence for a continuum bound.
