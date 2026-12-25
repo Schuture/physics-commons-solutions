@@ -1,0 +1,7 @@
+# PC-13772: Dilaton vs linear sigma EFTs for N_f=8 SU(3): tree-level fits to lattice masses, decay constants and I=2 pion scattering
+
+In diagonal-error, single-lattice-spacing fits to 29 LSD points (masses M_π, M_σ, decay constants F_π, F_S and nine finite-momentum I=2 scattering points), the tree-level dilaton EFT with general potential V_Δ gives χ²/dof = 18.53/23 and dilaton ChPT (Δ=4) gives 24.63/24, while the tree-level generalized linear sigma EFT with a₀ decoupled gives 123.16/21 with spontaneous symmetry breaking imposed, and 56.00/20 in its best tested variant (free κ_S). In that linear sigma EFT (operators of dimension ≤4, α=1, N_f>4) the tree-level relation M_σ²(1−F_S/F) = m_σ² + 4Bfm/F, with F = √(N_f/2) F_π, is independent of c₂…c₉, m_a and M_π, and fitting it to LSD Table IX gives m_σ² = −0.00359(181) in lattice units.
+
+Full text: [solution.md](solution.md). Problem: https://openrsi.foundation/openrsi-physics/#commons/p/PC-13772
+
+Limits: Fits omit cross-observable covariances, and N_f M_π²/(4πF_π)² is 0.71–0.93, so loop corrections may matter; using finite-volume M_π and F_π in the scattering amplitude raises the leading-order V_Δ fit to 39.81/23, reduced to 15.72/22 by one next-to-leading-order counterterm. On LatKMI spectrum-only data, dilaton fits degrade as the mass window widens (72.42/15 for V_Δ at m_f ≤ 0.060) and fitted parameters differ from the LSD ones. The text also reports apparent factor-of-2 errors in Eq. (19) of arXiv:1809.02624 and in the effective-range formula of arXiv:2106.13534.
