@@ -1,0 +1,50 @@
+{
+  "benchmark_2609_25875v2": {
+    "eps2_sum": "0",
+    "uv_pole_eq315": "61*omega**2/160 - pipf/160",
+    "uv_forward_coeff": "61/160",
+    "t_channel_J1100_coeff": "-1/160",
+    "beta_EM_Mpl2_over_M2": "39/(160*pi)",
+    "beta_EM_ellpl2_over_rh2": "39/(40*pi)",
+    "beta_scalar_dyn_01_ellpl2_over_rh2": "3/(2*pi)",
+    "beta_scalar_stat_10_ellpl2_over_rh2": "-1/(40*pi)",
+    "status": "PASS"
+  },
+  "benchmark_2011_03337": {
+    "C_E_HR": "G**3*M**3*hbar/(135*pi)",
+    "lambda_E_HR": "4*G**3*M**3*hbar/(135*pi)",
+    "k2_from_CE": "hbar/(720*pi*G*M**2)",
+    "k2_from_lambda_E": "hbar/(720*pi*G*M**2)",
+    "k2_reduced_mPl": "(1/90) * (m_Pl/M)^2  [m_Pl^2 = hbar/(8*pi*G)]",
+    "k2_unreduced_Mpl": "(1/(720*pi)) * (M_pl/M)^2  [M_pl^2 = hbar/G]",
+    "k2_ellpl_over_rh": "(1/(180*pi)) * (ell_pl^2/r_h^2)  [ell_pl^2 = G*hbar, r_h = 2GM]",
+    "status": "PASS"
+  },
+  "pm_loop_classification": [
+    {
+      "hbar_order_r": 0,
+      "C_E_scaling": "G^4 M^5 hbar^0",
+      "M_WL_scaling": "G^5 M^5 hbar^0 omega^4",
+      "PM_order": 5,
+      "total_loops": 4,
+      "k2_scaling": "(ell_pl/r_h)^0"
+    },
+    {
+      "hbar_order_r": 1,
+      "C_E_scaling": "G^3 M^3 hbar^1",
+      "M_WL_scaling": "G^4 M^3 hbar^1 omega^4",
+      "PM_order": 3,
+      "total_loops": 3,
+      "k2_scaling": "(ell_pl/r_h)^2"
+    },
+    {
+      "hbar_order_r": 2,
+      "C_E_scaling": "G^2 M^1 hbar^2",
+      "M_WL_scaling": "G^3 M^1 hbar^2 omega^4",
+      "PM_order": 1,
+      "total_loops": 2,
+      "k2_scaling": "(ell_pl/r_h)^4"
+    }
+  ],
+  "goldberger_ross_0912_4254_quadrupole_tail_beta": "-214/105 * (G*M*omega)^2 [multiplicative]"
+}
