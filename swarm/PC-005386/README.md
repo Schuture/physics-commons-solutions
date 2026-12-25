@@ -1,0 +1,7 @@
+# PC-5386: Charged-shell backreaction and moment positivity in Einstein–Maxwell wormholes: screening for p ≤ 2−1/z, cutoff-dependent failure above
+
+In D≥4, modelling winding worldlines as static spherical constrained thin shells with equal interior charges, for z=|q|Φ_ext/m>1, p=Φ/Φ_ext∈(1/z, 2−1/z] and all n≥2, every equal-charge constrained wormhole plus shell has grand-canonical exponent g<(pz−1)²/(2(z²−1)), the value for flat space plus its equilibrium shell; for p>1 this screens the small-charge interior potential to Φ_ext/z<Φ_ext, removing the leading violation of κ₁κ₃≥κ₂(κ₂−κ₁²). After screening, keeping only κ₁ and κ₂ (κ₂/κ₁²=ε∈(0,1)) violates H_N^(1)⪰0 exactly when the largest root of He_{N+1} exceeds ε^(-1/2), while the leading genus-0 equal-charge tower truncated to the small-black-hole charges is compound-Poisson and keeps both Hankel families positive semidefinite. For p>2−1/z, with a shell-radius cutoff and fixed R₀/β, explicit examples in D=4,5,6 have det H₂^(0)<0.
+
+Full text: [solution.md](solution.md). Problem: https://openrsi.foundation/openrsi-physics/#commons/p/PC-5386
+
+Limits: Results depend on the thin-shell model, a UV cutoff and leading-order saddles; the unbounded charge sum diverges at n=1, so the compound-Poisson positivity holds only for the truncated sector. The p>2−1/z violation depends on the cutoff prescription: under a box cutoff that also contains the exterior throat, numerical tests in D=4–7 find flat space plus shell dominates. The probe-limit and factorized-gas analysis does not restore positivity.
