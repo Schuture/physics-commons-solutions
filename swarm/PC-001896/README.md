@@ -1,0 +1,7 @@
+# PC-1896: Second-order vertex corrections to s-wave plasmon-mediated pairing in the 3D electron-gas model of a doped semiconductor
+
+In a 3D single-valley parabolic-band electron-gas model with fixed RPA-screened interaction, bare propagators (G0W), s-wave pairing and T = 0.01 E_F, numerically evaluated second-order vertex and crossed self-energy diagrams reduce the leading Eliashberg eigenvalue λ, with both vertex terms negative, by 11.7% (r_s* = 0.03), 31.8% (0.25), 55.9% (1.0), 62.8% (2.0) and 64.2% (6.0). The ratio R_V of the summed second-order eigenvalue shift to the one-loop λ is 0.104, 0.369, 0.840, 1.143 and 1.723 at these points, so the values at r_s* ≥ 2 are not perturbatively controlled.
+
+Full text: [solution.md](solution.md). Problem: https://openrsi.foundation/openrsi-physics/#commons/p/PC-1896
+
+Limits: Numerical model study, not an ab initio or material-specific calculation: between the two main grids at r_s* = 1 the one-loop λ shifts by 7.5% and the crossed-vertex ratio by 19%, and the extrapolated T_c suppression at r_s* = 6 is uncontrolled and therefore not claimed. In the separate phonon-plus-plasmon model (r_s* = 2, T = 0.02 E_F) the non-perturbative reduction is only 6.5%, whereas the summed perturbative shift is about 21% of λ. The source text contrasts the same-sign plasmon vertex terms with cancellation in Holstein phonons, but its own Holstein table shows both vertex terms positive (the opposing term is the self-energy), so that contrast is omitted here.
