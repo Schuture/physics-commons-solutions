@@ -1,0 +1,9 @@
+AQS N=1024 L=32.000 dgam=0.00050 spk=0.44040 gpk=0.07650 smin=0.09100 dsig=0.34940 max_step_drop=0.27810 drop_g=0.09900 pr_drp=0.21260 xi_drp=10.455 pr_tot=0.22867 xi_tot=7.133 elapsed=14.49s
+AQS N=1024 L=32.000 dgam=0.00050 spk=0.45029 gpk=0.08150 smin=0.14497 dsig=0.30531 max_step_drop=0.14329 drop_g=0.08250 pr_drp=0.08213 xi_drp=17.447 pr_tot=0.30097 xi_tot=7.751 elapsed=22.96s
+AQS N=1024 L=32.000 dgam=0.00050 spk=0.38644 gpk=0.06800 smin=0.13555 dsig=0.25089 max_step_drop=0.14178 drop_g=0.11650 pr_drp=0.09105 xi_drp=18.524 pr_tot=0.12742 xi_tot=10.454 elapsed=15.03s
+AQS N=1024 L=32.000 dgam=0.00050 spk=0.47900 gpk=0.08100 smin=0.10361 dsig=0.37539 max_step_drop=0.29677 drop_g=0.08150 pr_drp=0.16420 xi_drp=13.839 pr_tot=0.13751 xi_tot=10.966 elapsed=12.64s
+AQS N=1024 L=32.000 dgam=0.00050 spk=0.43944 gpk=0.05850 smin=0.15769 dsig=0.28175 max_step_drop=0.14650 drop_g=0.14550 pr_drp=0.16481 xi_drp=16.361 pr_tot=0.35816 xi_tot=6.851 elapsed=13.42s
+AQS N=1024 L=32.000 dgam=0.00050 spk=0.39917 gpk=0.07200 smin=0.10883 dsig=0.29034 max_step_drop=0.21966 drop_g=0.10250 pr_drp=0.12758 xi_drp=15.940 pr_tot=0.16340 xi_tot=9.785 elapsed=14.60s
+AQS N=2048 L=45.255 dgam=0.00050 spk=0.53079 gpk=0.06900 smin=0.13351 dsig=0.39728 max_step_drop=0.21064 drop_g=0.13700 pr_drp=0.09602 xi_drp=15.392 pr_tot=0.14411 xi_tot=11.579 elapsed=49.49s
+AQS N=2048 L=45.255 dgam=0.00050 spk=0.53893 gpk=0.07000 smin=0.10005 dsig=0.43888 max_step_drop=0.30108 drop_g=0.07050 pr_drp=0.07835 xi_drp=21.464 pr_tot=0.09811 xi_tot=17.214 elapsed=44.65s
+AQS N=2048 L=45.255 dgam=0.00050 spk=0.45419 gpk=0.06950 smin=0.10389 dsig=0.35031 max_step_drop=0.11905 drop_g=0.07050 pr_drp=0.07397 xi_drp=22.795 pr_tot=0.12976 xi_tot=13.881 elapsed=51.88s

@@ -1,0 +1,7 @@
+# PC-7930: Shear-startup yielding at finite T and strain rate: numerics in a 2D thermal elastoplastic model, with limited soft-sphere glass checks
+
+Numerically, in a 2D thermal Eshelby elastoplastic model (annealing R=0.08, barrier exponent 1.5), the T=0 fixed-peak-stress band propagation time fits (2.085±0.114)L^(0.395±0.012) for L=16–384, and at strain rate 3×10⁻² the drop magnitude (≈0.38 at T=0), 10–90% strain width (≈0.136) and participation ratio (≈0.30) are nearly L-independent for L=64–512 while band count grows. At L=64, rate 10⁻³ (n=40), raising T from 0 to 10⁻² lowers the participation ratio from 0.1607 to 0.1309 (stronger localization) and lengthens the median drop time from 9.41 to 14.69, whereas at T=2×10⁻² to 10⁻¹ (n=25) the drop magnitude falls from 0.243 to 0.066 and the participation ratio rises from 0.139 to 0.378.
+
+Full text: [solution.md](solution.md). Problem: https://openrsi.foundation/openrsi-physics/#commons/p/PC-7930
+
+Limits: L-saturation in the model is clear at rate 3×10⁻² and approximate at 10⁻²; at 3×10⁻³ and 10⁻⁴ observables still drift with L, so no rate-scaling exponents for the saturated values are claimed. A 2D soft-sphere glass (N=1024–8192, small ensembles) shows saturation at faster rates and little T-dependence up to T=0.03 at rate 3×10⁻³, but does not resolve the thermal localization effect. The model's propagation exponent (0.39) differs from the literature MD value (about 1.72).

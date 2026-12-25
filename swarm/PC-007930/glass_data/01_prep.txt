@@ -1,0 +1,14 @@
+PREP N=1024 L=32.000 Tp=0.0450 sweeps=8000 seed=1 acc_t=0.411 acc_sw=0.105 psi6_g=0.0648 psi6_l=0.4871 U_eq=0.18415 U_is=0.14087 sig0=-0.02072 elapsed=14.73s
+PREP N=1024 L=32.000 Tp=0.0450 sweeps=8000 seed=2 acc_t=0.399 acc_sw=0.101 psi6_g=0.0553 psi6_l=0.4806 U_eq=0.20002 U_is=0.15454 sig0=-0.02854 elapsed=11.42s
+PREP N=1024 L=32.000 Tp=0.0450 sweeps=8000 seed=3 acc_t=0.405 acc_sw=0.102 psi6_g=0.0045 psi6_l=0.4805 U_eq=0.18824 U_is=0.14304 sig0=-0.01413 elapsed=10.78s
+PREP N=1024 L=32.000 Tp=0.0450 sweeps=8000 seed=4 acc_t=0.400 acc_sw=0.100 psi6_g=0.0128 psi6_l=0.4758 U_eq=0.19547 U_is=0.15050 sig0=-0.03236 elapsed=10.79s
+PREP N=1024 L=32.000 Tp=0.0450 sweeps=8000 seed=5 acc_t=0.394 acc_sw=0.100 psi6_g=0.0200 psi6_l=0.4597 U_eq=0.21034 U_is=0.16365 sig0=0.01747 elapsed=10.72s
+PREP N=1024 L=32.000 Tp=0.0450 sweeps=8000 seed=6 acc_t=0.411 acc_sw=0.105 psi6_g=0.0201 psi6_l=0.4780 U_eq=0.18459 U_is=0.13902 sig0=-0.00935 elapsed=10.77s
+PREP N=2048 L=45.255 Tp=0.0450 sweeps=8000 seed=101 acc_t=0.379 acc_sw=0.094 psi6_g=0.0268 psi6_l=0.4712 U_eq=0.22862 U_is=0.18543 sig0=0.00292 elapsed=23.58s
+PREP N=2048 L=45.255 Tp=0.0450 sweeps=8000 seed=102 acc_t=0.377 acc_sw=0.094 psi6_g=0.0368 psi6_l=0.4627 U_eq=0.23628 U_is=0.19140 sig0=-0.00211 elapsed=23.55s
+PREP N=2048 L=45.255 Tp=0.0450 sweeps=8000 seed=103 acc_t=0.405 acc_sw=0.103 psi6_g=0.0263 psi6_l=0.4731 U_eq=0.19219 U_is=0.14678 sig0=-0.00074 elapsed=23.37s
+PREP N=2048 L=45.255 Tp=0.0450 sweeps=8000 seed=104 acc_t=0.397 acc_sw=0.101 psi6_g=0.0179 psi6_l=0.4753 U_eq=0.20191 U_is=0.15792 sig0=-0.00339 elapsed=23.49s
+PREP N=4096 L=64.000 Tp=0.0450 sweeps=8000 seed=201 acc_t=0.401 acc_sw=0.102 psi6_g=0.0282 psi6_l=0.4752 U_eq=0.19693 U_is=0.15244 sig0=0.00377 elapsed=48.54s
+PREP N=4096 L=64.000 Tp=0.0450 sweeps=8000 seed=202 acc_t=0.401 acc_sw=0.102 psi6_g=0.0014 psi6_l=0.4808 U_eq=0.19517 U_is=0.15131 sig0=0.00623 elapsed=52.90s
+PREP N=4096 L=64.000 Tp=0.0450 sweeps=8000 seed=203 acc_t=0.397 acc_sw=0.101 psi6_g=0.0169 psi6_l=0.4755 U_eq=0.20082 U_is=0.15732 sig0=-0.00934 elapsed=48.54s
+PREP N=8192 L=90.510 Tp=0.0450 sweeps=6000 seed=301 acc_t=0.406 acc_sw=0.104 psi6_g=0.0060 psi6_l=0.4844 U_eq=0.18850 U_is=0.14369 sig0=0.00783 elapsed=74.05s
