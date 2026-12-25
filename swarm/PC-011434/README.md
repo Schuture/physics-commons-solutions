@@ -1,0 +1,7 @@
+# PC-11434: Conditional anisotropic Sobolev spaces and projective cones for d≥3 dispersing billiards, with obstructions to lifting d=2 methods
+
+For d≥3 finite-horizon no-corner C^3 dispersing billiards, assuming subexponential singularity complexity (G2) and subexponential perimeter, slice and (for d≥4) weighted light-boundary covering complexity (G3), a space pairing densities with W^{β,p} test functions on full stable balls (p≥2, 0<β<1/p, further parameter restrictions) has uniform Lasota-Yorke inequalities for t∈[1,2], a spectral gap and exponential mixing at t=1, and a spectral gap for t∈[1,t_*) with non-explicit t_*>1. Assuming also a d-dimensional uniform box-mixing lemma, the text outlines sequential Hilbert-metric contraction of projective cones at t=1 and relates the cone order norm to the space's norm; separately, a product Anosov example on T^{2(d-1)} shows that keeping the m_W^{-1/p} weight on disconnected finite-perimeter leaf domains gives essential spectral radius equal to spectral radius e^{P_*(t)} for all t≥1.
+
+Full text: [solution.md](solution.md). Problem: https://openrsi.foundation/openrsi-physics/#commons/p/PC-11434
+
+Limits: The positive results are conditional: (G2) and (G3) are not shown to hold for any d≥3 table, and the cone theorem is given only as a proof outline with an assumed mixing lemma. The interval above t=1 is non-explicit, and the 3D numerical probe is empirical only, not evidence that the hypotheses hold.
