@@ -1,0 +1,86 @@
+{
+  "1029834|HLA-A*01:01": {
+    "n_human": 100,
+    "n_foreign": 19,
+    "sigma": 3.4641,
+    "eluted_mmd2": 0.000829,
+    "raw_prot_mean": 0.004032,
+    "raw_prot_std": 0.00501,
+    "p_raw_ge_eluted": 0.73,
+    "anc_prot_mean": 0.000183,
+    "anc_prot_std": 0.004229,
+    "p_anc_ge_eluted": 0.395
+  },
+  "1029834|HLA-B*35:01": {
+    "n_human": 63,
+    "n_foreign": 47,
+    "sigma": 3.4928,
+    "eluted_mmd2": 0.011943,
+    "raw_prot_mean": 0.003943,
+    "raw_prot_std": 0.003559,
+    "p_raw_ge_eluted": 0.035,
+    "anc_prot_mean": 0.003626,
+    "anc_prot_std": 0.00227,
+    "p_anc_ge_eluted": 0.0
+  },
+  "1029834|HLA-B*45:01": {
+    "n_human": 70,
+    "n_foreign": 31,
+    "sigma": 3.4928,
+    "eluted_mmd2": 0.009093,
+    "raw_prot_mean": 0.004224,
+    "raw_prot_std": 0.004249,
+    "p_raw_ge_eluted": 0.12,
+    "anc_prot_mean": 0.004802,
+    "anc_prot_std": 0.003949,
+    "p_anc_ge_eluted": 0.13
+  },
+  "1035634|HLA-C*12:02": {
+    "n_human": 100,
+    "n_foreign": 10,
+    "sigma": 3.4641,
+    "eluted_mmd2": 0.00302,
+    "raw_prot_mean": 0.00058,
+    "raw_prot_std": 0.007797,
+    "p_raw_ge_eluted": 0.33,
+    "anc_prot_mean": -0.00026,
+    "anc_prot_std": 0.007401,
+    "p_anc_ge_eluted": 0.3
+  },
+  "1048240|HLA-A*11:01": {
+    "n_human": 170,
+    "n_foreign": 34,
+    "sigma": 3.4351,
+    "eluted_mmd2": -0.001614,
+    "raw_prot_mean": 0.00113,
+    "raw_prot_std": 0.00269,
+    "p_raw_ge_eluted": 0.865,
+    "anc_prot_mean": 0.001508,
+    "anc_prot_std": 0.002651,
+    "p_anc_ge_eluted": 0.9
+  },
+  "1048660|HLA-A*02:01": {
+    "n_human": 100,
+    "n_foreign": 16,
+    "sigma": 3.4059,
+    "eluted_mmd2": -0.003156,
+    "raw_prot_mean": 0.001462,
+    "raw_prot_std": 0.005223,
+    "p_raw_ge_eluted": 0.795,
+    "anc_prot_mean": 1.2e-05,
+    "anc_prot_std": 0.004713,
+    "p_anc_ge_eluted": 0.735
+  },
+  "1048660|HLA-A*03:01": {
+    "n_human": 100,
+    "n_foreign": 6,
+    "sigma": 3.4351,
+    "eluted_mmd2": 0.013138,
+    "raw_prot_mean": 0.002849,
+    "raw_prot_std": 0.014213,
+    "p_raw_ge_eluted": 0.235,
+    "anc_prot_mean": 0.003224,
+    "anc_prot_std": 0.012476,
+    "p_anc_ge_eluted": 0.215
+  }
+}

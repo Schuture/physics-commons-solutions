@@ -1,0 +1,498 @@
+{
+  "n_complexes": 47,
+  "cutoffs": {
+    "4.0": {
+      "contact_freq": [
+        0.2979,
+        0.1489,
+        0.3404,
+        0.9787,
+        0.9149,
+        0.9574,
+        0.7872,
+        0.9574,
+        0.0213
+      ],
+      "mean_pair_count": [
+        1.064,
+        0.319,
+        0.809,
+        15.404,
+        11.66,
+        9.234,
+        4.638,
+        8.915,
+        0.064
+      ],
+      "weight_by_count": [
+        0.0204,
+        0.0061,
+        0.0155,
+        0.2956,
+        0.2238,
+        0.1772,
+        0.089,
+        0.1711,
+        0.0012
+      ],
+      "weight_by_freq": [
+        0.0551,
+        0.0276,
+        0.063,
+        0.1811,
+        0.1693,
+        0.1772,
+        0.1457,
+        0.1772,
+        0.0039
+      ]
+    },
+    "4.5": {
+      "contact_freq": [
+        0.3617,
+        0.2128,
+        0.3617,
+        1.0,
+        0.9149,
+        0.9574,
+        0.8936,
+        0.9787,
+        0.0426
+      ],
+      "mean_pair_count": [
+        2.277,
+        0.681,
+        1.894,
+        30.106,
+        25.383,
+        18.489,
+        10.468,
+        18.234,
+        0.106
+      ],
+      "weight_by_count": [
+        0.0212,
+        0.0063,
+        0.0176,
+        0.2797,
+        0.2358,
+        0.1718,
+        0.0973,
+        0.1694,
+        0.001
+      ],
+      "weight_by_freq": [
+        0.0632,
+        0.0372,
+        0.0632,
+        0.1747,
+        0.1599,
+        0.1673,
+        0.1561,
+        0.171,
+        0.0074
+      ]
+    },
+    "5.0": {
+      "contact_freq": [
+        0.4255,
+        0.2979,
+        0.5319,
+        1.0,
+        0.9362,
+        0.9574,
+        0.9362,
+        0.9787,
+        0.1489
+      ],
+      "mean_pair_count": [
+        4.277,
+        1.021,
+        3.638,
+        50.574,
+        45.681,
+        31.979,
+        19.851,
+        30.128,
+        0.532
+      ],
+      "weight_by_count": [
+        0.0228,
+        0.0054,
+        0.0194,
+        0.2695,
+        0.2434,
+        0.1704,
+        0.1058,
+        0.1605,
+        0.0028
+      ],
+      "weight_by_freq": [
+        0.0685,
+        0.0479,
+        0.0856,
+        0.161,
+        0.1507,
+        0.1541,
+        0.1507,
+        0.1575,
+        0.024
+      ]
+    }
+  },
+  "structures": [
+    {
+      "pdb_id": "1OGA",
+      "epitope": "GILGFVFTL",
+      "allele": "HLA-A*02",
+      "resolution": 1.4,
+      "n_pos_45": 5
+    },
+    {
+      "pdb_id": "7QPJ",
+      "epitope": "GLYDGMEHL",
+      "allele": "HLA-A*02",
+      "resolution": 1.54,
+      "n_pos_45": 5
+    },
+    {
+      "pdb_id": "2BNQ",
+      "epitope": "SLLMWITQV",
+      "allele": "HLA-A*02",
+      "resolution": 1.7,
+      "n_pos_45": 5
+    },
+    {
+      "pdb_id": "6BJ8",
+      "epitope": "VPLTEDAEL",
+      "allele": "HLA-B*35",
+      "resolution": 1.75,
+      "n_pos_45": 6
+    },
+    {
+      "pdb_id": "8RYP",
+      "epitope": "ELFSYLIEK",
+      "allele": "HLA-A*03",
+      "resolution": 1.81,
+      "n_pos_45": 5
+    },
+    {
+      "pdb_id": "2P5E",
+      "epitope": "SLLMWITQC",
+      "allele": "HLA-A*02",
+      "resolution": 1.89,
+      "n_pos_45": 5
+    },
+    {
+      "pdb_id": "6BJ3",
+      "epitope": "IPLTEEAEL",
+      "allele": "HLA-B*35",
+      "resolution": 1.9,
+      "n_pos_45": 6
+    },
+    {
+      "pdb_id": "9TML",
+      "epitope": "FLAELAYDL",
+      "allele": "HLA-A*02",
+      "resolution": 1.95,
+      "n_pos_45": 7
+    },
+    {
+      "pdb_id": "9NMV",
+      "epitope": "TLMSAMTNL",
+      "allele": "HLA-A*02",
+      "resolution": 1.97,
+      "n_pos_45": 8
+    },
+    {
+      "pdb_id": "9Y7Y",
+      "epitope": "AVGVGKSAL",
+      "allele": "HLA-C*01",
+      "resolution": 1.98,
+      "n_pos_45": 5
+    },
+    {
+      "pdb_id": "1LP9",
+      "epitope": "ALWGFFPVL",
+      "allele": "HLA-A*02",
+      "resolution": 2.0,
+      "n_pos_45": 7
+    },
+    {
+      "pdb_id": "9PBG",
+      "epitope": "LRVMMLAPF",
+      "allele": "HLA-B*27",
+      "resolution": 2.0,
+      "n_pos_45": 5
+    },
+    {
+      "pdb_id": "5EU6",
+      "epitope": "YLEPGPVTV",
+      "allele": "HLA-A*02",
+      "resolution": 2.02,
+      "n_pos_45": 7
+    },
+    {
+      "pdb_id": "9J4T",
+      "epitope": "SPRWYFYYL",
+      "allele": "HLA-B*07",
+      "resolution": 2.04,
+      "n_pos_45": 5
+    },
+    {
+      "pdb_id": "5D2N",
+      "epitope": "NLVPMVATV",
+      "allele": "HLA-A*02",
+      "resolution": 2.1,
+      "n_pos_45": 5
+    },
+    {
+      "pdb_id": "8V51",
+      "epitope": "LPFEKSTVM",
+      "allele": "HLA-B*35",
+      "resolution": 2.10000032944,
+      "n_pos_45": 7
+    },
+    {
+      "pdb_id": "9PBH",
+      "epitope": "GRLPLLNPI",
+      "allele": "HLA-B*27",
+      "resolution": 2.13,
+      "n_pos_45": 5
+    },
+    {
+      "pdb_id": "8WTE",
+      "epitope": "VVGAVGVGK",
+      "allele": "HLA-A*11",
+      "resolution": 2.17,
+      "n_pos_45": 5
+    },
+    {
+      "pdb_id": "9J4U",
+      "epitope": "LLLDRLNQL",
+      "allele": "HLA-A*02",
+      "resolution": 2.17,
+      "n_pos_45": 8
+    },
+    {
+      "pdb_id": "7NME",
+      "epitope": "QLPRLFPLL",
+      "allele": "HLA-A*24",
+      "resolution": 2.2,
+      "n_pos_45": 5
+    },
+    {
+      "pdb_id": "7DZM",
+      "epitope": "TPQDLNTML",
+      "allele": "HLA-B*81",
+      "resolution": 2.25,
+      "n_pos_45": 5
+    },
+    {
+      "pdb_id": "8RLT",
+      "epitope": "ILSPFLPLL",
+      "allele": "HLA-E*01",
+      "resolution": 2.25,
+      "n_pos_45": 6
+    },
+    {
+      "pdb_id": "9WC2",
+      "epitope": "RMFPNAPYL",
+      "allele": "HLA-A*02",
+      "resolution": 2.25,
+      "n_pos_45": 5
+    },
+    {
+      "pdb_id": "6ZKW",
+      "epitope": "RLPAKAPLL",
+      "allele": "HLA-E",
+      "resolution": 2.26,
+      "n_pos_45": 5
+    },
+    {
+      "pdb_id": "7N2R",
+      "epitope": "TRLALIAPK",
+      "allele": "HLA-B*27",
+      "resolution": 2.28,
+      "n_pos_45": 5
+    },
+    {
+      "pdb_id": "9YIR",
+      "epitope": "QVDYYGLYY",
+      "allele": "HLA-A*01",
+      "resolution": 2.28,
+      "n_pos_45": 5
+    },
+    {
+      "pdb_id": "3QFJ",
+      "epitope": "LLFGFPVYV",
+      "allele": "HLA-A*02",
+      "resolution": 2.29,
+      "n_pos_45": 8
+    },
+    {
+      "pdb_id": "6R2L",
+      "epitope": "SLSKILDTV",
+      "allele": "HLA-A*02",
+      "resolution": 2.3,
+      "n_pos_45": 7
+    },
+    {
+      "pdb_id": "7N1E",
+      "epitope": "RLQSLQTYV",
+      "allele": "HLA-A*02",
+      "resolution": 2.3,
+      "n_pos_45": 5
+    },
+    {
+      "pdb_id": "3QDJ",
+      "epitope": "AAGIGILTV",
+      "allele": "HLA-A*02",
+      "resolution": 2.3,
+      "n_pos_45": 6
+    },
+    {
+      "pdb_id": "8EO8",
+      "epitope": "LPFDKATIM",
+      "allele": "HLA-B*35",
+      "resolution": 2.30000092477,
+      "n_pos_45": 5
+    },
+    {
+      "pdb_id": "8RLU",
+      "epitope": "ILNPFLPLL",
+      "allele": "HLA-E*01",
+      "resolution": 2.35,
+      "n_pos_45": 6
+    },
+    {
+      "pdb_id": "9W6A",
+      "epitope": "TTLEQQYNK",
+      "allele": "HLA-A*11",
+      "resolution": 2.35,
+      "n_pos_45": 4
+    },
+    {
+      "pdb_id": "7N1F",
+      "epitope": "YLQPRTFLL",
+      "allele": "HLA-A*02",
+      "resolution": 2.39,
+      "n_pos_45": 7
+    },
+    {
+      "pdb_id": "5BS0",
+      "epitope": "ESDPIVAQY",
+      "allele": "HLA-A*01",
+      "resolution": 2.4,
+      "n_pos_45": 6
+    },
+    {
+      "pdb_id": "9WC3",
+      "epitope": "YMFPNAPYL",
+      "allele": "HLA-A*02",
+      "resolution": 2.4,
+      "n_pos_45": 5
+    },
+    {
+      "pdb_id": "6VRN",
+      "epitope": "HMTEVVRHC",
+      "allele": "HLA-A*02",
+      "resolution": 2.46,
+      "n_pos_45": 6
+    },
+    {
+      "pdb_id": "7NMG",
+      "epitope": "LWMRLLPLL",
+      "allele": "HLA-A*24",
+      "resolution": 2.48,
+      "n_pos_45": 5
+    },
+    {
+      "pdb_id": "1MI5",
+      "epitope": "FLRGRAYGL",
+      "allele": "HLA-B*08",
+      "resolution": 2.5,
+      "n_pos_45": 4
+    },
+    {
+      "pdb_id": "5HHM",
+      "epitope": "GILGLVFTL",
+      "allele": "HLA-A*02",
+      "resolution": 2.5,
+      "n_pos_45": 5
+    },
+    {
+      "pdb_id": "1BD2",
+      "epitope": "LLFGYPVYV",
+      "allele": "HLA-A*02",
+      "resolution": 2.5,
+      "n_pos_45": 6
+    },
+    {
+      "pdb_id": "7N2P",
+      "epitope": "GQVMVVAPR",
+      "allele": "HLA-B*27",
+      "resolution": 2.5,
+      "n_pos_45": 5
+    },
+    {
+      "pdb_id": "7RK7",
+      "epitope": "YMDGTMSQV",
+      "allele": "HLA-A*02",
+      "resolution": 2.54,
+      "n_pos_45": 6
+    },
+    {
+      "pdb_id": "9HLJ",
+      "epitope": "KAYNVTQAF",
+      "allele": "HLA-C*12",
+      "resolution": 2.54,
+      "n_pos_45": 7
+    },
+    {
+      "pdb_id": "3O4L",
+      "epitope": "GLCTLVAML",
+      "allele": "HLA-A*02",
+      "resolution": 2.54,
+      "n_pos_45": 6
+    },
+    {
+      "pdb_id": "2GJ6",
+      "epitope": "LLFGKPVYV",
+      "allele": "HLA-A*02",
+      "resolution": 2.56,
+      "n_pos_45": 8
+    },
+    {
+      "pdb_id": "3KPR",
+      "epitope": "EEYLKAWTF",
+      "allele": "HLA-B*44",
+      "resolution": 2.6,
+      "n_pos_45": 5
+    }
+  ],
+  "hla_a02_n": 23,
+  "hla_non_a02_n": 24,
+  "hla_a02_w_cnt_45": [
+    0.0218,
+    0.0103,
+    0.0246,
+    0.2575,
+    0.2532,
+    0.1523,
+    0.0917,
+    0.1872,
+    0.0014
+  ],
+  "hla_non_a02_w_cnt_45": [
+    0.0204,
+    0.0013,
+    0.0089,
+    0.3073,
+    0.2142,
+    0.196,
+    0.1042,
+    0.1472,
+    0.0004
+  ]
+}
