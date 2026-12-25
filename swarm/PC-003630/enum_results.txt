@@ -1,0 +1,501 @@
+>>> ./dimer_enum square 4 4 --ells 4,6,8
+# square 4x4 V=16 E=32
+Total matchings: 272
+Winding sectors: 13
+
+=== ell = 4 ===
+  W=(-2,0)  states=1  N_comp=1  sizes=1
+  W=(-1,-1)  states=2  N_comp=2  sizes=2x1
+  W=(-1,0)  states=32  N_comp=1  sizes=32
+  W=(-1,1)  states=2  N_comp=2  sizes=2x1
+  W=(0,-2)  states=1  N_comp=1  sizes=1
+  W=(0,-1)  states=32  N_comp=1  sizes=32
+  W=(0,0)  states=132  N_comp=1  sizes=132
+  W=(0,1)  states=32  N_comp=1  sizes=32
+  W=(0,2)  states=1  N_comp=1  sizes=1
+  W=(1,-1)  states=2  N_comp=2  sizes=2x1
+  W=(1,0)  states=32  N_comp=1  sizes=32
+  W=(1,1)  states=2  N_comp=2  sizes=2x1
+  W=(2,0)  states=1  N_comp=1  sizes=1
+
+=== ell = 6 ===
+  W=(-2,0)  states=1  N_comp=1  sizes=1
+  W=(-1,-1)  states=2  N_comp=2  sizes=2x1
+  W=(-1,0)  states=32  N_comp=1  sizes=32
+  W=(-1,1)  states=2  N_comp=2  sizes=2x1
+  W=(0,-2)  states=1  N_comp=1  sizes=1
+  W=(0,-1)  states=32  N_comp=1  sizes=32
+  W=(0,0)  states=132  N_comp=1  sizes=132
+  W=(0,1)  states=32  N_comp=1  sizes=32
+  W=(0,2)  states=1  N_comp=1  sizes=1
+  W=(1,-1)  states=2  N_comp=2  sizes=2x1
+  W=(1,0)  states=32  N_comp=1  sizes=32
+  W=(1,1)  states=2  N_comp=2  sizes=2x1
+  W=(2,0)  states=1  N_comp=1  sizes=1
+
+=== ell = 8 ===
+  W=(-2,0)  states=1  N_comp=1  sizes=1
+  W=(-1,-1)  states=2  N_comp=2  sizes=2x1
+  W=(-1,0)  states=32  N_comp=1  sizes=32
+  W=(-1,1)  states=2  N_comp=2  sizes=2x1
+  W=(0,-2)  states=1  N_comp=1  sizes=1
+  W=(0,-1)  states=32  N_comp=1  sizes=32
+  W=(0,0)  states=132  N_comp=1  sizes=132
+  W=(0,1)  states=32  N_comp=1  sizes=32
+  W=(0,2)  states=1  N_comp=1  sizes=1
+  W=(1,-1)  states=2  N_comp=2  sizes=2x1
+  W=(1,0)  states=32  N_comp=1  sizes=32
+  W=(1,1)  states=2  N_comp=2  sizes=2x1
+  W=(2,0)  states=1  N_comp=1  sizes=1
+
+>>> ./dimer_enum square 4 6 --ells 4,6,8
+# square 4x6 V=24 E=48
+Total matchings: 3108
+Winding sectors: 15
+
+=== ell = 4 ===
+  W=(-3,0)  states=1  N_comp=1  sizes=1
+  W=(-2,0)  states=48  N_comp=1  sizes=48
+  W=(-1,-1)  states=24  N_comp=1  sizes=24
+  W=(-1,0)  states=576  N_comp=1  sizes=576
+  W=(-1,1)  states=24  N_comp=1  sizes=24
+  W=(0,-2)  states=1  N_comp=1  sizes=1
+  W=(0,-1)  states=152  N_comp=1  sizes=152
+  W=(0,0)  states=1456  N_comp=1  sizes=1456
+  W=(0,1)  states=152  N_comp=1  sizes=152
+  W=(0,2)  states=1  N_comp=1  sizes=1
+  W=(1,-1)  states=24  N_comp=1  sizes=24
+  W=(1,0)  states=576  N_comp=1  sizes=576
+  W=(1,1)  states=24  N_comp=1  sizes=24
+  W=(2,0)  states=48  N_comp=1  sizes=48
+  W=(3,0)  states=1  N_comp=1  sizes=1
+
+=== ell = 6 ===
+  W=(-3,0)  states=1  N_comp=1  sizes=1
+  W=(-2,0)  states=48  N_comp=1  sizes=48
+  W=(-1,-1)  states=24  N_comp=1  sizes=24
+  W=(-1,0)  states=576  N_comp=1  sizes=576
+  W=(-1,1)  states=24  N_comp=1  sizes=24
+  W=(0,-2)  states=1  N_comp=1  sizes=1
+  W=(0,-1)  states=152  N_comp=1  sizes=152
+  W=(0,0)  states=1456  N_comp=1  sizes=1456
+  W=(0,1)  states=152  N_comp=1  sizes=152
+  W=(0,2)  states=1  N_comp=1  sizes=1
+  W=(1,-1)  states=24  N_comp=1  sizes=24
+  W=(1,0)  states=576  N_comp=1  sizes=576
+  W=(1,1)  states=24  N_comp=1  sizes=24
+  W=(2,0)  states=48  N_comp=1  sizes=48
+  W=(3,0)  states=1  N_comp=1  sizes=1
+
+=== ell = 8 ===
+  W=(-3,0)  states=1  N_comp=1  sizes=1
+  W=(-2,0)  states=48  N_comp=1  sizes=48
+  W=(-1,-1)  states=24  N_comp=1  sizes=24
+  W=(-1,0)  states=576  N_comp=1  sizes=576
+  W=(-1,1)  states=24  N_comp=1  sizes=24
+  W=(0,-2)  states=1  N_comp=1  sizes=1
+  W=(0,-1)  states=152  N_comp=1  sizes=152
+  W=(0,0)  states=1456  N_comp=1  sizes=1456
+  W=(0,1)  states=152  N_comp=1  sizes=152
+  W=(0,2)  states=1  N_comp=1  sizes=1
+  W=(1,-1)  states=24  N_comp=1  sizes=24
+  W=(1,0)  states=576  N_comp=1  sizes=576
+  W=(1,1)  states=24  N_comp=1  sizes=24
+  W=(2,0)  states=48  N_comp=1  sizes=48
+  W=(3,0)  states=1  N_comp=1  sizes=1
+
+>>> ./dimer_enum square 6 6 --ells 4,6,8
+# square 6x6 V=36 E=72
+Total matchings: 90176
+Winding sectors: 25
+
+=== ell = 4 ===
+  W=(-3,0)  states=1  N_comp=1  sizes=1
+  W=(-2,-1)  states=3  N_comp=3  sizes=3x1
+  W=(-2,0)  states=228  N_comp=1  sizes=228
+  W=(-2,1)  states=3  N_comp=3  sizes=3x1
+  W=(-1,-2)  states=3  N_comp=3  sizes=3x1
+  W=(-1,-1)  states=1272  N_comp=1  sizes=1272
+  W=(-1,0)  states=9993  N_comp=1  sizes=9993
+  W=(-1,1)  states=1272  N_comp=1  sizes=1272
+  W=(-1,2)  states=3  N_comp=3  sizes=3x1
+  W=(0,-3)  states=1  N_comp=1  sizes=1
+  W=(0,-2)  states=228  N_comp=1  sizes=228
+  W=(0,-1)  states=9993  N_comp=1  sizes=9993
+  W=(0,0)  states=44176  N_comp=1  sizes=44176
+  W=(0,1)  states=9993  N_comp=1  sizes=9993
+  W=(0,2)  states=228  N_comp=1  sizes=228
+  W=(0,3)  states=1  N_comp=1  sizes=1
+  W=(1,-2)  states=3  N_comp=3  sizes=3x1
+  W=(1,-1)  states=1272  N_comp=1  sizes=1272
+  W=(1,0)  states=9993  N_comp=1  sizes=9993
+  W=(1,1)  states=1272  N_comp=1  sizes=1272
+  W=(1,2)  states=3  N_comp=3  sizes=3x1
+  W=(2,-1)  states=3  N_comp=3  sizes=3x1
+  W=(2,0)  states=228  N_comp=1  sizes=228
+  W=(2,1)  states=3  N_comp=3  sizes=3x1
+  W=(3,0)  states=1  N_comp=1  sizes=1
+
+=== ell = 6 ===
+  W=(-3,0)  states=1  N_comp=1  sizes=1
+  W=(-2,-1)  states=3  N_comp=3  sizes=3x1
+  W=(-2,0)  states=228  N_comp=1  sizes=228
+  W=(-2,1)  states=3  N_comp=3  sizes=3x1
+  W=(-1,-2)  states=3  N_comp=3  sizes=3x1
+  W=(-1,-1)  states=1272  N_comp=1  sizes=1272
+  W=(-1,0)  states=9993  N_comp=1  sizes=9993
+  W=(-1,1)  states=1272  N_comp=1  sizes=1272
+  W=(-1,2)  states=3  N_comp=3  sizes=3x1
+  W=(0,-3)  states=1  N_comp=1  sizes=1
+  W=(0,-2)  states=228  N_comp=1  sizes=228
+  W=(0,-1)  states=9993  N_comp=1  sizes=9993
+  W=(0,0)  states=44176  N_comp=1  sizes=44176
+  W=(0,1)  states=9993  N_comp=1  sizes=9993
+  W=(0,2)  states=228  N_comp=1  sizes=228
+  W=(0,3)  states=1  N_comp=1  sizes=1
+  W=(1,-2)  states=3  N_comp=3  sizes=3x1
+  W=(1,-1)  states=1272  N_comp=1  sizes=1272
+  W=(1,0)  states=9993  N_comp=1  sizes=9993
+  W=(1,1)  states=1272  N_comp=1  sizes=1272
+  W=(1,2)  states=3  N_comp=3  sizes=3x1
+  W=(2,-1)  states=3  N_comp=3  sizes=3x1
+  W=(2,0)  states=228  N_comp=1  sizes=228
+  W=(2,1)  states=3  N_comp=3  sizes=3x1
+  W=(3,0)  states=1  N_comp=1  sizes=1
+
+=== ell = 8 ===
+  W=(-3,0)  states=1  N_comp=1  sizes=1
+  W=(-2,-1)  states=3  N_comp=3  sizes=3x1
+  W=(-2,0)  states=228  N_comp=1  sizes=228
+  W=(-2,1)  states=3  N_comp=3  sizes=3x1
+  W=(-1,-2)  states=3  N_comp=3  sizes=3x1
+  W=(-1,-1)  states=1272  N_comp=1  sizes=1272
+  W=(-1,0)  states=9993  N_comp=1  sizes=9993
+  W=(-1,1)  states=1272  N_comp=1  sizes=1272
+  W=(-1,2)  states=3  N_comp=3  sizes=3x1
+  W=(0,-3)  states=1  N_comp=1  sizes=1
+  W=(0,-2)  states=228  N_comp=1  sizes=228
+  W=(0,-1)  states=9993  N_comp=1  sizes=9993
+  W=(0,0)  states=44176  N_comp=1  sizes=44176
+  W=(0,1)  states=9993  N_comp=1  sizes=9993
+  W=(0,2)  states=228  N_comp=1  sizes=228
+  W=(0,3)  states=1  N_comp=1  sizes=1
+  W=(1,-2)  states=3  N_comp=3  sizes=3x1
+  W=(1,-1)  states=1272  N_comp=1  sizes=1272
+  W=(1,0)  states=9993  N_comp=1  sizes=9993
+  W=(1,1)  states=1272  N_comp=1  sizes=1272
+  W=(1,2)  states=3  N_comp=3  sizes=3x1
+  W=(2,-1)  states=3  N_comp=3  sizes=3x1
+  W=(2,0)  states=228  N_comp=1  sizes=228
+  W=(2,1)  states=3  N_comp=3  sizes=3x1
+  W=(3,0)  states=1  N_comp=1  sizes=1
+
+>>> ./dimer_enum honeycomb 3 3 --ells 6,10
+# honeycomb 3x3 V=18 E=27
+Total matchings: 42
+Winding sectors: 10
+
+=== ell = 6 ===
+  W=(-3,0)  states=1  N_comp=1  sizes=1
+  W=(-2,-1)  states=3  N_comp=3  sizes=3x1
+  W=(-2,0)  states=3  N_comp=3  sizes=3x1
+  W=(-1,-2)  states=3  N_comp=3  sizes=3x1
+  W=(-1,-1)  states=21  N_comp=1  sizes=21
+  W=(-1,0)  states=3  N_comp=3  sizes=3x1
+  W=(0,-3)  states=1  N_comp=1  sizes=1
+  W=(0,-2)  states=3  N_comp=3  sizes=3x1
+  W=(0,-1)  states=3  N_comp=3  sizes=3x1
+  W=(0,0)  states=1  N_comp=1  sizes=1
+
+=== ell = 10 ===
+  W=(-3,0)  states=1  N_comp=1  sizes=1
+  W=(-2,-1)  states=3  N_comp=3  sizes=3x1
+  W=(-2,0)  states=3  N_comp=3  sizes=3x1
+  W=(-1,-2)  states=3  N_comp=3  sizes=3x1
+  W=(-1,-1)  states=21  N_comp=1  sizes=21
+  W=(-1,0)  states=3  N_comp=3  sizes=3x1
+  W=(0,-3)  states=1  N_comp=1  sizes=1
+  W=(0,-2)  states=3  N_comp=3  sizes=3x1
+  W=(0,-1)  states=3  N_comp=3  sizes=3x1
+  W=(0,0)  states=1  N_comp=1  sizes=1
+
+>>> ./dimer_enum honeycomb 4 4 --ells 6,10,14
+# honeycomb 4x4 V=32 E=48
+Total matchings: 417
+Winding sectors: 15
+
+=== ell = 6 ===
+  W=(-4,0)  states=1  N_comp=1  sizes=1
+  W=(-3,-1)  states=4  N_comp=4  sizes=4x1
+  W=(-3,0)  states=4  N_comp=4  sizes=4x1
+  W=(-2,-2)  states=6  N_comp=6  sizes=6x1
+  W=(-2,-1)  states=124  N_comp=1  sizes=124
+  W=(-2,0)  states=6  N_comp=6  sizes=6x1
+  W=(-1,-3)  states=4  N_comp=4  sizes=4x1
+  W=(-1,-2)  states=124  N_comp=1  sizes=124
+  W=(-1,-1)  states=124  N_comp=1  sizes=124
+  W=(-1,0)  states=4  N_comp=4  sizes=4x1
+  W=(0,-4)  states=1  N_comp=1  sizes=1
+  W=(0,-3)  states=4  N_comp=4  sizes=4x1
+  W=(0,-2)  states=6  N_comp=6  sizes=6x1
+  W=(0,-1)  states=4  N_comp=4  sizes=4x1
+  W=(0,0)  states=1  N_comp=1  sizes=1
+
+=== ell = 10 ===
+  W=(-4,0)  states=1  N_comp=1  sizes=1
+  W=(-3,-1)  states=4  N_comp=4  sizes=4x1
+  W=(-3,0)  states=4  N_comp=4  sizes=4x1
+  W=(-2,-2)  states=6  N_comp=6  sizes=6x1
+  W=(-2,-1)  states=124  N_comp=1  sizes=124
+  W=(-2,0)  states=6  N_comp=6  sizes=6x1
+  W=(-1,-3)  states=4  N_comp=4  sizes=4x1
+  W=(-1,-2)  states=124  N_comp=1  sizes=124
+  W=(-1,-1)  states=124  N_comp=1  sizes=124
+  W=(-1,0)  states=4  N_comp=4  sizes=4x1
+  W=(0,-4)  states=1  N_comp=1  sizes=1
+  W=(0,-3)  states=4  N_comp=4  sizes=4x1
+  W=(0,-2)  states=6  N_comp=6  sizes=6x1
+  W=(0,-1)  states=4  N_comp=4  sizes=4x1
+  W=(0,0)  states=1  N_comp=1  sizes=1
+
+=== ell = 14 ===
+  W=(-4,0)  states=1  N_comp=1  sizes=1
+  W=(-3,-1)  states=4  N_comp=4  sizes=4x1
+  W=(-3,0)  states=4  N_comp=4  sizes=4x1
+  W=(-2,-2)  states=6  N_comp=6  sizes=6x1
+  W=(-2,-1)  states=124  N_comp=1  sizes=124
+  W=(-2,0)  states=6  N_comp=6  sizes=6x1
+  W=(-1,-3)  states=4  N_comp=4  sizes=4x1
+  W=(-1,-2)  states=124  N_comp=1  sizes=124
+  W=(-1,-1)  states=124  N_comp=1  sizes=124
+  W=(-1,0)  states=4  N_comp=4  sizes=4x1
+  W=(0,-4)  states=1  N_comp=1  sizes=1
+  W=(0,-3)  states=4  N_comp=4  sizes=4x1
+  W=(0,-2)  states=6  N_comp=6  sizes=6x1
+  W=(0,-1)  states=4  N_comp=4  sizes=4x1
+  W=(0,0)  states=1  N_comp=1  sizes=1
+
+>>> ./dimer_enum honeycomb 5 5 --ells 6,10,14
+# honeycomb 5x5 V=50 E=75
+Total matchings: 7623
+Winding sectors: 21
+
+=== ell = 6 ===
+  W=(-5,0)  states=1  N_comp=1  sizes=1
+  W=(-4,-1)  states=5  N_comp=5  sizes=5x1
+  W=(-4,0)  states=5  N_comp=5  sizes=5x1
+  W=(-3,-2)  states=10  N_comp=10  sizes=10x1
+  W=(-3,-1)  states=605  N_comp=1  sizes=605
+  W=(-3,0)  states=10  N_comp=10  sizes=10x1
+  W=(-2,-3)  states=10  N_comp=10  sizes=10x1
+  W=(-2,-2)  states=1905  N_comp=1  sizes=1905
+  W=(-2,-1)  states=1905  N_comp=1  sizes=1905
+  W=(-2,0)  states=10  N_comp=10  sizes=10x1
+  W=(-1,-4)  states=5  N_comp=5  sizes=5x1
+  W=(-1,-3)  states=605  N_comp=1  sizes=605
+  W=(-1,-2)  states=1905  N_comp=1  sizes=1905
+  W=(-1,-1)  states=605  N_comp=1  sizes=605
+  W=(-1,0)  states=5  N_comp=5  sizes=5x1
+  W=(0,-5)  states=1  N_comp=1  sizes=1
+  W=(0,-4)  states=5  N_comp=5  sizes=5x1
+  W=(0,-3)  states=10  N_comp=10  sizes=10x1
+  W=(0,-2)  states=10  N_comp=10  sizes=10x1
+  W=(0,-1)  states=5  N_comp=5  sizes=5x1
+  W=(0,0)  states=1  N_comp=1  sizes=1
+
+=== ell = 10 ===
+  W=(-5,0)  states=1  N_comp=1  sizes=1
+  W=(-4,-1)  states=5  N_comp=5  sizes=5x1
+  W=(-4,0)  states=5  N_comp=5  sizes=5x1
+  W=(-3,-2)  states=10  N_comp=10  sizes=10x1
+  W=(-3,-1)  states=605  N_comp=1  sizes=605
+  W=(-3,0)  states=10  N_comp=10  sizes=10x1
+  W=(-2,-3)  states=10  N_comp=10  sizes=10x1
+  W=(-2,-2)  states=1905  N_comp=1  sizes=1905
+  W=(-2,-1)  states=1905  N_comp=1  sizes=1905
+  W=(-2,0)  states=10  N_comp=10  sizes=10x1
+  W=(-1,-4)  states=5  N_comp=5  sizes=5x1
+  W=(-1,-3)  states=605  N_comp=1  sizes=605
+  W=(-1,-2)  states=1905  N_comp=1  sizes=1905
+  W=(-1,-1)  states=605  N_comp=1  sizes=605
+  W=(-1,0)  states=5  N_comp=5  sizes=5x1
+  W=(0,-5)  states=1  N_comp=1  sizes=1
+  W=(0,-4)  states=5  N_comp=5  sizes=5x1
+  W=(0,-3)  states=10  N_comp=10  sizes=10x1
+  W=(0,-2)  states=10  N_comp=10  sizes=10x1
+  W=(0,-1)  states=5  N_comp=5  sizes=5x1
+  W=(0,0)  states=1  N_comp=1  sizes=1
+
+=== ell = 14 ===
+  W=(-5,0)  states=1  N_comp=1  sizes=1
+  W=(-4,-1)  states=5  N_comp=5  sizes=5x1
+  W=(-4,0)  states=5  N_comp=5  sizes=5x1
+  W=(-3,-2)  states=10  N_comp=10  sizes=10x1
+  W=(-3,-1)  states=605  N_comp=1  sizes=605
+  W=(-3,0)  states=10  N_comp=10  sizes=10x1
+  W=(-2,-3)  states=10  N_comp=10  sizes=10x1
+  W=(-2,-2)  states=1905  N_comp=1  sizes=1905
+  W=(-2,-1)  states=1905  N_comp=1  sizes=1905
+  W=(-2,0)  states=10  N_comp=10  sizes=10x1
+  W=(-1,-4)  states=5  N_comp=5  sizes=5x1
+  W=(-1,-3)  states=605  N_comp=1  sizes=605
+  W=(-1,-2)  states=1905  N_comp=1  sizes=1905
+  W=(-1,-1)  states=605  N_comp=1  sizes=605
+  W=(-1,0)  states=5  N_comp=5  sizes=5x1
+  W=(0,-5)  states=1  N_comp=1  sizes=1
+  W=(0,-4)  states=5  N_comp=5  sizes=5x1
+  W=(0,-3)  states=10  N_comp=10  sizes=10x1
+  W=(0,-2)  states=10  N_comp=10  sizes=10x1
+  W=(0,-1)  states=5  N_comp=5  sizes=5x1
+  W=(0,0)  states=1  N_comp=1  sizes=1
+
+>>> ./dimer_enum honeycomb 6 6 --ells 6,10
+# honeycomb 6x6 V=72 E=108
+Total matchings: 263640
+Winding sectors: 28
+
+=== ell = 6 ===
+  W=(-6,0)  states=1  N_comp=1  sizes=1
+  W=(-5,-1)  states=6  N_comp=6  sizes=6x1
+  W=(-5,0)  states=6  N_comp=6  sizes=6x1
+  W=(-4,-2)  states=15  N_comp=15  sizes=15x1
+  W=(-4,-1)  states=2736  N_comp=1  sizes=2736
+  W=(-4,0)  states=15  N_comp=15  sizes=15x1
+  W=(-3,-3)  states=20  N_comp=20  sizes=20x1
+  W=(-3,-2)  states=20586  N_comp=1  sizes=20586
+  W=(-3,-1)  states=20586  N_comp=1  sizes=20586
+  W=(-3,0)  states=20  N_comp=20  sizes=20x1
+  W=(-2,-4)  states=15  N_comp=15  sizes=15x1
+  W=(-2,-3)  states=20586  N_comp=1  sizes=20586
+  W=(-2,-2)  states=131727  N_comp=1  sizes=131727
+  W=(-2,-1)  states=20586  N_comp=1  sizes=20586
+  W=(-2,0)  states=15  N_comp=15  sizes=15x1
+  W=(-1,-5)  states=6  N_comp=6  sizes=6x1
+  W=(-1,-4)  states=2736  N_comp=1  sizes=2736
+  W=(-1,-3)  states=20586  N_comp=1  sizes=20586
+  W=(-1,-2)  states=20586  N_comp=1  sizes=20586
+  W=(-1,-1)  states=2736  N_comp=1  sizes=2736
+  W=(-1,0)  states=6  N_comp=6  sizes=6x1
+  W=(0,-6)  states=1  N_comp=1  sizes=1
+  W=(0,-5)  states=6  N_comp=6  sizes=6x1
+  W=(0,-4)  states=15  N_comp=15  sizes=15x1
+  W=(0,-3)  states=20  N_comp=20  sizes=20x1
+  W=(0,-2)  states=15  N_comp=15  sizes=15x1
+  W=(0,-1)  states=6  N_comp=6  sizes=6x1
+  W=(0,0)  states=1  N_comp=1  sizes=1
+
+=== ell = 10 ===
+  W=(-6,0)  states=1  N_comp=1  sizes=1
+  W=(-5,-1)  states=6  N_comp=6  sizes=6x1
+  W=(-5,0)  states=6  N_comp=6  sizes=6x1
+  W=(-4,-2)  states=15  N_comp=15  sizes=15x1
+  W=(-4,-1)  states=2736  N_comp=1  sizes=2736
+  W=(-4,0)  states=15  N_comp=15  sizes=15x1
+  W=(-3,-3)  states=20  N_comp=20  sizes=20x1
+  W=(-3,-2)  states=20586  N_comp=1  sizes=20586
+  W=(-3,-1)  states=20586  N_comp=1  sizes=20586
+  W=(-3,0)  states=20  N_comp=20  sizes=20x1
+  W=(-2,-4)  states=15  N_comp=15  sizes=15x1
+  W=(-2,-3)  states=20586  N_comp=1  sizes=20586
+  W=(-2,-2)  states=131727  N_comp=1  sizes=131727
+  W=(-2,-1)  states=20586  N_comp=1  sizes=20586
+  W=(-2,0)  states=15  N_comp=15  sizes=15x1
+  W=(-1,-5)  states=6  N_comp=6  sizes=6x1
+  W=(-1,-4)  states=2736  N_comp=1  sizes=2736
+  W=(-1,-3)  states=20586  N_comp=1  sizes=20586
+  W=(-1,-2)  states=20586  N_comp=1  sizes=20586
+  W=(-1,-1)  states=2736  N_comp=1  sizes=2736
+  W=(-1,0)  states=6  N_comp=6  sizes=6x1
+  W=(0,-6)  states=1  N_comp=1  sizes=1
+  W=(0,-5)  states=6  N_comp=6  sizes=6x1
+  W=(0,-4)  states=15  N_comp=15  sizes=15x1
+  W=(0,-3)  states=20  N_comp=20  sizes=20x1
+  W=(0,-2)  states=15  N_comp=15  sizes=15x1
+  W=(0,-1)  states=6  N_comp=6  sizes=6x1
+  W=(0,0)  states=1  N_comp=1  sizes=1
+
+>>> ./dimer_enum triangular 4 4 --ells 4,6,8
+# triangular 4x4 V=16 E=48
+Total matchings: 1920
+Winding sectors: 4
+
+=== ell = 4 ===
+  W=(0,0)  states=576  N_comp=1  sizes=576
+  W=(0,1)  states=448  N_comp=5  sizes=444,4x1
+  W=(1,0)  states=448  N_comp=5  sizes=444,4x1
+  W=(1,1)  states=448  N_comp=5  sizes=444,4x1
+
+=== ell = 6 ===
+  W=(0,0)  states=576  N_comp=1  sizes=576
+  W=(0,1)  states=448  N_comp=5  sizes=444,4x1
+  W=(1,0)  states=448  N_comp=5  sizes=444,4x1
+  W=(1,1)  states=448  N_comp=5  sizes=444,4x1
+
+=== ell = 8 ===
+  W=(0,0)  states=576  N_comp=1  sizes=576
+  W=(0,1)  states=448  N_comp=1  sizes=448
+  W=(1,0)  states=448  N_comp=1  sizes=448
+  W=(1,1)  states=448  N_comp=1  sizes=448
+
+>>> ./dimer_enum triangular 4 6 --ells 4,6,8
+# triangular 4x6 V=24 E=72
+Total matchings: 59040
+Winding sectors: 4
+
+=== ell = 4 ===
+  W=(0,0)  states=16720  N_comp=1  sizes=16720
+  W=(0,1)  states=12592  N_comp=1  sizes=12592
+  W=(1,0)  states=15696  N_comp=1  sizes=15696
+  W=(1,1)  states=14032  N_comp=5  sizes=14028,4x1
+
+=== ell = 6 ===
+  W=(0,0)  states=16720  N_comp=1  sizes=16720
+  W=(0,1)  states=12592  N_comp=1  sizes=12592
+  W=(1,0)  states=15696  N_comp=1  sizes=15696
+  W=(1,1)  states=14032  N_comp=5  sizes=14028,4x1
+
+=== ell = 8 ===
+  W=(0,0)  states=16720  N_comp=1  sizes=16720
+  W=(0,1)  states=12592  N_comp=1  sizes=12592
+  W=(1,0)  states=15696  N_comp=1  sizes=15696
+  W=(1,1)  states=14032  N_comp=1  sizes=14032
+
+>>> ./dimer_enum cubic 3 3 2 --ells 4,6,8
+# cubic 3x3x2 V=18 E=45
+Total matchings: 1120
+Winding sectors: 2
+
+=== ell = 4 ===
+  W=(0,0,0)  states=820  N_comp=19  sizes=802,18x1
+  W=(1,1,0)  states=300  N_comp=14  sizes=2x144,12x1
+
+=== ell = 6 ===
+  W=(0,0,0)  states=820  N_comp=1  sizes=820
+  W=(1,1,0)  states=300  N_comp=1  sizes=300
+
+=== ell = 8 ===
+  W=(0,0,0)  states=820  N_comp=1  sizes=820
+  W=(1,1,0)  states=300  N_comp=1  sizes=300
+
+>>> ./dimer_enum triangular 6 6 --ells 4,6,8  (saved from tri_6x6.out)
+# triangular 6x6 V=36 E=108
+Total matchings: 10045824
+Winding sectors: 4
+
+=== ell = 4 ===
+  W=(0,0)  states=2514112  N_comp=1  sizes=2514112
+  W=(0,1)  states=2514112  N_comp=1  sizes=2514112
+  W=(1,0)  states=2514112  N_comp=1  sizes=2514112
+  W=(1,1)  states=2503488  N_comp=1  sizes=2503488
+
+=== ell = 6 ===
+  W=(0,0)  states=2514112  N_comp=1  sizes=2514112
+  W=(0,1)  states=2514112  N_comp=1  sizes=2514112
+  W=(1,0)  states=2514112  N_comp=1  sizes=2514112
+  W=(1,1)  states=2503488  N_comp=1  sizes=2503488
+
+=== ell = 8 ===
+  W=(0,0)  states=2514112  N_comp=1  sizes=2514112
+  W=(0,1)  states=2514112  N_comp=1  sizes=2514112
+  W=(1,0)  states=2514112  N_comp=1  sizes=2514112
+  W=(1,1)  states=2503488  N_comp=1  sizes=2503488
