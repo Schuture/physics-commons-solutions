@@ -1,0 +1,7 @@
+# PC-14865: OTOC Lyapunov exponents do not enter linear-response weak localization in weakly interacting diffusive metals
+
+For a weakly disordered, weakly interacting diffusive metal of spinless fermions (g = 2/(πν0D) ≪ 1, T ≪ 1/τ_el, short-range or screened Coulomb interaction, Cooper channel neglected), unitarity of the unsourced second world gives Z^(r)[A_u,0] = Z^(u)[A_u,0] = the one-world Keldysh generating functional, so the inter-world sectors defining the regularized and unregularized OTOC exponents do not enter δσ_WL(ω,T). The single-world Gaussian (AAK) Cooperon satisfies 0 ≤ C_AAK ≤ C_0, so it has no growing mode; in 2D Coulomb its dephasing rate is α0[½ln(4/g)+0.5264], with α0 = T/(2πν0D), compared with the Liao-Galitski regularized exponent α0 ln 2.
+
+Full text: [solution.md](solution.md). Problem: https://openrsi.foundation/openrsi-physics/#commons/p/PC-14865
+
+Limits: The separation of AAK dephasing from the regularized exponent is not parametric in every case (in 3D Coulomb it is a constant factor √2+1 against the Fukuyama-Abrahams rate), and the interaction-induced trajectory-divergence estimate uses a 1D white-noise prototype. A secondary claim, that the one-loop regularized OTOC kernel with exact energy dependence is positive semidefinite with no growing mode, would make the published one-loop positive exponents used in that comparison an artifact of an approximation; it excludes higher-loop diagrams and the non-diffusive direct rung and needs separate scrutiny.
