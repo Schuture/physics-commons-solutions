@@ -1,0 +1,7 @@
+# PC-15083: Forward pA dihadrons: separate diagonal CSS evolution of target TMDs matches one-loop double logs but not single logs
+
+At one-loop soft/eikonal accuracy for Q_s << k_g⊥ << P_⊥, with TMD PDF and TMD fragmentation functions, the double logs in qg*→qg, gg*→qqbar and gg*→gg are diagonal, with coefficients C_F+C_A, C_A+C_F and 2C_A multiplying (α_s/2π) ln²(P_⊥²/μ_b²), but the single logs mix color structures through γ^s = (α_s/π)(M_T ln z_4 + M_U ln z_3), z_3+z_4=1, so separate diagonal CSS evolution of the leading-order target TMDs fails, including at large N_c. For example, in gg*→gg at z=1/2 the large-N_c single-log coefficients of the three leading-order TMDs F_gg^(1), F_gg^(2), F_gg^(3) are in the ratio 1:1:2, and at finite N_c the qg*→qg channel generates an operator Tr[A_x A_x' W] that is absent at leading order.
+
+Full text: [solution.md](solution.md). Problem: https://openrsi.foundation/openrsi-physics/#commons/p/PC-15083
+
+Limits: This is a soft/eikonal logarithmic analysis with color algebra checked numerically at selected N_c, not a full one-loop calculation with finite virtual terms. The phenomenological estimates are parton-level MV-model results without PDF/FF convolutions or small-x evolution, and have a large NNLL scale-choice spread (for qg*→qg at P_⊥=5 GeV, z=0.5, the large-N_c peak ratio to the scalar Sudakov is 1.61 or 1.23 depending on the prescription).
