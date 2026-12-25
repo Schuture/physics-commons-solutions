@@ -1,0 +1,7 @@
+# PC-7315: Time reparametrization in random CSPs: a nonlocal-resampling counterexample and local-update tests on 3-XORSAT and 4-coloring
+
+Proved: if reference dynamics with stationary measure μ has slow parametric curve C_B=F0(C_A) not equal to the line through the origin and its plateau point (q_A,q_B), then adding exact global equilibrium resampling at rate λ/τ_α keeps μ and the plateau heights, multiplies every centered autocorrelation by exp(-λt/τ_α), and changes the parametric curve for all sufficiently large λ. Numerically, on random (3,3)-regular 3-XORSAT at T=0.30, N=1500, the distance-2 non-clause pair overlap versus spin overlap agrees between Glauber and five other relaxing local updates (reversible and non-reversible, up to 32.6× faster in τ_0.5), with clock mismatch |Δlog10 h| ≤ 0.0052 ± 0.0054 for overlap values 0.50–0.90.
+
+Full text: [solution.md](solution.md). Problem: https://openrsi.foundation/openrsi-physics/#commons/p/PC-7315
+
+Limits: The counterexample uses a nonlocal equilibrium-resampling oracle, and the nonlinearity of F0 that it requires is supported for 3-XORSAT only numerically. Simulations are at T≈1.18 T_d (and 1.10 T_d with partial Glauber decay), where the energy correlation decays early and shows a short-time algorithm dependence (6σ for one update). In zero-temperature 4-coloring, Glauber is trapped at a higher plateau than the multi-vertex moves, so collapse is compared only among the latter there, without full decay.
