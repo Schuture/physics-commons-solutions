@@ -1,0 +1,215 @@
+{
+  "thresholds": {
+    "n0_10um2": {
+      "min_omega_th_over_kappa": 31622.776601683792,
+      "max_tau_th_s": 9.496329309814953e-15,
+      "min_g_tilde_retarded": 0.0001467799267622069,
+      "min_g_tilde_instant_with_loss": 0.00015848931924611142
+    },
+    "n0_100um2": {
+      "min_omega_th_over_kappa": 31622.776601683792,
+      "max_tau_th_s": 9.496329309814953e-15,
+      "min_g_tilde_retarded": 1.4677992676220675e-05,
+      "min_g_tilde_instant_with_loss": 1.584893192461114e-05
+    },
+    "n0_1000um2": {
+      "min_omega_th_over_kappa": 31622.776601683792,
+      "max_tau_th_s": 9.496329309814953e-15,
+      "min_g_tilde_retarded": 1.4677992676220675e-06,
+      "min_g_tilde_instant_with_loss": 1.584893192461114e-06
+    }
+  },
+  "sensitivity_checks": {
+    "eta_KS_at_9p5fs": {
+      "eta_0.00e+00": 8207910418.480469,
+      "eta_2.55e-04": -6083377.580789741
+    },
+    "Gamma_eff_sensitivity": {
+      "Gamma_eff_1.80e+08": {
+        "g_tilde_inst_min_n100": 1.4125375446227555e-05
+      },
+      "Gamma_eff_1.54e+09": {
+        "g_tilde_inst_min_n100": 1.4125375446227555e-05
+      }
+    },
+    "L_sub_eff_sensitivity": {
+      "busley2022_high_n": {
+        "Lsub_0.5mm": {
+          "tau_g_us": 231.9758751562651,
+          "g_g_0": 0.0015501853640589628,
+          "dT_K": 19.80398824383213,
+          "g_eff_2k0": 0.0003091708199091088
+        },
+        "Lsub_1.0mm": {
+          "tau_g_us": 462.1250323710237,
+          "g_g_0": 0.003088163633672092,
+          "dT_K": 39.45202794079911,
+          "g_eff_2k0": 0.000313432882231706
+        },
+        "Lsub_2.0mm": {
+          "tau_g_us": 922.4233468005408,
+          "g_g_0": 0.00616412017289835,
+          "dT_K": 78.74810733473305,
+          "g_eff_2k0": 0.00031452742365035925
+        }
+      },
+      "erglis2025_cw_dirichlet": {
+        "Lsub_0.5mm": {
+          "tau_g_us": 226.76334654323006,
+          "g_g_0": 0.175833184494611,
+          "dT_K": 171.77994449655426,
+          "g_eff_2k0": 0.004090678323199413
+        },
+        "Lsub_1.0mm": {
+          "tau_g_us": 451.78053284239365,
+          "g_g_0": 0.3503123895166463,
+          "dT_K": 342.23712094271445,
+          "g_eff_2k0": 0.004090975965189954
+        },
+        "Lsub_2.0mm": {
+          "tau_g_us": 901.8149054407211,
+          "g_g_0": 0.6992707995607171,
+          "dT_K": 683.151473835035,
+          "g_eff_2k0": 0.004091050390910149
+        }
+      }
+    }
+  },
+  "protocol2_glass3d_and_doppler": {
+    "busley2022_box_stein": {
+      "primary_model": "yukawa2d",
+      "v0_0p5_cs_m_s": 21316.4606286707,
+      "tau_dir_exact_s": 1.855047312529134e-06,
+      "tau_glass_1mm_s": 0.0004621250323710237,
+      "glass3d_fixedB_g_dir_0": 1.8594609406575902e-10,
+      "glass3d_fixedB_g_glass_0": 4.632245450508139e-08,
+      "glass3d_fixedB_dT_K": 5.917804191119867e-06,
+      "glass3d_fixedB_ratio_2k0_vs_dir": 175.37367144395918,
+      "glass3d_fixedB_R_bs_ring_M0.5": 0.9998213541562128,
+      "glass3d_fixedg0_R_bs_ring_M0.5": 0.9794341699951932,
+      "glass3d_fixedgkbox_g0": 1.2058180154984515e-05,
+      "glass3d_fixedgkbox_R_bs_ring_M0.5": 0.28257657762297855,
+      "doppler_max_Im_all_k": -10.000842873425649,
+      "doppler_max_Im_box_k": -248.93857283034453,
+      "doppler_stable_all": true,
+      "doppler_stable_box": true,
+      "l_mfp_at_0p5cs_um": 1.065823031433535,
+      "l_mfp_over_Lbox": 0.013322787892919186
+    },
+    "busley2022_box_dirichlet": {
+      "primary_model": "dirichlet3d",
+      "v0_0p5_cs_m_s": 21316.4606286707,
+      "tau_dir_exact_s": 1.855047312529134e-06,
+      "tau_glass_1mm_s": 0.0004621250323710237,
+      "glass3d_fixedB_g_dir_0": 1.8594609406575902e-10,
+      "glass3d_fixedB_g_glass_0": 4.632245450508139e-08,
+      "glass3d_fixedB_dT_K": 5.917804191119867e-06,
+      "glass3d_fixedB_ratio_2k0_vs_dir": 175.37367144395918,
+      "glass3d_fixedB_R_bs_ring_M0.5": 0.9998213541562128,
+      "glass3d_fixedg0_R_bs_ring_M0.5": 0.9794341699951932,
+      "glass3d_fixedgkbox_g0": 1.2058180154984515e-05,
+      "glass3d_fixedgkbox_R_bs_ring_M0.5": 0.28257657762297855,
+      "doppler_max_Im_all_k": -831.8528643465919,
+      "doppler_max_Im_box_k": -452840.31651527353,
+      "doppler_stable_all": true,
+      "doppler_stable_box": true,
+      "l_mfp_at_0p5cs_um": 1.065823031433535,
+      "l_mfp_over_Lbox": 0.013322787892919186
+    },
+    "busley2022_high_n": {
+      "primary_model": "dirichlet3d",
+      "v0_0p5_cs_m_s": 213164.60628670696,
+      "tau_dir_exact_s": 1.855047312529134e-06,
+      "tau_glass_1mm_s": 0.0004621250323710237,
+      "glass3d_fixedB_g_dir_0": 1.2396406271050601e-05,
+      "glass3d_fixedB_g_glass_0": 0.003088163633672092,
+      "glass3d_fixedB_dT_K": 39.45202794079911,
+      "glass3d_fixedB_ratio_2k0_vs_dir": 25.28927521743181,
+      "glass3d_fixedB_R_bs_ring_M0.5": 5.5857786198552776e-08,
+      "glass3d_fixedg0_R_bs_ring_M0.5": 0.3693631220279184,
+      "glass3d_fixedgkbox_g0": 1.2058180154984515e-05,
+      "glass3d_fixedgkbox_R_bs_ring_M0.5": 0.003415853265431796,
+      "doppler_max_Im_all_k": 2763267.195510458,
+      "doppler_max_Im_box_k": -476867.7438439298,
+      "doppler_stable_all": false,
+      "doppler_stable_box": true,
+      "l_mfp_at_0p5cs_um": 10.658230314335347,
+      "l_mfp_over_Lbox": 0.13322787892919183
+    },
+    "stein2019_harmonic": {
+      "primary_model": "yukawa2d",
+      "v0_0p5_cs_m_s": 670773.8496020413,
+      "tau_dir_exact_s": 2.078687932113234e-06,
+      "tau_glass_1mm_s": 0.0004893022037890285,
+      "glass3d_fixedB_g_dir_0": 8.201493979866852e-10,
+      "glass3d_fixedB_g_glass_0": 1.9305490818102737e-07,
+      "glass3d_fixedB_dT_K": 0.00024663225577233207,
+      "glass3d_fixedB_ratio_2k0_vs_dir": 8.232288416172478,
+      "glass3d_fixedB_R_bs_ring_M0.5": 0.999566845210686,
+      "glass3d_fixedg0_R_bs_ring_M0.5": 0.9520801588822219,
+      "glass3d_fixedgkbox_g0": 0.002301239468336642,
+      "glass3d_fixedgkbox_R_bs_ring_M0.5": 0.0005794234456005142,
+      "doppler_max_Im_all_k": 3679125.0471463166,
+      "doppler_max_Im_box_k": -1080.9792447162472,
+      "doppler_stable_all": false,
+      "doppler_stable_box": true,
+      "l_mfp_at_0p5cs_um": 33.538692480102064,
+      "l_mfp_over_Lbox": 0.8384673120025515
+    },
+    "klaers2010_upper": {
+      "primary_model": "yukawa2d",
+      "v0_0p5_cs_m_s": 3968181.5518123424,
+      "tau_dir_exact_s": 2.078687932113234e-06,
+      "tau_glass_1mm_s": 0.0004893022037890285,
+      "glass3d_fixedB_g_dir_0": 8.201493979866852e-10,
+      "glass3d_fixedB_g_glass_0": 1.9305490818102737e-07,
+      "glass3d_fixedB_dT_K": 0.0012331612788616605,
+      "glass3d_fixedB_ratio_2k0_vs_dir": 2.082577521847411,
+      "glass3d_fixedB_R_bs_ring_M0.5": 0.9777650017956252,
+      "glass3d_fixedg0_R_bs_ring_M0.5": 0.976865335394292,
+      "glass3d_fixedgkbox_g0": 0.016108676278356493,
+      "glass3d_fixedgkbox_R_bs_ring_M0.5": 0.0002819229688684904,
+      "doppler_max_Im_all_k": 148450172.4440409,
+      "doppler_max_Im_box_k": 148450172.4440409,
+      "doppler_stable_all": false,
+      "doppler_stable_box": false,
+      "l_mfp_at_0p5cs_um": 198.40907759061713,
+      "l_mfp_over_Lbox": 4.960226939765428
+    },
+    "erglis2025_cw_dirichlet": {
+      "primary_model": "dirichlet3d",
+      "v0_0p5_cs_m_s": 2379873.172225527,
+      "tau_dir_exact_s": 1.7732402985701682e-06,
+      "tau_glass_1mm_s": 0.0004517805328423937,
+      "glass3d_fixedB_g_dir_0": 0.0013749774525942933,
+      "glass3d_fixedB_g_glass_0": 0.3503123895166463,
+      "glass3d_fixedB_dT_K": 342.23712094271445,
+      "glass3d_fixedB_ratio_2k0_vs_dir": 3.0501083991383555,
+      "glass3d_fixedB_R_bs_ring_M0.5": 9.949042567666483e-06,
+      "glass3d_fixedg0_R_bs_ring_M0.5": 0.9957314294788903,
+      "glass3d_fixedgkbox_g0": 0.03811076767410568,
+      "glass3d_fixedgkbox_R_bs_ring_M0.5": 0.0008422208640092867,
+      "doppler_max_Im_all_k": 5678441849.509606,
+      "doppler_max_Im_box_k": 5678441849.509606,
+      "doppler_stable_all": false,
+      "doppler_stable_box": false,
+      "l_mfp_at_0p5cs_um": 1.1223064023095874,
+      "l_mfp_over_Lbox": 0.028057660057739686
+    }
+  },
+  "phase_grid_g_vs_wth_counts": {
+    "unstable": 844,
+    "stable_no_sound": 676,
+    "stable_sound": 64
+  },
+  "phase_grid_mu_vs_Geff_counts_box": {
+    "unstable": 200,
+    "stable_no_sound": 956,
+    "stable_sound": 0
+  },
+  "phase_grid_mu_vs_Geff_counts_bulk": {
+    "unstable": 642,
+    "stable_no_sound": 217,
+    "stable_sound": 297
+  }
+}
