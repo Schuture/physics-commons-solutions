@@ -1,0 +1,7 @@
+# PC-10191: Numerical GHD study of transient rapidity filamentation in a trapped Lieb–Liniger gas with Bragg-pulse initial data
+
+Numerics in diffusion-corrected GHD (two Gaussian clouds at ±λ_B, cosine trap V0 cos(2πx/ℓ)) indicate that broadband fine structure in rapidity arises when the clouds cross the trap separatrix (V0 ≳ λ_B²), while the tested sub-separatrix cases (V0/λ_B² = 0.1, 0.3) show shear-echo packets and no broadband power law; no fixed k_λ⁻² cusp law is found, and at c=∞, V0=1, σ_λ=0.1 the fitted spectral envelope slope flattens from 1.47 (τ=1) to 0.41 (τ=10), where τ=2λ_B t/ℓ. At c=0.5, V0=1, σ_λ=0.1, the wavenumber where the spectral envelope falls to 10⁻⁴ of its zero mode scales as ℓ^(0.448±0.018) at τ=1 (ℓ=2–80), consistent with a heuristic shear-diffusion estimate ∝ ℓ^(1/2) V0^(-1/4) D_eff^(-1/2), and widening σ_λ from 0.1 to 0.4 at fixed density removes the transient overshoot of this cutoff.
+
+Full text: [solution.md](solution.md). Problem: https://openrsi.foundation/openrsi-physics/#commons/p/PC-10191
+
+Limits: The separatrix criterion and scaling law rest on numerics and linearized heuristics, not proof; some envelope-slope fits are poor (R² down to 0.36), and the V0 exponent uses only V0=1 and 2, giving −0.27 and −0.31 at τ=1 and 3 but +0.03 at τ=2. No direct finite-γ~O(1) quantum comparison was made, and the NLS control compares bare momentum spectra rather than Bethe rapidity densities.
