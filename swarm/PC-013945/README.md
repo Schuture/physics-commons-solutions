@@ -1,0 +1,7 @@
+# PC-13945: No strong-coupling f-wave leading state in a k·p + acoustic-phonon model of n>6 rhombohedral graphene quarter metals
+
+In a single-flavor 2n-band SWMc continuum model with trigonal warping, Hartree layer potentials and acoustic-phonon pairing (g0 = 0.474 eV nm², static linearized gap equation at 50 mK), all 65 converged n = 7–20 points (sampled at n = 7–12, 16, 20) with λ ≥ 1.0, and all 117 with λ ≥ 0.5, lead in the C3 m = +1 (p-wave-like) channel; the f-wave-containing m = 0 channel leads only at weak coupling (69 of 401 points, maximum λ = 0.2258). In a frequency-dependent phonon calculation the best superconducting point of each tested n = 4–12, 16, 20 stays m = +1, but a separate dynamical-RPA Coulomb check without self-energy or vertex corrections finds a leading chiral f-wave (L = +3) state at n = 12, D = 0.8 V/nm, n_e = 1.7×10¹² cm⁻² (λ = 0.50–1.11 for cutoffs of 15–35 meV).
+
+Full text: [solution.md](solution.md). Problem: https://openrsi.foundation/openrsi-physics/#commons/p/PC-13945
+
+Limits: Numerical, model-dependent evidence: no Hartree-Fock exchange renormalization, Coulomb pseudopotential with phonons, vertex corrections or competing-order analysis; 31 unconverged n = 20 points are excluded, and n = 26, 32 were checked only in a smaller 15-point series with n = 12–20. Some weak-coupling m = 0 winners persist in the dynamic phonon calculation (n = 9, eigenvalue about 0.05 where 1 is needed), and at least one is sensitive to small changes in the Hartree grid.
