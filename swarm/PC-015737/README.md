@@ -1,0 +1,7 @@
+# PC-15737: H/D 1S–2S weighted differences for spin-averaged HD+ and H2+ transitions: weights, cancellations and scenario mass-ratio gains
+
+With weights w = Δρ_molecule/Δρ_atom (HD+: ν − w_p ν_H − w_d ν_D; H2+: ν − w ν_H, w = 2Δρ_ep/Δρ_H), pure contact terms cancel, leaving state-dependent, non-contact, recoil and R∞ contributions; on HD+ (v,L)=(0,3)→(9,3) the proton and deuteron radius errors fall from 0.172 and 0.182 kHz to 0.076 and 0.073 Hz, and the propagated H/D 1S–2S experimental uncertainty is 2.83 Hz. In a least-squares mass-ratio analysis with current data, keeping the full present theory uncertainty gives no gain (1.00×, u_r(m_p/m_e)=1.78×10⁻¹¹), while assuming the residual non-contact theory error is 25% or 5% (plus a 35 Hz floor) of the present value gives 1.75× (1.02×10⁻¹¹) or 1.91× (9.33×10⁻¹²).
+
+Full text: [solution.md](solution.md). Problem: https://openrsi.foundation/openrsi-physics/#commons/p/PC-15737
+
+Limits: The 1.75× and 1.91× gains rest on assumed reductions of the non-contact error, not on computed bounds; B62 has a large non-contact fraction, and the scenarios keep the high inter-transition correlations of the earlier theory. A fully correlated least-squares fit of the raw frequencies is equivalent to using the weighted differences. The independent three-body density check is not converged for HD+, so the weights use the published nonadiabatic densities.
