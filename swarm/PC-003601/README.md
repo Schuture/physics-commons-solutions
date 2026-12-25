@@ -1,0 +1,7 @@
+# PC-3601: LLL projection removes poles in Levin-Halperin Moore-Read quasielectron wave functions while keeping explicit Ising monodromy
+
+For continuum Moore-Read multi-quasielectron wave functions with distinct quasielectron positions, whose only unphysical singularities are simple electron-quasielectron poles, lowest-Landau-level (LLL) projection over the electron coordinates gives explicit finite-sum formulas on the disk and sphere that are pole-free, antisymmetric and strictly LLL. Because the projection is linear and independent of the quasielectron coordinates, the conformal-block Ising monodromy and the branch-cut cancellation in the Levin-Halperin condensate integrand are preserved, although the result depends non-holomorphically on the quasielectron positions. For two electrons, four or more quasielectrons and m ≥ 1, the unregularized and LLL-projected condensate integrals vanish identically.
+
+Full text: [solution.md](solution.md). Problem: https://openrsi.foundation/openrsi-physics/#commons/p/PC-3601
+
+Limits: For the strictly LLL construction, the four-quasielectron test reaches only 6 electrons, still in the overlap regime; the larger-size Gram and Berry-connection tests (up to 24 electrons) use an unprojected Gaussian regulator that is not strictly LLL. The strictly LLL condensate is shown nonzero numerically only at 4 electrons (signal-to-noise 3.32). The holomorphic no-go is an elementary Cauchy-theorem argument, and the accompanying claim that dependence on the conjugate quasielectron coordinates is necessary is argued less rigorously.
