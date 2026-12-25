@@ -1,0 +1,7 @@
+# PC-3394: Sphaleron washout bound with a dynamical real singlet in the 3D EFT: semiclassical results for a Z2 two-step benchmark family
+
+In the 3D EFT with a dynamical real singlet, using semiclassical sphaleron rates with the gauge-Higgs positive-mode determinant not computed, a 4D-to-3D matched Z2 two-step family (b4=1.0, a2=2.0, M_S in [214.0, 215.5] GeV, x(T_c)=0.362) gives, for washout W=1, v_n/T_n ≥ 0.902 and v_c/T_c ≥ 0.560 at leading order (mu=pi T). Across assumed prefactors (kappa from 1e-4 to 1, the kappa=1 point taken at mu=2 pi T) the bounds range over v_n/T_n ≥ 0.893 to about 1.178 and v_c/T_c ≥ 0.557 to 0.638, the latter 36-44% below v_c/T_c ≥ 1 because of supercooling.
+
+Full text: [solution.md](solution.md). Problem: https://openrsi.foundation/openrsi-physics/#commons/p/PC-3394
+
+Limits: The F2 benchmarks lie below the singlet-core threshold, so the leading-order sphaleron there has no singlet profile, and the singlet one-loop determinant, computed separately for the one-step regime, is not part of these washout bounds. The nucleating window is only about 2 GeV wide in M_S and sensitive to the omitted 2-loop matching constants and the RG scale. Separate dimensionless scans give singlet-cored sphalerons (energy lowered by up to 5.78%) and, for a non-Z2 cubic portal, shifts of the effective-x bound from +7.7% (singlet quartic x_S=0) to -54.9% (x_S=0.25) relative to the integrated-out case.
