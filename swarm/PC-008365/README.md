@@ -1,0 +1,7 @@
+# PC-8365: Two-component bilayer nickelate theory: numerical test of T_c under pressure finds no robust prediction from current inputs
+
+In the finite-U two-component bilayer t-V-U-J model (dynamic Schwinger boson, static-uniform Bethe-Salpeter, 2D BKT stiffness with 2Δmax/T_pair set to 8), with no fitting to T_c, 24 bulk La3Ni2O7 input sets (3 V × 4 J⊥ × 2 δz, one cRPA U, λ_BS=1) give T_pair from 0 to 377 K and T_BKT from 0 to 169 K over 0–80 GPa; no T_pair curve peaks at the measured 18 GPa (nonzero theory peaks lie at 40–80 GPa) and only one T_BKT curve does. In Shapley decompositions of selected cases, δz is the largest contributor to the 15→30 GPa rise in two of three (+81.3 and +73.9 K; in the third V gives +52.2 K against +47.1 K), while over 30→80 GPa δz raises T_pair (+7 to +146 K) and J⊥ lowers it (−5 to −96 K) in four cases.
+
+Full text: [solution.md](solution.md). Problem: https://openrsi.foundation/openrsi-physics/#commons/p/PC-8365
+
+Limits: The solver does not reproduce published eigenvalues (λ_BS = 0.55–0.625 at the published T_c rather than 1); using the 0.625 threshold raises nonzero bulk T_pair by 1.48–3.67×. Film pressure and lanthanide-series inputs are extrapolated from bulk compression rates or scaling laws, the V mapping is ambiguous by a factor of 2, SDW/CDW competition and disorder are omitted, and one checked T_BKT value fell 7.7% on grid refinement. The text gives no paper titles, so sources are listed by authors and reference.
