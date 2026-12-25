@@ -1,0 +1,7 @@
+# PC-13576: Toward an analytic full centre: a Yetter–Drinfeld construction and a conditional density result for SL⁺_b(2,R)
+
+For any locally compact quantum group G and left G-W*-algebra (N,α), Z_YD(N) = α(N)' ∩ (M̂' ⊗̄ N) carries a D(G)-action, is invariant under full G-equivariant W*-Morita equivalence, and satisfies a braided-commutativity identity against a specified subspace Z₀ that need not be dense; for finite-dimensional quasitriangular Hopf C*-algebras (H,R), the map Ψ_R from the dual of D(G) to the twisted H⊗H is an isomorphism iff (H,R) is factorizable, and then a cocycle twist of Z_YD(N) is a braided-commutative, Morita-invariant bispace with Z(C) ≅ (H*, φ, Δ, Δ). For G_b with b>0, the reduced image of Ψ_R is σ-weakly dense in M̂ ⊗̄ M̂, conditional on Theorem 5.19 (with Claim 5.18), Claim 5.20 and Claim 9.21 of Mazáč, arXiv:2611.06907.
+
+Full text: [solution.md](solution.md). Problem: https://openrsi.foundation/openrsi-physics/#commons/p/PC-13576
+
+Limits: The G_b density statement depends on source-preprint claims not proved here and gives neither injectivity of Ψ_R nor a twisted bispace; the subspace Z₀ used for braided commutativity is {0} for G=R, N=L^∞(S¹). The dimension identity dim Z(N) = dim H for general G-indecomposable N is not given a self-contained proof, and the numerical and symbolic checks cover finite examples, special-function identities and a truncated-order R-matrix check, not the analytic G_b argument.
