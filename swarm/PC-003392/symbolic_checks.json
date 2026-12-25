@@ -1,0 +1,87 @@
+{
+  "spin_basis": {
+    "clifford_algebra_ok": true,
+    "gamma5_identity_ok": true,
+    "Sz_block_diagonal_ok": true,
+    "Sz_commutes_g3g0_ok": true,
+    "Sz_breaks_for_transverse_u_perp": true,
+    "Sz_rot_diag": [
+      1,
+      1,
+      -1,
+      -1
+    ],
+    "match_2607_and_2611_spin_block_ok": true
+  },
+  "kps_and_self_energy_eqs": {
+    "equilibrium_Geq_identity_err": 5.551115123125783e-17,
+    "equilibrium_CE_err": 1.6653345369377348e-16,
+    "equilibrium_KE_err": 1.1443916996305594e-16,
+    "collision_operator_identity_err": 1.1188630228279524e-16,
+    "unequal_widths_equilibrium_KE_err": 7.664258822861523e-17,
+    "unequal_widths_collision_err": 8.741117365843378e-19,
+    "unequal_widths_commutator_cancel_err": 7.318806362944028e-17,
+    "unequal_widths_individual_comm_norm": 0.05322613422676225,
+    "KPS_order0_err": 1.4752290795525882e-16,
+    "KPS_order1_err": 3.387999773988765e-16,
+    "KPS_order2_err": 2.2247786310271853e-16,
+    "KPS_order2_diff_sample": "0"
+  },
+  "kps_exact_order2_from_KE_exact": {
+    "kps_exact_order0_err": 2.2887833992611187e-16,
+    "kps_exact_order1_err": 5.381163044828548e-14,
+    "kps_exact_order2_err": 2.330797777005955e-10,
+    "note": "Exact verification of KPS Eq. (gR:2nd-order) from (KE:gR:exact)!"
+  },
+  "moyal_order2_and_continuity": {
+    "moyal_associativity_err": 2.2340248781841072e-16,
+    "hermiticity_errs_order_0_1_2": [
+      5.650340242513336e-16,
+      3.2407308941019226e-17,
+      3.903127820947816e-18
+    ],
+    "KB_left_right_errs_order_0_1_2": [
+      3.065703529144609e-16,
+      2.2638805996750744e-17,
+      3.2406488725652245e-18
+    ],
+    "pointwise_continuity_errs_order_0_1_2_with_mu_neq_0": {
+      "L1": [
+        2.4552312978479334e-16,
+        3.3788861083094213e-17,
+        9.169017215836952e-19
+      ],
+      "L2": [
+        4.1777673608052095e-17,
+        1.4241584674001505e-17,
+        2.1924125384535903e-18
+      ],
+      "R1": [
+        1.457167719820518e-16,
+        1.919037845299343e-17,
+        1.51121146640807e-18
+      ],
+      "R2": [
+        1.015665410685238e-16,
+        4.228388472693467e-18,
+        5.925217966946906e-19
+      ]
+    },
+    "const_wall_current_max": 0.0,
+    "note_C_symmetry_real_m": "Verified pointwise in k4 after integration in ctp_resummed_solver.py (O(1e-14))."
+  },
+  "limits_2611_and_2607": {
+    "eq429_temporal_2_diff": "0",
+    "eq429_temporal_3_diff": "0",
+    "eq429_spatial_2_diff": "0",
+    "eq429_spatial_3_diff": "0",
+    "N1_0_plus_K0s_dOmega2607": "0",
+    "N1_1_diff_2607_eq90": "0",
+    "N1_2_diff_2607_eq90": "0",
+    "N1_3_diff_2607_eq90": "0",
+    "dOmega_const_ab": "alpha_p*m_D**2*s*(1 - a_c)/(a_c*kt0 + b_c - kt0)",
+    "dOmega_const_ab_diff": "0",
+    "boost_2607_to_2611_diff": "0",
+    "KPS_diagonal_g0_note": "In KPS limit (Sigma_H = 0, a_m = 0), delta Omega_{s,i}^2 = -(s/kt0)(m_Ri m_Ii' - m_Ii m_Ri') = +(is / (2 kt0)) (V (m^{dag'} m - m^dag m') V^dag)_{ii}, matching KPS Eq. (exact solution:diagonal) and Eq. (g0(2)) identically (up to m_KPS = m_2611^dag, i.e., alpha -> -alpha)!"
+  }
+}
