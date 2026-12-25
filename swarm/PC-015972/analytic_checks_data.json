@@ -1,0 +1,114 @@
+{
+  "inert_instability_theorem": {
+    "beta_29.3_0.67": [
+      -1.0259603848777843,
+      1.899964558272787,
+      1.982305795135709,
+      1.7851434387302272,
+      -2.2393917556642857
+    ],
+    "negative_curvature_proof": {
+      "planar_to_B": {
+        "numeric_d2beta": -3.056114739052873,
+        "analytic_d2beta": -3.0561149564033014,
+        "abs_err": 2.1735042832204954e-07
+      },
+      "bipolar_to_B": {
+        "numeric_d2beta": -3.056114650235031,
+        "analytic_d2beta": -3.0561149564033014,
+        "abs_err": 3.0616827029206206e-07
+      },
+      "polar_to_planar": {
+        "numeric_d2beta": -6.112229922194956,
+        "analytic_d2beta": -6.112229912806603,
+        "abs_err": 9.38835320596354e-09
+      },
+      "alpha_to_B": {
+        "numeric_d2beta": -2.735894000238659,
+        "analytic_d2beta": -2.7358943596740914,
+        "abs_err": 3.594354325286986e-07
+      },
+      "beta_to_A": {
+        "numeric_d2beta": -17.91513373206044,
+        "analytic_d2beta": -17.915134045314286,
+        "abs_err": 3.1325384597380435e-07
+      }
+    },
+    "A_stability_checks": {
+      "A_to_polar": {
+        "numeric_d2beta": 7.650763134137151,
+        "analytic_d2beta": 7.650763282063398,
+        "abs_err": 1.4792624725146197e-07
+      },
+      "A_to_beta": {
+        "numeric_d2beta": 17.91513382087828,
+        "analytic_d2beta": 17.915134045314286,
+        "abs_err": 2.2443600400379182e-07
+      },
+      "A_to_axiplanar": {
+        "numeric_d2beta": 9.746216367290117,
+        "analytic_d2beta": 9.746216448279071,
+        "abs_err": 8.09889542097153e-08
+      }
+    },
+    "grid_120_max_beta1": -1.00049,
+    "grid_120_max_beta5": -2.004495,
+    "grid_120_min_beta345": 1.2475010000000002,
+    "all_120_satisfy_instability_theorem": true,
+    "all_120_planar_unstable": true,
+    "note": "Exact proof covers all 5 non-A/B inert phases (planar, bipolar, polar, alpha/cyclic, beta/A1) across all 120 (P,T) grid points."
+  },
+  "A_manifold_cartesian": {
+    "n_trials_gz_gt_gD": 400,
+    "n_with_multiple_distinct_local_min": 0,
+    "examples": [],
+    "note": "Exact Cartesian S^2 x S^2 test with Riemannian Hessian filter eliminates spherical-pole artifacts."
+  },
+  "tw_phi_upper_bound": {
+    "g_strictly_increasing_on_0_1": true,
+    "g_at_1": 0.19634954084936207,
+    "g_max": 0.19634954084935807,
+    "C1_all_u": 1.2652346597146344,
+    "C1_growing_B_u_ge_2_3": 1.1080599105195459,
+    "tw_grid_bound_violations": 0,
+    "tw_grid_max_lnPhi_over_SE_AB": 0.49984325257362083
+  },
+  "cps_virial_bbm_oscillon": {
+    "T1": 2.0,
+    "T_end": -2.000000004369945,
+    "E0_over_pi32": 5.227411277760218,
+    "half_period": 2.243258783218727,
+    "lhs_2int_3K_plus_G": 35.179308749031804,
+    "rhs_3E0_t": 35.17930878699672,
+    "rel_err": 1.0791831293136488e-09
+  },
+  "physical_energy_scales": [
+    {
+      "p_bar": 34.0,
+      "t_red": 0.7,
+      "Tc_mK": 2.486,
+      "xi_T_nm": 18.664144975459944,
+      "fB_abs_J_m3": 0.7289732471765227,
+      "eps_AB_J_m3": 0.013973129962137953,
+      "kBT_over_fB_xi3": 0.005069283257076786
+    },
+    {
+      "p_bar": 29.3,
+      "t_red": 0.67,
+      "Tc_mK": 2.428973190327866,
+      "xi_T_nm": 19.17641459748754,
+      "fB_abs_J_m3": 0.7543574391134569,
+      "eps_AB_J_m3": 0.032538480314739604,
+      "kBT_over_fB_xi3": 0.004223781048603018
+    },
+    {
+      "p_bar": 22.0,
+      "t_red": 0.6,
+      "Tc_mK": 2.293,
+      "xi_T_nm": 20.449317993526464,
+      "fB_abs_J_m3": 0.8315767667335214,
+      "eps_AB_J_m3": 0.06731631374534675,
+      "kBT_over_fB_xi3": 0.002671159094576823
+    }
+  ]
+}
