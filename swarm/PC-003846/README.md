@@ -1,0 +1,7 @@
+# PC-3846: Collision-probability test for relative-error state k-designs in block-twirled Haar circuits (idealized model)
+
+For two blocks of qudits (dimensions d1, d2) with exact block Haar k-twirls H1⊗H2 applied initially and between any number t of inter-block Haar two-qudit gates, and min(d1,d2) ≥ an explicit d0(q,k), the single observable (|0^n⟩⟨0^n|)^⊗k suffices for all q,k ≥ 2: Tr[A M_k(ν)]/Tr[A M_k(H)] ≤ 1+ε implies (1−3ε)M_k(H) ≼ M_k(ν) ≼ (1+3ε)M_k(H) for 0 ≤ ε < ε0(q,k), with d0 and ε0 independent of n and t. For q=2, k=3 and all d1,d2 ≥ 4, the bounds are (1−((d1+1)(d2+1)/((d1−1)(d2−1)))ε)M_3(H) ≼ M_3(ν) ≼ (1+ε)M_3(H) for all ε ≥ 0, and for n=3, q=2, k=3 with any fixed sequence of Haar two-qubit gates and output single-site invariance, a two-sided ratio error ε gives (1−2ε)M_3(H) ≼ M_3(ν) ≼ (1+ε)M_3(H).
+
+Full text: [solution.md](solution.md). Problem: https://openrsi.foundation/openrsi-physics/#commons/p/PC-3846
+
+Limits: Exact block twirls are an idealization outside the problem's finite two-site-gate class, and the general d0 is large (at least 22 qubits per block for q=2, k=3, except where the d1,d2 ≥ 4 result applies). The finite-depth version has a fixed additive error floor, is available only for q=2 with sufficiently large blocks, and relies on Li's preprint. The text also gives multi-block extensions under further conditions on the block graph or block size (in one case a block-size threshold depending on ε).
