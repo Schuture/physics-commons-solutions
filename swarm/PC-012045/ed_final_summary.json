@@ -1,0 +1,335 @@
+[
+  {
+    "label": "ED6(1212) Luo U3.7 J0.6 none",
+    "runtime_s": 216.5,
+    "peak_rss_mb": 887,
+    "converged": true,
+    "err": 0.00094,
+    "n_x": 0.56,
+    "n_z": 0.94,
+    "n_imp_orb": [
+      0.21,
+      1.48,
+      0.65,
+      0.38
+    ],
+    "Z": [
+      0.43,
+      0.4,
+      0.61,
+      0.21
+    ],
+    "d_sig_z_pm_0": 1.717,
+    "eM_zp_0": -0.0605,
+    "re_GM_iw0": 9.14,
+    "gamma_present": false,
+    "gs_sector": [
+      5,
+      5,
+      0
+    ],
+    "n_active": 35,
+    "fit_errs": [
+      0.287,
+      0.0006,
+      0.1285,
+      0.0081
+    ]
+  },
+  {
+    "label": "ED6(1212) Luo U3.7 J0.6 hf_sc",
+    "runtime_s": 401.7,
+    "peak_rss_mb": 887,
+    "converged": true,
+    "err": 0.00085,
+    "n_x": 0.614,
+    "n_z": 0.886,
+    "n_imp_orb": [
+      0.24,
+      1.4,
+      0.59,
+      0.36
+    ],
+    "Z": [
+      0.53,
+      0.44,
+      0.62,
+      0.21
+    ],
+    "d_sig_z_pm_0": 0.847,
+    "eM_zp_0": 0.0699,
+    "re_GM_iw0": -9.58,
+    "gamma_present": true,
+    "gs_sector": [
+      5,
+      5,
+      0
+    ],
+    "n_active": 38,
+    "fit_errs": [
+      0.291,
+      0.0035,
+      0.1714,
+      0.0087
+    ]
+  },
+  {
+    "label": "ED6(1212) Luo U4.18 J0.63 none",
+    "runtime_s": 238.7,
+    "peak_rss_mb": 887,
+    "converged": true,
+    "err": 0.00095,
+    "n_x": 0.557,
+    "n_z": 0.943,
+    "n_imp_orb": [
+      0.22,
+      1.45,
+      0.64,
+      0.42
+    ],
+    "Z": [
+      0.38,
+      0.35,
+      0.57,
+      0.19
+    ],
+    "d_sig_z_pm_0": 2.005,
+    "eM_zp_0": -0.1508,
+    "re_GM_iw0": 5.66,
+    "gamma_present": false,
+    "gs_sector": [
+      5,
+      5,
+      0
+    ],
+    "n_active": 33,
+    "fit_errs": [
+      0.2613,
+      0.0004,
+      0.132,
+      0.0078
+    ]
+  },
+  {
+    "label": "ED6(1212) Luo U4.18 J0.63 hf_sc",
+    "runtime_s": 395.6,
+    "peak_rss_mb": 887,
+    "converged": true,
+    "err": 0.00098,
+    "n_x": 0.615,
+    "n_z": 0.885,
+    "n_imp_orb": [
+      0.25,
+      1.37,
+      0.57,
+      0.39
+    ],
+    "Z": [
+      0.49,
+      0.39,
+      0.58,
+      0.16
+    ],
+    "d_sig_z_pm_0": 0.996,
+    "eM_zp_0": 0.0666,
+    "re_GM_iw0": -8.77,
+    "gamma_present": true,
+    "gs_sector": [
+      5,
+      5,
+      0
+    ],
+    "n_active": 39,
+    "fit_errs": [
+      0.2871,
+      0.0031,
+      0.1653,
+      0.0084
+    ]
+  },
+  {
+    "label": "ED6(1212) Sak U3.7 J0.6 none",
+    "runtime_s": 264.5,
+    "peak_rss_mb": 887,
+    "converged": false,
+    "err": 0.0016,
+    "n_x": 0.555,
+    "n_z": 0.945,
+    "n_imp_orb": [
+      0.18,
+      1.51,
+      0.26,
+      0.36
+    ],
+    "Z": [
+      0.57,
+      0.42,
+      0.32,
+      0.37
+    ],
+    "d_sig_z_pm_0": 1.471,
+    "eM_zp_0": -0.3749,
+    "re_GM_iw0": 2.62,
+    "gamma_present": false,
+    "gs_sector": [
+      4,
+      5,
+      1
+    ],
+    "n_active": 15,
+    "fit_errs": [
+      0.3305,
+      0.0012,
+      0.2556,
+      0.0038
+    ]
+  },
+  {
+    "label": "ED6(1212) Sak U3.7 J0.6 hf_sc",
+    "runtime_s": 265.4,
+    "peak_rss_mb": 887,
+    "converged": false,
+    "err": 0.039,
+    "n_x": 0.57,
+    "n_z": 0.93,
+    "n_imp_orb": [
+      0.19,
+      1.49,
+      0.28,
+      0.35
+    ],
+    "Z": [
+      0.57,
+      0.41,
+      0.34,
+      0.32
+    ],
+    "d_sig_z_pm_0": 1.378,
+    "eM_zp_0": -0.1556,
+    "re_GM_iw0": 5.76,
+    "gamma_present": false,
+    "gs_sector": [
+      4,
+      5,
+      1
+    ],
+    "n_active": 15,
+    "fit_errs": [
+      0.37,
+      0.001,
+      0.2453,
+      0.0039
+    ]
+  },
+  {
+    "label": "ED6(1212) Luo U3.7 J0.74 none",
+    "runtime_s": 443.7,
+    "peak_rss_mb": 887,
+    "converged": true,
+    "err": 0.001,
+    "n_x": 0.58,
+    "n_z": 0.92,
+    "n_imp_orb": [
+      0.23,
+      1.44,
+      0.62,
+      0.39
+    ],
+    "Z": [
+      0.38,
+      0.36,
+      0.56,
+      0.11
+    ],
+    "d_sig_z_pm_0": 1.894,
+    "eM_zp_0": 0.0029,
+    "re_GM_iw0": -0.9,
+    "gamma_present": true,
+    "gs_sector": [
+      5,
+      5,
+      0
+    ],
+    "n_active": 41,
+    "fit_errs": [
+      0.29,
+      0.0017,
+      0.147,
+      0.0087
+    ]
+  },
+  {
+    "label": "ED6(1212) Luo U4.18 J0.836 none",
+    "runtime_s": 312.2,
+    "peak_rss_mb": 887,
+    "converged": true,
+    "err": 0.00088,
+    "n_x": 0.574,
+    "n_z": 0.926,
+    "n_imp_orb": [
+      0.24,
+      1.4,
+      0.58,
+      0.43
+    ],
+    "Z": [
+      0.28,
+      0.3,
+      0.49,
+      0.09
+    ],
+    "d_sig_z_pm_0": 2.607,
+    "eM_zp_0": -0.0864,
+    "re_GM_iw0": 6.77,
+    "gamma_present": false,
+    "gs_sector": [
+      5,
+      5,
+      0
+    ],
+    "n_active": 37,
+    "fit_errs": [
+      0.2628,
+      0.0007,
+      0.1726,
+      0.0081
+    ]
+  },
+  {
+    "label": "ED8(2222) Luo U3.7 J0.6 none",
+    "runtime_s": 607.0,
+    "peak_rss_mb": 887,
+    "converged": false,
+    "err": 0.0066,
+    "n_x": 0.563,
+    "n_z": 0.937,
+    "n_imp_orb": [
+      0.39,
+      1.47,
+      0.54,
+      0.38
+    ],
+    "Z": [
+      0.46,
+      0.4,
+      0.53,
+      0.21
+    ],
+    "d_sig_z_pm_0": 1.609,
+    "eM_zp_0": -0.0855,
+    "re_GM_iw0": 8.32,
+    "gamma_present": false,
+    "gs_sector": [
+      5,
+      5,
+      0
+    ],
+    "n_active": 1,
+    "fit_errs": [
+      0.0773,
+      0.0006,
+      0.0363,
+      0.0067
+    ]
+  }
+]
