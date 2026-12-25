@@ -1,0 +1,7 @@
+# PC-2639: Two-hop wall threshold and double-hop crossover in the coercive-field kinetics of Pca2₁ HfO₂: a model from published parameters
+
+Assuming a mobile 180° wall whose half-cell (b/2) intermediate lies Δσ = |σ_T − σ_Pbcn| > 0 above the resting wall, a model using published wall parameters gives a single-hop barrier C + A/(E − E_th) with E_th = Δσ/(P_s b), crossing over below about 2E_th to a coupled full-cell (b) nucleus with barrier proportional to 1/E. With Δσ = 0.14–0.26 meV/Å², the estimated 300 K, 1 kHz wall-growth coercive field is 0.25–0.27 MV/cm along [001]; propagating Δσ = 0.14–3.5 meV/Å² and other parameter ranges gives a median of 0.339 MV/cm (90% interval 0.199–0.589) at d = 60 nm and mobile-wall density 10⁸ m⁻¹.
+
+Full text: [solution.md](solution.md). Problem: https://openrsi.foundation/openrsi-physics/#commons/p/PC-2639
+
+Limits: No new DFT or MLIP-MD; fits use digitized figure data (the Fig. 6e points follow a model form already in the source, and on the Fig. 5c MD velocities a free exponent fits about as well as the pole), and Δσ varies strongly, including which wall is the resting one, across functionals and supercells. The thickness-scaling comparison with 21 experimental points depends on choosing matched wall-energy and screening-length pairs and on using a plateau energy as the nucleation barrier while bypassing a saddle that is much higher (e.g. about 96 k_BT at 10 nm in one PBE case), so it should not be read as parameter-free validation.

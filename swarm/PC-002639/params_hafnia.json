@@ -1,0 +1,80 @@
+{
+  "description": "Literature-grounded first-principles and empirical parameters for ferroelectric Pca2_1 HfO2 (pure HfO2 unless noted). Every entry cites an opened arXiv source.",
+  "constants": {
+    "kB_eV_per_K": 8.617333262e-5,
+    "e_C": 1.602176634e-19,
+    "eps0_F_per_m": 8.8541878128e-12,
+    "note_units": "1 MV/cm = 1e8 V/m; 1 meV/A^2 = 16.021766 mJ/m^2; 1 J/m^2 = 62.41509 meV/A^2"
+  },
+  "lattice_Pca21_PBE": {
+    "a_A": 5.266,
+    "b_A": 5.047,
+    "c_A": 5.077,
+    "cos_111_001": 0.583,
+    "source": "arXiv:2403.09426v3 Sec. IV.1 (Yang et al., PRX 15, 021042, 2025)"
+  },
+  "lattice_Pca21_XC_table1": {
+    "source": "arXiv:2503.03433v1 Table 1 (Fan, Zhu, Liu, npj Comput. Mater. 11, 140, 2025), VASP",
+    "LDA": {"a_A": 4.96, "b_A": 4.98, "c_A": 5.16},
+    "PBE": {"a_A": 5.05, "b_A": 5.08, "c_A": 5.27},
+    "PBEsol": {"a_A": 5.00, "b_A": 5.02, "c_A": 5.20},
+    "SCAN": {"a_A": 4.99, "b_A": 5.02, "c_A": 5.21},
+    "HSE": {"a_A": 5.00, "b_A": 5.03, "c_A": 5.21},
+    "note": "In Table 1 c is the long axis (conventional a=5.27 in PRX); polarization is along the 5.08 A axis in PRX convention."
+  },
+  "polarization_and_Tc": {
+    "Ps_0K_C_per_m2": 0.52,
+    "Ps_0K_range_C_per_m2": [0.50, 0.70],
+    "Ps_mode_0K_A": 0.27,
+    "Tc_K": 900.0,
+    "eps_r_HfO2": 30.0,
+    "eps_r_range": [25.0, 35.0],
+    "source": "Ps~0.5 C/m^2 (conventional SI path) to 0.7 C/m^2 (SA path) in arXiv:2405.03558v2 Sec. IV.3; Ps_mode=0.27 A and Tc=900 K in arXiv:2403.09426v3 Sec. II.3. eps_r=25-35 typical for o-HfO2."
+  },
+  "dw_energies_180_meV_per_A2": {
+    "source": "arXiv:2503.03433v1 Table 2 (Fan, Zhu, Liu, npj Comput. Mater. 11, 140, 2025), 1x6x1 supercell, 0 K",
+    "PBE": {"Pbcn": 18.4, "T": 20.6, "PO": 18.8, "Pbca": -1.1},
+    "PBEsol": {"Pbcn": 27.6, "T": 24.1, "PO": 25.7, "Pbca": -2.3},
+    "SCAN": {"Pbcn": 22.5, "T": 21.7, "PO": 22.4, "Pbca": -1.4},
+    "LDA": {"Pbcn": 32.1, "T": 24.8, "PO": 27.8, "Pbca": -2.6}
+  },
+  "dw_energy_PRX15_1x24x1_PBE": {
+    "sigma_Pbcn_0strain_meV_per_A2": 18.8,
+    "strain_0p5pct_reduction_frac": 0.16,
+    "Ps_strain_0p5pct_reduction_frac": 0.04,
+    "NEB_two_hop_barrier_eV": 0.035,
+    "NEB_intermediate_min_eV_fig5b": 0.014,
+    "NEB_one_hop_barrier_eV": 0.125,
+    "NEB_Pbca_barrier_eV": 1.3,
+    "NEB_unit_cell_Pbcn_barrier_eV": 0.25,
+    "MD_v0_m_per_s": 1000.0,
+    "MD_TC0_K_MV2_cm2": 57.4,
+    "MD_3D_nucleus_E2p5_300K_nm": {"lx": 3.4, "ly": 3.4, "lz": 7.2},
+    "MD_2D_nucleus_E0p45_300K_nm": {"lx": 1.7, "ly": 0.25, "lz": 2.7, "N_star": 38},
+    "source": "arXiv:2403.09426v3 Sec. II.1-II.8 and Figs. 3, 5, 6 (Yang et al., PRX 15, 021042, 2025)"
+  },
+  "cdw_energies_LDA_ZhouRappe2025": {
+    "complex_Pbca_CDW_J_per_m2": 1.47,
+    "complex_Pbca_CDW_meV_per_A2": 91.75,
+    "complex_CDW_width_A": 10.0,
+    "complex_180DW_width_A": 0.0,
+    "simple_CDW_J_per_m2": 0.39,
+    "simple_CDW_meV_per_A2": 24.34,
+    "simple_CDW_width_A": 26.0,
+    "simple_180DW_width_A": 4.5,
+    "PbTiO3_CDW_J_per_m2": 0.12,
+    "source": "arXiv:2404.15251v1 (Zhou & Rappe, PNAS 122, e2406316122, 2025)"
+  },
+  "pbca_barriers_eV_Zhu2024": {
+    "Pbca_non_crossing_Lee2020": 1.3,
+    "Pbca_non_crossing_Wu2023": 1.04,
+    "Pbca_crossing_Wu2023": 0.51,
+    "Pbca_crossing_La_doped_Silva": 0.40,
+    "homogeneous_SI2": 0.22,
+    "source": "arXiv:2405.03558v2 Sec. IV.3 (Zhu, Ma, Deng, Liu, npj Comput. Mater. 2024)"
+  },
+  "electrostatics_screen": {
+    "lambda_over_eps_m_list": [0.0, 2.0e-12, 5.0e-12, 1.0e-11],
+    "note": "Effective screening length l_s = lambda / eps_e in meters (e.g. 0.02 A for good metal up to 0.1 A for oxide electrode like LSMO; Dawber et al. formula as used in arXiv:2506.06222v1 Eq. 43)."
+  }
+}
