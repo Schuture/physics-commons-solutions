@@ -1,0 +1,431 @@
+{
+  "chamon": {
+    "transport": [
+      {
+        "Lz": 4,
+        "trunc_z": {
+          "weight": 10,
+          "slab_err": 0,
+          "s_bot_hits": 5,
+          "z_bot_hits": 4,
+          "overlap_Tyz_Txz": 2,
+          "anticommutes": false
+        },
+        "z_pin": {
+          "weight": 6,
+          "slab_err": 0,
+          "s_bot_hits": 4,
+          "z_bot_hits": 3,
+          "overlap_Tyz_Txz": 1,
+          "anticommutes": true
+        }
+      },
+      {
+        "Lz": 6,
+        "trunc_z": {
+          "weight": 21,
+          "slab_err": 0,
+          "s_bot_hits": 7,
+          "z_bot_hits": 6,
+          "overlap_Tyz_Txz": 3,
+          "anticommutes": true
+        },
+        "z_pin": {
+          "weight": 15,
+          "slab_err": 0,
+          "s_bot_hits": 6,
+          "z_bot_hits": 5,
+          "overlap_Tyz_Txz": 2,
+          "anticommutes": false
+        }
+      },
+      {
+        "Lz": 8,
+        "trunc_z": {
+          "weight": 36,
+          "slab_err": 0,
+          "s_bot_hits": 9,
+          "z_bot_hits": 8,
+          "overlap_Tyz_Txz": 4,
+          "anticommutes": false
+        },
+        "z_pin": {
+          "weight": 28,
+          "slab_err": 0,
+          "s_bot_hits": 8,
+          "z_bot_hits": 7,
+          "overlap_Tyz_Txz": 3,
+          "anticommutes": true
+        }
+      },
+      {
+        "Lz": 10,
+        "trunc_z": {
+          "weight": 55,
+          "slab_err": 0,
+          "s_bot_hits": 11,
+          "z_bot_hits": 10,
+          "overlap_Tyz_Txz": 5,
+          "anticommutes": true
+        },
+        "z_pin": {
+          "weight": 45,
+          "slab_err": 0,
+          "s_bot_hits": 10,
+          "z_bot_hits": 9,
+          "overlap_Tyz_Txz": 4,
+          "anticommutes": false
+        }
+      }
+    ],
+    "ker_table": [
+      {
+        "size": [
+          4,
+          4,
+          4
+        ],
+        "log2_dim_low": 8,
+        "ker_eps_bot": 4,
+        "expected_2gcd": 4
+      },
+      {
+        "size": [
+          4,
+          4,
+          6
+        ],
+        "log2_dim_low": 8,
+        "ker_eps_bot": 4,
+        "expected_2gcd": 4
+      },
+      {
+        "size": [
+          6,
+          4,
+          4
+        ],
+        "log2_dim_low": 12,
+        "ker_eps_bot": 2,
+        "expected_2gcd": 2
+      },
+      {
+        "size": [
+          6,
+          4,
+          6
+        ],
+        "log2_dim_low": 12,
+        "ker_eps_bot": 2,
+        "expected_2gcd": 2
+      },
+      {
+        "size": [
+          6,
+          6,
+          4
+        ],
+        "log2_dim_low": 18,
+        "ker_eps_bot": 6,
+        "expected_2gcd": 6
+      },
+      {
+        "size": [
+          8,
+          4,
+          4
+        ],
+        "log2_dim_low": 16,
+        "ker_eps_bot": 4,
+        "expected_2gcd": 4
+      },
+      {
+        "size": [
+          8,
+          6,
+          4
+        ],
+        "log2_dim_low": 24,
+        "ker_eps_bot": 2,
+        "expected_2gcd": 2
+      },
+      {
+        "size": [
+          8,
+          8,
+          4
+        ],
+        "log2_dim_low": 32,
+        "ker_eps_bot": 8,
+        "expected_2gcd": 8
+      },
+      {
+        "size": [
+          8,
+          8,
+          6
+        ],
+        "log2_dim_low": 32,
+        "ker_eps_bot": 8,
+        "expected_2gcd": 8
+      }
+    ]
+  },
+  "z3_haah": {
+    "F_3": "x**2 + x*y + x + y**2 + y - 1",
+    "transport": [
+      {
+        "Lz": 2,
+        "lattice": [
+          5,
+          5,
+          2
+        ],
+        "bot_syn_terms": 6,
+        "weight": 4
+      },
+      {
+        "Lz": 3,
+        "lattice": [
+          7,
+          7,
+          3
+        ],
+        "bot_syn_terms": 3,
+        "weight": 10
+      },
+      {
+        "Lz": 4,
+        "lattice": [
+          9,
+          9,
+          4
+        ],
+        "bot_syn_terms": 9,
+        "weight": 13
+      },
+      {
+        "Lz": 5,
+        "lattice": [
+          11,
+          11,
+          5
+        ],
+        "bot_syn_terms": 18,
+        "weight": 22
+      }
+    ],
+    "ker_vs_sym": [
+      {
+        "L": 3,
+        "Lz": 2,
+        "ker_eps_bot": 0,
+        "sym_dim": 0
+      },
+      {
+        "L": 3,
+        "Lz": 3,
+        "ker_eps_bot": 0,
+        "sym_dim": 0
+      },
+      {
+        "L": 4,
+        "Lz": 2,
+        "ker_eps_bot": 3,
+        "sym_dim": 3
+      },
+      {
+        "L": 4,
+        "Lz": 3,
+        "ker_eps_bot": 3,
+        "sym_dim": 3
+      },
+      {
+        "L": 5,
+        "Lz": 2,
+        "ker_eps_bot": 0,
+        "sym_dim": 0
+      },
+      {
+        "L": 5,
+        "Lz": 3,
+        "ker_eps_bot": 0,
+        "sym_dim": 0
+      },
+      {
+        "L": 6,
+        "Lz": 2,
+        "ker_eps_bot": 9,
+        "sym_dim": 9
+      },
+      {
+        "L": 6,
+        "Lz": 3,
+        "ker_eps_bot": 9,
+        "sym_dim": 9
+      }
+    ],
+    "duality": [
+      {
+        "size": [
+          2,
+          2
+        ],
+        "sym_dim": 3,
+        "err_DdD": 2.3314683517128287e-15,
+        "err_Z": 7.757919228897728e-17,
+        "err_X": 7.95833742042408e-17,
+        "invertible": false
+      },
+      {
+        "size": [
+          2,
+          3
+        ],
+        "sym_dim": 1,
+        "err_DdD": 3.9968028886505635e-15,
+        "err_Z": 2.525795506525166e-17,
+        "err_X": 2.525795506525166e-17,
+        "invertible": false
+      },
+      {
+        "size": [
+          3,
+          2
+        ],
+        "sym_dim": 1,
+        "err_DdD": 5.1070259140708856e-15,
+        "err_Z": 2.525795506525166e-17,
+        "err_X": 2.525795506525166e-17,
+        "invertible": false
+      },
+      {
+        "size": [
+          3,
+          3
+        ],
+        "sym_dim": 0,
+        "sampled_unitarity_err": 1.1102230246251565e-16,
+        "invertible": true
+      }
+    ],
+    "extended_sym": {
+      "7": 0,
+      "11": 0,
+      "13": 6,
+      "14": 3,
+      "15": 0
+    },
+    "conic_Q_st": "s**2 + t*w - w**2",
+    "det_MQ_mod3": 2
+  },
+  "z4": {
+    "z4_xcube_e2m2": [
+      {
+        "size": [
+          2,
+          2,
+          2
+        ],
+        "log2_dim_low": 15,
+        "dim_2d_phys": 256,
+        "ord_O_mod_S": 16384,
+        "ord_Sym_ab_mod_G": 64,
+        "ord_Sym_full_mod_G": 128,
+        "snf_full_verified": true,
+        "comm_col_sx0_row_sz0": 2
+      },
+      {
+        "size": [
+          2,
+          2,
+          3
+        ],
+        "log2_dim_low": 19,
+        "dim_2d_phys": 256,
+        "ord_O_mod_S": 16384,
+        "ord_Sym_ab_mod_G": 64,
+        "ord_Sym_full_mod_G": 128,
+        "snf_full_verified": true,
+        "comm_col_sx0_row_sz0": 2
+      },
+      {
+        "size": [
+          3,
+          2,
+          2
+        ],
+        "log2_dim_low": 19,
+        "dim_2d_phys": 4096,
+        "ord_O_mod_S": 2097152,
+        "ord_Sym_ab_mod_G": 256,
+        "ord_Sym_full_mod_G": 512,
+        "snf_full_verified": true,
+        "comm_col_sx0_row_sz0": 2
+      },
+      {
+        "size": [
+          3,
+          2,
+          3
+        ],
+        "log2_dim_low": 23,
+        "dim_2d_phys": 4096,
+        "ord_O_mod_S": 2097152,
+        "ord_Sym_ab_mod_G": 256,
+        "ord_Sym_full_mod_G": 512,
+        "snf_full_verified": true,
+        "comm_col_sx0_row_sz0": 2
+      },
+      {
+        "size": [
+          3,
+          3,
+          2
+        ],
+        "log2_dim_low": 25,
+        "dim_2d_phys": 262144,
+        "ord_O_mod_S": 8589934592,
+        "ord_Sym_ab_mod_G": 1024,
+        "ord_Sym_full_mod_G": 2048,
+        "snf_full_verified": false,
+        "comm_col_sx0_row_sz0": 2
+      },
+      {
+        "size": [
+          4,
+          3,
+          2
+        ],
+        "log2_dim_low": 31,
+        "dim_2d_phys": 16777216,
+        "ord_O_mod_S": 17592186044416,
+        "ord_Sym_ab_mod_G": 4096,
+        "ord_Sym_full_mod_G": 8192,
+        "snf_full_verified": false,
+        "comm_col_sx0_row_sz0": 2
+      }
+    ],
+    "z4_haah_sym_groups": {
+      "2": [
+        4,
+        4,
+        4
+      ],
+      "3": [
+        2,
+        2,
+        4
+      ],
+      "4": [
+        2,
+        2,
+        4,
+        4,
+        4,
+        4,
+        4
+      ]
+    }
+  }
+}
