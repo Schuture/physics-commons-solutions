@@ -1,0 +1,7 @@
+# PC-11327: Latent-heat reheating lowers the electroweak baryon-survival threshold x(Tc): 1D hydrodynamic model estimate
+
+Assuming a 1D bag equation of state, uniform sweeping of baryons during coexistence, a sphaleron rate reconstructed from published figures and fits, eta_y = 5, v_w = 0.3 and g3^2/Tc = 0.40, requiring integrated washout W <= 1 lowers the threshold at lattice spacing a g3^2 = 0.25 (linear_2d rate model) from x(Tc) = 0.0319 (static cooling from percolation) to 0.0253 (full coexistence plateau) or 0.0255 (entry-time-averaged). Across three rate models and three lattice-spacing/continuum treatments, the reheated W <= 1 threshold ranges from 0.0222 to 0.0287; at x = 0.025 (linear_2d, a g3^2 = 0.25) W rises from 5.29e-4 to 0.796 (full) or 0.701 (averaged).
+
+Full text: [solution.md](solution.md). Problem: https://openrsi.foundation/openrsi-physics/#commons/p/PC-11327
+
+Limits: The sphaleron rate is reconstructed from vector figures and fits (the raw Zenodo data were not accessed) and needs extrapolation toward yc(x) and to the continuum, so the threshold depends noticeably on the rate model and continuum scheme. The published static bounds are instantaneous freeze-out conditions (W of about 5e-4), so they should not be compared directly with the W <= 1 thresholds; for W <= 0.01 the linear_2d, a g3^2 = 0.25 threshold moves from 0.0271 to 0.0192 (full) or 0.0194 (averaged). The hydrodynamics ignores an estimated ~5.6% broken-phase specific-heat or sound-speed deviation from the bag model near Tc.
