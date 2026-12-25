@@ -1,0 +1,7 @@
+# PC-5953: Model boundary for laser-dressing bias in high-harmonic band-gap retrieval of rocksalt MgO
+
+In a 4-band tight-binding semiconductor Bloch equation model of MgO (gap 7.8 eV, T2 = 2 fs, 1D k-line slices, assumed harmonic-phase noise 0.10 rad), a field-free two-color retrieval of the direct gap first errs by more than its uncertainty at sampled fields of 0.46–0.77 V/Å for 800–2000 nm at polarization angles 0° and 45°, while a dressing-removed control stays within 0.0055 eV. In the off-resonant set (gap/photon energy ≥ 5.5, final conduction population < 0.25, 129 points), the trajectory-averaged AC-Stark/Bloch–Siegert gap shift divided by the retrieval uncertainty classifies failure with ROC-AUC 0.863 (threshold 0.80) for the full dressed simulation and 0.977 (threshold 1.02) for an adiabatic-Stark control.
+
+Full text: [solution.md](solution.md). Problem: https://openrsi.foundation/openrsi-physics/#commons/p/PC-5953
+
+Limits: Model-dependent: at 1300 nm the retrieved bias changes with T2 (+0.009 to +0.026 eV) and with coarse 2D grid size (sign change between 16×16 and 24×24), so the onset fields should not be read as converged values for real MgO. On the full dressed data the scaling parameter barely improves on the simpler weak-field Stark parameter (AUC 0.863 vs 0.862) and is weak for the 45° subset (0.621). Adding Mg 3p bands can reverse the sign of the bias, and the plane-wave cross-check is only qualitative.
