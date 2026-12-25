@@ -1,0 +1,246 @@
+{
+  "bimodal": {
+    "3": {
+      "2.0": {
+        "eps_c1_mean": 0.0609,
+        "eps_c1_sem": 0.0053,
+        "eps_edge_mean": 0.0535,
+        "eps_l0_mean": 0.0371,
+        "eps_lg_mean": 0.0102
+      },
+      "4.0": {
+        "eps_c1_mean": 0.1701,
+        "eps_c1_sem": 0.011,
+        "eps_edge_mean": 0.1349,
+        "eps_l0_mean": 0.0759,
+        "eps_lg_mean": 0.0554
+      },
+      "6.0": {
+        "eps_c1_mean": 0.2195,
+        "eps_c1_sem": 0.0143,
+        "eps_edge_mean": 0.1662,
+        "eps_l0_mean": 0.0894,
+        "eps_lg_mean": 0.0681
+      },
+      "8.0": {
+        "eps_c1_mean": 0.2423,
+        "eps_c1_sem": 0.0179,
+        "eps_edge_mean": 0.1801,
+        "eps_l0_mean": 0.0976,
+        "eps_lg_mean": 0.0774
+      }
+    },
+    "4": {
+      "2.0": {
+        "eps_c1_mean": 0.0235,
+        "eps_c1_sem": 0.0034,
+        "eps_edge_mean": 0.0203,
+        "eps_l0_mean": 0.0154,
+        "eps_lg_mean": 0.0023
+      },
+      "4.0": {
+        "eps_c1_mean": 0.1368,
+        "eps_c1_sem": 0.0087,
+        "eps_edge_mean": 0.116,
+        "eps_l0_mean": 0.1088,
+        "eps_lg_mean": 0.0454
+      },
+      "6.0": {
+        "eps_c1_mean": 0.1916,
+        "eps_c1_sem": 0.0061,
+        "eps_edge_mean": 0.1638,
+        "eps_l0_mean": 0.1388,
+        "eps_lg_mean": 0.0725
+      },
+      "8.0": {
+        "eps_c1_mean": 0.2122,
+        "eps_c1_sem": 0.008,
+        "eps_edge_mean": 0.1836,
+        "eps_l0_mean": 0.1306,
+        "eps_lg_mean": 0.0947
+      }
+    },
+    "5": {
+      "2.0": {
+        "eps_c1_mean": 0.0045,
+        "eps_c1_sem": 0.0003,
+        "eps_edge_mean": 0.0032,
+        "eps_l0_mean": 0.0043,
+        "eps_lg_mean": 0.0018
+      },
+      "4.0": {
+        "eps_c1_mean": 0.0791,
+        "eps_c1_sem": 0.0037,
+        "eps_edge_mean": 0.0616,
+        "eps_l0_mean": 0.0648,
+        "eps_lg_mean": 0.0323
+      },
+      "6.0": {
+        "eps_c1_mean": 0.1488,
+        "eps_c1_sem": 0.0088,
+        "eps_edge_mean": 0.1213,
+        "eps_l0_mean": 0.1044,
+        "eps_lg_mean": 0.0722
+      },
+      "8.0": {
+        "eps_c1_mean": 0.187,
+        "eps_c1_sem": 0.0141,
+        "eps_edge_mean": 0.1549,
+        "eps_l0_mean": 0.1206,
+        "eps_lg_mean": 0.0811
+      }
+    },
+    "6": {
+      "2.0": {
+        "eps_c1_mean": 0.0029,
+        "eps_c1_sem": 0.0,
+        "eps_edge_mean": 0.0006,
+        "eps_l0_mean": 0.0028,
+        "eps_lg_mean": 0.0013
+      },
+      "4.0": {
+        "eps_c1_mean": 0.0561,
+        "eps_c1_sem": 0.0033,
+        "eps_edge_mean": 0.0394,
+        "eps_l0_mean": 0.0576,
+        "eps_lg_mean": 0.0149
+      },
+      "6.0": {
+        "eps_c1_mean": 0.1285,
+        "eps_c1_sem": 0.0105,
+        "eps_edge_mean": 0.1041,
+        "eps_l0_mean": 0.1081,
+        "eps_lg_mean": 0.0396
+      },
+      "8.0": {
+        "eps_c1_mean": 0.172,
+        "eps_c1_sem": 0.0182,
+        "eps_edge_mean": 0.1402,
+        "eps_l0_mean": 0.127,
+        "eps_lg_mean": 0.1164
+      }
+    }
+  },
+  "gauss_matched": {
+    "3": {
+      "2.0": {
+        "eps_c1_mean": 0.0445,
+        "eps_c1_sem": 0.0096,
+        "eps_edge_mean": 0.0413,
+        "eps_l0_mean": 0.0359,
+        "eps_lg_mean": 0.0025
+      },
+      "4.0": {
+        "eps_c1_mean": 0.0799,
+        "eps_c1_sem": 0.0124,
+        "eps_edge_mean": 0.0718,
+        "eps_l0_mean": 0.0204,
+        "eps_lg_mean": 0.0138
+      },
+      "6.0": {
+        "eps_c1_mean": 0.0947,
+        "eps_c1_sem": 0.0128,
+        "eps_edge_mean": 0.0739,
+        "eps_l0_mean": 0.0245,
+        "eps_lg_mean": 0.0284
+      },
+      "8.0": {
+        "eps_c1_mean": 0.118,
+        "eps_c1_sem": 0.0174,
+        "eps_edge_mean": 0.0861,
+        "eps_l0_mean": 0.0369,
+        "eps_lg_mean": 0.0379
+      }
+    },
+    "4": {
+      "2.0": {
+        "eps_c1_mean": 0.0081,
+        "eps_c1_sem": 0.0024,
+        "eps_edge_mean": 0.0078,
+        "eps_l0_mean": 0.0038,
+        "eps_lg_mean": 0.0013
+      },
+      "4.0": {
+        "eps_c1_mean": 0.0533,
+        "eps_c1_sem": 0.0122,
+        "eps_edge_mean": 0.0505,
+        "eps_l0_mean": 0.0242,
+        "eps_lg_mean": 0.0107
+      },
+      "6.0": {
+        "eps_c1_mean": 0.0892,
+        "eps_c1_sem": 0.0185,
+        "eps_edge_mean": 0.0807,
+        "eps_l0_mean": 0.0309,
+        "eps_lg_mean": 0.0167
+      },
+      "8.0": {
+        "eps_c1_mean": 0.1216,
+        "eps_c1_sem": 0.0252,
+        "eps_edge_mean": 0.1044,
+        "eps_l0_mean": 0.0529,
+        "eps_lg_mean": 0.0339
+      }
+    },
+    "5": {
+      "2.0": {
+        "eps_c1_mean": 0.0018,
+        "eps_c1_sem": 0.0005,
+        "eps_edge_mean": 0.0014,
+        "eps_l0_mean": 0.0008,
+        "eps_lg_mean": 0.0002
+      },
+      "4.0": {
+        "eps_c1_mean": 0.0254,
+        "eps_c1_sem": 0.0054,
+        "eps_edge_mean": 0.0203,
+        "eps_l0_mean": 0.0083,
+        "eps_lg_mean": 0.0047
+      },
+      "6.0": {
+        "eps_c1_mean": 0.0563,
+        "eps_c1_sem": 0.01,
+        "eps_edge_mean": 0.0435,
+        "eps_l0_mean": 0.0174,
+        "eps_lg_mean": 0.0145
+      },
+      "8.0": {
+        "eps_c1_mean": 0.0869,
+        "eps_c1_sem": 0.0136,
+        "eps_edge_mean": 0.0626,
+        "eps_l0_mean": 0.0275,
+        "eps_lg_mean": 0.0268
+      }
+    },
+    "6": {
+      "2.0": {
+        "eps_c1_mean": 0.0012,
+        "eps_c1_sem": 0.0005,
+        "eps_edge_mean": 0.0006,
+        "eps_l0_mean": 0.0003,
+        "eps_lg_mean": 0.0
+      },
+      "4.0": {
+        "eps_c1_mean": 0.0237,
+        "eps_c1_sem": 0.004,
+        "eps_edge_mean": 0.019,
+        "eps_l0_mean": 0.0109,
+        "eps_lg_mean": 0.0006
+      },
+      "6.0": {
+        "eps_c1_mean": 0.0618,
+        "eps_c1_sem": 0.008,
+        "eps_edge_mean": 0.0489,
+        "eps_l0_mean": 0.0232,
+        "eps_lg_mean": 0.0035
+      },
+      "8.0": {
+        "eps_c1_mean": 0.094,
+        "eps_c1_sem": 0.0121,
+        "eps_edge_mean": 0.0694,
+        "eps_l0_mean": 0.0392,
+        "eps_lg_mean": 0.0071
+      }
+    }
+  }
+}

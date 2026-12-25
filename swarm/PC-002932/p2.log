@@ -1,0 +1,42 @@
+=== P2A: Pure girth control (N=16, d=3, g=3,4,5,6) ===
+  N16d3 bimodal       g=3 ta=2.0: C1=0.0609±0.0053 edge=0.0535 l0=0.0371 lg=0.0102
+  N16d3 bimodal       g=3 ta=4.0: C1=0.1701±0.0110 edge=0.1349 l0=0.0759 lg=0.0554
+  N16d3 bimodal       g=3 ta=6.0: C1=0.2195±0.0143 edge=0.1662 l0=0.0894 lg=0.0681
+  N16d3 bimodal       g=3 ta=8.0: C1=0.2423±0.0179 edge=0.1801 l0=0.0976 lg=0.0774
+  N16d3 bimodal       g=4 ta=2.0: C1=0.0235±0.0034 edge=0.0203 l0=0.0154 lg=0.0023
+  N16d3 bimodal       g=4 ta=4.0: C1=0.1368±0.0087 edge=0.1160 l0=0.1088 lg=0.0454
+  N16d3 bimodal       g=4 ta=6.0: C1=0.1916±0.0061 edge=0.1638 l0=0.1388 lg=0.0725
+  N16d3 bimodal       g=4 ta=8.0: C1=0.2122±0.0080 edge=0.1836 l0=0.1306 lg=0.0947
+  N16d3 bimodal       g=5 ta=2.0: C1=0.0045±0.0003 edge=0.0032 l0=0.0043 lg=0.0018
+  N16d3 bimodal       g=5 ta=4.0: C1=0.0791±0.0037 edge=0.0616 l0=0.0648 lg=0.0323
+  N16d3 bimodal       g=5 ta=6.0: C1=0.1488±0.0088 edge=0.1213 l0=0.1044 lg=0.0722
+  N16d3 bimodal       g=5 ta=8.0: C1=0.1870±0.0141 edge=0.1549 l0=0.1206 lg=0.0811
+  N16d3 bimodal       g=6 ta=2.0: C1=0.0029±0.0000 edge=0.0006 l0=0.0028 lg=0.0013
+  N16d3 bimodal       g=6 ta=4.0: C1=0.0561±0.0033 edge=0.0394 l0=0.0576 lg=0.0149
+  N16d3 bimodal       g=6 ta=6.0: C1=0.1285±0.0105 edge=0.1041 l0=0.1081 lg=0.0396
+  N16d3 bimodal       g=6 ta=8.0: C1=0.1720±0.0182 edge=0.1402 l0=0.1270 lg=0.1164
+  N16d3 gauss_matched g=3 ta=2.0: C1=0.0445±0.0096 edge=0.0413 l0=0.0359 lg=0.0025
+  N16d3 gauss_matched g=3 ta=4.0: C1=0.0799±0.0124 edge=0.0718 l0=0.0204 lg=0.0138
+  N16d3 gauss_matched g=3 ta=6.0: C1=0.0947±0.0128 edge=0.0739 l0=0.0245 lg=0.0284
+  N16d3 gauss_matched g=3 ta=8.0: C1=0.1180±0.0174 edge=0.0861 l0=0.0369 lg=0.0379
+  N16d3 gauss_matched g=4 ta=2.0: C1=0.0081±0.0024 edge=0.0078 l0=0.0038 lg=0.0013
+  N16d3 gauss_matched g=4 ta=4.0: C1=0.0533±0.0122 edge=0.0505 l0=0.0242 lg=0.0107
+  N16d3 gauss_matched g=4 ta=6.0: C1=0.0892±0.0185 edge=0.0807 l0=0.0309 lg=0.0167
+  N16d3 gauss_matched g=4 ta=8.0: C1=0.1216±0.0252 edge=0.1044 l0=0.0529 lg=0.0339
+  N16d3 gauss_matched g=5 ta=2.0: C1=0.0018±0.0005 edge=0.0014 l0=0.0008 lg=0.0002
+  N16d3 gauss_matched g=5 ta=4.0: C1=0.0254±0.0054 edge=0.0203 l0=0.0083 lg=0.0047
+  N16d3 gauss_matched g=5 ta=6.0: C1=0.0563±0.0100 edge=0.0435 l0=0.0174 lg=0.0145
+  N16d3 gauss_matched g=5 ta=8.0: C1=0.0869±0.0136 edge=0.0626 l0=0.0275 lg=0.0268
+  N16d3 gauss_matched g=6 ta=2.0: C1=0.0012±0.0005 edge=0.0006 l0=0.0003 lg=0.0000
+  N16d3 gauss_matched g=6 ta=4.0: C1=0.0237±0.0040 edge=0.0190 l0=0.0109 lg=0.0006
+  N16d3 gauss_matched g=6 ta=6.0: C1=0.0618±0.0080 edge=0.0489 l0=0.0232 lg=0.0035
+  N16d3 gauss_matched g=6 ta=8.0: C1=0.0940±0.0121 edge=0.0694 l0=0.0392 lg=0.0071
+=== P2B: Bicliques K_{m,m} vs RRG12 (g=4) ===
+Traceback (most recent call last):
+  File ".tmp/PC-002932/run_all_pc002932.py", line 649, in <module>
+    run_part2(".tmp/PC-002932/p2_results.json")
+  File ".tmp/PC-002932/run_all_pc002932.py", line 269, in run_part2
+    ("RRG12_d4_g4", bp_qa.make_d_regular_random(12, 4, np.random.default_rng(904), exact_girth=4), 4, False, 6),
+  File ".tmp/PC-002932/bp_qa.py", line 276, in make_d_regular_random
+    raise RuntimeError(f"Failed to sample d={d}-regular graph on n={n} (exact_girth={exact_girth}, min_girth={min_girth}) in {max_tries} tries")
+RuntimeError: Failed to sample d=4-regular graph on n=12 (exact_girth=4, min_girth=3) in 5000 tries
