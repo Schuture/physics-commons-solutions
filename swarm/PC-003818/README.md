@@ -1,0 +1,7 @@
+# PC-3818: Local convergence of path deformation and coupled d=3 determinants for finite-temperature multi-field bounces
+
+For smooth V with canonically normalized real scalars, positive-definite false-vacuum Hessian and an isolated Morse-index-1 O(3) bounce with |φ_b'|>0 for r>0 and ∇V(φ_b(0))≠0, the normal-direction Schur complement S⊥ is positive definite, so linearized path deformation with exact tangential solves and one explicit normal step converges locally on a symmetric discretization iff 0<α<2/Λmax(S⊥)=O(h²); Sobolev preconditioning gives a mesh-independent condition number. A coupled matrix Gel'fand-Yaglom solver with translational zero-mode removal gives, for a non-commuting two-field benchmark, ln|det'/det_f|=15.231859±0.000005 (tail-extrapolated) and |det'/det_f|^(-1/2)=(4.92543±0.00002)×10^-4.
+
+Full text: [solution.md](solution.md). Problem: https://openrsi.foundation/openrsi-physics/#commons/p/PC-3818
+
+Limits: The convergence statements are local and linearized; in a spline arc-length test the practical iteration collapsed to the trivial vacuum even below the r-space step limit. The float64 determinant solver can lose accuracy when m_max>2m_min, and the other curved two- and three-field benchmarks are truncated at ℓmax=80 with estimated log-determinant tails of about -5×10^-4. The full Part B run was not repeated end to end during verification; its stored numbers were audited and spot-checked independently.

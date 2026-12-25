@@ -1,0 +1,57 @@
+{
+  "M1_mpmath_fine": [
+    {
+      "l": 0,
+      "n_steps": 400,
+      "GY_float64": -0.09550010503190458,
+      "GY_mpmath_dps50": -0.09549985318789822,
+      "rel_diff": 2.637114068249646e-06
+    },
+    {
+      "l": 2,
+      "n_steps": 600,
+      "GY_float64": 0.11602204832110156,
+      "GY_mpmath_dps50": 0.1160220637407739,
+      "rel_diff": 1.3290293098995395e-07
+    },
+    {
+      "l": 5,
+      "n_steps": 1000,
+      "GY_float64": 0.37641302849078734,
+      "GY_mpmath_dps50": 0.37641329204617646,
+      "rel_diff": 7.001755641817095e-07
+    }
+  ],
+  "M1_lmax_ext": [
+    {
+      "lmax": 100,
+      "ln_det_WKB2": 15.231969109528242,
+      "D_factor": 0.0004925155349696,
+      "rem_l": -3.320908070214138e-06
+    },
+    {
+      "lmax": 120,
+      "ln_det_WKB2": 15.231923227479252,
+      "D_factor": 0.0004925268339101562,
+      "rem_l": -1.6084001377327442e-06
+    },
+    {
+      "lmax": 140,
+      "ln_det_WKB2": 15.231899740825117,
+      "D_factor": 0.0004925326178478173,
+      "rem_l": -8.705848420678969e-07
+    }
+  ],
+  "M1_tail_est_beyond_100": -0.00011125042035217362,
+  "M1_tail_est_beyond_140": -4.0772390103513175e-05,
+  "M1_ln_det_extrapolated": 15.231858968435013,
+  "M1_D_extrapolated": 0.0004925426588161826,
+  "Z2_eig_seeded": {
+    "lam1_S": -0.7261688894719199,
+    "alpha": 0.0019920747790675153,
+    "pred_rate": 1.0014465827300605,
+    "emp_rate": 1.001446582702337,
+    "z_direction_fraction": 1.0
+  },
+  "turning_point_note": "If |phi_b'(r_*)| = 0 at an interior r_* > 0, unit tangent e_t = phi_b'/|phi_b'| loses regularity and the linearized tangent perturbation delta e_t = xdot_b^{-1} P_perp u_perp' blows up as |r - r_*|^{-1} (non-uniqueness/singularity of normal-graph coordinates)."
+}
