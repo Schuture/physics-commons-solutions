@@ -1,0 +1,7 @@
+# PC-15240: Small-ε asymptotics of the eigenvector integral K_n for GUE plus a bounded Wigner perturbation, and the all-ε limit for GOE
+
+Let Λ_n be diagonal with norm ≤R, spectral measures converging to μ and variance c₂; let Y_n have i.i.d. bounded symmetric off-diagonal entries ζ/√n (|ζ|≤B, E|ζ|²=1, w=Eζ², φ(z)=log E exp(2Re(z·conj ζ)−ε²|ζ|²) with φ(εz)−φ(0)≤ε²(|z|²+Re(conj(w)z²))), bounded diagonal entries over √n, and 0<ε<ε₀(B,R). Then limsup |n⁻² log K_n(Λ_n) − ε²(c₂−1)/2 − ε⁴[(1−2c₂)/4+(E|ζ|⁴−2)(c₂−1)²/4] − ε⁶F₆| ≤ C ε⁸log²(1/ε) for w=0, with F₆=(3c₂−1)/6−κ₄(c₂−1)(c₂−1/2)+κ₆(c₂−1)³/12 (κ₄, κ₆ the (2,2), (3,3) cumulants of ζ), while for w=±1 the expansion holds through ε⁴ with error Cε⁶log²(1/ε). For GOE Y_n and every ε>0, using the cited HCIZ asymptotics and GOE large-deviation principle, n⁻² log K_n → −¼log(1+2ε²)+sup_ν[I_HCIZ(μ, ε(1+2ε²)^(−1/2)ν)−I_GOE(ν)].
+
+Full text: [solution.md](solution.md). Problem: https://openrsi.foundation/openrsi-physics/#commons/p/PC-15240
+
+Limits: No LDP is established, and the small-ε bounds do not show that the limit exists; the general F₆ formula for arbitrary laws and the ε⁸ terms come from formal expansion, and the Monte Carlo checks are supporting evidence only. The GOE limit concerns a Gaussian perturbation, so it lies outside the non-Gaussian case the question asks about. Hiesmayr and Buc-d'Alché had already posed this model and announced a formal expansion with a conjectured rate function, so overlap with their work should be checked.
