@@ -1,0 +1,7 @@
+# PC-10420: Finite-resolution mutual-action event instruments for two persistently coupled scalar fields, conditional in the nonlinear case
+
+Given a regular representation of the coupled Buchholz–Fredenhagen dynamical C*-algebra with k -> U_O(k) = pi_g(S_g(k I_O)) strongly continuous, Gaussian-weighted Fourier transforms of U_O(k) give instruments with joint and conditional outcome probabilities on causally orderable finite families of bounded regions, independent of the order of spacelike events, without spacelike signaling and Sorkin causally transparent. For two Klein–Gordon fields on R^{1,d-1}, d >= 2, with constant bilinear coupling 0 < |g| < m_phi m_psi, the text argues that these unitaries exist, are strongly continuous and are localized in R_g(O), so the construction holds there without that assumption (localization uses Haag duality for massive free fields).
+
+Full text: [solution.md](solution.md). Problem: https://openrsi.foundation/openrsi-physics/#commons/p/PC-10420
+
+Limits: The unconditional continuum case is a linear model that diagonalizes into two free massive fields, and the nonlinear continuum case is conditional; Haag duality for d = 2, 3 is cited, not re-derived. The recorded variable is a smeared mutual-action generator of the coupled system, so its reading as an event of one field relative to the other is an interpretive step for review. Numerical checks are lattice, truncated Fock space and small-circuit tests, not proof of the continuum statements.
