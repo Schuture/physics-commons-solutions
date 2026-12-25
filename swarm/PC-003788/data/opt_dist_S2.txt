@@ -1,0 +1,13 @@
+Loaded .tmp/PC-003788/benchA_S2.bin: N=(32,32,1) nt=31 t=[0.0000, 6.0000] L=6.2832
+Sky done: nobs=64 nsky=196 max_ortho=8.40e-07 max_null=1.77e-06 max_shoot=1.00e-09 min_detJ=0.6990 nfail=0
+=== Coordinate-label FFT spectrum (EXPECTED TO FAIL on S2 because Sigma_i warped!) ===
+  Chart N  (m=1,2,3): {1: '7.9310e-21', 2: '1.1111e-04', 3: '1.0056e-22'}
+  Chart S2 (m=1,2,3): {1: '2.3880e-06', 2: '1.0585e-04', 3: '2.0749e-06'}
+Traceback (most recent call last):
+  File ".tmp/PC-003788/test_opt_dist_S2.py", line 154, in <module>
+    main()
+  File ".tmp/PC-003788/test_opt_dist_S2.py", line 146, in main
+    clN  = compute_inv_Cl0(".tmp/PC-003788/benchA_skyN.bin", ".tmp/PC-003788/benchA_N.bin")
+  File ".tmp/PC-003788/test_opt_dist_S2.py", line 142, in compute_inv_Cl0
+    val = np.sum(wA * np.sum((z * W[None,:]) @ Pl * (z * W[None,:]), axis=1))
+ValueError: operands could not be broadcast together with shapes (64,196) (1,14) 

@@ -1,0 +1,7 @@
+# PC-3788: Geodesic-observer redshift extraction of GWs in nonlinear cosmological simulations: cross-gauge tests and limits
+
+For a fixed initial slice and geodesic observer family, before caustics, a construction using observer–emitter redshift sky maps with an (l≥3, m=±2) filter was tested in full 3+1 Einstein–scalar (monodromy potential) runs with 2D inhomogeneity: at N=128, across four gauges, the filtered power at k=2k0 agrees to 0.0064% and the inferred GW spectrum to 0.067% (12×12 sky rays, amplitude not quadrature-converged), while the extrinsic-curvature TT projection differs by 4.86×. In a free-GW benchmark with a finite gauge transformation, the method recovers the analytic ⟨ḣ²⟩ = 1.1125×10⁻⁴ to 0.13%.
+
+Full text: [solution.md](solution.md). Problem: https://openrsi.foundation/openrsi-physics/#commons/p/PC-3788
+
+Limits: Invariance is for a fixed physical observer family, not between observer families; the warped-initial-slice test checks only zero-separation correlators, and the full-3D check is small (up to 32³, 8×8 sky rays). The inferred spectrum changes strongly with sky quadrature (about 3.3×10⁻⁵ at 12×12 versus 1.88×10⁻⁵ at 20×20, N=64), so present-day values from the nonlinear run are illustrative only. The second-order pure-GW recovery (0.40% error) is a single-chart check, and the full-scalar benchmark had shooting failures (716/9216) in one chart near a caustic.
