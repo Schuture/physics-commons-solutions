@@ -1,0 +1,7 @@
+# PC-9997: B→ρℓν lattice inputs: a constraint error in published fit parameters, and a heavy-pion reanalysis with an updated ππ amplitude
+
+The null eigenvector of the axial covariance in the ancillary params.dat of arXiv:2501.00903 matches an incorrectly formed A0–A1–A12 kinematic constraint (distance 2.81e-6), and the published values violate A0(0) = [8 m_B m_ρ/(m_B² − m_ρ²)] A12(0) by 0.0346(143), or 2.43σ. On the same single ensemble (m_π = 316.6 MeV, a = 0.11403 fm), using diagonal matrix-element weights, replacing that paper's ππ Breit–Wigner amplitude with the one from arXiv:2611.21112 lowers χ² on 64 vector and 183 axial matrix elements from 300.6 to 180.7, without fitting the amplitude to those data. An 84-model AIC average of the latter's scattering fits gives a physical-to-heavy-pion ratio of the pole factor |c_ρ/k_ρ| of 1.0802 ± 0.0241 (model spread).
+
+Full text: [solution.md](solution.md). Problem: https://openrsi.foundation/openrsi-physics/#commons/p/PC-9997
+
+Limits: All weak-current data come from one unphysical ensemble and lack published inter-matrix-element covariance, so χ² differences are diagnostic only, and the pion-mass ratio covers only the elastic ππ pole factor. Extrapolation to q² = 0 from the lattice data alone is unstable, and the comparisons with light-cone sum rules and unitarity bounds are exploratory (the combined fit needs an illustrative 10% systematic; without it χ² = 52.0/8 for the published parameters).
