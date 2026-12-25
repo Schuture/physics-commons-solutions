@@ -1,0 +1,7 @@
+# PC-6180: Upper bounds on relic-neutrino noise and heating for CSL: listed couplings of active neutrinos fall far short
+
+For active relic neutrinos (frozen-out Fermi-Dirac spectrum, T = 1.9454 K, 112 cm^-3 per mass eigenstate), numerical bounds over the listed mediator, contact, electromagnetic and resonant couplings, using cited experimental, astrophysical and cosmological limits, give cryogenic bulk heating of at most about 3.6e-25 W/kg, against 2.98e-17 W/kg for CSL with lambda = 1e-16 s^-1 and r_C = 1e-7 m. Scattering and pair-annihilation noise kernels are also exponentially suppressed at q = 1/r_C (occupation factors of order 10^-2556 or smaller), giving a correlation scale of order 1.9e-4 m rather than 1e-7 m.
+
+Full text: [solution.md](solution.md). Problem: https://openrsi.foundation/openrsi-physics/#commons/p/PC-6180
+
+Limits: The bounds depend on the cited coupling limits and on approximations: the axial and pseudoscalar nucleon limits are motivated by axion neutron-star cooling rather than a dedicated mediator fit, and the LISA Pathfinder cross-check replaces the cubic test mass with a sphere. The quoted heating ceiling is the largest over the cases examined, and many individual couplings are far lower. The computed Standard Model interferometer decoherence signal-to-noise is about 10^3 to 10^5 below Table II of arXiv:2510.00142, a discrepancy that is not reconciled.
