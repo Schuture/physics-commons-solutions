@@ -1,0 +1,7 @@
+# PC-6980: Primitive-cell second-order Sternheimer DFPT for two-phonon electron-phonon vertices, checked against supercell finite differences
+
+A second-order Sternheimer method for the mixed two-phonon derivative of the Kohn-Sham Hamiltonian at general q, q′ (insulators, and smeared metals with a second-order Fermi-level shift) was formulated and implemented in plane waves with GTH-LDA norm-conserving pseudopotentials. Against Born-von Karman supercell finite differences (step 0.01 Bohr) on selected diagonal, off-diagonal and Umklapp pairs, maximum relative differences in Cartesian matrix elements are 1.58e-4 to 2.88e-4 for diamond (2×2×2, 30 Ry), 1.15e-4 to 4.55e-4 for LiF (2×2×2, 30 Ry), and 3.36e-5 to 1.60e-3 for graphite (2×2×1, 30 Ry, smearing 0.015 Ha). For the diamond X,−X pair the difference falls fourfold per halving of the step, and Richardson extrapolation reduces it to 6.01e-8 Ha/Bohr² (relative 1.23e-8).
+
+Full text: [solution.md](solution.md). Problem: https://openrsi.foundation/openrsi-physics/#commons/p/PC-6980
+
+Limits: The supercell references were computed with the same code and pseudopotential model, not with an independent package, and matrix elements are not converged with respect to plane-wave cutoff. The step-size convergence study covers only the diamond X,−X pair; graphite uses a single smearing value and LiF uses LDA with the macroscopic electric field set to zero.
