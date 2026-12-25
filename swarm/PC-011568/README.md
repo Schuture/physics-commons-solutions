@@ -1,0 +1,7 @@
+# PC-11568: Empirical 2D glass relation: transverse Rayleigh damping vs quasi-localized mode density plus a plane-wave term, four models
+
+Numerically, for T=0 harmonic inherent structures in 16 ensembles of four 2D glass models (polydisperse inverse-power-law n=12, 8, 6 and attractive Kob-Andersen LJ), with Γ_T=B3ω³, ω0=v_T√ρ, B3_pw the Born-Huang plane-wave prediction and n_QLM the per-particle density of pseudoharmonic quasi-localized modes (band 0.15–0.50 ω0), a two-parameter fit B3ω0² ≈ 1.70 B3_pw ω0² + 425 n_QLM gives R²_log=0.919, rms error 0.119 dex and leave-one-model-out mean absolute error 0.095 dex. A single proportionality B3ω0² ∝ n_QLM has log-log slope 1.027±0.093 (R²_log=0.897), while B3_pw alone transfers poorly across models (leave-one-model-out error 0.239 dex).
+
+Full text: [solution.md](solution.md). Problem: https://openrsi.foundation/openrsi-physics/#commons/p/PC-11568
+
+Limits: The fit coefficients are empirical, Kob-Andersen statistics are small (4 configurations for damping), and the most stable ensemble has only 7 modes; within the n=12 model alone, shear-modulus disorder is the sharper predictor (R²_log=0.992). B3 for n=12 at Tp=0.20, 0.101, 0.03 is 1.20±0.10, 0.42±0.04, 0.0272±0.0007, versus 1.0±0.2, 0.19±0.02, 0.018±0.003 in arXiv:2406.18667; the latter two differ beyond the quoted errors, and the attribution to density (1.00 vs 1.01) and fit window is not demonstrated.
