@@ -1,0 +1,7 @@
+# PC-11067: No normalizable Souriau Gibbs state in several Schwarzschild/Kerr horizon corner-mode models of 4D vacuum GR
+
+For a non-degenerate cross-section of a Schwarzschild or Kerr bifurcate horizon with the symplectic Liouville measure, Z(β) = +∞ for every β on the following: the global SL(2,R) orbit and every finite N-patch product of positive-Casimir SL(2,R) hyperboloid orbits (DFMS); SL(2,R)⋉R² orbits with P ≠ 0, or with P = 0 and C₂ > 0 (extended corner symmetry); the Aff⁺(R) boost/null-translation orbits of the stationary-background, single-mode Chandrasekaran–Flanagan sector; and the pure-boost phase space with non-compact rapidity. Convergent contrast cases, obtained by changing the signature, algebra, group or compactness (for example compactified rapidity, or a centrally extended quantum corner symmetry orbit), have closed-form partition functions but do not reproduce both the Hawking temperature and an entropy A/4G.
+
+Full text: [solution.md](solution.md). Problem: https://openrsi.foundation/openrsi-physics/#commons/p/PC-11067
+
+Limits: The full infinite-dimensional case rests only on the absence of a Liouville measure and on divergence of finite-patch discretizations, and non-Liouville reference measures are not considered. The finite-dimensional necessary condition used matches Neeb's Cor. 3.6, so the new content is its application, with explicit orbit calculations, to horizon corner models.
