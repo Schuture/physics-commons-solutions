@@ -1,0 +1,7 @@
+# PC-11132: Ioffe-Larkin thermopower with Landau-quantized spinons: a minimal U(1) model falls far short of the reported hole-doped WTe2 signal
+
+In a Gaussian/RPA U(1) holon-spinon theory (equal parton temperatures, equilibrated contacts, local magnetostatic equilibrium), the open-circuit thermopower tensor is S = S_h(B−b) + S_f(b), with no ρ_h/ρ_f amplification of the spinon term. For an isotropic parabolic spinon band with constant broadening and Tang et al. device D1 parameters (2 K, emergent-to-applied field ratio α_GC = 1), the computed spinon S_xx lies in [−0.41, +6.09] μV/K (g* = 0) or [−0.19, +3.69] μV/K (g* = 2), against a reported ±4000 μV/K; an activated holon with a 6.4 meV gap gives a comparable magnitude (about 3.3 mV/K) but no sign reversals in this model.
+
+Full text: [solution.md](solution.md). Problem: https://openrsi.foundation/openrsi-physics/#commons/p/PC-11132
+
+Limits: The general RPA Ioffe-Larkin thermoelectric composition rule has prior work (Potter et al.), and the mismatch with experiment holds only within the minimal model and parameters studied, not for spin-charge separation in general. The numerics rely on an isotropic single-band spinon gas with constant broadening, and the QSH edge-shunt account of the low-field signal uses an assumed field-dependent edge conductance. Section 1.2 of the write-up still contains unedited scratch text in its sign-convention remark, which should be cleaned before readers see it.
