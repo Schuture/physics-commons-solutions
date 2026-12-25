@@ -1,0 +1,7 @@
+# PC-7932: No significant interaction dependence of the low-frequency QLM exponent in four 3D glass models at fixed stability class
+
+In four 3D models (polydisperse IPL-12 with polynomial, m=2 and m=∞ tanh-tapered cutoffs, N=1500, Tp=0.10; 80:20 Kob-Andersen LJ, N=1000, Tp=0.55, p=0.66), censored-MLE exponents of genuine (participation-filtered) modes on [0.01,0.50]ω0 are 3.78, 3.97, 3.66, 3.81 at fixed box and 4.35, 4.74, 4.11, 4.40 after shear minimization (order: polynomial, m=2, m=∞, KA-LJ), with no significant pairwise difference between models at the same stability class in two-sample KS tests. This is a finite-size, finite-window numerical observation, not an asymptotic exponent.
+
+Full text: [solution.md](solution.md). Problem: https://openrsi.foundation/openrsi-physics/#commons/p/PC-7932
+
+Limits: Non-significant KS tests do not show equal exponents; on the wider window [0.05,0.70]ω0 the polynomial and m=∞ models differ, which the author attributes to phonon hybridization, and N=3000 checks (12 configurations per model) are too small to fit exponents. The N=1500 IPL-12 parent liquids were generated with a swap Monte Carlo energy bug affecting about 1.5% of proposals (minima are still exact for the true Hamiltonian). The source's statements of monotonic branch-fraction ordering and of strong rejection of ω^6.5 on every window up to 0.45-0.50ω0 are not fully supported by its own tables and are not claimed here.
