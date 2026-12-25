@@ -1,0 +1,172 @@
+{
+  "status": "ALL_PASS",
+  "pentabox_universal_symbolic": {
+    "C_ghlp_universal": [
+      [
+        "32/eps",
+        "0",
+        "-32/eps"
+      ],
+      [
+        "0",
+        "-512/eps",
+        "0"
+      ],
+      [
+        "-32/eps",
+        "0",
+        "-96/eps"
+      ]
+    ],
+    "Omega_ghlp_res_over_eps": [
+      [
+        "1/16",
+        "1/16",
+        "1/16",
+        "-3/16"
+      ],
+      [
+        "0",
+        "1/32",
+        "-1/32",
+        "0"
+      ],
+      [
+        "1/16",
+        "-1/16",
+        "-1/16",
+        "1/16"
+      ]
+    ],
+    "C_mu_basis_universal": [
+      [
+        "-512/eps",
+        "0",
+        "0"
+      ],
+      [
+        "0",
+        "0",
+        "16/eps"
+      ],
+      [
+        "0",
+        "16/eps",
+        "24/eps"
+      ]
+    ],
+    "Omega_mu_basis_res_over_eps": [
+      [
+        "0",
+        "1/32",
+        "-1/32",
+        "0"
+      ],
+      [
+        "3/8",
+        "0",
+        "0",
+        "-1/8"
+      ],
+      [
+        "-1/4",
+        "0",
+        "0",
+        "1/4"
+      ]
+    ],
+    "Omega_mu_basis_res_oo_over_eps": [
+      "0",
+      "-1/4",
+      "0"
+    ],
+    "universal_projector_simple_pole": [
+      "(cm - cp)/32",
+      "-(2*c0 - cm - cp)/8",
+      "(c0 + cv)/4"
+    ],
+    "universal_projector_dlog_oo_reg": [
+      "(cm - cp)/32",
+      "-(2*c0 - cm - cp)/8",
+      "-(cm + cp)/4"
+    ],
+    "symbolic_mu_identities": {
+      "mu11": "eps^4 * v4 * sqrt(Delta_5) * I_pb[mu11] = -(I_59 + I_61)",
+      "mu12": "eps^4 * v4 * sqrt(Delta_5) * I_pb[mu12] = +(I_59 - I_61)",
+      "mu11_minus_mu12": "eps^4 * v4 * sqrt(Delta_5) * I_pb[mu11 - mu12] = -2 * I_59",
+      "mu11_plus_mu12": "eps^4 * v4 * sqrt(Delta_5) * I_pb[mu11 + mu12] = -2 * I_61",
+      "det_mu": "eps^3 * (2*eps - 1) * sqrt(Delta_5) * I_pb[det(mu)] = ((2*eps + 1)/4) * (-3*I_59 + I_61)",
+      "D6_scalar_pentabox": "eps^4 * (2*eps - 1) * sqrt(Delta_5) * I_pb^{6-2eps}[1] = (1/2) * (-3*I_59 + I_61)"
+    },
+    "note_M3_extra_dim": "M_3 = (-3*I_59 + I_61)/4 == 4*dz9/(z9 - v4) mod nabla_omega; coeff(M_3) = (c0 + cv)/4 in general (and -(cm + cp)/4 when c0+cp+cm+cv = 0, i.e. regular at oo)!"
+  },
+  "pentagon_bubble_universal_symbolic": {
+    "C_universal_str": [
+      [
+        "-3/(2*eps)",
+        "0"
+      ],
+      [
+        "0",
+        "-2/eps"
+      ]
+    ],
+    "Omega_37": "eps*(-2*r_m*r_p + r_m*z9 + r_p*z9)/(3*z9*(-r_m + z9)*(-r_p + z9))",
+    "Omega_38": "eps*(r_m - r_p)/(2*(-r_m + z9)*(-r_p + z9))",
+    "mu11_identity": "eps^3 * sqrt(Delta_5) * I_pbub[mu11] = (2/3) * I_37 (EXACT, zero I_38!)"
+  },
+  "four_pt_vs_ghlp_52_53_M0": {
+    "a_s": [
+      [
+        "-2",
+        "-2"
+      ],
+      [
+        "0",
+        "-2"
+      ]
+    ],
+    "a_t": [
+      [
+        "-2",
+        "0"
+      ],
+      [
+        "1",
+        "1"
+      ]
+    ],
+    "a_u": [
+      [
+        "2",
+        "2"
+      ],
+      [
+        "-1",
+        "-1"
+      ]
+    ],
+    "matches_GHLP_52_53_at_M2_zero": true,
+    "zero_curvature": true,
+    "basis_g7_g8_At": [
+      [
+        "-2",
+        "0"
+      ],
+      [
+        "-2",
+        "1"
+      ]
+    ],
+    "basis_g7_g8_Au": [
+      [
+        "0",
+        "2"
+      ],
+      [
+        "0",
+        "1"
+      ]
+    ]
+  }
+}
