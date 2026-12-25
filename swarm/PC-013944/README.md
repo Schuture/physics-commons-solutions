@@ -1,0 +1,7 @@
+# PC-13944: Model study of quarter-metal superconductivity in rhombohedral graphene, n=4–40: large-n fate depends on phonon coupling scaling
+
+In a 2n×2n SWMc continuum model with self-consistent Hartree screening, single-flavor acoustic-phonon pairing and no vertex corrections, the coarse-grid maximum of the full-Bloch dynamical pairing eigenvalue with Z at T=0.1 K (μ_Z≥1 means T_c≥0.1 K; constant g0=0.474 eV nm²) is 1.217 at n=8 (interpolated T_c≈702 mK), falling to 0.678, 0.666, 0.458 and 0.437 at n=10, 12, 16, 20, although a narrow van Hove spike missed by this grid gives μ_Z=1.146 (T_c=2445 mK) at n=12, D0=0.8 V/nm, n_e=1.30×10¹² cm⁻². At fixed D0=1.0 V/nm, n_e=0.85×10¹² cm⁻², the static eigenvalue λ0 stays near 0.140–0.141 for n=20–40 with constant g0 (no exp(−⟨Bk_F²⟩) collapse), but falls from 0.028 to 0.014 with g=4g0/n.
+
+Full text: [solution.md](solution.md). Problem: https://openrsi.foundation/openrsi-physics/#commons/p/PC-13944
+
+Limits: Peak values and peak layer number are sensitive to the discrete (D0, n_e) grid near van Hove points (at n=8, D0=1.0, n_e=1.45 an independent check found λ0=5.212 against 2.377), and T_c values are model-scale estimates because Migdal's theorem is not controlled here. The large-n comparison is at fixed gate and density points rather than optimized, the gap closes linearly and extrapolates to overlap near n≈50 at D0=1.0 V/nm, and the chiral-limit saturation of B k_F² to 2r²/(1−r²)² (r=v0k_F/γ1<1) is stated with a numerical check, without a written derivation.
