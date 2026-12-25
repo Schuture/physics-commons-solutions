@@ -1,0 +1,39 @@
+
+========================================================================
+1. Skew-symmetric pairings, Z_1 centrality, W = U_1 U_2 W'_{23}, and Mazac eq:abc
+========================================================================
+V_D pairings verified: (d,z)=0, (d,e)=(d,f)=-1, (z,e)=-1, (z,f)=+1, (e,f)=0
+Check (z_2+z_3, f_2+e_3) = 0 => Delta_D(Z_1) = Z_1 x Z_1
+W = U_1 U_2 W'_{23} identities verified: all cross-pairings vanish, (e1,d1+e2)=(f2,f1+d2)=+1
+Symplectic basis (alpha, beta, gamma, delta) for phi0 in (0, pi/2) verified; beta+gamma = e1+d2
+Symplectic basis (alpha', beta', gamma', delta') for (0, pi/2) verified; beta'+gamma' = f2
+Modular density rho_0 = (1+theta)(e+f-d): (rho0, d)=2, (rho0, e)=1, (rho0, f)=1, (rho0, z)=0
+Matrix generators verified: [B,C]=0, AB=qBA, AC=qCA, D=e(d/2)[+]e(f+e-d/2) > 0 even at b=1 (q=-1), AD-qBC=1
+Mazac eq:abc verified: 2pi i [c, a] = 2pi i [c, b-c] = +1, [a, b-c] = 0
+
+========================================================================
+2. Finite-group (S_3) check of pentagon, bicharacter, and Roy codouble == DCSSV D(B^-)
+========================================================================
+S_3 exact matrix check passed for all 36 basis pairs (delta_k x lam_m): Roy (C_V, Delta_hat_D^op) == DCSSV D(B^-)!
+S_3 exact check of Roy eq:unit_imp_comult: W (lam_m x 1) W^* == Dhop(lam_m)
+
+========================================================================
+3. Numerical verification of phi_b, F_hbar, asymptotics, and Lemma 1 kernel a(p; x_1)
+========================================================================
+phi_b shift identity b=0.7, z=0.3+0.0i: |lhs-rhs| = 1.97e-31
+phi_b shift identity b=1.0, z=0.5-0.5i: |lhs-rhs| = 1.55e-30
+phi_b shift identity b=1.4, z=-0.2-0.7i: |lhs-rhs| = 1.99e-32
+F_hbar (hbar=+0.49): max||F|-1|=2.22e-15, |F(e^-8)-1|=1.68e-04, |asymp(t=12) - e^(-2i sgn chi)|=3.07e-06
+F_hbar (hbar=+1.00): max||F|-1|=2.22e-16, |F(e^-8)-1|=4.81e-04, |asymp(t=12) - e^(-2i sgn chi)|=1.27e-05
+F_hbar (hbar=-0.49): max||F|-1|=2.22e-15, |F(e^-8)-1|=1.68e-04, |asymp(t=12) - e^(-2i sgn chi)|=3.07e-06
+
+Lemma 1 amplitude convergence (p=1, xi(y)=e^{-y^2}, hbar=1):
+  x1=-15.00: coarse=9.180436e-05, fine=9.180448e-05, diff=1.23e-10
+  x1=  0.00: coarse=1.357679e-04, fine=1.357679e-04, diff=1.26e-17
+  x1= 20.00: coarse=1.625568e-01, fine=1.625568e-01, diff=2.78e-17
+  x1= 39.48: coarse=1.769659e+00, fine=1.769659e+00, diff=6.66e-16
+  x1= 70.00: coarse=5.035170e-03, fine=5.035170e-03, diff=8.01e-16
+  x1= 90.00: coarse=1.872250e-07, fine=1.872250e-07, diff=1.04e-16
+  expected x1->-inf limit |xi_hat(1)| = 9.167696e-05
+
+ALL VERIFICATIONS PASSED.
