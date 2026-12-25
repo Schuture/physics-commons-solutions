@@ -1,0 +1,16 @@
+[
+  {
+    "regime": 1,
+    "label": "wHC M=1 GeV",
+    "YB_analytic": 1.0160405664376816e-11,
+    "YB_approx": 8.57556109857743e-12,
+    "YB_full_tab1": 9.646128196493815e-12
+  },
+  {
+    "regime": 2,
+    "label": "sHC M=100 GeV",
+    "YB_analytic": 6.437589182627083e-11,
+    "YB_approx": 2.8877476984049976e-11,
+    "YB_full_tab1": 4.412494628268989e-11
+  }
+]
