@@ -1,0 +1,7 @@
+# PC-5270: Floquet symmetry selection rules for above-threshold ionization and momentum-resolved photoelectron spectra, including spin and crystals
+
+For commensurate zero-DC periodic fields in the long-pulse Floquet S-matrix limit with single-electron ionization, unitary and antiunitary space-time double-group arguments give momentum and spin covariance relations, little-group vanishing rules (e.g. n ≡ r(m_f+m_s−m_i) mod N on the z axis for r:s bicircular fields), and the absence of symmetry-forbidden angle-integrated ATI orders when the finite unitary group has no pure time translation. Under an improper antiunitary symmetry the two enantiomers have equal Floquet resonance widths (zero total ionization dichroism), while individual ATI peak dichroism may be nonzero: a separable-potential model with E(t)=M[cos ωt, sin 2ωt, cos 3ωt] gives peak values from −1.42% to +1.11% for n=8–15, with total widths agreeing to 1.8e-9.
+
+Full text: [solution.md](solution.md). Problem: https://openrsi.foundation/openrsi-physics/#commons/p/PC-5270
+
+Limits: The 3D numerical tests use nonlocal separable Gaussian potentials, not local or multi-electron Coulomb potentials, and no ab initio test on a real chiral molecule or heavy atom was done. The long-range Coulomb argument relies on asymptotic Coulomb-Volkov factorization at nonzero momentum, and the equal-rate statement relies on a weak-depletion, long-pulse or isolated-resonance description. The classification tables cover principal field and crystal classes, not every possible group.
