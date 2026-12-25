@@ -1,0 +1,377 @@
+{
+  "gsspectrum": [
+    {
+      "Mps_GeV": 0.5,
+      "ens": "L1",
+      "L_fm": 4.756,
+      "E_over_Eth": 0.99612,
+      "E_over_Eth_err": 0.001094
+    },
+    {
+      "Mps_GeV": 0.5,
+      "ens": "S1",
+      "L_fm": 2.8968,
+      "E_over_Eth": 0.995416,
+      "E_over_Eth_err": 0.001192
+    },
+    {
+      "Mps_GeV": 0.5,
+      "ens": "S2",
+      "L_fm": 2.8416,
+      "E_over_Eth": 0.995918,
+      "E_over_Eth_err": 0.001621
+    },
+    {
+      "Mps_GeV": 0.5,
+      "ens": "S3",
+      "L_fm": 2.7936,
+      "E_over_Eth": 0.995998,
+      "E_over_Eth_err": 0.001043
+    },
+    {
+      "Mps_GeV": 0.6,
+      "ens": "L1",
+      "L_fm": 4.756,
+      "E_over_Eth": 0.995911,
+      "E_over_Eth_err": 0.000628
+    },
+    {
+      "Mps_GeV": 0.6,
+      "ens": "S1",
+      "L_fm": 2.8968,
+      "E_over_Eth": 0.996325,
+      "E_over_Eth_err": 0.000896
+    },
+    {
+      "Mps_GeV": 0.6,
+      "ens": "S2",
+      "L_fm": 2.8416,
+      "E_over_Eth": 0.995638,
+      "E_over_Eth_err": 0.001398
+    },
+    {
+      "Mps_GeV": 0.6,
+      "ens": "S3",
+      "L_fm": 2.7936,
+      "E_over_Eth": 0.995476,
+      "E_over_Eth_err": 0.000681
+    },
+    {
+      "Mps_GeV": 0.7,
+      "ens": "L1",
+      "L_fm": 4.756,
+      "E_over_Eth": 0.99615,
+      "E_over_Eth_err": 0.000381
+    },
+    {
+      "Mps_GeV": 0.7,
+      "ens": "S1",
+      "L_fm": 2.8968,
+      "E_over_Eth": 0.99737,
+      "E_over_Eth_err": 0.000703
+    },
+    {
+      "Mps_GeV": 0.7,
+      "ens": "S2",
+      "L_fm": 2.8416,
+      "E_over_Eth": 0.997525,
+      "E_over_Eth_err": 0.000895
+    },
+    {
+      "Mps_GeV": 0.7,
+      "ens": "S3",
+      "L_fm": 2.7936,
+      "E_over_Eth": 0.995771,
+      "E_over_Eth_err": 0.000403
+    },
+    {
+      "Mps_GeV": 1.0,
+      "ens": "L1",
+      "L_fm": 4.756,
+      "E_over_Eth": 0.997516,
+      "E_over_Eth_err": 0.000369
+    },
+    {
+      "Mps_GeV": 1.0,
+      "ens": "S1",
+      "L_fm": 2.8968,
+      "E_over_Eth": 0.997345,
+      "E_over_Eth_err": 0.000334
+    },
+    {
+      "Mps_GeV": 1.0,
+      "ens": "S2",
+      "L_fm": 2.8416,
+      "E_over_Eth": 0.996661,
+      "E_over_Eth_err": 0.000302
+    },
+    {
+      "Mps_GeV": 1.0,
+      "ens": "S3",
+      "L_fm": 2.7936,
+      "E_over_Eth": 0.996386,
+      "E_over_Eth_err": 0.000249
+    },
+    {
+      "Mps_GeV": 3.0,
+      "ens": "L1",
+      "L_fm": 4.756,
+      "E_over_Eth": 0.998911,
+      "E_over_Eth_err": 5.5e-05
+    },
+    {
+      "Mps_GeV": 3.0,
+      "ens": "S1",
+      "L_fm": 2.8968,
+      "E_over_Eth": 0.998889,
+      "E_over_Eth_err": 6.9e-05
+    },
+    {
+      "Mps_GeV": 3.0,
+      "ens": "S2",
+      "L_fm": 2.8416,
+      "E_over_Eth": 0.99927,
+      "E_over_Eth_err": 7.9e-05
+    },
+    {
+      "Mps_GeV": 3.0,
+      "ens": "S3",
+      "L_fm": 2.7936,
+      "E_over_Eth": 0.999214,
+      "E_over_Eth_err": 5.1e-05
+    }
+  ],
+  "kcotd": [
+    {
+      "Mps_GeV": 3.0,
+      "ens": "S1",
+      "a_fm": 0.1207,
+      "kcotd_over_Eth": -0.013351,
+      "kcotd_over_Eth_err": 0.001433
+    },
+    {
+      "Mps_GeV": 3.0,
+      "ens": "S2",
+      "a_fm": 0.0888,
+      "kcotd_over_Eth": -0.00566,
+      "kcotd_over_Eth_err": 0.002926
+    },
+    {
+      "Mps_GeV": 3.0,
+      "ens": "L1",
+      "a_fm": 0.1189,
+      "kcotd_over_Eth": -0.020104,
+      "kcotd_over_Eth_err": 0.000618
+    },
+    {
+      "Mps_GeV": 3.0,
+      "ens": "S3",
+      "a_fm": 0.0582,
+      "kcotd_over_Eth": -0.009259,
+      "kcotd_over_Eth_err": 0.001527
+    },
+    {
+      "Mps_GeV": 1.0,
+      "ens": "S1",
+      "a_fm": 0.1207,
+      "kcotd_over_Eth": -0.026712,
+      "kcotd_over_Eth_err": 0.002712
+    },
+    {
+      "Mps_GeV": 1.0,
+      "ens": "S2",
+      "a_fm": 0.0888,
+      "kcotd_over_Eth": -0.03298,
+      "kcotd_over_Eth_err": 0.001983
+    },
+    {
+      "Mps_GeV": 1.0,
+      "ens": "L1",
+      "a_fm": 0.1189,
+      "kcotd_over_Eth": -0.029445,
+      "kcotd_over_Eth_err": 0.002358
+    },
+    {
+      "Mps_GeV": 1.0,
+      "ens": "S3",
+      "a_fm": 0.0582,
+      "kcotd_over_Eth": -0.035711,
+      "kcotd_over_Eth_err": 0.001497
+    },
+    {
+      "Mps_GeV": 0.7,
+      "ens": "S1",
+      "a_fm": 0.1207,
+      "kcotd_over_Eth": -0.025741,
+      "kcotd_over_Eth_err": 0.006875
+    },
+    {
+      "Mps_GeV": 0.7,
+      "ens": "S2",
+      "a_fm": 0.0888,
+      "kcotd_over_Eth": -0.025798,
+      "kcotd_over_Eth_err": 0.008981
+    },
+    {
+      "Mps_GeV": 0.7,
+      "ens": "L1",
+      "a_fm": 0.1189,
+      "kcotd_over_Eth": -0.036393,
+      "kcotd_over_Eth_err": 0.001918
+    },
+    {
+      "Mps_GeV": 0.7,
+      "ens": "S3",
+      "a_fm": 0.0582,
+      "kcotd_over_Eth": -0.038757,
+      "kcotd_over_Eth_err": 0.002179
+    },
+    {
+      "Mps_GeV": 0.6,
+      "ens": "S1",
+      "a_fm": 0.1207,
+      "kcotd_over_Eth": -0.033051,
+      "kcotd_over_Eth_err": 0.005718
+    },
+    {
+      "Mps_GeV": 0.6,
+      "ens": "S2",
+      "a_fm": 0.0888,
+      "kcotd_over_Eth": -0.038334,
+      "kcotd_over_Eth_err": 0.007478
+    },
+    {
+      "Mps_GeV": 0.6,
+      "ens": "L1",
+      "a_fm": 0.1189,
+      "kcotd_over_Eth": -0.037369,
+      "kcotd_over_Eth_err": 0.00291
+    },
+    {
+      "Mps_GeV": 0.6,
+      "ens": "S3",
+      "a_fm": 0.0582,
+      "kcotd_over_Eth": -0.040164,
+      "kcotd_over_Eth_err": 0.003432
+    },
+    {
+      "Mps_GeV": 0.5,
+      "ens": "S1",
+      "a_fm": 0.1207,
+      "kcotd_over_Eth": -0.037857,
+      "kcotd_over_Eth_err": 0.006036
+    },
+    {
+      "Mps_GeV": 0.5,
+      "ens": "S2",
+      "a_fm": 0.0888,
+      "kcotd_over_Eth": -0.036628,
+      "kcotd_over_Eth_err": 0.009209
+    },
+    {
+      "Mps_GeV": 0.5,
+      "ens": "L1",
+      "a_fm": 0.1189,
+      "kcotd_over_Eth": -0.03626,
+      "kcotd_over_Eth_err": 0.005093
+    },
+    {
+      "Mps_GeV": 0.5,
+      "ens": "S3",
+      "a_fm": 0.0582,
+      "kcotd_over_Eth": -0.037267,
+      "kcotd_over_Eth_err": 0.006462
+    }
+  ],
+  "continuum": {
+    "points": [
+      {
+        "x_Mps2_over_Eth2": 0.005224,
+        "y": -0.0374,
+        "y_err": 0.013281,
+        "color": [
+          0.5,
+          0.0,
+          0.5
+        ]
+      },
+      {
+        "x_Mps2_over_Eth2": 0.006539,
+        "y": -0.0438,
+        "y_err": 0.007309,
+        "color": [
+          0.0,
+          0.0,
+          1.0
+        ]
+      },
+      {
+        "x_Mps2_over_Eth2": 0.009075,
+        "y": -0.0414,
+        "y_err": 0.004661,
+        "color": [
+          0.0,
+          0.5,
+          0.0
+        ]
+      },
+      {
+        "x_Mps2_over_Eth2": 0.015999,
+        "y": -0.0429,
+        "y_err": 0.003624,
+        "color": [
+          0.85,
+          0.65,
+          0.13
+        ]
+      },
+      {
+        "x_Mps2_over_Eth2": 0.174216,
+        "y": 0.0016,
+        "y_err": 0.002982,
+        "color": [
+          1.0,
+          0.0,
+          0.0
+        ]
+      }
+    ],
+    "phys_bars": [
+      {
+        "x": 0.0,
+        "y_hi": -0.1,
+        "y_lo": -0.10389,
+        "mid": -0.10195,
+        "half": 0.00195
+      },
+      {
+        "x": 0.000357,
+        "y_hi": 0.05,
+        "y_lo": -0.1,
+        "mid": -0.025,
+        "half": 0.075
+      },
+      {
+        "x": -0.0025,
+        "y_hi": 0.05,
+        "y_lo": -0.1,
+        "mid": -0.025,
+        "half": 0.075
+      },
+      {
+        "x": 0.000357,
+        "y_hi": -0.04255,
+        "y_lo": -0.04844,
+        "mid": -0.04549,
+        "half": 0.00294
+      },
+      {
+        "x": 0.000357,
+        "y_hi": -0.0329,
+        "y_lo": -0.05808,
+        "mid": -0.04549,
+        "half": 0.01259
+      }
+    ]
+  }
+}

@@ -1,0 +1,306 @@
+{
+  "thresholds_MeV": {
+    "B0barD0": 7144.56,
+    "B-D+": 7149.07,
+    "Delta_IB": 4.509999999999309,
+    "E_avg": 7146.8150000000005,
+    "kap_c0_fm": 0.5655435291260489
+  },
+  "finite_range_check": [
+    {
+      "desc": "V1=0",
+      "V1_MeV": 0.0,
+      "V0_crit_MeV": -174.16387033832075,
+      "inv_a0_crit_exact": -0.23450617200300694,
+      "r0_fm": 0.6566582783159414,
+      "inv_a1_fm": null,
+      "inv_a0_crit_ERE": -0.23026545344674812,
+      "B0_iso_crit_MeV": -0.9251898374832308
+    },
+    {
+      "desc": "V1=+100 MeV (mod rep)",
+      "V1_MeV": 100.0,
+      "V0_crit_MeV": -175.66665809504977,
+      "inv_a0_crit_exact": -0.24811931712457158,
+      "r0_fm": 0.6530977637225766,
+      "inv_a1_fm": -4.101349290136499,
+      "inv_a0_crit_ERE": -0.2514898525250876,
+      "B0_iso_crit_MeV": -1.046825825441374
+    },
+    {
+      "desc": "V1=+500 MeV (strong rep)",
+      "V1_MeV": 500.0,
+      "V0_crit_MeV": -177.4770765708475,
+      "inv_a0_crit_exact": -0.26424400476690657,
+      "r0_fm": 0.6488767291765396,
+      "inv_a1_fm": -1.9497715557548214,
+      "inv_a0_crit_ERE": -0.2788540003536857,
+      "B0_iso_crit_MeV": -1.2024829196807332
+    },
+    {
+      "desc": "V1=-100 MeV (weak attr)",
+      "V1_MeV": -100.0,
+      "V0_crit_MeV": -169.09239495471965,
+      "inv_a0_crit_exact": -0.18695822629860845,
+      "r0_fm": 0.6690733774480484,
+      "inv_a1_fm": 0.8994220997320657,
+      "inv_a0_crit_ERE": -0.1616358922317475,
+      "B0_iso_crit_MeV": -0.5667827699744521
+    }
+  ],
+  "finite_range_convergence": [
+    {
+      "r_max": 6.0,
+      "n_steps": 300,
+      "V0_crit_MeV": -174.16387035775784,
+      "inv_a0_crit_fm": -0.23450617218044614,
+      "r0_fm": 0.6566582782694619
+    },
+    {
+      "r_max": 8.0,
+      "n_steps": 400,
+      "V0_crit_MeV": -174.16387055594058,
+      "inv_a0_crit_fm": -0.23450617398963258,
+      "r0_fm": 0.6566582777965291
+    },
+    {
+      "r_max": 12.0,
+      "n_steps": 600,
+      "V0_crit_MeV": -174.16386984655304,
+      "inv_a0_crit_fm": -0.23450616751371536,
+      "r0_fm": 0.6566582794900744
+    }
+  ],
+  "phase_boundary": [
+    {
+      "label": "V1=0 (no I=1)",
+      "inv_a1_fm": null,
+      "inv_a0_crit_r0": -0.28277176456302444,
+      "B0_crit_r0": -1.128565992894437,
+      "inv_a0_crit_r46": -0.24599022397934464,
+      "B0_crit_r46": -0.9669890862869579
+    },
+    {
+      "label": "V1>0 rep, a_s=0.15 fm",
+      "inv_a1_fm": -6.67,
+      "inv_a0_crit_r0": -0.29529047657498314,
+      "B0_crit_r0": -1.2307044108547416,
+      "inv_a0_crit_r46": -0.2585089359913033,
+      "B0_crit_r46": -1.075422381099088
+    },
+    {
+      "label": "V1>0 rep, a_s=0.30 fm",
+      "inv_a1_fm": -3.33,
+      "inv_a0_crit_r0": -0.30901196209867776,
+      "B0_crit_r0": -1.347737954249169,
+      "inv_a0_crit_r46": -0.272230421514998,
+      "B0_crit_r46": -1.2019172544960384
+    },
+    {
+      "label": "V1>0 rep, a_s=0.40 fm",
+      "inv_a1_fm": -2.5,
+      "inv_a0_crit_r0": -0.3188347505723686,
+      "B0_crit_r0": -1.434782846547023,
+      "inv_a0_crit_r46": -0.28205320998868877,
+      "B0_crit_r46": -1.2974894406352178
+    },
+    {
+      "label": "V1<0 weak attr, a_s=-0.30",
+      "inv_a1_fm": 3.33,
+      "inv_a0_crit_r0": -0.2606392092717112,
+      "B0_crit_r0": -0.9588140170699262,
+      "inv_a0_crit_r46": -0.2238576686880314,
+      "B0_crit_r46": -0.791101050067482
+    },
+    {
+      "label": "V1<0 weak attr, a_s=-0.50",
+      "inv_a1_fm": 2.0,
+      "inv_a0_crit_r0": -0.24774422826905215,
+      "B0_crit_r0": -0.8662873378434597,
+      "inv_a0_crit_r46": -0.21096268768537235,
+      "B0_crit_r46": -0.6976836564499536
+    }
+  ],
+  "mapped_predictions": [
+    {
+      "name": "2312.02925 ERE k^4",
+      "inv_a0_fm": -0.185,
+      "r0_fm": 0.46,
+      "iso_GBS": -0.5291357883297678,
+      "iso_VBS": null,
+      "ib_GBS_vs_B0D0": null,
+      "ib_VBS_vs_B0D0": -0.234573044199351
+    },
+    {
+      "name": "2312.02925 3pt k^0",
+      "inv_a0_fm": -0.07,
+      "r0_fm": 0.0,
+      "iso_GBS": -0.06915935840697784,
+      "iso_VBS": null,
+      "ib_GBS_vs_B0D0": null,
+      "ib_VBS_vs_B0D0": -16.483638650748617
+    },
+    {
+      "name": "2312.02925 3pt k^2",
+      "inv_a0_fm": -0.28,
+      "r0_fm": 0.37,
+      "iso_GBS": -1.2385873777757297,
+      "iso_VBS": null,
+      "ib_GBS_vs_B0D0": -0.03853366655312129,
+      "ib_VBS_vs_B0D0": null
+    },
+    {
+      "name": "2602.02176 EFT1 (4+0)",
+      "inv_a0_fm": -0.27,
+      "r0_fm": 0.41,
+      "iso_GBS": -1.161519079685604,
+      "iso_VBS": null,
+      "ib_GBS_vs_B0D0": -0.021810158275002323,
+      "ib_VBS_vs_B0D0": null
+    },
+    {
+      "name": "2602.02176 EFT1 (4+4)",
+      "inv_a0_fm": -0.33,
+      "r0_fm": 0.39,
+      "iso_GBS": -1.7737955362872526,
+      "iso_VBS": null,
+      "ib_GBS_vs_B0D0": -0.3032148463289559,
+      "ib_VBS_vs_B0D0": null
+    },
+    {
+      "name": "2602.02176 EFT2 (9+5)",
+      "inv_a0_fm": -0.23,
+      "r0_fm": 0.37,
+      "iso_GBS": -0.8178607218069374,
+      "iso_VBS": null,
+      "ib_GBS_vs_B0D0": null,
+      "ib_VBS_vs_B0D0": -0.03192128805676475
+    },
+    {
+      "name": "2610.38750 IA/IIA (-3 MeV)",
+      "inv_a0_fm": -0.45,
+      "r0_fm": 0.39,
+      "iso_GBS": -3.5066645473780227,
+      "iso_VBS": null,
+      "ib_GBS_vs_B0D0": -1.6908330856203975,
+      "ib_VBS_vs_B0D0": null
+    },
+    {
+      "name": "2610.38750 IB/IIB (-1 MeV)",
+      "inv_a0_fm": -0.26,
+      "r0_fm": 0.39,
+      "iso_GBS": -1.065183212114789,
+      "iso_VBS": null,
+      "ib_GBS_vs_B0D0": -0.003934019685402745,
+      "ib_VBS_vs_B0D0": null
+    },
+    {
+      "name": "2404.08109 (-39 MeV, zr)",
+      "inv_a0_fm": -1.64,
+      "r0_fm": 0.0,
+      "iso_GBS": -37.96143068870788,
+      "iso_VBS": null,
+      "ib_GBS_vs_B0D0": -35.73887458754689,
+      "ib_VBS_vs_B0D0": null
+    },
+    {
+      "name": "2501.16188 BO (-106 V)",
+      "inv_a0_fm": 6.04,
+      "r0_fm": 0.88,
+      "iso_GBS": null,
+      "iso_VBS": null,
+      "ib_GBS_vs_B0D0": null,
+      "ib_VBS_vs_B0D0": null
+    },
+    {
+      "name": "BO 2-anchor Gauss(Tbb=-100,Tcc=-0.9)",
+      "inv_a0_fm": -0.001,
+      "r0_fm": 1.13,
+      "iso_GBS": -1.4132589967630338e-05,
+      "iso_VBS": null,
+      "ib_GBS_vs_B0D0": null,
+      "ib_VBS_vs_B0D0": -1.6838802484999178
+    },
+    {
+      "name": "BO 2-anchor Yukawa(Tbb=-100,Tcc=-0.9)",
+      "inv_a0_fm": -0.016,
+      "r0_fm": 2.14,
+      "iso_GBS": -0.0037425014188556815,
+      "iso_VBS": null,
+      "ib_GBS_vs_B0D0": null,
+      "ib_VBS_vs_B0D0": -0.3575705297434979
+    },
+    {
+      "name": "BO 2-anchor Gauss(Tbb=-76,Tcc=-0.36)",
+      "inv_a0_fm": 0.09,
+      "r0_fm": 1.4,
+      "iso_GBS": null,
+      "iso_VBS": -0.10185150768029416,
+      "ib_GBS_vs_B0D0": null,
+      "ib_VBS_vs_B0D0": -2.444127773712353
+    }
+  ],
+  "mc_gbs_shift": [
+    {
+      "source": "2312.02925",
+      "I1": "V1=0",
+      "iso_GBS_pct": 88.675,
+      "ib_GBS_pct": 34.9,
+      "ib_VBS_pct": 65.1
+    },
+    {
+      "source": "2312.02925",
+      "I1": "V1>0 rep (a_s=0.30 fm)",
+      "iso_GBS_pct": 88.675,
+      "ib_GBS_pct": 29.145,
+      "ib_VBS_pct": 70.855
+    },
+    {
+      "source": "2312.02925",
+      "I1": "V1>0 rep (a_s=0.40 fm)",
+      "iso_GBS_pct": 88.675,
+      "ib_GBS_pct": 27.150000000000002,
+      "ib_VBS_pct": 72.85
+    },
+    {
+      "source": "2312.02925",
+      "I1": "V1<0 attr (a_s=-0.30 fm)",
+      "iso_GBS_pct": 88.675,
+      "ib_GBS_pct": 40.02,
+      "ib_VBS_pct": 59.98
+    },
+    {
+      "source": "2602.02176 EFT1(4+4) stat",
+      "I1": "V1=0",
+      "iso_GBS_pct": 99.95,
+      "ib_GBS_pct": 78.06,
+      "ib_VBS_pct": 21.939999999999998
+    },
+    {
+      "source": "2602.02176 EFT1(4+4) tot",
+      "I1": "V1=0",
+      "iso_GBS_pct": 89.255,
+      "ib_GBS_pct": 61.24000000000001,
+      "ib_VBS_pct": 38.75999999999999
+    },
+    {
+      "source": "2602.02176 EFT2(9+5) stat",
+      "I1": "V1=0",
+      "iso_GBS_pct": 97.35000000000001,
+      "ib_GBS_pct": 41.959999999999994,
+      "ib_VBS_pct": 58.040000000000006
+    },
+    {
+      "source": "2602.02176 EFT2(9+5) tot",
+      "I1": "V1=0",
+      "iso_GBS_pct": 95.10499999999999,
+      "ib_GBS_pct": 43.485,
+      "ib_VBS_pct": 56.515
+    }
+  ],
+  "em_coulomb_BminusDplus": {
+    "a_Bohr_fm": 19.584958803490082,
+    "E_Bohr_keV": 36.762000950367465,
+    "ratio_to_Delta_IB": 0.008151219722920865
+  }
+}
