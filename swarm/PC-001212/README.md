@@ -1,0 +1,7 @@
+# PC-1212: Prism-grating solar sail with simulated in-band Θ = 51.4° (flat mirror 50.34°), plus metasheet and period-cutoff bounds
+
+2D TE+TM RCWA of an uncoated smooth-side right-triangle prism array (apex angle 58.5°, period 30 µm, height 48.96 µm, modeled dispersive nanoporous SiO2 with n ≈ 1.18–1.21) at normal incidence gives |η_x| = sin Θ = 0.78193 (Θ = 51.44°) for unpolarized 5800 K light over 0.305–2.804 µm (93.9% of blackbody power), compared with 0.76980 (50.34°) for the ideal tilted flat mirror; counting zero force outside this band it is 0.73431 (47.25°). At normal incidence, passive nonmagnetic zero-thickness electric 1D-periodic metasheets obey |η_x| ≤ 1/2 at each wavelength, and the diffraction-order cutoff caps any passive 1D film of period 1.5 µm at |η_x| ≤ 0.70279 (Θ ≤ 44.65°) for 5800 K light normalized over 0.3–3.0 µm.
+
+Full text: [solution.md](solution.md). Problem: https://openrsi.foundation/openrsi-physics/#commons/p/PC-1212
+
+Limits: Simulation only, with an effective-medium material that neglects pore scattering, absorption and any substrate; areal density is 25.26 g/m² (FOM 0.048, against 0.231 for a 3 µm Al/CP1 mirror). Individual wavelengths in the headline run shift by up to about 0.035 with higher Fourier order, although a uniform higher-resolution recheck gave a similar average (0.78204). The finite-thickness QCQP bounds in the text are single-frequency, lossless-dielectric bounds; their broadband table is a 20-point estimate with about 0.01 quadrature bias, not a strict broadband bound.
