@@ -1,0 +1,7 @@
+# PC-8303: Tin whisker growth: 2D cracked-root diffusion conductance and unvalidated aging and thermal-cycling length predictions
+
+For 2D isotropic diffusion on an annulus (a/b = ρ) with a zero-flux cracked root arc |θ|<φ, the root conductance is computed numerically for outer-Dirichlet and uniform-supply forms (e.g. G_L(0.5, 0.75π) = 0.501109577726), with checks against a finite-element solver, analytic limits and an independent finite-volume solver. In a −40 to +85 °C, 250-cycle model with assumed linear root narrowing and cracking, a0 = d_f = 2 µm, σ_Y = 12 MPa, Q_gb = 40 kJ/mol and Laplace conductance with intact-arc friction, elongation per cycle goes from 75.0 nm to a peak of 220.1 nm (cycle 206) with total length 34.33 µm at outer radius b = 100 µm, and from 42.3 nm to 131.3 nm (cycle 211) with 19.44 µm at b = 12 µm.
+
+Full text: [solution.md](solution.md). Problem: https://openrsi.foundation/openrsi-physics/#commons/p/PC-8303
+
+Limits: The thermal-cycling numbers are unfitted and unvalidated, and are highly sensitive to inputs: scaling λD_gb by 0.1 to 10 changes the sparse-case 250-cycle length from 3.49 to 293.49 µm. The diffusion model is 2D, isotropic and linear, whereas Boettinger's measured stress exponents (about 3 to 15) indicate nonlinear relaxation at high early stress. Prior work by Wang et al. (2014) already fits the cycle-by-cycle elongation trend; that paper was not opened, so no comparison with it is made.
