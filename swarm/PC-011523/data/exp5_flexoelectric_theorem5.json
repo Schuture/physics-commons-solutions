@@ -1,0 +1,138 @@
+{
+  "uniform_alpha_load_conservation": {
+    "Y_Pa": 3100000000.0,
+    "nu": 0.35,
+    "kappa": 1.0799999999999998,
+    "df_V": 20.0,
+    "p0_MPa": 2.0,
+    "Q_exact_over_A0_uCm2": 123.38739145579356,
+    "sigma_P_uCm2": 170.78562094770854,
+    "rows": [
+      {
+        "h_prime_rms": 0.005,
+        "area_frac": 0.43156178792317706,
+        "p_mean_contact_MPa": 4.634575539684425,
+        "Q_pre_over_Q_exact": 0.9999999999999998,
+        "Q_pre_over_A0_uCm2": 123.38739145579353,
+        "Q_post_over_A0_uCm2": 123.385534057515,
+        "retention_frac": 0.9999849466119948
+      },
+      {
+        "h_prime_rms": 0.01,
+        "area_frac": 0.2413355509440104,
+        "p_mean_contact_MPa": 8.287669735032638,
+        "Q_pre_over_Q_exact": 1.0,
+        "Q_pre_over_A0_uCm2": 123.38739145579356,
+        "Q_post_over_A0_uCm2": 121.98663248296896,
+        "retention_frac": 0.9886474707318336
+      },
+      {
+        "h_prime_rms": 0.02,
+        "area_frac": 0.12896219889322916,
+        "p_mean_contact_MPa": 15.512722232094044,
+        "Q_pre_over_Q_exact": 1.0,
+        "Q_pre_over_A0_uCm2": 123.38739145579356,
+        "Q_post_over_A0_uCm2": 112.88882388384252,
+        "retention_frac": 0.9149137732139154
+      },
+      {
+        "h_prime_rms": 0.04,
+        "area_frac": 0.06623586018880208,
+        "p_mean_contact_MPa": 30.249834629615542,
+        "Q_pre_over_Q_exact": 1.0,
+        "Q_pre_over_A0_uCm2": 123.38739145579356,
+        "Q_post_over_A0_uCm2": 95.98003568150148,
+        "retention_frac": 0.7778755555902046
+      },
+      {
+        "h_prime_rms": 0.08,
+        "area_frac": 0.03417205810546875,
+        "p_mean_contact_MPa": 58.73523495900207,
+        "Q_pre_over_Q_exact": 0.9999999999999998,
+        "Q_pre_over_A0_uCm2": 123.38739145579353,
+        "Q_post_over_A0_uCm2": 74.37857604728954,
+        "retention_frac": 0.6028053204604575
+      }
+    ]
+  },
+  "heterogeneous_alpha_covariance": [
+    {
+      "corr_with_height": -1.0,
+      "N": 512,
+      "C_RoM_uCm2": -2597.746512809072,
+      "P_RoM_uCm2": -2006.4918128275513,
+      "C_minus_P_uCm2": -591.254699981521,
+      "cov_identity_uCm2": -591.2546999815213,
+      "identity_err": 1.252087723501285e-16,
+      "C_over_P": 1.2946708759047085,
+      "rho_alpha_p": -0.6854367205425569
+    },
+    {
+      "corr_with_height": 0.0,
+      "N": 512,
+      "C_RoM_uCm2": 1255.6685105913175,
+      "P_RoM_uCm2": 1645.5305429394502,
+      "C_minus_P_uCm2": -389.8620323481328,
+      "cov_identity_uCm2": -389.8620323481326,
+      "identity_err": 1.7268923499163543e-16,
+      "C_over_P": 0.763078215703178,
+      "rho_alpha_p": -0.22305783528531586
+    },
+    {
+      "corr_with_height": 1.0,
+      "N": 512,
+      "C_RoM_uCm2": 6656.887423367841,
+      "P_RoM_uCm2": 6065.63272338632,
+      "C_minus_P_uCm2": 591.254699981521,
+      "cov_identity_uCm2": 591.2546999815213,
+      "identity_err": 4.8860770966905737e-17,
+      "C_over_P": 1.0974761788167477,
+      "rho_alpha_p": 0.6854367205425569
+    }
+  ],
+  "curvature_sign_mosaic": [
+    {
+      "p0_dimless": 0.005,
+      "n_patches_mean": 19.5,
+      "abs_Qnet_over_Qabs_mean": 0.34914485764971126,
+      "abs_Qnet_over_Qabs_se": 0.06801790980552339,
+      "inv_sqrt_Nc_mean": 0.22769183418265268
+    },
+    {
+      "p0_dimless": 0.01,
+      "n_patches_mean": 31.7,
+      "abs_Qnet_over_Qabs_mean": 0.20472399880224063,
+      "abs_Qnet_over_Qabs_se": 0.05950993745861334,
+      "inv_sqrt_Nc_mean": 0.1783869185659075
+    },
+    {
+      "p0_dimless": 0.02,
+      "n_patches_mean": 44.5,
+      "abs_Qnet_over_Qabs_mean": 0.15887575466135634,
+      "abs_Qnet_over_Qabs_se": 0.03621160973913638,
+      "inv_sqrt_Nc_mean": 0.15149270558441197
+    },
+    {
+      "p0_dimless": 0.04,
+      "n_patches_mean": 56.8,
+      "abs_Qnet_over_Qabs_mean": 0.16690571498655654,
+      "abs_Qnet_over_Qabs_se": 0.02858326279301222,
+      "inv_sqrt_Nc_mean": 0.1333669563737442
+    },
+    {
+      "p0_dimless": 0.08,
+      "n_patches_mean": 60.8,
+      "abs_Qnet_over_Qabs_mean": 0.15776246537752256,
+      "abs_Qnet_over_Qabs_se": 0.03577778251695525,
+      "inv_sqrt_Nc_mean": 0.12885350330626116
+    }
+  ],
+  "persson_kappa_check": {
+    "nu_0.20": -0.47999999999999987,
+    "nu_0.24_SrTiO3_like": -0.0992000000000001,
+    "nu_0.25_zero": 0.0,
+    "nu_0.35_epoxy": 1.0799999999999998,
+    "nu_0.42_polyethylene": 1.9311999999999998,
+    "nu_0.50_rubber": 3.0
+  }
+}
