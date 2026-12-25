@@ -1,0 +1,113 @@
+{
+  "cpr_counterexample": {
+    "p1": "x + y",
+    "p2": "x**2 + y**2",
+    "p3": "x**3 + 3*x*z**2 + y**3",
+    "detJ": "-12*x*z*(x - y)",
+    "N_nilpotent_order": 3,
+    "generic_pt": {
+      "pt": [
+        "1",
+        "2",
+        "1"
+      ],
+      "detJ": "12",
+      "charpoly_disc": "-23",
+      "num_solutions": 4,
+      "num_G_orbits": 2
+    },
+    "regular_drop_pt": {
+      "pt": [
+        "1",
+        "0",
+        "1"
+      ],
+      "detJ": "-12",
+      "charpoly_disc": "-31",
+      "num_solutions": 2,
+      "num_G_orbits": 1
+    },
+    "regular_drop_real_evals_pt": {
+      "pt": [
+        "1",
+        "0",
+        "I/3"
+      ],
+      "detJ": "-4*I",
+      "charpoly_disc": "1/9",
+      "num_solutions": 2,
+      "num_G_orbits": 1
+    },
+    "escape_limit_to_N": true
+  },
+  "nilpotents_and_dualities": {
+    "N12_nilpotent_and_KN_balanced": true,
+    "N12_Tr_Tr1_sq": 2,
+    "N12_3_P_invariant": 8,
+    "N_swap_nilpotent_KN_balanced_isospec": true,
+    "N_swap_P_invariant": 4,
+    "N_swap_dual_distinct_via_P": true,
+    "escaping_family_isospec_and_connected": true,
+    "escaping_family_KN_balanced_for_all_Lam": true,
+    "dual_3qubit_1loc_exact": true,
+    "CNOT_dual_n4_n5_exact": true,
+    "L2_v_S2_dual_family_in_HGT_n4_exact": true,
+    "L2_0_coeffs": [
+      "-1/3",
+      "2/3",
+      "2/3"
+    ]
+  },
+  "theorem1_identities": {
+    "even_and_odd_variance_identities_exact": true,
+    "p4_identities_exact": true,
+    "K_4": 161,
+    "C_0": 968,
+    "C_tot": 18784,
+    "K_5": 196,
+    "C_2": 165649792,
+    "C_0_prime": 209159,
+    "C_0_dp": 418318,
+    "R": 836636,
+    "K_V": 99904701,
+    "K_6": 3855,
+    "n_0_V": 99619348567848168490370284158801,
+    "n_0_AB": 19667769152586878019499484774400,
+    "n_0_C": 81543253623723888189046716461210896107110400,
+    "n_0": 81543253623723888189046716461210896107110400,
+    "n_0_scientific": "8.154e+43"
+  },
+  "involution_4site": {
+    "exact_4site_hermitian_2loc_involution_verified": true
+  },
+  "commutant_check": {
+    "n6_recover_S5_null_dim": 17,
+    "n6_recover_S4_null_dim": 13,
+    "n6_recover_S3_null_dim": 10,
+    "n6_recover_S2_null_dim": 8
+  },
+  "psi_Hstar_check": {
+    "m4_rank": 48,
+    "m4_sv_12m": 0.4865813659350386,
+    "m4_sv_12m_plus_1": 5.428240970975776e-16,
+    "m5_rank": 60,
+    "m5_sv_12m": 0.5286029669889033,
+    "m5_sv_12m_plus_1": 7.891249710761231e-16,
+    "m6_rank": 72,
+    "m6_sv_12m": 0.5235977028005814,
+    "m6_sv_12m_plus_1": 4.019843672248854e-16
+  },
+  "step5b_sw2_check": {
+    "f_top": "-1/(2*k**2)",
+    "f_mid": "(-k**3 + k**2 + 4*k + 4)/(2*k**2*(k**3 - 5*k**2 + 8*k - 4))",
+    "f_top_minus_f_mid": "2*(k - 3)/(k*(k - 2)**2*(k - 1))",
+    "num_checks_k4_k5_k6": {
+      "k4_top_err": 1.3877787807814457e-17,
+      "k4_mid_err": 2.7755575615628914e-17,
+      "k5_top_err": 3.469446951953614e-18,
+      "k5_mid_err": 1.3877787807814457e-17,
+      "k6_top_err": 6.938893903907228e-18,
+      "k6_mid_err": 3.469446951953614e-18
+    }
+  }
+}

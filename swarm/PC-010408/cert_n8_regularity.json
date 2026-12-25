@@ -1,0 +1,86 @@
+{
+  "fq_n8_q1": {
+    "n": 8,
+    "N": 256,
+    "s": 276,
+    "q": 1000033,
+    "sqrt_minus_1_mod_q": 649529,
+    "rank_K": 252,
+    "expected_rank": 252,
+    "simple_spectrum_gcd_eq_1": true,
+    "rank_1loc_commutant_image": 24,
+    "expected_comm_rank": 24,
+    "rank_K_Z": 25,
+    "expected_K_Z_rank": 25,
+    "elapsed_s": 2.38
+  },
+  "fq_n8_q2": {
+    "n": 8,
+    "N": 256,
+    "s": 276,
+    "q": 1000037,
+    "sqrt_minus_1_mod_q": 320900,
+    "rank_K": 252,
+    "expected_rank": 252,
+    "simple_spectrum_gcd_eq_1": true,
+    "rank_1loc_commutant_image": 24,
+    "expected_comm_rank": 24,
+    "rank_K_Z": 25,
+    "expected_K_Z_rank": 25,
+    "elapsed_s": 2.38
+  },
+  "fq_n7_q1": {
+    "n": 7,
+    "N": 128,
+    "s": 210,
+    "q": 1000033,
+    "sqrt_minus_1_mod_q": 649529,
+    "rank_K": 127,
+    "expected_rank": 189,
+    "simple_spectrum_gcd_eq_1": true,
+    "rank_1loc_commutant_image": 21,
+    "expected_comm_rank": 21,
+    "rank_K_Z": 22,
+    "expected_K_Z_rank": 22,
+    "elapsed_s": 0.33
+  },
+  "iv_H3": {
+    "n": 3,
+    "dps": 80,
+    "eigen_residual_max": 9.395338853407406e-80,
+    "orthogonality_defect": 3.0110384238641813e-80,
+    "eigenvector_error_bound": 1.2303352116584688e-79,
+    "min_ev_gap": 1.4298931427582493,
+    "min_gap_diff_lower": 0.02697427490277583,
+    "min_abs_Am_off_lower": 0.015160279403692299,
+    "min_diag_affine_det_lower": 0.033126079265072855,
+    "min_phase_det_lower": 3.2804950360392466e-05,
+    "w_cert_triple_and_interval": [
+      0,
+      3,
+      4,
+      0.43691566645045077,
+      0.43691566645045077
+    ],
+    "P_minus_3_max_neumann_frob_err": 3.67290968007919e-76,
+    "elapsed_s": 1.55
+  },
+  "float_sanity": {
+    "H8_svd": {
+      "n": 8,
+      "s": 276,
+      "expected_rank": 252,
+      "sv_at_exp_rel": 0.00022907689217714167,
+      "sv_after_exp_rel": 1.6678216010118926e-16,
+      "min_ev_gap": 0.07305930483202872
+    },
+    "H9_inductive_svd": {
+      "n": 9,
+      "s": 351,
+      "expected_rank": 324,
+      "sv_at_exp_rel": 0.0028484393293947215,
+      "sv_after_exp_rel": 8.567649418323372e-16,
+      "min_ev_gap": 0.013481872117909521
+    }
+  }
+}

@@ -1,0 +1,7 @@
+# PC-10408: Qubit 2-local Hamiltonians: generic regularity and finitely many isospectral orbits for n ≥ 8, plus one unique instance at large n
+
+For d=2, K=2 and every n ≥ 8, on a full-Lebesgue-measure set of traceless 2-local Hermitian H, H is a regular point of the spectral map with simple spectrum, and its Hermitian 2-local isospectral set consists of at most C_n orbits of SU(2)^n (C_n finite, not computed); the n=8 base case uses exact finite-field computer certificates. For every n ≥ n_0 ≈ 8.154×10^43 and suitably hierarchical parameters M ≫ α ≫ β_{n−1} ≫ … ≫ β_3 > 0, β_0 > 0, H = M(S_z²−nI) + α(S_n²−3nI) + β_0 S_z + Σ_{k=3}^{n−1} β_k(S_k²−3kI), with S_k the total Pauli vector of the first k sites, has no Hermitian 2-local isospectral partner outside its orbit under local unitaries, site permutations and transpose.
+
+Full text: [solution.md](solution.md). Problem: https://openrsi.foundation/openrsi-physics/#commons/p/PC-10408
+
+Limits: The uniquely determined H is not a regular point with trivial stabilizer (it has a U(1) × S_3 × transpose stabilizer and degeneracies), so it gives no open neighbourhood of uniqueness and does not imply generic uniqueness; n_0 is unoptimized. The text also reports a gap in the published proof of Cotler-Penington-Ranard Theorem 2 (the map used is only rational because semistable nilpotents exist), with an explicit 3×3 counterexample to the associated one-unique-point inference, and gives further all-d star-structure and exact duality results.
