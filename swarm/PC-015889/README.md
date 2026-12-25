@@ -1,0 +1,7 @@
+# PC-15889: Schäfer–Teryaev Collins sum rule with orphan states: operator identity, one-loop regulator analysis and a recursive quark-jet model
+
+Extending the Meissner–Metz–Pitonyak argument to hadrons H plus Collins–Rogers orphan states B, and assuming the transverse boundary term vanishes, the bare hadron-only moment |Σ_{h∈H}∫dz Ĥ^(3)_{h/q}(z)| equals 2|Σ_{b∈B}⟨P_B^y⟩|, with no factor of z suppressing orphans near z=0. In a two-flavor recursive quark-jet model with stationary mean recoil K̃, spin transfer |C|<1, nonzero one-step Collins kick A and fraction β of the kick given directly to the Wilson line, the orphan contribution vanishes as the number of emissions N→∞ iff β=0 and |K̃|<1. In the one-loop Meissner–Metz–Pitonyak pseudoscalar model, the quark-plus-pion sum cancels for |P_h⊥|<Λ but not for |k_T|<Λ when m_π≠m (a power-suppressed L²m²/Λ² mismatch, L=ln(Λ²/m²)) or at fixed Collins–Soper–Sterman b_T.
+
+Full text: [solution.md](solution.md). Problem: https://openrsi.foundation/openrsi-physics/#commons/p/PC-15889
+
+Limits: Failure of the hadron-only rule in QCD is not established: the orphan expectation value is not computed, and the Wilson-line recoil β in the cascade is a phenomenological input. The overall sign of the orphan term depends on convention and should be checked, and the full d-dimensional dimensional-regularization finite part uses only the large-k² expansion of the inner loop.
