@@ -1,0 +1,108 @@
+{
+  "adt_schwarzschild": {
+    "Q_t_linearized_kerr": "-dM",
+    "Q_minus_phi_linearized_kerr": "-M*da",
+    "Q_t_pure_gauge": "0",
+    "Q_minus_phi_pure_gauge": "0",
+    "Q_Omx_tilted_spin": "-M*da_x",
+    "normalization_note": "If Q_t = dM (exact for all r>2M), sign & 1/(8*pi) factor match M_ADM; J_z = M*a => dJ_z = M*da + a*dM."
+  },
+  "adt_kerr_numeric": {
+    "M": 1.0,
+    "a": 0.7,
+    "expected_dg_dM": [
+      1.0,
+      0.7
+    ],
+    "expected_dg_da": [
+      0.0,
+      1.0
+    ],
+    "expected_L_V_g": [
+      0.0,
+      0.0
+    ],
+    "computed": {
+      "dg_dM": {
+        "r=3.0": {
+          "Q_t": -1.0,
+          "Q_minus_phi": -0.7
+        },
+        "r=10.0": {
+          "Q_t": -1.0,
+          "Q_minus_phi": -0.7
+        },
+        "r=50.0": {
+          "Q_t": -1.0,
+          "Q_minus_phi": -0.7
+        }
+      },
+      "dg_da": {
+        "r=3.0": {
+          "Q_t": -0.0,
+          "Q_minus_phi": -1.0
+        },
+        "r=10.0": {
+          "Q_t": -0.0,
+          "Q_minus_phi": -1.0
+        },
+        "r=50.0": {
+          "Q_t": -0.0,
+          "Q_minus_phi": -1.0
+        }
+      },
+      "L_V_g": {
+        "r=3.0": {
+          "Q_t": -0.0,
+          "Q_minus_phi": -0.0
+        },
+        "r=10.0": {
+          "Q_t": -0.0,
+          "Q_minus_phi": 0.0
+        },
+        "r=50.0": {
+          "Q_t": -0.0,
+          "Q_minus_phi": 0.0
+        }
+      }
+    }
+  },
+  "kerr_bondi_asymptotics": {
+    "g_uu": "-2*M*a**2*cos(theta)**2/r**3 + 2*M/r - 1",
+    "g_ur": "-1",
+    "g_rr_exact": "0",
+    "g_u_psi": "2*M*a**3*sin(theta)**2*cos(theta)**2/r**3 - 2*M*a*sin(theta)**2/r",
+    "rB_over_r": "M*a**2*sin(theta)**2/(2*r**3) + 1 + (a**2*cos(theta)**2/4 + a**2/4)/r**2",
+    "h_thth_minus_1": "-M*a**2*sin(theta)**2/r**3 + (a**2*cos(theta)**2/2 - a**2/2)/r**2",
+    "shear_C_AB_zero": "h_thth - 1 starts at O(r^-2), so C_AB^(0) = 0 and N_AB^(0) = 0 identically."
+  },
+  "first_law_and_area": {
+    "first_law_dM_residual": "0",
+    "first_law_dJ_residual": "0",
+    "delta_A_O_eps_matches_first_law": true,
+    "delta_A_O_eps": "8*pi*mhat*(2*E*(a0**2 - 1) + sqrt(1 - a0**2)*(-2*E + Lz*a0))/(a0**2 - 1)",
+    "a_f_minus_a0_O_eps2": "Erad*a0 - Jrad",
+    "chi_f_minus_a0_O_eps2": "2*Erad*a0 - Jrad",
+    "note": "E - Omega_H L_z = -g(dc/ds, d_t + Omega_H d_phi) > 0 strictly for any future timelike geodesic crossing H+."
+  },
+  "bondi_linear_flux_check": {
+    "L_A_integrated_against_all_6_CKVs": {
+      "K_1": 3.208839018167941e-14,
+      "Y_1": 4.185544381257761e-14,
+      "K_2": 1.465824421990249e-14,
+      "Y_2": 9.766031794424169e-15,
+      "K_3": 2.1855070438857182e-14,
+      "Y_3": 1.4319015798785742e-17
+    },
+    "L_A_Y3_exact_symbolic": "0",
+    "supertranslation_l2_int_against_CKVs": {
+      "K_1": 0.0,
+      "Y_1": 5.0761855673227433e-17,
+      "K_2": 1.5370123630140576e-17,
+      "Y_2": -2.6159013735064736e-15,
+      "K_3": -1.3951473992034527e-15,
+      "Y_3": -7.424280631594911e-18
+    },
+    "note": "Gauss-Legendre 24x32 is exact to machine precision for smooth low-l harmonics; Y_3 also verified symbolically."
+  }
+}
