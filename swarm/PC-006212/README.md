@@ -1,0 +1,7 @@
+# PC-6212: When multiple passes lower inelastic dose in grayscale quantum electron microscopy: boundary σ_TT/σ_φφ > 4T(1−T−ρ²)
+
+For a memoryless pixel t=√T e^{iφ} (0<T<1), independent single electrons, classical feedback, a fixed local working point, standard regularity conditions and a target covariance Σ≻0 with correlation ρ, controlled coherent multipassing needs strictly less expected inelastic dose than every single-pass scheme if and only if σ_TT/σ_φφ > 4T(1−T−ρ²); two passes suffice, and otherwise single-pass attains the lower bound D = (1−T)²(σ_TT+4T²σ_φφ)/[4T σ_TT σ_φφ(1−ρ²)]. Fixed uniform multipassing (no inter-pass mixing) never helps for T≤1/3, and for T>1/3 helps exactly when this inequality holds and also z11* < (3T−1)(1+T)/[T(1+3T)], where z11* = [2μ(1−T)−(1−κ_u)]/{2[μ(2−T)−1]}, κ_u = (k11−k22)/(k11+k22), κ_v = 2k12/(k11+k22), k = AΣ⁻¹A, A = diag(√T(1−T), (1−T)/(2√T)), and μ is the larger root of 4(1−T)μ² − 2(2−T−Tκ_u)μ + (1−κ_u²−κ_v²) = 0.
+
+Full text: [solution.md](solution.md). Problem: https://openrsi.foundation/openrsi-physics/#commons/p/PC-6212
+
+Limits: The optima are generally approached only in the weak-coupling limit, with the incident electron number going to infinity at fixed dose, and the results are local, assuming a known working point or small target covariance. The lower bound relies on regularity conditions for unbounded stopping times, countably many passes and zero-probability outcomes (the last treated as directional limits), which are the least settled steps.
