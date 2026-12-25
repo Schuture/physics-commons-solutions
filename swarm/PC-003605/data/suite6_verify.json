@@ -1,0 +1,99 @@
+{
+  "witness": [
+    {
+      "L": 0.8,
+      "N": 32,
+      "B_rp": 1.000000000011317,
+      "B_glob": 1.0000000000029825,
+      "a": 0.24999999984375,
+      "b": 6.24999999609375e-06,
+      "zeta": 160000.0001,
+      "dark_dim": 30,
+      "lam_min_ker": -0.63380065354138,
+      "lam_max_ker": 0.2891059695188404,
+      "mu_plus": 0.88380065338513,
+      "mu_minus": 0.03910596967509039,
+      "eta_witness": NaN,
+      "witness_val": NaN,
+      "witness_c_real": NaN,
+      "witness_c_reac": NaN
+    },
+    {
+      "L": 1.0,
+      "N": 32,
+      "B_rp": 1.0000000000038043,
+      "B_glob": 1.0000000000000155,
+      "a": 0.24999999984375,
+      "b": 6.24999999609375e-06,
+      "zeta": 160000.0001,
+      "dark_dim": 30,
+      "lam_min_ker": -1.0000000000000004,
+      "lam_max_ker": 0.3290800736570757,
+      "mu_plus": 1.2499999998437503,
+      "mu_minus": 0.07908007381332571,
+      "eta_witness": NaN,
+      "witness_val": NaN,
+      "witness_c_real": NaN,
+      "witness_c_reac": NaN
+    },
+    {
+      "L": 1.5,
+      "N": 32,
+      "B_rp": 1.0000000000078717,
+      "B_glob": 1.0000000000002187,
+      "a": 0.24999999984375,
+      "b": 6.24999999609375e-06,
+      "zeta": 160000.0001,
+      "dark_dim": 30,
+      "lam_min_ker": -1.124095535628509,
+      "lam_max_ker": 0.5513256498820024,
+      "mu_plus": 1.374095535472259,
+      "mu_minus": 0.3013256500382524,
+      "eta_witness": NaN,
+      "witness_val": NaN,
+      "witness_c_real": NaN,
+      "witness_c_reac": NaN
+    },
+    {
+      "L": 2.0,
+      "N": 32,
+      "B_rp": 1.000000000014863,
+      "B_glob": 1.0000000000067069,
+      "a": 0.24999999984375,
+      "b": 6.24999999609375e-06,
+      "zeta": 160000.0001,
+      "dark_dim": 30,
+      "lam_min_ker": -1.3290468143156677,
+      "lam_max_ker": 0.777212664942157,
+      "mu_plus": 1.5790468141594176,
+      "mu_minus": 0.527212665098407,
+      "eta_witness": NaN,
+      "witness_val": NaN,
+      "witness_c_real": NaN,
+      "witness_c_reac": NaN
+    }
+  ],
+  "clarabel_checks": [
+    {
+      "case": "1D_abs_L0.75_chi4+0.01i_N16",
+      "glob_newton": 1.0000000000001121,
+      "glob_clarabel": Infinity,
+      "loc_newton": 0.05580803177438705,
+      "loc_clarabel": Infinity
+    },
+    {
+      "case": "2D_TM_disk_LDOS_R0.50_chi4+1e-4i_Nr10",
+      "glob_newton": 12.52092986848571,
+      "glob_clarabel": Infinity,
+      "loc_newton": 2.5742458716795937,
+      "loc_clarabel": 2.574245935743741
+    },
+    {
+      "case": "2D_TE_spectral_hs_chi5+0.1i_Nx16",
+      "glob_newton": 1.6857982127231392,
+      "glob_clarabel": Infinity,
+      "loc_newton": 0.0003045398405053757,
+      "loc_clarabel": 0.00030453984273972647
+    }
+  ]
+}
