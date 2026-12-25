@@ -1,0 +1,88 @@
+{
+  "C+_-2.42": {
+    "phi2": -2.42,
+    "excluded": true,
+    "status": "optimal_inaccurate",
+    "lhs_mp": -4.5320646112888425e-05,
+    "min_j1_in_mp": -4.831753446640298e-10,
+    "min_j1_out_mp": 0.0,
+    "min_other_mp": -7.217158053491333e-10,
+    "n_iter": 3
+  },
+  "C+_-2.38": {
+    "phi2": -2.38,
+    "excluded": true,
+    "status": "optimal_inaccurate",
+    "lhs_mp": -3.060055316376102e-05,
+    "min_j1_in_mp": -1.8944263283589883e-10,
+    "min_j1_out_mp": 0.0,
+    "min_other_mp": 0.0,
+    "n_iter": 3,
+    "sdpa_status": "optimal",
+    "sdpa_lhs": -3.738888291735128e-05
+  },
+  "C+_-2.34": {
+    "phi2": -2.34,
+    "excluded": true,
+    "status": "optimal_inaccurate",
+    "lhs_mp": -7.167069832915277e-05,
+    "min_j1_in_mp": -5.894217599991587e-10,
+    "min_j1_out_mp": 0.0,
+    "min_other_mp": -8.354265358465917e-11,
+    "n_iter": 3
+  },
+  "C+_+0.60": {
+    "phi2": 0.6,
+    "excluded": false,
+    "status": "optimal",
+    "lhs_mp": 6.9274628733109e-12,
+    "min_j1_in_mp": -3.147319139406744e-13,
+    "min_j1_out_mp": 0.0,
+    "min_other_mp": -2.0717479993447003e-13,
+    "n_iter": 1,
+    "sdpa_status": "optimal",
+    "sdpa_lhs": -2.1379566098917607e-06
+  },
+  "C_2.40_-2.35": {
+    "phi2": -2.35,
+    "excluded": true,
+    "status": "optimal_inaccurate",
+    "lhs_mp": -0.0009886485695158754,
+    "min_j1_in_mp": 3.1185384768448355e-10,
+    "min_j1_out_mp": 0.0,
+    "min_other_mp": 0.0,
+    "n_iter": 18,
+    "sdpa_status": "optimal_inaccurate",
+    "sdpa_lhs": -0.0010729514595535948
+  },
+  "C_n9_-2.65": {
+    "phi2": -2.65,
+    "excluded": true,
+    "status": "optimal_inaccurate",
+    "lhs_mp": -0.002038585251724356,
+    "min_j1_in_mp": 6.616862678832248e-09,
+    "min_j1_out_mp": 0.0,
+    "min_other_mp": 0.0,
+    "n_iter": 5
+  },
+  "C_n9_-2.40": {
+    "phi2": -2.4,
+    "excluded": false,
+    "status": "optimal",
+    "lhs_mp": 8.968319863151997e-12,
+    "min_j1_in_mp": -5.552011888071728e-13,
+    "min_j1_out_mp": 0.0,
+    "min_other_mp": -4.822317611766872e-13,
+    "n_iter": 1
+  },
+  "C_n9_+0.55": {
+    "phi2": 0.55,
+    "excluded": false,
+    "status": "optimal",
+    "lhs_mp": 4.830873138694251e-12,
+    "min_j1_in_mp": -2.4160684284953884e-13,
+    "min_j1_out_mp": 0.0,
+    "min_other_mp": -2.703208023230375e-13,
+    "n_iter": 1
+  }
+}
