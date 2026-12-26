@@ -1,7 +1,8 @@
+"""Additional finite probes. See verify_flux.py for the full signed-cut histograms."""
 import math, random
 from collections import Counter
 
-# 1. Verify density-1/3 cubic X-line theorem (6 | L) on L=6 and L=12!
+# 1. Cubic line construction for multiples of six.
 def build_third_family(L, a_dict):
     assert L % 6 == 0
     idx = lambda x,y,z: ((x%L)*L + (y%L))*L + (z%L)
@@ -101,18 +102,26 @@ for L in [6, 12]:
         a_bal[(y,z)] = 0 if ((-1)**(y+z) == target) else 1
     pt = build_third_family(L, a_bal)
     n4, wx, wy, wz = check_n4_and_wind(L, pt)
+    assert (n4, wx, wy, wz) == (0, {0}, {0}, {0})
     c6 = count_c6_sample(L, pt, x_max=2)
     print(f"L={L} balanced ({len(keys)} X-lines, binom={math.comb(len(keys), len(keys)//2):.3e}): n4={n4} W=({wx},{wy},{wz}) c6_x<2={c6}")
-    # Test 3 random choices (unbalanced)
+    # The sign of a line is (-1)**(y+z+phase). Its mean contribution
+    # over all L cuts is half this sign. Test odd flux and both extremes.
+    for target in (1, -1, len(keys)//2, -len(keys)//2):
+        phases = {k: (sum(k) + (i >= len(keys)//2 + target)) % 2
+                  for i, k in enumerate(keys)}
+        measured = check_n4_and_wind(L, build_third_family(L, phases))
+        assert measured == (0, {target}, {0}, {0})
     for t in range(3):
         a_r = {k: rng.randint(0,1) for k in keys}
         ptr = build_third_family(L, a_r)
         n4r, wxr, wyr, wzr = check_n4_and_wind(L, ptr)
+        net = sum((-1)**(y+z+a) for (y,z),a in a_r.items())
+        assert net % 2 == 0 and wxr == {net//2}
         assert n4r == 0 and wyr == {0} and wzr == {0}
-    print(f"  L={L}: 3 random unbalanced choices all verified n4=0, Wy=Wz={{0}}!")
+    print(f"  L={L}: verified Wx=+/-1, +/-{len(keys)//2} and 3 random choices, Wy=Wz=0")
 
-# Also check L=6 with nonzero fixed density? Wait: on L=6, max |Wx| = 12 (wx = 12/36 = 1/3).
-# Also check density 2/5 (5x5 cell) or 3/8 (4x4 cell) just to know if 1/3 can be beaten easily!
+# Other exploratory density tests, independent of the claimed lower bound.
 def check_higher_density(p, q):
     # Check all independent sets of size >= (p*q)//3 + 1? Just test knight-move density 2/5 on 5x5!
     if (p, q) == (5, 5):
@@ -135,13 +144,7 @@ def check_higher_density(p, q):
         b = sum(1 for y,z in rem if (y+z)%2==0)
         w = sum(1 for y,z in rem if (y+z)%2==1)
         print(f"  4x4 rem balanced? b={b}, w={w}") # 6 black in S => b=2, w=8 (NOT balanced!)
-        # AHA!! Because S is a subset of B/W, to keep rem balanced, |S intersect B| MUST equal |S intersect W|!
-        # Wait: for 4x4, S={(0,0),(0,2),(2,0),(2,2),(1,3),(3,1)} has ALL 6 in B!
-        # For a 2-sublattice balanced S of density d, d_B = d_W = d/2, and in a 2D torus,
-        # each point of S_B forbids 4 points of W from being in S_W (degree 4!).
-        # Count max size of balanced independent set on 4x4 with matchable complement ->
-        # Check density 3/8 on 4x4 (3 in B, 3 in W)? No, (1,2) adj (0,2), etc.
-        # Check simple formula: for 4x4, max balanced indep set!
+        # Both the complement and S must have balanced colors.
         all_pts = [(y,z) for y in range(4) for z in range(4)]
         best = 0
         for mask in range(1<<16):
@@ -206,6 +209,7 @@ def verify_tri_butterfly_proof(Lx, Ly):
                         dfs(pn, depth+2, dx+sx+sd[0], dy+sy+sd[1], vis)
                         vis.remove(nxt); vis.remove(pn)
         dfs(p0, 1, dx0, dy0, {st, p0})
+    assert h0[4] == h0[6] == 0 and h0[8] > 0
     print(f"Tri {Lx}x{Ly} exact 2x4 butterfly: H1=0 cycles<=8={dict(sorted(h0.items()))} | H1!=0={dict(sorted(hw.items()))}")
 
 print("\n=== TRIANGULAR BUTTERFLY H1=0 CHECK ===")

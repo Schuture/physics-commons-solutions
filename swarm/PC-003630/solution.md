@@ -1,296 +1,456 @@
-# PC-003630: Disconnected Sectors of Quantum Dimer Models with Longer Loop Flips
+# PC-003630. Disconnected sectors of quantum dimer models with longer loop flips
 
-**Status / Verdict:** Partial resolution (`partial`) — complete exact proofs for the **square** and **honeycomb** tori for all even $\ell$ above the elementary plaquette length (both strict interior and boundary winding sectors); exact finite-size enumerations and rigorous non-ergodicity lower bound for the **triangular** torus at $\ell = 4, 6$; and rigorous **area-law exponential** ($\ell = 4$, all even $L \ge 4$) and **linear-exponential** ($\ell = 4, 6, 8, 10$, all even $L \ge 4$) lower bounds on the **periodic 3D cubic** torus in the zero-winding sector and at fixed flux density. Upper bounds on $N_\ell(L)$ for the cubic torus ($\ell \ge 4$), behavior of $N_\ell^{\mathrm{cubic}}(L)$ for $\ell \ge 12$, and general-$L$ upper bounds / $N_8^{\triangle}(L)=1$ proof for the triangular torus remain open.
+**Partial result.** The square and honeycomb counts are exact in the sectors below. On triangular tori, [Xu's connectivity results](https://arxiv.org/abs/2612.02204) and the sector and cycle checks in Section 5 give bounded counts at cutoffs 4 and 6 on large tori. On $L\times L$ triangular tori with even $L\ge4$, each parity sector is connected from cutoff 8. On cubic tori we construct isolated states. At zero winding their number is at least $\exp[(\ln 2)L^2/3-O(L)]$ for plaquette moves on all even sizes, and at least $\binom{L/2}{L/4}^2$ through cutoff 10 for $4\mid L$. The cubic growth law is still undetermined.
 
----
+## 1. Definitions and winding conventions
 
-## 1. Definitions and Winding Conventions
+A close-packed covering is a perfect matching $M$. Consider **all** simple cycles of alternating occupied and empty edges of length at most $\ell$, where $\ell$ is even. A move interchanges the two sets of edges. We count connected components $N_\ell(L;\mathbf W)$ of the graph **induced by one winding sector**. Every intermediate matching must be in that sector. We consider nonempty sectors, without identifying matchings related by symmetry. Increasing $\ell$ can only decrease or preserve the count. Lengths here are numbers of edges, so $\mathcal D_3$ of [Hartarsky, Lichev and Toninelli](https://arxiv.org/abs/2304.10930) corresponds to $\ell=6$.
 
-Let $G$ be a periodic lattice of linear size $L$ (torus). A close-packed dimer covering is a perfect matching $M$ of $G$. For even $\ell \ge 4$, define the flip graph $\mathcal{G}_\ell(G)$ whose vertices are perfect matchings of $G$ and whose edges toggle dimers along simple alternating cycles of length at most $\ell$ (note the factor-of-2 difference from `arXiv:2304.10930`, where $\mathcal{D}_\ell$ allows lengths $\le 2\ell$; their $\mathcal{D}_3$ is our $\ell = 6$). Let $N_\ell(L; \mathbf{W})$ be the number of connected components of $\mathcal{G}_\ell(G)$ within one fixed winding sector $\mathbf{W}$.
+On bipartite lattices orient dimers from black to white and count positive minus negative crossings of each coordinate cut. A cut $x=c\to c+1$ includes the periodic wrap for $c=L_x-1$. Parallel cuts give the same flux because intervening slabs are color-balanced. On a flipped cycle traversed along its occupied edges from black to white, the old oriented dimers minus the new ones form the directed cycle. The change in winding is therefore minus its homology vector, the displacement of a lift divided componentwise by the periods. Only zero-homology cycles contribute to the induced graph, even when $\ell$ is comparable to $L$.
 
-Because the problem asks for "fixed winding per unit length," we explicitly distinguish the topological winding group and normalization on each lattice:
+- **Square.** On $T_{L_x,L_y}$ both sides are even and at least 4. Black sites have $x+y$ even. The two fluxes obey $|W_x|/L_y+|W_y|/L_x\le1/2$ by summing signed dimers over all cuts. On $L\times L$ write $w_i=W_i/L$.
+- **Honeycomb.** On $H_{L,L}$, $L\ge2$, the $L^2$ cells have a black site $A(x,y)$ and white site $B(x,y)$. The neighbors of $A(x,y)$ are $B(x,y),B(x-1,y),B(x,y-1)$ by edges $e_0,e_1,e_2$. The respective dimer counts are $k_iL$. Indeed $k_1=-W_x$, $k_2=-W_y$ by summing over cuts, and $k_0=L-k_1-k_2$. The densities are $p_i=k_i/L$.
+- **Triangular.** Use even sides $L_x,L_y\ge4$ and bond vectors $(1,0),(0,1),(1,-1)$. On this non-bipartite lattice use the two parities $s=(w_x,w_y)\in\mathbb Z_2^2$ of dimer crossings at $x=L_x-1\to0$ and $y=L_y-1\to0$, counting diagonal edges at each cut they cross. The change on a flip is the cycle homology mod 2. There is no continuous winding density in this convention.
+- **Cubic.** On $\mathbb T_L^3$ take even $L\ge4$ and black sites with $x+y+z$ even. Each cut has area $L^2$, and $\sum_i|W_i|\le L^2/2$. Distinguish the question's $W_i/L$ from the area density $w_i=W_i/L^2$. Fixed $W_i/L$ gives $w_i=O(1/L)$. Section 6 treats both normalizations in the stated sectors.
 
-- **Square torus $T_{L,L}$** ($L \ge 4$ even, $V = L^2$, bipartite $B$: $x+y$ even, $W$: $x+y$ odd): $\mathbf{W} = (W_x, W_y) \in \mathbb{Z}^2$ is the signed flux of dimers oriented $B \to W$ crossing a cut $x = x_0$ or $y = y_0$. It satisfies $|W_x| + |W_y| \le L/2$; fixed winding per unit length is $w_i = W_i/L$.
-- **Honeycomb torus $H_{L,L}$** ($L \ge 2$ unit cells, $V = 2L^2$, bipartite $A, B$): unit cell $(x,y)$ has edges $e_0: A(x,y)\!-\!B(x,y)$, $e_1: A(x,y)\!-\!B(x-1,y)$, $e_2: A(x,y)\!-\!B(x,y-1)$. Letting $N_i = k_i L$ be the number of $e_i$-dimers, the cut fluxes satisfy $W_x = -k_1$, $W_y = -k_2$, and $k_0 = L - k_1 - k_2 = L + W_x + W_y$, with $k_0, k_1, k_2 \ge 0$ and $k_0 + k_1 + k_2 = L$. Fixed winding per unit length is $p_i = k_i/L$ (equivalently $w_x = W_x/L, w_y = W_y/L$).
-- **Triangular torus $T^{\triangle}_{L_x, L_y}$** ($L_x, L_y$ even, $V = L_x L_y$, non-bipartite, edges $(1,0), (0,1), (1,-1)$): there is no $\mathbb{Z}^2$ height winding; winding lies in $\mathbb{Z}_2 \times \mathbb{Z}_2$ (4 parity sectors $(w_x, w_y) \in \{0,1\}^2$, counting dimer crossings mod 2 across $x=L_x-1 \to 0$ and $y=L_y-1 \to 0$).
-- **Cubic torus $\mathbb{T}_L^3$** ($L \ge 4$ even, $V = L^3$, bipartite $B$: $x+y+z$ even, $W$: $x+y+z$ odd): $\mathbf{W} = (W_x, W_y, W_z) \in \mathbb{Z}^3$ is the signed flux of $B \to W$ dimers across a 2D plane of area $L^2$, satisfying $|W_x| + |W_y| + |W_z| \le L^2/2$. We explicitly distinguish zero winding $\mathbf{W}=(0,0,0)$, fixed flux per unit **area** $w_i = W_i/L^2$, and fixed $W_i/L = O(1)$ (which corresponds to $w_i = O(1/L) \to 0$).
+We use $H_2(p)=-p\ln p-(1-p)\ln(1-p)$ in nats. Fixed densities are understood along sizes satisfying the indicated integrality conditions.
 
-Throughout, $H_2(p) = -p\ln p - (1-p)\ln(1-p)$ denotes the binary entropy in **nats**.
+## 2. Summary of results
 
----
+The square and honeycomb rows refer to equal sides $L$. The triangular vectors list sectors in the order $(0,0),(0,1),(1,0),(1,1)$.
 
-## 2. Summary of Main Results
+| Lattice and sector | Cutoff $\ell$ | $N_\ell$ or lower bound | Basis |
+|---|---|---|---|
+| Square, $\lvert W_x\rvert+\lvert W_y\rvert<L/2$ | $\ge4$ | $1$ | Section 3.1 |
+| Square, $\lvert W_x\rvert+\lvert W_y\rvert=L/2$ | $\ge4$ | $\binom{L/2}{\lvert W_y\rvert}$ | Section 3.2 |
+| Honeycomb, all $k_i>0$ | $\ge6$ | $1$ | Section 4.1 |
+| Honeycomb, $(0,k,L-k)$ up to permutation | $\ge6$ | $\binom{L}{k}$ | Section 4.2 |
+| Triangular $L\times L$, even $L\ge32$ | $4,6$ | $(13,1,1,1)$ if $8\mid L$, $(1,5,5,5)$ if $L\equiv4\pmod8$, $(1,1,1,1)$ otherwise | [Xu v4, Theorem 11.1(a)](https://arxiv.org/pdf/2612.02204v4#page=46) and Section 5.1 |
+| Triangular, both sides at least 9 or equal even sides $L\ge4$ | $\ge8$ | $1$ per sector | [Xu, Proposition 3.9](https://arxiv.org/pdf/2612.02204v4#page=14) and Sections 5.2–5.3 for $L=4,6,8$ |
+| Cubic, $(W_x,0,0)$, $s$ lines, $\lvert W_x\rvert\le s/2$ | $4$ | $\ge\binom{s}{s/2+W_x}$. For $6\mid L$ this is $\binom{L^2/3}{L^2/6+W_x}$. The patches have $s=L(L-a)/3$ with $a=4,8$. For large even $L$ at fixed $\lvert w_x\rvert<1/6$, $\ln N_4\ge (L^2/3)H_2(p)-O(L)$, $p=1/2+3w_x$ | Section 6.1 |
+| Cubic, $\mathbf W=\mathbf0$, $4\mid L$ | $4,6,8,10$ | $\ge\binom{L/2}{L/4}^2\sim4\cdot2^L/(\pi L)$ | Section 6.2, also gives the allowed nonzero windings |
 
-| Lattice | Sector | Loop cutoff $\ell$ | Exact result / bound on $N_\ell(L)$ | Status |
-|---|---|---|---|---|
-| **Square** $T_{L,L}$ ($L\ge 4$ even) | Strict interior: $\|w_x\|+\|w_y\| < \frac12$ | Any even $\ell \ge 4$ | **$N_\ell(L) = 1$** | Exact theorem (Sec. 3.1) |
-| **Square** $T_{L,L}$ ($L\ge 4$ even) | Boundary: $\|W_x\|+\|W_y\| = \frac{L}{2}$, $k=\|W_y\|$, $p=2\|w_y\|$ | Any even $\ell \ge 4$ | **$N_\ell(L) = \binom{L/2}{k}$** ($\sim \frac{1}{\sqrt{\pi p(1-p)L}} e^{\frac{L}{2}H_2(p)}$ for $0<p<1$; $1$ at corners $p=0,1$) | Exact theorem (Sec. 3.2) |
-| **Honeycomb** $H_{L,L}$ ($L\ge 3$) | Strict interior: $k_0, k_1, k_2 \ge 1$ | Any even $\ell \ge 6$ | **$N_\ell(L) = 1$** | Exact theorem (Sec. 4.1) |
-| **Honeycomb** $H_{L,L}$ ($L\ge 2$) | Boundary: one $k_i=0$, others $k, L-k$, $p=k/L$ | Any even $\ell \ge 6$ | **$N_\ell(L) = \binom{L}{k}$** ($\sim \frac{1}{\sqrt{2\pi p(1-p)L}} e^{L H_2(p)}$ for $0<p<1$; $1$ at corners) | Exact theorem (Sec. 4.2) |
-| **Triangular** $T^{\triangle}_{L,L}$ | $\mathbb{Z}_2\times\mathbb{Z}_2$, $4\mid L$ | $\ell \in \{4, 6\}$ | **$N_\ell \ge 5$** in $(0,1),(1,0),(1,1)$ ($L\equiv 4\pmod 8$); **$N_\ell \ge 13$** in $(0,0)$ ($L\equiv 0\pmod 8$) | Exact lower bound (Sec. 5.1); upper bound open |
-| **Triangular** $T^{\triangle}_{L,L}$ | All 4 sectors | $\ell = 4,6,8$ | $6\times 6$: **all 4 sectors $N_\ell = 1$**; $4\times 4, 4\times 6, 4\times 8$: **$N_8 = 1$** | Exact enumeration (Sec. 5.2); general-$L$ $N_8=1$ open |
-| **Cubic** $\mathbb{T}_L^3$ ($L\ge 4$ even) | $\mathbf{W}=\mathbf{0}$ (and fixed $(w_x,0,0)$, $\|w_x\|<\frac13$) | $\ell = 4$ | **$N_4(L;\mathbf{0}) \ge \binom{L^2/3}{L^2/6} \sim \sqrt{\frac{6}{\pi}}\frac{2^{L^2/3}}{L}$** ($6\mid L$); **$\ge \exp(\frac{\ln 2}{3}L^2 - O(L))$** (all even $L\ge 4$) | Exact area-law bound (Sec. 6.1); upper bound open |
-| **Cubic** $\mathbb{T}_L^3$ ($L\ge 4$ even) | $\mathbf{W}=\mathbf{0}$ ($4\mid L$), fixed $(w_x,w_y,0)$ with $\|w_x\|,\|w_y\|<\frac14$, or fixed $W_i/L$ | All $\ell \in \{4,6,8,10\}$ | **$N_\ell(L;\mathbf{0}) \ge \binom{L/2}{L/4}^2 \sim \frac{4}{\pi L}2^L$** ($4\mid L$; at $L\equiv 2\pmod 4$, $\binom{L/2}{(L-2)/4}^2$ in $(\pm\frac{L}{2},\pm\frac{L}{2},0)$) | Exact lower bound (Sec. 6.2); upper bound & $\ell\ge 12$ open |
-
-**Key contrast with open planar/box results:**
-- On open hole-free square and honeycomb patches, elementary flips connect all coverings (`arXiv:2303.04817`). On periodic tori, this remains true in the **strict interior** winding sectors, but **fails** on the boundary of the winding polygon, where $N_\ell(L)$ grows exponentially in $L$ for **every** fixed $\ell$ (because no homology-0 alternating cycle of any length exists).
-- On open triangular parallelogram boxes, moves of length 4 and 6 already suffice (`arXiv:2304.10930`, Theorem `th:triangular`). On the periodic triangular torus, length 4 and 6 **fail** to be ergodic for every $4\mid L$ due to exact `2x4` butterfly-only frozen configurations (Sec. 5.1).
-- On open cubic boxes $\mathbb{Q}_\mathbf{n}^3$, `arXiv:2304.10930` Theorem `th:counting` rules out isolated vertices at $\ell=6$ because boundary corners push the average dimers per unit cube above $2$. On the periodic torus $\mathbb{T}_L^3$, the average is **exactly** $2$, and we construct $\Omega(2^L/L)$ strictly isolated vertices in $\mathbf{W}=\mathbf{0}$ for **every** $\ell \in \{4, 6, 8, 10\}$ (Sec. 6.2).
-- `arXiv:2508.03802` (*Phys. Rev. D* 112, 114512 (2025)) proved exponential-in-$L$ fragmentation at $\ell = 4$ in the **maximal-winding** sector $|W_z| = L^2/2$. Theorem 4A upgrades this to **area-law** $\exp(\frac{\ln 2}{3}L^2 - O(L))$ fragmentation at $\ell = 4$ in the **zero-winding** sector $\mathbf{W}=\mathbf{0}$, and Theorem 4B extends exponential-in-$L$ fragmentation in $\mathbf{W}=\mathbf{0}$ up to $\ell = 10$.
+Thus on the square and honeycomb tori, fixed densities in the relative interior of a boundary side give exponential growth in $L$ for **every** such cutoff. Corners and strict interior sectors have one component. On the triangular torus the frozen states change the count by a bounded amount until the eight-edge moves are included. In three dimensions the plaquette lower bound at zero winding is exponential in area. The weaker lower bound through cutoff 10 is exponential in length on $4\mid L$. For $L\equiv2\pmod4$ the latter construction gives this scale in $(\pm L/2,\pm L/2,0)$, without giving zero flux there.
 
 ---
 
-## 3. Theorem 1: Square Torus $T_{L,L}$ (and Rectangular $T_{L_x, L_y}$)
+## 3. Theorem 1. Square torus
 
-**Statement.** Let $L_x, L_y \ge 4$ be even integers and let $(W_x, W_y)$ be an admissible winding sector ($|W_x|/L_y + |W_y|/L_x \le \frac12$).
-1. **Strict interior** ($|W_x|/L_y + |W_y|/L_x < \frac12$): $N_4^{\mathrm{sq}}(L_x, L_y; W_x, W_y) = 1$, hence $N_\ell^{\mathrm{sq}} = 1$ for all even $\ell \ge 4$.
-2. **Boundary** ($|W_x|/L_y + |W_y|/L_x = \frac12$, specialized to $L_x = L_y = L$ and $k = |W_y| \in \{0,\dots,L/2\}$): every covering is an isolated vertex with respect to **all** homology-0 simple alternating cycles of any length, and
-   $$N_\ell^{\mathrm{sq}}(L; W_x, W_y) = \binom{L/2}{k} \qquad \text{for all even } \ell \ge 4.$$
-   At fixed boundary density $w_y = W_y/L$ with $p = 2|w_y| \in (0,1)$, Stirling's formula gives $N_\ell^{\mathrm{sq}}(L) \sim \frac{1}{\sqrt{\pi p(1-p)L}}\exp[\frac{L}{2}H_2(p)]$. At the 4 corners ($p \in \{0,1\}$), $N_\ell^{\mathrm{sq}} = 1$.
+Let $L_x,L_y\ge4$ be even. In every nonempty sector with $|W_x|/L_y+|W_y|/L_x<1/2$, $N_\ell^{\rm sq}=1$ for all even $\ell\ge4$. For $L_x=L_y=L$ and $|W_x|+|W_y|=L/2$,
+$$
+ N_\ell^{\rm sq}(L;W_x,W_y)=\binom{L/2}{k},\qquad k=|W_y|.
+$$
+At fixed $p=2|W_y|/L\in(0,1)$ this is asymptotic to $\exp[(L/2)H_2(p)]/\sqrt{\pi p(1-p)L}$ by Stirling's formula. At each corner there is one matching.
 
-### 3.1 Proof (Strict Interior)
+### 3.1 Strict interior
 
-Define the Thurston height function $h_M$ on the dual torus faces $f(x,y) = [x,x+1]\times[y,y+1]$: crossing a primal edge oriented $B\to W$ with $B$ on the left changes $h_M$ by $+3$ if occupied in $M$ and $-1$ if empty. Every vertex is incident to one dimer and three empty edges, so the discrete curl around every primal vertex is $3 + 3(-1) = 0$.
+Define a height $h_M$ on the faces $f(x,y)=[x,x+1]\times[y,y+1]$ of the planar lift. For a step between adjacent faces with the black vertex of the crossed edge on the left, add $3$ for a dimer and $-1$ for an empty edge. Reverse the sign for the opposite step. The curl around each primal vertex vanishes because $3+3(-1)=0$.
 
-- Crossing East from $f(x,0)$ to $f(x+1,0)$ crosses vertical edge $(x+1,0)\!-\!(x+1,1)$: for $x+1$ even, $(x+1,0)\in B$ lies on the right ($\Delta h = -3$ dimer, $+1$ empty); for $x+1$ odd, $(x+1,1)\in B$ lies on the left ($\Delta h = +3$ dimer, $-1$ empty). Comparing to all-empty ($0$), each dimer contributes $\mp 4$ matching its signed contribution to $W_y$, giving the period $\Delta_E h_M = -4W_y$.
-- Crossing North from $f(0,y)$ to $f(0,y+1)$ similarly gives $\Delta_N h_M = +4W_x$.
+For an eastward period the empty-edge baseline alternates in sign and sums to zero. A vertical dimer with black endpoint below the edge midpoint changes this baseline by $-4$ and one with black endpoint above by $+4$. The northward calculation uses $+4$ for a right-pointing dimer and $-4$ for a left-pointing one. Thus
+$$
+ \Delta_E h_M=-4W_y,\qquad \Delta_N h_M=4W_x .
+$$
 
-Both identities and zero curl are verified numerically in `verify_theorems.py` on $T_{6,6}$.
+For clarity, the integer windings in the strict interior occur. Put $a=-4W_y/L_x$, $b=4W_x/L_y$ and consider
+$$
+ F(x,y)=ax+by+(|a|-1)((x+y)\bmod 2).
+$$
+Round $F$ down at each face to the largest integer in the residue class mod 4 of any fixed reference height there. This preserves the desired periods, which are multiples of 4. From an even face, horizontal differences of $F$ lie in $[-1,3]$ and vertical differences in $[-3,1]$, since $|a|+|b|<2$. Rounding changes each difference by strictly less than 4. Its prescribed residue leaves only the two endpoints of the respective interval as possibilities. These are precisely the edge rules above, and zero curl gives exactly one dimer incident on each vertex.
 
-Let $M_1 \neq M_2$ share the same $(W_x, W_y)$ with $|W_x|/L_y + |W_y|/L_x < \frac12$. Then $d = h_{M_1} - h_{M_2}$ is single-valued on $T_{L_x,L_y}^*$ and satisfies $d(f) \equiv 0 \pmod 4$ everywhere after fixing a base face $d(f_0) = 0$. Shift $h_{M_1}$ by a constant multiple of $4$ so that $\min_f d(f) = 0$, and let $m = \max_f d(f) \ge 4$ and $T = \{f : d(f) = m\}$.
+For two different matchings $M_1,M_2$ in the same sector the difference $d=h_{M_1}-h_{M_2}$ is periodic. Normalize it to have minimum zero. All values are multiples of 4, since each difference of increments is $0$ or $\pm4$. Let $m=\max d\ge4$ and $T=\{f:d(f)=m\}$. Across a step from $T$ to its complement the pair of height increments must be $(-1,3)$ or $(-3,1)$, according to the side of the black vertex. In either case the first height decreases.
 
-For any $f \in T$ and adjacent $f' \notin T$, $d(f') \le m-4$ together with $|\Delta h_{M_i}| \in \{1,3\}$ forces $\Delta h_{M_1}(f\to f') = -3$ and $\Delta h_{M_2}(f\to f') = +1$. Form the directed graph $G_T$ on $T$ with edge $f \to f'$ whenever $f,f' \in T$ are adjacent and $\Delta h_{M_1}(f\to f') > 0$.
+Within $T$ direct each dual edge in the direction of increasing $h_{M_1}$, using the local increments. A sink has all four outgoing height increments negative, including those towards faces outside $T$. The two edges crossed with black on the left are empty and the other two are occupied. Flipping this plaquette lowers $d$ there by 4 and leaves the other differences unchanged.
 
-- **If some $f \in T$ has out-degree $0$ in $G_T$:** then $\Delta h_{M_1}(f\to f') < 0$ for all four neighbors $f'$, which holds iff the two $B$-on-left boundary edges are empty ($-1$) and the two $B$-on-right boundary edges are dimers ($-3$). Thus $f$ is a down-flippable plaquette in $M_1$; flipping it changes $h_{M_1}(f)$ (and hence $d(f)$) by $-4$, preserving $\min d \ge 0$ and strictly decreasing $(\max d - \min d, |T|)$ lexicographically.
-- **If every $f \in T$ has out-degree $\ge 1$ in $G_T$:** then $G_T$ contains a directed cycle $\gamma$ whose every step has $\Delta h_{M_1} \in \{+1, +3\}$. Color dual faces by $(x+y)\bmod 2 \in \{0,1\}$. On type-$0$ faces, E/W steps have $B$ on the left (positive only for $+3$) and N/S steps have $B$ on the right (positive only for $+1$); on type-$1$ faces the two swap. Let $a_0$ (resp. $b_0$) be the number of E/W (resp. N/S) steps leaving type-$0$ faces, and $a_1$ (resp. $b_1$) be the number of N/S (resp. E/W) steps leaving type-$1$ faces. Since $\gamma$ alternates face colors, $a_0 + b_0 = a_1 + b_1$. Total horizontal steps are $n_E + n_W = a_0 + b_1$, total vertical steps are $n_N + n_S = a_1 + b_0$, and
-  $$\Delta h_{M_1}(\gamma) = 3a_0 + b_0 + 3a_1 + b_1 = 2(a_0+b_1) + 4a_1 = 2(a_1+b_0) + 4a_0.$$
-  Let $(p,q)\in\mathbb{Z}^2$ be the homology class of $\gamma$. Then $n_E + n_W \ge |p|L_x$ and $n_N + n_S \ge |q|L_y$, so $\Delta h_{M_1}(\gamma) \ge 2\max(|p|L_x, |q|L_y)$. Since $\Delta h_{M_1}(\gamma) > 0$ and $h_{M_1}$ has zero curl, $(p,q)\neq (0,0)$. On the other hand, by the period identities,
-  $$\Delta h_{M_1}(\gamma) = 4(qW_x - pW_y) \le 4\left(\frac{|W_x|}{L_y}|q|L_y + \frac{|W_y|}{L_x}|p|L_x\right) \le 4\left(\frac{|W_x|}{L_y} + \frac{|W_y|}{L_x}\right)\max(|p|L_x, |q|L_y) < 2\max(|p|L_x, |q|L_y),$$
-  contradiction.
+It remains to exclude a directed cycle in $T$. Color $f(x,y)$ by $x+y\bmod2$. On color 0 a positive horizontal step has height increment 3 and a positive vertical one has increment 1, where positive means increasing height. On color 1 these increments are interchanged. Write $a_0,b_0$ for the numbers of horizontal and vertical steps from color 0, and $a_1,b_1$ for the numbers of vertical and horizontal steps from color 1. A cycle alternates colors, so $a_0+b_0=a_1+b_1$ and
+$$
+ \Delta h=3a_0+b_0+3a_1+b_1
+   =2(a_0+b_1)+4a_1=2(a_1+b_0)+4a_0 .
+$$
+For homology $(p,q)$ this is at least $2D$, where $D=\max(|p|L_x,|q|L_y)$, since $a_0+b_1$ counts all horizontal steps and $a_1+b_0$ all vertical steps. Positive height gain forces $D>0$ by the period identities. But those identities also give
+$$
+ \Delta h=4(qW_x-pW_y)\le4D\left(\frac{|W_x|}{L_y}+\frac{|W_y|}{L_x}\right)<2D.
+$$
+Thus a sink exists. Each such flip decreases the nonnegative sum $\sum_f d(f)$ by 4. At termination the heights agree up to a constant and determine the same matching. $\square$
 
-By lexicographic induction, $M_1$ reaches $M_2$ by elementary 4-cycle flips. $\square$
+### 3.2 Boundary for equal sides
 
-*(Remark: This gives a self-contained proof on tori without relying on the unopened proof of Saldanha–Tomei–Casarin–Romualdo (1995), cited as secondary in `arXiv:2307.08332`.)*
+Reflect the axes so that $W_x,W_y\ge0$. Write $N_{\pm\hat x},N_{\pm\hat y}$ for the numbers of oriented dimers in the four directions. Summing over all $L$ cuts gives $L W_i=N_{+\hat i}-N_{-\hat i}$ for $i=x,y$. Since there are $L^2/2$ dimers, $W_x+W_y=L/2$ forces every one to point in $+x$ or $+y$.
 
-### 3.2 Proof (Boundary)
+The allowed edges form $L/2$ disjoint zigzag strips
+$$
+ S_j=\{(x,y):x+y\in\{2j,2j+1\}\pmod L\},\qquad 0\le j<L/2 .
+$$
+Each is one cycle of length $2L$ since two successive steps along it advance by $(1,-1)$ up to sign. Its two matchings give flux $(1,0)$ or $(0,1)$. Choose $k$ strips of the second kind.
 
-By $D_4$ symmetry take $W_x, W_y \ge 0$ with $W_x + W_y = L/2$ and $k = W_y$. Let $N_{\pm\hat x}, N_{\pm\hat y}$ be the total counts of $B\to W$ dimers along the four lattice directions. Averaging the cut fluxes over all $L$ cuts gives $L W_x = N_{+\hat x} - N_{-\hat x}$ and $L W_y = N_{+\hat y} - N_{-\hat y}$, while $N_{+\hat x} + N_{-\hat x} + N_{+\hat y} + N_{-\hat y} = L^2/2$. Thus $W_x + W_y = L/2$ holds **iff** $N_{-\hat x} = N_{-\hat y} = 0$, i.e., every dimer connects a site with $x+y$ even to $(x+1,y)$ or $(x,y+1)$.
+On a sector-preserving alternating cycle traversed as in Section 1, the total change in $x+y$ is zero. Each dimer gives $+1$ and every empty edge must therefore give $-1$. Thus the cycle stays in one strip. Its only possible simple cycle has homology $\pm(1,-1)$, a contradiction. Every counted matching is isolated for all cutoffs. $\square$
 
-This decomposes $T_{L,L}$ into $L/2$ disjoint diagonal zigzag strips $S_j = \{(x,y) : x+y \in \{2j, 2j+1\}\pmod L\}$ ($j=0,\dots,L/2-1$). Each strip is a single even cycle of length $2L$ admitting exactly two matchings: all $+\hat x$ (contributes $(1,0)$ to $(W_x,W_y)$) or all $+\hat y$ (contributes $(0,1)$). Choosing $k$ strips of type $+\hat y$ yields exactly $\binom{L/2}{k}$ matchings.
+## 4. Theorem 2. Honeycomb torus
 
-For any such matching $M$, every dimer oriented $B\to W$ has $\Delta(x+y) = +1$, while every empty edge oriented $W\to B$ has $\Delta(x+y) \in \{-1, +1\}$. In any homology-0 simple alternating cycle of length $2m$, the total $\Delta(x+y)$ is $0$, so the $m$ empty edges must **all** satisfy $\Delta(x+y) = -1$. Consequently every step stays inside a single strip $S_j$, where the only simple cycle is the entire strip of homology $(1,-1) \neq (0,0)$. Hence no homology-0 alternating cycle of any length exists, and $N_\ell^{\mathrm{sq}}(L; W_x, W_y) = \binom{L/2}{k}$ for all even $\ell \ge 4$. $\square$
+Let $L\ge2$ and $k_0+k_1+k_2=L$ as in Section 1. For all even $\ell\ge6$ the count is 1 in a nonempty sector with all $k_i>0$. For $(0,k,L-k)$ up to permutation,
+$$
+ N_\ell^{\rm hc}=\binom{L}{k}.
+$$
+At fixed $p=k/L\in(0,1)$ this is asymptotic to $\exp[LH_2(p)]/\sqrt{2\pi p(1-p)L}$. At the corners it is 1.
 
-*(Check: on rectangular $T_{4,6}$, the boundary condition $|W_x|/6 + |W_y|/4 = 1/2$ has only the corners $(\pm 3, 0)$ and $(0, \pm 2)$, so every non-corner sector including $(\pm 1, \pm 1)$ is strictly interior and has $N_4 = 1$, matching Sec. 7. On $T_{8,8}$, `verify_theorems.py` confirmed zero homology-0 cycles of length $\le 12$ for all $k=0,\dots,4$.)*
+To see that the stated sectors occur, use the residue $r=k_2x-k_1y\bmod L$ at each cell, represented in $[0,L)$. Send $A$ along $e_2,e_1,e_0$ on the intervals $[0,k_2),[k_2,k_1+k_2),[k_1+k_2,L)$, respectively. The target residues lie in $[k_1,k_1+k_2),[0,k_1),[k_1+k_2,L)$, respectively. Each translation is injective and the images are disjoint. For $d=\gcd(k_1,k_2,L)$, the residues attained are the multiples of $d$, each with $Ld$ preimages. The endpoints are multiples of $d$, giving exactly $Lk_i$ dimers of type $i$.
+
+### 4.1 Strict interior
+
+Label the lifted hexagon $H(x,y)$ by its cyclically ordered vertices
+$$
+ A(x,y), B(x,y), A(x,y+1), B(x-1,y+1), A(x-1,y+1), B(x-1,y).
+$$
+Define positive dual directions $v_0=(1,-1), v_1=(0,1), v_2=(-1,0)$. From $H(x,y)$ these cross edges $e_0$ at $(x,y)$, $e_1$ at $(x,y+1)$ and $e_2$ at $(x-1,y+1)$, respectively. On a $+v_i$ step add 2 to $h_M$ for a dimer and $-1$ for an empty edge, with opposite increments on reversal. Each elementary dual triangle encircles one primal vertex and has curl $\pm(2-1-1)=0$.
+
+The $L$ parallel loops in direction $v_i$ have equal height periods by zero curl. Together they cross each edge of type $i$ once. Hence each of these loops crosses $k_i$ dimers and
+$$
+ \Delta h_M(L v_i)=3k_i-L=L(3p_i-1),\qquad p_i=k_i/L .
+$$
+Since $\sum_i v_i=0$ and $\sum_i(3p_i-1)=0$, there is a linear function $\lambda$ with $\lambda(v_i)=3p_i-1$. The tilted height $\tilde h_M=h_M-\lambda$ is periodic. Its increments in direction $+v_i$ are $3(1-p_i)$ for a dimer and $-3p_i$ otherwise. Because $0<p_i<1$ in the interior, tilting preserves the sign of every increment.
+
+For two distinct matchings of the same sector, again normalize $d=h_{M_1}-h_{M_2}$ to have minimum zero. It is periodic with values in $3\mathbb Z$. Among faces with maximal $d$, choose one maximizing $\tilde h_{M_1}$. Towards another maximizer of $d$, the first tilted height must decrease strictly, so $h_{M_1}$ decreases too. Towards any other neighbor the difference drops by 3, forcing the first height increment to be $-1$ or $-2$. Consequently the three positive-direction edges are empty and the other three occupied. Flipping the hexagon lowers $d$ there by 3, with all differences remaining nonnegative. Repeating decreases $\sum_f d(f)$ to zero, giving connectivity. $\square$
+
+### 4.2 Boundary
+
+By rotation take $k_1=0$, $k_2=k$, $k_0=L-k$. Every dimer preserves $x$. Each of the $L$ columns is a cycle of length $2L$, matched entirely by $e_0$ or entirely by $e_2$, giving $\binom{L}{k}$ choices. On an alternating cycle, dimers traversed from $A$ to $B$ have $\Delta x=0$ and empty edges traversed from $B$ to $A$ have $\Delta x=0$ or $+1$. A zero-homology cycle would have to stay in one column, whose only simple cycle has nonzero homology $(0,\pm1)$. This proves isolation at every cutoff. $\square$
 
 ---
 
-## 4. Theorem 2: Honeycomb Torus $H_{L,L}$
+## 5. Triangular torus $T^{\triangle}_{L_x,L_y}$
 
-**Statement.** Let $L \ge 2$ and let $(k_0, k_1, k_2) \in \mathbb{Z}_{\ge 0}^3$ satisfy $k_0 + k_1 + k_2 = L$.
-1. **Strict interior** ($k_0, k_1, k_2 \ge 1$, requiring $L \ge 3$): $N_6^{\mathrm{hc}}(L; k_0, k_1, k_2) = 1$, hence $N_\ell^{\mathrm{hc}} = 1$ for all even $\ell \ge 6$.
-2. **Boundary** (one $k_i = 0$ and the other two equal $k, L-k$): every covering is isolated with respect to **all** homology-0 simple alternating cycles of any length, and
-   $$N_\ell^{\mathrm{hc}}(L) = \binom{L}{k} \qquad \text{for all even } \ell \ge 6.$$
-   At fixed $p = k/L \in (0,1)$, $N_\ell^{\mathrm{hc}}(L) \sim \frac{1}{\sqrt{2\pi p(1-p)L}}\exp[L H_2(p)]$; at the 3 corners ($p\in\{0,1\}$), $N_\ell^{\mathrm{hc}} = 1$.
+### 5.1 Theorem 3. Period-four states and the large-torus count
 
-### 4.1 Proof (Strict Interior)
+**Prior results.** The lattice vectors and crossing parities of [Yuanda Xu, arXiv:2612.02204v4, Sections 2.1 and 2.3](https://arxiv.org/pdf/2612.02204v4#page=8) agree with Section 1. Two results of this preprint determine the large-size behavior.
 
-Define the dual height $h_M$ on hexagons $H(x,y)$ (bounded CCW by $A(x,y)\xrightarrow{e_0} B(x,y)\xrightarrow{-e_2} A(x,y+1)\xrightarrow{e_1} B(x-1,y+1)\xrightarrow{-e_0} A(x-1,y+1)\xrightarrow{e_2} B(x-1,y)\xrightarrow{-e_1} A(x,y)$): crossing an edge oriented $A\to B$ with $A$ on the left changes $h_M$ by $+2$ if occupied in $M$ and $-1$ if empty. Every vertex has 1 dimer and 2 empty edges, so the curl around every triangular dual plaquette is $2 + 2(-1) = 0$.
+- [Version 1](https://arxiv.org/pdf/2612.02204v1#page=5), first posted 1 December 2026, Theorem A1(a), gives the component classification for sufficiently large even-area tori of bounded aspect ratio. [Version 4](https://arxiv.org/pdf/2612.02204v4#page=46), 17 December 2026, Theorem 11.1(a), gives it for **both sides at least 32**, with no aspect-ratio restriction. Under lozenge flips each parity sector has one non-frozen component. All other components are individual period-four frozen matchings. Their **total over the four sectors** is 12 if both sides are divisible by 4, 4 if one is divisible by 4 and the other is $2\pmod 4$, and 0 otherwise.
+- Proposition 3.9 in [v1](https://arxiv.org/pdf/2612.02204v1#page=18) and [v4](https://arxiv.org/pdf/2612.02204v4#page=14) gives nonemptiness and connectivity of every sector on even-area tori with sides at least 9 and 8 in either order, in particular if both are at least 9. Its Kenyon–Rémila moves are lozenges, side-two triangles and butterflies of lengths 4, 6 and 8. They are included in the present move set at cutoff 8. Hence $N_\ell^\triangle=1$ there for every even $\ell\ge8$.
 
-The three outgoing type-I steps from $H(x,y)$ are $v_0 = (1,-1)$ (across $e_0$ of $(x,y)$), $v_1 = (0,1)$ (across $e_1$ of $(x,y+1)$), and $v_2 = (-1,0)$ (across $e_2$ of $(x-1,y+1)$), with $\Delta h_M \in \{+2, -1\}$; the three type-II steps are $-v_i$ with $\Delta h_M \in \{-2, +1\}$. Summing along a closed loop of $L$ steps in direction $v_i$ crosses $L$ edges of type $e_i$, of which $k_i$ are dimers, giving
-$$\Delta h_M(L v_i) = 2k_i - (L - k_i) = 3k_i - L = L(3p_i - 1), \qquad p_i = k_i/L \in (0,1).$$
-(Verified with zero curl and exact local-max characterization in `verify_theorems.py` on $H_{3,3}$ interior $(1,1,1)$ and $H_{5,5}$ corners.)
+Write $f_s$ for the number of these frozen matchings in sector $s$. Below we compute $f_s$ in our cut convention and check that **every** sector-preserving alternating 4- or 6-cycle is absent from these states. Thus, for $\min(L_x,L_y)\ge32$,
+$$
+ N_4^\triangle(s)=N_6^\triangle(s)=1+f_s .
+$$
+Indeed the lozenge component remains connected when further moves are allowed, and none can join a frozen state to it or to another frozen state. The check of the full six-edge move set matters here. Xu's v4 Proposition 11.2 treats the side-two triangle move specifically.
 
-Since $v_0 + v_1 + v_2 = 0$ and $\sum_i (3p_i - 1) = 0$, there exists a unique linear function $\lambda$ on $\mathbb{Z}^2$ with $\lambda(v_i) = 3p_i - 1$. The tilted height $\tilde h_M = h_M - \lambda$ is **single-valued** on the torus, and its step increments are:
-- Type-I ($+v_i$): $+3(1-p_i) > 0$ (dimer) or $-3p_i < 0$ (empty).
-- Type-II ($-v_i$): $+3p_i > 0$ (empty) or $-3(1-p_i) < 0$ (dimer).
+For even $L\times L$ with $L\ge32$ this gives the following **component counts**, in the displayed sector order.
 
-Because $p_i \in (0,1)$, $\Delta\tilde h_M$ has the exact same sign as $\Delta h_M$ on every dual edge (and never vanishes).
+| $L\bmod 8$ | $N_4=N_6$ in $(0,0)$ | $(0,1)$ | $(1,0)$ | $(1,1)$ | $N_8$ in each sector |
+|---|---:|---:|---:|---:|---:|
+| $0$ | 13 | 1 | 1 | 1 | 1 |
+| $4$ | 1 | 5 | 5 | 5 | 1 |
+| $2,6$ | 1 | 1 | 1 | 1 | 1 |
 
-Given $M_1 \neq M_2$ in the same interior sector, shift $h_{M_1}$ so that $d = h_{M_1} - h_{M_2}$ (single-valued, divisible by $3$) has $\min d = 0$ and $m = \max d \ge 3$, and let $T = \arg\max d$. Pick $f^* \in T$ maximizing the single-valued function $\tilde h_{M_1}$ over $T$. For every neighbor $f'$ of $f^*$:
-- if $f' \in T$, $\Delta\tilde h_{M_1}(f^*\to f') \le 0 \implies \Delta h_{M_1}(f^*\to f') < 0$;
-- if $f' \notin T$, $d(f') \le m - 3$ together with $|\Delta h_{M_i}| \in \{1,2\}$ forces $\Delta h_{M_1}(f^*\to f') < 0$ ($-1$ on type-I, $-2$ on type-II).
+The counts at 4 and 6 are bounded and can oscillate with $L$. At cutoff 8, Proposition 3.9 applies for even $L\ge10$. Sections 5.2–5.3 deal with the smaller even square sizes.
 
-Thus all three type-I edges of $f^*$ are empty and all three type-II edges are dimers: $f^*$ is a down-flippable hexagon in $M_1$. Flipping it lowers $d(f^*)$ by $3$ (preserving $\min d \ge 0$) and strictly decreases $(\max d - \min d, |T|)$ lexicographically until $M_1 = M_2$. $\square$
+#### Locating the frozen states
 
-### 4.2 Proof (Boundary)
+For the base orientation place the following four dimers with translates by $(2,0)$ and $(0,4)$, extending periodically in the plane before projection to the torus.
+$$
+ ((0,0),(0,1)),\quad ((0,2),(1,1)),\quad
+ ((0,3),(-1,4)),\quad ((1,2),(1,3)).
+$$
+Equivalently the partner of $v=(x,y)$ is $v+D_q$, where $q=y-2x\bmod4$ and
+$$
+ (D_0,D_1,D_2,D_3)=((0,1),(0,-1),(1,-1),(-1,1)).
+$$
+This rule pairs $0$ with $1$ and $2$ with $3$ and is an involution. All four vectors are distinct, so the periods are exactly the kernel of $q$. Rotate by $R(x,y)=(-y,x+y)$, a $60^\circ$ rotation, to get the other orientations. For $r=0,1,2$ the rotated residue is $q\circ R^{-r}$, with partner directions $R^rD_q$. Each has four translates, obtained by shifting the residue by a constant. They are distinct across orientations because each omits a different bond direction. The three period lattices agree with [Xu v4, Appendix D.1](https://arxiv.org/pdf/2612.02204v4#page=124).
 
-By $C_3$ symmetry set $k_1 = 0$, $k_2 = k$, $k_0 = L-k$. Then no $e_1$-dimer exists, so every dimer preserves $x$. The $L$ columns $x = 0,\dots,L-1$ decouple into $L$ independent even cycles of length $2L$, each matched entirely by $e_0$ or entirely by $e_2$, yielding $\binom{L}{k}$ matchings. In any such matching, orienting dimers $A\to B$ gives $\Delta x = 0$ on every dimer, and orienting empty edges $B\to A$ gives $\Delta x \in \{0, +1\}$ (with $+1$ on empty $e_1$-edges). Thus any homology-0 simple alternating cycle satisfies $\sum \Delta x = 0 \implies \Delta x = 0$ on every step, confining it to a single column, whose only simple cycle has length $2L$ and homology $(0,\pm 1)\neq (0,0)$. Hence $N_\ell^{\mathrm{hc}}(L) = \binom{L}{k}$ for all even $\ell \ge 6$. $\square$
+The following table gives the two **unsigned cut counts before reduction mod 2**, for any translate of a fitting orientation.
 
----
+| $r$ | residue mod 4 | fit condition | across $x$ | across $y$ |
+|---|---|---|---:|---:|
+| 0 | $y-2x$ | $2\mid L_x,\ 4\mid L_y$ | $L_y/4$ | $L_x/2$ |
+| 1 | $x+2y$ | $4\mid L_x,\ 2\mid L_y$ | $L_y/2$ | $L_x/4$ |
+| 2 | $y-x$ | $4\mid L_x,\ 4\mid L_y$ | $L_y/4$ | $L_x/4$ |
 
-## 5. Triangular Torus $T^{\triangle}_{L_x, L_y}$
+For a fit, the residue must have both axial torus periods. To count a cut, take the sites on the starting side whose partner displacement has positive component in the cut direction. For $r=0$ these residues are $2$ for $x$ and $0,3$ for $y$. For $r=1$ they are $1,2$ and $0$, respectively, and for $r=2$ they are $1$ and $2$. Along the cut the residue either runs through all four values or alternates between two values of the same parity. This gives the table even after a translate. Reduce both counts modulo 2 and add four to $f_s$ for each row giving $s$. These states exhaust Xu's frozen count in the theorem's range.
 
-### 5.1 Theorem 3: Non-Ergodicity for $\ell = 4$ and $\ell = 6$ (All $4 \mid L$)
+#### Why no length-six move unfreezes a template
 
-Construct the periodic butterfly-only tiling ($r=0$) by translating the 4-dimer cell (periods $\mathbf{p}_1 = (2,0)$, $\mathbf{p}_2 = (0,4)$; invariant under $(1,2)$):
-$$((0,0),(0,1)), \quad ((0,2),(1,1)), \quad ((0,3),(-1,4)), \quad ((1,2),(1,3)).$$
-Applying the $C_3$ rotation $R(x,y) = (-y, x+y)$ yields three orientations $r \in \{0, 1, 2\}$ (matching the butterfly-only reference motif of `arXiv:2303.04817` Fig. 5, here embedded periodically). Orientation $r=0$ fits $T^{\triangle}_{L_x,L_y}$ iff $2\mid L_x$ and $4\mid L_y$ (4 distinct translates, winding $((L_y/4)\bmod 2,\, (L_x/2)\bmod 2)$); $r=1$ fits iff $4\mid L_x$ and $2\mid L_y$ (4 translates); $r=2$ fits iff $4\mid L_x$ and $4\mid L_y$ (4 translates).
+Take both sides even and at least 4. A sector-preserving loop of length at most 6 has zero displacement in the plane lift. Both winding integers must be even and a nonzero one would require at least 8 steps. In the lifted matching every vertex strictly inside an alternating simple polygon must be matched inside, because its boundary is already matched and lattice edges do not cross. Hence the number $i$ of interior vertices is even.
 
-**Claim (verified exhaustively in `verify_theorems.py`):** Every butterfly-only tiling has **zero** homology-0 alternating cycles of length $\le 6$ (shortest homology-0 cycles have length $8$, and flipping one 8-cycle creates 4-cycles, proving it lies in a distinct component from all butterfly-only states). Because any cycle of length $\le 6$ has diameter $\le 3$, checking $T^{\triangle}_{8,8}$ proves zero homology-0 cycles of length $\le 6$ for **all** $(L_x, L_y)$ with $L_x, L_y \ge 8$ admitting orientation $r$; checking $4\times 4, 4\times 6, 4\times 8, 6\times 4, 6\times 8$ covers all smaller torus sizes. Consequently, on square-shaped $T^{\triangle}_{L,L}$ with $4\mid L$:
-- If $L \equiv 4 \pmod 8$: $r=0,1,2$ place $4$ isolated states each in $(1,0)$, $(0,1)$, and $(1,1)$, so $N_4^{\triangle}(L), N_6^{\triangle}(L) \ge 5$ in each of those three sectors (e.g., $4\times 4, 12\times 12$).
-- If $L \equiv 0 \pmod 8$: all $12$ isolated states lie in $(0,0)$, so $N_4^{\triangle}(L), N_6^{\triangle}(L) \ge 13$ in $(0,0)$ (e.g., $8\times 8$).
+For a polygon of $n=4$ or $6$ unit edges, the triangulation by elementary triangles has $n-2+2i$ faces by Euler's formula. If $i\ge2$, its area would be at least $(n+2)\sqrt3/4$, larger than the isoperimetric upper bound $n^2/(4\pi)$ for either $n$. Thus $i=0$.
 
-Note that this does **not** grow with $L$ (only $12$ distinct translates exist for fixed $r\in\{0,1,2\}$). Whether additional families give growing $N_4^{\triangle}(L)$ or $N_6^{\triangle}(L)$, or whether $N_8^{\triangle}(L)=1$ holds for all even $L\ge 4$, remains open.
+- A four-edge polygon is a unit lozenge. In the base pattern, upward dimers start only at residue 0 and dimers along $(1,-1)$ only at residue 2. Shifting a dimer by either nonparallel bond direction changes the residue. No two opposite sides of a lozenge are occupied.
+- A six-edge polygon consists of four triangles whose adjacency graph is a tree. If it is a path, the middle shared edge divides the polygon into two lozenges. One three-edge boundary arc is occupied, empty, occupied. The shared edge is empty, so this would give an active lozenge. If the tree is a star, the polygon is a triangle of side two. An alternating boundary then uses one dimer along each of the three axes, whereas the template uses just two.
 
-### 5.2 Exact Enumeration on Triangular Tori
+Rotation and translation preserve this argument. For a finite cross-check start at each residue, follow the forced dimer and choose any of five empty edges, repeating for two or three pairs of steps. Even allowing repeated vertices, `verify_theorems.py` finds zero returns among $4\cdot5^2=100$ four-step walks and $4\cdot5^3=500$ six-step walks in the plane.
 
-From `enum_results.txt` (and `tri_6x6.out`, generated by `dimer_enum.cpp`, runtime 8m43s for $6\times 6$):
+For an explicit same-sector state outside this list, toggle the following alternating 8-cycle of the base pattern, written in cyclic order starting with a dimer.
+$$
+ (0,0),(0,1),(0,2),(1,1),(2,1),(2,0),(2,-1),(1,0).
+$$
+The new dimer from $(0,1)$ to $(0,2)$ is opposite the unchanged dimer from $(-1,2)$ to $(-1,3)$ on a lozenge. The cycle projects injectively because each of $x,y,x+y$ spans at most 3, also covering its rotations. The unchanged edge stays disjoint too. Its $x$ differs by 1 to 3 from every cycle vertex, which suffices for $r=0,2$. For $r=1$ the coordinates are $(-y,x+y)$. The only possible collision modulo the first period is between $(-1,3)$ and $(2,-1)$ at period 4, and their second coordinates differ by 1. The toggle has zero displacement and the resulting state is non-frozen. Consequently the original lower bounds hold even below Xu's size threshold for **all** $4\mid L$, $L\ge4$. There are at least 5 components at cutoffs 4 and 6 in each nonzero sector if $L\equiv4\pmod8$, and at least 13 in $(0,0)$ if $8\mid L$.
 
-- **$4\times 4$** (1,920 matchings): $\ell = 4, 6$: $(0,0)$ has $N_\ell = 1$ ($576$); $(0,1),(1,0),(1,1)$ each have **$N_\ell = 5$** (sizes `444, 4x1`, matching $r=1,0,2$ above). At $\ell = 8$: all 4 sectors have $N_8 = 1$.
-- **$4\times 6$** (59,040 matchings): $\ell = 4, 6$: $(0,0),(0,1),(1,0)$ have $N_\ell = 1$ ($16720, 12592, 15696$); $(1,1)$ has **$N_\ell = 5$** (sizes `14028, 4x1`, matching $r=1$). At $\ell = 8$: all 4 sectors have $N_8 = 1$.
-- **$4\times 8$** (1,826,944 matchings; previous `dimer_enum` run, raw stdout not archived in `enum_results.txt`; total count confirmed independently by Kasteleyn determinant and the 12 isolated states `(0,0):4, (0,1):8` confirmed independently by butterfly check): $\ell = 4, 6$: $(0,0)$ has **$N_\ell = 5$** (sizes `520252, 4x1`, matching $r=0$); $(0,1)$ has **$N_\ell = 9$** (sizes `389176, 8x1`, matching $r=1,2$); $(1,0),(1,1)$ have $N_\ell = 1$. At $\ell = 8$: all 4 sectors have $N_8 = 1$.
-- **$6\times 6$** (10,045,824 matchings; `tri_6x6.out`): since $4 \nmid 6$, no `2x4` butterfly-only tiling fits, and **all 4 sectors have $N_4 = N_6 = N_8 = 1$** (sector sizes: $2514112$ for $(0,0),(0,1),(1,0)$ and $2503488$ for $(1,1)$).
+### 5.2 Exact enumeration on small triangular tori
 
-*(Exact butterfly-only counts from `verify_theorems.py` account for 100% of all isolated vertices observed on $4\times 4, 4\times 6, 4\times 8$, and $6\times 6$.)*
+The columns are ordered by $(0,0),(0,1),(1,0),(1,1)$. The counts include all simple alternating cycles up to the cutoff whose endpoints lie in the same sector. See `enum_results.txt` for component sizes.
+
+| Torus | Matchings | $N_4=N_6$ by sector | $N_8$ by sector |
+|---|---:|---|---|
+| $4\times4$ | 1,920 | $(1,5,5,5)$ | $(1,1,1,1)$ |
+| $4\times6$ | 59,040 | $(1,1,1,5)$ | $(1,1,1,1)$ |
+| $4\times8$ | 1,826,944 | $(5,9,1,1)$ | $(1,1,1,1)$ |
+| $6\times6$ | 10,045,824 | $(1,1,1,1)$ | $(1,1,1,1)$ |
+
+For example, on $4\times8$ the four translates of $r=0$ lie in $(0,0)$ and the eight from $r=1,2$ lie in $(0,1)$. The non-singleton components there have sizes 520,252 and 389,176, respectively. In all four runs the template counts account for every singleton at 4 and 6.
+
+### 5.3 The remaining equal side at cutoff 8
+
+For even $L\ge4$, only $L=8$ lies between the two equal-side runs in Section 5.2 and Xu's Proposition 3.9. At this size `tri_components.cpp` computes the lozenge components recursively. It also reproduces every cutoff-4 component size in Section 5.2.
+
+**Recurrence.** For the graph induced by any remaining vertex set $G$, store the size of each lozenge component and a representative matching. There is one matching on the empty set. Otherwise choose the least vertex $a$.
+
+1. For each possible partner $b$, make one group for each component on $G\setminus\{a,b\}$ by adjoining $ab$. This accounts for all matchings exactly once. Every lozenge flip avoiding $a$ preserves $ab$ and is a flip in this smaller graph, and conversely.
+2. For each lozenge $abcd$ at $a$ in $G$, consider the components on $G\setminus\{a,b,c,d\}$. For each representative $T$, merge the two groups containing
+   $$
+   T\cup\{ab,cd\}\qquad\text{and}\qquad T\cup\{ad,bc\}.
+   $$
+   One representative suffices. Every path of flips on the remainder lifts with either pair of opposite dimers held fixed. Thus all flips through this lozenge with remainders in the same component join the same two groups. Every flip involving $a$ occurs this way.
+3. Take the transitive closure of these merges and sum sizes. For later lookups store how the groups from step 1 map into these components. To locate a matching, follow its dimer at the least vertex, locate its restriction recursively and apply the stored map.
+
+By induction these are exactly the components. The code uses all unit lozenges, made from two nonparallel bond vectors. Each is stored at its least vertex. On the full torus all such flips preserve parity, and by Section 5.1 all sector-preserving four-cycles are lozenges. Hence we can assign sector labels from the final representatives.
+
+**Result.** The $8\times8$ computation used 14,239,215 distinct vertex subsets including the empty set and counted 1,635,885,514,752 matchings. `tri_components.txt` gives the sizes. The separate recursion in `verify_counts.py` counts matchings by parity at the $0\to1$ cuts without generating flips and gives the same populations.
+
+| Sector | Matchings | Size of non-singleton at 4 | Singletons at 4 | $N_4=N_6$ | $N_8$ |
+|---|---:|---:|---:|---:|---:|
+| $(0,0)$ | 405,625,896,960 | 405,625,896,948 | 12 | 13 | 1 |
+| Each of $(0,1),(1,0),(1,1)$ | 410,086,539,264 | 410,086,539,264 | 0 | 1 | 1 |
+
+The twelve distinct templates of Section 5.1 account for all the singletons. No six-cycle can move them, and for each of them the displayed eight-cycle or its image joins it to a matching with an active lozenge, hence to the unique non-singleton in its sector. This gives the last two columns without computing all longer moves on $8\times8$.
+
+It follows from Sections 5.2–5.3 at $L=4,6,8$ and Proposition 3.9 for even $L\ge10$ that **$N_\ell^\triangle=1$ in every sector for every even $L\ge4$ on $L\times L$ when $\ell\ge8$**. A [separate check of $N_8$ on $8\times8$](tri8_cut.md) adapts Xu's cylinder proof to width eight, using only small filling checks.
+
+**Attribution and scope.** The large-torus classification, the period-four census and the sufficient move set at 8 are Xu's results. [Xu v1, Appendix D.1](https://arxiv.org/pdf/2612.02204v1#page=110) mentions assignment by cut intersections. [Xu v4, Table 4](https://arxiv.org/pdf/2612.02204v4#page=125) gives butterfly flips activating lozenges. [Xu v1, Appendix J.1, Certificate C1](https://arxiv.org/pdf/2612.02204v1#page=145) reports component enumerations on $4\times4,4\times6,6\times6$ and a Kenyon–Rémila connectivity check on $4\times8$. See also [v4, Table 10](https://arxiv.org/pdf/2612.02204v4#page=169) for matching counts. Our overlapping runs are independent checks.
+
+Relative to those statements, we give the explicit sector formulas, a short argument covering **all** six-cycles, the small-size projection of a witness, the $4\times8$ component sizes at 4 and 6, and the $8\times8$ component calculation with a separate connectivity argument. We make no priority claim for the patterns, the butterfly mechanism or the large-size classification.
 
 ---
 
 ## 6. Periodic 3D Cubic Torus $\mathbb{T}_L^3$
 
-### 6.1 Theorem 4A: Area-Law Exponential Lower Bound for $\ell = 4$ (All Even $L \ge 4$)
+### 6.1 Theorem 4A. An area-exponential lower bound for $\ell=4$
 
-**Statement.** On the periodic cubic torus $\mathbb{T}_L^3$, for $\ell = 4$ (elementary square plaquette flips only):
-1. **Exact density-$1/3$ ($6 \mid L$):**
-   $$N_4^{\mathrm{cubic}}(L;\, \mathbf{W}=\mathbf{0}) \ge \binom{L^2/3}{L^2/6} \sim \sqrt{\frac{6}{\pi}}\,\frac{2^{L^2/3}}{L} = \exp\!\left(\frac{\ln 2}{3}L^2 - \ln L + O(1)\right).$$
-   For fixed flux per unit area $(w_x, 0, 0)$ with $|w_x| < \frac13$ (even $W_x = w_x L^2$),
-   $$N_4^{\mathrm{cubic}}(L;\, W_x, 0, 0) \ge \binom{L^2/3}{\frac12(L^2/3 + W_x)} \sim \sqrt{\frac{3}{2\pi p(1-p)}}\,\frac{1}{L}\exp\!\left[\frac{L^2}{3} H_2(p)\right], \qquad p = \frac12 + \frac32 w_x.$$
-2. **Exact density-$1/4$ ($4 \mid L$):**
-   $$N_4^{\mathrm{cubic}}(L;\, \mathbf{W}=\mathbf{0}) \ge \binom{L^2/4}{L^2/8} \sim \sqrt{\frac{8}{\pi}}\,\frac{2^{L^2/4}}{L} = \exp\!\left(\frac{\ln 2}{4}L^2 - \ln L + O(1)\right).$$
-3. **All even $L \ge 4$ (patched density-$1/3$ families):** Using width-4 seams and a $4\times 4$ corner gadget (zero extra $x$-lines), there exist independent sets $S \subset \mathbb{Z}_L^2$ of size $|S| = \frac13 L(L-4)$ for all $L = 6k+4$ ($k\ge 1$) and $|S| = \frac13 L(L-8)$ for all $L = 6k+14$ ($k\ge 0$), yielding $W_y = W_z = 0$ identically, zero 4-cycles for all $2^{|S|}$ independent $x$-line shifts, and $|S_B| = |S_W| = |S|/2$. Combined with (1) and (2) (which cover $L=4,8$ and all $6\mid L$), **every** even $L \ge 4$ satisfies
-   $$N_4^{\mathrm{cubic}}(L;\, \mathbf{W}=\mathbf{0}) \ge \binom{|S|}{|S|/2} = \exp\!\left(\frac{\ln 2}{3}L^2 - O(L)\right),$$
-   and every fixed $(w_x, 0, 0)$ with $|w_x| < \frac13$ (subject to even $W_x = w_x L^2$, since $|S|$ is always even; likewise fixed $W_x/L$) satisfies $N_4^{\mathrm{cubic}}(L; W_x, 0, 0) \ge \exp\!\left[\frac{L^2}{3} H_2(\frac12 + \frac32 w_x) - O(L)\right]$ for all sufficiently large even $L$.
+Write $s=|S|$ for the number of full $x$-lines in a construction below. Each such family gives the **finite-size bound**
+$$
+ N_4^{\rm cubic}(L;W_x,0,0)\ \ge\ \binom{s}{s/2+W_x},
+ \qquad W_x\in\mathbb Z,\quad |W_x|\le s/2.                 \tag{1}
+$$
+All these $s$ are even. Odd values of $W_x$ are allowed. The count is exact *within the constructed family*. We give no matching upper bound for the entire sector.
 
-*(Concrete zero-winding lower bounds: $L=4$: $6$; $L=6$: $924$; $L=8$: $12{,}870$; $L=10$: $184{,}756$; $L=12$: $3.225\times 10^{13}$; $L=14$: $4.012\times 10^7$; $L=16$: $1.833\times 10^{18}$; $L=18$: $2.486\times 10^{31}$.)*
+1. **Density $1/3$ for $6\mid L$.** Here $s=L^2/3$. For $w_x=W_x/L^2$ fixed with $|w_x|<1/6$, along sizes with $W_x$ integral, (1) and Stirling's formula give
+   $$
+   N_4^{\rm cubic}(L;W_x,0,0)\ge\binom{L^2/3}{L^2/6+W_x}
+    \sim \sqrt{\frac{3}{2\pi p(1-p)}}\,\frac{\exp[(L^2/3)H_2(p)]}{L},
+    \qquad p=\frac12+3w_x .
+   $$
+   At zero winding the bound is $\binom{L^2/3}{L^2/6}\sim\sqrt{6/\pi}\,2^{L^2/3}/L$. At either endpoint $|W_x|=L^2/6$ this family gives just one state.
+2. **Density $1/4$ for $4\mid L$.** Here $s=L^2/4$. In particular,
+   $$
+   N_4^{\rm cubic}(L;\mathbf 0)\ge\binom{L^2/4}{L^2/8}
+     \sim\sqrt{8/\pi}\,2^{L^2/4}/L .
+   $$
+3. **Patched families and all even sizes.** The patches below give $s=L(L-4)/3$ for $L=6k+4$, $k\ge1$, and $s=L(L-8)/3$ for $L=6k+14$, $k\ge0$. Thus for $a=4,8$, respectively, the finite-size count in (1) is
+   $$
+   \binom{L(L-a)/3}{L(L-a)/6+W_x},\qquad |W_x|\le L(L-a)/6,
+   \qquad p_L=\frac12+\frac{W_x}{s}
+                =\frac12+\frac{3w_x}{1-a/L}.
+   $$
+   Use item 2 for $L=4,8$ and item 1 for multiples of six. Together these give, on all even sizes $L\ge4$,
+   $$
+   N_4^{\rm cubic}(L;\mathbf 0)\ge\binom{s}{s/2}
+       =\exp\!\left[\frac{\ln 2}{3}L^2-O(L)\right].
+   $$
+   For each fixed $|w_x|<1/6$, all sufficiently large even sizes with integral $W_x=w_x L^2$ meet the finite-size condition. Since $s=L^2/3-O(L)$ and $p_L=p+O(1/L)$ stays away from $0,1$, the log of the binomial is $sH_2(p_L)-\frac12\ln[2\pi s p_L(1-p_L)]+O(1/s)$. In particular
+   $$
+   \ln N_4^{\rm cubic}(L;W_x,0,0)
+       \ge \frac{L^2}{3}H_2\!\left(\frac12+3w_x\right)-O(L).
+   $$
+   For the problem's fixed winding **per length**, $W_x/L=\alpha$ with $W_y=W_z=0$, take integral $W_x=\alpha L$. Then $p_L=1/2+O(1/L)$, so the leading lower bound is again $(\ln 2)L^2/3-O(L)$ for $\ln N_4$.
 
-#### Construction and Proof
+#### Counting lines and flux
 
-Every 4-cycle in a close-packed dimer covering of $\mathbb{T}_L^3$ ($L\ge 4$) consists of two parallel dimers separated by one lattice vector perpendicular to their axis. In all constructions below, $S \subset \mathbb{Z}_L^2$ is an independent set (no two $(y,z)\in S$ at Manhattan distance $1$), and each $(y,z)\in S$ carries a straight 1D line of $x$-dimers `((x+a_{y,z},y,z),(x+a_{y,z}+1,y,z))` ($x$ even) with an independent binary phase $a_{y,z} \in \{0,1\}$. On the complement $\mathbb{Z}_L^2 \setminus S$, even-$x$ slices carry a matching $M_0$ and odd-$x$ slices carry a matching $M_1$ such that $M_0, M_1$ are edge-disjoint and neither contains two parallel adjacent dimers. Thus zero 4-cycles hold for **all** $2^{|S|}$ choices of $\{a_{y,z}\}$: every such covering is an isolated vertex of $\mathcal{G}_4(\mathbb{T}_L^3)$! Moreover, each line contributes $(-1)^{y+z+a_{y,z}}$ to $W_x$, so whenever $|S_B| = |S_W|$, choosing $a_{y,z}$ gives exact $W_x = 0$ in $\binom{|S|}{|S|/2}$ ways.
+An alternating 4-cycle that preserves winding is an elementary plaquette. When $L=4$ there are also straight winding 4-cycles, but flipping one changes the sector. A plaquette is active exactly when two opposite sides are dimers.
 
-- **Case $6 \mid L$:** Set $S = \{(y,z) : y+z \equiv 0 \pmod 3\}$ ($|S| = L^2/3$, independent since shifting $y$ or $z$ by $\pm 1$ changes $y+z$ by $\pm 1$). For $(y,z)$ with $y+z \equiv 1 \pmod 3$, place a $y$-dimer $((x,y,z),(x,y+1,z))$ if $x$ is even ($M_0$) and a $z$-dimer $((x,y,z),(x,y,z+1))$ if $x$ is odd ($M_1$), covering all $y+z \equiv 2 \pmod 3$ sites exactly once. No two $y$-dimers lie at distance $1$ (shifting $x$ hits odd $x$; shifting $z$ changes $y+z$ by $\pm 1$); symmetrically for $z$-dimers. On slice $y = y_0$, $W_y = \frac{L}{2}\sum_{z:\,y_0+z\equiv 1\,(3)} (-1)^{y_0+z} = 0$ because $L/3$ is even and consecutive $z$ alternate parity; similarly $W_z = 0$. Since $|S| = L^2/3$ is even and $6\times 6$ tiles have 6 even and 6 odd sites in $S$, $|S_B|=|S_W|=L^2/6$. *(Has 6-cycles: `c6_x<2 = 72` on $L=6$, `288` on $L=12$.)*
+In the $yz$-plane take an independent set $S\subset\mathbb Z_L^2$ (no nearest neighbors). For each $(y,z)\in S$ put dimers from $(x,y,z)$ to $(x+1,y,z)$ at all $x\equiv a_{y,z}\pmod 2$, with $a_{y,z}\in\{0,1\}$ independent. On the complement, use perfect matchings $M_0,M_1$ of the $yz$-sites at even and odd $x$, respectively. They share no edge, and neither has parallel dimers on opposite sides of a unit square. These conditions exclude active plaquettes within each slice and between slices, for every choice of phases. The complement is balanced between the two $y+z$ parities because it has a perfect matching. Hence $S$ is balanced as well.
 
-- **Case $4 \mid L$ (period $2\times 2\times 4$, from `v[12]`):** For even $z$, let $z_2 = (z/2)\bmod 2$: sites with $y - z_2 \equiv 1 \pmod 2$ are $x$-lines ($|S| = L^2/4$); sites with $y - z_2 \equiv 0 \pmod 2$ carry $z$-dimers to $z + \mathrm{dz}$ where $\mathrm{dz} = -1$ if $x + (y-z_2)/2 + z_2$ is even and $+1$ if odd. For odd $z$, let $z_2 = ((z-1)/2)\bmod 2$: place $y$-dimers $((x,y,z),(x,y+1,z))$ for even $y$ with $x + y/2 + z_2 \equiv 0 \pmod 2$. Shifting any $x$-dimer by $\pm\hat y,\pm\hat z$ hits non-$x$-lines; shifting any $y$-dimer by $\pm\hat x$ flips $x$-parity and by $\pm\hat z$ hits even $z$; shifting any $z$-dimer by $\pm\hat x$ flips $\mathrm{dz}$ (antiparallel) and by $\pm\hat y$ hits an $x$-line. Verified on $L=4, 8, 12$ in `verify_theorems.py`.
+Orient the dimers from black to white as in Section 1. All $L/2$ dimers on a line have sign $\sigma_{y,z}=(-1)^{y+z+a_{y,z}}$ along $x$. Let $n_+,n_-$ count the two signs. The signed flux is independent of the cut, since the slab between consecutive cuts contains as many black as white vertices. A line crosses precisely the $L/2$ cuts $x\to x+1$ of its phase, including the wrap if the phase is odd. Summing over **all $L$ cuts** gives
+$$
+ L W_x=\frac L2\sum_{(y,z)\in S}\sigma_{y,z}
+      =\frac L2(n_+-n_-),\qquad
+ W_x=\frac{n_+-n_-}{2}=n_+-\frac s2 .
+$$
+Each choice of the $s/2+W_x$ positive lines fixes the phases uniquely. All choices are distinct, and the transverse fluxes below are zero independently of the phases. This proves (1) once the backgrounds are checked.
 
-- **Patched cases $L = 6k+4$ ($k\ge 1$, seam list `[L-4]`) and $L = 6k+14$ ($k\ge 0$, seam list `[3, L-4]`):** Replace the periodic mod-3 bulk by bulk bands whose widths are positive multiples of $3$ (phase $0 \to 2$), bridged by width-4 $y$-seams (each tiling blocks of 3 columns) with
-  $$S_s = \{(1,1),(3,1)\}, \quad M_{0,s} = \{((0,0),z),\, ((1,2),z),\, ((2,0),y),\, ((2,1),z)\},$$
-  $$M_{1,s} = \{((0,0),y),\, ((0,1),z),\, ((1,2),y),\, ((2,0),z),\, ((3,2),z)\}$$
-  (plus the forced bulk edge $((3,2),(4,2))$ in $M_0$, where $((a,b),d)$ denotes the unit edge from $(a,b)$ in direction $+d$), transposed $z$-seams ($y\leftrightarrow z, M_0\leftrightarrow M_1$), and the exact $4\times 4$ corner patch (`CM0`, `CM1` in `verify_theorems.py`, with **zero** extra $x$-lines):
-  - `CM0`: `((4,3),(3,3)), ((0,0),(0,1)), ((0,2),(1,2)), ((1,4),(1,3)), ((1,1),(2,1)), ((2,0),(3,0)), ((2,2),(2,3)), ((3,1),(3,2))`.
-  - `CM1`: `((4,1),(3,1)), ((0,0),(1,0)), ((0,2),(0,3)), ((1,1),(1,2)), ((1,3),(2,3)), ((2,0),(2,1)), ((2,2),(3,2)), ((3,4),(3,3))`.
-  (Indices relative to seam origin $(y_s, z_s)$; index $4$ exits to $(y_s+4, \cdot)$ or $(\cdot, z_s+4)$.)
+#### Backgrounds for items 1 and 2
 
-  *Counts and balance:* For $L=6k+4$, $|S| = \frac13(L-4)^2 + 2\cdot\frac23(L-4) = \frac13 L(L-4)$; each seam has $2k$ (even) blocks of 3 columns with alternating parity, so $|S_B|=|S_W|$. For $L=6k+14$, the two bulk bands have widths $3$ and $6k+3$ (both odd multiples of $3$), giving $|S| = \frac13(L-8)^2 + 4\cdot\frac23(L-8) = \frac13 L(L-8)$; the four bulk rectangles contribute $(-1+1+1-1)=0$ to $\sum_S (-1)^{y+z}$, and each seam contributes $\pm(2-2)=0$, so $|S_B|=|S_W|$.
+**Multiples of six.** Set $S=\{(y,z):y+z\equiv0\pmod 3\}$. From each site of residue 1 place an edge in $+y$ for $M_0$ and $+z$ for $M_1$. Each covers all residue-2 sites once. Neighboring parallel edges are excluded by the residue rule and the two slice orientations differ. At a $y$-cut from $y_0$ to $y_0+1$,
+$$
+ W_y=\frac L2\sum_{z:\ y_0+z\equiv1\ (3)}(-1)^{y_0+z}=0,
+$$
+since $L/3$ is even and the signs alternate. The same cancellation gives $W_z=0$.
 
-  *Vanishing $W_y, W_z$:* For any $c_0$, $W_y(c_0+1)-W_y(c_0) = \sum_{x\in\{0,1\}}\sum_{z:\,(c_0+1,z)\notin S}(-1)^{x+c_0+1+z} = 0$ identically (the $x=0$ and $x=1$ terms cancel), so $W_y(c_0)$ is independent of $c_0$. At $c_0 = 0$: for $L=6k+4$, the bulk gives $2k$ alternating terms summing to $0$, and the $z$-seam contributes $(x=0, z=L-2, +1)$ and $(x=1, z=L-4, -1)$, sum $0$; for $L=6k+14$, the two bulk bands give $-1$ and $+1$ (sum $0$), and the two $z$-seams at $z_s=3$ and $z_s=L-4$ give $(-1,+1)$ and $(+1,-1)$ (sum $0$). By $(y\leftrightarrow z, M_0\leftrightarrow M_1)$ symmetry, $W_z(c_0) = -W_y(c_0) = 0$.
+**Multiples of four.** Use the following background (periods $2,4,4$ along $x,y,z$). Write $z=2j$ or $2j+1$ and $t=j\bmod 2$. For even $z=2j$ put sites with $y\not\equiv t\pmod 2$ in $S$. At $y=2h+t$ place a dimer to $z-1$ if $x+h+t$ is even, and to $z+1$ otherwise. For $z=2j+1$ place a $y$-dimer from $2h$ to $2h+1$ exactly when $x+h+t$ is even.
 
-  *Zero 4-cycles:* Every radius-1 local configuration occurring for any $k\ge 1$ ($L=6k+4$) or $k\ge 0$ ($L=6k+14$) already occurs in $L=10$ or $L\in\{14,20\}$ (since all bulk band widths are $\ge 3 > 2$). `verify_theorems.py` verified zero 4-cycles on $2\times L\times L$ for $L=10,16,22,28,14,20,26,32$ and on the full 3D tori $\mathbb{T}_{10}^3$ and $\mathbb{T}_{14}^3$. $\square$
+In the odd layer, the two sites of this pair receive dimers from the even layers below and above exactly when $x+h+t$ is odd. This proves coverage. The lines in $S$ are independent. Nearest neighbors in $y$ of a $z$-dimer's even endpoint are in $S$, and the $y$-dimers occur only in odd layers. Changing $x$ by one reverses the $z$ choice and interchanges the paired and unpaired sites of each odd layer. Thus there is no active plaquette. Cuts with odd lower $y$ have no $y$-dimers. Across $z=0\to1$ the $z$-dimers start at $y=2h$ with $x+h$ odd. Their signed sum vanishes since $h=0,\ldots,L/2-1$ contains equally many even and odd indices. Cut independence gives $W_y=W_z=0$.
 
-*(Comparison of sizes: for $L=4,8,20$, density-$1/4$ gives larger $|S|$ than patched density-$1/3$; for $L=10,14$, patched gives $|S|=20,28$; for $L=16,32$, they tie; for all $L\ge 22$ with $6\mid(L-4)$ and all $L\ge 38$ with $6\mid(L-2)$, patched exceeds $L^2/4$.)*
+#### Patches for item 3
 
----
+On **each** of the two transverse axes mark seams of four consecutive sites, beginning at $L-4$ for $L=6k+4$, or at $3$ and $L-4$ for $L=6k+14$. On every interval between seams start the labels $0,1,2,0,1,2,\ldots$ afresh. The interval lengths are $6k$ in the first case and $3,6k+3$ in the second. At sites with two bulk labels use their sum mod 3 in the rule for item 1, including edges that end in a seam.
 
-### 6.2 Theorem 4B: Exponential-in-$L$ Isolated Vertices for All $\ell \in \{4, 6, 8, 10\}$
+For a seam in $y$ and a triple of bulk sites in $z$, take coordinates $(i,j)$ relative to their lower ends. The following lists specify the line sites and **starting points** of positive unit edges. For example, $(3,2)$ in the $+y$ column emits an edge ending at $(4,2)$ in the next band.
 
-**Statement.** On the periodic cubic torus $\mathbb{T}_L^3$ (even $L \ge 4$), for every $\ell \in \{4, 6, 8, 10\}$:
-1. If $4 \mid L$,
-   $$N_\ell^{\mathrm{cubic}}(L;\, \mathbf{W}=\mathbf{0}) \ge \binom{L/2}{L/4}^2 \sim \frac{4}{\pi L}\,2^L = \exp\!\left(L\ln 2 - \ln L + O(1)\right).$$
-   (For $L \equiv 2\pmod 4$, the same family gives $\binom{L/2}{(L-2)/4}^2$ isolated vertices in each sector $(\pm L/2, \pm L/2, 0)$, where $W_i/L^2 = \pm 1/(2L) \to 0$.)
-2. For fixed flux per unit area $(w_x, w_y, 0)$ with $|w_x|, |w_y| < \frac14$ (subject to parity $2w_i L \equiv L/2 \pmod 2$),
-   $$N_\ell^{\mathrm{cubic}}(L;\, w_x L^2, w_y L^2, 0) \ge \binom{L/2}{k_+}\binom{L/2}{m_+} \sim \frac{1}{\pi L\sqrt{p_x(1-p_x)p_y(1-p_y)}}\exp\!\left[\frac{L}{2}\bigl(H_2(p_x)+H_2(p_y)\bigr)\right],$$
-   with $p_{x,y} = \frac12 + 2w_{x,y}$ and $k_+ = p_x L/2$, $m_+ = p_y L/2$. For fixed $W_i/L = \alpha_i = O(1)$ (and $W_z=0$), the bound remains $\sim \frac{4}{\pi L}\,2^L$.
+| $4\times3$ block | $+y$ | $+z$ |
+|---|---|---|
+| $M_0$ | $(2,0),(3,2)$ | $(0,0),(1,2),(2,1)$ |
+| $M_1$ | $(0,0),(1,2)$ | $(0,1),(2,0),(3,2)$ |
 
-#### Construction and Proof
+Here $S$ contains $(1,1),(3,1)$. Transpose $y,z$ **and** interchange $M_0,M_1$ for a seam in $z$ and a triple in $y$. At an intersection of two seams use the following block, with no lines.
 
-Choose $(\mathbf{c}, \mathbf{d}) \in \{0,1\}^{L/2} \times \{0,1\}^{L/2}$ freely. Fill each layer $z$ with a 2D staggered square-lattice matching:
-- Even layer $z = 2k$: $x$-dimers `((x,y,2k),(x+1,y,2k))` for $x+y \equiv c_k \pmod 2$. Oriented $B\to W$, **every** dimer in layer $2k$ equals $(-1)^{c_k}\hat x$, contributing $(-1)^{c_k} L/2$ to $W_x$.
-- Odd layer $z = 2k+1$: $y$-dimers `((x,y,2k+1),(x,y+1,2k+1))` for $x+y \equiv d_k \pmod 2$. Oriented $B\to W$, **every** dimer in layer $2k+1$ equals $-(-1)^{d_k}\hat y$, contributing $-(-1)^{d_k} L/2$ to $W_y$.
-- There are no $z$-dimers, so $W_z = 0$ identically.
+| $4\times4$ corner | $+y$ | $+z$ |
+|---|---|---|
+| $M_0$ | $(0,2),(1,1),(2,0),(3,3)$ | $(0,0),(1,3),(2,2),(3,1)$ |
+| $M_1$ | $(0,0),(1,3),(2,2),(3,1)$ | $(0,2),(1,1),(2,0),(3,3)$ |
 
-All $2^L$ configurations are distinct (for $L\ge 4$), and choosing $k_+$ entries $c_k=0$ and $m_+$ entries $d_k=1$ yields $\binom{L/2}{k_+}\binom{L/2}{m_+}$ configurations in sector $(W_x, W_y, 0)$ with $W_x = (2k_+ - L/2)L/2$ and $W_y = (2m_+ - L/2)L/2$.
+**Local check for every size.** To distinguish the two kinds of labels write $A_0,A_1,A_2$ for a bulk triple and $U_0,\ldots,U_3$ for a seam. Membership in $S$ and the edges emitted in each slice depend only on the pair of labels at the site. All possible consecutive labels occur in the cyclic word
+$$A_0 A_1 A_2 A_0 A_1 A_2 U_0 U_1 U_2 U_3$$
+of the $L=10$ construction. This includes every seam interface and the bulk-to-bulk join. To check degree, count edges emitted at a site plus edges entering from its two predecessors. To check independence and exclusion of parallel dimers, compare labels at neighboring sites. Disjointness of $M_0,M_1$ uses just the two emissions at one site. Each test therefore needs at most a consecutive pair of labels per axis, and all combinations occur in the Cartesian product of the two length-10 words. The check in `verify_theorems.py` (`build_patched_2layer` and `check_2layer_n4_and_W`) gives degree zero on $S$, one elsewhere in each slice, no adjacent lines, no shared edge and no active plaquette. The independent check in `verify_flux.py` reads the printed tables and verifies all $8^2=64$ pairs of label transitions directly. It compares the resulting edge sets to the coordinate construction at $L=10,14$.
 
-We prove **no homology-0 simple alternating cycle $\gamma$ of length $2m \le 10$ ($m \le 5$) exists** for any $(\mathbf{c}, \mathbf{d})$. Orient all $m$ dimers of $\gamma$ from $B\to W$ and all $m$ empty edges from $W\to B$; because $\gamma$ is homology-0, the sum of all $2m$ unit displacement vectors equals $\mathbf{0}$. Let $n_z$ be the number of empty $z$-steps (since there are no $z$-dimers, every $z$-step is empty). Because $\gamma$ closes in $z$ and $n_z \le m \le 5$, $n_z$ is even and $n_z \in \{0, 2, 4\}$.
+**Count and flux.** With $b$ seams per axis and $D=L-4b$ bulk sites per axis, there are $D^2/3$ bulk lines and $2b\cdot 2D/3$ seam lines, hence $s=LD/3$. Evaluate the $y$-cut $0\to1$ for a single pair $x=0,1$ and multiply by $L/2$. The bulk contributes $(-1)^z$ for each $z$ with label $A_1$ at $x=0$. With one seam these are $2k$ alternating signs. With two seams the first interval contributes $-1$ (at $z=1$) and the second $+1$ (starting at $z=8$ with $2k+1$ terms). Each $z$-seam starting at $u$ contributes crossings at $(x,z)=(0,u+2),(1,u)$, of opposite signs. Thus $W_y=0$. Transposition and slice exchange give $W_z=-W_y=0$. $\square$
 
-- **$n_z = 0$:** $\gamma$ stays in one staggered layer, say even $z = 2k$. All $m$ dimers have the same unit vector $\mathbf{u} = (-1)^{c_k}\hat x$, so the $m$ empty edges must sum to $-m\mathbf{u}$, forcing **every** empty edge to equal $-\mathbf{u}$. This retraces the preceding dimer backwards, impossible in a simple cycle.
-- **$n_z = 2$:** $\gamma$ alternates between two adjacent layers $z, z+1$ (one even, one odd) with $m_z \ge 1$ and $m_{z+1} \ge 1$ dimers ($m_z + m_{z+1} = m$). Because all dimers in $z$ share one unit vector along $\hat x$ (or $\hat y$) and all dimers in $z+1$ share one unit vector along the **orthogonal** axis, $|\Delta x_{\mathrm{dim}}| + |\Delta y_{\mathrm{dim}}| = m_z + m_{z+1} = m$. Only $m - n_z = m - 2 < m$ empty horizontal edges remain, contradiction.
-- **$n_z = 4$ (so $m \in \{4, 5\}$):** The sequence of four $z$-steps in $\{\pm 1\}$ sums to $0$, so up to cyclic shift and reflection $z\mapsto -z$ there are only two possibilities, each decomposing $\gamma$ into $4$ horizontal segments (each containing $\ge 1$ dimer):
-  1. `+-+-` ($z \to z+1 \to z \to z+1 \to z$): again only two adjacent layers of opposite parity, so $|\Delta x_{\mathrm{dim}}| + |\Delta y_{\mathrm{dim}}| = m > m - 4$, contradiction.
-  2. `++--` ($z \to z+1 \to z+2 \to z+1 \to z$): the middle layer $z+1$ is visited twice, so $m_{z+1} \ge 2$. All dimers in $z+1$ share the same unit vector orthogonal to those of $z$ and $z+2$ (say $\pm\hat y$), so $|\Delta y_{\mathrm{dim}}| = m_{z+1} \ge 2$. Only $m - 4 \le 1 < 2$ empty horizontal edges remain, contradiction. $\square$
+#### Direct check of the normalization
 
-*(Check: `verify_theorems.py` exhaustively confirmed zero homology-0 cycles of length $\le 10$ across all 16 local `(c0,d0,c1,d1)` patterns on $L=12$.)*
+The counts below refer only to the displayed families. The last two columns test odd flux and the endpoint of the finite-size range.
 
-#### Sharpness at $\ell = 12$ (and why slab-melting fails!)
+| $L$ | $s$ | $W_x=0$ | $W_x=1$ | $W_x=s/2$ |
+|---:|---:|---:|---:|---:|
+| 4 | 4 | 6 | 4 | 1 |
+| 6 | 12 | 924 | 792 | 1 |
+| 8 | 16 | 12,870 | 11,440 | 1 |
+| 10 | 20 | 184,756 | 167,960 | 1 |
+| 14 | 28 | 40,116,600 | 37,442,160 | 1 |
 
-The proof fails precisely at $m = 6$ ($\ell = 12$): whenever $c_k \neq c_{k+1}$, there exists a homology-0 alternating 12-cycle traversing $z=2k, 2k+1, 2k+2$ with dimer counts `{2k: 2, 2k+1: 2, 2k+2: 2}` (explicitly found on $L=12$ by `verify_theorems.py`: `[(0,0,0),(1,0,0),(1,1,0),(2,1,0),(2,1,1),(2,0,1),(2,0,2),(1,0,2),(1,1,2),(0,1,2),(0,1,1),(0,0,1)]`). Flipping this single 12-cycle on $L=12$ immediately unlocks short homology-0 cycles of lengths **4, 6, and 8** (`{4: 4, 6: 2, 8: 15}` counted from `x=0,1, y=0, z=0..11`). Thus staggered-layer interfaces cannot be treated as frozen under repeated $\ell \ge 12$ moves, and whether $N_\ell^{\mathrm{cubic}}(L;\mathbf{0})$ stays exponential in $L$ for $\ell \ge 12$ remains open.
-
----
-
-## 7. Exact Enumeration Summary (`enum_results.txt` & `tri_6x6.out`)
-
-All runs below were executed with `submission/PC-003630/dimer_enum` (exact MRV matching enumerator with `Key128` edge bitset, open-addressing hash map, per-sector DSU, and fatal `exit(3)` assertion if any flipped matching is missing).
-
-| Lattice | $V, E$ | Total matchings | Sectors | Key $N_\ell$ verification |
-|---|---:|---:|---:|---|
-| Square $4\times 4$ | 16, 32 | 272 | 13 | Matches `2307.08332` ($T(4,4,4)$, the $4\times 4$ square torus with twist $4$: 12 singletons + 5 non-singletons = 17 components); interior `N_4=N_6=N_8=1`, boundary `k=1`: `2x1` |
-| Square $4\times 6$ | 24, 48 | 3,108 | 15 | All 15 sectors have `N_4=N_6=N_8=1` (corners `(-3,0),(0,-2)` are size 1; all other 13 sectors are strictly interior!) |
-| Square $6\times 6$ | 36, 72 | 90,176 | 25 | Interior: `N_4=N_6=N_8=1`; boundary `k=1,2`: `3x1`; corners `k=0,3`: `1` |
-| Honeycomb $3\times 3$ | 18, 27 | 42 | 10 | Interior `(-1,-1)`: `N_6=N_10=1` (21 states); boundary `k=1,2`: `3x1`; corners: `1` |
-| Honeycomb $4\times 4$ | 32, 48 | 417 | 15 | Interior (3 sectors): `N_6=N_10=N_14=1` (124); boundary: `4x1, 6x1`; corners: `1` |
-| Honeycomb $5\times 5$ | 50, 75 | 7,623 | 21 | Interior (6 sectors): `N_6=N_10=N_14=1` (605, 1905); boundary: `5x1, 10x1`; corners: `1` |
-| Honeycomb $6\times 6$ | 72, 108 | 263,640 | 28 | Interior (10 sectors): `N_6=N_10=1` (2736, 20586, 131727); boundary: `6x1, 15x1, 20x1`; corners: `1` |
-| Triangular $4\times 4$ | 16, 48 | 1,920 | 4 | $\ell=4,6$: `(0,0):1`, others `5 (444,4x1)`; $\ell=8$: all `1` |
-| Triangular $4\times 6$ | 24, 72 | 59,040 | 4 | $\ell=4,6$: `(1,1):5 (14028,4x1)`, others `1`; $\ell=8$: all `1` |
-| Triangular $4\times 8$ | 32, 96 | 1,826,944 | 4 | $\ell=4,6$: `(0,0):5 (520252,4x1)`, `(0,1):9 (389176,8x1)`, others `1`; $\ell=8$: all `1` |
-| Triangular $6\times 6$ | 36, 108 | 10,045,824 | 4 | $\ell=4,6,8$: **all 4 sectors `N_comp=1`** (`tri_6x6.out`) |
-| Cubic $3\times 3\times 2$ | 18, 45 | 1,120 | 2 ($\mathbb{Z}_2^3$) | $\ell=4$: `(0,0,0):19 (802,18x1)`, `(1,1,0):14 (2x144,12x1)`; $\ell=6,8$: all `1` *(note: open along $z$ since $L_z=2$ skips wrap duplicate; non-bipartite since $L_x=L_y=3$!)* |
-
-*(Caution on `dimer_enum.cpp` for $L_i = 2$: `if (Lx >= 3 || x == 0)` skips wrap-around duplicate edges, so any axis of length $2$ has **open** boundary conditions — e.g., `cubic 2 4 4` and `cubic 3 3 2` are open along the length-2 axis, not fully periodic tori!)*
-
----
-
-## 8. Open Questions Remaining
-
-1. **Cubic $\mathbb{T}_L^3$, upper bounds on $N_\ell(L)$:** Does $N_4^{\mathrm{cubic}}(L;\mathbf{0})$ grow as $\exp(\Theta(L^2))$ or $\exp(\Theta(L^3))$? (Our Theorem 4A gives $\ge \exp(\frac{\ln 2}{3}L^2 - O(L))$; note the volume is $L^3$.) Similarly, is $N_\ell^{\mathrm{cubic}}(L;\mathbf{0})$ bounded above by $\exp(O(L))$ or $\exp(O(L^2))$ for $\ell \in \{6, 8, 10\}$?
-2. **Cubic $\mathbb{T}_L^3$, $\ell \ge 12$:** Does $N_\ell^{\mathrm{cubic}}(L;\mathbf{0})$ remain exponential in $L$ for $\ell = 12$ (or some larger fixed $\ell$), or collapse to polynomial / $1$ above a finite $\ell_c$?
-3. **Cubic open boxes (`arXiv:2507.22625` `Question qn:localbox`):** Still undecided whether flips + trits ($\ell = 4, 6$) connect all coverings of an open box $[0,L]\times[0,M]\times[0,N]$.
-4. **Triangular torus $T^{\triangle}_{L,L}$:** Prove (or disprove) $N_8^{\triangle}(L) = 1$ for all even $L \ge 4$ in all 4 $\mathbb{Z}_2\times\mathbb{Z}_2$ sectors; determine whether $N_4^{\triangle}(L), N_6^{\triangle}(L)$ remain $O(1)$ (from the 12 butterfly-only states) or grow with $L$.
+In `verify_flux.py` each line contributes one of two measured vectors of signed cut crossings. Starting from the all-zero vector, add both possible contributions for each successive line and combine equal vectors with their multiplicities. All final vectors are constant across cuts. This computes the entire flux histogram without assuming (1). We also build and check every full covering in these families for $L=4,6$ and one full representative for every integer flux in the indicated range for $L=8,10,14$. All 12 positive lines at $L=6$ give $W_x=6$ on every cut. Reversing one gives $W_x=5$.
 
 ---
 
-## 9. Literature Context (Opened Primary Sources Only)
+### 6.2 Theorem 4B. An exponential-in-$L$ lower bound through cutoff 10
 
-- **`arXiv:2206.11528`** — Chandran, Iadecola, Khemani, Moessner, *Annu. Rev. Condens. Matter Phys.* **14**, 443 (2023): states in Sec. 3.2 that no general scaling law for disconnected QDM sectors versus loop length was known. *(Cites Sikora et al., PRB 84, 115129 (2011) and Cépas & Akhmetiev, SciPost Phys. 10, 42 (2021) as secondary references; not independently opened.)*
-- **`arXiv:2303.04817`** — Røising & Zhang, *SciPost Phys. Core* **6**, 054 (2023): proves sufficiency of local ring-exchange moves on open hole-free Archimedean patches (square $\ell=4$, honeycomb $\ell=6$, triangular $L+B$ i.e. lengths $4,8$); Fig. 5 gives the butterfly-only motif extended periodically in our Theorem 3.
-- **`arXiv:2307.08332`** — Liu, Zhang, Zhang, *Components of domino tilings under flips in quadriculated tori* (exact $T(4,4,4)$ count 272 = 12 singletons + 5 non-singletons; $\ge 4+2^{n+1}$ singletons on $T(2n,2n,2n)$). *(Quotes Saldanha, Tomei, Casarin, Romualdo, DCG 14, 207 (1995) as secondary; our Theorem 1 gives a self-contained torus proof.)*
-- **`arXiv:2508.03802`** — Steinegger, Banerjee, Huffman, Rammelmüller, *Phys. Rev. D* **112**, 114512 (2025): proves weak fragmentation with $\exp(\Theta(L))$ sectors in the **maximal-winding** sector $(W_x, W_y, L^2/2)$ of the 3D cubic dimer model at $\ell = 4$.
-- **`arXiv:2507.22625`** — Klivans & Saldanha, *Domino tilings beyond 2D* (survey preprint): defines 3D flip/trit/twist invariants on open boxes, cites Freire–Klivans–Milet–Saldanha *(secondary)*, and states `qn:localbox` as open.
-- **`arXiv:2304.10930`** — Hartarsky, Lichev, Toninelli, *Local dimer dynamics in higher dimensions* (2023; uses $\mathcal{D}_\ell$ for length $\le 2\ell$): proves no isolated vertices at $\ell=6$ in open cubic boxes (`th:counting`), minimum degree $\Omega(n^{d-2})$ at $\ell=10$ in open even-$n$ boxes (`th:degree:size`), and $\ell=6$-ergodicity on open triangular parallelogram boxes (`th:triangular`).
-- **`arXiv:2607.09580`** — Feng, Ren, Yan, *Thermalization in a Height-Conserving Quantum Dimer Model* (July 2026): studies Krylov thermalization in square hQDM with pairwise plaquette flips; does not address $N_\ell(L)$ versus $\ell$.
+For even $L\ge4$ and $\ell\in\{4,6,8,10\}$ take $W_z=0$ and require
+$$
+ k_+=L/4+W_x/L,\qquad m_+=L/4+W_y/L
+$$
+to be integers in $[0,L/2]$. Then
+$$
+ N_\ell^{\rm cubic}(L;W_x,W_y,0)\ge
+     \binom{L/2}{k_+}\binom{L/2}{m_+}.
+$$
+Two normalizations are of interest.
+
+1. For $4\mid L$ the bound at $\mathbf W=\mathbf0$ is $\binom{L/2}{L/4}^2\sim4\cdot 2^L/(\pi L)$. For $L\equiv2\pmod4$ the same family gives $\binom{L/2}{(L-2)/4}^2$ isolated vertices in each sector $(\pm L/2,\pm L/2,0)$. Their area densities tend to zero.
+2. At fixed $|w_x|,|w_y|<1/4$, subject to the integer conditions above, let $p_i=1/2+2w_i$ for $i=x,y$. The product of binomials is asymptotic to
+   $$
+   \frac{\exp\!\left[\frac L2\big(H_2(p_x)+H_2(p_y)\big)\right]}
+        {\pi L\sqrt{p_x(1-p_x)p_y(1-p_y)}} .
+   $$
+   For fixed $W_i/L$ on compatible sizes the product is again asymptotic to $4\cdot 2^L/(\pi L)$.
+
+#### Construction and proof
+
+Choose two binary strings $\mathbf c,\mathbf d$ of length $L/2$. Fill each layer with a staggered matching.
+
+- In layer $z=2j$ put dimers from $(x,y,z)$ to $(x+1,y,z)$ whenever $x+y\equiv c_j\pmod2$. Oriented from black to white, each such dimer points along $(-1)^{c_j}\hat x$. Every $x$-cut crosses $L/2$ of them in this layer.
+- In layer $z=2j+1$ put dimers from $(x,y,z)$ to $(x,y+1,z)$ whenever $x+y\equiv d_j\pmod2$. Each points along $-(-1)^{d_j}\hat y$, with $L/2$ dimers per $y$-cut in that layer.
+
+There are no $z$-dimers. The $2^L$ states are distinct. Choosing $k_+$ entries $c_j=0$ and $m_+$ entries $d_j=1$ gives
+$$
+ W_x=(2k_+-L/2)L/2,\qquad W_y=(2m_+-L/2)L/2 .
+$$
+This is the claimed count of states. The factor $L/2$ per layer counts actual crossings, in agreement with the line normalization in Section 6.1.
+
+Suppose there is a zero-homology alternating simple cycle of length $2m\le10$. Traverse dimers from black to white and empty edges in reverse color order. Its net displacement is zero. The number $n_z$ of vertical steps is even, all of them are empty, and $n_z\le m\le5$.
+
+- If $n_z=0$, all dimers are the same unit vector $\mathbf u$. To cancel them, every empty edge would have to equal $-\mathbf u$, retracing a dimer.
+- If $n_z=2$, the cycle lies in two adjacent layers with orthogonal dimer directions. The horizontal displacement of the dimers has $\ell^1$ norm $m$. Only $m-2$ empty horizontal edges are available.
+- If $n_z=4$, up to cyclic shift and reversal of the vertical coordinate the vertical word is either `+-+-` or `++--`. In the first case the same two-layer argument applies. In the second, the middle layer is visited twice and each visit includes a dimer. Their direction is fixed and perpendicular to both outer layers' dimers. At least two empty horizontal steps are needed to cancel that component, but $m-4\le1$ remain.
+
+This excludes all the required moves. $\square$
+
+#### What happens to this construction at length 12
+
+For $(c_0,d_0,c_1)=(0,0,1)$ an alternating cycle starting along a dimer is
+$$
+\begin{aligned}
+ &(0,0,0),(1,0,0),(1,1,0),(2,1,0),(2,1,1),(2,0,1),\\
+ &(2,0,2),(1,0,2),(1,1,2),(0,1,2),(0,1,1),(0,0,1).
+\end{aligned}
+$$
+It has zero displacement and fits for every even $L\ge4$. Translating by $2j$ in $z$ and reflecting $x$ or $y$ as needed covers every $c_j\ne c_{j+1}$. Reflection of $x$ switches the two $c$ phases while preserving $d$, and reflection of $y$ switches $d$ while preserving $c$. In the $L=12$ example with $\mathbf c=\mathbf d=(0,1,0,1,0,1)$, flipping this cycle creates available moves of lengths 4, 6 and 8, as checked in `verify_theorems.py`. This is a limitation of the family, with no implication that a whole sector becomes connected at 12.
 
 ---
 
-## 10. Reproduce Commands & Primary Files
+## 7. Exact enumerations
+
+The full output of `dimer_enum.cpp` is in `enum_results.txt`, including the four triangular cases tabulated in Section 5.2. The enumerator branches on an unmatched vertex with the fewest available neighbors, trying every possible mate. This visits each matching once. Each matching is stored as an occupied-edge bit set. The cycle search starts at the least vertex of a cycle, takes the matched edge first, then alternates free choices of empty edge with forced dimer steps. It avoids vertex repetitions until closure. This fixes a unique starting point and orientation for each simple alternating cycle. The toggled matching must be in the lookup table or the program stops. A disjoint-set union joins the endpoints only when their winding labels agree.
+
+| Lattice | Vertices | Edges | Matchings | Sectors | Cutoffs checked |
+|---|---:|---:|---:|---:|---|
+| Square $4\times4$ | 16 | 32 | 272 | 13 | 4, 6, 8 |
+| Square $4\times6$ | 24 | 48 | 3,108 | 15 | 4, 6, 8 |
+| Square $6\times6$ | 36 | 72 | 90,176 | 25 | 4, 6, 8 |
+| Honeycomb $3\times3$ | 18 | 27 | 42 | 10 | 6, 10 |
+| Honeycomb $4\times4$ | 32 | 48 | 417 | 15 | 6, 10, 14 |
+| Honeycomb $5\times5$ | 50 | 75 | 7,623 | 21 | 6, 10, 14 |
+| Honeycomb $6\times6$ | 72 | 108 | 263,640 | 28 | 6, 10 |
+| Triangular $4\times4$ | 16 | 48 | 1,920 | 4 | 4, 6, 8 |
+| Triangular $4\times6$ | 24 | 72 | 59,040 | 4 | 4, 6, 8 |
+| Triangular $4\times8$ | 32 | 96 | 1,826,944 | 4 | 4, 6, 8 |
+| Triangular $6\times6$ | 36 | 108 | 10,045,824 | 4 | 4, 6, 8 |
+| Cubic $3\times3\times2$, open in $z$ | 18 | 45 | 1,120 | 2 | 4, 6, 8 |
+
+At all tested cutoffs, the square and honeycomb component counts agree with Sections 3 and 4. For example the $4\times4$ square has 12 singletons and 5 non-singleton components across its 13 sectors. On the $4\times6$ square there are four corner sectors and 11 interior sectors, each connected.
+
+The last run is a separate check of the enumerator. Its cubic graph builder uses a single edge on an axis of length two, making that axis open. The two periodic odd sides make this example non-bipartite. With crossing parities the two sectors have 19 and 14 components at 4 and one each at 6 and 8. This example gives no evidence for the periodic even cubic bounds, which use Section 6's constructions.
+
+## 8. What remains open here
+
+1. **Periodic cubic growth.** At zero winding the plaquette construction gives $\ln N_4\ge(\ln 2)L^2/3-O(L)$. We have no corresponding upper bound that distinguishes area growth of $\ln N_4$ from volume growth or intermediate behavior. For cutoffs 6, 8 and 10 the linear lower bound on $\ln N_\ell$ at zero winding is on $4\mid L$. Matching upper bounds, the zero-winding behavior on $L\equiv2\pmod4$ at these cutoffs, and general prescribed windings are unresolved by this argument.
+2. **Periodic cubic cutoffs from 12 on.** The 12-cycle in Section 6.2 ends the isolation argument for the indicated layers. It gives no global connectivity result and does not determine the growth at larger fixed cutoffs.
+3. **Open boxes.** Our torus constructions leave the separate open-box question about flips and trits in [Klivans and Saldanha, Question 4.3](https://arxiv.org/pdf/2507.22625#page=9) untouched.
+4. **Scope of the triangular result.** The large-$L$ questions about boundedness of $N_4,N_6$ and connectivity at 8 are answered by [Xu v4, Theorem 11.1(a) and Proposition 3.9](https://arxiv.org/pdf/2612.02204v4) with Section 5.1. For even square sides $L\ge4$, Sections 5.2–5.3 cover the remaining sizes for connectivity at 8. We give no general exact count at 4 and 6 for $10\le L<32$. The template lower bounds still apply whenever $4\mid L$. These are limits of the evidence used here, without a claim that each small instance is an open problem in the literature.
+
+## 9. Relation to earlier work
+
+- [Chandran, Iadecola, Khemani and Moessner, arXiv:2206.11528](https://arxiv.org/pdf/2206.11528#page=17) discuss the scaling question for longer dimer moves.
+- [Røising and Zhang, arXiv:2303.04817](https://arxiv.org/pdf/2303.04817#page=8) study local moves on planar Archimedean regions. Figure 5 illustrates the triangular obstruction when the butterfly move is omitted.
+- [Liu, Zhang and Zhang, arXiv:2307.08332, Example 4.4](https://arxiv.org/pdf/2307.08332#page=16) give the $4\times4$ square count for $T(4,4,4)$. Sections 3 and 4 give height arguments for the indicated torus sectors.
+- [Yuanda Xu, arXiv:2612.02204](https://arxiv.org/abs/2612.02204), [v1, Theorem A1(a)](https://arxiv.org/pdf/2612.02204v1#page=5) and [v4, Theorem 11.1(a)](https://arxiv.org/pdf/2612.02204v4#page=46), and Proposition 3.9 in both versions, are the inputs for Section 5. See also v4 Sections 2.1 and 2.3 for the conventions and Appendix D.1 for the period lattices. The separate check in `tri8_cut.md` uses v4 Theorem 3.2, Lemmas 3.5–3.7 and the cutting argument of Appendix A.
+- [Hartarsky, Lichev and Toninelli, arXiv:2304.10930, Theorems 3 and 8](https://arxiv.org/pdf/2304.10930#page=4) give an alternating cycle of length at most six in open three-dimensional boxes and connectivity at cutoff six on open triangular parallelograms. Boundary conditions matter for both comparisons.
+- [Steinegger, Banerjee, Huffman and Rammelmüller, arXiv:2508.03802, Sections II, III A and IV](https://arxiv.org/pdf/2508.03802#page=4) study fragmentation in a large-winding quantum link setting. Their staggered $Q=1$ cubic constraint allows 15 local arrow configurations. The perfect-matching constraint here has six possible dimer directions. We do not identify their maximal-flux sector with $|W_z|=L^2/2$ in Section 1. In the latter case the signed sum $L|W_z|$ equals the total number of dimers $L^3/2$, forcing every dimer to point in the same signed $z$ direction.
+- [Klivans and Saldanha, arXiv:2507.22625](https://arxiv.org/pdf/2507.22625#page=9) discuss flips and trits and the role of refinement. Our cubic graph holds the lattice spacing fixed.
+
+## 10. Reproduction
+
+Run the following in the directory containing this file with Python 3.9 or later (standard library, assertions enabled), Bash and a C++17 compiler supporting `unsigned __int128`. The numerical checks supplement the proofs and do not reprove Xu's theorems.
 
 ```bash
-# Build exact enumerator (C++17, 1 core)
-g++ -O3 -std=c++17 -o submission/PC-003630/dimer_enum submission/PC-003630/dimer_enum.cpp
-
-# Run consolidated verification of all theorems, height rules, butterfly orientations,
-# cubic ell=4 all-even-L bounds, and cubic ell<=10 + ell=12 melting checks (~15s, 1 core)
-python3 submission/PC-003630/verify_theorems.py
-
-# Re-run exact enumerations (fast suite ~10s; triangular 4x8 ~70s; triangular 6x6 ~8m43s)
-./submission/PC-003630/dimer_enum square 6 6 --ells 4,6,8
-./submission/PC-003630/dimer_enum honeycomb 6 6 --ells 6,10
-./submission/PC-003630/dimer_enum triangular 4 4 --ells 4,6,8
-./submission/PC-003630/dimer_enum triangular 4 6 --ells 4,6,8
-./submission/PC-003630/dimer_enum triangular 4 8 --ells 4,6,8
-./submission/PC-003630/dimer_enum triangular 6 6 --ells 4,6,8
+python3 -B verify_theorems.py
+python3 -B verify_flux.py
+python3 -B verify_tri8.py
+python3 -B verify_counts.py
+g++ -O3 -std=c++17 -o tri_components tri_components.cpp
+./tri_components --include-8x8 > components.txt
+diff -u tri_components.txt components.txt
+g++ -O3 -std=c++17 -o dimer_enum dimer_enum.cpp
+bash enumerate.sh > rerun.txt
+diff -u enum_results.txt rerun.txt
 ```
 
-**Primary files in `submission/PC-003630/`:**
-- `solution.md` — this report.
-- `verify_theorems.py` — consolidated verification script (all 5 checks pass cleanly).
-- `dimer_enum.cpp` / `dimer_enum` — exact MRV matching enumerator and per-sector DSU.
-- `enum_results.txt` — saved output of exact runs (square $4\times 4, 4\times 6, 6\times 6$; honeycomb $3\times 3, 4\times 4, 5\times 5, 6\times 6$; triangular $4\times 4, 4\times 6, 6\times 6$; cubic $3\times 3\times 2$ open-$z$).
-- `tri_6x6.out` — raw output of the 8m43s `triangular 6 6 --ells 4,6,8` run.
+- `verify_theorems.py` checks height and period conventions, triangular templates, the seam and corner matchings, and the staggered layers including the 12-cycle example.
+- `verify_flux.py` tests signed cut counts against the binomials in Section 6.1, including the two kinds of patches.
+- `verify_tri8.py` checks all allowed boundary deletions for the two filling steps in `tri8_cut.md`.
+- `verify_counts.py` recomputes sector populations, compares the two component archives and checks the triangular data in `result.json`. Saved output of the four Python checks, in command order, is in `verification.txt`.
+- `tri_components.cpp` implements Section 5.3. Omit `--include-8x8` to reproduce only the four smaller cases. Including $8\times8$ takes several GB of memory.
+- `enumerate.sh` regenerates Section 7 in sequence. The large triangular runs dominate the time. To run just one case use, for example, `./dimer_enum triangular 4 6 --ells 4,6,8`. The enumerator uses at most 128 vertices and 128 edges. No large-torus result relies on enumerating the full flip graph at those sizes.
 
-**Exploratory scratch scripts/binaries in `submission/PC-003630/`** (used during discovery; superseded by `verify_theorems.py`): `probe_counts.py`, `cubic_staggered_check.py`, `probe_cycles_and_small.py`, `analyze_tri_and_cubic.py`, `inspect_tri_and_cubic_families.py`, `check_tri_butterflies_and_cubic_sa.py`, `verify_2d_heights_and_cubic_density.py`, `verify_cubic_third_and_tri.py`, `search_frozen.{cpp,}`, `check_cubic_vol_exp.{cpp,}`, `inspect_cubic_f4.{cpp,}`, `test_xlines.{cpp,}`, `check_cubic_other_f4.{cpp,}`.
+The remaining exploratory programs are retained for continuity. No result requires a stochastic search.

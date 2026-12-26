@@ -3,30 +3,30 @@
 
 Verifies:
   1. Square torus height rules, period identities, and boundary frozenness (<=12).
-  2. Honeycomb torus height rules, period identities, and boundary frozenness (<=12).
-  3. Triangular torus exact 2x4 butterfly-only pattern across all 3 C_3 orientations:
+  2. Honeycomb torus height rules, period identities, and local hexagon flips.
+  3. Triangular torus exact 2x4 butterfly-only pattern across three orientations:
      zero homology-0 cycles <= 6, nonzero length-8 cycles, exact translate counts
      and Z_2 x Z_2 winding sectors matching exact dimer_enum runs.
   4. Cubic torus ell=4 area-law lower bounds for ALL even L >= 4:
      - Exact density-1/3 X-line family (6 | L) on L=6, 12, 18.
      - Patched density-1/3 X-line family (L = 6k+4, k>=1) on L=10, 16, 22, 28.
      - Patched density-1/3 X-line family (L = 6k+14, k>=0) on L=14, 20, 26, 32.
-     - Exact density-1/4 X-line family (4 | L, period 2x2x4) on L=4, 8, 12.
-     Includes exact seam/crossing-edge diagnostics proving Wy=Wz=0 analytically.
+     - Exact density-1/4 X-line family (4 | L, background periods 2x4x4) on L=4, 8, 12.
+     Tests signed cuts at zero and nonzero winding. See also verify_flux.py.
   5. Cubic torus ell=4,6,8,10 stacked staggered layers:
      - Exhaustive check of all 16 local (c0,d0,c1,d1) patterns on L=12 (H1=0 cycles <= 10).
      - Exact winding check for L=4, 6, 8, 10, 12 (W=(0,0,0) for 4|L; (+-L/2,+-L/2,0) for L=2 mod 4).
      - Explicit homology-0 12-cycle on L=12 and unlocking of 4,6,8-cycles upon flipping it.
 
-Usage: python3 submission/PC-003630/verify_theorems.py
+Usage: python3 -B verify_theorems.py (leave assertions enabled)
 """
 import math
 import random
 from collections import Counter
 
 
-def modp(a, m):
-    return a % m
+if not __debug__:
+    raise RuntimeError('These checks require Python assertions. Run without -O.')
 
 
 # ==============================================================================
@@ -98,6 +98,8 @@ def verify_square():
                 assert all(v < 0 for v in nb) == fl_dn
     print(f"  Height checks passed on T_{{6,6}} ({len(tests)} matchings): curl=0, dE=-4Wy, dN=+4Wx, local-max<=>down-flippable.")
 
+    verify_square_sector_examples()
+
     # Boundary T_{8,8}: check ALL k=0..4 (one representative each) have 0 H1=0 cycles <= 12
     L8 = 8
     idx8 = lambda x, y: (x % L8) * L8 + (y % L8)
@@ -114,7 +116,7 @@ def verify_square():
         Wx = sum((1 if y % 2 == 0 else -1) for y in range(L8) if pt[idx8(0, y)] == idx8(1, y))
         Wy = sum((1 if x % 2 == 0 else -1) for x in range(L8) if pt[idx8(x, 0)] == idx8(x, 1))
         assert abs(Wx) + abs(Wy) == L8 // 2 and abs(Wx) == L8 // 2 - k
-        # Check homology-0 cycles <= 12 starting at B sites on x=0, y=0..L8-1 (wait B sites on x=0 are y even; translationally covers all strip types? check all x=0,1!)
+        # Translation by (1,-1) preserves this matching. Check black roots at x=0,1.
         h0 = Counter(); hw = Counter()
         def step(u, v):
             ux, uy = u // L8, u % L8; vx, vy = v // L8, v % L8
@@ -149,11 +151,51 @@ def verify_square():
 
 
 # ==============================================================================
-# 2. HONEYCOMB TORUS
+# Square winding examples
 # ==============================================================================
+def verify_square_sector_examples():
+    """Round the affine function of Section 3.1 using exact integer arithmetic."""
+    count = 0
+    for width, height in ((4,4), (4,6), (6,6), (6,8), (8,8), (8,10)):
+        denom = width*height
+        for wx in range(-height//2, height//2+1):
+            for wy in range(-width//2, width//2+1):
+                if 2*(abs(wx)*width+abs(wy)*height) >= denom:
+                    continue
+                # Reference residues at face (x,y) for a columnar matching.
+                def rounded(x,y):
+                    r = ((0,1),(3,2))[x%2][y%2]
+                    a, b = -4*wy*height, 4*wx*width
+                    target = a*x+b*y + (abs(a)-denom)*((x+y)%2)
+                    return 4*((target-denom*r)//(4*denom)) + r
+
+                covered = set()
+                sx = sy = 0
+                for x in range(width):
+                    for y in range(height):
+                        h = rounded(x,y)
+                        sign = (-1)**(x+y)
+                        east = sign*(rounded(x+1,y)-h)
+                        north = -sign*(rounded(x,y+1)-h)
+                        assert east in (-1,3) and north in (-1,3)
+                        for value,X,Y,dx,dy in ((east,x+1,y,0,1),(north,x,y+1,1,0)):
+                            if value != 3:
+                                continue
+                            u = X%width,Y%height
+                            v = (X+dx)%width,(Y+dy)%height
+                            assert u not in covered and v not in covered
+                            covered.update((u,v))
+                            sx += (-1)**(X+Y)*dx
+                            sy += (-1)**(X+Y)*dy
+                assert len(covered)==denom and (sx,sy)==(width*wx,height*wy)
+                count += 1
+    print(f"  Rounded heights realize all {count} strict-interior examples on six rectangles.")
+
+
+# 2. Honeycomb torus
 def verify_honeycomb():
     print("\n=== 2. HONEYCOMB TORUS ===")
-    for L in (3, 5):
+    for L in range(2, 9):
         iA = lambda x, y: 2 * ((x % L) * L + (y % L))
         iB = lambda x, y: 2 * ((x % L) * L + (y % L)) + 1
 
@@ -164,6 +206,7 @@ def verify_honeycomb():
             for x in range(L):
                 for y in range(L):
                     assert dh0(x, y) + dh2(x + 1, y - 1) + dh1(x, y - 1) == 0
+                    assert dh0(x, y) + dh1(x + 1, y - 1) + dh2(x + 1, y) == 0
             k0 = sum(1 for x in range(L) for y in range(L) if pt[iA(x, y)] == iB(x, y)) // L
             k1 = sum(1 for x in range(L) for y in range(L) if pt[iA(x, y)] == iB(x - 1, y)) // L
             k2 = sum(1 for x in range(L) for y in range(L) if pt[iA(x, y)] == iB(x, y - 1)) // L
@@ -171,8 +214,7 @@ def verify_honeycomb():
             d1 = sum(dh1(0, t) for t in range(L))
             d2 = sum(dh2(-t, 0) for t in range(L))
             assert (d0, d1, d2) == (3 * k0 - L, 3 * k1 - L, 3 * k2 - L), (d0, d1, d2, k0, k1, k2)
-            # Verify local-max <=> down-flippable hexagon (all 3 outgoing type-I steps negative, i.e. all 3 edges empty)
-            # Wait: check hexagon H(x,y) boundary edges are 3 type-I (empty=>-1, dimer=>+2) and 3 type-II (opposite sign!).
+            # Check that a local maximum allows the lowering hexagon flip.
             for x in range(L):
                 for y in range(L):
                     nb = [dh0(x, y), dh1(x, y), dh2(x, y),
@@ -182,36 +224,31 @@ def verify_honeycomb():
                     assert all(v < 0 for v in nb) == fl_dn, f"hc flip mismatch ({tag}) at {(x,y)}: {nb} vs {fl_dn}"
             return (k0, k1, k2), (d0, d1, d2)
 
-        if L == 5:
-            for et in (0, 1, 2):
-                pt = [-1] * (2 * L * L)
+        # The residue construction in Section 4 realizes every integer triple.
+        tested = 0
+        for k1 in range(L+1):
+            for k2 in range(L-k1+1):
+                pt = [-1] * (2*L*L)
                 for x in range(L):
                     for y in range(L):
-                        a = iA(x, y)
-                        b = iB(x, y) if et == 0 else (iB(x - 1, y) if et == 1 else iB(x, y - 1))
-                        pt[a] = b; pt[b] = a
-                ks, ds = check_hc_pt(pt, f"5x5 all-e{et}")
-            print(f"  H_{{5,5}} corners all-e0/e1/e2: curl=0, (d0,d1,d2)=(3k0-L,3k1-L,3k2-L), local-max<=>down-flippable PASSED.")
-        else:
-            # Interior matching (k0,k1,k2) = (1,1,1) on H_{3,3}
-            pt = [-1] * (2 * L * L)
-            for x in range(L):
-                for y in range(L):
-                    t = (2 * x + y) % 3
-                    a = iA(x, y)
-                    b = iB(x, y) if t == 0 else (iB(x - 1, y) if t == 1 else iB(x, y - 1))
-                    pt[a] = b; pt[b] = a
-            ks, ds = check_hc_pt(pt, "3x3 interior (1,1,1)")
-            assert ks == (1, 1, 1) and ds == (0, 0, 0)
-            print(f"  H_{{3,3}} interior k={ks}, d={ds}: curl=0, period, local-max<=>down-flippable PASSED.")
+                        r = (k2*x - k1*y) % L
+                        a = iA(x,y)
+                        b = iB(x-int(k2 <= r < k1+k2), y-int(r < k2))
+                        assert pt[a] == pt[b] == -1
+                        pt[a], pt[b] = b, a
+                ks, ds = check_hc_pt(pt, f"L={L}, k1={k1}, k2={k2}")
+                assert ks == (L-k1-k2,k1,k2)
+                assert ds == tuple(3*k-L for k in ks)
+                tested += 1
+        print(f"  H_{{{L},{L}}}: {tested} triples realized. Curl, periods and hexagon flips checked.")
 
 
 # ==============================================================================
 # 3. TRIANGULAR TORUS (EXACT 2x4 BUTTERFLY-ONLY PATTERN, ALL 3 ORIENTATIONS)
 # ==============================================================================
 def verify_triangular():
-    print("\n=== 3. TRIANGULAR TORUS (2x4 BUTTERFLY, ALL 3 C_3 ORIENTATIONS) ===")
-    # Basis vectors e1=(1,0), e2=(0,1), e3=(-1,1). C_3 rotation R: (x,y) -> (-y, x+y).
+    print("\n=== 3. TRIANGULAR TORUS (2x4 BUTTERFLY, THREE ORIENTATIONS) ===")
+    # Basis vectors e1=(1,0), e2=(0,1), e3=(-1,1). 60 degree rotation R: (x,y) -> (-y, x+y).
     # Verify R(1,0)=(0,1), R(0,1)=(-1,1), R(-1,1)=(-1,0)=-e1.
     def rot(p, r):
         x, y = p
@@ -237,7 +274,7 @@ def verify_triangular():
         # Generate all coset reps in [0, Lx) x [0, Ly)
         idx = lambda x, y: (x % Lx) * Ly + (y % Ly)
         pt = [-1] * (Lx * Ly)
-        # Breadth-first flood of lattice shifts mod (Lx, Ly)
+        # Enumerate the subgroup of shifts mod (Lx, Ly).
         seen = {(0, 0)}
         q = [(0, 0)]
         while q:
@@ -269,6 +306,67 @@ def verify_triangular():
                     if pt[u] == idx(x + dx, y + dy):
                         wx ^= cx; wy ^= cy
         return (wx, wy)
+
+    # Check every alternating walk of 2 or 3 (dimer, empty edge) pairs
+    # in the infinite template. Repeated vertices are allowed here.
+    partner_dir = ((0, 1), (0, -1), (1, -1), (-1, 1))
+    for pairs in (2, 3):
+        trials = returns = 0
+        for q0 in range(4):
+            steps = [(0, 0)]
+            for _ in range(pairs):
+                moved = []
+                for x, y in steps:
+                    dx, dy = partner_dir[(q0 + y - 2 * x) % 4]
+                    for ex, ey in dirs:
+                        if (ex, ey) != (-dx, -dy):
+                            moved.append((x + dx + ex, y + dy + ey))
+                steps = moved
+            trials += len(steps)
+            returns += steps.count((0, 0))
+        assert trials == 4 * 5**pairs and returns == 0
+        print(f"  Plane, length {2*pairs}: {trials} alternating walks, {returns} closed.")
+
+    # Section 5.1 gives a same-sector state with an active lozenge.
+    loop = [(0, 0), (0, 1), (0, 2), (1, 1), (2, 1), (2, 0), (2, -1), (1, 0)]
+    lozenge = [(0, 1), (0, 2), (-1, 3), (-1, 2)]
+
+    def test_witness(Lx, Ly, r, pt):
+        def project(cycle):
+            vertices = []
+            for v, nxt in zip(cycle, cycle[1:] + cycle[:1]):
+                x, y = rot(v, r)
+                a, b = rot(nxt, r)
+                assert (a - x, b - y) in dirs
+                vertices.append((x % Lx) * Ly + y % Ly)
+            assert len(vertices) == len(set(vertices))
+            return vertices
+
+        c = project(loop)
+        new = list(pt)
+        for i, (a, b) in enumerate(zip(c, c[1:] + c[:1])):
+            assert (pt[a] == b) == (i % 2 == 0)
+            if i % 2 == 1:
+                new[a] = b
+                new[b] = a
+        assert tri_winding(Lx, Ly, pt) == tri_winding(Lx, Ly, new)
+        h = project(lozenge)
+        assert new[h[0]] == h[1] and new[h[2]] == h[3]
+        assert pt[h[2]] == h[3] and pt[h[0]] != h[1]
+
+    def verify_crossings(Lx, Ly, r, pt):
+        # Count each actual dimer crossing of each cut, before mod 2.
+        xs, ys = [0] * Lx, [0] * Ly
+        for u, v in enumerate(pt):
+            x, y = divmod(u, Ly)
+            a, b = divmod(v, Ly)
+            assert pt[v] == u and ((a-x) % Lx, (b-y) % Ly) in {
+                (dx % Lx, dy % Ly) for dx, dy in dirs}
+            xs[x] += (a == (x + 1) % Lx)
+            ys[y] += (b == (y + 1) % Ly)
+        cx, cy = ((Ly//4, Lx//2), (Ly//2, Lx//4), (Ly//4, Lx//4))[r]
+        assert set(xs) == {cx} and set(ys) == {cy}, (Lx, Ly, r, xs, ys)
+        assert tri_winding(Lx, Ly, pt) == (cx % 2, cy % 2)
 
     def check_cycles(Lx, Ly, pt, max_len=8):
         idx = lambda x, y: (x % Lx) * Ly + (y % Ly)
@@ -303,30 +401,44 @@ def verify_triangular():
             dfs(p0, 1, d0[0], d0[1], {st, p0})
         return dict(sorted(h0.items())), dict(sorted(hw.items()))
 
-    for Lx, Ly in [(4, 4), (4, 6), (4, 8), (6, 4), (6, 6), (6, 8), (8, 8), (12, 12)]:
+    sizes = [(4, 4), (4, 6), (4, 8), (6, 4), (6, 6), (6, 8), (8, 4),
+             (8, 6), (8, 8), (12, 12), (32, 32), (32, 34), (34, 34),
+             (34, 36), (36, 36), (38, 38)]
+    for Lx, Ly in sizes:
         all_states = set()
         sector_counts = Counter()
         orient_info = []
         for r in (0, 1, 2):
+            fits = (Ly % 4 == 0, Lx % 4 == 0, Ly % 4 == Lx % 4 == 0)[r]
             ostates = set()
             for sx in range(4):
                 for sy in range(4):
                     pt = build_orient(Lx, Ly, r, sx, sy)
+                    assert (pt is not None) == fits
                     if pt is not None:
                         ostates.add(pt)
-            if ostates:
-                sample = next(iter(ostates))
-                h0, hw = check_cycles(Lx, Ly, sample, max_len=8)
-                assert all(k >= 8 for k in h0), f"Short H1=0 cycle on {Lx}x{Ly} r={r}: {h0}"
-                assert h0.get(8, 0) > 0, f"Expected len-8 cycle on {Lx}x{Ly} r={r}: {h0}"
-                # Check all distinct translates have 0 H1=0 <= 6 (by translation invariance, guaranteed!)
-                ws = Counter(tri_winding(Lx, Ly, p) for p in ostates)
-                orient_info.append(f"r={r}:{len(ostates)}@{dict(sorted(ws.items()))}")
-                for p in ostates:
-                    if p not in all_states:
-                        all_states.add(p)
-                        sector_counts[tri_winding(Lx, Ly, p)] += 1
-        print(f"  Tri {Lx}x{Ly}: total_distinct={len(all_states)}, sectors={dict(sorted(sector_counts.items()))} | {', '.join(orient_info)}")
+            if not fits:
+                continue
+            assert len(ostates) == 4 and all_states.isdisjoint(ostates)
+            sample = build_orient(Lx, Ly, r, 0, 0)
+            test_witness(Lx, Ly, r, sample)
+            # The test is on templates only, never the entire large torus graph.
+            if max(Lx, Ly) <= 12:
+                h0, _ = check_cycles(Lx, Ly, sample, max_len=8)
+                assert set(h0) == {8} and h0[8] > 0, (Lx, Ly, r, h0)
+            for pt in ostates:
+                verify_crossings(Lx, Ly, r, pt)
+            ws = Counter(tri_winding(Lx, Ly, pt) for pt in ostates)
+            assert len(ws) == 1
+            orient_info.append(f"r={r}:{len(ostates)}@{next(iter(ws))}")
+            all_states.update(ostates)
+            sector_counts.update(ws)
+        if Lx == Ly:
+            expected = {0: (12, 0, 0, 0), 4: (0, 4, 4, 4)}.get(Lx % 8, (0, 0, 0, 0))
+            actual = tuple(sector_counts[x, y] for x in (0, 1) for y in (0, 1))
+            assert actual == expected, (Lx, actual, expected)
+        print(f"  Tri {Lx}x{Ly}: {len(all_states)} templates, "
+              f"sectors={dict(sorted(sector_counts.items()))}  {', '.join(orient_info)}".rstrip())
 
 
 # ==============================================================================
@@ -344,12 +456,16 @@ CM1 = [((4, 1), (3, 1)), ((0, 0), (1, 0)), ((0, 2), (0, 3)), ((1, 1), (1, 2)),
 
 def check_cubic_n4_and_W(L, pt):
     idx = lambda x, y, z: ((x % L) * L + (y % L)) * L + (z % L)
+    assert len(pt) == L**3
     n4 = 0
     for u in range(L ** 3):
         p = pt[u]
+        assert 0 <= p < len(pt) and pt[p] == u
         if p < u: continue
         ux, uy, uz = u // (L * L), (u // L) % L, u % L
         px, py, pz = p // (L * L), (p // L) % L, p % L
+        delta = tuple((b - a) % L for a, b in ((ux, px), (uy, py), (uz, pz)))
+        assert delta.count(0) == 2 and max(delta) in (1, L-1)
         if (ux + 1) % L == px or (ux - 1) % L == px:
             shifts = ((0, 1, 0), (0, -1, 0), (0, 0, 1), (0, 0, -1))
         elif (uy + 1) % L == py or (uy - 1) % L == py:
@@ -359,7 +475,7 @@ def check_cubic_n4_and_W(L, pt):
         for sx, sy, sz in shifts:
             if pt[idx(ux + sx, uy + sy, uz + sz)] == idx(px + sx, py + sy, pz + sz):
                 n4 += 1
-    assert n4 == 0, f"L={L}: found {n4 // 2} 4-cycles!"
+    assert n4 == 0, f"L={L}: found {n4 // 2} active plaquettes"
     Wxs, Wys, Wzs = set(), set(), set()
     for c0 in range(L):
         wx = wy = wz = 0
@@ -373,14 +489,14 @@ def check_cubic_n4_and_W(L, pt):
 
 
 def check_2layer_n4_and_W(L, S_all, m0_edges, m1_edges):
-    """Fast exact check on 2 x L x L (periodic x mod 2, y mod L, z mod L).
-    Since S_all is independent in T_L^2 and all x-lines shift purely in x,
-    zero 4-cycles on 2xLxL + Wy=Wz=0 + |S_B|=|S_W| implies zero 4-cycles and
-    exact W=(0,0,0) for ALL balanced phase choices on T_L^3!"""
+    """Check the complement on the two slice types and the independent line sites.
+    The two slices describe the period in x, not a separate length-2 torus.
+    """
     idx2 = lambda x, y, z: ((x % 2) * L + (y % L)) * L + (z % L)
     pt2 = [-1] * (2 * L * L)
     for x, edges in ((0, m0_edges), (1, m1_edges)):
         for (y1, z1), (y2, z2) in edges:
+            assert ((y2-y1) % L, (z2-z1) % L) in ((1, 0), (0, 1), (L-1, 0), (0, L-1))
             u, v = idx2(x, y1, z1), idx2(x, y2, z2)
             assert pt2[u] == -1 and pt2[v] == -1, f"L={L}: collision at x={x} {(y1,z1)}-{(y2,z2)}"
             pt2[u] = v; pt2[v] = u
@@ -403,12 +519,13 @@ def check_2layer_n4_and_W(L, S_all, m0_edges, m1_edges):
     b = sum(1 for y, z in S_all if (y + z) % 2 == 0)
     w = len(S_all) - b
     assert wys == {0} and wzs == {0} and b == w, (L, wys, wzs, b, w)
-    # Return crossing edges at y=0->1 and z=0->1 for analytic transparency
+    # Return crossings at y=0->1 as a diagnostic.
     y0_cross = [(x, z, 1 if (x + z) % 2 == 0 else -1) for x in (0, 1) for z in range(L) if pt2[idx2(x, 0, z)] == idx2(x, 1, z)]
     return len(S_all), b, w, y0_cross
 
 
 def build_third_full(L, a_dict):
+    assert L % 6 == 0
     idx = lambda x, y, z: ((x % L) * L + (y % L)) * L + (z % L)
     pt = [-1] * (L ** 3)
     for y in range(L):
@@ -525,81 +642,86 @@ def build_quarter_full(L, a_dict):
     return pt
 
 
+def build_patched_full(L, S, m0, m1, phases):
+    """Lift the two transverse matchings to L slices and add the chosen lines."""
+    pt = [-1] * L**3
+
+    def put(u, v):
+        assert pt[u] == pt[v] == -1 and u != v
+        pt[u], pt[v] = v, u
+
+    for x in range(L):
+        left = x * L * L
+        for (y, z), (yy, zz) in (m1 if x % 2 else m0):
+            put(left + y * L + z, left + yy * L + zz)
+        for y, z in S:
+            if x % 2 == phases[y, z]:
+                put(left + y * L + z, ((x + 1) % L) * L * L + y * L + z)
+    assert -1 not in pt
+    return pt
+
+
+def line_family(L, kind):
+    """Return the sorted set of line sites and a full matching constructor."""
+    if kind == "third":
+        assert L % 6 == 0
+        keys = [(y, z) for y in range(L) for z in range(L) if (y+z) % 3 == 0]
+        assert len(keys) == L**2 // 3
+        return keys, lambda phases: build_third_full(L, phases)
+    if kind == "quarter":
+        assert L % 4 == 0
+        keys = [(y, z) for y in range(L) for z in range(0, L, 2)
+                if (y - z//2) % 2 == 1]
+        assert len(keys) == L**2 // 4
+        return keys, lambda phases: build_quarter_full(L, phases)
+    if kind == "one seam":
+        assert L >= 10 and L % 6 == 4
+        seams = [L-4]
+    else:
+        assert kind == "two seams" and L >= 14 and L % 6 == 2
+        seams = [3, L-4]
+    S, m0, m1 = build_patched_2layer(L, seams)
+    count, _, _, _ = check_2layer_n4_and_W(L, S, m0, m1)
+    assert count == L * (L-4*len(seams)) // 3
+    return sorted(S), lambda phases: build_patched_full(L, S, m0, m1, phases)
+
+
+def line_prediction(phases):
+    """Predict the flux via line orientations. Compare with actual cuts separately."""
+    n_plus = sum((y + z + a) % 2 == 0 for (y, z), a in phases.items())
+    n_minus = len(phases) - n_plus
+    assert (n_plus - n_minus) % 2 == 0
+    return (n_plus - n_minus) // 2
+
+
+def phases_for_flux(keys, wx):
+    assert len(keys) % 2 == 0 and abs(wx) <= len(keys)//2
+    positive = len(keys)//2 + wx
+    return {(y, z): (y + z + int(i >= positive)) % 2
+            for i, (y, z) in enumerate(keys)}
+
+
 def verify_cubic_ell4():
-    print("\n=== 4A. CUBIC TORUS ell=4 AREA-LAW BOUNDS (ALL EVEN L >= 4) ===")
+    print("\n=== 4A. CUBIC TORUS, NO ACTIVE PLAQUETTES AND SIGNED CUT FLUXES ===")
     rng = random.Random(2026)
-    # 6 | L
-    for L in (6, 12, 18):
-        keys = [(y, z) for y in range(L) for z in range(L) if (y + z) % 3 == 0]
-        assert len(keys) == L * L // 3
-        a_bal = {k: (0 if ((-1) ** (k[0] + k[1]) == (1 if i % 2 == 0 else -1)) else 1) for i, k in enumerate(keys)}
-        pt = build_third_full(L, a_bal)
-        wx, wy, wz = check_cubic_n4_and_W(L, pt)
-        assert wx == wy == wz == {0}
-        if L <= 12:
-            ptr = build_third_full(L, {k: rng.randint(0, 1) for k in keys})
-            _, wyr, wzr = check_cubic_n4_and_W(L, ptr)
-            assert wyr == wzr == {0}
-        print(f"  [6|L]   L={L:2d}: |S|={len(keys):3d} (L^2/3), n4=0, W=({{0}},{{0}},{{0}}), binom={math.comb(len(keys), len(keys)//2):.3e}")
-
-    # L = 6k + 4 (1 seam at [L-4])
-    for L in (10, 16, 22, 28):
-        S_all, m0, m1 = build_patched_2layer(L, [L - 4])
-        nS, b, w, y0c = check_2layer_n4_and_W(L, S_all, m0, m1)
-        assert nS == L * (L - 4) // 3
-        if L == 10:
-            # Verify full 3D T_10^3 balanced + 2 random phases
-            keys = sorted(S_all)
-            idx = lambda x, y, z: ((x % L) * L + (y % L)) * L + (z % L)
-            for tag, ad in [("balanced", {k: (0 if ((-1) ** (k[0] + k[1]) == (1 if i % 2 == 0 else -1)) else 1) for i, k in enumerate(keys)}),
-                            ("rand1", {k: rng.randint(0, 1) for k in keys})]:
-                pt = [-1] * (L ** 3)
-                for y, z in keys:
-                    ph = ad[(y, z)]
-                    for x in range(0, L, 2):
-                        u, v = idx(x + ph, y, z), idx(x + ph + 1, y, z); pt[u] = v; pt[v] = u
-                for x in range(L):
-                    for (y1, z1), (y2, z2) in (m0 if x % 2 == 0 else m1):
-                        u, v = idx(x, y1, z1), idx(x, y2, z2); pt[u] = v; pt[v] = u
-                wx, wy, wz = check_cubic_n4_and_W(L, pt)
-                assert wy == wz == {0} and (tag != "balanced" or wx == {0})
-            print(f"    Full 3D T_10^3 verified (balanced W=0 & random phase n4=0, Wy=Wz=0); y=0->1 seam edges: {[e for e in y0c if e[1] >= 6]}")
-        print(f"  [6k+4]  L={L:2d}: |S|={nS:3d} (L(L-4)/3), b=w={b}, n4=0, Wy=Wz={{0}}, binom={math.comb(nS, nS//2):.3e}")
-
-    # L = 6k + 14 (2 seams at [3, L-4])
-    for L in (14, 20, 26, 32):
-        S_all, m0, m1 = build_patched_2layer(L, [3, L - 4])
-        nS, b, w, y0c = check_2layer_n4_and_W(L, S_all, m0, m1)
-        assert nS == L * (L - 8) // 3
-        if L == 14:
-            keys = sorted(S_all)
-            idx = lambda x, y, z: ((x % L) * L + (y % L)) * L + (z % L)
-            ad = {k: (0 if ((-1) ** (k[0] + k[1]) == (1 if i % 2 == 0 else -1)) else 1) for i, k in enumerate(keys)}
-            pt = [-1] * (L ** 3)
-            for y, z in keys:
-                ph = ad[(y, z)]
-                for x in range(0, L, 2):
-                    u, v = idx(x + ph, y, z), idx(x + ph + 1, y, z); pt[u] = v; pt[v] = u
-            for x in range(L):
-                for (y1, z1), (y2, z2) in (m0 if x % 2 == 0 else m1):
-                    u, v = idx(x, y1, z1), idx(x, y2, z2); pt[u] = v; pt[v] = u
-            wx, wy, wz = check_cubic_n4_and_W(L, pt)
-            assert wx == wy == wz == {0}
-            print(f"    Full 3D T_14^3 verified (balanced W=0, n4=0); y=0->1 seam edges: {[e for e in y0c if (3 <= e[1] <= 6 or e[1] >= 10)]}")
-        print(f"  [6k+14] L={L:2d}: |S|={nS:3d} (L(L-8)/3), b=w={b}, n4=0, Wy=Wz={{0}}, binom={math.comb(nS, nS//2):.3e}")
-
-    # 4 | L (period 2x2x4, density 1/4)
-    for L in (4, 8, 12):
-        keys = [(y, z) for z in range(0, L, 2) for y in range(L) if (y - (z // 2) % 2) % 2 == 1]
-        assert len(keys) == L * L // 4
-        a_bal = {k: (0 if ((-1) ** (k[0] + k[1]) == (1 if i % 2 == 0 else -1)) else 1) for i, k in enumerate(keys)}
-        pt = build_quarter_full(L, a_bal)
-        wx, wy, wz = check_cubic_n4_and_W(L, pt)
-        assert wx == wy == wz == {0}
-        ptr = build_quarter_full(L, {k: rng.randint(0, 1) for k in keys})
-        _, wyr, wzr = check_cubic_n4_and_W(L, ptr)
-        assert wyr == wzr == {0}
-        print(f"  [4|L]   L={L:2d}: |S|={len(keys):3d} (L^2/4), n4=0, W=({{0}},{{0}},{{0}}), binom={math.comb(len(keys), len(keys)//2):.3e}")
+    groups = [("third", (6, 12, 18)), ("one seam", (10, 16, 22, 28)),
+              ("two seams", (14, 20, 26, 32)), ("quarter", (4, 8, 12))]
+    for kind, sizes in groups:
+        for L in sizes:
+            keys, build = line_family(L, kind)
+            s = len(keys)
+            assert sum((-1)**(y+z) for y, z in keys) == 0
+            # Measure every cut in all directions on the full periodic graph.
+            for target in (0, 1, -1, s//2, -s//2):
+                phases = phases_for_flux(keys, target)
+                assert line_prediction(phases) == target
+                assert check_cubic_n4_and_W(L, build(phases)) == ({target}, {0}, {0})
+            phases = {k: rng.randrange(2) for k in keys}
+            measured = check_cubic_n4_and_W(L, build(phases))
+            assert measured == ({line_prediction(phases)}, {0}, {0})
+            print(f"  {kind:9} L={L:2d}, s={s:3d}, Wx=0,+/-1,+/-{s//2}, "
+                  f"random Wx={line_prediction(phases):3d}, Wy=Wz=0, "
+                  f"count at zero={math.comb(s, s//2)}")
 
 
 # ==============================================================================
@@ -698,11 +820,17 @@ def verify_cubic_staggered():
     c12 = ex[0]
     coords = [(u // 144, (u // 12) % 12, u % 12) for u in c12]
     z_cnt = Counter(coords[i][2] for i in range(0, 12, 2))
+    assert z_cnt == {0:2, 1:2, 2:2}
+    assert coords == [(0,0,0), (1,0,0), (1,1,0), (2,1,0), (2,1,1), (2,0,1),
+                      (2,0,2), (1,0,2), (1,1,2), (0,1,2), (0,1,1), (0,0,1)]
+    assert len(set(c12)) == 12 and all(pt12[c12[i]] == c12[i+1] for i in range(0,12,2))
     pt12_new = pt12[:]
     for i in range(0, 12, 2):
         a, b = c12[i + 1], c12[(i + 2) % 12]
         pt12_new[a] = b; pt12_new[b] = a
+    assert all(u != v and pt12_new[v] == u for u,v in enumerate(pt12_new))
     h0_after, _ = find_h0_cycles(12, pt12_new, 8, z_end=12)
+    assert set(h0_after) == {4,6,8}
     print(f"  L=12 12-cycle dimer layer counts={dict(sorted(z_cnt.items()))}; coords={coords}")
     print(f"  After flipping one 12-cycle on L=12: H1=0 cycles<=8 (z_start=0..11, x=0,1, y=0) = {h0_after}")
 

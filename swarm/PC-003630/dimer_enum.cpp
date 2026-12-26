@@ -46,7 +46,6 @@ Lattice build_square(int Lx, int Ly) {
             L.color[idx(x, y)] = (x + y) & 1;
     auto add_edge = [&](int u, int v, int wx, int wy) {
         if (u > v) { std::swap(u, v); wx = -wx; wy = -wy; }
-        // Avoid duplicate edges on L=2
         int eid = (int)L.edges.size();
         L.edges.push_back({u, v});
         L.adj[u].push_back(v); L.adj_eid[u].push_back(eid); L.edge_wind[u].push_back({wx, wy, 0});
@@ -136,7 +135,7 @@ Lattice build_cubic(int Lx, int Ly, int Lz) {
         for (int y = 0; y < Ly; y++)
             for (int z = 0; z < Lz; z++) {
                 int u = idx(x, y, z);
-                // Note: if L==2, skip duplicate wrap? NO, on 2x2x2 torus each direction wraps back, keep simple by checking!
+                // An axis of length 2 is open (one edge, no duplicate wrap).
                 if (Lx >= 3 || x == 0) add_e(u, idx(x+1, y, z), (x == Lx-1 ? 1 : 0), 0, 0);
                 if (Ly >= 3 || y == 0) add_e(u, idx(x, y+1, z), 0, (y == Ly-1 ? 1 : 0), 0);
                 if (Lz >= 3 || z == 0) add_e(u, idx(x, y, z+1), 0, 0, (z == Lz-1 ? 1 : 0));
@@ -173,8 +172,7 @@ std::array<int, 3> compute_winding(const Lattice& L, const int* partner) {
     return w;
 }
 
-// Compact key for a matching: sorted packed uint64_t array of edge ids? Even smaller:
-// Store edge-id bitset in 2 uint64_t (supports E <= 128; Tri 6x6 has E=108, Hc 6x6 has E=108, Sq 6x6 has E=72, Cubic 4x4x2 has E=96!).
+// Two words store the occupied-edge bit set for graphs with at most 128 edges.
 struct Key128 {
     uint64_t lo = 0, hi = 0;
     bool operator==(const Key128& o) const { return lo == o.lo && hi == o.hi; }
@@ -284,26 +282,23 @@ void decode_key(const Lattice& L, const Key128& k, int* partner, int* peid) {
     }
 }
 
-// Find all simple alternating cycles of length <= max_len starting at start with dimer (start->p0)
-// and unite cur_id with flipped neighbor in DSU (if in same winding sector — enforced by FlatMap or check!).
+// Start at the least vertex of a simple cycle and take its dimer first.
+// This selects one traversal on both bipartite and non-bipartite graphs.
+// Compare actual endpoint sectors, including for wrapping cycles on small tori.
 void unite_alt_cycles(const Lattice& L, int32_t cur_id, const Key128& cur_key,
                       const int* partner, const int* peid, int max_len,
                       const FlatMap& fm, const std::vector<std::array<int,3>>& winds,
-                      DSU& dsu, bool require_same_wind) {
-    bool nonbip = (L.type == "triangular") ||
-                  (L.type == "cubic" && ((L.Lx & 1) || (L.Ly & 1) || (L.Lz & 1)));
-    int path_e[32];
+                      DSU& dsu) {
+    int path_e[128];   // path is simple and V <= 128
     u128 vis = 0;
 
-    auto dfs = [&](auto&& self, int start, int cur, int depth, int w0, int w1, int w2) -> void {
+    auto dfs = [&](auto&& self, int start, int cur, int depth) -> void {
         const auto& nb = L.adj[cur];
         const auto& ne = L.adj_eid[cur];
-        const auto& nw = L.edge_wind[cur];
         for (size_t i = 0; i < nb.size(); i++) {
             int nxt = nb[i];
             if (nxt == partner[cur]) continue;
             int eid = ne[i];
-            int nw0 = w0 + nw[i][0], nw1 = w1 + nw[i][1], nw2 = w2 + nw[i][2];
             if (nxt == start) {
                 if (depth >= 3) {
                     Key128 nk = cur_key;
@@ -314,7 +309,7 @@ void unite_alt_cycles(const Lattice& L, int32_t cur_id, const Key128& cur_key,
                         std::cerr << "BUG: flipped matching not found! depth=" << depth << "\n";
                         std::exit(3);
                     }
-                    if (!require_same_wind || winds[j] == winds[cur_id]) {
+                    if (winds[j] == winds[cur_id]) {
                         dsu.unite(cur_id, j);
                     }
                 }
@@ -323,25 +318,12 @@ void unite_alt_cycles(const Lattice& L, int32_t cur_id, const Key128& cur_key,
             if (depth + 3 <= max_len && !((vis >> nxt) & 1)) {
                 int pn = partner[nxt];
                 if (!((vis >> pn) & 1)) {
-                    if (!nonbip) {
-                        if (pn < start) continue;
-                    } else {
-                        if (nxt < start || pn < start) continue;
-                    }
+                    if (nxt < start || pn < start) continue;
                     int de = peid[nxt];
-                    int dw0 = 0, dw1 = 0, dw2 = 0;
-                    for (size_t q = 0; q < L.adj[nxt].size(); q++) {
-                        if (L.adj[nxt][q] == pn) {
-                            dw0 = L.edge_wind[nxt][q][0];
-                            dw1 = L.edge_wind[nxt][q][1];
-                            dw2 = L.edge_wind[nxt][q][2];
-                            break;
-                        }
-                    }
                     path_e[depth] = eid;
                     path_e[depth + 1] = de;
                     vis |= (u128(1) << nxt) | (u128(1) << pn);
-                    self(self, start, pn, depth + 2, nw0 + dw0, nw1 + dw1, nw2 + dw2);
+                    self(self, start, pn, depth + 2);
                     vis ^= (u128(1) << nxt) | (u128(1) << pn);
                 }
             }
@@ -349,22 +331,11 @@ void unite_alt_cycles(const Lattice& L, int32_t cur_id, const Key128& cur_key,
     };
 
     for (int start = 0; start < L.V; start++) {
-        if (!nonbip && L.color[start] != 0) continue;
         int p0 = partner[start];
-        if (nonbip && p0 < start) continue;
-        int de0 = peid[start];
-        int dw0 = 0, dw1 = 0, dw2 = 0;
-        for (size_t q = 0; q < L.adj[start].size(); q++) {
-            if (L.adj[start][q] == p0) {
-                dw0 = L.edge_wind[start][q][0];
-                dw1 = L.edge_wind[start][q][1];
-                dw2 = L.edge_wind[start][q][2];
-                break;
-            }
-        }
-        path_e[0] = de0;
+        if (p0 < start) continue;
+        path_e[0] = peid[start];
         vis = (u128(1) << start) | (u128(1) << p0);
-        dfs(dfs, start, p0, 1, dw0, dw1, dw2);
+        dfs(dfs, start, p0, 1);
     }
 }
 
@@ -376,15 +347,24 @@ int main(int argc, char** argv) {
     std::string type = argv[1];
     int Lx = std::stoi(argv[2]), Ly = std::stoi(argv[3]), Lz = 1;
     int argi = 4;
-    if (type == "cubic") { Lz = std::stoi(argv[4]); argi = 5; }
+    if (type == "cubic") {
+        if (argc < 5) { std::cerr << "Need Lz for cubic.\n"; return 1; }
+        Lz = std::stoi(argv[4]); argi = 5;
+    }
+    if (Lx < 2 || Ly < 2 || (type == "cubic" && Lz < 2)
+        || (type == "square" && (Lx < 4 || Ly < 4 || (Lx & 1) || (Ly & 1)))
+        || (type == "triangular" && (Lx < 3 || Ly < 3))) {
+        std::cerr << "Unsupported dimensions for this lattice.\n";
+        return 1;
+    }
     bool count_only = false;
     uint64_t limit = 0;
     std::vector<int> ells = {4, 6, 8, 10};
     while (argi < argc) {
         std::string a = argv[argi++];
         if (a == "--count") count_only = true;
-        else if (a == "--limit") limit = std::stoull(argv[argi++]);
-        else if (a == "--ells") {
+        else if (a == "--limit" && argi < argc) limit = std::stoull(argv[argi++]);
+        else if (a == "--ells" && argi < argc) {
             ells.clear();
             std::string s = argv[argi++];
             size_t pos = 0;
@@ -394,6 +374,15 @@ int main(int argc, char** argv) {
                 if (comma == std::string::npos) break;
                 pos = comma + 1;
             }
+        } else {
+            std::cerr << "Unknown or incomplete option: " << a << "\n";
+            return 1;
+        }
+    }
+    for (int ell : ells) {
+        if (ell < 4 || (ell & 1)) {
+            std::cerr << "Use even cutoffs >= 4.\n";
+            return 1;
         }
     }
     Lattice L;
@@ -437,7 +426,7 @@ int main(int argc, char** argv) {
         DSU dsu((int32_t)matchings.size());
         for (int32_t i = 0; i < (int32_t)matchings.size(); i++) {
             decode_key(L, matchings[i], partner, peid);
-            unite_alt_cycles(L, i, matchings[i], partner, peid, ell, fm, winds, dsu, true);
+            unite_alt_cycles(L, i, matchings[i], partner, peid, ell, fm, winds, dsu);
         }
         std::cout << "\n=== ell = " << ell << " ===\n";
         for (const auto& [w, ids] : by_wind) {

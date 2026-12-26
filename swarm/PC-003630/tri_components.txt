@@ -1,0 +1,25 @@
+4x4 matchings=1920 subgraphs=988
+  00 N4=1 sizes=576
+  01 N4=5 sizes=444,1,1,1,1
+  10 N4=5 sizes=444,1,1,1,1
+  11 N4=5 sizes=444,1,1,1,1
+4x6 matchings=59040 subgraphs=3737
+  00 N4=1 sizes=16720
+  01 N4=1 sizes=12592
+  10 N4=1 sizes=15696
+  11 N4=5 sizes=14028,1,1,1,1
+4x8 matchings=1826944 subgraphs=6665
+  00 N4=5 sizes=520252,1,1,1,1
+  01 N4=9 sizes=389176,1,1,1,1,1,1,1,1
+  10 N4=1 sizes=512064
+  11 N4=1 sizes=405440
+6x6 matchings=10045824 subgraphs=166765
+  00 N4=1 sizes=2514112
+  01 N4=1 sizes=2514112
+  10 N4=1 sizes=2514112
+  11 N4=1 sizes=2503488
+8x8 matchings=1635885514752 subgraphs=14239215
+  00 N4=13 sizes=405625896948,1,1,1,1,1,1,1,1,1,1,1,1
+  01 N4=1 sizes=410086539264
+  10 N4=1 sizes=410086539264
+  11 N4=1 sizes=410086539264

@@ -477,7 +477,30 @@ Winding sectors: 2
   W=(0,0,0)  states=820  N_comp=1  sizes=820
   W=(1,1,0)  states=300  N_comp=1  sizes=300
 
->>> ./dimer_enum triangular 6 6 --ells 4,6,8  (saved from tri_6x6.out)
+>>> ./dimer_enum triangular 4 8 --ells 4,6,8
+# triangular 4x8 V=32 E=96
+Total matchings: 1826944
+Winding sectors: 4
+
+=== ell = 4 ===
+  W=(0,0)  states=520256  N_comp=5  sizes=520252,4x1
+  W=(0,1)  states=389184  N_comp=9  sizes=389176,8x1
+  W=(1,0)  states=512064  N_comp=1  sizes=512064
+  W=(1,1)  states=405440  N_comp=1  sizes=405440
+
+=== ell = 6 ===
+  W=(0,0)  states=520256  N_comp=5  sizes=520252,4x1
+  W=(0,1)  states=389184  N_comp=9  sizes=389176,8x1
+  W=(1,0)  states=512064  N_comp=1  sizes=512064
+  W=(1,1)  states=405440  N_comp=1  sizes=405440
+
+=== ell = 8 ===
+  W=(0,0)  states=520256  N_comp=1  sizes=520256
+  W=(0,1)  states=389184  N_comp=1  sizes=389184
+  W=(1,0)  states=512064  N_comp=1  sizes=512064
+  W=(1,1)  states=405440  N_comp=1  sizes=405440
+
+>>> ./dimer_enum triangular 6 6 --ells 4,6,8
 # triangular 6x6 V=36 E=108
 Total matchings: 10045824
 Winding sectors: 4
@@ -499,3 +522,4 @@ Winding sectors: 4
   W=(0,1)  states=2514112  N_comp=1  sizes=2514112
   W=(1,0)  states=2514112  N_comp=1  sizes=2514112
   W=(1,1)  states=2503488  N_comp=1  sizes=2503488
+
