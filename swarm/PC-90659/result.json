@@ -1,0 +1,5 @@
+{
+  "verdict": "proved",
+  "statement": "For neutral spin-balanced Dirichlet Coulomb jellium after the thermodynamic limit, |e_c(r_s) - A ln r_s - C - lambda_1 r_s ln r_s| <= K r_s for all sufficiently small r_s > 0 with the exact constants of the question, and for any limiting spin fraction the thermodynamic limit exists and its energy relative to the corresponding sea obeys (W2) with a uniform O(r_s) error and coefficients (S1).",
+  "weakest_step": "The written pressure comparison (P3)-(P4), especially the contractions and triangular transformations (P10), (P13) and the error estimates (P28), (P34), with (V16), (V18)-(V25) and (W10), (W18), (W23) for the uniform spin result. The unconditional Lean certificate for the Hamiltonian covers the separate power rate."
+}
