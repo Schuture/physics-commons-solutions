@@ -9,6 +9,8 @@ Secondary aligned spin parameter: s = epsilon * chi_2 (positive = aligned with +
 """
 
 from __future__ import annotations
+from functools import lru_cache
+
 import numpy as np
 from scipy.optimize import brentq
 
@@ -49,11 +51,14 @@ def kerr_EL_from_py(p: float, y: float, a: float) -> tuple[float, float, float, 
         return E, x, x, u3
 
     F, N, C = _kerr_eq_coefficients(p, y, a)
-    disc = N * N - F * C
+    # The discriminant factors into the horizon polynomials evaluated
+    # at the turning points. This form also works for small nonzero spin.
+    disc = 4*a*a*p*((p*p-2*p+a*a*(1+y))**2-4*y*(p-a*a)**2)
     if disc < -1e-12:
         raise ValueError(f"Unbound/invalid orbit: p={p}, y={y}, a={a}, disc={disc}")
     sdisc = np.sqrt(max(0.0, disc))
-    X = (N - sdisc) / F if a > 0.0 else (N + sdisc) / F
+    # Rationalize the prograde branch: F=0 is not a physical boundary.
+    X = C / (N + sdisc) if a > 0.0 else (N + sdisc) / F
     if X <= 0.0:
         raise ValueError(f"Non-positive X={X} at p={p}, y={y}, a={a}")
     x = np.sqrt(X)
@@ -67,19 +72,18 @@ def kerr_EL_from_py(p: float, y: float, a: float) -> tuple[float, float, float, 
 
 
 def kerr_separatrix(e: float, a: float) -> float:
-    """Exact equatorial Kerr separatrix p_sep(e, a) where p u_3 = 1 + e."""
+    """Numerical equatorial Kerr separatrix p_sep(e, a) where p u_3 = 1 + e."""
+    if not (0 <= e < 1 and abs(a) < 1):
+        raise ValueError("Expected 0 <= e < 1 and |a| < 1.")
     y = e * e
     if abs(a) < 1e-15:
         return 6.0 + 2.0 * e
 
     def cond(p):
         try:
-            F, N, C = _kerr_eq_coefficients(p, y, a)
-            if F <= 0.0 or N * N - F * C < 0.0:
-                return -1.0
             _, _, _, u3 = kerr_EL_from_py(p, y, a)
             return p * u3 - (1.0 + e)
-        except ValueError:
+        except (ValueError, ZeroDivisionError):
             return -1.0
 
     p_lo = max(1.0 + np.sqrt(1.0 - a * a) + 1e-6, kerr_isco(a) - 1e-4)
@@ -118,7 +122,7 @@ def kerr_circular(p: float, a: float) -> dict[str, float]:
 def kerr_frequencies_finite_e(
     p: float, e: float, a: float, n_chi: int = 64
 ) -> dict[str, float]:
-    """Exact equatorial Kerr orbital constants and frequencies at finite e
+    """Equatorial Kerr orbital constants and frequencies at finite e
     via exponentially convergent trapezoidal quadrature in relativistic anomaly chi.
     """
     y = e * e
@@ -168,7 +172,7 @@ def kerr_EL_y_expansion(p: float, a: float) -> dict[str, float]:
     return dict(E0=E0, E1=E1, L0=L0, L1=L1, x0=x0, x1=x1, X0=X0, X1=X1)
 
 
-def kerr_y_expansion(p: float, a: float) -> dict[str, float]:
+def _evaluate_y_expansion(p: float, a: float) -> dict[str, float]:
     """Exact analytic O(y^0) and O(y^1) (y = e^2) coefficients of equatorial Kerr
     geodesic constants and frequencies: E, L_z, x, Ups_r, Ups_phi, Gamma, Omega_r, Omega_phi.
     """
@@ -232,13 +236,28 @@ def kerr_y_expansion(p: float, a: float) -> dict[str, float]:
     )
 
 
+# The phase calculations revisit each radius with several different inputs.
+# Cache the analytic coefficients, but keep the four off-grid finite
+# difference samples out of this cache and return a copy to callers.
+_y_grid = lru_cache(maxsize=4500, typed=True)(_evaluate_y_expansion)
+
+
+def kerr_y_expansion(p: float, a: float) -> dict[str, float]:
+    """Circular values and coefficients of y=e^2 at fixed p, a."""
+    return _y_grid(p, a).copy()
+
+
 def kerr_y_expansion_derivs(p: float, a: float, h: float = 1e-5) -> dict[str, float]:
-    """High-accuracy central-difference p-derivatives of kerr_y_expansion(p, a)."""
-    # Use 4th-order central stencil for ~1e-11 precision
-    fm2 = kerr_y_expansion(p - 2 * h, a)
-    fm1 = kerr_y_expansion(p - h, a)
-    fp1 = kerr_y_expansion(p + h, a)
-    fp2 = kerr_y_expansion(p + 2 * h, a)
+    """Fourth-order central differences with a bounded cache for repeated grids."""
+    return _cached_p_derivatives(float(p), float(a), float(h)).copy()
+
+
+@lru_cache(maxsize=4500)
+def _cached_p_derivatives(p, a, h):
+    fm2 = _evaluate_y_expansion(p - 2 * h, a)
+    fm1 = _evaluate_y_expansion(p - h, a)
+    fp1 = _evaluate_y_expansion(p + h, a)
+    fp2 = _evaluate_y_expansion(p + 2 * h, a)
     out = {}
     for k in fm1:
         out[k] = (-fp2[k] + 8.0 * fp1[k] - 8.0 * fm1[k] + fm2[k]) / (12.0 * h)
@@ -256,8 +275,7 @@ def kerr_mpd_circular_shifts(p: float, a: float) -> dict[str, float]:
     Saijo et al. 1998, PRD 58, 064005; Skoupy & Lukes-Gerakopoulos 2021):
       dOmega_phi/ds|_r   = -(3/2) u^6 (1 - a u) / (1 + a u^3)^2
       dE/ds|_Omega       = -u^5 (1 - a u) / sqrt(1 - 3 u^2 + 2 a u^3)
-      d(Omega_phi)/ds|_E = (dE/ds|_Om) / (dE0/dOm0) ... wait: fixed (E, Lz) -> below.
-    with u = 1 / sqrt(p). Verified against 1PAT1R (a = 0) and 1.5PN/2PN limits.
+    with u = 1 / sqrt(p). The main program checks the circular differential identity.
     """
     u = 1.0 / np.sqrt(p)
     u2, u3 = u * u, u ** 3
@@ -275,8 +293,7 @@ def kerr_mpd_circular_shifts(p: float, a: float) -> dict[str, float]:
     j_s = E0 + a * e_s
     dE_ds_r = Om0 * B_k * dOm_ds_r + e_s
     dJz_ds_r = B_k * dOm_ds_r + j_s
-    dJz_ds_Om = (dE_ds_Om - (e_s - Om0 * j_s)) / Om0
-    # Wait: check dJz/ds|_Om directly from dJz_ds_r + dL0/dr * dr_ds_Om!
+    # Vary the radius so the circular frequency stays fixed.
     dOm0_du = 3.0 * u2 / ((1.0 + a * u3) ** 2)
     du_ds_Om = -dOm_ds_r / dOm0_du
     dL0_du = (
@@ -294,7 +311,7 @@ def kerr_mpd_circular_shifts(p: float, a: float) -> dict[str, float]:
 
 
 def kerr_dE_da_fixed_Omega(p: float, a: float) -> float:
-    """Exact partial derivative (dE0/da)|_Omega for circular equatorial Kerr orbits.
+    """Numerical partial derivative (dE0/da)|_Omega for circular equatorial Kerr orbits.
     Used for 1PA primary-spin evolution delta_a^(1)(t) from horizon angular-momentum flux!
     """
     h = 1e-6
@@ -314,7 +331,11 @@ if __name__ == "__main__":
         print(f"  a={a:+.3f}: p_ISCO={kerr_isco(a):.10f}")
     print("\n=== Separatrix checks (e=0.2) ===")
     for a in [-0.9, 0.0, 0.5, 0.9]:
-        print(f"  a={a:+.2f}: p_sep(0.2)={kerr_separatrix(0.2, a):.10f}")
+        p = kerr_separatrix(0.2, a)
+        err = abs(p * kerr_EL_from_py(p, 0.2**2, a)[3] - 1.2)
+        print(f"  a={a:+.2f}: p_sep(0.2)={p:.10f}  root residual={err:.3g}")
+        if err > 1.e-10:
+            raise ArithmeticError("Failed separatrix root check.")
     print("\n=== Verify O(y=e^2) analytic expansion vs finite-e spectral quadrature ===")
     max_rel = 0.0
     for a in [-0.9, -0.5, 0.0, 0.5, 0.9]:

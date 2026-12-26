@@ -2,9 +2,9 @@
   "verdict": "partial",
   "claim": "Conditional first post-adiabatic phase quadratures and sensitivity kernels through e^2 for slightly eccentric equatorial Kerr inspirals. At fixed one-year duration the 0.1 rad (2,2) phase budget corresponds to a constant |delta F_0^(1)/F_0^(0)| of about 10.2% for a=-0.9 and 0.74% for a=+0.9 on the supplied l_max=5 grid. The denominator is the leading flux. Separately, the incoming-phase-averaged eps eta^2 drift in a constant-F, linear-detuning, affine-amplitude resonance model includes action-gradient and phase-feedback contributions. For a single action their sum reverses the sign of the gradient contribution.",
   "still_open": "A waveform with generic eccentricity and inclination, the necessary strong-field Kerr dissipative second-order self-force and conservative frequency corrections, unified secondary spin, matched resonance evolution and transition to plunge, and long-observation LISA accuracy validation.",
-  "closest_prior_result": "The platform lists generic adiabatic inspirals (arXiv:2111.05288), special-geometry 1PA models (arXiv:2311.01300) and first-order Kerr perturbations (arXiv:2611.05259). This result tests a phase response with specified inputs, not a generic waveform.",
+  "closest_prior_result": "The platform lists generic adiabatic inspirals (arXiv:2111.05288), special-geometry 1PA models (arXiv:2311.01300) and first-order Kerr perturbations (arXiv:2611.05259). This result tests the phase response to specified inputs and leaves the generic waveform open.",
   "searches": "The problem and earlier issue supply the comparison record. See report.md for sources used in the revision.",
-  "verification": "DOP853 integrations with opposite gradients and nonzero c_s and F.grad(g_s) give extrapolated relative errors 4.40e-7 (scalar) and 3.64e-7 (two actions, s=2). The circular fixed-time integral is checked by centered nonlinear endpoint differences and forward phase quadratures.",
+  "verification": "DOP853 integrations with opposite gradients and nonzero c_s and F.grad(g_s) give extrapolated relative errors 4.40e-7 (scalar) and 3.64e-7 (two actions, s=2). The circular fixed-time integral is checked by centered nonlinear endpoint differences and forward phase quadratures. The rounded targets persist on a 19-site l_max=10 grid. An independent fit at three positive mass ratios checks the jump with the gradient held fixed.",
   "weakest_step": "The circular response uses a sparse l_max=5 leading-flux grid and a particular coherent error shape. It gives no fractional accuracy relative to the unknown F_0^(1). The local resonance model does not yield Kerr phase estimates from peak-to-trough flux ranges.",
   "circular_response": {
     "epsilon": 1e-5,
@@ -18,16 +18,19 @@
     "S_gw_rad": [0.98066855, 13.49540500],
     "allowed_ratio": [0.10197125, 0.00740993],
     "previous_grid_rounded_percent": [10.1, 0.74],
-    "previous_actual_years": [1.00598343, 1.00025378]
+    "previous_actual_years": [1.00598343, 1.00025378],
+    "refined_grid": "19 radial sites, l_max=10, spline of total flux against log(p - p_ISCO)",
+    "refined_percent": {"-0.9": 10.19420450, "0.9": 0.73981908},
+    "wasabi_percent_19_sites": {"-0.9": 10.19420420, "0.9": 0.73980990}
   },
   "resonance": {
-    "scope": "Incoming phase average, J_r=0, F constant, omega=w.J, g_s(J)=g_s+B_s J, alpha=w.F nonzero. Positive harmonics are counted once. c_s=w.g_s and D=F.grad.",
+    "scope": "Incoming phase average about J=0, F constant, omega=w.J, g_s(J)=g_s+B_s J, alpha=w.F nonzero. dJ/dt=eps*(F+2*eta*W*Re sum_{s>0} g_s(J) exp(i*s*chi)). Extract the coefficient at fixed even window W, then take the Abel limit. c_s=w.g_s and D=F.grad.",
     "coefficient_of_eps_eta_squared": "sum_s (2*pi/abs(s*alpha)) Re[B_s conj(g_s) - ((Dg_s) conj(c_s) + g_s conj(Dc_s))/alpha]",
     "restriction": "The action-gradient term alone equals the drift in this model only when the phase term vanishes, for example when c_s is identically zero for every retained s.",
     "scalar_action": 2.63893783,
     "scalar_phase": -5.27787566,
     "scalar_total": -2.63893783,
     "vector_total": [-1.75638190, -1.14320716],
-    "kerr_phase_estimates": "Withdrawn. Table 2 of arXiv:2609.25392v2 supplies flux ranges, not the local gradient and subsequent phase response."
+    "kerr_phase_estimates": "Withdrawn. The flux ranges in Table 2 of arXiv:2609.25392v2 leave the local gradients and subsequent phase response undetermined."
   }
 }

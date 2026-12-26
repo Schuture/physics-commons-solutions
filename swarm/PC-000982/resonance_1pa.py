@@ -1,6 +1,7 @@
 """Mean resonant action jump for the local model of solution.md, section 4.
 
-J_r = 0, dJ/dt = eps*(F + 2*eta*Re[(g + B@J)*exp(i*s*chi)]),
+At the reference crossing J = 0. The equations are
+dJ/dt = eps*(F + 2*eta*Re[(g + B@J)*exp(i*s*chi)]),
 dchi/dt = w@J.  F and w are constant and alpha = w@F != 0.
 The phase label is the incoming quadratic phase intercept.  The coefficient
 of eps*eta**2 is a sum of an action-gradient and a phase-feedback term.
@@ -74,6 +75,10 @@ def analytical_jumps_single_mode(
     action-gradient and total coefficients are unknown (None). The 2s
     term named grad_2s is only the action-gradient contribution. Inputs
     g_s, gp_s and g_s_grad must use the same normalization for eta.
+    The incoming-phase mean at sqrt(eps)*eta**2 vanishes in the Abel
+    limit. The legacy shift_DC field is the change in that mean only
+    if one instead labels phases by chi at tau=0. It is excluded from
+    all incoming-phase means used here.
     """
     if any(np.any(np.asarray(v) != 0) for v in (beta, omega_hess, Fp0, F0_jac)):
         raise ValueError("Only constant F and linear detuning are supported.")
@@ -100,6 +105,7 @@ def analytical_jumps_single_mode(
         dJ_10_grad_DC=action, dJ_10_phase_DC=feedback, dJ_10_DC=total,
         dJ_10_grad_2s=grad_h2,
         dJ_05_eta2_2s=2 * np.real(1j * s * g * c * phase**2 * L2),
+        dJ_05_eta2_DC=np.zeros_like(g.real),
         dJ_05_eta2_shift_DC=-(2 / alpha) * np.real(g * c.conjugate() * I),
     )
 
@@ -148,14 +154,13 @@ def _moment_check(F, w, g, B, s, L, power):
                            - g*(w@B@F).conjugate() * M0*M2.conjugate()))
 
 
-def paired_ode(F, w, g, B, s=1, *, eps=1e-3, eta=0.004, L=16.,
-               nphase=16, power=8, rtol=2e-12, atol=2e-14):
-    """Integrate the nonlinear action and phase equations for B and -B.
+def _integrate_actions(F, w, g, B, s=1, *, eps=1e-3, eta=0.004, L=16.,
+                       nphase=16, power=8, rtol=2e-12, atol=2e-14, slopes=(1.,)):
 
-    The states are u=J/sqrt(eps)-F*tau and psi=chi-chi0-alpha*tau^2/2.
-    Average uniformly in the incoming phase and difference opposite slopes.
-    This cancels the finite-window mean at order sqrt(eps)*eta^2 before
-    dividing by eps*eta^2. The code below uses no jump formula.
+    """Return the nonlinear displacement J/sqrt(eps)-F*tau by phase and slope.
+
+    The other state is psi=chi-chi0-alpha*tau^2/2. No jump formula is
+    used in this integration.
     """
     F, w, g, B = _inputs(F, w, g, B, s)
     if eps <= 0 or eta <= 0 or L <= 0 or nphase <= 4*s or nphase % 2 or power not in (2, 8):
@@ -165,8 +170,8 @@ def paired_ode(F, w, g, B, s=1, *, eps=1e-3, eta=0.004, L=16.,
     T = L / np.sqrt(abs(s * alpha))
     limit = (6.5 if power == 2 else 2.) * T
     phases = 2 * np.pi * np.arange(nphase) / nphase
-    signs = np.array([1., -1.])[:, None, None]
-    shape = (2, nphase, F.size + 1)
+    signs = np.asarray(slopes)[:, None, None]
+    shape = (len(slopes), nphase, F.size + 1)
 
     def rhs(tau, state):
         z = state.reshape(shape)
@@ -183,7 +188,20 @@ def paired_ode(F, w, g, B, s=1, *, eps=1e-3, eta=0.004, L=16.,
                     t_eval=[limit], rtol=rtol, atol=atol, max_step=0.2/np.sqrt(abs(s*alpha)))
     if not sol.success:
         raise RuntimeError(sol.message)
-    u = sol.y[:, -1].reshape(shape)[..., :-1]
+    return sol.y[:, -1].reshape(shape)[..., :-1]
+
+
+def paired_ode(F, w, g, B, s=1, *, eps=1e-3, eta=0.004, L=16.,
+               nphase=16, power=8, rtol=2e-12, atol=2e-14):
+    """Average in the incoming phase and difference opposite slopes.
+
+    This cancels the finite-window mean at order sqrt(eps)*eta**2 before
+    dividing by eps*eta**2.
+    """
+    u = _integrate_actions(F, w, g, B, s, eps=eps, eta=eta, L=L,
+                           nphase=nphase, power=power, rtol=rtol, atol=atol,
+                           slopes=(1., -1.))
+    delta = np.sqrt(eps)
     # Preserve the individual means in physical action units for inspection.
     mean_jump = delta * u.mean(axis=1)
     D = (mean_jump[0] - mean_jump[1]) / (2 * eps * eta**2)
@@ -199,6 +217,117 @@ def _relative(x, ref):
 def _pairs(z):
     """Represent a complex scalar or array as (..., real/imaginary) in JSON."""
     return np.stack([np.real(z), np.imag(z)], axis=-1).tolist()
+
+
+def _positive_eps_check(args, step=.02):
+    """Keep B fixed. Extract the linear coefficient in delta=sqrt(eps).
+
+    At second order in eta the normalized mean u/eta^2 is quadratic in
+    delta, including a window-dependent constant. A one-sided polynomial
+    fit at three positive delta values eliminates both nuisance terms.
+    """
+    rows = []
+    for eta in (.004, .002):
+        values = []
+        for delta in (step, 2*step, 3*step):
+            u = _integrate_actions(*args, eps=delta**2, eta=eta, L=16.)[0]
+            values.append(u.mean(axis=0)/eta**2)
+        a, b, c = values
+        linear = (-5*a + 8*b - 3*c)/(2*step)
+        rows.append(dict(eta=eta, means=[v.tolist() for v in values],
+                         coefficient=linear.tolist()))
+    ext = (4*np.array(rows[-1]["coefficient"]) - rows[0]["coefficient"])/3
+    return dict(delta_step=step, rows=rows, extrapolated=ext.tolist(),
+                rel=_relative(ext, affine_drift(*args)["total"]))
+
+
+def _constant_amplitude_control():
+    """Isolate the lower-order nonlinear term using the original B=0 example.
+
+    Gaussian window exp(-lambda*tau**2), lambda=abs(s*alpha)/L**2.
+    The entries called harmonic are coefficients of exp(2i*s*chi0),
+    with the conjugate term implicit.
+    """
+    F, w, g, _, _ = test_cases()["vector"]
+    g = np.asarray(g)
+    s = 1
+    a = s*(w @ F)
+    c = w @ g
+    phases = 2 * np.pi * np.arange(16)/16
+    rows = []
+    for L in (2., 4., 8.):
+        lam = abs(a)/L**2
+        z = lam - .5j*a
+        L0 = 2*np.sqrt(2*np.pi*lam)/(4*lam**2+a**2)
+        L2 = np.sqrt(np.pi/2)/z**1.5
+        dc = 2*np.real(1j*s*g*c.conjugate()*L0)
+        harmonic = 1j*s*g*c*L2
+        eta = .002
+        u = _integrate_actions(F, w, g, np.zeros((2,2)), s,
+                               eps=1.e-4, eta=eta, L=L, power=2)[0]
+        num_dc = u.mean(axis=0)/eta**2
+        num_harmonic = np.mean(u*np.exp(-2j*s*phases[:, None]), axis=0)/eta**2
+        rows.append(dict(L=L, eta=eta, dc=dc.tolist(), numerical_dc=num_dc.tolist(),
+                         rel_dc=_relative(num_dc, dc), harmonic_re_im=_pairs(harmonic),
+                         numerical_harmonic_re_im=_pairs(num_harmonic),
+                         rel_harmonic=_relative(num_harmonic, harmonic)))
+    return rows
+
+
+def family_inputs():
+    """Two non-collinear harmonics in one two-action problem."""
+    F, w, g2, B2, _ = test_cases()["vector"]
+    g1 = [.3+.2j, -.1+.4j]
+    B1 = [[-.2+.4j, .5-.1j], [.3+.2j, -.2-.1j]]
+    return [(F, w, g1, B1, 1), (F, w, g2, B2, 2)]
+
+
+def family_check(eps=.004, L=12., nphase=24):
+    """Check the family sum by evolving physical J and unshifted chi in tau.
+
+    The two harmonics share one taper W. Average both signs of eta
+    explicitly, since a phase translation cannot flip both harmonics.
+    """
+    args = family_inputs()
+    F, w, _, _, _ = args[0]
+    modes = [(np.array(g), np.array(B), s) for _, _, g, B, s in args]
+    delta, alpha = np.sqrt(eps), w@F
+    T = L/np.sqrt(abs(alpha))
+    stop = 2*T
+    initial = np.empty((4, nphase, 3))
+    initial[..., :2] = -delta * F * stop
+    initial[..., 2] = 2*np.pi*np.arange(nphase)/nphase + .5*alpha*stop**2
+    # Rows have (B sign, eta sign) = (++), (+-), (-+), (--).
+    bsign = np.array([1., 1., -1., -1.])[:, None, None]
+    esign = np.array([1., -1., 1., -1.])[:, None, None]
+
+    def trial(eta):
+        def rhs(tau, state):
+            x = state.reshape(initial.shape)
+            J, chi = x[..., :2], x[..., 2:]
+            force = sum(((g + bsign*(J @ B.T))*np.exp(1j*s*chi)).real
+                        for g, B, s in modes)
+            dx = np.empty_like(x)
+            dx[..., :2] = delta*(F + 2*eta*esign*np.exp(-(tau/T)**8)*force)
+            dx[..., 2] = J @ w / delta
+            return dx.ravel()
+
+        sol = solve_ivp(rhs, (-stop, stop), initial.ravel(), method="DOP853",
+                        rtol=2.e-13, atol=2.e-15, max_step=.1, t_eval=[stop])
+        if not sol.success:
+            raise RuntimeError(sol.message)
+        jump = sol.y[:, -1].reshape(initial.shape)[..., :2] - delta*F*stop
+        means = jump.mean(axis=1)
+        coefficient = (means[0]+means[1]-means[2]-means[3])/(4*eps*eta**2)
+        return dict(eta=eta, signed_means=means.tolist(), drift=coefficient.tolist())
+
+    rows = [trial(eta) for eta in (.008, .004)]
+    ext = (4*np.asarray(rows[1]["drift"]) - rows[0]["drift"])/3
+    target = sum(affine_drift(*arg)["total"] for arg in args)
+    window = sum(_moment_check(*arg, L*np.sqrt(arg[-1]), 8) for arg in args)
+    return dict(eps=eps, L=L, nphase=nphase, rows=rows, extrapolated=ext.tolist(),
+                total=target.tolist(), rel=_relative(ext, target),
+                window=window.tolist(), rel_window=_relative(ext, window))
 
 
 def verify_resonance_matching_ode():
@@ -238,6 +367,8 @@ def verify_resonance_matching_ode():
                      extrapolated_rel_window=_relative(extrap, rows[-1]["window_limit"]))
         print(f"  eta -> 0: {extrap}, rel={cases['extrapolated_rel']:.3g}")
         if name in ("scalar", "vector"):
+            cases["positive_eps"] = _positive_eps_check(args)
+            print(f"  three positive eps values: rel={cases['positive_eps']['rel']:.3g}")
             cases["controls"] = dict(
                 window_8=run(L=8., eta=0.002),
                 window_12=run(L=12., eta=0.002),
@@ -247,6 +378,10 @@ def verify_resonance_matching_ode():
                 tighter=run(rtol=4e-13, atol=4e-15, eta=0.002),
             )
         records[name] = cases
+    records["constant_amplitude"] = _constant_amplitude_control()
+    records["family"] = family_check()
+    print("Two-harmonic direct check:", records["family"]["extrapolated"],
+          "relative error", records["family"]["rel"])
     return records
 
 

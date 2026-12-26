@@ -7,7 +7,9 @@ resonance calculation is a separate local test, not a Kerr jump estimate.
 
 from __future__ import annotations
 from pathlib import Path
-import json, math
+import argparse
+import json
+import math
 import numpy as np
 from scipy.integrate import solve_ivp, cumulative_trapezoid
 from scipy.interpolate import CubicSpline
@@ -38,11 +40,7 @@ def load_wasabi_schw():
         # Negative everywhere in [6.25, 50] (Im = pi)
         return -np.exp(sp_logf2(np.log(r0)))
 
-    # Redshift z(x) stored as (x = 1/r0, z1_or_huu) -> check convention against 1PAT1.m:
-    # 1PAT1.m: EFLx(x) = 0.5*z(x) - (x/3)*z'(x) - 1 + sqrt(1-3x) + x/6*(7-24x)/(1-3x)^(3/2)
-    # Wait: z(x) in 1SFCircShwarzRedshfit.m is deltaU(x)! Check at x = 0.01: deltaU ~ 2x = 0.02005! YES!
-    # Check 0.5*z - (x/3)*z' at small x: z = 2x + 3x^2 => 0.5(2x+3x^2) - (x/3)(2+6x) = (1-2/3)x = +x/3;
-    # -1 + sqrt(1-3x) + x/6*(7-24x)/(1-3x)^(3/2) = -3/2 x + 7/6 x = -x/3 -> CANCELS TO O(x^2)! EXACT!
+    # Circular redshift contribution in the supplied 1PAT1 convention.
     arrz = np.array(raw["schw_1sf_redshift"], dtype=float)
     sp_z = CubicSpline(arrz[:, 0], arrz[:, 1])
     def EFLx(x):
@@ -68,11 +66,10 @@ def load_wasabi_schw():
 
 
 def benchmark_wasabi_1pat1():
-    """Exact reproduction & cross-check of WaSABI 1PAT1 Schwarzschild circular 1PA
-    (Wardell et al. PRL 130, 241402 (2023)) using both:
-      (a) WaSABI's exact Omega-ODE (1PAT1.m), and
-      (b) Our exact two-timescale 1PA quadrature in p (two_timescale_1pa.py).
-    Also tests Burke et al. (2024, arXiv:2310.08927) Table 1 Config (1) and (2)!
+    """Compare a circular 1PAT1 frequency evolution and the expanded quadrature.
+
+    Both use the same Schwarzschild splines and symmetric mass ratio.
+    The physical duration is illustrative, with total mass set to 10^6 solar masses.
     """
     ws = load_wasabi_schw()
     print("=== Benchmark 1: Schwarzschild Circular 1PA vs WaSABI 1PAT1 ===")
@@ -96,10 +93,10 @@ def benchmark_wasabi_1pat1():
                     (2.0 * ((1.0 - 3.0 * x) ** 1.5) / (1.0 - 6.0 * x))
                     * F1_tot(r0) * float(ws["dEFLx_dx"](x))
                 ) if include_cons else 0.0
-                # Wait: check exact secondary-spin term from 1PAT1R.m!
+                # Separate the circular spin-dependent terms.
                 # In 1PAT1R.m: dEdOm = (-(1-6x))/(3(1-3x)^(3/2) sqrt(x)) + at2 * x*(-5+12x)/(3(1-3x)^(3/2))
                 #   dOm*dEdOm = -nu*F1 - nu^2*F2 - nu*at2*F_chi2 (where at2 = nu*chi2!)
-                # So dOm = +nu*F0_om + nu^2*(F1_2sf + F1_cons) + nu^2*chi2*(F1_spin_diss + F1_spin_cons)!
+                # So dOm = +nu*F0_om + nu^2*(F1_2sf + F1_cons) + nu^2*chi2*(F1_spin_diss + F1_spin_cons).
                 F1_om = (3.0 * ((1.0 - 3.0 * x) ** 1.5) * np.sqrt(x)) / (1.0 - 6.0 * x) * (f2_val + cons_val)
                 dOm += (nu * nu) * F1_om
                 if chi2 != 0.0:
@@ -120,17 +117,20 @@ def benchmark_wasabi_1pat1():
         stop_ev.direction = 1.0
         sol = solve_ivp(rhs_1pat1, (0.0, 2e9), [r_i ** (-1.5), 0.0],
                         method="DOP853", rtol=1e-11, atol=1e-13, events=stop_ev)
+        if sol.status != 1:
+            raise RuntimeError("The 1PAT1 comparison did not reach the final frequency.")
         return float(sol.t_events[0][0]), float(sol.y_events[0][0][1])
 
-    # Now compare against our exact two-timescale quadrature in p (in terms of nu)!
-    # At fixed r_0 (M_tot = 1), exact 1PAT1 has:
+    # Compare with the expanded quadrature in p, using nu.
+    # For the prescribed 1PAT1 frequency equation (M_tot = 1):
     #   dOm/dt_tilde = F0_om(r0) + nu * F1_om(r0)
-    #   => dp/dt_tilde = f0(p) + nu * df0_1(p), where f0 = F0_om / (dOm/dp) = -FL0 / L0'!
+    #   => dp/dt_tilde = f0(p) + nu * df0_1(p), where f0 = F0_om / (dOm/dp) = -FL0 / L0'.
     def run_our_quad(r_i, r_f, eps, n_pts=4001):
         nu = eps / ((1.0 + eps) ** 2)
         p_grid = np.linspace(r_i, r_f, n_pts)
         x_grid = 1.0 / p_grid
-        f0 = np.empty(n_pts); df0_1 = np.empty(n_pts)
+        f0 = np.empty(n_pts)
+        df0_1 = np.empty(n_pts)
         for i, pv in enumerate(p_grid):
             xv = x_grid[i]
             Om0 = pv ** (-1.5)
@@ -139,17 +139,18 @@ def benchmark_wasabi_1pat1():
                 2.0 * ((1.0 - 3.0 * xv) ** 1.5) / (1.0 - 6.0 * xv)
             ) * FE0 * float(ws["dEFLx_dx"](xv))
             rt = tt.flux_to_py_rates(pv, 0.0, FE0, 0.0, FE0 / Om0, 0.0, FE1, 0.0, FE1 / Om0, 0.0)
-            f0[i] = rt["f0"]; df0_1[i] = rt["f0_1"]
+            f0[i] = rt["f0"]
+            df0_1[i] = rt["f0_1"]
         zeros = np.zeros(n_pts)
         q = tt.solve_1pa_quadrature(p_grid, 0.0, f0, zeros, zeros, df0_1, zeros, zeros)
-        # Note: at fixed final frequency r_f (i.e. fixed p(t_f) = r_f, NOT fixed t_f!):
+        # At the prescribed final frequency the stopping time varies.
         # t_f(nu) = t0(r_f) / nu - (p1(r_f) / f0(r_f)), so
-        # Phi(r_f) = Phi0(r_f)/nu + [Phi1(r_f) - Om0(r_f) * p1(r_f) / f0(r_f)]!
+        # Phi(r_f) = Phi0(r_f)/nu + [Phi1(r_f) - Om0(r_f) * p1(r_f) / f0(r_f)].
         dPhi_1pa_fixed_rf = float(q["Phi1_0"][-1] - (r_f ** -1.5) * q["p1_0"][-1] / f0[-1])
         return dPhi_1pa_fixed_rf, float(q["Phi0_0"][-1] / nu)
 
     results = []
-    # Match exact Burke et al. (2024, arXiv:2310.08927) Table 1 inspiral ranges (all in [6.25, 30])!
+    # Two Burke et al. inspiral ranges plus two in-range comparisons.
     cases = [
         ("r: 10.6025 -> 6.30, eps=1e-5", 10.6025, 6.30, 1e-5),
         ("r: 10.6025 -> 6.30, eps=1e-4", 10.6025, 6.30, 1e-4),
@@ -161,7 +162,7 @@ def benchmark_wasabi_1pat1():
         t1, p1 = run_1pat1(ri, rf, eps, include_1pa=True, include_2sf=True, include_cons=True)
         _, p_2sf = run_1pat1(ri, rf, eps, include_1pa=True, include_2sf=True, include_cons=False)
         _, p_cons = run_1pat1(ri, rf, eps, include_1pa=True, include_2sf=False, include_cons=True)
-        # Note GW (2,2) phase is 2 * orbital phase!
+        # Note GW (2,2) phase is 2 * orbital phase.
         dphi_1pat1 = p1 - p0
         dphi_2sf = p_2sf - p0
         dphi_cons = p_cons - p0
@@ -174,7 +175,7 @@ def benchmark_wasabi_1pat1():
         print(f"  {label}:")
         print(f"    Orbital Phi_0={p0:.2f} rad | dPhi_1PA(1PAT1)={dphi_1pat1:+.6f} rad | dPhi_1PA(our quad)={dphi_quad:+.6f} rad | diff={abs(dphi_1pat1-dphi_quad):.2e}")
         print(f"    Split: 2GSF_diss={dphi_2sf:+.6f} rad, 1GSF_cons={dphi_cons:+.6f} rad" + (f", chi2=+1={dphi_chi2:+.6f} rad" if dphi_chi2 is not None else ""))
-        print(f"    GW(2,2) |2*dPhi_1PA| = {abs(2*dphi_1pat1):.4f} rad, duration = {t1 * 4.9255e-6 * 1e6 / SEC_PER_YR:.3f} yr (M=1e6 Msun)")
+        print(f"    GW(2,2) |2*dPhi_1PA| = {abs(2*dphi_1pat1):.4f} rad, duration = {t1 * ct.M_SEC / SEC_PER_YR:.3f} yr (M=1e6 Msun)")
         results.append(dict(
             label=label, r_i=ri, r_f=rf, eps=eps,
             Phi0_orb=p0, dPhi1_1pat1=dphi_1pat1, dPhi1_quad=dphi_quad,
@@ -213,14 +214,24 @@ def analyze_kerr_sn_grid_and_accuracy_targets():
         p_g = np.linspace(p_i, p_f, 3001)
         ldp = np.log(p_g - p_isco)
         Om0 = np.array([kg.kerr_circular(pv, a)["Omega_phi"] for pv in p_g])
-        FE0 = FE0_s(ldp); FE2 = FE2_s(ldp); FL0 = FE0 / Om0; FL2 = FL2_s(ldp)
-        FEh0 = FEh0_s(ldp); FLh0 = FEh0 / Om0
+        FE0 = FE0_s(ldp)
+        FE2 = FE2_s(ldp)
+        FL0 = FE0 / Om0
+        FL2 = FL2_s(ldp)
+        FEh0 = FEh0_s(ldp)
+        FLh0 = FEh0 / Om0
 
-        f0 = np.empty(len(p_g)); f2 = np.empty(len(p_g)); alpha0 = np.empty(len(p_g))
+        f0 = np.empty(len(p_g))
+        f2 = np.empty(len(p_g))
+        alpha0 = np.empty(len(p_g))
         # Each coefficient error has the shape and scale of its leading flux.
-        df2_uE = np.empty(len(p_g)); df2_uL = np.empty(len(p_g))
-        da1_uE = np.empty(len(p_g)); da1_uL = np.empty(len(p_g))
-        df0_uE0 = np.empty(len(p_g)); df2_uE0 = np.empty(len(p_g)); da1_uE0 = np.empty(len(p_g))
+        df2_uE = np.empty(len(p_g))
+        df2_uL = np.empty(len(p_g))
+        da1_uE = np.empty(len(p_g))
+        da1_uL = np.empty(len(p_g))
+        df0_uE0 = np.empty(len(p_g))
+        df2_uE0 = np.empty(len(p_g))
+        da1_uE0 = np.empty(len(p_g))
         for i, pv in enumerate(p_g):
             rt = tt.flux_to_py_rates(pv, a, FE0[i], FE2[i], FL0[i], FL2[i])
             f0[i], f2[i], alpha0[i] = rt["f0"], rt["f2"], rt["alpha0"]
@@ -238,9 +249,9 @@ def analyze_kerr_sn_grid_and_accuracy_targets():
         q_circ_u = tt.solve_1pa_quadrature(p_g, a, f0, f2, alpha0, df0_uE0, df2_uE0, da1_uE0)
         q_E2_u = tt.solve_1pa_quadrature(p_g, a, f0, f2, alpha0, z0, df2_uE, da1_uE)
         q_L2_u = tt.solve_1pa_quadrature(p_g, a, f0, f2, alpha0, z0, df2_uL, da1_uL)
-        # Also coherent O(e^2) scaling (both FE2 and FL2 perturbed by same fractional amount!):
+        # Equal ratios of 1PA coefficient error to the leading coefficient.
         q_EL2_coh = tt.solve_1pa_quadrature(p_g, a, f0, f2, alpha0, z0, df2_uE + df2_uL, da1_uE + da1_uL)
-        # Unit fractional 1GSF conservative frequency shifts dOm0 = Om0, dOm2 = Om0:
+        # Separate frequency-shift inputs, scaled to the circular frequency.
         q_cons0 = tt.solve_1pa_quadrature(p_g, a, f0, f2, alpha0, z0, z0, z0, dOm_phi_0=Om0)
         q_cons2 = tt.solve_1pa_quadrature(p_g, a, f0, f2, alpha0, z0, z0, z0, dOm_phi_2=Om0)
         # Partial horizon-driven mass and dimensionless spin evolution.
@@ -278,7 +289,7 @@ def analyze_kerr_sn_grid_and_accuracy_targets():
         S_cons2 = float(2.0 * q_cons2["Phi1_2"][-1])
         dPhi_H_orb = float(q_hor["Phi1_0"][-1] - Om0[-1] * q_hor["p1_0"][-1] / f0[-1])
 
-        # p_g decreases inward => Om0 and f_gw are already STRICTLY INCREASING!
+        # p_g decreases inward, so the frequency grid is increasing.
         mm_circ0 = tt.stationary_phase_mismatch(f_gw, amp_gw, 2.0 * q_circ_u["Phi1_0"], S_n)
         mm_E2 = tt.stationary_phase_mismatch(f_gw, amp_gw, 2.0 * q_E2_u["Phi1_2"], S_n)
         mm_L2 = tt.stationary_phase_mismatch(f_gw, amp_gw, 2.0 * q_L2_u["Phi1_2"], S_n)
@@ -300,12 +311,12 @@ def analyze_kerr_sn_grid_and_accuracy_targets():
         Phi0_e2_gw = float(2.0 * q_circ_u["Phi0_2"][-1] / eps_ref)
         E_final = float(q_circ_u["E_fac"][-1])
 
-        print(f"\n  a={a:+.1f} | p: {p_i:.3f} -> {p_f:.3f} (T={T_yr:.3f} yr @ eps=1e-5, M=1e6, Phi0_GW={Phi0_gw:.0f} rad, E(pf)/E(pi)={E_final:.4f})")
+        print(f"\n  a={a:+.1f} | p: {p_i:.3f} -> {p_f:.3f} (T={T_yr:.3f} yr @ eps=1e-5, M=1e6, Phi0_GW={Phi0_gw:.0f} rad, y(pf)/y_i={E_final:.4f})")
         print(f"    Partial horizon contribution (delta_M={dM1[-1]:+.3e}, delta_a={da1_H[-1]:+.3e}): GW 2*dPhi_H = {2*dPhi_H_orb:+.5f} rad")
         print(f"    Unit GW phase sensitivities (rad): S_circ0={S_circ0:+.2f} | e_i^2 leak S_circ_e2={S_circ_leak_e2:+.2f} | S_FE2={S_E2:+.2f} | S_FL2={S_L2:+.2f} | S_EL2_coh={S_EL2_coh:+.2f} | S_cons0={S_cons0:+.2f} | S_cons2={S_cons2:+.2f}")
         print(f"    Threshold |dF^(1)/F^(0)| for |dPhi_GW|<0.1 rad: circ0={req_circ0_dphi:.2e} | FE2(e=0.1)={req_E2_e01_dphi:.2e} | FE2(e=0.2)={req_E2_e02_dphi:.2e} | FL2(e=0.2)={req_L2_e02_dphi:.2e}")
-        print(f"    Threshold |dF^(1)/F^(0)| for M<1/(2*50^2) opt:  circ0={req_circ0_rho50:.2e} | FE2(e=0.2)={req_E2_e02_rho50:.2e} | FL2(e=0.2)={req_L2_e02_rho50:.2e}")
-        print(f"    Kennefick p_crit(a) = {sng['p_crits'][a_str]['p_crit']} (p_ISCO={p_isco:.4f})")
+        print(f"    Threshold |dF^(1)/F^(0)| for the linearized rho=50 diagnostic:  circ0={req_circ0_rho50:.2e} | FE2(e=0.2)={req_E2_e02_rho50:.2e} | FL2(e=0.2)={req_L2_e02_rho50:.2e}")
+        print(f"    Interpolated p_crit(a) = {sng['p_crits'][a_str]['p_crit']} (p_ISCO={p_isco:.4f})")
 
         summary[a_str] = dict(
             a=a, p_isco=float(p_isco), p_i=float(p_i), p_f=float(p_f),
@@ -348,7 +359,7 @@ def resonance_flux_ranges():
             for name, p, E, L, Q in rows]
 
 
-def main():
+def main(tables_only=False):
     (BASE / "data").mkdir(exist_ok=True)
     out = dict(
         benchmark_wasabi_1pat1=benchmark_wasabi_1pat1(),
@@ -358,11 +369,16 @@ def main():
         resonance_2609_flux_ranges=resonance_flux_ranges(),
         resonance_ode_verification="See resonance_checks.json for the affine model.",
     )
-    resonance = res1.verify_resonance_matching_ode()
-    for name, data in (("pc000982_science_results", out), ("resonance_checks", resonance)):
+    outputs = [("pc000982_science_results", out)]
+    if not tables_only:
+        outputs.append(("resonance_checks", res1.verify_resonance_matching_ode()))
+    for name, data in outputs:
         (BASE / f"data/{name}.json").write_text(json.dumps(data, indent=2, allow_nan=False) + "\n")
         print(f"Saved data/{name}.json")
 
 
 if __name__ == "__main__":
-    main()
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--tables-only", action="store_true",
+                        help="Refresh the phase tables without repeating resonance_1pa.py.")
+    main(tables_only=parser.parse_args().tables_only)

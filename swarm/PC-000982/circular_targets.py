@@ -11,7 +11,7 @@ import json
 from pathlib import Path
 
 import numpy as np
-from scipy.integrate import cumulative_trapezoid, quad
+from scipy.integrate import cumulative_trapezoid, quad, solve_ivp
 from scipy.interpolate import CubicSpline
 from scipy.optimize import brentq
 
@@ -34,6 +34,45 @@ def dE_dp(p, a):
             / (2*p**2 * (1 - 3/p + 2*a/p**1.5)**1.5))
 
 
+def evolve_budget(a, p_i, budget_ratio, energy_flux, steps=100):
+    """Integrate the reference and two perturbed circular inspirals in time.
+
+    The radial drift follows angular momentum balance with dL/dp from a
+    complex step. This calculation never uses the integral of E'/F_E or
+    the analytic sensitivity. The two trials use physical flux multipliers
+    1 +/- EPS*budget_ratio. Integrate the phase differences in GW radians.
+    """
+    def drift(p):
+        z = p + 1.e-20j
+        root = np.sqrt(z)
+        L = root * (z-2*a/root+a*a/z) / np.sqrt(z*z-3*z+2*a*root)
+        Lp = L.imag / 1.e-20
+        return -energy_flux(p)*(p**1.5+a) / Lp
+
+    def phase_rate(p, other):
+        # Evaluate the difference in azimuthal frequencies using the
+        # difference of two cubes to reduce subtraction of close values.
+        q, u = np.sqrt(p), np.sqrt(other)
+        return (2/EPS * (p-other) * (p+q*u+other) /
+                ((q+u)*(p*q+a)*(other*u+a)))
+
+    lam = EPS * budget_ratio
+
+    def rhs(t, state):
+        p, plus, minus = state[:3]
+        return [drift(p), (1+lam)*drift(plus), (1-lam)*drift(minus),
+                phase_rate(p, plus), phase_rate(p, minus)]
+
+    sol = solve_ivp(rhs, (0., T_YEAR), [p_i, p_i, p_i, 0., 0.],
+                    method="DOP853", rtol=3.e-10, atol=1.e-11,
+                    max_step=T_YEAR/steps, t_eval=[T_YEAR])
+    if not sol.success:
+        raise RuntimeError(sol.message)
+    p, plus, minus, dplus, dminus = sol.y[:, -1]
+    return dict(flux_step=lam, reference_end=p, plus_end=plus, minus_end=minus,
+                plus_phase_gw_rad=dplus, minus_phase_gw_rad=dminus)
+
+
 def circular_window(a, rows, *, compare_snap=True, finite_difference=True,
                     log_flux=False):
     """Solve for the initial radius and compare fixed-time and fixed-p_f phases.
@@ -53,9 +92,12 @@ def circular_window(a, rows, *, compare_snap=True, finite_difference=True,
     def om(p):
         return 1/(p**1.5+a)
 
-    def weight(p):
+    def energy_flux(p):
         val = sp(np.log(p-p_isco))
-        return dE_dp(p, a) / (np.exp(val) if log_flux else val)
+        return np.exp(val) if log_flux else val
+
+    def weight(p):
+        return dE_dp(p, a) / energy_flux(p)
 
     def integral(function, lo, hi):
         knots = ps[(ps > lo) & (ps < hi)]
@@ -95,6 +137,8 @@ def circular_window(a, rows, *, compare_snap=True, finite_difference=True,
             checks.append(dict(step=step, S=value,
                                rel=abs(value/out["one_year"]["S_fixed_time"]-1)))
         out["centered_differences"] = checks
+        out["time_evolution"] = evolve_budget(
+            a, pi, out["one_year"]["abs_delta_F1_over_F0"], energy_flux)
     return out
 
 

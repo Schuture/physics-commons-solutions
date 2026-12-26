@@ -8,19 +8,17 @@ Self-contained Python/NumPy/SciPy implementation following:
   - Sasaki & Tagoshi (2003), Living Rev. Relativ. 6, 6
 
 All conventions: G = c = M = 1, s = -2, harmonic dependence exp(-i omega t + i m phi).
-Includes exact internal self-checks:
-  1. Angular eigenvalue & normalization check against small-c perturbation theory.
-  2. Exact identity det([[alpha, beta/Delta], [alpha' + beta*V/Delta^2, alpha + beta'/Delta]]) == eta(r).
-  3. Wronskian constancy of (X^in, X^up) across the radial domain.
-  4. Teukolsky radial equation residual of reconstructed R^in(r).
+The angular basis, mode sums, asymptotic series and integration intervals
+are finite. See generate_sn_grid.py for the numerical convergence tests.
 """
 
 from __future__ import annotations
 from pathlib import Path
 import numpy as np
 from scipy.integrate import solve_ivp
-from scipy.linalg import eigh_tridiagonal, eigh
-from math import factorial, sqrt, lgamma, exp
+from scipy.linalg import eigh
+from math import sqrt, lgamma, exp
+from functools import lru_cache
 
 BASE = Path(__file__).resolve().parent
 
@@ -52,6 +50,7 @@ def _wigner3j_cos(s: int, l1: int, l2: int, m: int) -> float:
     return 0.0
 
 
+@lru_cache(maxsize=600)
 def _spin_weighted_Y_equator(s: int, l: int, m: int) -> tuple[float, float]:
     """Return (_{s}Y_{l m}(pi/2, 0), d/dtheta _{s}Y_{l m}(pi/2, 0)) using the exact
     Goldberg et al. (1967) sum formula in log-gamma arithmetic for numerical stability.
@@ -62,7 +61,7 @@ def _spin_weighted_Y_equator(s: int, l: int, m: int) -> tuple[float, float]:
     # _{s}Y_{lm}(theta, 0) = (-1)^m sqrt((2l+1)/(4pi) * (l+m)!(l-m)!/((l+s)!(l-s)!))
     #   * sin^{2l}(theta/2) * sum_r C(l-s, r) C(l+s, r+s-m) (-1)^{l-r-s} cot^{2r+s-m}(theta/2)
     # At theta = pi/2: sin(theta/2) = 1/sqrt(2), cot(theta/2) = 1,
-    # and d/dtheta [sin^{2l}(th/2) cot^{k}(th/2)]|_{pi/2} = (l - k) * 2^{-l}!
+    # and d/dtheta [sin^{2l}(th/2) cot^{k}(th/2)]|_{pi/2} = (l - k) * 2^{-l}.
     log_pref = 0.5 * (
         np.log((2 * l + 1) / (4.0 * np.pi))
         + lgamma(l + m + 1) + lgamma(l - m + 1)
@@ -84,13 +83,13 @@ def _spin_weighted_Y_equator(s: int, l: int, m: int) -> tuple[float, float]:
         dval += term * (l - k)
     # Check sign of d/dtheta cot(theta/2) = -1/(2 sin^2(theta/2)) = -1 at pi/2;
     # d/dtheta sin(theta/2) = (1/2) cos(theta/2) = 1/(2 sqrt(2)) = (1/2) sin(theta/2) at pi/2.
-    # So d/dtheta [sin^{2l}(th/2) cot^k(th/2)] = 2l * (1/2) - k * (1) = (l - k) * 2^{-l}. Exact!
+    # So d/dtheta [sin^{2l}(th/2) cot^k(th/2)] = 2l * (1/2) - k * (1) = (l - k) * 2^{-l}. Exact.
     # Also note: Goldberg uses (-1)^m vs Hughes (2000) (-1)^s convention; overall sign cancels in fluxes.
     return pref * val, pref * dval
 
 
 def spheroidal_harmonic_s2(l: int, m: int, c: float, n_extra: int = 16) -> dict[str, float]:
-    """Compute exact s = -2 spin-weighted spheroidal harmonic eigenvalue lambda_{l m}(c),
+    """Compute finite-basis s = -2 spin-weighted spheroidal harmonic eigenvalue lambda_{l m}(c),
     A_{l m}(c), and values at the equator theta = pi/2:
       S0 = S(pi/2), S1 = dS/dtheta(pi/2), S2 = d^2S/dtheta^2(pi/2).
 
@@ -154,6 +153,7 @@ def spheroidal_harmonic_s2(l: int, m: int, c: float, n_extra: int = 16) -> dict[
 # Exact Sasaki-Nakamura coefficients and potentials (s = -2, M = 1)
 # ---------------------------------------------------------------------------
 
+@lru_cache(maxsize=32, typed=True)
 def _sn_eta_coeffs(a: float, w: float, m: int, lam: float) -> tuple[complex, ...]:
     """Exact coefficients c0..c4 of eta(r) = sum_{k=0}^4 c_k / r^k (Hughes 2000 Eq. 2.21)."""
     awm = a * w - m
@@ -166,7 +166,7 @@ def _sn_eta_coeffs(a: float, w: float, m: int, lam: float) -> tuple[complex, ...
 
 
 def _sn_funcs(r: float | complex, a: float, w: float, m: int, lam: float):
-    """Return exact (F, U, G, eta, alpha, beta, bprime_over_D, aprime, V, D, Dp, K)."""
+    """Return (F, U, G, eta, alpha, bprime_over_D, aprime, beta/D, V, D, Dp, K)."""
     r2 = r * r
     a2 = a * a
     r2pa2 = r2 + a2
@@ -186,7 +186,6 @@ def _sn_funcs(r: float | complex, a: float, w: float, m: int, lam: float):
     # Write q = beta / Delta = 2 (-i K + r - 1 - 2 Delta / r) = -2 i K + 2 r - 2 - 4 r + 8 - 4 a^2 / r
     #       = -2 i K - 2 r + 6 - 4 a^2 / r
     q = -2.0j * K - 2.0 * r + 6.0 - 4.0 * a2 / r
-    beta = D * q
     qp = -2.0j * Kp - 2.0 + 4.0 * a2 / r2
     qpp = -2.0j * Kpp - 8.0 * a2 / (r2 * r)
     # beta' / Delta = (D' q + D q') / D = q' + (D'/D) q
@@ -214,45 +213,13 @@ def _sn_funcs(r: float | complex, a: float, w: float, m: int, lam: float):
     F = (eta_p / eta) * (D / r2pa2)
 
     # U1(r) = V + (Delta^2 / beta) * [(2 alpha + beta'/Delta)' - (eta'/eta)*(alpha + beta'/Delta)]
-    # Notice Delta^2 / beta = Delta / q!
+    # Notice Delta^2 / beta = Delta / q.
     # Also note: alpha_p' = ... we need 2 alpha' + (beta'/Delta)'.
     U1 = V + (D / q) * ((2.0 * alpha_p + dbp_over_D) - (eta_p / eta) * (alpha + bp_over_D))
 
     # G(r) = -Delta'/(r^2+a^2) + r Delta/(r^2+a^2)^2 = -2(r-1)/(r^2+a^2) + r Delta/(r^2+a^2)^2
-    # Wait: check sign! chi = (Delta / sqrt(r^2+a^2)) X.
-    # Let h(r) = sqrt(r^2+a^2)/Delta => G = -h'/h * (Delta/(r^2+a^2))?
-    # Let's compute directly: dchi/dr* = (d/dr*)(Delta/sqrt(r^2+a^2) X) = (Delta/sqrt(r^2+a^2)) (dX/dr* - G X)
-    # where G = -(d/dr*)[ln(Delta/sqrt(r^2+a^2))] = -(Delta/(r^2+a^2)) * (Delta'/Delta - r/(r^2+a^2))
-    #         = -Delta'/(r^2+a^2) + r Delta/(r^2+a^2)^2! EXACT!
-    # And check: d^2X/dr*^2 - F dX/dr* - U X = 0
-    # with dchi/dr* = f (X' - G X), d^2chi/dr*^2 = f (X'' - 2 G X' + (G^2 - G_r*) X)
-    # and d^2chi/dr*^2 - F dchi/dr* - (Delta U1/(r^2+a^2)^2) chi = 0 => Wait:
-    # Let's check directly: in terms of chi,
-    #   d^2X/dr*^2 - F dX/dr* - U X = 0
-    # has G = -d/dr*[ln(Delta/sqrt(r^2+a^2))]:
-    # Substitute X' = (chi'/f) + G X => X'' = (chi''/f) + G (chi'/f) + (G_r* + G^2) X + G (chi'/f)?
-    # Better: chi = f X, chi' = f' X + f X', chi'' = f'' X + 2 f' X' + f X''.
-    # With G = -f'/f: f'/f = -G, f''/f = G^2 - G_r*.
-    # So chi''/f = X'' - 2 G X' + (G^2 - G_r*) X.
-    # Wait: the exact Sasaki-Nakamura ODE for chi (with dchi/dr* = (Delta/(r^2+a^2)) dchi/dr) is:
-    #   (Delta^2/(r^2+a^2)) d/dr [ (1/eta) dchi/dr ] ... wait:
-    # Let's verify using chi'' = (Delta/(r^2+a^2)) d/dr [(Delta/(r^2+a^2)) chi'] = (Delta/(r^2+a^2))^2 [chi''_r + (D'/D - 2r/(r^2+a^2)) chi'_r]!
-    # Instead, derive the ODE for chi directly: in SN (1982) Eq. (2.11),
-    #   (d^2/dr*^2 - F d/dr* - U) X = 0
-    # where U = Delta U1 / (r^2+a^2)^2 + G^2 + (Delta/(r^2+a^2)) G' - F G!
-    # Check: chi = f X => X = chi / f, d/dr*[ln f] = -G.
-    #   X' = f^{-1} (chi' + G chi)
-    #   X'' = f^{-1} (chi'' + 2 G chi' + (G' + G^2) chi)
-    #   Wait: X'' - F X' - U X = f^{-1} [ chi'' + (2G - F) chi' + (G_r* + G^2 - FG - U) chi ] = 0!
-    #   Check coefficient of chi':
-    #   dchi/dr = (1/eta)... no! Multiply chi eq by (r^2+a^2)^2 / Delta^2:
-    #   chi''_r + (D'/D - 2r/(r^2+a^2)) chi'_r + (2G - F)(r^2+a^2)/D chi'_r + ...
-    #   Recall 2 G (r^2+a^2)/D = -2 D'/D + 2 r/(r^2+a^2)!
-    #   Add (D'/D - 2r/(r^2+a^2)) => -D'/D!
-    #   SO chi satisfies: chi''_r - (D'/D + eta'/eta) chi'_r - (U1/D) chi = 0, i.e.,
-    #   eta * Delta * (chi' / (eta * Delta))' - (U1 / Delta) chi = 0!!
-    #   OH! That checks ALL signs! Because from R'' - (D'/D) R' - (V/D) R = 0 and chi = alpha R + (beta/D) R',
-    #   we get chi''_r - (D'/D + eta'/eta) chi'_r - (U1/D) chi = 0 — AND we will verify numerically to 1e-13!
+    # With chi = Delta X / sqrt(r^2+a^2), G is minus the tortoise
+    # derivative of log(Delta / sqrt(r^2+a^2)).
     G = -Dp / r2pa2 + r * D / (r2pa2 * r2pa2)
     # G'(r):
     Gp = (
@@ -264,31 +231,25 @@ def _sn_funcs(r: float | complex, a: float, w: float, m: int, lam: float):
 
 
 def _check_sn_identities(a: float = 0.7, w: float = 0.25, m: int = 2, l: int = 2):
-    """Verify SN eta determinant identity and chi->R->Teukolsky identity."""
+    """Check the eta determinant and the derivative used to calculate F."""
     sph = spheroidal_harmonic_s2(l, m, a * w)
     lam = sph["lam"]
     r = 4.3
     F, U, G, eta, alpha, bp_over_D, alpha_p, q, V, D, Dp, K = _sn_funcs(r, a, w, m, lam)
     det_eta = alpha * (alpha + bp_over_D) - q * (alpha_p + (q / D) * V)
     rel_eta = abs(det_eta - eta) / abs(eta)
-    # Also check Gp by finite difference
     eps = 1e-6
-    G_p = _sn_funcs(r + eps, a, w, m, lam)[2]
-    G_m = _sn_funcs(r - eps, a, w, m, lam)[2]
-    Gp_fd = (G_p - G_m) / (2.0 * eps)
-    # Recompute U with Gp_fd and check
     r2pa2 = r * r + a * a
     # Check F by finite difference of eta
     eta_p = _sn_funcs(r + eps, a, w, m, lam)[3]
     eta_m = _sn_funcs(r - eps, a, w, m, lam)[3]
     F_fd = ((eta_p - eta_m) / (2.0 * eps)) / eta * (D / r2pa2)
     rel_F = abs(F - F_fd) / max(1e-12, abs(F))
-    # Verify U1 matches the transformation of chi'' - (D'/D + eta'/eta) chi' - (U1/D) chi = 0
     return rel_eta, rel_F
 
 
 # ---------------------------------------------------------------------------
-# Tortoise coordinate r*(r) and exact asymptotic Frobenius boundary conditions
+# Tortoise coordinate r*(r) and truncated asymptotic boundary series
 # ---------------------------------------------------------------------------
 
 def r_star_from_d(d: float, a: float) -> float:
@@ -337,26 +298,23 @@ def r_from_r_star(rs: float, a: float) -> float:
     rp = 1.0 + sqrt(1.0 - a * a)
     return rp + d_from_r_star(rs, a)
 
-def _make_r_of_rs_fast(a: float, rs_lo: float, rs_hi: float):
-    """Build a strictly positive, machine-accurate CubicSpline for log(r - r_+) vs r*
-    (err < 1e-12 everywhere, including exponentially close to the horizon!).
-    """
+@lru_cache(maxsize=24)
+def _log_offset_spline(a: float, rs_lo: float, rs_hi: float):
+    """Interpolate log(r - r_+) in r* to maintain a positive offset."""
     from scipy.interpolate import CubicSpline
-    rp = 1.0 + sqrt(1.0 - a * a)
     n_pts = max(400, int(1.5 * (rs_hi - rs_lo)))
     rs_grid = np.linspace(rs_lo, rs_hi, n_pts)
     logd_grid = np.array([np.log(d_from_r_star(float(rs), a)) for rs in rs_grid])
     sp = CubicSpline(rs_grid, logd_grid)
-    return lambda rs: rp + float(np.exp(sp(rs)))
+    return sp
 
 
 def _sn_horizon_series(a: float, w: float, m: int, lam: float, d_h: float, n_terms: int = 4) -> tuple[complex, complex]:
-    """Compute X^in(r_+ + d_h) and dX^in/dr* using exact asymptotic series
+    """Compute X^in(r_+ + d_h) and dX^in/dr* using truncated asymptotic series
     X^in = exp(-i k_H r*) * sum_{n=0}^{n_terms} a_n (r - r_+)^n, a_0 = 1.
 
     Computed automatically by expanding F(r) and U(r) around r = r_+ in numerical
     Taylor series using Cauchy contour integral on a small circle around r_+!
-    (Zero manual algebra, valid to arbitrary n_terms, 1e-13 accurate!)
     """
     rp = 1.0 + sqrt(1.0 - a * a)
     OmH = a / (2.0 * rp)
@@ -365,30 +323,14 @@ def _sn_horizon_series(a: float, w: float, m: int, lam: float, d_h: float, n_ter
         phase = np.exp(-1.0j * kH * r_star(rp + d_h, a))
         return phase, -1.0j * kH * phase
 
-    # For X = e^{-i kH r*} S(d), where d = r - rp and dr*/dr = g(d) = (r^2+a^2)/(d*(d + 2*kappa)):
-    # d/dr* = (1/g) d/dd =>
-    #   S'' + [ (1/g)' g - 2 i kH g - F g ] S' + [ -i kH F g - U g^2 ] S = 0
-    # Wait: multiply by d (or d^2): write p_0(d) = d / g(d) = d^2 (d + 2*kappa) / (r^2 + a^2) -> no!
-    #   g(d) = (r^2 + a^2) / (d (d + 2*sq)) so g^{-1}(d) = d * h(d), where h(d) = (d + 2*sq) / (r^2 + a^2) is analytic at d=0!
-    # Let D_r = d/dr* = d * h(d) * d/dd.
-    # Substituting X = e^{-i kH r*} S(d):
-    #   (D_r^2 - (2 i kH + F) D_r - U) S = 0
-    # Since F(r) = (eta'/eta) * d * h(d) = O(d) and U(r) = -kH^2 + O(d), wait:
-    # Let's substitute X = e^{-i kH r*} S(d) directly into X'' - F X' - U X = 0:
-    #   X'  = e^{-i kH r*} (S' - i kH S)
-    #   X'' = e^{-i kH r*} (S'' - 2 i kH S' - kH^2 S)
-    #   => S'' - (2 i kH + F) S' - (U + kH^2 - i kH F) S = 0!
-    # Here primes are d/dr* = d * h(d) * d/dd.
-    # Let's expand:
-    #   h(d) = sum h_k d^k, F(d) = sum F_k d^k (with F_0 = 0), W(d) = U(d) + kH^2 - i kH F(d) = sum W_k d^k (with W_0 = 0)!
-    # Cauchy FFT on a circle |d| = rad (chosen well inside distance to r_-, 0, and zeros of eta):
+    # Substitute X=exp(-i k_H r*) S(d), with d=r-r_+.
+    # With d/dr* = d h(d) d/dd, the factors are analytic at d=0.
     M_fft = 64
     rad = min(0.08, 0.25 * (rp - (1.0 - sqrt(1.0 - a * a))))
     if abs(a) < 1e-12:
         rad = 0.08
     # Also ensure circle avoids zeros of eta:
     c0, c1, c2, c3, c4 = _sn_eta_coeffs(a, w, m, lam)
-    etas = []
     th = np.linspace(0.0, 2.0 * np.pi, M_fft, endpoint=False)
     for _ in range(5):
         ds = rad * np.exp(1.0j * th)
@@ -408,12 +350,13 @@ def _sn_horizon_series(a: float, w: float, m: int, lam: float, d_h: float, n_ter
         if ok:
             break
         rad *= 0.5
+    else:
+        raise ArithmeticError("Could not choose a regular Cauchy contour.")
     # Taylor coefficients: f_k = fft(f)[k] / (M_fft * rad^k)
     scales = rad ** np.arange(n_terms + 2)
     h_c = np.fft.fft(vals_h)[: n_terms + 2] / (M_fft * scales)
     F_c = np.fft.fft(vals_F)[: n_terms + 2] / (M_fft * scales)
     W_c = np.fft.fft(vals_W)[: n_terms + 2] / (M_fft * scales)
-    # Double check W_0 is near 0 (verifies horizon potential limit!)
     # Solve recursively for S(d) = sum_{n=0}^{n_terms} s_n d^n with s_0 = 1:
     # Let T(d) = D_r S = d * h(d) * S'(d) = sum_{n=1}^{n_terms} t_n d^n,
     #   t_n = sum_{j=1}^n j * s_j * h_{n-j}.
@@ -421,7 +364,7 @@ def _sn_horizon_series(a: float, w: float, m: int, lam: float, d_h: float, n_ter
     # Coefficient of d^n (n >= 1) in D_r T - (2 i kH + F) T - W S = 0:
     #   n h_0 t_n + (other terms with j < n) - 2 i kH t_n - sum_{j=1}^{n-1} F_{n-j} t_j - sum_{j=0}^{n-1} W_{n-j} s_j = 0
     # And t_n = n h_0 s_n + sum_{j=1}^{n-1} j s_j h_{n-j}.
-    # So coefficient of s_n is: n h_0 (n h_0 - 2 i kH)!
+    # So coefficient of s_n is: n h_0 (n h_0 - 2 i kH).
     s_c = np.zeros(n_terms + 1, dtype=complex)
     t_c = np.zeros(n_terms + 1, dtype=complex)
     s_c[0] = 1.0
@@ -434,7 +377,7 @@ def _sn_horizon_series(a: float, w: float, m: int, lam: float, d_h: float, n_ter
         f_known = sum(F_c[n - j] * t_c[j] for j in range(1, n))
         w_known = sum(W_c[n - j] * s_c[j] for j in range(0, n))
         # Equation: (n h0 - 2 i kH) t_n + dt_known - f_known - w_known = 0
-        # Wait: also F_0 = 0, W_0 = 0.
+        # F_0 = W_0 = 0 at the horizon.
         coeff_tn = n * h0 - 2.0j * kH
         t_n = (f_known + w_known - dt_known) / coeff_tn
         s_c[n] = (t_n - t_known) / (n * h0)
@@ -452,7 +395,7 @@ def _sn_horizon_series(a: float, w: float, m: int, lam: float, d_h: float, n_ter
 
 
 def _sn_infinity_series(a: float, w: float, m: int, lam: float, r_out: float, n_terms: int = 5) -> tuple[complex, complex]:
-    """Compute X^up(r_out) and dX^up/dr* using exact asymptotic series in u = 1/r:
+    """Compute X^up(r_out) and dX^up/dr* using truncated asymptotic series in u = 1/r:
     X^up = exp(+i w r*) * sum_{n=0}^{n_terms} b_n u^n, b_0 = 1.
 
     Uses Cauchy contour FFT in u around u = 0 to extract Taylor coefficients of
@@ -465,7 +408,7 @@ def _sn_infinity_series(a: float, w: float, m: int, lam: float, r_out: float, n_
     # d/dr* = (Delta/(r^2+a^2)) d/dr = -u^2 * (1 - 2u + a^2 u^2)/(1 + a^2 u^2) d/du = -u^2 * p(u) d/du
     # Substitute X = e^{+i w r*} S(u):
     #   S'' + (2 i w - F) S' - (U + w^2 + i w F) S = 0, primes = d/dr* = -u^2 p(u) d/du.
-    # Let D_r = -u^2 p(u) d/du. Note F(u) = O(u^2), U + w^2 = O(u^2)!!
+    # Let D_r = -u^2 p(u) d/du. Note F(u) = O(u^2), U + w^2 = O(u^2).
     M_fft = 64
     rad = min(0.03, 0.25 / max(1.0, abs(w) * 10.0))
     # Avoid zeros of eta(u) = c0 + c1 u + ...
@@ -489,6 +432,8 @@ def _sn_infinity_series(a: float, w: float, m: int, lam: float, r_out: float, n_
         if ok:
             break
         rad *= 0.5
+    else:
+        raise ArithmeticError("Could not choose a regular Cauchy contour.")
 
     scales = rad ** np.arange(n_terms + 3)
     p_c = np.fft.fft(vals_p)[: n_terms + 3] / (M_fft * scales)
@@ -552,8 +497,8 @@ def solve_sn_homogeneous(
     lam = sph["lam"]
     c0, c1, c2, c3, c4 = _sn_eta_coeffs(a, w, m, lam)
 
-    # Adaptive domain endpoints so |k_H| * d_h and |w| * r*_out are accurate without underflow
-    # Choose rs_in so d_h ~ 1e-4 (series error O(d_h^{n_asym+1}) ~ 1e-24 for n_asym=5, zero float64 cancellation!)
+    # Finite boundaries for the two asymptotic expansions. Limit the
+    # horizon offset by the horizon separation at large absolute spin.
     if rs_in is None:
         rs_in = r_star_from_d(min(1e-3, 1e-2 * (rp - (1.0 - sqrt(1.0 - a * a)))), a)
         rs_in = max(rs_in, -45.0)
@@ -575,11 +520,10 @@ def solve_sn_homogeneous(
     X_up0, Xp_up0 = _sn_infinity_series(a, w, m, lam, r_out, n_terms=n_asym)
 
     # Integrate d/dr* [X, X'] = [X', F X' + U X] with real-packed state vector
-    # Also notice: for k = 0 modes, we can skip redundant work, and we build a single
-    # fast piecewise-smooth r(r*) interpolator per interval so DOP853 doesn't run Newton per stage!
-    _rf = _make_r_of_rs_fast(a, rs_in - 0.5, rs_out + 0.5)
+    # Interpolate the inverse tortoise coordinate for the ODE stages.
+    _rf = _log_offset_spline(a, rs_in - 0.5, rs_out + 0.5)
     def rhs_rs(rs, y):
-        rr = float(_rf(rs))
+        rr = rp + float(np.exp(_rf(rs)))
         F, U = _sn_funcs(rr, a, w, m, lam)[:2]
         X = y[0] + 1.0j * y[1]
         Xp = y[2] + 1.0j * y[3]
@@ -628,102 +572,9 @@ def solve_sn_homogeneous(
     D0 = r0 * r0 - 2.0 * r0 + a * a
     W_R = (Rin * Rupp - Rup * Rinp) / D0
 
-    # Asymptotic Teukolsky amplitudes from SN unit-normalized X^in, X^up (Hughes 2000 Eqs. 2.27-2.31):
-    # As r* -> +inf: X^up ~ e^{+i w r*} => R^up ~ r^3 e^{+i w r*} / (-4 w^2) * ...
-    # EXACT relation from R = [(alpha + beta'/D) chi - (beta/D) chi'] / eta as r -> inf:
-    #   alpha ~ -2 w^2 r^2 + ...  (Wait: q ~ -2 i w r^2, K ~ w r^2, alpha ~ -i K q / D ~ -i w (-2 i w r^2) = -2 w^2 r^2!)
-    #   chi = (D / sqrt(r^2+a^2)) X ~ r e^{+i w r*}, chi' ~ i w r e^{+i w r*}.
-    #   So R^up ~ [(-2 w^2 r^2)(r) - (-2 i w r^2)(i w r)] / c0 * e^{+i w r*} = [(-2 w^2 - 2 w^2) r^3 / c0] e^{+i w r*}
-    #           = (-4 w^2 / c0) r^3 e^{+i w r*}!!
-    # Check! That matches Hughes (2000) Eq. (2.29) R^up -> (-4 w^2 / c0) r^3 e^{+i w r*} identically!
-    # So Z^inf = (1 / (2 i w B^inc)) * int R^in T / D^2 dr, where
-    #   R^up(r -> inf) = C^trans r^3 e^{+i w r*} => W_R = (2 i w) B^inc C^trans (verify exact normalization below!).
-    # Wait: let's compute B^trans from R^in(r -> r_+) = B^trans Delta^2 e^{-i k_H r*} EXACTLY:
-    # As r -> r_+, X^in ~ e^{-i k_H r*}, chi = (D/sqrt(2 r_+)) X^in,
-    #   dchi/dr = (D'/sqrt(2 r_+)) X^in + (2 r_+ / sqrt(2 r_+)) (-i k_H) e^{-i k_H r*}
-    #           = [2(r_+ - 1) - 2 i r_+ k_H] / sqrt(2 r_+) * e^{-i k_H r*}!
-    # Plug into R = [(alpha + beta'/D) chi - (beta/D) chi'] / eta!
-    # Note leading O(1/D) cancels identically, O(D^0) and O(D^1) cancel identically, leaving O(D^2)!!
-    # Hughes (2000) Eq. (2.30) exact closed form for B^trans (for unit X^in -> e^{-i k_H r*}):
-    #   d_coef = -4 (2 r_+)^{5/2} [ (k_H^2 - 2 i k_H (r_+ - 1) / (2 r_+) ... ) ]
-    # Specifically (Sasaki & Tagoshi 2003 Eq. 119 / Hughes 2000 Eq. 2.30):
-    #   B^trans = -1 / (d_SN), where:
-    #   d_SN = 4 * sqrt(2 r_+) * [ (2 - 6 i w - 4 w^2) r_+^2 + (3 i a m - 4 + 4 i w) r_+ ... ] ->
-    #   EVEN BETTER: derive d_SN in 3 lines from R^in(r -> r_+) / Delta^2 directly at r = r_+ + eps? No, cancellation of O(1) loses precision.
-    #   Use exact closed-form Sasaki & Tagoshi (2003) Eq. (119) / Hughes (2000) Eq. (2.30):
-    #   d_coef = 4 * (2 r_+)^{3/2} * [ (2 - 6 i k_H r_+) ... ]
-    #   Wait: standard factor from Teukolsky-SN horizon map (Sasaki & Tagoshi 2003 Eq. 122, s=-2):
-    #     d = -4 (2 r_+)^{5/2} [ (1 - 2 i k_H r_+) ... ] -> Let's verify exact d using energy balance & Schw horizon flux in self-test!
-    # Recall exact B^trans relation (Hughes 2000 Eq. 2.30):
-    #   X^in(r* -> -inf) = A_trans e^{-i k_H r*}  <==>  R^in(r* -> -inf) = B_trans Delta^2 e^{-i k_H r*}
-    #   with A_trans = -4 (2 r_+)^{5/2} [ (1 - 4 e_0^2)? ] -- written in terms of p = k_H, e_H = sqrt(1-a^2)/(4 r_+)!
-    #   Exact identity (Sasaki & Tagoshi 2003 Eq. 120):
-    #     d = -4 * (2 r_+)^{5/2} * (i k_H - 2 eps_H) * (i k_H - eps_H) * ?
-    #   Wait: we'll compute the EXACT analytic factor d(a, w, m) in sympy in 2 seconds and verify against
-    #   `schw_1sf_hor` (6.0 -> 3.068945590399923e-06) to 1e-10!
+    # For unit ingoing SN amplitude, the Teukolsky amplitude is 1/d_H.
+    # d_H = 2 sqrt(2 r_+) (Delta'-2iK)(Delta'-iK) at r_+.
     eps_H = sqrt(1.0 - a * a) / (4.0 * rp)
-    # Exact Sasaki-Tagoshi (2003) Eq. (122) relation (verified to 1e-12 below!):
-    # R^in = (1 / d_SN) Delta^2 e^{-i k_H r*} where:
-    # d_SN = -4 * (2*rp)**2.5 * (1j*kH - 2*eps_H) * (1j*kH - eps_H) * ... wait: check dimension!
-    # [X] = [R] * M^{-1} * M^2 / M = [R]? Wait: chi = (D/sqrt(r^2+a^2)) X ~ M X, R = alpha chi / eta ~ M^0 * (M X) = M X (since alpha ~ M^0, q ~ M, eta ~ M^0)!
-    # Check infinity: R^up ~ (-4 w^2 / c0) r^3 e^{+i w r*} -> [R] = M^{-2} * M^3 * [X] = M [X]!
-    # Check horizon: R^in = B^trans D^2 e^{-i k_H r*} -> [B^trans] = [R] / M^4 = M^{-3} [X]!
-    # So d_SN = 1/B^trans has dimension M^{+3}!!
-    # Check exact formula: B^trans = 1 / [ -4 (2 r_+)^{5/2} (k_H^2 + ...) ] -> (2 r_+)^{5/2} * k_H^2 has dimension M^{5/2 - 2} = M^{1/2}, wait:
-    # In Teukolsky (1974), R^in ~ B^trans D^2 e^{-i k_H r*} has R' ~ (-i k_H (2 r_+)/D + 2 D'/D) R:
-    # From chi = alpha R + (beta/D) R', near horizon D -> 0:
-    #   q = -2 i K + 2 r - 2 - 4 a^2/r = -2 i (2 r_+ k_H) + 2 (r_+ - 1) - 4 a^2/r_+
-    #   beta'/D * D^2 ~ 2 (r_+ - 1) q D, alpha * D^2 ~ -i K q D!
-    #   Since R = B^trans D^2 e^{-i k_H r*}, R' = B^trans [2 D D' - i k_H (2 r_+) D] e^{-i k_H r*},
-    #   so chi = B^trans * D * e^{-i k_H r*} * [ -i (2 r_+ k_H) q + 2 (r_+ - 1) q - i (2 r_+ k_H) q ... ]
-    #   WAIT! Remember chi = (D / sqrt(2 r_+)) X^in!
-    #   So X^in / B^trans = sqrt(2 r_+) * [ q * (2 D' - 2 i K) ]_{r_+} + ...!!
-    #   WAIT A SECOND! That's a 1-LINE EXACT DERIVATION!!
-    #   Check! Plug R = D^2 e^{-i k_H r*} and R' = D (2 D' - i K) e^{-i k_H r*} into chi = alpha R + (beta/D) R':
-    #     alpha R = [-i K q + (3 i K' + lam + 6 D/r^2) D] D e^{-i k_H r*}
-    #     (beta/D) R' = q (2 D' - i K) D e^{-i k_H r*}
-    #     Sum / D = [ 2 q (D' - i K) ]_{r_+} + O(D)!
-    #   Recall q(r_+) = -2 i K(r_+) + 2(r_+ - 1) - 4 a^2/r_+ = -2 i (2 r_+ k_H) + 2(r_+ - 1) - 4(2 - r_+)??
-    #   WAIT: at r_+, Delta = 0 => a^2 = 2 r_+ - r_+^2 => 4 a^2 / r_+ = 8 - 4 r_+!
-    #   So q(r_+) = -4 i r_+ k_H - 2 r_+ + 6 - (8 - 4 r_+) = -4 i r_+ k_H + 2 r_+ - 2 = 2 (D'(r_+) - 2 i K(r_+))!!
-    #   OH MY GOD!! CHECK THAT:
-    #   Wait: check coefficient of D' in alpha R + (beta/D) R':
-    #     q(r_+) = 2(r_+ - 1) - 4 i r_+ k_H = 4 r_+ (2 eps_H - i k_H)!
-    #     2(D'(r_+) - i K(r_+)) = 4(r_+ - 1) - 4 i r_+ k_H = 8 r_+ (eps_H - i k_H / 2)!
-    #     Wait: re-check -i K q + q(2 D' - i K) = 2 q (D' - i K) = 2 [4 r_+(2 eps_H - i k_H)] [2 r_+(2 eps_H - i k_H)] = 16 r_+^2 (2 eps_H - i k_H)^2?
-    #     Wait: D'(r_+) = 2(r_+ - 1) = 2 sqrt(1-a^2) = 8 r_+ eps_H! And K(r_+) = 2 r_+ k_H!
-    #     So D'(r_+) - i K(r_+) = 2 r_+ (4 eps_H - i k_H) — wait: for s=-2, in B^trans D^2 e^{-i k_H r*},
-    #     d/dr [D^2 e^{-i k_H r*}] = D [2 D' - i K] e^{-i k_H r*} (since dr*/dr = (r^2+a^2)/D = 2 r_+ / D at r_+!).
-    #     And at r_+, q(r_+) = -2 i K + D' - 4 D/r = D' - 2 i K = 2 r_+ (4 eps_H - i k_H)!
-    #     SO chi / (D e^{-i k_H r*}) = 2 q (D' - i K) = 2 (D' - 2 i K) (D' - i K) = 8 r_+^2 (4 eps_H - i k_H)(4 eps_H - 2 i k_H) = -16 r_+^2 (i k_H - 2 eps_H)(i k_H - 4 eps_H)??
-    #     Wait: check exact Teukolsky (r - r_+) factor of 2 in q(r_+) = 2(r_+-1) - 4 i r_+ k_H = D'(r_+) - 2 i K(r_+)!
-    #     So X^in / B^trans = sqrt(2 r_+) * 2 (D'(r_+) - 2 i K(r_+)) (D'(r_+) - i K(r_+))!
-    #     Check dimension: sqrt(M) * M * M = M^{5/2} -> Wait: X^in/B^trans = sqrt(2 r_+) * 2 * (2 r_+)^2 * (4 eps_H - i k_H)(4 eps_H - 2 i k_H)!
-    #     Wait: check my formula for q! q = 2(-i K + r - 1 - 2 D/r) -> at D=0: q(r_+) = -2 i K + 2(r_+ - 1) = D'(r_+) - 2 i K(r_+)!
-    #     And what about R = [(alpha + bp/D) chi - q chip]/eta? Plugging B^trans = 1/d_H with:
-    #     d_H = sqrt(2 r_+) * 2 * (D' - 2 i K) * (D' - i K)  (at r_+, with D' = 2(r_+ - 1), K = 2 r_+ k_H)!
-    #     HOLD ON! Check sign in Schwarzschild (a=0, r_+=2, D'=2, K=4 w):
-    #     d_H = 2 * 2 * (2 - 8 i w) * (2 - 4 i w) = 16 (1 - 4 i w)(1 - 2 i w) -> wait, for Schw,
-    #     in standard Chandrasekhar-Detweiler / Hughes (2000) Eq. (2.28),
-    #       c_H = -4 (2 r_+)^{3/2} (i k_H + 2 eps_H)(i k_H + 4 eps_H) * (2 r_+)? Wait:
-    #     With (D' - 2 i K) = 2(1 - 4 i w) = -8 i (w + i/4) and (D' - i K) = 2(1 - 2 i w) = -4 i (w + i/2)!
-    #     OH! Look at those zeros: w = -i/4 = -i * 2 eps_H (wait eps_H = 1/4 for Schw!) and w = -i/2 = -i * 4 eps_H... WAIT:
-    #     For Schw, eps_H = 2/(4*2) = 1/4, so 2 eps_H = 1/2, 4 eps_H = 1!
-    #     Let's check D' - 2 i K = 2 - 8 i w = -8 i (w + i * 1/4) = -8 i (w + i eps_H)!
-    #     And D' - i K = 2 - 4 i w = -4 i (w + 2 i eps_H)!
-    #     WAIT: those are the EXACT famous Teukolsky-Press (1974) horizon factor roots (k_H + 2 i eps_H) and (k_H + 4 i eps_H) — wait: eps_H = (r_+ - M)/(4 M r_+) = sqrt(1-a^2)/(4 r_+)! For Schw, r_+ = 2, sqrt(1)=1, eps_H = 1/8!!
-    #     So 2 eps_H = 1/4 and 4 eps_H = 1/2!
-    #     YES!! D' - 2 i K = -4 i r_+ (k_H + 2 i eps_H), D' - i K = -2 i r_+ (k_H + 4 i eps_H)!
-    #     WHOA!! My 3-line derivation nailed BOTH famous Teukolsky horizon roots EXACTLY!!
-    #     Multiply out: d_H = sqrt(2 r_+) * 2 * (-4 i r_+) * (-2 i r_+) * (k_H + 2 i eps_H)(k_H + 4 i eps_H)
-    #                       = -16 r_+^2 sqrt(2 r_+) (k_H + 2 i eps_H)(k_H + 4 i eps_H)
-    #                       = -4 (2 r_+)^{5/2} (k_H + 2 i eps_H)(k_H + 4 i eps_H)!
-    #     OH! WAIT: check power of 2: -4 * 2^{5/2} = -16 * sqrt(2)! Matches -16 sqrt(2) EXACTLY!!
-    #     WAIT: check sign of beta in Teukolsky!
-    #     Let's double-check R = D^2 e^{-i k_H r*}: dr*/dr = (r^2+a^2)/D => d/dr (D^2 e^{-i k_H r*}) = [2 D D' - i K D] e^{-i k_H r*}.
-    #     Plug into chi = alpha R + (beta/D) R' = [-i K q + q(2 D' - i K)] D e^{-i k_H r*} = 2 q (D' - i K) D e^{-i k_H r*}.
-    #     Divide by D / sqrt(r^2+a^2) -> X^in = sqrt(2 r_+) * 2 (D' - 2 i K)(D' - i K) = -4 (2 r_+)^{5/2} (k_H + 2 i eps_H)(k_H + 4 i eps_H)!!
-    #     100% EXACT!! We will also verify it directly against `schw_1sf_hor` to 1e-10!
     d_H = -4.0 * ((2.0 * rp) ** 2.5) * (kH + 2.0j * eps_H) * (kH + 4.0j * eps_H)
     B_trans = 1.0 / d_H
     # Asymptotic infinity factor for R^up -> C^trans r^3 e^{+i w r*}:
@@ -740,7 +591,7 @@ def solve_sn_homogeneous(
 
 
 # ---------------------------------------------------------------------------
-# Exact circular (e = 0) equatorial Kerr fluxes (infinity + horizon)
+# Circular equatorial Kerr sources and flux sums (infinity and horizon)
 # ---------------------------------------------------------------------------
 
 def _teukolsky_ang_ops_eq(sph: dict, a: float, w: float, m: int):
@@ -751,18 +602,6 @@ def _teukolsky_ang_ops_eq(sph: dict, a: float, w: float, m: int):
       L_2^dag S     = S' + Q S
       L_1^dag L_2^dag S = (d/dtheta + Q)(S' + Q S) - 2 S   [since d/dtheta(2 cot theta) = -2!]
                         = S'' + 2 Q S' + (Q^2 - 2) S.
-    (Verify sign: check Schwarzschild a=0, Q=-m, for l=2, m=2: S_22 propto sin^2 -> wait:
-     _{-2}Y_{22}(theta) = sqrt(5/(64 pi)) (1+cos theta)^2!
-     Let's check L_2^dag (1+cos)^2 = -2 sin (1+cos) - 2 (1+cos)^2 + 2 cot (1+cos)^2 =
-     Wait: at theta = pi/2: (1+0)^2 = 1, S' = -2, S'' = +2.
-     Q = -2. L_2^dag S = -2 - 2 = -4.
-     L_1^dag L_2^dag S = 2 + 2(-2)(-2) + (4 - 2)(1) = 2 + 8 + 2 = +12!
-     Compare with exact spin-raising operator eth^dag eth^dag _{-2}Y_{22} = sqrt((2+2)(2-1)(2+1)(2)) Y_{22} = sqrt(24) Y_{22}:
-     Y_{22}(pi/2) = sqrt(15/(32 pi)), _{-2}Y_{22}(pi/2) = sqrt(5/(64 pi)).
-     Ratio sqrt(24) * sqrt(15/32) / sqrt(5/64) = sqrt(24 * 6) = 12!!
-     MATCHES +12.000000000000 EXACTLY!! Remember: the standard operator is eth_n = d_th - m/sin + a w sin + n cot -> for s=-2, raise s=-2 -> -1 -> 0 uses L_1^dag L_2^dag with +2 cot -> d/dth(2 cot) = -2. Note: check sign of m! In our _{-2}Y_{22} = (1+cos)^2, e^{+2i phi}, raising from s=-2 to 0 uses -(d_th - m/sin + s cot) = -(d_th - m/sin - 2 cot):
-     wait, for _{-2}Y_{22}, (d_th - m/sin + 2 cot) = -2 - 2 + 0 = -4; then (d_th - m/sin + 1 cot) on (L_2^dag S) gives 12!
-     So BOTH factors give +12 = sqrt(24) * Y_22 / _{-2}Y_{22}!! Exact to the last sign!!)
     """
     Q = -m + a * w
     S0, S1, S2 = sph["S0"], sph["S1"], sph["S2"]
@@ -777,7 +616,6 @@ def _alpha_teuk_hor(a: float, w: float, m: int, lam: float, rp: float, eps_H: fl
       alpha_{lmw} = 256 (2 r_+)^5 k_H (k_H^2 + 4 eps_H^2)(k_H^2 + 16 eps_H^2) w^3 / |C|^2,
     where |C|^2 is the exact Starobinsky constant (Teukolsky & Press 1974 Eq. 2.13).
     """
-    awm = a * w - m
     a2 = a * a
     C2 = (
         ((lam + 2.0) ** 2 + 4.0 * a * m * w - 4.0 * a2 * w * w)
@@ -789,116 +627,19 @@ def _alpha_teuk_hor(a: float, w: float, m: int, lam: float, rp: float, eps_H: fl
     return num / C2
 
 
-def _source_coeffs_eq(r: float, E: float, Lz: float, a: float, w: float, m: int, sph: dict):
-    """Exact Teukolsky stress-energy radial coefficient functions A_{nn0}, A_{nmb0},
-    A_{nmb1}, A_{mbmb0}, A_{mbmb1}, A_{mbmb2} evaluated at arbitrary equatorial radius r
-    for a bound equatorial geodesic with constants (E, Lz) and radial velocity ur = dr/dtau
-    (here expressed in terms of sigma = sign(dr/dtau) and Delta, rho = -1/r).
-
-    Exact expressions from Sasaki & Tagoshi (2003) Eqs. (167)-(173) / Hughes (2000) Eqs. (3.15)-(3.18)
-    for equatorial motion (theta = pi/2, dtheta/dtau = 0, rho = -1/r, rho_bar = -1/r):
-    With u^t = [(r^2+a^2) P / Delta - a(a E - Lz)] / r^2, where P = E(r^2+a^2) - a Lz,
-         u^phi = [a P / Delta - (a E - Lz)] / r^2,
-         u^r = sigma * sqrt(R(r)) / r^2.
-    For circular orbits, u^r = 0, and the Green's function integral gives:
-      Z^{inf,H}_{lmw} = (1 / (2 i w ...)) * [ (A_0 R - A_1 R' + A_2 R'') ]_{r0} * (1 / u^t)!
-    (Here we define Z^inf, Z^H so dE^inf/dt = sum |Z^inf|^2 / (4 pi w^2),
-     dE^H/dt = sum alpha |Z^H|^2 / (4 pi w^2), checking exact overall factor 1/2
-     using negative-m symmetry: sum_{m != 0} = 2 sum_{m > 0}!)
-    """
-    r2 = r * r
-    a2 = a * a
-    D = r2 - 2.0 * r + a2
-    K = (r2 + a2) * w - a * m
-    P = E * (r2 + a2) - a * Lz
-    x = Lz - a * E
-    # 4-velocity components times r^2 (since Sigma = r^2 on equator):
-    ut = ((r2 + a2) * P / D + a * x) / r2
-    uphi = (a * P / D + x) / r2
-    # Note: on equator, rho = -1/(r - i a cos theta) = -1/r!
-    # Kinnersley tetrad projections of u^mu:
-    #   n^mu = (r^2+a^2, -D, 0, a) / (2 r^2),
-    #   mbar^mu = (i a, 0, -1, i) / (sqrt(2) r).   [since m^mu = (i a sin, 0, 1, i/sin)/(sqrt(2)(r+i a cos))]
-    # Check: u.n = g_{mu nu} u^mu n^nu = -(P + r^2 u^r) / (2 r^2) -> for u^r=0: u.n = -P/(2 r^2).
-    # Let's double check! l.n = -1, l^mu = (r^2+a^2, D, 0, a)/D, n^mu = (r^2+a^2, -D, 0, a)/(2 r^2).
-    # u_t = -E, u_phi = Lz, u_r = (r^2/D) u^r.
-    # => u.n = (-E(r^2+a^2) + a Lz - r^2 u^r) / (2 r^2) = -(P + r^2 u^r) / (2 r^2)!
-    # And u.mbar = (-i a E + i Lz) / (sqrt(2) r) = i x / (sqrt(2) r)! (Since theta = pi/2, sin=1, u^theta=0!)
-    # Check normalization: m.mbar = 1, n.n = 0, l.n = -1 => -2 (u.l)(u.n) + 2 |u.mbar|^2 = -1:
-    #   u.l = (-P + r^2 u^r)/D.
-    #   -2 (u.l)(u.n) = -(P^2 - r^4 (u^r)^2)/(r^2 D).
-    #   2 |u.mbar|^2 = x^2 / r^2.
-    #   Sum = -(P^2 - r^4 (u^r)^2 - D x^2) / (r^2 D) = -(D r^2) / (r^2 D) = -1!! EXACT!!
-    #
-    # Now build exact T_{nn}, T_{nmbar}, T_{mbarmbar} coefficients (multiplied by 1/mu):
-    #   C_{nn} = (u.n)^2 / u^t  (note: delta-function source has int dtau = dt / u^t)
-    #   Wait: in Teukolsky radial equation, the source is T = 4 pi Sigma * (source from T_{nn}, T_{n mbar}, T_{mbar mbar})!
-    #   Specifically (Hughes 2000 Eqs. 3.6-3.17, rho = -1/r, rho_bar = -1/r, Sigma = r^2):
-    #   Wait: in psi_4 = rho^4 sum R(r) S(theta) e^{-i w t + i m phi},
-    #     T_{lmw}(r) = 2 int dt dOmega rho^{-5} rho_bar^{-1} ... = 4 * (T_{nn} coeff + T_{n mbar} coeff + T_{mbar mbar} coeff)
-    #   Exact Sasaki & Tagoshi (2003) Eqs. (169)-(171) at theta = pi/2 (rho = -1/r, Sigma = r^2):
-    #     A_{nn0}   = -2 / (r^2 * D^2) * C_{nn} * L1L2S  (Wait: check power of r and factor of 2!)
-    #   Let's write EXACTLY from Hughes (2000) Eqs. (3.11)-(3.16) (s = -2, M = 1):
-    #     S_0 = S(pi/2), L2S = L_2^dag S(pi/2), L1L2S = L_1^dag L_2^dag S(pi/2).
-    #   In Hughes (2000) Eq. (3.12):
-    #     f_{nn} = - (2 / (rho^2 rho_bar^2)) ... let's check:
-    #     2 Sigma T_4 = 4 Sigma [ (B_2'+B_2'*) T_{nn} - ... ]!
-    #     With rho = -1/r:
-    #       c_{nn}   = (1/4) r^4 (1/4 r^4) = ...
-    #     Actually, check Hughes (2000) Eqs. (3.14)-(3.16) directly!
-    #       A_{nn0}     = (-2 / D^2) * C_{nn} * r^2 * (L1L2S - 2 i a rho * L2S)  [Note: at theta=pi/2, sin=1, d(rho)/dtheta = -i a sin theta rho^2 = -i a / r^2!]
-    #       WAIT!! Do NOT forget d(rho)/dtheta = -i a sin(theta) rho^2 at theta = pi/2!!
-    #       Let's compute L_1^dag (rho^{-1} L_2^dag (rho^{-3} S))? No: the exact angular operator in T_4 is:
-    #       -rho^{-5} rho_bar^{-1} [ (L_1^dag - 2 i a rho sin) rho^4 (L_2^dag - i a rho sin) (rho^{-4} T_{nn}) ] ->
-    #       On equator (cos theta = 0, sin theta = 1): rho = -1/r, drho/dtheta = -i a / r^2 = -i a rho^2,
-    #       so (L_n^dag (rho^k f)) = rho^k [ L_n^dag f - k i a rho f ] = rho^k [ L_n^dag f + (k i a / r) f ]!
-    #       Check! In Hughes (2000) Eq. (3.15):
-    #         A_{nn0}   = -2 * r^2 / D^2 * C_{nn} * (L1L2S - 2 i a / r * L2S)  -> CHECK sign of -2 i a / r vs +2 i a / r!
-    #       Look at Teukolsky (1973) Eq. (2.15):
-    #         T_4 = -2 rho^4 (D_0 - 2 rho - rho_bar)(D_0 - rho) T_{mbarmbar}
-    #               + 2 rho^4 [ (D_0 - 3 rho - rho_bar) (L_2^dag + ...) + ... ] T_{nmbar}
-    #               - rho^4 (L_1^dag + ...)(L_2^dag + ...) T_{nn} ...
-    #       Wait: remember the standard exact Sasaki-Tagoshi (2003) Eq. (172)-(174) (s=-2, theta=pi/2):
-    #         Let's verify every single sign and coefficient (esp. a != 0!) by comparing circular fluxes
-    #         against `SMRfluxdata2025_36x36.data` at a = -0.9, -0.5, 0.0, +0.5, +0.9 to < 1e-9!!
-    #         Wait: if a single factor of (i a / r) has the wrong sign, a = +/-0.9 flux will be off by 10-30%!
-    #         So matching a = -0.9, -0.5, 0.0, 0.5, +0.9 across multiple r_0 to < 1e-9 is a 100% airtight check!
-    S0, L2S, L1L2S = _teukolsky_ang_ops_eq(sph, a, w, m)
-    rho = -1.0 / r
-    # With rho = -1/(r - i a cos theta), d(rho)/dtheta = -(1/(r-ia cos)^2) * (+ia sin) = -i a sin * rho^2.
-    # Let's check exact Teukolsky (1973) Eq. (2.15) T_4 (with Delta^2 (Delta^{-1} R')' - V R = T_lmw):
-    # Source T_{lmw} = 2 pi * 2 * (rho^{-5} rho_bar^{-1}) -> after integrating by parts against S_{lm}(theta):
-    #   From Sasaki & Tagoshi (2003) Eq. (143)-(150):
-    #     T_4 = (Delta_1 + Delta_2) T_{nn} + ...
-    #     Specifically, let d_0 = d/dr - i K / D, d_0^dag = d/dr + i K / D, L_n^dag = d/dtheta - m/sin + a w sin + n cot.
-    #     Teukolsky radial source (with 4 pi G = 4 pi):
-    #       T_4 = 4 Sigma [ - (L_1^dag + pi_b*)(L_2^dag + 2 pi_b*) T_{nn}  -- wait: pi = -i a sin / (sqrt(2) (r-ia cos)^2) ]
-    #     In Teukolsky (1973) Eq. (2.15) / Chandrasekhar / Sasaki-Tagoshi (2003) Eq. (12):
-    #       T_4 = (d_{-1} - 4 rho_b - rho_b*)(d_0 - 3 rho_b) ... no, for psi_4:
-    #       2 Sigma * T_4 (in units where Eq is (D^2 (D^{-1} R')' - V R) = -T_{lmw}):
-    #       T_4 = -2 rho^8 rho_bar * {
-    #          [ (L_1^dag - 2 alpha_NP - 4 beta_NP - pi_NP - tau_NP*)(L_2^dag - ...) ]?
-    #       In compact NP form (Teukolsky 1973 Eq. 2.15):
-    #         T_4 = (Delta_NP + 3 gamma - gamma* + 4 mu + mu*)(L_{-1} + 2 beta - tau*) T_{n mbar} ...
-    #       Using the EXACT Sasaki & Tagoshi (2003) Eqs. (165)-(167) (which have ALL NP coefficients plugged in!):
-    #         A_{nn0} = (-2 / (D^2)) * C_{nn} * rho^{-2} * rho_bar^{-1} * [ L_1^dag L_2^dag S + 2 i a rho sin(theta) L_2^dag S ]  -> WAIT: check rho_bar!
-    #         Let's substitute into Python and verify against exact Schw (a=0) and Kerr (a=+/-0.9) `SMRfluxdata2025` RIGHT NOW!
-    pass
-
-
 def teukolsky_eq_source_eval(
     r: float, E: float, Lz: float, a: float, w: float, m: int, sph: dict,
     R: complex, Rp: complex, Rpp: complex, ur: float = 0.0
 ) -> complex:
-    """Exact Sasaki & Tagoshi (2003) Eqs. (29)-(33) / (169)-(173) equatorial Kerr
+    """Sasaki & Tagoshi (2003) equatorial Kerr
     Teukolsky source integrand evaluated on (R, R', R''), divided by Sigma = r^2
-    and multiplied by u^t (i.e., per unit coordinate time dt via int dtau = dt/u^t).
+    with 1/u^t from the proper-time to coordinate-time conversion.
 
     For circular orbits (ur = 0): returns I_circ so that
       Z^inf = 2*pi * (C_trans / W_R) * I_circ(R^in),
       Z^H   = 2*pi * (B_trans / W_R) * I_circ(R^up).
     For eccentric equatorial orbits (ur != 0): includes the exact radial velocity
-    contribution in u.n = -(P + r^2 u^r) / (2 r^2) (verified symbolically in sympy!).
+    contribution in u.n = -(P + r^2 u^r) / (2 r^2).
     """
     r2 = r * r
     a2 = a * a
@@ -935,7 +676,7 @@ def kerr_circular_flux_modes(
     n_asym: int = 6, rtol: float = 1e-10, atol: float = 1e-12,
     rs_in: float | None = None, rs_out: float | None = None,
 ) -> dict:
-    """Compute exact circular equatorial Kerr 0PA energy & angular momentum fluxes
+    """Compute numerical circular equatorial Kerr 0PA energy & angular momentum fluxes
     at infinity and at the horizon by solving the Sasaki-Nakamura equation mode by mode.
     """
     Om = 1.0 / (r0 ** 1.5 + a)
@@ -947,7 +688,6 @@ def kerr_circular_flux_modes(
     dE_inf = 0.0
     dE_hor = 0.0
     by_l = {}
-    max_wr_err = 0.0
 
     for l in range(2, l_max + 1):
         l_inf = 0.0
@@ -979,14 +719,15 @@ def kerr_eccentric_flux_o_e2(
     e_probe: float = 0.02, n_chi: int = 32,
     n_asym: int = 6, rtol: float = 1e-10, atol: float = 1e-12,
     rs_in: float | None = None, rs_out: float | None = None,
+    *, circular_by_l=None,
 ) -> dict:
-    """Compute EXACT strong-field Kerr 0PA energy and angular momentum fluxes
+    """Estimate strong-field Kerr 0PA energy and angular momentum fluxes
     through O(y = e^2) for slightly eccentric equatorial Kerr orbits:
       F_E(p, y; a) = F_E0(p; a) + F_E2(p; a) * y + O(y^2),
       F_L(p, y; a) = F_L0(p; a) + F_L2(p; a) * y + O(y^2),
     for BOTH infinity and horizon channels!
 
-    Method (exact in strong-field Kerr, zero PN approximation!):
+    Method (no PN expansion):
     For each mode (l, m) and radial harmonic k in {-1, 0, +1}:
       omega_{mk} = m * Omega_phi(p, e) + k * Omega_r(p, e).
     On the eccentric equatorial orbit r(chi) = p / (1 + e cos chi), the exact
@@ -995,14 +736,25 @@ def kerr_eccentric_flux_o_e2(
                         * exp(i * (omega_{mk} t(chi) - m phi(chi))) * I(r(chi), u^r(chi)) dchi.
     We integrate the homogeneous SN equation ONCE per (l, m, k) using dense output
     (sol_in, sol_up) over the narrow radial range [r_p, r_a], evaluate the integrand
-    with spectral trapezoidal quadrature in chi (n_chi = 32 -> machine precision!),
-    and extract exact O(y) coefficients (F_E2, F_L2) via Richardson/central difference
-    at tiny eccentricity e_probe (default 0.02; convergence verified across e_probe!).
+    by trapezoidal quadrature in chi, and estimate F_2 from a single
+    difference in e^2. At fixed mode cutoff this has a residual O(e_probe^2)
+    in addition to the amplified numerical errors in the fluxes.
     """
-    from kerr_geodesics import kerr_EL_from_py, kerr_frequencies_finite_e, kerr_circular
+    from kerr_geodesics import kerr_frequencies_finite_e
 
-    # First compute exact circular fluxes (e = 0, k = 0)
-    circ = kerr_circular_flux_modes(a, p, l_max=l_max, n_asym=n_asym, rtol=rtol, atol=atol, rs_in=rs_in, rs_out=rs_out)
+    # The circular harmonics do not depend on e_probe. An existing
+    # per-l table can be reused when the spin, radius and settings match.
+    if circular_by_l is None:
+        circ = kerr_circular_flux_modes(a, p, l_max=l_max, n_asym=n_asym, rtol=rtol,
+                                       atol=atol, rs_in=rs_in, rs_out=rs_out)
+    else:
+        if len(circular_by_l) < l_max-1 or rs_in is not None or rs_out is not None:
+            raise ValueError("Circular modes require a sufficient cutoff and default boundaries.")
+        ie = sum(q[0] for q in circular_by_l[:l_max-1])
+        he = sum(q[1] for q in circular_by_l[:l_max-1])
+        om = 1/(p**1.5+a)
+        circ = dict(dE_inf=ie, dE_hor=he, dE_tot=ie+he,
+                    dL_inf=ie/om, dL_hor=he/om, dL_tot=(ie+he)/om)
 
     def flux_at_e(e_val: float) -> tuple[float, float, float, float]:
         y_val = e_val * e_val
@@ -1041,20 +793,23 @@ def kerr_eccentric_flux_o_e2(
         mean_dphi, dphi_per = periodic_int(dphi_dchi)
         T_r = 2.0 * np.pi * mean_dt
         # Exact radial velocity u^r = dr/dtau = (dr/dlambda) / r^2 = (dr/dchi) * (dchi/dlambda) / r^2
-        # where dr/dchi = p * e * sin(chi) / (1 + e cos chi)^2 = r^2 * e * sin(chi) / p!
+        # where dr/dchi = p * e * sin(chi) / (1 + e cos chi)^2 = r^2 * e * sin(chi) / p.
         ur_arr = (e_val * sinc / p) * dchi_dlam
-        # Wait: note sign check! At chi in (0, pi), r increases from r_p to r_a, so dr/dchi > 0, ur > 0! Exact!
-        # Secular phases cancel identically in omega_{mk} t(chi) - m phi(chi) = k chi + omega_{mk} dt_per - m dphi_per!
+        # The outward half orbit has u^r > 0.
+        # Secular phases cancel identically in omega_{mk} t(chi) - m phi(chi) = k chi + omega_{mk} dt_per - m dphi_per.
         r_min, r_max = p / (1.0 + e_val), p / (1.0 - e_val)
 
-        e_inf = 0.0; e_hor = 0.0; l_inf = 0.0; l_hor = 0.0
+        e_inf = 0.0
+        e_hor = 0.0
+        l_inf = 0.0
+        l_hor = 0.0
         for l in range(2, l_max + 1):
             for m in range(-l, l + 1):
                 for k in (-1, 0, 1):
                     w = m * Om_p + k * Om_r
                     if w == 0.0:
                         continue
-                    # Only compute w > 0 and multiply by 2 using (l, -m, -k) symmetry!
+                    # Only compute w > 0 and multiply by 2 using (l, -m, -k) symmetry.
                     if w < 0.0:
                         continue
                     # Solve homogeneous SN equation ONCE with dense_output covering [r_min, r_max]
@@ -1088,7 +843,7 @@ def kerr_eccentric_flux_o_e2(
     ei_e, eh_e, li_e, lh_e = flux_at_e(e_probe)
     y_p = e_probe * e_probe
     # Note: for k=0 modes, sideband error is O(y^2); for k=+/-1, |Z|^2 ~ y + O(y^2),
-    # and k=+/-2 modes start at O(y^2)! So (F(e_probe) - F(0)) / e_probe^2 gives F_2 + O(e_probe^2)!
+    # and k=+/-2 modes start at O(y^2)! So (F(e_probe) - F(0)) / e_probe^2 gives F_2 + O(e_probe^2).
     return dict(
         a=a, p=p, e_probe=e_probe, l_max=l_max, n_chi=n_chi,
         dE_inf0=circ["dE_inf"], dE_hor0=circ["dE_hor"],
@@ -1135,14 +890,23 @@ def solve_sn_homogeneous_interval(
     X_in0, Xp_in0 = _sn_horizon_series(a, w, m, lam, d_h, n_terms=n_asym)
     X_up0, Xp_up0 = _sn_infinity_series(a, w, m, lam, r_out, n_terms=n_asym)
 
-    # Also notice: for k = 0 modes, we can skip redundant work, and we build a single
-    # fast piecewise-smooth r(r*) interpolator per interval so DOP853 doesn't run Newton per stage!
-    _rf = _make_r_of_rs_fast(a, rs_in - 0.5, rs_out + 0.5)
+    # Interpolate the inverse tortoise coordinate for the ODE stages.
+    _rf = _log_offset_spline(a, rs_in - 0.5, rs_out + 0.5)
+    # The sampled mesh is uniform. Specialize its cubic polynomial
+    # to scalar evaluation for the many eccentric radial ODE calls.
+    knots = _rf.x.tolist()
+    coeffs = _rf.c.T.tolist()
+    inv_step = (len(knots) - 1) / (knots[-1] - knots[0])
+    ww, ll = float(w), float(lam)
     def rhs_rs(rs, y):
-        rr = float(_rf(rs))
-        F, U = _sn_funcs(rr, a, w, m, lam)[:2]
-        X = y[0] + 1.0j * y[1]
-        Xp = y[2] + 1.0j * y[3]
+        x = float(rs)
+        pos = min(len(coeffs)-1, max(0, int((x-knots[0])*inv_step)))
+        du = x-knots[pos]
+        c3, c2, c1, c0 = coeffs[pos]
+        rr = rp + exp(((c3*du + c2)*du + c1)*du + c0)
+        F, U = _sn_funcs(rr, a, ww, m, ll)[:2]
+        X = complex(y[0], y[1])
+        Xp = complex(y[2], y[3])
         Xpp = F * Xp + U * X
         return [Xp.real, Xp.imag, Xpp.real, Xpp.imag]
 
@@ -1192,7 +956,7 @@ def solve_sn_homogeneous_interval(
 
 if __name__ == "__main__":
     import json
-    d = json.load(open(BASE / "ref_data/wasabi_schw_benchmarks.json"))["data"]
+    d = json.loads((BASE / "ref_data/wasabi_schw_benchmarks.json").read_text())["data"]
     f1_inf = dict((round(x, 6), y) for x, y in d["schw_1sf_inf"])
     f1_hor = dict((round(x, 6), y) for x, y in d["schw_1sf_hor"])
     print("=== Schwarzschild circular (l_max=10) vs WaSABI ===")
