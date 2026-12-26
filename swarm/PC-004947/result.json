@@ -1,0 +1,78 @@
+{
+  "problem_id": "PC-004947",
+  "verdict": "partial",
+  "claim": "For the benchmark dimension-six SMEFT electroweak phase transition L = L_SM - (H^dag H)^3 / Lambda^2 (c_6 = 1/Lambda^2) at Lambda in {570, 587.22 (c_phi = 2.9 TeV^-2), 590, 620, 660, 700} GeV with fixed 4D MS-bar inputs (matching arXiv:2601.05793 App. A) and a fixed sound-wave GW prescription (arXiv:1910.13125, arXiv:1004.4187; v_w = 1.0, g_* = 106.75), we extend the gauge-invariant 3D EFT calculation of arXiv:2512.05565 / arXiv:2601.05793 by retaining all hard 1-loop 3D dim-6 scalar sextic, scalar-derivative, spatial gauge-Higgs, and temporal-scalar operators (including finite d = 3 - 2 eps rational c_6 couplings) with non-derivative-expanded 3x3 coupled modified Gel'fand-Yaglom 1-loop fluctuation determinants (generalizing arXiv:2610.12284 to SU(2)_L x U(1)_Y), and compare apples-to-apples at 1-loop order against unexpanded 4D thermal potentials using exact J_B, J_F integrals (2PI/modified-daisy arXiv:2607.21252 and Arnold-Espinosa daisy). Key verified results: (1) Pure high-T expansion error (1L_highT_withC6 vs exact 2pi_nlo_plus_hG / daisy_ae at identical 1-loop couplings) grows monotonically with m_t/(pi T_n): Omega_sw^Up shifts by 1.05x (Lambda = 700 GeV, m_t/(pi T_n) = 0.41), 1.03x (660, 0.51), 0.75x (620, 0.67; 1.33x HT overestimate), 0.26x (590, 1.01; dT_n = -0.15 GeV, dalpha/alpha = -21.0%, d(beta/H) = +46.0%, 3.9x HT overestimate), and 0.32x (587.22 vs daisy_ae, 1.09; dalpha/alpha = -30.5%, d(beta/H) = +12.2%, 3.2x HT overestimate). Naive 1-loop Track B vs 2-loop Track A at 587.22 GeV differs by ~40x-120x in Omega_sw, dominated (~30x) by 2-loop matching (g_s^2 y_t^2 T^2, c_6 T^4/4, V_2^0, Z_NLO) rather than expanding J_B, J_F. Exact J_B, J_F converge to O(m^4) high-T as T^-4 (rel_err 4.40e-6 -> 2.72e-7 -> 1.70e-8 -> 1.48e-9 for T = 150..1200 GeV). (2) Across the 3D dim-6 hierarchy (20/20 symbolic checks between 2503.20016v2 and 2605.15176v2 SM_HDO.txt return EXACT_ZERO), the top-dominated sextic c_{6,SM}^phys dominates (c_{6,SM}^phys / c_{6,3}^bar = -0.500 to -0.085), shifting 587.22 GeV (NLO_noHDO -> NLO_phi6_resum) by T_n: 56.34 -> 62.32 GeV, alpha: 0.0432 -> 0.0602, beta/H: 412.3 -> 503.1, Omega_sw^Up: 4.42e-15 -> 8.22e-15 (1.86x), while dropping redundant operators (Green's vs physical basis) underestimates |Delta B_{c_6}| by 18.1%-25.6%. Radial derivative alpha_K is <= 2.1% in Omega_sw for Lambda >= 587.22 GeV but amplifies to 1.96x at 570 GeV (T_n: 39.17 -> 38.38 GeV, alpha: 1.74 -> 2.17, beta/H: 58.6 -> 46.0, Omega_sw^Up: 6.32e-10 -> 1.24e-9). Finite d = 3 - 2 eps rational c_6 temporal-scalar couplings (a_{H^4 W_0^2,1}^{c_6} = +(3/(8 pi^2)) g^2 c_6 T^2, etc.) exceed SM H^4 X_0^2 by 8x-170x, shifting soft B by -0.41 to -6.96 (-5.0% of B = 140 at 660 GeV; confirmed inside soft modified-GY: -0.423 at 587.22, -1.826 at 620 GeV). Non-derivative-expanded modified GY gives Delta(-ln A)_{der+g}^GY = +0.239 to +0.909 (US) vs Delta S_{hom,g} = -0.011 to -0.039, driven by the custodial-violating Z-mass shift a_D = a_3^phys - a_1^phys (matching +(1/(8 pi)) int m_Z^3 (a_1 - a_3) phi^2: +0.235/+0.360/+0.872/+0.831 vs GY Z +0.212/+0.352/+0.880/+0.723). (3) Audited literature corrections: arXiv:2512.05565 Eq. (15) misprints B = (-17 g^4 + 18 g^2 g'^2 + 3 g'^4)/(512 pi^2) instead of RG-exact (-51 g^4 + 18 g^2 g'^2 + 5 g'^4)/(512 pi^2), shifting B(T_n) by -1.53% (587.22), -2.04% (590), -11.48% (620), and -67.61% (660 GeV); arXiv:2601.05793 Eq. (C.27) omits H(0,0,m) = m^4/(2 M^2) and Eq. (A.21) uses mu_h^2 = -m^2. Gauge-parameter drift (xi in [0, 3]) is 0.00015%-0.014% in B_0 + B_1 vs 13%-39% traditional. Verdict is 'partial' because 2-loop 3D HDO insertions, 3-loop mass / 2-loop quartic matching, 2-loop unexpanded resummation in Track B (needed at Lambda <= 580 GeV), and non-perturbative lattice checks remain open.",
+  "still_open": [
+    "Two-loop 3D HDO insertions into V_eff (in particular 2-loop c_{6,SM}^phys, a_{H^4 X_0^2}^{c_6}, and a_1, a_3 loops).",
+    "Three-loop mass and two-loop quartic 4D->3D matching (including 4-fermion SMEFT operators, cf. arXiv:2507.16905), required for complete field-redefinition closure.",
+    "Two-loop unexpanded thermal resummation extending arXiv:2607.21252 to non-Abelian SU(2)_L x U(1)_Y with top quarks (required for reliable GW forecasts at Lambda <= 580 GeV where m_t/(pi T_n) ~ 1.6 and inserting c_{6,SM}^phys into O_S, O_chi turns deeply tachyonic).",
+    "Non-perturbative 3D lattice validation near Lambda ~ 700 GeV (where |B_1| > B_0 breaks the 3D 2-loop expansion) and Lambda ~ 570 GeV.",
+    "Self-consistent T-dependent evaluation of the modified GY determinant on the resummed bounce at every root-finding step, plus inclusion of the subleading +a_1^phys (g_Z/2) phi phi' term in O_{b chi} and the dim-6-independent group-volume constant ln(2 pi^2).",
+    "Self-consistent bubble wall velocity v_w(T) and hydro/turbulence modeling beyond the fixed v_w = 1.0 sound-wave template."
+  ],
+  "closest_prior_result": {
+    "references": [
+      "Liu, Qin & Bian (2026), PRD 114, L031703, arXiv:2512.05565v2",
+      "Liu, Qin & Bian (2026), arXiv:2601.05793v2",
+      "Chala & Guedes (2026), arXiv:2503.20016v2",
+      "Bernardo, Reinle & Schicho (2026), arXiv:2605.15176v2",
+      "Bernardo, Klose, Schicho & Tenkanen (2026), arXiv:2503.18904v2",
+      "Chala, Fiore & Gil (2026), arXiv:2507.16905v2",
+      "Klose (2026), arXiv:2607.21252",
+      "Bernardo, Kierkla, Leister, Schicho & Schwaller (2026), arXiv:2610.12284",
+      "Gil & Lopez Miras (2026), arXiv:2611.20938",
+      "Bernardo, Ianniccari, Iovino & Schicho (2026), arXiv:2612.37732"
+    ],
+    "what_is_new": "Prior SMEFT studies either proved gauge invariance of B_0 + B_1 without hard 3D dim-6 derivative/gauge operators or high-T checks (2512.05565, 2601.05793), dropped all derivative operators and 3D loop corrections (2503.20016), worked only in Abelian Higgs (2503.18904, 2607.21252, 2610.12284), or scalar-only theories (2611.20938). Here we combine (a) symbolically cross-verified 2503.20016v2 + 2605.15176v2 physical-basis EW dim-6 matching uncovering the large finite d = 3 - 2 eps rational c_6 temporal-scalar couplings a_{H^4 X_0^2}^{c_6}; (b) the non-derivative-expanded 3x3 coupled modified Gel'fand-Yaglom determinant generalized to SU(2)_L x U(1)_Y (isolating the custodial-violating Z-mass shift a_3^phys - a_1^phys and the tachyonic c_{6,SM}^phys breakdown); (c) an apples-to-apples 1-loop decomposition of unexpanded J_B, J_F (Track B) vs 1-loop and 2-loop high-T 3D EFT (Track A); and (d) identification and RG-exact correction of the 2512.05565 Eq. (15) misprint (-17/+3 vs -51/+5) and missing H(0,0,m) term in 2601.05793 Eq. (C.27)."
+  },
+  "searches": [
+    "Opened full arXiv HTML extracts for: 2512.05565v2, 2601.05793v2, 2503.20016v2 (plus ancillary matching_bos_good.txt and matching_fer_good.txt), 2605.15176v2 (plus ancillary SM_HDO.txt), 2503.18904v2, 2507.16905v2, 2604.21972v2, 2605.02878, 2607.21252, 2610.12284, 2611.20938, 2612.37732, 2406.02667v2; abstracts opened for 2009.10080v2, 1910.13125, 1004.4187, hep-ph/9508379, 1307.3536.",
+    "Checked arXiv through 2026-12-25 for any study combining EW SMEFT 3D dim-6 derivative/gauge operators + non-derivative-expanded fluctuation determinants + unexpanded high-T comparison; none found (2611.20938 is scalar-only Part I; 2610.12284 is conformal Abelian Higgs; 2607.21252 is Abelian Higgs; 2612.37732 is Abelian Higgs NNLO)."
+  ],
+  "verification": {
+    "verifier": "verifier-2273",
+    "status": "PASS_WITH_FIXES",
+    "review_history": "Board #87 PASS_WITH_FIXES (3 minor table/CSV/cosmetic items; all physics, matching, ancillary diffs, Eq. (15) misprint, GY a_D shift, Track B J_B/J_F, and GW math passed exact) -> all 3 minor items fixed in solution.md and unused placeholder removed from determinants.py.",
+    "how_checked": "Independent verification in .tmp/verify-4947/ downloading live arXiv ancillary files (byte-for-byte diff), re-running matching.py and potentials_and_bounce.py, rederiving a_{H^4 W_0^2,1}^{c_6} from matching_bos_good.txt, opening 2512.05565 and 2601.05793 HTMLs verbatim to confirm Eqs. (15), (C.27), (A.21), (A.22), checking KLRS RG invariance, re-integrating custodial-violating Z-mass shift on the bounce, running independent scipy.integrate.quad checks of exact J_B/J_F, recomputing Track B ratios and all 8 GW rows independently, and inspecting convergence CSVs.",
+    "key_independent_checks": {
+      "ancillary_vs_live_arxiv": "Byte-for-byte identical (0 diff lines) for matching_{bos,fer}_good.txt and SM_HDO.txt",
+      "matching_and_nielsen": "20/20 EXACT_ZERO; Nielsen rel_err = 3.8e-11..6.6e-11",
+      "finite_d_aH4W02_1_c6": "Exact sign, coeff +(3/(8 pi^2)) g^2 c_6 T^2 (+3.65e-4), and [M^0] dim",
+      "eq15_misprint_and_rg": "Confirmed verbatim (-17,+18,+3 vs -51,+18,+5); RG residual +0.00e+00; dB matches CSV to 0.0007",
+      "eq_c27_a21_a22_errata": "All 3 confirmed verbatim in 2601.05793 HTML",
+      "gy_custodial_Z_shift": "587.22: +0.235 vs +0.212; 620: +0.360 vs +0.352; 660: +0.872 vs +0.880",
+      "trackB_exact_JB_JF": "Independent quad matches trackB_highT_exact.csv to 8.2e-12..4.3e-10",
+      "trackB_apples_to_apples": "1.046x, 1.029x, 0.757x, 0.259x, 0.317x (3.86x, 3.15x HT overestimate; naive 1L vs 2L = 39.4x-120.1x)",
+      "gw_sound_wave_formula": "0.00e+00 max rel err across all 8 rows of trackB_vs_1L_highT.csv",
+      "convergence_one_size_beyond": "Bounce <0.10% (r_max 100->150, rtol 1e-9->1e-11); dT <0.04% (0.2->0.025 GeV); GY l40->l65: 0.42% (-ln A_0), 0.092% (Delta(-ln A)_{der+g})"
+    },
+    "reproducibility_files": [
+      "submission/PC-004947/solution.md",
+      "submission/PC-004947/matching.py",
+      "submission/PC-004947/potentials_and_bounce.py",
+      "submission/PC-004947/determinants.py",
+      "submission/PC-004947/run_all.py",
+      "submission/PC-004947/run_extra.py",
+      "submission/PC-004947/run_trackB_fast.py",
+      "submission/PC-004947/run_trackB_decomp.py",
+      "submission/PC-004947/anc/matching_bos_good.txt",
+      "submission/PC-004947/anc/matching_fer_good.txt",
+      "submission/PC-004947/anc/SM_HDO.txt",
+      "submission/PC-004947/data/gauge_check.csv",
+      "submission/PC-004947/data/eq15_misprint.csv",
+      "submission/PC-004947/data/trackA_ladder.csv",
+      "submission/PC-004947/data/trackA_pert_at_Tn.csv",
+      "submission/PC-004947/data/trackA_GY_shifts.csv",
+      "submission/PC-004947/data/trackA_GY_soft_fixed.csv",
+      "submission/PC-004947/data/trackA_GY_propagated.csv",
+      "submission/PC-004947/data/trackB_unexpanded.csv",
+      "submission/PC-004947/data/trackB_vs_1L_highT.csv",
+      "submission/PC-004947/data/trackB_highT_exact.csv",
+      "submission/PC-004947/data/scale_sensitivity.csv",
+      "submission/PC-004947/data/conv_bounce.csv",
+      "submission/PC-004947/data/conv_dT.csv",
+      "submission/PC-004947/data/conv_gy_fixed.csv"
+    ]
+  },
+  "weakest_step": "In trackA_GY_propagated.csv, Delta(-ln A)^GY is evaluated at T_ref (on the LO bounce) and propagated as a constant shift into S_rate(T) rather than recomputed at every root-finding step on the resummed bounce (O(c_6^2) difference); additionally, at Lambda = 570 GeV, m_t/(pi T_n) = 1.58-1.61 and (15/4) c_{6,SM}^phys phi_0^4 / m_F^2 = -15.1 cause both the truncated 3D sextic expansion and direct insertion of c_{6,SM}^phys into O_S, O_chi to break down, requiring an unexpanded 2-loop resummation extending arXiv:2607.21252 to non-Abelian SU(2)_L x U(1)_Y with top quarks."
+}
