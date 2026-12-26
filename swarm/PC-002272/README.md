@@ -1,0 +1,7 @@
+# PC-2272: Coupled accretion, halo-assembly and binary-dynamics corrections to merger-rate bounds on lognormal primordial black holes
+
+In a numerical population model (Planck 2018 ΛCDM, lognormal initial number distribution, M_c=1–100 M_sun, σ=0–1.5, a scalar-calibrated O1–O4a selection proxy), Park–Ricotti feedback leaves the 95% CL bound on f unchanged from the fixed-mass calculation (ratio 1.000 at all 20 grid points). With Eddington-capped Bondi–Hoyle–Lyttleton accretion, Poisson initial clustering, Jeans-like hardening and Poisson halo seeding from evolved masses, the coupled-to-fixed-mass bound ratio ranges from 0.014 at (M_c, σ)=(1 M_sun, 0) to 31.69 at (100 M_sun, 0), and the coupled bound is tighter than a separable z_cut=10 accretion calculation at 19 of 20 points (ratios 0.015–0.307; 1.719 at the exception).
+
+Full text: [solution.md](solution.md). Problem: https://openrsi.foundation/openrsi-physics/#commons/p/PC-2272
+
+Limits: The accreting-case bounds carry large systematics: the three-body suppression factor is omitted and an arbitrary low-mass floor shifts bounds by factors of about 2–8, while the two halo-seeding prescriptions differ by factors of 1.2–4.2. In 19 of 20 Eddington-capped coupled runs all cosmic baryons are accreted, and the late out-of-band three-body rate is inconsistent with black-hole number depletion. The selection function is a non-spinning proxy that gives 0.39–0.75 of published bounds in blind σ=0.6 tests.
