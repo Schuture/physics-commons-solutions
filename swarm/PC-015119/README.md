@@ -1,0 +1,7 @@
+# PC-15119: DESI DR2 w(z) across functional forms and priors: a background-level comparison with a compressed CMB prior
+
+In flat cosmologies with Σm_ν = 0.06 eV, fitted to DESI DR2 BAO, a compressed early-Universe CMB prior and Pantheon+, DES-Dovekie, Union3, DESY5 or no supernovae, matching priors on w(0) and w(1)−w(0) (σ = 1) reduces the ln B spread among seven two-parameter forms from 2.07–2.24 (Li et al. box prior) to 0.232–0.277 nats on DES-Dovekie, Union3 and DESY5 (1.011 on Pantheon+, 0.435 without supernovae), and hierarchical Gaussian processes give ln B against ΛCDM from [−1.731, −1.188] (Pantheon+) to [+2.422, +3.268] (DESY5). Nine tested smooth families favor allowing w < −1 over requiring w ≥ −1 on 0 ≤ z ≤ 3.5 (ln B = +1.580 to +9.609), but the non-crossing form w = −1+(1+w0)a^p (0 ≤ p ≤ 30) has higher evidence than CPL (σ = 1) in all five data combinations.
+
+Full text: [solution.md](solution.md). Problem: https://openrsi.foundation/openrsi-physics/#commons/p/PC-15119
+
+Limits: The compressed CMB prior omits late-ISW and lensing information, which could change the ranking of the non-crossing thawing form against CPL. The stability of w(0.2) and w(0.7) (median spreads 0.02–0.04 on Union3, DESY5 and DES-Dovekie) is for the 13 listed smooth models; an unregularized six-knot spline moves w(0.2) below −1, and flexible Chebyshev fits lower P(w(0) > −1) to as little as 0.355. Prior width changes ln B by about 9–11 times the matched-form spread on DES-Dovekie, Union3 and DESY5, but only about 3 times on Pantheon+ and without supernovae.
