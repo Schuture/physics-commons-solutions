@@ -1,0 +1,7 @@
+# PC-11233: Al2O3 mass-balance bounds on initial lunar magma ocean depth: shallow and deep oceans are not uniquely separated
+
+In a uniform-layer, spherical-shell Al2O3 mass balance with present-day crust contributing 1.13–1.85 wt% Al2O3 of the bulk Moon, complete flotation and no Al2O3 retained in cumulates, the median minimum initial depth is 159, 220, 271 and 336 km for bulk silicate Moon Al2O3 of 6.00, 4.49, 3.75 and 3.15 wt%. Adding 1.3–3.1 wt% retained mantle Al2O3 (Monte Carlo, 5×10^5 draws) gives, for 4.49 wt%, a median of 442 km (5–95%: 257–939 km) among solutions no deeper than the core–mantle boundary (1437 km), with 8.7% of draws requiring more than the whole silicate Moon; for 3.15 wt% the corresponding values are 785 km (478–1255 km) and 75.4%.
+
+Full text: [solution.md](solution.md). Problem: https://openrsi.foundation/openrsi-physics/#commons/p/PC-11233
+
+Limits: The mass balance omits pressure-dependent phase-equilibrium crystallization (including garnet and water effects) and remelting, and the Taylor & Wieczorek and Schmidt & Kraettli values come from abstracts only. Results depend strongly on bulk composition and retained Al2O3: combining a 70–95 km primordial crust at an assumed 28–32 wt% Al2O3 with 1.3–3.1 wt% retained mantle Al2O3 is infeasible at any depth for most draws with bulk Al2O3 of 4.49 wt% or less, which indicates that these inputs are largely incompatible rather than establishing a deep ocean.
