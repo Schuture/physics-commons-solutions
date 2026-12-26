@@ -1,0 +1,34 @@
+PC-007408 Exact Search Queries (2026-12-25)
+
+Web searches (search_web):
+1. "2306.08868" OR "Brauns" "Marchetti" "nonreciprocal Cahn-Hilliard" wavelength selection
+2. "2503.07579" "nonreciprocal Cahn-Hilliard"
+3. "PMC11836640" OR "nonreciprocal Cahn-Hilliard" "conserved noise" wavelength selection 2025 2026
+4. site:arxiv.org "nonreciprocal Cahn-Hilliard" ("noise" OR "stochastic" OR "wavelength") 2025 OR 2026
+5. "Brauns" "Marchetti" ("noise" OR "stochastic" OR "fluctuations") "wavelength" "nonreciprocal" OR "non-reciprocal"
+6. "non-reciprocal Cahn-Hilliard" ("wavelength selection" OR "wavenumber selection" OR "spacing") ("noise" OR "stochastic")
+7. github nonreciprocal Cahn-Hilliard Brauns Marchetti
+8. zenodO nonreciprocal Cahn-Hilliard traveling wave noise
+9. "Emergent polar order in nonpolar mixtures with nonreciprocal interactions" PNAS 2024
+10. "Disorder to Order Transition in 1D non-reciprocal Cahn-Hilliard Model" Rana Golestanian
+11. "Emergent polar order in nonpolar mixtures with nonreciprocal interactions" arxiv
+12. "Mean Densities and Wave Selection at the Conserved-Hopf Onset" 2612.35708
+13. stochastic nonreciprocal Cahn-Hilliard conserved noise wavelength selection 2025 2026
+14. "Brauns" "Marchetti" "conserved noise" OR "thermal noise" OR "weak noise" 2024 2025 2026
+15. "wavelength selection" "traveling waves" "nonreciprocal" "noise" 2024 2025 2026
+16. "Solon" "Chaté" "Tailleur" "nonreciprocal Cahn-Hilliard" wavelength
+
+arXiv API queries:
+1. https://export.arxiv.org/api/query?search_query=all:%22nonreciprocal+Cahn-Hilliard%22+OR+all:%22non-reciprocal+Cahn-Hilliard%22&sortBy=submittedDate&sortOrder=descending&max_results=30
+2. https://export.arxiv.org/api/query?search_query=(all:%22nonreciprocal+Cahn-Hilliard%22+OR+all:%22non-reciprocal+Cahn-Hilliard%22)+AND+(all:noise+OR+all:stochastic+OR+all:wavelength+OR+all:wavenumber+OR+all:spacing)&sortBy=submittedDate&sortOrder=descending&max_results=30
+
+Sources opened directly:
+- arXiv:2306.08868v4 (Brauns & Marchetti, PRX 14, 021014, 2024) — HTML
+- arXiv:2503.07579v3 (Johnsrud & Golestanian, J. Stat. Mech. 2025, 123204) — HTML
+- arXiv:2404.05396v2 (Pisegna, Saha & Golestanian, PNAS 121(51) e2407705121, 2024) — abstract + HTML
+- PMC11836640 (The 2025 motile active matter roadmap, J. Phys.: Condens. Matter) — HTML
+- arXiv:2509.21706v1 (Gomez, Mori & Strikwerda, Sep 2025) — HTML
+- arXiv:2510.11580v2 (Rana & Golestanian, Mar 2026) — HTML
+- arXiv:2612.35708v1 (Şengül, Dec 21, 2026) — abstract
+- arXiv:2606.14483v2 (De Luca, Cates & Nardini, Dec 2026) — abstract
+- arXiv:2608.05027v1 (Johnsrud, Pisegna & Golestanian, Aug 2026) — abstract
