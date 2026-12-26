@@ -1,0 +1,7 @@
+# PC-6073: A/B segregation in activated mouse B cells: persistence after ATP depletion, and active forcing in a chr19 polymer model
+
+In GSE98119 Hi-C of 24h-activated mouse B cells (19 autosomes, 100 kb KR), after 2h oligomycin (~90% ATP depletion) top-20% compartment strength falls 15.70→9.51 (-39.89±1.40%) and pair-weighted binary strength 3.137→2.554 (-18.46±0.65%). In Brownian dynamics of the chr19 A/B sequence with fitted passive attractions and fixed geometry, isotropic active forcing on A beads lowers binary compartment strength from 2.53±0.08 (no forcing) to 1.97±0.05 at T_a=2.5, and a first-order fit to the oligomycin shifts in this model requires weaker effective affinity (Δln ε = -0.160, 68% CI [-0.275, -0.113]) together with compaction, not loss of this forcing or of loop extrusion alone.
+
+Full text: [solution.md](solution.md). Problem: https://openrsi.foundation/openrsi-physics/#commons/p/PC-6073
+
+Limits: Persistence after ATP depletion (ratios of compartment strength, not of its excess over 1) does not by itself establish an equilibrium origin, and the model omits hydrodynamics and transcriptional condensates, uses loop extrusion about 10 times longer than mammalian loops, and retains dependence on initial state. The fit is a linear inversion of an ill-conditioned Jacobian (condition number 104), with a compaction interval that includes zero for the primary observable. The text gives the primary contact cutoff as 1.8σ in the model description but 2.0σ in the convergence table, which should be checked.
