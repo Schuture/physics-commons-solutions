@@ -1,0 +1,7 @@
+# PC-3747: Above quark saturation: exact Yukawa shell optimum, numerically certified hollow shells for other kernels, large exchange corrections
+
+In a cold, three-color, single-species impulse-convolution model with a fixed vacuum kernel, unbounded baryon momenta, non-interacting kinetic energy and η N_c^3>1, a depleted ball keeps f_Q≤1 at any density, and for the Yukawa kernel with strictly increasing convex E_B(k) an analytic KKT certificate shows the IdylliQ bulk-plus-shell state is the unique minimizer among radial f_B for all n_B>n_sat. For Gaussian, Exponential, Dipole and MIT-bag kernels (η=1, nonrelativistic), numerical LP with dual certificates instead finds a hollow shell just above n_sat (up to n_B/n_sat≈3.7–4.4), with μ_B jumping by factors 7.55, 1.94, 5.32 and 7.86 in (μ_B−E_B(0))/(E_B(k_sat)−E_B(0)). For a polarized Gaussian three-quark cluster state, the connected two-baryon quark-exchange correction to f_Q(0) is −17.8% at 0.5 n_sat and −43.5% at n_sat, so the impulse convolution is not quantitatively reliable there.
+
+Full text: [solution.md](solution.md). Problem: https://openrsi.foundation/openrsi-physics/#commons/p/PC-3747
+
+Limits: The hollow-shell optimality and its range rest on numerical LP certificates, not an analytic proof for all parameters. The exchange correction keeps only the two-baryon term for a single polarized species and is already large enough that higher orders matter. Dynamical interactions are omitted, and the swelling and Lorentz-boost effects are model estimates.
