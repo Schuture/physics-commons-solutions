@@ -1,0 +1,268 @@
+# Numerical Assessment of the Bulava–Hansen Spectral Reconstruction Prescription for Exclusive $\pi\pi$ Scattering
+
+## Executive Summary
+
+We perform a controlled, reproducible numerical investigation of the Bulava–Hansen smeared spectral-function prescription (Phys. Rev. D **100**, 034521 (2019), arXiv:1903.11735) for extracting exclusive hadronic scattering amplitudes from discrete Euclidean correlation functions, testing **both** the ordered double limit $\lim_{\epsilon\to 0^+}\lim_{L\to\infty}$ and realistic correlated lattice-QCD spectral reconstruction via the Hansen–Lupo–Tantalo (HLT) Backus–Gilbert algorithm (arXiv:1903.06476) and Lupo–Tantalo Eigenspace Analysis (EA, arXiv:2605.14652v2).
+
+We study two elastic two-pion channels calibrated to published QCD inputs (units $m_\pi = 1$):
+1. **Resonant $I=1$ $P$-wave $\pi\pi$ ($J^P = 1^-$, rest-frame cubic irrep $T_{1u}^+$)** via an exact relativistic bare-$\rho + \pi\pi$ Hamiltonian EFT calibrated to CLS ensemble **D200** (Andersen et al., arXiv:1808.05007v2, Table 4: $m_\rho/m_\pi = 3.877$, $g_{\rho\pi\pi} = 6.16$, $\Gamma_\rho/m_\pi = 0.6134$, $\Gamma_\rho/(2m_\rho) = 0.0791$, $a m_\pi = 0.0649$, $L=64a \Rightarrow m_\pi L = 4.1515$), with secondary calibrations matching Bresciani–Bruno–Hansen (BBH, arXiv:2606.14349v2, Eq. 57: $m_\rho/m_\pi = 5.0$, $g_{\rho\pi\pi} = 6.0$) and physical $\rho(770)$ ($m_\rho/m_\pi = 5.540$, $g_{\rho\pi\pi} = 5.98$). We compute both the exclusive $0\to\pi\pi$ timelike pion form factor $F_\pi(s)$ (`1903.11735` Sec. IV.1, sign-changing spectral weights) and the exclusive $2\to 2$ connected scattering amplitude $\mathcal{M}_1(s)$ (`1903.11735` Sec. IV.2).
+2. **Non-resonant repulsive $I=2$ $S$-wave $\pi\pi$ ($J^P = 0^+$, cubic irrep $A_{1g}^+$)** via an exact relativistic rank-1 separable Hamiltonian calibrated to $m_\pi a_0^{I=2} = -0.0444$.
+
+**Main quantitative findings (verdict: `partial`):**
+1. **Validation of the exact finite-volume model.** Continuum amplitudes satisfy elastic unitarity (optical theorem) to $\le 2.6\times 10^{-16}$ and Watson's theorem $\sin(\delta_1 - \arg F_\pi) = 0$ to machine precision. Finite-volume rest-frame levels converge exponentially to Lüscher's quantization condition (`rel_diff`: $1.00\times 10^{-2}$ at $m_\pi L = 4.1515$ down to $8.26\times 10^{-8}$ at $m_\pi L = 14$). Exact discrete spectral sums satisfy the Cauchy residue identity against closed-form $f_L(E_{\rm cm}+i\epsilon)^{-1}$ to $\le 9.6\times 10^{-12}$ ($\mathcal{M}_1$) and $\le 6.1\times 10^{-10}$ ($F_\pi$) at $m_\pi L = 12$, $k_{\rm cut} = 54 m_\pi$ (`C1_cauchy_clean`).
+2. **Universal finite-volume envelope in exclusive channels.** At fixed $\epsilon$, finite-volume errors decay exponentially as $L^{-1} e^{-m_{\rm env} L}$ with the BBH universal rate $m_{\rm env} = \tfrac{1}{2}\mathrm{Im}\sqrt{(E_{\rm cm}+i\epsilon)^2 - 4m_\pi^2}$ (`2606.14349v2` Eq. 64): at $E_{\rm cm}=3.877$, $\epsilon=0.5$ ($m_{\rm env}=0.2907$), fitted slopes are $0.2894$ ($\mathcal{M}_1$, $0.4\%$) and $0.2896$ ($F_\pi$ at $k_{\rm cut}=66$, $0.4\%$). Reversing the limit order ($\epsilon\to 0$ at fixed $L$) drives total peak error back to $86\%$–$99\%$ at $\epsilon=0.005$ across $m_\pi L \in \{4.1515, 8, 16\}$.
+3. **Resonance-pole failure of polynomial $\epsilon\to 0$ extrapolation (`1903.11735` Eq. 89) and Padé remedy (noiseless).** On the $\rho(770)$ peak, the smearing bias scales as $\epsilon/(\epsilon + \Gamma_\rho/2)$ (measured: $0.142, 0.249, 0.500, 0.625, 0.769$ vs analytic $0.140, 0.246, 0.494, 0.620, 0.765$ for $\epsilon = 0.05, 0.1, 0.3, 0.5, 1.0$). Because the second-sheet $\rho$ pole sits at $\epsilon = -\Gamma_\rho/2$ ($-0.307 m_\pi$ for CLS D200, $-0.533 m_\pi$ for physical $\rho$), polynomial Taylor expansion over $[4/L, 1.0]$ fails even at $m_\pi L = 48$: residual peak errors are $21.9\%$ ($\mathcal{M}_1$, $F_\pi: 22.6\%$) for CLS D200 and $11.9\%$ ($12.5\%$) for physical $\rho$, with the lin–quad spread ($7.6\%$ / $5.7\%$) underestimating the true error by $2$–$5\times$. By contrast, complex inverse-amplitude Padé `[0/1]` ($\mathcal{M}_1^{-1}$ linear in $\epsilon$) and `[1/1]` (for $F_\pi$) remove the pole: in noiseless tests, CLS D200 error falls to $1.3\%$–$5.4\%$ ($L\ge 8$, `[0/1]`) and $0.5\%$–$0.9\%$ ($L\ge 16$, `[0/2]`); physical $\rho$ falls to $0.15\%$–$4.4\%$ (`[0/1]`/`[0/2]`). Even on the wide window $\epsilon\in[1.0, 2.5]$, noiseless CLS D200 `[0/1]`/`[0/2]` gives $13.7\%$/$3.6\%$ vs linear $69.9\%$.
+4. **Slow $1/E$ tail of $K_{\rm Im}$ and improvement from $\alpha < 0$.** For the Bulava–Hansen Cauchy kernel $i/(E_{\rm cm}-E+i\epsilon) = K_{\rm Re} + i K_{\rm Im}$, $K_{\rm Im}(E)\sim -1/E$ converges far more slowly in HLT ($N=32, \tau_0=0.13, \alpha=0$: $\sqrt{A/A_0}=8.15\%$ vs $1.97\%$ for $K_{\rm Re}$ and $0.081\%$ for a Gaussian kernel of the same width). Changing the HLT norm weight from $\alpha=0$ to $\alpha=-0.5$ at $E_0=2m_\pi$ ($N=24, \tau_0=0.26$) reduces $\sqrt{A/A_0}$ for $K_{\rm Im}$ by $5.1\times$ ($0.119 \to 0.0234$) while slightly lowering $\|\bm{g}\|_2$ ($5.99\times 10^{19} \to 4.95\times 10^{19}$).
+5. **Precision–resolution barrier under realistic Parisi–Lepage noise.** With correlated noise $\sigma_C(\tau_k) = \eta_0 |C(\tau_1)| e^{-m_\pi(\tau_k-\tau_1)}$ and $\mathrm{Corr}_{ij} = 0.85^{|i-j|}$ ($N=24, \tau_0=0.26, L=16, \alpha=-0.5$), even the *oracle-optimal* HLT Backus–Gilbert error on the CLS D200 $\rho$ peak requires $\epsilon/E_{\rm cm} \ge 0.39$ ($\eta_0=10^{-3}$), $0.26$ ($\eta_0=10^{-5}$), and $0.19$–$0.26$ ($\eta_0=10^{-7}$) for $\le 20\%$ total error on $F_\pi$ and $\mathcal{M}_1$ — consistent with Hashimoto's empirical inclusive estimate $\epsilon\gtrsim (0.2$–$0.4)E$ (arXiv:2609.02239v1). At $\epsilon \approx \Gamma_\rho/2 = 0.30 m_\pi$, even $\eta_0 = 10^{-7}$ leaves $46\%$ ($F_\pi$) and $69\%$ ($\mathcal{M}_1$) oracle error. Because extrapolating `[0/1]` Padé from $[\epsilon_1, \epsilon_2]$ to $\epsilon=0$ amplifies relative endpoint errors by $\kappa_{\rm rms} = 4.9$–$9.4$ (CLS D200, $[0.5, 1.5]$–$[1.0, 2.5]$), **present-generation lattice-QCD correlator precision ($\eta_0\sim 10^{-3}$) and even HVP-class precision ($\eta_0\sim 10^{-5}$) cannot extract the $\rho(770)$ peak amplitude with controlled $\le 10\%$ total error via linear HLT/EA alone** (blinded L=16/24 closure tests give $53\%$–$122\%$ errors; and in 400-draw MC validation at $\epsilon=0.5, \eta_0=10^{-5}$, predicted $\sigma_{\rm stat}$ matches empirical std within $4\%$, yet non-oracle Stability Analysis $1\sigma$ coverage collapses to $1.8\%$ Re / $0.0\%$ Im due to residual systematic bias). By contrast, in the **smooth non-resonant $I=2$ $S$-wave channel**, $\epsilon=1.0 m_\pi$ already carries only $1.3\%$ finite-$\epsilon$ bias and achieves **$4.7\%$ total blinded error** at $m_\pi L=16, \eta_0=10^{-5}$ ($26\%$–$38\%$ at $\eta_0=10^{-3}$).
+
+**Honest scope.** These results are derived from an exact relativistic elastic two-pion Hamiltonian EFT calibrated to published CLS/PDG parameters with synthetic Parisi–Lepage correlated noise, **not** from raw 4D lattice-QCD Monte Carlo gauge configurations. Omitted effects include $4\pi$ inelastic thresholds, $t/u$-channel left-hand cuts, coupled channels ($K\bar{K}$), moving-frame irreps, lattice-spacing discretization artifacts beyond discrete time sampling, finite-$T$ thermal/open-boundary effects, and the disconnected-subtraction variance penalty in real 4-point functions (where `C22_raw/C22_conn ~ 1.5e4` already at $m_\pi L = 24$).
+
+---
+
+## 1. Context and Literature Check (2019–2026)
+
+All papers cited below were opened and checked directly from cached arXiv HTML/abstracts:
+- **Bulava & Hansen (2019)**, Phys. Rev. D **100**, 034521, arXiv:1903.11735v1: proposed the complex-pole smearing kernel $\hat\delta_\epsilon(E,\omega) = i/(E - \omega + i\epsilon)$ and ordered limits $\lim_{\epsilon\to 0^+}\lim_{L\to\infty}$ for $0\to 2$ (Eqs. 32, 37) and $2\to 2$ (Eqs. 46–49) exclusive amplitudes. Tested numerically only on $\mathrm{Im}\,\mathcal{M}_c$ in perturbative $\lambda\phi^4$ (Eq. 87) *without* solving the Euclidean inverse problem, proposing linear+quadratic polynomial extrapolation in $\epsilon$ over $[4/L, \epsilon_{\max}]$ (Eq. 89).
+- **Hansen, Lupo & Tantalo (2019)**, Phys. Rev. D **99**, 094508, arXiv:1903.06476 (cited via `2603.04094` Ref. [27], `2606.14349v2` Ref. [11], and `2605.14652v2` Ref. [25]): HLT Backus–Gilbert linear kernel reconstruction.
+- **Andersen, Bulava, Hörz & Morningstar (2018)**, arXiv:1808.05007v2: $N_f=2+1$ CLS lattice-QCD $I=1$ $P$-wave $\pi\pi$ scattering and timelike pion form factor (Table 1 ensemble parameters and Table 4 Breit–Wigner fits; D200: $a=0.064$ fm, $64^3\times 128$, $m_\pi=200$ MeV, $m_\rho/m_\pi = 3.877(34)$, $g_{\rho\pi\pi}=6.16(19)$). Associated Zenodo record `1341269` returned HTTP 403 anti-bot restriction and was not accessed or bypassed.
+- **Bulava, Hansen, Hansen, Patella & Tantalo (2022)**, JHEP **07**, 034, arXiv:2111.12774v1: applied HLT to an *inclusive* current rate in the 2D $O(3)$ nonlinear $\sigma$-model.
+- **Bulava (2024)**, arXiv:2402.00443v1: explicitly states that the exclusive spectral-density formalism (`1903.11735`) *"has not yet been applied."*
+- **Patella & Tantalo (2025)**, JHEP **01**, 091, arXiv:2407.02069v1: axiomatic Haag–Ruelle approximation formulae in infinite volume; explicitly notes *"A detailed numerical investigation is needed to assess whether the proposed strategy can lead to the calculation of scattering amplitudes with phenomenologically satisfactory precision with presently available lattice QCD data."*
+- **Morandi, Bruno, Bresciani, Lehner & Parrino (2026)**, arXiv:2603.04094v1: preliminary blinded exploratory analysis of $0\to\pi\pi$ ($F_\pi$) on a *single* RBC/UKQCD ensemble ($48^3\times 96$, $m_\pi L=3.863$), using GEVP + constrained multi-exponential fits rather than HLT/Backus–Gilbert (marked *"currently under investigation"*), without an $L\to\infty$ extrapolation, and without $2\to 2$ scattering.
+- **Lupo & Tantalo (2026)**, Phys. Rev. D **114**, 074511, arXiv:2605.14652v2: introduces Eigenspace Analysis (EA) / truncated SVD regularization of the HLT matrix $A_N$ and compares with Stability Analysis (SA, Eq. 38) on synthetic correlators.
+- **Hashimoto (2026)**, arXiv:2609.02239v1: reviews smeared spectral functions in lattice QCD, noting empirical resolution $\epsilon \gtrsim (0.2$–$0.4)E$ and that structures narrower than achievable $\epsilon$ require analytic-structure input (§3.4, §5).
+- **Bresciani, Bruno & Hansen (2026)**, arXiv:2606.14349v2: derives leading finite-volume corrections to the smeared *inclusive* vector-vector spectral density with envelope mass $m_{\rm env} = \tfrac{1}{2}\mathrm{Im}\sqrt{(\omega^*+i\sigma)^2-4m_\pi^2}$ (Eq. 64) and Gounaris–Sakurai model $m_\rho/m_\pi = 5.0$, $g_{\rho\pi\pi} = 6.0$ (Eq. 57).
+- **Bruno, Lehner, Parrino & Wang (2026)**, arXiv:2611.41322v1: subtracts low-lying vector states below 1 GeV before applying HLT to stabilize high-energy reconstruction.
+
+INSPIRE-HEP citation queries (`1903.11735`: 103 citations; `2407.02069`: 36 citations) and arXiv API searches through Dec 2026 confirmed no published paper has completed a controlled numerical extraction of exclusive $\pi\pi$ scattering via the Bulava–Hansen ordered double limit with realistic correlated noise and HLT/EA reconstruction.
+
+---
+
+## 2. Exact Finite-Volume Formulation and Validation (`pipi_fv_model.py`)
+
+### 2.1 $I=1$ $P$-wave $\pi\pi$ ($\rho$ resonance, $T_{1u}^+$)
+
+Working in units $m_\pi = 1$ in a periodic cubic box $L^3$ at $\bm{P}=\bm{0}$, we group momentum modes into exact cubic shells $s = |\bm{n}|^2 \ge 1$ with multiplicity $r_3(s)$, momentum $k_s = 2\pi\sqrt{s}/L$, pion energy $\omega_s = \sqrt{1+k_s^2}$, free two-pion energy $E_s = 2\omega_s$, and half-space $T_{1u}^+$ ($z$-polarized) weight $W_s = \tfrac{r_3(s)}{6} k_s^2$. A bare $\rho_z$ state $|0_\rho\rangle$ of mass $M_0$ couples to normalized shell states $|s\rangle_L$ via
+$$v_s = \frac{g_{\rm bare}\sqrt{W_s}\,u(k_s)}{\sqrt{2\omega_s^3 L^3}}, \qquad u(k) = e^{-k^2/(2\Lambda^2)},$$
+reproducing the exact continuum self-energy imaginary part $-\mathrm{Im}\,\Sigma_\infty(E+i0^+) = \tfrac{g_{\rm bare}^2 p^3 u(p)^2}{12\pi E^2} = \tfrac{\Gamma_\rho(E)}{2} u(p)^2$ ($p=\sqrt{E^2/4-1}$). Exact eigenvalues $E_n^L$ satisfy $f_L(E_n^L) \equiv E_n^L - M_0 - \sum_s \tfrac{v_s^2}{E_n^L - E_s} = 0$ (strictly interlaced between consecutive $E_s$, solved to $10^{-14}$ via Brent's method) with bare-$\rho$ weight $c_{n,\rho}^2 = 1/f_L'(E_n^L)$.
+
+The continuum $P$-wave amplitude is $\mathcal{M}_1(z) = \tfrac{-(4/3)g_{\rm bare}^2 p^2 u(p)^2 / E}{z - M_0 - \Sigma_\infty(z)}$, and the timelike pion form factor (with bare current coupling $F_0$ plus direct $\pi\pi$ current) is $F_\pi(z) = 1 + \tfrac{g_{\rm bare} u(p)}{\sqrt{E}} \tfrac{F_0 + G_\infty(z)}{z - M_0 - \Sigma_\infty(z)}$, where $\rho_G(E') = \tfrac{g_{\rm bare} p^3 u(p)}{12\pi^2 E'^{3/2}}$. Choosing $F_0 + \mathrm{Re}\,G_\infty(m_\rho) < 0$ matches $|F_\pi(m_\rho)| = |F_\pi^{\rm GS}(m_\rho)|$ and enforces exact Watson's theorem $\arg F_\pi(E+i0^+) = \delta_1(E)$ (modulo $\pi$ above the form-factor zero between $E = 5.5$ and $6.0$).
+
+From the exact finite-volume Yang–Feldman equation for the pion field $\langle\bm{p}_2|\hat\varphi(-\bm{p}_1,0)|n\rangle_L \propto \left(\tfrac{1}{E_n^L - E_{\rm cm}} - \tfrac{1}{E_n^L}\right) \langle\bm{p}_2,-\bm{p}_2|H_{\rm int}|n\rangle_L$ at on-shell shell energy $E_{\rm cm} = E_{s_0}$, the discrete Bulava–Hansen spectral sums (pole-only baseline, full Yang–Feldman tested in §3.4) are:
+$$\mathcal{M}_1^{L,\epsilon}(E_{\rm cm}) = i\epsilon^2 \left[\sum_n \frac{i\,w_{22,n}}{E_{\rm cm} - E_n^L + i\epsilon} - \frac{d_0}{\epsilon}\right] = \frac{\mathrm{pref}}{f_L(E_{\rm cm}+i\epsilon)}, \qquad F_\pi^{L,\epsilon}(E_{\rm cm}) = \epsilon\sum_n \frac{i\,w_{02,n}}{E_{\rm cm} - E_n^L + i\epsilon} = 1 + A_0 \frac{F_0 + G_L(E_{\rm cm}+i\epsilon)}{f_L(E_{\rm cm}+i\epsilon)},$$
+where $w_{22,n} = \mathrm{pref}\,c_{n,\rho}^2 \phi_n^2$, $d_0 = \mathrm{pref}/v_{s_0}^2$, and $w_{02,n} = A_0 c_{n,\rho}^2 (F_0 + G_L(E_n^L)) \phi_n$ (sign-changing!), and the last equalities follow exactly from Cauchy's residue theorem (verified to $10^{-10}$–$10^{-13}$ below, enabling exact evaluations up to $m_\pi L = 64$).
+
+The corresponding Euclidean endcap correlators at $\tau_k = k\tau_0$ are $C_{02}(\tau_k) = \sum_n w_{02,n} e^{-E_n^L \tau_k}$ and $C_{22}^{\rm conn}(\tau_k) = \sum_n w_{22,n} e^{-E_n^L \tau_k} - d_0 e^{-E_{\rm cm}\tau_k}$. Note that applying the complex Cauchy kernel yields $\mathrm{Re}\,F_\pi \leftrightarrow K_{\rm Re}$, $\mathrm{Im}\,F_\pi \leftrightarrow K_{\rm Im}$, while the extra $i$ in `1903.11735` Eq. (46) swaps them for $2\to 2$: $\mathrm{Im}\,\mathcal{M}_1 \leftrightarrow K_{\rm Re}$, $\mathrm{Re}\,\mathcal{M}_1 \leftrightarrow -K_{\rm Im}$.
+
+### 2.2 $I=2$ $S$-wave $\pi\pi$ ($A_{1g}^+$)
+
+We model repulsive $I=2$ $S$-wave scattering via a rank-1 separable Hamiltonian with $v_s^2 = \tfrac{r_3(s) u(k_s)^2}{8\omega_s^2 L^3}$ ($s \ge 0$), $f_L(z) = 1 - g_2 \sum_s \tfrac{v_s^2}{z - E_s}$, and $g_2$ fixed by $p\cot\delta_0(2^+) = 1/a_0^{I=2}$ with $m_\pi a_0^{I=2} = -0.0444$ (yielding $g_2 = 4.754736$ at $\Lambda = 12$). At $E=3.0 m_\pi$, $\mathcal{M}_0^{I=2} = -4.5054 + 0.1507i$ ($\delta_0 = -1.92^\circ$).
+
+### 2.3 Model Calibration, UV Convergence, Lüscher, and Cauchy Checks
+
+**Table 1 — Calibrations (`Lambda = 12.0`, `data/double_limit_results.json` §A1):**
+
+| Model | $m_\rho/m_\pi$ | $g_{\rho\pi\pi}$ | $M_0$ | $g_{\rm bare}$ | $Z_\rho$ | $F_0$ | $\Gamma_\rho/m_\pi$ | $\Gamma_\rho/(2m_\rho)$ | $|F_\pi(m_\rho)|$ | $\mathrm{Im}\,\mathcal{M}_1(m_\rho)$ | Optical err | Watson err (deg) |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| `CLS-D200` | 3.877 | 6.16 | 4.9978 | 6.2835 | 0.9797 | $+0.3361$ | 0.6134 | 0.0791 | 6.8666 | 117.351 | $1.2\times 10^{-16}$ | $5.7\times 10^{-14}$ |
+| `BBH-2026` | 5.000 | 6.00 | 6.0461 | 6.0672 | 1.0143 | $+0.0249$ | 0.9190 | 0.0919 | 5.9409 | 109.688 | $1.3\times 10^{-16}$ | $0.0$ |
+| `Phys-rho` | 5.540 | 5.98 | 6.5674 | 6.0437 | 1.0255 | $-0.1236$ | 1.0655 | 0.0962 | 5.6785 | 107.801 | $2.6\times 10^{-16}$ | $2.8\times 10^{-14}$ |
+
+*($|F_\pi(m_\rho)|$ matches Gounaris–Sakurai $|F_\pi^{\rm GS}(m_\rho)|$ identically by calibration.)*
+
+**Table 2 — UV cutoff convergence (`CLS-D200`, §A1):**
+
+| $\Lambda/m_\pi$ | $M_0$ | $g_{\rm bare}$ | $Z_\rho$ | $\mathcal{M}_1(3.0)$ | $\mathcal{M}_1(4.3)$ | $|\mathcal{M}_1^{L=12}(k_c=4.5\Lambda) - \mathcal{M}_1^{L=12}(5.5\Lambda)|$ |
+|---:|---:|---:|---:|---|---|---:|
+| 8.0 | 4.6192 | 6.2617 | 1.0104 | $+23.2493 + 4.1343i$ | $-56.3473 + 49.7752i$ | $6.62\times 10^{-9}$ |
+| 12.0 | 4.9978 | 6.2835 | 0.9797 | $+23.0088 + 4.0465i$ | $-56.3928 + 50.1514i$ | $9.56\times 10^{-9}$ |
+| 16.0 | 5.3620 | 6.3174 | 0.9611 | $+22.9324 + 4.0188i$ | $-56.4069 + 50.2729i$ | $1.25\times 10^{-8}$ |
+| 20.0 | 5.7189 | 6.3485 | 0.9480 | $+22.8999 + 4.0071i$ | $-56.4129 + 50.3253i$ | $1.55\times 10^{-8}$ |
+
+Exact per-observable shifts from $\Lambda = 12 \to 20$: $\mathrm{Re}\,\mathcal{M}_1(3.0)$ shifts $-0.47\%$, $\mathrm{Im}\,\mathcal{M}_1(3.0)$ shifts $-0.97\%$, $\mathrm{Re}\,\mathcal{M}_1(4.3)$ shifts $+0.036\%$, $\mathrm{Im}\,\mathcal{M}_1(4.3)$ shifts $+0.35\%$; at fixed $\Lambda=12$, raising $k_{\rm cut}$ from $4.5\Lambda$ to $5.5\Lambda$ shifts $\mathcal{M}_1$ by $9.56\times 10^{-9}$.
+
+**Table 3 — Lüscher $T_{1u}^+$ quantization condition (§A1) and clean Cauchy residue check (`C1_cauchy_clean`, $k_{\rm cut}=54$):**
+
+| $m_\pi L$ | $E_0^L$ | $q^2$ | $|\cot\delta_1^{\rm model} - \cot\delta_1^{\rm Lüscher}|/|\cot\delta_1|$ | $N_{\rm shells}$ ($k_{\rm cut}=54$) | $\sum_n c_{n,\rho}^2$ | $|\mathcal{M}_1^{\rm sum} - \mathcal{M}_1^{\rm cf}|$ | $|F_\pi^{\rm sum} - F_\pi^{\rm cf}|$ |
+|---:|---:|---:|---:|---:|---:|---:|---:|
+| 4.1515 | 3.430286 | 0.84769 | $1.000\times 10^{-2}$ | 1063 | 1.000000000000 | $1.44\times 10^{-13}$ | $8.55\times 10^{-13}$ |
+| 6.0 | 2.865924 | 0.96057 | $6.062\times 10^{-4}$ | 2218 | 1.000000000000 | $1.17\times 10^{-11}$ | $1.48\times 10^{-11}$ |
+| 8.0 | 2.535156 | 0.98363 | $5.651\times 10^{-5}$ | — | — | — | — |
+| 10.0 | 2.359152 | 0.99143 | $6.250\times 10^{-6}$ | — | — | — | — |
+| 12.0 | — | — | — | 8866 | 1.000000000006 | $9.57\times 10^{-12}$ | $6.11\times 10^{-10}$ |
+| 14.0 | 2.191589 | 0.99675 | $8.256\times 10^{-8}$ | — | — | — | — |
+
+*(Note: `A1.cauchy_check` in `double_limit_results.json` predated the decoupled-shell `En == E_s[j]` guard in `pipi_fv_model.py` and had `|dF|=nan` at $L=12$; `C1_cauchy_clean` in `pade_extension_results.json` supersedes it with the fixed code. Re-running `run_double_limit.py` via `run_all.py` reproduces clean values in both.)* For `I2-Swave`, $|\mathcal{M}_0^{\rm sum} - \mathcal{M}_0^{\rm cf}| = 9.95\times 10^{-14}$ ($L=6$) and $2.98\times 10^{-13}$ ($L=10$), with Lüscher relative diff $8.09\times 10^{-5}$ ($L=6$) and $7.71\times 10^{-7}$ ($L=10$).
+
+---
+
+## 3. Ordered Double Limit: $L\to\infty$ Then $\epsilon\to 0^+$ (Suites A & C & D)
+
+### 3.1 Resonant $I=1$ $P$-wave vs Non-Resonant $I=2$ $S$-wave
+
+**Table 4 — Pure finite-volume error $\delta_{\rm FV} = |X^{L,\epsilon} - X^{\infty,\epsilon}|/|X^{\infty,\epsilon}|$ and total error $\delta_{\rm tot} = |X^{L,\epsilon} - X^{\infty,0}|/|X^{\infty,0}|$ on the CLS D200 $\rho$ peak ($E_{\rm tgt}=3.877$, `A2`, $k_{\rm cut}=48$; $m_\pi L = 64$ runs one volume beyond $L=48$):**
+
+| $\epsilon/m_\pi$ | $L=4.1515$ ($\mathcal{M}_1$ fv/tot) | $L=8$ ($\mathcal{M}_1$ fv/tot) | $L=16$ ($\mathcal{M}_1$ fv/tot) | $L=32$ ($\mathcal{M}_1$ fv/tot) | $L=64$ ($\mathcal{M}_1$ fv/tot) | $L=64$ ($F_\pi$ fv/tot) | Analytic $\frac{\epsilon}{\epsilon+\Gamma_\rho/2}$ |
+|---:|---:|---:|---:|---:|---:|---:|---:|
+| 0.05 | $8.43\times 10^{-1}$ / 0.866 | $2.27\times 10^{-1}$ / 0.310 | $2.01\times 10^{-1}$ / 0.314 | $5.30\times 10^{-2}$ / 0.106 | $1.24\times 10^{-2}$ / 0.135 | $1.23\times 10^{-2}$ / 0.139 | 0.140 |
+| 0.10 | $6.61\times 10^{-1}$ / 0.748 | $2.21\times 10^{-1}$ / 0.229 | $9.01\times 10^{-2}$ / 0.316 | $3.69\times 10^{-3}$ / 0.246 | $1.30\times 10^{-3}$ / 0.248 | $1.21\times 10^{-3}$ / 0.256 | 0.246 |
+| 0.20 | $3.62\times 10^{-1}$ / 0.613 | $1.41\times 10^{-1}$ / 0.357 | $2.57\times 10^{-2}$ / 0.413 | $1.11\times 10^{-3}$ / 0.398 | $2.08\times 10^{-5}$ / 0.399 | $1.84\times 10^{-4}$ / 0.412 | 0.395 |
+| 0.30 | $1.90\times 10^{-1}$ / 0.586 | $7.14\times 10^{-2}$ / 0.482 | $7.98\times 10^{-3}$ / 0.502 | $1.84\times 10^{-4}$ / 0.499 | $3.79\times 10^{-7}$ / 0.500 | $1.94\times 10^{-4}$ / 0.515 | 0.494 |
+| 0.50 | $6.00\times 10^{-2}$ / 0.637 | $1.96\times 10^{-2}$ / 0.622 | $8.80\times 10^{-4}$ / 0.625 | $3.91\times 10^{-6}$ / 0.624 | $1.70\times 10^{-8}$ / 0.625 | $1.92\times 10^{-4}$ / 0.644 | 0.620 |
+| 1.00 | $1.25\times 10^{-2}$ / 0.768 | $1.19\times 10^{-3}$ / 0.770 | $5.78\times 10^{-6}$ / 0.769 | $1.08\times 10^{-8}$ / 0.769 | $1.06\times 10^{-8}$ / 0.769 | $1.84\times 10^{-4}$ / 0.792 | 0.765 |
+| 2.00 | $1.96\times 10^{-3}$ / 0.870 | $2.02\times 10^{-5}$ / 0.871 | $3.92\times 10^{-9}$ / 0.869 | $5.98\times 10^{-9}$ / 0.869 | $5.97\times 10^{-9}$ / 0.869 | $1.55\times 10^{-4}$ / 0.894 | 0.867 |
+
+*(For $F_\pi$ at $L\ge 32, k_{\rm cut}=48$, the $\sim 1.9\times 10^{-4}$ plateau is the UV cutoff difference from $u(48)=3.35\times 10^{-4}$ in the single-regulated loop $G_L$; raising $k_{\rm cut}$ to $66$ removes it — see Table 5.)*
+
+By contrast, in **non-resonant $I=2$ $S$-wave** ($E_{\rm tgt}=3.0$, $m_\pi a_0^{I=2}=-0.0444$):
+- At $\epsilon = 0.5$: $\delta_{\rm FV} = 6.90\times 10^{-3}$ ($L=4.15$), $1.25\times 10^{-3}$ ($L=8$), $6.11\times 10^{-5}$ ($L=16$), $1.42\times 10^{-7}$ ($L=32$), $2.72\times 10^{-9}$ ($L=64$), with asymptotic finite-$\epsilon$ bias only **$0.73\%$**.
+- At $\epsilon = 1.0$ ($0.33 E_{\rm cm}$): $\delta_{\rm FV} = 1.25\times 10^{-4}$ already at $L=8$, and finite-$\epsilon$ bias is only **$1.29\%$**.
+
+### 3.2 Wrong Limit Order ($\epsilon\to 0^+$ at Fixed $L$)
+
+Fixing $L$ and shrinking $\epsilon$ below the finite-volume level spacing resolves individual Lüscher poles and destroys convergence (`A2.wrong_order`, $E_{\rm tgt}=3.877$, $\mathcal{M}_1$ / $F_\pi$ total rel. error):
+- $L=4.1515$: $\epsilon=0.3 \to 0.59/0.56$ (minimum), $\epsilon=0.1 \to 0.75/0.74$, $\epsilon=0.02 \to 0.95/0.95$, $\epsilon=0.005 \to 0.99/0.99$.
+- $L=8.0$: $\epsilon=0.1 \to 0.23/0.20$ (minimum), $\epsilon=0.05 \to 0.31/0.30$, $\epsilon=0.02 \to 0.63/0.63$, $\epsilon=0.005 \to 0.90/0.90$.
+- $L=16.0$: $\epsilon=0.05 \to 0.31/0.32$, $\epsilon=0.02 \to 0.52/0.52$, $\epsilon=0.01 \to 0.72/0.72$, $\epsilon=0.005 \to 0.86/0.86$.
+
+### 3.3 Universal BBH Envelope Decay Rate in Exclusive Channels (`C4`, `D3`)
+
+**Table 5 — Exponential slope $m_{\rm fit}$ from linear fit to $-\ln(L\cdot \delta_{\rm FV})$ vs $L$:**
+
+| $E_{\rm tgt}/m_\pi$ | $\epsilon/m_\pi$ | $m_{\rm env}^{\rm BBH}$ (`2606.14349v2` Eq. 64) | $m_{\rm fit}(\mathcal{M}_1)$ ($k_c=48$, $L\in[12,40]$) | $m_{\rm fit}(F_\pi)$ ($k_c=66$, $L\in[12,24]$) |
+|---:|---:|---:|---:|---:|
+| 3.877 | 0.5 | 0.2907 | 0.2894 ($-0.4\%$) | 0.2896 ($-0.4\%$) |
+| 3.877 | 0.3 | 0.1748 | 0.1815 ($+3.8\%$) | — |
+| 3.000 | 0.5 | 0.3294 | 0.3340 ($+1.4\%$) | 0.3600 ($+9.3\%$) |
+
+The inclusive vector-vector spectral density (`A2.vv_bbh_check`, $E=3.0, \epsilon=0.5$) decays in parallel from $2.44\times 10^{-2}$ ($L=6$) to $5.58\times 10^{-4}$ ($L=16$, relative to $L=20$).
+
+### 3.4 Fixed-$L$ $\epsilon\to 0^+$ Extrapolation: Polynomial Eq. (89) vs Inverse-Amplitude Padé (`A3`, `C2`, `D1`)
+
+**Table 6 — Relative error $|X_{\rm extrap} - X_{\rm exact}|/|X_{\rm exact}|$ (noiseless):**
+
+| Channel / $E_{\rm tgt}$ | $m_\pi L$ | Poly Eq. (89) $\mathcal{M}_1$ (`[4/L,1]`) | Poly sys est | Padé `[0/1]` $\mathcal{M}_1$ (`[4/L,1]`) | Padé `[0/1]` $\mathcal{M}_1$ (`[0.5,1.5]`) | Padé `[0/2]` $\mathcal{M}_1$ (`[0.5,1.5]`) | Poly Eq. (89) $F_\pi$ | Padé `[1/1]` $F_\pi$ (`[4/L,1]`) | Padé `[1/1]` $F_\pi$ (`[0.5,1.5]`) |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| `CLS-D200` peak (3.877) | 8 | 0.418 | 0.082 | 0.0513 | 0.0132 | 0.1430 | 0.401 | 0.2399 | 0.1618 |
+| `CLS-D200` peak (3.877) | 12 | 0.376 | 0.071 | 0.0383 | 0.0538 | 0.0185 | 0.386 | 0.0697 | 0.0173 |
+| `CLS-D200` peak (3.877) | 16 | 0.335 | 0.073 | 0.0235 | 0.0533 | 0.0050 | 0.346 | 0.0485 | 0.0223 |
+| `CLS-D200` peak (3.877) | 24 | 0.285 | 0.075 | 0.0178 | 0.0544 | 0.0088 | 0.293 | 0.0131 | 0.0293 |
+| `CLS-D200` peak (3.877) | 48 | 0.219 | 0.076 | 0.0146 | 0.0540 | 0.0088 | 0.226 | 0.0097 | 0.0293 |
+| `BBH-2026` peak (5.000) | 16 | 0.219 | 0.070 | 0.0079 | 0.0228 | 0.0066 | 0.227 | 0.0263 | 0.0131 |
+| `BBH-2026` peak (5.000) | 48 | 0.145 | 0.062 | 0.0082 | 0.0234 | 0.0024 | 0.151 | 0.0069 | 0.0096 |
+| `Phys-rho` peak (5.540) | 8 | 0.272 | 0.069 | 0.0502 | 0.0441 | 0.0676 | 0.291 | 0.0986 | 0.0737 |
+| `Phys-rho` peak (5.540) | 16 | 0.194 | 0.063 | 0.0209 | 0.0197 | 0.0064 | 0.204 | 0.0401 | 0.0112 |
+| `Phys-rho` peak (5.540) | 24 | 0.151 | 0.064 | 0.0096 | 0.0176 | 0.0018 | 0.156 | 0.0303 | 0.0068 |
+| `Phys-rho` peak (5.540) | 48 | 0.119 | 0.057 | 0.0053 | 0.0176 | 0.0015 | 0.125 | 0.0067 | 0.0065 |
+| `CLS-D200` below (3.000) | 16 | 0.145 | 0.081 | 0.0092 | 0.0270 | 0.0062 | 0.116 | 0.0098 | 0.0124 |
+| `CLS-D200` above (4.600) | 16 | 0.169 | — | 0.0102 | 0.0162 | 0.0020 | 0.239 | 0.0247 | 0.0079 |
+| `I2-Swave` (3.000) | 16 | 0.0021 | 0.0007 | — | — | — | — | — | — |
+
+On even wider HLT-accessible windows (`D1`, CLS D200 peak, $L=16$): `[1.0, 2.5]` yields `M_lin = 69.9%` vs `[0/1]` Padé **$13.7\%$** ($+12.3+115.0i$ vs exact $-3.5+117.1i$), `[0/2]` Padé **$3.55\%$**, and `[1/1]` $F_\pi$ Padé **$14.8\%$**; `[1.5, 3.0]` yields `M_lin = 76.4%` vs `[0/1]` **$20.4\%$** and `[0/2]` **$6.56\%$**.
+
+*Caveat:* Padé `[0/1]`/`[1/1]` is **not** model-independent for arbitrary multi-channel amplitudes with overlapping poles or nearby branch cuts; it exploits isolated second-sheet pole meromorphicity (elastic $\rho$ resonance).
+
+### 3.5 Operator Independence and Yang–Feldman Off-Shell Term (`A4`, $L=20$, $E_0\approx 3.877$)
+
+Comparing pole-only $\phi_n = (E_n^L - E_{\rm cm})^{-1}$ against (i) the full Yang–Feldman expression $\phi_n - (E_n^L)^{-1}$ and (ii) a modified pion interpolator $\chi_B(E_n^L) = \exp\!\left[-\tfrac{1}{2}((E_n^L-E_{\rm cm})/2m_\pi)^2\right]$ (cf. `2603.04094` Fig. 4):
+- $\epsilon = 1.50 \to 0.50 \to 0.20 \to 0.10 \to 0.05$: $|\Delta\mathcal{M}_1^{\rm YF}|/|\mathcal{M}_1| = 0.154 \to 0.101 \to 0.062 \to 0.037 \to 0.020$ ($O(\epsilon/E_{\rm cm})$), and $|\Delta F_\pi^{\rm YF}|/|F_\pi| = 0.058 \to 0.046 \to 0.030 \to 0.018 \to 0.0097$.
+- Operator difference: $|\Delta\mathcal{M}_1^{\rm op2}|/|\mathcal{M}_1| = 0.089 \to 0.023 \to 0.0059 \to 0.0018 \to 4.9\times 10^{-4}$ ($O(\epsilon^2/\mu^2)$); $|\Delta F_\pi^{\rm op2}|/|F_\pi| = 1.1\times 10^{-3} \to 2.5\times 10^{-3} \to 2.5\times 10^{-3} \to 1.8\times 10^{-3} \to 1.1\times 10^{-3}$.
+
+---
+
+## 4. HLT / Backus–Gilbert and Eigenspace Spectral Reconstruction (Suites B, C3, D2)
+
+### 4.1 High-Precision Noiseless Convergence (`B1`, $L=12, E_{\rm cm}=3.86862, \epsilon=0.5$)
+
+Moments $f_n = \int_{E_0}^\infty dE\, e^{-(n-\alpha)\tau_0 E} K(E)$ use the exact complex exponential integral $-i e^{-c(E_{\rm cm}+i\epsilon)} E_1(c(E_0-E_{\rm cm}-i\epsilon))$ (`mpmath.e1`, verified against `mpmath.quad` to $<10^{-25}$). Precision check at $N=32, \tau_0=0.26, \alpha=0$: `dps=100, 140, 180` all give identically $\sqrt{A/A_0} = 5.562400\times 10^{-3}$ ($K_{\rm Re}$) and $1.137689\times 10^{-1}$ ($K_{\rm Im}$).
+
+**Table 7 — Noiseless $\sqrt{A[\bm{g}]/A[0]}$ for Cauchy Re, Cauchy Im, and Gaussian kernels ($\alpha=0, E_0=2.0$):**
+
+| $\tau_0$ | $N$ | $t_{\max}$ | $\sqrt{A/A_0}$ ($K_{\rm Re}$) | $\sqrt{A/A_0}$ ($K_{\rm Im}$) | $\sqrt{A/A_0}$ (Gauss) | $dF$ (Re, Im) | $d\mathcal{M}$ (Re, Im) |
+|---:|---:|---:|---:|---:|---:|---|---|
+| 0.13 | 8 | 1.04 | $3.29\times 10^{-1}$ | $4.10\times 10^{-1}$ | $3.36\times 10^{-1}$ | (0.008, 0.636) | (0.053, 0.875) |
+| 0.13 | 16 | 2.08 | $1.40\times 10^{-1}$ | $1.58\times 10^{-1}$ | $8.29\times 10^{-2}$ | (0.008, 0.265) | (0.049, 0.609) |
+| 0.13 | 24 | 3.12 | $4.58\times 10^{-2}$ | $1.02\times 10^{-1}$ | $1.06\times 10^{-2}$ | (0.046, 0.153) | (0.268, 0.402) |
+| 0.13 | 32 | 4.16 | $1.97\times 10^{-2}$ | $8.15\times 10^{-2}$ | $8.05\times 10^{-4}$ | float64 overflow$^*$ | float64 overflow$^*$ |
+| 0.13 | 40 | 5.20 | $6.40\times 10^{-3}$ | $7.72\times 10^{-2}$ | $4.97\times 10^{-5}$ | float64 overflow$^*$ | float64 overflow$^*$ |
+| 0.26 | 16 | 4.16 | $7.30\times 10^{-2}$ | $1.40\times 10^{-1}$ | $2.14\times 10^{-2}$ | (0.021, 0.137) | (0.076, 0.424) |
+| 0.26 | 24 | 6.24 | $1.70\times 10^{-2}$ | $1.19\times 10^{-1}$ | $1.20\times 10^{-3}$ | (0.016, 0.038) | (0.066, 0.178) |
+| 0.26 | 32 | 8.32 | $5.56\times 10^{-3}$ | $1.14\times 10^{-1}$ | $3.39\times 10^{-5}$ | float64 overflow$^*$ | float64 overflow$^*$ |
+| 0.50 | 24 | 12.0 | $9.30\times 10^{-3}$ | $1.69\times 10^{-1}$ | $2.62\times 10^{-4}$ | (0.008, 0.024) | (0.004, 0.086) |
+| 0.50 | 32 | 16.0 | $3.29\times 10^{-3}$ | $1.62\times 10^{-1}$ | $9.60\times 10^{-6}$ | float64 overflow$^*$ | float64 overflow$^*$ |
+
+$^*$When $\|\bm{g}\|_2 \gtrsim 10^{16}$ (unregulated $\lambda=0$ at $N\ge 32$, and also `I=2` at $N\ge 24$), evaluating $\bm{g}^T\bm{C}$ with a `float64` correlator amplifies $10^{-16}$ rounding into $O(1$–$10^{10})$ errors; regulated noisy runs ($\lambda > 0$) keep $\|\bm{g}\|_2 \lesssim 10^6$ and are unaffected.
+
+**Effect of $\alpha < 0$ and low-lying state subtraction (`B1`, $N=24, \tau_0=0.26$):**
+- $E_0=0.0, \alpha=0.0 \to -0.5 \to -1.0 \to -2.0$: $\sqrt{A/A_0}$ for $K_{\rm Im}$ drops $0.150 \to 0.0976 \to 0.0919 \to 0.0741$ ($\|\bm{g}\|=1.2\times 10^{15}\to 2.7\times 10^{16}$).
+- $E_0=2.0, \alpha=0.0 \to -0.5 \to -1.0 \to -2.0$: $\sqrt{A/A_0}$ for $K_{\rm Im}$ drops **$0.119 \to 0.0234$ ($5.1\times$!) $\to 0.0201 \to 0.0168$**, with $\|\bm{g}\|_2 = 5.99\times 10^{19} \to 4.95\times 10^{19} \to 6.88\times 10^{19} \to 1.30\times 10^{20}$! Thus $\alpha = -0.5$ is a strictly superior baseline for the $1/E$ tail of $K_{\rm Im}$.
+- Subtracting the lowest $K_{\rm sub}=0, 1, 2, 4$ finite-volume states (cf. `2611.41322v1`) cuts $\sqrt{A/A_0}$ for $K_{\rm Re}$ from $1.70\times 10^{-2} \to 8.87\times 10^{-3} \to 5.29\times 10^{-3} \to 2.01\times 10^{-3}$ (and drops `dF` to $2.43\times 10^{-3}$ at $K_{\rm sub}=1$), while leaving $\alpha=0$ $K_{\rm Im}$ stuck at $0.119$–$0.128$ (and raising $\|\bm{g}\|_2$ to $8.6\times 10^{21}$).
+
+### 4.2 Correlated Noise Phase Diagram: Oracle Lower Bound vs Non-Oracle SA (`B2`)
+
+Parameters: `CLS-D200`, $m_\pi L=16$, $N=24$, $\tau_0=0.26$ ($t_{\max}=6.24/m_\pi \approx 6.15$ fm), $\alpha=-0.5$, $E_0=2.0$, Parisi–Lepage noise $\sigma_C(\tau_k)=\eta_0|C(\tau_1)|e^{-m_\pi(\tau_k-\tau_1)}$, $\mathrm{Corr}_{ij}=0.85^{|i-j|}$, 16-point $\log_{10}(\lambda/\lambda_{\rm ref})\in[0, -30]$ scan.
+
+**Table 8 — Oracle-optimal total relative error $\min_\lambda \sqrt{\mathrm{bias}^2+\sigma_{\rm stat}^2}/|X^{L,\epsilon}|$ (lower bound for this HLT ridge) and non-oracle SA relative error ($F_\pi$ / $\mathcal{M}_1$):**
+
+| $\epsilon/m_\pi$ | $\epsilon/E_{\rm cm}$ | $\eta_0=10^{-3}$ (`F_ora`/`F_sa`, `M_ora`) | $\eta_0=10^{-5}$ (`F_ora`/`F_sa`, `M_ora`) | $\eta_0=10^{-7}$ (`F_ora`/`F_sa`, `M_ora`) |
+|---:|---:|---|---|---|
+| 0.20 | 0.051 | 0.82 / $>10^7$, 0.93 | 0.70 / $>10^5$, 0.88 | 0.60 / $>10^3$, 0.83 |
+| 0.30 | 0.077 | 0.73 / 533, 0.87 | 0.57 / 5.35, 0.77 | 0.46 / 0.46, 0.69 |
+| 0.50 | 0.129 | 0.56 / 1.28, 0.74 | 0.37 / 0.44, 0.55 | 0.25 / 0.29, 0.42 |
+| 0.75 | 0.193 | 0.40 / 0.49, 0.56 | 0.21 / 0.26, 0.34 | 0.11 / 0.13, 0.19 |
+| 1.00 | 0.257 | 0.28 / 0.36, 0.39 | 0.12 / 0.16, 0.19 | 0.05 / 0.06, 0.07 |
+| 1.50 | 0.386 | 0.19 / 0.21, 0.16 | 0.06 / 0.06, 0.06 | 0.01 / 0.02, 0.03 |
+| 2.00 | 0.515 | 0.09 / 0.13, 0.07 | 0.03 / 0.03, 0.06 | 0.01 / 0.01, 0.06 |
+
+Minimum $\epsilon/E_{\rm cm}$ for $\le 20\%$ / $\le 10\%$ oracle error (from `B2.phase_diagram`):
+- $\eta_0=10^{-2}$: $0.51$ / unreachable ($\le 0.51$) for both $F_\pi$ and $\mathcal{M}_1$;
+- $\eta_0=10^{-3}$: $0.39$ / $0.51$ for both $F_\pi$ and $\mathcal{M}_1$;
+- $\eta_0=10^{-4}$: $0.26$ / $0.39$ ($F_\pi$), $0.39$ / $0.39$ ($\mathcal{M}_1$);
+- $\eta_0=10^{-5}$: $0.26$ / $0.39$ ($F_\pi$), $0.26$ / $0.39$ ($\mathcal{M}_1$);
+- $\eta_0=10^{-6}$: $0.19$ / $0.26$ ($F_\pi$), $0.26$ / $0.39$ ($\mathcal{M}_1$);
+- $\eta_0=10^{-7}$: $0.19$ / $0.26$ ($F_\pi$), $0.19$ / $0.26$ ($\mathcal{M}_1$);
+- $\eta_0=10^{-8}$: $0.13$ / $0.19$ ($F_\pi$), $0.19$ / $0.26$ ($\mathcal{M}_1$).
+
+**Comparison with EA (`2605.14652v2`), MC validation, noise & stride sensitivity (`B2`, $\epsilon=0.5, \eta_0=10^{-5}, F_\pi^{\rm exact,L}=0.7181+2.5002i$):**
+- **Eigenspace Analysis (EA) oracle:** $\mathrm{Re}\,F_\pi$ ($K_{\rm Re}$): $k=5$, $\mathrm{bias}=+0.0048$, $\sigma_{\rm stat}=0.00047$ ($0.7\%$ total error!). $\mathrm{Im}\,F_\pi$ ($K_{\rm Im}$): $k=11$, $\mathrm{bias}=-0.850$, $\sigma_{\rm stat}=0.443$ ($38\%$ total error — dominated by the $1/E$ tail!).
+- **400-draw correlated MC validation at HLT SA ($\alpha=-0.5$):** $\mathrm{Re}\,F_\pi$: $\sigma_{\rm emp}=0.0048$ vs $\sigma_{\rm pred}=0.0050$, mean $0.7512$ (true $0.7181$), total SA err $0.0234$, **$1\sigma$ coverage $0.0175$**. $\mathrm{Im}\,F_\pi$: $\sigma_{\rm emp}=0.0314$ vs $\sigma_{\rm pred}=0.0309$, mean $1.3608$ (true $2.5002$), total SA err $0.2354$, **$1\sigma$ coverage $0.000$**. Exact covariance propagation is verified to $1.4\%$–$4.4\%$, while non-oracle SA severely underestimates the systematic bias under a false plateau.
+- **Temporal correlation & noise model sensitivity:** `parisi_lepage` $\rho_{\rm corr}=0.00 / 0.70 / 0.85 / 0.95$ gives `F_ora = 0.3809 / 0.3779 / 0.3655 / 0.3466`; switching to `const_rel` ($\rho_{\rm corr}=0.85$) drops `F_ora` to **`0.1944`** (nearly $2\times$ better), quantifying the Parisi–Lepage exponential S/N penalty.
+- **Lattice-spacing stride invariance (fixed noise floor anchored at $\tau=0.26$):** $(\tau_0, N, t_{\max}) = (0.13, 32, 4.16) \to 0.3968$; $(0.26, 16, 4.16) \to 0.3948$; $(0.26, 24, 6.24) \to 0.3655$; $(0.50, 12, 6.00) \to 0.3976$.
+
+### 4.3 Blinded End-to-End Closure Tests and Padé Error Leverage (`B3`, `C3`, `D2`)
+
+- **Linear WLS $\epsilon\to 0$ over $[0.5, 0.75, 1.0]$ (`B3`, CLS D200 peak, $N=24, \tau_0=0.26, \alpha=-0.5$):**
+  - $\eta_0=10^{-3}$: $F_\pi$ rel. err $0.529$ ($L=16$), $1.220$ ($L=24$); $\mathcal{M}_1$ rel. err $0.863$ ($L=16$), $0.926$ ($L=24$).
+  - $\eta_0=10^{-5}$: $F_\pi$ rel. err $0.790$ ($L=16$), $0.793$ ($L=24$); $\mathcal{M}_1$ rel. err $0.888$ ($L=16$), $0.894$ ($L=24$).
+  - $\eta_0=10^{-7}$: $F_\pi$ rel. err $0.673$ ($L=16$), $0.701$ ($L=24$); $\mathcal{M}_1$ rel. err $0.857$ ($L=16$), $0.827$ ($L=24$).
+- **Noisy Padé `[0/1]` on $[0.5, 1.5]$ (`C3`) and $[1.0, 2.5]$ / $[1.5, 3.0]$ (`D2`):** Even though Padé `[0/1]` eliminates the noiseless pole bias (Table 6), feeding noisy HLT reconstructions still gives $0.65$–$1.19$ relative error on $\mathcal{M}_1$ (`C3`) and $0.56$–$0.96$ (`D2`; at $\eta_0=10^{-7}$ on `[1.0, 2.5]`, `M_p01 = +23.0 + 57.1i` vs exact $-3.5+117.1i$, $56.0\%$ error; note the single draw at $\epsilon=1.5, \eta_0=10^{-7}$ also suffered an SA instability jump to $-56.4i \pm 79.4i$). The analytic reason is exact **intercept leverage**: for a Breit–Wigner inverse $1/\mathcal{M}_1(\epsilon) = (\epsilon + g)/(iA)$ ($g=\Gamma_\rho/2$) fitted at two endpoints $[\epsilon_1, \epsilon_2]$, relative endpoint errors multiply the extrapolated $\epsilon=0$ amplitude error by
+  $$\kappa_1 = \frac{\epsilon_2(\epsilon_1 + g)}{g(\epsilon_2 - \epsilon_1)}, \qquad \kappa_{\rm rms} = \frac{\sqrt{\epsilon_2^2(\epsilon_1+g)^2 + \epsilon_1^2(\epsilon_2+g)^2}}{g(\epsilon_2-\epsilon_1)}.$$
+  For CLS D200 ($g=0.307$): $[0.5, 1.5] \Rightarrow (\kappa_1, \kappa_{\rm rms}) = (3.95, 4.92)$; $[1.0, 2.5] \Rightarrow (7.10, 9.36)$; $[1.5, 3.0] \Rightarrow (11.78, 15.97)$. For physical $\rho$ ($g=0.533$): $[0.5, 1.5] \Rightarrow (2.91, 3.48)$; $[1.0, 2.5] \Rightarrow (4.80, 6.12)$. Reaching $10\%$ total error on $\mathcal{M}_1(m_\rho)$ via `[0/1]` Padé over $[1.0, 2.5]$ therefore requires $\delta_{\rm HLT} \lesssim 1.1\%$ (CLS D200) or $1.6\%$ (physical $\rho$), pushing correlator precision to $\eta_0 \lesssim 10^{-8}$ — far tighter than the $\sim 10\%$ fixed-$\epsilon$ inclusive target.
+- **Non-resonant $I=2$ $S$-wave contrast (`B3`, $m_\pi L=16, E_{\rm cm}\approx 3.0$):** At $\epsilon = 1.0$, blinded HLT SA achieves **$4.7\%$** total error at $\eta_0=10^{-5}$ (and $26.4\%$ at $\epsilon=0.75, \eta_0=10^{-3}$; $37.5\%$ at $\epsilon=1.0, \eta_0=10^{-3}$).
+
+---
+
+## 5. Reproduction Command
+
+All scripts run sequentially on **1 CPU core** (`~16 min` total, `< 0.5 GB RAM`) and regenerate all four JSON datasets in `submission/PC-001999/data/`:
+
+```bash
+export TMPDIR=$PWD/.tmp/PC-001999
+export OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 NUMBA_NUM_THREADS=1
+python3 submission/PC-001999/run_all.py
+```
+
+### File Inventory
+- `pipi_fv_model.py`: Exact relativistic finite-volume $I=1$ $P$-wave and $I=2$ $S$-wave HEFT models + built-in unitarity/Watson/Lüscher/Cauchy self-tests.
+- `hlt_solver.py`: Arbitrary-precision `mpmath` HLT Backus–Gilbert and Lupo–Tantalo EA solver for $K_{\rm Re}, K_{\rm Im}, K_{\rm Gauss}$ + quadrature self-test.
+- `run_double_limit.py` $\to$ `data/double_limit_results.json` (321 KB, 184.6 s): Suite A.
+- `run_hlt_study.py` $\to$ `data/hlt_study_results.json` (172 KB, 490.6 s): Suite B.
+- `run_pade_extension.py` $\to$ `data/pade_extension_results.json` (39 KB, 190.6 s): Suite C.
+- `run_wide_eps_pade.py` $\to$ `data/wide_eps_pade_results.json` (18 KB, 112.0 s): Suite D.
+- `run_all.py`: Master reproduction driver.
+
+## 6. What Remains Open
+
+1. Application to real 4D lattice-QCD Monte Carlo 3-point and 4-point endcap correlators (e.g., Zenodo `1341269` / RBC–UKQCD `48I` as begun in `2603.04094`), including full gauge-field resampling, $4\pi$ inelastic thresholds, $t/u$-channel left-hand cuts, lattice-spacing continuum extrapolation, and finite-$T$ boundary effects.
+2. Quantifying the disconnected-subtraction variance penalty in 4-point $2\to 2$ correlators (`C22_raw/C22_conn ~ 1.5e4` at $m_\pi L = 24$ in our model) and testing non-linear/positivity-constrained spectral methods (causal bootstrap `2605.20509`, Nevanlinna–Pick `2510.12136`, Mellin transforms `2407.04141`) or unitarity-cut/GEVP hybrid reconstructions (`1903.11735` Eq. 28) on the same Bulava–Hansen benchmark.
+3. Extending Padé/analytic-continuation $\epsilon\to 0^+$ extrapolations to overlapping resonances, near-threshold virtual/bound states, and coupled channels ($I=1$ $\pi\pi$–$K\bar{K}$ or $I=0$ $f_0(500)$).
