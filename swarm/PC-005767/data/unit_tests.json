@@ -1,0 +1,32 @@
+{
+  "pole_check": {
+    "n_poles": 8,
+    "max_abs_err_real": 0.0029620588346134973,
+    "max_im_err_real": 0.0026140970949585507,
+    "max_abs_err_imag_axis": 0.000101335484427173,
+    "R0_fit": 0.500002597814412,
+    "R0_exact": 0.5,
+    "c1_tail": -7.518019999874781e-07,
+    "c2_tail": -0.500002315844626,
+    "c2_exact": -0.5,
+    "max_pole_im": -0.450581202249
+  },
+  "kz_tests": {
+    "plasmon_conservation_rel_err": 5.470884162361854e-13,
+    "mi_kinetic_exact": 0.0009512923950999768,
+    "mi_kinetic_num": 0.0009502142378540348,
+    "mi_kinetic_rel_err": 0.001133360522480275,
+    "mi_fluid_exact": 0.0010978183070741016,
+    "mi_fluid_num": 0.0010971153024855618,
+    "mi_fluid_rel_err": 0.0006403651533315924,
+    "nld_2wave_zeta_i": 1.3634898539585378,
+    "nld_2wave_exact": -5.609105590883761e-07,
+    "nld_2wave_num": -5.321186303027862e-07,
+    "nld_2wave_rel_err": 0.05133069491931868
+  },
+  "wke_nld_conservation": {
+    "vafin_appB": 4.0015798778673886e-17,
+    "vafin_exact_phi": 0.0,
+    "exact_kinetic": 5.585103107971502e-17
+  }
+}
