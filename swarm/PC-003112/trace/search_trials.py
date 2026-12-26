@@ -94,7 +94,8 @@ def projection(i, v, mode):
                 if ev > 0:
                     print("success", it, check(y*scale))
                     return
-            z = rs.project_cone(2*y-x, 5e-8/scale[:, 0])
+            floor = 1e-7 if i == 45 else 5e-8
+            z = rs.project_cone(2*y-x, floor/scale[:, 0])
             x += 1.6*(z-y)
         print("Fixed signs reached the trial limit")
         return

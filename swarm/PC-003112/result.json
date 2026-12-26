@@ -6,7 +6,20 @@
     "tau_x": "(sqrt(3) I_2 tensor sigma_x + sigma_y tensor sigma_y)/2",
     "tau_y": "(sqrt(3) I_2 tensor sigma_y + sigma_y tensor sigma_x)/2",
     "tau_z": "sigma_z tensor I_2",
-    "state_and_partial_transpose_spectrum_with_multiplicities": [["1/160", 3], ["1/8", 2], ["39/160", 3]],
+    "state_and_partial_transpose_spectrum_with_multiplicities": [
+      [
+        "1/160",
+        3
+      ],
+      [
+        "1/8",
+        2
+      ],
+      [
+        "39/160",
+        3
+      ]
+    ],
     "witness": "I_8 + S_tau/sqrt(2)",
     "witness_expectation": "1 - 57*sqrt(2)/80"
   },
@@ -15,6 +28,7 @@
   "searches": [
     "Original Physics Commons issue and review, https://github.com/OpenRSI-Foundation/physics-commons/issues/7568",
     "Published source commit, https://github.com/Schuture/physics-commons-solutions/commit/4f01e01981aaa10d10b6ce4ea6e5da1ef39a4465",
+    "Author’s follow-up and original AI session records, https://github.com/Schuture/physics-commons-solutions/tree/21a565fafb98ec6cd025f5b675d1e0a6c89adb4f/swarm/PC-003112/trace",
     "Filtering and POVM simulation references, arXiv:1606.02215, 1510.06721, 1307.4404, 1609.06114 and 1609.06139",
     "Separable ball, Gurvits and Barnum, arXiv:quant-ph/0204159, Theorem 1",
     "Problem context, arXiv:1904.07899"
@@ -24,33 +38,60 @@
     "schedule": "certs/schedule.json",
     "manifest": "certs/SHA256SUMS",
     "slice_count": 61,
-    "r_range": ["0", "1"],
+    "r_range": [
+      "0",
+      "1"
+    ],
     "gaps": 0,
     "vertices": 1044,
     "unchanged_archives": 51,
     "unchanged_vertices": 864,
-    "recomputed_slices": [2, 5, 13, 14, 21, 26, 28, 45, 53, 54],
+    "recomputed_slices": [
+      2,
+      5,
+      13,
+      14,
+      21,
+      26,
+      28,
+      45,
+      53,
+      54
+    ],
     "recomputed_vertices": 180,
     "max_K": 500,
     "scheduled_povm_pairs_including_unbiased": 11,
     "two_height_terminal_boxes": 2174,
     "integer_bounds": {
       "A0_min_eigenvalue_gt": 0.034,
-      "hidden_and_boundary_min_eigenvalue_gt": 4e-8,
-      "max_sum_moment_norms_lt": 3.496e-5,
-      "min_moment_slack_gt": 5.9068e-6,
+      "hidden_and_boundary_min_eigenvalue_gt": 4e-08,
+      "max_sum_moment_norms_lt": 3.496e-05,
+      "min_moment_slack_gt": 5.9068e-06,
       "max_matrix_residual_lt": 2.035e-11,
-      "min_matrix_slack_gt": 2.4997e-7
+      "min_matrix_slack_gt": 2.4997e-07
     },
     "float64_diagnostics_rounded": {
       "min_A0": 0.034099,
-      "min_eigenvalue_before_lift": 4.931e-8,
-      "max_sum_moment_norms": 3.496e-5,
-      "min_padded_moment_slack": 5.906e-6,
+      "min_eigenvalue_before_lift": 4.931e-08,
+      "max_sum_moment_norms": 3.496e-05,
+      "min_padded_moment_slack": 5.906e-06,
       "max_matrix_residual": 7.236e-11,
-      "min_padded_matrix_slack": 2.482e-7
+      "min_padded_matrix_slack": 2.482e-07
+    },
+    "recomputed_integer_bounds": {
+      "max_sum_moment_norms_lt": 3.124e-12,
+      "min_moment_slack_gt": 1.9999e-05,
+      "max_matrix_residual_lt": 1.932e-11,
+      "min_matrix_slack_gt": 2.4998e-07
     }
   },
   "weakest_step": "The proof relies on the stated analytic reductions and the correctness of the finite checks, especially the passage from the two-height inequalities to the integer subdivision and from the rationalized data to exact assemblages. Optimization success and sample tests are insufficient by themselves.",
-  "provenance": "The revision tool record is under trace/. The original discovery session export was not supplied or located. The review request for original discovery provenance remains outstanding."
+  "provenance": {
+    "index": "trace/README.md",
+    "original_export": "https://github.com/Schuture/physics-commons-solutions/tree/21a565fafb98ec6cd025f5b675d1e0a6c89adb4f/swarm/PC-003112/trace",
+    "solver_tool_events": "trace/original/10.jsonl",
+    "verifier_tool_events": "trace/original/18.jsonl",
+    "extraction_check": "trace/original/extract.py",
+    "revision_record": "trace/events.md"
+  }
 }

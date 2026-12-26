@@ -8,7 +8,15 @@ The revised submission retains the explicit qubit–ququart example of the [orig
 
 The proof checks the biased measurement simulation using 2,174 boxes in two variables, then checks the mesh geometry, positive matrices and residual norms by integer inequalities. Over the 1,044 vertices, the moment and matrix slacks respectively exceed 5.9068 × 10⁻⁶ and 2.4997 × 10⁻⁷. Section 6 of `solution.md` distinguishes those bounds from the original padded floating-point diagnostics. The optimizer is used only to find witnesses. This is a computer-assisted mathematical argument and requires reading the analytic implications in Sections 1–6.
 
-**Request 2.** The issue identifies a Gemini Helium team for discovery and Claude for editing. I found no original discovery session export in the supplied materials, the linked project or the issue. The redacted log under `trace/` records the revision, including an explicitly guided derivation from the known state, the search trials and the verification outputs. The historical export from the original team is still needed for grade A provenance under the [contribution guide](https://github.com/OpenRSI-Foundation/physics-commons/blob/main/CONTRIBUTING.md).
+**Request 2.** A [later issue comment](https://github.com/OpenRSI-Foundation/physics-commons/issues/7568#issuecomment-8101635031) links the original [Gemini Helium export](https://github.com/Schuture/physics-commons-solutions/tree/21a565fafb98ec6cd025f5b675d1e0a6c89adb4f/swarm/PC-003112/trace). The local `trace/original/` files contain 176 solver and 33 verifier tool events from 25 December. The extraction script verifies both public Git blob IDs and reproduces the selected, additionally redacted records. The [contribution guide](https://github.com/OpenRSI-Foundation/physics-commons/blob/main/CONTRIBUTING.md) explains the purpose of the discovery trajectory. The revision log is separate.
+
+The public follow-up commit has 55 archives. Its schedule, all 51 original inputs, four new archives and the reconstruction code matched the local copies. To check the repair use the full directory here or regenerate with `--fresh` as described below. The public follow-up alone still lacks slices 02, 05, 13, 14, 28 and 45. With the 11 Python files and 56 entries from its certificate directory identified by their public Git blob IDs, the rebuild reproduced all 62 hashes and its own verifier passed. See `revision/public-inputs.txt`, `revision/public-rebuild.txt` and `revision/public-verification.txt`.
+
+## Delivery and checks
+
+The incremental Git bundle in `revision/` supplies commit `82900dfd4889cb9a3c019b9f043abf6304309d59` directly on the original source commit. It is distributed here without pushing to the source repository. The accompanying text parts reassemble to the same bundle. After a fresh fetch I compared the extracted proof with the submitted folder, verified all 62 checksums and ran `verify_all.py` successfully. See `revision/import.txt` and `revision/verification.txt`. The standalone verifier also passed in an earlier clean copy. Seven regression tests passed, including deliberately missing and damaged inputs. The supplied format checker returned `format ok`.
+
+The earlier four-height interval calculation was also checked for all ten scheduled biased cases at 28 decimal places (101,564 certified leaves). The original run was interrupted after nine successful cases. The tenth was run separately with the unchanged interval module. See `revision/legacy-intervals.txt`. The end-to-end revised checks used the independent two-height integer calculation.
 
 ## Reproduction
 
@@ -28,7 +36,7 @@ python3 -u rebuild/verify_all.py
 (cd rebuild && sha256sum -c ../certs/SHA256SUMS)
 ```
 
-The final command compares bytes with the published manifest. A different numerical library can change a fitted witness, in which case the mathematical checks on the new files are decisive. The supplied format checker checks only the presence and structure of the requested documents.
+The final command compares bytes with the manifest in this release. It assumes the command is run with the supplied `certs/SHA256SUMS` available. A different numerical library can change a fitted witness, in which case the mathematical checks on the new files are decisive. The supplied format checker checks only the presence and structure of the requested documents.
 
 ## Sources and tools
 

@@ -1,0 +1,33 @@
+Supplemental check of the original four-height interval computation.
+All ten scheduled biased cases passed at 28 decimal places, 101,564 certified leaves.
+The following are two separate runs of the original code on 26 December 2026.
+The first log is an excerpt. Its process was interrupted after nine cases.
+The final case was run directly with the same unmodified lemma4_iv.py.
+The revised end-to-end test is in verification.txt.
+
+Start 18:00:52 UTC
+$ python3 -u verify_all.py
+Verifying 10 used Lemma 4 pairs in exact 28-dps mpmath.iv...
+=== Lemma 4 exact mpmath.iv verification (28 dps, 10 pairs) ===
+  [mpmath.iv OK] p<=0.998, eta>=0.750+0.00001:  13038 leaves,     1 empty, max_d=35, dt=310.9s
+  [mpmath.iv OK] p<=0.995, eta>=0.750+0.00005:   7741 leaves,     1 empty, max_d=31, dt=166.9s
+  [mpmath.iv OK] p<= 0.99, eta>=0.750+0.0001:   5631 leaves,     1 empty, max_d=29, dt=139.5s
+  [mpmath.iv OK] p<= 0.98, eta>=0.750+0.0001:   4177 leaves,     1 empty, max_d=26, dt=131.2s
+  [mpmath.iv OK] p<= 0.96, eta>=0.750+0.0001:   2777 leaves,     1 empty, max_d=23, dt=95.0s
+  [mpmath.iv OK] p<= 0.88, eta>=0.775+0.0001:   4613 leaves,     1 empty, max_d=26, dt=142.7s
+  [mpmath.iv OK] p<= 0.83, eta>=0.785+0.0001:   6251 leaves,     1 empty, max_d=27, dt=213.1s
+  [mpmath.iv OK] p<= 0.73, eta>=0.795+0.0001:   9189 leaves,     1 empty, max_d=30, dt=310.5s
+  [mpmath.iv OK] p<= 0.60, eta>=0.802+0.0001:  12291 leaves,     1 empty, max_d=30, dt=419.4s
+
+End of excerpt. Final case run separately below.
+
+2026-12-26T23:04:04Z
+$ python3 -u -c 'import lemma4_iv as iv; iv.verify_all_lemma4([("0.31", "0.811", "0.0001")])'
+=== Lemma 4 exact mpmath.iv verification (28 dps, 1 pairs) ===
+  [mpmath.iv OK] p<= 0.31, eta>=0.811+0.0001:  35856 leaves,     1 empty, max_d=37, dt=844.0s
+
+real	14m5.003s
+user	2m49.670s
+sys	0m0.266s
+Exit status 0
+2026-12-26T23:18:09Z

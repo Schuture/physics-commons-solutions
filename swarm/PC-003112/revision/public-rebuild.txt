@@ -1,0 +1,280 @@
+Rebuild from the published code and inputs at 21a565fafb98ec6cd025f5b675d1e0a6c89adb4f.
+The 56 entries from certs/ comprise the schedule and 55 archives, see
+public-inputs.txt. The --fresh run copies the 51 original inputs.
+The checksum command was run inside rebuild/ with the new manifest
+copied there after fitting. The public commit lacks that manifest.
+
+2026-12-26T23:09:25Z
+11 files matched published Git blobs
+56 certs matched published Git blobs
+Input archives 55
+$ python3 -u restore_slices.py --fresh rebuild
+Fresh reproduction starts with 51 archives
+Solving slice_02.npz [0.0832, 0.0865] V=23 seed=1
+  02:00 steps=20 K=351 E_slack=1.99974e-05 M_slack=2.48951e-07
+  02:01 steps=40 K=351 E_slack=1.99974e-05 M_slack=2.48951e-07
+  02:02 steps=20 K=351 E_slack=1.99974e-05 M_slack=2.48950e-07
+  02:03 steps=40 K=333 E_slack=1.99975e-05 M_slack=2.49007e-07
+  02:04 steps=20 K=333 E_slack=1.99975e-05 M_slack=2.49007e-07
+  02:05 steps=20 K=333 E_slack=1.99975e-05 M_slack=2.49007e-07
+  02:06 steps=40 K=333 E_slack=1.99975e-05 M_slack=2.49006e-07
+  02:07 steps=40 K=333 E_slack=1.99975e-05 M_slack=2.49005e-07
+  02:08 steps=20 K=333 E_slack=1.99975e-05 M_slack=2.49009e-07
+  02:09 steps=20 K=333 E_slack=1.99975e-05 M_slack=2.49010e-07
+  02:10 steps=20 K=306 E_slack=1.99976e-05 M_slack=2.49088e-07
+  02:11 steps=20 K=306 E_slack=1.99976e-05 M_slack=2.49089e-07
+  02:12 steps=40 K=306 E_slack=1.99976e-05 M_slack=2.49089e-07
+  02:13 steps=20 K=306 E_slack=1.99976e-05 M_slack=2.49090e-07
+  02:14 steps=20 K=276 E_slack=1.99978e-05 M_slack=2.49178e-07
+  02:15 steps=20 K=276 E_slack=1.99978e-05 M_slack=2.49179e-07
+  02:16 steps=20 K=276 E_slack=1.99978e-05 M_slack=2.49181e-07
+  02:17 steps=20 K=276 E_slack=1.99978e-05 M_slack=2.49181e-07
+  02:18 steps=20 K=276 E_slack=1.99978e-05 M_slack=2.49180e-07
+  02:19 steps=20 K=276 E_slack=1.99978e-05 M_slack=2.49180e-07
+  02:20 steps=20 K=246 E_slack=1.99980e-05 M_slack=2.49270e-07
+  02:21 steps=20 K=246 E_slack=1.99980e-05 M_slack=2.49272e-07
+  02:22 steps=40 K=202 E_slack=1.99982e-05 M_slack=2.49402e-07
+[OK] slice_02.npz 23 vertices
+Solving slice_05.npz [0.0934, 0.0971] V=23 seed=4
+  05:00 steps=40 K=323 E_slack=1.99974e-05 M_slack=2.49025e-07
+  05:01 steps=80 K=323 E_slack=1.99974e-05 M_slack=2.49022e-07
+  05:02 steps=40 K=323 E_slack=1.99974e-05 M_slack=2.49027e-07
+  05:03 steps=40 K=323 E_slack=1.99974e-05 M_slack=2.49028e-07
+  05:04 steps=20 K=323 E_slack=1.99975e-05 M_slack=2.49030e-07
+  05:05 steps=20 K=323 E_slack=1.99975e-05 M_slack=2.49030e-07
+  05:06 steps=20 K=323 E_slack=1.99975e-05 M_slack=2.49030e-07
+  05:07 steps=20 K=323 E_slack=1.99975e-05 M_slack=2.49029e-07
+  05:08 steps=20 K=323 E_slack=1.99975e-05 M_slack=2.49031e-07
+  05:09 steps=20 K=323 E_slack=1.99975e-05 M_slack=2.49033e-07
+  05:10 steps=20 K=323 E_slack=1.99975e-05 M_slack=2.49034e-07
+  05:11 steps=40 K=293 E_slack=1.99977e-05 M_slack=2.49122e-07
+  05:12 steps=40 K=293 E_slack=1.99977e-05 M_slack=2.49123e-07
+  05:13 steps=20 K=293 E_slack=1.99977e-05 M_slack=2.49123e-07
+  05:14 steps=20 K=293 E_slack=1.99977e-05 M_slack=2.49124e-07
+  05:15 steps=20 K=293 E_slack=1.99977e-05 M_slack=2.49125e-07
+  05:16 steps=20 K=293 E_slack=1.99977e-05 M_slack=2.49126e-07
+  05:17 steps=20 K=293 E_slack=1.99977e-05 M_slack=2.49126e-07
+  05:18 steps=20 K=293 E_slack=1.99977e-05 M_slack=2.49126e-07
+  05:19 steps=20 K=267 E_slack=1.99978e-05 M_slack=2.49202e-07
+  05:20 steps=20 K=267 E_slack=1.99978e-05 M_slack=2.49204e-07
+  05:21 steps=20 K=237 E_slack=1.99980e-05 M_slack=2.49294e-07
+  05:22 steps=20 K=237 E_slack=1.99980e-05 M_slack=2.49295e-07
+[OK] slice_05.npz 23 vertices
+Solving slice_13.npz [0.1262, 0.1312] V=23 seed=12
+  13:00 steps=60 K=255 E_slack=4.99978e-05 M_slack=2.49214e-07
+  13:01 steps=60 K=255 E_slack=4.99978e-05 M_slack=2.49213e-07
+  13:02 steps=120 K=255 E_slack=4.99978e-05 M_slack=2.49212e-07
+  13:03 steps=40 K=255 E_slack=4.99978e-05 M_slack=2.49218e-07
+  13:04 steps=40 K=243 E_slack=4.99979e-05 M_slack=2.49253e-07
+  13:05 steps=40 K=243 E_slack=4.99979e-05 M_slack=2.49253e-07
+  13:06 steps=40 K=243 E_slack=4.99979e-05 M_slack=2.49253e-07
+  13:07 steps=40 K=243 E_slack=4.99979e-05 M_slack=2.49253e-07
+  13:08 steps=100 K=291 E_slack=4.99976e-05 M_slack=2.49105e-07
+  13:09 steps=60 K=291 E_slack=4.99976e-05 M_slack=2.49108e-07
+  13:10 steps=60 K=291 E_slack=4.99976e-05 M_slack=2.49109e-07
+  13:11 steps=60 K=291 E_slack=4.99976e-05 M_slack=2.49109e-07
+  13:12 steps=60 K=291 E_slack=4.99976e-05 M_slack=2.49108e-07
+  13:13 steps=40 K=283 E_slack=4.99976e-05 M_slack=2.49134e-07
+  13:14 steps=80 K=283 E_slack=4.99976e-05 M_slack=2.49133e-07
+  13:15 steps=80 K=283 E_slack=4.99976e-05 M_slack=2.49133e-07
+  13:16 steps=60 K=283 E_slack=4.99976e-05 M_slack=2.49135e-07
+  13:17 steps=40 K=283 E_slack=4.99976e-05 M_slack=2.49136e-07
+  13:18 steps=40 K=283 E_slack=4.99976e-05 M_slack=2.49138e-07
+  13:19 steps=40 K=253 E_slack=4.99978e-05 M_slack=2.49229e-07
+  13:20 steps=40 K=228 E_slack=4.99980e-05 M_slack=2.49303e-07
+  13:21 steps=300 K=234 E_slack=4.99979e-05 M_slack=2.49283e-07
+  13:22 steps=40 K=228 E_slack=4.99979e-05 M_slack=2.49306e-07
+[OK] slice_13.npz 23 vertices
+Solving slice_14.npz [0.1312, 0.1364] V=23 seed=15
+  14:00 steps=40 K=251 E_slack=4.99979e-05 M_slack=2.49223e-07
+  14:01 steps=40 K=251 E_slack=4.99979e-05 M_slack=2.49223e-07
+  14:02 steps=20 K=251 E_slack=4.99979e-05 M_slack=2.49227e-07
+  14:03 steps=40 K=222 E_slack=4.99980e-05 M_slack=2.49315e-07
+  14:04 steps=40 K=228 E_slack=4.99980e-05 M_slack=2.49294e-07
+  14:05 steps=40 K=228 E_slack=4.99980e-05 M_slack=2.49296e-07
+  14:06 steps=40 K=228 E_slack=4.99980e-05 M_slack=2.49297e-07
+  14:07 steps=40 K=228 E_slack=4.99980e-05 M_slack=2.49298e-07
+  14:08 steps=40 K=239 E_slack=4.99979e-05 M_slack=2.49263e-07
+  14:09 steps=20 K=239 E_slack=4.99979e-05 M_slack=2.49265e-07
+  14:10 steps=20 K=239 E_slack=4.99979e-05 M_slack=2.49265e-07
+  14:11 steps=40 K=239 E_slack=4.99979e-05 M_slack=2.49266e-07
+  14:12 steps=40 K=239 E_slack=4.99979e-05 M_slack=2.49266e-07
+  14:13 steps=40 K=226 E_slack=4.99980e-05 M_slack=2.49306e-07
+  14:14 steps=20 K=242 E_slack=4.99979e-05 M_slack=2.49259e-07
+  14:15 steps=20 K=242 E_slack=4.99979e-05 M_slack=2.49260e-07
+  14:16 steps=20 K=242 E_slack=4.99979e-05 M_slack=2.49261e-07
+  14:17 steps=40 K=242 E_slack=4.99979e-05 M_slack=2.49261e-07
+  14:18 steps=100 K=242 E_slack=4.99979e-05 M_slack=2.49255e-07
+  14:19 steps=40 K=242 E_slack=4.99979e-05 M_slack=2.49261e-07
+  14:20 steps=40 K=228 E_slack=4.99980e-05 M_slack=2.49303e-07
+  14:21 steps=60 K=218 E_slack=4.99980e-05 M_slack=2.49335e-07
+  14:22 steps=220 K=203 E_slack=4.99981e-05 M_slack=2.49379e-07
+[OK] slice_14.npz 23 vertices
+Solving slice_21.npz [0.1664, 0.1730] V=18 seed=20
+  21:00 steps=40 K=261 E_slack=4.99977e-05 M_slack=2.49176e-07
+  21:01 steps=40 K=261 E_slack=4.99977e-05 M_slack=2.49176e-07
+  21:02 steps=40 K=283 E_slack=4.99976e-05 M_slack=2.49106e-07
+  21:03 steps=40 K=279 E_slack=4.99977e-05 M_slack=2.49123e-07
+  21:04 steps=40 K=259 E_slack=4.99977e-05 M_slack=2.49183e-07
+  21:05 steps=40 K=259 E_slack=4.99977e-05 M_slack=2.49183e-07
+  21:06 steps=220 K=233 E_slack=4.99979e-05 M_slack=2.49262e-07
+  21:07 steps=100 K=233 E_slack=4.99979e-05 M_slack=2.49265e-07
+  21:08 steps=60 K=273 E_slack=4.99977e-05 M_slack=2.49145e-07
+  21:09 steps=120 K=258 E_slack=4.99978e-05 M_slack=2.49187e-07
+  21:10 steps=80 K=258 E_slack=4.99978e-05 M_slack=2.49188e-07
+  21:11 steps=60 K=258 E_slack=4.99978e-05 M_slack=2.49190e-07
+  21:12 steps=60 K=258 E_slack=4.99978e-05 M_slack=2.49191e-07
+  21:13 steps=60 K=258 E_slack=4.99978e-05 M_slack=2.49193e-07
+  21:14 steps=40 K=258 E_slack=4.99978e-05 M_slack=2.49195e-07
+  21:15 steps=60 K=241 E_slack=4.99979e-05 M_slack=2.49248e-07
+  21:16 steps=60 K=226 E_slack=4.99980e-05 M_slack=2.49295e-07
+  21:17 steps=80 K=214 E_slack=4.99980e-05 M_slack=2.49336e-07
+[OK] slice_21.npz 18 vertices
+Solving slice_26.npz [0.195, 0.2047] V=18 seed=27
+  26:00 steps=60 K=254 E_slack=4.99979e-05 M_slack=2.49188e-07
+  26:01 steps=40 K=263 E_slack=4.99977e-05 M_slack=2.49155e-07
+  26:02 steps=80 K=251 E_slack=4.99978e-05 M_slack=2.49189e-07
+  26:03 steps=40 K=257 E_slack=4.99978e-05 M_slack=2.49182e-07
+  26:04 steps=180 K=232 E_slack=4.99979e-05 M_slack=2.49252e-07
+  26:05 steps=60 K=250 E_slack=4.99978e-05 M_slack=2.49199e-07
+  26:06 steps=80 K=254 E_slack=4.99978e-05 M_slack=2.49189e-07
+  26:07 steps=80 K=235 E_slack=4.99979e-05 M_slack=2.49248e-07
+  26:08 steps=100 K=252 E_slack=4.99978e-05 M_slack=2.49198e-07
+  26:09 steps=60 K=261 E_slack=4.99978e-05 M_slack=2.49170e-07
+  26:10 steps=100 K=236 E_slack=4.99979e-05 M_slack=2.49248e-07
+  26:11 steps=100 K=233 E_slack=4.99979e-05 M_slack=2.49261e-07
+  26:12 steps=100 K=258 E_slack=4.99978e-05 M_slack=2.49182e-07
+  26:13 steps=100 K=251 E_slack=4.99979e-05 M_slack=2.49206e-07
+  26:14 steps=120 K=250 E_slack=4.99978e-05 M_slack=2.49207e-07
+  26:15 steps=340 K=277 E_slack=4.99977e-05 M_slack=2.49121e-07
+  26:16 steps=140 K=253 E_slack=4.99978e-05 M_slack=2.49201e-07
+  26:17 steps=220 K=260 E_slack=4.99976e-05 M_slack=2.49180e-07
+[OK] slice_26.npz 18 vertices
+Solving slice_28.npz [0.2149, 0.2256] V=18 seed=27
+  28:00 steps=120 K=254 E_slack=4.99978e-05 M_slack=2.49177e-07
+  28:01 steps=400 K=269 E_slack=4.99977e-05 M_slack=2.49123e-07
+  28:02 steps=560 K=289 E_slack=4.99976e-05 M_slack=2.49056e-07
+  28:03 steps=120 K=257 E_slack=4.99977e-05 M_slack=2.49172e-07
+  28:04 steps=380 K=240 E_slack=4.99979e-05 M_slack=2.49219e-07
+  28:05 steps=300 K=262 E_slack=4.99978e-05 M_slack=2.49151e-07
+  28:06 steps=340 K=260 E_slack=4.99978e-05 M_slack=2.49158e-07
+  28:07 steps=300 K=241 E_slack=4.99979e-05 M_slack=2.49220e-07
+  28:08 steps=80 K=252 E_slack=4.99978e-05 M_slack=2.49191e-07
+  28:09 steps=80 K=261 E_slack=4.99977e-05 M_slack=2.49162e-07
+  28:10 steps=120 K=236 E_slack=4.99979e-05 M_slack=2.49241e-07
+  28:11 steps=100 K=233 E_slack=4.99979e-05 M_slack=2.49254e-07
+  28:12 steps=60 K=258 E_slack=4.99978e-05 M_slack=2.49175e-07
+  28:13 steps=120 K=251 E_slack=4.99978e-05 M_slack=2.49199e-07
+  28:14 steps=120 K=250 E_slack=4.99978e-05 M_slack=2.49200e-07
+  28:15 steps=100 K=237 E_slack=4.99979e-05 M_slack=2.49243e-07
+  28:16 steps=60 K=253 E_slack=4.99978e-05 M_slack=2.49195e-07
+  28:17 steps=80 K=260 E_slack=4.99976e-05 M_slack=2.49175e-07
+[OK] slice_28.npz 18 vertices
+Solving slice_45.npz [0.4725, 0.480] V=13 seed=40
+  45:00 steps=1540 K=500 E_slack=4.99973e-05 M_slack=2.48283e-07
+  45:01 steps=1560 K=500 E_slack=4.99973e-05 M_slack=2.48280e-07
+  45:02 steps=1540 K=500 E_slack=4.99974e-05 M_slack=2.48282e-07
+  45:03 steps=600 K=500 E_slack=4.99973e-05 M_slack=2.48307e-07
+  45:04 steps=520 K=500 E_slack=4.99973e-05 M_slack=2.48307e-07
+  45:05 steps=280 K=500 E_slack=4.99973e-05 M_slack=2.48305e-07
+  45:06 steps=300 K=500 E_slack=4.99972e-05 M_slack=2.48303e-07
+  45:07 steps=180 K=500 E_slack=4.99972e-05 M_slack=2.48305e-07
+  45:08 steps=240 K=500 E_slack=4.99972e-05 M_slack=2.48324e-07
+  45:09 steps=100 K=500 E_slack=4.99972e-05 M_slack=2.48323e-07
+  45:10 steps=100 K=500 E_slack=4.99971e-05 M_slack=2.48324e-07
+  45:11 steps=180 K=500 E_slack=4.99970e-05 M_slack=2.48325e-07
+  45:12 steps=180 K=500 E_slack=4.99968e-05 M_slack=2.48326e-07
+[OK] slice_45.npz 13 vertices
+Solving slice_53.npz [0.6741, 0.7145] V=13 seed=52
+  53:00 steps=820 K=500 E_slack=4.99981e-05 M_slack=2.48235e-07
+  53:01 steps=960 K=500 E_slack=4.99981e-05 M_slack=2.48235e-07
+  53:02 steps=1120 K=500 E_slack=4.99981e-05 M_slack=2.48231e-07
+  53:03 steps=660 K=500 E_slack=4.99980e-05 M_slack=2.48257e-07
+  53:04 steps=300 K=500 E_slack=4.99980e-05 M_slack=2.48252e-07
+  53:05 steps=220 K=500 E_slack=4.99980e-05 M_slack=2.48252e-07
+  53:06 steps=240 K=500 E_slack=4.99980e-05 M_slack=2.48253e-07
+  53:07 steps=180 K=500 E_slack=4.99979e-05 M_slack=2.48255e-07
+  53:08 steps=220 K=500 E_slack=4.99980e-05 M_slack=2.48264e-07
+  53:09 steps=100 K=500 E_slack=4.99980e-05 M_slack=2.48257e-07
+  53:10 steps=100 K=500 E_slack=4.99980e-05 M_slack=2.48259e-07
+  53:11 steps=100 K=500 E_slack=4.99980e-05 M_slack=2.48263e-07
+  53:12 steps=100 K=500 E_slack=4.99980e-05 M_slack=2.48266e-07
+[OK] slice_53.npz 13 vertices
+Solving slice_54.npz [0.7145, 0.720] V=8 seed=55
+  54:00 steps=20 K=247 E_slack=4.99990e-05 M_slack=2.49132e-07
+  54:01 steps=40 K=248 E_slack=4.99990e-05 M_slack=2.49128e-07
+  54:02 steps=20 K=244 E_slack=4.99990e-05 M_slack=2.49143e-07
+  54:03 steps=20 K=242 E_slack=4.99990e-05 M_slack=2.49159e-07
+  54:04 steps=40 K=229 E_slack=4.99990e-05 M_slack=2.49204e-07
+  54:05 steps=20 K=221 E_slack=4.99990e-05 M_slack=2.49236e-07
+  54:06 steps=40 K=225 E_slack=4.99990e-05 M_slack=2.49219e-07
+  54:07 steps=20 K=237 E_slack=4.99990e-05 M_slack=2.49179e-07
+[OK] slice_54.npz 8 vertices
+
+real	6m4.185s
+user	1m7.515s
+sys	0m0.290s
+$ sha256sum -c certs/SHA256SUMS
+certs/schedule.json: OK
+certs/slice_00.npz: OK
+certs/slice_01.npz: OK
+certs/slice_02.npz: OK
+certs/slice_03.npz: OK
+certs/slice_04.npz: OK
+certs/slice_05.npz: OK
+certs/slice_06.npz: OK
+certs/slice_07.npz: OK
+certs/slice_08.npz: OK
+certs/slice_09.npz: OK
+certs/slice_10.npz: OK
+certs/slice_11.npz: OK
+certs/slice_12.npz: OK
+certs/slice_13.npz: OK
+certs/slice_14.npz: OK
+certs/slice_15.npz: OK
+certs/slice_16.npz: OK
+certs/slice_17.npz: OK
+certs/slice_18.npz: OK
+certs/slice_19.npz: OK
+certs/slice_20.npz: OK
+certs/slice_21.npz: OK
+certs/slice_22.npz: OK
+certs/slice_23.npz: OK
+certs/slice_24.npz: OK
+certs/slice_25.npz: OK
+certs/slice_26.npz: OK
+certs/slice_27.npz: OK
+certs/slice_28.npz: OK
+certs/slice_29.npz: OK
+certs/slice_30.npz: OK
+certs/slice_31.npz: OK
+certs/slice_32.npz: OK
+certs/slice_33.npz: OK
+certs/slice_34.npz: OK
+certs/slice_35.npz: OK
+certs/slice_36.npz: OK
+certs/slice_37.npz: OK
+certs/slice_38.npz: OK
+certs/slice_39.npz: OK
+certs/slice_40.npz: OK
+certs/slice_41.npz: OK
+certs/slice_42.npz: OK
+certs/slice_43.npz: OK
+certs/slice_44.npz: OK
+certs/slice_45.npz: OK
+certs/slice_46.npz: OK
+certs/slice_47.npz: OK
+certs/slice_48.npz: OK
+certs/slice_49.npz: OK
+certs/slice_50.npz: OK
+certs/slice_51.npz: OK
+certs/slice_52.npz: OK
+certs/slice_53.npz: OK
+certs/slice_54.npz: OK
+certs/slice_55.npz: OK
+certs/slice_56.npz: OK
+certs/slice_57.npz: OK
+certs/slice_58.npz: OK
+certs/slice_59.npz: OK
+certs/slice_60.npz: OK
+2026-12-26T23:15:31Z
