@@ -1,0 +1,7 @@
+# PC-15700: 2D stratified shear flow: signed wave pseudomomenta under wave–shear exchange, triad breaking and energy input to shear
+
+For the non-rotating 2D periodic Boussinesq system with uniform N, a wave-eigenbasis projection indicates that wave–shear exchanges conserve P+ and P− separately at leading order when m/k ≪ 1, |U′|/N ≪ 1 and |δN²|/N² ≪ 1 (m shear and k wave wavenumber), but mixed-sign resonant wave–wave–wave triads exchange P+ and P−; for a wave crossing the turning point in uniform shear with Richardson number Ri > 1/4 and no mean buoyancy anomaly, the converted fraction is exactly |P−(+∞)|/P+(−∞) = csch²(π√(Ri−1/4)). If separate conservation holds, steady forcing at wavenumber k_f gives a shear-transfer efficiency T^σ/ε^σ = 1 − k_f/⟨k⟩_D per branch (⟨k⟩_D: dissipation-weighted wavenumber), so net input to the shear is positive when ⟨k⟩_D > k_f, although the shear can transiently lose energy when the forced wave frequency is below N.
+
+Full text: [solution.md](solution.md). Problem: https://openrsi.foundation/openrsi-physics/#commons/p/PC-15700
+
+Limits: The separate conservation is an asymptotic, scale-separated statement supported by derivations and numerics, not a rigorous PDE theorem. In the nonlinear simulations, mixed-sign triads dominate the breaking in many runs and can collapse a weak shear; the spontaneously formed shear is not strongly scale-separated, and its energy ratio and transfer still rise by about 13–15% between the two finest grids. The scale-separated nonlinear runs mostly start from an imposed shear.
