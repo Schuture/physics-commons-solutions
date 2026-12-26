@@ -18,7 +18,6 @@ import numpy as np
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import load_roskilde as lr
-import theory_analysis as ta
 import analyze_roskilde as ar
 
 ROOT = Path(__file__).resolve().parent
@@ -115,7 +114,7 @@ def fig2_paired(data_dir: Path):
     for r in recs:
         if r.modality in ("diel", "shear_G"):
             meta, st = ar.extract_peak_and_metrics(r)
-            if st == "ok" and meta["lo_dec"] >= 0.6 and meta["hi_dec"] >= 1.2:
+            if st == "ok" and ar.peak_coverage_reason(meta) == "ok":
                 by_lm[(r.liquid, r.modality)].append((r, meta))
 
     show = ["DC704", "5PPE", "DC705", "Squalane", "TPE", "DHIQ", "DEP", "PG", "126HT", "Glycerol", "2-butanol", "2E1H"]
@@ -177,7 +176,7 @@ def fig3_octanol(data_dir: Path):
 
 
 def fig4_landscape_and_tts():
-    fig, axes = plt.subplots(1, 2, figsize=(12.6, 5.0))
+    fig, axes = plt.subplots(1, 2, figsize=(13.5, 6.5))
     lrows = list(csv.DictReader(open(RES / "liquid_modality_summary.csv")))
     erows = list(csv.DictReader(open(RES / "estimator_table.csv")))
 
@@ -223,17 +222,19 @@ def fig4_landscape_and_tts():
     # Highlight GG(2,0.5) and KWW(0.67)
     ax.scatter([1.9666], [0.468], s=140, marker="*", c="gold", edgecolors="k", zorder=6, label="GG(2,0.50)")
     ax.scatter([1.6497], [0.646], s=110, marker="D", c="crimson", edgecolors="k", zorder=6, label="KWW(0.67)")
-    ax.set_xlim(1.05, 3.0)
-    ax.set_ylim(0.25, 1.02)
-    ax.set_xlabel(r"Normalized FWHM $w_{1/2}$ [decades]")
+    ax.set_xlim(1.05, 5.25)
+    ax.set_ylim(0.05, 1.02)
+    ax.set_xlabel(r"Full width at half maximum $w_{1/2}$ [decades]")
     ax.set_ylabel(r"$\beta_{\min}(\Omega_{\max}=2.0)$")
-    ax.set_title("(a) Shape Landscape: All Liquids vs Theory Curves")
-    ax.legend(fontsize=6.8, loc="upper right")
+    ax.set_title("(a) Survey medians and model curves")
+    ax.legend(fontsize=6.4, ncol=2, loc="upper center", bbox_to_anchor=(0.5, -0.20))
     ax.grid(alpha=0.25)
 
-    # (b) Temperature-window drift of beta_GG2 vs log10(f_max)
+    # (b) Same dielectric selection as Fig. 5d. Shear uses nominal QC.
     ax = axes[1]
     prows = list(csv.DictReader(open(RES / "per_spectrum_metrics.csv")))
+    with (RES / "band_limited_dielectric.csv").open() as f:
+        band = list(csv.DictReader(f))
     tracks = [
         ("DC704", "diel", "tab:green", "o", "DC704 diel"),
         ("DC704", "shear_G", "tab:green", "^", "DC704 shear"),
@@ -248,23 +249,81 @@ def fig4_landscape_and_tts():
         ("2E1H", "shear_G", "tab:red", "^", "2E1H shear"),
     ]
     for liq, mod, col, mk, lbl in tracks:
-        sub = [r for r in prows if r["liquid"] == liq and r["modality"] == mod]
+        if mod == "diel":
+            sub = [r for r in band if r["liquid"] == liq]
+        else:
+            sub = [r for r in prows if r["liquid"] == liq and r["modality"] == mod]
         if len(sub) < 3:
             continue
         sub.sort(key=lambda r: float(r["log10_fmax"]))
         ax.plot([float(r["log10_fmax"]) for r in sub], [float(r["beta_GG2_free"]) for r in sub],
                 color=col, marker=mk, ms=4.0, lw=1.3, alpha=0.85, label=lbl)
     ax.axhline(0.50, color="k", ls="--", lw=1.3, label=r"GG(2, 0.50)")
-    ax.axhline(0.80, color="crimson", ls=":", lw=1.2, label=r"$\approx$ KWW(0.67) equiv.")
     ax.set_xlabel(r"$\log_{10}(\nu_{\max}\ /\ \mathrm{Hz})$   (cooler $\leftarrow$ | $\rightarrow$ warmer)")
     ax.set_ylabel(r"Best-fit $\beta_{\mathrm{GG}}(\alpha=2)$ on $[-0.8, 1.5]$")
-    ax.set_title(r"(b) Temperature / Timescale Evolution & TTS")
-    ax.set_ylim(0.25, 1.05)
-    ax.legend(fontsize=6.6, ncol=2, loc="lower right")
+    ax.set_title(r"(b) Dielectric (full window at ≤100 kHz) and shear")
+    ax.set_ylim(0.15, 1.36)
+    ax.legend(fontsize=6.8, ncol=3, loc="upper center", bbox_to_anchor=(0.5, -0.20))
     ax.grid(alpha=0.25)
 
     fig.tight_layout()
     fig.savefig(FIG / "fig4_landscape_and_tts.png", dpi=180)
+    plt.close(fig)
+
+
+def fig6_dc704_residuals():
+    """Two coordinate systems for the same residuals around the cutoff."""
+    import json
+
+    with (RES / "dc704_residuals.csv").open() as f:
+        rows = list(csv.DictReader(f))
+    info = json.loads((RES / "frequency_audit.json").read_text())
+    cap = info["cap_Hz_inclusive"]
+    panels = (("freq_Hz", "(a) Absolute frequency", r"$\nu$  (kHz)"),
+              ("x_from_full_peak", "(b) Frequency relative to the peak",
+               r"$\log_{10}(\nu/\nu_{\max})$"))
+    fig, axes = plt.subplots(1, 2, sharey=True, figsize=(11.8, 4.75))
+    fig.subplots_adjust(left=0.10, right=0.985, bottom=0.21, top=0.78, wspace=0.095)
+    colors = ("#004f72", "#088176", "#b05f00", "#913b74")
+    markers = ("o", "s", "^", "D")
+    for ax, (key, title, xlabel) in zip(axes, panels):
+        ax.set_title(title, fontsize=11.5, loc="left", pad=9)
+        ax.set_xlabel(xlabel)
+        ax.axhline(0, lw=0.8, color="#455567", ls="--")
+        ax.grid(axis="y", alpha=0.22)
+        ax.spines[["right", "top"]].set_visible(False)
+        if key == "freq_Hz":
+            ax.axvspan(53, cap/1e3, facecolor="#e7eef3", zorder=-2)
+            ax.axvline(cap/1e3, color="#667c8d", lw=1, zorder=-1)
+            ax.set_xticks([60, 100, 150, 200, 250, 300])
+            ax.set_xlim(53, 307)
+            ax.text(76, -0.020, "In fit", ha="center", fontsize=9, color="#456073")
+            ax.text(119, -0.020, "Held out", ha="center", fontsize=9, color="#456073")
+        ax.set_ylim(-0.025, 0.005)
+        for diag, color, mk in zip(info["DC704_held_out"], colors, markers):
+            temp = diag["temp_K"]
+            sub = [r for r in rows if float(r["temp_K"]) == temp
+                   and 60_000 <= float(r["freq_Hz"]) <= 300_000]
+            x = np.array([float(r[key]) for r in sub])
+            if key == "freq_Hz":
+                x = x / 1e3
+            y = np.array([float(r["log10_obs_minus_model"]) for r in sub])
+            test = np.array([r["held_out"] == "1" for r in sub])
+            ax.plot(x, y, lw=1.5, color=color)
+            ax.plot(x[~test], y[~test], ls="none", marker=mk, ms=4.6, mfc="white", mec=color)
+            ax.plot(x[test], y[test], ls="none", marker=mk, ms=5, color=color, label=f"{temp:.1f} K")
+            hit = diag["first_pair_below_minus_2_RMSE"]
+            if hit:
+                i = next(i for i, row in enumerate(sub) if float(row["freq_Hz"]) == hit["freq_Hz"])
+                ax.scatter(x[i], y[i], marker="o", s=120, linewidths=0.9, facecolors="none",
+                           edgecolors=color, zorder=4)
+    axes[0].set_ylabel(r"$\log_{10}(\mathrm{observed\ loss}\,/\,\mathrm{predicted\ loss})$")
+    fig.suptitle("DC704 dielectric loss near the 100 kHz cutoff", y=0.976, fontsize=13.5)
+    fig.legend(*axes[0].get_legend_handles_labels(), loc="upper center", ncol=4,
+               bbox_to_anchor=(0.5, 0.923), frameon=False, fontsize=9.5, handletextpad=0.2)
+    fig.text(0.54, 0.04, "Open symbols enter the fit. Rings mark the first of two held-out residuals below −2 times the fit RMSE.",
+             ha="center", fontsize=9, color="#33465a")
+    fig.savefig(FIG / "fig6_dc704_residuals.png", dpi=180)
     plt.close(fig)
 
 
@@ -276,7 +335,8 @@ def main():
     fig2_paired(args.data_dir)
     fig3_octanol(args.data_dir)
     fig4_landscape_and_tts()
-    print(f"Generated 4 figures in {FIG}")
+    fig6_dc704_residuals()
+    print(f"Generated Figures 1–4 and 6 in {FIG}")
 
 
 if __name__ == "__main__":

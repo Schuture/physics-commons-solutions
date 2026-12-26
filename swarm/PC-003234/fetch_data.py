@@ -3,7 +3,7 @@
 Download and verify the 12 public Roskilde Glass and Time Data Repository ZIP archives
 used in PC-003234 (https://glass.ruc.dk/data/).
 Raw data remain owned by the original authors under the ReadMe terms in each archive
-and are NOT redistributed inside submission/PC-003234/.
+and are not redistributed with the analysis.
 """
 import argparse
 import hashlib

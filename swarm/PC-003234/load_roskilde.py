@@ -203,10 +203,11 @@ def _load_comma_T_table(path_im: Path, path_re: Path | None):
     return out
 
 
-def load_all(extracted_dir: Path) -> list[SpectrumRecord]:
+def load_all(extracted_dir: Path, duplicate_log=None) -> list[SpectrumRecord]:
+    """Read the survey records and optionally document exact numerical overlaps."""
     records: list[SpectrumRecord] = []
 
-    # 1. JCP 130, 154508 (2009) - Nielsen et al. (26 dielectric liquids)
+    # 1. JCP 130, 154508 (2009) - Nielsen et al., selected raw dielectric series
     b130 = extracted_dir / "J_Chem_Phys_130_154508_data"
     if b130.exists():
         for folder, (liq, prefs) in JCP130_NAME.items():
@@ -218,22 +219,22 @@ def load_all(extracted_dir: Path) -> list[SpectrumRecord]:
                 if not (fp.exists() and ip.exists() and tp.exists()):
                     continue
                 F = _load_matrix(fp)
-                I = _load_matrix(ip)
+                imag = _load_matrix(ip)
                 R = _load_matrix(rp) if rp.exists() else None
                 Tmat = _load_matrix(tp)
-                if F.size == 0 or I.size == 0 or Tmat.size == 0:
+                if F.size == 0 or imag.size == 0 or Tmat.size == 0:
                     continue
-                if I.ndim == 2 and I.shape[0] != F.shape[0]:
+                if imag.ndim == 2 and imag.shape[0] != F.shape[0]:
                     continue
                 # Average two-row Temp files (start/end temperature of each sweep)
                 T = np.nanmean(Tmat, axis=0) if Tmat.shape[0] == 2 else Tmat.ravel()
                 # If column count mismatches T length (e.g., extra empty/unlabeled columns), skip unlabeled series conservatively
-                if I.shape[1] != len(T):
+                if imag.shape[1] != len(T):
                     continue
                 for j in range(len(T)):
                     fcol = F[:, j] if F.ndim == 2 and F.shape[1] > j else F[:, 0]
-                    rcol = R[:, j] if (R is not None and R.shape == I.shape) else None
-                    cl = _clean_pair(fcol, I[:, j], rcol)
+                    rcol = R[:, j] if (R is not None and R.shape == imag.shape) else None
+                    cl = _clean_pair(fcol, imag[:, j], rcol)
                     if cl is None:
                         continue
                     records.append(SpectrumRecord(
@@ -284,12 +285,12 @@ def load_all(extracted_dir: Path) -> list[SpectrumRecord]:
                 if not fp.exists():
                     continue
                 F = _load_matrix(fp).ravel()
-                I = _load_matrix(ip)
+                imag = _load_matrix(ip)
                 R = _load_matrix(rp) if rp.exists() else None
                 T = _load_matrix(tp).ravel()
-                for j in range(min(I.shape[1], len(T))):
-                    rcol = R[:, j] if (R is not None and R.shape == I.shape) else None
-                    cl = _clean_pair(F, I[:, j], rcol)
+                for j in range(min(imag.shape[1], len(T))):
+                    rcol = R[:, j] if (R is not None and R.shape == imag.shape) else None
+                    cl = _clean_pair(F, imag[:, j], rcol)
                     if cl is None:
                         continue
                     records.append(SpectrumRecord(
@@ -316,12 +317,12 @@ def load_all(extracted_dir: Path) -> list[SpectrumRecord]:
             if not p.exists():
                 continue
             F = _load_matrix(p / "Fr.dat").ravel()
-            I = _load_matrix(p / "Im.dat")
+            imag = _load_matrix(p / "Im.dat")
             R = _load_matrix(p / "Re.dat") if (p / "Re.dat").exists() else None
             T = _load_matrix(p / "Temp.dat").ravel()
-            for j in range(min(I.shape[1], len(T))):
-                rcol = R[:, j] if (R is not None and R.shape == I.shape) else None
-                cl = _clean_pair(F, I[:, j], rcol)
+            for j in range(min(imag.shape[1], len(T))):
+                rcol = R[:, j] if (R is not None and R.shape == imag.shape) else None
+                cl = _clean_pair(F, imag[:, j], rcol)
                 if cl is None:
                     continue
                 records.append(SpectrumRecord(
@@ -381,9 +382,9 @@ def load_all(extracted_dir: Path) -> list[SpectrumRecord]:
                 if not frf.exists():
                     continue
                 F = _load_matrix(frf).ravel()
-                I = _load_matrix(imf).ravel()
+                imag = _load_matrix(imf).ravel()
                 R = _load_matrix(ref).ravel() if ref.exists() else None
-                cl = _clean_pair(F, I, R)
+                cl = _clean_pair(F, imag, R)
                 if cl is None:
                     continue
                 records.append(SpectrumRecord(
@@ -398,14 +399,12 @@ def load_all(extracted_dir: Path) -> list[SpectrumRecord]:
                 ))
 
     # 6. PCCP 20, 1716 (2018) - Jensen et al. (Neat glycerol + glycerol-water shear)
-    #    Deduplicate upstream archive bug: 7 GlyNeat_*5K.txt files (165/170/175/180/185/195/205 K)
-    #    have byte-identical numerical bodies to GlyWat03/05/06 files (only header lines 2-3 differ).
-    #    Always keep the GlyWat label and drop the duplicate GlyNeat copy.
+    #    Seven GlyNeat files have the same numerical bodies as GlyWat files.
+    #    Retain the original survey convention of keeping the GlyWat copy.
     bpccp = extracted_dir / "PCCP_20_1716_2018_data"
     if bpccp.exists():
-        import hashlib
         pccp_entries = []
-        wat_hashes = set()
+        mixture_files = {}
         for tf in sorted(bpccp.glob("*.txt")):
             if "readme" in tf.name.lower():
                 continue
@@ -417,13 +416,15 @@ def load_all(extracted_dir: Path) -> list[SpectrumRecord]:
                 ln.strip() for ln in tf.read_text(errors="ignore").splitlines()
                 if ln.strip() and not ln.strip().startswith("#")
             )
-            bh = hashlib.sha256(body.encode()).hexdigest()
             if pref != "GlyNeat":
-                wat_hashes.add(bh)
-            pccp_entries.append((tf, pref, tstr, bh))
-        for tf, pref, tstr, bh in pccp_entries:
-            if pref == "GlyNeat" and bh in wat_hashes:
-                continue  # skip upstream mislabeled duplicate
+                mixture_files[body] = tf.name
+            pccp_entries.append((tf, pref, tstr, body))
+        for tf, pref, tstr, body in pccp_entries:
+            if pref == "GlyNeat" and body in mixture_files:
+                if duplicate_log is not None:
+                    duplicate_log.append({"group": "PCCP20_2018", "omitted": tf.name,
+                                          "retained": mixture_files[body]})
+                continue
             liq = "Glycerol" if pref == "GlyNeat" else pref
             cclass = "H_bonded_polyol" if pref == "GlyNeat" else "H_bonded_mixture"
             M = _load_matrix(tf)
@@ -453,12 +454,12 @@ def load_all(extracted_dir: Path) -> list[SpectrumRecord]:
                 if not fp.exists():
                     continue
                 F = _load_matrix(fp).ravel()
-                I = _load_matrix(p / f"{kind}Im.dat")
+                imag = _load_matrix(p / f"{kind}Im.dat")
                 R = _load_matrix(p / f"{kind}Re.dat") if (p / f"{kind}Re.dat").exists() else None
                 T = _load_matrix(p / f"{kind}Temp.dat").ravel()
-                for j in range(min(I.shape[1], len(T))):
-                    rcol = R[:, j] if (R is not None and R.shape == I.shape) else None
-                    cl = _clean_pair(F, I[:, j], rcol)
+                for j in range(min(imag.shape[1], len(T))):
+                    rcol = R[:, j] if (R is not None and R.shape == imag.shape) else None
+                    cl = _clean_pair(F, imag[:, j], rcol)
                     if cl is None:
                         continue
                     records.append(SpectrumRecord(
@@ -522,12 +523,13 @@ def load_all(extracted_dir: Path) -> list[SpectrumRecord]:
             ))
 
     # 9. JCP 146, 154504 (2017) - Hecksher et al. (Squalane shear + bulk)
-    #    Deduplicate Squalane bulk_K copies already present in JCP154_2021 (calibrated T - 0.35 K).
-    existing_sq_bulk = set()
+    #    Compare all frequency, storage and loss values for squalane bulk
+    #    spectra. Temperature labels in the 2021 archive differ by -0.35 K.
+    existing_sq_bulk = {}
     for r0 in records:
         if r0.dataset == "JCP154_2021" and r0.liquid == "Squalane" and r0.modality == "bulk_K":
-            sig = (len(r0.freq_Hz), round(float(r0.loss[0]), 6), round(float(r0.loss[-1]), 6))
-            existing_sq_bulk.add(sig)
+            sig = np.column_stack((r0.freq_Hz, r0.real, r0.loss)).tobytes()
+            existing_sq_bulk[sig] = r0
     b146 = extracted_dir / "J_Chem_Phys_146_154504_2017_data"
     if b146.exists():
         for tf in sorted(b146.glob("squalane_*.txt")):
@@ -543,8 +545,13 @@ def load_all(extracted_dir: Path) -> list[SpectrumRecord]:
             if cl is None:
                 continue
             if mod == "bulk_K":
-                sig = (len(cl[0]), round(float(cl[1][0]), 6), round(float(cl[1][-1]), 6))
+                sig = np.column_stack((cl[0], cl[2], cl[1])).tobytes()
                 if sig in existing_sq_bulk:
+                    if duplicate_log is not None:
+                        retained = existing_sq_bulk[sig]
+                        duplicate_log.append({"group": "Squalane_bulk", "omitted": tf.name,
+                                              "retained": retained.dataset + "/" + retained.source_file,
+                                              "retained_temp_K": retained.temp_K})
                     continue
             records.append(SpectrumRecord(
                 dataset="JCP146_2017",
@@ -566,13 +573,13 @@ def load_all(extracted_dir: Path) -> list[SpectrumRecord]:
                 continue
             lfr = _load_matrix(p / "logfr.dat", delim=",").ravel()
             F = 10.0 ** lfr
-            I = _load_matrix(p / "dielIm.dat", delim=",")
+            imag = _load_matrix(p / "dielIm.dat", delim=",")
             R = _load_matrix(p / "dielRe.dat", delim=",") if (p / "dielRe.dat").exists() else None
             T = _load_matrix(p / "temp.dat", delim=",").ravel()
             P = _load_matrix(p / "pres.dat", delim=",").ravel()
-            for j in range(min(I.shape[1], len(T), len(P))):
-                rcol = R[:, j] if (R is not None and R.shape == I.shape) else None
-                cl = _clean_pair(F, I[:, j], rcol)
+            for j in range(min(imag.shape[1], len(T), len(P))):
+                rcol = R[:, j] if (R is not None and R.shape == imag.shape) else None
+                cl = _clean_pair(F, imag[:, j], rcol)
                 if cl is None:
                     continue
                 records.append(SpectrumRecord(
@@ -590,12 +597,12 @@ def load_all(extracted_dir: Path) -> list[SpectrumRecord]:
     bjncs = extracted_dir / "J_non_Cryst_Solids_357_267_data" / "Polyisobutylene_PIB680_shear"
     if bjncs.exists():
         F = _load_matrix(bjncs / "Fr.dat").ravel()
-        I = _load_matrix(bjncs / "Im.dat")
+        imag = _load_matrix(bjncs / "Im.dat")
         R = _load_matrix(bjncs / "Re.dat") if (bjncs / "Re.dat").exists() else None
         T = _load_matrix(bjncs / "Temp.dat").ravel()
-        for j in range(min(I.shape[1], len(T))):
-            rcol = R[:, j] if (R is not None and R.shape == I.shape) else None
-            cl = _clean_pair(F, I[:, j], rcol)
+        for j in range(min(imag.shape[1], len(T))):
+            rcol = R[:, j] if (R is not None and R.shape == imag.shape) else None
+            cl = _clean_pair(F, imag[:, j], rcol)
             if cl is None:
                 continue
             records.append(SpectrumRecord(
@@ -620,10 +627,13 @@ def load_nielsen_minslope_table(extracted_dir: Path) -> list[dict]:
         return out
     for df in sorted(ms_dir.glob("*.dat")):
         lines = df.read_text(errors="ignore").splitlines()
-        if len(lines) < 3:
+        if not lines:
             continue
         header = lines[0].strip()
-        for line in lines[2:]:
+        # DCMMS.dat has one header line. Most other files have two.
+        if header.startswith("Temperature"):
+            header = df.stem
+        for line in lines:
             parts = line.split()
             if len(parts) < 5:
                 continue
@@ -639,8 +649,10 @@ def load_nielsen_minslope_table(extracted_dir: Path) -> list[dict]:
                 "temp_K": T,
                 "log10_fmax": lfm,
                 "log10_emax": lem,
+                "alpha_min": slope,
                 "beta_min": abs(slope),
-                "w_half": whalf,
+                # Eq. (2) in Nielsen et al. This column is dimensionless.
+                "right_half_width_in_Debye_units": whalf,
             })
     return out
 

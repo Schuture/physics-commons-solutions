@@ -1,15 +1,8 @@
 #!/usr/bin/env python3
-"""
-Generate Fig 5 and extra statistical checks (updated after verifier audit #31):
-  (a) Tri-representation comparison on deduplicated Glycerol (200-202 K).
-  (b) ALL 17 non-oligomer liquids (incl. DHIQ, Squalane, TPE + 5 GlyWat):
-      dielectric eps'', shear G'', retardation compliance J''_ret, raw fluidity
-      beta_phi, AND 1/eta0-subtracted retarded fluidity beta_phi_ret (legend
-      placed cleanly outside plot so no point is occluded!).
-  (c) High-pressure isochronal effect: 126HT broadens vs 5PPE low-fmax flat.
-  (d) Temperature windows: DC704 TTS plateau + crossover vs Glycerol/126HT drift,
-      reporting Durbin-Watson statistic and quadratic-term p-value (autocorrelation
-      aware) plus Fisher exact test for apolar vdW GG(2,0.5) vs KWW(0.67).
+"""Plot survey results in Fig. 5a-c and the common-band subset in Fig. 5d.
+
+OLS diagnostics are descriptive. The standard errors and p-values do not
+account for residual autocorrelation or shared measurement errors.
 """
 import os
 os.environ.setdefault("OMP_NUM_THREADS", "1")
@@ -85,7 +78,7 @@ def main():
 
     fig, axes = plt.subplots(2, 2, figsize=(13.4, 10.6))
 
-    # (a) Glycerol tri-representation at matched relaxation time (T~200-202 K)
+    # (a) Glycerol at nearby temperatures, each curve scaled by its own peak.
     ax = axes[0, 0]
     g_diel = [r for r in recs if r.liquid == "Glycerol" and r.modality == "diel" and abs(r.temp_K - 200.0) < 1.0][0]
     g_sh = [r for r in recs if r.liquid == "Glycerol" and r.modality == "shear_G" and abs(r.temp_K - 202.0) < 0.5][0]
@@ -102,7 +95,7 @@ def main():
     ax.set_ylim(-1.9, 0.12)
     ax.set_xlabel(r"$\log_{10}(\nu / \nu_{\max})$")
     ax.set_ylabel(r"$\log_{10}(\chi'' / \chi''_{\max})$")
-    ax.set_title(r"(a) Glycerol: Cross-Corr ($\varepsilon''$) vs Modulus ($G''$) vs Compliance ($J''_{\rm ret}$)")
+    ax.set_title(r"(a) Glycerol in three representations")
     ax.legend(fontsize=7.8, loc="lower left")
     ax.grid(alpha=0.25)
 
@@ -113,13 +106,13 @@ def main():
     l_sum = {(r["liquid"], r["modality"]): r for r in csv.DictReader(open(RES / "liquid_modality_summary.csv"))}
     order = ["5PPE", "DC704", "DHIQ", "Squalane", "TPE", "DBP", "DEP", "TPG", "PG", "Glycerol", "126HT", "mTol",
              "GlyWat03", "GlyWat05", "GlyWat06", "GlyWat07", "GlyWat08"]
-    liqs_b = [l for l in order if l in j_sum]
+    liqs_b = [liq for liq in order if liq in j_sum]
     xp = np.arange(len(liqs_b))
-    d_v = [float(l_sum[(l, "diel")]["med_beta_GG2"]) if (l, "diel") in l_sum else np.nan for l in liqs_b]
-    g_v = [j_sum[l]["med_G_beta_GG2"] for l in liqs_b]
-    j_v = [j_sum[l]["med_Jret_beta_GG2"] for l in liqs_b]
-    phi_raw = [j_sum[l]["med_beta_fluidity"] if j_sum[l]["med_beta_fluidity"] is not None else np.nan for l in liqs_b]
-    phi_ret = [j_sum[l]["med_beta_fluidity_ret"] if j_sum[l]["med_beta_fluidity_ret"] is not None else np.nan for l in liqs_b]
+    d_v = [float(l_sum[(liq, "diel")]["med_beta_GG2"]) if (liq, "diel") in l_sum else np.nan for liq in liqs_b]
+    g_v = [j_sum[liq]["med_G_beta_GG2"] for liq in liqs_b]
+    j_v = [j_sum[liq]["med_Jret_beta_GG2"] for liq in liqs_b]
+    phi_raw = [j_sum[liq]["med_beta_fluidity"] if j_sum[liq]["med_beta_fluidity"] is not None else np.nan for liq in liqs_b]
+    phi_ret = [j_sum[liq]["med_beta_fluidity_ret"] if j_sum[liq]["med_beta_fluidity_ret"] is not None else np.nan for liq in liqs_b]
     ax.scatter(xp, d_v, c="b", marker="o", s=46, label=r"Diel $\varepsilon''$: $\beta_{\rm GG}$", zorder=4)
     ax.scatter(xp, g_v, c="r", marker="^", s=46, label=r"Shear $G''$: $\beta_{\rm GG}$", zorder=4)
     ax.scatter(xp, j_v, c="tab:purple", marker="s", s=38, label=r"Compliance $J''_{\rm ret}$: $\beta_{\rm GG}$", zorder=4)
@@ -130,12 +123,11 @@ def main():
     ax.text(5.5, 1.33, "pure liquids (n=12)", ha="center", fontsize=7.2, color="dimgray")
     ax.text(14.0, 1.33, "mixtures", ha="center", fontsize=7.2, color="dimgray")
     ax.axhline(0.50, color="k", ls="--", lw=1.1, alpha=0.7)
-    ax.axhline(0.79, color="crimson", ls=":", lw=1.1, alpha=0.7)
     ax.set_xticks(xp)
     ax.set_xticklabels(liqs_b, rotation=45, ha="right", fontsize=7.8)
     ax.set_ylim(0.15, 1.40)
     ax.set_ylabel(r"Effective shape exponent $\beta$")
-    ax.set_title(r"(b) All 17 Non-Oligomer Liquids: Fluidity ($1/\eta_0$ Effect) vs $G''$ & $\varepsilon''$")
+    ax.set_title(r"(b) Survey medians and the fluidity baseline $1/\eta_0$")
     ax.legend(fontsize=6.6, ncol=2, loc="upper center", bbox_to_anchor=(0.5, -0.24), frameon=True)
     ax.grid(alpha=0.25)
 
@@ -157,59 +149,44 @@ def main():
             fm = np.mean([float(r["log10_fmax"]) for r in grp])
             ls = ["-", "--", ":"][i_fr]
             ax.plot(ps, bs, color=col, marker=mk, ls=ls, lw=1.6, ms=5.0,
-                    label=rf"{liq} $\log_{{10}}\nu_{{\max}}\approx{fm:.1f}$")
+                    label=rf"{liq} $\log_{{10}}(\nu_{{\max}}/\mathrm{{Hz}})\approx{fm:.1f}$")
     ax.axhline(0.50, color="k", ls="--", lw=1.1, alpha=0.6)
     ax.set_xlabel("Pressure $P$ [MPa]")
     ax.set_ylabel(r"Best-fit $\beta_{\rm GG}(\alpha=2)$")
-    ax.set_title(r"(c) Isochronal Pressure: 126HT Broadens, 5PPE Low-$\nu_{\max}$ Flat")
-    ax.legend(fontsize=7.3, loc="upper right")
+    ax.set_title(r"(c) Pressure series at similar peak frequencies")
+    ax.legend(fontsize=7.3, loc="upper right", ncol=2)
+    ax.set_ylim(0.48, 0.93)
     ax.grid(alpha=0.25)
 
-    # (d) DC704 TTS plateau & high-T crossover vs Glycerol/126HT drift
+    # (d) Only a full scaled window entirely supported at or below 100 kHz.
+    # The shorter DC704 fits are diagnostics, never part of a temperature line.
     ax = axes[1, 1]
+    with (RES / "band_limited_dielectric.csv").open() as f:
+        band = list(csv.DictReader(f))
     extra = {}
-    for liq, mod, col, mk, lbl in [
-        ("DC704", "diel", "tab:green", "o", "DC704 diel"),
-        ("5PPE", "diel", "tab:olive", "s", "5PPE diel"),
-        ("TPE", "diel", "tab:blue", "D", "TPE diel"),
-        ("Glycerol", "diel", "tab:purple", "o", "Glycerol diel"),
-        ("126HT", "diel", "tab:red", "^", "126HT diel"),
+    for liq, col, mk in [
+        ("DC704", "#007951", "o"), ("5PPE", "#a67900", "s"),
+        ("TPE", "#2266a8", "D"), ("Glycerol", "#8746a7", "o"),
+        ("126HT", "#c44d17", "^"),
     ]:
-        sub = [r for r in prows if r["liquid"] == liq and r["modality"] == mod]
-        sub.sort(key=lambda r: float(r["log10_fmax"]))
+        sub = sorted((r for r in band if r["liquid"] == liq),
+                     key=lambda r: float(r["log10_fmax"]))
         xs = np.array([float(r["log10_fmax"]) for r in sub])
         ys = np.array([float(r["beta_GG2_free"]) for r in sub])
-        ax.plot(xs, ys, color=col, marker=mk, ms=4.2, lw=1.4, label=lbl)
+        lo_T, hi_T = (float(r["temp_K"]) for r in (sub[0], sub[-1]))
+        ax.plot(xs, ys, color=col, marker=mk, ms=4.5, lw=1.4,
+                label=f"{liq} ({lo_T:.1f}–{hi_T:.1f} K)")
         if len(xs) >= 4:
-            extra[f"{liq}_{mod}_all"] = lin_and_quad_diag(xs, ys)
-        if liq == "DC704":
-            plat = xs <= 3.9
-            dplat = lin_and_quad_diag(xs[plat], ys[plat])
-            dplat["mean_beta_GG2"] = round(float(np.mean(ys[plat])), 5)
-            dplat["std_beta_GG2"] = round(float(np.std(ys[plat], ddof=1)), 5)
-            dplat["rmse_GG2_0.5_range"] = [float(min(float(r["rmse_GG2_0.5"]) for r, ok in zip(sub, plat) if ok)),
-                                           float(max(float(r["rmse_GG2_0.5"]) for r, ok in zip(sub, plat) if ok))]
-            extra["DC704_diel_plateau_le_3.9"] = dplat
-            hi = xs > 3.9
-            if hi.sum() > 0:
-                extra["DC704_diel_crossover_gt_3.9"] = {
-                    "vals": [(float(sub[i]["temp_K"]), float(xs[i]), float(ys[i]), float(sub[i]["rmse_GG2_0.5"])) for i in np.where(hi)[0]]
-                }
-    ax.axhline(0.50, color="k", ls="--", lw=1.2, alpha=0.7, label="GG(2, 0.50)")
-    ax.axvline(3.9, color="tab:green", ls=":", lw=1.2, alpha=0.6)
-    ax.set_xlabel(r"$\log_{10}(\nu_{\max}\ /\ \mathrm{Hz})$   (cooler $\leftarrow$ | $\rightarrow$ warmer)")
-    ax.set_ylabel(r"Best-fit $\beta_{\rm GG}(\alpha=2)$")
-    ax.set_title(r"(d) Temperature Windows: Plateau vs Crossover vs Drift")
-    ax.set_ylim(0.45, 1.08)
-    ax.legend(fontsize=7.3, loc="upper left")
+            extra[f"{liq}_diel_full_window_le_100kHz"] = lin_and_quad_diag(xs, ys)
+    ax.axhline(0.50, color="k", ls="--", lw=1.0, alpha=0.65, label=r"GG$(2,0.50)$")
+    ax.set_xlabel(r"$\log_{10}(\nu_{\max}\,/\,\mathrm{Hz})$")
+    ax.set_ylabel(r"Best-fit $\beta_{\rm GG}$ at $\alpha=2$")
+    ax.set_title(r"(d) Dielectric fits covering [−0.8, 1.5] at ≤100 kHz")
+    ax.set_ylim(0.46, 1.03)
+    ax.legend(fontsize=7.5, loc="upper left", ncol=2, framealpha=0.95)
     ax.grid(alpha=0.25)
 
-    # Fisher exact test for apolar/weakly polar vdW diel GG(2,0.5) vs KWW(0.67) compat <= 0.025
     asum = json.load(open(RES / "analysis_summary.json"))
-    ap_st = asum["subset_stats"]["diel_apolar_weakly_polar_vdW"]
-    _, p_fisher = stats.fisher_exact([[ap_st["n_compat_GG2_0.5_t025"], ap_st["n_liquids"] - ap_st["n_compat_GG2_0.5_t025"]],
-                                      [ap_st["n_compat_KWW_0.67_t025"], ap_st["n_liquids"] - ap_st["n_compat_KWW_0.67_t025"]]])
-    extra["fisher_apolar_diel_GG_vs_KWW67_p"] = round(float(p_fisher), 4)
     extra["fluidity_aggregates"] = j_full["aggregates"]
 
     # High-P within-isochrone Spearman rho

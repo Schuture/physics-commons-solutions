@@ -1,21 +1,21 @@
 #!/usr/bin/env python3
 """
-Exact theoretical and numerical audit for PC-003234:
+Theoretical and numerical checks for PC-003234:
   1. Model-free vs parametric estimator bias: GG(alpha=2, beta), CD(beta),
      KWW(beta), and finite-window minimum log-derivative slope beta_min(Omega_max).
      Verified against analytic closed forms (Debye, KWW beta=0.5 via Faddeeva wofz,
      and high-frequency GG asymptotics).
   2. Modulus vs retardation-compliance mapping (G'' vs J''_ret vs epsilon'' vs M'')
      and BEL fluidity model comparison.
-  3. Exact two-component self + cross-correlation superposition theorem:
+  3. Illustrative two-component self + cross-correlation superposition:
      chi''(w) = (1-f) chi''_self(w; w_s) + f chi''_cross(w; w_c),
      with equal-area Kirkwood weight f = (g_K - 1)/g_K (and antiparallel g_K < 1),
      mapping (g_K, r = w_c/w_s) -> (beta_min, w_1/2, peak shift, RMSE vs GG(2,0.5),
      bimodality / Debye-shoulder boundary).
 
-Outputs: submission/PC-003234/results/theory_audit.json
-         submission/PC-003234/results/estimator_table.csv
-         submission/PC-003234/results/self_cross_phase.csv
+Outputs: results/theory_audit.json
+         results/estimator_table.csv
+         results/self_cross_phase.csv
 """
 import os
 os.environ.setdefault("OMP_NUM_THREADS", "1")
@@ -108,7 +108,6 @@ def gg_chi_pp(w, alpha, beta, u_min=-35.0, u_max=8.0, n_pts=4000):
     chunk = 128
     for i in range(0, len(w), chunk):
         lw = logw[i:i + chunk, None]
-        x = np.exp(np.clip(lw + u[None, :], -700.0, 700.0))
         # Stable w*tau / (1 + (w*tau)^2) = 0.5 / cosh(ln(w*tau))
         ker = 0.5 / np.cosh(np.clip(lw + u[None, :], -700.0, 700.0))
         out[i:i + chunk] = ker @ gw
@@ -146,32 +145,12 @@ def kww_chi_pp_half_exact(w):
 
 def kww_chi_pp(w, beta):
     """
-    High-precision KWW susceptibility loss:
-      chi''(w) = w * int_0^inf exp(-t^beta) cos(w*t) dt.
-    Exact closed forms for beta=1.0 and beta=0.5.
-    For general 0 < beta < 1, use variable substitution / asymptotic series:
-      - At large w (w > 15): exact asymptotic series
-          chi''(w) = -sum_{k=1}^K (-1)^k * Gamma(k*beta + 1)/k! * sin(pi*k*beta/2) * w^(-k*beta)
-        (divergent series truncated at smallest term, or use contour deformation!)
-      - Even better, for ALL w > 0: rotate contour t = r * exp(-i*theta) or evaluate
-        chi*(w) = 1 - i*w * int_0^inf exp(-t^beta - i*w*t) dt
-        Rotate t = u * exp(-i*phi) with phi = pi/2 - eps (say phi = pi/2 * 0.85 so
-        Re(i*w*t) = w*u*sin(phi) > 0 AND Re(t^beta) = u^beta cos(beta*phi) > 0)!
-        Wait: since 0 < beta <= 1 and 0 < phi < pi/2, BOTH exp(-t^beta) AND exp(-i*w*t)
-        decay exponentially fast along the ray t = u * exp(-i*phi)!
-        For phi = pi/2, t = -i u, i*w*t = +w*u (pure exponential decay!),
-        t^beta = u^beta exp(-i*pi*beta/2), Re(t^beta) = u^beta cos(pi*beta/2) > 0 for beta < 1!
-        NO OSCILLATION AT ALL along the imaginary axis t = -i u!!
-    WAIT: verify analyticity: exp(-t^beta - i*w*t) is holomorphic in the open 4th quadrant
-    Re(t) > 0, Im(t) < 0, and vanishes as |t|->inf on the arc -pi/2 <= arg(t) <= 0 for w > 0, 0 < beta < 1!
-    So chi*(w) = 1 - w * int_0^inf exp(-w*u - u^beta * exp(-i*pi*beta/2)) du!
-    Setting x = w*u: chi*(w) = 1 - int_0^inf exp(-x - (x/w)^beta * exp(-i*pi*beta/2)) dx!
-    Imaginary part (note chi'' = -Im[chi*]):
-      chi''_KWW(w, beta) = int_0^inf exp(-x - (x/w)^beta cos(pi*beta/2)) * sin((x/w)^beta sin(pi*beta/2)) dx  [wait check sign!]
-    Let's check sign: -Im[1 - int e^{-x - a - ib} dx] = +Im[int e^{-x-a}(cos b + i sin b) dx]
-      since -( -i ) = +i! Wait: exp(-u^beta e^{-i pi beta/2}) = exp(-u^beta cos + i u^beta sin),
-      so Im = +sin((x/w)^beta sin(pi*beta/2))!
-      Check beta -> 1: sin(pi/2)=1, cos=0 -> int e^{-x} sin(x/w) dx = (1/w)/(1 + 1/w^2) = w/(1+w^2). EXACT!!
+    KWW loss is w times the cosine transform of exp(-t^beta).
+    For 0 < beta < 1 the contour in the fourth quadrant can be rotated
+    to t = -i u. Put x = w u and a = (x/w)^beta. The integrand is then
+    exp(-x - a*cos(pi*beta/2))*sin(a*sin(pi*beta/2)). At small w use the
+    original cosine integral with a time cutoff exp(-t^beta) = exp(-60).
+    Half and unit stretching have closed forms.
     """
     w = np.atleast_1d(np.asarray(w, dtype=float))
     if abs(beta - 1.0) < 1e-12:
@@ -191,11 +170,6 @@ def kww_chi_pp(w, beta):
             val, _ = integrate.quad(integ_x, 0.0, np.inf, epsabs=1e-13, epsrel=1e-10, limit=250)
             out[i] = val
         else:
-            # For small w, use standard Laplace integral in t with moderate rotation phi
-            # along real-rotated ray: chi''(w) = w * Re int_0^inf e^{-t^beta} cos(wt) dt
-            # Better: rotate to t = u * exp(-i*phi) with tan(phi) small enough that (u^beta sin(beta*phi)) doesn't oscillate
-            # Actually at small w, chi''(w) ~ w * Gamma(1 + 1/beta) / beta; direct quad with weight='cos' or u^beta!
-            # Use ray phi = min(0.5*pi*0.15, ...): no, just t^beta = v => t = v^(1/beta) works cleanly with weight!
             def integ_t(t):
                 return np.exp(-(t ** beta))
             val, _ = integrate.quad(integ_t, 0.0, 60.0 ** (1.0 / beta), weight="cos", wvar=wi,
@@ -210,9 +184,9 @@ def kww_chi_pp(w, beta):
 
 def analyze_shape(func, log10_grid=None):
     """
-    Given positive susceptibility function func(w), find exact peak (w_max, y_max),
+    Given positive susceptibility function func(w), estimate peak (w_max, y_max),
     FWHM w_{1/2} in decades, low- and high-frequency half-max offsets, and
-    minimum log-derivative slope beta_min(Omega_max) = -min_{1 < w/w_max <= Omega_max} d log10 y / d log10 w.
+    minimum log-derivative magnitude on 0.05 < log10(w/w_max) <= Omega_max.
     """
     if log10_grid is None:
         log10_grid = np.linspace(-5.0, 6.0, 4401)
@@ -355,7 +329,7 @@ def part1_verify_and_audit():
                   f"{sh['beta_win']['3.0']:.3f}, {sh['beta_win']['5.0']:.3f})")
 
     with open(OUT_DIR / "estimator_table.csv", "w", newline="") as f:
-        w = csv.DictWriter(f, fieldnames=list(rows[0].keys()))
+        w = csv.DictWriter(f, lineterminator="\n", fieldnames=list(rows[0].keys()))
         w.writeheader()
         w.writerows(rows)
 
@@ -533,18 +507,18 @@ def part2_modulus_vs_compliance():
 
 def part3_self_cross_superposition():
     """
-    Exact two-component self + cross-correlation superposition:
+    Two-component self + cross-correlation model:
       chi''(w) = (1 - f) * chi''_self(w; tau_s) + f * chi''_cross(w; tau_c)
     where BOTH components are normalized to unit relaxation strength:
       (2/pi) int chi''(w) d(ln w) = 1.
     Under Kirkwood relation g_K = 1 + Delta_chi_cross / Delta_chi_self,
       f = (g_K - 1) / g_K   for g_K >= 1 (positive/parallel cross-correlations).
     For antiparallel cross-correlations (0 < g_K < 1), f = (g_K - 1)/g_K < 0;
-    we flag whether chi''(w) stays strictly non-negative everywhere.
+    we check for negative loss on the specified frequency grid.
     We take chi''_self = GG(alpha=2, beta=0.5) and chi''_cross = Debye (narrowest, beta_c=1)
-    with frequency ratio r = w_c / w_s in [0.003, 3.0].
+    with frequency ratio r = w_c / w_s in [0.01, 2.0].
     """
-    print("=== Part 3: Exact Self + Cross-Correlation Superposition Phase Diagram ===")
+    print("=== Part 3: Self + Cross-Correlation Model Grid ===")
     # Precompute GG(2, 0.5) unit-strength interpolator in log10(w/w_s)
     lg_ref = np.linspace(-8.0, 9.0, 6801)
     gg_ref = gg_chi_pp(10.0 ** lg_ref, 2.0, 0.5)
@@ -570,22 +544,15 @@ def part3_self_cross_superposition():
     gK_vals = [0.6, 0.8, 1.0, 1.2, 1.5, 2.0, 2.5, 3.0, 4.0, 6.0, 10.0]
     r_vals = [0.01, 0.03, 0.1, 0.2, 0.3, 0.5, 0.7, 1.0, 1.5, 2.0]
     rows = []
-    # Also compute exact asymptotic high-frequency crossover lemma:
-    # For w >> max(1, r), c_self ~ A_s w^(-1/2), c_cross ~ r w^(-1)
-    # Ratio c_cross/c_self = (f / (1-f)) * (r / A_s) * w^(-1/2) = (gK - 1) * (r / A_s) * w^(-1/2)
-    # So the cross-mode dominates ONLY below w_x = [(gK - 1) * r / A_s]^2!
-    # Above w_x, the TRUE asymptotic slope reverts to -1/2!
-    # Exact asymptotic coefficient A_s for unit-strength GG(2, 0.5) in units of peak frequency w_s:
-    # chi''_GG(w) ~ N_GG * (pi/2) / sin(pi/4) * (w*tau0)^(-1/2) = (pi / Gamma(1/4)) * (w*tau0)^(-1/2).
-    # Divide by pi/2 for (2/pi)*int chi'' d(ln w) = 1 -> (2 / Gamma(1/4)) * (w*tau0)^(-1/2),
-    # Wait: Debye integral int w/(1+w^2) d(ln w) = pi/2, so GG(2,0.5) integral over d(ln w) is ALREADY pi/2!
-    # Therefore exact unit-strength A_s (evaluated at w = omega / omega_s, where omega_raw = omega_s * w) is:
-    # A_s = (pi / Gamma(1/4)) / sqrt(w_s). Verify numerically at w = 10^6!
+    # Leading tails at w=omega/omega_s >> max(1,r) are A_s/sqrt(w)
+    # and r/w. Their equality is an order-of-magnitude estimate when
+    # both asymptotes apply, not an exact threshold at finite frequency.
+    # Here w_s uses the same grid-interpolated peak as the model grid.
     w_s = 10.0 ** sh_self["log10_wmax"]
-    A_s_exact = float((np.pi / special.gamma(0.25)) / np.sqrt(w_s))
+    A_s_grid = float((np.pi / special.gamma(0.25)) / np.sqrt(w_s))
     A_s_num = float(gg_ref[np.argmin(np.abs(lg_self - 6.0))] * (10.0 ** 3.0))
-    A_s = A_s_exact
-    print(f"  Self high-freq amplitude A_s (in units of w_s): exact={A_s_exact:.6f}, num@1e6={A_s_num:.6f}")
+    A_s = A_s_grid
+    print(f"  Self high-freq amplitude A_s (in units of w_s): grid={A_s_grid:.6f}, num@1e6={A_s_num:.6f}")
 
     for gK in gK_vals:
         for r in r_vals:
@@ -638,7 +605,7 @@ def part3_self_cross_superposition():
             })
 
     with open(OUT_DIR / "self_cross_phase.csv", "w", newline="") as f:
-        w = csv.DictWriter(f, fieldnames=list(rows[0].keys()))
+        w = csv.DictWriter(f, lineterminator="\n", fieldnames=list(rows[0].keys()))
         w.writeheader()
         w.writerows(rows)
 
@@ -676,11 +643,10 @@ def part3_self_cross_superposition():
         })
     print("  Antiparallel positivity bound:", anti_summary)
 
-    # Crossover lemma: exact analytic prediction for high-freq dominance w_x = [(g_K - 1) * r / A_s]^2
-    # Check effective derivative slope at w = 10^1.5, 10^2.0 when g_K=3, r=1
     return {
-        "A_self_high_freq": A_s,
-        "exact_crossover_formula": "omega_x / omega_s = ((g_K - 1) * r / A_self)^2; for omega >> omega_x, slope returns to -1/2",
+        "A_self_high_freq_grid_peak": A_s,
+        "A_self_numeric_at_1e6": A_s_num,
+        "tail_balance_estimate": "log10_wx_over_ws uses ((g_K-1)*r/A_self)^2 for the equality of the leading terms only",
         "antiparallel_positivity_bound": anti_summary,
         "n_grid_points": len(rows),
     }

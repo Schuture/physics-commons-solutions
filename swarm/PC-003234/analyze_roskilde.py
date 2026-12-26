@@ -1,23 +1,22 @@
 #!/usr/bin/env python3
 """
-Rigorous multi-modal linear-response spectrum analysis for PC-003234 across all
-public Roskilde Glass and Time Data Repository datasets (1012 spectra, 36+ liquids).
+Analysis of selected Roskilde Glass and Time spectra for PC-003234.
 
 Analyses:
   1. Per-spectrum QC, peak-normalization, model-free metrics (w_1/2, asym, beta_min
-     across fit-window & smoothing sensitivity), and excess-wing excess at +2.0/+2.5 dec.
-  2. Formal statistical model comparison: universal GG(2,0.5), CD(0.5), KWW(0.5),
+     across fit-window & smoothing sensitivity), and residual at +2.0 dec.
+  2. Descriptive model comparison: fixed GG(2,0.5), CD(0.5), KWW(0.5),
      KWW(0.67) [PRX 2026], liquid-specific GG(2,b), CD(b), KWW(b), and 2-param HN(a,g).
      Reports log10 RMSE, max abs error, AIC/BIC under N_eff & noise-floor sensitivity,
      and fit-window sensitivity ([-0.8, 1.2], [-0.8, 1.5], [-0.8, 2.0], [-1.0, 2.5]).
   3. Cross-check against published Nielsen et al. (2009) 1MinimumSlope table (53 liquids).
   4. Temperature-window & TTS collapse analysis (drift slopes d beta_min / d log10 f_max
-     and d w_1/2 / d log10 f_max with bootstrap CIs).
+     and d w_1/2 / d log10 f_max with OLS standard errors).
   5. High-pressure isochronal superposition (126HT, 5PPE, DEP, Glycerol).
   6. Paired Dielectric vs Shear (G'' & J''_ret where resolved) vs Bulk (K'') at matched
      relaxation time, plus 5-isomer octanol series (2M3H..6M3H at 182.5 K) and explicit
      two-component Debye + alpha decomposition on monoalcohols.
-  7. Chemical-class universality summary & leave-one-liquid-out universal shape test.
+  7. Class summaries and leave-one-liquid-out prediction errors for shape parameters.
 """
 import os
 os.environ.setdefault("OMP_NUM_THREADS", "1")
@@ -73,7 +72,7 @@ class ModelLibrary:
                 self.gg_tab[i] = np.log10(np.maximum(y2 / np.max(y2), 1e-30))
 
             self.kww_tab = np.empty((len(self.kww_betas), len(self.dl)))
-            # Coarse grid in log10(w) (step 0.10 dec) then cubic-accurate linear interp to self.dl
+            # Coarse grid in log10(w) (step 0.10 dec) then linear interp to self.dl
             dl_c = np.linspace(-3.0, 4.5, 76)
             for i, b in enumerate(self.kww_betas):
                 if abs(b - 1.0) < 1e-9:
@@ -101,7 +100,7 @@ class ModelLibrary:
                 np.savez_compressed(cache_path, dl=self.dl, gg_betas=self.gg_betas,
                                     kww_betas=self.kww_betas, gg_tab=self.gg_tab, kww_tab=self.kww_tab)
 
-        # Also precompute exact single-curve templates at beta=0.50 and KWW(0.67)
+        # Also precompute the fixed templates at beta=0.50 and KWW(0.67)
         y_gg50 = ta.gg_chi_pp(self.w, 2.0, 0.50)
         lwm = self.dl[int(np.argmax(y_gg50))]
         y_gg50 = ta.gg_chi_pp(10.0 ** (self.dl + lwm), 2.0, 0.50)
@@ -190,7 +189,7 @@ def extract_peak_and_metrics(rec: lr.SpectrumRecord):
         return None, "spike_only"
     ip = max(valid_peaks, key=lambda i: ly[i])
 
-    # Local quadratic fit around peak (points within 0.08 log10 of peak, or >=5 nearest)
+    # Local quadratic on near-peak points, falling back to up to 7 neighbors.
     near = np.where((np.abs(lf - lf[ip]) <= 0.45) & (ly >= ly[ip] - 0.12))[0]
     if len(near) < 5:
         near = np.arange(max(0, ip - 3), min(n, ip + 4))
@@ -252,7 +251,6 @@ def extract_peak_and_metrics(rec: lr.SpectrumRecord):
             win = np.where((np.abs(dl - dl[i]) <= half_win_dec) & (dl >= 0.0))[0]
             if len(win) < 4:
                 continue
-            # Also skip if secondary peak starts rising strongly inside window
             cw = np.polyfit(dl[win] - dl[i], lyn[win], 2)
             slopes.append(float(cw[1]))
             locs.append(float(dl[i]))
@@ -277,15 +275,12 @@ def extract_peak_and_metrics(rec: lr.SpectrumRecord):
 
     # Low-freq dielectric strength proxy if real part exists (guard uncalibrated bridge scales like DC705 JCP130)
     deps_proxy = None
-    uncal_real = False
     if rec.real is not None and rec.modality in ("diel", "diel_highP"):
         lo_r = rec.real[i_left_min:max(i_left_min + 3, 4)]
         hi_r = rec.real[-4:]
         if np.all(np.isfinite(lo_r)) and np.all(np.isfinite(hi_r)):
             dv = float(np.median(lo_r) - np.median(hi_r))
-            if dv > 1e5:
-                uncal_real = True
-            elif dv > 0:
+            if 0 < dv <= 1e5:
                 deps_proxy = dv
 
     meta = {
@@ -305,6 +300,7 @@ def extract_peak_and_metrics(rec: lr.SpectrumRecord):
         "dc_cond_flag": int(dc_cond),
         "n_sec_peaks_lo": len(sec_peaks_lo),
         "n_sec_peaks_hi": len(sec_peaks_hi),
+        "_other_hi_maxima_x": dl[sec_peaks_hi],
         "deps_proxy": deps_proxy,
         "T_times_ymax": float(rec.temp_K * (10.0 ** lym)),
         "T_times_deps": float(rec.temp_K * deps_proxy) if deps_proxy is not None else None,
@@ -320,9 +316,60 @@ def extract_peak_and_metrics(rec: lr.SpectrumRecord):
 # Fitting competing models in log10(chi'' / chi''_max)
 # ---------------------------------------------------------------------------
 
+def peak_coverage_reason(meta):
+    """Reason for excluding an extracted peak before fitting, in QC order."""
+    if meta["lo_dec"] < 0.6:
+        return "cov_lo_lt_0.6"
+    if meta["hi_dec"] < 1.2:
+        return "cov_hi_lt_1.2"
+    if meta["w_half"] is None:
+        return "cov_no_whalf"
+    if meta["w_half"] < 1.10:
+        return "sub_debye_artifact"
+    return "ok"
+
+
+def window_mask(dl, lyn, i_left_min, win=(-0.8, 1.5)):
+    """Select measured points without rebinning or extrapolation."""
+    return ((np.arange(len(dl)) >= i_left_min) & (dl >= win[0]) &
+            (dl <= win[1]) & (lyn >= -2.5))
+
+
+def fit_fixed(lib, x, y, template_y):
+    def res(p):
+        return p[0] + np.interp(x - p[1], lib.dl, template_y) - y
+    r = optimize.least_squares(res, [0.0, 0.0], bounds=([-0.5, -0.5], [0.5, 0.5]), xtol=1e-6, ftol=1e-6)
+    rmse = float(np.sqrt(np.mean(r.fun ** 2)))
+    maxe = float(np.max(np.abs(r.fun)))
+    return {"rmse": rmse, "max_err": maxe, "amp": float(r.x[0]), "shift": float(r.x[1]), "k": 2}
+
+
+def fit_1p(x, y, eval_fn, grid_b, b_lo, b_hi):
+    # Quick coarse scan for global minimum
+    best_b = grid_b[0]
+    best_s = np.inf
+    for bg in grid_b:
+        yp = eval_fn(x, bg)
+        s = float(np.mean((yp - y) ** 2))
+        if s < best_s:
+            best_s = s
+            best_b = bg
+    def res(p):
+        return p[0] + eval_fn(x - p[1], p[2]) - y
+    r = optimize.least_squares(res, [0.0, 0.0, float(best_b)],
+                               bounds=([-0.5, -0.5, b_lo], [0.5, 0.5, b_hi]), xtol=1e-6, ftol=1e-6)
+    rmse = float(np.sqrt(np.mean(r.fun ** 2)))
+    maxe = float(np.max(np.abs(r.fun)))
+    return {"rmse": rmse, "max_err": maxe, "beta": float(r.x[2]), "amp": float(r.x[0]), "shift": float(r.x[1]), "k": 3}
+
+
+def fit_gg_free(lib, x, y):
+    """Original GG fit. The caller checks coverage and flags any short diagnostic fits."""
+    return fit_1p(x, y, lib.eval_gg, np.arange(0.25, 1.15, 0.05), 0.20, 1.30)
+
+
 def fit_models_on_window(lib: ModelLibrary, dl, lyn, i_left_min, win=(-0.8, 1.5), sigma_ref=0.015):
-    idx = np.arange(len(dl))
-    mk = (idx >= i_left_min) & (dl >= win[0]) & (dl <= win[1]) & (lyn >= -2.5)
+    mk = window_mask(dl, lyn, i_left_min, win)
     x = dl[mk]
     y = lyn[mk]
     if len(x) < 10:
@@ -330,34 +377,8 @@ def fit_models_on_window(lib: ModelLibrary, dl, lyn, i_left_min, win=(-0.8, 1.5)
     span = float(x[-1] - x[0])
     if span < 1.2:
         return None
-    # Effective independent degrees of freedom: ~3 points per decade (conservative against serial corr)
+    # Heuristic number of independent points for the model ranking sensitivity test.
     n_eff = max(6.0, 3.0 * span)
-
-    def fit_fixed(template_y, n_pts_eval=None):
-        def res(p):
-            return p[0] + np.interp(x - p[1], lib.dl, template_y) - y
-        r = optimize.least_squares(res, [0.0, 0.0], bounds=([-0.5, -0.5], [0.5, 0.5]), xtol=1e-6, ftol=1e-6)
-        rmse = float(np.sqrt(np.mean(r.fun ** 2)))
-        maxe = float(np.max(np.abs(r.fun)))
-        return {"rmse": rmse, "max_err": maxe, "amp": float(r.x[0]), "shift": float(r.x[1]), "k": 2}
-
-    def fit_1p(eval_fn, grid_b, b_lo, b_hi):
-        # Quick coarse scan for global minimum
-        best_b = grid_b[0]
-        best_s = np.inf
-        for bg in grid_b:
-            yp = eval_fn(x, bg)
-            s = float(np.mean((yp - y) ** 2))
-            if s < best_s:
-                best_s = s
-                best_b = bg
-        def res(p):
-            return p[0] + eval_fn(x - p[1], p[2]) - y
-        r = optimize.least_squares(res, [0.0, 0.0, float(best_b)],
-                                   bounds=([-0.5, -0.5, b_lo], [0.5, 0.5, b_hi]), xtol=1e-6, ftol=1e-6)
-        rmse = float(np.sqrt(np.mean(r.fun ** 2)))
-        maxe = float(np.max(np.abs(r.fun)))
-        return {"rmse": rmse, "max_err": maxe, "beta": float(r.x[2]), "amp": float(r.x[0]), "shift": float(r.x[1]), "k": 3}
 
     def fit_hn():
         # Start from best CD fit
@@ -384,13 +405,13 @@ def fit_models_on_window(lib: ModelLibrary, dl, lyn, i_left_min, win=(-0.8, 1.5)
         return {"rmse": rmse, "max_err": maxe, "alpha": float(r.x[2]), "gamma": float(r.x[3]),
                 "beta_eff": float(r.x[2] * r.x[3]), "k": 4}
 
-    res_gg50 = fit_fixed(lib.gg_050)
-    res_cd50 = fit_fixed(lib.cd_050)
-    res_kw50 = fit_fixed(lib.kww_050)
-    res_kw67 = fit_fixed(lib.kww_067)
-    res_gg = fit_1p(lib.eval_gg, np.arange(0.25, 1.15, 0.05), 0.20, 1.30)
-    res_cd = fit_1p(lib.eval_cd, np.arange(0.25, 1.00, 0.05), 0.20, 1.00)
-    res_kw = fit_1p(lib.eval_kww, np.arange(0.30, 1.00, 0.05), 0.26, 1.00)
+    res_gg50 = fit_fixed(lib, x, y, lib.gg_050)
+    res_cd50 = fit_fixed(lib, x, y, lib.cd_050)
+    res_kw50 = fit_fixed(lib, x, y, lib.kww_050)
+    res_kw67 = fit_fixed(lib, x, y, lib.kww_067)
+    res_gg = fit_gg_free(lib, x, y)
+    res_cd = fit_1p(x, y, lib.eval_cd, np.arange(0.25, 1.00, 0.05), 0.20, 1.00)
+    res_kw = fit_1p(x, y, lib.eval_kww, np.arange(0.30, 1.00, 0.05), 0.26, 1.00)
     res_hn = fit_hn()
 
     def bic(m):
@@ -522,7 +543,8 @@ def main():
     cache = args.data_dir / "model_lib_cache.npz"
     lib = ModelLibrary(cache_path=cache)
 
-    records = lr.load_all(extracted)
+    duplicate_log = []
+    records = lr.load_all(extracted, duplicate_log)
     print(f"Loaded {len(records)} spectrum records.")
 
     # 1. Process every spectrum
@@ -534,19 +556,11 @@ def main():
         if status != "ok":
             qc_fail[status] += 1
             continue
-        # Strict core QC: physical sub-Debye width floor (w_half >= 1.10 dec, since
-        # exact Debye lower bound is 2*log10(2+sqrt(3)) = 1.1439 dec), left >=0.6 dec, right >=1.2 dec
-        if meta["lo_dec"] < 0.6 or meta["hi_dec"] < 1.2 or meta["w_half"] is None:
-            qc_fail["insufficient_peak_coverage"] += 1
-            if meta["lo_dec"] < 0.6:
-                qc_fail["cov_lo_lt_0.6"] += 1
-            elif meta["hi_dec"] < 1.2:
-                qc_fail["cov_hi_lt_1.2"] += 1
-            else:
-                qc_fail["cov_no_whalf"] += 1
-            continue
-        if meta["w_half"] < 1.10:
-            qc_fail["sub_debye_artifact"] += 1
+        reason = peak_coverage_reason(meta)
+        if reason != "ok":
+            if reason.startswith("cov_"):
+                qc_fail["insufficient_peak_coverage"] += 1
+            qc_fail[reason] += 1
             continue
         fit_p = fit_models_on_window(lib, meta["_dl"], meta["_lyn"], meta["_i_left_min"], win=(-0.8, 1.5))
         if fit_p is None:
@@ -580,7 +594,7 @@ def main():
             "n_sec_lo": meta["n_sec_peaks_lo"],
             "T_times_deps": round(meta["T_times_deps"], 2) if meta["T_times_deps"] is not None else None,
             # Primary window [-0.8, 1.5]
-            "rmse_GG2_0.5": round(fit_p["models"]["GG2_0.5"]["rmse"], 5),
+            "rmse_GG2_0.5": fit_p["models"]["GG2_0.5"]["rmse"],
             "rmse_CD_0.5": round(fit_p["models"]["CD_0.5"]["rmse"], 5),
             "rmse_KWW_0.5": round(fit_p["models"]["KWW_0.5"]["rmse"], 5),
             "rmse_KWW_0.67": round(fit_p["models"]["KWW_0.67"]["rmse"], 5),
@@ -611,7 +625,7 @@ def main():
 
     print(f"QC passed: {len(per_spec)} / {len(records)} spectra. Fail counts: {dict(qc_fail)}")
     with open(OUT_DIR / "per_spectrum_metrics.csv", "w", newline="") as f:
-        w = csv.DictWriter(f, fieldnames=list(per_spec[0].keys()))
+        w = csv.DictWriter(f, lineterminator="\n", fieldnames=list(per_spec[0].keys()))
         w.writeheader()
         w.writerows(per_spec)
 
@@ -620,30 +634,75 @@ def main():
     ms_by_liq = defaultdict(list)
     for x in ms_table:
         ms_by_liq[x["abbrev"]].append(x)
-    alias = {"Gly": "Glycerol", "Sor": "Sorbitol", "Xyl": "Xylitol", "PPE": "5PPE", "TolPyr": "TolPyr"}
+    # Retain the original file-stem matching rule for a reproducible
+    # audit of the previous 85 matches. This is a subset, not a census.
+    # "Xyl" is a header, not a file stem, so this rule misses Xylitol.
+    legacy_alias = {"Glycerol": "Gly", "Sorbitol": "Sor", "Xylitol": "Xyl",
+                    "5PPE": "PPE"}
     diffs_b, diffs_w = [], []
-    for rec, meta, fit_p, row in passed_objs:
+    matched_entries = set()
+    debye_hwhm = np.log10(2.0 + np.sqrt(3.0))
+    for rec, meta, _, _ in passed_objs:
         if rec.dataset != "JCP130_2009":
             continue
-        # Match by abbrev
-        ab = next((k for k, v in alias.items() if v == rec.liquid), rec.liquid)
+        ab = legacy_alias.get(rec.liquid, rec.liquid)
         if ab not in ms_by_liq:
             continue
         cand = min(ms_by_liq[ab], key=lambda x: abs(x["temp_K"] - rec.temp_K))
-        if abs(cand["temp_K"] - rec.temp_K) < 0.6 and abs(cand["log10_fmax"] - meta["log10_fmax"]) < 0.15:
+        if (abs(cand["temp_K"] - rec.temp_K) < 0.6 and
+                abs(cand["log10_fmax"] - meta["log10_fmax"]) < 0.15):
+            matched_entries.add((ab, cand["temp_K"], cand["log10_fmax"]))
             if meta["beta_min_2.0"] is not None:
                 diffs_b.append(meta["beta_min_2.0"] - cand["beta_min"])
-            diffs_w.append(meta["w_half"] - cand["w_half"])
+            # Table column 5 is Nielsen's dimensionless right half-width,
+            # not the full width used elsewhere in this analysis.
+            diffs_w.append(meta["dl_hi"] / debye_hwhm - cand["right_half_width_in_Debye_units"])
     crosscheck = {
+        "selection": "Original JCP130_2009 file-stem subset, nearest T with |dT| < 0.6 K and |dlog10_fmax| < 0.15",
         "n_matched_spectra": len(diffs_w),
-        "w_half_median_diff": float(np.median(diffs_w)) if diffs_w else None,
-        "w_half_iqr_diff": float(np.subtract(*np.percentile(diffs_w, [75, 25]))) if diffs_w else None,
-        "beta_min_median_diff": float(np.median(diffs_b)) if diffs_b else None,
-        "beta_min_iqr_diff": float(np.subtract(*np.percentile(diffs_b, [75, 25]))) if diffs_b else None,
+        "n_distinct_table_entries": len(matched_entries),
+        "n_with_slope": len(diffs_b),
+        "right_half_width_Debye_divisor_dec": float(debye_hwhm),
+        "right_half_width_Debye_units_median_diff": float(np.median(diffs_w)),
+        "right_half_width_Debye_units_iqr_diff": float(np.subtract(*np.percentile(diffs_w, [75, 25]))),
+        "beta_min_median_diff": float(np.median(diffs_b)),
+        "beta_min_iqr_diff": float(np.subtract(*np.percentile(diffs_b, [75, 25]))),
+        "beta_min_median_abs_diff": float(np.median(np.abs(diffs_b))),
     }
-    print(f"Nielsen 2009 cross-check ({crosscheck['n_matched_spectra']} matched spectra): "
-          f"dw1/2 med={crosscheck['w_half_median_diff']:+.4f} (IQR={crosscheck['w_half_iqr_diff']:.4f}), "
-          f"dbeta_min med={crosscheck['beta_min_median_diff']:+.4f} (IQR={crosscheck['beta_min_iqr_diff']:.4f})")
+    print(f"Nielsen 2009 comparison: {len(diffs_w)} right widths, {len(diffs_b)} slopes, "
+          f"median slope-magnitude difference {crosscheck['beta_min_median_diff']:+.6f}")
+
+    # Direct comparison with Fig. 6, separate from the legacy check. Use
+    # published file names and also include JCP123_2005, the source of the
+    # exact DC704 temperature matches. Do not pool loosely matched scans.
+    focus = {}
+    for liquid, stem in (("DC704", "DC704"), ("5PPE", "PPE"), ("Glycerol", "Gly"), ("TPE", "TPE")):
+        tab = sorted(ms_by_liq[stem], key=lambda r: r["temp_K"])
+        signed = [r["alpha_min"] for r in tab]
+        pairs = []
+        for cand in tab:
+            hits = [(r, m, row) for r, m, _, row in passed_objs
+                    if r.modality == "diel" and r.liquid == liquid
+                    and abs(r.temp_K - cand["temp_K"]) < 0.001
+                    and abs(m["log10_fmax"] - cand["log10_fmax"]) < 0.15]
+            if len(hits) == 1:
+                r, m, row = hits[0]
+                pairs.append({
+                    "source": r.dataset, "T_K": round(r.temp_K, 3),
+                    "table_alpha_min": round(cand["alpha_min"], 6),
+                    "our_beta_min_2.0": row["beta_min_2.0"],
+                    "our_beta_GG2": row["beta_GG2_free"],
+                    "our_fixed_RMSE": row["rmse_GG2_0.5"],
+                })
+        focus[liquid] = {
+            "table_file": "1MinimumSlope/" + stem + ".dat",
+            "n_table": len(tab),
+            "table_T_K": [round(tab[0]["temp_K"], 4), round(tab[-1]["temp_K"], 4)],
+            "table_alpha_min_range": [round(min(signed), 6), round(max(signed), 6)],
+            "table_alpha_min_cold_to_hot": [round(signed[0], 6), round(signed[-1], 6)],
+            "n_same_T_QC_pairs": len(pairs),
+            "pairs": pairs,
+        }
 
     # 3. Per-liquid x modality summary + TTS collapse + drift slopes
     groups = defaultdict(list)
@@ -689,8 +748,8 @@ def main():
                     mat.append(val)
             if len(mat) >= 2:
                 M = np.vstack(mat)
-                with np.errstate(all="ignore"):
-                    stds = np.nanstd(M, axis=0, ddof=1)
+                supported = np.sum(np.isfinite(M), axis=0) >= 2
+                stds = np.nanstd(M[:, supported], axis=0, ddof=1)
                 ok = np.isfinite(stds)
                 if np.any(ok):
                     tts_rms_15 = float(np.sqrt(np.nanmean(stds[ok] ** 2)))
@@ -705,8 +764,10 @@ def main():
             lr_b = stats.linregress(lfms_b, b20s)
             db_slope, db_se = float(lr_b.slope), float(lr_b.stderr)
 
-        # Compatibility flags at 3 thresholds on median RMSE_GG2_0.5
+        # Apply the cutoff before rounding. Keep the old 5-decimal rule
+        # (round each scan, then round the median) as a sensitivity check.
         med_gg50 = float(np.median(rmse_gg50))
+        legacy_gg50 = round(float(np.median([round(float(v), 5) for v in rmse_gg50])), 5)
         med_kw67 = float(np.median(rmse_kw67))
         med_cd50 = float(np.median(rmse_cd50))
         med_kw50 = float(np.median(rmse_kw50))
@@ -745,7 +806,8 @@ def main():
             "med_beta_KWW": round(float(np.median(b_kw)), 4),
             "med_alpha_HN": round(float(np.median(a_hn)), 4),
             "med_gamma_HN": round(float(np.median(g_hn)), 4),
-            "med_rmse_GG2_0.5": round(med_gg50, 5),
+            "med_rmse_GG2_0.5": med_gg50,
+            "legacy_round5_med_rmse_GG2_0.5": legacy_gg50,
             "med_rmse_CD_0.5": round(med_cd50, 5),
             "med_rmse_KWW_0.5": round(med_kw50, 5),
             "med_rmse_KWW_0.67": round(med_kw67, 5),
@@ -770,7 +832,7 @@ def main():
         })
 
     with open(OUT_DIR / "liquid_modality_summary.csv", "w", newline="") as f:
-        w = csv.DictWriter(f, fieldnames=list(liq_summary[0].keys()))
+        w = csv.DictWriter(f, lineterminator="\n", fieldnames=list(liq_summary[0].keys()))
         w.writeheader()
         w.writerows(liq_summary)
 
@@ -850,7 +912,7 @@ def main():
         })
 
     with open(OUT_DIR / "paired_diel_shear.csv", "w", newline="") as f:
-        w = csv.DictWriter(f, fieldnames=list(paired_rows[0].keys()))
+        w = csv.DictWriter(f, lineterminator="\n", fieldnames=list(paired_rows[0].keys()))
         w.writeheader()
         w.writerows(paired_rows)
 
@@ -903,8 +965,8 @@ def main():
                 continue
             grid = np.linspace(-0.8, 1.5, 47)
             M = np.vstack([np.interp(grid, x[1]["_dl"], x[1]["_lyn"], left=np.nan, right=np.nan) for x in cl])
-            with np.errstate(all="ignore"):
-                rms = float(np.sqrt(np.nanmean(np.nanstd(M, axis=0, ddof=1) ** 2)))
+            supported = np.sum(np.isfinite(M), axis=0) >= 2
+            rms = float(np.sqrt(np.mean(np.nanstd(M[:, supported], axis=0, ddof=1) ** 2)))
             whs = [x[3]["w_half"] for x in cl]
             bggs = [x[3]["beta_GG2_free"] for x in cl]
             rggs = [x[3]["rmse_GG2_0.5"] for x in cl]
@@ -933,7 +995,7 @@ def main():
         print(f"  High-P {liq} (n={len(objs)}, P={np.min(ps_all):.0f}-{np.max(ps_all):.0f} MPa): "
               f"{len(iso_stats)} isochronal groups; rho(P, beta_GG2)={hp_results[liq]['corr_P_beta_GG2_spearman']}")
 
-    # 7. Leave-one-liquid-out optimal universal 1-parameter GG(2, beta*) and KWW(beta*) across
+    # 7. Leave-one-liquid-out median estimates of GG and KWW parameters across
     #    (a) all ambient diel liquids (excluding monoalcohols)
     #    (b) all shear_G liquids (excluding GlyWat mixtures & PIB680 oligomer & monoalcohols)
     #    (c) apolar/weakly polar vdW diel liquids
@@ -990,6 +1052,9 @@ def main():
             "median_rmse_GG2_free": round(float(np.median(r_ggf)), 5) if len(r_ggf) else None,
             "n_compat_GG2_0.5_t015": int(np.sum(r_gg50 <= 0.015)),
             "n_compat_GG2_0.5_t025": int(np.sum(r_gg50 <= 0.025)),
+            "compat_GG2_0.5_t025_liquids": [r["liquid"] for r in srows if r["med_rmse_GG2_0.5"] <= 0.025],
+            "legacy_round5_n_compat_GG2_0.5_t025": int(sum(
+                r["legacy_round5_med_rmse_GG2_0.5"] <= 0.025 for r in srows)),
             "n_compat_GG2_0.5_t040": int(np.sum(r_gg50 <= 0.040)),
             "n_compat_KWW_0.67_t025": int(np.sum(r_kw67 <= 0.025)),
             "n_compat_CD_0.5_t025": int(np.sum(r_cd50 <= 0.025)),
@@ -1021,16 +1086,16 @@ def main():
 
     # 9. Correlation tests in paired diel-vs-shear dataset & octanol isomer series
     octanol = [r for r in paired_rows if r["liquid"] in ("2M3H", "3M3H", "4M3H", "5M3H", "6M3H")]
-    # Check Nielsen 53-liquid summary stats (incl. DBAF protic ionic liquid!)
+    # The additional Nielsen summary data are not raw spectra.
     nielsen_summary = []
     for ab, rows_n in sorted(ms_by_liq.items()):
-        # Take lowest-temperature point (closest to T_g)
+        # Take the lowest tabulated temperature without identifying it with T_g.
         low = min(rows_n, key=lambda x: x["temp_K"])
         nielsen_summary.append({
             "abbrev": ab, "name": low["name"], "T_low_K": low["temp_K"],
             "log10_fmax_low": round(low["log10_fmax"], 3),
             "beta_min_low": round(low["beta_min"], 4),
-            "w_half_low": round(low["w_half"], 4),
+            "right_half_width_Debye_units_low": round(low["right_half_width_in_Debye_units"], 4),
             "n_temps": len(rows_n),
         })
     dbaf = [x for x in nielsen_summary if x["abbrev"] == "DBAF"]
@@ -1039,7 +1104,14 @@ def main():
         "n_total_records": len(records),
         "n_qc_passed": len(per_spec),
         "qc_fail_counts": dict(qc_fail),
+        "numerical_overlaps_removed": duplicate_log,
+        "records_by_dataset": {
+            name: {"before_qc": sum(rec.dataset == name for rec in records),
+                   "after_qc": sum(row["dataset"] == name for row in per_spec)}
+            for name in sorted({rec.dataset for rec in records})
+        },
         "nielsen_2009_crosscheck": crosscheck,
+        "nielsen_Fig6_comparison": focus,
         "subset_stats": subset_stats,
         "bic_sensitivity": bic_sens,
         "paired_diel_shear_count": len(paired_rows),
@@ -1050,7 +1122,8 @@ def main():
         "nielsen_DBAF_protic_ionic_liquid": dbaf,
     }
     with open(OUT_DIR / "analysis_summary.json", "w") as f:
-        json.dump(summary, f, indent=2)
+        json.dump(summary, f, indent=2, allow_nan=False)
+        f.write("\n")
     print(f"Saved results to {OUT_DIR}")
 
 

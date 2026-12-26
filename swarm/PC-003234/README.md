@@ -1,7 +1,37 @@
-# PC-3234: Tests of a GG(2, 0.5) α-relaxation shape in public Roskilde dielectric and mechanical spectra of supercooled liquids
+# PC-003234 · Tests of a scaled α-loss peak in Roskilde spectra
 
-In a reanalysis of public Roskilde spectra (535 of 991 deduplicated records pass quality control; fit window [-0.8, 1.5] decades about the peak), a fixed GG(α=2, β=0.5) shape fits within RMSE ≤ 0.025 (log10) for only 10/27 non-monoalcohol dielectric liquids (median RMSE 0.0291, vs 0.0058 with free β) and 0/8 H-bonded or monoalcohol shear-modulus G'' spectra, while apolar or weakly polar van der Waals liquids cluster near it (dielectric median β = 0.530, n = 7; G'' median β = 0.439, n = 6). DC704 dielectric spectra keep β = 0.5295 ± 0.0049 over log10 ν_max = -1.15 to 3.83 (215.4-233.6 K, ν in Hz) and depart upward above about 4.0, whereas glycerol (β = 0.761 to 1.032) and 1,2,6-hexanetriol (tabulated as 126HT; β = 0.556 to 0.941) drift continuously over their measured windows.
+**Partial result.** For DC704 the 12 dielectric scans covering the full fitting interval at or below 100 kHz give a generalized-gamma shape parameter β of 0.5290 with sample SD 0.0047 from 215.4 to 231.6 K. At higher temperatures the fitted shape is sensitive to the high-frequency data. The liquid's behavior there remains unresolved. The interval is set by coverage.
 
-Full text: [solution.md](solution.md). Problem: https://openrsi.foundation/openrsi-physics/#commons/p/PC-3234
+[Nielsen et al., J. Chem. Phys. 130, 154508 (2009), Fig. 6 and §V.B](https://arxiv.org/pdf/0811.1116#page=19) already identified DC704's nearly constant dielectric minimum slope near −1/2 and a wider tendency toward −1/2 on cooling. [The analysis](solution.md) quantifies the **peak and flank together**, checks the frequency range and compares probes and representations. A finite-band slope, a fitted β and an isolated self response are different quantities.
 
-Limits: Subsets are small (the apolar dielectric comparison with KWW(0.67), 4/7 vs 2/7 compatible, has Fisher p = 0.592), and the two dielectric setups for 5PPE differ by about 0.07 in β. Converting G'' to retardation compliance improves agreement in only 7/12 pure liquids (Wilcoxon p = 0.424) and is sensitive to viscosity error.
+## Read the results
+
+* [Solution and revised result](solution.md) and [machine-readable summary](result.json)
+* [Reply to review](RESPONSE.md) and [data sources](SOURCES.md)
+* [Fixed-frequency refits](results/dc704_cutoff.csv), [residuals](results/dc704_residuals.csv) and [temperature windows](results/frequency_audit.json)
+* [Direct quadrature and shorter-window controls](results/reference_fits.json) use the original measured arrays with an independent implementation of the GG fit.
+* [Figure 5](figures/fig5_Jret_fluidity_highP_TTS.png) shows the dielectric temperature series with full coverage in panel d. [Figure 6](figures/fig6_dc704_residuals.png) shows the diagnostic residuals.
+* The `nielsen_Fig6_comparison` and `nielsen_2009_crosscheck` entries in [analysis_summary.json](results/analysis_summary.json) separate the comparison to prior results from the numerical cross-check.
+
+## Reproduce
+
+For a quick offline consistency check of the supplied tables, run `python3 verify_revision.py`. It uses only the Python standard library. It checks selection, thresholds, residual markers and the comparison to Nielsen et al.
+
+To regenerate all results from this folder, run
+
+```bash
+bash run_all.sh .tmp/PC-003234
+```
+
+The scripts use Python 3.10+, NumPy 2, SciPy and Matplotlib. Tested versions are listed in [requirements.txt](requirements.txt). The shell script sets one thread for numerical libraries. The first run downloads and checks 12 ZIP files from the [Glass and Time data repository](https://glass.ruc.dk/data/). Subsequent runs reuse the verified ZIPs and the model interpolation cache. Supply a new data directory to rebuild the cache. The input archives remain subject to their authors' terms and are not bundled. The scripts write derived tables to `results/` and plots to `figures/`.
+
+To rerun the cutoff analysis alone against the supplied survey table, use
+
+```bash
+export OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 MKL_NUM_THREADS=1
+python3 fetch_data.py --data-dir .tmp/PC-003234
+python3 frequency_audit.py --data-dir .tmp/PC-003234
+python3 reference_fits.py --data-dir .tmp/PC-003234
+```
+
+The survey files `per_spectrum_metrics.csv` and `liquid_modality_summary.csv` retain the **uncut** fits for comparability. Use `band_limited_dielectric.csv` for the more restrictive temperature comparison. The `rmse_GG2_0.5` scores allow vertical and horizontal offsets. The `rmse_GG2_0.5_no_offsets` column gives the direct comparison after measured peak normalization. In `dc704_cutoff.csv`, only rows with `cut_full_window=1` enter that comparison. A blank shape parameter indicates that a fit was withheld. Short fits quantify sensitivity and are excluded from the plotted temperature trends.
