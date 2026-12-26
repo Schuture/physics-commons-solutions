@@ -1,0 +1,145 @@
+{
+  "BM_A": {
+    "unique_direct_arguments": 231,
+    "argument_range": [
+      -11.846522788695648,
+      -4.004458096988224
+    ],
+    "max_abs_change_JB": 4.380495965961018e-12,
+    "flagged": [
+      {
+        "a": -4.07567393510313,
+        "production": -3.4612527468863092,
+        "transformed": -3.4612527468863368,
+        "abs_change": 2.7533531010703882e-14,
+        "warnings": [
+          "The integral is probably divergent, or slowly convergent."
+        ]
+      },
+      {
+        "a": -4.075673935103117,
+        "production": -3.4612527468865273,
+        "transformed": -3.461252746886339,
+        "abs_change": 1.8829382497642655e-13,
+        "warnings": [
+          "The integral is probably divergent, or slowly convergent."
+        ]
+      },
+      {
+        "a": -4.092101374618173,
+        "production": -3.4603590518545486,
+        "transformed": -3.460359051854859,
+        "abs_change": 3.1041835768519377e-13,
+        "warnings": [
+          "The integral is probably divergent, or slowly convergent."
+        ]
+      },
+      {
+        "a": -4.211019180577734,
+        "production": -3.452704955071114,
+        "transformed": -3.4527049550711415,
+        "abs_change": 2.7533531010703882e-14,
+        "warnings": [
+          "The integral is probably divergent, or slowly convergent."
+        ]
+      },
+      {
+        "a": -4.211019180577742,
+        "production": -3.4527049550709994,
+        "transformed": -3.4527049550711415,
+        "abs_change": 1.4210854715202004e-13,
+        "warnings": [
+          "The integral is probably divergent, or slowly convergent."
+        ]
+      },
+      {
+        "a": -4.196886765064508,
+        "production": -3.4537230640685173,
+        "transformed": -3.4537230640685355,
+        "abs_change": 1.8207657603852567e-14,
+        "warnings": [
+          "The integral is probably divergent, or slowly convergent."
+        ]
+      },
+      {
+        "a": -4.196886765064503,
+        "production": -3.4537230640683236,
+        "transformed": -3.4537230640685346,
+        "abs_change": 2.1094237467877974e-13,
+        "warnings": [
+          "The integral is probably divergent, or slowly convergent."
+        ]
+      },
+      {
+        "a": -4.066174947918605,
+        "production": -3.4617512858809802,
+        "transformed": -3.4617512858810833,
+        "abs_change": 1.0302869668521453e-13,
+        "warnings": [
+          "The integral is probably divergent, or slowly convergent."
+        ]
+      },
+      {
+        "a": -4.066174947918607,
+        "production": -3.461751285881276,
+        "transformed": -3.461751285881083,
+        "abs_change": 1.9317880628477724e-13,
+        "warnings": [
+          "The integral is probably divergent, or slowly convergent."
+        ]
+      },
+      {
+        "a": -4.077252108054856,
+        "production": -3.461168624197667,
+        "transformed": -3.461168624197966,
+        "abs_change": 2.9887203822909214e-13,
+        "warnings": [
+          "The integral is probably divergent, or slowly convergent."
+        ]
+      }
+    ],
+    "I_washout_original": 8.388410260712685e-15,
+    "I_washout_transformed": 8.388410260712685e-15,
+    "abs_change_survival": 0.0
+  },
+  "BM_B": {
+    "unique_direct_arguments": 272,
+    "argument_range": [
+      -12.945142831732852,
+      -4.0009758829884605
+    ],
+    "max_abs_change_JB": 3.6569414163523106e-11,
+    "flagged": [
+      {
+        "a": -4.222449428451787,
+        "production": -3.451860216665496,
+        "transformed": -3.4518602166655357,
+        "abs_change": 3.952393967665557e-14,
+        "warnings": [
+          "The integral is probably divergent, or slowly convergent."
+        ]
+      },
+      {
+        "a": -4.201961739038358,
+        "production": -3.4533608122563715,
+        "transformed": -3.4533608122562724,
+        "abs_change": 9.903189379656396e-14,
+        "warnings": [
+          "The integral is probably divergent, or slowly convergent."
+        ]
+      },
+      {
+        "a": -4.201961739038356,
+        "production": -3.4533608122565314,
+        "transformed": -3.4533608122562742,
+        "abs_change": 2.5712765250318625e-13,
+        "warnings": [
+          "The integral is probably divergent, or slowly convergent."
+        ]
+      }
+    ],
+    "I_washout_original": 2.8905148961633116e-17,
+    "I_washout_transformed": 2.8905148961633116e-17,
+    "abs_change_survival": 0.0
+  }
+}

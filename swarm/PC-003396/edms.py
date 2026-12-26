@@ -3,15 +3,15 @@
 Implements:
   1. Two-loop Barr-Zee electron EDM (gamma- and Z-mediated, top loop) from
      neutral scalar mixing R_ij, following Brod, Haisch, and Zupan
-     (arXiv:1310.1385, Eq. 151 & 218) and Aiko, Endo, Kanemura, and Mura
+     (arXiv:1310.1385, Sec. 2.1 for the photon contribution) and Aiko, Endo, Kanemura, and Mura
      (arXiv:2504.07705).
   2. Residual two-loop Barr-Zee eEDM from the UV-finite p^2 = m_h^2 part of the
      renormalized mixed self-energies Pi_hat_{12,13}^{lambda_7}(p^2) in the
-     aligned Higgs limit (arXiv:2504.07705, Eqs. 45-46).
-  3. One-loop top chromo-EDM d_tilde_t^(1) (arXiv:2504.07705, Eq. 41).
+     aligned Higgs limit (arXiv:2504.07705).
+  3. One-loop top chromo-EDM d_tilde_t^(1) (arXiv:2504.07705).
   4. Two-loop top (C)EDM induced by lambda_7 * rho_tt, RG-induced neutron and
      proton EDMs (d_n, d_p), and RG-induced electron EDM d_e^(2),top-EDM at
-     mu = v, m_t, m_Z (arXiv:2504.07705, Eqs. 38, 40, 47, 51, 52, 54, 55).
+     mu = v, m_t, m_Z (arXiv:2504.07705).
 
 The selected three-loop self-energy insertion is separate from these
 terms. No function here computes the complete three-loop electron EDM.
@@ -101,7 +101,7 @@ def compute_de_barr_zee(masses, R, rho_tt, mt=M_T, v=V_EW, mZ=M_Z, include_Z=Tru
 
 
 def b0_diff_equal(p2, mPhi2):
-    """Exact UV-finite B_0[p^2; m^2, m^2] - B_0[0; m^2, m^2] (2504.07705 Eq. 46)."""
+    """Exact UV-finite B_0[p^2; m^2, m^2] - B_0[0; m^2, m^2] (arXiv:2504.07705)."""
     def intg(x):
         return -np.log((p2 * x * (x - 1.0) + mPhi2) / mPhi2)
 
@@ -112,7 +112,7 @@ def compute_de_residual_p2(l3, l7, rho_tt, mPhi, mH1=125.18, mt=M_T, v=V_EW, mZ=
     """Residual Barr-Zee eEDM in exact p^2=0 alignment from Pi_hat_{12,13}(m_h^2).
 
     In CC-g2HDM+S_X, mu_3^2 = -l_{S12} v_S^2 / 2 cancels Pi_{12,13}(0) exactly.
-    At the Higgs pole p^2 = m_h^2, the finite remainder from arXiv:2504.07705 Eq. (45)
+    At the Higgs pole p^2 = m_h^2, the finite remainder from arXiv:2504.07705
     induces a tiny effective mixing delta_R_{01}, delta_R_{02} ~ Pi_hat(m_h^2)/(mPhi^2 - mh^2).
     """
     db0 = b0_diff_equal(mH1 ** 2, mPhi ** 2)
@@ -143,8 +143,8 @@ def compute_de_residual_p2(l3, l7, rho_tt, mPhi, mH1=125.18, mt=M_T, v=V_EW, mZ=
 
 def compute_de_3loop_bz(l3, l7, rho_tt, mPhi, mH1=125.18, mH2=None, mH3=None, l4=0.0, l5=0.0, mt=M_T, v=V_EW, mZ=M_Z):
     """A 3-loop Barr-Zee (gamma-mediated) eEDM term from inserting the UV-finite
-    renormalized mixed self-energy Pi_hat_{12,13}^{lambda_7}(-Q^2) (arXiv:2504.07705
-    Eq. 45, generalized to custodial splitting l4 = l5) inside the 2-loop top-loop
+    renormalized mixed self-energy Pi_hat_{12,13}^{lambda_7}(-Q^2) (arXiv:2504.07705,
+    generalized to custodial splitting l4 = l5) inside the 2-loop top-loop
     Barr-Zee diagram.
 
     In the Euclidean loop momentum representation,
@@ -262,7 +262,7 @@ def B0_diff(p2, ma2, mb2, q2, mc2, md2):
 
 
 def compute_top_cedm_1loop(masses, R, rho_tt, mt=M_T, v=V_EW):
-    """One-loop top chromo-EDM in GeV^-1 (arXiv:2504.07705 Eq. 41)."""
+    """One-loop top chromo-EDM in GeV^-1 (arXiv:2504.07705)."""
     yt = np.sqrt(2.0) * mt / v
     s = 0.0
     for i in range(3):

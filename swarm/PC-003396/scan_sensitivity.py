@@ -21,12 +21,15 @@ TESTS = (
     ("original", 65, -30., 50., 320, 1e-4),
     ("tolerance", 65, -30., 50., 320, 1e-6),
     ("mesh", 65, -30., 50., 641, 1e-6),
+    ("ahead", 65, -30., 80., 881, 1e-6),
     ("domain", 65, -50., 80., 1041, 1e-6),
+    ("long", 65, -50., 140., 1521, 1e-6),
+    ("longer", 65, -50., 240., 2321, 1e-6),
     ("radial", 129, -50., 80., 1041, 1e-6),
 )
 
 
-def compare(row, speeds):
+def compare(row, speeds, checkpoint=None):
     t = row["Tn_GeV"]
     m, *_ = model.build_cc_g2hdm(row["l2"], row["l4"], row["l5"][0],
                                  row["l7"][0], complex(*row["rho"]))
@@ -52,6 +55,8 @@ def compare(row, speeds):
                                            rtol=1e-6, atol=1e-9)
             data["transport"][key] = {k: out[k] for k in ("ok", "nodes", "max_bc", "ratio_obs")}
         comparisons.append(data)
+        if checkpoint is not None:
+            checkpoint(data)
         print(f"{tag:12s}", *(f"{d['ratio_obs']:+.8f}" for d in data["transport"].values()),
               flush=True)
     return {"pass_id": row["pass_id"], "grid_id": row["grid_id"], "Tn_GeV": t,

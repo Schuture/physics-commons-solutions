@@ -137,11 +137,19 @@ def check_scan(scan, recompute=False):
         print(f"v = {int(tag)/100:.2f}   max |YB|/obs = {abs(r):.9f}   "
               f"signed {r:+.9f}   grid {winner['grid_id']}")
     close(scan["max_abs_YB_ov_obs"], maximum)
-    # The two examples from the review, rounded to three decimals.
+    # Magnitudes in the review are rounded to three decimals. In the
+    # unflipped convention both examples have negative signed yields.
     for gid, values in [(14, (0.257, 0.166, 0.116)), (37, (0.118,))]:
         r = next(x for x in rows if x["grid_id"] == gid)
         for tag, expected in zip(SPEEDS, values):
-            close(abs(r["YB_ov_obs_vw"+tag]), expected, absolute=0.0005)
+            close(r["YB_ov_obs_vw"+tag], -expected, absolute=0.0005)
+    for splitting in (0, -2):
+        candidates = (r for r in rows if r["l4"] == splitting)
+        _, gid, tag, ratio = max(
+            (abs(r["YB_ov_obs_vw"+v]), r["grid_id"], v, r["YB_ov_obs_vw"+v])
+            for r in candidates for v in SPEEDS)
+        print(f"lambda4 = lambda5 = {splitting}   largest magnitude at grid {gid}, "
+              f"v = {int(tag)/100:.2f}   signed {ratio:+.9f}")
     witness = [quartic_witness(r) for r in rows]
     require(max(witness) < 0, "Quartic diagnostic changed")
     max_virial = max(abs(r["virial_1d"] - 1) for r in rows)
@@ -176,7 +184,8 @@ def check_benchmarks(results, saved):
         close(rs, saved["reference"]["relative_shift"])
         close(sum(bs.shifts(mhp, rho*1j)), row["relative_shift"])
         close(sum(bs.shifts(mhp, 0)), 0.)
-        print(f"{key}   DeltaMs/SM = {row['DeltaMs_over_SM']:.8f}")
+        print(f"{key}   DeltaMs/SM = {row['DeltaMs_over_SM']:.8f}   "
+              f"shift {row['relative_shift']:+.4%}")
         if key == "reference":
             continue
         bm = results[key]
@@ -203,6 +212,27 @@ def check_benchmarks(results, saved):
         close(bm["step2_history"]["vw_used_for_perc"], bm["wall_and_transport"]["twz"]["vw"])
 
 
+def check_washout(results, tests):
+    for key in ("BM_A", "BM_B"):
+        test = tests[key]
+        wash = results[key]["washout"]
+        history = results[key]["step2_history"]
+        close(history["Tn_used_for_hydro_GeV"], history["Tn"], rel=0., absolute=0.003)
+        close(test["I_washout_original"], wash["I_washout"])
+        close(test["I_washout_transformed"], wash["I_washout"], rel=1e-6)
+        close(wash["survival_factor"], math.exp(-wash["I_washout"]))
+        close(test["abs_change_survival"], 0., absolute=1e-14)
+        lo, hi = test["argument_range"]
+        require(-(2*math.pi)**2 < lo <= hi < -4 and test["unique_direct_arguments"] > 0,
+                "Unsupported range for endpoint test")
+        require(0 <= test["max_abs_change_JB"] < 1e-8, "Large thermal quadrature change")
+        for d in test["flagged"]:
+            require(lo <= d["a"] <= hi and d["abs_change"] <= test["max_abs_change_JB"],
+                    "Inconsistent diagnostic for flagged thermal integral")
+            close(d["abs_change"], abs(d["production"] - d["transformed"]), absolute=1e-15)
+        print(f"{key}   largest change in JB = {test['max_abs_change_JB']:.3g}")
+
+
 def check_summary(summary, scan, mixing, main_data):
     require(summary["verdict"] == "partial result", "Incorrect claim level")
     close(summary["YB_obs"], OBS)
@@ -211,15 +241,24 @@ def check_summary(summary, scan, mixing, main_data):
               "max_abs_YB_ov_obs", "max_abs_YB_ov_obs_by_speed"):
         require(grid[k] == scan[k], f"Outdated scan summary in {k}")
     rows = scan["edm_grid_passing_higgs_jila_bfb"]
+    close(grid["Lw_Tn_range"][0], min(r["LwT"] for r in rows))
+    close(grid["Lw_Tn_range"][1], max(r["LwT"] for r in rows))
     subsets = grid["max_abs_YB_ov_obs_by_lambda4_eq_lambda5"]
     require({float(k) for k in subsets} == {r["l4"] for r in rows}, "Missing subset")
     for k, peak in subsets.items():
         close(peak, max(abs(r["YB_ov_obs_vw"+v]) for r in rows
                         if r["l4"] == float(k) for v in SPEEDS))
+    test = grid["transport_interval_check"]
+    for case in read("scan_sensitivity.json")["comparisons"]:
+        close(test["ratio_at_010_by_case"][case["change"]], case["transport"]["010"]["ratio_obs"])
     best = grid["maximizer"]
     row = rows[best["pass_id"]-1]
     require(row["grid_id"] == best["grid_id"] == 14, "Wrong maximizing point")
     close(best["abs_de_BZ_over_JILA"], row["de_ov_JILA"])
+    close((complex(*row["l5"]) * complex(*row["rho"])**2).imag, -0.25)
+    require(best["rho_tt_re_im"] == row["rho"] and best["lambda7"] == row["l7"][0]
+            and best["lambda2"] == row["l2"] and best["lambda4"] == best["lambda5"] == row["l4"],
+            "Incorrect maximizer parameters")
     close(best["LO_DeltaMs_relative_shift_without_filtering"],
           sum(bs.shifts(row["mHp_tree_GeV"], complex(*row["rho"]))))
     for key in ("BM_A", "BM_B"):
@@ -229,6 +268,51 @@ def check_summary(summary, scan, mixing, main_data):
             close(bm[k], mixing[key][k])
         for mode, rates in main_data[key]["wall_and_transport"].items():
             close(bm["illustrative_YB_final_over_obs"][mode], rates["YB_final_ov_obs_at_vp"])
+
+
+def check_sensitivity(scan, test):
+    """Check that the extra solves use the reported grid maximum at fixed Tn."""
+    require(test["speeds"] == scan["speeds"], "Wrong sensitivity speeds")
+    row = max(scan["edm_grid_passing_higgs_jila_bfb"],
+              key=lambda r: max(abs(r["YB_ov_obs_vw"+k]) for k in SPEEDS))
+    require(all(test[k] == row[k] for k in ("grid_id", "pass_id")),
+            "Sensitivity test at the wrong point")
+    close(test["Tn_GeV"], row["Tn_GeV"], rel=1e-7)
+    settings = [
+        ("original", 65, [-30, 50], 320, 1e-4),
+        ("tolerance", 65, [-30, 50], 320, 1e-6),
+        ("mesh", 65, [-30, 50], 641, 1e-6),
+        ("ahead", 65, [-30, 80], 881, 1e-6),
+        ("domain", 65, [-50, 80], 1041, 1e-6),
+        ("long", 65, [-50, 140], 1521, 1e-6),
+        ("longer", 65, [-50, 240], 2321, 1e-6),
+        ("radial", 129, [-50, 80], 1041, 1e-6),
+    ]
+    cases = test["comparisons"]
+    require(len(cases) == len(settings), "Missing sensitivity case")
+    for case, expected in zip(cases, settings):
+        require(tuple(case[k] for k in ("change", "nr", "zT", "nz", "tol")) == expected,
+                "Changed sensitivity settings")
+        if case["nr"] == 65:
+            close(case["LwT"], row["LwT"], rel=1e-6)
+            close(case["dtheta"], row["dth"], rel=1e-6)
+        for tag in SPEEDS:
+            out = case["transport"][tag]
+            require(out["ok"] and out["nodes"] >= case["nz"] and
+                    out["max_bc"] < 1e-8 and math.isfinite(out["ratio_obs"]),
+                    "Sensitivity solve failed")
+            if case["change"] == "original":
+                close(out["ratio_obs"], row["YB_ov_obs_vw"+tag], rel=1e-6, absolute=1e-9)
+    by_name = {c["change"]: c["transport"] for c in cases}
+    short = by_name["mesh"]["010"]["ratio_obs"]
+    long = by_name["longer"]["010"]["ratio_obs"]
+    require(short < 0 < long, "Revisit the reported interval sensitivity at v = 0.10")
+    print(f"v = 0.10, same spacing   [-30,50] {short:+.6f}   [-50,240] {long:+.6f}")
+    for base, end in (("mesh", "domain"), ("domain", "radial")):
+        delta = [by_name[end][k]["ratio_obs"] / by_name[base][k]["ratio_obs"] - 1
+                 for k in SPEEDS]
+        print(f"At the grid maximum, relative changes from {base} to {end}:",
+              ", ".join(f"{x:+.3%}" for x in delta))
 
 
 def table_csv(rows):
@@ -260,7 +344,9 @@ def main():
     rows = check_scan(scan, args.recompute_cuts)
     thermal, mixing = read("results_main.json"), read("bs_mixing.json")
     check_benchmarks(thermal, mixing)
+    check_washout(thermal, read("washout_check.json"))
     check_summary(read("result.json"), scan, mixing, thermal)
+    check_sensitivity(scan, read("scan_sensitivity.json"))
     contents = table_csv(rows)
     path = HERE / "scan.csv"
     if args.write_csv:

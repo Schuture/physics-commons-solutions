@@ -1,4 +1,4 @@
-"""Build the revised machine-readable claim from the two numerical archives.
+"""Build the revised machine-readable claim from the numerical archives.
 
 The text describes the particular scan in solution.md. Require the stated
 maximizer, phases and exclusion decisions before regenerating that text.
@@ -7,14 +7,16 @@ import json
 from pathlib import Path
 
 import bs_mixing
-from verify import SPEEDS, check_benchmarks, check_scan, quartic_witness, read, require
+from verify import (SPEEDS, check_benchmarks, check_scan, check_sensitivity,
+                    quartic_witness, read, require)
 
 HERE = Path(__file__).resolve().parent
 
 
-def make_result(scan, main, mixing):
+def make_result(scan, main, mixing, tests):
     rows = check_scan(scan)
     check_benchmarks(main, mixing)
+    check_sensitivity(scan, tests)
     peaks = scan["max_abs_YB_ov_obs_by_speed"]
     peak = max(peaks.values(), key=lambda p: p["abs_ratio"])
     winner = rows[peak["pass_id"] - 1]
@@ -31,7 +33,7 @@ def make_result(scan, main, mixing):
         "criterion": "Compare positive LO top-only charged-Higgs shifts with the approximate boundary discussed in Fig. 5 of arXiv:2509.14708. No new confidence level.",
         "reference": {k: mixing["reference"][k]
                       for k in ("mHp_GeV", "abs_rho_tt", "relative_shift")},
-        "data": ["bs_mixing.json", "results_main.json"],
+        "data": ["bs_mixing.json", "results_main.json", "washout_check.json"],
     }
     for k in ("BM_A", "BM_B"):
         m, r = mixing[k], main[k]
@@ -52,11 +54,13 @@ def make_result(scan, main, mixing):
         "verdict": "partial result",
         "claim": (
             "Of 120 singlet-free conformal two-Higgs-doublet inputs, 23 pass the original "
-            "numerical screens. In 69 fixed-speed transport evaluations the maxima of "
+            "numerical screens. In 69 fixed-speed transport evaluations on the original "
+            "interval -30 <= z*Tn <= 50 the maxima of "
             f"|Y_B|/Y_B^obs are {a:.6f}, {b:.6f} and {c:.6f} at v_w = 0.10, 0.30 and 0.55. "
             "All three occur at lambda2 = 0.5, lambda4 = lambda5 = -1, lambda7 = 0, "
             "rho_tt = 0.5 exp(i pi/4) and have negative signed Y_B. These are production "
-            "estimates only. The sample of field directions does not establish boundedness. "
+            "estimates only. Even the sign at v_w = 0.10 is sensitive to the transport interval. "
+            "The sample of field directions does not establish boundedness. "
             "In the gauged U(1)_X singlet extension BM-A and BM-B are excluded under the "
             "B_s mixing constraint of arXiv:2509.14708 Fig. 5. Their leading-order shifts "
             f"to Delta M_s are {sa:+.2%} and {sb:+.2%}, versus {sr:+.2%} at the approximate "
@@ -90,7 +94,14 @@ def make_result(scan, main, mixing):
                 "V4_max_among_survivors_on_direction": max(witnesses),
                 "interpretation": "Sample misses a negative direction. No conclusion on stability of the full loop-corrected potential.",
             },
-            "data": ["nogo_cc_g2hdm.json", "scan.csv"],
+            "transport_interval_check": {
+                "grid_id": tests["grid_id"],
+                "Tn_GeV": tests["Tn_GeV"],
+                "ratio_at_010_by_case": {c["change"]: c["transport"]["010"]["ratio_obs"]
+                                          for c in tests["comparisons"]},
+                "interpretation": "One-point sensitivity tests only. The extrema are for the original numerical settings. No interval-independent bound."
+            },
+            "data": ["nogo_cc_g2hdm.json", "scan.csv", "scan_sensitivity.json"],
         },
         "singlet_extended": extended,
         "closest_prior_result": (
@@ -109,7 +120,9 @@ def make_result(scan, main, mixing):
             "--recompute-cuts option recalculates the zero-temperature screen. "
             "run_nogo_cc_g2hdm.py reruns the 23 survivors at three speeds. bs_mixing.py "
             "evaluates both box contributions and checks the loop functions by quadrature. "
-            "run_all.py reproduces the two thermal illustrations."),
+            "run_all.py reproduces the two thermal illustrations. scan_sensitivity.py "
+            "varies the numerical settings at the maximizing input. washout_check.py "
+            "checks the direct thermal integrals during cooling."),
         "weakest_step": (
             "The scan uses approximate profiles and imposed velocities. The widths Lw*T "
             "are near two, so the WKB gradient expansion may be unreliable. The extended "
@@ -121,6 +134,7 @@ def make_result(scan, main, mixing):
 
 
 if __name__ == "__main__":
-    result = make_result(read("nogo_cc_g2hdm.json"), read("results_main.json"), read("bs_mixing.json"))
+    result = make_result(read("nogo_cc_g2hdm.json"), read("results_main.json"),
+                         read("bs_mixing.json"), read("scan_sensitivity.json"))
     (HERE / "result.json").write_text(json.dumps(result, indent=2, allow_nan=False) + "\n")
     print("Regenerated result.json")

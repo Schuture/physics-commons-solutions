@@ -4,7 +4,7 @@
 
 **Partial result.** We studied a finite grid of scale-invariant two-Higgs-doublet models and two examples with an additional dark scalar. **BM-A and BM-B are excluded by $B_s$ mixing** under the flavor constraint of [Nhi and Senaha, Fig. 5](https://arxiv.org/html/2509.14708v1#S3.F5). Neither the construction of an allowed model producing $Y_B^{\rm obs}=8.7\times10^{-11}$ nor a class-wide exclusion follows from these calculations.
 
-* **Without the singlet**, 23 of 120 inputs pass the original Higgs-coupling, sampled quartic-positivity and electron-EDM screens. Among the 69 signed production estimates in §3, the maximum values of $|Y_B|/Y_B^{\rm obs}$ at $v_w=0.10,0.30,0.55$ are **0.256741, 0.166046 and 0.116069**, respectively. All three come from the same point and have negative $Y_B$. The grid does not cover continuous parameters or determine physical wall speeds.
+* **Without the singlet**, 23 of 120 inputs pass the original Higgs-coupling, sampled quartic-positivity and electron-EDM screens. For the 69 signed production estimates in §3 using the original numerical settings, the maximum values of $|Y_B|/Y_B^{\rm obs}$ at $v_w=0.10,0.30,0.55$ are **0.256741, 0.166046 and 0.116069**, respectively. All three come from the same point and have negative $Y_B$. At $v_w=0.10$ even the sign at this point depends on where the transport boundary conditions are imposed (§3.4). These are extrema of the specified computation. The grid does not determine physical wall speeds or bound the asymmetry in a class of models.
 * **With the singlet**, the calculated charged-Higgs shifts in $\Delta M_s$ are **+8.68%** (BM-A) and **+8.41%** (BM-B), versus **+2.75%** at the approximate reference boundary (§5.2). The original thermal histories illustrate how the computed wall velocities, CP-violating transport and washout enter the prediction. The two friction prescriptions give $Y_B^{\rm fin}/Y_B^{\rm obs}=0.609$ and $0.868$ for BM-A, $0.277$ and $0.387$ for BM-B. Their spread is a sensitivity check. Neither example reaches the central target with our default sphaleron rate. At zero subtraction momentum the computed three-loop electron-EDM insertion alone exceeds the JILA limit for BM-A. For BM-B this one term is just below the limit. The full EDM remains undetermined (§5.3).
 
 ## 2. Model and conventions
@@ -112,9 +112,30 @@ The signed yields there are $(-2.23365,-1.44460,-1.00980)\times10^{-11}$. In inc
 
 At grid 14, $\mathrm{Im}(\lambda_5\rho_{tt}^2)=-0.25$, $\kappa_V^2=0.99984$, the sampled minimum is 0.002374 and $d_e^{\rm BZ}=-4.0733\times10^{-30}\ e\,\mathrm{cm}$. The point barely passes the EDM cut ($d=0.99350$). Changing only $\lambda_2$ to 1 gives $d=1.00223$ (grid 74), just outside the cut. For orientation, evaluating the §5.2 formula at grid 14 with $m_{H^\pm}=v\sqrt{\lambda_3/2}=398.42$ GeV gives a +7.49% shift, above the cited reference. This diagnostic leaves the original selection unchanged.
 
-The nine named comparisons in `ewbg_benchmarks` are kept separate. In particular, `BM_cust_m2p0_l7_0p02` has $\lambda_2=0.8$, $\lambda_7=0.02$ and lies outside this grid. Its value was previously mistaken for a grid extremum. All 23 transverse solves and 69 transport solves report success. The maximum $|K/(-3P)-1|$ for the 1D profiles is $1.26\times10^{-4}$, where $K$ and $P$ are the integrated gradient and potential terms of $S_3$. The largest absolute endpoint residual for the transport boundary conditions is $3.97\times10^{-23}$. These diagnostics test the respective numerical equations. The four rows with $L=\lambda_7=0$ give zero at all three speeds, as expected when the phase can be removed. The digits in the table facilitate reproduction.
+The nine named comparisons in `ewbg_benchmarks` are kept separate. In particular, `BM_cust_m2p0_l7_0p02` has $\lambda_2=0.8$, $\lambda_7=0.02$ and lies outside this grid. Its value was previously mistaken for a grid extremum.
 
-**Limit of the transport approximation.** For $h(r)=\sqrt{\sum_i\varphi_i^2}$ we estimate $L_w=h(0)/(2|h'(r_{1/2})|)$ at the grid point nearest $h(0)/2$. Across the 23 rows $L_wT_n$ ranges from 1.95 to 2.03 and is 1.98 at grid 14. The gradient expansion used for the semiclassical source assumes $L_wT\gg1$ [van de Vis, de Vries and Postma, Eq. (3.1)](https://arxiv.org/pdf/2508.09989#page=22). The profiles provide little scale separation. Numerical accuracy of the solver therefore gives no corresponding accuracy guarantee for the physical yield.
+All 23 transverse solves and 69 transport solves report success. As a check on the reuse of repeated gradients and transport coefficients in the revised code, we reran all 23 points with the original evaluator and `run_ewbg=True`. All 69 signed ratios agree exactly in the same numerical environment. The [report](report.md) includes the comparison procedure. The maximum $|K/(-3P)-1|$ for the 1D profiles is $1.26\times10^{-4}$, where $K$ and $P$ are the integrated gradient and potential terms of $S_3$. The largest absolute endpoint residual for the transport boundary conditions is $3.97\times10^{-23}$. The four rows with $L=\lambda_7=0$ give zero at all three speeds, as expected when the phase can be removed. The digits in the table facilitate reproduction.
+
+**Limit of the transport approximation.** For $h(r)=\sqrt{\sum_i\varphi_i^2}$ we estimate $L_w=h(0)/(2|h'(r_{1/2})|)$ at the grid point nearest $h(0)/2$. Across the 23 rows $L_wT_n$ ranges from 1.95 to 2.03 and is 1.98 at grid 14. The gradient expansion used for the semiclassical source assumes $L_wT\gg1$ [van de Vis, de Vries and Postma, Eq. (3.1)](https://arxiv.org/pdf/2508.09989#page=22). The profiles provide little scale separation. Even an accurate numerical solution of the transport equations can therefore have a large modeling error.
+
+### 3.4 Transport interval and resolution at grid 14
+
+The maxima above use the original interval and sampling. To test the largest estimate, [scan_sensitivity.py](scan_sensitivity.py) holds the parameters of grid 14 and its proxy $T_n=76.7341$ GeV fixed. The four dimensionless chemical potentials are set to zero at both ends. We vary the transport solver tolerance, the sampling of the wall in $zT_n$ and the endpoints. The last row varies the number of initial radial nodes $n_r$ used to obtain the transverse profile on the same interval as the fifth row. Here $n_z$ counts the initial transport nodes. Each of the last three columns gives signed $Y_B/Y_B^{\rm obs}$. [scan_sensitivity.json](scan_sensitivity.json) contains the solver diagnostics.
+
+| Test | $n_r$ | $zT_n$ interval | $n_z$ | Tolerance | 0.10 | 0.30 | 0.55 |
+|---|---:|:---:|---:|---:|---:|---:|---:|
+| Original | 65 | $[-30,50]$ | 320 | $10^{-4}$ | -0.256741 | -0.166046 | -0.116069 |
+| Tighter tolerance | 65 | $[-30,50]$ | 320 | $10^{-6}$ | -0.256741 | -0.166046 | -0.116069 |
+| Finer mesh | 65 | $[-30,50]$ | 641 | $10^{-6}$ | -0.255225 | -0.164745 | -0.115321 |
+| Extend symmetric side | 65 | $[-30,80]$ | 881 | $10^{-6}$ | -0.142875 | -0.135447 | -0.116333 |
+| Extend broken side | 65 | $[-50,80]$ | 1041 | $10^{-6}$ | -0.098313 | -0.126544 | -0.116056 |
+| Longer symmetric side | 65 | $[-50,140]$ | 1521 | $10^{-6}$ | +0.000525 | -0.125561 | -0.116625 |
+| Longest symmetric side | 65 | $[-50,240]$ | 2321 | $10^{-6}$ | +0.018326 | -0.129550 | -0.116671 |
+| Finer radial mesh | 129 | $[-50,80]$ | 1041 | $10^{-6}$ | -0.098083 | -0.126283 | -0.116210 |
+
+Tightening the tolerance alone leaves the ratios unchanged at the precision shown. Refining the initial transport mesh on the original interval changes the magnitudes by less than 0.8%. Starting with the finer mesh, we hold the spacing $\Delta(zT_n)=0.125$ fixed. Moving the symmetric-phase endpoint from 50 to 80 changes the $v_w=0.10$ ratio from −0.255225 to −0.142875. Moving the broken-phase endpoint from −30 to −50 then gives −0.098313. Together these changes reduce the magnitude by 61.5% at 0.10 and 23.2% at 0.30. At 0.55 it increases by 0.6%. On $[-50,80]$, refining the radial mesh from 65 to 129 initial nodes changes each magnitude by less than 0.24%.
+
+**At 0.10 even the sign is sensitive to the interval.** Extending the symmetric side to 240 gives +0.018326. A small boundary residual checks that the chemical potentials vanish at the chosen endpoints. It does not check that the transport tail is negligible there. We make no inference of convergence to the infinite-domain result. These tests are for one input and do not replace any of the original 69 estimates.
 
 ## 4. Extended model, first transition
 
@@ -164,7 +185,7 @@ The effective-potential counterterms use a Goldstone infrared regulator $m_{\rm 
 
 **BM-A and BM-B are excluded under the $\Delta M_{B_s}$ constraint used in the discussion of [Nhi and Senaha, Fig. 5](https://arxiv.org/html/2509.14708v1#S3.F5).** We keep the two thermal calculations as illustrations. They do not provide phenomenologically allowed examples.
 
-The charged interaction contains $H^+\bar t_R\rho_{tt}^{*}V_{tq}q_L$ for $q=s,b$ up to an overall sign. Each charged-Higgs propagator pairs $\rho_{tt}$ with its conjugate. With the other extra Yukawas set to zero and neglecting light-quark masses, the boxes multiply the SM left-handed operator $(\bar s_L\gamma_\mu b_L)^2$ with the same CKM factor $(V_{ts}^* V_{tb})^2$. Hence the phase $-\pi/2$ does not protect either point. Neither the singlet nor the dark gauge boson has a direct quark coupling to supply a competing box at this order. In particular, $\rho_{bb}=0$ does **not** switch off charged-Higgs flavor effects. The charged-Higgs penguin also has a term with two top Yukawa vertices [Iguro and Tobe, Eq. (C12)](https://arxiv.org/pdf/1708.06176#page=58). We withdraw the earlier assertion about $B\to X_s\gamma$ and do not apply a separate radiative-decay or direct-search fit here.
+The charged interaction contains $H^+\bar t_R\rho_{tt}^{*}V_{tq}q_L$ for $q=s,b$ up to an overall sign. Each charged-Higgs propagator pairs $\rho_{tt}$ with its conjugate. With the other extra Yukawas set to zero and neglecting light-quark masses, the boxes multiply the SM left-handed operator $(\bar s_L\gamma_\mu b_L)^2$ with the same CKM factor $(V_{ts}^* V_{tb})^2$. Hence the phase $-\pi/2$ does not protect either point. Neither the singlet nor the dark gauge boson has a direct quark coupling to supply a competing box at this order. In particular, $\rho_{bb}=0$ does **not** switch off charged-Higgs flavor effects. The charged-Higgs contribution to the radiative decay also contains a term proportional to $|\rho_{tt}|^2$, as can be seen in [Iguro and Tobe, Eq. (C12)](https://arxiv.org/pdf/1708.06176#page=58). We withdraw the earlier assertion about $B\to X_s\gamma$ and do not apply a separate radiative-decay or direct-search fit here.
 
 For $\Delta M_s\simeq 2|M_{12}^s|$, take the top-dominated leading-order (LO) ratio, treating short-distance running below the common matching scale as common to the three terms. CKM and hadronic factors then cancel. In the notation of [Modak and Oda, Eqs. (47)–(50)](https://arxiv.org/pdf/2007.08141#page=7), set $w=m_t^2/m_W^2$, $h=m_t^2/m_{H^\pm}^2$, $x=w/h$, $\xi=|\rho_{tt}|/y_t$, $y_t=\sqrt{2}m_t/v$. The functions used by [bs_mixing.py](bs_mixing.py) are
 $$
@@ -213,7 +234,7 @@ For BM-A the photon insertion alone is 2.20 times the electron-EDM limit. For BM
 
 ### 6.1 Thermal history
 
-[run_all.py](run_all.py) tabulates the action by shooting on the $\varphi_1$ axis and applies the criteria in §4. A first temperature table (16 trial temperatures) determines the nucleation temperature used for hydrodynamics. The calculation then repeats the history with 14 trial temperatures and the computed $tWZ$ speed held constant in the percolation integral. The second table gives the temperatures below. At $T_p$ we solve the coupled three-field boundary-value problem
+[run_all.py](run_all.py) tabulates the action by shooting on the $\varphi_1$ axis and applies the criteria in §4. A first temperature table (16 trial temperatures) determines the nucleation temperature used for hydrodynamics. The calculation then repeats the history with 14 trial temperatures and the computed $tWZ$ speed held constant in the percolation integral. The second table gives the temperatures below. The first and second estimates of $T_n$ are 98.1668 and 98.1682 GeV for BM-A, and 94.1940 and 94.1921 GeV for BM-B. The earlier value is recorded as `Tn_used_for_hydro_GeV` in each `step2_history`. At $T_p$ we solve the coupled three-field boundary-value problem
 $$
 \varphi_i''+\frac{2}{r}\varphi_i'=\partial_i V_{\rm eff},\quad
 \varphi_i'(0)=0,\quad\varphi_i(\infty)=0
@@ -292,7 +313,9 @@ The field `YB_ck20_at_vp` in the archive uses $q=10^{-6}$, $g_*=106.75$ before f
 
 ## 8. Numerical and modeling sensitivities
 
-The following tests use BM-A. Transport entries refer to the initial signed ratio. Domain, mesh and tolerance change together in the original transport comparison.
+**Thermal quadrature.** During the washout calculation SciPy warned about slow convergence in the negative-argument bosonic integral $J_B(a)$ below the spline range $a<-4$. We repeated the cooling calculation using [washout_check.py](washout_check.py). With $c=\sqrt{-a}$, the integrand below $x=c$ contains $\log|2\sin(\sqrt{c^2-x^2}/2)|$. We set $x=c\sin\theta$ below the endpoint and $E=\sqrt{x^2-c^2}$ above it. The Jacobians soften the logarithmic singularity. All tested $c$ are below $2\pi$, so no interior zero is crossed. Over 231 and 272 distinct direct evaluations for BM-A and BM-B, respectively, the largest absolute changes in $J_B$ are $4.38\times10^{-12}$ and $3.66\times10^{-11}$. Both washout exponents and survival factors agree at saved precision. [washout_check.json](washout_check.json) records the affected arguments.
+
+**BM-A sensitivity tests.** Transport entries refer to the initial signed ratio. Domain, mesh and tolerance change together in the original transport comparison.
 
 | Test | Outcome |
 |---|---|
@@ -335,6 +358,7 @@ python3 run_nogo_cc_g2hdm.py --point 6
 python3 run_nogo_cc_g2hdm.py
 python3 scan_sensitivity.py
 python3 run_all.py
+python3 washout_check.py
 python3 bs_mixing.py
 python3 summarize.py
 python3 verify.py --recompute-cuts --write-csv

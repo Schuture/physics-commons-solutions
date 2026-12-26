@@ -1,6 +1,6 @@
 {
   "verdict": "partial result",
-  "claim": "Of 120 singlet-free conformal two-Higgs-doublet inputs, 23 pass the original numerical screens. In 69 fixed-speed transport evaluations the maxima of |Y_B|/Y_B^obs are 0.256741, 0.166046 and 0.116069 at v_w = 0.10, 0.30 and 0.55. All three occur at lambda2 = 0.5, lambda4 = lambda5 = -1, lambda7 = 0, rho_tt = 0.5 exp(i pi/4) and have negative signed Y_B. These are production estimates only. The sample of field directions does not establish boundedness. In the gauged U(1)_X singlet extension BM-A and BM-B are excluded under the B_s mixing constraint of arXiv:2509.14708 Fig. 5. Their leading-order shifts to Delta M_s are +8.68% and +8.41%, versus +2.75% at the approximate reference boundary. We retain the thermal histories as excluded illustrations. Neither a viable example nor a class-wide exclusion is established.",
+  "claim": "Of 120 singlet-free conformal two-Higgs-doublet inputs, 23 pass the original numerical screens. In 69 fixed-speed transport evaluations on the original interval -30 <= z*Tn <= 50 the maxima of |Y_B|/Y_B^obs are 0.256741, 0.166046 and 0.116069 at v_w = 0.10, 0.30 and 0.55. All three occur at lambda2 = 0.5, lambda4 = lambda5 = -1, lambda7 = 0, rho_tt = 0.5 exp(i pi/4) and have negative signed Y_B. These are production estimates only. Even the sign at v_w = 0.10 is sensitive to the transport interval. The sample of field directions does not establish boundedness. In the gauged U(1)_X singlet extension BM-A and BM-B are excluded under the B_s mixing constraint of arXiv:2509.14708 Fig. 5. Their leading-order shifts to Delta M_s are +8.68% and +8.41%, versus +2.75% at the approximate reference boundary. We retain the thermal histories as excluded illustrations. Neither a viable example nor a class-wide exclusion is established.",
   "still_open": "An allowed classically conformal model producing the observed final asymmetry with a completed transition, computed wall speed, CP-violating transport and post-reheating survival in one history, or an exclusion for a stated class.",
   "YB_obs": 8.7e-11,
   "singlet_free": {
@@ -9,6 +9,10 @@
     "n_transport_passing": 69,
     "selection": "kappa_V^2 >= 0.90, positive sampled doublet quartic and lambda2 > 0, |de_BZ| < 4.1e-30 e cm. No mixing cut.",
     "method": "1D S3/T about 140, transverse fields on fixed 1D profile, two-moment WKB at prescribed velocities. No percolation, dynamical velocity, washout or entropy dilution here.",
+    "Lw_Tn_range": [
+      1.949662692922471,
+      2.031578968417271
+    ],
     "max_abs_YB_ov_obs": 0.2567408743629329,
     "max_abs_YB_ov_obs_by_speed": {
       "010": {
@@ -64,9 +68,25 @@
       "V4_max_among_survivors_on_direction": -1.7868617682516808e-05,
       "interpretation": "Sample misses a negative direction. No conclusion on stability of the full loop-corrected potential."
     },
+    "transport_interval_check": {
+      "grid_id": 14,
+      "Tn_GeV": 76.73407848358154,
+      "ratio_at_010_by_case": {
+        "original": -0.2567408743629329,
+        "tolerance": -0.2567408743629329,
+        "mesh": -0.2552251861544839,
+        "ahead": -0.14287510178678076,
+        "domain": -0.0983131713374509,
+        "long": 0.0005245352546933607,
+        "longer": 0.018326126882164746,
+        "radial": -0.09808334609076372
+      },
+      "interpretation": "One-point sensitivity tests only. The extrema are for the original numerical settings. No interval-independent bound."
+    },
     "data": [
       "nogo_cc_g2hdm.json",
-      "scan.csv"
+      "scan.csv",
+      "scan_sensitivity.json"
     ]
   },
   "singlet_extended": {
@@ -78,7 +98,8 @@
     },
     "data": [
       "bs_mixing.json",
-      "results_main.json"
+      "results_main.json",
+      "washout_check.json"
     ],
     "BM_A": {
       "status": "excluded by the cited B_s mixing comparison",
@@ -127,6 +148,6 @@
     "https://arxiv.org/abs/2411.18639",
     "https://arxiv.org/abs/2212.11841"
   ],
-  "verification": "verify.py reconstructs selection and extrema from saved data. The --recompute-cuts option recalculates the zero-temperature screen. run_nogo_cc_g2hdm.py reruns the 23 survivors at three speeds. bs_mixing.py evaluates both box contributions and checks the loop functions by quadrature. run_all.py reproduces the two thermal illustrations.",
-  "weakest_step": "The scan uses approximate profiles and imposed velocities. The extended examples use a 1D action table and a coupled profile at percolation, with approximate friction and two-moment transport. The three-loop electron EDM is incomplete. A full fit would require controlled flavor inputs and matching corrections beyond the LO comparison."
+  "verification": "verify.py reconstructs selection and extrema from saved data. The --recompute-cuts option recalculates the zero-temperature screen. run_nogo_cc_g2hdm.py reruns the 23 survivors at three speeds. bs_mixing.py evaluates both box contributions and checks the loop functions by quadrature. run_all.py reproduces the two thermal illustrations. scan_sensitivity.py varies the numerical settings at the maximizing input. washout_check.py checks the direct thermal integrals during cooling.",
+  "weakest_step": "The scan uses approximate profiles and imposed velocities. The widths Lw*T are near two, so the WKB gradient expansion may be unreliable. The extended examples use a 1D action table and a coupled profile at percolation, with approximate friction and two-moment transport. The three-loop electron EDM is incomplete. A full fit would require controlled flavor inputs and matching corrections beyond the LO comparison."
 }

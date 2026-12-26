@@ -12,7 +12,7 @@ Strictly scale-invariant (zero tree-level mass parameters):
 
 Top-philic Yukawa structure in the Higgs basis:
   Y_1^u = diag(0, 0, y_t),   Y_2^u = diag(0, 0, rho_tt) (complex),
-  all other rho^f = 0 (RG-stable for Barr-Zee eEDM since beta_{rho_ee} ~ rho_tt^*).
+  all other rho^f = 0 at the input scale.
 
 Two-step radiative symmetry breaking:
   Step 1: U(1)_X Coleman-Weinberg breaking (0,0,0,0) -> (0,0,0,v_S) at T_{n,1} >> T_{c,2}.
@@ -28,7 +28,7 @@ from scipy.interpolate import CubicSpline
 from scipy.optimize import minimize, minimize_scalar, root_scalar
 
 # ==============================================================================
-# Machine-accurate thermal integrals J_B(a), J_F(a)
+# Thermal integrals J_B(a), J_F(a) by quadrature and spline interpolation
 # ==============================================================================
 def _J_exact(a, fermion=False):
     sgn = 1.0 if fermion else -1.0

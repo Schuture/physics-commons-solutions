@@ -31,12 +31,12 @@ def draw(scan, mixing):
         ax.grid(axis="y", color="#dee6ec", lw=.8)
         ax.tick_params(length=0, pad=6)
     a.set_title("Singlet-free scan", loc="left", pad=47, weight="bold", fontsize=14)
-    a.set_ylim(-.29, .038)
+    a.set_ylim(-.315, .038)
     a.set_xlim(.3, len(rows)+.7)
     a.axhline(0, color=MUTED, lw=.9)
     a.axvline(12.5, color="#bfcbd5", lw=1, ls="--")
     for x, l2 in ((6.5, "0.5"), (18, "1.0")):
-        a.text(x, -.276, r"$\lambda_2 = $" + l2, ha="center", color=MUTED)
+        a.text(x, -.294, r"$\lambda_2 = $" + l2, ha="center", color=MUTED)
     for (key, v), dx, marker, color in zip(scan["speeds"].items(), (-.22, 0, .22),
                                           ("o", "s", "^"), (BLUE, TEAL, RUST)):
         y = [r["YB_ov_obs_vw"+key] for r in rows]
@@ -56,8 +56,8 @@ def draw(scan, mixing):
     values = [mixing[key] for key in ("reference", "BM_A", "BM_B")]
     wh = [r["WH_fraction_of_SM"]*100 for r in values]
     hh = [r["HH_fraction_of_SM"]*100 for r in values]
-    b.bar(range(3), wh, width=.54, color=BLUE, label=r"$WH^\pm$")
-    b.bar(range(3), hh, width=.54, bottom=wh, color=RUST, label=r"$H^\pm H^\pm$")
+    b.bar(range(3), wh, width=.54, color=BLUE, label=r"$W^\pm H^\mp$")
+    b.bar(range(3), hh, width=.54, bottom=wh, color=RUST, label=r"$H^+H^-$")
     b.axhline(wh[0]+hh[0], color=INK, lw=1, ls="--")
     b.set_ylim(0, 10)
     b.yaxis.set_major_formatter(PercentFormatter(100, decimals=0))
@@ -68,9 +68,9 @@ def draw(scan, mixing):
                              zip(("Fig. 5 ref.", "BM-A", "BM-B"), values)])
     b.legend(loc="lower left", ncol=2, bbox_to_anchor=(-.02, 1.015), frameon=False,
              borderaxespad=0, handletextpad=.55)
-    fig.text(.078, .035, "Left   23 original screen passes, before dilution or post-transition washout.",
+    fig.text(.078, .035, r"All 23 passing inputs on $-30\leq zT_n\leq50$, before dilution and post-transition washout.",
              fontsize=9, color=MUTED)
-    fig.text(.642, .035, r"Right   $|\rho_{tt}|$ = 0.30 (ref.) and 0.50 (BM-A, BM-B).",
+    fig.text(.69, .035, r"$|\rho_{tt}|$ = 0.30 (ref.) and 0.50 (BM-A, BM-B).",
              fontsize=9, color=MUTED)
     fig.savefig(HERE/"fig_review.png", dpi=170)
     plt.close(fig)
