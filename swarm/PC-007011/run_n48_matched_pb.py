@@ -1,0 +1,136 @@
+#!/usr/bin/env python3
+"""
+Apples-to-apples N_g = 48^3 matched P and P+B comparison (k_ic = 0.145, kP_high = 0.14)
+to pair directly with our Lanczos SM-FLP N_g = 48^3 results (sm_flp_{shape}_kS*.json).
+Uses N_pm = 96^3, 10 steps, identical cosmology, bias model, priors, and seeds!
+"""
+import json
+import math
+import os
+import numpy as np
+
+from sim_fastpm import Cosmology, make_kgrid
+from field_model import ForwardModel2LPT
+from run_pb_analysis import (
+    build_pk_setup, build_bispectrum_setup, measure_summary, build_fastpm_tracer_k,
+)
+
+
+def eval_fisher(derivs, C, prior_std, idx, dm_arr=None):
+    Cs = C[np.ix_(idx, idx)]
+    sd = np.sqrt(np.maximum(np.diag(Cs), 1e-300))
+    R = Cs / np.outer(sd, sd)
+    Ri = np.linalg.inv(R)
+    Dw = derivs[:, idx] / sd[None, :]
+    H = Dw @ Ri @ Dw.T + np.diag(1.0 / (prior_std**2))
+    Hi = np.linalg.inv(H)
+    sig = math.sqrt(max(Hi[0, 0], 0.0))
+    if dm_arr is None:
+        return sig, None
+    b_arr = (Hi @ (Dw @ (Ri @ (dm_arr[:, idx] / sd).T)))[0]
+    return sig, b_arr
+
+
+def run_shape_n48(shape, out_dir="."):
+    cosmo = Cosmology()
+    N_g = 48; N_pm = 96; L = 1000.0; z = 0.5; k_ic = 0.145; nbar = 3e-4
+    P_eps_fid = 1.0 / nbar; dV = (L / N_g)**3
+    b1L, b2L, bK2L, b_nab = 1.0, 0.5, -0.3, 0.0
+    b3L_t, b_dK2L_t = 0.8, -0.5
+
+    if shape == "local":
+        df_step = 40.0
+        prior_std = np.array([100.0, 1e6, 3.0, 3.0, 5.0, 1e6])
+    else:
+        df_step = 200.0
+        prior_std = np.array([1000.0, 1e6, 3.0, 3.0, 5.0, 1e6])
+    steps = [df_step, 0.05, 0.08, 0.08, 0.25, 0.03]
+
+    k1, kr, _, _ = make_kgrid(N_g, L); dx = L / N_g
+    W = (np.sinc(k1*dx/(2*np.pi))**3)[:,None,None]*(np.sinc(k1*dx/(2*np.pi))**3)[None,:,None]*(np.sinc(kr*dx/(2*np.pi))**3)[None,None,:]
+    deconv_g = np.where(W > 0.1, 1.0 / W, 0.0)
+
+    k_edges_P = np.array([0.005, 0.012, 0.020, 0.030, 0.042, 0.056, 0.072, 0.090, 0.105, 0.120, 0.140])
+    k_edges_B = np.array([0.005, 0.020, 0.040, 0.060, 0.080, 0.100, 0.120, 0.140])
+    k_edges_OC = np.array([0.005, 0.050, 0.100, 0.140])
+    pk_setup = build_pk_setup(N_g, L, k_edges_P, k_edges_OC)
+    b_setup = build_bispectrum_setup(N_g, L, k_edges_B)
+    nP = len(k_edges_P) - 1; nB = len(b_setup["tris"])
+    n_tot = nP + nB + 2 * (len(k_edges_OC) - 1)
+    fm = ForwardModel2LPT(N_g, L, cosmo, z=z, shape=shape, k_ic=k_ic)
+
+    def ev(dk):
+        p, b, oc = measure_summary(dk, N_g, L, pk_setup, b_setup, oc_k_cut=0.14)
+        return np.concatenate([p, b, oc])
+
+    derivs = np.zeros((6, n_tot))
+    for s in range(20):
+        x = np.random.default_rng(1000 + s).standard_normal((N_g, N_g, N_g))
+        o0 = fm.forward_operators(x, 0.0)
+        derivs[0] += (ev(fm.combine_delta_and_coeffs(fm.forward_operators(x, df_step), df_step, b1L, b2L, bK2L, b_nab))
+                      - ev(fm.combine_delta_and_coeffs(fm.forward_operators(x, -df_step), -df_step, b1L, b2L, bK2L, b_nab))) / (2*df_step)
+        for ip in range(1, 5):
+            pp = [b1L, b2L, bK2L, b_nab]; pm = [b1L, b2L, bK2L, b_nab]
+            pp[ip-1] += steps[ip]; pm[ip-1] -= steps[ip]
+            derivs[ip] += (ev(fm.combine_delta_and_coeffs(o0, 0.0, *pp)) - ev(fm.combine_delta_and_coeffs(o0, 0.0, *pm))) / (2*steps[ip])
+    derivs /= 20.0; derivs[5, :nP] = P_eps_fid
+
+    n_cov = 400
+    Vc = np.zeros((n_cov, n_tot))
+    for s in range(n_cov):
+        x = np.random.default_rng(20000 + s).standard_normal((N_g, N_g, N_g))
+        en = np.fft.rfftn(np.random.default_rng(30000 + s).normal(0.0, math.sqrt(P_eps_fid/dV), (N_g, N_g, N_g))); en[0,0,0] = 0.0
+        Vc[s] = ev(fm.combine_delta_and_coeffs(fm.forward_operators(x, 0.0), 0.0, b1L, b2L, bK2L, b_nab) + en)
+    C_emp = np.cov(Vc, rowvar=False); mu_m = np.mean(Vc, axis=0)
+
+    n_mock = 16
+    diffs = {mt: np.zeros((n_mock, n_tot)) for mt in ["null", "grav", "gb3", "gb3_poiss"]}
+    for s in range(n_mock):
+        xw = np.random.default_rng(50000 + s).standard_normal((N_g, N_g, N_g))
+        ek = np.fft.rfftn(np.random.default_rng(60000 + s).normal(0.0, math.sqrt(P_eps_fid/dV), (N_g, N_g, N_g))); ek[0,0,0] = 0.0
+        vc = ev(fm.combine_delta_and_coeffs(fm.forward_operators(xw, 0.0), 0.0, b1L, b2L, bK2L, b_nab) + ek)
+        x0 = np.random.default_rng(70000 + s).standard_normal((N_g, N_g, N_g))
+        e0 = np.fft.rfftn(np.random.default_rng(80000 + s).normal(0.0, math.sqrt(P_eps_fid/dV), (N_g, N_g, N_g))); e0[0,0,0] = 0.0
+        diffs["null"][s] = ev(fm.combine_delta_and_coeffs(fm.forward_operators(x0, 0.0), 0.0, b1L, b2L, bK2L, b_nab) + e0) - mu_m
+        dg = build_fastpm_tracer_k(xw, cosmo, N_pm, N_g, L, z, shape, 0.0, k_ic, b1L, b2L, bK2L, b_nab, 0.0, 0.0, n_steps=10, use_fastpm=True, noise_mode="none", nbar=nbar, deconv_g=deconv_g) + ek
+        diffs["grav"][s] = ev(dg) - vc
+        dbc = build_fastpm_tracer_k(xw, cosmo, N_pm, N_g, L, z, shape, 0.0, k_ic, b1L, b2L, bK2L, b_nab, b3L_t, b_dK2L_t, n_steps=10, use_fastpm=True, noise_mode="none", nbar=nbar, deconv_g=deconv_g)
+        diffs["gb3"][s] = ev(dbc + ek) - vc
+        dg_x = np.fft.irfftn(dbc, s=(N_g, N_g, N_g), axes=(0, 1, 2))
+        lam = np.maximum(1.0 + dg_x, 0.0) * (nbar * dV)
+        vp = np.zeros(n_tot)
+        for ip in range(2):
+            c = np.random.default_rng(90000 + s*10 + ip).poisson(lam)
+            dp = np.fft.rfftn(c / np.mean(c) - 1.0); dp[0,0,0] = 0.0
+            vp += ev(dp) / 2.0
+        diffs["gb3_poiss"][s] = vp - vc
+
+    kP_c = pk_setup["k_centers"]; kB_c = b_setup["k_centers"]; tris = b_setup["tris"]
+    out = {"shape": shape, "N_g": N_g, "N_pm": N_pm, "L": L, "z": z, "nbar": nbar,
+           "n_cov": n_cov, "n_mock": n_mock, "results": {}}
+    print(f"\n=== N=48 Matched P / P+B [{shape}] ===")
+    for kF in [0.06, 0.08, 0.10, 0.12, 0.14]:
+        idx_P = np.array([b for b in range(nP) if kP_c[b] <= kF + 1e-6])
+        idx_PB = np.array(list(idx_P) + [nP + ti for ti, (i, j, l) in enumerate(tris) if kB_c[l] <= kF + 1e-6])
+        idx_As = np.array(list(range(nP)) + [nP + ti for ti, (i, j, l) in enumerate(tris) if kB_c[l] <= kF + 1e-6])
+        rec = {}
+        for mname, idx in [("P_only", idx_P), ("PB_eq", idx_PB), ("PB_014", idx_As)]:
+            hf = (n_cov - 1.0) / (n_cov - len(idx) - 2.0)
+            sig, _ = eval_fisher(derivs, C_emp * hf, prior_std, idx)
+            rm = {"sig": sig, "n_bins": int(len(idx))}
+            for mt in ["null", "grav", "gb3", "gb3_poiss"]:
+                _, ba = eval_fisher(derivs, C_emp * hf, prior_std, idx, diffs[mt])
+                bm = float(np.mean(ba)); bse = float(np.std(ba, ddof=1) / math.sqrt(n_mock))
+                rm[mt] = {"bias": bm, "bias_se": bse, "b_over_s": bm / sig, "b_over_s_se": bse / sig}
+            rec[mname] = rm
+        out["results"][f"{kF:.2f}"] = rec
+        rb, ra = rec["PB_eq"], rec["PB_014"]
+        print(f"  kF={kF:.2f}: PB_eq sig={rb['sig']:.1f} (gb3={rb['gb3']['b_over_s']:+.3f}, poiss={rb['gb3_poiss']['b_over_s']:+.3f}) | "
+              f"P(0.14)+B sig={ra['sig']:.1f} (gb3={ra['gb3']['b_over_s']:+.3f}, poiss={ra['gb3_poiss']['b_over_s']:+.3f})")
+    with open(os.path.join(out_dir, f"n48_pb_matched_{shape}.json"), "w") as f:
+        json.dump(out, f, indent=2)
+
+
+if __name__ == "__main__":
+    for sh in ["local", "equilateral"]:
+        run_shape_n48(sh)
