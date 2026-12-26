@@ -12,7 +12,7 @@
 #include <string>
 #include <vector>
 
-// Fast deterministic RNG (xoshiro256++ seeded via SplitMix64)
+// Fast deterministic RNG (xoshiro256** seeded via SplitMix64)
 struct RNG {
     uint64_t s[4];
     static uint64_t splitmix64(uint64_t &x) {
@@ -52,6 +52,10 @@ struct FastPoisson {
     bool use_table;
     std::vector<double> cdf;
     std::vector<uint64_t> cdf_u64;
+    // The high 12 bits index a lower bound for the same integer inverse CDF.
+    // This removes unpredictable branches without changing the variates.
+    static constexpr int BITS = 12;
+    uint8_t lower[1U << BITS] = {};
     std::poisson_distribution<int> fallback;
     std::mt19937_64 mt;
 
@@ -73,21 +77,57 @@ struct FastPoisson {
                 cdf_u64.push_back(c >= 1.0 ? UINT64_MAX : static_cast<uint64_t>(scaled));
             }
             cdf_u64.back() = UINT64_MAX;
+            int j = 0;
+            for (unsigned b = 0; b < (1U << BITS); ++b) {
+                uint64_t lo = static_cast<uint64_t>(b) << (64 - BITS);
+                while (lo > cdf_u64[j]) ++j;
+                lower[b] = static_cast<uint8_t>(j);
+            }
         }
+    }
+    inline int table_sample(RNG &rng) const {
+        uint64_t u = rng.next_u64();
+        int k = lower[u >> (64 - BITS)];
+        while (u > cdf_u64[k]) ++k;
+        return k;
     }
     inline int sample(RNG &rng) {
         if (lambda <= 0.0) return 0;
-        if (use_table) {
-            uint64_t u = rng.next_u64();
-            if (u <= cdf_u64[0]) return 0;
-            int k = 1;
-            while (u > cdf_u64[k]) ++k;
-            return k;
-        } else {
-            return fallback(mt);
-        }
+        return use_table ? table_sample(rng) : fallback(mt);
     }
 };
+
+// Take one time step in neuron order. Keep a local copy of the RNG state
+// in the loop, returning it before jitter is drawn. The two explicit FMAs
+// match the original -O3 -march=native build on x86 with FMA support.
+template<bool Table>
+static int update_cells(int N, double *v, int *ref_left, int16_t *re_cur,
+                        int16_t *ri_cur, int *fired, FastPoisson &drive,
+                        RNG &rng, double decay, double J, double gJ,
+                        double theta, double vr, int refractory) {
+    RNG stream = rng;
+    int count = 0;
+    for (int i = 0; i < N; ++i) {
+        const int ne = re_cur[i], ni = ri_cur[i];
+        re_cur[i] = ri_cur[i] = 0;
+        if (ref_left[i] > 0) {
+            --ref_left[i];
+            continue;
+        }
+        const int next = Table ? drive.table_sample(stream) : drive.sample(stream);
+        double vi = std::fma(decay, v[i], J * (ne + next));
+        vi = std::fma(-gJ, static_cast<double>(ni), vi);
+        if (vi >= theta) {
+            v[i] = vr;
+            ref_left[i] = refractory;
+            fired[count++] = i;
+        } else {
+            v[i] = vi;
+        }
+    }
+    rng = stream;
+    return count;
+}
 
 struct Params {
     int N = 5000;
@@ -110,6 +150,7 @@ struct Params {
     int jitter = 1;         // add Uniform(0, dt) to recorded spike times
     int save_spikes = 0;
     int save_pop = 0;
+    int save_cells = 0;   // output per-recorded-cell ISI moments
     int scale_J_sqrtC = 0;  // optional: if 1, scale J = J_arg * sqrt(C_ref / CE)
     int C_ref = 80;
     double perturb_t = -1.0;   // relative to start of recording (ms); if >=0 apply step
@@ -127,7 +168,7 @@ static void print_usage(const char *prog) {
               << "  --N INT --eps DOUBLE --CE INT --g DOUBLE --eta DOUBLE\n"
               << "  --J DOUBLE --D DOUBLE --tau DOUBLE --tau_rp DOUBLE --theta DOUBLE --vr DOUBLE\n"
               << "  --dt DOUBLE --T_warm DOUBLE --T_rec DOUBLE --frac DOUBLE --seed UINT64\n"
-              << "  --dt_pop DOUBLE --jitter 0|1 --save_spikes 0|1 --save_pop 0|1\n"
+              << "  --dt_pop DOUBLE --jitter 0|1 --save_spikes 0|1 --save_pop 0|1 --save_cells 0|1\n"
               << "  --scale_J_sqrtC 0|1 --C_ref INT --out_prefix STR\n"
               << "  --perturb_t DOUBLE --perturb_dur DOUBLE --perturb_deta DOUBLE\n"
               << "  --only_E_rec 0|1 --dt_bin_override DOUBLE\n";
@@ -161,6 +202,7 @@ static Params parse_args(int argc, char **argv) {
         else if (a == "--jitter") p.jitter = std::atoi(need());
         else if (a == "--save_spikes") p.save_spikes = std::atoi(need());
         else if (a == "--save_pop") p.save_pop = std::atoi(need());
+        else if (a == "--save_cells") p.save_cells = std::atoi(need());
         else if (a == "--scale_J_sqrtC") p.scale_J_sqrtC = std::atoi(need());
         else if (a == "--C_ref") p.C_ref = std::atoi(need());
         else if (a == "--perturb_t") p.perturb_t = std::atof(need());
@@ -288,14 +330,14 @@ int main(int argc, char **argv) {
     std::vector<int> ref_left(N, 0);
     std::vector<int16_t> ring_e(static_cast<size_t>(ring_len) * static_cast<size_t>(N), 0);
     std::vector<int16_t> ring_i(static_cast<size_t>(ring_len) * static_cast<size_t>(N), 0);
-    std::vector<int> fired;
-    fired.reserve(N);
+    std::vector<int> fired(N);
 
     // Online statistics (recording period only)
     int64_t spikes_E = 0, spikes_I = 0, spikes_rec = 0;
     int64_t spikes_rec_h1 = 0, spikes_rec_h2 = 0;
     int64_t spikes_all_h1 = 0, spikes_all_h2 = 0;
     std::vector<double> last_spike(N, -1.0);
+    std::vector<double> moments(p.save_cells ? 3*N : 0, 0.0);
     double sum_isi_E = 0.0, sum_isi2_E = 0.0; int64_t cnt_isi_E = 0;
     double sum_isi_I = 0.0, sum_isi2_I = 0.0; int64_t cnt_isi_I = 0;
     double sum_isi_rec = 0.0, sum_isi2_rec = 0.0; int64_t cnt_isi_rec = 0;
@@ -338,30 +380,15 @@ int main(int argc, char **argv) {
         const bool in_pert = (pert_start >= 0 && step >= pert_start && step < pert_end);
         const double t_rec = static_cast<double>(step - warm_steps) * p.dt;
 
-        fired.clear();
-        for (int i = 0; i < N; ++i) {
-            const int32_t ne = static_cast<int32_t>(re_cur[i]);
-            const int32_t ni = static_cast<int32_t>(ri_cur[i]);
-            re_cur[i] = 0;
-            ri_cur[i] = 0;
-
-            if (ref_left[i] > 0) {
-                --ref_left[i];
-                continue;
-            }
-            const int next = in_pert ? pois_pert.sample(rng_sim) : pois.sample(rng_sim);
-            double vi = decay * v[i] + J_eff * static_cast<double>(ne + next) - gJ_eff * static_cast<double>(ni);
-            if (vi >= p.theta) {
-                v[i] = p.vr;
-                ref_left[i] = std::max(0, rp_steps - 1);
-                fired.push_back(i);
-            } else {
-                v[i] = vi;
-            }
-        }
+        auto &drive = in_pert ? pois_pert : pois;
+        auto update = drive.use_table && drive.lambda > 0.0 ? update_cells<true> : update_cells<false>;
+        const int n_fired = update(N, v.data(), ref_left.data(), re_cur, ri_cur,
+                                   fired.data(), drive, rng_sim, decay, J_eff,
+                                   gJ_eff, p.theta, p.vr, std::max(0, rp_steps - 1));
 
         // Propagate spikes
-        for (int src : fired) {
+        for (int h = 0; h < n_fired; ++h) {
+            const int src = fired[h];
             const uint64_t b = out_off[src];
             const uint64_t e = out_off[src + 1];
             if (src < NE) {
@@ -374,12 +401,13 @@ int main(int argc, char **argv) {
         if (in_rec) {
             const int64_t rstep = step - warm_steps;
             const int64_t pbin = rstep / pop_stride;
-            if (pbin < n_pop_bins) pop_all[pbin] += static_cast<uint32_t>(fired.size());
-            ms_all_acc += static_cast<int64_t>(fired.size());
-            if (in_h1) spikes_all_h1 += static_cast<int64_t>(fired.size());
-            else spikes_all_h2 += static_cast<int64_t>(fired.size());
+            if (pbin < n_pop_bins) pop_all[pbin] += static_cast<uint32_t>(n_fired);
+            ms_all_acc += static_cast<int64_t>(n_fired);
+            if (in_h1) spikes_all_h1 += static_cast<int64_t>(n_fired);
+            else spikes_all_h2 += static_cast<int64_t>(n_fired);
 
-            for (int i : fired) {
+            for (int h = 0; h < n_fired; ++h) {
+                const int i = fired[h];
                 double tspk = t_rec + (p.jitter ? rng_sim.next_double() * p.dt : 0.0);
                 if (i < NE) {
                     spikes_E++;
@@ -407,6 +435,11 @@ int main(int argc, char **argv) {
                     rec_times.push_back(tspk);
                     if (last_spike[i] >= 0.0) {
                         double isi = tspk - last_spike[i];
+                        if (p.save_cells) {
+                            moments[3*i] += 1;
+                            moments[3*i+1] += isi;
+                            moments[3*i+2] += isi * isi;
+                        }
                         sum_isi_rec += isi;
                         sum_isi2_rec += isi * isi;
                         cnt_isi_rec++;
@@ -554,6 +587,15 @@ int main(int argc, char **argv) {
         if (!pop_all.empty()) fpa.write(reinterpret_cast<const char*>(pop_all.data()), pop_all.size() * sizeof(uint32_t));
         std::ofstream fpr(p.out_prefix + "_pop_rec.bin", std::ios::binary);
         if (!pop_rec.empty()) fpr.write(reinterpret_cast<const char*>(pop_rec.data()), pop_rec.size() * sizeof(uint32_t));
+    }
+
+    if (p.save_cells) {
+        std::ofstream fcell(p.out_prefix + "_cells.bin", std::ios::binary);
+        for (int i = 0; i < N; ++i) {
+            if (is_rec[i]) {
+                fcell.write(reinterpret_cast<const char*>(moments.data()+3*i), 3*sizeof(double));
+            }
+        }
     }
 
     // Write JSON summary

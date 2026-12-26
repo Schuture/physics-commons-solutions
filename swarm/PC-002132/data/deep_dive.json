@@ -4162,7 +4162,7 @@
     "pl_ll": -8498.609101603992,
     "tpl_alpha": 2.0241008452012323,
     "tpl_lam": 8.31529089941307e-07,
-    "tpl_xc": Infinity,
+    "tpl_xc": null,
     "tpl_at_bound": true,
     "tpl_ks": 0.009540200538232846,
     "tpl_ll": -8498.609779529814,
@@ -4191,7 +4191,7 @@
     "pl_ll": -5297.956139439613,
     "tpl_alpha": 2.3077712238575514,
     "tpl_lam": 8.315450606631352e-07,
-    "tpl_xc": Infinity,
+    "tpl_xc": null,
     "tpl_at_bound": true,
     "tpl_ks": 0.008002413897277738,
     "tpl_ll": -5297.956279816586,
@@ -6169,7 +6169,7 @@
     "pl_ll": -4272.4129692194965,
     "tpl_alpha": 2.2389106529543445,
     "tpl_lam": 8.315355838585226e-07,
-    "tpl_xc": Infinity,
+    "tpl_xc": null,
     "tpl_at_bound": true,
     "tpl_ks": 0.009079098168122579,
     "tpl_ll": -4272.413220053113,
@@ -7861,7 +7861,7 @@
      "q95": 17.0,
      "q99": 198.5600000000013,
      "q999": 601.7260000000006,
-     "q9999": NaN,
+     "q9999": null,
      "max": 684.0,
      "mean": 8.26980079681275
     },
@@ -7883,7 +7883,7 @@
      "pl_ll": -11632.6211246584,
      "tpl_alpha": 1.8851246824229446,
      "tpl_lam": 8.315342436767065e-07,
-     "tpl_xc": Infinity,
+     "tpl_xc": null,
      "tpl_at_bound": true,
      "tpl_ks": 0.012241929579393296,
      "tpl_ll": -11629.049856110074,
@@ -7912,7 +7912,7 @@
      "pl_ll": -7316.412105593752,
      "tpl_alpha": 1.9217187695458793,
      "tpl_lam": 8.31544782938367e-07,
-     "tpl_xc": Infinity,
+     "tpl_xc": null,
      "tpl_at_bound": true,
      "tpl_ks": 0.025020105237205048,
      "tpl_ll": -7314.182753143556,
@@ -8072,7 +8072,7 @@
      "q95": 8.0,
      "q99": 44.0,
      "q999": 118.45200000000114,
-     "q9999": NaN,
+     "q9999": null,
      "max": 134.0,
      "mean": 3.0565737051792827
     },
@@ -8695,7 +8695,7 @@
      "q95": 37.0,
      "q99": 50.99000000000001,
      "q999": 62.799000000000206,
-     "q9999": NaN,
+     "q9999": null,
      "max": 68.0,
      "mean": 8.45424292845258
     },
@@ -8802,7 +8802,7 @@
      "alpha_ks": 2.375149148883443,
      "xmax_strict": 2,
      "decades_strict": 0.0,
-     "alpha_strict": NaN
+     "alpha_strict": null
     },
     "win_x2_ks05": {
      "xmin": 2,
@@ -8817,10 +8817,10 @@
      "xmin": 3,
      "xmax_ks": 3,
      "decades_ks": 0.0,
-     "alpha_ks": NaN,
+     "alpha_ks": null,
      "xmax_strict": 3,
      "decades_strict": 0.0,
-     "alpha_strict": NaN
+     "alpha_strict": null
     },
     "local_slope": {
      "centers": [
@@ -8901,7 +8901,7 @@
      "q95": 7.0,
      "q99": 9.0,
      "q999": 10.0,
-     "q9999": NaN,
+     "q9999": null,
      "max": 10.0,
      "mean": 2.4792013311148087
     },
@@ -9005,10 +9005,10 @@
      "xmin": 2,
      "xmax_ks": 2,
      "decades_ks": 0.0,
-     "alpha_ks": NaN,
+     "alpha_ks": null,
      "xmax_strict": 2,
      "decades_strict": 0.0,
-     "alpha_strict": NaN
+     "alpha_strict": null
     },
     "win_x2_ks05": {
      "xmin": 2,
@@ -9023,10 +9023,10 @@
      "xmin": 3,
      "xmax_ks": 3,
      "decades_ks": 0.0,
-     "alpha_ks": NaN,
+     "alpha_ks": null,
      "xmax_strict": 3,
      "decades_strict": 0.0,
-     "alpha_strict": NaN
+     "alpha_strict": null
     },
     "local_slope": {
      "centers": [
@@ -9087,19 +9087,19 @@
     "ks_T": 0.08044359959661762,
     "tau_S": 0.7669811092986417,
     "ks_S": 0.11333820901724534,
-    "gamma_pred": NaN,
-    "diff": NaN,
+    "gamma_pred": null,
+    "diff": null,
     "gamma_ci95": [
      1.5706411845169197,
      2.085039961092477
     ],
     "gpred_ci95": [
-     NaN,
-     NaN
+     null,
+     null
     ],
     "diff_ci95": [
-     NaN,
-     NaN
+     null,
+     null
     ],
     "consistent_95": null,
     "T_vals": [
@@ -9144,19 +9144,19 @@
     "ks_T": 0.06834055226355829,
     "tau_S": 0.6010991508478789,
     "ks_S": 0.07748852973573861,
-    "gamma_pred": NaN,
-    "diff": NaN,
+    "gamma_pred": null,
+    "diff": null,
     "gamma_ci95": [
      1.5764972224864424,
      2.069207595695911
     ],
     "gpred_ci95": [
-     NaN,
-     NaN
+     null,
+     null
     ],
     "diff_ci95": [
-     NaN,
-     NaN
+     null,
+     null
     ],
     "consistent_95": null
    },
@@ -9174,8 +9174,8 @@
     "ks_T": 0.11667064622884249,
     "tau_S": 0.3772035349489925,
     "ks_S": 0.030814437530389538,
-    "gamma_pred": NaN,
-    "diff": NaN,
+    "gamma_pred": null,
+    "diff": null,
     "gamma_ci95": [
      0.07125619710269172,
      0.9813665271476625
@@ -9204,19 +9204,19 @@
     "ks_T": 0.08044359959661762,
     "tau_S": 0.7669811092986417,
     "ks_S": 0.11333820901724534,
-    "gamma_pred": NaN,
-    "diff": NaN,
+    "gamma_pred": null,
+    "diff": null,
     "gamma_ci95": [
      1.5764972224864424,
      2.069207595695911
     ],
     "gpred_ci95": [
-     NaN,
-     NaN
+     null,
+     null
     ],
     "diff_ci95": [
-     NaN,
-     NaN
+     null,
+     null
     ],
     "consistent_95": null
    },
@@ -9456,16 +9456,16 @@
      "alpha_ks": 2.423318858157068,
      "xmax_strict": 2,
      "decades_strict": 0.0,
-     "alpha_strict": NaN
+     "alpha_strict": null
     },
     "T_win_ks03": {
      "xmin": 2,
      "xmax_ks": 2,
      "decades_ks": 0.0,
-     "alpha_ks": NaN,
+     "alpha_ks": null,
      "xmax_strict": 2,
      "decades_strict": 0.0,
-     "alpha_strict": NaN
+     "alpha_strict": null
     },
     "crackling": {
      "ok": true,
@@ -9481,8 +9481,8 @@
      "ks_T": 0.0899866467944288,
      "tau_S": 0.9884944963869587,
      "ks_S": 0.1660846889470985,
-     "gamma_pred": NaN,
-     "diff": NaN,
+     "gamma_pred": null,
+     "diff": null,
      "gamma_ci95": [
       1.6162569605683221,
       2.1972814375892202
@@ -9614,7 +9614,7 @@
      "q95": 55.0,
      "q99": 77.0,
      "q999": 104.0,
-     "q9999": NaN,
+     "q9999": null,
      "max": 108.0,
      "mean": 8.52492668621701
     },
@@ -9739,7 +9739,7 @@
      "alpha_ks": 2.3220385303219993,
      "xmax_strict": 3,
      "decades_strict": 0.0,
-     "alpha_strict": NaN
+     "alpha_strict": null
     },
     "local_slope": {
      "centers": [
@@ -9820,7 +9820,7 @@
      "q95": 11.0,
      "q99": 14.960000000000036,
      "q999": 17.592000000000553,
-     "q9999": NaN,
+     "q9999": null,
      "max": 20.0,
      "mean": 2.6252199413489734
     },
@@ -9927,7 +9927,7 @@
      "alpha_ks": 2.7921296578054084,
      "xmax_strict": 2,
      "decades_strict": 0.0,
-     "alpha_strict": NaN
+     "alpha_strict": null
     },
     "win_x2_ks05": {
      "xmin": 2,
@@ -9942,10 +9942,10 @@
      "xmin": 3,
      "xmax_ks": 3,
      "decades_ks": 0.0,
-     "alpha_ks": NaN,
+     "alpha_ks": null,
      "xmax_strict": 3,
      "decades_strict": 0.0,
-     "alpha_strict": NaN
+     "alpha_strict": null
     },
     "local_slope": {
      "centers": [
@@ -10116,19 +10116,19 @@
     "ks_T": 0.11169683938617758,
     "tau_S": 0.17380280238935314,
     "ks_S": 0.1371010459075226,
-    "gamma_pred": NaN,
-    "diff": NaN,
+    "gamma_pred": null,
+    "diff": null,
     "gamma_ci95": [
      0.9221620172781485,
      1.7414358904820786
     ],
     "gpred_ci95": [
-     NaN,
-     NaN
+     null,
+     null
     ],
     "diff_ci95": [
-     NaN,
-     NaN
+     null,
+     null
     ],
     "consistent_95": null
    },
@@ -10556,7 +10556,7 @@
      "q95": 74.59999999999945,
      "q99": 115.65999999999985,
      "q999": 137.29800000000023,
-     "q9999": NaN,
+     "q9999": null,
      "max": 142.0,
      "mean": 8.537360178970918
     },
@@ -10681,7 +10681,7 @@
      "alpha_ks": 2.2982591742185408,
      "xmax_strict": 3,
      "decades_strict": 0.0,
-     "alpha_strict": NaN
+     "alpha_strict": null
     },
     "local_slope": {
      "centers": [
@@ -10762,7 +10762,7 @@
      "q95": 15.0,
      "q99": 22.0,
      "q999": 25.766000000000076,
-     "q9999": NaN,
+     "q9999": null,
      "max": 35.0,
      "mean": 2.7901565995525726
     },
@@ -10869,7 +10869,7 @@
      "alpha_ks": 2.553274501312189,
      "xmax_strict": 2,
      "decades_strict": 0.0,
-     "alpha_strict": NaN
+     "alpha_strict": null
     },
     "win_x2_ks05": {
      "xmin": 2,
@@ -10887,7 +10887,7 @@
      "alpha_ks": 2.880891011345511,
      "xmax_strict": 3,
      "decades_strict": 0.0,
-     "alpha_strict": NaN
+     "alpha_strict": null
     },
     "local_slope": {
      "centers": [
@@ -11053,8 +11053,8 @@
     "ks_T": 0.10765164908891911,
     "tau_S": 0.9738445566957706,
     "ks_S": 0.13783864763148246,
-    "gamma_pred": NaN,
-    "diff": NaN,
+    "gamma_pred": null,
+    "diff": null,
     "gamma_ci95": [
      1.811364995862808,
      2.023506625875764
@@ -11493,7 +11493,7 @@
      "q95": 19.549999999999727,
      "q99": 194.1300000000001,
      "q999": 233.91300000000138,
-     "q9999": NaN,
+     "q9999": null,
      "max": 273.0,
      "mean": 8.565676567656766
     },
@@ -11515,7 +11515,7 @@
      "pl_ll": -5560.100169279968,
      "tpl_alpha": 1.892315647415172,
      "tpl_lam": 8.315396696152718e-07,
-     "tpl_xc": Infinity,
+     "tpl_xc": null,
      "tpl_at_bound": true,
      "tpl_ks": 0.025327024181610924,
      "tpl_ll": -5557.650421065091,
@@ -11544,7 +11544,7 @@
      "pl_ll": -3495.855202177826,
      "tpl_alpha": 1.871079845682326,
      "tpl_lam": 8.315310828654616e-07,
-     "tpl_xc": Infinity,
+     "tpl_xc": null,
      "tpl_at_bound": true,
      "tpl_ks": 0.05906073580701998,
      "tpl_ll": -3494.4622203894883,
@@ -11703,7 +11703,7 @@
      "q95": 9.0,
      "q99": 33.0,
      "q999": 41.0,
-     "q9999": NaN,
+     "q9999": null,
      "max": 45.0,
      "mean": 2.773927392739274
     },
@@ -11828,7 +11828,7 @@
      "alpha_ks": 2.6420077750136226,
      "xmax_strict": 3,
      "decades_strict": 0.0,
-     "alpha_strict": NaN
+     "alpha_strict": null
     },
     "local_slope": {
      "centers": [
@@ -12218,7 +12218,7 @@
     "S_tpl": {
      "alpha": 1.8835235311334335,
      "lam": 8.315437643447119e-07,
-     "xc": Infinity,
+     "xc": null,
      "at_bound": true,
      "n": 1252,
      "ll": -3383.266458570909,
@@ -12405,7 +12405,7 @@
      "q95": 18.0,
      "q99": 97.5,
      "q999": 373.0500000000011,
-     "q9999": NaN,
+     "q9999": null,
      "max": 525.0,
      "mean": 6.206233940341861
     },
@@ -12512,7 +12512,7 @@
      "alpha_ks": 1.9408976624699041,
      "xmax_strict": 2,
      "decades_strict": 0.0,
-     "alpha_strict": NaN
+     "alpha_strict": null
     },
     "win_x2_ks05": {
      "xmin": 2,
@@ -12521,7 +12521,7 @@
      "alpha_ks": 1.9408976624699041,
      "xmax_strict": 2,
      "decades_strict": 0.0,
-     "alpha_strict": NaN
+     "alpha_strict": null
     },
     "win_x3_ks03": {
      "xmin": 3,
@@ -12616,7 +12616,7 @@
      "q95": 8.0,
      "q99": 27.5,
      "q999": 68.0,
-     "q9999": NaN,
+     "q9999": null,
      "max": 84.0,
      "mean": 2.737347782370685
     },
@@ -12723,7 +12723,7 @@
      "alpha_ks": 2.245963116076319,
      "xmax_strict": 2,
      "decades_strict": 0.0,
-     "alpha_strict": NaN
+     "alpha_strict": null
     },
     "win_x2_ks05": {
      "xmin": 2,
@@ -12732,7 +12732,7 @@
      "alpha_ks": 2.245963116076319,
      "xmax_strict": 2,
      "decades_strict": 0.0,
-     "alpha_strict": NaN
+     "alpha_strict": null
     },
     "win_x3_ks03": {
      "xmin": 3,
@@ -12741,7 +12741,7 @@
      "alpha_ks": 2.291145124834924,
      "xmax_strict": 3,
      "decades_strict": 0.0,
-     "alpha_strict": NaN
+     "alpha_strict": null
     },
     "local_slope": {
      "centers": [
@@ -13214,7 +13214,7 @@
      "alpha_ks": 1.951526844320611,
      "xmax_strict": 2,
      "decades_strict": 0.0,
-     "alpha_strict": NaN
+     "alpha_strict": null
     },
     "T_win_ks03": {
      "xmin": 2,
@@ -13223,7 +13223,7 @@
      "alpha_ks": 2.2468533015830094,
      "xmax_strict": 2,
      "decades_strict": 0.0,
-     "alpha_strict": NaN
+     "alpha_strict": null
     },
     "crackling": {
      "ok": true,
@@ -13375,7 +13375,7 @@
      "q95": 17.0,
      "q99": 96.0,
      "q999": 355.5920000000042,
-     "q9999": NaN,
+     "q9999": null,
      "max": 494.0,
      "mean": 6.01395144457871
     },
@@ -13482,7 +13482,7 @@
      "alpha_ks": 1.9622689784057001,
      "xmax_strict": 2,
      "decades_strict": 0.0,
-     "alpha_strict": NaN
+     "alpha_strict": null
     },
     "win_x2_ks05": {
      "xmin": 2,
@@ -13491,7 +13491,7 @@
      "alpha_ks": 1.9622689784057001,
      "xmax_strict": 2,
      "decades_strict": 0.0,
-     "alpha_strict": NaN
+     "alpha_strict": null
     },
     "win_x3_ks03": {
      "xmin": 3,
@@ -13586,7 +13586,7 @@
      "q95": 8.0,
      "q99": 26.0,
      "q999": 71.89800000000105,
-     "q9999": NaN,
+     "q9999": null,
      "max": 86.0,
      "mean": 2.7200922772712293
     },
@@ -13693,7 +13693,7 @@
      "alpha_ks": 2.274846440531916,
      "xmax_strict": 2,
      "decades_strict": 0.0,
-     "alpha_strict": NaN
+     "alpha_strict": null
     },
     "win_x2_ks05": {
      "xmin": 2,
@@ -13702,7 +13702,7 @@
      "alpha_ks": 2.274846440531916,
      "xmax_strict": 2,
      "decades_strict": 0.0,
-     "alpha_strict": NaN
+     "alpha_strict": null
     },
     "win_x3_ks03": {
      "xmin": 3,
@@ -13711,7 +13711,7 @@
      "alpha_ks": 2.321854619314089,
      "xmax_strict": 3,
      "decades_strict": 0.0,
-     "alpha_strict": NaN
+     "alpha_strict": null
     },
     "local_slope": {
      "centers": [
@@ -14187,7 +14187,7 @@
      "alpha_ks": 1.9624173553424067,
      "xmax_strict": 2,
      "decades_strict": 0.0,
-     "alpha_strict": NaN
+     "alpha_strict": null
     },
     "T_win_ks03": {
      "xmin": 2,
@@ -14196,7 +14196,7 @@
      "alpha_ks": 2.2720315516790968,
      "xmax_strict": 2,
      "decades_strict": 0.0,
-     "alpha_strict": NaN
+     "alpha_strict": null
     },
     "crackling": {
      "ok": true,
@@ -14350,7 +14350,7 @@
      "q95": 59.75,
      "q99": 90.65000000000055,
      "q999": 122.55000000000109,
-     "q9999": NaN,
+     "q9999": null,
      "max": 159.0,
      "mean": 7.679169701383831
     },
@@ -14362,7 +14362,7 @@
      "xmin": 1,
      "xmax": null
     },
-    "csn_p_boot": NaN,
+    "csn_p_boot": null,
     "cmp_csn": {
      "n": 2746,
      "xmin": 1,
@@ -14475,7 +14475,7 @@
      "alpha_ks": 2.0121991083500412,
      "xmax_strict": 3,
      "decades_strict": 0.0,
-     "alpha_strict": NaN
+     "alpha_strict": null
     },
     "local_slope": {
      "centers": [
@@ -14561,7 +14561,7 @@
      "q95": 15.0,
      "q99": 22.550000000000182,
      "q999": 26.0,
-     "q9999": NaN,
+     "q9999": null,
      "max": 37.0,
      "mean": 2.9319009468317554
     },
@@ -14573,7 +14573,7 @@
      "xmin": 1,
      "xmax": null
     },
-    "csn_p_boot": NaN,
+    "csn_p_boot": null,
     "cmp_csn": {
      "n": 2746,
      "xmin": 1,
@@ -14686,7 +14686,7 @@
      "alpha_ks": 2.510865243070615,
      "xmax_strict": 3,
      "decades_strict": 0.0,
-     "alpha_strict": NaN
+     "alpha_strict": null
     },
     "local_slope": {
      "centers": [
@@ -14867,8 +14867,8 @@
     "ks_T": 0.09092017148571518,
     "tau_S": 1.018477141430236,
     "ks_S": 0.1265114164907033,
-    "gamma_pred": NaN,
-    "diff": NaN,
+    "gamma_pred": null,
+    "diff": null,
     "gamma_ci95": [
      1.456186262604679,
      1.650961938206778
@@ -15185,7 +15185,7 @@
      "q95": 62.0,
      "q99": 96.0,
      "q999": 119.90400000000045,
-     "q9999": NaN,
+     "q9999": null,
      "max": 127.0,
      "mean": 7.723963963963964
     },
@@ -15197,7 +15197,7 @@
      "xmin": 1,
      "xmax": null
     },
-    "csn_p_boot": NaN,
+    "csn_p_boot": null,
     "cmp_csn": {
      "n": 2775,
      "xmin": 1,
@@ -15392,7 +15392,7 @@
      "q95": 15.0,
      "q99": 22.0,
      "q999": 27.226000000000113,
-     "q9999": NaN,
+     "q9999": null,
      "max": 33.0,
      "mean": 2.878918918918919
     },
@@ -15404,7 +15404,7 @@
      "xmin": 1,
      "xmax": null
     },
-    "csn_p_boot": NaN,
+    "csn_p_boot": null,
     "cmp_csn": {
      "n": 2775,
      "xmin": 1,
@@ -15517,7 +15517,7 @@
      "alpha_ks": 2.4762987676112336,
      "xmax_strict": 3,
      "decades_strict": 0.0,
-     "alpha_strict": NaN
+     "alpha_strict": null
     },
     "local_slope": {
      "centers": [
@@ -16011,7 +16011,7 @@
      "q95": 56.29999999999973,
      "q99": 97.0,
      "q999": 124.21400000000085,
-     "q9999": NaN,
+     "q9999": null,
      "max": 156.0,
      "mean": 7.7676950998185115
     },
@@ -16023,7 +16023,7 @@
      "xmin": 1,
      "xmax": null
     },
-    "csn_p_boot": NaN,
+    "csn_p_boot": null,
     "cmp_csn": {
      "n": 2755,
      "xmin": 1,
@@ -16136,7 +16136,7 @@
      "alpha_ks": 2.1264880879479917,
      "xmax_strict": 3,
      "decades_strict": 0.0,
-     "alpha_strict": NaN
+     "alpha_strict": null
     },
     "local_slope": {
      "centers": [
@@ -16222,7 +16222,7 @@
      "q95": 15.299999999999727,
      "q99": 22.0,
      "q999": 30.246000000000095,
-     "q9999": NaN,
+     "q9999": null,
      "max": 36.0,
      "mean": 2.918693284936479
     },
@@ -16234,7 +16234,7 @@
      "xmin": 1,
      "xmax": null
     },
-    "csn_p_boot": NaN,
+    "csn_p_boot": null,
     "cmp_csn": {
      "n": 2755,
      "xmin": 1,
@@ -16528,8 +16528,8 @@
     "ks_T": 0.09571117210971247,
     "tau_S": 0.9979657849706506,
     "ks_S": 0.11479658898001444,
-    "gamma_pred": NaN,
-    "diff": NaN,
+    "gamma_pred": null,
+    "diff": null,
     "gamma_ci95": [
      1.519256366620155,
      1.672835601787386
@@ -16846,7 +16846,7 @@
      "q95": 64.0,
      "q99": 102.0,
      "q999": 122.0,
-     "q9999": NaN,
+     "q9999": null,
      "max": 130.0,
      "mean": 8.252207293666027
     },
@@ -16858,7 +16858,7 @@
      "xmin": 1,
      "xmax": null
     },
-    "csn_p_boot": NaN,
+    "csn_p_boot": null,
     "cmp_csn": {
      "n": 2605,
      "xmin": 1,
@@ -16971,7 +16971,7 @@
      "alpha_ks": 2.1932385414431903,
      "xmax_strict": 3,
      "decades_strict": 0.0,
-     "alpha_strict": NaN
+     "alpha_strict": null
     },
     "local_slope": {
      "centers": [
@@ -17053,7 +17053,7 @@
      "q95": 16.0,
      "q99": 22.0,
      "q999": 26.396000000000186,
-     "q9999": NaN,
+     "q9999": null,
      "max": 27.0,
      "mean": 2.9619961612284067
     },
@@ -17065,7 +17065,7 @@
      "xmin": 1,
      "xmax": null
     },
-    "csn_p_boot": NaN,
+    "csn_p_boot": null,
     "cmp_csn": {
      "n": 2605,
      "xmin": 1,
@@ -17160,7 +17160,7 @@
      "alpha_ks": 2.3017730844170465,
      "xmax_strict": 2,
      "decades_strict": 0.0,
-     "alpha_strict": NaN
+     "alpha_strict": null
     },
     "win_x2_ks05": {
      "xmin": 2,
@@ -17178,7 +17178,7 @@
      "alpha_ks": 2.636682961275637,
      "xmax_strict": 3,
      "decades_strict": 0.0,
-     "alpha_strict": NaN
+     "alpha_strict": null
     },
     "local_slope": {
      "centers": [
@@ -17682,7 +17682,7 @@
      "q95": 61.0,
      "q99": 99.0,
      "q999": 124.7440000000006,
-     "q9999": NaN,
+     "q9999": null,
      "max": 147.0,
      "mean": 7.96652719665272
     },
@@ -17694,7 +17694,7 @@
      "xmin": 1,
      "xmax": null
     },
-    "csn_p_boot": NaN,
+    "csn_p_boot": null,
     "cmp_csn": {
      "n": 2629,
      "xmin": 1,
@@ -17889,7 +17889,7 @@
      "q95": 15.0,
      "q99": 22.7199999999998,
      "q999": 28.3720000000003,
-     "q9999": NaN,
+     "q9999": null,
      "max": 32.0,
      "mean": 2.931913275009509
     },
@@ -17901,7 +17901,7 @@
      "xmin": 1,
      "xmax": null
     },
-    "csn_p_boot": NaN,
+    "csn_p_boot": null,
     "cmp_csn": {
      "n": 2629,
      "xmin": 1,
@@ -18014,7 +18014,7 @@
      "alpha_ks": 2.212754668111632,
      "xmax_strict": 3,
      "decades_strict": 0.0,
-     "alpha_strict": NaN
+     "alpha_strict": null
     },
     "local_slope": {
      "centers": [
@@ -18318,7 +18318,7 @@
      "q95": 62.0,
      "q99": 96.0,
      "q999": 119.90400000000045,
-     "q9999": NaN,
+     "q9999": null,
      "max": 127.0,
      "mean": 7.723963963963964
     },
@@ -18330,7 +18330,7 @@
      "xmin": 1,
      "xmax": null
     },
-    "csn_p_boot": NaN,
+    "csn_p_boot": null,
     "cmp_csn": {
      "n": 2775,
      "xmin": 1,
@@ -18525,7 +18525,7 @@
      "q95": 15.0,
      "q99": 22.0,
      "q999": 27.226000000000113,
-     "q9999": NaN,
+     "q9999": null,
      "max": 33.0,
      "mean": 2.878918918918919
     },
@@ -18537,7 +18537,7 @@
      "xmin": 1,
      "xmax": null
     },
-    "csn_p_boot": NaN,
+    "csn_p_boot": null,
     "cmp_csn": {
      "n": 2775,
      "xmin": 1,
@@ -18650,7 +18650,7 @@
      "alpha_ks": 2.4762987676112336,
      "xmax_strict": 3,
      "decades_strict": 0.0,
-     "alpha_strict": NaN
+     "alpha_strict": null
     },
     "local_slope": {
      "centers": [
@@ -18953,7 +18953,7 @@
      "q95": 29.0,
      "q99": 37.48000000000002,
      "q999": 43.34800000000007,
-     "q9999": NaN,
+     "q9999": null,
      "max": 44.0,
      "mean": 8.038284839203675
     },
@@ -18965,7 +18965,7 @@
      "xmin": 1,
      "xmax": null
     },
-    "csn_p_boot": NaN,
+    "csn_p_boot": null,
     "cmp_csn": {
      "n": 653,
      "xmin": 1,
@@ -19057,28 +19057,28 @@
      "xmin": 2,
      "xmax_ks": 2,
      "decades_ks": 0.0,
-     "alpha_ks": NaN,
+     "alpha_ks": null,
      "xmax_strict": 2,
      "decades_strict": 0.0,
-     "alpha_strict": NaN
+     "alpha_strict": null
     },
     "win_x2_ks05": {
      "xmin": 2,
      "xmax_ks": 2,
      "decades_ks": 0.0,
-     "alpha_ks": NaN,
+     "alpha_ks": null,
      "xmax_strict": 2,
      "decades_strict": 0.0,
-     "alpha_strict": NaN
+     "alpha_strict": null
     },
     "win_x3_ks03": {
      "xmin": 3,
      "xmax_ks": 3,
      "decades_ks": 0.0,
-     "alpha_ks": NaN,
+     "alpha_ks": null,
      "xmax_strict": 3,
      "decades_strict": 0.0,
-     "alpha_strict": NaN
+     "alpha_strict": null
     },
     "local_slope": {
      "centers": [
@@ -19155,7 +19155,7 @@
      "q95": 8.0,
      "q99": 9.480000000000018,
      "q999": 12.34800000000007,
-     "q9999": NaN,
+     "q9999": null,
      "max": 13.0,
      "mean": 2.8009188361408883
     },
@@ -19167,7 +19167,7 @@
      "xmin": 1,
      "xmax": null
     },
-    "csn_p_boot": NaN,
+    "csn_p_boot": null,
     "cmp_csn": {
      "n": 653,
      "xmin": 1,
@@ -19259,10 +19259,10 @@
      "xmin": 2,
      "xmax_ks": 2,
      "decades_ks": 0.0,
-     "alpha_ks": NaN,
+     "alpha_ks": null,
      "xmax_strict": 2,
      "decades_strict": 0.0,
-     "alpha_strict": NaN
+     "alpha_strict": null
     },
     "win_x2_ks05": {
      "xmin": 2,
@@ -19271,16 +19271,16 @@
      "alpha_ks": 0.5600379272517784,
      "xmax_strict": 2,
      "decades_strict": 0.0,
-     "alpha_strict": NaN
+     "alpha_strict": null
     },
     "win_x3_ks03": {
      "xmin": 3,
      "xmax_ks": 3,
      "decades_ks": 0.0,
-     "alpha_ks": NaN,
+     "alpha_ks": null,
      "xmax_strict": 3,
      "decades_strict": 0.0,
-     "alpha_strict": NaN
+     "alpha_strict": null
     },
     "local_slope": {
      "centers": [
@@ -19341,19 +19341,19 @@
     "ks_T": 0.08720649960526006,
     "tau_S": 0.6191275882137037,
     "ks_S": 0.1427036852348289,
-    "gamma_pred": NaN,
-    "diff": NaN,
+    "gamma_pred": null,
+    "diff": null,
     "gamma_ci95": [
      1.505939564486521,
      1.7583659117121948
     ],
     "gpred_ci95": [
-     NaN,
-     NaN
+     null,
+     null
     ],
     "diff_ci95": [
-     NaN,
-     NaN
+     null,
+     null
     ],
     "consistent_95": null,
     "T_vals": [
@@ -19398,19 +19398,19 @@
     "ks_T": 0.0633320316843975,
     "tau_S": 0.4661697349333146,
     "ks_S": 0.10258375017811638,
-    "gamma_pred": NaN,
-    "diff": NaN,
+    "gamma_pred": null,
+    "diff": null,
     "gamma_ci95": [
      1.5070989711257172,
      1.7324756806429573
     ],
     "gpred_ci95": [
-     NaN,
-     NaN
+     null,
+     null
     ],
     "diff_ci95": [
-     NaN,
-     NaN
+     null,
+     null
     ],
     "consistent_95": null
    },
@@ -19428,8 +19428,8 @@
     "ks_T": 0.11898516576803564,
     "tau_S": 0.6971108739807216,
     "ks_S": 0.05245384195436792,
-    "gamma_pred": NaN,
-    "diff": NaN,
+    "gamma_pred": null,
+    "diff": null,
     "gamma_ci95": [
      0.31619302698301965,
      0.6019588247112083
@@ -19458,19 +19458,19 @@
     "ks_T": 0.08720649960526006,
     "tau_S": 0.6191275882137037,
     "ks_S": 0.1427036852348289,
-    "gamma_pred": NaN,
-    "diff": NaN,
+    "gamma_pred": null,
+    "diff": null,
     "gamma_ci95": [
      1.5070989711257172,
      1.7324756806429573
     ],
     "gpred_ci95": [
-     NaN,
-     NaN
+     null,
+     null
     ],
     "diff_ci95": [
-     NaN,
-     NaN
+     null,
+     null
     ],
     "consistent_95": null
    }
@@ -19553,7 +19553,7 @@
      "q95": 47.200000000000045,
      "q99": 64.0,
      "q999": 83.81600000000071,
-     "q9999": NaN,
+     "q9999": null,
      "max": 87.0,
      "mean": 8.192752505782575
     },
@@ -19565,7 +19565,7 @@
      "xmin": 1,
      "xmax": null
     },
-    "csn_p_boot": NaN,
+    "csn_p_boot": null,
     "cmp_csn": {
      "n": 1297,
      "xmin": 1,
@@ -19660,7 +19660,7 @@
      "alpha_ks": 2.303286297547223,
      "xmax_strict": 2,
      "decades_strict": 0.0,
-     "alpha_strict": NaN
+     "alpha_strict": null
     },
     "win_x2_ks05": {
      "xmin": 2,
@@ -19675,10 +19675,10 @@
      "xmin": 3,
      "xmax_ks": 3,
      "decades_ks": 0.0,
-     "alpha_ks": NaN,
+     "alpha_ks": null,
      "xmax_strict": 3,
      "decades_strict": 0.0,
-     "alpha_strict": NaN
+     "alpha_strict": null
     },
     "local_slope": {
      "centers": [
@@ -19759,7 +19759,7 @@
      "q95": 11.0,
      "q99": 15.039999999999964,
      "q999": 19.0,
-     "q9999": NaN,
+     "q9999": null,
      "max": 23.0,
      "mean": 2.8450269853508097
     },
@@ -19771,7 +19771,7 @@
      "xmin": 1,
      "xmax": null
     },
-    "csn_p_boot": NaN,
+    "csn_p_boot": null,
     "cmp_csn": {
      "n": 1297,
      "xmin": 1,
@@ -19866,7 +19866,7 @@
      "alpha_ks": 2.709038232865484,
      "xmax_strict": 2,
      "decades_strict": 0.0,
-     "alpha_strict": NaN
+     "alpha_strict": null
     },
     "win_x2_ks05": {
      "xmin": 2,
@@ -19881,10 +19881,10 @@
      "xmin": 3,
      "xmax_ks": 3,
      "decades_ks": 0.0,
-     "alpha_ks": NaN,
+     "alpha_ks": null,
      "xmax_strict": 3,
      "decades_strict": 0.0,
-     "alpha_strict": NaN
+     "alpha_strict": null
     },
     "local_slope": {
      "centers": [
@@ -20049,19 +20049,19 @@
     "ks_T": 0.12091408880721399,
     "tau_S": 0.7041397551617071,
     "ks_S": 0.1930712580939632,
-    "gamma_pred": NaN,
-    "diff": NaN,
+    "gamma_pred": null,
+    "diff": null,
     "gamma_ci95": [
      1.3969015161903793,
      2.1005868962695327
     ],
     "gpred_ci95": [
-     NaN,
-     NaN
+     null,
+     null
     ],
     "diff_ci95": [
-     NaN,
-     NaN
+     null,
+     null
     ],
     "consistent_95": null
    },
@@ -20175,7 +20175,7 @@
      "q95": 59.899999999999636,
      "q99": 123.77999999999975,
      "q999": 173.89000000000124,
-     "q9999": NaN,
+     "q9999": null,
      "max": 191.0,
      "mean": 8.394601542416453
     },
@@ -20187,7 +20187,7 @@
      "xmin": 1,
      "xmax": null
     },
-    "csn_p_boot": NaN,
+    "csn_p_boot": null,
     "cmp_csn": {
      "n": 3112,
      "xmin": 1,
@@ -20386,7 +20386,7 @@
      "q95": 14.449999999999818,
      "q99": 23.0,
      "q999": 29.0,
-     "q9999": NaN,
+     "q9999": null,
      "max": 38.0,
      "mean": 2.852827763496144
     },
@@ -20398,7 +20398,7 @@
      "xmin": 1,
      "xmax": null
     },
-    "csn_p_boot": NaN,
+    "csn_p_boot": null,
     "cmp_csn": {
      "n": 3112,
      "xmin": 1,
@@ -20511,7 +20511,7 @@
      "alpha_ks": 2.3411429267581303,
      "xmax_strict": 3,
      "decades_strict": 0.0,
-     "alpha_strict": NaN
+     "alpha_strict": null
     },
     "local_slope": {
      "centers": [
@@ -20812,7 +20812,7 @@
      "q95": 24.0,
      "q99": 202.47999999999956,
      "q999": 303.24000000000433,
-     "q9999": NaN,
+     "q9999": null,
      "max": 417.0,
      "mean": 8.697220867869332
     },
@@ -20824,7 +20824,7 @@
      "xmin": 1,
      "xmax": null
     },
-    "csn_p_boot": NaN,
+    "csn_p_boot": null,
     "cmp_csn": {
      "n": 6153,
      "xmin": 1,
@@ -21023,7 +21023,7 @@
      "q95": 9.0,
      "q99": 35.0,
      "q999": 48.0,
-     "q9999": NaN,
+     "q9999": null,
      "max": 60.0,
      "mean": 2.8681943767268
     },
@@ -21035,7 +21035,7 @@
      "xmin": 1,
      "xmax": null
     },
-    "csn_p_boot": NaN,
+    "csn_p_boot": null,
     "cmp_csn": {
      "n": 6153,
      "xmin": 1,
@@ -21463,7 +21463,7 @@
      "xmin": 3,
      "xmax": null
     },
-    "csn_p_boot": NaN,
+    "csn_p_boot": null,
     "cmp_csn": {
      "n": 4909,
      "xmin": 3,
@@ -21674,7 +21674,7 @@
      "xmin": 2,
      "xmax": null
     },
-    "csn_p_boot": NaN,
+    "csn_p_boot": null,
     "cmp_csn": {
      "n": 5901,
      "xmin": 2,
@@ -22135,7 +22135,7 @@
      "xmin": 2,
      "xmax": null
     },
-    "csn_p_boot": NaN,
+    "csn_p_boot": null,
     "cmp_csn": {
      "n": 15853,
      "xmin": 2,
@@ -22350,7 +22350,7 @@
      "xmin": 2,
      "xmax": null
     },
-    "csn_p_boot": NaN,
+    "csn_p_boot": null,
     "cmp_csn": {
      "n": 12186,
      "xmin": 2,
@@ -22445,7 +22445,7 @@
      "alpha_ks": 2.219196827504178,
      "xmax_strict": 2,
      "decades_strict": 0.0,
-     "alpha_strict": NaN
+     "alpha_strict": null
     },
     "win_x2_ks05": {
      "xmin": 2,
@@ -22454,7 +22454,7 @@
      "alpha_ks": 2.219196827504178,
      "xmax_strict": 2,
      "decades_strict": 0.0,
-     "alpha_strict": NaN
+     "alpha_strict": null
     },
     "win_x3_ks03": {
      "xmin": 3,
@@ -22823,7 +22823,7 @@
      "q95": 17.0,
      "q99": 62.399999999999636,
      "q999": 104.14000000000033,
-     "q9999": NaN,
+     "q9999": null,
      "max": 129.0,
      "mean": 4.402386340259206
     },
@@ -22835,7 +22835,7 @@
      "xmin": 2,
      "xmax": null
     },
-    "csn_p_boot": NaN,
+    "csn_p_boot": null,
     "cmp_csn": {
      "n": 2297,
      "xmin": 2,
@@ -23030,7 +23030,7 @@
      "q95": 7.0,
      "q99": 20.0,
      "q999": 28.0,
-     "q9999": NaN,
+     "q9999": null,
      "max": 30.0,
      "mean": 2.2892408969347873
     },
@@ -23042,7 +23042,7 @@
      "xmin": 2,
      "xmax": null
     },
-    "csn_p_boot": NaN,
+    "csn_p_boot": null,
     "cmp_csn": {
      "n": 1771,
      "xmin": 2,
@@ -23457,7 +23457,7 @@
      "q95": 60.0,
      "q99": 96.25,
      "q999": 121.35000000000218,
-     "q9999": NaN,
+     "q9999": null,
      "max": 160.0,
      "mean": 7.70893371757925
     },
@@ -23469,7 +23469,7 @@
      "xmin": 1,
      "xmax": null
     },
-    "csn_p_boot": NaN,
+    "csn_p_boot": null,
     "cmp_csn": {
      "n": 2776,
      "xmin": 1,
@@ -23582,7 +23582,7 @@
      "alpha_ks": 2.0697262263993403,
      "xmax_strict": 3,
      "decades_strict": 0.0,
-     "alpha_strict": NaN
+     "alpha_strict": null
     },
     "local_slope": {
      "centers": [
@@ -23668,7 +23668,7 @@
      "q95": 15.0,
      "q99": 22.0,
      "q999": 27.225000000000364,
-     "q9999": NaN,
+     "q9999": null,
      "max": 36.0,
      "mean": 2.8872478386167146
     },
@@ -23680,7 +23680,7 @@
      "xmin": 1,
      "xmax": null
     },
-    "csn_p_boot": NaN,
+    "csn_p_boot": null,
     "cmp_csn": {
      "n": 2776,
      "xmin": 1,
@@ -23977,8 +23977,8 @@
     "ks_T": 0.08710633107959598,
     "tau_S": 0.9578193012015811,
     "ks_S": 0.10283584131005663,
-    "gamma_pred": NaN,
-    "diff": NaN,
+    "gamma_pred": null,
+    "diff": null,
     "gamma_ci95": [
      1.553387013458984,
      1.6979600493008824
@@ -24103,7 +24103,7 @@
      "q95": 90.0,
      "q99": 118.09999999999991,
      "q999": 151.14000000000306,
-     "q9999": NaN,
+     "q9999": null,
      "max": 160.0,
      "mean": 14.352783366867873
     },
@@ -24115,7 +24115,7 @@
      "xmin": 1,
      "xmax": null
     },
-    "csn_p_boot": NaN,
+    "csn_p_boot": null,
     "cmp_csn": {
      "n": 1491,
      "xmin": 1,
@@ -24210,7 +24210,7 @@
      "alpha_ks": 2.1324739370193417,
      "xmax_strict": 2,
      "decades_strict": 0.0,
-     "alpha_strict": NaN
+     "alpha_strict": null
     },
     "win_x2_ks05": {
      "xmin": 2,
@@ -24228,7 +24228,7 @@
      "alpha_ks": 2.399461193471333,
      "xmax_strict": 3,
      "decades_strict": 0.0,
-     "alpha_strict": NaN
+     "alpha_strict": null
     },
     "local_slope": {
      "centers": [
@@ -24309,7 +24309,7 @@
      "q95": 15.5,
      "q99": 21.0,
      "q999": 29.51000000000022,
-     "q9999": NaN,
+     "q9999": null,
      "max": 39.0,
      "mean": 3.6270959087860497
     },
@@ -24321,7 +24321,7 @@
      "xmin": 1,
      "xmax": null
     },
-    "csn_p_boot": NaN,
+    "csn_p_boot": null,
     "cmp_csn": {
      "n": 1491,
      "xmin": 1,
@@ -24431,10 +24431,10 @@
      "xmin": 3,
      "xmax_ks": 3,
      "decades_ks": 0.0,
-     "alpha_ks": NaN,
+     "alpha_ks": null,
      "xmax_strict": 3,
      "decades_strict": 0.0,
-     "alpha_strict": NaN
+     "alpha_strict": null
     },
     "local_slope": {
      "centers": [
@@ -24603,19 +24603,19 @@
     "ks_T": 0.1233743824464244,
     "tau_S": 0.7758439563038037,
     "ks_S": 0.1918965212288386,
-    "gamma_pred": NaN,
-    "diff": NaN,
+    "gamma_pred": null,
+    "diff": null,
     "gamma_ci95": [
      1.8891020588044336,
      2.104938272000968
     ],
     "gpred_ci95": [
-     NaN,
-     NaN
+     null,
+     null
     ],
     "diff_ci95": [
-     NaN,
-     NaN
+     null,
+     null
     ],
     "consistent_95": null
    },
@@ -24729,7 +24729,7 @@
      "q95": 108.0,
      "q99": 140.07999999999993,
      "q999": 232.08000000000175,
-     "q9999": NaN,
+     "q9999": null,
      "max": 261.0,
      "mean": 29.558011049723756
     },
@@ -24741,7 +24741,7 @@
      "xmin": 79,
      "xmax": null
     },
-    "csn_p_boot": NaN,
+    "csn_p_boot": null,
     "cmp_csn": {
      "n": 150,
      "xmin": 79,
@@ -24836,7 +24836,7 @@
      "alpha_ks": 1.40109516745002,
      "xmax_strict": 2,
      "decades_strict": 0.0,
-     "alpha_strict": NaN
+     "alpha_strict": null
     },
     "win_x2_ks05": {
      "xmin": 2,
@@ -24845,16 +24845,16 @@
      "alpha_ks": 1.7441947236210618,
      "xmax_strict": 2,
      "decades_strict": 0.0,
-     "alpha_strict": NaN
+     "alpha_strict": null
     },
     "win_x3_ks03": {
      "xmin": 3,
      "xmax_ks": 3,
      "decades_ks": 0.0,
-     "alpha_ks": NaN,
+     "alpha_ks": null,
      "xmax_strict": 3,
      "decades_strict": 0.0,
-     "alpha_strict": NaN
+     "alpha_strict": null
     },
     "local_slope": {
      "centers": [
@@ -24919,7 +24919,7 @@
      "q95": 15.0,
      "q99": 19.0,
      "q999": 38.04700000000048,
-     "q9999": NaN,
+     "q9999": null,
      "max": 46.0,
      "mean": 4.766574585635359
     },
@@ -24931,7 +24931,7 @@
      "xmin": 10,
      "xmax": null
     },
-    "csn_p_boot": NaN,
+    "csn_p_boot": null,
     "cmp_csn": {
      "n": 152,
      "xmin": 10,
@@ -25023,28 +25023,28 @@
      "xmin": 2,
      "xmax_ks": 2,
      "decades_ks": 0.0,
-     "alpha_ks": NaN,
+     "alpha_ks": null,
      "xmax_strict": 2,
      "decades_strict": 0.0,
-     "alpha_strict": NaN
+     "alpha_strict": null
     },
     "win_x2_ks05": {
      "xmin": 2,
      "xmax_ks": 2,
      "decades_ks": 0.0,
-     "alpha_ks": NaN,
+     "alpha_ks": null,
      "xmax_strict": 2,
      "decades_strict": 0.0,
-     "alpha_strict": NaN
+     "alpha_strict": null
     },
     "win_x3_ks03": {
      "xmin": 3,
      "xmax_ks": 3,
      "decades_ks": 0.0,
-     "alpha_ks": NaN,
+     "alpha_ks": null,
      "xmax_strict": 3,
      "decades_strict": 0.0,
-     "alpha_strict": NaN
+     "alpha_strict": null
     },
     "local_slope": {
      "centers": [
@@ -25202,19 +25202,19 @@
     "ks_T": 0.15199507592258465,
     "tau_S": 0.9517599271846622,
     "ks_S": 0.3631382322939595,
-    "gamma_pred": NaN,
-    "diff": NaN,
+    "gamma_pred": null,
+    "diff": null,
     "gamma_ci95": [
      2.0878654391740663,
      2.8523128433580194
     ],
     "gpred_ci95": [
-     NaN,
-     NaN
+     null,
+     null
     ],
     "diff_ci95": [
-     NaN,
-     NaN
+     null,
+     null
     ],
     "consistent_95": null
    },
@@ -25331,7 +25331,7 @@
      "q95": 56.29999999999973,
      "q99": 97.0,
      "q999": 124.21400000000085,
-     "q9999": NaN,
+     "q9999": null,
      "max": 156.0,
      "mean": 7.7676950998185115
     },
@@ -25456,7 +25456,7 @@
      "alpha_ks": 2.1264880879479917,
      "xmax_strict": 3,
      "decades_strict": 0.0,
-     "alpha_strict": NaN
+     "alpha_strict": null
     },
     "local_slope": {
      "centers": [
@@ -25542,7 +25542,7 @@
      "q95": 15.299999999999727,
      "q99": 22.0,
      "q999": 30.246000000000095,
-     "q9999": NaN,
+     "q9999": null,
      "max": 36.0,
      "mean": 2.918693284936479
     },
@@ -25848,8 +25848,8 @@
     "ks_T": 0.09571117210971247,
     "tau_S": 0.9979657849706506,
     "ks_S": 0.11479658898001444,
-    "gamma_pred": NaN,
-    "diff": NaN,
+    "gamma_pred": null,
+    "diff": null,
     "gamma_ci95": [
      1.519256366620155,
      1.672835601787386
@@ -26166,7 +26166,7 @@
      "q95": 59.04999999999973,
      "q99": 97.80999999999995,
      "q999": 116.0,
-     "q9999": NaN,
+     "q9999": null,
      "max": 124.0,
      "mean": 7.892748091603053
     },
@@ -26373,7 +26373,7 @@
      "q95": 16.0,
      "q99": 22.0,
      "q999": 28.381000000000313,
-     "q9999": NaN,
+     "q9999": null,
      "max": 30.0,
      "mean": 2.920992366412214
     },
@@ -26498,7 +26498,7 @@
      "alpha_ks": 2.353661422669849,
      "xmax_strict": 3,
      "decades_strict": 0.0,
-     "alpha_strict": NaN
+     "alpha_strict": null
     },
     "local_slope": {
      "centers": [
@@ -26673,19 +26673,19 @@
     "ks_T": 0.1060498559297699,
     "tau_S": 0.8873423642349154,
     "ks_S": 0.1077526349349388,
-    "gamma_pred": NaN,
-    "diff": NaN,
+    "gamma_pred": null,
+    "diff": null,
     "gamma_ci95": [
      1.5627105379316055,
      1.7207739675685487
     ],
     "gpred_ci95": [
-     NaN,
-     NaN
+     null,
+     null
     ],
     "diff_ci95": [
-     NaN,
-     NaN
+     null,
+     null
     ],
     "consistent_95": null
    },
@@ -26991,7 +26991,7 @@
      "q95": 64.5,
      "q99": 101.0,
      "q999": 125.15500000000065,
-     "q9999": NaN,
+     "q9999": null,
      "max": 133.0,
      "mean": 8.188073394495413
     },
@@ -27198,7 +27198,7 @@
      "q95": 16.0,
      "q99": 22.0,
      "q999": 26.770000000000437,
-     "q9999": NaN,
+     "q9999": null,
      "max": 32.0,
      "mean": 2.9243119266055047
     },
@@ -27305,7 +27305,7 @@
      "alpha_ks": 2.313452118973653,
      "xmax_strict": 2,
      "decades_strict": 0.0,
-     "alpha_strict": NaN
+     "alpha_strict": null
     },
     "win_x2_ks05": {
      "xmin": 2,
@@ -27501,19 +27501,19 @@
     "ks_T": 0.1072018089309491,
     "tau_S": 0.9179801193022196,
     "ks_S": 0.11270977107152125,
-    "gamma_pred": NaN,
-    "diff": NaN,
+    "gamma_pred": null,
+    "diff": null,
     "gamma_ci95": [
      1.542718167098263,
      1.7288170246426284
     ],
     "gpred_ci95": [
-     NaN,
-     NaN
+     null,
+     null
     ],
     "diff_ci95": [
-     NaN,
-     NaN
+     null,
+     null
     ],
     "consistent_95": null
    },
@@ -27819,7 +27819,7 @@
      "q95": 67.0,
      "q99": 104.0,
      "q999": 125.4060000000004,
-     "q9999": NaN,
+     "q9999": null,
      "max": 136.0,
      "mean": 8.293256262042389
     },
@@ -27926,7 +27926,7 @@
      "alpha_ks": 2.0321055411924687,
      "xmax_strict": 2,
      "decades_strict": 0.0,
-     "alpha_strict": NaN
+     "alpha_strict": null
     },
     "win_x2_ks05": {
      "xmin": 2,
@@ -28026,7 +28026,7 @@
      "q95": 16.0,
      "q99": 22.059999999999945,
      "q999": 27.406000000000404,
-     "q9999": NaN,
+     "q9999": null,
      "max": 35.0,
      "mean": 2.9884393063583814
     },
@@ -28133,7 +28133,7 @@
      "alpha_ks": 2.5037891370321246,
      "xmax_strict": 2,
      "decades_strict": 0.0,
-     "alpha_strict": NaN
+     "alpha_strict": null
     },
     "win_x2_ks05": {
      "xmin": 2,
@@ -28323,8 +28323,8 @@
     "ks_T": 0.10793197189169745,
     "tau_S": 0.9660519291595546,
     "ks_S": 0.11171966337373085,
-    "gamma_pred": NaN,
-    "diff": NaN,
+    "gamma_pred": null,
+    "diff": null,
     "gamma_ci95": [
      1.6093584821516818,
      1.767521198110728
@@ -28641,7 +28641,7 @@
      "q95": 68.0,
      "q99": 102.0,
      "q999": 128.78400000000056,
-     "q9999": NaN,
+     "q9999": null,
      "max": 153.0,
      "mean": 8.35799156765044
     },
@@ -28748,7 +28748,7 @@
      "alpha_ks": 2.024674761388869,
      "xmax_strict": 2,
      "decades_strict": 0.0,
-     "alpha_strict": NaN
+     "alpha_strict": null
     },
     "win_x2_ks05": {
      "xmin": 2,
@@ -28766,7 +28766,7 @@
      "alpha_ks": 2.20534381457321,
      "xmax_strict": 3,
      "decades_strict": 0.0,
-     "alpha_strict": NaN
+     "alpha_strict": null
     },
     "local_slope": {
      "centers": [
@@ -28852,7 +28852,7 @@
      "q95": 16.0,
      "q99": 23.0,
      "q999": 29.0,
-     "q9999": NaN,
+     "q9999": null,
      "max": 29.0,
      "mean": 2.9724032196243773
     },
@@ -28959,7 +28959,7 @@
      "alpha_ks": 2.413799992969876,
      "xmax_strict": 2,
      "decades_strict": 0.0,
-     "alpha_strict": NaN
+     "alpha_strict": null
     },
     "win_x2_ks05": {
      "xmin": 2,

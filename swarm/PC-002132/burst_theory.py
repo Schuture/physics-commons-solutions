@@ -1,15 +1,13 @@
 #!/usr/bin/env python3
-"""Exact analytical & numerical checks for:
-1. Homogeneous Poisson control (AI limit) under mean-ISI binning (E[lam]=1):
-   P(T) = e^{-1} (1 - e^{-1})^{T-1}, generating function G_S(z) = (e^z - 1)/((e-1)(e+1-e^z)).
-2. Slow-rate inhomogeneous Poisson theorem for flank/exponential/gamma rate densities rho(lambda):
-   Verifies asymptotic alpha, tau, gamma, and crackling relation (alpha-1)/(tau-1) = gamma!
-3. Periodic-burst inhomogeneous Poisson finite-size scaling (K_N = f * N * r_bar -> inf):
-   Shows exact crossover between saturating cutoff (exp(lam_max) < K_N * tau_b) vs
-   linearly diverging burst peak (exp(lam_max) > K_N * tau_b) and flank scaling.
+"""Poisson illustrations from the original submission.
+
+The homogeneous generating function is analytic. Frozen-rate mixture
+calculations combine numerical integration and simulation with a normal
+approximation for some count sums. Periodic examples and fitted slopes
+are exploratory and do not establish network asymptotics.
 """
 import numpy as np
-import json
+import data_io
 import os
 
 
@@ -20,7 +18,7 @@ def exact_homog_poisson_PT(T_max=40):
 
 
 def exact_homog_poisson_PS(S_max=60):
-    """Exact coefficients of G_S(z) = (e^z - 1) / ((e - 1)(e + 1 - e^z)) via Cauchy FFT."""
+    """Numerically extract coefficients of G_S(z) = (e^z - 1) / ((e - 1)(e + 1 - e^z)) via Cauchy FFT."""
     # Evaluate on circle |z| = r < ln(e+1) ~ 1.31326
     r = 1.0
     M = 1024
@@ -29,22 +27,21 @@ def exact_homog_poisson_PS(S_max=60):
     ez = np.exp(z)
     G = (ez - 1.0) / ((np.e - 1.0) * (np.e + 1.0 - ez))
     coeffs = np.real(np.fft.fft(G)) / M
-    # Wait: numpy fft computes sum G_k exp(-2pi i k n / M), which gives coeff of z^n!
+    # On the unit circle these are coefficients up to FFT aliasing and roundoff.
     S = np.arange(1, S_max + 1, dtype=np.float64)
     return S, coeffs[1:S_max + 1]
 
 
-def check_slow_rate_theorem(seed=0):
-    """Monte Carlo verification of slow-rate inhomogeneous Poisson exact P(T), P(S), <S|T>
+def illustrate_frozen_rates(seed=0):
+    """Numerical examples of frozen-rate Poisson P(T), P(S), <S|T>
     for rho(lambda) ~ lambda^{-1} (exponential burst flank), exp(-c*lambda), and bounded peak.
     """
     rng = np.random.default_rng(seed)
     results = {}
 
     def sim_constant_rate_avalanches(lams, name):
-        # Sample exact (T, S) given constant rate lam: T ~ Geom(e^{-lam}), S = sum_{i=1}^T ZTP(lam)
-        # To resolve large T, S cleanly without simulating 10^8 events, evaluate exact P(T), <S|T>,
-        # and P(S) directly by quadrature over lams!
+        # Condition on a frozen intensity to compute duration probabilities
+        # and mean sizes. Average over the sampled intensity distribution.
         lam = np.asarray(lams, dtype=np.float64)
         # Note: rate of avalanche starts per bin is e^{-lam} * (1 - e^{-lam})
         p0 = np.exp(-lam)
@@ -58,9 +55,9 @@ def check_slow_rate_theorem(seed=0):
         ST = np.array([T * np.mean(ztp_mean * p0 * p0 * p1 * (p1 ** (T - 1.0))) /
                        max(1e-300, np.mean(p0 * p0 * p1 * (p1 ** (T - 1.0)))) for T in T_grid])
 
-        # Exact P(S) via conditional FFT? Better: for each lam, P(S=s | lam) = p0 * sum_{T=1}^s p1^T P(sum_{k=1}^T X_k = s)
-        # Generating function of S | lam: G(z|lam) = p0 * g_X(z) / (1 - p1 * g_X(z)) where g_X(z) = (e^{lam z} - 1)/(e^{lam} - 1)
-        # For large S, use exact saddlepoint / direct simulation of 300k avalanches drawn proportional to starts!
+        # Simulate 400,000 avalanches, weighting rates by start probability.
+        # Given a rate, duration is geometric and bin counts have a
+        # zero-truncated Poisson (ZTP) distribution.
         probs = starts / np.sum(starts)
         n_mc = 400000
         idx = rng.choice(len(lam), size=n_mc, p=probs)
@@ -69,7 +66,7 @@ def check_slow_rate_theorem(seed=0):
         # T ~ Geom(p0_s) starting at 1:
         T_s = rng.geometric(np.clip(p0_s, 1e-12, 1.0))
         # Given T_s and lam_s, S_s = sum_{j=1}^{T_s} ZTP(lam_s)
-        # For large lam_s * T_s (> 50), CLT is exact to 1e-3; for small, direct ZTP sum
+        # Approximate long runs with large expected sums by a Gaussian.
         S_s = np.empty(n_mc, dtype=np.float64)
         mu_x = np.where(lam_s > 1e-6, lam_s / np.maximum(1e-12, 1.0 - p0_s), 1.0)
         var_x = np.where(lam_s > 1e-6, mu_x * (1.0 + lam_s - mu_x), 0.0)
@@ -77,14 +74,14 @@ def check_slow_rate_theorem(seed=0):
         S_s[fast] = np.maximum(T_s[fast], np.round(rng.normal(T_s[fast] * mu_x[fast],
                                                               np.sqrt(np.maximum(1e-9, T_s[fast] * var_x[fast])))))
         slow_idx = np.where(~fast)[0]
-        # Exact ZTP sum via Poisson(lam) rejection or Knuth? Vectorize batch!
+        # Approximate the smallest rates by unit counts and otherwise reject zeros.
         for i in slow_idx:
             li = lam_s[i]
             Ti = int(T_s[i])
             if li < 1e-4:
                 S_s[i] = Ti
             else:
-                # Sample ZTP(li) using u ~ U(e^{-li}, 1) -> Poisson inverse CDF; fast batch via Poisson >= 1
+                # Draw in batches and keep strictly positive counts.
                 tot = 0
                 rem = Ti
                 while rem > 0:
@@ -114,7 +111,7 @@ def check_slow_rate_theorem(seed=0):
         gamma_256_1024 = float(np.log(ST[i1024] / ST[i256]) / np.log(1024 / 256))
         tau_64_256 = eff_slope(S_s, 64, 512)
         tau_256_2048 = eff_slope(S_s, 256, 2048)
-        # Also exact crack check on [64, 256]
+        # Also compare fitted exponents on [64, 256]
         pred_64_256 = (alpha_64_256 - 1.0) / (tau_64_256 - 1.0) if (np.isfinite(tau_64_256) and tau_64_256 > 1.05) else np.nan
         pred_hi = (alpha_256_1024 - 1.0) / (tau_256_2048 - 1.0) if (np.isfinite(tau_256_2048) and tau_256_2048 > 1.05) else np.nan
 
@@ -132,7 +129,7 @@ def check_slow_rate_theorem(seed=0):
               f"gamma=[{gamma_64_256:.3f},{gamma_256_1024:.3f}] "
               f"pred=[{pred_64_256:.3f},{pred_hi:.3f}]")
 
-    # 1. Exponential flank: lam = 0.01 * exp(u), u ~ U(0, ln(1000)) -> rho(lam) ~ 1/lam on [0.01, 10]
+    # 1. Log-uniform rate on [0.01,12] before normalization.
     u = np.linspace(0.0, np.log(1200.0), 4000)
     lam_flank = 0.01 * np.exp(u)
     lam_flank /= np.mean(lam_flank)
@@ -159,10 +156,10 @@ def check_slow_rate_theorem(seed=0):
 def periodic_burst_fss(seed=0):
     """Simulate inhomogeneous Poisson with a periodic Brunel-SI-like burst profile
     lambda(t) = A * exp(-((t mod P0) - P0/2)^2 / (2 * sig^2)) + eps_bg (mean=1)
-    at increasing K_N = f * N * r_bar = bins/sec, with bin width = mean ISI!
+    at increasing K_N = f * N * r_bar = bins/sec, with bin width equal to the mean ISI.
     """
     rng = np.random.default_rng(seed)
-    P0 = 0.030  # 30 ms oscillation period (~33 Hz Brunel SI_slow!)
+    P0 = 0.030  # 30 ms oscillation period (about 33 Hz)
     sig = 0.0025  # 2.5 ms Gaussian burst width
     out = []
     for label, eps_bg in [("moderate_contrast", 0.05), ("deep_silence", 0.005)]:
@@ -211,10 +208,10 @@ if __name__ == "__main__":
     print("P(S=1..5):", np.round(PS[:5], 4), "sum(1..60):", exact_homog_poisson_PS(60)[1].sum())
     print("Theoretical asymptotic slopes: T_c =", -1.0 / np.log(1 - np.exp(-1)),
           "S_c =", 1.0 / np.log(np.log(np.e + 1)))
-    print("\n=== Slow-rate theorem check ===")
-    sr = check_slow_rate_theorem()
+    print("\n=== Frozen-rate illustrations ===")
+    sr = illustrate_frozen_rates()
     pb = periodic_burst_fss()
     out_dir = os.path.join(os.path.dirname(os.path.abspath(__file__)), "data")
     os.makedirs(out_dir, exist_ok=True)
     with open(os.path.join(out_dir, "burst_theory.json"), "w") as f:
-        json.dump({"slow_rate": sr, "periodic_burst_fss": pb}, f, indent=1)
+        data_io.dump({"slow_rate": sr, "periodic_burst_fss": pb}, f, indent=1)

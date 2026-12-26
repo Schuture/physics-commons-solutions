@@ -1,218 +1,307 @@
-# PC-002132: Conditions and Scaling Exponents for Power-Law Avalanches in Non-Critical Synchronous Irregular Networks
+# PC-002132 · Finite avalanche windows in Brunel networks
 
-## Summary of Result
+## Result and scope
 
-We analyze randomly connected excitatory/inhibitory leaky integrate-and-fire (LIF) networks in the Brunel (2000) synchronous irregular (SI) regime using exact Richardson (2007) Fokker-Planck linear stability analysis, a fast C++17 discrete-time simulator (`dt`-convergence verified down to `0.0125 ms`), exact discrete maximum-likelihood / Kolmogorov-Smirnov / Vuong log-likelihood-ratio (LLR) statistics, local logarithmic-slope bump detection, and finite-size scaling at fixed sampling fraction $f$ with bin width $\Delta t_{\text{bin}} = \langle \mathrm{ISI}_{\text{rec}} \rangle$ up to $N = 128{,}000$ ($64\times$ dynamic range).
+**Partial numerical result.** In this current-based, delta-synapse model, the settings that pass a truncated power-law screen depend on the lower fit endpoint and the realization. I withdraw the proposed necessary thresholds on burstiness. The survey includes settings on both sides of a diffusion-model instability. Even the main size series has loop gain **1.037**, close to the model threshold of one. A short wait for silence after a pulse cannot locate a phase boundary.
 
-**Main findings (current-based delta-synapse Brunel LIF model):**
+<!-- begin headline -->
+At lower endpoints **2, 3 and 5**, the 130 active runs across 5 seeds give **55/57/32** size hits, **17/7/0** duration hits and **17/7/0** joint hits, respectively. The original 11 size and 5 joint hits among 26 active runs refer only to seed 1 at endpoint 2. Three of those 11 size hits have gains below one (0.983, 0.844, 0.932).
+<!-- end headline -->
 
-1. **Parameter regime for power-law windows (non-critical, away from phase boundaries):** Across a 28-point parameter map ($N=5000, f=0.1$; 26 active runs), strict truncated power-law windows ($\ge 1.0$ decade, discrete $\mathrm{KS} \le 0.03$, and Vuong LLR $R > 2$ against both discrete exponential and discrete lognormal) appear in **11/26** runs for avalanche size $S$ and **5/26** for both $S$ and duration $T$. They occur **exclusively** in strongly bursty states with population Fano factor (1 ms bins) $\mathrm{Fano}_{1\mathrm{ms}} \gtrsim 50$, Golomb-Rinzel synchrony $\chi \gtrsim 0.41$, and silent-bin fraction $\mathrm{sil}_{1\mathrm{ms}} \gtrsim 0.03$ (canonical $\mathrm{SI}_{\text{slow}}$: $C_E=1000, J=0.1\text{ mV}, D=1.5\text{ ms}, g \in [4.2, 6.0], \eta=\nu_{\text{ext}}/\nu_{\text{thr}} \in [0.85, 1.00]$; strong-coupling $\mathrm{SI}_{\text{slow}}$: $C_E=400, J=0.4\text{ mV}, D=1.8\text{ ms}, g=5.0, \eta=0.80$; and $\mathrm{SI}_{\text{fast}}$: $g=6.0, \eta=4.0$). Crucially, **6/11** strict-$S$ windows conceal a negative local logarithmic slope ($-d\ln P/d\ln S < 0$) corresponding to a **coherent-burst peak** sitting immediately above the power-law flank. Asynchronous irregular (AI) states ($g=5, \eta=1.2, 1.5$), weak-contrast high-$g$ states ($g=8, 10, \eta=0.8\text{–}0.9$), large-$J$ ($J=0.8$), and Touboul & Destexhe's (2017) exact $N=1000$ point ($C_E=80, g=5, \eta=0.9, J=0.2, D=1.8$) yield **0.00 strict decades**.
-2. **Thermodynamic-limit distinction (fixed-$C_E$ vs. fixed-$\varepsilon$) and cutoff scaling with $N$ (bins vs. physical time):**
-   - **Fixed-$\varepsilon$ drift (Touboul & Destexhe 2017):** Holding $\varepsilon = 0.1$ ($C_E = 0.08N$) with $J=0.2\text{ mV}, D=1.8\text{ ms}, g=5.0, \eta=0.90$ drives the network **across the mean-field Hopf bifurcation** between $N=5000$ and $N=8000$ ($\max\mathrm{Re}\,L(\omega) = 0.641 \to 0.820 \to 0.938 \to 0.964 \to 1.007 \to 1.037 \to 1.051 \to 1.063$ for $N=1000 \to 20{,}000$; simulated $\chi = 0.135 \to 0.607$, strict $S$ window $0.00 \to 1.63\text{ d}$).
-   - **Supercritical fixed-$C_E$ $\mathrm{SI}_{\text{slow}}$ (true non-critical limit cycle, $\chi \to \chi_\infty \approx 0.48\text{–}0.59$):** At $C_E=400, g=5.0, \eta=0.80, J=0.4\text{ mV}, D=1.8\text{ ms}$ ($\max\mathrm{Re}\,L = 1.037$, $f_{\text{osc}} = 22.4\text{–}24.0\text{ Hz}$, perturbation first-silence $= 8.56\text{ ms}$ in 8/8 trials), holding $f=0.02$ fixed across $N=2000 \to 128{,}000$ expands dimensionless cutoffs and windows (quantiles use $M=\min(n_{\text{av}}, 8000)$ for $N \le 64{,}000$—in `J=0.4`, $n_{\text{av}} = 1111\text{–}5313 < 8000$ so $M=n_{\text{av}}$—and $M=3000$ at $N=128{,}000$): $q_{99.9}(S): 36 \to 584$ spikes ($\propto N^{+0.68\pm 0.02}$, upper 3 sizes $N^{+0.75}$), $q_{99.9}(T): 8.0 \to 116.7$ **bins** ($\propto N^{+0.64\pm 0.02}$, upper 3 sizes $N^{+0.69}$), and the burst-trough dip $T_{\text{dip}}: 8.5 \to 18.4 \to 37.3 \to 73.0$ **bins** ($\propto N^1$). **Crucial unit distinction:** because $\Delta t_{\text{bin}} = (fN\bar r)^{-1}$ shrinks $64\times$ across $N=2000 \to 128{,}000$, the physical burst duration stays **bounded at $\sim 4\text{–}8\text{ ms}$**, not diverging ($T_{\text{dip}} = 3.87, 4.29, 4.30, 4.22\text{ ms}$; $T_{\text{peak}} = 7.96, 6.61, 5.38, 5.39\text{ ms}$ for $N=16\text{k}\text{–}128\text{k}$; at $N=128\text{k}$, $q_{99.9}(T) = 6.74\text{ ms}$ and $\max T = 134\text{ bins} = 7.74\text{ ms}$). Similarly, $S$ grows because $n_{\text{rec}}=fN$ neurons participate in the same $\sim 4\text{–}7\text{ ms}$ coherent burst. Note that the automated strict $S$ window at $N=128{,}000$ ($2.53\text{ d}$, $[2, 684]$, $\hat\tau=1.906, \mathrm{KS}=0.0287$) spans **past** the $S\approx 231$ bump (`min slope = -0.02`), whereas the bump-free flank is $S\in[2,230]$ ($2.06\text{ d}$) and $T\in[2,73]$ ($1.56\text{ d}$). Deep inside $\mathrm{SI}_{\text{slow}}$ far from Hopf ($g=6.0, \eta=0.75, J=0.4, D=1.8, \max\mathrm{Re}\,L=1.171$, first-silence $5.12\text{ ms}$ 8/8), $\chi$ stays locked ($0.665 \to 0.589$, $N=4000 \to 32{,}000$) and the strict $S$ window expands $0.00 \to 1.87\text{ d}$.
-   - **Analytical asymptotic ceiling ($e^{\lambda_{\max}}$ prediction, not yet directly hit):** For any bounded normalized firing rate $\lambda(t) = r(t)/\bar r \le \lambda_{\max}$, our slow-rate Poisson analysis predicts that the dimensionless duration cutoff grows as $\min(K_N \tau_b, e^{\lambda_{\max}})$ where $K_N = fN\bar r$ bins/s. At $N=128{,}000, f=0.02$ ($K_N = 17{,}307\text{ s}^{-1}$), the burst-aligned peak has $\lambda_{\max} \approx 6.04$ ($e^{6.04} \approx 418$ bins), well above $\max T = 134$ bins, so this ceiling is **not yet reached** in our fixed-$f$ runs. In the $N=8000$ sampling-fraction sweep ($f=0.01 \to 0.50$, $K_N = 526 \to 27{,}360\text{ s}^{-1}$), $q_{99.9}(T)$ rises $12.3 \to 77.0 \to 76.2$ **bins** while **shrinking** in physical time ($23.46 \to 2.78\text{ ms}$); however, at $f=0.50$, $\max T$ still nearly doubles ($99 \to 184$ bins; $7.23 \to 6.73\text{ ms}$), $\max S$ jumps ($890 \to 1561$), $q_{99}(T)$ drops ($30.1 \to 25.1$ from intra-burst splitting with $M=1500$), and $\Delta t_{\text{bin}}/\Delta t_{\text{sim}}=2.92$, so $f=0.25 \to 0.50$ reflects intra-burst splitting rather than a clean proof of the $O(e^{\lambda_{\max}})$ ceiling.
-   - **Finite-$C_E$ crossover trap:** At $C_E=400, g=4.5, \eta=0.80, J=0.2\text{ mV}, D=1.8\text{ ms}$ (diffusion MF $\max\mathrm{Re}\,L = 1.20$), finite-$J$ shot noise and vanishing shared input $\varepsilon=C_E/N_E$ cause $\chi$ to decay as $N^{-0.37\pm 0.03}$ ($0.500 \to 0.135$, $\chi\sqrt{N} \approx 22\text{–}35$), rate modulation $\mathrm{CV}_\lambda$ to collapse ($5.51 \to 0.66$), $S_{x_c}$ to collapse ($\infty \to 674 \to 98 \to 22$), $q_{99.9}(S)$ to turn over ($288 \to 115$ at $N=64{,}000$), and strict PL width to vanish ($1.74\text{ d} \to 0.00\text{ d}$). Stopping at $N=8000$ would have misclassified this as diverging scaling.
-   - **$\mathrm{SI}_{\text{fast}}$ and AI controls:** Deep $\mathrm{SI}_{\text{fast}}$ ($g=6, \eta=4, 176\text{ Hz}, \chi = 0.611 \to 0.511$) produces a bimodal burst hump ($\tau \approx 0.91, \alpha \approx 0.52$ at $N=20{,}000$, peak migrating $\propto N$ in bins) and fails crackling ($\gamma=1.24$ vs. predicted $4.75$). AI ($g=5, \eta=1.5, \max\mathrm{Re}\,L=0.72$) has $\chi \propto N^{-0.55\pm 0.02}$ ($0.572 \to 0.182$), saturated $x_c(S) \approx 9\text{–}10$, and $0.00\text{ d}$ strict windows at every $N$.
-3. **Crackling relation and exact slow-rate burst-flank theorem:**
-   - In the star $\mathrm{SI}_{\text{slow}}$ regime ($g=5, \eta=0.8, J=0.4$), the burst-aligned waveform shows nearly **exponential rising and falling flanks** ($\lambda(t) \propto e^{\pm t/\tau_r}$, $\lambda \in [0.09, 6.04]$), yielding rate density $\rho_\lambda(\lambda) \propto \lambda^{-1}$.
-   - We prove analytically that in the slow-rate limit ($\Delta t_{\text{bin}} \ll \tau_r$, reached automatically as $N \to \infty$ at fixed $f$), a **constant-rate** inhomogeneous Poisson mixture with $\rho_\lambda(\lambda) \sim A e^{-c\lambda} \lambda^{-\beta}$ yields $\alpha_{\text{eff}}(T) = (2+c) + \beta/\ln T$, $\tau_{\text{eff}}(S) = (2+c) - (1+c-\beta)/\ln S$, and $\gamma_{\text{eff}}(T) = 1 + 1/(\ln T - \psi(2+c))$, which **satisfies the crackling relation to $O((\ln\ln T)/(\ln T)^2)$ at finite $T$** even though $\gamma_\infty = 1$. For exponential flanks ($c=0, \beta=1$), this predicts $\tau = 2.00$, $\alpha_{\text{eff}} \approx 2.21\text{–}2.33$, and $\gamma_{\text{eff}} \approx 1.23\text{–}1.39$ over $T \in [20, 128]$.
-   - At $N=64{,}000$ and $N=128{,}000$, Brunel LIF agrees closely with both a time-varying inhomogeneous-Poisson surrogate (TV) and the constant-rate slow-rate mixture (SR) drawn from empirical $\rho(\lambda)$ — while **distinguishing the exact fit supports** (because `min_cnt=20` restricts $\langle S|T \rangle$ to $T\in[2,12]$ at $N=64\text{k}\text{–}128\text{k}$):
-     - $N=128{,}000$ bump-free flank fits: $S\in[2,230]$ ($\hat\tau=1.978, \mathrm{KS}=0.0133, R_{\text{LN}}=+3.30, p=0.0010$), $T\in[2,73]$ ($\hat\alpha=2.239, \mathrm{KS}=0.0091, R_{\text{LN}}=+2.00, p=0.0457$), giving $(\hat\alpha-1)/(\hat\tau-1) = \mathbf{1.267}$ (below the $\langle S|T\rangle$ CI $[1.305, 1.371]$ on $T\in[2,12]$).
-     - $N=128{,}000$ `crk_full` ($\langle S|T\rangle$ on $T\in[2,12], n_T=10$): $\hat\gamma=1.342\;[1.305, 1.371]$ vs. `pred`$=1.342$ (from $\hat\alpha=2.218$ on $T[2,87]$ and $\hat\tau=1.908$ on $S[3,419]$, sweeping past the $S\approx 231$ bump); `crk_flank`: $\hat\gamma=1.342$ vs. `pred`$=1.345$ ($\hat\alpha=2.239$ on $T[2,73]$, $\hat\tau=1.921$ on $S[3,331]$); TV ($T\in[2,11]$): $\hat\gamma=1.309$ vs. `pred`$=1.321$; SR ($T\in[2,26]$): $\hat\gamma=1.323$ vs. `pred`$=1.325$.
-     - $N=64{,}000$: `crk_full` ($\langle S|T\rangle$ on $T\in[2,12], n_T=11$) $\hat\gamma=1.352\;[1.325, 1.377]$ vs. `pred`$=1.359$ ($T[2,62], S[3,275]$); `crk_flank` $\hat\gamma=1.352$ vs. `pred`$=1.313$ ($T[2,37], S[3,137]$); TV ($T\in[2,13]$): $1.343/1.328$; SR ($T\in[2,32]$): $1.316/1.320$.
-   - **Non-universality across $\mathrm{SI}_{\text{slow}}$:** Farther from Hopf ($g=6.0, \eta=0.75, J=0.4, \max\mathrm{Re}\,L=1.171$), the crackling relation **fails at every tested size** ($N=8000$: $\gamma=1.83$ vs. $0.98$; $N=16{,}000$: $1.66$ vs. $1.18$; $N=32{,}000$: $1.38$ vs. $1.05$; all `ok=False`). In the 28-point map, only **3/26** active runs pass the 95% block-bootstrap crackling test (and only `J=0.4` had strict $\ge 1\text{ d}$ windows).
+With $C_E=400$, $g=5$, $\eta=0.80$, $J=0.4$ mV, $D=1.8$ ms and fixed sampling fraction $f=0.02$, the reported 99.9th percentiles rise from 35.44 to 584.18 spikes and from 7.95 to 116.71 mean-ISI bins as $N$ increases from 2,000 to 128,000. The bins shrink. In physical time the duration percentile falls from 30.62 to 6.74 ms. Neither a diverging cutoff nor saturation follows from these finite records. At the largest size the mean-count slope is 1.342 over ten durations within 2–12 bins. The marginal exponent ratio changes from 1.267 to 1.342 with the fit supports.
 
----
+At the lower drive $\eta=0.75$ the calculated gain rises to **1.110**. In this new comparison joint hits at a common lower endpoint occur only at the largest size tested, 32,000 neurons. Two of three seeds pass at endpoint 2. The asymptotic relation in an independently established non-critical synchronous irregular (SI) regime remains open.
 
-## 1. Context and Prior Work (Opened Sources)
+## 1. What is tested
 
-- **Muñoz (2018),** *Rev. Mod. Phys.* 90, 031001 (`arXiv:1712.04499`, opened HTML): highlights Touboul & Destexhe's (2017) claim that scale-free avalanches emerge in balanced SI networks away from criticality and states that "further work needs to be done to understand how and under which circumstances this is true, and what are the corresponding values of the exponents."
-- **Touboul & Destexhe (2017),** *Phys. Rev. E* 95, 012413 (`arXiv:1503.08033v5`, opened HTML): simulates the Brunel model ($\varepsilon=0.1, D=1.8\text{ ms}, J=0.2\text{ mV}, \tau_{rp}=2\text{ ms}, \theta=20\text{ mV}, V_r=10\text{ mV}$, Fig. 1 at $N=1000, g=5, \nu_{\text{ext}}/\nu_{\text{thr}}=0.9$) and reports $\tau=1.42, \alpha=2.11, \gamma=1.50$ (violating $(\alpha-1)/(\tau-1)=2.64$), with subsampling tested only at fixed $N=1000$ ($n=125,250,500$) and relaxation time $\sim 2\text{ ms}$. It does not separate fixed-$C_E$ from fixed-$\varepsilon$ scaling or use fixed-$f$ mean-ISI binning with Vuong LLR tests across $N$.
-- **Destexhe & Touboul (2021),** *eNeuro* 8(2), ENEURO.0551-20.2021 (`arXiv:2002.08813v3`, opened HTML): shows that truncated bulk fits (cutoffs as low as 15–25 duration bins, AIC vs. lognormal) on 200 Brunel SI and Ornstein-Uhlenbeck Poisson simulations can pass two-sample $t$-tests for the crackling relation despite violating it asymptotically.
-- **Beggs (2022),** *Front. Comput. Neurosci.* 16:703865 (opened full HTML): finds a mutual-information peak approaching $g=2.952$ (95% CI $[2.637, 3.268]$), matching the time-constant peak $g=2.99$ at $N=8000$ ($D=1.8\text{ ms}$) under weak external drive, while noting Touboul & Destexhe's critiques "have not yet been fully met." Our study stays in the inhibition-dominated regime $g \ge 4.2$, well away from $g \approx 2.95\text{–}3.0$.
-- **Chan, Kok & Ching (2025),** *PRX Life* 3, 013013 (`arXiv:2405.20658v2`, opened HTML): studies networks of adaptive neurons (not Brunel LIF) in a coherent-bursting state displaying power-law avalanches obeying crackling with $(\tau_T-1)/(\tau_S-1)\approx 1.3$, reproduced by an inhomogeneous Poisson process with oscillatory $R(t)$. They explicitly note that "existing analytical results derived in the slow rate regime [55] do not obey Eq. (4)" and leave open what features of $R(t)$ yield power-law $P(T)$, scaling $P(S|T)$, and $\approx 1.3$ crackling.
-- **Web searches (2023–Dec 2026):** No later paper found completing the PC-002132 protocol for non-critical Brunel LIF SI networks.
+### Model and observables
 
----
+PC-002132 asks whether scaling persists as the network grows at fixed sampling fraction and fixed parameters. [Touboul and Destexhe (2017)](https://arxiv.org/abs/1503.08033v5) reported apparent scaling, and [Destexhe and Touboul (2021)](https://arxiv.org/pdf/2002.08813) showed that truncated fits can pass crackling tests in Brunel and surrogate simulations. [Beggs (2022)](https://www.frontiersin.org/journals/computational-neuroscience/articles/10.3389/fncom.2022.703865/full) discussed a different transition near $g=2.95$ under weak drive. Choosing $g$ above that value leaves the location of an oscillatory instability in $(C_E,g,\eta,J,D)$ unresolved. Here the questions are which *finite* ranges pass, how they move with $N$, and how comparisons of exponents depend on those ranges.
 
-## 2. Model, Phase-Boundary Verification, and Statistical Methods
+In the [Brunel model](https://pubmed.ncbi.nlm.nih.gov/10809012/) implemented in `brunel_sim.cpp`, 80% of neurons are excitatory. Each neuron receives $C_E$ excitatory and $C_I=\mathrm{round}(C_E/4)$ inhibitory inputs chosen uniformly without replacement from the corresponding pools, excluding itself. The membrane time constant is 20 ms, threshold 20 mV, reset 10 mV and refractory time 2 ms. Between spikes the voltage decays toward zero. At step length $h$ the update outside refractoriness is
 
-### 2.1 Brunel (2000) LIF Network and Simulator (`brunel_sim.cpp`)
+$$
+v_i\leftarrow e^{-h/\tau_m}v_i + J(n_{E,i}+n_{\mathrm{ext},i})-gJ n_{I,i}.
+$$
 
-$N$ current-based delta-synapse LIF neurons ($N_E = 0.8N$, $N_I = 0.2N$):
-$$\tau_m \frac{dv_i}{dt} = -v_i + \tau_m \sum_{j} J_{ij} \sum_k \delta(t - t_j^k - D) + \tau_m J \sum_{m} \delta(t - t_{i,m}^{\text{ext}}),$$
-with $\tau_m = 20\text{ ms}$, $\tau_{rp} = 2.0\text{ ms}$, $\theta = 20\text{ mV}$, $V_r = 10\text{ mV}$. Each neuron receives $C_E$ distinct random excitatory and $C_I = \mathrm{round}(0.25 C_E)$ inhibitory presynaptic inputs (no autapses; fixed-$C_E$ mode for the true Brunel mean-field limit, or fixed-$\varepsilon=0.1$ mode for TD17 comparison). Excitatory weights are $+J$, inhibitory weights $-gJ$, and external Poisson drive has mean $\lambda_{\text{ext}} = \eta (\theta / (J \tau_m)) \Delta t$ spikes/step ($\eta = \nu_{\text{ext}}/\nu_{\text{thr}}$). Exact exponential leak $e^{-\Delta t/\tau_m}$, precomputed 64-bit Poisson CDF table (exact for $\lambda_{\text{ext}} \le 20$), ring-buffer delay ($D/\Delta t$ exact integer), uniform random recorded subset $n_{\text{rec}} = \mathrm{round}(fN)$, optional within-step uniform jitter (verified invariant).
+Recurrent counts arrive after delay $D$. Initial voltages are uniform between zero and threshold. Independent external Poisson counts have mean $\eta\,\theta h/(J\tau_m)$, with $\eta=\nu_{\mathrm{ext}}/\nu_{\mathrm{thr}}$. $J$ is in mV and $D,h$ in ms. A seed changes the graph, initial conditions, external noise and recorded subset. Settings with a common seed can share random streams.
 
-Validation vs. Brunel (2000) analytical stationary rate $\nu_0$:
-- $C_E=1000, g=5, \eta=2, J=0.1, D=1.5$: MF $37.95\text{ Hz}$ vs. sim $38.10\text{ Hz}$ ($N=12{,}500$; 0.4% match), spectral peak $120\text{–}146\text{ Hz}$ vs. MF $f_c = 129.7\text{ Hz}$.
-- $C_E=1000, g=6, \eta=4, J=0.1, D=1.5$: MF $55.84\text{ Hz}$ vs. sim $62.7\text{ Hz}$ ($\mathrm{SI}_{\text{fast}}$ limit cycle).
-- $C_E=1000, g=4.5, \eta=0.9, J=0.1, D=1.5$: MF $6.52\text{ Hz}$ vs. sim $5.53\text{ Hz}$ ($\mathrm{SI}_{\text{slow}}$).
+We uniformly sample $\mathrm{round}(fN)$ cells and jitter spike timestamps uniformly within the simulation step. For each run we sort the pooled recorded spikes, set
 
-### 2.2 Exact Richardson (2007) Hopf Stability (`exact_theory.py`)
+$$
+b=\frac{t_{\rm last}-t_{\rm first}}{n_{\rm spk}-1}
+   \simeq \frac{1}{fN\bar r_{\rm rec}}
+$$
 
-We solve the stationary Fokker-Planck equation for $(\nu_0, p_0(v))$ and integrate the linearized threshold-integration ODEs for $R_\mu(\omega), R_{\sigma^2}(\omega)$ across $f \in [0.05, 400]\text{ Hz}$, evaluating the Nyquist loop gain $L(\omega) = [R_\mu \varepsilon_\mu + R_{\sigma^2}\varepsilon_{\sigma^2}] e^{-i\omega D}$ (validated against finite-difference DC gains $L_0^{\text{FD}} = L_0^{\text{FP}}$ to 3–4 digits across all checked points, e.g., $-1.544/-1.543$, $-3.084/-3.082$). The AI fixed point is Hopf-unstable ($\mathrm{SI}$) when $\max_{\mathrm{Im}\,L=0}\mathrm{Re}\,L(\omega) > 1$.
+with $b$ and the inverse rate in the same units. We assign spike $i$ to bin $\lfloor t_i/b\rfloor$ from the start of recording. Each maximal nonempty run gives count $S$ and duration $T$ in bins, including runs touching the edges. We report the binned physical duration $bT$. All size comparisons within a family use fixed $f$. The cross-sectional survey has the exceptions listed in Section 2.
 
-In **fixed-$\varepsilon=0.1$** scaling at TD17's point ($g=5, \eta=0.9, J=0.2, D=1.8$), the network crosses Hopf between $N=5000$ and $N=8000$:
+$F_1$ is variance divided by mean of whole-population counts in 1 ms bins and $z_1$ is their zero fraction. The voltage index $\chi=\sqrt{\mathrm{Var}_t(\langle v_i\rangle_i)/\langle\mathrm{Var}_t(v_i)\rangle_i}$ uses the **first 500 cells**, sampled every 0.5 ms in the survey and the new size series. These are excitatory cells. The historical `cv_rec` pools within-cell ISIs over recorded cells. Section 3 also measures individual-cell CVs. None of these summary statistics determines a phase.
 
-| $N$ | $C_E$ | $\nu_0^{\text{MF}}$ (Hz) | $\max\mathrm{Re}\,L$ | $f_c$ (Hz) | Unstable? |
-|----:|------:|------------------------:|---------------------:|-----------:|:---------:|
-| 1000 | 80 | 8.44 | 0.641 | 26.9 | No (AI) |
-| 2000 | 160 | 8.66 | 0.820 | 29.8 | No (AI) |
-| 4000 | 320 | 8.22 | 0.938 | 32.6 | No (AI) |
-| 5000 | 400 | 7.90 | 0.964 | 33.5 | No (AI) |
-| 8000 | 640 | 7.01 | 1.007 | 35.0 | Yes (SI) |
-| 12500 | 1000 | 5.99 | 1.037 | 36.2 | Yes (SI) |
-| 16000 | 1280 | 5.40 | 1.051 | 36.8 | Yes (SI) |
-| 20000 | 1600 | 4.87 | 1.063 | 37.2 | Yes (SI) |
+### Window definition
 
-### 2.3 Avalanche Extraction and Rigorous Statistics (`avalanche_stats.py`)
+For $x=S$ or $T$ and each $l=x_{\min}\in\{2,3,5\}$ separately, normalize $p_a(k)\propto k^{-a}$ over all integers $l\le k\le u$. Use discrete maximum likelihood ($0.05\le a\le6$). The original scan tries 22 geometrically spaced upper endpoints from $2l$ to the observed maximum, rounded to unique integers, and requires at least 200 observations in the interval. Runs with fewer than 300 avalanches or mean population rate below 0.05 Hz are skipped. A **strict window** is the widest scanned interval satisfying all of
 
-For recorded spike times, $\Delta t_{\text{bin}} = \langle \mathrm{ISI}_{\text{rec}} \rangle = (t_{\text{last}} - t_{\text{first}})/(n_{\text{spk}}-1)$. **All FSS runs verify $\Delta t_{\text{bin}} / \Delta t_{\text{sim}} \ge 4.34$** (minimum occurs at `SI_slow_canon_g45_e090` $N=32{,}000$, independently confirmed unchanged at $\Delta t_{\text{sim}} = 0.0125\text{ ms}$ where $\Delta t_{\text{bin}}/\Delta t_{\text{sim}} = 8.8$; `N=128{,}000` has $5.8$). Exceptions outside FSS occur in the scouting `phase_map` (9 high-rate/high-$f$ runs have $\Delta t_{\text{bin}}/\Delta t_{\text{sim}} = 1.28\text{–}3.61$, e.g., `SI_fast g=6, eta=4, f=0.05` has $1.28$) and in `frac_sens_J04` at $f=0.50$ ($2.92$). Avalanches are runs of nonempty bins ($S$ = spike count, $T$ = bin count; note that $T$ is dimensionless in units of the shrinking bin width $\Delta t_{\text{bin}} = (fN\bar r)^{-1}$, while physical duration is $T\Delta t_{\text{bin}}$). We use:
-- Exact **discrete** MLE for pure PL, exponentially truncated PL (TPL, $p(x) \propto x^{-\alpha} e^{-x/x_c}$), discrete exponential, and discrete lognormal on $[x_{\min}, x_{\max}]$ (unit-tested on $n=50{,}000$ exact $\alpha=2.0$ samples: $\hat\alpha=1.9977, \mathrm{KS}=0.00211$).
-- Exact discrete KS distance $\max_x |F_n(x) - F(x)|$.
-- Vuong normalized LLR statistics $R_{\text{PL vs exp}}$, $R_{\text{PL vs LN}}$. A **strict PL window** on $[2, x_{\max}]$ requires $\mathrm{KS} \le 0.03$, $R_{\text{PL vs exp}} > 2$, and $R_{\text{PL vs LN}} > 2$.
-- **Sample-size-controlled cutoffs:** $q_{99}, q_{99.9}$ averaged over 20 random subsamples of size $M = \min(n_{\text{av}}, 8000)$ in FSS ($M=3000$ at $N=128{,}000$; $M=\min(n_{\text{av}}, 1500)$ in `frac_sens_J04`), preventing trivial $\max S$ inflation when $n_{\text{av}}$ exceeds $M$.
-- **Local logarithmic slope** $-d\ln P/d\ln x$ across log-spaced bins to detect coherent-burst bumps ($\min\text{slope} < 0$).
-- **Crackling relation:** Weighted log-log regression of $\langle S|T \rangle \sim T^\gamma$ (using all duration bins with count $\ge 20$ in `run_deep_dive.py` or $\ge 15$ in `run_experiments.py`) compared against $(\hat\alpha-1)/(\hat\tau-1)$ using **contiguous block bootstrap** (40 blocks, 200–250 resamples) for 95% CIs of $\gamma - (\alpha-1)/(\tau-1)$.
+* $u\ge 10l$ (at least one decade, applied before rounding),
+* discrete $\mathrm{KS}\le0.03$,
+* $R_{\rm exp}>2$ and $R_{\rm LN}>2$ against the fitted discrete exponential and **bounded-parameter** discrete lognormal on the same interval.
 
----
+For each competitor $q$, $d_i=\log p_a(x_i)-\log q(x_i)$ and $R=\sqrt n\,\bar d/\sqrt{\overline{(d-\bar d)^2}}$. The exponential competitor uses $q(k)\propto e^{-\lambda k}$ with $-20\le\log\lambda\le 2$. A joint hit means **both marginals in the same run at the same lower endpoint**. Their upper endpoints may differ. Width is $\log_{10}(u/l)$. The data files keep sub-decade widths for inspection. Zero means no candidate passed the KS and likelihood filters, and blank fields distinguish skipped runs or unavailable fits. A screen failure does not exclude other windows.
 
-## 3. Exact Analytical Theory: AI Control and Slow-Rate Burst-Flank Theorem (`burst_theory.py`)
+`window_audit.py` recomputes KS on **every integer**. The old function sampled only observed values and could miss discrepancies immediately before a jump. The `legacy_*` fields repeat that test on the same data. The analysis checks every archived seed-1 endpoint for $l=2,3$ against `data/phase_map.json`. The `*_search.csv` files list all one-decade candidates down to the widest passing interval, or all such candidates if none passes.
 
-### 3.1 Exact Homogeneous Poisson (AI) Limit
+**Interpretation of “strict”.** This is the submission's operational screen. The alternative lognormal has $\mu\in[-20,20]$ and $\sigma\in[0.05,15]$ in natural-log units. Its bounds matter. Setting $\mu=(1-a)\sigma^2$ in the unrestricted lognormal gives
 
-When $r(t) \equiv \bar r$ and $\Delta t_{\text{bin}} = (fN\bar r)^{-1}$, each bin is $\mathrm{Poisson}(1)$ independently, so $P(T) = e^{-1}(1-e^{-1})^{T-1}$ ($T_c = -1/\ln(1-e^{-1}) \approx 2.180$ bins, $\mathbb{E}[T]=e$) and $S$ has generating function $G_S(z) = \frac{e^z - 1}{(e-1)(e+1-e^z)}$, nearest pole $z^* = \ln(e+1) \approx 1.3133$, yielding exponential decay $S_c = 1/\ln\ln(e+1) \approx 3.670$ ($\mathbb{E}[S] = e^2/(e-1) \approx 4.300$). No power law exists.
+$$
+ k^{-1}\exp[-(\log k-\mu)^2/(2\sigma^2)]
+ \ \propto\ k^{-a}\exp[-(\log k)^2/(2\sigma^2)] .
+$$
 
-### 3.2 Exact Slow-Rate Inhomogeneous Poisson Flank Theorem
+On any of these finite supports the normalized mass tends pointwise to $p_a$ as $\sigma\to\infty$. Thus the unrestricted lognormal likelihood supremum is at least the fitted power-law likelihood. A positive advantage here depends on the restricted comparison or numerical fit. We do not interpret $R$ as a calibrated significance test. The upper-endpoint search and dependence between avalanches are additional reasons for caution.
 
-In a fixed-$C_E$ Brunel SI network with fixed $f$, the dimensionless rate $\lambda(t) = r(t)/\bar r$ (with $\langle \lambda \rangle = 1$) is asymptotically $N$-independent while $\Delta t_{\text{bin}} = K_N^{-1} = (fN\bar r)^{-1} \propto N^{-1}$, so the network **automatically enters the slow-rate regime** $\Delta t_{\text{bin}} \ll \tau_r$ as $N \to \infty$. Assuming $\lambda$ varies slowly across an avalanche, an avalanche starting at rate $\lambda$ occurs at rate $p_0(1-p_0) = e^{-\lambda}(1-e^{-\lambda})$ and has $T \sim \mathrm{Geom}(e^{-\lambda})$ and $S = \sum_{k=1}^T \mathrm{ZTP}(\lambda)$. For $\lambda \gg 1$, substituting $y = Te^{-\lambda}$ in $P(T) \propto \int \rho_\lambda(\lambda) e^{-2\lambda} e^{-Te^{-\lambda}} d\lambda$ and $y = (S/\lambda)e^{-\lambda}$ in $P(S) \propto \int \rho_\lambda(\lambda) \lambda^{-1} e^{-2\lambda} e^{-(S/\lambda)e^{-\lambda}} d\lambda$ for any flank density $\rho_\lambda(\lambda) \sim A e^{-c\lambda}\lambda^{-\beta}$ on $[\lambda_{\min}, \lambda_{\max}]$ yields (for $1 \ll T \ll \min(K_N \tau_b, e^{\lambda_{\max}})$):
+**Check of the optimizer.** We can independently maximize the bounded lognormal likelihood on the relevant intervals. Put $t=1/\sigma^2$, $c=t\mu$ and $y=\log k$. The log mass before normalization is $-y+cy-ty^2/2$. The log likelihood is concave in $(t,c)$ since the log normalizer is a log-sum-exp of affine functions. The constraints $1/225\le t\le400$ and $-20t\le c\le20t$ are linear. On the edge $c=-20t$, `verify.py` solves for equality of the fitted and empirical means of $20y+y^2/2$. It then checks that the empirical mean of $y$ is below its fitted mean, so the derivative toward increasing $c$ is negative. An interior root along the edge with this sign is a global maximum on the bounded region.
 
-$$\alpha_{\text{eff}}(T) = (2+c) + \frac{\beta}{\ln T} + O\!\left((\ln T)^{-2}\right),$$
-$$\tau_{\text{eff}}(S) = (2+c) - \frac{1+c-\beta}{\ln S} + O\!\left(\frac{\ln\ln S}{(\ln S)^2}\right),$$
-$$\langle S|T \rangle = T\left[\ln T - \psi(2+c) + O\!\left((\ln T)^{-1}\right)\right] \implies \gamma_{\text{eff}}(T) = 1 + \frac{1}{\ln T - \psi(2+c)} + O\!\left((\ln T)^{-2}\right),$$
+### Loop gain
 
-where $\psi$ is the digamma function ($\psi(2) = 1 - \gamma_E \approx 0.4228$, $\psi(3) \approx 0.9228$). At matched $S = \langle S|T \rangle$, the **finite-$T$ crackling relation holds automatically to $O((\ln\ln T)/(\ln T)^2)$** for *all* $c \ge 0, \beta \in \mathbb{R}$, despite $\gamma_\infty = 1$ asymptotically:
-$$\frac{\alpha_{\text{eff}}(T) - 1}{\tau_{\text{eff}}(S(T)) - 1} = 1 + \frac{1}{\ln T} + O\!\left(\frac{\ln\ln T}{(\ln T)^2}\right) = \gamma_{\text{eff}}(T) + O\!\left(\frac{\ln\ln T}{(\ln T)^2}\right).$$
+`exact_theory.py` uses [threshold integration](https://pubmed.ncbi.nlm.nih.gov/17930077/) for a Fokker–Planck **diffusion approximation**. The name of the file is historical. With $\rho=C_I/C_E$ and stationary rate $\nu_0$, the input mean and variance are $\mu_0=C_EJ\tau_m[\nu_{\rm ext}+(1-\rho g)\nu_0]$ and $\sigma_0^2=C_EJ^2\tau_m[\nu_{\rm ext}+(1+\rho g^2)\nu_0]$. Linear response to the two input moments gives
 
-**Special case — exponential burst flank** ($\lambda(t) \propto e^{\pm t/\tau_r} \implies \rho_\lambda(\lambda) \propto \lambda^{-1}$, i.e., $c=0, \beta=1$): $\tau_{\text{eff}}(S) = 2.000$ (logarithmic factor cancels identically), $\alpha_{\text{eff}}(T) = 2 + 1/\ln T$, and $\gamma_{\text{eff}}(T) = 1 + 1/(\ln T - \psi(2))$. Numerically verified in `burst_theory.py`:
-- `ExpFlank_1/lam`: $\alpha([64,256],[256,1024]) = [2.219, 2.301]$, $\tau = [1.953, 1.982]$, $\gamma = [1.214, 1.148]$, pred $= [1.279, 1.324]$ (analytic at $T=128$: $\alpha=2.206, \tau=2.000, \gamma=1.226$, pred $=1.206$).
-- `Exp(1)` ($c=1,\beta=0$): $\alpha = [2.914, 2.994]$, $\tau = [2.438, 2.634]$, $\gamma = [1.219, 1.192]$, pred $= [1.331, 1.220]$ (analytic at $T=512$: $\alpha=3.000, \tau=2.747, \gamma=1.188$, pred $=1.145$).
-- `Sin4_bounded`: $\alpha = [4.35, 15.13]$, $\gamma = [1.048, 1.011]$ (sharp $e^{\lambda_{\max}}$ cutoff, no power law).
+$$
+L(\omega)=e^{-i\omega D}C_E\tau_m
+  [J(1-\rho g) R_{\mu}(\omega)+J^2(1+\rho g^2)R_{\sigma^2}(\omega)] .
+$$
 
-If $\lambda(t)$ is bounded above by $\lambda_{\max}$, then $P(\text{empty bin}) \ge e^{-\lambda_{\max}} > 0$ at the burst peak, so the analytical slow-rate prediction is that the dimensionless duration cutoff grows as $\min(K_N \tau_b, e^{\lambda_{\max}})$ and eventually saturates once $K_N \tau_b \gg e^{\lambda_{\max}}$ (whereas while $e^{\lambda_{\max}} \gg K_N \tau_b$, a deep silent burst produces a coherent-burst bump at $T \propto K_N \tau_b \propto N$ bins, i.e., constant physical burst width $\tau_b$).
+We report $G$, the largest **signed** real part at interpolated crossings of $\operatorname{Im}L=0$ from 1 to 400 Hz. The base grid has 1 Hz spacing and a voltage step of at most $\min(0.05\,\mathrm{mV},\sigma_0/30)$. The separate 0.05 Hz point checks the low-frequency response. The original diagnostic places $G>1$ on the unstable side of the asynchronous fixed point and $G<1$ on its stable side. Negative entries mean that the crossings found in this band have negative real parts. `loop_gains.py` uses each row's actual $J,D,C_E,g,\eta$ and repeats the computation with half the voltage and frequency steps. All 21 parameter matches to the archived `theory_hopf.json` agree to $10^{-8}$. Across the 28 settings and two controls the largest absolute change in $G$ on refinement is 0.000811, with no change of side. The zero-frequency derivative from differentiating the limits of the stationary firing-rate integral agrees with a finite difference to $2\times10^{-9}$ in loop gain. The real part at 0.05 Hz differs from that finite difference by at most 0.00154. See `verify.py` and `data/loop_gains.csv` for these checks, unrounded gains and crossing frequencies.
 
----
+This is a finite-band diagnostic. Its numerical resolution does not cover error from the diffusion approximation, shared input, finite synaptic jumps or nonlinear dynamics. A finite network can burst on the nominally stable side. An above-one value alone cannot establish SI, a limit cycle, or a distance in parameter space from every transition.
 
-## 4. Parameter Map ($N=5000, f=0.1$; see `figures/fig1_phase_map.png`)
+## 2. Survey by cutoff, seed and gain
 
-Representative subset of the 28 runs in `data/phase_map.json` (all with $\Delta t_{\text{bin}} = \langle \mathrm{ISI}_{\text{rec}} \rangle$; note high-rate/high-$f$ scouting rows marked $^\dagger$ have $\Delta t_{\text{bin}}/\Delta t_{\text{sim}} < 4.3$, superseded in FSS by smaller $f, \Delta t_{\text{sim}}$):
+The survey uses seeds 1–5, with 1 the original realization. The 28 settings retain the submitted 1.5 s warm-up, recording lengths (6–30 s), $h$ (0.05 or 0.1 ms), $N$ and $f$. Rows 11, 12 and 21 have $N=5{,}000,f=0.05$. Row 28 has $N=1{,}000,f=0.50$. All other rows have $N=5{,}000,f=0.10$. The original counts therefore describe a mixed survey. Rows 18 and 22 fail the eligibility criteria for every seed. All other settings have five active runs. Nine active seed-1 rows (3, 6–8, 11–12, 20–21, 24) have $b/h<4.3$, reaching 1.28 in row 11. These measurements have limited time resolution. We show the $b/h\ge 4.3$ subset separately as a sensitivity check. This empirical split gives no guarantee of convergence.
 
-| Group | $C_E$ | $g$ | $\eta$ | $J$ | $D$ | $r$ (Hz) | $\mathrm{CV}_{\text{rec}}$ | $\chi$ | $\mathrm{Fano}_1$ | $\mathrm{sil}_1$ | $S$ win (ks/st, d) | $T$ win (ks/st, d) | $\gamma$ / pred | ok95 |
-|:------|------:|----:|-------:|----:|----:|---------:|---------------------------:|-------:|--------------------:|-----------------:|:------------------:|:------------------:|:---------------:|:----:|
-| canon | 1000 | 4.2 | 0.85 | 0.1 | 1.5 | 2.22 | 0.85 | 0.571 | 337.3 | 0.23 | 1.54 / 1.54 | 0.78 / 0.78 | 1.26 / 0.81 | F |
-| canon | 1000 | 4.5 | 0.85 | 0.1 | 1.5 | 1.38 | 0.92 | 0.516 | 183.9 | 0.22 | 1.48 / 1.48 | 0.65 / 0.65 | 1.98 / 1.09 | F |
-| canon$^\dagger$ | 1000 | 4.5 | 0.90 | 0.1 | 1.5 | 5.53 | 0.74 | 0.559 | 238.2 | 0.10 | 1.75 / 1.75 | 0.93 / 0.93 | 1.68 / 1.44 | F |
-| canon | 1000 | 5.0 | 0.90 | 0.1 | 1.5 | 3.28 | 0.82 | 0.528 | 122.0 | 0.11 | 1.43 / 1.43 | 1.24 / 1.11 | 1.72 / 1.16 | F |
-| canon$^\dagger$ | 1000 | 5.0 | 1.00 | 0.1 | 1.5 | 7.43 | 0.69 | 0.448 | 112.2 | 0.03 | 2.08 / 1.99 | 1.22 / 1.04 | 1.49 / 1.27 | F |
-| canon$^\dagger$ | 1000 | 5.0 | 1.50 | 0.1 | 1.5 | 23.79 | 0.47 | 0.376 | 129.6 | 0.00 | 1.46 / **0.00** | 1.04 / **0.00** | 1.35 / 1.21 | F |
-| canon$^\dagger$ | 1000 | 6.0 | 4.00 | 0.1 | 1.5 | 62.28 | 1.10 | 0.564 | 399.8 | 0.05 | 1.91 / 1.76 | 1.24 / 1.15 | 1.38 / 1.30 | F |
-| canon$^\dagger$ | 1000 | 8.0 | 3.00 | 0.1 | 1.8 | 23.50 | 1.02 | 0.599 | 149.5 | 0.06 | 1.57 / 1.44 | 1.00 / 0.88 | 1.33 / 1.45 | F |
-| c400 | 400 | 4.5 | 0.80 | 0.2 | 1.8 | 1.89 | 0.90 | 0.407 | 84.2 | 0.09 | 1.78 / 1.78 | 1.26 / 1.26 | 1.24 / 0.95 | F |
-| c400 | 400 | 5.0 | 0.80 | 0.2 | 1.8 | 1.17 | 0.94 | 0.293 | 22.0 | 0.07 | 0.48 / **0.00** | 1.06 / **0.00** | 1.23 / 0.95 | F |
-| c400 | 400 | 8.0 | 0.80 | 0.2 | 1.8 | 0.53 | 0.97 | 0.198 | 2.4 | 0.14 | 0.85 / **0.00** | 0.78 / **0.00** | 1.19 / 1.07 | F |
-| varyJ | 400 | 5.0 | 0.80 | 0.4 | 1.8 | 6.67 | 0.92 | 0.564 | 167.3 | 0.10 | 1.72 / 1.72 | 1.02 / 1.02 | 1.59 / 1.53 | **T** |
-| varyJ$^\dagger$ | 400 | 5.0 | 0.80 | 0.8 | 1.8 | 16.88 | 1.85 | 0.391 | 98.8 | 0.01 | 1.61 / **0.00** | 0.93 / **0.00** | 1.38 / 1.42 | T |
-| varyD | 400 | 5.0 | 0.80 | 0.2 | 0.8 | 1.32 | 0.92 | 0.364 | 77.2 | 0.10 | 0.60 / **0.00** | 1.08 / **0.00** | 1.84 / 1.05 | F |
-| varyD | 400 | 5.0 | 0.80 | 0.2 | 4.0 | 1.16 | 0.94 | 0.289 | 12.6 | 0.06 | 0.60 / **0.00** | 1.18 / **0.00** | 1.21 / 1.05 | F |
-| td17 | 80 | 5.0 | 0.90 | 0.2 | 1.8 | 7.55 | 0.68 | 0.138 | 3.0 | 0.01 | 0.65 / **0.00** | 0.54 / **0.00** | 1.15 / 1.08 | F |
+### 2.1 Counts
 
-At $N=5000$, local-slope arrays confirm that `canon g=4.2, e=0.85` hits a negative slope $-0.75$ at $S\approx 91$ (and $-0.33$ at $T\approx 10$), while `varyJ J=0.4` dips to $-0.64$ at $S\approx 99$ and $-1.12$ at $T\approx 20$. Shorter delay ($D=0.8\text{ ms}$) boosts burstiness ($\mathrm{Fano}_1=77.2$ vs. $12.6$ at $D=4.0\text{ ms}$). Two runs (`c400 g=5, e=0.75` and `varyJ J=0.1`) had $r < 0.05\text{ Hz}$ and were skipped.
+<!-- begin counts -->
+Each triplet is the number of settings or runs passing at **2 / 3 / 5**, in that order. “All” in a column requires passing at every cutoff in the same run. The last four rows are overlapping subsets across seeds. Each setting–seed pair counts once within a row.
 
----
+| Seed or subset | Active | $S$ | $T$ | Both | $S$ all | $T$ all | Both all |
+|:---|---:|---:|---:|---:|---:|---:|---:|
+| Seed 1 | 26 | 11/14/6 | 5/1/0 | 5/1/0 | 5 | 0 | 0 |
+| Seed 2 | 26 | 12/11/7 | 1/1/0 | 1/1/0 | 5 | 0 | 0 |
+| Seed 3 | 26 | 10/9/5 | 4/1/0 | 4/1/0 | 3 | 0 | 0 |
+| Seed 4 | 26 | 10/10/6 | 3/2/0 | 3/2/0 | 4 | 0 | 0 |
+| Seed 5 | 26 | 12/13/8 | 4/2/0 | 4/2/0 | 5 | 0 | 0 |
+| All runs | 130 | 55/57/32 | 17/7/0 | 17/7/0 | 22 | 0 | 0 |
+| $N=5{,}000, f=0.10$ | 110 | 45/48/24 | 12/6/0 | 12/6/0 | 14 | 0 | 0 |
+| $G<1$ | 55 | 14/16/11 | 3/6/0 | 3/6/0 | 5 | 0 | 0 |
+| $G>1$ | 75 | 41/41/21 | 14/1/0 | 14/1/0 | 17 | 0 | 0 |
+| $b/h\ge 4.3$ | 85 | 36/38/15 | 10/5/0 | 10/5/0 | 6 | 0 | 0 |
 
-## 5. Finite-Size Scaling Across 8 Families (see `figures/fig2_fss_pdfs.png`, `fig3_fss_cutoffs_and_slopes.png`)
+Across the 780 active marginal screens, evaluating KS on the full integer support changed 0 selected upper endpoints and 0 one-decade classifications. The lognormal fit returned $\mu\le -19.99$ in 168 of 168 passing intervals. The lower bound on this competitor is important for interpreting the counts.
+<!-- end counts -->
 
-All FSS runs use fixed $f$, $\Delta t_{\text{bin}} = \langle \mathrm{ISI}_{\text{rec}} \rangle$, and $\Delta t_{\text{bin}}/\Delta t_{\text{sim}} \ge 4.34$. Quantiles use $M=\min(n_{\text{av}}, 8000)$ (for `SI_slow_c400_g5_e080_J04`, $n_{\text{av}} = 1111\text{–}5313$ across $N=2\text{k}\text{–}64\text{k}$ so $M=n_{\text{av}}$; $M=3000$ at $N=128\text{k}$). Duration $T$ below is reported in dimensionless **mean-ISI bins** (with physical ms given explicitly):
+For 412 examined survey intervals of at least a decade, KS and the exponential comparison passed and the original $R_{\rm LN}$ was positive. These are the cases where improving the lognormal fit could affect a decision. A nonpositive log-likelihood difference cannot become positive by improving the rival. The independent edge check above preserved all 168 passes and 244 rejections. The nearest recalculated scores on either side of 2 were 1.99900 and 2.00512. This checks numerical optimization **within** the stated parameter limits.
 
-| Family | $N$ range | $\chi$ trend ($\chi \sim N^{\beta_\chi}$) | $q_{99.9}(S)$ scaling (spikes) | $q_{99.9}(T)$ scaling (bins) | Strict $S$ win (d) | Outcome |
-|:-------|:----------|:------------------------------------------|:-------------------------------|:-----------------------------|:-------------------|:--------|
-| `SI_slow_c400_g5_e080_J04` ($f=0.02$) | $2\text{k}\to 128\text{k}$ | $0.646\to 0.481$ ($N^{-0.07\pm 0.01}$) | $36\to 584$ ($N^{+0.68\pm 0.02}$, hi3 $+0.75$) | $8.0\to 116.7$ ($N^{+0.64\pm 0.02}$, hi3 $+0.69$; $6.74\text{ ms}$ at 128k) | $0.00\to 2.53^*$ | True SI$_{\text{slow}}$; flank PL grows, burst duration bounded ~4–8 ms |
-| `deep_SI_g6_e075_J04` ($f=0.04$) | $4\text{k}\to 32\text{k}$ | $0.665\to 0.589$ (locked) | $63\to 234$ | $10.0\to 41.0$ | $0.00\to 1.87$ | True deep SI$_{\text{slow}}$ ($\max\mathrm{Re}\,L=1.171$); **fails crackling** |
-| `SI_slow_canon_g45_e085` ($f=0.05$) | $2\text{k}\to 32\text{k}$ | $0.650\to 0.334$ ($N^{-0.25\pm 0.02}$) | $92\to 393$ ($N^{+0.53\pm 0.01}$) | $6.6\to 41.9$ ($N^{+0.66\pm 0.02}$) | $0.20\to 2.14\to 0.00$ | $\chi\sqrt{N}$ grows ($29\to 60$); fails crackling |
-| `SI_slow_canon_g45_e090` ($f=0.05$) | $2\text{k}\to 32\text{k}$ | $0.712\to 0.377$ ($N^{-0.24\pm 0.02}$) | $90\to 378$ ($N^{+0.49\pm 0.04}$) | $11.5\to 63.7$ ($N^{+0.64\pm 0.03}$) | $0.00\to 2.21\to 0.00$ | $\chi\sqrt{N}$ grows ($32\to 67$); near-borderline crackling |
-| `SI_slow_c400_g45_e080` ($f=0.05$) | $2\text{k}\to 64\text{k}$ | $0.500\to 0.135$ ($N^{-0.37\pm 0.03}$) | $80\to 288\to\mathbf{115}$ ($N^{+0.21\pm 0.16}$, hi3 $\mathbf{-0.51}$) | $9.4\to 58.8\to\mathbf{35.1}$ (hi3 $-0.07$) | $0.59\to 1.74\to\mathbf{0.00}$ | Finite-$C_E$ crossover trap; turns over at 64k |
-| `TD17_fixed_eps_g5_e090` ($f=0.05$) | $1\text{k}\to 16\text{k}$ | $0.135\to 0.607$ ($N^{+0.55\pm 0.05}$) | $28\to 260$ ($N^{+0.81\pm 0.02}$) | $13.9\to 37.7$ ($N^{+0.36\pm 0.01}$) | $0.00\to 1.63$ | Crosses Hopf between 5k and 8k |
-| `SI_fast_canon_g6_e40` ($f=0.005$) | $2.5\text{k}\to 20\text{k}$ | $0.611\to 0.511$ ($N^{-0.09\pm 0.01}$) | $12\to 47$ ($N^{+0.66\pm 0.04}$) | $7.0\to 18.0$ ($N^{+0.45\pm 0.09}$) | $0.00\to 1.00$ | Bimodal hump ($\tau\approx 0.91,\alpha\approx 0.52$); fails crackling |
-| `AI_canon_g5_e15` ($f=0.01$) | $2.5\text{k}\to 20\text{k}$ | $0.572\to 0.182$ ($N^{-0.55\pm 0.02}$) | $22\to 42$ ($N^{+0.33\pm 0.03}$, $x_c:4\to 9$) | $7.5\to 18.0$ ($x_c:1.2\to 3.9$) | $0.00$ at all $N$ | Exact $N^{-1/2}$ AI; saturated $x_c$ |
+**Counterexamples to the proposed thresholds.** For seed 1, moving from $l=2$ to $l=3$ retains all 11 size hits and adds the three below. All three have $C_E=400$, $g=5$, $J=0.2$ mV, $N=5{,}000$ and $f=0.10$. The duration hits change from rows 5, 6, 11, 13 and 23 to row 19 alone.
 
-\*Automated strict $S$ window at $N=128{,}000$ ($[2, 684]$, $\hat\tau=1.906, \mathrm{KS}=0.0287$) extends past the $S\approx 231$ dip (`min slope = -0.02`); the bump-free flank is $S\in[2, 230]$ ($2.06\text{ d}$).
+<!-- begin examples -->
+| Row | $\eta$ | $D$ (ms) | $G$ | $F_1$ | $\chi$ | $z_1$ | $S$ interval | Decades |
+|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| 14 | 0.80 | 1.8 | 1.138 | 22.0 | 0.293 | 0.0706 | 3–82 | 1.44 |
+| 27 | 0.80 | 4.0 | 1.066 | 12.6 | 0.289 | 0.0638 | 3–154 | 1.71 |
+| 19 | 0.90 | 1.8 | 0.964 | 64.6 | 0.385 | 0.0074 | 3–215 | 1.86 |
+<!-- end examples -->
 
-### Mechanism Decomposition (`SI_slow_c400_g5_e080_J04`, `dt_pop = 0.1 ms`; see `figures/fig4_mechanism.png`)
+**Holding the setting and records fixed.** In row 19 the size counts at $l=2,3,5$ are **0/5, 5/5, 5/5**, and the joint counts are **0/5, 5/5, 0/5**. At $l=3$ the size upper ends range from 214 to 244 spikes and the duration upper ends from 34 to 43 bins. All five realizations have $z_1$ between 0.0063 and 0.0102 (rounded). Row 14 has three size hits at $l=3$, with $F_1$ between 21.2 and 24.7 in the passing records.
 
-Physical burst scales remain bounded while bin counts double with $N$:
+**Holding the lower endpoint fixed.** Even at $l=2$, row 9 in seed 3 passes for size on 2–111 spikes with $F_1=38.46$, and row 25 in seed 2 passes on 2–202 spikes with $\chi=0.344$. Both runs have $N=5{,}000$ and $f=0.10$. Their mean-ISI bins span more than 11 integration steps each. See `m09_s3` and `m25_s2` in `data/map_windows.csv`.
 
-| $N$ | $\Delta t_{\text{bin}}$ (ms) | $K_N$ ($\text{s}^{-1}$) | $S_{\text{dip}}/S_{\text{peak}}$ | $T_{\text{dip}}$ (bins / **ms**) | $T_{\text{peak}}$ (bins / **ms**) | $\max T$ (bins / **ms**) | $\lambda_{\max}^{\text{tmpl}}$ ($e^{\lambda_{\max}}$) |
-|----:|-----------------------------:|------------------------:|:---------------------------------|:----------------------------------|:-----------------------------------|:--------------------------|:-----------------------------------------------------|
-| 16000 | 0.4567 | 2190 | 17.9 / 23.4 | 8.5 / **3.87** | 17.4 / **7.96** | 32 / 14.61 | 7.32 (1509) |
-| 32000 | 0.2329 | 4294 | 29.7 / 39.7 | 18.4 / **4.29** | 28.4 / **6.61** | 57 / 13.27 | 6.62 (752) |
-| 64000 | 0.1152 | 8684 | 138.0 / 186.5 | 37.3 / **4.30** | 46.7 / **5.38** | 81 / 9.33 | 6.19 (488) |
-| 128000 | 0.0578 | 17307 | ~231 (sl $-0.02$)$^\ddagger$ | 73.0 / **4.22** | 93.4 / **5.39** | 134 / 7.74 | 6.04 (418) |
+The proposed conjunction $F_1\gtrsim50$, $\chi\gtrsim0.41$, $z_1\gtrsim0.03$ fails as a cutoff-independent condition. There is no replacement threshold claim.
 
-(Here $K_N = 1/\Delta t_{\text{bin}}$; at $N=128{,}000$, $1/0.05778\text{ ms}=17{,}307\text{ s}^{-1}$, vs. population-mean $f N r_{\text{all}} = 17{,}365\text{ s}^{-1}$ due to finite recorded-subset rate variation.)
+### 2.2 All settings
 
-Explicit fit supports for the crackling test ($\langle S|T\rangle$ range vs. $\alpha_T/\tau_S$ ranges):
+Of the original 11 size hits at $l=2$, **rows 5, 6 and 9 are on the stable side** ($G=0.983,0.844,0.932$). Rows 5 and 6 also pass for duration in that seed. At $l=2$ the size hits in rows 5, 6 and 9 recur in **5/5, 4/5 and 5/5** seeds, respectively. Row 23 is the parameter choice for the principal size series, where $G=1.037$ and the sampling fraction changes to 0.02 for the whole series.
 
-| $N$ | Model | $\langle S|T\rangle$ range ($n_T$) | $\hat\gamma$ [95% CI] | $\alpha_T$ range / val | $\tau_S$ range / val | `pred` $=(\hat\alpha-1)/(\hat\tau-1)$ | `ok95` |
-|----:|:------|:-----------------------------------|:----------------------|:-----------------------|:---------------------|:--------------------------------------|:------:|
-| 16000 | LIF full | $T[2,21]$ (14) | 1.520 [1.494, 1.558] | $T[2,25]$: 1.810 | $S[3,125]$: 1.499 | 1.625 | T |
-| 16000 | LIF flank | $T[2,21]$ (14) | 1.366 (on $T\le 8$) | $T[2,8]$: 2.570 | $S[3,18]$: 2.147 | 1.369 | T |
-| 16000 | TV / SR | $[2,20]$ / $[2,25]$ | 1.516 / 1.287 | 1.805 / 2.258 | 1.507 / 2.002 | 1.587 / 1.256 | — |
-| 32000 | LIF full | $T[2,8]$ (7) | 1.340 [1.293, 1.385] | $T[2,40]$: 2.041 | $S[3,148]$: 1.848 | 1.228 | F |
-| 32000 | TV / SR | $[2,9]$ / $[2,31]$ | 1.332 / 1.308 | 2.020 / 2.299 | 1.831 / 2.011 | 1.228 / 1.285 | — |
-| 64000 | LIF full | $T[2,12]$ (11) | 1.352 [1.325, 1.377] | $T[2,62]$: 2.155 | $S[3,275]$: 1.850 | 1.359 | T |
-| 64000 | LIF flank | $T[2,12]$ (11) | 1.352 [1.325, 1.377] | $T[2,37]$: 2.308 | $S[3,137]$: 1.996 | 1.313 | T |
-| 64000 | TV / SR | $[2,13]$ / $[2,32]$ | 1.343 / 1.316 | 2.186 / 2.288 | 1.893 / 1.976 | 1.328 / 1.320 | — |
-| 128000 | LIF full | $T[2,12]$ (10) | 1.342 [1.305, 1.371] | $T[2,87]$: 2.218 | $S[3,419]$: 1.908 | 1.342 | T |
-| 128000 | LIF flank | $T[2,12]$ (10) | 1.342 [1.305, 1.371] | $T[2,73]$: 2.239 | $S[3,331]$: 1.921 | 1.345 | T |
-| 128000 | TV / SR | $[2,11]$ / $[2,26]$ | 1.309 / 1.323 | 2.292 / 2.288 | 1.978 / 1.972 | 1.321 / 1.325 | — |
+<!-- begin survey -->
+Here “Active” counts eligible seeds. Each triplet counts passing seeds at **2 / 3 / 5**. A dash marks a setting with no eligible run. [Window endpoints and widths by seed](WINDOWS.md) give the actual intervals.
 
-$^\ddagger$At $N=128{,}000$, `n_bins=18` shows local slope $-0.02$ at $S=230.7$ (`n_bins=20` missed zero by $<0.03$). Pure-flank discrete fits on the exact histogram yield $S\in[2,230]$ ($2.06\text{ d}, n=2738$): $\hat\tau=1.9781, \mathrm{KS}=0.0133, R_{\text{exp}}=+15.78, R_{\text{LN}}=+3.30$ ($p=0.0010$); $T\in[2,73]$ ($1.56\text{ d}, n=2142$): $\hat\alpha=2.2389, \mathrm{KS}=0.0091, R_{\text{exp}}=+11.64, R_{\text{LN}}=+2.00$ ($p=0.0457$). Their direct ratio is **$(2.2389-1)/(1.9781-1) = 1.2667$** (slightly below the $\langle S|T\rangle$ CI $[1.305, 1.371]$ fitted on $T\in[2,12]$, consistent with the logarithmic slope drift $\gamma_{\text{eff}}(T) = 1 + 1/(\ln T - \psi(2))$ between $T\approx 5$ and $T\approx 30$).
+| Row | $C_E$ | $g$ | $\eta$ | $J$ (mV) | $D$ (ms) | $G$ | Active | $S$ | $T$ | Both |
+|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| 1 | 1000 | 4.2 | 0.85 | 0.1 | 1.5 | 1.265 | 5 | 5/1/0 | 0/0/0 | 0/0/0 |
+| 2 | 1000 | 4.5 | 0.85 | 0.1 | 1.5 | 1.160 | 5 | 4/3/0 | 2/0/0 | 2/0/0 |
+| 3 | 1000 | 4.5 | 0.90 | 0.1 | 1.5 | 1.032 | 5 | 5/5/4 | 0/0/0 | 0/0/0 |
+| 4 | 1000 | 5 | 0.88 | 0.1 | 1.5 | 1.033 | 5 | 5/3/0 | 1/0/0 | 1/0/0 |
+| 5 | 1000 | 5 | 0.90 | 0.1 | 1.5 | 0.983 | 5 | 5/3/0 | 1/0/0 | 1/0/0 |
+| 6 | 1000 | 5 | 1.00 | 0.1 | 1.5 | 0.844 | 5 | 4/5/5 | 2/1/0 | 2/1/0 |
+| 7 | 1000 | 5 | 1.20 | 0.1 | 1.5 | 0.754 | 5 | 0/0/0 | 0/0/0 | 0/0/0 |
+| 8 | 1000 | 5 | 1.50 | 0.1 | 1.5 | 0.719 | 5 | 0/0/0 | 0/0/0 | 0/0/0 |
+| 9 | 1000 | 6 | 0.90 | 0.1 | 1.5 | 0.932 | 5 | 5/3/1 | 0/0/0 | 0/0/0 |
+| 10 | 1000 | 8 | 0.90 | 0.1 | 1.5 | 0.947 | 5 | 0/0/0 | 0/0/0 | 0/0/0 |
+| 11 | 1000 | 6 | 4.00 | 0.1 | 1.5 | 1.117 | 5 | 5/5/5 | 5/1/0 | 5/1/0 |
+| 12 | 1000 | 8 | 3.00 | 0.1 | 1.8 | 1.209 | 5 | 5/4/3 | 0/0/0 | 0/0/0 |
+| 13 | 400 | 4.5 | 0.80 | 0.2 | 1.8 | 1.195 | 5 | 4/4/0 | 3/0/0 | 3/0/0 |
+| 14 | 400 | 5 | 0.80 | 0.2 | 1.8 | 1.138 | 5 | 0/3/1 | 0/0/0 | 0/0/0 |
+| 15 | 400 | 6 | 0.80 | 0.2 | 1.8 | 1.111 | 5 | 0/0/0 | 0/0/0 | 0/0/0 |
+| 16 | 400 | 8 | 0.80 | 0.2 | 1.8 | 1.195 | 5 | 0/0/0 | 0/0/0 | 0/0/0 |
+| 17 | 400 | 10 | 0.80 | 0.2 | 1.8 | 1.264 | 5 | 0/0/0 | 0/0/0 | 0/0/0 |
+| 18 | 400 | 5 | 0.75 | 0.2 | 1.8 | -0.024 | 0 | – | – | – |
+| 19 | 400 | 5 | 0.90 | 0.2 | 1.8 | 0.964 | 5 | 0/5/5 | 0/5/0 | 0/5/0 |
+| 20 | 400 | 5 | 1.00 | 0.2 | 1.8 | 0.872 | 5 | 0/0/0 | 0/0/0 | 0/0/0 |
+| 21 | 400 | 5 | 1.50 | 0.2 | 1.8 | 0.737 | 5 | 0/0/0 | 0/0/0 | 0/0/0 |
+| 22 | 400 | 5 | 0.80 | 0.1 | 1.8 | -0.002 | 0 | – | – | – |
+| 23 | 400 | 5 | 0.80 | 0.4 | 1.8 | 1.037 | 5 | 5/5/5 | 3/0/0 | 3/0/0 |
+| 24 | 400 | 5 | 0.80 | 0.8 | 1.8 | 0.908 | 5 | 0/0/0 | 0/0/0 | 0/0/0 |
+| 25 | 400 | 5 | 0.80 | 0.2 | 0.8 | 1.157 | 5 | 3/4/0 | 0/0/0 | 0/0/0 |
+| 26 | 400 | 5 | 0.80 | 0.2 | 2.5 | 1.117 | 5 | 0/1/2 | 0/0/0 | 0/0/0 |
+| 27 | 400 | 5 | 0.80 | 0.2 | 4.0 | 1.066 | 5 | 0/3/1 | 0/0/0 | 0/0/0 |
+| 28 | 80 | 5 | 0.90 | 0.2 | 1.8 | 0.641 | 5 | 0/0/0 | 0/0/0 | 0/0/0 |
 
-Conditional size distribution $P(S|T)$ at $N=64{,}000$ approximately collapses in the flank ($T=4, 8, 16$: $\mathrm{CV}=0.358, 0.390, 0.342$; normalized quantiles $q_{10}/q_{50}/q_{90} \approx 0.60 / 0.91\text{–}1.04 / 1.46\text{–}1.58$), then narrows sharply inside the burst core ($T=64$: $\mathrm{CV}=0.158, q_{10}/q_{50}/q_{90} = 0.81/0.98/1.20$). Flank shape collapse gives $\gamma_{\text{collapse}}=1.30$ (`min_err=0.0270`) at $N=64{,}000$ and $1.40$ (`min_err=0.0171`, $T=5\text{–}9$) at $N=128{,}000$.
+Requiring all three cutoffs in all 5 seeds leaves 2 settings for size (rows 11, 23), 0 for duration and 0 for both. This intersection describes repeatability on this grid.
+<!-- end survey -->
 
----
+The two repeatable size cases need different qualifications. In row 11, at high drive and $f=0.05$, a mean-ISI bin spans only 1.27–1.28 integration steps. In row 23, at $f=0.10$, the bin spans 5.86–6.13 steps. The size upper endpoints in that row range from 104 to 136, 95 to 107 and 80 to 98 spikes at the three cutoffs. Duration passes in 3 of 5 seeds at 2 and in none at 3 or 5. This is also the setting with $G=1.037$.
 
-## 6. Verification, Convergence, and Limitations (see `figures/fig5_checks.png`)
+`data/map_windows.csv` has one row per setting, seed, observable and cutoff, including $b$, run length, avalanche count, diagnostics, endpoints, widths, exponents, KS, both $R$ values and the fitted lognormal parameters. `data/map_states.csv` groups by setting. `data/map_summary.json` also separates stable-side, unstable-side and better-resolved runs. These are descriptive counts over a chosen grid, without population-frequency or independent-binomial interpretations.
 
-- **Time-step convergence** ($N=16{,}000, J=0.4, f=0.02$, $\Delta t = 0.1, 0.05, 0.025, 0.0125\text{ ms}$): $r = 6.520, 6.688, 6.695, 6.682\text{ Hz}$; $\mathrm{CV}=0.919, 0.932, 0.925, 0.929$; $q_{99.9}(S) = 123.6, 120.0, 124.4, 122.0$; $q_{99.9}(T) = 26.0, 27.4, 29.8, 26.5$; $\gamma = 1.484, 1.530, 1.488, 1.533$.
-- **Canonical Fig. 8D $N=32{,}000$ $\Delta t$-refinement** ($\Delta t_{\text{bin}}/\Delta t = 4.34 \to 8.8$): $\Delta t=0.025$ vs. $0.0125\text{ ms}$ yields $S_w = 2.42/0.00\text{ d}$ vs. $2.39/0.00\text{ d}$, $T_w = 1.62/0.00\text{ d}$ vs. $1.63/0.00\text{ d}$, $\gamma = 1.324$ vs. $1.303$.
-- **Sub-step jitter** (`jitter=0` vs `1` at $N=16{,}000, \Delta t=0.05$): $q_{99.9}(S) = 124.6$ vs. $120.0$, $q_{99.9}(T) = 28.0$ vs. $27.4$, $\gamma = 1.526$ vs. $1.530$.
-- **5-seed error bars** ($N=16{,}000, J=0.4$): $r=6.683\pm 0.034\text{ Hz}$, $\mathrm{CV}=0.933\pm 0.004$, $\chi=0.499\pm 0.004$, $q_{99.9}(S)=123.9\pm 2.2$, $q_{99.9}(T)=28.2\pm 0.5$, $\gamma=1.528\pm 0.012$ vs. pred $=1.563\pm 0.022$ (**5/5** seeds `ok=True`; strict $S$ window passed $R>2$ in 3/5 seeds).
-- **Sampling-fraction sensitivity** ($N=8000, J=0.4, f=0.01\to 0.50$, $M=\min(n_{\text{av}}, 1500)$):
+![Gain and reproducibility of the size and duration screens](figures/fig1_phase_map.png)
 
-| $f$ | $\Delta t_{\text{bin}}$ (ms) | $K_N$ ($\text{s}^{-1}$) | $\Delta t_{\text{bin}}/\Delta t_{\text{sim}}$ | $q_{99}(T)$ | $q_{99.9}(T)$ (bins / **ms**) | $\max T$ (bins / **ms**) | $\max S$ | $T$ strict (d) |
-|----:|-----------------------------:|------------------------:|----------------------------------------------:|------------:|:-------------------------------|:--------------------------|---------:|---------------:|
-| 0.01 | 1.9003 | 526 | 76.0 | 9.5 | 12.3 / 23.46 | 13 / 24.70 | 44 | 0.00 |
-| 0.02 | 0.9405 | 1063 | 37.6 | 15.0 | 19.0 / 17.87 | 23 / 21.63 | 87 | 0.00 |
-| 0.05 | 0.3828 | 2613 | 15.3 | 23.6 | 28.9 / 11.05 | 38 / 14.55 | 191 | 0.90 |
-| 0.10 | 0.1868 | 5352 | 9.3 | 34.0 | 46.3 / 8.65 | 60 / 11.21 | 417 | 1.48 |
-| 0.25 | 0.0730 | 13695 | 5.8 | 30.1 | 77.0 / 5.62 | 99 / 7.23 | 890 | 1.69 |
-| 0.50 | 0.0366 | 27360 | 2.92 | 25.1 | 76.2 / 2.78 | 184 / 6.73 | 1561 | 0.00 |
+## 3. Higher-gain comparison and pulse control
 
-  At $f=0.25 \to 0.50$, physical $q_{99.9}(T)$ shrinks ($5.62 \to 2.78\text{ ms}$) and $q_{99}(T)$ drops ($30.1 \to 25.1$) due to intra-burst splitting while $\max T$ still doubles ($99 \to 184$ bins) and $\max S$ jumps ($890 \to 1561$), so this sweep reflects finite-$M$ intra-burst splitting rather than hitting an $O(e^{\lambda_{\max}})$ ceiling.
-- **Bin-width sensitivity** ($N=16{,}000, J=0.4$, multiplier $0.5, 1.0, 2.0, 4.0\times \langle\mathrm{ISI}_{\text{rec}}\rangle$): $\tau_S = 1.839, 1.704, 1.452, 1.016$; $\alpha_T = 1.961, 1.769, 1.279, 0.161$; $\gamma = 1.362, 1.502, 1.782, 2.282$.
-- **Perturbation relaxation** ($N=8000$, 8 trials each, $+1.5\eta$ pulse for $50\text{ ms}$): all four $\mathrm{SI}_{\text{slow}}$ points drop to complete network silence in $3.9\text{–}8.6\text{ ms}$ (8/8 trials: `SI_J04` $8.56\text{ ms}$, `g6_e075_J04` $5.12\text{ ms}$, `canon_g45_e085` $3.88\text{ ms}$, `canon_g45_e090` $5.19\text{ ms}$; `SI_fast` $13.69\text{ ms}$ 8/8; AI $31.50\text{ ms}$ 2/8) — no critical slowing down.
-- **Stationarity:** `SI_slow_c400_g5_e080_J04` maintains $r_{h2}/r_{h1} \in [0.994, 1.037]$ for $N=2000\text{–}64{,}000$ ($0.967$ at $N=128{,}000$ where only $3.0\text{ s}$ / $\sim 72$ burst cycles were recorded, causing half-split $q_{99}$ noise: $267/148$ for $S$, $60/38$ for $T$). `SI_slow_c400_g45_e080` at $N=64{,}000$ had $r_{h2}/r_{h1}=1.151$.
-- **Weakest steps / open limits:** (i) Fixed-$f=0.02$ simulations stop at $N=128{,}000$ ($K_N \approx 17{,}307\text{ s}^{-1}$, $\max T = 134 < e^{6.04}\approx 418$ bins), so the analytically predicted $O(e^{\lambda_{\max}})$ duration-cutoff saturation is not yet directly observed; (ii) at $N=64{,}000\text{–}128{,}000$, $\langle S|T\rangle$ fits (`min_cnt=20`) span only $T\in[2,12]$ ($<0.8$ decade), whereas the flank power-law fits span $T\in[2,73]$ and $S\in[2,230]$ with direct ratio $1.267$; (iii) finite-$J$ shot-noise corrections to the diffusion Fokker-Planck Hopf boundary (explaining the decay of `CE=400, g=4.5, eta=0.80, J=0.2`) were not derived analytically; (iv) conductance-based synapses, spike-frequency adaptation, and spatial connectivity are outside the scope of this Brunel delta-synapse model.
+### 3.1 Fixed $g=5$ at lower drive
 
----
+Holding $C_E=400$, $J=0.4$ mV, $D=1.8$ ms and $f=0.02$ fixed, we reduce $\eta$ from 0.80 to **0.75**. This raises the calculated gain from 1.037 to **1.110**. The comparison tests the same avalanche protocol at a larger margin in the approximation. We use $B=(\alpha-1)/(\tau-1)$ for the marginal ratio and $\gamma$ for the conditional slope, defined in Section 5. Each size has a 2 s warm-up, 15 s recording, $h=0.05$ ms and seeds 1–3. For every record we re-bin the saved spikes and check both avalanche arrays. We also compute the median of within-cell ISI CVs among recorded cells with at least ten intervals. Population spectral peaks use 0.5 ms counts, a mean subtraction and eight nonoverlapping Hann-windowed segments. We average their periodograms and locate the maximum at frequencies of 2 Hz or higher.
+
+<!-- begin higher -->
+Avalanche counts and peak frequencies show the range across seeds. Other entries are means of the three run-level summaries.
+
+| $N$ | Avalanches per run | Rate (Hz) | $\chi$ | Median cell CV | Spectral peak (Hz) | $b$ (ms) |
+|---:|---:|---:|---:|---:|---:|---:|
+| 4,000 | 547–553 | 4.51 | 0.645 | 0.864 | 14.4–14.9 | 2.767 |
+| 8,000 | 1,044–1,091 | 4.57 | 0.606 | 0.874 | 14.9–15.5 | 1.370 |
+| 16,000 | 2,033–2,193 | 4.62 | 0.595 | 0.867 | 15.5 | 0.677 |
+| 32,000 | 4,117–4,247 | 4.55 | 0.581 | 0.879 | 15.5–16.0 | 0.342 |
+
+The 99th percentiles below average over all subsets of 400 avalanches within each run and then over seeds. Section 4 gives the order-statistic calculation. The millisecond conversion precedes seed averaging. Hit counts use the full record at **2 / 3 / 5**.
+
+| $N$ | $S$ 99% | $T$ 99% (bins) | $T$ 99% (ms) | $S$ hits | $T$ hits | Both |
+|---:|---:|---:|---:|---:|---:|---:|
+| 4,000 | 45.62 | 8.25 | 22.84 | 0/0/0 | 0/0/0 | 0/0/0 |
+| 8,000 | 67.36 | 12.89 | 17.66 | 1/0/0 | 0/0/0 | 0/0/0 |
+| 16,000 | 110.52 | 19.91 | 13.48 | 2/0/0 | 0/0/0 | 0/0/0 |
+| 32,000 | 178.87 | 31.92 | 10.91 | 2/2/0 | 3/0/0 | 2/0/0 |
+
+A size threshold in spikes need not equal a duration threshold in bins. As a sensitivity check we compare **every pair of passing supports within a recording**, including different lower endpoints. We keep the selected marginal supports and use the conditional regression of Section 5, requiring at least four duration points with 20 or more avalanches each. The paired difference intervals use 500 block resamples. Regression durations are listed explicitly.
+
+| Run | $S$ fit | $T$ fit | $\tau$ | $\alpha$ | Regression $T$ | $\gamma$ | $B$ | 95% interval for $\gamma-B$ |
+|:---|---:|---:|---:|---:|---:|---:|---:|---:|
+| `c32000_s1` | 3–101 | 2–22 | 2.417 | 2.659 | 2, 3, 4, 5, 6, 7 | 1.270 | 1.171 | [-0.052, 0.182] |
+| `c32000_s2` | 2–114 | 2–23 | 2.277 | 2.595 | 2, 3, 4, 5, 6 | 1.325 | 1.249 | [-0.048, 0.184] |
+| `c32000_s2` | 3–103 | 2–23 | 2.328 | 2.595 | 2, 3, 4, 5, 6 | 1.325 | 1.201 | [0.021, 0.212] |
+| `c32000_s3` | 2–106 | 2–22 | 2.238 | 2.513 | 2, 3, 4, 5, 6, 7 | 1.260 | 1.222 | [-0.052, 0.124] |
+<!-- end higher -->
+
+All 3,600 recorded cell histories meet the ISI-count requirement. Across the 12 runs the median individual CV ranges from 0.862 to 0.883. The population spectra peak between 14.4 and 16.0 Hz. The smallest $b/h$ is 6.76. Thus irregular firing at the cell level coexists with population bursts here even when the window screen fails.
+
+From 4k to 32k the equal-sample 99th percentiles increase from 45.62 to 178.87 spikes and from 8.25 to 31.92 bins. In physical time the latter falls from 22.84 to 10.91 ms. At 32k all three runs pass for duration at $l=2$, and two also pass for size there. The remaining run passes for size at $l=3$. This is evidence over four sizes, with joint hits at a common cutoff only at the largest size.
+
+The two comparisons for seed 2 at 32k hold the duration interval and the five conditional means fixed. Changing the size interval from 2–114 to 3–103 shifts the ratio from 1.249 to 1.201. The 95% interval for the difference changes from including zero to excluding it. All four comparisons use 40 blocks, with 500 usable differences each. The two seed-2 comparisons use overlapping fits on one record. The small number of well-populated duration values limits the test.
+
+See [Figure 6](figures/fig6_higher_gain.png) for the rate trace, synchrony, cell irregularity and individual seed estimates. The recordings and fits are in `data/higher_gain.npz`, `data/higher_gain_runs.csv`, `data/higher_gain_windows.csv` and `data/higher_gain_summary.json`. These finite observations describe coherent activity and individual variability. A larger value of $G-1$ in the diffusion calculation does not establish separation from a transition in the finite-jump model.
+
+### 3.2 What does first silence measure?
+
+A 50 ms drive increment $\Delta\eta=1.5$ starts 800 ms into the original $N=8{,}000$, $\eta=0.80$, $f=0.05$ recording. We pair each pulse trajectory (seeds 200–207) with an unperturbed run from the same seed and check agreement of all population counts before the pulse. In both runs we start the clock at 850 ms and look for the start of the first empty whole-population 0.5 ms bin in the next 150 ms.
+
+<!-- begin silence -->
+Both conditions reach an empty bin in **8/8 trials**. The no-pulse waiting times in seed order are 2.5, 0, 1.5, 5.5, 65.5, 4.5, 64 and 2.5 ms (median **3.5**, mean 18.25). With the pulse they are 9.5, 10.5, 4, 8.5, 5, 13, 12 and 6 ms (median **9.0**, mean 8.5625). Two long unperturbed waits have a large influence on the mean. See `data/silence.csv` and [Figure 5](figures/fig5_checks.png).
+<!-- end silence -->
+
+This is a waiting time for an empty bin. It depends on the burst phase, binning and the drive. A relaxation rate of a perturbation relative to unperturbed dynamics, or its change toward an instability, would require a different measurement. We draw no inference about critical slowing down.
+
+## 4. What grows with network size?
+
+### 4.1 Principal series near the predicted threshold
+
+Here $G=1.037$, $g=5$, $\eta=0.80$, $C_E=400$, $J=0.4$ mV, $D=1.8$ ms and $f=0.02$ throughout. The columns $Q_S,Q_T$ follow the submitted 99.9th-percentile protocol. We average over available seeds at each size (1 and 2 through 16k, then seed 1). Warm-up lasts 2 s through 64k and 2.5 s at 128k. Each run through 64k uses all its avalanches since $n_{\rm av}<8{,}000$. At 128k the original estimate averages 20 random subsets of 3,000 of the 6,275 avalanches. Quantiles use linear interpolation. The physical-time column averages $bQ_T$ **within runs**. Bin widths, avalanche counts and windows in this table refer to seed 1. A dash is a failed one-decade screen. Entries under $S,T$ are upper endpoints for $l=2/3/5$ in order.
+
+<!-- begin principal -->
+| $N$ | Seconds | $h$ (ms) | $n_{\rm av}$ | $b$ (ms) | Mean $\chi$ | $Q_S$ | $Q_T$ bins | $Q_T$ ms | $S$ upper ends | $T$ upper ends |
+|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| 2,000 | 35 | 0.05 | 1,125 | 3.8372 | 0.646 | 35.44 | 7.95 | 30.62 | –/–/– | –/–/– |
+| 4,000 | 22 | 0.05 | 1,357 | 1.8672 | 0.568 | 50.64 | 13.32 | 25.11 | –/–/– | –/–/– |
+| 8,000 | 15 | 0.05 | 1,828 | 0.9590 | 0.523 | 80.03 | 17.63 | 16.84 | 25/–/– | –/–/– |
+| 16,000 | 10 | 0.05 | 2,775 | 0.4660 | 0.492 | 125.11 | 28.28 | 13.18 | 56/46/– | –/–/– |
+| 32,000 | 7 | 0.025 | 3,624 | 0.2319 | 0.499 | 206.39 | 44.75 | 10.38 | 128/–/94 | 27/–/– |
+| 64,000 | 5 | 0.02 | 5,313 | 0.1190 | 0.473 | 342.44 | 70.69 | 8.41 | 247/211/191 | 81/56/– |
+| 128,000 | 3 | 0.01 | 6,275 | 0.0578 | 0.481 | 584.18 | 116.71 | 6.74 | 684/436/374 | 134/100/– |
+<!-- end principal -->
+
+At 2k the underlying means are 35.438 and 7.945. At 128k using every observation gives 601.73 spikes and 118.45 bins. The automated $l=2$ fits at 128k extend to the sample maxima (2.53 and 1.83 decades). The $l=5$ size fit passes, but the duration fit does not. Passing intervals can span an upturn in the empirical density. The first negative log-slope in the 18-bin size diagnostic is weak ($-0.022$ near 231 spikes), and the minimum is positive with 20 bins. We therefore treat 230 as a sensitivity endpoint, without claiming a sharply located bump-free region. See `data/fss_windows.csv` and `data/fit_supports.json`.
+
+**Equal sample size check.** A fitted upper endpoint is constrained by the search grid, and an extreme quantile can be determined by very few events. As a separate check, `size_audit.py` computes the expected interpolated quantile over all size-1,000 subsets of the seed-1 histograms, without replacement. For the $j$th order statistic of an $M$-subset, full-sample rank $r$ has weight $\binom{r-1}{j-1}\binom{n-r}{M-j}/\binom{n}{M}$, obtained by choosing the smaller and larger ranks. We interpolate the two order-statistic means. This controls count, without increasing the number of independent bursts in a trajectory.
+
+<!-- begin matched -->
+| $N$ | $S$ 99% | $S$ 99.9% | $T$ 99% (bins) | $T$ 99.9% (bins) |
+|---:|---:|---:|---:|---:|
+| 2,000 | 27.98 | 32.72 | 6.00 | 7.00 |
+| 4,000 | 42.00 | 50.91 | 9.93 | 12.49 |
+| 8,000 | 64.05 | 77.78 | 15.14 | 17.74 |
+| 16,000 | 95.63 | 116.86 | 21.99 | 27.19 |
+| 32,000 | 160.36 | 201.69 | 35.27 | 43.95 |
+| 64,000 | 209.81 | 321.13 | 46.45 | 68.21 |
+| 128,000 | 188.21 | 559.03 | 44.33 | 112.60 |
+<!-- end matched -->
+
+The seven-point log-log slopes against $N$ are 0.679 for size and 0.635 for duration under the original protocol, and 0.678 and 0.651 for the fixed-sample 99.9th percentiles. At 99% the latter slopes are 0.508 and 0.512 and both quantiles **decrease** in the last doubling. The last record is only three seconds. Its two halves by avalanche index give 99th percentiles 267.48 versus 147.63 spikes and 60.2 versus 38 bins. These slopes describe finite ranges. The differences between quantiles and the short records preclude an inference of asymptotic divergence from these fits.
+
+There is a separate physical-time observation. The higher-resolution runs in `data/deep_dive.json` (different recordings from the table through 64k) have duration-density minima near 8.5, 18.4, 37.3 and 73.0 bins at 16k, 32k, 64k and 128k. Multiplying each by its **own** $b$ gives 3.87, 4.29, 4.30 and 4.22 ms. The associated local peaks give 7.96, 6.61, 5.38 and 5.39 ms. These few-ms features are distinct from the high quantiles. Their apparent stability over four sizes does not give a bound at arbitrary $N$.
+
+### 4.2 Other series and numerical sensitivity
+
+* A turnover occurs for $C_E=400$, $g=4.5$, $\eta=0.80$, $J=0.2$ mV, $D=1.8$ ms, $f=0.05$. Despite $G=1.195$, mean $\chi$ falls from 0.500 at 2k to 0.135 at 64k. From 32k to 64k the original $Q_S$ falls from 288.03 to 115.41 and $Q_T$ from 58.75 to 35.10. This is a caution about phase assignment and finite-range extrapolation. We have not identified the cause.
+* Holding connection probability $\varepsilon=0.1$ instead gives $C_E=0.08N$. At $g=5$, $\eta=0.90$, $J=0.2$ mV and $D=1.8$ ms the diffusion gain changes from 0.641 at 1k through 0.964 at 5k and 1.007 at 8k to 1.051 at 16k (`data/theory_hopf.json`). The fixed-$f=0.05$ simulation sequence using this rule therefore varies predicted stability along with $N$.
+* In a separate $N=16{,}000$ check of the principal series, $h=0.1,0.05,0.025,0.0125$ ms gives rates 6.520, 6.688, 6.695, 6.682 Hz and $Q_T=26.0,27.4,29.8,26.5$ bins (subsamples capped at 2,500). The corresponding $Q_S$ values are 123.6, 120.0, 124.4, 122.0. These variations include finite-record noise. This check does not establish convergence of every small-bin survey row or the largest network.
+
+See `data/fss_audit.csv` for the seven historical size series with saved histograms, `data/deep_dive.json` for the $g=6,\eta=0.75$ comparison and numerical checks, and [Figures 2](figures/fig2_fss_pdfs.png), [3](figures/fig3_fss_cutoffs_and_slopes.png) and [5](figures/fig5_checks.png). Figure 2 groups neighboring integers on a logarithmic grid and displays bins with at least three observations. The fits use the ungrouped integer distributions. The historical family names are identifiers, including the prefixes `SI`, `AI` and `deep`.
+
+## 5. Does the exponent relation hold?
+
+Write $P(S)\propto S^{-\tau}$, $P(T)\propto T^{-\alpha}$ and $\langle S\mid T\rangle\propto T^\gamma$ on stated intervals, and $B=(\alpha-1)/(\tau-1)$. Agreement of fitted slopes is meaningful only to the extent the ranges describe a common scaling regime. We compare the fits explicitly.
+
+At 128k, the principal series has $G=1.037$. The historical `crk_full` weighted regression of $\log\langle S\mid T\rangle$ on $\log T$ retains only $T=2,3,\ldots,10,12$ (at least 20 observations each). It gives $\hat\gamma=1.342$ with a 95% percentile block interval $[1.305,1.371]$. The conditional range is at most $\log_{10}(12/2)=0.778$ decades. The unweighted slope is 1.382. The following rows change the **marginal fits** on the same data. A yes in the last column means both listed supports pass the interval filters of Section 1 even if they were chosen outside the scan.
+
+<!-- begin supports -->
+| Support choice | $S$ | $T$ | $\hat\tau$ | $\hat\alpha$ | $B$ | Both pass? |
+|:---|---:|---:|---:|---:|---:|---:|
+| Automated, $l=2$ | 2–684 | 2–134 | 1.906 | 2.152 | 1.272 | yes |
+| Earlier flank choice | 2–230 | 2–73 | 1.978 | 2.239 | 1.267 | no |
+| Same upper ends | 3–230 | 3–73 | 1.945 | 2.203 | 1.273 | no |
+| Same upper ends | 5–230 | 5–73 | 1.900 | 2.163 | 1.293 | no |
+| `crk_full` | 3–419 | 2–87 | 1.908 | 2.218 | 1.342 | yes |
+| `crk_flank` | 3–331 | 2–73 | 1.921 | 2.239 | 1.345 | no |
+| Ends from populated conditional range | 3–32 | 2–12 | 2.014 | 2.268 | 1.251 | no |
+<!-- end supports -->
+
+For the earlier flank choice, $n_S=2{,}738$, $\mathrm{KS}_S=0.01335$, $R_{\rm LN,S}=3.2996$, and $n_T=2{,}142$, $\mathrm{KS}_T=0.00908$, **$R_{\rm LN,T}=1.9977<2$**. Independently optimizing on the lognormal boundary gives 1.99795, still below 2. Rounding to 2.00 obscures the failed duration criterion. The `crk_flank` name refers to a duration cutoff, while its count fit extends above 230. In the last row the count endpoints are the rounded conditional means at 2 and 12. The marginal duration fit includes 11 even though the regression omits it.
+
+In `crk_full`, the marginal duration upper end is the integer 99.5th percentile (minimum 10), and the size endpoints come from the fitted conditional line extrapolated to the duration fit endpoints. The regression uses approximate inverse-variance weights $(\bar S_T/\mathrm{SE}_T)^2$ capped at ten times their 95th percentile. Resampling the ordered pairs in 40 consecutive blocks with replacement, with 250 draws and fixed supports, yields a 95% interval of $[-0.048,0.044]$ for **$\gamma-B$**. For the analogous separate 64k run the estimate is 1.352 versus 1.359 with difference interval $[-0.054,0.036]$. At 32k it is 1.340 versus 1.228 with $[0.042,0.177]$. In a resample a retained duration must still have five observations, with at least four usable durations needed for the slope. The intervals do not account for support search or graph-to-graph variation. Comparing a different ratio to the interval for $\gamma$ alone is not a joint test.
+
+The $g=6$, $\eta=0.75$, $J=0.4$ mV, $C_E=400$, $D=1.8$ ms control ($G=1.171$, $f=0.04$) illustrates the limitation. The historical `crackling_main` diagnostic at 32k gives $\gamma=1.380$ versus $B=1.050$ and difference interval $[0.215,0.431]$. The regression there uses only $T=2$–6. This disagreement on short supports and the agreement for selected supports at 128k do not settle the requested asymptotic equality.
+
+## 6. Interpretation and open limits
+
+Mean-ISI binning converts a burst of fixed physical width into more bins as the recorded population grows. Empty bins inside the burst can also split it. For an illustrative independent Poisson process with mean one per bin, runs have $P(T=t)=e^{-1}(1-e^{-1})^{t-1}$. For a prescribed rate trajectory with integrated bin intensities bounded above by $\Lambda$ independently of size, conditional independence gives
+
+$$
+\Pr(T\ge t\mid\text{run starts},\text{rate path})
+\le (1-e^{-\Lambda})^{t-1}.
+$$
+
+Indeed, every one of the next $t-1$ bins must be occupied, each with probability at most $1-e^{-\Lambda}$. This gives a characteristic scale of order $e^\Lambda$ at large $\Lambda$, with no hard maximum. The bound assumes a prescribed bin width given the intensity, idealizing the empirical mean-ISI rule. The peak of a burst-aligned average does not bound individual bin intensities in a network. A shrinking bin also does not ensure that the rate varies slowly over a whole avalanche.
+
+For comparison, the 128k time-varying Poisson surrogate driven by population counts gives $\gamma=1.309$ and $B=1.321$, and a mixture that freezes a sampled rate for each avalanche gives 1.323 and 1.325. The conditional ranges differ (2–11 and 2–26). The second simulation samples rates weighted by the probability of an empty bin followed by an occupied one and approximates large count sums by a normal draw. See [Figure 4](figures/fig4_mechanism.png) and `run_deep_dive.py`. As in the broader context of [Muñoz (2018)](https://arxiv.org/abs/1712.04499) and [Chan, Kok and Ching](https://arxiv.org/abs/2405.20658v2) on coherent bursting in adaptive neurons, such models motivate comparisons. Their behavior does not derive the network's exponents.
+
+The finite windows, growth of some upper quantiles, turnover of others and support sensitivity of $B$ address the empirical parts of PC-002132. A parameter region whose distance from relevant phase boundaries has been established in the finite-jump network, a limiting cutoff law at fixed recording fraction, and an exponent test on widening common supports would require further evidence.
 
 ## 7. Reproduction
 
-Single-core execution (about 1.7 hours total end-to-end on 1 CPU core; `OMP_NUM_THREADS=1`):
+From this folder run `bash run_all.sh` for the data-based reanalysis and `python3 verify.py` for the consistency checks. The latter reconstructs the search grids, checks the selected power-law and exponential fits with independent score equations, and recomputes the KS distances and likelihood contrasts from the saved observations and parameters. [README.md](README.md) describes the saved inputs, output columns, simulation commands and older runs. All tables use counts and unrounded comparisons before display rounding.
 
-```bash
-bash submission/PC-002132/run_all.sh
-```
-
-Individual stages (`theory`, `map`, `fss`) can be run via `python3 submission/PC-002132/run_experiments.py --stage <stage>`, followed by `run_deep_dive.py`, `make_figures.py`, and `summarize_all.py`. Code and compact outputs live in `submission/PC-002132/` (`brunel_sim.cpp`, `exact_theory.py`, `burst_theory.py`, `avalanche_stats.py`, `analyze_runs.py`, `run_experiments.py`, `run_deep_dive.py`, `make_figures.py`, `summarize_all.py`, `data/*.json`, `data/fss_histograms/*.npz`, `figures/*.png`).

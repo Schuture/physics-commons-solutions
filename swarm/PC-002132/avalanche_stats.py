@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Rigorous discrete avalanche statistics: MLE, KS, bootstrap GoF, Vuong LLR,
+"""Discrete avalanche statistics: MLE, historical CDF diagnostic, bootstrap GoF, normalized LLR,
 truncated power-law window detection, cutoff extraction, and crackling test.
 """
 import numpy as np
@@ -93,17 +93,21 @@ def fit_discrete_pl(x, xmin=1, xmax=None):
     alpha = float(res.x)
     ll = -float(res.fun)
 
-    # Exact KS distance
+    # Historical observed-integer CDF discrepancy (see window_audit.grid_ks).
     ks_dist = compute_ks_pl(vals, cnts, n, alpha, xmin, xmax)
     return {"alpha": alpha, "n": n, "ll": ll, "ks": ks_dist, "xmin": int(xmin),
             "xmax": None if xmax is None else int(xmax)}
 
 
 def compute_ks_pl(vals, cnts, n, alpha, xmin, xmax=None):
-    """Exact KS statistic max_{x in [xmin, xmax]} |CDF_emp(x) - CDF_model(x)|."""
+    """Legacy discrepancy at observed values, retained to reproduce archived results.
+
+    Gaps can make this smaller than the KS distance. The revised finite-window
+    analysis computes the full-support statistic in window_audit.grid_ks.
+    """
     # Empirical CDF at observed vals
     emp = np.cumsum(cnts) / n
-    # Model CDF at vals (and vals-1 for left-limit!)
+    # Model CDF at observed values
     vmax = int(vals[-1])
     if xmax is None:
         if vmax - xmin <= 100000:
@@ -439,9 +443,10 @@ def csn_bootstrap_pvalue(x, xmin, alpha, ks_obs, n_boot=200, seed=0):
 
 
 def find_pl_window(x, xmin=2, ks_thresh=0.03, min_decades=0.8):
-    """Scan xmax (log-spaced) to find the widest truncated discrete PL window [xmin, xmax]
-    with KS <= ks_thresh AND beating truncated lognormal & truncated exponential (R > 0).
-    Also returns local logarithmic slope flatness metric.
+    """Legacy xmax scan with observed-only CDF discrepancy and R>2.
+
+    Returns widths including sub-decade intervals. The min_decades argument
+    is retained for compatibility. Callers apply a one-decade threshold.
     """
     max_x = int(np.max(x[x >= xmin])) if np.any(x >= xmin) else xmin
     if max_x <= xmin * 3:
@@ -472,7 +477,7 @@ def find_pl_window(x, xmin=2, ks_thresh=0.03, min_decades=0.8):
     }
 
 
-def crackling_test(av_S, av_T, t_min=2, t_max=None, min_cnt=30, n_blocks=40, n_boot=300, seed=0):
+def crackling_test(av_S, av_T, t_min=2, t_max=None, min_cnt=30, n_blocks=40, n_boot=300, seed=0, s_bounds=None):
     """Test <S|T> ~ T^gamma and compare gamma to (alpha - 1) / (tau - 1) with block bootstrap."""
     S = np.asarray(av_S, dtype=np.float64)
     T = np.asarray(av_T, dtype=np.int64)
@@ -506,6 +511,10 @@ def crackling_test(av_S, av_T, t_min=2, t_max=None, min_cnt=30, n_blocks=40, n_b
     s_min = int(round(np.exp(intercept + gamma_wls * np.log(t_min))))
     s_min = max(2, s_min)
     s_max = int(round(np.exp(intercept + gamma_wls * np.log(t_max))))
+    if s_bounds is not None:
+        s_min, s_max = map(int, s_bounds)
+        if s_max < s_min+5:
+            raise ValueError("Explicit count support is too short")
     pl_T = fit_discrete_pl(T, xmin=t_min, xmax=t_max)
     pl_S = fit_discrete_pl(S, xmin=s_min, xmax=max(s_min + 5, s_max))
     alpha = pl_T["alpha"]
@@ -567,12 +576,13 @@ def crackling_test(av_S, av_T, t_min=2, t_max=None, min_cnt=30, n_blocks=40, n_b
         "gpred_ci95": ci(gpreds_b),
         "diff_ci95": ci(diffs_b),
         "consistent_95": bool(ci(diffs_b)[0] <= 0.0 <= ci(diffs_b)[1]) if len(diffs_b) >= 20 else None,
+        **({"n_valid_diffs": len(diffs_b), "n_blocks": nb} if s_bounds is not None else {}),
         "T_vals": keep.tolist(), "mean_S": mean_S.tolist(), "cnt_S": cnt_S.astype(int).tolist(),
     }
 
 
 def matched_quantiles(x, M=20000, n_sub=20, seed=0):
-    """Quantiles evaluated on random subsamples of fixed size M (eliminates sample-size drift!)."""
+    """Quantiles from min(M,n) observations. For n<M this uses the entire run."""
     rng = np.random.default_rng(seed)
     n = len(x)
     if n < M:

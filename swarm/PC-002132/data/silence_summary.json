@@ -1,0 +1,12 @@
+{
+  "no_pulse_ms": {
+    "n": 8,
+    "mean": 18.25,
+    "median": 3.5
+  },
+  "pulse_ms": {
+    "n": 8,
+    "mean": 8.5625,
+    "median": 9.0
+  }
+}

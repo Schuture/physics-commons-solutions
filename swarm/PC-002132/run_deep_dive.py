@@ -2,15 +2,16 @@
 """Deep-dive verification & mechanism suite for PC-002132:
 1. dt convergence (0.1, 0.05, 0.025, 0.0125 ms) & jitter=0 vs 1 on SI_slow_c400_g5_e080_J04
 2. Fixed-eps vs fixed-C and shot-noise check (g=6.0, eta=0.75, J=0.4, maxRe=1.171*)
-3. Canonical Fig 8D N=32000 dt-refinement (dt=0.015 vs 0.025)
+3. Canonical Fig 8D N=32000 dt-refinement (dt=0.0125 vs 0.025)
 4. Sampling fraction f sensitivity & bin-width multiplier sensitivity
-5. Multi-seed (5 seeds) error bars at N=16000 for star SI_slow regime
-6. Perturbation relaxation times (deep SI vs near-boundary vs AI)
+5. Multi-seed (5 seeds) error bars at N=16000 for main comparison
+6. Descriptive first empty bins after a pulse
 7. High-resolution waveform + slow-rate vs time-varying-Poisson vs LIF decomposition
-   + pure-flank (excluding bump) vs full-range crackling test + P(S|T) collapse + shape collapse
-   at N=32000, N=64000, and N=128000 (one factor of 2 beyond N=64000!)
+   + two alternative duration supports for the crackling test and collapse diagnostics
+   at N=16000 through N=128000
 """
 import json
+import data_io
 import os
 import sys
 import numpy as np
@@ -25,9 +26,10 @@ import exact_theory as et
 
 
 def waveform_and_decomposition(prefix, meta, n_bins_phase=40, seed=0):
-    """Extract cycle-averaged firing-rate waveform, compare LIF vs time-varying inhomogeneous Poisson
-    vs constant-rate slow-rate mixture drawn from the exact empirical rho(lambda), test flank-only
-    vs full-range crackling relation, test P(S|T) scaling, and compute avalanche shape collapse!
+    """Compare LIF and two Poisson surrogates on empirical supports.
+
+    The short and long duration fits use empirical support choices. The
+    historical label "flank" does not certify a particular density shape.
     """
     pop = np.fromfile(prefix + "_pop_all.bin", dtype=np.uint32).astype(np.float64)
     dt_pop = meta["dt_pop"]
@@ -40,7 +42,7 @@ def waveform_and_decomposition(prefix, meta, n_bins_phase=40, seed=0):
     pa = ar.analyze_psd_and_ac(pop, dt_pop)
     f0 = pa.get("f_peak_hz", 22.0)
 
-    # 2. Pure constant-rate slow-rate mixture from empirical lam_ts (ignores intra-avalanche variation!)
+    # 2. Frozen-rate mixture from empirical lam_ts (ignores intra-avalanche variation)
     rng = np.random.default_rng(seed)
     p0 = np.exp(-lam_ts)
     p1 = 1.0 - p0
@@ -71,11 +73,11 @@ def waveform_and_decomposition(prefix, meta, n_bins_phase=40, seed=0):
                 rem -= take
             S_sr[i] = tot
 
-    # 3. Full time-varying inhomogeneous Poisson surrogate at exact dt_pop resolution!
+    # 3. Full time-varying inhomogeneous Poisson surrogate at the nominal dt_pop resolution
     scale = meta["n_rec"] / float(meta["N"])
     S_tv, T_tv, dt_tv = avs.inhomogeneous_poisson_surrogate(pop * scale, dt_pop, seed=seed + 11)
 
-    # 4. Separate flank vs coherent-burst peak (locate local minimum of log-binned PDF above x=5!)
+    # 4. Locate a candidate minimum of a log-binned density above x=5.
     def find_dip_and_peak(arr, x_lo=5):
         c, pdf, mc, sl = avs.local_log_slope(arr, n_bins=20)
         c = np.array(c); pdf = np.array(pdf); mc = np.array(mc); sl = np.array(sl)
@@ -93,7 +95,7 @@ def waveform_and_decomposition(prefix, meta, n_bins_phase=40, seed=0):
     bump_S = find_dip_and_peak(avS, x_lo=6)
     bump_T = find_dip_and_peak(avT, x_lo=3)
 
-    # 5. Pure-flank crackling test (strictly BELOW the bump dip!) vs full-range crackling test
+    # 5. Compare duration supports. The inferred S cutoff can exceed the size dip.
     t_dip = int(round(bump_T["dip_x"])) if bump_T["has_bump"] else int(np.percentile(avT, 95))
     t_q995 = int(np.percentile(avT, 99.5))
     crk_flank = avs.crackling_test(avS, avT, t_min=2, t_max=max(8, min(t_dip, t_q995)), min_cnt=20, n_boot=250, seed=seed)
@@ -101,7 +103,7 @@ def waveform_and_decomposition(prefix, meta, n_bins_phase=40, seed=0):
     crk_sr = avs.crackling_test(S_sr, T_sr, t_min=2, t_max=max(10, min(t_q995, int(np.percentile(T_sr, 99.5)))), min_cnt=20, n_boot=200, seed=seed)
     crk_tv = avs.crackling_test(S_tv, T_tv, t_min=2, t_max=max(10, min(t_q995, int(np.percentile(T_tv, 99.5)))), min_cnt=20, n_boot=200, seed=seed)
 
-    # Pure-flank discrete PL fits (on [2, dip_x]) with Vuong LLR vs Exp and LogNorm!
+    # Separate restricted-support discrete PL fits (on [2, dip_x]) with normalized likelihood contrasts.
     s_dip = int(round(bump_S["dip_x"])) if bump_S["has_bump"] else int(np.percentile(avS, 95))
     flank_S = avs.compare_distributions(avS, xmin=2, xmax=max(10, s_dip))
     flank_T = avs.compare_distributions(avT, xmin=2, xmax=max(6, t_dip))
@@ -135,7 +137,7 @@ def waveform_and_decomposition(prefix, meta, n_bins_phase=40, seed=0):
     sc_flank = ar.shape_collapse_error(spks, meta["dt_bin"], T_range=(5, max(12, min(t_dip, t_q99))))
 
     # 8. Cycle-averaged burst profile via phase from peak-frequency bandpass/argmax
-    # Compute autocorrelation-aligned burst template (average 200 ms centered on local rate maxima)
+    # Compute autocorrelation-aligned burst template (average 80 ms centered on local rate maxima)
     win_half = int(round(40.0 / dt_pop))
     # Smooth pop with 1 ms Gaussian kernel to find burst peaks
     ker_x = np.arange(-int(3 / dt_pop), int(3 / dt_pop) + 1) * dt_pop
@@ -197,7 +199,7 @@ def main():
     rexp.compile_sim()
     out = {}
 
-    # 1. Exact waveform + slow-rate vs TV-Poisson decomposition at N=32000 & N=64000 (+ N=128000!)
+    # 1. Sampled waveform and Poisson surrogates at N=16000 through 64000.
     print("=== 1. Mechanism Decomposition (J=0.4, g=5.0, eta=0.80, D=1.8, CE=400, f=0.02) ===")
     decomp = []
     for N, T_rec, dt in [(16000, 14000, 0.025), (32000, 10000, 0.025), (64000, 8000, 0.015)]:
@@ -223,10 +225,10 @@ def main():
               f"flank g={res['shape_collapse_flank'].get('gamma_collapse')} err={res['shape_collapse_flank'].get('min_err',np.nan):.4f}", flush=True)
     out["decomp_J04"] = decomp
     with open(os.path.join(DATA, "deep_dive.json"), "w") as f:
-        json.dump(out, f, indent=1)
+        data_io.dump(out, f, indent=1)
 
-    # 2. One size BEYOND N=64000: N=128000 for star regime (J=0.4, g=5.0, eta=0.80, f=0.02, dt=0.01, T=3000 ms)!
-    print("=== 2. N=128000 check (one step beyond N=64000!) ===")
+    # 2. Largest historical record with 3 s of simulation after warm-up.
+    print("=== 2. N=128000 check ===")
     prefix, meta = rexp.run_sim("dd_j04_N128000", N=128000, CE=400, g=5.0, eta=0.80, J=0.4, D=1.8,
                                 dt=0.01, T_warm=2500, T_rec=3000, frac=0.02, seed=1,
                                 dt_pop=0.1, save_pop=1, save_spikes=1, jitter=1)
@@ -245,7 +247,7 @@ def main():
     rexp.cleanup_prefix(prefix)
     out["N128000_J04"] = {"decomp": res128, "compact": rec128}
     with open(os.path.join(DATA, "deep_dive.json"), "w") as f:
-        json.dump(out, f, indent=1)
+        data_io.dump(out, f, indent=1)
     print(f"  N=128000: r={meta['rate_all']:.2f} cv={meta['cv_rec']:.3f} chi={meta['chi']:.3f} "
           f"dtB/dt={meta['dt_bin']/0.01:.1f} n={meta['n_av']} wall={meta['wall_sec']:.1f}s | "
           f"S_q999={rec128['S']['matched_q']['q999']:.0f} S_xc={rec128['S']['cmp_x2']['tpl_xc']:.0f} "
@@ -255,8 +257,8 @@ def main():
           f"bumpT={res128['bump_T'].get('dip_x')}/{res128['bump_T'].get('peak_x')} | "
           f"crk_full g={res128['crk_full'].get('gamma_wls',np.nan):.3f} pr={res128['crk_full'].get('gamma_pred',np.nan):.3f} ok={res128['crk_full'].get('consistent_95')}", flush=True)
 
-    # 3. Truly deep SI_slow (g=6.0, eta=0.75, J=0.4, D=1.8, CE=400, maxRe=1.171* — far from Hopf!)
-    print("=== 3. Deep SI_slow far from Hopf (g=6.0, eta=0.75, J=0.4, D=1.8, maxRe=1.171*) ===")
+    # 3. Additional drive and coupling comparison (diffusion gain 1.171)
+    print("=== 3. Higher diffusion gain (g=6.0, eta=0.75, J=0.4, D=1.8, maxRe=1.171*) ===")
     deep_g6 = []
     for N, T_rec, dt in [(4000, 25000, 0.05), (8000, 18000, 0.05), (16000, 12000, 0.025), (32000, 8000, 0.025)]:
         prefix, meta = rexp.run_sim(f"dd_g6_N{N}", N=N, CE=400, g=6.0, eta=0.75, J=0.4, D=1.8,
@@ -274,7 +276,7 @@ def main():
                   f"g={ck.get('gamma_wls',np.nan):.2f} p={ck.get('gamma_pred',np.nan):.2f} ok={ck.get('consistent_95')}", flush=True)
     out["deep_SI_g6_e075_J04"] = deep_g6
     with open(os.path.join(DATA, "deep_dive.json"), "w") as f:
-        json.dump(out, f, indent=1)
+        data_io.dump(out, f, indent=1)
 
     # 4. Canonical Fig 8D N=32000 dt-refinement (resolve dt_bin/dt=4.3 check!)
     print("=== 4. Canon Fig 8D N=32000 dt-refinement ===")
@@ -292,7 +294,7 @@ def main():
               f"g={rec['crackling_main'].get('gamma_wls',np.nan):.3f} p={rec['crackling_main'].get('gamma_pred',np.nan):.3f}", flush=True)
     out["canon_fig8d_N32k_dt"] = c8d
 
-    # 5. dt convergence, jitter, sampling fraction, bin multiplier on star SI_slow (J=0.4, g=5.0, eta=0.80)
+    # 5. dt convergence, jitter, sampling fraction, bin multiplier on main comparison (J=0.4, g=5.0, eta=0.80)
     print("=== 5. dt convergence (N=16000, J=0.4, f=0.02) ===")
     dt_conv = []
     for dt in [0.1, 0.05, 0.025, 0.0125]:
@@ -364,10 +366,10 @@ def main():
               f"g={rec['crackling_main'].get('gamma_wls',np.nan):.3f} p={rec['crackling_main'].get('gamma_pred',np.nan):.3f} ok={rec['crackling_main'].get('consistent_95')}", flush=True)
     out["multiseed_N16000_J04"] = ms
     with open(os.path.join(DATA, "deep_dive.json"), "w") as f:
-        json.dump(out, f, indent=1)
+        data_io.dump(out, f, indent=1)
 
-    # 7. Perturbation relaxation times (confirm NO critical slowing down!)
-    print("=== 8. Perturbation relaxation times ===")
+    # 7. First empty bin after pulse. This does not identify a relaxation time.
+    print("=== 8. Post-pulse statistics ===")
     pert_pts = [
         ("SI_J04_g5_e080", 400, 5.0, 0.80, 0.4, 1.8),
         ("SI_deep_g6_e075_J04", 400, 6.0, 0.75, 0.4, 1.8),
@@ -410,7 +412,7 @@ def main():
     out["relaxation"] = rels
 
     with open(os.path.join(DATA, "deep_dive.json"), "w") as f:
-        json.dump(out, f, indent=1)
+        data_io.dump(out, f, indent=1)
     print("Saved deep_dive.json")
 
 

@@ -1,19 +1,21 @@
 #!/usr/bin/env python3
 """Reproducible experiment driver for PC-002132:
-Conditions and scaling exponents for power-law avalanches in non-critical Brunel SI networks.
+Finite-window and size diagnostics in Brunel networks.
 """
 import argparse
 import json
+import data_io
 import os
 import subprocess
 import sys
 import time
 import numpy as np
 
-REPO_ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+HERE = os.path.dirname(os.path.abspath(__file__))
+REPO_ROOT = os.path.dirname(HERE)
 SIM_BIN = os.path.join(REPO_ROOT, ".tmp", "PC-002132", "brunel_sim")
 TMP_DIR = os.path.join(REPO_ROOT, ".tmp", "PC-002132")
-DATA_DIR = os.path.join(REPO_ROOT, "submission", "PC-002132", "data")
+DATA_DIR = os.path.join(HERE, "data")
 os.makedirs(DATA_DIR, exist_ok=True)
 os.makedirs(TMP_DIR, exist_ok=True)
 
@@ -25,8 +27,10 @@ import analyze_runs as ar
 def compile_sim():
     src = os.path.join(os.path.dirname(os.path.abspath(__file__)), "brunel_sim.cpp")
     if not os.path.exists(SIM_BIN) or os.path.getmtime(src) > os.path.getmtime(SIM_BIN):
-        cmd = ["g++", "-O3", "-march=native", "-std=c++17", "-Wall", src, "-o", SIM_BIN]
+        tmp = SIM_BIN + ".new"
+        cmd = ["g++", "-O3", "-march=native", "-std=c++17", "-Wall", "-Wextra", src, "-o", tmp]
         subprocess.run(cmd, check=True)
+        os.replace(tmp, SIM_BIN)
 
 
 def run_sim(tag, cleanup_raw=True, **kw):
@@ -173,19 +177,17 @@ def compact_run_record(prefix, meta, M_match=10000, n_boot_csn=60, do_surrogate=
 
 
 def cleanup_prefix(prefix):
-    for suf in ["_avS.bin", "_avT.bin", "_pop_all.bin", "_pop_rec.bin", "_rec_spikes.bin", "_summary.json"]:
+    for suf in ["_avS.bin", "_avT.bin", "_pop_all.bin", "_pop_rec.bin", "_rec_spikes.bin", "_cells.bin", "_summary.json"]:
         p = prefix + suf
         if os.path.exists(p):
             os.remove(p)
 
 
-def stage_map():
-    """Stage 1: Map (g, eta, J, D) across Brunel SI_slow, near-boundary, SI_fast, and AI."""
-    print("=== STAGE: MAP ===")
-    # Use CE=400, J=0.2, D=1.8 (fast, clean deep SI_slow across g=4.5..8!) plus canonical CE=1000, J=0.1, D=1.5 points
-    configs = [
+def map_configs():
+    """The 28 original settings, in phase_map.json order. Units are mV and ms."""
+    return [
         # (group, N, CE, g, eta, J, D, dt, T_rec, frac)
-        # Group 1: Canonical Brunel (CE=1000, J=0.1, D=1.5)
+        # Group 1: CE=1000, J=0.1. The last setting uses D=1.8.
         ("canon", 5000, 1000, 4.2, 0.85, 0.1, 1.5, 0.1, 20000, 0.1),
         ("canon", 5000, 1000, 4.5, 0.85, 0.1, 1.5, 0.1, 25000, 0.1),
         ("canon", 5000, 1000, 4.5, 0.90, 0.1, 1.5, 0.1, 20000, 0.1),
@@ -215,9 +217,14 @@ def stage_map():
         ("varyD", 5000, 400, 5.0, 0.80, 0.2, 0.8, 0.05, 18000, 0.1),
         ("varyD", 5000, 400, 5.0, 0.80, 0.2, 2.5, 0.05, 18000, 0.1),
         ("varyD", 5000, 400, 5.0, 0.80, 0.2, 4.0, 0.05, 18000, 0.1),
-        # Group 4: Touboul & Destexhe (2017) exact N=1000 point (CE=80, J=0.2, D=1.8)
+        # Group 4: Touboul & Destexhe (2017) N=1000 comparison (CE=80, J=0.2, D=1.8)
         ("td17", 1000, 80, 5.0, 0.90, 0.2, 1.8, 0.05, 30000, 0.5),
     ]
+
+
+def stage_map():
+    """Original single-seed survey, including controls."""
+    configs = map_configs()
     results = []
     for idx, (grp, N, CE, g, eta, J, D, dt, T_rec, frac) in enumerate(configs):
         tag = f"map_{idx}_{grp}_g{g}_e{eta}_J{J}_D{D}"
@@ -242,15 +249,15 @@ def stage_map():
         else:
             print(f"[{idx+1:2d}/{len(configs)}] {grp:5s} g={g} e={eta} SKIPPED rate={rec['meta']['rate_all']:.3f}", flush=True)
         with open(os.path.join(DATA_DIR, "phase_map.json"), "w") as f:
-            json.dump(results, f, indent=1)
+            data_io.dump(results, f, indent=1)
 
 
-def stage_fss():
+def stage_fss(fresh=False):
     """Stage 2: Finite-size scaling at fixed sampling fraction f with bin width = mean recorded ISI."""
     print("=== STAGE: FSS ===")
-    # Every (N, T_rec, dt, seeds) chosen so dt_bin / dt >= 5 at largest N!
+    # The bin/step ratios are measured per run. Family names are historical labels.
     families = [
-        # 1. Deep SI_slow (fixed CE=400, J=0.2, D=1.8, g=4.5, eta=0.80, maxRe=1.20*) — up to N=64000!
+        # 1. Low drive (fixed CE=400, J=0.2, D=1.8, g=4.5, eta=0.80, maxRe=1.20*) — up to N=64000!
         ("SI_slow_c400_g45_e080", 400, 0.0, 4.5, 0.80, 0.2, 1.8, 0.05, [
             (2000,  40000, 0.05, [1, 2]),
             (4000,  25000, 0.05, [1, 2]),
@@ -259,7 +266,7 @@ def stage_fss():
             (32000,  8000, 0.025, [1]),
             (64000,  6000, 0.025, [1]),
         ]),
-        # 2. Strong-coupling SI_slow (fixed CE=400, J=0.4, D=1.8, g=5.0, eta=0.80, maxRe=1.04*) — up to N=64000!
+        # 2. Strong coupling (fixed CE=400, J=0.4, D=1.8, g=5.0, eta=0.80, maxRe=1.04*) — up to N=64000!
         #    Note: r ~ 6.7 Hz, so f=0.02 keeps dt_bin >= 0.116 ms at N=64000 (dt_bin/dt ~ 5.8 at dt=0.02)
         ("SI_slow_c400_g5_e080_J04", 400, 0.0, 5.0, 0.80, 0.4, 1.8, 0.02, [
             (2000,  35000, 0.05, [1, 2]),
@@ -269,7 +276,7 @@ def stage_fss():
             (32000,  7000, 0.025, [1]),
             (64000,  5000, 0.02, [1]),
         ]),
-        # 3. Canonical Brunel deep SI_slow (fixed CE=1000, J=0.1, D=1.5, g=4.5, eta=0.85, maxRe=1.16*)
+        # 3. Canonical low drive (fixed CE=1000, J=0.1, D=1.5, g=4.5, eta=0.85, maxRe=1.16*)
         ("SI_slow_canon_g45_e085", 1000, 0.0, 4.5, 0.85, 0.1, 1.5, 0.05, [
             (2000,  40000, 0.05, [1, 2]),
             (4000,  25000, 0.05, [1, 2]),
@@ -285,7 +292,7 @@ def stage_fss():
             (16000,  7000, 0.025, [1]),
             (32000,  5000, 0.025, [1]),
         ]),
-        # 5. Touboul & Destexhe (2017) FIXED-EPSILON eps=0.1 (crosses Hopf between N=5000 and N=8000!)
+        # 5. Touboul & Destexhe (2017) FIXED-EPSILON eps=0.1 (diffusion gain crosses one between N=5000 and N=8000)
         ("TD17_fixed_eps_g5_e090", -1, 0.1, 5.0, 0.90, 0.2, 1.8, 0.05, [
             (1000,  40000, 0.05, [1, 2]),
             (2000,  25000, 0.05, [1, 2]),
@@ -293,7 +300,7 @@ def stage_fss():
             (8000,  10000, 0.025, [1]),
             (16000,  6000, 0.025, [1]),
         ]),
-        # 6. SI_fast deep canonical Brunel Fig 8B (fixed CE=1000, J=0.1, D=1.5, g=6.0, eta=4.0, maxRe=1.12*, ~188 Hz)
+        # 6. High drive, canonical Brunel Fig 8B (fixed CE=1000, J=0.1, D=1.5, g=6.0, eta=4.0, maxRe=1.12*, ~188 Hz)
         ("SI_fast_canon_g6_e40", 1000, 0.0, 6.0, 4.0, 0.1, 1.5, 0.005, [
             (2500,  16000, 0.05, [1]),
             (5000,  10000, 0.05, [1]),
@@ -312,7 +319,7 @@ def stage_fss():
     hist_dir = os.path.join(DATA_DIR, "fss_histograms")
     os.makedirs(hist_dir, exist_ok=True)
     all_res = {}
-    if os.path.exists(out_path):
+    if not fresh and os.path.exists(out_path):
         with open(out_path) as f:
             all_res = json.load(f)
     for fname, CE, eps, g, eta, J, D, frac, schedule in families:
@@ -360,11 +367,11 @@ def stage_fss():
                     print(f"[{fname}] N={N:5d} s={sd} SKIPPED", flush=True)
         all_res[fname] = fres
         with open(out_path, "w") as f:
-            json.dump(all_res, f, indent=1)
+            data_io.dump(all_res, f, indent=1)
 
 
 def stage_checks():
-    """Stage 3: dt convergence, jitter, sampling fraction f, bin-width ratio, and perturbation relaxation."""
+    """Stage 3: dt convergence, jitter, sampling fraction f, bin-width ratio, and post-pulse diagnostics."""
     print("=== STAGE: CHECKS ===")
     out = {"dt_conv": [], "jitter": [], "frac_sens": [], "bin_mult": [], "relaxation": []}
 
@@ -419,7 +426,7 @@ def stage_checks():
         print(f"bin_mult={mult:.1f} (dt_bin={meta['dt_bin']:.3f}ms): S_a={rec['S']['cmp_x2']['tpl_alpha']:.3f} S_xc={rec['S']['cmp_x2']['tpl_xc']:.1f} "
               f"T_a={rec['T']['cmp_x2']['tpl_alpha']:.3f} T_xc={rec['T']['cmp_x2']['tpl_xc']:.2f}", flush=True)
 
-    # 5. Perturbation relaxation time (confirm NO critical slowing down deep in SI!)
+    # 5. Post-pulse descriptive statistics. First silence is not a decay time.
     pert_pts = [
         ("SI_deep_g5_e080", 400, 5.0, 0.80, 0.2, 1.8),
         ("SI_deep_g8_e080", 400, 8.0, 0.80, 0.2, 1.8),
@@ -428,7 +435,7 @@ def stage_checks():
         ("AI_g5_e15", 1000, 5.0, 1.50, 0.1, 1.5),
     ]
     for pname, CE, g, eta, J, D in pert_pts:
-        # Average 10 trials of transient pulse (+2.0 eta for 50 ms)
+        # Eight trials with additive eta increment 1.5 for 50 ms
         rel_times = []
         sil_after = []
         pre_rates, post_traces = [], []
@@ -467,11 +474,11 @@ def stage_checks():
         print(f"relax {pname:18s}: first_silence={np.mean(rel_times) if rel_times else np.nan:.2f}ms ({len(rel_times)}/8) settle={t_settle:.1f}ms", flush=True)
 
     with open(os.path.join(DATA_DIR, "checks.json"), "w") as f:
-        json.dump(out, f, indent=1)
+        data_io.dump(out, f, indent=1)
 
 
 def stage_theory():
-    """Stage 4: Exact Richardson (2007) Hopf stability diagram + slow-rate Poisson scaling."""
+    """Stage 4: diffusion-model crossing diagnostics on the historical grids."""
     import exact_theory as et
     out = {"hopf_c1000_D15": [], "hopf_c400_D18": [], "fixed_eps_drift": []}
     for g in [4.2, 4.5, 5.0, 5.5, 6.0, 8.0, 10.0]:
@@ -487,13 +494,14 @@ def stage_theory():
         r = et.brunel_linear_stability(5.0, 0.90, C_E=CE, J=0.2, D=0.0018)
         out["fixed_eps_drift"].append({"N": N, "CE": CE, **r})
     with open(os.path.join(DATA_DIR, "theory_hopf.json"), "w") as f:
-        json.dump(out, f, indent=1)
+        data_io.dump(out, f, indent=1)
     print("Saved theory_hopf.json")
 
 
 if __name__ == "__main__":
     ap = argparse.ArgumentParser()
     ap.add_argument("--stage", choices=["map", "fss", "checks", "theory", "all"], required=True)
+    ap.add_argument("--fresh", action="store_true", help="Rebuild every FSS family")
     args = ap.parse_args()
     compile_sim()
     if args.stage in ("theory", "all"):
@@ -501,6 +509,6 @@ if __name__ == "__main__":
     if args.stage in ("map", "all"):
         stage_map()
     if args.stage in ("fss", "all"):
-        stage_fss()
+        stage_fss(fresh=args.fresh)
     if args.stage in ("checks", "all"):
         stage_checks()

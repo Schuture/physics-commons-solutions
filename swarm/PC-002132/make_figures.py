@@ -1,224 +1,192 @@
 #!/usr/bin/env python3
-"""Generate summary diagnostic figures for PC-002132 from saved JSON/NPZ data."""
+"""Regenerate survey and finite-size figures from the numerical tables."""
+import csv
 import json
-import os
+from pathlib import Path
 import numpy as np
 import matplotlib
-matplotlib.use("Agg")
+matplotlib.use('Agg')
 import matplotlib.pyplot as plt
+from matplotlib.colors import LinearSegmentedColormap
+from matplotlib.ticker import FuncFormatter
 
-DIR = os.path.dirname(os.path.abspath(__file__))
-DATA = os.path.join(DIR, "data")
-FIGS = os.path.join(DIR, "figures")
-os.makedirs(FIGS, exist_ok=True)
+ROOT = Path(__file__).resolve().parent
+DATA = ROOT/'data'
+FIGS = ROOT/'figures'
+FIGS.mkdir(exist_ok=True)
+INK = '#162d41'
+BLUE = '#12629b'
+TEAL = '#08726e'
+ORANGE = '#bc5023'
+PALE = '#f2f6f8'
+plt.rcParams.update({'font.size':10, 'text.color':INK, 'axes.labelcolor':INK,
+                     'xtick.color':INK, 'ytick.color':INK,'axes.edgecolor':'#b4bec4',
+                     'axes.spines.top':False, 'axes.spines.right':False,
+                     'legend.frameon':False, 'axes.titleweight':'bold',
+                     'axes.titlepad':11, 'savefig.facecolor':'white'})
 
 
-def fig1_phase_map():
-    with open(os.path.join(DATA, "theory_hopf.json")) as f:
-        th = json.load(f)
-    with open(os.path.join(DATA, "phase_map.json")) as f:
-        pm = json.load(f)
+def rows(name):
+    with (DATA/name).open() as f:
+        return list(csv.DictReader(f))
 
-    fig, axes = plt.subplots(1, 3, figsize=(14.5, 4.3))
-    # Panel A: Hopf stability grid (CE=1000, J=0.1, D=1.5)
-    grid = th["hopf_c1000_D15"]
-    gs = sorted(set(x["g"] for x in grid))
-    etas = sorted(set(x["eta"] for x in grid))
-    Z = np.full((len(etas), len(gs)), np.nan)
-    for x in grid:
-        if x["max_re"] is not None and np.isfinite(x["max_re"]):
-            Z[etas.index(x["eta"]), gs.index(x["g"])] = x["max_re"]
-    im = axes[0].pcolormesh(gs, etas, Z, shading="nearest", cmap="RdBu_r", vmin=0.5, vmax=1.35)
-    axes[0].contour(gs, etas, np.nan_to_num(Z, nan=0.0), levels=[1.0], colors="k", linewidths=1.8)
-    axes[0].set_yscale("log")
-    axes[0].set_xlabel("Inhibitory strength g")
-    axes[0].set_ylabel(r"$\eta = \nu_{\mathrm{ext}} / \nu_{\mathrm{thr}}$")
-    axes[0].set_title(r"Brunel MF $\max\,\mathrm{Re}\,L(\omega)$ ($C_E=1000, J=0.1, D=1.5$)")
-    plt.colorbar(im, ax=axes[0], shrink=0.85)
-    # Mark canon sim points
-    for r in pm:
-        if r.get("group") == "canon" and not r.get("skipped"):
-            m = r["meta"]
-            ws = r["S"]["win_x2_ks03"]["decades_strict"]
-            col = "lime" if ws >= 1.2 else "white"
-            mk = "o" if ws >= 1.2 else "x"
-            if mk == "x":
-                axes[0].scatter(m["g"], m["eta"], c=col, marker=mk, s=55, linewidths=2.0, zorder=5)
-            else:
-                axes[0].scatter(m["g"], m["eta"], c=col, marker=mk, s=55, edgecolors="k", zorder=5)
 
-    # Panel B: fixed-eps Hopf drift
-    fe = th["fixed_eps_drift"]
-    axes[1].plot([x["N"] for x in fe], [x["max_re"] for x in fe], "o-", color="crimson", lw=2)
-    axes[1].axhline(1.0, color="k", ls="--", lw=1.2, label="Hopf boundary")
-    axes[1].set_xscale("log")
-    axes[1].set_xlabel("Network size N (fixed $\\varepsilon=0.1$)")
-    axes[1].set_ylabel(r"$\max\,\mathrm{Re}\,L(\omega)$")
-    axes[1].set_title("TD17 fixed-$\\varepsilon$ crosses Hopf\n($g=5, \\eta=0.9, J=0.2, D=1.8$)")
-    axes[1].legend(frameon=False)
-    axes[1].grid(alpha=0.3)
+def save(fig, filename):
+    fig.savefig(FIGS/filename,dpi=150,bbox_inches='tight',pad_inches=.17)
+    plt.close(fig)
 
-    # Panel C: Strict PL window width (S) vs population Fano factor (1 ms)
-    f1s, w_st, w_ks, cs = [], [], [], []
-    for r in pm:
-        if r.get("skipped"):
-            continue
-        f1s.append(r["meta"]["fano1_all"])
-        w_st.append(r["S"]["win_x2_ks03"]["decades_strict"])
-        w_ks.append(r["S"]["win_x2_ks03"]["decades_ks"])
-        cs.append(r["meta"]["chi"])
-    sc = axes[2].scatter(f1s, w_st, c=cs, cmap="viridis", s=65, edgecolors="k", vmin=0.1, vmax=0.6)
-    axes[2].set_xscale("log")
-    axes[2].set_xlabel("Population Fano factor (1 ms bins)")
-    axes[2].set_ylabel("Strict PL window width for S (decades)")
-    axes[2].set_title("Strict PL window requires high burstiness")
-    axes[2].grid(alpha=0.3)
-    plt.colorbar(sc, ax=axes[2], label=r"Synchrony $\chi$", shrink=0.85)
 
-    plt.tight_layout()
-    plt.savefig(os.path.join(FIGS, "fig1_phase_map.png"), dpi=140)
-    plt.close()
+def fig1_phase_map(states=None, nseed=None):
+    if states is None:
+        states=rows('map_states.csv')
+    if nseed is None:
+        nseed=len(json.loads((DATA/'map_summary.json').read_text())['survey']['by_seed'])
+    n=len(states)
+    fig,axs=plt.subplots(1,5,figsize=(12,10),
+                         gridspec_kw={'width_ratios':[3.25,2.55,1.28,1.28,1.28]})
+    fig.subplots_adjust(left=.02,right=.985,top=.875,bottom=.08,wspace=.15)
+    fig.text(.02,.967,'Avalanche windows across the survey',size=18,weight='bold')
+    fig.text(.02,.935,'Each cell counts the seeds passing the one-decade screen. '
+             'Columns give the lower fit endpoint.',size=11)
+    for ax in axs:
+        ax.set_ylim(n-.5,-.5)
+        ax.set_yticks([])
+        ax.tick_params(length=0)
+        ax.spines[:].set_visible(False)
+        for y in np.arange(.5,n,2):
+            ax.axhspan(y,y+1,color=PALE,zorder=0)
+        for y in [11.5,20.5,23.5,26.5]:
+            ax.axhline(y,color='#b8c9d1',lw=.9,zorder=3)
+    labels=axs[0]
+    labels.set_xlim(0,1)
+    labels.set_xticks([])
+    labels.set_title('Network parameters',loc='left',fontsize=12,y=1.025)
+    headings=['Row', r'$C_E$',r'$g$',r'$\eta$',r'$J$',r'$D$',r'$f$']
+    xpos=np.array([.01,.205,.38,.54,.69,.82,.96])
+    for pos,label in zip(xpos,headings):
+        labels.text(pos,1.007,label,transform=labels.transAxes,ha='left' if pos==.01 else 'center',
+                    va='bottom',size=9,weight='bold')
+    for i,s in enumerate(states):
+        values=[f"{int(s['id']):02d}",s['CE'],f"{float(s['g']):g}",f"{float(s['eta']):.2f}",
+                f"{float(s['J']):.1f}",f"{float(s['D']):.1f}",f"{float(s['frac']):.2f}"]
+        for j,(pos,v) in enumerate(zip(xpos,values)):
+            labels.text(pos,i,v,ha='left' if j==0 else 'center',va='center',size=9.1,
+                        color=INK if int(s['n_active']) else '#697c85',
+                        weight='bold' if j==0 else 'normal')
+    a=axs[1]
+    a.set_xlim(-.4,1.68)
+    a.set_xticks([0,.5,1,1.5],['0','0.5','1','1.5'])
+    a.tick_params(labelsize=9,pad=5)
+    a.set_title('Diffusion loop gain',fontsize=12,y=1.025)
+    a.axvline(1,color=INK,ls='--',lw=1,zorder=1)
+    for i,s in enumerate(states):
+        g=float(s['gain'])
+        c=ORANGE if g>1 else BLUE
+        a.plot([1,g],[i,i],color=c,alpha=.6,lw=1.5)
+        a.scatter(g,i,c=c,s=25,zorder=4)
+        left=g<1
+        a.annotate(f'{g:.3f}',(g,i),xytext=(-6 if left else 6,0),textcoords='offset points',
+                   ha='right' if left else 'left',va='center',color=c,size=8.6)
+    cmap=LinearSegmentedColormap.from_list('nr',[PALE,'#91d0c5','#004b50'])
+    for ax,key,title in zip(axs[2:],['S','T','both'],['Size','Duration','Both']):
+        ax.set_xlim(-.5,2.5)
+        ax.set_xticks([0,1,2],[2,3,5])
+        ax.xaxis.tick_top()
+        ax.tick_params(labelsize=10,pad=6)
+        ax.set_title(title,fontsize=12,y=1.025)
+        for i,s in enumerate(states):
+            for j,lo in enumerate((2,3,5)):
+                hit=s[f'{key}_{lo}']
+                val=None if hit in ('',None) else int(hit)
+                color='#e0e4e6' if val is None else cmap(float(val/nseed))
+                ax.add_patch(plt.Rectangle((j-.49,i-.48),.98,.96,fc=color,ec='white',lw=.6))
+                ax.text(j,i,'–' if val is None else str(val),ha='center',va='center',
+                        color='white' if val and val/nseed>=.75 else INK,
+                        size=9.5,weight='bold' if val else 'normal')
+    fig.text(.02,.022,f'{nseed} seeds per setting.  Gray dashes mark skipped fits.  '
+             'The dashed line marks gain 1.  J in mV, D in ms.  N = 5,000 except row 28 (N = 1,000).',size=9.5)
+    save(fig,'fig1_phase_map.png')
+
+
+FAMILIES = {
+  'SI_slow_c400_g5_e080_J04':('400, 5, 0.80, 0.4, 1.8', '#007369','o'),
+  'SI_slow_c400_g45_e080':('400, 4.5, 0.80, 0.2, 1.8', '#bf4d1e','s'),
+  'SI_slow_canon_g45_e085':('1000, 4.5, 0.85, 0.1, 1.5','#7b65ad','^'),
+  'SI_slow_canon_g45_e090':('1000, 4.5, 0.90, 0.1, 1.5','#405170','v'),
+  'TD17_fixed_eps_g5_e090':('0.08N, 5, 0.90, 0.2, 1.8','#8e415d','D'),
+  'SI_fast_canon_g6_e40':('1000, 6, 4, 0.1, 1.5','#bf8a18','P'),
+  'AI_canon_g5_e15':('1000, 5, 1.5, 0.1, 1.5','#2777b5','X'),
+}
 
 
 def fig2_fss_pdfs():
-    with open(os.path.join(DATA, "fss_results.json")) as f:
-        fss = json.load(f)
-    hdir = os.path.join(DATA, "fss_histograms")
-    fams = ["SI_slow_c400_g45_e080", "SI_slow_c400_g5_e080_J04", "SI_fast_canon_g6_e40", "AI_canon_g5_e15"]
-    titles = [
-        r"Deep SI$_{\mathrm{slow}}$ ($C_E=400, g=4.5, \eta=0.80, J=0.2$)",
-        r"Strong-$J$ SI$_{\mathrm{slow}}$ ($C_E=400, g=5.0, \eta=0.80, J=0.4$)",
-        r"Deep SI$_{\mathrm{fast}}$ ($C_E=1000, g=6.0, \eta=4.0, J=0.1$)",
-        r"AI control ($C_E=1000, g=5.0, \eta=1.5, J=0.1$)",
-    ]
-    fig, axes = plt.subplots(2, 4, figsize=(16.5, 7.6))
-    for col, (fn, tit) in enumerate(zip(fams, titles)):
-        if fn not in fss:
-            continue
-        Ns = sorted(set(r["meta"]["N"] for r in fss[fn] if r["meta"]["seed"] == 1))
-        cmap = plt.cm.plasma(np.linspace(0.1, 0.85, len(Ns)))
-        for ci, N in enumerate(Ns):
-            hp = os.path.join(hdir, f"{fn}_N{N}.npz")
-            if not os.path.exists(hp):
-                continue
-            d = np.load(hp)
-            for row, key in enumerate(["S", "T"]):
-                vals = d[f"{key}_vals"].astype(float)
-                cnts = d[f"{key}_cnts"].astype(float)
-                n_tot = cnts.sum()
-                # Log-bin cleanly
-                edges = np.unique(np.round(np.geomspace(1, vals.max() + 1, 28)).astype(int))
-                xs, ys = [], []
-                for a, b in zip(edges[:-1], edges[1:]):
-                    if b <= a:
-                        continue
-                    m = (vals >= a) & (vals < b)
-                    if cnts[m].sum() >= 3:
-                        xs.append(np.sqrt(a * max(a, b - 1)))
-                        ys.append(cnts[m].sum() / (n_tot * (b - a)))
-                axes[row, col].loglog(xs, ys, "o-", ms=3.2, lw=1.3, color=cmap[ci], label=f"N={N}")
-        axes[0, col].set_title(tit, fontsize=9.5)
-        axes[0, col].set_xlabel("Avalanche size S (spikes)")
-        axes[1, col].set_xlabel("Avalanche duration T (bins)")
-        if col == 0:
-            axes[0, col].set_ylabel("P(S)")
-            axes[1, col].set_ylabel("P(T)")
-        for row in (0, 1):
-            axes[row, col].grid(alpha=0.25, which="both")
-            axes[row, col].legend(fontsize=7.5, frameon=False)
-    plt.tight_layout()
-    plt.savefig(os.path.join(FIGS, "fig2_fss_pdfs.png"), dpi=140)
-    plt.close()
+    audit=rows('fss_audit.csv')
+    fams=[list(FAMILIES)[i] for i in (0,1,5,6)]
+    fig,axes=plt.subplots(2,4,figsize=(14.2,7.3),layout='constrained')
+    titles=['Principal series, G = 1.037','Turnover, G = 1.195',
+            'High drive, G = 1.117','Comparison, G = 0.719']
+    for j,fn in enumerate(fams):
+        runs=[r for r in audit if r['family']==fn]
+        colors=plt.cm.viridis(np.linspace(.03,.83,len(runs)))
+        for r,c in zip(runs,colors):
+            n=int(r['N'])
+            with np.load(DATA/'fss_histograms'/f'{fn}_N{n}.npz') as d:
+                for i,x in enumerate('ST'):
+                    vals,weights=d[f'{x}_vals'],d[f'{x}_cnts']
+                    edges=np.unique(np.rint(np.geomspace(1,vals.max()+1,28)).astype(int))
+                    counts=np.histogram(vals,edges,weights=weights)[0]
+                    xx=np.sqrt(edges[:-1]*(edges[1:]-1))
+                    y=counts/np.diff(edges)/weights.sum()
+                    use=counts>=3
+                    axes[i,j].loglog(xx[use],y[use],'.-',c=c,ms=4.2,lw=1.2,label=f'{n:,}')
+        axes[0,j].set_title(titles[j],fontsize=11)
+        for i in (0,1):
+            ax=axes[i,j]
+            ax.grid(alpha=.22,which='both')
+            ax.set_xlabel(['Size (spikes)','Duration (mean-ISI bins)'][i])
+            if not j:
+                ax.set_ylabel('Probability per integer')
+            if i==0:
+                ax.legend(fontsize=7.8,title='N',title_fontsize=8,labelspacing=.2)
+    fig.suptitle('Recorded distributions for seed 1',weight='bold',size=16)
+    save(fig,'fig2_fss_pdfs.png')
 
 
 def fig3_fss_cutoffs_and_slopes():
-    with open(os.path.join(DATA, "fss_results.json")) as f:
-        fss = json.load(f)
-    dd_path = os.path.join(DATA, "deep_dive.json")
-    dd = json.load(open(dd_path)) if os.path.exists(dd_path) else {}
-    if "N128000_J04" in dd and "SI_slow_c400_g5_e080_J04" in fss:
-        fss["SI_slow_c400_g5_e080_J04"] = list(fss["SI_slow_c400_g5_e080_J04"]) + [dd["N128000_J04"]["compact"]]
-    fig, axes = plt.subplots(2, 3, figsize=(14.5, 8.2))
-    styles = {
-        "SI_slow_c400_g45_e080": ("Deep SI_slow (g=4.5,J=0.2)", "o-", "C0"),
-        "SI_slow_c400_g5_e080_J04": ("Strong-J SI_slow (g=5,J=0.4)", "s-", "C1"),
-        "SI_slow_canon_g45_e085": ("Canon SI_slow (g=4.5,e=0.85)", "^-", "C2"),
-        "SI_slow_canon_g45_e090": ("Canon Fig8D (g=4.5,e=0.90)", "v-", "C3"),
-        "TD17_fixed_eps_g5_e090": ("TD17 fixed-eps (g=5,e=0.90)", "D--", "crimson"),
-        "SI_fast_canon_g6_e40": ("SI_fast (g=6,e=4.0)", "P-", "purple"),
-        "AI_canon_g5_e15": ("AI control (g=5,e=1.5)", "x:", "gray"),
-    }
-    for fn, (lab, ls, col) in styles.items():
-        if fn not in fss:
-            continue
-        by_N = {}
-        for r in fss[fn]:
-            if r.get("skipped"):
-                continue
-            by_N.setdefault(r["meta"]["N"], []).append(r)
-        Ns = sorted(by_N.keys())
-        Sq = [np.mean([x["S"]["matched_q"]["q999"] for x in by_N[N]]) for N in Ns]
-        Tq = [np.mean([x["T"]["matched_q"]["q999"] for x in by_N[N]]) for N in Ns]
-        S_w = [np.mean([x["S"]["win_x2_ks03"]["decades_strict"] for x in by_N[N]]) for N in Ns]
-        gam = [np.mean([x["crackling_main"].get("gamma_wls", np.nan) for x in by_N[N]]) for N in Ns]
-        diff = [np.mean([x["crackling_main"].get("diff", np.nan) for x in by_N[N]]) for N in Ns]
-        axes[0, 0].loglog(Ns, Sq, ls, color=col, label=lab, lw=1.6, ms=5)
-        axes[0, 1].loglog(Ns, Tq, ls, color=col, label=lab, lw=1.6, ms=5)
-        axes[0, 2].semilogx(Ns, S_w, ls, color=col, label=lab, lw=1.6, ms=5)
-        axes[1, 0].semilogx(Ns, gam, ls, color=col, label=lab, lw=1.6, ms=5)
-        axes[1, 1].semilogx(Ns, diff, ls, color=col, label=lab, lw=1.6, ms=5)
-
-    # Reference linear slope N^1
-    nref = np.array([2000.0, 128000.0])
-    axes[0, 0].loglog(nref, 40.0 * (nref / 2000.0), "k:", lw=1.2, label=r"$\propto N^1$")
-    axes[0, 1].loglog(nref, 10.0 * (nref / 2000.0), "k:", lw=1.2, label=r"$\propto N^1$")
-    axes[1, 1].axhline(0.0, color="k", ls="--", lw=1.2)
-
-    axes[0, 0].set_ylabel(r"Matched $q_{99.9}(S)$ ($M=\min(n_{\mathrm{av}}, 8000)$)")
-    axes[0, 1].set_ylabel(r"Matched $q_{99.9}(T)$ ($M=\min(n_{\mathrm{av}}, 8000)$)")
-    axes[0, 2].set_ylabel("Strict PL window for S (decades)")
-    axes[1, 0].set_ylabel(r"Measured $\gamma$ ($\langle S \rangle \sim T^\gamma$)")
-    axes[1, 1].set_ylabel(r"$\gamma - (\alpha-1)/(\tau-1)$")
-    for ax in axes.flat[:5]:
-        ax.set_xlabel("Network size N")
-        ax.grid(alpha=0.25, which="both")
-    axes[0, 0].set_title("Size cutoff vs N")
-    axes[0, 1].set_title("Duration cutoff vs N")
-    axes[0, 2].set_title("Strict PL window width vs N")
-    axes[1, 0].set_title(r"Crackling exponent $\gamma$ vs N")
-    axes[1, 1].set_title("Crackling relation residual vs N")
-
-    # Panel 6: local slope of S at largest N for deep SI_slow vs AI vs SI_fast
-    for fn in ["SI_slow_c400_g45_e080", "SI_slow_c400_g5_e080_J04", "SI_fast_canon_g6_e40", "AI_canon_g5_e15"]:
-        if fn not in fss:
-            continue
-        runs = [r for r in fss[fn] if r["meta"]["seed"] == 1 and not r.get("skipped")]
-        if not runs:
-            continue
-        r = max(runs, key=lambda x: x["meta"]["N"])
-        ls_d = r["S"]["local_slope"]
-        lab, _, col = styles[fn]
-        axes[1, 2].semilogx(ls_d["mid_c"], ls_d["slopes"], "o-", color=col, ms=3.5, lw=1.4,
-                            label=f"{lab} (N={r['meta']['N']})")
-    axes[1, 2].axhline(0.0, color="k", ls=":", lw=1.0)
-    axes[1, 2].axhline(1.5, color="gray", ls="--", lw=1.0, label="MFDP 1.5")
-    axes[1, 2].axhline(2.0, color="brown", ls="--", lw=1.0, label="Flank 2.0")
-    axes[1, 2].set_ylim(-2.5, 5.0)
-    axes[1, 2].set_xlabel("Avalanche size S")
-    axes[1, 2].set_ylabel(r"Local slope $-d\ln P/d\ln S$")
-    axes[1, 2].set_title("Local slope at largest N (negative = bump!)")
-    axes[1, 2].grid(alpha=0.25)
-    axes[1, 2].legend(fontsize=7.0, frameon=False)
-    axes[0, 0].legend(fontsize=6.5, frameon=False)
-
-    plt.tight_layout()
-    plt.savefig(os.path.join(FIGS, "fig3_fss_cutoffs_and_slopes.png"), dpi=140)
-    plt.close()
+    audit=rows('fss_audit.csv')
+    fig,axs=plt.subplots(2,2,figsize=(11.8,9.2))
+    fig.subplots_adjust(top=.77,bottom=.10,left=.085,right=.985,wspace=.19,hspace=.35)
+    cols=['S_q999_original_mean','T_q999_original_mean','T_q999_original_ms_mean','chi_mean']
+    titles=['Size (spikes)','Duration (mean-ISI bins)','Duration (ms)','Voltage synchrony']
+    for fn,(label,color,marker) in FAMILIES.items():
+        runs=[r for r in audit if r['family']==fn]
+        ns=[int(r['N']) for r in runs]
+        for ax,k in zip(axs.flat,cols):
+            vals=[float(r[k]) for r in runs]
+            ax.plot(ns,vals,marker=marker,ms=5,lw=2.2 if fn==list(FAMILIES)[0] else 1.4,
+                    color=color,ls='--' if fn.startswith('TD17') else '-',
+                    label=f"{label}  /  {float(runs[0]['frac']):g}")
+    for ax,tit,k in zip(axs.flat,titles,cols):
+        ax.set_xscale('log',base=2)
+        if k!='chi_mean':
+            ax.set_yscale('log')
+        ax.set_xticks([1000*2**i for i in range(8)])
+        ax.xaxis.set_major_formatter(FuncFormatter(lambda v,_: f'{v/1000:g}k'))
+        ax.set_title(tit,loc='left',size=12)
+        ax.set_xlabel('Network size')
+        ax.grid(alpha=.23,which='both')
+    fig.text(.02,.97,'Upper quantiles and synchrony across seven size series',size=16,weight='bold')
+    fig.text(.02,.935,'First three panels show the 99.9th percentile using the original per-run sampling protocol. '
+             'Symbols show means across available seeds.',size=10)
+    h,l=axs[0,0].get_legend_handles_labels()
+    fig.legend(h,l,title=r'$C_E,\ g,\ \eta,\ J,\ D$  /  sampling fraction',loc='upper center',
+               bbox_to_anchor=(.5,.93),ncol=4,fontsize=8.8,title_fontsize=10,columnspacing=1.4)
+    fig.text(.018,.016,'The principal series uses all avalanches through 64k and subsets of 3,000 at 128k.'
+             ' See the equal-sample check in Section 4.',size=9)
+    save(fig,'fig3_fss_cutoffs_and_slopes.png')
 
 
-if __name__ == "__main__":
+if __name__=='__main__':
     fig1_phase_map()
-    if os.path.exists(os.path.join(DATA, "fss_results.json")):
-        fig2_fss_pdfs()
-        fig3_fss_cutoffs_and_slopes()
-    print("Figures saved to", FIGS)
+    fig2_fss_pdfs()
+    fig3_fss_cutoffs_and_slopes()

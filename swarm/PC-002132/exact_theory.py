@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
-"""Exact analytical checks:
-1. Brunel (2000) mean-field stationary rate, CV, and Hopf bifurcation curve via Richardson (2007)
+"""Numerical checks:
+1. Brunel (2000) diffusion fixed point and loop gain via Richardson (2007)
    threshold integration (with overflow-safe scaling).
-2. Exact slow-rate inhomogeneous Poisson avalanche distributions P(T), P(S), <S|T>
+2. Illustrative frozen-rate Poisson conditional means and durations
    under mean-ISI binning (Delta t = 1 / E[Lambda]).
 """
 import numpy as np
@@ -46,8 +46,15 @@ def solve_stationary(g, eta, C_E=1000, gamma_conn=0.25, J=0.1, tau=0.020, tau_rp
 
 
 def brunel_linear_stability(g, eta, C_E=1000, gamma_conn=0.25, J=0.1, D=0.0015,
-                            tau=0.020, tau_rp=0.002, theta=20.0, vr=10.0):
-    """Exact Richardson (2007) threshold integration (vectorized over omega!) for Brunel (2000) FP stability."""
+                            tau=0.020, tau_rp=0.002, theta=20.0, vr=10.0, refine=1):
+    """Threshold integration for the diffusion approximation, D in seconds.
+
+    refine=1 reproduces the original voltage and frequency grids. The
+    maximum is a signed real-axis crossing in a finite frequency band.
+    It screens the mean-field fixed point, not a simulated network.
+    """
+    if not isinstance(refine, int) or refine < 1:
+        raise ValueError("refine must be a positive integer")
     nu0 = solve_stationary(g, eta, C_E, gamma_conn, J, tau, tau_rp, theta, vr)
     if not np.isfinite(nu0) or nu0 < 1e-4:
         return {"nu0": nu0, "max_re": np.nan, "f_crit": np.nan, "unstable": None}
@@ -59,21 +66,11 @@ def brunel_linear_stability(g, eta, C_E=1000, gamma_conn=0.25, J=0.1, D=0.0015,
     eps_mu = C_E * J * tau * (1.0 - gamma_conn * g)
     eps_s2 = C_E * J * J * tau * (1.0 + gamma_conn * g * g)
 
-    # Note: Brunel (2000) FP equation with variance sigma^2 (D_diff = sigma^2 / 2):
-    # tau dp/dt = -d/dv[(mu - v)p] + (sig2/2) d^2p/dv^2 = -dj/dv
-    # j = (mu - v)p - (sig2/2) dp/dv  =>  dp/dv = 2*(mu - v)/sig2 * p - 2*j/sig2
-    # Wait! Sign check! G(v) = 2*(mu - v)/sig2? Let's check v -> -inf:
-    # As v -> -inf, mu - v > 0, so p(v) ~ exp(-(v-mu)^2 / sig2).
-    # d/dv[exp(-(v-mu)^2/sig2)] = -2*(v-mu)/sig2 * p = +2*(mu-v)/sig2 * p! CORRECT!
-    # Therefore in backward variable s = theta - v (d/ds = -d/dv):
-    # dp/ds = -2*(mu0 - v)/sig2 * p + 2*j/sig2 = +2*(v - mu0)/sig2 * p + 2*j/sig2.
-    # Let H(v) = 2*(v - mu0)/sig2. For v << mu0, H(v) < 0, so p decays! Wait:
-    # Wait: for homogeneous eq, p_0(v) = 0 at theta, j_0(theta) = 1. As s increases (v decreases),
-    # dp/ds = H*p + 2*j/sig2. Since j > 0 and p = 0 initially, p rises; then for v < mu0, H < 0 damps p!
-    # And the exact Green's function decays as v -> -inf!
-
+    # FP flux j = (mu-v)p - (sig2/2) dp/dv. In s = theta-v,
+    # dp/ds = 2 (v-mu) p/sig2 + 2 j/sig2. The reset subtracts
+    # a unit flux as backward integration passes vr.
     v_min = min(mu0 - 5.0 * sig0, vr - 4.0 * sig0)
-    dv = min(0.05, sig0 / 30.0)
+    dv = min(0.05, sig0 / 30.0) / refine
     n_steps = int(np.ceil((theta - v_min) / dv))
     v = np.linspace(theta, v_min, n_steps + 1)
     dv = v[0] - v[1]
@@ -109,21 +106,16 @@ def brunel_linear_stability(g, eta, C_E=1000, gamma_conn=0.25, J=0.1, D=0.0015,
     dnu_ds2_fd = (r_sp - r_sm) / (2 * ds2)
     L0_fd = dnu_dmu_fd * eps_mu + dnu_ds2_fd * eps_s2
 
-    # Vectorized integration over frequencies f in [0.1, 400] Hz (skip exact 0 to avoid jh=0)
-    freqs = np.concatenate([[0.05], np.linspace(1.0, 400.0, 400)])
+    # Near-DC diagnostic at 0.05 Hz. Crossings scanned from 1 to 400 Hz.
+    freqs = np.concatenate([[0.05], np.linspace(1.0, 400.0, 399*refine+1)])
     omegas = 2.0 * np.pi * freqs
     iw = 1j * omegas * tau
     exp_rp = np.exp(-1j * omegas * tau_rp)
 
     # Integrate (p_h, j_h), (p_m, j_m), (p_s, j_s) simultaneously
-    # Sign of linearized eq:
-    # dj/dv = -iw*p - delta(v-vr)*jump  =>  dj/ds = +iw*p + delta(s-s_vr)*jump (wait: j jumps DOWN by jump as s passes s_vr!)
-    # Check: int_{vr-}^{vr+} dj/dv = -jump => j(vr+) - j(vr-) = -jump => j(vr-) = j(vr+) + jump?
-    # Wait: stationary j(v) = flux from left to right. At vr, reset adds +r0 to flux GOING RIGHT: j(vr+) - j(vr-) = +r0 => j(vr-) = j(vr+) - r0! Correct!
-    # dp/ds = -Gs * p + 2*j/sig2 + force_s, where:
-    # (sig2/2) dp1/dv + (v - mu0) p1 + j1 = -mu1 p0 - (s2_1/2) dp0/dv  ->
-    # dp1/dv = 2*(mu0-v)/sig2 p1 - 2*j1/sig2 - 2*mu1*p0/sig2 - s2_1*dp0/sig2
-    # => dp1/ds = -Gs*p1 + 2*j1/sig2 + 2*mu1*p0/sig2 + s2_1*dp0/sig2!
+    # Linearizing the flux in s gives the forcing terms
+    # -2 mu_1 p0 / sig2 + (sig2)_1 (dp0/dv) / sig2 in dp1/ds.
+    # The reset jump in the homogeneous flux carries a refractory phase.
     ph = np.zeros_like(iw); jh = np.ones_like(iw)
     pm = np.zeros_like(iw); jm = np.zeros_like(iw)
     ps = np.zeros_like(iw); js = np.zeros_like(iw)
@@ -160,9 +152,7 @@ def brunel_linear_stability(g, eta, C_E=1000, gamma_conn=0.25, J=0.1, D=0.0015,
         p_next = ps * A + B * (inv_sig2_2 * j_mid + fs)
         js = js + 0.5 * dv * iw * (ps + p_next)
         ps = p_next
-        # Keep magnitudes bounded (scale-invariant ratio -jm/jh!)
-        # Wait: can't rescale differently across omegas, do per-omega!
-        # Wait: only jh matters; overflow happens only for large |Gs|*dv which only happens if v_min too negative.
+        # Guard against overflow outside the parameter range considered.
         if np.any(np.abs(jh) > 1e100):
             sc = np.where(np.abs(jh) > 1e100, 1e-100, 1.0)
             ph *= sc; jh *= sc; pm *= sc; jm *= sc; ps *= sc; js *= sc
@@ -173,8 +163,8 @@ def brunel_linear_stability(g, eta, C_E=1000, gamma_conn=0.25, J=0.1, D=0.0015,
     L = R_tot * np.exp(-1j * omegas * D)
     L0_fp = float(np.real(L[0]))
 
-    # Find crossings of Im(L) = 0 with Re(L) > 0 (frequencies > 0)
-    max_re = -1e9
+    # Signed maximum Re(L) at Im(L) = 0. Can be negative in quiet cases.
+    max_re = -np.inf
     f_crit = np.nan
     for i in range(1, len(freqs) - 1):
         if np.imag(L[i]) * np.imag(L[i + 1]) <= 0:
@@ -183,6 +173,8 @@ def brunel_linear_stability(g, eta, C_E=1000, gamma_conn=0.25, J=0.1, D=0.0015,
             if re_c > max_re:
                 max_re = re_c
                 f_crit = freqs[i] + t * (freqs[i + 1] - freqs[i])
+    if max_re == -np.inf:
+        max_re = np.nan
     return {
         "nu0": nu0, "norm_chk": norm_chk, "L0_fd": L0_fd, "L0_fp": L0_fp,
         "max_re": float(max_re), "f_crit": float(f_crit),
@@ -192,23 +184,23 @@ def brunel_linear_stability(g, eta, C_E=1000, gamma_conn=0.25, J=0.1, D=0.0015,
 
 
 def slow_rate_poisson_test():
-    """Verify exact slow-rate inhomogeneous Poisson P(T), P(S), <S|T> under mean-ISI binning (E[lam]=1)."""
+    """Illustrate frozen-rate P(T), <S|T> under mean-ISI binning (E[lam]=1)."""
     print("\n=== Slow-rate inhomogeneous Poisson analytical check (E[lam]=1) ===")
     # Test 3 rate distributions rho(lambda): Exponential(1), Gamma(0.2, 5), Uniform(0, 2)
     T_vals = np.array([1, 2, 3, 5, 10, 20, 40, 80, 150, 300], dtype=float)
     def eval_dist(name, sample_fn):
         rng = np.random.default_rng(0)
         lam = sample_fn(rng, 200000)
-        lam = lam / np.mean(lam)  # enforce E[lam] = 1 (mean-ISI binning!)
-        # Exact P(T) proportional to E[e^{-2*lam} * (1 - e^{-lam})^{T-1}]
+        lam = lam / np.mean(lam)  # enforce E[lam] = 1 (mean-ISI binning)
+        # Rate density at a start is weighted by em*(1-em).
         em = np.exp(-lam)
         e2m = em * em
         one_m = 1.0 - em
-        PT = np.array([np.mean(e2m * (one_m ** (T - 1.0))) for T in T_vals])
-        PT /= np.sum(PT)
+        PT = np.array([np.mean(e2m * (one_m ** T)) for T in T_vals])
+        PT /= np.mean(em * one_m)
         # Exact <S|T> = T * E[lam/(1-e^{-lam}) * w(lam, T)] / E[w(lam, T)]
         ztp_m = np.where(lam > 1e-6, lam / np.maximum(1e-12, one_m), 1.0)
-        ST = np.array([T * np.mean(ztp_m * e2m * (one_m ** (T - 1.0))) / np.mean(e2m * (one_m ** (T - 1.0))) for T in T_vals])
+        ST = np.array([T * np.mean(ztp_m * e2m * (one_m ** T)) / np.mean(e2m * (one_m ** T)) for T in T_vals])
         # Local slopes
         sT = -np.diff(np.log(np.maximum(PT, 1e-300))) / np.diff(np.log(T_vals))
         gT = np.diff(np.log(ST)) / np.diff(np.log(T_vals))

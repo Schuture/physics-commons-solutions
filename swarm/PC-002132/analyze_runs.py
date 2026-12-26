@@ -2,7 +2,7 @@
 """Full statistical analysis of a brunel_sim run:
 - Stationarity (half-1 vs half-2 rate, CV, avalanche quantiles)
 - Population PSD peak frequency, Q-factor, autocorrelation decay time
-- Exact discrete MLE/KS/Vuong-LLR on [xmin, inf) and truncated windows [xmin, xmax]
+- Historical discrete MLE/observed-value CDF/normalized LLR on [xmin, inf) and truncated windows [xmin, xmax]
 - CSN bootstrap goodness-of-fit p-value (for best xmin and fixed xmin=2,3)
 - Fixed-M matched quantiles + TPL exponential cutoff x_c
 - Local logarithmic slope curves
