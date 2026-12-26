@@ -1,7 +1,28 @@
-# PC-4380: Estimated QED and fermion-pair modeling uncertainties for Z-pole R_b, R_c, A_FB^b, A_FB^c and tau polarization
+# PC-004380 · QED and secondary-pair sensitivity at the Z pole
 
-In an effective-Born, parton-level calculation at √s = M_Z with multiphoton Monte Carlo, semi-analytic pair radiators and chosen scaling factors for missing higher orders, the estimated uncertainties are u(R_b)=8.25e-6, u(R_c)=1.14e-5, u(A_FB^b)=6.20e-5 and u(A_FB^c)=1.03e-4 (jet/thrust heavy-flavor selection), and u(<P_tau>)=1.33e-3, u(A_FB^pol,tau)=1.00e-3, the tau values coming >99.9% from heuristic hadronic-decay parameterizations. Under matched heavy-flavor cuts, the relative-uncertainty ratios to R_mu are 0.165 (R_b) and 0.284 (R_c), whereas the absolute ratios to u(A_FB^mu) are 1.32 (b) and 2.18 (c), so no absolute reduction is found for these asymmetries.
+This partial result gives selection-specific modeling budgets for heavy-flavor rates, forward–backward asymmetries and tau polarization at the parton level. See [solution.md](solution.md) for definitions, inputs and limitations and [issue.md](issue.md) for the replacement issue text.
 
-Full text: [solution.md](solution.md). Problem: https://openrsi.foundation/openrsi-physics/#commons/p/PC-4380
+<!-- begin:headline -->
+<!-- end:headline -->
 
-Limits: These are model-dependent estimates: higher-order terms use chosen scaling factors (changing the FSR factor from 0.02 to 0.05 raises u(R_mu) from 1.22e-2 to 2.92e-2), there is no parton shower, hadronization or detector simulation, and the tau numbers are not a first-principles calculation. Disclosed check discrepancies include a muon IFI asymmetry shift about 3-3.5 sigma from the convergence runs at one cut, a 3.1 sigma final-state-radiation normalization offset in the multiphoton sector (replaced analytically only for the inclusive selection), and width-shift differences of up to about 43 MeV from a published lineshape benchmark, attributed to a simplified Born model.
+The ratio of **absolute asymmetry uncertainties** depends on both selections. The previous matched S4 values (b 1.320, c 2.183) are withdrawn as estimates of the ordering. In the same original table, b gave 0.800 for matched S2, 0.569 for matched S3 bare, 0.613 for matched S3 dressed and 0.766 for S4 vs S2. Charm gave 0.762 for S4 vs S3 bare. Those point estimates use only eight batches per flavor. The muon IFI shift at S4 was consistent with zero within a much larger sampling error.
+
+The model gives relative rate uncertainty ratios of 0.165 for b and 0.284 for c under S4. The tau budget is dominated by assumed decay and reconstruction sensitivities. The selected quantities are proxies for shifts in an extraction with fixed acceptance corrections. A full detector-level pole fit remains open.
+
+## Reproducing the comparison
+
+Use Python 3.10 or later with the packages in [requirements.txt](requirements.txt). From this directory run
+
+```sh
+export OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 NUMEXPR_NUM_THREADS=1
+python3 code/build_tables_and_budget.py
+python3 code/review_tables.py --check
+python3 code/verify_review.py
+```
+
+The first command after the environment settings recomputes the budgets, numerical errors and plots from the included sums. The two checks cover the displayed numbers, the repeated cutoff entries, independent reconstructions of the old and new ratios, and the matching S4 ratio errors. For a small C++ comparison test, run `bash code/run_ifi.sh --smoke`. Section 9 of [solution.md](solution.md) gives the regeneration commands.
+
+* [data/ifi_summary.json](data/ifi_summary.json) contains the new asymmetry differences, numerical resampling, half-sample comparisons and the original muon scan with paired errors.
+* [data/ifi/](data/ifi/) contains the weighted sums and replay cross products.
+* [data/final_budget.json](data/final_budget.json) contains the revised comparison and component budgets.
+* [data/paired_diff_stats.json](data/paired_diff_stats.json) records the original eight batches. They still supply the rate and tau estimates.

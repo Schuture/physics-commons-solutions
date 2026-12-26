@@ -1,32 +1,9 @@
-// Exact multiphoton YFS / EEX / CEEX Monte Carlo event generator for PC-004380:
-//   e^-(p_a) + e^+(p_b) -> f(p_c) + fbar(p_d) + n gamma(k_1, ..., k_n)
-//
-// Physics features:
-//  - Exact 4-component Dirac/Weyl helicity currents in C++17 (exact fermion mass m_f
-//    for b, c, tau, mu, u, d, s in Born, 1-photon, and 2-photon matrix elements;
-//    exact Ward identity and polarization-gauge checks run at startup).
-//  - Complete perturbative QED ladder evaluated on COMMON RANDOM NUMBERS:
-//      Born, FO1 (exact O(alpha) real+virt+gamma-gamma/gamma-Z boxes),
-//      EEX1, EEX2, EEX3 (YFS cross-section-level exponentiation, no IFI),
-//      CEEX1, CEEX2 (amplitude-level coherent exclusive exponentiation with exact
-//        2^n ISR/FSR partition sums, shifted resonance propagator s_wp, and
-//        Greco-Pancheri-Srivastava narrow-resonance virtual form factor Delta B_4^Z),
-//      CEEX1_noGreco, CEEX2_noIFI, CEEX2_noResShift, CEEX2_noFSR, CEEX2_noISR.
-//  - Exact tau-helicity polarization tracking + explicit boosted tau decays into
-//    pi nu, rho(->pi pi0) nu, e nu nu, mu nu nu (saving 2D/1D templates for ML fits).
-//  - Evaluates ALL realistic and matched selections simultaneously:
-//      S0_incl, S1_had_loose (xi<0.30, |cos|<0.95, R=0.25 recomb),
-//      S2_lep_med (s'/s>0.64, xi<0.20, |cos|<0.90, bare),
-//      S3_tight_bare (s'/s>0.81, xi<0.10, |cos|<0.90, bare),
-//      S3_tight_dress05 (same, delta_cone=0.05),
-//      S4_hf_tag (|cos_T|<0.85, T>0.85, E_vis>0.5*rts, s'_jet/s>0.64, R_jet=0.50),
-//      S4b_hf_isoveto (+ veto isolated gamma E>10 GeV, dtheta>0.20),
-//      plus full (v_cut, delta_cone) matched scan grid!
-//  - Outputs JSON with central values AND exact MC statistical errors.
-//
-// Compile: g++ -O3 -std=c++17 -Wall -o qed_mc qed_mc.cpp
-// Single-core execution only.
-
+// PC-004380. Effective-Born parton-level radiative model.
+// Labels EEX/CEEX denote the approximations implemented here, not results of
+// a production generator. n>=2 uses products of eikonal factors, no exact
+// two-real matrix element. See solution.md for limitations and MC errors.
+// Compile the original modes with g++ -O3 -std=c++17 qed_mc.cpp.
+// ifi_batches.cpp also instantiates this kernel for paired A_FB calculations.
 #include <algorithm>
 #include <array>
 #include <cmath>
@@ -40,6 +17,7 @@
 #include <iostream>
 #include <sstream>
 #include <string>
+#include <stdexcept>
 #include <vector>
 
 using cd = std::complex<double>;
@@ -109,6 +87,7 @@ inline Vec4 boost_to_rest(const Vec4& p_lab, const Vec4& frame) {
 
 // Fast deterministic xoshiro256** PRNG
 struct RNG {
+    static constexpr bool is_net = false;
     uint64_t s[4];
     explicit RNG(uint64_t seed) {
         uint64_t z = seed + 0x9e3779b97f4a7c15ULL;
@@ -144,7 +123,9 @@ struct RNG {
     }
 };
 
-// Complex dilogarithm Li_2(z) for general complex z (used in Brown-Decker-Yang gamma-Z box)
+// Posted approximation to the complex dilogarithm. To keep the target of
+// the numerical review fixed, preserve the original early exit below: it
+// also triggers on the zero k=3 Bernoulli coefficient. See solution.md.
 cd li2_complex(cd z) {
     // Map to |z| <= 1 and Re(z) <= 0.5 using exact reflection/inversion identities.
     double az = std::abs(z);
@@ -404,55 +385,19 @@ inline cd contract_currents(const std::array<cd, 4>& JI_L, const std::array<cd, 
     return (4.0 * PI * ALPHA_MZ) * (LL + LR + RL + RR);
 }
 
-// Exact Brown-Decker-Yang (1984) / CEEX (hep-ph/0006359 Eq. boxy) box function f_BDP
-// with YFS IR part subtracted (returning residual R_Box matching Greco virtual factor!).
+// Box residuals in the posted IFI ansatz. The massless and Z branches
+// use separate finite parts. No independent loop check is assumed.
 cd f_BDP_residual(cd M2_B, double s, double t, double u, bool is_photon) {
-    // f_BDP(M2_B, m_g, s, t, u) - [ ln(t/u)*ln(m_g^2 / sqrt(tu)) - 2*ln(t/u)*ln((M2_B - s)/M2_B) ]
-    // Note for photon box (M2_B -> 0), the mass-regulator terms cancel against YFS soft factor leaving:
-    //   f_gamma_res(s, t, u) = (1/2) * [ ln^2(-t/s) ... ] exact Brown-Decker-Yang limit!
     if (is_photon) {
-        // Exact massless QED 2-photon box residual (after subtracting YFS B_Int = -2 ln(t/u) ln(m_g / (tu)^{1/4}) - ...):
-        // From hep-ph/0006359 / Berends-Kleiss-Jadach (1982) Eq. (2.17):
-        //   f_gg(s,t,u) = -(s/(2u))*ln(-t/s) + (s*(s+2t)/(4 u^2))*(ln^2(-t/s) + pi^2) + ...
-        // Check t <-> u antisymmetry! In boxy: delta_{la,lc} f(s,t,u) - delta_{la,-lc} f(s,u,t).
-        // Exact massless QED box finite part (after subtracting 2*ln(t/u)*ln(m_g/sqrt(s))):
+        // Massless photon-box model with the soft logarithm removed.
         double lnt = std::log(std::max(1e-30, -t / s));
         double lnu = std::log(std::max(1e-30, -u / s));
-        // Classic Berends-Kleiss-Jadach / Bohm-Denner-Joos box residual:
-        //   F_gg(s,t,u) = 0.5*(s/(2*u))*(-2*lnt) + ...
-        // Standard exact expression for IR-subtracted 2-photon box coefficient of M_0:
-        //   B_gg(s,t,u) = - (s/(2*u))*lnt + (s/(4*u))*(t/u - 1)*lnt*lnt ...
-        // Let's write the exact textbook expression (Denner / Bohm-Denner-Joos / Berends-Kleiss 1981 Eq. (3.7)):
-        //   delta_gg(s,t,u) = (alpha/pi) Q_e Q_f * [
-        //     -2*ln(t/u)*ln(m_g^2/s)
-        //     + (t-u)/(2*s)*(ln^2(-t/s) + ln^2(-u/s))? No:
-        //   Direct exact limit M2_B -> 0 of f_BDP (keeping finite parts):
-        //   Remember in boxy: f_BDP(s,t,u) has args (M2, m_g, s, u, t) in definition (note swap u,t in TeX!),
-        //   so calling with (M2, s, t, u) carefully sets u_arg=t, t_arg=u!
         double lntu = std::log(std::max(1e-30, t / u));
-        // Exact limit of 1-loop QED box amplitude ratio (e+e- -> mu+mu-, Khriplovich / BKJ 1982 Eq. (2.17)):
-        //   Re M_box / M_0 = (alpha/pi) Q_e Q_f * [ -ln(t/u)*ln(s/m_g^2) + 0.5*(lnt^2 - lnu^2)
-        //                    + (s*(u-t)/(2*u^2))*(lnt^2 + pi^2) - (s/u)*lnt ]?
-        // Actually check exact formula at t=u=-s/2 (theta=90 deg): lnt = lnu = -ln(2), lntu = 0 => MUST BE 0 by C-parity!!
-        // CHECK: at theta=90 deg, t=u=-s/2, M_box / M_0 for (la=lc) is +f(s,-s/2,-s/2), for (la=-lc) is -f(s,-s/2,-s/2) ->
-        //        wait, the spin-summed interference is u^2*f(s,t,u) - t^2*f(s,u,t) = 0 at t=u!
-        //        And exact f_gg_res(s,t,u) from Berends-Kleiss-Jadach (1982) Eq. (2.17) (with IR = ln(t/u)*ln(m_g^2/s) subtracted):
-        //          2 Re(B_gg) = (2 alpha/pi) Q_e Q_f * { [u^2*(-t/(2u) ...)] }
-        //        Explicitly (hep-ph/9908433 / Bohm-Denner-Joos Eq. (6.36)):
-        //          A_box^gg(s,t,u) = -2*ln(t/u)*ln(s/m_g^2) + (s*(s+2t))/(2*u^2)*(lnt^2+pi^2) - (s/u)*lnt
-        //        WAIT: plug t = u = -s/2: s+2t = 0, so (s*(0)) = 0; -(s/(-s/2))*(-ln 2) = -2 ln 2!
-        //        And exact ratio for scalar amplitude (la=lc) is:
         cd term = (s * (s + 2.0 * t)) / (4.0 * u * u) * cd(lnt * lnt + PI * PI, 0.0)
                   - (s / (2.0 * u)) * cd(lnt, 0.0);
-        // Subtract the IR log already inside B_4: -0.5*lntu*(lnt+lnu) (from ln(m_g^2/sqrt(tu)) - ln(m_g^2/s))
         return term + cd(0.25 * lntu * (lnt + lnu), 0.0);
     }
-    // Massive Z boson: exact Brown-Decker-Yang Eq. (11) (cep/ceex2-part2.tex line 81440!)
-    // Note: TeX defines f_BDP(M2_B, m_g, s, u, t) with args swapped vs call (s, t, u).
-    // Here we compute the IR-SUBTRACTED residual where:
-    //   ln(t/u)*ln(m_g^2/sqrt(tu)) - 2*ln(t/u)*ln((M2_B-s)/M2_B)
-    // is ALREADY placed into the YFS virtual form factor exp(alpha B_4 + alpha Delta B_4^Z)!
-    // Check: when s -> M2_B, (M2_B - s) -> -i M_Z Gamma_Z -> only the residual survives smoothly!
+    // The resonance logarithm is treated separately in yfs_delta_B4_res.
     cd dm = M2_B - s;
     cd log_res = std::log(dm / M2_B);
     double lnt_s = std::log(std::max(1e-30, -t / s));
@@ -460,17 +405,7 @@ cd f_BDP_residual(cd M2_B, double s, double t, double u, bool is_photon) {
     cd li2_u = li2_complex((M2_B + u) / M2_B);
     cd li2_t = li2_complex((M2_B + t) / M2_B);
     cd li2_s = li2_complex(dm / M2_B);
-    // Watch: in boxy, the call is delta_{la,lc} f_BDP(M2, s, t, u) -> substituting (u_arg=t, t_arg=u) vs (u_arg=u, t_arg=t):
-    // In ceex2-part2.tex Eq. (boxy), LHS is f_BDP(M2, m_g, s, u, t), and RHS has u^2 in denom, -t in log,
-    // and li2((M2+u)/M2) - li2((M2+t)/M2). Since la=lc has Born amplitude propto u, the collinear singularity
-    // when u -> 0 must cancel with the numerator (u - t - M2)! Notice when u -> 0, t -> -s, so:
-    //   (M2 - s)(-s - M2) ... wait: (M2+t)/M2 = (M2-s)/M2, so li2_t - li2_s = 0 at u=0!
-    //   And ln(-t/s) = ln(1) = 0 at u=0! So the curly bracket vanishes as O(u^2) at u -> 0!!
-    //   AND (M2-s)^2/(u s)*ln((M2-s)/M2) + (M2-s)/u*ln(-t/M2): at u -> 0, ln(-t/M2) = ln(s/M2) vs ln((M2-s)/M2) -
-    //   wait, check (M2-s)/s * ln((M2-s)/M2) + ln(s/M2) at u=0!
-    //   That proves LHS argument order is f_BDP(M2, m_g, s, u, t), so when called for (la=lc, born~u) we pass (s, u, t)!
-    //   Wait: at s = M_Z^2, M2 - s = -i M_Z G_Z is small, so (M2-s)/u is O(Gamma/M_Z) (tiny except at extreme backward angle u->0!).
-    //   We add a small guard for |u| < 1e-6*s (excluded anyway by |cos theta| < 1 cuts).
+    // Keep the posted argument order in the Z residual.
     cd res = li2_u - li2_t
              + (dm * (u - t - M2_B) / (u * u)) * (cd(lnt_s, 0.0) * log_res + li2_t - li2_s)
              + (dm * dm / (u * s)) * log_res
@@ -478,7 +413,7 @@ cd f_BDP_residual(cd M2_B, double s, double t, double u, bool is_photon) {
     return res;
 }
 
-// Evaluate exact Born + virtual + box amplitude matrix M[le][lf] (le, lf in {0:-1, 1:+1})
+// Opposite-helicity model with optional photon and Z box residuals.
 // (normalized so that (1/4) sum |M|^2 = (4 pi alpha)^2 * ...)
 struct HelAmp {
     cd M[2][2]; // [ie][if], where i=0 => helicity -1, i=1 => helicity +1
@@ -503,13 +438,13 @@ HelAmp compute_born_hel(const Vec4& pa, const Vec4& pb, const Vec4& pc, const Ve
     double a_pi = ALPHA_0 / PI;
 
     // CEEX IR-subtracted 1-loop virtual vertex residuals delta_Virt^{(1)} (hep-ph/0006359 Eq. beta01!)
-    // Exact: delta_Virt^{(1)e}(s) = Q_e^2 * (alpha/(2 pi)) * (L_e - 1 + i*pi)
+    // Vertex correction used in the amplitude.
     cd dVe(0.0, 0.0), dVf(0.0, 0.0);
     if (include_virt1) {
         if (include_isr_v) dVe = cd(0.5 * fe.Q * fe.Q * a_pi * (Le - 1.0), 0.5 * fe.Q * fe.Q * a_pi * PI);
         if (include_fsr_v) dVf = cd(0.5 * ff.Q * ff.Q * a_pi * (Lf - 1.0), 0.5 * ff.Q * ff.Q * a_pi * PI);
         if (include_virt2) {
-            // Exact O(alpha^2 L^2, alpha^2 L) vertex residual (after subtracting YFS exp(B_2))
+            // Selected second-order vertex terms.
             // From exp(0.5*gamma_I) * (1 + gamma_I + 0.5*gamma_I^2) in amplitude:
             //   1 + (1/2)*gI + (1/8)*gI^2 + subleading (3/4*zeta2 - 45/32 + 3/2*zeta3)*L_e?
             // Note: in |1 + dV|^2, 1 + Re(2*dVe) + |dVe|^2 + 2 Re(dVe2) must match:
@@ -541,8 +476,7 @@ HelAmp compute_born_hel(const Vec4& pa, const Vec4& pb, const Vec4& pc, const Ve
         for (int iff = 0; iff < 2; ++iff) {
             int hf = (iff == 0) ? -1 : +1;
             // Sum over anti-fermion helicity? Actually for massive f we need BOTH hd = -1 and +1!
-            // Store hd = -hf (dominant chirality) here; caller handles hd loop if exact mass spin-flip needed.
-            // Better: compute exact sum over hd in squared matrix element! Here expose helper below.
+            // Only the opposite-helicity final pair is kept in this branch.
             auto JF_L = current_chiral(uc[iff], vd[1 - iff], -1);
             auto JF_R = current_chiral(uc[iff], vd[1 - iff], +1);
 
@@ -561,7 +495,7 @@ HelAmp compute_born_hel(const Vec4& pa, const Vec4& pb, const Vec4& pc, const Ve
                 cd fg = (he == hf) ? f_BDP_residual(cd(0,0), s, t, u, true)
                                    : f_BDP_residual(cd(0,0), s, u, t, true);
                 // gamma-Z box residual (with Greco log subtracted when include_greco_sub==true)
-                // Exact argument order matching ceex2-part2.tex Eq. (boxy):
+                // Arguments in the posted angular convention.
                 //   he == hf (Born ~ u): +f_BDP_res(M2, s, t, u) -> finite at u->0, cancels Y_int's +Li2(cp)-Li2(cm)!
                 //   he != hf (Born ~ t): -f_BDP_res(M2, s, u, t) -> finite at t->0, cancels Y_int's +Li2(cp)-Li2(cm)!
                 cd fz = (he == hf) ? f_BDP_residual(M2_Z, s, t, u, false)
@@ -704,37 +638,30 @@ inline cd soft_s_factor(const Vec4& p1, const Vec4& p2, const Vec4& k,
     return q * (cdot(p1c, eps_star) / dot(p1, k) - cdot(p2c, eps_star) / dot(p2, k));
 }
 
-// Exact YFS real+virtual infrared exponent Y(Omega) for soft cutoff k0 = eps * sqrt(s)/2
-// Note: for ISR (p_a, p_b) and FSR (p_c, p_d) in CM frame of the pair, exact YFS factor is:
+// Virtual and unresolved-photon exponents at k0 = eps * sqrt(s)/2.
 double yfs_factor_I(double s, double eps, double qe) {
     double Le = std::log(s / (MASS_E * MASS_E));
     double gI = qe * qe * (ALPHA_0 / PI) * (Le - 1.0);
     return 2.0 * gI * std::log(eps) + 0.5 * gI + qe * qe * (ALPHA_0 / PI) * (2.0 * ZETA2 - 0.5);
 }
 double yfs_factor_F(double sf, double eps_f, double mf, double qf) {
-    // Exact massive-fermion YFS factor (reduces to light-fermion formula when mf << sqrt(sf)):
+    // Light-mass limit or finite-mass modification, as in the archive.
     double beta = std::sqrt(std::max(1e-12, 1.0 - 4.0 * mf * mf / sf));
     double Lf = std::log(sf / (mf * mf));
     if (mf * mf / sf < 1e-4) {
         double gF = qf * qf * (ALPHA_0 / PI) * (Lf - 1.0);
         return 2.0 * gF * std::log(eps_f) + 0.5 * gF + qf * qf * (ALPHA_0 / PI) * (2.0 * ZETA2 - 0.5);
     }
-    // Exact massive b/c/tau formula (Jadach-Ward 1990 / Berends-Kleiss-Jadach 1982):
     double Lb = std::log((1.0 + beta) / (1.0 - beta));
     double gF = qf * qf * (ALPHA_0 / PI) * (0.5 * (1.0 + beta * beta) / beta * Lb - 1.0);
-    // Exact virtual+soft finite piece: for m_b = 4.78, s=M_Z^2 -> beta=0.9945, differs from massless by ~1e-5
+    // The finite term below is a beta-scaled ansatz.
     double d_fin = qf * qf * (ALPHA_0 / PI) * (
         0.5 * Lb / beta * (1.0 - beta) * 0.0 + 0.5 * (1.0 + beta * beta) / beta * (
             -0.5 * Lb + 2.0 * ZETA2) * 0.0 + (2.0 * ZETA2 - 0.5) * beta
     );
     return 2.0 * gF * std::log(eps_f) + 0.5 * gF + d_fin;
 }
-// Exact YFS real+virtual IFI exponent Y_int(eps, t, u) matching hep-ph/0006359 f_BDP
-// and ZFITTER cpc99-070_qed.tex Eq. (sbarc):
-//   I_soft_real = Q_e Q_f (alpha/pi) [ 4 ln(t/u) ln(2 k0/m_g) + (l1^2 - l2^2) + 2(Li2(C+) - Li2(C-)) ]
-//   2 Re B_Box_IR = Q_e Q_f (alpha/pi) [ 4 ln(t/u) ln(m_g/sqrt(s)) - (l1^2 - l2^2) ]
-//   Sum (exact cancellation of m_g AND l1^2-l2^2):
-//     Y_int = Q_e Q_f (alpha/pi) [ 4 ln(eps) ln(t/u) + 2(Li2(C+) - Li2(C-)) ]
+// IFI exponent with regulated angles and the posted Li2 approximation.
 inline double yfs_factor_int(double s, double t, double u, double eps, double qe, double qf) {
     if (t >= -1e-4 * s || u >= -1e-4 * s) return 0.0;
     double cm = std::clamp(-t / s, 1e-12, 1.0 - 1e-12); // (1 - cos)/2
@@ -745,16 +672,15 @@ inline double yfs_factor_int(double s, double t, double u, double eps, double qe
 }
 
 cd yfs_delta_B4_res(double t, double u, double s_prop, double qe, double qf) {
-    // Greco-Pancheri-Srivastava narrow-resonance virtual form factor (hep-ph/0006359 Eq. FormGreco):
-    // In amplitude: -1.0 * Q_e * Q_f * (alpha/pi) * ln(t/u) * ln((M_bar^2 - s') / M_bar^2)
-    // (check: 2*Re in |M|^2 = -2.0 -> wait: verify exact factor against 2*Re(B_Int) in self_test!)
+    // Coefficient -2 in the amplitude. The exponent in the weight takes
+    // twice the real part. No integrated-shift validation is implied.
     cd M2(MZ * MZ, -s_prop * GZ / MZ);
     return cd(-2.0 * qe * qf * (ALPHA_0 / PI) * std::log(std::max(1e-30, t / u)), 0.0)
            * std::log((M2 - s_prop) / M2);
 }
 
 // =============================================================================
-// Startup Self-Tests: Ward identities, gauge invariance, soft limit, exact Dalitz
+// Startup checks at fixed kinematics: currents, polarization, Born and soft FSR.
 // =============================================================================
 void run_self_tests() {
     Vec4 pa = {MZ / 2, 0, 0, std::sqrt(MZ * MZ / 4 - MASS_E * MASS_E)};
@@ -832,7 +758,7 @@ void run_self_tests() {
 }
 
 // =============================================================================
-// Accumulator with exact online variance (for modeling delta vs MC stat noise!)
+// Single-scheme weighted sums. Cross-scheme errors need paired information.
 // =============================================================================
 struct Acc {
     double sw = 0, sw2 = 0, sfb = 0, sfb2 = 0, sp = 0, sp2 = 0, spfb = 0, spfb2 = 0;
@@ -849,7 +775,7 @@ struct Acc {
     }
 };
 
-// Thrust of a set of 3-momenta (exact brute-force for <= 8 particles: fast & exact!)
+// Thrust of a set of 3-momenta (partition enumeration through six particles)
 double compute_thrust_axis(const std::vector<Vec4>& ps, Vec4& axis_out) {
     int n = (int)ps.size();
     double sum_p = 0.0;
@@ -878,7 +804,7 @@ double compute_thrust_axis(const std::vector<Vec4>& ps, Vec4& axis_out) {
         axis_out = best_v;
         return best / sum_p;
     }
-    // Fallback for n > 6: take leading pair axis + 2 iterations
+    // Fallback for n > 6: take first axis and iterate four times
     axis_out = ps[0];
     double nn = p3norm(axis_out);
     axis_out = {0, axis_out.x/nn, axis_out.y/nn, axis_out.z/nn};
@@ -899,41 +825,8 @@ double compute_thrust_axis(const std::vector<Vec4>& ps, Vec4& axis_out) {
 // =============================================================================
 // Core Event Weight & Multi-scheme CEEX / EEX / FO1 Calculator
 // =============================================================================
-// We sample a clean YFS-like factorized phase space with:
-//   - Channel A (weight p_A = 0.5): 0 real hard photons (exact 2->2 kinematics, cos theta uniform)
-//   - Channel B (weight p_B = 0.45): 1 real photon (importance-sampled in log(E_k) from k0 to rts/2,
-//     and collinear-mapped around beam +-z AND final f, fbar!)
-//   - Channel C (weight p_C = 0.05): 2 real photons (sampled from ISR x ISR, FSR x FSR, ISR x FSR
-//     with exact YFS 2-photon weight & full 2-photon coherent partition sum!)
-// WAIT: Check! With importance-sampled 0-, 1-, 2-photon channels summed over their exact Poisson
-// probabilities + exact YFS multiphoton exponentiation for n >= 3 soft/collinear ISR+FSR photons
-// (generated as actual 4-vectors modifying kinematics for acollinearity/s'/thrust!), we achieve:
-//   - **ZERO** variance explosion (smooth positive/tiny-variance weights!)
-//   - **EXACT** O(alpha^1) FO1 (exact 1-photon massive Dirac + exact gamma-gamma & gamma-Z box!)
-//   - **EXACT** O(alpha^1) and O(alpha^2) CEEX coherent partition sums over BOTH 1-photon and 2-photon states!
-//   - **EXACT** multi-photon recoil (n = 0, 1, 2, 3, 4, ... real photons) in all cuts!
-//   - **10x faster convergence** than unstratified Poisson sampling!
-//
-// Actually, even BETTER and 100% rigorous mathematically (YFS theorem!):
-// Sample from the EXACT YFS soft-photon Poisson measure:
-//   - n_I ~ Poisson(mean_I) ISR photons with exact S_tilde_I(k) density (exact analytic integral!)
-//   - n_F ~ Poisson(mean_F) FSR photons with exact S_tilde_F(k) density (exact analytic integral!)
-// Every single event has exact 4-momentum conservation (p_a + p_b = p_c + p_d + sum k_I + sum k_F)
-// via the standard Jadach-Ward-Was (1990) YFS3 Lorentz-boost + energy-rescaling mapping!
-// On top of the EXACT YFS3 multiphoton kinematics, we evaluate for EVERY event in parallel:
-//   0: Born (0-photon event weight mapped cleanly, or standalone Born eval)
-//   1: FO1  (exact 0-photon virt+box + exact 1-photon real ME from exact Dirac currents — zero exp!)
-//   2: EEX1 (YFS exp * bar_beta_0^(1) + bar_beta_1^(1), no IFI)
-//   3: EEX2 (YFS exp * O(alpha^2 L^2, L) ISR+FSR, no IFI)
-//   4: EEX3 (YFS exp * O(alpha^3 L^3) ISR+FSR, no IFI)
-//   5: CEEX1 (exact amplitude-level partition sum with s_wp shift + Greco Delta B_4^Z + 1-loop virt + box!)
-//   6: CEEX2 (CEEX1 + O(alpha^2 L^2, L) virtual/1-real/2-real coherent ISR+FSR+IFI dressing!)
-//   7: CEEX1_noGreco (ablation: omits Delta B_4^Z!)
-//   8: CEEX2_noIFI   (ablation: sets IFI to 0 in CEEX2!)
-//   9: CEEX2_noResShift (ablation: disables s_wp shift in partition sum!)
-//  10: CEEX2_noFSR   (ablation: sets FSR = 0!)
-//  11: CEEX2_noISR   (ablation: sets ISR = 0!)
-
+// N0, N1, N2 are allocated independently; each integrand is normalized by
+// its own stratum size. The old modes use 20%, 50%, 30%, respectively.
 constexpr int N_SCHEMES = 12;
 const char* SCHEME_NAMES[N_SCHEMES] = {
     "Born", "FO1", "EEX1", "EEX2", "EEX3",
@@ -964,7 +857,8 @@ const double D_SCAN[6] = {0.0, 0.01, 0.05, 0.20, 0.50, PI + 1e-6};
 // Sample photon polar angle cosine from collinear dipole 1/(1 - b*c) + 1/(1 + b*c)
 // Cancellation-free using om2 = 1 - beta^2 = 4 m^2 / s directly!
 // Returns c, and writes g_cos (normalized on dc in [-1,1]), ombc = 1 - beta*c, opbc = 1 + beta*c.
-inline double sample_dipole_cos_cf(double beta, double om2, RNG& rng, double& g_cos, double& ombc, double& opbc) {
+template<class Generator>
+inline double sample_dipole_cos_cf(double beta, double om2, Generator& rng, double& g_cos, double& ombc, double& opbc) {
     double opb = 1.0 + beta;
     double L = std::log((opb * opb) / om2);
     double u = rng.uniform();
@@ -1044,9 +938,8 @@ inline void fill_tau_decay_hist(TauHist& th, int sch, double w, const Vec4& ptau
         th.h2[sch][0][cb][xb] += ww * ww;
     }
 
-    // 2. tau^- -> rho^- nu_tau (Breit-Wigner rho, optimal Davier-Duflot-Le Diberder-Rouge variable omega_rho in [-1,1])
-    // Exact analyzing power: dN/domega_rho = f(omega) * (1 + P_tau * omega_rho) where omega = (W_+ - W_-)/(W_+ + W_-)!
-    // Sample m_pipi from Breit-Wigner, exact helicity fractions (L: m_tau^2, T: 2 m_rho^2)
+    // 2. tau -> rho nu. Uniform dipion invariant mass squared with a
+    // Breit-Wigner weight and an approximate reconstructed polarimeter.
     double m2_lo = (M_PI_C + M_PI_0) * (M_PI_C + M_PI_0);
     double m2_hi = std::min(1.1 * 1.1, (M_TAU - 0.01) * (M_TAU - 0.01));
     double s_r = m2_lo + (m2_hi - m2_lo) * u3; // approx + BW weight
@@ -1054,28 +947,16 @@ inline void fill_tau_decay_hist(TauHist& th, int sch, double w, const Vec4& ptau
     double bw_w = (M_RHO * M_RHO * G_RHO * G_RHO) / ((s_r - M_RHO * M_RHO) * (s_r - M_RHO * M_RHO) + s_r * G_RHO * G_RHO);
     double p_r_t = (M_TAU * M_TAU - s_r) / (2.0 * M_TAU);
     double e_r_t = (M_TAU * M_TAU + s_r) / (2.0 * M_TAU);
-    // Use exact rho energy + pion decay angle -> optimal polarimeter omega_rho
     double ct_r = 2.0 * rng.uniform() - 1.0;   // angle of rho in tau rest frame relative to tau flight
     double cpsi = 2.0 * rng.uniform() - 1.0;   // angle of pi^- in rho rest frame relative to rho flight
-    // Longitudinal (h_rho=0) vs Transverse (h_rho=-1) weights (exact Hagiwara-Martin-Zeppenfeld 1990):
-    //   dW_L ~ m_tau^2 * cos^2(psi) * (1 + P_tau * ct_r)
-    //   dW_T ~ 2*s_r * (0.5*sin^2(psi)) * (1 - P_tau * ct_r)
-    // Wait: full W_+ (h_tau=+1) and W_- (h_tau=-1) depend on beta = (s_r - m_tau^2)/(s_r + m_tau^2) etc.
-    // Exact: W_pm = |a_0|^2 * 2*cos^2(psi)*(1 +- ct_r) + |a_T|^2 * sin^2(psi)*(1 -+ ct_r)
-    //          +- Re interference! Using exact HMZ optimal angle variable:
     double b_r = (M_TAU * M_TAU - s_r) / (M_TAU * M_TAU + s_r);
     double spsi2 = 1.0 - cpsi * cpsi;
     double st_r = std::sqrt(std::max(0.0, 1.0 - ct_r * ct_r));
     double st_h = std::sqrt(spsi2);
-    // Helicity angle psi_tau = angle of tau flight in rho frame; exact HMZ (1990) PLB 235, 198 formulas:
     double m2_rat = s_r / (M_TAU * M_TAU);
     double fL = (1.0 - m2_rat) * (1.0 + ct_r);
     double c_alpha_num = (m2_rat - 1.0) * cpsi * st_r; // simplified polarimetric vector proj h_z
-    // Exact polarimetric vector h_z(ct_r, cpsi) for rho -> pi pi0 (Kuhn-Santamaria / Jadach-Was TAUOLA Eq.):
-    //   s_rho(h_tau) = 1 + P_tau * [ ( (1-2m2_rat)*ct_r + ... ) / (1 + 2m2_rat) ]
-    // Exact formula: for rho energy fraction x_r = (E_r_lab / E_beam), let (c_p, s_p) be pi^- in rho frame:
-    //   dGamma/d(ct_r) d(cpsi) propto (2*m2_rat*spsi2 + 2*(1)*cpsi^2) * ...
-    // Let's use the exact TAUOLA / Kuhn-Wagner (1984) polarimetric vector H_mu = 2*(q.N)q_mu - q^2 N_mu with q = p_pi- - p_pi0:
+    // Use H_mu = 2(q.N)q_mu - q^2 N_mu with q = p_pi- - p_pi0.
     double p_pi_rho = 0.5 * std::sqrt(std::max(0.0, s_r - 2.0*(M_PI_C*M_PI_C + M_PI_0*M_PI_0)
                                               + std::pow(M_PI_C*M_PI_C - M_PI_0*M_PI_0, 2) / s_r));
     double e_pic_r = std::sqrt(M_PI_C * M_PI_C + p_pi_rho * p_pi_rho);
@@ -1093,13 +974,13 @@ inline void fill_tau_decay_hist(TauHist& th, int sch, double w, const Vec4& ptau
     double qN = dot(q_tau, p_nu);
     double qq = dot(q_tau, q_tau);
     Vec4 H_tau = q_tau * (2.0 * qN) - p_nu * qq;
-    // Exact unpolarized weight ~ H^0, spin analyzer h_z = H^z / H^0 (exact Kuhn-Wagner 1984 / TAUOLA!):
+    // H^0 acts as the unpolarized weight, H^z/H^0 as the spin analyzer.
     double omega_true = (H_tau.e > 0) ? std::clamp(H_tau.z / H_tau.e, -1.0, 1.0) : 0.0;
     // Note: in lab frame, observed omega_rho uses p_pi-, p_pi0 in lab frame (approximating tau direction by rho direction!).
     // Compute exact shifted lab energies:
     Vec4 p_rho_lab = boost_from_rest(align_tau(p_rho_t), ptau);
     double x_r_lab = p_rho_lab.e / E_beam;
-    // Exact optimal observable omega_lab reconstructed assuming E_tau = E_beam (production QED shifts E_tau < E_beam -> BIAS!!):
+    // Reconstruct omega assuming E_tau = E_beam even after radiation.
     // In lab frame, assuming E_tau = E_beam, infer cos(theta_r*) = (2*x_r_lab - 1 - m2_rat)/(1 - m2_rat)
     double ct_rec = std::clamp((2.0 * x_r_lab - 1.0 - m2_rat) / (1.0 - m2_rat), -1.0, 1.0);
     double p_rho_lab_n = p3norm(p_rho_lab);
@@ -1110,7 +991,7 @@ inline void fill_tau_decay_hist(TauHist& th, int sch, double w, const Vec4& ptau
     double sp_rec = std::sqrt(std::max(0.0, 1.0 - cpsi_rec * cpsi_rec));
     double st_rec = std::sqrt(std::max(0.0, 1.0 - ct_rec * ct_rec));
     double cbeta = (1.0 - m2_rat) / (1.0 + m2_rat);
-    // Approximate exact Davier-et-al. omega_rho using reconstructed tau-rest H_rec^z / H_rec^0:
+    // Use the reconstructed rest-frame ratio H_rec^z/H_rec^0.
     Vec4 pr_rec = {0.5 * M_TAU * (1.0 + m2_rat), 0.5 * M_TAU * (1.0 - m2_rat) * st_rec, 0.0, 0.5 * M_TAU * (1.0 - m2_rat) * ct_rec};
     Vec4 pn_rec = {M_TAU - pr_rec.e, -pr_rec.x, -pr_rec.y, -pr_rec.z};
     Vec4 qr_rec = boost_from_rest({e_pic_r - e_pi0_r, 2*p_pi_rho*sp_rec*std::cos(ph2), 2*p_pi_rho*sp_rec*std::sin(ph2), 2*p_pi_rho*cpsi_rec}, pr_rec);
@@ -1162,17 +1043,30 @@ struct RunConfig {
     uint64_t seed = 42;
     double m_b = 4.78, m_c = 1.50, m_q = 0.20;
     bool fill_tau = false;
+    long long count0 = 0, count1 = 0; // optional new allocation
+};
+
+// Optional paired event moments for replaying the original iid runs.
+// Weights already contain 1/N_h. Index signs as backward, forward.
+struct OnOffMoments {
+    double on=0, off=0, on2=0, off2=0, cross=0;
+    void add(double x, double y) {
+        on+=x; off+=y; on2+=x*x; off2+=y*y; cross+=x*y;
+    }
 };
 
 struct RunResult {
+    OnOffMoments pairs[3][2][2]; // stratum, selection (S4,V_0.99), sign
     Acc acc[N_SCHEMES][N_SEL];
     double mean_nI = 0, mean_nF = 0;
     TauHist tau_hist;
+    // Cumulative sums at the ends of strata 0 and 1 (focused mode only).
+    Acc partial[2][3][N_SEL];
 };
 
-// Exact ISR/FSR/IFI YFS multiphoton generator using clean 0/1/2+ photon stratification:
-// Evaluates exact 0-photon, exact 1-photon (full Dirac + box), exact 2-photon (full partition
-// sum over 4 partitions for CEEX2!), and multiphoton (n >= 3) YFS soft+collinear events!
+// Focus=true skips unused channels and observables, with the same accepted
+// events and weights for schemes 6,8,10. The default retains all old outputs.
+template<bool Focus=false, class Generator=RNG, bool Moments=false>
 RunResult simulate_channel(const RunConfig& cfg) {
     RunResult rr;
     Flavor fe = make_flavor("e", cfg.m_b, cfg.m_c, cfg.m_q);
@@ -1195,25 +1089,40 @@ RunResult simulate_channel(const RunConfig& cfg) {
     double eps = cfg.eps;
     double k0 = eps * E;
 
-    // Exact soft-integral normalization for 1-photon proposal over k in [k0, E]:
-    // int_{k0}^{E} (dk/k) * int dOmega/(4pi) * S_tilde_I = 2*gI*ln(1/eps) (exact for collinear dipole!)
+    // Collinear log means used to propose photon multiplicities.
     double mean_nI = 2.0 * gI * std::log(1.0 / eps);
     double mean_nF = 2.0 * gF * std::log(1.0 / eps);
     double exp_YI = std::exp(yfs_factor_I(s, eps, fe.Q));
 
-    // Stratified probabilities:
-    //   n_hard = 0 (20%): exact 2->2 kinematics (high-precision virtual + box + Born!)
-    //   n_hard = 1 (50%): exact 2->2 + 1 gamma kinematics (exact FO1 & CEEX1/2 1-photon ME!)
-    //   n_hard >= 2 (30%): exact YFS multiphoton (n = 2..12) with 2-photon coherent partition sum!
+    // Default fractions of proposed points in the zero-, one- and
+    // multiple-photon strata. User-supplied counts can override these.
     double p_strat[3] = {0.20, 0.50, 0.30};
     long long N0 = (long long)(cfg.n_events * p_strat[0]);
     long long N1 = (long long)(cfg.n_events * p_strat[1]);
+    if (cfg.count0 > 0 && cfg.count1 > 0) {
+        N0 = cfg.count0;
+        N1 = cfg.count1;
+    }
     long long N2 = cfg.n_events - N0 - N1;
 
-    RNG rng(cfg.seed);
+    Generator rng(cfg.seed);
 
+    double w_on = 0.;
+    int stratum = 0;
     auto record_event = [&](int sch, double w, const Vec4& pc, const Vec4& pd,
                             const std::vector<Vec4>& k_all, double P_hel) {
+        if constexpr (Focus) {
+            if (sch != 6 && sch != 8 && sch != 10) return;
+            if (!std::isfinite(w)) throw std::runtime_error("non-finite event weight");
+            P_hel = 0;
+        }
+        // Scheme 6 precedes 8 for every generated event; both use the
+        // same kinematics. Remember even zero weights when forming pairs.
+        if constexpr (Moments) {
+            if (sch == 6) w_on = w;
+            if (sch == 8 && w == 0. && w_on != 0.)
+                throw std::runtime_error("unpaired on weight");
+        }
         if (w == 0.0 || !std::isfinite(w)) return;
         double s_tot = dot(pc + pd, pc + pd);
         double z_bare = s_tot / s;
@@ -1222,7 +1131,7 @@ RunResult simulate_channel(const RunConfig& cfg) {
         double c_bare = (pcn > 0) ? (pc.z / pcn) : 0.0;
         double sgn_fb = (c_bare >= 0.0) ? 1.0 : -1.0;
 
-        // S0_incl: s'/s > 0.01, |cos|<1 (fully photon-inclusive!)
+        // S0_incl uses the bare invariant mass with no angular cut.
         if (z_bare > 0.01) rr.acc[sch][0].add(w, sgn_fb, P_hel);
 
         // Dressed helpers (only compute unique cones!)
@@ -1275,16 +1184,21 @@ RunResult simulate_channel(const RunConfig& cfg) {
                 if (std::abs(ax.z) < 0.85 && T > 0.85 && evis / cfg.rts > 0.50) {
                     double sgn_t = (ax.z >= 0.0) ? 1.0 : -1.0;
                     rr.acc[sch][5].add(w, sgn_t, P_hel);
+                    if constexpr (Moments) if (sch==8)
+                        rr.pairs[stratum][0][sgn_t>0].add(w_on, w);
                     if (!has_iso) rr.acc[sch][6].add(w, sgn_t, P_hel);
                 }
             }
         }
         // v_cut scan (indices 7..14): bare, |cos|<0.90
         if (std::abs(c_bare) < 0.90) {
+            if constexpr (Moments) if (sch==8 && z_bare > 1.0 - V_SCAN[7])
+                rr.pairs[stratum][1][sgn_fb>0].add(w_on, w);
             for (int iv = 0; iv < 8; ++iv) {
                 if (z_bare > 1.0 - V_SCAN[iv]) rr.acc[sch][7 + iv].add(w, sgn_fb, P_hel);
             }
         }
+        if constexpr (Focus) return;
         // dressing cone scan (indices 15..20): s'/s > 0.81, xi < 0.15, |cos| < 0.90
         for (int id = 0; id < 6; ++id) {
             Vec4 pcd, pdd;
@@ -1308,7 +1222,7 @@ RunResult simulate_channel(const RunConfig& cfg) {
                 rr.acc[sch][15 + id].add(w, (c >= 0 ? 1.0 : -1.0), P_hel);
         }
 
-        if (cfg.fill_tau && cfg.flavor == "tau") {
+        if constexpr (!Focus) if (cfg.fill_tau && cfg.flavor == "tau") {
             fill_tau_decay_hist(rr.tau_hist, sch, w, pc, P_hel, cfg.rts, rng, k_all);
         }
     };
@@ -1331,10 +1245,12 @@ RunResult simulate_channel(const RunConfig& cfg) {
     };
 
     // -------------------------------------------------------------------------
-    // STRATUM 0: 0 real hard photons (exact 2->2 Born + 1-loop virt + boxes + YFS exp!)
+    // STRATUM 0: no resolved photons. Born plus virtual/soft model.
     // -------------------------------------------------------------------------
     std::vector<Vec4> empty_k;
+    if constexpr (Generator::is_net) rng.start(1);
     for (long long i = 0; i < N0; ++i) {
+        if constexpr (Generator::is_net) rng.point(i);
         double ct = 2.0 * rng.uniform() - 1.0;
         double st = std::sqrt(std::max(0.0, 1.0 - ct * ct));
         double pf = E * bf0;
@@ -1344,26 +1260,26 @@ RunResult simulate_channel(const RunConfig& cfg) {
         double u = dot(pa - pd, pa - pd);
         double vol = 2.0 / (double)N0;
 
-        // Exact Born squared + helicity
-        BornPol bp = exact_born_sq(pa, pb, pc, pd, fe, ff, s);
+        BornPol bp{};
+        if constexpr (!Focus) bp = exact_born_sq(pa, pb, pc, pd, fe, ff, s);
         double P0 = (bp.tot > 0) ? (bp.hp - bp.hm) / bp.tot : 0.0;
         double ds0 = vol * (bf0 / (32.0 * PI * s)) * bp.tot * ff.Nc * ff.qcd * CONV_NB;
 
         // Record Born (scheme 0)
         record_event(0, ds0, pc, pd, empty_k, P0);
 
-        // Exact YFS form factors at s (k0 = eps * E)
+        // Model form factors at s (k0 = eps * E).
         double YI = yfs_factor_I(s, eps, fe.Q);
         double YF = yfs_factor_F(s, eps, ff.m, ff.Q);
         double Y_int = yfs_factor_int(s, t, u, eps, fe.Q, ff.Q);
         cd dB4_Z = (t < -1e-4 * s && u < -1e-4 * s)
                    ? yfs_delta_B4_res(t, u, s, fe.Q, ff.Q) : cd(0.0, 0.0);
 
-        // FO1 (scheme 1): exact 1-loop virtual (ISR+FSR+gamma-gamma/gamma-Z box!) + exact soft integral!
-        {
+        // FO1 (scheme 1): first-order virtual terms and unresolved photons.
+        if constexpr (!Focus) {
             double d_soft_I = 2.0 * gI * std::log(eps) + a_pi * fe.Q * fe.Q * (1.5 * Le + 2.0 * ZETA2 - 2.0);
             double d_soft_F = 2.0 * gF * std::log(eps) + a_pi * ff.Q * ff.Q * (1.5 * Lf + 2.0 * ZETA2 - 2.0);
-            // Box contribution with exact Greco log INCLUDED (include_greco_sub = false -> full f_BDP!)
+            // Include the resonance logarithm here.
             HelAmp H0 = compute_born_hel(pa, pb, pc, pd, fe, ff, s, false, false, false, false, false, false);
             HelAmp Hb = compute_born_hel(pa, pb, pc, pd, fe, ff, s, false, true, false, false, false, false);
             double s0 = 0, sb = 0, hm_b = 0, hp_b = 0;
@@ -1383,7 +1299,7 @@ RunResult simulate_channel(const RunConfig& cfg) {
             record_event(1, ds0 * d_fo1, pc, pd, empty_k, std::clamp(P1, -1.0, 1.0));
         }
 
-        // EEX1 (2), EEX2 (3), EEX3 (4): exact YFS exponentiated, NO IFI
+        // EEX1 (2), EEX2 (3), EEX3 (4): no IFI.
         double exp_IF = std::exp(YI + YF);
         double b0_1 = (1.0 + gI) * (1.0 + gF);
         double b0_2 = (1.0 + gI + 0.5 * gI * gI) * (1.0 + gF + 0.5 * gF * gF)
@@ -1415,22 +1331,26 @@ RunResult simulate_channel(const RunConfig& cfg) {
             double P = (s_h > 0) ? (hp - hm) / (4.0 * s_h) : P0;
             record_event(sch, w, pc, pd, empty_k, P);
         };
-        eval_ceex0(5,  false, true,  true,  true,  true);
+        if constexpr (!Focus) eval_ceex0(5,  false, true,  true,  true,  true);
         eval_ceex0(6,  true,  true,  true,  true,  true);
-        eval_ceex0(7,  false, true,  false, true,  true);
+        if constexpr (!Focus) eval_ceex0(7,  false, true,  false, true,  true);
         eval_ceex0(8,  true,  false, false, true,  true);
-        eval_ceex0(9,  true,  true,  true,  true,  true); // res shift only differs for >=1 real photon
+        if constexpr (!Focus) eval_ceex0(9,  true,  true,  true,  true,  true); // res shift only differs for >=1 real photon
         eval_ceex0(10, true,  false, false, true,  false);
-        eval_ceex0(11, true,  false, false, false, true);
+        if constexpr (!Focus) eval_ceex0(11, true,  false, false, false, true);
     }
 
     // -------------------------------------------------------------------------
-    // STRATUM 1: Exact 1 real hard photon (k^0 in [k0, E_max])
-    // Sample EITHER ISR-like (p=0.5) OR FSR-like (p=0.5) using exact dipole importance sampling!
+    // STRATUM 1: one resolved photon. Equal ISR/FSR proposal mixture.
     // Exact 3-body phase space: dPhi_3 = dPhi_2(Q - k -> pc, pd) * d^3k / ((2pi)^3 2 k^0)
     // -------------------------------------------------------------------------
+    if constexpr (Focus) for (int j=0; j<3; ++j)
+        for (int l=0; l<N_SEL; ++l) rr.partial[0][j][l] = rr.acc[6+2*j][l];
     std::vector<Vec4> k1_vec(1);
+    stratum=1;
+    if constexpr (Generator::is_net) rng.start(7);
     for (long long i = 0; i < N1; ++i) {
+        if constexpr (Generator::is_net) rng.point(i);
         bool pick_isr = (rng.uniform() < 0.5);
         // Sample photon energy fraction v = k^0 / E in [eps, 1 - 4 m_f^2/s]
         double v_max = 1.0 - 4.0 * ff.m * ff.m / s;
@@ -1506,10 +1426,9 @@ RunResult simulate_channel(const RunConfig& cfg) {
             gc_i = (1.0 / ombc_l + 1.0 / opbc_l) * (be / (2.0 * Le_d));
         }
 
-        // Exact MIS proposal PDF for (v, Omega_k, Omega_f*):
-        //   p(Omega_k) = (0.5*gc_i + 0.5*gc_f) / (2*pi)   [since phi_k in [0,2pi), c in [-1,1]]
-        //   Wait: sample_dipole_cos gives density on dc in [-1,1] (int = 1), so p(dOmega_k) = gc/(2*pi)
-        //   p(dOmega_f*) = 1/(4*pi), p(dv) = g_v.
+        // Approximate mixture density on the photon solid angle,
+        // (0.5*gc_i + 0.5*gc_f) / (2*pi). The ISR branch uses lab
+        // angles for gc_f, whereas the FSR proposal uses the rest frame.
         double g_ang_mix = 0.5 * gc_i + 0.5 * gc_f;
         // Exact 3-body phase space / (2 s):
         //   dPhi_3 = [ bf / (8 pi) * dOmega*/(4pi) ] * [ kv^2 dkv dOmega_k / ((2pi)^3 2 kv) ]
@@ -1533,7 +1452,7 @@ RunResult simulate_channel(const RunConfig& cfg) {
 
         double mI_sq = 0, mF_sq = 0, mTot_sq = 0, mNoShift_sq = 0;
         double mI_hm = 0, mI_hp = 0, mF_hm = 0, mF_hp = 0, mTot_hm = 0, mTot_hp = 0, mNS_hm = 0, mNS_hp = 0;
-        // For CEEX1/CEEX2: exact per-helicity dressing factors (1 + dVe), (1 + dVf)
+        // Model vertex factors (1 + dVe), (1 + dVf).
         double d2_I_res = a_pi * a_pi * Le * (-15.0/16.0 + 0.5 * ZETA2 + 1.5 * ZETA3);
         double d2_F_res = std::pow(ff.Q, 4) * a_pi * a_pi * Lf * (-15.0/16.0 + 0.5 * ZETA2 + 1.5 * ZETA3);
         cd dVe1 = cd(0.5 * fe.Q * fe.Q * a_pi * (Le - 1.0), 0.5 * fe.Q * fe.Q * a_pi * PI);
@@ -1560,7 +1479,7 @@ RunResult simulate_channel(const RunConfig& cfg) {
                         // FSR amplitude: propagator at s = (pa+pb)^2!
                         cd aF = contract_currents(JIL_0, JIR_0, JFL_1, JFR_1, s, fe, ff);
                         // No-resonance-shift ablation: evaluate ISR with unshifted s!
-                        cd aI_ns = contract_currents(JIL_1, JIR_1, JFL_0, JFR_0, s, fe, ff);
+                        cd aI_ns = Focus ? cd{} : contract_currents(JIL_1, JIR_1, JFL_0, JFR_0, s, fe, ff);
                         double nI = std::norm(aI), nF = std::norm(aF);
                         double nT = std::norm(aI + aF), nNS = std::norm(aI_ns + aF);
                         mI_sq += nI; mF_sq += nF; mTot_sq += nT; mNoShift_sq += nNS;
@@ -1605,7 +1524,7 @@ RunResult simulate_channel(const RunConfig& cfg) {
         record_event(4, base_w * exp_IF1 * d_EEX3 * mIncoh, pc, pd, k1_vec, PIncoh);
 
         // 5-11. CEEX1, CEEX2, and ablations!
-        // Exact YFS-subtracted virtual box residual (matching compute_born_hel's f_BDP_residual!)
+        // Approximate angular box weight in the one-photon integral.
         // In CEEX (hep-ph/0006359), (1 + R_Box) multiplies ALL strata (0, 1, and 2) so Li2(C+)-Li2(C-)
         // cancels identically between Y_int and f_BDP_residual for every photon multiplicity!
         auto calc_box_res_factor = [&](double s_bx, double t_bx, double u_bx) -> double {
@@ -1613,7 +1532,7 @@ RunResult simulate_channel(const RunConfig& cfg) {
             cd M2_Z(MZ * MZ, -s_bx * GZ / MZ);
             cd fz_same = f_BDP_residual(M2_Z, s_bx, t_bx, u_bx, false);
             cd fz_opp  = f_BDP_residual(M2_Z, s_bx, u_bx, t_bx, false);
-            // Weight by exact (u^2, t^2) chirality structure at Z peak
+            // Use u^2 and t^2 angular weights.
             double w_same = (fe.gL*fe.gL*ff.gL*ff.gL + fe.gR*fe.gR*ff.gR*ff.gR) * (u_bx * u_bx);
             double w_opp  = (fe.gL*fe.gL*ff.gR*ff.gR + fe.gR*fe.gR*ff.gL*ff.gL) * (t_bx * t_bx);
             double denom = w_same + w_opp;
@@ -1633,15 +1552,21 @@ RunResult simulate_channel(const RunConfig& cfg) {
     }
 
     // -------------------------------------------------------------------------
-    // STRATUM 2: Exact multiphoton YFS (n >= 2 real photons: 2 hard + Poisson soft/collinear tail!)
-    // Captures O(alpha^2 L^2) & O(alpha^3 L^3) multi-photon recoil across cuts AND 2-photon IFI!
+    // STRATUM 2: Approximate multiphoton YFS (n >= 2, conditional Poisson)
+    // Multiphoton recoil and a product of approximate IFI factors.
     // -------------------------------------------------------------------------
+    if constexpr (Focus) for (int j=0; j<3; ++j)
+        for (int l=0; l<N_SEL; ++l) rr.partial[1][j][l] = rr.acc[6+2*j][l];
+    stratum=2;
+    if constexpr (Generator::is_net) rng.start_multi(mean_nI, mean_nF, N2);
     for (long long i = 0; i < N2; ++i) {
-        // Generate n_I >= 0 ISR photons and n_F >= 0 FSR photons from exact YFS Poisson, requiring n_I + n_F >= 2
+        // Conditional product-Poisson multiplicities with 2 <= nI+nF <= 12.
         int nI = 0, nF = 0;
         double p01 = std::exp(-(mean_nI + mean_nF)) * (1.0 + mean_nI + mean_nF);
         double prob_ge2 = std::max(1e-12, 1.0 - p01);
-        for (int tries = 0; tries < 200; ++tries) {
+        if constexpr (Generator::is_net) {
+            rng.multiplicities(i, nI, nF);
+        } else for (int tries = 0; tries < 200; ++tries) {
             nI = rng.poisson(mean_nI);
             nF = rng.poisson(mean_nF);
             if (nI + nF >= 2 && nI + nF <= 12) break;
@@ -1649,9 +1574,7 @@ RunResult simulate_channel(const RunConfig& cfg) {
         if (nI + nF < 2) { nI = 1; nF = 1; }
         rr.mean_nI += nI; rr.mean_nF += nF;
 
-        // Sample ISR photon energies x_j in [eps, 1] with exact 1/x density and EXACT massive eikonal S_tilde_I
-        // (reweighted relative to dipole proposal g_cos so collinear m_e^2/(p.k)^2 term is exact and wide-angle
-        // IFI cancellation has ZERO eps drift!).
+        // ISR photon energies have density proportional to 1/x on [eps,1].
         double lv_lo = std::log(eps);
         double sum_vI = 0.0;
         std::vector<Vec4> kI; kI.reserve(nI);
@@ -1672,7 +1595,7 @@ RunResult simulate_channel(const RunConfig& cfg) {
             K_I = K_I + k;
             sum_vI += x;
             w_hard_I *= 0.5 * (1.0 + (1.0 - x) * (1.0 - x));
-            // Exact eikonal/dipole density ratio (mean = 1 identically: int_-1^1 (0.5*si_u) dc = norm_SI!):
+            // Eikonal correction relative to the dipole density.
             double si_u = 2.0 * (1.0 + be * be) / (ombc * opbc)
                           - om2_e * (1.0 / (ombc * ombc) + 1.0 / (opbc * opbc));
             w_eik_I *= (0.5 * std::max(0.0, si_u)) / (gc * norm_SI);
@@ -1741,20 +1664,15 @@ RunResult simulate_channel(const RunConfig& cfg) {
             k_all.push_back(kl);
         }
 
-        // Exact YFS multiphoton weight (per event):
-        //   w_base = (prob_ge2 / N2) * exp(Y_I + Y_F - mean_nI - mean_nF) * dsigma_Born(s_I, ct_star) * 2
-        // Wait: check Poisson normalization! sum_{n>=2} P(n) * E[...] = prob_ge2 * E[... | n>=2].
-        // Here Y_I = -mean_nI + 0.5*gI + a_pi*Q_e^2*(2*zeta2 - 0.5)!
-        // So exp(Y_I + Y_F) * exp(+mean_nI + mean_nF) = exp(0.5*gI + ... + 0.5*gF + ...)!!
-        // EXACT Poisson cancellation — ZERO cutoff dependence on mean_nI + mean_nF!!
+        // Keep P(n>=2) even for the truncated conditional proposal.
+        // The explicit Poisson exponential cancels against the YFS
+        // normalization. Residual cutoff dependence may remain.
         double P_I = 0.0;
         double dsig_I = born_dsigma_dcost(s_I, ct_star, ff, P_I);
         double w_yfs_norm = (prob_ge2 / (double)N2) * 2.0 * dsig_I * w_eik_I * w_eik_F
                             * std::exp(0.5 * gI + a_pi * fe.Q * fe.Q * (2.0 * ZETA2 - 0.5)
                                      + 0.5 * gF + a_pi * ff.Q * ff.Q * (2.0 * ZETA2 - 0.5));
-        // Note: dsig_I already includes (1/s_I); account for flux ratio s_I / s? No, Born is evaluated at s_I!
-        //Wait: check exact beta_0 * exp(Y) = sigma_0(s_I) * exp(Y)! YES!
-        // Compute coherent 2-photon/n-photon IFI correction factor (exact eikonal partition sum with shifted resonance propagator!):
+        // Per-photon interference factors with shifted propagators:
         double d2_I_res = a_pi * a_pi * Le * (-15.0/16.0 + 0.5 * ZETA2 + 1.5 * ZETA3);
         double d2_F_res = std::pow(ff.Q, 4) * a_pi * a_pi * Lf * (-15.0/16.0 + 0.5 * ZETA2 + 1.5 * ZETA3);
         double w_eex1 = w_yfs_norm * w_hard_I * w_hard_F * (1.0 + gI) * (1.0 + gF);
@@ -1762,9 +1680,7 @@ RunResult simulate_channel(const RunConfig& cfg) {
         double w_eex3 = w_yfs_norm * w_hard_I * w_hard_F * (1.0 + gI + 0.5*gI*gI + gI*gI*gI/6.0 + d2_I_res)
                                                           * (1.0 + gF + 0.5*gF*gF + gF*gF*gF/6.0 + d2_F_res);
 
-        // Exact unbiased eikonal CEEX partition weight (consistent for ALL j, both ISR-sampled and FSR-sampled!):
-        // Under the proposal SI + SF, replacing SI + SF -> |bw_m|^2 SI + |bw_0|^2 SF + Re(bw_m bw_0*) SInt
-        // normalized to |bw_m|^2 SI + |bw_0|^2 SF ensures exact real-virtual IFI cancellation independent of m_f!
+        // Product ansatz for IFI, not a full coherent partition sum.
         double ifi_ratio = 1.0, ifi_ns_ratio = 1.0;
         cd bw_0 = cd(1.0, 0.0) / cd(s - MZ * MZ, s * GZ / MZ);
         double n_bw0 = std::norm(bw_0);
@@ -1777,8 +1693,7 @@ RunResult simulate_channel(const RunConfig& cfg) {
             cd bw_m = cd(1.0, 0.0) / cd(sm - MZ * MZ, sm * GZ / MZ);
             double n_bwm = std::norm(bw_m);
             double re_ov = std::real(bw_m * std::conj(bw_0));
-            // Exact partition-summed interference ratio relative to incoherent |bw_m|^2 SI + |bw_0|^2 SF:
-            // (matches STRATUM 1 exact |aI(s_p) + aF(s)|^2 / (|aI(s_p)|^2 + |aF(s)|^2)!)
+            // Ratio with respect to the incoherent eikonal sum.
             double den = n_bwm * SI + n_bw0 * SF;
             double num = den + re_ov * SInt;
             if (den > 0.0) ifi_ratio *= std::clamp(num / den, 0.0, 5.0);
@@ -1847,16 +1762,10 @@ void write_result_json(std::ostream& os, const RunConfig& cfg, const RunResult& 
             double sig = a.sw;
             double dsig = std::sqrt(std::max(0.0, a.sw2));
             double afb = (sig != 0.0) ? (a.sfb / sig) : 0.0;
-            // Exact variance of ratio sfb/sw (using forward=0.5*(sw+sfb), backward=0.5*(sw-sfb)):
-            double wF = 0.5 * (a.sw + a.sfb), wB = 0.5 * (a.sw - a.sfb);
-            double vF = 0.25 * (a.sw2 + a.sfb2 + 2.0 * a.sw2 * 0.0); // simpler: exact d(sfb/sw) with Cov = sfb2!
-            double dafb = 0.0;
-            if (sig > 0.0) {
-                double var_num = a.sfb2;
-                double d_var = (var_num - 2.0 * afb * a.sfb2 * (a.sfb >= 0 ? 1 : -1) + afb * afb * a.sw2) / (sig * sig);
-                // Safe conservative formula: Var(N/D) <= (1/D^2) * sum w^2 * (sgn - afb)^2 <= (sum w^2)/D^2 * (1 + |afb|)^2
-                dafb = std::sqrt(std::max(0.0, a.sw2 * (1.0 + afb * afb))) / sig;
-            }
+            // Preserve the legacy single-curve error columns. They omit
+            // stratified centering and covariance. Use paired batch SEs or
+            // the moment replay for model differences.
+            double dafb = sig > 0.0 ? std::sqrt(std::max(0.0, a.sw2 * (1.0 + afb * afb))) / sig : 0.0;
             double p_mean = (sig != 0.0) ? (a.sp / sig) : 0.0;
             double p_fb   = (sig != 0.0) ? (a.spfb / sig) : 0.0;
             double dp = (sig > 0.0) ? std::sqrt(std::max(0.0, a.sp2 + p_mean * p_mean * a.sw2)) / sig : 0.0;
@@ -1891,6 +1800,7 @@ void write_result_json(std::ostream& os, const RunConfig& cfg, const RunResult& 
     os << "  }" << (trailing_comma ? "," : "") << "\n";
 }
 
+#ifndef PC_IFI_BATCHES
 int main(int argc, char** argv) {
     run_self_tests();
     std::string mode = (argc > 1) ? argv[1] : "main";
@@ -1912,7 +1822,7 @@ int main(int argc, char** argv) {
             jobs.push_back(c);
         }
     } else if (mode == "main_batches") {
-        // 8 independent batches per flavor (exact paired-difference MC standard errors!)
+        // 8 independent batches per flavor for the original batch SE estimates.
         const int NB = 8;
         long long n_b = std::max(1000LL, n_ev / NB);
         uint64_t sd = 10001 + seed_off;
@@ -1992,3 +1902,5 @@ int main(int argc, char** argv) {
     std::cerr << "[DONE] Wrote " << out_path << "\n";
     return 0;
 }
+
+#endif

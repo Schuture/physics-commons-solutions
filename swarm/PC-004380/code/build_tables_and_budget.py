@@ -1,17 +1,7 @@
-"""Aggregate semi-analytical, multiphoton MC (EEX/CEEX), lineshape IFI scan, convergence,
-quark-mass sensitivity, and tau-polarization template-fit results for PC-004380.
+"""Build the parton-level sensitivity budget and the paired asymmetry audit.
 
-Computes:
-  1. Complete modeling uncertainty budgets (distinguishing true modeling uncertainty from MC stat error)
-     for R_b, R_c, A_FB^b, A_FB^c, <P_tau>, A_FB^{pol,tau}, R_mu, A_FB^mu across ALL selections
-     (S0_incl, S1_had_loose, S2_lep_med, S3_tight_bare, S3_tight_dress05, S4_hf_tag, S4b_hf_isoveto).
-  2. Matched inclusivity reduction ratios:
-       R_incl = delta O(R_b, R_c, A_FB^b, A_FB^c) / delta O(R_mu, A_FB^mu)
-     both ABSOLUTE and RELATIVE (delta O / O), across matched selections AND realistic selections
-     AND the full (v_cut, delta_cone) scan!
-  3. Direct comparison to LEP (hep-ex/0509008), arXiv:1903.09895 / arXiv:2609.18607 Table 2,
-     arXiv:2004.04287 Table 1, hep-ph/9907547 (IFI slope & M_Z shift), and projected FCC-ee Tera-Z errors!
-  4. Generates clean summary CSV/JSON files and publication-quality matplotlib plots.
+Old 8-batch estimates are reconstructed first for comparison. Only the b, c
+and muon asymmetry rows receive the new integration results. See ifi_analysis.
 """
 import json
 import math
@@ -20,7 +10,8 @@ import sys
 import numpy as np
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from ew_params import MZ, GZ, ALPHA_0, REF_UNC, QUARKS, born_observables
+from ew_params import MZ, GZ, ALPHA_0, REF_UNC, QUARKS
+from ifi_analysis import analyze, apply_run, COMPARISONS, S4, V99
 
 import matplotlib
 matplotlib.use("Agg")
@@ -28,7 +19,7 @@ import matplotlib.pyplot as plt
 
 
 def combine_mc_observables(rows_by_f: dict, scheme: str, sel: str):
-    """Combine channel cross sections & asymmetries (with exact MC stat error propagation)."""
+    """Combine rates and return the old single-curve error proxies for reference."""
     # rows_by_f[f]['results'][scheme][sel] = [sig, dsig, afb, dafb, p_mean, dp, p_fb]
     sig = {f: rows_by_f[f]["results"][scheme][sel][0] for f in ("u", "d", "s", "c", "b", "mu", "tau")}
     dsig = {f: rows_by_f[f]["results"][scheme][sel][1] for f in ("u", "d", "s", "c", "b", "mu", "tau")}
@@ -117,7 +108,7 @@ def extract_ifi_lineshape_benchmark(scan_rows: list):
                 "sdMZ_MeV_est": float(sdmz_MeV),
             }
     # Note: CEEX1_noIFI is not stored in qed_mc.cpp, so only CEEX2 vs CEEX2_noIFI is strictly apples-to-apples!
-    out["note_baselines"] = "CEEX2 is compared apples-to-apples against CEEX2_noIFI. CEEX1 vs CEEX2_noIFI mixes in CEEX1-CEEX2 (-0.16% mu, -0.12% had); FO1 vs EEX1 mixes in ISR exponentiation. Single-curve MC error bars are conservative; paired-diff SEs are smaller."
+    out["note_baselines"] = "CEEX2 is compared apples-to-apples against CEEX2_noIFI. CEEX1 vs CEEX2_noIFI mixes in CEEX1-CEEX2 (-0.16% mu, -0.12% had); FO1 vs EEX1 mixes in ISR exponentiation. Single-curve error proxies omit the on/off covariance. Slope errors describe fit scatter."
     return out
 
 
@@ -190,16 +181,16 @@ def make_plots(fig_dir: str, mc_main_by_f: dict, semi: dict, tau: dict, ifi_benc
     vals_2609 = [get_rel_fcc(k, REF_UNC[k]["qed_2609_current"]) if REF_UNC[k]["qed_2609_current"] else np.nan for k in obs_order]
     vals_cons = [get_rel_fcc(k, budget["summary_improved_realistic"][k]["total_modeling"]) for k in obs_order]
 
-    ax.bar(x - 1.5*w, vals_curr, w, label="This work: current QED+pair modeling (realistic sel.)", color="C0")
-    ax.bar(x - 0.5*w, vals_cons, w, label="This work: improved (next-order residual)", color="C2")
+    ax.bar(x - 1.5*w, vals_curr, w, label="Nominal model, S4 quarks and S2 leptons", color="C0")
+    ax.bar(x - 0.5*w, vals_cons, w, label="Assumed scale reductions", color="C2")
     ax.bar(x + 0.5*w, vals_2609, w, label="arXiv:2609.18607 Table 2 (current)", color="C3")
-    ax.bar(x + 1.5*w, vals_mc_stat, w, label="Central MC stat noise (paired diff SE is smaller)", color="0.5")
-    ax.axhline(1.0, color="k", ls="--", lw=1.2, label="FCC-ee Tera-Z exp. error (stat$\\oplus$syst)")
-    ax.axhline(1.0/3.0, color="k", ls=":", lw=1.0, label="FCC-ee subdominance target (1/3)")
+    ax.bar(x + 1.5*w, vals_mc_stat, w, label="MC SE of the central value", color="0.5")
+    ax.axhline(1.0, color="k", ls="--", lw=1.2, label="Indicative FCC-ee reference (stat$\\oplus$syst)")
+    ax.axhline(1.0/3.0, color="k", ls=":", lw=1.0, label="One third of reference")
     ax.set_yscale("log")
     ax.set_xticks(x, obs_labels)
-    ax.set_ylabel("Uncertainty / FCC-ee exp. (stat $\\oplus$ syst)")
-    ax.set_title("QED + secondary-pair modeling uncertainty relative to FCC-ee Tera-Z precision")
+    ax.set_ylabel("Uncertainty / reference (stat $\\oplus$ syst)")
+    ax.set_title("QED and secondary-pair budgets relative to indicative scales")
     ax.set_ylim(1e-3, 1e3)
     ax.legend(fontsize=8, loc="upper right")
     plt.tight_layout()
@@ -233,6 +224,89 @@ def make_plots(fig_dir: str, mc_main_by_f: dict, semi: dict, tau: dict, ifi_benc
     plt.close()
 
 
+def plot_review(fig_dir, audit):
+    """The audit figures show numerical precision, never physical coverage."""
+    from matplotlib.lines import Line2D
+    from matplotlib.ticker import MultipleLocator
+    dark, muted, grid = "#152e43", "#617586", "#dce4ea"
+    palette = ["#006b78", "#b2431a"]
+    names = ["S0", "S1", "S2", "S3 bare", "S3 dressed", "S4", "S4 vs S2", "S4 vs S3 bare"]
+    rows = [audit["comparisons"][k] for k in COMPARISONS]
+    style = {"font.size": 10, "axes.spines.top": False, "axes.spines.right": False,
+             "axes.spines.left": False, "axes.edgecolor": grid, "axes.grid": False,
+             "xtick.color": muted, "ytick.color": dark, "axes.labelcolor": dark,
+             "text.color": dark, "figure.facecolor": "white", "mathtext.fontset": "dejavusans"}
+    with plt.rc_context(style):
+        fig, axes = plt.subplots(1, 2, figsize=(10.3, 5.1), sharey=True)
+        fig.subplots_adjust(left=.155, right=.975, top=.795, bottom=.205, wspace=.105)
+        fig.text(.032, .94, "Absolute asymmetry uncertainty relative to muons", fontsize=15, weight="bold")
+        fig.text(.032, .89, "Matched cuts in the first six rows. The last two rows use S4 for quarks only.",
+                 color=muted)
+        y = np.arange(len(names))[::-1]
+        xmax = max(max(t[f]["posted"], t[f]["guarded"]["ratio"] + t[f]["guarded"]["mc_se"])
+                   for f in ("b","c") for t in rows)
+        xmax = .5 * math.ceil((xmax+.08)/.5)
+        for ax, f, color, label in zip(axes, ("b", "c"), palette, ("Bottom", "Charm")):
+            ax.set_title(label + " / muon", loc="left", fontsize=11, weight="bold")
+            ax.set_xlim(0., xmax)
+            ax.set_ylim(-.52, len(y)-.48)
+            ax.set_yticks(y, names)
+            ax.tick_params(axis="y", length=0, pad=10)
+            ax.xaxis.set_major_locator(MultipleLocator(.5))
+            ax.grid(axis="x", color=grid, lw=.65)
+            ax.axvspan(0., 1., color="#f0f6f7", lw=0)
+            ax.axvline(1., color=dark, lw=1.05, ls="--")
+            ax.axhline(1.5, color=grid, lw=1.)
+            ax.plot([t[f]["posted"] for t in rows], y+.11, lw=0, marker="x", ms=6,
+                    mew=1.35, color="#8797a3")
+            ax.errorbar([t[f]["guarded"]["ratio"] for t in rows], y-.10,
+                        xerr=[t[f]["guarded"]["mc_se"] for t in rows],
+                        fmt="o", color=color, elinewidth=1.9, ms=5.0, capsize=3.4)
+        fig.legend(handles=[Line2D([0], [0], color=dark, marker="o", markersize=5,
+                                   label="Revised, ±1 numerical SE"),
+                            Line2D([0], [0], marker="x", lw=0, color="#8797a3",
+                                   label="Posted estimate (superseded)"),
+                            Line2D([0], [0], color=dark, lw=1., ls="--", label="Equal budgets")],
+                   loc="lower center", ncol=3, frameon=False, bbox_to_anchor=(.5, .028))
+        fig.savefig(os.path.join(fig_dir, "asymmetry_ratios.png"), dpi=165)
+        plt.close(fig)
+
+        fig, axes = plt.subplots(1, 2, figsize=(10.3, 4.8), sharey=True)
+        fig.subplots_adjust(left=.23, right=.975, top=.785, bottom=.235, wspace=.12)
+        fig.text(.036, .932, "Muon interference shifts in the posted generator", fontsize=15, weight="bold")
+        fig.text(.036, .877, "CEEX2 minus CEEX2_noIFI in units of 10⁻⁴. Bars show one numerical SE.",
+                 color=muted)
+        scan = [r for r in audit["conv_mu"] if r["n_events"] == 400000]
+        tags = [rf"$10^{{{round(math.log10(r['eps']))}}}$   /   {r['seed']}" for r in scan]
+        tags += ["Original, 8 batches", "Small scrambled run", "Revised estimate"]
+        ymax = len(tags)-1
+        for ax, key, short, title, color in zip(axes, (V99, S4), (V99, "S4"),
+                                                 ("V_0.99", "S4 tag"), palette):
+            ax.set_title(title, loc="left", weight="bold", fontsize=11)
+            ax.set_xlim(-22., 22.)
+            ax.set_ylim(-.65, ymax+.55)
+            ax.grid(axis="x", color=grid, lw=.70)
+            ax.axvline(0., color=dark, lw=.95, ls="--")
+            ax.axhline(2.5, color=grid, lw=1.)
+            ax.set_yticks(np.arange(len(tags))[::-1], tags)
+            ax.tick_params(axis="y", length=0, pad=10)
+            ax.errorbar([v[short]*1e4 for v in scan], ymax-np.arange(len(scan)),
+                        xerr=[v[short+"_se"]*1e4 for v in scan],
+                        fmt="o", color=muted, mfc="white", ms=5.5, elinewidth=1.4, capsize=3.)
+            for y0, a, col in [(2, audit["posted_mu"][key], muted),
+                                (1, audit["other_runs"]["check_mu_small"]["selections"][key]["CEEX2_minus_noIFI"], muted),
+                                (0, audit["nominal"]["mu"]["selections"][key]["CEEX2_minus_noIFI"], color)]:
+                ax.errorbar(a["mean"]*1e4, y0, xerr=a["se"]*1e4, color=col,
+                            fmt="s" if y0 else "o", ms=5.5, capsize=4, elinewidth=1.8)
+        fig.text(.036, .105, "Rows 1–5 show cutoff / seed for 400,000 events each, with paired event errors.",
+                 color=muted, fontsize=9.5)
+        fig.text(.036, .056, "Rows 6–8 use a cutoff of 10⁻⁴ and independent-batch errors. Each uses a separate sample.",
+                 color=muted, fontsize=9.5)
+        fig.savefig(os.path.join(fig_dir, "muon_ifi_scan.png"), dpi=165)
+        plt.close(fig)
+
+
+
 def main():
     base = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..")
     data_dir = os.path.join(base, "data")
@@ -244,7 +318,7 @@ def main():
     mc_conv = json.load(open(os.path.join(data_dir, "mc_conv.json")))
     tau_res = json.load(open(os.path.join(data_dir, "tau_qed_results.json")))
     pdiff_path = os.path.join(data_dir, "paired_diff_stats.json")
-    paired = json.load(open(pdiff_path)) if os.path.exists(pdiff_path) else None
+    paired = json.load(open(pdiff_path))
 
     mc_by_f = {r["flavor"]: r for r in mc_main}
     ifi_bench = extract_ifi_lineshape_benchmark(mc_scan)
@@ -253,44 +327,33 @@ def main():
     eps_conv = {}
     n_conv = {}
     mass_sens = {"mq": {}, "mb": {}, "mc": {}}
-    for r in mc_conv:
+    # Original C++ conv mode appends a size scan and then mass scans.
+    # Preserve repeated cutoff keys as a list, including the independent
+    # muon draws at index 2 and index 9. Never overwrite a cutoff with a mass run.
+    for index, r in enumerate(mc_conv):
         f = r["flavor"]
-        key_eps = f"{r['eps']:.1e}"
-        if r["m_q"] == 0.20 and r["m_b"] == 4.78 and r["m_c"] == 1.50:
+        if index < 11:
             if r["n_events"] == mc_conv[0]["n_events"]:
-                eps_conv.setdefault(f, {})[key_eps] = {
-                    sch: {sel: r["results"][sch][sel][:4] for sel in ("S2_lep_med", "S3_tight_bare", "S4_hf_tag")}
-                    for sch in ("EEX3", "CEEX1", "CEEX2")
-                }
-            if f == "mu" and abs(r["eps"] - 1e-4) < 1e-8:
+                entry = {sch: {sel: r["results"][sch][sel][:4] for sel in
+                               ("S2_lep_med", "S3_tight_bare", S4, V99)}
+                         for sch in ("EEX3", "CEEX1", "CEEX2", "CEEX2_noIFI")}
+                entry.update(index=index, scan="cutoff" if index < 8 else "size")
+                eps_conv.setdefault(f, {}).setdefault(f"{r['eps']:.1e}", []).append(entry)
+            if index >= 8:
                 n_conv[str(r["n_events"])] = {
                     sch: r["results"][sch]["S2_lep_med"][:4] for sch in ("EEX3", "CEEX2")
                 }
-        elif r["m_q"] != 0.20 and f in ("u", "d"):
-            mass_sens["mq"].setdefault(f, {})[str(r["m_q"])] = {
-                sel: r["results"]["CEEX2"][sel][:4] for sel in ("S1_had_loose", "S2_lep_med", "S3_tight_bare", "S4_hf_tag")
+        else:
+            field = {"b": "mb", "c": "mc"}.get(f, "mq")
+            target = mass_sens[field]
+            if field == "mq":
+                target = target.setdefault(f, {})
+            target[str(r["m_" + field[1]])] = {
+                sel: r["results"]["CEEX2"][sel][:4] for sel in
+                ("S1_had_loose", "S2_lep_med", "S3_tight_bare", S4)
             }
-        elif r["m_b"] != 4.78 and f == "b":
-            mass_sens["mb"][str(r["m_b"])] = {
-                sel: r["results"]["CEEX2"][sel][:4] for sel in ("S1_had_loose", "S2_lep_med", "S3_tight_bare", "S4_hf_tag")
-            }
-        elif r["m_c"] != 1.50 and f == "c":
-            mass_sens["mc"][str(r["m_c"])] = {
-                sel: r["results"]["CEEX2"][sel][:4] for sel in ("S1_had_loose", "S2_lep_med", "S3_tight_bare", "S4_hf_tag")
-            }
-    # Add baseline mass rows from mc_by_f
-    for f in ("u", "d"):
-        mass_sens["mq"].setdefault(f, {})["0.2"] = {
-            sel: mc_by_f[f]["results"]["CEEX2"][sel][:4] for sel in ("S1_had_loose", "S2_lep_med", "S3_tight_bare", "S4_hf_tag")
-        }
-    mass_sens["mb"]["4.78"] = {
-        sel: mc_by_f["b"]["results"]["CEEX2"][sel][:4] for sel in ("S1_had_loose", "S2_lep_med", "S3_tight_bare", "S4_hf_tag")
-    }
-    mass_sens["mc"]["1.5"] = {
-        sel: mc_by_f["c"]["results"]["CEEX2"][sel][:4] for sel in ("S1_had_loose", "S2_lep_med", "S3_tight_bare", "S4_hf_tag")
-    }
 
-    # Build exact component-by-component modeling uncertainty budget for ALL selections!
+    # Build the stated component prescription for the seven selections.
     # Map each selection to the closest semi-analytic v_cut:
     sel_to_vcut = {
         "S0_incl": "0.99",
@@ -327,7 +390,8 @@ def main():
 
         out = {}
         for k in ("R_b", "R_c", "R_mu", "AFB_b", "AFB_c", "AFB_mu", "P_tau", "AFB_pol_tau"):
-            val, mc_err = obs_c2[k]
+            val = obs_c2[k][0]
+            mc_err = paired["central_batch_se"][sel][k]["se"]
             # (1) ISR multiphoton order + exponentiation scheme spread:
             # Use KLN-exact O(alpha^3 L^3) schemes {KF_FOT2_3, QEDE_FOT2_4, Prag_FOT2_5} that all include
             # the exact -2*zeta2*(alpha/pi)^2*L_e^2 virtual term (YFS_EEX3 in 1D omits F_YFS(beta), sitting +0.7% high!).
@@ -363,7 +427,7 @@ def main():
 
             # (3) Coherent IFI (CEEX vs EEX + missing O(alpha^2 L) / O(alpha alpha_s)):
             # IFI shift itself = |CEEX2 - CEEX2_noIFI| (+ 1*SE conservative guard from paired batches
-            # so a downward statistical fluctuation near 0 never understates u_ifi!).
+            # as a numerical allowance. See also the guard-free asymmetry calculation).
             if paired is not None and sel in paired["diffs"]:
                 difi = paired["diffs"][sel]["CEEX2_minus_noIFI"][k]
                 ifi_mean = difi["mean"]
@@ -406,7 +470,7 @@ def main():
                 u_fs_pair = 0.0
                 u_hq_tag = 0.0
                 u_aas_fsr = 0.0
-            # Note: ISPP3 fails on AFB_mu zero-crossing, so for AFB use 0.5*|ISPP4 - ISPP1| vs |ISPP4 - base| proxy (conservative ~25% of full ISPP4 shift)
+            # Posted cap for asymmetries is 35% of the absolute ISPP4 shift.
             if k.startswith("AFB"):
                 u_isns_sch = min(u_isns_sch, 0.35 * abs(obs_pr["ISPP4_kniehl"][k] - pr_base[k]))
             u_pairs = math.sqrt((u_isns_sch * scale_pair)**2 + (u_isns_had * scale_pair)**2
@@ -414,7 +478,8 @@ def main():
 
             # (5) Effective quark-mass collinear regulator uncertainty:
             # Only applies when a BARE photon cut is applied directly to quarks (unphysical bare R_b, R_c in S2/S3)!
-            # Physical R_mu = Gamma_had / Gamma_mu keeps hadrons inclusive, so u_qmass = 0 for R_mu!
+            # No extra quark-mass term is assigned to R_mu. The actual MC rate
+            # ratio still takes both hadrons and muons from the named selection.
             u_qmass = 0.0
             if k in ("R_b", "R_c") and sel in ("S2_lep_med", "S3_tight_bare"):
                 ln_m = math.log(0.50 / 0.10)  # factor 5 -> ln(m^2) = 2*ln(5)
@@ -458,7 +523,9 @@ def main():
                 "u_tau_decay_qed": u_tau_dec,
                 "total_modeling": tot_mod,
                 "rel_modeling": tot_mod / max(1e-12, abs(val)),
-                "ifi_shift_signed": obs_c2[k][0] - obs_ni[k][0],
+                "source": "mc_main_batches.json",
+                "ifi_shift_signed": ifi_mean,
+                "ifi_shift_pooled": obs_c2[k][0] - obs_ni[k][0],
                 "fsr_shift_signed": obs_c2[k][0] - obs_nf[k][0],
             }
         return out
@@ -466,6 +533,19 @@ def main():
     all_budgets = {sel: component_budget(sel, improved=False, bare_fsr_hofac=0.02) for sel in sel_to_vcut}
     all_budgets_imp = {sel: component_budget(sel, improved=True, bare_fsr_hofac=0.02) for sel in sel_to_vcut}
     all_budgets_ho05 = {sel: component_budget(sel, improved=False, bare_fsr_hofac=0.05) for sel in sel_to_vcut}
+
+    # Reproduce the posted ratios before replacing the asymmetry estimates.
+    audit = analyze(data_dir, all_budgets, paired, mc_conv)
+    with open(os.path.join(data_dir, "ifi_summary.json"), "w") as fp:
+        json.dump(audit, fp, indent=2, allow_nan=False)
+        fp.write("\n")
+    apply_run(all_budgets, audit["nominal"])
+    apply_run(all_budgets_imp, audit["nominal"], improved=True)
+    apply_run(all_budgets_ho05, audit["nominal"], bare=0.05)
+    for sel, rows in all_budgets.items():
+        for f in ("b", "c", "mu"):
+            info = audit["nominal"][f]["selections"][sel]["guarded"]
+            rows["AFB_"+f]["total_mc_se"] = info["mc_se"]
 
     # Realistic channel-specific summary:
     #   R_b, R_c, A_FB^b, A_FB^c -> S4_hf_tag (realistic heavy-flavor thrust+jet+b/c-tag!)
@@ -487,39 +567,30 @@ def main():
     sum_imp = make_realistic(all_budgets_imp)
     sum_ho05 = make_realistic(all_budgets_ho05)
 
-    # Matched reduction ratios: heavy flavor vs leptonic under IDENTICAL selections!
     reduction_ratios = {}
-    for sel in ("S0_incl", "S1_had_loose", "S2_lep_med", "S3_tight_bare", "S3_tight_dress05", "S4_hf_tag"):
-        b = all_budgets[sel]
-        reduction_ratios[sel] = {
-            "Rb_over_Rmu_abs": b["R_b"]["total_modeling"] / max(1e-30, b["R_mu"]["total_modeling"]),
-            "Rb_over_Rmu_rel": b["R_b"]["rel_modeling"] / max(1e-30, b["R_mu"]["rel_modeling"]),
-            "Rc_over_Rmu_abs": b["R_c"]["total_modeling"] / max(1e-30, b["R_mu"]["total_modeling"]),
-            "Rc_over_Rmu_rel": b["R_c"]["rel_modeling"] / max(1e-30, b["R_mu"]["rel_modeling"]),
-            "AFBb_over_AFBmu_abs": b["AFB_b"]["total_modeling"] / max(1e-30, b["AFB_mu"]["total_modeling"]),
-            "AFBc_over_AFBmu_abs": b["AFB_c"]["total_modeling"] / max(1e-30, b["AFB_mu"]["total_modeling"]),
-            "AFBb_over_AFBmu_rel": b["AFB_b"]["rel_modeling"] / max(1e-30, b["AFB_mu"]["rel_modeling"]),
-            "AFBc_over_AFBmu_rel": b["AFB_c"]["rel_modeling"] / max(1e-30, b["AFB_mu"]["rel_modeling"]),
-        }
-    # Realistic cross-selection ratio (S4_hf_tag for quarks vs S2_lep_med / S3_tight_bare for leptons!)
-    reduction_ratios["realistic_S4_vs_S2"] = {
-        "Rb_over_Rmu_abs": sum_curr["R_b"]["total_modeling"] / max(1e-30, sum_curr["R_mu"]["total_modeling"]),
-        "Rb_over_Rmu_rel": sum_curr["R_b"]["rel_modeling"] / max(1e-30, sum_curr["R_mu"]["rel_modeling"]),
-        "Rc_over_Rmu_abs": sum_curr["R_c"]["total_modeling"] / max(1e-30, sum_curr["R_mu"]["total_modeling"]),
-        "Rc_over_Rmu_rel": sum_curr["R_c"]["rel_modeling"] / max(1e-30, sum_curr["R_mu"]["rel_modeling"]),
-        "AFBb_over_AFBmu_abs": sum_curr["AFB_b"]["total_modeling"] / max(1e-30, sum_curr["AFB_mu"]["total_modeling"]),
-        "AFBc_over_AFBmu_abs": sum_curr["AFB_c"]["total_modeling"] / max(1e-30, sum_curr["AFB_mu"]["total_modeling"]),
-    }
-    reduction_ratios["realistic_S4_vs_S3bare"] = {
-        "Rb_over_Rmu_abs": sum_curr["R_b"]["total_modeling"] / max(1e-30, all_budgets["S3_tight_bare"]["R_mu"]["total_modeling"]),
-        "Rb_over_Rmu_rel": sum_curr["R_b"]["rel_modeling"] / max(1e-30, all_budgets["S3_tight_bare"]["R_mu"]["rel_modeling"]),
-        "Rc_over_Rmu_abs": sum_curr["R_c"]["total_modeling"] / max(1e-30, all_budgets["S3_tight_bare"]["R_mu"]["total_modeling"]),
-        "Rc_over_Rmu_rel": sum_curr["R_c"]["rel_modeling"] / max(1e-30, all_budgets["S3_tight_bare"]["R_mu"]["rel_modeling"]),
-        "AFBb_over_AFBmu_abs": sum_curr["AFB_b"]["total_modeling"] / max(1e-30, all_budgets["S3_tight_bare"]["AFB_mu"]["total_modeling"]),
-        "AFBc_over_AFBmu_abs": sum_curr["AFB_c"]["total_modeling"] / max(1e-30, all_budgets["S3_tight_bare"]["AFB_mu"]["total_modeling"]),
-    }
+    for name, (sq, sm) in COMPARISONS.items():
+        rr = reduction_ratios[name] = {}
+        mu = all_budgets[sm]
+        q = all_budgets[sq]
+        for f in ("b", "c"):
+            for root in ("R", "AFB"):
+                key = f"{root}{f}_over_{root}mu"
+                numerator, denominator = q[root + "_" + f], mu[root + "_mu"]
+                rr[key + "_abs"] = numerator["total_modeling"] / denominator["total_modeling"]
+                if root == "R":
+                    rr[key + "_rel"] = numerator["rel_modeling"] / denominator["rel_modeling"]
+                else:
+                    # Absolute A_FB budgets avoid division by a near-zero asymmetry.
+                    check = audit["comparisons"][name][f]["guarded"]
+                    assert math.isclose(rr[key + "_abs"], check["ratio"], rel_tol=1e-11)
+                    rr[key + "_abs_mc_se"] = check["mc_se"]
+                    rr[key + "_abs_mc_p025_p975"] = check["bootstrap_p025_p975"]
+        rr["AFB_bc_mc_corr"] = audit["comparisons"][name]["bc_corr_guarded"]
 
     final = {
+        "interpretation": "Parton-level sensitivity proxies, with the posted 1-SE allowance on |IFI|. Numerical ratio errors are conditional on fixed model choices.",
+        "asymmetry_audit": "ifi_summary.json",
+        "conv_mu": audit["conv_mu"],
         "summary_current_realistic": sum_curr,
         "summary_improved_realistic": sum_imp,
         "summary_sensitivity_ho05": sum_ho05,
@@ -536,9 +607,11 @@ def main():
 
     out_path = os.path.join(data_dir, "final_budget.json")
     with open(out_path, "w") as fp:
-        json.dump(final, fp, indent=2)
+        json.dump(final, fp, indent=2, allow_nan=False)
+        fp.write("\n")
 
     make_plots(fig_dir, mc_by_f, semi, tau_res, ifi_bench, final)
+    plot_review(fig_dir, audit)
 
     print("=== FINAL REALISTIC MODELING UNCERTAINTY SUMMARY ===")
     # Note: distinguish central MC stat error from paired-difference MC SE (correlated events!)
@@ -556,7 +629,7 @@ def main():
     for sname, rr in reduction_ratios.items():
         print(f"  {sname:24s}: Rb/Rmu abs={rr['Rb_over_Rmu_abs']:.2e} rel={rr['Rb_over_Rmu_rel']:.3f} | "
               f"Rc/Rmu abs={rr['Rc_over_Rmu_abs']:.2e} rel={rr['Rc_over_Rmu_rel']:.3f} | "
-              f"AFBb/AFBmu abs={rr['AFBb_over_AFBmu_abs']:.3f} | AFBc/AFBmu abs={rr['AFBc_over_AFBmu_abs']:.3f}")
+              f"AFBb/AFBmu abs={rr['AFBb_over_AFBmu_abs']:.3f} +/- {rr['AFBb_over_AFBmu_abs_mc_se']:.3f} | AFBc/AFBmu abs={rr['AFBc_over_AFBmu_abs']:.3f} +/- {rr['AFBc_over_AFBmu_abs_mc_se']:.3f}")
     print("\n=== SENSITIVITY: bare_fsr_hofac = 0.05 (naive O(alpha->alpha^2)) ===")
     for k in ("R_b", "R_c", "R_mu", "AFB_b", "AFB_c", "AFB_mu"):
         print(f"  {k:8s}: ho02={sum_curr[k]['total_modeling']:.3e} vs ho05={sum_ho05[k]['total_modeling']:.3e}")

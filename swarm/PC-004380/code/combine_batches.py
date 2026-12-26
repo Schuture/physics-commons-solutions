@@ -1,6 +1,6 @@
 """Combine 8 independent MC batches from qed_mc main_batches mode into:
   1. mc_main.json (exact same schema as single-run main mode, combined over all 8 batches)
-  2. paired_diff_stats.json (exact paired-difference means and batch SEs across all 8 independent
+  2. paired_diff_stats.json (paired-difference means and estimated batch SEs across all 8 independent
      batches for key scheme differences, separating correlated modeling deltas from MC stat noise!).
 """
 import json
@@ -56,7 +56,7 @@ def main():
             res_comb[sc] = {}
             for sl in sels:
                 # For sigma: mean over batches; dsig = sqrt(sum dsig_b^2)/B (matches exact N_tot = B*N_b!)
-                # Even better: use exact batch-mean SE cross-checked against analytic dsig!
+                # The legacy columns are single-curve proxies. See central_batch_se below.
                 sigs = np.array([b["results"][sc][sl][0] for b in bs])
                 dsigs = np.array([b["results"][sc][sl][1] for b in bs])
                 afbs = np.array([b["results"][sc][sl][2] for b in bs])
@@ -103,7 +103,7 @@ def main():
     with open(out_main, "w") as fp:
         json.dump(combined, fp, indent=2)
 
-    # Exact paired-difference statistics across the n_b independent batches!
+    # Paired-difference statistics across the n_b independent batches!
     pairs = [
         ("CEEX2_minus_CEEX1", "CEEX2", "CEEX1"),
         ("CEEX2_minus_noIFI", "CEEX2", "CEEX2_noIFI"),
@@ -133,13 +133,13 @@ def main():
             diff_out["diffs"][sl][pname] = {}
             for k in obs_keys:
                 d = np.array(arr_a[k]) - np.array(arr_b[k])
-                # Exact mean and SE of the mean across n_b independent batches!
+                # Sample mean and estimated SE of the mean across n_b independent batches!
                 m = float(d.mean())
                 se = float(d.std(ddof=1) / math.sqrt(n_b))
                 snr = abs(m) / se if se > 0 else 0.0
                 diff_out["diffs"][sl][pname][k] = {"mean": m, "se": se, "snr": snr}
 
-    # Also save exact batch SE for the CEEX2 central values themselves!
+    # Also save empirical batch SE for the CEEX2 central values themselves!
     diff_out["central_batch_se"] = {}
     for sl in sels:
         diff_out["central_batch_se"][sl] = {}
