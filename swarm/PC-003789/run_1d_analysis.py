@@ -2,17 +2,16 @@
 """
 High-resolution 1D periodic analyses for PC-003789:
   1A. Exact analytic non-flat 1D GW conformal metric benchmark & epsilon->0 scaling.
-  1B. Exact conformal-flatness hierarchy on T^3 (4 contrasting scalar-field examples):
+  1B. Conformal-flatness conditions on T^3 (3 contrasting scalar-field examples):
       - Sign-changing S_x with <S_x> != 0: forbidden in const-psi CF-CTTK, solved in CMC-CF.
-      - Strictly one-signed S_x >= 0 (single-valued phi, Pi): forbidden in CMC-CF, solved in non-CMC CF (A_TT = 0, K < 0).
+      - One-signed S_x >= 0 (single-valued phi, Pi): forbidden in CMC-CF, solved in non-CMC CF (A_TT = 0, K < 0).
       - Strictly uniform constant S_x = S_0 > 0 (winding scalar, V=0): forbidden in const-psi & CMC-CF, solved in non-CMC CF (with A_TT != 0, K < 0).
-      - Non-exact S_i (dPi ^ dphi != 0): forbidden for A_ij = 0 CF, solved with A_ij != 0.
   1C. Multiple-solution branch selection & pseudo-arclength continuation:
       - Exact BCG (2509.26470) Morse-index / Sturm zero-mode check.
       - Periodic Einstein-scalar two-branch fold bifurcation WITH non-flat conformal metric,
         TT extrinsic curvature, and nonzero net momentum (tracing weak & strong branches around fold).
-      - Fixed-K non-CF CMC fold as non-flatness amplitude epsilon -> epsilon_c+ at fixed net momentum.
-      - Fixed-psi non-CF CTTK stability/Jacobian lowest-eigenvalue scan.
+      - Fixed-K non-CF CMC Newton convergence as the non-flatness amplitude decreases.
+      - Fixed-psi non-CF CTTK scan of the least real part of the Jacobian spectrum.
 """
 import json
 import os
@@ -20,19 +19,13 @@ import numpy as np
 from scipy.linalg import eigvalsh, eigvals
 from scipy.optimize import brentq
 
+if __package__:
+    from .fold_1d import run_fold_study, spec_ops_1d
+else:
+    from fold_1d import run_fold_study, spec_ops_1d
+
 OUT_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "data")
 os.makedirs(OUT_DIR, exist_ok=True)
-
-
-def spec_ops_1d(N, L=2.0 * np.pi):
-    x = np.linspace(0.0, L, N, endpoint=False)
-    dx = L / N
-    k = 2.0 * np.pi * np.fft.fftfreq(N, d=dx)
-    F = np.fft.fft(np.eye(N), axis=0)
-    Finv = np.fft.ifft(np.eye(N), axis=0)
-    D1 = (Finv @ (1j * k[:, None] * F)).real
-    D2 = (Finv @ (-(k ** 2)[:, None] * F)).real
-    return x, k, D1, D2
 
 
 def upsample_1d(f, N_new):
@@ -103,9 +96,8 @@ def run_test_1a():
     eps = 0.5
     V0 = 0.5
     dphi0 = 0.1
-    Pi0 = -0.1  # S_x = 0.01 constant (winding scalar!)
+    Pi0 = -0.1  # S_x = 0.01 constant (winding scalar)
     K0 = -10.0
-    prev_psi = None
     sols = {}
     for N in [32, 64, 96, 128]:
         x, k, D1, D2 = spec_ops_1d(N)
@@ -124,7 +116,7 @@ def run_test_1a():
             if np.max(np.abs(H)) < 1e-13:
                 break
             J_psi = 8.0 * D2 - np.diag(coeff1 + 5.0 * (psi ** 4) * coeff5 + 7.0 * (psi ** (-8)) * A2)
-            # Full Jacobian including dW/dpsi!
+            # Full Jacobian including dW/dpsi.
             dW_dpsi = np.linalg.solve(op_W, np.diag(48.0 * np.pi * (psi ** 5) * (-Pi0 * dphi0)))
             dA2_dW = (16.0 / 3.0) * Wp[:, None] * D1 + 4.0 * ((fp ** 2) * W)[:, None] * np.eye(N)
             J = J_psi + (psi ** (-7))[:, None] * (dA2_dW @ dW_dpsi)
@@ -182,20 +174,28 @@ def run_test_1a():
     return {"epsilon_scaling": scaling_rows, "coupled_ctt_convergence": conv_rows}
 
 
-# ---------- Test 1B: Exact conformal-flatness hierarchy ----------
+# ---------- Test 1B: Conformal-flatness conditions ----------
+def flat_cmc_balance(psi, D1, K, rho0, dphi, A2):
+    """Terms of (6) divided by the flat box volume, using grid means.
+
+    Evaluate the last term with a first derivative, independently of the
+    second-derivative term used in the pointwise Hamiltonian solve.
+    """
+    lhs = float((2.0/3.0) * K**2 * np.mean(psi**4))
+    terms = {
+        "rho0": float(16*np.pi * np.mean(psi**4 * rho0)),
+        "grad_phi": float(8*np.pi * np.mean(dphi**2)),
+        "shear": float(np.mean(psi**(-8) * A2)),
+        "grad_psi": float(8 * np.mean(((D1 @ psi) / psi)**2)),
+    }
+    rhs = sum(terms.values())
+    return {"lhs": lhs, "rhs_terms": terms, "rhs": rhs, "abs_defect": abs(lhs-rhs)}
+
+
 def run_test_1b():
-    # (1) Sign-changing S_x with <S_x> != 0:
-    # Choose phi(x) = A * sin(x), Pi(x) = -B * (cos(x) - 0.5*cos(2x))?
-    # Better: dphi = A * cos(x), Pi = -B * (cos(x) - 0.4) -> wait: int(Pi*dphi) = -AB * pi!
-    # Want S_x = -Pi*dphi = A*B*cos(x)*(cos(x) - 0.4) = A*B*(cos^2 x - 0.4 cos x)
-    # Wait: that has <S_x> = 0.5*AB > 0, min(S_x) at cos(x)=0.2 -> -0.04*AB < 0, max = 1.4*AB > 0!
-    # Let's use Pi = -B*(cos(x) - 0.8): then <S_x> = 0.5*AB > 0, min = -0.16*AB < 0, max = 1.8*AB!
-    # Or use cos(x) * (cos(x) - 1.2): min = -0.36*AB, max = 2.2*AB, <S_x> = 0.5*AB > 0!
-    # Constant-psi CF-CTTK is IMPOSSIBLE because <S_x> = 0.5*AB != 0!
-    # Check CMC-CF (K = K0 const, non-const psi)!
-    # (1) Sign-changing S_x with <S_x> < 0 strictly:
-    # FORBIDDEN in constant-psi CF-CTTK (<S_x> != 0), yet SOLVED in CMC-CF (K = -16.0 const, A_TT = 0)!
-    # dphi = 0.4*cos(x), Pi = 0.8*cos(x) - b*exp(-dist(x,0)^2/(2*0.35^2)), V0 = 0.5.
+    # (1) Sign-changing S_x with nonzero mean, K=-16, A_TT=0.
+    # Wp denotes A_bar^{xx}=(4/3) W', so |A_bar|^2=(3/2) Wp^2.
+    # Tune b in Pi = 0.8 cos(x) - b exp(-dist(x,0)^2/(2*0.35^2)).
     Kc_ex1 = -16.0
     w_ex1 = 0.35
     V0_ex1 = 0.5
@@ -212,7 +212,6 @@ def run_test_1b():
         psi = np.ones(N)
         for it in range(50):
             rhs = 8.0 * np.pi * (psi ** 6) * Sx
-            Iv = float(np.mean(rhs))
             Wp = invD1 @ rhs
             H = 8.0 * (D2 @ psi) - psi * c1 - (psi ** 5) * c5 + (psi ** (-7)) * (1.5 * Wp ** 2)
             if np.max(np.abs(H)) < 1e-12:
@@ -228,31 +227,39 @@ def run_test_1b():
                     psi = pt
                     break
                 alpha *= 0.5
-        rho = 0.5 * (psi ** (-4)) * dphi ** 2 + 0.5 * Pi ** 2 + V0_ex1
+        # Refresh the longitudinal shear on the returned iterate.
+        rhs = 8.0 * np.pi * (psi ** 6) * Sx
+        Iv = float(np.mean(rhs))
+        Wp = invD1 @ rhs
+        rho0 = 0.5 * Pi ** 2 + V0_ex1
+        rho = 0.5 * (psi ** (-4)) * dphi ** 2 + rho0
         H_phys = -8.0 * (psi ** (-5)) * (D2 @ psi) + (2.0 / 3.0) * Kc_ex1 ** 2 - (psi ** (-12)) * (1.5 * Wp ** 2) - 16.0 * np.pi * rho
         M_phys = (psi ** (-6)) * (D1 @ Wp) - 8.0 * np.pi * Sx
         H_fd = -8.0 * (psi ** (-5)) * fd4_d2_1d(psi) + (2.0 / 3.0) * Kc_ex1 ** 2 - (psi ** (-12)) * (1.5 * Wp ** 2) - 16.0 * np.pi * rho
         M_fd = (psi ** (-6)) * fd4_1d(Wp) - 8.0 * np.pi * Sx
-        return Iv, psi, Wp, Sx, H_phys, M_phys, H_fd, M_fd, it
+        balance = flat_cmc_balance(psi, D1, Kc_ex1, rho0, dphi, 1.5 * Wp**2)
+        return Iv, psi, Wp, Sx, H_phys, M_phys, H_fd, M_fd, it, balance
 
     b_star_ex1 = brentq(lambda b: solve_ex1_b(b, 96)[0], 2.0, 2.8, xtol=1e-13)
     ex1_rows = []
     for N in [32, 64, 96, 128, 192]:
-        Iv, psi, Wp, Sx, H_sp, M_sp, H_fd, M_fd, it = solve_ex1_b(b_star_ex1, N)
+        Iv, psi, Wp, Sx, H_sp, M_sp, H_fd, M_fd, it, balance = solve_ex1_b(b_star_ex1, N)
         ex1_rows.append({
             "N": N, "iters": it + 1, "b_star": float(b_star_ex1), "K_const": Kc_ex1,
             "S_min": float(Sx.min()), "S_max": float(Sx.max()), "S_mean": float(np.mean(Sx)),
             "weighted_S_mean": float(Iv / (8.0 * np.pi)),
+            "flat_cmc_balance": balance,
             "psi_min": float(psi.min()), "psi_max": float(psi.max()),
             "H_spec_max": float(np.max(np.abs(H_sp))), "M_spec_max": float(np.max(np.abs(M_sp))),
             "H_fd4_max": float(np.max(np.abs(H_fd))), "M_fd4_max": float(np.max(np.abs(M_fd))),
             "tail_psi": tail_amp(psi), "tail_Wp": tail_amp(Wp),
         })
+        if N == 96:
+            ex1_rows[-1]["fields"] = {"psi": psi.tolist(), "B": Wp.tolist()}
 
-    # (2) Strictly one-signed S_x = A*B*cos^2(x) >= 0 (single-valued phi = A sin x, Pi = -B cos x):
-    # Forbidden in CMC-CF! Solved in non-CMC CF with A_TT = 0, K < 0 everywhere!
-    # Pick asymmetric psi(x) = 1 - 0.2*sin(x) - 0.08*sin(2*x) - 0.03*cos(3*x) so I_K < 0 at B = 0!
-    A2_p, B2_target, V0_2 = 0.5, 0.01, 1.0
+    # (2) One-signed S_x = A*B*cos^2(x) >= 0 (single-valued phi = A sin x, Pi = -B cos x):
+    # Use non-constant K with A_TT=0 and a prescribed asymmetric psi.
+    A2_p, V0_2 = 0.5, 1.0
     def solve_ex2_for_B(B_val, N, Wp_init=None):
         x, k, D1, D2 = spec_ops_1d(N)
         psi = 1.0 - 0.2 * np.sin(x) - 0.08 * np.sin(2.0 * x) - 0.03 * np.cos(3.0 * x)
@@ -275,7 +282,7 @@ def run_test_1b():
                 break
         return c, psi, K, Wp, S_x, rho, diff, it
 
-    # Find exact B* where c(B) = 0!
+    # Find B* from the mean condition at N=128.
     B_star = brentq(lambda bv: solve_ex2_for_B(bv, 128)[0], 0.001, 0.05, xtol=1e-14)
     ex2_rows = []
     for N in [32, 64, 96, 128, 192]:
@@ -297,7 +304,7 @@ def run_test_1b():
         })
 
     # (3) Strictly uniform CONSTANT S_x = S_0 = 0.04 (winding scalar dphi=0.2, Pi=-0.2, V=0),
-    # gamma_bar = delta_ij, A_TT = Lam * sqrt(1 + 0.5 cos x) * diag(0, 1, -1), K < 0 everywhere!
+    # gamma_bar = delta_ij, A_TT = Lam * sqrt(1 + 0.5 cos x) * diag(0, 1, -1), K < 0 everywhere.
     a3 = -0.1
     dphi3, Pi3, V0_3 = 0.2, -0.2, 0.0
     S0_3 = -Pi3 * dphi3
@@ -326,7 +333,13 @@ def run_test_1b():
         for it in range(50):
             r, J = rj(z)
             if np.max(np.abs(r)) < 1e-12: break
-            dz = -np.linalg.solve(J, r)
+            if not np.any(z[1:]):
+                # At B=0 the K variation with B vanishes. On even grids
+                # D1 and the mean constraint both kill the Nyquist mode.
+                # Use a minimum-norm first step for this singular system.
+                dz = np.linalg.lstsq(J, -r, rcond=None)[0]
+            else:
+                dz = -np.linalg.solve(J, r)
             alpha = 1.0; rn = np.linalg.norm(r)
             while alpha > 1e-6:
                 zt = z + alpha * dz
@@ -334,6 +347,8 @@ def run_test_1b():
                 if rt is not None and (np.linalg.norm(rt) < rn or np.max(np.abs(rt)) < 1e-12):
                     z = zt; break
                 alpha *= 0.5
+            else:
+                break  # No improvement. Report the actual residual below.
         Lam = float(z[0]); Wp = z[1:]
         A2 = 1.5 * Wp ** 2 + (Lam ** 2) * f2
         K = -np.sqrt(12.0 * (psi ** (-5)) * psi_xx + 1.5 * (psi ** (-12)) * A2 + 24.0 * np.pi * rho)
@@ -346,12 +361,13 @@ def run_test_1b():
 
     ex3_rows = []
     Lam_cur, Wp_cur = 15.0, None
-    prev_N3 = None
     for N in [32, 64, 96, 128, 192]:
         Wp0 = None if Wp_cur is None else upsample_1d(Wp_cur, N)
         Lam_cur, Wp_cur, K, H_sp, M_sp, H_fd, M_fd, it = newton_ex3(N, Lam_cur, Wp0)
+        ok = bool(max(np.max(np.abs(H_sp)), np.max(np.abs(M_sp))) < 1e-10)
         ex3_rows.append({
-            "N": N, "iters": it + 1, "Lambda_star": Lam_cur, "S0": S0_3,
+            "N": N, "iters": it + 1, "converged": ok,
+            "Lambda_star": Lam_cur if ok else None, "Lambda_trial": Lam_cur, "S0": S0_3,
             "K_min": float(K.min()), "K_max": float(K.max()), "K_all_negative": bool(np.all(K < 0)),
             "H_spec_max": float(np.max(np.abs(H_sp))), "M_spec_max": float(np.max(np.abs(M_sp))),
             "H_fd4_max": float(np.max(np.abs(H_fd))), "M_fd4_max": float(np.max(np.abs(M_fd))),
@@ -372,7 +388,6 @@ def run_test_1c():
     for alpha in [0.5, 1.0, 1.5, 2.0, float(np.sqrt(5.0)), 2.5, 5.0, 10.0]:
         r_od = 1.0
         f_a = alpha ** 5 / (1.0 + alpha ** 2) ** 3
-        C2 = r_od / f_a
         dr = r_od / 4000.0
         v, vp = 0.0, 1.0
         for i in range(4000):
@@ -396,164 +411,11 @@ def run_test_1c():
             "branch": "critical" if abs(v0p_exact) < 1e-12 else ("weak_morse0" if v0p_exact > 0 else "strong_morse1"),
         })
 
-    # (2) Pseudo-arclength continuation of a periodic non-CF Einstein-scalar CMC system!
-    # Conformal metric: gamma_bar = diag(1, exp(eps sin x), exp(-eps sin x)), eps = 0.4
-    # A_TT = 0.2 * cos(x) * diag(0, 1, -1) -> wait, check D_bar_j A_TT^{ij} for gamma_bar = diag(1, e^f, e^-f)!
-    # A_TT = diag(0, c*e^{-f}, -c*e^f): Gamma^x_{yy} A^{yy} + Gamma^x_{zz} A^{zz} = (-0.5 f' e^f)(c e^-f) + (0.5 f' e^-f)(-c e^f) = -c f' != 0!
-    # Instead, A_TT^{yz} = A_TT^{zy} = c (constant!) -> check: Gamma^x_{yz} = 0, div = 0, tr = 0, A_TT^2 = 2 c^2!
-    # Even better: A_TT^{xy} = A_TT^{yx} = c * e^{-f/2} -> check div_y = d_x(A^{yx}) + Gamma^y_{yx} A^{xy} + Gamma^y_{xy} A^{yy} = d_x(A^{xy}) + f' A^{xy} = 0 iff A^{xy} = c * e^{-f}!
-    # Wait: simple exact TT tensor for diag(1, e^f, e^-f): A_TT^{yz} = A_TT^{zy} = c! Check: tr = g_{yz} A^{yz} = 0, |A_TT|^2 = 2 c^2, div = 0 identically!
-    # Scalar field: dphi = 0.1 * sin(x), Pi(x) = Pi_0 + sqrt(2*lam)*exp(-(x-pi)^2 / (2*sigma^2)) (periodic Gaussian bump!)
-    # Fixed K = K0 = -10.0, V0 = 0.2, Pi_0 = 0.1 (so S_x = -Pi*dphi != 0 AND has nonzero net momentum!)
-    def continue_fold(N, eps=0.4, c_tt=0.15, K0=-6.0, V0=0.2, Pi0=0.1, sigma=0.55, ds=0.15, n_steps=95):
-        x, k, D1, D2 = spec_ops_1d(N)
-        fp = eps * np.cos(x)
-        R_bar = -0.5 * fp ** 2
-        dphi = 0.15 * np.cos(x)
-        # Periodicized Gaussian overdensity profile g(x) >= 0
-        dist = np.minimum(np.abs(x - np.pi), 2.0 * np.pi - np.abs(x - np.pi))
-        g_prof = np.exp(-0.5 * (dist / sigma) ** 2)
-        op_W = (4.0 / 3.0) * D2 - np.diag(fp ** 2)
-        ATT2 = 2.0 * c_tt ** 2  # A_TT^{yz} = A_TT^{zy} = c_tt (exact TT on diag(1, e^f, e^-f)!)
+    # (2) Trace the periodic branch, then refine its Schur zero.
+    fold_study = run_fold_study()
 
-        def system(psi, lam):
-            # Parameterize rho_0(x) = 0.5*Pi0^2 + V0 + lam * g_prof(x)
-            # With Pi(x) = -sqrt(2*(0.5*Pi0^2 + lam * g_prof(x))) so Pi^2/2 = 0.5*Pi0^2 + lam*g_prof(x) >= 0 for lam >= 0!
-            # (Equivalently, a real scalar field with exact prescribed Pi(x; lam) and phi(x)!)
-            Pi = -np.sqrt(np.maximum(Pi0 ** 2 + 2.0 * lam * g_prof, 0.0))
-            S_x = -Pi * dphi
-            W = np.linalg.solve(op_W, 8.0 * np.pi * (psi ** 6) * S_x)
-            Wp = D1 @ W
-            A2 = (8.0 / 3.0) * Wp ** 2 + 2.0 * (fp ** 2) * W ** 2 + ATT2
-            coeff1 = R_bar - 8.0 * np.pi * dphi ** 2
-            coeff5 = (2.0 / 3.0) * K0 ** 2 - 16.0 * np.pi * (0.5 * Pi ** 2 + V0)
-            H = 8.0 * (D2 @ psi) - psi * coeff1 - (psi ** 5) * coeff5 + (psi ** (-7)) * A2
-            return H, W, Wp, A2, coeff1, coeff5, Pi, S_x
-
-        def full_jac_psi(psi, lam):
-            H, W, Wp, A2, coeff1, coeff5, Pi, S_x = system(psi, lam)
-            J_psi = 8.0 * D2 - np.diag(coeff1 + 5.0 * (psi ** 4) * coeff5 + 7.0 * (psi ** (-8)) * A2)
-            # Self-adjoint fixed-W Lichnerowicz Hessian L_* = -J_psi!
-            L_star = -J_psi
-            # Coupled Schur complement S_* = -J_coupled
-            dW_dpsi = np.linalg.solve(op_W, np.diag(48.0 * np.pi * (psi ** 5) * S_x))
-            dA2_dW = (16.0 / 3.0) * Wp[:, None] * D1 + 4.0 * ((fp ** 2) * W)[:, None] * np.eye(N)
-            J_coupled = J_psi + (psi ** (-7))[:, None] * (dA2_dW @ dW_dpsi)
-            # dH/dlam via finite difference (exact, clean)
-            hl = 1e-7
-            Hp = system(psi, lam + hl)[0]
-            Hm = system(psi, max(lam - hl, 0.0))[0]
-            dH_dlam = (Hp - Hm) / (lam + hl - max(lam - hl, 0.0))
-            return H, J_coupled, dH_dlam, L_star, W, A2, Pi, S_x
-
-        def energy(psi, lam, A2, Pi):
-            coeff1 = R_bar - 8.0 * np.pi * dphi ** 2
-            coeff5 = (2.0 / 3.0) * K0 ** 2 - 16.0 * np.pi * (0.5 * Pi ** 2 + V0)
-            return float(np.mean(4.0 * (D1 @ psi) ** 2 + 0.5 * coeff1 * psi ** 2 + (coeff5 / 6.0) * psi ** 6 + (A2 / 6.0) * psi ** (-6)))
-
-        # Start at lam = 0.05 (weak-field branch) with damped Newton
-        lam = 0.05
-        psi = np.ones(N)
-        for _ in range(30):
-            H, Jc, _, _, _, _, _, _ = full_jac_psi(psi, lam)
-            if np.max(np.abs(H)) < 1e-12: break
-            psi = psi - np.linalg.solve(Jc, H)
-        # Compute initial tangent (dpsi, dlam) with dlam > 0
-        H, Jc, dHl, Ls, W, A2, Pi, S_x = full_jac_psi(psi, lam)
-        t_psi = -np.linalg.solve(Jc, dHl)
-        t_lam = 1.0
-        tnorm = np.sqrt(np.mean(t_psi ** 2) + t_lam ** 2)
-        t_psi /= tnorm; t_lam /= tnorm
-
-        branch_pts = []
-        for step in range(n_steps):
-            # Record current point
-            H, Jc, dHl, Ls, W, A2, Pi, S_x = full_jac_psi(psi, lam)
-            evals_L = eigvalsh(Ls)  # symmetric!
-            evals_S = np.sort(eigvals(-Jc).real)
-            mu1_L = float(evals_L[0]); mu2_L = float(evals_L[1])
-            mu1_S = float(evals_S[0])
-            vol = float(np.mean(psi ** 6))
-            E_val = energy(psi, lam, A2, Pi)
-            branch_pts.append({
-                "step": step, "lam": float(lam),
-                "psi_max": float(psi.max()), "psi_min": float(psi.min()),
-                "vol_ratio": vol, "E_LY": E_val,
-                "mu1_L": mu1_L, "mu2_L": mu2_L, "mu1_S": mu1_S,
-                "P_net": float(np.mean(S_x)), "W_mean": float(np.mean(W)),
-                "H_max": float(np.max(np.abs(H))),
-            })
-            # Predictor
-            psi_p = psi + ds * t_psi
-            lam_p = lam + ds * t_lam
-            # Corrector
-            psi_c, lam_c = psi_p.copy(), lam_p
-            ok = False
-            for _ in range(15):
-                if lam_c < 0.0:
-                    lam_c = 0.0
-                H, Jc, dHl, _, _, _, _, _ = full_jac_psi(psi_c, lam_c)
-                arc = float(np.mean((psi_c - psi_p) * t_psi) + (lam_c - lam_p) * t_lam)
-                r = np.concatenate([H, [arc]])
-                if np.max(np.abs(r)) < 1e-11:
-                    ok = True
-                    break
-                Jaug = np.zeros((N + 1, N + 1))
-                Jaug[:N, :N] = Jc
-                Jaug[:N, N] = dHl
-                Jaug[N, :N] = t_psi / N
-                Jaug[N, N] = t_lam
-                dz = -np.linalg.solve(Jaug, r)
-                psi_c += dz[:N]; lam_c += float(dz[N])
-            if not ok or lam_c < 0.01 or psi_c.max() > 8.0 or psi_c.min() < 0.1:
-                break
-            # Update tangent preserving orientation
-            _, Jc_n, dHl_n, _, _, _, _, _ = full_jac_psi(psi_c, lam_c)
-            Jaug = np.zeros((N + 1, N + 1))
-            Jaug[:N, :N] = Jc_n
-            Jaug[:N, N] = dHl_n
-            Jaug[N, :N] = t_psi / N
-            Jaug[N, N] = t_lam
-            rhs_t = np.zeros(N + 1); rhs_t[N] = 1.0
-            nt = np.linalg.solve(Jaug, rhs_t)
-            t_psi_n, t_lam_n = nt[:N], float(nt[N])
-            tnorm = np.sqrt(np.mean(t_psi_n ** 2) + t_lam_n ** 2)
-            t_psi, t_lam = t_psi_n / tnorm, t_lam_n / tnorm
-            psi, lam = psi_c, lam_c
-
-        # Find fold = max lam
-        idx_fold = int(np.argmax([p["lam"] for p in branch_pts]))
-        return branch_pts, branch_pts[idx_fold], idx_fold
-
-    fold_conv = []
-    full_curve = None
-    for N in [32, 64, 96, 128]:
-        pts, fold_pt, idx_f = continue_fold(N, ds=0.02, n_steps=450)
-        fold_conv.append({
-            "N": N, "n_points": len(pts), "idx_fold": idx_f,
-            "lam_crit": fold_pt["lam"], "psi_max_at_fold": fold_pt["psi_max"],
-            "mu1_L_at_fold": fold_pt["mu1_L"], "mu1_S_at_fold": fold_pt["mu1_S"],
-            "min_lam_after_fold": float(min(p["lam"] for p in pts[idx_f:])),
-            "max_psi_after_fold": float(max(p["psi_max"] for p in pts[idx_f:])),
-        })
-        if N == 128:
-            full_curve = pts
-
-    # Also test a zero-momentum (S_x = 0) periodic non-CF fold where L_* ITSELF flips sign (+ -> 0 -> -)!
-    pts_s0, fold_s0, idx_s0 = continue_fold(64, eps=0.4, c_tt=0.15, K0=-6.0, V0=0.2, Pi0=0.0, sigma=0.55, ds=0.02, n_steps=350)
-    # Wait: in continue_fold with Pi0=0, dphi is still 0.15*cos(x) so S_x != 0; record pure-S0 check separately below!
-
-    # Extract matched pair (weak vs strong) at lam_pair = 0.7 * lam_crit from N=128 curve!
-    lam_c = fold_conv[-1]["lam_crit"]
-    idx_f = fold_conv[-1]["idx_fold"]
-    weak_pts = full_curve[:idx_f]
-    strong_pts = full_curve[idx_f:]
-    lam_pair = round(0.7 * lam_c, 2)
-    pw = min(weak_pts, key=lambda p: abs(p["lam"] - lam_pair))
-    ps = min(strong_pts, key=lambda p: abs(p["lam"] - lam_pair))
-
-    # (3) Approach to conformal flatness fold in fixed-K CMC: eps -> eps_c+ at fixed S_0 = 0.01, K0 = -10.0!
-    eps_fold_rows = []
+    # (3) Approach to conformal flatness in fixed-K CMC at S_0=0.01.
+    eps_scan_rows = []
     N = 64
     x, k, D1, D2 = spec_ops_1d(N)
     S0 = 0.01; K0 = -10.0; V0 = 0.2; dphi0 = 0.1; Pi0 = -0.1
@@ -596,15 +458,15 @@ def run_test_1c():
             dW_dpsi = np.linalg.solve(op_W, np.diag(48.0 * np.pi * (psi ** 5) * S0))
             dA2_dW = (16.0 / 3.0) * Wp[:, None] * D1 + 4.0 * ((fp ** 2) * W)[:, None] * np.eye(N)
             Jc = J_psi + (psi ** (-7))[:, None] * (dA2_dW @ dW_dpsi)
-            eps_fold_rows.append({
+            eps_scan_rows.append({
                 "eps": eps, "converged": True, "psi_min": float(psi.min()), "psi_max": float(psi.max()),
                 "W_mean": float(np.mean(W)), "A_rms": A_rms,
                 "mu1_L": float(eigvalsh(-J_psi)[0]), "mu1_S": float(np.min(eigvals(-Jc).real)),
             })
         else:
-            eps_fold_rows.append({"eps": eps, "converged": False})
+            eps_scan_rows.append({"eps": eps, "converged": False})
 
-    # (4) Fixed-psi non-CF CTTK Jacobian eigenvalue check across S0 = 0..0.5!
+    # (4) Fixed-psi non-CF CTTK Jacobian check at six S0 values.
     cttk_spec_rows = []
     N = 64
     x, k, D1, D2 = spec_ops_1d(N)
@@ -632,6 +494,7 @@ def run_test_1c():
         dA2_dW = (16.0 / 3.0) * Wp[:, None] * D1 + 4.0 * ((fp ** 2) * W)[:, None] * np.eye(N)
         dK_dW = 0.75 * dA2_dW / K[:, None]
         JM = op_W - (2.0 / 3.0) * (D1 @ dK_dW)
+        M = (op_W @ W) - (2.0 / 3.0) * (D1 @ K) - 8.0 * np.pi * S0
         ev = eigvals(-JM).real
         cttk_spec_rows.append({
             "S0": S0, "iters": it + 1, "M_max": float(np.max(np.abs(M))),
@@ -642,10 +505,8 @@ def run_test_1c():
 
     return {
         "bcg_morse_check": bcg_rows,
-        "periodic_noncf_fold_convergence": fold_conv,
-        "matched_pair_example": {"lam_pair": lam_pair, "weak": pw, "strong": ps},
-        "periodic_noncf_fold_curve_sample": full_curve[::4],
-        "eps_to_zero_cmc_fold": eps_fold_rows,
+        **fold_study,
+        "eps_to_zero_cmc_scan": eps_scan_rows,
         "cttk_jacobian_spectrum": cttk_spec_rows,
     }
 
@@ -660,7 +521,8 @@ def main():
     out = {"test_1a": r1a, "test_1b": r1b, "test_1c": r1c}
     out_path = os.path.join(OUT_DIR, "results_1d.json")
     with open(out_path, "w") as f:
-        json.dump(out, f, indent=2)
+        json.dump(out, f, indent=2, allow_nan=False)
+        f.write("\n")
     print("\n=== 1A: epsilon scaling ===")
     for row in r1a["epsilon_scaling"]:
         print(f"  eps={row['eps']:.2f}: W_ratio={row['W_ratio_to_asym']:.6f}, A_ratio={row['A_ratio_to_asym']:.6f}, res={row['ode_res']:.1e}")
@@ -670,20 +532,29 @@ def main():
     print("\n=== 1B: ex1 (sign-changing S_x, CMC-CF) ===")
     for row in r1b["ex1_sign_changing_cmc_cf"]:
         print(f"  N={row['N']:3d}: K={row['K_const']:.6f} S_mean={row['S_mean']:.4f} <psi^6 S>={row['weighted_S_mean']:.2e} H={row['H_spec_max']:.2e} M={row['M_spec_max']:.2e} tail=({row['tail_psi']:.1e},{row['tail_Wp']:.1e})")
+        print("    Eq. (6), grid means:", row["flat_cmc_balance"])
     print("\n=== 1B: ex2 (one-signed S_x >= 0, non-CMC CF, A_TT=0) ===")
     for row in r1b["ex2_one_signed_noncmc_cf_no_att"]:
         print(f"  N={row['N']:3d}: B*={row['B_star']:.10f} K=[{row['K_min']:.3f},{row['K_max']:.3f}] H_sp={row['H_spec_max']:.2e} M_sp={row['M_spec_max']:.2e} H_fd4={row['H_fd4_max']:.2e} tail=({row['tail_K']:.1e},{row['tail_Wp']:.1e})")
     print("\n=== 1B: ex3 (constant S_x = 0.04, non-CMC CF, A_TT != 0) ===")
     for row in r1b["ex3_constant_S_noncmc_cf_with_att"]:
-        print(f"  N={row['N']:3d}: Lam*={row['Lambda_star']:.10f} K=[{row['K_min']:.3f},{row['K_max']:.3f}] H_sp={row['H_spec_max']:.2e} M_sp={row['M_spec_max']:.2e} H_fd4={row['H_fd4_max']:.2e} tail=({row['tail_K']:.1e},{row['tail_Wp']:.1e})")
+        print(f"  N={row['N']:3d}: converged={row['converged']} Lam={row['Lambda_trial']:.10f} K=[{row['K_min']:.3f},{row['K_max']:.3f}] H_sp={row['H_spec_max']:.2e} M_sp={row['M_spec_max']:.2e} H_fd4={row['H_fd4_max']:.2e} tail=({row['tail_K']:.1e},{row['tail_Wp']:.1e})")
     print("\n=== 1C: fold convergence ===")
     for row in r1c["periodic_noncf_fold_convergence"]:
-        print(f"  N={row['N']:3d}: pts={row['n_points']:3d} lam_c={row['lam_crit']:.8f} psi_f={row['psi_max_at_fold']:.5f} mu1_L={row['mu1_L_at_fold']:+.2e} mu1_S={row['mu1_S_at_fold']:+.2e} max_psi_strong={row['max_psi_after_fold']:.3f}")
+        print(f"  N={row['N']:3d}: lam_c={row['lam_crit']:.12f} "
+              f"psi_max={row['psi_max_at_fold']:.9f} mu1_L={row['mu1_L_at_fold']:+.7f} "
+              f"mu1_S={row['mu1_S_at_fold']:+.2e} "
+              f"H={row['H_max_at_fold']:.2e} M={row['M_max_at_fold']:.2e}")
+    print("  Step study at N=128")
+    for row in r1c["periodic_noncf_fold_step_check"]:
+        print(f"  ds={row['ds']:.4f}: sampled max={row['sampled_max']['lam']:.12f} "
+              f"gap={row['lam_crit_minus_sample']:.3e} "
+              f"refined={row['lam_crit']:.12f}")
     mp = r1c["matched_pair_example"]
     print(f"  matched pair at lam={mp['lam_pair']}: weak(psi_max={mp['weak']['psi_max']:.4f}, vol={mp['weak']['vol_ratio']:.4f}, E={mp['weak']['E_LY']:.4f}, mu1_L={mp['weak']['mu1_L']:+.4f}, mu1_S={mp['weak']['mu1_S']:+.4f})")
     print(f"                                   strong(psi_max={mp['strong']['psi_max']:.4f}, vol={mp['strong']['vol_ratio']:.4f}, E={mp['strong']['E_LY']:.4f}, mu1_L={mp['strong']['mu1_L']:+.4f}, mu1_S={mp['strong']['mu1_S']:+.4f})")
-    print("\n=== 1C: eps -> 0 CMC fold ===")
-    for row in r1c["eps_to_zero_cmc_fold"]:
+    print("\n=== 1C: eps -> 0 CMC Newton scan ===")
+    for row in r1c["eps_to_zero_cmc_scan"]:
         print(" ", row)
     print("\n=== 1C: CTTK Jacobian spectrum ===")
     for row in r1c["cttk_jacobian_spectrum"]:

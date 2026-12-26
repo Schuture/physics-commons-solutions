@@ -10,12 +10,11 @@ equations on T^3 = [0, L)^3 with:
 Supports BOTH:
   - non-CF CTT  (fix K, solve for (psi, W^i) via matrix-free Newton-GMRES),
   - non-CF CTTK (fix psi, solve for (K, W^i) with K = s * sqrt(...) eliminated algebraically),
-plus exact covariant York TT projection and independent physical ADM residual + Weyl diagnostics.
+plus covariant York TT projection and independent physical ADM residual + Weyl diagnostics.
 
 Units: G = c = 1 (kappa = 8*pi), signature (-,+,+,+), K_ij = -(1/2) L_n gamma_ij.
 """
 import numpy as np
-from scipy.linalg import expm
 from scipy.sparse.linalg import LinearOperator, gmres
 
 
@@ -67,7 +66,7 @@ def build_metric_geometry(grid: SpectralTorus3D, g: np.ndarray):
       ginv, detg, sqrtg, Gamma[k,i,j], Ric[i,j], R.
     """
     N = grid.N
-    # Vectorized 3x3 inverse and determinant via explicit adjugate
+    # Batched 3x3 determinants and inverses
     gm = np.moveaxis(g, (0, 1), (-2, -1))  # (N,N,N,3,3)
     detg = np.linalg.det(gm)
     if np.any(detg <= 0.0):
@@ -135,7 +134,7 @@ def metric_from_traceless_log(grid: SpectralTorus3D, H: np.ndarray):
     gm = np.empty_like(Hm)
     flat_H = Hm.reshape(-1, 3, 3)
     flat_g = gm.reshape(-1, 3, 3)
-    # Eigendecomposition for symmetric matrix exp (much faster and exact)
+    # Eigendecomposition for the symmetric matrix exponential
     vals, vecs = np.linalg.eigh(flat_H)
     evals = np.exp(vals)
     flat_g[:] = np.einsum("...ik,...k,...jk->...ij", vecs, evals, vecs)
@@ -187,9 +186,9 @@ def solve_vector_laplacian(grid: SpectralTorus3D, geom: dict, rhs: np.ndarray,
                            tol=1e-12, reg=0.0, maxiter=400):
     """
     Solve (Delta_L W - reg * W)^i = rhs^i using GMRES preconditioned by flat Delta_L^{-1}.
-    When reg = 0 and CKV = {0}, solves the exact invertible system!
-    For flat or symmetric metrics with CKVs, set reg=0 and project rhs orthogonal to constants
-    (or pass a tiny regularization only if testing singular fallback).
+    When reg = 0 and CKV = {0}, solves the unregularized system.
+    For a flat metric, project out the translation modes. Other metrics with CKVs
+    require a corresponding compatibility check and a choice of kernel gauge.
     """
     N = grid.N
     size = 3 * N ** 3
@@ -283,7 +282,7 @@ def compute_physical_constraints_spectral(grid: SpectralTorus3D, geom_bar: dict,
     """
     Reconstruct physical (gamma_ij, K_ij, rho, S_i) and evaluate ADM constraints
     H = R + K^2 - K_ij K^ij - 16*pi*rho and M^i = D_j (K^{ij} - gamma^{ij} K) - 8*pi*S^i
-    directly on the physical 3-metric gamma_ij = psi^4 gamma_bar_ij!
+    directly on the physical 3-metric gamma_ij = psi^4 gamma_bar_ij.
     """
     gamma = (psi ** 4)[None, None] * geom_bar["g"]
     gphys = build_metric_geometry(grid, gamma)
@@ -343,7 +342,7 @@ def compute_constraints_fd4(L: float, gamma: np.ndarray, K_dn: np.ndarray,
                             dphi: np.ndarray, Pi: np.ndarray, V_phi: np.ndarray):
     """
     Completely independent 4th-order centered finite-difference evaluator of the
-    physical ADM Hamiltonian and momentum constraints (NO FFTs used anywhere!).
+    physical ADM Hamiltonian and momentum constraints (no FFTs).
     """
     N = gamma.shape[-1]
     dx = L / N
@@ -409,7 +408,7 @@ def compute_constraints_fd4(L: float, gamma: np.ndarray, K_dn: np.ndarray,
 def compute_weyl_invariants(grid: SpectralTorus3D, phys: dict, dphi: np.ndarray):
     """
     Compute electric E_ij and magnetic B_ij parts of the 4D Weyl tensor on the Cauchy slice:
-      E_{ij} = (R_{ij} + K K_{ij} - K_{ik} K^k{}_j - 8*pi S_{ij})^TF  (for vacuum/scalar: T_ij^TF = (d_i phi d_j phi)^TF!)
+      E_{ij} = (R_{ij} + K K_{ij} - K_{ik} K^k{}_j - 4*pi S_{ij})^TF  (for vacuum/scalar: T_ij^TF = (d_i phi d_j phi)^TF)
       B_{ij} = eps_i{}^{kl} D_k K_{jl} (symmetrized, using eps_{ijk} = sqrt(gamma) [ijk]).
       C = C_{abcd} C^{abcd} = 8 (E_{ij} E^{ij} - B_{ij} B^{ij})
       P = C_{abcd} *C^{abcd} = 16 E_{ij} B^{ij}  (up to orientation sign).
@@ -688,7 +687,7 @@ def solve_noncf_cttk(grid: SpectralTorus3D, geom_bar: dict, A_TT_up: np.ndarray,
 
 def upsample_3d(f: np.ndarray, N_new: int):
     """Fourier zero-padding upsample of a real 3D periodic array (..., N, N, N) -> (..., N_new, N_new, N_new).
-    Works cleanly for both odd and even N_old (odd N recommended to avoid Nyquist splitting)."""
+    For even N_old this omits the Nyquist planes. All refinements in 3D-B and 3D-C use odd N_old."""
     N_old = f.shape[-1]
     if N_new == N_old:
         return f.copy()

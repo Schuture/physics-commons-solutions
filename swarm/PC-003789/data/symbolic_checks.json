@@ -6,6 +6,10 @@
     "div_LW_y": "0",
     "div_LW_z": "0",
     "LW_sq": "2*W(x)**2*Derivative(f(x), x)**2 + 8*Derivative(W(x), x)**2/3",
+    "fold_TT_trace_and_divergence_zero": true,
+    "fold_total_A_sq": "2*c**2 + 2*W(x)**2*Derivative(f(x), x)**2 + 8*Derivative(W(x), x)**2/3",
+    "cotton_yyx": "(Derivative(f(x), x)**3 - 2*Derivative(f(x), (x, 3)))*exp(f(x))/4",
+    "fold_cotton_yyx_at_x0": "27/125",
     "passed": true
   },
   "tt_and_ift_symbol_3d": {
@@ -27,6 +31,12 @@
     "dE_dpsi_matches_minus_H": true,
     "q_raw": "7*A2/psi**8 + c1 + 5*c5*psi**4",
     "q_onshell": "12*A2/psi**8 - 4*c1 + 40*lap/psi",
+    "passed": true
+  },
+  "flat_cmc_balance": {
+    "divergence_identity_error": "0",
+    "H_over_psi_minus_rhs_plus_lhs_minus_divergence": "0",
+    "periodic_divergence_term": "8 div(grad psi / psi)",
     "passed": true
   }
 }

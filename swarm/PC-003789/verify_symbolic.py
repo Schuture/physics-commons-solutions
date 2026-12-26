@@ -77,6 +77,33 @@ def verify_1d_gw_metric():
     LW_sq_expected = sp.Rational(8, 3) * sp.diff(W, x) ** 2 + 2 * sp.diff(f, x) ** 2 * W ** 2
     assert sp.simplify(LW_sq - LW_sq_expected) == 0
 
+    # The fold adds a constant yz component in contravariant indices.
+    c = sp.Symbol("c", real=True)
+    tt = sp.Matrix([[0, 0, 0], [0, 0, c], [0, c, 0]])
+    assert (g * tt).trace() == 0
+    for i in range(3):
+        divergence = sum(sp.diff(tt[i, j], coords[j]) for j in range(3))
+        divergence += sum(Gamma[i][j][k]*tt[k, j] + Gamma[j][j][k]*tt[i, k]
+                          for j in range(3) for k in range(3))
+        assert sp.simplify(divergence) == 0
+    total = tt + sp.Matrix(LW)
+    A2 = sp.simplify((g * total * g * total).trace())
+    assert sp.simplify(A2 - LW_sq_expected - 2*c**2) == 0
+
+    # Non-flatness alone does not imply non-conformal flatness. Check
+    # C_yyx = D_x Q_yy - D_y Q_yx, Q = Ric - R g/4, in this example.
+    Q = Ric - R*g/4
+
+    def DQ(k, i, j):
+        return sp.diff(Q[i, j], coords[k]) - sum(
+            Gamma[m][k][i]*Q[m, j] + Gamma[m][k][j]*Q[i, m] for m in range(3))
+
+    cotton = sp.simplify(DQ(0, 1, 1) - DQ(1, 1, 0))
+    expected_C = sp.exp(f)*(sp.diff(f, x)**3/4 - sp.diff(f, x, 3)/2)
+    assert sp.simplify(cotton - expected_C) == 0
+    C0 = cotton.subs(f, sp.Rational(2, 5)*sp.sin(x)).doit().subs(x, 0)
+    assert C0 == sp.Rational(27, 125)
+
     return {
         "det_g": str(det_g),
         "R_bar": str(R),
@@ -84,6 +111,10 @@ def verify_1d_gw_metric():
         "div_LW_y": str(divLW[1]),
         "div_LW_z": str(divLW[2]),
         "LW_sq": str(LW_sq),
+        "fold_TT_trace_and_divergence_zero": True,
+        "fold_total_A_sq": str(A2),
+        "cotton_yyx": str(cotton),
+        "fold_cotton_yyx_at_x0": str(C0),
         "passed": True,
     }
 
@@ -156,7 +187,7 @@ def verify_bcg_zero_mode():
     lap_u = sp.simplify(sp.diff(u, r, 2) + 2 / r * sp.diff(u, r))
     assert sp.simplify(lap_u + 3 * u ** 5) == 0
 
-    # Linearized operator: -v'' - 15 u^4 v = 0, where v = r * d(u)/da * (2 a^(1/2))
+    # Linearized operator: -v'' - 15 u^4 v = 0, with v = -2 sqrt(a) r du/da.
     v = r * (a ** 2 - r ** 2) / (r ** 2 + a ** 2) ** sp.Rational(3, 2)
     ode = sp.simplify(sp.diff(v, r, 2) + 15 * u ** 4 * v)
     assert ode == 0
@@ -197,12 +228,40 @@ def verify_hamiltonian_hessian_and_conformal_identities():
     }
 
 
+def verify_flat_cmc_balance():
+    """Check (1)/psi = RHS(6) - LHS(6) + 8 div(grad psi / psi) pointwise."""
+    xyz = sp.symbols("x y z", real=True)
+    p = sp.Function("psi", positive=True)(*xyz)
+    phi = sp.Function("phi")(*xyz)
+    Pi, V, K, A2 = sp.symbols("Pi V K_0 A2", real=True)
+    rho0 = Pi**2 / 2 + V
+    lap = sum(sp.diff(p, a, 2) for a in xyz)
+    grad_p2 = sum(sp.diff(p, a)**2 for a in xyz)
+    grad_phi2 = sum(sp.diff(phi, a)**2 for a in xyz)
+    div = sum(sp.diff(sp.diff(p, a)/p, a) for a in xyz)
+    # Use the original conformal equation with R_bar=0.
+    H = (8*lap + 8*sp.pi*p*grad_phi2
+         - p**5*(sp.Rational(2, 3)*K**2 - 16*sp.pi*rho0) + p**(-7)*A2)
+    lhs = sp.Rational(2, 3)*K**2*p**4
+    rhs = 16*sp.pi*p**4*rho0 + 8*sp.pi*grad_phi2 + A2/p**8 + 8*grad_p2/p**2
+    ibp_error = sp.expand(lap/p - div - grad_p2/p**2)
+    balance_error = sp.expand(H/p - (rhs - lhs) - 8*div)
+    assert ibp_error == 0 and balance_error == 0
+    return {
+        "divergence_identity_error": str(ibp_error),
+        "H_over_psi_minus_rhs_plus_lhs_minus_divergence": str(balance_error),
+        "periodic_divergence_term": "8 div(grad psi / psi)",
+        "passed": True,
+    }
+
+
 def main():
     results = {
         "gw_1d_metric": verify_1d_gw_metric(),
         "tt_and_ift_symbol_3d": verify_3d_tt_and_ift_symbol(),
         "bcg_zero_mode": verify_bcg_zero_mode(),
         "hamiltonian_hessian": verify_hamiltonian_hessian_and_conformal_identities(),
+        "flat_cmc_balance": verify_flat_cmc_balance(),
     }
     out_path = os.path.join(OUT_DIR, "symbolic_checks.json")
     with open(out_path, "w") as f:

@@ -2,13 +2,13 @@
 """
 3D periodic numerical experiments for PC-003789 using solver_3d.py:
   3D-A: Limiting cases (exact FLRW + small-amplitude 3D polarized GW perturbation check).
-  3D-B: Full 3D non-conformally-flat metric (breaking all 3 Killing vectors) + covariant York
+  3D-B: Full 3D non-conformally-flat metric (no coordinate translations) + covariant York
         TT extrinsic curvature + independently prescribed scalar field (phi, Pi) with V=m^2 phi^2/2
-        and nonzero net momentum in ALL 3 DIRECTIONS! Solved with BOTH non-CF CTT and non-CF CTTK,
-        convergence table for N = 8, 12, 16, 20, 24 (+ independent FD4 physical ADM check + Weyl invariants).
+        and nonzero net momentum in all three directions. Solved with both non-CF CTT and non-CF CTTK,
+        convergence table for N = 9, 13, 17, 21, 25 (+ independent FD4 physical ADM check + Weyl invariants).
   3D-C: Constructive 3D conformally flat (gamma_bar = delta_ij) strictly expanding (K < 0)
-        slice carrying arbitrary-direction uniform constant momentum S = (0.01, -0.007, 0.005)
-        (winding shift-symmetric scalar, V = 0), realizing the 3D Implicit Function Theorem construction!
+        slice carrying uniform momentum S = (0.01, -0.007, 0.005)
+        (winding shift-symmetric scalar, V = 0), using the construction in Theorem 2.
 """
 import json
 import os
@@ -32,6 +32,16 @@ from solver_3d import (
 
 OUT_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "data")
 os.makedirs(OUT_DIR, exist_ok=True)
+
+
+def cotton_yyx_at_origin(grid, geom):
+    """C_yyx = D_x Q_yy - D_y Q_yx of the 3-metric, Q = Ric - R*g/4."""
+    Q = geom["Ric"] - 0.25 * geom["R"] * geom["g"]
+    G = geom["Gamma"]
+    component = grid.d(Q[1, 1], 0) - grid.d(Q[1, 0], 1)
+    for k in range(3):
+        component += G[k, 1, 1]*Q[k, 0] - G[k, 0, 1]*Q[k, 1]
+    return float(component[0, 0, 0])
 
 
 def run_3d_a():
@@ -86,6 +96,8 @@ def run_3d_a():
         lin_rows.append({
             "eps": eps,
             "R_bar_err_vs_exact": float(np.max(np.abs(geom2["R"] - R_exact))),
+            "cotton_yyx_origin_err": abs(cotton_yyx_at_origin(grid2, geom2)
+                                         - (eps/2 + eps**3/4)),
             "C_rms": weyl2["C_rms"],
             "C_rms_ratio_analytic": weyl2["C_rms"] / C_rms_analytic,
             "H_max": phys2["H_max"],
@@ -95,10 +107,10 @@ def run_3d_a():
 
 
 def make_3d_case_b_fields(grid: SpectralTorus3D):
-    """Fully 3D non-flat metric (no CKVs!), inhomogeneous scalar (phi, Pi) with 3D net momentum, seed M^{ij}."""
+    """Fully 3D metric without coordinate translation symmetry, inhomogeneous scalar (phi, Pi) with 3D net momentum, seed M^{ij}."""
     X, Y, Z = grid.X, grid.Y, grid.Z
     N = grid.N
-    # Symmetric traceless log-metric H breaking ALL 3 translational symmetries!
+    # Symmetric traceless log-metric H breaking the coordinate translation symmetries.
     H = np.zeros((3, 3, N, N, N))
     H[0, 0] = 0.14 * np.sin(X) + 0.08 * np.cos(Y + Z)
     H[1, 1] = 0.12 * np.cos(Y) - 0.09 * np.sin(X - Z)
@@ -108,7 +120,7 @@ def make_3d_case_b_fields(grid: SpectralTorus3D):
     H[1, 2] = H[2, 1] = 0.10 * np.sin(X + Y)
     gbar = metric_from_traceless_log(grid, H)
 
-    # Scalar field phi(x) and independently prescribed momentum Pi(x) with NONZERO net momentum in x, y, z!
+    # Scalar field phi(x) and independently prescribed momentum Pi(x) with nonzero mean momentum in x, y, z.
     # phi = 1.0 + 0.08 sin(X) + 0.06 sin(Y) + 0.05 sin(Z)
     # Pi  = -0.15 - 0.06 cos(X) + 0.05 cos(Y) - 0.04 cos(Z) + 0.02 sin(X + Y)
     # Note: <S_x> = -<Pi d_x phi> = +0.06*0.08/2 = +0.0024 > 0
@@ -135,7 +147,7 @@ def make_3d_case_b_fields(grid: SpectralTorus3D):
 
 
 def run_3d_b():
-    # Odd N eliminates the singular Nyquist plane of Fourier first derivatives!
+    # Odd N eliminates the singular Nyquist plane of Fourier first derivatives.
     N_list = [9, 13, 17, 21, 25]
     ctt_rows, cttk_rows = [], []
     ctt_sols, cttk_sols = {}, {}
@@ -146,6 +158,8 @@ def run_3d_b():
         gbar, phi, dphi, Pi, V_phi, M_seed = make_3d_case_b_fields(grid)
         geom = build_metric_geometry(grid, gbar)
         A_TT, tt_info = project_tt_tensor(grid, geom, M_seed, tol=1e-12)
+        if tt_info["info"] != 0:
+            raise RuntimeError(f"N={N}: York projection did not converge")
         net_S = [float(np.mean(-Pi * dphi[i])) for i in range(3)]
 
         # 1) Non-CF CTTK (fix psi = 1.0, solve for K < 0 and W^i)
@@ -160,7 +174,9 @@ def run_3d_b():
         cttk_sols[N] = res_cttk
         cttk_rows.append({
             "N": N, "time_s": round(time.time() - t0, 2), "iters": res_cttk["iters"],
+            "max_newton_residual": res_cttk["max_res"],
             "det_gbar_err": float(np.max(np.abs(geom["detg"] - 1.0))),
+            "cotton_yyx_origin": cotton_yyx_at_origin(grid, geom),
             "TT_tr_err": tt_info["tr_err"], "TT_div_err": tt_info["div_err"],
             "net_S": net_S,
             "K_min": float(res_cttk["K"].min()), "K_max": float(res_cttk["K"].max()),
@@ -187,6 +203,7 @@ def run_3d_b():
         ctt_rows.append({
             "N": N, "time_s": round(time.time() - t1, 2), "iters": res_ctt["iters"],
             "net_S": net_S,
+            "max_newton_residual": res_ctt["max_res"],
             "psi_min": float(res_ctt["psi"].min()), "psi_max": float(res_ctt["psi"].max()),
             "W_mean": [float(np.mean(res_ctt["W"][i])) for i in range(3)],
             "H_spec_max": phys_ctt["H_max"], "H_spec_rel": phys_ctt["H_rel"],
@@ -195,6 +212,9 @@ def run_3d_b():
             "C_rms": weyl_ctt["C_rms"], "P_rms": weyl_ctt["P_rms"],
             "R_phys_min": float(phys_ctt["R_phys"].min()), "R_phys_max": float(phys_ctt["R_phys"].max()),
         })
+        for result in (res_cttk, res_ctt):
+            if not np.isfinite(result["max_res"]) or result["max_res"] >= 1e-11:
+                raise RuntimeError(f"N={N}: non-flat solve did not reach tolerance")
         prev_N = N
         print(f"  3D-B N={N:2d}: CTTK ({cttk_rows[-1]['time_s']}s) H={cttk_rows[-1]['H_spec_max']:.2e} M={cttk_rows[-1]['M_spec_max']:.2e} (FD4 {cttk_rows[-1]['H_fd4_max']:.2e},{cttk_rows[-1]['M_fd4_max']:.2e}) | "
               f"CTT ({ctt_rows[-1]['time_s']}s) H={ctt_rows[-1]['H_spec_max']:.2e} M={ctt_rows[-1]['M_spec_max']:.2e} (FD4 {ctt_rows[-1]['H_fd4_max']:.2e},{ctt_rows[-1]['M_fd4_max']:.2e})", flush=True)
@@ -221,17 +241,17 @@ def run_3d_b():
 def run_3d_c():
     """
     Constructive 3D conformally flat (gamma_bar = delta_ij) strictly expanding (K < 0) slice
-    with arbitrary-direction uniform constant momentum S = (0.01, -0.007, 0.005) (winding scalar, V=0),
-    directly realizing the 3D Implicit Function Theorem construction!
+    with uniform momentum S = (0.01, -0.007, 0.005) (winding scalar, V=0),
+    directly using the construction in Theorem 2.
     """
     S_vec = np.array([0.01, -0.007, 0.005])
-    # Choose winding dphi = c * S_vec / |S_vec|, Pi = -|S_vec| / c so -Pi * dphi = S_vec!
+    # Choose winding dphi = c * S_vec / |S_vec|, Pi = -|S_vec| / c so -Pi * dphi = S_vec.
     S_norm = float(np.linalg.norm(S_vec))
     c_val = np.sqrt(S_norm)
     dphi_const = c_val * S_vec / S_norm
     Pi_const = -S_norm / c_val
     delta = 0.25
-    Lam = 15.0  # Fixed large enough that |a_i| < 0.08!
+    Lam = 15.0  # Fixed large enough that |a_i| < 0.08.
 
     def solve_3d_cf_constS(N, a_init, W_init=None):
         from scipy.sparse.linalg import LinearOperator, gmres
@@ -255,7 +275,10 @@ def run_3d_c():
         sines = np.array([np.sin(X), np.sin(Y), np.sin(Z)])
 
         # Outer Newton on 3-vector a = (a0, a1, a2) driving F(a) = mean(M) -> 0;
-        # inner Newton-GMRES solves zero-mean M0(W) = 0 to machine precision in ~4 steps!
+        # inner Newton-GMRES solves the zero-mean projection of M(W)=0.
+        # In this high-shear example, differentiating K on N=25 gives
+        # roundoff at the level of a few 1e-12 in the maximum norm.
+        inner_tol, mean_tol = 5e-12, 1e-12
         def eval_F(a, W_guess):
             psi = 1.0 + a[0] * sines[0] + a[1] * sines[1] + a[2] * sines[2]
             lap_psi = -(a[0] * sines[0] + a[1] * sines[1] + a[2] * sines[2])
@@ -274,7 +297,9 @@ def run_3d_c():
                     M[i] -= (psi ** 6) * ((2.0 / 3.0) * grid.d(K, i) + 8.0 * np.pi * S_vec[i])
                 F_val = np.mean(M, axis=(1, 2, 3))
                 M0 = M - F_val[:, None, None, None]
-                if float(np.max(np.abs(M0))) < 1e-12:
+                # Keep F_val, W, K and A on the same iterate even at
+                # the iteration cap. Record the attained norm below.
+                if float(np.max(np.abs(M0))) < inner_tol or it == 14:
                     break
                 def jvp(v):
                     dW = v.reshape(3, N, N, N)
@@ -301,7 +326,7 @@ def run_3d_c():
         W = W_init
         for outer in range(10):
             F_val, W, psi, K, A, m0_err, inner_it = eval_F(a, W)
-            if float(np.max(np.abs(F_val))) < 1e-12:
+            if float(np.max(np.abs(F_val))) < mean_tol:
                 break
             h = 1e-5
             J3 = np.zeros((3, 3))
@@ -312,7 +337,10 @@ def run_3d_c():
                 Fm, _, _, _, _, _, _ = eval_F(am, W)
                 J3[:, j] = (Fp - Fm) / (2.0 * h)
             a = a - np.linalg.solve(J3, F_val)
-        F_val, W, psi, K, A, m0_err, inner_it = eval_F(a, W)
+        else:
+            F_val, W, psi, K, A, m0_err, inner_it = eval_F(a, W)
+        if not (np.max(np.abs(F_val)) < mean_tol and m0_err < inner_tol):
+            raise RuntimeError(f"N={N}: 3D-C momentum solve missed tolerance")
         phys = compute_physical_constraints_spectral(grid, geom, psi, K, A, dphi, Pi, V_phi)
         fd4 = compute_constraints_fd4(grid.L, phys["gamma"], phys["K_dn"], dphi, Pi, V_phi)
         weyl = compute_weyl_invariants(grid, phys, dphi)
@@ -326,6 +354,8 @@ def run_3d_c():
             "K_min": float(K.min()), "K_max": float(K.max()), "K_all_negative": bool(np.all(K < 0)),
             "TT_tr_err": tt_tr, "TT_div_err": tt_div,
             "F_res_max": float(np.max(np.abs(F_val))),
+            "M_zero_mean_res_max": m0_err,
+            "M_zero_mean_tol": inner_tol, "F_tol": mean_tol,
             "H_spec_max": phys["H_max"], "H_spec_rel": phys["H_rel"],
             "M_spec_max": phys["M_max"], "M_spec_rel": phys["M_rel"],
             "H_fd4_max": fd4["H_max"], "M_fd4_max": fd4["M_max"],
@@ -333,7 +363,8 @@ def run_3d_c():
         }, a, W
 
     rows = []
-    # Analytic leading-order guess from 3D IFT: F_i(a) = -Lam*delta*a_i - 8*pi*S_i = 0 => a_i = -8*pi*S_i / (Lam*delta)
+    # Initial guess from Theorem 2 with the additional small-delta
+    # approximation B_delta = -delta I + O(delta^2).
     a_cur = -8.0 * np.pi * S_vec / (Lam * delta)
     W_cur = None
     for N in [9, 13, 17, 21, 25]:
@@ -357,7 +388,7 @@ def main():
     out = {"test_3d_a": r3a, "test_3d_b": r3b, "test_3d_c": r3c}
     out_path = os.path.join(OUT_DIR, "results_3d.json")
     with open(out_path, "w") as f:
-        json.dump(out, f, indent=2)
+        json.dump(out, f, indent=2, allow_nan=False)
     print(f"Saved {out_path}")
 
 

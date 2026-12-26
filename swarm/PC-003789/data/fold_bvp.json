@@ -1,0 +1,35 @@
+[
+  {
+    "tolerance": 1e-05,
+    "mesh_nodes": 180,
+    "lam_crit": 0.15468827192363027,
+    "psi_max_at_fold": 0.8815739222258955,
+    "x_at_psi_max": 3.141592653589793,
+    "mu1_L_at_fold": 51.4034994889907,
+    "min_fixed_W_eigenfunction": 0.46914766207859376,
+    "max_rms_relative_residual": 5.5274671409121535e-06,
+    "max_boundary_residual": 1.692138968539113e-22
+  },
+  {
+    "tolerance": 1e-07,
+    "mesh_nodes": 532,
+    "lam_crit": 0.1546882704223574,
+    "psi_max_at_fold": 0.8815739325207443,
+    "x_at_psi_max": 3.141592653589793,
+    "mu1_L_at_fold": 51.403502140340834,
+    "min_fixed_W_eigenfunction": 0.46914765311453294,
+    "max_rms_relative_residual": 9.953371420253221e-08,
+    "max_boundary_residual": 4.9135874705211386e-27
+  },
+  {
+    "tolerance": 1e-09,
+    "mesh_nodes": 2234,
+    "lam_crit": 0.15468827041603153,
+    "psi_max_at_fold": 0.8815739325253126,
+    "x_at_psi_max": 3.141592653589793,
+    "mu1_L_at_fold": 51.40350214197697,
+    "min_fixed_W_eigenfunction": 0.46914765309004053,
+    "max_rms_relative_residual": 9.999912047086526e-10,
+    "max_boundary_residual": 8.809895251212729e-31
+  }
+]
