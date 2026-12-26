@@ -1,0 +1,39 @@
+{
+  "problem_id": "PC-014128",
+  "verdict": "partial",
+  "claim": "Through 2026-12-25, no paper after Baeza-Ballesteros, Copeland, Figueroa & Lizarraga (2025, arXiv:2408.02364v2) reports additional critical-coupling (m_s = m_v, e^2/lambda = 2) Abelian-Higgs network-loop survival counts beyond the two disjoint campaigns of Hindmarsh et al. (2021, arXiv:2103.16248: 0/31 intersection-formed loops) and arXiv:2408.02364v2 (0/69 network loops, which does not pool with 0/31 or quote f_NG). Using exact statistical inference on the self-contained primary tables (9/9 rows exact vs 2103.16248 Table 1; 69/69 exact vs 2408.02364v2 Table 2): (1) Under complete exchangeability, exact one-sided Clopper-Pearson upper bounds tighten from 0.0921 (0/31 alone, 95% CL; Jeffreys 0.0596, Uniform 0.0894, rule-of-three 0.0968) and 0.0425 (0/69 alone; Jeffreys 0.0274, Uniform 0.0419) to 0.0295 for pooled 0/100 (90% CL: 0.0228; 99% CL: 0.0450; Jeffreys 95%: 0.0190; Uniform 95%: 0.0292; 3.12x tighter than H21 CP95 and 3.39x tighter than 0.1; +14 un-intersected IC loops sensitivity 0/114: CP95 = 0.0259). (2) Exchangeability audit flags a 1.803x mean decay-ratio difference between BB25 (0.2525 +/- 0.0051 SE; SD 0.0424) and H21 (0.14 +/- 0.04; z = 12.76 if SD, 2.79 if SE); under a hierarchical Beta-Binomial predictive model for a new regime given (0/31, 0/69), relaxing concentration from kappa = inf (0.0292) inflates the 95% bound to 0.0457 (kappa = 100), 0.0762 (30), 0.1433 (10), 0.2266 (5), and 0.4372 (2). (3) Over L_0/r_c in [284.7, 5860.9] (BB25 Table 2), zero loops complete one NG oscillation (Delta t_dec/L_0 in [0.1745, 0.3664], N_osc in [0.349, 0.733]), cumulative CP95 weakens to 0.0512 (>=1000 r_c, n=57), 0.0843 (>=2000, n=34), 0.1459 (>=3000, n=19), 0.2058 (>=4000, n=13), and 0.6316 (>=5000, n=3), and exact frequentist power-law bounds f_NG(L) = min[1, f_0 (L/10^3 r_c)^p] give f_0 < 0.0627, 0.0552, 0.0425, 0.0357, 0.0292, 0.0182 (p = -1, -0.5, 0, +0.25, +0.5, +1), leaving cosmological f_NG(10^10-10^30 r_c) completely unconstrained (= 1.0) for any p >= +0.25. (4) All 69 BB25 loops wrap the box (L_0/L_B in [1.19, 9.61], 0/69 non-wrapping) and 66/69 live > 1.5 Delta t_HL (max 3.98 Delta t_HL), with wrap-ratio slope beta_lnWrap = -0.2950 +/- 0.0619 (HC3 SE 0.0638, t = -4.62, VIF = 1.93, 10-box FE -0.2079 +/- 0.0484). (5) Non-circular comparison to the PC-003184 BOS + SM g_* benchmark shows 0.0295 sits 1,951x above LISA reach at G mu = 2.0e-7 (f_NG >= 1.513e-5, needing n = 198,015 loops at 95% CL) and 61x above LISA at G mu = 1.0e-10 (4.864e-4, needing n = 6,158), while a non-wrapping 6000 r_c box at dx_tilde = 0.25 requires N >= 16,384 (320 TiB minimal, 704 TiB with GW, 2,862x the 4D volume of N = 2240).",
+  "still_open": [
+    "Cosmological-size scaling of f_NG(L_0/r_c) well beyond L_0/r_c = 5861 (up to 10^10-10^45 r_c): any rising power law with exponent p >= +0.25 leaves cosmological f_NG = 1.0 unconstrained by current lattice data.",
+    "Non-wrapping (L_0 < L_B) critical-coupling scaling-network loop sample (currently 0/69 in 2408.02364v2 Table 2, and 66/69 live > 1.5 Delta t_HL).",
+    "Individual loop lengths and estimator harmonization for Hindmarsh et al. (2021) (0/31) to resolve the 1.803x mean decay-ratio offset and test exchangeability with 2408.02364v2 (0/69).",
+    "First-principles analytic or worldsheet-EFT prediction (e.g., coupling massive core shape/vector modes) of whether long-lived NG-like loops can form in scaling AH networks, since brute-force counting cannot reach n = 6,158-198,015 loops to close the LISA window."
+  ],
+  "closest_prior_result": {
+    "references": [
+      "Hindmarsh, Lizarraga, Urio & Urrestilla (2021), PRD 104, 043519, arXiv:2103.16248",
+      "Baeza-Ballesteros, Copeland, Figueroa & Lizarraga (2025), PRD 112, 043540, arXiv:2408.02364v2",
+      "Rybak (2025), EPJC 85, 967, arXiv:2305.08155"
+    ],
+    "what_is_new": "2103.16248 established f_NG < 0.1 (95% CL) from 0/31 Minkowski loops, and 2408.02364v2 measured 0/69 network loops without pooling with 0/31 or quoting f_NG. We tighten the exchangeable bound 3.39x to pooled 0/100 CP95 = 0.0295 (plus Jeffreys/Uniform-Beta and all 10 box / 4 wrap / H21 strata), formally audit non-exchangeability via the 1.803x decay-ratio discrepancy and hierarchical Beta-Binomial predictive bounds, derive exact cumulative/disjoint length-binned and parametric power-law f_NG(L) frequentist bounds across p in [-1, +1], identify the 66/69 > 1.5 Delta t_HL periodic-box causal-contact confounding, and quantify the exact sample-size (n = 6,158-198,015) and RAM/4D-volume barrier (320-704 TiB for non-wrapping 6000 r_c) relative to the LISA window."
+  },
+  "searches": [
+    "Opened/checked directly: arXiv:2103.16248 (full Table 1 and text), arXiv:2408.02364v2 (full Table 2 and protocol), arXiv:2507.00685v2, arXiv:2508.05395v2, arXiv:2512.18822v2, arXiv:2305.08155.",
+    "Searched arXiv/web through 2026-12-25 for post-2408.02364v2 AH critical-coupling network-loop survival counts ('0/69', 'f_NG', '2408.02364', '2103.16248', '2603.05243', '2611.26013', 'network loops Abelian-Higgs 2025 2026'); zero newer survival counts found (independently confirmed by verifier-3184 fetching full HTMLs of 2507.00685v2, 2603.05243, and 2611.26013)."
+  ],
+  "verification": {
+    "verifier": "verifier-3184",
+    "status": "PASS",
+    "review_history": "Board #35 -> #38 PASS (byte-for-byte JSON reproduction in <2 s, recommended verdict: partial).",
+    "how_checked": "Isolated reproduction of analyze_fng.py, exact 9/9 HTML check of h2021_table1_runs.csv against 2103.16248 Table 1 (plus 69/69 BB25 Table 2 check), independent scipy.integrate.quad check of hierarchical Beta-Binomial PPD (<8e-7), independent root-find check of power-law f_0 (<3e-17), verification of wrap/dt_over_dHL/N_osc/RAM math, non-circular PC-003184 GW-gap check, full HTML checks of 2507.00685v2/2603.05243/2611.26013, and visual inspection of both PNGs.",
+    "reproducibility_files": [
+      "submission/PC-014128/solution.md",
+      "submission/PC-014128/analyze_fng.py",
+      "submission/PC-014128/data/h2021_table1_runs.csv",
+      "submission/PC-014128/data/bb2025_table2_network_loops.csv",
+      "submission/PC-014128/data/fng_analysis.json",
+      "submission/PC-014128/figures/fig1_fng_bounds_and_powerlaw.png",
+      "submission/PC-014128/figures/fig2_fng_exchangeability_and_samples.png"
+    ]
+  },
+  "weakest_step": "The pooled bound 0.0295 relies on assuming exchangeability between 2103.16248 (0/31, pure Minkowski) and 2408.02364v2 (0/69, RD + extra-fattening + Minkowski transient), despite a 1.803x difference in mean decay-time-to-length ratio; moreover, 2103.16248 omits individual loop lengths, so length-binned and power-law bounds use only 2408.02364v2 (n = 69, all wrapping with L_0/L_B in [1.19, 9.61]), and no data exist above 5861 r_c."
+}
