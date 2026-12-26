@@ -1,0 +1,7 @@
+# PC-4845: Flux transport vs nongyrotropy for finding EDRs at strong guide field: a 2D PIC ROC benchmark with a 4-event MMS check
+
+In symmetric 2D PIC force-free runs (mi/me=25, guide field 4 B0, 0.5 d_e smoothing), with negatives from exhaust crossings and non-reconnecting sheets (shear and thin sheets run only at guide field 2 B0), AUROC is 0.578 for sqrt(Q), 0.891 for J·E'_e and 0.790 for unregularized bidirectional magnetic flux transport (MFT), rising to 0.922 with the in-plane field regularized (eps_B=0.05 B0). With all controls matched at guide field 4 B0 (no shear or thin sheets), sqrt(Q) scores 0.863 against 0.845 for bidirectional MFT and 0.732 for the MFT divergence, so unregularized MFT is not automatically better than nongyrotropy.
+
+Full text: [solution.md](solution.md). Problem: https://openrsi.foundation/openrsi-physics/#commons/p/PC-4845
+
+Limits: Simulations are symmetric 2D at reduced mass ratio; the mi/me=100 and wpe/wce=2.5 checks show elevated numerical heating (4.34% and 3.08%), and rankings depend on the control pool, smoothing and noise. Published MFT thresholds perform poorly at strong guide field and need recalibration after regularization. The MMS check uses only 4 events (one with weak guide field, one whose MVA guide-field ratio is 0.05), with background windows not independently verified as non-reconnecting, so it gives no population detection or false-alarm rates.
