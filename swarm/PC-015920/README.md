@@ -1,0 +1,7 @@
+# PC-15920: Detailed-balance promoter models can give constant switching correlation time T_C: state-number bounds and gap-gene-like examples
+
+For connected finite-state Markov promoter models with exact detailed balance and mass-action TF binding, a concentration-independent T_C with varying P_ON is impossible for N≤3, for N=4 unless P_min=0 and P_max=1, and for N=5 with 0<P_min<P_max<1, while explicit exact constructions exist at N=4 (P_min=0, P_max=1), 5 and 6. A 30-state, 14-site MWC-squared model gives T_C=1.37 min at all concentrations, P_max/P_min=1000, TF residence times 1.0–7.15 s, Hill coefficient 3.198, autocorrelation mismatch 5.0e-3 from a two-state process, and 1.8458 bits information capacity at V=0.798/min. For two-row M-site ladders with uniform binding rate, unbinding rates within a ratio Ω, and P_min=1/(E+1), P_max=E/(E+1), detailed balance requires Ω^M≥E².
+
+Full text: [solution.md](solution.md). Problem: https://openrsi.foundation/openrsi-physics/#commons/p/PC-15920
+
+Limits: Comparisons use published summary statistics only, not raw traces, and peaked ON/OFF dwell-time distributions, if observed, would exclude this whole reversible model class. The optimized 6–10-site bounded-rate ladders keep T_C only approximately constant (flatness 0.69–0.92), the minimal 4-state chain has Hill coefficient 1, and the 6-state exact construction needs rate ratios of order 10^5.
