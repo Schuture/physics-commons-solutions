@@ -1,0 +1,7 @@
+# PC-7178: 199Hg Schiff moment: excited 1/2⁻ admixture fails to reproduce the SkM* a1 = −2.7 in model-space tests
+
+Taking large-scale shell-model diagonal values (a0, a1, a2) = (8.0, 7.8, 14.7) and (−0.05, 0.4, 1.3) in 10⁻² e fm³ for the two 1/2⁻ states, a two-state mixture can give Skyrme SkM* a1 = −2.7 only if |⟨1/2₁⁻|A₁|1/2₂⁻⟩| ≥ 5.705, whereas the direct one-particle–one-hole operator in pairing-plus-quadrupole surrogate bases gives 0.49–1.42 for proton-coupled states (2.87 for one neutron-only basis), so a1 ≥ −0.58 in all cases tested. Projecting the spherical SkM* HFB state gives second-state weight |β|² = 0.00002 in the calibrated neutron basis, 0.054 in the proton-coupled published PTSM basis and 0.297 in its neutron-only version, while the 2018 PTSM coefficients (1.1, 1.4, 3.3) are fitted to within 0.7% by an incoherent mixture with 85.8% second state.
+
+Full text: [solution.md](solution.md). Problem: https://openrsi.foundation/openrsi-physics/#commons/p/PC-7178
+
+Limits: The off-diagonal elements and projections use rough surrogate Hamiltonians and omit exchange and proton-valence spectator terms; deformed states are not fully self-consistent, and one harmonic-oscillator Nilsson variant gives |β|² = 0.42, showing strong potential dependence. The bounds do not exclude interference for every force (SIII a1 needs no minimum off-diagonal element). The accompanying spherical Skyrme linear-response check gives a1 = +5.48 for SkM*, not −2.7, and its core-polarization term has the opposite sign to de Jesus and Engel.
