@@ -1,0 +1,30 @@
+{
+  "PhanDA_GMSTandCO2_percentiles.csv": {
+    "bytes": 18513,
+    "sha256": "22cad7964bac3b679ad83bf8a9c83eb66e995898a01eb9e93142087b2d4f6e1f"
+  },
+  "manifest.json": {
+    "bytes": 815,
+    "sha256": "1c75dd90331e0fc5c3bd2208762429aec76588c3cfe1ec18977ffe1e954332ae"
+  },
+  "pantheon_exact_cache.npz": {
+    "bytes": 108404,
+    "sha256": "e369dd385bb81955255d0f50cf2037919114375b080ce050ecdfd0d1d2e41763"
+  },
+  "r22_exact_cache.npz": {
+    "bytes": 29469,
+    "sha256": "f80d02cced36bd15d528516a3a4794dc709b89aadfc99afd4859ea72b2432b3c"
+  },
+  "rd_grid_t130.npz": {
+    "bytes": 99355,
+    "sha256": "5187e211b34ccaf1bdeda253840bc0035036749c2ac6b75a4d9ea06ba4558ea1"
+  },
+  "rd_grid_t73.npz": {
+    "bytes": 78957,
+    "sha256": "922c6bd2e6a4e9dc6a2a960d9123420904a42c0b74c99126e91ef61478fe88f0"
+  },
+  "rd_observed_sample.csv": {
+    "bytes": 937,
+    "sha256": "2550e70c67226976db7d4b0997ca8798a104ef1491a6a79a2bac1e0f6ab5c5c6"
+  }
+}

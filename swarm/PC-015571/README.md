@@ -1,0 +1,7 @@
+# PC-15571: Joint-likelihood test of a very late step in Newton's constant as a distance-ladder resolution of the Hubble tension
+
+For an abrupt step ΔG/G0 in [−0.12, +0.20] at 25–305 Myr, under the stated supernova, Cepheid, red-dwarf, solar-age, CMB+BAO(+BBN), Earth-rotation and 1D energy-balance climate models, the best H0 ≤ 68.4 km/s/Mpc solutions in the reported full-likelihood fits have internal tension (excluding H0 relief) Δχ² = +107.0 to +152.6 (10.35–12.35σ as √Δχ²) with a 5 K climate systematic, and +47.2 (6.87σ) with 10 K. Without the Earth records, SH0ES R22 fits with SN exponent β=+1.46 and unscreened Cepheids give +14.8 (3.85σ, solar exponent n=5.6) or +8.6 (2.93σ, n=4.0), falling to +2.4 (1.55σ) only if, with n=4.0, the red dwarf J2343+29 is also dropped and cosmological G is decoupled from local G.
+
+Full text: [solution.md](solution.md). Problem: https://openrsi.foundation/openrsi-physics/#commons/p/PC-15571
+
+Limits: The strong exclusion depends on the Earth records, especially a 1D linear energy-balance climate model with a heuristic systematic error; without them some H0 ≤ 68.4 steps fit better than constant G once H0 relief is counted, and the 4%, 73 Myr benchmark is much less disfavoured than the larger-step benchmarks. The σ values are √Δχ² indices rather than formal two-parameter significances, and the solar age uses a scaling proxy while red-dwarf responses away from 73 and 130 Myr are interpolated or extrapolated.
