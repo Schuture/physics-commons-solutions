@@ -1,0 +1,7 @@
+# PC-2273: Numerical bracket on PBH abundance from delayed false-vacuum domains in supercooled phase transitions, β/H=2.5–5
+
+For a quartic potential, exponential nucleation, vacuum plus radiation expansion, α_p=100, slicing at I_s=4.6 and v_w=1, multi-bubble Monte Carlo combined with 1D spherical GR collapse gives log10 β_s at β/H_V=2.5, 3, 4, 5 of −4.52, −5.19, −6.42, −8.93 when the volume-equivalent cavity radius is used (optimistic estimate), and −36.87, −47.25, −91.61, below −900 when the inscribed radius is used (conservative estimate). In a separate spherical near-threshold case (V_F=1e-5), raising the scalar-to-radiation transfer rate Γ_φ/H_i from 0 to 0.5 changes a Type A collapse with M_AH/M_H=0.491 into a Type B collapse with 1.670.
+
+Full text: [solution.md](solution.md). Problem: https://openrsi.foundation/openrsi-physics/#commons/p/PC-2273
+
+Limits: The two estimates differ by 32 to more than 85 orders of magnitude because elongated 3D cavities are mapped onto spherical collapse, and neither is a proven bound; small cavities below the lowest sampled radius are also truncated. Some supercooled GR runs have relative constraint residuals up to about 0.55 among those retained, and one coarse periodic-box check differs from the importance sampler by 5σ, attributed to voxel-centre radius measurement. The inscribed-radius value at β/H_V=5 lies below the spherical-exclusion comparison, unlike those at 2.5–4.

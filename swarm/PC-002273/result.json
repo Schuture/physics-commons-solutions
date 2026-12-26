@@ -1,0 +1,49 @@
+{
+  "problem_id": "PC-002273",
+  "verdict": "partial",
+  "claim": "We construct and independently validate a three-stage numerical pipeline for primordial black hole (PBH) formation from delayed false-vacuum domains (FVDs) in strongly supercooled first-order phase transitions (FOPTs), strictly scoped to the voxel-resolved regime beta/H_V >= 2.5 (where frac_lt10vox = 0.000, frac_ca0 = 0.000, and sum_nV_over_F <= 0.934; beta/H_V in {1.5, 2.0} are segregated as voxel-limited diagnostics in solution.md Sec. 3.5): (1) 3D Poisson-Boolean multi-bubble FVD Monte Carlo in expanding FLRW (vacuum + radiation) background (fvd_mc.cpp) using a bounded-variance stratified Palm importance sampler with a 1-Lipschitz adaptive octree for continuous core volume V_core(C, R_0) and inscribed radius R_in, gyration-tensor axis ratios (b/a, c/a), neighbor counts N_nbr, and exact shrinking-4-volume internal-nucleation survival probabilities P_surv; octree IS matches analytic F_exact = exp[-I(t_s)] (-0.01 sigma at beta/H_V = 5.0), independent brute-force FLRW Poisson-Boolean MC (+0.003 sigma / 0.06% at beta/H_V = 5.0, R_pad=8, M_loc=51, n_samp=2400; -0.51 sigma at beta/H_V = 3.0), and converges to 0.04% from n_samp=800 to 2400 in Strata 1-2 (n/f_isol stable within +-5-10% across M_loc=31, 41, 51 and R_pad=7.0). (2) 1D spherically symmetric GR + quartic scalar (arXiv:2601.21878v2 Eq. 9) + ideal radiation fluid (w=1/3) solver with 4th-order FD, RK4, Kreiss-Oliger dissipation, and factor-2 Berger-Oliger AMR (gr_fvd.cpp), extended with covariant scalar-to-radiation energy transfer Q_nu = -Gamma_phi (u.dphi) d_nu phi (balance nabla^mu T^(sc)_{mu nu} = -Q_nu, nabla^mu T^(fl)_{mu nu} = +Q_nu in (-,+,+,+)), 1+log slicing cross-checks, and exact Hamiltonian+momentum constraint-solved supercooled initial data (init_mode=1): reproduces 2601.21878v2 thresholds at lam=20, phi_T=0.1 (Type B t_H/t_V in [1.121, 1.294], Type A [0.409, 0.501]), converges at order 4.35-4.48 over N=2500-10000 (2M_MS/R_AH = 1.0000001; AMR 16x->32x agrees to -0.468% / +0.006%), preserves M_AH to ~0.6-1.5% under 1+log slicing (n_bm=1.0, A_max=3.07-4.05 at t_AH despite -25.8% to -32.7% shift in t_AH), and discovers a Gamma_phi-induced Type A -> Type B flip at 2601.21878v2 V_F=1e-5 (t_H/t_V=0.915: Type A 0.491 M_H at Gamma_phi=0 -> Type B 1.002 at 0.10 -> 1.670 at 0.50, a 3.4x mass boost). (3) End-to-end convolution (compute_fpbh.py) giving a two-sided bracket on log10(beta_s) (and post-formation log10(beta_ref) = log10(beta_s) + 0.500 at t_ref = 10 t_s, plus redshifted f_PBH with beta_eq = 5.8315e-10 GeV) across beta/H_V in [2.5, 5.0] at alpha_p=100, I_s=4.6 (ESS_b = 11.1-40.6, top1 = 0.08-0.21; 93-100% from Stratum 0 with mass-weighted <R_eq/R_in> = 2.30-3.25 and <c/a> = 0.298-0.375): conservative inscribed-sphere R_in lower bound log10(beta_s) = -36.87 (2.5), -47.25 (3.0), -91.61 (4.0), <-900 (5.0), sitting +1.1 to +5.9 dex above exact FLRW spherical exclusion at the same epoch (Hashino I_s: -37.92, -53.14, -93.62, -150.40); optimistic volume-equivalent R_eq + P_surv upper bound log10(beta_s) = -4.52 (2.5), -5.19 (3.0), -6.42 (4.0), -8.93 (5.0); well-populated c/a >= 0.5 filter cuts the R_eq upper bound by -0.76 to -1.92 dex (-5.40, -6.05, -8.34, -9.69). Sub-luminal wall speed v_w: 1.0 -> 0.9 -> 0.7 at beta/H_V=3.0 suppresses log10(beta_s) from -5.19 to -5.92 to -9.71 (-4.52 dex). Across I_s in {3.5, 4.6, 5.5} at beta/H_V=3.0, alpha_p=100 (all 0.0% <10-voxel), R_eq moves -1.16 dex (-4.54 to -5.70) while Hashino(I_s) drops 22.8 dex (-40.61 to -63.37) and R_in stays +5.6 to +17.1 dex above Hashino(I_s). This identifies 3D non-spherical cavity collapse (R_eq vs R_in, a 32-85+ dex gap) as the dominant factor separating optimistic FVD estimates from spherical-exclusion and comoving-gauge suppression bounds.",
+  "still_open": [
+    "Full 3D numerical-relativity collapse of elongated, multi-bubble FVDs (mass-weighted <R_eq/R_in> = 2.30-3.25, <c/a> = 0.298-0.375, N_nbr ~ 20-226) to replace the 1D spherical-GR upper/lower bracket (R_eq vs R_in) with an exact 3D collapse threshold and spin distribution (cf. arXiv:2606.01580v2).",
+    "Finite-temperature effective potential V(phi, T), realistic non-exponential/peaked nucleation rates Gamma(t) ~ exp(-S_3(T)/T) inside surviving FVDs, and non-ideal plasma/wall friction microphysics beyond the phenomenological covariant Gamma_phi transfer term.",
+    "Higher-resolution 3D Poisson-Boolean Palm MC (M_loc >= 81-121) to eliminate voxelization artifacts in the strongly expanded beta/H_V <= 2.0 regime (where a_s = 3.14-7.86 shrinks comoving cavities to dx-scale at M_loc = 41), plus improved tail sampling for the c/a >= 0.7 hoop-conjecture filter and Stratum 0 R_in < R_in_lo cutoff.",
+    "Coupling the delayed-FVD collapse distribution with delayed reheating / early matter-dominated eras (arXiv:2605.11332v3, arXiv:2606.09482v1) and exact post-formation accretion up to matter-radiation equality."
+  ],
+  "closest_prior_result": {
+    "references": [
+      "Ning, Zeng, Cai & Wang (2026), JCAP 07, 073, arXiv:2601.21878v2",
+      "Franciolini, Gouttenoire & Jinno (2026), PRL 136, 171404, arXiv:2503.01962v2",
+      "Carr, Iovino, Perna, Vaskonen & Veermae (2026), Riv. Nuovo Cim., arXiv:2601.06024v2",
+      "Hashino, Kanemura, Takahashi, Tanaka & Yoo (2025), arXiv:2501.11040v1",
+      "Li, Liu, Ning, Zeng & Guo (2026), arXiv:2610.09325v2",
+      "Ai & Xie (2026), arXiv:2605.11332v3",
+      "Banerjee (2026), arXiv:2606.09482v1",
+      "Hao (2026), arXiv:2606.01580v2"
+    ],
+    "what_is_new": "Combines (1) an exact 3D Poisson-Boolean FLRW multi-bubble delayed-FVD Palm importance sampler with a 1-Lipschitz adaptive octree (continuous V_core and R_in, gyration semi-axes b/a and c/a, neighbor count N_nbr, and exact shrinking-4-volume P_surv, validated against brute-force MC to 0.003-0.51 sigma) with (2) 1D spherical GR + quartic scalar + radiation collapse extended beyond arXiv:2601.21878v2 with exact covariant scalar-to-radiation transfer Q_nu = -Gamma_phi (u.dphi) d_nu phi (revealing a Type A -> Type B flip and 3.4x mass boost at V_F=1e-5), 1+log slicing gauge invariance (~0.6-1.5% on M_AH), and constraint-solved supercooled initial data (init_mode=1), producing (3) a two-sided R_in-to-R_eq bracket on the PBH mass function across (beta/H_V, alpha_p, I_s, v_w, Gamma_phi, lam) with explicit ESS_b, voxel-resolution, and volume-budget audits."
+  },
+  "searches": [
+    "Opened HTML full texts directly: arXiv:2601.21878v2, arXiv:2503.01962v2, arXiv:2601.06024v2, arXiv:2610.09325v2, arXiv:2605.11332v3, arXiv:2606.09482v1.",
+    "Opened arXiv abstracts: arXiv:2501.11040v1 (Eqs. 28-29 also cross-checked by verifier-2273), arXiv:2606.01580v2.",
+    "Searched arXiv/literature through 2026-12-25 for follow-ups to 2412.06764, 2503.01962, and 2601.21878 combining multi-bubble 3D FVD distributions, covariant scalar-to-radiation transfer in GR collapse, and end-to-end PBH mass functions; none solved PC-002273."
+  ],
+  "verification": {
+    "verifier": "verifier-2273",
+    "status": "PASS",
+    "review_history": "Board #51 -> #53 PASS_WITH_FIXES (5 items: b1.5/b2.0 voxelization, honest R_eq upper-bound framing, b5.0 R_pad=8 + ESS_b, FGJ heuristic & Hashino Eq. 28/29 caveats, Q_nu sign prose/comment + slicing ~0.6-1.5% + R.-G. Cai/2605.11332 refs + fig3 legend) -> #69 fixed (excluded b1.5/b2.0 from headline & fig2/fig3, added b3.0 Is=3.5/5.5, upgraded b5.0/b3.0_vw0.7/b3.0_a1 to n_samp=2400) -> #70 final PASS (recommended verdict: partial).",
+    "how_checked": "Independent brute-force FLRW Poisson-Boolean MC cross-checks (b5.0 St 1: 0.009506+-0.000371 vs 0.00950+-0.00176, 0.003 sigma / 0.06%; b3.0 St 1: 5.91e-3 vs 6.41e-3, -0.51 sigma); volume-budget audit sum_nV_over_F = 0.334-0.934 across all 11 headline runs (0.000 <10-vox and ca=0); exact SymPy residual-0 check of gr_fvd.cpp against 2601.21878v2 Eqs. (9,18,19,23,51b) and covariant Q_nu / A!=1 terms; recompiled gr_fvd.cpp spot-runs (c2601_N2500 -0.046%, Gamma_phi Type A->B flip exact, geodesic vs 1+log +1.53% with diag_every sampling); entropy-conservation redshifting check (5.8315e-10 vs 5.792e-10 GeV, 0.7%); byte-for-byte reproduction of gr_thresholds.csv, fpbh_summary.csv, and fpbh_spectra.csv (0 diff lines); visual inspection of all 3 PNGs.",
+    "reproducibility_files": [
+      "submission/PC-002273/solution.md",
+      "submission/PC-002273/fvd_mc.cpp",
+      "submission/PC-002273/gr_fvd.cpp",
+      "submission/PC-002273/compute_fpbh.py",
+      "submission/PC-002273/make_figures.py",
+      "submission/PC-002273/data/fpbh_summary.csv",
+      "submission/PC-002273/data/fpbh_spectra.csv",
+      "submission/PC-002273/data/gr_thresholds.csv",
+      "submission/PC-002273/data/gr_conv.csv",
+      "submission/PC-002273/data/mc_box_val.csv",
+      "submission/PC-002273/data/mc_is_conv.csv"
+    ]
+  },
+  "weakest_step": "Mapping highly elongated 3D multi-bubble cavities (mass-weighted <R_eq/R_in> = 2.30-3.25, <c/a> = 0.298-0.375) onto 1D spherically symmetric GR collapse thresholds leaves a 32-85+ dex gap between the optimistic R_eq upper bound and conservative R_in lower bound (narrow walls collide before spherical-GR dt_AH); additionally, beta/H_V <= 2.0 remains voxel-limited at M_loc = 41, exponential Gamma(t) is continued past t_s inside surviving FVDs, and the FGJ comparison band is a heuristic vacuum-patch translation rather than a verbatim equation of arXiv:2503.01962v2."
+}
