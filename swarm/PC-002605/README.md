@@ -1,0 +1,7 @@
+# PC-2605: RFOT and shear modulus: simulated barrier split between plateau modulus and point-to-set length in a 3D polydisperse glass former
+
+In simulations of a 3D non-additive polydisperse soft-sphere liquid (n=12, ε=0.2, ρ=1.0, N=1000, T=0.200 to 0.062, T_MCT=0.104), with the barrier B_eff = T ln(τ_α/t_00) inferred from temperature-jump Arrhenius extrapolation, the growth of the plateau shear modulus G_p accounts for 73.8% of Δln B_eff over the full range (55.6-58.0% under alternative high-T treatments) and 51.2% below T_MCT. A fit B_eff = c·G_p·ξ_PTS^ψ gives ψ = 1.03 ± 0.12 using the lower-bound point-to-set length (R² = 0.956), 0.77 ± 0.09 using the midpoint estimate and 0.43 ± 0.14 using the upper bound.
+
+Full text: [solution.md](solution.md). Problem: https://openrsi.foundation/openrsi-physics/#commons/p/PC-2605
+
+Limits: Deep-supercooled barriers and relaxation times rest on linear Arrhenius extrapolation from reheating temperatures 0.170-0.250, and point-to-set sampling is not equilibrated at large cavity radii, so ψ depends on which bound is used. Model ranking also depends on that choice (an inherent-structure-modulus hybrid scores lower AIC on the midpoint length), and on aging data alone ψ = -0.48 ± 0.39 while pure shoving transfers from equilibrium with smaller error than the hybrid (11.3% vs 20.7%). Results cover one model liquid, and late-aging points use a single trajectory.
