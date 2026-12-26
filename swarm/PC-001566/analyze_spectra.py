@@ -4,12 +4,12 @@ analyze_spectra.py
 
 Post-processing & analytical benchmark verification for maxwell_sbe_bor.c.
 Computes:
-  1. Exact vector Hankel-Fourier far-field angularly resolved reflected and
+  1. Vector Hankel-Fourier far-field angularly resolved reflected and
      transmitted spectra d^2 U_{R/T} / (dOmega dw) (E-plane, H-plane, and
-     azimuthally averaged), with Parseval check against FDTD Poynting energy.
-  2. Harmonic yields U_q, spectral centroids, linewidths, and divergence angles.
-  3. Exact analytical linear Airy/Fresnel slab benchmark (Models L and A).
-  4. Exact analytical 3D focused Gaussian diffraction benchmark (Model V:
+     azimuthally averaged), with separate near-field and Poynting diagnostics.
+  2. Fixed-band integrals, spectral centroids, and divergence angles.
+  3. Analytical linear Airy/Fresnel slab benchmark (Models L, A and B).
+  4. Paraxial focused Gaussian diffraction benchmark (Model V:
      waist w(z), on-axis amplitude, Gouy phase, and TFSF empty-vacuum leakage).
 """
 
@@ -17,7 +17,7 @@ import json
 import struct
 import sys
 import numpy as np
-from scipy.special import j0, jn
+from scipy.special import j0, j1, jn
 from scipy.signal.windows import tukey
 
 C0 = 2.99792458e8
@@ -35,11 +35,12 @@ SI_A0_BOHR = 5.431 / 0.529177210903
 
 
 def read_plane(path):
+    """Read temporal plane records. An absent moving-window monitor gives zeros."""
     with open(path, "rb") as f:
         nrec, nr, np_ = struct.unpack("<iii", f.read(12))
         dt, dr = struct.unpack("<dd", f.read(16))
-        er = np.fromfile(f, dtype=np.float64, count=nrec * nr).reshape(nrec, nr)
-        ep = np.fromfile(f, dtype=np.float64, count=nrec * np_).reshape(nrec, np_)
+        er = np.fromfile(f, dtype="<f8", count=nrec * nr).reshape(nrec, nr)
+        ep = np.fromfile(f, dtype="<f8", count=nrec * np_).reshape(nrec, np_)
     return er, ep, dt, dr
 
 
@@ -55,7 +56,7 @@ def read_axial(path):
 
 
 def eps_si_model(w_eV, model="A", T2_fs=8.0, W_fac=1.0, Nk=201):
-    """Exact analytical permittivity eps(w) for Models A, B, L, V."""
+    """Continuum target permittivity (dense periodic quadrature) eps(w) for Models A, B, L, V."""
     if model == "V":
         return np.ones_like(w_eV, dtype=np.complex128)
     if model == "L":
@@ -79,7 +80,7 @@ def eps_si_model(w_eV, model="A", T2_fs=8.0, W_fac=1.0, Nk=201):
 
 
 def airy_slab_rt(w_eV, L_m, model="A", T2_fs=8.0, W_fac=1.0):
-    """Exact normal-incidence Airy amplitude & power R, T for slab thickness L."""
+    """Normal-incidence Airy amplitudes r, t for slab thickness L."""
     eps = eps_si_model(w_eV, model=model, T2_fs=T2_fs, W_fac=W_fac)
     n = np.sqrt(eps)
     # Ensure Im(n) >= 0 for passive medium with exp(-i w t)
@@ -96,12 +97,23 @@ def airy_slab_rt(w_eV, L_m, model="A", T2_fs=8.0, W_fac=1.0):
     return r, t
 
 
-def compute_farfield(er, ep, dt, dr, lam0_um=2.0, n_theta=91, theta_max_deg=60.0,
-                     q_max=13.0, use_window=True, r_pad_cut=None):
+def bessel02(x):
+    """Real J0 and J2. Use the direct J2 near the origin to avoid cancellation."""
+    a = j0(x)
+    b = 2.0 * j1(x)
+    small = np.abs(x) < 0.5
+    np.divide(b, x, out=b, where=~small)
+    b -= a
+    b[small] = jn(2, x[small])
+    return a, b
+
+
+def compute_farfield(er, ep, dt, dr, lam0_um=2.0, n_theta=46, theta_max_deg=45.0,
+                     q_max=13.0, use_window=True, r_pad_cut=None, nfft=None):
     """
-    Compute exact vector m=1 Hankel-Fourier far-field spectrum d^2 U / (dOmega dw).
-    Returns dict with freqs_harm, theta_deg, S_H (psi=0, p-plane), S_E (psi=pi/2, s-plane),
-    S_avg (azimuthally averaged), S_onaxis, total_energy_parseval.
+    Compute the vector m=1 Hankel-Fourier far-field spectrum d^2 U / (dOmega dw).
+    Returns q, theta_deg, S_H (legacy name for psi=0, p), S_E (psi=pi/2, s),
+    S_avg (azimuthal mean), S_onaxis (near field), U_ang_J and U_nf_J.
     """
     nrec, nr = er.shape
     if r_pad_cut is not None:
@@ -119,10 +131,12 @@ def compute_farfield(er, ep, dt, dr, lam0_um=2.0, n_theta=91, theta_max_deg=60.0
         ex = ex * win
         eplus = eplus * win
 
-    # Zero-pad slightly for clean frequency sampling? Keep exact nrec or next pow2
-    nfft = 1 << int(np.ceil(np.log2(nrec)))
-    if nfft < nrec * 2:
-        nfft = nfft * 2
+    # The archived thick maps have 32768 (20 um) or 65536 (50 um)
+    # transform points. Matching the bins matters at a clipped band edge.
+    if nfft is None:
+        nfft = max(32768, 1 << (int(nrec) - 1).bit_length())
+    if nfft < nrec:
+        raise ValueError("nfft would truncate the recorded pulse")
     Ex_w = np.fft.rfft(ex, n=nfft, axis=0) * dt     # V*s/m
     Ep_w = np.fft.rfft(eplus, n=nfft, axis=0) * dt  # V*s/m
     freqs = np.fft.rfftfreq(nfft, dt)               # Hz
@@ -149,22 +163,20 @@ def compute_farfield(er, ep, dt, dr, lam0_um=2.0, n_theta=91, theta_max_deg=60.0
         k0 = om[iw] / C0
         kp = k0 * sin_t[:, None]                    # (n_theta, 1)
         kr = kp * r[None, :]                        # (n_theta, nr_use)
-        J0 = j0(kr)
-        J2 = jn(2, kr)
+        J0, J2 = bessel02(kr)
         # Hankel transforms (2*pi factor included)
         F0 = (2.0 * np.pi) * (J0 @ (Ex_w[iw, :] * r_dr))
         F2 = (2.0 * np.pi) * (J2 @ (Ep_w[iw, :] * r_dr))
-        # Exact 2D FT at psi=0 (H-plane, p-pol: E_x = F0 - F2, E_y = 0, E_z = -tan(t)*E_x)
+        # Exact 2D FT at psi=0 (p-pol: E_x = F0 - F2, E_y = 0, E_z = -tan(t)*E_x)
         Ex_H = F0 - F2
         E2_H = (np.abs(Ex_H) ** 2) / np.maximum(cos_t ** 2, 1e-12)
-        # Exact 2D FT at psi=pi/2 (E-plane, s-pol: E_x = F0 + F2, E_y = 0, E_z = 0)
+        # Exact 2D FT at psi=pi/2 (s-pol: E_x = F0 + F2, E_y = 0, E_z = 0)
         Ex_E = F0 + F2
         E2_E = np.abs(Ex_E) ** 2
         # Exact azimuthal average over psi in [0, 2*pi):
         # <|E_x|^2 + |E_y|^2 + |k_x E_x + k_y E_y|^2/k_z^2>_psi
-        # Wait: E_x = F0 - F2 cos(2psi), E_y = -F2 sin(2psi)
-        # cos(psi) E_x + sin(psi) E_y = (F0 - F2) cos(psi)!
-        # So <|E_perp|^2>_psi = |F0|^2 + |F2|^2, and <|E_z|^2>_psi = 0.5 * tan^2(t) * |F0 - F2|^2!
+        # E_x = F0 - F2 cos(2psi), E_y = -F2 sin(2psi)
+        # cos(psi) E_x + sin(psi) E_y = (F0 - F2) cos(psi)
         E2_avg = (np.abs(F0) ** 2 + np.abs(F2) ** 2) + 0.5 * ((sin_t / np.maximum(cos_t, 1e-6)) ** 2) * np.abs(F0 - F2) ** 2
 
         fac = pref * (om[iw] ** 2) * (cos_t ** 2)
@@ -172,14 +184,14 @@ def compute_farfield(er, ep, dt, dr, lam0_um=2.0, n_theta=91, theta_max_deg=60.0
         S_E[iw, :] = fac * E2_E
         S_avg[iw, :] = fac * E2_avg
 
-    # Also compute exact Parseval energy in J (from r-integrated E^2)
+    # Also compute a transverse near-field energy proxy in J (from r-integrated E^2)
     # E_time = 2*pi * int dt int r dr (eps0*c/2) * 2*(|ex|^2 + |eplus|^2)
     # Note: one-sided FFT Parseval: int |E(t)|^2 dt = (1/pi) int_0^inf |E(w)|^2 dw
     # With factor 1/(2*pi) for angular freq: U_par = 2*pi * eps0 * c * (1/pi) * int_0^inf dw int r dr (|Ex_w|^2 + |Ep_w|^2)
     dw = 2.0 * np.pi * (freqs[1] - freqs[0])
-    # Exact solid-angle integral of S_avg (up to theta_max):
+    # Solid-angle integral of S_avg (up to theta_max):
     U_ang = np.trapezoid(np.trapezoid(S_avg * (2.0 * np.pi * sin_t[None, :]), theta, axis=1), om)
-    # Check exact near-field spectral integral (all w in [0, q_max]):
+    # Near-field proxy over the same positive-frequency bins:
     U_nf = 2.0 * EPS0 * C0 * np.trapezoid(np.sum((np.abs(Ex_w) ** 2 + np.abs(Ep_w) ** 2) * r_dr[None, :], axis=1), om)
 
     # Also compute raw on-axis electric field spectrum |E_x(r=0, w)|^2
@@ -207,6 +219,7 @@ def harmonic_summary(ff, orders=(1, 3, 5, 7, 9, 11)):
     S_avg = ff["S_avg"]
     S_on = ff["S_onaxis"]
     out = {}
+    # A fixed search band always has a numerical integral, even without a peak.
     for h in orders:
         m = (q >= h - 0.45) & (q <= h + 0.45)
         if not np.any(m):
@@ -244,21 +257,21 @@ def harmonic_summary(ff, orders=(1, 3, 5, 7, 9, 11)):
     return out
 
 
-def analyze_run(prefix, theta_max_deg=60.0, n_theta=121, q_max=13.0):
+def analyze_run(prefix, theta_max_deg=45.0, n_theta=46, q_max=13.0, nfft=None):
     with open(prefix + "_meta.json") as f:
         meta = json.load(f)
     erR, epR, dt, dr = read_plane(prefix + "_obsR.bin")
     erT, epT, _, _ = read_plane(prefix + "_obsT.bin")
-    # Cut PML cells cleanly in far-field transform
+    # Historical transform radius. The last 0.4 um is in the radial sponge.
     nr_phys = int(round((meta["Rmax_um"] - 1.6) * 1e-6 / dr))
     if nr_phys < 4 or nr_phys > erR.shape[1]:
         nr_phys = erR.shape[1]
     ffR = compute_farfield(erR, epR, dt, dr, lam0_um=meta["lam0_um"],
                            n_theta=n_theta, theta_max_deg=theta_max_deg,
-                           q_max=q_max, r_pad_cut=nr_phys)
+                           q_max=q_max, r_pad_cut=nr_phys, nfft=nfft)
     ffT = compute_farfield(erT, epT, dt, dr, lam0_um=meta["lam0_um"],
                            n_theta=n_theta, theta_max_deg=theta_max_deg,
-                           q_max=q_max, r_pad_cut=nr_phys)
+                           q_max=q_max, r_pad_cut=nr_phys, nfft=nfft)
     return meta, ffR, ffT, harmonic_summary(ffR), harmonic_summary(ffT)
 
 
@@ -274,7 +287,7 @@ def verify_vacuum(prefix):
     L = meta["L_um"] * 1e-6
     E0 = meta["E0_Vm"]
     z = (np.arange(len(peak_ax)) - jf) * dz
-    # Exact 3D Gaussian envelope on axis (valid for z in [0.5, L-0.5] um)
+    # Paraxial Gaussian envelope on axis (valid for z in [0.5, L-0.5] um)
     m = (z >= 0.5e-6) & (z <= L - 0.5e-6)
     ex_th = E0 / np.sqrt(1.0 + (z[m] / zR) ** 2)
     rel_ax_err = np.max(np.abs(peak_ax[m] - ex_th) / ex_th)
@@ -294,9 +307,8 @@ def verify_vacuum(prefix):
     fr = np.fft.rfftfreq(nfft, dt)
     iw0 = int(np.argmin(np.abs(fr - C0 / lam0)))
     # Expected phase of e^{+i w0 t} wave at z_obsT (pulse centered at t0 at z=0):
-    # E_x(0, z, t) ~ cos(w0*(t - z/c) + psi_G(z)) -> Wait: in cos(kz - w0 t - psi_G(z)) = cos(w0(t - z/c) + psi_G(z))!
-    # At freq +w0, phase is -w0*t0 - k0*z + psi_G(z) (check sign of psi_G!)
-    t0 = meta.get("t0_fs", 85.0) * 1e-15
+    # At frequency +w0, phase is -w0*t0 - k0*z + psi_G(z).
+    t0 = meta.get("t0_fs", 48.0) * 1e-15
     om0 = 2.0 * np.pi * fr[iw0]
     ph_meas = np.angle(S[iw0] * np.exp(1j * om0 * (t0 + z_obsT / C0)))
     # Wrap to (-pi, pi]
@@ -306,9 +318,9 @@ def verify_vacuum(prefix):
     print(f"[VACUUM GAUSSIAN BENCHMARK] {prefix}")
     print(f"  z_R = {zR*1e6:.3f} um, L/z_R = {L/zR:.3f}, z_obsT/z_R = {z_obsT/zR:.3f}")
     print(f"  Poynting T = {meta['T_frac']:.6f}, R_leak = {meta['R_frac']:.3e}, max|E_leak|/E0 = {leak_E:.3e}")
-    print(f"  On-axis |E(z)| max rel err vs exact 1/sqrt(1+(z/zR)^2) on [0.5, {meta['L_um']-0.5:.1f}] um: {rel_ax_err:.4%}")
-    print(f"  Beam waist w(L): num = {wz_num*1e6:.4f} um vs exact = {wz_th*1e6:.4f} um (rel err = {abs(wz_num-wz_th)/wz_th:.4%})")
-    print(f"  Gouy phase at z_obsT={z_obsT*1e6:.2f} um: num = {ph_meas:.4f} rad vs exact arctan(z/zR) = {gouy_th:.4f} rad (diff = {abs(ph_meas - gouy_th):.4f} rad)")
+    print(f"  On-axis |E(z)| max rel err vs paraxial 1/sqrt(1+(z/zR)^2) on [0.5, {meta['L_um']-0.5:.1f}] um: {rel_ax_err:.4%}")
+    print(f"  Beam waist w(L): num = {wz_num*1e6:.4f} um vs paraxial = {wz_th*1e6:.4f} um (rel err = {abs(wz_num-wz_th)/wz_th:.4%})")
+    print(f"  Gouy phase at z_obsT={z_obsT*1e6:.2f} um: num = {ph_meas:.4f} rad vs paraxial arctan(z/zR) = {gouy_th:.4f} rad (diff = {abs(ph_meas - gouy_th):.4f} rad)")
 
 
 def verify_fresnel(prefix):
@@ -323,7 +335,7 @@ def verify_fresnel(prefix):
     exR = 0.5 * (erR[:, 0] - 0.5 * (epR[:, 0] + epR[:, 1]))
     exT = 0.5 * (erT[:, 0] - 0.5 * (epT[:, 0] + epT[:, 1]))
     # Reconstruct incident on-axis pulse at z=0
-    t0 = meta.get("t0_fs", 85.0) * 1e-15
+    t0 = meta.get("t0_fs", 48.0 if model == "L" or meta["use_sbe"] else 85.0) * 1e-15
     sigma_t = (meta["fwhm_fs"] * 1e-15) / (2.0 * np.sqrt(np.log(2.0)))
     om0 = 2.0 * np.pi * C0 / (meta["lam0_um"] * 1e-6)
     t = np.arange(erT.shape[0]) * dt
@@ -364,8 +376,9 @@ if __name__ == "__main__":
         meta, ffR, ffT, hR, hT = analyze_run(prefix)
         print(f"[HHG ANALYSIS] {prefix} L={meta['L_um']} um wall={meta['wall_s']:.2f}s rss={meta['peak_rss_mb']:.1f}MB")
         print(f"  Energy: R={meta['R_frac']:.5f} T={meta['T_frac']:.5f} Rad={meta['Rad_frac']:.2e} AbsRem={meta['AbsRem_frac']:.5f}")
-        print(f"  Parseval R: U_ang={ffR['U_ang_J']:.4e} U_nf={ffR['U_nf_J']:.4e} (FDTD={meta['E_R_J']:.4e})")
-        print(f"  Parseval T: U_ang={ffT['U_ang_J']:.4e} U_nf={ffT['U_nf_J']:.4e} (FDTD={meta['E_T_J']:.4e})")
+        print(f"  Far field R: U_ang={ffR['U_ang_J']:.4e} U_nf={ffR['U_nf_J']:.4e} (FDTD={meta['E_R_J']:.4e})")
+        print(f"  Far field T: U_ang={ffT['U_ang_J']:.4e} U_nf={ffT['U_nf_J']:.4e} (FDTD={meta['E_T_J']:.4e})")
+        print("  Fixed frequency bands only. A nonzero integral does not imply a peak.")
         print("  Order |  R U_q (J)   q_c_R  th_1e2_R |  T U_q (J)   q_c_T  th_1e2_T")
         for h in ("1", "3", "5", "7", "9", "11"):
             r, t = hR.get(h, {}), hT.get(h, {})

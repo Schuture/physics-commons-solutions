@@ -1,12 +1,112 @@
 {
   "verdict": "result",
-  "claim": "We construct and validate a single-threaded, double-precision Moving-Window Bidirectional Axisymmetric Vector Maxwell-SBE solver (MW-IS-BM-SBE) for a focused 2.0 um, 24 fs FWHM Gaussian pulse propagating through bulk crystalline Si (Gamma-X 2-band length-gauge SBE from Table 1 of arXiv:2608.20306, T2=8.0 fs) up to L=50 um (25 vacuum wavelengths, 86.3 crystal wavelengths lambda0/n, 1.48 z_R^Si for w0=2.5 um), retaining exact m=1 vector Maxwell transverse variation (diffraction, Gouy phase, E_z, s/p Fresnel) and both propagation directions (exit-facet standing-wave interference plus optional reversed-window Fabry-Perot echo recovery). Combining exact m=1 BOR-FDTD (2,4), nonparaxial angular-spectrum TFSF, Houston-frame 4th-order Cayley-Pade SU(2) SBE integration (spectral in Nk), an exponentially convergent M-pole periodic midpoint-u passive linear-SBE ADE surrogate (Models A and B), dynamic active-cell gating with sparse-in-r interpolation, and energy-centroid moving-window tracking yields: (1) validation on 3D vacuum diffraction (T=1.00073, R_leak=4.64e-5, |E_x| err 0.35%, waist err 2.88%, Gouy diff 0.044 rad), Airy/Fresnel slabs (Model L R+T=1.000015; Models A/B |dR|,|dT|<=0.00125), low-field SBE parity (<=0.0007), and Parseval far-field balance (0.043-2.61% across summary.json at theta_max=45 deg; 0.10%/0.17% for conv_ref_L5 at theta_max=60 deg); (2) full convergence across eps_act/eps_ret, sr, Nk, M_lin, dr, dz, dt (exact 4.00x 2nd-order ratio from 21.98 to 14.0 as), and Rmax with one finer resolution beyond relied-on (T H1-H7 within 0.2-2.9% vs dz=5 nm, 0.03-0.19% vs dr=50 nm, <=1.4e-5 vs Nk=64, <=4.0e-6 vs M=24, <=0.44% for sr=4; ultra-faint R H7 at L=1 um has disclosed 31-44% eps_ret=5e-4 perturbation shrinking to 8.0% at 5e-5); (3) 99.0% FP echo recovery at L=10 um via reversed moving window (R=0.37548 vs static 0.37624, -0.20%, 57/57 shifts, 14.4x slot reduction); (4) thin-sample overlap (L=0.05-5.0 um, w0=5.0 um, Models A and B) reproducing reflection saturation, 10^2-10^3x stronger T H7 in Model A, and propagation blueshift (q_c,T=7.30 at 5 um), extended to L=50 um (R=0.29840 invariant to 5 digits across L=10-50 um, peak exit-facet field +40% above pre-exit mean, Rad=3.36% transverse diffraction loss, broader T vs R divergence); and (5) flat O(1) peak RSS (240.1->243.0 MB from L=20 to 50 um, slope L^0.013) and O(L) asymptotic runtime (992.9 s at L=50 um, 41.5x slot reduction, 12.2x total / 28.8x SBE faster than static full-grid BOR-FDTD extrapolation of 12,099 s; at L=5 um: 220.8 s = 0.0613 CPU-h and 149.8 MB RAM for ms4, or 577.2 s = 0.160 CPU-h and 290.4 MB for zero-approx sr=1 M=16, i.e., 1435x / 549x fewer CPU-hours and 68x / 35x less RAM than arXiv:2608.20306's 88 CPU-h / 10 GB run [2D Cartesian vs m=1 cylindrical]).",
-  "still_open": "Full 3D non-axisymmetric anisotropic multiband Maxwell-microscopic modeling (retaining m>=3 nonlinear azimuthal cross-polarization, crystal-orientation anisotropy, multiple conduction/valence bands beyond the linear background susceptibility, indirect phonon-assisted transitions, and excitonic/Coulomb many-body terms), frequency-dependent dephasing eliminating the artificial constant-T2=8 fs below-gap absorption wing, realistic UV loss matching Si above H7 in deep-bulk propagation without broad E2 Lorentzian wings, and centimeter/millimeter-scale propagation (>100 um) with self-consistent carrier-plasma Drude dispersion and thermal effects.",
-  "closest_prior_result": "Hejazi, Karpowicz, Scholes, and Mikhailova, arXiv:2608.20306 (Aug 2026): 2D+t Cartesian RK4 Maxwell coupled with 2-band Gamma-X Si SBE up to L=5.0 um (88 CPU-h, 10 GB RAM, no angularly resolved spectra), explicitly stating CFL and memory limit full Maxwell-SBE to thin samples; Yamada et al., PRB 107, 035132 (2023; arXiv:2210.14430): 1D multiscale Maxwell-TDDFT in Si up to 3.0 um (no transverse profile or angular spectra); Kolesik, PRA 110, 033512 (2024; arXiv:2405.12307): thick GaAs (45-650 um) using a two-stage first-Born split (bidirectional UPPE + post-processed 2 um exit-layer SBE + unidirectional linear HHG, no self-consistent SBE feedback or reflected HHG). Delta: self-consistent bidirectional 3D axisymmetric vector Maxwell-SBE pushed 10x thicker in Si (50 um = 86.3 lambda0/n = 1.48 z_R^Si) with angularly resolved R/T spectra, full convergence and scaling benchmarks, optional FP echo recovery, and 549-1435x fewer CPU-hours / 35-68x less RAM at L=5 um (2D Cartesian vs m=1 cylindrical).",
+  "claim": "Partial result. A bidirectional m=1 cylindrical Maxwell solver coupled to a two-band Si SBE follows a focused 2.0 µm, 24 fs, 4.32 GV/m pulse (waist 2.5 µm, T2=8 fs) to 50 µm. The archived stride-4 run took 992.9 s with 243 MiB peak RSS. Only H1 and H3 are clearly resolved in transmission at 50 µm. H5, H7 and H9 are not clearly distinguishable from the background. The angle-resolved transmitted spectra at 20 and 50 µm are not shown to be converged. At 10 µm the stride-4 echo run differs from the static stride-2 run by -16.76% in transmitted H7 band yield and +80.52% in on-axis far-field fluence, versus -1.12% and +0.74% for the stride-2 moving run without an echo. At 20 µm on a 20 nm axial grid, reducing the stride from 4 to 2 raises transmitted H3 energy by 4.46%. Coarsening from 10 to 40 nm at stride 4 lowers H3 energy by 26.69% at 20 µm and 28.36% at 50 µm. There is no stride-2 result at 50 µm. The 1 µm grid checks concern band yields, with changes up to 2.92% for transmitted H1, H3, H5 and H7 against the finer axial grid with smaller time step, and 0.19% against the finer radial grid. Reflected H7 yield changes by 28.35% in the axial comparison.",
+  "still_open": "Convergence of angle-resolved spectra at large thickness, late reflected echoes at 20 and 50 µm, quantitative comparison with an independent thin-film solver under matched conditions, higher azimuthal modes and more realistic multiband material response.",
+  "closest_prior_result": "Hejazi et al., arXiv:2608.20306, report time-domain Maxwell–SBE propagation up to 5 µm in Si. Here a moving window and restricted symmetry permit longer single-pass runs.",
   "searches": [
-    "Opened cited primary PDFs in .tmp/pc1566/: arXiv:2608.20306 (full 22 pp), arXiv:2405.12307 (PRA 110, 033512, full 9 pp), arXiv:2210.14430 (PRB 107, 035132, pp 1-6), arXiv:2111.08669 (JOSAB 39, 535-555, abstract/tutorial).",
-    "Web/arXiv searches up to late 2026 for 3D bidirectional Maxwell-SBE / Maxwell-TDDFT solid-state HHG, moving-window BOR-FDTD SBE, and thick-crystal solid HHG propagation; no prior work combined bidirectional m=1 BOR-FDTD + Houston-SU(2) SBE + passive midpoint-u linear ADE surrogate + sparse-in-r dynamic pool + centroid-tracked moving window with FP echo recovery and angularly resolved R/T spectra."
+    "The supplied problem and issue record were checked against the cited papers, in particular Tables 1 and 3 and Section 3 of https://arxiv.org/html/2608.20306v1."
   ],
-  "verification": "Independent verification confirmed: (1) zero-warning compile of maxwell_sbe_bor.c (gcc -O3 -march=native -Wall -Wextra -lm) and exact m=1 BOR-FDTD curl signs, origin regularity, 4th-order exclusion near interfaces/TFSF, nonparaxial C0/C2 TFSF projection, jnew half-step centering, E_rad_tot azimuthal factor, and far-field d^2U/(dOmega dw) = (eps0 w^2 cos^2 th)/(4 pi^3 c) * E2_avg normalization; (2) independent Python checks of Table 1 Si bands (Eg=3.308/4.243 eV, d=5.761/4.844 a0), chi_SBE(0.62 eV)=4.73737+0.03651j, f_uv=615.993 eV^2, Models A/B (n,k,alpha) at 0.62 & 4.34 eV, M=8/12/16 midpoint-u exact errors (7.86e-9/1.38e-13/5.55e-18 at 0.62 eV), and Houston-SU(2) Cayley-Pade vs RK4 dt=5.5 as at 4.32 GV/m (dP/dt+J_intra identity 5.90e-5, J rel L2 1.35e-3, f_end 0.221236 vs 0.221255, Nk=32/64 vs 128 2.36e-5/9.43e-12, Bloch norm error 1.20e-14); (3) fresh C binary smoke tests reproducing vacuum 3D Gaussian (T=0.99982, R_leak=2.64e-5, w(12)=4.0610 um [2.86%], Gouy diff 0.037 rad) and Model A linear L=1 um to 5 digits (R=0.60642, T=0.37043, AbsRem=0.02315, Rad=-8.96e-7; 0.62 eV R=0.69551 vs Airy 0.69730, T=0.28467 vs 0.28464); (4) full audit of data/summary.json (39 runs) and L=50 um npz files confirming all convergence entries, 2nd-order dt ratios (T H1/H3/H5 4.004/3.974/3.988x, R 4.007/4.000/4.054x vs theory 3.991x), L=10 um FP echo recovery (0.37548 vs 0.37624, -0.203%, 99.02% echo energy), L=10-50 um R=0.29840 invariance, L=50 um Rad=3.36%, RSS 240.1->243.0 MB (L^0.013), 992.90 s (12.19x total / 28.81x SBE vs scale_naive_L2.0 extrapolation 12,099 s), L=50 um peak-to-floor SNR (R: 7e10/6.3e4/37/130/2.1/1.3x; T: 3.5e9/440/3.4/7.4/1.8/190x), and Parseval 0.005-2.15% (note: summary.json theta_max=45 deg spans 0.043-2.61%); (5) primary-source checks of arXiv:2608.20306 HTML (all Table 1 digits, T2=8 fs, Table 2 negative a1/a2, Table 3, 5.5 h / 16 CPUs / 10 GB = 88 CPU-h, square-beam/no-angular-spectra, L<=5 um) plus arXiv:2405.12307, 2210.14430, 2111.08669 abstracts.",
-  "weakest_step": "Constant phenomenological T2=8.0 fs introduces an artificial below-gap linear wing (alpha=0.0332/um in Model A; Model B E2 Lorentzian tail gives 0.121/um), m=1 azimuthal truncation omits m>=3 nonlinear cross-polarization, Model A's lossless 10.0 eV UV pole under-absorbs H9/H11 relative to real Si (k=0.044 vs 2.50 at 5.58 eV, captured by Model B), L=50 um T H5/H9 sit near the FFT floor (3.4x/1.8x; R H9/H11 at 2.1x/1.3x), and ultra-faint R H7 at L=1 um shows 31-44% perturbation at eps_ret=5e-4 (shrinking to 8.0% at 5e-5)."
+  "verification": "The archived 10 µm H7 comparisons use hT.7.U_J and hT.7.dUdO_0. Reintegrating 80 side and band combinations from eight maps reproduces the corresponding original summaries within 3.66e-6 relative in energy. Local contrasts of the posted 50 µm transmission are 5082, 4.637, 0.805, 0.645 and 0.285 at odd orders 1 through 9. Changing the angular integration rule on the original maps changes the H3 yields by 0.09% and 0.21% at 20 and 50 µm. These are analysis checks, separate from convergence of the propagating fields. The additional field runs hold the time step fixed. The axial step is varied at stride 4. The isolated stride comparison is at 20 µm on a 20 nm grid only. No 10 nm stride-2 comparison is reported for either thick slab.",
+  "weakest_step": "Sampling the nonlinear current sparsely can alter weak angular features. A moving window loses late return fields. H5, H7 and H9 are unresolved in 50 µm transmission. A two-band response with constant T2 and a simple background has model-dependent absorption.",
+  "status": "partial result",
+  "transmission_sensitivity": [
+    {
+      "L_um": 20,
+      "start": "siA_w25_L20.0",
+      "end": "thick20_s4_z20",
+      "transmission_band": 1,
+      "yield_change_pct": 0.3145409,
+      "axis_change_pct": -0.14292755,
+      "rms_change_deg": 0.036803497,
+      "shape_TV_pct": 0.14522582,
+      "joint_L1_pct": 0.63611796
+    },
+    {
+      "L_um": 20,
+      "start": "siA_w25_L20.0",
+      "end": "thick20_s4_z20",
+      "transmission_band": 3,
+      "yield_change_pct": -2.3682758,
+      "axis_change_pct": -3.509256,
+      "rms_change_deg": 0.059955633,
+      "shape_TV_pct": 0.36905542,
+      "joint_L1_pct": 3.4677
+    },
+    {
+      "L_um": 20,
+      "start": "thick20_s4_z20",
+      "end": "thick20_s2_z20",
+      "transmission_band": 1,
+      "yield_change_pct": 0.14111077,
+      "axis_change_pct": 0.020296668,
+      "rms_change_deg": 0.02104886,
+      "shape_TV_pct": 0.061984412,
+      "joint_L1_pct": 0.17972182
+    },
+    {
+      "L_um": 20,
+      "start": "thick20_s4_z20",
+      "end": "thick20_s2_z20",
+      "transmission_band": 3,
+      "yield_change_pct": 4.4638925,
+      "axis_change_pct": 0.19902874,
+      "rms_change_deg": 0.49243353,
+      "shape_TV_pct": 2.1927146,
+      "joint_L1_pct": 4.5357573
+    },
+    {
+      "L_um": 20,
+      "start": "siA_w25_L20.0",
+      "end": "thick20_s4_z40",
+      "transmission_band": 1,
+      "yield_change_pct": 1.8720031,
+      "axis_change_pct": -0.6912475,
+      "rms_change_deg": 0.20163153,
+      "shape_TV_pct": 0.82809315,
+      "joint_L1_pct": 3.3852039
+    },
+    {
+      "L_um": 20,
+      "start": "siA_w25_L20.0",
+      "end": "thick20_s4_z40",
+      "transmission_band": 3,
+      "yield_change_pct": -26.688293,
+      "axis_change_pct": -30.979244,
+      "rms_change_deg": 0.35659465,
+      "shape_TV_pct": 2.2699187,
+      "joint_L1_pct": 27.559427
+    },
+    {
+      "L_um": 50,
+      "start": "siA_w25_L50.0",
+      "end": "thick50_s4_z40",
+      "transmission_band": 1,
+      "yield_change_pct": 0.61081225,
+      "axis_change_pct": -0.81078846,
+      "rms_change_deg": 0.096383662,
+      "shape_TV_pct": 0.50335009,
+      "joint_L1_pct": 2.9233518
+    },
+    {
+      "L_um": 50,
+      "start": "siA_w25_L50.0",
+      "end": "thick50_s4_z40",
+      "transmission_band": 3,
+      "yield_change_pct": -28.361446,
+      "axis_change_pct": -28.059043,
+      "rms_change_deg": 0.35740887,
+      "shape_TV_pct": 2.3913913,
+      "joint_L1_pct": 28.598846
+    }
+  ],
+  "sensitivity_convention": "Fixed frequency windows. Changes are relative to start. shape_TV_pct is angular total variation after normalizing each profile to its band yield. joint_L1_pct integrates the absolute change of the unnormalized frequency-angle density relative to the starting band yield. Axial coarsening is a sensitivity test only.",
+  "verification_files": [
+    "data/ten_um.csv",
+    "data/bands.csv",
+    "data/changes.csv",
+    "data/profiles.csv",
+    "data/quadrature.csv",
+    "data/angle_check.csv",
+    "data/review_runs.json"
+  ]
 }

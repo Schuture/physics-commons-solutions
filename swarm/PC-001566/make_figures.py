@@ -1,319 +1,249 @@
 #!/usr/bin/env python3
-"""
-make_figures.py
-
-Generate publication-grade figures and convergence/scaling tables for PC-001566
-from submission/PC-001566/data/.
-"""
-
-import json
+"""Draw the figures directly from the published arrays and case summaries."""
+import argparse
 import os
-import sys
+from pathlib import Path
+for var in ("OPENBLAS_NUM_THREADS", "OMP_NUM_THREADS", "MKL_NUM_THREADS", "NUMEXPR_NUM_THREADS"):
+    os.environ[var] = "1"
+os.environ.setdefault("MPLCONFIGDIR", str(Path(".tmp/mpl").resolve()))
+
 import numpy as np
 import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
-
-sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from matplotlib.lines import Line2D
+from matplotlib.ticker import LogLocator, NullFormatter
 import analyze_spectra as A
+from review_spectra import (ARCHIVE as S, DATA, STATIC, ECHO, MOVING, CASES,
+                            read_map, band, integrate_angles, completed, DEG, ORDERS)
+from print_tables import errors
 
-DATA_DIR = "submission/PC-001566/data"
-FIG_DIR = "submission/PC-001566/figures"
-os.makedirs(FIG_DIR, exist_ok=True)
+OUT = Path(__file__).resolve().parent / "figures"
+INK, BLUE, RED, GREEN, GRAY, GOLD = "#192e43", "#1f64b4", "#c64132", "#008073", "#65748a", "#bc7210"
+
+plt.rcParams.update({"font.size": 10, "axes.titlesize": 12, "axes.titleweight": "bold",
+                     "axes.titlelocation": "left", "axes.titlepad": 10,
+                     "axes.edgecolor": "#bcc6d1", "axes.labelcolor": INK,
+                     "xtick.color": INK, "ytick.color": INK, "text.color": INK,
+                     "axes.spines.top": False, "axes.spines.right": False,
+                     "axes.axisbelow": True, "axes.grid": True,
+                     "grid.color": "#dce2ea", "grid.linewidth": .65,
+                     "legend.frameon": False, "legend.fontsize": 8.7,
+                     "lines.linewidth": 1.9, "lines.markersize": 5,
+                     "axes.formatter.use_mathtext": True, "savefig.dpi": 165})
 
 
-def fig1_benchmarks(summary):
-    fig, axes = plt.subplots(1, 3, figsize=(14.5, 4.3))
+def save(fig, key):
+    OUT.mkdir(exist_ok=True, parents=True)
+    fig.savefig(OUT / f"{key}.png", bbox_inches="tight", pad_inches=.12, facecolor="white")
+    plt.close(fig)
+    print("Wrote", key, flush=True)
 
-    bpath = os.path.join(DATA_DIR, "benchmarks_fig.npz")
-    if not os.path.exists(bpath):
-        # Cache compact benchmark curves inside data/ so figures reproduce without .tmp/
-        p_ax, jf, jb, dz, p_r, dr = A.read_axial(".tmp/pc1566/bench_vac2_axial.bin")
-        z = (np.arange(len(p_ax)) - jf) * dz * 1e6
-        m = (z >= 0.3) & (z <= 11.7)
-        cache = {"vac_z": z[m], "vac_ex": p_ax[m]}
-        for name in ("bench_linA3", "bench_linB"):
-            erR, epR, dt, _ = A.read_plane(f".tmp/pc1566/{name}_obsR.bin")
-            erT, epT, _, _ = A.read_plane(f".tmp/pc1566/{name}_obsT.bin")
-            with open(f".tmp/pc1566/{name}_meta.json") as f:
-                meta = json.load(f)
-            t0 = 85.0e-15
-            sig = (meta["fwhm_fs"] * 1e-15) / (2.0 * np.sqrt(np.log(2.0)))
-            om0 = 2.0 * np.pi * A.C0 / (meta["lam0_um"] * 1e-6)
-            t = np.arange(erT.shape[0]) * dt
-            einc = meta["E0_Vm"] * np.exp(-0.5 * ((t - t0) / sig) ** 2) * np.cos(om0 * (t - t0))
-            exR = 0.5 * (erR[:, 0] - 0.5 * (epR[:, 0] + epR[:, 1]))
-            exT = 0.5 * (erT[:, 0] - 0.5 * (epT[:, 0] + epT[:, 1]))
-            nfft = 1 << 16
-            SR = np.fft.rfft(exR, n=nfft); ST = np.fft.rfft(exT, n=nfft); SI = np.fft.rfft(einc, n=nfft)
-            we = np.fft.rfftfreq(nfft, dt) * 2.0 * np.pi * A.HBAR / A.QE
-            mm = (we >= 0.50) & (we <= 0.74)
-            cache[f"{name}_we"] = we[mm]
-            cache[f"{name}_R"] = np.abs(SR[mm] / SI[mm]) ** 2
-            cache[f"{name}_T"] = np.abs(ST[mm] / SI[mm]) ** 2
-        np.savez_compressed(bpath, **cache)
-    bd = np.load(bpath)
 
-    # (a) Vacuum 3D focused Gaussian diffraction: on-axis |E(z)| vs exact
+def fig1():
+    with np.load(DATA/"benchmarks_fig.npz") as f:
+        d = dict(f)
+    fig, axes = plt.subplots(1, 3, figsize=(14, 4.15), layout="constrained")
     ax = axes[0]
-    w0, lam0, E0 = 2.5, 2.0, 2.74e9
-    zR = np.pi * w0 ** 2 / lam0
-    zv = bd["vac_z"]
-    ex_th = E0 / np.sqrt(1.0 + (zv / zR) ** 2)
-    ax.plot(zv, bd["vac_ex"] / E0, color="#1f77b4", lw=2.0, label="BOR-FDTD (m=1)")
-    ax.plot(zv, ex_th / E0, "--", color="#d62728", lw=1.6, label=r"Analytic $1/\sqrt{1+(z/z_R)^2}$")
-    ax.set_xlabel(r"Propagation distance $z$ ($\mu$m)")
-    ax.set_ylabel(r"Peak on-axis $|E_x|/E_0$")
-    ax.set_title(r"(a) 3D Gaussian Diffraction ($w_0=2.5\,\mu$m, $z_R=9.82\,\mu$m)")
-    ax.legend(frameon=True, fontsize=8.5)
-    ax.grid(alpha=0.3)
-
-    # (b) Linear Airy/Fresnel R(w), T(w) for Model A (L=1 um, dispersive Si) & Model B
+    z = d["vac_z"]
+    ax.plot(z, d["vac_ex"]/S["bench_vac2"]["meta"]["E0_Vm"], color=BLUE, label="Cylindrical grid")
+    ax.plot(z, 1/np.sqrt(1+(z/(np.pi*2.5**2/2))**2), "--", color=RED, label="Paraxial Gaussian")
+    ax.set(title="a   Vacuum propagation", xlabel="Distance from focus (µm)", ylabel="Peak field / incident peak")
+    ax.legend(loc="lower left")
     ax = axes[1]
-    for name, mdl, label, col in [
-        ("bench_linA3", "A", "Model A (Si, lossless UV)", "#1f77b4"),
-        ("bench_linB", "B", "Model B (Si, $E_2$ Lorentz)", "#2ca02c"),
-    ]:
-        we_b = bd[f"{name}_we"]
-        r_th, t_th = A.airy_slab_rt(we_b, 1.0e-6, model=mdl)
-        ax.plot(we_b, bd[f"{name}_R"], color=col, lw=1.8, label=f"{label} R (FDTD)")
-        ax.plot(we_b, np.abs(r_th) ** 2, ":", color=col, lw=2.0, label=f"{label} R (Airy)")
-        ax.plot(we_b, bd[f"{name}_T"], color=col, lw=1.4, alpha=0.65, label=f"{label} T (FDTD)")
-        ax.plot(we_b, np.abs(t_th) ** 2, "--", color="k", lw=1.0, alpha=0.5)
-    ax.set_xlabel(r"Photon energy $\hbar\omega$ (eV)")
-    ax.set_ylabel(r"Power reflectance $R$, transmittance $T$")
-    ax.set_title(r"(b) Linear Airy/Fresnel Slab ($L=1\,\mu$m Si)")
-    ax.legend(frameon=True, fontsize=7.0, ncol=1)
-    ax.grid(alpha=0.3)
-
-    # (c) Model A & B complex refractive index vs Green (2008) Si
+    for tag, model, color in [("bench_linA3", "A", BLUE), ("bench_linB", "B", RED)]:
+        x = d[tag+"_we"]
+        r, t = A.airy_slab_rt(x, 1.e-6, model=model)
+        ax.plot(x, d[tag+"_R"], color=color, label=f"Model {model}, R")
+        ax.plot(x, d[tag+"_T"], color=color, ls="--", label=f"Model {model}, T")
+        for a in (r, t):
+            ax.plot(x[::4], np.abs(a[::4])**2, ".", color=INK, ms=3.5)
+    ax.plot([], [], ".", color=INK, label="Airy")
+    ax.set(title="b   Linear 1 µm slab", xlabel="Photon energy (eV)", ylabel="Spectral power ratio", ylim=(-.03,1.20))
+    ax.legend(ncol=3, loc="upper center", columnspacing=.8, handlelength=1.6, fontsize=8)
     ax = axes[2]
-    we = np.linspace(0.4, 6.0, 400)
-    nA = np.sqrt(A.eps_si_model(we, model="A"))
-    nB = np.sqrt(A.eps_si_model(we, model="B"))
-    nA = np.where(nA.imag < 0, -nA, nA)
-    nB = np.where(nB.imag < 0, -nB, nB)
-    Ed = np.array([0.50, 0.62, 1.00, 1.24, 1.55, 2.07, 2.48, 3.10, 3.44, 4.13, 4.28, 4.96, 5.51])
-    nd = np.array([3.450, 3.453, 3.517, 3.567, 3.694, 3.931, 4.293, 5.587, 6.014, 5.055, 4.426, 1.694, 1.348])
-    kd = np.array([0.000, 0.000, 0.000, 0.000, 1.7e-4, 0.006, 0.045, 0.303, 2.912, 4.128, 5.160, 3.666, 2.502])
-    ax.plot(we, nA.real, color="#1f77b4", lw=1.8, label="Model A $n$")
-    ax.plot(we, nA.imag, "--", color="#1f77b4", lw=1.4, label="Model A $k$")
-    ax.plot(we, nB.real, color="#2ca02c", lw=1.8, label="Model B $n$")
-    ax.plot(we, nB.imag, "--", color="#2ca02c", lw=1.4, label="Model B $k$")
-    ax.scatter(Ed, nd, s=18, color="k", marker="o", zorder=5, label="Si Green (2008) $n$")
-    ax.scatter(Ed, kd, s=18, color="#d62728", marker="s", zorder=5, label="Si Green (2008) $k$")
-    ax.set_xlabel(r"Photon energy $\hbar\omega$ (eV)")
-    ax.set_ylabel(r"Optical constants $n, k$")
-    ax.set_title("(c) Causal Si Dispersion (SBE + Background)")
-    ax.legend(frameon=True, fontsize=7.0, ncol=2)
-    ax.grid(alpha=0.3)
-
-    fig.tight_layout()
-    fig.savefig(os.path.join(FIG_DIR, "fig1_benchmarks.png"), dpi=220)
-    plt.close(fig)
+    x = np.linspace(.4,6,800)
+    for key,col in (("A",BLUE),("B",RED)):
+        n = np.sqrt(A.eps_si_model(x, model=key))
+        ax.plot(x,n.real,color=col,label=f"Model {key}, n")
+        ax.plot(x,n.imag,color=col,ls="--",label=f"Model {key}, k")
+    ax.set(title="c   Linear model targets", xlabel="Photon energy (eV)", ylabel="Complex index components")
+    ax.legend(loc="upper left")
+    save(fig,"fig1_benchmarks")
 
 
-def fig2_angular_spectra():
-    # Show 2D (theta, omega/omega0) maps for reflected & transmitted HHG at L=5 um and L=50 um (w0=2.5 um)
-    pairs = [("conv_ref_L5", r"$L=5\,\mu$m ($w_0=2.5\,\mu$m, static full-SBE)"),
-             ("siA_w25_L50.0", r"$L=50\,\mu$m ($w_0=2.5\,\mu$m, MW-IS-BM-SBE, $1.48\,z_R^{\mathrm{Si}}$)")]
-    avail = [(n, lbl) for n, lbl in pairs if os.path.exists(os.path.join(DATA_DIR, f"{n}_ff.npz"))]
-    if not avail:
-        return
-    fig, axes = plt.subplots(len(avail), 2, figsize=(12.2, 4.1 * len(avail)), squeeze=False)
-    for row, (name, lbl) in enumerate(avail):
-        d = np.load(os.path.join(DATA_DIR, f"{name}_ff.npz"))
-        q = d["q"]; th = d["theta_deg"]
-        m_th = th <= 28.0
-        m_q = (q >= 0.4) & (q <= 11.5)
-        for col, (arr, kind) in enumerate([(d["SR_avg"], "Reflected"), (d["ST_avg"], "Transmitted")]):
-            ax = axes[row, col]
-            sub = arr[np.ix_(m_q, m_th)]
-            vmax = np.log10(max(np.max(sub), 1e-30))
-            im = ax.pcolormesh(q[m_q], th[m_th], np.log10(np.maximum(sub.T, 10 ** (vmax - 12.5))),
-                               shading="auto", cmap="inferno", vmin=vmax - 12.0, vmax=vmax)
-            ax.set_xlabel(r"Harmonic order $\omega / \omega_0$")
-            ax.set_ylabel(r"Far-field polar angle $\theta$ (deg)")
-            ax.set_title(f"{kind} — {lbl}")
-            ax.set_xticks([1, 3, 5, 7, 9, 11])
-            cb = fig.colorbar(im, ax=ax, pad=0.02)
-            cb.set_label(r"$\log_{10}[d^2 U / (d\Omega\, d\omega)]$ (J sr$^{-1}$ s)")
-    fig.tight_layout()
-    fig.savefig(os.path.join(FIG_DIR, "fig2_angular_spectra.png"), dpi=220)
-    plt.close(fig)
+def fig2():
+    fig, axes = plt.subplots(3,2,figsize=(12.5,8.9),sharex=True,sharey=True)
+    fig.subplots_adjust(left=.085,right=.86,bottom=.13,top=.87,hspace=.36,wspace=.075)
+    samples = [("conv_ref_L5", 5), (CASES[20][0],20), (CASES[50][0],50)]
+    for row, (name,L) in enumerate(samples):
+        m = read_map(name)
+        q, theta = m["q"],m["theta_deg"]
+        for col,key in enumerate(["SR_avg","ST_avg"]):
+            ax = axes[row,col]
+            ax.grid(False)
+            a = m[key].T
+            # Show the same absolute scale in all panels, including the background.
+            im = ax.pcolormesh(q,theta,np.log10(np.maximum(a,1.e-38)),
+                               shading="auto", vmin=-36,vmax=-21,cmap="inferno",rasterized=True)
+            ax.set(xlim=(.40,11.85),ylim=(0,45),xticks=range(1,12,2),yticks=[0,10,20,30,40])
+            label = ("Reflection" if row==0 else "Prompt reflection") if col==0 else (
+                       "Transmission" if row==0 else "First transmission")
+            ax.set_title(f"{'abcdef'[2*row+col]}   {L} µm   ·   {label}",fontsize=11)
+            if col == 0:
+                ax.set_ylabel("Polar angle (°)")
+            if row == 2:
+                ax.set_xlabel(r"Frequency ratio $q=\omega/\omega_0$")
+    cb = fig.colorbar(im,cax=fig.add_axes([.885,.182,.016,.66]),ticks=np.arange(-36,-20,3))
+    cb.set_label(r"$\log_{10}$ spectral density in J s sr$^{-1}$",labelpad=10)
+    fig.text(.085,.957,"Angular spectra on the original grids",fontsize=16,weight="bold")
+    fig.text(.085,.925,"Azimuthal means at a 2.5 µm waist. The 5 µm run is static. The 20 and 50 µm runs use stride 4 and no return pass.",fontsize=10)
+    fig.text(.085,.031,"Only H1 and H3 are assigned in thick-slab transmission. At 50 µm, H5, H7 and H9 do not stand out from the background.",fontsize=9.5,color=GRAY)
+    save(fig,"fig2_angular_spectra")
 
 
-def fig3_thickness_evolution(summary):
-    fig, axes = plt.subplots(1, 3, figsize=(14.8, 4.4))
-
-    # (a) w0 = 5.0 um overlap with 2608.20306 (Model A vs Model B)
-    ax = axes[0]
-    for model_tag, ls_T, ls_R, items in [
-        ("A", "o-", "s--", [(0.05, "siA_w5_L0.05"), (1.0, "nl_L1_strong"), (5.0, "siA_w5_L5.0")]),
-        ("B", "^:", "v:", [(1.0, "siB_w5_L1.0"), (5.0, "siB_w5_L5.0")]),
-    ]:
-        aL, aK = [], []
-        for L, k in items:
-            if k in summary and "hT" in summary[k]:
-                aL.append(L); aK.append(k)
-        cols = {"3": "#1f77b4", "5": "#ff7f0e", "7": "#2ca02c", "9": "#d62728"}
-        for h in ["3", "5", "7", "9"]:
-            if not aL:
-                continue
-            yT = [max(summary[k]["hT"].get(h, {}).get("U_J", 1e-30), 1e-24) for k in aK]
-            yR = [max(summary[k]["hR"].get(h, {}).get("U_J", 1e-30), 1e-24) for k in aK]
-            if model_tag == "A":
-                ax.loglog(aL, yT, ls_T, color=cols[h], lw=1.8, label=f"A T H{h}")
-                ax.loglog(aL, yR, ls_R, color=cols[h], lw=1.2, alpha=0.65, label=f"A R H{h}")
-            else:
-                ax.loglog(aL, yT, ls_T, color=cols[h], lw=1.4, alpha=0.85, label=f"B T H{h}")
-    ax.set_xlabel(r"Crystal thickness $L$ ($\mu$m)")
-    ax.set_ylabel(r"Angle-integrated yield $U_q$ (J)")
-    ax.set_title(r"(a) Thin-Sample Overlap ($w_0=5\,\mu$m, Model A vs B)")
-    ax.legend(frameon=True, fontsize=6.4, ncol=3)
-    ax.grid(alpha=0.3, which="both")
-
-    # (b) On-axis peak field E_x(z) showing bulk attenuation + exit-facet Fresnel interference (w0=2.5 um)
-    ax = axes[1]
-    for name, Lval, lbl, col in [
-        ("conv_ref_L5", 5.0, r"$L=5\,\mu$m", "#1f77b4"),
-        ("conv_mw_ref_L10", 10.0, r"$L=10\,\mu$m", "#ff7f0e"),
-        ("siA_w25_L20.0", 20.0, r"$L=20\,\mu$m", "#2ca02c"),
-        ("siA_w25_L50.0", 50.0, r"$L=50\,\mu$m ($86\,\lambda_0/n$)", "#d62728"),
-    ]:
-        p = os.path.join(DATA_DIR, f"{name}_axial.npz")
-        if os.path.exists(p):
-            d = np.load(p)
-            z = d["z_um"]; ex = d["peak_Ex"] / 1e9
-            mz = (z >= 0.0) & (z <= Lval)
-            ax.plot(z[mz], ex[mz], color=col, lw=1.4, label=lbl)
-    ax.set_xlabel(r"Depth inside crystal $z$ ($\mu$m)")
-    ax.set_ylabel(r"Peak on-axis $|E_x(0,z)|$ (GV/m)")
-    ax.set_title(r"(b) Axial Field & Exit-Facet Fringe ($w_0=2.5\,\mu$m)")
-    ax.legend(frameon=True, fontsize=7.5)
-    ax.grid(alpha=0.3)
-
-    # (c) Harmonic yields & RMS divergence vs L for focused beam w0=2.5 um (L=1..50 um)
-    ax = axes[2]
-    pts = [(1.0, "c1_sr2"), (5.0, "conv_ref_L5"), (10.0, "conv_mw_ref_L10"), (20.0, "siA_w25_L20.0"), (50.0, "siA_w25_L50.0")]
-    aL, aK = [], []
-    for L, k in pts:
-        if k in summary and "hT" in summary[k]:
-            aL.append(L); aK.append(k)
-    for h, col in [("1", "k"), ("3", "#1f77b4"), ("5", "#ff7f0e"), ("7", "#2ca02c")]:
-        y = [summary[k]["hT"].get(h, {}).get("theta_rms_deg", 0.0) for k in aK]
-        if aL:
-            ax.plot(aL, y, "o-", color=col, lw=1.8, label=f"T H{h}")
-    if "conv_ref_L5" in summary:
-        for h, col in [("3", "#1f77b4"), ("5", "#ff7f0e"), ("7", "#2ca02c")]:
-            yr = [summary[k]["hR"].get(h, {}).get("theta_rms_deg", 0.0) for k in aK]
-            ax.plot(aL, yr, "s--", color=col, lw=1.1, alpha=0.6, label=f"R H{h}")
-    ax.axvline(33.9, color="gray", ls=":", lw=1.2, label=r"$z_R^{\mathrm{Si}}=33.9\,\mu$m")
-    ax.set_xlabel(r"Crystal thickness $L$ ($\mu$m)")
-    ax.set_ylabel(r"RMS far-field half-angle $\theta_{\mathrm{rms}}$ (deg)")
-    ax.set_title(r"(c) 3D Harmonic Divergence ($w_0=2.5\,\mu$m)")
-    ax.legend(frameon=True, fontsize=6.8, ncol=2)
-    ax.grid(alpha=0.3)
-
-    fig.tight_layout()
-    fig.savefig(os.path.join(FIG_DIR, "fig3_thickness_evolution.png"), dpi=220)
-    plt.close(fig)
+def fig3():
+    fig, axes = plt.subplots(1,3,figsize=(14,4.35),layout="constrained")
+    ax=axes[0]
+    for h,color in (("3",BLUE),("7",RED)):
+        for model, names in (("A",["siA_w5_L0.05","nl_L1_strong","siA_w5_L5.0"]),
+                             ("B",["siB_w5_L1.0","siB_w5_L5.0"])):
+            for side,fmt in (("T","o-"),("R","s--")) if model=="A" else (("T","^:"),):
+                ax.loglog([S[n]["meta"]["L_um"] for n in names],
+                          [S[n]["h"+side][h]["U_J"] for n in names],
+                          fmt,color=color,label=f"{model} {side} H{h}",markerfacecolor="white" if side=="R" else color)
+    ax.set(title="a   Thin slabs, 5 µm waist",xlabel="Thickness (µm)",ylabel="Band integral (J)",xlim=(.038,6.5),ylim=(1e-20,1e-11))
+    ax.set_xticks([.05,.1,.5,1,5],["0.05","0.1","0.5","1","5"])
+    ax.legend(ncol=2, loc="lower left",columnspacing=1,handlelength=2.1)
+    ax=axes[1]
+    for name,L,col in (("conv_ref_L5",5,INK),(STATIC,10,GOLD),(CASES[20][0],20,GREEN),(CASES[50][0],50,BLUE)):
+        with np.load(DATA/(name+"_axial.npz")) as d:
+            z=d["z_um"]
+            m=(z>=0)&(z<=L)
+            ax.plot(z[m], d["peak_Ex"][m]/1e9, color=col, label=f"{L} µm",lw=1.45)
+    ax.set(title="b   On-axis peak field",xlabel="Depth in slab (µm)",ylabel="Sampled peak (GV/m)")
+    ax.legend(ncol=2)
+    ax=axes[2]
+    names=["c1_sr2","conv_ref_L5",STATIC,CASES[20][0],CASES[50][0]]
+    for h,col in (("1",INK),("3",BLUE),("5",GOLD),("7",RED)):
+        selected=names if int(h)<=3 else names[:3]
+        ax.plot([S[n]["meta"]["L_um"] for n in selected],
+                [S[n]["hT"][h]["theta_rms_deg"] for n in selected],
+                "o-",color=col,label=f"H{h}")
+    ax.set(title="c   Transmission, 2.5 µm waist",xlabel="Thickness (µm)",ylabel="Band RMS angle (°)",ylim=(0,21))
+    ax.set_xticks([1,5,10,20,35,50])
+    ax.legend(ncol=2,loc="lower right")
+    ax.text(.5,.39,"H5 and H7 series\nend at 10 µm",transform=ax.transAxes,color=GRAY,fontsize=9)
+    save(fig,"fig3_thickness_evolution")
 
 
-def fig4_scaling_and_convergence(summary):
-    fig, axes = plt.subplots(1, 3, figsize=(14.8, 4.4))
+def fig4():
+    fig, axes=plt.subplots(1,3,figsize=(14.6,4.4),layout="constrained")
+    groups=[("Static, ungated",["c1_ref","scale_naive_L2.0","conv_ref_L5"],INK,"s-"),
+            ("Static, stride 4",["scale_ms4_L1.0","scale_ms4_L2.0","scale_ms4_L5.0"],GRAY,"o--"),
+            ("Window, stride 4",[CASES[20][0],CASES[50][0]],BLUE,"o-"),
+            ("Static, stride 2",[STATIC],GOLD,"s"),
+            ("Window, stride 2",[MOVING],GREEN,"D"),
+            ("Window + echo, stride 4",[ECHO],RED,"^")]
+    for i, (field,label) in enumerate([("wall_s","Solver wall time (s)"),("peak_rss_mb","Peak resident memory (MiB)")]):
+        ax=axes[i]
+        for group,names,col,fmt in groups:
+            ax.semilogx([S[n]["meta"]["L_um"] for n in names],
+                        [S[n]["meta"][field] for n in names],fmt,color=col,label=group,lw=1.6,ms=6)
+        ax.set_xticks([1,2,5,10,20,50],[1,2,5,10,20,50])
+        ax.set(xlabel="Thickness (µm)",ylabel=label)
+        if i==0:
+            ax.set_title("a   Measured time")
+            ax.set_ylim(0,1100)
+            ax.legend(loc="upper left",fontsize=8.0,handlelength=2.0,labelspacing=.44)
+        else:
+            ax.set_title("b   Measured memory")
+            ax.set_ylim(90,325)
+    tests=[("z, t","c1_sr2","c1_dz5"),("r, t","c1_sr2","c1_dr50"),
+           ("t","c1_sr2","c1_dt10"),("stride","c1_sr4","c1_eps1e-3"),("gating","c1_eps1e-3","c1_ref"),
+           ("k mesh","c1_sr2","c1_Nk64"),("poles","c1_sr2","c1_M24")]
+    ax=axes[2]
+    x=np.arange(len(tests))
+    for side,marker,col in [("T","o",BLUE),("R","s",RED)]:
+        ax.semilogy(x,[np.max(errors(case,ref,side)) for _,case,ref in tests],
+                    marker,color=col,label=f"{side}, H1–H7",ms=6)
+    ax.set_xticks(x,[name for name,_,_ in tests],rotation=32,ha="right")
+    ax.set(title="c   1 µm sensitivity only",ylabel="Largest absolute yield change (%)",ylim=(1.e-4,2.e2))
+    ax.legend(loc="lower left")
+    save(fig,"fig4_scaling_and_convergence")
 
-    # (a) Wall-clock scaling vs L (apples-to-apples M_lin=12, Nk=32, dr=100, dz=10, w0=2.5 um)
-    ax = axes[0]
-    naive_pts = [(1.0, "c1_ref"), (2.0, "scale_naive_L2.0"), (4.0, "scale_naive_L4.0"), (5.0, "conv_ref_L5")]
-    ms_pts = [(1.0, "scale_ms4_L1.0"), (2.0, "scale_ms4_L2.0"), (5.0, "scale_ms4_L5.0"),
-              (10.0, "scale_ms4_L10.0"), (20.0, "siA_w25_L20.0"), (50.0, "siA_w25_L50.0")]
-    Ln, Wn, Mn = [], [], []
-    for L, k in naive_pts:
-        if k in summary:
-            Ln.append(L); Wn.append(summary[k]["meta"]["wall_s"]); Mn.append(summary[k]["meta"]["peak_rss_mb"])
-    Lm, Wm, Mm = [], [], []
-    for L, k in ms_pts:
-        if k in summary:
-            Lm.append(L); Wm.append(summary[k]["meta"]["wall_s"]); Mm.append(summary[k]["meta"]["peak_rss_mb"])
-    if Ln:
-        ax.loglog(Ln, Wn, "s-", color="#d62728", lw=2.0, label="Static full-grid BOR-FDTD (M=12/16)")
-        if len(Ln) >= 3:
-            # Fit on exact M=12 points if available
-            fit_idx = [i for i, (_, k) in enumerate(naive_pts[:len(Ln)]) if k != "conv_ref_L5"]
-            if len(fit_idx) >= 3:
-                p = np.polyfit(np.log([Ln[i] for i in fit_idx]), np.log([Wn[i] for i in fit_idx]), 1)
-                Lx = np.array([1.0, 50.0])
-                ax.loglog(Lx, np.exp(p[1]) * Lx ** p[0], "--", color="#d62728", alpha=0.65, label=rf"Static extrap $\propto L^{{{p[0]:.2f}}}$")
-    if Lm:
-        ax.loglog(Lm, Wm, "o-", color="#1f77b4", lw=2.0, label="MW-IS-BM-SBE (sr=4, ours)")
-        if len(Lm) >= 3:
-            p = np.polyfit(np.log(Lm[-3:]), np.log(Wm[-3:]), 1)
-            Lx = np.array([10.0, 50.0])
-            ax.loglog(Lx, np.exp(p[1]) * Lx ** p[0], "--", color="#1f77b4", alpha=0.65, label=rf"MW fit $\propto L^{{{p[0]:.2f}}}$")
-    ax.scatter([5.0], [5.5 * 3600 * 16], marker="*", s=160, color="k", zorder=6, label="2608.20306 (88 CPU-h, 16 CPUs)")
-    ax.set_xlabel(r"Crystal thickness $L$ ($\mu$m)")
-    ax.set_ylabel("Wall-clock cost (CPU-s)")
-    ax.set_title("(a) CPU Scaling vs Crystal Thickness $L$")
-    ax.legend(frameon=True, fontsize=6.6)
-    ax.grid(alpha=0.3, which="both")
 
-    # (b) Peak RSS memory scaling vs L
-    ax = axes[1]
-    if Ln:
-        ax.plot(Ln, Mn, "s-", color="#d62728", lw=2.0, label="Static full-grid BOR-FDTD")
-    if Lm:
-        ax.plot(Lm, Mm, "o-", color="#1f77b4", lw=2.0, label="MW-IS-BM-SBE (sr=4, ours)")
-    ax.axhline(10240.0, color="k", ls=":", lw=1.2, label="2608.20306 (10 GB at 5 $\\mu$m)")
-    ax.set_yscale("log")
-    ax.set_xlabel(r"Crystal thickness $L$ ($\mu$m)")
-    ax.set_ylabel("Peak RSS memory (MB)")
-    ax.set_title("(b) Memory Scaling vs Thickness $L$")
-    ax.legend(frameon=True, fontsize=7.5)
-    ax.grid(alpha=0.3, which="both")
+def fig5():
+    fig, axes = plt.subplots(1,2,figsize=(12.3,4.6))
+    fig.subplots_adjust(left=.08,bottom=.20,top=.86,right=.98,wspace=.23)
+    ax=axes[0]
+    for n,c,l,fmt in [(STATIC,INK,"Static, stride 2","-"),(ECHO,RED,"Window + echo, stride 4","--")]:
+        d=read_map(n)
+        h=band(d,"T",7)
+        ax.plot(d["theta_deg"], h["profile"]*1.e17,fmt,color=c,label=l)
+        i=np.argmax(h["profile"])
+        ax.scatter([d["theta_deg"][i]],[h["profile"][i]*1e17],s=26,color=c,zorder=4)
+    ax.set(xlabel="Polar angle (°)",ylabel=r"H7 band fluence ($10^{-17}$ J/sr)",title="a   10 µm transmission",xlim=(-.7,45),ylim=(0,5.2))
+    ax.legend(loc="upper right")
+    ax=axes[1]
+    m=read_map(CASES[50][0])
+    q=m["q"]
+    intensity=integrate_angles(m["ST_avg"], m["theta_deg"]*DEG)
+    for h in ORDERS:
+        ax.axvspan(h-.45,h+.45,fc=BLUE,alpha=.08,linewidth=0)
+        for sign in (-1,1):
+            ax.axvspan(h+sign*.50,h+sign*.80,fc=GOLD,alpha=.14,linewidth=0)
+    ax.semilogy(q,intensity,color=INK,lw=1.5)
+    for h in ORDERS:
+        b=band(m,"T",h)
+        ax.scatter([b["q_in"]],[b["I_in_Js"]],color=BLUE,s=25,zorder=5)
+        ax.scatter([b["q_adj"]],[b["I_adj_Js"]],color=GOLD,marker="D",s=18,zorder=5)
+    ax.set(xticks=list(ORDERS),xlim=(.18,9.82),ylim=(1.e-36,3.e-23),
+           xlabel=r"Frequency ratio $q=\omega/\omega_0$",ylabel=r"Cone-integrated $I(q)$ (J s)",
+           title="b   50 µm transmission, stride 4")
+    ax.yaxis.set_major_locator(LogLocator(base=10,numticks=8))
+    ax.yaxis.set_minor_formatter(NullFormatter())
+    ax.legend(handles=[Line2D([],[],ls="",marker="o",color=BLUE,label="Band maximum"),
+                       Line2D([],[],ls="",marker="D",color=GOLD,label="Adjacent maximum")],loc="upper right")
+    fig.text(.08,.046,"Dots on the left mark the angular maxima. On the right, blue bands span ±0.45 in q and tan regions span offsets of 0.50–0.80.",fontsize=9,color=GRAY)
+    save(fig,"fig5_review_diagnostics")
 
-    # (c) Convergence of T H1/H3/H5/H7 yields across all numerical & multiscale axes (L=1 um)
-    ax = axes[2]
-    pts = []
-    if "c1_dz5" in summary and "hT" in summary["c1_dz5"]:
-        r = summary["c1_dz5"]["hT"]
-        for lbl, k in [("dz=20", "c1_dz20"), ("dz=10", "c1_sr2")]:
-            if k in summary and "hT" in summary[k]:
-                pts.append((lbl, max(abs(summary[k]["hT"][h]["U_J"] - r[h]["U_J"]) / r[h]["U_J"] for h in ("1", "3", "5", "7"))))
-    if "c1_dr50" in summary and "hT" in summary["c1_dr50"]:
-        r = summary["c1_dr50"]["hT"]
-        for lbl, k in [("dr=200", "c1_dr200"), ("dr=100", "c1_sr2")]:
-            if k in summary and "hT" in summary[k]:
-                pts.append((lbl, max(abs(summary[k]["hT"][h]["U_J"] - r[h]["U_J"]) / r[h]["U_J"] for h in ("1", "3", "5", "7"))))
-    if "c1_dt10" in summary and "hT" in summary["c1_dt10"]:
-        r = summary["c1_dt10"]["hT"]
-        for lbl, k in [("dt=22", "c1_sr2"), ("dt=14", "c1_dt14")]:
-            if k in summary and "hT" in summary[k]:
-                pts.append((lbl, max(abs(summary[k]["hT"][h]["U_J"] - r[h]["U_J"]) / r[h]["U_J"] for h in ("1", "3", "5", "7"))))
-    if "c1_ref" in summary and "hT" in summary["c1_ref"]:
-        r = summary["c1_ref"]["hT"]
-        for lbl, k in [("eps=1e-2", "c1_eps1e-2"), ("eps=1e-3", "c1_eps1e-3"), ("sr=4", "c1_sr4"), ("sr=2", "c1_sr2"), ("Nk=16", "c1_Nk16"), ("M=8", "c1_M8")]:
-            if k in summary and "hT" in summary[k]:
-                pts.append((lbl, max(abs(summary[k]["hT"][h]["U_J"] - r[h]["U_J"]) / r[h]["U_J"] for h in ("1", "3", "5", "7"))))
-    if pts:
-        xs = np.arange(len(pts))
-        ax.semilogy(xs, [max(v, 1e-6) for _, v in pts], "o-", color="#1f77b4", lw=1.6)
-        ax.set_xticks(xs)
-        ax.set_xticklabels([l for l, _ in pts], rotation=40, ha="right", fontsize=7.5)
-        ax.set_ylabel("Max rel. error in T H1–H7 yield")
-        ax.set_title("(c) Convergence Across All Axes ($L=1\\,\\mu$m)")
-        ax.grid(alpha=0.3, which="both")
 
-    fig.tight_layout()
-    fig.savefig(os.path.join(FIG_DIR, "fig4_scaling_and_convergence.png"), dpi=220)
-    plt.close(fig)
+def fig6():
+    fig, axes = plt.subplots(2,2,figsize=(11.8,7.5),sharex=True)
+    fig.subplots_adjust(left=.09,right=.98,bottom=.10,top=.855,wspace=.19,hspace=.31)
+    labels = ["Posted · stride 4, 10 nm","Stride 2, 10 nm","Stride 4, 20 nm","Stride 2, 20 nm","Stride 4, 40 nm"]
+    fmt = [(INK,"-",None),(GREEN,"-.","s"),(RED,":","^"),(BLUE,"--","o"),(GOLD,"--","D")]
+    available = completed()
+    legend = {}
+    for i,(L,names) in enumerate(CASES.items()):
+        spectra = {k:read_map(n) for k,n in enumerate(names) if n in S or n in available}
+        for j,h in enumerate((1,3)):
+            ax = axes[i,j]
+            for k,d in spectra.items():
+                color,ls,mk = fmt[k]
+                label = labels[k]
+                a=band(d,"T",h)
+                legend[k], = ax.plot(d["theta_deg"],a["profile"]/a["U_J"],color=color,ls=ls,marker=mk,
+                        ms=4,markevery=(k,5),markerfacecolor="white",lw=1.9,label=label)
+            suffix = "   ·   posted grid only" if len(spectra) == 1 else ""
+            if set(spectra) == {0,4}:
+                suffix = "   ·   stride 4, 10 and 40 nm"
+            ax.set_title(f"{'abcd'[2*i+j]}   {L} µm   ·   H{h}{suffix}",fontsize=11)
+            ax.set(xlim=(-.5,45.5),xticks=np.arange(0,46,5),ylim=(0,None))
+            if not j:
+                ax.set_ylabel(r"$A_h(\theta) / U_h$ (sr$^{-1}$)")
+            if i:
+                ax.set_xlabel("Polar angle (°)")
+    fig.text(.088,.95,"Shape of the transmitted bands",weight="bold",fontsize=16)
+    fig.legend(handles=[legend[k] for k in sorted(legend)],ncol=len(legend),loc="upper left",
+               bbox_to_anchor=(.08,.934),fontsize=10,handlelength=3.4)
+    save(fig,"fig6_thick_profiles")
 
 
 if __name__ == "__main__":
-    with open(os.path.join(DATA_DIR, "summary.json")) as f:
-        summary = json.load(f)
-    fig1_benchmarks(summary)
-    fig2_angular_spectra()
-    fig3_thickness_evolution(summary)
-    fig4_scaling_and_convergence(summary)
-    print(f"Generated figures in {FIG_DIR}/")
+    p=argparse.ArgumentParser(description=__doc__)
+    p.add_argument("figures",nargs="*",type=int,help="figure numbers (by default all)")
+    args=p.parse_args()
+    for number in args.figures or range(1,7):
+        {1:fig1,2:fig2,3:fig3,4:fig4,5:fig5,6:fig6}[number]()

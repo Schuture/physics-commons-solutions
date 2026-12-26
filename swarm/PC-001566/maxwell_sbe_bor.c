@@ -5,35 +5,25 @@
  * 2-Band Houston-SU(2) Semiconductor Bloch Equation (SBE) Solver for Bulk
  * Solid-State High-Harmonic Generation (HHG).
  *
- * Method:
- *   1. Exact m=1 azimuthal body-of-revolution FDTD (BOR-FDTD) in cylindrical
- *      coordinates (r, z, t), reducing full 3D vector Maxwell equations for a
- *      focused linearly polarized Gaussian beam to a 2D (r, z) staggered Yee
- *      grid with (2,4) spatial accuracy in z (2nd-order at material/TFSF
- *      interfaces) and exact origin regularity.
- *   2. Exact nonparaxial angular-spectrum Total-Field/Scattered-Field (TFSF)
- *      source plane isolating pure reflected fields with zero subtraction.
- *   3. Exact background dispersion (causal semi-implicit Crank-Nicolson ADE):
- *        Model A (primary): lossless UV Sellmeier pole (10.0 eV) + 2-band SBE
- *        Model B (full-loss Si): E2 Lorentz pole (4.364 eV) + 2-band SBE
- *        Model L (linear benchmark): constant real n = 3.453 (no SBE)
- *        Model V (vacuum benchmark): n = 1.0 (no SBE)
- *   4. Houston-frame Strang-SU(2) Cayley-Pade integration of the 2-band
- *      length-gauge SBE (exact equivalence with length-gauge T2 dephasing,
- *      zero k-space finite-difference error, unconditional positivity &
- *      k-grid stability, exponential convergence in Nk).
- *   5. Multiscale acceleration (each toggleable for exact ablation & error
- *      convergence verification):
- *        - Dynamic moving window (width W_MW) with exact front/back facet
- *          docking, optional reversed-window Fabry-Perot echo return, and
- *          recording of any backward flux leaving the left moving boundary.
- *        - Exponentially convergent M-pole passive midpoint-u-quadrature
- *          linear-SBE ADE surrogate for inactive/wing cells (O(1) SBE memory).
- *        - Dynamic active-cell SBE pool with gating thresholds (eps_act,
- *          eps_ret) and optional sparse-in-r SBE evaluation with symmetric
- *          cubic Lagrange interpolation of J_NL(r).
+ * Discretization and scope
+ *   1. Retain a single azimuthal m=1 field on a staggered (r,z) grid.
+ *      The fourth-order interior z stencil reverts to second order at
+ *      interfaces. Axis conditions couple neighbouring radial samples.
+ *   2. Use a quadrature over a finite angular spectrum for the Gaussian
+ *      total-field/scattered-field source. Vacuum leakage is measurable.
+ *   3. Background dispersion via a semi-implicit pole update.
+ *        Model A (primary)   UV pole at 10 eV and two-band response
+ *        Model B (lossy)     Lorentz pole at 4.364 eV and two-band response
+ *        Model L (linear)    n = 3.453
+ *        Model V (vacuum)    n = 1
+ *   4. Houston-frame two-band SBE with a midpoint Cayley rotation
+ *      between two half dephasing steps. See solution.md for the current.
+ *   5. The moving window can miss late returns. An optional reversed
+ *      pass follows one echo. Gating, linearization, finite k quadrature
+ *      and interpolation of the radial current all introduce errors.
  *
- * Single-threaded pure IEEE-754 double precision.
+ * Single-threaded double precision. The plain build uses scalar loops.
+ * See compare_kernels.py for the optional SIMD build and regression test.
  * Compile: gcc -O3 -march=native -Wall -Wextra -o maxwell_sbe_bor maxwell_sbe_bor.c -lm
  */
 
@@ -47,7 +37,7 @@
 #define M_PI 3.14159265358979323846
 #endif
 
-/* Exact SI & CODATA atomic-unit constants */
+/* SI & CODATA atomic-unit constants */
 static const double C0    = 2.99792458e8;
 static const double EPS0  = 8.8541878128e-12;
 static const double MU0   = 1.25663706212e-6;
@@ -206,7 +196,7 @@ static void fft_c(double *re, double *im, int n, int inv) {
     }
 }
 
-/* Precomputed exact nonparaxial m=1 incident Gaussian beam at z_src planes */
+/* Precomputed nonparaxial m=1 incident Gaussian beam at z_src planes */
 typedef struct {
     int Nt_fft;
     double dt;
@@ -344,7 +334,7 @@ static void build_inc_beam(IncBeam *ib, const Config *cfg, int Nr, double dr, do
          * Wait: in numpy/standard FFT X[k] = sum x[n] e^{-i 2pi kn/N}; then x[n] = (1/N) sum X[k] e^{+i 2pi kn/N}!
          * So positive frequency iw corresponds to e^{+i om t}!
          * Thus a forward-propagating wave f(t - z/c) has Fourier component X[k] * e^{-i kz z}!
-         * Check: e^{+i om t} * e^{-i kz z} = e^{-i(kz z - om t)}! EXACT! */
+         * Check: e^{+i om t} * e^{-i kz z} = e^{-i(kz z - om t)}. */
         double cth = cos(0.5 * om * dt), sth = sin(0.5 * om * dt); /* e^{+i om dt/2} for H^{n+1/2} */
         double Sr_h = Sr * cth - Si * sth;
         double Si_h = Sr * sth + Si * cth;
@@ -511,7 +501,7 @@ typedef struct {
     /* State per slot: u[Nk], v[Nk], w[Nk], A, Pl[M_lin], Jl[M_lin] */
     double *u, *v, *w;
     double *A;
-    double *Pl, *Jl;     /* Reference linear ADE driven by e_x for exact J_NL = J_SBE - J_lin */
+    double *Pl, *Jl;     /* Reference linear ADE driven by e_x for J_NL = J_SBE - J_lin */
     double *p_max;       /* Cached max |u,v| for retirement check */
     double *jnl_val;     /* Latest J_NL^{n+1/2} [A/m^2] */
 } SBEPool;
@@ -602,6 +592,9 @@ static inline double sbe_step_slot(SBEPool *pool, const SBETables *st, int s, do
 
     /* 1. Strang SU(2) rotation step using (Et, Am) */
     double pmax = 0.0;
+#ifdef ROW_KERNEL
+    #pragma omp simd reduction(max:pmax)
+#endif
     for (int ik = 0; ik < Nk; ik++) {
         double c1 = cnu[ik] * cAm[0] - snu[ik] * sAm[0];
         double c2 = cnu[Nk + ik] * cAm[1] - snu[Nk + ik] * sAm[1];
@@ -617,8 +610,8 @@ static inline double sbe_step_slot(SBEPool *pool, const SBETables *st, int s, do
 
         double Ox = -2.0 * dm * Et;
         double Oz = -Egm;
-        /* 4th-order Cayley-Pade SO(3) rotation: tan(th/2) = x * (1 + x^2/3), x = |Omega|*dt/2.
-         * Exact Bloch-sphere norm preservation (|s'|=|s| to 1e-16), zero sqrt/cos/sin! */
+        /* Cayley rotation, approximating tan(x) by x * (1 + x^2/3), x = |Omega|*dt/2.
+         * This rotation preserves length in exact arithmetic. */
         double hx = 0.5 * dt_au * Ox;
         double hz = 0.5 * dt_au * Oz;
         double h2 = hx * hx + hz * hz;
@@ -653,7 +646,7 @@ static inline double sbe_step_slot(SBEPool *pool, const SBETables *st, int s, do
     if (damp_fac < 1.0) An *= damp_fac;
     pool->A[s] = An;
 
-    /* 3. Compute exact J_SBE^{n+1/2} at (u,v,w)^{n+1/2} and A^{n+1/2} */
+    /* 3. Compute J_SBE^{n+1/2} at (u,v,w)^{n+1/2} and A^{n+1/2} */
     double tAn = kfac * An;
     double cAn[4], sAn[4];
     for (int n = 1; n <= 4; n++) {
@@ -661,6 +654,10 @@ static inline double sbe_step_slot(SBEPool *pool, const SBETables *st, int s, do
         sAn[n - 1] = sin(n * tAn);
     }
     double sum_j = 0.0;
+#ifdef ROW_KERNEL
+    double partial[Nk];
+    #pragma omp simd
+#endif
     for (int ik = 0; ik < Nk; ik++) {
         double c1 = cnu[ik] * cAn[0] - snu[ik] * sAn[0];
         double s1 = snu[ik] * cAn[0] + cnu[ik] * sAn[0];
@@ -677,8 +674,16 @@ static inline double sbe_step_slot(SBEPool *pool, const SBETables *st, int s, do
         double ddn  = -kfac * (da[1] * s1 + 2.0 * da[2] * s2 + 3.0 * da[3] * s3 + 4.0 * da[4] * s4);
 
         double su = u[ik], sv = v[ik], sw = w[ik];
-        sum_j += dn * (Egn * sv - su * invT2) - Et * ddn * su - dEgn * 0.5 * (1.0 - sw);
+        double term = dn * (Egn * sv - su * invT2) - Et * ddn * su - dEgn * 0.5 * (1.0 - sw);
+#ifdef ROW_KERNEL
+        partial[ik] = term;
+#else
+        sum_j += term;
+#endif
     }
+#ifdef ROW_KERNEL
+    for (int ik = 0; ik < Nk; ++ik) sum_j += partial[ik];
+#endif
     double J_sbe_SI = (st->W_au / Nk) * sum_j * AU_J;
 
     /* 4. Matched reference linear SBE surrogate current J_lin_x^{n+1/2} driven by ex_Vm.
@@ -707,18 +712,14 @@ static inline double sbe_step_slot(SBEPool *pool, const SBETables *st, int s, do
     return jnl;
 }
 
-/* Compute exact cubic Lagrange interpolation of evenly spaced radial nodes with
+/* Compute cubic Lagrange interpolation of evenly spaced radial nodes with
  * even symmetry across r = 0 (nodes live at r_{m*sr + 0.5} = (m*sr + 0.5)*dr). */
 static inline double interp_even_radial(const double *f_node, int Nnode, int sr, int i) {
     int k0 = i / sr;
     double xi = (double)(i - k0 * sr) / (double)sr; /* in [0, 1) */
     if (xi == 0.0) return (k0 < Nnode) ? f_node[k0] : 0.0;
-    /* 4-point stencil around k0: indices m = k0-1, k0, k0+1, k0+2.
-     * Note physical positions are x_m = m*sr + 0.5.
-     * For m = -1: mirror across 0 is x = -sr + 0.5, whose mirror is +sr - 0.5 (not exactly a node!).
-     * Exact node mirroring: reflect node x_m = m*sr + 0.5 -> |x_m| = (-m)*sr - 0.5?
-     * Simpler & exact: use node set x_m = {-(sr+0.5), -0.5, 0.5, sr+0.5, 2*sr+0.5, ...}!
-     * Let's index symmetrically around 0: for idx < 0, mirrored node is (-idx - 1), position is -(((-idx-1)*sr) + 0.5). */
+    /* The first cell uses a reflected node at -0.5 in radial grid units.
+     * Its spacing differs from sr, so use the actual node coordinates. */
     int idx[4] = { k0 - 1, k0, k0 + 1, k0 + 2 };
     double xs[4], ys[4];
     double x = i + 0.5;
@@ -765,6 +766,10 @@ static inline double get_r_damp(double r_idx, int Nr, int Npml_r, double sig_max
     }
     return 0.0;
 }
+
+#ifdef ROW_KERNEL
+#include "row_kernels.h"
+#endif
 
 static void default_config(Config *cfg) {
     memset(cfg, 0, sizeof(*cfg));
@@ -1042,15 +1047,13 @@ int main(int argc, char **argv) {
     double E_act = cfg.eps_act * E_ref_Si;
     double E_ret = cfg.eps_ret * E_ref_Si;
 
-    /* Precompute exact incident Gaussian beam TFSF arrays */
+    /* Precompute incident Gaussian beam TFSF arrays */
     IncBeam ib;
     build_inc_beam(&ib, &cfg, Nr, dr, dz, dt);
 
     /* Recording buffers at obsR, obsT (and optional left-window loss flux) */
     int Nrec = (Nt + cfg.record_stride - 1) / cfg.record_stride;
-    int Nr_rec = Nr - Npml_r; /* save physical interior radial points (plus a margin) */
-    if (Nr_rec < 1) Nr_rec = Nr;
-    Nr_rec = Nr;
+    int Nr_rec = Nr; /* Save all radii. Apply the aperture during analysis. */
     double *recR_er = NULL, *recR_ep = NULL, *recT_er = NULL, *recT_ep = NULL;
     double *recR_hr = NULL, *recR_hp = NULL, *recT_hr = NULL, *recT_hp = NULL;
     double *rec_loss_er = NULL, *rec_loss_ep = NULL;
@@ -1093,6 +1096,14 @@ int main(int argc, char **argv) {
     double inv_dz = 1.0 / dz;
     double c1_z = (9.0 / 8.0) * inv_dz;
     double c2_z = -(1.0 / 24.0) * inv_dz;
+
+#ifdef ROW_KERNEL
+    Sponge sponge = make_sponge(Nr, Nz, Npml_r, Npml_z, sig_r_vac_dt, sig_z_vac_dt, n_eff_mat);
+    double *curl = malloc((size_t)Nr * sizeof(double));
+    double *scratch = malloc((size_t)Nr * sizeof(double));
+    if (!curl || !scratch) return 1;
+    (void)ir_no_pml;
+#endif
 
     /* Precompute radial inverse tables */
     double *inv_rh = (double*)malloc((size_t)Nr * sizeof(double));
@@ -1181,6 +1192,27 @@ int main(int argc, char **argv) {
             size_t row_p1 = (size_t)(j + 1) * Np;
             double ch_base = dt / MU0;
 
+#ifdef ROW_KERNEL
+            (void)sz_d;
+            size_t off = sponge_offset(sponge, j, n_loc != 1.0, 0);
+            #pragma omp simd
+            for (int i = 1; i < Nr; ++i) {
+                double dep_dz = use4
+                    ? c1_z * (ep[row_p1+i] - ep[row_p+i]) + c2_z * (ep[row_p1+Np+i] - ep[row_p-Np+i])
+                    : (ep[row_p1+i] - ep[row_p+i]) * inv_dz;
+                double value = ez[row_p+i] * inv_ri[i] + dep_dz;
+                hr[row_p+i] = hr[row_p+i] * sponge.ef[off+i] + ch_base * value * sponge.gain[off+i];
+            }
+            off = sponge_offset(sponge, j, n_loc != 1.0, 1);
+            #pragma omp simd
+            for (int i = 0; i < Nr; ++i) {
+                double der_dz = use4
+                    ? c1_z * (er[row_r1+i] - er[row_r+i]) + c2_z * (er[row_r1+Nr+i] - er[row_r-Nr+i])
+                    : (er[row_r1+i] - er[row_r+i]) * inv_dz;
+                double value = (ez[row_p+i+1] - ez[row_p+i]) * inv_dr - der_dz;
+                hp[row_r+i] = hp[row_r+i] * sponge.ef[off+i] + ch_base * value * sponge.gain[off+i];
+            }
+#else
             if (sz_d == 0.0) {
                 for (int i = 1; i < ir_no_pml; i++) {
                     double dep_dz = use4
@@ -1233,7 +1265,8 @@ int main(int argc, char **argv) {
                     hp[row_r + i] = hp[row_r + i] * ef + ch_base * curl_p * ((1.0 - ef) / sd);
                 }
             }
-            /* Exact m=1 origin regularity: hr[0, j] = hp[0, j] */
+#endif
+            /* Discrete m=1 axis constraint: hr[0, j] = hp[0, j] */
             hr[row_p] = hp[row_r];
         }
 
@@ -1246,6 +1279,16 @@ int main(int argc, char **argv) {
             size_t row_r = (size_t)j * Nr;
             size_t row_p = (size_t)j * Np;
             double ch_base = dt / MU0;
+#ifdef ROW_KERNEL
+            (void)sz_d;
+            size_t off = sponge_offset(sponge, j, n_loc != 1.0, 1);
+            #pragma omp simd
+            for (int i = 0; i < Nr; ++i) {
+                double drep = (ri[i+1] * ep[row_p+i+1] - ri[i] * ep[row_p+i]) * inv_rh[i] * inv_dr;
+                double value = -(drep + er[row_r+i] * inv_rh[i]);
+                hz[row_r+i] = hz[row_r+i] * sponge.ef[off+i] + ch_base * value * sponge.gain[off+i];
+            }
+#else
             if (sz_d == 0.0) {
                 for (int i = 0; i < ir_no_pml; i++) {
                     double drep = (ri[i + 1] * ep[row_p + i + 1] - ri[i] * ep[row_p + i]) * inv_rh[i] * inv_dr;
@@ -1267,6 +1310,7 @@ int main(int argc, char **argv) {
                     hz[row_r + i] = hz[row_r + i] * ef + ch_base * curl_z * ((1.0 - ef) / sd);
                 }
             }
+#endif
         }
 
         /* TFSF correction for H at j_src_loc - 1 (uses E_inc at z_src) */
@@ -1286,7 +1330,7 @@ int main(int argc, char **argv) {
             double t_s0 = wall_sec();
             int j_lo_s = (j_front_glob + 1 > j0 + 1) ? (j_front_glob + 1 - j0) : 1;
             int j_hi_s = (j_back_glob - 1 < j0 + Nz - 2) ? (j_back_glob - 1 - j0) : (Nz - 2);
-            /* Also include front/back interface planes? For exact alignment with alpha_e=0.5, apply SBE weight 0.5 at exact interface! */
+            /* Give the nonlinear term the same half weight as the linear term on each facet. */
             int j_lo_a = (j_front_glob > j0 + 1) ? (j_front_glob - j0) : 1;
             int j_hi_a = (j_back_glob < j0 + Nz - 2) ? (j_back_glob - j0) : (Nz - 2);
             (void)j_lo_s; (void)j_hi_s;
@@ -1306,9 +1350,14 @@ int main(int argc, char **argv) {
                 for (int kn = 0; kn < Nnode; kn++) {
                     int i = kn * sr;
                     if (i >= Nr) { jnl_node[kn] = 0.0; continue; }
+#ifdef ROW_KERNEL
+                    (void)sz_d;
+                    double damp_f = sponge.ef[sponge_offset(sponge, j, 1, 1)+i];
+#else
                     double sr_d = get_r_damp(i + 0.5, Nr, Npml_r, sig_r_vac_dt) / n_eff_mat;
                     double sd = sz_d + sr_d;
                     double damp_f = (sd > 0.0) ? exp(-sd) : 1.0;
+#endif
                     double ex = 0.5 * (er[row_r + i] - 0.5 * (ep[row_p + i] + ep[row_p + i + 1]));
                     int sl = sbe_slot[row_r + i];
                     if (sl < 0) {
@@ -1360,7 +1409,7 @@ int main(int argc, char **argv) {
             t_sbe_acc += (wall_sec() - t_s0);
         }
 
-        /* 3. Update E^n -> E^{n+1} with exact semi-implicit Crank-Nicolson ADE + J_NL */
+        /* 3. Update E^n -> E^{n+1} with semi-implicit Crank-Nicolson ADE + J_NL */
         int j_new_lo = Nz - 1, j_new_hi = 0;
         for (int j = 1; j < Nz - 1; j++) {
             int jg = j0 + j;
@@ -1385,6 +1434,38 @@ int main(int argc, char **argv) {
             size_t row_pm1 = (size_t)(j - 1) * Np;
             double row_max = 0.0;
 
+#ifdef ROW_KERNEL
+            (void)sz_d;
+            int npoles = do_ade ? N_tot_poles : 0;
+            size_t off = sponge_offset(sponge, j, n_loc != 1.0, 1);
+            #pragma omp simd
+            for (int i = 0; i < Nr; ++i) {
+                double dhp_dz = use4
+                    ? c1_z * (hp[row_r+i] - hp[row_rm1+i]) + c2_z * (hp[row_r+Nr+i] - hp[row_rm1-Nr+i])
+                    : (hp[row_r+i] - hp[row_rm1+i]) * inv_dz;
+                curl[i] = hz[row_r+i] * inv_rh[i] - dhp_dz;
+            }
+            advance_e_row(Nr, 0, sz_r, npoles, all_p, Pr ? Pr+row_r : NULL, Jr ? Jr+row_r : NULL,
+                          er+row_r, curl, pool_init ? jnl_er+row_r : NULL, sponge.ef+off,
+                          sponge.gain+off, alpha, c_prev, coeff_impl, scratch);
+            off = sponge_offset(sponge, j, n_loc != 1.0, 0);
+            #pragma omp simd
+            for (int i = 1; i < Nr; ++i) {
+                double dhr_dz = use4
+                    ? c1_z * (hr[row_p+i] - hr[row_pm1+i]) + c2_z * (hr[row_p+Np+i] - hr[row_pm1-Np+i])
+                    : (hr[row_p+i] - hr[row_pm1+i]) * inv_dz;
+                curl[i] = dhr_dz - (hz[row_r+i] - hz[row_r+i-1]) * inv_dr;
+            }
+            advance_e_row(Nr, 1, sz_p, npoles, all_p, Pp ? Pp+row_p : NULL, Jp ? Jp+row_p : NULL,
+                          ep+row_p, curl, pool_init ? jnl_ep+row_p : NULL, sponge.ef+off,
+                          sponge.gain+off, alpha, c_prev, coeff_impl, scratch);
+            row_max = fabs(er[row_r]);
+            #pragma omp simd reduction(max:row_max)
+            for (int i = 1; i < Nr; ++i) {
+                if (fabs(er[row_r+i]) > row_max) row_max = fabs(er[row_r+i]);
+                if (fabs(ep[row_p+i]) > row_max) row_max = fabs(ep[row_p+i]);
+            }
+#else
             /* er (i = 0..Nr-1) */
             for (int i = 0; i < Nr; i++) {
                 size_t idx = row_r + i;
@@ -1502,7 +1583,8 @@ int main(int argc, char **argv) {
                 double ae = fabs(enew);
                 if (ae > row_max) row_max = ae;
             }
-            /* Exact m=1 origin regularity: ep[0, j] = -er[0, j] */
+#endif
+            /* Discrete m=1 axis constraint: ep[0, j] = -er[0, j] */
             ep[row_p] = -er[row_r];
 
             if (row_max > 1e-18) {
@@ -1526,6 +1608,18 @@ int main(int argc, char **argv) {
             size_t row_r = (size_t)j * Nr;
             size_t row_p = (size_t)j * Np;
 
+#ifdef ROW_KERNEL
+            (void)sz_d;
+            size_t off = sponge_offset(sponge, j, n_loc != 1.0, 0);
+            #pragma omp simd
+            for (int i = 1; i < Nr; ++i) {
+                double dhp_r = (rh[i] * hp[row_r+i] - rh[i-1] * hp[row_r+i-1]) * inv_ri[i] * inv_dr;
+                curl[i] = dhp_r - hr[row_p+i] * inv_ri[i];
+            }
+            advance_e_row(Nr, 1, sz_p, do_ade ? N_tot_poles : 0, all_p,
+                          Pz ? Pz+row_p : NULL, Jz ? Jz+row_p : NULL, ez+row_p, curl, NULL,
+                          sponge.ef+off, sponge.gain+off, alpha, c_prev, coeff_impl, scratch);
+#else
             for (int i = 1; i < Nr; i++) {
                 size_t idx = row_p + i;
                 double dhp_r = (rh[i] * hp[row_r + i] - rh[i - 1] * hp[row_r + i - 1]) * inv_ri[i] * inv_dr;
@@ -1577,6 +1671,7 @@ int main(int argc, char **argv) {
                 }
                 ez[idx] = enew;
             }
+#endif
         }
 
         /* TFSF correction for E at j_src_loc (uses H_inc at z_src - dz/2) */
@@ -1678,8 +1773,8 @@ int main(int argc, char **argv) {
                     memcpy(recR_hr + (size_t)ir * Np, hr + (size_t)jr_loc * Np, (size_t)Np * sizeof(double));
                     memcpy(recR_hp + (size_t)ir * Nr_rec, hp + (size_t)jr_loc * Nr, (size_t)Nr_rec * sizeof(double));
                 }
-                /* Record outgoing energy at back/front */
-        if (t_in_win) {
+                /* The output arrays were zero-initialized for times outside the window. */
+                if (t_in_win) {
                     memcpy(recT_er + (size_t)ir * Nr_rec, er + (size_t)jt_loc * Nr, (size_t)Nr_rec * sizeof(double));
                     memcpy(recT_ep + (size_t)ir * Np, ep + (size_t)jt_loc * Np, (size_t)Np * sizeof(double));
                     memcpy(recT_hr + (size_t)ir * Np, hr + (size_t)jt_loc * Np, (size_t)Np * sizeof(double));
@@ -1692,7 +1787,7 @@ int main(int argc, char **argv) {
         if (mw_active && (++step_check_shift >= 4)) {
             step_check_shift = 0;
             if (phase == 0) {
-                /* Forward transit: track energy-weighted pulse centroid so the window can NEVER outrun the pulse peak! */
+                /* Forward transit follows a sampled centroid of the radial E field. */
                 if (j0 + Nz < Nz_glob) {
                     double num_j = 0.0, den_e = 0.0;
                     for (int j = Npml_z; j < Nz - Npml_z; j += 2) {
@@ -1710,7 +1805,8 @@ int main(int argc, char **argv) {
                         if (j0 + Nz + sz > Nz_glob) sz = Nz_glob - (j0 + Nz);
                         if (sz > 0) {
                             if (!first_shift_done && r_in_win) {
-                                /* Measure residual field right at obsR before leaving front vacuum */
+                                /* Historical obsR_exit_fs is the time of this first shift.
+                                 * The monitor itself may still be sampled afterwards. */
                                 double mxR = 0.0;
                                 for (int i = 0; i < Nr - Npml_r; i++) {
                                     double a = fabs(er[(size_t)jr_loc * Nr + i]);
@@ -1953,6 +2049,10 @@ int main(int argc, char **argv) {
         fprintf(fm, "  \"w0_um\": %.6f,\n", cfg.w0_um);
         fprintf(fm, "  \"lam0_um\": %.6f,\n", cfg.lam0_um);
         fprintf(fm, "  \"fwhm_fs\": %.6f,\n", cfg.fwhm_fs);
+        fprintf(fm, "  \"t0_fs\": %.6f,\n", cfg.t0_fs);
+        fprintf(fm, "  \"T_extra_fs\": %.6f,\n", cfg.T_extra_fs);
+        fprintf(fm, "  \"shift_chunk\": %d,\n", shift_chunk);
+        fprintf(fm, "  \"eps_ret_p\": %.6e,\n", cfg.eps_ret_p);
         fprintf(fm, "  \"E0_Vm\": %.6e,\n", cfg.E0_Vm);
         fprintf(fm, "  \"Nk\": %d,\n", cfg.Nk);
         fprintf(fm, "  \"M_lin\": %d,\n", M_lin_eff);
@@ -1994,6 +2094,9 @@ int main(int argc, char **argv) {
            E_rad_tot / (E_in_tot + 1e-30), E_loss_total / (E_in_tot + 1e-30),
            pool_init ? pool.peak_used : 0, mean_active, sbe_speedup_factor);
 
+#ifdef ROW_KERNEL
+    free(sponge.ef); free(sponge.gain); free(curl); free(scratch);
+#endif
     free(er); free(ep); free(ez); free(hr); free(hp); free(hz);
     free(Pr); free(Jr); free(Pp); free(Jp); free(Pz); free(Jz);
     free(sbe_slot); free(jnl_er); free(jnl_ep); free(jnl_node);
