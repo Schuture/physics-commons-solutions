@@ -1,21 +1,27 @@
 """Reproducible numerical benchmark suite for PC-003605.
 
-Runs 6 certified experiment suites and writes JSON outputs to submission/PC-003605/data/:
+Historical comparisons. The Newton runs use solve_posted_dual to reproduce
+the original search. Positive eigenvalues are floating-point feasibility
+checks. The revised tests, including separate global witnesses and lifts,
+are in review_checks.py, slab_duals.py, te_checks.py and verify_revision.py.
+
+The six suites write the following files in data/:
   suite1_1d.json      : 1D layered slabs (dark-mode transition L_dark, catch-up L_crit,
                         pixel-level B_loc, inverse-designed Bragg/S-matrix P, convergence).
   suite2_2d_disk.json : 2D TM disks (exact cylindrical harmonics: pw_abs, pw_ext, angle-
                         integrated Phi, dipole LDOS, 1->2M+1 power splitter, mode converter,
                         Airy asymptotic check, convergence in Nr and M_max).
-  suite3_2d_te.json   : 2D TE vector dipole (spectral kp+bulk half-space model, real-space
+  suite3_2d_te.json   : 2D TE vector dipole (decoupled spectral model, real-space
                         L x L square dielectric vs plasmonic, convergence in nx).
   suite4_3d_sphere.json: 3D sphere exact VSH radiative efficacies vs 3D Mie cross sections.
   suite5_shapes.json  : 2D TM shapes (square, broadside strip, end-fire strip, disconnected
                         pair) testing Theorem 1 non-local coupling & aspect ratio.
-  suite6_verify.json  : Explicit Theorem 1 primal-feasible witness check + independent
+  suite6_verify.json  : Legacy single-mode witness trials + independent
                         CVXPY CLARABEL dual-SDP cross-verification.
 
 All calculations run single-threaded (set OMP/OPENBLAS/MKL/NUMEXPR_NUM_THREADS=1).
 """
+from data_io import dump_results
 import json
 import os
 import time
@@ -26,7 +32,7 @@ from scipy.optimize import minimize
 
 from certified_bounds import (
     sym, asym, enforce_psd_asym,
-    solve_dual_certified, solve_real_power_glob, solve_dual_clarabel_check,
+    solve_posted_dual, solve_real_power_glob, solve_dual_clarabel_check,
     theorem1_diagnostics_and_witness,
     smatrix_1d, build_1d_G0, build_disk_blocks, exact_mie_2d_tm,
     build_2d_tm_dda, build_2d_te_dda, exact_mie_3d_cross_sections,
@@ -40,7 +46,7 @@ os.makedirs(OUT_DIR, exist_ok=True)
 def save_json(name, obj):
     path = os.path.join(OUT_DIR, name)
     with open(path, "w") as f:
-        json.dump(obj, f, indent=2)
+        dump_results(obj, f)
     print(f"  [saved {path}]")
 
 
@@ -165,7 +171,7 @@ def run_suite1_1d():
     print("\n=== SUITE 1: 1D LAYERED SLABS ===")
     data = {"dark_thresholds": [], "abs_sweep": [], "ext_sweep": [], "convergence": []}
 
-    # 1A. Exact L_dark(chi') threshold verification across three dielectric contrasts: chi' = 2, 4, 9!
+    # 1A. Reference L_dark(chi') sign crossing across three dielectric contrasts: chi' = 2, 4, 9!
     print("  [1A] Exact L_dark(chi') verification (Im chi = 1e-4):")
     for chi_re in [2.0, 4.0, 9.0]:
         chi = chi_re + 1e-4j
@@ -195,10 +201,10 @@ def run_suite1_1d():
             s = np.sqrt(dx) * sf * np.exp(1j * K0 * xs)
             o = 1j * K0 * s
             O = K0 * sym(asym(G0))
-            bg = solve_dual_certified([U], [s], [o], [O], [np.ones(N)])
+            bg = solve_posted_dual([U], [s], [o], [O], [np.ones(N)])
             # Use exact o=0, O=-K0*b*I for super-clean interior B_loc!
             b = float(np.imag(np.conj(1.0 / chi)))
-            bl = solve_dual_certified([U], [s], [np.zeros(N)], [-K0 * b * np.eye(N)], [np.eye(N)[j] for j in range(N)],
+            bl = solve_posted_dual([U], [s], [np.zeros(N)], [-K0 * b * np.eye(N)], [np.eye(N)[j] for j in range(N)],
                                       barrier_schedule=(1e-1, 1e-2, 1e-3, 1e-4, 1e-5, 1e-6, 1e-8, 0.0), max_iter=120)
             p_best, p_unif, _ = optimize_1d_abs(chi, Lv)
             jump_pts.append({"L": Lv, "B_glob": bg["bound"], "B_loc": min(bg["bound"], bl["bound"]),
@@ -223,14 +229,14 @@ def run_suite1_1d():
             s = np.sqrt(dx) * sf * np.exp(1j * K0 * xs)
             o_abs = np.zeros(N, dtype=np.complex128)
             O_abs = -K0 * b * np.eye(N, dtype=np.complex128)
-            # Also check o = 1j*K0*s, O = K0*Asym(G0) for B_glob (take min of both certified bounds!)
-            bg1 = solve_dual_certified([U], [s], [o_abs], [O_abs], [np.ones(N)])
-            bg2 = solve_dual_certified([U], [s], [1j * K0 * s], [K0 * sym(asym(G0))], [np.ones(N)])
+            # Also check o = 1j*K0*s, O = K0*Asym(G0) for B_glob (take min of both candidate dual values)
+            bg1 = solve_posted_dual([U], [s], [o_abs], [O_abs], [np.ones(N)])
+            bg2 = solve_posted_dual([U], [s], [1j * K0 * s], [K0 * sym(asym(G0))], [np.ones(N)])
             bg_b = min(bg1["bound"], bg2["bound"])
             bg_psi = bg1["psi"] if bg1["bound"] <= bg2["bound"] else bg2["psi"]
-            # Local pixel-level (take min of certified CLARABEL for N<=24 and certified Newton!)
+            # Local pixel-level (compare CLARABEL for N<=24 and the original Newton search)
             P_pix = [np.eye(N)[j] for j in range(N)]
-            bl1 = solve_dual_certified([U], [s], [o_abs], [O_abs], P_pix,
+            bl1 = solve_posted_dual([U], [s], [o_abs], [O_abs], P_pix,
                                        barrier_schedule=(1e-1, 1e-2, 1e-3, 1e-4, 1e-5, 1e-6, 1e-8, 0.0), max_iter=120)
             bl_b = min(bg_b, bl1["bound"])
             if N <= 24 and (bl_b > 1.5 * 0.05 and chi.imag <= 0.02 and L <= 2.0):
@@ -269,8 +275,8 @@ def run_suite1_1d():
             s = np.sqrt(dx) * sf * np.exp(1j * K0 * xs)
             o_e = 1j * K0 * s
             O_e = np.zeros((N, N), dtype=np.complex128)
-            bg = solve_dual_certified([U], [s], [o_e], [O_e], [np.ones(N)])
-            bl = solve_dual_certified([U], [s], [o_e], [O_e], [np.eye(N)[j] for j in range(N)],
+            bg = solve_posted_dual([U], [s], [o_e], [O_e], [np.ones(N)])
+            bl = solve_posted_dual([U], [s], [o_e], [O_e], [np.eye(N)[j] for j in range(N)],
                                       psi0=bg["psi"], barrier_schedule=(1e-2, 1e-4, 1e-6, 1e-8, 0.0), max_iter=100)
             # Best uniform slab thickness t <= L for extinction!
             p_ext = 0.0
@@ -293,10 +299,10 @@ def run_suite1_1d():
             G0, xs, dx, sf, _ = build_1d_G0(L, N, K0)
             U = np.conj(1.0 / chi) * np.eye(N) - G0.conj().T
             s = np.sqrt(dx) * sf * np.exp(1j * K0 * xs)
-            bg = solve_dual_certified([U], [s], [np.zeros(N)], [-K0 * b * np.eye(N)], [np.ones(N)])
+            bg = solve_posted_dual([U], [s], [np.zeros(N)], [-K0 * b * np.eye(N)], [np.ones(N)])
             # For N <= 32 exact pixel-level; for N = 48, 64 use 32-block and exact pixel-level Newton!
             P_pix = [np.eye(N)[j] for j in range(N)]
-            bl = solve_dual_certified([U], [s], [np.zeros(N)], [-K0 * b * np.eye(N)], P_pix,
+            bl = solve_posted_dual([U], [s], [np.zeros(N)], [-K0 * b * np.eye(N)], P_pix,
                                       barrier_schedule=(1e-1, 1e-2, 1e-3, 1e-4, 1e-5, 1e-6, 1e-8, 0.0), max_iter=100)
             # Also exact VIE uniform slab absorption vs exact S-matrix uniform slab!
             p_v = np.linalg.solve(np.eye(N) / chi - G0, s)
@@ -320,8 +326,8 @@ def run_suite2_2d_disk():
     print("\n=== SUITE 2: 2D TM DISKS (EXACT GRAF/CYLINDRICAL HARMONICS) ===")
     data = {"pw_abs": [], "pw_ext": [], "angle_int": [], "ldos": [], "splitter": [], "mode_conv": [], "convergence": []}
 
-    # 2A. Angle-integrated absorption & Plane-wave absorption / extinction (exact B_glob_real vs Mie) up to R=8*lam!
-    print("  [2A] Exact B_glob_real (pw_abs, pw_ext, angle_int) vs 2D Mie up to R=8*lam:")
+    # 2A. Channel-by-channel benchmarks, separate from the aggregate global dual.
+    print("  [2A] Per-channel absorption and extinction vs 2D Mie up to R=8*lam:")
     for mname, chi in [("lossy_metal", -4.0 + 2.0j), ("lossy_diel", 4.0 + 1.0j),
                        ("mod_diel", 4.0 + 0.1j), ("lowloss_diel", 4.0 + 1e-2j), ("vlowloss_diel", 4.0 + 1e-4j)]:
         zeta = abs(chi) ** 2 / chi.imag
@@ -360,7 +366,7 @@ def run_suite2_2d_disk():
                 print(f"    {mname:13s} R={R:4.1f}: B_rp_abs/2R={phi_abs/(2*R):.4f} Mie_abs/2R={mie_abs/(2*R):.4f} | B_rp_ext/2R={phi_ext/(2*R):.4f} Mie_ext/2R={mie_ext/(2*R):.4f} n_sat/(2k0R)={n_sat/(2*K0*R):.3f}")
 
     # 2B. Full B_glob vs radial-shell B_loc_sh for 2D TM pw_abs and dipole LDOS (d = 0.2*lam)
-    print("  [2B] 2D TM Disk B_glob vs B_loc_sh (certified Newton, exact rank-1 PSD Im G0):")
+    print("  [2B] 2D TM Disk B_glob vs B_loc_sh (original Newton, rank-one radiation matrix):")
     for obj in ["pw_abs", "ldos"]:
         for mname, chi in [("lossy_metal", -4.0 + 2.0j), ("lossy_diel", 4.0 + 1.0j),
                            ("mod_diel", 4.0 + 0.1j), ("lowloss_diel", 4.0 + 1e-2j), ("vlowloss_diel", 4.0 + 1e-4j)]:
@@ -391,8 +397,8 @@ def run_suite2_2d_disk():
                     U_l.append(np.conj(1.0 / chi) * np.eye(Nr) - G0_b[m].conj().T)
                     s_l.append(s); o_l.append(o); O_l.append(O); mult_l.append(mult)
                 c0 = 1.0 if obj == "ldos" else 0.0
-                bg = solve_dual_certified(U_l, s_l, o_l, O_l, [np.ones(Nr)], mult_l, c0=c0)
-                bl = solve_dual_certified(U_l, s_l, o_l, O_l, [np.eye(Nr)[j] for j in range(Nr)], mult_l, c0=c0,
+                bg = solve_posted_dual(U_l, s_l, o_l, O_l, [np.ones(Nr)], mult_l, c0=c0)
+                bl = solve_posted_dual(U_l, s_l, o_l, O_l, [np.eye(Nr)[j] for j in range(Nr)], mult_l, c0=c0,
                                           psi0=bg["psi"], barrier_schedule=(1e-1, 1e-2, 1e-3, 1e-4, 1e-5, 1e-7, 0.0), max_iter=100)
                 bg_v = bg["bound"]
                 bl_v = min(bg_v, bl["bound"])
@@ -423,8 +429,8 @@ def run_suite2_2d_disk():
                 U_l.append(np.conj(1.0 / chi_sp) * np.eye(Nr) - G0_b[m].conj().T)
                 s_l.append(s_m); o_l.append(2.0 * d_m * a_m); O_l.append(np.outer(a_m, a_m.conj())); mult_l.append(mult)
                 c0 -= mult * (d_m ** 2)
-            bg = solve_dual_certified(U_l, s_l, o_l, O_l, [np.ones(Nr)], mult_l, c0=c0)
-            bl = solve_dual_certified(U_l, s_l, o_l, O_l, [np.eye(Nr)[j] for j in range(Nr)], mult_l, c0=c0,
+            bg = solve_posted_dual(U_l, s_l, o_l, O_l, [np.ones(Nr)], mult_l, c0=c0)
+            bl = solve_posted_dual(U_l, s_l, o_l, O_l, [np.eye(Nr)[j] for j in range(Nr)], mult_l, c0=c0,
                                       barrier_schedule=(1e-1, 1e-2, 1e-3, 1e-4, 1e-5, 1e-7, 0.0), max_iter=120)
             eg = max(0.0, -bg["bound"])
             es = max(0.0, -min(bg["bound"], bl["bound"]))
@@ -449,8 +455,8 @@ def run_suite2_2d_disk():
             U_l.append(np.conj(1.0 / chi) * np.eye(Nr) - G0_b[m].conj().T)
             s_l.append(s); o_l.append((4.0j / K0 ** 2) * np.conj(s))
             O_l.append(np.zeros((Nr, Nr), dtype=np.complex128)); mult_l.append(mult)
-        bg = solve_dual_certified(U_l, s_l, o_l, O_l, [np.ones(Nr)], mult_l, c0=1.0)
-        bl = solve_dual_certified(U_l, s_l, o_l, O_l, [np.eye(Nr)[j] for j in range(Nr)], mult_l, c0=1.0,
+        bg = solve_posted_dual(U_l, s_l, o_l, O_l, [np.ones(Nr)], mult_l, c0=1.0)
+        bl = solve_posted_dual(U_l, s_l, o_l, O_l, [np.eye(Nr)[j] for j in range(Nr)], mult_l, c0=1.0,
                                   barrier_schedule=(1e-1, 1e-2, 1e-3, 1e-4, 1e-5, 1e-7, 0.0), max_iter=100)
         print(f"    Nr={Nr:2d}: Bg={bg['bound']:.5f}  Bl_sh={min(bg['bound'], bl['bound']):.5f}  Bg/Bl={bg['bound']/min(bg['bound'], bl['bound']):.4f}")
         data["convergence"].append({"R": R, "Nr": Nr, "M_max": M_max, "B_glob": bg["bound"], "B_loc_sh": min(bg["bound"], bl["bound"])})
@@ -459,16 +465,11 @@ def run_suite2_2d_disk():
 
 
 # ===========================================================================
-# Suite 3: 2D TE Vector Dipole (Dielectric vs Plasmonic Divergence)
+# Suite 3: 2D TE Vector Dipole (Spectral model and real-space comparisons)
 # ===========================================================================
 
-def run_suite3_2d_te():
-    print("\n=== SUITE 3: 2D TE VECTOR DIPOLE (THEOREM 3) ===")
-    data = {"spectral_hs": [], "realspace_square": [], "convergence": []}
-
-    # 3A. Exact 1D-in-x spectral kp = 10*k0 evanescent + 1 bulk guided mode (half-space L=inf model)
-    print("  [3A] Exact 2D TE evanescent kp=10*k0 + bulk guided mode (half-space L=inf model):")
-    Nx, d, Lx, kp = 28, 0.05, 0.5, 10.0 * K0
+def evanescent_block(Nx, d, Lx, kp):
+    """Finite evanescent block of the Suite 3A two-sector model."""
     edges = np.unique(np.concatenate([[0.0], np.geomspace(d * 0.05, Lx, Nx)]))
     if len(edges) - 1 != Nx:
         edges = np.linspace(0.0, Lx, Nx + 1)
@@ -490,6 +491,17 @@ def run_suite3_2d_te():
     G0 = sym(np.block([[Gxx, Gxy], [Gxy, Gyy]]))
     g_inc = (0.5j / kx) * np.exp(1j * kx * (xs + d))
     s = np.concatenate([(kp ** 2) * sw * g_inc, -kp * kx * sw * g_inc])
+    return G0, s
+
+
+def run_suite3_2d_te():
+    print("\n=== SUITE 3: 2D TE VECTOR DIPOLE (THEOREM 3 ONLY IN 3A) ===")
+    data = {"spectral_hs": [], "realspace_square": [], "convergence": []}
+
+    # 3A. Finite spectral kp = 10*k0 evanescent block and one auxiliary mode
+    print("  [3A] 2D TE evanescent kp=10*k0 + auxiliary mode (decoupled model):")
+    Nx, d, Lx, kp = 28, 0.05, 0.5, 10.0 * K0
+    G0, s = evanescent_block(Nx, d, Lx, kp)
     for chi in [(5.0 + 1.0j), (5.0 + 0.1j), (5.0 + 1e-2j), (5.0 + 1e-4j), (-2.0 + 0.1j), (-5.0 + 0.5j)]:
         g_bulk = (2.0 / chi.real) if chi.real > 0 else 1.0
         N2 = 2 * Nx + 1
@@ -502,10 +514,10 @@ def run_suite3_2d_te():
         O_hs = np.zeros((N2, N2), dtype=np.complex128)
         p_u = np.linalg.solve(np.eye(2 * Nx) / chi - G0, s)
         p_unif = float(np.imag(np.vdot(s, p_u)))
-        bg = solve_dual_certified([U_hs], [s_hs], [o_hs], [O_hs], [np.ones(N2)])
+        bg = solve_posted_dual([U_hs], [s_hs], [o_hs], [O_hs], [np.ones(N2)])
         p1 = np.zeros(N2); p1[:2 * Nx] = 1.0
         p2 = np.zeros(N2); p2[-1] = 1.0
-        bl = solve_dual_certified([U_hs], [s_hs], [o_hs], [O_hs], [p1, p2])
+        bl = solve_posted_dual([U_hs], [s_hs], [o_hs], [O_hs], [p1, p2])
         rec = {"chi_re": chi.real, "chi_im": chi.imag, "kp_over_k0": kp / K0, "d": d,
                "B_glob_hs": bg["bound"], "B_loc_hs": min(bg["bound"], bl["bound"]), "P_unif": p_unif,
                "Bg_over_Bl": bg["bound"] / max(min(bg["bound"], bl["bound"]), 1e-18),
@@ -542,11 +554,11 @@ def run_suite3_2d_te():
             U = np.conj(1.0 / chi) * np.eye(2 * N) - G0.conj().T
             p_sol = np.linalg.solve(np.eye(2 * N) / chi - G0, s)
             p_unif = 1.0 + (8.0 / K0 ** 2) * float(np.imag(np.dot(s, p_sol)))
-            bg = solve_dual_certified([U], [s], [o], [O], [np.ones(2 * N)], c0=1.0)
-            bl = solve_dual_certified([U], [s], [o], [O], P_pix, c0=1.0,
+            bg = solve_posted_dual([U], [s], [o], [O], [np.ones(2 * N)], c0=1.0)
+            bl = solve_posted_dual([U], [s], [o], [O], P_pix, c0=1.0,
                                       psi0=bg["psi"], barrier_schedule=(1e0, 1e-1, 1e-2, 1e-3, 1e-4, 1e-6, 1e-8, 0.0), max_iter=150)
-            # Also try from cold start (-i*alpha) and keep tighter certified upper bound!
-            bl2 = solve_dual_certified([U], [s], [o], [O], P_pix, c0=1.0,
+            # Also try from cold start (-i*alpha) and keep smaller dual value
+            bl2 = solve_posted_dual([U], [s], [o], [O], P_pix, c0=1.0,
                                        barrier_schedule=(1e0, 1e-1, 1e-2, 1e-3, 1e-4, 1e-6, 1e-8, 0.0), max_iter=150)
             bl_v = min(bg["bound"], bl["bound"], bl2["bound"])
             rec = {"chi_re": chi.real, "chi_im": chi.imag, "L": L, "nx": nx, "d": d_dip,
@@ -586,8 +598,8 @@ def run_suite3_2d_te():
                 v = ((bx == i) & (by == j)).astype(float)
                 if v.sum() > 0:
                     P_4.append(np.concatenate([v, v]))
-        bg = solve_dual_certified([U], [s], [o], [O], [np.ones(2 * N)], c0=1.0)
-        bl = solve_dual_certified([U], [s], [o], [O], P_4, c0=1.0,
+        bg = solve_posted_dual([U], [s], [o], [O], [np.ones(2 * N)], c0=1.0)
+        bl = solve_posted_dual([U], [s], [o], [O], P_4, c0=1.0,
                                   barrier_schedule=(1e0, 1e-1, 1e-2, 1e-3, 1e-4, 1e-6, 1e-8, 0.0), max_iter=120)
         p_sol = np.linalg.solve(np.eye(2 * N) / chi - G0, s)
         p_unif = 1.0 + (8.0 / K0 ** 2) * float(np.imag(np.dot(s, p_sol)))
@@ -771,8 +783,8 @@ def run_suite5_shapes():
                 s = h * np.exp(1j * K0 * coords[:, 0])
                 o_abs = np.zeros(N, dtype=np.complex128)
                 O_abs = -(K0 / sigma_geo) * b * np.eye(N, dtype=np.complex128)
-                bg = solve_dual_certified([U], [s], [o_abs], [O_abs], [np.ones(N)])
-                bl = solve_dual_certified([U], [s], [o_abs], [O_abs], P_blk,
+                bg = solve_posted_dual([U], [s], [o_abs], [O_abs], [np.ones(N)])
+                bl = solve_posted_dual([U], [s], [o_abs], [O_abs], P_blk,
                                           barrier_schedule=(1e-1, 1e-2, 1e-3, 1e-4, 1e-5, 1e-7, 0.0), max_iter=100)
                 p_sol = np.linalg.solve(np.eye(N) / chi - G0, s)
                 p_unif = (K0 / sigma_geo) * float(np.imag(np.vdot(s, p_sol)) - np.real(np.vdot(p_sol, asym(G0) @ p_sol)))
@@ -833,8 +845,8 @@ def run_suite5_shapes():
         fac = (K0 ** 2 * np.cos(th_out)) / (4.0 * L)
         o_st = np.zeros(ny, dtype=np.complex128)
         O_st = -fac * np.outer(v, v.conj())
-        bg = solve_dual_certified([U], [s], [o_st], [O_st], [np.ones(ny)])
-        bl = solve_dual_certified([U], [s], [o_st], [O_st], [np.eye(ny)[j] for j in range(ny)],
+        bg = solve_posted_dual([U], [s], [o_st], [O_st], [np.ones(ny)])
+        bl = solve_posted_dual([U], [s], [o_st], [O_st], [np.eye(ny)[j] for j in range(ny)],
                                   barrier_schedule=(1e0, 1e-1, 1e-2, 1e-3, 1e-4, 1e-6, 0.0), max_iter=120)
         # Also test a binary blazed grating (period = lam/sin(60) = 1.1547*lam, 50% fill)!
         per_g = 1.0 / np.sin(th_out)
@@ -857,7 +869,7 @@ def run_suite6_verify():
     print("\n=== SUITE 6: THEOREM 1 PRIMAL WITNESS & CLARABEL CROSS-VERIFICATION ===")
     data = {"witness": [], "clarabel_checks": []}
 
-    # 6A. Theorem 1 primal-feasible witness check on 1D slab chi=4+1e-4j at L=0.80, 1.00, 1.50, 2.00!
+    # 6A. Original single-mode witness trial on 1D slab chi=4+1e-4j at L=0.80, 1.00, 1.50, 2.00!
     chi = 4.0 + 1e-4j
     for L in [0.80, 1.00, 1.50, 2.00]:
         N = 32
@@ -867,7 +879,7 @@ def run_suite6_verify():
         o = 1j * K0 * s
         O = K0 * sym(asym(G0))
         b_rp, _, _ = solve_real_power_glob([U], [s], [o], [O])
-        bg = solve_dual_certified([U], [s], [o], [O], [np.ones(N)])
+        bg = solve_posted_dual([U], [s], [o], [O], [np.ones(N)])
         w = theorem1_diagnostics_and_witness(G0, U, s, o, O, chi, eps_dark=1e-4)
         print(f"  [witness 1D L={L:.2f}] B_rp={b_rp:.8f} Bg={bg['bound']:.8f} f_wit={w['witness_val']:.8f} eta={w['eta_witness']:.6f} |c_re|={abs(w['witness_c_real']):.2e} |c_im|={abs(w['witness_c_reac']):.2e}")
         data["witness"].append({"L": L, "N": N, "B_rp": b_rp, "B_glob": bg["bound"], **w})
@@ -880,9 +892,9 @@ def run_suite6_verify():
     U = np.conj(1.0 / chi1) * np.eye(16) - G0.conj().T
     s = np.sqrt(dx) * sf * np.exp(1j * K0 * xs)
     P_pix = [np.eye(16)[j] for j in range(16)]
-    ng = solve_dual_certified([U], [s], [np.zeros(16)], [-K0 * b1 * np.eye(16)], [np.ones(16)])
+    ng = solve_posted_dual([U], [s], [np.zeros(16)], [-K0 * b1 * np.eye(16)], [np.ones(16)])
     cg = solve_dual_clarabel_check([U], [s], [np.zeros(16)], [-K0 * b1 * np.eye(16)], [np.ones(16)])
-    nl = solve_dual_certified([U], [s], [np.zeros(16)], [-K0 * b1 * np.eye(16)], P_pix)
+    nl = solve_posted_dual([U], [s], [np.zeros(16)], [-K0 * b1 * np.eye(16)], P_pix)
     cl = solve_dual_clarabel_check([U], [s], [np.zeros(16)], [-K0 * b1 * np.eye(16)], P_pix)
     print(f"  [CLARABEL 1D abs L=0.75] Glob: Newton={ng['bound']:.7f} vs Clar={cg['bound']:.7f} | Loc: Newton={nl['bound']:.7f} vs Clar={cl['bound']:.7f}")
     data["clarabel_checks"].append({
@@ -903,9 +915,9 @@ def run_suite6_verify():
         U_l.append(np.conj(1.0 / chi2) * np.eye(Nr) - G0_b[m].conj().T)
         s_l.append(sm); o_l.append((4.0j / K0 ** 2) * np.conj(sm))
         O_l.append(np.zeros((Nr, Nr), dtype=np.complex128)); mult_l.append(mult)
-    ng2 = solve_dual_certified(U_l, s_l, o_l, O_l, [np.ones(Nr)], mult_l, c0=1.0)
+    ng2 = solve_posted_dual(U_l, s_l, o_l, O_l, [np.ones(Nr)], mult_l, c0=1.0)
     cg2 = solve_dual_clarabel_check(U_l, s_l, o_l, O_l, [np.ones(Nr)], mult_l, c0=1.0, tol=1e-8)
-    nl2 = solve_dual_certified(U_l, s_l, o_l, O_l, [np.eye(Nr)[j] for j in range(Nr)], mult_l, c0=1.0,
+    nl2 = solve_posted_dual(U_l, s_l, o_l, O_l, [np.eye(Nr)[j] for j in range(Nr)], mult_l, c0=1.0,
                                barrier_schedule=(1e-1, 1e-2, 1e-3, 1e-4, 1e-5, 1e-7, 0.0))
     cl2 = solve_dual_clarabel_check(U_l, s_l, o_l, O_l, [np.eye(Nr)[j] for j in range(Nr)], mult_l, c0=1.0, tol=1e-8)
     print(f"  [CLARABEL 2D disk LDOS R=0.50] Glob: Newton={ng2['bound']:.5f} vs Clar={cg2['bound']:.5f} | Loc: Newton={nl2['bound']:.5f} vs Clar={cl2['bound']:.5f}")
@@ -934,9 +946,9 @@ def run_suite6_verify():
     chi3 = 5.0 + 0.1j
     Uh = np.conj(1.0 / chi3) * np.eye(N2) - G0_hs.conj().T
     p1 = np.zeros(N2); p1[:2*Nx] = 1.0; p2 = np.zeros(N2); p2[-1] = 1.0
-    ng3 = solve_dual_certified([Uh], [sh], [oh], [Oh], [np.ones(N2)])
+    ng3 = solve_posted_dual([Uh], [sh], [oh], [Oh], [np.ones(N2)])
     cg3 = solve_dual_clarabel_check([Uh], [sh], [oh], [Oh], [np.ones(N2)], tol=1e-8)
-    nl3 = solve_dual_certified([Uh], [sh], [oh], [Oh], [p1, p2])
+    nl3 = solve_posted_dual([Uh], [sh], [oh], [Oh], [p1, p2])
     cl3 = solve_dual_clarabel_check([Uh], [sh], [oh], [Oh], [p1, p2], tol=1e-8)
     print(f"  [CLARABEL 2D TE hs chi=5+0.1i] Glob: Newton={ng3['bound']:.5f} vs Clar={cg3['bound']:.5f} | Loc: Newton={nl3['bound']:.5e} vs Clar={cl3['bound']:.5e}")
     data["clarabel_checks"].append({

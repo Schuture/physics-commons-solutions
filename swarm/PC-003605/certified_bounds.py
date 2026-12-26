@@ -1,4 +1,4 @@
-"""Certified global and local QCQP dual-bound library for single-frequency photonics.
+"""Numerical global and local QCQP dual bounds for single-frequency photonics.
 
 Sign convention: time-harmonic exp(-i * omega * t), c = 1, k0 = 2 * pi / lambda.
 Volume integral equation: (chi^{-1} I - G0) p = s on the scatterer support,
@@ -19,13 +19,12 @@ Lagrangian dual (minimize over complex multipliers psi = sum_j (phi_Rj + i*phi_I
   Z(psi) = O + Sym(U diag(psi)) > 0,
   D(psi) = c0 + 0.25 * Re(z^H Z^{-1} z) >= f(p).
 
-Every returned bound is independently certified by full Hermitian eigendecomposition
-checking min_eig(Z) > 0.
+Newton candidates are checked using a Hermitian eigendecomposition in floating
+point. Positive margins are feasibility diagnostics, not optimality certificates.
 """
 import numpy as np
 from scipy.linalg import cho_factor, cho_solve, eigh, null_space
 from scipy.special import jv, hankel1, spherical_jn
-import cvxpy as cp
 
 
 def sym(A):
@@ -54,11 +53,34 @@ def enforce_psd_asym(G0):
 # Preconditioned Log-Barrier Newton Dual Solver (Global & Local, Block-Diag)
 # ---------------------------------------------------------------------------
 
+def barrier_hessian(V, Zinv, U, posted=False):
+    """Hessian of -log det Z for Z_i = Sym(U diag(V_i)).
+
+    The mixed term is Tr(D_j^H U^H Zinv U D_i Zinv), with the
+    non-conjugated index on the left of the elementwise product.
+    The 2026 posted iteration used the transpose of that product.
+    """
+    ZinvU = Zinv @ U
+    M3 = U.conj().T @ ZinvU
+    C1 = ZinvU * ZinvU.T
+    C2 = M3 * Zinv.T if posted else M3.T * Zinv
+    return 0.5 * np.real(V @ C1 @ V.T + V @ C2 @ V.conj().T)
+
+
+def solve_posted_dual(*args, **kwargs):
+    """Reproduce the posted iteration for historical comparisons only.
+
+    This preserves the original curvature approximation. The objective and
+    the eigenvalue check coincide with those in solve_dual_certified.
+    """
+    return solve_dual_certified(*args, **kwargs, posted_barrier=True)
+
+
 def solve_dual_certified(
     U_list, s_list, o_list, O_list, P_list, mult_list=None, c0=0.0,
     psi0=None, max_iter=150,
     barrier_schedule=(1e0, 1e-1, 1e-2, 1e-3, 1e-4, 1e-5, 1e-6, 1e-7, 1e-8, 1e-9, 1e-11, 0.0),
-    reg=1e-13, tol=1e-11, force_interior_shift=0.0
+    reg=1e-13, tol=1e-11, force_interior_shift=0.0, posted_barrier=False
 ):
     """Solve min_{gamma in R^{2M}} D(gamma) s.t. Z_b(gamma) > 0 for all blocks b.
 
@@ -66,7 +88,7 @@ def solve_dual_certified(
     (2D disk cylindrical harmonics) systems, for both global (len(P_list)=1) and
     local (len(P_list)>1) constraints.
 
-    Returns dict with independently certified bound, Z_min_eig, Z_max_eig, psi, p_d_list,
+    Returns dict with a floating-point dual bound, Z_min_eig, Z_max_eig, psi, p_d_list,
     and scaled dual gradient norm.
     """
     nB = len(U_list)
@@ -202,12 +224,8 @@ def solve_dual_certified(
             H += wt * 2.0 * np.real(W.conj().T @ Zinv_W)
             if mu > 0.0:
                 Zinv = cho_solve(cf, np.eye(N, dtype=np.complex128), check_finite=False)
-                ZinvU = Zinv @ Ub
                 grad -= wt * mu * np.real(V @ np.einsum('ij,ji->i', Zinv, Ub))
-                M3 = Ub.conj().T @ ZinvU
-                C1 = ZinvU * ZinvU.T
-                C2 = M3 * Zinv.T
-                H += wt * mu * 0.5 * np.real(V @ C1 @ V.T + V @ C2 @ np.conj(V).T)
+                H += wt * mu * barrier_hessian(V, Zinv, Ub, posted=posted_barrier)
         return val, D_val, grad, H, True
 
     _, D0, _, _, ok0 = eval_all(gamma, mu=0.0)
@@ -278,23 +296,21 @@ def solve_dual_certified(
     final_bound, final_me, final_mxe = cert_eval(best_gamma)
     psi_f = best_gamma @ V
     p_d_list = []
-    gnorm_sq = 0.0
+    final_gradient = np.zeros(K)
     for b in range(nB):
         z, Z = build_b(b, psi_f)
         ev, evec = eigh(Z)
         pd = 0.5 * evec @ ((evec.conj().T @ z) / ev)
         p_d_list.append(pd * (sn / sc_u))
         r_vec = np.conj(ss[b]) * pd - np.conj(Us[b].conj().T @ pd) * pd
-        gnorm_sq += float(np.sum((mult_arr[b] * np.real(V @ r_vec)) ** 2))
+        final_gradient += mult_arr[b] * np.real(V @ r_vec)
 
-    # Return psi in ORIGINAL (unscaled) units: since Os + Sym(Us * psi_f) = (1/sc_u)(O + Sym(U * psi_orig))!
-    # Wait: verify! Z = O/sc_u + Sym((U/sc_u) * psi_f) => psi_orig == psi_f!
-    # Check z: o/sn + conj(psi_f)*(s/sn) = (1/sn)*(o + conj(psi_f)*s)! EXACT!
+    # The homogeneous current rescaling leaves the multiplier unchanged.
     return {
         "bound": final_bound,
         "Z_min_eig": final_me * sc_u,
         "Z_max_eig": final_mxe * sc_u,
-        "grad_norm_scaled": np.sqrt(gnorm_sq),
+        "grad_norm_scaled": np.linalg.norm(final_gradient),
         "psi": psi_f,
         "p_d_list": p_d_list,
         "n_iter": total_it,
@@ -302,7 +318,11 @@ def solve_dual_certified(
 
 
 def solve_real_power_glob(U_list, s_list, o_list, O_list, mult_list=None, c0=0.0):
-    """Exact global real-power-only bound B_glob^real (single constraint Im(s^H p) = p^H Asym(U) p)."""
+    """Real-power inequality envelope, using a scalar nonnegative multiplier.
+
+    The vector returned with the value is a stationary trial. A singular
+    boundary may require a nullspace component for power equality.
+    """
     nB = len(U_list)
     if mult_list is None:
         mult_list = [1.0] * nB
@@ -345,18 +365,20 @@ def solve_real_power_glob(U_list, s_list, o_list, O_list, mult_list=None, c0=0.0
         method="bounded", options={"xatol": 1e-12}
     )
     a_opt = alpha_min + a_ref * np.exp(res.x)
-    # Also compute optimal primal p_0 for real-power-only bound
+    # Stationary trial for diagnostics only. When the minimizing multiplier
+    # approaches zero, O can be rank deficient to numerical precision.
     p0_list = []
     for b in range(nB):
         Z = sym(O_list[b]) + a_opt * sym(asym(U_list[b]))
         z = o_list[b] + 1j * a_opt * s_list[b]
         ev, evec = eigh(Z)
-        p0_list.append(0.5 * evec @ ((evec.conj().T @ z) / ev))
+        keep = ev > np.finfo(float).eps * len(ev) * np.max(np.abs(ev))
+        p0_list.append(0.5 * evec[:,keep] @ ((evec[:,keep].conj().T @ z) / ev[keep]))
     return D_alpha(a_opt), a_opt, p0_list
 
 
 def solve_dual_clarabel_check(U_list, s_list, o_list, O_list, P_list, mult_list=None, c0=0.0, tol=1e-9):
-    """Independent CLARABEL dual-SDP cross-check (certifies upper bound via eigh)."""
+    """Independent CLARABEL dual-SDP search with a floating-point eigenvalue check."""
     nB = len(U_list)
     N = U_list[0].shape[0]
     if mult_list is None:
@@ -378,6 +400,7 @@ def solve_dual_clarabel_check(U_list, s_list, o_list, O_list, P_list, mult_list=
         V[2 * j] = pjc
         V[2 * j + 1] = 1j * pjc
 
+    import cvxpy as cp
     gam = cp.Variable(K)
     t = cp.Variable(nB)
     psi = V.T @ gam
@@ -429,13 +452,15 @@ def solve_dual_clarabel_check(U_list, s_list, o_list, O_list, P_list, mult_list=
                 b_cert, mev, shift_used = bc2, m2, eps
                 break
     return {"bound": b_cert, "t_val": c0 + fac_obj * float(np.dot(mult_arr, t.value)),
-            "status": prob.status, "Z_min_eig": mev * sc_u, "shift_eps": shift_used}
+            "status": prob.status, "Z_min_eig": mev * sc_u, "shift_eps": shift_used,
+            "psi": pv - 1j * shift_used}
 
 
 def theorem1_diagnostics_and_witness(G0, U, s, o, O, chi, c0=0.0, eps_dark=1e-3):
-    """Compute exact Theorem 1 parameters (a, b=1/zeta, mu_+, mu_-, dark_dim)
-    AND construct an explicit primal-feasible witness p = eta*p0 + t*v verifying
-    both global constraints and the rigorous lower bound on B_glob!
+    """Historical filtered diagnostic and a single-mode trial.
+
+    A trial may fail or leave a residual on a filtered space. The current
+    slab tests use the two directions in review_checks.slab_witness.
     """
     a = float(np.real(np.conj(1.0 / chi)))
     b = float(np.imag(np.conj(1.0 / chi)))
@@ -472,7 +497,7 @@ def theorem1_diagnostics_and_witness(G0, U, s, o, O, chi, c0=0.0, eps_dark=1e-3)
     res["mu_plus"] = a - float(es[0])
     res["mu_minus"] = float(es[-1]) - a
 
-    # Attempt explicit primal-feasible witness using optimal p0 of B_glob^real
+    # Attempt a single-mode trial starting with the real-power direction
     # (for strict theorem verification on ker(Asym G0) intersection ker(O) when dim >= 4)
     if Q.shape[1] >= 4 and res["mu_plus"] > 0 and res["mu_minus"] > 0:
         b_rp, _, p0_l = solve_real_power_glob([U], [s], [o], [O], c0=c0)
@@ -502,7 +527,7 @@ def theorem1_diagnostics_and_witness(G0, U, s, o, O, chi, c0=0.0, eps_dark=1e-3)
                     #   eta*P0 = eta^2 * (p0^H Asym(U) p0) + |t|^2 * (b + rho_v)
                     rho_v = float(np.real(np.vdot(v, AG @ v)))
                     P_rp = float(np.real(np.vdot(p0, sym(asym(U)) @ p0)))
-                    # Note optimal p0 satisfies P_rp == P0 (up to solver tol)
+                    # The real-power inequality can have slack at the stationary trial.
                     # Choose phase of t so Re(t^* v^H Sym(U) p0) = 0
                     cross = np.vdot(v, sym(U) @ p0)
                     phase_t = 1j * (cross / abs(cross)) if abs(cross) > 1e-15 else 1.0
@@ -600,6 +625,7 @@ def build_disk_blocks(R, Nr, M_max, k0=2*np.pi):
 
 
 def exact_mie_2d_tm(m, R, eps, k0=2*np.pi):
+    """TM partial wave. Use the asymptotic logarithmic derivative for |Im(nx)|>30."""
     x = k0 * R
     n = np.sqrt(eps + 0j)
     if n.imag < 0:
@@ -688,7 +714,8 @@ def build_2d_te_dda(coords, h, k0=2*np.pi, M_th=None):
 
 
 def exact_mie_3d_cross_sections(R, eps, k0=2*np.pi, L_max=None):
-    """Exact 3D Mie extinction and absorption cross-sections normalized to pi*R^2."""
+    """Truncated Mie cross sections in units of pi*R^2. For |Im(z)|>30 use
+    the large-argument logarithmic derivative in the internal waves."""
     x = k0 * R
     n = np.sqrt(eps + 0j)
     if n.imag < 0:
@@ -707,9 +734,6 @@ def exact_mie_3d_cross_sections(R, eps, k0=2*np.pi, L_max=None):
         if abs(z.imag) > 30:
             # psi'(z)/psi(z) -> -i
             D = -1j
-            a_l = ((D / n + ell / x) * psix - (x * spherical_jn(ell - 1, x) - ell * jx + ell * jx))
-            # simpler: psi'(z)/psi(z) = D =>
-            # a_ell = (n*psix*D - dpsix) / (n*xix*D - dxix)? Check standard Bohren-Huffman:
             # a_ell = (n*psi(z)*psi'(x) - psi(x)*psi'(z)) / (n*psi(z)*xi'(x) - xi(x)*psi'(z))
             # b_ell = (psi(z)*psi'(x) - n*psi(x)*psi'(z)) / (psi(z)*xi'(x) - n*xi(x)*psi'(z))
             a_l = (n * dpsix - D * psix) / (n * dxix - D * xix)

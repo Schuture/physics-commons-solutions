@@ -1,4 +1,5 @@
-"""Targeted polish & cross-verification checks closing all 6 audit items from run_all_experiments.py."""
+"""Bragg stack designs, numerical cross-checks, and auxiliary comparison data."""
+from data_io import dump_results
 import json, os, sys
 import numpy as np
 from scipy.linalg import eigh, null_space
@@ -8,7 +9,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 DATA = os.path.join(HERE, "data")
 sys.path.insert(0, HERE)
 from certified_bounds import (
-    sym, asym, _star, solve_dual_certified, solve_dual_clarabel_check,
+    sym, asym, _star, solve_posted_dual, solve_dual_clarabel_check,
     solve_real_power_glob, build_1d_G0, build_disk_blocks,
     build_2d_tm_dda, build_2d_te_dda, smatrix_1d,
 )
@@ -23,7 +24,7 @@ def load(n):
 
 def save(n, o):
     with open(os.path.join(DATA, n), "w") as f:
-        json.dump(o, f, indent=2)
+        dump_results(o, f)
 
 
 def main():
@@ -116,111 +117,7 @@ def main():
         catchup.append({"L": L_max, "P_best": best_A, "cfg": best_cfg})
     out["1d_catchup_bragg_exact"] = catchup
 
-    # 2. Fix 2D TM square vlowloss_diel (use o = 1j*K0*s, O = K0*Asym(G0) AND compare real-power bound!)
-    print("\n=== [2] 2D TM SQUARE vlowloss_diel (chi=4+1e-4i) RE-CHECK (exact B_glob vs B_loc) ===")
-    sq_fix = []
-    chi_v = 4.0 + 1e-4j
-    b_v = float(np.imag(np.conj(1.0 / chi_v)))
-    for L, nx in [(0.4, 6), (0.6, 6), (0.8, 6), (1.0, 6), (1.5, 6), (0.8, 8)]:
-        h = L / nx
-        xs = -L / 2 + (np.arange(nx) + 0.5) * h
-        X, Y = np.meshgrid(xs, xs, indexing='ij')
-        coords = np.column_stack([X.ravel(), Y.ravel()])
-        N = len(coords)
-        G0, _ = build_2d_tm_dda(coords, h, K0)
-        U = np.conj(1.0 / chi_v) * np.eye(N) - G0.conj().T
-        s = h * np.exp(1j * K0 * coords[:, 0])
-        AG = sym(asym(G0))
-        o1, O1 = 1j * (K0 / L) * s, (K0 / L) * AG
-        o2, O2 = np.zeros(N, dtype=np.complex128), -(K0 / L) * b_v * np.eye(N, dtype=np.complex128)
-        b_rp, _, _ = solve_real_power_glob([U], [s], [o1], [O1])
-        bg1 = solve_dual_certified([U], [s], [o1], [O1], [np.ones(N)])
-        bg2 = solve_dual_certified([U], [s], [o2], [O2], [np.ones(N)])
-        bg_b = min(bg1["bound"], bg2["bound"], b_rp)
-        # Wait: note b_rp >= B_glob ALWAYS! Check!
-        P_pix = [np.eye(N)[j] for j in range(N)]
-        bl1 = solve_dual_certified([U], [s], [o1], [O1], P_pix,
-                                   barrier_schedule=(1e-1, 1e-2, 1e-3, 1e-4, 1e-5, 1e-7, 0.0), max_iter=100)
-        bl2 = solve_dual_certified([U], [s], [o2], [O2], P_pix,
-                                   barrier_schedule=(1e-1, 1e-2, 1e-3, 1e-4, 1e-5, 1e-7, 0.0), max_iter=100)
-        bl_b = min(bg_b, bl1["bound"], bl2["bound"])
-        p_sol = np.linalg.solve(np.eye(N) / chi_v - G0, s)
-        p_u = (K0 / L) * float(np.imag(np.vdot(s, p_sol)) - np.real(np.vdot(p_sol, AG @ p_sol)))
-        # Dark mode mu_minus
-        ea, ua = eigh(AG)
-        idx = np.where(ea <= 1e-3 * b_v)[0]
-        if len(idx) > 0:
-            SG_q = sym(ua[:, idx].conj().T @ sym(G0.real) @ ua[:, idx])
-            mu_m = float(np.linalg.eigvalsh(SG_q)[-1]) - float(np.real(np.conj(1.0 / chi_v)))
-        else:
-            mu_m = np.nan
-        print(f"  L={L:.1f} nx={nx}: B_rp={b_rp:.4f} Bg={bg_b:.4f} Bl_pix={bl_b:.4f} Pu={p_u:.5f} Bg/Bl={bg_b/max(bl_b,1e-12):.2f} mu-={mu_m:+.4f} dark={len(idx)}")
-        sq_fix.append({"L": L, "nx": nx, "B_rp": b_rp, "B_glob": bg_b, "B_loc_pix": bl_b, "P_unif": p_u,
-                       "Bg_over_Bl": bg_b / max(bl_b, 1e-12), "mu_minus": mu_m, "dark_dim": int(len(idx))})
-    out["2d_tm_square_vlowloss_fixed"] = sq_fix
-
-    # 3. Exact Theorem 1 primal-feasible witness on 1D slab chi = 4 + 1e-4i!
-    print("\n=== [3] EXACT THEOREM 1 PRIMAL-FEASIBLE WITNESS (1D slab, chi=4+1e-4i) ===")
-    wits = []
-    for L in [0.80, 1.00, 1.50, 2.00]:
-        N = 32
-        G0, xs, dx, sf, _ = build_1d_G0(L, N, K0)
-        U = np.conj(1.0 / chi) * np.eye(N) - G0.conj().T
-        b = float(np.imag(np.conj(1.0 / chi)))
-        a = float(np.real(np.conj(1.0 / chi)))
-        s = np.sqrt(dx) * sf * np.exp(1j * K0 * xs)
-        AG = sym(asym(G0))
-        SG = sym(G0.real)
-        # In 1D, exact B_glob^real = 1.0 is attained by:
-        #   p0 = i * (u_s / (2*rho_eff))  where u_s = s / ||s||!
-        # Check: Im(s^H p0) = ||s||/(2*rho_eff), p0^H Asym(G0) p0 = ||s||^2 * (u_s^H AG u_s) / (4*rho_eff^2)
-        # Choose c_s so P_abs = K0*(Im(s^H p0) - p0^H AG p0) = 1.0:
-        # Since in 1D AG = (k0/4)*(u_+ u_+^H + u_- u_-^H), take p_rad = (2/k0) * i * s / ||s||^2!
-        # Check! Im(s^H p_rad) = 2/k0 => K0*Im(s^H p_rad) = 2.0!
-        # And p_rad^H AG p_rad = (4/k0^2) * (s^H AG s) / ||s||^4 = (4/k0^2)*(k0/4) = 1/k0 (since s is proportional to u_+!)
-        # Wait: exact! K0 * (2/k0 - 1/k0) = 1.0!
-        # Now let p_0 = alpha_r * i * s!
-        rho_s = float(np.real(np.vdot(s, AG @ s))) / float(np.vdot(s, s).real)
-        alpha_r = 1.0 / (2.0 * rho_s)
-        p0 = 1j * alpha_r * s
-        P_ext = float(np.imag(np.vdot(s, p0)))
-        P_sca = float(np.real(np.vdot(p0, AG @ p0)))
-        P_abs0 = K0 * (P_ext - P_sca)
-        # Now find orthogonal dark modes v_1, v_2 in ker(AG) perp s (and v_1 perp p0, v_2 perp p0)!
-        # Exact nullspace of [u_+, u_-] (the two plane waves e^{+ik0 x}, e^{-ik0 x}!)
-        S_rad = np.column_stack([np.sqrt(dx)*sf*np.exp(1j*K0*xs), np.sqrt(dx)*sf*np.exp(-1j*K0*xs)])
-        Q = null_space(S_rad.conj().T)
-        SU_q = sym(Q.conj().T @ sym(U) @ Q)
-        eu, uu = eigh(SU_q)
-        mu_plus = float(eu[-1])
-        mu_minus = -float(eu[0])
-        # Compute real-power surplus available for dark modes: (P_ext - P_sca) - b*||p0||^2
-        # Scale p0 by eta in (0, 1]: p = eta*p0 + t*v
-        # Real constraint: eta*P_ext = eta^2*(P_sca + b*||p0||^2) + |t|^2*b  =>  |t|^2 = [eta*P_ext - eta^2*(P_sca + b*||p0||^2)] / b
-        # Reactive constraint: eta*Re(s^H p0) = eta^2*p0^H Sym(U) p0 + |t|^2*lam_v (phase of t kills cross term!)
-        R0 = float(np.real(np.vdot(s, p0)))
-        A_reac = float(np.real(np.vdot(p0, sym(U) @ p0)))
-        P_tot0 = P_sca + b * float(np.vdot(p0, p0).real)
-        # Since R0 = 0 (p0 = i*alpha_r*s!), we need |t|^2 * lam_v = -eta^2 * A_reac!
-        if A_reac > 0:
-            lam_v = float(eu[0]); v = Q @ uu[:, 0]
-        else:
-            lam_v = float(eu[-1]); v = Q @ uu[:, -1]
-        cross = np.vdot(v, sym(U) @ p0)
-        phase_t = 1j * (cross / abs(cross)) if abs(cross) > 1e-15 else 1.0
-        # Solve: eta * (P_ext - (lam_v/b)*P_tot0 + A_reac) = ?
-        # Exact: (P_ext - eta*P_tot0)/b * lam_v = -eta*A_reac  =>  eta = (lam_v*P_ext/b) / (lam_v*P_tot0/b - A_reac)
-        eta = (lam_v * P_ext / b) / (lam_v * P_tot0 / b - A_reac)
-        t_sq = (eta * P_ext - eta * eta * P_tot0) / b
-        p_w = eta * p0 + np.sqrt(max(t_sq, 0.0)) * phase_t * v
-        c_val = np.vdot(s, p_w) - np.vdot(p_w, U @ p_w)
-        A_w = K0 * float(np.imag(np.vdot(s, p_w)) - np.real(np.vdot(p_w, AG @ p_w)))
-        print(f"  L={L:.2f}: A_w={A_w:.8f} (eta={eta:.6f}, mu+={mu_plus:+.4f}, mu-={mu_minus:+.4f}) |c_real|={abs(c_val.imag):.2e} |c_reac|={abs(c_val.real):.2e} ||p_dark||/||p0||={np.sqrt(t_sq)/np.linalg.norm(p0):.4f}")
-        wits.append({"L": L, "A_witness": A_w, "eta": float(eta), "mu_plus": mu_plus, "mu_minus": mu_minus,
-                     "c_real": float(c_val.imag), "c_reac": float(c_val.real),
-                     "dark_ratio": float(np.sqrt(t_sq) / np.linalg.norm(p0))})
-    out["thm1_1d_witness"] = wits
-
+    # The active square and witness computations appear in steps 7 and 8.
     # 4. Also check 2D TE real-space L=0.80, d=0.03, nx=8 AND L=0.80, d=0.03, chi=5+1e-4j with CLARABEL cross-check!
     print("\n=== [4] 2D TE REAL-SPACE FINE MESH CHECK (L=0.80, d=0.03, nx=6 & 8) ===")
     te_chk = []
@@ -243,8 +140,8 @@ def main():
         O = np.zeros((2 * N, 2 * N), dtype=np.complex128)
         U = np.conj(1.0 / chi_t) * np.eye(2 * N) - G0.conj().T
         P_pix = [np.concatenate([np.eye(N)[j], np.eye(N)[j]]) for j in range(N)]
-        bg = solve_dual_certified([U], [s], [o], [O], [np.ones(2 * N)], c0=1.0)
-        bl = solve_dual_certified([U], [s], [o], [O], P_pix, c0=1.0,
+        bg = solve_posted_dual([U], [s], [o], [O], [np.ones(2 * N)], c0=1.0)
+        bl = solve_posted_dual([U], [s], [o], [O], P_pix, c0=1.0,
                                   barrier_schedule=(1e0, 1e-1, 1e-2, 1e-3, 1e-4, 1e-6, 1e-8, 0.0), max_iter=150)
         p_sol = np.linalg.solve(np.eye(2 * N) / chi_t - G0, s)
         pu = 1.0 + (8.0 / K0 ** 2) * float(np.imag(np.dot(s, p_sol)))
@@ -264,9 +161,9 @@ def main():
         s = np.sqrt(dx) * sf * np.exp(1j * K0 * xs)
         o, O = 1j * K0 * s, K0 * sym(asym(G0))
         P_pix = [np.eye(N)[j] for j in range(N)]
-        ng = solve_dual_certified([U], [s], [np.zeros(N)], [-K0 * b1 * np.eye(N)], [np.ones(N)])
+        ng = solve_posted_dual([U], [s], [np.zeros(N)], [-K0 * b1 * np.eye(N)], [np.ones(N)])
         cg = solve_dual_clarabel_check([U], [s], [o], [O], [np.ones(N)], tol=1e-9)
-        nl = solve_dual_certified([U], [s], [np.zeros(N)], [-K0 * b1 * np.eye(N)], P_pix)
+        nl = solve_posted_dual([U], [s], [np.zeros(N)], [-K0 * b1 * np.eye(N)], P_pix)
         cl = solve_dual_clarabel_check([U], [s], [o], [O], P_pix, tol=1e-9)
         print(f"  L={L:.2f}: Glob Newton={ng['bound']:.6f} vs Clar_t={cg['t_val']:.6f} ({cg['status']}) | Loc Newton={nl['bound']:.6f} vs Clar_t={cl['t_val']:.6f} ({cl['status']})")
         clar.append({"L": L, "N": N, "g_newton": ng["bound"], "g_clar_t": cg["t_val"], "g_clar_cert": cg["bound"],
@@ -285,9 +182,9 @@ def main():
         b = float(np.imag(np.conj(1.0 / chi)))
         P_pix = [np.eye(N)[j] for j in range(N)]
         # Also try o = 1j*K0*s, O = K0*Asym(G0) with Newton + CLARABEL!
-        nl_a = solve_dual_certified([U], [s], [o], [O], P_pix,
+        nl_a = solve_posted_dual([U], [s], [o], [O], P_pix,
                                     barrier_schedule=(1e0, 1e-1, 1e-2, 1e-3, 1e-4, 1e-5, 1e-6, 1e-8, 0.0), max_iter=150)
-        nl_b = solve_dual_certified([U], [s], [np.zeros(N)], [-K0 * b * np.eye(N)], P_pix,
+        nl_b = solve_posted_dual([U], [s], [np.zeros(N)], [-K0 * b * np.eye(N)], P_pix,
                                     barrier_schedule=(1e0, 1e-1, 1e-2, 1e-3, 1e-4, 1e-5, 1e-6, 1e-8, 0.0), max_iter=150)
         cl = solve_dual_clarabel_check([U], [s], [o], [O], P_pix, tol=1e-9)
         print(f"  L={L:.2f}: nl_a={nl_a['bound']:.6f} nl_b={nl_b['bound']:.6f} clar_t={cl.get('t_val', np.nan):.6f} clar_cert={cl['bound']:.6f} ({cl['status']})")
@@ -327,12 +224,12 @@ def main():
         o1, O1 = 1j * (K0 / L) * s, (K0 / L) * AG
         o2, O2 = np.zeros(N, dtype=np.complex128), -(K0 / L) * b_ch * np.eye(N, dtype=np.complex128)
         b_rp, _, _ = solve_real_power_glob([U], [s], [o1], [O1])
-        bg1 = solve_dual_certified([U], [s], [o1], [O1], [np.ones(N)])
-        bg2 = solve_dual_certified([U], [s], [o2], [O2], [np.ones(N)])
+        bg1 = solve_posted_dual([U], [s], [o1], [O1], [np.ones(N)])
+        bg2 = solve_posted_dual([U], [s], [o2], [O2], [np.ones(N)])
         bg_b = min(bg1["bound"], bg2["bound"], b_rp)
         P_pix = [np.eye(N)[j] for j in range(N)]
-        bl1 = solve_dual_certified([U], [s], [o1], [O1], P_pix, barrier_schedule=(1e-1, 1e-2, 1e-3, 1e-4, 1e-5, 1e-7, 0.0), max_iter=120)
-        bl2 = solve_dual_certified([U], [s], [o2], [O2], P_pix, barrier_schedule=(1e-1, 1e-2, 1e-3, 1e-4, 1e-5, 1e-7, 0.0), max_iter=120)
+        bl1 = solve_posted_dual([U], [s], [o1], [O1], P_pix, barrier_schedule=(1e-1, 1e-2, 1e-3, 1e-4, 1e-5, 1e-7, 0.0), max_iter=120)
+        bl2 = solve_posted_dual([U], [s], [o2], [O2], P_pix, barrier_schedule=(1e-1, 1e-2, 1e-3, 1e-4, 1e-5, 1e-7, 0.0), max_iter=120)
         bl_b = min(bg_b, bl1["bound"], bl2["bound"])
         p_sol = np.linalg.solve(np.eye(N) / chi - G0, s)
         p_u = (K0 / L) * float(np.imag(np.vdot(s, p_sol)) - np.real(np.vdot(p_sol, AG @ p_sol)))
@@ -344,8 +241,10 @@ def main():
                          "P_unif": p_u, "Bg_over_Bl": bg_b / max(bl_b, 1e-12), "mu_minus": mu_m, "dark_dim": int(len(idx))})
     out["2d_tm_square_exact_gram"] = sq_exact
 
-    # 8. Exact equality (eta=1) Theorem 1 primal-feasible witness (1D slab, chi=4+1e-4i)
-    print("\n=== [8] EXACT EQUALITY (eta=1) THEOREM 1 WITNESS (1D slab, chi=4+1e-4i) ===")
+    # 8. Legacy eta=1 trial. The two balances can hold at A<1 because
+    # p0 parallel to s need not suppress reflection for nonorthogonal waves.
+    # The replacement two-wave construction is in review_checks.slab_witness.
+    print("\n=== [8] SINGLE RADIATING DIRECTION (eta=1) TRIAL (1D slab, chi=4+1e-4i) ===")
     wits_eq = []
     for L in [0.75, 0.80, 1.00, 1.50, 2.00]:
         N = 32

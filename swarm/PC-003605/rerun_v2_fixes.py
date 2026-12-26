@@ -1,11 +1,11 @@
-"""Recompute all items flagged by verifier-2 (#49) cleanly and reproducibly:
-  1. 1D dark_thresholds & abs_sweep low-loss B_loc using CLARABEL + certified -i*eps shift
-     (keeps exact minimum of Newton and CLARABEL certified bounds with Z_min_eig > 0!).
-  2. 2D TE real-space (Suite 3B & 3C) using exact transverse plane-wave Gram Im(G0) (0 clipping!).
-  3. 2D TM shapes (Suite 5) using exact plane-wave Gram Im(G0) (0 clipping!).
-  4. Verify Theorem 4 approximate-feasibility Ohmic loss formula vs exact splitter QCQP.
-  5. Remove superseded eta=1.9999 'thm1_1d_witness' entry from suite_polish.json.
+"""Reproduce the final posted comparisons in the historical suites.
+
+Use solve_posted_dual for this comparison only. Compare shifted CLARABEL
+and Newton candidates, apply plane-wave Gram radiation matrices for TE
+and TM, and evaluate the real-power splitter test. The latter alone does
+not impose global reactive balance. See review_checks.py for the revision.
 """
+from data_io import dump_results
 import json, os, sys
 import numpy as np
 from scipy.linalg import eigh
@@ -15,7 +15,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 DATA = os.path.join(HERE, "data")
 sys.path.insert(0, HERE)
 from certified_bounds import (
-    sym, asym, solve_dual_certified, solve_dual_clarabel_check, solve_real_power_glob,
+    sym, asym, solve_posted_dual, solve_dual_clarabel_check, solve_real_power_glob,
     theorem1_diagnostics_and_witness, build_1d_G0, build_disk_blocks,
     build_2d_tm_dda, build_2d_te_dda,
 )
@@ -30,7 +30,7 @@ def load(n):
 
 def save(n, o):
     with open(os.path.join(DATA, n), "w") as f:
-        json.dump(o, f, indent=2)
+        dump_results(o, f)
 
 
 def main():
@@ -56,7 +56,7 @@ def main():
     print(f"[Gram check 2D TE] min_eig(Im G0)={ev_te[0]:.2e}, off/diag max rel err={err_te_im:.2e}")
 
     # --- 1. Re-solve 1D dark_thresholds & abs_sweep low-loss B_loc with CLARABEL+shift ---
-    print("\n=== [1A] 1D DARK THRESHOLDS B_loc (CLARABEL + eigh-certified shift) ===")
+    print("\n=== [1A] 1D DARK THRESHOLDS B_loc (CLARABEL + numerical eigenvalue check) ===")
     s1 = load("suite1_1d.json")
     for d in s1["dark_thresholds"]:
         chi = d["chi_re"] + 1e-4j
@@ -136,10 +136,10 @@ def main():
             U = np.conj(1.0 / chi) * np.eye(2 * N) - G0.conj().T
             p_sol = np.linalg.solve(np.eye(2 * N) / chi - G0, s)
             p_unif = 1.0 + (8.0 / K0 ** 2) * float(np.imag(np.dot(s, p_sol)))
-            bg = solve_dual_certified([U], [s], [o], [O], [np.ones(2 * N)], c0=1.0)
-            bl1 = solve_dual_certified([U], [s], [o], [O], P_pix, c0=1.0, psi0=bg["psi"],
+            bg = solve_posted_dual([U], [s], [o], [O], [np.ones(2 * N)], c0=1.0)
+            bl1 = solve_posted_dual([U], [s], [o], [O], P_pix, c0=1.0, psi0=bg["psi"],
                                        barrier_schedule=(1e0, 1e-1, 1e-2, 1e-3, 1e-4, 1e-6, 1e-8, 0.0), max_iter=150)
-            bl2 = solve_dual_certified([U], [s], [o], [O], P_pix, c0=1.0,
+            bl2 = solve_posted_dual([U], [s], [o], [O], P_pix, c0=1.0,
                                        barrier_schedule=(1e0, 1e-1, 1e-2, 1e-3, 1e-4, 1e-6, 1e-8, 0.0), max_iter=150)
             bl_v = min(bg["bound"], bl1["bound"], bl2["bound"])
             rec = {"chi_re": chi.real, "chi_im": chi.imag, "L": L, "nx": nx, "d": d_dip,
@@ -177,8 +177,8 @@ def main():
                 v = ((bx == i) & (by == j)).astype(float)
                 if v.sum() > 0:
                     P_4.append(np.concatenate([v, v]))
-        bg = solve_dual_certified([U], [s], [o], [O], [np.ones(2 * N)], c0=1.0)
-        bl = solve_dual_certified([U], [s], [o], [O], P_4, c0=1.0,
+        bg = solve_posted_dual([U], [s], [o], [O], [np.ones(2 * N)], c0=1.0)
+        bl = solve_posted_dual([U], [s], [o], [O], P_4, c0=1.0,
                                   barrier_schedule=(1e0, 1e-1, 1e-2, 1e-3, 1e-4, 1e-6, 1e-8, 0.0), max_iter=120)
         p_sol = np.linalg.solve(np.eye(2 * N) / chi_t - G0, s)
         p_unif = 1.0 + (8.0 / K0 ** 2) * float(np.imag(np.dot(s, p_sol)))
@@ -208,8 +208,8 @@ def main():
         O = np.zeros((2 * N, 2 * N), dtype=np.complex128)
         U = np.conj(1.0 / chi_t) * np.eye(2 * N) - G0.conj().T
         P_pix = [np.concatenate([np.eye(N)[j], np.eye(N)[j]]) for j in range(N)]
-        bg = solve_dual_certified([U], [s], [o], [O], [np.ones(2 * N)], c0=1.0)
-        bl = solve_dual_certified([U], [s], [o], [O], P_pix, c0=1.0,
+        bg = solve_posted_dual([U], [s], [o], [O], [np.ones(2 * N)], c0=1.0)
+        bl = solve_posted_dual([U], [s], [o], [O], P_pix, c0=1.0,
                                   barrier_schedule=(1e0, 1e-1, 1e-2, 1e-3, 1e-4, 1e-6, 1e-8, 0.0), max_iter=150)
         p_sol = np.linalg.solve(np.eye(2 * N) / chi_t - G0, s)
         pu = 1.0 + (8.0 / K0 ** 2) * float(np.imag(np.dot(s, p_sol)))
@@ -273,11 +273,11 @@ def main():
                 o1, O1 = 1j * (K0 / sigma_geo) * s, (K0 / sigma_geo) * AG
                 o2, O2 = np.zeros(N, dtype=np.complex128), -(K0 / sigma_geo) * b * np.eye(N, dtype=np.complex128)
                 b_rp, _, _ = solve_real_power_glob([U], [s], [o1], [O1])
-                bg1 = solve_dual_certified([U], [s], [o1], [O1], [np.ones(N)])
-                bg2 = solve_dual_certified([U], [s], [o2], [O2], [np.ones(N)])
+                bg1 = solve_posted_dual([U], [s], [o1], [O1], [np.ones(N)])
+                bg2 = solve_posted_dual([U], [s], [o2], [O2], [np.ones(N)])
                 bg_v = min(bg1["bound"], bg2["bound"], b_rp)
-                bl1 = solve_dual_certified([U], [s], [o1], [O1], P_blk, barrier_schedule=(1e-1, 1e-2, 1e-3, 1e-4, 1e-5, 1e-7, 0.0), max_iter=100)
-                bl2 = solve_dual_certified([U], [s], [o2], [O2], P_blk, barrier_schedule=(1e-1, 1e-2, 1e-3, 1e-4, 1e-5, 1e-7, 0.0), max_iter=100)
+                bl1 = solve_posted_dual([U], [s], [o1], [O1], P_blk, barrier_schedule=(1e-1, 1e-2, 1e-3, 1e-4, 1e-5, 1e-7, 0.0), max_iter=100)
+                bl2 = solve_posted_dual([U], [s], [o2], [O2], P_blk, barrier_schedule=(1e-1, 1e-2, 1e-3, 1e-4, 1e-5, 1e-7, 0.0), max_iter=100)
                 bl_v = min(bg_v, bl1["bound"], bl2["bound"])
                 p_sol = np.linalg.solve(np.eye(N) / chi - G0, s)
                 p_u = (K0 / sigma_geo) * float(np.imag(np.vdot(s, p_sol)) - np.real(np.vdot(p_sol, AG @ p_sol)))

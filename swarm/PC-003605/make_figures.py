@@ -1,183 +1,167 @@
-"""Generate summary figures for PC-003605 from submission/PC-003605/data/*.json."""
+"""Plot the physical comparisons and the tests requested in review."""
 import json
-import os
-import numpy as np
+from pathlib import Path
+
 import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
+from matplotlib.ticker import LogFormatterMathtext, NullLocator
+import numpy as np
 
-HERE = os.path.dirname(os.path.abspath(__file__))
-DATA = os.path.join(HERE, "data")
+HERE = Path(__file__).resolve().parent
+DATA = HERE / "data"
+BLUE, GOLD, GREEN, INK, GREY = "#21508F", "#B94D1B", "#007C70", "#182C40", "#5B6977"
+plt.rcParams.update({
+    "font.family": "DejaVu Sans", "mathtext.fontset": "dejavusans",
+    "font.size": 10, "axes.labelcolor": INK, "text.color": INK,
+    "axes.spines.right": False, "axes.spines.top": False,
+    "axes.edgecolor": "#B8C4CF", "xtick.color": GREY, "ytick.color": GREY,
+    "legend.frameon": False, "legend.fontsize": 9,
+    "lines.linewidth": 2., "lines.markersize": 5.,
+    "axes.titlepad": 12, "axes.titleweight": "bold", "axes.titlesize": 12.,
+    "axes.titlelocation": "left", "axes.labelpad": 5,
+    "savefig.dpi": 175, "savefig.facecolor": "white",
+})
 
 
-def load(name):
-    with open(os.path.join(DATA, name)) as f:
-        return json.load(f)
+def load(stem):
+    return json.loads((DATA / (stem+".json")).read_text())
+
+
+def make_panels(title):
+    fig, axs = plt.subplots(2, 2, figsize=(12.5, 8.6))
+    fig.subplots_adjust(left=.089, bottom=.088, right=.97, top=.868, wspace=.255, hspace=.445)
+    fig.text(.055, .943, title, fontsize=17., fontweight="bold", color=INK)
+    for ax in axs.ravel():
+        ax.grid(axis="y", color="#DFE6EB", linewidth=.75)
+        ax.tick_params(length=3)
+        ax.set_axisbelow(True)
+    return fig, axs.ravel()
+
+
+def finish(fig, name):
+    fig.savefig(HERE / name)
+    plt.close(fig)
+
+
+def loss_axis(ax, high=1e-2, low=1e-4):
+    # Show falling loss from left to right in all the loss panels.
+    ax.set_xscale("log")
+    ax.set_xlim(high*1.35,low/1.35)
+    ax.xaxis.set_major_formatter(LogFormatterMathtext())
+    ax.xaxis.set_minor_locator(NullLocator())
+    ax.set_xlabel(r"Material loss $\chi^{\prime\prime}$ (decreasing)")
 
 
 def make_fig1():
-    s1 = load("suite1_1d.json")
-    s2 = load("suite2_2d_disk.json")
+    s1 = load("suite1_1d")
+    stack = load("suite_polish")["1d_catchup_bragg_exact"]
+    strip = load("review_strip")
+    sweeps = strip["main"]
+    L = [r["L"] for r in sweeps]
+    fig, (a,b,c,d) = make_panels("Plane-wave absorption    /    Slabs and strips at fixed loss")
+    a.set_title("A   Posted slab gaps around the crossing")
+    for rec, color, marker in zip(s1["dark_thresholds"], (BLUE,GOLD,GREEN), ("o","s","^")):
+        xs = [p["L"]/rec["L_dark"] for p in rec["points"]]
+        ys = [p["B_glob"]/p["B_loc"] for p in rec["points"]]
+        a.semilogy(xs, ys, marker=marker, color=color, label=rf"$\chi^\prime={rec['chi_re']:g}$")
+    a.axvline(1., ls=":", lw=1.1, color=GREY)
+    a.set(xticks=[.85,.96,1.,1.04,1.15], ylim=(2.,2.1e4),
+          xlabel=r"Slab length $L/L_{\rm dark}$ (64-cell reference)",
+          ylabel=r"$B_g/B_{\rm pix}$  (24 cells)")
+    a.legend(loc="upper left", title=r"$\chi^{\prime\prime}=10^{-4}$", title_fontsize=9)
 
-    fig, axes = plt.subplots(2, 2, figsize=(11.5, 8.2))
+    b.set_title("B   Bragg stack absorption at fixed loss")
+    b.axhline(1., color=INK, ls="--", lw=1.5, label="One-sided limit")
+    b.plot([p["L"] for p in stack], [p["P_best"] for p in stack], "o-", color=BLUE,
+           label=r"$\chi=4+10^{-4}i$")
+    b.annotate(f"{stack[-2]['P_best']:.4f} at "+r"$L/\lambda=8$",
+               xy=(8,stack[-2]["P_best"]), xytext=(6.75,.65), color=BLUE,
+               arrowprops=dict(arrowstyle="-",color=BLUE,lw=1.))
+    b.set(ylim=(-.045,1.12), xticks=[1,2,3,4,5,6,7,8,9,10], xlabel=r"Allowed length $L/\lambda$",
+          ylabel="Absorbed fraction")
+    b.legend(loc="center left",bbox_to_anchor=(0.,.69))
 
-    # (a) 1D dark-mode jump & catch-up for chi = 4 + 1e-4i and 4 + 1e-2i
-    ax = axes[0, 0]
-    for mname, col, lbl in [("vlowloss_diel", "#c0392b", r"$\chi=4+10^{-4}i$"),
-                            ("lowloss_diel", "#2980b9", r"$\chi=4+10^{-2}i$"),
-                            ("lossy_metal", "#2c3e50", r"$\chi=-4+2i$")]:
-        rows = [r for r in s1["abs_sweep"] if r["mat"] == mname]
-        Ls = [r["L"] for r in rows]
-        Bg = [r["B_glob"] for r in rows]
-        Bl = [r["B_loc"] for r in rows]
-        Pb = [r["P_best"] for r in rows]
-        ax.semilogy(Ls, Bg, "-", color=col, lw=2.0, label=f"{lbl} $B_{{\\rm glob}}$")
-        ax.semilogy(Ls, Bl, "--", color=col, lw=1.6, label=f"{lbl} $B_{{\\rm loc}}$")
-        ax.semilogy(Ls, Pb, "o", color=col, ms=4.5, alpha=0.85)
-    # Add exact asymmetric Bragg cavity catchup points for vlowloss_diel
-    sp = load("suite_polish.json")
-    cu = sp["1d_catchup_bragg_exact"]
-    ax.semilogy([r["L"] for r in cu], [r["P_best"] for r in cu], "o-", color="#c0392b", ms=4.5, lw=1.2, alpha=0.85, label=r"$\chi=4+10^{-4}i$ $P_{\rm Bragg}$")
-    # Mark L_dark for chi'=4
-    ld4 = [d["L_dark"] for d in s1["dark_thresholds"] if abs(d["chi_re"] - 4.0) < 1e-6][0]
-    ax.axvline(ld4, color="#7f8c8d", ls=":", lw=1.5)
-    ax.text(ld4 + 0.08, 3e-5, rf"$L_{{\rm dark}}={ld4:.3f}\lambda$", fontsize=8.5, color="#555")
-    ax.set_xlabel(r"Slab thickness $L/\lambda$")
-    ax.set_ylabel("Plane-wave absorptance $A$")
-    ax.set_title(r"(a) 1D Slab Absorption: Jump at $L_{\rm dark}$ & Catch-up at $L_{\rm crit}$")
-    ax.set_ylim(1e-5, 2.0)
-    ax.set_xlim(0.0, 10.3)
-    ax.grid(True, alpha=0.25)
-    ax.legend(fontsize=7.0, ncol=2, loc="lower right")
+    c.set_title("C   Strip sign change depends on filter and grid")
+    c.axhline(0.,ls="--",lw=1.2,color=INK)
+    c.plot(L,[r["suite5"]["mu_minus"] for r in sweeps],"o-",color=BLUE, label="One layer, Suite 5 filter")
+    c.plot(L,[r["strict"]["mu_minus"] for r in sweeps],"s--",color=GOLD,
+           label=r"One layer, $\rho\leq 10^{-3} b$")
+    fine = [r for r in strip["mesh_checks"] if r["nx"]==2]
+    c.plot([r["L"] for r in fine],[r["suite5"]["mu_minus"] for r in fine],marker="D",ls="none",mfc="white",
+           mec=GREEN, mew=1.7, label="Two layers, Suite 5 filter")
+    c.set(ylim=(-.19,.065),yticks=[-.15,-.10,-.05,0.,.05],ylabel=r"Reactive diagnostic $\mu_-$")
+    c.legend(loc="lower right")
 
-    # (b) Exact L_dark(chi') threshold verification for chi' = 2, 4, 9
-    ax = axes[0, 1]
-    for d, col in zip(s1["dark_thresholds"], ["#27ae60", "#c0392b", "#8e44ad"]):
-        Ld = d["L_dark"]
-        xs = [p["L"] / Ld for p in d["points"]]
-        bgs = [p["B_glob"] for p in d["points"]]
-        bls = [p["B_loc"] for p in d["points"]]
-        ax.semilogy(xs, bgs, "s-", color=col, lw=2.0, label=rf"$\chi'={d['chi_re']:.0f}$ ($L_{{\rm dark}}={Ld:.3f}\lambda$) $B_{{\rm glob}}$")
-        ax.semilogy(xs, bls, "^--", color=col, lw=1.3, alpha=0.75)
-    ax.axvline(1.0, color="k", ls=":", lw=1.5)
-    ax.set_xlabel(r"Normalized size $L / L_{\rm dark}(\chi')$")
-    ax.set_ylabel("Absorptance bounds (solid $B_{\\rm glob}$, dashed $B_{\\rm loc}$)")
-    ax.set_title(r"(b) Collapse of $L_{\rm dark}$ Across Dielectric Contrasts ($\chi''=10^{-4}$)")
-    ax.set_ylim(1e-5, 2.0)
-    ax.grid(True, alpha=0.25)
-    ax.legend(fontsize=7.8, loc="upper left")
-
-    # (c) 2D TM Disk: ratio B_glob / B_loc_sh for LDOS and pw_abs
-    ax = axes[1, 0]
-    for obj, ls, mk in [("ldos", "-", "o"), ("pw_abs", "--", "s")]:
-        for mname, col, lbl in [("vlowloss_diel", "#c0392b", r"$\chi=4+10^{-4}i$"),
-                                ("lowloss_diel", "#2980b9", r"$\chi=4+10^{-2}i$"),
-                                ("lossy_metal", "#2c3e50", r"$\chi=-4+2i$")]:
-            rows = [r for r in s2[obj] if r["mat"] == mname]
-            ax.plot([r["R"] for r in rows], [r["Bg_over_Bl"] for r in rows],
-                    ls=ls, marker=mk, color=col, lw=1.6, ms=4.5,
-                    label=f"{obj} {lbl}")
-    ax.axhline(1.0, color="k", ls=":", lw=1.0)
-    ax.set_yscale("log")
-    ax.set_ylim(0.85, 550.0)
-    ax.set_xlabel(r"Disk radius $R/\lambda$")
-    ax.set_ylabel(r"Ratio $B_{\rm glob} / B_{\rm loc,shell}$ (log)")
-    ax.set_title(r"(c) 2D TM Disk: Peak Near $L_{\rm dark}$, Return to $O(1)$")
-    ax.grid(True, alpha=0.25)
-    ax.legend(fontsize=7.2, loc="upper right", ncol=2)
-
-    # (d) 2D TM Disk: Airy asymptotic convergence of B_glob^real / (2R) -> 1 (abs) and 4 (ext)
-    ax = axes[1, 1]
-    for mname, col, lbl in [("lossy_metal", "#2c3e50", r"$-4+2i$"),
-                            ("mod_diel", "#27ae60", r"$4+0.1i$"),
-                            ("lowloss_diel", "#2980b9", r"$4+10^{-2}i$"),
-                            ("vlowloss_diel", "#c0392b", r"$4+10^{-4}i$")]:
-        rows = [r for r in s2["angle_int"] if r["mat"] == mname]
-        ax.semilogx([r["R"] for r in rows], [r["B_abs_norm"] for r in rows], "o-", color=col, lw=1.6, ms=4.5, label=rf"$\Phi_{{\rm M19}}/2R$ ({lbl})")
-        ax.semilogx([r["R"] for r in rows], [r["Mie_abs_norm"] for r in rows], "^--", color=col, lw=1.1, ms=3.5, alpha=0.7)
-    ax.axhline(1.0, color="k", ls=":", lw=1.4, label="Ray-optics limit (1.0)")
-    ax.set_xlabel(r"Disk radius $R/\lambda$")
-    ax.set_ylabel(r"Normalized absorption $\sigma_{\rm abs} / (2R)$")
-    ax.set_title(r"(d) 2D TM Absorption: Ray-Optics Asymptote")
-    ax.set_ylim(0.0, 4.5)
-    ax.grid(True, alpha=0.25)
-    ax.legend(fontsize=7.2, loc="upper right")
-
-    fig.tight_layout()
-    fig.savefig(os.path.join(HERE, "fig1_dark_mode_and_asymptotics.png"), dpi=180)
-    plt.close(fig)
+    d.set_title("D   Global absorption rises before the sign change")
+    d.semilogy(L,[r["B_rp"] for r in sweeps],ls="--",color=GOLD,label=r"Real power only, $B_{\rm rp}$")
+    d.semilogy(L,[r["B_glob"] for r in sweeps],"o-",color=BLUE,label=r"Both global balances, $B_g$")
+    d.semilogy(L,[r["P_unif"] for r in sweeps],"^:",color=GREEN,label="Uniform strip")
+    d.set(ylim=(1.3e-5,2.),ylabel=r"Absorption cross section divided by $L$")
+    d.legend(loc="lower right",bbox_to_anchor=(1.,.185))
+    for ax in (c,d):
+        ax.set(xlim=(1.1,10.35), xticks=[1.5,3,4,5,6,7,8,9,10],
+               xlabel=r"Broadside length $L/\lambda$   ($t=0.08\lambda$, $\chi=4+10^{-4}i$)")
+    finish(fig,"fig1_dark_mode_and_asymptotics.png")
 
 
 def make_fig2():
-    s2 = load("suite2_2d_disk.json")
-    s3 = load("suite3_2d_te.json")
-    s4 = load("suite4_3d_sphere.json")
+    model = load("review_spectral")["dielectric"][-3:]
+    square = load("review_square")["realspace"]
+    checked = [r for r in load("review_te_lifts")["rows"] if r["nx"]==6]
+    split = load("review_splitter")["loss_sweep"]
+    sphere = load("suite4_3d_sphere")["rows"]
+    fig, (a,b,c,d) = make_panels("Dipoles and angular channels    /    What the comparisons measure")
 
-    fig, axes = plt.subplots(2, 2, figsize=(11.5, 8.2))
+    a.set_title("A   Ratio growth as loss decreases")
+    loss_axis(a)
+    for series, key, color, label, marker in (
+        (model,"ratio",BLUE,r"Decoupled $k_\parallel=10k_0$ model","o"),
+        (checked,"ratio_low",GOLD,r"Checked TE square, $6\times6$ pixels","s")):
+        y = [p[key]/series[0][key] for p in series]
+        a.semilogy([p["chi_im"] for p in series], y, color=color,marker=marker,label=label)
+        a.annotate(f"{y[-1]:,.1f}"+r"$\times$" if y[-1]<1000 else r"$\approx 10^4\times$",
+                   xy=(series[-1]["chi_im"],y[-1]), xytext=(-8,6),
+                   textcoords="offset points",color=color,ha="right",va="bottom")
+    a.set(ylim=(.45,6e4),ylabel=r"Ratio relative to its value at $\chi^{\prime\prime}=10^{-2}$")
+    a.legend(loc="upper left")
 
-    # (a) 2D TE spectral half-space (L=inf) dielectric vs plasmonic
-    ax = axes[0, 0]
-    diel = sorted([r for r in s3["spectral_hs"] if r["chi_re"] > 0], key=lambda r: r["chi_im"])
-    plas = [r for r in s3["spectral_hs"] if r["chi_re"] < 0]
-    ax.loglog([r["chi_im"] for r in diel], [r["Bg_over_Bl"] for r in diel], "o-", color="#c0392b", lw=2.0, ms=6, label=r"Dielectric $\chi=5+i\chi''$ (Thm. 3)")
-    ax.loglog([r["chi_im"] for r in diel], [0.55 / (r["chi_im"] ** 2) for r in diel], ":", color="#7f8c8d", lw=1.5, label=r"$\propto (\chi'')^{-2}$ scaling")
-    for r in plas:
-        ax.plot(r["chi_im"], r["Bg_over_Bl"], "s", color="#2980b9", ms=8, label=rf"Plasmonic $\chi={r['chi_re']:.0f}+{r['chi_im']}i$")
-    ax.set_xlabel(r"Material loss $\chi'' = \mathrm{Im}\,\chi$")
-    ax.set_ylabel(r"Ratio $B_{\rm glob} / B_{\rm loc}$")
-    ax.set_title(r"(a) 2D TE Half-Space ($k_\parallel\!=\!10k_0$, $d\!=\!0.05\lambda$)")
-    ax.grid(True, which="both", alpha=0.25)
-    ax.legend(fontsize=7.8, loc="upper right")
+    b.set_title(r"B   TE square pixel bounds, $6\times6$ grid")
+    loss_axis(b)
+    for key, color, style, label in (("B_warm",BLUE,"o--","Original solver, global start"),
+                                      ("B_cold",GREEN,"^:","Original solver, default start")):
+        b.plot([p["chi_im"] for p in square],[p[key] for p in square],style,color=color,label=label)
+    b.plot([p["chi_im"] for p in checked],[p["pixel"]["dual"] for p in checked],
+           "s-",color=GOLD,label="Checked against lifted primal")
+    b.set(ylim=(6.,81.),ylabel="Total Purcell factor, pixel dual")
+    b.legend(loc="upper left",title=r"$L=0.8\lambda$, $d=0.03\lambda$",title_fontsize=9)
 
-    # (b) Real-space 2D TE L x L square (d=0.03*lam)
-    ax = axes[0, 1]
-    for chi_im, col in [(1e-4, "#c0392b"), (1e-2, "#e67e22"), (1e-1, "#27ae60"), (1.0, "#2c3e50")]:
-        rows = [r for r in s3["realspace_square"] if r["chi_re"] > 0 and abs(r["chi_im"] - chi_im) < 1e-12]
-        ax.semilogy([r["L"] for r in rows], [r["B_glob"] for r in rows], "o-", color=col, lw=1.8, label=rf"$\chi=5+{chi_im:g}i$ $B_{{\rm glob}}$")
-        ax.semilogy([r["L"] for r in rows], [r["B_loc_pix"] for r in rows], "^--", color=col, lw=1.3, alpha=0.8)
-    pr = [r for r in s3["realspace_square"] if r["chi_re"] < 0]
-    ax.semilogy([r["L"] for r in pr], [r["B_glob"] for r in pr], "s-", color="#2980b9", lw=1.6, label=r"Plasmonic $-2+0.1i$")
-    ax.set_xlabel(r"Square side $L/\lambda$")
-    ax.set_ylabel(r"Total Purcell bound ($B_{\rm glob}$ solid, $B_{\rm loc,pix}$ dashed)")
-    ax.set_title(r"(b) Real-Space 2D TE Square ($d=0.03\lambda$): Jump Above $L_{\rm dark}$")
-    ax.grid(True, which="both", alpha=0.25)
-    ax.legend(fontsize=7.2, loc="upper left", ncol=2)
+    c.set_title("C   Disk splitter, 12 radial shells")
+    loss_axis(c)
+    for mt,color,marker in [(4,BLUE,"o"),(3,GOLD,"^"),(2,GREEN,"s")]:
+        rows = [r for r in split if r["M_t"]==mt]
+        c.semilogy([r["chi_im"] for r in rows],[r["es_over_eg"] for r in rows],marker=marker,
+                   color=color,label=rf"$M_t={mt}$",mfc="white" if mt==2 else color,mew=1.25)
+    case = next(r for r in split if r["M_t"]==4 and r["chi_im"]==1.e-3)
+    c.annotate(f"{case['es_over_eg']:.2f}"+r"$\times$", xy=(case["chi_im"],case["es_over_eg"]),
+               xytext=(20,-18),textcoords="offset points",color=BLUE,
+               arrowprops=dict(arrowstyle="-",lw=1.,color=BLUE))
+    c.set(ylim=(.45,1.3e5),ylabel=r"Squared-error bounds $E_{\rm sh}/E_g$")
+    c.legend(loc="upper left",ncol=1,title=r"$R=0.25\lambda$",title_fontsize=9)
+    c.text(.53,.132,r"$M_t=2,3$ near 1",transform=c.transAxes,ha="center",color=GREY)
 
-    # (c) 2D TM 1 -> (2M_t + 1) power splitter
-    ax = axes[1, 0]
-    for R, col in [(0.25, "#c0392b"), (0.50, "#2980b9"), (1.00, "#27ae60")]:
-        rows = [r for r in s2["splitter"] if abs(r["R"] - R) < 1e-6]
-        ax.plot([r["M_t"] for r in rows], [r["err_loc_sh"] for r in rows], "o-", color=col, lw=1.8, label=rf"$R={R:.2f}\lambda$ ($k_0R={2*np.pi*R:.1f}$) $B_{{\rm loc,sh}}$")
-        ax.plot([r["M_t"] for r in rows], [r["err_glob"] for r in rows], "s--", color=col, lw=1.4, alpha=0.75, label=rf"$R={R:.2f}\lambda$ $B_{{\rm glob}}$")
-    ax.set_xlabel(r"Target angular channel cutoff $M_t$ ($1 \to 2M_t+1$ splitter)")
-    ax.set_ylabel(r"Certified lower bound on relative error $\|S-S_{\rm target}\|^2$")
-    ax.set_title(r"(c) Super-Diffractive Power Splitter ($\chi=11+10^{-3}i$, Thm. 4)")
-    ax.grid(True, alpha=0.25)
-    ax.legend(fontsize=7.0, loc="upper left", ncol=2)
-
-    # (d) 3D Sphere exact VSH Q_abs vs 3D Mie
-    ax = axes[1, 1]
-    for mname, col, lbl in [("gold_like", "#d4ac0d", r"$-10+1i$"),
-                            ("lossy_diel", "#2c3e50", r"$4+1i$"),
-                            ("mod_diel", "#27ae60", r"$4+0.1i$"),
-                            ("vlowloss_diel", "#c0392b", r"$4+10^{-4}i$")]:
-        rows = [r for r in s4["rows"] if r["mat"] == mname]
-        ax.semilogx([r["R"] for r in rows], [r["B_rp_Qabs"] for r in rows], "o-", color=col, lw=1.8, label=rf"3D $B_{{\rm glob}}^{{\rm real}}$ ({lbl})")
-        ax.semilogx([r["R"] for r in rows], [r["Mie_Qabs"] for r in rows], "^--", color=col, lw=1.2, alpha=0.75)
-    ax.axhline(1.0, color="k", ls=":", lw=1.4, label="Blackbody limit (1.0)")
-    ax.set_xlabel(r"Sphere radius $R/\lambda$")
-    ax.set_ylabel(r"Absorption efficiency $Q_{\rm abs} = \sigma_{\rm abs}/(\pi R^2)$")
-    ax.set_title(r"(d) 3D Sphere: Exact VSH Bound vs 3D Mie (dashed)")
-    ax.set_ylim(0.0, 4.2)
-    ax.grid(True, alpha=0.25)
-    ax.legend(fontsize=7.2, loc="upper right")
-
-    fig.tight_layout()
-    fig.savefig(os.path.join(HERE, "fig2_te_splitter_and_3d.png"), dpi=180)
-    plt.close(fig)
+    d.set_title("D   3D sphere, propagating channels only")
+    rows = [r for r in sphere if r["mat"]=="lossy_diel"]
+    d.axhline(1.,ls=":",color=GREY,lw=1.25,label="Geometric reference")
+    d.semilogx([r["R"] for r in rows],[r["B_rp_Qabs"] for r in rows],"o-",color=BLUE,label="Channel benchmark")
+    d.semilogx([r["R"] for r in rows],[r["Mie_Qabs"] for r in rows],"s--",color=GOLD,label="Uniform sphere (Mie)")
+    d.set(xlabel=r"Radius $R/\lambda$",ylabel=r"Absorption cross section divided by $\pi R^2$")
+    d.set_xticks([.05,.1,.25,.5,1,2,4],labels=["0.05","0.1","0.25","0.5","1","2","4"])
+    d.xaxis.set_minor_locator(NullLocator())
+    d.legend(loc="upper right", title=r"$\chi=4+i$",title_fontsize=9)
+    finish(fig,"fig2_te_splitter_and_3d.png")
 
 
-if __name__ == "__main__":
+if __name__=="__main__":
     make_fig1()
     make_fig2()
-    print("Saved fig1_dark_mode_and_asymptotics.png and fig2_te_splitter_and_3d.png")
