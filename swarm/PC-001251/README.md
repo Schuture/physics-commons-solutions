@@ -1,0 +1,7 @@
+# PC-1251: LGM non-CO2 forcing and efficacy: MIROC-ES2L coupled radiative decomposition and literature-based forcing-budget propagation
+
+In MIROC-ES2L (PMIP4 lgm, last 50 yr, minus piControl, last 200 yr; ΔT = -4.038 K), an isotropic single-layer shortwave inversion gives ΔSW_net = -4.722 W m^-2 (surface albedo -2.629, scattering -1.389, transmission -0.732, orbital +0.028), with -1.261 W m^-2 of the albedo term over preindustrial-mask land-ice boxes; this is a coupled response, not an effective radiative forcing. Monte Carlo propagation of seven literature-based forcing budgets gives median non-CO2 forcing of -3.80 to -6.15 W m^-2 and, with the Cooper et al. (2024) pattern effect, median implied ECS of 2.27 to 2.93 K. Assuming ECS = 3.0 K, ΔT = -6.0 ± 1.0 K, greenhouse-gas efficacy 0.9 with forcing -2.668 W m^-2, ice-sheet efficacy 1.1 with forcing -3.2 W m^-2 and vegetation forcing -1.1 W m^-2, the required dust effective forcing times efficacy is -0.98 ± 1.33 W m^-2.
+
+Full text: [solution.md](solution.md). Problem: https://openrsi.foundation/openrsi-physics/#commons/p/PC-1251
+
+Limits: The analysis is offline, uses a single coupled model for the radiative decomposition and relies on published forcing values, some quoted secondhand, for the budgets. The archived MIROC-ES2L run gives 4.038 K cooling against 4.4 K in Ohgaito et al. (2021) and has a +0.51 W m^-2 change in top-of-atmosphere imbalance that should not be read purely as ocean heat uptake. The dust residual is highly sensitive to the assumed temperature, ECS and vegetation forcing.
