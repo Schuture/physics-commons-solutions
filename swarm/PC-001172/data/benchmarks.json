@@ -1,0 +1,84 @@
+{
+  "vialov": [
+    {
+      "nx": 40,
+      "dx_km": 25.0,
+      "L_disc_km": 375.0,
+      "H_num_max": 3066.15,
+      "H_exact_Ldisc": 3008.49,
+      "hmax_err_pct": 1.9164,
+      "hmax_err_nom_pct": 1.2437,
+      "L2_rel": 0.06031
+    },
+    {
+      "nx": 80,
+      "dx_km": 12.5,
+      "L_disc_km": 375.0,
+      "H_num_max": 3038.67,
+      "H_exact_Ldisc": 3008.49,
+      "hmax_err_pct": 1.0031,
+      "hmax_err_nom_pct": 0.3364,
+      "L2_rel": 0.0344
+    },
+    {
+      "nx": 160,
+      "dx_km": 6.25,
+      "L_disc_km": 381.25,
+      "H_num_max": 3048.95,
+      "H_exact_Ldisc": 3033.46,
+      "hmax_err_pct": 0.5105,
+      "hmax_err_nom_pct": 0.6757,
+      "L2_rel": 0.01916
+    },
+    {
+      "nx": 320,
+      "dx_km": 3.125,
+      "L_disc_km": 381.25,
+      "H_num_max": 3041.4,
+      "H_exact_Ldisc": 3033.46,
+      "hmax_err_pct": 0.2617,
+      "hmax_err_nom_pct": 0.4265,
+      "L2_rel": 0.01074
+    }
+  ],
+  "mismip": [
+    {
+      "nx": 40,
+      "xg_num_km": 1232.599,
+      "xg_exact_km": 1231.819,
+      "err_pct": 0.0633
+    },
+    {
+      "nx": 80,
+      "xg_num_km": 1231.785,
+      "xg_exact_km": 1231.819,
+      "err_pct": -0.0028
+    },
+    {
+      "nx": 160,
+      "xg_num_km": 1231.772,
+      "xg_exact_km": 1231.819,
+      "err_pct": -0.0038
+    },
+    {
+      "nx": 320,
+      "xg_num_km": 1231.771,
+      "xg_exact_km": 1231.819,
+      "err_pct": -0.0039
+    }
+  ],
+  "mass_conservation": {
+    "wais_5kyr_rel_err": 5.728103212692496e-14,
+    "gris_wet_step_max_rel_err": 3.804733590568778e-15,
+    "gris_steady_dV_over_V": 4.819753727269518e-05,
+    "gris_retreat_note": "Semismooth Newton solves obstacle problem H>=0 strictly conserving flux across all wet cells; dry coastal cells with H=0 and SMB<0 are clamped by complementarity."
+  },
+  "hysteresis": {},
+  "tc_exact": {
+    "G1_asym_pdd": 2.0667,
+    "G2_radial_debm": 2.2213,
+    "W1_lowTc": 0.7291,
+    "W2_modTc": 1.3104,
+    "W2_cav": 1.0994
+  }
+}

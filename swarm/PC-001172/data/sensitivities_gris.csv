@@ -1,0 +1,16 @@
+variant,V0_sle,T_c,D_crit_P4_Tp05,status
+baseline,7.41,2.069,2306.5,bracketed
+tau_gia_0,7.373,2.308,5704.7,bracketed
+tau_gia_1kyr,7.373,2.27,3150.2,bracketed
+tau_gia_10kyr,7.482,1.83,2018.0,bracketed
+tau_gia_inf_rigid,6.679,1.265,624.6,bracketed
+gammaP_0pct,7.698,2.308,2756.2,bracketed
+gammaP_7pct,7.172,1.858,2048.2,bracketed
+albedo_off_fi3,7.468,3.457,20000.0,above_hi
+albedo_high_fi105,7.362,1.677,1455.7,bracketed
+amp_jja_1.00,7.41,2.366,3342.9,bracketed
+amp_jja_1.45,7.41,1.782,1591.3,bracketed
+lapse_5.0,0.368,2.825,20000.0,above_hi
+lapse_7.0,7.448,3.447,12163.1,bracketed
+E_sia_1.0,8.3,2.634,4845.2,bracketed
+E_sia_6.0,6.857,1.705,1477.5,bracketed
