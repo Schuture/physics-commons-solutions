@@ -1,9 +1,10 @@
 #!/usr/bin/env python3
 """
-Branch-free, C^infinity single-spin finite-T partition function for the KHGPS model:
+Branch-free single-spin finite-T partition sum for the KHGPS model:
   V(x) = x^4 / 24 + m x^2 / 2 - u x.
-Integrating over a fixed u-independent x-grid (refined around 0 and +/- sqrt(-6m))
-guarantees exact convexity, zero spinodal discontinuities, and mu' = beta*(<x^2>-<x>^2).
+Using a fixed u-independent x-grid (refined around 0 and +/- sqrt(-6m))
+gives a smooth, convex log-sum with mu' = beta*(<x^2>-<x>^2) before
+roundoff. The quadrature and truncation of the x integral are approximate.
 """
 import numpy as np
 

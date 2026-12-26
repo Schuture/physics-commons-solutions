@@ -137,13 +137,13 @@ def P_substep_sg(p, f_l, f_r, g, sdt, y):
     return solve_banded((1, 1), ab, p)
 
 
-def step_f_chain(f_end, g, dtau, y, use_cn=False):
+def step_f_chain(f_end, g, dtau, y, use_cn=False, godunov_step=None):
     n_sub = max(1, int(np.ceil(max(dtau * y / 0.025, dtau / 0.002))))
     n_sub = min(n_sub, 80)
     sdt = dtau / n_sub
     chain = []
     fn = f_end
-    stepper = f_substep_exact_ch if use_cn else f_substep_godunov
+    stepper = f_substep_exact_ch if use_cn else (godunov_step or f_substep_godunov)
     for _ in range(n_sub):
         fl = stepper(fn, g, sdt, y)
         chain.append((sdt, fl, fn))

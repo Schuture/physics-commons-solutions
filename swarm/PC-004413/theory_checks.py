@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
 """
-Exact analytic theory checks for PC-004413:
-  1. Sturm-Liouville Pankov eigenvalue lambda_0(xi) (disproves SK/Pankov D(y)=C/y^3 in KHGPS).
-  2. Universal double-well scaling PDE solver for D(y) = C y^{-(3-alpha_s)},
-     computing I_cal(alpha_s) and derivative-marginality identity J_cal(alpha_s)
-     with 3-level convergence check at alpha_s = 2/5 (beta_exp = 13/5).
-  3. Pastur transition-line check for alpha = 0, 0.5, 1, 2.
+Numerical checks of reduced equations for PC-004413.
+  1. Sturm-Liouville eigenvalues under the b = 3 similarity hypothesis.
+  2. Discretized double-well equations with an imposed alpha_s = 3 - b.
+     Check I_cal and J_cal on three grids at alpha_s = 2/5. Values at
+     alpha_s >= 1/2 in the sweep only exercise the reduced equations.
+Neither computation establishes the matching to the coupled solution.
 """
 import argparse, json, os
 import numpy as np
@@ -37,7 +37,8 @@ def pankov_lambda0(xi, n_t=350, tmax=10.0):
     F[:mid] = -np.cumsum(0.5 * (g_fn[1:mid + 1] + g_fn[:mid])[::-1] * dt)[::-1]
     F -= F.min()
     mp = np.exp(-np.clip(F, 0.0, 500.0))
-    mp = 2.0 * mp / np.trapezoid(mp, t)
+    integrate = np.trapezoid if hasattr(np, "trapezoid") else np.trapz
+    mp = 2.0 * mp / integrate(mp, t)
     V = 0.25 * g_fn**2 - 0.5 + xi * mp
     diag = 2.0 / dt**2 + V[1:-1]
     off = -np.ones(len(diag) - 1) / dt**2
@@ -146,12 +147,13 @@ def main():
     univ_conv = []
     for ns, nz, zm in conv_cfgs:
         r = solve_univ_pde(0.4, 1e-4, 20.0, ns, nz, zm)
-        print(f"Univ conv n_s={ns}, n_z={nz}, zmax={zm}: I_cal={r['I_cal']:.6f}, J_cal={r['J_cal']:+.6f}, peak_s={r['peak_s']:.4f}")
+        print(f"Reduced n_s={ns}, n_z={nz}, zmax={zm}: I_cal={r['I_cal']:.6f}, J_cal={r['J_cal']:+.6f}, peak_s={r['peak_s']:.4f}")
         univ_conv.append(r)
     univ_sweep = []
     for als in sweep_als:
         r = solve_univ_pde(als, 1e-4, 20.0, 160 if args.smoke else 400, 201 if args.smoke else 441, 100.0 if args.smoke else 150.0)
-        print(f"Univ sweep alpha_s={als:.2f}: I_cal={r['I_cal']:.6f}, J_cal={r['J_cal']:+.6f}, peak_s={r['peak_s']:.4f}")
+        label = " (outside matching range)" if als >= 0.5 else ""
+        print(f"Reduced sweep alpha_s={als:.2f}{label}: I_cal={r['I_cal']:.6f}, J_cal={r['J_cal']:+.6f}, peak_s={r['peak_s']:.4f}")
         univ_sweep.append(r)
     os.makedirs(os.path.dirname(args.out) or ".", exist_ok=True)
     with open(args.out, "w") as f:

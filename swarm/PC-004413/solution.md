@@ -1,278 +1,394 @@
-# PC-004413: Low-Frequency Density of States in the Diagonal-Controlled fRSB Phase of the Zero-Temperature KHGPS Model
+# PC-004413 · A conditional quartic vibrational spectrum in the KHGPS glass
 
-**Verdict: `partial`**
+## Result and scope
 
-We derive the zero-temperature ($T \to 0$) full replica symmetry breaking (fRSB) Parisi PDE structure, exact curvature integral, exact Pastur edge coefficient, a Sturm–Liouville disproof of Sherrington–Kirkpatrick (SK)/Pankov scaling $D(y) \sim C/y^3$, and the self-consistent power-law scaling theory $D(y) \sim C y^{-13/5}$ for the interacting KHGPS model. Conditioned on the single-power-law asymptotic ansatz $D(y) \simeq C y^{-\beta_{\rm exp}}$ ($\beta_{\rm exp} \le 3$) for the Parisi diffusion coefficient $D(y) = \frac{1}{2}J^2\dot{Q}(y)$, our analysis uniquely selects $\beta_{\rm exp} = 13/5$ ($p = \beta_{\rm exp} - 1 = 8/5$), yields a positive finite $P_0 = P(\infty, 0; 0) > 0$ via a Feynman–Kac / Burgers-subleading argument, establishes width separation $O(|m|^2) = O(\tilde{a}^2) \ll \tilde{a}^{3/2}$ on the $m < 0$ side of the curvature integral, and derives the exact leading law
-$$D(\omega) = \frac{4\sqrt{3}\, P_m(0)\, P_0}{\Lambda^{5/2}}\,\omega^4 + o(\omega^4) \qquad (\omega \downarrow 0),$$
-with finite positive amplitude $A = 4\sqrt{3}\,P_m(0)\,P_0/\Lambda^{5/2} > 0$ independently of $\alpha \ge 0$, dressed by a remarkably slow crossover factor $\exp(a' \omega^{1/4})$ arising from the small exponent margin $\frac{5 - 2\beta_{\rm exp}}{3} = -\frac{1}{15}$ above $\beta_{\rm exp} = 5/2$.
+**Partial result.** For the diagonal-controlled full replica-symmetry-broken (fRSB) phase with shifted stiffnesses of both signs, **we assume $\Lambda>0$**. Here $\Lambda=1-J^2\int_0^\infty p_a(a)a^{-2}\,da$ is the difference between marginality and the regular contribution of the local curvatures. We also assume that the double-well layer carries this entire difference in the limit (§2). The definition alone gives no strict lower bound.
 
-We classify the verdict as `partial` rather than `result` because: (i) a fully rigorous PDE existence/uniqueness theorem for the coupled $T \to 0$ KHGPS fRSB Parisi system (and rigorous exclusion of non-power-law / sub-power-law / $\beta_{\rm exp} = 5/2$ anomalous asymptotics without assuming the power-law ansatz) remains open; and (ii) because $y^{-1/15}$ decays very slowly ($1000^{-1/15} = 0.631$), our converged finite-$\beta$ PDE solutions up to $\beta = 1000$ directly observe the predicted crossover and verify every quantitative scaling relation ($A_d$, $m_{\rm peak}$, $C$, $\alpha$-independence of $P(\beta,0;0)$ decay) rather than asymptotic saturation of $P(\beta, 0; 0)$ itself.
+Write $B=1/T$ for inverse temperature and $b=\beta_{\rm exp}$ for the decay exponent of the Parisi diffusion coefficient $D_P$. For
+$$
+D_P(y)\sim C y^{-b},\qquad C>0,\qquad \boxed{5/2<b<3},
+$$
+the **conditional** balance in §4 selects $b=13/5$. It uses an unproved bound on the local magnetization slope and assumptions about matching and concentration of the double-well contribution. It does not settle $b=5/2$.
 
----
+The spectral implication can be stated separately. Under the equilibrium cavity and Pastur description, if the two field densities sampled in §3 approach the same finite $P_0=P(\infty,0;0)>0$ with integrable domination, and if $\Lambda>0$, then
+$$
+\boxed{D(\omega)=\frac{4\sqrt{3}\,P_m(0)P_0}{\Lambda^{5/2}}\,\omega^4+o(\omega^4).}
+$$
+The power is independent of $\alpha\ge0$ under these hypotheses. All three factors $P_m(0), P_0,\Lambda$ can depend on the stiffness distribution. The scaling argument addresses why this field limit might hold in the interacting model. It does not establish all the hypotheses.
 
-## 1. Model, Conventions, and Literature Status
+**Numerical status.** The archived calculations through $B=1000$ do **not** confirm $b=13/5$. For $\alpha=0$ and $J=0.40,0.55$, respectively, $P(B,0;0)$ has not saturated. It falls from $0.3141$ to $0.2139$ and from $0.1108$ to $0.0786$ between $B=300$ and $1000$. At $1000$ the fits give $p_{\rm fit}=1.454,1.527$ versus $p=b-1=1.600$. The corresponding $C_{\rm num}/C_{\rm pred}$ ratios **increase** from $0.96$ to $1.37$ and from $1.32$ to $1.68$. Both end farther from unity (§5).
 
-Following `files/problems.json` and Pettinari, Lerner, and Düring (`arXiv:2611.27564`, Nov 2026), the zero-temperature KHGPS Hamiltonian is
-$$H(x) = \sum_{i=1}^N \left(\frac{x_i^4}{24} + \frac{\kappa_i x_i^2}{2} - h x_i\right) + \sum_{i<j} J_{ij} x_i x_j,$$
-with symmetric i.i.d. couplings $\overline{J_{ij}^2} = J^2/N$, external field $h > 0$, and local stiffnesses $\kappa_i \in [\kappa_m, \kappa_M]$ ($0 < \kappa_m < \kappa_M$) drawn from
-$$P(\kappa) = \frac{\alpha + 1}{(\kappa_M - \kappa_m)^{\alpha+1}} (\kappa - \kappa_m)^\alpha, \qquad \alpha \ge 0.$$
-The Hessian at a minimum $x^*$ is $M_{ij} = J_{ij} + \delta_{ij}\big(\kappa_i + \frac{1}{2}(x_i^*)^2\big)$, and the vibrational density of states (DOS) is $D(\omega) = 2\omega \rho_M(\omega^2)$. Let $\chi = \lim_{\beta\to\infty}\beta(q_d - Q(\infty)) = \frac{1}{N}\operatorname{Tr} M^{-1}$ be the $T=0$ fRSB susceptibility, and define the shifted stiffness
-$$m = \kappa - J^2\chi \in [m_m, m_M], \qquad m_m = \kappa_m - J^2\chi, \qquad m_M = \kappa_M - J^2\chi.$$
-In the diagonal-controlled fRSB phase entered through the diagonal-controlled transition, $m_m < 0 < m_M$ and the effective stiffness density at $m = 0$ is strictly positive and smooth for every $\alpha \ge 0$:
-$$P_m(0) = \frac{\alpha + 1}{(\kappa_M - \kappa_m)^{\alpha+1}} (J^2\chi - \kappa_m)^\alpha > 0.$$
-In contrast, on the diagonal-controlled transition line $m_m = 0$, $P_m(m) \propto m^\alpha$ for $m \ge 0$.
+## 1. The interacting model and the open question
 
-### Closest prior literature (all opened and checked directly)
-- **Pettinari, Lerner, and Düring (`arXiv:2611.27564`, Nov 2026):** Derives the non-universal transition-line law $D(\omega) \sim \omega^{4+2\alpha}$ (Sec. IV.A, Eq. `eq:alpha-dependent-vdos`), matches the constant $2\sqrt{3}$ in $P(\tilde{a})$, and explicitly notes in Sec. II.C/IV.A that *"a complete theoretical derivation of the universal $D(\omega) \sim \omega^4$ spectrum is still lacking."* They study a simplified non-RSB model to illustrate the crossover to $\omega^4$.
-- **Folena and Urbani (`arXiv:2106.16221`, *J. Stat. Mech.* 2022, 053301):** Writes down the fRSB Parisi PDEs for KHGPS (Eqs. 8–13) and concludes in the main text (p. 4, above Discussion) *"If we assume that $P(1, 0 | k = J^2\chi) > 0$, then the ground state right beyond the transition point has a DOS $D(\omega) \sim \omega^4$."* Note three errata in their printed equations that affect asymptotic scaling: Eq. (9) writes $m'' + \beta x m m'$ instead of $m'' + 2\beta x m m'$ (missing factor of $2$), and Eq. (12) writes a $+$ sign instead of $-$ in front of the double-well replicon contribution and omits a square on $(y_k^*(0))^2$ (should be $(y_k^*(0))^4$); Eq. (12) also implicitly assumes SK/Pankov scaling $D(y) \sim C/y^3$, disproved by Theorem 1 below.
-- **Suda, Lerner, and Bouchbinder (`arXiv:2607.23603`, *Phys. Rev. B* 114, 134113, 2026):** Studies the quenched $h = 0, \kappa_m = 0$ variant numerically and derives the monopole stiffness relation connecting $\kappa_i$ to $(k_i - J^2\chi + x_i^2/2)/(1 + J^2\chi_{\rm SG})$; does not solve the equilibrium fRSB Parisi PDEs or prove $D(\omega) \sim A\omega^4$.
+For $h>0$ the energy is
+$$
+H(x)=\sum_i\left(\frac{x_i^4}{24}+\frac{\kappa_i x_i^2}{2}-h x_i\right)+\sum_{i<j}J_{ij}x_ix_j .
+$$
+The $J_{ij}$ for $i<j$ are independent centered Gaussians of variance $J^2/N$, with $J_{ji}=J_{ij}$ and $J_{ii}=0$. The independent stiffnesses have density
+$$
+P_\kappa(k)=\frac{(\alpha+1)(k-\kappa_m)^\alpha}{(\kappa_M-\kappa_m)^{\alpha+1}},
+\quad \kappa_m\le k\le\kappa_M,\qquad 0<\kappa_m<\kappa_M,\quad \alpha\ge0.
+$$
+At the ground state the Hessian has entries $M_{ij}=J_{ij}+\delta_{ij}(\kappa_i+(x_i^*)^2/2)$ and $D(\omega)=2\omega\rho_M(\omega^2)$ for unit masses. Work at fixed parameters inside the phase entered through the diagonal-controlled transition. With $\chi$ the zero-temperature fRSB susceptibility, put
+$$
+m=\kappa-J^2\chi,\qquad m_m=\kappa_m-J^2\chi<0<m_M=\kappa_M-J^2\chi .
+$$
+Thus $P_m(m)=P_\kappa(m+J^2\chi)$ is continuous near zero, with
+$$
+P_m(0)=\frac{(\alpha+1)(J^2\chi-\kappa_m)^\alpha}{(\kappa_M-\kappa_m)^{\alpha+1}}>0.
+$$
+This observation fixes the stiffness factor. It leaves undetermined the distribution of the effective field at those stiffnesses and the contribution of the narrow double-well region to marginality.
 
-Independent web searches through December 2026 found no prior published proof of the conjecture in the interacting KHGPS model.
+[Folena and Urbani, Eqs. (8)–(13) and p. 4](https://arxiv.org/pdf/2106.16221) formulate the fRSB description and discuss a quartic law assuming a positive critical field density. [Pettinari, Lerner and Düring, Eqs. (23)–(24), §III and Appendix A](https://arxiv.org/pdf/2611.27564) distinguish the transition-line law from the glassy regime and analyze a simplified model for the crossover. [Suda, Lerner and Bouchbinder](https://arxiv.org/abs/2607.23603) study a nonequilibrium quench. Here the target is the equilibrium, interacting, zero-temperature limit inside the glass. The remaining question is how the coupled field distribution behaves as the shifted stiffness approaches zero from both sides.
 
----
+## 2. Marginality and the positive-share assumption
 
-## 2. Exact $T \to 0$ fRSB Parisi PDEs and Exact Identities
+### 2.1 Equations used
 
-Introducing the $T \to 0$ scaling variable $y = \beta x \in [0, \infty)$, overlap function $Q(y) = \lim_{\beta\to\infty} q(y/\beta)$, and Parisi diffusion coefficient
-$$D(y) \equiv \frac{1}{2} J^2 \dot{Q}(y) \ge 0,$$
-the exact $T \to 0$ Parisi PDEs for each shifted stiffness $m \in [m_m, m_M]$ are:
-$$\partial_y f(y, u; m) = -D(y)\big[f_{uu} + y (f_u)^2\big], \qquad \mu(y, u; m) \equiv f_u(y, u; m),$$
-$$\partial_y \mu(y, u; m) = -D(y)\big[\mu_{uu} + 2 y \mu \mu_u\big], \qquad \mu(\infty, u; m) = x^*(u, m),$$
-$$\partial_y P(y, u; m) = D(y)\big[P_{uu} - 2 y (\mu P)_u\big], \qquad P(0, u; m) = \frac{1}{\sqrt{2\pi J^2 Q(0)}} \exp\!\left(-\frac{(u - h)^2}{2 J^2 Q(0)}\right),$$
-where $x^*(u, m)$ is the global minimizer of $V_{m,u}(x) = \frac{x^4}{24} + \frac{m x^2}{2} - u x$ (unique for all $u \neq 0$, and equal to $\pm\sqrt{-6m}$ with a jump at $u = 0$ for $m < 0$).
+Take as input a regular equilibrium fRSB solution in the zero-temperature coordinate $y=Bx$ for Parisi coordinate $x\in[0,1]$. Denote the limiting overlap by $Q(y)$ and let $D_P=J^2 Q'/2$. Write $\langle F\rangle_y=\int P_m(m)\,dm\int P(y,u;m)F(y,u;m)\,du$, where $P$ is the conditional density of the field $u$. With $\mu=f_u$, use
+$$
+\begin{aligned}
+ f_y&=-D_P(f_{uu}+y f_u^2),\\
+ \mu_y&=-D_P(\mu_{uu}+2y\mu\mu_u),\\
+ P_y&=D_P[P_{uu}-2y(\mu P)_u],\qquad Q(y)=\langle \mu^2\rangle_y .
+\end{aligned}
+$$
+The coefficient $2y$ in the magnetization equation follows by differentiation of $y f_u^2$. This fixes our convention even where the printed Eq. (9) of [Folena and Urbani](https://arxiv.org/pdf/2106.16221) differs. It agrees with the drift in their Eq. (8). Start $P$ at the Gaussian with mean $h$ and variance $J^2Q(0)>0$. At $y=\infty$, $\mu$ is the global minimizer $x^*(u,m)$ of $x^4/24+mx^2/2-ux$. For $m<0$, it jumps between $-x_0$ and $x_0$ at $u=0$, with $x_0=\sqrt{-6m}$.
 
-Note the factor of $2$ in $2 y \mu \mu_u$, obtained by differentiating $\partial_y f = -D(y)[f_{uu} + y(f_u)^2]$ with respect to $u$; it ensures the exact duality between $\partial_y \mu$ and $\partial_y P$.
+For smooth finite-$y$ solutions with the requisite decay, integration by parts gives
+$$
+\frac{d}{dy}\langle F\rangle_y
+=\left\langle F_y+D_P(F_{uu}+2y\mu F_u)\right\rangle_y .
+$$
+Taking $F=\mu^2$ gives $Q'=2D_P\langle\mu_u^2\rangle_y$. On the active band $D_P>0$, assumed to extend to large $y$ in the scaling argument, this implies
+$$
+\Delta(y)=J^2\langle\mu_u^2\rangle_y=1 .
+$$
+Taking $F=\mu_u^2$ gives
+$$
+\Delta'(y)=2J^2D_P\langle\mu_{uu}^2-2y\mu_u^3\rangle_y=0 .
+$$
+This derivative identity holds for the **sum**. It does not set the derivative of a restricted integral over a moving double-well region to zero.
 
-### Exact saddle-point and marginality identities
-1. **Overlap equation:** $Q(y) = \mathbb{E}_m \int_{-\infty}^\infty P(y, u; m)\, \mu(y, u; m)^2\, du$.
-2. **Marginality (replicon = 0) on the fRSB band:**
-   $$\Delta(y) \equiv J^2 \mathbb{E}_m \int_{-\infty}^\infty P(y, u; m)\, \big(\mu'(y, u; m)\big)^2\, du = 1.$$
-3. **Exact derivative of marginality:** Differentiating $\Delta(y)$ with respect to $y$, substituting the PDEs for $P_y$ and $(\mu')_y = -D(y)[\mu''' + 2y(\mu\mu')_u]$, and integrating by parts cancels all $P\mu'\mu'''$ and $P\mu\mu'\mu''$ terms identically, yielding:
-   $$\frac{d\Delta}{dy} = 2 J^2 D(y)\, \mathbb{E}_m \int_{-\infty}^\infty P(y, u; m)\,\big[(\mu'')^2 - 2 y (\mu')^3\big]\, du = 0.$$
-4. **Susceptibility:** $\chi = \mathbb{E}_m \int_{-\infty}^\infty P(\infty, u; m)\, \partial_u x^*(u, m)\, du$ (since the $u = 0$ double-well jump contribution $\propto \int P(\infty, u; m)\, 2 x_0 \delta(u)\, du$ vanishes at $T = 0$ as long as $P(\infty, 0; m) = 0$ for $m < 0$).
-5. **Decomposition of marginality and Pastur $\Lambda$:** Writing $\tilde{a} = m + \frac{1}{2}(x^*(u, m))^2 \ge 0$, away from the $u = 0$ discontinuity ($m < 0$) we have $\partial_u x^*(u, m) = 1/\tilde{a}$. Thus
-   $$1 = \underbrace{J^2 \int_0^\infty \frac{P(\tilde{a})}{\tilde{a}^2}\, d\tilde{a}}_{\Delta_{\rm bulk} = 1 - \Lambda} + \Delta_{\rm DW},$$
-   where $\Delta_{\rm DW} \in (0, 1)$ is the limiting contribution from the smeared double-well jump at $u = O(1/(y x_0))$ for $m < 0$ (at $m < 0, u = 0^\pm$, $\tilde{a} = -2m > 0$ is bounded away from $0$, so the jump delta-function does not enter $\int P(\tilde{a})/\tilde{a}^2\, d\tilde{a}$). Consequently,
-   $$\Lambda \equiv 1 - J^2 \int_0^\infty \frac{P(\tilde{a})}{\tilde{a}^2}\, d\tilde{a} = \frac{1}{1 + J^2 \chi_{\rm SG}} = \Delta_{\rm DW} \in (0, 1)$$
-   is strictly positive whenever double wells supply a finite fraction of the marginality sum rule.
+### 2.2 What is assumed about $\Lambda$
 
----
+Let $P_\infty(u;m)=P(\infty,u;m)$ and $a=m+x^*(u,m)^2/2$ (the shifted curvature $\tilde a$). Write $p_a$ for its density under $P_m P_\infty$. Away from the jump and the zero-curvature point, $\partial_u x^*=1/a$. Define
+$$
+\Delta_{\rm bulk}=J^2\int_0^\infty \frac{p_a(a)}{a^2}\,da,\qquad
+\Lambda=1-\Delta_{\rm bulk}.
+$$
+If $P\to P_\infty$ and $\mu_u\to1/a$ almost everywhere off the jump, Fatou's lemma gives $\Delta_{\rm bulk}\le\liminf_y\Delta(y)=1$. The integral is positive for $J>0$, so this shows only $0\le\Lambda<1$. Even a jump in $x^*$ for every $m<0$ does not specify how much density is left where the slope grows. For example, at fixed $m<0$ a slope of order $y$ over width $1/y$ contributes order $y$ times the typical field density in that width. A density $o(1/y)$ there would give a vanishing contribution at this $m$.
 
-## 3. Exact Curvature Integral and Exact Pastur Edge Coefficient
+We make two additional hypotheses.
 
-### 3.1 Exact curvature distribution $P(\tilde{a})$
-For every $\tilde{a} > 0$, a global minimum $x^*(u, m)$ satisfies $u = \frac{1}{6}x^3 + mx$ and $\tilde{a} = m + \frac{1}{2}x^2$, so $x = \pm\sqrt{2(\tilde{a} - m)}$ and $|du/d\tilde{a}| = \tilde{a} |dx/d\tilde{a}| = \tilde{a}/\sqrt{2(\tilde{a}-m)}$. The global-minimum constraint requires $x^2 \ge 0$ (so $m \le \tilde{a}$) and, for $m < 0$, $x^2 \ge -6m$ (so $\tilde{a} = m + x^2/2 \ge -2m \iff m \ge -\tilde{a}/2$). Setting $m = \xi \tilde{a}$ with $\xi \in [-1/2, 1]$ gives the **exact** identity (zero approximation):
-$$P(\tilde{a}) = \frac{\tilde{a}^{3/2}}{\sqrt{2}} \int_{-1/2}^{1} \frac{d\xi}{\sqrt{1 - \xi}}\, P_m(\xi\tilde{a})\, \Big[P\big(\infty, +\tilde{a}^{3/2}\hat{u}(\xi); \xi\tilde{a}\big) + P\big(\infty, -\tilde{a}^{3/2}\hat{u}(\xi); \xi\tilde{a}\big)\Big],$$
-where
-$$\hat{u}(\xi) = \frac{\sqrt{2}}{3}(1 - \xi)^{1/2}(1 + 2\xi) \ge 0.$$
-Notice that $\hat{u}(-1/2) = 0$ (the Maxwell point of the double well $m = -\tilde{a}/2$, $x^* = \pm\sqrt{-6m}$), and for numerical integration the endpoint singularity $(1-\xi)^{-1/2}$ is removed identically by $t = \sqrt{1 - \xi} \in [0, \sqrt{3/2}]$, $d\xi/\sqrt{1-\xi} = 2\,dt$.
+1. **Strict positivity.** Assume $\boxed{\Lambda>0}$. The spectral expansion in §3 and the lower-exponent exclusion in Step 2b both use it.
+2. **Decomposition.** For a shrinking layer around the double-well jump, assume its complement contributes $\Delta_{\rm bulk}+o(1)$, including the regular parts of both signs of $m$. Thus $\lim_{y\to\infty}\Delta_{\rm DW}(y)=\Lambda$. Step 2a specifies the further localization needed to evaluate this limit in scaled variables. An additional contribution from another shrinking region would invalidate that identification.
 
-**Immediate consequences:**
-1. **Constant-$P_0$ case:** If $P(\infty, \pm\tilde{a}^{3/2}\hat{u}(\xi); \xi\tilde{a}) \to P_0 > 0$ for a.e. $\xi \in (-1/2, 1]$ as $\tilde{a} \downarrow 0$ (with bounded dominance) and $m_m < 0$, then using $\frac{2}{\sqrt{2}}\int_{-1/2}^1 (1-\xi)^{-1/2}\,d\xi = 2\sqrt{3}$:
-   $$P(\tilde{a}) \simeq A_d\, \tilde{a}^{3/2}, \qquad A_d = 2\sqrt{3}\, P_m(0)\, P_0 > 0,$$
-   valid for all $\alpha \ge 0$ (with $\alpha$ entering only through the smooth nonzero prefactor $P_m(0)$).
-2. **Pseudogap case:** If instead $P(\infty, u; 0) \sim |u|^\eta$ ($\eta > 0$) with scaling $P(\infty, \tilde{a}^{3/2}\hat{u}(\xi); \xi\tilde{a}) \sim \tilde{a}^{3\eta/2}\Psi(\xi)$, then $P(\tilde{a}) \sim \tilde{a}^{3/2 + 3\eta/2}$ and $D(\omega) \sim \omega^{4 + 3\eta}$.
-3. **Transition line ($m_m = 0$):** Here the lower limit is $\xi = 0$ and $P_m(\xi\tilde{a}) \propto (\xi\tilde{a})^\alpha$, yielding $P(\tilde{a}) \sim \tilde{a}^{3/2+\alpha}$ and $D(\omega) \sim \omega^{4+2\alpha}$.
+We also use $\chi=\int p_a(a)a^{-1}\,da$, the regular susceptibility entering the Hessian relation. This requires that the rounded jump carry no limiting weight in the **first** moment of $\mu_u$. For a layer of probability tending to zero this follows by Cauchy–Schwarz from $\langle\mu_u^2\rangle_y=1/J^2$. A finite contribution to the second moment remains possible. The passage from the interacting equilibrium problem to these limiting cavity equations is an input throughout.
 
-### 3.2 Exact Pastur edge coefficient
-The resolvent $g_M(z) = \frac{1}{N}\operatorname{Tr}(z - M)^{-1}$ obeys $g_M(z) = \int_0^\infty \frac{P(\tilde{a})\, d\tilde{a}}{z - \tilde{a} - J^2(g_M(z) + \chi)}$. Setting $\delta g(z) = g_M(z) + \chi$ (with $g_M(0) = -\chi$) and $w(z) = z - J^2\delta g(z)$, subtracting $g_M(0) = -\int P(\tilde{a})/\tilde{a}\,d\tilde{a}$ and extracting the linear $\delta g$ term gives the exact rewritten equation:
-$$\Lambda\, w = z - J^2 w^2 I(w), \qquad I(w) \equiv \int_0^\infty \frac{P(\tilde{a})}{\tilde{a}^2(w - \tilde{a})}\, d\tilde{a}, \qquad \rho_M(\lambda) = \frac{\operatorname{Im} w(\lambda + i 0^+)}{\pi J^2}.$$
-Suppose $P(\tilde{a}) = A_d \tilde{a}^\nu + o(\tilde{a}^\nu)$ with $\nu > 1$ and $\Lambda > 0$. For $z = \lambda + i 0^+$ ($\lambda \downarrow 0$), $\operatorname{Im} w = o(\lambda)$, so $\operatorname{Re} w = \lambda/\Lambda + o(\lambda)$. By Sokhotski–Plemelj, $\operatorname{Im} I(r + i 0^+) = -\pi P(r)/r^2 \simeq -\pi A_d r^{\nu - 2}$, so $\Lambda \operatorname{Im} w \simeq \pi J^2 A_d r^\nu$ (for $\nu = 3/2$, the principal value vanishes identically: $\int_0^\infty \frac{a^{-1/2}}{w - a}\,da = -\pi/\sqrt{-w} = -i\pi/\sqrt{r}$). Hence:
-$$\rho_M(\lambda) = \frac{A_d}{\Lambda^{\nu + 1}}\,\lambda^\nu + o(\lambda^\nu) \implies D(\omega) = 2\omega\rho_M(\omega^2) = \frac{2 A_d}{\Lambda^{\nu + 1}}\,\omega^{2\nu + 1} + o(\omega^{2\nu + 1}).$$
-For $\nu = 3/2$ and $A_d = 2\sqrt{3}\, P_m(0)\, P_0$:
-$$\boxed{D(\omega) = \frac{4\sqrt{3}\, P_m(0)\, P_0}{\Lambda^{5/2}}\,\omega^4 + o(\omega^4).}$$
-For the transition line $\nu = 3/2 + \alpha$, this yields $D(\omega) = \frac{2 A_d}{\Lambda^{5/2+\alpha}}\omega^{4+2\alpha} + o(\omega^{4+2\alpha})$ (verified numerically below).
+## 3. From the field density to the spectral edge
 
----
+### 3.1 Curvature change of variables
 
-## 4. Analytical Theorems on the $T \to 0$ Parisi Scaling
+On the stable global branch, $u=mx+x^3/6$, $x=\pm\sqrt{2(a-m)}$ and $|du/da|=a/\sqrt{2(a-m)}$. For $m<0$ the ground-state choice requires $x^2\ge-6m$, i.e. $m\ge-a/2$. Together with $m\le a$, this gives the following formula after putting $m=\xi a$ and extending $P_m$ by zero off its support.
+$$
+\begin{aligned}
+\widehat u(\xi)&=\frac{\sqrt{2}}{3}\sqrt{1-\xi}\,(1+2\xi),\\
+p_a(a)&=\frac{a^{3/2}}{\sqrt{2}}\int_{-1/2}^1
+ \frac{P_m(\xi a)}{\sqrt{1-\xi}}
+ \sum_{\pm}P_\infty\big(\pm a^{3/2}\widehat u(\xi);\xi a\big)\,d\xi .
+\end{aligned}
+$$
+The sum is needed because $h>0$ need not give an even field density. Setting $t=\sqrt{1-\xi}$ removes the integrable endpoint singularity.
 
-### Theorem 1 (Sturm–Liouville disproof of SK/Pankov scaling $D(y) = C/y^3$)
-**Statement.** *In the diagonal-controlled fRSB phase ($m_m < 0$, $P_m(0) > 0$), no solution of the $T \to 0$ KHGPS Parisi PDEs can have $D(y) \simeq C/y^3$ with any finite $C > 0$ as $y \to \infty$.*
+The required **field limit** is
+$$
+P_\infty\big(\pm a^{3/2}\widehat u(\xi);\xi a\big)\longrightarrow
+P_0\in(0,\infty)
+\quad\text{for a.e. }-1/2<\xi<1,\quad a\downarrow0,
+$$
+with a common integrable bound in the measure $d\xi/\sqrt{1-\xi}$. A value at the single point $(u,m)=(0,0)$ by itself is insufficient. In particular, the limit can coexist with $P_\infty(0;m)=0$ at each fixed $m<0$. Section 4 discusses what justifies and what remains assumed about this limit.
 
-**Proof.** Fix any $m < 0$, let $x_0 = \sqrt{-6m}$, and introduce $t = y u/\sqrt{C}$ and $\xi = \sqrt{C}\, x_0$. For $D(y) = C/y^3$, the double-well solution $\mu(y, u; m) \simeq x_0 \hat{m}(t)$ satisfies the ODE
-$$\hat{m}'' + (t + 2\xi\hat{m})\hat{m}' = 0, \qquad \hat{m}(\pm\infty) = \pm 1.$$
-Note $\hat{m}'(t) = W(t) > 0$ with $W(t) \propto \exp\!\big(-\int_0^t (s + 2\xi\hat{m}(s))\,ds\big) \in L^1(\mathbb{R})$. Seeking a separable Fokker–Planck mode $P(y, u; m) = y^{-\lambda}\Phi(t)$ reduces $\partial_y P = (C/y^3)[P_{uu} - 2y(\mu P)_u]$ to the exact self-adjoint Sturm–Liouville problem
-$$\mathcal{H}_\xi \Phi \equiv -\frac{1}{W}(W\Phi')' + 2\xi \hat{m}' \Phi = \lambda \Phi.$$
-Setting $\Phi = W^{-1/2}\psi$ maps $\mathcal{H}_\xi$ unitarily to the 1D Schrödinger operator $-\psi'' + V_\xi(t)\psi$ with $V_\xi(t) = \frac{1}{4}(t + 2\xi\hat{m})^2 - \frac{1}{2} + \xi\hat{m}'$. At $\xi = 0$, $V_0(t) = \frac{1}{4}t^2 - \frac{1}{2}$ (harmonic oscillator), whose exact spectrum is $\lambda_n(0) = n$ ($n = 0, 1, 2, \dots$), with ground state $\psi_0(t) = (2\pi)^{-1/4} e^{-t^2/4}$ (so $\Phi_0 = 1$) and $\lambda_0(0) = 0$. By first-order perturbation theory as $\xi \downarrow 0$ (where $\hat{m}(t) = \operatorname{erf}(t/\sqrt{2}) + O(\xi)$ and $\hat{m}'(t) = \sqrt{2/\pi}\,e^{-t^2/2} + O(\xi)$, keeping both the $+\xi t \hat{m}$ term from $\frac{1}{4}(t + 2\xi\hat{m})^2$ and the $+\xi\hat{m}'$ term):
-$$\lambda_0(\xi) = \xi \int_{-\infty}^\infty \psi_0(t)^2 \big[t\hat{m}(t) + \hat{m}'(t)\big]\,dt + O(\xi^2) = \xi\!\left(\frac{1}{\sqrt{\pi}} + \frac{1}{\sqrt{\pi}}\right) + O(\xi^2) = \frac{2\xi}{\sqrt{\pi}} + O(\xi^2).$$
-(In fact, the exact threshold $\lambda_0(\xi^*) = 1$ occurs at $\xi^* \approx 0.641$, matching SK.) For any finite $C > 0$, as $m \to 0^-$ we have $\xi = \sqrt{C}\sqrt{-6m} \to 0^+$, so $\lambda_0(\xi) \to 0 < 1$. The double-well marginality integrand scales as $y \cdot x_0^3 \cdot y^{-\lambda_0(\xi)} \propto \xi^3 y^{1 - \frac{2}{\sqrt{\pi}}\xi}$. Integrating over $\xi \in (0, \xi_{\max})$ with $P_m(m)\,dm \simeq P_m(0)\, \xi\, d\xi/(3C)$ yields (Laplace's method around $\xi \sim 1/\ln y$):
-$$\Delta_{\rm DW}(y) \ge c\, P_m(0)\, y \int_0^{\xi_{\max}} \xi^4 e^{-\frac{2}{\sqrt{\pi}}\xi \ln y}\, d\xi \sim c'\, P_m(0)\, \frac{y}{(\ln y)^5} \xrightarrow{y \to \infty} +\infty$$
-(actually, accounting for the matching factor from $P(y_0, u; m)$ gives $\Delta_{\rm DW}(y) \to +\infty$ faster than any power of $\ln y$; the exact factor is $y(\ln y)^{-5}$ for smooth initial data and at least $y(\ln y)^{-5/2}$ even allowing $P(y_0, u; m) \sim |m|^{1/2}$). This contradicts $\Delta_{\rm DW}(y) = \Lambda \le 1$. $\square$
+Dominated convergence and $\sqrt{2}\int_{-1/2}^1(1-\xi)^{-1/2}\,d\xi=2\sqrt{3}$ give
+$$
+p_a(a)\sim A_d a^{3/2},\qquad A_d=2\sqrt{3}\,P_m(0)P_0 .
+$$
+At the diagonal-controlled transition $m_m=0$ only $0\le\xi\le1$ contributes and $P_m(\xi a)$ supplies the additional factor $a^\alpha\xi^\alpha$. With regular, nonvanishing fields there the curvature power becomes $3/2+\alpha$. This difference comes from the lower edge of the stiffness support.
 
-*Numerical verification* (from `theory_checks.py`, saved in `data/exact_theory_checks.json`):
+### 3.2 Why the prefactor needs $\Lambda>0$
 
-| $\xi$ | $\lambda_0(\xi)$ | $2\xi/\sqrt{\pi}$ | $\lambda_1(\xi)$ |
-|---:|---:|---:|---:|
-| $0.000$ | $-0.000013$ | $0.000000$ | $0.999936$ |
-| $0.050$ | $0.057906$ | $0.056419$ | $1.086266$ |
-| $0.100$ | $0.118896$ | $0.112838$ | $1.176059$ |
-| $0.200$ | $0.250476$ | $0.225676$ | $1.366337$ |
-| $0.400$ | $0.554621$ | $0.451352$ | $1.791585$ |
-| $0.600$ | $0.917846$ | $0.677028$ | $2.279632$ |
-| $0.641$ | $1.000031$ | $0.723291$ | $2.387739$ |
-| $0.642$ | $1.002069$ | $0.724419$ | $2.390411$ |
-| $0.800$ | $1.344668$ | $0.902703$ | $2.833644$ |
-| $1.000$ | $1.838699$ | $1.128379$ | $3.456079$ |
+Use the Pastur relation for the limiting ground-state resolvent $g(z)=\lim N^{-1}{\rm Tr}\,(z-M)^{-1}$, with $\operatorname{Im}z>0$ and $g(0)=-\chi$. This is a mean-field input for a Hessian whose diagonal depends on the disorder. It does not follow merely by declaring the diagonal independent of the couplings. Since the physical diagonal is $a+J^2\chi$, put
+$$
+w=z-J^2(g+\chi),\qquad g=\int_0^\infty\frac{p_a(a)}{w-a}\,da,\qquad
+z=w\left[1+J^2\int_0^\infty\frac{p_a(a)}{a(w-a)}\,da\right].
+$$
+The inverse-square spectral moment illustrates the significance of the assumption. For real $z<0$ the ground-state spectrum is nonnegative, $g(z)>g(0)$ and $w<0$. The two resolvent representations give, as $z\uparrow0$,
+$$
+\frac{z}{w}\to\Lambda,\qquad
+\frac{w}{z}=1+J^2\int_0^\infty\frac{\rho_M(\lambda)}{\lambda(\lambda-z)}\,d\lambda
+\to 1+J^2\int_0^\infty\frac{\rho_M(\lambda)}{\lambda^2}\,d\lambda .
+$$
+The first limit follows by domination with $p_a/a^2$ and the second by monotone convergence. Thus the reciprocal formula for $\Lambda$ permits zero when the spectral moment is infinite. Finiteness of that moment would suffice for positivity, but we have no independent estimate of it here.
 
----
+On the spectral boundary $w=r+iv$ at $z=\lambda+i0^+$, $\rho_M(\lambda)=v/(\pi J^2)$.
 
-### Theorem 2 (Scaling selection $\beta_{\rm exp} = 13/5$, $P_0 > 0$, width separation, and slow crossover)
-Assume $D(y) \simeq C y^{-\beta_{\rm exp}}$ as $y \to \infty$ with $C > 0$ and $\beta_{\rm exp} \in (2, 3)$ (so $\alpha_s \equiv 3 - \beta_{\rm exp} \in (0, 1)$, and the diffusive field scale is $\sigma(y) \equiv \sqrt{2\int_y^\infty D(y')\,dy'} \simeq \sqrt{\frac{2C}{\beta_{\rm exp}-1}}\, y^{-(\beta_{\rm exp}-1)/2}$).
+For clarity, let $p_a(a)\sim A_d a^\nu$ with $A_d>0$, $\nu>1$. For each sufficiently small $r>0$ the condition $\operatorname{Im}z=0$, $v>0$, is
+$$
+\frac{1}{J^2}=\int_0^\infty \frac{p_a(a)}{(a-r)^2+v^2}\,da .
+$$
+There is a unique such $v=v(r)$ since the right side decreases continuously from infinity to zero. If $v/r$ stayed bounded below on a subsequence as $r\downarrow0$, the integrand would be bounded by a constant times $p_a(a)/a^2$. By dominated convergence on a further subsequence on which $v$ has a limit in $[0,\infty]$, the integral would have limit at most $(1-\Lambda)/J^2$, a contradiction for **$\Lambda>0$**. Hence $v=o(r)$.
 
-#### Step 2a: Exact universal double-well scaling PDE
-For $m < 0$, set $x_0 = \sqrt{-6m}$ and define the exact similarity variables
-$$s \equiv x_0^2 y^3 D(y) \simeq 6 C (-m) y^{\alpha_s}, \qquad z \equiv y x_0 u.$$
-At $s = O(1)$, we have $-m \sim y^{-\alpha_s}$ and $u/u_s(m) \sim (y |m|^2)^{-1} \sim y^{-(1 - 2\alpha_s)}$. For any $\alpha_s < 1/2$ (i.e. $\beta_{\rm exp} > 5/2$), $u/u_s(m) \to 0$, so the cubic branch away from the double-well minima decouples and $\mu(y, u; m) \simeq x_0 M(s, z)$, $P(y, u; m) \simeq P(y_{\rm in}, 0; 0)\, Q(s, z)$ satisfy the **parameter-free** universal PDEs (using $y\partial_y|_u = \alpha_s s \partial_s|_z + z \partial_z|_s$):
-$$\alpha_s s M_s + z M_z = -s (M_{zz} + 2 M M_z), \qquad M(s, \pm\infty) = \pm 1,$$
-$$\alpha_s s Q_s + z Q_z = s (Q_{zz} - 2(M Q)_z), \qquad Q(0, z) = 1,\;\; Q(s, \pm\infty) = 1.$$
-(As $s \to 0$, $M(s, z) \simeq \operatorname{erf}(z/\sqrt{2 s/(1-\alpha_s/2)})$, while as $s \to \infty$, $M(s, z) \to \tanh(z)$ and $Q(s, 0)$ decays super-exponentially as $\exp(-c(\alpha_s)\sqrt{s}/\alpha_s)$ with $c(\alpha_s) \approx 2.25$–$2.28$.)
-Changing variables $dm = -ds/(6 C y^{\alpha_s})$, $du = dz/(y x_0)$ in the double-well marginality integral gives:
-$$\Delta_{\rm DW}(y) \simeq \frac{J^2 P_m(0)\, \mathcal{I}(\alpha_s)}{6 C^{5/2}}\, P(y, 0; 0)\, y^{\frac{5\beta_{\rm exp} - 13}{2}}, \qquad \mathcal{I}(\alpha_s) \equiv \int_0^\infty s^{3/2}\, ds \int_{-\infty}^\infty Q(s, z)\, M_z(s, z)^2\, dz.$$
-Here $\mathcal{I}(\alpha_s)$ converges super-exponentially at both $s \to 0$ (integrand $\sim s^2 d\ln s$) and $s \to \infty$ (integrand $\sim e^{-c\sqrt{s}/\alpha_s}$). Moreover, the exact derivative-marginality identity $\frac{d\Delta_{\rm DW}}{dy} = 0$ maps to
-$$\mathcal{J}(\alpha_s) \equiv \int_0^\infty s^{5/2}\, ds \int_{-\infty}^\infty Q(s, z)\,\big(M_{zz}^2 - 2 M_z^3\big)\, dz = 0.$$
+Outside $[r/2,3r/2]$ the integral tends to $(1-\Lambda)/J^2$ by domination. Inside that interval, substituting $a=r+vt$ gives $(\pi A_d+o(1))r^\nu/v$ by domination with a multiple of $1/(1+t^2)$. Thus
+$$
+v\sim\frac{\pi J^2 A_d}{\Lambda}\,r^\nu .
+$$
+In the equation for $z/w$ the same inner interval contributes $O(r^{\nu-1}[1+\log(r/v)])=o(1)$, and the rest gives $z/w\to\Lambda$. Consequently $\lambda\sim\Lambda r$.
 
-*Numerical verification and convergence of the universal PDE* (`theory_checks.py`, `data/exact_theory_checks.json`):
+This parametrization follows the physical boundary. Indeed $\operatorname{Re}(dz/dw)=2J^2v^2\int p_a(a)|w-a|^{-4}\,da>0$ on it, using the imaginary-part equation. Hence $d\lambda/dr=|dz/dw|^2/\operatorname{Re}(dz/dw)>0$, with a local inverse continuing to $\operatorname{Im}z>0$. There the upper-half-plane solution is unique. Two distinct such solutions $w_i$ would require $1=J^2\int p_a(a)/[(w_1-a)(w_2-a)]\,da$, impossible by Cauchy–Schwarz since each $J^2\int p_a(a)/|w_i-a|^2\,da<1$ by $\operatorname{Im}z>0$.
 
-| $\alpha_s$ | $\beta_{\rm exp}$ | $n_s$ | $n_z$ | $z_{\max}$ | $\mathcal{I}(\alpha_s)$ | $\mathcal{J}(\alpha_s)$ | $s_{\rm peak}$ of $s^{5/2}I(s)$ |
-|---:|---:|---:|---:|---:|---:|---:|---:|
-| $0.40$ | $2.60$ | $240$ | $321$ | $100$ | $0.012247$ | $-0.000722$ | $0.3786$ |
-| $0.40$ | $2.60$ | $480$ | $481$ | $160$ | $0.011672$ | $-0.000418$ | $0.3691$ |
-| $0.40$ | $2.60$ | $800$ | $641$ | $220$ | $0.011432$ | $-0.000292$ | $0.3672$ |
+It follows that
+$$
+\rho_M(\lambda)\sim\frac{A_d}{\Lambda^{\nu+1}}\lambda^\nu,\qquad
+D(\omega)\sim\frac{2A_d}{\Lambda^{\nu+1}}\omega^{2\nu+1}.
+$$
+For $\nu=3/2$ this is the stated quartic law. For $\nu=3/2+\alpha$ it recovers the transition-line power $4+2\alpha$ away from the meeting point. The transition-line check uses the spectral condition $\Lambda>0$ alone, without the fRSB decomposition of §2.2. At $\Lambda=0$ the positive difference in the integral and the linear term in the map to $\lambda$ are both lost. The argument makes no prediction there.
 
-Sweep across $\alpha_s$ at $(n_s, n_z, z_{\max}) = (400, 441, 150)$:
+## 4. Conditional large-$y$ analysis
 
-| $\alpha_s$ | $\beta_{\rm exp}$ | $\mathcal{I}(\alpha_s)$ | $\mathcal{J}(\alpha_s)$ | $s_{\rm peak}$ |
-|---:|---:|---:|---:|---:|
-| $0.20$ | $2.80$ | $0.000887$ | $+0.000197$ | $0.1117$ |
-| $0.30$ | $2.70$ | $0.004046$ | $+0.000370$ | $0.2324$ |
-| $0.40$ | $2.60$ | $0.011784$ | $-0.000476$ | $0.3786$ |
-| $0.50$ | $2.50$ | $0.026770$ | $-0.004619$ | $0.5460$ |
-| $0.60$ | $2.40$ | $0.051944$ | $-0.015839$ | $0.7186$ |
+### Step 1. A separate check of the $b=3$ similarity ansatz
 
-Indeed $\mathcal{J}(\alpha_s)$ changes sign across $\alpha_s \in (0.30, 0.40)$ and converges straight toward $0$ under grid refinement at $\alpha_s = 0.40$ ($-7.2 \times 10^{-4} \to -4.2 \times 10^{-4} \to -2.9 \times 10^{-4}$). Note that `theory_checks.py` uses 1st-order upwind advection in $M$ (producing a ~4% discretization offset: $\mathcal{I}(2/5) = 0.011432$, $\mathcal{J}(2/5) = -2.9\times 10^{-4}$, $s_{\rm peak} = 0.3672$), whereas the independent 2nd-order Crank–Nicolson centered scaling PDE of `v-p2951` at $(800, 641, 220)$ gives $\mathcal{I}(2/5) = 0.010955$, $\mathcal{J}(2/5) = +6\times 10^{-7}$ ($\mathcal{J}/\mathcal{I} = +5\times 10^{-5}$, matching $(2 - 5\alpha_s)/4$ to $\le 2.5\times 10^{-4}$ across $\alpha_s \in [0.2, 0.6]$), and $s_{\rm peak} = 0.3508$. Note also that $s_{\rm peak}$ is the peak of $s^{5/2}I(s)$ in $\ln(-m)$ (the peak of $s^{3/2}I(s)$ in linear $m$ lies at smaller $s \approx 0.122$).
+This check concerns SK/Pankov scaling and is separate from the selection argument on $5/2<b<3$. Suppose $D_P\sim C/y^3$ and, for fixed small negative $m$, the normalized jump profile $\mu/x_0$ tends locally with its field derivative in the variable $t=yu/\sqrt C$ to the odd increasing similarity solution $H(t)$, where $\xi=\sqrt C\,x_0$ and
+$$
+H''+(t+2\xi H)H'=0,\qquad H(\pm\infty)=\pm1 .
+$$
+Such convergence is an additional hypothesis. The limiting field equation for a mode $y^{-\lambda}\Phi(t)$ gives the Sturm–Liouville problem
+$$
+-W^{-1}(W\Phi')'+2\xi H'\Phi=\lambda\Phi,\qquad W=H'\propto
+\exp\!\left[-\int_0^t (v+2\xi H(v))\,dv\right].
+$$
+Conjugation by $\sqrt W$ gives potential $(t+2\xi H)^2/4-1/2+\xi H'$. At $\xi=0$ this is a shifted harmonic oscillator with lowest eigenvalue zero. The linear perturbation has ground-state expectation $\mathbb E[Z H_0(Z)+H_0'(Z)]=2/\sqrt\pi$ for $Z$ standard normal and $H_0(t)=\operatorname{erf}(t/\sqrt{2})$. The small eigenvalue suggests slow depletion near a weak jump.
 
-#### Step 2b: Positivity $P(\infty, 0; 0) = P_0 > 0$ for $\beta_{\rm exp} > 5/2$ and unique selection of $\beta_{\rm exp} = 13/5$
-For any $m \ge 0$, write $t = x^*(u, m)/(6|u|)^{1/3} \in (0, 1]$. Then $m/(6|u|)^{2/3} = (1-t^3)/(6t)$, so
-$$\frac{m + (x^*)^2/2}{(6|u|)^{2/3}} = \frac{1 + 2t^3}{6t} \ge 2^{-4/3} \quad (\text{attained at } t = 4^{-1/3}),$$
-yielding the **exact uniform bound** (for all $m \ge 0$, $u \neq 0$):
-$$0 < \partial_u x^*(u, m) \le \left(\frac{2}{3}\right)^{2/3} |u|^{-2/3}, \qquad |x^*(u, m)| \le (6|u|)^{1/3}.$$
-At the diffusive field scale $u \sim \sigma(y)$ in the Parisi PDEs, compare the nonlinear Burgers/potential term $y D(y) \sigma(y)^{-2/3}$ against the linear heat term $D(y)/\sigma(y)^2$:
-$$\frac{y D(y) \sigma(y)^{-2/3}}{D(y)/\sigma(y)^2} = y\, \sigma(y)^{4/3} \propto y^{1 - \frac{2}{3}(\beta_{\rm exp} - 1)} = y^{\frac{5 - 2\beta_{\rm exp}}{3}}.$$
-Thus **$\beta_{\rm exp} = 5/2$ is the exact marginal exponent**:
-- **For $\beta_{\rm exp} > 5/2$:** $y \sigma(y)^{4/3} \to 0$, so the nonlinear Burgers term is strictly subleading to heat diffusion at $|u| \lesssim \sigma(y)$, giving the smoothed bound $\mu'(s, u; m) \le C_1 (u^2 + \sigma(s)^2)^{-1/3} \le C_1 \sigma(s)^{-2/3}$. In the exact backward Feynman–Kac representation
-  $$P(y, u; m) = \mathbb{E}_{X_y = u}\!\left[P(y_0, X_{y_0}; m)\exp\!\left(-2\int_{y_0}^y s D(s)\mu'(s, X_s; m)\,ds\right)\right],$$
-  the potential integral is **pointwise bounded** by
-  $$K(y_0) \equiv 2 C_1 \int_{y_0}^\infty s D(s) \sigma(s)^{-2/3}\,ds \propto \int_{y_0}^\infty s^{\frac{2 - 2\beta_{\rm exp}}{3}}\,ds \propto y_0^{\frac{5 - 2\beta_{\rm exp}}{3}} \xrightarrow{y_0 \to \infty} 0.$$
-  Since total drift displacement $\int_{y_0}^\infty s D(s)\,ds \propto y_0^{2-\beta_{\rm exp}} \to 0$ and diffusion variance $\sigma(y_0)^2 \to 0$, we obtain $P(\infty, u; m) \ge e^{-K(y_0)} P(y_0, u; m)(1 - o(1)) > 0$ uniformly on $m \ge 0$, $|u| \le R$, and continuity at $(u, m) = (0, 0^+)$ with $P_0 = P(\infty, 0; 0) > 0$.
-  (Rigorous caveat: promoting the heuristic scaling bound $\mu'(s, u; m) \le C_1 (u^2 + \sigma(s)^2)^{-1/3}$ to an unconditional PDE theorem via a super-solution barrier is left open in `still_open`.)
-- **Exponent trichotomy:**
-  1. $5/2 < \beta_{\rm exp} < 13/5$: $P(y, 0; 0) \to P_0 > 0$ while $y^{(5\beta_{\rm exp}-13)/2} \to 0 \implies \Delta_{\rm DW}(y) \to 0$ (contradicts $\Lambda > 0$).
-  2. $13/5 < \beta_{\rm exp} < 3$: $P(y, 0; 0) \to P_0 > 0$ while $y^{(5\beta_{\rm exp}-13)/2} \to +\infty \implies \Delta_{\rm DW}(y) \to +\infty$ (contradicts $\Lambda \le 1$).
-  3. $\beta_{\rm exp} = 3$: ruled out unconditionally by Theorem 1.
-  4. $\beta_{\rm exp} = 5/2$: exact self-similar variables $w = u y^{3/4}, \zeta = m y^{1/2}, \mu = y^{-1/4}M, P = y^{-\gamma}\Phi$ ($\gamma > 0$, directly observed numerically as $P(y,0)$ decaying as $y^{-0.34}$ at $\beta_{\rm exp} = 2.50$) give $\Delta_{\rm zero}(y) \propto y^{-1/4 - \gamma} \to 0$ in the $m \sim -y^{-1/2}$ zone (and $\beta_{\rm exp} < 5/2$ drives $P(y, 0; 0)$ to zero exponentially in $y^{(5-2\beta_{\rm exp})/3}$, confirmed directly by single-$m$ prescribed-power-law PDE integrations).
-  5. **Unique selection $\beta_{\rm exp} = 13/5$ ($\alpha_s = 2/5$, $p = 8/5 = 1.60$):** $P(y, 0; 0) \to P_0 > 0$ and $\Delta_{\rm DW}(y) = \Lambda$ uniquely fixes the amplitude:
-     $$C = \left(\frac{J^2 P_m(0)\, P_0\, \mathcal{I}(2/5)}{6 \Lambda}\right)^{2/5}, \qquad \mathcal{I}(2/5) \approx 0.01143,$$
-     and the active double-well peak sits at
-     $$-m_{\rm peak}(y) \simeq \frac{s_{\rm peak}}{6 C}\, y^{-2/5}, \qquad s_{\rm peak} \approx 0.3672.$$
+One can see the conflict with marginality under the stated similarity hypothesis without estimating the excitation of this mode uniformly in $m$. Set $\tau=\log y$, $d=y^3D_P/C\to1$, and write $U(\tau,t)=\mu/x_0$ and $\widehat P(\tau,t)=P(y,u;m)$. Then
+$$
+\partial_\tau\widehat P=L_\tau\widehat P,\qquad
+L_\tau=d\,\partial_{tt}-(t+2\xi d U)\partial_t-2\xi d U_t .
+$$
+Assume the finite-$y$ magnetization is odd and increasing, as in the convex local free energy, and the field density positive. On $[-R,R]$ let $\phi(t)=\cos(\pi t/(2R))$. The drift term in $L_\tau\phi$ is nonnegative. The limiting $\sup H'$ stays bounded as $\xi\downarrow0$, since
+$1=\int_0^\infty H'(t)\,dt\ge H'(0)\int_0^\infty e^{-t^2/2-2\xi t}\,dt$.
+Choose $R$ large, then $\xi$ small. By the assumed local convergence, eventually
+$$
+L_\tau\phi\ge-d\big[(\pi/(2R))^2+2\xi\sup_{[-R,R]}U_t\big]\phi\ge-\eta\phi
+\qquad\text{with }\eta<1 .
+$$
+The comparison principle, starting at a finite $\tau$ with a sufficiently small positive multiple of $\phi$ and using $\phi(\pm R)=0$, gives $\widehat P\ge c(m)y^{-\eta}\phi$. Since $\mu_u=y x_0 U_t/\sqrt C$ and $du=\sqrt C\,dt/y$, the contribution at this fixed $m$ is bounded below by a positive multiple of $y^{1-\eta}$ for large $y$. If the similarity hypothesis holds for a positive-measure set of such $m$, Fatou's lemma contradicts $\Delta=1$. This rules out that similarity scenario. A tail $D_P\sim C/y^3$ alone has not been shown here to imply the hypothesis.
 
-#### Step 2c: Width separation on the $m < 0$ side of $P(\tilde{a})$
-For any fixed $\xi \in (-1/2, 0)$ and $\tilde{a} \downarrow 0$, the double-well shift $m = \xi\tilde{a} \to 0^-$ only reaches $s(y, m) = O(1)$ at $y_{\rm DW}(m) \sim (6 C |m|)^{-5/2} \propto \tilde{a}^{-5/2}$. For $y \ge y_{\rm DW}(m)$, the total drift displacement sweeping spins away from $u = 0$ (forming the linear pseudogap) and the remaining diffusion width are **both**
-$$\Delta u_{\rm drift}(m) = 2 x_0 \int_{y_{\rm DW}(m)}^\infty y D(y)\, dy \propto |m|^{1/2} y_{\rm DW}^{-3/5} \propto |m|^2 \propto \tilde{a}^2, \qquad \sigma(y_{\rm DW}) \propto y_{\rm DW}^{-4/5} \propto |m|^2 \propto \tilde{a}^2.$$
-Since the curvature-integral field is $|u| = \tilde{a}^{3/2}\hat{u}(\xi) \gg \tilde{a}^2$ for every $\xi \in (-1/2, 0)$ (outside a vanishing $O(\tilde{a}^{1/2})$ layer around $\xi = -1/2$), the double-well pseudogap does **not** deplete the leading $\tilde{a}^{3/2}$ curvature density. Thus $P(\infty, \pm\tilde{a}^{3/2}\hat{u}(\xi); \xi\tilde{a}) \to P_0 > 0$ for all $\xi \in (-1/2, 1]$, yielding $D(\omega) \simeq \frac{4\sqrt{3}\, P_m(0)\, P_0}{\Lambda^{5/2}}\,\omega^4$ independently of $\alpha \ge 0$.
+### Step 2a. Double-well scaling and the mass it must capture
 
-#### Step 2d: The ultra-slow $y^{-1/15}$ and $\exp(a'\omega^{1/4})$ crossover prediction
-Because $\beta_{\rm exp} = 13/5 = 2.60$ lies only $0.10$ above the critical threshold $5/2 = 2.50$, the Feynman–Kac exponent is $K(y) \simeq a\, y^{-1/15}$ with $a = O(1)$–$O(5)$! Consequently:
-1. $P(y, 0; 0) \simeq P_0 \exp(a\, y^{-1/15})$ has log-log slope $-\frac{a}{15} y^{-1/15}$, which drops very slowly over $\beta = 100 \to 1000$ (between $y = \sqrt{100 \cdot 300} = 173$ and $y = \sqrt{300 \cdot 1000} = 548$, the slope shrinks by $(548/173)^{-1/15} = 0.9261$).
-2. At fixed $u$ and $y = \infty$, the integral cuts off where $\sigma(y(u)) \sim |u|$, i.e. $y(u) \sim |u|^{-5/4}$, giving $P(\infty, u; 0) \approx P_0 \exp(a' |u|^{1/12})$ — which mimics a power law $|u|^{0.3}$ over 2–3 decades of $u$ while actually saturating at a small positive $P_0 > 0$!
-3. Under $u \sim \tilde{a}^{3/2} \sim \omega^3$, this dresses the asymptotic $\omega^4$ law by $\exp(a'' \omega^{1/4})$, producing an apparent effective DOS exponent slightly above $4$ (e.g. $4.1$–$4.4$) in intermediate frequency windows $\omega \in [0.05, 0.15]$ before bending down to $4.0$ as $\omega \downarrow 0$.
+Now suppose $D_P(y)\sim C y^{-b}$, **$5/2<b<3$**, and put $\alpha_s=3-b\in(0,1/2)$. The symbol $\alpha_s$ is unrelated to the disorder exponent $\alpha$. For $m<0$ use
+$$
+s=C x_0^2 y^{\alpha_s}=6C(-m)y^{\alpha_s},\qquad z=yx_0u .
+$$
+Here $s\sim x_0^2 y^3D_P(y)$. Using the displayed *definition* of $s$ avoids differentiating a power-law equivalent. For $s$ of order one, the field width is $1/(y x_0)$. Relative to the scale $|m|^{3/2}$ for a substantial change of the individual wells, the ratio is of order $(y|m|^2)^{-1}\asymp y^{2\alpha_s-1}\to0$.
 
----
+This motivates the following **matching hypotheses**. On compact $s$ intervals bounded away from zero and bounded $z$, assume the leading profiles are
+$$
+\mu/x_0\longrightarrow M(s,z),\qquad
+\mu_u/(yx_0^2)\longrightarrow M_z(s,z),\qquad
+P(y,u;m)\longrightarrow P_0 F(s,z)
+$$
+in these variables, locally uniformly, with $0<P_0<\infty$ as discussed in Step 2b. With sufficient derivative control to take leading terms, $y\partial_y$ at fixed $m,u$ acts as $\alpha_s s\partial_s+z\partial_z$ on the profiles. The reduced equations are
+$$
+\begin{aligned}
+\alpha_s s M_s+zM_z&=-s(M_{zz}+2MM_z),\\
+\alpha_s s F_s+zF_z&=s(F_{zz}-2(MF)_z).
+\end{aligned}
+$$
+The boundary data used for the reduced calculation are $M(s,\pm\infty)=\pm1$, $M(\infty,z)=\tanh z$, $F(0,z)=1$ and $F(s,\pm\infty)=1$. This normalization of the inner density by the outer value $P_0$ requires control of the overlap of the two descriptions.
 
-## 5. Numerical Verification of the Full Interacting KHGPS fRSB Parisi PDEs
+For $R>1$ write $\Delta_R(y)$ for the integral defining $\Delta(y)$ restricted to $m<0$, $R^{-1}<s<R$, $|z|<R$. Then
+$$
+\begin{aligned}
+\mathcal I_R &=\int_{1/R}^{R} s^{3/2}\,ds\int_{-R}^{R}F M_z^2\,dz,\\
+\Delta_R(y)&=\frac{J^2P_m(0)P_0}{6 C^{5/2}}\,
+y^{(5b-13)/2}\,[\mathcal I_R+o(1)]\qquad (R\text{ fixed}).
+\end{aligned}
+$$
+Indeed $|dm|=ds/(6C y^{\alpha_s})$, $du=dz/(y x_0)$, and the squared slope contributes $y^2x_0^4 M_z^2$. Together they give $y^{1-5\alpha_s/2}s^{3/2}/(6C^{5/2})$.
 
-### 5.1 Method and validation
-We solve the exact coupled KHGPS Parisi PDEs at $T = 1/\beta$ using:
-- **Branch-free $C^\infty$ single-spin evaluator** (`single_spin.py`), eliminating spinodal jump discontinuities by integrating over a fixed $u$-independent refined $x$-grid.
-- **Synced substepped HJB + Scharfetter–Gummel Fokker–Planck integrator** (`parisi_exact.py`), conserving probability to machine precision and enforcing strict positivity. Benchmarked on SK ($\beta = 400, h = 0$): $y^2(1-q) = 0.385$–$0.393$ (exact Pankov $= 0.411$; 5% offset from 1st-order Godunov), $P(u)/u = 0.306$–$0.314$ (exact $\approx 0.301$).
-- **Multiplicative $\lambda_R$-node-driven update** (`khgps_solver.py`): updates $dq_r \leftarrow dq_r \exp(-\eta \bar{\lambda}_{R,r})$ using the exact node replicon $\lambda_R(y_r) = 1 - J^2 \mathbb{E}_m \int P_r (\mu_r')^2\,du$, eliminating both the $O(\beta)$ fixed-point instability and finite-difference $O(d)/dq$ cancellation.
-- **Cross-check against direct finite-$N$ minimization** ($N = 600$, 25 samples, L-BFGS, at $\alpha = 0, J = 0.40, h = 0.20$): single-sample susceptibility $\chi = 1.461$ matches $\beta = 1000$ fRSB $\chi = 1.4628$ to **0.11%** (with $q_d = 1.102$ vs $Q(\beta) = 1.1132$). Note the physical caveat that L-BFGS from random starts accesses metastable local minima rather than equilibrium ground states, so direct L-BFGS $P(u; m < 0)$ lacks the equilibrium linear pseudogap at $u = 0$ while matching bulk observables like $\chi$ closely.
+Assume $0<\mathcal I(\alpha_s)=\lim_{R\to\infty}\mathcal I_R<\infty$. To use the decomposition of §2.2 we need the scaled boxes to exhaust the limiting double-well contribution. Precisely, assume
+$$
+\lim_{R\to\infty}\limsup_{y\to\infty}
+\left|\,\Delta(y)-\Delta_R(y)-\Delta_{\rm bulk}\,\right|=0 .
+$$
+This rules out a remaining contribution at large or small $s$, large $|z|$ or another shrinking scale beyond the regular bulk. Local profile convergence by itself does not justify this step. The fixed-$R$ calculation makes explicit where this extra assumption is needed.
 
-### 5.2 Summary across $\alpha = 0, 1, 2$, $J = 0.40\text{–}0.70$, and $\beta = 100, 300, 1000$
-All runs have $h = 0.20, \kappa_m = 0.1, \kappa_M = 1.0$ (data archived in `data/all_runs_summary.json`):
+### Step 2b. The slope bound and selection within $5/2<b<3$
 
-| $\alpha$ | $J$ | $\beta$ | $m_m$ | $\Lambda_{\rm Pastur}$ | $P(\beta,0;0)$ | $A_d^{\rm int}$ | $2\sqrt{3}P_m(0)P_0$ | $p_{\rm fit}$ | $C_{\rm num}$ | $C_{\rm pred}^{\rm (13/5)}$ | $m_{\rm peak}^{\rm num}$ | $m_{\rm peak}^{\rm pred}$ |
-|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| $0.0$ | $0.40$ | $100$ | $-0.1567$ | $0.3239$ | $0.4590$ | $1.7675$ | $1.7666$ | $1.784$ | $0.0279$ | $0.0470^*$ | $-0.157$ | $-0.347$ |
-| $0.0$ | $0.40$ | $300$ | $-0.1417$ | $0.4086$ | $0.3141$ | $1.2071$ | $1.2089$ | $1.448$ | $0.0355$ | $0.0368^*$ | $-0.142$ | $-0.176$ |
-| $0.0$ | $0.40$ | $1000$ | $-0.1341$ | $0.4572$ | $0.2139$ | $0.8229$ | $0.8231$ | $1.454$ | $0.0415$ | $0.0302$ | $-0.100$ | $-0.093$ |
-| $0.0$ | $0.55$ | $100$ | $-0.2158$ | $0.4128$ | $0.1600$ | $0.6162$ | $0.6157$ | $1.491$ | $0.0319$ | $0.0361^*$ | $-0.216$ | $-0.304$ |
-| $0.0$ | $0.55$ | $300$ | $-0.2025$ | $0.4708$ | $0.1108$ | $0.4260$ | $0.4266$ | $1.515$ | $0.0390$ | $0.0296$ | $-0.200$ | $-0.160$ |
-| $0.0$ | $0.55$ | $1000$ | $-0.1965$ | $0.5011$ | $0.0786$ | $0.3025$ | $0.3026$ | $1.527$ | $0.0423$ | $0.0252$ | $-0.100$ | $-0.091$ |
-| $1.0$ | $0.60$ | $100$ | $-0.2995$ | $0.2482$ | $0.1956$ | $0.5013$ | $0.5012$ | $1.506$ | $0.0201$ | $0.0437^*$ | $-0.300$ | $-0.482$ |
-| $1.0$ | $0.60$ | $300$ | $-0.2878$ | $0.3142$ | $0.1361$ | $0.3350$ | $0.3350$ | $1.382$ | $0.0328$ | $0.0339$ | $-0.200$ | $-0.190$ |
-| $2.0$ | $0.70$ | $100$ | $-0.3808$ | $0.1628$ | $0.1604$ | $0.3314$ | $0.3316$ | $1.581$ | $0.0127$ | $0.0496^*$ | $-0.381$ | $-0.765$ |
-| $2.0$ | $0.70$ | $300$ | $-0.3692$ | $0.2326$ | $0.1120$ | $0.2175$ | $0.2176$ | $1.254$ | $0.0257$ | $0.0364$ | $-0.200$ | $-0.243$ |
+**The positive-stiffness side.** Define $\sigma(y)^2=2\int_y^\infty D_P(s)\,ds\sim 2C y^{1-b}/(b-1)$. For $m\ge0$, $u\ne0$, put $t=|x^*|/(6|u|)^{1/3}\in(0,1]$. The cubic equation gives
+$$
+\frac{a}{(6|u|)^{2/3}}=\frac{1+2t^3}{6t}\ge 2^{-4/3},
+\qquad
+0<\partial_u x^*\le(2/3)^{2/3}|u|^{-2/3}.
+$$
+At field scale $\sigma$ the ratio of nonlinear transport to heat diffusion suggested by this cubic scaling is $y\sigma^{4/3}\asymp y^{(5-2b)/3}$. Its decay for $b>5/2$ motivates the **slope assumption** below. We assume, for $m\ge0$ near zero, all $u$ and sufficiently large $y$, that
+$$
+0\le \mu_u(y,u;m)\le C_1(u^2+\sigma(y)^2)^{-1/3}\le C_1\sigma(y)^{-2/3}.
+$$
 
-*(Note: $C_{\rm pred}^{\rm (13/5)}$ uses $\Lambda_{\rm Pastur}$, $P(\beta,0;0)$, and $\mathcal{I}(2/5) = 0.01143$ with zero free parameters; starred values occur where $|m_{\rm peak}^{\rm pred}| > |m_m|$ so the scaling peak is still pinned at the lower edge $m_m$! Note also `all_runs_summary.json` records `C_pred` computed with the finite-$T$ quadrature `Lam_quad`, which is polluted at small $\beta$ by quadrature points at $m \approx +10^{-4}$; `Lam_pastur` avoids this cleanly and gives the values tabulated above.)*
+[The field estimates](field_bounds.md) derive this bound under additional concavity, growth and regularity hypotheses. We use the bound as an input here.
 
-### Key quantitative checks from the table
-1. **Exact curvature integral coefficient:** Across all 10 runs ($\alpha = 0, 1, 2$), the full singularity-free curvature integral $A_d^{\rm int}$ matches $2\sqrt{3}\, P_m(0)\, P(\beta, 0; 0)$ to **0.00%–0.15%**.
-2. **Zero-free-parameter double-well peak prediction $m_{\rm peak} = -s_{\rm peak}/(6 C_{\rm num} \beta^{0.4})$ (in $\ln(-m)$, with $s_{\rm peak} = 0.3672$ from `theory_checks.py` and $0.3508$ from 2nd-order CN-centered):** Once $|m_{\rm peak}| < |m_m|$, the peak detaches from $m_m$ and tracks the $\beta_{\rm exp} = 13/5$ prediction across all $\alpha$: `-0.100 vs -0.093` ($\alpha=0, J=0.40$), `-0.100 vs -0.091` ($\alpha=0, J=0.55$), `-0.200 vs -0.190` ($\alpha=1, J=0.60$), and `-0.200 vs -0.243` ($\alpha=2, J=0.70$). In the deeper $J = 0.55, \beta = 1000$ run, $y^{1.6}\,dq/d\ln y$ forms a flat plateau at `0.279–0.325` over $y \in [23.1, 224.5]$, and $J^2\operatorname{rep}_k(m_m)$ visibly turns over and decays (`3.246 -> 2.816 -> 1.930` as $\beta = 100 \to 300 \to 1000$; note the scratch `.npz` key `repk_probes` already stores $J^2 \operatorname{rep}_k(m)$, so this should not be multiplied by $J^2$ again), exactly as predicted by Theorem 2.
-3. **Zero-free-parameter amplitude $C_{\rm num}$ vs $C_{\rm pred}^{\rm (13/5)}$:** Whenever the scaling peak is detached inside $(m_m, 0)$, $C_{\rm num}$ agrees with $C_{\rm pred}^{\rm (13/5)}$ within a factor of $0.71$–$1.68$ across $\alpha = 0, 1, 2$ (`0.0415 vs 0.0302`, `0.0423 vs 0.0252`, `0.0328 vs 0.0339`, `0.0257 vs 0.0364`).
-4. **Universal $\alpha$-independence of $P(\beta, 0; 0)$ decay:** The ratio $P(300, 0; 0)/P(100, 0; 0)$ is nearly identical across all four series: `0.684` ($\alpha=0, J=0.40$), `0.693` ($\alpha=0, J=0.55$), `0.696` ($\alpha=1, J=0.60$), `0.698` ($\alpha=2, J=0.70$). Between $\beta = 100 \to 300$ and $300 \to 1000$, the log-log slope flattens from `-0.345` to `-0.319` ($J=0.40$, ratio `0.924` vs predicted $(548/173)^{-1/15} = 0.9261$!) and from `-0.334` to `-0.285` ($J=0.55$, ratio `0.853`).
-5. **Exact Pastur DOS and $\exp(a'\omega^{1/4})$ crossover:** At finite $\beta$, the exact Pastur solver (`pastur_exact.py`, verified to `0.005%` on the exact analytic test $P(\tilde{a}) = \frac{5}{2}\tilde{a}^{3/2}$ giving $D(\omega)/\omega^4 = 12.7575$ vs $12.7582$) yields $D(\omega)/\omega^4 \to 2 A_d/\Lambda^{5/2}$ as $\omega \downarrow 0$ (reflecting the finite-$T$ cutoff $|u| < 1/\beta$). Importantly, in the intermediate window $\omega \in [0.05, 0.10]$ (above the thermal cutoff), the effective DOS exponent rises to `4.12–4.42` ($\alpha=0, \beta=1000$), `4.20–4.25` ($\alpha=1, \beta=300$), and `4.39` ($\alpha=2, \beta=300$), matching the predicted $\exp(a'\omega^{1/4})$ crossover dressing!
+Take finite $y_0$ in the range of the bound. Assume $P(y_0,\cdot\,;\cdot)$ is bounded, continuous and strictly positive, and $\mu,\mu_u$ are continuous in $u,m$ at finite $y$. Use reverse time $r=\sigma(s)^2/2$, writing $s=s(r)$, $r_y=\sigma(y)^2/2$. Starting at $X_{r_y}=u$, set
+$$
+dX_r=-2s(r)\mu(s(r),X_r;m)\,dr+\sqrt2\,dW_r .
+$$
+The backward Feynman–Kac formula for the field equation is
+$$
+P(y,u;m)=\mathbb E\left[
+P(y_0,X_{r_{y_0}};m)\exp\left(-\int_{r_y}^{r_{y_0}}2s(r)\mu_u(s(r),X_r;m)\,dr\right)
+\right].
+$$
+The exponent in absolute value and the time integral of the Lipschitz constant of the drift are bounded by
+$$
+K(y_0)=2C_1\int_{y_0}^\infty sD_P(s)\sigma(s)^{-2/3}\,ds
+\asymp\int_{y_0}^\infty s^{(2-2b)/3}\,ds
+\asymp y_0^{(5-2b)/3}<\infty .
+$$
+Since $\mu(s,0;m)=0$, the integrable Lipschitz bound also controls drift growth. To extend the process to $r=0$, couple the solutions with the same Brownian path. Continuity of its increments and Grönwall's inequality give convergence of the paths as $r_y\downarrow0$ and $(u,m)\to(0,0)$ with $m\ge0$. For parameter variations the drift difference along the limiting path tends to zero in time integral by the same bound and finite-$s$ continuity. Dominated convergence then applies to the potential integral and the expectation. Its limit is finite and strictly positive since the weight is at least $e^{-K(y_0)}$ and the finite-$y_0$ density is positive. This gives $P_0>0$ and continuity from $m\ge0$ **conditional on the bound and regularity**.
 
-### 5.3 Single-$m$ prescribed-power-law PDE diagnostic
-Direct integration of the exact single-$m$ Parisi PDE with $D(y) = 0.04\, y^{-\beta_{\rm exp}}$ on $y \in [1, 10^4]$ confirms the dichotomy of Theorem 2b:
-- At $m = 0$: $\beta_{\rm exp} = 2.30$ drives $P(y, 0)$ exponentially to $4 \times 10^{-5}$ ($d\ln P/d\ln y = -1.56$); $\beta_{\rm exp} = 2.50$ gives steady power-law decay ($d\ln P/d\ln y = -0.372 \to -0.343$, `rep` falling $5.67 \to 3.20$); $\beta_{\rm exp} = 2.60$ curves steadily toward $0$ ($d\ln P/d\ln y = -0.303 \to -0.186$, `rep` turning upward $4.93 \to 6.99$); $\beta_{\rm exp} = 2.80, 3.00$ converge rapidly to positive constants ($d\ln P/d\ln y = -0.059, -0.019$).
-- At $m = -0.10$: `rep(y)` collapses for $\beta_{\rm exp} = 2.40$ ($7.35 \to 0.64$) and $2.50$ ($6.93 \to 2.36$), peaks cleanly at $y \approx 674$ for $\beta_{\rm exp} = 2.60$ ($6.66 \to 11.33 \to 10.73$), and diverges for $\beta_{\rm exp} = 3.00$ ($6.22 \to 438.9$).
+**The balance.** With the inner matching of Step 2a, $P_0$ is finite and positive. The power $1-5\alpha_s/2=(5b-13)/2$ then determines what happens to $\Delta_R$ at fixed $R$.
 
-### 5.4 Grid, level, and time-stepper convergence (`alpha=0, J=0.40, h=0.20, beta=100`)
-All four resolutions (including `fine` one refinement beyond the relied-on `relied` grid, and `cn_check` switching from 1st-order monotone Godunov to 2nd-order Crank–Nicolson HJB) are archived in `data/convergence_table.json`:
+* For $5/2<b<13/5$, every fixed $\Delta_R(y)$ tends to zero. Exhaustion would give $\Lambda=0$, contradicting the **assumed $\Lambda>0$**. If the regular part could saturate marginality, this inference would fail.
+* For $13/5<b<3$, choose a fixed $R$ with $\mathcal I_R>0$. Its contribution would diverge, contradicting $0\le\Delta_R(y)\le\Delta(y)=1$. This step needs neither a positive remainder nor the large-$R$ exhaustion.
+* At $b=13/5$ the exponent vanishes. Taking $y\to\infty$ first and then $R\to\infty$ gives
+$$
+\Lambda=\frac{J^2P_m(0)P_0\,\mathcal I(2/5)}{6C^{5/2}},
+\qquad
+C=\left(\frac{J^2P_m(0)P_0\,\mathcal I(2/5)}{6\Lambda}\right)^{2/5}.
+$$
 
-| Run | $n_u$ | $k_{\rm levels}$ | $u_{\max}$ | Stepper | $\chi$ | $Q(0)$ | $Q(\beta)$ | $P(\beta,0;0)$ | $p_{\rm fit}$ | $\max|Q_n - Q|$ | $\max|\lambda_i|$ |
-|---|---:|---:|---:|---|---:|---:|---:|---:|---:|---:|---:|
-| `coarse` | $241$ | $24$ | $5.5$ | Godunov | $1.589282$ | $0.882208$ | $1.090898$ | $0.43493$ | $1.4406$ | $6.04\times 10^{-3}$ | $0.0784$ |
-| `relied` | $361$ | $32$ | $6.0$ | Godunov | $1.589511$ | $0.888098$ | $1.088719$ | $0.43600$ | $1.4704$ | $4.98\times 10^{-3}$ | $0.0783$ |
-| `fine` | $541$ | $48$ | $7.0$ | Godunov | $1.590757$ | $0.885957$ | $1.086099$ | $0.43618$ | $1.4607$ | $4.01\times 10^{-3}$ | $0.0794$ |
-| `cn_check` | $361$ | $32$ | $6.0$ | Crank–Nicolson | $1.590687$ | $0.886570$ | $1.082958$ | $0.43579$ | $1.4355$ | $2.20\times 10^{-3}$ | $0.0778$ |
+This selects the only candidate **within the stated interval and hypotheses**. Existence of a self-consistent solution with this balance remains open.
 
-*(Note: `chi` agrees between `fine` Godunov and `cn_check` Crank–Nicolson to **0.004%**, `P(beta,0;0)` to **0.09%**, and `Q(0)` to **0.07%**, while Crank–Nicolson halves the saddle-point residual `max|Q_n - Q|` from `4.98e-3` to `2.20e-3`. Note also why `chi = 1.590` here differs by ~0.9% from Table 5.2's `marg_a0.0_J0.4_b100.npz` `chi = 1.605`: `khgps_solver.py` uses the early change-based stop `dchi < 1.5e-4, dq0 < 4e-4` whereas `marg` ran 120 iterations.)*
+**Why the endpoint is left open.** At $b=5/2$ the double-well scale $|m|\asymp y^{-1/2}$ coincides with the near-critical scale $\sigma^{2/3}$ and $|u|\asymp y^{-3/4}$ is of order $|m|^{3/2}$. The frozen-well reduction in Step 2a loses its separation of scales. For example, at the critical scaling $\mu=O(y^{-1/4})$ with a smooth scaled profile, $dm\,du\,\mu_u^2$ scales as $y^{-1/2-3/4+1}=y^{-1/4}$, the same power as the formal double-well expression before weighting by the field density. Also the integral used for $K$ becomes logarithmic. We do not extrapolate this balance to $b=5/2$ or below.
 
-### 5.5 Quantitative test of the $P_0 \exp(a' |u|^{1/12})$ crossover, transition-line check, and auxiliary runs
-- **Crossover fit on $u \in [0.005, 0.25]$ at $m = 0, \beta = 1000$:**
-  - $J = 0.40$ (all 91 raw grid points): $P_0 \exp(a' u^{1/12})$ gives $a' = 5.063$, $P_{0,\rm extrap} = 0.00821$, $R^2 = 0.99697$ (vs pure power law $u^\eta$: $\eta = 0.320$, $R^2 = 0.99149$). On a 7-point log-spaced subsample: $a' = 4.941$, $P_{0,\rm extrap} = 0.00907$, $R^2 = 0.99572$ (vs $\eta = 0.312$, $R^2 = 0.98897$).
-  - $J = 0.55$ (all 90 raw grid points): $P_0 \exp(a' u^{1/12})$ gives $a' = 4.920$, $P_{0,\rm extrap} = 0.00333$, $R^2 = 0.99685$ (vs pure power law $u^\eta$: $\eta = 0.311$, $R^2 = 0.99096$). On a 7-point log-spaced subsample: $a' = 4.842$, $P_{0,\rm extrap} = 0.00356$, $R^2 = 0.99570$ (vs $\eta = 0.306$, $R^2 = 0.98844$).
-  The nearly identical prefactor $a' \approx 4.9$–$5.1$ and strictly better fit ($2.7\times$ lower log-residual variance than a pure power law) match the theoretical prediction $K(y(u)) \propto y(u)^{-1/15} \propto |u|^{1/12}$ of Step 2d.
-- **Exact transition-line Pastur check ($m_m = 0$, $\Lambda = 0.5$, $P(\tilde{a}) = (2.5+\alpha)\tilde{a}^{1.5+\alpha}$, $a_0 = 10^{-7}$):**
-  At $\omega \approx 0.008$, `pastur_exact.py` gives effective exponents `3.9977` ($\alpha = 0$, exact `4.0`), `5.0072` ($\alpha = 0.5$, exact `5.0`), and `6.0025` ($\alpha = 1.0$, exact `6.0`). (For $\alpha = 2.0$, exact `8.0`, the default imaginary regularization `eps_rel = 1e-9` at $\omega = 0.008$ yields $\epsilon = 6.4\times 10^{-14} > \omega^7 \approx 2\times 10^{-15}$, biasing the naive log-slope down to `5.4630`; reducing `eps_rel` to $10^{-14}$ gives `8.023` independently verified by `v-p2951`.)
-- **Archive note on auxiliary checks:** The SK benchmark ($\beta = 400$), direct $N = 600$ L-BFGS check ($\chi = 1.461$), and single-$m$ prescribed-power-law PDE diagnostic (Sec. 5.3) were run as auxiliary validation checks in `.tmp/PC-004413/` and are not archived as standalone scripts/data inside `submission/PC-004413/`.
+### Step 2c. Matching on the negative-stiffness side
 
----
+For $b=13/5$ and $m<0$ the scale $s=1$ occurs at $y_{\rm DW}=(6C|m|)^{-5/2}$. The remaining diffusion width and the drift displacement estimated with $|\mu|$ of order $x_0$ are
+$$
+\sigma(y_{\rm DW})\asymp |m|^2,\qquad
+2x_0\int_{y_{\rm DW}}^\infty y D_P(y)\,dy\asymp |m|^{1/2}y_{\rm DW}^{-3/5}\asymp |m|^2 .
+$$
+For fixed $\xi\in(-1/2,0)$, $m=\xi a$ and $|u|=a^{3/2}\widehat u(\xi)$ are therefore outside this estimated width as $a\to0$. Near $\xi=-1/2$ the two scales become comparable within $O(a^{1/2})$ in $\xi$, of vanishing weight for a bounded density.
 
-## 6. Caveats and Open Questions
+This comparison explains how a depleted density at $u=0$, $m<0$ could coexist with the field limit in §3.1. It does not control the density prepared **before** $y_{\rm DW}$. We still assume the outer density tends to $P_0$ on the negative-$m$ paths in §3.1. Bounded domination follows, for example, for regular solutions with $\mu_u\ge0$ for all $m$ and sufficient decay, by the maximum principle for $P$ with nonpositive zeroth-order coefficient $-2yD_P\mu_u$.
 
-1. **Finite-$\beta$ saturation of $P(\beta, 0; 0)$:** At $\beta = 1000$, $P(\beta, 0; 0)$ is still decreasing as $\beta^{-0.29\text{ to }-0.32}$ (quantitatively explained by $e^{a y^{-1/15}}$ with $1000^{-1/15} = 0.631$, and consistent with $P(\infty, u; 0)$ vs $|u|^{1/12}$). Confirming a flat positive plateau directly in the full coupled Parisi PDE requires $\beta \gtrsim 10^5$–$10^7$ (inaccessible to current uniform/stretched-$u$ finite-$\beta$ runs without an exact $T = 0$ asymptotic solver matching $m = 0$ and $m < 0$).
-2. **Rigor gap in Theorem 2:** Theorem 1 (disproof of $D(y) = C/y^3$) is complete, while Theorem 2 proves $\beta_{\rm exp} = 13/5$ and $P_0 > 0$ **within the power-law ansatz** $D(y) \simeq C y^{-\beta_{\rm exp}}$ using a heuristic Burgers-subleading scaling bound for $\mu'(s, u; m) \le C_1 (u^2 + \sigma(s)^2)^{-1/3}$. Making the barrier bound completely rigorous, ruling out exotic non-power-law asymptotics (e.g. $y^{-5/2}(\ln y)^\delta$ or $y^{-13/5}(\ln y)^\delta$), and proving existence/uniqueness of the full coupled $T = 0$ fRSB Parisi solution remain open.
-3. **Numerical solver offsets:** The 1st-order Godunov HJB scheme exhibits a ~5% offset on the SK Pankov constant and a small positive boundary node $\lambda_k \approx +0.06$–$0.09$ at $y = \beta$ (interior $|\lambda_i|$ stays below $0.005$–$0.01$ over the scaling band). The `single_spin_exact` grid uses fixed finite-$T$ quadrature (error $< 0.06$ in $\mu'$ at $\beta = 300$).
+For an explicit sufficient set of estimates see [the field estimates, part 3](field_bounds.md). Under the additional shape and growth hypotheses there, one can split at $y_*=|m|^{-2}$, control the density up to $y_*$ by the reverse diffusion, and control the probability of leaving the field interval after $y_*$. We have not established those hypotheses for the coupled ground-state solution.
 
----
+At the selected exponent the tail bound in Step 2b is of order $y^{-1/15}$. It bounds a term in the representation. It does not determine a correction factor to $P$ or $D(\omega)$, or a temperature at which saturation must occur.
+
+### Step 2d. What the reduced calculation checks
+
+The derivative identity provides a consistency test. Write $I(s)=\int F M_z^2\,dz$ and $K_s=\int F(M_{zz}^2-2M_z^3)\,dz$. For smooth profiles with vanishing integration-by-parts boundary terms, differentiate $I$ and substitute the two reduced equations. Transport by $z$ yields $-I$ and the diffusion and nonlinear terms give $2sK_s$, so
+$$
+\alpha_s s I'=-I+2sK_s .
+$$
+Multiplication by $s^{3/2}$ and integration, assuming convergence and $s^{5/2}I(s)\to0$ at both ends, give
+$$
+\mathcal J=\int_0^\infty s^{5/2}K_s\,ds
+=\frac{2-5\alpha_s}{4}\,\mathcal I .
+$$
+In particular $\mathcal J=0$ for $\alpha_s=2/5$ follows from the reduced equations with these boundary conditions. It supplies no independent evidence for exponent selection or a positive share.
+
+`theory_checks.py` solves the reduced equations on $10^{-4}\le s\le20$ with a logarithmic $s$ grid, first-order upwind transport for $M$, and a flux discretization for $F$. The last column is the sampled maximum location of $s^{5/2}I(s)$, the weight per $\log(-m)$. The three $b=13/5$ runs in `data/exact_theory_checks.json` give the following estimates.
+
+| $n_s$ | $n_z$ | $z_{\max}$ | $\mathcal I$ | $\mathcal J$ | $s_{\rm peak}$ |
+|---:|---:|---:|---:|---:|---:|
+| 240 | 321 | 100 | 0.012247 | −0.000722 | 0.3786 |
+| 480 | 481 | 160 | 0.011672 | −0.000418 | 0.3691 |
+| 800 | 641 | 220 | 0.011432 | −0.000292 | 0.3672 |
+
+Both the grid and the cutoff vary in these runs, and the estimates still change under refinement. These runs assume the inner equations and their boundary data. The additional sweep in the JSON evaluates the same reduced equations even at $\alpha_s\ge1/2$, where Step 2a gives no reduction of the interacting problem.
+
+## 5. Finite-temperature diagnostics
+
+### 5.1 Conventions and provenance
+
+In this section $B$ is inverse temperature (the code's `beta`). Denote the endpoint density by $P_B=P(B,0;0)$ (the code's `P0`). This finite-$B$ quantity must be distinguished from the limiting $P_0$. In a power-law regime the relationship for the overlap rate is
+$$
+\frac{dQ}{d\log y}=\frac{2yD_P(y)}{J^2}\sim\frac{2C}{J^2}y^{-p},\qquad p=b-1 .
+$$
+The test value for the log-rate fit is therefore $p=8/5=1.600$. On the positive $y$ grid, `khgps_solver.py` forms $r_i=\Delta Q_i/\Delta\log y_i$ at geometric midpoints $\bar y_i$. It estimates $p_{\rm fit}$ as minus the unweighted slope of $\log r_i$ against $\log\bar y_i$ on $4\le\bar y_i\le0.30B$ with $r_i>10^{-12}$. The amplitude comparison uses
+$$
+ C_{\rm num}=\frac{J^2}{2}\operatorname{median}_i\big[\bar y_i^{1.6}r_i\big],\qquad
+ C_{\rm pred}=\left[\frac{J^2P_m(0)P_B\,(0.01143)}{6\Lambda_B}\right]^{2/5}.
+$$
+Here $P_m(0)$ is evaluated with the run's susceptibility, $\Lambda_B$ is its finite-temperature Pastur estimate (`Lam_pastur`), and $0.01143$ is the rounded finest $\mathcal I$ from Step 2d, kept for comparison with the posted table. These are finite-$B$ substitutions into the asymptotic formula. The stored field `C_pred` in `data/all_runs_summary.json` used `Lam_quad`, a separate direct quadrature which is even nonpositive for some runs. Dividing by that stored field would give a different or undefined ratio. `review_checks.py` recomputes the displayed predictions and ratios from unrounded run summaries, then rounds the results.
+
+The fitted power is free in the regression. The proposed value $1.6$ already enters the amplitude statistic and the solver’s default initial rate $0.25(\bar y_i/0.8)^{-1.6}$. The fit window changes with $B$. Thus agreement of amplitudes would have limited force as an independent exponent test. Likewise, a smooth finite-temperature density inserted in the zero-temperature curvature formula can give a quartic edge at fixed $B$. This order of limits does not test the ground-state exponent.
+
+### 5.2 Posted runs and the two series reaching $B=1000$
+
+The archive supplies $p_{\rm fit}$ and $C_{\rm num}$ as historical inputs. We reconstruct the reported comparisons from those summaries, which omit the original node profiles. Section 5.3 provides a separate check with the underlying increments saved. All rows use $h=0.20$, $\kappa_m=0.1$ and $\kappa_M=1.0$. The final column is $R_C=C_{\rm num}/C_{\rm pred}$.
+
+| $\alpha$ | $J$ | $B$ | $P_B$ | $\Lambda_B$ | $p_{\rm fit}$ | $C_{\rm num}$ | $C_{\rm pred}$ | $R_C$ |
+|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| 0 | 0.40 | 100 | 0.4590 | 0.3239 | 1.784 | 0.0279 | 0.0470 | 0.59 |
+| 0 | 0.40 | 300 | 0.3141 | 0.4086 | 1.448 | 0.0355 | 0.0368 | 0.96 |
+| 0 | 0.40 | 1000 | 0.2139 | 0.4572 | 1.454 | 0.0415 | 0.0302 | 1.37 |
+| 0 | 0.55 | 100 | 0.1600 | 0.4128 | 1.491 | 0.0319 | 0.0361 | 0.88 |
+| 0 | 0.55 | 300 | 0.1108 | 0.4708 | 1.515 | 0.0390 | 0.0296 | 1.32 |
+| 0 | 0.55 | 1000 | 0.0786 | 0.5011 | 1.527 | 0.0423 | 0.0252 | 1.68 |
+| 1 | 0.60 | 100 | 0.1956 | 0.2482 | 1.506 | 0.0201 | 0.0437 | 0.46 |
+| 1 | 0.60 | 300 | 0.1361 | 0.3142 | 1.382 | 0.0328 | 0.0339 | 0.97 |
+| 2 | 0.70 | 100 | 0.1604 | 0.1628 | 1.581 | 0.0127 | 0.0496 | 0.26 |
+| 2 | 0.70 | 300 | 0.1120 | 0.2326 | 1.254 | 0.0257 | 0.0364 | 0.71 |
+
+**The data do not yet confirm $b=13/5$.** For $J=0.40,0.55$, respectively, the log slopes $\log[P_{1000}/P_{300}]/\log(1000/300)$ are $-0.319,-0.285$. Neither $P_B$ series has saturated. At $B=1000$ the fits $1.454,1.527$ are below $1.600$ by $0.146,0.073$. Although both fits move slightly toward $1.600$ from $B=300$, the ratios $0.96\to1.37$ and $1.32\to1.68$ move farther from one. In both series $C_{\rm num}$ increases while $C_{\rm pred}$ decreases. No extrapolation to a positive $P_0$ or $\Lambda$ follows from this range. The $\alpha=1,2$ series stop at $300$ and use different $J$, so they cannot isolate the effect of $\alpha$.
+
+The increases in $R_C$ are factors of $1.426$ and $1.275$ using unrounded numbers. A common choice of $\mathcal I$ cancels from $R_C(1000)/R_C(300)$, so changing this normalization alone cannot remove the drift. Finite support also matters. For example, at $J=0.40$, $B=300$ the substitution $-s_{\rm peak}/(6C_{\rm num} B^{2/5})$ with $s_{\rm peak}=0.3672$ gives $-0.1762$, outside the support starting at $m_m=-0.1417$. We retain this comparison but do not infer asymptotic agreement from its ratio near one.
+
+### 5.3 Additional check with saved profiles
+
+For a reproducible check of window sensitivity, `finite_checks.py` solves the finite-$B$ equations at $\alpha=0$ with the same $h,\kappa_m,\kappa_M$ as above. The four cases use 36 positive $y$ levels from $0.4$ to $B$, a stretched 401-point field grid with $|u|\le7$, and 80 iterations with early stopping disabled. The starting $(\chi,Q(0))$ is $(1.55,0.92)$ for $J=0.40$ and $(1,1.60)$ for $J=0.55$. The iteration count is held fixed across both couplings and temperatures. The historical solver schedules are not specified in full in the archive.
+
+The solver uses a finite quadrature of the local partition function, an implicit Godunov step for the backward equation and Scharfetter–Gummel fluxes for the forward equation. It updates overlap increments from marginality residuals. An uncached pass at the final iterate evaluates $Q_{\rm rhs}$, $\chi_{\rm rhs}$ and $\lambda_i=1-J^2\langle\mu_u^2\rangle_{y_i}$ at the same iterate as the saved $Q$ and $\chi$.
+
+For the diagnostic $E_Q=\max_i|Q_{{\rm rhs},i}-Q_i|$ we use all nodes. For $E_\lambda$ we take the largest $|\lambda_i|$ on interior nodes with incoming $\Delta Q_i>10^{-8}$. These residuals measure equation mismatch at a fixed discretization. They do not quantify uncertainty in the fitted exponent.
+
+The saved profiles allow refitting the default interval, moving its lower limit from 4 to 10, or holding the upper limit fixed at 90 for both temperatures. These are correlated fits to the same profile at each parameter point. Here $n$ counts the default window's midpoints and $R_C$ uses the default window and the same substitutions as §5.2. As an equation check, $p_{\rm rhs}$ uses the increments of $Q_{\rm rhs}$ on precisely the default midpoints. An exact discretized overlap fixed point would give $p_{\rm rhs}=p_{[4,0.3B]}$.
+
+| $J$ | $B$ | $n$ | $p_{[4,0.3B]}$ | $p_{[10,0.3B]}$ | $p_{[4,90]}$ | $p_{\rm rhs}$ | $P_B$ | $R_C$ | $E_Q$ | $E_\lambda$ |
+|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| 0.40 | 300 | 17 | 1.5649 | 1.6640 | 1.5649 | 1.5294 | 0.31121 | 0.975 | 5.055e-03 | 4.148e-02 |
+| 0.40 | 1000 | 20 | 1.5180 | 1.5512 | 1.4752 | 1.3521 | 0.21210 | 1.294 | 5.684e-03 | 3.832e-02 |
+
+At $J=0.40$, $B=300$, changing the lower limit gives $1.5649$ versus $1.6640$, on opposite sides of $1.600$. At $B=1000$ the same run settings give $1.5180$ on the default window and $1.4752$ with a fixed upper limit of $90$. On the default midpoints the right-hand side gives $1.3521$ instead of $1.5180$. Small absolute residuals in $Q$ can matter for a fit to its much smaller increments. The window and residual checks are reasons to avoid inferring an asymptotic exponent from these finite-$B$ estimates.
+
+### 5.4 Checks with prescribed input
+
+As a test of the spectral step alone, `pastur_exact.py` uses $p_a(a)=(5/2)a^{3/2}$ on $[0,1]$ and $J=1/4$. This gives $\Lambda=0.6875$ and $2A_d/\Lambda^{5/2}=12.758166$ analytically. The grid calculation gives $D(10^{-3})/(10^{-3})^4=12.757461$. It also tests synthetic densities $(5/2+\alpha)a^{3/2+\alpha}$ with $J$ chosen to give $\Lambda=1/2$. For $\alpha=2$, changing the relative imaginary part of the spectral parameter from $10^{-9}$ to $10^{-14}$ changes the sampled slope from $5.4630$ to $8.0020$ (limiting value 8). This illustrates sensitivity to broadening at very low densities. In these tests the curvature law is supplied in advance.
+
+## 6. What remains open
+
+* Strict positivity of $\Lambda$ for the interacting equilibrium solution, the decomposition in §2 and the localization in Step 2a require independent justification. A positive finite-$B$ Pastur estimate does not settle them.
+* The slope estimate on $m\ge0$, normalization of the double-well profile, and matching on $m<0$ remain inputs. The spectral calculation needs the limiting densities along the paths of §3.1. The observed finite-temperature decrease of $P_B$ does not distinguish eventual saturation from continued decay.
+* The power balance covers a single assumed tail on $5/2<b<3$. It leaves open the marginal case, other tails including logarithmic corrections, and the existence and uniqueness of the required zero-temperature fRSB solution. Connecting this solution and its Pastur description to the ground-state ensemble remains part of the conditional framework.
 
 ## 7. Reproduction
 
+Run from the directory containing this file. The first two commands use the Python standard library. Solver calculations also use NumPy and SciPy. The shell driver sets thread counts to one. It writes new results to `checks/` by default, or to the directory specified by `OUT_DIR`, leaving the archived inputs intact.
+
 ```bash
-# Quick smoke test (<30s, 1 CPU thread): Pastur analytic + transition-line + SL + PDE
-OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 NUMEXPR_NUM_THREADS=1 \
-  OUT_DIR=.tmp/smoke_4413 bash submission/PC-004413/run_all.sh --smoke
-
-# Full analytic theory checks (Sturm-Liouville + 3-level scaling PDE convergence)
-OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 NUMEXPR_NUM_THREADS=1 \
-  bash submission/PC-004413/run_all.sh
-
-# Example production fRSB PDE run (alpha=0, J=0.40, h=0.20, beta=100)
-OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 NUMEXPR_NUM_THREADS=1 \
-  python3 submission/PC-004413/khgps_solver.py --alpha 0.0 --J 0.40 --h 0.20 --beta 100 --n_u 361 --k_levels 32
+python3 review_checks.py
+python3 finite_checks.py
+bash run_all.sh
+bash run_all.sh --smoke
+bash run_all.sh --replay
+bash run_all.sh --profiles
 ```
 
-All code is self-contained inside `submission/PC-004413/` (`single_spin.py`, `parisi_exact.py`, `pastur_exact.py`, `khgps_solver.py`, `theory_checks.py`, `run_all.sh`) and compact archived summaries live in `submission/PC-004413/data/`.
+* `review_checks.py` reads `data/all_runs_summary.json` and the reduced-equation normalization, and prints §5.2. Its `--out` option writes the unrounded comparisons in the format of `data/review_comparison.json`.
+* `finite_checks.py` refits the increments in `data/profiles/` and checks the stored fit, amplitude statistic and final residuals.
+* `bash run_all.sh --replay` re-evaluates each saved $(Q,\chi)$ with the reference solver, including the field-density and Pastur calculations, without repeating the iterations.
+* `bash run_all.sh --profiles` regenerates the four profiles from the model serially and is the slowest command. For a single case use `bash run_all.sh --profiles --case J0.40_B300`. Adding `--jit` to this command optionally uses Numba for the same Godunov matrix assembly. Both versions use the tridiagonal LAPACK solve.
+* The default driver runs both quick comparisons, the prescribed-density test and the original reduced-equation grid sequence. The `--smoke` variant uses smaller reduced grids and adds one small coupled solve. A successful execution tests the implementation, with no implication for the open asymptotics.
+* `data/convergence_table.json` retains the original low-$B$ grid comparisons. Its older solver residuals predate the consistent final evaluation used in §5.3. We do not use them to estimate large-$B$ accuracy.

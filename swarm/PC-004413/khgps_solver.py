@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-Self-contained T -> 0 fRSB Parisi PDE solver for the interacting KHGPS model:
+Finite-inverse-temperature fRSB Parisi PDE solver for the interacting KHGPS model:
   H(x) = sum_i (x_i^4/24 + kappa_i x_i^2/2 - h x_i) + sum_{i<j} J_{ij} x_i x_j,
   P(kappa) proportional to (kappa - kappa_m)^alpha on [kappa_m, kappa_M], E[J_{ij}^2] = J^2/N.
 
@@ -8,9 +8,9 @@ Features:
   - Branch-free C^infinity single-spin evaluator (single_spin.py).
   - Synced substepped monotone Godunov (or Crank-Nicolson) HJB + Scharfetter-Gummel
     Fokker-Planck integrator (parisi_exact.py).
-  - Multiplicative lam_node-driven dq update eliminating the O(beta) fixed-point instability.
+  - Multiplicative lam_node-driven dq update, with a heuristic stopping rule.
   - Singularity-free curvature distribution P(a_tilde) via t = sqrt(1 - xi).
-  - Exact analytic-piecewise Pastur DOS solver (pastur_exact.py).
+  - Piecewise integration for the Pastur DOS (pastur_exact.py).
 """
 import argparse, json, os, time
 import numpy as np
@@ -118,7 +118,7 @@ def compute_Pa_exact(a_grid, ms, P_quad, u, J2chi, km, kM, alpha):
     return Pa
 
 
-def run_m_pass(fk, q_arr, y, J, h_ext, g, use_cn=False):
+def run_m_pass(fk, q_arr, y, J, h_ext, g, use_cn=False, godunov_step=None):
     k = len(y) - 1
     fs = [None] * (k + 1)
     mus = [None] * (k + 1)
@@ -132,7 +132,8 @@ def run_m_pass(fk, q_arr, y, J, h_ext, g, use_cn=False):
             fs[r], mus[r], mups[r] = fs[r + 1], mus[r + 1], mups[r + 1]
             chains[r] = None
         else:
-            fr, ch = step_f_chain(fs[r + 1], g, dtau, y[r + 1], use_cn=use_cn)
+            fr, ch = step_f_chain(fs[r + 1], g, dtau, y[r + 1], use_cn=use_cn,
+                                  godunov_step=godunov_step)
             fs[r] = fr
             chains[r] = ch
             mus[r], mups[r] = derivs(fr, g)
@@ -163,10 +164,11 @@ def run_m_pass(fk, q_arr, y, J, h_ext, g, use_cn=False):
 def solve_khgps(J=0.40, h=0.20, km=0.1, kM=1.0, alpha=0.0, beta=100.0,
                 k_levels=32, n_u=361, umax=6.0, n_mbase=4, max_iter=60,
                 eta=0.35, damp=0.40, y_min=0.4, init_chi=1.55, init_q0=0.92,
-                init_dq_rate=None, use_cn=False, verbose=True):
+                init_dq_rate=None, use_cn=False, verbose=True, return_profile=False,
+                early_stop=True, godunov_step=None):
     u_scale = max(1.0 / beta, 1e-6)
     g = make_grid(umax=umax, n_u=n_u, u_scale=u_scale)
-    u, h_w = g["u"], g["h"]
+    u = g["u"]
     y = np.concatenate([[0.0], np.geomspace(y_min, beta, k_levels)])
     k = len(y) - 1
     dlny = np.diff(np.log(y[1:]))
@@ -203,7 +205,8 @@ def solve_khgps(J=0.40, h=0.20, km=0.1, kM=1.0, alpha=0.0, beta=100.0,
                 fk, _, _ = single_spin_exact(u, m, beta)
                 if key is not None:
                     ss_cache[key] = fk
-            qm, chim, repm, _ = run_m_pass(fk, q, y, J, h, g, use_cn=use_cn)
+            qm, chim, repm, _ = run_m_pass(fk, q, y, J, h, g, use_cn=use_cn,
+                                           godunov_step=godunov_step)
             qn += wt * qm
             cn += wt * chim
             rep += wt * repm
@@ -239,10 +242,22 @@ def solve_khgps(J=0.40, h=0.20, km=0.1, kM=1.0, alpha=0.0, beta=100.0,
         if verbose and (it % 10 == 0 or it == max_iter - 1):
             print(f"  [a={alpha:.1f} J={J:.2f} b={beta:5.0f}] it={it:2d} ({time.time()-t0:4.1f}s) "
                   f"chi={chi:.6f} J2chi={J**2*chi:.6f} q0={q0:.6f} qk={q[-1]:.6f} eq={eq_sp:.2e} lam={max_lam_act:.4f}")
-        if it >= 20 and ((eq_sp < 4e-4 and max_lam_act < 4e-3 and abs(cn - chi) < 1e-4)
+        if early_stop and it >= 20 and ((eq_sp < 4e-4 and max_lam_act < 4e-3 and abs(cn - chi) < 1e-4)
                          or (dchi < 1.5e-4 and dq0 < 4e-4 and ddq < 3e-4)):
             break
 
+    return evaluate_profile(q0, dq, chi, y, g, n_iter=it + 1, J=J, h=h, km=km, kM=kM,
+                            alpha=alpha, beta=beta, n_mbase=n_mbase, use_cn=use_cn,
+                            return_profile=return_profile, godunov_step=godunov_step)
+
+
+def evaluate_profile(q0, dq, chi, y, g, *, n_iter, J, h, km, kM, alpha, beta,
+                     n_mbase=4, use_cn=False, return_profile=True, godunov_step=None):
+    """Compute finite-temperature observables at a supplied iterate of the equations."""
+    k = len(y) - 1
+    u, h_w = g["u"], g["h"]
+    dlny = np.diff(np.log(y[1:]))
+    ym = np.sqrt(y[1:-1] * y[2:])
     q = np.empty(k + 1)
     q[0] = q0
     q[1:] = q0 + np.cumsum(dq)
@@ -251,12 +266,24 @@ def solve_khgps(J=0.40, h=0.20, km=0.1, kM=1.0, alpha=0.0, beta=100.0,
     Pm0 = (alpha + 1.0) / (kM - km)**(alpha + 1.0) * (max(-m_m, 0.0))**alpha if m_m < 0 else 0.0
     ms, ws = make_m_quad(km, kM, alpha, J2chi, n_base=n_mbase)
     P_quad = []
-    for m, _ in zip(ms, ws):
+    # Re-evaluate the saddle and the marginality residuals at *one* iterate,
+    # without the rounded-m cache, while collecting the output field densities.
+    q_rhs = np.zeros_like(q)
+    chi_rhs = 0.0
+    rep_final = np.zeros_like(q)
+    for m, wt in zip(ms, ws):
         fk, _, _ = single_spin_exact(u, m, beta)
-        _, _, _, p = run_m_pass(fk, q, y, J, h, g, use_cn=use_cn)
+        qm, chim, repm, p = run_m_pass(fk, q, y, J, h, g, use_cn=use_cn,
+                                       godunov_step=godunov_step)
+        q_rhs += wt * qm
+        chi_rhs += wt * chim
+        rep_final += wt * repm
         P_quad.append(p / h_w)
+    lam_final = 1.0 - J**2 * rep_final
+    active = dq[:-1] > 1e-8
     fk0, _, _ = single_spin_exact(u, 0.0, beta)
-    _, _, _, p0v = run_m_pass(fk0, q, y, J, h, g, use_cn=use_cn)
+    _, _, _, p0v = run_m_pass(fk0, q, y, J, h, g, use_cn=use_cn,
+                              godunov_step=godunov_step)
     P0 = float((p0v / h_w)[np.argmin(np.abs(u))])
     a_grid = np.geomspace(1e-5, 5.0, 280)
     Pa = compute_Pa_exact(a_grid, ms, np.array(P_quad), u, J2chi, km, kM, alpha)
@@ -266,11 +293,18 @@ def solve_khgps(J=0.40, h=0.20, km=0.1, kM=1.0, alpha=0.0, beta=100.0,
     msk = (ym >= 4.0) & (ym <= 0.30 * beta) & (rate > 1e-12)
     p_fit = float(-np.polyfit(np.log(ym[msk]), np.log(rate[msk]), 1)[0]) if msk.sum() >= 3 else 0.0
     C_num = 0.5 * J**2 * float(np.median(ym[msk]**1.6 * rate[msk])) if msk.sum() >= 3 else 0.0
-    return dict(alpha=alpha, J=J, h=h, km=km, kM=kM, beta=beta, chi=chi, J2chi=J2chi, m_m=m_m,
-                q0=q0, qk=float(q[-1]), Pm0=Pm0, P0=P0, Lam_pastur=float(Lam_past),
-                Ad_eff=float(Ad_eff), Ad_theory=float(2.0 * np.sqrt(3.0) * Pm0 * P0),
-                A_pastur=float(dos[0] / om_grid[0]**4), p_fit=p_fit, C_num=C_num,
-                max_q_err=float(np.max(np.abs(qn - q))), max_lam_int=max_lam_act)
+    result = dict(alpha=alpha, J=J, h=h, km=km, kM=kM, beta=beta, chi=chi, J2chi=J2chi, m_m=m_m,
+                  q0=q0, qk=float(q[-1]), Pm0=Pm0, P0=P0, Lam_pastur=float(Lam_past),
+                  Ad_eff=float(Ad_eff), Ad_theory=float(2.0 * np.sqrt(3.0) * Pm0 * P0),
+                  A_pastur=float(dos[0] / om_grid[0]**4), p_fit=p_fit, C_num=C_num,
+                  n_iter=n_iter, max_q_err=float(np.max(np.abs(q_rhs - q))),
+                  chi_err=abs(float(chi_rhs - chi)),
+                  max_lam_int=float(np.max(np.abs(lam_final[1:-1][active]), initial=0.0)))
+    if return_profile:
+        result["profile"] = dict(y=y.tolist(), q=q.tolist(), dq=dq.tolist(),
+                                 q_rhs=q_rhs.tolist(), chi_rhs=float(chi_rhs),
+                                 lambda_node=lam_final.tolist())
+    return result
 
 
 def main():
