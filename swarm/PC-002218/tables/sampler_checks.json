@@ -1,0 +1,44 @@
+{
+  "momentum_refresh": {
+    "archived": {
+      "dof": 189.0,
+      "draws": 4096.0,
+      "mean_2K_over_T": 189.0,
+      "normalized_second_moment": 1.04978e-29,
+      "max_drift": 1.21014e-14
+    },
+    "corrected": {
+      "dof": 189.0,
+      "draws": 4096.0,
+      "mean_2K_over_T": 188.93,
+      "normalized_second_moment": 0.986833,
+      "max_drift": 1.41553e-14
+    }
+  },
+  "volume_only": {
+    "archived": {
+      "cycles": 40,
+      "printed_mismatches": 31,
+      "max_printed_difference": 0.01825
+    },
+    "corrected": {
+      "cycles": 40,
+      "printed_mismatches": 0,
+      "max_printed_difference": 0.0
+    }
+  },
+  "first_proposal": {
+    "unbiased": {
+      "rho": 1.00258,
+      "u": -7.32963
+    },
+    "archived": {
+      "rho": 1.00258,
+      "u": -7.32963
+    },
+    "corrected": {
+      "rho": 1.0,
+      "u": -7.32103
+    }
+  }
+}

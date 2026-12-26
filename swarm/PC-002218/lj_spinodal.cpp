@@ -398,6 +398,7 @@ struct System {
         }
     }
 
+    // Remove COM drift then fix K = 3 (N-1) T / 2. This is not a canonical momentum draw.
     void assign_velocities(double T, RNG &rng) {
         double sx = 0, sy = 0, sz = 0;
         for (int i = 0; i < N; ++i) {
@@ -920,7 +921,7 @@ struct System {
         res.nmax = nmax;
         res.nclusters = (int)res.cluster_sizes.size();
 
-        // Also largest cluster of q6bar > 0.30 (independent structural OP!)
+        // Also largest cluster of q6bar > 0.30 (alternative classifier on the same coordinates)
         std::vector<int> p2(N), sz2(N);
         auto find2 = [&](int a) {
             while (p2[a] != a) { p2[a] = p2[p2[a]]; a = p2[a]; }
@@ -1168,6 +1169,8 @@ struct Args {
     int quench_t = 0;
     int nmax_kvecs = 200;
     double kmin = 5.0, kmax = 9.0;
+    // US only. Set to 1 to reproduce the two historical proposal defects.
+    bool archived_us = false;
 };
 
 Args parse_args(int argc, char **argv) {
@@ -1206,6 +1209,7 @@ Args parse_args(int argc, char **argv) {
         else if (k == "--hmc_steps") a.hmc_steps = std::stoi(next());
         else if (k == "--vol_every") a.vol_every = std::stoi(next());
         else if (k == "--dv_max") a.dv_max = std::stod(next());
+        else if (k == "--archived_us") a.archived_us = (std::stoi(next()) != 0);
         else if (k == "--us_eq") a.us_eq = std::stoi(next());
         else if (k == "--us_prod") a.us_prod = std::stoi(next());
         else if (k == "--init_cfg") a.init_cfg = next();
@@ -1266,8 +1270,55 @@ inline double bias_pot(const Args &a, double val) {
     return 0.5 * a.k_bias * d * d;
 }
 
+// Draw Gaussian momenta projected onto the zero-total-momentum subspace.
+// Keep initialization, MFPT, FFS and shooting paths as in the original engine.
+void refresh_us_momenta(System &sys, const Args &a, RNG &rng) {
+    if (a.archived_us) {
+        sys.assign_velocities(a.T, rng);
+        return;
+    }
+    const double scale = std::sqrt(a.T);
+    for (int i = 0; i < sys.N; ++i) {
+        sys.vx[i] = scale * rng.normal();
+        sys.vy[i] = scale * rng.normal();
+        sys.vz[i] = scale * rng.normal();
+    }
+    sys.zero_com_vel();
+}
+
+void test_us_momenta() {
+    Args a;
+    a.T = 0.58;
+    System sys;
+    sys.allocate(64);
+    const double dof = 3.0 * (sys.N-1);
+    const int draws = 4096;
+    for (bool archived : {true, false}) {
+        a.archived_us = archived;
+        RNG rng(10347);
+        double sum = 0., sum2 = 0., max_drift = 0.;
+        for (int i=0; i<draws; ++i) {
+            refresh_us_momenta(sys,a,rng);
+            for (const auto *v : {&sys.vx,&sys.vy,&sys.vz}) {
+                max_drift = std::max(max_drift, std::fabs(std::accumulate(v->begin(),v->end(),0.)));
+            }
+            const double delta = 2.0*sys.kinetic()/a.T - dof;
+            sum += delta;
+            sum2 += delta*delta;
+        }
+        const double ratio = sum2/(2.0*dof*draws);
+        std::cout << "US_REFRESH archived=" << archived << " dof=" << dof
+                  << " draws=" << draws << " mean_2K_over_T=" << dof+sum/draws
+                  << " normalized_second_moment=" << ratio << " max_drift=" << max_drift << "\n";
+        // Second moment centred at the theoretical mean, divided by Var(chi^2_dof).
+        assert(max_drift < 1.e-10 && std::fabs(sum/draws) < 2.);
+        assert(archived ? ratio < 1.e-20 : std::fabs(ratio-1.) < 0.1);
+    }
+}
+
 // ------------------------- Mode: test -------------------------
 void mode_test(const Args &a) {
+    test_us_momenta();
     // 1. Dump Y_6m and Y_4m at a test vector for Python verification against scipy
     double vx = 0.3, vy = -0.5, vz = 0.8124038404635961;
     double vn = std::sqrt(vx*vx + vy*vy + vz*vz);
@@ -1345,7 +1396,7 @@ void mode_fcc_eos(const Args &a) {
               << " betaT_est=" << betaT_est << " Q6=" << sum_q6 / cnt << "\n";
 }
 
-// ------------------------- Mode: liq_eq (equilibrated liquid EOS, g(r), S(k), tau_alpha) -------------------------
+// ------------------------- Mode: liq_eq (liquid diagnostics before a structural stopping rule) -------------------------
 void mode_liq_eq(const Args &a) {
     System sys;
     sys.pot.init(parse_pot(a.pot), a.rc);
@@ -1603,7 +1654,7 @@ void mode_coexist(const Args &a) {
     }
 }
 
-// ------------------------- Mode: mfpt (Unbiased multi-seed nucleation + S(k,t) + Fs + all-cluster stats) -------------------------
+// ------------------------- Mode: mfpt (post-quench threshold crossings + S(k,t) + Fs + cluster stats) -------------------------
 void mode_mfpt(const Args &a) {
     // Runs a.nseeds independent trajectories quenched from T_eq -> T at fixed P.
     // Outputs per-seed summary + optional time series for seed 0 / collective S(k,t) / unbiased all-cluster histogram!
@@ -1630,20 +1681,20 @@ void mode_mfpt(const Args &a) {
     // Track Fs(k,t) from t=0 (after quench) averaged over seeds still in liquid!
     std::vector<double> fs_t_sum(T_BINS, 0.0);
     std::vector<int> fs_t_cnt(T_BINS, 0);
-    // Also track individual S(k_j, t) across 4 k-values for seed 0..nseeds-1 to test spinodal exponential growth!
+    // Also track individual S(k_j, t) across 4 k-values for seed 0..nseeds-1 for early-time diagnostics
     double k_bins[4] = {4.5, 6.0, 7.0, 8.2};
     std::vector<std::array<double, 4>> avg_Sk4(T_BINS, {0,0,0,0});
 
     // Save up to 10 configs reaching save_ts_n for committor check!
     int saved_ts_cnt = 0;
 
-    // Exact Wedekind-Reguera steady-state P+(n) and MFPT tau+(n) up to absorbing boundary n_b = a.n_thresh
+    // Occupancy and first-passage accumulators up to a.n_thresh. Stationarity is not tested.
     const int wr_nb = std::min(199, std::max(10, a.n_thresh));
     std::vector<double> wr_Pp(wr_nb + 1, 0.0), wr_tau_sum(wr_nb + 1, 0.0);
     std::vector<int> wr_tau_cnt(wr_nb + 1, 0);
     long long wr_tot_frames = 0;
 
-    // Also record Q6bar threshold & all-clusters in metastable window (excluding post-nucleation!)
+    // Record all-cluster statistics before the stopping threshold, including transient frames.
     // Use nmax < wr_nb as absorbing boundary check for WR!
 
     for (int iseed = 0; iseed < a.nseeds; ++iseed) {
@@ -1657,7 +1708,7 @@ void mode_mfpt(const Args &a) {
         // Equilibrate liquid well above Tm
         for (int s = 0; s < a.eq_steps; ++s) npt_step(sys, a, a.T_eq, rng);
         // Optional short pre-quench thermalization at T (default quench_t=0 -> instantaneous quench!)
-        // Note: instantaneous velocity rescaling to T ensures exact t=0 quench state to probe spinodal growth!
+        // Rescaling targets the kinetic temperature. Density will still relax.
         {
             double Ti = sys.T_inst();
             if (Ti > 1e-12) {
@@ -1670,7 +1721,7 @@ void mode_mfpt(const Args &a) {
         std::vector<std::array<double, 3>> kv4[4];
         for (int b = 0; b < 4; ++b) {
             int m = std::max(1, (int)std::round(k_bins[b] / dk));
-            // 3 orthogonal axes + 4 diagonals scaled to match k_bins[b] roughly
+            // 3 orthogonal axes at the initial box length (legacy column labels are approximate)
             kv4[b].push_back({m * dk, 0, 0});
             kv4[b].push_back({0, m * dk, 0});
             kv4[b].push_back({0, 0, m * dk});
@@ -1721,7 +1772,7 @@ void mode_mfpt(const Args &a) {
                     ++saved_ts_cnt;
                 }
 
-                // Exact Wedekind-Reguera accumulation (reflecting at 0, absorbing at wr_nb)
+                // Finite-time occupation accumulation (absorbing at wr_nb)
                 if (!wr_absorbed) {
                     if (op.nmax >= wr_nb) {
                         for (int k = 0; k <= wr_nb; ++k) if (first_hit[k] < 0) first_hit[k] = tnow;
@@ -1734,7 +1785,7 @@ void mode_mfpt(const Args &a) {
                     }
                 }
 
-                // Count nuclei of size >= 10 when nmax hits 40, 60, and 80
+                // Count clusters of size >= 10 when nmax first reaches 40, 60, and 80
                 if (t_n15 < 0 && op.nmax >= 15) t_n15 = tnow;
                 if (t_n25 < 0 && op.nmax >= 25) t_n25 = tnow;
                 if (t_n40 < 0 && op.nmax >= 40) {
@@ -1766,7 +1817,7 @@ void mode_mfpt(const Args &a) {
                 if (t_qb40 < 0 && op.nmax_q6bar >= 40) t_qb40 = tnow;
                 if (t_qb60 < 0 && op.nmax_q6bar >= 60) t_qb60 = tnow;
 
-                // Track liquid stats and all-cluster histogram BEFORE nucleation (nmax < wr_nb)
+                // Track frame statistics before the first crossing of wr_nb
                 if (!wr_absorbed) {
                     rho_liq_sum += sys.rho(); u_liq_sum += sys.U / sys.N; ++liq_cnt;
                     if (op.nmax < MAX_N_HIST) hist_max[op.nmax] += 1.0;
@@ -1791,7 +1842,7 @@ void mode_mfpt(const Args &a) {
                     prev_fs_val = fs; prev_fs_t = tnow;
                 }
 
-                // Early-time ensemble curves (for collective spinodal growth detection!)
+                // Early-time ensemble curves
                 if (idx < T_BINS) {
                     avg_fs[idx] += (double)op.nsolid / sys.N;
                     avg_Q6[idx] += op.Q6;
@@ -1854,14 +1905,14 @@ void mode_mfpt(const Args &a) {
                << avg_Sk4[i][2] / c << "," << avg_Sk4[i][3] / c << ","
                << (fs_t_cnt[i] ? fs_t_sum[i] / fs_t_cnt[i] : -1) << "," << fs_t_cnt[i] << "\n";
         }
-        // Unbiased pre-crystallization histograms (all-cluster distribution + nmax + Q6 + q6bar)
+        // Post-quench histograms before wr_nb (all-cluster distribution + nmax + Q6 + q6bar)
         std::ofstream fh(a.out_file + ".hist.csv");
         fh << "n,all_count,max_count,tot_samples,N\n";
         for (int n = 0; n < MAX_N_HIST; ++n) {
             if (hist_all[n] > 0 || hist_max[n] > 0)
                 fh << n << "," << hist_all[n] << "," << hist_max[n] << "," << tot_pre_samples << "," << a.N << "\n";
         }
-        // Wedekind-Reguera steady-state P+(n) and MFPT tau+(n)
+        // Pre-threshold occupation plus passage times conditional on eventual absorption
         std::ofstream fw(a.out_file + ".wr.csv");
         fw << "n,P_plus,tau_plus,hit_cnt,tot_seeds\n";
         for (int n = 0; n <= wr_nb; ++n) {
@@ -1881,14 +1932,17 @@ void mode_mfpt(const Args &a) {
               << " pre_samples=" << tot_pre_samples << " out=" << a.out_file << "\n";
 }
 
-// ------------------------- Mode: us (Exact Hybrid MC-MD Umbrella Sampling in NPT!) -------------------------
-// Exact detailed balance:
-//   - NVE Velocity-Verlet segment of hmc_steps with freshly drawn MB momenta;
+// ------------------------- Mode: us (hybrid MC umbrella sampler) -------------------------
+// --archived_us 1 is only for diagnosing the original fixed-K refresh
+// and the use of the previous energy for a volume proposal in the u-bias.
+//   - NVE Velocity-Verlet segment of hmc_steps with refreshed momenta,
 //     accepted with min(1, exp(-beta * (dH + dVb))) (if rejected, restore positions & box!).
 //   - Isotropic MC volume move d(ln V) in [-dv_max, dv_max];
 //     accepted with min(1, exp(-beta * (dU + P*dV - (N+1)*T*dlnV + dVb)))!
 //     (Note: (N+1)*T*dlnV is exact for dV measure; for d(ln V) measure: V^N * V = V^{N+1} -> yes, exact!)
 void mode_us(const Args &a) {
+    if (a.archived_us)
+        std::cerr << "Warning: archived US settings are for regression checks only.\n";
     RNG rng(a.seed);
     System sys;
     sys.pot.init(parse_pot(a.pot), a.rc);
@@ -1904,6 +1958,12 @@ void mode_us(const Args &a) {
     // Pre-thermalize at target T without bias if no init_cfg
     if (a.init_cfg.empty()) {
         for (int s = 0; s < a.quench_t; ++s) npt_step(sys, a, a.T, rng);
+        // A final cell rescaling changes positions after the force calculation.
+        // Initialize HMC with forces and energy at the actual starting volume.
+        if (a.quench_t > 0 && !a.archived_us) {
+            sys.nlist_valid = false;
+            sys.compute_forces();
+        }
     }
     double beta = 1.0 / a.T;
     auto op_cur = sys.compute_ops(a.r_nn, a.c_th, a.n_b, false, false);
@@ -1928,7 +1988,7 @@ void mode_us(const Args &a) {
         bx = sys.x; by = sys.y; bz = sys.z;
         bfx = sys.fx; bfy = sys.fy; bfz = sys.fz;
         bU = sys.U; bW = sys.W;
-        sys.assign_velocities(a.T, rng);
+        refresh_us_momenta(sys, a, rng);
         double H0 = sys.U + sys.kinetic();
         for (int s = 0; s < a.hmc_steps; ++s) sys.step_vv(a.dt);
         double H1 = sys.U + sys.kinetic();
@@ -1960,7 +2020,10 @@ void mode_us(const Args &a) {
             double U1 = sys.compute_energy_direct();
             sys.nlist_valid = false;
             auto op_v = sys.compute_ops(a.r_nn, a.c_th, a.n_b, false, false);
-            double cv_v = get_bias_cv(a.bias_op, op_v, sys);
+            // compute_energy_direct() returns U1 without updating sys.U.
+            // Bias a proposed volume using its own energy, before acceptance.
+            double cv_v = (a.bias_op == "u" && !a.archived_us)
+                          ? U1 / sys.N : get_bias_cv(a.bias_op, op_v, sys);
             double vb_v = bias_pot(a, cv_v);
             // d(ln V) proposal is symmetric, target density p(ln V) ~ V^{N+1} exp(-beta(U + PV + Vb))
             double arg = -beta * ((U1 - U0) + a.P * (V1 - V0) + (vb_v - vb_cur)) + (sys.N + 1) * dlnV;
@@ -1970,6 +2033,10 @@ void mode_us(const Args &a) {
                 sys.U = U1;
                 sys.compute_forces();
                 op_cur = op_v; cv_cur = cv_v; vb_cur = vb_v;
+                if (a.bias_op == "u" && !a.archived_us) {
+                    cv_cur = sys.U / sys.N;
+                    vb_cur = bias_pot(a, cv_cur);
+                }
             } else {
                 sys.Lx = sys.Ly = sys.Lz = L0;
                 sys.x = bx; sys.y = by; sys.z = bz;
@@ -2153,6 +2220,7 @@ void mode_ffs(const Args &a) {
               << " phi0=" << phi0 << " J=" << J << " tau_JV=" << tau_pred << "\n";
 }
 
+#ifndef LJ_SPINODAL_LIBRARY
 int main(int argc, char **argv) {
     Args a = parse_args(argc, argv);
     if (a.mode == "test") mode_test(a);
@@ -2166,3 +2234,4 @@ int main(int argc, char **argv) {
     else { std::cerr << "Unknown mode: " << a.mode << "\n"; return 1; }
     return 0;
 }
+#endif

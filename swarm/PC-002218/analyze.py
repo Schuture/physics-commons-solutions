@@ -1,45 +1,45 @@
 #!/usr/bin/env python3
-"""
-analyze.py — Exact statistical & free-energy analysis for PC-002218 (3D LJ spinodal crystal nucleation).
+"""Legacy analysis utilities for PC-002218.
 
-Includes:
-  1. Numerically stable WHAM (Kumar et al. 1992) + block-bootstrap uncertainties
-  2. WHAM/MBAR reweighting to intensive all-cluster FES Delta G_all(n) = -kBT ln(<N(n)>/N),
-     global Q6, Lechner-Dellago mean q6bar, n_q6bar, nmax_q6bar, and potential energy u = U/N
-  3. 2D free-energy surfaces G(nmax, Q6), G(nmax, mean_q6bar), G(nmax, u)
-  4. MFPT survival-curve / waiting-time statistics (CV, shifted CV, Weibull k, erf fit, 1/N scaling)
-  5. Wedekind-Reguera (2008) MFPT+P+(n) barrier inversion (with unit test on 1D double well)
-  6. Early-time collective S(k,t) growth rate fit
+Use reanalysis.py for the reported tables. The functions here can process raw
+umbrella windows if supplied, summarize hits or test a one-coordinate inversion.
+WHAM estimates are projections. No automatic peak or critical size is assigned.
 """
 import argparse
 import glob
 import math
 import os
-import sys
 import numpy as np
 import pandas as pd
-from scipy.optimize import curve_fit
-from scipy.special import erf, logsumexp
+from scipy.special import logsumexp
 
 
 def wham_1d(samples_list, k_list, x0_list, T, bins, tol=1e-8, max_iter=50000):
     """
-    Solve exact WHAM equations in 1D for harmonic biases V_j(x) = 0.5 * k_j * (x - x0_j)^2.
+    Solve binned WHAM equations in 1D for harmonic biases V_j(x) = 0.5 * k_j * (x - x0_j)^2.
     Returns bin_centers, F (in k_B T, shifted so min=0), f_j (window free energies in k_B T),
-    and per-sample exact weights w_samples (normalized to sum to 1).
+    and per-sample weights w_samples (normalized to sum to 1).
     """
-    beta = 1.0 / T
     W = len(samples_list)
     N_j = np.array([len(s) for s in samples_list], dtype=float)
+    if not W or np.any(N_j == 0) or not (len(k_list) == len(x0_list) == W):
+        raise ValueError("Supply one centre and one spring constant per nonempty window.")
+    if not np.isfinite(T) or T <= 0:
+        raise ValueError("The sampling temperature must be finite and positive.")
+    beta = 1.0 / T
     all_x = np.concatenate(samples_list)
     edges = np.asarray(bins, dtype=float)
     centers = 0.5 * (edges[:-1] + edges[1:])
     nb = len(centers)
     widths = np.diff(edges)
+    if not nb or not np.all(np.isfinite(edges)) or np.any(widths <= 0):
+        raise ValueError("Expected increasing, finite bin edges.")
 
     # Bin counts across all windows
     bin_idx = np.clip(np.digitize(all_x, edges) - 1, 0, nb - 1)
     in_range = (all_x >= edges[0]) & (all_x <= edges[-1])
+    if not in_range.all():
+        raise ValueError("Every sample must be finite and covered by the histogram.")
     counts = np.bincount(bin_idx[in_range], minlength=nb).astype(float)
 
     # Bias matrix u_mat[j, b] = beta * V_j(centers[b])  (shape W x nb)
@@ -47,7 +47,7 @@ def wham_1d(samples_list, k_list, x0_list, T, bins, tol=1e-8, max_iter=50000):
     x0_arr = np.asarray(x0_list, dtype=float)
     u_mat = 0.5 * beta * k_arr[:, None] * (centers[None, :] - x0_arr[:, None]) ** 2
 
-    # Exact sample-level bias matrix for MBAR-like WHAM? Use bin-centered WHAM first (exact for discrete n!)
+    # Solve using the bias at each bin centre.
     log_N = np.log(np.maximum(N_j, 1e-300))
     f = np.zeros(W)
     active = counts > 0
@@ -64,6 +64,8 @@ def wham_1d(samples_list, k_list, x0_list, T, bins, tol=1e-8, max_iter=50000):
             f = f_new
             break
         f = f_new
+    else:
+        raise RuntimeError(f"WHAM did not converge in {max_iter} iterations.")
 
     log_denom = logsumexp(log_N[:, None] + f[:, None] - u_mat, axis=0)
     log_P = np.where(active, log_c - log_denom - np.log(widths), -np.inf)
@@ -72,13 +74,36 @@ def wham_1d(samples_list, k_list, x0_list, T, bins, tol=1e-8, max_iter=50000):
     if np.any(finite):
         F[finite] -= np.min(F[finite])
 
-    # Per-sample exact WHAM weights (using exact sample x, NOT bin center!)
+    # Evaluate weights at the observed sample values with the fitted window offsets.
     u_samp = 0.5 * beta * k_arr[:, None] * (all_x[None, :] - x0_arr[:, None]) ** 2
     log_denom_samp = logsumexp(log_N[:, None] + f[:, None] - u_samp, axis=0)
     log_w = -log_denom_samp
     log_w -= logsumexp(log_w)
     w_samp = np.exp(log_w)
     return centers, F, f, w_samp, all_x
+
+
+def test_wham():
+    """Exact discrete two-window test with one intentionally empty internal bin."""
+    # Unbiased weights are 4, 2, 0, 1 at x=0,1,2,3. At T=1, multiplying by
+    # 2^(-(x-x0)^2) then by 512 gives the integer counts below for each x0.
+    samples = [np.repeat(np.arange(4), counts)
+               for counts in ([2048, 512, 0, 1], [4, 64, 0, 512])]
+    args = (samples, [2*np.log(2)]*2, [0, 3], 1., np.arange(-.5, 4.5))
+    x, f, _, w, obs = wham_1d(*args, tol=1.e-12)
+    assert np.array_equal(x, np.arange(4)) and np.isposinf(f[2])
+    expected = np.log([1., 2., 4.])
+    err = np.max(np.abs(f[[0, 1, 3]] - expected))
+    assert err < 1.e-9
+    np.testing.assert_allclose(np.bincount(obs, weights=w), np.array([4, 2, 0, 1])/7,
+                               rtol=1.e-9, atol=1.e-12)
+    try:
+        wham_1d(*args, max_iter=1)
+    except RuntimeError:
+        pass
+    else:
+        raise AssertionError("Failed to flag a deliberately unconverged WHAM solve.")
+    print(f"[WHAM UNIT TEST] empty bin retained, max finite error = {err:.4e}")
 
 
 def load_us_windows(pattern):
@@ -95,7 +120,7 @@ def load_us_windows(pattern):
             continue
         x0 = float(m.group(1))
         k = float(m.group(2))
-        df = pd.read_csv(fn)
+        df = pd.read_csv(fn, dtype={"csizes": str})
         if len(df) == 0:
             continue
         dfs.append(df)
@@ -146,14 +171,19 @@ def analyze_us(pattern, T, N, out_prefix, n_boot=40, discrete=True):
                 bs.append(s)
         _, Fb, _, _, _ = wham_1d(bs, k_list, x0_list, T, bins, tol=1e-6, max_iter=10000)
         F_boots.append(Fb)
-    F_boots = np.array(F_boots)
-    F_err = np.nanstd(F_boots, axis=0)
+    # A bootstrap with an empty bin has undefined log density there. Preserve
+    # the archived convention of withholding errors for such bins.
+    F_err = np.full_like(F, np.nan)
+    if n_boot > 1:
+        F_boots = np.array(F_boots)
+        complete = np.all(np.isfinite(F_boots), axis=0)
+        F_err[complete] = np.std(F_boots[:, complete], axis=0)
 
     # Save main biased-CV FES
     df_out = pd.DataFrame({"cv": centers, "F_kBT": F, "F_err": F_err})
     df_out.to_csv(f"{out_prefix}_fes_cv.csv", index=False)
 
-    # Reweight all other OPs & intensive all-clusters distribution!
+    # Reweight the tWF cluster counts (sizes >=2 in csizes) for each bias.
     df_all = pd.concat(dfs, ignore_index=True)
     # 1. All-clusters intensive free energy: Delta G_all(n) = -ln( <N(n)> / N )
     max_c = 250
@@ -167,7 +197,7 @@ def analyze_us(pattern, T, N, out_prefix, n_boot=40, discrete=True):
             c = int(tok)
             if 0 <= c < max_c:
                 c_avg[c] += w_i
-    # Note: c_avg[n] = <N(n)> (exact average count of clusters of size n in the box of N particles!)
+    # Estimated mean count of n-clusters per box.
     ns = np.arange(max_c)
     ok_c = c_avg > 0
     dg_all = np.full(max_c, np.nan)
@@ -175,7 +205,7 @@ def analyze_us(pattern, T, N, out_prefix, n_boot=40, discrete=True):
     # Also nmax probability distribution P(nmax)
     nmax_arr = df_all["nmax"].to_numpy(dtype=float)
     nmax_bins = np.arange(-0.5, min(max_c, int(nmax_arr.max()) + 2) + 0.5, 1.0)
-    nc, F_nmax, p_nmax = reweighted_fes(nmax_arr, w, nmax_bins)
+    nc, F_nmax, _ = reweighted_fes(nmax_arr, w, nmax_bins)
 
     # Combine cluster-size comparison
     cl_df = pd.DataFrame({
@@ -192,54 +222,25 @@ def analyze_us(pattern, T, N, out_prefix, n_boot=40, discrete=True):
         cc, Fc, hc = reweighted_fes(vals, w, edges)
         pd.DataFrame({col: cc, "F_kBT": Fc, "prob": hc}).to_csv(f"{out_prefix}_fes_{col}.csv", index=False)
 
-    # 3. Extract barrier summary for main CV, nmax, and dG_all!
-    def barrier_summary(x, y, name):
-        ok = np.isfinite(y)
-        x, y = x[ok], y[ok]
-        if len(x) < 5:
-            return None
-        # Find local minimum in left half (or before first peak) and maximum after it
-        i_min = int(np.argmin(y[: max(3, len(y) // 2)]))
-        if i_min + 1 >= len(y):
-            return {"op": name, "barrier": 0.0, "x_min": float(x[i_min]), "x_max": float(x[i_min])}
-        i_max = i_min + int(np.argmax(y[i_min:]))
-        # Check if y actually decreases after i_max (genuine barrier peak vs monotonic climb)
-        dG = float(y[i_max] - y[i_min])
-        y_after = float(y[-1]) if i_max < len(y) - 1 else float(y[i_max])
-        return {
-            "op": name, "barrier": dG, "drop_after": float(y[i_max] - y_after),
-            "x_min": float(x[i_min]), "x_max": float(x[i_max]),
-            "y_min": float(y[i_min]), "y_max": float(y[i_max]),
-        }
-
-    # Check if bias CV is monotonic or peaked
-    print("  Summary (WHAM):")
-    for nm, xx, yy in [
-        ("bias_cv", centers, F),
-        ("nmax", nc, F_nmax),
+    # A finite range or a numerical extremum is not evidence for a saddle.
+    print("  Sampled support only (internal gaps counted between outer finite bins):")
+    for name, xx, yy in [
+        ("bias_cv", centers, F), ("nmax", nc, F_nmax),
         ("all_clusters", ns[2:], dg_all[2:]),
     ]:
-        s = barrier_summary(xx, yy, nm)
-        if s:
-            print(f"    {nm:14s}: min@{s['x_min']:6.2f} ({s['y_min']:6.2f}), max@{s['x_max']:6.2f} ({s['y_max']:6.2f}), dG={s['barrier']:6.2f} kBT, drop_after={s['drop_after']:6.2f}")
-
-    # Morphology averages near peak of F(nmax)
-    s_nm = barrier_summary(nc, F_nmax, "nmax")
-    if s_nm and s_nm["x_max"] > 5:
-        mask = (np.abs(df_all["nmax"] - s_nm["x_max"]) <= 4) & (df_all["rg"] > 0)
-        if mask.sum() > 0:
-            sub = df_all[mask]
-            ww = w[mask.to_numpy()]
-            ww = ww / np.sum(ww)
-            print(f"    Morphology @ n*={s_nm['x_max']:.0f} (n={mask.sum()}): "
-                  f"Rg={np.sum(ww*sub['rg']):.2f}, aniso={np.sum(ww*sub['aniso']):.2f}, "
-                  f"fcc={np.sum(ww*sub['f_fcc']):.2f}, hcp={np.sum(ww*sub['f_hcp']):.2f}, bcc={np.sum(ww*sub['f_bcc']):.2f}")
+        ids = np.flatnonzero(np.isfinite(yy))
+        if not len(ids):
+            print(f"    {name}: no finite bins")
+            continue
+        i, j = ids[0], ids[-1]
+        print(f"    {name}: {len(ids)} finite bins in [{xx[i]:g}, {xx[j]:g}], "
+              f"{j-i+1-len(ids)} internal gaps")
 
 
 def analyze_mfpt(csv_files):
     for fn in csv_files:
         df = pd.read_csv(fn)
-        print(f"\n=== MFPT: {fn} (nseeds={len(df)}) ===")
+        print(f"\n=== First passages among hits: {fn} (nseeds={len(df)}) ===")
         for col in ["t_n15", "t_n25", "t_n40", "t_n60", "t_n80", "t_n120", "t_q6_10", "t_q6b25", "t_q6b30", "t_fs05", "t_fs15", "t_qb40", "t_qb60"]:
             if col not in df.columns:
                 continue
@@ -262,17 +263,18 @@ def analyze_mfpt(csv_files):
         ta = df["tau_alpha_pre"].to_numpy()
         ok_r = df["rho_liq"] > 0
         print(f"  rho_liq={df['rho_liq'][ok_r].mean():.4f}, u_liq={df['u_liq'][ok_r].mean():.4f}, "
-              f"n_nuc@40={n40[n40>=0].mean() if (n40>=0).any() else -1:.2f}, "
-              f"n_nuc@60={n60[n60>=0].mean() if (n60>=0).any() else -1:.2f}, "
-              f"n_nuc@80={n80[n80>=0].mean() if (n80>=0).any() else -1:.2f}, "
+              f"clusters_ge10@40={n40[n40>=0].mean() if (n40>=0).any() else -1:.2f}, "
+              f"clusters_ge10@60={n60[n60>=0].mean() if (n60>=0).any() else -1:.2f}, "
+              f"clusters_ge10@80={n80[n80>=0].mean() if (n80>=0).any() else -1:.2f}, "
               f"tau_alpha_hit={(ta>0).sum()}/{len(ta)}" + (f" (mean={ta[ta>0].mean():.3f})" if (ta>0).sum()>0 else ""))
 
 
 def wedekind_reguera_inversion(q, P_plus, tau_plus):
     """
-    Exact Wedekind & Reguera (2008, JCP 128, 224103) / Richard & Speck (2018, Eqs. 7-8)
+    Discretized Wedekind & Reguera (2008, JCP 128, 224103) / Richard & Speck (2018, Eqs. 7-8)
     reconstruction of beta*F(q) from forward steady-state probability P+(q) and MFPT tau+(q).
-    Note: assumes q is uniformly spaced!
+    Assumes uniform spacing and a stationary one-dimensional diffusion model.
+    The archived post-quench counts need not satisfy these conditions.
     """
     q = np.asarray(q, dtype=float)
     P_plus = np.asarray(P_plus, dtype=float)
@@ -327,7 +329,7 @@ def test_wr():
 
 if __name__ == "__main__":
     ap = argparse.ArgumentParser()
-    ap.add_argument("cmd", choices=["test_wr", "wham", "mfpt"])
+    ap.add_argument("cmd", choices=["test_wr", "test_wham", "wham", "mfpt"])
     ap.add_argument("--pattern", default="")
     ap.add_argument("--T", type=float, default=0.65)
     ap.add_argument("--N", type=int, default=1000)
@@ -338,6 +340,8 @@ if __name__ == "__main__":
     args = ap.parse_args()
     if args.cmd == "test_wr":
         test_wr()
+    elif args.cmd == "test_wham":
+        test_wham()
     elif args.cmd == "wham":
         analyze_us(args.pattern, args.T, args.N, args.out, n_boot=args.nboot, discrete=not args.cont)
     elif args.cmd == "mfpt":
