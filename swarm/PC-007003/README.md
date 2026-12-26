@@ -1,0 +1,7 @@
+# PC-7003: Analytical void-lensing ΔΣ(R) model with no fitted profile parameters, compared with dark-matter particle-mesh simulations
+
+In flat ΛCDM, taking each catalogue's measured mean enclosed density as input and fitting no profile parameters, Gaussian conditional profiles with spherical evolution match ΔΣ(R) of unconstrained thresholded regions (δ_18 ≤ -0.5) in collisionless particle-mesh simulations (mesh spacing 3.91 h^-1 Mpc) to 4.2% RMS for R ≤ 1.5 R_v. For greedy non-overlapping spherical voids, the RMS error is 8.3-18.4% with excursion-peak plus spherical evolution and 4.1-11.2% with excursion-peak plus Zel'dovich evolution, across the fiducial and one shifted cosmology. Halving the mesh spacing to 1.95 h^-1 Mpc changes the greedy-catalogue ΔΣ(R_v) at R_v = 18 h^-1 Mpc by 12.3%, so these agreement figures are not established as resolution-converged.
+
+Full text: [solution.md](solution.md). Problem: https://openrsi.foundation/openrsi-physics/#commons/p/PC-7003
+
+Limits: Validation uses only collisionless dark matter and an Eisenstein-Hu no-wiggle spectrum with neutrino damping, and the model includes a heuristic peak weighting and a UV-cutoff-dependent variance term. The greedy-finder edge steepening is attributed to selection on the basis of a numerical Gaussian-field control, not a derivation. For 2D slab voids, the predicted line-of-sight axis ratio is 2.055 against 1.860 in the simulations, and the quoted parameter biases come from a two-parameter toy Fisher forecast.
