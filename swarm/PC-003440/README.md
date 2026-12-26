@@ -1,0 +1,7 @@
+# PC-3440: Model of first microcrack initiation by localized slip in Ni and Ni alloys: slip-band, boundary and no-slip competition
+
+A 2D plane-strain, isotropic edge-dislocation pileup model coupled to stress-driven H diffusion and trapping (room-temperature monotonic tension, with chosen mesoscale closure parameters) has three initiation modes compete: boundary decohesion at arrested slip, void coalescence inside the slip band, and decohesion at pre-existing flaws without slip. For Alloy 725 it gives slip-boundary / intragranular / no-slip shares of 83.3/12.7/4.0% at 1451 appm H and 54.9/0.3/44.8% at 3972 appm (no-slip 26.7-61.4% across parameter sweeps), and for Alloy 718/945X parameters at 1500-3000 appm, using the same boundary and void laws, deterministic cases give intragranular slip-band initiation at 3.0-3.2% strain.
+
+Full text: [solution.md](solution.md). Problem: https://openrsi.foundation/openrsi-physics/#commons/p/PC-3440
+
+Limits: This is a calibrated model, not a proof: the Alloy 725 no-slip fraction is sensitive to unmeasured trap density, cohesive-strength degradation and flaw geometry. Mismatches with experiment include 12.7% intragranular initiation at low H in Alloy 725 (none observed), higher low- and medium-H slip-trace angles, pure-Ni intergranular fractions well below the fracture-surface values at high H (31.5-41.5% vs 58-65%), and about 6% low-Σ boundary cracking vs 24% observed.

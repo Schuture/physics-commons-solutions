@@ -1,0 +1,120 @@
+{
+  "provenance_note": "All numbers strictly extracted from opened and verified full-text papers/PDFs.",
+  "alloy725_PMC466962": {
+    "citation": "M. Liu, L. Jiang, M. J. Demkowicz, Science Advances 10(29), eado2118 (2024), PMCID: PMC466962, DOI: 10.1126/sciadv.ado2118",
+    "grain_size_source": "J. P. Hanson et al., Nature Communications 9, 3386 (2018), PMCID: PMC6107512 (same forged Special Metals Alloy 725 bar): ASTM 3-4, 90-125 um",
+    "D_app_m2_per_s": 1.611111e-15,
+    "D_app_um2_per_h": 5.8,
+    "strain_rate_per_s": 4.0e-5,
+    "test_duration_h": 4.0,
+    "cleavage_depth_um": 65.0,
+    "critical_slip_discontinuity_um": 0.5,
+    "peak_slip_distance_from_arrest_um": [10.0, 20.0],
+    "thin_twin_lamella_thickness_um": [3.0, 4.0],
+    "frac_slip_cracks_at_thin_twin_lamella": ">0.60",
+    "frac_slip_cracks_along_CTB": 0.75,
+    "frac_cracks_unobstructed_slip": 0.0,
+    "cuboidal_carbide_edge_um": 10.0,
+    "fib_marker_size_um": 7.0,
+    "micropillar_cutoff_Lu_Wang_um": 5.0,
+    "samples": [
+      {
+        "label": "H-free",
+        "thickness_mm": 0.205,
+        "H_areal_1e18_cm2": "<0.04",
+        "c_peak_as_charged_appm": 0.0,
+        "c_peak_post_test_appm": 0.0,
+        "outgassing_pct": null,
+        "n_GB": null,
+        "n_GB5": null,
+        "n_s": null,
+        "n_sCTB": null,
+        "slip_gb_fraction": null,
+        "P_value_null_slip": null,
+        "frac_angle_gt60": null,
+        "observed_initiation": "Zero surface cracks; 100% ductile dimples"
+      },
+      {
+        "label": "Low",
+        "thickness_mm": 0.245,
+        "H_areal_1e18_cm2": "0.85 +/- 0.11",
+        "c_peak_as_charged_appm": 1870.0,
+        "c_peak_post_test_appm": 1033.0,
+        "outgassing_pct": 44.4,
+        "n_GB": 123,
+        "n_GB5": 100,
+        "n_s": 25,
+        "n_sCTB": 18,
+        "slip_gb_fraction": 0.25,
+        "P_value_null_slip": 0.001,
+        "frac_angle_gt60": 0.20,
+        "observed_initiation": "100% arrested-slip GB initiation; 0% no-slip"
+      },
+      {
+        "label": "Medium",
+        "thickness_mm": 0.280,
+        "H_areal_1e18_cm2": "1.75 +/- 0.28",
+        "c_peak_as_charged_appm": 3627.0,
+        "c_peak_post_test_appm": 2022.0,
+        "outgassing_pct": 43.7,
+        "n_GB": 169,
+        "n_GB5": 102,
+        "n_s": 40,
+        "n_sCTB": 29,
+        "slip_gb_fraction": 0.392,
+        "P_value_null_slip": 0.0006,
+        "frac_angle_gt60": 0.20,
+        "observed_initiation": "Dominantly arrested-slip GB initiation; emergence of no-slip cracks (incl. 1 grain-interior near FIB)"
+      },
+      {
+        "label": "High",
+        "thickness_mm": 0.315,
+        "H_areal_1e18_cm2": "2.08 +/- 0.05",
+        "c_peak_as_charged_appm": 5120.0,
+        "c_peak_post_test_appm": 2823.0,
+        "outgassing_pct": 44.6,
+        "n_GB": 111,
+        "n_GB5": 76,
+        "n_s": 21,
+        "n_sCTB": 14,
+        "slip_gb_fraction": 0.276,
+        "P_value_null_slip": 0.15,
+        "frac_angle_gt60": 0.55,
+        "observed_initiation": "Majority no-slip initiation at GBs/inclusions/triple junctions/flaws; slip null hypothesis not falsified"
+      }
+    ]
+  },
+  "pure_ni_arXiv_2512_02979": {
+    "citation": "S. Quan et al., arXiv:2512.02979 (Dec 2025), 99.9 wt% pure Ni",
+    "grain_size_um": "101 +/- 7",
+    "strain_rate_per_s": 2.0e-4,
+    "n_secondary_cracks": 349,
+    "n_primary_cracks": 159,
+    "baseline_gb_fractions": {"Sigma3": 0.46, "Sigma_low_3_to_29": 0.03, "General": 0.51},
+    "overall_secondary_crack_fractions": {"Sigma3": 0.08, "Sigma_low_3_to_29": 0.24, "General": 0.68},
+    "dft_E_seg_eV_Fig12b": {"Sigma3": -0.02, "Sigma5": -0.25, "Sigma9": -0.23, "Sigma17": -0.19, "Sigma19": -0.22, "Sigma27": -0.20, "Sigma33": -0.20, "Sigma41": -0.25},
+    "samples": [
+      {"label": "Uncharged", "H_wppm": 0.58, "RA_ratio": 1.00, "A_IG": 0.00, "eps_f_Fig4": 0.67},
+      {"label": "NaCl -15 mA/cm2", "H_wppm": 3.45, "RA_ratio": 0.58, "A_IG": 0.25, "eps_f_Fig4": 0.45},
+      {"label": "NaCl -4 mA/cm2", "H_wppm": 3.91, "RA_ratio": 0.84, "A_IG": 0.12, "eps_f_Fig4": 0.55},
+      {"label": "NaOH -4 mA/cm2", "H_wppm": 8.18, "RA_ratio": 0.44, "A_IG": 0.58, "eps_f_Fig4": 0.40},
+      {"label": "NaOH -15 mA/cm2", "H_wppm": 14.47, "RA_ratio": 0.42, "A_IG": 0.65, "eps_f_Fig4": 0.31}
+    ]
+  },
+  "alloy945X_718_PMC7524752": {
+    "citation": "Z. Zhang et al., Nature Communications 11, 4890 (2020), PMCID: PMC7524752",
+    "yield_strength_MPa": "1178 +/- 11",
+    "elongation_uncharged_pct": "18-23.4",
+    "elongation_H_charged_pct": 2.0,
+    "TB_energy_matrix_mJ_m2": 10.6,
+    "TB_energy_V_shaped_gamma_pp_mJ_m2": 0.6,
+    "gamma_pp_denuded_slip_band_offset_nm": 40.0
+  },
+  "bcdi_316SS_arXiv_2501_12364": {
+    "citation": "D. Yang et al., Adv. Mater. (2025), arXiv:2501.12364",
+    "grain_depth_um": 1.9,
+    "max_elastic_strain_shielding_pct_at_30nm": 35.0,
+    "dislocation_binding_kJ_mol": 27.0,
+    "gb_binding_kJ_mol": 17.0
+  }
+}
