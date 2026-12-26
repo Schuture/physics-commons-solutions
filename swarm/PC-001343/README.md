@@ -1,0 +1,7 @@
+# PC-1343: Hard-sphere nucleation: estimated ceilings on Bragg domain-overcounting bias and the gap left over at nominal volume fraction
+
+At η=0.520, within a JMAK plus Stokes-settling model (σ=500 nm, coherent domain size 20σ, cell height 10 mm, scattering volume 1 mm³, solid-fluid packing excess 0.043, viscosity ratio ξ=1-3, published simulation rates, no state-point shift), the overcounting bias is at most 3.76-4.96 decades for nearly density-matched experiments (Péclet number 0.01; observed gap 9.00) and 2.28-3.49 decades for strongly sedimenting ones (0.3; gap 10.47), and at most 6.00 decades from scattering-volume geometry alone. Seeded event-driven MD (clusters up to 12,378 particles) with synthetic Bragg analysis also indicates lower secondary-domain formation rates at η=0.515-0.520 than at 0.530-0.535.
+
+Full text: [solution.md](solution.md). Problem: https://openrsi.foundation/openrsi-physics/#commons/p/PC-1343
+
+Limits: The ceilings depend on the model and chosen parameters (for example, 10σ domains give a higher bound than 20σ), and the simulations have no hydrodynamics, reach only about 14σ in cluster radius and use few trajectories at low η. The text's statement that all four domain metrics fall at low supersaturation is not uniformly borne out by its tables: the matched-size table gives no (220) rate, and one end-of-run (220) rate at η=0.535 is below the η=0.520 values.
