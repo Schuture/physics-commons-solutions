@@ -1,0 +1,455 @@
+{
+  "source": "Princeton/Fornax 3D CCSN neutrino emission archive (Burrows group)",
+  "primary_url": "https://www.astro.princeton.edu/~burrows/nu-emissions.3d/",
+  "references": [
+    "Vartanyan, Burrows & Radice (2019), MNRAS 489, 2227 (arXiv:1906.08787)",
+    "Burrows et al. (2020), MNRAS 491, 2715 (arXiv:1909.04152)"
+  ],
+  "models_spectral_sh": [
+    "9",
+    "10",
+    "12",
+    "13",
+    "14",
+    "15",
+    "19",
+    "25",
+    "60"
+  ],
+  "models_luminosity_sh": [
+    "9",
+    "10",
+    "11",
+    "12",
+    "13",
+    "14",
+    "15",
+    "16",
+    "19",
+    "25",
+    "60"
+  ],
+  "note_excluded_files": [
+    "lum_spec_60M_r250.h5 returned HTTP 403; lum_spec_60M.h5 (HTTP 200) is used instead.",
+    "Wang & Burrows (2024) Zenodo 10607997 returned an anti-bot HTTP 403 gate (/unblock); not accessed.",
+    "Garching CCSN archive data subdirs returned HTTP 401; not accessed."
+  ],
+  "n_files": 69,
+  "total_bytes": 38931141,
+  "files": [
+    {
+      "url": "https://www.astro.princeton.edu/~burrows/nu-emissions.3d/data/all.3D.lums.tar.gz",
+      "path": ".tmp/pc004778/princeton/all.3D.lums.tar.gz",
+      "bytes": 1811841,
+      "sha256": "67544ea4c83aa5051c3fb5e2364548f5c5388c2e52c24050e1b70574eefa923c"
+    },
+    {
+      "url": "https://www.astro.princeton.edu/~burrows/nu-emissions.3d/data/all.3D.lum_spec.tar.gz",
+      "path": ".tmp/pc004778/princeton/all.3D.lum_spec.tar.gz",
+      "bytes": 4852737,
+      "sha256": "974bea99308ec8611bc8c38c94a43db8ed4cb77f17f1f76774d1d8c68b676100"
+    },
+    {
+      "url": "https://www.astro.princeton.edu/~burrows/nu-emissions.3d/README_ALL.pdf",
+      "path": ".tmp/pc004778/princeton/README_ALL.pdf",
+      "bytes": 88799,
+      "sha256": "8c3e7df4082b4fa5f5d8b5b28773bb105c29eb4918221aa3ab178aef5a84298b"
+    },
+    {
+      "url": "https://www.astro.princeton.edu/~burrows/nu-emissions.3d/README_SPH.pdf",
+      "path": ".tmp/pc004778/princeton/README_SPH.pdf",
+      "bytes": 48959,
+      "sha256": "ef8c770d7ba33a82efe2b8315e391666aee999ae0d3fd3a9e8009aaea2bc5c3e"
+    },
+    {
+      "url": "https://www.astro.princeton.edu/~burrows/nu-emissions.3d/spectra_reader_ALL.py",
+      "path": ".tmp/pc004778/princeton/spectra_reader_ALL.py",
+      "bytes": 2498,
+      "sha256": "a0e932b4432e258b4197b49178e2d67e62b36066f71a0999730bccb9f407ece9"
+    },
+    {
+      "url": "https://www.astro.princeton.edu/~burrows/nu-emissions.3d/data/grid.h5",
+      "path": ".tmp/pc004778/princeton/h5/grid.h5",
+      "bytes": 134656,
+      "sha256": "97220ebcf24b127b48e77650cc2322c9dcb30e9a0d7f809ab390fd4eb2ca1e63"
+    },
+    {
+      "url": "https://www.astro.princeton.edu/~burrows/nu-emissions.3d/data/lum_spec_9M.h5",
+      "path": ".tmp/pc004778/princeton/h5/lum_spec_9M.h5",
+      "bytes": 2717848,
+      "sha256": "c41f76174888fce81e0bde8b311d458534458502ae1bffdb2bb3355168c75a0e"
+    },
+    {
+      "url": "https://www.astro.princeton.edu/~burrows/nu-emissions.3d/data/lum_spec_10M.h5",
+      "path": ".tmp/pc004778/princeton/h5/lum_spec_10M.h5",
+      "bytes": 2090856,
+      "sha256": "ca47dd2a764bd87020fc3786000b326fc4e1598c16e2d060a336db192d0a4722"
+    },
+    {
+      "url": "https://www.astro.princeton.edu/~burrows/nu-emissions.3d/data/lum_spec_12M.h5",
+      "path": ".tmp/pc004778/princeton/h5/lum_spec_12M.h5",
+      "bytes": 2441304,
+      "sha256": "74aac9d780fde933eee1cd230f04fc4622c5113bcb9e847b1332edeaa9784c1f"
+    },
+    {
+      "url": "https://www.astro.princeton.edu/~burrows/nu-emissions.3d/data/lum_spec_13M.h5",
+      "path": ".tmp/pc004778/princeton/h5/lum_spec_13M.h5",
+      "bytes": 2114696,
+      "sha256": "927c344ef82f874ffa325d95df5b403a475c660c4f3df8f2e474e88bc2136ae6"
+    },
+    {
+      "url": "https://www.astro.princeton.edu/~burrows/nu-emissions.3d/data/lum_spec_14M.h5",
+      "path": ".tmp/pc004778/princeton/h5/lum_spec_14M.h5",
+      "bytes": 2040792,
+      "sha256": "efc8a25b6c75d731356b23c0deddb3bbf3a88c9e6e2c34d17a3cdcff6c352b7f"
+    },
+    {
+      "url": "https://www.astro.princeton.edu/~burrows/nu-emissions.3d/data/lum_spec_15M.h5",
+      "path": ".tmp/pc004778/princeton/h5/lum_spec_15M.h5",
+      "bytes": 2026488,
+      "sha256": "1d8c0a6d2e1d5b13ef74b5d9c8eaaea69ea6b4a8f2c6d5978e5455b9ae9a4e13"
+    },
+    {
+      "url": "https://www.astro.princeton.edu/~burrows/nu-emissions.3d/data/lum_spec_19M.h5",
+      "path": ".tmp/pc004778/princeton/h5/lum_spec_19M.h5",
+      "bytes": 2350712,
+      "sha256": "aa996d21a338634577e9ce7c6fd6a18f82e5a9c5865949100b1d5ec67fdb407d"
+    },
+    {
+      "url": "https://www.astro.princeton.edu/~burrows/nu-emissions.3d/data/lum_spec_25M.h5",
+      "path": ".tmp/pc004778/princeton/h5/lum_spec_25M.h5",
+      "bytes": 1676040,
+      "sha256": "cb324350a73d81b4f51d3ec2c4d2c6ca584b5fd5c036dea73c44b1c5e4c7cb8b"
+    },
+    {
+      "url": "https://www.astro.princeton.edu/~burrows/nu-emissions.3d/data/lum_spec_60M.h5",
+      "path": ".tmp/pc004778/princeton/h5/lum_spec_60M.h5",
+      "bytes": 1154292,
+      "sha256": "6e342b52acd9c41a0ddd6402322f3200059c71397a092e3a9d9f798bdbb6a676"
+    },
+    {
+      "url": "https://www.astro.princeton.edu/~burrows/nu-emissions.3d/Angavedata_forPublic/d10M_inu0.time.lumi_lm0.Num_lm0.eave_lm0.dat",
+      "path": ".tmp/pc004778/princeton/angave/d10M_inu0.time.lumi_lm0.Num_lm0.eave_lm0.dat",
+      "bytes": 75600,
+      "sha256": "bb13dd36389f14a34fc10492923c5b0fb3f0d85081f9a6c488ea4a475b8a68fb"
+    },
+    {
+      "url": "https://www.astro.princeton.edu/~burrows/nu-emissions.3d/Angavedata_forPublic/d10M_inu1.time.lumi_lm0.Num_lm0.eave_lm0.dat",
+      "path": ".tmp/pc004778/princeton/angave/d10M_inu1.time.lumi_lm0.Num_lm0.eave_lm0.dat",
+      "bytes": 75600,
+      "sha256": "87c95ec873eda1b438e367d74909e8bbd47502a9fd4c1a5e237be9f4773c76fc"
+    },
+    {
+      "url": "https://www.astro.princeton.edu/~burrows/nu-emissions.3d/Angavedata_forPublic/d10M_inu2.time.lumi_lm0.Num_lm0.eave_lm0.dat",
+      "path": ".tmp/pc004778/princeton/angave/d10M_inu2.time.lumi_lm0.Num_lm0.eave_lm0.dat",
+      "bytes": 75600,
+      "sha256": "bf26fd1441dc40b9a75292a06693097da6629667a4befc2d8b62faf6b35e1a68"
+    },
+    {
+      "url": "https://www.astro.princeton.edu/~burrows/nu-emissions.3d/Angavedata_forPublic/d12M_inu0.time.lumi_lm0.Num_lm0.eave_lm0.dat",
+      "path": ".tmp/pc004778/princeton/angave/d12M_inu0.time.lumi_lm0.Num_lm0.eave_lm0.dat",
+      "bytes": 87948,
+      "sha256": "eb6582955035a43e1ab7c56ff84ee8fd48842a91224380f651404494c192df43"
+    },
+    {
+      "url": "https://www.astro.princeton.edu/~burrows/nu-emissions.3d/Angavedata_forPublic/d12M_inu1.time.lumi_lm0.Num_lm0.eave_lm0.dat",
+      "path": ".tmp/pc004778/princeton/angave/d12M_inu1.time.lumi_lm0.Num_lm0.eave_lm0.dat",
+      "bytes": 87948,
+      "sha256": "8973f76a583c428cfd697621d445b1cc7439455a584ba3bf60b0a2c0fdb87296"
+    },
+    {
+      "url": "https://www.astro.princeton.edu/~burrows/nu-emissions.3d/Angavedata_forPublic/d12M_inu2.time.lumi_lm0.Num_lm0.eave_lm0.dat",
+      "path": ".tmp/pc004778/princeton/angave/d12M_inu2.time.lumi_lm0.Num_lm0.eave_lm0.dat",
+      "bytes": 87948,
+      "sha256": "793af0db52a8e1d42c1d721d00bb23b1612aaabf05ddefc6a82a62de1764a953"
+    },
+    {
+      "url": "https://www.astro.princeton.edu/~burrows/nu-emissions.3d/Angavedata_forPublic/d13M_inu0.time.lumi_lm0.Num_lm0.eave_lm0.dat",
+      "path": ".tmp/pc004778/princeton/angave/d13M_inu0.time.lumi_lm0.Num_lm0.eave_lm0.dat",
+      "bytes": 76440,
+      "sha256": "49d02d367f32d1bc38446359fb23d47ecabaccfcc038cb9211960b113a9886b0"
+    },
+    {
+      "url": "https://www.astro.princeton.edu/~burrows/nu-emissions.3d/Angavedata_forPublic/d13M_inu1.time.lumi_lm0.Num_lm0.eave_lm0.dat",
+      "path": ".tmp/pc004778/princeton/angave/d13M_inu1.time.lumi_lm0.Num_lm0.eave_lm0.dat",
+      "bytes": 76440,
+      "sha256": "55e1907341c636717f5cf5f52c9f750409101736799cbc43173c3fec6ef2e76f"
+    },
+    {
+      "url": "https://www.astro.princeton.edu/~burrows/nu-emissions.3d/Angavedata_forPublic/d13M_inu2.time.lumi_lm0.Num_lm0.eave_lm0.dat",
+      "path": ".tmp/pc004778/princeton/angave/d13M_inu2.time.lumi_lm0.Num_lm0.eave_lm0.dat",
+      "bytes": 76440,
+      "sha256": "240d05ba23a1925c34e4530b009760a1ab4d0a6b31388b3bda7a6095fee6cff7"
+    },
+    {
+      "url": "https://www.astro.princeton.edu/~burrows/nu-emissions.3d/Angavedata_forPublic/d14M_inu0.time.lumi_lm0.Num_lm0.eave_lm0.dat",
+      "path": ".tmp/pc004778/princeton/angave/d14M_inu0.time.lumi_lm0.Num_lm0.eave_lm0.dat",
+      "bytes": 73836,
+      "sha256": "29e3893c189ce63a6a2c5c96f75321c2ea50afa081d041e23cda4c0eb0d6a7e3"
+    },
+    {
+      "url": "https://www.astro.princeton.edu/~burrows/nu-emissions.3d/Angavedata_forPublic/d14M_inu1.time.lumi_lm0.Num_lm0.eave_lm0.dat",
+      "path": ".tmp/pc004778/princeton/angave/d14M_inu1.time.lumi_lm0.Num_lm0.eave_lm0.dat",
+      "bytes": 73836,
+      "sha256": "bfa657979608aaa512e32b1dd499a0440785ad01ab1775815eec61dca43291c9"
+    },
+    {
+      "url": "https://www.astro.princeton.edu/~burrows/nu-emissions.3d/Angavedata_forPublic/d14M_inu2.time.lumi_lm0.Num_lm0.eave_lm0.dat",
+      "path": ".tmp/pc004778/princeton/angave/d14M_inu2.time.lumi_lm0.Num_lm0.eave_lm0.dat",
+      "bytes": 73836,
+      "sha256": "e5655d369dd350a3d15039d1d2da44f9f24cedfdc50f6db916b3e00a38a21d70"
+    },
+    {
+      "url": "https://www.astro.princeton.edu/~burrows/nu-emissions.3d/Angavedata_forPublic/d15M_inu0.time.lumi_lm0.Num_lm0.eave_lm0.dat",
+      "path": ".tmp/pc004778/princeton/angave/d15M_inu0.time.lumi_lm0.Num_lm0.eave_lm0.dat",
+      "bytes": 73332,
+      "sha256": "91017927c9c9ce70ba2df0d6bf322d74868692dc7c4e48a379a2dea0ca889800"
+    },
+    {
+      "url": "https://www.astro.princeton.edu/~burrows/nu-emissions.3d/Angavedata_forPublic/d15M_inu1.time.lumi_lm0.Num_lm0.eave_lm0.dat",
+      "path": ".tmp/pc004778/princeton/angave/d15M_inu1.time.lumi_lm0.Num_lm0.eave_lm0.dat",
+      "bytes": 73332,
+      "sha256": "3d686522b04e6c0f21e636639e9691a394472156606334dfc56fd3a34481de02"
+    },
+    {
+      "url": "https://www.astro.princeton.edu/~burrows/nu-emissions.3d/Angavedata_forPublic/d15M_inu2.time.lumi_lm0.Num_lm0.eave_lm0.dat",
+      "path": ".tmp/pc004778/princeton/angave/d15M_inu2.time.lumi_lm0.Num_lm0.eave_lm0.dat",
+      "bytes": 73332,
+      "sha256": "1b8c47e849bc4e94e008b94e3b9d56b322e1c37c5b287f7eae85219e42564a21"
+    },
+    {
+      "url": "https://www.astro.princeton.edu/~burrows/nu-emissions.3d/Angavedata_forPublic/d19M_inu0.time.lumi_lm0.Num_lm0.eave_lm0.dat",
+      "path": ".tmp/pc004778/princeton/angave/d19M_inu0.time.lumi_lm0.Num_lm0.eave_lm0.dat",
+      "bytes": 84756,
+      "sha256": "3020cece18a23c5c41f1fbaa9b3ba75e17394226cc2edc7a4289e232286092d5"
+    },
+    {
+      "url": "https://www.astro.princeton.edu/~burrows/nu-emissions.3d/Angavedata_forPublic/d19M_inu1.time.lumi_lm0.Num_lm0.eave_lm0.dat",
+      "path": ".tmp/pc004778/princeton/angave/d19M_inu1.time.lumi_lm0.Num_lm0.eave_lm0.dat",
+      "bytes": 84756,
+      "sha256": "d9036f5c059d85b0409483967b6d7f9c8d94200b09e740f3298e37bb2a658f19"
+    },
+    {
+      "url": "https://www.astro.princeton.edu/~burrows/nu-emissions.3d/Angavedata_forPublic/d19M_inu2.time.lumi_lm0.Num_lm0.eave_lm0.dat",
+      "path": ".tmp/pc004778/princeton/angave/d19M_inu2.time.lumi_lm0.Num_lm0.eave_lm0.dat",
+      "bytes": 84756,
+      "sha256": "77a76b27338735a94f097951443262ddb2843ca22587b6ccbc2728ea6cbbe562"
+    },
+    {
+      "url": "https://www.astro.princeton.edu/~burrows/nu-emissions.3d/Angavedata_forPublic/d25M_inu0.time.lumi_lm0.Num_lm0.eave_lm0.dat",
+      "path": ".tmp/pc004778/princeton/angave/d25M_inu0.time.lumi_lm0.Num_lm0.eave_lm0.dat",
+      "bytes": 60984,
+      "sha256": "b414a82b705d3684d295ddcf87f10cf483695671eaa4ecc76521ed486fc094df"
+    },
+    {
+      "url": "https://www.astro.princeton.edu/~burrows/nu-emissions.3d/Angavedata_forPublic/d25M_inu1.time.lumi_lm0.Num_lm0.eave_lm0.dat",
+      "path": ".tmp/pc004778/princeton/angave/d25M_inu1.time.lumi_lm0.Num_lm0.eave_lm0.dat",
+      "bytes": 60984,
+      "sha256": "ccd4a55bbc9b4c556441dc3f037f777d4591a5daeee9b65ff86a30e88ca69152"
+    },
+    {
+      "url": "https://www.astro.princeton.edu/~burrows/nu-emissions.3d/Angavedata_forPublic/d25M_inu2.time.lumi_lm0.Num_lm0.eave_lm0.dat",
+      "path": ".tmp/pc004778/princeton/angave/d25M_inu2.time.lumi_lm0.Num_lm0.eave_lm0.dat",
+      "bytes": 60984,
+      "sha256": "d6368642b24716c6762967c635feb5b5dfbc54dc506f70b4f4cc07e6d5344d9d"
+    },
+    {
+      "url": "https://www.astro.princeton.edu/~burrows/nu-emissions.3d/Angavedata_forPublic/d60M_inu0.time.lumi_lm0.Num_lm0.eave_lm0.dat",
+      "path": ".tmp/pc004778/princeton/angave/d60M_inu0.time.lumi_lm0.Num_lm0.eave_lm0.dat",
+      "bytes": 42084,
+      "sha256": "f50eae9139ec389aaa402c28dba97cbf777e15c9bcdc88e76656018236987ec2"
+    },
+    {
+      "url": "https://www.astro.princeton.edu/~burrows/nu-emissions.3d/Angavedata_forPublic/d60M_inu1.time.lumi_lm0.Num_lm0.eave_lm0.dat",
+      "path": ".tmp/pc004778/princeton/angave/d60M_inu1.time.lumi_lm0.Num_lm0.eave_lm0.dat",
+      "bytes": 42084,
+      "sha256": "428bfd9952cf09ad436f345710f9aeea94c8ae459b0585034a04f2ec08bafc65"
+    },
+    {
+      "url": "https://www.astro.princeton.edu/~burrows/nu-emissions.3d/Angavedata_forPublic/d60M_inu2.time.lumi_lm0.Num_lm0.eave_lm0.dat",
+      "path": ".tmp/pc004778/princeton/angave/d60M_inu2.time.lumi_lm0.Num_lm0.eave_lm0.dat",
+      "bytes": 42084,
+      "sha256": "eed40bc65881d46beb006d521d421e0d5b0019b66b8a35c577ba811c815d52c3"
+    },
+    {
+      "url": "https://www.astro.princeton.edu/~burrows/nu-emissions.3d/Angavedata_forPublic/d9M_inu0.time.lumi_lm0.Num_lm0.eave_lm0.dat",
+      "path": ".tmp/pc004778/princeton/angave/d9M_inu0.time.lumi_lm0.Num_lm0.eave_lm0.dat",
+      "bytes": 97692,
+      "sha256": "75f4dcc1ac3b680c06ffd4520a71b9ca5e73c9d6d0865e84dd31db971546a042"
+    },
+    {
+      "url": "https://www.astro.princeton.edu/~burrows/nu-emissions.3d/Angavedata_forPublic/d9M_inu1.time.lumi_lm0.Num_lm0.eave_lm0.dat",
+      "path": ".tmp/pc004778/princeton/angave/d9M_inu1.time.lumi_lm0.Num_lm0.eave_lm0.dat",
+      "bytes": 97692,
+      "sha256": "f7cfc8273a6af4fa27fc8230e569928dc3f9ab6fe4d5f4d295c1952e8dd374a1"
+    },
+    {
+      "url": "https://www.astro.princeton.edu/~burrows/nu-emissions.3d/Angavedata_forPublic/d9M_inu2.time.lumi_lm0.Num_lm0.eave_lm0.dat",
+      "path": ".tmp/pc004778/princeton/angave/d9M_inu2.time.lumi_lm0.Num_lm0.eave_lm0.dat",
+      "bytes": 97692,
+      "sha256": "fc2eaec5c8c77975bfca485eeab5aebf14f9daf82cb1f3461121da163aae4b95"
+    },
+    {
+      "url": "https://www.astro.princeton.edu/~burrows/nu-emissions.3d/Angavedata_forPublic/lum_spec_10M_inu0_byHN.dat",
+      "path": ".tmp/pc004778/princeton/angave/lum_spec_10M_inu0_byHN.dat",
+      "bytes": 430275,
+      "sha256": "56b076ef4a4b2462b2fedb6dde2f0726dce7c35e39d057218ee70661bd9f709c"
+    },
+    {
+      "url": "https://www.astro.princeton.edu/~burrows/nu-emissions.3d/Angavedata_forPublic/lum_spec_10M_inu1_byHN.dat",
+      "path": ".tmp/pc004778/princeton/angave/lum_spec_10M_inu1_byHN.dat",
+      "bytes": 425304,
+      "sha256": "011566afe2dae8a7fe73bdd02d6c1f5566ad47e48194c205db87072551903f29"
+    },
+    {
+      "url": "https://www.astro.princeton.edu/~burrows/nu-emissions.3d/Angavedata_forPublic/lum_spec_10M_inu2_byHN.dat",
+      "path": ".tmp/pc004778/princeton/angave/lum_spec_10M_inu2_byHN.dat",
+      "bytes": 422361,
+      "sha256": "181e7a76aa3bd47a3390cff327579e09113383d51e7a39cd66e2ee4cb84b02c8"
+    },
+    {
+      "url": "https://www.astro.princeton.edu/~burrows/nu-emissions.3d/Angavedata_forPublic/lum_spec_12M_inu0_byHN.dat",
+      "path": ".tmp/pc004778/princeton/angave/lum_spec_12M_inu0_byHN.dat",
+      "bytes": 500442,
+      "sha256": "f40397eb016c1ca2e9855bcc65cce5f0b7290bacbb9281088547d9d0ba74b18b"
+    },
+    {
+      "url": "https://www.astro.princeton.edu/~burrows/nu-emissions.3d/Angavedata_forPublic/lum_spec_12M_inu1_byHN.dat",
+      "path": ".tmp/pc004778/princeton/angave/lum_spec_12M_inu1_byHN.dat",
+      "bytes": 494327,
+      "sha256": "b4ec83bf4bd4fe2bcd36676b7962a1b68fc0bdb6f1a396c1ddbe6f5fac1a5470"
+    },
+    {
+      "url": "https://www.astro.princeton.edu/~burrows/nu-emissions.3d/Angavedata_forPublic/lum_spec_12M_inu2_byHN.dat",
+      "path": ".tmp/pc004778/princeton/angave/lum_spec_12M_inu2_byHN.dat",
+      "bytes": 491383,
+      "sha256": "8dabacf168217f9d99cfd60f9bafe244edb42328205666c19645ac87d38d7c8d"
+    },
+    {
+      "url": "https://www.astro.princeton.edu/~burrows/nu-emissions.3d/Angavedata_forPublic/lum_spec_13M_inu0_byHN.dat",
+      "path": ".tmp/pc004778/princeton/angave/lum_spec_13M_inu0_byHN.dat",
+      "bytes": 433700,
+      "sha256": "76688b5c72b27fe1e812a71a1912dd0d0a726ee7574f5c7e8e56c46f386f13bd"
+    },
+    {
+      "url": "https://www.astro.princeton.edu/~burrows/nu-emissions.3d/Angavedata_forPublic/lum_spec_13M_inu1_byHN.dat",
+      "path": ".tmp/pc004778/princeton/angave/lum_spec_13M_inu1_byHN.dat",
+      "bytes": 428518,
+      "sha256": "fc29be77b714a0d8e201362f5c8af498a15b1213449e68b89acf164b0382979b"
+    },
+    {
+      "url": "https://www.astro.princeton.edu/~burrows/nu-emissions.3d/Angavedata_forPublic/lum_spec_13M_inu2_byHN.dat",
+      "path": ".tmp/pc004778/princeton/angave/lum_spec_13M_inu2_byHN.dat",
+      "bytes": 425679,
+      "sha256": "92f24d0f2d8ea04529351bec266ea0403bd9e6ff8c080ca3f11d6ad5fe731433"
+    },
+    {
+      "url": "https://www.astro.princeton.edu/~burrows/nu-emissions.3d/Angavedata_forPublic/lum_spec_14M_inu0_byHN.dat",
+      "path": ".tmp/pc004778/princeton/angave/lum_spec_14M_inu0_byHN.dat",
+      "bytes": 418946,
+      "sha256": "bec3ec24e5d7bc40582892ed4add82b22cb0ca16fc4925a917d7f98a491d91fe"
+    },
+    {
+      "url": "https://www.astro.princeton.edu/~burrows/nu-emissions.3d/Angavedata_forPublic/lum_spec_14M_inu1_byHN.dat",
+      "path": ".tmp/pc004778/princeton/angave/lum_spec_14M_inu1_byHN.dat",
+      "bytes": 413818,
+      "sha256": "f1355070cfb4026675e664ca104e45cb9f7e9f71e7d42b5e26551535ece36e2f"
+    },
+    {
+      "url": "https://www.astro.princeton.edu/~burrows/nu-emissions.3d/Angavedata_forPublic/lum_spec_14M_inu2_byHN.dat",
+      "path": ".tmp/pc004778/princeton/angave/lum_spec_14M_inu2_byHN.dat",
+      "bytes": 411013,
+      "sha256": "886416acc2b95f5419ee6f3d54a65859a28e3695f247f3c4857a268f4ca13105"
+    },
+    {
+      "url": "https://www.astro.princeton.edu/~burrows/nu-emissions.3d/Angavedata_forPublic/lum_spec_15M_inu0_byHN.dat",
+      "path": ".tmp/pc004778/princeton/angave/lum_spec_15M_inu0_byHN.dat",
+      "bytes": 416475,
+      "sha256": "83171d467fabdd809240cfdd239438b7bd25a1685077ca361272614b9ed92e93"
+    },
+    {
+      "url": "https://www.astro.princeton.edu/~burrows/nu-emissions.3d/Angavedata_forPublic/lum_spec_15M_inu1_byHN.dat",
+      "path": ".tmp/pc004778/princeton/angave/lum_spec_15M_inu1_byHN.dat",
+      "bytes": 411720,
+      "sha256": "e4ba9ac52948e0645dbe38f720e7a6c2e9e49efbfae78f24cc6b998a5533c9e1"
+    },
+    {
+      "url": "https://www.astro.princeton.edu/~burrows/nu-emissions.3d/Angavedata_forPublic/lum_spec_15M_inu2_byHN.dat",
+      "path": ".tmp/pc004778/princeton/angave/lum_spec_15M_inu2_byHN.dat",
+      "bytes": 408690,
+      "sha256": "a841a5153f59e03d894b1055b989e51d6024ceb49843fdf82836c77bd5b2f723"
+    },
+    {
+      "url": "https://www.astro.princeton.edu/~burrows/nu-emissions.3d/Angavedata_forPublic/lum_spec_19M_inu0_byHN.dat",
+      "path": ".tmp/pc004778/princeton/angave/lum_spec_19M_inu0_byHN.dat",
+      "bytes": 481940,
+      "sha256": "2202cc439c72b375996f1441d25ac5e56a799daab97e1976cd5333e6cb5dbb34"
+    },
+    {
+      "url": "https://www.astro.princeton.edu/~burrows/nu-emissions.3d/Angavedata_forPublic/lum_spec_19M_inu1_byHN.dat",
+      "path": ".tmp/pc004778/princeton/angave/lum_spec_19M_inu1_byHN.dat",
+      "bytes": 475479,
+      "sha256": "201d7bcc6891c18fe2137a714af06e8cf5b1400f5e8f1b2f2619d6dcc8a06c7a"
+    },
+    {
+      "url": "https://www.astro.princeton.edu/~burrows/nu-emissions.3d/Angavedata_forPublic/lum_spec_19M_inu2_byHN.dat",
+      "path": ".tmp/pc004778/princeton/angave/lum_spec_19M_inu2_byHN.dat",
+      "bytes": 472263,
+      "sha256": "3a56bf2aece1fcc9f316110d11ce53973a489ab1afa8f625e8a29eae8e0bb05d"
+    },
+    {
+      "url": "https://www.astro.princeton.edu/~burrows/nu-emissions.3d/Angavedata_forPublic/lum_spec_25M_inu0_byHN.dat",
+      "path": ".tmp/pc004778/princeton/angave/lum_spec_25M_inu0_byHN.dat",
+      "bytes": 346465,
+      "sha256": "1a4eff5efa79bcf88e7e8006bdc6cdf268f5a14645c318a0cc7c7dd9964f4fc0"
+    },
+    {
+      "url": "https://www.astro.princeton.edu/~burrows/nu-emissions.3d/Angavedata_forPublic/lum_spec_25M_inu1_byHN.dat",
+      "path": ".tmp/pc004778/princeton/angave/lum_spec_25M_inu1_byHN.dat",
+      "bytes": 342017,
+      "sha256": "5af2b6361bf53aa737c976edb411c554839a06bde98f6c0fd778be70581b1779"
+    },
+    {
+      "url": "https://www.astro.princeton.edu/~burrows/nu-emissions.3d/Angavedata_forPublic/lum_spec_25M_inu2_byHN.dat",
+      "path": ".tmp/pc004778/princeton/angave/lum_spec_25M_inu2_byHN.dat",
+      "bytes": 339247,
+      "sha256": "d0b1995792a845cc2e74dd08a2500ddd5a9fdeba95e50045d0acc17337c80e7c"
+    },
+    {
+      "url": "https://www.astro.princeton.edu/~burrows/nu-emissions.3d/Angavedata_forPublic/lum_spec_60M_inu0_byHN.dat",
+      "path": ".tmp/pc004778/princeton/angave/lum_spec_60M_inu0_byHN.dat",
+      "bytes": 239631,
+      "sha256": "5d076b16a55a61ac5e03beacb0b0398083133cd782cfebe809c92e1fdeaa56aa"
+    },
+    {
+      "url": "https://www.astro.princeton.edu/~burrows/nu-emissions.3d/Angavedata_forPublic/lum_spec_60M_inu1_byHN.dat",
+      "path": ".tmp/pc004778/princeton/angave/lum_spec_60M_inu1_byHN.dat",
+      "bytes": 236931,
+      "sha256": "a71974bb9adbfe5d3a0d09dad97f1f74791666c8ca7d6b99a9dd3e23d78c485f"
+    },
+    {
+      "url": "https://www.astro.princeton.edu/~burrows/nu-emissions.3d/Angavedata_forPublic/lum_spec_60M_inu2_byHN.dat",
+      "path": ".tmp/pc004778/princeton/angave/lum_spec_60M_inu2_byHN.dat",
+      "bytes": 234624,
+      "sha256": "ea606d534135611749cfa42b045902184ffb7fb340ecb906d71e6ee32e819aeb"
+    },
+    {
+      "url": "https://www.astro.princeton.edu/~burrows/nu-emissions.3d/Angavedata_forPublic/lum_spec_9M_inu0_byHN.dat",
+      "path": ".tmp/pc004778/princeton/angave/lum_spec_9M_inu0_byHN.dat",
+      "bytes": 559211,
+      "sha256": "9739e63643a074dc867d87e8fc1a92c1a50e939174af8d44ec2e6ae8ba83a885"
+    },
+    {
+      "url": "https://www.astro.princeton.edu/~burrows/nu-emissions.3d/Angavedata_forPublic/lum_spec_9M_inu1_byHN.dat",
+      "path": ".tmp/pc004778/princeton/angave/lum_spec_9M_inu1_byHN.dat",
+      "bytes": 552239,
+      "sha256": "5b110d54bb3abb1e43fb6b6cdd229dfdc222d8a3c901bba4665d44a369d7de5a"
+    },
+    {
+      "url": "https://www.astro.princeton.edu/~burrows/nu-emissions.3d/Angavedata_forPublic/lum_spec_9M_inu2_byHN.dat",
+      "path": ".tmp/pc004778/princeton/angave/lum_spec_9M_inu2_byHN.dat",
+      "bytes": 547909,
+      "sha256": "c71b54e024d44ab250447a4ab874e4a48f63bdc2f44a4b2c266a95bf716a4871"
+    }
+  ]
+}

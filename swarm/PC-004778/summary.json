@@ -1,0 +1,68 @@
+{
+  "problem_id": "PC-004778",
+  "scope": "partial \u2014 neutrino-forcing weak-rate freeze-out survival & angular-mixing bounds from Princeton/Fornax 2019-2020 l=0,1,2 archive (9 spectral + 2 energy-integrated models, t <= 1.042 s). NOT direct 3D hydrodynamic ejecta tracer data.",
+  "self_tests": {
+    "gl32x64_sh_lmax6_ortho_err": 7.66053886991358e-15,
+    "synth_dipole_amp_err": 2.7755575615628914e-17,
+    "synth_dipole_axis_1mcos_err": 0.0,
+    "fib2048_sh_lmax2_ortho_err": 5.784878780694649e-05,
+    "rotating_dipole_mixing_rel_err": 1.8750175779409452e-05,
+    "saha_vec_vs_brentq_err": 3.3851201112729145e-14,
+    "h5_vs_lums_dat_max_rel_err": 0.0006867712594530328
+  },
+  "rk4_vs_radau_10M_max_dYe": 2.1608402878126043e-07,
+  "no_alpha_ray_vs_mix0_10M": {
+    "ray_ode": 0.04694396470007204,
+    "linear_pde_D0": 0.046967726581925905
+  },
+  "lepton_spline_Ye052_vs_Ye050_rel": {
+    "lam_em_p": 0.003824082565312524,
+    "lam_ep_n": 0.004077181839377098
+  },
+  "runtime_sec": 325.15,
+  "headline": {
+    "n_models_eln": 11,
+    "n_models_spectral": 9,
+    "n_exploding_spec": 6,
+    "n_nonexploding_spec": 3,
+    "n_fo_configs_total": 188,
+    "config_counts_per_model": {
+      "10M": 21,
+      "12M": 27,
+      "13M": 22,
+      "14M": 20,
+      "15M": 20,
+      "19M": 26,
+      "25M": 15,
+      "60M": 7,
+      "9M": 30
+    },
+    "med_d1_Ye_eq_exploding": 0.04173010149432859,
+    "med_d1_Ye_eq_nonexploding": 0.021345952131861964,
+    "med_E_amp_ratio_all": 0.9515847221447911,
+    "med_d1_inf_exploding": 0.022799933563060724,
+    "med_d1_inf_nonexploding": 0.005836317802852292,
+    "equal_model_med_d1_inf_exploding": 0.023257283246642738,
+    "equal_model_med_d1_inf_nonexploding": 0.007406394914291422,
+    "frac_d1_inf_ge_0p01_exploding": 0.7380952380952381,
+    "frac_d1_inf_ge_0p01_nonexploding": 0.3870967741935484,
+    "frac_d1_inf_ge_0p02_exploding": 0.5634920634920635,
+    "frac_d1_inf_ge_0p02_nonexploding": 0.0,
+    "strictly_frozen_le_80ms": {
+      "n_exp": 99,
+      "n_non": 49,
+      "med_d1_exp": 0.02366075819398656,
+      "med_d1_non": 0.008836270432939974,
+      "frac_ge_0p01_exp": 0.7474747474747475,
+      "frac_ge_0p02_exp": 0.5959595959595959,
+      "frac_ge_0p01_non": 0.46938775510204084,
+      "frac_ge_0p02_non": 0.0,
+      "max_gamma_final_tau": 0.25812066769227376,
+      "max_T_final_MeV": 0.3903082922265988
+    },
+    "med_survival_S_exploding": 0.7367229337754833,
+    "med_survival_S_nonexploding": 0.583739572201413,
+    "med_D_half_exploding_s": 1.3399448483496428,
+    "med_D_half_nonexploding_s": 1.3973535765459857
+  }
+}

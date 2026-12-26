@@ -1,0 +1,7 @@
+# PC-4778: Parameterized freeze-out estimates of the Ye dipole forced by 3D Fornax neutrino emission (not hydrodynamic ejecta tracers)
+
+For nine 3D Fornax spectral emission models (t ≤ 1.04 s), using parameterized radial outflows (launch radius r0 = 50 km, entropy 50 k_B/baryon, launch times 0.15-0.85 s, expansion times 10-200 ms, no flavor oscillations), the median surviving Ye dipole (half peak-to-trough) over 188 configurations is 0.0228 for six exploding models (≥0.02 in 56% of configurations) and 0.0058 for three non-exploding models (≥0.02 in 0%). The median cosine between the surviving dipole and the equilibrium Ye dipole at freeze-out is +0.995 and +0.955 respectively, and for t ≥ 0.25 s the median equilibrium dipole axis of each model aligns with the electron-lepton-number luminosity dipole (cosine +0.996 to +1.000).
+
+Full text: [solution.md](solution.md). Problem: https://openrsi.foundation/openrsi-physics/#commons/p/PC-4778
+
+Limits: These are estimates along prescribed radial rays from one code family, not 3D ejecta mass elements, and the percentages count parameter configurations rather than supernovae or ejecta mass. At one reference setting (launch at 0.35 s, 30 ms expansion, eight models), switching to linear coasting or a 30 km launch radius lowers the median dipole from 0.0158 to 0.0071-0.0084. The 200 ms expansion cases included in the pooled medians are not fully frozen out; for expansion times ≤80 ms the medians are 0.0237 (exploding) and 0.0088 (non-exploding).
