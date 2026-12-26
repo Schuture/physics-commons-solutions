@@ -4,6 +4,7 @@ import argparse
 from decimal import Decimal, ROUND_CEILING, ROUND_FLOOR
 from fractions import Fraction as F
 import json
+import math
 import re
 from statistics import median
 
@@ -18,6 +19,26 @@ RUNS = DATA / "study"
 def load(engine, N, rep=1):
     r = json.loads((RUNS / f"{engine}_{N:02d}_{rep}.json").read_text())
     require((r["N"], r["n"], r["engine"]) == (N, (N + 6) ** 2, engine), "run label")
+    require(
+        r["m"] == N * N and r["machine"]["threads"] == 1 and len(r["machine"]["affinity"]) == 1,
+        "run parameters",
+    )
+    if engine in ("polar", "polar_loose", "field", "field_default"):
+        require(
+            r["cone"] == 2 * N * N + 1 and r["polar"] == engine.startswith("polar"),
+            "compressed model",
+        )
+        require(
+            r["merge"] == ("none" if engine == "field" else "clique_graph") and r["compact"],
+            "chordal settings",
+        )
+        require(r["tol"] == (1e-4 if engine == "polar_loose" else 1e-6), "Clarabel tolerance")
+    for clock in ("wall", "cpu"):
+        require(
+            math.isclose(r["total"][clock], r["solve"][clock] + r["verification"][clock]),
+            "time components",
+        )
+    require(r["peak_mib"] >= r["solve_rss_mib"] >= r["import_rss_mib"], "RSS components")
     return r
 
 
@@ -36,12 +57,16 @@ def summarize(runs, R):
         raw=first["raw"],
         upper=u,
         true_excess=[max(lo, 0.0), hi],
-        pass_1e4=accepted(u, R),
+        passes_target=accepted(u, R),
         iters=first["iters"],
     )
     for key in ("tol", "mu_end", "nnzH", "nnzL", "max_col", "cone", "merge", "raw_other"):
         if key in first:
             stats[key] = first[key]
+    if "history" in first:
+        history = first["history"]
+        stats["capped_stages"] = sum(s["stop"] == "cap" for s in history)
+        stats["last_stage"] = history[-1]
     for name in ("cpu", "wall"):
         for section in ("solve", "verification", "total"):
             vals = [r[section][name] for r in runs]
@@ -59,6 +84,7 @@ def cone_counts(log):
     k = re.findall(r"cones \(total\)\s*=\s*(\d+)", data)
     n = re.findall(r"^(?:polar|field)\s+N=\s*(\d+)", data, re.M)
     require(len(n) == len(k) > 0, "incomplete model log")
+    require(k == re.findall(r"PSDTriangle\s*=\s*(\d+)", data), "expected only PSD cones")
     return {int(i): int(j) for i, j in zip(n, k)}
 
 
@@ -68,9 +94,12 @@ def pair(c, s, R):
     a, b = F(c["upper"]), F(s["upper"])
     require(a > F(R["upper"]), "baseline too close to reference for a ratio")
     ratio = abs(a - b) / (a - F(R["upper"]))
+    cap = float(ratio)
+    if F(cap) < ratio:
+        cap = math.nextafter(cap, math.inf)
     return dict(
         upper_difference=float(abs(a - b)),
-        relative_mismatch_max=float(ratio),
+        relative_mismatch_max=cap,
         CPU_ratio=c["total_cpu_s"] / s["total_cpu_s"],
         wall_ratio=c["total_wall_s"] / s["total_wall_s"],
         RSS_ratio=c["peak_mib"] / s["peak_mib"],
@@ -82,14 +111,18 @@ def summary():
     rd = {r["N"]: r for r in archived if r["solver"] == "rdlb_ldl"}
     cl = {r["N"]: r for r in archived if r["solver"].startswith("clarabel_chordal")}
     counts = {name: cone_counts(DATA / (name + ".log")) for name in ("field", "polar")}
+    counts["polar"].update(cone_counts(DATA / "polar8.log"))
     rows = []
     for N in SIZES:
         ref = load("reference", N)
         R = ref["cert"]
         old = rd[N]
         require(old["rho_final"] == 500 and old["tol"] == 1.0e-4, "legacy data mismatch")
+        require(old["rel_gap"] < 1e-4 and old["feas_all"] <= 1e-4, "legacy threshold")
         legacy = dict(
             d_cert=old["d_cert"],
+            d_val=old["d_val"],
+            reported_adjustment=old["d_cert"] - old["d_val"],
             internal_gap=old["rel_gap"],
             p=old["p_val"],
             residual=old["feas_all"],
@@ -119,19 +152,67 @@ def summary():
             archived=legacy,
         )
         reps = [2, 3, 4] if N in OVERLAP else [1]
+        if N == 8:
+            reps = [2]  # separate paired measurement on same CPU model
         entry["sparse"] = summarize([load("sparse", N, i) for i in reps], R)
-        require(entry["sparse"]["pass_1e4"], "fixed sparse schedule missed tolerance")
+        require(entry["sparse"]["passes_target"], "fixed sparse schedule missed tolerance")
+        if N == 8:
+            record = load("polar", N)
+            require(counts["polar"][N] == 1, "expected a dense N=8 baseline")
+            entry["polar"] = summarize([record], R)
+            require(entry["polar"]["passes_target"], "N=8 true error")
+            entry["polar"]["cone_count"] = counts["polar"][N]
+            entry["sparse_matched"] = summarize([load("sparse_matched", N)], R)
+            require(
+                entry["sparse_matched"]["mu_end"] == calibrated_mu(RUNS, N), "N=8 calibration"
+            )
+            require(entry["sparse_matched"]["passes_target"], "N=8 match")
+            entry["single_mismatch_max"] = pair(entry["polar"], entry["sparse_matched"], R)[
+                "relative_mismatch_max"
+            ]
+            require(entry["single_mismatch_max"] < 0.0028, "N=8 matched errors")
         if N in OVERLAP:
-            for key, idx in (("polar", reps), ("field", [1]), ("sparse_matched", [1, 2, 3])):
+            for key, idx in (("polar", reps), ("field", reps), ("sparse_matched", [1, 2, 3])):
                 entry[key] = summarize([load(key, N, i) for i in idx], R)
-                require(entry[key]["pass_1e4"], f"{key} missed tolerance N={N}")
+                require(entry[key]["passes_target"], f"{key} missed tolerance N={N}")
                 if key in counts:
                     entry[key]["cone_count"] = counts[key][N]
             require(
                 entry["sparse_matched"]["mu_end"] == calibrated_mu(RUNS, N), "check calibration"
             )
+            # Optional cost of checking both sides from scratch in serial processes.
+            for key in ("sparse_matched", "polar"):
+                stats = entry[key]
+                stats["with_reference_cpu_s"] = (
+                    stats["total_cpu_s"] + entry["reference"]["cpu_s"]
+                )
+                stats["with_reference_peak_mib"] = max(
+                    stats["peak_mib"], entry["reference"]["peak_mib"]
+                )
             entry["fixed_pair"] = pair(entry["polar"], entry["sparse"], R)
             entry["matched_pair"] = pair(entry["polar"], entry["sparse_matched"], R)
+            require(
+                entry["matched_pair"]["relative_mismatch_max"] < 0.012,
+                "matched error threshold",
+            )
+            require(
+                entry["polar"]["cone_count"] == 1 and entry["field"]["cone_count"] > 1,
+                "decomposition",
+            )
+            if N > 2:
+                check_field = summarize(
+                    [load("sparse_fieldmatched", N, i) for i in (1, 2, 3)], R
+                )
+                require(check_field["passes_target"], "field comparison missed tolerance")
+                require(
+                    check_field["mu_end"] == calibrated_mu(RUNS, N, "field"),
+                    "field calibration",
+                )
+                entry["sparse_fieldmatched"] = check_field
+                entry["field_pair"] = pair(entry["field"], check_field, R)
+                require(
+                    entry["field_pair"]["relative_mismatch_max"] < 0.042, "field error match"
+                )
             if (RUNS / f"polar_loose_{N:02d}_1.json").exists():
                 loose = load("polar_loose", N)
                 if "upper" in loose["cert"]:
@@ -142,7 +223,7 @@ def summary():
     return dict(
         criterion="U / reference.lower - 1 <= 1e-4",
         units="seconds, MiB",
-        ratios="polar Clarabel divided by sparse, including upper check",
+        ratios="Clarabel divided by sparse, including upper check. field_pair uses the field formulation, other pairs use polarization.",
         runs=rows,
     )
 
@@ -161,6 +242,13 @@ def ceiling_sci(x):
     return f"{rounded:.3E}".replace("E", "e")
 
 
+def percent_cap(x):
+    return (
+        str((Decimal.from_float(x) * 100).quantize(Decimal("0.01"), rounding=ROUND_CEILING))
+        + "%"
+    )
+
+
 def table(header, rows):
     def line(a):
         return "| " + " | ".join(str(s) for s in a) + " |"
@@ -168,7 +256,37 @@ def table(header, rows):
     return "\n".join([line(header), line(["---:"] * len(header))] + [line(r) for r in rows])
 
 
+def comparison_row(N, c, t, p):
+    return [
+        N,
+        f"{t['mu_end']:.4g}",
+        decimal_bound(t["upper"]),
+        ceiling_sci(c["true_excess"][1]),
+        ceiling_sci(t["true_excess"][1]),
+        percent_cap(p["relative_mismatch_max"]),
+        f"{t['total_cpu_s']:.3f}",
+        f"{t['total_wall_s']:.3f}",
+        f"{t['peak_mib']:.1f}",
+        f"{p['CPU_ratio']:.2f}",
+        f"{p['RSS_ratio']:.2f}",
+    ]
+
+
 def tables(res):
+    paired_header = [
+        "$N$",
+        "Final $\\mu$",
+        "Sparse $U$",
+        "Clarabel cap",
+        "Sparse cap",
+        "Mismatch cap",
+        "CPU",
+        "Wall",
+        "MiB",
+        "CPU ratio",
+        "RSS ratio",
+    ]
+    fieldpairs = []
     old, fix, cl, match, field, ref, loose = [], [], [], [], [], [], []
     for row in res["runs"]:
         N, n = row["N"], row["n"]
@@ -181,6 +299,7 @@ def tables(res):
                 interval,
                 f"{a['d_cert']:.10f}",
                 f"{a['internal_gap']:.3g}",
+                f"{a['residual']:.3g}",
                 f"{a['excess'][1]:.4g}",
             ]
         )
@@ -198,9 +317,9 @@ def tables(res):
                 f"{s['peak_mib']:.1f}",
             ]
         )
-        if N not in OVERLAP:
+        if "polar" not in row:
             continue
-        c, t, f, p = row["polar"], row["sparse_matched"], row["field"], row["matched_pair"]
+        c = row["polar"]
         cl.append(
             [
                 N,
@@ -214,19 +333,14 @@ def tables(res):
                 f"{c['peak_mib']:.1f}",
             ]
         )
-        match.append(
-            [
-                N,
-                f"{t['mu_end']:.4g}",
-                decimal_bound(t["upper"]),
-                ceiling_sci(t["true_excess"][1]),
-                f"{t['total_cpu_s']:.3f}",
-                f"{t['total_wall_s']:.3f}",
-                f"{t['peak_mib']:.1f}",
-                f"{p['CPU_ratio']:.2f}",
-                f"{p['RSS_ratio']:.2f}",
-            ]
-        )
+        if N not in OVERLAP:
+            continue
+        t, f, p = row["sparse_matched"], row["field"], row["matched_pair"]
+        match.append(comparison_row(N, c, t, p))
+        if "field_pair" in row:
+            fieldpairs.append(
+                comparison_row(N, f, row["sparse_fieldmatched"], row["field_pair"])
+            )
         field.append(
             [
                 N,
@@ -246,7 +360,7 @@ def tables(res):
                         N,
                         decimal_bound(t["upper"]),
                         ceiling_sci(t["true_excess"][1]),
-                        "yes" if t["pass_1e4"] else "no",
+                        "yes" if t["passes_target"] else "no",
                         f"{t['total_cpu_s']:.3f}",
                         f"{t['total_wall_s']:.3f}",
                         f"{t['peak_mib']:.1f}",
@@ -262,6 +376,7 @@ def tables(res):
                 "SDP interval (outward)",
                 "Posted bound",
                 "Internal gap",
+                "Residual",
                 "Old excess",
             ],
             old,
@@ -269,7 +384,7 @@ def tables(res):
         fixed=table(
             [
                 "$N$",
-                "nnz($L$)",
+                "nnz($L_f$)",
                 "Steps",
                 "Sparse $U$",
                 "Excess cap",
@@ -294,20 +409,8 @@ def tables(res):
             ],
             cl,
         ),
-        matched=table(
-            [
-                "$N$",
-                "Final $\\mu$",
-                "Sparse $U$",
-                "Excess cap",
-                "CPU",
-                "Wall",
-                "MiB",
-                "CPU ratio",
-                "RSS ratio",
-            ],
-            match,
-        ),
+        matched=table(paired_header, match),
+        fieldpairs=table(paired_header, fieldpairs),
         field=table(
             ["$N$", "PSD blocks", "Clarabel $U$", "Excess cap", "CPU", "Wall", "MiB"], field
         ),
@@ -319,10 +422,9 @@ def tables(res):
 def insert_tables(s, fragments):
     for key, body in fragments.items():
         start, end = f"<!-- TABLE:{key} -->", f"<!-- END:{key} -->"
-        if start in s:
-            require(s.count(start) == s.count(end) == 1, key)
-            i, j = s.index(start) + len(start), s.index(end)
-            s = s[:i] + "\n\n" + body + "\n\n" + s[j:]
+        require(s.count(start) == s.count(end) == 1 and s.index(start) < s.index(end), key)
+        i, j = s.index(start) + len(start), s.index(end)
+        s = s[:i] + "\n\n" + body + "\n\n" + s[j:]
     return s
 
 
@@ -412,8 +514,8 @@ def plot(res):
     )
     draw(
         acc,
-        short,
-        [r["polar"]["true_excess"][1] for r in small],
+        [i for i, r in enumerate(rows) if "polar" in r],
+        [r["polar"]["true_excess"][1] for r in rows if "polar" in r],
         "polar",
         "Clarabel, polarization",
     )

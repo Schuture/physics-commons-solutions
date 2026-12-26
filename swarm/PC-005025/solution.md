@@ -2,7 +2,7 @@
 
 **Partial answer.** For the discrete dipole-power problem below, a sparse dual log-barrier solver with exact elimination of the non-design fields returns verified upper bounds within $10^{-4}$ relative error of the SDP optimum at $N=2,3,4,5,6,8,12$. This is an **instance-by-instance** statement. The evidence for accuracy includes independently checked feasible SDP moments. Computing those reference moments uses dense matrices. The sparse solver alone certifies the upper side.
 
-The earlier stopping test gave a false impression of accuracy at $N=3,4,5,6,8$. The earlier speedup also depended on retaining all non-design fields in the Clarabel model. With an exactly reduced baseline the faster solver depends on size. Sections 2 and 6 give the corrections and measurements.
+The earlier stopping test gave a false impression of accuracy at $N=3,4,5,6,8$. The earlier speedup also depended on retaining all non-design fields in the Clarabel model. At closely matched objective errors, reduced polarization Clarabel took fewer CPU seconds at $N=2,3,4$. The sparse solver took fewer at $N=5,6$ and used about one sixth of Clarabel's peak memory at $N=6$. Sections 2 and 6 give the corrections and measurements.
 
 ## 1. Problem and normalization
 
@@ -18,11 +18,11 @@ $$
   \overline{r_{0i}}\,r_{1i}=0\quad(i\in D),\qquad
   r_{bi}=0,\quad |r_{bi}|^2=0\quad(i\in Q).
 $$
-Complex equalities impose both real and imaginary parts. At each design node the first condition selects either material. Homogenize with last coordinate $t$, replacing $\xi$ by $t\xi$ and the numerator of $f$ by $\operatorname{Im}(\bar t\psi_o)$. Lift the products to a complex Hermitian moment matrix $X\succeq0$, $X_{tt}=1$, and drop the rank restriction. Denote its optimum by $p^*$. Every physical solution gives a rank-one feasible matrix, so $p^*_{\rm phys}\le p^*$. The objective tolerance below concerns $p^*$, irrespective of any relaxation gap to binary designs.
+Complex equalities impose both real and imaginary parts. At each design node the first condition selects either material. Homogenize with last coordinate $t$, replacing $\xi$ by $t\xi$ and the numerator of $f$ by $\operatorname{Im}(\bar t\psi_o)$. The linear shell equations become $\bar t\,r_{bi}=0$. Lift each form $[\psi;t]^\dagger C[\psi;t]$ to $\operatorname{tr}(CX)$ with a complex Hermitian moment matrix $X\succeq0$, $X_{tt}=1$, and drop the rank restriction. Denote its optimum by $p^*$. Every physical solution gives a rank-one feasible matrix, so $p^*_{\rm phys}\le p^*$. The objective tolerance below concerns $p^*$, irrespective of any relaxation gap to binary designs.
 
 ## 2. What the original gap measured
 
-The posted RDLB-LDL code solved for linear multipliers on $Q$, while keeping the coefficients of $|r_{bi}|^2$ at $\rho=500$ on the main runs. In particular, the original dual field block had to be positive on **all** field directions with this finite penalty. Positivity on the subspace satisfying the shell equations is a weaker requirement. Optimizing the linear multipliers alone does not remove this restriction.
+The posted RDLB-LDL code solved for linear multipliers on $Q$, while keeping the coefficients of $|r_{bi}|^2$ at $\rho=500$ on the main runs. In particular, the original dual field block had to be positive on **all** field directions with this finite penalty. Positivity on the subspace satisfying the homogeneous shell equations is a weaker requirement. Optimizing the linear multipliers alone does not remove this restriction.
 
 For $B=L_b[Q,:]$, a barrier iterate with $M\succ0$ and center $\psi$ suggests the moment matrix
 $$
@@ -30,25 +30,25 @@ $$
  \begin{pmatrix}\psi\psi^\dagger+\mu M^{-1}&\psi\\
  \psi^\dagger&1\end{pmatrix}.
 $$
-Even at $B\psi=\xi_Q$ its shell squared residuals are $\mu\operatorname{diag}(BM^{-1}B^\dagger)>0$ for $\mu>0$. The center power $p$ is **not a primal lower bound**. In exact arithmetic, for the maximizing center of the Lagrangian $f-\nu^T c$,
+Even at $B\psi=\xi_Q$ its shell squared residuals are $\mu\operatorname{diag}(BM^{-1}B^\dagger)>0$ for $\mu>0$. The center power $p$ need not be a primal lower bound. Write $c$ for the vector of lifted equality residuals and $d$ for the maximum of the Lagrangian $f-\nu^T c$ at fixed multipliers $\nu$. In exact arithmetic the covariance subtracts $\operatorname{tr}(M\mu M^{-1})=\mu n$ from the Lagrangian at its maximizing center. Thus
 $$
  d-p=\mu n-\nu^T c(\widehat X).
 $$
 The constraint term can cancel the barrier term. At $N=5$ even the posted $p=2.6493402155$ exceeds the posted upper estimate $2.6492260342$. The old `rel_gap` was $|d-p|/\max(1,|d|)$, an internal stopping test used together with a residual threshold. Neither that test nor a solver's status establishes the error in the returned upper bound.
 
-The table compares the actual numbers posted as `d_cert` against the new brackets from Section 5. It includes termination and arithmetic effects as well as the finite penalty. We do not attribute the whole excess to a single cause. All bounds in tables are rounded outward where indicated. Relative excess is displayed to limited precision, with the full intervals in `data/scaling_summary.json`.
+The table compares the numbers posted as `d_cert` against the new brackets from Section 5. “Residual” is the old `feas_all`, the maximum of the gradient norm and the linear and squared shell residual norms, all measured entrywise. Both internal measures met the nominal threshold. The old increment `d_cert - d_val` was less than $7.3\times10^{-9}$ in absolute objective in every row. It cannot account for the five misses. The comparison includes optimization and arithmetic effects as well as the finite penalty. Bounds are rounded outward where indicated. Relative excess is displayed to limited precision, with the full intervals in `data/scaling_summary.json`.
 
 <!-- TABLE:old -->
 
-| $N$ | $n$ | SDP interval (outward) | Posted bound | Internal gap | Old excess |
-| ---: | ---: | ---: | ---: | ---: | ---: |
-| 2 | 64 | [1.0000000000, 1.0000000001] | 1.0000000998 | 7.86e-05 | 9.978e-08 |
-| 3 | 81 | [3.0460602519, 3.0460602529] | 3.0465730952 | 5.93e-05 | 0.0001684 |
-| 4 | 100 | [2.5740610789, 2.5740610806] | 2.5749690231 | 7.74e-05 | 0.0003527 |
-| 5 | 121 | [2.6485294908, 2.6485294934] | 2.6492260342 | 4.31e-05 | 0.000263 |
-| 6 | 144 | [3.4491563730, 3.4491563767] | 3.4499908494 | 3.87e-05 | 0.0002419 |
-| 8 | 196 | [5.5742597638, 5.5742597703] | 5.5749770740 | 9.54e-05 | 0.0001287 |
-| 12 | 324 | [5.4287797543, 5.4287797688] | 5.4291887501 | 9.28e-05 | 7.534e-05 |
+| $N$ | $n$ | SDP interval (outward) | Posted bound | Internal gap | Residual | Old excess |
+| ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| 2 | 64 | [1.0000000000, 1.0000000001] | 1.0000000998 | 7.86e-05 | 5.45e-05 | 9.978e-08 |
+| 3 | 81 | [3.0460602519, 3.0460602529] | 3.0465730952 | 5.93e-05 | 6.64e-05 | 0.0001684 |
+| 4 | 100 | [2.5740610789, 2.5740610806] | 2.5749690231 | 7.74e-05 | 6.38e-05 | 0.0003527 |
+| 5 | 121 | [2.6485294908, 2.6485294934] | 2.6492260342 | 4.31e-05 | 4.32e-05 | 0.000263 |
+| 6 | 144 | [3.4491563730, 3.4491563767] | 3.4499908494 | 3.87e-05 | 5.52e-05 | 0.0002419 |
+| 8 | 196 | [5.5742597638, 5.5742597703] | 5.5749770740 | 9.54e-05 | 6.16e-05 | 0.0001287 |
+| 12 | 324 | [5.4287797543, 5.4287797688] | 5.4291887501 | 9.28e-05 | 9.15e-05 | 7.534e-05 |
 
 <!-- END:old -->
 
@@ -80,14 +80,18 @@ The constraints become $\bar z_i(K_z z-h_z t)_i=0$, and the power is $|t|^2+\ope
 
 ## 4. Revised sparse solver and Clarabel models
 
-Write $R=[A,-b]$, $S=[A-sI,-b]$ in field coordinates or $R=[I,0]$, $S=[K_z,-h_z]$ in polarization coordinates. Let $C$ represent the homogeneous objective, $e$ the last coordinate vector, $d=u-iw$ with real multipliers $y=(u,w)$, and $\operatorname{Herm}V=(V+V^\dagger)/2$. The reduced dual minimizes $U$ subject to
+Write $R=[A,-b]$, $S=[A-sI,-b]$ in field coordinates or $R=[I,0]$, $S=[K_z,-h_z]$ in polarization coordinates. The objective matrix is
+$$
+ C=\begin{pmatrix}0&c/2\\c^\dagger/2& f_0\end{pmatrix}
+$$
+with Section 3.1's $c,f_0$ in field coordinates and $c=i\overline{G_{oD}}^T/P$, $f_0=1$ in polarization coordinates. Let $e$ be the last coordinate vector, $d=u-iw$ with real multipliers $y=(u,w)$, and $\operatorname{Herm}V=(V+V^\dagger)/2$. The reduced dual minimizes $U$ subject to
 $$
  Z(U,y)=Uee^\dagger-C+\operatorname{Herm}(R^\dagger\operatorname{diag}(d)S)
  =\begin{pmatrix}H&g\\g^\dagger&U-k\end{pmatrix}\succeq0 .
 $$
 The trace against any feasible reduced moment is $U-f$. Thus positive semidefiniteness alone verifies an upper bound, without a strong-duality assumption. For $H\succ0$, the minimum at fixed $y$ is $D(y)=k+g^\dagger H^{-1}g$. In field coordinates $k=f_0-u^T|b|^2$.
 
-The certificate can also be interpreted in the original unreduced dual. Pull its unpenalized slack back by the invertible coordinates $(x,t,r_{bQ})$, obtaining blocks $[Z,V;V^\dagger,W]$. For our strictly positive $Z$ one may choose the common squared-residual multiplier $1+\|W-V^\dagger Z^{-1}V\|_F$. It adds that multiple of the identity to $W$ and makes the Schur complement positive. All linear shell and redundant multipliers can be zero. This is an existence formula at the same $U$. The economical certificate checks $Z$ directly.
+The certificate also has an interpretation in the original unreduced dual. Pull its unpenalized slack back by the invertible coordinates $(x,t,r_{bQ})$, obtaining blocks $\begin{pmatrix}Z&V\\V^\dagger&W\end{pmatrix}$ with $Z$ in field coordinates. For our strictly positive $Z$ choose the common squared-residual multiplier $1+\|W-V^\dagger Z^{-1}V\|_F$. It adds that multiple of the identity to $W$. Since the Frobenius norm bounds the spectral norm, the Schur complement becomes positive. All linear shell and redundant multipliers can be zero. This is an existence formula at the same $U$. The supplied certificate checks $Z$ directly.
 
 ### 4.1 Sparse RDLB-LDL with the shell removed
 
@@ -97,9 +101,11 @@ $$
 $$
 The initial $d_i=i/s$ has $H\succ0$ here. In polarization coordinates its field block is $\operatorname{Im}(s)I/|s|^2+(G_{DD}-G_{DD}^\dagger)/(2i)$. The second term is PSD by $\operatorname{Im}_H G=-G^\dagger(\operatorname{Im}_H L_b)G\succeq0$, where $\operatorname{Im}_H V=(V-V^\dagger)/(2i)$. The field version follows by congruence.
 
-Only the design perimeter couples to the shell. Its dense Schur block has order $O(N)$ and the other rows retain local stencils. The solver uses a two-cell nested-dissection separator on the interior, putting the perimeter last. It factors one complex Hermitian $H$ by sparse $LDL^\dagger$ and uses Takahashi selected inversion on the fill pattern. The support of each row product is contained in that pattern. The C routines assemble the matrix and contract the selected entries by column, without storing a dense derivative tensor. The iterative storage is proportional to the factor nonzeros, the original matrix pattern, and $m$ times a fixed L-BFGS history length. Elimination still creates fill. This method avoids a decomposition into separately constrained small PSD cones.
+Only the design perimeter couples to the shell. Its dense Schur block has order $O(N)$ and the other rows retain local stencils. The solver uses a two-cell nested-dissection separator on the interior, putting the perimeter last. It factors one complex Hermitian $H$ by sparse $LDL^\dagger$ and uses Takahashi selected inversion on the fill pattern. The support of each row product is contained in that pattern. The C routines assemble the matrix and contract the selected entries by column, without storing a dense derivative tensor. The iterative storage is proportional to the factor nonzeros, the original matrix pattern, and $m$ times a fixed L-BFGS history length. The factorization uses a chordal fill graph with growing fronts. The solver avoids decomposing the SDP itself into separately constrained small PSD cones.
 
-The fixed schedule starts at $\mu=0.05$, decreases by a factor of five down to $10^{-4}/m$, and warm-starts the multipliers. L-BFGS keeps 60 pairs, resetting them at each stage. The stage gradient threshold is $\max(2\cdot10^{-5},0.01\mu)$ with up to 1,000 iterations and backtracking. The schedule only proposes candidates. The recorded gradient and internal gap are diagnostics. At $N=12$ the last stage hit its cap. We use the independent objective check there too.
+The fixed schedule starts at $\mu=0.05$, decreases by a factor of five down to $10^{-4}/m$, and warm-starts the multipliers. L-BFGS keeps 60 pairs, resetting them at each stage. The stage gradient threshold is $\max(2\cdot10^{-5},0.01\mu)$ with up to 1,000 iterations and backtracking. The schedule only proposes candidates. The internal gap compares the computed dual objective with the trial field power as in Section 2.
+
+Three stages hit the cap at $N=8$ and five at $N=12$. At $N=12$ even the last stage stopped at the cap with gradient infinity norm $0.00411$ and internal gap $1.81\times10^{-4}$. The independently checked relative excess was at most $2.112\times10^{-6}$. Thus the internal gap can also overstate the objective error.
 
 ### 4.2 Exactly reduced Clarabel
 
@@ -117,9 +123,15 @@ Complex symmetric elimination of the shell in the augmented background matrix wi
 
 ### 5.2 Feasible moments for the lower side
 
-We use an independent **dense reference** to assess accuracy. `reference.py` solves small polarization-coordinate dual barriers by Newton steps on the entire augmented slack, including $U$. It reduces $\mu$ down to $10^{-10}$ and uses projected $\mu Z^{-1}$ to propose a Hermitian second moment $T_z$. The construction is heuristic. Feasibility follows from the following separate check, not the Newton residual.
+We use an independent **dense reference** to assess accuracy. `reference.py` solves small polarization-coordinate dual barriers by Newton steps on the entire augmented slack, including $U$. It reduces $\mu$ down to $10^{-10}$ and uses projected $\mu Z^{-1}$ to propose a Hermitian second moment $T_z$.
 
-For the candidate lifted matrix $Y_z=[T_z,\eta;\eta^\dagger,1]$ the exact constraints are
+Here is the proposal step in more detail. With $a=(y,U)$ let $Z(a)=\mathcal A^*a-C$, where $\mathcal A$ returns the real and imaginary design equations followed by the last diagonal entry. Set $b_{\rm eq}=(0,\ldots,0,1)$ and $D_\mu=\mu Z^{-1}$. For the objective $U-\mu\log\det Z$ the code solves
+$$
+ \mathcal A(D_\mu\,(\mathcal A^*q)\,D_\mu)=\mathcal A(D_\mu)-b_{\rm eq}
+$$
+and backtracks along the Newton direction $\mu q$. For the moment proposal it starts at $Y=D_\mu$ and applies six corrections with the same left side, right side $\mathcal A(Y)-b_{\rm eq}$, and update $Y\gets Y-D_\mu(\mathcal A^*q)D_\mu$. It retains only the Hermitian leading block $T_z$ of the result. These floating-point steps are heuristic. We establish feasibility separately as follows.
+
+For the candidate lifted matrix $Y_z=\begin{pmatrix}T_z&\eta\\\eta^\dagger&1\end{pmatrix}$ the exact constraints are
 $$
  \operatorname{diag}(K_z T_z)_i = h_{z,i}\overline{\eta_i}.
 $$
@@ -143,22 +155,22 @@ We require **$10000U\le10001L_*$** using exact rational comparisons of stored en
 
 All runs use the Section 1 instances. Each worker is a fresh Linux process pinned to one logical CPU on an AMD EPYC 7302. BLAS, OpenMP, Rayon, Clarabel and FLINT use one thread. CPU seconds are process time. Wall seconds include descheduling on a shared machine, which varied substantially between runs. We use CPU time for the ratios and also give elapsed time. Peak resident set size is Linux `ru_maxrss` divided by 1024 in **MiB**, including imports and verification. We make no subtraction for an estimated interpreter baseline.
 
-Both clocks start after identical imports and before building the physical instance. Totals include the vacuum normalization, elimination, matrix construction, solver setup, optimization and the complete Section 5.1 upper check. “Check CPU” is the included verification component. They exclude Python startup, file output and the separate reference calculation. For $N=2$ through 6 we give component-wise medians of three fresh runs after one pilot for each main method. The remaining sizes and the separate field check are single runs. The logs include the individual times, memory measurements, raw costs and multipliers. Repeated candidates on the same schedule gave identical verified endpoints.
+Both clocks start after identical imports and before building the physical instance. Totals include the vacuum normalization, elimination, matrix construction, solver setup, optimization and the complete Section 5.1 upper check. “Check CPU” is the included verification component. The times exclude Python startup, file output and the separate reference calculation. For $N=2$ through 6 we give component-wise medians of three fresh runs. The fixed sparse and Clarabel methods each had one earlier pilot. Calibration runs are described below. Larger sizes are single measurements. The $N=2$ through 6 field comparison was repeated in a separate session on the same CPU model with the same package versions. At $N=8$ we use the second sparse run for the comparison on the same logical CPU as the Clarabel run. The first produced the same upper endpoint and is also archived. The logs include the individual times, memory measurements, raw costs and multipliers. Repeated candidates on the same schedule gave identical verified endpoints.
 
 Every reported success uses the same $10^{-4}$ true relative error criterion, checked **after** solving. “Excess cap” is $U/L_*-1$ rounded up. The $U$ columns round upward to ten decimal places. The caps use the original full-precision endpoints.
 
-**Sparse field solver, fixed schedule.** Factor counts include the diagonal of the lower triangular factor.
+**Sparse field solver, fixed schedule.** Factor counts include the diagonal of the lower triangular factor $L_f$. Steps count accepted L-BFGS updates across all barrier stages.
 
 <!-- TABLE:fixed -->
 
-| $N$ | nnz($L$) | Steps | Sparse $U$ | Excess cap | CPU | Check CPU | Wall | MiB |
+| $N$ | nnz($L_f$) | Steps | Sparse $U$ | Excess cap | CPU | Check CPU | Wall | MiB |
 | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
 | 2 | 10 | 77 | 1.0000001324 | 1.324e-7 | 0.076 | 0.014 | 0.421 | 76.7 |
 | 3 | 45 | 270 | 3.0460713747 | 3.652e-6 | 0.175 | 0.025 | 0.887 | 75.9 |
 | 4 | 136 | 507 | 2.5740673539 | 2.438e-6 | 0.290 | 0.040 | 1.324 | 76.6 |
 | 5 | 321 | 792 | 2.6485375168 | 3.031e-6 | 0.499 | 0.068 | 2.354 | 76.5 |
 | 6 | 634 | 1544 | 3.4491619493 | 1.617e-6 | 1.116 | 0.105 | 5.942 | 77.2 |
-| 8 | 1726 | 4433 | 5.5742644858 | 8.471e-7 | 5.390 | 0.241 | 22.503 | 77.6 |
+| 8 | 1726 | 4433 | 5.5742644858 | 8.471e-7 | 5.006 | 0.206 | 14.564 | 77.2 |
 | 12 | 6929 | 5866 | 5.4287912188 | 2.112e-6 | 22.609 | 0.761 | 96.505 | 78.6 |
 
 <!-- END:fixed -->
@@ -174,53 +186,88 @@ Every reported success uses the same $10^{-4}$ true relative error criterion, ch
 | 4 | 33 | 2.5740613020 | 2.5740616881 | 2.367e-7 | 0.278 | 0.042 | 1.399 | 91.5 |
 | 5 | 51 | 2.6485297108 | 2.6485302361 | 2.814e-7 | 1.492 | 0.067 | 7.274 | 165.2 |
 | 6 | 73 | 3.4491561962 | 3.4491573455 | 2.820e-7 | 9.510 | 0.108 | 50.238 | 442.1 |
+| 8 | 129 | 5.5742619582 | 5.5742683404 | 1.539e-6 | 202.355 | 0.207 | 882.908 | 3583.2 |
 
 <!-- END:polar -->
 
-As a sensitivity check we also ran this reduced Clarabel model once per size at a nominal $10^{-4}$. Despite a `Solved` status at $N=6$, the actual excess there exceeds $2.18\times10^{-4}$. This is why we retain the tighter Clarabel setting across sizes.
+The $N=8$ comparison uses one timed run per method at the fixed settings. There are 64 design cells and 196 complex field samples including the shell. Clarabel used 202.355 CPU seconds and 3,583.2 MiB at this size. Its verified relative excess is about 1.8 times the sparse solver's. We include the individual measurements for scaling context and exclude this pair from the matched ratios.
+
+As a sensitivity check we also ran this reduced Clarabel model once per size from $N=2$ through 6 at a nominal $10^{-4}$. Despite a `Solved` status at $N=6$, the actual excess there exceeds $2.18\times10^{-4}$. This is why we retain the tighter Clarabel setting across sizes.
 
 <!-- TABLE:loose -->
+
+| $N$ | Clarabel $U$ | Excess cap | Pass | CPU | Wall | MiB |
+| ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| 2 | 1.0000060321 | 6.033e-6 | yes | 0.025 | 0.130 | 75.4 |
+| 3 | 3.0461474516 | 2.863e-5 | yes | 0.105 | 0.617 | 77.9 |
+| 4 | 2.5741773822 | 4.519e-5 | yes | 0.247 | 1.727 | 92.8 |
+| 5 | 2.6486746848 | 5.483e-5 | yes | 1.275 | 7.817 | 164.6 |
+| 6 | 3.4499097986 | 2.185e-4 | no | 7.773 | 48.687 | 441.8 |
+
 <!-- END:loose -->
 
 ### 6.2 Matching the achieved errors more closely
 
 A common tolerance can still leave one solver substantially more accurate. We also compare with the same Clarabel runs after calibrating the final sparse barrier parameter by size. For this **retrospective** comparison only, `match.py` takes the ratio of the two pilot excesses above the reference midpoint (Clarabel divided by sparse), multiplies the default final $\mu$ by that ratio and rounds to four significant figures. The vacuum case $N=2$ is sensitive to the gradient threshold. There we use a tighter threshold $\max(2\cdot10^{-8},0.01\mu)$ and choose the closest excess from five pilot barrier endpoints near $1.08\times 10^{-5}$ (see `data/study/vacuum_pilots.json`). Calibration uses no timing measurements. The three new sparse runs start from the original strict initialization. The pilot and dense reference costs are excluded from these timings. This experiment compares cost at similar error and does not predict the correct barrier parameter on unseen grids.
 
-Here both ratios are the polarization Clarabel median from Section 6.1 divided by the corresponding calibrated sparse median. A CPU ratio below one favors Clarabel.
+Both error columns bound relative excess. “Mismatch cap” bounds the difference in excess as a fraction of the Clarabel excess. Times and MiB here refer to the calibrated sparse runs. Both cost ratios are the polarization Clarabel median from Section 6.1 divided by the corresponding calibrated sparse median. A CPU ratio below one favors Clarabel.
 
 <!-- TABLE:matched -->
 
-| $N$ | Final $\mu$ | Sparse $U$ | Excess cap | CPU | Wall | MiB | CPU ratio | RSS ratio |
-| ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| 2 | 1.08e-05 | 1.0000000259 | 2.582e-8 | 0.085 | 0.525 | 75.6 | 0.25 | 1.03 |
-| 3 | 3.473e-06 | 3.0460637361 | 1.144e-6 | 0.174 | 0.668 | 75.3 | 0.59 | 1.04 |
-| 4 | 6.059e-07 | 2.5740616916 | 2.380e-7 | 0.335 | 1.300 | 76.7 | 0.83 | 1.19 |
-| 5 | 3.708e-07 | 2.6485302438 | 2.843e-7 | 0.587 | 2.335 | 77.0 | 2.54 | 2.15 |
-| 6 | 4.836e-07 | 3.4491573565 | 2.852e-7 | 1.200 | 4.870 | 76.8 | 7.93 | 5.76 |
+| $N$ | Final $\mu$ | Sparse $U$ | Clarabel cap | Sparse cap | Mismatch cap | CPU | Wall | MiB | CPU ratio | RSS ratio |
+| ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| 2 | 1.08e-05 | 1.0000000259 | 2.572e-8 | 2.582e-8 | 0.41% | 0.085 | 0.525 | 75.6 | 0.25 | 1.03 |
+| 3 | 3.473e-06 | 3.0460637361 | 1.142e-6 | 1.144e-6 | 0.21% | 0.174 | 0.668 | 75.3 | 0.59 | 1.04 |
+| 4 | 6.059e-07 | 2.5740616916 | 2.367e-7 | 2.380e-7 | 0.58% | 0.335 | 1.300 | 76.7 | 0.83 | 1.19 |
+| 5 | 3.708e-07 | 2.6485302438 | 2.814e-7 | 2.843e-7 | 1.04% | 0.587 | 2.335 | 77.0 | 2.54 | 2.15 |
+| 6 | 4.836e-07 | 3.4491573565 | 2.820e-7 | 2.852e-7 | 1.14% | 1.200 | 4.870 | 76.8 | 7.93 | 5.76 |
 
 <!-- END:matched -->
 
-At $N=2,3,4,5,6$ the achieved relative excesses agree within 1.2% **of one another**. For two checked endpoints $U_S,U_C$ the fractional mismatch of the excesses is bounded by $|U_S-U_C|/(U_C-R_*)$. We use that test even when the reference interval is very narrow. At $N=2,3,4$ Clarabel uses fewer CPU seconds. At $N=5,6$ the sparse run uses fewer, by factors of about 2.54 and 7.93. At $N=4$ the wall-time ordering is reversed, a reason to avoid inferring a universal crossover. The peak memory difference is small at the smallest sizes and increases to about 5.76-fold at $N=6$.
+At $N=2,3,4,5,6$ the achieved relative excesses agree within 1.2% **of one another**. For two checked endpoints $U_S,U_C$ with $U_C>R_*$ this follows directly from
+$$
+ \left|\frac{U_S-p^*}{U_C-p^*}-1\right|
+ =\frac{|U_S-U_C|}{U_C-p^*} \le \frac{|U_S-U_C|}{U_C-R_*}.
+$$
 
-### 6.3 A genuinely decomposed baseline
+At $N=2,3,4$ Clarabel uses fewer CPU seconds. At $N=5,6$ the sparse run uses fewer, by factors of about 2.54 and 7.93. The CPU ranges of the three repetitions are disjoint at each size. For example, at $N=6$ they are 1.182–1.202 seconds for sparse and 9.486–9.556 seconds for Clarabel, rounded to milliseconds. At $N=4$ the wall-time ordering is reversed, a reason to avoid inferring a universal crossover. The peak memory difference is small at the smallest sizes and increases to about 5.76-fold at $N=6$.
 
-The polarization model is a strong reduced baseline, but enabling chordal decomposition did not split its dense cone. To also compare with **active** chordal decomposition we pass the design-field model to Clarabel with `merge=none`, keeping compact storage. The block counts are taken from the solver log in `data/field.log`. In a separate $N=6$ test with `clique_graph`, the field formulation returned `NumericalError`. That failed run supplies no bound or speed comparison. We use the faster polarization baseline for the ratios in Section 6.2.
+A separate $N=8$ check used the one available polarization Clarabel run for calibration. With $\mu=2.839\times10^{-6}$ the single calibrated sparse run returned $U\le 5.5742683173$, excess at most $1.535\times10^{-6}$ and mismatch below 0.28%. It used 5.571 CPU seconds, 15.934 wall seconds and 77.7 MiB. We do not infer a median speedup from this single comparison.
+
+### 6.3 Design-field baseline with active chordal decomposition
+
+The polarization model retained a single dense cone with chordal decomposition enabled. To compare with **active** chordal decomposition we pass the design-field model to Clarabel with `merge=none`, keeping compact storage. The block counts are taken from the solver log in `data/field.log`. For example, the two largest reported triangle lengths at $N=6$ are 2,080 each, corresponding to blocks of order 64 in a model of initial order 73. In a separate $N=6$ test with `clique_graph`, the field formulation returned `NumericalError`. That failed run supplies no bound or speed comparison. Section 6.2 uses the faster polarization baseline for its ratios.
 
 <!-- TABLE:field -->
 
 | $N$ | PSD blocks | Clarabel $U$ | Excess cap | CPU | Wall | MiB |
 | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| 2 | 2 | 1.0000000476 | 4.760e-8 | 0.025 | 0.141 | 78.9 |
-| 3 | 2 | 3.0460620804 | 6.003e-7 | 0.151 | 0.799 | 81.5 |
-| 4 | 2 | 2.5740616751 | 2.316e-7 | 0.828 | 5.246 | 107.7 |
-| 5 | 4 | 2.6485302595 | 2.903e-7 | 5.005 | 34.667 | 250.8 |
-| 6 | 10 | 3.4491582937 | 5.569e-7 | 33.615 | 226.671 | 683.6 |
+| 2 | 2 | 1.0000000476 | 4.760e-8 | 0.026 | 0.092 | 78.0 |
+| 3 | 2 | 3.0460620804 | 6.003e-7 | 0.156 | 0.805 | 80.8 |
+| 4 | 2 | 2.5740616751 | 2.316e-7 | 0.889 | 4.588 | 106.9 |
+| 5 | 4 | 2.6485302595 | 2.903e-7 | 5.499 | 26.363 | 250.6 |
+| 6 | 10 | 3.4491582937 | 5.569e-7 | 36.608 | 170.814 | 683.5 |
 
 <!-- END:field -->
+
+For $N=3,4,5,6$ we also calibrated the sparse endpoint to the **decomposed field runs**. The same pilot ratio rule as in Section 6.2 uses field Clarabel in place of polarization Clarabel. This is a separate series of sparse runs. The mismatch is bounded by 4.2% of the field Clarabel excess, with the largest difference at $N=4$. Here the cost ratios divide the field Clarabel medians above by these sparse medians. For example, at $N=4$ field Clarabel used 2.86 times the sparse CPU time, while polarization Clarabel used 0.83 times the sparse CPU time in its own matched comparison.
+
+<!-- TABLE:fieldpairs -->
+
+| $N$ | Final $\mu$ | Sparse $U$ | Clarabel cap | Sparse cap | Mismatch cap | CPU | Wall | MiB | CPU ratio | RSS ratio |
+| ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| 3 | 1.826e-06 | 3.0460620892 | 6.003e-7 | 6.032e-7 | 0.49% | 0.174 | 0.766 | 75.4 | 0.90 | 1.07 |
+| 4 | 5.93e-07 | 2.5740616998 | 2.316e-7 | 2.412e-7 | 4.16% | 0.311 | 1.063 | 75.5 | 2.86 | 1.42 |
+| 5 | 3.825e-07 | 2.6485302672 | 2.903e-7 | 2.932e-7 | 1.01% | 0.595 | 2.094 | 76.4 | 9.24 | 3.28 |
+| 6 | 9.561e-07 | 3.4491583031 | 5.569e-7 | 5.596e-7 | 0.50% | 1.206 | 3.999 | 76.8 | 30.36 | 8.90 |
+
+<!-- END:fieldpairs -->
 
 The posted **32.7–71.9×** time and **5.4–30.9×** total peak RSS ratios concerned only the original **uncompressed** chordal model at nominal $10^{-6}$ versus the old finite-penalty method at nominal $10^{-4}$. They also used Clarabel's optimization time against the sparse total. The archived upper estimates of both methods miss the common objective target at $N=3,4,5,6$. Those ratios do not measure time or memory at matched accuracy. We withdraw the incremental-RSS ratios and any general speedup claim.
 
 ![Verified objective excess, processor time and peak memory](scaling_plots.png)
+
+The top panel shows the upper endpoints of the relative excess intervals for the posted values, fixed sparse schedule and reduced polarization baseline. The lower panels cover the repeated comparison sizes. Their sparse curve uses the calibration to polarization Clarabel in Section 6.2.
 
 ### 6.4 Cost of establishing accuracy
 
@@ -240,7 +287,7 @@ The upper certificate travels with each solver output. The independent primal ch
 
 <!-- END:ref -->
 
-For example, at $N=12$ the verified sparse upper bound uses under 80 MiB in its run, while constructing and checking the reference takes about 215 MiB. The latter cost prevents interpreting this as a low-memory procedure that autonomously detects the requested accuracy.
+For a single two-sided audit at $N=6$, adding one reference run to each Section 6.2 median gives 1.919 CPU seconds for the calibrated sparse solver and 10.230 for polarization Clarabel. Taking the larger of the two separate process peaks in each case gives 104.6 and 442.1 MiB. These are sums and maxima of recorded measurements, with calibration still excluded. At $N=12$ the verified sparse upper bound uses under 80 MiB in its run, while constructing and checking the reference takes about 215 MiB. The latter cost prevents interpreting this as a low-memory procedure that autonomously detects the requested accuracy.
 
 ### 6.5 What the factor counts measure
 
@@ -255,6 +302,8 @@ python3 -B replay.py --compact
 python3 -B analyze_and_plot.py --check
 ```
 
-For a quick single-size check use `python3 -B replay.py --N 5`. To rebuild the numerical experiments, see [the reproduction instructions](README.md). `validation.py` compares the two reductions against the full finite-difference equations, checks real cone packing, compares sparse assembly, inverse contractions and gradient against dense operations and finite differences, enumerates the 16 binary $N=2$ designs and tests rejection of invalid primal and dual witnesses.
+For a quick single-size check use `python3 -B replay.py --N 5`. To rebuild the numerical experiments, see [the reproduction instructions](README.md). `validation.py` compares the two reductions against the full finite-difference equations, checks real cone packing, compares sparse assembly, inverse contractions and gradient against dense operations and finite differences, enumerates the 16 binary $N=2$ designs and tests rejection of four invalid witnesses or endpoints.
+
+As a numerical cross-check, `validation.py` lifts the saved polarization moments back to the full grid using a separate dense inverse action. Across the seven sizes the largest absolute residual of the original SDP equalities is below $2.01\times10^{-14}$. The largest difference from the reported moment power is below $1.96\times10^{-14}$. These double-precision checks in `data/supplemental_checks.json` test the coordinate conventions. The error guarantees use the enclosures in Section 5.
 
 This remains a **partial** answer to PC-005025. Both sides of the grid grow, but the matched comparison covers small instances. The supplied upper check uses sparse elimination and growing fronts. It gives no a priori guarantee of convergence or of sufficient interval precision at larger sizes. A practical low-memory way to decide objective accuracy without a separate dense reference, scaling past these grids, and performance for lossless or high-contrast media and full-vector 3D Maxwell remain open here. No accuracy conclusion is drawn from the old scalar 3D or factorization-free trials.

@@ -38,7 +38,7 @@ def check_all(folder, N, compact=False):
         lo = lower_bound(N, f["T"])
     require(lo["lower"] >= R["lower"], "reference lower")
     require(
-        1 <= R["lower"] <= R["upper"] and F(R["upper"]) - F(R["lower"]) < F(15,10**9),
+        1 <= R["lower"] <= R["upper"] and F(R["upper"]) - F(R["lower"]) < F(15, 10**9),
         "reference width",
     )
     print(f"N={N:2d}  SDP in [{R['lower']!r}, {R['upper']!r}]", flush=True)
@@ -70,7 +70,7 @@ def check_all(folder, N, compact=False):
                 f"  {file.name:30s} U={u:.13g} excess=[{max(e[0], 0):.6g},"
                 f"{e[1]:.6g}]  {'PASS' if ok else 'OUTSIDE TARGET'}"
             )
-        if name in ("sparse", "polar", "sparse_matched", "field"):
+        if name in ("sparse", "polar", "sparse_matched", "sparse_fieldmatched", "field"):
             require(ok, f"{file.name} exceeds 1e-4")
         if name == "sparse":
             require(F(u) / F(R["lower"]) - 1 < F(366, 10**8), f"{file.name} excess")
@@ -79,6 +79,10 @@ def check_all(folder, N, compact=False):
         count += 1
         methods.add(name)
     require("sparse" in methods, f"N={N} missing sparse solution")
+    if 3 <= N <= 6:
+        require("sparse_fieldmatched" in methods, "missing matched field comparison")
+    if N == 8:
+        require({"polar", "sparse_matched"} <= methods, "missing reduced N=8 comparison")
     if N <= 6:
         require({"polar", "sparse_matched", "field"} <= methods, f"N={N} missing comparison")
     print(f"  Verified {count} solver outputs ({len(cache)} distinct vectors).")

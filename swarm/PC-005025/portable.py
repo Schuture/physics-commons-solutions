@@ -12,6 +12,7 @@ from collections import defaultdict
 from fractions import Fraction
 import json
 from pathlib import Path
+from statistics import median
 import struct
 from zipfile import ZipFile
 
@@ -219,6 +220,28 @@ def primal(data, T, L):
     check(max(Q, obj.a - obj.r) >= exact(L).a, "invalid lower endpoint")
 
 
+def show_times(records, baseline, candidate):
+    """Recompute the two reported medians from worker logs, excluding pilots."""
+
+    def observations(method, repetitions):
+        cases = [records[method, i] for i in repetitions]
+        for r in cases:
+            check(r["machine"]["threads"] == 1, "thread count")
+            check(len(r["machine"]["affinity"]) == 1, "affinity")
+            if method == baseline:
+                check(
+                    r["tol"] == 1e-6 and r["cone"] == 2 * r["m"] + 1, "Clarabel configuration"
+                )
+        return median(r["total"]["cpu"] for r in cases), median(r["peak_mib"] for r in cases)
+
+    c, m = observations(baseline, (2, 3, 4))
+    s, n = observations(candidate, (1, 2, 3))
+    print(
+        f"  {baseline} / calibrated sparse: CPU {c:.3f} / {s:.3f} s ({c / s:.2f}x), "
+        f"RSS {m:.1f} / {n:.1f} MiB ({m / n:.2f}x)"
+    )
+
+
 def run(N):
     """Check saved primal/dual points and the claims about their errors."""
     data = green(N)
@@ -248,6 +271,7 @@ def run(N):
     )
 
     checked = set()
+    records = {}
     values = defaultdict(set)
     for path in sorted(FOLDER.glob(f"*_{N:02d}_*.json")):
         if path == ref:
@@ -260,6 +284,7 @@ def run(N):
             check("failure" in r["cert"], "missing upper endpoint")
             continue
         u = r["cert"]["upper"]
+        records[engine, int(path.stem.rsplit("_", 1)[1])] = r
         key = (tuple(r["y"]), u)
         if key not in checked:
             dual(data, *key)
@@ -267,17 +292,19 @@ def run(N):
         u = Fraction(u)
         values[engine].add(u)
         check(u >= L, "upper below reference")
-        if engine in {"sparse", "polar", "sparse_matched", "field"}:
+        if engine in {"sparse", "polar", "sparse_matched", "sparse_fieldmatched", "field"}:
             check(u <= limit * L, "objective tolerance")
     required = (
         {"sparse", "polar", "sparse_matched", "field", "polar_loose"} if N <= 6 else {"sparse"}
     )
+    if N == 8:
+        required.update(("polar", "sparse_matched"))
     check(required <= values.keys(), "missing comparisons")
     check(all(len(v) == 1 for v in values.values()), "different endpoints for repeated runs")
     u = {k: next(iter(v)) for k, v in values.items()}
     check(u["sparse"] / L - 1 < Fraction(366, 10**8), "fixed-schedule excess")
     print(f"  sparse excess cap ~{float(u['sparse'] / L - 1):.6g}")
-    if N <= 6:
+    if N <= 8:
         c, s = u["polar"], u["sparse_matched"]
         check(c > R, "comparison denominator")
         mismatch = abs(c - s) / (c - R)
@@ -286,6 +313,20 @@ def run(N):
             f"  Clarabel cap ~{float(c / L - 1):.6g}, calibrated sparse cap ~{float(s / L - 1):.6g}, "
             f"mismatch cap ~{float(mismatch):.4%}"
         )
+        if N == 8:
+            check(mismatch < Fraction(28, 10000), "single matched comparison")
+        else:
+            show_times(records, "polar", "sparse_matched")
+        if 3 <= N <= 6:
+            show_times(records, "field", "sparse_fieldmatched")
+            c, s = u["field"], u["sparse_fieldmatched"]
+            check(c > R, "field comparison denominator")
+            mismatch = abs(c - s) / (c - R)
+            check(mismatch < Fraction(42, 1000), "field error mismatch")
+            print(
+                f"  Field cap ~{float(c / L - 1):.6g}, calibrated sparse cap ~{float(s / L - 1):.6g}, "
+                f"mismatch cap ~{float(mismatch):.4%}"
+            )
         if N == 6:
             check(u["polar_loose"] / R - 1 > Fraction(218, 10**6), "loose Clarabel comparison")
     if N == 2:

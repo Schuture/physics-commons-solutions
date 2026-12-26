@@ -1,7 +1,8 @@
 """Pilot calibration for the secondary, error-matched timing experiment.
 
-Use the first default runs as pilots and a short additional sweep at
-the vacuum case N=2. This diagnostic deliberately uses reference values. It is not a stopping rule for a new instance.
+Use the first default runs as pilots and a short additional sweep for
+polarization at the vacuum case N=2. This diagnostic uses reference values
+and is unsuitable as a stopping rule for a new instance.
 """
 
 import argparse
@@ -28,17 +29,19 @@ def vacuum_pilots(folder):
     save(folder / "vacuum_pilots.json", runs)
 
 
-def calibrated_mu(folder, N):
+def calibrated_mu(folder, N, baseline="polar"):
     def pilot(method):
         return json.loads((folder / f"{method}_{N:02d}_1.json").read_text())
 
     r = pilot("reference")["cert"]
     val = (r["lower"] + r["upper"]) / 2
-    s, c = pilot("sparse"), pilot("polar")
+    s, c = pilot("sparse"), pilot(baseline)
     ratio = (c["cert"]["upper"] - val) / (s["cert"]["upper"] - val)
     if ratio <= 0:
         raise ArithmeticError("inconsistent calibration")
     if N == 2:
+        if baseline != "polar":
+            raise ValueError("the separate field comparison covers N=3,4,5,6")
         trials = json.loads((folder / "vacuum_pilots.json").read_text())
         return min(trials, key=lambda x: abs(x["upper"] - c["cert"]["upper"]))["mu"]
     # Heuristic linear response in mu.
@@ -49,13 +52,16 @@ if __name__ == "__main__":
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("--N", type=int, nargs="+", default=OVERLAP)
     p.add_argument("--reps", type=int, default=3)
+    p.add_argument("--baseline", choices=("polar", "field"), default="polar")
     p.add_argument("--first", type=int, default=1)
     p.add_argument("--outdir", type=Path, default=DATA / "study")
     a = p.parse_args()
     for N in a.N:
+        if a.baseline == "field" and N == 2:
+            continue
         if N == 2:
             vacuum_pilots(a.outdir)
-        v = calibrated_mu(a.outdir, N)
+        v = calibrated_mu(a.outdir, N, a.baseline)
         print(f"N={N}  calibrated mu={v}", flush=True)
         if a.reps > 0:
             subprocess.run(
@@ -64,7 +70,7 @@ if __name__ == "__main__":
                     "-B",
                     str(HERE / "study.py"),
                     "--engine",
-                    "sparse_matched",
+                    "sparse_matched" if a.baseline == "polar" else "sparse_fieldmatched",
                     "--N",
                     str(N),
                     "--mu-end",

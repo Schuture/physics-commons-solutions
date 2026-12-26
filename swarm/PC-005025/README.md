@@ -54,16 +54,23 @@ make
 python3 -B study.py --engine reference --N 2 3 4 5 6 8 12
 python3 -B study.py --engine sparse polar --N 2 3 4 5 6 --verbose > data/polar.log
 python3 -B study.py --engine sparse --N 8 12
+python3 -B study.py --engine sparse --N 8 --first 2
+python3 -B study.py --engine polar --N 8 --verbose > data/polar8.log
 python3 -B match.py --reps 3
+python3 -B match.py --N 8 --reps 1
 python3 -B study.py --engine sparse polar --N 2 3 4 5 6 --first 2 --reps 3
 python3 -B study.py --engine field --N 2 3 4 5 6 --merge none --verbose > data/field.log
 python3 -B study.py --engine field_default --N 6 --verbose > data/field_default.log
+python3 -B match.py --baseline field --N 3 4 5 6 --reps 3
+python3 -B study.py --engine field --N 2 3 4 5 6 --merge none --first 2 --reps 3
 python3 -B study.py --engine polar_loose --N 2 3 4 5 6 --tol 1e-4
 python3 -B validation.py
 python3 -B fill.py
 python3 -B replay.py --compact
 python3 -B analyze_and_plot.py
 ```
+
+The single polarization Clarabel run at side 8 is the largest memory consumer. It used about 3.5 GiB and 202 CPU seconds here. It is unnecessary for checking the stored certificates or for rebuilding the smaller matched comparisons.
 
 The analyzer regenerates `data/scaling_summary.json`, the marked tables in `solution.md` and `scaling_plots.png`. The prose reports the posted measurements. Repeated runs will have different times and memory, and versions, CPUs or factor orderings can change the final digits or numerical status. Solver output is always subject to the independent checks. A new run that fails verification must not be counted as meeting the tolerance.
 
@@ -73,6 +80,6 @@ The analyzer regenerates `data/scaling_summary.json`, the marked tables in `solu
 * `reduced.py` eliminates the shell, runs the revised sparse solver and builds the two Clarabel models. `spchol_z.c` and `spchol_z.py` provide the sparse factorization, selected inverse, local contractions and limited-memory search direction.
 * `reference.py` proposes dense polarization moments and multipliers. `verify.py` rebuilds the exact specified input, checks the upper slack, recovers a feasible mean and checks the primal moments.
 * `portable.py` independently checks both endpoints by integer arithmetic in polarization coordinates. It is a dense audit, outside the reported solver timings.
-* `study.py` launches workers. `match.py` calibrates the secondary comparison solely by objective error, with a small tighter-gradient sweep for the vacuum case. `data/README.md` describes the logs.
-* `validation.py` tests reduction identities, real cone packing, sparse contractions, derivatives, the 16 designs at side two and rejection of two invalid witnesses. `fill.py` counts the reduced sparsity pattern without optimizing.
+* `study.py` launches workers. `match.py` calibrates the secondary comparison solely by objective error, with a small tighter-gradient sweep for the vacuum case. Its default comparison uses polarization Clarabel. The `--baseline field` option uses the actively decomposed Clarabel pilot instead. `data/README.md` describes the logs.
+* `validation.py` tests reduction identities, real cone packing, sparse contractions, derivatives, the 16 designs at side two, the full-grid constraints on the saved moments and rejection of four invalid witnesses or endpoints. `fill.py` counts the reduced sparsity pattern without optimizing.
 * `solvers.py`, `run_bench.py` and `verify_cert_mpmath.py` are legacy experiments. To revisit the finite-penalty diagnostic use, for example, `python3 -B run_bench.py --solver rdlb_ldl --N 5 --rho_init 500 --rho_max 500 --tol 1e-4 --keep_history`. The archive preserves exact posted numbers. The legacy runner now labels internal stops explicitly and writes suite reruns to a separate directory.

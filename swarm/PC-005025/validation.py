@@ -17,6 +17,48 @@ from reference import polarization, herm
 from verify import FieldData, lower_bound, require
 
 
+def original_moments(prob):
+    """Numerically map the stored higher-rank moments to the original SDP.
+
+    This checks normalization, indexing and constraint conventions, independently
+    of the field Schur assembly. The positive-definiteness test is separate.
+    """
+    N, n = prob["N"], prob["n"]
+    D, Q = prob["design_idx"], prob["nd_idx"]
+    m = len(D)
+    file = DATA / "study" / f"reference_{N:02d}_1.json"
+    record = json.loads(file.read_text())
+    with np.load(file.with_suffix(".npz"), allow_pickle=False) as archive:
+        T = archive["T"]
+    K, h, _ = polarization(prob)
+    eta = (np.diag(K @ T) / h).conj()
+    Y = np.block([[T, eta[:, None]], [eta.conj()[None, :], np.ones((1, 1))]])
+    rhs = np.zeros((n, m + 1), dtype=complex)
+    rhs[D, np.arange(m)] = 1
+    rhs[:, -1] = prob["xi"]
+    lift = np.zeros((n + 1, m + 1), dtype=complex)
+    lift[:-1, :] = np.linalg.solve(prob["Lbg"].toarray(), rhs)
+    lift[-1, -1] = 1
+    X = lift @ Y @ lift.conj().T
+
+    def residual(key, indices):
+        return np.column_stack((prob[key][indices].toarray(), -prob["xi"][indices]))
+
+    A, B, E = residual("L0", D), residual("L1", D), residual("Lbg", Q)
+    power = np.vdot(prob["c_obj"], X[:-1, -1]).real
+    # The raw candidate lower value can be below vacuum on the smallest grid.
+    results = dict(
+        normalization=abs(X[-1, -1] - 1),
+        design=np.max(abs(np.diag(B @ X @ A.conj().T))),
+        shell_linear=np.max(abs(E @ X[:, -1])),
+        shell_squared=np.max(abs(np.diag(E @ X @ E.conj().T))),
+        shell_redundant=abs(np.trace((E @ X)[:, Q]).imag),
+        power=abs(power - record["cert"]["moment_lower"]),
+    )
+    require(max(results.values()) < 1e-9, f"full moment mapping at N={N}: {results}")
+    return dict(N=N, **{k: float(v) for k, v in results.items()})
+
+
 def check_cone(prob, p, y, x, pol, U, expected):
     # Undo svec from first principles and evaluate the real quadratic form.
     _, cost, C, b = cone_data(prob if pol else p, pol)
@@ -103,16 +145,23 @@ def test(N):
 
 
 def rejection_tests():
+    import portable
+
+    rec = json.loads((DATA / "study" / "reference_03_1.json").read_text())
+    data = portable.green(3)
+    T = portable.read_moment(DATA / "study" / "reference_03_1.npz", 9)
     invalid = 0
     for run in (
         lambda: FieldData(2).bound(np.zeros(8)),
         lambda: lower_bound(2, 1.0e4 * np.eye(4)),
+        lambda: portable.dual(data, rec["y"], rec["cert"]["lower"] - 1e-6),
+        lambda: portable.primal(data, T, rec["cert"]["upper"] + 1e-6),
     ):
         try:
             run()
         except (ArithmeticError, np.linalg.LinAlgError):
             invalid += 1
-    require(invalid == 2, "an invalid witness was accepted")
+    require(invalid == 4, "an invalid witness was accepted")
     return invalid
 
 
@@ -127,6 +176,11 @@ if __name__ == "__main__":
         "exhaustive binary check",
     )
     cases = [test(n) for n in SIZES]
-    record = dict(enumeration_N2=values, checks=cases, rejected_bad_witnesses=rejection_tests())
+    record = dict(
+        enumeration_N2=values,
+        checks=cases,
+        lifted_checks=[original_moments(build_2d_tm_qcqp(n)) for n in SIZES],
+        rejected_bad_witnesses=rejection_tests(),
+    )
     save(DATA / "supplemental_checks.json", record)
     print(json.dumps(record, indent=2))
