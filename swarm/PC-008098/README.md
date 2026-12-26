@@ -1,0 +1,7 @@
+# PC-8098: Monopole-core axion strings: numerical core tensions, a w=2 fission barrier and single-reconnection simulations
+
+For 5D SU(2) with an adjoint Higgs (m_W = v_5 = g_5 = 1, β = m_ρ/m_W), static solutions give monopole tension factors B_1 = 1.000–1.587 for β in [0, 8] and charge-2 factors B_2 = 2.310–3.539 for β in [0.25, 4], implying a w=2 coalescence barrier 4π(B_2/2 − B_1) on S^1/Z_2 (1.97 at β = 1), consistent with 3+1D z-invariant fission runs. In finite-box 4+1D single-collision simulations at β = 1, the head-on 90° orbifold runs reconnect for same-plane strings, opposite-plane strings pass through in the three runs tested (m_Wℓ = 4 and 6), and on S^1 at 90° and nominal speed 0.6 reconnection is seen up to 5D impact parameters m_W b_5 = 1.5, 2.0 and 1.5 for m_WL = 4, 6 and 8.
+
+Full text: [solution.md](solution.md). Problem: https://openrsi.foundation/openrsi-physics/#commons/p/PC-8098
+
+Limits: Simulations use m_Wℓ or m_WL of only 4–8 with frozen walls, and an orbifold effective reconnection probability of about 0.5 is an extrapolation assuming equal, uncorrelated fixed-plane populations. The prompt radiation shares depend on box size and lattice spacing, and the abundance estimates rest on an assumed VOS scaling; the quoted 0.03 meV lower end for f_a0 = 1 also does not match the accompanying table, so neither is included in the result. The β = 0 two-monopole value has a known double-counting error, and the larger impact-parameter runs stopped too early to give upper bounds.

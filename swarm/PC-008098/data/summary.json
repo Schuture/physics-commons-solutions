@@ -1,0 +1,6518 @@
+{
+  "tier1_static": {
+    "c_match_dirac": -0.36420959791199853,
+    "c_fp_dirac_f_orb_units": -2.5417956882156005,
+    "b1_beta1": 1.2377024435325195,
+    "b2_summary": [
+      {
+        "beta": 0.0,
+        "B2": 2.1041595737994587,
+        "B1": 1.0000011980561598,
+        "B2_over_2B1": 1.05207852645057,
+        "barrier_tilde_mu": 0.6544388484811255,
+        "R_max": 35.0,
+        "N": 115,
+        "nit": 4500,
+        "grad_inf": 0.05049227017887637
+      },
+      {
+        "beta": 0.25,
+        "B2": 2.3100971691458594,
+        "B1": 1.0883439176606997,
+        "B2_over_2B1": 1.061290062662918,
+        "barrier_tilde_mu": 0.8382355661264634,
+        "R_max": 30.0,
+        "N": 115,
+        "nit": 4500,
+        "grad_inf": 0.014971739667311417
+      },
+      {
+        "beta": 0.5,
+        "B2": 2.5084806676801485,
+        "B1": 1.1493772755194285,
+        "B2_over_2B1": 1.091234671638393,
+        "barrier_tilde_mu": 1.3177480546123954,
+        "R_max": 30.0,
+        "N": 115,
+        "nit": 4500,
+        "grad_inf": 0.008290280744957062
+      },
+      {
+        "beta": 1.0,
+        "B2": 2.7887405680114417,
+        "B1": 1.2377024435325195,
+        "B2_over_2B1": 1.1265795678855224,
+        "barrier_tilde_mu": 1.9687461467375482,
+        "R_max": 30.0,
+        "N": 115,
+        "nit": 4500,
+        "grad_inf": 0.008762160376700794
+      },
+      {
+        "beta": 2.0,
+        "B2": 3.1452203203774918,
+        "B1": 1.3510062178639493,
+        "B2_over_2B1": 1.1640288100784395,
+        "barrier_tilde_mu": 2.7847572688564695,
+        "R_max": 30.0,
+        "N": 115,
+        "nit": 4500,
+        "grad_inf": 0.0033312097201564817
+      },
+      {
+        "beta": 4.0,
+        "B2": 3.538859744855963,
+        "B1": 1.4749944828908426,
+        "B2_over_2B1": 1.199617959899128,
+        "barrier_tilde_mu": 3.6999842269068997,
+        "R_max": 30.0,
+        "N": 115,
+        "nit": 4500,
+        "grad_inf": 0.0035893004192929616
+      }
+    ],
+    "crossover_L20_b1_midplane_med_rel_err_rho_ge_6": 0.0025077001111829663,
+    "crossover_L20_b1_midplane_max_rel_err_rho_ge_6": 0.009922437062127068,
+    "crossover_L20_b1_axion_tail_rel_err_rho_ge_30": 0.00014784734307815526
+  },
+  "fission3d": [
+    {
+      "name": "fiss2_b0_l6_w025_vk0.0",
+      "beta": 0.0,
+      "ell": 6.0,
+      "w0_frac": 0.25,
+      "v_kick": 0.0,
+      "a": 0.5,
+      "dt": 0.1,
+      "E0": 11.919108,
+      "dE_rel_max": 0.000968,
+      "gauss_max": 5.08e-14,
+      "fp0_min": 0.0302,
+      "sep_max": 1.5811,
+      "split": false,
+      "t_fiss": null,
+      "t_eq98": 14.696938456699067,
+      "t_ratio": null
+    },
+    {
+      "name": "fiss2_b0_l6_w025_vk0.3",
+      "beta": 0.0,
+      "ell": 6.0,
+      "w0_frac": 0.25,
+      "v_kick": 0.3,
+      "a": 0.5,
+      "dt": 0.1,
+      "E0": 12.126676,
+      "dE_rel_max": 0.0009352,
+      "gauss_max": 6.57e-14,
+      "fp0_min": 0.0567,
+      "sep_max": 8.5,
+      "split": true,
+      "t_fiss": 4.0,
+      "t_eq98": 14.696938456699067,
+      "t_ratio": 0.2721655269759087
+    },
+    {
+      "name": "fiss2_b0_l6_w025_vk0.5",
+      "beta": 0.0,
+      "ell": 6.0,
+      "w0_frac": 0.25,
+      "v_kick": 0.5,
+      "a": 0.5,
+      "dt": 0.1,
+      "E0": 12.618691,
+      "dE_rel_max": 0.0008577,
+      "gauss_max": 6.81e-14,
+      "fp0_min": 0.0592,
+      "sep_max": 11.5,
+      "split": true,
+      "t_fiss": 3.0,
+      "t_eq98": 14.696938456699067,
+      "t_ratio": 0.20412414523193154
+    },
+    {
+      "name": "fiss2_b0_l6_w025_vk0.7",
+      "beta": 0.0,
+      "ell": 6.0,
+      "w0_frac": 0.25,
+      "v_kick": 0.7,
+      "a": 0.5,
+      "dt": 0.1,
+      "E0": 13.935553,
+      "dE_rel_max": 0.0006773,
+      "gauss_max": 5.56e-14,
+      "fp0_min": 0.0242,
+      "sep_max": 13.5,
+      "split": true,
+      "t_fiss": 3.0,
+      "t_eq98": 14.696938456699067,
+      "t_ratio": 0.20412414523193154
+    },
+    {
+      "name": "fiss2_b1_l6_conv_a033",
+      "beta": 1.0,
+      "ell": 6.0,
+      "w0_frac": 0.26,
+      "v_kick": 0.5,
+      "a": 0.333,
+      "dt": 0.0667,
+      "E0": 19.355743,
+      "dE_rel_max": 0.0003149,
+      "gauss_max": 3.21e-13,
+      "fp0_min": 0.117,
+      "sep_max": 15.0,
+      "split": true,
+      "t_fiss": 7.0,
+      "t_eq98": 14.696938456699067,
+      "t_ratio": 0.47628967220784024
+    },
+    {
+      "name": "fiss2_b1_l6_conv_dt01",
+      "beta": 1.0,
+      "ell": 6.0,
+      "w0_frac": 0.25,
+      "v_kick": 0.5,
+      "a": 0.5,
+      "dt": 0.05,
+      "E0": 19.386379,
+      "dE_rel_max": 0.0001581,
+      "gauss_max": 5.05e-14,
+      "fp0_min": 0.1792,
+      "sep_max": 14.5086,
+      "split": true,
+      "t_fiss": 6.0,
+      "t_eq98": 14.696938456699067,
+      "t_ratio": 0.4082482904638631
+    },
+    {
+      "name": "fiss2_b1_l6_w025_vk0.0",
+      "beta": 1.0,
+      "ell": 6.0,
+      "w0_frac": 0.25,
+      "v_kick": 0.0,
+      "a": 0.5,
+      "dt": 0.1,
+      "E0": 18.499674,
+      "dE_rel_max": 0.0007912,
+      "gauss_max": 6.18e-14,
+      "fp0_min": 0.4607,
+      "sep_max": 0.0,
+      "split": false,
+      "t_fiss": null,
+      "t_eq98": 14.696938456699067,
+      "t_ratio": null
+    },
+    {
+      "name": "fiss2_b1_l6_w025_vk0.2",
+      "beta": 1.0,
+      "ell": 6.0,
+      "w0_frac": 0.25,
+      "v_kick": 0.2,
+      "a": 0.5,
+      "dt": 0.1,
+      "E0": 18.610512,
+      "dE_rel_max": 0.0007706,
+      "gauss_max": 6.33e-14,
+      "fp0_min": 0.3881,
+      "sep_max": 0.0,
+      "split": false,
+      "t_fiss": null,
+      "t_eq98": 14.696938456699067,
+      "t_ratio": null
+    },
+    {
+      "name": "fiss2_b1_l6_w025_vk0.35",
+      "beta": 1.0,
+      "ell": 6.0,
+      "w0_frac": 0.25,
+      "v_kick": 0.35,
+      "a": 0.5,
+      "dt": 0.1,
+      "E0": 18.871029,
+      "dE_rel_max": 0.0007242,
+      "gauss_max": 6.97e-14,
+      "fp0_min": 0.2228,
+      "sep_max": 0.0,
+      "split": false,
+      "t_fiss": null,
+      "t_eq98": 14.696938456699067,
+      "t_ratio": null
+    },
+    {
+      "name": "fiss2_b1_l6_w025_vk0.5",
+      "beta": 1.0,
+      "ell": 6.0,
+      "w0_frac": 0.25,
+      "v_kick": 0.5,
+      "a": 0.5,
+      "dt": 0.1,
+      "E0": 19.386379,
+      "dE_rel_max": 0.0006368,
+      "gauss_max": 6.43e-14,
+      "fp0_min": 0.1793,
+      "sep_max": 14.5086,
+      "split": true,
+      "t_fiss": 6.0,
+      "t_eq98": 14.696938456699067,
+      "t_ratio": 0.4082482904638631
+    },
+    {
+      "name": "fiss2_b1_l6_w025_vk0.65",
+      "beta": 1.0,
+      "ell": 6.0,
+      "w0_frac": 0.25,
+      "v_kick": 0.65,
+      "a": 0.5,
+      "dt": 0.1,
+      "E0": 20.445819,
+      "dE_rel_max": 0.0004732,
+      "gauss_max": 5.43e-14,
+      "fp0_min": 0.1572,
+      "sep_max": 15.5,
+      "split": true,
+      "t_fiss": 4.0,
+      "t_eq98": 14.696938456699067,
+      "t_ratio": 0.2721655269759087
+    },
+    {
+      "name": "fiss2_b1_l6_w025_vk0.8",
+      "beta": 1.0,
+      "ell": 6.0,
+      "w0_frac": 0.25,
+      "v_kick": 0.8,
+      "a": 0.5,
+      "dt": 0.1,
+      "E0": 23.228768,
+      "dE_rel_max": 0.0002112,
+      "gauss_max": 5.58e-14,
+      "fp0_min": 0.1232,
+      "sep_max": 15.5,
+      "split": true,
+      "t_fiss": 3.0,
+      "t_eq98": 14.696938456699067,
+      "t_ratio": 0.20412414523193154
+    },
+    {
+      "name": "fiss2_b1_l6_w045_vk0.0",
+      "beta": 1.0,
+      "ell": 6.0,
+      "w0_frac": 0.45,
+      "v_kick": 0.0,
+      "a": 0.5,
+      "dt": 0.1,
+      "E0": 17.538953,
+      "dE_rel_max": 0.0004104,
+      "gauss_max": 5.47e-14,
+      "fp0_min": 0.8354,
+      "sep_max": 0.0,
+      "split": false,
+      "t_fiss": null,
+      "t_eq98": 14.696938456699067,
+      "t_ratio": null
+    },
+    {
+      "name": "fiss2_b1_l6_w045_vk0.3",
+      "beta": 1.0,
+      "ell": 6.0,
+      "w0_frac": 0.45,
+      "v_kick": 0.3,
+      "a": 0.5,
+      "dt": 0.1,
+      "E0": 17.843786,
+      "dE_rel_max": 0.000371,
+      "gauss_max": 5.24e-14,
+      "fp0_min": 0.7158,
+      "sep_max": 0.0,
+      "split": false,
+      "t_fiss": null,
+      "t_eq98": 14.696938456699067,
+      "t_ratio": null
+    },
+    {
+      "name": "fiss2_b1_l6_w045_vk0.5",
+      "beta": 1.0,
+      "ell": 6.0,
+      "w0_frac": 0.45,
+      "v_kick": 0.5,
+      "a": 0.5,
+      "dt": 0.1,
+      "E0": 18.566354,
+      "dE_rel_max": 0.0002807,
+      "gauss_max": 5.28e-14,
+      "fp0_min": 0.2898,
+      "sep_max": 0.0,
+      "split": false,
+      "t_fiss": null,
+      "t_eq98": 14.696938456699067,
+      "t_ratio": null
+    },
+    {
+      "name": "fiss2_b1_l6_w045_vk0.7",
+      "beta": 1.0,
+      "ell": 6.0,
+      "w0_frac": 0.45,
+      "v_kick": 0.7,
+      "a": 0.5,
+      "dt": 0.1,
+      "E0": 20.500284,
+      "dE_rel_max": 7.456e-05,
+      "gauss_max": 5.74e-14,
+      "fp0_min": 0.1826,
+      "sep_max": 15.5,
+      "split": true,
+      "t_fiss": 6.0,
+      "t_eq98": 14.696938456699067,
+      "t_ratio": 0.4082482904638631
+    },
+    {
+      "name": "fiss2_b1_l8_w025_vk0.0",
+      "beta": 1.0,
+      "ell": 8.0,
+      "w0_frac": 0.25,
+      "v_kick": 0.0,
+      "a": 0.5,
+      "dt": 0.1,
+      "E0": 17.590931,
+      "dE_rel_max": 0.000419,
+      "gauss_max": 6.59e-14,
+      "fp0_min": 0.6718,
+      "sep_max": 0.0,
+      "split": false,
+      "t_fiss": null,
+      "t_eq98": 22.627416997969522,
+      "t_ratio": null
+    },
+    {
+      "name": "fiss2_b1_l8_w025_vk0.4",
+      "beta": 1.0,
+      "ell": 8.0,
+      "w0_frac": 0.25,
+      "v_kick": 0.4,
+      "a": 0.5,
+      "dt": 0.1,
+      "E0": 18.160933,
+      "dE_rel_max": 0.0003483,
+      "gauss_max": 6.19e-14,
+      "fp0_min": 0.4939,
+      "sep_max": 0.0,
+      "split": false,
+      "t_fiss": null,
+      "t_eq98": 22.627416997969522,
+      "t_ratio": null
+    },
+    {
+      "name": "fiss2_b1_l8_w025_vk0.6",
+      "beta": 1.0,
+      "ell": 8.0,
+      "w0_frac": 0.25,
+      "v_kick": 0.6,
+      "a": 0.5,
+      "dt": 0.1,
+      "E0": 19.274218,
+      "dE_rel_max": 0.0002145,
+      "gauss_max": 9.49e-14,
+      "fp0_min": 0.1801,
+      "sep_max": 16.5076,
+      "split": true,
+      "t_fiss": 6.0,
+      "t_eq98": 22.627416997969522,
+      "t_ratio": 0.2651650429449553
+    },
+    {
+      "name": "fiss2_b1_l8_w025_vk0.8",
+      "beta": 1.0,
+      "ell": 8.0,
+      "w0_frac": 0.25,
+      "v_kick": 0.8,
+      "a": 0.5,
+      "dt": 0.1,
+      "E0": 22.910948,
+      "dE_rel_max": 0.0001872,
+      "gauss_max": 8.7e-14,
+      "fp0_min": 0.1967,
+      "sep_max": 17.5,
+      "split": true,
+      "t_fiss": 3.6,
+      "t_eq98": 22.627416997969522,
+      "t_ratio": 0.15909902576697318
+    }
+  ],
+  "reconnect4d": {
+    "conv_orb_opp_l4_a033": {
+      "meta": {
+        "geom": "orb_opp",
+        "beta": "1.00",
+        "L_phys": "4.00",
+        "N": "48x48x44x24",
+        "a": "0.333",
+        "v": "0.600",
+        "theta": "90.0",
+        "b5_frac": "0.000",
+        "z_sep": "6.00",
+        "dt": "0.0667",
+        "nsteps": "180"
+      },
+      "outcome": "PASSTHROUGH",
+      "E0": 367.97061,
+      "E_end": 367.95804,
+      "dE_rel_max": 9.992e-05,
+      "gauss_max": 4.81e-08,
+      "E_gam0_max": 0.00853,
+      "min_zmid": 0.104,
+      "xp_end": 0.821,
+      "xm_end": 0.82,
+      "yp_end": 0.365,
+      "ym_end": 0.364,
+      "z_q1_0": -3.0,
+      "z_q1_end": -1.903,
+      "z_q2_0": 3.0,
+      "z_q2_end": 1.921,
+      "z_q3_0": -3.0,
+      "z_q3_end": -1.914,
+      "z_q4_0": 3.0,
+      "z_q4_end": 1.922,
+      "t_end": 12.0,
+      "K_0": {
+        "K_a0": 8.1921,
+        "K_kk_ax": 1.16693,
+        "K_gam0": 0.00114,
+        "K_kk_gam": 4.07011,
+        "K_core": 21.13143
+      },
+      "K_end": {
+        "K_a0": 2.15788,
+        "K_kk_ax": 1.33199,
+        "K_gam0": 0.00152,
+        "K_kk_gam": 3.48386,
+        "K_core": 20.00976
+      },
+      "W_0": {
+        "W_ka0": 6.21867,
+        "W_kkka": 0.46582,
+        "W_kg0": 0.0001,
+        "W_kkkg": 0.98192,
+        "W_kc": 7.03617
+      },
+      "W_end": {
+        "W_ka0": 0.86364,
+        "W_kkka": 0.2756,
+        "W_kg0": 0.00057,
+        "W_kkkg": 0.87561,
+        "W_kc": 13.16286
+      },
+      "slice": {
+        "topo_slice": "PASSTHROUGH",
+        "x_axis_min": 0.8649,
+        "y_axis_min": 0.2496,
+        "center_min": 0.1117,
+        "max_col_gap": 0.7392,
+        "double_gap": true,
+        "bfs_loose": {
+          "TL": true,
+          "TR": true,
+          "BR": true
+        },
+        "bfs_strict_zw": {
+          "TL": false,
+          "TR": true,
+          "BR": false
+        },
+        "w_quads": {
+          "BL": 0.167,
+          "TL": 4.167,
+          "BR": 4.167,
+          "TR": 0.167
+        },
+        "n_core_sites": 436,
+        "w_core_std": 2.65243842258777
+      }
+    },
+    "conv_orb_same_l4_a033": {
+      "meta": {
+        "geom": "orb_same",
+        "beta": "1.00",
+        "L_phys": "4.00",
+        "N": "48x48x44x24",
+        "a": "0.333",
+        "v": "0.600",
+        "theta": "90.0",
+        "b5_frac": "0.000",
+        "z_sep": "6.00",
+        "dt": "0.0667",
+        "nsteps": "180"
+      },
+      "outcome": "RECONNECT",
+      "E0": 396.63406,
+      "E_end": 396.47529,
+      "dE_rel_max": 0.0004274,
+      "gauss_max": 3.74e-08,
+      "E_gam0_max": 0.01468,
+      "min_zmid": 0.1,
+      "xp_end": 0.183,
+      "xm_end": 0.216,
+      "yp_end": 0.957,
+      "ym_end": 0.954,
+      "z_q1_0": -3.0,
+      "z_q1_end": -2.115,
+      "z_q2_0": 3.0,
+      "z_q2_end": 2.148,
+      "z_q3_0": -3.0,
+      "z_q3_end": -2.147,
+      "z_q4_0": 3.0,
+      "z_q4_end": 2.122,
+      "t_end": 12.0,
+      "K_0": {
+        "K_a0": 8.39077,
+        "K_kk_ax": 0.99143,
+        "K_gam0": 0.00116,
+        "K_kk_gam": 4.00101,
+        "K_core": 20.11932
+      },
+      "K_end": {
+        "K_a0": 9.98561,
+        "K_kk_ax": 9.8031,
+        "K_gam0": 0.00317,
+        "K_kk_gam": 15.25497,
+        "K_core": 47.72373
+      },
+      "W_0": {
+        "W_ka0": 6.31274,
+        "W_kkka": 0.3787,
+        "W_kg0": 0.00039,
+        "W_kkkg": 0.96267,
+        "W_kc": 6.75066
+      },
+      "W_end": {
+        "W_ka0": 5.24433,
+        "W_kkka": 2.94207,
+        "W_kg0": 0.00156,
+        "W_kkkg": 3.87068,
+        "W_kc": 34.31687
+      },
+      "slice": {
+        "topo_slice": "RECONNECT",
+        "x_axis_min": 0.1515,
+        "y_axis_min": 0.9407,
+        "center_min": 0.9458,
+        "max_col_gap": 0.958,
+        "double_gap": true,
+        "bfs_loose": {
+          "TL": true,
+          "TR": false,
+          "BR": false
+        },
+        "bfs_strict_zw": {
+          "TL": true,
+          "TR": false,
+          "BR": false
+        },
+        "w_quads": {
+          "BL": 0.167,
+          "TL": 0.167,
+          "BR": 0.167,
+          "TR": 0.167
+        },
+        "n_core_sites": 239,
+        "w_core_std": 2.3040705067758505
+      }
+    },
+    "conv_s1_l4_a025": {
+      "meta": {
+        "geom": "s1",
+        "beta": "1.00",
+        "L_phys": "4.00",
+        "N": "64x64x56x16",
+        "a": "0.250",
+        "v": "0.600",
+        "theta": "90.0",
+        "b5_frac": "0.000",
+        "z_sep": "6.00",
+        "dt": "0.0500",
+        "nsteps": "240"
+      },
+      "outcome": "RECONNECT",
+      "E0": 947.61058,
+      "E_end": 945.79124,
+      "dE_rel_max": 0.003545,
+      "gauss_max": 1.91e-06,
+      "E_gam0_max": 19.86339,
+      "min_zmid": 0.015,
+      "xp_end": 0.063,
+      "xm_end": 0.058,
+      "yp_end": 0.941,
+      "ym_end": 0.941,
+      "z_q1_0": -3.0,
+      "z_q1_end": -2.485,
+      "z_q2_0": 3.0,
+      "z_q2_end": 2.498,
+      "z_q3_0": -3.0,
+      "z_q3_end": -2.501,
+      "z_q4_0": 3.0,
+      "z_q4_end": 2.484,
+      "t_end": 12.0,
+      "K_0": {
+        "K_a0": 37.37432,
+        "K_kk_ax": 0.47473,
+        "K_gam0": 0.00329,
+        "K_kk_gam": 1.89591,
+        "K_core": 43.22723
+      },
+      "K_end": {
+        "K_a0": 18.33431,
+        "K_kk_ax": 6.08824,
+        "K_gam0": 9.16805,
+        "K_kk_gam": 30.60293,
+        "K_core": 147.65682
+      },
+      "W_0": {
+        "W_ka0": 28.68549,
+        "W_kkka": 0.06372,
+        "W_kg0": 0.00195,
+        "W_kkkg": 0.1463,
+        "W_kc": 14.28145
+      },
+      "W_end": {
+        "W_ka0": 10.37178,
+        "W_kkka": 3.92986,
+        "W_kg0": 6.79501,
+        "W_kkkg": 20.27778,
+        "W_kc": 105.88386
+      },
+      "slice": {
+        "topo_slice": "RECONNECT",
+        "x_axis_min": 0.0339,
+        "y_axis_min": 0.9233,
+        "center_min": 0.9093,
+        "max_col_gap": 0.9493,
+        "double_gap": true,
+        "bfs_loose": {
+          "TL": true,
+          "TR": false,
+          "BR": false
+        },
+        "bfs_strict_zw": {
+          "TL": true,
+          "TR": false,
+          "BR": false
+        },
+        "w_quads": {
+          "BL": 2.125,
+          "TL": 2.125,
+          "BR": 2.125,
+          "TR": 2.125
+        },
+        "n_core_sites": 600,
+        "w_core_std": 0.0919682538826427
+      }
+    },
+    "conv_s1_l4_a033": {
+      "meta": {
+        "geom": "s1",
+        "beta": "1.00",
+        "L_phys": "4.00",
+        "N": "54x54x48x12",
+        "a": "0.333",
+        "v": "0.600",
+        "theta": "90.0",
+        "b5_frac": "0.000",
+        "z_sep": "6.00",
+        "dt": "0.0667",
+        "nsteps": "180"
+      },
+      "outcome": "RECONNECT",
+      "E0": 1053.14141,
+      "E_end": 1051.23414,
+      "dE_rel_max": 0.001811,
+      "gauss_max": 4.23e-08,
+      "E_gam0_max": 23.20052,
+      "min_zmid": 0.055,
+      "xp_end": 0.135,
+      "xm_end": 0.106,
+      "yp_end": 0.979,
+      "ym_end": 0.978,
+      "z_q1_0": -3.0,
+      "z_q1_end": -2.202,
+      "z_q2_0": 3.0,
+      "z_q2_end": 2.199,
+      "z_q3_0": -3.0,
+      "z_q3_end": -2.206,
+      "z_q4_0": 3.0,
+      "z_q4_end": 2.204,
+      "t_end": 12.0,
+      "K_0": {
+        "K_a0": 45.25752,
+        "K_kk_ax": 0.50754,
+        "K_gam0": 0.00644,
+        "K_kk_gam": 1.93958,
+        "K_core": 48.25273
+      },
+      "K_end": {
+        "K_a0": 23.75965,
+        "K_kk_ax": 6.44286,
+        "K_gam0": 11.23492,
+        "K_kk_gam": 31.02551,
+        "K_core": 174.19587
+      },
+      "W_0": {
+        "W_ka0": 35.13592,
+        "W_kkka": 0.07032,
+        "W_kg0": 0.00384,
+        "W_kkkg": 0.14777,
+        "W_kc": 15.40486
+      },
+      "W_end": {
+        "W_ka0": 12.60575,
+        "W_kkka": 2.2011,
+        "W_kg0": 8.47995,
+        "W_kkkg": 15.85408,
+        "W_kc": 114.6457
+      },
+      "slice": {
+        "topo_slice": "RECONNECT",
+        "x_axis_min": 0.1063,
+        "y_axis_min": 0.9523,
+        "center_min": 0.863,
+        "max_col_gap": 0.9606,
+        "double_gap": true,
+        "bfs_loose": {
+          "TL": true,
+          "TR": false,
+          "BR": false
+        },
+        "bfs_strict_zw": {
+          "TL": true,
+          "TR": false,
+          "BR": false
+        },
+        "w_quads": {
+          "BL": 2.167,
+          "TL": 2.167,
+          "BR": 2.167,
+          "TR": 2.167
+        },
+        "n_core_sites": 347,
+        "w_core_std": 0.06102812380063649
+      }
+    },
+    "conv_s1_l4_box52": {
+      "meta": {
+        "geom": "s1",
+        "beta": "1.00",
+        "L_phys": "4.00",
+        "N": "52x52x44x8",
+        "a": "0.500",
+        "v": "0.600",
+        "theta": "90.0",
+        "b5_frac": "0.000",
+        "z_sep": "6.00",
+        "dt": "0.1000",
+        "nsteps": "120"
+      },
+      "outcome": "RECONNECT",
+      "E0": 1567.54137,
+      "E_end": 1565.28985,
+      "dE_rel_max": 0.002193,
+      "gauss_max": 2.55e-09,
+      "E_gam0_max": 30.0251,
+      "min_zmid": 0.07,
+      "xp_end": 0.136,
+      "xm_end": 0.123,
+      "yp_end": 0.977,
+      "ym_end": 0.977,
+      "z_q1_0": -3.0,
+      "z_q1_end": -1.143,
+      "z_q2_0": 3.0,
+      "z_q2_end": 1.117,
+      "z_q3_0": -3.0,
+      "z_q3_end": -1.126,
+      "z_q4_0": 3.0,
+      "z_q4_end": 1.129,
+      "t_end": 12.0,
+      "K_0": {
+        "K_a0": 80.55786,
+        "K_kk_ax": 0.64361,
+        "K_gam0": 0.02587,
+        "K_kk_gam": 2.55703,
+        "K_core": 68.27436
+      },
+      "K_end": {
+        "K_a0": 68.77606,
+        "K_kk_ax": 7.89063,
+        "K_gam0": 15.16727,
+        "K_kk_gam": 39.51319,
+        "K_core": 221.1449
+      },
+      "W_0": {
+        "W_ka0": 66.03625,
+        "W_kkka": 0.09727,
+        "W_kg0": 0.01759,
+        "W_kkkg": 0.21444,
+        "W_kc": 23.98508
+      },
+      "W_end": {
+        "W_ka0": 43.61353,
+        "W_kkka": 2.06182,
+        "W_kg0": 9.91146,
+        "W_kkkg": 16.97073,
+        "W_kc": 139.74977
+      },
+      "slice": {
+        "topo_slice": "RECONNECT",
+        "x_axis_min": 0.1227,
+        "y_axis_min": 0.9631,
+        "center_min": 0.8183,
+        "max_col_gap": 0.9853,
+        "double_gap": true,
+        "bfs_loose": {
+          "TL": true,
+          "TR": false,
+          "BR": false
+        },
+        "bfs_strict_zw": {
+          "TL": true,
+          "TR": false,
+          "BR": false
+        },
+        "w_quads": {
+          "BL": 2.25,
+          "TL": 2.25,
+          "BR": 2.25,
+          "TR": 2.25
+        },
+        "n_core_sites": 229,
+        "w_core_std": 0.10217780748294836
+      }
+    },
+    "conv_s1_l4_dt01": {
+      "meta": {
+        "geom": "s1",
+        "beta": "1.00",
+        "L_phys": "4.00",
+        "N": "40x40x36x8",
+        "a": "0.500",
+        "v": "0.600",
+        "theta": "90.0",
+        "b5_frac": "0.000",
+        "z_sep": "6.00",
+        "dt": "0.0500",
+        "nsteps": "240"
+      },
+      "outcome": "RECONNECT",
+      "E0": 1143.79097,
+      "E_end": 1143.31264,
+      "dE_rel_max": 0.0004268,
+      "gauss_max": 2.04e-12,
+      "E_gam0_max": 28.2756,
+      "min_zmid": 0.094,
+      "xp_end": 0.144,
+      "xm_end": 0.16,
+      "yp_end": 0.977,
+      "ym_end": 0.975,
+      "z_q1_0": -3.0,
+      "z_q1_end": -1.923,
+      "z_q2_0": 3.0,
+      "z_q2_end": 1.899,
+      "z_q3_0": -3.0,
+      "z_q3_end": -1.91,
+      "z_q4_0": 3.0,
+      "z_q4_end": 1.927,
+      "t_end": 12.0,
+      "K_0": {
+        "K_a0": 52.60161,
+        "K_kk_ax": 0.52991,
+        "K_gam0": 0.01448,
+        "K_kk_gam": 2.10028,
+        "K_core": 52.73752
+      },
+      "K_end": {
+        "K_a0": 31.93274,
+        "K_kk_ax": 6.48548,
+        "K_gam0": 14.17328,
+        "K_kk_gam": 30.55979,
+        "K_core": 182.64377
+      },
+      "W_0": {
+        "W_ka0": 40.76288,
+        "W_kkka": 0.07936,
+        "W_kg0": 0.00869,
+        "W_kkkg": 0.17141,
+        "W_kc": 17.16524
+      },
+      "W_end": {
+        "W_ka0": 17.40097,
+        "W_kkka": 1.80715,
+        "W_kg0": 9.60873,
+        "W_kkkg": 13.44087,
+        "W_kc": 113.35641
+      },
+      "slice": {
+        "topo_slice": "RECONNECT",
+        "x_axis_min": 0.1266,
+        "y_axis_min": 0.968,
+        "center_min": 0.8174,
+        "max_col_gap": 0.9809,
+        "double_gap": true,
+        "bfs_loose": {
+          "TL": true,
+          "TR": false,
+          "BR": false
+        },
+        "bfs_strict_zw": {
+          "TL": true,
+          "TR": false,
+          "BR": false
+        },
+        "w_quads": {
+          "BL": 2.25,
+          "TL": 2.25,
+          "BR": 2.25,
+          "TR": 2.25
+        },
+        "n_core_sites": 152,
+        "w_core_std": 0.11800915207007957
+      }
+    },
+    "conv_s1_l6_b0167_a033": {
+      "meta": {
+        "geom": "s1",
+        "beta": "1.00",
+        "L_phys": "6.00",
+        "N": "48x48x44x18",
+        "a": "0.333",
+        "v": "0.600",
+        "theta": "90.0",
+        "b5_frac": "0.167",
+        "z_sep": "6.00",
+        "dt": "0.0667",
+        "nsteps": "180"
+      },
+      "outcome": "INTERMEDIATE_T12",
+      "E0": 1007.66427,
+      "E_end": 1006.36111,
+      "dE_rel_max": 0.001487,
+      "gauss_max": 4.4e-07,
+      "E_gam0_max": 17.92101,
+      "min_zmid": 0.023,
+      "xp_end": 0.478,
+      "xm_end": 0.045,
+      "yp_end": 0.711,
+      "ym_end": 0.706,
+      "z_q1_0": -3.0,
+      "z_q1_end": -2.3,
+      "z_q2_0": 3.0,
+      "z_q2_end": 2.199,
+      "z_q3_0": -3.0,
+      "z_q3_end": -2.35,
+      "z_q4_0": 3.0,
+      "z_q4_end": 2.302,
+      "t_end": 12.0,
+      "K_0": {
+        "K_a0": 24.14081,
+        "K_kk_ax": 1.37798,
+        "K_gam0": 0.02806,
+        "K_kk_gam": 5.41378,
+        "K_core": 40.74681
+      },
+      "K_end": {
+        "K_a0": 24.91281,
+        "K_kk_ax": 23.37919,
+        "K_gam0": 7.95915,
+        "K_kk_gam": 24.6248,
+        "K_core": 102.83
+      },
+      "W_0": {
+        "W_ka0": 18.26508,
+        "W_kkka": 0.39247,
+        "W_kg0": 0.01675,
+        "W_kkkg": 0.87103,
+        "W_kc": 13.41066
+      },
+      "W_end": {
+        "W_ka0": 18.32592,
+        "W_kkka": 16.59849,
+        "W_kg0": 2.15132,
+        "W_kkkg": 14.44701,
+        "W_kc": 65.22209
+      },
+      "slice": {
+        "topo_slice": "PASSTHROUGH_DEFLECTED",
+        "x_axis_min": 0.0507,
+        "y_axis_min": 0.7744,
+        "center_min": 0.0301,
+        "max_col_gap": 0.1492,
+        "double_gap": false,
+        "bfs_loose": {
+          "TL": true,
+          "TR": true,
+          "BR": true
+        },
+        "bfs_strict_zw": {
+          "TL": true,
+          "TR": true,
+          "BR": true
+        },
+        "w_quads": {
+          "BL": 2.833,
+          "TL": 4.167,
+          "BR": 4.167,
+          "TR": 2.833
+        },
+        "n_core_sites": 455,
+        "w_core_std": 0.6991970177663971
+      }
+    },
+    "conv_s1_l6_b025_a033": {
+      "meta": {
+        "geom": "s1",
+        "beta": "1.00",
+        "L_phys": "6.00",
+        "N": "48x48x44x18",
+        "a": "0.333",
+        "v": "0.600",
+        "theta": "90.0",
+        "b5_frac": "0.250",
+        "z_sep": "6.00",
+        "dt": "0.0667",
+        "nsteps": "180"
+      },
+      "outcome": "INTERMEDIATE_T12",
+      "E0": 944.42197,
+      "E_end": 943.45336,
+      "dE_rel_max": 0.00122,
+      "gauss_max": 5.17e-07,
+      "E_gam0_max": 12.2606,
+      "min_zmid": 0.025,
+      "xp_end": 0.442,
+      "xm_end": 0.267,
+      "yp_end": 0.728,
+      "ym_end": 0.702,
+      "z_q1_0": -3.0,
+      "z_q1_end": -2.231,
+      "z_q2_0": 3.0,
+      "z_q2_end": 2.162,
+      "z_q3_0": -3.0,
+      "z_q3_end": -2.277,
+      "z_q4_0": 3.0,
+      "z_q4_end": 2.231,
+      "t_end": 12.0,
+      "K_0": {
+        "K_a0": 24.13921,
+        "K_kk_ax": 1.38264,
+        "K_gam0": 0.03423,
+        "K_kk_gam": 5.42311,
+        "K_core": 41.24576
+      },
+      "K_end": {
+        "K_a0": 19.5398,
+        "K_kk_ax": 16.69915,
+        "K_gam0": 5.60009,
+        "K_kk_gam": 19.60317,
+        "K_core": 87.02082
+      },
+      "W_0": {
+        "W_ka0": 18.25129,
+        "W_kkka": 0.39408,
+        "W_kg0": 0.02083,
+        "W_kkkg": 0.86888,
+        "W_kc": 13.55041
+      },
+      "W_end": {
+        "W_ka0": 13.62809,
+        "W_kkka": 11.59632,
+        "W_kg0": 1.85234,
+        "W_kkkg": 11.31209,
+        "W_kc": 56.65916
+      },
+      "slice": {
+        "topo_slice": "PASSTHROUGH_DEFLECTED",
+        "x_axis_min": 0.1708,
+        "y_axis_min": 0.7887,
+        "center_min": 0.0283,
+        "max_col_gap": 0.1252,
+        "double_gap": false,
+        "bfs_loose": {
+          "TL": true,
+          "TR": true,
+          "BR": true
+        },
+        "bfs_strict_zw": {
+          "TL": false,
+          "TR": true,
+          "BR": false
+        },
+        "w_quads": {
+          "BL": 2.833,
+          "TL": 4.5,
+          "BR": 4.5,
+          "TR": 2.833
+        },
+        "n_core_sites": 455,
+        "w_core_std": 0.9634640295289241
+      }
+    },
+    "orb_opp_l4_th135_v03": {
+      "meta": {
+        "geom": "orb_opp",
+        "beta": "1.00",
+        "L_phys": "4.00",
+        "N": "40x40x36x16",
+        "a": "0.500",
+        "v": "0.300",
+        "theta": "135.0",
+        "b5_frac": "0.000",
+        "z_sep": "6.00",
+        "dt": "0.1000",
+        "nsteps": "220"
+      },
+      "outcome": "PASSTHROUGH",
+      "E0": 371.54586,
+      "E_end": 371.4544,
+      "dE_rel_max": 0.0002472,
+      "gauss_max": 9.97e-12,
+      "E_gam0_max": 0.00611,
+      "min_zmid": 0.855,
+      "xp_end": 0.897,
+      "xm_end": 0.895,
+      "yp_end": 0.954,
+      "ym_end": 0.953,
+      "z_q1_0": -3.0,
+      "z_q1_end": -3.85,
+      "z_q2_0": 3.0,
+      "z_q2_end": 3.853,
+      "z_q3_0": -3.0,
+      "z_q3_end": -3.855,
+      "z_q4_0": 3.0,
+      "z_q4_end": 3.852,
+      "t_end": 22.0,
+      "K_0": {
+        "K_a0": 1.5323,
+        "K_kk_ax": 0.25528,
+        "K_gam0": 0.00054,
+        "K_kk_gam": 0.86773,
+        "K_core": 4.28659
+      },
+      "K_end": {
+        "K_a0": 0.42115,
+        "K_kk_ax": 0.35901,
+        "K_gam0": 0.00024,
+        "K_kk_gam": 0.97782,
+        "K_core": 14.69325
+      },
+      "W_0": {
+        "W_ka0": 1.15047,
+        "W_kkka": 0.1146,
+        "W_kg0": 4e-05,
+        "W_kkkg": 0.25511,
+        "W_kc": 1.64503
+      },
+      "W_end": {
+        "W_ka0": 0.26413,
+        "W_kkka": 0.12174,
+        "W_kg0": 0.00019,
+        "W_kkkg": 0.3946,
+        "W_kc": 12.51138
+      },
+      "slice": null
+    },
+    "orb_opp_l4_th90_v06": {
+      "meta": {
+        "geom": "orb_opp",
+        "beta": "1.00",
+        "L_phys": "4.00",
+        "N": "40x40x36x16",
+        "a": "0.500",
+        "v": "0.600",
+        "theta": "90.0",
+        "b5_frac": "0.000",
+        "z_sep": "6.00",
+        "dt": "0.1000",
+        "nsteps": "120"
+      },
+      "outcome": "PASSTHROUGH",
+      "E0": 470.03089,
+      "E_end": 469.9961,
+      "dE_rel_max": 0.0001765,
+      "gauss_max": 6.53e-12,
+      "E_gam0_max": 0.04979,
+      "min_zmid": 0.146,
+      "xp_end": 0.865,
+      "xm_end": 0.865,
+      "yp_end": 0.248,
+      "ym_end": 0.233,
+      "z_q1_0": -3.0,
+      "z_q1_end": -1.463,
+      "z_q2_0": 3.0,
+      "z_q2_end": 1.476,
+      "z_q3_0": -3.0,
+      "z_q3_end": -1.464,
+      "z_q4_0": 3.0,
+      "z_q4_end": 1.482,
+      "t_end": 12.0,
+      "K_0": {
+        "K_a0": 11.19883,
+        "K_kk_ax": 1.39597,
+        "K_gam0": 0.00292,
+        "K_kk_gam": 5.0957,
+        "K_core": 25.35537
+      },
+      "K_end": {
+        "K_a0": 2.65713,
+        "K_kk_ax": 1.08996,
+        "K_gam0": 0.00251,
+        "K_kk_gam": 2.80918,
+        "K_core": 22.0913
+      },
+      "W_0": {
+        "W_ka0": 8.73699,
+        "W_kkka": 0.59581,
+        "W_kg0": 0.00026,
+        "W_kkkg": 1.31261,
+        "W_kc": 8.81915
+      },
+      "W_end": {
+        "W_ka0": 1.93341,
+        "W_kkka": 0.29015,
+        "W_kg0": 0.0013,
+        "W_kkkg": 0.99895,
+        "W_kc": 17.50252
+      },
+      "slice": {
+        "topo_slice": "PASSTHROUGH",
+        "x_axis_min": 0.9043,
+        "y_axis_min": 0.1815,
+        "center_min": 0.201,
+        "max_col_gap": 0.761,
+        "double_gap": true,
+        "bfs_loose": {
+          "TL": true,
+          "TR": true,
+          "BR": true
+        },
+        "bfs_strict_zw": {
+          "TL": false,
+          "TR": true,
+          "BR": false
+        },
+        "w_quads": {
+          "BL": 0.25,
+          "TL": 4.25,
+          "BR": 4.25,
+          "TR": 0.25
+        },
+        "n_core_sites": 216,
+        "w_core_std": 2.49273206230247
+      }
+    },
+    "orb_opp_l6_th90_v06": {
+      "meta": {
+        "geom": "orb_opp",
+        "beta": "1.00",
+        "L_phys": "6.00",
+        "N": "40x40x36x24",
+        "a": "0.500",
+        "v": "0.600",
+        "theta": "90.0",
+        "b5_frac": "0.000",
+        "z_sep": "6.00",
+        "dt": "0.1000",
+        "nsteps": "120"
+      },
+      "outcome": "PASSTHROUGH",
+      "E0": 460.01246,
+      "E_end": 459.99139,
+      "dE_rel_max": 0.0001696,
+      "gauss_max": 7.34e-11,
+      "E_gam0_max": 0.01696,
+      "min_zmid": 0.182,
+      "xp_end": 0.804,
+      "xm_end": 0.802,
+      "yp_end": 0.503,
+      "ym_end": 0.502,
+      "z_q1_0": -3.0,
+      "z_q1_end": -1.39,
+      "z_q2_0": 3.0,
+      "z_q2_end": 1.399,
+      "z_q3_0": -3.0,
+      "z_q3_end": -1.385,
+      "z_q4_0": 3.0,
+      "z_q4_end": 1.402,
+      "t_end": 12.0,
+      "K_0": {
+        "K_a0": 7.69155,
+        "K_kk_ax": 2.51448,
+        "K_gam0": 0.00192,
+        "K_kk_gam": 7.20149,
+        "K_core": 25.28646
+      },
+      "K_end": {
+        "K_a0": 1.54996,
+        "K_kk_ax": 1.01453,
+        "K_gam0": 0.00099,
+        "K_kk_gam": 1.95156,
+        "K_core": 20.32019
+      },
+      "W_0": {
+        "W_ka0": 6.01646,
+        "W_kkka": 1.32109,
+        "W_kg0": 0.00017,
+        "W_kkkg": 2.44937,
+        "W_kc": 8.91486
+      },
+      "W_end": {
+        "W_ka0": 1.13792,
+        "W_kkka": 0.60089,
+        "W_kg0": 0.00079,
+        "W_kkkg": 1.09836,
+        "W_kc": 17.1978
+      },
+      "slice": {
+        "topo_slice": "PASSTHROUGH",
+        "x_axis_min": 0.83,
+        "y_axis_min": 0.4408,
+        "center_min": 0.1972,
+        "max_col_gap": 0.6656,
+        "double_gap": true,
+        "bfs_loose": {
+          "TL": true,
+          "TR": true,
+          "BR": true
+        },
+        "bfs_strict_zw": {
+          "TL": false,
+          "TR": true,
+          "BR": false
+        },
+        "w_quads": {
+          "BL": 0.25,
+          "TL": 6.25,
+          "BR": 6.25,
+          "TR": 0.25
+        },
+        "n_core_sites": 207,
+        "w_core_std": 2.9955060586503035
+      }
+    },
+    "orb_same_l4_th90_v03": {
+      "meta": {
+        "geom": "orb_same",
+        "beta": "1.00",
+        "L_phys": "4.00",
+        "N": "40x40x36x16",
+        "a": "0.500",
+        "v": "0.300",
+        "theta": "90.0",
+        "b5_frac": "0.000",
+        "z_sep": "6.00",
+        "dt": "0.1000",
+        "nsteps": "220"
+      },
+      "outcome": "RECONNECT",
+      "E0": 475.06042,
+      "E_end": 474.60888,
+      "dE_rel_max": 0.0009505,
+      "gauss_max": 3.14e-12,
+      "E_gam0_max": 0.02231,
+      "min_zmid": 0.156,
+      "xp_end": 0.224,
+      "xm_end": 0.266,
+      "yp_end": 0.926,
+      "ym_end": 0.926,
+      "z_q1_0": -3.0,
+      "z_q1_end": -1.705,
+      "z_q2_0": 3.0,
+      "z_q2_end": 1.66,
+      "z_q3_0": -3.0,
+      "z_q3_end": -1.687,
+      "z_q4_0": 3.0,
+      "z_q4_end": 1.699,
+      "t_end": 22.0,
+      "K_0": {
+        "K_a0": 2.37226,
+        "K_kk_ax": 0.22999,
+        "K_gam0": 0.00073,
+        "K_kk_gam": 1.02097,
+        "K_core": 5.0229
+      },
+      "K_end": {
+        "K_a0": 15.34578,
+        "K_kk_ax": 12.7905,
+        "K_gam0": 0.00134,
+        "K_kk_gam": 22.08367,
+        "K_core": 57.73979
+      },
+      "W_0": {
+        "W_ka0": 1.83554,
+        "W_kkka": 0.09779,
+        "W_kg0": 0.00028,
+        "W_kkkg": 0.28059,
+        "W_kc": 1.88171
+      },
+      "W_end": {
+        "W_ka0": 7.81378,
+        "W_kkka": 3.05898,
+        "W_kg0": 0.00109,
+        "W_kkkg": 4.2472,
+        "W_kc": 34.29646
+      },
+      "slice": null
+    },
+    "orb_same_l4_th90_v06": {
+      "meta": {
+        "geom": "orb_same",
+        "beta": "1.00",
+        "L_phys": "4.00",
+        "N": "40x40x36x16",
+        "a": "0.500",
+        "v": "0.600",
+        "theta": "90.0",
+        "b5_frac": "0.000",
+        "z_sep": "6.00",
+        "dt": "0.1000",
+        "nsteps": "120"
+      },
+      "outcome": "RECONNECT",
+      "E0": 506.88035,
+      "E_end": 506.49155,
+      "dE_rel_max": 0.000767,
+      "gauss_max": 8.16e-12,
+      "E_gam0_max": 0.04735,
+      "min_zmid": 0.149,
+      "xp_end": 0.3,
+      "xm_end": 0.188,
+      "yp_end": 0.951,
+      "ym_end": 0.951,
+      "z_q1_0": -3.0,
+      "z_q1_end": -1.77,
+      "z_q2_0": 3.0,
+      "z_q2_end": 1.853,
+      "z_q3_0": -3.0,
+      "z_q3_end": -1.839,
+      "z_q4_0": 3.0,
+      "z_q4_end": 1.786,
+      "t_end": 12.0,
+      "K_0": {
+        "K_a0": 11.58763,
+        "K_kk_ax": 1.11466,
+        "K_gam0": 0.00318,
+        "K_kk_gam": 4.98049,
+        "K_core": 24.34566
+      },
+      "K_end": {
+        "K_a0": 17.47795,
+        "K_kk_ax": 13.07142,
+        "K_gam0": 0.00679,
+        "K_kk_gam": 20.70335,
+        "K_core": 68.7249
+      },
+      "W_0": {
+        "W_ka0": 8.93309,
+        "W_kkka": 0.44984,
+        "W_kg0": 0.00122,
+        "W_kkkg": 1.27587,
+        "W_kc": 8.52744
+      },
+      "W_end": {
+        "W_ka0": 9.89399,
+        "W_kkka": 3.44401,
+        "W_kg0": 0.00413,
+        "W_kkkg": 4.69178,
+        "W_kc": 42.79611
+      },
+      "slice": {
+        "topo_slice": "RECONNECT",
+        "x_axis_min": 0.1628,
+        "y_axis_min": 0.9459,
+        "center_min": 0.9493,
+        "max_col_gap": 0.9519,
+        "double_gap": true,
+        "bfs_loose": {
+          "TL": true,
+          "TR": false,
+          "BR": false
+        },
+        "bfs_strict_zw": {
+          "TL": true,
+          "TR": false,
+          "BR": false
+        },
+        "w_quads": {
+          "BL": 0.25,
+          "TL": 0.25,
+          "BR": 0.25,
+          "TR": 0.25
+        },
+        "n_core_sites": 131,
+        "w_core_std": 0.0
+      }
+    },
+    "orb_single_b1_l4_v06": {
+      "meta": {
+        "geom": "orb_single",
+        "beta": "1.00",
+        "L_phys": "4.00",
+        "N": "40x40x36x16",
+        "a": "0.500",
+        "v": "0.600",
+        "theta": "90.0",
+        "b5_frac": "0.000",
+        "z_sep": "6.00",
+        "dt": "0.1000",
+        "nsteps": "120"
+      },
+      "outcome": "SINGLE",
+      "E0": 234.05271,
+      "E_end": 234.0375,
+      "dE_rel_max": 0.0001751,
+      "gauss_max": 7.58e-11,
+      "E_gam0_max": 0.01299,
+      "min_zmid": 0.178,
+      "xp_end": 0.659,
+      "xm_end": 0.77,
+      "yp_end": 0.66,
+      "ym_end": 0.77,
+      "z_q1_0": -3.0,
+      "z_q1_end": -1.462,
+      "z_q2_0": 0.0,
+      "z_q2_end": 0.0,
+      "z_q3_0": -3.0,
+      "z_q3_end": -1.466,
+      "z_q4_0": 0.0,
+      "z_q4_end": 0.0,
+      "t_end": 12.0,
+      "K_0": {
+        "K_a0": 5.63812,
+        "K_kk_ax": 0.49441,
+        "K_gam0": 0.0007,
+        "K_kk_gam": 2.30099,
+        "K_core": 12.01774
+      },
+      "K_end": {
+        "K_a0": 1.13214,
+        "K_kk_ax": 0.31509,
+        "K_gam0": 0.00041,
+        "K_kk_gam": 0.79201,
+        "K_core": 10.50935
+      },
+      "W_0": {
+        "W_ka0": 4.3934,
+        "W_kkka": 0.19332,
+        "W_kg0": 9e-05,
+        "W_kkkg": 0.57578,
+        "W_kc": 4.37187
+      },
+      "W_end": {
+        "W_ka0": 0.93697,
+        "W_kkka": 0.14552,
+        "W_kg0": 0.00032,
+        "W_kkkg": 0.46672,
+        "W_kc": 8.96714
+      },
+      "slice": null
+    },
+    "s1_l4_b0.375_t20": {
+      "meta": {
+        "geom": "s1",
+        "beta": "1.00",
+        "L_phys": "4.00",
+        "N": "40x40x36x8",
+        "a": "0.500",
+        "v": "0.600",
+        "theta": "90.0",
+        "b5_frac": "0.375",
+        "z_sep": "6.00",
+        "dt": "0.1000",
+        "nsteps": "200"
+      },
+      "outcome": "RECONNECT",
+      "E0": 1371.17451,
+      "E_end": 1367.62263,
+      "dE_rel_max": 0.003655,
+      "gauss_max": 2.29e-10,
+      "E_gam0_max": 54.44814,
+      "min_zmid": 0.042,
+      "xp_end": 0.101,
+      "xm_end": 0.157,
+      "yp_end": 0.948,
+      "ym_end": 0.958,
+      "z_q1_0": -3.0,
+      "z_q1_end": -2.161,
+      "z_q2_0": 3.0,
+      "z_q2_end": 1.734,
+      "z_q3_0": -3.0,
+      "z_q3_end": -1.742,
+      "z_q4_0": 3.0,
+      "z_q4_end": 2.094,
+      "t_end": 20.0,
+      "K_0": {
+        "K_a0": 52.75384,
+        "K_kk_ax": 0.51203,
+        "K_gam0": 0.07493,
+        "K_kk_gam": 2.28737,
+        "K_core": 48.91561
+      },
+      "K_end": {
+        "K_a0": 33.04225,
+        "K_kk_ax": 13.96719,
+        "K_gam0": 23.51926,
+        "K_kk_gam": 43.47067,
+        "K_core": 213.37439
+      },
+      "W_0": {
+        "W_ka0": 40.90022,
+        "W_kkka": 0.07625,
+        "W_kg0": 0.04404,
+        "W_kkkg": 0.18681,
+        "W_kc": 16.20609
+      },
+      "W_end": {
+        "W_ka0": 24.50431,
+        "W_kkka": 8.79926,
+        "W_kg0": 16.99518,
+        "W_kkkg": 31.60223,
+        "W_kc": 161.66104
+      },
+      "slice": {
+        "topo_slice": "RECONNECT",
+        "x_axis_min": 0.0895,
+        "y_axis_min": 0.8977,
+        "center_min": 0.9081,
+        "max_col_gap": 0.9288,
+        "double_gap": true,
+        "bfs_loose": {
+          "TL": true,
+          "TR": false,
+          "BR": false
+        },
+        "bfs_strict_zw": {
+          "TL": true,
+          "TR": false,
+          "BR": false
+        },
+        "w_quads": {
+          "BL": 2.25,
+          "TL": 3.25,
+          "BR": 3.25,
+          "TR": 2.25
+        },
+        "n_core_sites": 147,
+        "w_core_std": 0.3983804967905121
+      }
+    },
+    "s1_l4_beta0_th90_v06_b0": {
+      "meta": {
+        "geom": "s1",
+        "beta": "0.00",
+        "L_phys": "4.00",
+        "N": "40x40x36x8",
+        "a": "0.500",
+        "v": "0.600",
+        "theta": "90.0",
+        "b5_frac": "0.000",
+        "z_sep": "6.00",
+        "dt": "0.1000",
+        "nsteps": "120"
+      },
+      "outcome": "INTERMEDIATE",
+      "E0": 848.66606,
+      "E_end": 847.05395,
+      "dE_rel_max": 0.002036,
+      "gauss_max": 2.17e-12,
+      "E_gam0_max": 15.60331,
+      "min_zmid": 0.002,
+      "xp_end": 0.013,
+      "xm_end": 0.009,
+      "yp_end": 0.163,
+      "ym_end": 0.163,
+      "z_q1_0": -2.986,
+      "z_q1_end": -2.154,
+      "z_q2_0": 2.986,
+      "z_q2_end": 2.152,
+      "z_q3_0": -2.986,
+      "z_q3_end": -2.155,
+      "z_q4_0": 2.986,
+      "z_q4_end": 2.177,
+      "t_end": 12.0,
+      "K_0": {
+        "K_a0": 39.62985,
+        "K_kk_ax": 1.50779,
+        "K_gam0": 0.00868,
+        "K_kk_gam": 0.09165,
+        "K_core": 58.83467
+      },
+      "K_end": {
+        "K_a0": 8.75524,
+        "K_kk_ax": 1.19236,
+        "K_gam0": 6.11447,
+        "K_kk_gam": 6.69329,
+        "K_core": 159.06983
+      },
+      "W_0": {
+        "W_ka0": 0.0,
+        "W_kkka": 0.0,
+        "W_kg0": 0.0,
+        "W_kkkg": 0.0,
+        "W_kc": 0.0
+      },
+      "W_end": {
+        "W_ka0": 0.0,
+        "W_kkka": 0.0,
+        "W_kg0": 0.0,
+        "W_kkkg": 0.0,
+        "W_kc": 0.0
+      },
+      "slice": null
+    },
+    "s1_l4_beta2_th90_v06_b0": {
+      "meta": {
+        "geom": "s1",
+        "beta": "2.00",
+        "L_phys": "4.00",
+        "N": "40x40x36x8",
+        "a": "0.500",
+        "v": "0.600",
+        "theta": "90.0",
+        "b5_frac": "0.000",
+        "z_sep": "6.00",
+        "dt": "0.1000",
+        "nsteps": "120"
+      },
+      "outcome": "RECONNECT",
+      "E0": 1212.46555,
+      "E_end": 1210.49813,
+      "dE_rel_max": 0.002025,
+      "gauss_max": 2.49e-12,
+      "E_gam0_max": 28.30713,
+      "min_zmid": 0.157,
+      "xp_end": 0.222,
+      "xm_end": 0.203,
+      "yp_end": 0.96,
+      "ym_end": 0.96,
+      "z_q1_0": 0.0,
+      "z_q1_end": -1.915,
+      "z_q2_0": 0.0,
+      "z_q2_end": 1.888,
+      "z_q3_0": 0.0,
+      "z_q3_end": -1.899,
+      "z_q4_0": 0.0,
+      "z_q4_end": 1.918,
+      "t_end": 12.0,
+      "K_0": {
+        "K_a0": 56.08504,
+        "K_kk_ax": 0.89177,
+        "K_gam0": 0.01472,
+        "K_kk_gam": 3.64885,
+        "K_core": 53.49663
+      },
+      "K_end": {
+        "K_a0": 33.09357,
+        "K_kk_ax": 10.72488,
+        "K_gam0": 14.11678,
+        "K_kk_gam": 37.79297,
+        "K_core": 160.83179
+      },
+      "W_0": {
+        "W_ka0": 48.55319,
+        "W_kkka": 0.39837,
+        "W_kg0": 0.01145,
+        "W_kkkg": 1.10218,
+        "W_kc": 31.02932
+      },
+      "W_end": {
+        "W_ka0": 21.12349,
+        "W_kkka": 2.3687,
+        "W_kg0": 9.52941,
+        "W_kkkg": 12.40239,
+        "W_kc": 111.41224
+      },
+      "slice": null
+    },
+    "s1_l4_th0_v06_b0": {
+      "meta": {
+        "geom": "s1",
+        "beta": "1.00",
+        "L_phys": "4.00",
+        "N": "40x40x36x8",
+        "a": "0.500",
+        "v": "0.600",
+        "theta": "0.0",
+        "b5_frac": "0.000",
+        "z_sep": "6.00",
+        "dt": "0.1000",
+        "nsteps": "120"
+      },
+      "outcome": "PARALLEL_REPULSE",
+      "E0": 977.93932,
+      "E_end": 976.81839,
+      "dE_rel_max": 0.001146,
+      "gauss_max": 3.05e-11,
+      "E_gam0_max": 2.12915,
+      "min_zmid": 0.453,
+      "xp_end": 0.97,
+      "xm_end": 0.97,
+      "yp_end": 0.422,
+      "ym_end": 0.401,
+      "z_q1_0": 0.0,
+      "z_q1_end": 0.0,
+      "z_q2_0": 0.0,
+      "z_q2_end": 0.0,
+      "z_q3_0": 0.0,
+      "z_q3_end": 0.0,
+      "z_q4_0": 0.0,
+      "z_q4_end": 0.0,
+      "t_end": 12.0,
+      "K_0": {
+        "K_a0": 27.77375,
+        "K_kk_ax": 0.49926,
+        "K_gam0": 0.00907,
+        "K_kk_gam": 1.7394,
+        "K_core": 41.42147
+      },
+      "K_end": {
+        "K_a0": 23.02509,
+        "K_kk_ax": 8.47834,
+        "K_gam0": 0.81698,
+        "K_kk_gam": 24.78895,
+        "K_core": 82.28495
+      },
+      "W_0": {
+        "W_ka0": 20.44014,
+        "W_kkka": 0.08075,
+        "W_kg0": 0.00358,
+        "W_kkkg": 0.1507,
+        "W_kc": 13.03731
+      },
+      "W_end": {
+        "W_ka0": 7.64876,
+        "W_kkka": 1.1966,
+        "W_kg0": 0.58051,
+        "W_kkkg": 7.73477,
+        "W_kc": 56.02076
+      },
+      "slice": null
+    },
+    "s1_l4_th135_v06_b0": {
+      "meta": {
+        "geom": "s1",
+        "beta": "1.00",
+        "L_phys": "4.00",
+        "N": "40x40x36x8",
+        "a": "0.500",
+        "v": "0.600",
+        "theta": "135.0",
+        "b5_frac": "0.000",
+        "z_sep": "6.00",
+        "dt": "0.1000",
+        "nsteps": "120"
+      },
+      "outcome": "RECONNECT",
+      "E0": 949.18389,
+      "E_end": 947.22663,
+      "dE_rel_max": 0.004087,
+      "gauss_max": 1.68e-11,
+      "E_gam0_max": 39.0873,
+      "min_zmid": 0.067,
+      "xp_end": 0.212,
+      "xm_end": 0.207,
+      "yp_end": 0.842,
+      "ym_end": 0.842,
+      "z_q1_0": -3.0,
+      "z_q1_end": -2.506,
+      "z_q2_0": 3.0,
+      "z_q2_end": 2.481,
+      "z_q3_0": -3.0,
+      "z_q3_end": -2.474,
+      "z_q4_0": 3.0,
+      "z_q4_end": 2.516,
+      "t_end": 12.0,
+      "K_0": {
+        "K_a0": 68.07206,
+        "K_kk_ax": 0.50204,
+        "K_gam0": 0.01056,
+        "K_kk_gam": 1.7686,
+        "K_core": 43.70484
+      },
+      "K_end": {
+        "K_a0": 28.86515,
+        "K_kk_ax": 7.71061,
+        "K_gam0": 19.1086,
+        "K_kk_gam": 35.37773,
+        "K_core": 186.88596
+      },
+      "W_0": {
+        "W_ka0": 55.62954,
+        "W_kkka": 0.08079,
+        "W_kg0": 0.00672,
+        "W_kkkg": 0.16796,
+        "W_kc": 15.26465
+      },
+      "W_end": {
+        "W_ka0": 20.38626,
+        "W_kkka": 3.28693,
+        "W_kg0": 11.86418,
+        "W_kkkg": 18.25936,
+        "W_kc": 118.04811
+      },
+      "slice": null
+    },
+    "s1_l4_th180_v06_b0": {
+      "meta": {
+        "geom": "s1",
+        "beta": "1.00",
+        "L_phys": "4.00",
+        "N": "40x40x36x8",
+        "a": "0.500",
+        "v": "0.600",
+        "theta": "180.0",
+        "b5_frac": "0.000",
+        "z_sep": "6.00",
+        "dt": "0.1000",
+        "nsteps": "120"
+      },
+      "outcome": "ANTIPAR_OTHER",
+      "E0": 882.45311,
+      "E_end": 880.80982,
+      "dE_rel_max": 0.001862,
+      "gauss_max": 3.03e-11,
+      "E_gam0_max": 40.38523,
+      "min_zmid": 0.1,
+      "xp_end": 0.198,
+      "xm_end": 0.197,
+      "yp_end": 0.947,
+      "ym_end": 0.947,
+      "z_q1_0": 0.0,
+      "z_q1_end": 0.0,
+      "z_q2_0": 0.0,
+      "z_q2_end": 0.0,
+      "z_q3_0": 0.0,
+      "z_q3_end": 0.0,
+      "z_q4_0": 0.0,
+      "z_q4_end": 0.0,
+      "t_end": 12.0,
+      "K_0": {
+        "K_a0": 75.75689,
+        "K_kk_ax": 0.49397,
+        "K_gam0": 0.00746,
+        "K_kk_gam": 1.7472,
+        "K_core": 41.40082
+      },
+      "K_end": {
+        "K_a0": 44.82817,
+        "K_kk_ax": 4.87204,
+        "K_gam0": 15.48633,
+        "K_kk_gam": 31.95394,
+        "K_core": 219.47536
+      },
+      "W_0": {
+        "W_ka0": 62.29014,
+        "W_kkka": 0.07822,
+        "W_kg0": 0.00243,
+        "W_kkkg": 0.15328,
+        "W_kc": 12.9978
+      },
+      "W_end": {
+        "W_ka0": 29.32826,
+        "W_kkka": 2.64884,
+        "W_kg0": 14.09018,
+        "W_kkkg": 24.31732,
+        "W_kc": 167.1171
+      },
+      "slice": null
+    },
+    "s1_l4_th45_v06_b0": {
+      "meta": {
+        "geom": "s1",
+        "beta": "1.00",
+        "L_phys": "4.00",
+        "N": "40x40x36x8",
+        "a": "0.500",
+        "v": "0.600",
+        "theta": "45.0",
+        "b5_frac": "0.000",
+        "z_sep": "6.00",
+        "dt": "0.1000",
+        "nsteps": "120"
+      },
+      "outcome": "INTERMEDIATE",
+      "E0": 1018.06882,
+      "E_end": 1017.02598,
+      "dE_rel_max": 0.00109,
+      "gauss_max": 1.53e-11,
+      "E_gam0_max": 3.95941,
+      "min_zmid": 0.368,
+      "xp_end": 0.455,
+      "xm_end": 0.45,
+      "yp_end": 0.699,
+      "ym_end": 0.696,
+      "z_q1_0": -3.0,
+      "z_q1_end": -2.902,
+      "z_q2_0": 3.0,
+      "z_q2_end": 2.892,
+      "z_q3_0": -3.0,
+      "z_q3_end": -2.897,
+      "z_q4_0": 3.0,
+      "z_q4_end": 2.895,
+      "t_end": 12.0,
+      "K_0": {
+        "K_a0": 37.16848,
+        "K_kk_ax": 0.50337,
+        "K_gam0": 0.00913,
+        "K_kk_gam": 1.78009,
+        "K_core": 43.57759
+      },
+      "K_end": {
+        "K_a0": 17.88091,
+        "K_kk_ax": 3.96649,
+        "K_gam0": 1.39856,
+        "K_kk_gam": 15.57372,
+        "K_core": 77.12259
+      },
+      "W_0": {
+        "W_ka0": 28.10178,
+        "W_kkka": 0.08082,
+        "W_kg0": 0.0045,
+        "W_kkkg": 0.16495,
+        "W_kc": 15.0636
+      },
+      "W_end": {
+        "W_ka0": 7.28295,
+        "W_kkka": 0.80211,
+        "W_kg0": 0.94026,
+        "W_kkkg": 5.99635,
+        "W_kc": 48.75894
+      },
+      "slice": null
+    },
+    "s1_l4_th90_v03_b0.25": {
+      "meta": {
+        "geom": "s1",
+        "beta": "1.00",
+        "L_phys": "4.00",
+        "N": "40x40x36x8",
+        "a": "0.500",
+        "v": "0.300",
+        "theta": "90.0",
+        "b5_frac": "0.250",
+        "z_sep": "6.00",
+        "dt": "0.1000",
+        "nsteps": "220"
+      },
+      "outcome": "RECONNECT",
+      "E0": 1465.7736,
+      "E_end": 1461.09771,
+      "dE_rel_max": 0.003249,
+      "gauss_max": 9.98e-11,
+      "E_gam0_max": 47.39255,
+      "min_zmid": 0.073,
+      "xp_end": 0.017,
+      "xm_end": 0.213,
+      "yp_end": 0.861,
+      "ym_end": 0.844,
+      "z_q1_0": -3.0,
+      "z_q1_end": -2.262,
+      "z_q2_0": 3.0,
+      "z_q2_end": 1.892,
+      "z_q3_0": -3.0,
+      "z_q3_end": -1.88,
+      "z_q4_0": 3.0,
+      "z_q4_end": 2.233,
+      "t_end": 22.0,
+      "K_0": {
+        "K_a0": 10.81071,
+        "K_kk_ax": 0.10543,
+        "K_gam0": 0.02277,
+        "K_kk_gam": 0.50116,
+        "K_core": 9.74361
+      },
+      "K_end": {
+        "K_a0": 65.73764,
+        "K_kk_ax": 23.89561,
+        "K_gam0": 20.97647,
+        "K_kk_gam": 57.62256,
+        "K_core": 217.64948
+      },
+      "W_0": {
+        "W_ka0": 8.41869,
+        "W_kkka": 0.01678,
+        "W_kg0": 0.01288,
+        "W_kkkg": 0.0456,
+        "W_kc": 3.48617
+      },
+      "W_end": {
+        "W_ka0": 45.78618,
+        "W_kkka": 14.19196,
+        "W_kg0": 14.97389,
+        "W_kkkg": 36.7702,
+        "W_kc": 155.01247
+      },
+      "slice": {
+        "topo_slice": "RECONNECT",
+        "x_axis_min": 0.0169,
+        "y_axis_min": 0.8652,
+        "center_min": 0.8299,
+        "max_col_gap": 0.9421,
+        "double_gap": true,
+        "bfs_loose": {
+          "TL": true,
+          "TR": false,
+          "BR": false
+        },
+        "bfs_strict_zw": {
+          "TL": true,
+          "TR": false,
+          "BR": false
+        },
+        "w_quads": {
+          "BL": 2.25,
+          "TL": 3.25,
+          "BR": 3.25,
+          "TR": 1.75
+        },
+        "n_core_sites": 157,
+        "w_core_std": 0.566753725516499
+      }
+    },
+    "s1_l4_th90_v03_b0.25_sl": {
+      "meta": {
+        "geom": "s1",
+        "beta": "1.00",
+        "L_phys": "4.00",
+        "N": "40x40x36x8",
+        "a": "0.500",
+        "v": "0.300",
+        "theta": "90.0",
+        "b5_frac": "0.250",
+        "z_sep": "6.00",
+        "dt": "0.1000",
+        "nsteps": "220"
+      },
+      "outcome": "RECONNECT",
+      "E0": 1465.7736,
+      "E_end": 1461.09771,
+      "dE_rel_max": 0.003249,
+      "gauss_max": 9.98e-11,
+      "E_gam0_max": 47.39255,
+      "min_zmid": 0.073,
+      "xp_end": 0.017,
+      "xm_end": 0.213,
+      "yp_end": 0.861,
+      "ym_end": 0.844,
+      "z_q1_0": -3.0,
+      "z_q1_end": -2.262,
+      "z_q2_0": 3.0,
+      "z_q2_end": 1.892,
+      "z_q3_0": -3.0,
+      "z_q3_end": -1.88,
+      "z_q4_0": 3.0,
+      "z_q4_end": 2.233,
+      "t_end": 22.0,
+      "K_0": {
+        "K_a0": 10.81071,
+        "K_kk_ax": 0.10543,
+        "K_gam0": 0.02277,
+        "K_kk_gam": 0.50116,
+        "K_core": 9.74361
+      },
+      "K_end": {
+        "K_a0": 65.73764,
+        "K_kk_ax": 23.89561,
+        "K_gam0": 20.97647,
+        "K_kk_gam": 57.62256,
+        "K_core": 217.64948
+      },
+      "W_0": {
+        "W_ka0": 8.41869,
+        "W_kkka": 0.01678,
+        "W_kg0": 0.01288,
+        "W_kkkg": 0.0456,
+        "W_kc": 3.48617
+      },
+      "W_end": {
+        "W_ka0": 45.78618,
+        "W_kkka": 14.19196,
+        "W_kg0": 14.97389,
+        "W_kkkg": 36.7702,
+        "W_kc": 155.01247
+      },
+      "slice": {
+        "topo_slice": "RECONNECT",
+        "x_axis_min": 0.0169,
+        "y_axis_min": 0.8652,
+        "center_min": 0.8299,
+        "max_col_gap": 0.9421,
+        "double_gap": true,
+        "bfs_loose": {
+          "TL": true,
+          "TR": false,
+          "BR": false
+        },
+        "bfs_strict_zw": {
+          "TL": true,
+          "TR": false,
+          "BR": false
+        },
+        "w_quads": {
+          "BL": 2.25,
+          "TL": 3.25,
+          "BR": 3.25,
+          "TR": 1.75
+        },
+        "n_core_sites": 157,
+        "w_core_std": 0.566753725516499
+      }
+    },
+    "s1_l4_th90_v03_b0.375": {
+      "meta": {
+        "geom": "s1",
+        "beta": "1.00",
+        "L_phys": "4.00",
+        "N": "40x40x36x8",
+        "a": "0.500",
+        "v": "0.300",
+        "theta": "90.0",
+        "b5_frac": "0.375",
+        "z_sep": "6.00",
+        "dt": "0.1000",
+        "nsteps": "220"
+      },
+      "outcome": "RECONNECT",
+      "E0": 1305.80953,
+      "E_end": 1302.52036,
+      "dE_rel_max": 0.002562,
+      "gauss_max": 6.96e-11,
+      "E_gam0_max": 54.46152,
+      "min_zmid": 0.04,
+      "xp_end": 0.139,
+      "xm_end": 0.151,
+      "yp_end": 0.888,
+      "ym_end": 0.872,
+      "z_q1_0": -3.0,
+      "z_q1_end": -2.108,
+      "z_q2_0": 3.0,
+      "z_q2_end": 1.784,
+      "z_q3_0": -3.0,
+      "z_q3_end": -1.741,
+      "z_q4_0": 3.0,
+      "z_q4_end": 2.084,
+      "t_end": 22.0,
+      "K_0": {
+        "K_a0": 10.81094,
+        "K_kk_ax": 0.10243,
+        "K_gam0": 0.01556,
+        "K_kk_gam": 0.47123,
+        "K_core": 10.02467
+      },
+      "K_end": {
+        "K_a0": 52.35378,
+        "K_kk_ax": 15.56288,
+        "K_gam0": 24.69181,
+        "K_kk_gam": 45.58023,
+        "K_core": 179.59517
+      },
+      "W_0": {
+        "W_ka0": 8.41406,
+        "W_kkka": 0.0167,
+        "W_kg0": 0.00906,
+        "W_kkkg": 0.04372,
+        "W_kc": 3.56295
+      },
+      "W_end": {
+        "W_ka0": 35.25629,
+        "W_kkka": 7.55,
+        "W_kg0": 17.68133,
+        "W_kkkg": 26.95704,
+        "W_kc": 127.27294
+      },
+      "slice": {
+        "topo_slice": "RECONNECT",
+        "x_axis_min": 0.04,
+        "y_axis_min": 0.8768,
+        "center_min": 0.8685,
+        "max_col_gap": 0.9233,
+        "double_gap": true,
+        "bfs_loose": {
+          "TL": true,
+          "TR": false,
+          "BR": false
+        },
+        "bfs_strict_zw": {
+          "TL": true,
+          "TR": false,
+          "BR": false
+        },
+        "w_quads": {
+          "BL": 2.25,
+          "TL": 3.75,
+          "BR": 3.25,
+          "TR": 1.75
+        },
+        "n_core_sites": 141,
+        "w_core_std": 0.7069644990217818
+      }
+    },
+    "s1_l4_th90_v03_b0.375_sl": {
+      "meta": {
+        "geom": "s1",
+        "beta": "1.00",
+        "L_phys": "4.00",
+        "N": "40x40x36x8",
+        "a": "0.500",
+        "v": "0.300",
+        "theta": "90.0",
+        "b5_frac": "0.375",
+        "z_sep": "6.00",
+        "dt": "0.1000",
+        "nsteps": "220"
+      },
+      "outcome": "RECONNECT",
+      "E0": 1305.80953,
+      "E_end": 1302.52036,
+      "dE_rel_max": 0.002562,
+      "gauss_max": 6.96e-11,
+      "E_gam0_max": 54.46152,
+      "min_zmid": 0.04,
+      "xp_end": 0.139,
+      "xm_end": 0.151,
+      "yp_end": 0.888,
+      "ym_end": 0.872,
+      "z_q1_0": -3.0,
+      "z_q1_end": -2.108,
+      "z_q2_0": 3.0,
+      "z_q2_end": 1.784,
+      "z_q3_0": -3.0,
+      "z_q3_end": -1.741,
+      "z_q4_0": 3.0,
+      "z_q4_end": 2.084,
+      "t_end": 22.0,
+      "K_0": {
+        "K_a0": 10.81094,
+        "K_kk_ax": 0.10243,
+        "K_gam0": 0.01556,
+        "K_kk_gam": 0.47123,
+        "K_core": 10.02467
+      },
+      "K_end": {
+        "K_a0": 52.35378,
+        "K_kk_ax": 15.56288,
+        "K_gam0": 24.69181,
+        "K_kk_gam": 45.58023,
+        "K_core": 179.59517
+      },
+      "W_0": {
+        "W_ka0": 8.41406,
+        "W_kkka": 0.0167,
+        "W_kg0": 0.00906,
+        "W_kkkg": 0.04372,
+        "W_kc": 3.56295
+      },
+      "W_end": {
+        "W_ka0": 35.25629,
+        "W_kkka": 7.55,
+        "W_kg0": 17.68133,
+        "W_kkkg": 26.95704,
+        "W_kc": 127.27294
+      },
+      "slice": {
+        "topo_slice": "RECONNECT",
+        "x_axis_min": 0.04,
+        "y_axis_min": 0.8768,
+        "center_min": 0.8685,
+        "max_col_gap": 0.9233,
+        "double_gap": true,
+        "bfs_loose": {
+          "TL": true,
+          "TR": false,
+          "BR": false
+        },
+        "bfs_strict_zw": {
+          "TL": true,
+          "TR": false,
+          "BR": false
+        },
+        "w_quads": {
+          "BL": 2.25,
+          "TL": 3.75,
+          "BR": 3.25,
+          "TR": 1.75
+        },
+        "n_core_sites": 141,
+        "w_core_std": 0.7069644990217818
+      }
+    },
+    "s1_l4_th90_v03_b0.50": {
+      "meta": {
+        "geom": "s1",
+        "beta": "1.00",
+        "L_phys": "4.00",
+        "N": "40x40x36x8",
+        "a": "0.500",
+        "v": "0.300",
+        "theta": "90.0",
+        "b5_frac": "0.500",
+        "z_sep": "6.00",
+        "dt": "0.1000",
+        "nsteps": "220"
+      },
+      "outcome": "RECONNECT",
+      "E0": 1272.09699,
+      "E_end": 1268.93957,
+      "dE_rel_max": 0.002497,
+      "gauss_max": 2.94e-11,
+      "E_gam0_max": 60.0024,
+      "min_zmid": 0.044,
+      "xp_end": 0.029,
+      "xm_end": 0.191,
+      "yp_end": 0.928,
+      "ym_end": 0.93,
+      "z_q1_0": -3.0,
+      "z_q1_end": -1.966,
+      "z_q2_0": 3.0,
+      "z_q2_end": 1.576,
+      "z_q3_0": -3.0,
+      "z_q3_end": -1.622,
+      "z_q4_0": 3.0,
+      "z_q4_end": 1.959,
+      "t_end": 22.0,
+      "K_0": {
+        "K_a0": 10.83855,
+        "K_kk_ax": 0.09853,
+        "K_gam0": 0.00787,
+        "K_kk_gam": 0.44977,
+        "K_core": 10.1796
+      },
+      "K_end": {
+        "K_a0": 40.70231,
+        "K_kk_ax": 11.84409,
+        "K_gam0": 27.61579,
+        "K_kk_gam": 39.14299,
+        "K_core": 179.3974
+      },
+      "W_0": {
+        "W_ka0": 8.42122,
+        "W_kkka": 0.01519,
+        "W_kg0": 0.00437,
+        "W_kkkg": 0.04097,
+        "W_kc": 3.59526
+      },
+      "W_end": {
+        "W_ka0": 28.95254,
+        "W_kkka": 6.65886,
+        "W_kg0": 18.62986,
+        "W_kkkg": 25.14213,
+        "W_kc": 127.84711
+      },
+      "slice": null
+    },
+    "s1_l4_th90_v03_b0": {
+      "meta": {
+        "geom": "s1",
+        "beta": "1.00",
+        "L_phys": "4.00",
+        "N": "40x40x36x8",
+        "a": "0.500",
+        "v": "0.300",
+        "theta": "90.0",
+        "b5_frac": "0.000",
+        "z_sep": "6.00",
+        "dt": "0.1000",
+        "nsteps": "220"
+      },
+      "outcome": "RECONNECT",
+      "E0": 1045.96826,
+      "E_end": 1044.12427,
+      "dE_rel_max": 0.001776,
+      "gauss_max": 1.68e-12,
+      "E_gam0_max": 22.46586,
+      "min_zmid": 0.126,
+      "xp_end": 0.175,
+      "xm_end": 0.204,
+      "yp_end": 0.853,
+      "ym_end": 0.855,
+      "z_q1_0": -3.0,
+      "z_q1_end": -2.085,
+      "z_q2_0": 3.0,
+      "z_q2_end": 2.053,
+      "z_q3_0": -3.0,
+      "z_q3_end": -2.051,
+      "z_q4_0": 3.0,
+      "z_q4_end": 2.075,
+      "t_end": 22.0,
+      "K_0": {
+        "K_a0": 10.7341,
+        "K_kk_ax": 0.10098,
+        "K_gam0": 0.00384,
+        "K_kk_gam": 0.41335,
+        "K_core": 10.77234
+      },
+      "K_end": {
+        "K_a0": 38.97722,
+        "K_kk_ax": 9.51041,
+        "K_gam0": 10.15876,
+        "K_kk_gam": 33.30448,
+        "K_core": 118.04901
+      },
+      "W_0": {
+        "W_ka0": 8.36185,
+        "W_kkka": 0.01575,
+        "W_kg0": 0.00235,
+        "W_kkkg": 0.0364,
+        "W_kc": 3.79388
+      },
+      "W_end": {
+        "W_ka0": 21.58814,
+        "W_kkka": 1.19519,
+        "W_kg0": 6.97663,
+        "W_kkkg": 10.20308,
+        "W_kc": 58.69503
+      },
+      "slice": null
+    },
+    "s1_l4_th90_v05_b0": {
+      "meta": {
+        "geom": "s1",
+        "beta": "1.00",
+        "L_phys": "4.00",
+        "N": "40x40x36x8",
+        "a": "0.500",
+        "v": "0.500",
+        "theta": "90.0",
+        "b5_frac": "0.000",
+        "z_sep": "6.00",
+        "dt": "0.1000",
+        "nsteps": "140"
+      },
+      "outcome": "RECONNECT",
+      "E0": 1094.92314,
+      "E_end": 1093.0175,
+      "dE_rel_max": 0.001743,
+      "gauss_max": 2.1e-12,
+      "E_gam0_max": 27.99929,
+      "min_zmid": 0.063,
+      "xp_end": 0.082,
+      "xm_end": 0.063,
+      "yp_end": 0.929,
+      "ym_end": 0.93,
+      "z_q1_0": -3.0,
+      "z_q1_end": -2.236,
+      "z_q2_0": 3.0,
+      "z_q2_end": 2.266,
+      "z_q3_0": -3.0,
+      "z_q3_end": -2.278,
+      "z_q4_0": 3.0,
+      "z_q4_end": 2.242,
+      "t_end": 14.0,
+      "K_0": {
+        "K_a0": 33.35858,
+        "K_kk_ax": 0.32606,
+        "K_gam0": 0.01033,
+        "K_kk_gam": 1.31027,
+        "K_core": 33.43164
+      },
+      "K_end": {
+        "K_a0": 26.72949,
+        "K_kk_ax": 6.61321,
+        "K_gam0": 13.79908,
+        "K_kk_gam": 28.50177,
+        "K_core": 149.85749
+      },
+      "W_0": {
+        "W_ka0": 25.79869,
+        "W_kkka": 0.04784,
+        "W_kg0": 0.00612,
+        "W_kkkg": 0.10051,
+        "W_kc": 10.77445
+      },
+      "W_end": {
+        "W_ka0": 14.07066,
+        "W_kkka": 1.86473,
+        "W_kg0": 9.49355,
+        "W_kkkg": 12.00204,
+        "W_kc": 87.43244
+      },
+      "slice": null
+    },
+    "s1_l4_th90_v06_b0.125": {
+      "meta": {
+        "geom": "s1",
+        "beta": "1.00",
+        "L_phys": "4.00",
+        "N": "40x40x36x8",
+        "a": "0.500",
+        "v": "0.600",
+        "theta": "90.0",
+        "b5_frac": "0.125",
+        "z_sep": "6.00",
+        "dt": "0.1000",
+        "nsteps": "120"
+      },
+      "outcome": "RECONNECT",
+      "E0": 1709.36912,
+      "E_end": 1702.78392,
+      "dE_rel_max": 0.003852,
+      "gauss_max": 3.41e-10,
+      "E_gam0_max": 46.24077,
+      "min_zmid": 0.025,
+      "xp_end": 0.056,
+      "xm_end": 0.03,
+      "yp_end": 0.878,
+      "ym_end": 0.843,
+      "z_q1_0": -3.0,
+      "z_q1_end": -1.947,
+      "z_q2_0": 3.0,
+      "z_q2_end": 1.852,
+      "z_q3_0": -3.0,
+      "z_q3_end": -1.878,
+      "z_q4_0": 3.0,
+      "z_q4_end": 1.941,
+      "t_end": 12.0,
+      "K_0": {
+        "K_a0": 52.79805,
+        "K_kk_ax": 0.51374,
+        "K_gam0": 0.10675,
+        "K_kk_gam": 2.45946,
+        "K_core": 46.3926
+      },
+      "K_end": {
+        "K_a0": 78.38086,
+        "K_kk_ax": 37.21024,
+        "K_gam0": 24.93246,
+        "K_kk_gam": 65.03561,
+        "K_core": 312.55696
+      },
+      "W_0": {
+        "W_ka0": 40.94212,
+        "W_kkka": 0.06749,
+        "W_kg0": 0.06127,
+        "W_kkkg": 0.18784,
+        "W_kc": 15.61522
+      },
+      "W_end": {
+        "W_ka0": 56.36409,
+        "W_kkka": 22.27041,
+        "W_kg0": 10.08509,
+        "W_kkkg": 35.43735,
+        "W_kc": 158.42628
+      },
+      "slice": {
+        "topo_slice": "RECONNECT",
+        "x_axis_min": 0.0299,
+        "y_axis_min": 0.8477,
+        "center_min": 0.7059,
+        "max_col_gap": 0.927,
+        "double_gap": true,
+        "bfs_loose": {
+          "TL": true,
+          "TR": false,
+          "BR": false
+        },
+        "bfs_strict_zw": {
+          "TL": true,
+          "TR": false,
+          "BR": false
+        },
+        "w_quads": {
+          "BL": 1.75,
+          "TL": 2.75,
+          "BR": 2.75,
+          "TR": 1.75
+        },
+        "n_core_sites": 199,
+        "w_core_std": 0.4644097025351567
+      }
+    },
+    "s1_l4_th90_v06_b0.25": {
+      "meta": {
+        "geom": "s1",
+        "beta": "1.00",
+        "L_phys": "4.00",
+        "N": "40x40x36x8",
+        "a": "0.500",
+        "v": "0.600",
+        "theta": "90.0",
+        "b5_frac": "0.250",
+        "z_sep": "6.00",
+        "dt": "0.1000",
+        "nsteps": "120"
+      },
+      "outcome": "RECONNECT",
+      "E0": 1524.77048,
+      "E_end": 1520.52821,
+      "dE_rel_max": 0.002807,
+      "gauss_max": 3.27e-10,
+      "E_gam0_max": 49.29231,
+      "min_zmid": 0.029,
+      "xp_end": 0.063,
+      "xm_end": 0.058,
+      "yp_end": 0.831,
+      "ym_end": 0.821,
+      "z_q1_0": -3.0,
+      "z_q1_end": -1.887,
+      "z_q2_0": 3.0,
+      "z_q2_end": 1.881,
+      "z_q3_0": -3.0,
+      "z_q3_end": -1.902,
+      "z_q4_0": 3.0,
+      "z_q4_end": 1.885,
+      "t_end": 12.0,
+      "K_0": {
+        "K_a0": 52.72893,
+        "K_kk_ax": 0.52015,
+        "K_gam0": 0.11345,
+        "K_kk_gam": 2.4029,
+        "K_core": 47.55332
+      },
+      "K_end": {
+        "K_a0": 54.76145,
+        "K_kk_ax": 21.71173,
+        "K_gam0": 23.4919,
+        "K_kk_gam": 43.19041,
+        "K_core": 251.98406
+      },
+      "W_0": {
+        "W_ka0": 40.90889,
+        "W_kkka": 0.07508,
+        "W_kg0": 0.06531,
+        "W_kkkg": 0.19231,
+        "W_kc": 15.88915
+      },
+      "W_end": {
+        "W_ka0": 38.94682,
+        "W_kkka": 14.26408,
+        "W_kg0": 6.58747,
+        "W_kkkg": 25.3324,
+        "W_kc": 122.4269
+      },
+      "slice": {
+        "topo_slice": "RECONNECT",
+        "x_axis_min": 0.0584,
+        "y_axis_min": 0.8482,
+        "center_min": 0.1802,
+        "max_col_gap": 0.8666,
+        "double_gap": true,
+        "bfs_loose": {
+          "TL": true,
+          "TR": false,
+          "BR": false
+        },
+        "bfs_strict_zw": {
+          "TL": true,
+          "TR": false,
+          "BR": false
+        },
+        "w_quads": {
+          "BL": 1.75,
+          "TL": 3.25,
+          "BR": 3.25,
+          "TR": 1.75
+        },
+        "n_core_sites": 206,
+        "w_core_std": 0.703448141228259
+      }
+    },
+    "s1_l4_th90_v06_b0.3125": {
+      "meta": {
+        "geom": "s1",
+        "beta": "1.00",
+        "L_phys": "4.00",
+        "N": "40x40x36x8",
+        "a": "0.500",
+        "v": "0.600",
+        "theta": "90.0",
+        "b5_frac": "0.312",
+        "z_sep": "6.00",
+        "dt": "0.1000",
+        "nsteps": "120"
+      },
+      "outcome": "RECONNECT",
+      "E0": 1436.54282,
+      "E_end": 1433.10817,
+      "dE_rel_max": 0.002407,
+      "gauss_max": 3.22e-10,
+      "E_gam0_max": 47.521,
+      "min_zmid": 0.035,
+      "xp_end": 0.077,
+      "xm_end": 0.077,
+      "yp_end": 0.82,
+      "ym_end": 0.812,
+      "z_q1_0": -3.0,
+      "z_q1_end": -1.86,
+      "z_q2_0": 3.0,
+      "z_q2_end": 1.902,
+      "z_q3_0": -3.0,
+      "z_q3_end": -1.91,
+      "z_q4_0": 3.0,
+      "z_q4_end": 1.889,
+      "t_end": 12.0,
+      "K_0": {
+        "K_a0": 52.73653,
+        "K_kk_ax": 0.52539,
+        "K_gam0": 0.1187,
+        "K_kk_gam": 2.38565,
+        "K_core": 48.00743
+      },
+      "K_end": {
+        "K_a0": 45.88207,
+        "K_kk_ax": 15.44938,
+        "K_gam0": 21.85255,
+        "K_kk_gam": 35.72059,
+        "K_core": 222.10036
+      },
+      "W_0": {
+        "W_ka0": 40.87365,
+        "W_kkka": 0.07808,
+        "W_kg0": 0.07089,
+        "W_kkkg": 0.19376,
+        "W_kc": 16.02004
+      },
+      "W_end": {
+        "W_ka0": 32.15383,
+        "W_kkka": 10.33331,
+        "W_kg0": 5.48269,
+        "W_kkkg": 20.79262,
+        "W_kc": 109.13595
+      },
+      "slice": {
+        "topo_slice": "RECONNECT",
+        "x_axis_min": 0.0759,
+        "y_axis_min": 0.857,
+        "center_min": 0.1468,
+        "max_col_gap": 0.6667,
+        "double_gap": true,
+        "bfs_loose": {
+          "TL": true,
+          "TR": false,
+          "BR": false
+        },
+        "bfs_strict_zw": {
+          "TL": true,
+          "TR": false,
+          "BR": false
+        },
+        "w_quads": {
+          "BL": 1.75,
+          "TL": 3.25,
+          "BR": 3.25,
+          "TR": 1.75
+        },
+        "n_core_sites": 210,
+        "w_core_std": 0.7593857166596345
+      }
+    },
+    "s1_l4_th90_v06_b0.375": {
+      "meta": {
+        "geom": "s1",
+        "beta": "1.00",
+        "L_phys": "4.00",
+        "N": "40x40x36x8",
+        "a": "0.500",
+        "v": "0.600",
+        "theta": "90.0",
+        "b5_frac": "0.375",
+        "z_sep": "6.00",
+        "dt": "0.1000",
+        "nsteps": "120"
+      },
+      "outcome": "RECONNECT",
+      "E0": 1371.17451,
+      "E_end": 1368.32836,
+      "dE_rel_max": 0.002114,
+      "gauss_max": 2.29e-10,
+      "E_gam0_max": 42.2536,
+      "min_zmid": 0.039,
+      "xp_end": 0.042,
+      "xm_end": 0.05,
+      "yp_end": 0.801,
+      "ym_end": 0.803,
+      "z_q1_0": -3.0,
+      "z_q1_end": -1.83,
+      "z_q2_0": 3.0,
+      "z_q2_end": 1.901,
+      "z_q3_0": -3.0,
+      "z_q3_end": -1.913,
+      "z_q4_0": 3.0,
+      "z_q4_end": 1.832,
+      "t_end": 12.0,
+      "K_0": {
+        "K_a0": 52.75384,
+        "K_kk_ax": 0.51203,
+        "K_gam0": 0.07493,
+        "K_kk_gam": 2.28737,
+        "K_core": 48.91561
+      },
+      "K_end": {
+        "K_a0": 40.73262,
+        "K_kk_ax": 11.38149,
+        "K_gam0": 17.82512,
+        "K_kk_gam": 30.49074,
+        "K_core": 191.97881
+      },
+      "W_0": {
+        "W_ka0": 40.90022,
+        "W_kkka": 0.07625,
+        "W_kg0": 0.04404,
+        "W_kkkg": 0.18681,
+        "W_kc": 16.20609
+      },
+      "W_end": {
+        "W_ka0": 27.76762,
+        "W_kkka": 7.60766,
+        "W_kg0": 4.37656,
+        "W_kkkg": 17.57978,
+        "W_kc": 98.54684
+      },
+      "slice": {
+        "topo_slice": "RECONNECT",
+        "x_axis_min": 0.0423,
+        "y_axis_min": 0.8495,
+        "center_min": 0.1083,
+        "max_col_gap": 0.5665,
+        "double_gap": false,
+        "bfs_loose": {
+          "TL": true,
+          "TR": false,
+          "BR": false
+        },
+        "bfs_strict_zw": {
+          "TL": true,
+          "TR": false,
+          "BR": false
+        },
+        "w_quads": {
+          "BL": 1.75,
+          "TL": 3.75,
+          "BR": 3.75,
+          "TR": 1.75
+        },
+        "n_core_sites": 235,
+        "w_core_std": 0.9783671877195893
+      }
+    },
+    "s1_l4_th90_v06_b0.50": {
+      "meta": {
+        "geom": "s1",
+        "beta": "1.00",
+        "L_phys": "4.00",
+        "N": "40x40x36x8",
+        "a": "0.500",
+        "v": "0.600",
+        "theta": "90.0",
+        "b5_frac": "0.500",
+        "z_sep": "6.00",
+        "dt": "0.1000",
+        "nsteps": "120"
+      },
+      "outcome": "AMBIGUOUS_T12",
+      "E0": 1338.80805,
+      "E_end": 1336.10382,
+      "dE_rel_max": 0.002062,
+      "gauss_max": 9.58e-11,
+      "E_gam0_max": 19.46482,
+      "min_zmid": 0.031,
+      "xp_end": 0.044,
+      "xm_end": 0.045,
+      "yp_end": 0.8,
+      "ym_end": 0.801,
+      "z_q1_0": -3.0,
+      "z_q1_end": -1.795,
+      "z_q2_0": 3.0,
+      "z_q2_end": 1.922,
+      "z_q3_0": -3.0,
+      "z_q3_end": -1.901,
+      "z_q4_0": 3.0,
+      "z_q4_end": 1.813,
+      "t_end": 12.0,
+      "K_0": {
+        "K_a0": 52.886,
+        "K_kk_ax": 0.49695,
+        "K_gam0": 0.03462,
+        "K_kk_gam": 2.20018,
+        "K_core": 49.66068
+      },
+      "K_end": {
+        "K_a0": 37.02717,
+        "K_kk_ax": 9.95738,
+        "K_gam0": 9.14932,
+        "K_kk_gam": 27.6375,
+        "K_core": 168.72432
+      },
+      "W_0": {
+        "W_ka0": 40.93557,
+        "W_kkka": 0.07019,
+        "W_kg0": 0.01865,
+        "W_kkkg": 0.17585,
+        "W_kc": 16.33845
+      },
+      "W_end": {
+        "W_ka0": 25.38617,
+        "W_kkka": 6.6372,
+        "W_kg0": 3.49138,
+        "W_kkkg": 16.27578,
+        "W_kc": 93.10304
+      },
+      "slice": {
+        "topo_slice": "PASSTHROUGH_DEFLECTED",
+        "x_axis_min": 0.0436,
+        "y_axis_min": 0.8528,
+        "center_min": 0.1369,
+        "max_col_gap": 0.2103,
+        "double_gap": false,
+        "bfs_loose": {
+          "TL": true,
+          "TR": true,
+          "BR": true
+        },
+        "bfs_strict_zw": {
+          "TL": true,
+          "TR": true,
+          "BR": true
+        },
+        "w_quads": {
+          "BL": 2.0,
+          "TL": 0.25,
+          "BR": 0.25,
+          "TR": 1.75
+        },
+        "n_core_sites": 277,
+        "w_core_std": 1.088580854084824
+      }
+    },
+    "s1_l4_th90_v06_b0": {
+      "meta": {
+        "geom": "s1",
+        "beta": "1.00",
+        "L_phys": "4.00",
+        "N": "40x40x36x8",
+        "a": "0.500",
+        "v": "0.600",
+        "theta": "90.0",
+        "b5_frac": "0.000",
+        "z_sep": "6.00",
+        "dt": "0.1000",
+        "nsteps": "120"
+      },
+      "outcome": "RECONNECT",
+      "E0": 1143.79097,
+      "E_end": 1141.91395,
+      "dE_rel_max": 0.002676,
+      "gauss_max": 2.04e-12,
+      "E_gam0_max": 28.20784,
+      "min_zmid": 0.071,
+      "xp_end": 0.142,
+      "xm_end": 0.158,
+      "yp_end": 0.977,
+      "ym_end": 0.975,
+      "z_q1_0": -3.0,
+      "z_q1_end": -1.918,
+      "z_q2_0": 3.0,
+      "z_q2_end": 1.894,
+      "z_q3_0": -3.0,
+      "z_q3_end": -1.906,
+      "z_q4_0": 3.0,
+      "z_q4_end": 1.921,
+      "t_end": 12.0,
+      "K_0": {
+        "K_a0": 52.60161,
+        "K_kk_ax": 0.52991,
+        "K_gam0": 0.01448,
+        "K_kk_gam": 2.10028,
+        "K_core": 52.73752
+      },
+      "K_end": {
+        "K_a0": 31.89332,
+        "K_kk_ax": 6.46693,
+        "K_gam0": 14.08955,
+        "K_kk_gam": 30.29799,
+        "K_core": 180.33047
+      },
+      "W_0": {
+        "W_ka0": 40.76288,
+        "W_kkka": 0.07936,
+        "W_kg0": 0.00869,
+        "W_kkkg": 0.17141,
+        "W_kc": 17.16524
+      },
+      "W_end": {
+        "W_ka0": 17.35932,
+        "W_kkka": 1.80884,
+        "W_kg0": 9.58231,
+        "W_kkkg": 13.39399,
+        "W_kc": 111.87989
+      },
+      "slice": {
+        "topo_slice": "RECONNECT",
+        "x_axis_min": 0.1279,
+        "y_axis_min": 0.968,
+        "center_min": 0.82,
+        "max_col_gap": 0.9795,
+        "double_gap": true,
+        "bfs_loose": {
+          "TL": true,
+          "TR": false,
+          "BR": false
+        },
+        "bfs_strict_zw": {
+          "TL": true,
+          "TR": false,
+          "BR": false
+        },
+        "w_quads": {
+          "BL": 2.25,
+          "TL": 2.25,
+          "BR": 2.25,
+          "TR": 2.25
+        },
+        "n_core_sites": 152,
+        "w_core_std": 0.11800915207007957
+      }
+    },
+    "s1_l4_th90_v07_b0": {
+      "meta": {
+        "geom": "s1",
+        "beta": "1.00",
+        "L_phys": "4.00",
+        "N": "40x40x36x8",
+        "a": "0.500",
+        "v": "0.700",
+        "theta": "90.0",
+        "b5_frac": "0.000",
+        "z_sep": "6.00",
+        "dt": "0.1000",
+        "nsteps": "100"
+      },
+      "outcome": "RECONNECT",
+      "E0": 1228.02142,
+      "E_end": 1226.17925,
+      "dE_rel_max": 0.002136,
+      "gauss_max": 1.99e-12,
+      "E_gam0_max": 26.56698,
+      "min_zmid": 0.058,
+      "xp_end": 0.136,
+      "xm_end": 0.136,
+      "yp_end": 0.946,
+      "ym_end": 0.947,
+      "z_q1_0": -3.0,
+      "z_q1_end": -1.525,
+      "z_q2_0": 3.0,
+      "z_q2_end": 1.52,
+      "z_q3_0": -3.0,
+      "z_q3_end": -1.524,
+      "z_q4_0": 3.0,
+      "z_q4_end": 1.51,
+      "t_end": 10.0,
+      "K_0": {
+        "K_a0": 81.38221,
+        "K_kk_ax": 0.85355,
+        "K_gam0": 0.01896,
+        "K_kk_gam": 3.32408,
+        "K_core": 81.82798
+      },
+      "K_end": {
+        "K_a0": 56.36925,
+        "K_kk_ax": 7.20255,
+        "K_gam0": 14.26008,
+        "K_kk_gam": 31.20063,
+        "K_core": 194.29785
+      },
+      "W_0": {
+        "W_ka0": 62.64408,
+        "W_kkka": 0.1251,
+        "W_kg0": 0.01175,
+        "W_kkkg": 0.29243,
+        "W_kc": 27.2916
+      },
+      "W_end": {
+        "W_ka0": 30.96744,
+        "W_kkka": 3.10719,
+        "W_kg0": 9.86745,
+        "W_kkkg": 18.69631,
+        "W_kc": 128.68451
+      },
+      "slice": null
+    },
+    "s1_l6_b0.25_t20": {
+      "meta": {
+        "geom": "s1",
+        "beta": "1.00",
+        "L_phys": "6.00",
+        "N": "40x40x36x12",
+        "a": "0.500",
+        "v": "0.600",
+        "theta": "90.0",
+        "b5_frac": "0.250",
+        "z_sep": "6.00",
+        "dt": "0.1000",
+        "nsteps": "200"
+      },
+      "outcome": "RECONNECT",
+      "E0": 1194.84272,
+      "E_end": 1193.03992,
+      "dE_rel_max": 0.001509,
+      "gauss_max": 1.06e-09,
+      "E_gam0_max": 45.6314,
+      "min_zmid": 0.033,
+      "xp_end": 0.311,
+      "xm_end": 0.08,
+      "yp_end": 0.91,
+      "ym_end": 0.92,
+      "z_q1_0": -3.0,
+      "z_q1_end": -2.409,
+      "z_q2_0": 3.0,
+      "z_q2_end": 2.232,
+      "z_q3_0": -3.0,
+      "z_q3_end": -2.456,
+      "z_q4_0": 3.0,
+      "z_q4_end": 2.7,
+      "t_end": 20.0,
+      "K_0": {
+        "K_a0": 34.55015,
+        "K_kk_ax": 1.66483,
+        "K_gam0": 0.0576,
+        "K_kk_gam": 6.66173,
+        "K_core": 51.3439
+      },
+      "K_end": {
+        "K_a0": 38.92364,
+        "K_kk_ax": 26.12989,
+        "K_gam0": 21.3081,
+        "K_kk_gam": 42.39428,
+        "K_core": 157.69755
+      },
+      "W_0": {
+        "W_ka0": 26.87712,
+        "W_kkka": 0.52413,
+        "W_kg0": 0.03573,
+        "W_kkkg": 1.15394,
+        "W_kc": 17.55592
+      },
+      "W_end": {
+        "W_ka0": 23.99576,
+        "W_kkka": 12.58494,
+        "W_kg0": 14.69395,
+        "W_kkkg": 17.23499,
+        "W_kc": 107.43921
+      },
+      "slice": {
+        "topo_slice": "RECONNECT",
+        "x_axis_min": 0.0316,
+        "y_axis_min": 0.9003,
+        "center_min": 0.9062,
+        "max_col_gap": 0.9333,
+        "double_gap": true,
+        "bfs_loose": {
+          "TL": true,
+          "TR": false,
+          "BR": false
+        },
+        "bfs_strict_zw": {
+          "TL": true,
+          "TR": false,
+          "BR": false
+        },
+        "w_quads": {
+          "BL": 3.25,
+          "TL": 4.25,
+          "BR": 4.75,
+          "TR": 2.75
+        },
+        "n_core_sites": 144,
+        "w_core_std": 0.7234148139591527
+      }
+    },
+    "s1_l6_th135_v03_b0.25": {
+      "meta": {
+        "geom": "s1",
+        "beta": "1.00",
+        "L_phys": "6.00",
+        "N": "40x40x36x12",
+        "a": "0.500",
+        "v": "0.300",
+        "theta": "135.0",
+        "b5_frac": "0.250",
+        "z_sep": "6.00",
+        "dt": "0.1000",
+        "nsteps": "220"
+      },
+      "outcome": "RECONNECT",
+      "E0": 890.53625,
+      "E_end": 888.40229,
+      "dE_rel_max": 0.002397,
+      "gauss_max": 3.67e-10,
+      "E_gam0_max": 41.4547,
+      "min_zmid": 0.039,
+      "xp_end": 0.078,
+      "xm_end": 0.16,
+      "yp_end": 0.918,
+      "ym_end": 0.915,
+      "z_q1_0": -3.0,
+      "z_q1_end": -2.187,
+      "z_q2_0": 3.0,
+      "z_q2_end": 2.237,
+      "z_q3_0": -3.0,
+      "z_q3_end": -2.136,
+      "z_q4_0": 3.0,
+      "z_q4_end": 2.285,
+      "t_end": 22.0,
+      "K_0": {
+        "K_a0": 9.32216,
+        "K_kk_ax": 0.28997,
+        "K_gam0": 0.01133,
+        "K_kk_gam": 1.08502,
+        "K_core": 8.53174
+      },
+      "K_end": {
+        "K_a0": 31.20221,
+        "K_kk_ax": 16.10451,
+        "K_gam0": 21.51442,
+        "K_kk_gam": 38.39659,
+        "K_core": 156.57568
+      },
+      "W_0": {
+        "W_ka0": 7.64687,
+        "W_kkka": 0.09448,
+        "W_kg0": 0.00712,
+        "W_kkkg": 0.20946,
+        "W_kc": 3.21275
+      },
+      "W_end": {
+        "W_ka0": 26.35295,
+        "W_kkka": 12.37067,
+        "W_kg0": 18.49741,
+        "W_kkkg": 30.75378,
+        "W_kc": 125.3472
+      },
+      "slice": {
+        "topo_slice": "RECONNECT",
+        "x_axis_min": 0.0584,
+        "y_axis_min": 0.9234,
+        "center_min": 0.9073,
+        "max_col_gap": 0.9229,
+        "double_gap": true,
+        "bfs_loose": {
+          "TL": true,
+          "TR": false,
+          "BR": false
+        },
+        "bfs_strict_zw": {
+          "TL": true,
+          "TR": false,
+          "BR": false
+        },
+        "w_quads": {
+          "BL": 3.25,
+          "TL": 4.25,
+          "BR": 4.25,
+          "TR": 3.25
+        },
+        "n_core_sites": 97,
+        "w_core_std": 0.42424903801138664
+      }
+    },
+    "s1_l6_th135_v03_b0.25_sl": {
+      "meta": {
+        "geom": "s1",
+        "beta": "1.00",
+        "L_phys": "6.00",
+        "N": "40x40x36x12",
+        "a": "0.500",
+        "v": "0.300",
+        "theta": "135.0",
+        "b5_frac": "0.250",
+        "z_sep": "6.00",
+        "dt": "0.1000",
+        "nsteps": "220"
+      },
+      "outcome": "RECONNECT",
+      "E0": 890.53625,
+      "E_end": 888.40229,
+      "dE_rel_max": 0.002397,
+      "gauss_max": 3.67e-10,
+      "E_gam0_max": 41.4547,
+      "min_zmid": 0.039,
+      "xp_end": 0.078,
+      "xm_end": 0.16,
+      "yp_end": 0.918,
+      "ym_end": 0.915,
+      "z_q1_0": -3.0,
+      "z_q1_end": -2.187,
+      "z_q2_0": 3.0,
+      "z_q2_end": 2.237,
+      "z_q3_0": -3.0,
+      "z_q3_end": -2.136,
+      "z_q4_0": 3.0,
+      "z_q4_end": 2.285,
+      "t_end": 22.0,
+      "K_0": {
+        "K_a0": 9.32216,
+        "K_kk_ax": 0.28997,
+        "K_gam0": 0.01133,
+        "K_kk_gam": 1.08502,
+        "K_core": 8.53174
+      },
+      "K_end": {
+        "K_a0": 31.20221,
+        "K_kk_ax": 16.10451,
+        "K_gam0": 21.51442,
+        "K_kk_gam": 38.39659,
+        "K_core": 156.57568
+      },
+      "W_0": {
+        "W_ka0": 7.64687,
+        "W_kkka": 0.09448,
+        "W_kg0": 0.00712,
+        "W_kkkg": 0.20946,
+        "W_kc": 3.21275
+      },
+      "W_end": {
+        "W_ka0": 26.35295,
+        "W_kkka": 12.37067,
+        "W_kg0": 18.49741,
+        "W_kkkg": 30.75378,
+        "W_kc": 125.3472
+      },
+      "slice": {
+        "topo_slice": "RECONNECT",
+        "x_axis_min": 0.0584,
+        "y_axis_min": 0.9234,
+        "center_min": 0.9073,
+        "max_col_gap": 0.9229,
+        "double_gap": true,
+        "bfs_loose": {
+          "TL": true,
+          "TR": false,
+          "BR": false
+        },
+        "bfs_strict_zw": {
+          "TL": true,
+          "TR": false,
+          "BR": false
+        },
+        "w_quads": {
+          "BL": 3.25,
+          "TL": 4.25,
+          "BR": 4.25,
+          "TR": 3.25
+        },
+        "n_core_sites": 97,
+        "w_core_std": 0.42424903801138664
+      }
+    },
+    "s1_l6_th135_v03_b0.375": {
+      "meta": {
+        "geom": "s1",
+        "beta": "1.00",
+        "L_phys": "6.00",
+        "N": "40x40x36x12",
+        "a": "0.500",
+        "v": "0.300",
+        "theta": "135.0",
+        "b5_frac": "0.375",
+        "z_sep": "6.00",
+        "dt": "0.1000",
+        "nsteps": "220"
+      },
+      "outcome": "RECONNECT",
+      "E0": 818.04111,
+      "E_end": 816.54194,
+      "dE_rel_max": 0.001834,
+      "gauss_max": 2.93e-10,
+      "E_gam0_max": 53.20999,
+      "min_zmid": 0.046,
+      "xp_end": 0.204,
+      "xm_end": 0.115,
+      "yp_end": 0.943,
+      "ym_end": 0.946,
+      "z_q1_0": -3.0,
+      "z_q1_end": -2.267,
+      "z_q2_0": 3.0,
+      "z_q2_end": 2.369,
+      "z_q3_0": -3.0,
+      "z_q3_end": -2.287,
+      "z_q4_0": 3.0,
+      "z_q4_end": 2.34,
+      "t_end": 22.0,
+      "K_0": {
+        "K_a0": 9.31914,
+        "K_kk_ax": 0.28739,
+        "K_gam0": 0.008,
+        "K_kk_gam": 1.04416,
+        "K_core": 8.78851
+      },
+      "K_end": {
+        "K_a0": 23.2637,
+        "K_kk_ax": 13.19054,
+        "K_gam0": 21.41578,
+        "K_kk_gam": 32.73924,
+        "K_core": 141.00173
+      },
+      "W_0": {
+        "W_ka0": 7.62716,
+        "W_kkka": 0.09235,
+        "W_kg0": 0.0052,
+        "W_kkkg": 0.19882,
+        "W_kc": 3.24567
+      },
+      "W_end": {
+        "W_ka0": 16.70167,
+        "W_kkka": 8.7115,
+        "W_kg0": 18.10648,
+        "W_kkkg": 22.27651,
+        "W_kc": 115.84843
+      },
+      "slice": {
+        "topo_slice": "RECONNECT",
+        "x_axis_min": 0.1152,
+        "y_axis_min": 0.9416,
+        "center_min": 0.9671,
+        "max_col_gap": 0.9822,
+        "double_gap": true,
+        "bfs_loose": {
+          "TL": true,
+          "TR": false,
+          "BR": false
+        },
+        "bfs_strict_zw": {
+          "TL": true,
+          "TR": false,
+          "BR": false
+        },
+        "w_quads": {
+          "BL": 3.25,
+          "TL": 5.25,
+          "BR": 5.25,
+          "TR": 3.25
+        },
+        "n_core_sites": 82,
+        "w_core_std": 0.7076586643621886
+      }
+    },
+    "s1_l6_th135_v03_b0.375_sl": {
+      "meta": {
+        "geom": "s1",
+        "beta": "1.00",
+        "L_phys": "6.00",
+        "N": "40x40x36x12",
+        "a": "0.500",
+        "v": "0.300",
+        "theta": "135.0",
+        "b5_frac": "0.375",
+        "z_sep": "6.00",
+        "dt": "0.1000",
+        "nsteps": "220"
+      },
+      "outcome": "RECONNECT",
+      "E0": 818.04111,
+      "E_end": 816.54194,
+      "dE_rel_max": 0.001834,
+      "gauss_max": 2.93e-10,
+      "E_gam0_max": 53.20999,
+      "min_zmid": 0.046,
+      "xp_end": 0.204,
+      "xm_end": 0.115,
+      "yp_end": 0.943,
+      "ym_end": 0.946,
+      "z_q1_0": -3.0,
+      "z_q1_end": -2.267,
+      "z_q2_0": 3.0,
+      "z_q2_end": 2.369,
+      "z_q3_0": -3.0,
+      "z_q3_end": -2.287,
+      "z_q4_0": 3.0,
+      "z_q4_end": 2.34,
+      "t_end": 22.0,
+      "K_0": {
+        "K_a0": 9.31914,
+        "K_kk_ax": 0.28739,
+        "K_gam0": 0.008,
+        "K_kk_gam": 1.04416,
+        "K_core": 8.78851
+      },
+      "K_end": {
+        "K_a0": 23.2637,
+        "K_kk_ax": 13.19054,
+        "K_gam0": 21.41578,
+        "K_kk_gam": 32.73924,
+        "K_core": 141.00173
+      },
+      "W_0": {
+        "W_ka0": 7.62716,
+        "W_kkka": 0.09235,
+        "W_kg0": 0.0052,
+        "W_kkkg": 0.19882,
+        "W_kc": 3.24567
+      },
+      "W_end": {
+        "W_ka0": 16.70167,
+        "W_kkka": 8.7115,
+        "W_kg0": 18.10648,
+        "W_kkkg": 22.27651,
+        "W_kc": 115.84843
+      },
+      "slice": {
+        "topo_slice": "RECONNECT",
+        "x_axis_min": 0.1152,
+        "y_axis_min": 0.9416,
+        "center_min": 0.9671,
+        "max_col_gap": 0.9822,
+        "double_gap": true,
+        "bfs_loose": {
+          "TL": true,
+          "TR": false,
+          "BR": false
+        },
+        "bfs_strict_zw": {
+          "TL": true,
+          "TR": false,
+          "BR": false
+        },
+        "w_quads": {
+          "BL": 3.25,
+          "TL": 5.25,
+          "BR": 5.25,
+          "TR": 3.25
+        },
+        "n_core_sites": 82,
+        "w_core_std": 0.7076586643621886
+      }
+    },
+    "s1_l6_th135_v03_b0.50": {
+      "meta": {
+        "geom": "s1",
+        "beta": "1.00",
+        "L_phys": "6.00",
+        "N": "40x40x36x12",
+        "a": "0.500",
+        "v": "0.300",
+        "theta": "135.0",
+        "b5_frac": "0.500",
+        "z_sep": "6.00",
+        "dt": "0.1000",
+        "nsteps": "220"
+      },
+      "outcome": "RECONNECT",
+      "E0": 796.97206,
+      "E_end": 795.78909,
+      "dE_rel_max": 0.005217,
+      "gauss_max": 9.09e-11,
+      "E_gam0_max": 66.58014,
+      "min_zmid": 0.01,
+      "xp_end": 0.201,
+      "xm_end": 0.306,
+      "yp_end": 0.94,
+      "ym_end": 0.953,
+      "z_q1_0": -3.0,
+      "z_q1_end": -2.23,
+      "z_q2_0": 3.0,
+      "z_q2_end": 2.455,
+      "z_q3_0": -3.0,
+      "z_q3_end": -2.321,
+      "z_q4_0": 3.0,
+      "z_q4_end": 2.343,
+      "t_end": 22.0,
+      "K_0": {
+        "K_a0": 9.33462,
+        "K_kk_ax": 0.28513,
+        "K_gam0": 0.00298,
+        "K_kk_gam": 1.02881,
+        "K_core": 8.88867
+      },
+      "K_end": {
+        "K_a0": 14.8157,
+        "K_kk_ax": 10.01151,
+        "K_gam0": 30.28776,
+        "K_kk_gam": 29.4248,
+        "K_core": 136.42704
+      },
+      "W_0": {
+        "W_ka0": 7.65044,
+        "W_kkka": 0.09264,
+        "W_kg0": 0.0017,
+        "W_kkkg": 0.19666,
+        "W_kc": 3.30226
+      },
+      "W_end": {
+        "W_ka0": 10.5215,
+        "W_kkka": 4.91091,
+        "W_kg0": 24.11997,
+        "W_kkkg": 14.65051,
+        "W_kc": 104.22463
+      },
+      "slice": null
+    },
+    "s1_l6_th45_v06_b0.167": {
+      "meta": {
+        "geom": "s1",
+        "beta": "1.00",
+        "L_phys": "6.00",
+        "N": "40x40x36x12",
+        "a": "0.500",
+        "v": "0.600",
+        "theta": "45.0",
+        "b5_frac": "0.167",
+        "z_sep": "6.00",
+        "dt": "0.1000",
+        "nsteps": "120"
+      },
+      "outcome": "INTERMEDIATE",
+      "E0": 1059.52827,
+      "E_end": 1057.94253,
+      "dE_rel_max": 0.001666,
+      "gauss_max": 1.19e-09,
+      "E_gam0_max": 4.61529,
+      "min_zmid": 0.442,
+      "xp_end": 0.704,
+      "xm_end": 0.486,
+      "yp_end": 0.46,
+      "ym_end": 0.388,
+      "z_q1_0": -3.0,
+      "z_q1_end": -2.718,
+      "z_q2_0": 3.0,
+      "z_q2_end": 2.732,
+      "z_q3_0": -3.0,
+      "z_q3_end": -2.736,
+      "z_q4_0": 3.0,
+      "z_q4_end": 2.767,
+      "t_end": 12.0,
+      "K_0": {
+        "K_a0": 24.05272,
+        "K_kk_ax": 1.4407,
+        "K_gam0": 0.04246,
+        "K_kk_gam": 5.32009,
+        "K_core": 40.77782
+      },
+      "K_end": {
+        "K_a0": 24.53587,
+        "K_kk_ax": 19.31739,
+        "K_gam0": 1.44896,
+        "K_kk_gam": 22.61237,
+        "K_core": 96.01931
+      },
+      "W_0": {
+        "W_ka0": 18.35583,
+        "W_kkka": 0.46331,
+        "W_kg0": 0.02609,
+        "W_kkkg": 1.00847,
+        "W_kc": 15.3172
+      },
+      "W_end": {
+        "W_ka0": 18.22412,
+        "W_kkka": 12.60396,
+        "W_kg0": 0.96266,
+        "W_kkkg": 12.5278,
+        "W_kc": 66.2747
+      },
+      "slice": null
+    },
+    "s1_l6_th45_v06_b0.25": {
+      "meta": {
+        "geom": "s1",
+        "beta": "1.00",
+        "L_phys": "6.00",
+        "N": "40x40x36x12",
+        "a": "0.500",
+        "v": "0.600",
+        "theta": "45.0",
+        "b5_frac": "0.250",
+        "z_sep": "6.00",
+        "dt": "0.1000",
+        "nsteps": "120"
+      },
+      "outcome": "INTERMEDIATE",
+      "E0": 1004.7551,
+      "E_end": 1003.59546,
+      "dE_rel_max": 0.001318,
+      "gauss_max": 1.3e-09,
+      "E_gam0_max": 4.48834,
+      "min_zmid": 0.364,
+      "xp_end": 0.686,
+      "xm_end": 0.515,
+      "yp_end": 0.501,
+      "ym_end": 0.444,
+      "z_q1_0": -3.0,
+      "z_q1_end": -2.647,
+      "z_q2_0": 3.0,
+      "z_q2_end": 2.656,
+      "z_q3_0": -3.0,
+      "z_q3_end": -2.661,
+      "z_q4_0": 3.0,
+      "z_q4_end": 2.701,
+      "t_end": 12.0,
+      "K_0": {
+        "K_a0": 24.0254,
+        "K_kk_ax": 1.44062,
+        "K_gam0": 0.0446,
+        "K_kk_gam": 5.26512,
+        "K_core": 41.46128
+      },
+      "K_end": {
+        "K_a0": 19.22661,
+        "K_kk_ax": 14.24989,
+        "K_gam0": 1.41533,
+        "K_kk_gam": 18.83567,
+        "K_core": 84.22717
+      },
+      "W_0": {
+        "W_ka0": 18.34033,
+        "W_kkka": 0.46848,
+        "W_kg0": 0.02794,
+        "W_kkkg": 1.01254,
+        "W_kc": 15.4962
+      },
+      "W_end": {
+        "W_ka0": 13.88528,
+        "W_kkka": 8.74619,
+        "W_kg0": 0.97484,
+        "W_kkkg": 9.66537,
+        "W_kc": 58.59257
+      },
+      "slice": null
+    },
+    "s1_l6_th45_v06_b0.375": {
+      "meta": {
+        "geom": "s1",
+        "beta": "1.00",
+        "L_phys": "6.00",
+        "N": "40x40x36x12",
+        "a": "0.500",
+        "v": "0.600",
+        "theta": "45.0",
+        "b5_frac": "0.375",
+        "z_sep": "6.00",
+        "dt": "0.1000",
+        "nsteps": "120"
+      },
+      "outcome": "INTERMEDIATE",
+      "E0": 934.1812,
+      "E_end": 933.55754,
+      "dE_rel_max": 0.0008048,
+      "gauss_max": 1.09e-09,
+      "E_gam0_max": 3.52588,
+      "min_zmid": 0.226,
+      "xp_end": 0.676,
+      "xm_end": 0.546,
+      "yp_end": 0.53,
+      "ym_end": 0.481,
+      "z_q1_0": -3.0,
+      "z_q1_end": -2.55,
+      "z_q2_0": 3.0,
+      "z_q2_end": 2.55,
+      "z_q3_0": -3.0,
+      "z_q3_end": -2.561,
+      "z_q4_0": 3.0,
+      "z_q4_end": 2.597,
+      "t_end": 12.0,
+      "K_0": {
+        "K_a0": 24.02589,
+        "K_kk_ax": 1.44432,
+        "K_gam0": 0.0303,
+        "K_kk_gam": 5.16532,
+        "K_core": 42.54817
+      },
+      "K_end": {
+        "K_a0": 12.94669,
+        "K_kk_ax": 7.68631,
+        "K_gam0": 1.03559,
+        "K_kk_gam": 14.0761,
+        "K_core": 67.95337
+      },
+      "W_0": {
+        "W_ka0": 18.27791,
+        "W_kkka": 0.4645,
+        "W_kg0": 0.01924,
+        "W_kkkg": 0.99346,
+        "W_kc": 15.57458
+      },
+      "W_end": {
+        "W_ka0": 8.66825,
+        "W_kkka": 3.8132,
+        "W_kg0": 0.74721,
+        "W_kkkg": 5.96001,
+        "W_kc": 47.46744
+      },
+      "slice": null
+    },
+    "s1_l6_th90_v06_b0.0": {
+      "meta": {
+        "geom": "s1",
+        "beta": "1.00",
+        "L_phys": "6.00",
+        "N": "40x40x36x12",
+        "a": "0.500",
+        "v": "0.600",
+        "theta": "90.0",
+        "b5_frac": "0.000",
+        "z_sep": "6.00",
+        "dt": "0.1000",
+        "nsteps": "120"
+      },
+      "outcome": "RECONNECT",
+      "E0": 997.39774,
+      "E_end": 995.91939,
+      "dE_rel_max": 0.001482,
+      "gauss_max": 1.18e-11,
+      "E_gam0_max": 16.91606,
+      "min_zmid": 0.074,
+      "xp_end": 0.234,
+      "xm_end": 0.263,
+      "yp_end": 0.935,
+      "ym_end": 0.934,
+      "z_q1_0": -3.0,
+      "z_q1_end": -1.788,
+      "z_q2_0": 3.0,
+      "z_q2_end": 1.794,
+      "z_q3_0": -3.0,
+      "z_q3_end": -1.8,
+      "z_q4_0": 3.0,
+      "z_q4_end": 1.797,
+      "t_end": 12.0,
+      "K_0": {
+        "K_a0": 34.50743,
+        "K_kk_ax": 1.6676,
+        "K_gam0": 0.00627,
+        "K_kk_gam": 6.29369,
+        "K_core": 55.55629
+      },
+      "K_end": {
+        "K_a0": 18.93296,
+        "K_kk_ax": 10.43179,
+        "K_gam0": 11.13862,
+        "K_kk_gam": 35.1916,
+        "K_core": 150.10971
+      },
+      "W_0": {
+        "W_ka0": 26.82474,
+        "W_kkka": 0.52453,
+        "W_kg0": 0.00403,
+        "W_kkkg": 1.09694,
+        "W_kc": 18.6665
+      },
+      "W_end": {
+        "W_ka0": 10.65592,
+        "W_kkka": 1.28373,
+        "W_kg0": 5.9453,
+        "W_kkkg": 8.04435,
+        "W_kc": 75.47039
+      },
+      "slice": {
+        "topo_slice": "RECONNECT",
+        "x_axis_min": 0.2337,
+        "y_axis_min": 0.9473,
+        "center_min": 0.6888,
+        "max_col_gap": 0.9281,
+        "double_gap": true,
+        "bfs_loose": {
+          "TL": true,
+          "TR": false,
+          "BR": false
+        },
+        "bfs_strict_zw": {
+          "TL": true,
+          "TR": false,
+          "BR": false
+        },
+        "w_quads": {
+          "BL": 3.25,
+          "TL": 3.25,
+          "BR": 3.25,
+          "TR": 3.25
+        },
+        "n_core_sites": 173,
+        "w_core_std": 0.11103683648727483
+      }
+    },
+    "s1_l6_th90_v06_b0.167": {
+      "meta": {
+        "geom": "s1",
+        "beta": "1.00",
+        "L_phys": "6.00",
+        "N": "40x40x36x12",
+        "a": "0.500",
+        "v": "0.600",
+        "theta": "90.0",
+        "b5_frac": "0.167",
+        "z_sep": "6.00",
+        "dt": "0.1000",
+        "nsteps": "120"
+      },
+      "outcome": "RECONNECT",
+      "E0": 1271.80878,
+      "E_end": 1269.49773,
+      "dE_rel_max": 0.001946,
+      "gauss_max": 1.02e-09,
+      "E_gam0_max": 30.48617,
+      "min_zmid": 0.065,
+      "xp_end": 0.293,
+      "xm_end": 0.068,
+      "yp_end": 0.769,
+      "ym_end": 0.686,
+      "z_q1_0": -3.0,
+      "z_q1_end": -1.709,
+      "z_q2_0": 3.0,
+      "z_q2_end": 1.689,
+      "z_q3_0": -3.0,
+      "z_q3_end": -1.767,
+      "z_q4_0": 3.0,
+      "z_q4_end": 1.717,
+      "t_end": 12.0,
+      "K_0": {
+        "K_a0": 34.59639,
+        "K_kk_ax": 1.67776,
+        "K_gam0": 0.05467,
+        "K_kk_gam": 6.75776,
+        "K_core": 50.56611
+      },
+      "K_end": {
+        "K_a0": 35.53794,
+        "K_kk_ax": 25.18452,
+        "K_gam0": 12.88016,
+        "K_kk_gam": 33.17604,
+        "K_core": 149.30586
+      },
+      "W_0": {
+        "W_ka0": 26.90044,
+        "W_kkka": 0.52211,
+        "W_kg0": 0.03327,
+        "W_kkkg": 1.1585,
+        "W_kc": 17.35376
+      },
+      "W_end": {
+        "W_ka0": 28.55111,
+        "W_kkka": 17.55736,
+        "W_kg0": 3.03044,
+        "W_kkkg": 17.84126,
+        "W_kc": 87.02298
+      },
+      "slice": {
+        "topo_slice": "RECONNECT",
+        "x_axis_min": 0.057,
+        "y_axis_min": 0.775,
+        "center_min": 0.1102,
+        "max_col_gap": 0.795,
+        "double_gap": false,
+        "bfs_loose": {
+          "TL": true,
+          "TR": false,
+          "BR": false
+        },
+        "bfs_strict_zw": {
+          "TL": true,
+          "TR": false,
+          "BR": false
+        },
+        "w_quads": {
+          "BL": 2.75,
+          "TL": 4.25,
+          "BR": 4.25,
+          "TR": 2.75
+        },
+        "n_core_sites": 216,
+        "w_core_std": 0.7375183090424531
+      }
+    },
+    "s1_l6_th90_v06_b0.2083": {
+      "meta": {
+        "geom": "s1",
+        "beta": "1.00",
+        "L_phys": "6.00",
+        "N": "40x40x36x12",
+        "a": "0.500",
+        "v": "0.600",
+        "theta": "90.0",
+        "b5_frac": "0.208",
+        "z_sep": "6.00",
+        "dt": "0.1000",
+        "nsteps": "120"
+      },
+      "outcome": "RECONNECT",
+      "E0": 1235.91488,
+      "E_end": 1233.88668,
+      "dE_rel_max": 0.001804,
+      "gauss_max": 1.1e-09,
+      "E_gam0_max": 28.80478,
+      "min_zmid": 0.005,
+      "xp_end": 0.3,
+      "xm_end": 0.047,
+      "yp_end": 0.773,
+      "ym_end": 0.691,
+      "z_q1_0": -3.0,
+      "z_q1_end": -1.684,
+      "z_q2_0": 3.0,
+      "z_q2_end": 1.692,
+      "z_q3_0": -3.0,
+      "z_q3_end": -1.735,
+      "z_q4_0": 3.0,
+      "z_q4_end": 1.739,
+      "t_end": 12.0,
+      "K_0": {
+        "K_a0": 34.60163,
+        "K_kk_ax": 1.69868,
+        "K_gam0": 0.06028,
+        "K_kk_gam": 6.71494,
+        "K_core": 50.96695
+      },
+      "K_end": {
+        "K_a0": 30.48244,
+        "K_kk_ax": 21.54211,
+        "K_gam0": 11.43372,
+        "K_kk_gam": 29.94602,
+        "K_core": 128.6925
+      },
+      "W_0": {
+        "W_ka0": 26.8784,
+        "W_kkka": 0.52334,
+        "W_kg0": 0.03739,
+        "W_kkkg": 1.15712,
+        "W_kc": 17.43463
+      },
+      "W_end": {
+        "W_ka0": 24.95986,
+        "W_kkka": 14.98959,
+        "W_kg0": 2.74242,
+        "W_kkkg": 15.72474,
+        "W_kc": 81.34264
+      },
+      "slice": {
+        "topo_slice": "RECONNECT",
+        "x_axis_min": 0.0469,
+        "y_axis_min": 0.7804,
+        "center_min": 0.1154,
+        "max_col_gap": 0.5266,
+        "double_gap": false,
+        "bfs_loose": {
+          "TL": true,
+          "TR": false,
+          "BR": false
+        },
+        "bfs_strict_zw": {
+          "TL": true,
+          "TR": false,
+          "BR": false
+        },
+        "w_quads": {
+          "BL": 2.75,
+          "TL": 4.25,
+          "BR": 4.25,
+          "TR": 2.75
+        },
+        "n_core_sites": 227,
+        "w_core_std": 0.8437474731019754
+      }
+    },
+    "s1_l6_th90_v06_b0.25": {
+      "meta": {
+        "geom": "s1",
+        "beta": "1.00",
+        "L_phys": "6.00",
+        "N": "40x40x36x12",
+        "a": "0.500",
+        "v": "0.600",
+        "theta": "90.0",
+        "b5_frac": "0.250",
+        "z_sep": "6.00",
+        "dt": "0.1000",
+        "nsteps": "120"
+      },
+      "outcome": "RECONNECT_AT_T20",
+      "E0": 1194.84272,
+      "E_end": 1193.20806,
+      "dE_rel_max": 0.001533,
+      "gauss_max": 1.06e-09,
+      "E_gam0_max": 19.4259,
+      "min_zmid": 0.033,
+      "xp_end": 0.323,
+      "xm_end": 0.038,
+      "yp_end": 0.773,
+      "ym_end": 0.718,
+      "z_q1_0": -3.0,
+      "z_q1_end": -1.66,
+      "z_q2_0": 3.0,
+      "z_q2_end": 1.645,
+      "z_q3_0": -3.0,
+      "z_q3_end": -1.703,
+      "z_q4_0": 3.0,
+      "z_q4_end": 1.668,
+      "t_end": 12.0,
+      "K_0": {
+        "K_a0": 34.55015,
+        "K_kk_ax": 1.66483,
+        "K_gam0": 0.0576,
+        "K_kk_gam": 6.66173,
+        "K_core": 51.3439
+      },
+      "K_end": {
+        "K_a0": 25.7235,
+        "K_kk_ax": 17.42267,
+        "K_gam0": 7.93541,
+        "K_kk_gam": 24.73678,
+        "K_core": 112.58471
+      },
+      "W_0": {
+        "W_ka0": 26.87712,
+        "W_kkka": 0.52413,
+        "W_kg0": 0.03573,
+        "W_kkkg": 1.15394,
+        "W_kc": 17.55592
+      },
+      "W_end": {
+        "W_ka0": 21.44418,
+        "W_kkka": 11.97321,
+        "W_kg0": 2.4689,
+        "W_kkkg": 13.50392,
+        "W_kc": 75.31894
+      },
+      "slice": {
+        "topo_slice": "PASSTHROUGH_DEFLECTED",
+        "x_axis_min": 0.0376,
+        "y_axis_min": 0.8009,
+        "center_min": 0.0633,
+        "max_col_gap": 0.1961,
+        "double_gap": false,
+        "bfs_loose": {
+          "TL": true,
+          "TR": true,
+          "BR": true
+        },
+        "bfs_strict_zw": {
+          "TL": true,
+          "TR": true,
+          "BR": true
+        },
+        "w_quads": {
+          "BL": 2.75,
+          "TL": 4.75,
+          "BR": 4.75,
+          "TR": 2.75
+        },
+        "n_core_sites": 240,
+        "w_core_std": 0.9568806925224389
+      }
+    },
+    "s1_l6_th90_v06_b0.333": {
+      "meta": {
+        "geom": "s1",
+        "beta": "1.00",
+        "L_phys": "6.00",
+        "N": "40x40x36x12",
+        "a": "0.500",
+        "v": "0.600",
+        "theta": "90.0",
+        "b5_frac": "0.333",
+        "z_sep": "6.00",
+        "dt": "0.1000",
+        "nsteps": "120"
+      },
+      "outcome": "RECONNECT_AT_T20",
+      "E0": 1123.46491,
+      "E_end": 1122.40953,
+      "dE_rel_max": 0.001095,
+      "gauss_max": 9.25e-10,
+      "E_gam0_max": 9.51433,
+      "min_zmid": 0.031,
+      "xp_end": 0.232,
+      "xm_end": 0.083,
+      "yp_end": 0.784,
+      "ym_end": 0.751,
+      "z_q1_0": -3.0,
+      "z_q1_end": -1.606,
+      "z_q2_0": 3.0,
+      "z_q2_end": 1.621,
+      "z_q3_0": -3.0,
+      "z_q3_end": -1.657,
+      "z_q4_0": 3.0,
+      "z_q4_end": 1.617,
+      "t_end": 12.0,
+      "K_0": {
+        "K_a0": 34.53472,
+        "K_kk_ax": 1.64761,
+        "K_gam0": 0.04708,
+        "K_kk_gam": 6.54435,
+        "K_core": 52.1679
+      },
+      "K_end": {
+        "K_a0": 18.08867,
+        "K_kk_ax": 10.29984,
+        "K_gam0": 3.99692,
+        "K_kk_gam": 16.02683,
+        "K_core": 89.94049
+      },
+      "W_0": {
+        "W_ka0": 26.86416,
+        "W_kkka": 0.52221,
+        "W_kg0": 0.02975,
+        "W_kkkg": 1.14302,
+        "W_kc": 17.77576
+      },
+      "W_end": {
+        "W_ka0": 15.25179,
+        "W_kkka": 6.88153,
+        "W_kg0": 1.82514,
+        "W_kkkg": 9.58827,
+        "W_kc": 63.97866
+      },
+      "slice": {
+        "topo_slice": "PASSTHROUGH_DEFLECTED",
+        "x_axis_min": 0.0827,
+        "y_axis_min": 0.8252,
+        "center_min": 0.0188,
+        "max_col_gap": 0.1223,
+        "double_gap": false,
+        "bfs_loose": {
+          "TL": true,
+          "TR": true,
+          "BR": true
+        },
+        "bfs_strict_zw": {
+          "TL": false,
+          "TR": true,
+          "BR": false
+        },
+        "w_quads": {
+          "BL": 2.75,
+          "TL": 5.25,
+          "BR": 5.25,
+          "TR": 2.75
+        },
+        "n_core_sites": 232,
+        "w_core_std": 1.2413475061778374
+      }
+    },
+    "s1_l6_th90_v06_b0.417": {
+      "meta": {
+        "geom": "s1",
+        "beta": "1.00",
+        "L_phys": "6.00",
+        "N": "40x40x36x12",
+        "a": "0.500",
+        "v": "0.600",
+        "theta": "90.0",
+        "b5_frac": "0.417",
+        "z_sep": "6.00",
+        "dt": "0.1000",
+        "nsteps": "120"
+      },
+      "outcome": "PASSTHROUGH_DEFLECTED_T12",
+      "E0": 1076.83499,
+      "E_end": 1076.12773,
+      "dE_rel_max": 0.0007872,
+      "gauss_max": 5.98e-10,
+      "E_gam0_max": 6.11622,
+      "min_zmid": 0.07,
+      "xp_end": 0.207,
+      "xm_end": 0.121,
+      "yp_end": 0.788,
+      "ym_end": 0.771,
+      "z_q1_0": -3.0,
+      "z_q1_end": -1.581,
+      "z_q2_0": 3.0,
+      "z_q2_end": 1.617,
+      "z_q3_0": -3.0,
+      "z_q3_end": -1.63,
+      "z_q4_0": 3.0,
+      "z_q4_end": 1.592,
+      "t_end": 12.0,
+      "K_0": {
+        "K_a0": 34.55745,
+        "K_kk_ax": 1.63048,
+        "K_gam0": 0.02545,
+        "K_kk_gam": 6.42907,
+        "K_core": 52.86062
+      },
+      "K_end": {
+        "K_a0": 13.79548,
+        "K_kk_ax": 6.23257,
+        "K_gam0": 2.52195,
+        "K_kk_gam": 11.79674,
+        "K_core": 76.05587
+      },
+      "W_0": {
+        "W_ka0": 26.86589,
+        "W_kkka": 0.51608,
+        "W_kg0": 0.01623,
+        "W_kkkg": 1.12684,
+        "W_kc": 17.95146
+      },
+      "W_end": {
+        "W_ka0": 11.538,
+        "W_kkka": 3.875,
+        "W_kg0": 1.18036,
+        "W_kkkg": 7.00598,
+        "W_kc": 55.83574
+      },
+      "slice": {
+        "topo_slice": "PASSTHROUGH_DEFLECTED",
+        "x_axis_min": 0.0907,
+        "y_axis_min": 0.8372,
+        "center_min": 0.0992,
+        "max_col_gap": 0.1753,
+        "double_gap": false,
+        "bfs_loose": {
+          "TL": true,
+          "TR": true,
+          "BR": true
+        },
+        "bfs_strict_zw": {
+          "TL": false,
+          "TR": true,
+          "BR": false
+        },
+        "w_quads": {
+          "BL": 2.75,
+          "TL": 5.75,
+          "BR": 5.75,
+          "TR": 2.75
+        },
+        "n_core_sites": 232,
+        "w_core_std": 1.4891851509443357
+      }
+    },
+    "s1_l6_th90_v06_b0.50": {
+      "meta": {
+        "geom": "s1",
+        "beta": "1.00",
+        "L_phys": "6.00",
+        "N": "40x40x36x12",
+        "a": "0.500",
+        "v": "0.600",
+        "theta": "90.0",
+        "b5_frac": "0.500",
+        "z_sep": "6.00",
+        "dt": "0.1000",
+        "nsteps": "120"
+      },
+      "outcome": "PASSTHROUGH_DEFLECTED_T12",
+      "E0": 1067.20813,
+      "E_end": 1066.5353,
+      "dE_rel_max": 0.0007494,
+      "gauss_max": 1.72e-10,
+      "E_gam0_max": 4.94094,
+      "min_zmid": 0.145,
+      "xp_end": 0.257,
+      "xm_end": 0.16,
+      "yp_end": 0.79,
+      "ym_end": 0.786,
+      "z_q1_0": -3.0,
+      "z_q1_end": -1.577,
+      "z_q2_0": 3.0,
+      "z_q2_end": 1.626,
+      "z_q3_0": -3.0,
+      "z_q3_end": -1.613,
+      "z_q4_0": 3.0,
+      "z_q4_end": 1.58,
+      "t_end": 12.0,
+      "K_0": {
+        "K_a0": 34.60465,
+        "K_kk_ax": 1.62193,
+        "K_gam0": 0.0112,
+        "K_kk_gam": 6.37535,
+        "K_core": 53.16689
+      },
+      "K_end": {
+        "K_a0": 12.85891,
+        "K_kk_ax": 5.65017,
+        "K_gam0": 2.01069,
+        "K_kk_gam": 10.99676,
+        "K_core": 72.60551
+      },
+      "W_0": {
+        "W_ka0": 26.88173,
+        "W_kkka": 0.50986,
+        "W_kg0": 0.0063,
+        "W_kkkg": 1.11584,
+        "W_kc": 18.01706
+      },
+      "W_end": {
+        "W_ka0": 10.69229,
+        "W_kkka": 3.41284,
+        "W_kg0": 0.90902,
+        "W_kkkg": 6.41025,
+        "W_kc": 53.94963
+      },
+      "slice": {
+        "topo_slice": "PASSTHROUGH_DEFLECTED",
+        "x_axis_min": 0.1405,
+        "y_axis_min": 0.8461,
+        "center_min": 0.1809,
+        "max_col_gap": 0.229,
+        "double_gap": false,
+        "bfs_loose": {
+          "TL": true,
+          "TR": true,
+          "BR": true
+        },
+        "bfs_strict_zw": {
+          "TL": false,
+          "TR": true,
+          "BR": false
+        },
+        "w_quads": {
+          "BL": 2.75,
+          "TL": 5.75,
+          "BR": 0.25,
+          "TR": 2.75
+        },
+        "n_core_sites": 224,
+        "w_core_std": 1.9431031143534827
+      }
+    },
+    "s1_l8_th90_v06_b0.0": {
+      "meta": {
+        "geom": "s1",
+        "beta": "1.00",
+        "L_phys": "8.00",
+        "N": "40x40x36x16",
+        "a": "0.500",
+        "v": "0.600",
+        "theta": "90.0",
+        "b5_frac": "0.000",
+        "z_sep": "6.00",
+        "dt": "0.1000",
+        "nsteps": "120"
+      },
+      "outcome": "RECONNECT",
+      "E0": 956.84045,
+      "E_end": 956.70779,
+      "dE_rel_max": 0.0002196,
+      "gauss_max": 4.05e-11,
+      "E_gam0_max": 9.50856,
+      "min_zmid": 0.046,
+      "xp_end": 0.161,
+      "xm_end": 0.158,
+      "yp_end": 0.867,
+      "ym_end": 0.865,
+      "z_q1_0": -3.0,
+      "z_q1_end": -1.727,
+      "z_q2_0": 3.0,
+      "z_q2_end": 1.735,
+      "z_q3_0": -3.0,
+      "z_q3_end": -1.74,
+      "z_q4_0": 3.0,
+      "z_q4_end": 1.736,
+      "t_end": 12.0,
+      "K_0": {
+        "K_a0": 25.73299,
+        "K_kk_ax": 3.06592,
+        "K_gam0": 0.00447,
+        "K_kk_gam": 9.75875,
+        "K_core": 55.9641
+      },
+      "K_end": {
+        "K_a0": 11.41816,
+        "K_kk_ax": 8.32137,
+        "K_gam0": 3.9164,
+        "K_kk_gam": 18.15194,
+        "K_core": 74.47119
+      },
+      "W_0": {
+        "W_ka0": 20.01822,
+        "W_kkka": 1.26386,
+        "W_kg0": 0.00298,
+        "W_kkkg": 2.40595,
+        "W_kc": 19.16996
+      },
+      "W_end": {
+        "W_ka0": 4.80296,
+        "W_kkka": 1.03913,
+        "W_kg0": 2.02682,
+        "W_kkkg": 3.55663,
+        "W_kc": 38.74234
+      },
+      "slice": {
+        "topo_slice": "RECONNECT",
+        "x_axis_min": 0.1584,
+        "y_axis_min": 0.8986,
+        "center_min": 0.1598,
+        "max_col_gap": 0.6664,
+        "double_gap": true,
+        "bfs_loose": {
+          "TL": true,
+          "TR": false,
+          "BR": false
+        },
+        "bfs_strict_zw": {
+          "TL": true,
+          "TR": false,
+          "BR": false
+        },
+        "w_quads": {
+          "BL": 4.25,
+          "TL": 4.25,
+          "BR": 4.25,
+          "TR": 4.25
+        },
+        "n_core_sites": 198,
+        "w_core_std": 0.1665901262875822
+      }
+    },
+    "s1_l8_th90_v06_b0.0625": {
+      "meta": {
+        "geom": "s1",
+        "beta": "1.00",
+        "L_phys": "8.00",
+        "N": "40x40x36x16",
+        "a": "0.500",
+        "v": "0.600",
+        "theta": "90.0",
+        "b5_frac": "0.062",
+        "z_sep": "6.00",
+        "dt": "0.1000",
+        "nsteps": "120"
+      },
+      "outcome": "RECONNECT",
+      "E0": 1170.21535,
+      "E_end": 1168.50078,
+      "dE_rel_max": 0.001584,
+      "gauss_max": 1.36e-09,
+      "E_gam0_max": 17.01213,
+      "min_zmid": 0.017,
+      "xp_end": 0.449,
+      "xm_end": 0.094,
+      "yp_end": 0.77,
+      "ym_end": 0.657,
+      "z_q1_0": -3.0,
+      "z_q1_end": -1.649,
+      "z_q2_0": 3.0,
+      "z_q2_end": 1.746,
+      "z_q3_0": -3.0,
+      "z_q3_end": -1.826,
+      "z_q4_0": 3.0,
+      "z_q4_end": 1.639,
+      "t_end": 12.0,
+      "K_0": {
+        "K_a0": 25.87413,
+        "K_kk_ax": 3.13485,
+        "K_gam0": 0.02336,
+        "K_kk_gam": 10.30387,
+        "K_core": 51.79011
+      },
+      "K_end": {
+        "K_a0": 28.06256,
+        "K_kk_ax": 29.16924,
+        "K_gam0": 7.89895,
+        "K_kk_gam": 32.42803,
+        "K_core": 135.27435
+      },
+      "W_0": {
+        "W_ka0": 20.10631,
+        "W_kkka": 1.28637,
+        "W_kg0": 0.01391,
+        "W_kkkg": 2.511,
+        "W_kc": 17.93379
+      },
+      "W_end": {
+        "W_ka0": 21.24293,
+        "W_kkka": 19.23223,
+        "W_kg0": 2.76121,
+        "W_kkkg": 15.05153,
+        "W_kc": 81.95991
+      },
+      "slice": {
+        "topo_slice": "RECONNECT",
+        "x_axis_min": 0.0938,
+        "y_axis_min": 0.7131,
+        "center_min": 0.11,
+        "max_col_gap": 0.9273,
+        "double_gap": true,
+        "bfs_loose": {
+          "TL": true,
+          "TR": false,
+          "BR": false
+        },
+        "bfs_strict_zw": {
+          "TL": true,
+          "TR": false,
+          "BR": false
+        },
+        "w_quads": {
+          "BL": 3.75,
+          "TL": 4.75,
+          "BR": 4.75,
+          "TR": 3.75
+        },
+        "n_core_sites": 208,
+        "w_core_std": 0.5035871233008623
+      }
+    },
+    "s1_l8_th90_v06_b0.125": {
+      "meta": {
+        "geom": "s1",
+        "beta": "1.00",
+        "L_phys": "8.00",
+        "N": "40x40x36x16",
+        "a": "0.500",
+        "v": "0.600",
+        "theta": "90.0",
+        "b5_frac": "0.125",
+        "z_sep": "6.00",
+        "dt": "0.1000",
+        "nsteps": "120"
+      },
+      "outcome": "RECONNECT",
+      "E0": 1145.99142,
+      "E_end": 1144.51802,
+      "dE_rel_max": 0.001446,
+      "gauss_max": 1.63e-09,
+      "E_gam0_max": 21.18087,
+      "min_zmid": 0.057,
+      "xp_end": 0.419,
+      "xm_end": 0.12,
+      "yp_end": 0.757,
+      "ym_end": 0.622,
+      "z_q1_0": -3.0,
+      "z_q1_end": -1.61,
+      "z_q2_0": 3.0,
+      "z_q2_end": 1.669,
+      "z_q3_0": -3.0,
+      "z_q3_end": -1.756,
+      "z_q4_0": 3.0,
+      "z_q4_end": 1.594,
+      "t_end": 12.0,
+      "K_0": {
+        "K_a0": 25.83527,
+        "K_kk_ax": 3.12056,
+        "K_gam0": 0.02694,
+        "K_kk_gam": 10.25447,
+        "K_core": 52.05917
+      },
+      "K_end": {
+        "K_a0": 24.04596,
+        "K_kk_ax": 24.15499,
+        "K_gam0": 8.7264,
+        "K_kk_gam": 28.00015,
+        "K_core": 114.69487
+      },
+      "W_0": {
+        "W_ka0": 20.08634,
+        "W_kkka": 1.28385,
+        "W_kg0": 0.01664,
+        "W_kkkg": 2.50494,
+        "W_kc": 18.01239
+      },
+      "W_end": {
+        "W_ka0": 18.87883,
+        "W_kkka": 16.95626,
+        "W_kg0": 2.05181,
+        "W_kkkg": 12.70369,
+        "W_kc": 67.28386
+      },
+      "slice": {
+        "topo_slice": "RECONNECT",
+        "x_axis_min": 0.0617,
+        "y_axis_min": 0.7275,
+        "center_min": 0.1309,
+        "max_col_gap": 0.6362,
+        "double_gap": true,
+        "bfs_loose": {
+          "TL": true,
+          "TR": false,
+          "BR": false
+        },
+        "bfs_strict_zw": {
+          "TL": true,
+          "TR": false,
+          "BR": false
+        },
+        "w_quads": {
+          "BL": 3.75,
+          "TL": 5.25,
+          "BR": 5.25,
+          "TR": 3.75
+        },
+        "n_core_sites": 222,
+        "w_core_std": 0.7482224695175346
+      }
+    },
+    "s1_l8_th90_v06_b0.1875": {
+      "meta": {
+        "geom": "s1",
+        "beta": "1.00",
+        "L_phys": "8.00",
+        "N": "40x40x36x16",
+        "a": "0.500",
+        "v": "0.600",
+        "theta": "90.0",
+        "b5_frac": "0.188",
+        "z_sep": "6.00",
+        "dt": "0.1000",
+        "nsteps": "120"
+      },
+      "outcome": "RECONNECT_AT_T20",
+      "E0": 1112.28563,
+      "E_end": 1111.09417,
+      "dE_rel_max": 0.001247,
+      "gauss_max": 1.91e-09,
+      "E_gam0_max": 11.08117,
+      "min_zmid": 0.039,
+      "xp_end": 0.437,
+      "xm_end": 0.046,
+      "yp_end": 0.757,
+      "ym_end": 0.676,
+      "z_q1_0": -3.0,
+      "z_q1_end": -1.556,
+      "z_q2_0": 3.0,
+      "z_q2_end": 1.591,
+      "z_q3_0": -3.0,
+      "z_q3_end": -1.668,
+      "z_q4_0": 3.0,
+      "z_q4_end": 1.546,
+      "t_end": 12.0,
+      "K_0": {
+        "K_a0": 25.79198,
+        "K_kk_ax": 3.09909,
+        "K_gam0": 0.03005,
+        "K_kk_gam": 10.17556,
+        "K_core": 52.46945
+      },
+      "K_end": {
+        "K_a0": 19.3326,
+        "K_kk_ax": 18.84328,
+        "K_gam0": 4.45108,
+        "K_kk_gam": 18.32751,
+        "K_core": 88.09266
+      },
+      "W_0": {
+        "W_ka0": 20.06312,
+        "W_kkka": 1.27831,
+        "W_kg0": 0.0191,
+        "W_kkkg": 2.49372,
+        "W_kc": 18.13551
+      },
+      "W_end": {
+        "W_ka0": 16.10509,
+        "W_kkka": 13.89903,
+        "W_kg0": 1.9701,
+        "W_kkkg": 10.76216,
+        "W_kc": 61.88006
+      },
+      "slice": {
+        "topo_slice": "PASSTHROUGH_DEFLECTED",
+        "x_axis_min": 0.0462,
+        "y_axis_min": 0.7581,
+        "center_min": 0.1096,
+        "max_col_gap": 0.2782,
+        "double_gap": false,
+        "bfs_loose": {
+          "TL": true,
+          "TR": true,
+          "BR": true
+        },
+        "bfs_strict_zw": {
+          "TL": true,
+          "TR": false,
+          "BR": true
+        },
+        "w_quads": {
+          "BL": 3.75,
+          "TL": 5.75,
+          "BR": 5.75,
+          "TR": 3.75
+        },
+        "n_core_sites": 240,
+        "w_core_std": 1.022148387656552
+      }
+    },
+    "s1_l8_th90_v06_b0.25": {
+      "meta": {
+        "geom": "s1",
+        "beta": "1.00",
+        "L_phys": "8.00",
+        "N": "40x40x36x16",
+        "a": "0.500",
+        "v": "0.600",
+        "theta": "90.0",
+        "b5_frac": "0.250",
+        "z_sep": "6.00",
+        "dt": "0.1000",
+        "nsteps": "120"
+      },
+      "outcome": "PASSTHROUGH_DEFLECTED_T12",
+      "E0": 1074.35061,
+      "E_end": 1073.44362,
+      "dE_rel_max": 0.001009,
+      "gauss_max": 2.12e-09,
+      "E_gam0_max": 6.94356,
+      "min_zmid": 0.022,
+      "xp_end": 0.412,
+      "xm_end": 0.131,
+      "yp_end": 0.769,
+      "ym_end": 0.714,
+      "z_q1_0": -3.0,
+      "z_q1_end": -1.508,
+      "z_q2_0": 3.0,
+      "z_q2_end": 1.525,
+      "z_q3_0": -3.0,
+      "z_q3_end": -1.588,
+      "z_q4_0": 3.0,
+      "z_q4_end": 1.504,
+      "t_end": 12.0,
+      "K_0": {
+        "K_a0": 25.75308,
+        "K_kk_ax": 3.07281,
+        "K_gam0": 0.03119,
+        "K_kk_gam": 10.07677,
+        "K_core": 52.95408
+      },
+      "K_end": {
+        "K_a0": 15.43656,
+        "K_kk_ax": 13.55677,
+        "K_gam0": 2.92743,
+        "K_kk_gam": 13.30255,
+        "K_core": 74.65262
+      },
+      "W_0": {
+        "W_ka0": 20.0413,
+        "W_kkka": 1.27028,
+        "W_kg0": 0.02031,
+        "W_kkkg": 2.47849,
+        "W_kc": 18.28519
+      },
+      "W_end": {
+        "W_ka0": 12.99253,
+        "W_kkka": 10.29835,
+        "W_kg0": 1.72051,
+        "W_kkkg": 8.69766,
+        "W_kc": 56.51281
+      },
+      "slice": {
+        "topo_slice": "PASSTHROUGH_DEFLECTED",
+        "x_axis_min": 0.1034,
+        "y_axis_min": 0.785,
+        "center_min": 0.1164,
+        "max_col_gap": 0.2886,
+        "double_gap": false,
+        "bfs_loose": {
+          "TL": true,
+          "TR": true,
+          "BR": true
+        },
+        "bfs_strict_zw": {
+          "TL": false,
+          "TR": false,
+          "BR": false
+        },
+        "w_quads": {
+          "BL": 3.75,
+          "TL": 6.25,
+          "BR": 6.25,
+          "TR": 3.75
+        },
+        "n_core_sites": 227,
+        "w_core_std": 1.2428217692201668
+      }
+    },
+    "s1_l8_th90_v06_b0.375": {
+      "meta": {
+        "geom": "s1",
+        "beta": "1.00",
+        "L_phys": "8.00",
+        "N": "40x40x36x16",
+        "a": "0.500",
+        "v": "0.600",
+        "theta": "90.0",
+        "b5_frac": "0.375",
+        "z_sep": "6.00",
+        "dt": "0.1000",
+        "nsteps": "120"
+      },
+      "outcome": "PASSTHROUGH_DEFLECTED_T12",
+      "E0": 1009.72516,
+      "E_end": 1009.28361,
+      "dE_rel_max": 0.0005665,
+      "gauss_max": 1.79e-09,
+      "E_gam0_max": 3.7584,
+      "min_zmid": 0.073,
+      "xp_end": 0.388,
+      "xm_end": 0.2,
+      "yp_end": 0.785,
+      "ym_end": 0.767,
+      "z_q1_0": -3.0,
+      "z_q1_end": -1.431,
+      "z_q2_0": 3.0,
+      "z_q2_end": 1.464,
+      "z_q3_0": -3.0,
+      "z_q3_end": -1.492,
+      "z_q4_0": 3.0,
+      "z_q4_end": 1.437,
+      "t_end": 12.0,
+      "K_0": {
+        "K_a0": 25.72335,
+        "K_kk_ax": 3.02535,
+        "K_gam0": 0.02073,
+        "K_kk_gam": 9.87402,
+        "K_core": 53.8913
+      },
+      "K_end": {
+        "K_a0": 9.40561,
+        "K_kk_ax": 5.70856,
+        "K_gam0": 1.38941,
+        "K_kk_gam": 8.09927,
+        "K_core": 60.04044
+      },
+      "W_0": {
+        "W_ka0": 20.01865,
+        "W_kkka": 1.25217,
+        "W_kg0": 0.01391,
+        "W_kkkg": 2.44182,
+        "W_kc": 18.57086
+      },
+      "W_end": {
+        "W_ka0": 7.61188,
+        "W_kkka": 4.00832,
+        "W_kg0": 0.96106,
+        "W_kkkg": 5.16586,
+        "W_kc": 47.29107
+      },
+      "slice": {
+        "topo_slice": "PASSTHROUGH_DEFLECTED",
+        "x_axis_min": 0.0336,
+        "y_axis_min": 0.8233,
+        "center_min": 0.0254,
+        "max_col_gap": 0.2165,
+        "double_gap": false,
+        "bfs_loose": {
+          "TL": true,
+          "TR": true,
+          "BR": true
+        },
+        "bfs_strict_zw": {
+          "TL": false,
+          "TR": true,
+          "BR": false
+        },
+        "w_quads": {
+          "BL": 3.75,
+          "TL": 7.25,
+          "BR": 7.25,
+          "TR": 3.75
+        },
+        "n_core_sites": 224,
+        "w_core_std": 1.7422600681555225
+      }
+    },
+    "s1_l8_th90_v06_b0.50": {
+      "meta": {
+        "geom": "s1",
+        "beta": "1.00",
+        "L_phys": "8.00",
+        "N": "40x40x36x16",
+        "a": "0.500",
+        "v": "0.600",
+        "theta": "90.0",
+        "b5_frac": "0.500",
+        "z_sep": "6.00",
+        "dt": "0.1000",
+        "nsteps": "120"
+      },
+      "outcome": "PASSTHROUGH_DEFLECTED_T12",
+      "E0": 989.57614,
+      "E_end": 989.23839,
+      "dE_rel_max": 0.0004421,
+      "gauss_max": 2.22e-10,
+      "E_gam0_max": 2.29665,
+      "min_zmid": 0.168,
+      "xp_end": 0.394,
+      "xm_end": 0.255,
+      "yp_end": 0.793,
+      "ym_end": 0.788,
+      "z_q1_0": -3.0,
+      "z_q1_end": -1.417,
+      "z_q2_0": 3.0,
+      "z_q2_end": 1.46,
+      "z_q3_0": -3.0,
+      "z_q3_end": -1.45,
+      "z_q4_0": 3.0,
+      "z_q4_end": 1.418,
+      "t_end": 12.0,
+      "K_0": {
+        "K_a0": 25.75663,
+        "K_kk_ax": 3.00951,
+        "K_gam0": 0.0057,
+        "K_kk_gam": 9.77069,
+        "K_core": 54.34926
+      },
+      "K_end": {
+        "K_a0": 7.58073,
+        "K_kk_ax": 3.67412,
+        "K_gam0": 0.69654,
+        "K_kk_gam": 6.55811,
+        "K_core": 55.29233
+      },
+      "W_0": {
+        "W_ka0": 20.02685,
+        "W_kkka": 1.24116,
+        "W_kg0": 0.00342,
+        "W_kkkg": 2.4184,
+        "W_kc": 18.69272
+      },
+      "W_end": {
+        "W_ka0": 5.94761,
+        "W_kkka": 2.28555,
+        "W_kg0": 0.52318,
+        "W_kkkg": 3.94604,
+        "W_kc": 44.18906
+      },
+      "slice": {
+        "topo_slice": "PASSTHROUGH_DEFLECTED",
+        "x_axis_min": 0.1895,
+        "y_axis_min": 0.8373,
+        "center_min": 0.1703,
+        "max_col_gap": 0.2515,
+        "double_gap": false,
+        "bfs_loose": {
+          "TL": true,
+          "TR": true,
+          "BR": true
+        },
+        "bfs_strict_zw": {
+          "TL": false,
+          "TR": true,
+          "BR": false
+        },
+        "w_quads": {
+          "BL": 3.75,
+          "TL": 7.75,
+          "BR": 0.25,
+          "TR": 3.75
+        },
+        "n_core_sites": 215,
+        "w_core_std": 2.4672325273410514
+      }
+    },
+    "s1_single_b1_l4_v06": {
+      "meta": {
+        "geom": "s1_single",
+        "beta": "1.00",
+        "L_phys": "4.00",
+        "N": "40x40x36x8",
+        "a": "0.500",
+        "v": "0.600",
+        "theta": "90.0",
+        "b5_frac": "0.000",
+        "z_sep": "6.00",
+        "dt": "0.1000",
+        "nsteps": "120"
+      },
+      "outcome": "SINGLE",
+      "E0": 544.8568,
+      "E_end": 544.45576,
+      "dE_rel_max": 0.0007949,
+      "gauss_max": 2.4e-11,
+      "E_gam0_max": 0.2901,
+      "min_zmid": 0.173,
+      "xp_end": 0.57,
+      "xm_end": 0.692,
+      "yp_end": 0.57,
+      "ym_end": 0.693,
+      "z_q1_0": -3.0,
+      "z_q1_end": -1.537,
+      "z_q2_0": 0.0,
+      "z_q2_end": 0.0,
+      "z_q3_0": -3.0,
+      "z_q3_end": -1.509,
+      "z_q4_0": 0.0,
+      "z_q4_end": 0.0,
+      "t_end": 12.0,
+      "K_0": {
+        "K_a0": 24.80251,
+        "K_kk_ax": 0.12149,
+        "K_gam0": 0.01411,
+        "K_kk_gam": 0.65675,
+        "K_core": 22.36611
+      },
+      "K_end": {
+        "K_a0": 5.33942,
+        "K_kk_ax": 0.64321,
+        "K_gam0": 0.02825,
+        "K_kk_gam": 5.79815,
+        "K_core": 29.51135
+      },
+      "W_0": {
+        "W_ka0": 19.65796,
+        "W_kkka": 0.00786,
+        "W_kg0": 0.00984,
+        "W_kkkg": 0.03677,
+        "W_kc": 8.69419
+      },
+      "W_end": {
+        "W_ka0": 4.20557,
+        "W_kkka": 0.382,
+        "W_kg0": 0.0219,
+        "W_kkkg": 3.62937,
+        "W_kc": 23.47966
+      },
+      "slice": null
+    }
+  },
+  "radiation_subtracted": {
+    "s1_l4_th90_v06_b0": {
+      "control": "s1_single_b1_l4_v06",
+      "E_pair_minus_2single_t0": 54.07736999999997,
+      "dK_end": {
+        "K_a0": 21.214480000000002,
+        "K_kk_ax": 5.18051,
+        "K_gam0": 14.03305,
+        "K_kk_gam": 18.70169,
+        "K_core": 121.30776999999999
+      },
+      "dW_end": {
+        "W_ka0": 8.94818,
+        "W_kkka": 1.04484,
+        "W_kg0": 9.53851,
+        "W_kkkg": 6.13525,
+        "W_kc": 64.92057
+      },
+      "frac_K_pos": {
+        "K_a0": 0.1175724558365085,
+        "K_kk_ax": 0.028710827848978177,
+        "K_gam0": 0.07777235885001732,
+        "K_kk_gam": 0.10364635954277797,
+        "K_core": 0.672297997921718
+      },
+      "frac_W_pos": {
+        "W_ka0": 0.09877957573546417,
+        "W_kkka": 0.011534060771178316,
+        "W_kg0": 0.10529626929146288,
+        "W_kkkg": 0.06772744759615995,
+        "W_kc": 0.7166626466057346
+      }
+    },
+    "orb_same_l4_th90_v06": {
+      "control": "orb_single_b1_l4_v06",
+      "E_pair_minus_2single_t0": 38.77493000000004,
+      "dK_end": {
+        "K_a0": 15.21367,
+        "K_kk_ax": 12.44124,
+        "K_gam0": 0.00597,
+        "K_kk_gam": 19.11933,
+        "K_core": 47.70620000000001
+      },
+      "dW_end": {
+        "W_ka0": 8.020050000000001,
+        "W_kkka": 3.15297,
+        "W_kg0": 0.00349,
+        "W_kkkg": 3.7583399999999996,
+        "W_kc": 24.861829999999998
+      },
+      "frac_K_pos": {
+        "K_a0": 0.1610143723314284,
+        "K_kk_ax": 0.1316722690596457,
+        "K_gam0": 6.318368959091576e-05,
+        "K_kk_gam": 0.20235005224560865,
+        "K_core": 0.5049001226737264
+      },
+      "frac_W_pos": {
+        "W_ka0": 0.201525604648428,
+        "W_kkka": 0.0792269606409379,
+        "W_kg0": 8.769575753555323e-05,
+        "W_kkkg": 0.09443853105334415,
+        "W_kc": 0.6247212078997545
+      }
+    },
+    "orb_opp_l4_th90_v06": {
+      "control": "orb_single_b1_l4_v06",
+      "E_pair_minus_2single_t0": 1.9254700000000184,
+      "dK_end": {
+        "K_a0": 0.39285000000000014,
+        "K_kk_ax": 0.4597800000000001,
+        "K_gam0": 0.00169,
+        "K_kk_gam": 1.22516,
+        "K_core": 1.0726000000000013
+      },
+      "dW_end": {
+        "W_ka0": 0.059470000000000134,
+        "W_kkka": -0.0008900000000000019,
+        "W_kg0": 0.0006599999999999999,
+        "W_kkkg": 0.06550999999999996,
+        "W_kc": -0.4317600000000006
+      },
+      "frac_K_pos": {
+        "K_a0": 0.12463198903581126,
+        "K_kk_ax": 0.14586558716783835,
+        "K_gam0": 0.0005361539047232302,
+        "K_kk_gam": 0.3886830283495341,
+        "K_core": 0.3402832415420931
+      },
+      "frac_W_pos": {
+        "W_ka0": 0.47333651703279284,
+        "W_kkka": 0.0,
+        "W_kg0": 0.005253104106972297,
+        "W_kkkg": 0.5214103788602349,
+        "W_kc": 0.0
+      }
+    }
+  },
+  "b5_crit": {
+    "s1_L4_th90_v06": {
+      "L": 4.0,
+      "points": [
+        [
+          0.0,
+          "RECONNECT"
+        ],
+        [
+          0.125,
+          "RECONNECT"
+        ],
+        [
+          0.25,
+          "RECONNECT"
+        ],
+        [
+          0.312,
+          "RECONNECT"
+        ],
+        [
+          0.375,
+          "RECONNECT"
+        ],
+        [
+          0.5,
+          "AMBIGUOUS_T12"
+        ]
+      ],
+      "b5_frac_lo": 0.375,
+      "b5_frac_hi": null,
+      "b5_frac_crit": 0.375,
+      "b5_frac_err": null,
+      "b5_phys_crit": 1.5,
+      "b5_phys_err": null,
+      "P_eff_geom": 0.75
+    },
+    "s1_L6_th90_v06": {
+      "L": 6.0,
+      "points": [
+        [
+          0.0,
+          "RECONNECT"
+        ],
+        [
+          0.167,
+          "RECONNECT"
+        ],
+        [
+          0.208,
+          "RECONNECT"
+        ],
+        [
+          0.25,
+          "RECONNECT_AT_T20"
+        ],
+        [
+          0.333,
+          "RECONNECT_AT_T20"
+        ],
+        [
+          0.417,
+          "PASSTHROUGH_DEFLECTED_T12"
+        ],
+        [
+          0.5,
+          "PASSTHROUGH_DEFLECTED_T12"
+        ]
+      ],
+      "b5_frac_lo": 0.333,
+      "b5_frac_hi": null,
+      "b5_frac_crit": 0.333,
+      "b5_frac_err": null,
+      "b5_phys_crit": 1.9980000000000002,
+      "b5_phys_err": null,
+      "P_eff_geom": 0.666
+    },
+    "s1_L8_th90_v06": {
+      "L": 8.0,
+      "points": [
+        [
+          0.0,
+          "RECONNECT"
+        ],
+        [
+          0.062,
+          "RECONNECT"
+        ],
+        [
+          0.125,
+          "RECONNECT"
+        ],
+        [
+          0.188,
+          "RECONNECT_AT_T20"
+        ],
+        [
+          0.25,
+          "PASSTHROUGH_DEFLECTED_T12"
+        ],
+        [
+          0.375,
+          "PASSTHROUGH_DEFLECTED_T12"
+        ],
+        [
+          0.5,
+          "PASSTHROUGH_DEFLECTED_T12"
+        ]
+      ],
+      "b5_frac_lo": 0.188,
+      "b5_frac_hi": null,
+      "b5_frac_crit": 0.188,
+      "b5_frac_err": null,
+      "b5_phys_crit": 1.504,
+      "b5_phys_err": null,
+      "P_eff_geom": 0.376
+    },
+    "s1_L4_th90_v03": {
+      "L": 4.0,
+      "points": [
+        [
+          0.0,
+          "RECONNECT"
+        ],
+        [
+          0.25,
+          "RECONNECT"
+        ],
+        [
+          0.25,
+          "RECONNECT"
+        ],
+        [
+          0.375,
+          "RECONNECT"
+        ],
+        [
+          0.375,
+          "RECONNECT"
+        ],
+        [
+          0.5,
+          "RECONNECT"
+        ]
+      ],
+      "b5_frac_lo": 0.5,
+      "b5_frac_hi": null,
+      "b5_frac_crit": 0.5,
+      "b5_frac_err": null,
+      "b5_phys_crit": 2.0,
+      "b5_phys_err": null,
+      "P_eff_geom": 1.0
+    },
+    "s1_L6_th135_v03": {
+      "L": 6.0,
+      "points": [
+        [
+          0.25,
+          "RECONNECT"
+        ],
+        [
+          0.25,
+          "RECONNECT"
+        ],
+        [
+          0.375,
+          "RECONNECT"
+        ],
+        [
+          0.375,
+          "RECONNECT"
+        ],
+        [
+          0.5,
+          "RECONNECT"
+        ]
+      ],
+      "b5_frac_lo": 0.5,
+      "b5_frac_hi": null,
+      "b5_frac_crit": 0.5,
+      "b5_frac_err": null,
+      "b5_phys_crit": 3.0,
+      "b5_phys_err": null,
+      "P_eff_geom": 1.0
+    },
+    "s1_L6_th45_v06": {
+      "L": 6.0,
+      "points": [
+        [
+          0.167,
+          "INTERMEDIATE"
+        ],
+        [
+          0.25,
+          "INTERMEDIATE"
+        ],
+        [
+          0.375,
+          "INTERMEDIATE"
+        ]
+      ],
+      "b5_frac_lo": null,
+      "b5_frac_hi": null,
+      "b5_frac_crit": null,
+      "b5_frac_err": null,
+      "b5_phys_crit": null,
+      "b5_phys_err": null,
+      "P_eff_geom": null
+    }
+  },
+  "cosmo_conditional": {
+    "c_fp_ln_shift": -0.8090786962183577,
+    "ln_H_ell_fid": 60.0,
+    "f_ax_orb_same_W_ka0_raw": 0.201525604648428,
+    "rows": [
+      {
+        "beta": 0.0,
+        "B1": 1.0000011980561598,
+        "m_W_ell": 10,
+        "kappa_naive": 80.00002396112319,
+        "kappa_exact": 79.19094526490483,
+        "P_scenario": "P_eff=0.5 (orb half-plane)",
+        "k_vos": 0.5,
+        "S_over_S_std": 1.4142135623730951,
+        "m_a0_no_fax_meV": 0.052464095821400936,
+        "m_a0_with_f_ax_meV": 0.013343588732939582
+      },
+      {
+        "beta": 0.0,
+        "B1": 1.0000011980561598,
+        "m_W_ell": 10,
+        "kappa_naive": 80.00002396112319,
+        "kappa_exact": 79.19094526490483,
+        "P_scenario": "P_eff=0.5 (orb half-plane)",
+        "k_vos": 1.0,
+        "S_over_S_std": 2.0,
+        "m_a0_no_fax_meV": 0.06083938862471023,
+        "m_a0_with_f_ax_meV": 0.015473740047578661
+      },
+      {
+        "beta": 0.0,
+        "B1": 1.0000011980561598,
+        "m_W_ell": 10,
+        "kappa_naive": 80.00002396112319,
+        "kappa_exact": 79.19094526490483,
+        "P_scenario": "P_eff=1.0 (std)",
+        "k_vos": 0.5,
+        "S_over_S_std": 1.0,
+        "m_a0_no_fax_meV": 0.04524176545125906,
+        "m_a0_with_f_ax_meV": 0.011506679039867527
+      },
+      {
+        "beta": 0.0,
+        "B1": 1.0000011980561598,
+        "m_W_ell": 10,
+        "kappa_naive": 80.00002396112319,
+        "kappa_exact": 79.19094526490483,
+        "P_scenario": "P_eff=1.0 (std)",
+        "k_vos": 1.0,
+        "S_over_S_std": 1.0,
+        "m_a0_no_fax_meV": 0.04524176545125906,
+        "m_a0_with_f_ax_meV": 0.011506679039867527
+      },
+      {
+        "beta": 0.0,
+        "B1": 1.0000011980561598,
+        "m_W_ell": 50,
+        "kappa_naive": 160.00011980561598,
+        "kappa_exact": 159.19104110939762,
+        "P_scenario": "P_eff=0.5 (orb half-plane)",
+        "k_vos": 0.5,
+        "S_over_S_std": 1.4142135623730951,
+        "m_a0_no_fax_meV": 0.09528934153756558,
+        "m_a0_with_f_ax_meV": 0.02423565610352568
+      },
+      {
+        "beta": 0.0,
+        "B1": 1.0000011980561598,
+        "m_W_ell": 50,
+        "kappa_naive": 160.00011980561598,
+        "kappa_exact": 159.19104110939762,
+        "P_scenario": "P_eff=0.5 (orb half-plane)",
+        "k_vos": 1.0,
+        "S_over_S_std": 2.0,
+        "m_a0_no_fax_meV": 0.11050119497593378,
+        "m_a0_with_f_ax_meV": 0.028104601388284387
+      },
+      {
+        "beta": 0.0,
+        "B1": 1.0000011980561598,
+        "m_W_ell": 50,
+        "kappa_naive": 160.00011980561598,
+        "kappa_exact": 159.19104110939762,
+        "P_scenario": "P_eff=1.0 (std)",
+        "k_vos": 0.5,
+        "S_over_S_std": 1.0,
+        "m_a0_no_fax_meV": 0.08217158748953242,
+        "m_a0_with_f_ax_meV": 0.020899318892784936
+      },
+      {
+        "beta": 0.0,
+        "B1": 1.0000011980561598,
+        "m_W_ell": 50,
+        "kappa_naive": 160.00011980561598,
+        "kappa_exact": 159.19104110939762,
+        "P_scenario": "P_eff=1.0 (std)",
+        "k_vos": 1.0,
+        "S_over_S_std": 1.0,
+        "m_a0_no_fax_meV": 0.08217158748953242,
+        "m_a0_with_f_ax_meV": 0.020899318892784936
+      },
+      {
+        "beta": 0.0,
+        "B1": 1.0000011980561598,
+        "m_W_ell": 100,
+        "kappa_naive": 260.00023961123196,
+        "kappa_exact": 259.1911609150136,
+        "P_scenario": "P_eff=0.5 (orb half-plane)",
+        "k_vos": 0.5,
+        "S_over_S_std": 1.4142135623730951,
+        "m_a0_no_fax_meV": 0.14453926218677965,
+        "m_a0_with_f_ax_meV": 0.03676175945066373
+      },
+      {
+        "beta": 0.0,
+        "B1": 1.0000011980561598,
+        "m_W_ell": 100,
+        "kappa_naive": 260.00023961123196,
+        "kappa_exact": 259.1911609150136,
+        "P_scenario": "P_eff=0.5 (orb half-plane)",
+        "k_vos": 1.0,
+        "S_over_S_std": 2.0,
+        "m_a0_no_fax_meV": 0.16761330212658102,
+        "m_a0_with_f_ax_meV": 0.04263035385877583
+      },
+      {
+        "beta": 0.0,
+        "B1": 1.0000011980561598,
+        "m_W_ell": 100,
+        "kappa_naive": 260.00023961123196,
+        "kappa_exact": 259.1911609150136,
+        "P_scenario": "P_eff=1.0 (std)",
+        "k_vos": 0.5,
+        "S_over_S_std": 1.0,
+        "m_a0_no_fax_meV": 0.12464164865459995,
+        "m_a0_with_f_ax_meV": 0.03170104950067779
+      },
+      {
+        "beta": 0.0,
+        "B1": 1.0000011980561598,
+        "m_W_ell": 100,
+        "kappa_naive": 260.00023961123196,
+        "kappa_exact": 259.1911609150136,
+        "P_scenario": "P_eff=1.0 (std)",
+        "k_vos": 1.0,
+        "S_over_S_std": 1.0,
+        "m_a0_no_fax_meV": 0.12464164865459995,
+        "m_a0_with_f_ax_meV": 0.03170104950067779
+      },
+      {
+        "beta": 0.0,
+        "B1": 1.0000011980561598,
+        "m_W_ell": 180,
+        "kappa_naive": 420.00043130021754,
+        "kappa_exact": 419.1913526039992,
+        "P_scenario": "P_eff=0.5 (orb half-plane)",
+        "k_vos": 0.5,
+        "S_over_S_std": 1.4142135623730951,
+        "m_a0_no_fax_meV": 0.2179920441906267,
+        "m_a0_with_f_ax_meV": 0.05544355886041916
+      },
+      {
+        "beta": 0.0,
+        "B1": 1.0000011980561598,
+        "m_W_ell": 180,
+        "kappa_naive": 420.00043130021754,
+        "kappa_exact": 419.1913526039992,
+        "P_scenario": "P_eff=0.5 (orb half-plane)",
+        "k_vos": 1.0,
+        "S_over_S_std": 2.0,
+        "m_a0_no_fax_meV": 0.2527919806100721,
+        "m_a0_with_f_ax_meV": 0.06429448885822743
+      },
+      {
+        "beta": 0.0,
+        "B1": 1.0000011980561598,
+        "m_W_ell": 180,
+        "kappa_naive": 420.00043130021754,
+        "kappa_exact": 419.1913526039992,
+        "P_scenario": "P_eff=1.0 (std)",
+        "k_vos": 0.5,
+        "S_over_S_std": 1.0,
+        "m_a0_no_fax_meV": 0.18798274856554045,
+        "m_a0_with_f_ax_meV": 0.04781106862653599
+      },
+      {
+        "beta": 0.0,
+        "B1": 1.0000011980561598,
+        "m_W_ell": 180,
+        "kappa_naive": 420.00043130021754,
+        "kappa_exact": 419.1913526039992,
+        "P_scenario": "P_eff=1.0 (std)",
+        "k_vos": 1.0,
+        "S_over_S_std": 1.0,
+        "m_a0_no_fax_meV": 0.18798274856554045,
+        "m_a0_with_f_ax_meV": 0.04781106862653599
+      },
+      {
+        "beta": 0.0,
+        "B1": 1.0000011980561598,
+        "m_W_ell": 1000,
+        "kappa_naive": 2060.0023961123197,
+        "kappa_exact": 2059.1933174161013,
+        "P_scenario": "P_eff=0.5 (orb half-plane)",
+        "k_vos": 0.5,
+        "S_over_S_std": 1.4142135623730951,
+        "m_a0_no_fax_meV": 0.8497327513972929,
+        "m_a0_with_f_ax_meV": 0.21611893219609288
+      },
+      {
+        "beta": 0.0,
+        "B1": 1.0000011980561598,
+        "m_W_ell": 1000,
+        "kappa_naive": 2060.0023961123197,
+        "kappa_exact": 2059.1933174161013,
+        "P_scenario": "P_eff=0.5 (orb half-plane)",
+        "k_vos": 1.0,
+        "S_over_S_std": 2.0,
+        "m_a0_no_fax_meV": 0.9853828657486571,
+        "m_a0_with_f_ax_meV": 0.2506198477106318
+      },
+      {
+        "beta": 0.0,
+        "B1": 1.0000011980561598,
+        "m_W_ell": 1000,
+        "kappa_naive": 2060.0023961123197,
+        "kappa_exact": 2059.1933174161013,
+        "P_scenario": "P_eff=1.0 (std)",
+        "k_vos": 0.5,
+        "S_over_S_std": 1.0,
+        "m_a0_no_fax_meV": 0.7327565496571024,
+        "m_a0_with_f_ax_meV": 0.1863674935574465
+      },
+      {
+        "beta": 0.0,
+        "B1": 1.0000011980561598,
+        "m_W_ell": 1000,
+        "kappa_naive": 2060.0023961123197,
+        "kappa_exact": 2059.1933174161013,
+        "P_scenario": "P_eff=1.0 (std)",
+        "k_vos": 1.0,
+        "S_over_S_std": 1.0,
+        "m_a0_no_fax_meV": 0.7327565496571024,
+        "m_a0_with_f_ax_meV": 0.1863674935574465
+      },
+      {
+        "beta": 1.0,
+        "B1": 1.2377024435325195,
+        "m_W_ell": 10,
+        "kappa_naive": 84.7540488706504,
+        "kappa_exact": 83.94497017443203,
+        "P_scenario": "P_eff=0.5 (orb half-plane)",
+        "k_vos": 0.5,
+        "S_over_S_std": 1.4142135623730951,
+        "m_a0_no_fax_meV": 0.05514453685382446,
+        "m_a0_with_f_ax_meV": 0.014025325494044035
+      },
+      {
+        "beta": 1.0,
+        "B1": 1.2377024435325195,
+        "m_W_ell": 10,
+        "kappa_naive": 84.7540488706504,
+        "kappa_exact": 83.94497017443203,
+        "P_scenario": "P_eff=0.5 (orb half-plane)",
+        "k_vos": 1.0,
+        "S_over_S_std": 2.0,
+        "m_a0_no_fax_meV": 0.063947731408552,
+        "m_a0_with_f_ax_meV": 0.016264308284755186
+      },
+      {
+        "beta": 1.0,
+        "B1": 1.2377024435325195,
+        "m_W_ell": 10,
+        "kappa_naive": 84.7540488706504,
+        "kappa_exact": 83.94497017443203,
+        "P_scenario": "P_eff=1.0 (std)",
+        "k_vos": 0.5,
+        "S_over_S_std": 1.0,
+        "m_a0_no_fax_meV": 0.04755321069006882,
+        "m_a0_with_f_ax_meV": 0.012094566320921313
+      },
+      {
+        "beta": 1.0,
+        "B1": 1.2377024435325195,
+        "m_W_ell": 10,
+        "kappa_naive": 84.7540488706504,
+        "kappa_exact": 83.94497017443203,
+        "P_scenario": "P_eff=1.0 (std)",
+        "k_vos": 1.0,
+        "S_over_S_std": 1.0,
+        "m_a0_no_fax_meV": 0.04755321069006882,
+        "m_a0_with_f_ax_meV": 0.012094566320921313
+      },
+      {
+        "beta": 1.0,
+        "B1": 1.2377024435325195,
+        "m_W_ell": 50,
+        "kappa_naive": 183.77024435325194,
+        "kappa_exact": 182.96116565703358,
+        "P_scenario": "P_eff=0.5 (orb half-plane)",
+        "k_vos": 0.5,
+        "S_over_S_std": 1.4142135623730951,
+        "m_a0_no_fax_meV": 0.1073254450692759,
+        "m_a0_with_f_ax_meV": 0.02729688898974481
+      },
+      {
+        "beta": 1.0,
+        "B1": 1.2377024435325195,
+        "m_W_ell": 50,
+        "kappa_naive": 183.77024435325194,
+        "kappa_exact": 182.96116565703358,
+        "P_scenario": "P_eff=0.5 (orb half-plane)",
+        "k_vos": 1.0,
+        "S_over_S_std": 2.0,
+        "m_a0_no_fax_meV": 0.1244587247651781,
+        "m_a0_with_f_ax_meV": 0.03165452508980861
+      },
+      {
+        "beta": 1.0,
+        "B1": 1.2377024435325195,
+        "m_W_ell": 50,
+        "kappa_naive": 183.77024435325194,
+        "kappa_exact": 182.96116565703358,
+        "P_scenario": "P_eff=1.0 (std)",
+        "k_vos": 0.5,
+        "S_over_S_std": 1.0,
+        "m_a0_no_fax_meV": 0.09255077280480828,
+        "m_a0_with_f_ax_meV": 0.023539135286485414
+      },
+      {
+        "beta": 1.0,
+        "B1": 1.2377024435325195,
+        "m_W_ell": 50,
+        "kappa_naive": 183.77024435325194,
+        "kappa_exact": 182.96116565703358,
+        "P_scenario": "P_eff=1.0 (std)",
+        "k_vos": 1.0,
+        "S_over_S_std": 1.0,
+        "m_a0_no_fax_meV": 0.09255077280480828,
+        "m_a0_with_f_ax_meV": 0.023539135286485414
+      },
+      {
+        "beta": 1.0,
+        "B1": 1.2377024435325195,
+        "m_W_ell": 100,
+        "kappa_naive": 307.5404887065039,
+        "kappa_exact": 306.7314100102855,
+        "P_scenario": "P_eff=0.5 (orb half-plane)",
+        "k_vos": 0.5,
+        "S_over_S_std": 1.4142135623730951,
+        "m_a0_no_fax_meV": 0.1669156274815894,
+        "m_a0_with_f_ax_meV": 0.04245290901032444
+      },
+      {
+        "beta": 1.0,
+        "B1": 1.2377024435325195,
+        "m_W_ell": 100,
+        "kappa_naive": 307.5404887065039,
+        "kappa_exact": 306.7314100102855,
+        "P_scenario": "P_eff=0.5 (orb half-plane)",
+        "k_vos": 1.0,
+        "S_over_S_std": 2.0,
+        "m_a0_no_fax_meV": 0.19356179819546948,
+        "m_a0_with_f_ax_meV": 0.04923003034915591
+      },
+      {
+        "beta": 1.0,
+        "B1": 1.2377024435325195,
+        "m_W_ell": 100,
+        "kappa_naive": 307.5404887065039,
+        "kappa_exact": 306.7314100102855,
+        "P_scenario": "P_eff=1.0 (std)",
+        "k_vos": 0.5,
+        "S_over_S_std": 1.0,
+        "m_a0_no_fax_meV": 0.1439376310682819,
+        "m_a0_with_f_ax_meV": 0.03660874207585751
+      },
+      {
+        "beta": 1.0,
+        "B1": 1.2377024435325195,
+        "m_W_ell": 100,
+        "kappa_naive": 307.5404887065039,
+        "kappa_exact": 306.7314100102855,
+        "P_scenario": "P_eff=1.0 (std)",
+        "k_vos": 1.0,
+        "S_over_S_std": 1.0,
+        "m_a0_no_fax_meV": 0.1439376310682819,
+        "m_a0_with_f_ax_meV": 0.03660874207585751
+      },
+      {
+        "beta": 1.0,
+        "B1": 1.2377024435325195,
+        "m_W_ell": 180,
+        "kappa_naive": 505.572879671707,
+        "kappa_exact": 504.76380097548866,
+        "P_scenario": "P_eff=0.5 (orb half-plane)",
+        "k_vos": 0.5,
+        "S_over_S_std": 1.4142135623730951,
+        "m_a0_no_fax_meV": 0.2555020526005278,
+        "m_a0_with_f_ax_meV": 0.06498376188411553
+      },
+      {
+        "beta": 1.0,
+        "B1": 1.2377024435325195,
+        "m_W_ell": 180,
+        "kappa_naive": 505.572879671707,
+        "kappa_exact": 504.76380097548866,
+        "P_scenario": "P_eff=0.5 (orb half-plane)",
+        "k_vos": 1.0,
+        "S_over_S_std": 2.0,
+        "m_a0_no_fax_meV": 0.2962900328158097,
+        "m_a0_with_f_ax_meV": 0.07535767617195095
+      },
+      {
+        "beta": 1.0,
+        "B1": 1.2377024435325195,
+        "m_W_ell": 180,
+        "kappa_naive": 505.572879671707,
+        "kappa_exact": 504.76380097548866,
+        "P_scenario": "P_eff=1.0 (std)",
+        "k_vos": 0.5,
+        "S_over_S_std": 1.0,
+        "m_a0_no_fax_meV": 0.22032904132035164,
+        "m_a0_with_f_ax_meV": 0.05603794494638673
+      },
+      {
+        "beta": 1.0,
+        "B1": 1.2377024435325195,
+        "m_W_ell": 180,
+        "kappa_naive": 505.572879671707,
+        "kappa_exact": 504.76380097548866,
+        "P_scenario": "P_eff=1.0 (std)",
+        "k_vos": 1.0,
+        "S_over_S_std": 1.0,
+        "m_a0_no_fax_meV": 0.22032904132035164,
+        "m_a0_with_f_ax_meV": 0.05603794494638673
+      },
+      {
+        "beta": 1.0,
+        "B1": 1.2377024435325195,
+        "m_W_ell": 1000,
+        "kappa_naive": 2535.404887065039,
+        "kappa_exact": 2534.5958083688206,
+        "P_scenario": "P_eff=0.5 (orb half-plane)",
+        "k_vos": 0.5,
+        "S_over_S_std": 1.4142135623730951,
+        "m_a0_no_fax_meV": 1.014813608866341,
+        "m_a0_with_f_ax_meV": 0.25810519032673335
+      },
+      {
+        "beta": 1.0,
+        "B1": 1.2377024435325195,
+        "m_W_ell": 1000,
+        "kappa_naive": 2535.404887065039,
+        "kappa_exact": 2534.5958083688206,
+        "P_scenario": "P_eff=0.5 (orb half-plane)",
+        "k_vos": 1.0,
+        "S_over_S_std": 2.0,
+        "m_a0_no_fax_meV": 1.1768169938855408,
+        "m_a0_with_f_ax_meV": 0.2993087317048061
+      },
+      {
+        "beta": 1.0,
+        "B1": 1.2377024435325195,
+        "m_W_ell": 1000,
+        "kappa_naive": 2535.404887065039,
+        "kappa_exact": 2534.5958083688206,
+        "P_scenario": "P_eff=1.0 (std)",
+        "k_vos": 0.5,
+        "S_over_S_std": 1.0,
+        "m_a0_no_fax_meV": 0.875111989452195,
+        "m_a0_with_f_ax_meV": 0.22257382500722264
+      },
+      {
+        "beta": 1.0,
+        "B1": 1.2377024435325195,
+        "m_W_ell": 1000,
+        "kappa_naive": 2535.404887065039,
+        "kappa_exact": 2534.5958083688206,
+        "P_scenario": "P_eff=1.0 (std)",
+        "k_vos": 1.0,
+        "S_over_S_std": 1.0,
+        "m_a0_no_fax_meV": 0.875111989452195,
+        "m_a0_with_f_ax_meV": 0.22257382500722264
+      },
+      {
+        "beta": 2.0,
+        "B1": 1.3510062178639493,
+        "m_W_ell": 10,
+        "kappa_naive": 87.02012435727899,
+        "kappa_exact": 86.21104566106062,
+        "P_scenario": "P_eff=0.5 (orb half-plane)",
+        "k_vos": 0.5,
+        "S_over_S_std": 1.4142135623730951,
+        "m_a0_no_fax_meV": 0.05641438689761827,
+        "m_a0_with_f_ax_meV": 0.014348296022204323
+      },
+      {
+        "beta": 2.0,
+        "B1": 1.3510062178639493,
+        "m_W_ell": 10,
+        "kappa_naive": 87.02012435727899,
+        "kappa_exact": 86.21104566106062,
+        "P_scenario": "P_eff=0.5 (orb half-plane)",
+        "k_vos": 1.0,
+        "S_over_S_std": 2.0,
+        "m_a0_no_fax_meV": 0.0654202984870446,
+        "m_a0_with_f_ax_meV": 0.016638837363536264
+      },
+      {
+        "beta": 2.0,
+        "B1": 1.3510062178639493,
+        "m_W_ell": 10,
+        "kappa_naive": 87.02012435727899,
+        "kappa_exact": 86.21104566106062,
+        "P_scenario": "P_eff=1.0 (std)",
+        "k_vos": 0.5,
+        "S_over_S_std": 1.0,
+        "m_a0_no_fax_meV": 0.048648250201188244,
+        "m_a0_with_f_ax_meV": 0.012373075969356662
+      },
+      {
+        "beta": 2.0,
+        "B1": 1.3510062178639493,
+        "m_W_ell": 10,
+        "kappa_naive": 87.02012435727899,
+        "kappa_exact": 86.21104566106062,
+        "P_scenario": "P_eff=1.0 (std)",
+        "k_vos": 1.0,
+        "S_over_S_std": 1.0,
+        "m_a0_no_fax_meV": 0.048648250201188244,
+        "m_a0_with_f_ax_meV": 0.012373075969356662
+      },
+      {
+        "beta": 2.0,
+        "B1": 1.3510062178639493,
+        "m_W_ell": 50,
+        "kappa_naive": 195.10062178639492,
+        "kappa_exact": 194.29154309017656,
+        "P_scenario": "P_eff=0.5 (orb half-plane)",
+        "k_vos": 0.5,
+        "S_over_S_std": 1.4142135623730951,
+        "m_a0_no_fax_meV": 0.11298117809927928,
+        "m_a0_with_f_ax_meV": 0.02873535417920649
+      },
+      {
+        "beta": 2.0,
+        "B1": 1.3510062178639493,
+        "m_W_ell": 50,
+        "kappa_naive": 195.10062178639492,
+        "kappa_exact": 194.29154309017656,
+        "P_scenario": "P_eff=0.5 (orb half-plane)",
+        "k_vos": 1.0,
+        "S_over_S_std": 2.0,
+        "m_a0_no_fax_meV": 0.13101733088204223,
+        "m_a0_with_f_ax_meV": 0.033322624793322
+      },
+      {
+        "beta": 2.0,
+        "B1": 1.3510062178639493,
+        "m_W_ell": 50,
+        "kappa_naive": 195.10062178639492,
+        "kappa_exact": 194.29154309017656,
+        "P_scenario": "P_eff=1.0 (std)",
+        "k_vos": 0.5,
+        "S_over_S_std": 1.0,
+        "m_a0_no_fax_meV": 0.09742792437279502,
+        "m_a0_with_f_ax_meV": 0.024779577987203413
+      },
+      {
+        "beta": 2.0,
+        "B1": 1.3510062178639493,
+        "m_W_ell": 50,
+        "kappa_naive": 195.10062178639492,
+        "kappa_exact": 194.29154309017656,
+        "P_scenario": "P_eff=1.0 (std)",
+        "k_vos": 1.0,
+        "S_over_S_std": 1.0,
+        "m_a0_no_fax_meV": 0.09742792437279502,
+        "m_a0_with_f_ax_meV": 0.024779577987203413
+      },
+      {
+        "beta": 2.0,
+        "B1": 1.3510062178639493,
+        "m_W_ell": 100,
+        "kappa_naive": 330.20124357278985,
+        "kappa_exact": 329.3921648765715,
+        "P_scenario": "P_eff=0.5 (orb half-plane)",
+        "k_vos": 0.5,
+        "S_over_S_std": 1.4142135623730951,
+        "m_a0_no_fax_meV": 0.17740026978026124,
+        "m_a0_with_f_ax_meV": 0.045119547073081086
+      },
+      {
+        "beta": 2.0,
+        "B1": 1.3510062178639493,
+        "m_W_ell": 100,
+        "kappa_naive": 330.20124357278985,
+        "kappa_exact": 329.3921648765715,
+        "P_scenario": "P_eff=0.5 (orb half-plane)",
+        "k_vos": 1.0,
+        "S_over_S_std": 2.0,
+        "m_a0_no_fax_meV": 0.2057201937117374,
+        "m_a0_with_f_ax_meV": 0.05232236667710453
+      },
+      {
+        "beta": 2.0,
+        "B1": 1.3510062178639493,
+        "m_W_ell": 100,
+        "kappa_naive": 330.20124357278985,
+        "kappa_exact": 329.3921648765715,
+        "P_scenario": "P_eff=1.0 (std)",
+        "k_vos": 0.5,
+        "S_over_S_std": 1.0,
+        "m_a0_no_fax_meV": 0.15297893293940593,
+        "m_a0_with_f_ax_meV": 0.03890828449414929
+      },
+      {
+        "beta": 2.0,
+        "B1": 1.3510062178639493,
+        "m_W_ell": 100,
+        "kappa_naive": 330.20124357278985,
+        "kappa_exact": 329.3921648765715,
+        "P_scenario": "P_eff=1.0 (std)",
+        "k_vos": 1.0,
+        "S_over_S_std": 1.0,
+        "m_a0_no_fax_meV": 0.15297893293940593,
+        "m_a0_with_f_ax_meV": 0.03890828449414929
+      },
+      {
+        "beta": 2.0,
+        "B1": 1.3510062178639493,
+        "m_W_ell": 180,
+        "kappa_naive": 546.3622384310218,
+        "kappa_exact": 545.5531597348034,
+        "P_scenario": "P_eff=0.5 (orb half-plane)",
+        "k_vos": 0.5,
+        "S_over_S_std": 1.4142135623730951,
+        "m_a0_no_fax_meV": 0.27304836755521783,
+        "m_a0_with_f_ax_meV": 0.06944644835318274
+      },
+      {
+        "beta": 2.0,
+        "B1": 1.3510062178639493,
+        "m_W_ell": 180,
+        "kappa_naive": 546.3622384310218,
+        "kappa_exact": 545.5531597348034,
+        "P_scenario": "P_eff=0.5 (orb half-plane)",
+        "k_vos": 1.0,
+        "S_over_S_std": 2.0,
+        "m_a0_no_fax_meV": 0.3166374162548376,
+        "m_a0_with_f_ax_meV": 0.08053277949072506
+      },
+      {
+        "beta": 2.0,
+        "B1": 1.3510062178639493,
+        "m_W_ell": 180,
+        "kappa_naive": 546.3622384310218,
+        "kappa_exact": 545.5531597348034,
+        "P_scenario": "P_eff=1.0 (std)",
+        "k_vos": 0.5,
+        "S_over_S_std": 1.0,
+        "m_a0_no_fax_meV": 0.23545988944201485,
+        "m_a0_with_f_ax_meV": 0.05988628753868748
+      },
+      {
+        "beta": 2.0,
+        "B1": 1.3510062178639493,
+        "m_W_ell": 180,
+        "kappa_naive": 546.3622384310218,
+        "kappa_exact": 545.5531597348034,
+        "P_scenario": "P_eff=1.0 (std)",
+        "k_vos": 1.0,
+        "S_over_S_std": 1.0,
+        "m_a0_no_fax_meV": 0.23545988944201485,
+        "m_a0_with_f_ax_meV": 0.05988628753868748
+      },
+      {
+        "beta": 2.0,
+        "B1": 1.3510062178639493,
+        "m_W_ell": 1000,
+        "kappa_naive": 2762.0124357278987,
+        "kappa_exact": 2761.2033570316803,
+        "P_scenario": "P_eff=0.5 (orb half-plane)",
+        "k_vos": 0.5,
+        "S_over_S_std": 1.4142135623730951,
+        "m_a0_no_fax_meV": 1.0918735213845305,
+        "m_a0_with_f_ax_meV": 0.2777044184148229
+      },
+      {
+        "beta": 2.0,
+        "B1": 1.3510062178639493,
+        "m_W_ell": 1000,
+        "kappa_naive": 2762.0124357278987,
+        "kappa_exact": 2761.2033570316803,
+        "P_scenario": "P_eff=0.5 (orb half-plane)",
+        "k_vos": 1.0,
+        "S_over_S_std": 2.0,
+        "m_a0_no_fax_meV": 1.2661786400109256,
+        "m_a0_with_f_ax_meV": 0.3220367523773594
+      },
+      {
+        "beta": 2.0,
+        "B1": 1.3510062178639493,
+        "m_W_ell": 1000,
+        "kappa_naive": 2762.0124357278987,
+        "kappa_exact": 2761.2033570316803,
+        "P_scenario": "P_eff=1.0 (std)",
+        "k_vos": 0.5,
+        "S_over_S_std": 1.0,
+        "m_a0_no_fax_meV": 0.9415636538382669,
+        "m_a0_with_f_ax_meV": 0.23947497742974033
+      },
+      {
+        "beta": 2.0,
+        "B1": 1.3510062178639493,
+        "m_W_ell": 1000,
+        "kappa_naive": 2762.0124357278987,
+        "kappa_exact": 2761.2033570316803,
+        "P_scenario": "P_eff=1.0 (std)",
+        "k_vos": 1.0,
+        "S_over_S_std": 1.0,
+        "m_a0_no_fax_meV": 0.9415636538382669,
+        "m_a0_with_f_ax_meV": 0.23947497742974033
+      },
+      {
+        "beta": 4.0,
+        "B1": 1.4749944828908426,
+        "m_W_ell": 10,
+        "kappa_naive": 89.49988965781685,
+        "kappa_exact": 88.69081096159849,
+        "P_scenario": "P_eff=0.5 (orb half-plane)",
+        "k_vos": 0.5,
+        "S_over_S_std": 1.4142135623730951,
+        "m_a0_no_fax_meV": 0.057798440863080947,
+        "m_a0_with_f_ax_meV": 0.014700312894127515
+      },
+      {
+        "beta": 4.0,
+        "B1": 1.4749944828908426,
+        "m_W_ell": 10,
+        "kappa_naive": 89.49988965781685,
+        "kappa_exact": 88.69081096159849,
+        "P_scenario": "P_eff=0.5 (orb half-plane)",
+        "k_vos": 1.0,
+        "S_over_S_std": 2.0,
+        "m_a0_no_fax_meV": 0.06702530083701377,
+        "m_a0_with_f_ax_meV": 0.01704704970262425
+      },
+      {
+        "beta": 4.0,
+        "B1": 1.4749944828908426,
+        "m_W_ell": 10,
+        "kappa_naive": 89.49988965781685,
+        "kappa_exact": 88.69081096159849,
+        "P_scenario": "P_eff=1.0 (std)",
+        "k_vos": 0.5,
+        "S_over_S_std": 1.0,
+        "m_a0_no_fax_meV": 0.04984177205450503,
+        "m_a0_with_f_ax_meV": 0.012676633373808083
+      },
+      {
+        "beta": 4.0,
+        "B1": 1.4749944828908426,
+        "m_W_ell": 10,
+        "kappa_naive": 89.49988965781685,
+        "kappa_exact": 88.69081096159849,
+        "P_scenario": "P_eff=1.0 (std)",
+        "k_vos": 1.0,
+        "S_over_S_std": 1.0,
+        "m_a0_no_fax_meV": 0.04984177205450503,
+        "m_a0_with_f_ax_meV": 0.012676633373808083
+      },
+      {
+        "beta": 4.0,
+        "B1": 1.4749944828908426,
+        "m_W_ell": 50,
+        "kappa_naive": 207.49944828908426,
+        "kappa_exact": 206.6903695928659,
+        "P_scenario": "P_eff=0.5 (orb half-plane)",
+        "k_vos": 0.5,
+        "S_over_S_std": 1.4142135623730951,
+        "m_a0_no_fax_meV": 0.11911563943090756,
+        "m_a0_with_f_ax_meV": 0.030295577944160396
+      },
+      {
+        "beta": 4.0,
+        "B1": 1.4749944828908426,
+        "m_W_ell": 50,
+        "kappa_naive": 207.49944828908426,
+        "kappa_exact": 206.6903695928659,
+        "P_scenario": "P_eff=0.5 (orb half-plane)",
+        "k_vos": 1.0,
+        "S_over_S_std": 2.0,
+        "m_a0_no_fax_meV": 0.1381310887980978,
+        "m_a0_with_f_ax_meV": 0.03513192043620656
+      },
+      {
+        "beta": 4.0,
+        "B1": 1.4749944828908426,
+        "m_W_ell": 50,
+        "kappa_naive": 207.49944828908426,
+        "kappa_exact": 206.6903695928659,
+        "P_scenario": "P_eff=1.0 (std)",
+        "k_vos": 0.5,
+        "S_over_S_std": 1.0,
+        "m_a0_no_fax_meV": 0.1027179013825986,
+        "m_a0_with_f_ax_meV": 0.026125017692593913
+      },
+      {
+        "beta": 4.0,
+        "B1": 1.4749944828908426,
+        "m_W_ell": 50,
+        "kappa_naive": 207.49944828908426,
+        "kappa_exact": 206.6903695928659,
+        "P_scenario": "P_eff=1.0 (std)",
+        "k_vos": 1.0,
+        "S_over_S_std": 1.0,
+        "m_a0_no_fax_meV": 0.1027179013825986,
+        "m_a0_with_f_ax_meV": 0.026125017692593913
+      },
+      {
+        "beta": 4.0,
+        "B1": 1.4749944828908426,
+        "m_W_ell": 100,
+        "kappa_naive": 354.9988965781685,
+        "kappa_exact": 354.18981788195015,
+        "P_scenario": "P_eff=0.5 (orb half-plane)",
+        "k_vos": 0.5,
+        "S_over_S_std": 1.4142135623730951,
+        "m_a0_no_fax_meV": 0.18875429671364996,
+        "m_a0_with_f_ax_meV": 0.04800730227956761
+      },
+      {
+        "beta": 4.0,
+        "B1": 1.4749944828908426,
+        "m_W_ell": 100,
+        "kappa_naive": 354.9988965781685,
+        "kappa_exact": 354.18981788195015,
+        "P_scenario": "P_eff=0.5 (orb half-plane)",
+        "k_vos": 1.0,
+        "S_over_S_std": 2.0,
+        "m_a0_no_fax_meV": 0.2188867611754635,
+        "m_a0_with_f_ax_meV": 0.05567111897159843
+      },
+      {
+        "beta": 4.0,
+        "B1": 1.4749944828908426,
+        "m_W_ell": 100,
+        "kappa_naive": 354.9988965781685,
+        "kappa_exact": 354.18981788195015,
+        "P_scenario": "P_eff=1.0 (std)",
+        "k_vos": 0.5,
+        "S_over_S_std": 1.0,
+        "m_a0_no_fax_meV": 0.1627699379191985,
+        "m_a0_with_f_ax_meV": 0.04139850455202023
+      },
+      {
+        "beta": 4.0,
+        "B1": 1.4749944828908426,
+        "m_W_ell": 100,
+        "kappa_naive": 354.9988965781685,
+        "kappa_exact": 354.18981788195015,
+        "P_scenario": "P_eff=1.0 (std)",
+        "k_vos": 1.0,
+        "S_over_S_std": 1.0,
+        "m_a0_no_fax_meV": 0.1627699379191985,
+        "m_a0_with_f_ax_meV": 0.04139850455202023
+      },
+      {
+        "beta": 4.0,
+        "B1": 1.4749944828908426,
+        "m_W_ell": 180,
+        "kappa_naive": 590.9980138407034,
+        "kappa_exact": 590.1889351444851,
+        "P_scenario": "P_eff=0.5 (orb half-plane)",
+        "k_vos": 0.5,
+        "S_over_S_std": 1.4142135623730951,
+        "m_a0_no_fax_meV": 0.29203239274568643,
+        "m_a0_with_f_ax_meV": 0.0742747984976266
+      },
+      {
+        "beta": 4.0,
+        "B1": 1.4749944828908426,
+        "m_W_ell": 180,
+        "kappa_naive": 590.9980138407034,
+        "kappa_exact": 590.1889351444851,
+        "P_scenario": "P_eff=0.5 (orb half-plane)",
+        "k_vos": 1.0,
+        "S_over_S_std": 2.0,
+        "m_a0_no_fax_meV": 0.33865202392397586,
+        "m_a0_with_f_ax_meV": 0.08613192050811722
+      },
+      {
+        "beta": 4.0,
+        "B1": 1.4749944828908426,
+        "m_W_ell": 180,
+        "kappa_naive": 590.9980138407034,
+        "kappa_exact": 590.1889351444851,
+        "P_scenario": "P_eff=1.0 (std)",
+        "k_vos": 0.5,
+        "S_over_S_std": 1.0,
+        "m_a0_no_fax_meV": 0.2518305292394062,
+        "m_a0_with_f_ax_meV": 0.06404995568795113
+      },
+      {
+        "beta": 4.0,
+        "B1": 1.4749944828908426,
+        "m_W_ell": 180,
+        "kappa_naive": 590.9980138407034,
+        "kappa_exact": 590.1889351444851,
+        "P_scenario": "P_eff=1.0 (std)",
+        "k_vos": 1.0,
+        "S_over_S_std": 1.0,
+        "m_a0_no_fax_meV": 0.2518305292394062,
+        "m_a0_with_f_ax_meV": 0.06404995568795113
+      },
+      {
+        "beta": 4.0,
+        "B1": 1.4749944828908426,
+        "m_W_ell": 1000,
+        "kappa_naive": 3009.9889657816852,
+        "kappa_exact": 3009.179887085467,
+        "P_scenario": "P_eff=0.5 (orb half-plane)",
+        "k_vos": 0.5,
+        "S_over_S_std": 1.4142135623730951,
+        "m_a0_no_fax_meV": 1.1751551387316144,
+        "m_a0_with_f_ax_meV": 0.2988860595637823
+      },
+      {
+        "beta": 4.0,
+        "B1": 1.4749944828908426,
+        "m_W_ell": 1000,
+        "kappa_naive": 3009.9889657816852,
+        "kappa_exact": 3009.179887085467,
+        "P_scenario": "P_eff=0.5 (orb half-plane)",
+        "k_vos": 1.0,
+        "S_over_S_std": 2.0,
+        "m_a0_no_fax_meV": 1.3627552149760622,
+        "m_a0_with_f_ax_meV": 0.3465998002560006
+      },
+      {
+        "beta": 4.0,
+        "B1": 1.4749944828908426,
+        "m_W_ell": 1000,
+        "kappa_naive": 3009.9889657816852,
+        "kappa_exact": 3009.179887085467,
+        "P_scenario": "P_eff=1.0 (std)",
+        "k_vos": 0.5,
+        "S_over_S_std": 1.0,
+        "m_a0_no_fax_meV": 1.0133805285871371,
+        "m_a0_with_f_ax_meV": 0.2577407042230925
+      },
+      {
+        "beta": 4.0,
+        "B1": 1.4749944828908426,
+        "m_W_ell": 1000,
+        "kappa_naive": 3009.9889657816852,
+        "kappa_exact": 3009.179887085467,
+        "P_scenario": "P_eff=1.0 (std)",
+        "k_vos": 1.0,
+        "S_over_S_std": 1.0,
+        "m_a0_no_fax_meV": 1.0133805285871371,
+        "m_a0_with_f_ax_meV": 0.2577407042230925
+      }
+    ]
+  }
+}

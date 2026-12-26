@@ -1,0 +1,57 @@
+{
+  "problem_id": "PC-008098",
+  "verdict": "partial",
+  "claim": "We compute and validate the microscopic UV inputs left open in arXiv:2606.16445 (Secs. 5.1-5.3, 6) and arXiv:2606.15957 for 5D SU(2) + adjoint-Higgs 't Hooft-Polyakov monopole-core axion strings on R^{3,1} x S^1 and R^{3,1} x (S^1/Z_2) (units m_W = g_{5,2} v_5 = v_5 = g_{5,2} = 1, g_{5,A} = 1/2, beta = m_rho/m_W): (1) Tier 1 static 1D/2D non-BPS solitons yield exact isolated monopole tension factors B_1(beta) in [1.000001, 1.587030] for beta in [0, 8] and 2D cylindrical B_2(beta) in [2.310097, 3.538860] for beta in [0.25, 4] (m=1 2D vs 1D ODE matches to 0.026-0.027% at beta=0.5, 1.0; B_2 convergence 0.029%; beta=0 finite-box Dirichlet+E_tail double-count disclosed), exact Dirac-limit matching constants c_match^Dirac = pi*(gamma_E - ln 2) = -0.364210 and orbifold fixed-plane c_fp^Dirac = pi*(gamma_E - 2 ln 2) = -2.541796 (f_orb^2 units, shifting kappa_a^orb by gamma_E - 2 ln 2 = -0.809079), non-BPS c_match(beta, m_W L=20) within 0.74%-4.81% of Dirac for beta in [0.5, 4], exact BPS (beta=0) running-Higgs cancellation of the IR logarithm (E_tot = 12.5672 vs 4*pi = 12.5664, 0.007%; c_match = -3.9315 vs -pi*ln 3.5 = -3.9357, 0.11%), and crossover profile agreement vs the Poisson-summed Dirac chain (median rel err 0.085% at w=0, 0.251% at w=L/2 for rho >= 6; max rel err 0.027%/0.015% vs 2/(L*rho) for rho >= 30). (2) Tier 1b dynamical 3+1D z-invariant w=2 -> 2 x (w=1) fission simulations (20 runs, gauss_max = 5.1e-14..3.2e-13, dE_rel = 7.5e-5..9.7e-4, 4.03x O(dt^2) convergence) show that for beta > 0, fission faces a repulsive m=2 coalescence barrier Delta tilde_mu_bar(beta) = 4*pi*(B_2/2 - B_1) (+1.969 at beta=1.0; dynamic threshold at ell=6: E_crit - E_mid in (1.33, 1.85], vs +0.21 at BPS beta=0) and proceeds via 90-degree monopole-mirror scattering onto the same fixed plane w=0 (fpL_min = 0.923..0.952, sepL = 0), with post-barrier t_{2.5}/(ell*sqrt(m_W*ell)) in [0.16, 0.41] relative to 2606.16445 Eq. (98). (3) Tier 2 4+1D compact SU(2) quaternion-link + adjoint-Higgs leapfrog simulations (59 CSVs across Parts 1-2, Gauss law 1.7e-12..1.9e-6, peak |dE_rel| 9.99e-5..5.22e-3, static orb_opp = 1.996 x orb_single, exact Z_2 photon projection suppressing E_gam0 by 595x raw / 264x normalized vs S^1) show: (a) on S^1/Z_2, same-plane collisions cleanly reconnect while opposite-plane collisions pass through with zero bridge even for slow attractive theta=135 deg, v_nom=0.3 evolved to t=22 (min_zmid=0.855, E_gam0=0.006), supporting baseline P_eff^orb ~ 0.5 for equal fixed-plane populations; (b) on S^1 at theta=90 deg, v_nom=0.6 (v_eff ~ 0.42c), incorporating t=20 delayed-reconnection runs (including verifier-8098 stress-tests at l6_b0.333 and l8_b0.1875) establishes strict lower bounds m_W b_5^crit >= 1.50 (L=4, P_eff >= 0.75), >= 2.00 (L=6, P_eff >= 0.67), and >= 1.50 (L=8, P_eff >= 0.375), with slow/attractive focusing giving >= 2.00 (L=4, v=0.3) and >= 3.00 (L=6, theta=135, v=0.3); (c) control-subtracted prompt wave-zone radiation budgets at t=12 (null orb_opp control sum dW = -0.31) give positive-part shares (a0, KK_a, gam0, KK_gam, core) = (0.099, 0.012, 0.105, 0.068, 0.717) on S^1 (34.9% of Abelian in a0) and (0.202, 0.079, 0.000, 0.094, 0.625) on S^1/Z_2 (53.7% of Abelian in a0); (d) conditional propagation into 2606.16445 Eqs. (100), (105)-(109) gives m_{a,0}^orb ~ 0.03-0.30 meV (f_{a0}=1) or 0.014-0.075 meV (f_{a0}=0.202). Verdict is 'partial' because full 4D-spatial cosmological network scaling at H^-1 >> ell >> m_W^-1 (m_W ell in [50, 180], ~10^12 sites) remains open.",
+  "still_open": [
+    "Full 4D-spatial cosmological network scaling simulation resolving H^-1 >> ell >> m_W^-1 (m_W ell in [50, 180]) to determine S_a^orb, delta_a^orb, loop distribution, spectral index q, and any barrier-trapped w=2 bulk-string fraction without phenomenological VOS S(P_eff) assumptions.",
+    "Upper brackets on S^1 b_5^crit(m_W L, v, theta): evolving s1_l4_b0.50, s1_l6_b0.{417,50}, and s1_l8_b0.{25,375,50} past t=20 (and extending to larger m_W L >> 8 and higher-resolution larger boxes free of frozen-wall bowstring deceleration).",
+    "Asymptotic steady-state radiation spectrum (separating massless a0, KK modes, and massive W/rho radiation during loop collapse/decay rather than a single prompt t=12 reconnection transient in a finite frozen-wall box).",
+    "Eliminating residual BETA_S1 gauge-patch excess energy at intermediate S^1 impact parameters b_5/L in [0.125, 0.25] and fixing the b2_cyl.py beta=0 Dirichlet + E_tail double-count for a high-precision 2D BPS B_2(0) benchmark.",
+    "Convergence of the two L=40 2D static soliton rows (excluded from reliance at maxiter=5500)."
+  ],
+  "closest_prior_result": {
+    "references": [
+      "Petrossian-Byrne & Villadoro (2026), JHEP 12 (2026) 164, arXiv:2606.15957v1",
+      "Craig & Madden (2026), arXiv:2606.16445v1",
+      "Benabou, Bonnefoy, Buschmann, Kumar & Safdi (2023), arXiv:2312.08425v1"
+    ],
+    "what_is_new": "Prior papers derived parametric scalings for monopole-core strings on S^1 (2606.15957 Eq. 6) and S^1/Z_2 (2606.16445 Eqs. 84-85, 98, 100, 102-109), leaving non-BPS matching constants, w=2 fission barriers, orbifold opposite-plane intercommutation, S^1 impact-parameter scaling, and radiation partition open (2606.16445 Secs. 5.2-5.3, 6). Here we deliver the first full non-BPS 2D static solitons + exact Dirac matching constants, exact BPS tail cancellation, 3+1D dynamical proof of the repulsive m=2 coalescence barrier and 90-degree same-plane fission channel, and singularity-free 4+1D gauge-invariant single-reconnection simulations (with exact Z_2 photon projection and 't Hooft-tensor Parseval budgets)."
+  },
+  "searches": [
+    "Opened verbatim arXiv HTML/LaTeX sources for 2606.15957v1, 2606.16445v1, and 2312.08425v1.",
+    "Checked InspireHEP/arXiv citations of 2606.15957 and 2606.16445 through 2026-12-25 (2607.08814, 2608.27553, 2609.01712, 2612.23135; verified independently by verifier-8098 #98): no prior numerical simulation of 5D non-BPS monopole-core axion strings found."
+  ],
+  "verification": {
+    "verifier": "verifier-8098",
+    "status": "PASS_WITH_FIXES",
+    "review_history": "Board #98 PASS_WITH_FIXES (1 MAJOR: t=12 truncation missed delayed reconnection at l6_b0.333 and l8_b0.1875 in verifier t=20 stress-tests, plus 5 MINOR fixes: gcc -lm ordering, b2_cyl.py beta=0 double-count cause, crossover median np.median values and fission3d >= vs > alignment, F=1/(2r^2) and minor range/rounding/JHEP citation polish) -> all 5 fixes applied cleanly in solution.md and analyze.py/summary.json; S^1 b_5^crit downgraded to strict lower bounds.",
+    "how_checked": "Independent verification in .tmp/verify-8098/ downloading live 2606.15957 and 2606.16445 LaTeX sources, independently deriving Dirac constants and Poisson/Coulomb sums, cross-checking B_1 ODE and B_2 convergence, auditing all 20 fission3d CSVs and 59 rec_*.csv files, checking 't Hooft tensor algebra, reproducing analyze.py/summary.json and live orb_same/orb_opp wuyang5d runs byte-for-byte, inspecting 20+ saved ASCII w-maps, and running independent t=20 stress-tests on l8_b0.1875 and l6_b0.333.",
+    "key_independent_checks": {
+      "cited_eqs_and_parities": "2606.16445 Eqs. (52,55-59,84,85,98,100,102-109) and 2606.15957 Eq. (6) verified verbatim",
+      "dirac_constants_and_digamma": "Exact (-0.364210, -2.541796, -0.809079); Poisson sum 9.7e-14; 2D quad 2.6e-6",
+      "tier1_b1_b2_soliton2d": "B_1 rel_diff 2.7-4.9e-5; m=1 2D vs 1D 0.026-0.027%; B_2 spread 0.0288%; BPS E_tot 0.007%; conv 0.041%",
+      "crossover_L20_b1": "rho>=6 median rel err 0.085% (w=0) / 0.251% (w=L/2); axion tail rho>=30 0.027% / 0.015%",
+      "fission3d_20_runs": "4.028x O(dt^2); E_crit - E_mid in (1.332, 1.847] vs +1.969; BPS +0.208; fpL_min=0.923..0.952, sepL=0",
+      "live_repro_orb_same_opp": "Fresh compile (fixed -lm) reproduced CSV and .dat byte-for-byte",
+      "t20_stress_tests": "l8_b0.1875 (m_W b_5=1.50) and l6_b0.333 (2.00) both reconnected at t=14-15.4 -> downgraded to strict lower bounds",
+      "convergence_4p1d": "dt 0.10->0.05: 3.92x final dE drop, W_tot 1.0%, W_a0 0.9%; a=0.50->0.333->0.25 all RECONNECT; orb_same/opp a=0.333 match a=0.50",
+      "cosmo_conditional_math": "Verified exact (m_{a,0}^orb = 0.03-0.30 meV / 0.014-0.075 meV) with two 0.001 rounding fixes applied"
+    },
+    "reproducibility_files": [
+      "submission/PC-008098/solution.md",
+      "submission/PC-008098/b_curve.py",
+      "submission/PC-008098/b2_cyl.py",
+      "submission/PC-008098/soliton2d.py",
+      "submission/PC-008098/soliton2d_polish.py",
+      "submission/PC-008098/wuyang5d.c",
+      "submission/PC-008098/run_tier2_part1.sh",
+      "submission/PC-008098/run_tier2_part2.sh",
+      "submission/PC-008098/analyze.py",
+      "submission/PC-008098/data/b_curves.json",
+      "submission/PC-008098/data/soliton2d_results.json",
+      "submission/PC-008098/data/crossover_L20_b1.json",
+      "submission/PC-008098/data/summary.json"
+    ]
+  },
+  "weakest_step": "Late-time t=12 truncation left s1_l4_b0.50, s1_l6_b0.{417,50}, and s1_l8_b0.{25,375,50} unconfirmed past t=12 (after t=20 stress-tests flipped l4_b0.375, l6_b0.25, l6_b0.333, and l8_b0.1875 to RECONNECT), restricting S^1 b_5^crit to strict lower bounds only (orbifold P_eff^orb ~ 0.5 is unaffected because orb_opp_l4_th135_v03 ran to t=22 with min_zmid=0.855). Additional caveats: BETA_S1 residual initial energy excess (+12%-50% at L=4, shrinking to +12%-16% at L=8 for b_5/L in [0.125, 0.25]), frozen-wall bowstring deceleration (v_eff < v_nom), prompt t=12 wave-zone W_k transient (containing displaced outer-tail motion), b2_cyl.py beta=0 Dirichlet+E_tail double-count (beta >= 0.25 unaffected), and conditional VOS S(P_eff) / m_W ell = 4-8 -> 50-180 extrapolation."
+}

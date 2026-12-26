@@ -1,0 +1,42 @@
+#!/usr/bin/env bash
+set -euo pipefail
+export OMP_NUM_THREADS="${OMP_NUM_THREADS:-4}"
+export TMPDIR="$PWD/.tmp/PC-008098"
+BIN=".tmp/PC-008098/wuyang5d"
+OUT="submission/PC-008098/data"
+mkdir -p "$OUT" "$TMPDIR"
+
+run() {
+  local name="$1"; shift
+  echo "[$(date -u +%H:%M:%S)] START $name"
+  "$BIN" reconnect4d "$@" > "$OUT/rec_${name}.csv"
+  echo "[$(date -u +%H:%M:%S)] DONE  $name : $(tail -n 1 "$OUT/rec_${name}.csv" | cut -d, -f1-6,22-30)"
+}
+
+# A. Sharpen b5_crit brackets on S^1 (m_W L = 4, 6, 8) + late-time t=20 passthrough confirmation
+run s1_l8_th90_v06_b0.0625   s1 1.0 40 36 16 0.5 0.6 90 0.0625 6.0 0.2 120 "$OUT/slice_s1_l8_b0.0625.dat"
+run s1_l8_th90_v06_b0.125    s1 1.0 40 36 16 0.5 0.6 90 0.125  6.0 0.2 120 "$OUT/slice_s1_l8_b0.125.dat"
+run s1_l4_th90_v06_b0.3125   s1 1.0 40 36  8 0.5 0.6 90 0.3125 6.0 0.2 120 "$OUT/slice_s1_l4_b0.3125.dat"
+run s1_l6_th90_v06_b0.2083   s1 1.0 40 36 12 0.5 0.6 90 0.2083 6.0 0.2 120 "$OUT/slice_s1_l6_b0.2083.dat"
+run s1_l4_b0.375_t20         s1 1.0 40 36  8 0.5 0.6 90 0.375  6.0 0.2 200 "$OUT/slice_s1_l4_b0.375_t20.dat"
+run s1_l6_b0.25_t20          s1 1.0 40 36 12 0.5 0.6 90 0.25   6.0 0.2 200 "$OUT/slice_s1_l6_b0.25_t20.dat"
+
+# B. Coulomb deflection & velocity w-map slices (re-run 4 key runs with slices saved!)
+run s1_l6_th135_v03_b0.25_sl  s1 1.0 40 36 12 0.5 0.3 135 0.25  6.0 0.2 220 "$OUT/slice_s1_l6_th135_v03_b0.25.dat"
+run s1_l6_th135_v03_b0.375_sl s1 1.0 40 36 12 0.5 0.3 135 0.375 6.0 0.2 220 "$OUT/slice_s1_l6_th135_v03_b0.375.dat"
+run s1_l4_th90_v03_b0.375_sl  s1 1.0 40 36  8 0.5 0.3  90 0.375 6.0 0.2 220 "$OUT/slice_s1_l4_th90_v03_b0.375.dat"
+run s1_l4_th90_v03_b0.25_sl   s1 1.0 40 36  8 0.5 0.3  90 0.25  6.0 0.2 220 "$OUT/slice_s1_l4_th90_v03_b0.25.dat"
+
+# C. 4+1D Convergence suite anchored at s1, beta=1.0, L=4.0, theta=90, v=0.6, b5=0.0, z_sep=6.0
+run conv_s1_l4_dt01           s1      1.0 40 36  8 0.5      0.6 90 0.0  6.0 0.1 240 "$OUT/slice_conv_dt01.dat"
+run conv_s1_l4_box52          s1      1.0 52 44  8 0.5      0.6 90 0.0  6.0 0.2 120 "$OUT/slice_conv_box52.dat"
+run conv_s1_l4_a033           s1      1.0 54 48 12 0.333333 0.6 90 0.0  6.0 0.2 180 "$OUT/slice_conv_a033.dat"
+run conv_s1_l4_a025           s1      1.0 64 56 16 0.25     0.6 90 0.0  6.0 0.2 240 "$OUT/slice_conv_a025.dat"
+
+# D. Borderline b5 & orbifold spacing checks at a=0.333
+run conv_s1_l6_b025_a033      s1      1.0 48 44 18 0.333333 0.6 90 0.25 6.0 0.2 180 "$OUT/slice_conv_l6_b025_a033.dat"
+run conv_s1_l6_b0167_a033     s1      1.0 48 44 18 0.333333 0.6 90 0.167 6.0 0.2 180 "$OUT/slice_conv_l6_b0167_a033.dat"
+run conv_orb_same_l4_a033     orb_same 1.0 48 44 12 0.333333 0.6 90 0.0 6.0 0.2 180 "$OUT/slice_conv_orb_same_a033.dat"
+run conv_orb_opp_l4_a033      orb_opp  1.0 48 44 12 0.333333 0.6 90 0.0 6.0 0.2 180 "$OUT/slice_conv_orb_opp_a033.dat"
+
+echo "TIER2 PART2 COMPLETE"
