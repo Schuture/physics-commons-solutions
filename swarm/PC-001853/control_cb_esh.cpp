@@ -1,18 +1,18 @@
 // Standalone control & verification runner for PC-001853 (CB cutoff fix + Eshelby passive-recoil control)
-// Reads a trajectory produced by sim_2d_swap.cpp (with is_every > 0) and computes:
-//  1. Artifact-free bond-breaking correlation C_B^i using consistent scaled cutoffs
+// Reads sim_2d_swap.cpp trajectories. The stress controls require IS frames.
+//  1. Bond-breaking correlation C_B^i using consistent scaled cutoffs
 //     (r_init / sig_ij < 1.45, r_keep / sig_ij < 1.70) so C_B(t->0) == 1.000000 identically!
 //  2. Persistent-source Eshelby control on IS rearrangements:
 //     Splits rearranging source particles i in slice m into:
-//       - PERSISTENT (|dr_is(m, m+2, i)| > is_a, did NOT jump back in m+1)
-//       - REVERSING  (|dr_is(m, m+2, i)| <= is_a, jumped back in m+1)
+//       - PERSISTENT (|dr_is(m, m+2, i)| > is_a, still above threshold at m+2)
+//       - REVERSING  (|dr_is(m, m+2, i)| <= is_a, within threshold at m+2)
 //     and measures BOTH:
 //       - b_tens(r): <((dtau_j(m+1) . dtau_i(m)) / (|dtau_j||dtau_i|)) * cos(4*(th - phi_i))>
-//         for strictly causal rearranging births j (h_j(m)==0, h_j(m+1)==1)
+//         for next-slice activity onsets at j (h_j(m)==0, h_j(m+1)==1)
 //       - q_tens(r): same quantity for QUIESCENT particles j (h_j(m)==0, h_j(m+1)==0)
-//         — exact passive elastic-recoil baseline!
+//         — comparison for possible passive elastic recoil.
 //       - b_cos4(r): positional quadrupolar anisotropy <cos(4*(th - phi_i))>
-//     Also prints exact within-slice mean-centered KICK correlation (eliminates between-seed confounding!).
+//     Also prints the within-slice mean-centered KICK statistic.
 // Compile: g++ -O3 -march=native -std=c++17 -Wall -Wextra control_cb_esh.cpp -o control_cb_esh
 
 #include <algorithm>
@@ -126,7 +126,7 @@ int main(int argc, char** argv) {
     if (!load_traj(path, tr)) { std::cerr << "Load failed: " << path << "\n"; return 1; }
     int N = tr.N;
 
-    // 1. Artifact-free scaled CB (r_init/sig_ij < 1.45, r_keep/sig_ij < 1.70)
+    // 1. Scaled CB (r_init/sig_ij < 1.45, r_keep/sig_ij < 1.70)
     // Check frame 0 -> 1 first to verify CB(dt_frame) ~ 1.0000 at low T!
     std::vector<int> off, nbr;
     for (int w : {2, 5, 10, 20}) {
@@ -299,7 +299,7 @@ int main(int argc, char** argv) {
         }
 
         // 3. Within-slice mean-centered CLEAN stress-kick test (R_cut=3.0)
-        // Eliminates between-seed AND between-slice activity heterogeneity!
+        // Use the mean over eligible sites in each active slice as reference.
         double sum_diff_hop = 0, sum_diff_qui = 0, n_hop = 0, n_qui = 0;
         double sum_es_hop = 0, sum_es_qui = 0; // active-slice-only |dtau_i| - mean_slice |dtau|
         for (int m = 0; m < M - 1; ++m) {

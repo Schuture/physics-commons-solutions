@@ -3,7 +3,9 @@
 
 Handles the updated analyze_excitations.cpp format:
   RATES    : 23 fields (incl. d_unf_any)
-  PAIR     : 12 fields (active->active and strictly causal active->birth)
+  CBFIX    : scaled-bond controls converted to the same counts
+  R_m is a ratio of mark switch-offs, with no inference about state loss.
+  PAIR     : 12 fields (active->active and active->next onset)
   ESH      : 14 fields (C_sig, C_pos, C_ten, birth_cos4, birth_tens, birth_cnt)
   KICK_SUM : 23 fields (raw, strictly quiescent clean, far-field Eshelby, isotropic 1/r^2)
   KICK_BIN : 15 fields (binned P(hop) for raw, clean, and far-field Eshelby)
@@ -33,6 +35,15 @@ def load_all(path):
                     vals.append(float("nan"))
                 rates[(p[1], p[2], float(p[3]), int(p[4]), float(p[6]))].append(
                     (int(p[5]), np.array(vals, dtype=float))
+                )
+            elif tag == "CBFIX" and len(p) == 17:
+                # Reorder the bond control's counts into the RATES convention.
+                ss, sh, n0u, bu, n0f, bf, n1u, du, n1f, df = map(float, p[7:])
+                vals = [ss, sh, n0u+n0f, n1u+n1f, n0u, bu, n0f, bf,
+                        n1u, du, n1f, df, n0u, bu, 0, 0]
+                meta = f"cthr={float(p[5]):.2f}_R=2.50_K=1"
+                rates[(tag, meta, float(p[1]), int(p[2]), float(p[4]))].append(
+                    (int(p[3]), np.array(vals, dtype=float))
                 )
             elif tag == "PAIR" and len(p) >= 12:
                 pairs[(float(p[1]), int(p[2]), float(p[4]), float(p[5]), int(p[6]), float(p[7]))].append(
@@ -133,12 +144,13 @@ def main():
 
     rows_out.sort(key=lambda x: (x[1], x[2], x[3], -x[0]))
     if rows_out:
+        print("R_- describes mark switch-offs only. Individual rows below are unfiltered.")
         print(f"=== {args.label} (filter='{args.meta_substr}') ===")
-        print(f"{'T':>6} {'N':>5} {'dtw':>5} {'ns':>2} {'meta':28s} {'c':>7} {'b_unf':>6} {'b_fac':>6} {'kp_unf':>9} {'kp_fac':>9} {'R_+ (se)':>14} {'fp_unf':>6} {'p0':>6} {'d_unf':>6} {'d_fac':>6} {'R_- (se)':>12}")
+        print(f"{'T':>6} {'N':>5} {'dtw':>5} {'ns':>2} {'meta':28s} {'c':>7} {'b_unf':>6} {'b_fac':>6} {'kp_unf':>9} {'kp_fac':>9} {'R_+ (se)':>14} {'fp_unf':>6} {'p0':>6} {'d_unf':>6} {'d_fac':>6} {'p_off':>6} {'R_- (se)':>12}")
         for T, N, dt_w, meta, ns, m, rp_se, rm_se, ku_se, kf_se, fp_se in rows_out:
             print(f"{T:6.3f} {N:5d} {dt_w:5.1f} {ns:2d} {meta:28s} {m['c']:7.4f} {m['b_unf']:6.0f} {m['b_fac']:6.0f} "
                   f"{m['kp_unf']:9.2e} {m['kp_fac']:9.2e} {m['R_p']:7.2f}({rp_se:5.2f}) {m['fp_unf']:6.3f} {m['p0_unf']:6.3f} "
-                  f"{m['d_unf']:6.0f} {m['d_fac']:6.0f} {m['R_m']:5.2f}({rm_se:4.2f})")
+                  f"{m['d_unf']:6.0f} {m['d_fac']:6.0f} {m['km_all']*dt_w:6.3f} {m['R_m']:5.2f}({rm_se:4.2f})")
 
     if args.show_pair and pairs:
         print(f"\n=== PAIR G_birth(r) = obs/exp - 1 (lag={args.pair_lag}) ===")

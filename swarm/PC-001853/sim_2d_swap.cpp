@@ -660,10 +660,7 @@ struct System {
         out_acc_rate = tot_att ? static_cast<double>(tot_acc) / tot_att : 0.0;
     }
 
-    // Compute bond-breaking correlation C_B(t, 0) against neighbor lists at t=0
-    // Following Scalliet22: neighbors defined by r_ij < 1.45 * (or scaled by sig_ij; Scalliet uses r_ij < 1.7 or 1.45)
-    // We use r_ij < 1.45 * sig_ij_0 (and cutoff for retained bonds 1.7 * sig_ij_0 to suppress vibrational flickers,
-    // actually let's check both Scalliet22 definition: initial r < 1.45, retained r < 1.7).
+    // C_B(t,0) uses scaled cutoffs for both the reference and retained bonds.
     static double compute_cb(const System& sys,
                              const std::vector<int>& ref_off,
                              const std::vector<int>& ref_nbr,
@@ -690,7 +687,8 @@ struct System {
         return sum / sys.N;
     }
 
-    void build_bond_neighbors(std::vector<int>& off, std::vector<int>& nbr, double r_init = 1.45) {
+    void build_reference_neighbors(std::vector<int>& off, std::vector<int>& nbr,
+                                   double r_init, bool scaled) {
         build_cell_list();
         off.assign(N + 1, 0);
         nbr.clear();
@@ -712,7 +710,7 @@ struct System {
                         double rx = pbc(xi - x[j]);
                         double ry = pbc(yi - y[j]);
                         double sij = sig_ij(sig[i], sig[j]);
-                        double ri = r_init * sij;
+                        double ri = scaled ? r_init * sij : r_init;
                         if (rx * rx + ry * ry < ri * ri) {
                             nbr.push_back(j);
                         }
@@ -848,10 +846,15 @@ int main(int argc, char** argv) {
     double pe_start = sys.pe / N;
     double T_start = sys.temperature();
 
-    // Initial bond neighbors for C_B(t)
-    std::vector<int> b_off, b_nbr;
+    // The scattering and MSD cages use a fixed radius, as in the archived
+    // F_s^CR fit and in the primary displacement analysis. Keep this list
+    // separate from the diameter-scaled initial bonds for C_B(t).
+    std::vector<int> b_off, b_nbr, cr_off, cr_nbr;
     std::vector<double> x_ref(N), y_ref(N);
-    sys.build_bond_neighbors(b_off, b_nbr, 1.45);
+    if (do_cb_log) {
+        sys.build_reference_neighbors(b_off, b_nbr, 1.45, true);
+        sys.build_reference_neighbors(cr_off, cr_nbr, 1.45, false);
+    }
     for (int i = 0; i < N; ++i) { x_ref[i] = sys.xu[i]; y_ref[i] = sys.yu[i]; }
 
     // Prepare binary trajectory output
@@ -950,11 +953,11 @@ int main(int argc, char** argv) {
                 fs_raw += 0.5 * (std::cos(q_wave * dx[i]) + std::cos(q_wave * dy[i]));
             }
             for (int i = 0; i < N; ++i) {
-                int s = b_off[i], e = b_off[i + 1];
+                int s = cr_off[i], e = cr_off[i + 1];
                 double mx = 0.0, my = 0.0;
                 int ni = e - s;
                 if (ni > 0) {
-                    for (int k = s; k < e; ++k) { int j = b_nbr[k]; mx += dx[j]; my += dy[j]; }
+                    for (int k = s; k < e; ++k) { int j = cr_nbr[k]; mx += dx[j]; my += dy[j]; }
                     mx /= ni; my /= ni;
                 }
                 double cdx = dx[i] - mx, cdy = dy[i] - my;

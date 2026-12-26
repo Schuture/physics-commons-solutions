@@ -1,194 +1,225 @@
-# PC-001853: Suppression of Unfacilitated Mobility Changes on Approaching the Glass Transition
+# PC-001853 · Relative suppression of unfacilitated activity onset rates on cooling a 2D glass former
 
-## Verdict: `partial`
+**Partial result.** For the primary persistent-displacement indicator, the onset rate at sites **without** recent nearby activity falls from about 66% of the rate at sites **with** such activity at $T=0.300$ to about 2.3% at $T=0.095$. Both rates decrease. This answers the question about local violations in a conditional, finite-temperature sense. Most onsets at the colder endpoint still have no detected active neighbour. The experiment leaves the dynamics of a continuing excitation and the trend down to the operational glass temperature open.
 
-We measure both **creation** ($0 \to 1$) and **loss** ($1 \to 0$) rates of local mobility excitations—conditioned on the strict absence versus presence of prior nearby activity—across 11 equilibrium temperatures spanning $T \in [0.085, 0.300]$ ($T/T_{\rm MCT} \in [0.71, 2.49]$, with $T_{\rm MCT} = 0.1205 \pm 0.0019$ measured directly from our own $F_s^{\rm CR}$ data; $T/T_g \gtrsim 1.21$ relative to $T_g \approx 0.070$ in Scalliet et al., PRX 2022) in a 2D swap-equilibrated polydisperse soft-sphere liquid.
+## 1. Main findings
 
-**Why `partial` rather than `result`:** Full structural relaxation reaches $\tau_{F_s^{\rm CR}} \approx 4 \times 10^3$ at $T = 0.135$ ($F_s^{\rm CR}(6000) = 0.477$ at $T = 0.125$). For $T \in [0.085, 0.115]$ ($0.71$–$0.95\,T_{\rm MCT}$), swap-MC fully equilibrates the starting configurations, but single-core MD ($\le 2\times 10^3$ LJ time units per seed) samples only early/partial relaxation rather than reaching operational $T_g = 0.070$ (where $\tau_\alpha/\tau_o \sim 10^{12}$). At $T = 0.085$, only 2 of 8 seeds produced facilitated births at $(a=0.20, \Delta t_w=10)$, giving large jackknife uncertainty ($\mathcal{R}_+ = 89.0 \pm 133.4$). Thus we definitively resolve the regime from $T > T_o$ across $T_{\rm MCT}$ down to $T = 0.095$ ($0.79\,T_{\rm MCT}$, $1.36\,T_g$), with suggestive data at $T = 0.085$, while the asymptotic limit $T \to T_g$ remains open.
+1. **Activity onsets.** In the $N=1000$ swap-prepared liquid, the ratio $\mathcal R_+=k_+^{\rm fac}/k_+^{\rm unf}$ rises from $1.51\pm0.10$ at $T=0.300$ to $43.69\pm7.24$ at $0.095$. The primary indicator requires a cage-relative displacement above $0.20$ over a slice of duration 10, with smoothing and a persistence check. We look for another active particle within 2.5 mean diameters in the preceding slice. The pooled point estimates increase on cooling through the measured mode-coupling crossover. Adjacent temperatures need not be statistically distinguishable. The estimate $89.02\pm133.41$ at $0.085$ is too uncertain to extend the conclusion.
 
----
+2. **What a switch-off means.** Each slice has a new displacement origin. A particle can move once, remain at its new position and give $h_i(m-1)=1,\ h_i(m)=0$. Persistence of the displacement relative to the old origin is compatible with that switch. The bond indicator similarly resets its neighbour list, and a cell mark expires after its prescribed holding window. Thus $1\to0$ records failure to renew a mark. It does not establish re-caging or the loss of an underlying excitation. Whether such loss is suppressed remains open. Section 4 reports the switch-off probabilities as a diagnostic of the definitions.
 
-## 1. Main Quantitative Findings
+3. **Local conditioning.** The absence of a local mark leaves open the possibility of an earlier or more distant source, subthreshold motion, or a common local propensity for motion. The primary persistence check also uses some frames in the next nominal slice. The rate ratio describes an association. Checks using adjacent inherent-structure and bond-breaking intervals without forward lookahead give a similar direction of change (§3). Stress measurements constrain the interpretation (§5).
 
-1. **Strong, robust suppression of unfacilitated *creation* rates relative to facilitated ones ($\mathcal{R}_+ \equiv k_+^{\rm fac}/k_+^{\rm unf}$ grows $\sim 29\times$ from $T=0.300$ to $0.095$):**
-   For our primary Keys-style cage-relative persistent-displacement excitations ($a=0.20\,\bar\sigma$, $\Delta t_w=10$, $b=1$, $w_p=2$, $R_{\rm cut}=2.5$, $K_{\rm cut}=1$, $N=1000$):
-   - $\mathcal{R}_+$ rises monotonically from $1.51 \pm 0.10$ ($T=0.300$) and $1.75 \pm 0.05$ ($T=0.200$) through $6.43 \pm 0.80$ ($T=0.125$) to $8.41 \pm 0.85$ ($0.115$), $15.62 \pm 3.93$ ($0.105$), and **$43.69 \pm 7.24$ ($0.095$)**—reproduced individually across 7 of 8 independent seeds at $T=0.095$ (per-seed $\mathcal{R}_+ \in [20.8, 67.4]$; one seed had $b_{\rm fac}=0$). At $T=0.085$, $\mathcal{R}_+ = 89.0 \pm 133.4$ ($b_{\rm unf}=283, b_{\rm fac}=47$, dominated by two active seeds).
-   - Over $T \in [0.085, 0.150]$, Arrhenius fits for CR ($a=0.20, \Delta t_w=10$) give an effective barrier for unfacilitated creation **$3.22\times$ steeper** than for facilitated creation: $E_+^{\rm unf} = 0.991$ vs $E_+^{\rm fac} = 0.308$ ($\Delta E = 0.683$, though note $k_+^{\rm fac}$ flattens below $T_{\rm MCT}$ giving fit $\mathrm{RMSE}_{\ln} = 0.212$). Across windows and observables, $E_+^{\rm unf}/E_+^{\rm fac}$ spans $2.12\text{–}3.22\times$: $2.83\times$ on $[0.095, 0.150]$, $2.58\times$ on $[0.085, 0.200]$ ($0.976$ vs $0.378$), $2.12\times$ for IS ($[0.085, 0.150]$), $2.90\times$ for scaled $C_B$ ($[0.105, 0.150]$), and $2.84\times$ for CELL ($[0.085, 0.150]$). Facilitated rate $k_+^{\rm fac}$ nearly plateaus below $T_{\rm MCT}$ ($2.23\times 10^{-3} \to 1.59\times 10^{-3}$ across $T=0.115 \to 0.085$), while $k_+^{\rm unf}$ drops $15\times$ ($2.65\times 10^{-4} \to 1.79\times 10^{-5}$).
-   - The surge in $\mathcal{R}_+$ holds across **all** tested mobility definitions: cage-relative displacements ($a=0.15$–$0.50$, $\Delta t_w=2$–$100$, including density-matched $c \approx 0.012$–$0.020$), FIRE inherent-structure rearrangements ($a_{\rm IS}=0.25, \Delta t_{\rm IS}=20$: $1.29 \to 29.0$ at $T=0.095$), artifact-free scaled bond-breaking ($C_B < 0.70$, $\Delta t_w=20$: $1.15 \to 17.98$ at $T=0.105$), and coarse-grained cell ("anti-kink") excitations ($\ell=2.0, K_h=2, K_c=1, \Delta t_w=10$: $1.44 \to 40.4$ at $T=0.095$).
+## 2. System and scope
 
-2. **Stark creation–loss asymmetry: excitation *loss* stays $O(1)$ without diverging ($\mathcal{R}_- \equiv k_-^{\rm fac}/k_-^{\rm unf} \approx 0.66\text{–}1.38$ across all observables; $0.88\text{–}1.07$ in the core subset):**
-   Unlike symmetric Fredrickson–Andersen / East kinetically constrained models (where both creation and annihilation require active neighbors, driving $\mathcal{R}_- \to \infty$ as $T \to 0$), $\mathcal{R}_-$ remains $O(1)$ everywhere without a diverging trend upon cooling: $0.95\text{–}1.00$ across $T \in [0.200, 0.095]$ for CR ($a=0.20, \Delta t_w=10$; $0.80 \pm 0.22$ at $T=0.300$, $0.89 \pm 0.02$ at $0.085$), $0.96\text{–}1.02$ for CR ($a=0.30, \Delta t_w=4$), and $0.97\text{–}1.07$ for scaled $C_B < 0.70$ ($\Delta t_w=20$). Across all definitions and temperatures in `data/main_rates.csv` ($d_{\rm unf}, d_{\rm fac} \ge 10$), the full range is $\sim 0.66\text{–}1.38$ (lowest: CR $a=0.15$ at $T=0.300$ and CELL $\ell=2, K_h=2$ at $T=0.250$; highest: IS $a_{\rm IS}=0.25, \Delta t_{\rm IS}=20$ reaching $1.376 \pm 0.024$ at $T=0.115$ and $1.12\text{–}1.15$ at $0.105, 0.125, 0.135$, and CR $a=0.30$ reaching $1.245$ at $T=0.085$). Thus local kinetic constraints strongly suppress *unfacilitated births* of mobility, while isolated *deaths* remain $O(1)$ relative to facilitated deaths (a particle leaving the mobile state re-cages at a broadly neighbor-insensitive rate).
+### Relation to the platform record
 
-3. **Resolution of the dilution paradox (why raw unfacilitated *fraction* $f_+^{\rm unf} \to 1$ while $k_+^{\rm unf}/k_+^{\rm fac} \to 0$):**
-   At any fixed microscopic $(R_{\rm cut}, t_{\rm cut})$, the excitation concentration $c(T)$ drops faster than $\mathcal{R}_+(T)$ grows, so the fraction of inactive site-slices lacking an active neighbor $p_0(T) \to 1$ ($0.030 \to 0.998$ across $T=0.300 \to 0.085$ at $a=0.20, \Delta t_w=10$). Consequently, the raw fraction of unfacilitated births $f_+^{\rm unf} = b_{\rm unf}/(b_{\rm unf}+b_{\rm fac})$ **increases** toward $1$ ($0.020 \to 0.794$ at $T=0.095$), even though $f_+^{\rm unf}$ stays consistently suppressed below the uncorrelated Poisson baseline $p_0$ ($f_+^{\rm unf}/p_0 \approx 0.67$–$0.82$). Testing suppression via $f_+^{\rm unf}$ alone at fixed $(R_{\rm cut}, t_{\rm cut})$ confuses sparsity of defects with absence of facilitation.
+[Keys et al., Phys. Rev. X **1**, 021013 (2011), pp. 13–14](https://arxiv.org/pdf/1107.3628) distinguish enduring excitations from the intermittent changes that reveal them. That distinction applies to both ends of a run of activity marks. Here “creation” means the onset of a measured run and can include reactivation at a previously visited site. There is no test here of the conservation of excitation lines.
 
-4. **Long-range $r^{-2}$ elastic-stress facilitation and rigorous confounder controls:**
-   - **Excess subsequent-birth pair correlation $G_{\rm birth}(r, \text{lag}=1)$** ($\Delta t_w=20, a=0.30$) exhibits an approximate $r^{-2}$ tail extending to $r \approx 11$–$13$ at $T=0.150, N=4000$ ($L=63.2$), where finite-box depletion visible at $N=400$ ($-0.09$ at $r=8.5$) and $N=1000$ ($-0.09$ at $r=14.8$) disappears ($0.00$ at $r=15.5$–$21.3$). At $T=0.115$ ($N=4000$), positive excess persists out to $r=11.3$ ($+0.24$), and $\mathcal{R}_+(R_{\rm cut})$ stays well above $1$ even at $R_{\rm cut}=15.0$ ($\mathcal{R}_+=2.9$ at $T=0.095$, $3.8$ at $T=0.085$, $N=1000$).
-   - **Measured Eshelby quadrupole:** In FIRE-quenched inherent structures (IS), the projected shear-stress change correlation $C_\sigma(r) = \langle \Delta\tau_j \cdot \hat{\tau}_i \cos 4(\theta_{ij}-\phi_i)\rangle / \langle \cos^2 4(\theta_{ij}-\phi_i)\rangle$ obeys $r^2 C_\sigma(r) \approx 0.8$–$1.1$ flat across $r \in [3.0, 14.0]$ for $T \le 0.200$ (Fig. 3c).
-   - **Persistent-vs-reversing recoil control (new control):** A naive tensorial alignment of subsequent births $j$ with prior rearranging sources $i$ could be contaminated by passive elastic rebound when $i$ jumps back in slice $m+1$. Splitting sources into *persistent* ($|\Delta r_i^{\rm IS}(m \to m+2)| > 0.25$) versus *reversing* ($|\Delta r_i^{\rm IS}(m \to m+2)| \le 0.25$) shows that reversing sources generate large passive recoil on *quiescent* spectators ($-0.170$ at $r=1.7$ to $-0.043$ at $r=13.5$, $T=0.115$), whereas persistent sources give small, zero-compatible quiescent recoil (at $r=1.68$: $-0.033 \pm 0.045$ at $T=0.115$, $-0.044 \pm 0.069$ at $T=0.105$; within $\pm 0.010$ for $r \ge 2.1$ at $T=0.115, 0.125$). Meanwhile, genuinely *new* causal births $j$ after persistent sources remain systematically negative at short/intermediate range ($-0.030$ to $-0.047$ at $r=1.7$–$4.3$, $T=0.125$; $-0.073 \pm 0.056$, $-0.043 \pm 0.014$, $-0.053 \pm 0.041$, $-0.048 \pm 0.047$ at $r=1.68, 2.12, 2.68, 3.37$, $T=0.115$; Fig. 3d, noting larger jackknife SEs at $T=0.115$ omitted from that curve).
-   - **Direct stress-kick test on "unfacilitated" sites ($r > R_{\rm cut}=3.0$):** Raw prior stress change $|\Delta\tau_i^{\rm IS}(m)|$ yields a growing hop/quiescent ratio ($1.00 \to 2.16 \to 4.02$ across $T=0.200 \to 0.105$), *but* enforcing a strictly quiescent local neighborhood (`CLEAN`: $|\Delta r_i^{\rm IS}|<0.05$ and $\max_{r_{ij}<3}|\Delta r_j^{\rm IS}|<0.05$) eliminates most of this excess above $T_{\rm MCT}$ ($0.90$–$0.98$ across $T=0.115$–$0.150$), exposing sub-threshold local rearrangements ($0.05 \le \Delta r < 0.25$) as a major confounder in naive stress-change tests! After additionally mean-centering within active slices (removing between-seed heterogeneity, `KICKWS`), the excess prior stress kick crosses from slightly negative above $T_{\rm MCT}$ ($-0.0048 \pm 0.0015$ at $T=0.150$, $-0.0057 \pm 0.0022$ at $T=0.135$) to **modestly positive just below $T_{\rm MCT}$** ($+0.0067 \pm 0.0029$, $\sim 2.3\sigma$, at $T=0.115$; theoretical far-field Eshelby kick $+0.0042 \pm 0.0040$; Fig. 4b). Binned (uncentered) far-field theoretical Eshelby kick $|\Delta\tau^{\rm Esh,far}|$ rises across bins at $T=0.150$ ($2.4\times$) and $T=0.125$ ($2.9\times$ from $[0, 0.005)$ to $[0.40,\infty)$, or $5.2\times$ from $[0.01, 0.02)$ to $[0.40,\infty)$; **caveat:** the top bin rests on $5/260$ hops [$\sim 45\%$ Poisson SE] and `KICK_BIN` is *not* within-slice centered—explaining why $[0, 0.005)=0.66\% > [0.01, 0.02)=0.37\%$ at $T=0.125$ and why uncentered $\mathrm{ESH}_{\rm far}$ rises $2.4\times$ at $T=0.150$ while `CLEAN` falls $2.60\% \to 1.47\%$ and `KICKWS` gives $-0.0020 \pm 0.0016$; Fig. 4c). Static local pre-stress $|\tau_0|$ rises monotonically ($1.08 \to 1.44$; Fig. 4a).
+[Chacko et al., Phys. Rev. Lett. **127**, 048002 (2021)](https://arxiv.org/abs/2103.01852) found a long-range elastic contribution to facilitation in a 2D liquid on cooling. [Scalliet, Guiselin and Berthier, Phys. Rev. X **12**, 041028 (2022), §§III.2 and VI](https://arxiv.org/html/2207.00491v3) found sparse early relaxation followed by growth and accumulation of motion. The comparison here adds the **rate per previously inactive site-time** in each local environment. It separates the frequency of onsets from the changing abundance of those environments.
 
----
+### Model and preparation
 
-## 2. Prior Literature and What Is Settled vs. New
+The 2D polydisperse soft-sphere model has unit mass, number density, mean diameter, energy scale and Boltzmann constant. The periodic square has side $L=\sqrt{N}$. Diameters are stratified draws from a density proportional to $\sigma^{-3}$ on $[0.73,1.62]$, rescaled to sample mean 1. For
+$x=r_{ij}/\sigma_{ij}$, with $\sigma_{ij}=(\sigma_i+\sigma_j)(1-0.2|\sigma_i-\sigma_j|)/2$, the pair potential is
 
-All references below were opened directly in this session:
-- **Berthier & Biroli, *Rev. Mod. Phys.* 83, 587 (2011) [arXiv:1011.2578]** (abstract opened): frames the theoretical landscape contrasting thermodynamic and kinetic-constraint/facilitation theories of the glass transition.
-- **Keys, Hedges, Garrahan, Glotzer & Chandler, *Phys. Rev. X* 1, 021013 (2011) [arXiv:1107.3628]** (HTML opened): defines persistent-displacement excitations $h_i(t, t_a, a)$ in 3D binary LJ mixtures (above/near $T_{\rm MCT}$) and attributes apparent loss of facilitation in Candelier et al. to tracking "kinks" (state changes) rather than connected excitation lines. Does not measure $k_+^{\rm unf}, k_-^{\rm unf}$ below $T_{\rm MCT}$ or incorporate $r^{-d}$ elastoplasticity.
-- **Chacko, Landes, Biroli, Dauchot, Liu & Reichman, *Phys. Rev. Lett.* 2021 [arXiv:2103.01852v2]** (HTML opened): simulates the 2D swap-equilibrated polydisperse soft-sphere model ($N=10^4$, $T_0 \approx 0.236$, $T_{\rm MCT} \approx 0.116$, $T=0.100$–$0.140$) using inherent-structure rearrangements ($\Delta r^2 > 5a^2$), demonstrating emergent quadrupolar long-ranged facilitation near/below $T_{\rm MCT}$. Does not report creation vs. loss rates $(k_+^{\rm unf}, k_-^{\rm unf})$ or sweep persistent-displacement thresholds and $(R_{\rm cut}, t_{\rm cut})$.
-- **Scalliet, Guiselin & Berthier, *Phys. Rev. X* 12, 041028 (2022) [arXiv:2207.00491v3]** (HTML opened): defines the exact 2D/3D polydisperse soft-sphere model studied here ($T_o=0.2, T_{\rm mct}=0.12, T_g=0.07$ in 2D) and reaches $T_g$ via large multi-CPU MD, finding space-time "tubes" of repeated localized rearrangements (Sec. VI.2), increasing consecutive-slice accumulation $c(\Delta t)$ (Sec. VI.3), and sparse early-relaxing seeds. Does not separately measure unfacilitated excitation creation vs. loss rates as functions of $(a, \Delta t_w, R_{\rm cut}, t_{\rm cut})$ or condition spatially unfacilitated sites on far-field elastic stress kicks.
-- **Berthier & Reichman, *Nat. Rev. Phys.* 5, 102 (2023) [arXiv:2208.02206]** (abstract opened): survey of modern computational glass-transition studies including swap MC.
-- **Tahaei, Biroli, Ozawa, Popović & Wyart, *Phys. Rev. X* 13, 031034 (2023) [arXiv:2305.00219v2]** (HTML fetched): scaling theory of avalanches and dynamical heterogeneity in elastoplastic models rather than atomistic unfacilitated creation/loss rates.
-- **Herrero & Berthier, *Phys. Rev. Lett.* 132, 258201 (2024) [arXiv:2310.16935v2]** (HTML opened): quantifies dynamic facilitation via subdiffusive interface spreading next to a swap-MC mobile wall in 2D/3D polydisperse soft spheres, without bulk equilibrium $(k_+^{\rm unf}, k_-^{\rm unf})$.
-- **Chacko, arXiv:2412.02923v1 (2024)** (HTML opened): demonstrates causal mobility propagation via microstrings using the isoconfigurational ensemble, without $(k_+^{\rm unf}, k_-^{\rm unf})$ temperature scaling across $(a, \Delta t_w, R_{\rm cut}, t_{\rm cut})$.
+$$
+v(x)=x^{-12}-28x_c^{-12}+48x^2 x_c^{-14}-21x^4 x_c^{-16}
+\quad (x<x_c=1.25),
+$$
 
-**Our new contribution:** Direct, non-overlapping-slice measurement (zero-overlap for `IS`/`CBFIX`; see §3 for the CR/CELL lookahead caveat) of *both* creation and loss rates $(k_+^{\rm unf}, k_+^{\rm fac}, k_-^{\rm unf}, k_-^{\rm fac})$ across $T/T_{\rm MCT} \in [0.71, 2.49]$ under four distinct Mermin–Wagner-invariant observables (CR, IS, scaled $C_B$, coarse-grained cells), quantifying the stark creation–loss asymmetry ($\mathcal{R}_+ \gg 1$ surging with $E_+^{\rm unf}/E_+^{\rm fac} \approx 2.1\text{–}3.2$ vs. $\mathcal{R}_- \sim 0.66\text{–}1.38$), resolving the $f_+^{\rm unf}$ dilution paradox, exposing the sub-threshold local-motion confounder in prior-stress-kick tests, and isolating genuine persistent-source Eshelby relaxation from reversing-source passive recoil.
+and zero outside the cutoff.
 
----
+Each preparation cycle consists of 100 Langevin steps and $12N$ swap attempts. The number of cycles increases from 30 to 350 over the sweep. After drawing velocities, running 1,000 Langevin warm-up steps and removing centre-of-mass velocity, the simulation uses velocity Verlet at fixed energy without swaps. The main timestep is 0.01, with frames every 2 time units. [protocol.csv](protocol.csv) gives the production lengths and seed counts. The main sweep has 61 runs. In [the preparation audit](data/equilibration_audit.csv), temperature-wise mean swap acceptance ranges from 0.132 to 0.205. The largest temperature-wise mean absolute difference in potential energy per particle between production halves is 0.001053, and the largest recorded absolute energy drift per particle is $1.687\times10^{-4}$. These checks support stationarity over the observed intervals. Equilibration of the slowest modes is an assumption of the swap preparation.
 
-## 3. Model, Methods, and Equilibration Verification
+### Temperature reach
 
-### Model (matching Scalliet et al., PRX 2022)
-We simulate $N$ equal-mass ($m=1$) soft repulsive spheres in 2D ($\rho = N/L^2 = 1$, periodic square box of side $L=\sqrt{N}$):
-$$v(r_{ij}) = \epsilon\left(\frac{\sigma_{ij}}{r_{ij}}\right)^{12} + c_0 + c_2\left(\frac{r_{ij}}{\sigma_{ij}}\right)^2 + c_4\left(\frac{r_{ij}}{\sigma_{ij}}\right)^4, \qquad \frac{r_{ij}}{\sigma_{ij}} < x_c = 1.25,$$
-with $c_0 = -28/x_c^{12}$, $c_2 = 48/x_c^{14}$, $c_4 = -21/x_c^{16}$, $\epsilon = 1$, $k_B = 1$, non-additive mixing $\sigma_{ij} = \tfrac{1}{2}(\sigma_i+\sigma_j)(1-\eta|\sigma_i-\sigma_j|)$ ($\eta=0.2$), and diameters drawn by stratified inverse-CDF from $P(\sigma) \propto \sigma^{-3}$ on $[0.73, 1.62]$. Every realization is rescaled strictly so $\bar\sigma = 1.00000$ (matching Scalliet et al.'s convention of using the average diameter as unit length, while eliminating $O(\delta/\sqrt{N})$ packing-fraction variance across seeds and $N$; unrescaled $P(\sigma) \propto \sigma^{-3}$ on $[0.73, 1.62]$ has mean $1.0065$ and $\sigma_{\rm std}=0.2304$, rescaled to $\bar\sigma=1.0000, \sigma_{\rm std}=0.2289$).
+The [archived relaxation runs](data/relaxation_times.csv) use the first downward crossing of $e^{-1}$ by the seed-averaged cage-relative self-intermediate scattering function at $q=6.9$, interpolated linearly in time. This uses a fixed initial cage radius of 1.45 and averages the cosines for the two coordinate directions. The crossing is at about 3,974 at $T=0.135$. At $0.125$ the function is still 0.477 at time 6,000. An unweighted fit of $\log\tau=\log A-\gamma\log(T-T_{\rm MCT})$ to the five archived crossings from $0.135$ to $0.250$ gives $T_{\rm MCT}=0.1205\pm0.0019$ and $\gamma=2.64\pm0.14$. The errors here are from the fit covariance, conditional on the fit form and interval. These values set a scale for the data.
 
-### Simulation & Equilibration
-Hybrid swap-MC + BAOAB Langevin MD (`eq_md=100`, `swap_mult=12`, `eq_cycles` from 30 at $T=0.300$ to 350 at $T=0.085$) prepares independent equilibrium states. After 1000 warm-up Langevin steps and zeroing center-of-mass velocity (removing ballistic COM drift), pure Velocity-Verlet NVE MD runs with $dt = 0.01$ (`dt_frame = 2.0`), saving optional FIRE-quenched inherent structures (`f_tol = 1e-6`, `max_steps = 1200`) and per-particle virial stresses every $\Delta t_{\rm IS} = 20$. Across all 61 Block 1 trajectories (`data/equilibration_audit.csv`): `swap_acc` $= 0.132$–$0.205$, $|pe_1 - pe_2| \le 1.05\times 10^{-3}$ ($\le 1.7\times 10^{-4}$ for $T \le 0.115$), and $\max |\Delta E/N| \le 1.69\times 10^{-4}$ ($3.1\times 10^{-5}$ at $T=0.085$). At $T=0.085$, an explicit equilibration check with `eq_cycles` $= 100, 300, 600$ (up to $9\times 10^6$ swap moves) yields statistically flat energies and cage-relative displacements (`mean_pe` $= 0.2531, 0.2549, 0.2508$ at `mean_T` $= 0.0834, 0.0860, 0.0833$; $\mathrm{MSD}_{\rm CR}(2000) = 0.0087, 0.0093, 0.0082$; note the `CB` values in `eqchk_0085` came from the pre-fix binary, where $C_B(0.01) = 0.9888, 0.9905, 0.9916$ and $C_B(2000) = 0.9858, 0.9883, 0.9904$, giving consistent ratios $C_B(2000)/C_B(0.01) = 0.9970, 0.9978, 0.9988$).
+The reference $T_g\simeq0.070$ is the 2D estimate of Scalliet et al. from extrapolating $\tau_\alpha/\tau_o$ to $10^{12}$. We did not measure $T_g$. Our main endpoint $0.095$ is about $0.79\,T_{\rm MCT}$ or $1.36\,T_g$. Below the crossover the production runs cover only early relaxation, at most 2,000 time units per seed. A further increase, saturation or reversal of the rate ratio nearer $T_g$ remains possible.
 
-### Relaxation Times and $T_{\rm MCT}$ (`data/relaxation_times.csv`)
-From cage-relative self-intermediate scattering functions $F_s^{\rm CR}(q=6.9, t)$ (4 seeds at $T \ge 0.150$, 3 seeds at $0.135, 0.125$; **note:** $\tau_{C_B=0.7}$, $\tau_{C_B=0.5}$, $C_B(t_{\max})$, and the orange squares in Fig. 3a come from the pre-fix `CB` binary with $C_B(0.01)=0.9826\text{–}0.9890$ in `tau_T*`, whereas $\tau_{F_s^{\rm CR}}$ and $T_{\rm MCT}$ are completely independent of `r_keep`):
+## 3. Measuring onsets
 
-| $T$ | $t_{\max}$ | $\tau_{F_s^{\rm CR}}$ | $\tau_{C_B=0.7}$ | $\tau_{C_B=0.5}$ | $F_s^{\rm CR}(t_{\max})$ |
-|---:|---:|---:|---:|---:|---:|
-| 0.300 | 200 | 5.8 | 33.0 | 84.0 | 0.000 |
-| 0.250 | 300 | 12.3 | 61.6 | 162.7 | 0.014 |
-| 0.200 | 500 | 41.5 | 162.0 | 389.4 | 0.007 |
-| 0.170 | 800 | 165.9 | 504.0 | — | 0.062 |
-| 0.150 | 2000 | 581.5 | 1595.9 | — | 0.123 |
-| 0.135 | 4000 | 3974.2 | — | — | 0.366 |
-| 0.125 | 6000 | — | — | — | 0.477 |
+### Activity and locality
 
-A power-law MCT fit $\tau_{F_s^{\rm CR}}(T) = A (T - T_{\rm MCT})^{-\gamma}$ on $T \le 0.25$ yields **$T_{\rm MCT} = 0.1205 \pm 0.0019$**, $\gamma = 2.64 \pm 0.14$ ($\mathrm{RMSE}_{\ln \tau} = 0.046$), matching Scalliet et al. ($T_{\rm mct} = 0.12$). VFT ($\mathrm{RMSE}_{\ln \tau} = 0.073$, $T_0 = 0.0733$) and parabolic ($\mathrm{RMSE}_{\ln \tau} = 0.103$) fits fit less well over this high/intermediate-$T$ window and are not extrapolated to $T_g$.
+For particle $i$, let $h_i(m)$ denote the binary activity mark for nominal slice $m$. At the transition $m-1\to m$, call the environment **facilitated** if any $j\ne i$ within $R_{\rm cut}$ at the start of slice $m-1$ was marked in any of slices $m-K_{\rm cut},\ldots,m-1$. Otherwise call it **unfacilitated**. The labels describe detected neighbours only. The particle reference settings are $R_{\rm cut}=2.5$ and $K_{\rm cut}=1$. The cell rule below uses its own neighbourhood.
 
-### Slice-Based Excitation Definitions & Causality Caveat
-To suppress 2D Mermin–Wagner phonon divergence and avoid sliding-window stride-1 overlap, we divide each trajectory into non-overlapping slices $m$ of width $\Delta t_w = w\,\Delta t_{\rm frame}$:
-1. **Primary (CR):** Cage-relative displacement $\Delta \mathbf{r}_i^{\rm CR}(t_s, t_e) = \Delta \bar{\mathbf{r}}_i - \langle \Delta \bar{\mathbf{r}}_j \rangle_{j \in \mathcal{N}_i(t_s)}$ using vibrational smoothing half-window $b$ frames and forward persistence $w_p$ frames: $h_i(m) = \prod_{s=0}^{w_p} \Theta(|\Delta \mathbf{r}_i^{\rm CR}(t_s, t_e + s\Delta t_{\rm frame})| - a)$. Primary settings: $b=1, w_p=2$ (sweeping $b \in \{0,1,2\}, w_p \in \{0,2\}$). **Lookahead overlap caveat:** because $b=1$ and $w_p=2$ ($\Delta t_{\rm frame}=2.0$), $h_j(m-1)$ uses position information up to $(b+w_p)\Delta t_{\rm frame}=6.0$ LJ units into slice $m$ ($60\%$ of slice $m$ for $\Delta t_w=10$, $150\%$ for $\Delta t_w=4$), conditioning on $j$ not reversing early in slice $m$. Strictly zero-overlap observables—`IS` ($\Delta t_{\rm IS}=20$, $1.29 \to 29.04$) and `CBFIX` ($\Delta t_w=20$, $1.15 \to 17.98$)—as well as the reduced-overlap sensitivity $b=1, w_p=0$ (which retains only a 1-frame = $2.0$ LJ smoothing overlap; matched seeds 1–2: at $a=0.20, \Delta t_w=10$, $\mathcal{R}_+$ rises from $1.75$ [$T=0.200$] to $2.97$ [$0.150$], $6.60$ [$0.115$], $14.37$ [$0.095$]; at $a=0.30, \Delta t_w=10$, from $1.73 \to 49.91$ at $T=0.095$) all independently confirm the surge.
-2. **Bond-breaking (`CBFIX`):** Using **consistent scaled cutoffs** $r_{ij}(t_s)/\sigma_{ij} < 1.45$ and $r_{ij}(t_e)/\sigma_{ij} < 1.70$ (fixing an initial unscaled-$1.45$ vs scaled-$1.70\sigma_{ij}$ mismatch that gave $C_B(0.01)=0.9820\text{–}0.9931$ in Block 1/2 `cb_T*` and `tau_T*` logs; with consistent scaling, $C_B(0.01\text{–}0.05) = 1.000000$ identically).
-3. **Inherent-structure (`IS`):** Cage-relative displacement between FIRE-quenched snapshots ($\Delta t_{\rm IS}=20$, $a_{\rm IS}=0.25$), plus local deviatoric virial stress tensor $\tau_{i,1} = \tfrac{1}{2}(\sigma_{xx}-\sigma_{yy})$, $\tau_{i,2} = \sigma_{xy}$.
-4. **Coarse-grained cells (`CELL`):** Grid cells of side $\ell = 2.0$ marked excited if any particle inside is active during $[m - K_h + 1, m]$ ($K_h=2$), testing Keys et al.'s kink-vs-excitation objection directly.
+- **Cage-relative displacement (CR).** Smooth unwrapped positions over $2b+1$ frames. Subtract from the displacement of $i$ the mean displacement of other particles within 1.45 at the smoothed slice start $t_s$. Keep these cage neighbours fixed for all checks on this slice. With $t_e=t_s+\Delta t_w$ and frame interval $\delta=2$, set
+  $$
+  h_i(m)=\mathbf 1\!\left\{\min_{s=0,\ldots,w_p}
+       \left\|\Delta\mathbf r_i^{\rm CR}(t_s,t_e+s\delta)\right\|>a\right\}.
+  $$
+  The primary settings are $a=0.20$, $\Delta t_w=10$, $b=1$, $w_p=2$. The nominal slices abut. The smoothing and persistence tests for the prior mark reach $(b+w_p)\delta=6$ time units into the current slice. This is 60% of a width-10 slice and exceeds a width-4 slice. The primary measurement is therefore retrospective.
+- **Inherent structures (IS).** Use cage-relative displacements above 0.25 between FIRE-minimized snapshots 20 units apart. The cage radius is 1.45. FIRE targets an RMS force below $10^{-6}$ or stops at 1,200 iterations.
+- **Scaled bond breaking (CBFIX).** For each particle, count neighbours initially within $1.45\sigma_{ij}$ and measure the fraction $C_B^i$ retained within $1.70\sigma_{ij}$ at the end. Mark $C_B^i<0.70$ over 20 time units in the comparison below. The code stores the fraction in single precision before the comparison, so exactly 7 of 10 retained bonds gives $0.699999988\ldots$ and is included. A site with no initial bonds gets $C_B^i=1$. IS and CBFIX share a boundary snapshot between adjacent slices, with no future frames used to label the previous interval.
+- **Cells (CELL).** Assign CR marks with $a=0.30$ to cells at the smoothed slice start. A cell is active if it contains a mark in the current or preceding slice ($K_h=2$). The nominal side 2 gives a $16\times16$ grid at $N=1000$. Use the eight adjacent cells with periodic boundaries and one prior cell slice. This rolling union inherits CR lookahead and is a coarse-graining check only.
 
-For every slice transition $m-1 \to m$, particle $i$ is classified as *facilitated* ($A_i^{\rm nbr}=1$) if **any other** particle $j \neq i$ within $r_{ij}(t_{m-1}) < R_{\rm cut}$ was active in $[m - K_{\rm cut}, m - 1]$ (strictly causal, non-overlapping). Site-conditioned rates are:
-$$k_+^{\rm unf} = \frac{b_{\rm unf}}{n_{0,\rm unf}\Delta t_w}, \quad k_+^{\rm fac} = \frac{b_{\rm fac}}{n_{0,\rm fac}\Delta t_w}, \quad k_-^{\rm unf} = \frac{d_{\rm unf}}{n_{1,\rm unf}\Delta t_w}, \quad k_-^{\rm fac} = \frac{d_{\rm fac}}{n_{1,\rm fac}\Delta t_w},$$
-with $\mathcal{R}_+ = k_+^{\rm fac}/k_+^{\rm unf}$, $\mathcal{R}_- = k_-^{\rm fac}/k_-^{\rm unf}$, $f_+^{\rm unf} = b_{\rm unf}/(b_{\rm unf}+b_{\rm fac})$, and background fraction $p_0 = n_{0,\rm unf}/(n_{0,\rm unf}+n_{0,\rm fac})$. All standard errors are **leave-one-seed-out jackknife** over independent equilibrium trajectories.
+### Estimator and dilution
 
----
+For environment $x$ (unfacilitated or facilitated), count previously inactive site-slices $n_{0,x}$ and their $0\to1$ onsets $b_x$. Pool counts across seeds before division. The discrete probability per slice divided by the slice width gives the rate
 
-## 4. Key Data Tables
+$$
+k_+^x=\frac{b_x}{n_{0,x}\Delta t_w},
+\qquad \mathcal R_+=\frac{k_+^{\rm fac}}{k_+^{\rm unf}} .
+$$
 
-### Table 1: Creation vs. Loss Rates Across Temperature (`CR`, $a=0.20, \Delta t_w=10, R_{\rm cut}=2.5, K_{\rm cut}=1, N=1000$)
-Source: `data/main_rates.csv`.
+Errors for ratios and rates use a leave-one-seed-out jackknife. For $M$ seeds and estimates $\theta_{(-s)}$ omitting each seed in turn, the variance estimate is $(M-1)\sum_s(\theta_{(-s)}-\bar\theta_{(-)})^2/M$. This resamples whole trajectories. A large number of correlated site-slices need not give a precise estimate.
 
-| $T$ | $T/T_{\rm MCT}$ | seeds | $c$ | $b_{\rm unf}$ | $b_{\rm fac}$ | $k_+^{\rm unf}$ | $k_+^{\rm fac}$ | $\mathcal{R}_+$ (SE) | $f_+^{\rm unf}$ | $p_0$ | $\mathcal{R}_-$ (SE) |
-|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| 0.300 | 2.49 | 3 | 0.5386 | 532 | 26138 | $3.41\times 10^{-2}$ | $5.13\times 10^{-2}$ | 1.51 (0.10) | 0.020 | 0.030 | 0.80 (0.22) |
-| 0.250 | 2.07 | 3 | 0.3859 | 2680 | 34989 | $2.40\times 10^{-2}$ | $3.66\times 10^{-2}$ | 1.53 (0.07) | 0.071 | 0.105 | 0.88 (0.02) |
-| 0.200 | 1.66 | 4 | 0.1931 | 10413 | 32473 | $1.15\times 10^{-2}$ | $2.01\times 10^{-2}$ | 1.75 (0.05) | 0.243 | 0.359 | 0.97 (0.01) |
-| 0.170 | 1.41 | 4 | 0.0853 | 10935 | 15284 | $4.87\times 10^{-3}$ | $1.14\times 10^{-2}$ | 2.34 (0.11) | 0.417 | 0.626 | 0.97 (0.01) |
-| 0.150 | 1.24 | 5 | 0.0396 | 10506 | 8560 | $2.33\times 10^{-3}$ | $7.45\times 10^{-3}$ | 3.21 (0.22) | 0.551 | 0.797 | 1.00 (0.02) |
-| 0.135 | 1.12 | 5 | 0.0247 | 9697 | 6519 | $1.47\times 10^{-3}$ | $5.98\times 10^{-3}$ | 4.08 (0.61) | 0.598 | 0.859 | 0.96 (0.01) |
-| 0.125 | 1.04 | 6 | 0.0114 | 6901 | 3384 | $7.03\times 10^{-4}$ | $4.52\times 10^{-3}$ | 6.43 (0.80) | 0.671 | 0.929 | 0.95 (0.01) |
-| 0.115 | 0.95 | 7 | 0.0038 | 3548 | 916 | $2.65\times 10^{-4}$ | $2.23\times 10^{-3}$ | 8.41 (0.85) | 0.795 | 0.970 | 0.97 (0.02) |
-| 0.105 | 0.87 | 8 | 0.0020 | 2199 | 564 | $1.41\times 10^{-4}$ | $2.21\times 10^{-3}$ | 15.62 (3.93) | 0.796 | 0.984 | 0.96 (0.03) |
-| 0.095 | 0.79 | 8 | 0.0007 | 773 | 201 | $4.91\times 10^{-5}$ | $2.15\times 10^{-3}$ | 43.69 (7.24) | 0.794 | 0.994 | 1.00 (0.03) |
-| 0.085 | 0.71 | 8 | 0.0002 | 283 | 47 | $1.79\times 10^{-5}$ | $1.59\times 10^{-3}$ | 89.02 (133.4) | 0.858 | 0.998 | 0.89 (0.02) |
+Let $p_0=n_{0,\rm unf}/(n_{0,\rm unf}+n_{0,\rm fac})$. The fraction of all observed onsets without a recent active neighbour satisfies the counting identity
 
-*(Note: at $T=0.085$, only 2 of 8 seeds had $b_{\rm fac} \ge 1$ [per-seed $\mathcal{R}_+ = 16.7, 309.5$]; 6 seeds had $b_{\rm fac}=0$. At $T=0.095$, 7 of 8 seeds had $b_{\rm fac} \ge 6$ [per-seed $\mathcal{R}_+ = 20.8, 21.4, 27.5, 32.8, 38.5, 44.7, 67.4$].)*
+$$
+f_+^{\rm unf}=\frac{b_{\rm unf}}{b_{\rm unf}+b_{\rm fac}}
+=\frac{p_0}{p_0+(1-p_0)\mathcal R_+}.
+$$
 
-### Table 2: Robustness Across Mobility Definitions ($\mathcal{R}_+$ / $\mathcal{R}_-$ at $R_{\rm cut}=2.5, K_{\rm cut}=1$)
-Source: `data/main_rates.csv`.
+For equal conditional rates the reference fraction is the empirical $p_0$ without a Poisson assumption. From $T=0.300$ to $0.095$, $p_0$ rises from 0.02975 to 0.99408 and $f_+^{\rm unf}$ from 0.01995 to 0.79363. At the colder endpoint, 773 of 974 onsets are locally unaccompanied even though the corresponding rate per inactive site-time is much smaller. A claim that the raw fraction of local violations decreases would have the wrong sign over this interval.
 
-| $T$ | CR $a=0.30, \Delta t_w=4$ | IS $a_{\rm IS}=0.25, \Delta t_{\rm IS}=20$ | Scaled $C_B<0.70, \Delta t_w=20$ | CELL $\ell=2, K_h=2, \Delta t_w=10$ |
+### Table 1. Primary onset rates
+
+The source is [main_rates.csv](data/main_rates.csv). Parentheses give one jackknife standard error (SE). Rates are per previously inactive particle per time unit.
+
+| $T$ | Seeds | $b_{\rm unf}$ | $b_{\rm fac}$ | $k_+^{\rm unf}$ | $k_+^{\rm fac}$ | $\mathcal R_+$ (SE) | $f_+^{\rm unf}$ | $p_0$ |
+|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| 0.300 | 3 | 532 | 26138 | 3.41e−2 | 5.13e−2 | 1.51 (0.10) | 0.020 | 0.030 |
+| 0.250 | 3 | 2680 | 34989 | 2.40e−2 | 3.66e−2 | 1.53 (0.07) | 0.071 | 0.105 |
+| 0.200 | 4 | 10413 | 32473 | 1.15e−2 | 2.01e−2 | 1.75 (0.05) | 0.243 | 0.359 |
+| 0.170 | 4 | 10935 | 15284 | 4.87e−3 | 1.14e−2 | 2.34 (0.11) | 0.417 | 0.626 |
+| 0.150 | 5 | 10506 | 8560 | 2.33e−3 | 7.45e−3 | 3.21 (0.22) | 0.551 | 0.797 |
+| 0.135 | 5 | 9697 | 6519 | 1.47e−3 | 5.98e−3 | 4.08 (0.61) | 0.598 | 0.859 |
+| 0.125 | 6 | 6901 | 3384 | 7.03e−4 | 4.52e−3 | 6.43 (0.80) | 0.671 | 0.929 |
+| 0.115 | 7 | 3548 | 916 | 2.65e−4 | 2.23e−3 | 8.41 (0.85) | 0.795 | 0.970 |
+| 0.105 | 8 | 2199 | 564 | 1.41e−4 | 2.21e−3 | 15.62 (3.93) | 0.796 | 0.984 |
+| 0.095 | 8 | 773 | 201 | 4.91e−5 | 2.15e−3 | 43.69 (7.24) | 0.794 | 0.994 |
+| 0.085 | 8 | 283 | 47 | 1.79e−5 | 1.59e−3 | 89.02 (133.41) | 0.858 | 0.998 |
+
+At $0.095$, seven of eight seeds contribute facilitated onsets. At $0.085$, only two do. The pooled estimates include seeds with zero observed onsets in either class.
+
+The [log-rate fits](fit_scales.py) illustrate sensitivity to the temperature interval. For unweighted straight lines $\log k_+^x=A_x-E_x/T$ over $0.095\le T\le0.150$, the ratio $E_{\rm unf}/E_{\rm fac}$ is 2.83. Including the intermittent $0.085$ point raises it to 3.22 ($E_{\rm unf}\simeq0.991$, $E_{\rm fac}\simeq0.308$). These are descriptive slopes. The main comparison uses the measured rates and makes no Arrhenius extrapolation.
+
+### Table 2. Onset ratios with other activity definitions
+
+| $T$ | CR, $a=0.30$, width 4 | IS, width 20 | CBFIX, width 20 | CELL, width 10 |
 |---:|---:|---:|---:|---:|
-| 0.250 | 1.80 (0.07) / 0.97 | 1.25 (0.08) / 0.94 | 1.15 (0.04) / 0.99 | 1.42 (0.09) / 0.66 |
-| 0.200 | 2.60 (0.12) / 0.99 | 1.49 (0.04) / 0.98 | 1.47 (0.08) / 0.97 | 1.67 (0.04) / 0.85 |
-| 0.150 | 6.75 (0.88) / 0.98 | 3.35 (0.08) / 1.05 | 2.77 (0.50) / 0.99 | 3.07 (0.14) / 0.89 |
-| 0.125 | 17.53 (4.13) / 1.00 | 6.71 (0.97) / 1.12 | 6.55 (15.1) / 1.02 | 5.66 (1.10) / 0.93 |
-| 0.115 | 23.68 (8.06) / 1.02 | 9.42 (1.84) / 1.38 | 10.24 (4.27) / 1.01 | 9.88 (2.21) / 0.99 |
-| 0.105 | 32.21 (22.9) / 0.96 | 24.96 (38.4) / 1.15 | 17.98 (1.88) / 1.07 | 13.28 (5.03) / 0.99 |
-| 0.095 | 92.37 (130) / 0.98 | 29.04 (5.93) / 0.98 | — ($b_{\rm fac}=0$) | 40.40 (16.9) / 0.86 |
+| 0.250 | 1.80 (0.07) | 1.25 (0.08) | 1.15 (0.04) | 1.42 (0.09) |
+| 0.200 | 2.60 (0.12) | 1.49 (0.04) | 1.47 (0.08) | 1.67 (0.04) |
+| 0.150 | 6.75 (0.88) | 3.35 (0.08) | 2.77 (0.50) | 3.07 (0.14) |
+| 0.125 | 17.53 (4.13) | 6.71 (0.97) | 6.55 (15.12) | 5.66 (1.10) |
+| 0.115 | 23.68 (8.06) | 9.42 (1.84) | 10.24 (4.27) | 9.88 (2.21) |
+| 0.105 | 32.21 (22.94) | 24.96 (38.36) | 17.98 (1.88) | 13.28 (5.03) |
+| 0.095 | 92.37 (129.98) | 29.04 (5.93) | — | 40.40 (16.88) |
 
-*Also verified:* **Density-matched** slices ($a=0.30, c \approx 0.012$–$0.020$) still increase monotonically: $\mathcal{R}_+ = 2.60$ ($T=0.200, \Delta t_w=4, c=0.0195$) $\to 3.67$ ($T=0.150, \Delta t_w=10, c=0.0153$) $\to 5.9$ ($T=0.125, \Delta t_w=40, c=0.012$). **Smoothing/persistence** ($a=0.30, \Delta t_w=10$, seeds 1–2): at $T=0.095$, $\mathcal{R}_+ = 49.9$ ($b=1, w_p=0$), $67.8$ ($b=1, w_p=2$), $26.0$ ($b=0, w_p=2$), $36.6$ ($b=2, w_p=2$). **Spatial/temporal cutoffs** (`data/rk_sweeps.csv`, $a=0.20, \Delta t_w=10, T=0.095$): $\mathcal{R}_+$ drops smoothly from $73.3$ ($R=1.5$) to $43.7$ ($2.5$), $15.1$ ($5.0$), $7.0$ ($8.0$), $4.0$ ($12.0$), $2.9$ ($15.0$); increasing $K_{\rm cut} = 1, 2, 4$ leaves $\mathcal{R}_+$ stable ($43.7, 44.5, 37.7$) while reducing $f_+^{\rm unf}$ ($0.794 \to 0.668 \to 0.566$).
+Changes in the threshold and window affect the magnitude and the precision. For instance the CBFIX value at $0.105$ has just five facilitated onsets. At $0.095$ it has zero facilitated and three unfacilitated onsets, so the observed zero ratio is omitted here. The switch-off count filter in §4 applies only to the separate switch-off diagnostic. For CR at $a=0.30$, choosing widths 4, 10 and 40 at $T=0.200,0.150,0.125$ gives roughly comparable activity fractions $c=0.0195,0.0153,0.0119$ and ratios $2.60,3.67,5.95$. Changing the time resolution also changes the meaning of “recent.”
 
-### Table 3: Finite-Size ($N=400$–$4000$) and Timestep ($dt=0.01$ vs $0.005$) Convergence
-Source: `data/convergence_fss_dt.csv` ($R_{\rm cut}=2.5, K_{\rm cut}=1, \Delta t_w=10$).
+At $T=0.150$ the primary ratio ranges from 2.93 to 3.21 over $N=400,1000,2000,4000$. At $0.115$ it ranges from 5.29 to 10.01, with just one seed at $N=4000$. In a separate three-seed timestep check at $0.150$ the primary ratio is $3.10\pm0.04$ at $dt=0.010$ and $2.92\pm0.24$ at $0.005$. These [size and timestep checks](data/convergence_fss_dt.csv) do not settle the large-system limit at the cold endpoint.
 
-| Study | $T$ | $N$ | $dt$ | $a$ | seeds | $c$ | $\mathcal{R}_+$ (SE) | $f_+^{\rm unf}$ | $\mathcal{R}_-$ (SE) |
-|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| FSS | 0.150 | 400 | 0.010 | 0.20 | 6 | 0.0399 | 3.01 (0.27) | 0.551 | 1.01 (0.02) |
-| FSS | 0.150 | 1000 | 0.010 | 0.20 | 5 | 0.0396 | 3.21 (0.22) | 0.551 | 1.00 (0.02) |
-| FSS | 0.150 | 2000 | 0.010 | 0.20 | 3 | 0.0461 | 2.93 (0.10) | 0.526 | 0.96 (0.02) |
-| FSS | 0.150 | 4000 | 0.010 | 0.20 | 2 | 0.0467 | 2.98 (0.00) | 0.520 | 0.97 (0.04) |
-| FSS | 0.150 | 400 | 0.010 | 0.30 | 6 | 0.0150 | 3.25 (0.30) | 0.732 | 1.00 (0.02) |
-| FSS | 0.150 | 1000 | 0.010 | 0.30 | 5 | 0.0153 | 3.67 (0.26) | 0.712 | 1.02 (0.01) |
-| FSS | 0.150 | 2000 | 0.010 | 0.30 | 3 | 0.0175 | 3.43 (0.31) | 0.692 | 1.01 (0.00) |
-| FSS | 0.150 | 4000 | 0.010 | 0.30 | 2 | 0.0180 | 3.29 (0.09) | 0.698 | 1.01 (0.01) |
-| FSS | 0.115 | 400 | 0.010 | 0.20 | 6 | 0.0032 | 8.07 (2.43) | 0.832 | 0.98 (0.03) |
-| FSS | 0.115 | 1000 | 0.010 | 0.20 | 7 | 0.0038 | 8.41 (0.85) | 0.795 | 0.97 (0.02) |
-| FSS | 0.115 | 2000 | 0.010 | 0.20 | 2 | 0.0052 | 10.01 (2.66) | 0.721 | 0.92 (0.03) |
-| FSS | 0.115 | 4000 | 0.010 | 0.20 | 1 | 0.0071 | 5.29 (—) | 0.790 | 0.99 (—) |
-| FSS | 0.115 | 400 | 0.010 | 0.30 | 6 | 0.0008 | 8.43 (6.17) | 0.940 | 1.07 (0.03) |
-| FSS | 0.115 | 1000 | 0.010 | 0.30 | 7 | 0.0011 | 17.39 (3.40) | 0.858 | 1.09 (0.05) |
-| FSS | 0.115 | 2000 | 0.010 | 0.30 | 2 | 0.0015 | 13.05 (3.95) | 0.858 | 1.05 (0.02) |
-| FSS | 0.115 | 4000 | 0.010 | 0.30 | 1 | 0.0022 | 8.28 (—) | 0.873 | 1.05 (—) |
-| DT | 0.150 | 1000 | 0.010 | 0.30 | 3 | 0.0128 | 3.27 (0.29) | 0.759 | 1.02 (0.02) |
-| DT | 0.150 | 1000 | 0.005 | 0.30 | 3 | 0.0151 | 3.41 (0.20) | 0.721 | 1.02 (0.03) |
+![Onset rates and ratios, switch-off probabilities and exposure fractions](figs/fig1_rates_and_asymmetry.png)
 
-*(Notes: `2.98 (0.00)` at $T=0.150, N=4000, a=0.20$ rounds SE $= 0.0026$ from 2 seeds; $c$ drifts upward slightly with $N$ from $0.0396$ to $0.0467$ at $T=0.150$ and $0.0038$ to $0.0071$ at $T=0.115$ [1 seed], reflecting seed/$T_{\rm avg}$ variance.)*
+*Figure 1.* Panels A, B and D show the range through $T=0.095$. Panel B shows definitions with at least five onsets in each class. The primary curve carries jackknife error bars. Table 2 gives uncertainties for the comparisons. Panel C reports a detector diagnostic and includes $0.085$ for CR. It uses the switch-off count cut in §4.
 
-### Table 4: Stress-Kick Controls on Spatially Unfacilitated Sites ($R_{\rm cut}=3.0, \Delta t_{\rm IS}=20, a_{\rm IS}=0.25$)
-Source: `data/kick_controls.csv`.
+## 4. Switch-off diagnostic
 
-| $T$ | Raw $|\Delta\tau|$ ratio (SE) | CLEAN $|\Delta\tau|$ ratio (SE) | Static $|\tau_0|$ ratio (SE) | $\mathrm{ESH}_{\rm far}$ ratio (SE) | Within-slice $\langle \Delta|\Delta\tau|\rangle_{\rm hop}$ (SE) |
-|---:|---:|---:|---:|---:|---:|
-| 0.200 | 1.002 (0.028) | 0.912 (0.021) | 1.151 (0.046) | 0.975 (0.034) | $-0.0261$ (0.0280) |
-| 0.150 | 1.223 (0.022) | 0.895 (0.025) | 1.081 (0.012) | 1.157 (0.018) | $-0.0048$ (0.0015) |
-| 0.135 | 1.453 (0.143) | 0.985 (0.060) | 1.091 (0.019) | 1.234 (0.107) | $-0.0057$ (0.0022) |
-| 0.125 | 1.455 (0.143) | 0.920 (0.132) | 1.155 (0.015) | 1.240 (0.190) | $-0.0001$ (0.0123) |
-| 0.115 | 2.161 (0.550) | 0.966 (0.221) | 1.133 (0.062) | 1.192 (0.390) | $+0.0067$ (0.0029) |
-| 0.105 | 4.025 (3.644) | 2.477 (2.208) | 1.235 (0.131) | 2.530 (1.130) | $+0.0017$ (0.0097) |
-| 0.095 | 9.361 (25.95) | 2.303 (0.787) | 1.374 (0.067) | 3.935 (2.397) | — (no active-slice clean hops) |
+### Per-slice probabilities
 
-*(Note: at $T=0.085$, all 156 CLEAN hops occurred in silent prior slices [$|\Delta\tau|<0.005$] of one seed [2002] hosting an isolated recurring soft spot, illustrating extreme intermittency at $0.71\,T_{\rm MCT}$.)*
+For a previously active site let $n_{1,x}$ count exposures to environment $x$ and $d_x$ count observed $1\to0$ switches. The descriptive switch-off probability is $p_x=d_x/n_{1,x}$, the corresponding rate is $k_-^x=p_x/\Delta t_w$, and the ratio in the data is $\mathcal R_-=p_{\rm fac}/p_{\rm unf}$. These quantities concern the slice mark. If $q_x$ is the probability that the mark repeats in the next slice, then
 
----
+$$
+\mathcal R_-=\frac{1-q_{\rm fac}}{1-q_{\rm unf}},
+\qquad
+\mathcal R_- - 1=\frac{q_{\rm unf}-q_{\rm fac}}{1-q_{\rm unf}} .
+$$
 
-## 5. Figures and Weakest Step / Caveats
+When repeats are rare in both classes this ratio is forced close to one. Even if no facilitated mark ever repeated, the ratio could be at most $1/p_{\rm unf}$ for fixed $p_{\rm unf}>0$. For example, at $T=0.095$ the primary mark turns off in $170/198$ unfacilitated exposures and $797/926$ facilitated exposures. The observed mark ratio is 1.0025 (SE 0.0273). The upper bound given the first class is only $198/170\simeq1.165$. A ratio near one cannot distinguish mechanisms for loss of a continuing state.
 
-- [fig1_rates_and_asymmetry.png](figs/fig1_rates_and_asymmetry.png): Arrhenius rates ($E_+^{\rm unf}=0.99$ vs $E_+^{\rm fac}=0.31$), $\mathcal{R}_+$ across all observables (symmetric jackknife SE clipped at 85% for log rendering; exact SE in `data/main_rates.csv`), $\mathcal{R}_- \approx 1$, and $f_+^{\rm unf}$ vs $p_0$.
-- [fig2_sweeps_and_convergence.png](figs/fig2_sweeps_and_convergence.png): $\Delta t_w$ / density-matched sweep, $R_{\rm cut}$ decay, $N=400$–$4000$ + $dt=0.005$ convergence, and $(b, w_p)$ sensitivity.
-- [fig3_relaxation_and_elasticity.png](figs/fig3_relaxation_and_elasticity.png): $\tau_{F_s^{\rm CR}}$ MCT fit, $G_{\rm birth}(r)$ vs $r^{-2}$ (showing finite-box depletion disappearing at $N=4000$), flat $r^2 C_\sigma(r)$, and persistent-vs-reversing source Eshelby recoil control.
-- [fig4_stress_kick_controls.png](figs/fig4_stress_kick_controls.png): Raw vs CLEAN vs static $|\tau_0|$ vs $\mathrm{ESH}_{\rm far}$, within-slice `KICKWS` crossover at $T_{\rm MCT}$, far-field Eshelby dose-response, and per-seed $\mathcal{R}_+$ distribution (noting 2 of 8 seeds have $b_{\rm fac}\ge 1$ at $T=0.085$).
+[A synthetic check](test_switch_off.py) passes three permanent steps through the same CR analyzer. One particle is isolated and two are within the activity radius of one another. All three step by 0.35 once and stay at their displaced positions. The marks switch off in 1/1 isolated and 2/2 neighbouring exposures. This illustrates the change of reference in the detector. The synthetic counts are separate from all liquid measurements and the event cut.
 
-**Weakest step / limitations:**
-1. **Temperature reach ($T \ge 0.085 \approx 0.71\,T_{\rm MCT} \approx 1.21\,T_g$):** Full relaxation ($\tau_\alpha$) is only reached for $T \ge 0.135$; below $T_{\rm MCT}$, single-core MD samples short equilibrium windows ($\le 2000$ LJ units/seed), so we cannot rule out a crossover or saturation of $\mathcal{R}_+$ between $T=0.085$ and $T_g=0.070$ (nor test rare *spontaneous* seeds over $\tau_\alpha$ timescales as in Scalliet et al. 2022).
-2. **Intermittency at $T=0.085$ and single-seed $N=4000$ at $T=0.115$:** At $T=0.085$, only 2 of 8 seeds show facilitated births, yielding huge jackknife SE ($\mathcal{R}_+=89 \pm 133$). At $T=0.115, N=4000$ only 1 seed was run ($\mathcal{R}_+=5.29$ vs $8.41 \pm 0.85$ at $N=1000$).
-3. **2D only:** Results are for the 2D soft-sphere model (rescaled to $\bar\sigma=1.0000$, matching Scalliet et al.'s unit convention); 3D (where elastic kernels decay as $r^{-3}$) may differ quantitatively.
-4. **Within-slice stress-kick amplitude and uncentered bins:** `KICKWS` gives a suggestive $+2.3\sigma$ excess at $T=0.115$ ($+0.0067 \pm 0.0029$) and negative excess above $T_{\rm MCT}$; confirming exact $r^{-2}$ causal triggering of truly distant unfacilitated births well below $T_{\rm MCT}$ requires larger multi-seed IS ensembles at $T \le 0.110$. The uncentered `KICK_BIN` top bin at $T=0.125$ rests on $5/260$ hops ($\sim 45\%$ Poisson SE).
-5. **Pre-fix `CB` in Block 1/2 logs vs `CBFIX`:** During analysis we discovered an unscaled-$1.45$ vs scaled-$1.70\sigma_{ij}$ cutoff mismatch in the initial `CB` implementation (giving $C_B(0.01)=0.9820\text{–}0.9931$ in `cb_T*`, `tau_T*`, and `eqchk_0085`). Both `sim_2d_swap.cpp` and `analyze_excitations.cpp` were fixed to consistent scaled cutoffs ($C_B(0.01\text{–}0.09)=1.000000$ verified), and `control_cb_esh.cpp` generated the artifact-free `CBFIX` data (26 fresh seeds, `data/main_rates.csv`). All `CR`, `IS`, `CELL`, and `F_s^CR`/`T_MCT` results are unaffected by `r_keep`; only `tau_CB07`, `tau_CB05`, `CB_end` (Fig. 3a orange squares), and `eqchk_0085` `CB` values reflect the pre-fix binary.
+### Table 3. Probability of switching off given activity in the preceding slice
 
----
+Columns show $p_{\rm unf}$, $p_{\rm fac}$ and the pooled value $p_{\rm off}=(d_{\rm unf}+d_{\rm fac})/(n_{1,\rm unf}+n_{1,\rm fac})$. The count pairs are the pooled numerator and denominator. The bond criterion is $C_B^i<0.70$ with width 20.
+
+| $T$ | CR unf | CR fac | CR pooled | CR counts | Bond unf | Bond fac | Bond pooled | Bond counts |
+|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| 0.150 | 0.817 | 0.816 | 0.816 | 19033/23326 | 0.968 | 0.955 | 0.958 | 853/890 |
+| 0.135 | 0.867 | 0.829 | 0.832 | 16239/19525 | 0.983 | 0.957 | 0.967 | 296/306 |
+| 0.125 | 0.885 | 0.839 | 0.843 | 10294/12210 | 0.965 | 0.982 | 0.974 | 221/227 |
+| 0.115 | 0.878 | 0.848 | 0.853 | 4453/5222 | 0.972 | 0.978 | 0.975 | 157/161 |
+| 0.105 | 0.882 | 0.850 | 0.854 | 2759/3229 | 0.932 | 1.000 | 0.969 | 93/96 |
+| 0.095 | 0.859 | 0.861 | 0.860 | 967/1124 | 1.000 | — | 1.000 | 3/3 |
+| 0.085 | 0.960 | 0.859 | 0.872 | 334/383 | — | — | — | — |
+
+At $T\le0.150$ the pooled probabilities span **0.816–0.872** for primary CR and **0.958–1.000** for bond breaking. The bond value $3/3$ at $0.095$ has no facilitated exposure and is shown to flag the sparse denominator. Among rows meeting the switch-off count cut below, the bond range is **0.958–0.975**. There was no CBFIX run at $0.085$.
+
+### Denominators and the event cut
+
+The published [rate table](data/main_rates.csv) reports $c=H/S$ for **current** active marks $H$ on $S$ site transitions. The needed exposure counts **previous** active marks. Writing $b=b_{\rm unf}+b_{\rm fac}$ and $d=d_{\rm unf}+d_{\rm fac}$, there are exactly $H-b$ repeats. Hence $n_1=H-b+d$. This identity accounts for the first and last slices without a stationarity approximation. For primary CR at $0.095$, $S=8\times1000\times198$, $H=1131$, $b=974$ and $d=967$, giving $n_1=1124$.
+
+[The audit](audit_rates.py) derives $S$ from the saved-frame schedule, smoothing, persistence and initial slices skipped in each estimator. It checks that exactly one integer $H$ reproduces the archived six-significant-digit $c$. It also checks that the remaining inactive exposure can reproduce the archived onset counts, rates and background fraction. Pooled probabilities need no $\mathcal R_-$ input. To display class probabilities the audit enumerates feasible integer splits of $n_1$ and retains a split when uniquely specified by the counts and the rounded ratio. If there are no repeats, $n_{1,x}=d_x$ directly. Unresolved splits and zero-denominator probabilities are left blank. Inverting the ratio for this purpose provides no independent estimate of it.
+
+For the descriptive range, select rows of **main_rates.csv only** with **both** $d_{\rm unf}\ge10$ **and** $d_{\rm fac}\ge10$, using pooled switch counts for each definition, width and temperature. This retains **129 of 154** rows (85 CR, 20 CELL, 17 CBFIX and 7 IS). The minimum and maximum recorded $\mathcal R_-$ are **0.7669 and 1.3756** (about **0.77–1.38**). The table shows both endpoints and the two excluded examples near 0.66. The cut uses the numerators.
+
+| Status | Definition | $T$ | Width | $d_{\rm unf}/n_{1,\rm unf}$ | $d_{\rm fac}/n_{1,\rm fac}$ | $\mathcal R_-$ |
+|:--|:--|---:|---:|---:|---:|---:|
+| Minimum retained | CELL, $a=0.30$, $K_h=2$ | 0.300 | 4 | 124/337 | 8923/31623 | 0.7669 |
+| Maximum retained | IS, $a_{\rm IS}=0.25$ | 0.115 | 20 | 27/49 | 974/1285 | 1.3756 |
+| Excluded | CR, $a=0.15$ | 0.300 | 10 | 3/6 | 24440/73840 | 0.6620 |
+| Excluded | CELL, $a=0.30$, $K_h=2$ | 0.250 | 10 | 8/28 | 5483/29101 | 0.6594 |
+
+For **all four rows**, [direct per-seed counts](data/seed_counts.csv) from reruns reproduce the numerators, denominators and ratios above without using the rounded ratios to infer exposures. [The full diagnostic table](data/slice_diagnostics.csv) includes the mask `keep` and reports the ratio in `R_minus_kept` only for retained rows. The two retained endpoints have individual seed jackknife SEs of 0.0425 and 0.0244, respectively. The count cut is a reporting convention, with no guarantee of independent events or precise estimates. The range is neither a confidence interval nor a test of a constraint on excitation loss.
+
+## 5. Locality and elastic stress
+
+At $T=0.095$, with one prior slice, the [cutoff sweep](data/rk_sweeps.csv) gives $\mathcal R_+=73.34,43.69,15.10,6.96,4.02,2.94$ for $R_{\rm cut}=1.5,2.5,5,8,12,15$. At fixed radius 2.5, increasing $K_{\rm cut}$ from 1 to 2 to 4 gives ratios $43.69,44.49,37.71$ and unaccompanied onset fractions $0.794,0.668,0.566$. Enlarging the neighbourhood changes which sites are compared. Even the largest radius here is close to half the box length. A radius sweep alone cannot isolate long-range triggering.
+
+We therefore also use the change in the local deviatoric virial stress vector $\boldsymbol\tau=((\sigma_{xx}-\sigma_{yy})/2,\sigma_{xy})$ between minimized structures. In the main IS analysis, consider sites with no activity above 0.25 at the site or within radius 3 in the preceding slice. Compare mean prior $\|\Delta\boldsymbol\tau\|$ between sites that move above threshold next and those that stay below it. The CLEAN subset requires all those prior local displacements to be below 0.05.
+
+### Table 4. Prior stress changes at locally inactive sites
+
+[Stress controls](data/kick_controls.csv) give hop-to-quiescent ratios in the middle columns. The last column gives a **difference** in stress units from a separate within-slice control. Errors are seed jackknife SEs.
+
+| $T$ | Raw ratio | CLEAN ratio | Centred hops | Centred mean excess |
+|---:|---:|---:|---:|---:|
+| 0.150 | 1.223 (0.022) | 0.895 (0.025) | 1384 | −0.00482 (0.00150) |
+| 0.135 | 1.453 (0.143) | 0.985 (0.060) | 1377 | −0.00572 (0.00217) |
+| 0.125 | 1.455 (0.143) | 0.920 (0.132) | 941 | −0.00013 (0.01230) |
+| 0.115 | 2.161 (0.550) | 0.966 (0.221) | 486 | +0.00667 (0.00291) |
+| 0.105 | 4.025 (3.644) | 2.477 (2.208) | 271 | +0.00173 (0.00969) |
+| 0.095 | 9.361 (25.952) | 2.303 (0.787) | 0 | — |
+
+At $0.115$ the raw ratio falls from 2.16 to 0.97 under the stricter local filter. Subthreshold motion is a substantial potential confounder. The separate `KICKWS` control subtracts the mean over CLEAN sites in each slice before averaging over next-slice hops. It uses independent control runs with a scaled cage radius $1.45\sigma_{ij}$, requires an active source somewhere and at least 20 CLEAN sites, and thus has different conditioning from the main IS analysis. At $0.115$, the corresponding centred excess using the magnitude of a model quadrupolar stress sum from sources at $r\ge3$ (weights proportional to $1/r^2$) is $0.00419\pm0.00395$. At $0.095$ there are no eligible hops for the centred estimate.
+
+A [recoil control](data/eshelby_recoil_control.csv) also distinguishes sources still above the displacement threshold after two IS intervals from those ending within threshold. For example, at $0.115$ and $r\simeq1.68$ the mean normalized stress-change alignment weighted by the source quadrupole for quiescent targets is $-0.033$ for persistent and $-0.170$ for returning sources. Elastic recoil can enter the statistic even when the target has no detected onset. The source split itself uses the later snapshot. These associations are compatible with a nonlocal contribution, but leave the fraction of genuinely spontaneous events undetermined.
+
+### Additional plots
+
+- [Figure 2](figs/fig2_sweeps_and_convergence.png) shows window, radius, size and smoothing checks. The smoothing variants in panel D use two seeds, while the standard curve pools the main runs. Differences there include seed variability.
+- [Figure 3](figs/fig3_relaxation_and_elasticity.png) shows the archived relaxation fit and spatial correlations. In panel A the orange legacy bond points are excluded from the fit. In panel B only positive excesses above 0.01 are displayed. The inverse-square line is a guide. The quadrupolar stress projection in panel C is a same-interval measurement. Panel D uses the later snapshot to classify sources. The plots do not establish a causal power law.
+- [Figure 4](figs/fig4_stress_kick_controls.png) shows the prior-stress checks and primary onset ratios by seed. Use Table 4 for untruncated errors. Panel C uses uncentred bins and is sensitive to pooling across slices. Panel D displays positive per-seed ratios with at least one facilitated onset, so it omits silent seeds. The red bars use all seeds.
 
 ## 6. Reproduction
 
-All code is self-contained C++17 (`-Wall -Wextra`, zero warnings) + Python 3 (NumPy/SciPy/Matplotlib), single CPU core:
+Run commands from the folder containing this file. The following checks use only the Python 3 standard library.
 
 ```bash
-# Fast ~3-min smoke check (compiles all 3 C++17 engines with -Wall -Wextra, runs 3 T)
-bash submission/PC-001853/run_all.sh --quick
-
-# Full ~75-min single-core reproduction (Block 1 + Block 2 + Block 3 controls + CSVs + figs)
-bash submission/PC-001853/run_all.sh
+python3 audit_rates.py          # recompute and check the saved diagnostics
+python3 audit_rates.py --write  # regenerate data/slice_diagnostics.csv
+python3 seed_check.py --verbose # check the subset of direct per-seed counts
+python3 verify_tables.py        # compare the displayed tables with the CSVs
 ```
 
-Files in `submission/PC-001853/`: `sim_2d_swap.cpp`, `analyze_excitations.cpp`, `control_cb_esh.cpp`, `summarize_results.py`, `export_data_and_figs.py`, `run_all.sh`, `data/*.csv`, `figs/fig{1..4}_*.png`.
+The [per-seed file](data/seed_counts.csv) contains direct C++ counts from 19 rerun trajectories covering 37 of 154 rows. The sample includes CR and CELL at $T=0.300,0.250,0.150$, IS at $0.300,0.250,0.115$ and the three bond controls at $0.150$. The check sums the records and recomputes the rates, both ratios and the jackknife errors independently of the class-split reconstruction. When only displacement, cell or bond counts are needed, the replay skips the optional FIRE minimizations on copies of the coordinates. The seed identifier is paired with temperature. The main and control series use offsets 2000 and 7000, respectively.
+
+The simulations use C++17. Analysis of the raw logs, curve fitting and plotting use NumPy, SciPy and Matplotlib.
+
+```bash
+python3 fit_scales.py           # refit the archived relaxation times and onset slopes
+python3 plot_rates.py           # regenerate Figure 1 from the two CSVs
+bash run_all.sh --fixture       # run the permanent-step check with the C++ analyzer
+bash run_all.sh --quick         # three-temperature smoke test
+bash run_all.sh --recount 0.300 # replay this temperature from seed_counts.csv
+bash run_all.sh --recount       # replay all groups saved in seed_counts.csv
+bash run_all.sh                 # full single-core simulation and export
+```
+
+The [simulator](sim_2d_swap.cpp), [slice analysis](analyze_excitations.cpp) and [bond and stress controls](control_cb_esh.cpp) emit counts and sums. [summarize_results.py](summarize_results.py) pools them and performs the jackknife. [export_data_and_figs.py](export_data_and_figs.py) exports tables and plots. Full reruns can differ numerically with compiler and floating-point settings. The default full-run output goes to `.tmp/PC-001853/results/` relative to the working directory. Set `TMPDIR_PC1853` to choose a different work directory. The distributed data remain separate.
+
+The archived relaxation table predates correction of inconsistent initial and retained bond cutoffs. Its legacy `tau_CB07`, `tau_CB05` and `CB_end` columns are excluded from the conclusions. The online scattering and mean-square displacement calculations now use a fixed-radius cage list separate from the diameter-scaled bond list. Replaying the four relaxation seeds at $T=0.300$ gives the archived scattering time 5.78053. The scattering fit is used only as a reference. The bond comparison in §§3–4 uses the separate, consistently scaled `CBFIX` counts.
+

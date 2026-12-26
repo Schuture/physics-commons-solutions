@@ -4,10 +4,12 @@
 //      (Keys et al. PRX 2011 adapted for 2D Mermin-Wagner invariance)
 //   2. Bond-breaking mobility m_i^B(m; dt_w, c_thr) (Scalliet et al. PRX 2022)
 //   3. Inherent-structure displacement & virial stress-drop excitations (Chacko et al. PRL 2021)
-//   4. Strictly causal, non-overlapping slice-based creation (0->1) and loss (1->0)
+//   4. Slice-mark onset (0->1) and switch-off (1->0) diagnostics. CR marks use
+//      smoothing and forward persistence, so adjacent marks can share frames.
+//      The 1->0 counts need not represent annihilation. We tabulate
 //      rates k_+^unf, k_+^fac, k_-^unf, k_-^fac, ratios R_+, R_-, unfacilitated
 //      fractions f_+^unf, f_-^unf vs exact background fraction p_0, across sweeps
-//      of (a, dt_w, R_cut, t_cut) and coarse-grained cells (anti-kink test).
+//      of (a, dt_w, R_cut, t_cut) and coarse-grained cells (finite holding window).
 //   5. Long-range facilitation pair correlation G_fac(r, dt) and Eshelby quadrupole
 //      stress correlation C_sig(r) + prior-stress-kick test on spatially unfacilitated sites.
 // Compile: g++ -O3 -march=native -std=c++17 analyze_excitations.cpp -o analyze_excitations
@@ -164,15 +166,15 @@ static void build_nbrs(const Traj& tr, const float* xu, const float* yu,
 struct TransCounts {
     double n0_unf = 0, b_unf = 0; // inactive-unf site-slices, births (0->1)
     double n0_fac = 0, b_fac = 0; // inactive-fac site-slices, births (0->1)
-    double n1_unf = 0, d_unf = 0; // active-unf site-slices, deaths (1->0)
-    double n1_fac = 0, d_fac = 0; // active-fac site-slices, deaths (1->0)
+    double n1_unf = 0, d_unf = 0; // active-unf site-slices, switch-offs (1->0)
+    double n1_fac = 0, d_fac = 0; // active-fac site-slices, switch-offs (1->0)
     double n0_unf_any = 0, b_unf_any = 0; // including self (j==i) in lookback (redundant for n0 at k=1, matters for k>=2!)
     double n1_unf_any = 0, d_unf_any = 0;
     double n0_tot = 0, n1_tot = 0;
     double sum_h = 0, sum_sites = 0;
 };
 
-// Evaluate strictly causal, non-overlapping slice transition rates on binary field h[m*N + i]
+// Evaluate transitions between adjacent binary slice marks h[m*N + i]
 // Positions pos_x[m*N + i], pos_y[m*N + i] at slice m.
 static TransCounts eval_rates(const Traj& tr, int M, const std::vector<uint8_t>& h,
                               const std::vector<float>& px, const std::vector<float>& py,
@@ -265,7 +267,7 @@ static TransCounts eval_rates(const Traj& tr, int M, const std::vector<uint8_t>&
     return tc;
 }
 
-// Compute coarse-grained cell ("anti-kink") excitation transition counts
+// Compute coarse-grained cell activity transition counts
 // Grid of side ngrid x ngrid (cell size L / ngrid ~ l_cell).
 // Cell is occupied E(m, c)=1 if ANY particle in cell c was active in [m - K_hold + 1, m].
 // Adjacent cells = 3x3 Moore neighborhood minus self (8 neighbors).
@@ -440,7 +442,7 @@ int main(int argc, char** argv) {
     int N = tr.N;
     for (int w : w_list) {
         if (w <= 0) continue;
-        // Number of non-overlapping slices of width w frames (leaving room for forward persistence w_pers)
+        // Number of nominal width-w slices (allow room for forward persistence)
         int M = (nf_eff - 1 - w_pers) / w;
         if (M < 6) continue;
         double dt_w = w * tr.dt_frame;
@@ -545,7 +547,7 @@ int main(int argc, char** argv) {
                         print_rates("CR", meta, tc, dt_w, tr.T, tr.seed, N);
                     }
                 }
-                // Coarse-grained cell (anti-kink) test at a == 0.30 or 0.40
+                // Coarse-grained cells with finite holding time at a == 0.30
                 if (do_cells && std::fabs(a - 0.30) < 0.01) {
                     for (double lc : {2.0, 3.0}) {
                         for (int Kh : {1, 2, 3}) {
@@ -657,8 +659,8 @@ int main(int argc, char** argv) {
     }
 
     // Inherent-structure (IS) analysis:
-    //  1. Verify CR excitations agree with IS rearrangements
-    //  2. Compute exact Eshelby quadrupolar stress-drop correlation C_sig(r)
+    //  1. Compute cage-relative displacements of minimized snapshots
+    //  2. Compute the quadrupolar projection C_sig(r) of the stress change
     //  3. Compute directional quadrupolar rearrangement correlation <cos(4*(theta - phi_i))>(r)
     //  4. Prior stress-kick test on spatially unfacilitated sites (r > is_Rcut)!
     if (do_is && tr.n_is >= 4) {
@@ -764,7 +766,7 @@ int main(int argc, char** argv) {
                     sig_den[b] += c4 * c4;
                 }
                 // Quadrupolar angular correlation of subsequent rearrangements j in slice m+1
-                // (both all active j and strictly causal births h_j(m)==0 -> h_j(m+1)==1!)
+                // (both all active j and onsets h_j(m)==0 -> h_j(m+1)==1)
                 for (int j : act_next) {
                     if (j == i) continue;
                     double rx = tr.pbc(xm[j] - xm[i]);
@@ -800,9 +802,9 @@ int main(int argc, char** argv) {
 
         // Prior stress-kick test on SPATIALLY UNFACILITATED particles (no active neighbor within Rc in slice m):
         // Separates (1) raw measured |dtau_i(m)|, (2) STRICTLY QUIESCENT local neighborhood
-        // (dr_is(m,i) < 0.05 AND max_{r<Rc} dr_is(m,j) < 0.05 — eliminates sub-threshold local motion!),
+        // (dr_is(m,i) < 0.05 AND max_{r<Rc} dr_is(m,j) < 0.05),
         // and (3) pure THEORETICAL far-field Eshelby stress kick |sum_{j active, r>Rc} G_Esh(r_ij) * dtau_j(m)|!
-        // Also tests static |tau0_i(m+1)| control and angle-shuffled Eshelby null!
+        // Also reports static |tau0_i(m+1)| and a sum of amplitudes without angles.
         for (double Rc_k : {3.0, 5.0, 8.0}) {
             if (Rc_k > 0.45 * tr.L) continue;
             double R2 = Rc_k * Rc_k;

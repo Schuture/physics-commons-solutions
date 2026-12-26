@@ -1,9 +1,10 @@
 #!/usr/bin/env python3
-"""Export compact summary CSVs to submission/PC-001853/data/ and generate
-publication-grade figures in submission/PC-001853/figs/ from the completed
-Block 1 (prod_main.txt, prod_sens.txt), Block 2 (prod_conv.txt, prod_dt.txt,
-tau_T*.csv), and control (ctrl_cb_esh.txt) runs in .tmp/PC-001853/.
+"""Export full simulation results under TMPDIR_PC1853/results.
+
+The distributed tables are preserved. plot_rates.py also regenerates Figure 1
+on its own using the saved CSV files, without running the simulations.
 """
+from pathlib import Path
 import csv
 import glob
 import math
@@ -19,9 +20,13 @@ import matplotlib.pyplot as plt
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from summarize_results import load_all, m_rates, jk, sdiv
 
-TMP = ".tmp/PC-001853"
-OUT_DATA = "submission/PC-001853/data"
-OUT_FIGS = "submission/PC-001853/figs"
+import audit_rates
+import seed_check
+from plot_rates import make_figure
+
+TMP = Path(os.environ.get("TMPDIR_PC1853", ".tmp/PC-001853")).resolve()
+OUT_DATA = TMP / "results" / "data"
+OUT_FIGS = TMP / "results" / "figs"
 os.makedirs(OUT_DATA, exist_ok=True)
 os.makedirs(OUT_FIGS, exist_ok=True)
 
@@ -113,7 +118,7 @@ with open(f"{OUT_DATA}/main_rates.csv", "w", newline="") as f:
                         f"{m['fp_unf']:.5f}", f"{m['fp_se']:.5f}", f"{m['p0_unf']:.5f}",
                         int(m["d_unf"]), int(m["d_fac"]),
                         f"{m['R_m']:.4f}", f"{m['rm_se']:.4f}"])
-    # Add artifact-free CBFIX
+    # Add the separate scaled bond-breaking control
     for cthr, dtw in [(0.70, 20.0), (0.70, 40.0), (0.50, 40.0)]:
         for (T, wv, ct), rows in sorted(cb_ctrl.items(), reverse=True):
             if abs(wv - dtw) > 1e-2 or abs(ct - cthr) > 1e-2:
@@ -270,126 +275,16 @@ with open(f"{OUT_DATA}/kick_controls.csv", "w", newline="") as f:
                     wn, f"{wd:.6f}", f"{wd_se:.6f}", f"{we:.6f}", f"{we_se:.6f}"])
 
 
-# ===================== FIGURE 1: Rates, R_+, R_-, f_+^unf =====================
-fig, axes = plt.subplots(2, 2, figsize=(10.5, 7.6))
-
-# (a) Arrhenius plot of k_+^unf vs k_+^fac (CR a=0.20, dtw=10, R=2.5)
-ax = axes[0, 0]
-ts, ku, kuse, kf, kfse = [], [], [], [], []
-for T in Ts_all:
-    m = get_row(rmain, "CR", "a=0.20_R=2.50_K=1_b=1_wp=2", T, 1000, 10.0)
-    if m and m["kp_unf"] > 0 and m["kp_fac"] > 0:
-        ts.append(T); ku.append(m["kp_unf"]); kuse.append(m["ku_se"])
-        kf.append(m["kp_fac"]); kfse.append(m["kf_se"])
-ts = np.array(ts); invT = 1.0 / ts
-ax.errorbar(invT, kf, yerr=kfse, fmt="o-", color="#d62728", capsize=2.5, label=r"$k_+^{\mathrm{fac}}$ (active nbr $<2.5$)")
-ax.errorbar(invT, ku, yerr=kuse, fmt="s-", color="#1f77b4", capsize=2.5, label=r"$k_+^{\mathrm{unf}}$ (no nbr $<2.5$)")
-# Arrhenius fits for T <= 0.150
-mk = ts <= 0.151
-su, iu = np.polyfit(invT[mk], np.log(np.array(ku)[mk]), 1)
-sf, if_ = np.polyfit(invT[mk], np.log(np.array(kf)[mk]), 1)
-xx = np.linspace(invT[mk].min(), invT[mk].max(), 50)
-ax.plot(xx, np.exp(iu + su * xx), "--", color="#1f77b4", alpha=0.6, lw=1.2, label=rf"fit $E_+^{{\mathrm{{unf}}}}={-su:.2f}$")
-ax.plot(xx, np.exp(if_ + sf * xx), "--", color="#d62728", alpha=0.6, lw=1.2, label=rf"fit $E_+^{{\mathrm{{fac}}}}={-sf:.2f}$")
-ax.axvline(1.0 / T_MCT_REF, color="k", ls=":", lw=1.1, label=r"$T_{\mathrm{MCT}}=0.1205$")
-ax.set_yscale("log")
-ax.set_xlabel(r"$1/T$")
-ax.set_ylabel(r"Creation rate $k_+$ (per particle, per time)")
-ax.set_title(r"(a) Unfacilitated vs facilitated creation rates ($a=0.20, \Delta t_w=10$)")
-ax.legend(frameon=False, loc="lower left")
-ax.grid(alpha=0.25)
-
-# (b) R_+ = k_+^fac / k_+^unf across ALL observables
-ax = axes[0, 1]
-def plot_rp(ax, d, lab, meta, dtw, label, color, marker):
-    xs, ys, es = [], [], []
-    for T in Ts_all:
-        m = get_row(d, lab, meta, T, 1000, dtw)
-        if m and m["b_fac"] >= 5 and m["R_p"] > 0:
-            xs.append(1.0 / T); ys.append(m["R_p"])
-            es.append(0.0 if math.isnan(m["rp_se"]) else min(m["rp_se"], 0.85 * m["R_p"]))
-    ax.errorbar(xs, ys, yerr=es, fmt=marker + "-", color=color, capsize=2, label=label, lw=1.3, ms=4.5)
-
-plot_rp(ax, rmain, "CR", "a=0.20_R=2.50_K=1_b=1_wp=2", 10.0, r"CR $a=0.20, \Delta t_w=10$", "#1f77b4", "o")
-plot_rp(ax, rmain, "CR", "a=0.30_R=2.50_K=1_b=1_wp=2", 4.0, r"CR $a=0.30, \Delta t_w=4$", "#d62728", "s")
-plot_rp(ax, rmain, "CR", "a=0.30_R=2.50_K=1_b=1_wp=2", 10.0, r"CR $a=0.30, \Delta t_w=10$", "#ff7f0e", "^")
-plot_rp(ax, rmain, "IS", "isa=0.25_R=2.50_K=1", 20.0, r"IS $a_{\mathrm{IS}}=0.25, \Delta t_{\mathrm{IS}}=20$", "#2ca02c", "D")
-plot_rp(ax, rmain, "CELL", "a=0.30_lc=2.0_Kh=2_Kc=1", 10.0, r"CELL $\ell=2, K_h=2$", "#9467bd", "v")
-# CBFIX
-xs, ys, es = [], [], []
-for (T, wv, ct), rows in sorted(cb_ctrl.items(), reverse=True):
-    if abs(wv - 20.0) < 1e-2 and abs(ct - 0.70) < 1e-2:
-        tot = np.sum([r[1] for r in rows], axis=0)
-        if tot[5] >= 5:
-            rp, rpse = jk([(0, r[1]) for r in rows], lambda v: sdiv(sdiv(v[5], v[4]), sdiv(v[3], v[2])))
-            xs.append(1.0 / T); ys.append(rp); es.append(0.0 if math.isnan(rpse) else min(rpse, 0.85 * rp))
-ax.errorbar(xs, ys, yerr=es, fmt="P--", color="#8c564b", capsize=2, label=r"$C_B<0.70$ (scaled, $\Delta t_w=20$)", lw=1.3, ms=5)
-ax.axvline(1.0 / T_MCT_REF, color="k", ls=":", lw=1.1)
-ax.axhline(1.0, color="gray", ls="--", lw=0.8)
-ax.set_yscale("log")
-ax.set_xlabel(r"$1/T$")
-ax.set_ylabel(r"$\mathcal{R}_+ = k_+^{\mathrm{fac}} / k_+^{\mathrm{unf}}$")
-ax.set_title(r"(b) Creation facilitation ratio across all observables ($R_{\mathrm{cut}}=2.5$)")
-ax.legend(frameon=False, loc="upper left")
-ax.grid(alpha=0.25)
-
-# (c) R_- = k_-^fac / k_-^unf (NO death facilitation!)
-ax = axes[1, 0]
-def plot_rm(ax, d, lab, meta, dtw, label, color, marker):
-    xs, ys, es = [], [], []
-    for T in Ts_all:
-        m = get_row(d, lab, meta, T, 1000, dtw)
-        if m and m["d_unf"] >= 10 and m["d_fac"] >= 10 and not math.isnan(m["R_m"]):
-            xs.append(1.0 / T); ys.append(m["R_m"])
-            es.append(0.0 if math.isnan(m["rm_se"]) else m["rm_se"])
-    ax.errorbar(xs, ys, yerr=es, fmt=marker + "-", color=color, capsize=2, label=label, lw=1.3, ms=4.5)
-
-plot_rm(ax, rmain, "CR", "a=0.20_R=2.50_K=1_b=1_wp=2", 10.0, r"CR $a=0.20, \Delta t_w=10$", "#1f77b4", "o")
-plot_rm(ax, rmain, "CR", "a=0.30_R=2.50_K=1_b=1_wp=2", 4.0, r"CR $a=0.30, \Delta t_w=4$", "#d62728", "s")
-plot_rm(ax, rmain, "CR", "a=0.30_R=2.50_K=1_b=1_wp=2", 10.0, r"CR $a=0.30, \Delta t_w=10$", "#ff7f0e", "^")
-plot_rm(ax, rmain, "IS", "isa=0.25_R=2.50_K=1", 20.0, r"IS $a_{\mathrm{IS}}=0.25$", "#2ca02c", "D")
-plot_rm(ax, rmain, "CELL", "a=0.30_lc=2.0_Kh=2_Kc=1", 10.0, r"CELL $\ell=2, K_h=2$", "#9467bd", "v")
-xs, ys, es = [], [], []
-for (T, wv, ct), rows in sorted(cb_ctrl.items(), reverse=True):
-    if abs(wv - 20.0) < 1e-2 and abs(ct - 0.70) < 1e-2:
-        tot = np.sum([r[1] for r in rows], axis=0)
-        if tot[7] >= 10 and tot[9] >= 10:
-            rm, rmse = jk([(0, r[1]) for r in rows], lambda v: sdiv(sdiv(v[9], v[8]), sdiv(v[7], v[6])))
-            xs.append(1.0 / T); ys.append(rm); es.append(0.0 if math.isnan(rmse) else rmse)
-ax.errorbar(xs, ys, yerr=es, fmt="P--", color="#8c564b", capsize=2, label=r"$C_B<0.70$ (scaled)", lw=1.3, ms=5)
-ax.axvline(1.0 / T_MCT_REF, color="k", ls=":", lw=1.1)
-ax.axhline(1.0, color="k", ls="--", lw=1.0)
-ax.set_ylim(0.50, 1.50)
-ax.set_xlabel(r"$1/T$")
-ax.set_ylabel(r"$\mathcal{R}_- = k_-^{\mathrm{fac}} / k_-^{\mathrm{unf}}$")
-ax.set_title(r"(c) Loss (death) facilitation ratio: unfacilitated ($\mathcal{R}_- \approx 1$)")
-ax.legend(frameon=False, loc="lower left", ncol=2)
-ax.grid(alpha=0.25)
-
-# (d) Raw fraction f_+^unf vs Poisson background p_0 (Candelier dilution paradox)
-ax = axes[1, 1]
-for meta, dtw, col, lbl in [
-    ("a=0.20_R=2.50_K=1_b=1_wp=2", 10.0, "#1f77b4", r"$a=0.20, \Delta t_w=10$"),
-    ("a=0.30_R=2.50_K=1_b=1_wp=2", 4.0, "#d62728", r"$a=0.30, \Delta t_w=4$"),
-]:
-    xs, fp, p0, fse = [], [], [], []
-    for T in Ts_all:
-        m = get_row(rmain, "CR", meta, T, 1000, dtw)
-        if m:
-            xs.append(1.0 / T); fp.append(m["fp_unf"]); p0.append(m["p0_unf"]); fse.append(m["fp_se"])
-    ax.errorbar(xs, fp, yerr=fse, fmt="o-", color=col, capsize=2, label=lbl + r" ($f_+^{\mathrm{unf}}$)")
-    ax.plot(xs, p0, "--", color=col, alpha=0.65, label=lbl + r" (Poisson $p_0$)")
-ax.axvline(1.0 / T_MCT_REF, color="k", ls=":", lw=1.1)
-ax.set_ylim(0.0, 1.05)
-ax.set_xlabel(r"$1/T$")
-ax.set_ylabel("Unfacilitated fraction")
-ax.set_title(r"(d) Raw birth fraction $f_+^{\mathrm{unf}}$ vs background $p_0$ (dilution effect)")
-ax.legend(frameon=False, loc="lower right")
-ax.grid(alpha=0.25)
-
-fig.tight_layout()
-fig.savefig(f"{OUT_FIGS}/fig1_rates_and_asymmetry.png")
-plt.close(fig)
+# Recompute probabilities and the event mask from this run. Use exactly the
+# same plot as for the archived CSVs. Switch-offs refer only to slice marks.
+diagnostics = audit_rates.compute(OUT_DATA)
+(OUT_DATA / "slice_diagnostics.csv").write_text(audit_rates.as_csv(diagnostics), encoding="utf-8")
+audit_rates.summarize(diagnostics, audit_rates.read_csv(OUT_DATA / "main_rates.csv"))
+records = seed_check.extract([TMP / "prod_main.txt", TMP / "ctrl_cb_esh.txt"], OUT_DATA)
+seed_check.check(records, OUT_DATA)
+seed_check.write_counts(records, OUT_DATA)
+with plt.rc_context():
+    make_figure(OUT_DATA, OUT_FIGS)
 
 # ===================== FIGURE 2: Sweeps & Convergence =====================
 fig, axes = plt.subplots(2, 2, figsize=(10.5, 7.6))
@@ -446,7 +341,11 @@ for T, a, col, mk in [(0.150, 0.20, "#1f77b4", "o"), (0.150, 0.30, "#d62728", "s
             ns.append(N); ys.append(m["R_p"]); es.append(0.0 if math.isnan(m["rp_se"]) else m["rp_se"])
     ax.errorbar(ns, ys, yerr=es, fmt=mk + "-", color=col, capsize=2.5, label=f"$T={T:.3f}, a={a:.2f}$", lw=1.3)
 # Add dt=0.005 point at T=0.150, N=1000, a=0.30
-ax.plot([1000], [3.41], "k*", ms=10, zorder=5, label=r"$dt=0.005$ check ($T=0.15, a=0.30$)")
+with (OUT_DATA / "convergence_fss_dt.csv").open() as dt_file:
+    check = next(row for row in csv.DictReader(dt_file)
+                 if row["study"] == "DT" and float(row["dt"]) == .005 and float(row["a"]) == .30)
+ax.plot([int(check["N"])], [float(check["R_plus"])], "k*", ms=10, zorder=5,
+        label=r"$dt=0.005$ check ($T=0.15, a=0.30$)")
 ax.set_xscale("log")
 ax.set_xticks([400, 1000, 2000, 4000])
 ax.get_xaxis().set_major_formatter(matplotlib.ticker.ScalarFormatter())
@@ -567,7 +466,7 @@ for k in ks:
     rq.append(sdiv(tot[12], tot[15]))
     pb_e.append(jk([(0, x) for x in rows], lambda v: sdiv(v[0], v[3]))[1])
 ax.errorbar(rs, pb, yerr=pb_e, fmt="o-", color="#d62728", capsize=2.5, label=r"PERS src $\to$ birth $j$ ($T=0.125$)")
-ax.plot(rs, pq, "s--", color="#2ca02c", label=r"PERS src $\to$ quiescent $j$ (recoil=0)")
+ax.plot(rs, pq, "s--", color="#2ca02c", label=r"PERS src $\to$ quiescent $j$")
 ax.plot(rs, rq, "^:", color="#7f7f7f", label=r"REV src $\to$ quiescent $j$ (passive recoil)")
 # Also plot T=0.115 PERS birth
 ks15 = sorted(k for k in esh_ctrl if abs(k[0] - 0.115) < 1e-3)
@@ -617,7 +516,7 @@ ax.set_title(r"(a) Unfacilitated stress-kick controls ($R_{\mathrm{cut}}=3.0$)")
 ax.legend(frameon=False, loc="upper left")
 ax.grid(alpha=0.25)
 
-# (b) Within-slice mean-centered CLEAN stress-kick (eliminates between-seed heterogeneity!)
+# (b) Within-slice mean-centered CLEAN stress changes
 ax = axes[0, 1]
 wt, wd, wde, we, wee = [], [], [], [], []
 for T in [0.150, 0.135, 0.125, 0.115, 0.105]:
@@ -632,11 +531,11 @@ ax.axvline(T_MCT_REF, color="k", ls=":", lw=1.1, label=r"$T_{\mathrm{MCT}}=0.120
 ax.axhline(0.0, color="k", ls="--", lw=0.8)
 ax.set_xlabel(r"$T$")
 ax.set_ylabel("Within-slice excess prior stress kick")
-ax.set_title(r"(b) Within-slice CLEAN stress-kick crossover near $T_{\mathrm{MCT}}$")
+ax.set_title(r"(b) Within-slice CLEAN stress changes near $T_{\mathrm{MCT}}$")
 ax.legend(frameon=False, loc="upper right")
 ax.grid(alpha=0.25)
 
-# (c) Binned ESH_far P(hop) at T=0.200, 0.150, 0.125 (normalized to [0.01,0.02) bin)
+# (c) Binned ESH_far P(hop) at T=0.200, 0.150, 0.125 (normalized to first shown bin)
 ax = axes[1, 0]
 for T, col, mk in [(0.200, "#7f7f7f", "o"), (0.150, "#1f77b4", "s"), (0.125, "#d62728", "D")]:
     pts = []
@@ -655,7 +554,7 @@ ax.axhline(1.0, color="k", ls="--", lw=0.8)
 ax.set_xscale("log")
 ax.set_xlabel(r"Far-field Eshelby kick bin lower edge $|\Delta\tau^{\mathrm{Esh,far}}|$")
 ax.set_ylabel(r"Relative $P(\mathrm{hop} \mid \mathrm{unf}, |\Delta\tau^{\mathrm{Esh,far}}|)$")
-ax.set_title(r"(c) Far-field Eshelby kick dose-response ($R_{\mathrm{cut}}=3.0$)")
+ax.set_title(r"(c) Onset frequency by model stress bin ($R_{\mathrm{cut}}=3.0$)")
 ax.legend(frameon=False, loc="upper left")
 ax.grid(alpha=0.25)
 
