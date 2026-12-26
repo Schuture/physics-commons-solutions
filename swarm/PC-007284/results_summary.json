@@ -1,4 +1,62 @@
 {
+  "review_checks": {
+    "type1_two_port": {
+      "at_t_1": {
+        "delta_aux": "1",
+        "delta_control": "1/2",
+        "delta_Yh_open": "0",
+        "delta_Yh_phase_control": "0",
+        "delta_Yh_amplitude_control": "1/6"
+      }
+    },
+    "type1_mediated_auxiliary": {
+      "direct_norm": "0",
+      "auxiliary_word_norm": "2"
+    },
+    "wm_pauli_expansion": "PASS",
+    "wm_shifted_non_normal": {
+      "s": -1,
+      "D_0": 1,
+      "D_pi_over_2": 0,
+      "theta_old": "0",
+      "theta_corrected": "pi/2",
+      "old_commutator_norm": "2*sqrt(2)",
+      "corrected_commutator_norm": "0",
+      "normality_residual": "0",
+      "visibility": "4*sqrt(2)"
+    },
+    "wm_shifted_normal": "PASS",
+    "wm_angle_cases": [
+      {
+        "D_0": 6,
+        "D_pi_over_2": -6,
+        "cos": "sqrt(2)/2",
+        "sin": "sqrt(2)/2",
+        "commutator_norm": "0"
+      },
+      {
+        "D_0": 0,
+        "D_pi_over_2": 0,
+        "cos": "1",
+        "sin": "0",
+        "commutator_norm": "0"
+      },
+      {
+        "D_0": 0,
+        "D_pi_over_2": 0,
+        "cos": "3/5",
+        "sin": "4/5",
+        "commutator_norm": "0"
+      },
+      {
+        "D_0": 0,
+        "D_pi_over_2": -3,
+        "cos": "1",
+        "sin": "0",
+        "commutator_norm": "0"
+      }
+    ]
+  },
   "sympy_checks": "ALL_PASS",
   "noise_algebra_table": {
     "d2_sm_open": {
@@ -217,12 +275,12 @@
       "d_K": 9,
       "rank_P21": 16,
       "max_comm": 7.822180501243828e-16,
-      "max_tr_words3": 2.5121479338940402e-14
+      "max_tr_words3": 4.3944641265813476e-14
     }
   },
   "type1_cf_bae": {
-    "opt_sm_S22_I": 15.999999999996064,
-    "opt_sm_S22_U": 15.999999999996113
+    "opt_sm_S22_I": 16.00000000402371,
+    "opt_sm_S22_U": 16.00000000001849
   },
   "kerr": {
     "N=12": {
@@ -249,6 +307,16 @@
       "err_ana_L1HL1": 3.1095818026581304e-12,
       "norm_L1HL1_first8": 15.576905982896625
     }
+  },
+  "type2_cf_series": {
+    "open_path_norm": 1.4142135623730951,
+    "H_norm_plus": 0.0,
+    "H_norm_minus": 2.8284271247461903
+  },
+  "jump_checks": {
+    "qnd_gauge_norm": 2.8284271247461903,
+    "vac_1q": 0.0,
+    "vac_2q": 0.0
   },
   "type2_cf_obstruction_min_norm": 2.2214968142558074,
   "jump_2q_open": {
@@ -343,5 +411,32 @@
   "me_pulse_check": {
     "open_loop": 0.005726764218964192,
     "wm_tau0_noHc": 1.0200174038743626e-15
+  },
+  "type2_mf_rows": {
+    "C_B12": [
+      0.0,
+      0.0,
+      0.0
+    ],
+    "C_A_B12": [
+      0.0,
+      0.0,
+      8.0
+    ],
+    "C_B11": [
+      0.0,
+      0.0,
+      -4.0
+    ],
+    "C_B11_B12": [
+      0.0,
+      -8.0,
+      0.0
+    ],
+    "C_B11_A0": -16.0
+  },
+  "type1_reduction": {
+    "S_unitarity_error": 7.208605781425289e-16,
+    "model_matrix_00_error": 1.150514644434207e-14
   }
 }
