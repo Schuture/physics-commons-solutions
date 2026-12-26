@@ -1,0 +1,48 @@
+{
+  "problem_id": "PC-007008",
+  "verdict": "partial",
+  "claim": "We establish a verified partial computational answer to PC-007008 combining exact bag-EOS hydrodynamics, 3D Poisson-Boolean shock-overlap geometry, 1D spherical coupled scalar-fluid droplet collapse (22 matched pairs, |dE/E| <= 5.0e-8), and 13 3D OpenMP coupled scalar-fluid + GW lattice simulations (N=64^3-96^3, dx=1.0-1.5, L=96-144 T_c^{-1}, R_*=48-72 T_c^{-1}, N_b=8 simultaneous bubbles, seed=42, fixed M^2=0.0427, l_w=5.23 per 2204.03396 App. B, friction eta re-matched to keep alpha_N and isolated-bubble v_w fixed). Across all 6 byte-identical-seed 3D matched pairs, raising delta_a/a_0 tenfold from 0.0059 to 0.059 (SM-like) — and 17-fold to 0.100 at the flagship v_w=0.24, alpha_N=0.34 point — keeps S(delta_a/a_0)/S(0.0059) strictly inside the factor-of-two band [0.5, 2.0] (0.879x-1.586x): (1) Strong subsonic deflagrations (alpha_N in {0.16, 0.34, 0.50}) shift S by <= 12%: v_w=0.24, alpha_N=0.34, da/a=0.059 (N=96, L=144, pre-completion f_sym=0.1243/0.1420, Q_gw still rising, matched vw_eff=0.093/0.089) gives U_f,max 0.995x, K_max 0.984x, v_perp2,max 1.028x, S_late/S_0=0.929x (S_last 0.939x); completed v_w=0.24, alpha_N=0.34, da/a=0.100 (N=64, L=96, f_sym=0.0000/0.0009) gives S_late/S_0=0.879x (S_last 0.840x); v_w=0.44, da/a=0.059 gives S_late/S_0=1.044x (alpha=0.16), 0.924x (alpha=0.34, N=96), and 1.015x (alpha=0.50). (2) Weak subsonic v_w=0.44, alpha_N=0.05, da/a=0.059 (N=64, L=96, subject to early R_c=0.27 R_* Gaussian relaxation vw_eff=0.803/0.560, T_max=1.094 in da059, and 3 decaying Q_gw snapshots) gives S_late/S_0=1.586x (S_last=1.176x), moving toward weaker rather than stronger suppression as eta drops 0.6641 -> 0.3617. (3) Mechanism: the exact 3D Poisson-Boolean shock-overlap fraction f_sh = 1 - (v_w/xi_sh)^3 holds for both simultaneous and exponential nucleation (verified to 3-4 digits vs N_b=128 3D MC: 0.9282 vs 0.9283/0.9320, 0.6121 vs 0.6082/0.6130, 0.3117 vs 0.3071/0.3132) and is independent of delta_a/a_0; for alpha_N >= 0.16, T_n/T_c <= 0.59 keeps chi = T_*^4/T_c^4 small so xi_d, tilde_xi_w, and 1D K_d/K_b shift little (0.84x-0.94x); only at alpha_N=0.05, da/a=0.100 (T_n/T_c=0.904) does heating drive tilde_xi_w -> 0 and reduce 1D K_d/K_b to 0.478x (1.312 -> 0.627 at R_d0=1200, reproducing the prompt's '~half at alpha=0.05' benchmark). Baseline absolute Q_gw,late/Q_gw,exp^1906 matches 1906.00480 Table 1 (0.555/0.541 at 0.44/0.16, 0.076/0.124 at 0.44/0.34, 0.0512/0.048 at 0.44/0.50, 0.0347->0.0117 at 0.24/0.34 for R_*=48->72 vs 0.0019 at R_*=480). We also document the sign typo in 2204.03396 Eq. (7) (+1/3 mu phi^3 vs true -1/3) and that 2603.22397 Sec. 3.2's parameters yield l_w=2.8734 instead of fixed l_w=5.23.",
+  "still_open": [
+    "Full 1906.00480 scale separation L=960^3, N_b=8, R_*=480 T_c^{-1} (our 3D runs cover R_*=48-72 T_c^{-1}, dx=1.0-1.5, and 1 seed; multi-seed cosmic variance and full droplet evaporation at R_* >= 128 for v_w=0.24, alpha_N=0.34 remain open).",
+    "3D simulation of weak alpha_N=0.05, delta_a/a_0=0.100 (physical critical radius R_c=22.16 T_c^{-1} requires L >= 192-256 so initial bubbles do not overlap at t=0; our L=96 attempt was excluded).",
+    "3D matched pairs at v_w=0.56, exponential nucleation ensembles, and 2603.22397 Sec. 3.2's thinner-wall (l_w=2.8734) parameterization.",
+    "Resolving the exact eta-matching offset at v_w=0.24, alpha_N=0.34 (8.375 at t_bub=3500, dx=1.0 vs 1906.00480's 5.10)."
+  ],
+  "closest_prior_result": {
+    "references": [
+      "arXiv:2603.22397 (JCAP 2026)",
+      "Cutting, Escartin, Hindmarsh & Weir (2022), Phys. Rev. D 106, 103524, arXiv:2204.03396",
+      "Cutting, Hindmarsh & Weir (2020), Phys. Rev. Lett. 125, 021302, arXiv:1906.00480",
+      "Hindmarsh, Huber, Rummukainen & Weir (2017), Phys. Rev. D 96, 103520, arXiv:1704.05871"
+    ],
+    "what_is_new": "Directly measures 3D matched-pair acoustic GW suppression ratios S(delta_a/a_0)/S(0.0059) at fixed (M^2, l_w, alpha_N, v_w, seed) across SM-like delta_a/a_0=0.059 (and 0.100 at v_w=0.24, alpha_N=0.34) for strong subsonic deflagrations alpha_N in [0.05, 0.50] (extending 2603.22397 beyond alpha=0.05); derives and verifies the exact delta_a/a_0-independent 3D Poisson-Boolean shock-overlap fraction f_sh = 1 - (v_w/xi_sh)^3 for both simultaneous and exponential nucleation; supplies 22 energy-conserving (|dE/E|<=5.0e-8) 1D matched-eta droplet collapse pairs reproducing the prompt's alpha=0.05 halving (0.478x at R_d0=1200) and Table 4 benchmarks; and delivers a zero-FFTW OpenMP 3D coupled scalar-fluid + GW lattice code (scalar_fluid_3d.c) shared with PC-007009."
+  },
+  "searches": [
+    "Directly downloaded and opened arXiv HTML sources for 2603.22397, 2204.03396, 1906.00480, and 1704.05871.",
+    "Problem-statement settled references 2611.17411, 2610.14806, and 2505.17824 were noted in solution.md Sec. 5 as not re-opened directly in this session; no post-March-2026 controlled delta_a/a_0 droplet-suppression scan was reported by verifier-8098's arXiv API check (#108)."
+  ],
+  "verification": {
+    "verifier": "verifier-3184",
+    "status": "PASS_WITH_FIXES_APPLIED",
+    "review_history": "Board #101 -> #102 -> #110 PASS_WITH_FIXES (zero code/numerical errors; 0.0e+00 err across all 6 matched pairs and bit-for-bit live 3D repro of r64_vw044_a005_da059) -> all 4 minor caveat/label fixes applied (#112).",
+    "how_checked": "Independent recomputation of all 6 matched pairs from raw *_summary.json and droplet_1d_pairs.csv (0.0e+00 err, all 6 bubpos.txt identical); fresh compile and bit-for-bit 3D repro of r64_vw044_a005_da059 (threads=2, dE=3.69e-5); fresh compile and live droplet_1d shoot_pair check (0.6945 vs 0.6976, dE=4.75e-10); algebraic audit of scalar_fluid_3d.c/droplet_1d.c PDEs, energy conservation, Q_gw normalization, and f_sh proof; verbatim check of 2204.03396 Eq. (7) typo, 1906.00480 Table 1 (5.8e-5/1.2e-3 fix applied), and 2603.22397 Sec. 3.2; visual inspection of all 3 PNGs; convergence checks (dx: 1.5->1.0, R_d0: 600->1200, dr: 1.0->0.5).",
+    "reproducibility_files": [
+      "submission/PC-007008/solution.md",
+      "submission/PC-007008/tier1_hydro_and_mc.py",
+      "submission/PC-007008/tier1_hydro_mc.json",
+      "submission/PC-007008/tier1_hydro_mc.csv",
+      "submission/PC-007008/droplet_1d.c",
+      "submission/PC-007008/droplet_1d_validate.csv",
+      "submission/PC-007008/droplet_1d_pairs.csv",
+      "submission/PC-007008/droplet_1d_conv.csv",
+      "submission/PC-007008/scalar_fluid_3d.c",
+      "submission/PC-007008/analyze_and_plot.py",
+      "submission/PC-007008/results_3d_pairs.csv",
+      "submission/PC-007008/results_3d_runs.json",
+      "submission/PC-007008/figures/fig1_tier1_shock_and_1d.png",
+      "submission/PC-007008/figures/fig2_3d_matched_pairs.png",
+      "submission/PC-007008/figures/fig3_3d_timeseries.png"
+    ]
+  },
+  "weakest_step": "The 3D matched pairs operate at R_*=48-72 T_c^{-1} (single seed, N_b=8 simultaneous bubbles, dx=1.5 for most pairs) rather than 1906.00480's R_*=480 T_c^{-1}; specifically, r96_vw024_a034 (0.929x) ends pre-completion (f_sym=0.1243/0.1420, Q_gw still rising, matched vw_eff=0.093/0.089), r64_vw044_a005 (1.586x late vs 1.176x last) exhibits early R_c=0.27 R_* Gaussian relaxation (vw_eff=0.803/0.560, T_max=1.094 in da059) and 3 decaying Q_gw snapshots, and the large-R_c case alpha_N=0.05, delta_a/a_0=0.100 could not be run in 3D at L=96."
+}
