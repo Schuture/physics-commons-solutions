@@ -1,0 +1,1432 @@
+{
+  "0324": {
+    "series": "C_ecc_spin",
+    "levs": [
+      2,
+      3,
+      4
+    ],
+    "extra": false,
+    "record": "bs31z-5ec89",
+    "files": {
+      "Lev2:Strain_N2.h5": {
+        "bytes": 3839119,
+        "md5": "e10026c7f7c5cbf2e2f2907cb0719c03"
+      },
+      "Lev2:Strain_N2.json": {
+        "bytes": 2228,
+        "md5": "5422b79dbfc8d32e4d8328f1d0a2a3c4"
+      },
+      "Lev3:Strain_N2.h5": {
+        "bytes": 3797148,
+        "md5": "438e08270e75ddbd5ccf1bcce77e9def"
+      },
+      "Lev3:Strain_N2.json": {
+        "bytes": 2230,
+        "md5": "a6b1bf853121eed7ceec8a93db1d7205"
+      },
+      "Lev4:Strain_N2.h5": {
+        "bytes": 3845950,
+        "md5": "6c1b8681a6979e9b855230937c4e6af8"
+      },
+      "Lev4:Strain_N2.json": {
+        "bytes": 2229,
+        "md5": "37e35b457f94c15df21757cf99b98584"
+      },
+      "Lev4:metadata.json": {
+        "bytes": 3373,
+        "md5": "95d436d9202313f46c4258dd50e785f6"
+      }
+    }
+  },
+  "1136": {
+    "series": "C_ecc_spin",
+    "levs": [
+      1,
+      2,
+      3
+    ],
+    "extra": true,
+    "record": "zb64f-jw828",
+    "files": {
+      "Lev1:Strain_N2.h5": {
+        "bytes": 1584522,
+        "md5": "e1b3dc7289181b089fd1d1907eafc865"
+      },
+      "Lev1:Strain_N2.json": {
+        "bytes": 2232,
+        "md5": "3671247fb6fb4f26830fffa6e45d9308"
+      },
+      "Lev2:Strain_N2.h5": {
+        "bytes": 1729252,
+        "md5": "3cb4c45150798a2bb762ee19620b0602"
+      },
+      "Lev2:Strain_N2.json": {
+        "bytes": 2231,
+        "md5": "31480299f5316e17cd9433a22b0bd8d2"
+      },
+      "Lev3:ExtraWaveforms.h5": {
+        "bytes": 16170000,
+        "md5": "9fafb52bd4c638e114387a0f3b6dfbec"
+      },
+      "Lev3:ExtraWaveforms.json": {
+        "bytes": 17456,
+        "md5": "4f32197956f6471b064014e688043d7c"
+      },
+      "Lev3:Strain_N2.h5": {
+        "bytes": 1677328,
+        "md5": "60d9e6355e81fd0025881e14388e17e2"
+      },
+      "Lev3:Strain_N2.json": {
+        "bytes": 2231,
+        "md5": "091a289ac6b07a9c1a37ba8945820e39"
+      },
+      "Lev3:metadata.json": {
+        "bytes": 3360,
+        "md5": "362788ef6533dc8cae171abd3ef0e325"
+      }
+    }
+  },
+  "1137": {
+    "series": "D_qc_spin",
+    "levs": [
+      2,
+      4
+    ],
+    "extra": false,
+    "record": "0smg4-bfj21",
+    "files": {
+      "Lev2:Strain_N2.h5": {
+        "bytes": 1482069,
+        "md5": "078989e5bc6fa497bc156e55e8a778a2"
+      },
+      "Lev2:Strain_N2.json": {
+        "bytes": 2234,
+        "md5": "ac82630ab32de39ba0197b8f6f81c9d3"
+      },
+      "Lev4:Strain_N2.h5": {
+        "bytes": 1394265,
+        "md5": "cb538b4aa2bae734c2236b4c3c377624"
+      },
+      "Lev4:Strain_N2.json": {
+        "bytes": 2234,
+        "md5": "fda71fcb22bac5b67062c461c875ca39"
+      },
+      "Lev4:metadata.json": {
+        "bytes": 3336,
+        "md5": "5d86874fbe1c9506144cf05b95c59d6a"
+      }
+    }
+  },
+  "1149": {
+    "series": "C_ecc_spin",
+    "levs": [
+      1,
+      2,
+      3
+    ],
+    "extra": false,
+    "record": "0nnwg-9d843",
+    "files": {
+      "Lev1:Strain_N2.h5": {
+        "bytes": 3736940,
+        "md5": "82a6faa51ef46c1021785db87dbf2663"
+      },
+      "Lev1:Strain_N2.json": {
+        "bytes": 2228,
+        "md5": "ffba427b119f08dcfc86bef6c0aa736d"
+      },
+      "Lev2:Strain_N2.h5": {
+        "bytes": 3361174,
+        "md5": "1a0876531f5821d38c5cb639947b1467"
+      },
+      "Lev2:Strain_N2.json": {
+        "bytes": 2228,
+        "md5": "73e06cd2de25d0fb757583669a490a44"
+      },
+      "Lev3:Strain_N2.h5": {
+        "bytes": 3168944,
+        "md5": "0d9e9372b9c8321ae7a86151d89c98a8"
+      },
+      "Lev3:Strain_N2.json": {
+        "bytes": 2231,
+        "md5": "87e61418a10ae7855d6e2d0925af6c96"
+      },
+      "Lev3:metadata.json": {
+        "bytes": 3329,
+        "md5": "e8b037f7efa28bfb90bb3f2e948d746f"
+      }
+    }
+  },
+  "1169": {
+    "series": "C_ecc_spin",
+    "levs": [
+      1,
+      2,
+      3
+    ],
+    "extra": false,
+    "record": "qtvyp-qvb17",
+    "files": {
+      "Lev1:Strain_N2.h5": {
+        "bytes": 3465531,
+        "md5": "d0bbb1375db3dd887395d5d8a20eaca1"
+      },
+      "Lev1:Strain_N2.json": {
+        "bytes": 2228,
+        "md5": "316ba3a8a6b7ce5cf18f7b6803e83dbc"
+      },
+      "Lev2:Strain_N2.h5": {
+        "bytes": 3153875,
+        "md5": "6220819676a45f7027b47681f845637b"
+      },
+      "Lev2:Strain_N2.json": {
+        "bytes": 2230,
+        "md5": "151d3706c069c9e2d4c308dfd8c2587b"
+      },
+      "Lev3:Strain_N2.h5": {
+        "bytes": 3002799,
+        "md5": "17aacda1ff573e41774d79ecd13d2dda"
+      },
+      "Lev3:Strain_N2.json": {
+        "bytes": 2231,
+        "md5": "54be653aa6d7c35a5867337650b00bd3"
+      },
+      "Lev3:metadata.json": {
+        "bytes": 3376,
+        "md5": "7ad8a469dd48c8be8e17ce4087b1495d"
+      }
+    }
+  },
+  "1355": {
+    "series": "C_ecc_nospin",
+    "levs": [
+      3,
+      4,
+      5
+    ],
+    "extra": false,
+    "record": "7d38h-d4r85",
+    "files": {
+      "Lev3:Strain_N2.h5": {
+        "bytes": 1629900,
+        "md5": "350df4d4eefc33ec631df5ae3f86b456"
+      },
+      "Lev3:Strain_N2.json": {
+        "bytes": 2234,
+        "md5": "ed6e8a4bd310a089070505ac03707a03"
+      },
+      "Lev4:Strain_N2.h5": {
+        "bytes": 1462695,
+        "md5": "d2bc7a3ab86f188c5486bddb8e1dfedb"
+      },
+      "Lev4:Strain_N2.json": {
+        "bytes": 2231,
+        "md5": "f7c7dff6f9bc9f25159c38601c593537"
+      },
+      "Lev5:Strain_N2.h5": {
+        "bytes": 1414702,
+        "md5": "19114f62f596606c729890775b7efc0a"
+      },
+      "Lev5:Strain_N2.json": {
+        "bytes": 2232,
+        "md5": "876e76831d3471db33b73fe17ad0cc63"
+      },
+      "Lev5:metadata.json": {
+        "bytes": 3313,
+        "md5": "4b266fbf229656ad6b8b21a575091377"
+      }
+    }
+  },
+  "1360": {
+    "series": "C_ecc_nospin",
+    "levs": [
+      3,
+      4,
+      5
+    ],
+    "extra": false,
+    "record": "576wd-kvn85",
+    "files": {
+      "Lev3:Strain_N2.h5": {
+        "bytes": 2652170,
+        "md5": "8df95e8939f76148a68e65f3d0cf5189"
+      },
+      "Lev3:Strain_N2.json": {
+        "bytes": 2232,
+        "md5": "43a2583b1beed2d56cfaf53e2cc16047"
+      },
+      "Lev4:Strain_N2.h5": {
+        "bytes": 2419481,
+        "md5": "21e8b1d93ba0fbdaa492ce8b2854f6a6"
+      },
+      "Lev4:Strain_N2.json": {
+        "bytes": 2232,
+        "md5": "7dfb5f993b501bc5b423f98fbc56a4d0"
+      },
+      "Lev5:Strain_N2.h5": {
+        "bytes": 2329424,
+        "md5": "3892000f804ea1dae1f63f3d1f9d14a4"
+      },
+      "Lev5:Strain_N2.json": {
+        "bytes": 2229,
+        "md5": "18328b9c05f821665830673b6672a2a4"
+      },
+      "Lev5:metadata.json": {
+        "bytes": 3371,
+        "md5": "5c406000cd447f4e5fbcad492952bd5c"
+      }
+    }
+  },
+  "1362": {
+    "series": "C_ecc_nospin",
+    "levs": [
+      3,
+      4,
+      5
+    ],
+    "extra": false,
+    "record": "5cn80-45548",
+    "files": {
+      "Lev3:Strain_N2.h5": {
+        "bytes": 2879212,
+        "md5": "aa159781e6c676518b704e4e97f30014"
+      },
+      "Lev3:Strain_N2.json": {
+        "bytes": 2231,
+        "md5": "0d34bdafb5fec4cc913e650e151c2d86"
+      },
+      "Lev4:Strain_N2.h5": {
+        "bytes": 2683223,
+        "md5": "968d3164a0aaaa3529f2fdb55cea9ec6"
+      },
+      "Lev4:Strain_N2.json": {
+        "bytes": 2233,
+        "md5": "12b666174618cfa36f3f6a761c35c598"
+      },
+      "Lev5:Strain_N2.h5": {
+        "bytes": 2508072,
+        "md5": "ce3acf183685b88ca4ae2b7c94ff7f1b"
+      },
+      "Lev5:Strain_N2.json": {
+        "bytes": 2231,
+        "md5": "6265bfbf0b5940d8c301fe7a2acff4a5"
+      },
+      "Lev5:metadata.json": {
+        "bytes": 3365,
+        "md5": "1bcc7074babe076c16d61c78e0e6beec"
+      }
+    }
+  },
+  "1363": {
+    "series": "C_ecc_nospin",
+    "levs": [
+      1,
+      2,
+      3
+    ],
+    "extra": false,
+    "record": "qza1b-gse83",
+    "files": {
+      "Lev1:Strain_N2.h5": {
+        "bytes": 2708237,
+        "md5": "5722138060f112faad00ff739d78e822"
+      },
+      "Lev1:Strain_N2.json": {
+        "bytes": 2229,
+        "md5": "1cbb6eb695506e14eaac96646b992f52"
+      },
+      "Lev2:Strain_N2.h5": {
+        "bytes": 2761086,
+        "md5": "4015b26143a59b50ef1c22a6ab58bb65"
+      },
+      "Lev2:Strain_N2.json": {
+        "bytes": 2232,
+        "md5": "51e3b0f5cd3fa2e572c4358115f8e18f"
+      },
+      "Lev3:Strain_N2.h5": {
+        "bytes": 2889925,
+        "md5": "6b4ee909eb4c2c525bff06bc68793d01"
+      },
+      "Lev3:Strain_N2.json": {
+        "bytes": 2231,
+        "md5": "d4c2a0a69307dbff03f98345c1460b11"
+      },
+      "Lev3:metadata.json": {
+        "bytes": 3389,
+        "md5": "0d46f90f904e309ee211cd0383da7b4f"
+      }
+    }
+  },
+  "2524": {
+    "series": "C_ecc_nospin",
+    "levs": [
+      1,
+      2,
+      3
+    ],
+    "extra": false,
+    "record": "x0rvb-hef74",
+    "files": {
+      "Lev1:Strain_N2.h5": {
+        "bytes": 5516870,
+        "md5": "1cc235fdaf33af2319f6e09fe22a319a"
+      },
+      "Lev1:Strain_N2.json": {
+        "bytes": 2230,
+        "md5": "64cc95f9f39c9e2da2e0fa5b35ad2a0b"
+      },
+      "Lev2:Strain_N2.h5": {
+        "bytes": 5683693,
+        "md5": "d51580328a5c76986bb9490bd6a239a2"
+      },
+      "Lev2:Strain_N2.json": {
+        "bytes": 2230,
+        "md5": "c815abf4509f731527273f7bf52b21ff"
+      },
+      "Lev3:Strain_N2.h5": {
+        "bytes": 5529354,
+        "md5": "525c319b0759f87be31123903a3e82c7"
+      },
+      "Lev3:Strain_N2.json": {
+        "bytes": 2230,
+        "md5": "f77c2137a447cf83eeb4330efcf00bf8"
+      },
+      "Lev3:metadata.json": {
+        "bytes": 3383,
+        "md5": "f00ab5e7930ac1aea01fe3bca30a207a"
+      }
+    }
+  },
+  "2526": {
+    "series": "C_ecc_nospin",
+    "levs": [
+      1,
+      2,
+      3
+    ],
+    "extra": false,
+    "record": "sgqpw-tms12",
+    "files": {
+      "Lev1:Strain_N2.h5": {
+        "bytes": 6317384,
+        "md5": "660586a85cdc2e81b1d20192b04504d7"
+      },
+      "Lev1:Strain_N2.json": {
+        "bytes": 2231,
+        "md5": "480be8b058505b77021a4409aafc81f9"
+      },
+      "Lev2:Strain_N2.h5": {
+        "bytes": 6548597,
+        "md5": "839b87287140b8c7cc49dfca4e9aa2ff"
+      },
+      "Lev2:Strain_N2.json": {
+        "bytes": 2228,
+        "md5": "51ddf11c7559919f0e4978a8cf392b70"
+      },
+      "Lev3:Strain_N2.h5": {
+        "bytes": 6397760,
+        "md5": "62dc2f0e8a38fff30b688d1e6fb1b4a5"
+      },
+      "Lev3:Strain_N2.json": {
+        "bytes": 2232,
+        "md5": "5763e14600816832f3900126fa6e71a9"
+      },
+      "Lev3:metadata.json": {
+        "bytes": 3379,
+        "md5": "494f15c371ce45e83fb47c8fadebf84a"
+      }
+    }
+  },
+  "2527": {
+    "series": "C_ecc_nospin",
+    "levs": [
+      1,
+      2,
+      3
+    ],
+    "extra": true,
+    "record": "6a82g-wdk64",
+    "files": {
+      "Lev1:Strain_N2.h5": {
+        "bytes": 11849331,
+        "md5": "f1cec81372dc8f8b553badf2d40085da"
+      },
+      "Lev1:Strain_N2.json": {
+        "bytes": 2230,
+        "md5": "d09c16d8eb0a24c9e775350828988d6d"
+      },
+      "Lev2:Strain_N2.h5": {
+        "bytes": 11182830,
+        "md5": "efa3f5c54004075f546c82367b3cd1ef"
+      },
+      "Lev2:Strain_N2.json": {
+        "bytes": 2230,
+        "md5": "f98fd1f5fbec33b2d4098cdacfcbf2a0"
+      },
+      "Lev3:ExtraWaveforms.h5": {
+        "bytes": 94631692,
+        "md5": "dfb36a27b91e07d0c648e94437bc92e5"
+      },
+      "Lev3:ExtraWaveforms.json": {
+        "bytes": 17435,
+        "md5": "bb95cc912818f63d32461fccc92c3b16"
+      },
+      "Lev3:Strain_N2.h5": {
+        "bytes": 10781326,
+        "md5": "a6bcd4b90574377877395edd7a40cfc8"
+      },
+      "Lev3:Strain_N2.json": {
+        "bytes": 2229,
+        "md5": "7af6d7bee235504d7fa074b237b933aa"
+      },
+      "Lev3:metadata.json": {
+        "bytes": 3415,
+        "md5": "adc89e7682e4d38418a6c3a85f2271e0"
+      }
+    }
+  },
+  "2550": {
+    "series": "C_ecc_nospin",
+    "levs": [
+      1,
+      2,
+      3
+    ],
+    "extra": false,
+    "record": "9wxe0-k7973",
+    "files": {
+      "Lev1:Strain_N2.h5": {
+        "bytes": 8177963,
+        "md5": "7aefeeef96b4c4f588ced4a30fe17c85"
+      },
+      "Lev1:Strain_N2.json": {
+        "bytes": 2227,
+        "md5": "6cadc06aa47010f93c4ce743777eb871"
+      },
+      "Lev2:Strain_N2.h5": {
+        "bytes": 7828331,
+        "md5": "bdea94f0b4947b4c03fc74a54a71307c"
+      },
+      "Lev2:Strain_N2.json": {
+        "bytes": 2228,
+        "md5": "994a3d0ab25e08d436e0dc819245ded3"
+      },
+      "Lev3:Strain_N2.h5": {
+        "bytes": 7645570,
+        "md5": "a259bdff10a6e12a0a5624650486efcf"
+      },
+      "Lev3:Strain_N2.json": {
+        "bytes": 2229,
+        "md5": "0eb9361aec15d07968c19afe57931752"
+      },
+      "Lev3:metadata.json": {
+        "bytes": 3346,
+        "md5": "e015a2d877601b2819b5e5b6e1cbe74d"
+      }
+    }
+  },
+  "3188": {
+    "series": "D_qc_spin",
+    "levs": [
+      2,
+      3
+    ],
+    "extra": false,
+    "record": "brmkn-5vc21",
+    "files": {
+      "Lev2:Strain_N2.h5": {
+        "bytes": 6071223,
+        "md5": "da44955328c600b70b9912caca360e96"
+      },
+      "Lev2:Strain_N2.json": {
+        "bytes": 2227,
+        "md5": "868e525c78112ef9955205b3ee649792"
+      },
+      "Lev3:Strain_N2.h5": {
+        "bytes": 5855360,
+        "md5": "321b740547d67027c49cc3440fa26d0d"
+      },
+      "Lev3:Strain_N2.json": {
+        "bytes": 2230,
+        "md5": "e27a6d5b79bccbc83e96b11c94fba525"
+      },
+      "Lev3:metadata.json": {
+        "bytes": 3408,
+        "md5": "fc4996755093c10da3259fdd3c20700d"
+      }
+    }
+  },
+  "3873": {
+    "series": "B_almost_ho",
+    "levs": [
+      1,
+      2,
+      3
+    ],
+    "extra": true,
+    "record": "2tbr3-wtz58",
+    "files": {
+      "Lev1:Strain_N2.h5": {
+        "bytes": 211475,
+        "md5": "ec80a813d332327b6103dcb46138d8f9"
+      },
+      "Lev1:Strain_N2.json": {
+        "bytes": 1299,
+        "md5": "93abd125a4a5185b96d5309278ab0dcb"
+      },
+      "Lev2:Strain_N2.h5": {
+        "bytes": 229198,
+        "md5": "3ec80f6a09028d7abc4055cae0ff4bfc"
+      },
+      "Lev2:Strain_N2.json": {
+        "bytes": 1299,
+        "md5": "4ac81b02385f305ccc9f355cf6204afc"
+      },
+      "Lev3:ExtraWaveforms.h5": {
+        "bytes": 2177513,
+        "md5": "ea085150e1b0ec034efabdf6e998dd97"
+      },
+      "Lev3:ExtraWaveforms.json": {
+        "bytes": 9701,
+        "md5": "74903d67e8109e64f7f8e6bbbb4d3df1"
+      },
+      "Lev3:Strain_N2.h5": {
+        "bytes": 224003,
+        "md5": "d0c8a405b1b06c5ba71d408b8d2a104c"
+      },
+      "Lev3:Strain_N2.json": {
+        "bytes": 1299,
+        "md5": "8e9330adf19b55ebebd6dd657af3c057"
+      },
+      "Lev3:metadata.json": {
+        "bytes": 3484,
+        "md5": "8e0fad43b1e3d2df34cfe39d2775207a"
+      }
+    }
+  },
+  "3874": {
+    "series": "B_almost_ho_q15",
+    "levs": [
+      1,
+      2,
+      3
+    ],
+    "extra": false,
+    "record": "b6g8b-npb07",
+    "files": {
+      "Lev1:Strain_N2.h5": {
+        "bytes": 304095,
+        "md5": "b69b2f0a442f5cdae7daeb961e69b84b"
+      },
+      "Lev1:Strain_N2.json": {
+        "bytes": 1297,
+        "md5": "4c7cc1006e6642373694ac174f2bc2e3"
+      },
+      "Lev2:Strain_N2.h5": {
+        "bytes": 305762,
+        "md5": "92897500bafe38edb08da6f2ed77ca6f"
+      },
+      "Lev2:Strain_N2.json": {
+        "bytes": 1295,
+        "md5": "4892b182896cd669b027d85793255d03"
+      },
+      "Lev3:Strain_N2.h5": {
+        "bytes": 323550,
+        "md5": "2ac8d5086472efc84b70319ecc6d523d"
+      },
+      "Lev3:Strain_N2.json": {
+        "bytes": 1294,
+        "md5": "8a9ee8c48118dc25d94e0e886be5ccdd"
+      },
+      "Lev3:metadata.json": {
+        "bytes": 3475,
+        "md5": "1a83121bea30c9115b410a459c6dd20b"
+      }
+    }
+  },
+  "3877": {
+    "series": "B_almost_ho",
+    "levs": [
+      1,
+      2,
+      3
+    ],
+    "extra": true,
+    "record": "7fc76-m1y53",
+    "files": {
+      "Lev1:Strain_N2.h5": {
+        "bytes": 269300,
+        "md5": "728a7587bc371944b07611ace1ddcad2"
+      },
+      "Lev1:Strain_N2.json": {
+        "bytes": 1295,
+        "md5": "d1f98e9acaf289fe2d773ca593726069"
+      },
+      "Lev2:Strain_N2.h5": {
+        "bytes": 271263,
+        "md5": "fee94728e6fa40ae42049efcdb539747"
+      },
+      "Lev2:Strain_N2.json": {
+        "bytes": 1296,
+        "md5": "85da79df656c6778694c80c34fd27e7b"
+      },
+      "Lev3:ExtraWaveforms.h5": {
+        "bytes": 2234236,
+        "md5": "ef58a631f06feee0626e53599c9f608b"
+      },
+      "Lev3:ExtraWaveforms.json": {
+        "bytes": 9680,
+        "md5": "6054a439ed2dedf1519a6c536c67aaf4"
+      },
+      "Lev3:Strain_N2.h5": {
+        "bytes": 273002,
+        "md5": "b4c3925ae65137be56a49968c0080821"
+      },
+      "Lev3:Strain_N2.json": {
+        "bytes": 1296,
+        "md5": "788a43886a84b1f34aa4cd9d24cd94bd"
+      },
+      "Lev3:metadata.json": {
+        "bytes": 3463,
+        "md5": "491615c8c9494a4d7ec7653b9f5c4749"
+      }
+    }
+  },
+  "3878": {
+    "series": "B_almost_ho_q15",
+    "levs": [
+      1,
+      2,
+      3
+    ],
+    "extra": false,
+    "record": "d4fdb-s9b96",
+    "files": {
+      "Lev1:Strain_N2.h5": {
+        "bytes": 388110,
+        "md5": "f491f84b53b3912650c46a508b337327"
+      },
+      "Lev1:Strain_N2.json": {
+        "bytes": 1293,
+        "md5": "671b54b26ea159be871b8676abcb747f"
+      },
+      "Lev2:Strain_N2.h5": {
+        "bytes": 389863,
+        "md5": "296205ce3cdda795ec8ad98a9eb1f60d"
+      },
+      "Lev2:Strain_N2.json": {
+        "bytes": 1293,
+        "md5": "e96f46bd736b3ca42bbaac4ec627d576"
+      },
+      "Lev3:Strain_N2.h5": {
+        "bytes": 386750,
+        "md5": "37c86a2f29b3066e86076dd3719b09d5"
+      },
+      "Lev3:Strain_N2.json": {
+        "bytes": 1291,
+        "md5": "16d043a59b4efa4cd4501c19069bc0b1"
+      },
+      "Lev3:metadata.json": {
+        "bytes": 3472,
+        "md5": "272532aeb7e71ca519b83ce965f71bcb"
+      }
+    }
+  },
+  "3879": {
+    "series": "B_almost_ho",
+    "levs": [
+      1,
+      2,
+      3
+    ],
+    "extra": false,
+    "record": "dtzfd-61607",
+    "files": {
+      "Lev1:Strain_N2.h5": {
+        "bytes": 273646,
+        "md5": "adbcbf822f68e5f0231733e3ba37b536"
+      },
+      "Lev1:Strain_N2.json": {
+        "bytes": 1299,
+        "md5": "14619660cd990e51e1ffa3b89885425a"
+      },
+      "Lev2:Strain_N2.h5": {
+        "bytes": 269368,
+        "md5": "c037ec20ed1c5b8d4bfeb0d69e52f0ce"
+      },
+      "Lev2:Strain_N2.json": {
+        "bytes": 1297,
+        "md5": "93ca6ce539fc0c3e21f04eb337246b81"
+      },
+      "Lev3:Strain_N2.h5": {
+        "bytes": 284402,
+        "md5": "11213f114fe1cd7eff1ba73f8612a966"
+      },
+      "Lev3:Strain_N2.json": {
+        "bytes": 1299,
+        "md5": "a84413130f06fe96501de1dcf3b73723"
+      },
+      "Lev3:metadata.json": {
+        "bytes": 3467,
+        "md5": "df413d67c9f5b140d422057000efdedb"
+      }
+    }
+  },
+  "3881": {
+    "series": "B_almost_ho",
+    "levs": [
+      1,
+      2,
+      3
+    ],
+    "extra": true,
+    "record": "x1z3v-nj035",
+    "files": {
+      "Lev1:Strain_N2.h5": {
+        "bytes": 282521,
+        "md5": "13879a280942cf8898da8d83c5f62bb8"
+      },
+      "Lev1:Strain_N2.json": {
+        "bytes": 1297,
+        "md5": "72a9021e5774a3083645d93d6c991763"
+      },
+      "Lev2:Strain_N2.h5": {
+        "bytes": 283009,
+        "md5": "cf272639225972d488df8d49c6fbb4ff"
+      },
+      "Lev2:Strain_N2.json": {
+        "bytes": 1298,
+        "md5": "d91682a60a2e08dd02bcb50899e41fe3"
+      },
+      "Lev3:ExtraWaveforms.h5": {
+        "bytes": 2432273,
+        "md5": "b4440c77d0ccc2e64dfe375db3b4d616"
+      },
+      "Lev3:ExtraWaveforms.json": {
+        "bytes": 9694,
+        "md5": "159c51d8ede119b730ae0d7daeee14a8"
+      },
+      "Lev3:Strain_N2.h5": {
+        "bytes": 317190,
+        "md5": "dfcd5c8797e776d227737e3bc3bdea57"
+      },
+      "Lev3:Strain_N2.json": {
+        "bytes": 1298,
+        "md5": "76e9e66c3bd66f1654f1cd1792a406d4"
+      },
+      "Lev3:metadata.json": {
+        "bytes": 3469,
+        "md5": "661615e28d92422abc990cc6072f0e23"
+      }
+    }
+  },
+  "3882": {
+    "series": "B_almost_ho_q15",
+    "levs": [
+      1,
+      2,
+      3
+    ],
+    "extra": false,
+    "record": "ffah3-9s889",
+    "files": {
+      "Lev1:Strain_N2.h5": {
+        "bytes": 401260,
+        "md5": "9414746a5448b58678c5db623de47e47"
+      },
+      "Lev1:Strain_N2.json": {
+        "bytes": 1292,
+        "md5": "7d7dc964f0ea814dbfb61d975b4d3b27"
+      },
+      "Lev2:Strain_N2.h5": {
+        "bytes": 402895,
+        "md5": "78d4c61d859cd4187547130429fad78f"
+      },
+      "Lev2:Strain_N2.json": {
+        "bytes": 1294,
+        "md5": "90280e36a57b901bf97d8f38590f5a31"
+      },
+      "Lev3:Strain_N2.h5": {
+        "bytes": 398525,
+        "md5": "1727795285c3500ed61e475fb2ee3f2c"
+      },
+      "Lev3:Strain_N2.json": {
+        "bytes": 1294,
+        "md5": "abda42c664182cbcce53b8533d7c833b"
+      },
+      "Lev3:metadata.json": {
+        "bytes": 3480,
+        "md5": "61920f2a37deb1ca2829f5021d88bea4"
+      }
+    }
+  },
+  "3883": {
+    "series": "B_almost_ho",
+    "levs": [
+      1,
+      2,
+      3
+    ],
+    "extra": false,
+    "record": "tp3kr-z0t82",
+    "files": {
+      "Lev1:Strain_N2.h5": {
+        "bytes": 275949,
+        "md5": "442550006ea87a1790230754e0d96adf"
+      },
+      "Lev1:Strain_N2.json": {
+        "bytes": 1298,
+        "md5": "0c88ed7ff03e194baf5a05b81bd3c4d0"
+      },
+      "Lev2:Strain_N2.h5": {
+        "bytes": 279595,
+        "md5": "6aa1e4d31794f7345ce1911705d69745"
+      },
+      "Lev2:Strain_N2.json": {
+        "bytes": 1298,
+        "md5": "2ad9cb957772799e6b16b5c7aaf20b11"
+      },
+      "Lev3:Strain_N2.h5": {
+        "bytes": 298811,
+        "md5": "bd6fab874f51adcb5beef2c1a1ebae04"
+      },
+      "Lev3:Strain_N2.json": {
+        "bytes": 1297,
+        "md5": "4207144f0f7a594ef23acafd3fa22bb6"
+      },
+      "Lev3:metadata.json": {
+        "bytes": 3469,
+        "md5": "c50a79b0d51e08e93055844ce250aab1"
+      }
+    }
+  },
+  "3885": {
+    "series": "B_almost_ho",
+    "levs": [
+      1,
+      2,
+      3
+    ],
+    "extra": true,
+    "record": "48gad-0a648",
+    "files": {
+      "Lev1:Strain_N2.h5": {
+        "bytes": 273795,
+        "md5": "1366d46149d36115ba708d485fe36881"
+      },
+      "Lev1:Strain_N2.json": {
+        "bytes": 1296,
+        "md5": "7918d4fd5632885722aaf212f6aa463e"
+      },
+      "Lev2:Strain_N2.h5": {
+        "bytes": 317226,
+        "md5": "01b9df5fa3275115b9b92d9beeacdd8d"
+      },
+      "Lev2:Strain_N2.json": {
+        "bytes": 1296,
+        "md5": "1989e056d9f9e81e37dfdec30af35d8f"
+      },
+      "Lev3:ExtraWaveforms.h5": {
+        "bytes": 2494011,
+        "md5": "1360fe9798a87301f76fd221da169de8"
+      },
+      "Lev3:ExtraWaveforms.json": {
+        "bytes": 9680,
+        "md5": "e553877501400a5e1f7bf9ffc190431c"
+      },
+      "Lev3:Strain_N2.h5": {
+        "bytes": 334174,
+        "md5": "8200af52e67105a5dd1217edb6961d8a"
+      },
+      "Lev3:Strain_N2.json": {
+        "bytes": 1296,
+        "md5": "99dfa49612e25834392ea175b851d355"
+      },
+      "Lev3:metadata.json": {
+        "bytes": 3470,
+        "md5": "f9fb929ac474c10dd023c0d7ceb564e1"
+      }
+    }
+  },
+  "3886": {
+    "series": "B_almost_ho_q15",
+    "levs": [
+      1,
+      2,
+      3
+    ],
+    "extra": false,
+    "record": "tsjq1-gd888",
+    "files": {
+      "Lev1:Strain_N2.h5": {
+        "bytes": 415532,
+        "md5": "a99153ef84d1553768150c1e3fc30c46"
+      },
+      "Lev1:Strain_N2.json": {
+        "bytes": 1295,
+        "md5": "0026c11e2281d88b171b481455f2d111"
+      },
+      "Lev2:Strain_N2.h5": {
+        "bytes": 415436,
+        "md5": "7ab5fb341eab1aa5d316fcec4787e5b8"
+      },
+      "Lev2:Strain_N2.json": {
+        "bytes": 1292,
+        "md5": "c3636d55a81fde83b8e98bba9930d0f9"
+      },
+      "Lev3:Strain_N2.h5": {
+        "bytes": 415968,
+        "md5": "4305f89b064f00c3aed4c11c61ba124f"
+      },
+      "Lev3:Strain_N2.json": {
+        "bytes": 1293,
+        "md5": "ba1da895b8ca915dc50d16532531acb5"
+      },
+      "Lev3:metadata.json": {
+        "bytes": 3488,
+        "md5": "279b0da8477a26122e95666742c3133b"
+      }
+    }
+  },
+  "3887": {
+    "series": "B_almost_ho",
+    "levs": [
+      1,
+      2,
+      3
+    ],
+    "extra": false,
+    "record": "f0h5g-ync86",
+    "files": {
+      "Lev1:Strain_N2.h5": {
+        "bytes": 283865,
+        "md5": "9281e87ef1528034226ad388f7864b21"
+      },
+      "Lev1:Strain_N2.json": {
+        "bytes": 1297,
+        "md5": "0a9629a0bf634a085a49a5d4626bed8c"
+      },
+      "Lev2:Strain_N2.h5": {
+        "bytes": 290597,
+        "md5": "2ba3334735e5c6cc2aa59fb1703ed434"
+      },
+      "Lev2:Strain_N2.json": {
+        "bytes": 1296,
+        "md5": "1650b7872cc0532e77c627f80228f5b4"
+      },
+      "Lev3:Strain_N2.h5": {
+        "bytes": 313368,
+        "md5": "02c8e5537c8432eb3a5f07d3e5f5ac9c"
+      },
+      "Lev3:Strain_N2.json": {
+        "bytes": 1299,
+        "md5": "21b22bc3d95692a8171bf76132347a12"
+      },
+      "Lev3:metadata.json": {
+        "bytes": 3479,
+        "md5": "3a902e3131e197b2addccbeeb730e26f"
+      }
+    }
+  },
+  "3889": {
+    "series": "B_almost_ho",
+    "levs": [
+      1,
+      2,
+      3
+    ],
+    "extra": true,
+    "record": "y5z8n-zsn07",
+    "files": {
+      "Lev1:Strain_N2.h5": {
+        "bytes": 298013,
+        "md5": "136163adeae86471d46e04553641991d"
+      },
+      "Lev1:Strain_N2.json": {
+        "bytes": 1296,
+        "md5": "fea6afa46259b42f5ea0dfc98e402d0f"
+      },
+      "Lev2:Strain_N2.h5": {
+        "bytes": 308758,
+        "md5": "4401467ccedbb28aacaf262a7de5d9e5"
+      },
+      "Lev2:Strain_N2.json": {
+        "bytes": 1295,
+        "md5": "8811df2e7ad635eb24ef25b48192900e"
+      },
+      "Lev3:ExtraWaveforms.h5": {
+        "bytes": 2484541,
+        "md5": "c6f0531cdcea89e3bdd0e7b10900ffb5"
+      },
+      "Lev3:ExtraWaveforms.json": {
+        "bytes": 9687,
+        "md5": "b9c3b18e672578b884229d241c6871b6"
+      },
+      "Lev3:Strain_N2.h5": {
+        "bytes": 320877,
+        "md5": "1435526ea2e86bf5da72e6134108f594"
+      },
+      "Lev3:Strain_N2.json": {
+        "bytes": 1297,
+        "md5": "b549be8073607d5168c90dde08be218d"
+      },
+      "Lev3:metadata.json": {
+        "bytes": 3473,
+        "md5": "32d5e51cd5507d6c0db14312c3caaa60"
+      }
+    }
+  },
+  "3890": {
+    "series": "B_almost_ho_q15",
+    "levs": [
+      1,
+      2,
+      3
+    ],
+    "extra": false,
+    "record": "nt863-jm661",
+    "files": {
+      "Lev1:Strain_N2.h5": {
+        "bytes": 444248,
+        "md5": "3aa6611e873d2c9fe44c00af4570295f"
+      },
+      "Lev1:Strain_N2.json": {
+        "bytes": 1294,
+        "md5": "ed215af3ea97c6309c5cb444e00707e3"
+      },
+      "Lev2:Strain_N2.h5": {
+        "bytes": 445943,
+        "md5": "0eb0c1f030fe712e079d85b19b3fcaa9"
+      },
+      "Lev2:Strain_N2.json": {
+        "bytes": 1294,
+        "md5": "2c39500e73e4ed54e2a2d1b30062c283"
+      },
+      "Lev3:Strain_N2.h5": {
+        "bytes": 439226,
+        "md5": "1b1e053b5fdd0d5e8cd29c19c5a7704e"
+      },
+      "Lev3:Strain_N2.json": {
+        "bytes": 1295,
+        "md5": "e5f9989865692f49e9d6152f8dab0e4d"
+      },
+      "Lev3:metadata.json": {
+        "bytes": 3528,
+        "md5": "b2b82e5bd060ae0f10889409076c8aae"
+      }
+    }
+  },
+  "3985": {
+    "series": "A_headon_bdry",
+    "levs": [
+      1,
+      2,
+      3
+    ],
+    "extra": false,
+    "record": "p8abm-40e90",
+    "files": {
+      "Lev1:Strain_N2.h5": {
+        "bytes": 1890781,
+        "md5": "8f722da755f74c57f592fc6c4632b5f3"
+      },
+      "Lev1:Strain_N2.json": {
+        "bytes": 2232,
+        "md5": "679ad65f5c990e99b4c09e4c1007d866"
+      },
+      "Lev2:Strain_N2.h5": {
+        "bytes": 2049740,
+        "md5": "e87abe66f38681d894815b2dc16e67c2"
+      },
+      "Lev2:Strain_N2.json": {
+        "bytes": 2232,
+        "md5": "58c8b852e1c424ba5527c0e7f5117357"
+      },
+      "Lev3:Strain_N2.h5": {
+        "bytes": 1997953,
+        "md5": "181219e98d5952d8e115f52024e8540b"
+      },
+      "Lev3:Strain_N2.json": {
+        "bytes": 2231,
+        "md5": "92e73e71676282b2c441adf1df424bb4"
+      },
+      "Lev3:metadata.json": {
+        "bytes": 3478,
+        "md5": "ad0f4924c221475bcb8e574c9813b85f"
+      }
+    }
+  },
+  "3988": {
+    "series": "A_headon_bdry",
+    "levs": [
+      1,
+      2,
+      3
+    ],
+    "extra": false,
+    "record": "0ss2s-za962",
+    "files": {
+      "Lev1:Strain_N2.h5": {
+        "bytes": 2140168,
+        "md5": "1a5ee145dcce68199c7b73e95a2ad95e"
+      },
+      "Lev1:Strain_N2.json": {
+        "bytes": 2233,
+        "md5": "526a1586bb8813eb27126b01017a865f"
+      },
+      "Lev2:Strain_N2.h5": {
+        "bytes": 2295310,
+        "md5": "c68ce84c6ecc78f97610903928a29670"
+      },
+      "Lev2:Strain_N2.json": {
+        "bytes": 2233,
+        "md5": "0abfc5ceb5d110ad8e05ea36d3be97db"
+      },
+      "Lev3:Strain_N2.h5": {
+        "bytes": 2256067,
+        "md5": "1e63eebca32f81522375664ebe1193e3"
+      },
+      "Lev3:Strain_N2.json": {
+        "bytes": 2232,
+        "md5": "9f232a59edbe3dfe854af8ad658c5cb4"
+      },
+      "Lev3:metadata.json": {
+        "bytes": 3473,
+        "md5": "5cb17c57d02a75870c142938298e967a"
+      }
+    }
+  },
+  "3991": {
+    "series": "A_headon",
+    "levs": [
+      1,
+      2,
+      3
+    ],
+    "extra": true,
+    "record": "f1236-gxx66",
+    "files": {
+      "Lev1:Strain_N2.h5": {
+        "bytes": 2077544,
+        "md5": "8672ffa07138195958168d91f78431af"
+      },
+      "Lev1:Strain_N2.json": {
+        "bytes": 2232,
+        "md5": "ba27210dd8d45ac50e729318fa7ef25b"
+      },
+      "Lev2:Strain_N2.h5": {
+        "bytes": 2156613,
+        "md5": "5c33d0a56da01f39dd794b4221fe4000"
+      },
+      "Lev2:Strain_N2.json": {
+        "bytes": 2232,
+        "md5": "8cd44154c56c2e11fdc1ece5dff66bb9"
+      },
+      "Lev3:ExtraWaveforms.h5": {
+        "bytes": 25345387,
+        "md5": "ffe5184dc31160f4814c8c81d6ad25f4"
+      },
+      "Lev3:ExtraWaveforms.json": {
+        "bytes": 17442,
+        "md5": "8fe57a7ea42ddee0c0a6fc564d1852b0"
+      },
+      "Lev3:Strain_N2.h5": {
+        "bytes": 2114830,
+        "md5": "e579b581561bd39855ffe88308b199a7"
+      },
+      "Lev3:Strain_N2.json": {
+        "bytes": 2229,
+        "md5": "488bc27eb38565c08f0d5cf878ac5aba"
+      },
+      "Lev3:metadata.json": {
+        "bytes": 3448,
+        "md5": "427e80090846040d08213f16d03cb0ed"
+      }
+    }
+  },
+  "3994": {
+    "series": "A_headon",
+    "levs": [
+      1,
+      2,
+      3
+    ],
+    "extra": true,
+    "record": "s1ca2-tjt44",
+    "files": {
+      "Lev1:Strain_N2.h5": {
+        "bytes": 2299543,
+        "md5": "ef1f657758f156558d4cc44bafe00bdf"
+      },
+      "Lev1:Strain_N2.json": {
+        "bytes": 2233,
+        "md5": "a5a48e1d12d2435c5f66fc38406f323a"
+      },
+      "Lev2:Strain_N2.h5": {
+        "bytes": 2388115,
+        "md5": "0ce328b46fe9c9288289e33fa3fc320c"
+      },
+      "Lev2:Strain_N2.json": {
+        "bytes": 2229,
+        "md5": "7b3d4a6af0af5b6a3ca303922351e0ab"
+      },
+      "Lev3:ExtraWaveforms.h5": {
+        "bytes": 26952350,
+        "md5": "027a788607e3942ba37949f017bab5a2"
+      },
+      "Lev3:ExtraWaveforms.json": {
+        "bytes": 17470,
+        "md5": "d41341c5f9de4f7b89aa4ec75b3b1ec8"
+      },
+      "Lev3:Strain_N2.h5": {
+        "bytes": 2357981,
+        "md5": "51d3391b39b96ba4a5c3b50490095c0a"
+      },
+      "Lev3:Strain_N2.json": {
+        "bytes": 2233,
+        "md5": "f1443ec66dd9572cd2a7f17425ad00d6"
+      },
+      "Lev3:metadata.json": {
+        "bytes": 3449,
+        "md5": "d6a93b2ca1b9340cd2110846f987a33b"
+      }
+    }
+  },
+  "3996": {
+    "series": "A_headon",
+    "levs": [
+      1,
+      2,
+      3
+    ],
+    "extra": false,
+    "record": "kw701-eqm12",
+    "files": {
+      "Lev1:Strain_N2.h5": {
+        "bytes": 3746546,
+        "md5": "5c708f15b5ce29c52b30c0945bdfa01d"
+      },
+      "Lev1:Strain_N2.json": {
+        "bytes": 2234,
+        "md5": "603f2847db5033cde131333d533af954"
+      },
+      "Lev2:Strain_N2.h5": {
+        "bytes": 3636592,
+        "md5": "fb62072bc7d6b43595f8e5ef7e054181"
+      },
+      "Lev2:Strain_N2.json": {
+        "bytes": 2232,
+        "md5": "a0055b48d1176b34e18f03ba6fc23b68"
+      },
+      "Lev3:Strain_N2.h5": {
+        "bytes": 3662452,
+        "md5": "3a01ece704d5114919bd41d29e577dca"
+      },
+      "Lev3:Strain_N2.json": {
+        "bytes": 2233,
+        "md5": "cd87490b35c7071863e3216b777a203d"
+      },
+      "Lev3:metadata.json": {
+        "bytes": 3434,
+        "md5": "35e247079221059bc6bcdb7fd44c06d2"
+      }
+    }
+  },
+  "3997": {
+    "series": "A_headon",
+    "levs": [
+      1,
+      2,
+      3
+    ],
+    "extra": true,
+    "record": "2pacq-ntj07",
+    "files": {
+      "Lev1:Strain_N2.h5": {
+        "bytes": 2803713,
+        "md5": "b04b844b2da7f736aa4a6ddcacec3ed9"
+      },
+      "Lev1:Strain_N2.json": {
+        "bytes": 2227,
+        "md5": "ce617cd9e6896da10c918201c92886e4"
+      },
+      "Lev2:Strain_N2.h5": {
+        "bytes": 2762387,
+        "md5": "0abee3e3e3d5def7a8fc419041cb603f"
+      },
+      "Lev2:Strain_N2.json": {
+        "bytes": 2228,
+        "md5": "958e208697517985ef30094f5814a63b"
+      },
+      "Lev3:ExtraWaveforms.h5": {
+        "bytes": 30798596,
+        "md5": "623b5c994fc89ca1f70eccc8d362c306"
+      },
+      "Lev3:ExtraWaveforms.json": {
+        "bytes": 17442,
+        "md5": "4d97f844214fa71bf7a779533d3680f9"
+      },
+      "Lev3:Strain_N2.h5": {
+        "bytes": 2733762,
+        "md5": "1386d26f42befa7641d465b1dca7fef6"
+      },
+      "Lev3:Strain_N2.json": {
+        "bytes": 2229,
+        "md5": "0c585424ae903b8138b719a620ca6920"
+      },
+      "Lev3:metadata.json": {
+        "bytes": 3451,
+        "md5": "10faa4d941e9830b999be76ca031f0ce"
+      }
+    }
+  },
+  "3998": {
+    "series": "A_headon",
+    "levs": [
+      1,
+      2,
+      3
+    ],
+    "extra": true,
+    "record": "vab76-w7k42",
+    "files": {
+      "Lev1:Strain_N2.h5": {
+        "bytes": 2778903,
+        "md5": "70711cf42e8711736301282e326d8aec"
+      },
+      "Lev1:Strain_N2.json": {
+        "bytes": 2228,
+        "md5": "4622e99ce90df1efe29216cbbfc4a798"
+      },
+      "Lev2:Strain_N2.h5": {
+        "bytes": 2718306,
+        "md5": "7bd783aa359c7dc584262d9c1c9ac671"
+      },
+      "Lev2:Strain_N2.json": {
+        "bytes": 2227,
+        "md5": "d40439e1b76af7b1b94ff106324a7774"
+      },
+      "Lev3:ExtraWaveforms.h5": {
+        "bytes": 31816633,
+        "md5": "0b659b9cc731c6c556bfa1e308e74278"
+      },
+      "Lev3:ExtraWaveforms.json": {
+        "bytes": 17435,
+        "md5": "57f216a2d7a36d4132b20357f358bdf8"
+      },
+      "Lev3:Strain_N2.h5": {
+        "bytes": 2714076,
+        "md5": "6e7537c89dd0e1d08200c471af1cbbf4"
+      },
+      "Lev3:Strain_N2.json": {
+        "bytes": 2228,
+        "md5": "b658615bc5ce30d1b15b831e47b733a1"
+      },
+      "Lev3:metadata.json": {
+        "bytes": 3441,
+        "md5": "0939866f37d330a102ee3e0c93a60b92"
+      }
+    }
+  }
+}

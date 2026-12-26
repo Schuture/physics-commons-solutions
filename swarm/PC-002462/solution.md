@@ -1,180 +1,227 @@
-# PC-002462: Late-Time Back-Scattered Power-Law Tails in Full-GR Binary Black Hole Mergers
+# PC-002462 · A matched-order comparison of head-on news with linear infall
 
-**Status / Scope:** `partial` (full-GR analysis of 40 public SXS v3 & Bondi-CCE simulations across head-on, boundary-test, grazing `AlmostHeadOn`, bound eccentric $e_0 = 0.06\text{--}0.80$, and quasicircular spinning/superkick configurations, plus an exact 1+1D linearized Martel–Poisson Zerilli solver for linear-vs-nonlinear separation). Because no publicly archived full-GR CCM / $R_{\rm out} \gtrsim 4000M$ simulations exist for spinning or persistently high-eccentricity-at-plunge inspirals, the head-on channel yields a **resolved, multi-Lev and $N$-order converged tail with quantified nonlinear excess**, while the `AlmostHeadOn`, bound-eccentric, spinning-eccentric, and quasicircular Bondi-CCE channels yield **rigorous, audit-verified upper limits** (and explicitly refute false-positive `(2,0)` extrapolation artifacts).
+**Partial result.** At the highest available numerical resolution (Lev3) of the nonspinning equal-mass head-on merger [SXS:BBH:3994](https://data.caltech.edu/records/s1ca2-tjt44), the late-time quadrupolar news amplitude exceeds a linear infall baseline by **32.3%, 34.9% and 36.2% of the NR amplitude at $u=400$** for extrapolation degrees $N=2,3,4$. At $u=480$ the corresponding excesses are **37.4%, 40.1% and 41.4%**. Each comparison uses the same degree and nominal extraction radii on both sides. These ranges describe order dependence at Lev3. Lev2 gives similar results, while the coarsest resolution, Lev1, reverses the sign at 480. We leave the continuum value and the physical origin of the difference open.
 
----
+## 1. Prior result and scope
 
-## 1. Literature Triage & Opened Sources
+[De Amicis et al., *Late-time tails in nonlinear evolutions of merging black holes*, PRL **135**, 171401 (2025), arXiv:2412.06887](https://arxiv.org/pdf/2412.06887) already measured the tail in these full-GR head-on SpEC simulations and compared with a linear Schwarzschild radial infall from rest at infinity. They reported the growing late-time mismatch, with the NR signal decaying more slowly. The [lower panel of their Fig. 4](https://arxiv.org/pdf/2412.06887#page=10) plots the absolute value of the percentage residual in Eq. (4), including the perturbative result, for equal-mass [SXS:BBH:3991](https://data.caltech.edu/records/f1236-gxx66). The reference throughout that panel is the highest resolution, Lev3, at $N=2$. The figure also includes $N=3$ NR. Their Fig. 5 tests $N=2$ extrapolation of linear waveforms against direct extraction at future null infinity.
 
-We opened and read the primary texts/abstracts of all listed sources and newer work through December 2026:
+Our contribution is a separate **numerical table for 3994** at matched orders through $N=4$, including $u=450$ and 480, a calibration of the order bias with our own linear solver and a check on 3991. Both runs have initial separation $D_0=100M$. The outer Cauchy boundary is at $8000M$ in 3994 and $4000M$ in 3991 (their Table I). This boundary radius differs from the radii at which waves are extracted. Our signed, peak-aligned, windowed comparison uses the numerical relativity (NR) amplitude at each order as its denominator. The paper used total mass units and mismatch alignment for the perturbative waveform. We compute the values here directly from the waveforms.
 
-- **LISA Consortium Waveform Working Group (`arXiv:2311.01300`, Living Rev. Relativ. 28, 9, 2025):** Reviews waveform modeling requirements including hereditary/tail physics for LISA.
-- **De Amicis, Albanesi, & Carullo (`arXiv:2406.17018`, PRD 110, 104005, 2024):** Test-particle Schwarzschild (`RWZHyp`) inspiral-inherited tails; explains orders-of-magnitude enhancement from non-circular orbits (last apastron, small radial/tangential velocity) as a superposition of inverse power laws approaching Price's law $u^{-(\ell+2)}$.
-- **De Amicis et al. (`arXiv:2412.06887`, PRL 135, 171401, 2025):** First extraction of late-time gravitational-wave tails in 3+1D full-GR SpEC evolutions, restricted to **non-spinning head-on collisions** (`SXS:BBH:3985–3998`, $q=1,2,3$, $D_0=100,200,400M$, $R_{\rm out}=1300\text{--}8000M$) using extrapolated $\dot{h}_{20}$. Leaves eccentric inspirals, quasicircular mergers, spinning progenitors, and quantitative linear-vs-nonlinear separation open.
-- **Ma et al. (`arXiv:2412.06906`, PRD 112, 024003, 2025):** Presents 9 SpEC+SpECTRE Cauchy-characteristic matching (CCM) simulations (3 head-on $q=1,2,4$, 4 quasi-head-on $\chi_f=0.259\text{--}0.715$, 1 eccentric $e_0>0.8$ circularizing over 22.4 orbits, 1 quasicircular nonspinning). Quantifies $\Psi_4^{20}$ rational-filter fits ($p \in [-3.79,-3.51]$) only for the 5 (quasi-)head-on runs; sees no tail in quasicircular; no spinning progenitors; no public waveform release found on CaltechDATA.
-- **Islam, Faggioli, Khanna et al. (`arXiv:2407.04682`, PRD 112, 024061; `arXiv:2511.21898`, PRD 113, 124025, 2026):** Perturbative BHPT ($q=1000$) eccentric spin-aligned tail survey ($\chi \in [-0.9, 0.9]$, $e_{\rm LSO} \in [0.8, 0.95]$); stronger tails at high $e_{\rm LSO}$ and large negative $\chi$.
-- **Kehagias & Riotto (`arXiv:2504.06224`, 2025) & Rostworowski (`arXiv:2612.00198`, 2026):** Analytical second-order even-parity Schwarzschild nonlinear tails scaling as $t^{-2\ell-1}$ (vs linear Price $t^{-2\ell-3}$) from $r^{-2}$ outgoing quadratic sources; in axisymmetric Minkowski perturbations (2612.00198), second-order tails cancel for $\ell=2,4$ seeds and appear at third order.
-- **León Vega et al. (`arXiv:2606.02146`, v2 Dec 14, 2026):** Analytical + time-domain Regge–Wheeler explanation of **spectral suppression** of branch-cut tails for oscillatory sources: suppression $\sim e^{-\alpha^2/2}$ with $\alpha = \sigma\nu$ ($\sigma$ envelope width, $\nu$ carrier frequency), with critical frequency $\nu_c \simeq [(\omega_0^{\rm Re})^2 - (\omega_0^{\rm Im})^2]/(2\omega_0^{\rm Re}) \simeq 0.176$ marking the tail-to-QNM transition.
-- **Yin, Lo, Watarai, & Chen (`arXiv:2612.29348`, Dec 17, 2026):** Point-particle generic Kerr inspiral-transition-to-plunge (ITP) tails: prograde ISCO tail amplitude $|c_{22}^{\rm ISCO}|$ drops by $2.56\times 10^5$ from $a=0$ ($14.57$) to $a=0.9$ ($5.69\times 10^{-5}$), eccentricity boosts tails strongly, and inclination imparts a Zeeman-like phase drift $\Omega_m \simeq \frac{m}{2}\Omega_{\rm node}^w$.
-- **SXS v3 catalog metadata (`sxs-collaboration/sxscatalogdata`, 4,170 simulations) & SXS BBH CCE catalog (CaltechDATA record `dg36q-8nm21`):** Publicly accessible via CaltechDATA REST API and OSN S3 HTTP Range requests. (Note: Zenodo returned HTTP 403 anti-bot challenge and was not accessed; `arXiv:2603.20379` HTML returned 404 so only its abstract was read.)
+The target is the intermediate, slowly varying signal in the $(2,0)$ **news**. A time-dependent effective slope is appropriate for a sourced transient [as discussed by De Amicis, Albanesi & Carullo (2024)](https://arxiv.org/abs/2406.17018). The data do not establish the asymptotic Price exponent. The question left open by the earlier comparison is how much of the discrepancy, if any, comes from additional nonlinear sources.
 
-**Conclusion of triage:** PC-002462 is **not** already solved in full GR across eccentricity, spin, and linear-vs-nonlinear separation.
+## 2. Measurement and comparison
 
----
+### 2.1 Frame, clock and amplitudes
 
-## 2. Data, Frame Fixing, and Methodology
+We use the public SXS v3.0 radius-scaled strain modes, in units of the mass $M$ used in the catalog. For the head-on benchmark, we rotate the catalog inertial axes to put the initial separation along $+z$. In the ideal equal-mass nonspinning problem, symmetry fixes zero recoil in the center-of-mass frame. We use this as the remnant rest-frame approximation for 3994. The metadata give $M_f/M=0.999350$ and a remnant speed of $6.16\times10^{-7}$ in simulation coordinates. The catalog processing recorded for this run includes a center-of-mass transformation and a memory correction. We retain both. We do not apply another boost or determine a superrest frame from Bondi charges. The speed by itself gives no uncertainty estimate for a small mode. For orbiting systems the axis follows the remnant spin, with the same frame limitation.
 
-### 2.1 Public Full-GR Dataset (40 Simulations)
-All waveforms were legitimately downloaded from public CaltechDATA records (`download_data.py`; cached in `.tmp/PC-002462/data/`, 308 MB SXS v3 + 895 MB Bondi-CCE):
+Writing $t$ for catalog retarded time, use $N_{2m}=d(rh_{2m}/M)/d(t/M)$, from the derivative of a cubic spline through the complex strain. Differentiation removes a constant strain offset. An angle-dependent change of cut can still mix modes of the news at fixed time [Boyle (2016), Eqs. 21–23](https://arxiv.org/pdf/1509.00862). For each simulation and resolution, use
 
-1. **Series A — Head-on benchmarks (`SXS:BBH:3994, 3996, 3991, 3997, 3998`, plus boundary tests `3985, 3988`):** $q=1,2,3$, nonspinning, $D_0=100,400M$, $R_{\rm out}=1300,2300,4000,8000M$, Lev1–3, `Strain_N2` (plus `ExtraWaveforms` containing `Strain_N3/N4` and `Psi4_N2/N3` for `3994, 3991`).
-2. **Series B — `AlmostHeadOn` (`SXS:BBH:3873, 3877, 3879, 3881, 3883, 3885, 3887, 3889` at $q=1$; `3874, 3878, 3882, 3886, 3890` at $q=1.5$):** 13 full-GR SpEC runs scanning orbital angular velocity from pure head-on ($\chi_f=0$) to grazing capture ($\chi_f=0.739$), Lev1–3 (`ExtraWaveforms` for `3873, 3877, 3881, 3885, 3889`).
-3. **Series C — Bound eccentric inspirals:** Nonspinning `SXS:BBH:2527` ($e_0=0.799, q=1, u_{\rm end}=599.3M_f$), `2526` ($0.712, q=1, 450.2M_f$), `2524` ($0.702, q=1, 266.6M_f$), `2550` ($0.702, q=4, 231.1M_f$), `1362` ($0.353$), `1363` ($0.351$), `1360` ($0.268$), `1355` ($0.095$); and spinning `SXS:BBH:1136` ($q=1, e_0=0.127, \chi_{\rm eff}=-0.750, \chi_f=0.445, 321.8M_f$, with `ExtraWaveforms`), `0324` ($q=1.22, e_0=0.310, s_{1z}=+0.33, s_{2z}=-0.44$), `1169` ($q=3, e_0=0.062, \chi_{\rm eff}=-0.675, \chi_f=0.203$), `1149` ($q=3, e_0=0.068, \chi_{\rm eff}=+0.675, \chi_f=0.852$).
-4. **Series D — Quasicircular & Bondi-CCE:** SXS v3 `1137` ($q=1, e_0=0.00062, \chi_{\rm eff}=-0.969, \chi_f=0.369, u_{\rm end}=321.3M_f$) and `3188` ($q=4.17$, precessing, $\chi_{\rm eff}=+0.368, \chi_f=0.775$); plus **6 SXS BBH CCE simulations** (CaltechDATA `dg36q-8nm21`, RPXMB format, 2 Levs `Lev4/Lev5` $\times$ 2 largest worldtube radii): `bbh_q1_nospin` (`R0735/R0513`), `bbh_q1_aligned_chi0_6` (`R0585/R0410`), `bbh_q1_antialigned_chi0_6` (`R0675/R0472`), `bbh_q1_superkick` (`R0675/R0472`, $v_f/c=6.74\times 10^{-3}$), `bbh_q4_nospin` (`R0565/R0400`), `bbh_q4_antialigned_chi0_4` (`R0540/R0382`).
+$$
+ N_{\rm pk}=\max_t\sqrt{\sum_{m=-2}^2 |N_{2m}^{(2)}(t)|^2},
+ \qquad u=\frac{t-t_{\rm pk}}{M_f},\qquad
+ \eta=\frac{m_1m_2}{(m_1+m_2)^2}.
+$$
 
-Note: `SXS:BBH:0156, 0158, 0001` were not matched by CaltechDATA title search and `SXS:BBH:3620` ($e=0.861$) is marked `inPrep` / absent on CaltechDATA.
+The superscript denotes extraction degree. The peak search is around common horizon formation, from $60M$ before to $80M$ after, excluding the first $30M$ of data. We use the $N=2$ sampled maximum for all orders. For 3994 Lev3, all three sampled maxima coincide, $N_{\rm pk}=0.0586688$, $\eta=1/4$, and $u_{\rm end}=567.87$.
 
-### 2.2 Exact Decoding, Remnant Frame Fixing, and Conventions
-- **RPDMB/RPXMB reader (`rpdmb_reader.py` + `load_cce_ell2_fast`):** Pure-Python/NumPy/SciPy decoder implementing SXS multishuffle, XOR/diff inversion, conjugate-pair unfolding, and Boyle (2016) Wigner-$D$ rotation (`conj(D(q_inv)) = D(q)^T`).
-  - Verification 1 ($\ell=2$ norm invariance): max relative difference $6.27\times 10^{-16}$.
-  - Verification 2 (head-on z-alignment on `3994`): puts $0.2658$ in $(2,0)$ with $|m|=2$ suppressed to $4.8\times 10^{-6}$.
-  - Verification 3 ($\Psi_4 = -\ddot{h}$): post-junk relative error $6.58\times 10^{-3}$ (`3994`), $1.21\times 10^{-2}$ (`1136`), $8.58\times 10^{-3}$ (`3889`; $m=\pm 1$ drops from $2.2\times 10^{-2}$ to $1.2\times 10^{-8}$).
-  - Verification 4 (`load_cce_ell2_fast` vs full `load_rpdmb` on `3994`): max diff `t`: `0.0`, `ell=2`: `0.0` (bitwise identical).
-  - Verification 5 (Bondi-CCE $\dot{h}_{22} = N_{22}$): relative error $7.09\times 10^{-5}$ (`q1_nospin`), $1.41\times 10^{-4}$ (`q1_aligned`), $5.06\times 10^{-4}$ (`q1_antialigned`), $2.16\times 10^{-3}$ (`superkick`), $1.08\times 10^{-4}$ (`q4_nospin`), $2.06\times 10^{-3}$ (`q4_antialigned`).
-- **BMS / Remnant rest frame:** Waveforms are rotated so $+\hat{z} \parallel \vec{\chi}_f$ (orbiting/spinning) or $+\hat{z} \parallel \vec{x}_1 - \vec{x}_2$ (pure head-on). Remnant kick boost magnitudes span $|\vec{v}_f|/c = 1.51\times 10^{-8}$ (`3883`) to $2.11\times 10^{-3}$ (`3188`) in SXS v3 and up to $6.74\times 10^{-3}$ in CCE `bbh_q1_superkick`, corresponding to Doppler shifts $\le 0.68\%$ (note: full Bondi superrest boost/supertranslation fixing via $\Psi_2$/$\Psi_1$ charges was not re-applied; instead we use the strictly supertranslation-invariant Bondi news $N_{\ell m} = \dot{h}_{\ell m}$ and $\Psi_4$, explicitly avoiding the permanent memory offsets $|h_{20}^{\rm end}| = 0.0317\text{--}0.1450$ measured in CCE strain).
-- **Retarded time & normalization:** $u = (t - t_{\rm peak})/M_f$, where $t_{\rm peak}$ maximizes $\|\mathbf{N}_{\ell=2}(t)\|_2 = \sqrt{\sum_m |N_{2m}(t)|^2}$ post-junk, and $N_{\rm pk} = \|\mathbf{N}_{\ell=2}(t_{\rm peak})\|_2$. Local effective exponent (De Amicis et al. Eq. 1): $p(u) = 1 + d\ln|N_{20}|/d\ln u$, so $h_{20} \propto u^{\bar{p}}$ with asymptotic Schwarzschild Price value $\bar{p} = -4$ ($p_{\rm news} = \bar{p}-1 = -5$).
-- **QNM subtraction (`qnm_tools.py`):** Exact backward exponential-integrator rational QNM filter $F_\omega(\Omega) = (\Omega-\omega)/(\Omega-\omega^*)$ (Ma et al. 2022/2025) with corrected analytic low-frequency group-delay shift $u_{\rm eff} = u + \sum 2|\operatorname{Im}\omega|/|\omega|^2$ (unit-tested on synthetic QNM+tail: QNM-only residual $2.21\times 10^{-6}$ at $u=60M$, tail recovery max error $0.59\%$ over $[60,400]M$ vs $21.5\%$ with wrong sign), cross-checked against variable-projection linear least squares on $[20,80]M_f$ using tabulated Berti–Cardoso–Starinets Kerr QNM frequencies.
+At each listed $u$, let $W$ contain the native NR samples within $u\pm2.5$ and let $\|z\|_W=(\sum_{i\in W}|z_i|^2/|W|)^{1/2}$. We evaluate the linear signal at **the same times**. With $L_N$ the linear news RMS per unit $\eta$, we report
 
-### 2.3 Exact Linear Zerilli Solver (`rwz_headon.py`)
-To separate linear curvature-scattering from nonlinear/finite-$\eta$ tails in head-on mergers, we solve the exact Martel–Poisson (`gr-qc/0502028`, PRD 71, 104003) Eqs. (4.25)–(4.27) $\ell=2, m=0$ Zerilli–Moncrief equation for a unit-mass particle falling radially from rest at $r_0 = 100M$ ($E=1$, zero free parameters; verified against the exact flat-space quadrupole limit factor $1/2$ in $r h_{20} = \frac{1}{2}\sqrt{24}\,\Psi_{\rm even}$). Both grid boundaries are kept strictly causally disconnected from $r_{\rm obs}$ throughout evolution using zero Dirichlet BCs and 4th-order spatial FD + leapfrog ($\mathrm{CFL}=0.5$).
+$$
+ A_N=\frac{\|N_{20}^{(N)}\|_W}{\eta},
+ \qquad E_N=100\,\frac{A_N-L_N}{A_N}.
+$$
 
----
+Positive $E_N$ means the NR amplitude is larger. This difference of amplitudes differs from the norm of a waveform difference and from a fraction of radiated energy. The raw late-time amplitude is a proxy for the tail in this benchmark. Section 3 checks residual ringing.
 
-## 3. Main Quantitative Results
+### 2.2 Linear baseline and extraction
 
-### 3.1 Resolved Head-On Tail & Convergence (`SXS:BBH:3994`, $q=1, D_0=100M, R_{\rm out}=8000M$)
-`SXS:BBH:3994` ($N_{\rm pk} = 5.867\times 10^{-2}$, $u_{\rm end}=567.9M_f$) cleanly resolves a non-oscillatory $(2,0)$ power-law tail ($\omega_{\rm eff}/\omega_{200} = 0.000$ for $u \in [100,400]M_f$), passing all four validation criteria (causal disconnection, Lev convergence, $N$-order convergence, and $\Psi_4$ agreement):
+[Martel & Poisson (2005), Eqs. 4.25–4.27 and 6.13–6.16](https://arxiv.org/pdf/gr-qc/0502028) fix the even-parity Zerilli–Moncrief equation and normalization used in [rwz_headon.py](rwz_headon.py). In Schwarzschild units $M_{\rm BH}=1$ we start the particle at $r_0=100$ on the ingoing **$E=1$ geodesic**. Rest is at infinity. At the start $dr/dt=-(1-2/r)\sqrt{2/r}$. The initial field and time derivative vanish. This finite start omits prior radiation. We prescribe the geodesic without radiation reaction. De Amicis et al. used RWZHyp with a radiation-reaction prescription. The two calculations also differ in extraction and alignment.
 
-| $u/M_f$ | $|N_{20}|/N_{\rm pk}$ ($N=2$) | $|N_{20}|/\nu$ ($N=2$) | $\Delta_{\rm Lev3-2}/N_{\rm pk}$ | $\Delta_{N3-N2}$ | $\Delta_{N4-N3}$ | $|\Psi_4^{20}|$ ($N=2$) | $\Delta_{N3-N2}^{\Psi_4}$ | $p_{\rm SG}(u)$ |
-|---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| 100 | $2.520\times 10^{-4}$ | $5.912\times 10^{-5}$ | $7.99\times 10^{-7}$ | 1.3% | 0.3% | $4.88\times 10^{-6}$ | 0.0% | — |
-| 140 | $1.272\times 10^{-4}$ | $2.984\times 10^{-5}$ | $5.98\times 10^{-7}$ | 2.2% | 0.5% | $1.92\times 10^{-8}$ | 0.3% | $-1.52$ ($u=150$) |
-| 200 | $5.269\times 10^{-5}$ | $1.236\times 10^{-5}$ | $1.03\times 10^{-6}$ | 3.9% | 1.0% | $4.04\times 10^{-8}$ | 1.1% | $-1.59$ |
-| 300 | $1.815\times 10^{-5}$ | $4.260\times 10^{-6}$ | $6.06\times 10^{-7}$ | 7.5% | 2.5% | $9.74\times 10^{-9}$ | 1.8% | $-1.66$ |
-| 400 | $8.292\times 10^{-6}$ | $1.946\times 10^{-6}$ | $1.57\times 10^{-7}$ | 11.2% | 3.9% | $3.46\times 10^{-9}$ | 1.2% | $-1.84$ |
-| 480 | $4.841\times 10^{-6}$ | $1.136\times 10^{-6}$ | $6.45\times 10^{-8}$ | 13.8% | 4.8% | $1.70\times 10^{-9}$ | 1.8% | $-2.07$ |
-| 540 | $3.350\times 10^{-6}$ | $7.864\times 10^{-7}$ | $3.32\times 10^{-8}$ | — | — | $1.17\times 10^{-9}$ | — | — |
+For each observer use $x=r_*=r+2\ln(r/2-1)$, $\tau=t-x$, and the signed proxy $(\sqrt{24}/2)\,\partial_t\Psi_{\rm even}$ per unit particle mass. The factor follows directly from Eq. (6.14) of Martel & Poisson. In this mode,
+$$
+ (\partial_\theta^2+3)Y_{20}=3\sqrt{5/(16\pi)}\sin^2\theta
+ =\sqrt{6}\,{}_{-2}Y_{20}.
+$$
+Thus $rh_{20}=\sqrt{6}\,\Psi_{\rm even}$ in the radiation limit. The master variable used in Eq. (3) of De Amicis et al. has a different normalization. We keep the Martel–Poisson source and strain conventions together, using this asymptotic factor at each finite radius for extrapolation. There is no fit of the linear amplitude to NR. [linear_scan.py](linear_scan.py) records all observers of a configuration in one evolution with fourth-order spatial differences, second-order leapfrog, $\Delta x=0.20$, $\Delta t=0.10$, and a Gaussian of width $0.6$ in $x$ for the delta distribution and its derivative. We use the initial acceleration for the first half-step contribution. Section 3 varies these choices.
 
-*(Note: $p_{\rm SG}(u)$ uses the De Amicis et al. linear Savitzky–Golay filter, 20M then 6M on amplitude, 20M on exponent; unfiltered $p_{\rm raw}$ at $u=200,250,300,350,400M_f$ is $-1.55,-1.66,-1.78,-1.69,-1.66$. The dip in $|\Psi_4^{20}|$ at $u=140M_f$ to $1.92\times 10^{-8}$ — rising back to $1.58\times 10^{-7}$ at $u=150M_f$ before decaying smoothly — is destructive QNM–tail interference.)*
-- **3-parameter power-law fit $A(u+u_0)^{p_{\rm news}}$ (`3994`):** rational-filtered $[60,420]M_f$: $p_{\rm news} = -2.858$ ($p_{\rm strain} = -1.858$), $u_0 = 21.2M_f$, rel RMS $0.41\%$; raw $[150,450]M_f$: $p_{\rm news} = -2.999$ ($p_{\rm strain} = -1.999$), $u_0 = 34.3M_f$, rel RMS $0.45\%$; 2-parameter raw $C u^{p_{\rm news}}$: $p_{\rm news} = -2.655$ ($p_{\rm strain} = -1.655$), rel RMS $1.42\%$. (Because $u \le 568M_f \ll 10^4 M_f$, the exponent is in the intermediate hereditary transient approaching Price's law $\bar{p}=-4$.)
-- **3-Lev convergence ratios $|\Delta_{21}|/|\Delta_{32}|$ (`3994`):** $3.51$ ($u=50$), $3.33$ ($u=100$), $14.3$ ($u=140$), $4.27$ ($u=200$), $0.38$ ($u=300$, zero crossing of phase drift), $10.5$ ($u=400$).
-- **Initial separation test (`3994` $D_0=100M$ vs `3996` $D_0=400M$, both $R_{\rm out}=8000M$):** $|N_{20}|/N_{\rm pk}$ agrees within $1.8\%$ at $u=140$ ($1.294\times 10^{-4}$ vs $1.272\times 10^{-4}$), $3.9\%$ at $u=200$, $4.5\%$ at $u=300$, $1.6\%$ at $u=400$, and $-0.6\%$ at $u=480$.
-- **Artificial outer-boundary contamination (`R_out` scan, $q=1, D_0=100M$):** `3985` ($R_{\rm out}=1300M$) inflates $|N_{20}|/N_{\rm pk}$ to $3.034\times 10^{-4}$ (**2.39$\times$** at $u=140$) and $1.667\times 10^{-4}$ (**20.1$\times$** at $u=400$); `3988` ($R_{\rm out}=2300M$) dips to $3.618\times 10^{-6}$ (**0.20$\times$** at $u=300$) and rebounds to $1.385\times 10^{-5}$ (**2.86$\times$** at $u=480$).
+The 24 labels in [the 3994 sidecar](https://data.caltech.edu/records/s1ca2-tjt44/files/Lev3:Strain_N2.json?download=1) under `modifications.extrapolate.CoordRadii` are
 
-### 3.2 Linear Curvature-Scattering vs Nonlinear / Finite-$\eta$ Separation
-
-**Table A — Exact Zerilli (`rwz_headon.py`) Grid, Regularization, and Observer-Radius Convergence ($D_0=100M$):**
-
-| Config | $\Delta r_*/M$ | $\sigma/M$ | $r^*_{\rm obs}/M$ | $|N_{20}|/\nu$ ($u=0$) | $u=150$ | $u=300$ | $u=400$ |
-|---|---:|---:|---:|---:|---:|---:|---:|
-| `dr0.4_sig1.0_R800` | 0.40 | 1.0 | 800 | $2.102\times 10^{-1}$ | $1.729\times 10^{-5}$ | $2.096\times 10^{-6}$ | $7.757\times 10^{-7}$ |
-| `dr0.25_sig0.8_R1200` | 0.25 | 0.8 | 1200 | $2.141\times 10^{-1}$ | $1.907\times 10^{-5}$ | $2.468\times 10^{-6}$ | $9.470\times 10^{-7}$ |
-| **`dr0.18_sig0.6_R1200`** (finer) | **0.18** | **0.6** | **1200** | **$2.171\times 10^{-1}$** | **$1.897\times 10^{-5}$** | **$2.466\times 10^{-6}$** | **$9.463\times 10^{-7}$** |
-| `dr0.25_sig0.8_R2000` | 0.25 | 0.8 | 2000 | $2.153\times 10^{-1}$ | $2.067\times 10^{-5}$ | $2.821\times 10^{-6}$ | $1.116\times 10^{-6}$ |
-| `dr0.3_sig0.8_R3200` | 0.30 | 0.8 | 3200 | $2.190\times 10^{-1}$ | $2.167\times 10^{-5}$ | $3.037\times 10^{-6}$ | $1.227\times 10^{-6}$ |
-| Extrap $N=1$ (`R2000,3200`) | — | 0.8 | $\infty$ | $2.251\times 10^{-1}$ | $2.334\times 10^{-5}$ | $3.397\times 10^{-6}$ | $1.422\times 10^{-6}$ |
-| **Extrap $N=2$ (`R1200,2000,3200`)** | — | 0.8 | $\infty$ | **$2.299\times 10^{-1}$** | **$2.349\times 10^{-5}$** | **$3.424\times 10^{-6}$** | **$1.453\times 10^{-6}$** |
-
-Grid/regularization convergence at $R=1200M$ is $0.52\%$ ($u=150$), $0.08\%$ ($u=300$), $0.07\%$ ($u=400$). Finite-$R$ extrapolation uncertainty $|N2 - N1|$ is $0.66\%$ ($u=150$), $0.80\%$ ($u=300$), $2.16\%$ ($u=400$). Peak news agrees with full-GR `3994` ($2.346\times 10^{-1}$) to **2.0%** with zero free parameters.
-
-**Table B — Full-GR `3994` minus Linear Zerilli (`RWZ_N2` at $\mathscr{I}^+$) and Mass-Ratio $\eta$-Scaling (`3991, 3997, 3998`, all $R_{\rm out}=4000M$):**
-
-| $u/M_f$ | NR `3994` $|N_{20}|/\nu$ | Linear `RWZ_N2` | Excess (NR $-$ RWZ) | Frac. excess $(NR-RWZ)/NR$ | Combined $\sigma_{\rm tot}$ | Significance | $\eta$-fit $c_1$ ($\eta\to 0$) | $0.25\,c_2/c_1$ |
-|---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| 100\* | $4.665\times 10^{-5}$ | $5.376\times 10^{-5}$ | $-7.10\times 10^{-6}$ | $-15.2\%$ | $2.70\times 10^{-6}$ | n/a\* | $5.09\times 10^{-5}$ | $-8.1\%$ |
-| 150 | $2.551\times 10^{-5}$ | $2.349\times 10^{-5}$ | $+2.02\times 10^{-6}$ | **$+7.9\%$** | $6.57\times 10^{-7}$ | $+3.1\sigma$ | $2.59\times 10^{-5}$ | $-1.6\%$ |
-| 200 | $1.235\times 10^{-5}$ | $1.108\times 10^{-5}$ | $+1.28\times 10^{-6}$ | **$+10.3\%$** | $5.56\times 10^{-7}$ | $+2.3\sigma$ | $1.30\times 10^{-5}$ | $-4.4\%$ |
-| 250 | $6.905\times 10^{-6}$ | $5.810\times 10^{-6}$ | $+1.10\times 10^{-6}$ | **$+15.9\%$** | $4.45\times 10^{-7}$ | $+2.5\sigma$ | $7.24\times 10^{-6}$ | $-4.3\%$ |
-| 300 | $4.257\times 10^{-6}$ | $3.424\times 10^{-6}$ | $+8.33\times 10^{-7}$ | **$+19.6\%$** | $3.52\times 10^{-7}$ | $+2.4\sigma$ | $4.28\times 10^{-6}$ | $-0.3\%$ |
-| 400 | $1.943\times 10^{-6}$ | $1.453\times 10^{-6}$ | $+4.90\times 10^{-7}$ | **$+25.2\%$** | $2.23\times 10^{-7}$ | $+2.2\sigma$ | $1.80\times 10^{-6}$ | $+8.3\%$ |
-| 480 | $1.133\times 10^{-6}$ | $7.880\times 10^{-7}$ | $+3.45\times 10^{-7}$ | **$+30.5\%$** | $1.58\times 10^{-7}$ | $+2.2\sigma$ | — | — |
-
-*(\*Table B uses single-point tail-phase-projected `NR_N20_over_nu`, whereas Sec. 3.1 reports $\pm 2.5M_f$ RMS; at $u\ge 150M_f$ the two agree to $\sim 0.2\%$, while at QNM-dominated $u=100M_f$ they differ ($4.665\times 10^{-5}$ vs $5.912\times 10^{-5}$). Moreover, at $u=100M_f$ `RWZ_N2` $=5.376\times 10^{-5}$ overshoots true $\mathscr{I}^+$ due to a $0.25M$ peak-time shift in the `dr=0.3` `R3200` run corrupting quadratic $1/R$ extrapolation across the QNM oscillation, so the nominal $-2.6\sigma$ entry is a discretization/phase artifact rather than a physical deficit. Also, $\sigma_{\rm tot} = \sqrt{(\Delta_{\rm Lev}/\nu)^2 + (\Delta_{N3-N2}/\nu)^2 + |N2-N1|_{\rm RWZ}^2}$; $u=350,450$ lacked NR $\Delta_{N3-N2}$ checkpoints and `eta_scaling` at $u=480$ in `results_headon_sep.json` clamps `3991` [$u_{\rm end}=456.8M_f$] via `argmin`, so those rows are omitted from Table B.)*
-
-**Key physical finding:** The fractional excess `frac_excess` $\equiv (\mathrm{NR}-\mathrm{RWZ})/\mathrm{NR}$ of `3994` ($N=2$) over the exact linear $\mathscr{I}^+$ prediction grows monotonically from $+7.9\%$ ($u=150$) to $+25.2\%$ ($u=400$) and $+30.5\%$ ($u=480$) at $2.2\text{--}3.1\sigma$ — equivalently $(\mathrm{NR}-\mathrm{RWZ})/\mathrm{RWZ} = +33.7\%$ at $u=400M_f$ ($N=2$), rising to $+54.7\%$ using `3994` $N=4$ ($5.618\times 10^{-7}/0.25 = 2.247\times 10^{-6}$, since $N=2$ polynomial extrapolation slightly underestimates the tail). However, the mass-ratio regression $|N_{20}|/\eta = c_1 + c_2\eta$ across `3991` ($q=1,\eta=0.250$), `3997` ($q=2,\eta=0.222$), and `3998` ($q=3,\eta=0.1875$) yields $|0.25\,c_2/c_1| \le 8.3\%$ throughout $u \in [150,450]M_f$ (and $c_1(u=400) = 1.80\times 10^{-6} > \mathrm{RWZ\_N2} = 1.45\times 10^{-6}$). Thus, **at most $\sim 8\%$ at $u=400M_f$ scales purely as $O(\eta^2)$ quadratic tail**, while the remaining gap between $\lim_{\eta\to 0} \mathrm{NR}$ and test-particle `RWZ` reflects non-perturbative/ID differences ($E_{\rm ADM}=0.999988$ vs $1.0$, $M_f=0.99935$, finite-$R$ extrapolation systematics of `N2` on $[300,1200]M$ — note `3994` $N4$ vs `N2` itself grows to $+15.5\%$ at $u=400$).
-
-### 3.3 False-Positive Audit: Extrapolation Divergence in `1136`, `AlmostHeadOn`, and Bondi-CCE
-
-A central methodological finding of this work is that **high Lev-to-Lev SNR alone produces false-positive $(2,0)$ power-law "tails" in public SXS waveforms**, which our $N=2,3,4$, $\Psi_4$, and worldtube-radius audit cleanly catches:
-
-| Sim | Series | $u/M_f$ | `Lev` SNR | `Strain` $N=2$ | $N=3$ | $N=4$ | $\Delta_{N3-N2}$ | $\Delta_{N4-N3}$ | $\Delta_{N3-N2}^{\Psi_4}$ | Verdict |
-|---|---|---:|---:|---:|---:|---:|---:|---:|---:|---|
-| `3994` | Head-on | 300 | 30 | $1.065\times 10^{-6}$ | $1.145\times 10^{-6}$ | $1.173\times 10^{-6}$ | 7.5% | 2.5% | 1.8% | **Resolved tail** |
-| `3994` | Head-on | 400 | 53 | $4.865\times 10^{-7}$ | $5.409\times 10^{-7}$ | $5.618\times 10^{-7}$ | 11.2% | 3.9% | 1.2% | **Resolved tail** |
-| `1136` | Ecc. spin ($\chi_{\rm eff}=-0.75$) | 200 | 49 | $2.955\times 10^{-7}$ | $4.324\times 10^{-7}$ | $6.712\times 10^{-7}$ | **46.3%** | **55.2%** | **366.9%** | **Artifact -> UL** |
-| `1136` | Ecc. spin ($\chi_{\rm eff}=-0.75$) | 300 | 25 | $1.396\times 10^{-7}$ | $3.164\times 10^{-7}$ | $5.801\times 10^{-7}$ | **126.7%** | **83.4%** | **172.0%** | **Artifact -> UL** |
-| `3873` | AlmostHO ($q=1,\chi_f=0$) | 140 | 8.8 | $8.217\times 10^{-6}$ | $1.637\times 10^{-5}$ | $3.218\times 10^{-5}$ | **99.2%** | **96.6%** | **54.9%** | **Artifact -> UL** |
-| `3885` | AlmostHO ($q=1,\chi_f=0.693$) | 140 | 37 | $3.984\times 10^{-6}$ | $8.253\times 10^{-6}$ | $1.596\times 10^{-5}$ | **107.2%** | **93.4%** | **36.7%** | **Artifact -> UL** |
-| `3889` | AlmostHO ($q=1,\chi_f=0.718$) | 140 | 30 | $3.913\times 10^{-6}$ | $8.565\times 10^{-6}$ | $1.567\times 10^{-5}$ | **118.9%** | **82.9%** | **139.2%** | **Artifact -> UL** |
-
-In `1136` (and identically `1137`, $\chi_{\rm eff}=-0.969$, which has the same $u^{-1.36}$ $(2,0)$ drift and no `ExtraWaveforms`), polynomial extrapolation diverges strongly by $u\ge 140M_f$, and $\Psi_4^{20}$ drops to $8\times 10^{-10}$ with $172\text{--}367\%$ extrapolation disagreement. All `AlmostHeadOn` (`3873–3890`) runs diverge by $\sim 2\times$ per extrapolation order at $u=140M_f$. Hence all non-head-on runs are quoted strictly as **upper limits**.
-
-### 3.4 Upper Limits Across Eccentricity and Spin (SXS v3 & Bondi-CCE)
-
-**Eccentricity trend (upper limits on $|N_{20}|/N_{\rm pk}$ and $|N_{22}|/N_{\rm pk}$, with $u/M_f$):**
-- **Pure head-on (`3994`, resolved):** $1.27\times 10^{-4}$ ($u=140$), $5.27\times 10^{-5}$ ($u=200$), $1.82\times 10^{-5}$ ($u=300$), $8.29\times 10^{-6}$ ($u=400$), $4.84\times 10^{-6}$ ($u=480$).
-- **`AlmostHeadOn` (`3873→3889`, $q=1$; `3874→3890`, $q=1.5$, extrap-limited UL at $u=140M_f$):** monotone drop as initial orbital angular momentum turns on — from $1.40\times 10^{-4}$ (`3873`, $\chi_f=0$) $\to 5.95\times 10^{-5}$ (`3877`, $0.261$) $\to 3.83\times 10^{-5}$ (`3881`, $0.513$) $\to 2.01\times 10^{-5}$ (`3885`, $0.693$) $\to 1.63\times 10^{-5}$ (`3887`, $0.739$) $\to 1.39\times 10^{-5}$ (`3889`, $0.718$); $q=1.5$: $1.10\times 10^{-4}$ (`3874`, $0$) $\to 9.90\times 10^{-6}$ (`3890`, $0.701$).
-- **Bound high-eccentricity inspirals (nonspinning, conservative UL = $\max(|N|, \Delta_{\rm Lev})$):**
-  - `2527` ($q=1, e_0=0.799, u_{\rm end}=599.3M_f$): $|N_{20}|/N_{\rm pk} \le 9.15\times 10^{-7}$ ($u=140$), $\le 3.13\times 10^{-7}$ ($u=200$), $\le 1.28\times 10^{-7}$ ($u=300$), $\le 8.51\times 10^{-8}$ ($u=400$), $\le 7.03\times 10^{-8}$ ($u=480$); at $u=400M_f$, **97$\times$ below head-on `3994`**. (Caveat: `ExtraWaveforms` at 95 MB was omitted for `2527`, so $N$-order divergence is not separately audited there; treat as conservative UL.)
-  - `2526` ($q=1, e_0=0.712, 450.2M_f$): $\le 8.34\times 10^{-7}$ ($140$), $\le 3.86\times 10^{-7}$ ($200$), $\le 1.64\times 10^{-7}$ ($300$), $\le 1.27\times 10^{-7}$ ($400$).
-  - `2524` ($q=1, e_0=0.702, 266.6M_f$): $\le 8.76\times 10^{-7}$ ($140$), $\le 4.06\times 10^{-7}$ ($200$), $\le 2.86\times 10^{-7}$ ($250$).
-  - `2550` ($q=4, e_0=0.702, 231.1M_f$): $\le 6.37\times 10^{-7}$ ($140$), $\le 3.08\times 10^{-7}$ ($200$).
-  - Moderate eccentricity ($e_0=0.095\text{--}0.353$, `1355, 1360, 1362, 1363`, $u_{\rm end}\approx 144\text{--}166M_f$): $|N_{20}|/N_{\rm pk} \le 2.0\times 10^{-6}\text{--}1.2\times 10^{-5}$ ($u=140$), still dominated by QNM/extrapolation floor.
-  - Physical reason: all bound SXS inspirals with $e_0\sim 0.7\text{--}0.8$ evolve for $\sim 20\text{--}33$ orbits before merger and largely circularize by plunge, triggering the spectral suppression $\sim e^{-\alpha^2/2}$ of León Vega et al. (`2606.02146`) and oscillatory phase cancellation of Yin et al. (`2612.29348`).
-
-**Spin & Bondi-CCE quasicircular results (all 6 CCE simulations, `Lev4/Lev5`, RPXMB, $R_{\rm max}/R_{\rm prev}$):**
-
-| CCE Simulation | $R_{\rm max}/R_{\rm prev}$ | $\chi_f$ | $|\vec{v}_f|/c$ | $u_{\rm end}/M_f$ | $|h_{20}^{\rm mem}|$ | $u=140\ (q1)/120\ (q4)$ $|N_{20}|/N_{\rm pk}$ ($\Delta_L, \Delta_R$) | $u=140\ (q1)/120\ (q4)$ $|N_{22}|/N_{\rm pk}$ | RF22@120 |
-|---|---|---:|---:|---:|---:|---:|---:|---:|
-| `bbh_q1_nospin` | R0735/R0513 | 0.686 | $1.9\times 10^{-8}$ | 158.1 | 0.0878 | $1.29\times 10^{-6}$ ($3.9\mathrm{e}{-9},\,1.0\mathrm{e}{-6}$) | $1.61\times 10^{-5}$ | $1.84\times 10^{-7}$ |
-| `bbh_q1_antialigned_chi0_6` | R0675/R0472 | 0.685 | $9.2\times 10^{-4}$ | 155.0 | 0.0875 | $1.74\times 10^{-6}$ ($3.2\mathrm{e}{-9},\,1.3\mathrm{e}{-6}$) | $1.58\times 10^{-5}$ | $2.06\times 10^{-7}$ |
-| `bbh_q1_aligned_chi0_6` | R0585/R0410 | 0.858 | $3.8\times 10^{-8}$ | 147.9 | 0.1450 | $2.13\times 10^{-6}$ ($5.0\mathrm{e}{-10},\,1.2\mathrm{e}{-6}$) | $7.39\times 10^{-5}$ | $1.16\times 10^{-5\dagger}$ |
-| `bbh_q1_superkick` | R0675/R0472 | 0.679 | $6.7\times 10^{-3}$ | 154.5 | 0.0924 | $1.62\times 10^{-6}$ ($6.1\mathrm{e}{-9},\,1.1\mathrm{e}{-6}$) | $9.50\times 10^{-6}$ | $3.71\times 10^{-7}$ |
-| `bbh_q4_nospin` ($u=120$) | R0565/R0400 | 0.472 | $5.3\times 10^{-4}$ | 138.7 | 0.0317 | $2.59\times 10^{-6}$ ($4.5\mathrm{e}{-9},\,1.1\mathrm{e}{-6}$) | $4.57\times 10^{-5}$ | $2.94\times 10^{-6\dagger}$ |
-| `bbh_q4_antialigned_chi0_4` ($u=120$) | R0540/R0382 | 0.672 | $3.1\times 10^{-4}$ | 136.5 | 0.0420 | $3.99\times 10^{-6}$ ($2.5\mathrm{e}{-9},\,1.7\mathrm{e}{-6}$) | $7.89\times 10^{-5}$ | $8.32\times 10^{-6\dagger}$ |
-
-Across all 6 Bondi-CCE runs, **the worldtube-radius difference $\Delta_R/N_{\rm pk} \approx 1.0\text{--}1.7\times 10^{-6}$ accounts for virtually the entire late-time $(2,0)$ news floor** (whereas $\Delta_{\rm Lev5-4}/N_{\rm pk} \sim 10^{-9}$), confirming the CCE initial-data/worldtube systematic noted in `arXiv:2412.06887` End Matter Fig. 6. Thus Bondi-CCE gives clean upper limits $|N_{20}|/N_{\rm pk} \le 1.3\text{--}2.1\times 10^{-6}$ at $u=140M_f$ (and rational-filtered $(2,2)$ residuals $\mathrm{RF22} \le 1.8\text{--}3.7\times 10^{-7}N_{\rm pk}$ at $u=120M_f$ for $\chi_f \le 0.69$). *($^\dagger$Boundary-truncation caveat: because `apply_rational_filter` integrates backward from $v(u_{\rm end})=0$, on short high-spin or $q=4$ windows—`bbh_q1_aligned_chi0_6` [$u_{\rm end}=147.9M_f$] and `q4` runs [$u_{\rm end}=136.5\text{--}138.7M_f$]—a pure zero-tail QNM leaves a backward-boundary transient of $\sim 7.44\times 10^{-6}N_{\rm pk}$ at $u=120M_f$ [$\sim 2.45\times 10^{-6}$ at $u=100M_f$]; those daggered `RF22@120` values are therefore boundary-truncated conservative upper limits, not tail-level bounds.)*
-
-**Spin dependence on QNM masking & $(2,2)$ UL:** Prograde spin lengthens the $(2,2,0)$ QNM damping time and raises the oscillatory floor by $4.6\times$ at $u=140M_f$ (`q1_aligned_chi0_6` $\chi_f=0.858$: $7.39\times 10^{-5}$ vs `q1_nospin` $\chi_f=0.686$: $1.61\times 10^{-5}$) and $11\times$ relative to extreme retrograde `1137` ($\chi_{\rm eff}=-0.969, \chi_f=0.369$: $6.80\times 10^{-6}$). Retrograde runs `1136` ($\chi_{\rm eff}=-0.75, \chi_f=0.445$) and `1137` ($\chi_{\rm eff}=-0.969, \chi_f=0.369$) reach $|N_{22}|/N_{\rm pk} \le 2.5\times 10^{-7}$ at $u=200\text{--}250M_f$ (limited by $\Delta_{\rm Lev22}/N_{\rm pk} = 2.53\times 10^{-7}$ in `1137` at $u=200M_f$ and $2.40\times 10^{-7}$ in `1136` at $u=250M_f$), the tightest full-GR $(2,2)$ tail upper limits obtained in our spinning set. Qualitatively this matches the spin-dependent suppression predicted in perturbation theory (`2612.29348`, Table 1).
-
----
-
-## 4. Exact Scope, Limitations, and What Remains Open
-
-1. **Resolved vs upper-limit boundary:** Only the nonspinning head-on series (`3991, 3994, 3996, 3997, 3998`) resolves a true full-GR power-law tail in public SXS data. All `AlmostHeadOn`, eccentric-inspiral, spinning, and Bondi-CCE runs yield **upper limits** due to extrapolation divergence (`1136`, `3873–3890`), worldtube/CCE-ID systematics (all 6 CCE runs), short post-merger duration ($u_{\rm end}\approx 137\text{--}166M_f$), or circularization prior to plunge (`2524–2550`).
-2. **No full nonlinear $O(\eta^2)$ isolation in spinning/eccentric binaries:** In head-on mergers, our exact linear Zerilli comparison + $\eta$-scaling bounds the $O(\eta^2)$ quadratic tail component at $\le 8.3\%$ of $|N_{20}|$ at $u=400M_f$; separating dynamical-background, finite-$R$ extrapolation, and true quadratic-QNM sourced tails (Kehagias & Riotto `2504.06224`) requires public $u \gtrsim 1000M_f$ CCM evolutions (extending Ma et al. `2412.06906`) with spinning and high-$e_{\rm LSO}$ progenitors.
-3. **BMS frame caveat:** We transform strictly to the remnant spin / collision axis frame and use supertranslation-invariant Bondi news $N_{\ell m}$ (and cross-check $\Psi_4$), reporting $|\vec{v}_f|/c$ explicitly (max $6.74\times 10^{-3}$ in `superkick`). Exact Moreschi–Boyle superrest BMS charge fixing (including boost removal via $\Psi_1,\Psi_2$) is not re-run in our pure-Python pipeline; for `superkick`, Doppler/aberration mode mixing is $\mathcal{O}(v_f/c) \approx 0.7\%$.
-4. **Missing runs:** `SXS:BBH:3620` ($e=0.861$) and `SXS:BBH:0156/0158/0001` were unavailable via our CaltechDATA queries; `2527` `ExtraWaveforms.h5` (95 MB) was skipped by the 60 MB cap.
-
----
-
-## 5. Files & Exact Reproduction Command
-
-In `submission/PC-002462/`:
-- `solution.md` — this report
-- `rpdmb_reader.py` — verified pure-Python/NumPy/SciPy RPDMB & RPXMB SXS waveform decoder
-- `qnm_tools.py` — Kerr QNM table, exact rational QNM filter (unit-tested), varpro QNM fit, Savitzky–Golay $p(u)$
-- `rwz_headon.py` — exact Martel–Poisson (`gr-qc/0502028`) 1+1D Zerilli radial-infall solver
-- `download_data.py` — downloads the 34 SXS v3 + 6 Bondi-CCE datasets from public CaltechDATA into `.tmp/PC-002462/data/`
-- `analyze_tails.py` — master SXS v3 + RWZ linear/nonlinear separation pipeline
-- `run_cce_and_checks.py` — bit-for-bit verified fast $\ell=2$ Bondi-CCE analysis + $N=2,3,4$/$\Psi_4$ audit + combined-error significance tables
-- `results_sxs.json`, `results_cce.json`, `results_headon_sep.json`, `results_extrap_audit.json`, `results_summary.csv` — compact machine-readable outputs
-
-**Exact reproduction command:**
-```bash
-export OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 NUMEXPR_NUM_THREADS=1 TMPDIR=$PWD/.tmp/PC-002462
-python3 -u submission/PC-002462/download_data.py && \
-python3 -u submission/PC-002462/analyze_tails.py && \
-python3 -u submission/PC-002462/run_cce_and_checks.py
+```text
+300 310 320 332 345 358 372 388 405 424 445 467
+492 520 551 587 627 673 726 788 862 951 1061 1200
 ```
-*(Total runtime ~16 min single-core, <1 GB RAM, ~1.2 GB cached in `.tmp/PC-002462/data/`.)*
+
+We take these as nominal Schwarzschild $r/M_{\rm BH}$, sample the nearest tortoise-grid cell and use its actual $r$ in the fit. At each common $\tau$, fit the **signed** linear news to $\sum_{k=0}^N b_k(\tau) r^{-k}$ by equal-weight least squares. Take $b_0$ before forming the RMS. With fixed radii this linear operation commutes with differentiation. We spline the observer data to a common $\tau$ grid of spacing 0.25, use the $N=2$ extrapolated news peak ($\tau_{\rm pk}=502.934$) as the common origin for all baseline orders and controls, and spline to $u_i+\tau_{\rm pk}$. A separate evolution uses its own peak. The clock unit on the linear side is the background mass, the test-mass limit of $M_f$.
+
+On the NR side we use the released `Strain_N2`, `Strain_N3` and `Strain_N4` products. Thus we match **degree and nominal radius sampling**. We do not reconstruct the time-dependent NR areal radii, lapse corrections, gauge or full [SXS extrapolation and frame processing](https://github.com/moble/scri/blob/v2022.9.0/scri/extrapolation.py). Common extraction bias need not cancel exactly.
+
+### 2.3 Matched results
+
+For 3994 Lev3, each amplitude column gives $A_N$ and $L_N$ in that order, both in units of $10^{-6}$. The last three columns are percentages with the corresponding $A_N$ in the denominator. [comparison.csv](comparison.csv) includes unrounded amplitudes, signed differences and a resolution check.
+
+| $u$ | $A_2,\ L_2$ | $A_3,\ L_3$ | $A_4,\ L_4$ | $E_2$ | $E_3$ | $E_4$ |
+|---:|---:|---:|---:|---:|---:|---:|
+| 150 | 25.589, 23.100 | 26.207, 23.421 | 26.376, 23.444 | 9.7 | 10.6 | 11.1 |
+| 200 | 12.366, 10.677 | 12.850, 10.923 | 12.976, 10.956 | 13.7 | 15.0 | 15.6 |
+| 250 | 6.9042, 5.6584 | 7.2840, 5.8471 | 7.4146, 5.8796 | 18.0 | 19.7 | 20.7 |
+| 300 | 4.2590, 3.2829 | 4.5793, 3.4289 | 4.6925, 3.4596 | 22.9 | 25.1 | 26.3 |
+| 350 | 2.8208, 2.0321 | 3.0771, 2.1462 | 3.1860, 2.1743 | 28.0 | 30.3 | 31.8 |
+| **400** | **1.9459, 1.3182** | **2.1634, 1.4082** | **2.2473, 1.4334** | **32.3** | **34.9** | **36.2** |
+| 450 | 1.3831, 0.88768 | 1.5507, 0.95927 | 1.6332, 0.98162 | 35.8 | 38.1 | 39.9 |
+| **480** | **1.1361, 0.71122** | **1.2927, 0.77388** | **1.3549, 0.79458** | **37.4** | **40.1** | **41.4** |
+
+For 3991 Lev3, using its own samples and clock, we get **32.4%, 35.2%, 36.5%** at $u=400$. Its data end at $456.80$, so only 3994 contributes to the last row. The trend in this table is consistent with the previously reported mismatch. It makes no assertion of monotonicity between checkpoints.
+
+## 3. Extraction bias, numerical sensitivity and tail identification
+
+### 3.1 Why matching matters
+
+Our earlier submission compared low-order NR from $300$–$1200M$ with a linear fit from much greater distances. Equal polynomial degree alone did not match the finite-radius suppression. To measure that suppression within the linear model, let $F$ be a separate cubic intercept from 14 nominal radii spanning $1200$–$4800M$, with the same evolution, clock and sampling. Define the signed loss $B_N=100(1-L_N/F)$. This is a second finite-radius extrapolation.
+
+| $u$ | $10^6 F$ | $B_2$ (%) | $B_3$ (%) | $B_4$ (%) | NR increase 2 to 3 | NR increase 3 to 4 |
+|---:|---:|---:|---:|---:|---:|---:|
+| 150 | 23.364 | 1.13 | −0.24 | −0.34 | 2.41% | 0.65% |
+| 200 | 10.937 | 2.38 | 0.12 | −0.17 | 3.91% | 0.98% |
+| 300 | 3.4508 | 4.87 | 0.64 | −0.25 | 7.52% | 2.47% |
+| 400 | 1.4310 | **7.89** | 1.60 | −0.17 | **11.18%** | 3.88% |
+| 480 | 0.79482 | **10.52** | 2.64 | 0.03 | **13.78%** | 4.81% |
+
+The last two columns use the lower order in each pair as denominator. Changing the control among degrees 2–4 over $1200$–$4800M$ or $1800$–$4800M$ gives $B_2$ of 7.77–8.06% at 400 and 10.35–10.59% at 480. A negative loss means a slight overshoot of the control. We **use $L_N$ directly** in the matched comparison. We do not also rescale the NR data by $B_N$.
+
+![Matched excess over linear infall and linear extrapolation loss by order, 150 to 480 remnant masses](comparison.png)
+
+*Left, the excess $E_N$ for 3994 Lev3. Right, the linear loss $B_N$ relative to the larger-radius control. Lines connect the sampled times. Both panels show systematic changes with order.*
+
+We also evolved the homogeneous linear exterior in outgoing, compactified coordinates from a single surface to future null infinity. Using the history at $r\simeq300M$ gives a loss of **7.85% at 400 and 10.48% at 480** for the near order-2 fit. [The derivation and tests](exterior_control.md) include changes of surface, grid and radial degree and a flat-space analytic solution. Both procedures use the same interior perturbation calculation. Their agreement tests the linear extraction only.
+
+To isolate the effect of matching, hold the window and $A_2$ fixed. At 400 the larger-radius control gives $100(1-F/A_2)=26.46\%$. Switching from $F$ to $L_2$ adds $B_2 F/A_2=5.80$ percentage points, giving $32.26\%$. The original 25.2% also used a point estimator and three independently peak-aligned, more distant observers. [audit_previous.py](audit_previous.py) reconstructs that calculation. With the matched extraction, the single-time results at 400 are 32.2%, 35.2% and 35.6%.
+
+The order shift is directional. Combining it in quadrature with a resolution difference and interpreting the result as random scatter would be unjustified. Higher order reduces the linear bias here, but it also amplifies extraction noise. The sums of the absolute intercept weights are 6.57, 18.22 and 52.55. There is no presumption that order 4 is exact.
+
+### 3.2 Separate checks
+
+**Resolution.** We repeat the full comparison with the same linear solution on each resolution's native epochs, using that level's own mass and peak time. Here are the excesses in percent for 3994, with the same $N$ on both sides in each column.
+
+| $u$ | NR level | $E_2$ | $E_3$ | $E_4$ |
+|---:|:---|---:|---:|---:|
+| 400 | Lev1 | 17.4 | 9.9 | 13.2 |
+| 400 | Lev2 | 33.5 | 36.1 | 37.0 |
+| 400 | Lev3 | 32.3 | 34.9 | 36.2 |
+| 480 | Lev1 | −8.0 | −23.8 | −29.5 |
+| 480 | Lev2 | 38.2 | 40.6 | 41.9 |
+| 480 | Lev3 | 37.4 | 40.1 | 41.4 |
+
+The two finest levels agree in sign at both times. Across **all** levels and orders the observed ranges are 9.9–37.0% at 400 and −29.5–41.9% at 480. Lev1 differs strongly at late times even though all three peak times agree to within $10^{-6}M$. The late excess at 480 is conditional on resolution. We do not extrapolate in grid spacing.
+
+**Sensitivity of the comparison.** Each entry below is the **largest absolute change in $E_N$ in percentage points** across the three degrees at that time. We change one analysis choice per row. The two width changes use the fine grid as their common reference. All other rows use the baseline.
+
+| Change | $u=150$ | $u=400$ | $u=480$ |
+|---|---:|---:|---:|
+| 3994 Lev3 to Lev2, at each order | 1.418 | 1.254 | 0.813 |
+| 3994 Lev3 to Lev1, at each order | 8.046 | 24.987 | 70.892 |
+| Linear grid $0.20$ to $0.125$, width 0.6 | 0.094 | 0.034 | 0.028 |
+| Width 0.6 to 0.4 or 0.8 at grid 0.125 | 0.035 | 0.007 | 0.006 |
+| Interpret radius labels as $r_*$ and fit in $1/r_*$ | 0.181 | 0.152 | 0.150 |
+| Use every second linear observer starting at 300 | 0.126 | 0.487 | 0.587 |
+| RMS half-width 2.5 to 1.25 or 5 | 0.038 | 0.410 | 0.476 |
+| Single central sample in place of RMS | 0.045 | 0.625 | 0.750 |
+
+The Lev2–Lev3 agreement also varies with time. At 250 the largest shift is 3.45 points. Even for order 2 the ratio of adjacent amplitude differences (Lev2–1 divided by Lev3–2) is only 0.38 at 300 in [results_sxs.json](results_sxs.json). We do not infer uniform convergence or a total error bar from these checks.
+
+The linear solver uses zero outer cells on both sides. The earliest continuum return from the truncated initial source via either boundary has $\tau>1226$ for the tested grids, beyond the stored segment ending at $\tau=1040$. Moving both boundaries outward by $200M$ changes the tabulated excesses by less than 0.001 percentage point. Using two zero initial time slices as in the earlier solver changes them by less than 0.005 point. These checks concern this linear calculation only. A change of physical initial data, source dynamics or gauge is a separate modeling uncertainty.
+
+**Curvature check.** On 3994 Lev3, compare the change in complex news to the integral of the separately supplied $P=rM\Psi_4^{20}$. For each interval $[a,b]$, shift both endpoints by the same $\delta$ from −2.5 to 2.5 in steps of 0.1. We spline both series and report $100\|\Delta N_{20}+(M_f/M)\int_{a+\delta}^{b+\delta} P\,du\|_\delta / \|\Delta N_{20}\|_\delta$, using RMS over offsets and the SXS sign convention.
+
+| Interval | Order 2 | Order 3 | Order 4 |
+|---|---:|---:|---:|
+| 200–300 | 0.54% | 0.17% | 0.59% |
+| 300–400 | 2.00% | 0.69% | 1.17% |
+| 400–480 | 2.25% | 9.00% | 3.43% |
+
+Agreement worsens on the last interval, particularly at order 3. These discrepancies refer to **changes** of the news. The two products share the NR evolution and parts of the processing. This test cannot fix a constant of integration or provide a calibrated uncertainty on the absolute amplitude.
+
+### 3.3 Size relative to ringdown and effective decay
+
+The news peak provides a fixed scale even after the ringing has died away. As a check on using raw news in §2, we also fit a damped oscillatory signal $Q$ on $20\le u\le80$ by linear least squares. We use the Schwarzschild fundamental and first overtone $M_f\omega=0.37367168-0.08896232i,\ 0.34671099-0.27391488i$ and their partners $-\omega^*$, with time dependence $\exp(-i\omega u)$. We compare the RMS of the complex residual $N_{20}-Q$ to a rational-filter residual. [qnm_tools.py](qnm_tools.py) integrates backward with piecewise-linear input and shifts the output time by $\sum_\omega 2|\operatorname{Im}\omega|/|\omega|^2$ for the low-frequency component. Finite data length can contaminate that filter near the endpoint. Neither subtraction enters $E_N$.
+
+| $u$ | Raw RMS | Fitted ringing RMS | Subtracted RMS | Filtered RMS |
+|---:|---:|---:|---:|---:|
+| 80 | 1.570e−3 | 1.153e−3 | 4.562e−4 | 4.918e−4 |
+| 100 | 2.520e−4 | 1.245e−4 | 2.866e−4 | 2.920e−4 |
+| 120 | 1.536e−4 | 3.619e−5 | 1.892e−4 | 1.890e−4 |
+| 140 | 1.272e−4 | 4.371e−6 | 1.299e−4 | 1.297e−4 |
+| 150 | 1.090e−4 | 1.382e−6 | 1.093e−4 | 1.094e−4 |
+| 200 | 5.269e−5 | 1.689e−8 | 5.269e−5 | 5.271e−5 |
+
+All four columns refer to 3994 Lev3, order 2, divided by $N_{\rm pk}$. Interference allows the residual to exceed the raw amplitude. At $u=150$, the residual RMS is about 79 times the **model** ringing RMS. Varying the fit interval among $[15,75]$, $[20,80]$ and $[25,85]$ gives a residual of $(1.0932$–$1.0944)\times10^{-4}$ of peak there. The extrapolation of $Q$ depends on the fit model and loses physical significance at very late times.
+
+For decay we give the local news slope $s=d\ln |N_{20}|/d\ln u$. The convention of De Amicis et al. (Eq. 1) is $p=1+s$. On a grid of spacing 0.2 we smooth the amplitude with linear Savitzky–Golay windows of widths 20 then 6, differentiate in log coordinates, and smooth the slope over 20. The windows are centered on the full post-peak segment, extending the prescription past 400.
+
+| $u$ | Order 2 RMS / peak | Order 3 RMS / peak | Order 4 RMS / peak | $s_2$ | $s_3$ | $s_4$ |
+|---:|---:|---:|---:|---:|---:|---:|
+| 150 | 1.090e−4 | 1.117e−4 | 1.124e−4 | −2.52 | −2.48 | −2.47 |
+| 200 | 5.269e−5 | 5.476e−5 | 5.529e−5 | −2.59 | −2.53 | −2.51 |
+| 300 | 1.815e−5 | 1.951e−5 | 2.000e−5 | −2.66 | −2.56 | −2.51 |
+| 400 | 8.292e−6 | 9.219e−6 | 9.576e−6 | −2.84 | −2.72 | −2.69 |
+| 480 | 4.841e−6 | 5.508e−6 | 5.773e−6 | −3.07 | −2.93 | −2.89 |
+
+These slopes are sensitive to smoothing and order. For instance, the unsmoothed order-2 news slope at 400 is −2.66. They are appreciably shallower than the asymptotic Schwarzschild quadrupole expectation $s=-5$ ($p=-4$).
+
+## 4. What the mass-ratio test tells us
+
+The $q=1,2,3$ series uses **3991, 3997, 3998**, all with $R_{\rm out}=4000M$. At each common checkpoint fit the three amplitude magnitudes divided by $\eta$ to $c_1+c_2\eta$ by ordinary least squares. The diagnostic $100(0.25\,c_2/c_1)$ measures the fitted slope relative to the fitted intercept. It is neither a fraction of the total NR signal nor a decomposition by physical source.
+
+| Estimator at $u=400$ | Order 2 | Order 3 | Order 4 |
+|---|---:|---:|---:|
+| Point amplitude, as in the earlier fit | 8.31% | 13.90% | 7.01% |
+| RMS as in §2 | 8.36% | 11.32% | 9.75% |
+
+For the point estimate at order 2, the three scaled amplitudes in units of $10^{-6}$ are 1.94880, 1.91950 and 1.91060. Just fitting pairs gives 15.65% for $q=1,2$, 8.51% for $q=1,3$ and 3.44% for $q=2,3$. We omit 480 from the regression because 3991 ends earlier. The released numbers use the unrounded catalog masses.
+
+Even with a fixed positive test-mass intercept, the three measurements alone impose no bound on the quadratic coefficient in an expansion of the amplitude. For any positive interpolant $f(\eta)$ of the scaled amplitudes, multiply it by $\exp[\lambda\eta\prod_i(1-\eta/\eta_i)]$. Values at zero and the three measured $\eta_i$ are unchanged, while the logarithmic derivative at zero changes by $\lambda$. [The certificate](identifiability.md) gives the construction and its scope. The measured residual can also include finite mass ratio changes in the trajectory, the evolving background, initial data and extraction. We assign none of it uniquely to a nonlinear sourced tail.
+
+## 5. Eccentric and spinning systems remain unresolved here
+
+The broader tables contain 34 SXS simulations and six Bondi Cauchy-characteristic extraction (CCE) cases. They record **waveform and sensitivity diagnostics only** outside the head-on comparison. Resolution differences do not capture a bias shared by several resolutions. Even the total mode amplitude need not bound one component when other contributions can interfere.
+
+### 5.1 Order check on candidate signals
+
+The entries are unnormalized RMS news amplitudes from the indicated strain orders, in units of $10^{-6}$, before division by $\eta$ or peak. The last column is the ratio of orders 4 and 2. See [results_extrap_audit.json](results_extrap_audit.json), which also includes the catalog curvature mode $\Psi_4^{20}$ at orders 2, 3 and 4.
+
+| SXS:BBH | $u$ | Order 2 | Order 3 | Order 4 | Ratio |
+|---|---:|---:|---:|---:|---:|
+| 3994, head-on reference | 400 | 0.48646 | 0.54086 | 0.56182 | 1.15 |
+| 3873, radial member of AlmostHeadOn | 140 | 8.2174 | 16.371 | 32.179 | **3.92** |
+| 3885, grazing | 140 | 3.9839 | 8.2529 | 15.962 | 4.01 |
+| 3889, grazing | 140 | 3.9132 | 8.5654 | 15.667 | 4.00 |
+| 1136, spinning eccentric | 200 | 0.29549 | 0.43242 | 0.67121 | 2.27 |
+| 1136, spinning eccentric | 300 | 0.13957 | 0.31637 | 0.58009 | **4.16** |
+| 2527, nonspinning eccentric | 300 | 0.017991 | 0.15585 | 0.18872 | **10.49** |
+| 2527, nonspinning eccentric | 400 | 0.018963 | 0.020968 | 0.035393 | 1.87 |
+
+For [2527](https://data.caltech.edu/records/6a82g-wdk64) we added the previously omitted higher-order waveforms. Its reference eccentricity of 0.799 is not a measurement of eccentricity at plunge. Neither the small order-2 signal in this case nor the large changes in [1136](https://data.caltech.edu/records/zb64f-jw828) and [3873](https://data.caltech.edu/records/2tbr3-wtz58) provide calibrated limits. The changes also do not establish that the entire signal is spurious.
+
+### 5.2 CCE and spin
+
+The [SXS BBH CCE catalog](https://data.caltech.edu/records/dg36q-8nm21) comparison in [results_cce.json](results_cce.json) uses the largest and next-largest available worldtubes. At $u=140$ the equal-mass nonspinning case has $(2,0)$ RMS $1.29\times10^{-6}$ of peak. The RMS change of the magnitude with worldtube radius is $1.02\times10^{-6}$ of peak, versus $3.91\times10^{-9}$ between the two resolutions. In the equal-mass aligned-spin case (`bbh_q1_aligned_chi0_6`) the corresponding numbers are $2.13\times10^{-6}$, $1.23\times10^{-6}$ and $4.97\times10^{-10}$. The raw $(2,2)$ amplitudes at that time are $1.61\times10^{-5}$ and $7.39\times10^{-5}$ of peak, respectively, and include ringing. The worldtube variation and short durations impede a tail comparison. A backward filter also depends on how the signal ends.
+
+These cases illustrate why we report neither detections nor upper limits across the inspiral survey. The dependence on eccentricity and progenitor spin still needs separation of ringing, memory-related radiation and extraction systematics in a consistently fixed remnant frame. Longer waveforms and independent extraction or matching checks, such as those motivated by [Ma et al. (2025)](https://arxiv.org/abs/2412.06906), would help.
+
+## 6. Reproduction
+
+Run from the folder containing this document with Python 3.10 or later. The offline comparison uses NumPy and SciPy. The optional HDF5 decoding uses h5py and curl. For a single thread use
+
+```bash
+export OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 MKL_NUM_THREADS=1
+python3 verify.py
+python3 compare_orders.py
+python3 exterior_control.py
+```
+
+- [nr_samples.npz](nr_samples.npz) and [nr_metadata.json](nr_metadata.json) hold derived native-time series, masses, peaks and radius labels. [nr_sources.json](nr_sources.json) lists the SXS Collaboration v3.0 records, file sizes and catalog checksums. `python3 prepare_nr.py --fetch --check` downloads the pinned raw subset and compares a fresh decoding to the archive. Omit `--check` to regenerate the archive.
+- [rwz_samples.npz](rwz_samples.npz) contains signed observer samples. `python3 linear_scan.py --check` repeats the evolutions and compares them to the archive. Omit `--check` to regenerate it.
+- [compare_orders.py](compare_orders.py) generates [comparison.csv](comparison.csv), [results_headon_sep.json](results_headon_sep.json) and [results_extrap_audit.json](results_extrap_audit.json). The JSON includes control fits, variation by order, the 3991 cross-check, regression inputs, local exponents and ringdown diagnostics. All percentages use the denominator specified in the relevant section.
+- [exterior_control.py](exterior_control.py) generates [results_exterior.json](results_exterior.json). [plot_orders.py](plot_orders.py) recreates the figure with Matplotlib.
+- [results_sxs.json](results_sxs.json), [results_summary.csv](results_summary.csv) and [results_cce.json](results_cce.json) give the broader sample diagnostics. [The reproduction notes](report.md) describe the optional catalog rebuild and verification.

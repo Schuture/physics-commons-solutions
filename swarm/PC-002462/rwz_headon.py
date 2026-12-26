@@ -1,13 +1,8 @@
 #!/usr/bin/env python3
-"""Exact 1+1D linearized Zerilli-Moncrief (ell=2, m=0) solver for radial infall
-into a Schwarzschild black hole (M=1), using Martel & Poisson (2005) PRD 71, 104003
-(gr-qc/0502028) Eqs. (4.25)-(4.27) verbatim.
-
-Verified against:
-  1. Exact flat-space Newtonian quadrupole limit (factor 1/2 in h_20 = (1/2) sqrt(24) Psi_even / r).
-  2. Grid & Gaussian-width convergence (dr* = 0.4, 0.2, 0.1 M; sigma = 1.0, 0.5 M).
-  3. Direct comparison to full-GR SXS:BBH:3994 (q=1, D0=100M, Rout=8000M) and 3996 (D0=400M)
-     from De Amicis et al. (2025) PRL 135, 171401 (arXiv:2412.06887).
+"""Numerical ell=2 even-parity radial-infall baseline (M=1).
+Martel & Poisson (2005), gr-qc/0502028, Eqs. (4.25)-(4.27).
+The perturbations start at zero. E=1 means rest at infinity, not at r0.
+See solution.md for assumptions, tests, and the use of finite observers.
 """
 
 from __future__ import annotations
@@ -53,7 +48,7 @@ def radial_geodesic(r0: float, t_end: float, dt: float, energy: float = 1.0):
         k4 = rhs(rv + dt * k3)
         r[i + 1] = max(2.0 + 1e-14, rv + (dt / 6.0) * (k1 + 2 * k2 + 2 * k3 + k4))
 
-    # Avoid log(0) while smoothly continuing r* -> -inf as f -> 0
+    # The evolution switches off this redshifted source at r* = -55.
     rstar = r + 2.0 * np.log(np.maximum(0.5 * r - 1.0, 1e-15))
     return t, r, rstar
 
@@ -63,18 +58,25 @@ def evolve_radial_zerilli(
     u_post: float = 550.0,
     dr: float = 0.4,
     cfl: float = 0.5,
-    r_obs_star: float = 800.0,
+    r_obs_star: float | np.ndarray = 800.0,
     sigma: float = 1.0,
     ell: int = 2,
     energy: float = 1.0,
     r_left: float = -200.0,
+    half_start: bool = True,
 ):
-    """Evolve [d_t^2 - d_r*^2 + f V_even] Psi_even = -f S_even on a causally disconnected
-    uniform tortoise grid using 4th-order spatial FD + leapfrog (O(dr^4, dt^2)) time stepping.
+    """Evolve [d_t^2 - d_r*^2 + f V_even] Psi_even = -f S_even.
 
-    Returns dict with t_obs, u_obs (shifted so peak |hdot_{20}| = 0), h_20 (per unit nu,
-    r-scaled out), hdot_20 (per unit nu), t_merger_coord.
+    Fourth-order spatial FD, second-order leapfrog with dt=cfl*dr. A
+    scalar observer retains the original single-radius interface. An
+    array records all observers in one evolution, returning unaligned,
+    signed columns and their actual grid radii. Only use the portion
+    before an initial pulse can return via either boundary.
     """
+    observers = np.asarray(r_obs_star, dtype=float)
+    scalar = observers.ndim == 0
+    observers = np.atleast_1d(observers)
+    r_obs_star = float(max(observers))
     mu_l = (ell - 1) * (ell + 2)  # = 4 for ell=2
     dt = cfl * dr
 
@@ -83,11 +85,9 @@ def evolve_radial_zerilli(
     t_end = t_geo_est + r_obs_star + u_post + 40.0
     n_t = int(math.ceil(t_end / dt)) + 1
 
-    # Strict causal disconnection at BOTH boundaries:
-    #   Left:  wave from r0 at t=0 -> r*=0 -> r_left -> r*=0 -> r_obs takes
-    #          r0 + 2*|r_left| + r_obs_star. Require > t_end + 60.
-    #   Right: wave from r0 at t=0 -> r_right -> r_obs takes
-    #          2*r_right - r0 - r_obs_star. Require > t_end + 60.
+    # Place boundaries beyond the continuum return paths for the requested window.
+    # The driver checks travel times using actual x_p(0), x_obs and
+    # the truncated source support, not just this domain estimate.
     r_left_use = min(r_left, -0.5 * (t_end - r_obs_star - r0) - 60.0)
     r_right = 0.5 * (t_end + r_obs_star + r0) + 60.0
 
@@ -124,15 +124,15 @@ def evolve_radial_zerilli(
     psi_curr = np.zeros(n_x, dtype=np.float64)
     psi_next = np.zeros(n_x, dtype=np.float64)
 
-    i_obs = int(round((r_obs_star - r_left_use) / dr))
-    psi_obs = np.zeros(n_t, dtype=np.float64)
+    i_obs = np.rint((observers - r_left_use) / dr).astype(int)
+    if min(i_obs) < 2 or max(i_obs) >= n_x - 2:
+        raise ValueError("Observer outside the interior grid")
+    psi_obs = np.zeros((n_t, len(observers)), dtype=np.float64)
     half_w = int(math.ceil(8.0 * sigma / dr)) + 2
 
-    # Note: 2nd-order Sommerfeld BC at r_left and r_right (1st-order copy psi[0]=psi[1]
-    # can inject growing modes with 4th-order stencil! Use exact outgoing advection).
-    c_bc = dt / dr
-
-    for n in range(1, n_t - 1):
+    # Zero field and time derivative at t=0 give psi[1]=dt^2 S[0]/2.
+    # half_start=False retains the original two zero time slices.
+    for n in range(0 if half_start else 1, n_t - 1):
         d2 = (-psi_curr[:-4] + 16.0 * psi_curr[1:-3] - 30.0 * psi_curr[2:-2] + 16.0 * psi_curr[3:-1] - psi_curr[4:]) * inv_dr2_4
         rhs = d2 - V_eff[2:-2] * psi_curr[2:-2]
 
@@ -148,9 +148,8 @@ def evolve_radial_zerilli(
                 src = A_g[j0:j1] * g + B_dg[j0:j1] * dg
                 rhs[j0 - 2 : j1 - 2] += src
 
-        psi_next[2:-2] = 2.0 * psi_curr[2:-2] - psi_prev[2:-2] + dt2 * rhs
-        # Zero Dirichlet BCs (unconditionally stable with 4th-order leapfrog; strictly
-        # causally disconnected from r_obs throughout [0, t_end]).
+        psi_next[2:-2] = 2.0 * psi_curr[2:-2] - psi_prev[2:-2] + (0.5 * dt2 if n == 0 else dt2) * rhs
+        # Zero Dirichlet at the two outer cells on either side.
         psi_next[0] = 0.0
         psi_next[1] = 0.0
         psi_next[-1] = 0.0
@@ -161,7 +160,13 @@ def evolve_radial_zerilli(
 
     h_fac = 0.5 * math.sqrt(math.factorial(ell + 2) / math.factorial(ell - 2))
     h20 = h_fac * psi_obs
-    dh20 = np.gradient(h20, t_arr)
+    dh20 = np.gradient(h20, t_arr, axis=0)
+    if not scalar:
+        return {"t": t_arr, "h20_over_nu": h20, "hdot20_over_nu": dh20,
+                "t_merg": float(t_merg), "r_obs_star": x[i_obs],
+                "r_obs": r[i_obs], "dr": float(dr), "sigma": float(sigma),
+                "left": float(x[1]), "right": float(x[-2])}
+    dh20, h20 = dh20[:, 0], h20[:, 0]
 
     # Locate QNM merger peak strictly inside [t_merg + r_obs_star - 50, t_merg + r_obs_star + 50]
     mask_m = (t_arr > t_merg + r_obs_star - 50.0) & (t_arr < t_merg + r_obs_star + 50.0)
@@ -182,25 +187,6 @@ def evolve_radial_zerilli(
 
 
 if __name__ == "__main__":
-    import time, json, sys
-    sys.path.insert(0, str(__import__("pathlib").Path(__file__).resolve().parent))
-    from rpdmb_reader import load_rpdmb, rotate_waveform
-    t0 = time.time()
-    for dr, sig in [(0.4, 1.0), (0.2, 0.6)]:
-        res = evolve_radial_zerilli(r0=100.0, u_post=500.0, dr=dr, sigma=sig, r_obs_star=800.0)
-        u, hd = res["u"], np.abs(res["hdot20_over_nu"])
-        print(f"dr={dr} sig={sig} t_pk={res['t_pk']:.1f} (t_merg={res['t_merg']:.1f}) pk={hd[np.argmin(np.abs(u))]:.5e}")
-        for uv in [0, 50, 100, 150, 200, 300, 400, 480]:
-            i = np.argmin(np.abs(u - uv))
-            print(f"  u={u[i]:5.1f}  |hd20|/nu={hd[i]:.4e}")
-    print(f"elapsed={time.time()-t0:.2f}s")
-    # Compare with SXS:BBH:3994
-    w = load_rpdmb(".tmp/PC-002462/3994_Lev3_Strain_N2.h5", json_path=".tmp/PC-002462/3994_Lev3_Strain_N2.json")
-    qy = np.array([math.cos(math.pi/4), 0.0, math.sin(math.pi/4), 0.0])
-    dz = rotate_waveform(w, qy)
-    dh = np.abs(np.gradient(dz[:, 2], w["t"])) / 0.25
-    tpk = w["t"][np.argmax(dh)]
-    print("\nSXS:BBH:3994 (z-aligned, /nu):")
-    for uv in [0, 50, 100, 150, 200, 300, 400, 480]:
-        i = np.argmin(np.abs((w["t"] - tpk) - uv))
-        print(f"  u={w['t'][i]-tpk:5.1f}  |hd20|/nu={dh[i]:.4e}")
+    w = evolve_radial_zerilli(r_obs_star=1200., dr=.25, sigma=.8, u_post=520.)
+    for u in [0, 150, 200, 300, 400, 480]:
+        print(u, abs(np.interp(u, w["u"], w["hdot20_over_nu"])))

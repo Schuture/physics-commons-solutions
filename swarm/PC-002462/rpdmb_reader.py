@@ -18,16 +18,20 @@ import h5py
 import numpy as np
 
 
-def _unshuffle_uint64(b: np.ndarray, shuffle_widths) -> np.ndarray:
+def _unshuffle_uint64(b: np.ndarray, shuffle_widths, count=None, start=0) -> np.ndarray:
     """Vectorized inverse of sxs.utilities.bitwise.multishuffle for uint64 arrays."""
     b = np.ascontiguousarray(b, dtype=np.uint64).ravel()
-    n = b.size
+    # Only the requested multipole block is needed. The bit planes still
+    # have the stride of the complete, untruncated array.
+    n = b.size if count is None else count
+    if not 0 <= start <= start+n <= b.size:
+        raise ValueError("Invalid unshuffle count")
     a = np.zeros(n, dtype=np.uint64)
     rev_widths = [int(w) for w in reversed(shuffle_widths)]
     if sum(rev_widths) != 64:
         raise ValueError(f"Expected sum(shuffle_widths)==64, got {sum(rev_widths)}")
 
-    idx = np.arange(n, dtype=np.uint64)
+    idx = np.arange(start, start+n, dtype=np.uint64)
     b_bit_offset = np.uint64(0)
     mask_shift = 0
     for w in rev_widths:
@@ -44,7 +48,7 @@ def _unshuffle_uint64(b: np.ndarray, shuffle_widths) -> np.ndarray:
             shift_left = np.uint64(64) - b_eb[wrap]
             hi = (b[wi] << shift_left) & mask
             a[wrap] |= hi << np.uint64(mask_shift)
-        b_bit_offset += np.uint64(n) * np.uint64(w)
+        b_bit_offset += np.uint64(b.size) * np.uint64(w)
         mask_shift += w
     return a
 
@@ -78,11 +82,8 @@ def _quat_exp_vec(v: np.ndarray) -> np.ndarray:
 def _quat_to_euler_zyz(q: np.ndarray):
     """Unit quaternion (w, x, y, z) -> ZYZ Euler angles (alpha, beta, gamma) such that
     R = exp(alpha/2 * z) * exp(beta/2 * y) * exp(gamma/2 * z) (active rotation).
-    Uses Boyle (2016) arXiv:1604.08140 / quaternion conventions:
-      R_a = w + i*z, R_b = y + i*x  (wait: q = w + x i + y j + z k)
-      cos(beta/2) = |R_a| = sqrt(w^2 + z^2), sin(beta/2) = |R_b| = sqrt(x^2 + y^2)
-      alpha + gamma = 2 atan2(z, w)
-      gamma - alpha = 2 atan2(-x, y)  [Wait: check exact sign below via unit test!]
+    The angle combinations are alpha+gamma=2 atan2(z,w)
+    and alpha-gamma=2 atan2(-x,y).
     """
     w, x, y, z = q[..., 0], q[..., 1], q[..., 2], q[..., 3]
     # Standard quaternion->ZYZ: R_z(alpha) R_y(beta) R_z(gamma)
@@ -137,13 +138,8 @@ def _wigner_d_small(ell: int, beta: np.ndarray) -> np.ndarray:
 def _rotate_modes(data: np.ndarray, ell_min: int, ell_max: int, quat: np.ndarray) -> np.ndarray:
     """Rotate SWSH mode weights by quaternion(s) quat, matching spherical.wigner._rotate / Boyle (2016).
 
-    In Boyle (2016) Eq. (24) & (46) (`sxs.WaveformModes.rotate(R)`):
-      Given modes f_{lm} in frame F, rotating by R produces modes in frame R*F:
-        f'_{l, mp} = sum_m f_{l, m} * D^l_{m, mp}(R)
-      Wait: verify whether D^l_{m, mp}(R) = e^{-i m alpha} d^l_{m, mp}(beta) e^{-i mp gamma}
-      matches `to_inertial_frame()` (which calls `self.rotate(~self.frame)`)!
-      Let's expose rotation explicitly and test against dh/du = News and d^2h/du^2 = Psi4
-      on a precessing/aligned simulation (where frame rotates rapidly!).
+    The input modes form a row vector. The right factor is the complex
+    conjugate of exp(-i m alpha) d^ell_{m,m'}(beta) exp(-i m' gamma).
     """
     n_t = data.shape[0]
     q = np.asarray(quat, dtype=np.float64)
@@ -161,9 +157,6 @@ def _rotate_modes(data: np.ndarray, ell_min: int, ell_max: int, quat: np.ndarray
         ea = np.exp(-1j * alpha[:, None] * ms[None, :])  # (n_t, dim)
         eg = np.exp(-1j * gamma[:, None] * ms[None, :])  # (n_t, dim)
         # D^l_{m, mp}(R) = e^{-i m alpha} d^l_{m, mp}(beta) e^{-i mp gamma}
-        # Match SXS/spherical.Wigner.D convention (verified against Psi4 = -d^2 h/du^2
-        # on SXS:BBH:3994, 1136, and 3889 to <1% across all l=2 modes, m=+/-1 < 1e-7):
-        # conj(D(q_inv)) == D(q)^T
         D = np.conj(ea[:, :, None] * d * eg[:, None, :])
         blk = data[:, col:col + dim]  # (n_t, dim)
         out[:, col:col + dim] = np.einsum("tm,tmp->tp", blk, D)
@@ -177,9 +170,12 @@ def load_rpdmb(
     json_path: Optional[str | Path] = None,
     transform_to_inertial: bool = True,
     convert_from_conjugate_pairs: bool = True,
+    through_ell: Optional[int] = None,
+    from_ell: Optional[int] = None,
 ):
     """Load an SXS RPDMB HDF5 waveform file (or group within ExtraWaveforms.h5).
 
+    from_ell and through_ell restrict the decoded modes (inclusive).
     Returns dict with keys:
       t, data (n_times, n_modes), ell_min, ell_max, frame (n_times, 4),
       modes (list of (ell, m)), json_data, spin_weight, data_type.
@@ -227,7 +223,16 @@ def load_rpdmb(
         f_sh = np.frombuffer(raw[i2:], dtype=np.uint64)
 
     t_u = _unshuffle_uint64(t_sh, shuffle_widths)
-    d_u = _unshuffle_uint64(d_sh, shuffle_widths)
+    stored_min = ell_min
+    if from_ell is not None:
+        ell_min = max(ell_min, from_ell)
+    if through_ell is not None:
+        ell_max = min(ell_max, through_ell)
+    if ell_max < ell_min:
+        raise ValueError("No requested multipoles in file")
+    n_keep = (ell_max + 1)**2 - ell_min**2
+    first = ell_min**2 - stored_min**2
+    d_u = _unshuffle_uint64(d_sh, shuffle_widths, 2 * n_keep * n_times, 2 * first * n_times)
     f_u = _unshuffle_uint64(f_sh, shuffle_widths)
 
     t = _xor_reverse_uint64(t_u).view(np.float64).copy()

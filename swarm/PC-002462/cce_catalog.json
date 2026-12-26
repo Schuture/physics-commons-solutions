@@ -1,0 +1,182 @@
+{
+  "bbh_q1_aligned_chi0_6": {
+    "zip_bytes": 943169103,
+    "members": {
+      "Lev5/metadata.json": {
+        "key": "bbh_q1_aligned_chi0_6/Lev5/metadata.json",
+        "bytes": 3129,
+        "crc32": 995274582
+      },
+      "Lev5/bondi_cce/r2News_BondiCce_R0585.h5": {
+        "key": "bbh_q1_aligned_chi0_6/Lev5/bondi_cce/r2News_BondiCce_R0585.h5",
+        "bytes": 12465395,
+        "crc32": 2101691365
+      },
+      "Lev5/bondi_cce/r2News_BondiCce_R0410.h5": {
+        "key": "bbh_q1_aligned_chi0_6/Lev5/bondi_cce/r2News_BondiCce_R0410.h5",
+        "bytes": 11340340,
+        "crc32": 1963224857
+      },
+      "Lev4/bondi_cce/r2News_BondiCce_R0585.h5": {
+        "key": "bbh_q1_aligned_chi0_6/Lev4/bondi_cce/r2News_BondiCce_R0585.h5",
+        "bytes": 12526014,
+        "crc32": 3607231733
+      },
+      "Lev5/bondi_cce/rhOverM_BondiCce_R0585.h5": {
+        "key": "bbh_q1_aligned_chi0_6/Lev5/bondi_cce/rhOverM_BondiCce_R0585.h5",
+        "bytes": 11193223,
+        "crc32": 2863470443
+      }
+    }
+  },
+  "bbh_q1_antialigned_chi0_6": {
+    "zip_bytes": 1289636346,
+    "members": {
+      "Lev5/metadata.json": {
+        "key": "bbh_q1_antialigned_chi0_6/Lev5/metadata.json",
+        "bytes": 3148,
+        "crc32": 552734254
+      },
+      "Lev5/bondi_cce/r2News_BondiCce_R0675.h5": {
+        "key": "bbh_q1_antialigned_chi0_6/Lev5/bondi_cce/r2News_BondiCce_R0675.h5",
+        "bytes": 17260499,
+        "crc32": 29666172
+      },
+      "Lev5/bondi_cce/r2News_BondiCce_R0472.h5": {
+        "key": "bbh_q1_antialigned_chi0_6/Lev5/bondi_cce/r2News_BondiCce_R0472.h5",
+        "bytes": 17105189,
+        "crc32": 3232952722
+      },
+      "Lev4/bondi_cce/r2News_BondiCce_R0675.h5": {
+        "key": "bbh_q1_antialigned_chi0_6/Lev4/bondi_cce/r2News_BondiCce_R0675.h5",
+        "bytes": 17071205,
+        "crc32": 764499019
+      },
+      "Lev5/bondi_cce/rhOverM_BondiCce_R0675.h5": {
+        "key": "bbh_q1_antialigned_chi0_6/Lev5/bondi_cce/rhOverM_BondiCce_R0675.h5",
+        "bytes": 19215747,
+        "crc32": 3640123162
+      }
+    }
+  },
+  "bbh_q1_nospin": {
+    "zip_bytes": 1084949395,
+    "members": {
+      "Lev5/metadata.json": {
+        "key": "bbh_q1_nospin/Lev5/metadata.json",
+        "bytes": 3123,
+        "crc32": 1572464194
+      },
+      "Lev5/bondi_cce/r2News_BondiCce_R0735.h5": {
+        "key": "bbh_q1_nospin/Lev5/bondi_cce/r2News_BondiCce_R0735.h5",
+        "bytes": 12705206,
+        "crc32": 2872426324
+      },
+      "Lev5/bondi_cce/r2News_BondiCce_R0513.h5": {
+        "key": "bbh_q1_nospin/Lev5/bondi_cce/r2News_BondiCce_R0513.h5",
+        "bytes": 13087286,
+        "crc32": 2215957011
+      },
+      "Lev4/bondi_cce/r2News_BondiCce_R0735.h5": {
+        "key": "bbh_q1_nospin/Lev4/bondi_cce/r2News_BondiCce_R0735.h5",
+        "bytes": 12644643,
+        "crc32": 2381095002
+      },
+      "Lev5/bondi_cce/rhOverM_BondiCce_R0735.h5": {
+        "key": "bbh_q1_nospin/Lev5/bondi_cce/rhOverM_BondiCce_R0735.h5",
+        "bytes": 12940507,
+        "crc32": 407352523
+      }
+    }
+  },
+  "bbh_q1_superkick": {
+    "zip_bytes": 1433693346,
+    "members": {
+      "Lev5/metadata.json": {
+        "key": "bbh_q1_superkick/Lev5/metadata.json",
+        "bytes": 3151,
+        "crc32": 1086163922
+      },
+      "Lev5/bondi_cce/r2News_BondiCce_R0675.h5": {
+        "key": "bbh_q1_superkick/Lev5/bondi_cce/r2News_BondiCce_R0675.h5",
+        "bytes": 18307033,
+        "crc32": 2778787077
+      },
+      "Lev5/bondi_cce/r2News_BondiCce_R0472.h5": {
+        "key": "bbh_q1_superkick/Lev5/bondi_cce/r2News_BondiCce_R0472.h5",
+        "bytes": 20710180,
+        "crc32": 227848418
+      },
+      "Lev4/bondi_cce/r2News_BondiCce_R0675.h5": {
+        "key": "bbh_q1_superkick/Lev4/bondi_cce/r2News_BondiCce_R0675.h5",
+        "bytes": 18293112,
+        "crc32": 2174728761
+      },
+      "Lev5/bondi_cce/rhOverM_BondiCce_R0675.h5": {
+        "key": "bbh_q1_superkick/Lev5/bondi_cce/rhOverM_BondiCce_R0675.h5",
+        "bytes": 16504270,
+        "crc32": 637082767
+      }
+    }
+  },
+  "bbh_q4_antialigned_chi0_4": {
+    "zip_bytes": 1506916050,
+    "members": {
+      "Lev5/metadata.json": {
+        "key": "bbh_q4_antialigned_chi0_4/Lev5/metadata.json",
+        "bytes": 3204,
+        "crc32": 3026815166
+      },
+      "Lev5/bondi_cce/r2News_BondiCce_R0540.h5": {
+        "key": "bbh_q4_antialigned_chi0_4/Lev5/bondi_cce/r2News_BondiCce_R0540.h5",
+        "bytes": 16974795,
+        "crc32": 1332267211
+      },
+      "Lev5/bondi_cce/r2News_BondiCce_R0382.h5": {
+        "key": "bbh_q4_antialigned_chi0_4/Lev5/bondi_cce/r2News_BondiCce_R0382.h5",
+        "bytes": 15670396,
+        "crc32": 2259328064
+      },
+      "Lev4/bondi_cce/r2News_BondiCce_R0540.h5": {
+        "key": "bbh_q4_antialigned_chi0_4/Lev4/bondi_cce/r2News_BondiCce_R0540.h5",
+        "bytes": 17790389,
+        "crc32": 3400107940
+      },
+      "Lev5/bondi_cce/rhOverM_BondiCce_R0540.h5": {
+        "key": "bbh_q4_antialigned_chi0_4/Lev5/bondi_cce/rhOverM_BondiCce_R0540.h5",
+        "bytes": 15170154,
+        "crc32": 28860714
+      }
+    }
+  },
+  "bbh_q4_nospin": {
+    "zip_bytes": 1628440764,
+    "members": {
+      "Lev5/metadata.json": {
+        "key": "bbh_q4_nospin/Lev5/metadata.json",
+        "bytes": 3201,
+        "crc32": 2142866600
+      },
+      "Lev5/bondi_cce/r2News_BondiCce_R0565.h5": {
+        "key": "bbh_q4_nospin/Lev5/bondi_cce/r2News_BondiCce_R0565.h5",
+        "bytes": 18023885,
+        "crc32": 2482580260
+      },
+      "Lev5/bondi_cce/r2News_BondiCce_R0400.h5": {
+        "key": "bbh_q4_nospin/Lev5/bondi_cce/r2News_BondiCce_R0400.h5",
+        "bytes": 17087528,
+        "crc32": 1740830022
+      },
+      "Lev4/bondi_cce/r2News_BondiCce_R0565.h5": {
+        "key": "bbh_q4_nospin/Lev4/bondi_cce/r2News_BondiCce_R0565.h5",
+        "bytes": 18822038,
+        "crc32": 3968529254
+      },
+      "Lev5/bondi_cce/rhOverM_BondiCce_R0565.h5": {
+        "key": "bbh_q4_nospin/Lev5/bondi_cce/rhOverM_BondiCce_R0565.h5",
+        "bytes": 17421358,
+        "crc32": 1293364772
+      }
+    }
+  }
+}
