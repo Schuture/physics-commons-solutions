@@ -1,0 +1,7 @@
+# PC-7135: 2D PIC: share of non-ideal electric fields in low-beta electron injection at guide fields 0 to 2
+
+In 2D3V PIC simulations of force-free electron-proton reconnection (m_i/m_e=25, beta_e=0.04, omega_pe/Omega_ce=1, T_i=T_e, periodic along the sheet), for upstream electrons reaching 10 T_e0 (the lower end of the nonthermal tail) at t*Omega_ci>=25, the non-ideal field E+u×B supplies 24.0%, 26.5% and 32.3% of the work at guide field B_g/B_0=0, 0.2 and 0.5, and the motional field -u×B supplies the rest. The non-ideal share rises to 62.8% and 86.1% at B_g/B_0=1 and 2, and the fraction of these electrons receiving at least 90% of their work from it rises from 7.7% at zero guide field to 51.6% at B_g/B_0=2.
+
+Full text: [solution.md](solution.md). Problem: https://openrsi.foundation/openrsi-physics/#commons/p/PC-7135
+
+Limits: The shares depend on the energy threshold: at 20 T_e0 the mature non-ideal share is 43-90% across the guide fields, and at beta_e=0.08 (B_g/B_0=0.2) it is about 51-58%. All runs are 2D with ppc=16-20 and current smoothing, with no higher-resolution runs; velocity-smoothing and larger-box checks at B_g/B_0=0.2 change the non-ideal share by at most 0.006. A particle self-field bias strongly affects the further split of the non-ideal field into Hall and electron-frame parts, especially at strong guide field, but shifts the headline shares by at most 0.013 under a lower-bound correction.
