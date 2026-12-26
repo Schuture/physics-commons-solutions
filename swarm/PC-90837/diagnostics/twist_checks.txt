@@ -1,0 +1,17 @@
+scale 0.1 tested representation contraction slack 1.098779405314753 overlap 0.9887001060122975 sup factor ratio 0.9563496987674743
+scale 1.0 tested representation contraction slack 1.8040178200647063 overlap 0.9239044551474855 sup factor ratio 1.3394861957311701
+scale 6.0 tested representation contraction slack 2.1387455219960785 overlap 0.8652549549862323 sup factor ratio 2.4208931454616693
+scale 15.0 tested representation contraction slack 2.0622222222162936 overlap 0.8530836121713985 sup factor ratio 2.573259940577844
+retained sites 54 short trace discrepancy 0.0 long 0.00033902081116110594
+mixed normal determinant residual 0.0
+retained sites 41 short trace discrepancy 0.0 long 2.06096029430336e-05
+mixed normal determinant residual 7.105427357601002e-15
+quadrature torus width 2 coupling 0.4 twisted ratios [0.86210659 0.99638859 0.99999732 1.         1.        ]
+quadrature torus width 2 coupling 1.0 twisted ratios [0.43918098 0.73432587 0.97105229 0.9997808  0.99999999]
+quadrature torus width 2 coupling 1.6 twisted ratios [0.34018362 0.37367321 0.49706745 0.79349892 0.98437865]
+quadrature torus width 3 coupling 0.4 twisted ratios [0.80438101 0.99506257 0.99999646 1.         1.        ]
+quadrature torus width 3 coupling 1.0 twisted ratios [0.34020521 0.5857962  0.89740067 0.99687041 0.99999754]
+quadrature torus width 3 coupling 1.6 twisted ratios [0.32726195 0.33608877 0.34473144 0.38018976 0.51331383]
+quadrature torus width 4 coupling 0.4 twisted ratios [0.74944352 0.99371402 0.99999594 1.         1.        ]
+quadrature torus width 4 coupling 1.0 twisted ratios [0.26330902 0.51763821 0.83474431 0.99082083 0.99997863]
+quadrature torus width 4 coupling 1.6 twisted ratios [0.31868153 0.3335229  0.33418932 0.33666817 0.34670009]

@@ -1,0 +1,20 @@
+tangent dimension 1 maximum discrepancy of pinned Hessian calculation 1.971756091734278e-13
+tangent dimension 2 maximum discrepancy of pinned Hessian calculation 4.476419235288631e-13
+tangent dimension 3 maximum discrepancy of pinned Hessian calculation 5.400124791776761e-13
+tangent dimension 5 maximum discrepancy of pinned Hessian calculation 6.821210263296962e-13
+n 8 doubling -1.769930033152452 drift from adjacent doublings -0.11853497603681173 error 0.008217175960485934
+n 16 doubling -2.107540730018144 drift from adjacent doublings -0.11253689895523067 error 0.0022190988789048682
+n 32 doubling -2.4401817091574003 drift from adjacent doublings -0.11088032637975213 error 0.0005625263034263334
+n 64 doubling -2.771558317213703 drift from adjacent doublings -0.11045886935210092 error 0.00014106927577511863
+n 128 doubling -3.102617599804944 drift from adjacent doublings -0.11035309419708028 error 3.529412075448102e-05
+n 256 doubling -3.4335974756249925 drift from adjacent doublings -0.11032662527334954 error 8.825197023734632e-06
+n 512 doubling -3.7645574950583978 drift from adjacent doublings -0.11032000647780175 error 2.2064014759543005e-06
+n 1024 doubling -4.095512550091371 drift from adjacent doublings -0.11031835167765773 error 5.516013319301072e-07
+n 2048 doubling -4.426466364180669 drift from adjacent doublings -0.11031793802976608 error 1.3795344028233458e-07
+model trajectory length 1 terminal offsets [ 0.5000213 -4.8000239  5.1999803]
+model trajectory length 2 terminal offsets [ 0.5599844 -4.7399833  5.260015 ]
+model trajectory length 8 terminal offsets [ 0.5856952 -4.7143068  5.2856978]
+model trajectory length 16 terminal offsets [ 0.5856973 -4.7142613  5.2857308]
+model trajectory length 128 terminal offsets [ 0.585731  -4.7143061  5.285718 ]
+model trajectory length 1000 terminal offsets [ 0.5857265 -4.7143963  5.2858732]
+model trajectory length 10000 terminal offsets [ 0.58591   -4.7149148  5.2866318]

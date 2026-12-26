@@ -1,0 +1,25 @@
+n=4, predicted coefficient of inverse S 0.2967148067972727
+S 32 Z by angular multiplicities, coefficient 0.2974386314788191
+S 128 Z by angular multiplicities, coefficient 0.2968954657597749
+S 512 Z by angular multiplicities, coefficient 0.2967599533209473
+S 2048 Z by angular multiplicities, coefficient 0.296726092294918
+S 8192 Z by angular multiplicities, coefficient 0.2967176280997137
+matching shift 0.5551589000381629 ratio 0.030556854645954555
+even length 4 estimated shift 0.5199275710734371 difference -0.035231328964725805
+even length 8 estimated shift 0.5450467416328214 difference -0.01011215840534152
+even length 16 estimated shift 0.552945057869735 difference -0.002213842168427904
+even length 32 estimated shift 0.554621123046464 difference -0.0005377769916988795
+even length 64 estimated shift 0.5550253008426201 difference -0.00013359919554278843
+even length 128 estimated shift 0.5551255515899053 difference -3.334844825764183e-05
+even length 256 estimated shift 0.5551505661145105 difference -8.333923652403818e-06
+even length 512 estimated shift 0.5551568167575169 difference -2.0832806459925024e-06
+even length 1024 estimated shift 0.5551583792160576 difference -5.208221053321083e-07
+even length 2048 estimated shift 0.5551587698670725 difference -1.3017109046220554e-07
+beta,h 2.0 0.9 field prediction 2.7090612197299175 0.15154495208179092
+S 12 measured 1/S coefficient 0.15310031015020265
+S 20 measured 1/S coefficient 0.152470934821487
+S 36 measured 1/S coefficient 0.1520567610504564
+beta,h 1.5 1.75 field prediction 1.738653561481795 0.10839976787331793
+S 12 measured 1/S coefficient 0.1093316353069973
+S 20 measured 1/S coefficient 0.1089554060596365
+S 36 measured 1/S coefficient 0.1087071886888129

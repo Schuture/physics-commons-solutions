@@ -1,0 +1,10 @@
+t 1 endpoint 1 center -34 14 denominator 1 radius numerator 1 rho 3 steps 336 multiplicity bound 1
+upper bounds on other / main and tail / main, in thousandths 421 1
+t 3 endpoint 2 center -20 7 denominator 2 radius numerator 2 rho 3 steps 336 multiplicity bound 1
+upper bounds on other / main and tail / main, in thousandths 477 1
+t 3 endpoint 1 center -29 11 denominator 10 radius numerator 3 rho 2 steps 336 multiplicity bound 19
+upper bounds on other / main and tail / main, in thousandths 394 1
+t 4 endpoint 2 center -48 13 denominator 10 radius numerator 3 rho 2 steps 336 multiplicity bound 19
+upper bounds on other / main and tail / main, in thousandths 348 1
+t 3 endpoint 1 center -29 9 denominator 10 radius numerator 3 rho 2 steps 336 multiplicity bound 81
+upper bounds on other / main and tail / main, in thousandths 378 1

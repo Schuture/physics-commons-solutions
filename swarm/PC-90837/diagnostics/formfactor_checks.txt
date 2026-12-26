@@ -1,0 +1,15 @@
+b,n,gamma,min ratio,local lowering, lower bound 1 4 0.9999999999999998 1.0 0.5773502691896256 0.25
+b,n,gamma,min ratio,local lowering, lower bound 1 8 0.5226743450925961 1.0 0.4410347130619346 0.125
+b,n,gamma,min ratio,local lowering, lower bound 1 14 0.307105709568412 1.0 0.34753543992283475 0.07142857142857142
+b,n,gamma,min ratio,local lowering, lower bound 2 6 0.7206273626238993 1.0 0.9051061053037768 0.16666666666666666
+b,n,gamma,min ratio,local lowering, lower bound 2 8 0.5935552543752447 1.540351385904575 0.8363456740379204 0.125
+b,n,gamma,min ratio,local lowering, lower bound 2 10 0.524807950413603 1.5531620272713318 0.7816290819402409 0.1
+b,n,gamma,min ratio,local lowering, lower bound 3 6 0.7054892222426794 1.0 1.314255466351215 0.16666666666666666
+b,n,gamma,min ratio,local lowering, lower bound 4 6 0.6972945407918587 2.4584400066232104 1.723156787830359 0.16666666666666666
+b,n,gamma,min ratio,local lowering, lower bound 6 6 0.6877433696786568 4.414562125255726 2.5405567208252364 0.16666666666666666
+b,n,reflection and Laplace minimum slack 1 4 0.022837128221101288
+b,n,reflection and Laplace minimum slack 1 6 0.11809045412781671
+b,n,reflection and Laplace minimum slack 2 4 0.011219048541370569
+b,n,reflection and Laplace minimum slack 2 6 0.16974393315166125
+b,n,reflection and Laplace minimum slack 3 4 0.020529839079233447
+b,n,reflection and Laplace minimum slack 4 4 0.020004316733349015

@@ -1,0 +1,28 @@
+b,n,shift,min normalized Taylor coefficient t^k k!, k 2 4 0 0.4209380687359561 12
+b,n,shift,min normalized Taylor coefficient t^k k!, k 2 4 0.1 0.42303309574771336 13
+b,n,shift,min normalized Taylor coefficient t^k k!, k 2 4 1 0.4325500284379691 24
+b,n,shift,min normalized Taylor coefficient t^k k!, k 2 6 0 0.41940671441948535 1
+b,n,shift,min normalized Taylor coefficient t^k k!, k 2 6 0.1 0.472187922199532 1
+b,n,shift,min normalized Taylor coefficient t^k k!, k 2 6 1 0.5323559614600338 37
+b,n,shift,min normalized Taylor coefficient t^k k!, k 2 8 0 0.4176195282082296 1
+b,n,shift,min normalized Taylor coefficient t^k k!, k 2 8 0.1 0.4705632074620249 1
+b,n,shift,min normalized Taylor coefficient t^k k!, k 2 8 1 0.5237727050562422 5
+b,n,shift,min normalized Taylor coefficient t^k k!, k 4 4 0 0.05021586196225371 41
+b,n,shift,min normalized Taylor coefficient t^k k!, k 4 4 0.1 0.05042405610124016 45
+b,n,shift,min normalized Taylor coefficient t^k k!, k 4 4 1 0.05138465758408935 83
+b,n,shift,min normalized Taylor coefficient t^k k!, k 4 6 0 0.10277949038557108 77
+b,n,shift,min normalized Taylor coefficient t^k k!, k 4 6 0.1 0.10296317279276741 85
+b,n,shift,min normalized Taylor coefficient t^k k!, k 4 6 1 0.1037732476110997 155
+b,n,shift,min normalized Taylor coefficient t^k k!, k 6 4 0 0.0027027566238534504 73
+b,n,shift,min normalized Taylor coefficient t^k k!, k 6 4 0.1 0.00271319422148139 81
+b,n,shift,min normalized Taylor coefficient t^k k!, k 6 4 1 0.002758355288153284 149
+b,n,shift,min normalized Taylor coefficient t^k k!, k 8 4 0 0.0001156045240321768 106
+b,n,shift,min normalized Taylor coefficient t^k k!, k 8 4 0.1 0.00011597096936621912 116
+b,n,shift,min normalized Taylor coefficient t^k k!, k 8 4 1 0.00011765468464392296 217
+b,n,shift,min normalized Taylor coefficient t^k k!, k 10 4 0 4.494973671122953e-06 139
+b,n,shift,min normalized Taylor coefficient t^k k!, k 10 4 0.1 4.506946833299156e-06 153
+b,n,shift,min normalized Taylor coefficient t^k k!, k 10 4 1 4.561207507220799e-06 281
+b,n,min Re/sum abs for single history 2 4 -0.005495623855078364 indices [2, 0, 2, 0, 2, 2, 0, 2, 3]
+b,n,min Re/sum abs for single history 2 6 -0.21992948669310333 indices [5, 1, 5, 1, 5, 3, 4, 3, 1, 5, 5, 1, 2, 0, 5, 1, 5, 1, 3, 1, 1, 1, 1, 0, 4, 4, 1, 5, 0, 2, 0, 4, 2, 2, 0]
+b,n,min Re/sum abs for single history 4 4 -0.07788223577341861 indices [0, 1, 2, 3, 2, 2, 1, 1, 1, 3, 2, 1, 3, 1, 1, 3, 3, 3, 1, 1, 1, 1]
+b,n,min Re/sum abs for single history 6 4 -0.014766578974954751 indices [2, 3, 3, 3, 1, 1, 0, 0, 2, 0, 0, 0, 2, 2, 3, 2, 3, 2, 0, 0, 3, 2, 0, 0, 2, 0, 2, 0, 0, 0, 3]

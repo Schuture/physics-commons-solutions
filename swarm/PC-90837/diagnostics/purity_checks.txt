@@ -1,0 +1,18 @@
+bits,central defect,neighbor trace 4 0.5181277413887543 0.9343611905392701
+  minimum compression slack 0.02917433840852454
+bits,central defect,neighbor trace 4 0.014957103164422447 0.03819848854565644
+  minimum compression slack 0.0013401088147605988
+bits,central defect,neighbor trace 4 2.784757248130987e-07 6.320994032736391e-07
+  minimum compression slack 1.9852435229887496e-08
+bits,central defect,neighbor trace 6 0.689223139621816 1.1275913848996628
+  minimum compression slack 0.010444657932088233
+bits,central defect,neighbor trace 6 0.05331692484173656 0.1259722704153758
+  minimum compression slack 0.003093892392060857
+bits,central defect,neighbor trace 6 8.718870007973223e-06 4.362249809547508e-05
+  minimum compression slack 1.0074543143823017e-06
+bits,central defect,neighbor trace 8 0.7482390766029687 1.2786196674978048
+  minimum compression slack 0.003795702067461975
+bits,central defect,neighbor trace 8 0.08409949612898304 0.2190015202512876
+  minimum compression slack 0.0019466824144720087
+bits,central defect,neighbor trace 8 0.0002936114610424534 0.0007678500605195406
+  minimum compression slack 1.2311314022171111e-05

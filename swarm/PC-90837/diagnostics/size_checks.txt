@@ -1,0 +1,7 @@
+largest ratio in two-lists interpolation 0.16224931331272519
+L, illustrative H, j, k bits, tile bits, three log errors / P, j log L - log(a k^3) 16 7 0 45 179 (-95894173.33084, -15983427.78369, -1.9158136407257187e+17) -97.988656
+L, illustrative H, j, k bits, tile bits, three log errors / P, j log L - log(a k^3) 16 7 1 47 180 (-156381330.64399, -26065292.79354, -8.308667385727484e+17) -98.272644
+L, illustrative H, j, k bits, tile bits, three log errors / P, j log L - log(a k^3) 16 7 5 52 186 (-858439875.59379, -143082851.45573, -1.3743786038861806e+20) -97.824909
+L, illustrative H, j, k bits, tile bits, three log errors / P, j log L - log(a k^3) 16 7 50 78 208 (-8468338915514.606, -1411483918180.313, -1.3193847072302156e+32) -30.537969
+L, illustrative H, j, k bits, tile bits, three log errors / P, j log L - log(a k^3) 16 7 500 126 233 (-1.1993038034334823e+20, -1.998972937251621e+19, -3.7476962700895403e+53) 1114.213909
+L, illustrative H, j, k bits, tile bits, three log errors / P, j log L - log(a k^3) 16 7 5000 178 251 (-9.581156388079056e+27, -1.5969658624040032e+27, -1.9108673523507161e+77) 13477.137204

@@ -1,0 +1,11 @@
+periodic rotation identity 1.4244304111096124e-15
+Hessian via contact-covariance 0.04309612531651216 finite difference 0.04309612389175044
+interior rotation partition argument change 4.440892098500626e-16
+finite example quadratic moment Gram spectrum [ 0.65325148  2.29116796 19.83891496]
+annulus sum 0.5109718027186532 integral 0.5086592857464471 matrix norm error 1.1102525178751386e-16
+largest weighted pair sum constant observed 0.18798131842982363
+coefficient of b for side and slack to target 12.549982101517498 0.0054802050167097605
+radial cutoff radius 16 unnormalized energy minus 2 pi log -0.26927641098967925
+radial cutoff radius 64 unnormalized energy minus 2 pi log -0.2270694186547857
+radial cutoff radius 256 unnormalized energy minus 2 pi log -0.21719935745322516
+radial cutoff radius 512 unnormalized energy minus 2 pi log -0.21554339154444335

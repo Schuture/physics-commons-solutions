@@ -1,0 +1,12 @@
+circle order 2 minimum mean and covariance 0.818500378171988 0.01641026524792355
+sign covariance vs majorant 0.0060662999995844125 4.443189083377203
+circle order 16 minimum mean and covariance 0.23850918589345232 0.00850252069485291
+angle covariance, diagonal reflection sign, spin 0.006828587753512472 0.23801175377416617 0.28965649184763076
+b 0.05 min mixed increment 3.5152664195313432e-09 covariance of polar angles and squared z 2.3145285215298017e-05 1.4814673758231645e-05
+b 1.0 min mixed increment 1.0240342994682905e-06 covariance of polar angles and squared z 0.008459079982044482 0.005414049956295297
+b 5.0 min mixed increment 1.4080550668538194e-05 covariance of polar angles and squared z 0.07233095135080142 0.0462279434542784
+quadrature b 0.05 log doubling defect 0.013342579571288721
+quadrature b 0.16 log doubling defect 0.1374901689207348
+quadrature b 0.22 log doubling defect 0.26150793242097015
+half-turn product and scalar telescope errors 3.3306690738754696e-15
+activation majorant, eight times TV 0.8913228474723967 4.149445603366848

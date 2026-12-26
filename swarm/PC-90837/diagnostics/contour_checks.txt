@@ -1,0 +1,18 @@
+tau, multiplier norm 0.125 0.4568502517478566
+angles 1.0e-10 to 1.0e-10, cutoff 1.000000 to 1.000000, predicted gain 1.13412e-19, norm 0.45685, det rel err 4.4e-16
+angles 1.0e-06 to 1.0e-06, cutoff 0.916337 to 0.938148, predicted gain 1.64541e-11, norm 0.424377, det rel err 4.4e-16
+angles 1.0e-04 to 1.0e-04, cutoff 0.460237 to 0.488676, predicted gain 7.98622e-08, norm 0.217359, det rel err 1.3e-15
+angles 1.0e-02 to 1.0e-02, cutoff 0.034281 to 0.049293, predicted gain 9.2634e-05, norm 0.0219565, det rel err 2.2e-16
+angles 1.0e-01 to 1.0e-01, cutoff 0.000000 to 0.000000, predicted gain -0, norm 0, det rel err 0
+angles 1.0e+00 to 1.0e+00, cutoff 0.000000 to 0.000000, predicted gain -0, norm 0, det rel err 0
+angles 1.0e-06 to 1.2e-01, cutoff 0.000666 to 0.067973, predicted gain 3.12059e-05, norm 0.0224081, det rel err 1.6e-15
+kinetic by the matrix and by chords 42.6028104511266 42.6028104511266
+tau, multiplier norm 0.03125 0.5429049489328523
+angles 1.0e-10 to 1.0e-10, cutoff 1.000000 to 1.000000, predicted gain 1.92446e-19, norm 0.542905, det rel err 1.3e-15
+angles 1.0e-06 to 1.0e-06, cutoff 0.915471 to 0.933424, predicted gain 2.73373e-11, norm 0.505895, det rel err 1.8e-15
+angles 1.0e-04 to 1.0e-04, cutoff 0.434799 to 0.475820, predicted gain 1.11455e-07, norm 0.25196, det rel err 1.1e-15
+angles 1.0e-02 to 1.0e-02, cutoff 0.029192 to 0.047349, predicted gain 0.000149559, norm 0.0249436, det rel err 4.4e-16
+angles 1.0e-01 to 1.0e-01, cutoff 0.000000 to 0.000000, predicted gain -0, norm 0, det rel err 0
+angles 1.0e+00 to 1.0e+00, cutoff 0.000000 to 0.000000, predicted gain -0, norm 0, det rel err 0
+angles 1.0e-06 to 1.2e-01, cutoff 0.000000 to 0.056526, predicted gain 2.40703e-05, norm 0.0219114, det rel err 6.7e-16
+kinetic by the matrix and by chords 48.72454207674625 48.72454207674626

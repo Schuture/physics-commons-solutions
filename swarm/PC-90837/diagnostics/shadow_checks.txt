@@ -1,0 +1,13 @@
+target slope and compensating coefficient 37.0 4.554596715595125
+n 16 combined sine-cosine Hessian slope 31.606175375781415 error 5.393824624218585
+n 32 combined sine-cosine Hessian slope 35.576898791923156 error 1.4231012080768437
+n 64 combined sine-cosine Hessian slope 36.639351583961584 error 0.3606484160384156
+n 128 combined sine-cosine Hessian slope 36.90952997090916 error 0.09047002909083801
+n 256 combined sine-cosine Hessian slope 36.97736319454576 error 0.022636805454240516
+model depth 1 offset, temperature 0.2649786907752477 -0.03010360223370141 initial matching error 1.1102230246251565e-16 last rest 1.8779450421219277
+model depth 5 offset, temperature 0.265855814951798 -0.042765270568481464 initial matching error 0.0 last rest 0.06638951226006486
+model depth 14 offset, temperature 0.2658656314520329 -0.04260442083461888 initial matching error 2.220446049250313e-16 last rest 5.6393305079535255e-06
+model depth 40 offset, temperature 0.2658656325025113 -0.042604435837767816 initial matching error 4.440892098500626e-16 last rest 7.583023111950146e-18
+volume term -5.0 doubling defect (-9.981994963936813e-07+0.00011999999996399999j)
+volume term 0.2 doubling defect (-9.98199499946395e-07+0.000119999999964j)
+volume term 3.0 doubling defect (-9.981994963936813e-07+0.00011999999996399999j)

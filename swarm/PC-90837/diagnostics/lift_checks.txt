@@ -1,0 +1,19 @@
+M,L 1 8 max T residual 1.892e-14, max |curl coefficient| 0.272455, max curl leakage 0.432679, max scaled leakage 27.6915, min new coefficient 57.0045, min lift 0.000889687, max isometry residual 1.002e-12
+M,L 1 16 max T residual 6.237e-14, max |curl coefficient| 0.26052, max curl leakage 0.285675, max scaled leakage 73.1329, min new coefficient 71.4849, min lift 0.000888811, max isometry residual 9.239e-13
+M,L 1 32 max T residual 1.26e-13, max |curl coefficient| 0.294538, max curl leakage 0.119689, max scaled leakage 122.561, min new coefficient 87.9437, min lift 0.000887811, max isometry residual 9.036e-13
+M,L 1 48 max T residual 1.61e-13, max |curl coefficient| 0.300633, max curl leakage 0.0614282, max scaled leakage 141.531, min new coefficient 93.7296, min lift 0.000887761, max isometry residual 1.354e-12
+M,L 2 8 max T residual 7.618e-14, max |curl coefficient| 0.431806, max curl leakage 0.790379, max scaled leakage 50.5842, min new coefficient 20.7052, min lift 0.000855506, max isometry residual 7.402e-13
+M,L 2 16 max T residual 1.136e-13, max |curl coefficient| 0.328021, max curl leakage 0.254287, max scaled leakage 65.0975, min new coefficient 74.4152, min lift 0.0008821, max isometry residual 5.103e-13
+M,L 2 32 max T residual 1.431e-13, max |curl coefficient| 0.306529, max curl leakage 0.0719366, max scaled leakage 73.6631, min new coefficient 92.6531, min lift 0.000886774, max isometry residual 5.539e-13
+M,L 2 48 max T residual 2.862e-13, max |curl coefficient| 0.304686, max curl leakage 0.0337269, max scaled leakage 77.7068, min new coefficient 96.4635, min lift 0.000887423, max isometry residual 6.108e-13
+M,L 3 8 max T residual 1.127e-13, max |curl coefficient| 0.417499, max curl leakage 0.506832, max scaled leakage 32.4373, min new coefficient 49.0737, min lift 0.000862549, max isometry residual 7.907e-13
+M,L 3 16 max T residual 1.353e-13, max |curl coefficient| 0.321672, max curl leakage 0.162312, max scaled leakage 41.552, min new coefficient 83.6237, min lift 0.000883465, max isometry residual 6.259e-13
+M,L 3 32 max T residual 2.787e-13, max |curl coefficient| 0.304507, max curl leakage 0.0467923, max scaled leakage 47.9153, min new coefficient 95.1717, min lift 0.000887083, max isometry residual 9.833e-13
+M,L 3 48 max T residual 2.875e-13, max |curl coefficient| 0.303718, max curl leakage 0.0221214, max scaled leakage 50.9677, min new coefficient 97.6262, min lift 0.000887556, max isometry residual 1.24e-12
+trial with larger preliminary curl, L, uncorrected coefficient, leakage, corrected coefficient 16 -231.02917773134808 23.00764513228012 -220307.48050053255
+trial with larger preliminary curl, L, uncorrected coefficient, leakage, corrected coefficient 32 -361.50675784991523 20.7283024073766 -197644.5308316159
+trial with larger preliminary curl, L, uncorrected coefficient, leakage, corrected coefficient 64 -453.22927610279805 11.552055330218504 -105973.78257828784
+trial with larger preliminary curl, L, uncorrected coefficient, leakage, corrected coefficient 128 -494.83481949045904 4.281969612709959 -33314.53094659006
+trial with larger preliminary curl, L, uncorrected coefficient, leakage, corrected coefficient 256 -508.68351845661897 1.2714682863751692 -3223.366382208311
+trial with larger preliminary curl, L, uncorrected coefficient, leakage, corrected coefficient 384 -511.56645335790506 0.5927987676582904 3560.4458700591904
+last maximum isometry residual 2.6945707126620118e-11

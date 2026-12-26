@@ -1,0 +1,18 @@
+S 1 commutator obstructions [2.82843 0.      0.      0.     ]
+D2 largest off-diagonal 0.0
+S,n,axis,largest off-diagonal 1 4 0 7.565137840188021e-16
+S,n,axis,largest off-diagonal 1 4 1 4.0766001685454967e-16
+S,n,axis,largest off-diagonal 1 4 2 8.881784197001252e-16
+S 2 commutator obstructions [12.96148 11.31371  9.79796 19.59592]
+D2 largest off-diagonal 4.0
+S,n,axis,largest off-diagonal 2 4 0 1.3478476147688045e-14
+S,n,axis,largest off-diagonal 2 4 1 7.105427357601002e-15
+S,n,axis,largest off-diagonal 2 4 2 5.995204332975848e-15
+S 3 commutator obstructions [31.74902 43.8178  37.94733 75.89466]
+D2 largest off-diagonal 6.0
+S 4 commutator obstructions [ 60.79474 112.56998  97.48846 194.97692]
+D2 largest off-diagonal 16.0
+S 5 commutator obstructions [101.46921 234.3331  202.93841 405.87683]
+D2 largest off-diagonal 20.0
+S 6 commutator obstructions [154.99677 427.83174 370.51316 741.02632]
+D2 largest off-diagonal 36.0

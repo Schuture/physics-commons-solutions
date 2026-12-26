@@ -1,0 +1,17 @@
+n,t, max (trace-max)/geometric 4 0.3 1.1506121866069694
+n,t, max (trace-max)/geometric 4 1 1.1254506840478398
+n,t, max (trace-max)/geometric 4 3 0.9315816383999656
+n,t, max (trace-max)/geometric 4 10 0.8744934472731983
+n,t, max (trace-max)/geometric 6 0.3 1.2494088861162862
+n,t, max (trace-max)/geometric 6 1 1.2267233521214698
+n,t, max (trace-max)/geometric 6 3 1.0260266627890795
+n,t, max (trace-max)/geometric 6 10 0.8821397112642568
+n,t, max (trace-max)/geometric 8 0.3 1.2669642322654895
+n,t, max (trace-max)/geometric 8 1 1.310533000636213
+n,t, max (trace-max)/geometric 8 3 1.1705335362268199
+n,t, max (trace-max)/geometric 8 10 0.9323555552764167
+n, T/n^1.4, charge constant times n^.4 1000000000000.0026 0.08758443453476873 15.766049273530198
+n, T/n^1.4, charge constant times n^.4 78962960182680.69 0.017668944461038075 90.50910031022927
+n, T/n^1.4, charge constant times n^.4 7.694785265142018e+23 3.0684149021558136e-06 895780.2467611387
+n, T/n^1.4, charge constant times n^.4 2.6881171418161356e+43 8.496708510583159e-14 58816903356166.734
+n, T/n^1.4, charge constant times n^.4 7.225973768125749e+86 7.2194055513816295e-31 1.3844632491018555e+31

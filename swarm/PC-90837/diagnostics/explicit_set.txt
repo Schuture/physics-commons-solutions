@@ -1,0 +1,6 @@
+n, S, t, degree, discrepancy 4 1 1/16 32 4.440892098500626e-16
+n, S, t, degree, discrepancy 4 1 1/4 80 1.1102230246251565e-16
+diagonal model r, max ratio 4 0.004625317520990189
+diagonal model r, max ratio 6 0.00033011903728561565
+diagonal model r, max ratio 10 1.617609078037195e-06
+diagonal model r, max ratio 20 2.623089526721633e-12

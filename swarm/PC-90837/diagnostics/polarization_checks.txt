@@ -1,0 +1,60 @@
+cap,L,k 1 4 0 Z 1.0 min slope proxy 1.0 circle defect 2.220446049250313e-16
+cap,L,k 1 4 1 Z 0.0 min slope proxy -0.6666666667 circle defect 4.440892098500626e-16
+cap,L,k 1 4 2 Z -0.33333333333 min slope proxy 0.3333333333 circle defect 2.220446049250313e-16
+simple zero, cap,n 1 4 derivative range 0.33333333333333315 0.33333333333333315
+cap,L,k 1 6 0 Z 1.0 min slope proxy 1.5 circle defect 1.4432899320127035e-15
+cap,L,k 1 6 1 Z -0.0 min slope proxy -0.8047001962 circle defect 1.3322676295501878e-15
+cap,L,k 1 6 2 Z -0.22264990189 min slope proxy 0.3339748528 circle defect 7.771561172376096e-16
+cap,L,k 1 6 3 Z -0.0 min slope proxy -0.4160251472 circle defect 1.4432899320127035e-15
+simple zero, cap,n 1 6 derivative range 0.26823339874174307 0.2682333987417431
+cap,L,k 1 8 0 Z 1.0 min slope proxy 2.0 circle defect 6.661338147750939e-16
+cap,L,k 1 8 1 Z -0.0 min slope proxy -0.9267084049 circle defect 1.3322676295501878e-15
+cap,L,k 1 8 2 Z -0.18154868915 min slope proxy 0.3630973783 circle defect 2.220446049250313e-16
+cap,L,k 1 8 3 Z -0.0 min slope proxy -0.342413922 circle defect 1.3322676295501878e-15
+cap,L,k 1 8 4 Z 0.09643400109 min slope proxy 0.1928680022 circle defect 6.661338147750939e-16
+simple zero, cap,n 1 8 derivative range 0.23167710121637997 0.23167710121638008
+cap,L,k 1 12 0 Z 1.0 min slope proxy 3.0 circle defect 8.881784197001252e-16
+cap,L,k 1 12 1 Z 0.0 min slope proxy -1.1401065828 circle defect 1.1102230246251565e-15
+cap,L,k 1 12 2 Z -0.14709068669 min slope proxy 0.4412720601 circle defect 8.881784197001252e-16
+cap,L,k 1 12 3 Z -0.0 min slope proxy -0.3013233275 circle defect 1.1102230246251565e-15
+cap,L,k 1 12 4 Z 0.04237645181 min slope proxy 0.1271293554 circle defect 1.1102230246251565e-15
+cap,L,k 1 12 5 Z 0.0 min slope proxy -0.1384703527 circle defect 1.9984014443252818e-15
+cap,L,k 1 12 6 Z -0.02723180699 min slope proxy 0.081695421 circle defect 8.881784197001252e-16
+simple zero, cap,n 1 12 derivative range 0.1900177638066179 0.19001776380661814
+cap,L,k 2 4 0 Z 1.0 min slope proxy 2.0 circle defect 6.661338147750939e-16
+cap,L,k 2 4 1 Z -0.37777777778 min slope proxy 0.7555555556 circle defect 0.0
+cap,L,k 2 4 2 Z 0.2 min slope proxy 0.4 circle defect 6.661338147750939e-16
+cap,L,k 2 6 0 Z 1.0 min slope proxy 3.0 circle defect 2.7755575615628914e-15
+cap,L,k 2 6 1 Z -0.44015095843 min slope proxy 1.3204528753 circle defect 3.774758283725532e-15
+cap,L,k 2 6 2 Z 0.16490279974 min slope proxy 0.4947083992 circle defect 4.773959005888173e-15
+cap,L,k 2 6 3 Z -0.10306731251 min slope proxy 0.3092019375 circle defect 2.55351295663786e-15
+cap,L,k 2 8 0 Z 1.0 min slope proxy 4.0 circle defect 1.1102230246251565e-15
+cap,L,k 2 8 1 Z -0.49820977769 min slope proxy 1.9928391108 circle defect 1.5543122344752192e-15
+cap,L,k 2 8 2 Z 0.17846602041 min slope proxy 0.7138640816 circle defect 1.887379141862766e-15
+cap,L,k 2 8 3 Z -0.07376926933 min slope proxy 0.2950770773 circle defect 1.5543122344752192e-15
+cap,L,k 2 8 4 Z 0.05091108603 min slope proxy 0.2036443441 circle defect 1.887379141862766e-15
+cap,L,k 2 10 0 Z 1.0 min slope proxy 5.0 circle defect 9.992007221626409e-16
+cap,L,k 2 10 1 Z -0.55028007252 min slope proxy 2.7514003626 circle defect 1.3322676295501878e-15
+cap,L,k 2 10 2 Z 0.20271801309 min slope proxy 1.0135900654 circle defect 7.771561172376096e-16
+cap,L,k 2 10 3 Z -0.07246613897 min slope proxy 0.3623306949 circle defect 1.2212453270876722e-15
+cap,L,k 2 10 4 Z 0.03319722311 min slope proxy 0.1659861156 circle defect 1.1102230246251565e-15
+cap,L,k 2 10 5 Z -0.02441814952 min slope proxy 0.1220907476 circle defect 1.1102230246251565e-15
+cap,L,k 3 6 0 Z 1.0 min slope proxy 4.5 circle defect 9.103828801926284e-15
+cap,L,k 3 6 1 Z 0.0 min slope proxy -1.1971330239 circle defect 8.215650382226158e-15
+cap,L,k 3 6 2 Z -0.11284308528 min slope proxy 0.5077938837 circle defect 9.325873406851315e-15
+cap,L,k 3 6 3 Z -0.0 min slope proxy -0.3766301103 circle defect 9.325873406851315e-15
+simple zero, cap,n 3 6 derivative range -0.39904434130987865 -0.3990443413098783
+cap,L,k 4 4 0 Z 1.0 min slope proxy 4.0 circle defect 3.9968028886505635e-15
+cap,L,k 4 4 1 Z 0.21850340136 min slope proxy 0.8740136054 circle defect 3.774758283725532e-15
+cap,L,k 4 4 2 Z 0.11111111111 min slope proxy 0.4444444444 circle defect 4.218847493575595e-15
+cap,L,k 4 6 0 Z 1.0 min slope proxy 6.0 circle defect 6.8833827526759706e-15
+cap,L,k 4 6 1 Z 0.23996229878 min slope proxy 1.4397737927 circle defect 6.439293542825908e-15
+cap,L,k 4 6 2 Z 0.08732926433 min slope proxy 0.523975586 circle defect 6.8833827526759706e-15
+cap,L,k 4 6 3 Z 0.05634924067 min slope proxy 0.338095444 circle defect 6.439293542825908e-15
+cap,L,k 6 4 0 Z 1.0 min slope proxy 6.0 circle defect 8.215650382226158e-15
+cap,L,k 6 4 1 Z -0.1526799319 min slope proxy 0.9160795914 circle defect 8.215650382226158e-15
+cap,L,k 6 4 2 Z 0.07692307692 min slope proxy 0.4615384615 circle defect 7.327471962526033e-15
+double-root dimer test, link 0 1 heat range -6.123233995736764e-17 6.123233995736764e-17 mixed -9.373498641636607e-34
+double-root dimer test, link 1 2 heat range -0.4999999999999999 -0.49999999999999967 mixed 0.2499999999999999
+double-root dimer test, link 2 3 heat range -6.123233995736764e-17 6.123233995736764e-17 mixed -9.373498641636607e-34
+double-root dimer test, link 3 0 heat range -0.4999999999999999 -0.49999999999999967 mixed 0.2499999999999999

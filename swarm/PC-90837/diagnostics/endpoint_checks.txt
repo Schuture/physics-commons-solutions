@@ -1,0 +1,11 @@
+link s,h,maximum remainder and remainder/h^4 -1 0.03 2.9348445025629416e-05 36.23264817978941
+link s,h,maximum remainder and remainder/h^4 -1 0.01 3.7200282780288155e-07 37.200282780288155
+link s,h,maximum remainder and remainder/h^4 -1 0.003 3.0390144343628127e-09 37.51869672052855
+link s,h,maximum remainder and remainder/h^4 -1 0.001 3.760836421066527e-11 37.608364210665265
+link s,h,maximum remainder and remainder/h^4 1 0.03 3.5490383891438604e-05 43.81528875486248
+link s,h,maximum remainder and remainder/h^4 1 0.01 4.1804719685251384e-07 41.804719685251385
+link s,h,maximum remainder and remainder/h^4 1 0.003 3.3278202099220255e-09 41.08420012249414
+link s,h,maximum remainder and remainder/h^4 1 0.001 4.0878134630223416e-11 40.87813463022341
+tangent h,norm,relative determinant error 0.002 0.36673825215538297 5.551115123125783e-16
+tangent h,norm,relative determinant error 0.02 0.36671502212412416 7.771561172376096e-16
+tangent h,norm,relative determinant error 0.08 0.36669730838383485 6.661338147755443e-16

@@ -1,0 +1,36 @@
+cap,n 1 4 gap 1.0 F signed -0.0 first harmonic loss 2.0 closest root angle 0.0
+ u 0.19 F 0.18546023 min curvature 4.572397226 nearest identity err 1.7763568394002505e-15
+ u 0.31 F 0.29051758 min curvature 1.241002766 nearest identity err 2.220446049250313e-16
+cap,n 1 6 gap 0.68474165 F signed 0.0 first harmonic loss 2.0916731 closest root angle 0.0
+ u 0.19 F 0.17779442 min curvature 1.397892659 nearest identity err 1.5543122344752192e-15
+ u 0.31 F 0.26967823 min curvature 0.24992814 nearest identity err 1.5543122344752192e-15
+cap,n 1 8 gap 0.52267435 F signed -0.0 first harmonic loss 2.1584297 closest root angle 0.0
+ u 0.19 F 0.17149969 min curvature 0.549442634 nearest identity err 3.1086244689504383e-15
+ u 0.31 F 0.25197513 min curvature 0.070969955 nearest identity err 1.7763568394002505e-15
+cap,n 2 4 gap 1.0 F signed 0.0833333333 first harmonic loss 4.0 closest root angle 0.615479709
+ u 0.0 F -0.08333333 min curvature 1.0 nearest identity err 4.440892098500626e-16
+ u 0.29 F -0.00825077 min curvature 190.669856615 nearest identity err 8.570921750106208e-14
+cap,n 2 6 gap 0.72062736 F signed 0.1200561798 first harmonic loss 4.1477305 closest root angle 0.785701388
+ u 0.0 F -0.12005618 min curvature 0.258495127 nearest identity err 0.0
+ u 0.29 F -0.04388205 min curvature 2.159663233 nearest identity err 6.439293542825908e-15
+cap,n 2 8 gap 0.59355525 F signed 0.1468505618 first harmonic loss 4.2185172 closest root angle 0.908537308
+ u 0.0 F -0.14685056 min curvature 0.109076564 nearest identity err 6.661338147750939e-16
+ u 0.29 F -0.06368042 min curvature 0.435315884 nearest identity err 4.440892098500626e-16
+cap,n 2 10 gap 0.52480795 F signed 0.1714447991 first harmonic loss 4.219426 closest root angle 1.01418021
+ u 0.0 F -0.1714448 min curvature 0.043940898 nearest identity err 2.220446049250313e-16
+ u 0.29 F -0.07714443 min curvature 0.142737241 nearest identity err 0.0
+cap,n 3 4 gap 1.0 F signed 0.0 first harmonic loss 6.0 closest root angle 0.0
+ u 0.19 F -0.02144004 min curvature 1.114210627 nearest identity err 4.440892098500626e-16
+ u 0.31 F -0.01905782 min curvature 1.539562006 nearest identity err 2.220446049250313e-15
+cap,n 3 6 gap 0.70548922 F signed -0.0 first harmonic loss 6.3214646 closest root angle 0.0
+ u 0.19 F -0.02537483 min curvature 0.415505412 nearest identity err 3.552713678800501e-15
+ u 0.31 F -0.02460493 min curvature 0.314259966 nearest identity err 1.5543122344752192e-15
+cap,n 4 4 gap 1.0 F signed 0.0053571429 first harmonic loss 8.0 closest root angle 0.34689674
+ u 0.0 F 0.00535714 min curvature 1.0 nearest identity err 2.886579864025407e-15
+ u 0.29 F -0.00509459 min curvature 1.436434123 nearest identity err 4.218847493575595e-15
+cap,n 4 6 gap 0.69729454 F signed 0.0083128863 first harmonic loss 8.5059204 closest root angle 0.429909377
+ u 0.0 F 0.00831289 min curvature 0.285582199 nearest identity err 1.1102230246251565e-15
+ u 0.29 F -0.00331258 min curvature 1.130190698 nearest identity err 1.1324274851176597e-14
+cap,n 6 4 gap 1.0 F signed 0.0003382035 first harmonic loss 12.0 closest root angle 0.240943714
+ u 0.0 F -0.0003382 min curvature 1.0 nearest identity err 3.4638958368304884e-14
+ u 0.29 F 0.00029626 min curvature 1.573162835 nearest identity err 5.728750807065808e-14

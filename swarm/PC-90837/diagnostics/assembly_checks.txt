@@ -1,0 +1,3 @@
+inventory patterns 32 grouped weights 102 largest discrepancy 6.662783593823664e-16
+disconnected log residual 3.963847627986813e-16 forbidden log factor residual 3.1086418935793755e-15
+hard physical-variable integration error 2.2093438190040615e-14 first derivative error 9.386758977239878e-10

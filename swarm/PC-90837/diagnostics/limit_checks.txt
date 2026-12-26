@@ -1,0 +1,17 @@
+S,n,J,t,angle 0.5 5 1 0.33 0.963 trace error 0.0 step error 1.7586513973036801 relative power error 0.0 q4 0.0
+S,n,J,t,angle 0.5 5 2 0.33 0.963 trace error 2.1316282072829843e-14 step error 0.9377321437880326 relative power error 3.294586825575152e-12 q4 3.4047777581340646e-05
+S,n,J,t,angle 0.5 5 3 0.33 0.963 trace error 5.684341887793201e-14 step error 0.6420342479516705 relative power error 1.0303642248299383e-06 q4 6.456547926467444e-05
+S,n,J,t,angle 1 5 1 0.33 0.963 trace error 0.0 step error 108.81333597031954 relative power error 0.0 q4 0.0
+S,n,J,t,angle 1 5 2 0.33 0.963 trace error 1.1368683772196815e-13 step error 63.10784262031939 relative power error 4.465144665122267e-08 q4 0.0015325902857593198
+S,n,J,t,angle 1 5 3 0.33 0.963 trace error 5.115907697605133e-13 step error 46.01263851870988 relative power error 0.00011443005709110832 q4 0.0027973951046450277
+S,n,J,t,angle 1 4 1 0.33 0.963 trace error 0.0 step error 28.512191278091535 relative power error 0.0 q4 0.0
+S,n,J,t,angle 1 4 2 0.33 0.963 trace error 1.4210856494620578e-14 step error 16.486717804105396 relative power error 0.0005477867316936447 q4 0.0015325902857593198
+S,n,J,t,angle 1 4 3 0.33 0.963 trace error 7.105427358284024e-14 step error 12.052518514612245 relative power error 0.001000771525082822 q4 0.0027973951046450277
+trial 0.5 6 gap, quotient, formula 0.6847416489820999 1.2456780612142202 1.24567806121422
+trial 1 4 gap, quotient, formula 1.0 1.5000000000000018 1.5000000000000004
+trial 1.5 4 gap, quotient, formula 1.0 1.6000000000000068 1.6000000000000008
+temporal envelopes passed
+diagonal ring 32 odd length 35 time 8.0 purity gap estimator 1.4666274425589052 gap 2.0
+diagonal ring 64 odd length 67 time 16.0 purity gap estimator 1.6938640425713147 gap 2.0
+diagonal ring 128 odd length 131 time 32.0 purity gap estimator 1.8259892307407413 gap 2.0
+diagonal ring 256 odd length 259 time 64.0 purity gap estimator 1.9023441368396954 gap 2.0

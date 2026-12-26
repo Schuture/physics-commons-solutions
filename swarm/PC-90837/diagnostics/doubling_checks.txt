@@ -1,0 +1,19 @@
+S 0.5 J 1 history rel. error 0.0 rel. finite-J error 0.0064513838467366354
+S 0.5 J 2 history rel. error 4.42685708677885e-16 rel. finite-J error 0.0033014139695721222
+S 0.5 J 3 history rel. error 2.2110302818468212e-16 rel. finite-J error 0.002220314398901445
+S 0.5 J 4 history rel. error 2.43079965318906e-15 rel. finite-J error 0.0016728831438382224
+S 0.5 J 5 history rel. error 2.8718116251122132e-15 rel. finite-J error 0.0013420782060328221
+S 1 J 1 history rel. error 0.0 rel. finite-J error 0.044951726846824636
+S 1 J 2 history rel. error 0.0 rel. finite-J error 0.02335048462146359
+S 1 J 3 history rel. error 6.810565376398908e-16 rel. finite-J error 0.015904310855960273
+S 1 J 4 history rel. error 1.865650979646701e-15 rel. finite-J error 0.012077699589511557
+S 1 J 5 history rel. error 2.7072687463428994e-15 rel. finite-J error 0.00974027250135132
+S 1.5 J 1 history rel. error 0.0 rel. finite-J error 0.14936523405343455
+S 1.5 J 2 history rel. error 0.0 rel. finite-J error 0.08108930246484287
+S 1.5 J 3 history rel. error 1.402453191936129e-15 rel. finite-J error 0.05725764582884916
+S 1.5 J 4 history rel. error 6.72066554926622e-15 rel. finite-J error 0.04445754497266831
+S 1.5 J 5 history rel. error 2.5481509063071836e-15 rel. finite-J error 0.036389414400987086
+largest observed ratio of doubled defect to square of first 0.5499911084795542
+n,t 4 6 D 0.00012802031443837918 doubling ratio 0.07389286037081082 interpolation ratio 0.6063345580139428
+n,t 6 7 D 2.058109102010339e-05 doubling ratio 0.0784251148535667 interpolation ratio 0.8332105470674152
+n,t 8 10 D 6.640434461569072e-08 doubling ratio 0.06166339411476703 interpolation ratio 0.8749999997760809

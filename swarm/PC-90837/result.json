@@ -1,0 +1,5 @@
+{
+  "verdict": "partial",
+  "statement": "For the unit-coupling periodic Heisenberg chain there are constants c > 0 and C in (0, infinity) such that inf over even n >= 4 of gamma_n(S) is at least c S^2 exp(-pi S) for all sufficiently large integer S, and Delta(S) exp(pi S)/S^2 tends to C along the integers.",
+  "weakest_step": "The uniform contraction and comparison of the complex densities through arbitrarily many integrations, especially the conditional Gaussian estimates for discontinuous factors in IX.3 and the isolated error and marked difference bounds (X.4), (X.7) used in (XI.7)."
+}

@@ -1,0 +1,30 @@
+b,m 1 2 root 1.0471975511965976 permutation (0, 1) sum error, zero error 5.551115123125783e-17 2.7755575615628914e-17 cosine overlap 0.2500000000000001 mean Casimir 2.9999999999999996
+b,m 1 3 root 0.6315963386321645 permutation (1, 2, 0) sum error, zero error 4.163336342344337e-16 7.474576513288866e-14 cosine overlap 0.5257259921916646 mean Casimir 2.091673086804427
+b,m 1 4 root 0.5085714094568348 permutation (1, 2, 3, 0) sum error, zero error 2.914335439641036e-16 2.5743296383495817e-14 cosine overlap 0.5820152188235789 mean Casimir 1.896806245521199
+b,m 1 5 root 0.4007986959916422 permutation (1, 2, 3, 4, 0) sum error, zero error 5.828670879282072e-15 4.991493329775665e-14 cosine overlap 0.6617712067587772 mean Casimir 1.5222003895690281
+cycle estimate only b,m 1 10 norm-squared ratio 1.0 cosine overlap 0.6613296394910321
+cycle estimate only b,m 1 100 norm-squared ratio 1.0 cosine overlap 0.9527683553931873
+cycle estimate only b,m 1 1000 norm-squared ratio 1.0 cosine overlap 0.9950871522422122
+cycle estimate only b,m 1 10000 norm-squared ratio 1.0 cosine overlap 0.9995067401438873
+b,m 2 2 root 1.0471975511965976 permutation (1, 0) sum error, zero error 1.3877787807814457e-17 0.0 cosine overlap 0.07273929674533085 mean Casimir 2.6666666666666665
+b,m 2 3 root 0.6774255298036697 permutation (1, 2, 0) sum error, zero error 3.7296554733501353e-16 4.565792188770956e-15 cosine overlap 0.358438548819769 mean Casimir 2.418509366804518
+b,m 2 4 root 0.5333320639322692 permutation (1, 2, 3, 0) sum error, zero error 8.326672684688674e-16 1.3114509478384662e-15 cosine overlap 0.45561795409302924 mean Casimir 2.2571804955439325
+b,m 2 5 root 0.44345694555643483 permutation (3, 4, 0, 1, 2) sum error, zero error 1.4762496780562628e-15 1.0009354456386177e-15 cosine overlap 0.5185977669101819 mean Casimir 2.085317985827497
+cycle estimate only b,m 2 10 norm-squared ratio 0.999999999908944 cosine overlap 0.5926137518385721
+cycle estimate only b,m 2 100 norm-squared ratio 1.0 cosine overlap 0.9413054628001896
+cycle estimate only b,m 2 1000 norm-squared ratio 1.0 cosine overlap 0.993862707731092
+cycle estimate only b,m 2 10000 norm-squared ratio 1.0 cosine overlap 0.9993834631921867
+b,m 3 2 root 1.0471975511965976 permutation (1, 0) sum error, zero error 4.5102810375396984e-17 1.3877787807814457e-17 cosine overlap -0.020016019225635763 mean Casimir 2.4999999999999996
+b,m 3 3 root 0.7055350105985636 permutation (1, 2, 0) sum error, zero error 9.43689570931383e-16 2.949029909160572e-16 cosine overlap 0.24991095847938316 mean Casimir 2.529410566900099
+b,m 3 4 root 0.5530816619140959 permutation (1, 2, 3, 0) sum error, zero error 2.005340338229189e-15 1.1796119636642288e-16 cosine overlap 0.3683663249753241 mean Casimir 2.445192855637319
+cycle estimate only b,m 3 10 norm-squared ratio 0.9999999947492475 cosine overlap 0.5536460354557703
+cycle estimate only b,m 3 100 norm-squared ratio 1.0 cosine overlap 0.9344916318114527
+cycle estimate only b,m 3 1000 norm-squared ratio 1.0 cosine overlap 0.9931287617055274
+cycle estimate only b,m 3 10000 norm-squared ratio 1.0 cosine overlap 0.99930950431911
+b,m 4 2 root 1.0471975511965976 permutation (0, 1) sum error, zero error 5.551115123125783e-17 2.0816681711721685e-17 cosine overlap 0.4000000000000001 mean Casimir 2.4
+b,m 4 3 root 0.7224545535947812 permutation (1, 2, 0) sum error, zero error 1.3877787807814457e-17 6.938893903907228e-18 cosine overlap 0.17810371634607297 mean Casimir 2.560849574027501
+b,m 4 4 root 0.5667344282904206 permutation (1, 2, 3, 0) sum error, zero error 1.1934897514720433e-15 1.9081958235744878e-17 cosine overlap 0.3075945724661076 mean Casimir 2.545024130205457
+cycle estimate only b,m 4 10 norm-squared ratio 0.9999999674887334 cosine overlap 0.5285163325446387
+cycle estimate only b,m 4 100 norm-squared ratio 1.0 cosine overlap 0.9299753696312895
+cycle estimate only b,m 4 1000 norm-squared ratio 1.0 cosine overlap 0.992639764243505
+cycle estimate only b,m 4 10000 norm-squared ratio 1.0 cosine overlap 0.9992602014412706

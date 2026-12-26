@@ -1,0 +1,8 @@
+model depth 2 weighted maxima 29.949062354275203 181.57392580348926 terminal discrepancy 0.4312664979015629
+model depth 5 weighted maxima 29.999984361030418 235.36927755109596 terminal discrepancy 0.0003971951967427929
+model depth 10 weighted maxima 30.000030487521375 235.58248122360897 terminal discrepancy 1.7364465501307405e-09
+model depth 15 weighted maxima 30.0000304877236 235.58248215833135 terminal discrepancy 6.490784822157129e-15
+inclusion-exclusion and changed-cover errors 3.469446951953614e-18
+tile count 4 lhs/rhs 0.5996860892087539
+tile count 6 lhs/rhs 0.40396020375390096
+tile count 8 lhs/rhs 0.26775329152985466

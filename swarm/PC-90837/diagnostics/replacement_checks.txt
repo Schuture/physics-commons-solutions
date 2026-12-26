@@ -1,0 +1,6 @@
+marked sites 330 expanded 570 exterior ratios 0.052882121413999957
+energy per diluted site in threshold units 0.0031781702233945304
+log of cap sampling density 26.437751649736402
+log of cap sampling density 52.875503299472804
+log of cap sampling density 105.75100659894561
+log of cap sampling density 158.62650989841842

@@ -1,0 +1,10 @@
+L 4 L times mean response summed over cell (orders 0 to 8) 0.19828 0.39656 0.39656 2.92333e-08 2.92333e-08 3.23305e-15 3.23305e-15 4.21472e-22 4.21472e-22
+L 8 L times mean response summed over cell (orders 0 to 8) 0.423576 0.847151 0.847151 3.38837e-08 3.38837e-08 1.82424e-15 1.82424e-15 1.20233e-22 1.20233e-22
+L 16 L times mean response summed over cell (orders 0 to 8) 0.443408 0.886817 0.886817 2.34883e-08 2.34883e-08 4.94233e-16 4.94233e-16 1.2422e-23 1.2422e-23
+L 32 L times mean response summed over cell (orders 0 to 8) 0.483804 0.967608 0.967608 1.36895e-08 1.36895e-08 8.63953e-17 8.63953e-17 6.51889e-25 6.51889e-25
+L 64 L times mean response summed over cell (orders 0 to 8) 0.49557 0.991139 0.991139 7.20405e-09 7.20405e-09 1.18304e-17 1.18304e-17 2.33966e-26 2.33966e-26
+p 32 guarded difference times p^2 0.005004044574987935
+p 64 guarded difference times p^2 0.004456427013391074
+p 128 guarded difference times p^2 0.003925480018596472
+p 256 guarded difference times p^2 0.003789488419263893
+diagonal affine remainder after reset -3.552713678800501e-15

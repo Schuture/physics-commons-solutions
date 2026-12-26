@@ -1,0 +1,6 @@
+L 4 scaled sums without and with inversion 0.19827989044325092 1.0601785568286222 L^2 times majorant of symmetric packet 112.72649521177364
+L 8 scaled sums without and with inversion 0.4235756135062106 5.029966692917466 L^2 times majorant of symmetric packet 321.41591810662635
+L 16 scaled sums without and with inversion 0.44340825529658734 11.515291100418105 L^2 times majorant of symmetric packet 382.7161348188298
+L 32 scaled sums without and with inversion 0.4838040118764228 16.914662199218785 L^2 times majorant of symmetric packet 394.19272455453233
+L 64 scaled sums without and with inversion 0.4955697245793891 19.23394328294582 L^2 times majorant of symmetric packet 387.2918973136667
+L 128 scaled sums without and with inversion 0.4969210224433375 20.238410878261924 L^2 times majorant of symmetric packet 380.85136950317053

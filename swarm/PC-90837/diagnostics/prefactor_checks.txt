@@ -1,0 +1,22 @@
+R 2097152 u 128 scaled p estimate 11.998984647684727 true 12.0 relative spatial error 0.0
+R 1048576 u 128 scaled p estimate 11.998053908062392 true 12.0 relative spatial error 0.0
+R 524288 u 128 scaled p estimate 11.996277041510664 true 12.0 relative spatial error 0.0
+R 262144 u 128 scaled p estimate 11.992892533793086 true 12.0 relative spatial error 0.0
+R 131072 u 128 scaled p estimate 11.986461969129689 true 12.0 relative spatial error 0.0
+R 65536 u 64 scaled p estimate 11.974277741346409 true 12.0 relative spatial error 0.0
+R 32768 u 64 scaled p estimate 11.95126308886688 true 12.0 relative spatial error 0.0
+R 16384 u 64 scaled p estimate 11.907941390081882 true 12.0 relative spatial error 0.0
+backward comparison of extremal envelopes passed
+model orbit depth 64 b0,shape [201.4103855    0.55090317] offset sensitivity [ 0.99982151 -0.0043439 ] difference to double depth [0.0673978  0.00029285]
+model orbit depth 256 b0,shape [201.58465192   0.55014584] offset sensitivity [ 0.99955689 -0.00434513] difference to double depth [0.14880724 0.00064701]
+model orbit depth 1024 b0,shape [201.91286109   0.54871838] offset sensitivity [ 0.99930344 -0.00434851] difference to double depth [0.19001511 0.00082709]
+model orbit depth 4096 b0,shape [202.28572022   0.54709495] offset sensitivity [ 0.99921931 -0.00435322] difference to double depth [0.16552386 0.0007213 ]
+model orbit depth 16384 b0,shape [202.59593238   0.54574284] offset sensitivity [ 0.9992095  -0.00435739] difference to double depth [0.1241126  0.00054133]
+L,S,N,offset,error 32 1000 743 0.08650799235613638 -0.0003388028203517024
+L,S,N,offset,error 32 10000 8901 -0.1430690921852419 -6.126339189904684e-05
+L,S,N,offset,error 32 1000000 906307 -0.1544905904489302 -2.05549633847113e-06
+L,S,N,offset,error 96 1000 564 0.2058160192698787 -0.000577452215793528
+L,S,N,offset,error 96 10000 6758 0.2787356323539003 -0.00014563038496362424
+L,S,N,offset,error 96 1000000 688164 -0.05899354529350931 -2.246861072308093e-06
+linear sample occupied boxes 900 of 900
+integer-spin sample occupied boxes 900 of 900
