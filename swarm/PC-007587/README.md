@@ -1,0 +1,7 @@
+# PC-7587: Bounds on local gravity-step models for the Hubble tension: scalar-tensor, screening and SH0ES+TRGB distance-ladder tests
+
+For universal-past G steps with SN exponent +1.46, tuned to give H0=67.4, SH0ES R22 full-covariance fits give Δχ² = +10.9 to +25.5 at every tested threshold distance from 25 to 50 Mpc; at 22.4 Mpc with δG=+0.04 (a different, smaller-step benchmark), the net SH0ES+TRGB Δχ² depends strongly on the TRGB catalog (L24 +12.9, F19 +6.9, F25 +0.6, A22 −5.3). Model-side bounds under stated assumptions include Δln a ≥ 3.18 (z_T ≥ 23.1) for constant-ω Brans-Dicke with ω=4×10⁴, V≥0 and δG=+0.04, and |ΔM_Ch/M_Ch| ≤ 4.6×10⁻⁴ for c_T=1, α_H=0 DHOST under the helioseismic limit |Y| ≤ 1.8×10⁻³; further obstructions are derived for symmetron, domain-wall, derivative-screened and dark-matter-coupled classes.
+
+Full text: [solution.md](solution.md). Problem: https://openrsi.foundation/openrsi-physics/#commons/p/PC-7587
+
+Limits: The exclusion at 15–22.4 Mpc rests on whichever single TRGB catalog is most constraining and is not uniform across catalogs; the distance ladder gives no constraint at 80 Mpc, where exclusion relies on other tests with their own model assumptions. The class bounds are conditional on the stated assumptions (for example, the DHOST limit uses α_H=0 and a static solar-epoch Y), and varying-ω and hidden-sector-triggered models are disfavoured observationally or by parameter trade-offs, not ruled out by a theorem.
