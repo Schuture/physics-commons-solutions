@@ -1,0 +1,136 @@
+{
+  "concavity_second_deriv": "-1/x",
+  "theorem2_decay_excess": "x * H_2(z) > 0, with E[H_2(U(0,1))] = 1/2",
+  "theorem3_fd_max_abs_err": 4.4415515709772535e-10,
+  "auger_table1_theorem2_comparison": {
+    "EposLHC": {
+      "auger_dzhad_dahad": -12.143,
+      "uniform_1to1_swap_slope": 3.378,
+      "uniform_rho0_1to2_swap_slope": 3.878,
+      "auger_dzhad_required": -0.34,
+      "if_swap_supplies_dahad_need_asym_dzhad_1to1": -0.435,
+      "if_swap_supplies_dahad_need_asym_dzhad_1to2": -0.449,
+      "auger_data_zeta_tot": 2.22,
+      "auger_data_min_zeta_tot_from_lnk": 1.05,
+      "thm4_zero_gain_slope_beta093": -14.286,
+      "thm4_lin_dalpha1_beta093": 0.0042,
+      "thm4_quad_dalpha1_cauchy_lb_beta093": 4e-05
+    },
+    "QGSJetII04": {
+      "auger_dzhad_dahad": -16.593,
+      "uniform_1to1_swap_slope": 3.983,
+      "uniform_rho0_1to2_swap_slope": 4.483,
+      "auger_dzhad_required": -0.75,
+      "if_swap_supplies_dahad_need_asym_dzhad_1to1": -0.93,
+      "if_swap_supplies_dahad_need_asym_dzhad_1to2": -0.953,
+      "auger_data_zeta_tot": 1.97,
+      "auger_data_min_zeta_tot_from_lnk": 0.87,
+      "thm4_zero_gain_slope_beta093": -14.286,
+      "thm4_lin_dalpha1_beta093": -0.0073,
+      "thm4_quad_dalpha1_cauchy_lb_beta093": -0.01644
+    },
+    "Sibyll23d": {
+      "auger_dzhad_dahad": -15.319,
+      "uniform_1to1_swap_slope": 3.29,
+      "uniform_rho0_1to2_swap_slope": 3.79,
+      "auger_dzhad_required": -0.36,
+      "if_swap_supplies_dahad_need_asym_dzhad_1to1": -0.437,
+      "if_swap_supplies_dahad_need_asym_dzhad_1to2": -0.449,
+      "auger_data_zeta_tot": 1.83,
+      "auger_data_min_zeta_tot_from_lnk": 0.76,
+      "thm4_zero_gain_slope_beta093": -14.286,
+      "thm4_lin_dalpha1_beta093": -0.0017,
+      "thm4_quad_dalpha1_cauchy_lb_beta093": -0.00531
+    }
+  },
+  "theorem4_muon_cancellation": {
+    "beta": 0.93,
+    "critical_zero_gain_slope": -14.2857,
+    "max_3rd_order_rel_err_200_trials": 0.00042157902835756315,
+    "max_jensen_cs_lb_violation": 0.0,
+    "jensen_lower_bound_exact": "alpha_1(beta) >= alpha_had * exp((1-beta) * zeta_had / alpha_had)"
+  },
+  "theorem4_adversarial_lp_audit": {
+    "EposLHC": {
+      "unbounded_m_k1": {
+        "alpha1_max": 1.01786,
+        "rel_shift_vs_base_pct": 7.1,
+        "m_used": 120879.3
+      },
+      "m300_k1": {
+        "alpha1_max": 0.97255,
+        "rel_shift_vs_base_pct": 2.33,
+        "m_used": 300.0
+      },
+      "m150_k1": {
+        "alpha1_max": 0.96795,
+        "rel_shift_vs_base_pct": 1.85,
+        "m_used": 150.0
+      },
+      "m300_k0p5": {
+        "alpha1_max": 0.96511,
+        "rel_shift_vs_base_pct": 1.55,
+        "m_used": 300.0
+      },
+      "m150_kexp_lnk": {
+        "alpha1_max": 0.9588,
+        "rel_shift_vs_base_pct": 0.88,
+        "m_used": 150.0
+      }
+    },
+    "QGSJetII04": {
+      "unbounded_m_k1": {
+        "alpha1_max": 1.0088,
+        "rel_shift_vs_base_pct": 3.95,
+        "m_used": 108574.3
+      },
+      "m300_k1": {
+        "alpha1_max": 0.96875,
+        "rel_shift_vs_base_pct": -0.18,
+        "m_used": 300.0
+      },
+      "m150_k1": {
+        "alpha1_max": 0.9646,
+        "rel_shift_vs_base_pct": -0.61,
+        "m_used": 150.0
+      },
+      "m300_k0p5": {
+        "alpha1_max": 0.96057,
+        "rel_shift_vs_base_pct": -1.02,
+        "m_used": 300.0
+      },
+      "m150_kexp_lnk": {
+        "alpha1_max": 0.9563,
+        "rel_shift_vs_base_pct": -1.46,
+        "m_used": 150.0
+      }
+    },
+    "Sibyll23d": {
+      "unbounded_m_k1": {
+        "alpha1_max": 1.00448,
+        "rel_shift_vs_base_pct": 4.64,
+        "m_used": 102059.9
+      },
+      "m300_k1": {
+        "alpha1_max": 0.96718,
+        "rel_shift_vs_base_pct": 0.76,
+        "m_used": 300.0
+      },
+      "m150_k1": {
+        "alpha1_max": 0.96328,
+        "rel_shift_vs_base_pct": 0.35,
+        "m_used": 150.0
+      },
+      "m300_k0p5": {
+        "alpha1_max": 0.95858,
+        "rel_shift_vs_base_pct": -0.14,
+        "m_used": 300.0
+      },
+      "m150_kexp_lnk": {
+        "alpha1_max": 0.95573,
+        "rel_shift_vs_base_pct": -0.43,
+        "m_used": 150.0
+      }
+    }
+  }
+}
