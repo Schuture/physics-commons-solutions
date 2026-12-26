@@ -1,0 +1,7 @@
+# PC-13830: Joint fine-aerosol and coarse sea-spray LWP parameterization for marine stratocumulus, with 1D spectral-bin process-model tests
+
+An algebraic mixed-layer parameterization extending Hoffmann et al. (2024) to fine aerosol (FA) plus coarse sea-spray aerosol (CSA), with closed-form steady-state elasticities, gives at cloud-top RH 90% FA-driven LWP changes of +69% to +104% and CSA-driven changes of -56% to -47% (100 to 400 and 0.01 to 0.40 cm^-3, 340 m cloud). A separate 1D mixed-layer, κ-Köhler and spectral-bin collection model with fixed initial meteorology and forcing (Hall-like kernel, 180 to 600 and 0.005 to 0.50 cm^-3, 360 m cloud) gives opposite FA and CSA responses in dry conditions (RH 10%: FA -27.0% to -7.8%, CSA +27.7% to +61.2%) that reverse in humid conditions (RH 90%: FA +114.9% to +78.1%, CSA -31.8% to -43.5%), within a well-mixed, non-decoupled 1D framework.
+
+Full text: [solution.md](solution.md). Problem: https://openrsi.foundation/openrsi-physics/#commons/p/PC-13830
+
+Limits: The parameterization overshoots the observed dry FA response (-72.8% vs about -15%), and its low-FA CSA reversal (11-14% RH) is well below the observed 40-60%; dry-regime results also depend on the sedimentation-entrainment coefficient, with a2=16 giving a negative CSA response. The cross-mode term is not positive everywhere: it turns negative in clean, thick humid clouds in the process model, and at RH 50% changes from +0.077 to -0.059 and -0.092 as the multi-layer column goes from 4 to 8 and 12 layers.
