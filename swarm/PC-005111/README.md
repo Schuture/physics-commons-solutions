@@ -1,0 +1,7 @@
+# PC-5111: Southern Ocean warming and El Niño-like emergence with meltwater: a hybrid CMIP6, CESM2-LENS and SOFIA estimate
+
+Without meltwater, the median CMIP6 model's 20-yr SST trend poleward of 40°S stays positive from 2098 (SSP1-2.6), 2045 (SSP2-4.5) and by 2015 (SSP3-7.0, SSP5-8.5), judged through 2100 by window end year; only 3–10 of 34–36 models per scenario have a Southern Ocean warming rate (30-yr trend) matching the global ocean's by 2100. Assuming SOFIA 0.1 Sv step responses superpose linearly on the CMIP6 mean, a 0→0.166 Sv meltwater surge shifts emergence of the basin-wide equatorial east-minus-west SST gradient (1σ of piControl; no-meltwater 2096 in SSP3-7.0, 2093 in SSP5-8.5) by a median +9 yr (range −7 to +16; 1 of 8 models beyond 2100) and 0 yr (0 to +19; 1 of 8 beyond 2100) respectively, or +18.4 and +15.8 yr when equilibrium-scaled.
+
+Full text: [solution.md](solution.md). Problem: https://openrsi.foundation/openrsi-physics/#commons/p/PC-5111
+
+Limits: Meltwater shifts rest on cold-piControl step responses (8 near-surface air temperature models for the tropics), where internal ENSO noise produces some non-physical negative shifts, and late-century SSP5-8.5 damping seen in one CanESM5-1 run suggests the linear method can overstate cooling. The Niño3−Niño4 response is near zero and sign-ambiguous, and CESM2-LENS has 30–49% larger gradient variability than the CMIP6 piControl median, so emergence dates depend on the index and noise estimate.
