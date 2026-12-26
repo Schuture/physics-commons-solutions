@@ -1,0 +1,129 @@
+PC-005189 Verification Summary Tables
+========================================================================
+Symbolic identities: ALL PASSED (9 checks)
+
+1. Plastic branch pure shear k^(2/3) convergence (e=2, betaA=21, dps=80)
+   Predicted Lambda_max = 1.4020802408, s_max = 1.8722180968
+   k= 1e2: max_re=1.858900e+01, max_re/k^(2/3)=0.8628251330, rel_err=3.846e-01
+   k= 1e4: max_re=6.382354e+02, max_re/k^(2/3)=1.3750364643, rel_err=1.929e-02
+   k= 1e6: max_re=1.400820e+04, max_re/k^(2/3)=1.4008204610, rel_err=8.985e-04
+   k= 1e8: max_re=3.020564e+05, max_re/k^(2/3)=1.4020217573, rel_err=4.171e-05
+   k=1e10: max_re=6.507867e+06, max_re/k^(2/3)=1.4020775262, rel_err=1.936e-06
+   k=1e12: max_re=1.402080e+08, max_re/k^(2/3)=1.4020801148, rel_err=8.987e-08
+
+2. Plastic branch exact ray in pure shear (Re=0, algebraic ||exp(tM)||_2 / k -> ba*(1-exp(-gam_p*t))/gam_p)
+   k= 1e2: max_re=4.580e-78, ||e^M||_2/k=0.01861297 (pred 0.01488095)
+   k= 1e4: max_re=5.003e-74, ||e^M||_2/k=0.01488137 (pred 0.01488095)
+   k= 1e6: max_re=-1.434e-69, ||e^M||_2/k=0.01488095 (pred 0.01488095)
+
+3. Full 4x4 simple shear with vorticity omega=1 and O(1) terms (plastic branch)
+   k= 1e2: max_re/k^(2/3)=0.8561515904, rel_err=3.894e-01
+   k= 1e4: max_re/k^(2/3)=1.3750214197, rel_err=1.930e-02
+   k= 1e6: max_re/k^(2/3)=1.4008204282, rel_err=8.985e-04
+
+4. Pure shear k^(2/3) parameter sweep (k=1e9, dps=80)
+   e=0.5000, C=20.0: num=8.9026209968, pred=8.9026545968, rel_err=3.774e-06
+   e=0.5774, C=20.0: num=7.5458037048, pred=7.5458340156, rel_err=4.017e-06
+   e=1.0000, C=20.0: num=3.8058103055, pred=3.8058313055, rel_err=5.518e-06
+   e=2.0000, C= 0.0: num=0.1842009749, pred=0.1842015749, rel_err=3.257e-06
+   e=4.0000, C=20.0: num=0.4662049767, pred=0.4662117708, rel_err=1.457e-05
+
+5. Plastic branch divergent rays (k -> inf, dps=80)
+   uniaxial_div (c_g pred = 1.1132640666):
+     k= 1e2: max_re/k=1.1132640666, rel_err=0.000e+00
+     k= 1e4: max_re/k=1.1132640666, rel_err=0.000e+00
+     k= 1e6: max_re/k=1.1132640666, rel_err=0.000e+00
+   mixed_div (c_g pred = 0.9677662824):
+     k= 1e2: max_re/k=0.9262268304, rel_err=4.292e-02
+     k= 1e4: max_re/k=0.9673335622, rel_err=4.471e-04
+     k= 1e6: max_re/k=0.9677619534, rel_err=4.473e-06
+
+6. Exact chi_c(e) boundary table
+   e= 0.250: chi_c=-0.88235294 (phi_c=-127.4054 deg, det=+) | chi_sig1=-0.882353 (phi=-127.4054 deg)
+   e= 0.500: chi_c=-0.60000000 (phi_c=-101.3099 deg, det=+) | chi_sig1=-0.600000 (phi=-101.3099 deg)
+   e= 0.577: chi_c=-0.50000000 (phi_c= -90.0000 deg, det=0) | chi_sig1=-0.500000 (phi= -90.0000 deg)
+   e= 0.700: chi_c=-0.37189683 (phi_c= -74.7839 deg, det=-) | chi_sig1=-0.342282 (phi= -72.4928 deg)
+   e= 1.000: chi_c=-0.20710678 (phi_c= -56.9529 deg, det=-) | chi_sig1=+0.000000 (phi= -45.0000 deg)
+   e= 1.500: chi_c=-0.10092521 (phi_c= -48.8690 deg, det=-) | chi_sig1=+0.384615 (phi= -29.4759 deg)
+   e= 2.000: chi_c=-0.05901699 (phi_c= -46.6932 deg, det=-) | chi_sig1=+0.600000 (phi= -24.4440 deg)
+   e= 3.000: chi_c=-0.02704628 (phi_c= -45.5167 deg, det=-) | chi_sig1=+0.800000 (phi= -21.0375 deg)
+   e= 4.000: chi_c=-0.01538820 (phi_c= -45.2204 deg, det=-) | chi_sig1=+0.882353 (phi= -19.8852 deg)
+   e=10.000: chi_c=-0.00249378 (phi_c= -45.0143 deg, det=-) | chi_sig1=+0.980198 (phi= -18.6646 deg)
+
+7. Tanh pure shear K*d^2 convergence (d=d1=-d2=||D||_F/sqrt(2); e=2, betaA=21, K=1, dps=80)
+   Predicted c_d = 11.5021737076 (c_S = c_d/2 = 5.7510868538), eps_* * d = -0.2282177323
+   d= 1e1: lam_inf/d^2=9.6270223742, rel_err=1.630e-01
+   d= 1e2: lam_inf/d^2=11.3133352058, rel_err=1.642e-02
+   d= 1e3: lam_inf/d^2=11.4832753356, rel_err=1.643e-03
+   d= 1e4: lam_inf/d^2=11.5002837239, rel_err=1.643e-04
+   d= 1e5: lam_inf/d^2=11.5019847078, rel_err=1.643e-05
+   Angle-grid convergence at d=100: N=21:11.30367366, N=41:11.30863897, N=81:11.31308775, N=161:11.31308775
+
+8. Tanh divergent ray K^2*S^3 convergence (e=2, betaA=21, K=1, dps=80)
+   uniaxial_div (c pred = 16.6277174175):
+     S= 1e1: lam_inf/S^3=16.5492480283, rel_err=4.719e-03
+     S= 1e2: lam_inf/S^3=16.6269334536, rel_err=4.715e-05
+     S= 1e3: lam_inf/S^3=16.6277095779, rel_err=4.715e-07
+     S= 1e4: lam_inf/S^3=16.6277173391, rel_err=4.715e-09
+   mixed_div (c pred = 22.7937837057):
+     S= 1e1: lam_inf/S^3=22.7040749680, rel_err=3.936e-03
+     S= 1e2: lam_inf/S^3=22.7928878745, rel_err=3.930e-05
+     S= 1e3: lam_inf/S^3=22.7937747475, rel_err=3.930e-07
+     S= 1e4: lam_inf/S^3=22.7937836161, rel_err=3.930e-09
+
+9. Tanh S^1 blowup convergence (e=2, betaA=21, K=1, dps=80)
+   aniso_div (th=0.0 deg, c pred = 151.6024000690):
+     S= 1e1: lam_inf/S=150.2049467076, rel_err=9.218e-03
+     S= 1e2: lam_inf/S=151.5883115358, rel_err=9.293e-05
+     S= 1e3: lam_inf/S=151.6022591722, rel_err=9.294e-07
+     S= 1e4: lam_inf/S=151.6023986600, rel_err=9.294e-09
+   mixed_conv_45p5 (th=139.0 deg, c pred = 22.0424313143):
+     S= 1e1: lam_inf/S=16.6870119218, rel_err=2.430e-01
+     S= 1e2: lam_inf/S=21.9788862234, rel_err=2.883e-03
+     S= 1e3: lam_inf/S=22.0417946750, rel_err=2.888e-05
+     S= 1e4: lam_inf/S=22.0424249478, rel_err=2.888e-07
+
+10. Tanh iso_div non-normal sqrt(d*t) blowup (d=d1=d2=||D||_F/sqrt(2); pred=53.60650565)
+    d=   10: max_re=-6.282e-01, ||e^M||_2/sqrt(d)=49.83031748, rel_err=7.044e-02
+    d=  100: max_re=-3.603e-02, ||e^M||_2/sqrt(d)=53.22412325, rel_err=7.133e-03
+    d= 1000: max_re=-3.510e-03, ||e^M||_2/sqrt(d)=53.56822705, rel_err=7.141e-04
+    d=10000: max_re=-3.501e-04, ||e^M||_2/sqrt(d)=53.60267740, rel_err=7.141e-05
+11. Tanh e=0.5, chi_c=-0.6 (sigma_1=0) non-normal sqrt(S*t) blowup (pred=13.27086320)
+    S=   10: ||e^M||_2/sqrt(S)=13.21525401, rel_err=4.190e-03
+    S=  100: ||e^M||_2/sqrt(S)=13.26523560, rel_err=4.241e-04
+    S= 1000: ||e^M||_2/sqrt(S)=13.27029978, rel_err=4.246e-05
+    S=10000: ||e^M||_2/sqrt(S)=13.27080685, rel_err=4.246e-06
+
+12. Tanh uniformly bounded regimes (chi_D <= chi_c(2)): sup_{k,theta} ||e^M||_2
+    iso_conv       : S=1:4.5642, S=10:4.5502, S=100:4.5516, S=1000:4.5518, S=10000:4.5518
+    uniaxial_conv  : S=1:4.9225, S=10:4.8659, S=100:4.8733, S=1000:4.8741, S=10000:4.9550
+    mixed_conv_60  : S=1:5.9229, S=10:6.3201, S=100:6.3694, S=1000:6.3744, S=10000:6.3749
+    mixed_conv_47  : S=1:7.1500, S=10:8.3847, S=100:8.5229, S=1000:8.5364, S=10000:8.5377
+    exact_chi_c_e2 : S=1:7.2133, S=10:8.4797, S=100:8.6184, S=1000:8.6319, S=10000:8.6333
+
+13. Lyapunov matrix verification (H > 0, Q = H Mhat + Mhat^H H <= 0)
+    3b_near_ray  uniaxial_conv  : max_eig(Q) = +2.0019e-11
+    3b_near_ray  mixed_conv_60  : max_eig(Q) = -3.7907e-01
+    3b_near_ray  mixed_conv_47  : max_eig(Q) = -3.8830e-02
+    3b_near_ray  exact_chi_c_e2 : max_eig(Q) = -3.2502e-02
+    3a_slow_fast iso_conv       : max_eig(Q) = -4.1359e+02
+    3a_slow_fast aniso_conv     : max_eig(Q) = -1.6278e+02
+    3a_slow_fast uniaxial_conv  : max_eig(Q) = -9.8027e+01
+    3a_slow_fast mixed_conv_60  : max_eig(Q) = -2.6869e+01
+    3a_slow_fast mixed_conv_47  : max_eig(Q) = -4.2794e+00
+
+14. Kreiss constant K(0) grid convergence (eps in {0, 0.01})
+    mixed_conv_60  : 37x21x13:3.2530, 73x31x19:3.2513
+    mixed_conv_47  : 37x21x13:4.2876, 73x31x19:4.2945
+    exact_chi_c_e2 : 37x21x13:4.3287, 73x31x19:4.3383
+
+15. Formulation D (with O(S) lower-order terms) near iso_div (e=2, betaA=21)
+    phi=42.0 (lam_inf-div=+0.2745): S=10:28.189, S=100:247.709, S=1000:1097754533688446457741312.000
+    phi=42.5 (lam_inf-div=-0.0267): S=10:20.758, S=100:21.200, S=1000:21.206
+    phi=43.0 (lam_inf-div=-0.3196): S=10:19.161, S=100:19.473, S=1000:19.476
+    phi=44.0 (lam_inf-div=-0.8818): S=10:16.214, S=100:16.487, S=1000:16.490
+    phi=45.0 (lam_inf-div=-1.4142): S=10:14.676, S=100:14.800, S=1000:14.802
+
+16. Dimensional Hibler sea-ice examples (P0=2.75e4, C=20, rho=900, h=1, A=1, e=2, K=2.5e8 s)
+    S=1e-06 s^-1 (K*Del_ps=177): pure_shear lam_max=1.438e-03 s^-1 (e-fold 695.521 s, lambda_half=889.4 m); uniaxial_div lam_max=1.039e+00 s^-1 (e-fold 9.622e-01 s)
+    S=1e-05 s^-1 (K*Del_ps=1768): pure_shear lam_max=1.438e-01 s^-1 (e-fold 6.955 s, lambda_half=2.8 m); uniaxial_div lam_max=1.039e+03 s^-1 (e-fold 9.622e-04 s)
