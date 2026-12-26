@@ -1,0 +1,127 @@
+{
+  "mu": 1836.0,
+  "beta_e": [
+    0.3,
+    0.6,
+    1.0,
+    1.5,
+    2.5,
+    4.0,
+    7.0,
+    12.0
+  ],
+  "A_e": [
+    0.2,
+    0.3,
+    0.4,
+    0.55,
+    0.7,
+    0.85,
+    1.0
+  ],
+  "slices": [
+    {
+      "beta_p_par": 1.0,
+      "A_p": 0.6,
+      "Lambda_p": 0.2,
+      "a_PFI_single": 0.0,
+      "p_PFI_single": 0.0,
+      "max_a_PFI_joint": 1.499503243171631,
+      "max_p_PFI_joint": 0.417603749900797,
+      "max_enhancement_ratio": null,
+      "max_enhancement_with_marginal_aEFI": null,
+      "n_points_gt10pct_enhanced_or_triggered": 23,
+      "n_total_grid": 56,
+      "n_coexisting_aEFI_and_PFI": 17,
+      "n_fluid_Lam_gt1_but_kinetic_stable": 0,
+      "n_fluid_Lam_lt1_but_kinetic_unstable": 6
+    },
+    {
+      "beta_p_par": 1.5,
+      "A_p": 0.3,
+      "Lambda_p": 0.5249999999999999,
+      "a_PFI_single": 0.0,
+      "p_PFI_single": 0.007845343536712821,
+      "max_a_PFI_joint": 1.4969611169876778,
+      "max_p_PFI_joint": 0.5155156580855832,
+      "max_enhancement_ratio": 190.80886770382278,
+      "max_enhancement_with_marginal_aEFI": null,
+      "n_points_gt10pct_enhanced_or_triggered": 48,
+      "n_total_grid": 56,
+      "n_coexisting_aEFI_and_PFI": 17,
+      "n_fluid_Lam_gt1_but_kinetic_stable": 0,
+      "n_fluid_Lam_lt1_but_kinetic_unstable": 33
+    },
+    {
+      "beta_p_par": 2.5,
+      "A_p": 0.5,
+      "Lambda_p": 0.625,
+      "a_PFI_single": 0.0,
+      "p_PFI_single": 0.014979004209508248,
+      "max_a_PFI_joint": 1.4999027424318132,
+      "max_p_PFI_joint": 0.4548027128529171,
+      "max_enhancement_ratio": 100.13367520650787,
+      "max_enhancement_with_marginal_aEFI": null,
+      "n_points_gt10pct_enhanced_or_triggered": 46,
+      "n_total_grid": 56,
+      "n_coexisting_aEFI_and_PFI": 17,
+      "n_fluid_Lam_gt1_but_kinetic_stable": 0,
+      "n_fluid_Lam_lt1_but_kinetic_unstable": 30
+    },
+    {
+      "beta_p_par": 2.5,
+      "A_p": 0.2,
+      "Lambda_p": 1.0,
+      "a_PFI_single": 0.09934664332235031,
+      "p_PFI_single": 0.10684872948433684,
+      "max_a_PFI_joint": 1.499346599645073,
+      "max_p_PFI_joint": 0.5479571632353346,
+      "max_enhancement_ratio": 14.032423285527837,
+      "max_enhancement_with_marginal_aEFI": null,
+      "n_points_gt10pct_enhanced_or_triggered": 49,
+      "n_total_grid": 56,
+      "n_coexisting_aEFI_and_PFI": 17,
+      "n_fluid_Lam_gt1_but_kinetic_stable": 0,
+      "n_fluid_Lam_lt1_but_kinetic_unstable": 0
+    },
+    {
+      "beta_p_par": 5.0,
+      "A_p": 0.65,
+      "Lambda_p": 0.875,
+      "a_PFI_single": 0.053671226141043374,
+      "p_PFI_single": 0.04116295066776426,
+      "max_a_PFI_joint": 1.4997481456946926,
+      "max_p_PFI_joint": 0.3856973033289593,
+      "max_enhancement_ratio": 27.943243587420255,
+      "max_enhancement_with_marginal_aEFI": null,
+      "n_points_gt10pct_enhanced_or_triggered": 47,
+      "n_total_grid": 56,
+      "n_coexisting_aEFI_and_PFI": 17,
+      "n_fluid_Lam_gt1_but_kinetic_stable": 0,
+      "n_fluid_Lam_lt1_but_kinetic_unstable": 18
+    }
+  ],
+  "r_A_sensitivity": [
+    {
+      "r_A": 0.0001,
+      "a_PFI_gamma": 0.45660575709534185,
+      "a_EFI_gamma_Oe": 0.024505222135922683
+    },
+    {
+      "r_A": 0.001,
+      "a_PFI_gamma": 0.45660572392782933,
+      "a_EFI_gamma_Oe": 0.02450412201996292
+    },
+    {
+      "r_A": 0.01,
+      "a_PFI_gamma": 0.45660240727886614,
+      "a_EFI_gamma_Oe": 0.024395990983000708
+    },
+    {
+      "r_A": 0.02,
+      "a_PFI_gamma": 0.45659235968879563,
+      "a_EFI_gamma_Oe": 0.024088475504822862
+    }
+  ],
+  "elapsed_s": 330.5441925525665
+}

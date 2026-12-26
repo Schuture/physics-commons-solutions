@@ -1,0 +1,233 @@
+{
+  "trajectories": [
+    {
+      "beta_p0": 0.3,
+      "beta_e0": 0.3,
+      "mu_1836": {
+        "joint_unpinned": {
+          "a_onset_aPFI_1e-2": 1.9500000000000002,
+          "a_onset_pPFI_1e-2": 1.85,
+          "a_onset_aEFI_1e-2Oe": 2.4000000000000004
+        },
+        "joint_e_pinned": {
+          "a_onset_aPFI_1e-2": 1.9500000000000002,
+          "a_onset_pPFI_1e-2": 1.85,
+          "a_onset_aEFI_1e-2Oe": null
+        },
+        "p_only": {
+          "a_onset_aPFI_1e-2": 2.45,
+          "a_onset_pPFI_1e-2": 2.2,
+          "a_onset_aEFI_1e-2Oe": null
+        }
+      },
+      "mu_25": {
+        "joint_unpinned": {
+          "a_onset_aPFI_1e-2": 1.9500000000000002,
+          "a_onset_pPFI_1e-2": 1.8,
+          "a_onset_aEFI_1e-2Oe": 2.35
+        },
+        "joint_e_pinned": {
+          "a_onset_aPFI_1e-2": 1.9500000000000002,
+          "a_onset_pPFI_1e-2": 1.8,
+          "a_onset_aEFI_1e-2Oe": null
+        },
+        "p_only": {
+          "a_onset_aPFI_1e-2": 2.4000000000000004,
+          "a_onset_pPFI_1e-2": 2.1500000000000004,
+          "a_onset_aEFI_1e-2Oe": null
+        }
+      }
+    },
+    {
+      "beta_p0": 0.5,
+      "beta_e0": 0.5,
+      "mu_1836": {
+        "joint_unpinned": {
+          "a_onset_aPFI_1e-2": 1.65,
+          "a_onset_pPFI_1e-2": 1.6,
+          "a_onset_aEFI_1e-2Oe": 2.05
+        },
+        "joint_e_pinned": {
+          "a_onset_aPFI_1e-2": 1.65,
+          "a_onset_pPFI_1e-2": 1.6,
+          "a_onset_aEFI_1e-2Oe": null
+        },
+        "p_only": {
+          "a_onset_aPFI_1e-2": 2.0,
+          "a_onset_pPFI_1e-2": 1.8,
+          "a_onset_aEFI_1e-2Oe": null
+        }
+      },
+      "mu_25": {
+        "joint_unpinned": {
+          "a_onset_aPFI_1e-2": 1.65,
+          "a_onset_pPFI_1e-2": 1.55,
+          "a_onset_aEFI_1e-2Oe": 2.0
+        },
+        "joint_e_pinned": {
+          "a_onset_aPFI_1e-2": 1.65,
+          "a_onset_pPFI_1e-2": 1.55,
+          "a_onset_aEFI_1e-2Oe": null
+        },
+        "p_only": {
+          "a_onset_aPFI_1e-2": 1.9500000000000002,
+          "a_onset_pPFI_1e-2": 1.75,
+          "a_onset_aEFI_1e-2Oe": null
+        }
+      }
+    },
+    {
+      "beta_p0": 1.0,
+      "beta_e0": 1.0,
+      "mu_1836": {
+        "joint_unpinned": {
+          "a_onset_aPFI_1e-2": 1.4,
+          "a_onset_pPFI_1e-2": 1.35,
+          "a_onset_aEFI_1e-2Oe": 1.6
+        },
+        "joint_e_pinned": {
+          "a_onset_aPFI_1e-2": 1.4,
+          "a_onset_pPFI_1e-2": 1.35,
+          "a_onset_aEFI_1e-2Oe": null
+        },
+        "p_only": {
+          "a_onset_aPFI_1e-2": 1.65,
+          "a_onset_pPFI_1e-2": 1.5,
+          "a_onset_aEFI_1e-2Oe": null
+        }
+      },
+      "mu_25": {
+        "joint_unpinned": {
+          "a_onset_aPFI_1e-2": 1.4,
+          "a_onset_pPFI_1e-2": 1.35,
+          "a_onset_aEFI_1e-2Oe": 1.6
+        },
+        "joint_e_pinned": {
+          "a_onset_aPFI_1e-2": 1.4,
+          "a_onset_pPFI_1e-2": 1.35,
+          "a_onset_aEFI_1e-2Oe": null
+        },
+        "p_only": {
+          "a_onset_aPFI_1e-2": 1.6,
+          "a_onset_pPFI_1e-2": 1.45,
+          "a_onset_aEFI_1e-2Oe": null
+        }
+      }
+    },
+    {
+      "beta_p0": 1.0,
+      "beta_e0": 2.0,
+      "mu_1836": {
+        "joint_unpinned": {
+          "a_onset_aPFI_1e-2": 1.3,
+          "a_onset_pPFI_1e-2": 1.25,
+          "a_onset_aEFI_1e-2Oe": 1.35
+        },
+        "joint_e_pinned": {
+          "a_onset_aPFI_1e-2": 1.3,
+          "a_onset_pPFI_1e-2": 1.25,
+          "a_onset_aEFI_1e-2Oe": null
+        },
+        "p_only": {
+          "a_onset_aPFI_1e-2": 1.65,
+          "a_onset_pPFI_1e-2": 1.5,
+          "a_onset_aEFI_1e-2Oe": null
+        }
+      },
+      "mu_25": {
+        "joint_unpinned": {
+          "a_onset_aPFI_1e-2": 1.3,
+          "a_onset_pPFI_1e-2": 1.25,
+          "a_onset_aEFI_1e-2Oe": 1.35
+        },
+        "joint_e_pinned": {
+          "a_onset_aPFI_1e-2": 1.3,
+          "a_onset_pPFI_1e-2": 1.25,
+          "a_onset_aEFI_1e-2Oe": null
+        },
+        "p_only": {
+          "a_onset_aPFI_1e-2": 1.6,
+          "a_onset_pPFI_1e-2": 1.45,
+          "a_onset_aEFI_1e-2Oe": null
+        }
+      }
+    },
+    {
+      "beta_p0": 2.0,
+      "beta_e0": 1.0,
+      "mu_1836": {
+        "joint_unpinned": {
+          "a_onset_aPFI_1e-2": 1.3,
+          "a_onset_pPFI_1e-2": 1.25,
+          "a_onset_aEFI_1e-2Oe": 1.6
+        },
+        "joint_e_pinned": {
+          "a_onset_aPFI_1e-2": 1.3,
+          "a_onset_pPFI_1e-2": 1.25,
+          "a_onset_aEFI_1e-2Oe": null
+        },
+        "p_only": {
+          "a_onset_aPFI_1e-2": 1.35,
+          "a_onset_pPFI_1e-2": 1.3,
+          "a_onset_aEFI_1e-2Oe": null
+        }
+      },
+      "mu_25": {
+        "joint_unpinned": {
+          "a_onset_aPFI_1e-2": 1.3,
+          "a_onset_pPFI_1e-2": 1.25,
+          "a_onset_aEFI_1e-2Oe": 1.6
+        },
+        "joint_e_pinned": {
+          "a_onset_aPFI_1e-2": 1.3,
+          "a_onset_pPFI_1e-2": 1.25,
+          "a_onset_aEFI_1e-2Oe": null
+        },
+        "p_only": {
+          "a_onset_aPFI_1e-2": 1.35,
+          "a_onset_pPFI_1e-2": 1.3,
+          "a_onset_aEFI_1e-2Oe": null
+        }
+      }
+    },
+    {
+      "beta_p0": 0.3,
+      "beta_e0": 1.0,
+      "mu_1836": {
+        "joint_unpinned": {
+          "a_onset_aPFI_1e-2": 1.55,
+          "a_onset_pPFI_1e-2": 1.55,
+          "a_onset_aEFI_1e-2Oe": 1.6
+        },
+        "joint_e_pinned": {
+          "a_onset_aPFI_1e-2": 1.55,
+          "a_onset_pPFI_1e-2": 1.55,
+          "a_onset_aEFI_1e-2Oe": null
+        },
+        "p_only": {
+          "a_onset_aPFI_1e-2": 2.45,
+          "a_onset_pPFI_1e-2": 2.2,
+          "a_onset_aEFI_1e-2Oe": null
+        }
+      },
+      "mu_25": {
+        "joint_unpinned": {
+          "a_onset_aPFI_1e-2": 1.55,
+          "a_onset_pPFI_1e-2": 1.5,
+          "a_onset_aEFI_1e-2Oe": 1.6
+        },
+        "joint_e_pinned": {
+          "a_onset_aPFI_1e-2": 1.55,
+          "a_onset_pPFI_1e-2": 1.5,
+          "a_onset_aEFI_1e-2Oe": null
+        },
+        "p_only": {
+          "a_onset_aPFI_1e-2": 2.4000000000000004,
+          "a_onset_pPFI_1e-2": 2.1,
+          "a_onset_aEFI_1e-2Oe": null
+        }
+      }
+    }
+  ],
+  "elapsed_s": 279.87451672554016
+}
