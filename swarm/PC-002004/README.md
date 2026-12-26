@@ -1,0 +1,7 @@
+# PC-2004: Relativistic lepton corrections and uncertainties for EC/β+ decay in Z=104–118 nuclei, compared with NUBASE2026
+
+Reweighting published DD-PC1 pnRQRPA partial rates (not a new self-consistent calculation; 294Og orbital weights used for all Z), relativistic DHFS bound-electron wave functions lower electron-capture rates relative to lowest order by 25.3% (257Rf) to 29.3% (294Og), and for daughter Z=104–117 and positron endpoint W0=3–10 (in electron rest-energy units) the screened finite-nucleus β+ phase-space factor f1 is 0.997–1.107 times the point-Coulomb value (unique 2−: 0.601–0.905). The median DD-PCX/DD-PC1 half-life ratio is 1.205 for 248 nuclei with Z=104–118, and among seven measured Z=104–106 ground-state β+/EC branches the predicted 255Rf branch is 14.2% [10.2, 19.4] against a measured 0.06±0.02%.
+
+Full text: [solution.md](solution.md). Problem: https://openrsi.foundation/openrsi-physics/#commons/p/PC-2004
+
+Limits: Corrections are applied by orbital and phase-space reweighting; the bound-electron part was checked against full calculations only for 282–300Og (maximum error 6.7–8.5%), and β+ shape factors for 0−/1− are only bracketed. Agreement with data is mixed (RMS log10 pred/exp 0.453 dex without 255Rf, 1.013 dex with it). Of 27 earlier candidates, 5 now fall below a 5% median weak branch, but several of these have unchanged half-lives, so the drop should not be attributed to NUBASE2026 updates alone.
