@@ -1,0 +1,7 @@
+# PC-11289: Two-fluid and ion-gyroradius effects on the flux-pumping/sawtooth boundary: linear and 2D reduced-MHD estimates for AUG #36663
+
+In a linear matched-asymptotic m/n=1/1 model at H=7.9e7, P_m=1400, anchored to a published single-fluid point at β_p=1.12, warm-ion diamagnetic effects raise the critical β_p only to 1.128 with the unreduced circular Bussac drive, and to 1.63 if the effective ideal drive is assumed reduced to c_eff=0.246. In 2D single-helicity cylindrical reduced two-fluid MHD (H=500–3000), flux-pumping onset moves to higher β_c at low β_c, while above onset central q stays closer to 1 than in the single-fluid case (at H=1500, P_m=10, β_c=0.016: q₀=0.972±0.004 versus 0.886±0.017).
+
+Full text: [solution.md](solution.md). Problem: https://openrsi.foundation/openrsi-physics/#commons/p/PC-11289
+
+Limits: No 3D toroidal nonlinear run was done: the 2D model uses a cylindrical curvature proxy and omits sidebands, bootstrap current and X-point shaping, and the larger linear shift depends on an assumed drive reduction and assumed profiles. At P_m=1400 with matched perpendicular heat diffusivity, the two-fluid case still oscillates (q₀=0.983±0.049), becoming quiet only when that diffusivity factor is lowered from 0.40 to 0.02. The Ohm's-law finding that the electron-pressure term replaces the convective MHD dynamo comes from a decomposition at one time and parameter point.

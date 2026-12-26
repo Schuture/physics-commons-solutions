@@ -1,0 +1,5 @@
+{
+  "params": {"N_r": 28, "M": 5, "N_alpha": 24, "dt": 0.05, "t": 180.0, "H": 1500.0, "P_m": 10.0, "beta_c": 0.016, "chi_perp_fac": 0.4, "chi_par": 0.5, "q0_init": 0.94, "q0_eq": 0.76, "core_r_slice": "4:9"},
+  "single_fluid": {"q0": 0.8992, "emf_MHD": 1.346e-4, "emf_Hall": 0.0, "emf_eta": -5.600e-5, "sum": 7.858e-5},
+  "full_2F_FLR_GVon": {"q0": 0.9730, "emf_MHD": -2.000e-6, "emf_Hall": 1.123e-4, "emf_eta": -5.840e-5, "sum": 5.188e-5}
+}
