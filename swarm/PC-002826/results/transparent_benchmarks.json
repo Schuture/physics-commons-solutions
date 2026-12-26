@@ -1,0 +1,50 @@
+{
+  "scope": "Worked transparent portions for weak electron interactions. The minimum tested photon scales define example domains only.",
+  "chameleon": {
+    "n": 4.0,
+    "Lambda_eV": 0.0024,
+    "beta_m": 100.0,
+    "test_start_GeV": 1000000000.0,
+    "edges_GeV": {
+      "sun": 2425160408.591582,
+      "hb": 15151514958.975456,
+      "cast": 3176558473.055327
+    },
+    "inverse_primakoff_depth": {
+      "sun": 3.6504647528876957e-13,
+      "hb": 1.824398786932856e-11,
+      "cast": 1.6806456918718362e-12
+    },
+    "max_magnetic_to_matter_source": 0.037122989362686695
+  },
+  "symmetron": {
+    "mu_eV": 0.001,
+    "beta_m": 9.143225159260783e+23,
+    "lambda": 1e-16,
+    "test_start_GeV": 100.0,
+    "rho_star_g_cm3": 1504999.9990447683,
+    "linear_edges_GeV": {
+      "sun": 696.4340782147358,
+      "hb": 1737.8776709640767,
+      "cast": 797.05615694461
+    },
+    "inverse_primakoff_depth_envelope": {
+      "sun": 1.4601859011550784e-10,
+      "hb": 7.297595147731422e-09,
+      "cast": 6.722582767487344e-10
+    },
+    "photon_plus_nucleon_depth": {
+      "sun": 4.1423049484069594e-16,
+      "hb": 1.6844251984326424e-12,
+      "cast": 1.1483224675325374e-15
+    },
+    "max_solar_magnetic_to_density_mass_squared": 2.1981979137610606e-05,
+    "max_phi_over_Mgamma": 1e-06,
+    "sn_core_broken": false,
+    "sn_pair_window_GeV": [
+      412.67710346398724,
+      2586.2052465952765
+    ],
+    "sn_quartic_thermal_reference": 8.40160826872188e-17
+  }
+}

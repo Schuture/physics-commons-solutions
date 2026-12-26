@@ -1,224 +1,423 @@
-# PC-002826: Complementary Experimental and Astrophysical Bounds on Photon Couplings of Symmetrons and $n \neq 1$ Chameleons
+# PC-002826 · Photon couplings of screened scalars
 
-## 1. Summary of Results
+## 1. Result and scope
 
-We compute complementary laboratory and astrophysical exclusion regions on the photon-coupling scale $M_\gamma$ for (A) viable $n \neq 1$ inverse-power-law chameleons ($n \in \{1/2, 2/3, 2, 3, 4, 6, 10, 50, 200, -4\}$, compared against $n=1$) and (B) $\mathbb{Z}_2$-symmetric symmetrons ($\mu \in \{0.1\,\mathrm{meV}, 1\,\mathrm{meV}, 1\,\mathrm{eV}, 1\,\mathrm{keV}, 1\,\mathrm{MeV}, 1\,\mathrm{GeV}\}$), explicitly mapping and breaking the photon–electron detection degeneracy ($M_\gamma$ vs. $M_e$).
+**Partial result.** Stellar cooling and a CAST helioscope recast give complementary estimates of the photon scale $M_\gamma$ for specified chameleons and symmetrons. The estimates apply on the transparent part of parameter space. We find **no electron-scale bound from this analysis**. The disformal scattering rate has a photon–electron degeneracy, and the cross section used in the original submission does not predict the measured xenon energy distribution.
 
-In doing so from first principles against the public AGSS09 solar model, Chluba et al. (2019) Gaunt factors, and XENONnT PRL 2022 (1.16 tonne·yr) dataset, we also identify and correct **four concrete errors** in the published literature we opened (documented in Section 3):
+* For chameleons with $\Lambda=2.4$ meV and $\beta_m=100$, the solar luminosity, calibrated horizontal-branch (HB) and CAST estimates put the weak-coupling edges of the excluded regions at $M_\gamma\simeq2.425\times10^9$, $1.515\times10^{10}$ and $3.177\times10^9$ GeV, respectively. These are nearly the same across the powers in §4. The mass selection changes appreciably at $\Lambda=1\,\mu$eV.
+* For a symmetron with $\mu=1$ meV and $\beta_m=10^{15}$, the **linear production** level at $0.03L_\odot$ moves from $\log_{10}D=43.092$ in a magnetic tachocline model to $39.388$ with full-Sun Primakoff and magnetic production. Here $D=2M_{\rm Pl}^2/(M_\gamma^2\sqrt{\lambda})$. This comparison holds the scalar background fixed.
+* For the **quadratic photon vertex**, at $\mu=1$ meV and $\beta_m=9.143\times10^{23}$, the pair cooling intervals in the two-scattering-channel estimate are approximately $(0.0143,30.92)$ GeV in the Sun, $(0.114,364.69)$ GeV in HB and $(413,2586)$ GeV for SN1987A. They assume light, dilute scalars, negligible additional opacity and the other conditions in §6. The SN estimate refines [Olive and Pospelov](https://arxiv.org/pdf/0709.3825#page=10). Nucleon scattering closes its free-streaming window at large $\beta_m$. See §6.4 for a fixed-$\lambda$ example with explicit checks.
 
-1. **Yuan et al. (arXiv:2511.01655, PRD 113, 123024, 2026):** their public code `solar_chameleon.py` (line 198) multiplies the solar rate by `eV2s = 6.582119569e-16` ($\hbar$ in $\mathrm{eV\cdot s}$) instead of dividing by $\hbar$, suppressing the flux entering `events_betaeff.pdf` and their XENONnT limit by $\hbar^2 = 4.33\times 10^{-31}$ and weakening their quoted bound $\log_{10}\beta_{\mathrm{eff}} < -6.9$ by $\log_{10}(1/\hbar) = 15.18\,\mathrm{dex}$ (and `2609.33198` reports $\log_{10}\beta_{\mathrm{eff}} < -3.64$ vs. $-6.91$, exhibiting the same scale). Corrected: **$\log_{10}\beta_{\mathrm{eff}} < -22.00$** (for $n \in \{1/2, 2/3, 1, 2, 3, 4, 6, 10, 50, 200, -4\}$ at $\Lambda = 2.4\,\mathrm{meV}$, $\beta_m = 10^2$).
-2. **O'Shea et al. (arXiv:2406.01691, PRD 110, 063027, 2024) and Yuan et al. (arXiv:2511.01655):** both use the Primakoff prefactor $\alpha/(8\pi M_{\mathrm{Pl}}^2)$ (missing a factor of 2 for the two transverse photon polarizations) and `K2 = 8 pi alpha nbar / T` (double-counting Debye screening $\kappa^2$, because `AGSS09/nbar.dat` already equals $\sum_{\mathrm{all}} Z_i^2 n_i$ including electrons, verified against `kappa.dat`). Combined flux underestimate: **$3.33\times$**. Corrected solar $3\%\,L_\odot$ bound: **$\beta_\gamma < 1.004\times 10^9$ ($M_\gamma > 2.425\times 10^9\,\mathrm{GeV}$)** (vs. $\beta_\gamma < 10^{10}$ quoted in arXiv:2406.01691).
-3. **Banks, Davis, Visinelli (arXiv:2604.09283, PRD 2026):** (i) omits Primakoff and radiative-zone magnetic production—including them tightens the $3\%\,L_\odot$ bound by **$3.70\,\mathrm{dex}$ ($5{,}055\times$)** at $\mu = 1\,\mathrm{meV}, \beta_m = 10^{15}$ (and by **$1.70\,\mathrm{dex}$ ($50\times$)** even at $\rho_* = 1.5\rho_t$, where $L_P/L_B = 1{,}124$); (ii) states that $\rho_* > \rho_t \approx 0.2\,\mathrm{g\,cm^{-3}}$ guarantees the detector lies in the broken phase, whereas Gran Sasso rock ($\rho_{\mathrm{rock}} \approx 2.7\,\mathrm{g\,cm^{-3}}$) and liquid xenon ($\rho_{\mathrm{Xe}} \approx 2.94\,\mathrm{g\,cm^{-3}}$) are $\sim 14\text{--}15\times$ denser than the tachocline, so for $0.2 < \rho_* < 2.94\,\mathrm{g\,cm^{-3}}$ conformal absorption vanishes ($\phi_0^{\mathrm{Xe}} = 0$) and heavy symmetrons ($\mu \gtrsim \mathrm{keV}$) face a kinematic overburden barrier $m_s(\rho_{\mathrm{rock/Xe}}) = \mu\sqrt{\rho/\rho_* - 1}$; (iii) contains a factor-of-4 normalization mismatch between Eq. (9) and Eq. (17) (Eq. (9) gives $4\times$ the vertex / $16\times$ the rate of Eq. (17); standardized below); (iv) omits the $m_s(\rho_t) < \omega$ threshold/$\mu$-scaling in its high-$\mu$ panels (`keV.pdf`–`GeV.pdf` show the same dashed line $\sim 43$ as `meV.pdf`).
-4. **Elder & Sakstein (arXiv:2305.15638, PRD 109, 124007, 2024):** Table I gives $\langle 2s|r^{-2}|2s\rangle = 4/a_0^2$ instead of the exact $1/(4a_0^2)$ (factor 16), and Eq. (24) omits the factor $1/2$ in $\delta V$, replacing $+7/8$ by $+2$ (factor $16/7 = 2.29$). Verified with SymPy: the pure-EM hydrogen $1s$–$2s$ bound shifts from $622.0\,\mathrm{GeV}$ to **$411.4\,\mathrm{GeV}$** ($f = 3/5$, unscreened proton).
+The quoted precision distinguishes numerical calculations. The astrophysical and detector models are substantially less precise. These are separate benchmark tests, without a combined confidence level or a global viability claim.
 
-*(Note: All observations above concern equations/code in papers we opened and verified directly; they are reported neutrally for reproducibility.)*
+## 2. Models and conventions
 
----
+Use natural units, mostly-plus metric, $M_{\rm Pl}=(8\pi G)^{-1/2}=2.43536\times10^{18}$ GeV, canonical scalar kinetic and Maxwell terms and, in both models, $\partial_\mu\phi\,\partial_\nu\phi\,T_e^{\mu\nu}/M_e^4$. Lower-case $m_e$ denotes the electron mass. Matter density $\rho$ in the equations is rest energy density, with $1\,{\rm g\,cm^{-3}}=4.31013\times10^{18}\ {\rm eV}^4$. We use density-only, local minima and neglect changes to the background from the photon and disformal sectors. The expansion requires small photon kinetic corrections and a valid low-energy effective theory.
 
-## 2. Exact Lagrangians, Conventions, and Operator Mapping
+**Scale convention.** The terms below include $1/4$. To use the magnitudes of the literal operator coefficients in the problem, multiply every reported $M_\gamma$ (both ends of an interval) by **4 for a chameleon** and **2 for a symmetron**. Rate comparisons do not determine the sign of a coupling.
 
-Natural units $\hbar = c = k_B = 1$, mostly-plus metric, reduced Planck mass $M_{\mathrm{Pl}} = (8\pi G)^{-1/2} = 2.43536\times 10^{18}\,\mathrm{GeV}$.
+### 2.1 Chameleon
 
-*Mapping to the literal problem-statement operators without the conventional $1/4$:* For $\mathcal{L}_{\mathrm{int}} \supset (M_\gamma^{\mathrm{lit}})^{-1}\phi F_{\mu\nu}F^{\mu\nu}$ (chameleon) and $(M_\gamma^{\mathrm{lit}})^{-2}\phi^2 F_{\mu\nu}F^{\mu\nu}$ (symmetron), one simply rescales
-$$M_\gamma^{\mathrm{lit}} = 4\, M_\gamma^{\mathrm{soln}} \quad (\text{chameleon}), \qquad M_\gamma^{\mathrm{lit}} = 2\, M_\gamma^{\mathrm{soln}} \quad (\text{symmetron}).$$
+$$
+{\cal L}_{\rm int}=-\frac{\beta_m\rho}{M_{\rm Pl}}\phi
+-\frac{\phi F_{\mu\nu}F^{\mu\nu}}{4M_\gamma},\qquad
+\beta_\gamma=\frac{M_{\rm Pl}}{M_\gamma},\qquad
+V=\Lambda^4+\frac{\Lambda^{4+n}}{\phi^n}.
+$$
 
-### 2.1 Chameleon (inverse power-law, viable $n \neq 1$)
-$$\mathcal{L}_{\mathrm{cham}} = -\frac{1}{2}(\partial\phi)^2 - V(\phi) - \frac{\beta_m}{M_{\mathrm{Pl}}}\rho_m\phi - \frac{1}{4}F_{\mu\nu}F^{\mu\nu} - \frac{1}{4 M_\gamma}\phi F_{\mu\nu}F^{\mu\nu} + \frac{1}{M_e^4}\partial_\mu\phi\partial_\nu\phi\, T_e^{\mu\nu},$$
-with $M_\gamma \equiv M_{\mathrm{Pl}}/\beta_\gamma$ and $V(\phi) = \Lambda^4 + \Lambda^{4+n}/\phi^n$ (for $n > 0$, $\phi > 0$, $\beta_m > 0$):
-$$\phi_{\min}(\rho) = \left(\frac{n M_{\mathrm{Pl}}\Lambda^{4+n}}{\beta_m\rho}\right)^{\frac{1}{n+1}}, \qquad m_{\mathrm{eff}}^2(\rho) = n(n+1)\Lambda^{4+n}\left(\frac{\beta_m\rho}{n M_{\mathrm{Pl}}\Lambda^{4+n}}\right)^{\frac{n+2}{n+1}}.$$
+For $n>0$, $\beta_m>0$ and $\phi>0$ the minimum and mass are
 
-**Viable chameleon powers $n$:**
-- **$n > 0$** (any positive real, e.g. $n = 1/2, 2/3, 1, 2, 3, 4, 6, 10, 50, 200$): $V' < 0$, $V'' > 0$, and $m_{\mathrm{eff}}^2 \propto \rho^{(n+2)/(n+1)}$ increases strictly with $\rho$.
-- **$n = -p$ with even integer $p \ge 4$** (e.g. $n = -4$, quartic chameleon $V = \frac{\lambda}{4}\phi^4$, where $\lambda = 4$ matches $\Lambda^{4-4}/\phi^{-4} = \phi^4$): bounded below on $\mathbb{R}$, minimum at $\phi_{\min} = -(\beta_m\rho/(p M_{\mathrm{Pl}}\Lambda^{4-p}))^{1/(p-1)} < 0$ for $\beta_m > 0$, and $m_{\mathrm{eff}}^2 \propto \rho^{(p-2)/(p-1)}$ increases strictly with $\rho$.
-- Non-viable powers excluded: $n = 0$ (constant), $n = -1$ (linear, no minimum), $n = -2$ (constant mass $2\Lambda^2$, no density dependence), $n \in (-2, 0)$ (either $V'' < 0$ or mass decreases with $\rho$), odd negative $n = -3, -5, \dots$ (unbounded below for $\phi < 0$).
+$$
+\phi_{\min}=\left(\frac{n M_{\rm Pl}\Lambda^{4+n}}{\beta_m\rho}\right)^{1/(n+1)},
+\qquad m^2=\frac{(n+1)\beta_m\rho}{M_{\rm Pl}\phi_{\min}}.
+$$
 
-### 2.2 $\mathbb{Z}_2$-Symmetric Symmetron
-$$\mathcal{L}_{\mathrm{sym}} = -\frac{1}{2}(\partial\phi)^2 - \left(-\frac{1}{2}\mu^2\phi^2 + \frac{1}{4}\lambda\phi^4\right) - \frac{\beta_m}{2 M_{\mathrm{Pl}}^2}\rho_m\phi^2 - \frac{1}{4}F_{\mu\nu}F^{\mu\nu} - \frac{1}{4 M_\gamma^2}\phi^2 F_{\mu\nu}F^{\mu\nu} + \frac{1}{M_e^4}\partial_\mu\phi\partial_\nu\phi\, T_e^{\mu\nu}.$$
-With $\rho_* = \mu^2 M_{\mathrm{Pl}}^2 / \beta_m$, the classical background VEV and mass are
-$$\phi_0(\rho) = \frac{\mu}{\sqrt{\lambda}}\sqrt{1 - \frac{\rho}{\rho_*}}\,\Theta(\rho_* - \rho), \qquad m_s^2(\rho) = \begin{cases} 2\mu^2(1 - \rho/\rho_*), & \rho < \rho_*,\\ \mu^2(\rho/\rho_* - 1), & \rho > \rho_*.\end{cases}$$
-Expanding $\phi = \phi_0 + \delta\phi$ gives the linearized photon operator $-\frac{\phi_0}{2 M_\gamma^2}\delta\phi F^2$, so the exact correspondence to the chameleon coupling is
-$$\frac{1}{M_\gamma^{\mathrm{eff}}(\rho)} = \frac{2\phi_0(\rho)}{M_\gamma^2}, \qquad \beta_\gamma^{\mathrm{cham,eff}}(\rho) = \frac{2 M_{\mathrm{Pl}}\phi_0(\rho)}{M_\gamma^2}.$$
-**Mapping to Banks, Davis, Visinelli (arXiv:2604.09283, BDV):** Eq. (17) of BDV uses the interaction vertex $(\beta_\gamma^{\mathrm{BDV}}\phi_0/M_{\mathrm{Pl}}^2)\mathbf{B}\cdot(\nabla\phi\times\mathbf{A})$, which matches our canonical $-\frac{1}{4 M_\gamma^2}\phi^2 F^2$ under
-$$\beta_\gamma^{\mathrm{BDV}} = \frac{2 M_{\mathrm{Pl}}^2}{M_\gamma^2} \quad \Longleftrightarrow \quad M_\gamma = \frac{M_{\mathrm{Pl}}}{\sqrt{\tfrac{1}{2}(\beta_\gamma^{\mathrm{BDV}}/\sqrt{\lambda})\sqrt{\lambda}}}.$$
-(Note: BDV Eq. (9) writes $+\frac{\beta_\gamma\phi^2}{2 M_{\mathrm{Pl}}^2}F^2$, whose expansion would produce a factor of $4$ larger vertex than Eq. (17), i.e. $16\times$ larger rate; we anchor to Eq. (17) for direct comparison with BDV's plots and report $M_\gamma$ in GeV using our canonical $-\frac{1}{4 M_\gamma^2}\phi^2 F^2$.)
+Thus $m^2\propto\rho^{(n+2)/(n+1)}$. The even negative example $n=-4$ uses $V=\lambda_c\phi^4/4$ up to a constant, $\lambda_c=4$ for the stated power law. Then $\phi_{\min}=-(\beta_m\rho/\lambda_c M_{\rm Pl})^{1/3}$ and $m^2=3\lambda_c\phi_{\min}^2$. All these branches have a stable classical minimum with increasing mass. This is the screening criterion used to select powers. For example, at $n=4$ the supplied torsion and atom curves give $\beta_m\simeq11.6$ and $2728$ at $\Lambda=2.4$ meV, bracketing the benchmark. This check does not test all fifth-force data.
 
----
+### 2.2 Symmetron
 
-## 3. Validation Against Published Benchmarks
+$$
+{\cal L}_{\rm int}=-\frac{\beta_m\rho}{2M_{\rm Pl}^2}\phi^2
+-\frac{\phi^2 F_{\mu\nu}F^{\mu\nu}}{4M_\gamma^2},
+\qquad V=-\frac{\mu^2}{2}\phi^2+\frac{\lambda}{4}\phi^4,\quad \lambda>0.
+$$
 
-| Benchmark | Published / Analytic | Our `chameleon_bounds.py` / `symmetron_bounds.py` | Agreement / Finding |
-|---|---|---|---|
-| Solar axion ($g_{a\gamma}=10^{-10}\,\mathrm{GeV}^{-1}$, $m=0$) | $L_a/L_\odot \simeq 1.85\times 10^{-3}$, $\Phi \simeq 3.75\times 10^{11}\,\mathrm{cm^{-2}s^{-1}}$ | $L/L_\odot = 1.754\times 10^{-3}$, $\Phi = 3.578\times 10^{11}\,\mathrm{cm^{-2}s^{-1}}$ | 5% (AGSS09 vs. newer solar models / heavy elements) |
-| Yuan+ 2511.01655 XENONnT ($n=1$, $\Lambda=2.4\,\mathrm{meV}$, $\beta_e=10$) | $\log_{10}\beta_{\mathrm{eff}} < -6.9$ | Buggy $P$ + $\times\hbar$: $-6.578$; Buggy $P$ + $/\hbar$: $-21.759$; **Exact: $-22.002$** | Reproduces $\hbar$-bugged value within $0.32\,\mathrm{dex}$; exact Primakoff is $3.3345\times$ larger than buggy $P$ |
-| HB star cooling (Ayala+ 2014, $m=0$) | $g_{a\gamma} < 6.6\times 10^{-11}\,\mathrm{GeV}^{-1}$ | Central $\epsilon<10\,\mathrm{erg\,g^{-1}s^{-1}}$: $3.41\times 10^{-11}$; at $6.6\times 10^{-11}$: $\epsilon_{\mathrm{core}} = 37.39\,\mathrm{erg\,g^{-1}s^{-1}}$ | Core-profile calibration factor anchored to Ayala+ 2014 |
-| RG tip suppression ($\rho=10^6\,\mathrm{g\,cm^{-3}}, T=8.6\,\mathrm{keV}, \omega_p=18.0\,\mathrm{keV}$) | Strongly suppressed vs. HB | $\epsilon_{\mathrm{RG}}/\epsilon_{\mathrm{HB}} = 2.743\times 10^{-2}$ | Confirms HB dominates over RG tip |
-| Hydrogen $1s$–$2s$ ($n=1$, $\Lambda=2.4\,\mathrm{meV}$, $\beta_m=10^3$) | Elder & Sakstein (2305.15638) Fig. 1: $M_\gamma/M_{\mathrm{Pl}} \approx 10^{-15.6}$ ($\sim 612\,\mathrm{GeV}$) | With ES coeff. $+2$: $622.0\,\mathrm{GeV}$; **Corrected $+7/8$: $411.4\,\mathrm{GeV}$** | Exact SymPy check: $\langle 2s\|r^{-2}\|2s\rangle = 1/(4a_0^2)$ |
-| Symmetron tachocline $3\%\,L_\odot$ ($\mu=1\,\mathrm{meV}, \beta_m=10^{15}$) | BDV (2604.09283) `meV.pdf`: $\log_{10}(\beta_\gamma^{\mathrm{BDV}}/\sqrt{\lambda}) \approx 43.0$ | BDV tachocline mode: $43.092$ | Matches BDV within $0.1\,\mathrm{dex}$ |
-| Symmetron $\gamma\gamma\to\phi\phi$ ($T=1\,\mathrm{keV}, \omega_p=m_s=0$, MB) | Analytic $Q_{\mathrm{MB}} M_\gamma^4 = \frac{6}{\pi^5}T^9 = 1.960658\times 10^{25}\,\mathrm{eV}^9$ | Numeric Laguerre-Legendre: $1.960658\times 10^{25}$ | Rel. error $2.18\times 10^{-13}$ (BE/MB = $1.1223$) |
+Write $\rho_*=\mu^2 M_{\rm Pl}^2/\beta_m$, $x=\rho/\rho_*$. In a homogeneous medium,
 
-Also verified: for $n=1$ vs. `2103.15834` (Paper I, Vagnozzi et al. 2021), their tachocline-only XENON1T best fit is $\log_{10}(\beta_\gamma(\mathrm{keV}/M_e)^4) \simeq -4.5$, i.e. $\log_{10}\beta_{\mathrm{eff}} \simeq -16.5$ in eV units. Upgrading from tachocline to full-Sun Primakoff raises the keV flux by $\sim 10^{10}$, moving $\log_{10}\beta_{\mathrm{eff}}$ *down* from $-16.5$ to **$-22.00$**, completely consistent with our independent derivation.
+$$
+\sqrt{\lambda}\,\phi_0=\mu\sqrt{\max(1-x,0)},\qquad
+m_s^2=\mu^2\begin{cases}2(1-x),&x<1,\\x-1,&x\ge1.\end{cases}
+$$
 
----
+The sign of the broken minimum is immaterial here. For fluctuations $s_\phi=\phi-\phi_0$ the linear photon coupling is
 
-## 4. Part A: Viable $n \neq 1$ Inverse-Power-Law Chameleons
+$$
+g_{\rm lin}=\frac{2\phi_0}{M_\gamma^2}
+=\frac{D\sqrt{\lambda}\,\phi_0}{M_{\rm Pl}^2},
+\qquad M_\gamma=M_{\rm Pl}\sqrt{\frac{2}{D\sqrt{\lambda}}}.
+$$
 
-### 4.1 Production, Detection, and Auxiliary Bounds
-- **Solar luminosity ($L_\phi/L_\odot \le 0.03$):** Corrected transverse Primakoff ($\alpha/(4\pi M_{\mathrm{Pl}}^2)$, exact `kappa.dat`, 64-pt Gauss-Legendre $\mathcal{I}(u,v)$) plus full quadrupolar bulk magnetic field (`mid` profile: $B_{\mathrm{rad}}=1600\,\mathrm{T}, B_{\mathrm{tach}}=27\,\mathrm{T}, B_{\mathrm{conv}}=3.5\,\mathrm{T}$, exact angular average $\langle 9\cos^2\vartheta\sin^2\vartheta\rangle\langle\sin^2(\mathbf{k},\mathbf{B})\rangle = 4/5$).
-- **XENONnT electron recoil (PRL 129, 161805, 2022):** 29 bins ($1.5\text{--}29.5\,\mathrm{keV}$, 1.16 tonne·yr), one-sided 95% C.L. profile likelihood ($\Delta\chi^2 = 2.7055$, cross-checked with binned Poisson deviance and skew-Gaussian resolution).
-- **HB star cooling:** $\rho_{\mathrm{HB}} = 10^4\,\mathrm{g\,cm^{-3}}, T_{\mathrm{HB}} = 8.6\,\mathrm{keV}, Y = 1$ ($\omega_p = 2.04\,\mathrm{keV}, \kappa = 27.20\,\mathrm{keV}$), profile-calibrated to Ayala et al. (2014) $g_{a\gamma} < 6.6\times 10^{-11}\,\mathrm{GeV}^{-1}$ ($\epsilon_{\mathrm{core}} = 37.39\,\mathrm{erg\,g^{-1}s^{-1}}$; uncalibrated central $\epsilon < 10\,\mathrm{erg\,g^{-1}s^{-1}}$ gives $M_\gamma > 2.93\times 10^{10}\,\mathrm{GeV}$, nearly $2\times$ tighter).
-- **CAST 2018 GridPix recast (arXiv:1808.00066):** flux-and-coherence-reweighted recast over $0.2\text{--}10\,\mathrm{keV}$ anchored to CAST's published tachocline limit $\beta_\gamma < 5.7\times 10^{10}$ ($B_{\mathrm{tach}}=10\,\mathrm{T}, \Delta r=0.01 R_\odot$), including $\operatorname{sinc}^2(m_{\mathrm{vac}}^2 L/(4\omega))$ with $L=9.26\,\mathrm{m}$ and cavity floor $m_{\mathrm{vac}} \ge (\xi R_{\mathrm{bore}})^{-1}$ ($R_{\mathrm{bore}}=2.15\,\mathrm{cm}$), plus $m_{\mathrm{core}} < T_{\mathrm{core}}$ and $m_{\mathrm{Pb}} < 5\,\mathrm{keV}$.
-- **Hydrogen $1s$–$2s$ spectroscopy:** corrected formula $\Delta E_{2s}-\Delta E_{1s} = (\frac{3}{4}\frac{m_e}{M a_0} + \frac{7}{8}\frac{\alpha}{M_\gamma a_0^2})\frac{1}{4\pi}(\lambda_s\frac{m_p}{M} - f(\lambda_s)\frac{\alpha}{M_\gamma R_p})$, $|\Delta E_{1-2}|/E_{1-2} < 4.2\times 10^{-15}$, $R_{\mathrm{vac}}=1\,\mathrm{mm}, \rho_{\mathrm{vac}}=10^{-18}\,\mathrm{g\,cm^{-3}}$.
-- **Electron $g-2$**, **GammeV-CHASE** ($M_\gamma > 2\times 10^{-12} M_{\mathrm{Pl}} = 4.87\times 10^6\,\mathrm{GeV}$ when $m_{\mathrm{vac}} < 2.33\,\mathrm{eV} < m_{\mathrm{wall}}$), and **starlight polarization** ($M_\gamma > 1.1\times 10^9\,\mathrm{GeV}$ when $m_{\mathrm{MW}} < 1.3\times 10^{-11}\,\mathrm{eV}$, environment-dependent).
+We match the magnitude of the magnetic mixing vertex in [Banks, Davis and Visinelli (BDV), Eq. (17)](https://arxiv.org/pdf/2604.09283#page=6), hence $D=\beta_\gamma^{\rm BDV}/\sqrt\lambda$ **in that vertex convention**. The quadratic contact term for fluctuations survives in both phases. The linear coupling vanishes when symmetry is restored. For example, $\rho_t\simeq0.20\ {\rm g\,cm^{-3}}$ at the tachocline while the adopted rock and liquid xenon densities are $2.7$ and $2.94\ {\rm g\,cm^{-3}}$. For $\rho_t<\rho_*<2.94\ {\rm g\,cm^{-3}}$, the tachocline can be broken and xenon symmetric. The rock has its own transition at $2.7$. Local propagation requires $\omega>m_s$ along the path.
 
-### 4.2 Benchmark Exclusion Table ($\beta_m = 10^2$; $n=-4$ uses $\lambda=4$, $V=\phi^4$)
+## 3. What a recoil measurement would determine
 
-Note on fifth-force windows: for $n=1, \Lambda=2.4\,\mathrm{meV}$, `data/AI_n.csv`, `TP_n.csv`, `LFS_n.csv` give AI $\beta_m \lesssim 343$, TB $\beta_m \gtrsim 16.5$, and LFS excluding up to $529$; for $n=4$, AI relaxes to $\beta_m \lesssim 2{,}728$, TB to $\beta_m \gtrsim 11.6$, and LFS does not apply, so $\beta_m = 10^2$ lies squarely inside the $n=4$ allowed fifth-force window.
+### 3.1 Recoil kinematics
 
-| $\Lambda$ | $n$ | $m_{\mathrm{core}}$ [eV] | Solar $3\%\,L_\odot$ $M_\gamma>$ [GeV] | HB cooling $M_\gamma>$ [GeV] | CAST recast $M_\gamma>$ [GeV] | XENONnT $\log_{10}\beta_{\mathrm{eff}}<$ | H $1s$–$2s$ $M_\gamma>$ [GeV] | GammeV active |
-|---|---|---|---|---|---|---|---|---|
-| $2.4\,\mathrm{meV}$ | $1/2$ | $2.02$ | $2.425\times 10^9$ | $1.515\times 10^{10}$ | $3.177\times 10^9$ | $-22.002$ | $411.4$ | No |
-| $2.4\,\mathrm{meV}$ | $2/3$ | $1.49$ | $2.425\times 10^9$ | $1.515\times 10^{10}$ | $3.177\times 10^9$ | $-22.002$ | $411.4$ | No |
-| $2.4\,\mathrm{meV}$ | $1$ | $0.987$ | $2.425\times 10^9$ | $1.515\times 10^{10}$ | $3.177\times 10^9$ | $-22.002$ | $411.4$ | No |
-| $2.4\,\mathrm{meV}$ | $2$ | $0.573$ | $2.425\times 10^9$ | $1.515\times 10^{10}$ | $3.177\times 10^9$ | $-22.002$ | $411.4$ | No |
-| $2.4\,\mathrm{meV}$ | $3$ | $0.473$ | $2.425\times 10^9$ | $1.515\times 10^{10}$ | $3.177\times 10^9$ | $-22.002$ | $411.4$ | No |
-| $2.4\,\mathrm{meV}$ | $4$ | $0.437$ | $2.425\times 10^9$ | $1.515\times 10^{10}$ | $3.177\times 10^9$ | $-22.002$ | $411.4$ | No |
-| $2.4\,\mathrm{meV}$ | $6$ | $0.421$ | $2.425\times 10^9$ | $1.515\times 10^{10}$ | $3.177\times 10^9$ | $-22.002$ | $411.4$ | No |
-| $2.4\,\mathrm{meV}$ | $10$ | $0.444$ | $2.425\times 10^9$ | $1.515\times 10^{10}$ | $3.177\times 10^9$ | $-22.002$ | $411.4$ | No |
-| $2.4\,\mathrm{meV}$ | $50$ | $0.780$ | $2.425\times 10^9$ | $1.515\times 10^{10}$ | $3.177\times 10^9$ | $-22.002$ | $411.4$ | No |
-| $2.4\,\mathrm{meV}$ | $200$ | $1.50$ | $2.425\times 10^9$ | $1.515\times 10^{10}$ | $3.177\times 10^9$ | $-22.002$ | $411.4$ | No |
-| any ($V=\phi^4$) | $-4$ | $0.0652$ | $2.425\times 10^9$ | $1.515\times 10^{10}$ | $3.177\times 10^9$ | $-22.002$ | $411.4$ | No |
-| $1\,\mu\mathrm{eV}$ | $1/2, 2/3, 1$ | $\ge 1.66\times 10^4$ | trapped | trapped | trapped | — | $411.4$ | **Yes** ($4.87\times 10^6$) |
-| $1\,\mu\mathrm{eV}$ | $2$ | $1.38\times 10^3$ | trapped | $1.115\times 10^{10}$ | trapped | — | $411.4$ | **Yes** ($4.87\times 10^6$) |
-| $1\,\mu\mathrm{eV}$ | $3$ | $429$ | $8.606\times 10^9$ (res.) | $1.489\times 10^{10}$ | $7.722\times 10^9$ | $-22.153$ | $411.4$ | **Yes** ($4.87\times 10^6$) |
-| $1\,\mu\mathrm{eV}$ | $4$ | $221$ | $2.432\times 10^9$ | $1.510\times 10^{10}$ | $3.191\times 10^9$ | $-22.002$ | $411.4$ | **Yes** ($4.87\times 10^6$) |
-| $1\,\mu\mathrm{eV}$ | $6$ | $109$ | $2.426\times 10^9$ | $1.514\times 10^{10}$ | $3.179\times 10^9$ | $-22.002$ | $411.4$ | **Yes** ($4.87\times 10^6$) |
-| $1\,\mu\mathrm{eV}$ | $10$ | $62.8$ | $2.426\times 10^9$ | $1.515\times 10^{10}$ | $3.177\times 10^9$ | $-22.002$ | $411.4$ | **Yes** ($4.87\times 10^6$) |
+[Vagnozzi et al., Appendix C](https://arxiv.org/pdf/2103.15834#page=18) obtain $k'\simeq k$ and $E'_e-m_e\simeq(1-\cos\theta)\omega^2/m_e$ in Eqs. (C16) and (C24) of arXiv v3 (the relations cited as 60 and 68 in the review). The integrated disformal cross section in (C27), $m_e^2\omega^4/(8\pi^2 M_e^8)$, still has an outgoing scalar. It supplies no justification for setting the deposited energy equal to $\omega$.
 
-*(Omitted rows at $\Lambda = 1\,\mu\mathrm{eV}, \beta_m = 10^2$: $n=50, 200$ are trapped in both Sun and HB core; see `results/chameleon_results.json`.)*
+For a free stationary electron and negligible projectile mass, imposing the final electron mass shell gives
 
-For $n=-4$, $V = (\lambda/4)\phi^4$ at $\beta_m=10^2$ stays in the massless plateau across $\lambda \in [10^{-16}, 4]$ ($m_{\mathrm{core}} = 1.11\times 10^{-4}\text{--}6.52\times 10^{-2}\,\mathrm{eV}$, $m_{\mathrm{HB}} = 4.51\times 10^{-4}\text{--}0.264\,\mathrm{eV}$).
+$$
+\omega'=\frac{\omega}{1+(\omega/m_e)(1-\cos\theta)},\qquad
+E_R=\omega-\omega',\qquad
+E_R^{\max}=\frac{2\omega^2}{m_e+2\omega}.
+$$
 
-**Escape cutoffs in $\beta_m$ (showing complementarity between HB, Sun, GammeV, and H $1s$–$2s$):**
-- $\Lambda = 2.4\,\mathrm{meV}$: HB / Sun cut off at $\beta_m \sim (1.0\times 10^5, 3.2\times 10^5)$ for $n=1/2$, $(3.2\times 10^5, 3.2\times 10^6)$ for $n=1$, $(3.2\times 10^6, 3.2\times 10^7)$ for $n=2$, $(3.2\times 10^7, 1.0\times 10^8)$ for $n=4$, and never in $[1, 10^{14}]$ for $n=-4$. (Between $\beta_m^{\mathrm{HB}}$ and $\beta_m^{\mathrm{Sun}}$, the Sun/CAST constrain $M_\gamma$ where HB is screened!)
-- $\Lambda = 1\,\mu\mathrm{eV}$: $n$-independence breaks sharply—$n=1/2$ is trapped even at $\beta_m=1$; $n=2$ cuts off at $\beta_m \sim (32, 100)$; $n=4$ at $\beta_m \sim (10^3, 3.2\times 10^3)$—leaving **GammeV-CHASE** ($M_\gamma > 4.87\times 10^6\,\mathrm{GeV}$) and **H $1s$–$2s$** ($M_\gamma > 411\,\mathrm{GeV}$, rising to $\sim 5\times 10^4\,\mathrm{GeV}$ at $\beta_m=10^{14}$) covering the high-$\beta_m$ regime!
-- **Resonance spikes:** When $m_{\mathrm{core}} \sim 416\text{--}640\,\mathrm{eV}$, $m_{\mathrm{eff}}(r_{\mathrm{res}}) = \omega_p(r_{\mathrm{res}})$ causes resonant magnetic conversion (e.g. $M_\gamma^{\mathrm{sol}}$ spikes to $7.2\times 10^9$ at $n=1/2$, $6.5\times 10^9$ at $n=4$, $8.6\times 10^9$ at $1\,\mu\mathrm{eV}, n=3$). Because these spikes depend on the radiative-zone magnetic field ($B_{\mathrm{rad}} \in [200, 3000]\,\mathrm{T}$), we quote the Primakoff-only baseline $M_\gamma > 2.42\times 10^9\,\mathrm{GeV}$ as the robust, $B$-independent bound.
-- **Note on H $1s$–$2s$ matter dominance:** at $\beta_m = 10^3$ and $M_\gamma \sim 411\,\mathrm{GeV}$, $M_\gamma/M \ll 10^{-4}$ (`valid_matter_dom = False`), meaning the photon $F^2$ term dominates the proton core effective potential (a full coupled nonlinear BVP solution inside the proton is flagged as a caveat, matching Elder & Sakstein's regime).
+At $\omega=3$ keV this is **0.03482 keV** (leading expansion $0.03523$ keV). The 29 centers of the supplied [XENONnT data](https://doi.org/10.1103/PhysRevLett.129.161805) span $1.5$–$29.5$ keV. Reaching the first center in this free-particle test takes $\omega\ge(E_R+\sqrt{E_R^2+2m_e E_R})/2=20.34$ keV. Bin centers are distinct from thresholds. This test does not exclude an energetic solar tail, resolution leakage or inelastic response of a bound atom.
 
-### 4.3 Breaking the $M_\gamma$–$M_e$ Degeneracy and Trapping Ceilings
-XENONnT electron recoil constrains $\beta_{\mathrm{eff}} = \beta_\gamma (\mathrm{eV}/M_e)^4 < 10^{-22.002}$ ($M_\gamma M_e^4 > 2.446\times 10^{40}\,\mathrm{GeV\cdot eV^4}$ for $n=2, 4, -4$, $\Lambda = 2.4\,\mathrm{meV}$, $\beta_m = 10^2$). Breaking this degeneracy with $M_e$-independent bounds yields:
-- **XENONnT + HB cooling** ($\beta_\gamma < 1.61\times 10^8$): **$M_e > 35.6\,\mathrm{MeV}$**
-- **XENONnT + CAST 2018 recast** ($\beta_\gamma < 7.67\times 10^8$): **$M_e > 52.7\,\mathrm{MeV}$**
-- **XENONnT + Solar $3\%\,L_\odot$** ($\beta_\gamma < 1.004\times 10^9$): **$M_e > 56.4\,\mathrm{MeV}$**
-- **XENONnT + CAST 2018 published** ($\beta_\gamma < 5.7\times 10^{10}$): **$M_e > 155\,\mathrm{MeV}$** (vs. $25.1\,\mathrm{keV}$ in arXiv:2511.01655)
-- **XENONnT + LHC ($M_e > 650\,\mathrm{GeV}$):** $\beta_\gamma < 1.78\times 10^{25}$ (**invalid** as a free-streaming bound because it exceeds the solar Primakoff trapping ceiling!).
-- **Self-contained conformal breaking in XENONnT ($M_e \to \infty$):** for $n=4, \Lambda=2.4\,\mathrm{meV}$, conformal absorption alone gives $M_\gamma > 219\,\mathrm{GeV}$ at $\beta_e = 10^2$ and $M_\gamma > 2.19\times 10^4\,\mathrm{GeV}$ at $\beta_e = 10^4$ (while $\beta_e \ge 10^8$ is trapped in the solar core).
+A recoil prediction requires folding the incident spectrum with $d\sigma_{\rm Xe}/dE_{\rm dep}$, then with the measured-energy response and selection efficiency. A bound-electron ionization calculation must account for the escaping scalar, the binding energies and momentum transfer. We withdraw the full-deposition fit and all inferred $M_e$ limits for **both** models. No xenon likelihood or alternate conformal exclusion is used. The bin-by-bin kinematic calculation is in `chameleon_bounds.py`, function `recoil_check`.
 
-**Trapping ceilings ($\tau = 1$) & backreaction:**
-- Solar Primakoff back-conversion ($\omega = 3\,\mathrm{keV}$): $\beta_\gamma = 4.03\times 10^{15}$ ($M_\gamma = 604\,\mathrm{GeV}$).
-- HB Primakoff back-conversion ($\omega = 3 T_{\mathrm{HB}} = 25.8\,\mathrm{keV}$): $\beta_\gamma = 5.70\times 10^{14}$ ($M_\gamma = 4.27\,\mathrm{TeV}$).
-- Disformal absorption ($\omega = 3\,\mathrm{keV}$): $M_e = 1.70\,\mathrm{MeV}$ (Sun), $M_e = 242\,\mathrm{keV}$ ($1.4\,\mathrm{km}$ Gran Sasso rock). All three combined $M_e$ lower limits above ($35.6\text{--}155\,\mathrm{MeV}$) are safely free-streaming.
-- Magnetic backreaction ($\beta_\gamma B_{\mathrm{rad}}^2/2 = \beta_m \rho$ at $r=0.3 R_\odot, B_{\mathrm{rad}}=3000\,\mathrm{T}$): $\beta_\gamma = 3.03\times 10^8$ at $\beta_m = 1$ (marginally below $1.004\times 10^9$ for extreme $B_{\mathrm{rad}}$, but $6.8\times 10^{10}$ for $B_{\mathrm{low}}=200\,\mathrm{T}$ and $3.03\times 10^{10}$ at $\beta_m = 100$).
+### 3.2 The degeneracy remains
 
-See [chameleon_Mgamma_vs_betam.png](figures/chameleon_Mgamma_vs_betam.png) and [chameleon_degeneracy_Mgamma_Me.png](figures/chameleon_degeneracy_Mgamma_Me.png).
+At fixed mass profile, in the optically thin regime, one insertion of the disformal operator in a detection amplitude gives an $M_e^{-8}$ rate factor. With photon production, a putative signal contribution would scale as
 
----
+$$
+R_c\ \propto\ \beta_\gamma^2 M_e^{-8}\ \propto\ M_\gamma^{-2}M_e^{-8},
+\qquad
+R_{s,\rm lin}\ \propto\ D^2 M_e^{-8}\ \propto\ \lambda^{-1}M_\gamma^{-4}M_e^{-8}.
+$$
 
-## 5. Part B: $\mathbb{Z}_2$-Symmetric Symmetrons
+The contact pair flux instead has the $M_\gamma^{-4}$ factor without a VEV. At fixed scalar parameters it gives the same symmetron slope. These proportionalities presume the flux and response shapes are fixed and ignore other production and detection operators. The slopes of constant-rate lines in $(\log M_e,\log M_\gamma)$ are $-4$ and $-2$. The [chameleon](figures/chameleon_degeneracy_Mgamma_Me.png) and [symmetron](figures/symmetron_degeneracy_Mgamma_Me.png) figures illustrate these directions using arbitrary normalizations. Section 6.4 gives the photon-only restrictions for explicit parameter choices.
 
-### 5.1 Broken-Phase Linear Bounds ($\beta_\gamma^{\mathrm{BDV}}/\sqrt{\lambda} = 2 M_{\mathrm{Pl}}^2 / (\sqrt{\lambda} M_\gamma^2)$)
+Cooling and CAST can restrict $M_\gamma$ without a disformal detection amplitude **provided electron interactions do not impede escape**. Even a valid upper bound $X$ on $\beta_\gamma({\rm eV}/M_e)^4$ and a separate upper bound $B$ on $\beta_\gamma$ would allow every positive $M_e$ in the domain of the model by choosing $0<\beta_\gamma<\min[B,X(M_e/{\rm eV})^4]$. The same argument holds with $D$. An intersection at a chosen photon coupling would be conditional on fixing that coupling. There is no marginal lower limit on $M_e$ from these two inequalities.
 
-| $\mu$ | $\beta_m$ | $\rho_*/\rho_t$ | BDV tach. $3\%\,L_\odot$ | **Full-Sun $3\%\,L_\odot$** | **HB Primakoff** | **CAST recast** | **H $1s$–$2s$** | **XENONnT ($M_e=1\,\mathrm{MeV}$)** | $M_\gamma$ [GeV] ($\lambda=1$, full-Sun) | SN1987A $\gamma\gamma\to\phi\phi$ $M_\gamma>$ [GeV] |
-|---|---|---|---|---|---|---|---|---|---|---|
-| $0.1\,\mathrm{meV}$ | $9.1\times 10^{21}$ | $7.6\times 10^6$ | $44.09$ | **$40.39$** | **$39.59$** | $40.27$ | cavity off | $33.38$ | $0.022$ | $2.59\times 10^3$ |
-| $0.1\,\mathrm{meV}$ | $4.6\times 10^{28}$ | $1.5$ | $44.33$ | **$42.63$** | screened | $41.21$ | cavity off | $36.52$ | $0.002$ | $2.59\times 10^3$ |
-| $1\,\mathrm{meV}$ | $9.1\times 10^{23}$ | $7.6\times 10^6$ | $43.09$ | **$39.39$** | **$38.59$** | $39.27$ | $46.16$ | $32.38$ | $0.070$ | $2.59\times 10^3$ |
-| $1\,\mathrm{meV}$ | $4.6\times 10^{30}$ | $1.5$ | $43.33$ | **$41.63$** | screened | $40.21$ | $46.16$ | $35.52$ | $0.005$ | $2.59\times 10^3$ |
-| $1\,\mathrm{eV}$ | $9.1\times 10^{29}$ | $7.6\times 10^6$ | $40.09$ | **$36.39$** | **$35.59$** | $38.20$ | $43.16$ | $29.38$ | $2.202$ | $2.59\times 10^3$ |
-| $1\,\mathrm{eV}$ | $4.6\times 10^{36}$ | $1.5$ | $40.33$ | **$38.63$** | screened | $39.48$ | $43.16$ | $32.52$ | $0.167$ | $2.53\times 10^3$ |
-| $1\,\mathrm{keV}$ | $9.1\times 10^{35}$ | $7.6\times 10^6$ | $42.25$ | **$33.42$** | **$32.59$** | $38.21$ | $40.16$ | $26.39$ | $66.77$ | $2.58\times 10^3$ |
-| $1\,\mathrm{keV}$ | $4.6\times 10^{42}$ | $1.5$ | $41.56$ | **$35.92$** | screened | blocked | $40.35$ | $30.59$ | $3.776$ | blocked |
-| $1\,\mathrm{MeV}$ | $9.1\times 10^{41}$ | $7.6\times 10^6$ | kinematic off | kinematic off | $63.47$ | blocked | **$37.35$** | blocked | — | blocked |
-| $1\,\mathrm{GeV}$ | $9.1\times 10^{47}$ | $7.6\times 10^6$ | kinematic off | kinematic off | screened | blocked | **$34.35$** | blocked | — | blocked |
+## 4. Linear photon production and laboratory comparison
 
-Columns `BDV tach.` through `XENONnT` report $\log_{10}(\beta_\gamma^{\mathrm{BDV}}/\sqrt{\lambda})$ upper limits.
+### 4.1 Calculations
 
-**Key findings for symmetrons:**
-1. **Primakoff dominates everywhere in the broken Sun:** even when $\rho_* = 1.5\rho_t$ (so only the tachocline and outer convective zone are in the broken phase), Primakoff exceeds magnetic conversion by $L_P/L_B = 1{,}124$, tightening the solar $3\%\,L_\odot$ bound by $1.70\,\mathrm{dex}$ ($50\times$). When $\rho_* \gg \rho_{\mathrm{core}}$, the gain is **$3.70\,\mathrm{dex}$ ($5{,}055\times$)**.
-2. **Detector/overburden screening correction:** for $\rho_t \approx 0.2 < \rho_* < \rho_{\mathrm{Xe}} \approx 2.94\,\mathrm{g\,cm^{-3}}$ (highlighted gray band in [symmetron_bounds_vs_betam.png](figures/symmetron_bounds_vs_betam.png)), liquid xenon and Gran Sasso rock restore $\mathbb{Z}_2$ symmetry ($\phi_0^{\mathrm{Xe}} = 0$), killing conformal absorption completely (only disformal absorption survives) and blocking heavy symmetrons ($\mu \gtrsim \mathrm{keV}$) kinematically whenever $m_s(\rho_{\mathrm{rock/Xe}}) > \omega$.
-3. **Unbroken-phase pair production ($\gamma\gamma \to \phi\phi$):** scales as $M_\gamma^{-4}$, completely **independent of $\lambda$ and $\beta_m$** (requiring only $m_s(\rho) \ll T$; vertex $(-2i/M_\gamma^2)[(k_1\cdot k_2)g^{\mu\nu}-k_2^\mu k_1^\nu]$, giving $\sum_{\mathrm{pol}}|\mathcal{M}|^2 = 2s^2/M_\gamma^4$ in the massless limit, with a CM-frame transverse-polarization approximation for $\omega_p \neq 0$). At $\mu = 1\,\mathrm{meV}$ (and up to $\mu \lesssim 1\,\mathrm{keV}$ in core-broken regions):
-   - Solar $3\%\,L_\odot$: $M_\gamma > 31.0\,\mathrm{GeV}$
-   - HB cooling ($\epsilon < 10\,\mathrm{erg\,g^{-1}s^{-1}}$): $M_\gamma > 365\,\mathrm{GeV}$
-   - SN1987A ($\epsilon < 10^{19}\,\mathrm{erg\,g^{-1}s^{-1}}$ at $\rho=3\times 10^{14}\,\mathrm{g\,cm^{-3}}, T=30\,\mathrm{MeV}, \omega_p=9\,\mathrm{MeV}$): free-streaming excluded window **$M_\gamma \in [413\,\mathrm{GeV},\, 2.59\,\mathrm{TeV}]$** (trapping edge $\tau_{\mathrm{SN}} = 1$ at $413\,\mathrm{GeV}$ from Compton-like scattering $\phi\gamma\to\phi\gamma$, $\sigma = s/(48\pi M_\gamma^4)$, dominating over $\phi\phi\to\gamma\gamma$ since $n_\phi \ll n_\gamma$; $M_\gamma \gg T_{\mathrm{SN}}$, so the EFT is valid!).
-   For $\lambda = 1$ and $\mu \le 1\,\mathrm{keV}$, this $\gamma\gamma \to \phi\phi$ bound **beats** the linear broken-phase solar/HB bounds by $1.6\text{--}5.1$ orders of magnitude in $M_\gamma$!
-4. **Photon–electron degeneracy breaking** ($\mu = 1\,\mathrm{meV}$; both $\beta_m = 10^{15}$ and $\beta_m = 9.1\times 10^{23}$ lie deep in the core-broken plateau $\rho_*/\rho_{\mathrm{core}} \gg 1$ and agree to 4 significant digits; full-Sun XENONnT gives $\log_{10}[(\beta_\gamma^{\mathrm{BDV}}/\sqrt{\lambda})(\mathrm{eV}/M_e)^4] < 8.385$):
-   - Full-Sun XENONnT + Full-Sun $3\%\,L_\odot$: $M_e > 56.4\,\mathrm{MeV}$, $M_\gamma(\lambda=1) > 0.070\,\mathrm{GeV}$
-   - Full-Sun XENONnT + CAST recast: $M_e > 52.7\,\mathrm{MeV}$, $M_\gamma(\lambda=1) > 0.080\,\mathrm{GeV}$
-   - Full-Sun XENONnT + HB Primakoff: $M_e > 35.7\,\mathrm{MeV}$, $M_\gamma(\lambda=1) > 0.174\,\mathrm{GeV}$
-   - Exact physical cross-check: in the massless core-broken limit, all three $M_e$ lower limits match the chameleon values ($56.36, 52.68, 35.65\,\mathrm{MeV}$) to $<0.1\%$!
-5. **Radiative stability** (BDV Eq. (30): $\beta_m/\sqrt{\lambda} \lesssim 10^{43}$ in the solar core): $\mu = 1\,\mathrm{meV}$ ($\beta_m^{\max}=6.9\times 10^{30}$) is stable for $\lambda \ge 10^{-24}$; $\mu = 1\,\mathrm{eV}$ ($\beta_m^{\max}=6.9\times 10^{36}$) for $\lambda \ge 10^{-12}$; $\mu = 1\,\mathrm{keV}$ ($\beta_m^{\max}=6.9\times 10^{42}$) requires $\lambda \gtrsim 10^{-1}$; $\mu = 1\,\mathrm{MeV}$ ($\beta_m^{\max}=6.9\times 10^{48}$) requires tuning near $\beta_m^{\max}$.
+We follow the transverse solar channels of [O'Shea et al.](https://arxiv.org/pdf/2406.01691) with the following explicit normalization. Write $g=1/M_\gamma$ for a chameleon or $g=g_{\rm lin}(r)$ for a symmetron. For local mass $m$, let $k_\gamma^2=\omega^2-\omega_p^2$, $k_s^2=\omega^2-m^2$, $f=(e^{\omega/T}-1)^{-1}$, $u=(k_\gamma^2+k_s^2)/(2k_\gamma k_s)$ and $v=\kappa^2/(2k_\gamma k_s)$. Include only open modes. The two source terms integrated over a spherical shell are
 
-See [symmetron_bounds_vs_betam.png](figures/symmetron_bounds_vs_betam.png) and [symmetron_degeneracy_Mgamma_Me.png](figures/symmetron_degeneracy_Mgamma_Me.png).
+$$
+\frac{d^2\dot N_P}{dr\,d\omega}=
+ \frac{\alpha g^2}{4\pi}r^2 n_Z f\,\omega^2\frac{k_s}{k_\gamma}
+ \int_{-1}^1\frac{1-z^2}{(u-z)(u+v-z)}\,dz,\qquad
+n_Z=\frac{\kappa^2 T}{4\pi\alpha},
+$$
+$$
+\frac{d^2\dot N_B}{dr\,d\omega}=
+ \frac{2g^2}{\pi}r^2\langle B_\perp^2\rangle f
+ \frac{\omega k_s^3\Gamma_\gamma}
+ {(\omega_p^2-m^2)^2+\omega^2\Gamma_\gamma^2}.
+$$
 
----
+The Primakoff expression includes both transverse bath modes. We use the supplied AGSS09 $\kappa$, with electrons already included in $n_Z$. The magnetic term uses free-free and Thomson damping (tabulated Gaunt factors in `data/agss09.npz`). The default radial field amplitudes are $(1600,27,3.5)$ T in the radiative, tachocline and convective components of `b_solar_ev2`, with angular factor $4/5$. Solar estimates use $L=\int \omega\,d\dot N$ and $L_{\max}=0.03 L_\odot$. The grid spans $r/R_\odot=0.0015$–$0.985$.
 
-## 6. Convergence and Sensitivity Tables
+**HB.** Use the Primakoff term in pure helium at $10^4\ {\rm g\,cm^{-3}}$, $T=8.6$ keV, giving $\omega_p=2.038$ keV and $\kappa=27.20$ keV. For linear emission we normalize the allowed central specific loss to the massless result at $g=6.6\times10^{-11}\ {\rm GeV}^{-1}$, the [Ayala et al. axion benchmark](https://arxiv.org/pdf/1406.6053). This gives $37.39\ {\rm erg\,g^{-1}\,s^{-1}}$. Applying $10\ {\rm erg\,g^{-1}\,s^{-1}}$ directly instead gives a massless scale $2.93\times10^{10}$ GeV. The calibration is a proxy for a stellar profile, without a new stellar-evolution fit. The two-photon channel has a different temperature dependence and uses its own stated cut in §6.
 
-### 6.1 Numerical Grid Convergence (including one finer resolution beyond relied-upon)
+**CAST.** We anchor to the [2018 GridPix analysis](https://arxiv.org/pdf/1808.00066), $\beta_\gamma=5.7\times10^{10}$, using a nominal $10$ T shell at $0.70R_\odot$ of width $0.01R_\odot$ and a light coherent reference particle. For a coupling parameter $a$ ($\beta_\gamma$ or $D$), calculate
+$$
+S_a=\int_{0.2\,{\rm keV}}^{10\,{\rm keV}}d\omega\,
+\frac{d\dot N}{a^2d\omega}
+\left(\frac{M_{\rm Pl}g_{\rm bore}}{a}\right)^2
+\operatorname{sinc}^2\!\left(\frac{m_{\rm bore}^2 L}{4\omega}\right),
+\qquad
+a_{\rm edge}=5.7\times10^{10}(S_{\rm ref}/S_a)^{1/4}.
+$$
+Here $\operatorname{sinc} y=\sin y/y$, $L=9.26$ m, $R=2.15$ cm and $\rho_{\rm bore}=10^{-12}\ {\rm g\,cm^{-3}}$. The positive-power bore mass has a floor $1/(0.55 R)$. We require $m_{\rm Pb}<5$ keV at $11.34\ {\rm g\,cm^{-3}}$. For symmetrons use a broken bore with $\mu R>\pi/\sqrt2$ and quote only $\mu\le1$ meV, avoiding under-resolved rapid oscillations. This is a flat-response flux and coherence recast of the **linear** signal. It does not reproduce the full reference spectrum, detector efficiency or event likelihood.
 
-| Grid $(N_r, N_\omega, n_{\mathrm{GL}}, N_{E_{\mathrm{true}}})$ | Cham. $n=2$ $\beta_\gamma^{\mathrm{sol}}$ | Cham. $n=2$ $M_\gamma^{\mathrm{sol}}$ [GeV] | Cham. $\log_{10}\beta_{\mathrm{eff}}$ | Sym. $1\,\mathrm{meV}$ $\log_{10}(\beta_\gamma^{\mathrm{BDV}}/\sqrt{\lambda})$ |
-|---|---|---|---|---|
-| $(100, 150, 64, 200)$ | $1.003589\times 10^9$ | $2.426650\times 10^9$ | $-22.00216$ | $39.38813$ |
-| $(200, 200, 64, 300)$ | $1.004207\times 10^9$ | $2.425157\times 10^9$ | $-22.00185$ | $39.38839$ |
-| **$(400, 300, 64, 400)$ (relied)** | **$1.004201\times 10^9$** | **$2.425173\times 10^9$** | **$-22.00191$** | **$39.38839$** |
-| $(800, 500, 64, 600)$ | $1.004315\times 10^9$ | $2.424897\times 10^9$ | $-22.00187$ | $39.38843$ |
-| $(1968_{\mathrm{raw}}, 800, 128, 800)$ (finer) | $1.004322\times 10^9$ | $2.424880\times 10^9$ | $-22.00187$ | $39.38844$ |
+### 4.2 Chameleon benchmarks
 
-Relative shift from relied-upon $(400, 300, 64, 400)$ to finest $(1968, 800, 128, 800)$: **$0.012\%$** in $M_\gamma^{\mathrm{sol}}$, **$0.00004\,\mathrm{dex}$** in $\log_{10}\beta_{\mathrm{eff}}$, and **$0.00005\,\mathrm{dex}$** in symmetron $\log_{10}(\beta_\gamma^{\mathrm{BDV}}/\sqrt{\lambda})$.
+At $\beta_m=100$, the following table gives the core masses and **upper edges** of the excluded $M_\gamma$ regions in the transparent approximation. For example, in the light $n=2$ case solar energy loss exceeds the cut for $M_\gamma<2.425\times10^9$ GeV while the scalars escape. The central inverse-Primakoff $\tau=1$ estimates for light scalars are $604$ GeV in the Sun at 3 keV and $4.27\times10^3$ GeV in HB at $3T$. Thus a solar or HB edge does not exclude arbitrarily small $M_\gamma$. The CAST comparison also requires solar escape.
 
-### 6.2 Systematic Sensitivity ($n=2, \Lambda=2.4\,\mathrm{meV}, \beta_m=10^2$)
-- **Solar $B$-field profile** ($L_B/L_P = 9.04\times 10^{-5}$ low, $5.79\times 10^{-3}$ mid, $2.04\times 10^{-2}$ high): $M_\gamma^{\mathrm{sol}}$ moves from $2.418\times 10^9\,\mathrm{GeV}$ ($B=0$/low) to $2.425\times 10^9$ (mid) to $2.443\times 10^9$ (high)—only $1.0\%$.
-- **Solar luminosity fraction:** $1\%$ gives $\beta_\gamma < 5.798\times 10^8$, $3\%$ gives $1.004\times 10^9$, $10\%$ gives $1.833\times 10^9$ (mid $B$).
-- **XENONnT likelihood & resolution:** Gaussian $\chi^2$ gives $-22.0019$ ($\chi^2_{\min}=24.06$, 29 bins), skew-Gaussian $\chi^2$ gives $-22.0098$, binned Poisson deviance gives $-21.8764$ ($\Delta = 0.13\,\mathrm{dex}$); $B=0$ vs. $B_{\mathrm{high}}$ moves it by $0.0005\,\mathrm{dex}$.
+<!-- chameleon-table -->
+| $\Lambda$ | $n$ | $m_{\odot,c}$ (eV) | $m_{\rm HB}$ (eV) | Solar | HB | CAST |
+|---|---:|---:|---:|---:|---:|---:|
+| 2.4 meV | $1/2$ | 2.023 | 66.78 | 2.425 | 15.15 | 3.177 |
+| 2.4 meV | $2/3$ | 1.485 | 42.64 | 2.425 | 15.15 | 3.177 |
+| 2.4 meV | 1 (reference) | 0.9871 | 22.97 | 2.425 | 15.15 | 3.177 |
+| 2.4 meV | 2 | 0.5734 | 9.407 | 2.425 | 15.15 | 3.177 |
+| 2.4 meV | 3 | 0.4727 | 6.511 | 2.425 | 15.15 | 3.177 |
+| 2.4 meV | 4 | 0.4369 | 5.418 | 2.425 | 15.15 | 3.177 |
+| 2.4 meV | 6 | 0.4209 | 4.631 | 2.425 | 15.15 | 3.177 |
+| 2.4 meV | 10 | 0.4438 | 4.378 | 2.425 | 15.15 | 3.177 |
+| 2.4 meV | 50 | 0.7798 | 6.623 | 2.425 | 15.15 | 3.177 |
+| 2.4 meV | 200 | 1.502 | 12.37 | 2.425 | 15.15 | 3.177 |
+| any | $-4$ | 0.06517 | 0.264 | 2.425 | 15.15 | 3.177 |
+| $1\,\mu{\rm eV}$ | $1/2$ | $2.378\times10^{5}$ | $7.852\times10^{6}$ | — | — | — |
+| $1\,\mu{\rm eV}$ | $2/3$ | $8.019\times10^{4}$ | $2.302\times10^{6}$ | — | — | — |
+| $1\,\mu{\rm eV}$ | 1 (reference) | $1.658\times10^{4}$ | $3.859\times10^{5}$ | — | — | — |
+| $1\,\mu{\rm eV}$ | 2 | $1.376\times10^{3}$ | $2.258\times10^{4}$ | — | 11.15 | — |
+| $1\,\mu{\rm eV}$ | 3 | 428.8 | $5.907\times10^{3}$ | 2.413 (P only) | 14.89 | —* |
+| $1\,\mu{\rm eV}$ | 4 | 221.1 | $2.742\times10^{3}$ | 2.432 | 15.1 | 3.191 |
+| $1\,\mu{\rm eV}$ | 6 | 109.3 | $1.202\times10^{3}$ | 2.426 | 15.14 | 3.179 |
+| $1\,\mu{\rm eV}$ | 10 | 62.84 | 619.9 | 2.426 | 15.15 | 3.177 |
+| $1\,\mu{\rm eV}$ | 50 | 48.03 | 407.9 | 2.425 | 15.15 | 3.177 |
+| $1\,\mu{\rm eV}$ | 200 | 77.98 | 642.3 | 2.426 | 15.15 | 3.178 |
+<!-- /chameleon-table -->
 
----
+Solar, HB and CAST columns are in $10^9$ GeV. A dash denotes an omitted estimate. We keep the original analysis cuts $m_{\odot,c}<T_{\odot,c}=1335$ eV for Sun and CAST, and $m_{\rm HB}\le10T_{\rm HB}$ for HB. These define the sampled regimes. A failed mass cut does not establish trapping or rule out production in outer shells. In particular, the original claim of trapping at $n=50,200$ and $1\,\mu$eV contradicted the masses in the saved calculation. Both now appear in the table.
 
-## 7. Exact Scope, Caveats, and Remaining Open Items
+\* For $n=3$ at $1\,\mu$eV, $m(r)$ crosses $\omega_p(r)$. The sampled magnetic enhancement is sensitive to both the field and resolution. We quote a Primakoff baseline here and withhold the corresponding resonant CAST estimate as a constraint. The unfiltered model outputs are retained for comparison in `results/chameleon_results.json`. See the [matter-coupling scan](figures/chameleon_Mgamma_vs_betam.png).
 
-- **Disformal detection kinematics caveat:** following Vagnozzi et al. (2103.15834 Appendix C, Eq. (694)), Yuan et al. (2511.01655), and BDV (2604.09283), we use $\sigma_{\phi e,\mathrm{dis}} = m_e^2\omega^4/(8\pi^2 M_e^8)$ and identify $E_R \simeq \omega$. In reality, $\phi(k) + e(p) \to \phi(k') + e(p')$ with $k' \approx k$ transfers $E_R \le 2\omega^2/m_e \approx 0.035\,\mathrm{keV}$ to a free electron at rest; keV transfers rely on the high-momentum tail of bound xenon electrons. A dedicated atomic ionization form-factor calculation of $\partial_\mu\phi\partial_\nu\phi T_e^{\mu\nu}$ remains open and would weaken the $M_e$ limits relative to the published formula.
-- **Longitudinal plasmons:** omitted here (as in 2406.01691, 2511.01655, 2609.33198, and 2604.09283). Including them would strictly add positive production flux and tighten the bounds.
-- **CAST recast:** anchored to CAST 2018's published tachocline limit rather than an unbinned refit of raw GridPix events/efficiency arrays.
-- **SN1987A pair production:** single-zone core estimate ($T=30\,\mathrm{MeV}, \rho=3\times 10^{14}\,\mathrm{g\,cm^{-3}}, \omega_p=9\,\mathrm{MeV}, R=10\,\mathrm{km}$); full radial profile and scalar-sphere cooling below $413\,\mathrm{GeV}$ remain open.
-- **Hydrogen $1s$–$2s$ nonlinear regime:** at $M_\gamma/M \ll 10^{-4}$ the photon term dominates the proton interior potential; solving the full nonlinear coupled chameleon/symmetron ODE inside the proton (with realistic Skyrmion/charge distributions) remains open.
-- **Solar model & $B$-field uncertainties:** uses static AGSS09; switching solar models shifts Primakoff fluxes by $\sim 5\text{--}15\%$. Resonant spikes near $m_{\mathrm{core}} \sim 0.4\text{--}0.6\,\mathrm{keV}$ depend on the poorly known radiative-zone field.
-- **XENONnT ionization-only (S2-only):** we did not re-analyze the 2026 S2-only dataset (2609.33198) at response-matrix level; we only note its reported $-3.64$ vs. $-6.91$ offset mirrors the $\hbar$-inversion scale in 2511.01655.
-- **Not claimed:** fifth-force/Eöt-Wash/levitated/Casimir curves are not recomputed for arbitrary $n$ beyond quoting the public CSVs for $n=1$–$5$; GW170817 and magnetar X-ray polarization bounds are not included because we did not open a primary magnetar-chameleon conversion paper.
+The laboratory channels carry different assumptions. For instance, with a $2.33$ eV laser, a vacuum density of $10^{-12}$ and wall density of $8\ {\rm g\,cm^{-3}}$, the simple GammeV–CHASE mass window $m_{\rm vac}<2.33\ {\rm eV}<m_{\rm wall}$ opens in the displayed $1\,\mu$eV examples. We use this only as a mass-window check. For [Elder and Sakstein's hydrogen model](https://arxiv.org/pdf/2305.15638), $\langle r^{-2}\rangle_{1s,2s}=(2,1/4)/a_0^2$ gives $(2-1/4)/2=7/8$ in the linearized photon shift. At $n=1,\ \beta_m=10^3,\ \Lambda=2.4$ meV the formal pure electromagnetic scale is $411.4$ GeV ($622.0$ GeV with coefficient 2). The assumed matter-dominated proton interior fails there. We do not use this or the auxiliary magnetic moment, afterglow or starlight estimates as exclusions.
 
----
+### 4.3 Symmetron linear production levels
 
-## 8. Reproduction Command and Files
+The solar magnetic shell comparison uses $B_t=30$ T at $0.70R_\odot$, width $0.01R_\odot$, with $\langle B_\perp^2\rangle=2B_t^2/3$. The full calculation integrates both terms in §4.1 at all radii with $\rho<\rho_*$. The entries are $\log_{10}D$ at the indicated single-channel level. They are conversion factors for a specified $\lambda$, subject to the escape and background checks below. In particular we omit every opaque core from this table, including for solar production entering CAST.
 
-```bash
-export OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 NUMEXPR_NUM_THREADS=1
-python3 submission/PC-002826/chameleon_bounds.py && \
-python3 submission/PC-002826/symmetron_bounds.py && \
-python3 submission/PC-002826/make_plots.py
+<!-- linear-table -->
+| $\mu$ | $\beta_m$ | Shell | Full Sun | HB | CAST |
+|---|---:|---:|---:|---:|---:|
+| 0.1 meV | $9.143\times10^{21}$ | 44.092 | 40.388 | 39.594 | 40.271 |
+| 0.1 meV | $9.143\times10^{26}$ | 44.095 | 41.215 | — | 40.597 |
+| 0.1 meV | $4.611\times10^{28}$ | 44.331 | 42.628 | — | 41.207 |
+| 1 meV | $10^{15}$ | 43.092 | 39.388 | 38.593 | 39.271 |
+| 1 meV | $9.143\times10^{23}$ | 43.092 | 39.388 | 38.594 | 39.271 |
+| 1 meV | $9.143\times10^{28}$ | 43.095 | 40.215 | — | 39.597 |
+| 1 meV | $4.611\times10^{30}$ | 43.331 | 41.628 | — | 40.207 |
+| 1 eV | $9.143\times10^{29}$ | 40.086 | 36.388 | 35.594 | — |
+<!-- /linear-table -->
+
+A missing HB entry here has $\phi_0^{\rm HB}=0$. At $\mu=1$ meV, $\beta_m=10^{15}$, adding the full solar channels lowers the $D$ level by a factor $5055$ ($3.704$ dex). At $\rho_*=1.5\rho_t$ ($\beta_m=4.6114\times10^{30}$) the change is $1.703$ dex, with $L_P/L_B\simeq1124$ on the default grid. This is a change in $D$, so the gain in $M_\gamma$ at fixed $\lambda$ is its square root. In the weak-screening limit $M_\gamma=\sqrt{2\mu M_\gamma^{\rm cham}/\sqrt\lambda}$ at the corresponding linear level. For instance at $1$ meV, $\beta_m=10^{15}$ the solar level corresponds to $0.06964\,\lambda^{-1/4}$ GeV.
+
+Linear-only levels can be inside the pair cooling or opaque region. For instance at $1$ meV and $4.6114\times10^{30}$, the formal solar level at $\lambda=1$ is $0.00529$ GeV, already below the photon scattering edge in §6. Also the prescribed VEV requires that the added magnetic mass term $B^2/M_\gamma^2$ be small relative to $|\mu^2-\beta_m\rho/M_{\rm Pl}^2|$ where production matters. A level failing these conditions does not give a stand-alone exclusion. Section 6 explains the separate pair calculation.
+
+## 5. Two photons to two scalars
+
+### 5.1 Precedent and scale conversion
+
+[Olive and Pospelov (OP), arXiv:0709.3825](https://arxiv.org/pdf/0709.3825) already used $\gamma\gamma\to\phi\phi$ for SN cooling, with the same density, temperature and loss criterion as here, Eqs. (3.9)–(3.12). We refine this estimate for the photon operator in §2.2. We do not equate the full potentials of the two models.
+
+OP's field has kinetic coefficient $M_*^2/2$ and gauge function $B_F=1+\xi_F(\phi_{\rm OP}-\phi_F)^2/2+\cdots$, Eqs. (2.2)–(2.3). For the canonically normalized fluctuation $\varphi=M_*\delta\phi_{\rm OP}$ the term is $-\xi_F\varphi^2 F^2/(8M_*^2)$. Thus, for positive $\xi_F$,
+$$
+C\equiv M_*/\sqrt{\xi_F},\qquad M_\gamma=\sqrt{2}\,C,\qquad
+\frac{Q}{T^9}=\frac{A_C}{C^4}=\frac{A_\gamma}{M_\gamma^4},
+\quad A_\gamma=4A_C .
+$$
+
+Their quoted $C\gtrsim3$ TeV corresponds to **$M_\gamma\gtrsim4.24$ TeV**. Compare the coefficients before including plasma effects.
+
+| Massless gas | $A_C$ | $A_\gamma$ |
+|---|---:|---:|
+| OP Eq. (3.10) | $\pi\zeta(3)/63=0.0599424$ | 0.239770 |
+| This integral, Maxwell–Boltzmann | $3/(2\pi^5)=0.00490165$ | 0.0196066 |
+| This integral, Bose–Einstein | $3\zeta(4)\zeta(5)/(2\pi^5)=0.00550107$ | 0.0220043 |
+
+**We use the last row for a massless thermal photon gas.** It counts independent momenta, the relative flux, and the initial and final identical pairs. The ratio of the OP coefficient to ours is $10.8965$. This comparison uses zero plasma mass throughout.
+
+### 5.2 Normalization by two methods
+
+Write $s$ for positive center-of-mass energy squared. Up to an overall phase, the vertex is
+$$
+\frac{2}{M_\gamma^2}\big[(k_1\cdot k_2)g^{\mu\nu}-k_2^\mu k_1^\nu\big].
+$$
+For massless photons, only the two parallel linear polarization combinations in the center-of-mass frame contribute. Each has squared amplitude $s^2/M_\gamma^4$. Thus the polarization **sum** is $2s^2/M_\gamma^4$ and the initial-state **average** is $s^2/(2M_\gamma^4)$. With a $1/2!$ for the real scalar pair the massless cross section is
+$$
+\sigma=\frac{\overline{|\mathcal M|^2}}{32\pi s}
+=\frac{s}{64\pi M_\gamma^4}=\frac{s}{256\pi C^4}.
+$$
+For $\omega=\sqrt{s}/2$ per incoming photon this is $\omega^2/(64\pi C^4)$, half the expression in OP (3.9) under this reading of $\omega$.
+
+**Kinetic average.** Let $n_\gamma=2\zeta(3)T^3/\pi^2$ include both polarizations. Draw photon energies independently with density proportional to $E^2 f(E)$, and $z=\cos\theta$ uniformly on $[-1,1]$. Here $s=2E_1E_2(1-z)$ and the Møller flux velocity is $1-z$. Counting unordered incident pairs gives
+$$
+Q=\frac{n_\gamma^2}{2}\left\langle
+(E_1+E_2)(1-z)\,\sigma(s)\right\rangle
+=\frac{n_\gamma^2}{96\pi C^4}\langle E\rangle\langle E^2\rangle,
+$$
+since $\langle(1-z)^2\rangle=4/3$. Inserting
+$\langle E^j\rangle=(j+2)!\zeta(j+3)T^j/[2\zeta(3)]$
+gives $A_C=0.00550107$. By contrast, evaluating $n_\gamma^2\langle2E\,E^2/(32\pi C^4)\rangle$ with a **single** photon energy gives $n_\gamma^2\langle E^3\rangle/(16\pi C^4)$, exactly OP (3.10). This algebra accounts for the discrepancy without assuming details of their calculation. A collision in the thermal frame generally has unequal energies and a nonzero center-of-mass velocity.
+
+**Invariant phase space.** For $d\Pi_i=d^3k_i/[(2\pi)^3\,2E_i]$, the independently implemented integral is
+$$
+Q=\frac{1}{2!2!}\int d\Pi_1d\Pi_2\, f_1 f_2(E_1+E_2)
+\frac{\sqrt{1-4m_s^2/s}}{8\pi}
+\Theta(s-4m_s^2)\sum_{\rm pol}|\mathcal M|^2 .
+$$
+The square root over $8\pi$ is the integrated two-body phase space before the final symmetry factor. Integrating out the overall direction and azimuth gives $d\Pi_1d\Pi_2=k_1 k_2\,dE_1dE_2dz/(32\pi^4)$, with $k_i$ now momentum magnitudes. With $M_\gamma^4$ factored out the massless integral becomes
+$$
+Q M_\gamma^4=\frac{8}{1024\pi^5}\frac83\,
+2\left(\int_0^\infty E^3 f\,dE\right)
+\left(\int_0^\infty E^4 f\,dE\right).
+$$
+For Boltzmann weights the moments are $3!T^4$ and $4!T^5$, giving $6T^9/\pi^5$. For Bose weights the extra factors are $\zeta(4)$ and $\zeta(5)$. [Gan et al., Eq. (3) and Appendix F, especially (F1) and (F3)](https://arxiv.org/pdf/2504.11522#page=63) also obtain the Boltzmann value $3/(2\pi^5)$ in the $C$ convention and discuss the earlier discrepancy. See also [Cox, Dolan and Hiskens, Appendix A and §IV](https://arxiv.org/pdf/2412.17308) for pair cooling and the separate problem of transport.
+
+### 5.3 Plasma treatment and numerical comparison
+
+We retain the original approximate transverse prescription, $E_i^2=k_i^2+\omega_p^2$, unit pole residues and $s=2(\omega_p^2+E_1E_2-k_1k_2z)$. Writing $a=E_1E_2$ and $b=k_1k_2$, the CM transverse polarization sum times $M_\gamma^4$ is $8(a-bz)^2$. As a sensitivity test, transverse basis vectors perpendicular and parallel to the collision plane **in the fluid frame** give $4[(a-bz)^2+(az-b)^2]$. They coincide for $\omega_p=0$. Both omit longitudinal modes, widths and detailed plasma dispersion.
+
+At $T=30$ MeV, $\rho=3\times10^{14}\ {\rm g\,cm^{-3}}$ and $\epsilon_{\max}=10^{19}\ {\rm erg\,g^{-1}\,s^{-1}}$, $Q_{\max}=\rho_{\rm natural}\epsilon_{\max}\hbar/c^2=9.46970\times10^{-15}\ {\rm MeV}^5$. The *production* edge $M_{\rm hi}=(Q M_\gamma^4/Q_{\max})^{1/4}$ for light scalars is
+
+| Inputs held at the same specific loss cut | $M_{\rm hi}$ (TeV) |
+|---|---:|
+| OP (3.10) coefficient inserted into our unit conversion | 4.725 |
+| Two independent, massless Boltzmann photons | 2.527 |
+| Massless Bose photons | 2.601 |
+| Bose photons, $\omega_p=9$ MeV, CM transverse, $A_\gamma=0.0215227$ | 2.586 |
+| Same mass, fluid-frame transverse, $A_\gamma=0.0213830$ | 2.582 |
+
+The first row recomputes the earlier coefficient with identical units and cuts. OP's **rounded published figure** converts to 4.24 TeV, as distinct from this recomputation. The plasma shift in our reference prescription is $-0.55\%$ in $M_{\rm hi}$. At fixed $\omega_p/T$ and negligible scalar mass the edge scales as $T^{9/4}\rho^{-1/4}\epsilon_{\max}^{-1/4}$. Core modeling therefore matters much more than numerical integration error.
+
+## 6. Escape and revised pair windows
+
+### 6.1 Which part of a cooling curve is used?
+
+The bare $\phi^2 F^2$ vertex contains neither $\beta_m$ nor $\lambda$. The **cooling test** depends on the medium and the other interactions. The local mass in §2 changes phase space. In addition the matter term includes
+$$
+-\frac{\beta_m m_N}{2M_{\rm Pl}^2}s_\phi^2\bar N N .
+$$
+For a slowly recoiling target the two identical scalar legs cancel the $1/2$ and $\bar u u\simeq2m_N$. The angle-independent amplitude has magnitude $2\beta_m m_N^2/M_{\rm Pl}^2$, giving
+$$
+\sigma_N\simeq\frac{\beta_m^2m_N^2}{4\pi M_{\rm Pl}^4},\qquad
+\tau_N=\int\frac{\rho}{m_N}\sigma_N\,dr
+=\frac{\beta_m^2m_N}{4\pi M_{\rm Pl}^4}\int\rho\,dr
+\equiv \left(\frac{\beta_m}{\beta_N}\right)^2.
+$$
+We use $m_N=0.938272$ GeV and count free nucleons incoherently. Equivalently multiply the column in $\rm g\,cm^{-2}$ divided by $m_N$ in grams by the cross section in $\rm cm^2$. The radial solar column uses all 1968 AGSS09 nodes, extending the innermost value to zero radius. The HB and SN columns are uniform $\rho R$. We apply this central-column veto also to the single-scalar core estimates and to the solar flux underlying CAST. Suppressing an estimate by this veto leaves emission from shorter paths or thin shells unresolved.
+
+For $\phi\gamma\to\phi\gamma$, crossing the same photon vertex and averaging the one incoming photon gives $\overline{|\mathcal M|^2}=t^2/M_\gamma^4$ in the massless limit. Integrating $dt/(16\pi s^2)$ over $-s<t<0$ gives $\sigma_{\phi\gamma}=s/(48\pi M_\gamma^4)$. Keep the characteristic-energy estimate $s_{\rm typ}=2(2.7T_c)(2.7T(r))$ and $n_\gamma=2\zeta(3)T^3/\pi^2$. Thus
+$$
+\tau_\gamma=(G/M_\gamma)^4,\qquad
+G^4=\int n_\gamma\,s_{\rm typ}\,dr/(48\pi).
+$$
+This scattering prescription uses light targets and representative energies even when the emission integral includes a plasma mass. It is a transport estimate of lower accuracy than the production quadrature.
+
+| Source | Core $T$ | Core $\rho$ ($\rm g\,cm^{-3}$) | Path | Column ($\rm g\,cm^{-2}$) | $\beta_N$ | $G$ (GeV) |
+|---|---:|---:|---|---:|---:|---:|
+| Sun | 1.335 keV | 150.5 | center to $0.985 R_\odot$ | $1.5004\times10^{12}$ | $1.1990\times10^{33}$ | 0.01426 |
+| HB | 8.6 keV | $10^4$ | $3\times10^9$ cm | $3\times10^{13}$ | $2.6814\times10^{32}$ | 0.11392 |
+| SN1987A | 30 MeV | $3\times10^{14}$ | 10 km | $3\times10^{20}$ | $8.4792\times10^{28}$ | 412.68 |
+
+The solar upper edge follows from $\int 4\pi r^2 Q(r)\,dr=0.03L_\odot$. The one-zone HB cut is $10\ {\rm erg\,g^{-1}\,s^{-1}}$ at $\omega_p=2.04$ keV. The SN cut is given in §5.3. We use the following open interval **only if** $\tau_N<1$ and the lower endpoint is smaller than the upper one.
+$$
+\boxed{\quad G(1-\tau_N)^{-1/4}<M_\gamma<M_{\rm hi}\quad}
+\qquad\Longleftrightarrow\qquad
+\tau_N+\tau_\gamma<1\quad\text{and excess energy loss.}
+$$
+In the light limit the SN interval closes at $\beta_m=\beta_N\sqrt{1-(G/M_{\rm hi})^4}\simeq8.4764\times10^{28}$, slightly before $\tau_N=1$. No exclusion is assigned below the escape edge or for an empty interval. We restrict the relativistic estimates to $\max(m_s(\rho_c),\sqrt2\mu)\le0.01\,T_c$. This cut defines the reporting range. Local phase space in the emission integral uses $m_s(\rho)$ throughout.
+
+### 6.2 Per-benchmark correction
+
+All $\tau$ columns below are **nucleon depths** at the unrounded $\beta_m$. The three choices at each mass set $\rho_*$ to $10^4\rho_{\odot,c}$, $0.1\rho_{\odot,c}$ and $1.5\rho_t$, respectively. A check mark means the two-opacity test gives the open interval stated below the table. A dash means **no free-streaming exclusion**.
+
+<!-- escape-table -->
+| $\mu$ | $\beta_m$ | $\tau_N^\odot$ | $\tau_N^{\rm HB}$ | $\tau_N^{\rm SN}$ | Sun | HB | SN interval (GeV) |
+|---|---:|---:|---:|---:|:---:|:---:|---:|
+| 0.1 meV | $9.143\times10^{21}$ | $5.82\times10^{-23}$ | $1.16\times10^{-21}$ | $1.16\times10^{-14}$ | ✓ | ✓ | (412.7, 2586) |
+| 0.1 meV | $9.143\times10^{26}$ | $5.82\times10^{-13}$ | $1.16\times10^{-11}$ | $1.16\times10^{-4}$ | ✓ | ✓ | (412.7, 2586) |
+| 0.1 meV | $4.611\times10^{28}$ | $1.48\times10^{-9}$ | $2.96\times10^{-8}$ | 0.2958 | ✓ | ✓ | (450.5, 2586) |
+| 1 meV | $9.143\times10^{23}$ | $5.82\times10^{-19}$ | $1.16\times10^{-17}$ | $1.16\times10^{-10}$ | ✓ | ✓ | (412.7, 2586) |
+| 1 meV | $9.143\times10^{28}$ | $5.82\times10^{-9}$ | $1.16\times10^{-7}$ | 1.163 | ✓ | ✓ | — |
+| 1 meV | $4.611\times10^{30}$ | $1.48\times10^{-5}$ | $2.96\times10^{-4}$ | $2.96\times10^{3}$ | ✓ | ✓ | — |
+| 1 eV | $9.143\times10^{29}$ | $5.82\times10^{-7}$ | $1.16\times10^{-5}$ | 116.3 | ✓ | ✓ | — |
+| 1 eV | $9.143\times10^{34}$ | $5.82\times10^{3}$ | $1.16\times10^{5}$ | $1.16\times10^{12}$ | — | — | — |
+| 1 eV | $4.611\times10^{36}$ | $1.48\times10^{7}$ | $2.96\times10^{8}$ | $2.96\times10^{15}$ | — | — | — |
+| 1 keV | $9.143\times10^{35}$ | $5.82\times10^{5}$ | $1.16\times10^{7}$ | $1.16\times10^{14}$ | — | — | — |
+| 1 keV | $9.143\times10^{40}$ | $5.82\times10^{15}$ | $1.16\times10^{17}$ | $1.16\times10^{24}$ | — | — | — |
+| 1 keV | $4.611\times10^{42}$ | $1.48\times10^{19}$ | $2.96\times10^{20}$ | $2.96\times10^{27}$ | — | — | — |
+| 1 MeV | $9.143\times10^{41}$ | $5.82\times10^{17}$ | $1.16\times10^{19}$ | $1.16\times10^{26}$ | — | — | — |
+| 1 MeV | $9.143\times10^{46}$ | $5.82\times10^{27}$ | $1.16\times10^{29}$ | $1.16\times10^{36}$ | — | — | — |
+| 1 MeV | $4.611\times10^{48}$ | $1.48\times10^{31}$ | $2.96\times10^{32}$ | $2.96\times10^{39}$ | — | — | — |
+| 1 GeV | $9.143\times10^{47}$ | $5.82\times10^{29}$ | $1.16\times10^{31}$ | $1.16\times10^{38}$ | — | — | — |
+| 1 GeV | $9.143\times10^{52}$ | $5.82\times10^{39}$ | $1.16\times10^{41}$ | $1.16\times10^{48}$ | — | — | — |
+| 1 GeV | $4.611\times10^{54}$ | $1.48\times10^{43}$ | $2.96\times10^{44}$ | $2.96\times10^{51}$ | — | — | — |
+<!-- /escape-table -->
+
+In the checked rows the solar window is $(0.0143,30.92)$ GeV and the HB window is $(0.114,364.69)$ GeV at displayed precision. The four previously quoted SN intervals at $4.611\times10^{30}$ (1 meV), $9.143\times10^{29}$ and $4.611\times10^{36}$ (1 eV), and $9.143\times10^{35}$ (1 keV) are withdrawn. The [symmetron scan](figures/symmetron_bounds_vs_betam.png) and `results/symmetron_results.json` use the same rule. Every record contains `pair_prod` with `sun`, `hb` and `sn` entries. Each has `tau_N`, a mass check, `status` and `window_GeV`. A null interval carries no cooling claim.
+
+### 6.3 Limits of the escape test
+
+These are **conditional, single-channel windows**. The light contact production calculation applies with a negligible scalar bath and negligible exchange diagrams. In the broken phase a cubic scalar interaction can also enter through the linear photon vertex. Its tree-level correction to the contact amplitude scales as $m_s^2/s$ far above threshold. Electron interactions are taken weak enough not to affect propagation. Additional inverse conversions, decays, scalar self-interactions, changes in the background and matter-induced production are outside this two-opacity model. The estimates require those effects to be negligible for the interpretation given. In particular, a value of $\lambda$ appearing in a conversion of $D$ does not guarantee a dilute gas.
+
+Two scale checks show why a sharp trapping boundary is only indicative.
+
+* For a massless thermal gas, $\langle E_\gamma\rangle=3\zeta(4)T/\zeta(3)$ and the pair-produced mean scalar energy is $4\zeta(5)T/\zeta(4)$ from the collision-weighted energy distribution. Including $\langle(1-z)^2\rangle=4/3$ in $\langle\sigma v\rangle$ and using these means increases the photon opacity by a factor $1.893$ relative to the characteristic-energy estimate. For the one-zone SN this moves $G$ from $413$ to $484$ GeV. We retain the original reference convention to isolate the nucleon correction.
+* In a fully coherent nucleus of mass $A m_N$ the same Born approximation scales $\sigma$ by $A^2$ and divides the target density by $A$. In a pure helium gas this would quadruple $\tau_N$, halving the HB $\beta_N$. It does not change any HB decision in the table. Nuclear correlations, degeneracy, recoil and the actual distribution of path lengths can modify these estimates. At extremely large $\beta_m$ the point-particle approximation can itself break down. Large extrapolated depths flag discarded benchmarks, without a quantitative transport prediction there.
+
+Scattering through order-one depth does not in general imply thermalization. We leave diffusion, a possible scalar photosphere, and multizone SN evolution open.
+
+### 6.4 Explicit portions of the exclusion regions
+
+To exhibit where the photon tests can be applied together, take $M_e$ large enough to neglect disformal interactions in the stars and overburden. The following lower ends of the **tested ranges** are chosen to check the transparent approximation. They have no statistical meaning. Within each range, a linear test disfavors scales **below** its own edge. The SN entry is a separate open interval.
+
+| Parameters | Tested $M_\gamma$ (GeV) | Sun edge (GeV) | CAST edge (GeV) | HB edge (GeV) | SN pair (GeV) |
+|---|---:|---:|---:|---:|---:|
+| $n=4,\ \Lambda=2.4$ meV, $\beta_m=100$ | $\ge10^9$ | $2.425\times10^9$ | $3.177\times10^9$ | $1.515\times10^{10}$ | — |
+| $\mu=1$ meV, $\beta_m=9.143\times10^{23},\ \lambda=10^{-16}$ | $\ge100$ | 696 | 797 | 1738 | $(413,2586)$ |
+
+For example, in the symmetron row the SN test stops at its scattering edge, while the solar and HB tests and CAST still operate around $400$ GeV. These are separate sensitivities. The inferred regions have no disformal detection factor and do not supply an electron coupling measurement.
+
+The following checks use the lower end of each range, where optical depths are largest. The reverse Primakoff depth is proportional to $g^2$ in the light limit. For the symmetron an envelope is obtained with $g\le 2\mu/(\sqrt\lambda M_\gamma^2)$. With the same paths and energies as in §4.2 the solar and HB depths are $3.65\times10^{-13}$ and $1.82\times10^{-11}$ for the chameleon, and at most $1.46\times10^{-10}$ and $7.30\times10^{-9}$ for the symmetron in this estimate. The maxima on the 120 sampled CAST energies through the Sun are $1.68\times10^{-12}$ and $6.72\times10^{-10}$. The symmetron's additional photon plus nucleon depths in the Sun and HB are below $2\times10^{-12}$.
+
+On the solar profile, taking the maximum quadrupolar angular amplitude $1.5 B(r)$, the chameleon source ratio $\beta_\gamma B^2/(2\beta_m\rho)$ is at most $0.0372$ and the symmetron magnetic mass correction relative to $|\mu^2-\beta_m\rho/M_{\rm Pl}^2|$ is at most $2.20\times10^{-5}$ for the default field. For this symmetron $\phi_0/M_\gamma\le10^{-6}$, and $\rho_*=1.505\times10^6\ {\rm g\,cm^{-3}}$ restores the symmetry in the SN core. As a scale check on the choice of $\lambda$, a fictitious thermal massless scalar bath gives a very small quartic collision count there. With $\sigma_{ss}=36\lambda^2/(32\pi s)$, $E=2.7T$ and no final Bose enhancement, $R\int d^3p\,f(p)\sigma_{ss}(1-z)/(2\pi)^3=9\lambda^2\zeta(2)T^2 R/(32\pi^3 E)=8.4\times10^{-17}$. Self-collisions would not themselves measure energy transfer to the star. These checks are recorded by `benchmark_checks.py` in `results/transparent_benchmarks.json`.
+
+## 7. Numerical checks and limitations
+
+### 7.1 Linear calculations
+
+The table compares the chameleon $n=2,\ \Lambda=2.4$ meV, $\beta_m=100$ with the symmetron $\mu=1$ meV at $\beta_m=10^{15}$ and at the fixed $4.6114\times10^{30}$ point near the tachocline transition. $N_z$ is the Gauss–Legendre angular order. The first four rows interpolate AGSS09 onto logarithmic radii. The other rows use the supplied radii. All energy grids start at 10 eV.
+
+<!-- linear-convergence -->
+| $N_r$ | $N_\omega$ | $N_z$ | $\omega_{\max}$ (keV) | $M_\gamma^\odot/(10^9\,{\rm GeV})$ | $\log_{10}D$ | Near transition $\log_{10}D$ |
+|---:|---:|---:|---:|---:|---:|---:|
+| 100 | 150 | 64 | 30 | 2.426607 | 39.388127 | 41.620518 |
+| 200 | 200 | 64 | 30 | 2.425134 | 39.388391 | 41.624740 |
+| 400 | 300 | 64 | 30 | 2.425160 | 39.388386 | 41.628096 |
+| 800 | 500 | 64 | 30 | 2.424893 | 39.388434 | 41.627665 |
+| 1968 | 800 | 64 | 30 | 2.424880 | 39.388436 | 41.627845 |
+| 1968 | 800 | 128 | 30 | 2.424877 | 39.388437 | 41.627845 |
+| 1968 | 800 | 128 | 50 | 2.424880 | 39.388436 | 41.627844 |
+<!-- /linear-convergence -->
+
+Changing the default $(400,300,64,30)$ row to the last moves the solar chameleon scale by $0.012\%$ and the full-Sun symmetron levels by about $0.00005$ and $0.00025$ dex. This test concerns the indicated benchmarks. The 100-point grid misses most of the narrow magnetic component near the tachocline. The $L_P/L_B$ ratio there changes from 1124 on the 400-point grid to 1119 on the raw grid. No such precision is assumed on resonances. In the weak-screening comparison to the $n=2$ benchmark, the 1 meV symmetron has a flux-weighted bore coherence factor $0.9999586$. Including the fourth root of this factor in the CAST comparison gives agreement in the effective linear couplings to better than $10^{-7}$ relative.
+
+For $n=2$ switching from zero magnetic field to the default to the high field $(3000,50,4)$ T changes $M_\gamma^\odot$ from $2.418$ to $2.425$ to $2.443$ in units of $10^9$ GeV. For a fixed spectrum the edge scales as $L_{\max}^{-1/2}$. A massless transverse Primakoff check at $g=10^{-10}\ {\rm GeV}^{-1}$ gives $L/L_\odot=1.7543\times10^{-3}$ and $\Phi=3.578\times10^{11}\ {\rm cm^{-2}s^{-1}}$ at 1 AU. Using half the prefactor and $\kappa^2=8\pi\alpha\,\mathtt{nbar}/T$ instead reduces this luminosity by a factor of 3.3345. The bundled $\kappa$ agrees with $\sqrt{4\pi\alpha\,\mathtt{nbar}/T}$ within $0.014\%$. These are source normalization checks only.
+
+### 7.2 Pair calculation
+
+In `pair_production.py` the two independent photon momenta $p_i/T$ are integrated using $N_p$ Gauss–Legendre nodes each. The angular variable is mapped to the allowed range, with a quadratic change of variable at the upper endpoint to smooth the final-state threshold. The massless errors below are relative to the analytic coefficients in §5. The last two columns include the plasma mass with negligible scalar mass.
+
+<!-- pair-convergence -->
+| $N_p$ | $N_z$ | $p_{\max}/T$ | MB error | Bose error | $A_\gamma$ at $\omega_p/T=0.3$ | $M_{\rm hi}^{\rm SN}$ (GeV) |
+|---:|---:|---:|---:|---:|---:|---:|
+| 32 | 8 | 40 | $<10^{-11}$ | $<10^{-11}$ | 0.0215226507 | 2586.203844 |
+| 64 | 12 | 50 | $<10^{-11}$ | $<10^{-11}$ | 0.0215226974 | 2586.205247 |
+| 96 | 20 | 60 | $<10^{-11}$ | $<10^{-11}$ | 0.0215226975 | 2586.205250 |
+| 128 | 24 | 70 | $<10^{-11}$ | $<10^{-11}$ | 0.0215226975 | 2586.205250 |
+<!-- /pair-convergence -->
+
+For the Sun and HB the following direct calculations at $\mu=1$ meV and $\beta_m=10^{15}$ keep $p_{\max}/T=50$. The solar integral initially uses uniformly spaced radii, then all 1968 supplied radii plus the center. HB has no radial grid.
+
+<!-- radial-table -->
+| $N_r$ | $N_p$ | $N_z$ | Direct Sun (GeV) | HB (GeV) |
+|---:|---:|---:|---:|---:|
+| 41 | 64 | 12 | 30.914712 | 364.689148 |
+| 81 | 64 | 12 | 30.916102 | 364.689148 |
+| 161 | 64 | 12 | 30.918181 | 364.689148 |
+| 321 | 64 | 12 | 30.918294 | 364.689148 |
+| 641 | 64 | 12 | 30.920535 | 364.689148 |
+| 1969 | 64 | 12 | 30.920876 | 364.689148 |
+| 161 | 96 | 20 | 30.918181 | 364.689147 |
+<!-- /radial-table -->
+
+To avoid repeating the massless calculation on every shell for every parameter, the scan uses
+$$
+L_4(m)\simeq L_{4,\rm raw}(0)+[L_{4,161}(m)-L_{4,161}(0)],\qquad L_4=L\,M_\gamma^4.
+$$
+The direct all-shell results with finite mass at both the reference point and the $1$ eV, $\beta_m=9.143\times10^{29}$ point are checked by `verify.py`. This refinement replaces the original sparse solar estimate of $31.0$ GeV. The current value is $30.92$ GeV at the precision quoted for the windows.
+
+An independent calculation in `verify.py` uses the analytically integrated angle for $m_s=0$, giving $16(a^2+b^2/3)$ in the CM prescription or $32(a^2+b^2)/3$ in the fluid prescription. The remaining moments factorize. It uses adaptive integration in the one-zone models and a Simpson integral on the raw Sun, with a separate conversion to cgs. The respective solar edges are $30.92088$ GeV (main) and $30.92075$ GeV (independent). The code also checks the kinematic endpoints, nucleon and photon columns, empty-window logic, omission of unsupported linear levels and the tabulated cases. The differences between quadratures are distinct from the choices of stellar profiles, transverse modes, magnetic fields and scattering model.
+
+### 7.3 What remains open
+
+This extends the solar-tachocline symmetron calculation and compares specified $n\ne1$ chameleons across stellar and laboratory probes. The [published solar-chameleon XENONnT study](https://arxiv.org/pdf/2511.01655) is a prior combined-coupling benchmark. We do not derive a corrected detection limit. A differential bound-electron calculation, detailed stellar transport, longitudinal modes, a CAST likelihood refit, a nonlinear proton-interior calculation and a global matter-coupling fit remain outside this result.
+
+## 8. Reproduction
+
+From the directory containing this file, use Python 3.10 or later and the packages in `requirements.txt`. The supplied data suffice for an offline run. To regenerate numerical results, verify the saved tables and redraw all four figures, run
+
+```sh
+sh reproduce.sh
 ```
 
-Total runtime: ~2 min on 1 CPU core (<200 MB RAM).
-Files in `submission/PC-002826/`:
-- `chameleon_bounds.py`, `symmetron_bounds.py`, `make_plots.py`
-- `data/` (`agss09.npz`, XENONnT 2022 data, `AI_n.csv`, `LFS_n.csv`, `TP_n.csv`, `SOURCES.md`)
-- `results/` (`chameleon_results.json`, `symmetron_results.json`)
-- `figures/` (`chameleon_Mgamma_vs_betam.{png,pdf}`, `chameleon_degeneracy_Mgamma_Me.{png,pdf}`, `symmetron_bounds_vs_betam.{png,pdf}`, `symmetron_degeneracy_Mgamma_Me.{png,pdf}`)
-- `solution.md`
-
-## 9. References (All Opened)
-1. C. Burrage and J. Sakstein, *Tests of chameleon gravity*, Living Rev. Relativ. **21**, 1 (2018), arXiv:1709.09071 (abstract).
-2. V. Anastassopoulos et al. (CAST), *Improved Search for Solar Chameleons with a GridPix Detector at CAST*, arXiv:1808.00066 (abstract).
-3. S. Vagnozzi, L. Visinelli, P. Brax, A.-C. Davis, and J. Sakstein, *Direct detection of dark energy: the XENON1T excess and future prospects*, Phys. Rev. D **104**, 063023 (2021), arXiv:2103.15834 (source).
-4. B. Elder and J. Sakstein, *Constraining the chameleon-photon coupling with atomic spectroscopy*, Phys. Rev. D **109**, 124007 (2024), arXiv:2305.15638 (source).
-5. T. O'Shea, A.-C. Davis, M. Giannotti, S. Vagnozzi, L. Visinelli, and J. K. Vogel, *Solar chameleons: novel channels*, Phys. Rev. D **110**, 063027 (2024), arXiv:2406.01691 (source).
-6. G.-W. Yuan, A.-C. Davis, M. Giannotti, S. Vagnozzi, L. Visinelli, and J. K. Vogel, *Direct detection of solar chameleons with electron recoil data from XENONnT*, Phys. Rev. D **113**, 123024 (2026), arXiv:2511.01655v2 (source + GitHub `yuanguanwen/Chameleon_Detection`).
-7. H. Banks, A.-C. Davis, and L. Visinelli, *Probing Solar Symmetrons with Direct Detection*, Phys. Rev. D **114**, 055029 (2026), arXiv:2604.09283 (source).
-8. G.-W. Yuan, *Probing Solar Chameleons with XENONnT Ionization-Only Data*, arXiv:2609.33198 (2026) (source).
-9. A. Dvorak, K. Obigane, H. Lemmel, T. Jenke, and S. Sponar, *Experimental test of symmetron-field based dark energy model using neutron interferometry*, arXiv:2606.03440 (2026) (abstract).
+To check the saved results without rerunning the full scans, run `python3 verify.py`. In particular, `results/chameleon_results.json` contains the source, mass, recoil and convergence checks. `results/symmetron_results.json` contains the linear levels, the OP comparison, the two-opacity results and the quadrature tests. `python3 tables.py --write` refreshes the marked Markdown tables after an intentional change to the calculation. The input datasets and their provenance are listed in [data/SOURCES.md](data/SOURCES.md). The figures are provided in both PNG and vector PDF.

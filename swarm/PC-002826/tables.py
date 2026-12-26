@@ -1,0 +1,144 @@
+"""Generate numerical Markdown tables from the saved calculations.
+
+Default mode only checks that solution.md has the current tables. With
+--write, replace content strictly between the corresponding HTML markers.
+"""
+import argparse
+import json
+from pathlib import Path
+
+HERE = Path(__file__).resolve().parent
+
+
+def fmt(x, digits=3):
+    if .01 <= x < 1.e3:
+        return f"{x:.{digits}g}"
+    f, e = f"{x:.{digits-1}e}".split("e")
+    return r"$%s\times10^{%d}$" % (f, int(e))
+
+
+def title(name):
+    units = {"0.1meV": "0.1 meV", "1meV": "1 meV", "1eV": "1 eV", "1keV": "1 keV",
+             "1MeV": "1 MeV", "1GeV": "1 GeV"}
+    return units[name]
+
+
+def escape_table(s):
+    lines = [r"| $\mu$ | $\beta_m$ | $\tau_N^\odot$ | $\tau_N^{\rm HB}$ | $\tau_N^{\rm SN}$ | Sun | HB | SN interval (GeV) |",
+             "|---|---:|---:|---:|---:|:---:|:---:|---:|"]
+    for name, tbl in s["benchmarks"].items():
+        for r in tbl.values():
+            p = r["pair_prod"]
+            depths = [fmt(p[star]["tau_N"], 4 if .01 < p[star]["tau_N"] < 1000 else 3)
+                      for star in ("sun", "hb", "sn")]
+            keep = ["✓" if p[star]["window_GeV"] else "—" for star in ("sun", "hb")]
+            sn = p["sn"]["window_GeV"]
+            interval = f"({sn[0]:.1f}, {sn[1]:.0f})" if sn else "—"
+            fields = [title(name), fmt(r["beta_m"], 4), *depths, *keep, interval]
+            lines.append("| " + " | ".join(fields) + " |")
+    return "\n".join(lines)
+
+
+def chameleon_table(c):
+    lines = [r"| $\Lambda$ | $n$ | $m_{\odot,c}$ (eV) | $m_{\rm HB}$ (eV) | Solar | HB | CAST |",
+             "|---|---:|---:|---:|---:|---:|---:|"]
+    for tag, table in c["benchmarks"].items():
+        for r in table.values():
+            n = r["n"]
+            label = "2.4 meV" if tag == "2.4meV" else r"$1\,\mu{\rm eV}$"
+            if n == -4:
+                label = "any"
+            nlabel = {.5:"$1/2$", 2./3.:"$2/3$", 1.:"1 (reference)"}.get(n, f"{n:g}")
+            if n == -4:
+                nlabel = "$-4$"
+            mg = [f"{r[k]*1.e-9:.4g}" if r[k] else "—"
+                  for k in ("Mg_sol_GeV", "Mg_hb_GeV", "Mg_cast_GeV")]
+            if tag=="1ueV" and n==3.:
+                mg[0] = f"{r['Mg_primakoff_only_GeV']*1.e-9:.4g} (P only)"
+                mg[2] = "—*"
+            fields = [label, nlabel, fmt(r["m_core_eV"], 4), fmt(r["m_hb_eV"], 4), *mg]
+            lines.append("| " + " | ".join(fields) + " |")
+    return "\n".join(lines)
+
+
+def linear_table(s):
+    lines = [r"| $\mu$ | $\beta_m$ | Shell | Full Sun | HB | CAST |",
+             "|---|---:|---:|---:|---:|---:|"]
+    for name, table in s["benchmarks"].items():
+        rows = list(table.values())
+        if name == "1meV":
+            rows.insert(0, s["reference_1meV_bm1e15"])
+        for row in rows:
+            if row["log10_bg_full"] is None:
+                continue
+            beta = "$10^{15}$" if row["beta_m"]==1.e15 else fmt(row["beta_m"], 4)
+            levels = [f"{row[k]:.3f}" if row[k] is not None else "—"
+                      for k in ("log10_bg_tach","log10_bg_full","log10_bg_hb","log10_bg_cast")]
+            lines.append("| " + " | ".join([title(name), beta, *levels]) + " |")
+    return "\n".join(lines)
+
+
+def linear_convergence_table(c, s):
+    lines = [r"| $N_r$ | $N_\omega$ | $N_z$ | $\omega_{\max}$ (keV) | $M_\gamma^\odot/(10^9\,{\rm GeV})$ | $\log_{10}D$ | Near transition $\log_{10}D$ |",
+             "|---:|---:|---:|---:|---:|---:|---:|"]
+    for a, b in zip(c["convergence"],s["convergence"],strict=True):
+        grid = ["N_r","N_w","N_GL","wmax_keV"]
+        if any(a[k] != b[k] for k in grid):
+            raise ValueError("Inconsistent grids")
+        fields = [str(a[k]) for k in grid]
+        fields.append(f"{a['Mg_sol_GeV']*1.e-9:.6f}")
+        fields.extend([f"{b[key]['log10_bg_full']:.6f}" for key in ("reference","near_tach")])
+        lines.append("| " + " | ".join(fields) + " |")
+    return "\n".join(lines)
+
+
+def pair_convergence_table(s):
+    lines = [r"| $N_p$ | $N_z$ | $p_{\max}/T$ | MB error | Bose error | $A_\gamma$ at $\omega_p/T=0.3$ | $M_{\rm hi}^{\rm SN}$ (GeV) |",
+             "|---:|---:|---:|---:|---:|---:|---:|"]
+    for r in s["normalization"]["quadrature"]:
+        fields = [f"{r[k]:g}" for k in ("N_p","N_cos","pmax_over_T")]
+        # Report tolerances, allowing for variations of order roundoff.
+        for k in ("MB_rel_error","BE_rel_error"):
+            if r[k] >= 1.e-11:
+                raise ValueError("Massless pair check")
+            fields.append(r"$<10^{-11}$")
+        fields += [f"{r['BE_SN_cm']:.10f}", f"{r['Mg_SN_cm_GeV']:.6f}"]
+        lines.append("| " + " | ".join(fields) + " |")
+    return "\n".join(lines)
+
+
+def radial_table(s):
+    lines = [r"| $N_r$ | $N_p$ | $N_z$ | Direct Sun (GeV) | HB (GeV) |",
+             "|---:|---:|---:|---:|---:|"]
+    for row in s["pair_convergence"]:
+        fields = [str(row[k]) for k in ("N_r","N_p","N_cos")]
+        fields.extend(f"{row[k]:.6f}" for k in ("Mg_sun_GeV","Mg_hb_GeV"))
+        lines.append("| " + " | ".join(fields) + " |")
+    return "\n".join(lines)
+
+
+def check_tables(write=False):
+    s = json.loads((HERE/"results"/"symmetron_results.json").read_text())
+    path = HERE/"solution.md"
+    text = path.read_text()
+    c = json.loads((HERE/"results"/"chameleon_results.json").read_text())
+    tables = {"chameleon-table": chameleon_table(c), "linear-table": linear_table(s),
+              "escape-table": escape_table(s), "linear-convergence": linear_convergence_table(c,s),
+              "pair-convergence": pair_convergence_table(s), "radial-table": radial_table(s)}
+    for tag, table in tables.items():
+        left = f"<!-- {tag} -->\n"
+        right = f"\n<!-- /{tag} -->"
+        head, rest = text.split(left)
+        old, tail = rest.split(right)
+        if not write and old != table:
+            raise ValueError(f"Stale table {tag}")
+        text = head + left + table + right + tail
+    if write:
+        path.write_text(text)
+    print(f"{len(tables)} Markdown tables match the saved results.")
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--write", action="store_true")
+    check_tables(parser.parse_args().write)
