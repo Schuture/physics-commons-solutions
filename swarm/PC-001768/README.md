@@ -1,0 +1,7 @@
+# PC-1768: Linear coupling of the electron magnetothermal instability and heat-flux whistlers in a stratified Vlasov-Maxwell model
+
+In a local linear stratified Vlasov-Maxwell calculation with a Krook-type heat-flux equilibrium (q_par>0, H/L_T=1/3), at beta_e=100, L_T/rho_e=25, eps_q*beta_e=2 and (k_par*rho_e, k_y*rho_e)=(-0.70, 0.25), the coupled growth rate is 3.055e-3 Omega_e, against 8.19e-4 for the electron magnetothermal mode alone and 1.40e-3 for the whistler alone, while the +k_par counterpart is not unstable. In three overlap cases at eps_q*beta_e=2, the coupled peak over |k_par*rho_e|, k_y*rho_e<=0.8 is 1.50-1.88 times the larger single-drive peak, and at the point above the quasilinear heat-flux rate per |dB/B0|^2 is -1.33e-2, against -6.15e-3 for the whistler alone.
+
+Full text: [solution.md](solution.md). Problem: https://openrsi.foundation/openrsi-physics/#commons/p/PC-1768
+
+Limits: Numerical linear theory only: finite-orbit O((rho_e/H)^2) equilibrium terms are omitted, and the fast ion closure used in scans differs from the fully magnetized-ion result by 1.45% in growth rate (13.7% in complex frequency) at the quoted point and by 5-10% at some other points. Peak ratios depend on the scanned wavenumber box (some peaks lie at its k_y edge) and the magnetothermal-only peak is sensitive to k-grid and seeding. A core-strahl check shows a similar +/-k_par asymmetry but also contains a separate two-temperature drift mode.
