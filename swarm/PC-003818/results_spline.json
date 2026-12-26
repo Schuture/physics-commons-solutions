@@ -1,0 +1,638 @@
+{
+  "model": "M1_curved",
+  "rmax": 14.0,
+  "n_r": 120,
+  "pert_amp": 0.15,
+  "reference_samples": 400,
+  "reference_bvp_radius": 22.0,
+  "grids": [
+    {
+      "n_x": 70,
+      "reference": {
+        "length": 1.8929265705018037,
+        "dx": 0.02743371841306962,
+        "speed_max": 0.9710995053077521,
+        "d_phi": 1.8879448644131254,
+        "g_max": 4.673242650635083,
+        "alpha_per_f": 0.4039903350956018,
+        "alpha_x_est": 0.00013301194284988428
+      },
+      "original_f": {
+        "f_step": 0.004,
+        "alpha": 0.0016159613403824071,
+        "alpha_over_est": 12.148994336592482,
+        "first_frozen_check": {
+          "dx2_times_unweighted_max_eigenvalue": 11.98136543712968,
+          "weighted_max_eigenvalue": 16278.938346587145,
+          "alpha_over_frozen_limit": 13.153067515276765,
+          "top_mode_multiplier": -25.30613503055353
+        },
+        "profiles": 80,
+        "first_all_at_end_after_updates": 4,
+        "strict_decreases": 3,
+        "max_error_increment": 1.3634729482259624,
+        "max_alpha_over_current_est": 13.57832893224381,
+        "inner_tolerance_met_count": 0,
+        "selected_profiles": [
+          {
+            "updates": 0,
+            "error": 0.2779756394101546,
+            "dx": 0.028161375982320026,
+            "speed_max": 1.0538672897017092,
+            "alpha_over_current_est": 13.57832893224381,
+            "max_phi_xx": 3.615177128805203,
+            "all_at_end": false,
+            "inner_steps": 20,
+            "inner_tolerance_met": false
+          },
+          {
+            "updates": 1,
+            "error": 0.2761482074394291,
+            "dx": 0.028155086743521598,
+            "speed_max": 1.0530962346870778,
+            "alpha_over_current_est": 13.564525226604502,
+            "max_phi_xx": 3.5948439602618216,
+            "all_at_end": false,
+            "inner_steps": 20,
+            "inner_tolerance_met": false
+          },
+          {
+            "updates": 2,
+            "error": 0.2744189199584645,
+            "dx": 0.028148918579687682,
+            "speed_max": 1.0520586820158893,
+            "alpha_over_current_est": 13.543743390460095,
+            "max_phi_xx": 3.5760379725549964,
+            "all_at_end": false,
+            "inner_steps": 20,
+            "inner_tolerance_met": false
+          },
+          {
+            "updates": 3,
+            "error": 0.2714317868712105,
+            "dx": 0.02815508934142361,
+            "speed_max": 1.0531007484996584,
+            "alpha_over_current_est": 13.564639004951639,
+            "max_phi_xx": 23.76675869161483,
+            "all_at_end": false,
+            "inner_steps": 20,
+            "inner_tolerance_met": false
+          },
+          {
+            "updates": 4,
+            "error": 1.634904735097173,
+            "dx": 0.029417937209000135,
+            "speed_max": 1.7763568394002505e-15,
+            "alpha_over_current_est": 3.5352343524257047e-29,
+            "max_phi_xx": 106.27632283898379,
+            "all_at_end": true,
+            "inner_steps": 20,
+            "inner_tolerance_met": false
+          },
+          {
+            "updates": 9,
+            "error": 1.634904735097173,
+            "dx": 0.028574339036295117,
+            "speed_max": 1.7763568394002505e-15,
+            "alpha_over_current_est": 3.7470566175352e-29,
+            "max_phi_xx": 90.78949120146807,
+            "all_at_end": true,
+            "inner_steps": 20,
+            "inner_tolerance_met": false
+          },
+          {
+            "updates": 19,
+            "error": 1.634904735097173,
+            "dx": 0.02855362150534614,
+            "speed_max": 1.7763568394002505e-15,
+            "alpha_over_current_est": 3.7524960623479297e-29,
+            "max_phi_xx": 89.95712611678623,
+            "all_at_end": true,
+            "inner_steps": 20,
+            "inner_tolerance_met": false
+          },
+          {
+            "updates": 39,
+            "error": 1.634904735097173,
+            "dx": 0.029158989457224272,
+            "speed_max": 1.7763568394002505e-15,
+            "alpha_over_current_est": 3.5983027791887455e-29,
+            "max_phi_xx": 79.87049738367439,
+            "all_at_end": true,
+            "inner_steps": 20,
+            "inner_tolerance_met": false
+          },
+          {
+            "updates": 79,
+            "error": 1.634904735097173,
+            "dx": 0.0317010839186635,
+            "speed_max": 1.7763568394002505e-15,
+            "alpha_over_current_est": 3.044348863341114e-29,
+            "max_phi_xx": 81.39274076846107,
+            "all_at_end": true,
+            "inner_steps": 20,
+            "inner_tolerance_met": false
+          }
+        ]
+      },
+      "fraction_0.75": {
+        "f_step": 0.0002469340191363882,
+        "alpha": 9.975895713741321e-05,
+        "alpha_over_est": 0.75,
+        "first_frozen_check": {
+          "dx2_times_unweighted_max_eigenvalue": 11.98136543712968,
+          "weighted_max_eigenvalue": 16278.938346587145,
+          "alpha_over_frozen_limit": 0.8119849563798897,
+          "top_mode_multiplier": -0.6239699127597793
+        },
+        "profiles": 801,
+        "first_all_at_end_after_updates": null,
+        "strict_decreases": 800,
+        "max_error_increment": -6.732609229509467e-05,
+        "max_alpha_over_current_est": 0.8382378340987167,
+        "inner_tolerance_met_count": 0,
+        "selected_profiles": [
+          {
+            "updates": 0,
+            "error": 0.2779756394101546,
+            "dx": 0.028161375982320026,
+            "speed_max": 1.0538672897017092,
+            "alpha_over_current_est": 0.8382378340987167,
+            "max_phi_xx": 3.615177128805203,
+            "all_at_end": false,
+            "inner_steps": 20,
+            "inner_tolerance_met": false
+          },
+          {
+            "updates": 1,
+            "error": 0.2778624415962792,
+            "dx": 0.028160983812075165,
+            "speed_max": 1.0538200555932717,
+            "alpha_over_current_est": 0.8381860411914979,
+            "max_phi_xx": 3.6139975910806594,
+            "all_at_end": false,
+            "inner_steps": 20,
+            "inner_tolerance_met": false
+          },
+          {
+            "updates": 2,
+            "error": 0.2777495237320624,
+            "dx": 0.028160588361331226,
+            "speed_max": 1.0537719548363298,
+            "alpha_over_current_est": 0.838133065110841,
+            "max_phi_xx": 3.612744447051464,
+            "all_at_end": false,
+            "inner_steps": 20,
+            "inner_tolerance_met": false
+          },
+          {
+            "updates": 3,
+            "error": 0.27763672652630184,
+            "dx": 0.02816019295544671,
+            "speed_max": 1.0537239497084188,
+            "alpha_over_current_est": 0.8380802386636803,
+            "max_phi_xx": 3.6114973338804983,
+            "all_at_end": false,
+            "inner_steps": 20,
+            "inner_tolerance_met": false
+          },
+          {
+            "updates": 4,
+            "error": 0.2775239924648754,
+            "dx": 0.02815979767223027,
+            "speed_max": 1.0536759798407425,
+            "alpha_over_current_est": 0.8380274611843108,
+            "max_phi_xx": 3.610256207266268,
+            "all_at_end": false,
+            "inner_steps": 20,
+            "inner_tolerance_met": false
+          },
+          {
+            "updates": 9,
+            "error": 0.276961581602913,
+            "dx": 0.028157824927628514,
+            "speed_max": 1.0534369926129972,
+            "alpha_over_current_est": 0.8377647292389111,
+            "max_phi_xx": 3.6041383809153085,
+            "all_at_end": false,
+            "inner_steps": 20,
+            "inner_tolerance_met": false
+          },
+          {
+            "updates": 19,
+            "error": 0.27584587180867093,
+            "dx": 0.028153907951482496,
+            "speed_max": 1.0529540785768408,
+            "alpha_over_current_est": 0.837229727486039,
+            "max_phi_xx": 3.592320669815195,
+            "all_at_end": false,
+            "inner_steps": 20,
+            "inner_tolerance_met": false
+          },
+          {
+            "updates": 39,
+            "error": 0.2736515793709782,
+            "dx": 0.028146215331953026,
+            "speed_max": 1.0519655724506412,
+            "alpha_over_current_est": 0.8361153429452975,
+            "max_phi_xx": 3.5701974655542665,
+            "all_at_end": false,
+            "inner_steps": 20,
+            "inner_tolerance_met": false
+          },
+          {
+            "updates": 79,
+            "error": 0.2693959317939858,
+            "dx": 0.028131410584517017,
+            "speed_max": 1.049929553172364,
+            "alpha_over_current_est": 0.8337588420443668,
+            "max_phi_xx": 3.53101762333985,
+            "all_at_end": false,
+            "inner_steps": 20,
+            "inner_tolerance_met": false
+          },
+          {
+            "updates": 80,
+            "error": 0.26929165821767176,
+            "dx": 0.028131050010409664,
+            "speed_max": 1.0498778583397121,
+            "alpha_over_current_est": 0.8336981130683998,
+            "max_phi_xx": 3.5301130808865873,
+            "all_at_end": false,
+            "inner_steps": 20,
+            "inner_tolerance_met": false
+          },
+          {
+            "updates": 97,
+            "error": 0.2675339533484446,
+            "dx": 0.02812498803730334,
+            "speed_max": 1.0489940053449867,
+            "alpha_over_current_est": 0.8326538045198243,
+            "max_phi_xx": 3.5152298549969405,
+            "all_at_end": false,
+            "inner_steps": 20,
+            "inner_tolerance_met": false
+          },
+          {
+            "updates": 200,
+            "error": 0.25742888612392684,
+            "dx": 0.02809073331254057,
+            "speed_max": 1.0434914446013237,
+            "alpha_over_current_est": 0.8259519501641822,
+            "max_phi_xx": 3.4412241432231756,
+            "all_at_end": false,
+            "inner_steps": 20,
+            "inner_tolerance_met": false
+          },
+          {
+            "updates": 400,
+            "error": 0.23989109876006617,
+            "dx": 0.02803384421173185,
+            "speed_max": 1.0341720456418362,
+            "alpha_over_current_est": 0.8145606539337352,
+            "max_phi_xx": 3.34849939250666,
+            "all_at_end": false,
+            "inner_steps": 20,
+            "inner_tolerance_met": false
+          },
+          {
+            "updates": 600,
+            "error": 0.22432435054029254,
+            "dx": 0.02798646836464757,
+            "speed_max": 1.024498756954721,
+            "alpha_over_current_est": 0.8021024198219072,
+            "max_phi_xx": 3.2946107303858136,
+            "all_at_end": false,
+            "inner_steps": 20,
+            "inner_tolerance_met": false
+          },
+          {
+            "updates": 800,
+            "error": 0.21023259795678798,
+            "dx": 0.027946249333872394,
+            "speed_max": 1.0154391487924346,
+            "alpha_over_current_est": 0.7902488961555215,
+            "max_phi_xx": 3.264389045246083,
+            "all_at_end": false,
+            "inner_steps": 20,
+            "inner_tolerance_met": false
+          }
+        ]
+      }
+    },
+    {
+      "n_x": 25,
+      "reference": {
+        "length": 1.8929265705018037,
+        "dx": 0.07887194043757516,
+        "speed_max": 0.9710995053077521,
+        "d_phi": 1.8879448644131254,
+        "g_max": 4.673242650635083,
+        "alpha_per_f": 0.4039903350956018,
+        "alpha_x_est": 0.0010994268401185749
+      },
+      "original_f": {
+        "f_step": 0.004,
+        "alpha": 0.0016159613403824071,
+        "alpha_over_est": 1.4698216210622284,
+        "first_frozen_check": {
+          "dx2_times_unweighted_max_eigenvalue": 11.847313756706278,
+          "weighted_max_eigenvalue": 1857.5192443781489,
+          "alpha_over_frozen_limit": 1.5008396439657148,
+          "top_mode_multiplier": -2.0016792879314296
+        },
+        "profiles": 80,
+        "first_all_at_end_after_updates": 17,
+        "strict_decreases": 20,
+        "max_error_increment": 1.3837275804339753,
+        "max_alpha_over_current_est": 1.6427290181249554,
+        "inner_tolerance_met_count": 0,
+        "selected_profiles": [
+          {
+            "updates": 0,
+            "error": 0.27749184385416786,
+            "dx": 0.08095741889287279,
+            "speed_max": 1.0537765001325758,
+            "alpha_over_current_est": 1.6427290181249554,
+            "max_phi_xx": 1.5921127111973998,
+            "all_at_end": false,
+            "inner_steps": 20,
+            "inner_tolerance_met": false
+          },
+          {
+            "updates": 1,
+            "error": 0.27566278685681,
+            "dx": 0.08093899616160431,
+            "speed_max": 1.0529859570543105,
+            "alpha_over_current_est": 1.6410119670589634,
+            "max_phi_xx": 1.5843045136027132,
+            "all_at_end": false,
+            "inner_steps": 20,
+            "inner_tolerance_met": false
+          },
+          {
+            "updates": 2,
+            "error": 0.2738653129318907,
+            "dx": 0.08092096636223632,
+            "speed_max": 1.0521805816472587,
+            "alpha_over_current_est": 1.6392328966037886,
+            "max_phi_xx": 1.5772109438243138,
+            "all_at_end": false,
+            "inner_steps": 20,
+            "inner_tolerance_met": false
+          },
+          {
+            "updates": 3,
+            "error": 0.2720978629303579,
+            "dx": 0.08090333386570638,
+            "speed_max": 1.0513659443416334,
+            "alpha_over_current_est": 1.6374090669460681,
+            "max_phi_xx": 1.570778006225181,
+            "all_at_end": false,
+            "inner_steps": 20,
+            "inner_tolerance_met": false
+          },
+          {
+            "updates": 4,
+            "error": 0.2703591855483741,
+            "dx": 0.08088607736947229,
+            "speed_max": 1.0505375682462827,
+            "alpha_over_current_est": 1.6355274732045415,
+            "max_phi_xx": 1.5649218755399719,
+            "all_at_end": false,
+            "inner_steps": 20,
+            "inner_tolerance_met": false
+          },
+          {
+            "updates": 9,
+            "error": 0.26205590189477834,
+            "dx": 0.08080485588281512,
+            "speed_max": 1.0462974664569349,
+            "alpha_over_current_est": 1.6256147994821968,
+            "max_phi_xx": 1.5423505144741028,
+            "all_at_end": false,
+            "inner_steps": 20,
+            "inner_tolerance_met": false
+          },
+          {
+            "updates": 19,
+            "error": 1.634904735097173,
+            "dx": 0.080905757630394,
+            "speed_max": 1.7763568394002505e-15,
+            "alpha_over_current_est": 4.673947003296912e-30,
+            "max_phi_xx": 11.921776850919109,
+            "all_at_end": true,
+            "inner_steps": 20,
+            "inner_tolerance_met": false
+          },
+          {
+            "updates": 39,
+            "error": 1.634904735097173,
+            "dx": 0.08072272462052087,
+            "speed_max": 1.7763568394002505e-15,
+            "alpha_over_current_est": 4.6951667148312044e-30,
+            "max_phi_xx": 10.061354027082535,
+            "all_at_end": true,
+            "inner_steps": 20,
+            "inner_tolerance_met": false
+          },
+          {
+            "updates": 79,
+            "error": 1.634904735097173,
+            "dx": 0.08045753020802297,
+            "speed_max": 1.7763568394002505e-15,
+            "alpha_over_current_est": 4.7261690088927475e-30,
+            "max_phi_xx": 7.086139659525631,
+            "all_at_end": true,
+            "inner_steps": 20,
+            "inner_tolerance_met": false
+          }
+        ]
+      },
+      "fraction_0.75": {
+        "f_step": 0.0020410640019242086,
+        "alpha": 0.0008245701300889311,
+        "alpha_over_est": 0.75,
+        "first_frozen_check": {
+          "dx2_times_unweighted_max_eigenvalue": 11.847313756706278,
+          "weighted_max_eigenvalue": 1857.5192443781489,
+          "alpha_over_frozen_limit": 0.7658274424897916,
+          "top_mode_multiplier": -0.5316548849795832
+        },
+        "profiles": 801,
+        "first_all_at_end_after_updates": null,
+        "strict_decreases": 800,
+        "max_error_increment": -8.990233362451971e-05,
+        "max_alpha_over_current_est": 0.838228765952787,
+        "inner_tolerance_met_count": 0,
+        "selected_profiles": [
+          {
+            "updates": 0,
+            "error": 0.27749184385416786,
+            "dx": 0.08095741889287279,
+            "speed_max": 1.0537765001325758,
+            "alpha_over_current_est": 0.838228765952787,
+            "max_phi_xx": 1.5921127111973998,
+            "all_at_end": false,
+            "inner_steps": 20,
+            "inner_tolerance_met": false
+          },
+          {
+            "updates": 1,
+            "error": 0.2765566554122196,
+            "dx": 0.0809479534324842,
+            "speed_max": 1.0533746609016599,
+            "alpha_over_current_est": 0.8377854947262227,
+            "max_phi_xx": 1.5881611239716105,
+            "all_at_end": false,
+            "inner_steps": 20,
+            "inner_tolerance_met": false
+          },
+          {
+            "updates": 2,
+            "error": 0.27562978132254334,
+            "dx": 0.08093857672237327,
+            "speed_max": 1.0529696085777251,
+            "alpha_over_current_est": 0.8373352905896264,
+            "max_phi_xx": 1.58434896064499,
+            "all_at_end": false,
+            "inner_steps": 20,
+            "inner_tolerance_met": false
+          },
+          {
+            "updates": 3,
+            "error": 0.2747110578000067,
+            "dx": 0.08092930762704748,
+            "speed_max": 1.0525611560188546,
+            "alpha_over_current_est": 0.8368774705204277,
+            "max_phi_xx": 1.5807233069751827,
+            "all_at_end": false,
+            "inner_steps": 20,
+            "inner_tolerance_met": false
+          },
+          {
+            "updates": 4,
+            "error": 0.2738002760628405,
+            "dx": 0.08092014345560232,
+            "speed_max": 1.052149462558901,
+            "alpha_over_current_est": 0.8364123489889262,
+            "max_phi_xx": 1.577271064922087,
+            "all_at_end": false,
+            "inner_steps": 20,
+            "inner_tolerance_met": false
+          },
+          {
+            "updates": 9,
+            "error": 0.26935925433874996,
+            "dx": 0.08087580779350075,
+            "speed_max": 1.0500479904677227,
+            "alpha_over_current_est": 0.8339881545556943,
+            "max_phi_xx": 1.5622512148871575,
+            "all_at_end": false,
+            "inner_steps": 20,
+            "inner_tolerance_met": false
+          },
+          {
+            "updates": 19,
+            "error": 0.2609787840159041,
+            "dx": 0.0807936797208228,
+            "speed_max": 1.0456827627540979,
+            "alpha_over_current_est": 0.8287508184260824,
+            "max_phi_xx": 1.5406636254561439,
+            "all_at_end": false,
+            "inner_steps": 20,
+            "inner_tolerance_met": false
+          },
+          {
+            "updates": 39,
+            "error": 0.24580115381050796,
+            "dx": 0.0806500968024647,
+            "speed_max": 1.0377799450542557,
+            "alpha_over_current_est": 0.8191805089216051,
+            "max_phi_xx": 1.5187734961476564,
+            "all_at_end": false,
+            "inner_steps": 20,
+            "inner_tolerance_met": false
+          },
+          {
+            "updates": 79,
+            "error": 0.2197191500269121,
+            "dx": 0.08042130403853323,
+            "speed_max": 1.0218672766649326,
+            "alpha_over_current_est": 0.7987771095432745,
+            "max_phi_xx": 1.5208145611264652,
+            "all_at_end": false,
+            "inner_steps": 20,
+            "inner_tolerance_met": false
+          },
+          {
+            "updates": 80,
+            "error": 0.2191227312834786,
+            "dx": 0.08041635730851543,
+            "speed_max": 1.0214845411495426,
+            "alpha_over_current_est": 0.7982770666189658,
+            "max_phi_xx": 1.521368231375736,
+            "all_at_end": false,
+            "inner_steps": 20,
+            "inner_tolerance_met": false
+          },
+          {
+            "updates": 97,
+            "error": 0.20932256289385054,
+            "dx": 0.08033693901244639,
+            "speed_max": 1.0152132103602294,
+            "alpha_over_current_est": 0.7900649747049587,
+            "max_phi_xx": 1.5334189039928294,
+            "all_at_end": false,
+            "inner_steps": 20,
+            "inner_tolerance_met": false
+          },
+          {
+            "updates": 200,
+            "error": 0.16044389708324047,
+            "dx": 0.07998991250715747,
+            "speed_max": 0.9880190597887029,
+            "alpha_over_current_est": 0.754812442541688,
+            "max_phi_xx": 1.6606925052769508,
+            "all_at_end": false,
+            "inner_steps": 20,
+            "inner_tolerance_met": false
+          },
+          {
+            "updates": 400,
+            "error": 0.09803658279007917,
+            "dx": 0.07963789850199225,
+            "speed_max": 0.9684946530887553,
+            "alpha_over_current_est": 0.7317011222298669,
+            "max_phi_xx": 1.8393161513350147,
+            "all_at_end": false,
+            "inner_steps": 20,
+            "inner_tolerance_met": false
+          },
+          {
+            "updates": 600,
+            "error": 0.060574135165460945,
+            "dx": 0.07946189529731147,
+            "speed_max": 0.964140882486682,
+            "alpha_over_current_est": 0.7283531573984042,
+            "max_phi_xx": 1.8051694469824606,
+            "all_at_end": false,
+            "inner_steps": 20,
+            "inner_tolerance_met": false
+          },
+          {
+            "updates": 800,
+            "error": 0.03751530784096456,
+            "dx": 0.07936529660289214,
+            "speed_max": 0.9636810397188942,
+            "alpha_over_current_est": 0.7294309563466501,
+            "max_phi_xx": 1.6779564381033272,
+            "all_at_end": false,
+            "inner_steps": 20,
+            "inner_tolerance_met": false
+          }
+        ]
+      }
+    }
+  ]
+}

@@ -1,9 +1,9 @@
-"""Part A: Rigorous local convergence analysis, failure modes, and Sobolev-preconditioned
-remedy for alternating path-deformation iteration on multi-field O(3) bounces.
+"""Part A: Local block analysis, examples of failure and Sobolev preconditioning
+for alternating path deformation of multi-field O(3) bounces.
 
-Tests the exact linearized theorems against actual nonlinear alternating iterations:
+Compare the linearized maps with nonlinear iterations.
   - Fixed-profile normal update with m=1, m=3, m=10 inner steps and m=inf (T_inf)
-  - Actual arc-length spline-reparameterized CosmoTransitions-style iteration (2305.02357 Eq. 3.68)
+  - Arc-length spline experiment inspired by arXiv:2305.02357, Eq. (3.68)
   - Sobolev-preconditioned iteration u_perp <- u_perp - alpha * (-Delta_r + mu^2 I)^{-1} S_perp u_perp
 """
 
@@ -15,7 +15,6 @@ os.environ.setdefault("MKL_NUM_THREADS", "1")
 import numpy as np
 from scipy.linalg import eigh, eigvals, solve
 from scipy.interpolate import CubicSpline
-from scipy.optimize import root
 
 from potentials import get_primary_models, Z2ThreeFieldTrap
 from coupled_det import solve_bounce_bvp
@@ -23,7 +22,7 @@ from coupled_det import solve_bounce_bvp
 
 def make_fvm_radial(nr, rmax):
     """Symmetric cell-centered finite-volume discretization of -Delta_r = -u'' - (2/r) u'
-    on [0, rmax] with exact Neumann BC at r=0 (zero flux at r_{-1/2}=0) and Dirichlet at rmax.
+    with zero flux at r=0 and a zero outer ghost value.
     Self-adjoint in inner product <u, v>_w = sum r_j^2 h u_j v_j.
     """
     h = rmax / nr
@@ -40,7 +39,7 @@ def make_fvm_radial(nr, rmax):
 
 
 def solve_fvm_bounce_exact(pot, bounce_sol, r, w, L_sym, tol=1e-13, maxit=25):
-    """Refine solve_bvp solution to machine precision on the exact discrete FVM grid."""
+    """Refine the collocation profile on the discrete FVM grid with Newton steps."""
     nr = len(r)
     nf = pot.nf
     sw = np.sqrt(w)
@@ -59,7 +58,7 @@ def solve_fvm_bounce_exact(pot, bounce_sol, r, w, L_sym, tol=1e-13, maxit=25):
         step = solve(H, -res, assume_a="sym")
         u += step
     phi = u.reshape(nr, nf) / sw[:, None]
-    dphi = bounce_sol.sol(r)[nf:].T  # smooth derivative for frame check; or compute exact centered diff!
+    dphi = bounce_sol.sol(r)[nf:].T  # Smooth derivative for the frame.
     return phi, dphi
 
 
@@ -70,7 +69,7 @@ def build_hessian_and_blocks(pot, bounce_sol, r, w, L_sym, refine_fvm=True):
     sw = np.sqrt(w)
     if refine_fvm:
         phi, _ = solve_fvm_bounce_exact(pot, bounce_sol, r, w, L_sym)
-        # Use exact smooth BVP derivative direction at cell centers (differs by O(h^2), smooth & exact)
+        # Sample the smooth BVP tangent at the finite-volume centers.
         dphi = bounce_sol.sol(r)[nf:].T
     else:
         yv = bounce_sol.sol(r)
@@ -167,14 +166,12 @@ def spectral_summary(blocks, L_sym, nf, alpha_list=None):
 
 def run_nonlinear_path_deform(pot, blocks, r, w, L_sym, alpha, mode="explicit", m_inner=1,
                               prec_M=None, eps_init=1e-2, max_iter=120, tol=1e-11):
-    """Run actual nonlinear alternating path-deformation iteration in weighted normal graph
-    coordinates phi(r) = phi_b(r) + (dx(r)*e_t(r) + u_perp(r)*e_n(r))/sw(r):
-      Step 1: solve EXACT nonlinear 1D tangential bounce equation e_t . R[phi] = 0 for dx(r)!
-              (i.e. exact 1D bounce along the fixed deformed curve gamma(r) = phi_b(r) + u_perp(r))
-      Step 2: take m_inner normal deformation steps u_perp <- u_perp - alpha * P^{-1} (e_n . R[phi])
-              holding dx(r) fixed! (Matches CosmoTransitions inner loop with P = I, or
-              Sobolev-preconditioned remedy with P = M.)
-    Note: for nonlinear test we solve the FULL nonlinear residual R[phi] = L_sym(sw*phi) + sw*grad(phi).
+    """Nonlinear block iteration in a fixed frame at the discrete bounce.
+
+    Solve Q_t^T R = 0 by Newton for the tangential coefficients dx, then hold
+    dx fixed for m_inner normal steps. This has the normal-graph linearization
+    under study. Away from the base point the frame stays fixed, unlike that
+    of a reparameterized path. The spline test below uses a moving frame.
     """
     nr = len(r)
     nf = pot.nf
@@ -184,7 +181,7 @@ def run_nonlinear_path_deform(pot, blocks, r, w, L_sym, alpha, mode="explicit", 
     Q_perp = blocks["Q_perp"]
     n_p = Q_perp.shape[1]
 
-    # Small smooth initial normal perturbation (mix of low & high mode to excite dominant eig!)
+    # Seeded normal perturbation with both low and high frequencies
     rng = np.random.default_rng(123)
     u_perp = rng.standard_normal(n_p)
     u_perp = eps_init * u_perp / np.linalg.norm(u_perp)
@@ -241,22 +238,19 @@ def run_nonlinear_path_deform(pot, blocks, r, w, L_sym, alpha, mode="explicit", 
             return {"converged": False, "iters": it + 1, "errs": errs, "emp_rate": float(errs[-1] / max(errs[-2], 1e-30))}
         if e < tol:
             # Estimate asymptotic rate from last several ratios before noise floor
-            valid = [errs[k] / errs[k - 1] for k in range(max(2, len(errs) - 8), len(errs)) if errs[k - 1] > 10 * tol]
-            return {"converged": True, "iters": it + 1, "errs": errs, "emp_rate": float(np.median(valid)) if valid else 0.0}
+            valid = [errs[k] / errs[k - 1] for k in range(2, len(errs)) if errs[k - 1] > 10 * tol]
+            return {"converged": True, "iters": it + 1, "errs": errs, "emp_rate": float(np.median(valid[-8:])) if valid else None}
     valid = [errs[k] / errs[k - 1] for k in range(max(2, len(errs) - 10), len(errs)) if errs[k - 1] > 1e-14]
     return {"converged": False, "iters": max_iter, "errs": errs, "emp_rate": float(np.median(valid)) if valid else np.nan}
 
 
-def run_arclength_cosmo_test(pot, bounce_sol, rmax=16.0, n_r=140, n_x=80, f_step=0.05,
-                             n_iter=60, pert_amp=0.15):
-    """Test genuine arc-length spline-reparameterized CosmoTransitions-style update
-    (2305.02357 Eq. 3.68 / 1109.4189 Sec. 2.2) on 2-field M1_curved!
-    Updates path points phi(x) in arc length x using:
-       Delta phi_n(x) = -f_step * (|phi_t - phi_f| / max|grad V|) * F_n(x),
-       F_n = e_n . (grad V(phi) - x_dot^2 * phi_xx),
-    alternating with 1D bounce solve x(r) along the fixed spline path.
+def arclength_reference(pot, bounce_sol, rmax, n_x):
+    """Reference grid and fixed Eq. (3.68)-style scale, before perturbing M1.
+
+    For frozen speed, the uniform natural cubic second derivative at the
+    interior knots has spectral radius < 12 / dx**2. The resulting estimate
+    concerns the principal curvature term only, not the full spline loop.
     """
-    nf = 2
     r_eval = np.linspace(0.0, rmax, 400)
     phi_b_eval = bounce_sol.sol(r_eval)[:2].T
     dphi_b_eval = bounce_sol.sol(r_eval)[2:].T
@@ -266,14 +260,42 @@ def run_arclength_cosmo_test(pot, bounce_sol, rmax=16.0, n_r=140, n_x=80, f_step
     L = dx_cum[-1]
     x_grid = np.linspace(0.0, L, n_x)
     phi_b_x = CubicSpline(dx_cum, phi_b_eval)(x_grid)
+    # Scale factor from Eq. 3.68:
+    d_phi = float(np.linalg.norm(phi_b_x[0] - phi_b_x[-1]))
+    g_max = float(np.max(np.linalg.norm(pot.grad(phi_b_x), axis=1)))
+    dx = float(L / (n_x - 1))
+    vmax = float(np.max(sp))
+    scale = {
+        "length": float(L), "dx": dx, "speed_max": vmax,
+        "d_phi": d_phi, "g_max": g_max, "alpha_per_f": d_phi / g_max,
+        "alpha_x_est": dx**2 / (6.0 * vmax**2),
+    }
+    return scale, (r_eval, dx_cum, x_grid, phi_b_x, sp, dphi_b_eval)
+
+
+def run_arclength_cosmo_test(pot, bounce_sol, rmax=16.0, n_r=140, n_x=80, f_step=0.05,
+                             n_iter=60, pert_amp=0.15, trace=None):
+    """Test a spline update inspired by arXiv:2305.02357, Eq. (3.68).
+
+    Use a damped, clipped tangential iteration and an explicit update
+      Delta phi(x) = -alpha * n * n.(grad V - x_dot^2 * phi_xx).
+    The optional trace records each profile before the next normal update,
+    so trace[k] measures the effect of k updates. It does not change them.
+    The legacy 'converged' flag tests a 95 percent empirical error reduction.
+    """
+    scale, arrays = arclength_reference(pot, bounce_sol, rmax, n_x)
+    r_eval, dx_cum, x_grid, phi_b_x, sp, dphi_b_eval = arrays
+    L = dx_cum[-1]
     # Perturb interior smoothly (keep endpoints near phi_b(0), phi_f=0)
     perp_b = np.stack([-CubicSpline(dx_cum, dphi_b_eval / np.maximum(sp[:, None], 1e-12))(x_grid)[:, 1],
                         CubicSpline(dx_cum, dphi_b_eval / np.maximum(sp[:, None], 1e-12))(x_grid)[:, 0]], axis=1)
     phi_path = phi_b_x + pert_amp * np.sin(np.pi * x_grid / L)[:, None] * perp_b
-    # Scale factor from Eq. 3.68:
-    d_phi = float(np.linalg.norm(phi_b_x[0] - phi_b_x[-1]))
-    g_max = float(np.max(np.linalg.norm(pot.grad(phi_b_x), axis=1)))
-    alpha_eq368 = f_step * d_phi / g_max
+    alpha_eq368 = float(f_step * scale["d_phi"] / scale["g_max"])
+    run_info = {
+        "n_r": n_r, "n_x": n_x, "f_step": float(f_step),
+        "alpha_eq368": alpha_eq368, "alpha_x_est": scale["alpha_x_est"],
+        "alpha_over_est": alpha_eq368 / scale["alpha_x_est"],
+    }
 
     # FVM 1D radial grid for Step 1 solve
     r, h, w, L_sym = make_fvm_radial(n_r, rmax)
@@ -282,7 +304,7 @@ def run_arclength_cosmo_test(pot, bounce_sol, rmax=16.0, n_r=140, n_x=80, f_step
 
     errs = []
     for it in range(n_iter):
-        # Reparameterize phi_path by exact arc length x in [0, L]
+        # Redistribute using cumulative chord length, then fit a natural spline
         seg = np.linalg.norm(np.diff(phi_path, axis=0), axis=1)
         s_arc = np.concatenate([[0.0], np.cumsum(seg)])
         L_cur = s_arc[-1]
@@ -291,15 +313,9 @@ def run_arclength_cosmo_test(pot, bounce_sol, rmax=16.0, n_r=140, n_x=80, f_step
         phi_path = cs_phi(x_grid)
         cs_phi = CubicSpline(x_grid, phi_path, bc_type="natural")
 
-        # Step 1: 1D bounce solve along fixed curve cs_phi(x) via Newton
+        # Step 1: damped quasi-Newton solve on the spline with endpoint clipping
         x_r = np.clip(x_r, 0.0, L_cur)
-        for _ in range(20):
-            p = cs_phi(x_r)
-            dp = cs_phi(x_r, 1)
-            ddp = cs_phi(x_r, 2)
-            # 1D EL: (-Delta_r x_r) + dp . grad V(p) - x_dot^2 * (dp . ddp) = 0?
-            # Exact Euler-Lagrange of S[x] = int r^2 [0.5 |dp|^2 x'^2 + V(p(x))] dx!
-            # Unit-speed |dp|=1 => dp.ddp = 0, so exact EL is dp . (L_sym(sw*p) + sw*grad V(p)) = 0!
+        for inner in range(20):
             p_full = np.clip(x_r, 0.0, L_cur)
             p_v = cs_phi(p_full)
             et_v = cs_phi(p_full, 1)
@@ -309,8 +325,8 @@ def run_arclength_cosmo_test(pot, bounce_sol, rmax=16.0, n_r=140, n_x=80, f_step
             res1 = np.sum(et_v * R_full, axis=1)
             if np.linalg.norm(res1 / sw) < 1e-11:
                 break
-            # Build exact Jacobian d(res1)/dx_r via finite diff on tridiagonal+diag!
-            # Perturb p_v -> p_v + eps * et_v
+            # Frozen unit tangent approximation to the projected Jacobian.
+            # Ignore d(et_v)/dx times the residual and approximate |dp/dx| by 1.
             H_full = np.kron(L_sym, np.eye(2))
             Hs = pot.hess(p_v)
             for j in range(n_r):
@@ -322,16 +338,16 @@ def run_arclength_cosmo_test(pot, bounce_sol, rmax=16.0, n_r=140, n_x=80, f_step
             step = solve(J1, -res1, assume_a="sym") / sw
             x_r = np.clip(x_r + 0.8 * step, 0.0, L_cur)
 
-        # Measure error vs exact bounce curve phi_b(r)
+        # Compare the current profile to the reference BVP solution.
         p_now = cs_phi(x_r)
         p_true = bounce_sol.sol(r)[:2].T
         err = float(np.sqrt(np.sum(w * np.sum((p_now - p_true)**2, axis=1))))
         errs.append(err)
         if not np.isfinite(err) or err > 10.0:
-            return {"f_step": f_step, "alpha_eq368": alpha_eq368, "converged": False, "iters": it + 1, "errs": errs}
+            return {**run_info, "converged": False, "iters": it + 1, "errs": errs}
 
         # Step 2: compute normal force F_n = grad_perp V - x_dot^2 * phi_xx on x_grid (with x_dot(x) interpolated from x_r!)
-        # Actually use monotone interior region where x_r is strictly increasing:
+        # Evaluate the speed on the radial grid before interpolation.
         dx_dr = np.gradient(x_r, r)
         # x_dot^2 as function of x:
         # Interpolate (x_r, dx_dr^2) -> clamp edges safely
@@ -344,13 +360,28 @@ def run_arclength_cosmo_test(pot, bounce_sol, rmax=16.0, n_r=140, n_x=80, f_step
         g_x = pot.grad(phi_path)
         F_vec = g_x - xdot2_x[:, None] * phi_xx
         Fn = np.sum(en_x * F_vec, axis=1)
-        # Keep false-vacuum endpoint x=L fixed (phi_f=0); free escape point at x=0!
+        if trace is not None:
+            dx = float(L_cur / (n_x - 1))
+            vmax = float(np.max(np.abs(dx_dr)))
+            # Use the full radial speed maximum, conservative relative to
+            # the speed interpolated at the knots. No division by v at rest.
+            trace.append({
+                "updates": it, "error": err, "dx": dx, "speed_max": vmax,
+                "alpha_over_current_est": 6.0 * alpha_eq368 * (vmax / dx)**2,
+                "max_phi_xx": float(np.max(np.linalg.norm(phi_xx, axis=1))),
+                "all_at_end": bool(np.all(x_r == L_cur)),
+                "inner_steps": inner + 1,
+                "inner_tolerance_met": bool(np.linalg.norm(res1 / sw) < 1e-11),
+            })
+            if it == 0:
+                trace[-1]["speed_sq_knots"] = xdot2_x.tolist()
+        # Hold the finite-radius endpoint fixed. The escape point is free.
         Fn[-1] = 0.0
         phi_path = phi_path - alpha_eq368 * Fn[:, None] * en_x
         if err < 1e-4:
             break
     return {
-        "f_step": f_step, "alpha_eq368": alpha_eq368,
+        **run_info,
         "converged": errs[-1] < errs[0] * 0.05,
         "iters": len(errs), "err_init": errs[0], "err_final": errs[-1],
         "errs_sample": errs[:10] + errs[-5:],
@@ -398,7 +429,7 @@ def run_all_part_a():
     run_inf = run_nonlinear_path_deform(pot1, blk1, r, w, L_sym, alpha=0.0, mode="exact_inner", max_iter=40, eps_init=1e-4, tol=1e-12)
     m_sweep.append({"m_inner": "inf", "rho_predicted": spec1["rho_T_inf"], "rho_empirical": run_inf["emp_rate"], "iters": run_inf["iters"], "converged": run_inf["converged"]})
 
-    # Actual arc-length spline CosmoTransitions Eq. (3.68) test on M1_curved
+    # Original large-step spline tests. See spline_check.py for the controls.
     ct_tests = [
         run_arclength_cosmo_test(pot1, b1["sol"], rmax=14.0, n_r=120, n_x=70, f_step=f, n_iter=80)
         for f in [0.004, 0.008, 0.012, 0.02, 0.05]
@@ -431,6 +462,8 @@ def run_all_part_a():
             "alpha_crit_over_h2": spn["alpha_crit"] / (hn**2),
             "rho_1_opt": spn["rho_1_opt"],
             "explicit_alpha005_conv": run_exp["converged"],
+            "explicit_alpha005_iters": run_exp["iters"],
+            "explicit_alpha005_final_norm": run_exp["errs"][-1],
             "cond_sob": float(ev_sob.max() / ev_sob.min()),
             "iters_sob": run_sob["iters"], "conv_sob": run_sob["converged"],
             "cond_wf": float(ev_wf.max() / ev_wf.min()),
@@ -438,8 +471,8 @@ def run_all_part_a():
         })
     results["M3_stiff_mesh_sweep"] = mesh_sweep
 
-    # 3. Failure mode: critical slowing down -> index-2 saddle unconditional divergence
-    # Using exact 1D-reduced circular-arc 2-field family (R=1.3, my2=6.0, V1=0.5s^2 - 0.8s^3 + 0.125s^4)
+    # 3. Softening of the radial mode and a growing direction past the index change.
+    # Discrete circular-arc two-field family (R=1.3, my2=6.0, V1=0.5s^2 - 0.8s^3 + 0.125s^4)
     r_c, h_c, w_c, L_c = make_fvm_radial(120, 14.0)
     sw_c = np.sqrt(w_c)
     s = 2.0 * 0.5 * (1.0 - np.tanh((r_c - 2.0) / 0.9))
@@ -483,6 +516,7 @@ def run_all_part_a():
         evT = eigvals(np.eye(120) - solve(Hnn, S, assume_a="sym")).real
         bif_sweep.append({
             "mu": mu, "n_neg_H": int(np.sum(evH < 0)),
+            "n_neg_Htt": int(np.sum(evtt < 0)),
             "lam1_H": float(evH[0]), "lam2_H": float(evH[1]),
             "lam1_Htt": float(evtt[0]), "lam1_Hnn": float(evnn[0]),
             "lam1_S": float(evS[0]),
@@ -505,7 +539,7 @@ def run_all_part_a():
         "T1_alpha_crit": 2.0 / S_toy,
     }
 
-    # 5. Failure mode: 3-field Z2 invariant-subspace / binormal trapping (index-2 saddle trap!)
+    # 5. Invariant planar subspace of the three-field Z2 test.
     pot_z2 = Z2ThreeFieldTrap(g_z=2.0)
     rz, hz, wz, Lz = make_fvm_radial(100, 14.0)
     swz = np.sqrt(wz)
@@ -514,7 +548,7 @@ def run_all_part_a():
         0.56 * 0.5 * (1.0 - np.tanh((r - 2.0) / 0.9)),
         np.zeros_like(r)
     ], axis=1), rmax=20.0, tol=1e-11)
-    # Seed b_true from damped FVM Newton on z_init=2.5 (converges reliably to z!=0 index-1 bounce!)
+    # Seed the symmetry-breaking solution by damped FVM Newton with z_init=2.5.
     prof_z = 0.5 * (1.0 - np.tanh((rz - 2.0) / 0.9))
     u_z = (np.stack([1.7 * prof_z, 0.5 * prof_z, 2.5 * prof_z], axis=1) * swz[:, None]).ravel()
     Lf_z = np.kron(Lz, np.eye(3))
@@ -548,13 +582,13 @@ def run_all_part_a():
         out_s[m_in] = cs_seed(r_arr[m_in])
         return out_s
     b_true = solve_bounce_bvp(pot_z2, true_seed_fn, rmax=20.0, tol=1e-11)
-    # Also verify that starting in z=0 plane stays strictly trapped on planar saddle (dS3 > 0)!
+    # Compare the two solutions. Parity preserves the plane under the update.
     blk_trap = build_hessian_and_blocks(pot_z2, b_trap["sol"], rz, wz, Lz)
     blk_true = build_hessian_and_blocks(pot_z2, b_true["sol"], rz, wz, Lz)
     sp_trap = spectral_summary(blk_trap, Lz, 3)
     sp_true = spectral_summary(blk_true, Lz, 3)
-    # Verify exact planar trapping: if u_perp has 0 z-component, normal gradient has 0 z-component!
-    # Also verify unconditional divergence on index-2 planar saddle when tiny z perturbation is added!
+    # A random perturbation may decay at first. The seeded unstable mode
+    # is tested separately in extra_checks.py.
     run_trap_z = run_nonlinear_path_deform(
         pot_z2, blk_trap, rz, wz, Lz, alpha=0.25 * sp_trap["alpha_crit"],
         m_inner=1, eps_init=1e-4, max_iter=150, tol=1e-12

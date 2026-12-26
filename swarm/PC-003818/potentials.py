@@ -32,13 +32,9 @@ class SingleFieldCubicQuartic:
 
 
 class ThinWallQuartic:
-    """Exact parameterization from Ivanov-Matteini-Nemevsek-Ubaldi (arXiv:2202.04498):
-       V(phi) = (lam/4)*(phi^2 - v^2)^2 + eps*(phi - v)/(2v) * (something)?
-       Use the symmetric double well with linear tilt, shifted so FV is near phi=0:
-       V(s) = (1/8)*(s^2 - 1)^2 - (alpha/2)*(s + 1)  (Wait: at alpha=0, minima at s=-1, +1, m^2 = 1!)
-       Let's match Eq. (6.9) of 2202.04498 exactly by shifting FV to 0:
-       For V(u) = 0.5*m^2*u^2 - (a/3)*u^3 + (lam/4)*u^4, rewrite around barrier midpoint:
-       alpha_split = (2/9)*(a^2/lam) - m^2; let's compute Delta directly in script from exact 2202.04498 def!
+    """Tilted double well, arXiv:2202.04498, with a reflected field.
+    V(s) = (s^2 - 1)^2/8 - eps_tilt*(s+1), up to a constant.
+    Use phi = s - s_f, so that the false vacuum is at phi = 0.
     """
 
     def __init__(self, eps_tilt=0.05):
@@ -208,8 +204,8 @@ class Z2ThreeFieldTrap:
     and index-2 saddle entrapment.
 
     In the z = 0 plane, V reduces to a 2-field curved potential admitting an O(3) bounce phi_2d(r).
-    Choosing m3^2 - g_z*(x^2 + y^2) sufficiently negative along the bubble interior makes the
-    z=0 bounce an index-2 saddle while a true lower-action index-1 bounce breaks Z2 (z != 0).
+    Choosing m3^2 - g_z*x^2 sufficiently negative along the bubble interior makes the
+    z=0 bounce an index-2 saddle while a lower-action index-1 bounce breaks Z2 (z != 0).
     """
 
     def __init__(self, m1=1.0, m2=1.4, a1=2.0, c12=0.8, l1=0.5, l2=0.5, l12=0.2,

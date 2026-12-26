@@ -1,8 +1,8 @@
 """Reproducible driver for PC-003818 (Parts A and B).
 
 Usage:
-  OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 python3 submission/PC-003818/run_all.py
-Writes results_partA.json and results_partB.json into submission/PC-003818/.
+  python3 run_all.py [--partA-only | --partB-only]
+Writes results_partA.json and results_partB.json next to this script.
 """
 
 import os
@@ -14,15 +14,15 @@ import json
 import time
 import pathlib
 import numpy as np
-from scipy.integrate import solve_ivp
+from scipy.integrate import trapezoid
 
 from potentials import (
     get_primary_models, ThinWallQuartic,
 )
 from coupled_det import (
-    solve_bounce_bvp, compute_moments, matrix_gy_l, matrix_gy_l1_zeromode_exact,
+    solve_bounce_bvp, matrix_gy_l,
     matrix_gy_l_mpmath, fredholm_det_l, finite_ball_fd_det_l, lowest_eigs_fd,
-    compute_full_det_3d, compute_naive_adiabatic_approx, D_bessel_vec, gl_panel_nodes, ZETA2_5_2,
+    compute_full_det_3d, compute_naive_adiabatic_approx, matrix_gy_band, gl_panel_nodes, ZETA2_5_2,
 )
 from path_deform_analysis import run_all_part_a
 
@@ -36,22 +36,16 @@ def run_cw_feynman_check():
     """Verify d=3 dim-reg WKB-subtracted sum (including the -2*I1 term!) against
     exact 1-loop tadpole + bubble Feynman diagrams for a smooth Gaussian bump.
     """
-    def gy_scalar_dw(l, m, dw_fn, rmax=25.0):
-        def rhs(r, y):
-            T, V = y
-            if r < 1e-10:
-                return [V, dw_fn(r) * T / (2.0 * l + 3.0)]
-            return [V, dw_fn(r) * T - 2.0 * D_bessel_vec(l, np.array([m]), r)[0] * V]
-        return float(solve_ivp(rhs, (0.0, rmax), [1.0, 0.0], method="DOP853", rtol=1e-12, atol=1e-14).y[0, -1])
-
     out = []
     for m, amp, R, lmax in [(1.0, 1e-3, 2.0, 80), (2.5, 1e-3, 2.0, 100)]:
         dw_fn = lambda r, a=amp, R_=R: a * np.exp(-(r / R_)**2)
         I1 = 0.5 * amp * R**2
         I2 = 2.0 * m**2 * amp * (0.5 * R**4) + amp**2 * (0.5 * (0.5 * R**2)**2)
         s = 0.0
+        waves = matrix_gy_band(0, lmax, np.array([m]), lambda r: np.array([[dw_fn(r)]]),
+                               25., 1e-12, 1e-14)
         for l in range(lmax + 1):
-            Rl = gy_scalar_dw(l, m, dw_fn, rmax=25.0)
+            Rl = float(waves[l, 0, 0])
             nu = l + 0.5
             if l <= 1:
                 s += (2 * l + 1) * np.log(Rl)
@@ -63,7 +57,7 @@ def run_cw_feynman_check():
         ks = np.linspace(1e-6, 12.0 / R, 6000)
         dw_k = amp * (np.sqrt(np.pi) * R)**3 * np.exp(-0.25 * ks**2 * R**2)
         Bk = np.arctan(ks / (2.0 * m)) / (4.0 * np.pi * ks)
-        bubble = -0.25 * float(np.trapezoid(ks**2 * dw_k**2 * Bk / (2.0 * np.pi**2), ks))
+        bubble = -0.25 * float(trapezoid(ks**2 * dw_k**2 * Bk / (2.0 * np.pi**2), ks))
         out.append({
             "m": m, "amp": amp, "R": R, "lmax": lmax,
             "GY_half_ln_det": half_ln,
@@ -80,14 +74,13 @@ def run_cw_feynman_check():
 def run_thin_wall_2202_check():
     """Compare numerical d=3 determinant against Ivanov-Matteini-Nemevsek-Ubaldi
     (arXiv:2202.04498) Eq. (2.2):
-      Delta^2 * (1/2) ln|det'/det_FV| -> (20 + 9*ln 3) / 54 = 0.55347238...
+      Delta^2 * (1/2) ln|det'/det_FV| -> (20 + 9*ln 3) / 54 = 0.55347242...
     as Delta -> 0+ for V(phi) = (1/8)(phi^2 - 1)^2 + Delta*(phi - 1).
     """
     target = (20.0 + 9.0 * np.log(3.0)) / 54.0
     rows = []
     for Delta in [0.10, 0.08, 0.06]:
-        # Using ThinWallQuartic with eps_tilt = -Delta so FV is near s=-1 and TV near s=+1
-        # Wait: V = (1/8)(s^2-1)^2 - Delta*(s+1) has identical spectrum to (1/8)(phi^2-1)^2 + Delta*(phi-1)!
+        # With s=-phi the potential is (s^2-1)^2/8 - Delta*(s+1).
         pot = ThinWallQuartic(eps_tilt=Delta)
         # Estimate thin-wall radius R_TW = 2*sigma / eps_V: sigma = int_{-1}^1 sqrt(2 V0) ds = 2/3, eps_V = 2*Delta => R_TW = 2/(3*Delta)
         R_tw = 2.0 / (3.0 * Delta)
@@ -114,6 +107,32 @@ def run_thin_wall_2202_check():
     return rows
 
 
+def fd_comparison(l, bounce, pot, ref):
+    """Finite-ball comparison at R=16 for the moderate-mass benchmarks.
+
+    The reference ratio only enters the final error calculation. For l=1,
+    check the small eigenvalue and its gap in the benchmark mass units.
+    """
+    vals = []
+    for nr in [200, 400, 800]:
+        v, nb, nf_ = finite_ball_fd_det_l(l, bounce, pot, nr=nr, rmax=16.0)
+        row = {"nr": nr, "h": 16.0/(nr+1), "val": v, "n_neg_diff": nb - nf_}
+        if l == 1:
+            # At finite h the translation has a small nonzero eigenvalue.
+            # Remove that particular eigenvalue before extrapolation.
+            eig = lowest_eigs_fd(1, bounce, pot, nr=nr, rmax=16.0, k=2)
+            if abs(eig[0]) >= 0.01 or eig[1] < 0.5:
+                raise RuntimeError("No isolated near-zero finite-difference mode")
+            row.update({"raw_ratio": v, "lambda0": float(eig[0]), "lambda1": float(eig[1]),
+                        "val": float(v / eig[0])})
+        vals.append(row)
+    # Richardson using the actual ratio of h=R/(nr+1), before rounding.
+    q = (vals[-2]["h"] / vals[-1]["h"])**2
+    rich = (q * vals[-1]["val"] - vals[-2]["val"]) / (q - 1.0)
+    return {"l": l, "GY_ref": ref, "vals": vals, "richardson": rich,
+            "rel_diff": abs(rich - ref) / abs(ref)}
+
+
 def run_all_part_b():
     models = get_primary_models()
     out = {}
@@ -135,6 +154,7 @@ def run_all_part_b():
     def summarize(b, d):
         return {
             "nf": b["nf"], "S3": b["S3"], "virial": b["virial"],
+            "rmax": b["rmax"], "lmax": d["terms"][-1]["l"],
             "phi0": b["phi0"].tolist(),
             "coll_coord_factor_T1": float((b["S3"] / (2.0 * np.pi))**1.5),
             "I1": d["I1"], "I2": d["I2"], "comm_max": d["comm_max"],
@@ -164,12 +184,10 @@ def run_all_part_b():
     I1_v = float(np.sum(ws_v * rs_v * dw_va))
     I2_v = float(np.sum(ws_v * rs_v**3 * (2.0 * m2_v**2 * dw_va + dw_va**2)))
     sv = 0.0
+    waves_v = matrix_gy_band(0, 60, np.array([m2_v]), lambda r: np.array([[dw_v(r)]]),
+                             22., 1e-11, 1e-13)
     for l in range(61):
-        def rhs_v(r, y, l_=l):
-            T, V = y
-            if r < 1e-10: return [V, dw_v(r) * T / (2.0 * l_ + 3.0)]
-            return [V, dw_v(r) * T - 2.0 * D_bessel_vec(l_, np.array([m2_v]), r)[0] * V]
-        Rl_v = float(solve_ivp(rhs_v, (0.0, 22.0), [1.0, 0.0], method="DOP853", rtol=1e-11, atol=1e-13).y[0, -1])
+        Rl_v = float(waves_v[l, 0, 0])
         nu = l + 0.5
         if l <= 1: sv += (2 * l + 1) * np.log(Rl_v)
         else: sv += (2 * l + 1) * (np.log(Rl_v) - I1_v / (2.0 * nu) + I2_v / (8.0 * nu**3))
@@ -187,6 +205,8 @@ def run_all_part_b():
     b1 = solve_bounce_bvp(pot1, lambda r: init_guess(r, [1.7, 0.75]), rmax=22.0, tol=1e-11)
     d1_100 = compute_full_det_3d(b1, pot1, lmax=100, rmax=22.0, rtol=1e-11, atol=1e-13)
     out["M1_curved"] = summarize(b1, d1_100)
+    out["M1_terms"] = d1_100["terms"]
+    print(f"  M1 K=100 log ratio={d1_100['ln_det_abs']:.10f}", flush=True)
     lam_minus_1 = lowest_eigs_fd(0, b1, pot1, nr=400, rmax=16.0, k=3)
     eigs1_1 = lowest_eigs_fd(1, b1, pot1, nr=400, rmax=16.0, k=3)
     out["M1_curved"]["fd_l0_eigs"] = lam_minus_1.tolist()
@@ -222,6 +242,7 @@ def run_all_part_b():
             "R1_prime": dr["R1_prime_gy"], "ln_det_abs": dr["ln_det_abs"], "D_factor": dr["D_factor"],
         })
     out["M1_rmax_convergence"] = rmax_table
+    print("  M1 radial sweep done", flush=True)
 
     # ODE tolerance convergence table
     tol_table = []
@@ -232,6 +253,7 @@ def run_all_part_b():
             "R1_prime": dt["R1_prime_gy"], "ln_det_abs": dt["ln_det_abs"], "D_factor": dt["D_factor"],
         })
     out["M1_tol_convergence"] = tol_table
+    print("  M1 tolerance sweep done", flush=True)
 
     # Independent cross-checks on M1_curved: mpmath (dps=50), Fredholm Richardson, FD Richardson, GY eps-shift
     print("[Part B.5] Independent cross-checks (mpmath, Fredholm, FD, eps-shift)...", flush=True)
@@ -261,16 +283,13 @@ def run_all_part_b():
     out["M1_fredholm_check"] = fred_check
 
     fd_check = []
-    for l in [0, 2, 5]:
-        vals = []
-        for nr in [200, 400, 800]:
-            v, nb, nf_ = finite_ball_fd_det_l(l, b1, pot1, nr=nr, rmax=16.0)
-            vals.append({"nr": nr, "val": v, "n_neg_diff": nb - nf_})
-        # O(h^2) Richardson of 400 and 800
-        rich = (4.0 * vals[-1]["val"] - vals[-2]["val"]) / 3.0
-        ref = matrix_gy_l(l, b1, pot1, rmax=22.0, rtol=1e-12, atol=1e-14)[0]
-        fd_check.append({"l": l, "GY_ref": ref, "vals": vals, "richardson": rich, "rel_diff": abs(rich - ref) / abs(ref)})
+    for l in [0, 1, 2, 5]:
+        ref = d1_100["R1_prime_gy"] if l == 1 else matrix_gy_l(
+            l, b1, pot1, rmax=22.0, rtol=1e-12, atol=1e-14
+        )[0]
+        fd_check.append(fd_comparison(l, b1, pot1, ref))
     out["M1_fd_check"] = fd_check
+    print(f"  FD primed l=1 R={fd_check[1]['richardson']:.10f}", flush=True)
 
     eps_check = []
     for eps in [1e-4, 1e-5, 1e-6, 1e-7]:
@@ -307,6 +326,12 @@ def run_all_part_b():
     b4 = solve_bounce_bvp(pot4, lambda r: init_guess(r, [1.7, 0.7, 0.3]), rmax=22.0, tol=1e-11)
     d4 = compute_full_det_3d(b4, pot4, lmax=80, rmax=22.0, rtol=1e-11, atol=1e-13)
     out["M4_three_field"] = summarize(b4, d4)
+    out["M4_group_check"] = []
+    for l in (2, 80):
+        single = matrix_gy_l(l, b4, pot4, rmax=22., rtol=1e-11, atol=1e-13)[0]
+        grouped = d4["terms"][l-2]["Rl"]
+        out["M4_group_check"].append({"l": l, "grouped": grouped, "single": single,
+                                     "relative_difference": abs(grouped / single - 1)})
     r1e_4, _, _ = matrix_gy_l(1, b4, pot4, rmax=22.0, eps_shift=1e-6, rtol=1e-12, atol=1e-14)
     r0_4_fr, _ = fredholm_det_l(0, b4, pot4, rmax=16.0, n_panels=20, order=12)
     out["M4_three_field"]["R0_fred"] = r0_4_fr
@@ -316,20 +341,26 @@ def run_all_part_b():
 
 
 def main():
-    import sys
+    import argparse
+    parser = argparse.ArgumentParser(description=__doc__)
+    parts = parser.add_mutually_exclusive_group()
+    parts.add_argument("--partA-only", action="store_true")
+    parts.add_argument("--partB-only", action="store_true")
+    args = parser.parse_args()
     t0 = time.time()
     out_dir = pathlib.Path(__file__).resolve().parent
-    partb_only = "--partB-only" in sys.argv
-    if not partb_only:
+    if not args.partB_only:
         print("=== Running Part A ===", flush=True)
         res_a = run_all_part_a()
-        (out_dir / "results_partA.json").write_text(json.dumps(res_a, indent=2))
+        (out_dir / "results_partA.json").write_text(json.dumps(res_a, indent=2, allow_nan=False) + "\n")
         print(f"=== Part A done in {time.time() - t0:.1f}s ===", flush=True)
 
+    if args.partA_only:
+        return
     t1 = time.time()
     print("=== Running Part B ===", flush=True)
     res_b = run_all_part_b()
-    (out_dir / "results_partB.json").write_text(json.dumps(res_b, indent=2))
+    (out_dir / "results_partB.json").write_text(json.dumps(res_b, indent=2, allow_nan=False) + "\n")
     print(f"=== Part B done in {time.time() - t1:.1f}s (total {time.time() - t0:.1f}s) ===", flush=True)
 
 

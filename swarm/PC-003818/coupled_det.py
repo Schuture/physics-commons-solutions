@@ -1,16 +1,21 @@
 """Coupled-channel d=3 functional determinant solver for O(3)-symmetric multi-field bounces.
 
-Implements THREE independent methods:
-  1. Matrix Gel'fand-Yaglom ODE (DOP853 in float64 + optional arbitrary-precision mpmath verifier),
-     with exponentially scaled Bessel log-derivative D_a(r) = f_a'(r)/f_a(r), matrix oscillation
-     index check at l=0, and exact coupled-channel l=1 translational zero-mode removal.
+Uses the finite-temperature matrix GY framework of Ekstedt (arXiv:2104.11804,
+Appendix B.1, Sec. 5.2, Appendix D). The zero-mode routine evaluates a
+differentiated column in a rotated basis. See zero_mode_check.py for a
+comparison with the normalized cofactor form of Eq. (D.9).
+
+Implements three methods on a common numerical bounce:
+  1. Matrix Gel'fand-Yaglom ODE (DOP853 in float64 + optional mpmath RK4 check),
+     with scaled Bessel log-derivative, sampled l=0 determinant sign changes,
+     and l=1 translational zero-mode removal.
   2. Coupled-channel Birman-Schwinger / Fredholm determinant det(I + G_{l,f} Delta W) via
-     composite Gauss-Legendre quadrature (immune to e^{(m_i - m_j) r} growth for unequal masses!).
-  3. Finite-ball symmetric block-tridiagonal finite-volume LDL^T determinant ratio & exact
-     Sylvester Morse-index count.
+     composite Gauss-Legendre quadrature of the decaying free kernel.
+  3. Finite-ball symmetric block-tridiagonal finite-difference LDL^T ratio
+     and inertia of the discrete matrix.
 
 Dimensional regularization in d = 3 - 2*eps (MS-bar):
-  No 1/eps pole or counterterm exists at one loop in pure 3D scalar theory.
+  The scalar log determinant has no one-loop 1/eps subtraction in d=3.
   With nu = l + 1/2 and deg(3; l) = 2*l + 1 = 2*nu:
     ln |det' O / det O_f| = ln|R_0| + 3*ln|R_1'| - 2*I_1 - (I_2 / 4)*zeta(2, 5/2)
                             + sum_{l>=2} (2l+1) * [ ln R_l - I_1/(2*nu) + I_2/(8*nu^3) ],
@@ -37,7 +42,7 @@ ZETA2_5_2 = 0.5 * np.pi**2 - 4.0 - 4.0 / 9.0
 # 1. High-precision adaptive O(3) multi-field bounce solver (solve_bvp)
 # ---------------------------------------------------------------------------
 def solve_bounce_bvp(pot, phi_init_func, rmax=22.0, tol=1e-10, max_nodes=25000, n_init=200):
-    """Solve phi'' + (2/r) phi' = grad V(phi) on [0, rmax] using exact singular BVP."""
+    """Solve phi'' + (2/r) phi' = grad V(phi) by collocation on [0, rmax] with a singular origin."""
     nf = pot.nf
     W_f = pot.hess(pot.phi_f)
     evals_f, U_f = eigh(W_f)
@@ -58,7 +63,7 @@ def solve_bounce_bvp(pot, phi_init_func, rmax=22.0, tol=1e-10, max_nodes=25000, 
 
     def bc(ya, yb):
         # At r=0: phi'(0) = 0.
-        # At r=rmax: exact decaying Robin BC in W_f eigenbasis:
+        # At r=rmax use the decaying Robin condition for the linearized tail.
         #   d(u_a)/dr + (m_a + 1/rmax) * (u_a - u_{f,a}) = 0
         diff = U_f.T @ (yb[:nf] - pot.phi_f)
         ddiff = U_f.T @ yb[nf:]
@@ -142,7 +147,7 @@ def compute_moments(bounce, pot, rmax=None, n_panels=20, order=24):
             cn = float(np.linalg.norm(Wc[i] @ Wc[j] - Wc[j] @ Wc[i], ord="fro"))
             if cn > comm_max:
                 comm_max = cn
-    # Also compute exact norm of u0(r) = r*phi_b'(r)
+    # Integrate the squared norm of u0(r) = r*phi_b'(r).
     dphi_g = bounce["sol"].sol(r_g)[pot.nf:].T
     u0_norm2 = float(np.sum(w_g * r_g**2 * np.sum(dphi_g**2, axis=1)))
     return I1, I2, comm_max, u0_norm2
@@ -152,8 +157,8 @@ def compute_moments(bounce, pot, rmax=None, n_panels=20, order=24):
 # 2. Exponentially scaled spherical Bessel helpers
 # ---------------------------------------------------------------------------
 def _bessel_i_ratio_cf(nu, x, n_terms=24):
-    """Exact continued fraction for I_{nu+1}(x) / I_nu(x) = x / (2(nu+1) + x^2 / (2(nu+2) + ...)).
-    Convergent for all nu > -1 and x > 0 with zero underflow even for huge nu and tiny x!
+    """Truncated continued fraction for I_{nu+1}(x) / I_nu(x) = x / (2(nu+1) + x^2 / (2(nu+2) + ...)).
+    Used when evaluating the Bessel functions separately risks underflow.
     """
     denom = 2.0 * (nu + n_terms)
     for k in range(n_terms - 1, 0, -1):
@@ -162,7 +167,7 @@ def _bessel_i_ratio_cf(nu, x, n_terms=24):
 
 
 def D_bessel_vec(l, m_f, r):
-    """Exact f_a'(r)/f_a(r) for f_a(r) = m_a*r*i_l(m_a*r) = sqrt(pi*m_a*r/2)*I_{l+1/2}(m_a*r)."""
+    """Evaluate f_a'(r)/f_a(r) for f_a(r) = m_a*r*i_l(m_a*r) = sqrt(pi*m_a*r/2)*I_{l+1/2}(m_a*r)."""
     x = m_f * r
     nu = l + 0.5
     out = np.empty_like(m_f, dtype=float)
@@ -188,7 +193,7 @@ def free_green_matrix(l, m_f, r1, r2):
        (-d^2/dr^2 + l(l+1)/r^2 + m_a^2) g_{l,a}(r, r') = delta(r - r').
        g_{l,a}(r, r') = sqrt(r*r') * I_{l+1/2}(m_a*r_<) * K_{l+1/2}(m_a*r_>)
                       = sqrt(r*r') * ive(nu, m_a*r_<) * kve(nu, m_a*r_>) * exp(-m_a*(r_> - r_<)).
-       Strictly bounded, non-negative, zero overflow for ALL l, m_a, r1, r2!
+       Used for low partial waves. Extreme orders and arguments can need higher precision.
     """
     nu = l + 0.5
     r_lo = np.minimum(r1, r2)
@@ -233,7 +238,7 @@ def free_green_matrix(l, m_f, r1, r2):
 # ---------------------------------------------------------------------------
 def matrix_gy_l(l, bounce, pot, rmax=None, rtol=1e-10, atol=1e-12, eps_shift=0.0,
                 track_zeros=False, n_sample=2000):
-    """Integrate exact overflow-scaled matrix GY ODE:
+    """Integrate the column-scaled matrix GY ODE.
          T' = V,   V' = (dW + eps*I) T + [W_f_diag, T] - 2 V D(r),
          T(0) = I_N, V(0) = 0,
        in the W_f eigenbasis. Returns R_l = det T(rmax) and optional sign-change count.
@@ -271,6 +276,8 @@ def matrix_gy_l(l, bounce, pot, rmax=None, rtol=1e-10, atol=1e-12, eps_shift=0.0
     if track_zeros:
         t_eval = np.linspace(0.0, rmax, n_sample)
         sol = solve_ivp(rhs, (0.0, rmax), y0, method="DOP853", t_eval=t_eval, rtol=rtol, atol=atol)
+        if not sol.success:
+            raise RuntimeError(sol.message)
         dets = np.array([det(sol.y[:nf * nf, k].reshape(nf, nf)) for k in range(sol.y.shape[1])])
         # Count sign changes away from exact r=0
         signs = np.sign(dets[1:])
@@ -281,29 +288,110 @@ def matrix_gy_l(l, bounce, pot, rmax=None, rtol=1e-10, atol=1e-12, eps_shift=0.0
         return float(dets[-1]), T_end, V_end, n_zeros, (sol.t, dets)
     else:
         sol = solve_ivp(rhs, (0.0, rmax), y0, method="DOP853", rtol=rtol, atol=atol)
+        if not sol.success:
+            raise RuntimeError(sol.message)
         T_end = sol.y[:nf * nf, -1].reshape(nf, nf)
         V_end = sol.y[nf * nf:, -1].reshape(nf, nf)
         return float(det(T_end)), T_end, V_end
 
 
+
+def bessel_derivative_band(lo, hi, masses, r):
+    """Log derivatives for consecutive orders via the downward Bessel recurrence.
+
+    If p_l = I_{l+3/2}(x) / I_{l+1/2}(x), then
+    p_{l-1} = x / (2*l+1 + x*p_l). Start from the largest order.
+    """
+    d = np.empty((hi - lo + 1, len(masses)))
+    inv_r = 1.0 / r
+    for a, mass in enumerate(masses):
+        m = float(mass)
+        x = m * r
+        nu = hi + 0.5
+        if x < 0.75 * (nu + 1.0):
+            p = _bessel_i_ratio_cf(nu, x)
+        else:
+            p = ive(nu + 1, x) / ive(nu, x)
+        for ell in range(hi, lo - 1, -1):
+            d[ell - lo, a] = (ell + 1) * inv_r + m * p
+            p = x / (2 * ell + 1 + x * p)
+    return d
+
+
+def matrix_gy_band(lo, hi, masses, delta_w, rmax, rtol, atol):
+    """Integrate a band of uncoupled-in-ell GY systems in one DOP853 call.
+
+    This shares profile evaluations and the adaptive time steps. Field
+    mixing is retained inside each wave. Returns T_l(R) in ascending l.
+    No spectral shift or zero-mode extraction is done here.
+    """
+    n = len(masses)
+    count = hi - lo + 1
+    y0 = np.zeros((2, count, n, n))
+    y0[0] = np.eye(n)
+    lam = masses**2
+    comm = lam[:, None] - lam[None, :]
+    denom = (2.0 * np.arange(lo, hi + 1) + 3.0)[:, None, None]
+
+    def rhs(r, y):
+        T, V = y.reshape(y0.shape)
+        dW = delta_w(r)
+        dV = dW @ T
+        if r < 1e-10:
+            dV /= denom
+        else:
+            D = bessel_derivative_band(lo, hi, masses, r)
+            dV += comm * T - 2.0 * V * D[:, None, :]
+        return np.concatenate((V.ravel(), dV.ravel()))
+
+    sol = solve_ivp(rhs, (0.0, rmax), y0.ravel(), method="DOP853",
+                    rtol=rtol, atol=atol, t_eval=[rmax])
+    if not sol.success:
+        raise RuntimeError(sol.message)
+    return sol.y[:, -1].reshape(y0.shape)[0].copy()
+
+
+def gy_partial_waves(bounce, pot, lo, hi, rmax, rtol, atol):
+    """Return determinant ratios keyed by ell, sharing work in small bands."""
+    nf = bounce["nf"]
+    U = bounce["U_f"]
+    masses = bounce["m_f"]
+    W0 = np.diag(masses**2)
+    profile = bounce["sol"].sol
+
+    def delta_w(r):
+        return U.T @ pot.hess(profile(r)[:nf]) @ U - W0
+
+    ratios = {}
+    while lo <= hi:
+        # Limit the difference in stiffness within each adaptive solve.
+        end = min(hi, max(8, 2 * lo - 1))
+        T = matrix_gy_band(lo, end, masses, delta_w, rmax, rtol, atol)
+        ratios.update({lo + i: float(det(mat)) for i, mat in enumerate(T)})
+        lo = end + 1
+    return ratios
+
+
 def matrix_gy_l1_zeromode_exact(bounce, pot, rmax=None, rtol=1e-11, atol=1e-13, also_wint=True):
-    """Exact coupled-channel l=1 translational zero-mode removal (Forman / Dunne-Min matrix form).
+    """Differentiated-column evaluation of the l=1 zero-mode prescription.
+    See Ekstedt (arXiv:2104.11804, Sec. 5.2 and Appendix D).
 
     In the W_f eigenbasis, let Y_hat(r) solve (-d^2/dr^2 + 2/r^2 + W) Y_hat = 0 with
     Y_hat(r) ~ diag(m_a^2) (r^2 / 3) as r -> 0, and F_1(r) = diag(m_a r i_1(m_a r)).
     Then u_0(r) = r * U_f^T phi_b'(r) = Y_hat(r) c with c = diag(m_a^{-2}) * U_f^T grad V(phi_b(0)).
-    Set v_1 = c / ||c||, alpha = 1 / ||c||, and complete to Q = [v_1, ..., v_N] in SO(N).
+    Set v_1 = c / ||c||, alpha = 1 / ||c||, and complete to Q = [v_1, ..., v_N] in O(N).
 
     Exact perturbed solution Z_1(r) for the first column satisfies:
       (-d^2/dr^2 + 2/r^2 + W) z_1 = -alpha * u_0(r),   z_1(r) = O(r^4) as r -> 0.
     Scaling s_a(r) = z_{1,a}(r) / f_a(r) and A_{ab}(r) = Y_hat_{ab}(r) / f_a(r) = T_{ab}(r) f_b(r)/f_a(r):
-      det'(O_1 / O_{1,f}) = lim_{eps->0} eps^{-1} det(O_{1,eps} / O_{1,f}) = det([gamma, M_perp]),
-    where gamma = s(inf) and M_perp = (A(inf) Q)[:, 1:].
-    Works for ARBITRARY mass ratios m_a (no m_max < 2 m_min restriction, no r_match parameter!).
+      R_1' = det(Q) * det([gamma, M_perp]),
+    where gamma = s(inf) and M_perp = (A(inf) Q)[:, 1:]. These limits are
+    approximated at rmax. The numerical tests concern moderate mass ratios.
+    Strong mass splitting can spoil the separate column limits or conditioning.
 
-    When m_max < 2 m_min, also cross-checks against the exact Wronskian integral formula:
+    Use the Wronskian integral as a check at m_max < 1.99 m_min.
       w_a = m_a beta_a = -int_0^inf f_a(r) (Delta W(r) u_0(r))_a dr,
-      det'_w = (||u_0||^2 / (||c|| * ||w||^2)) * det([w, M_perp]),
+      det'_w = (||u_0||^2 / (||c|| * ||w||^2)) * det(Q) * det([w, M_perp]),
     and checks the Wronskian identity w . gamma == alpha * ||u_0||^2 and w^T M_perp == 0!
     """
     rmax = bounce["rmax"] if rmax is None else rmax
@@ -314,7 +402,7 @@ def matrix_gy_l1_zeromode_exact(bounce, pot, rmax=None, rtol=1e-11, atol=1e-13, 
     sol_b = bounce["sol"]
     W_f_diag = np.diag(lam_f)
 
-    # 1. Exact c, alpha, and SO(N) basis Q
+    # 1. Compute c, alpha and the orthogonal basis Q.
     g0_rot = U_f.T @ bounce["grad_phi0"]
     c = g0_rot / lam_f
     c_norm = float(np.linalg.norm(c))
@@ -331,7 +419,7 @@ def matrix_gy_l1_zeromode_exact(bounce, pot, rmax=None, rtol=1e-11, atol=1e-13, 
         if det(Q) < 0:
             Q[:, -1] = -Q[:, -1]
 
-    # 2. Integrate T_1 and exact perturbed z_1 ODE simultaneously on [0, rmax]
+    # 2. Integrate T_1, then the differentiated column on [0, rmax].
     R1_raw, T_end, _ = matrix_gy_l(1, bounce, pot, rmax=rmax, rtol=rtol, atol=atol)
 
     def rhs_z(r, y):
@@ -353,9 +441,11 @@ def matrix_gy_l1_zeromode_exact(bounce, pot, rmax=None, rtol=1e-11, atol=1e-13, 
         return np.concatenate([v, dv])
 
     sol_z = solve_ivp(rhs_z, (0.0, rmax), np.zeros(2 * nf), method="DOP853", rtol=rtol, atol=atol)
+    if not sol_z.success:
+        raise RuntimeError(sol_z.message)
     gamma = sol_z.y[:nf, -1]
 
-    # Form row-scaled matrix A_{ab} = T_{ab} * (f_b / f_a) at rmax (no overflow!)
+    # Form row-scaled matrix A_{ab} = T_{ab} * (f_b / f_a) at rmax
     pref_end = np.sqrt(m_f * rmax * np.pi / 2.0) * ive(1.5, m_f * rmax)
     log_f_end = np.log(pref_end) + m_f * rmax
     A_mat = T_end * np.exp(log_f_end[None, :] - log_f_end[:, None])
@@ -363,7 +453,7 @@ def matrix_gy_l1_zeromode_exact(bounce, pot, rmax=None, rtol=1e-11, atol=1e-13, 
     mat_z = np.column_stack([gamma, M_perp]) if nf > 1 else gamma.reshape(1, 1)
     det_prime = float(det(Q) * det(mat_z))
 
-    # 3. Exact ||u_0||^2 and optional Wronskian integral cross-check (valid when m_max < 2*m_min)
+    # 3. Compute ||u_0||^2 and optionally check the Wronskian identities.
     r_g, w_g = gl_panel_nodes(0.0, rmax, n_panels=24, order=24)
     phi_g = sol_b.sol(r_g)[:nf].T
     dphi_g = sol_b.sol(r_g)[nf:].T
@@ -406,8 +496,8 @@ def matrix_gy_l1_zeromode_exact(bounce, pot, rmax=None, rtol=1e-11, atol=1e-13, 
 
 
 def matrix_gy_l_mpmath(l, bounce, pot, rmax=None, dps=60, n_steps=400, eps_shift=0.0):
-    """Independent arbitrary-precision mpmath RK4 integrator for matrix GY ODE,
-    completely immune to e^{(m_i - m_j) r} cancellation errors.
+    """RK4 check of the same GY system using mpmath for the evolution.
+    The supplied bounce and potential evaluation still use float64.
     """
     rmax = bounce["rmax"] if rmax is None else rmax
     nf = bounce["nf"]
@@ -475,10 +565,12 @@ def matrix_gy_l_mpmath(l, bounce, pot, rmax=None, dps=60, n_steps=400, eps_shift
 def fredholm_det_l(l, bounce, pot, rmax=None, n_panels=14, order=12, remove_zero_mode=False):
     """Compute det(I + G_{l,f} Delta W) via composite Gauss-Legendre Nystrom discretization.
 
-    Completely immune to e^{(m_i - m_j) r} growth because G_{l,f}(r, r') decays exponentially!
+    The diagonal Green kernels decay in |r-r'| without unequal-mass growth.
     If remove_zero_mode=True (for l=1), uses the exact analytic perturbation formula:
       det'(I + K_1) = lim_{eps->0} (1/eps) det(I + K_1 + eps G_{1,f})
-                    = (||u_0||^2 / (-<u_0, Delta W u_0>)) * prod_{|lambda_j| > tol} lambda_j.
+                    = (||u_0||^2 / (-<u_0, Delta W u_0>)) * prod_{j != 0} lambda_j.
+    Index 0 denotes the eigenvalue closest to zero. Without zero-mode removal
+    the second return value is the negative count, or -1 if counting was skipped.
     """
     rmax = bounce["rmax"] if rmax is None else rmax
     nf = bounce["nf"]
@@ -513,7 +605,7 @@ def fredholm_det_l(l, bounce, pot, rmax=None, n_panels=14, order=12, remove_zero
         lam0 = evals[idx0]
         others = np.delete(evals, idx0)
         prod_others = float(np.real(np.exp(np.sum(np.log(others + 0j)))))
-        # Exact ||u_0||^2 and -<u_0, dW u_0>
+        # Quadrature for ||u_0||^2 and -<u_0, dW u_0>
         dphi_g = bounce["sol"].sol(r_g)[nf:].T
         u0_g = r_g[:, None] * (dphi_g @ U_f)  # (M, nf)
         u0_norm2 = float(np.sum(w_g * np.sum(u0_g**2, axis=1)))
@@ -528,7 +620,7 @@ def fredholm_det_l(l, bounce, pot, rmax=None, n_panels=14, order=12, remove_zero
 def finite_ball_fd_det_l(l, bounce, pot, nr=400, rmax=None, eps_shift=0.0):
     """Symmetric 2nd-order finite-difference determinant ratio for -d^2/dr^2 + l(l+1)/r^2 + W(r)
     with Dirichlet BC at r=0 and r=rmax: r_j = j*h, j=1..nr.
-    Returns (ratio, n_neg_bounce, lowest_eigs_if_small).
+    Returns (ratio, n_neg_bounce, n_neg_false).
     """
     rmax = bounce["rmax"] if rmax is None else rmax
     nf = bounce["nf"]
@@ -594,8 +686,11 @@ def lowest_eigs_fd(l, bounce, pot, nr=250, rmax=None, k=4):
 # 6. Full d=3 renormalized determinant sum
 # ---------------------------------------------------------------------------
 def compute_full_det_3d(bounce, pot, lmax=60, rmax=None, rtol=1e-10, atol=1e-12,
-                        use_wkb2=True, use_fredholm_low_l=False, fred_panels=16, fred_order=12):
-    """Compute renormalized ln|det' O / det O_f| and D = |det' O / det O_f|^{-1/2} in d=3."""
+                        use_wkb2=True, use_fredholm_low_l=False, fred_panels=16, fred_order=12,
+                        group_waves=True):
+    """Compute the renormalized d=3 log absolute ratio and its inverse square root.
+    Set group_waves=False to integrate all regular waves individually.
+    """
     rmax = bounce["rmax"] if rmax is None else rmax
     I1, I2, comm_max, u0_norm2 = compute_moments(bounce, pot, rmax=rmax)
 
@@ -606,7 +701,7 @@ def compute_full_det_3d(bounce, pot, lmax=60, rmax=None, rtol=1e-10, atol=1e-12,
     else:
         R0_use = R0_gy
 
-    # l = 1 (exact zero-mode removal)
+    # l = 1 (differentiated-column zero-mode removal)
     zm = matrix_gy_l1_zeromode_exact(bounce, pot, rmax=rmax, rtol=min(rtol, 1e-11), atol=min(atol, 1e-13))
     if use_fredholm_low_l:
         R1p_use, lam0_f = fredholm_det_l(1, bounce, pot, rmax=rmax, n_panels=fred_panels, order=fred_order,
@@ -615,15 +710,21 @@ def compute_full_det_3d(bounce, pot, lmax=60, rmax=None, rtol=1e-10, atol=1e-12,
         R1p_use = zm["R1_prime"]
         lam0_f = np.nan
 
-    # l >= 2 partial-wave sum
+    # l >= 2 partial-wave sum. Grouping shares adaptive steps only.
+    start = 9 if use_fredholm_low_l else 2
+    grouped = gy_partial_waves(bounce, pot, start, lmax, rmax, rtol, atol) if group_waves else {}
     terms = []
     sum_sub = 0.0
     for l in range(2, lmax + 1):
         if use_fredholm_low_l and l <= 8:
             Rl, _ = fredholm_det_l(l, bounce, pot, rmax=rmax, n_panels=fred_panels, order=fred_order)
+        elif group_waves:
+            Rl = grouped[l]
         else:
             Rl, _, _ = matrix_gy_l(l, bounce, pot, rmax=rmax, rtol=rtol, atol=atol)
         nu = l + 0.5
+        if not np.isfinite(Rl) or Rl <= 0:
+            raise ArithmeticError(f"Unexpected determinant ratio for l={l}: {Rl}")
         logR = float(np.log(Rl))
         wkb1 = I1 / (2.0 * nu)
         wkb2 = -I2 / (8.0 * nu**3) if use_wkb2 else 0.0
@@ -665,8 +766,8 @@ def compute_full_det_3d(bounce, pot, lmax=60, rmax=None, rtol=1e-10, atol=1e-12,
 def compute_naive_adiabatic_approx(bounce, pot, lmax=60, rmax=None, rtol=1e-10, atol=1e-12):
     """For comparison ONLY: pointwise-diagonalized W(r) -> product of N uncoupled scalar GY determinants
     using the sorted eigenvalues lambda_a(r) of W(r) (ignoring eigenvector rotation / non-commutativity!).
-    Note: has no exact l=1 zero mode because eigenvectors rotate, so we evaluate with the same
-    matrix_gy_l machinery on diag(sort(eig(W(r)))) to quantify the mixing error!
+    The diagnostic reports the raw l=1 ratios, since the diagonal replacement
+    need not retain the translational zero mode.
     """
     rmax = bounce["rmax"] if rmax is None else rmax
     nf = bounce["nf"]
@@ -690,14 +791,16 @@ def compute_naive_adiabatic_approx(bounce, pot, lmax=60, rmax=None, rtol=1e-10, 
         sol = solve_ivp(rhs, (0.0, rmax), [1.0, 0.0], method="DOP853", rtol=rtol, atol=atol)
         return float(sol.y[0, -1])
 
-    # Compute I1, I2 (identical by similarity invariance of trace!)
+    # The two moments are invariant under diagonalization.
     I1, I2, _, _ = compute_moments(bounce, pot, rmax=rmax)
     R0 = float(np.prod([gy_scalar(0, a) for a in range(nf)]))
-    # Note: l=1 has a slightly shifted near-zero mode in the adiabatic approx — compute raw and note!
+    # The legacy R1_eigs key stores channel ratios, not eigenvalues of O_1.
     R1_eigs = [gy_scalar(1, a) for a in range(nf)]
     sum_sub = 0.0
+    diagonal = lambda r: np.diag(dW_diag(r))
+    high = matrix_gy_band(2, lmax, m_f, diagonal, rmax, rtol, atol)
     for l in range(2, lmax + 1):
-        Rl = float(np.prod([gy_scalar(l, a) for a in range(nf)]))
+        Rl = float(np.prod(np.diag(high[l - 2])))
         nu = l + 0.5
         sum_sub += (2 * l + 1) * (np.log(Rl) - I1 / (2.0 * nu) + I2 / (8.0 * nu**3))
     ln_l_ge_2 = sum_sub - 0.25 * I2 * ZETA2_5_2
