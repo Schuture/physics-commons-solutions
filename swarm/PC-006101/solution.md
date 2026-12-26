@@ -1,99 +1,343 @@
-# Finite-Size Scaling of the Ordered-Phase Nonlinear Susceptibility in Spin Glasses Above Six Dimensions (PC-006101)
+# Finite-size scaling of the ordered-phase nonlinear susceptibility in spin glasses above six dimensions (PC-006101)
 
 ## Summary and Verdict
 
-**Verdict: `partial`.**
+**Partial result.** Consider the nearest-neighbour Ising spin glass with symmetric bonds in integer dimension $d>6$ at fixed $0 < T < T_c$. Assume full replica symmetry breaking (RSB) with the Parisi overlap distribution in a selected Gibbs state, supported on $q\ge 0$. This assumption specifies the overlap weights more closely than just requiring nonzero local means. Throughout, $\sim$ in scaling statements denotes a leading power up to a nonzero constant.
 
-Assuming replica symmetry breaking (RSB) in the low-temperature phase of the nearest-neighbour Edwards–Anderson (EA) Ising spin glass in integer dimension $d > 6$ at fixed $T < T_c$:
+1. **Window and periodic box.** The tree-level answer $|\chi_3^{\rm win}|\sim L$ with $\chi_3^{\rm win}<0$ is for a **side-$L$ window in an infinite system**. Take the system size to infinity, then $h\to0^+$, then grow the window. The small-momentum kernel $\widetilde G(p)\sim(\sqrt u/w)/p$ gives $G(r)\sim r^{-(d-1)}$.
 
-1. **Between the two candidate scalings ($L^4$ vs $L$), tree-level replica field theory (RFT) with an infrared (IR) cutoff $p \sim 1/L$ yields $|\chi_3| \sim L$ (with $\chi_3 < 0$), NOT $L^4$**, when $G(\mathbf{r}) = \overline{C_{ij}^2 - 4 m_i m_j C_{ij} + 3 m_i^2 m_j^2}$ is evaluated in the symmetry-selected Gibbs-state ensemble where a small uniform field selects positive mutual overlaps $q_{\gamma\gamma'} \ge 0$ (the ensemble of De Dominicis, Giardina, Marinari, Martin, and Zuliani, *Phys. Rev. B* **72**, 014443 (2005), `cond-mat/0408088`, hereafter DGMMZ; all DGMMZ equation and section numbers below refer to the arXiv source `rev5.tex`). This $p \sim 1/L$ scaling applies in the window $L^{-d/2} \ll h \ll L^{-3/2}$ — or $L^{-d/4} \ll h \ll L^{-3/2}$ in a finite periodic box to also beat the heuristic ABMM zero-mode cutoff $x_0 \sim L^{-d/6}$ (non-empty for all $d > 6$ since $d/2 > d/4 > 3/2$; within $L^{-d/4} \ll h \ll L^{-3/2}$ the $\mathbf{p} = 0$ mode scales as $h^{-2/3}$, lying between $L$ and $L^{d/6}$, whereas for $h \gg L^{-3/2}$ the field cutoff $x_0 \sim h^{2/3} \gg \hat p$ gives $|\chi_3| \sim h^{-2/3} \ll L$, not $L$) — or for a window of side $L$ inside an infinite system ($h \to 0^+$ taken after $L_{\mathrm{sys}} \to \infty$). In that ensemble, the mean-field plateau cancels identically ($\chi^{\alpha=2}_{mf} = 0$), the fluctuation part obeys
-   $$\chi^{\alpha=2}_{fl}(\mathbf{p}) = \frac{\hat p}{p^2}\,\frac{\tanh(x_1/\hat p) + (1 - x_1)/\hat p}{1 + \frac{1-x_1}{\hat p}\tanh(x_1/\hat p)} \xrightarrow{p \ll w x_1/\sqrt{u}} \frac{\sqrt{u}}{w}\,\frac{1}{p}\bigl(1 + O(e^{-2 x_1/\hat p})\bigr), \qquad \hat p = \frac{\sqrt{u}}{w} p,$$
-   giving $G(\mathbf{r}) \sim r^{-(d-1)}$ in real space and $\sum_{|\mathbf{r}| \lesssim L} G(\mathbf{r}) \sim L$ (and identically for a cubic window of side $L$ inside an infinite system). This $1/p$ law is **not** an artifact of truncating the Landau action at $\phi^3 + \phi^4$: it survives both a sixth-order local term $(v/15)\sum_{a<b} q_{ab}^6$ (exact amplitude $\sqrt{u}/w$ unchanged) and the full $O(Q^4)$ Sherrington–Kirkpatrick (SK) action containing all three quartic invariants ($\sum Q^4$, $\sum Q_{ab}^2 Q_{ac}^2$, $\operatorname{Tr} Q^4$). In $6 < d < 8$, the one-loop box renormalization of DKT (`cond-mat/9705215`) shifts $u \to \tilde u \sim t^{(d-8)/2}/z$, which changes only the finite-$t$ prefactor $\sqrt{\tilde u}/w$ for $p \ll \sqrt{2t}$, not the $1/p$ power.
+   In a **whole periodic box**, summing over all separations selects **$p=0$ exactly**. For $L^{-d/4}\ll h\ll L^{-3/2}$, assuming the field dominates finite-size rounding, the tree-level prediction is $|\chi_3^{\rm per}(L,h)|\sim h^{-2/3}$, so $L\ll |\chi_3^{\rm per}|\ll L^{d/6}$. The response is of order $L$ only at the upper edge $h\sim L^{-3/2}$. For $h\propto L^{-a}$ in the interior the exponent is $2a/3$, with $3/2 < a < d/4$. The lower edge uses a heuristic finite-size estimate (§2.2).
 
-2. **Why the $L^4$ and $L$ estimates differ (three compounded mismatches):**
-   - **(a) Metastate average inside vs outside the square.** Read's exponent $\alpha_s = d - 4$ ($\zeta = 4$, `arXiv:1407.4136`) applies to the *metastate-averaged state* (MAS) correlator $C_{\mathrm{MAS}}(\mathbf{r}) = \overline{[\langle S_i S_j \rangle_\Gamma]_{\kappa_{\mathcal{J}}}^2}$, which puts replicas $a, b$ in **different** metastate groups ($q_{ab} = 0$) and isolates the single propagator $G_{1,1}^{0,0}(\mathbf{p}) = \frac{\pi u}{4 w^2 \hat p^4} \sim 1/p^4 \implies r^{-(d-4)} \implies L^4$. By contrast, the equilibrium nonlinear susceptibility $\chi_3$ is the metastate/disorder average *of* the Gibbs-state correlator (metastate average **outside** the square), placing all four replicas in the **same** metastate group and summing over all overlaps $q \in [0, q_1]$ with the Parisi measure.
-   - **(b) Disconnected $C_4$ vs longitudinal breather $G$.** Even within a single metastate group, equating $\chi_3$ to the space integral of $C_4(\mathbf{r}) = \overline{\langle S_i S_j \rangle^2}$ ($\alpha = 0$) holds only for $T > T_c$, as noted by Moore (`arXiv:2103.02973`, Sec. II, citing Chalupa 1977); see also Jensen–Read–Young (`arXiv:2106.13191`, Sec. II.H, "Other recent work"), who note that Moore derived $\alpha_d = 2\theta$ (in scaling/droplet theory) from a connected correlator for $\chi_3$ without explaining why the constant $q^{(2)}$ in $C_4$ was dropped. Below $T_c$, equilibrium $C_4$ does **not** scale as $L^4$: it has a constant plateau $q^{(2)} L^d$, and its connected fluctuation part scales as $\chi^{\alpha \neq 2}_{fl}(\mathbf{p}) \sim (A + \log p)/p^3$ (DGMMZ `rev5.tex` Eq. (34)), giving $L^3 \log L$ (the replicon-sector integral alone gives $\int_0^{x_1} dx\, {}_R G_{1,1}^{x,x}(\mathbf{p}) \to u/(w^2 \hat p^3)$, without a log). The longitudinal combination $1 - 4 + 3$ cancels the $O(1)$ plateau, the $(\log p)/p^3$ term, and the $1/p^2$ pole, leaving only $1/p \implies L$. (The coincidence $G = C_{\mathrm{MAS}}$ holds only if $\chi_3$ is defined inside the zero-field MAS $\rho_{\mathcal{J}}$ itself, where $\langle S_i \rangle_{\rho_{\mathcal{J}}} = 0$, giving $L^4$ for $\rho_{\mathcal{J}}$ rather than for a physical Gibbs state $\Gamma$.)
-   - **(c) Breakdown of the coarsening scaling ansatz in equilibrium RSB.** Carrying $m(t+t_w,t_w;h) = \xi^{y_h - d}\mathcal{F}(h\xi^{y_h})$ (`arXiv:1704.07777`) into equilibrium gives $\chi_3 \sim \xi^{d-\alpha}$. In equilibrium RSB for $d > 6$, $m(h) = \beta h(1 - \bar q(h)) + O(h^3) = \chi_{\mathrm{eq}} h - c h^{7/3} + \cdots$ (with $\bar q(h) - \bar q(0) = A h^{4/3}$) has a regular $O(1)$ linear susceptibility $\chi_{\mathrm{eq}} = \beta(1 - \bar q(0))$ and a singular third derivative $\chi_3(h) = m'''(h) = -\beta(3\bar q'' + h\bar q''') = -\frac{7}{3}\beta\,\frac{d^2\bar q}{dh^2} = -\frac{14}{9}\beta^3\,\frac{d\bar q}{d((\beta h)^2)} \propto -h^{-2/3}$. (In §2.2 below, the replica field is $h_{\mathrm{rep}} = \beta h$ in SK normalization; at finite $h > 0$, 3- and 4-site cumulants enter at the same $h^{-2/3}$ order, shifting the prefactor from $-6\beta^3$ for the two-site $G_B$ term alone to $-\frac{14}{9}\beta^3$ with the same sign and $h^{-2/3}$ scaling.) From the exact continuum $(p, x_0)$ crossover formula derived below, matching the momentum cutoff $\hat p \sim 1/L$ to the field cutoff $x_0(h) \sim h^{2/3}$ gives $h \sim L^{-3/2}$ and $|\chi_3| \sim h^{-2/3} \sim L$, matching the $1/p$ result rather than $L^4$.
+2. **Origin of the $L^4$ estimate.** Read's exponent $d-4$ concerns the squared correlation of a metastate-averaged state. The response in the question forms the combination $C_{ij}^2-4m_i m_j C_{ij}+3m_i^2m_j^2$ within a Gibbs state before any metastate average. Its plateau cancels in the assumed sector. The equilibrium field dependence also differs from the coarsening ansatz (§4).
 
-3. **Why the verdict is `partial` (crucial ensemble/BC distinctions and open non-perturbative caveats):**
-   The exact power of $L$ in a **finite hypercubic box of side $L$** depends on the symmetry-selection protocol, the order of limits $(L \to \infty, h \to 0^+)$, and whether a $\mathbf{p} = 0$ zero mode is present—and all-loop/non-perturbative IR control in finite $d > 6$ remains open:
-   - **Periodic-box $\mathbf{p} = 0$ zero mode (heuristic $L^{d/6} > L$):** In a finite periodic box ($N = L^d$), $\chi_3 = -6\beta^3 N^{-1} \sum_{i,j} G(\mathbf{r}_{ij}) + \text{const} = -6\beta^3 \tilde G(\mathbf{p} = 0) + \text{const}$ probes $\mathbf{p} = 0$ directly. Under the heuristic SK finite-size scaling of Aspelmeier–Billoire–Marinari–Moore (`arXiv:0711.3445`, *J. Phys. A* **41**, 324008 (2008)), the $\mathbf{p} = 0$ replicon self-energy scales as $\Sigma_R \sim N^{-1/3} = L^{-d/3} \ll (2\pi/L)^2$ (for all $d > 6$) and truncates the Parisi hierarchy at $K(N) \sim t N^{1/6}$ ($x_0 \sim L^{-d/6}$). Inserting these cutoffs into our exact crossover formula gives $|\chi_3(\mathbf{p} = 0)| \sim N^{1/6} = L^{d/6}$, which exceeds $L$ for all $d > 6$ (e.g., $L^{7/6}$ in $d=7$, $L^{4/3}$ in $d=8$, $L^2$ in $d=12$, and $L^4$ at $d=24$). This is a heuristic estimate, not a rigorous theorem, and neglects possible finite-$d$ modifications of $\Sigma_R(\mathbf{p}=0)$ by $\mathbf{p}\neq 0$ modes.
-   - **Post-hoc $M_\gamma > 0$ pair-flipping protocol (DGMMZ `rev5.tex` Sec. IV.B; distinct from literal fixed-$L$ $h \to 0^+$):** Under a *literal* uniform field $h \ll L^{-d/2}$ at fixed $L$, $\beta h |M_\gamma| \sim \beta h L^{d/2} \ll 1$, so Boltzmann weighting does **not** select $M_\gamma > 0$ and gives $m_i = O(\beta h L^{d/2}) \to 0$ (symmetric Gibbs state, $\chi_3 \sim -6\beta^3 q^{(2)} L^d$). Moreover, writing $M_\gamma = \sqrt{N q_{\mathrm{EA}}}\,z_\gamma$, the single parameter $u_h = \beta h \sqrt{N q_{\mathrm{EA}}} \sim \beta h L^{d/2}$ controls both pair-flip selection ($\tanh(u_h z_\gamma)$) and overlap tilting ($e^{u_h^2 q_{\gamma\gamma'}/q_{\mathrm{EA}}}$), so no uniform-field regime yields pure $\operatorname{sgn}(M_\gamma)$ flipping with unmodified $h = 0$ weights. By contrast, post-hoc flipping of each $h = 0$ pair $\{\gamma, \bar\gamma\}$ to have $M_\gamma = \sum_i m_i^{(\gamma)} > 0$ breaks $\mathbb{Z}_2$ symmetry ($m_i \neq 0$) without enforcing $q_{\gamma\gamma'} \ge 0$. By Sheppard's formula, $\overline{\operatorname{sgn}(M_2)\operatorname{sgn}(M_3)} = \frac{2}{\pi}\arcsin(q_{23}/q_{\mathrm{EA}}) < 1$, which strictly lowers $\overline{\tilde q_{12}\tilde q_{13}}$ below $\frac{1}{2}(\overline{q^2} + \overline{q}^2)$ in continuous RSB, preventing the $\chi^{\alpha=2}_{mf}$ cancellation (leaving $|\chi_3| \sim L^d$ generically; the 4-replica term is noted as an explicit check not separately evaluated here).
-   - **Same-block (single-valley) $1-4+3$ combination ($x = y = s = t = x_1$):** In both exact 1RSB (SymPy) and full-RSB DKT integral equations at fixed $x_1 \in (0,1)$,
-     $$G_{1,1}^{x_1,x_1}(\mathbf{p}) - 4 G_{1,x_1}^{x_1,x_1}(\mathbf{p}) + 3 G_{x_1,x_1}^{x_1,x_1}(\mathbf{p}) \xrightarrow{p\to 0} -\frac{x_1}{2 - x_1}\,\frac{1}{p^2},$$
-     which would give $\chi_3 \sim +L^2$ (opposite sign!), whereas the block-summed longitudinal mode $\mathbf{1}_{B_0}^T G \mathbf{1}_{B_0} = [p^2 + 2 w q_1(1 - x_1)]^{-1}$ and the unreweighted $p_1 \to 0$ limit $[p^2 + 2 w q_1]^{-1}$ are strictly massive ($O(1)$). (DKT's $3 : \frac{3}{2} : 1$ ratio holds only to leading order in $x_1 \ll 1$.)
-   - **Unproved non-perturbative assumptions:** Neither RSB at finite $d > 6$ nor all-loop IR irrelevance of the $1/k^4$ propagator singularities (explicitly flagged as open by Read, `arXiv:1407.4136`, particularly in $6 < d \le 8$) is proved here.
+3. **Scope.** The Fourier projection is exact. The kernel and field response are predictions of a truncated, tree-level replica theory. Applying the infinite-volume field response to the periodic zero mode requires an additional assumption. This analysis leaves open the selected zero-field periodic power, the effect of other selection protocols and fluctuation corrections beyond tree level.
 
----
+## 1. What is being summed?
 
-## 1. Exact Relation Between $\chi_3$ and $G(\mathbf{r})$
+### 1.1 Relation to the uniform-field derivative
 
-For a fixed bond realization $\{J_{ij}\}$ and uniform field $h$, the third derivative of $m = N^{-1}\sum_i \langle S_i \rangle$ is the fourth cumulant of the total magnetization:
-$$\chi_3 = \frac{\beta^3}{N}\sum_{i,j,k,l} \overline{\langle S_i S_j S_k S_l \rangle_c}.$$
-For the pairwise-coinciding index patterns ($i=j, k=l$; $i=k, j=l$; $i=l, j=k$ with $i \neq j$), using $S_i^2 = 1$ gives $3\sum_{i\neq j} \kappa(S_i, S_i, S_j, S_j)$. Writing $m_i = \langle S_i \rangle$ and $C_{ij} = \langle S_i S_j \rangle$, exact expansion gives
-$$\kappa(S_i, S_i, S_j, S_j) = -2\bigl(C_{ij}^2 - 4 m_i m_j C_{ij} + 3 m_i^2 m_j^2\bigr) = -2 G_B(i,j),$$
-and for $i = j$, $\kappa(S_i, S_i, S_i, S_i) = -2(1 - 4 m_i^2 + 3 m_i^4)$. Combining these recovers Chalupa's (1977) relation as quoted in Moore (`arXiv:2103.02973`, Sec. II):
-$$\chi_3 = -\frac{6\beta^3}{N}\sum_{i,j} \overline{G_B(i,j)} + \frac{4\beta^3}{N}\sum_i \overline{\bigl(1 - 4 m_i^2 + 3 m_i^4\bigr)}.$$
-*(Note: we did not open Chalupa (1977) directly; the coefficients $-6$ and $+4$ and the local gauge cancellation of odd-spin 3-site terms $\kappa(S_i,S_i,S_i,S_j)$ are verified symbolically on a 2-spin Ising system in [verify_pc006101.py](file://verify_pc006101.py), yielding residuals $\le 1.35 \times 10^{-16}$.)* In particular, because $G_B(\mathbf{p}) > 0$ at small $p$ in the DGMMZ ensemble, the diverging contribution has **negative** sign, $\chi_3 < 0$.
+Write $m_i=\langle S_i\rangle$, $C_{ij}=\langle S_i S_j\rangle$ and
 
-*(Subtlety on 3- and 4-site terms: in the symmetric-bond ensemble with gauge-covariant selection, odd-spin terms vanish after disorder averaging. Selection by a strictly uniform field $h \to 0^+$ is not locally gauge invariant, so $\overline{m_i m_j} \sim O(1/N)$ can appear; PC-006101 explicitly focuses on the two-site sum $\sum_{\mathbf{r}} G(\mathbf{r})$.)*
+$$
+G_B(i,j)=C_{ij}^2-4m_i m_j C_{ij}+3m_i^2m_j^2,\qquad
+G(i-j)=\overline{G_B(i,j)}.
+$$
 
----
+The overbar averages the bonds and, when relevant, the choice of Gibbs state **after** forming $G_B$. For a field conjugate to $\sum_{i\in V}S_i$, the third derivative of the magnetization per spin in $V$ is
 
-## 2. Independent Non-RFT Derivation of $\chi^{\alpha=2}_{fl}(\mathbf{p}; x_0, x_1)$
+$$
+\chi_3=\frac{\beta^3}{|V|}\sum_{i,j,k,l\in V}
+\overline{\kappa(S_i,S_j,S_k,S_l)} ,
+$$
 
-### 2.1 Truncated Replica Lagrangian and Exact Permutation Identity
+where $\kappa$ is the joint cumulant. The Ising identity $S_i^2=1$ gives
+$\kappa(S_i,S_i,S_j,S_j)=-2G_B(i,j)$, including $i=j$.
+Three pairings count the all-equal case three times, so the part with all site multiplicities even is
 
-Following DGMMZ (`cond-mat/0408088`, `rev5.tex` Eqs. (8)–(17)), the truncated replicated effective Lagrangian (with weight $e^{\mathcal{L}}$) for the symmetric zero-diagonal order-parameter field $\Phi^{ab}(\mathbf{p}) = \delta_{\mathbf{p},0}\,q_{ab} + \phi^{ab}(\mathbf{p})$ is
-$$\mathcal{L} = -\frac{1}{4}\sum_{a,b}\sum_{\mathbf{p}} (p^2 - 2\tau)\Phi^{ab}(\mathbf{p})\Phi^{ab}(-\mathbf{p}) + \frac{w}{6\sqrt{N}}\sum_{a,b,c}\sum_{\{\mathbf{p}_i\}} \Phi^{ab}\Phi^{bc}\Phi^{ca} + \frac{u}{12 N}\sum_{a,b}\sum_{\{\mathbf{p}_i\}} \Phi^{ab}\Phi^{ab}\Phi^{ab}\Phi^{ab}.$$
-In independent variables $\{q_{ab} : a < b\}$, the mean-field functional $\Phi_{\mathrm{mf}} = -\mathcal{L}_{\mathrm{mf}}/N$ satisfies
-$$\frac{\partial \Phi_{\mathrm{mf}}}{\partial q_{ab}} = -2\tau q_{ab} - w(q^2)_{ab} - \frac{2u}{3} q_{ab}^3 = 0,$$
-and the Gaussian fluctuation matrix $M^{ab;cd}(\mathbf{p}) = \partial^2(-\mathcal{L})/\partial\phi^{ab}(\mathbf{p})\partial\phi^{cd}(-\mathbf{p})$ has entries
-$$M^{ab;ab}(\mathbf{p}) = p^2 - 2\tau - 2u q_{ab}^2, \qquad M^{ab;ac}(\mathbf{p}) = -w q_{bc}\ (b\neq c), \qquad M^{ab;cd}(\mathbf{p}) = 0\ (\text{all distinct}).$$
-Let $G(\mathbf{p}) = M(\mathbf{p})^{-1}$. The generalized correlation function $\chi^{\alpha} = \alpha G_1 + (1-\alpha)G_2$ is
-$$\chi^{\alpha}(\mathbf{p}) = \chi^{\alpha}_{mf}\delta_{\mathbf{p},0} + \frac{1}{n(n-1)}\sum_{a\neq b}\left[G^{ab;ab} - \frac{2\alpha}{n-2}\sum_{c\neq a,b} G^{ab;ac} + \frac{2\alpha-1}{(n-2)(n-3)}\sum_{\substack{c,d\neq a,b\\c\neq d}} G^{ab;cd}\right] + \text{loops}.$$
-For any ultrametric $R$-step Parisi matrix with block sizes $p_0 = n > p_1 > \dots > p_R > p_{R+1} = 1$, define the replica-averaged entries $T_1, T_2, T_3$ corresponding to two, one, and zero shared indices. For the all-ones vector $\mathbf{1}$ indexed by unordered pairs $\{a < b\}$, we have the **exact finite-$n$ identity**:
-$$\frac{\mathbf{1}^T G(\mathbf{p}) \mathbf{1}}{n(n-1)/2} = T_1 + 2(n-2) T_2 + \frac{(n-2)(n-3)}{2} T_3 \xrightarrow{n\to 0} T_1 - 4 T_2 + 3 T_3 = \chi^{\alpha=2}_{fl}(\mathbf{p}).$$
-This completely bypasses Replica Fourier Transform (RFT) multiplicity manipulations! Defining the indicator vectors $v^{(s)}_{ab} = \delta_{a\cap b, s}$ ($s = 0, \dots, R$), the action $(M v^{(s)})_{ab} = A_{rs}$ (for $a\cap b = r$) defines an exact $(R+1)\times(R+1)$ matrix:
-$$A_{rs} = \delta_{rs}\!\left[p^2 - 2\tau - 2u q_r^2 - 2w(p_r - 2p_{r+1})q_r - 2w\sum_{v=r+1}^R (p_v - p_{v+1})q_v\right] - 2w\,\mathbb{1}_{s<r}(p_s - p_{s+1})q_s - 2w\,\mathbb{1}_{s>r}(p_s - p_{s+1})q_r.$$
-With weights $\Delta_r = p_r - p_{r+1}$ (so $\sum_{r=0}^R \Delta_r = n - 1 \to -1$),
-$$\chi^{\alpha=2}_{fl}(\mathbf{p}) = \lim_{n\to 0} \frac{\sum_{r=0}^R \Delta_r \bigl(A(\mathbf{p})^{-1}\mathbf{1}\bigr)_r}{\sum_{r=0}^R \Delta_r}.$$
-- **Exact RS ($R=0$) SymPy check:** $T_1 - 4 T_2 + 3 T_3 = \frac{1}{M_1 - 4 M_2} = \frac{\mathbf{1}^T G \mathbf{1}}{n(n-1)/2}\big|_{n=0}$ identically (with $\chi^{\alpha=1}_{RS} = \frac{1}{M_1 - 2 M_2}$ and $\chi^{\alpha=0}_{RS} = \frac{M_1 - 6 M_2}{(M_1 - 4 M_2)(M_1 - 2 M_2)}$).
-- **Exact brute-force matrix inversion checks:** For $(n,p_1) = (6,2)$, $(12,3)$, and 2RSB $(8,4,2)$ with arbitrary $(p^2,\tau,w,u,q_r)$, $|\mathbf{1}^T G \mathbf{1}/[n(n-1)/2] - \chi_A| \le 1.11 \times 10^{-16}$.
+$$
+\chi_{3,\rm even}=-6\beta^3\,\mathcal S_V+
+\frac{4\beta^3}{|V|}\sum_{i\in V}\overline{1-4m_i^2+3m_i^4},
+\qquad
+\mathcal S_V=\frac1{|V|}\sum_{i,j\in V}G(i-j).
+$$
 
-*(Side check on DGMMZ `cond-mat/0408088`, `rev5.tex`: in Eq. (25) [`\label{sum}`], the third term on the right-hand side reads $+(1-x_1)^2 G^{x_1,x_1}_{\hat 0}$ and omits a factor of $1/2$ present on the left-hand side, and Eq. (30) [`\label{nearinfrared}`] contains a range typo $2 x_1 w q_1 \ll p^2 \ll 2 x_1 w q_1$ instead of $2 x_1 w q_1 \ll p^2 \ll 2 w q_1$. Their final closed-form result, Eq. (28), is completely exact.)*
+The second term is bounded. At zero field, if the bond law and state selection are covariant under local spin and bond sign changes, cumulants with an odd multiplicity at some site average to zero. A fixed nonzero uniform field breaks this gauge symmetry. We use the problem's identification of the growing part with the $G$ sum in the selected zero-field sector. At $h>0$ we also check the exponent directly from the tree-level equation of state (§2.2), since the paired terms alone need not give the full prefactor.
 
-### 2.2 Exact Continuum Solution for Arbitrary $(p, x_0, x_1)$
+### 1.2 Two spatial sums
 
-At $n \to 0$, let $\phi(x) = (A(\mathbf{p})^{-1}\mathbf{1})(x)$ and $\Phi(x) = \int_x^1 \phi(t)\,dt$, so that $\chi^{\alpha=2}_{fl}(\mathbf{p}) = \Phi(0)$ (since $\Delta_r = -dx$ and $\sum \Delta_r = -1$). Consider the general Parisi profile in a small uniform field (entering $\Phi_{\mathrm{mf}}$ as $-h^2 \sum_{a<b} q_{ab}$, where $h$ denotes the replica field $h_{\mathrm{rep}} = \beta h_{\mathrm{phys}}$ in SK normalization):
-$$q(x) = \begin{cases} q_0 = \frac{w}{2u} x_0, & 0 \le x \le x_0, \\ \frac{w}{2u} x, & x_0 \le x \le x_1, \\ q_1 = \frac{w}{2u} x_1, & x_1 \le x \le 1, \end{cases} \qquad \tau - w q_1 + u q_1^2 = 0, \qquad h^2 = \frac{4u}{3} q_0^3.$$
-The continuum limit of $A(\mathbf{p})\phi = 1$ reads
-$$\bigl(p^2 - 2\tau - 2u q(x)^2\bigr)\phi(x) + 2w\left[\int_0^x q(t)\phi(t)\,dt + x q(x)\phi(x) + \int_x^1 q(t)\,dt\,\phi(x) + q(x)\int_x^1 \phi(t)\,dt\right] = 1.$$
-Using the mean-field saddle-point equation (which cancels the $O(1)$ diagonal terms on $[x_0, x_1]$ via $-2\tau - 2u q(x)^2 + 2w[x q(x) + \int_x^1 q(t)\,dt] = 0$, leaving only the massless Goldstone term $p^2 \phi(x)$!), we differentiate once with respect to $x$ on $(x_0, x_1)$:
-$$p^2 \phi'(x) + 2w q'(x)\Phi(x) = 0 \implies p^2 \phi'(x) + \frac{w^2}{u}\Phi(x) = 0.$$
-Differentiating once more ($\Phi'(x) = -\phi(x)$) yields
-$$\phi''(x) = \frac{1}{\hat p^2}\phi(x), \qquad \hat p \equiv \frac{\sqrt{u}}{w}\,p.$$
-The solution on $[x_0, x_1]$ is $\phi(x) = C\bigl[\cosh\frac{x_1-x}{\hat p} + a\sinh\frac{x_1-x}{\hat p}\bigr]$ with $a = (1 - x_1)/\hat p$, fixed by the plateau condition $\phi(x) = \phi(x_1) = C$ on $[x_1, 1]$ and $\phi'(x_1^-) = -\frac{1-x_1}{\hat p^2} C$ (so $\Phi(x_1) = (1-x_1)C$). On $[0, x_0]$, $\phi(x) = \phi(x_0) = \phi_0$ is constant, and evaluating the integral equation at $x = 0$ gives
-$$p^2 \phi_0 + \frac{w^2}{u} x_0 \Phi(0) = 1.$$
-*(Equivalently, $\Phi(0) = x_0\phi_0 + \int_{x_0}^{x_1}\phi(x)\,dx + (1-x_1)C$.)* Solving for $\Phi(0)$ yields the exact closed form valid for all $p \ge 0$ and $0 \le x_0 \le x_1 \le 1$:
-$$\chi^{\alpha=2}_{fl}(p; x_0, x_1) = \frac{u}{w^2}\,\frac{x_0(1 + a\tanh\Delta) + \hat p(\tanh\Delta + a)}{\hat p^2(1 + a\tanh\Delta) + x_0\bigl[x_0(1 + a\tanh\Delta) + \hat p(\tanh\Delta + a)\bigr]}, \qquad \Delta = \frac{x_1 - x_0}{\hat p},\quad a = \frac{1-x_1}{\hat p}.$$
+For the entire periodic torus $\Lambda_L$, $N=L^d$, use
 
-**Exact limiting cases:**
-1. **Zero field ($x_0 = 0$):** Recovers DGMMZ `rev5.tex` Eq. (28) identically:
-   $$\chi^{\alpha=2}_{fl}(p; 0, x_1) = \frac{\hat p}{p^2}\,\frac{\tanh(x_1/\hat p) + (1-x_1)/\hat p}{1 + \frac{1-x_1}{\hat p}\tanh(x_1/\hat p)} \xrightarrow{\hat p \ll x_1} \frac{\sqrt{u}}{w}\,\frac{1}{p}\bigl(1 + O(e^{-2 x_1/\hat p})\bigr).$$
-   In the near-IR intermediate regime $x_1 \ll \hat p \ll 1$ (i.e., $2 x_1 w q_1 \ll p^2 \ll 2 w q_1$), $\chi^{\alpha=2}_{fl}(p; 0, x_1) \simeq [p^2 + 2 w q_1(1 - x_1)]^{-1}$, appearing massive.
-2. **Small field and small momentum ($x_0, \hat p \ll x_1$, so $\tanh\Delta \to 1$):**
-   $$\chi^{\alpha=2}_{fl}(p; x_0) \simeq \frac{u}{w^2}\,\frac{\hat p + x_0}{\hat p^2 + \hat p x_0 + x_0^2}.$$
-   For $p = 0$, this gives $\chi^{\alpha=2}_{fl}(0; x_0) = \frac{u}{w^2 x_0} = \frac{1}{2 w q_0(h)} = \frac{d\bar q}{d(h^2)} \propto h^{-2/3}$. Thus the momentum cutoff $\hat p \sim 1/L$ plays the exact same IR-regulating role as the field cutoff $x_0(h) \sim h^{2/3}$, crossing over at $h \sim L^{-3/2}$: for $h \ll L^{-3/2}$ ($x_0 \ll \hat p$), the $p \sim 1/L$ mode dominates and gives $|\chi_3| \sim L$, whereas for $h \gg L^{-3/2}$ ($x_0 \gg \hat p$), the field dominates and gives $\chi^{\alpha=2}_{fl}(0; x_0) \sim h^{-2/3} \ll L$.
-3. **RS limit ($x_0 = x_1$, $\Delta = 0$):** $\chi^{\alpha=2}_{fl}(p; x_1, x_1) = [p^2 + \frac{w^2}{u} x_1]^{-1} = [p^2 + 2 w q_1]^{-1}$ (massive longitudinal mode).
+$$
+G_L(r)=\frac1N\sum_p e^{ip\cdot r}\widetilde G_L(p),
+\qquad p_\mu=\frac{2\pi n_\mu}{L},\quad n_\mu=0,\ldots,L-1 .
+$$
 
-### 2.3 Numerical Verification and Convergence Tables
+The disorder average is translation invariant for this geometry and a uniform field. Each displacement occurs $N$ times in the double sum. In each coordinate the Fourier sum is a geometric series equal to $L$ for $n_\mu=0$ and zero otherwise. Thus
 
-All numerical checks are generated on a single CPU core by [verify_pc006101.py](file://verify_pc006101.py) and saved in [verification_data.json](file://verification_data.json). Parameters for the truncated model: $w = 1, u = 1, x_1 = 0.4, q_1 = 0.2, \tau = 0.16$.
+$$
+\mathcal S_{\rm per}
+=\sum_{r\in\Lambda_L} G_L(r)
+=\frac1N\sum_p\widetilde G_L(p)
+ \underbrace{\sum_{r\in\Lambda_L} e^{ip\cdot r}}_{N\delta_{p,0}}
+=\widetilde G_L(0).
+$$
 
-**Table 1: Exact $n=0$ matrix $A(p)$ vs DGMMZ `rev5.tex` Eq. (28) ($x_0 = 0$, $R = 600$).**
+In particular the first nonzero mode $p_{\min}=2\pi/L$ has **zero weight**. This identity by itself gives no estimate of $\widetilde G_L(0)$.
 
-| $p$ | $\chi^{\alpha=2}_{\text{matrix}}$ | $\chi^{\alpha=2}_{\text{DGMMZ}}$ | $\sqrt{u}/(wp)$ | Rel. err. vs DGMMZ | $p\,\chi^{\alpha=2}_{\text{matrix}}$ |
+To compare with a window, put $W_L=\{0,\ldots,L-1\}^d$ inside a periodic system of side $L_{\rm sys}\ge L$. Restrict both sites to $W_L$. Inserting the Fourier series gives
+
+$$
+\mathcal S_{W_L,L_{\rm sys}}=\sum_p K(p)\,\widetilde G_{L_{\rm sys}}(p),\qquad
+K(p)=\frac{\left|\sum_{j\in W_L}e^{ip\cdot j}\right|^2}{L^d L_{\rm sys}^d},
+\qquad K(0)=\left(\frac{L}{L_{\rm sys}}\right)^d .
+$$
+
+The weights sum to one by orthogonality. At $L_{\rm sys}=L$ the zero mode has all the weight. Taking $L_{\rm sys}\to\infty$ first at fixed $L$ and positive $h$ makes its individual contribution vanish, since the field-regulated zero-momentum kernel in §2.2 is finite. The remaining modes form a continuum. We then take $h\to0^+$ in the selected state. In this window response the probe and the measured magnetization are restricted to $W_L$. A probe acting everywhere would still sum over sites outside the window. Counting pairs without periodic wrapping gives
+
+$$
+\mathcal S_{\rm win}=
+\sum_{r\in\mathbb Z^d}G_\infty(r)
+ \prod_{\mu=1}^d\left(1-\frac{|r_\mu|}{L}\right)_+
+=\int_{\rm BZ}\frac{d^d p}{(2\pi)^d}\,
+\widetilde G_\infty(p)\frac{1}{L^d}
+\left|\sum_{j\in W_L}e^{ip\cdot j}\right|^2 ,
+$$
+
+where $(z)_+=\max(z,0)$ and BZ is the Brillouin zone. Here $p\sim 1/L$ describes the width of a continuum weight. For $G_\infty(r)\sim A |r|^{-(d-1)}$ with $A>0$, rescaling $r=L y$ gives
+
+$$
+\mathcal S_{\rm win}\sim
+A L\int_{[-1,1]^d}\!d^d y\,
+\frac{\prod_\mu(1-|y_\mu|)}{|y|^{d-1}} .
+$$
+
+The integral is positive and finite. The radial measure cancels the singularity at the origin. Equivalently, lattice shells of unit thickness have $O(|r|^{d-1})$ sites each, so the region $|r|<\epsilon L$ contributes at most $O(\epsilon L)+O(1)$. Away from that region the rescaled sum converges as a Riemann sum. This gives the linear window law.
+
+## 2. Tree-level calculation of the response kernel
+
+### 2.1 Replica projection and the reduced matrix
+
+We use the truncated Landau theory of [De Dominicis, Giardina, Marinari, Martin and Zuliani (DGMMZ)](https://arxiv.org/pdf/cond-mat/0408088), with a gradient term normalized to give $p^2$ in the Hessian and positive couplings $w,u$. Treating this expansion as an effective description at the temperature of interest is a modeling assumption. Write $p=|\mathbf p|$ for the magnitude of a wavevector and $H=\beta h$ for the dimensionless field. In the source convention used here the potential for a symmetric, zero-diagonal overlap matrix $Q=(q_{ab})$ is
+
+$$
+\mathcal F(Q)=-\tau\sum_{a < b}q_{ab}^2
+-\frac w6\operatorname{Tr} Q^3
+-\frac u6\sum_{a < b}q_{ab}^4-H^2\sum_{a < b}q_{ab}.
+$$
+
+The stationary equation in the independent variables $a < b$ is
+
+$$
+-2\tau q_{ab}-w(Q^2)_{ab}-\frac{2u}{3}q_{ab}^3=H^2 .
+$$
+
+The fluctuation matrix $M$ has entries
+
+$$
+ M^{ab;ab}=p^2-2\tau-2u q_{ab}^2,\quad M^{ab;ac}=-wq_{bc}
+ \quad(b\ne c),\quad M^{ab;cd}=0\quad\text{(all distinct)}.
+$$
+
+Let $\mathcal G=M^{-1}$ for $p>0$. Two overlap pairs with two, one or zero common indices give, respectively, the replica realizations of $C_{ij}^2$, $m_i m_j C_{ij}$ and $m_i^2m_j^2$. Write $T_1,T_2,T_3$ for the corresponding averages of fluctuation entries, all in the same Gibbs state. For each of the $D=n(n-1)/2$ unordered pairs, the numbers of pairs of these three types are $1,2(n-2),(n-2)(n-3)/2$. Thus for the vector $\mathbf 1$ on the pair space,
+
+$$
+\frac{\mathbf 1^T\mathcal G\mathbf 1}{D}
+=T_1+2(n-2)T_2+\frac{(n-2)(n-3)}{2}T_3
+\ \xrightarrow{n\to0}\ T_1-4T_2+3T_3
+=:X(p)=\chi_{\rm fl}^{\alpha=2}(p).
+$$
+
+Here $\alpha=2$ labels the combination in [DGMMZ Eq. (7)](https://arxiv.org/pdf/cond-mat/0408088). The $\alpha$ in the coarsening argument in §4 is a decay exponent. The counting identity at integer $n$ is exact. The $n\to0$ continuation and the Parisi saddle are assumptions of replica theory. Applying the same projection to the disconnected matrix $q_{ab}q_{cd}$ gives
+$D\,(\sum_{a < b}q_{ab}/D)^2\to0$ for a finite continued mean overlap. Thus the constant plateau cancels. The fluctuation term $X$ remains, including its zero mode. In this convention $X$ gives the singular part of $\widetilde G$ at tree level. Factors converting the kernel to a field derivative are kept separate.
+
+For an $R$-step Parisi matrix with nested block sizes $p_0=n,p_1,\ldots,p_R,p_{R+1}=1$ and overlaps $q_r$, a pair belongs to class $r$ if it shares a block of size $p_r$ but splits at $p_{r+1}$. Vectors constant on these pair classes form an invariant subspace of $M$. Write $\Delta_r=p_r-p_{r+1}$. On this subspace, counting the third index in $M^{ab;ac}$ gives
+
+$$
+A_{rs}=\delta_{rs}\left[p^2-2\tau-2u q_r^2
++2w\left(p_{r+1}q_r-\sum_{v>r}\Delta_v q_v\right)\right]
+-2w\,\Delta_s\,q_{\min(r,s)} .
+$$
+
+For a pair in class $r$, the third replica can lie outside its common block ($s < r$), or closer to one member of the pair ($s>r$). The two choices of shared index give the factor of two. At $s=r$ the coefficient of $-2w$ is $(p_r-2p_{r+1})q_r+\sum_{v>r}\Delta_v q_v$ after the diagonal terms are combined. Each replica has $\Delta_r$ partners in class $r$, so
+
+$$
+X(p)=\lim_{n\to0}
+\frac{\sum_r\Delta_r(A^{-1}\mathbf 1)_r}{\sum_r\Delta_r}.
+$$
+
+This inversion uses only $R+1$ components. For a replica-symmetric matrix with diagonal $M_1$, shared-index entry $M_2$ and vanishing disjoint entry, it gives $1/(M_1-4M_2)$ at $n=0$.
+
+### 2.2 Continuum solution and limiting cases
+
+In the continued hierarchy $p_0=0 < p_1<\cdots < p_{R+1}=1$, the weights $\Delta_r/\sum_s\Delta_s=p_{r+1}-p_r$ tend to $dx$ on $[0,1]$ in the full RSB limit. The truncated saddle with $0\le x_0\le x_1<1$ is
+
+$$
+q(x)=\frac{w}{2u}
+\begin{cases}
+x_0 & 0\le x\le x_0,\\
+x   & x_0\le x\le x_1,\\
+x_1 & x_1\le x\le1,
+\end{cases}
+\qquad
+q_i=\frac{w}{2u}x_i\ (i=0,1),\quad
+\tau=wq_1-u q_1^2,\qquad H^2=\frac{4u}{3}q_0^3.
+$$
+
+The upper breakpoint $x_1>0$ is fixed by temperature. To check the saddle, the continued Parisi product is
+
+$$
+(Q^2)(x)=-2\bar q\,q(x)-\int_0^x [q(x)-q(t)]^2\,dt,\qquad
+\bar q=\int_0^1 q(t)\,dt .
+$$
+
+Differentiating the stationary equation on the sloped interval and dividing by $q'(x)$ gives
+
+$$
+-2\tau-2u q(x)^2+2w\left[xq(x)+\int_x^1 q(t)\,dt\right]=0 .
+$$
+
+One more derivative gives $2u q(x)=wx$. The preceding identity extends to the plateaux by continuity since its left side is constant on each. At $x_1$ it fixes $\tau$, and at $x=0$ it gives $-2\tau+2w\bar q=2u q_0^2$. The original stationary equation there reduces to $H^2=4u q_0^3/3$.
+
+Put $\phi=A^{-1}\mathbf 1$, $\Phi(x)=\int_x^1\phi(t)\,dt$, so $X(p;x_0,x_1)=\Phi(0)$. The continuum equation reads
+
+$$
+\left[p^2-2\tau-2u q(x)^2+
+  2w\left(xq(x)+\int_x^1 q(t)\,dt\right)\right]\phi(x)
++2w\left[\int_0^x q(t)\phi(t)\,dt+q(x)\Phi(x)\right]=1 .
+$$
+
+By the saddle identity the first square bracket is $p^2$ throughout. For $p>0$ the solution is constant on both plateaux. On the sloped interval,
+
+$$
+p^2\phi'(x)+\frac{w^2}{u}\Phi(x)=0,\qquad
+\phi''(x)=\frac{\phi(x)}{\hat p^2},\qquad \hat p=\frac{\sqrt u}{w}p .
+$$
+
+Writing $\lambda=(1-x_1)/\hat p$, the upper boundary $\Phi(x_1)=(1-x_1)\phi(x_1)$ gives
+
+$$
+\phi(x)=\phi(x_1)\left[\cosh\frac{x_1-x}{\hat p}
+                   +\lambda\sinh\frac{x_1-x}{\hat p}\right]
+\quad (x_0\le x\le x_1).
+$$
+
+At the lower boundary,
+
+$$
+p^2\phi(0)+\frac{w^2}{u}x_0\Phi(0)=1.
+$$
+
+With $\Delta=(x_1-x_0)/\hat p$ set
+$B=x_0(1+\lambda\tanh\Delta)+\hat p(\tanh\Delta+\lambda)$.
+Integrating $\phi$ gives $\Phi(0)=\phi(x_1)\cosh(\Delta) B$. Substitution gives the closed form for $p>0$ in this model,
+
+$$
+X(p;x_0,x_1)=\frac{u}{w^2}
+\frac{B}{\hat p^2(1+\lambda\tanh\Delta)+x_0 B}.
+$$
+
+#### Limiting case 1. Zero field at $p>0$
+
+With $x_0=0$ this reproduces [DGMMZ Eq. (28)](https://arxiv.org/pdf/cond-mat/0408088),
+
+$$
+X(p;0,x_1)=\frac{\hat p}{p^2}
+\frac{\tanh(x_1/\hat p)+(1-x_1)/\hat p}
+     {1+[(1-x_1)/\hat p]\tanh(x_1/\hat p)}
+\ \sim\ \frac{\sqrt u}{w p}
+\qquad(\hat p\ll x_1).
+$$
+
+To see the real-space power, introduce the ultraviolet regulator $e^{-bp}$ with $b>0$. Represent $e^{-bp}/p$ by the Gaussian integral $\pi^{-1/2}\int_0^\infty t^{-1/2}e^{-tp^2-b^2/(4t)}\,dt$. Performing the Fourier integral gives
+
+$$
+\int_{\mathbb R^d}\frac{d^dp}{(2\pi)^d}\,
+ e^{i\mathbf p\cdot r}\frac{e^{-bp}}{p}
+=\frac{\Gamma((d-1)/2)}{2\pi^{(d+1)/2}}
+ \bigl(b^2+|r|^2\bigr)^{-(d-1)/2}.
+$$
+
+Thus the singularity gives a positive tail proportional to $|r|^{-(d-1)}$, leading to the window result of §1.2. The asymptote requires a window large compared with $\sqrt u/(w x_1)$ in these units.
+
+#### Limiting case 2. Small field and small momentum
+
+For $x_0,\hat p\ll x_1$ the hyperbolic tangent tends to one and the tree kernel becomes
+
+$$
+X(p;x_0)\simeq \frac{u}{w^2}
+\frac{\hat p+x_0}{\hat p^2+\hat p x_0+x_0^2}.
+$$
+
+**At nonzero momentum** with $x_0\ll\hat p$, this is $(\sqrt u/w)/p$. In particular $X(2\pi/L;x_0)$ can grow linearly with $L$. This mode has zero weight in the periodic sum of §1.2.
+
+For the window, the limit $h\to0^+$ under the integral is well behaved at fixed $L$. For sufficiently small $x_0,\hat p$ one has $\tanh\Delta\ge1/2$, so $(\tanh\Delta+\lambda)/(1+\lambda\tanh\Delta)\le2$. In the closed form this bounds $X$ by a constant times $1/p$, locally integrable for $d>1$.
+
+**At zero momentum** and $x_0>0$, the lower-plateau equation gives, without a small-$\hat p$ approximation,
+
+$$
+X(0;x_0)=\frac{u}{w^2 x_0}
+=\frac{1}{2w q_0}=\frac{d\bar q}{d(H^2)}
+\propto h^{-2/3}.
+$$
+
+Here $\bar q=q_1(1-x_1/2)+w x_0^2/(4u)$ and $H^2=w^3x_0^3/(6u^2)$, so $x_0\propto h^{2/3}$ at fixed temperature. The projection is well defined even without an inverse for the entire Hessian at $p=0$. Differentiating the saddle with respect to $H^2$ gives a solution of the integral equation,
+
+$$
+\phi(x)=\partial_{H^2}q(x)
+       =\frac{u}{w^2x_0^2}\,\mathbf 1_{x < x_0}
+\quad (0 < x_0 < x_1).
+$$
+
+Since $q(x)$ joins continuously at $x_0$, there is no boundary delta term. Every solution has the same integral $\Phi(0)$ by the lower-plateau equation. At $p=x_0=0$ the continuum response is singular.
+
+**Application to a periodic box.** To estimate $\widetilde G_L(0)$ by $X(0;x_0)$ we assume that finite-size rounding is small compared with the field effect. Aspelmeier, Billoire, Marinari and Moore (ABMM, [Eqs. (4)–(6)](https://arxiv.org/pdf/0711.3445)) estimate a replicon self-energy of order $N^{-1/3}$ and a hierarchy depth of order $N^{1/6}$ at fixed reduced temperature in the Sherrington–Kirkpatrick (SK) model. Taking a corresponding rounding scale $x_{\rm fs}\sim N^{-1/6}=L^{-d/6}$ for the present longitudinal response is **heuristic**. Under this assumption,
+
+$$
+x_{\rm fs}\ll x_0\ll \hat p_{\min}
+\quad\Longleftrightarrow\quad
+L^{-d/4}\ll h\ll L^{-3/2},
+\qquad \hat p_{\min}=\frac{\sqrt u}{w}\frac{2\pi}{L}.
+$$
+
+This interval exists because $d/4>3/2$. The lower inequality puts the field above the assumed rounding scale. For example, if rounding enters as a self-energy $\Sigma$ of order $N^{-1/3}$ added to $p^2$, the external momentum stays zero. Substituting $\hat p^2=u\Sigma/w^2$ in the small-field, small-momentum formula above gives a factor $(1+s)/(1+s+s^2)$ relative to $X(0;x_0)$, with $s=\sqrt{u\Sigma}/(w x_0)\ll1$. This factor tends to one. The upper inequality compares the field scale with the first nonzero momentum.
+
+Throughout the interval the periodic prediction is
+
+$$
+|\chi_3^{\rm per}|\sim h^{-2/3},
+\qquad \frac{h^{-2/3}}{L}=(hL^{3/2})^{-2/3}\gg1,\qquad
+\frac{h^{-2/3}}{L^{d/6}}=(hL^{d/4})^{-2/3}\ll1 .
+$$
+
+The upper edge $h\sim L^{-3/2}$ is where this becomes of order $L$. For $h\gg L^{-3/2}$ still in the small-field regime, $h^{-2/3}\ll L$. The projection is $p=0$ in all three cases. Near or below $L^{-d/4}$ the use of the unrounded field law is uncontrolled.
+
+**Check using the magnetization.** Restore the regular term $-nH^2/2$ in the dimensionless potential of §2.1. At a stationary point the derivative with respect to $H$ acts only on explicit source terms. With $\sum_{a < b}q_{ab}/n\to -\bar q/2$, the negative derivative per replica gives $m=H(1-\bar q(H))$ to the order kept, up to regular terms of order $H^3$. The nonanalytic term is $-H[\bar q(H)-\bar q(0)]\propto -H^{7/3}$. The susceptibility is a derivative at fixed $L$, evaluated afterwards at $h=h(L)$. In the field-controlled approximation its singular part is
+
+$$
+\chi_{3,\rm sing}=\frac{d^3}{dh^3}\big[-H(\bar q(H)-\bar q(0))\big]
+ =-\frac{14}{9}\beta^3\frac{d\bar q}{d(H^2)}
+ \propto -h^{-2/3}.
+$$
+
+This checks the power and sign at positive field. The coefficient differs from $-6\beta^3$ for the paired part in §1.1. The equation of state, like the field-dependent kernel, is used here only when the field controls the zero mode.
+
+#### Limiting case 3. Replica-symmetric limit
+
+When $x_0=x_1$, $X(p;x_1,x_1)=[p^2+(w^2/u)x_1]^{-1}=[p^2+2wq_1]^{-1}$.
+
+### 2.3 Numerical verification and convergence
+
+All values below come from [verify_pc006101.py](verify_pc006101.py) and [verification_data.json](verification_data.json). In the truncated model $w=u=1$, $x_1=0.4$, $q_1=0.2$ and $\tau=0.16$.
+
+**Periodic sum and field paths.** The new checks are under `periodic_projection` in [verification_data.json](verification_data.json). On a $5^7$ test torus we set the zero Fourier coefficient to $50$, the $14$ first-shell coefficients to a common amplitude and the rest to zero. After an inverse discrete Fourier transform, changing the amplitude from $1$ to $100$ leaves the full separation sum equal to $50$ in both cases (absolute error below $3\times10^{-14}$). For a $3^7$ subwindow of this same test torus the zero-mode weight is $(3/5)^7=0.0279936$. Its normalized sum changes from $1.513684$ to $12.800066$, using either real-space pair counts or the Fourier weights of §1.2. This tests the spatial projection alone.
+
+For $d=10$ compare $H=L^{-2}$, strictly between $L^{-5/2}$ and $L^{-3/2}$ asymptotically, with $H=L^{-3/2}$. At $u=w=1$ the formula gives $X(0)=6^{-1/3}H^{-2/3}$. The table evaluates the continuum formula on these two paths.
+
+| $L$ | $X(0)/L$, $H=L^{-2}$ | $X(2\pi/L)/L$, $H=L^{-2}$ | $X(0)/L$, $H=L^{-3/2}$ |
+|---:|---:|---:|---:|
+| 64 | 2.201285 | 0.158449 | 0.550321 |
+| 512 | 4.402570 | 0.158954 | 0.550321 |
+| 4096 | 8.805139 | 0.159104 | 0.550321 |
+
+On the interior path an eightfold increase in $L$ multiplies $X(0)$ by $16$ (power $4/3$). The nonzero-mode column tends to $1/(2\pi)$. The last column checks the upper edge. Independent solves of the reduced system $A(0)\phi=\mathbf 1$ at $R=100$ agree with the six $X(0)$ values to within $4.9\times10^{-8}$ relative error. The lower plateau occupies a full grid cell, and the first column of $A(0)$ equals $(w^2/u)x_0^2\mathbf 1$ in exact arithmetic for this midpoint grid. The residuals here reflect floating-point cancellation for small $x_0^2$.
+
+The symbolic check in `field_identities()` substitutes the two plateaux and the sloped segment into the saddle equation. It also evaluates the stationary potential per replica, using $\operatorname{Tr}Q^3/n\to-\int_0^1 q(x)(Q^2)(x)\,dx$, then differentiates with respect to $H$. This gives $(d^3m/dH^3)/X(0)=-14/9$ for the terms retained.
+
+**Window check.** In $d=7$ the continuum test kernel $e^{-b p}/p$, $b=0.2$, has transform $1/[\pi^4(b^2+|r|^2)^3]$. We sampled this at lattice displacements in the exact window sum of §1.2, dropping only the $L$-independent term at $r=0$. The identity $z^{-3}=\frac12\int_0^\infty t^2e^{-zt}\,dt$ reduces the calculation to
+
+$$
+\mathcal S_{\rm win}^{\rm off}
+=\frac{1}{2\pi^4}\int_0^\infty t^2e^{-b^2 t}
+\left[\left(1+2\sum_{k=1}^{L-1}(1-k/L)e^{-t k^2}\right)^7-1\right]dt .
+$$
+
+At $L=3$ the integral and a direct sum over all displacements give $0.21606998$. At $L=64,256,1024,4096$, $\mathcal S_{\rm win}^{\rm off}/L$ is $0.121758$, $0.125186$, $0.126107$, $0.126343$. The continuum coefficient from §1.2 is $0.126422$. These checks of the spatial weights are in `d7_window_and_hankel.lattice_offsite`. They use a specified long-distance kernel.
+
+**Matrix and cumulant checks.** At positive integer $n$, comparing the full and reduced inversions yielded absolute differences below $2\times10^{-16}$ for block sizes $(6,2,1)$, $(12,3,1)$ and $(8,4,2,1)$. The symbolic replica-symmetric check and these three tests are in `exact_finite_n_replica`. For the two-spin cumulant check in `chalupa_check`, the absolute residuals of the paired identities and the gauge-averaged $\kappa_{1112}$ were below $2\times10^{-16}$.
+
+**Zero-field convergence.** Discretized $n=0$ matrix and the continuum expression of DGMMZ at $x_0=0$, $R=600$. The sloped region uses midpoint values of $q$.
+
+| $p$ | $X_{\rm grid}$ | $X_{\rm DGMMZ}$ | $\sqrt{u}/(wp)$ | Rel. err. vs DGMMZ | $p X_{\rm grid}$ |
 |---:|---:|---:|---:|---:|---:|
 | 0.50 | 2.074789 | 2.074790 | 2.0 | $9.10\times 10^{-8}$ | 1.037395 |
 | 0.20 | 5.092421 | 5.092425 | 5.0 | $7.02\times 10^{-7}$ | 1.018484 |
@@ -102,70 +346,107 @@ All numerical checks are generated on a single CPU core by [verify_pc006101.py](
 | 0.02 | 49.996528 | 50.000000 | 50.0 | $6.94\times 10^{-5}$ | 0.999931 |
 | 0.01 | 99.972234 | 100.000000 | 100.0 | $2.78\times 10^{-4}$ | 0.999722 |
 
-**Table 2: Discretization ($R$) convergence at $p = 0.01$, $x_0 = 0$ (clean $O(R^{-2})$ convergence).**
+**Grid refinement.** Relative error at $p=0.01$, $x_0=0$, as the number of steps grows. Doubling $R$ reduces the error by about four.
 
 | $R$ | 100 | 200 | 400 | 800 | 1200 |
 |---:|---:|---:|---:|---:|---:|
 | Rel. err. vs DGMMZ | $9.852\times 10^{-3}$ | $2.491\times 10^{-3}$ | $6.244\times 10^{-4}$ | $1.562\times 10^{-4}$ | $6.944\times 10^{-5}$ |
 
-**Table 3: Exact universal crossover $\chi^{\alpha=2}_{fl}(p; x_0, x_1)$ ($R = 300$ for $x_0 < x_1$, exact $2\times 2$ for $x_0 = x_1 = 0.4$; max rel. error across all 15 points is $4.80 \times 10^{-5}$).**
+**Field-dependent matrix check.** For $x_0=0.02,0.05$ we use $R=300$ and include both plateaux. For $x_0=x_1=0.4$ the matrix is scalar. The maximum relative difference from the closed form over all 15 points is about $4.80\times10^{-5}$. The following slice at $x_0=0.02$ distinguishes the continuum value from the small-momentum approximation with $\tanh\Delta=1$.
 
-- At $x_0 = 0.02$, $s = \hat p / x_0 \in \{0, 0.5, 1, 2, 4\}$: $\chi_{\text{matrix}} = \{50.0000, 42.8551, 33.3319, 21.4281, 11.9055\}$ vs $\frac{u}{w^2 x_0}\frac{s+1}{s^2+s+1} = \{50.0000, 42.8571, 33.3333, 21.4286, 11.9048\}$.
-- Exact $p=0$ field-derivative check $\chi^{\alpha=2}_{fl}(0; x_0) / (d\bar q/dh^2)$: $1.00000008$ ($x_0 = 0.02$), $1.00000002$ ($x_0 = 0.04$), $1.00000001$ ($x_0 = 0.08$), with $h^2/(u q_0^3) = 1.333333 = 4/3$.
+| $\hat p/x_0$ | Matrix | Closed form | Small-momentum approximation |
+|---:|---:|---:|---:|
+| 0 | 50.0000 | 50.0000 | 50.0000 |
+| 0.5 | 42.8551 | 42.8571 | 42.8571 |
+| 1 | 33.3319 | 33.3333 | 33.3333 |
+| 2 | 21.4281 | 21.4286 | 21.4286 |
+| 4 | 11.9055 | 11.9056 | 11.9048 |
 
-### 2.4 Robustness Beyond the Truncated $\phi^3 + \phi^4$ Action
+As a separate zero-mode check, infer $H^2$ from the discretized saddle at the lower plateau and use central differences in $x_0$ with step $10^{-5}$ for $d\bar q/d(H^2)$. At $x_0=0.02,0.04,0.08$ the ratios $X(0)/(d\bar q/d(H^2))$ are $1.00000008$, $1.00000002$, $1.00000001$.
 
-1. **Adding $(v/15)\sum_{a<b} q_{ab}^6$** ($v = 4.0$, $w = u = 1$, $x_1 = 0.4$, $q_1 = 0.16443$, $\tau = 0.13447$, $R = 400$): $q(x)$ obeys $w x = 2 u q + 4 v q^3$ (strongly nonlinear), yet the $1/p$ law and its small-$x$ slope amplitude $\sqrt{u}/w = 1$ survive: $p\,\chi = 1.11325$ ($p=0.3$), $1.01435$ ($p=0.1$), $1.00124$ ($p=0.03$), $0.99932$ ($p=0.01$).
-2. **Exact SK $O(Q^4)$ Landau functional** containing all three quartic invariants, $\Phi_4(Q) = \beta^8\bigl[\frac{1}{6}\sum_{a\neq b} Q_{ab}^4 + \frac{1}{4}\sum_{a,b,c\text{ dist}} Q_{ab}^2 Q_{ac}^2 - \frac{1}{8}\operatorname{Tr}(Q^4)\bigr]$ (coefficients verified symbolically in SymPy; exact ultrametric matrix $A_{\text{SK}}$ verified against brute-force $n=8$ 2RSB to $1.42\times 10^{-14}$). At $\beta = 1.05$, a polynomial Parisi solution $q(x) = x(c_0 + c_1 x + c_2 x^2)$ with $x_1 = 0.14019, c_0 = 0.38023, c_1 = -0.00098, c_2 = -0.27401$ solves the saddle-point equations to residual $7.33 \times 10^{-11}$ and gives a clean $1/p$ asymptote: $p\,\chi = 1.4862$ ($p=0.5$), $1.3428$ ($p=0.1$), $1.1622$ ($p=0.05$), $1.1163$ ($p=0.025$), $1.0941$ ($p=0.01$), $1.0826$ ($p=0.005$). Discretization convergence at $p=0.005$: $p\,\chi = 1.0687$ ($R=50$), $1.0826$ ($R=100$), $1.0862$ ($R=200$).
-3. **Between $d = 6$ and $d = 8$:** As established in DKT (`cond-mat/9705215`, Sec. 11) and Temesvári–De Dominicis–Kondor (`cond-mat/9812034`), the one-loop box graph shifts $u \to \tilde u = u + \frac{12 w^4}{z}\int \frac{d^d k}{(2\pi)^d}\frac{1}{k^4(k^2+2t)^2} \sim t^{(d-8)/2}/z$. At *fixed* $T < T_c$ ($t > 0$) and $p \ll \sqrt{2t}$, $\tilde u$ is a finite constant, shifting only the amplitude $\sqrt{\tilde u}/w$ of $1/p$ (and the crossover length $\xi' \sim \sqrt{\tilde u}/(w x_1) = w/(2\sqrt{\tilde u}\,t) \sim \sqrt{z}\,t^{-(d-4)/4}$, giving $t^{-1/2}$ as $d \to 6^+$ and $t^{-1}$ as $d \to 8^-$), not the $1/p$ exponent.
+### 2.4 Checks with additional Landau terms
 
----
+The following tests of the **nonzero-momentum**, zero-field response use modified saddle and Hessian equations. They give evidence about the range sampled, without determining the finite-volume zero mode.
 
-## 3. Comparison of All Ensembles, Observables, and Window Scalings in $d > 6$
+**Sixth-order term.** Adding $(v/15)\sum_{a < b}q_{ab}^6$ to $-\mathcal F$ gives $wx=2u q+4v q^3$ on the sloped interval. For $v=4$, $w=u=1$, $x_1=0.4$ and $R=400$, the saddle has $q_1=0.16443$, $\tau=0.13447$. The computed $pX$ is $1.11325,1.01435,1.00124,0.99932$ at $p=0.3,0.1,0.03,0.01$.
 
-| Observable / Ensemble | Replica structure | Small-$p$ behavior ($d>6$) | Real space ($r \gg \xi'$) | Sum over box / window $L$ |
-|---|---|---|---|---|
-| **DGMMZ $G(\mathbf{r}) = \chi^{\alpha=2}(\mathbf{r})$** ($q \ge 0$ Gibbs state, $L^{-d/2} \ll h \ll L^{-3/2}$ [beats ABMM for $h \gg L^{-d/4}$], cutoff $p \sim 1/L$) | All 4 replicas in same metastate group, Parisi-summed | $+\dfrac{\sqrt{u}}{w}\,p^{-1}$ | $r^{-(d-1)}$ | $|\chi_3| \sim L$ ($\chi_3 < 0$) |
-| **Periodic-box $\mathbf{p}=0$ zero mode** ($q\ge 0$, heuristic ABMM 2008: $\Sigma_R \sim N^{-1/3}$, $K \sim t N^{1/6}$) | $\mathbf{p}=0$ SK mode with $N = L^d$ | Cut off at $\hat p, x_0 \sim N^{-1/6}$ | N/A ($\mathbf{p}=0$) | $|\chi_3| \sim L^{d/6}$ *(heuristic)* |
-| **Post-hoc $M_\gamma > 0$ pair-flipping** (DGMMZ `rev5.tex` Sec. IV.B; $h=0$ weights) | Unsuppressed $q_{\gamma\gamma'} < 0$; Sheppard deficit | $\chi^{\alpha=2}_{mf} \neq 0$ at $p=0$ | $\to \text{const}$ | $|\chi_3| \sim L^d$ |
-| **Literal fixed-$L$, $h \to 0^+$** ($h \ll L^{-d/2}$) | Symmetric Gibbs state ($m_i = O(\beta h L^{d/2}) \to 0$) | $G \to C_4 \to q^{(2)}$ at $p=0$ | $\to q^{(2)}$ | $\chi_3 \sim -6\beta^3 q^{(2)} L^d$ |
-| **Same-block $1-4+3$** ($x=y=s=t=x_1$, fixed $x_1$) | 4 replicas in same $x_1$ block (with $W_\gamma^{2,3,4}$ weights) | $-\dfrac{x_1}{2-x_1}\,p^{-2}$ | $-r^{-(d-2)}$ | $\chi_3 \sim +L^2$ *(massive $O(1)$ for $\mathbf{1}_{B_0}^T G \mathbf{1}_{B_0}$ or $p_1\to 0$)* |
-| **Unbalanced $\chi^{\alpha\neq 2}$** (e.g. $C_4$ at $\alpha=0$, $\chi_{SG}$ at $\alpha=1$) | Same metastate group, Parisi-summed | $\chi_{mf}\delta_{p,0} + \dfrac{A+\log p}{p^3}$ | plateau $+\,\dfrac{\log r}{r^{d-3}}$ | $q^{(2)} L^d$ (conn.: $L^3\log L$) |
-| **Read's MAS $C_{\mathrm{MAS}}(\mathbf{r})$** (and $\chi_3$ of zero-field $\rho_{\mathcal{J}}$ itself) | $a,b$ in *different* metastate groups ($q_{ab}=0$) | $G_{1,1}^{0,0} = \dfrac{\pi u}{4 w^2 \hat p^4}$ | $r^{-(d-4)}$ ($\alpha_s = d-4$) | $L^4$ |
+**SK quartic terms.** The code uses the quartic potential
 
-Verification highlights from [verification_data.json](file://verification_data.json):
-- **MAS $G_{1,1}^{0,0}(p)$:** Exact 2D numerical integration of the replicon kernel (`beyond7.tex` Eq. (110) at $x=0$, where $F_k^{0,0}=0$) yields $G_{1,1}^{0,0}(p) / [\frac{\pi u}{4 w^2 \hat p^4}] = 0.986104$ ($p=0.1$), $0.999835$ ($p=0.03$), $0.999998$ ($p=0.01$).
-- **Replicon-sector integral for $\alpha \neq 2$:** $I_R(p) = \int_0^{x_1} dx\, {}_R G_{1,1}^{x,x}(p)$ satisfies $\hat p^3 (w^2/u) I_R(p) = 0.76802$ ($0.08$), $0.87631$ ($0.04$), $0.92849$ ($0.02$), $0.95389$ ($0.01$), $0.96645$ ($0.005$) $\to 1$ (no $\log p$ in the replicon sector alone; the $(\log p)/p^3$ term in DGMMZ `rev5.tex` Eq. (34) follows analytically from integrating DKT `cond-mat/9705215` Eq. (120), $G_{1,1}^{x,x}(\mathbf{p}) \sim u/(w^2 x \hat p^3)$ valid for $\hat p \ll x, x_1 - x$, over $x \in [\hat p, x_1]$ — plus the remaining LA sector — and was not separately integrated numerically alongside $I_R(p)$).
-- **Same-block ($x = x_1$) combination:** Exact 1RSB SymPy solution gives $G_\perp = g_0 - 2 g_1 + g_2 = 1/p^2$, $G_{\text{block},L} = [p^2 + 2 w q_1(1 - x_1)]^{-1}$ (massive), and $G_\parallel = g_0 - 4 g_1 + 3 g_2 = \frac{-p^2 + w q_1 x_1}{p^2(p^2 + 2 w q_1 - w q_1 x_1)} \to -\frac{x_1}{(2-x_1) p^2}$ ($-0.25/p^2$ at $x_1 = 0.4$). Direct numerical solution of the full-RSB DKT equation (`beyond7.tex` Eq. (89) at $k = x = y = x_1 = 0.4$, $G_\parallel = p^{-2} - \frac{1}{2} F_{x_1}^{x_1,x_1}$) gives $p^2 G_\parallel = 0.07386$ ($p=0.3$), $-0.17341$ ($p=0.1$), $-0.23662$ ($p=0.03$), $-0.24778$ ($p=0.01$); $N$-convergence at $p=0.01$: $-0.24796$ ($N=100$), $-0.24783$ ($N=200$), $-0.24776$ ($N=400$), $-0.24773$ ($N=800$), approaching $-0.25$. (Note that $-x_1/[(2-x_1)p^2]$ is exact in the truncated $\phi^3 + \phi^4$ model and in marginally stable 1RSB with $q_0 = 0$; DKT `cond-mat/9705215`, Sec. 8, itself cautioned that next-to-leading terms in $G_\parallel$ are not reliably controlled by the truncated model, concluding only that $G_\parallel$ is less singular than $1/p^2$.)
-- **Sheppard $M_\gamma > 0$ deficit:** Using the exact $n\to 0$ 3-replica ultrametric law ($R=80$, $x_1=0.4$, $q_r = x_r$, total probability $1.00000000$), $\overline{q_{12} q_{13}} = 0.109866 = \frac{1}{2}(\overline{q^2} + \overline{q}^2)$, whereas weighting by $\frac{2}{\pi}\arcsin(q_{23}/q_1)$ gives $0.096662$ (deficit $0.013205 > 0$).
-- **Heuristic ABMM zero mode:** Evaluating $\chi^{\alpha=2}_{fl}(p_{\mathrm{eff}}; x_{0,\mathrm{eff}}, x_1)$ at $p_{\mathrm{eff}} = N^{-1/6}$ and $x_{0,\mathrm{eff}} = 0.4 N^{-1/6}$ gives $\chi/N^{1/6} = [0.9438, 0.9187, 0.9022, 0.8979]$ for $N = 10^3, 10^4, 10^5, 10^6$.
-- **Real-space Hankel transform and $d=7$ cubic-window QMC:** For $p^{-1}$ in $d=7$ (UV regulator $e^{-0.2p}$), $G(r) r^6\big|_{r=40} = 0.0102652$ vs exact $\Gamma(3)/[2\pi^{7/2}\Gamma(1/2)] = 0.0102660$. Evaluating $W^{-d}\sum_{i,j\in[0,W]^d} G(\mathbf{r}_i-\mathbf{r}_j) = \int \frac{d^d q}{(2\pi)^d} \prod_\mu \operatorname{sinc}^2(q_\mu/2)\tilde G(q/W)$ in $d=7$ ($60{,}000$ log-radial samples, comparing $W=100$ and $W=400$) yields effective exponents: $1.018$ ($p^{-1}$), $1.982$ ($p^{-2}$), $3.272$ ($p^{-3}\log(W/r)$, matching $3 + 1/\ln 200 \approx 3.19$ plus finite-range offset), and $4.006$ ($p^{-4}$).
+$$
+\mathcal F_4=\beta^8\left[\frac{1}{6}\sum_{a\ne b}Q_{ab}^4
++\frac14\sum_{a,b,c\ {\rm distinct}} Q_{ab}^2 Q_{ac}^2
+-\frac18\operatorname{Tr} Q^4\right].
+$$
 
----
+At $\beta=1.05$, fitting $q(x)=x(c_0+c_1x+c_2x^2)$ up to $x_1$ on a grid with $R=100$ gives $x_1=0.14019$ and $(c_0,c_1,c_2)=(0.38023,-0.00098,-0.27401)$. The maximum saddle residual with unrounded parameters is $7.33\times10^{-11}$. At $p=0.05,0.025,0.01,0.005$ one finds $pX=1.1622,1.1163,1.0941,1.0826$. At $p=0.005$ with the profile fixed, $R=50,100,200$ give $1.0687,1.0826,1.0862$. Both tests are consistent with a $1/p$ regime.
 
-## 4. Detailed Resolution of the $L^4$ vs $L$ Discrepancy and Open Questions
+## 3. Comparison of observables and geometries
 
-Moore (`arXiv:2103.02973`, Sec. III item 3) posed the clash between $\chi_3 \sim L^{d-\alpha} = L^4$ (using Janus's coarsening scaling `arXiv:1704.07777` together with Read's $\alpha_s = d-4$, `arXiv:1407.4136`) and $\chi_3 \sim L$ (from DGMMZ's $1/p$ singularity, `cond-mat/0408088`). The $L^4$ estimate does **not** apply to equilibrium $\chi_3$ of a symmetry-selected Gibbs state for the three compounding reasons itemized in the Summary: (1) Read's $\alpha_s = d-4$ is for $C_{\mathrm{MAS}}$ (metastate average inside the square, $G_{1,1}^{0,0} \sim p^{-4}$), not for a Gibbs-state correlator (metastate average outside the square); (2) below $T_c$, $\chi_3$ is given by the longitudinal breather $G = \chi^{\alpha=2}$ rather than $C_4 = \chi^{\alpha=0}$ (whose connected part is $p^{-3}\log p \to L^3\log L$, not $L^4$); and (3) equilibrium RSB has a regular linear susceptibility and $m(h) = \chi_{\mathrm{eq}} h - c h^{7/3}$, not $m(h) = \xi^{y_h - d}\mathcal{F}(h\xi^{y_h})$, and matching $x_0(h)\sim h^{2/3}$ to $\hat p \sim 1/L$ directly gives $h \sim L^{-3/2}$ and $|\chi_3| \sim h^{-2/3} \sim L$.
+Here $X$ is the longitudinal fluctuation kernel of §2.2. Each spatial sum is normalized per spin.
 
-**What remains open:**
-1. **All-loop IR stability of $\chi^{\alpha=2}_{fl}(\mathbf{p}) \sim 1/p$ in finite $d > 6$:** Because $G_{1,1}^{0,0}(k) \sim k^{-4}$ and $G_{1,1}^{x,x}(k) \sim u/(w^2 x \hat k^3)$ (DKT `cond-mat/9705215` Eq. (120), valid for $\hat k \ll x, x_1 - x$), the replica-summed bubble $\int_0^{x_1} dx\, G_{1,1}^{x,x}(k)^2 \sim \hat k^{-7}$ diverges logarithmically in $d=7$ when integrated over $d^7 k$, and the four-point box graph behaves as $\int d^d k\, k^{-8} \sim p^{d-8}$ for $d < 8$ (if uncancelled by the Ward–Takahashi identities of `cond-mat/9802166`). As Read (`arXiv:1407.4136`) noted, perturbative irrelevance of interactions may hold only above some dimension $d_* > 6$, so whether $\chi^{\alpha=2}(\mathbf{p}) \sim 1/p$ survives all loops at $d = 7$ (and $d = 8$ up to logs) is **not** proved here.
-2. **True finite-box $\mathbf{p} = 0$ scaling in periodic $d > 6$:** Whether $|\chi_3(L)|$ in a finite periodic box ($q \ge 0$-selected) follows the heuristic SK zero-mode law $L^{d/6}$ (ABMM `arXiv:0711.3445`) rather than $L$ (which applies to a window in an infinite system or a $\mathbf{p} \neq 0$ IR cutoff) is unproved; numerical tests in the 1D long-range proxy ($\sigma < 2/3$, `arXiv:1504.07709`, `arXiv:2106.13191`) would directly probe this.
-3. **Pure-state $W_\gamma^k$ reweighting:** Clarifying numerically (e.g., via TAP solutions of the SK model or pinned pure states) whether the genuine unbiased single-pure-state correlator $G_B^{(\gamma)}$ exhibits the $-x_1/[(2-x_1)p^2]$ divergence of the $W_\gamma^{2,3,4}$-weighted DKT correlator or the massive behavior of $p_1 \to 0$.
-4. **Existence of RSB in finite $d > 6$:** Taken as a standing assumption throughout, still unproved rigorously.
+| Observable or protocol | What enters the sum | Leading behavior | Scope |
+|---|---|---|---|
+| **Side-$L$ window in an infinite system**, $q\ge0$, $h\to0^+$ after the thermodynamic limit | Continuum window weight, $X(p;0)\sim(\sqrt u/w)/p$ | $\lvert\chi_3^{\rm win}\rvert\sim L$, $\chi_3^{\rm win}<0$ | Tree level |
+| **Whole periodic box**, $q\ge0$, $L^{-d/4}\ll h\ll L^{-3/2}$ | Exactly $p=0$, $X(0;x_0)=u/(w^2 x_0)$ | $\lvert\chi_3^{\rm per}\rvert\sim h^{-2/3}\gg L$, of order $L$ only at $h\sim L^{-3/2}$ | Field-controlled tree estimate with heuristic lower scale |
+| Selected periodic box with field below the assumed rounding scale | $p=0$, with a possible finite-size scale $L^{-d/6}$ | $L^{d/6}$ if the SK cutoff prescription applies | Heuristic only |
+| Fixed finite periodic box at zero field without selection | Spin-flip symmetric, $m_i=0$, $G=C_4$ | $q^{(2)}L^d$ in the sum if the overlap second moment tends to $q^{(2)}>0$ | Outside the selected sector |
+| Square within a Gibbs state $C_4=\overline{C_{ij}^2}$ in a window | Parisi second moment $q^{(2)}$ at long distances | $q^{(2)}L^d$ in the sum | Omits the local-mean terms |
+| Metastate-averaged-state correlation $C_{\rm MAS}$ in a window | Different metastate groups, $p^{-4}$ | $L^4$ in its own sum | Read's tree-level RSB estimate |
 
----
+**Unselected limit.** With no symmetry-breaking boundary condition, taking $h\to0$ at fixed finite $L$ leaves $m_i=0$. In that case
+$\mathcal S_{\rm per}=N\overline{\langle q_{12}^2\rangle}$, as follows by expanding $q_{12}=N^{-1}\sum_i S_i^{(1)}S_i^{(2)}$ for two independent replicas in that state. This limit falls outside the premise that the sector has been selected.
 
-## Reproducing All Numbers
+**Zero-mode illustration.** To see where the separate $L^{d/6}$ conjecture enters, emulate the proposed self-energy by replacing $p^2$ in the response by $N^{-1/3}$ at external momentum zero, and set an effective lower breakpoint $0.4N^{-1/6}$. For the same $u=w=1$, $x_1=0.4$ as in §2.3, the formula of §2.2 gives $X/N^{1/6}=0.9438,0.9187,0.9022,0.8979$ for $N=10^3,10^4,10^5,10^6$. This illustrates the imposed cutoffs. It does not test their validity for a short-range spin glass. A self-energy in a propagator leaves the external momentum at zero.
 
-Command (single CPU core, ~40 s):
-```bash
-python3 submission/PC-006101/verify_pc006101.py
+### Dependence on state selection and replica weights
+
+**State orientation.** Orienting states after sampling according to the sign of their total magnetization $M_\gamma$ can change the overlap moments. For centered Gaussian magnetizations with correlation $q_{23}/q_{\rm EA}$, the conditional mean of $\operatorname{sgn}(M_2)\operatorname{sgn}(M_3)$ is $(2/\pi)\arcsin(q_{23}/q_{\rm EA})$. In the three-replica example in `contrasts.sheppard_M_pos` ($R=80$, $q(x)=\min(x,0.4)$), the mean of $q_{12}q_{13}$ decreases from $0.109866$ to $0.096662$. Determining the plateau of the full combination would also require the four-replica term, which this check omits. We assign no power of $L$ to this procedure.
+
+**Fixed block.** Restricting the indices to the same innermost replica block also changes the result. For the marginal one-step example in `contrasts.single_valley_1RSB`, with $q_0=0$, the combination of entries with coefficients $1,-4,3$ is
+
+$$
+G_\parallel=\frac{p^2-wq_1 x_1}{p^2(p^2+2wq_1-wq_1 x_1)}.
+$$
+
+It gives $p^2G_\parallel\to -x_1/(2-x_1)$, whereas the normalized block row sum is $[p^2+2wq_1(1-x_1)]^{-1}$. A separate discretization of the full RSB integral equation of [De Dominicis, Kondor and Temesvári (DKT), Eq. (89)](https://arxiv.org/pdf/cond-mat/9705215) at $x_1=0.4$ gives $p^2G_\parallel=-0.24778$ at $p=0.01$ with $300$ grid cells. These fixed-block quantities have different replica weights from the projection in §2.1.
+
+## 4. Why the two estimates differ and what is open
+
+[Moore, §III, item 3](https://arxiv.org/pdf/2103.02973) poses the comparison between a coarsening estimate $L^{d-\alpha}$ with $\alpha=d-4$ and the tree-level $1/p$ singularity. Three distinctions matter.
+
+**1. Order of averages.** Let $\Gamma$ be a Gibbs state drawn from a metastate $\kappa_J$ for fixed bonds $J$. The two relevant averages are
+
+$$
+C_{\rm MAS}(r)=\mathbb E_J\left[
+\left(\int\kappa_J(d\Gamma)\,\langle S_i S_j\rangle_\Gamma\right)^2
+\right],
+\qquad
+G(r)=\mathbb E_J\left[\int\kappa_J(d\Gamma)\,G_B^{(\Gamma)}(i,j)\right].
+$$
+
+In $C_{\rm MAS}$ the square uses independent draws from the metastate. [Read](https://arxiv.org/pdf/1407.4136) obtains $\zeta=4$ in high-dimensional RSB theory for this observable at zero field. The zero-overlap propagator between different replica groups behaves as $p^{-4}$, giving $r^{-(d-4)}$ and hence $L^4$ in a window. In $G$ the products use a common $\Gamma$ before any average over $\Gamma$. The numerical evaluation of the different-group kernel ([DKT, Eq. (110)](https://arxiv.org/pdf/cond-mat/9705215) at $x=0$) in `contrasts.MAS_G11_00` gives ratios to $\pi u/(4w^2\hat p^4)$ of $0.986104,0.999835,0.999998$ for $p=0.1,0.03,0.01$.
+
+**2. Local means.** Even the square within one Gibbs state, $C_4$, leaves out the two other terms of $G$. For an unselected spin-flip symmetric state the terms containing $m_i$ vanish. In the selected sector those terms are essential. In particular the plateau $q^{(2)}=\int_0^1q(x)^2dx$ of the square cancels in the projection of §2.1. The resulting $1/p$ kernel is special to this combination. [DGMMZ, Eq. (34)](https://arxiv.org/pdf/cond-mat/0408088) discuss stronger singularities for other combinations. See also the discussion of disconnected correlations by [Jensen, Read and Young, §II.H](https://arxiv.org/pdf/2106.13191).
+
+**3. Dynamics and field dependence.** In the coarsening ansatz of the [Janus Collaboration, Eqs. (2)–(4) and (10)](https://arxiv.org/pdf/1704.07777), $m_{\rm sc}=\xi^{y_h-d}\mathcal F_{\rm sc}(h\xi^{y_h})$ gives a cubic response of order $\xi^{4y_h-d}=\xi^{d-\alpha}$ for $2y_h=d-\alpha/2$. Replacing the growing length $\xi$ with an equilibrium box side and assigning Read's exponent to this response both require extra hypotheses. At the saddle of §2.2 the equilibrium magnetization instead contains a regular linear term and a singular correction $-c h^{7/3}$ for $h>0$. Matching $x_0(h)$ to $\hat p_{\min}$ locates the upper edge of the interval. It does not determine the periodic response throughout the interval.
+
+**Limits of the perturbative argument.** In the large-interaction-range calculation of [DKT, §11, Eqs. (152)–(153)](https://arxiv.org/pdf/cond-mat/9705215), a one-loop shift of $u$ for $6 < d<8$ is proportional to $t^{(d-8)/2}$, where $t>0$ measures the distance below the transition. At fixed $t$ this particular shift is finite. Replacing $u$ by that constant in the tree kernel leaves its $1/p$ power unchanged. This observation does not control other infrared corrections in the nearest-neighbour system. Relevant issues include the [Ward–Takahashi identities](https://arxiv.org/pdf/cond-mat/9802166) and [infrared divergences in the ordered phase](https://arxiv.org/pdf/cond-mat/9812034).
+
+**Open questions.** The true finite-size rounding of the selected $p=0$ response, including coupling to nonzero modes and the role of boundary conditions, remains undetermined. The calculations also give no all-orders control of infrared effects in the ordered phase, especially for $6 < d\le8$, and take the existence of RSB in finite dimension as an assumption. Thus the window and finite-field results leave the general finite-box question open.
+
+## Reproducing the numbers
+
+Run in this directory with Python 3, NumPy, SciPy and SymPy.
+
+```sh
+python3 verify_pc006101.py
 ```
-Outputs: [verification_data.json](file://verification_data.json).
 
-## References Opened
+This regenerates [verification_data.json](verification_data.json). For the periodic Fourier test, symbolic derivatives and field-path table alone, use `python3 verify_pc006101.py --projection-only`. This shorter command writes to standard output and leaves the data file intact.
 
-- M. A. Moore, *Phys. Rev. E* **103**, 062111 (2021), [`arXiv:2103.02973`](https://arxiv.org/abs/2103.02973) (cites J. Chalupa, *Solid State Commun.* **22**, 315 (1977), not opened directly).
+## References
+
+- M. A. Moore, *Phys. Rev. E* **103**, 062111 (2021), [`arXiv:2103.02973`](https://arxiv.org/abs/2103.02973).
 - S. Jensen, N. Read, and A. P. Young, *Phys. Rev. E* **104**, 034105 (2021), [`arXiv:2106.13191`](https://arxiv.org/abs/2106.13191).
 - C. De Dominicis, I. Giardina, E. Marinari, O. C. Martin, and F. Zuliani, *Phys. Rev. B* **72**, 014443 (2005), [`cond-mat/0408088`](https://arxiv.org/abs/cond-mat/0408088).
 - C. De Dominicis, I. Kondor, and T. Temesvári, *Beyond the Sherrington–Kirkpatrick Model* (1997), [`cond-mat/9705215`](https://arxiv.org/abs/cond-mat/9705215).

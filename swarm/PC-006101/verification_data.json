@@ -1,9 +1,149 @@
 {
+  "periodic_projection": {
+    "fourier_test": {
+      "d": 7,
+      "L": 5,
+      "x0": 0.02,
+      "subwindow_side": 3,
+      "subwindow_weight_at_zero": 0.0279936,
+      "spectrum": "X(0) at zero, stated amplitude at each of the 2d first-shell points, zero elsewhere",
+      "rows": [
+        {
+          "first_shell_amplitude": 1.0,
+          "zero_mode": 50.0,
+          "sum_over_separations": 50.00000000000002,
+          "abs_error": 2.1316282072803006e-14,
+          "subwindow_real_sum": 1.513683860860509,
+          "subwindow_fourier_sum": 1.5136838608605077
+        },
+        {
+          "first_shell_amplitude": 100.0,
+          "zero_mode": 50.0,
+          "sum_over_separations": 50.0,
+          "abs_error": 0.0,
+          "subwindow_real_sum": 12.80006608605075,
+          "subwindow_fourier_sum": 12.800066086050737
+        }
+      ]
+    },
+    "H_squared_from_saddle": "w**3*x0**3/(6*u**2)",
+    "qbar_minus_qbar_zero": "w*x0**2/(4*u)",
+    "dqbar_dH2_over_X0": "1",
+    "d3m_singular_dH3_over_X0": "-14/9",
+    "field_paths": {
+      "description": "Tree-level kernel X only, H=beta*h. Xmin is a nonzero-mode comparison.",
+      "d": 10,
+      "u": 1.0,
+      "w": 1.0,
+      "x1": 0.4,
+      "matrix_R": 100,
+      "paths": [
+        {
+          "a_in_H_equals_L_to_minus_a": 2.0,
+          "rows": [
+            {
+              "L": 64,
+              "H": 0.000244140625,
+              "x0": 0.007098127315750548,
+              "p_min": 0.09817477042468103,
+              "H_over_lower_scale": 8.0,
+              "H_over_upper_scale": 0.125,
+              "X0": 140.88222928617068,
+              "X0_over_L": 2.201284832596417,
+              "X0_matrix": 140.8822292863284,
+              "X0_matrix_relative_error": 1.1195488980320079e-12,
+              "Xmin_over_L": 0.15844867781966296,
+              "X0_times_H_to_two_thirds": 0.5503212081491043
+            },
+            {
+              "L": 512,
+              "H": 3.814697265625e-06,
+              "x0": 0.0004436329572344093,
+              "p_min": 0.01227184630308513,
+              "H_over_lower_scale": 22.627416997969522,
+              "H_over_upper_scale": 0.04419417382415922,
+              "X0": 2254.1156685787305,
+              "X0_over_L": 4.402569665192833,
+              "X0_matrix": 2254.11566854276,
+              "X0_matrix_relative_error": 1.5957679622147225e-11,
+              "Xmin_over_L": 0.15895446003245614,
+              "X0_times_H_to_two_thirds": 0.5503212081491043,
+              "two_size_X0_exponent": 1.3333333333333335
+            },
+            {
+              "L": 4096,
+              "H": 5.960464477539063e-08,
+              "x0": 2.7727059827150586e-05,
+              "p_min": 0.0015339807878856412,
+              "H_over_lower_scale": 64.0,
+              "H_over_upper_scale": 0.015625,
+              "X0": 36065.85069725969,
+              "X0_over_L": 8.805139330385666,
+              "X0_matrix": 36065.85243618621,
+              "X0_matrix_relative_error": 4.821531973675519e-08,
+              "Xmin_over_L": 0.15910388451464438,
+              "X0_times_H_to_two_thirds": 0.5503212081491045,
+              "two_size_X0_exponent": 1.3333333333333335
+            }
+          ]
+        },
+        {
+          "a_in_H_equals_L_to_minus_a": 1.5,
+          "rows": [
+            {
+              "L": 64,
+              "H": 0.001953125,
+              "x0": 0.02839250926300219,
+              "p_min": 0.09817477042468103,
+              "H_over_lower_scale": 64.0,
+              "H_over_upper_scale": 1.0,
+              "X0": 35.22055732154268,
+              "X0_over_L": 0.5503212081491043,
+              "X0_matrix": 35.22055732154328,
+              "X0_matrix_relative_error": 1.709743457922741e-14,
+              "Xmin_over_L": 0.14952121284731804,
+              "X0_times_H_to_two_thirds": 0.5503212081491045
+            },
+            {
+              "L": 512,
+              "H": 8.631674575031098e-05,
+              "x0": 0.0035490636578752745,
+              "p_min": 0.01227184630308513,
+              "H_over_lower_scale": 512.0000000000001,
+              "H_over_upper_scale": 1.0000000000000002,
+              "X0": 281.7644585723413,
+              "X0_over_L": 0.5503212081491041,
+              "X0_matrix": 281.7644585734327,
+              "X0_matrix_relative_error": 3.873346088312246e-12,
+              "Xmin_over_L": 0.14945861786679168,
+              "X0_times_H_to_two_thirds": 0.5503212081491043,
+              "two_size_X0_exponent": 0.9999999999999998
+            },
+            {
+              "L": 4096,
+              "H": 3.814697265625e-06,
+              "x0": 0.0004436329572344093,
+              "p_min": 0.0015339807878856412,
+              "H_over_lower_scale": 4096.0,
+              "H_over_upper_scale": 1.0,
+              "X0": 2254.1156685787305,
+              "X0_over_L": 0.5503212081491041,
+              "X0_matrix": 2254.11566854276,
+              "X0_matrix_relative_error": 1.5957679622147225e-11,
+              "Xmin_over_L": 0.14945861786679168,
+              "X0_times_H_to_two_thirds": 0.5503212081491043,
+              "two_size_X0_exponent": 1.0
+            }
+          ]
+        }
+      ]
+    }
+  },
   "chalupa_check": {
     "k1122_plus_2GB_err": 1.3530843112619095e-16,
     "k1111_plus_2diag_err": 0.0,
     "k1112_gauge_avg_err": 0.0,
-    "note": "Exact for arbitrary (K, b1, b2); Chalupa (1977) coefficient -6 beta^3 sum_{i,j} G_B(i,j) + 4 beta^3 sum_i (1-4 m_i^2 + 3 m_i^4) verified; odd-spin 3- and 4-site cumulants cancel under local gauge average in symmetric-bond ensemble."
+    "note": "Two-spin test of the paired identities and a gauge average of k1112. The gauge transformation also flips b2. This does not discard odd site multiplicities in a fixed uniform field."
   },
   "exact_finite_n_replica": {
     "RS_n0_alpha0": "(M1 - 6*M2)/((M1 - 4*M2)*(M1 - 2*M2))",
@@ -393,33 +533,33 @@
     "R_sector_integral_IR": [
       {
         "p": 0.08,
-        "I_R": 1500.0470604765844,
-        "ph3_IR": 0.7680240949640114,
-        "ph4_IR": 0.0614419275971209
+        "I_R": 1500.0470604761917,
+        "ph3_IR": 0.7680240949638103,
+        "ph4_IR": 0.06144192759710482
       },
       {
         "p": 0.04,
-        "I_R": 13692.316877065976,
-        "ph3_IR": 0.8763082801322226,
-        "ph4_IR": 0.035052331205288896
+        "I_R": 13692.316877066103,
+        "ph3_IR": 0.8763082801322307,
+        "ph4_IR": 0.03505233120528922
       },
       {
         "p": 0.02,
-        "I_R": 116061.13035789075,
-        "ph3_IR": 0.9284890428631262,
-        "ph4_IR": 0.018569780857262522
+        "I_R": 116061.13035771104,
+        "ph3_IR": 0.9284890428616884,
+        "ph4_IR": 0.018569780857233768
       },
       {
         "p": 0.01,
-        "I_R": 953885.0182692395,
-        "ph3_IR": 0.9538850182692397,
-        "ph4_IR": 0.009538850182692394
+        "I_R": 953885.0182692715,
+        "ph3_IR": 0.9538850182692716,
+        "ph4_IR": 0.009538850182692715
       },
       {
         "p": 0.005,
-        "I_R": 7731588.9097850155,
-        "ph3_IR": 0.9664486137231271,
-        "ph4_IR": 0.004832243068615635
+        "I_R": 7731588.909768427,
+        "ph3_IR": 0.9664486137210535,
+        "ph4_IR": 0.004832243068605267
       }
     ],
     "single_valley_1RSB": {
@@ -432,12 +572,12 @@
       "rows": [
         {
           "p": 0.3,
-          "p2_G_par": 0.0738582964542155,
+          "p2_G_par": 0.07385829645421502,
           "pred": -0.25
         },
         {
           "p": 0.1,
-          "p2_G_par": -0.17341017498333047,
+          "p2_G_par": -0.17341017498333092,
           "pred": -0.25
         },
         {
@@ -447,26 +587,26 @@
         },
         {
           "p": 0.01,
-          "p2_G_par": -0.24778104223650355,
+          "p2_G_par": -0.24778104223650263,
           "pred": -0.25
         }
       ],
       "N_convergence_p001": [
         {
           "N": 100,
-          "p2_G_par_at_001": -0.24795877281970752
+          "p2_G_par_at_001": -0.2479587728197079
         },
         {
           "N": 200,
-          "p2_G_par_at_001": -0.24782990977482042
+          "p2_G_par_at_001": -0.2478299097748195
         },
         {
           "N": 400,
-          "p2_G_par_at_001": -0.24775696614085702
+          "p2_G_par_at_001": -0.24775696614085574
         },
         {
           "N": 800,
-          "p2_G_par_at_001": -0.24772553832585947
+          "p2_G_par_at_001": -0.24772553832585856
         }
       ]
     },
@@ -511,6 +651,45 @@
     ]
   },
   "d7_window_and_hankel": {
+    "lattice_offsite": {
+      "kernel": "exp(-a*p)/p in continuum momentum, sampled at lattice separations",
+      "a": 0.2,
+      "rows": [
+        {
+          "L": 3,
+          "offsite_sum": 0.21606997664684893,
+          "quad_error_estimate": 2.5395667925914445e-15,
+          "offsite_sum_over_L": 0.07202332554894965
+        },
+        {
+          "L": 64,
+          "offsite_sum": 7.7925308716687836,
+          "quad_error_estimate": 4.845898387439907e-13,
+          "offsite_sum_over_L": 0.12175829486982474
+        },
+        {
+          "L": 256,
+          "offsite_sum": 32.04764362861276,
+          "quad_error_estimate": 2.8104931737196514e-11,
+          "offsite_sum_over_L": 0.1251861079242686
+        },
+        {
+          "L": 1024,
+          "offsite_sum": 129.1335253931276,
+          "quad_error_estimate": 1.7087588643996005e-11,
+          "offsite_sum_over_L": 0.12610695839172617
+        },
+        {
+          "L": 4096,
+          "offsite_sum": 517.5003195368433,
+          "quad_error_estimate": 3.196768629615249e-11,
+          "offsite_sum_over_L": 0.12634285144942464
+        }
+      ],
+      "direct_offsite_sum_L3": 0.21606997664684896,
+      "continuum_coefficient": 0.12642214915755579,
+      "continuum_quad_error_estimate": 2.7987125191451237e-15
+    },
     "qmc_rows": [
       {
         "observable": "G_B_DGMMZ_1_over_p",
@@ -549,6 +728,7 @@
         "eff_W_exponent": 4.00624367737581
       }
     ],
+    "mc_note": "The original qmc_rows key denotes ordinary seeded Monte Carlo for rescaled window integrals over 1e-3 < |q| < 50. The powers are inputs to that diagnostic.",
     "hankel_d7_gamma1_r40_times_r6": 0.010265212344511068,
     "hankel_d7_gamma1_exact_coeff": 0.010265982254684338
   }

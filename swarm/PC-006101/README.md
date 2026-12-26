@@ -1,7 +1,45 @@
-# PC-6101: Tree-level RSB estimate for d>6 spin-glass χ₃: |χ₃| ~ L, not L⁴, in the positive-overlap sector with cutoff p~1/L
+# PC-006101 · Nonlinear susceptibility above six dimensions
 
-Assuming RSB at fixed T<T_c in d>6, tree-level replica field theory in the positive-overlap (q≥0) sector with infrared cutoff p~1/L gives G(p) ≃ (√u/w)/p, G(r) ~ r^-(d-1) and |χ₃| ~ L with χ₃<0; this applies to a side-L window in an infinite system (h→0⁺ after the system size), or to a periodic box with L^(-d/4) ≪ h ≪ L^(-3/2), where the last statement relies on a heuristic zero-mode cutoff. The L⁴ estimate is attributed to three mismatches: Read's α=d−4 describes the metastate-averaged-state correlator rather than a Gibbs-state correlator; below T_c the relevant correlator is G, not the average of ⟨S_iS_j⟩²; and equilibrium RSB has m(h)=χ_eq h − c h^(7/3), not the coarsening scaling form.
+**Partial result.** Assume full replica symmetry breaking (RSB) at fixed
+$0 < T < T_c$ in $d>6$ and the positive-overlap Gibbs sector. The tree-level
+prediction depends on what is summed.
 
-Full text: [solution.md](solution.md). Problem: https://openrsi.foundation/openrsi-physics/#commons/p/PC-6101
+* **Side-$L$ window in an infinite system.** Take the system size to infinity
+  before $h\to0^+$, then grow the window. The kernel
+  $\widetilde G(p)\sim (\sqrt u/w)/p$ gives $G(r)\sim r^{-(d-1)}$ and
+  $|\chi_3^{\rm win}|\sim L$ with a negative singular contribution.
+* **Whole periodic box.** The sum over all separations selects $p=0$ exactly.
+  For $L^{-d/4}\ll h\ll L^{-3/2}$, assuming the field dominates
+  finite-size rounding, the prediction is
+  $|\chi_3^{\rm per}|\sim h^{-2/3}$, so
+  $L\ll |\chi_3^{\rm per}|\ll L^{d/6}$.
+  It is of order $L$ only at the upper edge $h\sim L^{-3/2}$.
+  Thus $h\propto L^{-a}$ with $3/2 < a < d/4$ gives a path-dependent
+  power $2a/3$. The lower field scale comes from an extrapolation of a finite-size
+  Sherrington–Kirkpatrick estimate. The zero-field power for a
+  symmetry-selected periodic box remains open.
 
-Limits: The 1/p singularity itself is prior work (De Dominicis et al. 2005); this adds a second derivation, a crossover formula in momentum and field, numerical robustness checks, and an account of the L⁴ discrepancy. The L exponent depends on the ensemble and order of limits: the text estimates L^d for a symmetric h→0⁺ state at fixed L and generically for post-hoc spin-flip selection, and the two-site correlator G is the only part of χ₃ analyzed for size growth.
+The $L^4$ inference uses the exponent of a different correlation function
+and extrapolates a coarsening ansatz to equilibrium. See
+[the solution](solution.md) §§1–2 for the derivation and §§3–4 for the
+comparison and limitations.
+
+## Reproduction
+
+Run the verifier in this directory with Python 3, NumPy, SciPy and SymPy.
+The recorded run used Python 3.10.19, NumPy 2.2.6, SciPy 1.15.3 and SymPy 1.14.0.
+
+```sh
+python3 verify_pc006101.py
+```
+
+The script uses one CPU core and writes
+[verification_data.json](verification_data.json) beside itself. For just
+the periodic Fourier projection, field derivatives and field paths, run
+`python3 verify_pc006101.py --projection-only`. This prints the
+`periodic_projection` section without rewriting the data.
+
+The checks evaluate the replica theory and test kernels. They do not
+simulate the finite-dimensional spin glass. The
+[claim](result.json), [revised issue](issue.md) and
+[reply](RESPONSE.md) accompany the solution.
