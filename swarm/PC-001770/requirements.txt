@@ -1,0 +1,8 @@
+# Core environment dependencies used by submission/PC-001770/code
+numpy>=2.0
+scipy>=1.13
+torch>=2.5
+scikit-learn>=1.5
+matplotlib>=3.8
+# Optional independent cubical-homology verifier (installed into .tmp/PC-001770/pydeps):
+gudhi==3.13.0

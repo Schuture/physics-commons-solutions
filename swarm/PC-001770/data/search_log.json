@@ -1,0 +1,133 @@
+{
+  "problem_id": "PC-001770",
+  "date_checked": "2026-12-25",
+  "queries": [
+    "\"2611.18407\" arxiv 21-cm",
+    "\"2204.02544\" \"2305.06514\" \"2007.06584\" 21-cm",
+    "\"Betti\" \"21-cm\" reionization \"foreground\" OR \"wedge\" \"power spectrum\" SBI OR inference 2023 OR 2024 OR 2025 OR 2026",
+    "\"wavelet scattering\" \"21-cm\" reionization \"bubble size\" OR \"topology\" OR \"Betti\" OR \"Minkowski\" \"wedge\" 2024 OR 2025 OR 2026",
+    "\"distance transform\" OR \"granulometry\" OR \"mean free path\" \"21-cm\" \"Betti\" reionization \"SKA\" 2023 OR 2024 OR 2025 OR 2026 (no summary returned)",
+    "site:arxiv.org \"Betti numbers\" \"21-cm\" reionization",
+    "site:arxiv.org \"simulation-based inference\" \"21-cm\" \"wavelet scattering\" OR \"Minkowski\" OR \"Betti\" OR \"bubble size\"",
+    "site:arxiv.org \"bubble size distribution\" \"21-cm\" \"power spectrum\" \"wedge\" OR \"foreground\" inference",
+    "site:arxiv.org \"21-cm\" \"persistent homology\" reionization SKA 2024 OR 2025 OR 2026",
+    "\"Euclidean distance transform\" \"21-cm\" reionization bubble size",
+    "site:arxiv.org \"distance transform\" \"ionized\" \"21-cm\" OR \"reionization\"",
+    "site:arxiv.org \"EoRFlow\" OR \"2511.11568\" OR \"2511.08200\" OR \"2406.20058\" \"21-cm\"",
+    "\"Measuring the topology of reionization with Betti numbers\" Giri Mellema arxiv",
+    "site:arxiv.org \"bubble size distribution\" \"Betti\" \"21-cm\" 2024 OR 2025 OR 2026",
+    "site:arxiv.org \"21cmFAST\" \"lightcone\" dataset zenodo download \"brightness temperature\" \"xH\" OR \"xHI\"",
+    "\"Radial mean free path bubble size distribution\" Georgiev arxiv",
+    "\"2511.11568\" \"wedge\" OR \"foreground\" OR \"bubble\" OR \"calibration\"",
+    "site:arxiv.org \"infer\" \"Betti\" \"bubble size\" \"21-cm\" OR \"reionization\"",
+    "site:zenodo.org \"21cm\" \"lightcone\" OR \"reionization\" \"brightness_temp\" \"xHI\" OR \"xH\"",
+    "\"Shimabukuro\" \"bubble size distribution\" \"power spectrum\" 2002.08238 OR 2201 OR 2022 arxiv",
+    "site:arxiv.org \"Betti_0\" OR \"Betti_1\" OR \"first Betti\" \"distance transform\" reionization OR \"21-cm\"",
+    "site:arxiv.org \"21-cm\" \"calibrated\" \"uncertainties\" OR \"TARP\" OR \"SBC\" \"bubble\" OR \"topology\" 2024 OR 2025 OR 2026"
+  ],
+  "opened_papers": [
+    {
+      "arxiv_id": "1109.6012",
+      "url": "https://arxiv.org/abs/1109.6012",
+      "what_read": "abs page (title, date, authors, abstract)",
+      "relevance": "Review posing 21-cm cosmology EoR fluctuation analysis."
+    },
+    {
+      "arxiv_id": "2002.08238",
+      "url": "https://arxiv.org/abs/2002.08238",
+      "what_read": "abs page",
+      "relevance": "Shimabukuro, Mao & Tan (2022): ANN reconstructing H II bubble size distribution from 21-cm PS alone (no non-Gaussian summary, no connectivity Betti numbers, no calibrated uncertainties, no wedge mask)."
+    },
+    {
+      "arxiv_id": "2007.06584",
+      "url": "https://arxiv.org/abs/2007.06584",
+      "what_read": "abs page",
+      "relevance": "Majumdar et al. (2020): 3D EoR 21-cm bispectrum across triangles with RSD."
+    },
+    {
+      "arxiv_id": "2012.12908",
+      "url": "https://arxiv.org/abs/2012.12908",
+      "what_read": "abs page",
+      "relevance": "Giri & Mellema (2021): 3D Betti numbers of EoR ionized regions with SKA-Low 100h/1000h mock cubes (no calibrated SBI recovery of EDT+Betti vs P(k) under foreground wedge)."
+    },
+    {
+      "arxiv_id": "2101.03962",
+      "url": "https://arxiv.org/abs/2101.03962",
+      "what_read": "abs page",
+      "relevance": "Kapahtia et al. (2021): CMT + Betti numbers Bayesian inference of (zeta, T_vir, R_mfp) on a single 2D slice at z=7.4 with SKA1-Low noise."
+    },
+    {
+      "arxiv_id": "2204.02544",
+      "url": "https://arxiv.org/abs/2204.02544",
+      "what_read": "abs page + HTML Eq. (22) foreground wedge discussion",
+      "relevance": "Greig, Ting & Kaurov (2022): 2D WST Fisher forecasts on astrophysical params with SKA-Low 1000h noise and horizon wedge k_par = m k_perp + 0.1 h Mpc^-1."
+    },
+    {
+      "arxiv_id": "2209.03948",
+      "url": "https://arxiv.org/abs/2209.03948",
+      "what_read": "abs page + HTML TOC/header",
+      "relevance": "Elbers & van de Weygaert (2023): persistent topology of reionization bubble network."
+    },
+    {
+      "arxiv_id": "2305.06514",
+      "url": "https://arxiv.org/abs/2305.06514",
+      "what_read": "abs page",
+      "relevance": "Ma & Peng (2023): skew spectrum and smoothed skewness of EoR 21-cm signals."
+    },
+    {
+      "arxiv_id": "2310.17602",
+      "url": "https://arxiv.org/abs/2310.17602",
+      "what_read": "abs page + HTML Sec. I, II, III.1",
+      "relevance": "Zhao, Mao, Zuo & Wandelt (2024): 3D solid harmonic WST + DELFI for EoR astrophysical parameters with SKA thermal noise + SVD foreground removal (not horizon wedge, not EDT/Betti target inference)."
+    },
+    {
+      "arxiv_id": "2406.20058",
+      "url": "https://arxiv.org/abs/2406.20058",
+      "what_read": "abs page + HTML Sec. II.2.3 Eq. (5) and Sec. III.3",
+      "relevance": "Diao, Chen, Chen & Mao (2024): 3D Minkowski functionals MCMC inference of EoR parameters under SKA-Low/HERA PSF, thermal noise, and foreground wedge (m=0.35, 0.70); no EDT/Betti mask recovery or SBI calibration."
+    },
+    {
+      "arxiv_id": "2411.14419",
+      "url": "https://arxiv.org/abs/2411.14419",
+      "what_read": "abs page",
+      "relevance": "Combining PS + PDF moments with SBI + SBC on Loreli II (no foreground wedge mask, no EDT/Betti targets)."
+    },
+    {
+      "arxiv_id": "2506.19925",
+      "url": "https://arxiv.org/abs/2506.19925",
+      "what_read": "abs page",
+      "relevance": "Pietschke et al. (2025): EoRFlow normalizing-flow SBI for x_HI(z) from 2D power spectra."
+    },
+    {
+      "arxiv_id": "2511.11568",
+      "url": "https://arxiv.org/abs/2511.11568",
+      "what_read": "abs page + HTML Sec. 2.1.1, 2.3 Eq. (2), 2.4.2, 4.1 Table 2, Sec. 5",
+      "relevance": "Cerardi et al. (2025/2026v2): Closest prior result. Implicit inference of scalar x_HI at z=8.0, 7.2, 6.5 from SKA-Low AA* 100h/1000h mock cubes using PS1D, PS2D, Betti curves of dT_b/sigma, and bispectrum, TARP-calibrated. Omits foreground-wedge masking (Sec. 5) and targets only global x_HI rather than x_HII>1/2 EDT size distribution and (beta_0, beta_1)."
+    },
+    {
+      "arxiv_id": "2602.12277",
+      "url": "https://arxiv.org/abs/2602.12277",
+      "what_read": "abs page",
+      "relevance": "Thélie et al. (2026): ionized-bubble size distribution from 21-cm x LIM real-space cross-correlation."
+    },
+    {
+      "arxiv_id": "2602.16651",
+      "url": "https://arxiv.org/abs/2602.16651",
+      "what_read": "abs page",
+      "relevance": "Largest Cluster Statistics III (2026): percolation topology of lightcone maps."
+    },
+    {
+      "arxiv_id": "2604.10726",
+      "url": "https://arxiv.org/abs/2604.10726",
+      "what_read": "abs page",
+      "relevance": "Reionization topology (Euler characteristic) as a probe of SIDM."
+    },
+    {
+      "arxiv_id": "2611.18407",
+      "url": "https://arxiv.org/abs/2611.18407",
+      "what_read": "abs page + HTML Sec. 4.2 (SKA-Low AA4 noise + wedge treatments) and Sec. 5",
+      "relevance": "Tsizh, Rudakovskyi & Tymchyshyn (Nov 2026): 2D persistent homology of single-frequency z~10 Cosmic Dawn slices with Wasserstein distance + PERMANOVA to distinguish cosmologies (not EoR x_HII>1/2 mask EDT/Betti calibrated inference vs P(k))."
+    }
+  ],
+  "triage_conclusion": "Not already_solved. No opened paper performs calibrated posterior inference (TARP/SBC + proper log-score) of the exact x_HII > 1/2 mask EDT distance-to-neutral-boundary distribution and exact (beta_0, beta_1) connectivity against a strictly mode-matched 2-point P(k) baseline under identical SKA1-Low PSF, thermal noise, and hard horizon/moderate foreground-wedge masks on independent 3D lightcones."
+}

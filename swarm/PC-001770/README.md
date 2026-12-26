@@ -1,0 +1,7 @@
+# PC-1770: Non-Gaussian 21-cm summaries reduce ionized-region size and Betti-number errors versus power spectra in semi-numerical mocks
+
+On semi-numerical excursion-set lightcones at z=7.5 (saturated heating; 560 training, 200 test) with matched SKA1-Low-like PSF, Gaussian thermal noise and hard foreground mask, power spectrum plus Minkowski functionals lowers mean nRMSE on eight size and Betti targets from 0.408 (2D power spectrum) to 0.291 for the moderate wedge at 1000 h. The lowest-nRMSE non-Gaussian summaries, compared with the 2D power spectrum, give 0.381 to 0.152 with no wedge (1000 h), 0.641 to 0.460 for the horizon wedge (1000 h) and 0.618 to 0.559 for the moderate wedge at 100 h. On four non-collinear targets at moderate wedge and 1000 h, joint negative log-likelihood (NLL) improves by 0.338 (95% CI 0.148 to 0.533), and retraining on phase-randomized surrogates removes the gain.
+
+Full text: [solution.md](solution.md). Problem: https://openrsi.foundation/openrsi-physics/#commons/p/PC-1770
+
+Limits: Uncertainty gains are not uniform: the 2D power spectrum has lower four-target NLL at the horizon wedge (1.71 vs 1.89), the 100 h NLL gain is not significant, and on eight targets the 1D power spectrum often has lower joint NLL. The best summary differs by regime and was identified from test-set results. Coverage is somewhat conservative for some size targets, falls well below nominal on an inhomogeneous-recombination model shift, and the method fails on a disjoint-sphere model; unsmoothed Betti numbers also do not converge with grid resolution.
