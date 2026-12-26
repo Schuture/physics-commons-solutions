@@ -1,0 +1,7 @@
+# PC-204: Lattice-QCD two-nucleon data propagated to three-nucleon estimates: correlated refit, chiral EFT fits and pionless EFT
+
+A correlated plane-wave refit of BaSc's released N_f=2+1 finite-volume energies (a=0.0642 fm) gives a_t^-1 = -0.201(87), -0.123(89) fm^-1 and a_s^-1 = -1.16(34), -0.52(31) fm^-1 at M_pi = 283.2, 199.4 MeV; a Weinberg NLO chiral fit (cutoff 400 MeV) to these inputs puts deuteron unbinding at M_pi = 219.2(11.0) MeV. Along that trajectory, leading-order pionless EFT with a fixed three-body scale gives a central Borromean-triton window M_pi = 219.19-255.24 MeV and, at the physical point with effective ranges held fixed in M_pi, quark-mass sensitivities K_d = -1.63(18) and K_B3(total) = -0.72(6), the latter with a further ±0.110 naive-dimensional-analysis three-nucleon-force uncertainty.
+
+Full text: [solution.md](solution.md). Problem: https://openrsi.foundation/openrsi-physics/#commons/p/PC-204
+
+Limits: All refitted data are at one lattice spacing, and some individual refits differ from the published ones (higher chi^2, about 1 sigma shifts), although the combined values agree within 0.7 sigma. The shallow 199.4 MeV triton (0.510 MeV at 1 GeV cutoff, leading order) is not robust: a finite-range Yamaguchi cross-check without a three-nucleon force finds it unbound. Fixed-three-body-force NLO binding energies diverge with cutoff away from the physical anchor point.
