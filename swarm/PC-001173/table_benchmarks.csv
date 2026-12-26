@@ -1,0 +1,12 @@
+benchmark,model,pco2_bar,lit_ref_bar,note
+Hu2011_KastingRCM_eq,"CLIMA-LUT (Fnet=0, C1)",0.21362543870255477,0.21,RH=1.0 vs RH=0.8 in Hu2011
+Hu2011_KastingRCM_seas,"CLIMA-LUT (Fnet=0, C2)",0.15693183551514212,nan,T_eq_ann=263.84 K
+6GCM_FOAM_outlier_like,"CLIMA-LUT (a=0.60, Fnet=-20, C2)",0.17126664832444238,nan,C1=0.2391 bar
+6GCM_Lean_GCM,"CLIMA-LUT (a=0.60, Fnet=-15, C2)",0.13230974517066843,nan,C1=0.1970 bar
+6GCM_CAM3_low,"CLIMA-LUT (a=0.60, Fnet=-10, C2)",0.1024993901024834,nan,C1=0.1582 bar
+6GCM_CAM3_SAM_central,"CLIMA-LUT (a=0.60, Fnet=-5, C2)",0.07690263190190329,nan,C1=0.1271 bar
+6GCM_Saturated_CLIMA,"CLIMA-LUT (a=0.60, Fnet=+0, C2)",0.05533888498728252,nan,C1=0.1022 bar
+6GCM_Warm_LMDz_like,"CLIMA-LUT (a=0.60, Fnet=+5, C2)",0.03817377759600507,nan,C1=0.0798 bar
+6GCM_Extreme_LWCF,"CLIMA-LUT (a=0.60, Fnet=+10, C2)",0.024602984630889082,nan,C1=0.0603 bar
+Pierrehumbert2005_FOAM,"CLIMA-LUT (a=0.664, Fnet=-20, C1)",0.43789587095274873,0.2,At 0.2 bar: 28.6 K below melt (lit ~30 K)
+WuLiu2024_orbital,"CLIMA-LUT (a=0.60, Fnet=-5, C2)",0.07677783858204644,0.08,"range [0.0500, 0.0898] vs lit 0.06-0.10 bar"
