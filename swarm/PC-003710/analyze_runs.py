@@ -1,13 +1,11 @@
 #!/usr/bin/env python3
-"""
-Analyze PC-003710 HMC/RW and Complex Langevin CSV/log files.
-Computes:
-  - Means and blocked jackknife standard errors (with block size sensitivity),
-  - Integrated autocorrelation time tau_int (Madras-Sokal self-consistent window),
-  - Exact phase-quenched reweighting <O e^{i theta}> / <e^{i theta}> with jackknife SE,
-  - Z-scores comparing CL observables against HMC/RW references,
-  - Summary of unitarity norm drift rate dN_U/dtau, drift-magnitude tails,
-    Schwinger-Dyson identities (<L_K O>, <L_1 O>), and boundary terms B_K(Y; O).
+"""Inspect archived HMC and complex Langevin runs.
+
+The HMC analysis retains the published equal-block truncation convention.
+P and pbp in the original HMC CSVs lack the imaginary component. The projected
+ratios are retained for audit purposes only and are labeled on output.
+The CL means and within-run scales use all measurements in the supplied files.
+Windowed correlations and block scales are descriptive for drifting runs.
 """
 import csv
 import glob
@@ -30,15 +28,15 @@ def read_csv(path):
         return out
 
 
-def tau_int_sokal(xs, c=5.0):
-    """Madras-Sokal automatic windowing estimator for integrated autocorr time."""
+def autocorr_window(xs, c=5.0):
+    """Capped automatic window. Return tau, last lag, and whether the cap stopped the sum."""
     n = len(xs)
     if n < 8:
-        return 0.5
+        return 0.5, 0, True
     m = sum(xs) / n
     var = sum((x - m) ** 2 for x in xs) / n
     if var < 1e-30:
-        return 0.5
+        return 0.5, 0, True
     tau = 0.5
     max_w = n // 4
     for w in range(1, max_w + 1):
@@ -46,8 +44,13 @@ def tau_int_sokal(xs, c=5.0):
         rho = cov / var
         tau += rho
         if w >= c * tau:
-            break
-    return max(0.5, tau)
+            return max(0.5, tau), w, False
+    return max(0.5, tau), max_w, True
+
+
+def tau_int_sokal(xs, c=5.0):
+    """Madras-Sokal window estimate, in units of measurement intervals."""
+    return autocorr_window(xs, c)[0]
 
 
 def jackknife_mean_se(xs, nb=12):
@@ -95,14 +98,20 @@ def analyze_hmc(path):
         return None
     pr = [float(r['phase_re']) for r in rows]
     pi = [float(r['phase_im']) for r in rows]
-    out = {'n': len(rows), 'path': path}
+    blocks = min(12, len(rows) // 2)
+    out = {'n': len(rows), 'used': blocks * (len(rows) // blocks),
+           'path': path, 'projected': []}
     out['phase'] = (jackknife_mean_se(pr), jackknife_mean_se(pi))
     for col in ['P_re', 'Pol_re', 'pbp_re', 'nq_re']:
         xs = [float(r[col]) for r in rows]
         out['PQ_' + col] = jackknife_mean_se(xs)
         out['tau_' + col] = tau_int_sokal(xs)
         im_col = col.replace('_re', '_im')
-        xi = [float(r[im_col]) for r in rows] if im_col in rows[0] else [0.0] * len(xs)
+        if im_col in rows[0]:
+            xi = [float(r[im_col]) for r in rows]
+        else:
+            out['projected'].append(col)
+            xi = [0.0] * len(xs)  # reconstruct the historical real-component ratio only
         nr = [xs[k] * pr[k] - xi[k] * pi[k] for k in range(len(xs))]
         ni = [xs[k] * pi[k] + xi[k] * pr[k] for k in range(len(xs))]
         out['RW_' + col] = jackknife_ratio_complex(nr, ni, pr, pi)
@@ -116,13 +125,21 @@ def analyze_cl(path):
     out = {'n': len(rows), 'path': path}
     steps = [int(r['step']) for r in rows]
     out['step_range'] = (steps[0], steps[-1])
+    # Match the 20-block C++ convention where it tiles the records. Use a
+    # divisor for other lengths so no late CL rows are removed from the mean.
+    def cl_mean_se(xs, maximum):
+        n = len(xs)
+        bins = [b for b in range(2, min(maximum,n//2)+1) if n % b == 0]
+        if not bins:
+            return sum(xs)/n, float("nan")
+        return jackknife_mean_se(xs, max(bins))
     for col in ['NU', 'Nraw', 'Nkern', 'P_re', 'P_im', 'Pol_re', 'Pol_im',
                 'pbp_re', 'pbp_im', 'nq_re', 'nq_im',
                 'LK_P_re', 'LK_pbp_re', 'LK_nq_re', 'L1_P_re', 'L1_pbp_re', 'L1_nq_re']:
         if col not in rows[0]:
             continue
         xs = [float(r[col]) for r in rows]
-        out[col] = jackknife_mean_se(xs)
+        out[col] = cl_mean_se(xs, 20)
         out['tau_' + col] = tau_int_sokal(xs)
         out['first_' + col] = xs[0]
         out['last_' + col] = xs[-1]
@@ -130,7 +147,7 @@ def analyze_cl(path):
     half = len(rows) // 2
     for col in ['P_re', 'pbp_re', 'nq_re', 'LK_P_re', 'NU']:
         xs = [float(r[col]) for r in rows[half:]]
-        out['h2_' + col] = jackknife_mean_se(xs)
+        out['h2_' + col] = cl_mean_se(xs, 10)
     return out
 
 
@@ -154,19 +171,26 @@ def parse_log_extras(log_path):
 
 
 def main():
-    run_dir = sys.argv[1] if len(sys.argv) > 1 else '.tmp/PC-003710/runs'
+    run_dir = sys.argv[1] if len(sys.argv) > 1 else os.path.join(os.path.dirname(__file__), 'data')
     print(f"=== Analyzing {run_dir} ===")
+    print("Finite-run diagnostics only. No error scale here establishes stationarity.")
+    print("RW(real component) reweights Re O only. See review_extended.py for full-complex checks.")
     for p in sorted(glob.glob(os.path.join(run_dir, 'hmc_*.csv'))):
+        if os.path.basename(p) == "hmc_4x4_b54_mu0.csv":
+            print("Skipping excluded cold-start file (no accepted trajectories)", os.path.basename(p))
+            continue
         res = analyze_hmc(p)
         if not res:
             continue
-        print(f"\n[HMC] {os.path.basename(p)} (n={res['n']})")
+        print(f"\n[HMC] {os.path.basename(p)} (using {res['used']} of {res['n']} for ratios and means)")
         print(f"  phase   = {res['phase'][0][0]:+.4f} +/- {res['phase'][0][1]:.4f}")
         for col in ['P_re', 'Pol_re', 'pbp_re', 'nq_re']:
             pm, pe = res['PQ_' + col]
             (rm, re_), (im, ie) = res['RW_' + col]
-            print(f"  {col:7s}: PQ={pm:+.4f}+/-{pe:.4f} (tau={res['tau_'+col]:.1f}) | RW={rm:+.4f}+/-{re_:.4f} + i({im:+.4f}+/-{ie:.4f})")
+            label = "RW(real component)" if col in res['projected'] else "RW"
+            print(f"  {col:7s}: PQ={pm:+.4f}+/-{pe:.4f} (tau={res['tau_'+col]:.1f}) | {label}={rm:+.4f}+/-{re_:.4f} + i({im:+.4f}+/-{ie:.4f})")
 
+    print("Archived scalar RK2 used all positive auxiliary signs.")
     for p in sorted(glob.glob(os.path.join(run_dir, 'w*.csv')) + glob.glob(os.path.join(run_dir, 'cl_*.csv'))):
         res = analyze_cl(p)
         if not res:
@@ -184,11 +208,11 @@ def main():
             print(f"  {col:7s} = {m:+.4f}+/-{e:.4f} (tau={res['tau_'+col]:.1f}, 2nd-half={m2:+.4f}+/-{e2:.4f})")
         for col in ['LK_P_re', 'L1_P_re', 'LK_pbp_re', 'LK_nq_re']:
             m, e = res[col]
-            print(f"  {col:9s} = {m:+.4f}+/-{e:.4f} (z={m/e if e>0 else 0:+.2f})")
+            print(f"  {col:9s} = {m:+.4f}+/-{e:.4f}")
         for key in ['LK_Pol', 'L1_Pol', 'LK_P2', 'L1_P2']:
             if key in ex:
                 m, e = ex[key]
-                print(f"  {key:9s} = {m:+.4f}+/-{e:.4f} (z={m/e if e>0 else 0:+.2f})")
+                print(f"  {key:9s} = {m:+.4f}+/-{e:.4f}")
         if 'HIST_NKERN' in ex:
             print("  HIST_NKERN:", ex['HIST_NKERN'])
 

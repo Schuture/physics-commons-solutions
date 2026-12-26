@@ -1,26 +1,13 @@
 #!/usr/bin/env python3
-"""
-Exact symbolic/algebraic verification of holomorphic gauge-covariant
-complex Langevin kernels on SL(3,C) (and SL(2,C) reduction).
+"""Exact algebra checks for the examples in Section 3.
 
-Verifies:
-1. Gell-Mann algebra identities for t^a = lambda_a / 2.
-2. Holomorphic orthogonality Ad(g)^T Ad(g) = I_8 and det Ad(g) = 1 for
-   complexified g in SL(3,C) (exact symbolic 1-parameter complex families
-   and exact Gaussian-rational SL(3,C) matrices — zero floating-point rounding).
-3. Homomorphism Ad(g1 g2) = Ad(g1) Ad(g2) and exact link-left-derivative law.
-4. Exact covariance of Class I (scalar) and Class II (adjoint d^{abc}/f^{abc})
-   kernels H[U^g] = Ad(g) H[U] Ad(g)^T and K = H H^T, plus Ito divergence term
-   D_b K^{ab}[U^g] = Ad(g)_{ac} D_c K^{cb}[U] (using Ad(g) Ad(g)^T = I_8).
-5. Breaking of gauge covariance by a non-scalar constant 8x8 matrix (cf. 2512.14153).
-6. Exact vanishing of d^{abc} and the traceless part of U + U^{-1} in SL(2,C)
-   (showing the Class II d^{abc} and P_{x,mu} terms are genuinely SU(3)-specific).
-7. Exact stationarity L_K^T exp(-S) = 0 and formal adjoint identity
-   L_K = (K^{ab} D_b - K^{ab} D_b S + D_b K^{ab}) D_a with symmetric K = H H^T.
+These checks use symbolic Cartan and unipotent families, a fixed complex
+nonunitary SL(3,C) matrix with symbolic adjoint components, SU(2) reductions
+and a one-variable formal adjoint. The general derivation is in Section 2.
+They are independent of the Langevin samples.
 """
 
 import sympy as sp
-from fractions import Fraction
 
 
 def gell_mann():
@@ -60,6 +47,8 @@ def ad_matrix(T, g):
 
 
 def main():
+    if not __debug__:
+        raise RuntimeError("Run the symbolic checks without -O")
     T = gell_mann()
     I = sp.I
     f = [[[sp.simplify(-2 * I * ((T[a]*T[b] - T[b]*T[a]) * T[c]).trace())
@@ -118,19 +107,31 @@ def main():
 
     H_Q = build_H(q_syms)
     H_Qg = build_H(qg)
-    diff_H = sp.simplify(H_Qg - Ad_ex * H_Q * Ad_ex.T)
+    diff_H = (H_Qg - Ad_ex * H_Q * Ad_ex.T).applyfunc(sp.expand)
     assert diff_H == sp.zeros(8, 8), f"Covariance failed: {diff_H}"
-    K_Q = H_Q * H_Q.T
-    K_Qg = H_Qg * H_Qg.T
-    diff_K = sp.simplify(K_Qg - Ad_ex * K_Q * Ad_ex.T)
+    # Factor the polynomial difference to avoid expanding a large quadratic
+    # expression with repeated radicals. For C=H' A and B=A H,
+    # H'H'^T - A H H^T A^T = H'(I-AA^T)H'^T + (C-B)C^T + B(C-B)^T.
+    C = H_Qg * Ad_ex
+    B = Ad_ex * H_Q
+    factor = (C - B).applyfunc(sp.expand)
+    metric = (sp.eye(8) - Ad_ex * Ad_ex.T).applyfunc(sp.expand)
+    diff_K = H_Qg * metric * H_Qg.T + factor * C.T + B * factor.T
     assert diff_K == sp.zeros(8, 8)
-    assert sp.simplify(K_Q - K_Q.T) == sp.zeros(8, 8)
+    K_Q = H_Q * H_Q.T
+    assert K_Q == K_Q.T
+    # Also check the unfactored expression directly for nonzero exact inputs.
+    values = {q: sp.Rational(i+1, 5)+I*sp.Rational(i-1,7) for i,q in enumerate(q_syms)}
+    values.update({h0:1+I, ad:sp.Rational(1,3), af:sp.Rational(-1,4)})
+    h = H_Q.xreplace(values).applyfunc(sp.expand)
+    hg = H_Qg.xreplace(values).applyfunc(sp.expand)
+    assert (hg*hg.T - Ad_ex*(h*h.T)*Ad_ex.T).applyfunc(sp.expand) == sp.zeros(8,8)
     print("[PASS] Exact SL(3,C) covariance of Class II H[gQg^-1]=Ad(g)H[Q]Ad(g)^T and symmetric K=H H^T")
 
     # 3. Verify non-scalar constant matrix H breaks gauge covariance (cf. 2512.14153)
     H_const = sp.diag(1, 2, 1, 1, 1, 1, 1, 1)
     assert sp.simplify(Ad_ex * H_const * Ad_ex.T - H_const) != sp.zeros(8, 8)
-    print("[PASS] Confirmed: link-independent non-scalar H breaks SL(3,C) gauge covariance")
+    print("[PASS] The chosen constant diagonal H fails the SL(3,C) factor law")
 
     # 4. Verify exact Ito divergence covariance identity symbolically:
     #    If K^{ab}(U^g) = Ad_{ac}(g) K^{cd}(U) Ad_{bd}(g) and D^g_b = Ad_{be}(g) D_e,
@@ -169,7 +170,7 @@ def main():
     assert sp.simplify(LK_O - LK_O_expected) == 0
     print("[PASS] Exact Fokker-Planck stationarity L_K^T e^{-S} = 0 and Ito drift identity L_K O")
 
-    print("\nALL 6 SYMBOLIC ALGEBRA CHECKS PASSED!")
+    print("\nAll six groups of symbolic checks passed.")
 
 
 if __name__ == '__main__':

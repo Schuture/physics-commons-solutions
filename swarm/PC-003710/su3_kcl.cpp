@@ -12,14 +12,16 @@
 //      adjoint : H_{x,mu}^{ab} = h_{x,mu} d^{ab} + a_d d^{abc} Q^c + a_f i f^{abc} Q^c + b_d d^{abc} P^c
 //      ferm_reg: diagnostic meromorphic local-resolvent kernel (tests pole/boundary effects)
 //  - Exact analytic Ito divergence term D_{x,mu,b} K_{x,mu}^{ab} for all kernels.
-//  - Euler-Maruyama O(eps) and 2nd-order stochastic Runge-Kutta O(eps^2) preserving det(U)=1.
+//  - Euler-Maruyama and a two-stage stochastic Runge-Kutta update.
+//    "rk2" denotes the stages, with no claim of weak order two on the group.
+//    "rk2-legacy" replays the originally archived scalar sign error.
 //  - SL(3,C) gauge cooling (with tunable sweep count and step size).
 //  - Exact phase-quenched HMC (with exact log|det M| Metropolis accept/reject) for
 //    mu=0 exact checks and mu>0 exact phase reweighting benchmarks.
 //  - Online correctness diagnostics: unitarity norm, generalized drift histogram,
 //    boundary terms B_K(Y; O) binned by BOTH unitarity norm and drift magnitude,
 //    and Schwinger-Dyson identities <L_K O>=0 and <L_1 O>=0.
-//  - Built-in --selftest suite validating algebra, SL(3,C) gauge covariance,
+//  - Built-in --mode selftest suite validating algebra, SL(3,C) gauge covariance,
 //    analytic vs finite-difference derivatives, and mu=0 staggered spectrum.
 
 #include <algorithm>
@@ -266,6 +268,7 @@ struct KernelLocal {
 struct Lattice {
     int Ns, Nt, V;
     int Nmat; // 3 * V
+    bool force_schur = false;  // optional even-odd reduction for force-only CL evaluations
     double beta, mq, mu;
     std::vector<M3> U;        // size 4 * V, index 4*x + mu
     std::vector<int> nbr_p;   // size 4 * V
@@ -447,8 +450,12 @@ struct Lattice {
     // Compute M^-1 (column-major) and log(det M) using LAPACK zgetrf_ + zgetri_
     bool invert_M(std::vector<cd>& Minv, cd& logdet, std::vector<int>& ipiv,
                   std::vector<cd>& work) const {
-        const int N = Nmat;
         build_M(Minv);
+        return invert_dense(Nmat, Minv, logdet, ipiv, work);
+    }
+
+    static bool invert_dense(int N, std::vector<cd>& Minv, cd& logdet,
+                             std::vector<int>& ipiv, std::vector<cd>& work) {
         ipiv.resize(N);
         int n = N, info = 0;
         zgetrf_(&n, &n, Minv.data(), &n, ipiv.data(), &info);
@@ -468,7 +475,17 @@ struct Lattice {
         phase = std::remainder(phase, 2.0 * PI);
         logdet = cd(logabs, phase);
         int lwork = (int)work.size();
-        if (lwork < 4 * N) { work.resize(4 * N); lwork = 4 * N; }
+        // Larger LAPACK workspace enables blocked ZGETRI in extended checks.
+        // The default uses the same workspace as the archived runs.
+#ifdef KCL_LARGE_WORK
+        constexpr int workspace_factor = 64;
+#else
+        constexpr int workspace_factor = 4;
+#endif
+        if (lwork < workspace_factor * N) {
+            work.resize(workspace_factor * N);
+            lwork = workspace_factor * N;
+        }
         zgetri_(&n, Minv.data(), &n, ipiv.data(), work.data(), &lwork, &info);
         return info == 0;
     }
@@ -480,6 +497,62 @@ struct Lattice {
             for (int c = 0; c < 3; ++c)
                 B.a[3*r + c] = Minv[(size_t)(3*sy + c) * N + (3*sx + r)];
         return B;
+    }
+
+    // Optional force-only solve. M = [mI E; O mI] in even/odd order.
+    // det M = det(m^2 I - E O). If X = (m^2 I - E O)^(-1), only
+    // (-X E)_{e,o} and (-O X)_{o,e} on adjacent sites enter the force.
+    // The output is NOT the full inverse. All measurements use invert_M.
+    bool force_blocks(std::vector<cd>& blocks, cd& logdet,
+                      std::vector<int>& piv, std::vector<cd>& work) const {
+        if (Ns%2 || Nt%2) return false;
+        struct Edge { int even; M3 E, O; };
+        std::vector<std::array<Edge,8>> edges(V/2);
+        // Consecutive pairs of site indices have opposite parity for even Ns.
+        const int n = Nmat/2;
+        std::vector<cd> X(size_t(n)*n);
+        for (int i=0; i<n; ++i) X[size_t(i)*n+i] = mq*mq;
+        for (int y=0; y<V; ++y) {
+            if (!((coords[4*y]+coords[4*y+1]+coords[4*y+2]+coords[4*y+3]) & 1)) continue;
+            auto& links = edges[y/2];
+            for (int d=0; d<4; ++d) {
+                const int f=4*y+d, b=4*nbr_m[f]+d;
+                const double p = 0.5*(d==0 ? std::exp(mu) : 1.0);
+                const double m = -0.5*(d==0 ? std::exp(-mu) : 1.0);
+                links[2*d]   = {nbr_p[f], cd(m*eta[f])*inv(U[f]), cd(p*eta[f])*U[f]};
+                links[2*d+1] = {nbr_m[f], cd(p*eta[b])*U[b], cd(m*eta[b])*inv(U[b])};
+            }
+            // Sum both paths even if a direction has extent two.
+            for (const Edge& a: links) for (const Edge& b: links) {
+                const M3 v = a.E * b.O;
+                for (int r=0; r<3; ++r) for (int c=0; c<3; ++c)
+                    X[size_t(3*(b.even/2)+c)*n + 3*(a.even/2)+r] -= v.a[3*r+c];
+            }
+        }
+        if (!invert_dense(n,X,logdet,piv,work)) return false;
+        blocks.assign(size_t(Nmat)*Nmat,0.0);
+        auto take = [&](int x, int z) {
+            M3 m;
+            for (int r=0; r<3; ++r) for (int c=0; c<3; ++c)
+                m.a[3*r+c] = X[size_t(3*(z/2)+c)*n + 3*(x/2)+r];
+            return m;
+        };
+        for (int y=0; y<V; ++y) {
+            if (!((coords[4*y]+coords[4*y+1]+coords[4*y+2]+coords[4*y+3]) & 1)) continue;
+            const auto& links = edges[y/2];
+            for (const Edge& a: links) {
+                M3 eo{}, oe{};
+                for (const Edge& b: links) {
+                    eo = eo - take(a.even,b.even)*b.E;
+                    oe = oe - b.O*take(b.even,a.even);
+                }
+                for (int r=0; r<3; ++r) for (int c=0; c<3; ++c) {
+                    blocks[size_t(3*y+c)*Nmat + 3*a.even+r] = eo.a[3*r+c];
+                    blocks[size_t(3*a.even+c)*Nmat + 3*y+r] = oe.a[3*r+c];
+                }
+            }
+        }
+        return true;
     }
 
     // Gauge drift: K^G_{x,mu,a} = -D_{x,mu,a} S_g = (beta/6) i Tr(t^a (W - Wtilde))
@@ -496,14 +569,7 @@ struct Lattice {
     // Fermion drift (N_f=4): K^F_{x,mu,a} = Tr(M^-1 D_{x,mu,a} M)
     // M_{x, x+mu} = fp U_{x,mu} => D_a M_{x,x+mu} = i fp t^a U_{x,mu}
     // M_{x+mu, x} = fm U_{x,mu}^-1 => D_a M_{x+mu,x} = -i fm U_{x,mu}^-1 t^a
-    // Note fm = -0.5 eta_{x+mu, mu} e^{-mu delta_{mu,0}}, and eta_{x+mu,mu} = eta_{x,mu} EXCEPT at t=Nt-1!
-    // Wait: eta[4*xp+0] is at site x+t; in build_M, site x'=xp reads U_{x'-0, 0}^-1 = U_{x,0}^-1 with eta[4*xp+0]!!
-    // THANK GOODNESS we double-checked! Check: in build_M, for x' = xp, xm = nbr_m[xp] = x, factor is -0.5*eta[4*xp+0]*e^-mu!
-    // And for staggered phases: mu=0 has eta[4*xp+0] = -1 if t(xp)==Nt-1 else +1;
-    // Wait: at t(x)=Nt-1, t(xp)=0, so eta[4*x+0]=-1 while eta[4*xp+0]=+1!
-    // In standard antiperiodic BCs, M_{x,xp} has -U_{x,0} and M_{xp,x} has +U_{x,0}^-1 (since x=xp-0 wraps past t=0, getting the -1 BC!).
-    // So in build_M above, at x'=0, xm=Nt-1, we need the BC sign of the LINK (x,0), which is eta[4*xm+0]!!
-    // CATCHING THAT BUG RIGHT NOW saved us an hour! Let's fix build_M below immediately!
+    // Both hops use eta[4*x+mu_], including the antiperiodic sign of the link.
     void fermion_drift_link(const std::vector<cd>& Minv, int x, int mu_, cd Kf[8]) const {
         int xp = nbr_p[4*x+mu_];
         double fp = 0.5 * eta[4*x+mu_] * ((mu_ == 0) ? std::exp(mu) : 1.0);
@@ -534,9 +600,6 @@ struct Lattice {
         nq = s2 / double(V);
     }
 };
-
-// Patch build_M to use eta[4*xm+mu_] for the backward hop (antiperiodic BC sits on link (Nt-1,0)!)
-// We define a free helper to override via clean replacement below (we'll edit build_M cleanly right after write).
 
 // ============================================================
 // Holomorphic Gauge-Covariant Kernel Evaluation (with exact Ito div K)
@@ -723,7 +786,9 @@ static bool eval_all(const Lattice& lat, const KernelParams& kp, StepData& sd,
     sd.Keff.resize(8 * L);
     std::vector<int> ipiv;
     std::vector<cd> work;
-    sd.ok = lat.invert_M(sd.Minv, sd.logdet, ipiv, work);
+    const bool reduced = lat.force_schur && !need_obs && kp.type != KernelType::FERM_REG;
+    sd.ok = reduced ? lat.force_blocks(sd.Minv, sd.logdet, ipiv, work)
+                    : lat.invert_M(sd.Minv, sd.logdet, ipiv, work);
     if (!sd.ok) return false;
 
     const bool need_poly = (kp.c3 != cd(0.0) || kp.c4 != cd(0.0));
@@ -1107,7 +1172,7 @@ static DiagValues compute_diagnostics(const Lattice& lat, const StepData& sd) {
 }
 
 // ============================================================
-// SL(3,C) Gauge Cooling (minimizes sum Tr((U U^dag - I)^2))
+// SL(3,C) gauge cooling uses the symmetric norm F below. N_U is monitored separately.
 // ============================================================
 static void gauge_cool(Lattice& lat, int sweeps, double alpha = 0.05) {
     if (sweeps <= 0) return;
@@ -1177,7 +1242,7 @@ static void gauge_cool(Lattice& lat, int sweeps, double alpha = 0.05) {
 }
 
 // ============================================================
-// CL Update Steps: Euler-Maruyama O(eps) and Stochastic RK2 O(eps^2)
+// CL updates. See solution.md section 2.4 for the limits of the two-stage scheme.
 // ============================================================
 static void apply_exp_update(const Lattice& base, Lattice& dst,
                              const std::vector<cd>& alpha_vec) {
@@ -1188,7 +1253,7 @@ static void apply_exp_update(const Lattice& base, Lattice& dst,
     }
 }
 
-// Fast kernel-only evaluation (skips M^-1 and fermion drift — 200x faster for RK2 v+- stages!)
+// Polynomial kernel-only evaluation at v+ and v- skips the fermion inversion.
 static void eval_kernel_all(const Lattice& lat, const KernelParams& kp,
                             std::vector<KernelLocal>& kl_out) {
     const int L = 4 * lat.V;
@@ -1229,10 +1294,11 @@ static bool cl_step_em(Lattice& lat, const KernelParams& kp, double eps,
     return true;
 }
 
-// 2nd-order weak stochastic Runge-Kutta for state-dependent matrix H[U] (generalizing 2610.37800 App. A)
-// Uses fast kernel-only evaluation at v+ and v- for polynomial kernels (2x faster with zero approximation!).
+// Two stages with state-dependent matrix H[U]. No off-diagonal iterated integrals.
+// Legacy mode is for replay of the archive only. It fixes scalar signs to +1.
 static bool cl_step_rk2(Lattice& lat, const KernelParams& kp, double eps,
-                        std::mt19937_64& rng, StepData& sd_out, bool reuse_sd) {
+                        std::mt19937_64& rng, StepData& sd_out, bool reuse_sd,
+                        bool legacy = false) {
     if (!reuse_sd && !eval_all(lat, kp, sd_out, false)) return false;
     std::normal_distribution<double> nd(0.0, 1.0);
     const int L = 4 * lat.V;
@@ -1240,12 +1306,15 @@ static bool cl_step_rk2(Lattice& lat, const KernelParams& kp, double eps,
     std::vector<double> z(8 * L), rad(8 * L);
     std::vector<cd> alp_v(8 * L), alp_p(8 * L), alp_m(8 * L);
 
-    bool all_scalar = (kp.type != KernelType::ADJOINT);
+    // Each noise index (link, color) needs its own auxiliary sign. For
+    // constant H the signed stages are unused, so preserve that RNG stream.
+    const bool use_signs = kp.type == KernelType::ADJOINT ||
+        (!legacy && (kp.type == KernelType::SCALAR || kp.type == KernelType::FERM_REG));
     for (int l = 0; l < L; ++l) {
         const KernelLocal& kl = sd_out.kl[l];
         for (int b = 0; b < 8; ++b) {
             z[8*l+b] = nd(rng);
-            rad[8*l+b] = all_scalar ? 1.0 : ((rng() & 1ULL) ? 1.0 : -1.0);
+            rad[8*l+b] = use_signs ? ((rng() & 1ULL) ? 1.0 : -1.0) : 1.0;
         }
         for (int a = 0; a < 8; ++a) {
             cd nz = 0.0, ns = 0.0;
@@ -1305,7 +1374,9 @@ static bool cl_step_rk2(Lattice& lat, const KernelParams& kp, double eps,
             cd diff_z = 0.0, mil = 0.0;
             if (kl0.is_scalar) {
                 diff_z = 0.25 * (klp.h0 + klm.h0 + 2.0 * kl0.h0) * sq2 * z[8*l+a];
-                mil    = 0.25 * (klp.h0 - klm.h0) * sq2 * (z[8*l+a]*z[8*l+a] - 1.0);
+                // The same s_{la} used to form v^+ and v^- multiplies the
+                // diagonal noise correction here, as in the matrix path.
+                mil    = 0.25 * (klp.h0 - klm.h0) * sq2 * rad[8*l+a] * (z[8*l+a]*z[8*l+a] - 1.0);
             } else {
                 for (int b = 0; b < 8; ++b) {
                     diff_z += 0.25 * (klp.H[8*a+b] + klm.H[8*a+b] + 2.0 * kl0.H[8*a+b]) * sq2 * z[8*l+b];
@@ -1732,6 +1803,76 @@ static int run_selftest() {
     check("Cooling preserves n_q", std::abs(sdc.nq - sd1.nq), 1e-11);
     check("Cooling preserves det(U)=1", latc.max_det_err(), 1e-12);
 
+    // 8. Regression for both uses of s in the scalar branch. A field-dependent
+    // scalar times I is also an adjoint kernel with ad=af=bd=0. Feed both paths
+    // the same stream. Use a complex lattice and nontrivial temporal coefficients.
+    {
+        KernelParams scalar;
+        scalar.type = KernelType::SCALAR;
+        scalar.c1 = 0.20*I; scalar.c2 = -0.20*I;
+        scalar.c3 = 0.15; scalar.c4 = 0.15;
+        KernelParams diag = scalar;
+        diag.type = KernelType::ADJOINT;
+        Lattice S = lat, A = lat, old = lat;
+        StepData ds, da, dlegacy;
+        std::mt19937_64 rs(3710), ra(3710), ro(3710), expected(3710);
+        std::normal_distribution<double> normal(0.0,1.0);
+        // Independent check of RNG consumption, including a sign for each color.
+        for (int i = 0; i < 8*4*lat.V; ++i) {
+            (void)normal(expected);
+            (void)expected();
+        }
+        const double dt = 0.002;
+        bool ok = cl_step_rk2(S, scalar, dt, rs, ds, false) &&
+                  cl_step_rk2(A, diag, dt, ra, da, false) &&
+                  cl_step_rk2(old, scalar, dt, ro, dlegacy, false, true);
+        double new_err = 0, replay_diff = 0;
+        for (size_t i = 0; i < S.U.size(); ++i) {
+            double d = std::sqrt(frob2(S.U[i]-A.U[i]));
+            double r = std::sqrt(frob2(S.U[i]-old.U[i]));
+            ok = ok && std::isfinite(d) && std::isfinite(r);
+            new_err = std::max(new_err, d);
+            replay_diff = std::max(replay_diff, r);
+        }
+        check("RK2 scalar auxiliary draws", ok && rs==expected && ra==expected ? 0.0 : 1.0, 0.5);
+        check("RK2 scalar vs diagonal matrix step", ok ? new_err : 1.0, 1e-12);
+        check("RK2 legacy path distinct", ok && replay_diff > 1e-8 ? 0.0 : 1.0, 0.5);
+    }
+
+    // 9. Compare the optional force reduction to unpreconditioned LU on both
+    // the production geometry and one with coinciding forward/backward neighbors.
+    for (int ns : {2,4}) {
+        Lattice test(ns,4,4.8,0.1,0.3);
+        test.set_hot(rng,0.16,true);
+        StepData dense, reduced;
+        bool ok = eval_all(test,kp_sc,dense,false);
+        test.force_schur = true;
+        ok = ok && eval_all(test,kp_sc,reduced,false);
+        double err = 0.0;
+        auto compare = [&](cd a, cd b) {
+            ok = ok && std::isfinite(std::abs(a-b));
+            err = std::max(err, std::abs(a-b));
+        };
+        if (ok) {
+            compare(dense.logdet, reduced.logdet);
+            for (size_t i=0; i<dense.Kraw.size(); ++i) {
+                compare(dense.Kraw[i], reduced.Kraw[i]);
+                compare(dense.Keff[i], reduced.Keff[i]);
+            }
+            for (int x=0; x<test.V; ++x) for (int d=0; d<4; ++d) {
+                int y=test.nbr_p[4*x+d];
+                for (int z=0; z<2; ++z) {
+                    const int left=z ? y : x, right=z ? x : y;
+                    M3 a=test.get_Minv_blk(dense.Minv,left,right);
+                    M3 b=test.get_Minv_blk(reduced.Minv,left,right);
+                    for (int j=0; j<9; ++j) compare(a.a[j],b.a[j]);
+                }
+            }
+        }
+        check(ns==2 ? "Schur vs dense logdet/blocks/force 2^3x4"
+                    : "Schur vs dense logdet/blocks/force 4^4", ok ? err : 1.0, 1e-10);
+    }
+
     std::cout << (fail == 0 ? "ALL SELFTESTS PASSED!\n" : "SELFTEST FAILURES!\n");
     return fail;
 }
@@ -1741,7 +1882,7 @@ static int run_selftest() {
 // ============================================================
 struct Config {
     std::string mode = "selftest"; // selftest, cl, hmc
-    std::string stepper = "rk2";   // em, rk2
+    std::string stepper = "rk2";   // em, rk2, rk2-legacy (archive only)
     std::string out_csv = "";
     std::string save_cfg = "", load_cfg = "";
     int Ns = 4, Nt = 4;
@@ -1755,7 +1896,7 @@ struct Config {
     int hmc_md = 10;
     double hmc_dt = 0.04;
     int hmc_meas = 2;
-    bool start_hot = false;
+    bool start_hot = false, force_schur = false;
     KernelParams kp;
 };
 
@@ -1797,6 +1938,7 @@ static Config parse_args(int argc, char** argv) {
         else if (a == "--hmc-dt") cfg.hmc_dt = std::stod(next());
         else if (a == "--hmc-meas") cfg.hmc_meas = std::stoi(next());
         else if (a == "--hot") cfg.start_hot = true;
+        else if (a == "--force-schur") cfg.force_schur = true;
         else if (a == "--kernel") {
             std::string k = next();
             if (k == "none") cfg.kp.type = KernelType::NONE;
@@ -1818,6 +1960,16 @@ static Config parse_args(int argc, char** argv) {
         else if (a == "--freg") cfg.kp.freg = parse_cd(next());
         else { std::cerr << "Unknown arg: " << a << "\n"; std::exit(2); }
     }
+    if (cfg.force_schur && (cfg.mode != "cl" || cfg.Ns%2 || cfg.Nt%2)) {
+        std::cerr << "--force-schur requires CL and even extents.\n";
+        std::exit(2);
+    }
+    if (cfg.stepper != "em" && cfg.stepper != "rk2" && cfg.stepper != "rk2-legacy") {
+        std::cerr << "Unknown stepper " << cfg.stepper << "\n";
+        std::exit(2);
+    }
+    if (cfg.stepper == "rk2-legacy")
+        std::cerr << "Archive replay only. Scalar RK2 signs are fixed to +1.\n";
     return cfg;
 }
 
@@ -1861,7 +2013,7 @@ static void run_hmc(const Config& cfg) {
     std::ofstream csv;
     if (!cfg.out_csv.empty()) {
         csv.open(cfg.out_csv);
-        csv << "traj,acc,phase_re,phase_im,P_re,Pol_re,Pol_im,pbp_re,nq_re,nq_im\n";
+        csv << "traj,acc,phase_re,phase_im,P_re,Pol_re,Pol_im,pbp_re,nq_re,nq_im,P_im,pbp_im\n";
     }
 
     for (int traj = 0; traj < tot_traj; ++traj) {
@@ -1910,7 +2062,8 @@ static void run_hmc(const Config& cfg) {
                 csv << traj << "," << (accept?1:0) << "," << std::setprecision(10)
                     << eip.real() << "," << eip.imag() << "," << Pavg.real() << ","
                     << Pol.real() << "," << Pol.imag() << "," << pbp.real() << ","
-                    << nq.real() << "," << nq.imag() << "\n";
+                    << nq.real() << "," << nq.imag() << "," << Pavg.imag() << ","
+                    << pbp.imag() << "\n";
             }
         }
     }
@@ -1965,6 +2118,7 @@ static void run_hmc(const Config& cfg) {
 
 static void run_cl(const Config& cfg) {
     Lattice lat(cfg.Ns, cfg.Nt, cfg.beta, cfg.mq, cfg.mu);
+    lat.force_schur = cfg.force_schur;
     std::mt19937_64 rng(cfg.seed);
     if (!cfg.load_cfg.empty()) {
         if (!load_lattice(lat, cfg.load_cfg)) { std::cerr << "Failed to load " << cfg.load_cfg << "\n"; std::exit(3); }
@@ -2042,7 +2196,7 @@ static void run_cl(const Config& cfg) {
         double step_eps = (st < cfg.therm && cfg.therm_eps > 0.0) ? cfg.therm_eps : cfg.eps;
         bool ok = (cfg.stepper == "em")
                   ? cl_step_em(lat, cfg.kp, step_eps, rng, sd, do_meas)
-                  : cl_step_rk2(lat, cfg.kp, step_eps, rng, sd, do_meas);
+                  : cl_step_rk2(lat, cfg.kp, step_eps, rng, sd, do_meas, cfg.stepper == "rk2-legacy");
         if (!ok) { ++failures; break; }
         if (cfg.cool_sweeps > 0) gauge_cool(lat, cfg.cool_sweeps, cfg.cool_alpha);
         double nu_now = lat.unitarity_norm();
@@ -2062,6 +2216,8 @@ static void run_cl(const Config& cfg) {
               << " beta=" << cfg.beta << " mq=" << cfg.mq << " mu=" << cfg.mu
               << " eps=" << cfg.eps << " stepper=" << cfg.stepper
               << " cool=" << cfg.cool_sweeps << " nmeas=" << nmeas
+              << " force_schur=" << cfg.force_schur << " seed=" << cfg.seed
+              << " therm=" << cfg.therm << " steps=" << cfg.steps << " meas=" << cfg.meas_every
               << " fail=" << failures << " max_NU=" << max_NU
               << " max_det=" << std::scientific << max_det << std::fixed << "\n";
     pr("NU", sNU); pr("N_raw", sDr); pr("N_kern", sDk);
