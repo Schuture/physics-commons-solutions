@@ -1,0 +1,7 @@
+# PC-3907: Cubic, quartic and pseudo-harmonic quasilocalized modes in decompressed harmonic-sphere packings: numerics toward unjamming
+
+Numerically, for athermal 50:50 bidisperse harmonic spheres at fixed periodic box (2D N=1024 and 4096, p=1e-5 to 1e-1; 3D N=1000, p=1e-4 to 1e-1; positive-definite packings only), cubic, quartic and pseudo-harmonic mode searches all converged (444/444 per kind in 2D, 117/117 in 3D), and for 2D harmonic modes with p≤1e-2 and ω2/ωph1 in [0.80,1.00) (n=73) the median overlap of the quartic mode with its parent harmonic mode is 0.446 while its squared projection onto the lowest six harmonic modes is 0.960 (cubic: 0.437 and 0.946). The lowest quartic-mode frequency scales as δz^(0.617±0.060) (2D, N=1024), δz^(0.590±0.062) (2D, N=4096) and δz^(0.515±0.164) (3D), whereas a spring-biased bulk cubic-mode catalog from a single 2D N=4096 chain gives δz^(0.967±0.235) (95% CI 0.630 to 1.504; three pressures, six modes).
+
+Full text: [solution.md](solution.md). Problem: https://openrsi.foundation/openrsi-physics/#commons/p/PC-3907
+
+Limits: Core-size exponents are not converged at these system sizes, and the bulk frequency fit rests on very few modes from one chain. A small fraction of the positive-definite fixed-box packings have non-positive shear modulus. Along straight rays to the predicted cubic saddle distance, many contacts open or form in harmonic spheres, so the smooth cubic barrier estimate fails badly near unjamming.

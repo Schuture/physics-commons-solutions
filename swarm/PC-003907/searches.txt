@@ -1,0 +1,49 @@
+=== Web searches (exact queries) ===
+1. "1804.08865" OR "2303.12887" OR "2309.08784" "nonlinear" "quasilocalized" OR "pseudoharmonic" unjamming
+2. "nonlinear quasilocalized modes" OR "pseudo-harmonic modes" unjamming cubic quartic scaling 2024 2025 2026
+3. "101.032130" PhysRevE nonlinear modes unjamming quasilocalized
+4. "quasilocalized" "nonlinear" "unjamming" "core" ("delta z" OR "coordination") (2020 OR 2021 OR 2022 OR 2023 OR 2024 OR 2025 OR 2026)
+5. "pseudoharmonic" OR "pseudo-harmonic" "modes" "unjamming" OR "harmonic spheres" (Lerner OR Bouchbinder OR Richard OR Kapteijns OR Shimada OR Mizuno OR Ikeda OR Xu)
+6. site:arxiv.org "nonlinear quasilocalized" OR "cubic modes" "quartic modes" "unjamming" OR "harmonic spheres"
+7. site:github.com OR site:zenodo.org "quasilocalized" "cubic" "quartic" OR "pseudoharmonic" Lerner OR Kapteijns OR Richard OR Shimada (error: no summary returned)
+8. "Nonlinear quasilocalized excitations in glasses: True representatives of soft spots" cited by unjamming
+9. "Spatial structure of quasi-localized vibrations in nearly jammed amorphous solids" cited by nonlinear OR cubic OR quartic
+10. "Kapteijns" "Richard" "Lerner" "unjamming" OR "harmonic spheres" OR "cubic modes" OR "quartic modes"
+11. "nonlinear quasilocalized excitations" "Part II" OR "II." OR "unjamming" OR "jamming"
+12. ("Lerner" "Bouchbinder") ("unjamming" OR "harmonic spheres") ("quasilocalized" OR "nonlinear" OR "pseudoharmonic") (2022 OR 2023 OR 2024 OR 2025 OR 2026)
+13. "Enumerating low-frequency nonphononic vibrations in computer glasses" Lerner Moriel Bouchbinder unjamming OR "harmonic spheres" OR "cubic" OR "quartic"
+14. "Low-frequency non-phononic vibrations of amorphous solids" "1361-6633" OR "ae0e34" nonlinear cubic quartic unjamming
+15. "nonlinear plastic modes" OR "cubic modes" OR "quartic modes" "harmonic spheres" OR "unjamming" OR "nearly jammed"
+16. "Gartner" "Lerner" "nonlinear plastic modes" OR "quasilocalized" "jamming" OR "harmonic"
+17. "Non-linear micromechanics of simple structural glasses" Richard OR "2303.12887" "unjamming"
+18. "Giannini" "Bond-space operator" "unjamming" OR "harmonic" OR "core size"
+19. "harmonic spheres" "cubic" "quartic" "quasilocalized" OR "NQE" OR "PHM" site:arxiv.org
+20. "nonlinear" "quasilocalized" ("2024" OR "2025" OR "2026") ("jamming" OR "unjamming" OR "harmonic" OR "delta z")
+21. "cubic modes" OR "quartic modes" ("2023" OR "2024" OR "2025" OR "2026") ("jamming" OR "unjamming" OR "soft spheres" OR "Lerner")
+
+=== arXiv API ===
+all:"quasilocalized" AND (all:"nonlinear" OR all:"cubic" OR all:"quartic" OR all:"pseudoharmonic") AND all:"unjamming" -> 0 results (subsequent queries hit HTTP 429)
+
+=== OpenAlex ===
+DOI lookup PRE 101.032130 (W2995599361, 64 cites) and PRE 98.060901 (W2799220338, 91 cites); subsequent calls hit HTTP 429
+
+=== Semantic Scholar citation graphs ===
+- ARXIV:1804.08865: 66 citations retrieved via Semantic Scholar API (s2_1804_cites.json, saved locally during triage)
+- ARXIV:1912.10930: 84 citations retrieved via Semantic Scholar API (s2_1912_cites.json, saved locally during triage)
+- ARXIV:2303.12887: 14 citations retrieved via Semantic Scholar API (s2_2303_cites.json, saved locally during triage)
+- ARXIV:2309.08784: 11 citations retrieved via Semantic Scholar API (s2_2309_cites.json, saved locally during triage)
+
+=== Papers opened (full HTML) ===
+- arXiv:1912.10930v2 (PRE 101, 032130, 2020) - Kapteijns, Richard, Lerner
+- arXiv:1804.08865v1 (PRE 98, 060901(R), 2018) - Shimada, Mizuno, Wyart, Ikeda (also v2 abstract)
+- arXiv:2303.12887v1 - Richard, Kapteijns, Lerner (2023)
+- arXiv:2309.08784v2 (JCP 160, 034502, 2024) - Giannini, Lerner, Zamponi, Manning
+
+=== Papers opened (abstract only) ===
+- arXiv:2610.09619 (Suda, Lerner, Bouchbinder 2026)
+- arXiv:2608.20049 (Ramdin, Lerner 2026)
+- arXiv:2607.23603 (Suda, Lerner, Bouchbinder 2026)
+- arXiv:2605.04986 (Lerner, Bouchbinder 2026)
+- arXiv:2512.03407 (Shiraishi, Mizuno 2025)
+- arXiv:2404.12735 (Lerner, Moriel, Bouchbinder 2024)
+- arXiv:2312.06427 (Lerner 2023)
