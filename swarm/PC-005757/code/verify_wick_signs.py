@@ -1,13 +1,12 @@
 #!/usr/bin/env python3
-"""First-principles verification of Wick-contraction signs, charge factors,
-convention invariances, ETMC isospin rotation, split-even resolvent identity,
-and published-formula audits for pi^0 -> gamma* gamma* in isoQCD.
+"""Grassmann signs and selected convention checks in isospin symmetry.
 
-Uses a genuine non-Abelian SU(3) gauge background on a 2^3 x 4 Euclidean lattice
-with Wilson fermions (m_l < m_s < m_c) satisfying exact gamma_5-Hermiticity
-(D^dag = gamma_5 D gamma_5) and C-parity (C gamma_mu C^-1 = -gamma_mu^T).
-Also runs an exact Grassmann-sign symbolic checker for every Wick contraction.
+This is a toy Wilson calculation with one seeded SU(3) link background.
+The independent charged-operator check concerns a specified SU(2) identity.
+No collaboration's action, stochastic estimator or code is being reproduced.
 """
+import json
+from pathlib import Path
 import itertools
 import numpy as np
 from scipy import linalg
@@ -34,7 +33,7 @@ def wick_sign_of_pairing(pairs):
       <psi(a) psi_bar(b)> = +G(a, b)
     Reorder fields to [a0, b0, a1, b1, a2, b2] -> sign = sgn(perm).
     Each closed fermion loop contributes a trace AND the exact Grassmann sign (-1).
-    Let's verify both directly via permutation sign!
+    Here the sign is computed directly by reordering the fields.
     """
     seq = []
     for a, b in pairs:
@@ -85,8 +84,7 @@ def test_exact_grassmann_signs():
     # With P^dag = -P (Euclidean: (psib g5 psi)^dag = -psib g5 psi):
     print("  Including P^dag = -P (Euclidean): Connected has +sqrt(2)/6 * (C_I + C_II) = +sqrt(2)/3 Re[...],")
     print("    V-disc has -sqrt(2)/6 * (D_I + D_II) with D_I = Tr[(G_l - G_s + 2 G_c)(y,y) g_nu] Tr[G_l(x,z) g_mu G_l(z,x) g_5].")
-    print("    EXACT match to Mainz 2016 Eqs.(24)-(27) and Mainz 2019 Eq.(32)!")
-    # Note: for P = tau^3 g5 psi (no 1/sqrt(2)), Mainz 2016 gets 2 tr[tau^3 Q^2] = +2/3 and -tr[Q]tr[tau^3 Q] = -1/3 (ratio -1/2 per single conn orientation, -1 vs sum).
+    # For P proportional to tau3 with no 1/sqrt(2), the combined connected coefficient on Re(c1) is +2/3, and the light vector-loop coefficient on each assignment is -1/3.
     assert np.isclose(q_conn, np.sqrt(2) / 6)
     assert np.isclose(q_disc_l, np.sqrt(2) / 6)
     assert np.isclose(q_disc_s, -np.sqrt(2) / 6)
@@ -139,7 +137,6 @@ def build_wilson_dirac(dims, U, mass, g, r=1.0):
 
     D = np.zeros((N, N), dtype=complex)
     I12 = np.eye(12, dtype=complex)
-    I3 = np.eye(3, dtype=complex)
     I4 = np.eye(4, dtype=complex)
     for t in range(Lt):
         for x in range(Lx):
@@ -149,14 +146,16 @@ def build_wilson_dirac(dims, U, mass, g, r=1.0):
                     D[12 * s:12 * (s + 1), 12 * s:12 * (s + 1)] += (mass + 4.0 * r) * I12
                     coords = [t, x, y, z]
                     for mu in range(4):
-                        c_p = list(coords); c_p[mu] += 1
+                        c_p = list(coords)
+                        c_p[mu] += 1
                         bc_p = -1.0 if (mu == 0 and coords[0] == Lt - 1) else 1.0
                         sp = idx(*c_p)
                         U_mu = U[s, mu]
                         D[12 * s:12 * (s + 1), 12 * sp:12 * (sp + 1)] += \
                             -0.5 * bc_p * np.kron(r * I4 - g[mu], U_mu)
 
-                        c_m = list(coords); c_m[mu] -= 1
+                        c_m = list(coords)
+                        c_m[mu] -= 1
                         bc_m = -1.0 if (mu == 0 and coords[0] == 0) else 1.0
                         sm = idx(*c_m)
                         U_mu_m = U[sm, mu].conj().T
@@ -197,85 +196,104 @@ def compute_neutral_pi0_3pt(Gs, g, g5, x, y, z, mu, nu, P_dag_sign=-1.0):
     return c1, c2, dl, ds, dc
 
 
-def compute_etmc_isospin_rotated(Gs, g, g5, x, y, z, mu, nu):
-    """Exact ETMC arXiv:2308.12458 Eq. (17) isospin-rotated amplitude in the PHYSICAL basis!
-    P^0 = i psib g5 tau^3 psi  (= sqrt(2) * i * P_Mainz)
-    P^pm = i psib g5 tau^pm psi  with tau^+ = [[0,1],[0,0]], tau^- = [[0,0],[1,0]].
-    Note: <0|P^0|pi^0> vs <0|P^+|pi^+>: check C' = sum_q w_q (<j^q_mu j^{1,-}_nu P^+> - <j^q_mu j^{1,+}_nu P^->).
-    In isoQCD (G_u = G_d = G_l):
-      < (psib_f g_mu psib_f)(z) (dbar g_nu u)(y) (ubar g5 d)(x) >
-      Connected: - Tr[G_l(x,z) g_mu G_l(z,y) g_nu G_l(y,x) g_5] (when f=u)
-                 - Tr[G_l(x,y) g_nu G_l(y,z) g_mu G_l(z,x) g_5] (when f=d)
-      V-disc:    + Tr[G_f(z,z) g_mu] Tr[G_l(x,y) g_nu G_l(y,x) g_5]
-    Multiply by (-1/6) for j^{0,0} = ubar g u + dbar g d, (+1/3) for j^(s) = (-1/3) sbar g s,
-    (-2/3) for j^(c) = (+2/3) cbar g c (NOTE: check ETMC Eq. (12) j^(s) = -1/3 sbar g s, j^(c) = +2/3 cbar g c,
-    AND Eq. (17) coefficients -1/6, +1/3, -2/3!! WAIT: check whether Eq. (17) has j^(s) = sbar g s or -1/3 sbar g s!).
+def charged_correlator(Gs, g, g5, x, y, z, mu, nu, plus, same_charge=False):
+    """Independent SU(2) check in the physical basis, for equal u,d propagators.
+
+    Form 48x48 operators in flavor x spin x color. Sum the two choices of
+    isoscalar current position, using an off-diagonal pion and the opposite
+    charge for the other current. The overall source factor is chosen to
+    match P0_dag = -tau3*gamma5/sqrt(2) after replacing tau3/2 and tau3 by
+    T_- and T_+ (or conversely), which have the same pair trace. All Wick
+    weights are generated from the operators and the six field pairings.
+    This does not simulate a twisted-mass action or fix charged-field phases
+    in any particular lattice implementation.
     """
-    Gl, Gs_q, Gc = Gs["l"], Gs["s"], Gs["c"]
-    gm = np.kron(g[mu], np.eye(3))
-    gn = np.kron(g[nu], np.eye(3))
-    g5c = np.kron(g5, np.eye(3))
+    sites = (z, y, x)
+    spin = [np.kron(matrix, np.eye(3)) for matrix in (g[mu], g[nu], g5)]
+    props = [Gs[f] for f in ("l", "l", "s", "c")]
+    blocks = {(i, j): linalg.block_diag(*(site_slice(G, si, sj) for G in props))
+              for i, si in enumerate(sites) for j, sj in enumerate(sites)}
+    # S is the isoscalar projection of the electromagnetic charge.
+    em = np.diag([2/3, -1/3, -1/3, 2/3])
+    swap = np.eye(4)[[1, 0, 2, 3]]
+    S = (em + swap @ em @ swap.T) / 2
+    T = np.zeros((4, 4))
+    T[0, 1] = 1
+    pion = T if plus else T.T
+    current = pion if same_charge else pion.T
+    result = np.zeros(4, dtype=complex)  # connected, vector loops l,s,c
+    for flavors in [(S, current), (current, S)]:
+        vertices = [np.kron(F, gamma) for F, gamma in
+                    zip((*flavors, -pion/np.sqrt(2)), spin)]
+        edge = {(i, j): vertices[i] @ B for (i, j), B in blocks.items()}
+        for perm in itertools.permutations(range(3)):
+            # psi at site i contracts with psi_bar at site perm[i].
+            sign = wick_sign_of_pairing([(2*i + 1, 2*j) for i, j in enumerate(perm)])
+            fixed = [i for i, j in enumerate(perm) if i == j]
+            if not fixed:
+                # One cycle. Start from z for both orientations.
+                j = perm[0]
+                k = perm[j]
+                result[0] += sign * np.trace(edge[0, j] @ edge[j, k] @ edge[k, 0])
+            elif len(fixed) == 1 and fixed[0] != 2:
+                # Two cycles. Keep each flavor of the isolated loop separate.
+                i = fixed[0]
+                other = 1 - i
+                paired = np.trace(edge[other, 2] @ edge[2, other])
+                diagonal = np.diag(edge[i, i]).reshape(4, 12).sum(axis=1)
+                result[1:] += sign * paired * np.array([diagonal[:2].sum(), *diagonal[2:]])
+            else:
+                # The pion is alone. Its off-diagonal flavor trace must vanish.
+                assert np.trace(edge[2, 2]) == 0
+    return result
 
-    # Recall P_pi0_Mainz^dag = -(1/sqrt(2)) (ubar g5 u - dbar g5 d)
-    # In ETMC: j_mu^em = (1/6) j^{0,0} + (1/2) j^{1,0} + j^(s) + j^(c), where j^{0,0} = ubar g u + dbar g d
-    # Check isospin rotation of < j_mu^em j_nu^em P^0 >:
-    #   I=0 x I=1 -> I=1: < j_mu^{I=0} j_nu^{1,0} P^0 > + < j_mu^{1,0} j_nu^{I=0} P^0 >
-    # Using Wigner-Eckart / SU(2)_I rotation exp(i pi/2 tau_2):
-    #   < j^{I=0} j^{1,0} P^0 > = - (1/2) (< j^{I=0} j^{1,-} P^+ > + < j^{I=0} j^{1,+} P^- >)
-    # Wait: check sign of P^+ = (ubar g5 d) and P^- = (dbar g5 u) with [I_+, I_-] = 2 I_3:
-    #   [tau^+, tau^-] = tau^3, [tau^3, tau^pm] = +/- 2 tau^pm
-    #   <0| [I_+, j^{1,-} P^0] |0> = 0 => < j^{1,0} P^0 > - < j^{1,-} P^+ > = 0  (Wait: [tau^+, tau^-] = tau^3, [tau^+, tau^3] = -2 tau^+!)
-    # Let's check directly with the traces!
-    tr_c1 = -np.trace(site_slice(Gl, x, z) @ gm @ site_slice(Gl, z, y) @ gn @ site_slice(Gl, y, x) @ g5c)
-    tr_c2 = -np.trace(site_slice(Gl, x, y) @ gn @ site_slice(Gl, y, z) @ gm @ site_slice(Gl, z, x) @ g5c)
-    tr_d2_l = +np.trace(site_slice(Gl, z, z) @ gm) * np.trace(site_slice(Gl, x, y) @ gn @ site_slice(Gl, y, x) @ g5c)
-    tr_d1_l = +np.trace(site_slice(Gl, y, y) @ gn) * np.trace(site_slice(Gl, x, z) @ gm @ site_slice(Gl, z, x) @ g5c)
-    tr_d2_s = +np.trace(site_slice(Gs_q, z, z) @ gm) * np.trace(site_slice(Gl, x, y) @ gn @ site_slice(Gl, y, x) @ g5c)
-    tr_d1_s = +np.trace(site_slice(Gs_q, y, y) @ gn) * np.trace(site_slice(Gl, x, z) @ gm @ site_slice(Gl, z, x) @ g5c)
-    tr_d2_c = +np.trace(site_slice(Gc, z, z) @ gm) * np.trace(site_slice(Gl, x, y) @ gn @ site_slice(Gl, y, x) @ g5c)
-    tr_d1_c = +np.trace(site_slice(Gc, y, y) @ gn) * np.trace(site_slice(Gl, x, z) @ gm @ site_slice(Gl, z, x) @ g5c)
 
-    # Neutral < j^{I=0}_mu(z) j^{1,0}_nu(y) P^0(x) > where j^{I=0} = (1/6)(u+d) - (1/3)s + (2/3)c,
-    # j^{1,0} = (1/2)(u-d), P^0 = (u-d) [normalized to match (1/sqrt(2)) via factor -1/sqrt(2)]:
-    # Wait: compute < (j^{0,0}/6 + j^(s) + j^(c))(z) * (j^{1,-}/2)(y) * P^+(x) > + (z,mu <-> y,nu)
-    # Normalization: in Mainz, < j_mu^em j_nu^em P_pi0^dag > with P_pi0^dag = -P_pi0 = -(1/sqrt(2))(u-d):
-    #   j^{I=0}_mu j^{1,0}_nu P^0 has u: (1/6)*(1/2)*(-1/sqrt(2)) = -1/(12 sqrt(2)), d: (1/6)*(-1/2)*(+1/sqrt(2)) = -1/(12 sqrt(2)), sum = -1/(6 sqrt(2))
-    #   Times 2 for (z,mu <-> y,nu) gives -1/(3 sqrt(2)) = -sqrt(2)/6 per connected orientation!
-    # Now check < j^{0,0}_mu(z) j^{1,-}_nu(y) P^+(x) > with j^{0,0} = u+d, j^{1,-} = dbar g u, P^+ = ubar g5 d:
-    #   Connected: ubar(z)u(z) dbar(y)u(y) ubar(x)d(x) -> 1 * tr_c1; dbar(z)d(z) dbar(y)u(y) ubar(x)d(x) -> 1 * tr_c2 => tr_c1 + tr_c2!
-    #   V-disc:    (ubar(z)u(z) + dbar(z)d(z)) dbar(y)u(y) ubar(x)d(x) -> 2 * tr_d2_l!
-    # Compare with < (1/6)(u+d)(z) (1/2)(u-d)(y) (1/sqrt(2))(u-d)(x) >:
-    #   Connected: (1/12 sqrt(2)) * (tr_c1 + tr_c2) [from u + d]
-    #   V-disc:    (1/12 sqrt(2)) * (2 tr_d2_l)     [from u + d, times (u-d)^2 = 1 + 1 = 2]
-    # Multiply by -1 for P^dag = -P, and symmetrize (z,mu <-> y,nu) (note in ETMC they keep j_mu^{I=0} fixed and sum P^+ and P^-, using Bose symmetry!):
-    # Wait: ETMC Eq. (17) writes -1/6 < j^{0,0} j^{1,-} P^+ > + 1/6 < j^{0,0} j^{1,+} P^- > + 1/3 < j^(s) j^{1,-} P^+ > - ... - 2/3 < j^(c) j^{1,-} P^+ > + ...
-    # Check ratio of weights in ETMC Eq. (17):
-    #   j^{0,0} coefficient = -1/6 (remember j^{0,0} = ubar g u + dbar g d has charge +1/3 relative to (1/6)j^{0,0})
-    #   If j^(s) = (-1/3) sbar g s, then j^(s) coeff in em current is 1, while in j^{0,0} coeff is 1/6 => RATIO of j^(s) to j^{0,0} is 1 / (1/6) = 6!
-    #   WAIT: in Eq. (17) of arXiv:2308.12458, the coefficient of j^(s) is +1/3, and of j^(c) is -2/3, so:
-    #     (-1/6) * j^{0,0} + (1/3) * sbar g s + (-2/3) * cbar g c = (-1/6) [ (u+d) - 2s + 4c ] = (-1/2) [ (1/3)(u+d) - (2/3)s + (4/3)c ]!
-    #     Look! That IS exactly -(1/6) j^{0,0} - j^(s) - j^(c)!! (Because (-1) * j^(s) = +1/3 sbar g s, (-1) * j^(c) = -2/3 cbar g c!)
-    #     Note the typo in ETMC's text (missing overall -1 or writing j^(s) = sbar g s in Eq. 17 when Eq. 12 already had -1/3 and +2/3), which we check explicitly!
-    # Including both P^+ and P^- terms from ETMC Eq. (17) (which gives factor 2 over a single term):
-    # Note: in isoQCD, <j^{0,0} j^{1,-} P^+> = - <j^{0,0} j^{1,+} P^->, so
-    #   -(1/6)<j^{0,0} j^{1,-} P^+> + (1/6)<j^{0,0} j^{1,+} P^-> = -(1/3)<j^{0,0} j^{1,-} P^+>
-    # Dividing by sqrt(2) converts ETMC's P^0 = tau^3 to Mainz's P = tau^3/sqrt(2): -(1/(3 sqrt(2))).
-    # Wait: ETMC Eq. (12) defines j^(s) = (-1/3) sbar g s and j^(c) = (+2/3) cbar g c, whereas Eq. (17)
-    # writes (+1/3) <j^(s) ...> and (-2/3) <j^(c) ...> — meaning sbar g s and cbar g c are intended
-    # (so the EM current is (1/6) j^{0,0} - (1/3) sbar g s + (2/3) cbar g c, relative weights -1/6, +1/3, -2/3).
-    pref_e = 2.0 / (6.0 * np.sqrt(2))  # = 1 / (3 sqrt(2))
-    conn_etmc = -pref_e * (tr_c1 + tr_c2)
-    dl_etmc = -pref_e * (tr_d1_l + tr_d2_l)
-    ds_etmc = +pref_e * (tr_d1_s + tr_d2_s)
-    dc_etmc = -2.0 * pref_e * (tr_d1_c + tr_d2_c)
-    return conn_etmc, dl_etmc, ds_etmc, dc_etmc
+def check_charged_rotation(Gs, g, g5):
+    """Two charged assignments at each of three site/index choices."""
+    examples = [(0, 5, 11, 1, 2), (8, 16, 29, 3, 1), (1, 20, 9, 2, 0)]
+    max_diff = 0.0
+    max_relative = 0.0
+    max_forbidden = 0.0
+    min_signal = np.inf
+    samples = []
+
+    def pairs(values):
+        return [[float(v.real), float(v.imag)] for v in values]
+
+    for args in examples:
+        c1, c2, dl, ds, dc = compute_neutral_pi0_3pt(Gs, g, g5, *args)
+        neutral = np.array([c1 + c2, dl, ds, dc])
+        min_signal = min(min_signal, float(np.min(np.abs(neutral))))
+        assert np.all(np.abs(neutral) > 1e-16)
+        sample = {"x_y_z_mu_nu": args, "neutral": pairs(neutral)}
+        for plus in [True, False]:
+            charged = charged_correlator(Gs, g, g5, *args, plus=plus)
+            sample["pion_Tplus" if plus else "pion_Tminus"] = pairs(charged)
+            difference = np.abs(charged - neutral)
+            max_diff = max(max_diff, float(difference.max()))
+            max_relative = max(max_relative, float(np.max(difference/np.abs(neutral))))
+            np.testing.assert_allclose(charged, neutral, rtol=1e-10, atol=0.0)
+            forbidden = charged_correlator(Gs, g, g5, *args, plus=plus, same_charge=True)
+            max_forbidden = max(max_forbidden, float(np.max(np.abs(forbidden))))
+            assert np.all(forbidden == 0)
+        samples.append(sample)
+    print(f"  {len(examples)} choices, both charges, four components: max absolute residual "
+          f"{max_diff:.3e}, max relative residual {max_relative:.3e}, smallest signal {min_signal:.3e}")
+    print("  Same-charge control: every component vanishes.")
+    return {"site_index_choices_x_y_z_mu_nu": examples, "charges_per_choice": 2,
+            "components": ["connected", "isolated light", "isolated strange", "isolated charm"],
+            "components_re_im_by_sample": samples,
+            "max_absolute_residual": max_diff, "max_relative_residual": max_relative,
+            "min_abs_neutral_component": min_signal, "same_charge_control_max_abs": max_forbidden,
+            "scope": "Equal u,d Wilson propagators, specified physical-basis operators only."}
 
 
 def main():
     test_exact_grassmann_signs()
 
     print("\n=== 2. NUMERICAL SU(3) WILSON-FERMION VERIFICATION (2^3 x 4) ===")
-    rng = np.random.default_rng(20261225)
+    seed = 20261225
+    rng = np.random.default_rng(seed)
     dims = (4, 2, 2, 2)
     V = int(np.prod(dims))
     U = np.zeros((V, 4, 3, 3), dtype=complex)
@@ -290,13 +308,15 @@ def main():
 
     # Verify exact gamma_5-Hermiticity: D^dag = g5 D g5 and G^dag = g5 G g5
     G5_full = np.kron(np.eye(V), np.kron(g5, np.eye(3)))
+    max_hermiticity = 0.0
     for f in masses:
         err_D = np.max(np.abs(Ds[f].conj().T - G5_full @ Ds[f] @ G5_full))
         err_G = np.max(np.abs(Gs[f].conj().T - G5_full @ Gs[f] @ G5_full))
+        max_hermiticity = max(max_hermiticity, err_D, err_G)
         assert err_D < 1e-12 and err_G < 1e-11, (f, err_D, err_G)
-    print(f"  gamma_5-Hermiticity verified for l, s, c (max err < 1e-11)")
+    print(f"  gamma_5-Hermiticity for l, s, c: max err {max_hermiticity:.3e}")
 
-    # Verify split-even / one-end resolvent identity (Lin 2025 Eq. S15 vs BMW 2025 Eq. B4)
+    # Verify split-even / one-end resolvent identity (Lin 2025 Suppl. A.6 vs BMW 2025 App. B.1)
     # D_l^-1 - D_s^-1 = (m_s - m_l) D_l^-1 D_s^-1 = (m_s - m_l) D_l^-1 g5 (D_s^-1)^dag g5
     dm = masses["s"] - masses["l"]
     lhs = Gs["l"] - Gs["s"]
@@ -304,11 +324,11 @@ def main():
     rhs_bmw = dm * Gs["s"] @ Gs["l"]
     err_lin = np.max(np.abs(lhs - rhs_lin))
     err_bmw = np.max(np.abs(lhs - rhs_bmw))
-    print(f"  Resolvent identity (Lin Eq. S15): max |LHS - RHS| = {err_lin:.3e}")
-    print(f"  Resolvent identity (BMW Eq. B4):  max |LHS - RHS| = {err_bmw:.3e}")
+    print(f"  Resolvent identity (Lin A.6): max |LHS - RHS| = {err_lin:.3e}")
+    print(f"  Resolvent identity (BMW B.1):  max |LHS - RHS| = {err_bmw:.3e}")
     assert err_lin < 1e-11 and err_bmw < 1e-11
 
-    # Verify vector loop L_V^(l-s)(y) exact equality between direct, Lin S15, and BMW B4
+    # Verify vector loop L_V^(l-s)(y) exact equality between direct, Lin A.6, and BMW B.1
     y, x, z = 5, 0, 11
     mu, nu = 1, 2
     g5c = np.kron(g5, np.eye(3))
@@ -322,37 +342,44 @@ def main():
         np.trace(site_slice(Gs["l"], w, y) @ gn @ site_slice(Gs["s"], y, w))
         for w in range(V)
     )
-    # Check stochastic BMW ordering: E[ (eta^dag D_l^-1)(y) g_nu (D_s^-1 eta)(y) ] = Tr[ D_l^-1(w,y) g_nu D_s^-1(y,w) ]
-    # Check stochastic Lin ordering: E[ Tr(g_nu (D_l^-1 eta)(y) g5 ((D_s^-1 eta)(y))^dag g5) ] = Tr[ g_nu D_l^-1(y,w) g5 (D_s^-1(y,w))^dag g5 ]
+    # Both are sums over a complete site basis, without stochastic sampling.
     print(f"  L_V^(l-s) direct={lv_direct:.10f}")
-    print(f"  |direct - Lin S15| = {abs(lv_direct - lv_lin):.3e}")
-    print(f"  |direct - BMW B4|  = {abs(lv_direct - lv_bmw):.3e}")
+    print(f"  |direct - Lin A.6| = {abs(lv_direct - lv_lin):.3e}")
+    print(f"  |direct - BMW B.1|  = {abs(lv_direct - lv_bmw):.3e}")
     assert abs(lv_direct - lv_lin) < 1e-11 and abs(lv_direct - lv_bmw) < 1e-11
 
-    # Compare neutral pi0 3pt vs ETMC isospin-rotated 3pt
+    # Scope control. Artificially insert a projector on the time slice of y
+    # between the propagators. This is a different matrix product. No claim
+    # is made about the source support used in any published implementation.
+    spatial_volume = int(np.prod(dims[1:]))
+    time_y = y // spatial_volume
+    lv_slices = [
+        dm * sum(
+            np.trace(gn @ site_slice(Gs["l"], y, w) @ site_slice(Gs["s"], w, y))
+            for w in range(t * spatial_volume, (t + 1) * spatial_volume)
+        )
+        for t in range(dims[0])
+    ]
+    slice_error = abs(lv_slices[time_y] - lv_direct)
+    assert abs(sum(lv_slices) - lv_direct) < 1e-11
+    assert slice_error > 1e-6
+    print(f"  Control with a single intermediate time slice: absolute change {slice_error:.3e}")
+
+    # Compare to independently contracted charged operators.
     c1, c2, dl, ds, dc = compute_neutral_pi0_3pt(Gs, g, g5, x, y, z, mu, nu, P_dag_sign=-1.0)
     conn_m = c1 + c2
-    conn_e, dl_e, ds_e, dc_e = compute_etmc_isospin_rotated(Gs, g, g5, x, y, z, mu, nu)
-    print("\n=== 3. NEUTRAL pi^0 vs ETMC ISOSPIN-ROTATED EQUIVALENCE ===")
-    print(f"  conn:  Mainz={conn_m:.8e}, ETMC={conn_e:.8e}, diff={abs(conn_m - conn_e):.3e}")
-    print(f"  disc_l: Mainz={dl:.8e}, ETMC={dl_e:.8e}, diff={abs(dl - dl_e):.3e}")
-    print(f"  disc_s: Mainz={ds:.8e}, ETMC={ds_e:.8e}, diff={abs(ds - ds_e):.3e}")
-    print(f"  disc_c: Mainz={dc:.8e}, ETMC={dc_e:.8e}, diff={abs(dc - dc_e):.3e}")
-    # Note factor of 2 between neutral (two V-disc attachments) and ETMC eq:
-    # Let's check exact ratio:
-    for lbl, a, b in [("conn", conn_m, conn_e), ("disc_l", dl, dl_e), ("disc_s", ds, ds_e), ("disc_c", dc, dc_e)]:
-        assert abs(a - b) < 1e-11, (lbl, a, b)
-    print("  EXACT term-by-term match (< 1e-11) for conn, disc_l, disc_s, and disc_c!")
+    print("\n=== 3. PHYSICAL-BASIS CHARGED CORRELATORS IN EXACT ISOSPIN ===")
+    charged_test = check_charged_rotation(Gs, g, g5)
 
     # Verify SU(3) cancellation when m_s = m_l
     Gs_su3 = {"l": Gs["l"], "s": Gs["l"], "c": Gs["l"]}
     _, _, dl3, ds3, dc3 = compute_neutral_pi0_3pt(Gs_su3, g, g5, x, y, z, mu, nu)
-    print(f"\n=== 4. SU(3) FLAVOR CANCELLATION CHECK (m_s = m_l) ===")
+    print("\n=== 4. SU(3) FLAVOR CANCELLATION CHECK (m_s = m_l) ===")
     print(f"  |disc_l + disc_s| = {abs(dl3 + ds3):.3e} (expect 0)")
     assert abs(dl3 + ds3) < 1e-14
 
-    # Verify convention invariances of F_disc / F_conn
-    print("\n=== 5. CONVENTION INVARIANCE OF F_disc / F_conn ===")
+    # Test common rephasings of the fixed-site correlators.
+    print("\n=== 5. COMMON PHASES IN THE FIXED-SITE CORRELATOR RATIO ===")
     r_base = (dl + ds + dc) / conn_m
     # (a) P^dag = +P instead of -P
     c1a, c2a, dla, dsa, dca = compute_neutral_pi0_3pt(Gs, g, g5, x, y, z, mu, nu, P_dag_sign=+1.0)
@@ -360,74 +387,92 @@ def main():
     # (b) gamma_5 -> -gamma_5
     c1b, c2b, dlb, dsb, dcb = compute_neutral_pi0_3pt(Gs, g, -g5, x, y, z, mu, nu, P_dag_sign=-1.0)
     r_b = (dlb + dsb + dcb) / (c1b + c2b)
-    # (c) anti-Hermitian gamma_mu -> i gamma_mu (note: must rebuild D? No, current J_mu -> i J_mu!)
+    # (c) Multiply both current insertions by i, keeping the propagators fixed.
     ga, g5a = euclidean_gammas("antihermitian")
     c1c, c2c, dlc, dsc, dcc = compute_neutral_pi0_3pt(Gs, ga, g5a, x, y, z, mu, nu, P_dag_sign=-1.0)
     r_c = (dlc + dsc + dcc) / (c1c + c2c)
     # (d) J_mu -> -J_mu
     c1d, c2d, dld, dsd, dcd = compute_neutral_pi0_3pt(Gs, [-gm for gm in g], g5, x, y, z, mu, nu, P_dag_sign=-1.0)
     r_d = (dld + dsd + dcd) / (c1d + c2d)
+    phase_errors = {}
     for lbl, r in [("P^dag=+P", r_a), ("g5->-g5", r_b), ("J_mu->iJ_mu", r_c), ("J_mu->-J_mu", r_d)]:
         print(f"  {lbl:14s}: |ratio - base| = {abs(r - r_base):.3e}  (sign ratio = {(r / r_base).real:+.1f})")
+        phase_errors[lbl] = float(abs(r - r_base))
         assert abs(r - r_base) < 1e-12
 
-    # 6. Check exact g5-Hermiticity rewrite of Mainz 2019 & Su 2026
+    # 6. Check gamma5 Hermiticity and trace orderings.
     print("\n=== 6. AUDIT OF WRITTEN gamma_5-HERMITICITY EXPRESSIONS ===")
     gm = np.kron(g[mu], np.eye(3))
     g5c = np.kron(g5, np.eye(3))
-    # Mainz 2019: Tr[G_l(x,z) g_mu G_l(z,y) g_nu G_l(y,x) g_5]
+    # Neutral connected trace: Tr[G_l(x,z) g_mu G_l(z,y) g_nu G_l(y,x) g_5]
     tr_mainz_c1 = np.trace(site_slice(Gs["l"], x, z) @ gm @ site_slice(Gs["l"], z, y) @ gn @ site_slice(Gs["l"], y, x) @ g5c)
-    # Mainz 2016 Eq. (24) sequential rewrite uses nu at z and mu at y:
+    # Mainz 2016 Eqs. (27)-(28) sequential rewrite uses nu at z and mu at y:
     #   Tr[G(x,z) g_nu G(z,y) g_mu G(y,x) g_5] = Tr[g_nu g5 G^dag(y,z) g5 g_mu G(y,x) g5 G(x,z)]
     tr_m16_direct = np.trace(site_slice(Gs["l"], x, z) @ gn @ site_slice(Gs["l"], z, y) @ gm @ site_slice(Gs["l"], y, x) @ g5c)
     tr_m16_c1 = np.trace(gn @ g5c @ site_slice(Gs["l"], y, z).conj().T @ g5c @ gm @ site_slice(Gs["l"], y, x) @ g5c @ site_slice(Gs["l"], x, z))
-    # Check equality:
-    print(f"  Mainz 2016 Eq.(24) vs direct (nu@z,mu@y): diff = {abs(tr_m16_c1 - tr_m16_direct):.3e}")
+    print(f"  Mainz 2016 Eqs.(27)-(28) vs direct (nu@z,mu@y): diff = {abs(tr_m16_c1 - tr_m16_direct):.3e}")
     assert abs(tr_m16_c1 - tr_m16_direct) < 1e-11
-    # Test C-parity relation between c1 and c2:
+    # Reverse orientation by gamma5 Hermiticity:
     tr_mainz_c2 = np.trace(site_slice(Gs["l"], x, y) @ gn @ site_slice(Gs["l"], y, z) @ gm @ site_slice(Gs["l"], z, x) @ g5c)
-    # Note: on a single gauge config, c2 == c1* (complex conjugate)! Wait: check!
+    # For Hermitian Euclidean gamma matrices c2 == c1* here.
     print(f"  Single-config |c2 - c1*| = {abs(tr_mainz_c2 - np.conj(tr_mainz_c1)):.3e}, |c2 - c1| = {abs(tr_mainz_c2 - tr_mainz_c1):.3e}")
-    # Exact proof: [Tr(G(x,z) gm G(z,y) gn G(y,x) g5)]^* = Tr(g5 G^dag(y,x) gn G^dag(z,y) gm G^dag(x,z))
+    # Trace identity: [Tr(G(x,z) gm G(z,y) gn G(y,x) g5)]^* = Tr(g5 G^dag(y,x) gn G^dag(z,y) gm G^dag(x,z))
     # = Tr(g5 g5 G(x,y) g5 gn g5 G(y,z) g5 gm g5 G(z,x) g5) = (+1)(-1)(-1) Tr(G(x,y) gn G(y,z) gm G(z,x) g5) = +c2!!
     assert abs(tr_mainz_c2 - np.conj(tr_mainz_c1)) < 1e-11
-    print("  VERIFIED: c2 = +c1* identically (so c1 + c2 = +2 Re[c1])!")
+    print("  Reversed orientations give c1 + c2 = 2 Re[c1].")
 
     # Check V-disc reality: Tr[G(y,y) gn]^* = Tr[gn g5 G(y,y) g5] = -Tr[G(y,y) gn] (PURELY IMAGINARY!)
     # and Tr[G(x,z) gm G(z,x) g5]^* = Tr[g5 g5 G(x,z) g5 gm g5 G(z,x) g5] = -Tr[G(x,z) gm G(z,x) g5] (PURELY IMAGINARY!)
     tr_v = np.trace(site_slice(Gs["l"], y, y) @ gn)
     tr_vp = np.trace(site_slice(Gs["l"], x, z) @ gm @ site_slice(Gs["l"], z, x) @ g5c)
-    print(f"  V-loop real part = {tr_v.real:.3e} (purely imag!), PV-loop real part = {tr_vp.real:.3e} (purely imag!)")
-    print(f"  Product (i*a)*(i*b) = -ab is PURELY REAL: imag = {(tr_v * tr_vp).imag:.3e}")
+    print(f"  V-loop real part = {tr_v.real:.3e}, PV-loop real part = {tr_vp.real:.3e}")
+    print(f"  Product (i*a)*(i*b) = -ab: imaginary part = {(tr_v * tr_vp).imag:.3e}")
     assert abs(tr_v.real) < 1e-12 and abs(tr_vp.real) < 1e-12 and abs((tr_v * tr_vp).imag) < 1e-12
 
-    # Test Su 2026 Cpt/calculation.tex Eq. (line 146) literally:
-    # They write gamma_nu G(y,x) gamma_5 G^dag(y,x) instead of gamma_nu G(y,x) G^dag(y,x) gamma_5!
-    # Compare:
-    #   exact PV loop:  Tr[g_nu G(y,x) g_5 G(x,y)] = Tr[g_nu G(y,x) G^dag(y,x) g_5] = Tr[g_5 g_nu G(y,x) G^dag(y,x)] = -Tr[g_nu g_5 G(y,x) G^dag(y,x)]
-    tr_pv_exact = np.trace(gn @ site_slice(Gs["l"], y, x) @ g5c @ site_slice(Gs["l"], x, y))
-    tr_pv_g5right = np.trace(gn @ site_slice(Gs["l"], y, x) @ site_slice(Gs["l"], y, x).conj().T @ g5c)
-    tr_pv_g5left = np.trace(gn @ g5c @ site_slice(Gs["l"], y, x) @ site_slice(Gs["l"], y, x).conj().T)
-    print(f"  PV loop g5-right vs exact: diff={abs(tr_pv_g5right - tr_pv_exact):.3e} (ratio = {(tr_pv_g5right/tr_pv_exact).real:+.1f})")
-    print(f"  PV loop g5-left  vs exact: diff={abs(tr_pv_g5left + tr_pv_exact):.3e} (ratio = {(tr_pv_g5left/tr_pv_exact).real:+.1f})  <-- FLIPS SIGN!")
-    assert abs(tr_pv_g5right - tr_pv_exact) < 1e-11
-    assert abs(tr_pv_g5left + tr_pv_exact) < 1e-11
-
-    # Also test connected g5-left vs g5-right (in case someone uses g5 * g_mu in both):
-    tr_c_g5right = np.trace(gm @ site_slice(Gs["l"], z, y) @ gn @ site_slice(Gs["l"], y, x) @ site_slice(Gs["l"], z, x).conj().T @ g5c)
-    tr_c_g5left = np.trace(gm @ g5c @ site_slice(Gs["l"], z, y) @ gn @ site_slice(Gs["l"], y, x) @ site_slice(Gs["l"], z, x).conj().T)
-    print(f"  Conn    g5-right vs exact: ratio = {(tr_c_g5right/tr_mainz_c1).real:+.1f}")
-    print(f"  Conn    g5-left  vs exact: ratio = {(tr_c_g5left/tr_mainz_c1).real:+.1f}  <-- ALSO flips sign!")
-
-    # Check Wick sign test for Su 2026 Cpt/calculation.tex literal line 47 vs line 129:
-    # Line 47 writes:  +Q_con * Tr[gm G(z,y) gn G(y,x) g5 G^dag(z,x)]   (which has g5 G^dag = G g5, scalar source!)
-    # Line 129 writes: -Q_dis * Tr[G(z,z) gm] * Tr[gn G(y,x) g5 G(x,y)]
-    # Notice if the ACTUAL code implements standard P^dag(x) correctly:
-    #   +Q_con * 2 Re Tr[gm G(z,y) gn G(y,x) G^dag(z,x) g5]  AND  -Q_dis * Tr[(G_l-G_s)(z,z) gm] * Tr[gn G(y,x) G^dag(y,x) g5]
-    #   -> exact match to Mainz 2016/2019!
-    # Check what happens if the factor Tr[gn G(y,x) g5 G^dag(y,x)] is changed to Tr[g5 gn G G^dag] vs Tr[gn g5 G G^dag]:
-    #   Moving g5 past g_nu (one gamma matrix) flips the sign of V-disc ONLY if conn kept g5 on the right!
-    print("\nALL EXACT WICK & CONVENTION CHECKS PASSED.")
+    # Distinguish anticommuting through the vector vertex from crossing G^dagger.
+    # The latter is not justified by the gamma-matrix anticommutator.
+    Y = site_slice(Gs["l"], y, x)
+    Z = site_slice(Gs["l"], z, x)
+    V = site_slice(Gs["l"], z, y)
+    pv = np.trace(gn @ Y @ g5c @ site_slice(Gs["l"], x, y))
+    pv_right = np.trace(gn @ Y @ Y.conj().T @ g5c)
+    pv_cross_vertex = np.trace(gn @ g5c @ Y @ Y.conj().T)
+    pv_cross_prop = np.trace(gn @ Y @ g5c @ Y.conj().T)
+    c_right = np.trace(gm @ V @ gn @ Y @ Z.conj().T @ g5c)
+    c_cross_vertex = np.trace(gm @ g5c @ V @ gn @ Y @ Z.conj().T)
+    c_cross_prop = np.trace(gm @ V @ gn @ Y @ g5c @ Z.conj().T)
+    trace_test = {}
+    for label, direct, right, vertex, prop in [
+            ("PV", pv, pv_right, pv_cross_vertex, pv_cross_prop),
+            ("connected_orientation", tr_mainz_c1, c_right, c_cross_vertex, c_cross_prop)]:
+        assert abs(direct) > 1e-16
+        assert abs(right/direct - 1) < 1e-10 and abs(vertex/direct + 1) < 1e-10
+        assert min(abs(prop/direct - 1), abs(prop/direct + 1)) > 1e-3
+        print(f"  {label}: gamma5-Hermiticity residual={abs(right-direct):.3e}, "
+              f"crossing vertex ratio={vertex/direct:.5g}, crossing propagator ratio={prop/direct:.5g}")
+        trace_test[label] = {"direct_re_im": [float(direct.real), float(direct.imag)],
+                             "gamma5_hermiticity_residual": float(abs(right-direct)),
+                             "cross_vertex_ratio_re_im": [float((vertex/direct).real), float((vertex/direct).imag)],
+                             "cross_propagator_ratio_re_im": [float((prop/direct).real), float((prop/direct).imag)]}
+    results = {"seed": seed, "dimensions_txyz": dims, "bare_Wilson_masses": masses,
+               "positions_indices_x_y_z_mu_nu": [x, y, z, mu, nu],
+               "gamma5_hermiticity_max_abs": float(max_hermiticity),
+               "resolvent_max_abs": {"one_end": float(err_lin), "reverse_order": float(err_bmw)},
+               "vector_loop_re_im": [float(lv_direct.real), float(lv_direct.imag)],
+               "loop_residuals": [float(abs(lv_direct-lv_lin)), float(abs(lv_direct-lv_bmw))],
+               "intermediate_time_control": {
+                   "t_y": time_y, "terms_re_im": [[float(z.real), float(z.imag)] for z in lv_slices],
+                   "abs_change_same_time_only": float(slice_error),
+                   "scope": "Artificial restriction of the intermediate sum in this Wilson test only."},
+               "charged_SU2_check": charged_test, "light_strange_degenerate_residual": float(abs(dl3+ds3)),
+               "correlator_ratio_absolute_changes": phase_errors,
+               "sequential_trace_residual": float(abs(tr_m16_c1 - tr_m16_direct)),
+               "reversed_orientation_residual": float(abs(tr_mainz_c2 - np.conj(tr_mainz_c1))),
+               "PV_times_V_imaginary_part": float((tr_v*tr_vp).imag),
+               "trace_ordering_examples": trace_test}
+    output = Path(__file__).resolve().parents[1] / "data" / "wick_checks.json"
+    output.write_text(json.dumps(results, indent=2, allow_nan=False) + "\n")
+    print("\nListed Wick and convention checks passed. Saved data/wick_checks.json.")
 
 
 if __name__ == "__main__":

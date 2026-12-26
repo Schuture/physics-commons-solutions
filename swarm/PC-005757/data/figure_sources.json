@@ -1,0 +1,25 @@
+{
+  "1903.09471v2": {
+    "anc/TFF.dat": "0a8f0929b992a2c8e095ad9ef24083559ab1d4903e98c85063d4a2ec1e3fbfc4",
+    "plots/Damu_disc_ll.pdf": "fbce1b430302305572461ac0b822da02df62b74beb80519f079f54833b6a0371"
+  },
+  "2305.04570v3": {
+    "figs/TFF_disc.pdf": "7f6fe69c9d0dfee9abd4f3628757498fc307bef61c1459033e70ce3cd505d02d",
+    "figs/amu_disc.pdf": "89f7057a97f38882170768bf0957b316bab43253f566d511f322d8230228e2ae"
+  },
+  "2308.12458v2": {
+    "fig/cC/amplitudes/plots_tilde_A_wraparound_parts_selection_cC211_orbit10_rev.pdf": "e8afb8a0f0a218e6a435dd3efa1c45ea6c2034afdc00ab25c600e79a69853247",
+    "fig/cD/amplitudes/plots_tilde_A_wraparound_parts_selection_cD211_orbit10_rev.pdf": "8c42ea8b8df73e1a54ad9a538400614ae9826118b452ca1c11f392343fa781d0"
+  },
+  "2311.07330v1": {
+    "disconnected_and_connected_A1.pdf": "7955d48461ff5cf88266f5ac52686c70285c3d9c8d9c2a3a99cae16dbbe9c762",
+    "disconnected_contribution_TFF_doublevirt.pdf": "78f7a8e2514a6f99497665ed48cade89014270f0ed3bf573fa813081557e00d0"
+  },
+  "2411.06349v2": {
+    "amu_rslice.pdf": "27df9c75bda545dbcb8d62cbfa0132f806ce8b5e2a3e54ccaebfc4607c377a43",
+    "fqq_dis_24D.pdf": "46a829dca8443735ba12a9e8a441038be278d0f04be3ae1ab3622f250d1e9a98"
+  },
+  "2607.27868v1": {
+    "figure/sumover.pdf": "e68e8e697d5091fc9adf761b426b6ca9a258a347015810438cb1768cc26f0369"
+  }
+}

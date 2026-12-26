@@ -1,21 +1,77 @@
 #!/usr/bin/env python3
-"""Extract exact numerical data points and error bands from vector PDFs in arXiv sources.
+"""Optional digitization of the published vector plots.
 
-All coordinates are read directly from PDF vector drawing primitives using PyMuPDF
-and calibrated against the exact PDF axis box and tick-mark positions.
-Input sources live in ./.tmp/pc005757/src_<arxiv_id>/; outputs are written to
-submission/PC-005757/data/.
+The analysis scripts work offline with the supplied data. To reproduce the
+digitization from this folder's parent (the directory containing code/), use
+
+    python3 code/extract_pdf_data.py sources --download --output-dir extracted
+
+Omit --download to use an existing source tree. Only the files listed in
+data/figure_sources.json are used, verified against their SHA-256 digests.
+Tick/box calibration, plot rounding and series selection limit the precision.
 """
+import argparse
 import csv
+from hashlib import sha256
+from io import BytesIO
+import json
 import os
+from pathlib import Path
 import shutil
+import tarfile
+from urllib.request import urlopen
+
 import numpy as np
 import pymupdf as fitz
 
-BASE = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..", ".."))
-TMP = os.path.join(BASE, ".tmp", "pc005757")
-OUT = os.path.join(BASE, "submission", "PC-005757", "data")
-os.makedirs(OUT, exist_ok=True)
+DATA = Path(__file__).resolve().parents[1] / "data"
+
+
+def prepare_figures(source_root, download):
+    """Read the specified arXiv versions and verify selected source figures."""
+    manifest = json.loads((DATA / "figure_sources.json").read_text())
+    for version, hashes in manifest.items():
+        dirname = source_root / ("src_" + version.split("v")[0])
+        if download and not all((dirname / name).is_file() for name in hashes):
+            url = "https://arxiv.org/src/" + version
+            print("Reading", url)
+            with urlopen(url, timeout=60) as response:
+                contents = response.read()
+            with tarfile.open(fileobj=BytesIO(contents)) as archive:
+                for member in archive:
+                    name = member.name.removeprefix("./")
+                    if not member.isfile() or name not in hashes:
+                        continue
+                    payload = archive.extractfile(member).read()
+                    if sha256(payload).hexdigest() != hashes[name]:
+                        raise ValueError(f"Digest mismatch in {version} for {name}")
+                    path = dirname / name
+                    if not path.exists():
+                        path.parent.mkdir(exist_ok=True, parents=True)
+                        path.write_bytes(payload)
+        for name, expected in hashes.items():
+            path = dirname / name
+            if not path.is_file():
+                raise FileNotFoundError(f"Missing {path}. Use --download to obtain the source graphics.")
+            if sha256(path.read_bytes()).hexdigest() != expected:
+                raise ValueError(f"Digest mismatch for {path}. Use a fresh source directory.")
+        print(f"Verified {len(hashes)} input files for arXiv:{version}.")
+
+
+def axis_map(start, stop, value, span):
+    """Map two tick positions to value and value + span in data units."""
+    if stop <= start:
+        raise ValueError("Expected increasing PDF coordinates")
+
+    def convert(t):
+        return value + (t - start) / (stop - start) * span
+
+    return convert
+
+
+def read_drawings(path):
+    with fitz.open(path) as doc:
+        return doc[0].get_drawings()
 
 
 def color_match(c, target, tol=0.05):
@@ -120,34 +176,44 @@ def polygon_band_to_xy(drawing, x_map, y_map):
     xs = xs[keep]
     yb1 = np.interp(xs, x1, y1)
     yb2 = np.interp(xs, x2, y2)
-    return np.column_stack([xs, np.minimum(yb1, yb2), np.maximum(yb1, yb2)])
+    lo, hi = np.minimum(yb1, yb2), np.maximum(yb1, yb2)
+    # A vertical closing segment has both upper and lower vertices at the
+    # same x. Taking a branch mean there spuriously halves the band width.
+    for i in (0, -1):
+        edge_y = data[np.abs(data[:, 0] - xs[i]) < 1e-8, 1]
+        lo[i], hi[i] = np.min(edge_y), np.max(edge_y)
+    return np.column_stack([xs, lo, hi])
 
 
 def write_csv(path, header, rows):
     with open(path, "w", newline="") as f:
-        w = csv.writer(f)
+        w = csv.writer(f, lineterminator="\n")
         w.writerow(header)
         for r in rows:
             w.writerow([f"{v:.8g}" if isinstance(v, (float, np.floating)) else v for v in r])
 
 
 def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("source_root", type=Path, help="parent of src_<id> directories")
+    parser.add_argument("--download", action="store_true", help="obtain missing figures from arXiv")
+    parser.add_argument("--output-dir", type=Path, default=DATA, help="destination (default: supplied data/)")
+    args = parser.parse_args()
+    prepare_figures(args.source_root, args.download)
+    TMP, OUT = args.source_root, args.output_dir
+    OUT.mkdir(parents=True, exist_ok=True)
     # ------------------------------------------------------------------
     # 1. BMW 2025 (arXiv:2305.04570) TFF_disc.pdf: Q^2 * F_disc(-Q^2,-Q^2)
     # ------------------------------------------------------------------
-    doc = fitz.open(os.path.join(TMP, "src_2305.04570/figs/TFF_disc.pdf"))
-    ds = doc[0].get_drawings()
+    ds = read_drawings(os.path.join(TMP, "src_2305.04570/figs/TFF_disc.pdf"))
     # Frame: (53.901, 24.472, 202.155, 189.915); x in [0, 3], y in [-0.0008, 0.0004]
     x0, x1, y0, y1 = 53.901, 202.155, 24.472, 189.915
-    x_map = lambda x: 0.0 + (x - x0) / (x1 - x0) * 3.0
-    y_map = lambda y: 0.0004 - (y - y0) / (y1 - y0) * 0.0012
+    x_map = axis_map(x0, x1, 0, 3.0)
+    y_map = axis_map(y0, y1, 0.0004, -0.0012)
     # Check y=0 line
     y_zero_check = y_map(79.624)
     print(f"[BMW TFF_disc] y(79.624) = {y_zero_check:.3e} (expect 0), dx tick 0.5 -> x({78.613:.3f})={x_map(78.613):.5f}")
 
-    # Filter out legend region (y_pdf < 53 and x_pdf > 110)
-    def in_plot_bmw(xc, ylo, yhi):
-        return (x0 + 0.1 < xc < x1 - 0.1) and not (yhi < 54.0 and xc > 110.0)
 
     bars_p0 = extract_errorbars(ds, (0.0, 0.0, 0.0), x_map, y_map, y_tol=1.5, min_x=x0 + 0.5, max_x=x1 - 0.5, min_y=55.0, max_y=y1)
     # Filter out grid lines / axis ticks / frame lines: error bars in plot have length < 45 pt and exclude vertical ticks at x=78.613 etc.
@@ -178,17 +244,13 @@ def main():
     # ------------------------------------------------------------------
     # 2. BMW 2025 (arXiv:2305.04570) amu_disc.pdf: a_mu^{pi0,disc} x 10^11 vs a^2 [fm^2]
     # ------------------------------------------------------------------
-    doc = fitz.open(os.path.join(TMP, "src_2305.04570/figs/amu_disc.pdf"))
-    ds = doc[0].get_drawings()
-    # Frame: (29.427, 24.472, 202.155, 189.915); x in [0, 0.02], y in [-1.5, 0.5]
+    ds = read_drawings(os.path.join(TMP, "src_2305.04570/figs/amu_disc.pdf"))
+    # Frame: (29.427, 24.472, 202.155, 189.915); x in [0, 0.02], y in [-1.6, 0.5]
     x0, x1, y0, y1 = 29.427, 202.155, 24.472, 189.915
     # Verify y-ticks: y=0 at 63.865, -0.5 at 103.254, -1.0 at 142.646, 0.5 at 24.472
     dy_half = 103.254 - 63.865  # 39.389 per 0.5 unit
-    y_bot = 0.0 - (189.915 - 63.865) / (2 * dy_half)
-    y_top = 0.5
-    # Wait: check 189.915 - 142.646 = 47.269 -> 47.269/78.778 = 0.6000! So bottom axis is y=-1.6!!
-    x_map = lambda x: (x - x0) / (x1 - x0) * 0.02
-    y_map = lambda y: 0.5 - (y - y0) / (2 * dy_half)
+    x_map = axis_map(x0, x1, 0, 0.02)
+    y_map = axis_map(y0, y0 + 2 * dy_half, 0.5, -1.0)
     print(f"[BMW amu_disc] y(142.646)={y_map(142.646):.5f} (-1), y(189.915)={y_map(189.915):.5f} (-1.6)")
     # Find filled black circles for exact centers, match vertical errorbars
     pts = []
@@ -222,15 +284,14 @@ def main():
     # ------------------------------------------------------------------
     # 3. Lin et al. 2025 (arXiv:2411.06349) fqq_dis_24D.pdf
     # ------------------------------------------------------------------
-    doc = fitz.open(os.path.join(TMP, "src_2411.06349/fqq_dis_24D.pdf"))
-    ds = doc[0].get_drawings()
+    ds = read_drawings(os.path.join(TMP, "src_2411.06349/fqq_dis_24D.pdf"))
     # Frame: (55.837, 22.675, 279.037, 188.995)
     x0, x1, y0, y1 = 55.837, 279.037, 22.675, 188.995
     xt, yt = extract_axis_ticks(ds, x0, x1, y0, y1, max_tick=10.0)
     print(f"[Lin fqq_dis_24D] xt={xt}, yt={yt}")
     # Matplotlib ticks: xt = [0.0, 0.5, 1.0, 1.5, 2.0, 2.5, 3.0], yt = [0.0008, 0.0006, 0.0004, 0.0002, 0.0000] (top to bottom)
-    x_map = lambda x: (x - xt[0]) / (xt[-1] - xt[0]) * 3.0
-    y_map = lambda y: 0.0008 - (y - yt[0]) / (yt[-1] - yt[0]) * 0.0008
+    x_map = axis_map(xt[0], xt[-1], 0, 3.0)
+    y_map = axis_map(yt[0], yt[-1], 0.0008, -0.0008)
     # Note: yt from sorted ascending y_pdf goes from top (0.0008) to bottom (0.0000)
     d_pt = [d for d in ds if d["fill"] is not None and color_match(d["fill"], (0.12, 0.47, 0.71)) and len(d["items"]) > 10][0]
     d_u1 = [d for d in ds if d["fill"] is not None and color_match(d["fill"], (1.00, 0.50, 0.05)) and len(d["items"]) > 10][0]
@@ -244,14 +305,13 @@ def main():
     # ------------------------------------------------------------------
     # 4. Mainz 2023 (arXiv:2311.07330) disconnected_contribution_TFF_doublevirt.pdf (E250)
     # ------------------------------------------------------------------
-    doc = fitz.open(os.path.join(TMP, "src_2311.07330/disconnected_contribution_TFF_doublevirt.pdf"))
-    ds = doc[0].get_drawings()
+    ds = read_drawings(os.path.join(TMP, "src_2311.07330/disconnected_contribution_TFF_doublevirt.pdf"))
     x0, x1, y0, y1 = 60.841, 417.961, 10.997, 277.109
     xt, yt = extract_axis_ticks(ds, x0, x1, y0, y1, max_tick=10.0)
     print(f"[Mainz E250 DeltaF] xt={xt} (len={len(xt)}), yt={yt} (len={len(yt)})")
     # xt: 0.0, 0.2, ..., 1.4 (8 ticks); yt: 0.01, 0.00, -0.01, ..., -0.05 (7 ticks)
-    x_map = lambda x: (x - xt[0]) / (xt[-1] - xt[0]) * 1.4
-    y_map = lambda y: 0.01 - (y - yt[0]) / (yt[-1] - yt[0]) * 0.06
+    x_map = axis_map(xt[0], xt[-1], 0, 1.4)
+    y_map = axis_map(yt[0], yt[-1], 0.01, -0.06)
     ebars_mz = extract_errorbars(ds, (0.0, 0.0, 1.0), x_map, y_map, y_tol=1.0, min_x=x0 + 1, max_x=x1 - 1, min_y=y0, max_y=y1)
     # Exclude legend bar near bottom right (y < -0.04)
     ebars_mz = [(x, y, e) for x, y, e in ebars_mz if not (x > 0.7 and y < -0.04)]
@@ -261,14 +321,13 @@ def main():
     # ------------------------------------------------------------------
     # 5. Mainz 2019 (arXiv:1903.09471) Damu_disc_ll.pdf
     # ------------------------------------------------------------------
-    doc = fitz.open(os.path.join(TMP, "src_1903.09471/plots/Damu_disc_ll.pdf"))
-    ds = doc[0].get_drawings()
+    ds = read_drawings(os.path.join(TMP, "src_1903.09471/plots/Damu_disc_ll.pdf"))
     x0, x1, y0, y1 = 29.398, 347.101, 24.398, 223.898
     xt, yt = extract_axis_ticks(ds, x0, x1, y0, y1, max_tick=10.0)
     print(f"[Mainz 2019 Damu_disc] xt={xt}, yt={yt}")
     # x in [0, 0.25], y in [-2.5, 0.5]
-    x_map = lambda x: (x - x0) / (x1 - x0) * 0.25
-    y_map = lambda y: 0.5 - (y - y0) / (y1 - y0) * 3.0
+    x_map = axis_map(x0, x1, 0, 0.25)
+    y_map = axis_map(y0, y1, 0.5, -3.0)
     m19_rows = []
     for label, col in [("a0.086", (0.0, 0.0, 1.0)), ("a0.064", (1.0, 0.0, 0.0)), ("a0.050", (0.0, 0.5, 0.0))]:
         eb = extract_errorbars(ds, col, x_map, y_map, y_tol=5.0, min_x=x0 + 5, max_x=x1 - 5, min_y=y0, max_y=y1 - 20)
@@ -283,14 +342,13 @@ def main():
     for ens in ["cC211", "cD211"]:
         cdir = ens[:2]
         pdf_p = os.path.join(TMP, f"src_2308.12458/fig/{cdir}/amplitudes/plots_tilde_A_wraparound_parts_selection_{ens}_orbit10_rev.pdf")
-        doc = fitz.open(pdf_p)
-        ds = doc[0].get_drawings()
+        ds = read_drawings(pdf_p)
         x0, x1, y0, y1 = 43.770, 244.179, 16.146, 155.478
         xt, yt = extract_axis_ticks(ds, x0, x1, y0, y1, max_tick=10.0)
         print(f"[ETMC {ens}] xt={xt}, yt={yt}")
         # xt: -20, -10, 0, 10, 20; yt (top to bottom): 6, 5, 4, 3, 2, 1, 0, -1 (x 1e-2)
-        x_map = lambda x: -20.0 + (x - xt[0]) / (xt[-1] - xt[0]) * 40.0
-        y_map = lambda y: 6.0e-2 - (y - yt[0]) / (yt[-1] - yt[0]) * 7.0e-2
+        x_map = axis_map(xt[0], xt[-1], -20, 40.0)
+        y_map = axis_map(yt[0], yt[-1], 0.06, -0.07)
         # Check which series colors exist
         cols = {
             "full": (0.0, 0.0, 0.0),
@@ -304,22 +362,6 @@ def main():
             eb = extract_errorbars(ds, col, x_map, y_map, y_tol=0.1, min_x=x0 + 1, max_x=x1 - 1, min_y=y0, max_y=y1)
             # exclude legend area (x_tau > 4 and y > 2.5e-2)
             eb = [(x, y, e) for x, y, e in eb if not (x > 4.0 and y > 2.5e-2)]
-            # Note: conn/full can have tiny error bars <0.1 pt; fall back to marker center if missing
-            if name in ("full", "conn") and len(eb) < 35:
-                mpts = []
-                for d in ds:
-                    if d["fill"] is not None and color_match(d["fill"], col):
-                        r = d["rect"]
-                        xc, yc = 0.5 * (r.x0 + r.x1), 0.5 * (r.y0 + r.y1)
-                        if x0 + 1 < xc < x1 - 1 and y0 < yc < y1:
-                            xv, yv = x_map(xc), y_map(yc)
-                            if not (xv > 4.0 and yv > 2.5e-2):
-                                mpts.append((round(xv), yv, np.nan))
-                # deduplicate by tau
-                seen = {}
-                for xv, yv, ev in mpts:
-                    seen.setdefault(xv, []).append(yv)
-                eb = [(float(k), float(np.mean(v)), 0.0) for k, v in sorted(seen.items())]
             # Deduplicate by nearest integer tau
             by_tau = {}
             for x, y, e in eb:
@@ -327,6 +369,8 @@ def main():
                 if abs(x - t) < 0.35:
                     if t not in by_tau or e > by_tau[t][1]:
                         by_tau[t] = (y, e)
+            if sorted(by_tau) != list(range(-20, 21)):
+                raise ValueError(f"Unexpected ETMC {ens} {name} time samples")
             for t in sorted(by_tau):
                 y, e = by_tau[t]
                 et_rows.append((name, t, y, e))
@@ -338,30 +382,21 @@ def main():
     # ------------------------------------------------------------------
     # 7. Su, Liu, Sun 2026 (arXiv:2607.27868) sumover.pdf (C24P29)
     # ------------------------------------------------------------------
-    doc = fitz.open(os.path.join(TMP, "src_2607_27868/figure/sumover.pdf"))
-    ds = doc[0].get_drawings()
+    ds = read_drawings(os.path.join(TMP, "src_2607.27868/figure/sumover.pdf"))
     x0, x1, y0, y1 = 51.050, 704.702, 36.888, 385.000
     xt, yt = extract_axis_ticks(ds, x0, x1, y0, y1, max_tick=10.0)
     print(f"[Su 2026 sumover] xt={xt}, yt={yt}")
     # xt: -20,-15,-10,-5,0,5,10,15,20; yt (top to bottom): 25, 20, 15, 10, 5, 0
-    x_map = lambda x: -20.0 + (x - xt[0]) / (xt[-1] - xt[0]) * 40.0
-    y_map = lambda y: 25.0 - (y - yt[0]) / (yt[-1] - yt[0]) * 25.0
+    x_map = axis_map(xt[0], xt[-1], -20, 40.0)
+    y_map = axis_map(yt[0], yt[-1], 25.0, -25.0)
     su_rows = []
-    for name, col, x_off in [("full", (0.30, 0.69, 0.29), -0.25), ("conn", (0.13, 0.40, 0.67), 0.25), ("100xdisc", (0.70, 0.09, 0.17), -0.25)]:
-        eb = extract_errorbars(ds, col, x_map, y_map, y_tol=0.05, min_x=x0 + 1, max_x=x1 - 1, min_y=y0, max_y=y1)
+    for name, col in [("full", (0.30, 0.69, 0.29)), ("conn", (0.13, 0.40, 0.67)), ("100xdisc", (0.70, 0.09, 0.17))]:
+        # The two shortest error bars in the connected series are below 0.04 pt.
+        eb = extract_errorbars(ds, col, x_map, y_map, y_tol=0.01, min_x=x0 + 1, max_x=x1 - 1, min_y=y0, max_y=y1)
         eb = [(x, y, e) for x, y, e in eb if not (x > 2.0 and y > 17.0)]
         by_tau = {int(round(x)): (x, y, e) for x, y, e in eb}
-        # Fill tiny-error points from marker centers
-        for d in ds:
-            if d["fill"] is not None and color_match(d["fill"], col) and len(d["items"]) >= 4:
-                r = d["rect"]
-                xc, yc = 0.5 * (r.x0 + r.x1), 0.5 * (r.y0 + r.y1)
-                if x0 + 1 < xc < x1 - 1 and y0 < yc < y1:
-                    xv, yv = x_map(xc), y_map(yc)
-                    if not (xv > 2.0 and yv > 17.0):
-                        t = int(round(xv))
-                        if t not in by_tau:
-                            by_tau[t] = (xv, yv, 0.0)
+        if sorted(by_tau) != list(range(-18, 19)):
+            raise ValueError(f"Unexpected Su {name} time samples")
         for t in sorted(by_tau):
             xv, yv, ev = by_tau[t]
             su_rows.append((name, t, xv, yv, ev))
@@ -373,41 +408,37 @@ def main():
     # ------------------------------------------------------------------
     # 7b. Lin 2025 (arXiv:2411.06349) amu_rslice.pdf
     # ------------------------------------------------------------------
-    doc = fitz.open(os.path.join(TMP, "src_2411.06349/amu_rslice.pdf"))
-    ds = doc[0].get_drawings()
+    ds = read_drawings(os.path.join(TMP, "src_2411.06349/amu_rslice.pdf"))
     x0, x1, y0, y1 = 46.512, 325.512, 24.203, 190.523
     xt, yt = extract_axis_ticks(ds, x0, x1, y0, y1, max_tick=10.0)
     # xt: 0.0 to 4.0 by 0.5; yt (top to bottom): 60, 40, 20, 0, -20
-    x_map = lambda x: (x - xt[0]) / (xt[-1] - xt[0]) * 4.0
-    y_map = lambda y: 60.0 - (y - yt[0]) / (yt[-1] - yt[0]) * 80.0
+    x_map = axis_map(xt[0], xt[-1], 0, 4.0)
+    y_map = axis_map(yt[0], yt[-1], 60.0, -80.0)
     rs_rows = []
     for name, col in [("conn_64I", (0.12, 0.47, 0.71)), ("10xdisc_64I", (1.0, 0.5, 0.05)), ("10xdisc_24D", (0.17, 0.63, 0.17))]:
-        eb = extract_errorbars(ds, col, x_map, y_map, y_tol=0.1, min_x=x0 + 0.5, max_x=x1 - 0.5, min_y=y0, max_y=y1)
+        # The first nonzero-radius bars are only 0.012 and 0.063 pt long
+        # in the two disconnected series. The zero-height origin adds nothing.
+        eb = extract_errorbars(ds, col, x_map, y_map, y_tol=0.001, min_x=x0 + 0.5, max_x=x1 - 0.5, min_y=y0, max_y=y1)
         eb = [(x, y, e) for x, y, e in eb if not (x > 2.3 and y > 28.0)]
         for x, y, e in eb:
             rs_rows.append((name, x, y, e))
     write_csv(os.path.join(OUT, "lin2025_amu_rslice.csv"), ["series", "r_fm", "integrand_1e11_per_fm", "err"], rs_rows)
-    # Check trapezoidal integral of each series up to r_cut=1.8 fm and full range!
+    # Each series has the same 19 positive-radius bins. The Riemann sums
+    # with the rescaling of the disconnected series are made by the analysis.
     for nm in ["conn_64I", "10xdisc_64I", "10xdisc_24D"]:
-        sub = np.array([(r[1], r[2]) for r in rs_rows if r[0] == nm])
-        sub = sub[np.argsort(sub[:, 0])]
-        # Bin width dr from spacing
-        dr = float(np.median(np.diff(sub[:, 0])))
-        full = np.trapezoid(sub[:, 1], sub[:, 0]) if hasattr(np, "trapezoid") else np.trapz(sub[:, 1], sub[:, 0])
-        m = sub[:, 0] <= 1.8
-        cut = (np.trapezoid(sub[m, 1], sub[m, 0]) if hasattr(np, "trapezoid") else np.trapz(sub[m, 1], sub[m, 0]))
-        print(f"  [Lin rslice] {nm}: n={len(sub)}, dr={dr:.3f}, trapz(<=1.8)={cut:.3f}, trapz(all)={full:.3f}")
+        radii = sorted(r[1] for r in rs_rows if r[0] == nm)
+        assert len(radii) == 19 and 0.22 < radii[0] < 0.23 and 3.95 < radii[-1] < 3.97
+        print(f"  [Lin rslice] {nm}: n={len(radii)}, r_min={radii[0]:.4f}, r_max={radii[-1]:.4f}")
 
     # ------------------------------------------------------------------
     # 8. Mainz 2023 (arXiv:2311.07330) disconnected_and_connected_A1.pdf (E250)
     # ------------------------------------------------------------------
-    doc = fitz.open(os.path.join(TMP, "src_2311.07330/disconnected_and_connected_A1.pdf"))
-    ds = doc[0].get_drawings()
+    ds = read_drawings(os.path.join(TMP, "src_2311.07330/disconnected_and_connected_A1.pdf"))
     x0, x1, y0, y1 = 60.841, 417.961, 7.200, 273.312
     xt, yt = extract_axis_ticks(ds, x0, x1, y0, y1, max_tick=10.0)
     print(f"[Mainz E250 A1] xt={xt}, yt={yt}")
-    x_map = lambda x: -20.0 + (x - xt[0]) / (xt[-1] - xt[0]) * 40.0
-    y_map = lambda y: 0.04 - (y - yt[0]) / (yt[-1] - yt[0]) * 0.05
+    x_map = axis_map(xt[0], xt[-1], -20, 40.0)
+    y_map = axis_map(yt[0], yt[-1], 0.04, -0.05)
     e250_a1 = []
     for name, col in [("conn", (0.0, 0.5, 0.0)), ("-10xdisc", (1.0, 0.0, 0.0))]:
         eb = extract_errorbars(ds, col, x_map, y_map, y_tol=0.1, min_x=x0 + 1, max_x=x1 - 1, min_y=y0, max_y=y1)
@@ -421,7 +452,7 @@ def main():
     # 9. Mainz 2019 ancillary TFF.dat (copy for self-contained HLbL check)
     # ------------------------------------------------------------------
     shutil.copyfile(os.path.join(TMP, "src_1903.09471/anc/TFF.dat"), os.path.join(OUT, "mainz2019_TFF.dat"))
-    print("Done. Files in data/:", sorted(os.listdir(OUT)))
+    print("Wrote files to", OUT)
 
 
 if __name__ == "__main__":

@@ -1,0 +1,90 @@
+{
+  "format": {
+    "pairs": "[central value, quoted error] unless otherwise labeled",
+    "quartets": "[disconnected, error, connected, error] for ratios",
+    "pole_shifts": "units of 10^-11",
+    "C7": "units of 10^-3 GeV^-2",
+    "IS_corrections": "100 times the isospin-symmetric amplitude correction divided by K0"
+  },
+  "BMW25": {
+    "source": "https://arxiv.org/html/2305.04570#A2.SS2",
+    "location": "Appendix B.2, Fig. 16. Linearized pole integral, linear continuum fit in a^2.",
+    "shift_continuum": [-1.33, 0.19],
+    "z_expansion": {
+      "location": "Appendix A, pi0 row. Rounded coefficients of the full form factor for an integration test.",
+      "c00_c01_c11_c20_c21_c22": [0.2372, -0.064, -0.26, 0.082, 0.040, -0.060],
+      "Qmax_squared_GeV2": 2.2,
+      "Lambda_GeV": 0.775
+    }
+  },
+  "Mainz19": {
+    "source": "https://arxiv.org/html/1903.09471#S4.SS4.SSS3",
+    "location": "Sec. IV.4.3, Fig. 13. With minus without the disconnected term. Mass fit only.",
+    "shift_mass_fit": [-1.0, 0.3],
+    "assigned_relative_error": 0.50,
+    "C7_total_Eq57": [0.16, 0.18]
+  },
+  "Christ23": {
+    "source": "https://arxiv.org/html/2208.03834",
+    "location": "Tables I and III, 24ID. Decay amplitudes in eV.",
+    "a_inverse_GeV": 1.015,
+    "mpi_MeV": 140,
+    "Im_d_ed_c_ec": [-1.11, 0.55, 38.58, 0.54],
+    "Re_d_ed_c_ec": [0.62, 0.40, -23.06, 0.40]
+  },
+  "Lin25": {
+    "source": "https://arxiv.org/html/2411.06349v2",
+    "location": "Table I, Table S I (unadjusted form-factor columns), Eqs. (S43)-(S45) and following text, Table S V. Shifts at finite spacing.",
+    "24D_a_inverse_GeV": [1.023, 0.002],
+    "24D_mpi_MeV": [142.6, 0.3],
+    "tff_in_1e-3_GeV^-1": {
+      "24D_SO3": [4.1, 0.7, 283.0, 1.6],
+      "24D_SO4": [4.1, 0.7, 284.6, 1.7],
+      "64I_SO3": [3.4, 0.3, 267.3, 1.9]
+    },
+    "shift_24D_point": [1.92, 0.27],
+    "shift_24D_U1": [1.70, 0.23],
+    "shift_64I": [1.59, 0.10],
+    "pole_connected_64I": [59.08, 0.47],
+    "r_cut_fm": 1.8,
+    "C7_connected": [-0.61, 0.11],
+    "C7_disconnected_64I": [-0.77, 0.07],
+    "C7_total": [-1.38, 0.13]
+  },
+  "Lin26": {
+    "source": "https://arxiv.org/html/2608.31024v1#S0.SS0.SSS0.Px3",
+    "location": "24D, Eq. (12), text before Eq. (17) and Table I. The IS entries are already rescaled to 135 MeV.",
+    "24D_simulated_mpi_MeV": [143.1, 0.3],
+    "iso_mpi_GeV": 0.135,
+    "24D_IS_connected_pct": [0.36, 0.16],
+    "24D_IS_disconnected_pct": [-0.14, 0.20]
+  },
+  "Su26": {
+    "source": "https://arxiv.org/html/2607.27868v1#S4",
+    "location": "Tables I and II, C24P29, hybrid con and dis columns.",
+    "mpi_MeV": [292.7, 1.2],
+    "a_fm": [0.10530, 0.00018],
+    "tff_in_1e-3_GeV^-1": {
+      "(-Q^2,-Q^2)": [1.63, 0.63, 209.5, 2.0],
+      "(-Q^2,-Q^2/2)": [1.9, 1.2, 230.8, 2.5],
+      "(-Q^2,0)": [2.7, 3.2, 282.0, 4.0]
+    }
+  },
+  "ETMC23": {
+    "source": "https://arxiv.org/html/2308.12458",
+    "location": "Table I and Fig. 4. Spatial length and squared integer momentum for the plotted amplitudes.",
+    "L_fm": {"cC211": 5.46, "cD211": 5.46},
+    "orbit": 10
+  },
+  "WP25": {
+    "source": "https://arxiv.org/html/2505.21476v3",
+    "location": "Sec. 6.3, updated connected central value in the footnote on the disconnected uncertainty.",
+    "pole_connected_central": 59.4
+  },
+  "JLQCD12": {
+    "source": "https://arxiv.org/html/1206.1375",
+    "location": "Discussion of Figs. 3 and 4. Normalized on-shell form factor at the physical mass with the m_pi L >= 4 cut.",
+    "connected": [1.011, 0.019],
+    "full": [1.005, 0.020]
+  }
+}

@@ -1,289 +1,324 @@
-# Sign and Magnitude of the Quark-Disconnected Neutral-Pion-Pole Contribution to Hadronic Light-by-Light Scattering in Lattice QCD (PC-005757)
+# PC-005757 · The sign and magnitude of the disconnected neutral-pion-pole shift
 
-**Verdict:** `partial` (rigorous convention/contraction reconciliation, matched-kinematics reanalysis of all published lattice datasets, exact 3D HLbL Gâteaux-derivative integration, low-$Q^2$/$r_{\mathrm{cut}}$ systematic discovery, and independent phenomenological/chiral-limit checks; **no** new continuum/infinite-volume lattice QCD gauge ensembles were generated on the 16-CPU-core budget, and the unreleased simulation codes of `arXiv:2411.06349` and `arXiv:2607.27868` cannot be audited directly).
-
----
+**Partial result.** [BMW 2025, Appendix B.2](https://arxiv.org/html/2305.04570#A2.SS2) reports a negative linearized shift of **$-1.33(19)\times10^{-11}$** after extrapolation in $a^2$. This is the only continuum-extrapolated input for the disconnected shift used here. [Lin et al. 2025](https://arxiv.org/html/2411.06349v2#A1.SS6) find a positive shift on two finite-spacing ensembles. The checks below leave the origin of this difference and the physical continuum, infinite-volume answer open.
 
 ## Executive Summary
 
-In isospin-symmetric QCD ($m_u = m_d = m_l$) at physical isospin-averaged quark masses, write the neutral-pion transition form factor (TFF) as $F = F_{\mathrm{conn}} + F_{\mathrm{disc}}$ according to the quark-line Wick contractions of the two electromagnetic currents $J_\mu^{\mathrm{em}}$ with $\pi^0$, and let $A[F]$ denote the 3D Knecht–Nyffeler / Jegerlehner–Nyffeler HLbL pion-pole integral contributing to $a_\mu = (g_\mu - 2)/2$. The leading quark-disconnected shift is the Gâteaux derivative
-$$\left.\frac{d}{d\varepsilon} A[F_{\mathrm{conn}} + \varepsilon F_{\mathrm{disc}}]\right|_{\varepsilon=0} = B[F_{\mathrm{conn}}, F_{\mathrm{disc}}] + B[F_{\mathrm{disc}}, F_{\mathrm{conn}}].$$
+In isospin-symmetric QCD let $C=F_{\rm conn}$ and $D=F_{\rm disc}$ be the two parts of the pion transition form factor (TFF). Choose the pion phase so that $C(0,0)>0$. Write the pole integral as $A[F]=B[F,F]$, with the first entry on the double-virtual vertex and the second on the single-virtual vertex. The requested observable is
 
-Our principal findings are:
+$$
+\delta A=\left.\frac{d A[C+\varepsilon D]}{d\varepsilon}\right|_0
+        =B[D,C]+B[C,D].
+$$
 
-1. **Conventions and Wick algebra cannot account for the opposite signs across published lattice calculations.** Exact Grassmann Wick algebra, charge factors ($Q_{\mathrm{disc},l}:Q_{\mathrm{disc},s}:Q_{\mathrm{disc},c}:Q_{\mathrm{conn}} = +1:-1:+2:+1$), fermion-loop signs ($(-1)^1$ vs $(-1)^2$), ETMC's isospin-rotated charged-pion correlator $C'_{\mu\nu}$, and the split-even resolvent identities of Lin et al. (2025) Eq. (S15) and BMW (2025) Eq. (B4) all agree to machine precision ($< 10^{-16}$ in an explicit $2^3\times 4$ $SU(3)$ Wilson-Dirac test), and the ratio $F_{\mathrm{disc}}/F_{\mathrm{conn}}$ is strictly invariant under $P^\dagger=\pm P$, $\gamma_5\to-\gamma_5$, $J_\mu\to i J_\mu$, $J_\mu\to -J_\mu$, and $\epsilon^{0123}=\pm 1$.
-2. **Direct same-ensemble sign contradiction rules out kinematic ($Q^2$), pion-mass, or lattice-spacing sign flips.** On the identical RBC/UKQCD ensemble type (`24ID` = `24D`, $a^{-1}\approx 1.02\,\mathrm{GeV}$, $m_\pi\approx 140$–$143\,\mathrm{MeV}$), Christ et al. (2023, `arXiv:2208.03834`, $\pi^0\to e^+e^-$) obtain $\mathrm{Im}\,\mathcal{A}_{\mathrm{disc}}/\mathrm{Im}\,\mathcal{A}_{\mathrm{conn}} = -2.88(1.43)\%$ (and $\mathrm{Re}\,\mathcal{A}_{\mathrm{disc}}/\mathrm{Re}\,\mathcal{A}_{\mathrm{conn}} = -2.69(1.74)\%$), whereas Lin et al. (2025, `arXiv:2411.06349v2`) obtain $F_{\mathrm{disc}}(0,0)/F_{\mathrm{conn}}(0,0) = +1.45(25)\%$ ($SO(3)$; $+1.44(25)\%$ $SO(4)$) — a **$2.99\sigma$ ($2.98\sigma$) opposite-sign contradiction** on the same ensemble with overlapping authors (X. Feng, L.-C. Jin).
-3. **Matched-kinematics mirror symmetry & resolution of the $\sim 2\times$ magnitude gap.** Converting all vector-PDF data into a single convention, $Q^2 F_{\mathrm{disc}}(-Q^2,-Q^2)$ from Lin et al. (2025, `24D`) is nearly an exact negative mirror image of BMW (2025, $a=0.064\,\mathrm{fm}$) over $Q^2 \in [0.15, 2.15]\,\mathrm{GeV}^2$: best-fit scale $\kappa = \mathrm{Lin}_{24\mathrm{D}}^{\mathrm{pt}}/\mathrm{BMW}_{0.064} = -0.958\,(+0.011/-0.010)$. Yet their published $a_\mu^{\mathrm{disc}}$ magnitudes differ by $\sim 2.2\times$ (`-0.860(181)` vs `+1.92(27)` pt / `+1.70(23)` $U(1)$). We identify **two concrete low-$Q^2$ / long-distance origins**:
-   - In BMW (2025), $F_{\mathrm{disc}}(-Q^2,-Q^2)$ turns over toward zero as $Q^2 \to 0$ (our 2D $(c_0+c_1(Q_1^2+Q_2^2))[(1+Q_1^2/M^2)(1+Q_2^2/M^2)]^{-p}$ fit with $p=2.0$ gives $c_0 = -0.57(82)\times 10^{-3}\,\mathrm{GeV}^{-1}$, $\chi^2/\mathrm{dof}=42.3/43$, $\delta A = -0.948\times 10^{-11}$; forcing $|c_0|=3.4\times 10^{-3}\,\mathrm{GeV}^{-1}$ worsens $\chi^2$ by $\Delta\chi^2 = 16.33$, i.e. $4.04\sigma$).
-   - In Lin et al. (2025) `amu_rslice.pdf`, **both** `64I` and `24D` exhibit a negative excursion at $r \in [1.8, 3.0]\,\mathrm{fm}$ ($I[1.8..3.0] = -0.743(154)\times 10^{-11}$ on `64I` and $-0.746(405)\times 10^{-11}$ on `24D`, using uncorrelated digitized bin errors as a rough lower bound on true correlated errors), which is discarded by their truncation $r_{\mathrm{cut}} = 1.8\,\mathrm{fm}$.
-4. **Refutation of Lin et al. (2025)'s $C_7^{Wr}$ extraction by Lin et al. (2026).** Lin et al. (2025) wrote that the disconnected part of $F_\pi \mathcal{F}_{\pi^0\gamma\gamma}(0,0)$ *"vanishes in the chiral limit"* — which holds in the $SU(3)$ limit ($m_l = m_s = 0$), not generally in the $SU(2)$ chiral limit ($m_l = 0, m_s \neq 0$) — to infer $C_7^{Wr,\mathrm{disc}} = -0.77(7)\times 10^{-3}\,\mathrm{GeV}^{-2}$ (and $C_7^{Wr,\mathrm{tot}} = -1.38(13)\times 10^{-3}\,\mathrm{GeV}^{-2}$). By the PCAC decomposition in Lin et al. (2026, `arXiv:2608.31024`, Eq. (12)), $\Delta K^{\mathrm{IS}} = \hat{\mathcal{K}}^{(3)}(m_\pi^2) - \hat{\mathcal{K}}^{(3)}(0)$ equals $-\frac{64}{3} C_7^{Wr} m_\pi^2 + \mathcal{O}(m_\pi^4)$ strictly for the **total** (`conn + disc`) amplitude (free of any $\mathcal{O}(m_\pi^2)$ splitting $+c_0' m_\pi^2$ between $\hat{\mathcal{K}}^{(3),\mathrm{disc}}(0)$ and $K_0^{\mathrm{disc}}$). On `24D` ($m_\pi = 143.1\,\mathrm{MeV}$), Lin et al. (2025) predict $\Delta K^{\mathrm{IS,tot}}/K_0 = +2.38(22)\%$ vs Lin et al. (2026) $+0.22(26)\%$ (**$6.29\sigma$**; `disc` alone: $+1.45(25)\%$ / $+1.33(12)\%$ vs $-0.14(20)\%$, **$4.99\sigma$ / $6.28\sigma$**; `conn` alone: $+1.05(19)\%$ vs $+0.36(16)\%$, **$2.79\sigma$**), whereas Mainz 2019 ($C_7^{Wr} = +0.16(18)\times 10^{-3}\,\mathrm{GeV}^{-2}$) predicts $-0.28(31)\%$ (**$-1.22\sigma$**, consistent).
-5. **Independent sign consistency & continuum estimate.** All five negative-sign lattice collaborations (JLQCD 2012, Mainz 2016/2019/2023/2024, RBC/UKQCD Christ 2023, ETMC 2023, BMW 2025) — including the flavor-decomposed ETMC result ($l<0$, $s>0$, $|c|\approx 0$, net $l+s+c<0$) — agree with zero-free-parameter $\omega$–$\phi$ mass mixing fixed by $M_\omega^2 - M_\rho^2 = 2\delta > 0$ (which also matches $c_\phi/c_\omega < 0$ in Hoferichter et al. 2018 Table 1 and $a_\mu^{\mathrm{HVP,disc}} < 0$, yielding $\delta A_{\mathrm{disc}} = -0.689\times 10^{-11}$; this is a phenomenological consistency check, not a theorem). Pooling the two continuum negative-sign determinations (Mainz 2019 $-1.0(5)$ and BMW 2025 $-1.33(19)$) yields
-   $$\left.\frac{d}{d\varepsilon} A[F_{\mathrm{conn}} + \varepsilon F_{\mathrm{disc}}]\right|_{\varepsilon=0} = -1.29(18) \times 10^{-11} \quad (\chi^2/\mathrm{dof} = 0.38/1),$$
-   with an additional model/continuum/low-$Q^2$ envelope spanning roughly $-0.9$ to $-1.8 \times 10^{-11}$ (BMW finest-3 plateau $-0.91(10)$, BMW quadratic-$a^2$ $-0.87(43)$, BMW $p=2.0$ $-0.95$, `|Lin 2025 64I|` $-1.59(10)$, Mainz E250 $p=2.0$ $-1.84$). **Strictly speaking, the opposite sign reported by `arXiv:2411.06349` and `arXiv:2607.27868` cannot be pinpointed to a specific line of code without access to their simulation source code, so the overall verdict is `partial`.**
+A positive $\delta A$ means constructive interference. It is important to specify both the contraction and the observable when comparing signs.
 
----
+1. **Contractions.** With equal $u,d$ propagators, the light, strange and optional charm vector loops have charge weights $1,-1,2$ relative to the connected charge factor. The extra fermion loop supplies a minus sign. Neither this algebra nor the common phase changes tested in Section 1 determine the sign of the averaged interference. These checks give no explanation for the opposite published signs.
+2. **Two decay observables.** Christ et al. find an imaginary $\pi^0\to e^+e^-$ amplitude ratio of $-2.88(1.43)\%$ on 24ID. Lin et al. find $D(0,0)/C(0,0)=+1.45(25)\%$ on 24D. With diagonal errors the nominal separation is $2.99\sigma$, and the first ratio is just $2.02\sigma$ from zero. These different observables on similar ensembles motivate a matched check. They leave kinematic, pion-mass and lattice-spacing effects open.
+3. **Momentum dependence.** At $Q^2=1\ \mathrm{GeV}^2$, the digitized equal-virtuality bands give $Q^2D=-0.598(13)$ MeV for BMW and $+0.572(24)$ MeV for Lin's point sources. Matching the virtualities clarifies the sign difference. The magnitude of the integral also depends on the continuation away from this diagonal and on long-distance contributions (Sections 3–4).
+4. **Decay-amplitude tension.** At $m_\pi=135$ MeV, the total $C_7^{Wr}$ of Lin et al. 2025 predicts an isospin-symmetric correction of $+2.12(20)\%$ of the anomaly normalization, versus $+0.22(26)\%$ reconstructed from the 24D entries of [Lin et al. 2026, Table I](https://arxiv.org/html/2608.31024v1#S0.SS0.SSS0.Px3). The nominal $5.79\sigma$ tension uses the quoted errors and assumptions in Section 5.2. It does not settle the HLbL sign.
+5. **Evidence on the shift.** BMW's $-1.33(19)\times10^{-11}$ is the sole continuum-extrapolated input here. [Mainz 2019, Sec. IV.4.3](https://arxiv.org/html/1903.09471#S4.SS4.SSS3) gives $-1.0(5)\times10^{-11}$ from a mass fit without a continuum extrapolation of this contribution, assigning 50% uncertainty. The illustrative mean $-1.29(18)\times10^{-11}$ mixes these two inputs and has no separate continuum interpretation (Section 6.1). Lin's finite-spacing 64I result is $+1.59(10)\times10^{-11}$.
 
-## 1. Exact Wick Contractions, Charge Factors, and Convention-Invariance Audit
+## 1. Wick contractions and the scope of the sign checks
 
-All algebraic and numerical checks in this section are executed by [verify_wick_signs.py](file://code/verify_wick_signs.py) (exit code 0, all assertions passed).
+### 1.1 Relative signs in the isospin limit
 
-### 1.1 Grassmann Contractions and Flavor Charge Factors
+Take $J_\mu=\sum_f Q_f\bar f\gamma_\mu f$ with $(Q_u,Q_d,Q_s,Q_c)=(2,-1,-1,2)/3$ and $P^0=(\bar u\gamma_5 u-\bar d\gamma_5 d)/\sqrt2$. Use $P^{0\dagger}=-P^0$ at $x$ and currents at $(z,\mu),(y,\nu)$. For Hermitian Euclidean gamma matrices and $G_u=G_d=G_l$, define
 
-For $J_\mu^{\mathrm{em}} = \sum_{f=u,d,s,c} Q_f \bar\psi_f \gamma_\mu \psi_f$ with $(Q_u, Q_d, Q_s, Q_c) = (+2/3, -1/3, -1/3, +2/3)$ and $P^0 = \frac{1}{\sqrt{2}}(\bar u \gamma_5 u - \bar d \gamma_5 d)$ (with $P^{0\dagger} = -P^0$ in Euclidean space for Hermitian $\gamma_5$):
+$$
+\begin{aligned}
+T_{\mu\nu}(z,y)&=\mathrm{tr}[G_l(x,z)\gamma_\mu G_l(z,y)\gamma_\nu G_l(y,x)\gamma_5],\\
+H_\mu(z)&=\mathrm{tr}[G_l(x,z)\gamma_\mu G_l(z,x)\gamma_5],\\
+L_\nu(y)&=\mathrm{tr}[\gamma_\nu (G_l-G_s+2G_c)(y,y)] .
+\end{aligned}
+$$
 
-- **Connected (1 fermion loop, Grassmann sign $-1$):**
-  $$C_{\mathrm{conn}} = (-1) \cdot Q_{\mathrm{conn}} \left\{\mathrm{Tr}[G_l(x,z)\gamma_\mu G_l(z,y)\gamma_\nu G_l(y,x)\gamma_5] + (y,\nu \leftrightarrow z,\mu)\right\},$$
-  with $Q_{\mathrm{conn}} = \frac{Q_u^2 - Q_d^2}{\sqrt{2}} = \frac{4/9 - 1/9}{\sqrt{2}} = +\frac{\sqrt{2}}{6}$.
-- **Vector-current disconnected (2 fermion loops, Grassmann sign $+1$):**
-  $$C_{V\text{-disc}} = (+1) \sum_{f=l,s,c} Q_{\mathrm{disc},f} \left\{\mathrm{Tr}[G_f(y,y)\gamma_\nu]\,\mathrm{Tr}[G_l(x,z)\gamma_\mu G_l(z,x)\gamma_5] + (y,\nu \leftrightarrow z,\mu)\right\},$$
-  with $Q_{\mathrm{disc},u}+Q_{\mathrm{disc},d} = \frac{Q_u(Q_u-Q_d) + Q_d(-Q_d+Q_u)}{\sqrt{2}}$ — specifically, since $P^0$ attaches to the light-quark loop with $\pm 1/\sqrt{2}$ and $J^{\mathrm{em}}$ carries $Q_l = +2/3, -1/3$ there:
-  $$Q_{\mathrm{disc},l} = \frac{Q_u + Q_d}{\sqrt{2}}(Q_u - Q_d) = +\frac{\sqrt{2}}{6}, \qquad Q_{\mathrm{disc},s} = \frac{Q_s(Q_u - Q_d)}{\sqrt{2}} = -\frac{\sqrt{2}}{6}, \qquad Q_{\mathrm{disc},c} = \frac{Q_c(Q_u - Q_d)}{\sqrt{2}} = +\frac{2\sqrt{2}}{6}.$$
-  Hence the exact relative flavor weights are universally
-  $$Q_{\mathrm{disc},l} : Q_{\mathrm{disc},s} : Q_{\mathrm{disc},c} : Q_{\mathrm{conn}} = +1 : -1 : +2 : +1,$$
-  with a universal relative fermion-loop minus sign between `conn` and `V-disc` (`Tr[(G_l - G_s + 2 G_c)(y,y)\gamma_\nu]`). Including $P^{0\dagger} = -P^0$ yields exact agreement with Mainz 2016 (`arXiv:1607.08174`) Eqs. (24)–(27) and Mainz 2019 (`arXiv:1903.09471`) Eq. (32): $C_{\mathrm{conn}} = +\frac{\sqrt{2}}{6}(c_1 + c_2) = +\frac{\sqrt{2}}{3}\mathrm{Re}[c_1]$ and $C_{V\text{-disc}} = -\frac{\sqrt{2}}{6}(D_I + D_{II})$.
-- **Pion-disconnected (2 loops) and fully disconnected (3 loops):** Both carry $\frac{Q_u^2 - Q_d^2}{\sqrt{2}} \mathrm{Tr}[(G_u - G_d)(x,x)\gamma_5] = 0$ identically in isospin-symmetric QCD ($G_u = G_d$).
-- **SU(3) flavor limit ($m_s = m_l$):** $G_l - G_s = 0$, so the light+strange disconnected contribution vanishes identically ($|d_l + d_s| = 0.000$ in `verify_wick_signs.py`), leaving only the heavily suppressed charm loop.
+Here the trace is over spin and color. Drop $2G_c$ for a three-flavor current. Before space-time sums and projection, the two contributions to $\langle J_\mu J_\nu P^{0\dagger}\rangle$ are
 
-### 1.2 Exact Numerical Verification on a $2^3\times 4$ $SU(3)$ Wilson-Dirac Lattice
+$$
+\begin{aligned}
+\mathcal C_{\rm conn}&=q\,[T_{\mu\nu}(z,y)+T_{\nu\mu}(y,z)],\\
+\mathcal C_{\rm disc}&=-q\,[H_\mu(z)L_\nu(y)+H_\nu(y)L_\mu(z)],\qquad
+q=(Q_u^2-Q_d^2)/\sqrt2=\sqrt2/6 .
+\end{aligned}
+$$
 
-Using a random $SU(3)$ gauge configuration with non-degenerate quark masses $(m_l, m_s, m_c)$:
+Indeed, the direct Wick signs before conjugating the pion are $-$ for one loop and $+$ for two. On the loop containing the pion and one current, the flavor factor is $(Q_u-Q_d)/\sqrt2$. Multiplication by the isolated-loop charge $Q_u+Q_d$, $Q_s$ or $Q_c$ gives $q,-q,2q$. Both contractions with an isolated pion contain $\mathrm{tr}[\gamma_5(G_u-G_d)(x,x)]$ and vanish here. In the degenerate $l,s$ limit the light and strange vector loops cancel. This statement concerns those flavors only.
 
-| Check | Exact Identity / Result | Numerical Error |
+The minus in $\mathcal C_{\rm disc}$ is a Wick sign. For instance, $\gamma_5$-Hermiticity gives $T_{\nu\mu}(y,z)=T_{\mu\nu}(z,y)^*$, while $H$ and $L$ are separately imaginary for these local insertions. For $H=ih$ and $L=i\ell$, one must retain $HL=-h\ell$. The ensemble average of the product and its projection still carry dynamical information.
+
+### 1.2 Algebra and a small Wilson-lattice test
+
+[verify_wick_signs.py](code/verify_wick_signs.py) enumerates the six Grassmann pairings and uses a single seeded $2^3\times4$ SU(3) link field with Wilson masses $(0.15,0.30,0.80)$ in lattice units. [The numerical record](data/wick_checks.json) gives the sites and indices. This is a check on contraction code at fixed sites, before ensemble averaging or TFF extraction.
+
+| Test | Observed absolute residual or change |
+|---|---:|
+| $\gamma_5$-Hermiticity of the three Wilson operators and inverses, maximum | $1.02\times 10^{-16}$ |
+| $G_l-G_s=(m_s-m_l)G_lG_s$, using $\gamma_5 G_s^\dagger\gamma_5$ for $G_s$ | $1.73\times10^{-16}$ |
+| Same difference with $G_sG_l$ | $1.73\times10^{-16}$ |
+| Direct light-minus-strange vector trace vs the two complete intermediate-site sums | $1.92\times10^{-17}$ and $1.83\times10^{-17}$ |
+| Degenerate light plus strange contribution | $0$ |
+| Reversing the pion source sign or $\gamma_5$ at the source, or multiplying both currents by $i$ or by $-1$, maximum change of $\mathcal C_{\rm disc}/\mathcal C_{\rm conn}$ | $1.25\times10^{-14}$ |
+
+The resolvent follows by inserting $D_s-D_l=(m_s-m_l)I$ between inverses of $D_l$ and $D_s$. The two products coincide under this assumption. This checks the mass ordering and algebra underlying [Lin, Supplement A.6](https://arxiv.org/html/2411.06349v2#A1.SS6) and [BMW, Appendix B.1](https://arxiv.org/html/2305.04570#A2.SS1). The intermediate sum covers the **full** operator domain. For a control, restricting the sum to the time slice of $y$ inserts a projector between the propagators. This changes the toy vector trace by $2.40\times10^{-4}$ in absolute value. We draw no conclusion about either group's source support, action or estimator implementation.
+
+**Independent charged-operator check.** In the light sector write $Q=S+\tau^3/2$, extending $S$ by the heavy charges. For $T_+=|u\rangle\langle d|$, $T_-=T_+^\dagger$, replace the pair $(\tau^3/2,\tau^3)$ in the isovector current and pion by $(T_-,T_+)$ or $(T_+,T_-)$. Retain the common source factor $-1/\sqrt2$. The pair trace is one in all three cases. Only the mixed isoscalar–isovector terms survive in the neutral correlator, so include both positions for $S$.
+
+The function `charged_correlator` builds $48\times48$ flavor, spin and color matrices including these off-diagonal vertices. It constructs propagator blocks for each site pair, contracts each permutation along its cycles and separates isolated loops by flavor. The neutral traces and their final coefficients are not inputs to that function. For three choices of sites and indices, two charge assignments and four components (connected, light, strange, charm), the largest relative difference from the neutral calculation is $3.1\times10^{-15}$. The [record](data/wick_checks.json) includes all 24 comparisons as real and imaginary parts. Giving both off-diagonal vertices the same charge yields zero in every component. This tests the specified physical-basis SU(2) identity. The previous rows based on reweighted neutral traces are withdrawn.
+
+### 1.3 What can be compared across calculations
+
+* A consistent overall change of the pion phase, current phases or sign of the antisymmetric tensor multiplies the extracted $C,D$ by the same factor. It cancels in $D/C$ wherever $C\ne0$. In the real TFF convention a common sign reversal also cancels in the two products in $\delta A$. No comparison of momentum frames follows from this argument.
+* [ETMC, Secs. II.2–II.3](https://arxiv.org/html/2308.12458#S2.SS3) uses charged fields in a twisted-mass calculation. Section 1.2 does not implement ETMC's Eq. (20). Finite-spacing isospin breaking, charged-field phases, current renormalization and the heavy-current normalization in that analysis are outside our test. The plotted components in Section 3.2 are observations from the figure.
+* For the trace orderings relevant to [Su, Liu and Sun, Sec. III](https://arxiv.org/html/2607.27868v1#S3.SS3), distinguish two operations. Write $Y=G_l(y,x)$. With an ordinary adjoint, $\mathrm{tr}[\gamma_\nu Y\gamma_5G_l(x,y)]=\mathrm{tr}[\gamma_\nu YY^\dagger\gamma_5]$. Cyclically moving the last $\gamma_5$ around the trace and then through $\gamma_\nu$ gives a minus sign. Moving it through **$Y^\dagger$** instead has no such justification. On the example field, $\mathrm{tr}[\gamma_\nu Y\gamma_5Y^\dagger]$ divided by the preceding direct trace is about $1.638\,i$. For one connected orientation the analogous ratio is $1.229-2.131\,i$. The earlier test of anticommutation with a current did not test these latter orderings. The examples establish no sign cancellation between implementations and identify no error in the authors' calculations.
+
+## 2. Which quantities have opposite signs?
+
+The comparison distinguishes published shifts in $a_\mu$ (units of $10^{-11}$), ratios of form factors, ratios of projected correlators and ratios of decay amplitudes. The sign of a central value in one column of evidence is not a separate determination of the integrated derivative.
+
+| Source | Quantity and treatment | Result or observation |
 |---|---|---|
-| $\gamma_5$-Hermiticity ($G(z,x) = \gamma_5 G^\dagger(x,z)\gamma_5$) | Holds for $l, s, c$ | $< 10^{-11}$ |
-| Split-even resolvent (Lin 2025 Eq. (S15)) | $D_l^{-1} - D_s^{-1} = (m_s - m_l) D_l^{-1} D_s^{-1}$ | $1.735\times 10^{-16}$ |
-| Split-even resolvent (BMW 2025 Eq. (B4)) | Identical to Eq. (S15) | $1.735\times 10^{-16}$ |
-| Direct vs resolvent V-loop $L_V^{(l-s)}$ | Purely imaginary ($-0.0040057696\,i$) | $1.92\times 10^{-17}$ / $1.83\times 10^{-17}$ |
-| Mainz vs ETMC rotated $C'_{\mu\nu}$ (`conn`) | $6.96713380\times 10^{-8}$ | $1.455\times 10^{-23}$ |
-| Mainz vs ETMC rotated $C'_{\mu\nu}$ (`disc_l`) | $-5.38490141\times 10^{-7}$ | $0.000$ |
-| Mainz vs ETMC rotated $C'_{\mu\nu}$ (`disc_s`) | $+4.83252922\times 10^{-7}$ | $0.000$ |
-| Mainz vs ETMC rotated $C'_{\mu\nu}$ (`disc_c`) | $-6.92489114\times 10^{-7}$ | $0.000$ |
-| SU(3) cancellation ($m_s = m_l$) | $|d_l + d_s| = 0$ | $0.000$ |
-| $P^\dagger = +P$ vs $-P$ invariance of $F_d/F_c$ | Sign ratio $+1.0$ | $0.000$ |
-| $\gamma_5 \to -\gamma_5$ invariance of $F_d/F_c$ | Sign ratio $+1.0$ | $0.000$ |
-| $J_\mu \to i J_\mu$ invariance of $F_d/F_c$ | Sign ratio $+1.0$ | $1.255\times 10^{-14}$ |
-| $J_\mu \to -J_\mu$ invariance of $F_d/F_c$ | Sign ratio $+1.0$ | $0.000$ |
-| Mainz 2016 Eq. (24) sequential trace | Matches direct $(\nu@z,\mu@y)$ | $8.269\times 10^{-22}$ |
-| Single-config reality $c_2 = +c_1^*$ | $|c_2 - c_1^*|$ vs $|c_2 - c_1| = 8.74\times 10^{-7}$ | $6.780\times 10^{-22}$ |
-| V-loop $\times$ PV-loop reality | $(ia)(ib) = -ab$ purely real | $\mathrm{Im} = 1.014\times 10^{-21}$ |
+| [BMW 2025, Appendix B.2, Fig. 16](https://arxiv.org/html/2305.04570#A2.SS2) | Light-minus-strange vector loop, linearization of the master formula, linear continuum fit in $a^2$ | $-1.33(19)$ |
+| [Mainz 2019, Sec. IV.4.3, Fig. 13](https://arxiv.org/html/1903.09471#S4.SS4.SSS3) | Difference with and without disconnected diagrams, physical-mass fit only for this term | $-1.0(5)$, including the assigned 50% uncertainty |
+| [Lin et al. 2025, Eqs. (S43)–(S44), Fig. S7](https://arxiv.org/html/2411.06349v2#A1.SS6) | Connected and disconnected form factors paired, $r_{\rm cut}=1.8$ fm, finite spacing | 24D $+1.92(27)$ point source or $+1.70(23)$ stochastic, 64I $+1.59(10)$ |
+| [Mainz E250, Fig. 4](https://arxiv.org/html/2311.07330) and [follow-up](https://arxiv.org/html/2503.11428) | Double-virtual $D/C$ at finite spacing, preliminary | Negative central values in the samples in Section 3.1 |
+| [ETMC 2023, Fig. 4](https://arxiv.org/html/2308.12458#S2.SS5) | Euclidean amplitude at $\tau=0$, orbit 10, including charm | Negative central values in Section 3.2 |
+| [Christ et al., Table III](https://arxiv.org/html/2208.03834) | $\pi^0\to e^+e^-$ on 24ID | Negative central ratios for both parts (below) |
+| [Su, Liu and Sun, Tables I–II](https://arxiv.org/html/2607.27868v1#S4) | C24P29 at $m_\pi=292.7(1.2)$ MeV and $a=0.10530(18)$ fm | $D/C=+0.78(30)\%$ for equal virtualities, $+0.82(52)\%$ for the $2:1$ case and $+0.96(1.13)\%$ for the single-virtual case |
+| [JLQCD 2012, Figs. 3–4](https://arxiv.org/html/1206.1375) | Normalized on-shell amplitude, same finite-size prescription | Central value decreases from $1.011(19)$ to $1.005(20)$, a statistically weak effect |
+| [Mainz 2016, Fig. 9](https://arxiv.org/html/1607.08174#S4.SS3.SSS4) | Two-flavor E5 time-dependent amplitude | The plotted disconnected component includes a factor $-100$ |
 
-### 1.3 Audit of Written Formulas in Published Papers
+The TFF sign on C24P29 is the **prior partial result** in the problem record. For example, the first ratio uses the hybrid-method columns $100(1.63/209.5)$. This is constructive interference in the squared TFF at that kinematic point. A full pole integral at physical masses requires other momenta and control of the lattice limits. BMW and Lin discuss light-minus-strange loops. The ETMC figure also displays a charm loop. The choice of sea quarks alone does not specify the current in the measured loop.
 
-- **ETMC 2023 (`arXiv:2308.12458`, `p2gg.tex`):** Eq. (11) defines $j_\mu^{(l)} = \frac{1}{6} j_\mu^{0,0} + \frac{1}{2} j_\mu^{1,0}$ with uncharged $j_\mu^{0,0} = \bar\chi\gamma_\mu\chi$, while Eq. (12) defines $j_\mu^{(s)} = -\frac{1}{3}\bar\psi^{(s)}\gamma_\mu\psi^{(s)}$ and $j_\mu^{(c)} = +\frac{2}{3}\bar\psi^{(c)}\gamma_\mu\psi^{(c)}$ *with* charges included. Eq. (17) then writes $+\frac{1}{3}\langle j_\mu^{(s)} j_\nu^{1,-} P^+\rangle - \frac{2}{3}\langle j_\mu^{(c)} j_\nu^{1,-} P^+\rangle$, which is a harmless notation typo double-counting $Q_s, Q_c$ if taken literally. Checking their actual plotted data (`cC211` and `cD211` orbit-10 PDFs) confirms exact consistency `full - conn = (10xVdisc_l + 10xVdisc_s + 10xVdisc_c)/10` with the correct weights $+1:-1:+2$.
-- **Lin et al. 2025 (`arXiv:2411.06349v2`, `pi-pole.tex`):** The paper does not write out the explicit Wick-contraction expressions for $C_3^{\mathrm{conn}}$ vs $C_3^{\mathrm{disc}}$ with their Grassmann signs; Eq. (S15) (split-even resolvent) is algebraically exact (checked to $1.7\times 10^{-16}$). Note also that `arXiv:2505.21476v3` (WP25) cites `2411.06349v1`'s `64I` value $1.81(15)\times 10^{-11}$, whereas the updated `v2` reports $1.59(10)\times 10^{-11}$ (and footnote 45 of WP25 uses $59.4(0.9)_{\mathrm{stat}}(1.1)_{\mathrm{syst}}(1.5)_{\mathrm{disc}}[2.1]_{\mathrm{tot}}\times 10^{-11}$).
-- **Su, Liu, Sun 2026 (`arXiv:2607.27868`, `Cpt/calculation.tex`):** Lines 43 and 145 place $\gamma_5$ on the **left** of $G^\dagger$ (`... \gamma_5 G^\dagger ...` and `\gamma_\nu P_j \gamma_5 P_j^\dagger`) instead of on the **right** (`... G^\dagger \gamma_5 ...`, since $\gamma_5 (\gamma_5 G^\dagger \gamma_5) = G^\dagger \gamma_5$). In `verify_wick_signs.py`, replacing $\gamma_5$-right with $\gamma_5$-left flips **both** the PV-loop trace and the connected trace by an exact factor of $-1.0$. Crucially, because the typo appears in **both** Eq. (43) (connected) and Eq. (145) (disconnected PV-loop), the two minus signs would *cancel* if implemented identically in both, and only flip $F_{\mathrm{disc}}/F_{\mathrm{conn}}$ if implemented asymmetrically. **We do not claim this LaTeX typo is the bug in their unreleased code.**
+We take the Lin shifts as quoted. Their description of Fig. S7 pairs one connected and one disconnected form factor. This specifies a cross term. From the plot alone we have not verified the normalization of the two placements in the integrated result. Section 4.1 specifies which terms we include.
 
----
+### 2.1 A comparison on the 24ID/24D ensemble type
 
-## 2. Complete Published Landscape in One Common Convention
+[Christ et al., Tables I and III](https://arxiv.org/html/2208.03834) quote $a^{-1}=1.015$ GeV and $m_\pi=140$ MeV for 24ID. [Lin et al. 2025, Table I and Table S I](https://arxiv.org/html/2411.06349v2#A1.SS2) quote $a^{-1}=1.023(2)$ GeV and $m_\pi=142.6(3)$ MeV for 24D. Similar simulation parameters make this comparison informative. We do not assume identical sampled configurations or analysis procedures.
 
-All 9 lattice studies found (including literature triage via InspireHEP citation searches on `2411.06349` [22 citations] and `2607.27868` [1 citation], confirming no published paper has resolved the sign discrepancy as of December 2026) are placed in the single convention $F_{\mathrm{conn}}(0,0) > 0$, $\delta F = F_{\mathrm{disc}}/F_{\mathrm{conn}}$, and $\delta a_\mu^{\mathrm{disc}} = \left.\frac{d}{d\varepsilon} A[F_{\mathrm{conn}}+\varepsilon F_{\mathrm{disc}}]\right|_{\varepsilon=0}$:
-
-| # | Study (arXiv) | Action / $N_f$ / $J_\mu$ | Disc. Estimator | Ensembles ($a$ [fm], $m_\pi$ [MeV]) | Sign of $F_d/F_c$ | Key Published / Extracted Result |
-|---|---|---|---|---|---|---|
-| 1 | JLQCD 2012 (`1206.1375`, PRL 109, 182001) | Overlap, $2+1$, local | Low-mode + stochastic | $a=0.11$, $m_\pi=290$–$540$ | **Negative ($-$)** | $F(m_{\pi,\mathrm{phy}}^2,0,0)$: `1.011(19) -> 1.005(20)` (no FS); `1.041(32) -> 1.006(33)` (with FS) |
-| 2 | Mainz 2016 (`1607.08174`, PRD 94, 074507) | Wilson, $2$, local | Hierarchical probing | E5 | **Negative ($-$)** | Plots $-100\,A^{\mathrm{disc}}(\tau) > 0$ ($<1\%$ of conn) |
-| 3 | Mainz 2019 (`1903.09471`, PRD 100, 034520) | CLS Wilson-clover, $2+1$, local+conserved | HP + stochastic | $a=0.086,0.064,0.050$ | **Negative ($-$)** | $\Delta a_\mu^{\mathrm{disc}} = -1.0(0.3)_{\mathrm{stat}}(0.4)_{\mathrm{sys}} = -1.0(0.5)\times 10^{-11}$ (our linear-$(m_K^2-m_\pi^2)$ refit: `-1.010(0.314)`) |
-| 4 | Mainz 2023/2024 (`2311.07330`, `2503.11428`, PoS LATTICE2023/2024) | CLS Wilson-clover, $2+1$ | HP / split-even | 10 ens. incl. **E250** ($a\approx 0.064$, phys. $m_\pi$) | **Negative ($-$)** | E250 31-pt mean `F_d/F_c = -1.48%` over $Q^2\in[0.036, 1.45]\,\mathrm{GeV}^2$; monotonic growth as $m_\pi$ drops |
-| 5 | RBC/UKQCD — Christ et al. 2023 (`2208.03834`, PRL 130, 191901) | Möbius DWF, $2+1$, local ($\pi^0\to e^+e^-$) | Point + stochastic | **24ID** ($a^{-1}=1.015\,\mathrm{GeV}$, $m_\pi=140$) | **Negative ($-$)** | `Im A`: conn `+38.58(54)`, disc `-1.11(55)` eV (**`-2.88(1.43)%`**); `Re A`: conn `-23.06(40)`, disc `+0.62(40)` eV (**`-2.69(1.74)%`**) |
-| 6 | ETMC 2023 (`2308.12458`, PRD 108, 094514) | Twisted-mass, $2+1+1$, local ($C'_{\mu\nu}$) | HP + deflation (`cB211`) | `cB211` (0.080), `cC211` (0.068), `cD211` (0.057), phys. $m_\pi$ | **Negative ($-$)** | Orbit 10 ($\|\vec q_1\|^2 = 0.516\,\mathrm{GeV}^2$, $\tau=0$): `cC211` **`-0.87(19)%`**, `cD211` **`-1.11(25)%`** (Table in Sec. 3.2) |
-| 7 | BMW 2025 (`2305.04570`, PRD 111, 054511) | Staggered, $2+1+1$, conserved 1-link | Split-even + LMA + AMA | 6 spacings $a=0.131$–$0.063\,\mathrm{fm}$, phys. $m_\pi$ | **Negative ($-$)** | Cont. linear $a^2$: **`-1.33(19) × 10^-11`** (our refit: `-1.337(0.188)`, $\chi^2/\mathrm{dof}=3.36/4$); `a=0.064 fm`: `-0.860(0.181)` |
-| 8 | RBC/UKQCD — Lin et al. 2025 (`2411.06349v2`) | Möbius DWF, $2+1$, $SO(4)$ coord-space | Split-even / one-end | **24D** ($a^{-1}=1.023\,\mathrm{GeV}$), **64I**, near-phys. $m_\pi$ | **Positive ($+$)** | `24D`: $F_d(0,0)=+4.1(7)\times 10^{-3}\,\mathrm{GeV}^{-1}$ (**`+1.45(25)%`** $SO(3)$, **`+1.44(25)%`** $SO(4)$), $a_\mu^{\mathrm{disc}}=+1.92(27)$ pt / $+1.70(23)$ $U(1)$; `64I`: $+3.4(3)\times 10^{-3}$ (**`+1.27(11)%`**), $a_\mu^{\mathrm{disc}}=+1.59(10)$ (v1: `1.81(15)`) |
-| 9 | CLQCD — Su, Liu, Sun 2026 (`2607.27868`) | Clover, $2+1$ | Blending (no split-even) | `C24P29` ($a=0.10530(18)$, $m_\pi=292.7$) | **Positive ($+$)** | Table II ($|\vec q_1|\approx 0.49\,\mathrm{GeV}$): `(-Q^2,-Q^2)` **`+0.78(30)%`**, `(-Q^2,-Q^2/2)` **`+0.82(52)%`**, `(-Q^2,0)` **`+0.96(1.13)%`**; $A_d(0)/A_c(0)=+0.68(10)\%$ |
-
-**Same-ensemble contradiction (`24ID` = `24D`, overlapping authors X. Feng & L.-C. Jin):**
-$$\frac{F_{\mathrm{disc}}(0,0)}{F_{\mathrm{conn}}(0,0)}\Big|_{\mathrm{Lin25,\,24D}} = +1.45(25)\% \quad\text{vs}\quad \frac{\mathrm{Im}\,\mathcal{A}_{\mathrm{disc}}}{\mathrm{Im}\,\mathcal{A}_{\mathrm{conn}}}\Big|_{\mathrm{Christ23,\,24ID}} = -2.88(1.43)\%, \qquad \Delta = 2.99\sigma \;\;(2.98\sigma\text{ for }SO(4)).$$
-This rules out any kinematic flip between $Q^2=0$ and $Q^2>0$, any $m_\pi$-dependence sign change, and any lattice-spacing artifact as the sole cause. (Also note: `2411.06349` uses `64I` `+1.27(11)%`, which differs from `Christ23` `Im A` by $2.90\sigma$.)
-
----
-
-## 3. Matched-Kinematics Comparison & ETMC Flavor Decomposition
-
-All curves were extracted directly from vector-PDF drawing primitives in the arXiv sources using [extract_pdf_data.py](file://code/extract_pdf_data.py) and calibrated to PDF tick marks (note: polygon band extraction in `bmw2025_tff_disc_band.csv` splits perimeter vertices into monotonic upper/lower branches to eliminate rounding artifacts; e.g. at $Q^2=2.00\,\mathrm{GeV}^2$, `low=-0.0003116`, `high=-0.0002869 GeV`).
-
-### 3.1 Double-Virtual $Q^2 F_{\mathrm{disc}}(-Q^2,-Q^2)$ Comparison
-
-From [hlbl_pi0_kernel.py](file://code/hlbl_pi0_kernel.py) and [hlbl_analysis_summary.json](file://data/hlbl_analysis_summary.json):
-
-| $Q^2$ [GeV$^2$] | BMW25 (`a=0.064`) [MeV] | Lin25 `24D` pt [MeV] | Lin25 `24D` $U(1)$ [MeV] | Mainz23 E250 $F_d/F_c$ [%] | Ratio `Lin_pt / BMW` |
-|---:|---:|---:|---:|---:|---:|
-| 0.00 | ($Q^2 F=0$; see Sec. 4.3) | $F(0,0)=+4.1(7)\times 10^{-3}\,\mathrm{GeV}^{-1}$ | `64I`: $+3.4(3)\times 10^{-3}\,\mathrm{GeV}^{-1}$ | $-2.2(2.0)\%$ (@ 0.036) | opposite sign |
-| 0.24 | $-0.453(0.024)$ | $+0.587(0.053)$ | $+0.554(0.045)$ | $-1.72(0.22)\%$ | $-1.30$ |
-| 0.50 | $-0.642(0.022)$ | $+0.715(0.032)$ | $+0.721(0.025)$ | $-1.53(0.19)\%$ | $-1.11$ |
-| 1.00 | $-0.598(0.013)$ | $+0.572(0.024)$ | $+0.598(0.015)$ | $-1.33(0.14)\%$ | $-0.96$ |
-| 1.50 | $-0.448(0.010)$ | $+0.402(0.016)$ | $+0.404(0.012)$ | $-0.90(0.17)\%$ | $-0.90$ |
-| 2.00 | $-0.299(0.012)$ | $+0.281(0.012)$ | $+0.275(0.008)$ | — | $-0.94$ |
-| 2.50 | $-0.167(0.030)$ | $+0.200(0.010)$ | $+0.199(0.006)$ | — | $-1.19$ |
-
-Fitting `Lin_24D_pt = kappa * BMW25(a=0.064)` over 21 points in $Q^2 \in [0.15, 2.15]\,\mathrm{GeV}^2$ gives:
-$$\kappa = -0.958 \; (+0.011 / -0.010), \qquad \chi^2/\mathrm{dof} = 53.35/20.$$
-(Points read from error bands are correlated across $Q^2$, so the $\chi^2/\mathrm{dof}$ indicates strong shape similarity alongside a mild excess of `Lin 24D` at $Q^2 \lesssim 0.5\,\mathrm{GeV}^2$, which foreshadows the low-$Q^2$ turnover analyzed in Sec. 4.3.)
-
-### 3.2 ETMC 2023 Flavor Decomposition (Orbit 10, $|\vec q_1|^2 = 10(2\pi/L)^2 = 0.516\,\mathrm{GeV}^2$, $\tau=0$)
-
-| Ensemble | $a$ [fm] | $V_{\mathrm{disc},l}/\mathrm{conn}$ | $V_{\mathrm{disc},s}/\mathrm{conn}$ | $V_{\mathrm{disc},c}/\mathrm{conn}$ | Total $(l+s+c)/\mathrm{conn}$ |
-|---|---:|---:|---:|---:|---:|
-| `cC211.060.80` | 0.06821(12) | $-1.18(0.11)\%$ | $+0.36(0.09)\%$ | $-0.05(0.13)\%$ | **$-0.87(0.19)\%$** |
-| `cD211.054.96` | 0.05692(10) | $-1.36(0.13)\%$ | $+0.44(0.11)\%$ | $-0.19(0.18)\%$ | **$-1.11(0.25)\%$** |
-
-Because $Q_{\mathrm{disc},s} = -Q_{\mathrm{disc},l}$ and the light loop dominates over the heavier strange loop ($|G_l| > |G_s|$), $l < 0$ and $s > 0$ yield a net negative sum matching the SU(3)-breaking expectation $(m_s - m_l) > 0$. The charm loop is statistically consistent with zero.
-
----
-
-## 4. Exact 3D HLbL Kernel, Convergence, and Origin of the $2\times$ Magnitude Gap
-
-All integrations use [hlbl_pi0_kernel.py](file://code/hlbl_pi0_kernel.py), implementing the exact Knecht–Nyffeler / Jegerlehner–Nyffeler / Nyffeler (2016, `arXiv:1602.03398`) weight functions $w_1(Q_1, Q_2, \tau)$ and $w_2(Q_1, Q_2, \tau)$ with mapped Gauss–Legendre quadrature ($Q = 0.35\,(1+u)/(1-u+2\cdot 0.35/Q_{\max})$).
-
-### 4.1 Validation Against Analytic Limits and Published Benchmarks
-
-- **Nyffeler (2016, `arXiv:1602.03398`) Table II extrema check:** `Max w1 = 4.563` (pub: `4.563`), `Min w1 = -0.0044` (pub: `-0.0044`), `Max w2 = 0.495` (pub: `0.495`).
-- **Nyffeler (2016) $\tau \to \pm 1$ analytic limits:** ratio of numerical $w_2/\epsilon^{3/2}$ to exact formula at $\epsilon = 10^{-6}$ is `1.000001` ($\tau\to +1$) and `0.999985` ($\tau\to -1$); diagonal $\tau\to -1$ ratios $w_{1,2}/\sqrt{1+\tau}$ at $\epsilon = 10^{-7}$ are `1.000000` ($w_1$) and `0.999999` ($w_2$).
-- **Exact Gâteaux-derivative bilinearity:** for $F_{\mathrm{disc}} = -0.015\,F_{\mathrm{conn}}$, $\left.\frac{d}{d\varepsilon} A\right|_0 = -1.748469 = -0.030\,A[F_{\mathrm{conn}}]$ exactly, $A[F_{\mathrm{disc}}] = 0.013114 = 0.015^2 A[F_{\mathrm{conn}}]$, and $A[F_{\mathrm{conn}}+F_{\mathrm{disc}}] - A[F_{\mathrm{conn}}] = -1.735356$ (single-virtual and double-virtual legs contribute $50.00\%$ each for a uniform shift).
-- **Published benchmarks ($10^{-11}$):**
-  - VMD ($M_V = 0.77\,\mathrm{GeV}$, $F_\pi = 0.0920\,\mathrm{GeV}$): **`56.984`** (JN09: `57.0`); with $F_\pi = 0.092277\,\mathrm{GeV}$: `56.642`.
-  - LMD+V: **`62.943`** (JN09: `62.9`).
-  - BMW 2025 continuum $z$-expansion: **`58.286`** (pub: `57.8(1.8)(0.9)`).
-  - Mainz 2019 ancillary `TFF.dat` ($Q^2\le 4.975\,\mathrm{GeV}^2$ + LMD+V tail): **`58.613`** (`56.413` cut-only; pub: `59.7(3.6)`).
-
-### 4.2 Quadrature & UV-Cutoff Convergence Table ($a_\mu^{\pi^0\text{-pole}} \times 10^{11}$)
-
-| $(n_Q, n_\tau, Q_{\max}\,\mathrm{[GeV]})$ | VMD ($F_\pi=0.092277$) | LMD+V | BMW25 $z$-exp |
+| Quantity | Disconnected $d$ | Connected $c$ | $100d/c$ in percent |
 |---|---:|---:|---:|
-| (24, 16, 10.0) | 56.64929 | 62.85021 | 58.18459 |
-| (32, 20, 20.0) | 56.64481 | 62.92102 | 58.26133 |
-| (48, 28, 30.0) | 56.64260 | 62.93281 | 58.27466 |
-| (64, 36, 50.0) | 56.64221 | 62.93962 | 58.28231 |
-| (96, 48, 80.0) | 56.64206 | 62.94193 | 58.28493 |
-| (128, 64, 120.0) | 56.64203 | 62.94279 | 58.28589 |
+| 24ID $\operatorname{Im}\mathcal A$ (eV) | $-1.11(55)$ | $38.58(54)$ | $-2.88\pm1.43$ |
+| 24ID $\operatorname{Re}\mathcal A$ (eV) | $+0.62(40)$ | $-23.06(40)$ | $-2.69\pm1.74$ |
+| 24D $F(0,0)$, $SO(3)$ ($10^{-3}\,\mathrm{GeV}^{-1}$) | $+4.1(7)$ | $283.0(1.6)$ | $+1.45\pm0.25$ |
+| 24D $F(0,0)$, $SO(4)$ (same units) | $+4.1(7)$ | $284.6(1.7)$ | $+1.44\pm0.25$ |
 
-UV cutoff scan at fixed $(n_Q, n_\tau) = (96, 48)$: $Q_{\max} = 2, 5, 10, 20, 50, 80, 150\,\mathrm{GeV}$ gives LMD+V $= 60.504, 62.539, 62.842, 62.918, 62.939, 62.942, 62.943$ and BMW25 $= 56.007, 57.870, 58.177, 58.259, 58.282, 58.285, 58.286$. Results reported below on `(64, 36, 50.0)` are converged to $< 0.004 \times 10^{-11}$ (and $< 0.001 \times 10^{-11}$ for the rapidly falling disconnected integrand).
+For each ratio $R=100d/c$, propagate the errors as $\sigma_R^2=10^4[(\sigma_d/c)^2+(d\,\sigma_c/c^2)^2]$. The $SO(3)$ ratio minus the imaginary-amplitude ratio is $4.326\pm1.447$ percentage points, giving $2.99$ in units of the quadrature error ($2.98$ for $SO(4)$). These diagnostics set both within-ratio and between-study covariances to zero. The two averages of the 24D TFF share data.
 
-### 4.3 Low-$Q^2$ ($F_{\mathrm{disc}}(0,0)$) and $r_{\mathrm{cut}}=1.8\,\mathrm{fm}$ Audit: Why $|a_\mu^{\mathrm{disc}}|$ Differs by $2.2\times$
+At leading electromagnetic order the on-shell two-photon cut relates the absorptive decay amplitude to $\pi^0\to\gamma\gamma$ in the physical limit, which motivates looking at the imaginary part. The lattice estimators involve different projections, and equality of their finite-lattice ratios has not been demonstrated here. The imaginary-amplitude ratio alone is $2.02$ nominal standard errors from zero. The separation is neither a significance for a common-observable discrepancy nor a way to exclude kinematic, mass, volume or lattice-spacing dependence.
 
-Although $|\mathrm{Lin}_{24\mathrm{D}}^{\mathrm{pt}}/\mathrm{BMW}_{0.064}| = 0.958$ for $Q^2 \in [0.2, 2.2]\,\mathrm{GeV}^2$, their published $a_\mu^{\mathrm{disc}}$ magnitudes differ by $2.2\times$: BMW (`a=0.064 fm`) gives $-0.860(181)\times 10^{-11}$, while Lin (`24D`) gives $+1.92(27)$ (pt) and $+1.70(23)$ ($U(1)$). Testing 2D ansätze in `hlbl_pi0_kernel.py` and [verify_pheno_and_systematics.py](file://code/verify_pheno_and_systematics.py) exposes the exact reason:
+## 3. Comparing the published plots
 
-1. **Simple 1-VMD extrapolations fail to fit the turnover shape** ($\chi^2/\mathrm{dof} = 112.5/43$ for BMW25, $405.7/14$ for Lin `24D` pt, $900.1/14$ for Lin `24D` $U(1)$), and overestimate $|\delta A|$ (`-1.94`, `+2.96`, `+3.50`). Factorized tripole `(1+Q1^2/M^2)^-1.5 (1+Q2^2/M^2)^-1.5` gives `-1.65` (BMW), `+2.49` (Lin pt), `+2.72` (Lin $U(1)$), `-1.85` (Mainz E250).
-2. **Low-$Q^2$ intercept fit $F_{\mathrm{disc}}(-Q_1^2,-Q_2^2) = [c_0 + c_1(Q_1^2+Q_2^2)]\,[(1+Q_1^2/M^2)(1+Q_2^2/M^2)]^{-p}$:**
+The numerical inputs in this section are digitizations of vector graphics. The error bars are approximate. We have used diagonal errors when making local averages or fitting curves. Adjacent band samples can be highly correlated, so the objective functions below do not give calibrated significances.
 
-| Dataset | Fit ($p$, $c_0$) | $c_0$ [$10^{-3}\,\mathrm{GeV}^{-1}$] | $M$ [GeV] | $\chi^2/\mathrm{dof}$ | $\delta A$ [$10^{-11}$] |
-|---|---|---:|---:|---:|---:|
-| BMW25 (`a=0.064`, 46 `p0` pts) | $p=2.0$, free | $-0.573(0.815)$ | 0.775 | **42.3/43** | **$-0.948$** |
-| BMW25 | $p=2.0$, $c_0=0$ | $0$ (fixed) | 0.762 | 42.8/44 | $-0.829$ |
-| BMW25 | $p=2.0$, $c_0=-3.4\times 10^{-3}$ | $-3.40$ (fixed) | 0.880 | **58.6/44** | $-1.584$ |
-| BMW25 | $p=2.5$, free | $-1.758(0.543)$ | 1.052 | 38.6/43 | $-1.113$ |
-| BMW25 | $p=2.5$, $c_0=0$ | $0$ (fixed) | 0.985 | 47.6/44 | $-0.689$ |
-| Mainz23 E250 (31 pts) | $p=2.0$, free | $-4.186(1.578)$ | 0.980 | 33.9/28 | **$-1.843$** |
-| Mainz23 E250 | $p=2.0$, $c_0=0$ | $0$ (fixed) | 0.744 | 38.6/29 | $-0.978$ |
-| Mainz23 E250 | $p=2.5$, free | $-3.914(1.202)$ | 1.262 | 33.6/28 | $-1.753$ |
+### 3.1 Equal photon virtualities
 
-BMW25's $a=0.064\,\mathrm{fm}$ data strongly prefer a small $|F_{\mathrm{disc}}(0,0)|$ (reproducing their published `-0.860(181)`!) and disfavor forcing $|c_0| = 3.4\times 10^{-3}\,\mathrm{GeV}^{-1}$ (`|Lin 2025 64I|`) by $\Delta\chi^2 = 16.33$ (**$4.04\sigma$**, modulo band correlations). Conversely, Mainz E250 has larger low-$Q^2$ uncertainties and weakly favors nonzero $c_0$ ($\Delta\chi^2 = 4.66$ vs $c_0=0$). **Note:** Because the HLbL kernel peaks around $Q_{1,2} \sim 0.1$–$0.2\,\mathrm{GeV}$ (Sec. 4.1), $F_{\mathrm{disc}}(0,0)$ and the low-$Q^2$ single-virtual slope directly dominate the remaining factor-of-2 magnitude spread between $-0.9$ and $-1.8 \times 10^{-11}$.
+The first three data columns are $Q^2D(-Q^2,-Q^2)$ in MeV, interpolated at the same $Q^2$ from [BMW Fig. 16](https://arxiv.org/html/2305.04570#A2.SS2) and [Lin Fig. S6](https://arxiv.org/html/2411.06349v2#A1.SS6). The last column uses [Mainz Fig. 4 and Eq. (8)](https://arxiv.org/html/2311.07330), inverse-variance averaging $100D/C$ within $0.12\ \mathrm{GeV}^2$ of the stated point. The ensembles, actions and methods still differ.
 
-3. **Lin et al. (2025) `amu_rslice.pdf` long-distance truncation audit:** Lin et al. (2025) truncate the disconnected $r$-integral at $r_{\mathrm{cut}} = 1.8\,\mathrm{fm}$ (citing large-distance noise, neglecting truncation error). Integrating the digitized discrete slices ($\Delta r = 0.208\,\mathrm{fm}$, Riemann sum; uncertainties assume uncorrelated bins and are therefore only rough lower bounds on true correlated errors):
+| $Q^2$ ($\mathrm{GeV}^2$) | BMW, finest | Lin 24D, point | Lin 24D, $U(1)$ | E250 ratio (%) |
+|---:|---:|---:|---:|---:|
+| 0.24 | $-0.453(24)$ | $+0.587(53)$ | $+0.554(45)$ | $-1.72(22)$ |
+| 0.50 | $-0.642(22)$ | $+0.715(32)$ | $+0.721(25)$ | $-1.53(19)$ |
+| 1.00 | $-0.598(13)$ | $+0.572(24)$ | $+0.598(15)$ | $-1.33(14)$ |
+| 1.50 | $-0.448(10)$ | $+0.402(16)$ | $+0.404(12)$ | $-0.90(17)$ |
+| 2.00 | $-0.299(12)$ | $+0.281(12)$ | $+0.275(8)$ | — |
+| 2.50 | $-0.167(30)$ | $+0.200(10)$ | $+0.199(6)$ | — |
 
-| Series | $I[r\le 1.8\,\mathrm{fm}]$ | $I[1.8 < r \le 3.0\,\mathrm{fm}]$ | $I[r > 1.8\,\mathrm{fm}]$ | $I[\mathrm{all}]$ |
+For Lin point-source values $y_L$ and BMW values $y_B$, minimizing $\sum (y_L-\kappa y_B)^2/(\sigma_L^2+\kappa^2\sigma_B^2)$ at 21 equally spaced virtualities from $0.15$ to $2.15\ \mathrm{GeV}^2$ gives $\kappa=-0.958$ with diagonal objective $53.35$ for 20 nominal degrees of freedom. The ratio varies from about $-1.30$ at $0.24$ to $-0.90$ at $1.50$. A constant rescaling is at best descriptive. For finite $D(0,0)$ the product $Q^2D$ vanishes at the origin for either sign.
+
+### 3.2 ETMC flavor components
+
+[ETMC Fig. 4](https://arxiv.org/html/2308.12458#S2.SS5) shows $\widetilde A(\tau)$ for spatial momentum squared $10(2\pi/L)^2\simeq0.516\ \mathrm{GeV}^2$. At $\tau=0$, dividing out the plotting factor ten and normalizing to the connected component gives the following percentages.
+
+| Ensemble | Light | Strange | Charm | Sum |
 |---|---:|---:|---:|---:|
-| `conn_64I` [$10^{-11}$] | $+50.533(0.151)$ | $+4.977(0.083)$ | $+5.038(0.093)$ | $+55.571(0.177)$ |
-| `disc_64I` [$10^{-11}$] | $+1.556(0.050)$ | **$-0.743(0.154)$** | $-0.711(0.212)$ | $+0.846(0.218)$ |
-| `disc_24D` [$10^{-11}$] | $+2.111(0.159)$ | **$-0.746(0.405)$** | $-0.403(0.467)$ | $+1.707(0.493)$ |
+| cC211 | $-1.18(11)$ | $+0.36(9)$ | $-0.05(13)$ | $-0.87(19)$ |
+| cD211 | $-1.36(13)$ | $+0.44(11)$ | $-0.19(18)$ | $-1.11(25)$ |
 
-Notice that **both** `64I` and `24D` display a negative excursion for $r \in [1.8, 3.0]\,\mathrm{fm}$. Note two minor digitization caveats: (i) both disconnected series in `lin2025_amu_rslice.csv` start at $r = 0.419\,\mathrm{fm}$ (omitting the small $r \approx 0.222\,\mathrm{fm}$ bin present in `conn_64I`), and (ii) our uniform-$\Delta r$ Riemann sum gives `conn_64I` $I[\mathrm{all}] = 55.57\times 10^{-11}$ versus `59.08(47)` in Table `tab:syst_budget` (~6% lower due to discrete-bin/missing-tail offset beyond the plotted $r$-window and finite-$r$ slicing vs the full continuum integral). Without raw jackknife covariances one cannot distinguish a physical long-distance ($Q^2\to 0$) turnover from correlated statistical noise, so the neglected $r > 1.8\,\mathrm{fm}$ truncation uncertainty in Lin et al. (2025) is potentially comparable to the entire difference between `|Lin 64I|` ($1.59$) and `BMW 0.064 fm` ($0.86$).
+Here the errors use the plotted disconnected uncertainties in quadrature with the connected central value held fixed. The light contribution dominates these particular sums. The time slice precedes the transform to the TFF, and its spatial momentum is distinct from a photon virtuality. Agreement of the sum with a plotted total would check plot reading only.
 
-### 4.4 BMW 2025 Continuum-Extrapolation Sensitivity (`amu_disc.pdf`)
+## 4. Integral conventions and numerical sensitivity
 
-Refitting the 6 digitized BMW 2025 ensembles ($a = 0.0634, 0.0770, 0.0937, 0.1103, 0.1156, 0.1314\,\mathrm{fm}$):
-- Linear in $a^2$ (all 6): **$-1.337(0.188)\times 10^{-11}$**, slope $+70.3\,\mathrm{fm}^{-2}$, $\chi^2/\mathrm{dof} = 3.36/4$ (reproduces BMW's published $-1.33(19)$).
-- Quadratic in $a^2 + a^4$ (all 6): **$-0.872(0.433)\times 10^{-11}$**, $\chi^2/\mathrm{dof} = 1.94/3$.
-- Linear in $a^2$ (drop coarsest $a=0.1314\,\mathrm{fm}$): **$-1.252(0.235)\times 10^{-11}$**, $\chi^2/\mathrm{dof} = 3.00/3$.
-- Linear in $a^2$ (finest 3): **$-0.869(0.336)\times 10^{-11}$**, $\chi^2/\mathrm{dof} = 0.18/1$.
-- Constant (finest 3): **$-0.914(0.100)\times 10^{-11}$**, $\chi^2/\mathrm{dof} = 0.20/2$.
+### 4.1 Both placements of the disconnected TFF
 
-Thus, within BMW's own dataset, the finest 3 points are consistent with a flat plateau near $-0.91(10)$, while the linear-$a^2$ fit driven by the coarser staggered ensembles (subject to taste-breaking shifts) pulls the intercept to $-1.33(19)$.
+For $Q_1,Q_2\ge0$, $\tau=\cos\theta$ and $Q_3^2=Q_1^2+Q_2^2+2Q_1Q_2\tau$, put $X_{ij}=X(-Q_i^2,-Q_j^2)$ with $Q_0=0$. Following [BMW Eq. (16)](https://arxiv.org/html/2305.04570#S2.SS2) and [Nyffeler 2016](https://arxiv.org/html/1602.03398), use
 
----
+$$
+B[X,Y]=\left(\frac{\alpha}{\pi}\right)^3
+\int_0^\infty dQ_1\int_0^\infty dQ_2\int_{-1}^{1}d\tau\,
+\left[w_1 X_{13}Y_{20}+w_2 X_{12}Y_{30}\right].
+$$
 
-## 5. Independent Phenomenological and Chiral-Limit Checks
+**Momentum labels.** [Lin et al. 2025, Eq. (1)](https://arxiv.org/pdf/2411.06349v2#page=1) writes the first product as $Y_{10}X_{23}$. This is the ordering obtained by interchanging the dummy variables $Q_1,Q_2$ in the first term above. With this ordering the corresponding weight in **our** notation is $w_1(Q_2,Q_1,\tau)$. The measure and $Q_3^2$ are unchanged. The second product already agrees. Section 4.2 tests this change of variables. It is a prescription for translating the formulas and does not establish which arguments either code actually passed to its weight function.
 
-Executed in [verify_pheno_and_systematics.py](file://code/verify_pheno_and_systematics.py) (exit code 0).
+Thus each kernel has **two** linear terms. In general $B[D,C]$ and $B[C,D]$ need not be equal. For fixed $C,D$ one has
 
-### 5.1 $\omega$–$\phi$ Mass and Current Mixing (Phenomenological Consistency Check, *Not* a Theorem)
+$$
+A[C+D]-A[C]=\delta A+A[D].
+$$
 
-In the ideal basis $(\omega_I, \phi_I) = \left(\frac{\bar u u + \bar d d}{\sqrt{2}}, \bar s s\right)$ with isoscalar EM coupling $J^{I=0} = \frac{1}{3\sqrt{2}}\omega_I - \frac{1}{3}\phi_I$ and OZI-allowed $\pi^0\rho V$ coupling $(g, 0)$:
+The extra term matters when identifying a quoted shift as a derivative. For a check on the $(64,36,50)$ grid in Section 4.2 take the BMW $z$ expansion as a test shape $C_*$ with $A[C_*]=58.282310$ in units of $10^{-11}$. With $D_*=-0.015C_*$, the code gives $\delta A_*=-1.748469$, $A[D_*]=0.013114$ and a finite difference of $-1.735356$. The derivative equals $-0.030A[C_*]$, with equal contributions from the two placements for this proportional example. This test does not estimate the actual Mainz quadratic term.
 
-- **Pure mass mixing** $M^2 = \begin{pmatrix} m_l^2 + 2\delta & \sqrt{2}\delta \\ \sqrt{2}\delta & m_s^2 + \delta\end{pmatrix}$ fixed with **zero free parameters** by $M_\omega^2 - M_\rho^2 = 2\delta = +0.01153\,\mathrm{GeV}^2$ ($\delta = +0.00576\,\mathrm{GeV}^2 > 0$, PDG $M_\rho = 0.77526$, $M_\omega = 0.78266$, $M_\phi = 1.01946\,\mathrm{GeV}$):
-  - $F_{\mathrm{disc},l}/g = -\frac{\sqrt{2}\delta}{3(Q^2+m_l^2)^2} < 0$; $F_{\mathrm{disc},s}/g = +\frac{\sqrt{2}\delta}{3(Q^2+m_l^2)(Q^2+m_s^2)} > 0$ (matches ETMC's signs!).
-  - $F_{\mathrm{disc}}/g = -\frac{\sqrt{2}\delta(m_s^2-m_l^2)}{3(Q^2+m_l^2)^2(Q^2+m_s^2)} < 0$ (vanishes identically in $SU(3)$ limit $m_s=m_l$, **nonzero** in $SU(2)$ chiral limit $m_l=0, m_s\neq 0$).
-  - Timelike residue ratio $r_\phi/r_\omega = -\frac{2\delta}{m_s^2-m_l^2} = -0.0270 < 0$ (same sign as Hoferichter et al. 2018 `arXiv:1808.04823` Table 1: $c_\phi/c_\omega = -0.407/2.86 = -0.1423$; PDG decay-width magnitude $|r_\phi/r_\omega| = 0.0963$).
-  - $a_\mu^{\mathrm{HVP,disc}} \propto -\delta(m_s^2-m_l^2)^2 < 0$ (matches the established negative lattice HVP disconnected sign).
-  - Numerical predictions: $F_{\mathrm{disc}}(0,0)/F_{\mathrm{conn}}(0,0) = -0.773\%$, $F_{\mathrm{disc},s}/F_{\mathrm{conn}}|_{0.516\,\mathrm{GeV}^2} = +0.28\%$ (ETMC: $+0.36\%$ `cC211`, $+0.44\%$ `cD211`), and **$\delta A_{\mathrm{disc}} = -0.689\times 10^{-11}$**.
-- **Pure current mixing** $K = \begin{pmatrix} 1 & \chi \\ \chi & 1\end{pmatrix}$: yields $r_\phi/r_\omega < 0$ for $\chi > 0$, $F_{\mathrm{disc},s} = +\frac{\chi Q^2}{3(Q^2+m_l^2)(Q^2+m_s^2)} > 0$ vanishing at $Q^2=0$, and $F_{\mathrm{disc},l} = \mathcal{O}(\chi^2) > 0$, while shifting $M_\omega^2 - M_\rho^2 < 0$.
-- **Caveat:** Pure mass mixing underpredicts $|r_\phi/r_\omega|$ by $3.5$–$5\times$ and falls off too slowly at large $Q^2$ (giving a poor fit to BMW25 $\chi^2/\mathrm{dof} = 1672/44$ when scaled up), while pure current mixing has the wrong sign for $M_\omega^2 - M_\rho^2$. Momentum-dependent $K\bar K$ loops and higher vector resonances ($\omega', \omega'', \phi'$) are clearly required; therefore this serves only as an independent **sign consistency check**, not a proof.
+### 4.2 Integration checks
 
-### 5.2 Chiral-Limit Audit of Lin et al. (2025)'s $C_7^{Wr}$ vs Lin et al. (2026)
+[hlbl_pi0_kernel.py](code/hlbl_pi0_kernel.py) implements the weight functions and mapped Gauss–Legendre quadrature. The integration variables for momenta are $Q=0.35(1+u)/(1-u+0.70/Q_{\max})$ in GeV. At the tabulated extrema in [Nyffeler's Table 3](https://arxiv.org/pdf/1602.03398#page=11), the code gives $w_1=4.563,-0.0044$ and $w_2=0.495$. The script also checks angular endpoint expansions. The pion mass in the pole kernel is $0.1349768$ GeV. The rescaling in Section 5.2 applies to a separate calculation.
 
-Lin et al. (2025, `pi-pole.tex` line 1041) wrote: *"Noting that the disconnected contribution to $F_\pi \mathcal{F}_{\pi^0\gamma\gamma}(0,0)$ vanishes in the chiral limit, we therefore can calculate the slope using the data from the 64I ensemble alone, obtaining $C_7^{Wr,\mathrm{disc}} = -0.77(7)\times 10^{-3}\,\mathrm{GeV}^{-2}$."* Crucially, $F_{\mathrm{disc}}(0,0)$ vanishes identically in the **$SU(3)$** flavor limit ($m_l = m_s$), including the $SU(3)$ chiral limit ($m_l = m_s = 0$), **not** generally in the **$SU(2)$** chiral limit ($m_l = 0, m_s \neq 0$) where $K_0^{\mathrm{disc}} = [F_\pi F_{\mathrm{disc}}(0,0)]_{m_l=0,m_s\neq 0}$ can remain nonzero (cf. Sec. 5.1).
-
-In the anomalous PCAC decomposition of Lin et al. (2026, `arXiv:2608.31024`, Eq. (12); Eq. (11) defines $\Delta K = \Delta K^{\mathrm{IS}} + \Delta K^{\mathrm{IB}}$),
-$$\Delta K^{\mathrm{IS}} = \left(\hat{\mathcal{K}}^{(3)}(m_\pi^2) - \hat{\mathcal{K}}^{(3)}(0)\right)\Big|_{\delta m = 0}.$$
-For the **total** (`conn + disc`) amplitude, anomaly non-renormalization fixes $\hat{\mathcal{K}}^{(3)}(0) = K_0$ identically, so $\Delta K^{\mathrm{IS,tot}} = -\frac{64}{3} C_7^{Wr} m_\pi^2 + \mathcal{O}(m_\pi^4)$ exactly. For `disc` **alone**, $\hat{\mathcal{K}}^{(3),\mathrm{disc}}(0)$ evaluated at $m_\pi = 143.1\,\mathrm{MeV}$ can differ from $K_0^{\mathrm{disc}}$ by an $\mathcal{O}(m_\pi^2)$ splitting $+c_0' m_\pi^2$ (canceled by $-c_0' m_\pi^2$ in `conn`). Evaluating every piece at `24D` ($m_\pi = 143.1\,\mathrm{MeV}$) removes this loophole completely:
-
-| Piece (`24D`, $m_\pi = 143.1\,\mathrm{MeV}$) | Predicted $\Delta K^{\mathrm{IS}}/K_0$ | Measured (`2608.31024` Tab. I) | Tension |
+| $(n_Q,n_\tau,Q_{\max}/\mathrm{GeV})$ | VMD | LMD+V | BMW $z$ expansion |
 |---|---:|---:|---:|
-| `disc` (`24D` $F_d/F_c$, assuming $K_0^{\mathrm{disc}}=0$, $c_0'=0$) | $+1.45(0.25)\%$ | $-0.14(0.20)\%$ | **$+4.99\sigma$** |
-| `disc` (`64I` $C_7^{Wr,\mathrm{disc}}=-0.77(7)\times 10^{-3}\,\mathrm{GeV}^{-2}$) | $+1.33(0.12)\%$ | $-0.14(0.20)\%$ | **$+6.28\sigma$** |
-| `conn` (`Lin 2025` $C_7^{Wr,\mathrm{conn}}=-0.61(11)\times 10^{-3}\,\mathrm{GeV}^{-2}$) | $+1.05(0.19)\%$ | $+0.36(0.16)\%$ | **$+2.79\sigma$** |
-| **`tot = conn + disc` (`Lin 2025` $C_7^{Wr}=-1.38(13)\times 10^{-3}\,\mathrm{GeV}^{-2}$, free of $c_0' m_\pi^2$)** | **$+2.38(0.22)\%$** | **$+0.22(0.26)\%$** | **$+6.29\sigma$** |
-| `tot` (`Mainz 2019` $C_7^{Wr}=+0.16(18)\times 10^{-3}\,\mathrm{GeV}^{-2}$, free of $c_0' m_\pi^2$) | $-0.28(0.31)\%$ | $+0.22(0.26)\%$ | $-1.22\sigma$ |
+| (24,16,10) | 56.64929 | 62.85021 | 58.18459 |
+| (32,20,20) | 56.64481 | 62.92102 | 58.26133 |
+| (48,28,30) | 56.64260 | 62.93281 | 58.27466 |
+| (64,36,50) | 56.64221 | 62.93962 | 58.28231 |
+| (96,48,80) | 56.64206 | 62.94193 | 58.28493 |
+| (128,64,120) | 56.64203 | 62.94279 | 58.28589 |
 
-(`2608.31024` also measures $\Delta K^{\mathrm{IS,disc}}/K_0 = +0.04(31)\%$ on `32Dfine`.) Thus the total-amplitude test — completely immune to any $c_0' m_\pi^2$ splitting between `conn` and `disc` — strongly disfavors Lin et al. (2025)'s $C_7^{Wr} = -1.38(13)\times 10^{-3}\,\mathrm{GeV}^{-2}$ (**$6.29\sigma$**), while Mainz 2019's $+0.16(18)\times 10^{-3}\,\mathrm{GeV}^{-2}$ agrees at $-1.22\sigma$. For the disconnected piece specifically, an $SU(3)$-breaking term proportional to $m_s - m_l$ yields an expected $m_l$-derivative shift of $\sim 1.4\% \times m_\pi^2/(m_K^2 - m_\pi^2) \approx 0.13\%$, compatible with $-0.14(20)\%$.
+These are full test integrals in units of $10^{-11}$. The VMD inputs are $M_V=0.77$ and $F_\pi=0.092277$ GeV. The last column uses the rounded coefficients in [BMW Appendix A](https://arxiv.org/html/2305.04570#A1). It gives a reference shape for the following exercises. The difference between the last row and the $(64,36,50)$ row is below $0.004$ for these three tests. This compares grids only. Model and lattice uncertainties are separate.
 
----
+**Check with distinct shapes.** For the $p=2$ free-intercept fit to BMW data in Section 4.3, the two placements are unequal. The grid and cutoff variation in [the numerical record](data/pheno_and_systematics.json) keeps each input function fixed.
 
-## 6. Continuum Estimate, Impact on $a_\mu^{\pi^0\text{-pole}}$, and Open Issues
-
-### 6.1 Continuum Pool & Impact on WP25 / Dispersive $a_\mu^{\pi^0\text{-pole}}$
-
-Combining the two continuum-extrapolated negative-sign determinations (Mainz 2019 $-1.00(50)$ and BMW 2025 $-1.33(19)$):
-$$\left.\frac{d}{d\varepsilon} A[F_{\mathrm{conn}} + \varepsilon F_{\mathrm{disc}}]\right|_{\varepsilon=0}^{\text{neg. pool}} = -1.29(18)\times 10^{-11} \qquad (\chi^2/\mathrm{dof} = 0.38/1).$$
-As a sign-agnostic *magnitude* sensitivity check, pooling `|Mainz 2019|`, `|BMW 2025|`, and `|Lin 2025 64I|` ($1.59(10)$) gives $1.517(0.087)$ [Birge-scaled $0.099$] $\times 10^{-11}$ ($\chi^2/\mathrm{dof} = 2.57/2$; `BMW25` vs `|Lin25 64I|` magnitude tension $1.21\sigma$, vs `|Lin25 24D U1|` $1.24\sigma$, vs `|Lin25 24D pt|` $1.79\sigma$).
-
-Impact relative to the WP25 footnote-45 baseline $a_\mu^{\pi^0\text{-pole,conn}} = 59.4(1.42)\times 10^{-11}$ (combining `0.9_stat` and `1.1_syst`) and Hoferichter et al. (2018, `arXiv:1808.04823`) dispersive $62.6^{+3.0}_{-2.5}\times 10^{-11}$:
-
-| Scenario | $\delta A_{\mathrm{disc}}$ [$10^{-11}$] | $a_\mu^{\pi^0\text{-pole}}$ [$10^{-11}$] | Tension vs Disp18 |
+| $(n_Q,n_\tau,Q_{\max}/\mathrm{GeV})$ | $B[D,C_*]$ | $B[C_*,D]$ | Sum ($10^{-11}$) |
 |---|---:|---:|---:|
-| Negative: Mainz19 + BMW25 pool | $-1.29(0.18)$ | $58.11(1.43)$ | $1.56\sigma$ |
-| Negative: BMW25 cont. linear-$a^2$ | $-1.33(0.19)$ | $58.07(1.43)$ | $1.57\sigma$ |
-| Negative: BMW25 $p=2.0$ ($a=0.064$) | $-0.95(0.18)$ | $58.45(1.43)$ | $1.44\sigma$ |
-| Negative: `|Lin25 64I|` ($r\le 1.8\,\mathrm{fm}$) | $-1.59(0.10)$ | $57.81(1.42)$ | $1.66\sigma$ |
-| Negative: Mainz23 E250 $p=2.0$ | $-1.84(0.25)$ | $57.56(1.44)$ | $1.75\sigma$ |
-| Positive: Lin25 `64I` (published) | $+1.59(0.10)$ | $60.99(1.42)$ | $0.56\sigma$ |
+| (32,20,50) | $-0.572053$ | $-0.376141$ | $-0.948194$ |
+| (64,36,50) | $-0.572026$ | $-0.376116$ | $-0.948142$ |
+| (96,48,50) | $-0.572024$ | $-0.376115$ | $-0.948139$ |
+| (96,48,80) | $-0.572024$ | $-0.376144$ | $-0.948169$ |
 
-### 6.2 What Remains Open (Why Verdict is `partial`)
+On the $(64,36,50)$ grid, $[A[C_*+D]-A[C_*-D]]/2$ also gives $-0.948142$, whereas $A[C_*+D]-A[C_*]=-0.944138$ includes $A[D]=+0.004004$. All entries are in units of $10^{-11}$. The extra digits allow the numerical checks to be reproduced. They carry no implication about physical accuracy.
 
-1. **Exact root cause in unreleased code:** Neither `arXiv:2411.06349` nor `arXiv:2607.27868` releases its lattice contraction code or raw correlators. We prove no convention/Wick/resolvent/momentum-frame difference can flip the sign, and pinpoint a $2.99\sigma$ contradiction on the same `24ID`=`24D` ensemble, but confirming the exact sign bug requires an independent author check of the raw contraction signs (especially `Christ 2023` vs `Lin 2025` on the exact same `24ID`/`24D` configurations, and `Cpt/calculation.tex` Eqs. (43) & (145) in `2607.27868`).
-2. **Low-$Q^2$ ($F_{\mathrm{disc}}(0,0)$), single-virtual $F_{\mathrm{disc}}(-Q^2,0)$, and continuum/IV limits:** No continuum- and infinite-volume-extrapolated lattice table of $F_{\mathrm{disc}}(-Q_1^2, -Q_2^2)$ (especially in the kernel peak $Q_{1,2} \le 0.5\,\mathrm{GeV}$ and single-virtual slice) is publicly released. Generating new physical-mass ensembles is outside a 16-CPU-core budget.
-3. **Correlated long-distance errors beyond $r_{\mathrm{cut}}=1.8\,\mathrm{fm}$** in `2411.06349` and **continuum/taste-breaking curvature** in BMW's staggered `amu_disc` extrapolation (`-0.87(43)` quadratic vs `-1.34(19)` linear $a^2$) leave a systematic magnitude envelope of roughly $-0.9$ to $-1.8 \times 10^{-11}$.
-4. **Full covariance matrices of digitized plots:** Fits to `BMW25`, `Lin25`, and `Mainz23 E250` PDF curves omit bin-to-bin correlations. (Zenodo API returned HTTP 403 and was not bypassed.)
+On this grid, relabeling both the first product and its weight as in Section 4.1 gives $-0.931060$ from $w_1$ and $-0.017082$ from $w_2$, again $-0.948142$. As a control, changing the first product alone gives $-1.106308$. This deliberately mismatched example shows why the kernel arguments matter. We do not attribute this mismatch to either collaboration.
 
----
+### 4.3 Low virtuality and the radial cutoff
 
-## 7. Files and Exact Reproduction Commands
+The finest point in [BMW's shift plot](data/bmw2025_amu_disc.csv) is $-0.860(181)$ compared with $+1.92(27)$ for Lin's 24D point sources. The magnitudes differ by a factor of about 2.2 even though some equal-virtuality magnitudes in Section 3 are close. Two sensitivity checks illustrate why extracting the shift from those curves alone is hazardous.
 
-**Code:**
-- [extract_pdf_data.py](file://code/extract_pdf_data.py) — vector-PDF primitive extraction to `submission/PC-005757/data/`.
-- [verify_wick_signs.py](file://code/verify_wick_signs.py) — exact Grassmann, $SU(3)$ Wilson-Dirac, ETMC rotation, resolvent, and $\gamma_5$-placement checks.
-- [hlbl_pi0_kernel.py](file://code/hlbl_pi0_kernel.py) — exact 3D HLbL kernel, Nyffeler (2016) checks, convergence table, matched kinematics, 2D fits, continuum pools.
-- [verify_pheno_and_systematics.py](file://code/verify_pheno_and_systematics.py) — SymPy $\omega$–$\phi$ mass/current mixing, low-$Q^2$ $c_0$ fits, `amu_rslice.pdf` audit, `2608.31024` $C_7^{Wr,\mathrm{disc}}$ check, WP25/Disp18 impact.
+**Continuation of diagonal data.** The [fit script](code/verify_pheno_and_systematics.py) uses, for $s=Q_1^2,t=Q_2^2$,
 
-**Data (`submission/PC-005757/data/`):** `bmw2025_tff_disc.csv`, `bmw2025_tff_disc_band.csv`, `bmw2025_amu_disc.csv`, `bmw2025_amu_disc_band.csv`, `lin2025_fqq_disc_24D.csv`, `lin2025_amu_rslice.csv`, `mainz2019_damu_disc.csv`, `mainz2019_TFF.dat` (copied from `arXiv:1903.09471/anc/TFF.dat`), `mainz2023_e250_ratio_dv.csv`, `mainz2023_e250_A1.csv`, `etmc2023_cC211_Atilde.csv`, `etmc2023_cD211_Atilde.csv`, `su2026_c24p29_Atau.csv`, `hlbl_analysis_summary.json`, `pheno_and_systematics.json`.
+$$
+D(-s,-t)=\frac{c_0+c_1(s+t)}{[(1+s/M^2)(1+t/M^2)]^p}.
+$$
 
-**Run commands (1 CPU core; ~25 s total for the three analysis scripts using pre-extracted `data/`):**
-```bash
-OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 NUMEXPR_NUM_THREADS=1 \
-  bash -c '
-  PY=<path>
-  $PY submission/PC-005757/code/verify_wick_signs.py
-  $PY submission/PC-005757/code/hlbl_pi0_kernel.py
-  $PY submission/PC-005757/code/verify_pheno_and_systematics.py
-'
-```
-(Re-running `extract_pdf_data.py` additionally requires the arXiv e-print source trees under `./.tmp/pc005757/src_<id>/`.)
+The fits use 46 digitized BMW rest-frame points for $Q^2D$ and 31 E250 ratios. For E250 we multiply the ratios by the BMW $z$ expansion evaluated on the diagonal. In both calculations this **total** TFF substitutes for the connected shape in the integral. This is an approximation even at matched masses and spacing. The assumed form supplies the unequal-virtuality and single-virtual values.
+
+| Data | $p$ | $10^3 c_0$ ($\mathrm{GeV}^{-1}$) | $M$ (GeV) | Diagonal $\chi^2$/dof | $\delta A$ ($10^{-11}$) |
+|---|---:|---:|---:|---:|---:|
+| BMW | 2 | $-0.573\pm0.815$ | 0.775 | 42.3/43 | $-0.948$ |
+| BMW | 2 | 0 fixed | 0.762 | 42.8/44 | $-0.829$ |
+| BMW | 2 | $-3.4$ fixed | 0.880 | 58.6/44 | $-1.584$ |
+| BMW | 2.5 | $-1.758\pm0.543$ | 1.052 | 38.6/43 | $-1.113$ |
+| E250 | 2 | $-4.186\pm1.578$ | 0.980 | 33.9/28 | $-1.843$ |
+| E250 | 2 | 0 fixed | 0.744 | 38.6/29 | $-0.978$ |
+| E250 | 2.5 | $-3.914\pm1.202$ | 1.262 | 33.6/28 | $-1.753$ |
+
+At $p=2$, forcing the BMW intercept to have the magnitude of Lin's 64I $D(0,0)$ and a negative sign increases the diagonal objective by $16.33$. The quoted $c_0$ errors are local fit errors in the chosen model. Changing $p$ changes the inferred intercept. Further, a symmetric term proportional to $(s-t)^2$ times a decaying function is invisible at $s=t$ but can change the single-virtual slice. There is no significance or systematic interval assigned here from these fits.
+
+**Radial slices.** [Lin et al. 2025, Fig. S7](https://arxiv.org/html/2411.06349v2#A1.SS6) describe a cut at $1.8$ fm on the disconnected side, with the connected side fully integrated. From the [plotted samples](data/lin2025_amu_rslice.csv), undo the factor ten for disconnected curves and use a uniform Riemann sum with the median sample spacing $\Delta r\simeq0.208$ fm. Errors below are $\Delta r\sqrt{\sum_i \sigma_i^2}$. With unknown bin correlations these are neither bounds nor estimates of a truncation error.
+
+| Series ($10^{-11}$) | $r\le1.8$ fm | $1.8<r\le3.0$ fm | All plotted $r>1.8$ fm | All sampled bins |
+|---|---:|---:|---:|---:|
+| 64I connected | $50.533(151)$ | $4.977(83)$ | $5.038(93)$ | $55.571(177)$ |
+| 64I disconnected | $1.565(50)$ | $-0.743(154)$ | $-0.711(212)$ | $0.854(218)$ |
+| 24D disconnected | $2.117(159)$ | $-0.746(405)$ | $-0.403(467)$ | $1.714(493)$ |
+
+Both intermediate windows have negative central sums. All three series now include the first positive-radius point at $0.222$ fm. The two short disconnected error bars there were missed by the previous extraction. The connected sum differs from the authors' $59.08(47)$ in Table S V. These approximate sums cannot distinguish a physical tail from correlated noise. We make no correction to the published numbers on this basis.
+
+### 4.4 Checking the extrapolations
+
+Using the six points digitized from BMW Fig. 16 with weights $1/\sigma_i^2$ gives the following checks. The variable of the linear and quadratic fits is $a^2$. Errors are from the diagonal weighted least-squares normal matrix, without an extra scale factor.
+
+| Fit to BMW data | Intercept or constant ($10^{-11}$) | $\chi^2$/dof |
+|---|---:|---:|
+| Linear, all six | $-1.337\pm0.188$ | 3.36/4 |
+| Quadratic, all six | $-0.872\pm0.433$ | 1.94/3 |
+| Linear, omit coarsest | $-1.252\pm0.235$ | 3.00/3 |
+| Linear, finest three | $-0.869\pm0.336$ | 0.18/1 |
+| Constant, finest three | $-0.914\pm0.100$ | 0.20/2 |
+
+The first fit reproduces BMW's published $-1.33(19)$ to digitization accuracy. The remaining fits use subsets or alternative forms on the same data. They illustrate sensitivity to the continuum fit.
+
+For [Mainz Fig. 13](data/mainz2019_damu_disc.csv) we instead fit $b(m_K^2-m_\pi^2)$ through the origin. At $(0.4956^2-0.1350^2)\ \mathrm{GeV}^2$ the result is $-1.010\pm0.314$ in the same units. This is a **mass extrapolation only**. The fit has no $a$ term and its error does not replace the 50% assigned by Mainz.
+
+## 5. Two indirect checks
+
+### 5.1 A vector-mixing model
+
+A simple mass-mixing model illustrates how a negative sign can arise. In the ideal nonstrange and strange vector basis, use electromagnetic couplings $(1/(3\sqrt2),-1/3)$, a $\pi^0\rho V$ vertex $(g,0)$ and the squared-mass matrix
+
+$$
+\begin{pmatrix}M_n^2+2\delta & \sqrt2\delta\\ \sqrt2\delta & M_s^2+\delta\end{pmatrix}.
+$$
+
+Here $M_n,M_s$ are **vector masses**, distinct from the quark masses. Expanding the matrix propagator to first order in $\delta$ and subtracting its diagonal unmixed value gives for the isoscalar leg
+
+$$
+\frac{D}{C}\bigg|_{\rm model}
+=-2\delta\left(\frac{1}{Q^2+M_n^2}-\frac{1}{Q^2+M_s^2}\right).
+$$
+
+The sign is negative for $M_s>M_n$ and $\delta>0$. For illustration set $2\delta=M_\omega^2-M_\rho^2$, $M_n=M_\omega$, $M_s=M_\phi$ and $(M_\rho,M_\omega,M_\phi)=(0.77526,0.78266,1.01946)$ GeV. The on-shell model ratio is $-0.773\%$. The script averages the two assignments of $\rho$ and $\omega$ propagators times this factor on the isoscalar leg and uses a VMD reference for $C$. It gives $\delta A=-0.689\times10^{-11}$. Even a free normalization for this shape gives a poor description of the BMW diagonal sample ($\chi^2_{\rm diag}/\mathrm{dof}\simeq1672/44$). This is an illustration of model dependence. It carries no weight in Section 6.1.
+
+### 5.2 The $C_7^{Wr}$ comparison at 135 MeV
+
+Define $K=F_\pi F(0,0)$ and $K_0=1/(4\pi^2)$. In isospin symmetry, the anomaly condition and [Lin et al. 2026, Eqs. (8)–(12)](https://arxiv.org/html/2608.31024v1#S0.SS0.SSS0.Px2) give for the **sum of contractions**
+
+$$
+\Delta K^{\rm IS}=K-K_0=
+\left[\widehat{\mathcal K}^{(3)}(m_\pi^2)-\widehat{\mathcal K}^{(3)}(0)\right]_{\delta m=0}.
+$$
+
+IS denotes the isospin-symmetric correction. The isospin-breaking entries of Table I are excluded. Use the linear chiral term from [Lin et al. 2025, Eq. (S45)](https://arxiv.org/html/2411.06349v2#A1.SS7) with the chiral intercept identified with $K_0$ for the total. Higher-order mass terms are neglected. This matching of a fitted slope to the finite-mass correction is an approximation.
+
+**Mass and normalization.** The 2026 paper quotes a simulated 24D pion mass of $143.1(3)$ MeV. [The text preceding Eq. (17) and the caption of Table I](https://arxiv.org/html/2608.31024v1#S0.SS0.SSS0.Px3) specify a quark-mass insertion rescaled by $(m_\pi^{\rm iso}/m_\pi^{\rm lat})^2$ with $m_\pi^{\rm iso}=0.135$ GeV. Relative to the simulated central mass this multiplies every slope prediction and its error by $(135/143.1)^2\simeq0.8900$. We evaluate the formula directly at $0.135$ GeV. The reference entries are already rescaled. For $c=C_7^{Wr}/(10^{-3}\ \mathrm{GeV}^{-2})$ the predicted percentage and its propagated error are
+
+$$
+P=-\frac{100}{K_0}\frac{64}{3}(0.135)^2\,10^{-3}\,c
+  =-1.534920876\,c,\qquad \sigma_P=1.534920876\,\sigma_c.
+$$
+
+**Reference and errors.** Table I reports $+0.36(16)\%$ connected and $-0.14(20)\%$ disconnected on 24D. We construct the IS sum $+0.22\%$ with error $\sqrt{0.16^2+0.20^2}=0.2561$ percentage points at zero covariance. To retain the original comparison convention we use the rounded $0.26$ for this reference error. The table uses unrounded predictions and $z=(P-R)/\sqrt{\sigma_P^2+\sigma_R^2}$, assuming uncorrelated errors between prediction and reference $R$. We use each published coefficient error, including that on the Lin total, directly.
+
+| Input | $c$ | $P$ (%) | 24D IS reference $R$ (%) | Signed $z$ |
+|---|---:|---:|---:|---:|
+| Lin 2025 connected | $-0.61(11)$ | $+0.94(17)$ | $+0.36(16)$ | $+2.48$ |
+| Lin 2025 disconnected from 64I | $-0.77(7)$ | $+1.18(11)$ | $-0.14(20)$ | $+5.82$ |
+| **Lin 2025 total** | $-1.38(13)$ | **$+2.12(20)$** | **$+0.22(26)$** | **$+5.79$** |
+| [Mainz 2019 total, Eq. (57)](https://arxiv.org/html/1903.09471#S4.SS2) | $+0.16(18)$ | $-0.25(28)$ | $+0.22(26)$ | $-1.23$ |
+
+Using the unrounded error on the sum gives $z=5.846$ for the Lin total. Both prescriptions indicate a nominal tension of about **$5.8\sigma$**. The calculation compares a linear mass term with a finite-spacing determination. Correlations, chiral truncation and additional lattice systematics are outside this error model. Lin et al. state after Eq. (S45) that the connected slope error is statistical and discuss the mass range, volume corrections and excited states. The Mainz slope comes from a separate fit to the normalization of the full form factor, Eqs. (55)–(57). Its $a^2$ term does not enter the disconnected shift fit of Section IV.4.3.
+
+**Interpretation of the separate rows.** The anomaly fixes the sum. Assigning separate chiral intercepts and identifying their subtractions with the corresponding $\widehat{\mathcal K}^{(3)}(0)$ terms requires further input. For example, equal and opposite $O(m_\pi^2)$ shifts in those subtractions would affect the two rows while leaving the total unchanged. Lin's disconnected coefficient also uses a vanishing disconnected chiral intercept to extract a slope from 64I alone. The exact light-minus-strange cancellation at $m_l=m_s$ does not by itself imply that assumption at $m_l\to0$ with $m_s$ fixed. Hence the separate rows are conditional diagnostics. The raw 24D ratio $D(0,0)/C(0,0)$ in Section 2.1 is neither a $C_7$ coefficient nor the subtracted $\Delta K^{\rm IS,disc}/K_0$. We keep it out of the mass-rescaled table.
+
+## 6. Interpretation and open questions
+
+### 6.1 Which number is continuum-extrapolated?
+
+For the requested derivative the closest input here is **BMW 2025, $-1.33(19)\times10^{-11}$**. BMW explicitly linearizes its pole formula and extrapolates the disconnected shift in $a^2$. This is a published result. We have not added any allowance for the sign discrepancy to BMW’s quoted uncertainty.
+
+Mainz 2019's $-1.0(5)\times10^{-11}$ is **non-extrapolated in lattice spacing for this term**. Mainz finds $-1.0(3)$ from the mass fit and assigns 50% uncertainty in view of the limited continuum information. Use $0.5$ as the assigned uncertainty, without adding another $0.3$ in quadrature. A continuum treatment elsewhere in the paper for the TFF or the full pole contribution does not change the status of this particular estimate. Moreover, Section IV.4.3 describes a difference between calculations with and without the disconnected contribution. At fixed shapes such a difference includes $A[D]$ as well as the interference (Section 4.1). We have not extracted a separate Mainz derivative.
+
+For transparency the original arithmetic, taking the two negative shifts as comparable and using independent weights $w_i=\sigma_i^{-2}$, gives
+
+$$
+\bar x=\frac{\sum w_ix_i}{\sum w_i}=-1.2884,\qquad
+(\sum w_i)^{-1/2}=0.1776,\qquad
+\sum w_i(x_i-\bar x)^2=0.381 .
+$$
+
+Thus $-1.29(18)\times10^{-11}$ ($\chi^2/\mathrm{dof}=0.38/1$) is only a **mixed average of one continuum-extrapolated and one non-extrapolated input**. The arithmetic assumes away the differences in treatment. It has no status as an improved continuum estimate.
+
+[WP25, Sec. 6.3](https://arxiv.org/html/2505.21476v3) carries the disconnected term as an uncertainty. For scale, adding BMW's shift or Lin's positive 64I shift to the updated connected central value $59.4$ in the WP25 footnote gives $58.07$ or $60.99$, respectively, in units of $10^{-11}$. These are conditional central values. The underlying calculations can share inputs.
+
+### 6.2 What remains open
+
+The tested common phases and resolvent identities did not explain the opposite signs. They do not cover every projection, frame, estimator, current normalization or implementation. Neither an implementation error nor its location can be inferred from these tests. The 24ID/24D comparison does not exclude the effects of virtuality, pion mass, lattice spacing, volume or statistical fluctuations.
+
+A discriminating test would use the same configurations, current definitions and source positions. First compare the light-minus-strange loop and pion–vector trace before projection, including the factors of $i$ and the Wick sign. Next compare both current orderings and the resulting $D/C$ at the same photon momenta. Finally integrate the same $C,D$ with both linear placements and compare the cutoff dependence with correlated uncertainties. A physical determination would also need the single-virtual and unequal-virtuality information and controlled continuum and volume limits. This reanalysis supplies neither a new lattice determination in those limits nor an explanation of the discrepancy.
+
+## 7. Reproduction and sources
+
+Run `sh run.sh` with the supplied [data](data/). [README.md](README.md) describes the dependencies and the optional digitization. [published_inputs.json](data/published_inputs.json) lists the main table entries, their units and sources. The papers are also linked at the quantities they support.
+
+* [verify_wick_signs.py](code/verify_wick_signs.py) generates [wick_checks.json](data/wick_checks.json) for Section 1.
+* [hlbl_pi0_kernel.py](code/hlbl_pi0_kernel.py) generates [hlbl_analysis_summary.json](data/hlbl_analysis_summary.json) for Sections 2–4 and the arithmetic in Section 6.1. It also reads the Mainz ancillary [TFF table](data/mainz2019_TFF.dat) as a separate integral check.
+* [verify_pheno_and_systematics.py](code/verify_pheno_and_systematics.py) generates [pheno_and_systematics.json](data/pheno_and_systematics.json) for the low-virtuality fits, slice sums, Section 5 and the WP25 illustration.
+* [validate_revision.py](code/validate_revision.py) checks the three records. It independently recomputes the mixed average, the two linear fits, the ratios and the 135 MeV predictions with their errors. It also compares the stored charged and neutral components, checks the integral expansions and resums the radial samples.
+* [extract_pdf_data.py](code/extract_pdf_data.py) documents the optional extraction of vector graphics from the arXiv sources. The supplied CSV files suffice to reproduce the analyses without network access.

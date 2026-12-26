@@ -1,10 +1,14 @@
 {
   "omega_phi": {
+    "rho_omega_phi_GeV": [
+      0.77526,
+      0.78266,
+      1.01946
+    ],
     "delta_GeV2": 0.005764304000000053,
+    "ratio_zero_pct": -0.7727795471794939,
     "dA_massmix_1e11": -0.6889086375572568,
-    "r_phi_over_omega_massmix": -0.027015404079639788,
-    "r_phi_over_omega_pdg_mag": 0.09627587482064273,
-    "r_phi_over_omega_hoferichter18": -0.1423076923076923
+    "interpretation": "Model illustration only. VMD reference for the connected TFF."
   },
   "lowQ2_fits": {
     "bmw": {
@@ -93,8 +97,67 @@
       }
     }
   },
+  "nonproportional_derivative": {
+    "reference": "BMW z shape as C, BMW p=2 free-intercept model as D. Grid test only.",
+    "units": "1e-11",
+    "grids": [
+      {
+        "nQ": 32,
+        "ntau": 20,
+        "Qmax_GeV": 50.0,
+        "B_DC": -0.5720528680098066,
+        "B_CD": -0.37614079279965223,
+        "sum": -0.9481936608094588
+      },
+      {
+        "nQ": 64,
+        "ntau": 36,
+        "Qmax_GeV": 50.0,
+        "B_DC": -0.5720259759286185,
+        "B_CD": -0.3761158934845268,
+        "sum": -0.9481418694131453
+      },
+      {
+        "nQ": 96,
+        "ntau": 48,
+        "Qmax_GeV": 50.0,
+        "B_DC": -0.5720244739419057,
+        "B_CD": -0.3761145212176346,
+        "sum": -0.9481389951595403
+      },
+      {
+        "nQ": 96,
+        "ntau": 48,
+        "Qmax_GeV": 80.0,
+        "B_DC": -0.5720244816607918,
+        "B_CD": -0.37614449399944705,
+        "sum": -0.9481689756602388
+      }
+    ],
+    "expansion_64_36_50": {
+      "A_C": 58.28231008456232,
+      "A_D": 0.0040043432261911895,
+      "A_C_plus_D": 57.33817255837536,
+      "A_C_minus_D": 59.23445629720165,
+      "symmetric_difference": -0.9481418694131456,
+      "finite_difference": -0.9441375261869567
+    },
+    "momentum_labels_64_36_50": {
+      "nQ": 64,
+      "ntau": 36,
+      "Qmax_GeV": 50.0,
+      "w1_term_relabeled": -0.9310603672465435,
+      "w2_term": -0.0170815021666022,
+      "sum_relabeled": -0.9481418694131457,
+      "sum_mismatched_control": -1.1063078121082384,
+      "scope": "Artificial control swaps the first TFF product alone. No attribution to either group."
+    }
+  },
   "lin_rslice_and_2608": {
     "conn_64I": {
+      "n": 19,
+      "min_r_fm": 0.22166092,
+      "max_r_fm": 3.958993,
       "dr_fm": 0.20805090500000006,
       "I_le_1p8": [
         50.532814599586814,
@@ -114,94 +177,128 @@
       ]
     },
     "10xdisc_64I": {
-      "dr_fm": 0.20805211,
+      "n": 19,
+      "min_r_fm": 0.22166092,
+      "max_r_fm": 3.958993,
+      "dr_fm": 0.20805090500000006,
       "I_le_1p8": [
-        1.5563901027627154,
-        0.05025247483674397
+        1.564798378452466,
+        0.05025223290111775
       ],
       "I_1p8_3p0": [
-        -0.7433171190977814,
-        0.15391369487766987
+        -0.743312813940153,
+        0.15391280343752864
       ],
       "I_gt_1p8": [
-        -0.7105991696726814,
-        0.21198178580912672
+        -0.7105950540114684,
+        0.21198055804915883
       ],
       "I_all": [
-        0.8457909330900342,
-        0.2178568078854642
+        0.854203324440998,
+        0.2178555574282671
       ]
     },
     "10xdisc_24D": {
-      "dr_fm": 0.20805211,
+      "n": 19,
+      "min_r_fm": 0.22166092,
+      "max_r_fm": 3.958993,
+      "dr_fm": 0.20805090500000006,
       "I_le_1p8": [
-        2.1108586345238702,
-        0.15912490681994676
+        2.116915384577255,
+        0.15912437755116174
       ],
       "I_1p8_3p0": [
-        -0.7456263789290786,
-        0.404569394541324
+        -0.745622060396637,
+        0.4045670513489363
       ],
       "I_gt_1p8": [
-        -0.4034086056190149,
-        0.4668318940554056
+        -0.4034062691497057,
+        0.46682919024993924
       ],
       "I_all": [
-        1.7074500289048555,
-        0.49320660303549696
+        1.7135091154275495,
+        0.4932038730590613
       ]
     },
-    "lin2025_c7w_audit_sigma": 4.993025215252472,
-    "lin2025_c7w_64i_audit_sigma": 6.283805730245271,
-    "lin2025_c7w_pred_24D_pct": [
-      1.3279705645264162,
-      0.12072459677512873
-    ],
+    "c7w_mass_GeV": 0.135,
+    "K0": 0.025330295910584444,
+    "relative_mass_squared_factor_24D": 0.8899964400142399,
+    "c7w_factor_pct_per_1e-3_GeV^-2": 1.534920876457417,
+    "reference": "arXiv:2608.31024 Table I, 24D IS terms already rescaled to 135 MeV. Total reconstructed with zero covariance and error rounded to 0.26 percentage points.",
+    "reference_total_unrounded_error_pct": 0.25612496949731395,
+    "interpretation": "Signed differences over quadrature errors. No shared-data, higher-order or additional lattice systematics included. Separate pieces require extra assumptions.",
     "c7w_2608_checks": {
       "conn_lin25": {
+        "C7_in_1e-3_GeV^-2": [
+          -0.61,
+          0.11
+        ],
         "pred_pct": [
-          1.0520286290404075,
-          0.1897100806466309
+          0.9363017346390243,
+          0.16884129641031587
         ],
         "meas_2608_pct": [
           0.36,
           0.16
         ],
-        "sigma": 2.788491083816442
+        "sigma": 2.4775456241045273
       },
       "disc_lin25_64I": {
+        "C7_in_1e-3_GeV^-2": [
+          -0.77,
+          0.07
+        ],
         "pred_pct": [
-          1.3279705645264162,
-          0.12072459677512873
+          1.181889074872211,
+          0.1074444613520192
         ],
         "meas_2608_pct": [
-          -0.13999999999999999,
+          -0.14,
           0.2
         ],
-        "sigma": 6.283805730245271
+        "sigma": 5.822434860847258
       },
       "tot_lin25": {
+        "C7_in_1e-3_GeV^-2": [
+          -1.38,
+          0.13
+        ],
         "pred_pct": [
-          2.3799991935668237,
-          0.22420282258238194
+          2.118190809511235,
+          0.1995397139394642
         ],
         "meas_2608_pct": [
           0.22,
           0.26
         ],
-        "sigma": 6.291549935446702
+        "sigma": 5.791688308893509,
+        "sigma_unrounded_reference_error": 5.846371373290505
       },
       "tot_mainz19": {
+        "C7_in_1e-3_GeV^-2": [
+          0.16,
+          0.18
+        ],
         "pred_pct": [
-          -0.2759419354860086,
-          0.3104346774217596
+          -0.2455873402331867,
+          0.27628575776233505
         ],
         "meas_2608_pct": [
           0.22,
           0.26
         ],
-        "sigma": -1.2247545066856358
+        "sigma": -1.2272124065691077,
+        "sigma_unrounded_reference_error": -1.2358285307268333
       }
     }
+  },
+  "wp25_illustration": {
+    "baseline": 59.4,
+    "conditional_central_values": {
+      "bmw25_linear_a2": 58.07,
+      "lin25_64I_finite_a": 60.99
+    },
+    "units": "1e-11",
+    "interpretation": "Illustration only, no averaging or new error estimate."
   }
 }
