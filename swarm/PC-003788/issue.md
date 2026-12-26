@@ -18,15 +18,15 @@ At N = 128 in the two-dimensionally inhomogeneous Einstein–scalar study, the f
 
 The archived `gw_obs` values are filtered redshift power passed through a free-wave template. The entries below are across-gauge ranges. Misfits are means of relative amplitude residuals over active modes and polarizations.
 
-| Shell | Template power | Cross-gauge spread | Mean fit misfit |
+| Shell | Template power | Cross-gauge spread | Mean relative misfit |
 |---|---:|---:|---:|
 | 1 | 3.0490e-4 to 3.0533e-4 | 0.140% | 0.195 |
 | 2 | 3.2873e-5 to 3.2895e-5 | 0.067% | 0.359 |
 | 3 | 1.3454e-5 to 1.3460e-5 | 0.045% | 0.750 |
 
-Bin 1 alone exceeds the total conformal extrinsic-curvature TT projection in every gauge (totals 6.4480e-5 to 1.0745e-4). In the smaller 3D runs the only retained shell gives 0.02150 to 0.02225 with misfits of 0.594 to 0.600.
+Bin 1 alone exceeds the total conformal extrinsic-curvature TT projection in every gauge (totals 6.4480e-5 to 1.0745e-4). At N = 128 in synchronous gauge, changing only the sky grid from 12 × 12 to 16 × 16 lowers shell-2 filtered power by 3.74% and template power by 43.58%. In the smaller 3D runs the only retained shell on the original 8 × 8 sky gives 0.02150 to 0.02225 with misfits of 0.594 to 0.600. On the same 32³ synchronous evolution, increasing sky sampling from 8 × 8 to 16 × 16 changes the template value from 0.02192 to 0.0008129.
 
-The prescribed traveling wave on a flat background gives derivative power within 0.13% of 1.1125e-4 in charts N and S. **The B1 second-order recovery claim is withdrawn.** At ε = 0.05, η = 4, R = 3, the chart N template gives 3.824079e-6 for k = 1 against 2.360743e-6, or 61.99% high. A fixed-affine emission-time shift and the driven time history matter even in this tensor-only control. Including the scalars in the ray metric also greatly changes the filtered power.
+The prescribed traveling wave on a flat background gives derivative power within 0.13% of 1.1125e-4 in charts N and S. **The B1 second-order recovery claim is withdrawn.** At ε = 0.05, η = 4, R = 3, the chart N template gives 3.824079e-6 for k = 1 against 2.360743e-6, or 61.99% high. A fixed-affine emission-time shift and the driven time history matter even in this tensor-only control. At ε = 0.01 a separate prescribed scalar-only metric with zero tensor input gives a bin-1 template output of 1.11901e-6.
 
 ### Claim
 

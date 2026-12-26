@@ -1,0 +1,25 @@
+B2 chart S, epsilon = 0.01, 8 x 8 tags, 12 x 12 rays, R = 3
+The timelike and affine steps are 0.12 and 0.06.
+The following solver summaries come from separate replays.
+
+Original forward difference, shifted worldline step 0.24
+Sky done: nobs=64 nsky=144 max_ortho=2.25e-05 max_null=2.93e-06 max_shoot=6.13e-05 min_detJ=0.6379 nfail=716
+
+Revised failure handling, same shifted worldline step 0.24
+Sky done: nobs=64 nsky=144 max_ortho=2.25e-05 max_null=2.93e-06 max_shoot=9.92e-07 min_detJ=0.6855 nfail=716
+
+Matched forward difference, shifted worldline step 0.12
+Sky done: nobs=64 nsky=144 max_ortho=2.25e-05 max_null=2.93e-06 max_shoot=9.99e-10 min_detJ=0.9187 nfail=0
+
+After building, run
+  python3 code/benchB_dpw.py 0.01 --case B2 --charts S
+  python3 code/benchB_dpw.py 0.01 --case B2 --charts S --consistent-shoot
+
+The first command is a negative control and is expected to exit with
+status 2. The original summary included failed rays in the reported
+extrema. The revised program counts failures, skips those rays for the
+extrema and refuses to save or fit any incomplete sky. Compare nfail
+for this test. The solver stops early below a position residual of
+1e-9 and accepts the last evaluated residual below 1e-6 at the cap
+of 12 iterations. The minimum determinant is measured during the
+shooting iterations and gives no global bound on the congruence.

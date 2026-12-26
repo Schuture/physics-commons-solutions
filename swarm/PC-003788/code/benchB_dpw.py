@@ -255,7 +255,11 @@ def main():
                    "8", "8", "1", str(args.q), str(args.q), str(args.dtau), str(args.dlam)]
             env = {**os.environ, "OMP_NUM_THREADS": "1",
                    "PC_CONSISTENT_SHOOT": str(int(args.consistent_shoot))}
-            subprocess.run(cmd, env=env, check=True)
+            result = subprocess.run(cmd, env=env)
+            if result.returncode:
+                print(f"{name}: ray trace failed. No template fit or sky archive was made for this trace.",
+                      flush=True)
+                raise SystemExit(result.returncode)
             sky[chart] = es.load_sky(out)
             pack(name, out)
             sp = es.analyze_arrays(sky[chart], a_eff=4., H_eff=.0625, L_com=L_com)

@@ -1,7 +1,51 @@
 {
   "verdict": "partial",
   "claim": "For a fixed initial observer family, labels and frames before caustics, the geodesic redshift experiment tests coordinate consistency. In the N=128 two-dimensionally inhomogeneous Einstein-scalar runs, filtered redshift power in shell 2 has 0.0064% cross-gauge spread at fixed 12 by 12 sky sampling, while a flat TT projection of conformal extrinsic curvature differs by 4.86 times between synchronous and radiation slicings. No nonlinear wave component is isolated. The second-order spectrum recovery claim is withdrawn. In B1 at epsilon=0.05, eta=4 and R=3, chart N gives a template value of 3.824079e-6 against the bin-1 tensor reference of 2.360743e-6, 61.99% high. The successful 0.13% derivative-power comparison is confined to the prescribed flat free-wave test A.",
-  "interpretation": "The legacy fields gw_obs and shell_gw_obs are filtered redshift power passed through a free-wave template. They are not measurements of GW energy density. The stored shell_fit_res is the arithmetic mean of per-mode, per-polarization relative amplitude residuals for signal norms above 1e-6 times the global maximum. T uses slicing-dependent a_V and H_V in the nonlinear runs. No present-day spectrum is inferred.",
+  "interpretation": "The legacy fields gw_obs and shell_gw_obs are filtered redshift power passed through a free-wave template. They serve only as diagnostics of the fit. The stored shell_fit_res is the arithmetic mean of per-mode, per-polarization relative amplitude residuals for signal norms above 1e-6 times the global maximum. T uses slicing-dependent a_V and H_V in the nonlinear runs. No present-day spectrum is inferred.",
+  "B1": {
+    "status": "recovery withdrawn",
+    "eta_r": 4.0,
+    "R": 3.0,
+    "definition": "Kinetic tensor reference from the driven Newtonian mode derivative, compared with the historical free-wave fit in chart N.",
+    "source": [
+      "data/b1_response.json",
+      "data/sky_audit.json",
+      "data/snapshot_B1_0.05.json",
+      "data/snapshot_B1_0.01.json"
+    ],
+    "bin_1_tests": [
+      {
+        "epsilon": 0.05,
+        "tensor_reference": 2.360743e-06,
+        "snapshot_metric_bin": 2.3607e-06,
+        "T": 3.824079e-06,
+        "signed_error_percent": 61.986,
+        "fine_16_by_16_T": 3.823632e-06,
+        "fine_signed_error_percent": 61.967
+      },
+      {
+        "epsilon": 0.01,
+        "tensor_reference": 3.777189e-09,
+        "snapshot_metric_bin": 3.777119e-09,
+        "snapshot_metric_total": 3.784074e-09,
+        "T": 6.118647e-09,
+        "signed_error_percent": 61.989
+      }
+    ],
+    "fine_ray_fits_epsilon_0.05_bin_1": {
+      "source": "code/direct_fit_check.py, 16 by 16 sky in chart N",
+      "original": 3.823632e-6,
+      "with_affine_endpoint": 2.619566e-6,
+      "free_RD_with_affine_endpoint": 2.089001e-6
+    },
+    "forward_tests_epsilon_0.05_bin_1": {
+      "original": 3.823855e-06,
+      "with_affine_endpoint": 2.619721e-06,
+      "free_RD_with_affine_endpoint": 2.089122e-06,
+      "emitter_time_probe_on_rays": 2.63243e-06,
+      "meaning": "Tests of model error with a known signal. No corrected nonlinear inversion is claimed."
+    }
+  },
   "nonlinear_N128": {
     "source": "data/conv2d_results.json",
     "spread_definition": "100*(max/min - 1) over the four gauges, in percent. Ranges below are rounded.",
@@ -21,8 +65,8 @@
       {
         "j": 2,
         "template_range": [
-          0.00003287255,
-          0.00003289466
+          3.287255e-05,
+          3.289466e-05
         ],
         "mean_misfit_range": [
           0.35868,
@@ -33,8 +77,8 @@
       {
         "j": 3,
         "template_range": [
-          0.00001345377,
-          0.00001345989
+          1.345377e-05,
+          1.345989e-05
         ],
         "mean_misfit_range": [
           0.75014,
@@ -44,13 +88,26 @@
       }
     ],
     "total_Om_At_range": [
-      0.00006448044,
+      6.448044e-05,
       0.0001074472
     ],
     "bin_1_over_total_Om_At_range": [
       2.84,
       4.73
     ],
+    "synchronous_replay": {
+      "source": "data/skies/2d128_sync.npz",
+      "summaries": "data/sky_audit.json",
+      "shell_order": [1, 2, 3],
+      "active_pairs_in_archived_mean": [8, 12, 16],
+      "mean_relative_amplitude_residual": [0.19477, 0.35872, 0.75017],
+      "pooled_norm_ratio_all_pairs": [0.09123, 0.19223, 0.71507],
+      "sampling_test": {
+        "description": "Change from 12 by 12 to 16 by 16 rays on the same synchronous evolution at fixed ray steps and template length.",
+        "bin_2_P_change_percent": -3.736,
+        "bin_2_T_change_percent": -43.581
+      }
+    },
     "meaning": "The bin-2 spread of about 0.067% is an inter-gauge comparison only. Bin 1 exceeds each gauge's entire conformal extrinsic-curvature TT sum. The latter is itself a slicing-dependent comparator."
   },
   "three_dimensional": {
@@ -68,15 +125,25 @@
       0.59395,
       0.59954
     ],
-    "sky_sampling": "8 by 8. No continuum amplitude claimed."
+    "sky_sampling": "Ranges above use the archived 8 by 8 skies. No continuum amplitude claimed.",
+    "synchronous_32_replay": {
+      "source": "data/sky_audit.json",
+      "angular_order_per_coordinate": [8, 12, 16, 20],
+      "filtered_power": [1.083801e-4, 2.478300e-7, 2.476160e-7, 2.476096e-7],
+      "template_power": [2.192088e-2, 7.869085e-4, 8.128798e-4, 8.125986e-4],
+      "mean_relative_amplitude_residual": [0.59851, 0.16843, 0.15118, 0.15081],
+      "pooled_norm_ratio_all_pairs": [0.99864, 0.05184, 0.04241, 0.04238]
+    }
   },
   "still_open": "Isolate the tensor propagation term in the presence of other emitter and path effects, validate the second-order limit including the driven history, establish physical scales and sampling convergence for stochastic spectra, and evolve to free propagation for a present-day prediction. Nonzero-separation correlations under spatial relabeling, caustics and effective energy density also remain unresolved here.",
   "closest_prior_result": "Domènech, Pi & Wang (arXiv:2512.15704) identify the GW strain term of the second-order geodesic-clock signal with the Newtonian tensor. This is distinct from fitting the entire fixed-affine redshift. Kou et al. (arXiv:2112.07626) study slicing and gauge effects in full-GR preheating. Ota, Macpherson & Coulton (arXiv:2111.09163) distinguish physical hypersurfaces in a covariant TT construction. The present contribution is a cross-gauge observer test, with a failed second-order inversion quantified.",
   "searches": [
     "https://arxiv.org/html/2512.15704v3",
     "https://arxiv.org/abs/2111.09163",
-    "https://arxiv.org/abs/2112.07626"
+    "https://arxiv.org/abs/2112.07626",
+    "https://arxiv.org/html/2611.24581v2",
+    "https://arxiv.org/abs/2608.06383"
   ],
   "weakest_step": "Even for the tensor-only B1 ray metric the original fixed-amplitude template misses the fixed-affine emission-time shift and the driven evolution. On an independently computed linear response, including only that shift leaves a +10.97% power error in bin 1. In the nonlinear runs active sourcing, other redshift terms and finite angular and spatial sampling remain. The template values do not calibrate a GW spectrum.",
-  "verification": "Sections 5.1–5.5 of solution.md separate the flat benchmark, B1/B2 tests, nonlinear comparisons and quadrature sensitivity. code/benchB_dpw.py compares the tensor derivative at eta=4 with code/b1_response.py. The latter checks the fixed-affine kernel by a double integral, tests fourth-power scaling and varies ODE tolerance and quadrature order. code/review_metrics.py regenerates the archived shell ranges, relative misfits, total comparisons and convergence rates. code/propagate_today.py reports unit transfer coefficients only."
+  "verification": "The command make verify checks the shell summaries and printed rows, repeats the reduced ODE and retarded integral, checks angular projection, affine endpoint and amplitude scaling, re-fits the archived skies with both FFT and direct summation methods, tests finite angular sampling and reports conditional transfer coefficients. The separate grid and ray experiments are in solution.md Section 6. No physical wave spectrum follows from passing these checks."
 }

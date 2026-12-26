@@ -74,6 +74,30 @@ $$
 $$
 For example, the B1 chart N, $\epsilon=0.05$, shell-2 arithmetic mean is 0.368 but the pooled ratio is 0.00687. Neither tests the bias against the specified tensor. `python3 code/sky_audit.py --check` repeats the fits from the posted redshifts and compares both statistics.
 
+### Independent finite-grid reproduction
+
+`python3 code/direct_fit_check.py` uses the stored redshifts and the same normalization and length inputs. It reconstructs sky nodes and weights, sums the spatial Fourier coefficients directly and evaluates the angular filter using real polynomials. In the frame about $\hat k$, put $u=n\cdot e_1$, $v=n\cdot e_2$ and $\mu=n\cdot\hat k$. The weights for $b_+,b_\times$ are
+$$
+ \sqrt{\frac{2\ell+1}{4\pi D_\ell}}\,P_\ell''(\mu)
+ (u^2-v^2,\,2uv).
+$$
+For the template the script integrates azimuth analytically (only orders zero and four occur in the integrand) and the radial phase by 24-point Gauss–Legendre integration. A reduced QR decomposition and triangular solve give the coefficients. For each shell the script computes $P_j$ as twice the summed polarization norm squared, $T_j$ from the fitted coefficients, the active pair count and both residual statistics. It checks these against the summaries of all saved maps. For shells with no active pairs the mean is undefined.
+
+For the finer B1 chart N rays the same routine also tests the two alternative response matrices in Section 5.2. At each radial integration point it multiplies the unweighted phase by $W$ and, for the free radiation solution, additionally by
+$$
+ \frac{\eta_r}{\eta}\frac{1/\eta+isk}{1/\eta_r+isk},\qquad \eta=\eta_r-\chi .
+$$
+This is the ratio of the derivative prefactors for $e^{-isk\eta}/\eta$, with the phase already in the original columns. It checks each resulting shell-1 power against the corresponding linear forward calculation to relative tolerance $10^{-4}$. This tests the implementation of the diagnostic at finite angular order. The response and scalar tests above separately examine physical bias and angular aliasing.
+
+### Same-observer correlation in A
+
+The original flat-wave calculation integrates the Legendre polynomial of the angle between each pair of rays. For a check using `sky_audit.py`, the addition theorem instead gives
+$$
+ C_\ell(0)=\frac{1}{4\pi(2\ell+1)}
+ \left\langle \sum_m \left|\int z(X,n)Y_{\ell m}^*(n)\,d\Omega\right|^2\right\rangle_{dA_i}.
+$$
+This uses the raw redshift. In the initial $xy$ plane the plus tensor has one in-plane transverse axis and the cross tensor has one index along $z$. The area factor in N is $\sqrt{1+0.004\cos(2x_N+y_N)}$. For S2, evaluate this factor at the warped positions and multiply it by the spatial Jacobian $(1+0.14\cos x)(1+0.14\cos y)$. This checks the finite sums with a separate expression for both the angular integrals and the initial area weights.
+
 ## Conventions in the symbolic examples
 
 `python3 code/symbolic_audit.py` runs the two original symbolic files and asserts the identities used in Section 4. Those files print some exploratory expressions as well. In the flat example write $T=\cos X+\cos(X+Y)$ and $H=\operatorname{Hess} T$. The quadratic curvature term is $-\tau H^2$. Its real cosine coefficient at $(2,1,0)$ comes from the two cross terms. With $p_0,q_0$ as above and plus axis $(1,-2,0)/\sqrt5$, the plus projection of $-\tau(p_0p_0^Tq_0q_0^T+q_0q_0^Tp_0p_0^T)/2$ is $\tau/10$. To cancel the remaining second-order symmetrized-derivative terms in this example, the vector in the exploratory last step of `check_tidal_and_clock.py` needs the **positive** sign, $V^{(2)}=(\tau/2)H\nabla T$. The wrapper checks each component using that sign. No general assertion about York TT on arbitrary slices is used.

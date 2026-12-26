@@ -2,11 +2,11 @@
 
 ## 1. Revised claim
 
-**Partial result.** With the same initial slice, observer tags and frames, freely falling clocks give a reproducible redshift statistic in four evolution gauges. In the two-dimensionally inhomogeneous Einstein–scalar runs, the spread of the filtered power in shell 2 falls from 4.14% at $N=32$ to 0.0064% at $N=128$. The corresponding flat TT projection of conformal extrinsic curvature differs by a factor of 4.86 between synchronous and radiation slicings. This is a test of coordinate consistency for specified observers at fixed sampling.
+**Partial result.** With the same initial slice, observer tags and frames, freely falling clocks give a reproducible redshift statistic in four evolution gauges. In the two-dimensionally inhomogeneous Einstein–scalar runs, the spread of the filtered power in shell 2 falls from 4.14% at $N=32$ to 0.0064% at $N=128$. In that shell the flat TT projection of conformal extrinsic curvature differs by a factor of 4.86 between synchronous and radiation slicings. This is a test of coordinate consistency for specified observers at fixed sampling.
 
-**The second-order spectrum recovery claim is withdrawn.** In the radiation-era tensor control B1, at $\epsilon=0.05$, $\eta_r=4$, $R=3$, the Newtonian bin-1 reference is $2.36074\times10^{-6}$. The original template gives $3.82408\times10^{-6}$ in chart N, **61.99% high**. Section 5.2 separates this error from numerical ray tracing. The successful flat free-wave test in Section 5.1 has a different time dependence and endpoint response.
+**The second-order spectrum recovery claim is withdrawn.** In the radiation-era tensor control B1, at $\epsilon=0.05$, $\eta_r=4$, $R=3$, the Newtonian bin-1 reference is $2.36074\times10^{-6}$. The original template gives $3.82408\times10^{-6}$ in chart N, **61.99% high**. Section 5.2 reproduces the bias with an independent calculation that requires no numerical ray tracing. The successful flat free-wave test in Section 5.1 has a different time dependence and endpoint response.
 
-**In the nonlinear runs, `gw_obs` denotes filtered redshift power passed through a free-wave template.** Its small cross-gauge spread coexists with large fit errors. Section 5.3 gives all three bins and the gauge-by-gauge values, including the bin-1 excess over every total $\tilde A$-TT diagnostic. Section 5.5 gives the only retained 3D bin. No wave component has been isolated in those runs. The requested general weak-limit recovery, stochastic GW spectrum during sourcing and present-day prediction remain open.
+**In the nonlinear runs, `gw_obs` denotes filtered redshift power passed through a free-wave template.** The fits have substantial residuals even where the cross-gauge spread is small. Section 5.3 gives all three bins and the gauge-by-gauge values, including the bin-1 excess over every total $\tilde A$-TT diagnostic. Section 5.5 gives the only retained 3D bin. No wave component has been isolated in those runs. The requested general weak-limit recovery, stochastic GW spectrum during sourcing and present-day prediction remain open.
 
 ## 2. Relation to the problem and earlier results
 
@@ -28,7 +28,7 @@ to affine parameter $R$. This normalization fixes the scale of the affine parame
 $$
  1+z(X,n,R)=\frac{(u_e\cdot b)_e}{(u_r\cdot b)_r}.
 $$
-Require regular charts covering the experiment and a single-valued congruence throughout. A shooting residual and a sampled Jacobian alone do not establish the absence of caustics. Section 5.2 discusses failed solves. The C implementation uses RK4 and six-point interpolants of the metric, with differentiated interpolation weights.
+Require regular charts covering the experiment and a single-valued congruence throughout. The shooting solver stops below a coordinate position residual of $10^{-9}$. At its cap of 12 iterations it accepts a last evaluated residual below $10^{-6}$. A shooting residual and a sampled Jacobian alone do not establish the absence of caustics. Section 5.2 discusses failed solves. The C implementation uses RK4 and six-point interpolants of the metric, with differentiated interpolation weights. Reported integration steps are upper limits. Receiver and ray intervals are divided into the smallest whole number of uniform steps satisfying the limit. In the runs with one translational symmetry, shooting solves for the two inhomogeneous coordinates. Translating the initial point along the symmetry direction matches the remaining endpoint coordinate without changing the emitter velocity or proper time.
 
 A smooth coordinate change carrying along the initial data, axes, labels and clocks maps each geodesic and transported triad to the solution of the transformed initial-value problem. It maps the selected endpoint and unique emitter to the corresponding events. Both contractions, $R$ and the clocks are scalars, so this gives the same sky map in the continuum. Changing the physical family, or using the new coordinate axes as new frames, changes the experiment.
 
@@ -110,6 +110,8 @@ There is no cosmological density normalization in this test. The code sets $a_*=
 |---|---:|---:|---:|
 | $12T_2$ | 1.1110573e-4 | 1.1110612e-4 | 1.0585013e-4 |
 | Mean relative misfit in shell 2 | 0.0194 | 0.4833 | 0.3940 |
+| Active pairs in this mean | 4 | 22 | 24 |
+| Pooled misfit in shell 2 | 0.02960 | 0.02962 | 0.03076 |
 | Metric TT, derivative power | 1.11251e-4 | 3.27054e-4 | 1.70533e-2 |
 | $\tilde A$ TT, derivative power | 1.11251e-4 | 4.87899e-4 | 1.79474e-2 |
 | $C_3(0)$ | 9.61853e-8 | 9.61861e-8 | 9.61850e-8 |
@@ -117,11 +119,16 @@ There is no cosmological density normalization in this test. The code sets $a_*=
 | $C_5(0)$ | 4.72657e-8 | 4.72617e-8 | 4.72636e-8 |
 | $C_6(0)$ | 1.39194e-8 | 1.39170e-8 | 1.39181e-8 |
 
-The N and S powers are about 0.13% below the injected value. The unweighted misfit also counts weak modes that pass the cut. We make no claim of a uniformly good fit. The slice comparisons use the $t=4.4$ snapshot. Reusing the FFT on S2's new coordinate lattice moves the fitted shell power by 4.7%, while the same-point correlations in the table change by at most $1.7\times10^{-4}$ relative to N. See `data/opt_dist_S2.json`. This is a controlled flat-space amplitude check.
+The N and S values of $12T_2$ are about 0.13% below the injected value. The unweighted misfit also counts weak modes that pass the cut, explaining why it can differ so much from the pooled statistic. We make no claim of a uniformly good fit. The slice comparisons use the $t=4.4$ snapshot. Reusing the FFT on S2's new coordinate lattice moves the fitted shell power by 4.7%, while the same-point correlations in the table change by at most $1.7\times10^{-4}$ relative to N. See `data/opt_dist_S2.json` and the fresh fits in `data/sky_audit.json`. See [Independent checks](CHECKS.md) for a second calculation of the correlations. This is a controlled flat-space amplitude check.
 
 ### 5.2 B — Radiation era, $a(\eta)=\eta$
 
-**Reference.** `code/benchB_dpw.py` uses two first-order scalar modes $p(\eta)\cos x+q(\eta)\cos(x+y)$ with amplitudes $\epsilon,0.9\epsilon$ at $\eta_i=1$, zero initial derivatives and zero initial tensor and tensor derivative. It evolves the sourced Newtonian tensor. In **B1** the scalars are omitted only from the metric supplied to the clocks. The tensor still has the driven time history. In **B2** the metric retains the scalar perturbations. These are prescribed perturbative tests.
+**Reference.** `code/benchB_dpw.py` uses two first-order scalar modes $\Phi=p(\eta)\cos x+q(\eta)\cos(x+y)$ with amplitudes $\epsilon,0.9\epsilon$ at $\eta_i=1$, zero initial derivatives and zero initial tensor and tensor derivative. It evolves the sourced Newtonian tensor $h=h^{N(2)}$. The chart N metric supplied to the clocks has
+$$
+ g_{00}=-a^2e^{2\Phi_{\rm ray}},\quad g_{0i}=0,\quad
+ g_{ij}=a^2e^{-2\Phi_{\rm ray}}(I+h+h^2/2)_{ij}.
+$$
+**B1** uses $\Phi_{\rm ray}=0$. The tensor still has the driven time history. **B2** uses $\Phi_{\rm ray}=\Phi$. These are prescribed perturbative tests. The higher powers in the ray metric do not represent a calculation of the complete higher-order fields.
 
 An independent check in `code/b1_response.py` reduces the spectral problem to four real amplitudes. The scalar amplitudes obey $p''+4p'/\eta+p/3=0$ and $q''+4q'/\eta+2q/3=0$. For the TT source the product $-4\Phi\partial_i\partial_j\Phi$ is equivalent under projection to $4\partial_i\Phi\partial_j\Phi$, since the difference is a total spatial derivative. With the other gradient terms in `sigma_source`, the plus sources at the difference and sum wavevectors are
 $$
@@ -142,7 +149,9 @@ At $\eta_r=4$, $\tau_r=7.5$, $H_r=1/16$, $R=3$, use an $8^2$ receiver grid and $
 | $j=2$ | 4.348730e-9 | 4.346717e-9 | 3.71311e-9 | 1.279178e-8 | 0.36780 |
 | $j=3$ | 0 | 2.91013e-15 | 6.91067e-17 | 1.04128e-13 | 0.32858 |
 
-The old “True” printout was the snapshot metric bin, obtained by differencing an interpolated metric. It agrees with the direct derivative to the quoted $2.361\times10^{-6}$. **Bin 1 fails by +61.99% and bin 2 by +194.15%.** There is no excited third shell at this perturbative order. For $\epsilon=0.01$, the bin-1 reference is $3.77719\times10^{-9}$. Multiplying by $5^4$ gives $2.36074\times10^{-6}$, as $h^{(2)}\propto\epsilon^2$. The earlier $3.784\times10^{-9}$ was the **total** snapshot metric TT value. The corresponding chart N fit is $6.11865\times10^{-9}$, again 61.99% high. The error persists when the amplitude is reduced.
+The old “True” printout was the snapshot metric bin, obtained by differencing an interpolated metric. It agrees with the direct derivative to the quoted $2.361\times10^{-6}$. **Bin 1 fails by +61.99% and bin 2 by +194.15%.** There is no excited third shell at this perturbative order.
+
+For $\epsilon=0.01$, the bin-1 reference is $3.77719\times10^{-9}$. Multiplying by $5^4$ gives $2.36074\times10^{-6}$, as $h^{(2)}\propto\epsilon^2$. The earlier $3.78407\times10^{-9}$ was the **total** snapshot metric TT value. Scaling it by 625 gives $2.36505\times10^{-6}$, consistent with the total in `data/snapshot_B1_0.05.json`. The chart N bin-1 fit at $\epsilon=0.01$ is $6.11865\times10^{-9}$, again 61.99% high. The error persists when the amplitude is reduced.
 
 **Fixed-affine endpoint.** In B1, to first order in the tensor (second order in $\epsilon$), the observers are comoving. Write $\chi=\eta_r-\eta$ and evaluate the tensor on $\mathbf x_r+\chi n$. Let $E=u\cdot b$ and $\mathcal E=aE=-a^2 b^\eta$. The null geodesic equation for $b_\eta$ cancels the background derivative of $a^2$ by nullness and gives
 $$
@@ -164,19 +173,19 @@ $$
 $$
 For radiation $\eta_e=(\eta_r^3-3a_rR)^{1/3}=28^{1/3}$, $L_c=0.9634110$ and $W=1+[(\eta_r-\chi)^3-\eta_e^3]/(3\eta_e^3)$. Substituting the correct background distance alone misses this term.
 
-**Separating model error.** Generate the projected redshift from the *known* driven $u'$ with this weight. This independent linear-in-tensor forward calculation gives $P_1=1.26357\times10^{-11}$. Fit the same four multipoles with the following two-column models. All columns in this test are normalized to unit derivative at reception.
+**Separating model error.** Generate the projected redshift from the *known* driven $u'$ with this weight. This independent linear-in-tensor forward calculation gives $P_1=1.26357\times10^{-11}$. Fit the same four multipoles with the following two-column models. For the linear calculation, normalize the columns to unit derivative at reception. The first three numerical columns use this linear signal. For comparison the last two use the actual $16^2$ chart N rays from the refinement below, changing only the matrix fitted to those data.
 
-| Model fitted to that same B1 forward signal | Bin-1 template power | Signed error | Relative residual |
-|---|---:|---:|---:|
-| Original constant amplitude, omit $W$ | 3.823855e-6 | +61.98% | 0.00223 |
-| Constant amplitude, include $W$ | 2.619721e-6 | +10.97% | 0.00096 |
-| Free radiation-era solutions, include $W$ | 2.089122e-6 | −11.51% | 0.00147 |
+| Model for B1, bin 1 | Linear $T_1$ | Error | Relative residual | Ray $T_1$ | Error |
+|---|---:|---:|---:|---:|---:|
+| Original constant amplitude, omit $W$ | 3.823855e-6 | +61.98% | 0.00223 | 3.823632e-6 | +61.97% |
+| Constant amplitude, include $W$ | 2.619721e-6 | +10.97% | 0.00096 | 2.619566e-6 | +10.96% |
+| Free radiation-era solutions, include $W$ | 2.089122e-6 | −11.51% | 0.00147 | 2.089001e-6 | −11.51% |
 
-The first row closely reproduces the ray result. The second accounts for most of the excess. The last row uses the derivative of $e^{-isk\eta}/\eta$ with $s=\pm1$. It includes free expansion damping but still omits the source $F$. Even small misfits can accompany biased powers, particularly for ill-conditioned columns (condition number 87.3 in the first row). This calculation diagnoses the failure. It does not supply a corrected estimator for the nonlinear runs. Increasing both quadrature orders from 48 to 80 while tightening the ODE tolerance changes the tested powers by less than $10^{-9}$ relative. See `data/b1_response.json` for both excited modes and the direct double-integral check.
+All three linear predictions agree with the corresponding ray fits within 0.01% in power. Including $W$ accounts for most of the original excess. The last row uses the derivative of $e^{-isk\eta}/\eta$ with $s=\pm1$. It includes free expansion damping but still omits the source $F$. Even small misfits can accompany biased powers, particularly for ill-conditioned columns (condition number 87.3 in the first row). This calculation diagnoses the failure. It does not supply a corrected estimator for the nonlinear runs. In the linear forward calculation, increasing both quadrature orders from 48 to 80 while tightening the ODE tolerance changes the tested powers by less than $10^{-9}$ relative. See `data/b1_response.json` for both excited modes and the direct double-integral check. The ray fits come from `b1_ray_fits` in `code/direct_fit_check.py`, with the original $h'_s/k$ coefficient convention of Section 3.3.
 
 **Direct check using the recorded emitter times.** In B1 the comoving clocks obey $a(\tau)=\sqrt{1+2\tau}$. Repeat the chart N analysis using $(1+z)\sqrt{1+2\tau_e}/4-1$ in place of $z$ before monopole removal. At linear order in $h$ this leaves $J$ alone. With the original template and $\epsilon=0.05$, this gives $T_1=2.632430\times10^{-6}$ (+11.51%), compared with $2.632168\times10^{-6}$ from generating the unshifted $J$ signal directly. This changes the data, while the second row above changes the design matrix. The two diagnostics need not coincide if the modeled time dependence is wrong. This use of $a(\tau)$ is specific to the B1 experiment. The emitter-time data and replay are in `data/skies/` and `code/sky_audit.py`.
 
-**Ray and angular refinement.** Repeat the same B1 chart N test at $\epsilon=0.05$ with smaller timelike and affine steps, then more angles. The spatial grid, metric snapshots and original fitting matrix are unchanged.
+**Ray and angular refinement.** Repeat the same B1 chart N test at $\epsilon=0.05$ with smaller timelike and affine steps, then more angles. The spatial grid, metric snapshots and free-wave model are unchanged. The sky and matrix use the same angular order in each row.
 
 | B1 sky | $\Delta\tau,\Delta\lambda$ | $P_1$ | $T_1$ | Bias in $T_1$ | Mean $r_1$ | $T_2$ |
 |---|---|---:|---:|---:|---:|---:|
@@ -184,11 +193,21 @@ The first row closely reproduces the ray result. The second accounts for most of
 | $12^2$ | 0.06, 0.03 | 1.263899e-11 | 3.824395e-6 | +62.000% | 0.009347 | 1.279685e-8 |
 | $16^2$ | 0.06, 0.03 | 1.263549e-11 | 3.823632e-6 | +61.967% | 0.002236 | 1.234256e-8 |
 
-The smaller misfit on the finer sky is consistent with the independent forward calculation. The power error persists. These are limited sampling tests, with no extrapolation in the spatial or snapshot grid.
+Halving the steps lowers the maximum $|\eta_r-4|$ from $2.06\times10^{-5}$ to $1.22\times10^{-6}$. The smaller misfit on the finer sky is consistent with the independent forward calculation. The power error persists. These are limited sampling tests, with no extrapolation in the spatial or snapshot grid.
 
 In chart S, a time-dependent pullback with amplitude 0.025 and frequencies 1.4 and 1.9, the original $12^2$ rays give $T_1=3.72702\times10^{-6}$ at $\epsilon=0.05$ (+57.87%) and $3.70386\times10^{-9}$ at $\epsilon=0.01$ (−1.94%). The latter value comes with a pooled bin-1 misfit of 0.327 and disagrees with the chart N fit. Its proximity to the reference at one amplitude does not validate recovery. The refinement and emission-time tests above refer to N.
 
-**B2.** At $\epsilon=0.01$ the original chart N redshift has $P_1\simeq1.616\times10^{-10}$ versus $2.02\times10^{-14}$ for B1 at the same amplitude, a factor of about 8000. The tensor history was held fixed. Thus retaining scalars changes the filtered power dramatically. This comparison alone does not apportion it between motion, lensing, other propagation terms, interference or numerical leakage. The original chart S calculation reported 716 failed emitter solves out of 9216. Its cross-chart percentages are withdrawn. A positive sampled Jacobian is insufficient to diagnose those failures as physical caustics.
+**B2 and a zero-tensor control.** In chart N at $\epsilon=0.01$, first restore $\Phi$ to the ray metric at fixed tensor history (B2), then set $h=0$ at fixed $\Phi$. The observer, ray and fitting parameters are unchanged. The last row tests a prescribed scalar metric, with no claim that it solves the second-order Einstein equations.
+
+| Ray metric, chart N | $P_1$ | $T_1$ | Mean $r_1$ | Pooled $r_1$ |
+|---|---:|---:|---:|---:|
+| B1, tensor only | 2.021440e-14 | 6.118647e-9 | 0.00935 | 0.00935 |
+| B2, scalar and tensor | 1.615570e-10 | 1.134778e-6 | 0.49789 | 0.94552 |
+| Scalar only | 1.612882e-10 | 1.119013e-6 | 0.50016 | 0.94621 |
+
+Restoring the scalars raises $P_1$ by a factor of 7992. Even with zero tensor input $P_1$ is only 0.17% below the B2 value, and $T_1$ is large. These powers do not add linearly. Their difference does not measure a wave fraction or apportion the signal between observer motion, lensing, other propagation terms, interference and numerical leakage.
+
+**Emitter shooting in B2.** Repeating the original chart S calculation gave 716 failed solves out of 9216. Its cross-chart percentages are withdrawn. The finite difference for the shooting Jacobian used a timelike step of 0.12 for the base point but 0.24 for the displaced point, dividing the difference of the two position estimates by $10^{-4}$. This also amplifies any difference in integration errors. Using 0.12 on both sides gave **zero failures** in both charts. The maximum position residuals were $9.76\times10^{-10}$ in N and $9.99\times10^{-10}$ in S, with $P_1$ of $1.61557\times10^{-10}$ and $1.61479\times10^{-10}$, respectively. See `data/B2_shooting.txt`. This is a numerical sensitivity check. The failures do not establish a physical caustic and a successful sampled solve does not establish global uniqueness.
 
 ### 5.3 Nonlinear Einstein–scalar evolutions with two-dimensional inhomogeneity
 
@@ -199,7 +218,7 @@ $$
 $$
 The box has side 16. Initial data use `init_data.py`, mode `twomode` (a fixed sum of four cosines), background 0.15 and amplitude parameter 0.10. A spectral Newton iteration sets the conformal factor and constant initial $K$. Evolution uses fourth-order differences, RK4 and Kreiss–Oliger coefficient 0.05. Gauge names below denote synchronous, cosmological 1+log with zero shift, radiation, and 1+log with Gamma-driver shift. The same $8^2$ labels, $\tau_r=7$, $R=4$ and $12\times12$ rays per receiver are used at each $N$.
 
-**All retained shells at $N=128$.** Each entry in a $T_j$ column is the archived `shell_gw_obs` diagnostic. Each $r_j$ is the mean relative residual defined in Section 3.3. The **0.067%** bin-2 spread is the variation **between gauges**, alongside a misfit of about **0.36**. The other two bins have misfits of about **0.19** and **0.75**.
+**All retained shells at $N=128$.** Each entry in a $T_j$ column is the archived `shell_gw_obs` diagnostic. Each $r_j$ is the mean relative residual defined in Section 3.3. The **0.067%** bin-2 spread is the variation **between gauges**, alongside a misfit of about **0.36**. The other two bins have misfits of about **0.19** and **0.75**, respectively. At this same $N$ in synchronous gauge, increasing only the angular order from 12 to 16 changes $T_2$ by **−43.58%** (Section 5.4).
 
 | Gauge | $T_1$ | $r_1$ | $T_2$ | $r_2$ | $T_3$ | $r_3$ | Total $\tilde A$ TT |
 |---|---:|---:|---:|---:|---:|---:|---:|
@@ -209,7 +228,9 @@ The box has side 16. Initial data use `init_data.py`, mode `twomode` (a fixed su
 | 1+log+Gamma | 3.051773e-4 | 0.19483 | 3.288516e-5 | 0.35868 | 1.345943e-5 | 0.75016 | 7.523910e-5 |
 | Spread in $T_j$ | 0.1402% | | **0.0673%** | | 0.0455% | | |
 
-Shell 1 alone, about $3.05\times10^{-4}$, exceeds the **entire** $\tilde A$-TT sum in each gauge by factors of 2.84, 4.16, 4.73 and 4.06, respectively. The comparator is `Om_At`, the flat TT projection of $-2\tilde A_{ij}$ with squared norm divided by $12H_V^2$, omitting the zero mode. It is slicing-dependent and supplies no truth bound. It is distinct from the covariant York calculation. Small cross-gauge differences in the redshift experiment do not establish the correctness of $T_j$ as wave power.
+**Residual check from the sky.** A fresh synchronous evolution and ray trace reproduced the first row with zero failed rays out of 9216. Re-fitting `data/skies/2d128_sync.npz` gives 8, 12 and 16 active mode–polarization pairs in shells 1, 2 and 3, respectively, for the archived mean. Pooling the squared norms over all pairs as in Section 3.3 gives residual ratios of **0.09123, 0.19223 and 0.71507**. This puts more weight on large signals. Both summaries test agreement with the angular template and neither tests recovery of an independently known GW signal.
+
+Shell 1 alone, about $3.05\times10^{-4}$, exceeds the **entire** $\tilde A$-TT sum in each gauge by factors of 2.84, 4.16, 4.73 and 4.06, respectively. The comparator is `Om_At`, the mean squared norm of the flat TT projection of $-2\tilde A_{ij}$ divided by $12H_V^2$. Here $\tilde A_{ij}=\chi(K_{ij}-\gamma_{ij}K/3)$ with $\chi=(\det\gamma)^{-1/3}$. It uses the fourth-order difference wavenumber in the projector and omits the zero mode. The total includes the full simulation grid, while the redshift FFT uses the coarser tag grid. This slice statistic is distinct from the covariant York calculation and gives no physical upper bound. Small cross-gauge differences in the redshift experiment do not establish the correctness of $T_j$ as wave power.
 
 | $j$ ($k/k_0$ rounded) | $P_j$ across gauges | Spread of $P_j$ | $\tilde A$ TT in this shell |
 |---|---:|---:|---:|
@@ -231,16 +252,29 @@ On the last pair the effective orders $\log(e_{96}/e_{128})/\log(128/96)$ for th
 
 ### 5.4 Separate angular and integration sensitivity
 
-In the archived $N=64$ 1+log study, $q$ is the number of nodes in **each** angular coordinate. The two step sizes are for timelike proper time and null affine parameter. `data/ko_quad_checks.json` uses the reference monopole convention in Section 3.3.
+Changes in this section are $100(x_{\rm new}/x_{\rm old}-1)$ percent.
+
+**Fixed steps at $N=128$.** Let $q$ be the number of nodes in **each** angular coordinate. On the same synchronous evolution and observer grid, hold the timelike and affine steps at 0.10 and 0.05. Freeze $a_V,H_V$ and the template length $L_c$ at their original $q=12$ values. Only the sky sampling changes, including the quadrature for the sky monopole and the matrix elements.
+
+| Synchronous $q$ | $P_2$ | $T_1$ | $r_1$ | $T_2$ | $r_2$ | $T_3$ | $r_3$ |
+|---:|---:|---:|---:|---:|---:|---:|---:|
+| 12 | 1.677669e-6 | 3.053295e-4 | 0.19477 | 3.288812e-5 | 0.35872 | 1.345377e-5 | 0.75017 |
+| 16 | 1.614991e-6 | 2.971130e-4 | 0.09905 | 1.855525e-5 | 0.08459 | 1.703961e-5 | 0.30016 |
+| 20 | 1.615369e-6 | 3.034547e-4 | 0.09048 | 1.841520e-5 | 0.08442 | 1.702044e-5 | 0.30153 |
+
+From 12 to 16, $P_2$ drops by 3.74% and $T_2$ by 43.58%. From 16 to 20, $P_2$ changes by +0.0234% and $T_2$ by −0.755%, while $T_1$ changes by +2.13%. Over the whole interval from 12 to 20, $T_2$ changes by −44.01%. The mean misfits also depend on the quadrature. The changes are much larger than several of the gauge spreads measured at one sky resolution. The finer skies here test one gauge only.
+
+**Step comparison at $N=64$.** The two step sizes in the 1+log study are for timelike proper time and null affine parameter. The original series in `data/ko_quad_checks.json` changes both steps and angles between 12 and 16. The additional $q=12$ row with finer steps comes from `quad64_q12fine` in `data/sky_audit.json`. All rows use the same reference monopole to set $L_c$ (Section 3.3).
 
 | $q$ | Steps | $P_1$ | $P_2$ | $P_3$ | $T_1$ | $T_2$ | $T_3$ |
 |---:|---|---:|---:|---:|---:|---:|---:|
 | 8 | 0.08, 0.04 | 2.84153e-4 | 3.47789e-5 | 6.86802e-6 | 3.08811e-2 | 2.81033e-3 | 4.35982e-5 |
 | 12 | 0.08, 0.04 | 3.57409e-7 | 1.68103e-6 | 3.70949e-7 | 2.93273e-4 | 3.30037e-5 | 1.34732e-5 |
+| 12 | 0.04, 0.02 | 3.57412e-7 | 1.68106e-6 | 3.70950e-7 | 2.93249e-4 | 3.30023e-5 | 1.34711e-5 |
 | 16 | 0.04, 0.02 | 3.57278e-7 | 1.61885e-6 | 1.87456e-7 | 2.80630e-4 | 1.89492e-5 | 1.68993e-5 |
 | 20 | 0.04, 0.02 | 3.56631e-7 | 1.61927e-6 | 1.87578e-7 | 2.88172e-4 | 1.88233e-5 | 1.68976e-5 |
 
-From 12 to 20 both quadrature and steps change. $P_2$ drops by 3.67% and $T_2$ by 42.97% relative to 12. At fixed fine steps from 16 to 20, $P_2$ changes by +0.026% and $T_2$ by −0.665%, while $T_1$ changes by +2.69%. This does not establish continuum amplitudes. The separate zero-dissipation runs in the same file also have different ray steps from the main sequence. The small fixed-grid gauge spreads are not estimates of these systematic errors.
+Halving the steps at $q=12$ changes $P_2$ by +0.00196% and $T_2$ by −0.00434%. Holding those fine steps fixed and going from 12 to 20 changes $P_2$ by −3.68% and $T_2$ by −42.96%. Thus angular sampling accounts for almost all of the large shift in this comparison. From 16 to 20 at the same steps, $P_2$ changes by +0.026% and $T_2$ by −0.665%, while $T_1$ changes by +2.69%. This does not establish continuum amplitudes. The separate zero-dissipation runs in the same file also have different ray steps from the main sequence. Gauge spreads at fixed sampling do not estimate these systematic errors.
 
 ### 5.5 Three-dimensional check
 
@@ -257,7 +291,20 @@ With the same potential and box, amplitude parameter 0.08 and a genuinely 3D ini
 | $32^3$ | radiation | 5.86e-6 | 1.083896e-4 | 2.206809e-2 | 0.59795 | 2.75840e-5 |
 | $32^3$ | 1+log+Gamma | 5.94e-6 | 1.083797e-4 | 2.217637e-2 | 0.59954 | 2.49656e-5 |
 
-At $32^3$, $P_1$ agrees across gauges to 0.0191%, yet the template has a mean relative misfit near 0.60 and its outputs are hundreds of times the slice totals. The two-resolution check tests the consistency of the skies at coarse sampling. It offers no calibration of a wave spectrum. The data in `data/full3d_results.json` flag several York solves at the iteration cap.
+At $32^3$, $P_1$ agrees across gauges to 0.0191%, yet the template has a mean relative misfit near 0.60 and its outputs are hundreds of times the slice totals. This tests consistency at coarse sampling. It offers no calibration of a wave spectrum. The data in `data/full3d_results.json` flag several York solves at the iteration cap.
+
+**Fixed-step 3D replay.** On a fresh $32^3$ synchronous evolution, keep the same $4^3$ observer tags, step limits of 0.12 and 0.06, and the $q=8$ template length. The mean counts 36 active pairs in the first row. Pooling their norms shows that the residual is nearly as large as the input signal.
+
+| 3D sky $q$ | $P_1$ | $T_1$ | Mean $r_1$ | Pooled $r_1$ |
+|---:|---:|---:|---:|---:|
+| 8 | 1.083801e-4 | 2.192088e-2 | 0.59851 | 0.99864 |
+| 12 | 2.478300e-7 | 7.869085e-4 | 0.16843 | 0.05184 |
+| 16 | 2.476160e-7 | 8.128798e-4 | 0.15118 | 0.04241 |
+| 20 | 2.476096e-7 | 8.125986e-4 | 0.15081 | 0.04238 |
+
+From 8 to 12 the filtered power falls by a factor of 437 and the template output by a factor of 27.9. From 12 to 16 the changes are −0.0864% in $P_1$ and +3.30% in $T_1$. From 16 to 20 they are −0.00258% and −0.0346%, respectively. The small gauge spread at $q=8$ does not control this dependence on sky sampling. The observer grid remains very coarse throughout.
+
+**Why the angular grid matters.** With the same $4^3$ tag count, test the filter on a pure scalar quadrupole $\cos X_x\,P_2^{\rm Legendre}(n_x)$ in a box of side $2\pi$. Its continuum $P_1$ is zero. On the $8^2$ grid the projection onto $\ell=6$, $|m|=2$ contains a $\cos(8\varphi_z)$ term sampled as a constant. It gives a spurious $P_1=4719\pi/35840\simeq0.41365$ for this unit input. The $9^2$ and $12^2$ grids both give less than $10^{-29}$ in this test. [The angular calculation](CHECKS.md) gives a specific way for scalar power to survive on the coarse grid. It does not measure the scalar contribution in the simulations.
 
 ## 6. Reproduction and remaining work
 
@@ -276,11 +323,23 @@ for q in 12 16; do
 done
 python3 code/benchB_dpw.py 0.01 --charts NS
 python3 code/benchB_dpw.py 0.01 --case B2
+python3 code/benchB_dpw.py 0.01 --case B2 --charts NS --consistent-shoot
 python3 code/benchB_dpw.py 0.01 --case scalar
 python3 code/test_exact_benchmarks.py
 python3 code/test_opt_dist_S2.py
 ```
 
-The independent B1 calculation and the table audit run without the costly BSSN evolutions. `python3 code/sky_audit.py` re-fits the losslessly stored maps and `python3 code/sky_audit.py --json` regenerates `data/sky_audit.json`. `python3 code/review_metrics.py --json` regenerates `data/summary_metrics.json` from the archived runs. To regenerate the simulation series, use `python3 code/run_convergence_suite.py all` and `python3 code/run_3d_check.py`. Both run serially. The original field name `shell_gw_obs` is preserved for reproducibility. No program passes these simulation outputs to the propagation formula.
+The independent B1 calculation and the table audit run without the costly BSSN evolutions. `python3 code/sky_audit.py` re-fits the stored maps. As part of `make verify`, `code/direct_fit_check.py` checks both residual conventions and the two powers for all saved maps by direct spatial sums, real angular polynomials, radial integration and a QR decomposition. Its `--json` option prints the contents of `data/sky_audit.json`. `python3 code/review_metrics.py --json` prints `data/summary_metrics.json` from the archived runs. The archived name `shell_gw_obs` is preserved for reproducibility. No program passes these simulation outputs to the propagation formula.
+
+For the selected nonlinear replays, each command below creates an evolution, checks its final Hamiltonian residual, comparison slice scales and $\tilde A$-TT values, and traces the requested skies. The original chart S failure in B2 can be checked separately with `python3 code/benchB_dpw.py 0.01 --case B2 --charts S`. A nonzero exit is expected for that experiment. The code rejects a sky containing failed rays.
+
+```bash
+python3 code/replay_sky.py 2d128_sync --quad 12 16 20
+python3 code/replay_sky.py 2d64_log --quad 12 12fine
+python3 code/replay_sky.py 3d32_sync --quad 8 12 16 20
+python3 code/sky_audit.py --work
+```
+
+To regenerate the full simulation series, use `python3 code/run_convergence_suite.py all` and `python3 code/run_3d_check.py`. Both run serially. [The data guide](data/README.md) gives the field conventions, file layout and individual commands.
 
 For PC-003788, a further step would have to isolate the wave contribution including the emitter and propagation corrections, validate it against sourced weak perturbations, control spatial and angular sampling, and follow the waves into a regime with an established physical scale and subsequent thermal history. A comparison of correlations at nonzero physical separation and treatment of intersecting congruences also remain open.

@@ -4,6 +4,7 @@
 Run with --pack TAG INPUT.bin to store lossless angles and redshifts in the
 scratch directory. Run with --check to recompute all posted diagnostics in
 data/sky_audit.json. Use --json to print a replacement summary of the skies.
+Use --work to re-fit the new skies produced in PC_WORK/data/skies.
 No C build, simulation snapshots or thermal history are needed to check them.
 """
 import argparse
@@ -60,6 +61,9 @@ def load(path):
     for name, n in zip(("nox","noy","noz","nmu","nphi"), s["z"].shape):
         s[name] = n
     assert np.isfinite(s["z"]).all()
+    assert all(np.isfinite(x) for x in s["stats"].values())
+    assert 0. <= s["stats"]["max_shoot"] < 1.e-6
+    assert (s["nmu"], s["nphi"]) == (len(s["mus"]), len(s["phis"]))
     assert abs(s["wmu"].sum()-2.) < 1.e-12
     return s
 
@@ -108,12 +112,14 @@ def audit(path):
         # This series has an extra q=12 run with smaller integration steps.
         if key != "quad64_q12fine":
             ref = qref[str(s["nmu"])]
-    elif key.startswith("3d32_sync_q"):
-        # Freeze the q=8 background length as well as the ray integrator
+    elif key.startswith(("3d32_sync_q","2d128_sync_q")):
+        # Freeze the baseline background length and the ray integrator
         # steps, so the change tests angular sampling alone.
-        bg = read("full3d_results.json")["32"]["runs"][0]["york_and_std"]
+        base = key.split("_q")[0]
+        dataset, n, g = REPLAYS[base]
+        bg = read(dataset)[n]["runs"][g]["york_and_std"]
         a, H = bg["a_V"], bg["H_V"]
-        refpath = path.with_name("3d32_sync.npz")
+        refpath = path.with_name(base+".npz")
         if not refpath.exists():
             refpath = ARCHIVE / "skies" / refpath.name
         baseline = load(refpath)
@@ -185,17 +191,49 @@ def compare(a,b):
         np.testing.assert_allclose(a, b, rtol=2.e-7, atol=2.e-19)
 
 
+def show_changes(skies):
+    """Reproduce the signed changes reported in Sections 5.2, 5.4 and 5.5."""
+    pairs = [("2d128_sync", "2d128_sync_q16"),
+             ("2d128_sync_q16", "2d128_sync_q20"),
+             ("2d128_sync", "2d128_sync_q20"),
+             ("quad64_q12", "quad64_q12fine"),
+             ("quad64_q12fine", "quad64_q20"),
+             ("3d32_sync", "3d32_sync_q12"),
+             ("3d32_sync_q12", "3d32_sync_q16"),
+             ("3d32_sync_q16", "3d32_sync_q20")]
+    records = dict(skies)
+    if "quad64_q12fine" in skies and "quad64_q20" not in skies:
+        old = read("ko_quad_checks.json")["quad_conv"]["20"]
+        records["quad64_q20"] = {"P":old["shell_m2"],"T":old["shell_gw_obs"]}
+    for first, second in pairs:
+        if first not in records or second not in records:
+            continue
+        a,b = records[first],records[second]
+        print(f"{first} to {second}, signed percent change")
+        for field in ("P","T"):
+            print(" ",field,{j:round(100*(b[field][j]/v-1),7) for j,v in a[field].items()})
+    if all(key in skies for key in ("B1_0.01_N","B2_0.01_N","scalar_0.01_N")):
+        h, both, scalar = [skies[key]["P"]["1"] for key in
+                           ("B1_0.01_N","B2_0.01_N","scalar_0.01_N")]
+        print(f"P1 ratio B2/B1 {both/h:.7g}, B2 to scalar-only {100*(scalar/both-1):+.6g}%")
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--work", action="store_true", help="read the scratch skies, not the archive")
     options = parser.add_mutually_exclusive_group()
     options.add_argument("--pack", nargs=2, metavar=("TAG","INPUT"))
     options.add_argument("--check", action="store_true")
     options.add_argument("--json", action="store_true")
     args = parser.parse_args()
+    if args.work and (args.pack or args.check):
+        parser.error("--work is for displaying a fresh replay, optionally with --json")
     if args.pack:
         pack(*args.pack)
         return
-    all_skies = summary()
+    all_skies = summary(DAT if args.work else ARCHIVE)
+    if not all_skies:
+        parser.error("No compact skies in the selected directory")
     if args.check:
         compare(all_skies, read("sky_audit.json"))
         for eps in (0.01, 0.05):
@@ -215,10 +253,10 @@ def main():
         print("Case, j, P, T, unweighted mean misfit, pooled misfit, active count")
         for label, s in all_skies.items():
             for m,x in s["T"].items():
-                print(f"{label:20s} {m} {s['P'][m]:.7e} {x:.7e} "
-                      f"{s['mean_relative_residual'].get(m,0.):.6f} "
-                      f"{s['pooled_relative_residual'][m]:.6f} "
-                      f"{s['active_count'].get(m,0)}")
+                values = [s[k].get(m) for k in ("mean_relative_residual","pooled_relative_residual")]
+                errors = " ".join(f"{v:.6f}" if v is not None else "   n/a  " for v in values)
+                print(f"{label:32s} {m} {s['P'][m]:.7e} {x:.7e} {errors} {s['active_count'].get(m,0)}")
+        show_changes(all_skies)
 
 
 if __name__ == "__main__":
