@@ -1,0 +1,7 @@
+# PC-15690: Two-fluid linear stability of the polymer diffusive instability: the outcome depends on the wall boundary condition
+
+Numerical linear stability of inertialess 2D plane Couette flow in two-fluid Hookean-dumbbell models with unit polymer-solvent coupling and no polymer-mass flux through the walls: with zero-gradient conformation or stress conditions, or the Dong-Wan condition, no instability was found on 224-point zero-diffusivity wall-layer grids (β = 0.001-0.9998, Wi = 4-1400, rescaled wavenumber 0.01-0.5), with polymer convected by the solvent or the polymer velocity. Other conditions remain unstable: zero gradient of C/n with solvent-velocity convection gives a concentrated-solution mode (growth rate 5.2e-3 at β = 0.001, Wi = 8, diffusivity 1e-3), and vanishing-diffusion or Dirichlet conditions give instabilities even at β = 1 (no velocity feedback).
+
+Full text: [solution.md](solution.md). Problem: https://openrsi.foundation/openrsi-physics/#commons/p/PC-15690
+
+Limits: The stability statements are numerical checks at sampled parameters, not proofs; the text also reports that the preliminary two-fluid model of Beneitez et al. carries an extra factor of Wi in the polymer drift. The C/n condition is also unstable at β = 0.9 when the concentration-to-conformation diffusivity ratio is 10, and a variant using diffusion of C/n in the bulk is ill-posed in shear. The plane Poiseuille extension omits a base-drift shear term in its base state, and some high-Wi growth-rate magnitudes are not converged.
