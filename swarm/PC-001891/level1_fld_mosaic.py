@@ -1,215 +1,347 @@
 #!/usr/bin/env python3
-"""
-Level 1: Quantitative predictions of phenomenological 3D frustration-limited domain (FLD)
-mosaic theory (Kivelson et al. 1995; Tarjus et al. 2000, 2005 [arXiv:cond-mat/0509127,
-Eqs. (30)-(38)]) for excess specific heat c_exc(T, K), temperature susceptibility chi_T(t),
-four-point dynamic susceptibility chi_4(t), and Berthier-Biroli ratio R(T, K).
+"""Volume-weighted independent-domain mosaic of solution.md, Section 2.
 
-Compares two domain-strain scalings in F(L,T) = sigma(T) L^2 - phi(T) L^3 + s(T) L^5:
-  (A) KKT (1995) ansatz: L* = K^{-1/2} t^nu, sigma = t^{2nu} => Delta E* ~ K^{-1} t^{4nu}
-      (psi = 8/3 for nu = 2/3), requiring s = sigma / (2 L*^3) ~ K^{3/2} t^{-nu}.
-  (B) Physical 3D Coulomb strain: s = K m^2 = K t^{(1+eta)nu}, sigma = t^{2nu}
-      => L* ~ K^{-1/3} t^{(1-eta)nu/3}, Delta E* ~ K^{-2/3} t^{(8-2eta)nu/3}
-      (psi = 1.665 for 3D Ising nu=0.6301, eta=0.0363), and exact RG crossover
-      t_K ~ K^{1/[(4-eta)nu]} (0.400 for 3D Ising, 0.500 MF, 0.250 spherical).
-
-Also compares against RFOT mosaic scaling (s_c ~ T - T_K, theta = 2, psi = 2).
+Units T* = a = k_B = tau_inf = 1, E_inf = 0.  We specialize Eqs. (36)-(37)
+of Tarjus et al. (cond-mat/0509127) to kappa = 1 and m_sh = 0.  Only the
+single-size RFOT comparison uses a single relaxation time.  The FLD peak
+search and slope measurements use log lag, with no cap on log tau.
 """
+from functools import lru_cache
 import json
-import os
+import math
+from pathlib import Path
+
 import numpy as np
-from scipy import optimize
+from scipy.optimize import brentq
+from scipy.special import roots_legendre
 
 
-def fld_mosaic_observables(T_over_Tstar, K, nu=2.0 / 3.0, b=1.0, m_sh=0.0, kappa=1.0,
-                           B0=1.0, c_bg=1.5, mode="KKT", eta=0.0, n_quad=320, Lmax_fac=4.5):
-    """Exact domain-ensemble averages for the TKV FLD mosaic model (T* = a = tau_inf = 1, E_inf = 0)."""
-    t = 1.0 - T_over_Tstar
-    T = T_over_Tstar
-    assert 0.0 < T < 1.0 and K > 0.0
+MODELS = {"KKT": (2.0 / 3.0, 0.0), "Coulomb": (0.6301, 0.0363)}
+# Nodes per panel, not the number of nodes in one global rule.
+ORDER = 32
+E_INV = math.exp(-1.0)
 
-    def params(T_val):
-        tt = 1.0 - T_val
-        if mode == "KKT":
-            Ls = K**(-0.5) * tt**nu
-            sig = tt**(2.0 * nu)
-            ss = sig / (2.0 * Ls**3)
-            ph = tt**(3.0 * nu)
-            psi_val = 4.0 * nu
-        elif mode == "Coulomb":
-            sig = tt**(2.0 * nu)
-            ss = K * tt**((1.0 + eta) * nu)
-            Ls = (sig / (2.0 * ss))**(1.0 / 3.0)
-            ph = tt**(3.0 * nu)
-            psi_val = (8.0 - 2.0 * eta) * nu / 3.0
-        else:
-            raise ValueError(f"Unknown mode: {mode}")
-        return Ls, sig, ss, ph, psi_val
 
-    Lstar, sigma, s_coeff, phi, psi = params(T)
-    gamma = B0 * sigma * Lstar**2 / T
+@lru_cache(None)
+def legendre(order):
+    return roots_legendre(order)
 
-    def f_dom(x):
-        return kappa * x**2 - 1.5 * x**3 + 0.5 * x**5
 
-    res = optimize.minimize_scalar(f_dom, bounds=(0.05, 3.0), method="bounded")
-    fmin = res.fun
+def size_law(mode, nu, eta):
+    """L* = A K^(-a) t^ell."""
+    if mode == "KKT":
+        return 1.0, 0.5, nu
+    if mode == "Coulomb":
+        return 2.0**(-1.0 / 3.0), 1.0 / 3.0, (1.0 - eta) * nu / 3.0
+    raise ValueError(f"Unknown mode {mode}")
 
-    # Gauss-Legendre quadrature on [0, Lmax_fac]
-    gl_x, gl_w = np.polynomial.legendre.leggauss(n_quad)
-    xs = 0.5 * Lmax_fac * (gl_x + 1.0)
-    ws = 0.5 * Lmax_fac * gl_w
-    fx = f_dom(xs) - fmin
 
-    def domain_dist(T_val):
-        Ls, sig, ss, ph, _ = params(T_val)
-        gam = B0 * sig * Ls**2 / T_val
-        lp = -gam * fx
-        mlp = float(np.max(lp))
-        un = np.exp(lp - mlp)
-        Z = float(np.sum(ws * un))
-        p = un / Z
-        wv = (ws * p * xs**3) / float(np.sum(ws * p * xs**3))
-        bE = b * gam * (xs**2 - m_sh * xs**5)
-        if m_sh > 0.0:
-            bE = np.maximum(bE, 0.0)
-        return Ls, sig, ss, ph, gam, p, wv, Z, mlp, bE
+class Mosaic:
+    """Quadrature for the distributed sizes at one (T,K).
 
-    _, _, _, _, _, p, wv, Z, mlp, bE = domain_dist(T)
-    ln_tau_avg = float(np.sum(wv * np.minimum(bE, 500.0)))
-    tau_guess = float(np.exp(ln_tau_avg))
-    tau_x = np.exp(np.minimum(bE, 500.0))
+    h = log(lag) - b*gamma is only a numerical coordinate. Temperature
+    derivatives are always at fixed physical lag and fixed K.
+    """
 
-    s_grid = np.geomspace(1e-3, 1e3, 161)
-    t_grid = s_grid * tau_guess
-    v1 = float(np.sum(ws * p * xs**3)) * Lstar**3
-    wp_x6 = (ws * p * xs**6) / float(np.sum(ws * p * xs**3)) * Lstar**3
+    def __init__(self, T, K, mode="KKT", nu=None, eta=None, b=1.0, B0=1.0,
+                 c_bg=1.5, n_quad=ORDER, Lmax_fac=6.0):
+        if not (0 < T < 1 and K > 0 and b > 0 and B0 > 0 and Lmax_fac > 1):
+            raise ValueError("Require 0 < T < 1, K,b,B0 > 0 and xmax > 1")
+        nu = MODELS[mode][0] if nu is None else nu
+        eta = MODELS[mode][1] if eta is None else eta
+        t = 1.0 - T
+        self.T, self.t, self.K, self.mode = T, t, K, mode
+        self.nu, self.eta, self.b = nu, eta, b
+        A, a, ell = size_law(mode, nu, eta)
+        self.psi = 2.0 * (nu + ell)
+        self.L = L = A * K**(-a) * t**ell
+        self.xi = t**(-nu)
+        sig = t**(2.0 * nu)
+        self.gamma = gam = B0 * sig * L**2 / T
+        self.g = g = math.sqrt(gam)
+        self.center = b * gam
+        # Two regions with appreciable number weight, near x = 0 and x = 1.
+        # y = sqrt(gamma)*(x-1). Interior and endpoint widths in y are O(1).
+        self.nodes, self.weights = legendre(n_quad)
+        mesh = np.array([0., 0.5, 1., 2., 4., 8., 16., 24.])
+        self.xmax = Lmax_fac
+        self.edges = np.unique(np.clip(
+            np.r_[-g + mesh, -0.5 * g, -mesh, mesh, g * (Lmax_fac - 1)],
+            -g, g * (Lmax_fac - 1)))
+        x, y, w, d = self.rule(self.edges)
+        z0, z3 = w.sum(), w @ x**3
+        self.z3 = z3
+        v = w * x**3 / z3
+        # Evaluate the true dispersion about its mean in centered coordinates.
+        dl = b * y * (2.0 * g + y)
+        self.sd_log_tau = math.sqrt(v @ (dl - v @ dl)**2)
+        self.dbar = v @ d
 
-    ratio = t_grid[:, None] / tau_x[None, :]
-    ex = np.exp(-np.minimum(ratio, 700.0))
-    f_alpha = ex @ wv
-    chi4_coop = (ex * (1.0 - ex)) @ wp_x6
+        # Log derivatives with respect to T at fixed K. For Z_n = integral
+        # x^n exp(-d) dx, d = gamma D(x), use moments under that same weight.
+        self.G = G = -self.psi / t - 1.0 / T
+        Gp = -self.psi / t**2 + 1.0 / T**2
 
-    i_pk = int(np.argmax(chi4_coop))
-    chi4_coop_pk = float(chi4_coop[i_pk])
+        def logZ_derivatives(prob):
+            mu = prob @ d
+            return -G * mu, G**2 * (prob @ (d - mu)**2) - (G**2 + Gp) * mu
 
-    if f_alpha[0] > np.e**-1 > f_alpha[-1]:
-        tau_a = float(np.exp(np.interp(np.e**-1, f_alpha[::-1], np.log(t_grid[::-1]))))
-        y = np.log(-np.log(np.clip(f_alpha, 1e-12, 1.0 - 1e-12)))
-        lt = np.log(t_grid)
-        beta_kww = float(np.interp(np.log(tau_a), 0.5 * (lt[:-1] + lt[1:]), np.diff(y) / np.diff(lt)))
-    else:
-        tau_a, beta_kww = tau_guess, 1.0
+        z0p, z0pp = logZ_derivatives(w / z0)
+        z3p, z3pp = logZ_derivatives(v)
+        U = math.log(L * z0)
+        Up = -ell / t + z0p
+        Upp = -ell / t**2 + z0pp
+        self.v1 = L**3 * z3 / z0
+        Vp = -3.0 * ell / t + z3p - z0p
+        Vpp = -3.0 * ell / t**2 + z3pp - z0pp
+        # f_fluct = -T U exp(-V), U = ln(L* Z_0), V = ln(v1).
+        self.f_fluct = -T * U / self.v1
+        self.c_fluct = T / self.v1 * (2 * (Up - U * Vp) +
+            T * (Upp - 2 * Up * Vp + U * (Vp**2 - Vpp)))
+        p = 2.0 * nu - ell
+        self.f_bulk = 1.5 * sig / L - t**(3 * nu)
+        self.c_bulk = T / t**2 * (3 * nu * (3 * nu - 1) * t**(3 * nu)
+                                     - p * (p - 1) * 1.5 * sig / L)
+        self.c_tot = c_bg + self.c_bulk + self.c_fluct
+        if self.c_tot <= 0:
+            raise ValueError("A positive total heat capacity is required")
 
-    def f_exc_at_T(T_val):
-        Ls, sig, ss, ph, gam, pp, _, ZZ, m_lp, _ = domain_dist(T_val)
-        phi_min = 1.5 * (2.0 * ss * sig**2)**(1.0 / 3.0) - ph
-        vmean = float(np.sum(ws * pp * xs**3)) * Ls**3
-        lnZ_dom = np.log(Ls * ZZ) + m_lp - gam * fmin
-        f_fluct = -T_val * lnZ_dom / vmean
-        return phi_min, f_fluct
+    def rule(self, edges):
+        """Return x, y, dx exp(-d) and d for a split Gauss-Legendre rule."""
+        half = 0.5 * np.diff(edges)
+        y = (edges[:-1, None] + half[:, None] * (1.0 + self.nodes)).ravel()
+        x = (self.g + y) / self.g
+        # D(x) = x^2 - 1.5*x^3 + 0.5*x^5 in factored form.
+        d = 0.5 * x**2 * (x + 2) * y**2
+        w = (half[:, None] * self.weights).ravel() * np.exp(-d) / self.g
+        return x, y, w, d
 
-    def f_alpha_at_T(T_val):
-        _, _, _, _, _, _, wvv, _, _, bEE = domain_dist(T_val)
-        tx = np.exp(np.minimum(bEE, 500.0))
-        rr = t_grid[:, None] / tx[None, :]
-        return np.exp(-np.minimum(rr, 700.0)) @ wvv
+    def at(self, h):
+        """Full quadrature and log-lag derivatives at the centered log lag h."""
+        # Resolve the O(1) layer in z = log(lag/tau(x)) even at gamma >> 1.
+        # Invert h - z = b*y*(2*g+y) using the cancellation-free root.
+        dz = (h - np.array([-48., -24., -12., -6., -3., -1.,
+                             0., 1., 2., 3., 4., 8.])) / self.b
+        dz = dz[dz > -self.gamma]
+        cuts = dz / (self.g + np.sqrt(self.gamma + dz))
+        cuts = cuts[(cuts > self.edges[0]) & (cuts < self.edges[-1])]
+        edges = np.unique(np.r_[self.edges, cuts])
+        x, y, w, d = self.rule(edges)
+        v = w * x**3 / self.z3
+        z = h - self.b * y * (2.0 * self.g + y)
+        # For z >= 8 the survival probability is already zero in double
+        # precision. This protects exp(z) without clipping any log lifetime.
+        r = np.exp(np.minimum(z, 8.0))
+        p = np.exp(-r)
+        rp = r * p
+        F = v @ p
+        # Dg = partial F / partial ln(gamma) at FIXED lag. Include both
+        # the change of the individual barriers and of the normalized weights.
+        barrier = self.center * x**2
+        Dg = v @ (barrier * rp - (d - self.dbar) * p)
+        Dg_h = v @ (rp * (barrier * (1.0 - r) + d - self.dbar))
+        chiT = self.G * Dg
+        factor = (self.T * self.G)**2 / self.c_tot
+        therm = factor * Dg**2
+        therm_h = 2.0 * factor * Dg * Dg_h
+        w6 = self.L**3 * v * x**3
+        coop = w6 @ (-p * np.expm1(-r))
+        coop_h = w6 @ (rp * (2.0 * p - 1.0))
+        return dict(F=F, minus_F_h=v @ rp, chiT=chiT,
+                    coop=coop, therm=therm, nvt=coop + therm,
+                    coop_h=coop_h, therm_h=therm_h, nvt_h=coop_h + therm_h)
 
-    hT = min(1e-4, 0.1 * min(t, T))
-    fm0, ff0 = f_exc_at_T(T)
-    fmp, ffp = f_exc_at_T(T + hT)
-    fmm, ffm = f_exc_at_T(T - hT)
-    c_bulk = float(-T * (fmp - 2.0 * fm0 + fmm) / hT**2)
-    c_fluct = float(-T * (ffp - 2.0 * ff0 + ffm) / hT**2)
-    c_exc = c_bulk + c_fluct
-    c_tot = c_bg + c_exc
+    def observables(self, scan_step=0.5):
+        """Solve F = 1/e, then maximize both terms and their pointwise sum."""
+        width = max(1.0, 2.0 * self.b * self.g / math.sqrt(3.0))
+        grid = np.arange(-10.0, 10.01, scan_step) * width
+        # Also sample the small-x population at log lag of order unity.
+        grid = np.unique(np.r_[grid, -self.center + np.arange(-8., 17., 1.)])
+        samples = [self.at(h) for h in grid]
+        if not samples[0]["F"] > E_INV > samples[-1]["F"]:
+            raise ArithmeticError("Alpha time outside scan")
+        ha = brentq(lambda h: self.at(h)["F"] - E_INV, grid[0], grid[-1])
+        alpha = self.at(ha)
+        log_tau = self.center + ha
+        out = dict(mode=self.mode, nu=self.nu, eta=self.eta, psi=self.psi,
+                   K=self.K, T=self.T, t=self.t, Lstar=self.L, xi0=self.xi,
+                   valid_Lstar_ge_xi0=bool(self.L >= self.xi),
+                   Lstar_over_xi0=self.L / self.xi, gamma=self.gamma,
+                   dE_star=self.center * self.T, ln_tau_a=log_tau,
+                   tau_a=math.exp(log_tau) if log_tau < 709 else None,
+                   sd_log_tau=self.sd_log_tau, beta_kww=math.e * alpha["minus_F_h"],
+                   c_bulk=self.c_bulk, c_fluct=self.c_fluct,
+                   c_exc=self.c_bulk + self.c_fluct, c_tot=self.c_tot, v1=self.v1)
 
-    chiT = (f_alpha_at_T(T + hT) - f_alpha_at_T(T - hT)) / (2.0 * hT)
-    chi4_therm = (T**2 * chiT**2) / max(c_tot, 1e-6)
-    chi4_nvt = chi4_coop + chi4_therm
-    i_nvt = int(np.argmax(chi4_nvt))
-    i_th = int(np.argmax(chi4_therm))
+        for channel in ("coop", "therm", "nvt"):
+            i = int(np.argmax([s[channel] for s in samples]))
+            if i == 0 or i == len(grid) - 1:
+                raise ArithmeticError(f"{channel} peak outside scan")
+            derivative = channel + "_h"
+            hp = brentq(lambda h: self.at(h)[derivative], grid[i-1], grid[i+1],
+                        xtol=1.e-9)
+            val = self.at(hp)
+            if val[channel] < (1 - 1.e-9) * samples[i][channel]:
+                raise ArithmeticError(f"{channel} maximum not resolved")
+            out["chi4_" + channel + "_pk"] = val[channel]
+            out["ln_t_pk_" + channel] = self.center + hp
+            if channel == "nvt":
+                out["R_nvt"] = val["therm"] / val["nvt"]
+                out["t_pk_nvt"] = math.exp(self.center + hp) if self.center + hp < 709 else None
+        return out
 
-    # Laplace asymptotics (kappa=1, m_sh=0, gamma >> 1)
-    dE_star = b * B0 * sigma * Lstar**2
-    chi4_coop_asym = 0.25 * Lstar**3
-    chiT_asym = -(1.0 / np.e) * (dE_star / T**2) * (1.0 + psi * T / t)
-    chi4_therm_asym = (T**2 * chiT_asym**2) / max(c_tot, 1e-6)
 
-    xi0 = t**(-nu)
-    return dict(
-        mode=mode, nu=nu, eta=eta, psi=psi, K=K, T=T, t=t,
-        Lstar=Lstar, xi0=xi0, valid_Lstar_ge_xi0=bool(Lstar >= xi0),
-        gamma=gamma, dE_star=dE_star, tau_a=tau_a, beta_kww=beta_kww,
-        c_bulk=c_bulk, c_fluct=c_fluct, c_exc=c_exc, c_tot=c_tot,
-        chi4_coop_pk=chi4_coop_pk, chi4_coop_asym=chi4_coop_asym,
-        chi4_therm_pk=float(chi4_therm[i_th]),
-        chi4_therm_asym=float(chi4_therm_asym),
-        chi4_therm_b2_asym=float(chi4_therm_asym * beta_kww**2),
-        chi4_nvt_pk=float(chi4_nvt[i_nvt]), t_pk_nvt=float(t_grid[i_nvt]),
-        R_nvt=float(chi4_therm[i_nvt] / chi4_nvt[i_nvt]),
-        v1=v1,
-    )
+def fld_mosaic_observables(T_over_Tstar, K, nu=None, b=1.0, m_sh=0.0, kappa=1.0,
+                           B0=1.0, c_bg=1.5, mode="KKT", eta=None, n_quad=ORDER,
+                           Lmax_fac=6.0, scan_step=0.5):
+    """Peak data for the unshifted case. The quadrature order is per panel."""
+    if kappa != 1.0 or m_sh != 0.0:
+        raise ValueError("This calculation specializes to kappa = 1, m_sh = 0")
+    return Mosaic(T_over_Tstar, K, mode, nu, eta, b, B0, c_bg,
+                  n_quad, Lmax_fac).observables(scan_step=scan_step)
+
+
+def slope_targets(mode):
+    """Limiting fixed-K temperature slopes, separate from numerical fits."""
+    nu, eta = MODELS[mode]
+    _, _, ell = size_law(mode, nu, eta)
+    psi = 2.0 * (nu + ell)
+    return dict(coop=3.0 * ell / psi - 0.5, therm_times_c=1.0 - 2.0 / psi)
+
+
+def K_for_gamma(mode, t, gamma):
+    """Select a K for the *first* endpoint, using b=B0=1. Hold it fixed."""
+    nu, eta = MODELS[mode]
+    A, a, ell = size_law(mode, nu, eta)
+    return (A**2 * t**(2 * (nu + ell)) / ((1 - t) * gamma))**(0.5 / a)
+
+
+def measured_slopes(first, last):
+    """Secants of quadrature peaks versus measured ln(tau_alpha), at fixed K."""
+    if first["K"] != last["K"] or first["mode"] != last["mode"]:
+        raise ValueError("A temperature slope requires the same model and K")
+    if not all(r["valid_Lstar_ge_xi0"] and r["ln_tau_a"] > 50.
+               for r in (first, last)):
+        raise ValueError("Endpoints outside the large-barrier check")
+    dx = math.log(last["ln_tau_a"] / first["ln_tau_a"])
+
+    def slope(key, times_c=False):
+        y1, y2 = first[key], last[key]
+        if times_c:
+            y1 *= first["c_tot"]
+            y2 *= last["c_tot"]
+        return math.log(y2 / y1) / dx
+
+    return dict(coop=slope("chi4_coop_pk"), therm=slope("chi4_therm_pk"),
+                therm_times_c=slope("chi4_therm_pk", times_c=True),
+                c_tot=slope("c_tot"), nvt=slope("chi4_nvt_pk"),
+                sd_log_tau=slope("sd_log_tau"))
+
+
+def slope_window(mode, t0, gamma0, **options):
+    K = K_for_gamma(mode, t0, gamma0)
+    pair = [fld_mosaic_observables(1 - t, K, mode=mode, **options)
+            for t in (t0, 2 * t0)]
+    return dict(t0=t0, gamma0=gamma0, K=K, points=pair,
+                measured=measured_slopes(*pair))
+
+
+def single_size_rfot(T):
+    """RFOT estimate only. Report the thermal fraction at the summed peak."""
+    xi = (T - 1)**-1
+    ln_tau = xi**2 / T
+    c4_coop = 0.25 * xi**3
+    dln_tau_dT = -ln_tau * (1 / T + 2 / (T - 1))
+    amp = (T * dln_tau_dT)**2 / 2.5
+    c4_th = amp * math.exp(-2)
+    # At lag/tau = r the two terms are xi^3 p(1-p) and amp*(r*p)^2.
+    root = brentq(lambda r: xi**3 * (2 - math.exp(r)) + 2 * amp * r * (1 - r),
+                  math.log(2), 1.0)
+    p = math.exp(-root)
+    th = amp * (root * p)**2
+    return dict(T=T, xi=xi, ln_tau=ln_tau, c4_coop=c4_coop, c4_th=c4_th,
+                t_pk_over_tau=root, R=th / (xi**3 * p * (1 - p) + th),
+                R_sep=c4_th / (c4_coop + c4_th))
 
 
 def main():
-    out = {"convergence": [], "tables": [], "slopes": {}, "rfot": []}
+    out = dict(convergence=[], tables=[], slopes={}, rfot=[],
+               settings=dict(kappa=1, m_sh=0, b=1, B0=1, c_bg=1.5,
+                             n_quad_per_panel=ORDER, xmax=6.0, scan_step=0.5))
+    print("=== KKT convergence, T = 0.65, K = 0.05 (order per panel) ===")
+    for n in [8, 16, 32, 64]:
+        r = fld_mosaic_observables(0.65, 0.05, n_quad=n)
+        out["convergence"].append(dict(n_quad=n, **{key: r[key] for key in
+            ("c_bulk", "c_fluct", "tau_a", "chi4_coop_pk", "chi4_therm_pk", "R_nvt")}))
+        print(f"n={n:2d} c_bulk={r['c_bulk']:.9f} c_fl={r['c_fluct']:.9f} "
+              f"tau={r['tau_a']:.9f} coop={r['chi4_coop_pk']:.9f} "
+              f"therm={r['chi4_therm_pk']:.9f} R={r['R_nvt']:.9f}")
 
-    print("=== Quadrature convergence (KKT, K=0.05, T/T*=0.65, kappa=1.0) ===")
-    for nq in [80, 160, 320, 640]:
-        r = fld_mosaic_observables(0.65, 0.05, n_quad=nq)
-        out["convergence"].append({"n_quad": nq, "c_bulk": r["c_bulk"], "c_fluct": r["c_fluct"],
-                                   "tau_a": r["tau_a"], "chi4_coop_pk": r["chi4_coop_pk"],
-                                   "chi4_therm_pk": r["chi4_therm_pk"], "R_nvt": r["R_nvt"]})
-        print(f"  nq={nq:3d}: c_bulk={r['c_bulk']:+.8f} c_fl={r['c_fluct']:+.8f} "
-              f"tau={r['tau_a']:.6e} c4_coop={r['chi4_coop_pk']:.6f} c4_th={r['chi4_therm_pk']:.6f} R={r['R_nvt']:.6f}")
-
-    for mode, nu, eta in [("KKT", 2.0 / 3.0, 0.0), ("Coulomb", 0.6301, 0.0363)]:
-        print(f"\n=== Mode: {mode} (nu={nu}, eta={eta}) ===")
+    for mode in MODELS:
+        print(f"\n=== {mode} finite parameters ===")
         for K in [0.20, 0.05, 0.01]:
             for T in [0.85, 0.80, 0.75, 0.70, 0.65, 0.55]:
-                r = fld_mosaic_observables(T, K, mode=mode, nu=nu, eta=eta, n_quad=320)
+                r = fld_mosaic_observables(T, K, mode=mode)
                 out["tables"].append(r)
                 flag = "OK" if r["valid_Lstar_ge_xi0"] else "L*<xi0"
-                print(f"  K={K:.2f} T={T:.2f} [{flag:6s}] L*={r['Lstar']:5.2f} dE*={r['dE_star']:6.2f} "
-                      f"c_bulk={r['c_bulk']:+.3f} c_fl={r['c_fluct']:+.3f} c_exc={r['c_exc']:+.3f} "
-                      f"c4_coop={r['chi4_coop_pk']:6.2f} c4_th={r['chi4_therm_pk']:6.2f} "
-                      f"(b2*asym={r['chi4_therm_b2_asym']:6.2f}) beta={r['beta_kww']:.3f} R={r['R_nvt']:.4f}")
+                print(f"K={K:.2f} T={T:.2f} [{flag:6s}] L*={r['Lstar']:5.2f} "
+                      f"c_bulk={r['c_bulk']:+.3f} c_fl={r['c_fluct']:+.3f} "
+                      f"c_exc={r['c_exc']:+.3f} coop={r['chi4_coop_pk']:6.2f} "
+                      f"therm={r['chi4_therm_pk']:6.2f} total={r['chi4_nvt_pk']:6.2f} "
+                      f"beta={r['beta_kww']:.3f} R={r['R_nvt']:.4f}")
 
-    print("\n=== Exact asymptotic slopes d ln(chi4)/d ln(ln tau) at K=1e-4, t->0 ===")
-    for mode, nu, eta, th_coop, th_th in [
-        ("KKT", 2.0 / 3.0, 0.0, 0.75, 2.0 - 1.0 / (2.0 * (2.0 / 3.0))),
-        ("Coulomb", 0.6301, 0.0363, 3.0 * (1.0 - 0.0363) / (8.0 - 2.0 * 0.0363),
-         2.0 - 3.0 / ((4.0 - 0.0363) * 0.6301)),
-    ]:
-        r1 = fld_mosaic_observables(0.98, 1e-4, mode=mode, nu=nu, eta=eta)
-        r2 = fld_mosaic_observables(0.99, 1e-4, mode=mode, nu=nu, eta=eta)
-        sl_coop = np.log(r2["chi4_coop_asym"] / r1["chi4_coop_asym"]) / np.log(r2["dE_star"] / r1["dE_star"])
-        ct1 = (r1["dE_star"] / (r1["t"] * r1["T"]))**2
-        ct2 = (r2["dE_star"] / (r2["t"] * r2["T"]))**2
-        sl_th = np.log(ct2 / ct1) / np.log(r2["dE_star"] / r1["dE_star"])
-        out["slopes"][mode] = {"coop_num": float(sl_coop), "coop_exact": float(th_coop),
-                               "therm_num": float(sl_th), "therm_exact": float(th_th)}
-        print(f"  {mode:7s}: coop={sl_coop:.4f} (exact {th_coop:.4f}), therm={sl_th:.4f} (exact {th_th:.4f})")
+        print(f"\n=== {mode}: measured temperature slopes vs ln(tau_alpha) ===")
+        block = dict(targets=slope_targets(mode), windows=[], convergence=[])
+        out["slopes"][mode] = block
+        for t0, gamma0 in [(1.e-2, 1.e2), (1.e-3, 1.e4), (1.e-4, 1.e6),
+                           (1.e-5, 1.e8), (1.e-6, 1.e10)]:
+            window = slope_window(mode, t0, gamma0)
+            block["windows"].append(window)
+            m = window["measured"]
+            p, q = window["points"]
+            print(f"t={t0:.0e}..{2*t0:.0e} K={p['K']:.6e} "
+                  f"ln_tau={p['ln_tau_a']:.7g}..{q['ln_tau_a']:.7g} "
+                  f"min(L*/xi0)={p['Lstar_over_xi0']:.4g} "
+                  f"coop={m['coop']:+.7f} therm*c={m['therm_times_c']:+.7f} "
+                  f"therm={m['therm']:+.7f} total={m['nvt']:+.7f} "
+                  f"width={m['sd_log_tau']:.7f} R1={p['R_nvt']:.7f}")
+        print("Limiting powers:", block["targets"])
 
-    print("\n=== RFOT mosaic reference (T_K=1, xi=(T-1)^-1, dE*=(T-1)^-2, c_tot=2.5) ===")
+        print("Refinement on the last window:")
+        for n, xmax, scan in [(12, 6., 0.5), (20, 6., 0.5), (ORDER, 6., 0.5),
+                              (48, 8., 0.25)]:
+            win = slope_window(mode, t0, gamma0, n_quad=n, Lmax_fac=xmax, scan_step=scan)
+            m = win["measured"]
+            metrics = [{key: r[key] for key in
+                        ("ln_tau_a", "chi4_coop_pk", "chi4_therm_pk", "c_tot", "R_nvt")}
+                       for r in win["points"]]
+            block["convergence"].append(dict(n_quad=n, xmax=xmax, scan_step=scan,
+                                              points=metrics, measured=m))
+            print(f"n={n:2d} xmax={xmax:.1f} scan={scan:.2f} "
+                  f"coop={m['coop']:+.10f} therm*c={m['therm_times_c']:+.10f} "
+                  f"therm={m['therm']:+.10f}")
+
+    print("\n=== KKT, fixed t=0.001: varying K at fixed temperature ===")
+    out["KKT_ratio"] = []
+    for gamma0 in (1.e2, 1.e4, 1.e6, 1.e8):
+        K = K_for_gamma("KKT", 1.e-3, gamma0)
+        row = fld_mosaic_observables(0.999, K)
+        row["separate_peak_ratio"] = row["chi4_therm_pk"] / row["chi4_coop_pk"]
+        out["KKT_ratio"].append(row)
+        print(f"K={K:.6e} therm/coop={row['separate_peak_ratio']:.7f} "
+              f"c_tot={row['c_tot']:.7f} R={row['R_nvt']:.7f}")
+
+    print("\n=== RFOT single size only (T_K=1, c_tot=2.5) ===")
     for T in [1.80, 1.50, 1.30, 1.20, 1.15]:
-        dE = (T - 1.0)**(-2)
-        ln_tau = dE / T
-        xi = (T - 1.0)**(-1)
-        c4_coop = 0.25 * xi**3
-        dln_tau_dT = -dE / T**2 - 2.0 * dE / (T * (T - 1.0))
-        c4_th = (T**2 * (dln_tau_dT / np.e)**2) / 2.5
-        R = c4_th / (c4_coop + c4_th)
-        out["rfot"].append({"T": T, "xi": xi, "ln_tau": ln_tau, "c4_coop": c4_coop, "c4_th": c4_th, "R": R})
-        print(f"  T={T:.2f}: xi={xi:5.2f} ln_tau={ln_tau:6.2f} c4_coop={c4_coop:7.2f} c4_th={c4_th:9.2f} R={R:.4f}")
+        row = single_size_rfot(T)
+        out["rfot"].append(row)
+        print(f"T={T:.2f} ln_tau={row['ln_tau']:.3f} R={row['R']:.4f} "
+              f"R_sep={row['R_sep']:.4f}")
 
-    os.makedirs("data", exist_ok=True)
-    out_path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "data", "level1_data.json")
-    os.makedirs(os.path.dirname(out_path), exist_ok=True)
-    with open(out_path, "w") as f:
-        json.dump(out, f, indent=2)
-    print(f"\nSaved {out_path}")
+    path = Path(__file__).resolve().parent / "data" / "level1_data.json"
+    path.parent.mkdir(exist_ok=True)
+    path.write_text(json.dumps(out, indent=2, allow_nan=False) + "\n")
+    print(f"\nSaved {path.name}")
 
 
 if __name__ == "__main__":

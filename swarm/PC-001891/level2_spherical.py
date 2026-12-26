@@ -1,14 +1,10 @@
 #!/usr/bin/env python3
 """
-Level 2: Exact analytical & numerical solutions of:
-  (1) 3D Coulomb-frustrated O(N->inf) / spherical model with Model A dynamics (Gamma=1)
-      versus unfrustrated (Q=0) 3D spherical model — exact closed-form scaling functions
-      Phi_c(x), Phi_4(x), Dtilde(x), canonical chi_4(t), static-initial-energy chi_T^stat(t),
-      exact Berthier-Biroli inequality verification, and direct OU trajectory check!
-  (2) Brazovskii (1975) self-consistent Hartree equations for the 3D Coulomb-frustrated
-      scalar phi^4 model, including the exact algebraic coexistence reduction
-      x_1^{3/2} - x_d^{3/2} = 1 and 2 u^4 + 4 u^3 + 12 u^2 + 10 u - 1 = 0 (u = x_d^{3/2}),
-      giving exact Q-independent T_DO^+ predictions for chi_4^G and c_v.
+Level 2: 3D frustrated spherical model, large N, Model A (Gamma=1).
+Continuum scaling functions, finite lattice sums and two-time Gaussian
+fluctuations with and without endpoint norm conditioning. Includes an
+Ornstein-Uhlenbeck sample check and the scalar Brazovskii near-shell
+Hartree coexistence reduction used in Section 3 of solution.md.
 """
 import json
 import os
@@ -41,12 +37,12 @@ def solve_continuum_trapz(T, Q, Lambda=np.pi, nu_pts=20001):
     def I1_fn(D):
         dt = D / (k0 * k0)
         u, jac, dth = make_grid(dt)
-        return float((k0 / (2.0 * np.pi**2)) * np.trapezoid(np.exp(3.0 * u) / (dt + 4.0 * np.sinh(u)**2) * jac, dx=dth))
+        return float((k0 / (2.0 * np.pi**2)) * integrate.trapezoid(np.exp(3.0 * u) / (dt + 4.0 * np.sinh(u)**2) * jac, dx=dth))
 
     def I2_fn(D):
         dt = D / (k0 * k0)
         u, jac, dth = make_grid(dt)
-        return float((1.0 / (2.0 * np.pi**2 * k0)) * np.trapezoid(np.exp(3.0 * u) / (dt + 4.0 * np.sinh(u)**2)**2 * jac, dx=dth))
+        return float((1.0 / (2.0 * np.pi**2 * k0)) * integrate.trapezoid(np.exp(3.0 * u) / (dt + 4.0 * np.sinh(u)**2)**2 * jac, dx=dth))
 
     target = 1.0 / T
     lo, hi = -30.0, 20.0
@@ -58,6 +54,37 @@ def solve_continuum_trapz(T, Q, Lambda=np.pi, nu_pts=20001):
     I2 = I2_fn(D)
     cv = 0.5 * (1.0 - 1.0 / (T * T * I2))
     return D, I2, cv, T * T * I2, 1.0 / D
+
+
+def solve_continuum_cutoff(T, Q, Lambda=np.pi):
+    """Cross-check the continuum grid by subtracting the high-k tail.
+
+    For J=1 the infinite-cutoff subtracted integral is k0*F(d).
+    Only the finite tail in u=k0/k remains to integrate. This uses the
+    analytic F and its derivative, unlike the direct momentum quadrature.
+    """
+    k0 = (4.0 * np.pi * Q)**0.25
+    h = k0 / Lambda
+    if not 0.0 < h < 1.0:
+        raise ValueError("The cutoff must enclose the shell at positive k0")
+
+    def tail(d, n):
+        def integrand(u):
+            den = 1.0 + (d - 2.0 + u*u) * u*u
+            return (d - 2.0 + u*u) / den if n == 1 else 1.0 / den**2
+        return integrate.quad(integrand, 0.0, h, epsabs=1.e-13, epsrel=1.e-13)[0] / (2*np.pi**2)
+
+    def residual(log_d):
+        d = np.exp(log_d)
+        return Lambda / (2*np.pi**2) + k0 * (F_exact(d) + tail(d, 1)) - 1.0 / T
+
+    # I1 <= Lambda^3 / (6*pi^2*D) gives an upper bracket for the gap.
+    hi = np.log(T * Lambda**3 / (6*np.pi**2*k0**2))
+    d = np.exp(optimize.brentq(residual, -60.0, hi, xtol=1.e-13))
+    I2 = (-dF_exact(d) - tail(d, 2)) / k0
+    D = d*k0**2
+    cv = 0.5 * (1.0 - 1.0 / (T*T*I2))
+    return D, I2, cv, T*T*I2, 1.0 / D
 
 
 def solve_lattice(L, T, Q, J=1.0, s_grid=None):
@@ -90,26 +117,39 @@ def solve_lattice(L, T, Q, J=1.0, s_grid=None):
         s_arr = np.asarray(s_grid, float)
         C, c4_c, chiT_s, bb = [], [], [], []
         for s in s_arr:
-            ex = np.exp(-s * D / G)
+            # s = t/tau, tau = 1/D. The slowest mode must have ex = exp(-s).
+            ex = np.exp(-s / (D * G))
+            if not np.isclose(ex.max(), np.exp(-s), rtol=1.e-12, atol=1.e-15):
+                raise ArithmeticError("Incorrect reduced time")
             Cv = float(T * np.sum(G * ex) / V)
             I1d = float(np.sum(G**2 * ex) / V)
             I2d = float(np.sum(G**2 * ex * ex) / V)
             c4v = T * T * (I2 + I2d - 4.0 * I1d**2 / (I2 + I2d))
-            cTs = (Cv - I1d / I2) / T
+            # Condition the static energy covariance on the same *two*
+            # endpoint norms as the overlap variance. cv uses just n0=1
+            # and hence bounds the conditional energy variance from above.
+            C2v = float(T * np.sum(G * ex * ex) / V)
+            cTs = (Cv - (1.0 + C2v) * I1d / (I2 + I2d)) / T
             bbv = T * T * cTs**2 / cv if cv > 1e-12 else 0.0
             C.append(Cv); c4_c.append(c4v); chiT_s.append(cTs); bb.append(bbv)
         res["s"] = s_arr.tolist()
         res["C"] = C; res["chi4_c"] = c4_c; res["chiT_s"] = chiT_s; res["BB"] = bb
         res["max_BB"] = float(np.max(bb))
         res["min_margin"] = float(np.min(np.array(c4_c) - np.array(bb)))
-        res["tau_a"] = float(np.interp(1.0 / np.e, C[::-1], s_arr[::-1]) * tau) if C[-1] < 1.0 / np.e < C[0] else float("nan")
+        # A positive mixture of exponentials has tau_alpha <= tau.
+        def alpha_residual(s):
+            return T * np.sum(G * np.exp(-s / (D * G))) / V - np.exp(-1.0)
+        res["tau_a"] = tau * optimize.brentq(alpha_residual, 0.0, 2.0)
+        if not 0.0 < res["tau_a"] <= tau * (1 + 1.e-12):
+            raise ArithmeticError("Alpha time exceeds slowest relaxation time")
     return res
 
 
 def verify_canonical_chi4_by_sampling(L=4, Q=0.05, T=3.0, n_samp=80000, seed=7):
-    """Independent trajectory check of the exact Gaussian/spherical chi_4(t) formulas:
-    (i) unconstrained Gaussian, (ii) radial-rescaled q/sqrt(n0*nt), and
-    (iii) exact conditional spherical ensemble (OLS residual & tight sphere slice |n-1|<0.008)."""
+    """Finite-N check of leading large-N overlap fluctuations.
+    Use Gaussian modes, radial rescaling, and regression on both norms.
+    A finite-width slice is included as a noisier conditioning diagnostic.
+    """
     rng = np.random.default_rng(seed)
     k = 2.0 * np.pi * np.fft.fftfreq(L)
     kx, ky, kz = np.meshgrid(k, k, k, indexing="ij")
@@ -127,7 +167,8 @@ def verify_canonical_chi4_by_sampling(L=4, Q=0.05, T=3.0, n_samp=80000, seed=7):
     I2 = float(np.sum(G**2) / V)
     res = []
     for idx_s, s in enumerate(s_test):
-        ex = np.exp(-s * D / G)
+        lag = s * th["tau"]
+        ex = np.exp(-lag * (D + de))
         sq = np.sqrt(np.maximum(0.0, 1.0 - ex * ex))
         I1d = float(np.sum(G**2 * ex) / V)
         I2d = float(np.sum(G**2 * ex * ex) / V)
@@ -135,28 +176,41 @@ def verify_canonical_chi4_by_sampling(L=4, Q=0.05, T=3.0, n_samp=80000, seed=7):
         c4_unc_th = float(T * T * (I2 + I2d))
         c4_rad_th = float(T * T * (I2 + I2d - 4.0 * C_th * I1d + C_th * C_th * (I2 + I2d)))
         c4_cond_th = float(th["chi4_c"][idx_s])
+        # Keep the seed and stream order while reducing temporary storage.
         z0 = rng.standard_normal((n_samp, M, Ncomp))
-        zt = ex[None, :, None] * z0 + sq[None, :, None] * rng.standard_normal((n_samp, M, Ncomp))
-        S0 = z0 * sd[None, :, None]
-        St = zt * sd[None, :, None]
-        n0 = np.sum(S0 * S0, axis=(1, 2)) / (Ncomp * V)
-        nt = np.sum(St * St, axis=(1, 2)) / (Ncomp * V)
-        q = np.sum(S0 * St, axis=(1, 2)) / (Ncomp * V)
+        n0, nt, q, e0 = np.empty((4, n_samp))
+        for start in range(0, n_samp, 1024):
+            ix = slice(start, min(n_samp, start + 1024))
+            z = z0[ix]
+            zt = ex[None, :, None] * z + sq[None, :, None] * rng.standard_normal(z.shape)
+            S0 = z * sd[None, :, None]
+            St = zt * sd[None, :, None]
+            n0[ix] = np.sum(S0 * S0, axis=(1, 2)) / (Ncomp * V)
+            nt[ix] = np.sum(St * St, axis=(1, 2)) / (Ncomp * V)
+            q[ix] = np.sum(S0 * St, axis=(1, 2)) / (Ncomp * V)
+            # Shifted energy density, up to a term proportional to n0.
+            e0[ix] = 0.5 * T * np.sum(z * z, axis=(1, 2)) / (Ncomp * V)
+        del z, z0
         q_rad = q / np.sqrt(n0 * nt)
         if s == 0.0:
-            c4_cond_mc = 0.0; c4_slice_mc = 0.0; n_sl = int(n_samp)
+            c4_cond_mc = 0.0
+            chiT_ols = 0.0
         else:
-            X = np.vstack([n0 - 1.0, nt - 1.0]).T
+            X = np.vstack([n0 - n0.mean(), nt - nt.mean()]).T
             beta = np.linalg.lstsq(X, q - q.mean(), rcond=None)[0]
-            c4_cond_mc = float(Ncomp * V * np.var(q - q.mean() - X @ beta))
-            mask = (np.abs(n0 - 1.0) < 0.008) & (np.abs(nt - 1.0) < 0.008)
-            n_sl = int(np.sum(mask))
-            c4_slice_mc = float(Ncomp * V * np.var(q[mask])) if n_sl > 20 else float("nan")
+            residual = q - q.mean() - X @ beta
+            c4_cond_mc = float(Ncomp * V * np.var(residual))
+            energy_fit = np.linalg.lstsq(X, e0 - e0.mean(), rcond=None)[0]
+            chiT_ols = float(Ncomp * V * np.mean(residual * (e0 - e0.mean() - X @ energy_fit)) / T**2)
+        mask = (np.abs(n0 - 1.0) < 0.008) & (np.abs(nt - 1.0) < 0.008)
+        n_sl = int(np.sum(mask))
+        c4_slice_mc = float(Ncomp * V * np.var(q[mask])) if n_sl > 20 else None
         res.append({"s": s, "C_mc": float(np.mean(q_rad)), "C_th": C_th,
                     "c4_unc_mc": float(Ncomp * V * np.var(q)), "c4_unc_th": c4_unc_th,
                     "c4_rad_mc": float(Ncomp * V * np.var(q_rad)), "c4_rad_th": c4_rad_th,
                     "c4_cond_mc": c4_cond_mc, "c4_slice_mc": c4_slice_mc, "n_slice": n_sl,
-                    "c4_cond_th": c4_cond_th})
+                    "c4_cond_th": c4_cond_th, "chiT_s_ols": chiT_ols,
+                    "chiT_s_th": th["chiT_s"][idx_s]})
     return res
 
 
@@ -205,7 +259,7 @@ def main():
         out["F_check"].append({"Dtilde": Dt, "exact": ex, "quad": qval, "rel_err": abs(ex - qval) / abs(ex)})
         print(f"  Dtilde={Dt:5.2f}: exact={ex:+.8f}, quad={qval:+.8f}, rel_err={abs(ex-qval)/abs(ex):.2e}")
 
-    print("\n=== 2. Exact continuum scaling collapse (Lambda=pi, nu_pts=20001) ===")
+    print("\n=== 2. Continuum scaling test (Lambda=pi, nu_pts=20001) ===")
     for x_tgt in [-2.0, -1.0, 0.0, 1.0, 2.0, 4.0]:
         Dt = (0.5 * (np.sqrt(x_tgt**2 + 4.0) - x_tgt))**2
         th_cv = 4.0 * np.pi * (4.0 * np.pi)**0.25 / Tc0_cont**2 * Dt**1.5 / (Dt + 1.0)
@@ -217,9 +271,22 @@ def main():
             D, I2, cv, c4, tau = solve_continuum_trapz(T, Q)
             row = {"x": x_tgt, "Q": Q, "T": T, "cv_sc": (0.5 - cv) / Q**0.25, "c4_sc": c4 * Q**0.25,
                    "tau_sc": tau * Q**0.5, "th_cv": th_cv, "th_c4": th_c4, "th_tau": th_tau}
+            _, _, cv_ref, c4_ref, tau_ref = solve_continuum_cutoff(T, Q)
+            row.update(cutoff_cv=(0.5 - cv_ref) / Q**0.25, cutoff_c4=c4_ref * Q**0.25,
+                       cutoff_tau=tau_ref * Q**0.5)
             out["collapse"].append(row)
         print(f"  x={x_tgt:+.1f}: theory=({th_cv:.5f}, {th_c4:.5f}, {th_tau:.5f}) | "
               f"Q=1e-8=({row['cv_sc']:.5f}, {row['c4_sc']:.5f}, {row['tau_sc']:.5f})")
+
+    # Compare the direct grid and limiting theory to the same finite-cutoff
+    # solution for the three scaled observables at the tabulated abscissae.
+    subset = [r for r in out["collapse"] if r["Q"] == 1e-8 and abs(r["x"]) <= 2]
+    grid_err = max(abs(r[k + "_sc"]/r["cutoff_" + k] - 1.)
+                   for r in subset for k in ("cv", "c4", "tau"))
+    scaling_err = max(abs(r["cutoff_" + k]/r["th_" + k] - 1.)
+                      for r in subset for k in ("cv", "c4", "tau"))
+    print(f"  Q=1e-8, |x|<=2: grid vs finite cutoff {grid_err:.5%}, "
+          f"finite cutoff vs limiting theory {scaling_err:.5%}")
 
     print("\n=== 3. Quadrature convergence (x=+2.0, Q=1e-6) ===")
     k0 = (4.0 * np.pi * 1e-6)**0.25
@@ -228,6 +295,9 @@ def main():
         D, I2, cv, c4, tau = solve_continuum_trapz(T_conv, 1e-6, nu_pts=npts)
         out["quad_conv"].append({"nu_pts": npts, "D": D, "cv": cv, "chi4_inf": c4})
         print(f"  nu_pts={npts:5d}: D={D:.10e}, cv={cv:.10f}, chi4_inf={c4:.10f}")
+    D, _, cv, c4, _ = solve_continuum_cutoff(T_conv, 1e-6)
+    out["quad_cutoff"] = {"D": D, "cv": cv, "chi4_inf": c4}
+    print(f"  Subtracted tail: D={D:.10e}, cv={cv:.10f}, chi4_inf={c4:.10f}")
 
     print("\n=== 4. Asymptotic exponents d ln(I2) / d ln(tau) ===")
     r1 = solve_continuum_trapz(Tc0_cont + 0.05, 1e-16)
@@ -245,15 +315,16 @@ def main():
     print(f"  Q=1e-8 (T=4.50..4.49):   {sl_qg:.4f} (exact 1.5000)")
     print(f"  T=4.0 (Q=1e-7..1e-8):    {sl_qfixT:.4f} (exact 1.5000)")
 
-    print("\n=== 5. Independent spherical-trajectory check of canonical chi_4(t) (L=4, N=16, 80k samples) ===")
+    print("\n=== 5. Two-time Gaussian check of conditional chi_4(t) (L=4, N=16, 80k samples) ===")
     traj = verify_canonical_chi4_by_sampling()
     out["mc_traj_check"] = traj
     for r in traj:
         print(f"  s={r['s']:.1f}: unc={r['c4_unc_mc']:.4f}({r['c4_unc_th']:.4f}) "
               f"rad={r['c4_rad_mc']:.4f}({r['c4_rad_th']:.4f}) "
-              f"ols={r['c4_cond_mc']:.4f} slice={r['c4_slice_mc']:.4f}[n={r['n_slice']}] (cond_th={r['c4_cond_th']:.4f})")
+              f"ols={r['c4_cond_mc']:.4f} slice={r['c4_slice_mc']:.4f}[n={r['n_slice']}] (cond_th={r['c4_cond_th']:.4f}) "
+              f"chiT_s={r['chiT_s_ols']:.5f}({r['chiT_s_th']:.5f})")
 
-    print("\n=== 6. Exact L=32 lattice BB bound & ratio R(T,Q) ===")
+    print("\n=== 6. L=32 lattice BB bound & ratio R(T,Q) ===")
     s_grid = np.concatenate(([0.0], np.geomspace(1e-3, 100.0, 100)))
     for Q, Ts in [(0.0, [5.0, 4.5, 4.2, 4.1]), (0.02, [4.5, 3.8, 3.2, 2.8, 2.4]),
                   (0.05, [4.5, 3.5, 2.8, 2.2]), (0.10, [4.5, 3.2, 2.4, 1.8])]:
@@ -276,7 +347,7 @@ def main():
     out_path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "data", "level2_data.json")
     os.makedirs(os.path.dirname(out_path), exist_ok=True)
     with open(out_path, "w") as f:
-        json.dump(out, f, indent=2)
+        json.dump(out, f, indent=2, allow_nan=False)
     print(f"\nSaved {out_path}")
 
 
