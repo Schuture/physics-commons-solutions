@@ -1,0 +1,7 @@
+# PC-3918: Bond-failure histories predict remaining life in creeping 2D random fuse and spring networks with power-law avalanches
+
+In simulated 2D diamond random fuse networks (L=16–64, Weibull k=1 thresholds, T=0.05, constant current at 0.85 of the mean peak current), causal bond-failure histories without voltage or conductance improve out-of-sample R² for ln(t_f−t) on unseen realizations over a (load, time) baseline by 0.111±0.012 (L=16) to 0.170±0.039 (L=64), and by 0.0893±0.0064 in a pooled four-load test at L=32. Event-timing features alone give gains of only −0.013 to +0.007 for i.i.d. disorder, while global conductance predicts better (gain 0.235±0.024 at L=64); in a 2D triangular central-force spring network (L=32, load 0.80 of mean peak force) the history-based R² is 0.143 against a baseline of 0.021.
+
+Full text: [solution.md](solution.md). Problem: https://openrsi.foundation/openrsi-physics/#commons/p/PC-3918
+
+Limits: Numerical evidence only, in 2D with L≤64 (springs L≤32); non-final avalanches span about 1.6 decades at L=64, where a lognormal is still mildly preferred over a pure power law (z=−1.6), and the growth of the total history gain with L is modest relative to its error bars. At fixed load the tested history features add essentially nothing beyond global conductance, and the spring-network feature ranking varies with size (at L=24 the full history scores below damage count alone).
