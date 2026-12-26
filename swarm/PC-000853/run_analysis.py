@@ -1,0 +1,1377 @@
+#!/usr/bin/env python3
+"""
+Complete reproducible analysis pipeline for PC-000853:
+"Escaping ionizing-photon budget of galaxies during hydrogen reionization."
+
+Run (single CPU core, low RAM):
+  export OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 NUMEXPR_NUM_THREADS=1
+  python3 submission/PC-000853/run_analysis.py
+"""
+
+from __future__ import annotations
+
+import json
+import os
+import sys
+import time
+from itertools import product
+from pathlib import Path
+from typing import Any, Callable, Dict, List, Tuple
+
+import numpy as np
+from scipy import integrate
+from scipy.stats import norm, qmc
+
+HERE = Path(__file__).resolve().parent
+sys.path.insert(0, str(HERE))
+
+import reion_physics as rp
+import obs_likelihoods as ol
+
+RES_DIR = HERE / "results"
+RES_DIR.mkdir(parents=True, exist_ok=True)
+
+# Global numerical settings (validated in Module 8 + one step beyond)
+DZ_FID = 0.02
+DM_FID = 0.05
+M_BRIGHT_FID = -24.0
+NGH_FID = 0  # 0 = exact analytic closed-form piecewise-lognormal integral
+Z_START = 20.0
+Z_END_GRID = 4.0
+
+
+def _weighted_quantiles(values: np.ndarray, weights: np.ndarray, qs=(0.16, 0.50, 0.84)) -> List[float]:
+    w = weights / np.sum(weights)
+    order = np.argsort(values)
+    v = values[order]
+    cw = np.cumsum(w[order])
+    return [float(np.interp(q, cw, v)) for q in qs]
+
+
+def _ess(weights: np.ndarray) -> float:
+    s = np.sum(weights)
+    if s <= 0.0:
+        return 0.0
+    wn = weights / s
+    return float(1.0 / np.sum(wn**2))
+
+
+def _eval_model(
+    label: str,
+    uvlf: str,
+    xi_model: str,
+    fesc_model: str,
+    M_lim: float,
+    C_val: float,
+    T_K: float,
+    case: str = "B",
+    cosmo: rp.Cosmology = rp.COSMO_PLANCK18,
+    he2_mode: str = "tanh_3.5",
+    sigma_xi_dex: float = 0.0,
+    sigma_beta: float = 0.34,
+    dz: float = DZ_FID,
+    dM: float = DM_FID,
+    minihalo_mode: str | None = None,
+    minihalo_Gamma12: float = 0.15,
+    minihalo_t100_min: float = 0.1,
+    minihalo_delta_var: float = 1.0,
+    direct_log_xifesc: float | None = None,
+    eta_M: float = 0.0,
+    gamma_z: float = 0.0,
+    M_turn: float = -12.3,
+    beta_turn: float = 0.0,
+) -> Tuple[rp.ReionResult, Dict[str, Any]]:
+    ndot_fn = lambda z: rp.compute_ndot_ion(
+        z, uvlf=uvlf, xi_model=xi_model, fesc_model=fesc_model,
+        M_lim=M_lim, M_bright=M_BRIGHT_FID, dM=dM,
+        sigma_xi_dex=sigma_xi_dex, sigma_beta=sigma_beta, n_gh=NGH_FID,
+        direct_log_xifesc=direct_log_xifesc, eta_M=eta_M, gamma_z=gamma_z,
+        M_turn=M_turn, beta_turn=beta_turn,
+    )
+    res = rp.solve_reionization(
+        ndot_fn, cosmo=cosmo, C_func=C_val, T_K=T_K, case=case,
+        z_start=Z_START, z_end_grid=Z_END_GRID, dz=dz, he2_mode=he2_mode,
+        minihalo_mode=minihalo_mode, minihalo_Gamma12=minihalo_Gamma12,
+        minihalo_t100_min=minihalo_t100_min, minihalo_delta_var=minihalo_delta_var,
+    )
+    chi_dict = {}
+    for lik in ol.ALL_LIKELIHOODS:
+        cb = lik.chi2_breakdown(res.tau_e, res.z, res.x_HI, res.ndot_ion)
+        chi_dict[lik.name] = {k: float(v) for k, v in cb.items()}
+
+    def at_z(arr: np.ndarray, zv: float) -> float:
+        return float(np.interp(zv, res.z[::-1], arr[::-1]))
+
+    info = {
+        "label": label,
+        "uvlf": uvlf, "xi": xi_model, "fesc": fesc_model,
+        "M_lim": M_lim, "C": C_val, "T_K": T_K, "case": case,
+        "cosmo": cosmo.name, "sigma_xi_dex": sigma_xi_dex,
+        "C_alpha_rec_1e12": float(C_val * rp.alpha_rec(T_K, case) * 1e12),
+        "tau_e": float(res.tau_e),
+        "z_50": float(res.z_50),
+        "z_90": float(res.z_90),
+        "z_end": float(res.z_end),
+        "x_HI_z": {f"{z:.1f}": at_z(res.x_HI, z) for z in [5.5, 5.8, 6.0, 6.5, 7.0, 8.0, 9.0, 10.0, 12.0]},
+        "log_ndot_z": {f"{z:.0f}": float(np.log10(max(at_z(res.ndot_ion, z), 1e-100))) for z in [5, 6, 7, 8, 9, 10, 12, 14]},
+        "log_xifesc_eff_z5": float(np.log10(at_z(res.ndot_ion, 5.0) / rp.compute_rho_uv(5.0, uvlf=uvlf, M_lim=M_lim, M_bright=M_BRIGHT_FID, dM=dM))),
+        "log_xifesc_eff_z7": float(np.log10(at_z(res.ndot_ion, 7.0) / rp.compute_rho_uv(7.0, uvlf=uvlf, M_lim=M_lim, M_bright=M_BRIGHT_FID, dM=dM))),
+        "N_emit_z5.5": at_z(res.N_emit_per_H, 5.5),
+        "N_rec_z5.5": at_z(res.N_rec_per_H, 5.5),
+        "N_emit_zend": at_z(res.N_emit_per_H, res.z_end) if np.isfinite(res.z_end) else float("nan"),
+        "chi2": chi_dict,
+    }
+    return res, info
+
+
+# ---------------------------------------------------------------------------
+# Module 1: Literature baselines & audits
+# ---------------------------------------------------------------------------
+def run_module1_audits() -> Dict[str, Any]:
+    print("[Module 1] Baselines & literature audits...")
+    out: Dict[str, Any] = {}
+
+    # 1a. Munoz+24 (2404.07250) Table 1 + Fig 1 + Fig 3 (Munoz24 cosmo, C=3, T=2e4K, Case B, step HeII z=4)
+    m24_specs = [
+        ("R15_preJWST",         "B21_D24",  "R15",        "R15_20",         -13.0,  3.0, 2e4),
+        ("M24_S24a_R15f20",     "B21_D24",  "Simmonds24a","R15_20",         -13.0,  3.0, 2e4),
+        ("M24_fiducial",        "B21_D24",  "Simmonds24a","Ch22_ZF24_cap",     -13.0,  3.0, 2e4),
+        ("M24_fid_postcap",     "B21_D24",  "Simmonds24a","Ch22_ZF24_postcap", -13.0,  3.0, 2e4),
+        ("M24_fid_uncap",       "B21_D24",  "Simmonds24a","Ch22_ZF24_uncap",   -13.0,  3.0, 2e4),
+        ("M24_fid_zcap9",       "B21_D24",  "Simmonds24a_zcap","Ch22_ZF24_cap",-13.0,  3.0, 2e4),
+        ("M24_fid_C20",         "B21_D24",  "Simmonds24a","Ch22_ZF24_cap",     -13.0, 20.0, 2e4),
+        ("M24_postcap_C20",     "B21_D24",  "Simmonds24a","Ch22_ZF24_postcap", -13.0, 20.0, 2e4),
+        ("M24_Endsley23",       "B21_D24",  "Endsley23",  "Ch22_ZF24_cap",     -13.0,  3.0, 2e4),
+        ("M24_Endsley23_postcap","B21_D24", "Endsley23",  "Ch22_ZF24_postcap", -13.0,  3.0, 2e4),
+        ("M24_const_f10",       "B21_D24",  "Simmonds24a","const_10",          -13.0,  3.0, 2e4),
+        ("M24_FB22_turn_post",  "FB22_D24", "Simmonds24a","Ch22_ZF24_postcap", -13.0,  3.0, 2e4),
+        ("M24_FB22_turn_pre",   "FB22_D24", "Simmonds24a","Ch22_ZF24_cap",     -13.0,  3.0, 2e4),
+        ("M24_Mlim11_f03",      "B21_D24",  "Simmonds24a","const_03",       -11.0,  3.0, 2e4),
+        ("M24_xi25.5_M14",      "B21_D24",  "const_25.5", "Ch22_ZF24_cap",  -14.0,  3.0, 2e4),
+        ("M24_VANDELS",         "B21_D24",  "Simmonds24a","VANDELS_ZF24_cap",-13.0, 3.0, 2e4),
+    ]
+    m24_paper_tau = {
+        "R15_preJWST": 0.055, "M24_S24a_R15f20": 0.080, "M24_fiducial": 0.096,
+        "M24_Endsley23": 0.074, "M24_const_f10": 0.070, "M24_FB22_turn_post": 0.076,
+    }
+    m24_rows = []
+    for lbl, uvlf, xi, fe, ml, C, T in m24_specs:
+        _, info = _eval_model(lbl, uvlf, xi, fe, ml, C, T, case="B", cosmo=rp.COSMO_MUNOZ24, he2_mode="step_4.0")
+        info["munoz24_paper_tau"] = m24_paper_tau.get(lbl, None)
+        m24_rows.append(info)
+        pstr = f" (paper {m24_paper_tau[lbl]:.3f})" if lbl in m24_paper_tau else ""
+        print(f"  {lbl:20s}: tau={info['tau_e']:.4f}{pstr}, z50={info['z_50']:.2f}, z_end={info['z_end']:.2f}")
+    # Also exact M24 Fig. 3 black curve: M_lim=-17, f_esc=0.15
+    res_f15 = rp.solve_reionization(
+        lambda z: rp.compute_ndot_ion(z, "B21_D24", "Simmonds24a", "const_10", -17.0, eff_scale=1.5),
+        cosmo=rp.COSMO_MUNOZ24, C_func=3.0, T_K=2e4, case="B", he2_mode="step_4.0",
+    )
+    m24_rows.append({"label": "M24_Mlim17_f15_exact", "tau_e": res_f15.tau_e, "z_50": res_f15.z_50, "z_end": res_f15.z_end})
+    out["munoz24_reproduction"] = m24_rows
+
+    # 1b. Giovinazzo+26 (2607.22834) Table 1 vs Table 2 audit + Pareto check
+    g26_tab2 = [
+        (5, 51.12, 0.00), (6, 51.05, 0.00), (7, 50.83, 0.51), (8, 50.64, 0.76),
+        (9, 50.47, 0.88), (10, 50.27, 0.94), (11, 50.10, 0.97), (12, 49.88, 0.98),
+        (13, 49.70, 0.99), (14, 49.41, 0.99), (15, 49.30, 1.00),
+    ]
+    imp_log_xf = []
+    g26_audit_rows = []
+    for z, lognd_tab2, xhi_tab2 in g26_tab2:
+        rho = rp.compute_rho_uv(float(z), "GLIMPSE_G26", M_lim=-13.0, M_bright=-23.0, dM=0.05)
+        lxf = lognd_tab2 - np.log10(rho)
+        if 5 <= z <= 13:
+            imp_log_xf.append(lxf)
+        g26_audit_rows.append({"z": z, "log_rho_uv": float(np.log10(rho)), "log_ndot_tab2": lognd_tab2, "implied_log_xifesc": float(lxf), "xhi_tab2": xhi_tab2})
+    mean_lxf = float(np.mean(imp_log_xf))
+    std_lxf = float(np.std(imp_log_xf, ddof=1))
+    # Run Giovinazzo+26 exact ODE (C=3, T=1e4K, Case B, cosmo h=0.7 Om=0.3 as in 2607.22834 Sec.1)
+    res_g26, info_g26 = _eval_model(
+        "G26_exact_C3_1e4K", "GLIMPSE_G26", "G26_mean", "const_10", -13.0, 3.0, 1e4,
+        cosmo=rp.COSMO_MUNOZ24, he2_mode="tanh_3.5", direct_log_xifesc=mean_lxf,
+    )
+    res_g26_ind, info_g26_ind = _eval_model(
+        "G26_indep_C3_1e4K", "GLIMPSE_G26", "G26_mean", "const_10", -13.0, 3.0, 1e4,
+        cosmo=rp.COSMO_MUNOZ24, he2_mode="tanh_3.5",
+    )
+    # Pareto check on Exp(mu=0.10), truncated [0,1], and LogNormal matching P(>0.1)=0.20, frac=0.87
+    u = np.linspace(0.0, 1.0, 200001)
+    p_exp = np.exp(-u / 0.10)
+    p_exp /= np.trapezoid(p_exp, u)
+    m_exp = float(np.trapezoid(u * p_exp, u))
+    gt_exp = float(np.trapezoid(p_exp[u >= 0.1], u[u >= 0.1]))
+    fr_exp = float(np.trapezoid((u * p_exp)[u >= 0.1], u[u >= 0.1]) / m_exp)
+    a_n = norm.ppf(0.80)
+    b_n = norm.ppf(0.13)
+    sig_ln = float(a_n - b_n)
+    med_ln = float(0.1 * np.exp(-a_n * sig_ln))
+    # Solve exact truncated [0,1] two-component exponential mixture matching (mean=0.10, P(>0.1)=0.20, frac=0.87)
+    from scipy.optimize import root as _scipy_root
+    def _exp_mix_stats(w: float, m1: float, m2: float):
+        p1 = np.exp(-u / m1); p1 /= np.trapezoid(p1, u)
+        p2 = np.exp(-u / m2); p2 /= np.trapezoid(p2, u)
+        p = w * p1 + (1.0 - w) * p2
+        mu_m = float(np.trapezoid(u * p, u))
+        gt_m = float(np.trapezoid(p[u >= 0.1], u[u >= 0.1]))
+        fr_m = float(np.trapezoid((u * p)[u >= 0.1], u[u >= 0.1]) / mu_m)
+        return mu_m, gt_m, fr_m
+    _sol = _scipy_root(
+        lambda x: [v - t for v, t in zip(_exp_mix_stats(1.0 / (1.0 + np.exp(-x[0])), np.exp(x[1]), np.exp(x[2])), (0.10, 0.20, 0.87))],
+        [-1.4, np.log(0.6), np.log(0.016)],
+        method="hybr",
+    )
+    w_ex = float(1.0 / (1.0 + np.exp(-_sol.x[0])))
+    m1_ex, m2_ex = float(np.exp(_sol.x[1])), float(np.exp(_sol.x[2]))
+    mu_ex, gt_ex, fr_ex = _exp_mix_stats(w_ex, m1_ex, m2_ex)
+    mu_pt, gt_pt, fr_pt = _exp_mix_stats(0.20, 0.435, 0.01625)
+    out["giovinazzo26_audit"] = {
+        "rows": g26_audit_rows,
+        "implied_log_xifesc_z5_13_mean": mean_lxf,
+        "implied_log_xifesc_z5_13_std": std_lxf,
+        "indep_log_xifesc": 24.45,
+        "covariance_plus_jensen_dex": float(mean_lxf - 24.45),
+        "covariance_plus_jensen_factor": float(10.0 ** (mean_lxf - 24.45)),
+        "tension_vs_BD24_z5_dex": float(mean_lxf - ol.BD24_LOG_XIFESC_Z5_M11.val),
+        "tension_vs_BD24_z5_sigma": float((mean_lxf - ol.BD24_LOG_XIFESC_Z5_M11.val) / ol.BD24_LOG_XIFESC_Z5_M11.err_hi),
+        "exact_model": info_g26,
+        "indep_model": info_g26_ind,
+        "pareto_exp_mu0.10_trunc01": {"mean": m_exp, "frac_sources_gt_0.1": gt_exp, "frac_photons_gt_0.1": fr_exp},
+        "pareto_lognormal_match_20_87": {"sigma_ln": sig_ln, "sigma_dex": float(sig_ln / np.log(10.0)), "median": med_ln, "untrunc_mean": float(med_ln * np.exp(0.5 * sig_ln**2))},
+        "pareto_2point_mass_illustrative": {"w_strong": 0.20, "f_strong": 0.435, "w_weak": 0.80, "f_weak": 0.01625, "mean": 0.10, "sep_dex": float(np.log10(0.435 / 0.01625)), "if_trunc_exp_instead": {"mean": mu_pt, "frac_sources_gt_0.1": gt_pt, "frac_photons_gt_0.1": fr_pt}},
+        "pareto_2comp_trunc_exp_match_20_87": {"converged": bool(_sol.success), "w_strong": w_ex, "scale_strong": m1_ex, "w_weak": 1.0 - w_ex, "scale_weak": m2_ex, "mean": mu_ex, "frac_sources_gt_0.1": gt_ex, "frac_photons_gt_0.1": fr_ex},
+    }
+    print(f"  G26 implied log<xi*f> = {mean_lxf:.3f} +/- {std_lxf:.3f} (+{mean_lxf-24.45:.3f} dex vs 24.45), tau={info_g26['tau_e']:.4f}, z_end={info_g26['z_end']:.2f}")
+
+    # 1c. Davies+24 vs Asthana+24 Clumping factor from Zhu+23 MFP + Davies+24/Gaikwad+23 Gamma_12
+    c_rows = []
+    # Match Zhu+23 redshifts with Davies+24 Table 1 (nearest z or G23 at z=5.08)
+    pairs = [
+        (5.08, 0.557, 0.218, 0.376, 9.33, 1.80, 2.06, "G23_G12 + Zhu23_MFP"),
+        (5.31, 0.503, 0.074, 0.113, 5.40, 1.40, 1.47, "D24_G12 + Zhu23_MFP"),
+        (5.65, 0.343, 0.055, 0.110, 3.31, 1.34, 2.74, "D24_G12 + Zhu23_MFP"),
+        (5.93, 0.185, 0.035, 0.063, 0.81, 0.48, 0.73, "D24_G12 + Zhu23_MFP"),
+    ]
+    rng = np.random.default_rng(42)
+    for z, G, Glo, Ghi, lp, llo, lhi, src in pairs:
+        # Monte Carlo split-normal error propagation for C_obs
+        n_mc = 20000
+        u1, u2 = rng.standard_normal(n_mc), rng.standard_normal(n_mc)
+        Gs = np.clip(G + np.where(u1 >= 0, u1 * Ghi, u1 * Glo), 0.01, None)
+        lps = np.clip(lp + np.where(u2 >= 0, u2 * lhi, u2 * llo), 0.05, None)
+        c_B1_a1 = np.array([rp.clumping_from_gamma_mfp(z, g, l, rp.COSMO_DAVIES24, 1.0, 1.0, 1e4, "B") for g, l in zip(Gs, lps)])
+        c_A1_a1 = c_B1_a1 * rp.alpha_B(1e4) / rp.alpha_A(1e4)
+        c_B1_a3 = np.array([rp.clumping_from_gamma_mfp(z, g, l, rp.COSMO_DAVIES24, 1.0, 3.0, 1e4, "B") for g, l in zip(Gs, lps)])
+        c_A1_a3 = c_B1_a3 * rp.alpha_B(1e4) / rp.alpha_A(1e4)
+        c_B2_a1 = c_B1_a1 * rp.alpha_B(1e4) / rp.alpha_B(2e4)
+        q_D = np.quantile(c_B1_a1, [0.16, 0.50, 0.84])
+        q_A3 = np.quantile(c_A1_a3, [0.16, 0.50, 0.84])
+        c_rows.append({
+            "z": z, "src": src, "Gamma12": G, "lam_pMpc": lp,
+            "C_B_1e4_alam1_q": [float(v) for v in q_D],
+            "C_B_1e4_alam1_med": float(q_D[1]),
+            "C_A_1e4_alam1_med": float(np.median(c_A1_a1)),
+            "C_B_1e4_alam3_med": float(np.median(c_B1_a3)),
+            "C_A_1e4_alam3_q": [float(v) for v in q_A3],
+            "C_B_2e4_alam1_med": float(np.median(c_B2_a1)),
+            "C_alpha_1e12_alam1_med": float(q_D[1] * rp.alpha_B(1e4) * 1e12),
+            "C_alpha_1e12_alam3_med": float(q_A3[1] * rp.alpha_A(1e4) * 1e12),
+        })
+    # Also scan (alpha_b, alpha_lam) sensitivity grid at z=5.65
+    ab_grid = [0.0, 0.5, 1.0, 1.5, 2.0]
+    al_grid = [0.0, 0.5, 1.0, 1.5, 2.0, 3.0]
+    c_grid = np.zeros((len(ab_grid), len(al_grid)))
+    for i, ab in enumerate(ab_grid):
+        for j, al in enumerate(al_grid):
+            c_grid[i, j] = rp.clumping_from_gamma_mfp(5.65, 0.343, 3.31, rp.COSMO_DAVIES24, ab, al, 1e4, "B")
+    # Check local-source Gamma12 implied by Cain+25a & Giovinazzo+26 at z=5.0, 6.0
+    lsa_checks = [
+        {"z": 5.08, "ndot_src": "Cain25a_z5", "ndot": 8.70e50, "lam_pMpc": 9.33, "Gamma12_pred_as2_al1": rp.gamma12_from_ndot_mfp(5.08, 8.70e50, 9.33, 2.0, 1.0), "Gamma12_obs_G23": 0.508},
+        {"z": 5.08, "ndot_src": "G26_z5",     "ndot": 10**51.12, "lam_pMpc": 9.33, "Gamma12_pred_as2_al1": rp.gamma12_from_ndot_mfp(5.08, 10**51.12, 9.33, 2.0, 1.0), "Gamma12_obs_G23": 0.508},
+        {"z": 5.93, "ndot_src": "Cain25a_z6", "ndot": 17.67e50, "lam_pMpc": 0.81, "Gamma12_pred_as2_al1": rp.gamma12_from_ndot_mfp(5.93, 17.67e50, 0.81, 2.0, 1.0), "Gamma12_obs_D24": 0.185},
+        {"z": 5.93, "ndot_src": "G26_z6",     "ndot": 10**51.05, "lam_pMpc": 0.81, "Gamma12_pred_as2_al1": rp.gamma12_from_ndot_mfp(5.93, 10**51.05, 0.81, 2.0, 1.0), "Gamma12_obs_D24": 0.185},
+        {"z": 5.93, "ndot_src": "G23_z6",     "ndot": 7.01e50, "lam_pMpc": 0.81, "Gamma12_pred_as2_al1": rp.gamma12_from_ndot_mfp(5.93, 7.01e50, 0.81, 2.0, 1.0), "Gamma12_obs_D24": 0.185},
+    ]
+    # Also compute implied C_eff(z=5.65) in Case B(1e4) matching Gaikwad+23 MFP=22.96/0.674/6.6=5.16 pMpc
+    lam_g23_z56 = 22.961 / 0.674 / 6.6
+    out["clumping_audit"] = {
+        "zhu23_rows": c_rows,
+        "z56_G23_self_consistent_C_B1e4_al1": rp.clumping_from_gamma_mfp(5.6, 0.319, lam_g23_z56, rp.COSMO_PLANCK18, 1.0, 1.0, 1e4, "B"),
+        "z56_G23_self_consistent_C_A1e4_al3": rp.clumping_from_gamma_mfp(5.6, 0.319, lam_g23_z56, rp.COSMO_PLANCK18, 1.0, 3.0, 1e4, "A"),
+        "alpha_grid_z565": {"alpha_b": ab_grid, "alpha_lam": al_grid, "C_B_1e4": c_grid.tolist()},
+        "lsa_gamma_checks": lsa_checks,
+        "note_CaseA_vs_B": "Switching Case B -> Case A at fixed (Gamma, lam_mfp) lowers C by alpha_A/alpha_B = 1.658 at 1e4K without changing C*alpha_rec or t_rec; only alpha_lam=1->3 reduces physical C*alpha_rec by 1.88x.",
+    }
+    out["bosman_davies24_check"] = {
+        "BD24_z5_M11": 24.28, "BD24_z5_M17": 24.46,
+        "Munoz24_fid_z5_log_xifesc": float(m24_rows[2]["log_xifesc_eff_z5"]),
+        "Munoz24_excess_vs_BD24_dex": float(m24_rows[2]["log_xifesc_eff_z5"] - 24.28),
+        "Munoz24_excess_vs_BD24_factor": float(10.0 ** (m24_rows[2]["log_xifesc_eff_z5"] - 24.28)),
+    }
+    print(f"  Muñoz+24 fiducial at z=5: log<xi*f> = {m24_rows[2]['log_xifesc_eff_z5']:.3f} vs BD24 24.28 (+{m24_rows[2]['log_xifesc_eff_z5']-24.28:.3f} dex)")
+    return out
+
+
+# ---------------------------------------------------------------------------
+# Module 2: Exact causal Gnedin (2023) mini-halo sink evaluation
+# ---------------------------------------------------------------------------
+def run_module2_minihalos() -> Dict[str, Any]:
+    print("[Module 2] Causal Gnedin+23 (2312.00891) mini-halo sink...")
+    # Evaluate on two representative histories: early (Munoz+24 fiducial) and late (GLIMPSE + Simmonds24b + const f=0.09)
+    nd_early = lambda z: rp.compute_ndot_ion(z, "B21_D24", "Simmonds24a", "Ch22_ZF24_cap", -13.0)
+    nd_late = lambda z: rp.compute_ndot_ion(z, "GLIMPSE_G26", "Simmonds24b_flat", "const_10", -13.0, eff_scale=0.90)
+
+    # First baseline without mini-halos
+    r_early_0 = rp.solve_reionization(nd_early, C_func=3.0, T_K=1e4, case="B")
+    r_late_0 = rp.solve_reionization(nd_late, C_func=3.0, T_K=1e4, case="B")
+
+    rows = []
+    for hname, nd_fn, r0 in [("Early_M24", nd_early, r_early_0), ("Late_viable", nd_late, r_late_0)]:
+        for mode in ["PL", "FID", "SAT"]:
+            for g12 in [0.03, 0.15, 0.30, 1.00]:
+                # Instantaneous rate derivative (0.45x constant-R_UNI) of Gnedin+23 Eq. (1)
+                r_mh = rp.solve_reionization(
+                    nd_fn, C_func=3.0, T_K=1e4, case="B",
+                    minihalo_mode=mode, minihalo_Gamma12=g12, minihalo_t100_min=0.1, minihalo_delta_var=1.0,
+                    minihalo_deriv_mode="const_rate",
+                )
+                dC, N_mh = rp.gnedin23_excess_deltaC(r_mh.z, r_mh.Q_HII, rp.COSMO_PLANCK18, g12, mode, 0.1, 1.0, deriv_mode="const_rate")
+                idx6 = int(np.argmin(np.abs(r_mh.z - 6.0)))
+                idx7 = int(np.argmin(np.abs(r_mh.z - 7.0)))
+                rows.append({
+                    "history": hname, "psi_mode": mode, "Gamma12": g12, "deriv_mode": "const_rate",
+                    "tau_base": float(r0.tau_e), "tau_mh": float(r_mh.tau_e),
+                    "dtau": float(r_mh.tau_e - r0.tau_e),
+                    "z_end_base": float(r0.z_end), "z_end_mh": float(r_mh.z_end),
+                    "dz_end": float(r_mh.z_end - r0.z_end),
+                    "dC_mh_z7": float(dC[idx7]), "dC_mh_z6": float(dC[idx6]),
+                    "N_mh_excess_z5.5": float(np.interp(5.5, r_mh.z[::-1], N_mh[::-1])),
+                    "N_rec_base_z5.5": float(np.interp(5.5, r0.z[::-1], r0.N_rec_per_H[::-1])),
+                })
+    # Exact expanding-universe derivative check (lower bound: max(0, 1 - 0.55 R_bar/R(t)))
+    exact_exp_checks = {}
+    for hname, nd_fn, r0, g12 in [("Early_M24", nd_early, r_early_0, 0.30), ("Late_viable", nd_late, r_late_0, 0.15)]:
+        r_ex = rp.solve_reionization(
+            nd_fn, C_func=3.0, T_K=1e4, case="B",
+            minihalo_mode="FID", minihalo_Gamma12=g12, minihalo_t100_min=0.1, minihalo_delta_var=1.0,
+            minihalo_deriv_mode="exact_expanding",
+        )
+        dC_ex, N_ex = rp.gnedin23_excess_deltaC(r_ex.z, r_ex.Q_HII, rp.COSMO_PLANCK18, g12, "FID", 0.1, 1.0, deriv_mode="exact_expanding")
+        exact_exp_checks[hname] = {
+            "Gamma12": g12, "tau_base": float(r0.tau_e), "tau_mh": float(r_ex.tau_e),
+            "dtau": float(r_ex.tau_e - r0.tau_e), "z_end_mh": float(r_ex.z_end),
+            "dC_mh_z6": float(np.interp(6.0, r_ex.z[::-1], dC_ex[::-1])),
+            "dC_mh_z7": float(np.interp(7.0, r_ex.z[::-1], dC_ex[::-1])),
+            "N_mh_excess_z5.5": float(np.interp(5.5, r_ex.z[::-1], N_ex[::-1])),
+        }
+    # Also test t100_min sensitivity (note Eq. 1 in 2312.00891 breaks down for t100 < 1)
+    t100_sens = []
+    for tmin in [0.01, 0.05, 0.1, 0.2, 0.5, 1.0]:
+        r_mh = rp.solve_reionization(nd_late, C_func=3.0, T_K=1e4, case="B", minihalo_mode="FID", minihalo_Gamma12=0.15, minihalo_t100_min=tmin, minihalo_deriv_mode="const_rate")
+        dC, N_mh = rp.gnedin23_excess_deltaC(r_mh.z, r_mh.Q_HII, rp.COSMO_PLANCK18, 0.15, "FID", tmin, 1.0, deriv_mode="const_rate")
+        t100_sens.append({
+            "t100_min": tmin, "tau_e": float(r_mh.tau_e), "z_end": float(r_mh.z_end),
+            "dC_z6": float(np.interp(6.0, r_mh.z[::-1], dC[::-1])),
+            "N_mh_z5.5": float(np.interp(5.5, r_mh.z[::-1], N_mh[::-1])),
+        })
+    # Non-double-counting check: uniform medium (C_base=1.0) + Chan+23 instantaneous excess kernel
+    r_late_u = rp.solve_reionization(nd_late, C_func=1.0, T_K=1e4, case="B")
+    r_late_mh_tot = rp.solve_reionization(
+        nd_late, C_func=1.0, T_K=1e4, case="B",
+        minihalo_mode="FID", minihalo_Gamma12=0.15, minihalo_t100_min=0.1, minihalo_delta_var=1.0,
+        minihalo_deriv_mode="const_rate",
+    )
+    dC_u, _ = rp.gnedin23_excess_deltaC(r_late_mh_tot.z, r_late_mh_tot.Q_HII, rp.COSMO_PLANCK18, 0.15, "FID", 0.1, 1.0, deriv_mode="const_rate")
+    # Check Munoz+24 with FID Gamma=0.3 + delta_var=1.5 (Gnedin+23 extreme "up to 50% more")
+    r_m24_mh_ext = rp.solve_reionization(nd_early, C_func=3.0, T_K=1e4, case="B", minihalo_mode="FID", minihalo_Gamma12=0.30, minihalo_t100_min=0.1, minihalo_delta_var=1.5, minihalo_deriv_mode="const_rate")
+    print(f"  Early M24: C=3(1e4K) tau={r_early_0.tau_e:.4f} -> +Gnedin23(0.45x,FID,G=0.3,dv=1.5) tau={r_m24_mh_ext.tau_e:.4f}, z_end={r_m24_mh_ext.z_end:.2f}")
+    print(f"  Late_viable C_base=1 + Chan23(0.45x,FID,G=0.15): C_tot(z=6)={1.0+float(np.interp(6.0, r_late_mh_tot.z[::-1], dC_u[::-1])):.2f}, tau={r_late_mh_tot.tau_e:.4f}")
+    print(f"  Exact-expanding lower bound dC(z=6): Early={exact_exp_checks['Early_M24']['dC_mh_z6']:.2f}, Late={exact_exp_checks['Late_viable']['dC_mh_z6']:.2f}")
+    return {
+        "grid": rows,
+        "exact_expanding_checks": exact_exp_checks,
+        "t100_min_sensitivity": t100_sens,
+        "late_total_from_uniform_C1": {"C_tot_z6": float(1.0 + np.interp(6.0, r_late_mh_tot.z[::-1], dC_u[::-1])), "tau_base_C1": float(r_late_u.tau_e), "tau_mh_tot": float(r_late_mh_tot.tau_e)},
+        "early_M24_extreme_mh": {"tau_base": float(r_early_0.tau_e), "tau_mh": float(r_m24_mh_ext.tau_e), "z_end_base": float(r_early_0.z_end), "z_end_mh": float(r_m24_mh_ext.z_end)},
+    }
+
+
+# ---------------------------------------------------------------------------
+# Module 3: 18-model literature matrix across all 5 likelihood suites
+# ---------------------------------------------------------------------------
+def run_module3_matrix() -> Dict[str, Any]:
+    print("[Module 3] Literature model matrix (18 physically grounded models)...")
+    specs = [
+        # (label, uvlf, xi, fesc, M_lim, C, T_K, case, sigma_xi, direct_lxf, eta_M, gamma_z)
+        ("01_Munoz24_crisis",        "B21_D24",       "Simmonds24a",      "Ch22_ZF24_cap",     -13.0,  3.0, 2e4, "B", 0.0, None, 0.0, 0.0),
+        ("02_M24_Davies24_C12",      "B21_D24",       "Simmonds24a",      "Ch22_ZF24_cap",     -13.0, 12.0, 1e4, "B", 0.0, None, 0.0, 0.0),
+        ("03_M24_Asthana24_CR4.5A",  "B21_D24",       "Simmonds24a",      "Ch22_ZF24_cap",     -13.0,  4.5, 1e4, "A", 0.0, None, 0.0, 0.0),
+        ("04_M24_uncap_beta",        "B21_D24",       "Simmonds24a",      "Ch22_ZF24_uncap",   -13.0,  3.0, 2e4, "B", 0.0, None, 0.0, 0.0),
+        ("05_M24_VANDELS_fesc",      "B21_D24",       "Simmonds24a",      "VANDELS_ZF24_cap",  -13.0,  3.0, 2e4, "B", 0.0, None, 0.0, 0.0),
+        ("06_PreJWST_R15",           "B21_D24",       "R15",              "R15_20",            -13.0,  3.0, 2e4, "B", 0.0, None, 0.0, 0.0),
+        ("07_S24b_Ch22_ZF24_C3",     "GLIMPSE_G26",   "Simmonds24b_flat", "Ch22_ZF24_cap",     -13.0,  3.0, 1e4, "B", 0.0, None, 0.0, 0.0),
+        ("08_S24b_Ch22_ZF24_C12",    "GLIMPSE_G26",   "Simmonds24b_flat", "Ch22_ZF24_cap",     -13.0, 12.0, 1e4, "B", 0.0, None, 0.0, 0.0),
+        ("09_S24b_Jecmen26_C3",      "GLIMPSE_G26",   "Simmonds24b_flat", "Jecmen26_SDPL",     -13.0,  3.0, 1e4, "B", 0.0, None, 0.0, 0.0),
+        ("10_S24b_Jecmen26_C12",     "GLIMPSE_G26",   "Simmonds24b_flat", "Jecmen26_SDPL",     -13.0, 12.0, 1e4, "B", 0.0, None, 0.0, 0.0),
+        ("11_S24bMUV_Jecmen26_C6",   "GLIMPSE_G26",   "Simmonds24b_MUV",  "Jecmen26_SDPL",     -13.0,  6.2, 1e4, "B", 0.0, None, 0.0, 0.0),
+        ("12_S24b_G25f12_C12",       "GLIMPSE_G26",   "Simmonds24b_flat", "Giovinazzo25_tab3", -13.0, 12.0, 1e4, "B", 0.0, None, 0.0, 0.0),
+        ("13_G26_joint_C3",          "GLIMPSE_G26",   "G26_mean",         "const_10",          -13.0,  3.0, 1e4, "B", 0.0, 24.666, 0.0, 0.0),
+        ("14_G26_joint_C12",         "GLIMPSE_G26",   "G26_mean",         "const_10",          -13.0, 12.0, 1e4, "B", 0.0, 24.666, 0.0, 0.0),
+        ("15_Papovich25_all_C3",     "GLIMPSE_G26",   "Papovich25",       "Papovich25_low",    -13.0,  3.0, 1e4, "B", 0.0, None, 0.0, 0.0),
+        ("16_Papovich25_s03_C3",     "GLIMPSE_G26",   "Papovich25",       "Papovich25_low",    -13.0,  3.0, 1e4, "B", 0.3, None, 0.0, 0.0),
+        ("17_Austin25_C6.2",         "GLIMPSE_G26",   "Austin25",         "Austin25_beta_Ch22",-13.0,  6.2, 1e4, "B", 0.0, None, 0.0, 0.0),
+        ("18_Pahl26Calz_Jecmen_C12", "GLIMPSE_G26",   "Pahl26_Calzetti",  "Jecmen26_SDPL",     -13.0, 12.0, 1e4, "B", 0.0, None, 0.0, 0.0),
+        ("19_Pahl26SMC_Jecmen_C12",  "GLIMPSE_G26",   "Pahl26_SMC",       "Jecmen26_SDPL",     -13.0, 12.0, 1e4, "B", 0.0, None, 0.0, 0.0),
+        ("20_S24b_const10_C6.2",     "GLIMPSE_G26",   "Simmonds24b_flat", "const_10",          -13.0,  6.2, 1e4, "B", 0.0, None, 0.0, 0.0),
+        ("21_GLIMPSEdir_S24b_Jec_C12","GLIMPSE_direct","Simmonds24b_flat","Jecmen26_SDPL",     -12.0, 12.0, 1e4, "B", 0.0, None, 0.0, 0.0),
+        ("22_S24b_s035_Jec26_C3",    "GLIMPSE_G26",   "Simmonds24b_flat", "Jecmen26_SDPL",     -13.0,  3.0, 1e4, "B", 0.35, None, 0.0, 0.0),
+        ("23_S24b_s035_Jec26_C6.2",  "GLIMPSE_G26",   "Simmonds24b_flat", "Jecmen26_SDPL",     -13.0,  6.2, 1e4, "B", 0.35, None, 0.0, 0.0),
+        ("24_S24b_s035_G25f12_C6.2", "GLIMPSE_G26",   "Simmonds24b_flat", "Giovinazzo25_tab3", -13.0,  6.2, 1e4, "B", 0.35, None, 0.0, 0.0),
+        ("25_Pahl26zevol_Jec_C12",   "GLIMPSE_G26",   "Pahl26_zevol",     "Jecmen26_SDPL",     -13.0, 12.0, 1e4, "B", 0.0, None, 0.0, 0.0),
+    ]
+    rows = []
+    hist_save = {}
+    for (lbl, uvlf, xi, fe, ml, C, T, case, sigxi, dlxf, em, gz) in specs:
+        res, info = _eval_model(
+            lbl, uvlf, xi, fe, ml, C, T, case=case, cosmo=rp.COSMO_PLANCK18,
+            sigma_xi_dex=sigxi, direct_log_xifesc=dlxf, eta_M=em, gamma_z=gz,
+        )
+        rows.append(info)
+        if lbl in {
+            "01_Munoz24_crisis", "02_M24_Davies24_C12", "06_PreJWST_R15",
+            "09_S24b_Jecmen26_C3", "10_S24b_Jecmen26_C12", "13_G26_joint_C3",
+            "14_G26_joint_C12", "15_Papovich25_all_C3", "17_Austin25_C6.2",
+        }:
+            hist_save[f"{lbl}_xHI"] = res.x_HI
+            hist_save[f"{lbl}_ndot"] = res.ndot_ion
+            hist_save["z"] = res.z
+        chi_b = info["chi2"]["Baseline_PR4_Cain25a"]
+        print(f"  {lbl:28s}: tau={info['tau_e']:.4f}, z50={info['z_50']:.2f}, z_end={info['z_end']:.2f}, chi2={chi_b['total']:6.2f} (t={chi_b['tau']:.1f}, x={chi_b['xHI']:.1f}, n={chi_b['ndot']:.1f})")
+    np.savez_compressed(RES_DIR / "model_histories.npz", **hist_save)
+    return {"models": rows, "n_data_baseline": ol.LIK_BASELINE.n_data}
+
+
+# ---------------------------------------------------------------------------
+# Module 4: Exact 2^5 & 2^4 Factorial + Shapley-Value Attribution
+# ---------------------------------------------------------------------------
+def _shapley_values(corner_vals: Dict[Tuple[int, ...], float], names: List[str]) -> Dict[str, float]:
+    """Exact Shapley decomposition of f(1,...,1) - f(0,...,0) over all 2^K subsets."""
+    import math
+    K = len(names)
+    phi = {n: 0.0 for n in names}
+    fact_K = math.factorial(K)
+    for i, n in enumerate(names):
+        total = 0.0
+        for mask in product([0, 1], repeat=K):
+            if mask[i] == 1:
+                continue
+            s = sum(mask)
+            w = math.factorial(s) * math.factorial(K - s - 1) / fact_K
+            m1 = list(mask)
+            m1[i] = 1
+            total += w * (corner_vals[tuple(m1)] - corner_vals[mask])
+        phi[n] = float(total)
+    return phi
+
+
+def run_module4_shapley() -> Dict[str, Any]:
+    print("[Module 4] Exact 2^5 Factorial + Shapley-value attribution...")
+    # Design A (2^5 = 32): Muñoz+24 crisis (all 0) -> 2025/2026 revised conservative consensus (all 1)
+    #   0: xi_ion   : Simmonds24a       -> Simmonds24b_flat (mass-complete, JADES 14,652 gal)
+    #   1: f_esc    : Ch22_ZF24_cap     -> Jecmen26_SDPL    (GLIMPSE beta flattening)
+    #   2: UVLF     : B21_D24           -> GLIMPSE_G26      (GLIMPSE lensing-anchored DPL)
+    #   3: M_lim    : -13.0             -> -15.0            (moderate cutoff sensitivity)
+    #   4: Sink     : C=3, T=2e4K (B)   -> C=12, T=1e4K (B) (Davies+24 MFP-implied)
+    names_A = ["xi_S24a_to_S24b", "fesc_Ch22ZF24_to_Jecmen26", "UVLF_B21D24_to_GLIMPSE", "Mlim_13_to_15", "Sink_C3T2e4_to_C12T1e4"]
+    corners_A_tau, corners_A_chi, corners_A_zend, corners_A_lnd7 = {}, {}, {}, {}
+    for bits in product([0, 1], repeat=5):
+        xi = "Simmonds24b_flat" if bits[0] else "Simmonds24a"
+        fe = "Jecmen26_SDPL" if bits[1] else "Ch22_ZF24_cap"
+        uv = "GLIMPSE_G26" if bits[2] else "B21_D24"
+        ml = -15.0 if bits[3] else -13.0
+        C, T = (12.0, 1e4) if bits[4] else (3.0, 2e4)
+        _, info = _eval_model(f"A_{bits}", uv, xi, fe, ml, C, T, case="B")
+        corners_A_tau[bits] = info["tau_e"]
+        corners_A_chi[bits] = info["chi2"]["Baseline_PR4_Cain25a"]["total"]
+        corners_A_zend[bits] = info["z_end"] if np.isfinite(info["z_end"]) else 4.0
+        corners_A_lnd7[bits] = info["log_ndot_z"]["7"]
+
+    shap_A = {
+        "names": names_A,
+        "corner_00000": {"tau_e": corners_A_tau[(0,)*5], "chi2": corners_A_chi[(0,)*5], "z_end": corners_A_zend[(0,)*5], "log_ndot7": corners_A_lnd7[(0,)*5]},
+        "corner_11111": {"tau_e": corners_A_tau[(1,)*5], "chi2": corners_A_chi[(1,)*5], "z_end": corners_A_zend[(1,)*5], "log_ndot7": corners_A_lnd7[(1,)*5]},
+        "shapley_tau_e": _shapley_values(corners_A_tau, names_A),
+        "shapley_chi2": _shapley_values(corners_A_chi, names_A),
+        "shapley_z_end": _shapley_values(corners_A_zend, names_A),
+        "shapley_log_ndot7": _shapley_values(corners_A_lnd7, names_A),
+        "single_step_from_crisis": {
+            names_A[i]: {
+                "dtau": corners_A_tau[tuple(1 if j == i else 0 for j in range(5))] - corners_A_tau[(0,)*5],
+                "dchi2": corners_A_chi[tuple(1 if j == i else 0 for j in range(5))] - corners_A_chi[(0,)*5],
+                "dz_end": corners_A_zend[tuple(1 if j == i else 0 for j in range(5))] - corners_A_zend[(0,)*5],
+                "dlog_ndot7": corners_A_lnd7[tuple(1 if j == i else 0 for j in range(5))] - corners_A_lnd7[(0,)*5],
+            }
+            for i in range(5)
+        },
+    }
+
+    # Design B (2^4 = 16): KEEP M_lim = -13 fixed (consistent with Atek+26 GLIMPSE no-turnover!),
+    # test Papovich+25 low f_esc (~3-6%) instead of Jecmen+26
+    names_B = ["xi_S24a_to_S24b", "fesc_Ch22ZF24_to_Papovich25", "UVLF_B21D24_to_GLIMPSE", "Sink_C3T2e4_to_C12T1e4"]
+    corners_B_tau, corners_B_chi, corners_B_zend = {}, {}, {}
+    for bits in product([0, 1], repeat=4):
+        xi = "Simmonds24b_flat" if bits[0] else "Simmonds24a"
+        fe = "Papovich25_low" if bits[1] else "Ch22_ZF24_cap"
+        uv = "GLIMPSE_G26" if bits[2] else "B21_D24"
+        C, T = (12.0, 1e4) if bits[3] else (3.0, 2e4)
+        _, info = _eval_model(f"B_{bits}", uv, xi, fe, -13.0, C, T, case="B")
+        corners_B_tau[bits] = info["tau_e"]
+        corners_B_chi[bits] = info["chi2"]["Baseline_PR4_Cain25a"]["total"]
+        corners_B_zend[bits] = info["z_end"] if np.isfinite(info["z_end"]) else 4.0
+
+    shap_B = {
+        "names": names_B,
+        "corner_0000": {"tau_e": corners_B_tau[(0,)*4], "chi2": corners_B_chi[(0,)*4], "z_end": corners_B_zend[(0,)*4]},
+        "corner_1111": {"tau_e": corners_B_tau[(1,)*4], "chi2": corners_B_chi[(1,)*4], "z_end": corners_B_zend[(1,)*4]},
+        "shapley_tau_e": _shapley_values(corners_B_tau, names_B),
+        "shapley_chi2": _shapley_values(corners_B_chi, names_B),
+        "shapley_z_end": _shapley_values(corners_B_zend, names_B),
+    }
+
+    # Design C (2^4 = 16): KEEP M_lim = -13 fixed, use Jecmen+26 (so pure observational no-cutoff resolution!)
+    names_C = ["xi_S24a_to_S24b", "fesc_Ch22ZF24_to_Jecmen26", "UVLF_B21D24_to_GLIMPSE", "Sink_C3T2e4_to_C12T1e4"]
+    corners_C_tau, corners_C_chi, corners_C_zend = {}, {}, {}
+    for bits in product([0, 1], repeat=4):
+        xi = "Simmonds24b_flat" if bits[0] else "Simmonds24a"
+        fe = "Jecmen26_SDPL" if bits[1] else "Ch22_ZF24_cap"
+        uv = "GLIMPSE_G26" if bits[2] else "B21_D24"
+        C, T = (12.0, 1e4) if bits[3] else (3.0, 2e4)
+        _, info = _eval_model(f"C_{bits}", uv, xi, fe, -13.0, C, T, case="B")
+        corners_C_tau[bits] = info["tau_e"]
+        corners_C_chi[bits] = info["chi2"]["Baseline_PR4_Cain25a"]["total"]
+        corners_C_zend[bits] = info["z_end"] if np.isfinite(info["z_end"]) else 4.0
+
+    shap_C = {
+        "names": names_C,
+        "corner_0000": {"tau_e": corners_C_tau[(0,)*4], "chi2": corners_C_chi[(0,)*4], "z_end": corners_C_zend[(0,)*4]},
+        "corner_1111": {"tau_e": corners_C_tau[(1,)*4], "chi2": corners_C_chi[(1,)*4], "z_end": corners_C_zend[(1,)*4]},
+        "shapley_tau_e": _shapley_values(corners_C_tau, names_C),
+        "shapley_chi2": _shapley_values(corners_C_chi, names_C),
+        "shapley_z_end": _shapley_values(corners_C_zend, names_C),
+    }
+
+    print("  Design C (no M_lim shift, M_lim=-13) Shapley d(tau_e):", {k: round(v, 4) for k, v in shap_C["shapley_tau_e"].items()})
+    print("  Design C Shapley d(chi2):", {k: round(v, 2) for k, v in shap_C["shapley_chi2"].items()})
+    print("  Design B (Papovich25 f_esc, M_lim=-13) Shapley d(tau_e):", {k: round(v, 4) for k, v in shap_B["shapley_tau_e"].items()})
+    return {"design_A_2p5": shap_A, "design_B_2p4_Papovich": shap_B, "design_C_2p4_Jecmen_M13": shap_C}
+
+
+# ---------------------------------------------------------------------------
+# Fast precomputed luminosity-basis integrator for Modules 5 & 6
+# ---------------------------------------------------------------------------
+class FastBasis:
+    """
+    Precompute GLIMPSE_G26 (or B21_D24) UVLF * L_UV(M) on a fixed (z, M) grid so
+    100,000+ model evaluations run in ~2 seconds on 1 CPU core.
+    """
+    def __init__(self, uvlf: str = "GLIMPSE_G26", dz: float = DZ_FID, dM: float = DM_FID, M_bright: float = M_BRIGHT_FID, M_faint_max: float = -10.0):
+        self.uvlf = uvlf
+        n_z = int(round((Z_START - Z_END_GRID) / dz))
+        self.z_desc = np.linspace(Z_START, Z_END_GRID, n_z + 1)
+        n_m = int(round((M_faint_max - M_bright) / dM))
+        if n_m % 2 == 1:
+            n_m += 1
+        self.M = np.linspace(M_bright, M_faint_max, n_m + 1)
+        self.dM = (M_faint_max - M_bright) / n_m
+        # Trapezoidal weights (smooth, exact enough; verified against Simpson in Module 8)
+        w = np.full(len(self.M), self.dM)
+        w[0] *= 0.5
+        w[-1] *= 0.5
+        self.wM = w
+        self.Luv = rp.M_UV_to_L_UV(self.M)
+        self.phiL = np.zeros((len(self.z_desc), len(self.M)))
+        for i, z in enumerate(self.z_desc):
+            self.phiL[i] = rp.get_uvlf(uvlf, self.M, float(z)) * self.Luv
+        self.phiLw = self.phiL * self.wM[None, :]  # (nz, nM)
+        self.log10_zp1_7 = np.log10((1.0 + self.z_desc) / 7.0)  # (nz,)
+        self.Mp17 = self.M + 17.0  # (nM,)
+
+    def ndot_batch(
+        self,
+        log_xf: np.ndarray,
+        eta_M: np.ndarray,
+        gamma_z: np.ndarray,
+        M_lim: np.ndarray,
+        dlog_phi: np.ndarray | None = None,
+        dalpha: np.ndarray | None = None,
+        max_log_xf: float | None = 26.5,
+    ) -> np.ndarray:
+        """
+        Evaluate ndot_ion(z) [N, nz] for vectorized parameters.
+        log10 <xi*f>(M, z) = log_xf + eta_M*(M+17) + gamma_z*log10((1+z)/7),
+        optionally capped at max_log_xf (default 26.5, matching compute_ndot_ion).
+        Sharp cutoff at M <= M_lim (smooth linear partial-bin fraction for precision!).
+        """
+        N = len(log_xf)
+        nz = len(self.z_desc)
+        out = np.zeros((N, nz), dtype=float)
+        # Process in chunks to keep RAM < 200 MB
+        chunk = 1024
+        for s in range(0, N, chunk):
+            e = min(s + chunk, N)
+            lxf = log_xf[s:e, None]      # (B, 1)
+            em = eta_M[s:e, None]        # (B, 1)
+            gz = gamma_z[s:e, None]      # (B, 1)
+            ml = M_lim[s:e, None]        # (B, 1)
+            # Soft partial-bin mask at faint edge: 1 if M+dM/2 <= M_lim, 0 if M-dM/2 >= M_lim
+            mask = np.clip((ml - (self.M[None, :] - 0.5 * self.dM)) / self.dM, 0.0, 1.0)  # (B, nM)
+            m_fac = np.minimum(10.0 ** (em * self.Mp17[None, :]), 1e10) * mask  # (B, nM)
+            if dalpha is not None:
+                m_fac = m_fac * 10.0 ** (0.4 * (-dalpha[s:e, None]) * self.Mp17[None, :])
+            # Base integral over M: (B, nM) @ (nM, nz) -> (B, nz)
+            integ = m_fac @ self.phiLw.T
+            log_z_fac = lxf + gz * self.log10_zp1_7[None, :]
+            if max_log_xf is not None:
+                if np.all(em == 0.0):
+                    # Exact fast path when log_xf is independent of M
+                    z_mult = 10.0 ** np.minimum(log_z_fac, max_log_xf)
+                else:
+                    # Only check M range actually inside M_lim (incl. partial edge bin +0.5*dM)
+                    em_max = np.maximum(em * self.Mp17[0], em * (ml + 0.5 * self.dM + 17.0))  # (B, 1)
+                    could_cap = (log_z_fac + em_max) > max_log_xf
+                    z_mult = 10.0 ** log_z_fac
+                    if np.any(could_cap):
+                        bi, zi = np.nonzero(could_cap)
+                        cap_val = 10.0 ** max_log_xf
+                        if dalpha is not None:
+                            m_cap_base = cap_val * mask * (10.0 ** (0.4 * (-dalpha[s:e, None]) * self.Mp17[None, :]))
+                        else:
+                            m_cap_base = cap_val * mask
+                        # Vectorized mini-batches over flat (row, iz) pairs with zero pow calls (keeps RAM < 50 MB)
+                        pchunk = 2048
+                        for ps in range(0, len(bi), pchunk):
+                            pe = min(ps + pchunk, len(bi))
+                            rb = bi[ps:pe]
+                            rz = zi[ps:pe]
+                            w_rm = np.minimum(m_fac[rb] * z_mult[rb, rz][:, None], m_cap_base[rb])
+                            integ[rb, rz] = np.einsum("ij,ij->i", w_rm, self.phiLw[rz])
+                        z_mult[could_cap] = 1.0
+            else:
+                z_mult = 10.0 ** log_z_fac
+            if dlog_phi is not None:
+                z_mult = z_mult * (10.0 ** dlog_phi[s:e, None])
+            out[s:e] = integ * z_mult
+        return out
+
+
+# ---------------------------------------------------------------------------
+# Module 5: Sobol' global variance decomposition (Saltelli estimator)
+# ---------------------------------------------------------------------------
+def _sobol_indices(fA: np.ndarray, fB: np.ndarray, fAB: List[np.ndarray], names: List[str]) -> Dict[str, Any]:
+    """Jansen (1999) / Saltelli et al. (2010) estimators for S_i and S_Ti."""
+    y_all = np.concatenate([fA, fB])
+    var_y = float(np.var(y_all, ddof=1))
+    if var_y <= 0.0:
+        return {"var": 0.0, "S1": {n: 0.0 for n in names}, "ST": {n: 0.0 for n in names}}
+    S1, ST = {}, {}
+    for i, n in enumerate(names):
+        s1 = float(np.mean(fB * (fAB[i] - fA)) / var_y)
+        st = float(0.5 * np.mean((fA - fAB[i]) ** 2) / var_y)
+        S1[n] = s1
+        ST[n] = st
+    return {"var": var_y, "mean": float(np.mean(y_all)), "std": float(np.sqrt(var_y)), "S1": S1, "ST": ST}
+
+
+def run_module5_sobol() -> Dict[str, Any]:
+    print("[Module 5] Sobol' global variance decomposition (Saltelli QMC)...")
+    # 7-parameter empirical 2024-2026 systematic uncertainty box:
+    #  0: log10 xi_ion(-17, z=7) in [25.20, 25.80]  (R15/S24b -> S24a/Pahl26-SMC)
+    #  1: log10 f_esc(-17, z=7)  in [-1.60, -0.70]  (0.025 Papovich25 -> 0.20 R15/LzLCS)
+    #  2: eta_M (slope of log10(xi*f) vs M_UV) in [-0.08, +0.12] (bright-driven -> faint-rising Ch22+S24a)
+    #  3: gamma_z (d log10(xi*f) / d log10((1+z)/7)) in [-0.5, +1.5] (flat S24b/G26 -> Cain25a z=4-6 rise)
+    #  4: M_lim in [-17.0, -11.0] (bright cutoff -> Kuhlen+FG12 -11)
+    #  5: log10(C_eff) at T=1e4K Case B in [np.log10(2.0), np.log10(15.0)] (uniform-ish -> Davies+24 high C)
+    #  6: dlog_phi (UVLF normalization/cosmic variance) in [-0.25, +0.25] (G26 Table 1 +/-0.25 dex)
+    #  7: dalpha (UVLF faint-end slope tilt at -17) in [-0.15, +0.15] (G26 Table 1 +/-0.08..0.21)
+    names = ["log_xi", "log_fesc", "eta_M", "gamma_z", "M_lim", "log_C", "dlog_phi", "dalpha"]
+    bounds = np.array([
+        [25.20, 25.80],
+        [-1.60, -0.70],
+        [-0.08,  0.12],
+        [-0.50,  1.50],
+        [-17.0, -11.0],
+        [np.log10(2.0), np.log10(15.0)],
+        [-0.25,  0.25],
+        [-0.15,  0.15],
+    ])
+    d = len(names)
+    basis = FastBasis("GLIMPSE_G26", dz=DZ_FID, dM=DM_FID)
+    idx7 = int(np.argmin(np.abs(basis.z_desc - 7.0)))
+    idx6 = int(np.argmin(np.abs(basis.z_desc - 6.0)))
+    idx10 = int(np.argmin(np.abs(basis.z_desc - 10.0)))
+
+    def eval_mat(U: np.ndarray) -> Tuple[np.ndarray, np.ndarray, np.ndarray, np.ndarray]:
+        X = bounds[:, 0] + U * (bounds[:, 1] - bounds[:, 0])
+        n_tot = len(U)
+        tau_out = np.zeros(n_tot)
+        z50_out = np.full(n_tot, 4.0)
+        lnd7_out = np.zeros(n_tot)
+        fb7_out = np.zeros(n_tot)
+        mask_b = (basis.M < -18.0).astype(float)
+        phi_b = basis.phiLw[idx7] * mask_b
+        phi_all = basis.phiLw[idx7]
+        chunk = 4096
+        for s in range(0, n_tot, chunk):
+            e = min(s + chunk, n_tot)
+            Xc = X[s:e]
+            lxf = Xc[:, 0] + Xc[:, 1]
+            em, gz, ml = Xc[:, 2], Xc[:, 3], Xc[:, 4]
+            C_arr = 10.0 ** Xc[:, 5]
+            dlp, da = Xc[:, 6], Xc[:, 7]
+            nd = basis.ndot_batch(lxf, em, gz, ml, dlog_phi=dlp, dalpha=da, max_log_xf=26.5)
+            Q, tau = rp.solve_reionization_fast_vec(nd, basis.z_desc, C_arr[:, None], rp.COSMO_PLANCK18, T_K=1e4, case="B")
+            tau_out[s:e] = tau
+            # Vectorized crossing redshift for Q >= 0.50
+            hit = Q >= 0.50
+            any_hit = np.any(hit, axis=1)
+            idx_c = np.argmax(hit, axis=1)
+            z50_c = np.full(e - s, 4.0)
+            for k in np.where(any_hit)[0]:
+                i0 = int(idx_c[k])
+                if i0 == 0:
+                    z50_c[k] = float(basis.z_desc[0])
+                else:
+                    q0, q1 = Q[k, i0 - 1], Q[k, i0]
+                    z0, z1 = basis.z_desc[i0 - 1], basis.z_desc[i0]
+                    z50_c[k] = float(z0 + (0.50 - q0) * (z1 - z0) / (q1 - q0)) if q1 != q0 else float(z1)
+            z50_out[s:e] = z50_c
+            lnd7_out[s:e] = np.log10(np.maximum(nd[:, idx7], 1e-100))
+            mask_lim = np.clip((ml[:, None] - (basis.M[None, :] - 0.5 * basis.dM)) / basis.dM, 0.0, 1.0)
+            mf = np.minimum(10.0 ** (em[:, None] * basis.Mp17[None, :]), 1e10) * mask_lim * 10.0 ** (0.4 * (-da[:, None]) * basis.Mp17[None, :])
+            num = mf @ phi_b
+            den = mf @ phi_all
+            fb7_out[s:e] = np.where(den > 0, num / den, 0.0)
+        return tau_out, z50_out, lnd7_out, fb7_out
+
+    conv = []
+    final_res = {}
+    for N_base in [1024, 4096, 16384]:
+        sampler = qmc.Sobol(d=2 * d, scramble=True, seed=12345)
+        AB = sampler.random(N_base)
+        A, B = AB[:, :d], AB[:, d:]
+        tA, zA, nA, fA = eval_mat(A)
+        tB, zB, nB, fB = eval_mat(B)
+        tAB, zAB, nAB, fAB = [], [], [], []
+        for i in range(d):
+            Cmat = A.copy()
+            Cmat[:, i] = B[:, i]
+            ti, zi, ni, fi = eval_mat(Cmat)
+            tAB.append(ti); zAB.append(zi); nAB.append(ni); fAB.append(fi)
+        st_tau = _sobol_indices(tA, tB, tAB, names)
+        st_z50 = _sobol_indices(zA, zB, zAB, names)
+        st_nd7 = _sobol_indices(nA, nB, nAB, names)
+        st_fb7 = _sobol_indices(fA, fB, fAB, names)
+        conv.append({"N_base": N_base, "ST_tau": st_tau["ST"], "S1_tau": st_tau["S1"]})
+        if N_base == 16384:
+            final_res = {"tau_e": st_tau, "z_50": st_z50, "log_ndot_z7": st_nd7, "f_bright_z7": st_fb7}
+        print(f"  N_base={N_base:5d}: ST(tau_e)={{fesc:{st_tau['ST']['log_fesc']:.3f}, xi:{st_tau['ST']['log_xi']:.3f}, C:{st_tau['ST']['log_C']:.3f}, Mlim:{st_tau['ST']['M_lim']:.3f}, gz:{st_tau['ST']['gamma_z']:.3f}, em:{st_tau['ST']['eta_M']:.3f}, phi:{st_tau['ST']['dlog_phi']:.3f}, a:{st_tau['ST']['dalpha']:.3f}}}")
+    return {"names": names, "bounds": bounds.tolist(), "sobol_N16384": final_res, "convergence": conv}
+
+
+# ---------------------------------------------------------------------------
+# Module 6: Joint Bayesian Inference & Evidence-Based Model Comparison
+# ---------------------------------------------------------------------------
+def _run_qmc_bayesian_multi(
+    name: str,
+    basis: FastBasis,
+    liks: List[ol.LikelihoodConfig],
+    param_names: List[str],
+    lo: np.ndarray,
+    hi: np.ndarray,
+    builder: Callable[[np.ndarray], Tuple[np.ndarray, np.ndarray, np.ndarray, np.ndarray, np.ndarray, np.ndarray | None, np.ndarray | None]],
+    n_samp: int = 65536,
+    seed: int = 77,
+    save_samples_for: str | None = None,
+    max_log_xf: float | None = 26.5,
+) -> Dict[str, Dict[str, Any]]:
+    """
+    Chunked exact QMC integration over uniform box prior [lo, hi]^d,
+    evaluating ALL likelihoods in `liks` on the exact same ODE trajectories!
+    Keeps RAM < 100 MB even for n_samp = 262,144+.
+    """
+    d = len(param_names)
+    if d == 0:
+        X = np.zeros((1, 0))
+    else:
+        sampler = qmc.Sobol(d=d, scramble=True, seed=seed)
+        U = sampler.random(n_samp)
+        X = lo + U * (hi - lo)
+    n_tot = len(X)
+    tau_all = np.zeros(n_tot)
+    z50_all = np.full(n_tot, 4.0)
+    zend_all = np.full(n_tot, 4.0)
+    C_all = np.zeros(n_tot)
+    z_evals_nd = [5, 6, 7, 8, 9, 10, 12]
+    nd_evals = np.zeros((n_tot, len(z_evals_nd)))
+    idx_nd = [int(np.argmin(np.abs(basis.z_desc - zv))) for zv in z_evals_nd]
+    chi_store = {lik.name: {k: np.zeros(n_tot) for k in (["tau", "xHI", "ndot", "total"] + (["C_obs"] if lik.include_c_obs else []))} for lik in liks}
+
+    # Optional thin buffer for posterior curves (only Baseline)
+    keep_curves = save_samples_for is not None
+    xhi_keep = []
+    nd_keep = []
+    tau_keep = []
+    idx_keep = []
+    rng_sub = np.random.default_rng(seed + 1)
+
+    chunk = 4096
+    for s in range(0, n_tot, chunk):
+        e = min(s + chunk, n_tot)
+        Xc = X[s:e]
+        lxf, em, gz, ml, C_arr, dlp, da = builder(Xc)
+        C_all[s:e] = C_arr
+        nd = basis.ndot_batch(lxf, em, gz, ml, dlog_phi=dlp, dalpha=da, max_log_xf=max_log_xf)
+        Q, tau = rp.solve_reionization_fast_vec(nd, basis.z_desc, C_arr[:, None], rp.COSMO_PLANCK18, T_K=1e4, case="B")
+        xHI = 1.0 - Q
+        tau_all[s:e] = tau
+        nd_evals[s:e] = nd[:, idx_nd]
+        # Vectorized crossings
+        for lvl, arr_out in [(0.50, z50_all), (0.99, zend_all)]:
+            hit = Q >= lvl
+            any_hit = np.any(hit, axis=1)
+            ic = np.argmax(hit, axis=1)
+            zc = np.full(e - s, 4.0)
+            for k in np.where(any_hit)[0]:
+                i0 = int(ic[k])
+                if i0 == 0:
+                    zc[k] = float(basis.z_desc[0])
+                else:
+                    q0, q1 = Q[k, i0 - 1], Q[k, i0]
+                    z0, z1 = basis.z_desc[i0 - 1], basis.z_desc[i0]
+                    zc[k] = float(z0 + (lvl - q0) * (z1 - z0) / (q1 - q0)) if q1 != q0 else float(z1)
+            arr_out[s:e] = zc
+
+        for lik in liks:
+            cb = lik.chi2_breakdown(tau, basis.z_desc, xHI, nd, C_z6_pred=C_arr)
+            for k, v in cb.items():
+                chi_store[lik.name][k][s:e] = v
+
+        if keep_curves:
+            # Keep only models with chi2 <= chi2_min_so_far + 25 for drawing curves later!
+            c_b = chi_store[save_samples_for]["total"][s:e]
+            loc = np.where(c_b < 45.0)[0]
+            if len(loc) > 0:
+                if len(loc) > 250:
+                    loc = rng_sub.choice(loc, size=250, replace=False)
+                idx_keep.append(s + loc)
+                tau_keep.append(tau[loc])
+                xhi_keep.append(xHI[loc])
+                nd_keep.append(nd[loc])
+
+    out_per_lik: Dict[str, Dict[str, Any]] = {}
+    for lik in liks:
+        cs = chi_store[lik.name]
+        chi2 = cs["total"]
+        ln_norm = (
+            ol.datum_lognorm_const(lik.tau)
+            + sum(ol.datum_lognorm_const(dd) for dd in lik.xhi_data)
+            + sum(ol.datum_lognorm_const(dd) for dd in lik.ndot_data)
+        )
+        if lik.include_c_obs:
+            ln_norm += -np.log(np.sqrt(2.0 * np.pi) * lik.c_obs_log_sig)
+        logL = ln_norm - 0.5 * chi2
+        m_max = float(np.max(logL))
+        w_raw = np.exp(logL - m_max)
+        w_mean = float(np.mean(w_raw))
+        lnZ = float(m_max + np.log(w_mean))
+        rel_se = float(np.std(w_raw, ddof=1) / (np.sqrt(len(w_raw)) * w_mean)) if len(w_raw) > 1 else 0.0
+        ess = _ess(w_raw)
+        wn = w_raw / np.sum(w_raw)
+        best = int(np.argmax(logL))
+        chi2_min = float(chi2[best])
+        post = {}
+        for j, pn in enumerate(param_names):
+            q16, q50, q84 = _weighted_quantiles(X[:, j], wn)
+            mu = float(np.sum(wn * X[:, j]))
+            sd = float(np.sqrt(np.sum(wn * (X[:, j] - mu) ** 2)))
+            post[pn] = {"q16": q16, "q50": q50, "q84": q84, "mean": mu, "std": sd, "map": float(X[best, j])}
+        lnd_post = {
+            str(zv): _weighted_quantiles(np.log10(np.maximum(nd_evals[:, jj], 1e-100)), wn)
+            for jj, zv in enumerate(z_evals_nd)
+        }
+        rec = {
+            "model": name, "n_params": d, "n_data": lik.n_data, "n_samp": n_tot,
+            "lnZ": lnZ, "mcse_lnZ": rel_se, "ESS": ess,
+            "chi2_min": chi2_min,
+            "chi2_min_breakdown": {kk: float(vv[best]) for kk, vv in cs.items()},
+            "AIC": float(chi2_min + 2 * d),
+            "BIC": float(chi2_min + d * np.log(lik.n_data)),
+            "posteriors": post,
+            "derived": {
+                "tau_e_q": _weighted_quantiles(tau_all, wn),
+                "z_50_q": _weighted_quantiles(z50_all, wn),
+                "z_end_q": _weighted_quantiles(zend_all, wn),
+                "log_ndot_q": lnd_post,
+            },
+        }
+        if keep_curves and lik.name == save_samples_for and len(idx_keep) > 0:
+            ik = np.concatenate(idx_keep)
+            wk = wn[ik]
+            wk = wk / np.sum(wk)
+            draw = rng_sub.choice(len(ik), size=min(1000, len(ik)), replace=True, p=wk)
+            rec["_samples_X"] = (X[ik[draw]] if d > 0 else np.zeros((len(draw), 0))).astype(np.float32)
+            rec["_samples_tau"] = np.concatenate(tau_keep)[draw].astype(np.float32)
+            rec["_samples_xHI"] = np.concatenate(xhi_keep)[draw][:, ::4].astype(np.float32)
+            rec["_samples_log_ndot"] = np.log10(np.maximum(np.concatenate(nd_keep)[draw][:, ::4], 1e40)).astype(np.float32)
+        out_per_lik[lik.name] = rec
+    return out_per_lik
+
+
+def _run_qmc_bayesian(
+    name: str,
+    basis: FastBasis,
+    lik: ol.LikelihoodConfig,
+    param_names: List[str],
+    lo: np.ndarray,
+    hi: np.ndarray,
+    builder: Callable[[np.ndarray], Tuple[np.ndarray, np.ndarray, np.ndarray, np.ndarray, np.ndarray, np.ndarray | None, np.ndarray | None]],
+    n_samp: int = 65536,
+    seed: int = 77,
+    max_log_xf: float | None = 26.5,
+) -> Dict[str, Any]:
+    return _run_qmc_bayesian_multi(name, basis, [lik], param_names, lo, hi, builder, n_samp=n_samp, seed=seed, max_log_xf=max_log_xf)[lik.name]
+
+
+def run_module6_bayesian() -> Dict[str, Any]:
+    print("[Module 6] Joint Bayesian inference & evidence-based model comparison...")
+    basis_g26 = FastBasis("GLIMPSE_G26", dz=DZ_FID, dM=DM_FID)
+    basis_b21 = FastBasis("B21_D24", dz=DZ_FID, dM=DM_FID)
+    N_QMC = 65536  # power of 2 for Sobol balance; convergence tested up to 262,144 in Module 8
+
+    # Model family (all with GLIMPSE_G26 UVLF, T=1e4K Case B, M_lim=-13 unless freed):
+    #   H0: flat log10(xi*f) free, C=3 fixed
+    #   H0_C12: flat log10(xi*f) free, C=12 fixed (Davies+24)
+    #   H1: log10(xi*f) + eta_M (luminosity tilt) free, C=3 fixed
+    #   H1_C12: log10(xi*f) + eta_M free, C=12 fixed
+    #   H2: log10(xi*f) + gamma_z (redshift evolution) free, C=3 fixed
+    #   H2_C12: log10(xi*f) + gamma_z free, C=12 fixed
+    #   H3: log10(xi*f) + eta_M + gamma_z free, C=6.2 (Austin+25) fixed
+    #   H4: log10(xi*f) + M_lim free (cutoff in [-19, -11]), C=3 fixed
+    #   H5: log10(xi*f) + log10(C_eff) free (C in [1, 30])
+    #   H6: FULL 5D: log10(xi*f), eta_M, gamma_z, M_lim, log10(C_eff)
+    #   H_G26_fixed: fixed Giovinazzo+26 (log_xf=24.666, C=3)
+    #   H_M24_fixed: fixed Muñoz+24 crisis on B21_D24 (evaluated separately)
+    def mk_models():
+        return [
+            ("H0_flat_C3", ["log_xf"], np.array([23.5]), np.array([25.5]),
+             lambda X: (X[:, 0], np.zeros(len(X)), np.zeros(len(X)), np.full(len(X), -13.0), np.full(len(X), 3.0), None, None), basis_g26),
+            ("H0_flat_C6.2", ["log_xf"], np.array([23.5]), np.array([25.5]),
+             lambda X: (X[:, 0], np.zeros(len(X)), np.zeros(len(X)), np.full(len(X), -13.0), np.full(len(X), 6.2), None, None), basis_g26),
+            ("H0_flat_C12", ["log_xf"], np.array([23.5]), np.array([25.5]),
+             lambda X: (X[:, 0], np.zeros(len(X)), np.zeros(len(X)), np.full(len(X), -13.0), np.full(len(X), 12.0), None, None), basis_g26),
+            ("H1_Mslope_C3", ["log_xf", "eta_M"], np.array([23.5, -0.25]), np.array([25.5, 0.25]),
+             lambda X: (X[:, 0], X[:, 1], np.zeros(len(X)), np.full(len(X), -13.0), np.full(len(X), 3.0), None, None), basis_g26),
+            ("H1_Mslope_C12", ["log_xf", "eta_M"], np.array([23.5, -0.25]), np.array([25.5, 0.25]),
+             lambda X: (X[:, 0], X[:, 1], np.zeros(len(X)), np.full(len(X), -13.0), np.full(len(X), 12.0), None, None), basis_g26),
+            ("H2_zevol_C3", ["log_xf", "gamma_z"], np.array([23.5, -2.0]), np.array([25.5, 4.0]),
+             lambda X: (X[:, 0], np.zeros(len(X)), X[:, 1], np.full(len(X), -13.0), np.full(len(X), 3.0), None, None), basis_g26),
+            ("H2_zevol_C12", ["log_xf", "gamma_z"], np.array([23.5, -2.0]), np.array([25.5, 4.0]),
+             lambda X: (X[:, 0], np.zeros(len(X)), X[:, 1], np.full(len(X), -13.0), np.full(len(X), 12.0), None, None), basis_g26),
+            ("H3_Mz_C6.2", ["log_xf", "eta_M", "gamma_z"], np.array([23.5, -0.25, -2.0]), np.array([25.5, 0.25, 4.0]),
+             lambda X: (X[:, 0], X[:, 1], X[:, 2], np.full(len(X), -13.0), np.full(len(X), 6.2), None, None), basis_g26),
+            ("H4_Mlim_C3", ["log_xf", "M_lim"], np.array([23.5, -19.0]), np.array([25.5, -11.0]),
+             lambda X: (X[:, 0], np.zeros(len(X)), np.zeros(len(X)), X[:, 1], np.full(len(X), 3.0), None, None), basis_g26),
+            ("H5_freeC", ["log_xf", "log_C"], np.array([23.5, 0.0]), np.array([25.5, np.log10(30.0)]),
+             lambda X: (X[:, 0], np.zeros(len(X)), np.zeros(len(X)), np.full(len(X), -13.0), 10.0 ** X[:, 1], None, None), basis_g26),
+            ("H6_full5D", ["log_xf", "eta_M", "gamma_z", "M_lim", "log_C"],
+             np.array([23.5, -0.25, -2.0, -18.0, 0.0]), np.array([25.5, 0.25, 4.0, -11.0, np.log10(30.0)]),
+             lambda X: (X[:, 0], X[:, 1], X[:, 2], X[:, 3], 10.0 ** X[:, 4], None, None), basis_g26),
+            ("H_G26_fixed_C3", [], np.array([]), np.array([]),
+             lambda X: (np.array([24.666]), np.array([0.0]), np.array([0.0]), np.array([-13.0]), np.array([3.0]), None, None), basis_g26),
+            ("H_G26_fixed_C12", [], np.array([]), np.array([]),
+             lambda X: (np.array([24.666]), np.array([0.0]), np.array([0.0]), np.array([-13.0]), np.array([12.0]), None, None), basis_g26),
+        ]
+
+    # Run Baseline + Robustness likelihoods
+    lik_sets = ol.ALL_LIKELIHOODS + [
+        ol.LikelihoodConfig("AltE_Baseline_plus_D24_Cobs", ol.TAU_PLANCK_PR4, ol.LIK_BASELINE.xhi_data, ol.NDOT_CAIN25A, include_c_obs=True, c_obs_mean=12.4, c_obs_log_sig=0.22),
+        ol.LikelihoodConfig("AltF_no_G23_z5.4", ol.TAU_PLANCK_PR4, [d for d in ol.LIK_BASELINE.xhi_data if d.name != "Gaikwad23_z5.4"], ol.NDOT_CAIN25A),
+    ]
+    all_out: Dict[str, List[Dict[str, Any]]] = {lik.name: [] for lik in lik_sets}
+    post_npz = {}
+    keep_alt = {"H0_flat_C3", "H0_flat_C12", "H2_zevol_C3", "H2_zevol_C12", "H5_freeC", "H6_full5D", "H_G26_fixed_C3"}
+    save_set = {"H0_flat_C3", "H0_flat_C12", "H2_zevol_C3", "H2_zevol_C12", "H5_freeC", "H6_full5D"}
+    for mname, pnames, lo, hi, bldr, bas in mk_models():
+        ns = 131072 if mname == "H6_full5D" else N_QMC
+        target_liks = lik_sets if mname in keep_alt else [ol.LIK_BASELINE]
+        res_map = _run_qmc_bayesian_multi(
+            mname, bas, target_liks, pnames, lo, hi, bldr,
+            n_samp=ns, seed=77,
+            save_samples_for="Baseline_PR4_Cain25a" if mname in save_set else None,
+        )
+        for lik in target_liks:
+            r = res_map[lik.name]
+            if lik.name == "Baseline_PR4_Cain25a" and mname in save_set and "_samples_X" in r:
+                post_npz[f"{mname}_X"] = r["_samples_X"]
+                post_npz[f"{mname}_tau"] = r["_samples_tau"]
+                post_npz[f"{mname}_xHI"] = r["_samples_xHI"]
+                post_npz[f"{mname}_log_ndot"] = r["_samples_log_ndot"]
+            r_clean = {k: v for k, v in r.items() if not k.startswith("_")}
+            all_out[lik.name].append(r_clean)
+    for lik in lik_sets:
+        res_list = all_out[lik.name]
+        lnZ_ref = next(x["lnZ"] for x in res_list if x["model"] == "H0_flat_C3")
+        for r_clean in res_list:
+            r_clean["lnB_vs_H0_C3"] = float(r_clean["lnZ"] - lnZ_ref)
+        if lik.name in ("Baseline_PR4_Cain25a", "AltE_Baseline_plus_D24_Cobs"):
+            print(f"  [{lik.name}]")
+            for r_clean in res_list:
+                print(f"    {r_clean['model']:16s}: lnZ={r_clean['lnZ']:6.2f} (lnB={r_clean['lnB_vs_H0_C3']:+5.2f}), chi2={r_clean['chi2_min']:5.2f}, ESS={r_clean['ESS']:7.0f}, tau={r_clean['derived']['tau_e_q'][1]:.4f}, z_end={r_clean['derived']['z_end_q'][1]:.2f}")
+
+    # Also evaluate exact Muñoz+24 crisis model logL / lnZ on Baseline for direct Bayes factor!
+    _, m24_info = _eval_model("M24_crisis", "B21_D24", "Simmonds24a", "Ch22_ZF24_cap", -13.0, 3.0, 2e4, case="B")
+    ln_norm_b = ol.datum_lognorm_const(ol.LIK_BASELINE.tau) + sum(ol.datum_lognorm_const(dd) for dd in ol.LIK_BASELINE.xhi_data) + sum(ol.datum_lognorm_const(dd) for dd in ol.LIK_BASELINE.ndot_data)
+    m24_lnZ = ln_norm_b - 0.5 * m24_info["chi2"]["Baseline_PR4_Cain25a"]["total"]
+    h0_c3_lnZ = next(x["lnZ"] for x in all_out["Baseline_PR4_Cain25a"] if x["model"] == "H0_flat_C3")
+    all_out["munoz24_crisis_baseline"] = {
+        "chi2": m24_info["chi2"]["Baseline_PR4_Cain25a"],
+        "lnZ": float(m24_lnZ),
+        "lnB_H0C3_vs_M24": float(h0_c3_lnZ - m24_lnZ),
+        "tau_e": m24_info["tau_e"],
+    }
+    print(f"  Muñoz+24 crisis vs H0_flat_C3: Delta chi2 = {m24_info['chi2']['Baseline_PR4_Cain25a']['total'] - next(x['chi2_min'] for x in all_out['Baseline_PR4_Cain25a'] if x['model']=='H0_flat_C3'):.2f}, ln B = {h0_c3_lnZ - m24_lnZ:+.2f}")
+
+    post_npz["z"] = basis_g26.z_desc[::4].astype(np.float32)
+    np.savez_compressed(RES_DIR / "bayesian_posteriors.npz", **post_npz)
+
+    # 6b. Explicit (log_xf, log_C) and (log_xf, M_lim) 2D degeneracy slices (saved for Fig. 4)
+    lxf_g = np.linspace(23.8, 25.0, 61)
+    logC_g = np.linspace(0.0, np.log10(30.0), 61)
+    LL_C = np.zeros((len(logC_g), len(lxf_g)))
+    tau_C = np.zeros_like(LL_C)
+    for i, lc in enumerate(logC_g):
+        nd = basis_g26.ndot_batch(lxf_g, np.zeros_like(lxf_g), np.zeros_like(lxf_g), np.full_like(lxf_g, -13.0))
+        Q, tau = rp.solve_reionization_fast_vec(nd, basis_g26.z_desc, np.full((len(lxf_g), 1), 10.0**lc), rp.COSMO_PLANCK18, 1e4, "B")
+        cb = ol.LIK_BASELINE.chi2_breakdown(tau, basis_g26.z_desc, 1.0 - Q, nd)
+        LL_C[i] = cb["total"]
+        tau_C[i] = tau
+    ml_g = np.linspace(-18.5, -11.0, 61)
+    LL_M = np.zeros((len(ml_g), len(lxf_g)))
+    for i, mlv in enumerate(ml_g):
+        nd = basis_g26.ndot_batch(lxf_g, np.zeros_like(lxf_g), np.zeros_like(lxf_g), np.full_like(lxf_g, mlv))
+        Q, tau = rp.solve_reionization_fast_vec(nd, basis_g26.z_desc, np.full((len(lxf_g), 1), 6.2), rp.COSMO_PLANCK18, 1e4, "B")
+        cb = ol.LIK_BASELINE.chi2_breakdown(tau, basis_g26.z_desc, 1.0 - Q, nd)
+        LL_M[i] = cb["total"]
+    np.savez_compressed(RES_DIR / "degeneracy_grids.npz", lxf=lxf_g, logC=logC_g, chi2_lxf_C=LL_C, tau_lxf_C=tau_C, Mlim=ml_g, chi2_lxf_M=LL_M)
+    # Also save exact chi2 correlation for fixed C=3, 6.2, 12 -> best log_xf (tight relation!)
+    # Plus check Bayesian run with GLIMPSE_direct UVLF & with log-xi scatter=0.35 dex
+    r_dir = _run_qmc_bayesian(
+        "H0_GLIMPSE_direct_C12", FastBasis("GLIMPSE_direct", dz=DZ_FID, dM=DM_FID), ol.LIK_BASELINE,
+        ["log_xf"], np.array([23.5]), np.array([25.5]),
+        lambda X: (X[:, 0], np.zeros(len(X)), np.zeros(len(X)), np.full(len(X), -12.0), np.full(len(X), 12.0), None, None),
+        n_samp=32768, seed=99,
+    )
+    all_out["sensitivity_GLIMPSE_direct_M12_C12"] = {k: v for k, v in r_dir.items() if not k.startswith("_")}
+
+    # 6c. High-z physical cap sensitivity (log10(xi*f) <= cap) for H2_zevol_C12 & H6_full5D on AltE & Baseline
+    lik_altE = next(lk for lk in lik_sets if lk.name == "AltE_Baseline_plus_D24_Cobs")
+    cap_sens = {"H2_zevol_C12_AltE": [], "H2_zevol_C12_Baseline": [], "H6_full5D_AltE": []}
+    for cap_val in [None, 26.5, 26.0, 25.8]:
+        r_h2 = _run_qmc_bayesian_multi(
+            "H2_zevol_C12", basis_g26, [ol.LIK_BASELINE, lik_altE],
+            ["log_xf", "gamma_z"], np.array([23.5, -2.0]), np.array([25.5, 4.0]),
+            lambda X: (X[:, 0], np.zeros(len(X)), X[:, 1], np.full(len(X), -13.0), np.full(len(X), 12.0), None, None),
+            n_samp=65536, seed=77, max_log_xf=cap_val,
+        )
+        for lk_key, out_key in [("AltE_Baseline_plus_D24_Cobs", "H2_zevol_C12_AltE"), ("Baseline_PR4_Cain25a", "H2_zevol_C12_Baseline")]:
+            rr = r_h2[lk_key]
+            cap_sens[out_key].append({
+                "max_log_xf": cap_val, "lnZ": rr["lnZ"], "chi2_min": rr["chi2_min"],
+                "gamma_z_q": [rr["posteriors"]["gamma_z"][q] for q in ("q16", "q50", "q84")],
+                "gamma_z_mean": rr["posteriors"]["gamma_z"]["mean"],
+                "log_xf_q": [rr["posteriors"]["log_xf"][q] for q in ("q16", "q50", "q84")],
+                "tau_e_q": rr["derived"]["tau_e_q"],
+            })
+        r_h6 = _run_qmc_bayesian(
+            "H6_full5D", basis_g26, lik_altE,
+            ["log_xf", "eta_M", "gamma_z", "M_lim", "log_C"],
+            np.array([23.5, -0.25, -2.0, -18.0, 0.0]), np.array([25.5, 0.25, 4.0, -11.0, np.log10(30.0)]),
+            lambda X: (X[:, 0], X[:, 1], X[:, 2], X[:, 3], 10.0 ** X[:, 4], None, None),
+            n_samp=65536, seed=77, max_log_xf=cap_val,
+        )
+        cap_sens["H6_full5D_AltE"].append({
+            "max_log_xf": cap_val, "lnZ": r_h6["lnZ"], "chi2_min": r_h6["chi2_min"],
+            "gamma_z_q": [r_h6["posteriors"]["gamma_z"][q] for q in ("q16", "q50", "q84")],
+            "log_C_q": [r_h6["posteriors"]["log_C"][q] for q in ("q16", "q50", "q84")],
+            "tau_e_q": r_h6["derived"]["tau_e_q"],
+        })
+        print(f"    [6c] cap={cap_val}: H2_AltE lnZ={r_h2['AltE_Baseline_plus_D24_Cobs']['lnZ']:.4f}, H6_AltE lnZ={r_h6['lnZ']:.4f}")
+    # Also compute exact exceedance fractions for H2_zevol_C12 (AltE) & H6_full5D (Baseline) using posterior draws
+    h2_exc = {}
+    h2_altE_post = next(x for x in all_out["AltE_Baseline_plus_D24_Cobs"] if x["model"] == "H2_zevol_C12")
+    lxf_med = h2_altE_post["posteriors"]["log_xf"]["q50"]
+    gz_med = h2_altE_post["posteriors"]["gamma_z"]["q50"]
+    h2_exc["z_cross_fesc1_if_logxi25.5_med"] = float(7.0 * 10.0 ** ((25.5 - lxf_med) / gz_med) - 1.0)
+    h2_exc["z_cross_fesc1_if_logxi25.8_med"] = float(7.0 * 10.0 ** ((25.8 - lxf_med) / gz_med) - 1.0)
+    for zv in [10, 12, 15, 20]:
+        h2_exc[f"med_log_xf_z{zv}"] = float(lxf_med + gz_med * np.log10((1.0 + zv) / 7.0))
+    # Posterior exceedance using saved H2_zevol_C12 & H6_full5D samples on Baseline
+    bp_exc = {}
+    for mkey in ["H2_zevol_C12", "H6_full5D"]:
+        Xm = post_npz[f"{mkey}_X"]
+        sub_exc = {}
+        for zv in [10, 12, 15, 20]:
+            if mkey == "H2_zevol_C12":
+                vals = Xm[:, 0] + Xm[:, 1] * np.log10((1.0 + zv) / 7.0)
+            else:
+                vals = Xm[:, 0] + Xm[:, 1] * (Xm[:, 3] + 17.0) + Xm[:, 2] * np.log10((1.0 + zv) / 7.0)
+            sub_exc[f"z{zv}"] = {
+                "q50": float(np.median(vals)),
+                "frac_gt_25.8": float(np.mean(vals > 25.8)),
+                "frac_gt_26.0": float(np.mean(vals > 26.0)),
+                "frac_gt_26.3": float(np.mean(vals > 26.3)),
+                "frac_gt_26.5": float(np.mean(vals > 26.5)),
+            }
+        bp_exc[mkey] = sub_exc
+    cap_sens["H2_AltE_median_crossing"] = h2_exc
+    cap_sens["baseline_saved_draw_exceedance"] = bp_exc
+    all_out["highz_cap_sensitivity"] = cap_sens
+    print(f"  Cap sensitivity H2_AltE lnZ: {[(c['max_log_xf'], round(c['lnZ'], 3)) for c in cap_sens['H2_zevol_C12_AltE']]}")
+    return all_out
+
+
+# ---------------------------------------------------------------------------
+# Module 7: Population Attribution (M_UV bins and z bins -> n_dot_ion & tau_e)
+# ---------------------------------------------------------------------------
+def run_module7_population(bayes_out: Dict[str, Any]) -> Dict[str, Any]:
+    print("[Module 7] Galaxy luminosity & redshift population attribution...")
+    bins_M = [(-24.0, -20.0), (-20.0, -18.0), (-18.0, -16.0), (-16.0, -14.0), (-14.0, -13.0), (-13.0, -11.0)]
+    bin_labels = [f"[{a:.0f},{b:.0f}]" for a, b in bins_M]
+    # Pull MAP/median parameters from H2_zevol_C12 and H0_flat_C12 and H6_full5D
+    h0_12 = next(x for x in bayes_out["Baseline_PR4_Cain25a"] if x["model"] == "H0_flat_C12")["posteriors"]["log_xf"]["q50"]
+    h2_12 = next(x for x in bayes_out["Baseline_PR4_Cain25a"] if x["model"] == "H2_zevol_C12")["posteriors"]
+    h6 = next(x for x in bayes_out["Baseline_PR4_Cain25a"] if x["model"] == "H6_full5D")["posteriors"]
+
+    scenarios = [
+        ("H0_flat_C12_G26",    "GLIMPSE_G26", "Simmonds24b_flat", "const_10",      -13.0, 12.0, 1e4, h0_12, 0.0, 0.0),
+        ("H2_zevol_C12_G26",   "GLIMPSE_G26", "Simmonds24b_flat", "const_10",      -13.0, 12.0, 1e4, h2_12["log_xf"]["q50"], 0.0, h2_12["gamma_z"]["q50"]),
+        ("H6_median_G26",      "GLIMPSE_G26", "Simmonds24b_flat", "const_10",      h6["M_lim"]["q50"], 10.0**h6["log_C"]["q50"], 1e4, h6["log_xf"]["q50"], h6["eta_M"]["q50"], h6["gamma_z"]["q50"]),
+        ("S24b_Jecmen26_C12",  "GLIMPSE_G26", "Simmonds24b_flat", "Jecmen26_SDPL", -13.0, 12.0, 1e4, None, 0.0, 0.0),
+        ("Munoz24_crisis",     "B21_D24",     "Simmonds24a",      "Ch22_ZF24_cap", -13.0,  3.0, 2e4, None, 0.0, 0.0),
+    ]
+    z_evals = [5.0, 6.0, 7.0, 8.0, 9.0, 10.0, 12.0, 14.0]
+    out = {}
+    for sname, uvlf, xi, fe, ml, C, T, dlxf, em, gz in scenarios:
+        # 1. Fractional contribution to n_dot_ion(z) by M_UV bin
+        frac_z_M = {}
+        for zv in z_evals:
+            vals = []
+            for a, b in bins_M:
+                if b <= a or a >= ml:
+                    vals.append(0.0)
+                    continue
+                hi_b = min(b, ml)
+                nd_b = rp.compute_ndot_ion(
+                    zv, uvlf=uvlf, xi_model=xi, fesc_model=fe, M_lim=hi_b, M_bright=a,
+                    dM=0.025, direct_log_xifesc=dlxf, eta_M=em, gamma_z=gz,
+                )
+                vals.append(nd_b)
+            tot = sum(vals)
+            frac_z_M[f"{zv:.0f}"] = [float(v / tot) if tot > 0 else 0.0 for v in vals]
+
+        # 2. Fractional contribution to N_emit(z_end) and Delta tau_e(>5) by redshift shell AND by M_UV bin
+        res, _ = _eval_model(sname, uvlf, xi, fe, ml, C, T, case="B", direct_log_xifesc=dlxf, eta_M=em, gamma_z=gz)
+        z_shells = [(4.0, 6.0), (6.0, 8.0), (8.0, 10.0), (10.0, 12.0), (12.0, 15.0), (15.0, 20.0)]
+        tau_shells = {}
+        emit_shells = {}
+        # Compute dtau_e attributable to Q_HII(z) in each z-shell (holding HeII separate)
+        z_asc = res.z[::-1]
+        Q_asc = res.Q_HII[::-1]
+        nd_asc = res.ndot_ion[::-1]
+        ts_asc = np.array([rp.COSMO_PLANCK18.t_cosmic_s(float(z)) for z in z_asc])
+        dtau_dz_HHeI = rp.C_LIGHT_CM_S * rp.SIGMA_T_CM2 * rp.COSMO_PLANCK18.n_H0_cm3 * Q_asc * (1.0 + rp.COSMO_PLANCK18.y_He) * (1.0 + z_asc) ** 2 / rp.COSMO_PLANCK18.H(z_asc)
+        tau_eor_total = float(np.trapezoid(dtau_dz_HHeI, z_asc))  # z in [4, 20]
+        emit_tot = float(np.trapezoid(nd_asc / rp.COSMO_PLANCK18.n_H0_cMpc3 * (-np.gradient(ts_asc, z_asc)), z_asc))
+        for za, zb in z_shells:
+            mask = (z_asc >= za) & (z_asc <= zb)
+            if np.sum(mask) >= 2:
+                tau_shells[f"{za:.0f}-{zb:.0f}"] = float(np.trapezoid(dtau_dz_HHeI[mask], z_asc[mask]))
+                emit_shells[f"{za:.0f}-{zb:.0f}"] = float(np.trapezoid((nd_asc[mask] / rp.COSMO_PLANCK18.n_H0_cMpc3) * rp.COSMO_PLANCK18.dt_dz(z_asc[mask]), z_asc[mask]))
+        # Also M_UV bin contribution to total cumulative emitted photons across z in [5.5, 15]
+        z_fine = np.linspace(5.5, 15.0, 96)
+        emit_M = []
+        for a, b in bins_M:
+            if a >= ml:
+                emit_M.append(0.0)
+                continue
+            hi_b = min(b, ml)
+            arr = np.array([
+                rp.compute_ndot_ion(float(z), uvlf, xi, fe, M_lim=hi_b, M_bright=a, dM=0.05, direct_log_xifesc=dlxf, eta_M=em, gamma_z=gz)
+                * rp.COSMO_PLANCK18.dt_dz(float(z)) / rp.COSMO_PLANCK18.n_H0_cMpc3
+                for z in z_fine
+            ])
+            emit_M.append(float(np.trapezoid(arr, z_fine)))
+        et = sum(emit_M)
+        out[sname] = {
+            "M_bins": bin_labels, "M_lim": float(ml), "C": float(C),
+            "frac_ndot_by_z_M": frac_z_M,
+            "frac_Nemit_z5.5_15_by_M": [float(v / et) if et > 0 else 0.0 for v in emit_M],
+            "Nemit_z5.5_15_total_per_H": float(et),
+            "tau_e_total": float(res.tau_e),
+            "tau_e_z_gt_4_HHeI": tau_eor_total,
+            "tau_e_shells_HHeI": tau_shells,
+            "Nemit_shells_per_H": emit_shells,
+        }
+        print(f"  {sname:22s}: z=7 faint(>-18)={sum(frac_z_M['7'][2:]):.3f}, z=10 faint(>-18)={sum(frac_z_M['10'][2:]):.3f}, N_emit(5.5-15)={et:.2f}, tau_z>6={sum(v for k,v in tau_shells.items() if k!='4-6'):.4f}")
+    return out
+
+
+# ---------------------------------------------------------------------------
+# Module 8: Analytic Limiting Cases & Full Convergence Tables (+1 step beyond)
+# ---------------------------------------------------------------------------
+def run_module8_verification() -> Dict[str, Any]:
+    print("[Module 8] Analytic limiting cases & convergence tables (+1 step beyond)...")
+    limits = {}
+
+    # Limit 1: C = 0, constant ndot_ion -> exact Q(t) = min(1, ndot * (t - t0) / n_H0)
+    nd0 = 1.0e51
+    r_c0 = rp.solve_reionization(lambda z: nd0, C_func=0.0, z_start=15.0, z_end_grid=5.0, dz=0.01)
+    t0 = rp.COSMO_PLANCK18.t_cosmic_s(15.0)
+    Q_exact_c0 = np.clip(nd0 * (np.array([rp.COSMO_PLANCK18.t_cosmic_s(float(z)) for z in r_c0.z]) - t0) / rp.COSMO_PLANCK18.n_H0_cMpc3, 0.0, 1.0)
+    limits["C0_const_ndot_max_abs_err"] = float(np.max(np.abs(r_c0.Q_HII - Q_exact_c0)))
+
+    # Limit 2: Constant ndot, constant C, Einstein-de Sitter (Omega_m=1) -> exact RK4 vs scipy RK45(rtol=1e-11)
+    eds = rp.Cosmology("EdS", h=0.70, Omega_m=1.0, Omega_b=0.049)
+    r_rk4 = rp.solve_reionization(lambda z: 2.0e50, cosmo=eds, C_func=10.0, T_K=1e4, case="B", z_start=12.0, z_end_grid=5.0, dz=0.01)
+    a_r = rp.alpha_B(1e4)
+    def rhs_eds(z, y):
+        q = float(np.clip(y[0], 0.0, 1.0))
+        rec = 10.0 * a_r * eds.chi_e_HeI * eds.n_H0_cm3 * (1.0 + z) ** 3
+        return [-float(eds.dt_dz(z)) * (2.0e50 / eds.n_H0_cMpc3 - q * rec)]
+    sol_ivp = integrate.solve_ivp(rhs_eds, (12.0, 5.0), [0.0], t_eval=r_rk4.z, method="RK45", rtol=1e-10, atol=1e-12)
+    limits["EdS_RK4_vs_RK45_max_abs_err"] = float(np.max(np.abs(r_rk4.Q_HII - sol_ivp.y[0])))
+
+    # Limit 3: Fast vectorized exact-exponential integrator vs RK4 (realistic GLIMPSE model)
+    nd_test = lambda z: rp.compute_ndot_ion(z, "GLIMPSE_G26", "Simmonds24b_flat", "Jecmen26_SDPL", -13.0)
+    r_ref = rp.solve_reionization(nd_test, C_func=6.2, T_K=1e4, case="B", dz=DZ_FID)
+    Q_vec, tau_vec = rp.solve_reionization_fast_vec(r_ref.ndot_ion[None, :], r_ref.z, np.array([[6.2]]), rp.COSMO_PLANCK18, 1e4, "B")
+    limits["vec_vs_RK4_max_Q_err"] = float(np.max(np.abs(Q_vec[0] - r_ref.Q_HII)))
+    limits["vec_vs_RK4_tau_err"] = float(abs(tau_vec[0] - r_ref.tau_e))
+
+    # Limit 4: Recombination equilibrium asymptote at ultra-high C (C=500 -> t_rec ~ 9 Myr << H^-1)
+    nd_low = 1.0e51
+    r_eq = rp.solve_reionization(lambda z: nd_low, C_func=500.0, T_K=1e4, case="B", z_start=15.0, z_end_grid=4.0, dz=0.01)
+    r_at_4 = 500.0 * a_r * rp.COSMO_PLANCK18.chi_e_HeI * rp.COSMO_PLANCK18.n_H0_cm3 * (5.0 ** 3)
+    Q_eq_4 = (nd_low / rp.COSMO_PLANCK18.n_H0_cMpc3) / r_at_4
+    limits["Q_eq_highC500_z4_rel_err"] = float(abs(r_eq.Q_HII[-1] - Q_eq_4) / Q_eq_4)
+
+    # Limit 5: Instantaneous step reionization tau_e vs analytic integral
+    z_step = 7.5
+    zg = np.linspace(4.0, 20.0, 8001)
+    Qg = (zg <= z_step).astype(float)
+    tau_num, _ = rp.tau_e_integral(zg, Qg, rp.COSMO_PLANCK18, he2_mode="step_4.0")
+    # Analytic integral for flat LCDM: c*sigma_T*nH0/(H0*Omega_m) * (2/3) * [E(z) - 1]
+    def f_exact(z_hi):
+        return (2.0 * rp.C_LIGHT_CM_S * rp.SIGMA_T_CM2 * rp.COSMO_PLANCK18.n_H0_cm3) / (3.0 * rp.COSMO_PLANCK18.H0_s * rp.COSMO_PLANCK18.Omega_m) * (rp.COSMO_PLANCK18.E(z_hi) - 1.0)
+    tau_ana = (1.0 + rp.COSMO_PLANCK18.y_He) * f_exact(z_step) + rp.COSMO_PLANCK18.y_He * f_exact(4.0)
+    limits["instant_step_tau_abs_err"] = float(abs(tau_num - tau_ana))
+
+    # Limit 6: Gnedin+23 uniform limit (psi = 0 -> dC_mh = 0)
+    r_g0 = rp.solve_reionization(nd_test, C_func=3.0, minihalo_mode="PL", minihalo_Gamma12=0.0, minihalo_delta_var=0.0)
+    r_base = rp.solve_reionization(nd_test, C_func=3.0)
+    limits["gnedin23_zero_limit_err"] = float(abs(r_g0.tau_e - r_base.tau_e))
+
+    # Convergence Table 1: ODE dz (relied-upon 0.02, one step beyond: 0.01 and 0.005)
+    conv_dz = []
+    r_dz_best = rp.solve_reionization(nd_test, C_func=12.0, T_K=1e4, case="B", dz=0.005)
+    for dz in [0.2, 0.1, 0.05, 0.02, 0.01, 0.005]:
+        r = rp.solve_reionization(nd_test, C_func=12.0, T_K=1e4, case="B", dz=dz)
+        conv_dz.append({"dz": dz, "tau_e": float(r.tau_e), "dtau_vs_finest": float(r.tau_e - r_dz_best.tau_e), "z_50": float(r.z_50), "z_end": float(r.z_end)})
+
+    # Convergence Table 2: M_UV quadrature dM (relied-upon 0.05, one step beyond: 0.025 and 0.0125)
+    conv_dM = []
+    nd_best = rp.compute_ndot_ion(7.0, "B21_D24", "Simmonds24a", "Ch22_ZF24_cap", -13.0, -24.0, dM=0.0125, n_gh=41)
+    for dM in [0.5, 0.2, 0.1, 0.05, 0.025, 0.0125]:
+        v = rp.compute_ndot_ion(7.0, "B21_D24", "Simmonds24a", "Ch22_ZF24_cap", -13.0, -24.0, dM=dM, n_gh=41)
+        conv_dM.append({"dM": dM, "ndot_z7": float(v), "rel_err_vs_finest": float((v - nd_best) / nd_best)})
+
+    # Convergence Table 3: Bright integration bound M_bright
+    conv_Mb = []
+    v_mb_best = rp.compute_ndot_ion(7.0, "GLIMPSE_G26", "Simmonds24b_flat", "Jecmen26_SDPL", -13.0, -28.0, dM=0.05)
+    for Mb in [-22.0, -23.0, -24.0, -26.0, -28.0]:
+        v = rp.compute_ndot_ion(7.0, "GLIMPSE_G26", "Simmonds24b_flat", "Jecmen26_SDPL", -13.0, Mb, dM=0.05)
+        conv_Mb.append({"M_bright": Mb, "ndot_z7": float(v), "rel_err_vs_28": float((v - v_mb_best) / v_mb_best)})
+
+    # Convergence Table 4: Gauss-Hermite beta scatter order n_gh vs EXACT closed-form analytic integral (n_gh=0)
+    conv_gh = []
+    f_cap_exact = float(rp.fesc_from_beta_gauss(np.array([-2.543]), 1.3e-4, -1.22, 0.34, -2.7, n_gh=0)[0])
+    f_uncap_exact = float(rp.fesc_from_beta_gauss(np.array([-2.147]), 1.3e-4, -1.22, 0.34, None, n_gh=0)[0])
+    for ngh in [5, 11, 21, 41, 81, 101, 0]:
+        fc = float(rp.fesc_from_beta_gauss(np.array([-2.543]), 1.3e-4, -1.22, 0.34, -2.7, n_gh=ngh)[0])
+        fu = float(rp.fesc_from_beta_gauss(np.array([-2.147]), 1.3e-4, -1.22, 0.34, None, n_gh=ngh)[0])
+        conv_gh.append({"n_gh": ngh, "f_cap": fc, "rel_err_cap_vs_exact": float((fc - f_cap_exact) / f_cap_exact), "f_uncap": fu, "rel_err_uncap_vs_exact": float((fu - f_uncap_exact) / f_uncap_exact)})
+
+    # Convergence Table 5: Bayesian QMC evidence ln Z convergence for H6_full5D (relied-upon 131,072, +1 step beyond: 262,144!)
+    basis = FastBasis("GLIMPSE_G26", dz=DZ_FID, dM=DM_FID)
+    conv_qmc = []
+    for ns in [4096, 16384, 65536, 131072, 262144]:
+        r = _run_qmc_bayesian(
+            "H6_full5D", basis, ol.LIK_BASELINE,
+            ["log_xf", "eta_M", "gamma_z", "M_lim", "log_C"],
+            np.array([23.5, -0.25, -2.0, -18.0, 0.0]), np.array([25.5, 0.25, 4.0, -11.0, np.log10(30.0)]),
+            lambda X: (X[:, 0], X[:, 1], X[:, 2], X[:, 3], 10.0 ** X[:, 4], None, None),
+            n_samp=ns, seed=77,
+        )
+        conv_qmc.append({
+            "n_samp": ns, "lnZ": r["lnZ"], "mcse_lnZ": r["mcse_lnZ"], "ESS": r["ESS"],
+            "chi2_min": r["chi2_min"], "log_xf_q50": r["posteriors"]["log_xf"]["q50"],
+            "log_C_q50": r["posteriors"]["log_C"]["q50"], "gamma_z_q50": r["posteriors"]["gamma_z"]["q50"],
+        })
+        print(f"  QMC N={ns:6d}: lnZ={r['lnZ']:.4f}+/-{r['mcse_lnZ']:.4f}, ESS={r['ESS']:.0f}, log_xf={r['posteriors']['log_xf']['q50']:.4f}")
+
+    # Convergence Table 6: HeII reionization prescription sensitivity & z_start sensitivity
+    r_he_tanh = rp.solve_reionization(nd_test, C_func=12.0, T_K=1e4, he2_mode="tanh_3.5", z_start=20.0)
+    r_he_step4 = rp.solve_reionization(nd_test, C_func=12.0, T_K=1e4, he2_mode="step_4.0", z_start=20.0)
+    r_z25 = rp.solve_reionization(nd_test, C_func=12.0, T_K=1e4, he2_mode="tanh_3.5", z_start=25.0)
+    r_res = rp.solve_reionization(nd_test, C_func=12.0, T_K=1e4, he2_mode="tanh_3.5", z_start=20.0, include_residual_xe=True)
+    limits["nuisance_sensitivity"] = {
+        "tau_he2_tanh3.5": float(r_he_tanh.tau_e),
+        "tau_he2_step4.0": float(r_he_step4.tau_e),
+        "dtau_he2": float(r_he_step4.tau_e - r_he_tanh.tau_e),
+        "tau_zstart25": float(r_z25.tau_e),
+        "dtau_zstart": float(r_z25.tau_e - r_he_tanh.tau_e),
+        "tau_residual_xe": float(r_res.tau_e),
+        "dtau_residual_xe": float(r_res.tau_e - r_he_tanh.tau_e),
+    }
+
+    return {
+        "limits": limits,
+        "conv_dz": conv_dz,
+        "conv_dM": conv_dM,
+        "conv_M_bright": conv_Mb,
+        "conv_n_gh": conv_gh,
+        "conv_qmc_H6": conv_qmc,
+    }
+
+
+def main():
+    t0 = time.time()
+    summary = {
+        "meta": {"dz_fid": DZ_FID, "dM_fid": DM_FID, "M_bright_fid": M_BRIGHT_FID, "n_gh_fid": NGH_FID, "z_start": Z_START},
+        "module1_audits": run_module1_audits(),
+        "module2_minihalos": run_module2_minihalos(),
+        "module3_matrix": run_module3_matrix(),
+        "module4_shapley": run_module4_shapley(),
+        "module5_sobol": run_module5_sobol(),
+    }
+    summary["module6_bayesian"] = run_module6_bayesian()
+    summary["module7_population"] = run_module7_population(summary["module6_bayesian"])
+    summary["module8_verification"] = run_module8_verification()
+    elapsed = time.time() - t0
+    summary["meta"]["runtime_s"] = round(elapsed, 2)
+    out_path = RES_DIR / "summary.json"
+    out_path.write_text(json.dumps(summary, indent=2))
+    print(f"\nDONE in {elapsed:.1f}s -> {out_path} ({out_path.stat().st_size} bytes)")
+
+
+if __name__ == "__main__":
+    main()
