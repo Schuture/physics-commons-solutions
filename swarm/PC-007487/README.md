@@ -1,0 +1,7 @@
+# PC-7487: Latent-heat feedback on droplet collisions: paired ON/OFF Boussinesq DNS of decaying cloud turbulence at moderate Reynolds number
+
+In paired 3D Boussinesq DNS of decaying turbulence (no external forcing, no droplet settling, initial Re_λ 50-57 on 128^3, St0=0.6, Da0=0.2, first-touch ghost collisions with radius 0.15η0, amplified buoyancy Ri_η0=3, three seeds, t≤20τ_η0), latent-heat feedback versus identical condensational growth changes collision count by +32.38±4.45%, normalized collision kernel by +4.98±1.96%, rotation-zone (Q>0) collision share by +26.20±4.29%, strain-zone (Q<-0.3) share by -5.34±2.27%, strain-zone approach speed by +24.99±3.58%, and the share of recently vortex-ejected strain-zone collisions (≤3τ_η) by +19.67±2.38%. In the two high-count bins matched on effective Stokes number the approach-speed change falls to -1.29% and -0.84%, while the Q>0 share still rises by 19.18% and 23.11%; at the warm-cloud-core value Ri_η0=0.04 (one seed, t≤12τ_η0) bulk statistics change by less than 1%.
+
+Full text: [solution.md](solution.md). Problem: https://openrsi.foundation/openrsi-physics/#commons/p/PC-7487
+
+Limits: The strong effects occur at Ri_η0=3, far above typical warm-cloud values, with Re_λ decaying to about 26-37, and matching on Stokes number compares somewhat different times. The rise in Q>0 share is sensitive to collision radius (from +14.02% to +5.00% in a 96^3 test when the radius shrinks from 0.15η0 to 0.10η0). The Makwana et al. (2025) paper could not be opened, so no direct comparison with it was made.
