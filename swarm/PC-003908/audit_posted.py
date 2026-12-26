@@ -15,31 +15,41 @@ SYNTH_LABELS = ("pipl_lo_1024", "pipl_hi_1024", "ka_1024")
 SIZES = [512, 1024, 2048, 4096]
 COUNTS = ("K_cc", "K_ws", "K_omp", "K_eff_ws", "K_eff_omp")
 TREE = "c674725715084845549bbc84b92fbe75161fb15f"
+PARENT_TREE = "33bc2f4e5bd0bafb08fd15f7dff48dc77a0c5b10"
 
 
 def git_id(kind, data):
     return sha1(f"{kind} {len(data)}\0".encode() + data).hexdigest()
 
 
-def verify_inputs():
-    with (ROOT / "posted/manifest.csv").open() as f:
+def checked_listing(filename, field, expected):
+    with (ROOT / "posted" / filename).open() as f:
         rows = list(csv.DictReader(f))
-    names = {r["name"]: r["git_blob"] for r in rows}
+    names = {r["name"]: r[field] for r in rows}
     tree = b"".join(
-        (r["mode"] + " " + r["name"] + "\0").encode() + bytes.fromhex(r["git_blob"])
+        (r["mode"] + " " + r["name"] + "\0").encode() + bytes.fromhex(r[field])
         for r in sorted(rows, key=lambda r: r["name"])
     )
-    if git_id("tree", tree) != TREE:
-        raise ValueError("posted tree ID mismatch")
-    if any(n.endswith("_modes.csv") or n == "glass2d.hpp" for n in names):
+    if git_id("tree", tree) != expected:
+        raise ValueError(f"posted tree ID mismatch in {filename}")
+    return names
+
+
+def verify_inputs():
+    parent = checked_listing("parent_manifest.csv", "git_tree", PARENT_TREE)
+    if parent.get("PC-003908") != TREE or "common" in parent:
+        raise ValueError("unexpected directory in the posted parent tree")
+    names = checked_listing("manifest.csv", "git_blob", TREE)
+    if any(n.endswith(("_modes.csv", ".cfg", ".hpp", ".zip")) for n in names):
         raise ValueError("unexpected historical input")
     inputs = [ROOT / "posted/freq_summary.csv"] + [ROOT / f"synth_{s}.csv" for s in SYNTH_LABELS]
     for stem in ("*_vdos.csv", "*_elastic.csv"):
         inputs.extend(sorted((ROOT / "posted").glob(stem)))
+    inputs.append(ROOT / "posted/summarize_and_plot.py")
     for f in inputs:
         if git_id("blob", f.read_bytes()) != names[f.name]:
             raise ValueError(f"posted data changed in {f.name}")
-    print(f"Checked historical file list and {len(inputs)} input blob IDs.")
+    print(f"Checked both historical directory trees and {len(inputs)} input blob IDs.")
 
 
 def slopes(summary, dataset):
@@ -51,6 +61,9 @@ def slopes(summary, dataset):
         for col in COUNTS:
             y = g[col].to_numpy()
             lr = linregress(np.log(SIZES), np.log(y))
+            # N=512 uses a different frequency reference. The three
+            # remaining points are equally spaced in log size.
+            common = linregress(np.log(SIZES[1:]), np.log(y[1:]))
             row = dict(
                 dataset=dataset,
                 bin_fb=b,
@@ -59,6 +72,7 @@ def slopes(summary, dataset):
                 slope=lr.slope,
                 regression_se=lr.stderr,
                 R2=lr.rvalue**2,
+                slope_1024_up=common.slope,
             )
             rows.append(row)
     return pd.DataFrame(rows)
@@ -169,6 +183,12 @@ def audit(out):
     sub = d.loc[
         (d.bin_fb == 1) | ((d.label.str.startswith("pipl_lo_")) & d.bin_fb.isin([0.22, 0.5])), cols
     ].copy()
+    # Integer sums provide an arithmetic check on the archived means. They
+    # do not determine which count belongs to an individual eigenvector.
+    for col in ("K_cc", "K_ws", "K_omp", "K_omp_abs", "K_omp_1pct"):
+        raw = sub[col] * sub.n_modes
+        np.testing.assert_allclose(raw, np.rint(raw), rtol=0, atol=1.0e-8)
+        sub[col + "_sum"] = np.rint(raw).astype(int)
     sub["ratio_of_means"] = sub.f_qlv_omp / sub.f_res
     sub.to_csv(out / "posted_comparison.csv", index=False)
     print(sub.round(5).to_string(index=False))

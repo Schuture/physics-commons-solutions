@@ -1175,6 +1175,15 @@ def analyze_cfg(cfg, H, el, ev, ec, ref, check_ref, args, ci):
     return rows, refits, sens, components
 
 
+def save_components(filename, rows):
+    """One gzip stream per ensemble, with no path or timestamp in its header."""
+    with open(filename, "wb") as dest:
+        with gzip.GzipFile(filename="", fileobj=dest, mode="wb", mtime=0) as gz:
+            for row in rows:
+                line = json.dumps(row, allow_nan=False, separators=(",", ":"), default=int)
+                gz.write((line + "\n").encode("utf-8"))
+
+
 def main():
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("--datadir", required=True)
@@ -1253,9 +1262,7 @@ def main():
         pd.DataFrame(sensitivity).to_csv(args.outprefix + "_sens.csv", index=False)
     if refits:
         pd.DataFrame(refits).to_csv(args.outprefix + "_refit.csv", index=False)
-    with gzip.open(args.outprefix + "_components.jsonl.gz", "wt") as f:
-        for row in components:
-            print(json.dumps(row, allow_nan=False, separators=(",", ":"), default=int), file=f)
+    save_components(args.outprefix + "_components.jsonl.gz", components)
     print(f"Analyzed {len(paths)} configurations in {time.time() - start:.1f}s", flush=True)
 
 

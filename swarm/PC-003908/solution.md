@@ -1,22 +1,22 @@
 # What do localized-component counts measure in a 2D boson-peak mode?
 
-**PC-003908 · Partial result.** For each sampled eigenvector we can measure its projection onto a specified acoustic basis, locate patches of the residual and fit part of that residual with local vibrations. **The resulting counts have no demonstrated one-to-one correspondence with participating quasilocalized vibrations (QLVs).** A single planted quadrupole typically takes about six dictionary atoms. Counts also grow with system size in modes with very little weight outside the plane-wave space. These tests leave the physical participation number and its mean-field scaling unresolved.
+**PC-003908 · Partial result.** We project individual eigenvectors onto a plane-wave basis, locate patches in the residual and fit part of that residual with vibrations of clamped disks. We use two 2D models, polydisperse inverse-power-law (PIPL) and binary Kob–Andersen (KA) glasses. **The resulting counts have no demonstrated one-to-one correspondence with participating quasilocalized vibrations (QLVs).** A single planted quadrupole takes about six dictionary atoms on average. Counts also grow with system size in modes with very little weight outside the plane-wave space. These tests leave the physical participation number and its mean-field scaling unresolved.
 
-There are two distinct records. Sections 1–2 reanalyze the posted frequency averages and the original synthetic trials. Sections 3–5 describe a replacement simulation with the same eight ensemble labels. Its individual-mode data are supplied here. The posted materials did not include the original configuration files, generator header or real-mode tables. `posted/README.md` gives the file-list check and an example of the information lost in aggregation. **All unprefixed real-mode tables belong to the rerun.** Historical comparisons are labeled `posted`. The `synth_*_1024.csv` inputs are unchanged.
+There are two distinct records. Sections 1–2 reanalyze the posted frequency averages and the original synthetic trials. Sections 3–5 describe a replacement simulation with the same eight ensemble labels. Its individual-mode data are supplied here. The posted materials did not include the original configuration files, generator header or real-mode tables. `posted/README.md` gives the file-list check and an example of the information lost in aggregation. **The main `freq_summary.csv` and `*_modes.csv` describe the rerun.** The historical real-mode means are in `posted/freq_summary.csv`. The original `synth_*_1024.csv` trial files are unchanged.
 
 ## 1. The prediction and the acoustic control
 
-In the weak-coupling argument of [Moriel, Lerner & Bouchbinder, Sec. IV near Fig. 4c and Eqs. S4–S5](https://arxiv.org/pdf/2304.03661#page=5), the normalized components $u_i$ of an eigenvector are amplitudes on the model's $N_{\rm osc}$ oscillators. Their effective number is $N_{\rm osc}e=1/\sum_i |u_i|^4$. For fixed $h,J$ in that regime the scaling argument gives
+In the weak-coupling argument of [Moriel, Lerner & Bouchbinder, Sec. IV near Fig. 4c](https://arxiv.org/pdf/2304.03661#page=5), the normalized components $u_i$ of an eigenvector are amplitudes on the model's $N_{\rm osc}$ oscillators. Their effective number is $N_{\rm osc}e=1/\sum_i |u_i|^4$. The authors average $e$ over modes in a frequency bin to obtain $\bar e$ ([Eqs. S4–S5](https://arxiv.org/pdf/2304.03661#page=9)). The field $h$ represents internal stress and the interaction standard deviation is $J/\sqrt{N_{\rm osc}}$. Holding $h,J$ fixed in that regime, the scaling argument gives
 
 $$
 N_{\rm osc}\,\bar e(\omega_p)\ \sim\ \sqrt{N_{\rm osc}}\,h^{1/3}J.
 $$
 
-Thus **the reference exponent is $1/2$**. Figure 4c varies disorder parameters. The size dependence here is from the argument in the text. The model's $\omega_p$ is the peak of the nonphononic density of states. In these 2D simulations the operational boson peak is estimated from the reduced total density $D(\omega)/\omega$. The two frequencies need not coincide. A comparison to particle number $N$ would further require an oscillator population proportional to $N$ and a mapping from measured weights to oscillator amplitudes.
+Thus **the reference exponent is $1/2$**. Figure 4c varies disorder parameters. The size dependence here is from the argument in the text. The model's $\omega_p$ is the peak of the nonphononic density of states. Its average participation ratio also peaks nearby (Fig. 2b). In these 2D simulations the operational boson peak is estimated from the reduced total density $D(\omega)/\omega$. The two frequencies need not coincide. A comparison to particle number $N$ would further require an oscillator population proportional to $N$ and a mapping from measured weights to oscillator amplitudes.
 
 ### Posted counts
 
-These are averages from `posted/freq_summary.csv` for PIPL at $T_p=0.06$. The control and peak windows are respectively $[0.45,0.55]$ and $[0.90,1.10]$ times the posted $\omega_{\rm BP}$. $f_{\rm pw}$ is the squared norm in the plane-wave space. $K_{\rm omp}$ counts selected dictionary atoms. The table includes all four sizes, with the number of sampled modes in each window.
+These are averages from `posted/freq_summary.csv` for PIPL at $T_p=0.06$. The control and peak windows are respectively $[0.45,0.55]$ and $[0.90,1.10]$ times the posted $\omega_{\rm BP}$. $f_{\rm pw}$ is the squared norm in the plane-wave space. Orthogonal matching pursuit (OMP) selects dictionary atoms to fit the residual. $K_{\rm omp}$ counts those atoms. The table includes all four sizes, with the number of sampled modes in each window.
 
 | $N$ | Modes, half / peak | $f_{\rm pw}$, half / peak | $K_{\rm omp}$, half | $K_{\rm omp}$, peak |
 |---:|---:|---:|---:|---:|
@@ -25,7 +25,9 @@ These are averages from `posted/freq_summary.csv` for PIPL at $T_p=0.06$. The co
 | 2048 | 35 / 180 | 0.969 / 0.876 | 19.029 | 18.100 |
 | 4096 | 70 / 70 | 0.960 / 0.834 | 30.843 | 31.029 |
 
-Fit $\log \langle K\rangle = a+\gamma\log N$ by unweighted least squares on the four size means per window. The following slopes describe the **residual-normalized statistics**. CC counts connected patches and WS counts separated peaks with assigned neighbors. `posted_scaling.csv` also gives the four input means, regression standard errors and $R^2$. Those errors describe scatter about a line with two residual degrees of freedom. They do not propagate configuration or peak-location uncertainty.
+Multiplying each raw count mean in this comparison by its sample size gives an integer total to rounding precision (`posted_comparison.csv`). For example, the last row gives 2,159 selections across 70 control modes and 2,172 across 70 peak modes. These totals leave the allocation to individual modes undetermined.
+
+Fit $\log \langle K\rangle = a+\gamma\log N$ by unweighted least squares on the four size means per window. The following slopes describe the **residual-normalized statistics**. CC counts connected components and WS counts separated peaks with assigned neighbors. Section 3 specifies both rules. `posted_scaling.csv` also gives the four input means, regression standard errors and $R^2$. Those errors describe scatter about a line with two residual degrees of freedom. They do not propagate configuration or peak-location uncertainty.
 
 | Statistic | $\gamma$ at half frequency | $\gamma$ at the peak |
 |---|---:|---:|
@@ -35,7 +37,9 @@ Fit $\log \langle K\rangle = a+\gamma\log N$ by unweighted least squares on the 
 | $K_{\rm eff,ws}$ | 0.765 | 0.722 |
 | $K_{\rm eff,omp}$ | 0.686 | 0.576 |
 
-All three raw peak slopes exceed 0.5. Comparable growth occurs in the mostly acoustic control. At $N=4096$ even the $0.22\,\omega_{\rm BP}$ window has mean $f_{\rm pw}=0.987$ and $K_{\rm omp}=30.58$. Scaling the threshold with the residual lets a very weak pattern select many atoms. Weighting the selected atoms changes the slope, but their weights still depend on the basis. In particular, proximity of 0.576 to 0.5 supplies no calibration. These findings neither confirm nor rule out the proposed oscillator law.
+All three raw peak slopes exceed 0.5. Comparable growth occurs in the mostly acoustic control. The 512-particle box has a different peak reference. Restricting the comparison to $N=1024,2048,4096$, all with $\omega_{\rm ref}=1.1079$, gives OMP slopes **0.771 at half frequency and 0.773 at the peak** (`slope_1024_up`). For three equally spaced log sizes this slope is just the log ratio of the endpoint means divided by $\log 4$.
+
+At $N=4096$ even the $0.22\,\omega_{\rm BP}$ window has mean $f_{\rm pw}=0.987$ and $K_{\rm omp}=30.58$. Scaling the threshold with the residual lets a very weak pattern select many atoms. Weighting the selected atoms changes the slope, but their weights still depend on the basis. In particular, proximity of 0.576 to 0.5 supplies no calibration. These findings neither confirm nor rule out the proposed oscillator law.
 
 ## 2. What the planted trials establish
 
@@ -43,9 +47,9 @@ Each of the three archived trial files uses one $N=1024$ configuration, so the t
 
 ### Off-dictionary Eshelby-like fields
 
-There are 150 `eshelby_plus_pw` trials per background, crossing $K_{\rm true}=1,2,4,8,12$ with plane-wave mixing parameters $p=0,0.5,0.8$ and ten realizations per cell. The implementation uses regularized, tapered quadrupoles with core radius $1.3a_0$, center separation at least $4.2a_0$ and random orientations. Each field is added to a wave packet before normalizing the vector. This tests a shape outside the clamped-disk dictionary.
+There are 150 `eshelby_plus_pw` trials per background, crossing $K_{\rm true}=1,2,4,8,12$ with plane-wave mixing parameters $p=0,0.5,0.8$ and ten realizations per cell. The implementation uses regularized, tapered quadrupoles with core radius $1.3a_0$, center separation at least $4.2a_0$ and random orientations. The weighted sum of quadrupoles is normalized, mixed with a wave packet and normalized again. This tests a shape outside the clamped-disk dictionary.
 
-Spearman correlations use all 150 trials with midranks for ties. MAE is the mean of $|K_{\rm omp}-K_{\rm true}|$. The single-defect column averages all **30** trials with $K_{\rm true}=1$ in each glass. The last column is the arithmetic mean over trials of `f_qlv_omp / (1 - f_pw_est)`, using the **estimated** projection.
+Spearman correlations use all 150 trials with midranks for ties. CR is the cage-relative clustering comparison. MAE is the mean of $|K_{\rm omp}-K_{\rm true}|$. The single-defect column averages all **30** trials with $K_{\rm true}=1$ in each glass. The last column is the arithmetic mean over trials of `f_qlv_omp / (1 - f_pw_est)`, using the **estimated** projection. The trial files call the input mixing parameter `f_pw_true`.
 
 | Background | $\rho_{\rm cc}$ | $\rho_{\rm ws}$ | $\rho_{\rm omp}$ | $\rho_{\rm cr}$ | OMP MAE | OMP atoms for one defect | Residual fitted |
 |---|---:|---:|---:|---:|---:|---:|---:|
@@ -53,26 +57,32 @@ Spearman correlations use all 150 trials with midranks for ties. MAE is the mean
 | PIPL, $T_p=0.50$ | 0.840 | 0.800 | **0.247** | 0.960 | 4.400 | **5.87** | **33.24%** |
 | KA, $T_p=0.45$ | 0.888 | 0.848 | **0.102** | 0.950 | 4.567 | **6.07** | **33.65%** |
 
-One defect can produce several local fits. Conversely, on the low-$T_p$ background the mean OMP count rises to 10.97 at four defects and falls to 9.40 at twelve. A single multiplicative correction would miss this change in direction. CC gives 1.00, 1.83, 3.80, 5.27 and 4.53 for the same five planted counts. WS proximity recall/precision are 0.922/0.804, 0.918/0.807 and 0.928/0.782 in table order. This criterion checks for any center within $2.5a_0$ in each direction, allowing multiple matches. It applies to WS in this test and does not establish accurate counting.
+One defect can produce several local fits. Conversely, on the low-$T_p$ background the mean OMP count rises to 10.97 at four defects and falls to 9.40 at twelve. A single multiplicative correction would miss this change in direction. CC gives 1.00, 1.83, 3.80, 5.27 and 4.53 for the same five planted counts. WS proximity recall/precision are 0.922/0.804, 0.918/0.807 and 0.928/0.782 in table order. For recall we ask whether each planted center has an estimated center within distance $2.5a_0$. Precision uses the reverse test. Both allow multiple matches. It applies to WS in this test and does not establish accurate counting.
 
-Even for $p=0$, the mean $f_{\rm pw,est}$ is 0.498, 0.497 and 0.549. A quadrupole has low-wavevector content. With normalized inputs $v_{\rm pw},v_{\rm loc}$ the signal is proportional to $\sqrt p\,v_{\rm pw}+\sqrt{1-p}\,v_{\rm loc}$. The overlap term can have either sign, and the sum is renormalized. The projection measures overlap with a chosen space. These trials supply no general upper or lower bound on a physical phonon fraction.
+Even for $p=0$, the mean $f_{\rm pw,est}$ is 0.498, 0.497 and 0.549. A quadrupole has low-wavevector content. With normalized inputs $v_{\rm pw},v_{\rm loc}$ the signal is proportional to $\sqrt p\,v_{\rm pw}+\sqrt{1-p}\,v_{\rm loc}$. For an already normalized sum $\psi=a+d$ with wave component $Pa=a$ and defect field $d$,
+
+$$
+\|P\psi\|^2=\|a\|^2+2\langle a,Pd\rangle+\|Pd\|^2.
+$$
+
+Here $P$ is the joint projector defined below. A nonzero $Pd$ contributes even without a wave, while the cross term can have either sign. The trials supply no general upper or lower bound on a physical phonon fraction.
 
 ### Other controls and the old real-mode fraction
 
-Across the three files, the 360 `dict_qlm_plus_pw` trials give zero OMP count MAE and $\rho=1$ for fields made from the fitting dictionary itself. This checks internal consistency. CC, WS and OMP returned zero on all 180 pure waves and wave packets drawn inside the projected space. On 90 isotropic Gaussian trials the fractions with a positive count were 0–3.3% for CC, 66.7–73.3% for WS and zero observed for OMP, across backgrounds. The top-5% cage-relative (CR) comparison ranks the planted mixtures well but gives positive counts on 90–100% of the pure-wave trials per test and glass. A positive CR count here means the chosen clustering rule found a patch.
+Across the three files, the 360 `dict_qlm_plus_pw` trials give zero OMP count MAE and $\rho=1$ for fields made from the fitting dictionary itself. This checks internal consistency. CC, WS and OMP returned zero on all 180 pure waves and wave packets drawn inside the projected space. On 90 isotropic Gaussian trials the fractions with a positive count were 0–3.3% for CC, 66.7–73.3% for WS and zero observed for OMP, across backgrounds. The top-5% cage-relative comparison ranks the planted mixtures well but gives positive counts on 90–100% of the pure-wave trials per test and glass. These are finite null tests. A positive CR count means the chosen clustering rule found a patch.
 
-The previously quoted **53.2–58.4%** was reported for **real-glass peak modes**. It was incorrectly attributed to the Eshelby trials. The old real-mode means allow a different quantity, $\langle f_{\rm fit}\rangle/\langle f_{\rm res}\rangle=54.4$–$60.7\%$ across eight peak windows (`posted_comparison.csv`). The historical mean of individual ratios is retained only as a correction to the record. Section 4 computes both statistics from new mode rows.
+The previously quoted **53.2–58.4%** was reported for [real-glass peak modes in the original Section 4](https://github.com/Schuture/physics-commons-solutions/blob/f15a219a1e15b50afbf24ba0cb9a681bf030c235/swarm/PC-003908/solution.md?plain=1#L81). It was incorrectly attributed to the Eshelby trials in the original summary. The old real-mode means allow a different quantity, $\langle f_{\rm fit}\rangle/\langle f_{\rm res}\rangle=54.4$–$60.7\%$ across eight peak windows (`posted_comparison.csv`). Those averages do not determine the mean of individual ratios. We quote the historical range solely to correct its attribution. Section 4 computes both statistics from new mode rows.
 
 ## 3. Replacement data and decomposition
 
 ### Samples and frequencies
 
-`glass2d.hpp` is a new implementation of the two zero-strain models in `gen_configs.cpp`. It uses unit masses, periodic squares of side $L$, number density $N/L^2$ and $a_0=L/\sqrt N$. The eight rows of `ensembles.csv` fix the choices for this run. Seeds follow the supplied generator. Preparation details that the old files did not fix for every ensemble, including the choice of 1,800 final sweeps throughout, are specified for reproducibility. This is a separate set of inherent structures. The $T_p$ labels denote finite preparation protocols. Equilibration and a thermodynamic limit are not assumed.
+`glass2d.hpp` is a new implementation of the two zero-strain models in `gen_configs.cpp`. It uses unit masses, periodic squares of side $L$, number density $\rho=N/L^2$ and $a_0=L/\sqrt N$. The eight rows of `ensembles.csv` fix the choices for this run. Seeds follow the supplied generator. Preparation details that the old files did not fix for every ensemble, including the choice of 1,800 final sweeps throughout, are specified for reproducibility. This is a separate set of inherent structures. The $T_p$ labels denote finite preparation protocols. Equilibration and a thermodynamic limit are not assumed.
 
 * **PIPL.** At density 1, take midpoint quantiles of $p(\sigma)\propto \sigma^{-3}$ with endpoint ratio 0.45 and rescale the discrete mean diameter to 1. Use $\sigma_{ij}=(\sigma_i+\sigma_j)(1-0.2|\sigma_i-\sigma_j|)/2$. With $x=r/\sigma_{ij}$ the bare potential is $x^{-12}$ and $x_c=1.25$. The $T_p=0.06$ protocol uses 25% swap proposals, with 360 sweeps at 0.40 and 450 at 0.23 before the final stage. At $T_p=0.50$ there are no swaps or preceding stages.
 * **KA.** At density 1.2 the binary composition is 65:35 rounded to whole particles. For AA, AB and BB respectively, $\sigma=(1,0.8,0.88)$ and $\epsilon=(1,1.5,0.5)$. The bare potential is $4\epsilon(x^{-12}-x^{-6})$ and $x_c=2.5$. Use $T_p=0.45$ without swaps.
 
-Both potentials add a polynomial in $1,x^2,x^4$ below cutoff so that the value and first two derivatives vanish there, and are zero beyond. Starting from random positions, use 400 soft-overlap steps, the stated Metropolis stages ($N$ trials per sweep) and FIRE minimization to maximum absolute Cartesian force component $\le 10^{-11}$. The force and stiffness checks are described in Section 6.
+Below cutoff, add a polynomial in $1,x^2,x^4$ to each bare pair potential. Choose its coefficients for each pair type so the value and first two derivatives vanish at cutoff. Set the potential to zero beyond cutoff. Starting from random positions, use 400 soft-overlap steps, the stated Metropolis stages ($N$ trials per sweep) and FIRE minimization to maximum absolute Cartesian force component $\le 10^{-11}$. The force and stiffness checks are described in Section 6.
 
 With $H$ the Hessian and $\Xi$ the gradient of the affine strain derivative at equilibrium, the relaxed modulus is the affine curvature per area minus $\Xi^T H^+\Xi/L^2$. Use simple shear for $G$ and fractional area change for the bulk modulus $B$ (`K` in the files). Fixing one particle removes translations in the solve. Set $c_T^2=G/\rho$, $c_L^2=(B+G)/\rho$ and $\omega_D^2=8\pi\rho/(c_T^{-2}+c_L^{-2})$.
 
@@ -92,12 +102,12 @@ $$
 All fractions here are **squared displacement norms**. Separate transverse and longitudinal projections use spaces that need not be mutually orthogonal on disordered positions, so $f_T+f_L$ need not equal $f_{\rm pw}$. The segmentation and the dictionary fit **share** this projector.
 
 1. **Spatial patches.** Use $s_i=N|r_i|^2/f_{\rm res}$, or $N|r_i|^2$ for `_abs`. CC counts connected groups of at least three particles with $s_i>\tau=5$. The neighbor cutoff uses the minimum of a radial pair histogram divided by radius after its principal near-neighbor peak, clipped to $[1.2,1.8]a_0$. WS scans particles in descending $s_i$, retaining seeds with $s_i\ge\tau$, a half-self/half-neighbor average $\ge0.55\tau$, a neighbor above $0.65\tau$ and separation $\ge2.5a_0$. Assign particles above $0.5\tau$ to the nearest seed within $3.5a_0$. Count groups of at least three. WS is a peak-based segmentation.
-2. **Local dictionary.** Center disks of radius $3.2a_0$ on a square grid (spacing approximately $2.4a_0$). Diagonalize the Hessian restricted to each disk with the exterior clamped. Keep up to the three softest positive modes per disk below $10\omega_{\rm ref}$, discarding the harder of near duplicates with centers within $3a_0$ and absolute overlap above 0.65. This constructs $M$ atoms without looking at the target displacements. Project each atom with $I-P$, omit projected norms $\le0.35$ and normalize the rest. Projection can add an extended part to an initially compact atom.
+2. **Local dictionary.** Center disks of radius $3.2a_0$ on a square grid (spacing approximately $2.4a_0$). Skip disks with fewer than eight particles. Diagonalize the Hessian restricted to each disk with the exterior clamped. Keep up to the three softest positive modes per disk below $10\omega_{\rm ref}$, discarding the harder of near duplicates with centers within $3a_0$ and absolute overlap above 0.65. This constructs $M$ atoms without looking at the target displacements. Project each atom with $I-P$, omit projected norms $\le0.35$ and normalize the rest. Projection can add an extended part to an initially compact atom.
 3. **Orthogonal matching pursuit (OMP).** Among atoms separated from previous centers by at least $2a_0$ with pairwise absolute projected overlaps $\le0.45$, choose the largest absolute correlation with the current unexplained vector. Orthogonalize against the active set, skipping near dependence (norm below 0.35). Stop if the squared gain is below $\theta f_{\rm res}$, where $\theta=3\ln M/N$, or at the iteration cap of 120. Refit the selected columns $A$ by least squares with a $10^{-12}$ diagonal regularizer. `K_omp` counts selected atoms. Define $f_{\rm fit}=f_{\rm res}-\|r-Ac\|^2$ (`f_qlv_omp`, a retained column name) and $f_{\rm unexpl}=\|r-Ac\|^2$. The fit is in sample. Its weight does not identify a QLV fraction.
 4. **Weight conventions.** With $S=(A^TA+10^{-12}I)^{-1}$ use $w_j=c_j^2/S_{jj}$, the regularized version of the leave-one-out increase in squared error. Correlated columns have nonadditive weights. `K_omp_abs` and `K_omp_1pct` count selected atoms with $w_j\ge\theta$ and $w_j\ge0.01$ respectively. Only the latter cutoff is size independent. Both still depend on the initial selection. The effective statistic $(\sum_j w_j)^2/\sum_j w_j^2$ uses these drops for OMP and assigned squared norms for WS. Empty selections give zero.
 5. **CR comparison.** Subtract the mean displacement of periodic Voronoi neighbors, keep the largest 5% of cage-relative squared amplitudes and count connected groups of size at least three. This implements a comparison inspired by [Mahajan et al.](https://arxiv.org/html/2409.13169v2), without identifying each group with a QLV.
 
-When the residual amplitude is multiplied by a constant, both the relative spatial scores and the gain-to-threshold ratios remain unchanged, apart from numerical floors. Consequently a large relative count carries little information about how much of the full mode has been fitted. The absolute checks restore amplitude information, but splitting fixed weight among several contributions can push them below a cutoff.
+Replacing $r$ by $\lambda r$ multiplies both the squared OMP gain at each iteration and the stopping threshold by $\lambda^2$. The correlation order and the relative spatial scores are unchanged for $\lambda\ne0$, apart from numerical floors. Consequently a large relative count carries little information about how much of the full mode has been fitted. The absolute checks restore amplitude information, but splitting fixed weight among several contributions can push them below a cutoff.
 
 ## 4. Mode-resolved results of the rerun
 
@@ -111,9 +121,9 @@ Take the sampled mode closest to $\omega_{\rm ref}$ in configuration 0 of `pipl_
 
 ### The eight peak windows
 
-The 125 configurations contribute 11,829 mode-window rows, 10,422 distinct eigenvectors and **1,395 primary peak modes**. Within an ensemble we give each sampled mode equal weight. Counts at the peak are means of integer-valued statistics. In the table, $A=\langle f_{\rm fit}/f_{\rm res}\rangle$ averages the fraction fitted in each mode. $B=\langle f_{\rm fit}\rangle/\langle f_{\rm res}\rangle$ weights modes by residual norm squared. The $B$ column here is a ratio, distinct from the bulk modulus. For example, at $N=1024$ in low-$T_p$ PIPL, OMP fits 5.85% of the **whole mode** on average and 53.21% of its **residual** by the first convention.
+The 125 configurations contribute 11,829 mode-window rows, 10,422 distinct eigenvectors and **1,395 primary peak modes**. Within an ensemble we give each sampled mode equal weight. Counts at the peak are means of integer-valued statistics. In the table, $R_1=\langle f_{\rm fit}/f_{\rm res}\rangle$ averages the fraction fitted in each mode. $R_2=\langle f_{\rm fit}\rangle/\langle f_{\rm res}\rangle$ weights modes by residual norm squared. For example, at $N=1024$ in low-$T_p$ PIPL, OMP fits 5.85% of the **whole mode** on average and 53.21% of its **residual** by the first convention.
 
-| Glass, $T_p$ | $N$ | Configs / modes | $f_{\rm pw}$ | $K_{\rm cc}$ | $K_{\rm ws}$ | $K_{\rm omp}$ | $f_{\rm fit}$ | $A$ | $B$ |
+| Glass, $T_p$ | $N$ | Configs / modes | $f_{\rm pw}$ | $K_{\rm cc}$ | $K_{\rm ws}$ | $K_{\rm omp}$ | $f_{\rm fit}$ | $R_1$ | $R_2$ |
 |:--|--:|--:|--:|--:|--:|--:|--:|--:|--:|
 | PIPL, 0.06 | 512 | 24 / 267 | 0.818 | 2.11 | 5.29 | 6.73 | 0.109 | 58.56% | 60.06% |
 | PIPL, 0.06 | 1024 | 20 / 264 | 0.893 | 3.71 | 9.55 | 10.83 | 0.058 | 53.21% | 54.75% |
@@ -139,7 +149,7 @@ For the new PIPL $T_p=0.06$ samples, pair each peak window with its own half-fre
 
 The OMP counts at $N=4096$ overlap even in their interquartile ranges (28–33 at half frequency, 28–34 at the peak). Yet the mean fitted fraction **of the whole mode** rises from 0.0189 to 0.1028. The same relative counts can accompany substantially different displacement amplitudes. Within the peak, the Spearman correlations of $K_{\rm omp}$ with $K_{\rm cc}$ and $K_{\rm ws}$ at this size are 0.642 and 0.759. Both methods see the same residual, so agreement is not independent evidence for physical oscillator identities.
 
-The next table repeats the four-size fits of Section 1. Brackets give 2.5th and 97.5th percentiles of 4,000 resamples of **configurations**, drawn independently at each size and shared between the two windows. Each resample pools the sampled modes of the drawn configurations with multiplicity and refits both slopes. The third column of estimates is the difference within each draw. See `scaling.csv` and `scaling_bootstrap.csv`.
+The next table repeats the four-size fits of Section 1. Brackets give 2.5th and 97.5th percentiles of 4,000 resamples of **configurations**, drawn independently at each size and shared between the two windows. Each resample pools the sampled modes of the drawn configurations with multiplicity and refits both slopes. The final column uses peak minus half within each draw. See `scaling.csv` and `scaling_bootstrap.csv`.
 
 | Statistic | Half slope | Peak slope | Peak minus half |
 |:--|:--|:--|:--|
@@ -159,7 +169,8 @@ At $N=4096$, the centers $b=0.85,1,1.18,1.75$ give mean $K_{\rm omp}=29.50,30.74
 
 ### Sensitivity
 
-* **Peak location.** The five independently estimated new reduced-DOS maxima are 1.50994 and 1.10996 for low-$T_p$ PIPL at 512 and 1024, 0.80887 and 1.03511 for high-$T_p$ PIPL at the same sizes and 2.32159 for KA. The corresponding fixed references are 1.50574, 1.10790, 0.81191, 1.04400 and 2.33080. Using the new estimates to reselect windows, keeping the original dictionary cutoff fixed, gives low-$T_p$ peak slopes 0.852, 0.907, 0.739 for CC, WS, OMP and half-frequency slopes 0.814, 0.894, 0.767 (`reference_scaling.csv`). This tests how reassigning modes influences the fit. In particular, the 512 reference differs appreciably from the common 1024–4096 reference. No large-size peak was determined independently.
+* **Sampling limit.** We repeated the low-$T_p$ comparison with every mode in both windows. This adds 5 control and 105 peak modes to the 255 and 781 sampled in the primary analysis. With 260 control and 886 peak modes the OMP slopes become **0.767 at half frequency and 0.736 at the peak**, versus 0.766 and 0.733 with the sampling limit. At $N=4096$ the uncapped means are 30.61 and 30.98 atoms per mode (75 and 164 modes). See `uncapped_summary.csv` and `uncapped_scaling.csv`.
+* **Peak location.** The five new reduced-DOS maxima are 1.50994 and 1.10996 for low-$T_p$ PIPL at 512 and 1024, 0.80887 and 1.03511 for high-$T_p$ PIPL at the same sizes and 2.32159 for KA. The corresponding fixed references are 1.50574, 1.10790, 0.81191, 1.04400 and 2.33080. Using the new estimates to reselect windows, keeping the original dictionary cutoff fixed, gives low-$T_p$ peak slopes 0.852, 0.907, 0.739 for CC, WS, OMP and half-frequency slopes 0.814, 0.894, 0.767 (`reference_scaling.csv`). This tests how reassigning modes influences the fit. Omitting the 512 system in the primary rerun gives OMP slopes 0.775 at half frequency and 0.753 at the peak (`scaling.csv`). No large-size peak was determined independently.
 * **Longitudinal weight.** At $N=4096$ the cut $f_L<0.05$ leaves 25 half-frequency and 19 peak modes, with mean OMP counts 31.00 and 29.68 (`freq_summary_noL.csv`). This selects a smaller, different population.
 * **Projection and spatial threshold.** For the 51 peak modes on the first four low-$T_p$ PIPL configurations at 1024, changing the wave cutoff multiplier from 1.25 to 2.50 changes mean $f_{\rm pw}$ from 0.864 to 0.937 and mean CC from 3.43 to 4.69 at $\tau=5$. At multiplier 1.5, changing $\tau$ from 4 to 6 changes CC from 4.86 to 3.22 and WS from 12.78 to 7.69 (`sens_summary.csv`). This is a sensitivity check on the spatial method.
 
@@ -168,3 +179,43 @@ At $N=4096$, the centers $b=0.85,1,1.18,1.75$ give mean $K_{\rm omp}=29.50,30.74
 [Mahajan et al.](https://arxiv.org/html/2409.13169v2) locate clusters of motion in hybridized modes and leave their relation to quasilocalized modes open. [Mizuno and Minamitani](https://arxiv.org/abs/2601.19118) separate contributions to a transverse spectrum. The [hybridization examples of Lerner and Bouchbinder](https://arxiv.org/abs/2210.10326) motivate examining the displacements themselves. The observable here is a fitted decomposition of **one eigenvector at a time**, with its own patch centers and atom weights.
 
 There are two unresolved identifications. First, projecting onto plane waves also removes part of a defect's elastic field. Second, the remaining pattern can be fitted by several atoms per defect, and distinct defects can overlap. A significant fraction of the residual remains unassigned. The present checks cannot tell how much is due to basis mismatch, other elastic responses or missing localized motion. No coupling between independently identified oscillators is measured. A calibrated mapping to physical QLVs, the dependence of their participation on frequency and size, a test in the rare low-frequency tail and extension to three dimensions remain open.
+
+## 6. Reproduction and checks
+
+Run these commands from the directory containing this file. `requirements.txt` gives the tested Python packages. Set the BLAS thread counts before running numerical code.
+
+```sh
+export OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 MKL_NUM_THREADS=1
+python3 audit_posted.py --outdir audit
+python3 summarize_and_plot.py --outdir results
+python3 verify.py --tables results
+python3 verify_windows.py --tables_only
+python3 inspect_mode.py --figure example.png --fields example.npz
+```
+
+The first command after setup uses the archived inputs alone. The second rebuilds the historical comparisons and the rerun tables and figure from the shipped data. `verify.py` checks the mode counts, window assignments, component records and norm identities, repeats the historical rank calculations with average ties and checks the slopes by fitting base-two logarithms. It verifies the paired bootstrap percentiles using the closed-form regression weights $(-3,-1,1,3)/10$ for the four equally spaced log sizes. The optional compatibility test in the README runs the posted aggregation script on the new per-mode files. `inspect_mode.py` reconstructs the example from particle coordinates with the all-pairs Python Hessian. It performs direct QR and OMP and checks the drop weights by deleting each selected column and refitting.
+
+For the C++17 build, a one-configuration smoke test and a full replay from minimized positions, use separate new output directories.
+
+```sh
+g++ -O3 -std=c++17 -ffp-contract=off gen_configs.cpp -o gen_configs
+g++ -O3 -std=c++17 -ffp-contract=off test_engine.cpp -o test_engine
+./test_engine
+python3 reproduce.py --work smoke --labels pipl_lo_512 --max_cfgs 1
+python3 reproduce.py --work replay --run_synth
+python3 verify.py --modes replay/analysis --tables replay/summary --compare_release
+python3 verify_physics.py --outdir physics
+python3 verify_windows.py --outdir all_windows
+```
+
+`reproduce.py` builds the generator itself. It reads `ensembles.csv` and `configurations.zip` and regenerates the Hessians, elastic responses and spectra before extracting modes. With `--source fresh` and a new work directory it starts from the seeds. The optional synthetic trials use configuration 0 at each $N=1024$ and seed 123. The new files are named `<label>_synth.csv`. The archived trials retain the opposite naming order, `synth_<label>.csv`.
+
+We replayed all eight ensembles from the stored positions. The primary and reselected per-mode CSVs matched byte for byte. The decompressed records of all 1,395 sampled peak modes also matched, including atom IDs, patch centers, signed coefficients and weights. This checks reproducibility of the replacement simulation from its coordinates. It does not recover individual modes of the earlier experiment.
+
+`test_engine.cpp` compares 256 trial moves and 256 exchanges per model with direct energy differences, including moves across a periodic boundary. The largest $|\Delta U_{\rm list}-\Delta U_{\rm direct}|/(1+|\Delta U_{\rm direct}|)$ was below $6\times10^{-14}$ (`engine_checks.csv`). For all 125 production Hessians, the translation checks and the positive-pivot test on the pinned matrix passed. The pinned LU factorization used identical row and column permutations and gave positive pivots in floating point. For the main sample, the largest $\|H\psi-\omega^2\psi\|_2/\max(1,\omega^2)$ was $5.13\times10^{-11}$ (`sample_summary.csv`).
+
+As a separate check, `mechanics.py` reconstructs the interactions by searching all particle pairs, solves the three cutoff conditions directly and pins the last particle instead of the first. Across 125 samples the maximum absolute Hessian entry discrepancy was $3.41\times10^{-12}$, and relaxed shear and bulk moduli differed by at most $8.53\times10^{-13}$ (`physics_checks.csv`). On configuration 0 in each ensemble, centered differences of the gradient at step $10^{-6}$ tested a random displacement, simple shear and fractional area change. The largest relative vector error was $2.30\times10^{-9}$. The direct fit on the peak mode closest to the reference on each such sample reproduced the selected atoms, with maximum leave-one-out weight discrepancy $5.54\times10^{-14}$.
+
+For the sampling check, `verify_windows.py` uses this all-pairs Hessian, one shift-invert interval starting below zero, explicit QR of the transverse and longitudinal waves and OMP on dense projected atoms. It shares the clamped-disk construction and spatial segmentation with the main analysis. All 1,036 overlapping rows agreed in their raw counts, with absolute differences below $3.2\times10^{-13}$ in both $f_{\rm pw}$ and $f_{\rm fit}$. All 781 sampled peak modes in these four ensembles also agreed in their selected atom indices and patch centers. The `--tables_only` command checks the saved rows and recomputes the uncapped summaries. These checks address numerical implementation. They leave the physical identification problem intact.
+
+See [the file guide](README.md) for how to select another eigenvector, read the raw tables and repeat checks individually.
