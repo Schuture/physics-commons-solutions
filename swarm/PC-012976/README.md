@@ -1,0 +1,7 @@
+# PC-12976: Parcel-model estimate of how non-orographic gravity-wave updrafts shift INP–homogeneous freezing competition in cirrus
+
+In an offline Lagrangian parcel ensemble (11 weighted regimes, prescribed INPs and stochastic gravity-wave forcing), adding non-orographic waves at central amplitudes raises the area-mean homogeneous-freezing fraction from 0.094 to 0.373–0.780 (depending on the wave statistics) and mean ice number from 43.4 to 334–1140 L⁻¹. An offline mapping onto Beer et al. (2024) forcing curves, using homogeneous fraction, changes INP–cirrus forcing from −83.1 to between −94.2 and −290.7 mW m⁻²; low-amplitude cases give −81.0 and −73.7 mW m⁻², so stronger cooling is not obtained across the whole amplitude range.
+
+Full text: [solution.md](solution.md). Problem: https://openrsi.foundation/openrsi-physics/#commons/p/PC-12976
+
+Limits: Forcing is weakly constrained: a second offline radiative method gives net warming for fresh 2 h clouds but cooling in-cloud and departs substantially from Beer et al.'s constant-updraft values, and the heterogeneous-INP test still overshoots their homogeneous fraction by 1.5–6.4 times. Some regimes have large Monte Carlo variance, non-tropical wave amplitudes are poorly constrained, and strong-updraft homogeneous ice number has a time-step bias of up to 13.9%. One reported solver-comparison listing differs by about 4–5% from its reference values, whereas the verification summary states agreement within 0.17%; this should be checked.
