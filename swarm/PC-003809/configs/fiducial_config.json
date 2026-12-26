@@ -1,0 +1,60 @@
+{
+  "problem_id": "PC-003809",
+  "sevn_version": "v2.17.5",
+  "sevn_repo": "https://gitlab.com/sevncodes/sevn.git",
+  "sevn_commit": "a0c4cab7b1685171673c5fcc10cfca44217e68e5",
+  "compiler": "g++ (Ubuntu 11.4.0-1ubuntu1~22.04.3) 11.4.0 (-O3 -DNDEBUG -fopenmp)",
+  "python_stack": {
+    "numpy": "2.2.6",
+    "scipy": "1.15.3",
+    "matplotlib": "3.10.8"
+  },
+  "tracks": {
+    "primary": "SEVNtracks_parsec_ov05_AGB",
+    "popIII_cross_check": "SEVN_parsec_ov05_AGB_popIII",
+    "helium": "SEVNtracks_parsec_pureHe36",
+    "lt2Msun_donor_check": "SEVNtracks_MIST_AGBrobust"
+  },
+  "fiducial_bps_params": {
+    "imf": "int1 (alpha=1.0, M in [2, 180] Msun)",
+    "f_b": 0.28,
+    "pairing": "random_imf (alternative: sana_qflat with qmin_floor=0.1)",
+    "period_mode": "sana (logP/days in [0.15, 5.5], p propto (logP)^-0.55)",
+    "ecc_mode": "thermal (f(e) = 2e on [0, 0.99])",
+    "t_end_Myr": 1000.0,
+    "ce_alpha": 3.0,
+    "ce_lambda": -1.0,
+    "sn_kicks": "unified",
+    "sn_kick_velocity_stdev": 265.0,
+    "sn_mode": "delayed",
+    "sn_pairinstability": "mapelli20",
+    "eddington_factor": 100.0,
+    "rlo_f_mass_accreted": 0.5,
+    "rlo_stability": "qcrit_Hradiative_stable",
+    "rlmode": "hurley_rl",
+    "wmode": "hurleyTT24mod",
+    "w_alpha": 1.5,
+    "l_min_erg": 1e33,
+    "disk_n_r": 64,
+    "disk_sed_mode": "slim (Poutanen+2007); cap and uncap also recorded",
+    "simpl_f_sc": 0.15,
+    "simpl_gamma_c": 1.8
+  },
+  "snr_ic_fiducial_params": {
+    "z": 20.0,
+    "n_H_cm3": 1.0,
+    "beta_e": 1.0,
+    "snr_n_t": 640,
+    "snr_n_r_sedov": 120,
+    "B_G": 1e-6,
+    "eps_e": 2e-3,
+    "p_inj": 2.2,
+    "ic_n_gamma": 480,
+    "ic_n_eps_cmb": 60,
+    "verner96_file": "submission/PC-003809/data/verner96_photo.dat",
+    "phfit2_file": "submission/PC-003809/data/phfit2.f",
+    "verner96_source": "https://www.pa.uky.edu/~verner/dima/photo/",
+    "primordial_X": 0.753,
+    "primordial_Y": 0.247
+  }
+}
