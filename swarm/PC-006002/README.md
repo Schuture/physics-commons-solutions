@@ -1,0 +1,7 @@
+# PC-6002: Rapid compression of 3D binary hard spheres: Gardner-like growth of clone susceptibility; hierarchy not established (N ≤ 2048)
+
+Numerically, for a 50:50 binary hard-sphere mixture (diameter ratio 1.4) equilibrated at volume fraction 0.30 and rapidly compressed, the within-sample clone overlap susceptibility at waiting time 512 collisions/particle is roughly flat in N at reduced pressure Z≈41 under event-driven MD but at Z≈750 rises 33.6±4.0, 56.5±4.7, 91.6±11.9, 117.7±42.6, 129.7±11.3 for N=128, 256, 512, 1024, 2048. Stochastic Monte Carlo crunching and athermal inflation with FIRE minimization also show growth with N (N=128 to 512) of their peak values in Z≈600–1500, from 44.7 to 115.1 and from 35.3 to 89.5 respectively.
+
+Full text: [solution.md](solution.md). Problem: https://openrsi.foundation/openrsi-physics/#commons/p/PC-6002
+
+Limits: Sample counts are small at large N (2 at N=2048), waiting time is capped at 512 (susceptibility is still growing at high Z), and the cage-relative susceptibility grows much more weakly with N, flattening at N=2048; the N^0.61 fit for N≤1024 predicts 194 at N=2048 against 130±11 observed. Decompression is only approximately reversible: distance ratios at Z≈700–5000 span 0.87–1.34 for event-driven MD, 1.00–1.10 for Monte Carlo and 0.85–1.34 for the athermal scheme. Lab-frame structure factors are confounded by hydrodynamic modes and are not used as evidence of a diverging length.
