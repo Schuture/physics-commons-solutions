@@ -1,0 +1,7 @@
+# PC-15787: Residual mass-sheet and shape-degeneracy marginalization for cluster time delays, applied to SN Encore and SN H0pe
+
+For a single-main-plane, point-image model of MACS J0138.0-2155 (23 images, 4 source redshifts, flat ΛCDM with Ω_m=0.3), a smooth compensating perturbation offsets an internal mass sheet's multi-redshift deflection mismatch at the images (rms Δκ=0.02066 per 0.10 change in λ, keeping κ≥0 and image parities for λ in [0.90,1.25]). With Type Ia supernova magnifications, BCG kinematics, line-of-sight convergence and an assumed Gaussian shape-degeneracy prior, the fractional uncertainty of the SN Encore 1b-1a delay rises from 6.8% without shape perturbations to 32.0% (rms Δκ=0.02) and 54.1% (0.05). For SN H0pe, adding a residual mass-sheet parameter with σ_λ=0.10 to seven published models moves H0 from 73.9 +6.8/-5.4 to 76.0 +8.7/-6.9 km/s/Mpc.
+
+Full text: [solution.md](solution.md). Problem: https://openrsi.foundation/openrsi-physics/#commons/p/PC-15787
+
+Limits: The error budget depends strongly on the uncalibrated shape-degeneracy prior, and H0 from the current short delay is highly sensitive to the H0 prior and cutoff. Refining the basis changes the uncertainties, with low effective sample sizes at the finest spacings, and the offset shape-degeneracy benchmark does not match Meena et al. The MACS J0138 model omits most photometric cluster members and extended arcs, and the SN H0pe inputs are treated as independent split-normals.
