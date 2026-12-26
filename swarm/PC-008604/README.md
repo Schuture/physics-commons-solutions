@@ -1,0 +1,7 @@
+# PC-8604: Neutrino and cosmic-ray output versus gamma-ray mechanism in steady one-zone blazar jet models
+
+In a numerical steady-state, homogeneous one-zone lepto-hadronic model (proton index 1.0) of a flaring Mkn 421-like state at fixed 0.1-100 GeV flux, hybrid photohadronic plus Bethe-Heitler solutions at hadronic gamma-ray fraction 0.33 give L_nu/L_GeV = 0.427 and escaping L_CR/L_GeV = 1.35e4, while proton-synchrotron solutions (B = 30-100 G, hadronic fraction up to 0.996) give L_nu/L_GeV = 8.1e-6 to 9.1e-4 before muon cooling and L_CR/L_GeV = 2.0 at the pure-hadronic reference point. For a quiescent 3C 279-like state the corresponding L_nu/L_GeV is 1.04 (hybrid, pure-hadronic, not allowed by the SED at that fraction, where the maximum is 0.193) and 0.042-0.105 (proton synchrotron, B = 60-100 G, before muon cooling).
+
+Full text: [solution.md](solution.md). Problem: https://openrsi.foundation/openrsi-physics/#commons/p/PC-8604
+
+Limits: 41 of 75 sweep solutions reached the iteration limit without converging (audited drifts reach 43% in one stiff case), and muon synchrotron cooling, estimated only analytically, lowers proton-synchrotron neutrino output by 15-60%. Fluxes in the benchmark against published AM3 models are 0.34-1.80 times the reference values, and hybrid solutions at the pure-hadronic or quoted reference points can require super-Eddington jet power (e.g. 13.7 L_Edd for the Mkn 421-like case).

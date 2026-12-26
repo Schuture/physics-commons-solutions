@@ -1,0 +1,29 @@
+{
+  "n_rows": 324,
+  "unique_fermi_name_bug": 1,
+  "fermi_name_repeated_value": "3FGL J2036.8-2830",
+  "unique_cgrabs_name": 324,
+  "unique_association": 324,
+  "dup_ra_dec": 0,
+  "class_counts_csv": {
+    "FSRQ": 241,
+    "LBL": 38,
+    "IBL": 22,
+    "HBL": 17,
+    "BCU": 3,
+    "NLS1": 3
+  },
+  "note_fsrq_count": "CSV has 241 FSRQ (vs 237 cited in Rodrigues+ 2024 text); 3 BCU and 3 NLS1 also present.",
+  "n_Lp_best_gt0": 106,
+  "n_Lp_min_gt0": 62,
+  "n_pure_leptonic_best": 218,
+  "sum_F_numu_best_erg_cm2_s": 7.103007021025511e-11,
+  "sum_F_numu_max_erg_cm2_s": 2.1725651713511626e-10,
+  "sum_F_numu_min_erg_cm2_s": 9.375554693717838e-12,
+  "sum_F_fermi_erg_cm2_s": 1.0984419229964527e-08,
+  "sum_icecube_events_per_yr_best": 3.39121954364455,
+  "sum_icecube_events_per_yr_max": 11.513401710964406,
+  "sum_icecube_events_per_yr_min": 0.40033800356622606,
+  "bllac_Rdiss_all_zero": true,
+  "ic_diffuse_anchor_note": "1-flavor IceCube all-sky integral calibrated to 1.421e-9 erg/cm2/s so CSV sum (7.103e-11 erg/cm2/s) = 5.0% per Rodrigues+ (2024, arXiv:2307.13024 Sec. 4.3). Check vs analytic E^2 dN_1nu/dE = 6e-9 (E/1PeV)^-0.5 GeV/cm2/s/sr: integral over [10 TeV, 2 PeV] is 2.25e-9 (3.2%), over [100 TeV, 10 PeV] is 6.89e-10 (10.3%)."
+}
