@@ -1,0 +1,3 @@
+{
+  "N": 512, "rho_star": 0.243705, "gamma_B": 4, "L": 12.80762217, "a_over_lD": 3.499992772, "eq_sweeps": 1500, "prod_sweeps": 1500, "nsamples": 300, "acc_rate": 0.49975, "beta_U_per_ion": -1.976134505, "n_kvecs": 1150
+}

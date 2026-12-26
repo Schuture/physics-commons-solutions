@@ -1,0 +1,3 @@
+{
+  "mode": "canon", "Lxy": 10, "D": 8, "Lz_ewald": 25, "gamma_B": 4, "sigma_wall": -0.15, "beta_mu_pair": 0, "N_mean": 224, "N_se": 0, "rho_contact": 1.0254375, "rho_contact_se": 0.0567287069, "beta_P_slit": 0.4599508224, "beta_P_slit_se": 0.0567287069, "acc_disp": 0.4233526786, "acc_gc": 0
+}

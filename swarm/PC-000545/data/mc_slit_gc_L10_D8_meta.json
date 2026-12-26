@@ -1,0 +1,3 @@
+{
+  "mode": "gc", "Lxy": 10, "D": 8, "Lz_ewald": 25, "gamma_B": 4, "sigma_wall": -0.15, "beta_mu_pair": -5.458, "N_mean": 191.5105, "N_se": 0.6731924151, "rho_contact": 0.909625, "rho_contact_se": 0.05931503482, "beta_P_slit": 0.3441383224, "beta_P_slit_se": 0.05931503482, "acc_disp": 0.4237845078, "acc_gc": 0.03896546412
+}
