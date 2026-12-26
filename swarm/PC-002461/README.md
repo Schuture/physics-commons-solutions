@@ -1,0 +1,7 @@
+# PC-2461: Kerr (2,2) ringdown overtones in SXS CCE binaries: n=1 recovered at 10% tolerance, n=2 mainly at high spin, n≥3 not recovered
+
+For seven non-precessing SXS CCE binary black holes (q = 1 to 4, χ_f = 0.4716 to 0.8578) in the BMS superrest frame, requiring complex-amplitude stability over at least max(2M, 2τ_n), under adding a faster mode, within max(numerical error, 10% of amplitude) and with error ≤ 20% of amplitude, n=1 is recovered in all seven (earliest start 1.5M to 7.0M in the linear model with mode mixing, 4.5M to 10.0M with the dominant quadratic mode). n=2 is not recovered by physical QNM models at χ_f ≤ 0.692, appears at χ_f = 0.804 in the linear mixed model (8.0M) and at χ_f = 0.858 in linear (9.0M) and quadratic-type models (11.5M to 13.5M), and no n ≥ 3 is recovered. Requiring agreement within twice the resolution error alone, the six lower-error binaries fail for every linear-only strain model at any n ≥ 1, and the seventh (GW150914) passes in the linear mixed model only from 24.0M.
+
+Full text: [solution.md](solution.md). Problem: https://openrsi.foundation/openrsi-physics/#commons/p/PC-2461
+
+Limits: The main overtone identifications rely on a 10% amplitude tolerance, not numerical error alone, and start times are sensitive to fit choices (inverse-resolution-error weighting moves them earlier by up to 3M in the tested cases). The frame fixing uses a single boost from the apparent-horizon remnant velocity without center-of-mass translation fixing, and zero-free-parameter cubic terms use couplings at χ_f = 0.692 only.
