@@ -1,0 +1,84 @@
+{
+  "pure_bns_tidal_only": {
+    "Lambda_500": {
+      "D_bns": [
+        19.849959409821746,
+        15.789263172975673,
+        11.518866102472131
+      ],
+      "unfit_bias_over_sigma": 0.002495906141492121,
+      "std_bias_over_sigma": 0.0004675996801710707,
+      "fmin20_bias_over_sigma": 0.0001602865601291208,
+      "ext_pn_basis_bias_over_sigma": 5.445069330830176e-07,
+      "ext_pn_sigma_ratio": 1.0024878645275492,
+      "ext_cheb8_bias_over_sigma": 2.2057402352887475e-06,
+      "ext_cheb8_sigma_ratio": 1.0050730115560125
+    },
+    "Lambda_1500": {
+      "D_bns": [
+        147.7551806047076,
+        115.34347300184722,
+        89.74069497015893
+      ],
+      "unfit_bias_over_sigma": 0.022452735563342582,
+      "std_bias_over_sigma": 0.004195568604892713,
+      "fmin20_bias_over_sigma": 0.0014338639265491502,
+      "ext_pn_basis_bias_over_sigma": 6.160574175811995e-06,
+      "ext_pn_sigma_ratio": 1.00248812151981,
+      "ext_cheb8_bias_over_sigma": 1.98748398735486e-05,
+      "ext_cheb8_sigma_ratio": 1.005073231387626
+    }
+  },
+  "bbh_only_tf_notch_128s": {
+    "thr_5e-02": {
+      "frac_kept": 0.7440239043824701,
+      "sigma_ratio_vs_ideal": 3.1473246944514277,
+      "obs_time_penalty": 9.905652732303773
+    },
+    "thr_1e-02": {
+      "frac_kept": 0.5506723107569721,
+      "sigma_ratio_vs_ideal": 11.291902996921435,
+      "obs_time_penalty": 127.50707329188327
+    },
+    "thr_1e-03": {
+      "frac_kept": 0.15727714143426294,
+      "sigma_ratio_vs_ideal": 121.36117504547805,
+      "obs_time_penalty": 14728.534808419165
+    },
+    "thr_5e-04": {
+      "frac_kept": 0.115226593625498,
+      "sigma_ratio_vs_ideal": 489.1811492862169,
+      "obs_time_penalty": 239298.19681698404
+    }
+  },
+  "aligned_spin_10d_and_post_edit_check": {
+    "dof_removed": 9.999999999875302,
+    "trace_bias_rel_err_vs_dense": 2.1127472998303382e-12,
+    "M00_rel_err_vs_dense": 3.748271358134476e-11,
+    "F00_rel_err_vs_dense": 6.09290496939859e-11
+  },
+  "post_edit_sdet_check": {
+    "dof_removed_sdet": 30.0,
+    "dof_removed_net": 9.999999999875302,
+    "trace_bias_sdet": [
+      0.0,
+      0.0
+    ],
+    "sdet_vs_net_m00_ratio": 1.0058447513340598
+  },
+  "hom_bbh_only_notch_1e-3": {
+    "frac_kept": 0.15727714143426294,
+    "bias_over_sigma": 0.008065199025329475,
+    "sigma_ratio_vs_ideal": 121.36117504547805,
+    "obs_time_penalty": 14728.534808419165
+  },
+  "ext_bns_dof_net_vs_sdet": {
+    "net_dof": 23.000000075330668,
+    "sdet_dof": 90.0,
+    "dof_ratio_sdet_over_net": 3.9130434654446877,
+    "net_sigma_inflation": 1.000589444331458,
+    "sdet_sigma_inflation": 1.0006313453821254,
+    "net_m_attenuation": 0.0008630122141124463,
+    "sdet_m_attenuation": 0.0012614959790924196
+  }
+}
