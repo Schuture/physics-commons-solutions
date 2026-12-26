@@ -1,0 +1,185 @@
+[
+  {
+    "loss": 0.0001,
+    "EN": {
+      "tree": "rrrrrrrrrrrrrrrrrrrrrr...r..rr..r..rr..r..rrr...r..rrr...r..rrr...r..rr...rr...r.............",
+      "leaves": 47,
+      "max_upper": 0.09998444041968245,
+      "max_levels": 504,
+      "tail_upper": null,
+      "domain": [
+        0.0,
+        1.0
+      ],
+      "pad": 2e-08
+    },
+    "CHSH": {
+      "tree": "r.rrr..rr.r..rrr..r.r..rrr..rr..r..rrr..r.r..rrr..r..rr..r..rrrrrrrrr..r..rr..r..rrr..r..rr..r..rrrr..r..rr.r..rr..r..rrrr..r..rr..r..rrr..r..rr..r..rrrrrr..r..rr..r..rrr..r..rr..r..rrrr..r..rr..r..rr..r..rrrr..r..rr..r..rrr..r..rr..r..rrrrrr...r..rr..r..rrr..r..r..rrr..r..r..rrrr..r..r..r..rr...",
+      "leaves": 149,
+      "max_upper": 2.0499997737139,
+      "max_levels": 0,
+      "tail_upper": 2.0499899999999998,
+      "domain": [
+        0.0,
+        4.766174676252402
+      ],
+      "pad": 2e-08
+    }
+  },
+  {
+    "loss": 0.001,
+    "EN": {
+      "tree": "rrrrrrrrrrrrrrrrrr..r..rr...rr..r..rrr...r..rrr...r..rrr...r..rr..r..rr...r..........",
+      "leaves": 43,
+      "max_upper": 0.09997957551244066,
+      "max_levels": 399,
+      "tail_upper": null,
+      "domain": [
+        0.0,
+        1.0
+      ],
+      "pad": 2e-08
+    },
+    "CHSH": {
+      "tree": "rr.r..rrrr..rr..rr..r..rrrrr..r..rr.r..rr..r..rrrr..rr..r..rrr..r..rr..r..rrrr.r..rr..r..rrr..r..rr..r..rrrr..r..rr..r..rrr..r..rr..r..rrrrrrr..r..rr..r..rrr..r..rr..r..rrrr..r..rr..r..rrr..r..rr..r..rrrrr..r..rr...rr..r..rrr..r..rr..r..rrrr..r..rr..r..rr..r..rrrrrr...r..r..r..r..",
+      "leaves": 141,
+      "max_upper": 2.049971617332698,
+      "max_levels": 0,
+      "tail_upper": 2.0499899999999998,
+      "domain": [
+        0.0,
+        3.6159832646605006
+      ],
+      "pad": 2e-08
+    }
+  },
+  {
+    "loss": 0.01,
+    "EN": {
+      "tree": "rrrrrrrrrrrrrrr..r..rr...rr..r..rrr...r..rrr..r..r..rrr..r..r..rrr...r..rr...rr...r......",
+      "leaves": 45,
+      "max_upper": 0.09995802855815127,
+      "max_levels": 444,
+      "tail_upper": null,
+      "domain": [
+        0.0,
+        1.0
+      ],
+      "pad": 2e-08
+    },
+    "CHSH": {
+      "tree": "rrr..rrr..r.r..rrr.r..rr..rr..r..rrrr..r.r..rrr..r..rr..r..rrrr.r..rr..r..rrr..r..rr..r..rrrr..rr..r..rrr..r..rr..r..rrrr..r..rr..r..rrr..r..rr..r..rrrrrrrrrr..r..rr..r..rrr..r..rr..r..rrrr..r..rr..r..rrr..r..rr..r..rrrrr..r..rr..r..rrr..r..rr..r..rrrr..r..rr..r..rrr..r..rr..r..rrrrrr...r..rr..r..rrr..r..rr..r..rrrr...r..rr..r..rrrrr..r..r..rr..r..rrr...r..rrrr...r..r..rr...",
+      "leaves": 189,
+      "max_upper": 2.0499962039571757,
+      "max_levels": 0,
+      "tail_upper": 2.0499899999999998,
+      "domain": [
+        0.0,
+        2.47559244437748
+      ],
+      "pad": 2e-08
+    }
+  },
+  {
+    "loss": 0.05,
+    "EN": {
+      "tree": "rrrrrrrrrrrrr..r..rr..r..rrr..r..rr...rrr..r..rr..r..rrrr..r..rr..r..rrr...r..rrrr..r..rr..r..rrr..r..r..rrrr..r..rr..r..rrr...r..rrrr..r..rr...rr..r..rrrr...r..rr...rrr...r..r...",
+      "leaves": 90,
+      "max_upper": 0.09999196210214491,
+      "max_levels": 486,
+      "tail_upper": null,
+      "domain": [
+        0.0,
+        1.0
+      ],
+      "pad": 2e-08
+    },
+    "CHSH": {
+      "tree": "rrrr.rr.r..rrr.g..rg..g..rrg.r..g.rg..g..rg.rg..g..g.rg..g..rrrrrg.rg..g..g.rg.g..g.g..rg.rg.g..g.g..g.rg.g..g.g..rrg.rg.g..g.g.r..g.rg.g.r..g.g.r..rg.rg.g.rg..g..g.g.rg..g..g.rg.g.rg..g..g.g.rg..g..rrrg.rg.rg.g..g.g..g.rg.g..g.g..g.rg.rg.g.r..g.g.r..g.rg.g.r..g.g.r..rg.rg.rg.g.r..g.g.r..g.rg.g.rg..g..g.g.rg..g..g.rg.rg.g.rg..g..g.g.rg..g..g.rg.g.rg..g..g.g.rg..g..rrg.rg.rg.g.rg..g..g.g.rg..g..g.rg.g.rg..g..g.g.rg..g..g.rg.rg.g.rg..g..g.rg.g..g.g..g.rg.rg.g..g.g..g.rg.g..g.g..rg.rg.rg.rg.g..g.g.r..g.rg.g.r..g.g.r..g.rg.rg.g.r..g.g.r..g.rg.g.r..g.g.r..g.rg.rg.rg.g.r..g.g.r..g.rg.g.r..g.g.r..g.rg.rg.g.r..g.g.r..g.rg.rg..g..g.rg..g..rrrrg.rg.rg.rg.rg..g..g.rg..g..g.rg.rg..g..g.rg..g..g.rg.rg.rg..g..g.rg..g..g.rg.rg..g..g.rg..g..g.rg.rg.rg.rg..g..g.rg..g..g.rg.rg..g..g.rg..g..g.rg.rg.rg..g..g.rg..g..g.rg.rg..g..g.rg..g..rrg.g.rg.rg.rg..g..g.rg..g..g.rg.rg..g..g.rg..g..g.g.rg.rg.rg..g..g.rg..g..g.rg.rg..g..g.rg..g..rg.g.rg.rg.rg..g..g.rg..g..g.rg.rg..g..g.rg..g..g.g.rg.rg.rg..g..g.rg..g..g.rg.rg...g.r..rrrg.g.rg.rg.r..g.r..g.rg.r..g.r..g.g.rg.rg.r..g.r..g.rg.r..g..rg.g.rg.rg..g..g.rg..g..g.g.rg.rg..g..g.rg..g..rrg.g.rg.rg..g..g.rg..g..g.g.rg.rg..g..g.rg..g..rg.g.rg.rg..g..g.rg..g..g.g.rg.rg..g..g.rg..g..rrrrg.g.rg.rg..g..g.r..g.g.rg.r..g.r..rg.g.rg.r..g.r..g.g.rg..g..rrg.g.rg..g..g.g.rg..g..rg.g.rg..g..g.g.rg..g..rrrg.g.rg..g..g.g.rg..g..rg.g.r..g.g.r..rrg.g.r..g.g..rg.g..g.g..rrrrrrrg.g..g.g..rg.g..g.g..rrg.g..g..rg..g..rrrg..g..r..rr...rrr..r..r..rrr...r..rr..r..rrr....",
+      "leaves": 746,
+      "max_upper": 2.049999042254293,
+      "max_levels": 0,
+      "tail_upper": 2.0499899999999998,
+      "domain": [
+        0.0,
+        1.7171726860520906
+      ],
+      "pad": 2e-08
+    }
+  },
+  {
+    "loss": 0.1,
+    "EN": {
+      "tree": "rrrrrrr..r..rr..r.r..rrrr..r..rr..r..rrr..r..rr..r..rrrrr..r..rr..r.r..rrrr..r..rr..r..rrr..r..rr..r..rrrrr..r..rr..rr..r..rrrr..r..rr..r..rrr..r..rr..r..rrrrr..r..rr..r..rrr..rr..r..rrr..r..rr..r..rrrrr..r..rr..r..rrr..r..rr..r..rrrr..r..rr..r..rrr..r..rr..r..rrrrrrrrr..r..rr..r.g..rrrg..g..rg..g..rrg..g..rg..g..rrrrg..g..rg..g..rrg..g..rg..g..rrrg..g..rg..g..rrg..g..rg..g..rrrrrg..g..rg..g..rrg..g..rg..g..rrrg..g..rg..g..rrg..g..rg..g..rrrg.r..g.r..rg.r..g.r..rrg.r..g.r..rg.r..g.r..rrrrrg.r..g.r..rg.r..g.r..rrg.r..g.r..rg.r..g.r..rrrg.r..g.r..rg.r..g.r..rrg.r..g.r..rg.r..g.r..rrrrg.r..g..rg..g..rrg..g..rg..g..rrrg..g..rg...rr..r..rrrrrr..r..rr..r..rrr..r..rr..r..rrrr...r..rr..r..rrrr..r..rr...rr..r..rrrrr..r..r..rr..r..rr..r..rrrr.....",
+      "leaves": 374,
+      "max_upper": 0.09999993301187349,
+      "max_levels": 84,
+      "tail_upper": null,
+      "domain": [
+        0.0,
+        1.0
+      ],
+      "pad": 2e-08
+    },
+    "CHSH": {
+      "tree": "rrrrrrg..g.r.g..rg.rg..g.r.g..g.rg.rg..g..g.rg..g..rrrg.g.rg.r.g..g.rg..g..g.g.rg.rg..g..g.rg..g..rg.g.rg.rg..g.r..g.rg.r.g..g.rg..g..g.g.rg.rg.rg..g..g.rg..g..g.rg.rg..g..g.rg..g..rrg.g.rg.rg.rg.r..g.r..g.rg.r..g.r.g..g.rg.rg.rg..g..g.rg..g..g.rg.rg..g..g.rg..g..g.g.rg.rg.rg.rg..g..g.rg..g..g.rg.rg..g..g.rg..g..g.rg.rg.rg..g..g.rg..g..g.rg.rg..g.r..g.rg.r..g.r..rg.g.rg.rg.rg.rg.r..g.r..g.rg.r..g.r..g.rg.rg.r..g.r.g..g.rg.rg..g..g.rg..g..g.rg.rg.rg.rg..g..g.rg..g..g.rg.rg..g..g.rg..g..g.rg.rg.rg..g..g.rg..g..g.rg.rg..g..g.rg..g..g.g.rg.rg.rg.rg.rg..g..g.rg..g..g.rg.rg..g..g.rg..g..g.rg.rg.rg..g..g.rg..g..g.rg.rg..g..g.rg..g..g.rg.rg.rg.rg..g..g.rg..g..g.rg.rg..g..g.rg..g..g.rg.rg.rg..g..g.rg..g..g.rg.rg..g..g.rg..g..rrrrg.g.rg.rg.rg.rg.rg...g.r..g.rg.r..g.r..g.rg.rg.r..g.r..g.rg.r..g.r..g.rg.rg.rg.r..g.r..g.rg..g..g.rg.rg..g..g.rg..g..g.g.rg.rg.rg.rg..g..g.rg..g..g.rg.rg..g..g.rg..g..g.rg.rg.rg..g..g.rg..g..g.rg.rg..g..g.rg...rg.g.rg.rg.rg.r..g.r..g.rg.r..g..g.rg.rg..g..g.rg..g..g.g.rg.rg.rg..g..g.rg..g..g.rg.rg..g..g.r..rrg.g.rg.rg.r..g.r..g.rg..g..g.g.rg.rg..g..g.rg..g..rg.g.rg.r..g.r..g.g.rg..g..rrrg.g.rg..g..g.g.r..rg.g.r..g.g..rrg.r..g..rg...rrrr...r..r..rr...",
+      "leaves": 592,
+      "max_upper": 2.0499996636619424,
+      "max_levels": 0,
+      "tail_upper": 2.0499899999999998,
+      "domain": [
+        0.0,
+        1.4245008924943183
+      ],
+      "pad": 2e-08
+    }
+  },
+  {
+    "loss": 0.3,
+    "EN": {
+      "tree": "rrr..rr..r.r..rrrrr..r.r..rrr..rg..g.g..rrg.g..g.g.r..rg.g.r..g.g.r..rrrrg.g.rg..g..g.g.rg..g..rg.g.rg.r..g.r..g.g.rg.r..g.r..rrg.g.rg.r.g..g.rg..g..g.g.rg.rg..g..g.rg..g..rg.g.rg.rg..g..g.rg..g.r..g.g.rg.rg.r..g.r..g.rg.r..g.r..rrrg.g.rg.rg.r..g.r..g.rg.r..g.r..g.g.rg.rg.r..g.r..g.rg.r..g.r..rg.g.rg.rg.r..g.r..g.rg..g..g.g.rg.rg..g..g.rg..g..rrg.g.rg.rg..g..g.rg..g..g.g.rg.r..g.r..rg.g.rg.r..g..g.g.rg..g..rrrrrg.g.rg...g.g.r..rg.g.r..g.g..rrg..g..r..rr....",
+      "leaves": 231,
+      "max_upper": 0.09999986498883266,
+      "max_levels": 31,
+      "tail_upper": null,
+      "domain": [
+        0.0,
+        1.0
+      ],
+      "pad": 2e-08
+    },
+    "CHSH": {
+      "tree": "rrrrg.g.rg.rg.rg.r..g.rg..g..g.rg.rg..g..g.rg.r..g.rg..g..gr.g..rgr..rg.rg.rg..g..g.rg..g..g.rg.rg..g..g.rg..g..gr.g..rgr..rg.rg.r..g.r..g.rg.rg..g..g.rg..g..gr..rg.rg.rg..g..g.rg..g..g.rg.rg..g..g.rg..g..g.rg.grg..g..rgrg..g..rgrg..g..rgr..rg.rg..g..g.rg..g..gr..rg.rg..g.r..g.rg.r..g.r..grg..g..rgr..rg.rg.r..g.r..g.rg.rg..g..g.rg..g..gr.g..rg.rg.rg..g..g.rg..g..gr..rg.rg..g..g.rg..g..grg..g..rgrg..g..rgrg..g..rgr..rg.rg..g..g.rg..g..gr..rg.rg..g..g.rg..g..grg..g..rgr..rg.rg..g..g.rg..g..gr..rg.rg..g..g.rg..g..grg..g..rgrg..g..rgr..rg.rg..g.r..g.rg.r..g.r..gr..rg.rg.r..g.r..g.rg.r..g.r..grg..g..rgr.g..rg.rg.r..g.r..g.rg.r..g.r..grg..g..rg.rg.r..g.r.g..gr..rg.rg..g..g.rg..g..g.grg..g..rgrg..g..rgrg..g..rgrg..g..rgrg..g..rgr..rg.rg..g..g.rg..g..gr..rg.rg..g..g.rg..g..grg..g..rgr..rg.rg..g..g.rg..g..gr..rg.rg..g..g.rg..g..grg..g..rgrg..g..rgr..rg.rg..g..g.rg..g..gr..rg.rg..g..g.rg..g..grg..g..rgr..rg.rg..g..g.rg..g..gr..rg.rg..g..g.rg..g..grg..g..rgrg..g..rgrg..g..rgr..rg.rg..g..g.rg..g..gr..rg.rg..g..g.rg..g..grg..g..rgr..rg.rg..g..g.rg..g..gr..rg.rg..g..g.rg..g..grg..g..rgrg..g..rgr..rg.rg..g..g.rg..g..gr..rg.rg..g..g.rg..g..grg..g..rgr..rg.rg..g..g.rg..g..gr..rg.rg..g..g.rg..g..grg..g..rgrg..g..rgrg..g..rgrg..g..rgr..rg.rg..g..g.rg..g..gr..rg.rg..g..g.rg..g..grg..g..rgr..rg.rg..g..g.rg..g..gr..rg.rg..g..g.rg..g..grg..g..rgrg..g..rgr..rg.rg..g..g.rg..g..gr..rg.rg..g..g.rg..g..grg..g..rgr..rg.rg..g..g.rg..g..gr..rg.r..g.r..grg..g..rgrg..g..rgrg...rg.rg.r..g.r..g.rg.r..g.r..gr..rg.rg.r..g..g.rg..g..grg..g..rgr..rg.rg..g..g.rg..g..gr..rg.rg..g..g.rg..g..rg.rg.rgg..grg..g..rgrg..g..rgrg...rgr..rg.rg..g..g.rg...g.rg.r..g.r..gr..rg.rg.r..g..g.rg..g..grg...rgr..rg.rg..g..g.rg..g..gr..rg.rg..g..g.r..g.grg...rgr..rg.rg.r..g.r..g.rg..g..gr..rg.rg..g..g.rg...g.rg.gr..rg.rg.r..g..g.rg..g..g.g.rg.rg...g.r..rg.g.rg.rg.g..g.g..g.rg.r..g..g.g.rg.rg..g..g.rg...rrrg.g.rg..g..g.g.rg...rg.g..g.g..rrg....rr...",
+      "leaves": 961,
+      "max_upper": 2.0499993524870157,
+      "max_levels": 0,
+      "tail_upper": 2.0499899999999998,
+      "domain": [
+        0.0,
+        1.067142410313329
+      ],
+      "pad": 2e-08
+    }
+  },
+  {
+    "loss": 0.5,
+    "EN": {
+      "tree": "rrr..rr..r.r..rrrr.r..rrg..g.g..rg.g..g.g.r..rrrg.g.r.g..g.g.rg..g.r..rg.g.rg.r..g.r.g..g.g.rg.rg..g..g.rg..g..rrg.g.rg.rg.r..g.r..g.rg.r..g.r.g..g.g.rg.rg.rg..g..g.rg..g..g.rg.rg..g..g.rg..g..rg.g.rg.rg.rg..g.r..g.rg.r..g.r..g.rg.rg.r..g.r..g.rg.r..g.r..g.g.rg.rg.rg.r..g.r..g.rg.r..g.r..g.rg.rg.r..g.r..g.rg.r..g.r..rrrrg.g.rg.rg.rg.r..g.r..g.rg.r..g.r..g.rg.rg.r..g..g.rg..g..g.g.rg.rg.rg..g..g.rg..g..g.rg.rg..g..g.rg...rg.g.rg.rg.r..g.r..g.rg..g..g.g.rg.rg..g..g.r..rrg.g.rg.r..g..g.g.rg...rg.g.r..g.g..rrrg.....",
+      "leaves": 259,
+      "max_upper": 0.09999915962685857,
+      "max_levels": 33,
+      "tail_upper": null,
+      "domain": [
+        0.0,
+        1.0
+      ],
+      "pad": 2e-08
+    },
+    "CHSH": {
+      "tree": "extension",
+      "max_upper": 2.0,
+      "leaves": 1,
+      "tail_upper": 2.0
+    }
+  }
+]

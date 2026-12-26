@@ -1,53 +1,34 @@
 #!/usr/bin/env python3
-"""Part 2 of PC-004000: Exact 1D soft-core atom + quantized single-mode field
-TDSE (NO SFA, NO dipole-current mean-field approximation!).
+"""PC-004000. Finite-grid 1D soft-core atom plus a quantized pulse.
 
-Solves i d/dt |Psi> = [p^2/2 + V(x) + omega a^dag a + g(t) x (a + a^dag)] |Psi>
-on a 1D spatial grid (FFT kinetic propagator) x truncated Fock space (exact
-eigendecomposition of a + a^dag in each Strang-splitting step!).
+Solve i d/dt |Psi> = [p^2/2 + V(x) + omega a^dag a + g(t) x (a + a^dag)] |Psi>
+by Strang splitting on an FFT grid and a truncated Fock space. Compare a
+coherent state, squeezed vacuum, displaced squeezed vacuum and number state
+at nominal initial mean 2. Save the realized mean for every reference run.
 
-Model atom: 1D soft-core hydrogen V(x) = -1 / sqrt(x^2 + a^2) with a = sqrt(2),
-giving ground-state energy E_g ~ -0.500 a.u. (I_p ~ 0.500 a.u.).
-
-Compares at MATCHED mean photon number n_bar = 2.0:
-  - Coherent state |alpha>
-  - Single-mode squeezed vacuum S(r)|0> (same n_bar = sinh^2 r)
-  - Displaced squeezed vacuum D(alpha_d) S(r_d)|0> (50/50 coherent/squeezed energy)
-  - Classical Poisson/thermal-equivalent null control (separable mixture)
-
-Evaluates:
-  1. Single-photon ionization (omega = 0.75 a.u. > I_p) and two-photon (omega = 0.35 < I_p).
-  2. P_ion, momentum distribution P(p), conditional photon statistics P(n | ion),
-     g^(2)(0 | ion) vs g^(2)(0 | bound), conditional quadrature variance Var(X | ion).
-  3. Full pure-state entanglement entropy S_vN & Schmidt number K (SVD of Psi(x, n)).
-  4. Exact LOSSY bipartite light-matter log-negativity E_N(eta) on the 3-level
-     matter subspace {bound |g>, continuum p > 0, continuum p < 0} x Fock space
-     after applying the exact Fock-space Kraus loss channel L_eta!
-  5. Strict convergence table in (N_x, L_x, dt, n_max), running one step finer
-     than relied-on values!
-
-Single-threaded CPU only (OMP_NUM_THREADS=1).
+The ionization proxy is the complement of a finite-box negative-energy
+basis. The log negativities refer to normalized local two-mode projections.
+See solution.md Sec. 4 for limitations and cutoff dependence.
 """
 import json, math, os, time
 import numpy as np
 from scipy.linalg import expm, eigh_tridiagonal
 
-ROOT = ""
-DATA_DIR = os.path.join(ROOT, "submission/PC-004000/data")
+DATA_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "data")
 os.makedirs(DATA_DIR, exist_ok=True)
 
 # ==============================================================================
-# 1. Exact 1D soft-core atom ground state (V(x) = -1 / sqrt(x^2 + a^2))
+# 1. Finite-box 1D soft-core atom ground state (V(x) = -1 / sqrt(x^2 + a^2))
 # ==============================================================================
 def softcore_ground_state(N_x=256, L_x=80.0, a_sc=math.sqrt(2.0)):
-    """Compute exact grid representation of V(x), p-grid, ground state |g>, and
-    ALL bound eigenstates (E_k < 0) of H_0 = p^2/2 + V(x).
+    """Approximate the ground and excited bound states on the position grid.
+    The finite-difference basis is screened by FFT kinetic energies.
     """
     dx = L_x / N_x
     x = -0.5 * L_x + np.arange(N_x) * dx
     p = 2.0 * math.pi * np.fft.fftfreq(N_x, d=dx)
     V = -1.0 / np.sqrt(x * x + a_sc * a_sc)
-    # 2nd-order FD tridiagonal gives all bound states E_k < 0 cleanly (check FFT energy!)
+    # Find negative-energy finite-difference candidates.
     diag = 1.0 / (dx * dx) + V
     off = np.full(N_x - 1, -0.5 / (dx * dx))
     ev, ec = eigh_tridiagonal(diag, off, select="v", select_range=(-1.0, -1e-6))
@@ -61,7 +42,7 @@ def softcore_ground_state(N_x=256, L_x=80.0, a_sc=math.sqrt(2.0)):
         if ek < 0.0:
             phi_bnd.append(fk)
             E_bnd.append(ek)
-    # Refine |g> on the FFT kinetic grid via 80 imaginary-time Strang steps for machine-precision stationary state!
+    # Refine |g> on the FFT kinetic grid via 80 imaginary-time Strang steps to estimate the ground state.
     phi_g = phi_bnd[0].copy()
     dt_im = 0.2
     eT_im = np.exp(-0.25 * p * p * dt_im)
@@ -84,7 +65,7 @@ def softcore_ground_state(N_x=256, L_x=80.0, a_sc=math.sqrt(2.0)):
             if float(np.real(np.sum(np.conj(v) * Hv) * dx)) < 0.0:
                 bnd_basis.append(v)
     phi_bnd_arr = np.array(bnd_basis)  # (n_bnd, N_x)
-    # Exact energy
+    # Energy expectation on the FFT grid
     Hphi = np.fft.ifft(0.5 * p * p * np.fft.fft(phi_g)) + V * phi_g
     E_g = float(np.real(np.sum(np.conj(phi_g) * Hphi) * dx))
     return x, dx, p, V, phi_g, E_g, phi_bnd_arr, E_bnd
@@ -121,11 +102,11 @@ def init_field(kind, n_bar, n_max, sq_frac=0.5, theta_sq=0.0):
     return psi, n_check
 
 # ==============================================================================
-# 3. Exact Strang-split TDSE solver (FFT in x, exact eigendecomp of a+a^dag)
+# 3. Strang-split TDSE solver (FFT in x, exact eigendecomp of a+a^dag)
 # ==============================================================================
 def run_tdse(kind, n_bar=2.0, omega=0.75, g0=0.04, T_pulse=24.0,
              N_x=256, L_x=80.0, dt=0.08, n_max=18, sq_frac=0.5, theta_sq=0.0):
-    """Propagate exact coupled atom+field wavepacket psi(x, n) under sin^2 envelope g(t)."""
+    """Propagate the coupled atom+field wavepacket psi(x, n) under sin^2 envelope g(t)."""
     x, dx, p, V, phi_g, E_g, phi_bnd_arr, E_bnd = softcore_ground_state(N_x=N_x, L_x=L_x)
     psi_L, n_init = init_field(kind, n_bar, n_max, sq_frac=sq_frac, theta_sq=theta_sq)
     # Initial joint wavefunction psi[ix, n] normalized so sum |psi|^2 dx = 1
@@ -138,15 +119,13 @@ def run_tdse(kind, n_bar=2.0, omega=0.75, g0=0.04, T_pulse=24.0,
     # Half-step operators
     eT_half = np.exp(-0.25j * p * p * dt)          # exp(-i (p^2/2) dt/2)
     eVf_half = np.exp(-0.5j * (V[:, None] + omega * n_arr[None, :]) * dt)
-    # Complex absorbing mask near boundary (smooth cos^1/8 on outer 10% of box) ONLY if wavepacket hits edge;
-    # Check boundary flux first — keep norm strictly unitary by picking L_x large enough!
+    # Periodic FFT grid, no absorber. Monitor the final population near its edges.
     n_steps = int(round(T_pulse / dt))
     # Track norm & observables
     for step in range(n_steps):
         t_mid = (step + 0.5) * dt
         g_t = g0 * (math.sin(math.pi * t_mid / T_pulse)**2)
         # Strang: e^{-i T dt/2} e^{-i (V+H_f) dt/2} e^{-i g(t) x (a+a^dag) dt} e^{-i (V+H_f) dt/2} e^{-i T dt/2}
-        # Note: combine interior e^{-i T} except at edges? Do clean full step (super fast: ~0.4 ms/step!).
         psi = np.fft.ifft(eT_half[:, None] * np.fft.fft(psi, axis=0), axis=0)
         psi *= eVf_half
         # Rotate to X_op eigenbasis, apply exp(-i g_t dt x q), rotate back
@@ -157,7 +136,7 @@ def run_tdse(kind, n_bar=2.0, omega=0.75, g0=0.04, T_pulse=24.0,
         psi = np.fft.ifft(eT_half[:, None] * np.fft.fft(psi, axis=0), axis=0)
 
     norm_end = float(np.sum(np.abs(psi)**2) * dx)
-    # Check boundary density (verify box L_x is big enough — negligible reflection!)
+    # Edge population is a diagnostic, not a bound on reflection error.
     edge_mask = np.abs(x) > 0.42 * L_x
     edge_pop = float(np.sum(np.abs(psi[edge_mask, :])**2) * dx)
     # Check Fock truncation error (population in top 2 Fock levels)
@@ -171,10 +150,10 @@ def run_tdse(kind, n_bar=2.0, omega=0.75, g0=0.04, T_pulse=24.0,
     S_vN = float(-np.sum(lam2 * np.log2(lam2)))
     K_schmidt = float(1.0 / np.sum(lam2 * lam2))
 
-    # Project onto |g>, excited bound states (E_k < 0), and TRUE continuum (E >= 0)!
+    # Separate the ground, excited bound and residual subspaces.
     c_bnd = (np.conj(phi_bnd_arr) @ psi) * dx  # (n_bnd, n_max)
     c_g = c_bnd[0]
-    psi_c = psi - phi_bnd_arr.T @ c_bnd          # TRUE continuum (orthogonal to ALL E_k < 0 bound states!)
+    psi_c = psi - phi_bnd_arr.T @ c_bnd          # finite-box continuum proxy
     P_g = float(np.sum(np.abs(c_g)**2))
     P_exc_bnd = float(np.sum(np.abs(c_bnd[1:])**2)) if c_bnd.shape[0] > 1 else 0.0
     P_bound = P_g + P_exc_bnd                    # total bound population (E < 0)
@@ -183,10 +162,10 @@ def run_tdse(kind, n_bar=2.0, omega=0.75, g0=0.04, T_pulse=24.0,
     psi_p = np.fft.fft(psi_c, axis=0) * (dx / math.sqrt(2.0 * math.pi))
     mask_pos = p > 0
     mask_neg = p < 0
-    P_ion = float(np.sum(np.abs(psi_c)**2) * dx) # TRUE continuum ionization (E >= 0)!
+    P_ion = float(np.sum(np.abs(psi_c)**2) * dx) # probability in that complement
     P_pos = float(np.sum(np.abs(psi_p[mask_pos, :])**2) * dp)
     P_neg = float(np.sum(np.abs(psi_p[mask_neg, :])**2) * dp)
-    # Photon statistics conditioned on ground |g> vs TRUE continuum
+    # Photon statistics conditioned on ground |g> vs the continuum proxy
     p_n_bound = np.abs(c_g)**2 / max(P_g, 1e-30)
     p_n_ion = (np.sum(np.abs(psi_c)**2, axis=0) * dx) / max(P_ion, 1e-30)
     def g2_from_pn(pn):
@@ -196,7 +175,7 @@ def run_tdse(kind, n_bar=2.0, omega=0.75, g0=0.04, T_pulse=24.0,
     nb_g, g2_g = g2_from_pn(p_n_bound)
     nb_i, g2_i = g2_from_pn(p_n_ion)
 
-    # Conditional quadrature variance Var(X | ion) in exact continuum reduced optical state rho_L_ion
+    # Conditional quadrature variance Var(X | ion) in the conditional reduced optical state rho_L_ion
     rho_L_ion = (psi_c.T @ np.conj(psi_c)) * dx / max(P_ion, 1e-30)
     X_q = X_op / math.sqrt(2.0)
     mX_i = float(np.real(np.trace(X_q @ rho_L_ion)))
@@ -208,7 +187,7 @@ def run_tdse(kind, n_bar=2.0, omega=0.75, g0=0.04, T_pulse=24.0,
     par_ion = float(np.real(np.sum(((-1.0)**n_arr) * p_n_ion)))
 
     # Local-filter 2-qubit/2-mode lossy E_N: project matter onto span{|g>, |u_c>} where |u_c> = dominant SVD continuum mode!
-    # Also project onto span{|u_+>, |u_->} (continuum p>0 vs p<0!) — tests pure IONIZED electron-light entanglement!
+    # Separate leading modes for positive and negative Fourier momenta.
     Uc, sc, Vhc = np.linalg.svd(psi_c * math.sqrt(dx), full_matrices=False)
     u_c = Uc[:, 0]  # normalized spatial mode of dominant continuum wavepacket
     c_c = np.sum(np.conj(u_c)[:, None] * (psi_c * math.sqrt(dx)), axis=0)
@@ -254,9 +233,6 @@ def run_tdse(kind, n_bar=2.0, omega=0.75, g0=0.04, T_pulse=24.0,
     EN_gc = lossy_EN_2mode(c_g, c_c, etas)          # bound |g> vs continuum |u_c>
     EN_pm = lossy_EN_2mode(c_pos, c_neg, etas)      # photoelectron |p>0> vs |p<0> (ion+electron post-selected!)
 
-    # Momentum distribution P(p) summary (coarse binned into 41 bins for JSON)
-    p_shift = np.fft.fftshift(p)
-    P_p = np.fft.fftshift(np.sum(np.abs(psi_p)**2, axis=1))
     # Mean energy of continuum electron
     E_kin_ion = float(np.sum((0.5 * p * p)[:, None] * np.abs(psi_p)**2) * dp / max(P_ion, 1e-30))
     # Asymmetry <p> (nonzero only if parity broken — e.g., displaced/coherent)
@@ -322,7 +298,8 @@ if __name__ == "__main__":
                      "top_fock_pop": r["top_fock_pop"]})
 
     out = {"E_g_au": Eg, "single_photon": sp_results, "two_photon": tp_results,
-           "g_sweep": g_sweep, "convergence": conv, "elapsed_s": time.time() - t0}
+           "g_sweep": g_sweep, "convergence": conv}
     with open(f"{DATA_DIR}/tdse_single_mode.json", "w") as f:
-        json.dump(out, f, indent=2)
-    print(f"\nSaved submission/PC-004000/data/tdse_single_mode.json ({time.time()-t0:.1f} s)")
+        json.dump(out, f, indent=2, allow_nan=False)
+        f.write("\n")
+    print(f"\nSaved data/tdse_single_mode.json ({time.time()-t0:.1f} s)")

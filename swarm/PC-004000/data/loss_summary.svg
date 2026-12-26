@@ -1,0 +1,99 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="490" viewBox="0 0 1200 490" role="img" aria-labelledby="title description">
+<title id="title">Optical loss in the two-branch model</title>
+<desc id="description">Left, residual log-negativity at r=10.4 and fixed squeezed-frame amplitude 0.6. Right, laboratory couplings that achieve the two different targets, with squeezing allowed to vary. Both horizontal axes are logarithmic. Values are in Sections 3.3 and 3.5.</desc>
+<rect width="1200" height="490" fill="white"/>
+<g font-family="DejaVu Sans, sans-serif" fill="#142f42">
+<line x1="601.000" y1="20" x2="601.000" y2="466" stroke="#dce6eb" stroke-width="1"/>
+<text x="18.000" y="35" text-anchor="start" fill="#142f42" font-size="24" font-weight="700">A   Residual entanglement</text>
+<text x="18.000" y="71" text-anchor="start" fill="#475d70" font-size="18" font-weight="400">r = 10.4, squeezed-frame amplitudes ±0.6</text>
+<text x="625.000" y="35" text-anchor="start" fill="#142f42" font-size="24" font-weight="700">B   Coupling at the two targets</text>
+<circle cx="636.000" cy="64" r="7.2" fill="#006e70"/>
+<text x="653.000" y="71" text-anchor="start" fill="#006e70" font-size="18" font-weight="600">Log-negativity ≥ 0.10</text>
+<path d="M925.000 55l9 9 -9 9 -9 -9Z" fill="#b64720"/>
+<text x="942.000" y="71" text-anchor="start" fill="#b64720" font-size="18" font-weight="600">CHSH ≥ 2.05</text>
+<text x="93.000" y="102" text-anchor="end" fill="#475d70" font-size="17" font-weight="600">Loss</text>
+<text x="708.000" y="102" text-anchor="end" fill="#475d70" font-size="17" font-weight="600">Loss</text>
+<rect x="5" y="149" width="576" height="42" fill="#f0f6f8"/>
+<rect x="5" y="233" width="576" height="42" fill="#f0f6f8"/>
+<rect x="5" y="317" width="576" height="42" fill="#f0f6f8"/>
+<rect x="617" y="149" width="575" height="42" fill="#f0f6f8"/>
+<rect x="617" y="233" width="575" height="42" fill="#f0f6f8"/>
+<rect x="617" y="317" width="575" height="42" fill="#f0f6f8"/>
+<line x1="128.402" y1="107" x2="128.402" y2="401" stroke="#dce6eb" stroke-width="1"/>
+<text x="128.402" y="429" text-anchor="middle" fill="#475d70" font-size="18" font-weight="400">10⁻⁸</text>
+<line x1="235.621" y1="107" x2="235.621" y2="401" stroke="#dce6eb" stroke-width="1"/>
+<text x="235.621" y="429" text-anchor="middle" fill="#475d70" font-size="18" font-weight="400">10⁻⁶</text>
+<line x1="342.840" y1="107" x2="342.840" y2="401" stroke="#dce6eb" stroke-width="1"/>
+<text x="342.840" y="429" text-anchor="middle" fill="#475d70" font-size="18" font-weight="400">10⁻⁴</text>
+<line x1="450.059" y1="107" x2="450.059" y2="401" stroke="#dce6eb" stroke-width="1"/>
+<text x="450.059" y="429" text-anchor="middle" fill="#475d70" font-size="18" font-weight="400">10⁻²</text>
+<line x1="557.278" y1="107" x2="557.278" y2="401" stroke="#dce6eb" stroke-width="1"/>
+<text x="557.278" y="429" text-anchor="middle" fill="#475d70" font-size="18" font-weight="400">1</text>
+<line x1="115.000" y1="401" x2="568.000" y2="401" stroke="#475d70" stroke-width="1.4"/>
+<text x="341.500" y="468" text-anchor="middle" fill="#142f42" font-size="19" font-weight="600">Log-negativity (bits)</text>
+<line x1="733.000" y1="107" x2="733.000" y2="401" stroke="#dce6eb" stroke-width="1"/>
+<text x="733.000" y="429" text-anchor="middle" fill="#475d70" font-size="18" font-weight="400">10⁻⁵</text>
+<line x1="879.000" y1="107" x2="879.000" y2="401" stroke="#dce6eb" stroke-width="1"/>
+<text x="879.000" y="429" text-anchor="middle" fill="#475d70" font-size="18" font-weight="400">10⁻⁴</text>
+<line x1="1025.000" y1="107" x2="1025.000" y2="401" stroke="#dce6eb" stroke-width="1"/>
+<text x="1025.000" y="429" text-anchor="middle" fill="#475d70" font-size="18" font-weight="400">10⁻³</text>
+<line x1="1171.000" y1="107" x2="1171.000" y2="401" stroke="#dce6eb" stroke-width="1"/>
+<text x="1171.000" y="429" text-anchor="middle" fill="#475d70" font-size="18" font-weight="400">10⁻²</text>
+<line x1="733.000" y1="401" x2="1171.000" y2="401" stroke="#475d70" stroke-width="1.4"/>
+<text x="952.000" y="468" text-anchor="middle" fill="#142f42" font-size="19" font-weight="600">Working coupling g (a.u.)</text>
+<text x="93.000" y="134" text-anchor="end" fill="#142f42" font-size="18" font-weight="400">0</text>
+<line x1="115.000" y1="128" x2="462.974" y2="128" stroke="#a6cfcc" stroke-width="2"/>
+<circle cx="554.974" cy="128" r="7.2" fill="#006e70"/>
+<text x="538.974" y="134" text-anchor="end" fill="#006e70" font-size="17" font-weight="600">0.9058</text>
+<text x="93.000" y="176" text-anchor="end" fill="#142f42" font-size="18" font-weight="400">10⁻⁸</text>
+<line x1="115.000" y1="170" x2="433.634" y2="170" stroke="#a6cfcc" stroke-width="2"/>
+<circle cx="525.634" cy="170" r="7.2" fill="#006e70"/>
+<text x="509.634" y="176" text-anchor="end" fill="#006e70" font-size="17" font-weight="600">0.2569</text>
+<text x="93.000" y="218" text-anchor="end" fill="#142f42" font-size="18" font-weight="400">10⁻⁶</text>
+<line x1="115.000" y1="212" x2="427.701" y2="212" stroke="#a6cfcc" stroke-width="2"/>
+<circle cx="427.701" cy="212" r="7.2" fill="#006e70"/>
+<text x="443.701" y="218" text-anchor="start" fill="#006e70" font-size="17" font-weight="600">0.003828</text>
+<text x="93.000" y="260" text-anchor="end" fill="#142f42" font-size="18" font-weight="400">10⁻⁴</text>
+<line x1="115.000" y1="254" x2="320.604" y2="254" stroke="#a6cfcc" stroke-width="2"/>
+<circle cx="320.604" cy="254" r="7.2" fill="#006e70"/>
+<text x="336.604" y="260" text-anchor="start" fill="#006e70" font-size="17" font-weight="600">3.848 × 10⁻⁵</text>
+<text x="93.000" y="302" text-anchor="end" fill="#142f42" font-size="18" font-weight="400">1%</text>
+<line x1="115.000" y1="296" x2="213.386" y2="296" stroke="#a6cfcc" stroke-width="2"/>
+<circle cx="213.386" cy="296" r="7.2" fill="#006e70"/>
+<text x="229.386" y="302" text-anchor="start" fill="#006e70" font-size="17" font-weight="600">3.848 × 10⁻⁷</text>
+<text x="93.000" y="344" text-anchor="end" fill="#142f42" font-size="18" font-weight="400">5%</text>
+<line x1="115.000" y1="338" x2="175.915" y2="338" stroke="#a6cfcc" stroke-width="2"/>
+<circle cx="175.915" cy="338" r="7.2" fill="#006e70"/>
+<text x="191.915" y="344" text-anchor="start" fill="#006e70" font-size="17" font-weight="600">7.696 × 10⁻⁸</text>
+<text x="93.000" y="386" text-anchor="end" fill="#142f42" font-size="18" font-weight="400">10%</text>
+<line x1="115.000" y1="380" x2="159.777" y2="380" stroke="#a6cfcc" stroke-width="2"/>
+<circle cx="159.777" cy="380" r="7.2" fill="#006e70"/>
+<text x="175.777" y="386" text-anchor="start" fill="#006e70" font-size="17" font-weight="600">3.848 × 10⁻⁸</text>
+<text x="708.000" y="134" text-anchor="end" fill="#142f42" font-size="18" font-weight="400">0.01%</text>
+<line x1="780.345" y1="128" x2="902.869" y2="128" stroke="#9daeb7" stroke-width="2"/>
+<path d="M902.869 119l9 9 -9 9 -9 -9Z" fill="#b64720"/>
+<circle cx="780.345" cy="128" r="7.2" fill="#006e70"/>
+<text x="708.000" y="176" text-anchor="end" fill="#142f42" font-size="18" font-weight="400">0.1%</text>
+<line x1="853.344" y1="170" x2="975.455" y2="170" stroke="#9daeb7" stroke-width="2"/>
+<path d="M975.455 161l9 9 -9 9 -9 -9Z" fill="#b64720"/>
+<circle cx="853.344" cy="170" r="7.2" fill="#006e70"/>
+<text x="708.000" y="218" text-anchor="end" fill="#142f42" font-size="18" font-weight="400">1%</text>
+<line x1="926.345" y1="212" x2="1044.202" y2="212" stroke="#9daeb7" stroke-width="2"/>
+<path d="M1044.202 203l9 9 -9 9 -9 -9Z" fill="#b64720"/>
+<circle cx="926.345" cy="212" r="7.2" fill="#006e70"/>
+<text x="708.000" y="260" text-anchor="end" fill="#142f42" font-size="18" font-weight="400">5%</text>
+<line x1="977.366" y1="254" x2="1076.153" y2="254" stroke="#9daeb7" stroke-width="2"/>
+<path d="M1076.153 245l9 9 -9 9 -9 -9Z" fill="#b64720"/>
+<circle cx="977.366" cy="254" r="7.2" fill="#006e70"/>
+<text x="708.000" y="302" text-anchor="end" fill="#142f42" font-size="18" font-weight="400">10%</text>
+<line x1="996.971" y1="296" x2="1084.128" y2="296" stroke="#9daeb7" stroke-width="2"/>
+<path d="M1084.128 287l9 9 -9 9 -9 -9Z" fill="#b64720"/>
+<circle cx="996.971" cy="296" r="7.2" fill="#006e70"/>
+<text x="708.000" y="344" text-anchor="end" fill="#142f42" font-size="18" font-weight="400">30%</text>
+<line x1="1014.105" y1="338" x2="1111.971" y2="338" stroke="#9daeb7" stroke-width="2"/>
+<path d="M1111.971 329l9 9 -9 9 -9 -9Z" fill="#b64720"/>
+<circle cx="1014.105" cy="338" r="7.2" fill="#006e70"/>
+<text x="708.000" y="386" text-anchor="end" fill="#142f42" font-size="18" font-weight="400">50%</text>
+<text x="1173.000" y="386" text-anchor="end" fill="#b64720" font-size="16" font-weight="600">CHSH ≤ 2</text>
+<circle cx="1026.336" cy="380" r="7.2" fill="#006e70"/>
+</g></svg>

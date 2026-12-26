@@ -1,58 +1,27 @@
 #!/usr/bin/env python3
-"""Part 3 of PC-004000: Constructive measurable light-matter entanglement
-protocols via weak two-mode squeezed vacuum (TMSV) and polarization-entangled
-biphoton photoionization, including exact multipair emission, optical loss
-(eta_s, eta_i), finite ionization probability p_1, transfer visibility V_pol,
-and detector dark counts p_d.
+"""PC-004000. Two idealized two-mode photoionization protocols.
 
-Compared strictly against separable classically correlated mixtures with the
-same marginals!
-
-Two protocols:
-  (A) Single-mode-per-arm weak TMSV single-photon photoionization:
-        |TMSV(lambda)> = sqrt(1-lam^2) sum_{n=0}^{N} lam^n |n>_s |n>_i.
-      Signal s ionizes atom with single-photon probability p_1 (so |n>_s|g>
-      evolves into sqrt((1-p_1)^n)|n>_s|g> + sqrt(1-(1-p_1)^n)|n-1>_s|ion>).
-      Traces out spent signal mode s, applies beam-splitter loss eta_i on idler i,
-      computes exact joint (atom/ion, idler) log-negativity E_N(lam, eta_i, p_1)
-      (both UNCONDITIONAL and vs classical thermal-pair mixture!).
-  (B) Polarization-entangled biphoton photoionization (|Psi^+> SPDC source):
-        |SPDC(lam)> = (1-lam^2) exp[lam (a_H^dag b_V^dag + a_V^dag b_H^dag)] |0>
-      Exact multipair Fock expansion up to n_pair = N_p (convergence checked
-      N_p = 1, 2, 3, 4!). Signal a_{H/V} drives m_J-selective single-photon
-      ionization into orthogonal ion/electron states |+> and |-> (e.g., sigma_+
-      and sigma_- transitions from an s/m_J=0 ground state), idler b_{H/V}
-      propagates through lossy channel eta_i to a polarization analyzer with
-      dark count probability p_d per channel. Computes exact post-selected
-      coincidence (matter, idler) 4x4 density matrix rho_MI, concurrence C,
-      log-negativity E_N, and optimized light-matter CHSH |<B>|!
-
-Single-threaded CPU only (OMP_NUM_THREADS=1).
+A. TMSV with a saturable two-level matter response, followed by a trace
+   over the spent signal and optical attenuation on the retained idler.
+B. Polarization-entangled SPDC, with a finite pair cutoff, binomial loss,
+   exactly one registered matter excitation, a fixed idler qubit filter,
+   visibility and a model of dark events. See Sec. 5 for the readout and
+   fair-sampling assumptions. The qubit reduction precedes the settings.
 """
 import json, math, os
 import numpy as np
 
-ROOT = ""
-DATA_DIR = os.path.join(ROOT, "submission/PC-004000/data")
+DATA_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "data")
 os.makedirs(DATA_DIR, exist_ok=True)
 
 # ==============================================================================
 # (A) Weak TMSV single-photon photoionization: exact (atom/ion, idler) state
 # ==============================================================================
 def tmsv_ion_idler_EN(lam, eta_i, p1, N_max=10, classical=False):
-    """Exact unconditional joint state rho_{M, i} after signal s interacts with a
-    single atom (single-photon ionization probability p1 per photon; exact
-    binomial ionization model, tracing out the spent signal mode s and loss eta_i
-    on idler i!).
-    Matter basis: {|g>, |ion>}. Idler basis: Fock {|0>, ..., |N_max>}.
-    Wait: for each total input pair number n, the interaction is:
-      |g>|n>_s|n>_i -> (1-p1)^{n/2} |g>|n>_s|n>_i
-                     + sum_{k=1}^{n} ... (model: single-electron atom can absorb AT MOST 1 photon!)
-    Exact single-atom Jaynes-Cummings/continuum model (first-order/unitary beam-splitter-like
-    absorption limited to 1 electron):
-      |g>|n>_s -> cos(theta sqrt(n)) |g>|n>_s + sin(theta sqrt(n)) |ion>|n-1>_s,
-    where sin^2(theta) = p1! (Recovers p1 for n=1 and exact 1-photon saturation!)
-    Notice: tracing out s leaves rho_{M,i} with off-diagonal |g><ion| coupling |n>_i<n+1|_i!
+    """Matter basis |g>, |ion>. Use amplitudes cos(theta sqrt(n)) and
+    sin(theta sqrt(n)) with sin^2(theta)=p1. For a fixed residual signal
+    number, coherence couples adjacent input pair numbers. In the classical
+    control, dephase the input in pair number before the interaction.
     """
     th = math.asin(math.sqrt(p1))
     dim_i = N_max + 1
@@ -113,7 +82,7 @@ def tmsv_ion_idler_EN(lam, eta_i, p1, N_max=10, classical=False):
             "P_idler_given_g": p_click_g, "tr": float(np.real(np.trace(rho_e)))}
 
 # ==============================================================================
-# (B) Polarization-entangled biphoton SPDC photoionization (EXACT multipair!)
+# (B) Polarization-entangled biphoton SPDC photoionization (truncated multipair model)
 # ==============================================================================
 def concurrence_4x4(rho):
     """Exact Wootters concurrence of a 2-qubit density matrix rho."""
@@ -147,37 +116,20 @@ def horodecki_chsh_4x4(rho):
     return float(2.0 * math.sqrt(max(0.0, eigs[0] + eigs[1])))
 
 def spdc_biphoton_photoion(lam, eta_i, eta_s, p1, p_d, V_pol=1.0, N_pair=3, p_dm=0.0, dephase_only=False):
-    """Exact multipair polarization-entangled SPDC state:
-       |SPDC> = (1 - lam^2) sum_{n_H, n_V >= 0} lam^{n_H + n_V} |n_H, n_V>_s |n_V, n_H>_i
-    (truncated to n_H + n_V <= N_pair; convergence verified N_pair = 1, 2, 3, 4!).
+    """Build an effective, coincidence-conditioned matter-idler qubit state.
 
-    Exact coincidence model (standard quantum-optics post-selection on 1 detected
-    ion/photoelectron in {|+>, |->} AND 1 threshold-detector click on idler in {|H>, |V>},
-    with exact multipair photon-loss & dark-count probabilities!):
-      - For input (n_H, n_V) pairs (probability P(n_H, n_V) = (1-lam^2)^2 * lam^{2(n_H+n_V)}):
-        * Each signal H photon independently triggers matter |+> with eff q_s = eta_s * p1;
-          each signal V photon independently triggers matter |-> with eff q_s = eta_s * p1.
-        * Each idler H (resp. V) photon independently reaches detector H (resp. V) with eff eta_i.
-        * Dark count probability p_d independently on each of the 2 idler detectors (and p_dm ~ 0 on ion).
-        * Coincidence = EXACTLY 1 matter outcome in {|+>, |->} (either from the pair,
-          and for 1-pair term retains FULL quantum coherence weighted by V_pol!) AND
-          EXACTLY 1 idler click in {|H>, |V>} (threshold click, no double-click!).
-      - Crucial physical exactness:
-        * The (n_H+n_V = 1) single-pair term produces the coherent pure Bell state
-          |Psi^+> = (|+>_M |V>_i + |->_M |H>_i)/sqrt(2), damped in off-diagonal coherence
-          by V_pol (depolarization/transfer visibility!).
-        * All multipair terms (n_H+n_V >= 2) where >=1 photon is lost produce EXACT
-          incoherent background (Wait: let's check whether (1,1) can have tiny coherence
-          from indistinguishable losses — actually for (n_H, n_V) with total n >= 2,
-          different (n_H, n_V) have orthogonal residual photon-number states when traced out,
-          EXCEPT (2,0) & (1,1) & (0,2) losing 1 H and 1 V photon! Wait: we can include
-          the EXACT coherent residual-photon-number trace for N_pair = 2, 3, 4!).
-    Let's do the EXACT coherent trace over the unobserved modes (s_H, s_V, i_H, i_V)!
+    The truncated source amplitude is proportional to lam**(nH+nV)
+    for |nH,nV>_s |nV,nH>_i. Use a binomial single-excitation filter
+    on matter with q_s=eta_s*p1 and attenuation eta_i on the idler.
+    At fixed transmitted total k>=1 map |k,0>, |0,k> to |H>, |V>,
+    reject double clicks and trace k. This is a model of a fixed qubit
+    filter. It does not by itself implement a general threshold detector
+    with basis rotations on multiphoton inputs.
+
+    dephase_only selects the original ideal-visibility diagonal control.
+    matched_dephasing below instead erases coherences of a given output
+    state without changing its diagonals, rate or apparatus parameters.
     """
-    # For exact threshold detection on idler with dark counts p_d:
-    # Condition on NO dark counts vs 1 dark count (incoherent!).
-    # First compute exact unnormalized 4x4 coincidence density matrix rho_0 from true photon clicks
-    # (0 dark counts), tracking exact (n_sH, n_sV, n_iH, n_iV) residual modes for coherence!
     from math import comb
     norm_spdc = sum(lam**(2 * (nH + nV)) for nH in range(N_pair + 1) for nV in range(N_pair + 1 - nH))
     q_s = eta_s * p1  # probability per signal photon to produce a detected ionized electron
@@ -186,7 +138,7 @@ def spdc_biphoton_photoion(lam, eta_i, eta_s, p1, p_d, V_pol=1.0, N_pair=3, p_dm
     # record all amplitudes into (matter_state in {0=none, 1=+, 2=-, 3=both},
     #                          idler_click  in {0=none, 1=H, 2=V, 3=both},
     #                          residual lost/unabsorbed Fock numbers (rsH, rsV, riH, riV))!
-    # Wait: click on a single threshold detector occurs with prob 1 - (1-eta)^n;
+    # A non-vacuum outcome occurs with probability 1 - (1-eta)^n.
     # we resolve which k photons went to the detector (k >= 1 clicks, k = 0 does not).
     # For matter, single-photon ionizes 1 electron from k_s=1 (k_s >= 2 -> rejected or multiphoton).
     # Exact binomial amplitude: sqrt(C(n, k) q^k (1-q)^{n-k}).
@@ -252,9 +204,9 @@ def spdc_biphoton_photoion(lam, eta_i, eta_s, p1, p_d, V_pol=1.0, N_pair=3, p_dm
     for vec in amp_dict.values():
         rho_true += np.outer(vec, np.conj(vec))
     rho_true *= (1.0 - p_d)**2
-    # Apply depolarization OR pure dephasing (for classical classically-correlated mixture control!)
+    # Apply matter depolarization or select the old dephased control.
     if dephase_only:
-        # Keeps exact diagonal correlations (0.5 |+V><+V| + 0.5 |-H><-H|), zeroes off-diagonals!
+        # Dephase before the optional visibility noise. Keep all multipair diagonals.
         rho_true = np.diag(np.diag(rho_true)).astype(complex)
     else:
         I2 = np.eye(2, dtype=complex)
@@ -270,7 +222,7 @@ def spdc_biphoton_photoion(lam, eta_i, eta_s, p1, p_d, V_pol=1.0, N_pair=3, p_dm
         p_m_no_i[1] * p_dark1 + 0.5 * p_dm * p_i_no_m[0] + 0.5 * p_dm * p_dark1 * p_0_0,
         p_m_no_i[1] * p_dark1 + 0.5 * p_dm * p_i_no_m[1] + 0.5 * p_dm * p_dark1 * p_0_0,
     ]).astype(complex)
-    # (Neglect matter dark counts p_dm << p_d for COLTRIMS/ion detector; noted explicitly!)
+    # Sec. 5 gives the specific accidental-event convention used here.
     rho_unnorm = rho_true + rho_acc
     P_coinc = float(np.real(np.trace(rho_unnorm)))
     rho = rho_unnorm / P_coinc
@@ -284,6 +236,15 @@ def spdc_biphoton_photoion(lam, eta_i, eta_s, p1, p_d, V_pol=1.0, N_pair=3, p_dm
         "E_N": log_neg_4x4(rho),
         "B_CHSH": horodecki_chsh_4x4(rho),
     }
+
+def matched_dephasing(row):
+    """Keep the diagonal of the actual normalized two-qubit output."""
+    rho = np.diag(row["rho_diag"]).astype(complex)
+    return dict(P_coinc=row["P_coinc"], rho_diag=row["rho_diag"], rho_offdiag_12=0.,
+                F_PsiPlus=float((rho[1, 1]+rho[2, 2]).real/2),
+                concurrence=concurrence_4x4(rho), E_N=log_neg_4x4(rho),
+                B_CHSH=horodecki_chsh_4x4(rho))
+
 
 if __name__ == "__main__":
     print("=== A. Weak TMSV Single-Photon Photoionization (exact unconditional (atom/ion, idler)) ===")
@@ -301,7 +262,7 @@ if __name__ == "__main__":
                                   "P_ion": q["P_ion"], "P_idler_given_ion": q["P_idler_given_ion"],
                                   "P_idler_given_g": q["P_idler_given_g"]})
 
-    print("\n=== B. Polarization-Entangled Biphoton SPDC Photoionization (exact multipair) ===")
+    print("\n=== B. Polarization-Entangled Biphoton SPDC Photoionization (finite multipair) ===")
     # (1) Convergence in N_pair at lam = 0.20, eta_i = 0.10, eta_s = 0.50, p1 = 0.01, p_d = 1e-5, V_pol = 0.96
     print("  [1] Multipair cutoff convergence (lam=0.20, eta_i=0.10, eta_s=0.50, p1=0.01, p_d=1e-5, V_pol=0.96):")
     spdc_conv = []
@@ -310,8 +271,8 @@ if __name__ == "__main__":
         print(f"    N_pair={Np}: P_coinc={r['P_coinc']:.6e} | F_Psi+={r['F_PsiPlus']:.6f} | C={r['concurrence']:.6f} | E_N={r['E_N']:.6f} | CHSH={r['B_CHSH']:.6f}")
         spdc_conv.append({"N_pair": Np, **r})
 
-    # (2) Sweep (lam, eta_i) at fixed eta_s=0.5, p1=1e-3, p_d=1e-5, V_pol=0.95, N_pair=5 (converged even at lam=0.35!)
-    print("\n  [2] Realistic sweep (eta_s=0.50, p1=1e-3, p_d=1e-5, V_pol=0.95, N_pair=5):")
+    # (2) Finite-cutoff sweep. See the separate cutoff checks at three gains.
+    print("\n  [2] Parameter sweep (eta_s=0.50, p1=1e-3, p_d=1e-5, V_pol=0.95, N_pair=5):")
     spdc_sweep = []
     for eta_i in (0.50, 0.20, 0.10, 0.02, 0.005):
         for lam in (0.02, 0.05, 0.10, 0.20, 0.35):
@@ -328,7 +289,7 @@ if __name__ == "__main__":
         print(f"    N_pair={Np}: P_coinc={r['P_coinc']:.6e} | F={r['F_PsiPlus']:.6f} | C={r['concurrence']:.6f} | CHSH={r['B_CHSH']:.6f}")
         spdc_conv_hi.append({"N_pair": Np, **r})
 
-    # (3) Classical separable mixture control: pure dephasing -> 0.5 |+V><+V| + 0.5 |-H><-H|
+    # (3) Earlier diagonal control, including accidental and multipair populations.
     cl_ctrl = spdc_biphoton_photoion(0.10, 0.20, 0.50, 1e-3, 1e-5, V_pol=1.0, N_pair=3, dephase_only=True)
     print(f"\n  [3] Classical correlated mixture control (dephased): C={cl_ctrl['concurrence']:.3e}, E_N={cl_ctrl['E_N']:.3e}, CHSH={cl_ctrl['B_CHSH']:.4f} (exact classical bound <= 2.0)")
 
@@ -344,24 +305,30 @@ if __name__ == "__main__":
             print(f"    p_d={p_d:.0e} p_dm=1e-6 eta_i={eta_i:4.2f}: CHSH>2 window lam in [{lam_lo:.4f}, {lam_hi:.4f}]" if ok else f"    p_d={p_d:.0e} eta_i={eta_i:4.2f}: none")
             thresh.append({"p_d": p_d, "p_dm": 1e-6, "eta_i": eta_i, "lam_min": lam_lo, "lam_max": lam_hi})
 
-    # (5) Exact analytical formula verification:
-    # Single-pair + accidental CHSH bound: F_eff = V_pol * (1 - f_acc), where
-    #   f_acc ~ [2 p_d / eta_i + 2 lam^2] / (1 + 2 p_d / eta_i + 2 lam^2) (order-of-magnitude check for p1<<1)!
-    #   CHSH = 2 sqrt(2) * V_eff where V_eff = V_pol / (1 + 2 p_d / eta_i + 2 lam^2) > 1/sqrt(2)
-    #   => requires 2 p_d / eta_i + 2 lam^2 < sqrt(2) * V_pol - 1!
-    print("\n  [5] Analytical check: 2 p_d / eta_i + 2 lam^2 < sqrt(2)*V_pol - 1:")
-    r_chk = spdc_biphoton_photoion(0.10, 0.10, 0.50, 1e-3, 1e-5, V_pol=0.95, N_pair=3)
-    V_ana = 0.95 / (1.0 + 2*1e-5/0.10 + 2*0.10**2)
-    print(f"    (lam=0.10, eta_i=0.10, p_d=1e-5, V_pol=0.95): exact CHSH={r_chk['B_CHSH']:.4f} vs analytical 2*sqrt(2)*V_ana={2*math.sqrt(2)*V_ana:.4f}")
-
+    # (5) Compare matched states, then check the pair cutoff for this example.
+    point = next(row for row in spdc_sweep if row["eta_i"] == .005 and row["lam"] == .10)
+    matched = matched_dephasing(point)
+    print("  Matched control at eta_i=0.005, lam=0.10:", matched["B_CHSH"])
+    extra = []
+    for N in (3, 4, 5, 6):
+        for p_dm in (0., 1e-6):
+            run = spdc_biphoton_photoion(.10, .005, .50, 1e-3, 1e-5,
+                                          V_pol=.95, N_pair=N, p_dm=p_dm)
+            extra.append(dict(lam=.10, eta_i=.005, eta_s=.50, p1=1e-3, p_d=1e-5,
+                              V_pol=.95, N_pair=N, p_dm=p_dm, **run))
     out = {
         "tmsv_unconditional": tmsv_rows,
         "spdc_convergence": spdc_conv,
         "spdc_convergence_highlam": spdc_conv_hi,
         "spdc_sweep": spdc_sweep,
-        "spdc_classical_control": cl_ctrl,
+        "spdc_classical_control": dict(lam=.10, eta_i=.20, eta_s=.50, p1=1e-3, p_d=1e-5,
+                                       V_pol=1., N_pair=3, p_dm=0., **cl_ctrl),
+        "spdc_matched_dephasing": dict(lam=.10, eta_i=.005, eta_s=.50, p1=1e-3, p_d=1e-5,
+                                       V_pol=.95, N_pair=5, p_dm=0., **matched),
+        "spdc_headline_convergence": extra,
         "spdc_chsh_windows": thresh,
     }
     with open(f"{DATA_DIR}/tmsv_biphoton_protocol.json", "w") as f:
-        json.dump(out, f, indent=2)
-    print("\nSaved submission/PC-004000/data/tmsv_biphoton_protocol.json")
+        json.dump(out, f, indent=2, allow_nan=False)
+        f.write("\n")
+    print("\nSaved data/tmsv_biphoton_protocol.json")
