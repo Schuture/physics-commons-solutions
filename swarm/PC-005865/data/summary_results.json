@@ -1,0 +1,782 @@
+{
+  "module1_reaction_thermodynamics": {
+    "reactions": [
+      {
+        "system": "Cu6Sn5_local_in_Sn",
+        "reaction": "5 Sn(film) + 6 Cu(diffused) -> Cu6Sn5",
+        "V_reactant_cm3_mol": 81.45,
+        "V_product_cm3_mol": 117.73,
+        "delta_V_over_V_pct": 44.54,
+        "physical_role": "Asymmetric Cu insertion into Sn GBs drives local expansion"
+      },
+      {
+        "system": "Cu6Sn5_global",
+        "reaction": "5 Sn + 6 Cu -> Cu6Sn5",
+        "V_reactant_cm3_mol": 124.11,
+        "V_product_cm3_mol": 117.73,
+        "delta_V_over_V_pct": -5.14,
+        "physical_role": "Global solid-state reaction contracts; local Sn-layer expands"
+      },
+      {
+        "system": "CeSn3_moist_hydrox",
+        "reaction": "CeSn3 + 3/4 O2 + 3/2 H2O -> Ce(OH)3(P6_3/m) + 3 Sn",
+        "V_reactant_cm3_mol": 63.37,
+        "V_product_cm3_mol": 90.66,
+        "delta_V_over_V_pct": 43.08,
+        "physical_role": "Moist hydroxylation (XRD V_Ce(OH)3=41.79): +43.1% expansion + 3 free Sn"
+      },
+      {
+        "system": "CeSn3_dry_oxide",
+        "reaction": "CeSn3 + O2 -> CeO2 + 3 Sn",
+        "V_reactant_cm3_mol": 63.37,
+        "V_product_cm3_mol": 72.72,
+        "delta_V_over_V_pct": 14.77,
+        "physical_role": "Dry oxidation: 2.92x smaller volume expansion than moist hydroxylation"
+      },
+      {
+        "system": "LaSn3_moist_hydrox",
+        "reaction": "LaSn3 + 3/4 O2 + 3/2 H2O -> La(OH)3(P6_3/m) + 3 Sn",
+        "V_reactant_cm3_mol": 65.36,
+        "V_product_cm3_mol": 91.77,
+        "delta_V_over_V_pct": 40.4,
+        "physical_role": "Moist hydroxylation (XRD V_La(OH)3=42.90): +40.4% expansion + 3 free Sn"
+      },
+      {
+        "system": "LaSn3_dry_oxide",
+        "reaction": "LaSn3 + 3/4 O2 -> 1/2 La2O3 + 3 Sn",
+        "V_reactant_cm3_mol": 65.36,
+        "V_product_cm3_mol": 73.89,
+        "delta_V_over_V_pct": 13.06,
+        "physical_role": "Dry oxidation: 3.09x smaller volume expansion than moist hydroxylation"
+      },
+      {
+        "system": "Ti2SnC_oxygen_rutile",
+        "reaction": "Ti2SnC + O2 -> TiC + TiO2(rutile) + Sn",
+        "V_reactant_cm3_mol": 35.69,
+        "V_product_cm3_mol": 47.31,
+        "delta_V_over_V_pct": 32.56,
+        "physical_role": "O2-mediated MAX decomposition: +32.5% expansion + free Sn"
+      },
+      {
+        "system": "Ti2SnC_oxygen_anatase",
+        "reaction": "Ti2SnC + O2 -> TiC + TiO2(anatase) + Sn",
+        "V_reactant_cm3_mol": 35.69,
+        "V_product_cm3_mol": 49.02,
+        "delta_V_over_V_pct": 37.35,
+        "physical_role": "O2-mediated MAX decomposition (anatase): +37.3% expansion"
+      },
+      {
+        "system": "Ti2SnC_anoxic_decomp",
+        "reaction": "Ti2SnC -> 2 TiC0.5 + Sn",
+        "V_reactant_cm3_mol": 35.69,
+        "V_product_cm3_mol": 40.68,
+        "delta_V_over_V_pct": 14.0,
+        "physical_role": "Anoxic/carbide-only decomposition (XRD-detected MC_delta): +14.0%"
+      },
+      {
+        "system": "V2SnC_oxygen_VO2",
+        "reaction": "V2SnC + O2 -> VC + VO2 + Sn",
+        "V_reactant_cm3_mol": 31.16,
+        "V_product_cm3_mol": 44.92,
+        "delta_V_over_V_pct": 44.13,
+        "physical_role": "Vegard-contracted V2SnC (V=31.17 cm^3/mol) O2 decomposition"
+      },
+      {
+        "system": "Mg_int_to_Mg2Sn_LiVSn",
+        "reaction": "Sn(matrix, V=16.10) + 2 Mg(int) -> Mg2Sn (PMC4897630)",
+        "V_reactant_cm3_mol": 16.1,
+        "V_product_cm3_mol": 47.4,
+        "delta_V_over_V_pct": 194.41,
+        "physical_role": "Interstitial Mg precipitation (+194.4% with Li's V_Sn=16.10; +191.0% with 16.29)"
+      }
+    ],
+    "V_CeOH3_XRD_cm3_mol": 41.79,
+    "Mg2Sn_std_VSn16p29_pct": 190.98,
+    "surface_barriers_vs_radius": [
+      {
+        "r_w_um": 0.05,
+        "laplace_2gamma_rw_MPa": 27.2,
+        "oxide_breakthrough_3nm_MPa": 180.0,
+        "total_nuc_MPa": 207.2
+      },
+      {
+        "r_w_um": 0.1,
+        "laplace_2gamma_rw_MPa": 13.6,
+        "oxide_breakthrough_3nm_MPa": 90.0,
+        "total_nuc_MPa": 103.6
+      },
+      {
+        "r_w_um": 0.25,
+        "laplace_2gamma_rw_MPa": 5.44,
+        "oxide_breakthrough_3nm_MPa": 36.0,
+        "total_nuc_MPa": 41.44
+      },
+      {
+        "r_w_um": 0.5,
+        "laplace_2gamma_rw_MPa": 2.72,
+        "oxide_breakthrough_3nm_MPa": 18.0,
+        "total_nuc_MPa": 20.72
+      },
+      {
+        "r_w_um": 1.0,
+        "laplace_2gamma_rw_MPa": 1.36,
+        "oxide_breakthrough_3nm_MPa": 9.0,
+        "total_nuc_MPa": 10.36
+      },
+      {
+        "r_w_um": 2.0,
+        "laplace_2gamma_rw_MPa": 0.68,
+        "oxide_breakthrough_3nm_MPa": 4.5,
+        "total_nuc_MPa": 5.18
+      },
+      {
+        "r_w_um": 5.0,
+        "laplace_2gamma_rw_MPa": 0.272,
+        "oxide_breakthrough_3nm_MPa": 1.8,
+        "total_nuc_MPa": 2.072
+      }
+    ]
+  },
+  "module2_radial_pde_verification": {
+    "v_bessel_exact_nm_s": 0.002307659942238081,
+    "v_lumped_Gavg_nm_s": 0.002307656921654205,
+    "lumped_Gavg_vs_bessel_ratio": 0.9999986910619626,
+    "lumped_Gavg_rel_err_at_plin_pct": 0.00013,
+    "lambda_cr_lin_um": 313.9580856411575,
+    "lumped_vs_bessel_regime_sweep": [
+      {
+        "lam_cr_over_Rc": 12.56,
+        "v_bessel_nm_s": 0.002307,
+        "v_lumped_Gavg_nm_s": 0.002307,
+        "err_Gavg_pct": 0.0001,
+        "err_old_Grim_pct": 0.0828
+      },
+      {
+        "lam_cr_over_Rc": 5.0,
+        "v_bessel_nm_s": 0.013865,
+        "v_lumped_Gavg_nm_s": 0.013865,
+        "err_Gavg_pct": 0.005,
+        "err_old_Grim_pct": 0.3076
+      },
+      {
+        "lam_cr_over_Rc": 2.0,
+        "v_bessel_nm_s": 0.066904,
+        "v_lumped_Gavg_nm_s": 0.066805,
+        "err_Gavg_pct": 0.1473,
+        "err_old_Grim_pct": 2.1759
+      },
+      {
+        "lam_cr_over_Rc": 1.0,
+        "v_bessel_nm_s": 0.148834,
+        "v_lumped_Gavg_nm_s": 0.146983,
+        "err_Gavg_pct": 1.2439,
+        "err_old_Grim_pct": 5.7262
+      },
+      {
+        "lam_cr_over_Rc": 0.5,
+        "v_bessel_nm_s": 0.223714,
+        "v_lumped_Gavg_nm_s": 0.209988,
+        "err_Gavg_pct": 6.1355,
+        "err_old_Grim_pct": 12.1622
+      },
+      {
+        "lam_cr_over_Rc": 0.25,
+        "v_bessel_nm_s": 0.287673,
+        "v_lumped_Gavg_nm_s": 0.235192,
+        "err_Gavg_pct": 18.2432,
+        "err_old_Grim_pct": 24.0911
+      }
+    ],
+    "PDE_N160_rel_err_vs_Bessel": 1.5916284998136312e-07,
+    "PDE_N640_rel_err_vs_Bessel": 9.94984662138455e-09,
+    "PDE_N160_vs_N640_nl_rel_err": 1.6135843084841266e-07,
+    "PDE_N160_mass_bal_err_nl": 1.589757676199698e-16,
+    "hektor_physical_RT_analysis": {
+      "r_w_um": 2.5,
+      "R_pillar_um": 15.0,
+      "R_film_um": 35.0,
+      "h_um": 7.0,
+      "D_eff_large_grain_m2_s": 2e-16,
+      "lambda_cr_RT_um": 140.4,
+      "v_ss_intact_film_nm_s": 0.0024,
+      "L_45d_intact_film_um": 9.45,
+      "sig_root_MPa": 1.56,
+      "sig_at_r4p5_um_from_center_MPa": 2.03,
+      "sig_at_r15_um_MPa": 2.97,
+      "sig_outer_35um_MPa": 3.33,
+      "frac_radial_drop_within_r4p5_um": 0.339,
+      "V_whisker_over_V_zone4p5_pct": 63.8,
+      "V_whisker_over_V_film35_pct": 0.73,
+      "unphysical_eta_if_lam_4um_Pas": 2430000000000.0,
+      "unphysical_eps_if_lam_4um_pct_per_day": 35.5,
+      "conclusion": "At realistic RT large-grain Sn/Cu parameters (d_g~10 um, D_eff=2e-16 m^2/s, lambda_cr=140.4 um >> 15-35 um), 33.9% of the smooth logarithmic drop across r=2.5->15 um occurs within r<=4.5 um from whisker center (2 um outside rim) while realistic intact-film v=0.0024 nm/s grows 9.5 um in 45 d (requiring only 0.73% volumetric strain over R_film=35 um vs an impossible 63.8% local depletion inside r<=4.5 um). Forcing a homogeneous continuum screening length lambda_cr=4 um would require unphysical eta=2.43e12 Pa s (at D_eff=1e-15) and 35.5%/day strain, quantitatively confirming Hektor's conclusion that the ~8.5 MPa local peak and ~4-6 um reversal reflect discrete nearest-IMC/grain heterogeneity while mass supply is longer-range."
+    }
+  },
+  "module3_jagtap_sn_brass_benchmark": {
+    "fitted_params": {
+      "S0_imc_MPa_per_h": 0.04196,
+      "eps_imc_equiv_s_m1": 1.695e-10,
+      "tau_pin_h": 15.07,
+      "tau_cr0_unpinned_h": 4.93,
+      "k_wh_per_h": 0.00223,
+      "k_norton_MPa_m4_h_m1": 1.114e-07,
+      "Pi_th_MPa_calibrated_from_180h_obs": 6.5
+    },
+    "bulk_stress_RMSE_MPa": 0.193,
+    "bulk_stress_R2": 0.99776,
+    "ablation_no_whisker_kwh0": {
+      "RMSE_MPa": 0.198,
+      "R2": 0.99764,
+      "note": "Bulk MOSS curvature alone cannot uniquely separate whisker relief from Norton n=5 creep without external 180 h onset & GAXRD surface data."
+    },
+    "ablation_free_Pi_th": {
+      "Pi_th_free_MPa": 3.48,
+      "RMSE_MPa": 0.185
+    },
+    "surf_biexp_empirical_interp_RMSE_MPa": 0.829,
+    "t_inc_calibrated_h": 179.9,
+    "t_inc_obs_h": 180.0,
+    "t_crossover_interp_h": 426.9,
+    "t_crossover_obs_h": 420.0,
+    "sig_sat_fit_MPa": 12.1,
+    "sig_sat_obs_MPa": 12.0
+  },
+  "module4_sncu_benchmarks": {
+    "illes_shared_params": {
+      "k_imc_vol_um_d0p5": 0.000742,
+      "k_creep_MPa_m1_d_m1": 9.773e-06,
+      "K_eff_um_MPa_d": 0.2136,
+      "Pi_eq_MPa_at_lower_bound": 1.5,
+      "S1_wedge_multiplier": 1.363,
+      "sig0_pol_MPa_at_upper_yield_bound": 25.0,
+      "S1_init_stress_fraction_fixed": 0.15,
+      "filament_vol_partition_pct_of_FIB_IMC": 1.29
+    },
+    "illes_metrics": {
+      "S1_2um_unpol": {
+        "Lavg_RMSE_um": 3.02,
+        "Lavg_R2": 0.949,
+        "Lavg_60d_obs_um": 42.89,
+        "Lavg_60d_pred_um": 42.55,
+        "Lmax_60d_obs_um": 427.3,
+        "v_max_nm_s": 0.0838
+      },
+      "S2_2um_pol": {
+        "Lavg_RMSE_um": 2.92,
+        "Lavg_R2": 0.7101,
+        "Lavg_60d_obs_um": 25.11,
+        "Lavg_60d_pred_um": 27.8,
+        "Lmax_60d_obs_um": 229.0,
+        "v_max_nm_s": 0.0399
+      },
+      "S3_1um_pol": {
+        "Lavg_RMSE_um": 9.97,
+        "Lavg_R2": 0.7673,
+        "Lavg_60d_obs_um": 73.33,
+        "Lavg_60d_pred_um": 64.46,
+        "Lmax_60d_obs_um": 357.2,
+        "v_max_nm_s": 0.0696
+      },
+      "pooled_27pts": {
+        "Lavg_RMSE_um": 6.25,
+        "Lavg_R2": 0.8475
+      }
+    },
+    "temperature_peak_C": 80,
+    "temperature_v_peak_nm_s": 0.3173,
+    "temperature_v_105C_nm_s": 0.2769,
+    "temperature_L600h_105C_um": 598.11,
+    "temperature_v_150C_nm_s": 0.0,
+    "salleh_105C_reconciliation_note": "Opened PMC10003934 Figs. 6, 8, 12 show active growth at 105 C on 13.3 um Sn-0.7Cu (L_600h~107 um vs 154 um at RT and 93 um at 50 C, with IMC thickening 1.34->3.52->5.48 um). Recalibrated climb creep keeps 105 C actively growing under partial creep mitigation (R_cr>2) while full creep arrest (sigma_ss <= Pi_eq) occurs at 150 C.",
+    "fadil_indented_ode_benchmark": {
+      "indented_1.5um": {
+        "obs_1w_4w_8w_12w_52w_um": [
+          5.6,
+          6.0,
+          6.0,
+          6.0,
+          6.7
+        ],
+        "ode_pred_1w_4w_8w_12w_52w_um": [
+          4.23,
+          5.95,
+          6.18,
+          6.19,
+          6.31
+        ],
+        "RMSE_um": 0.647,
+        "unplugged_nonindented_12w_pred_um": 13.6,
+        "nonindented_12w_obs_um": 53.0
+      },
+      "indented_2.3um": {
+        "obs_1w_4w_8w_12w_52w_um": [
+          9.6,
+          11.0,
+          11.0,
+          11.0,
+          11.8
+        ],
+        "ode_pred_1w_4w_8w_12w_52w_um": [
+          6.14,
+          8.86,
+          9.63,
+          9.69,
+          10.47
+        ],
+        "RMSE_um": 2.093,
+        "unplugged_nonindented_12w_pred_um": 13.4,
+        "nonindented_12w_obs_um": 58.0
+      },
+      "shared_ode_params": {
+        "sigma0_indent_MPa": 25.0,
+        "tau_CuO_plug_weeks": 0.799,
+        "f_res_unplugged_fraction": 1.308e-05,
+        "k_creep_MPa_m1_wk_m1": 1e-06,
+        "K0_1p5_and_2p3_um_MPa_wk": [
+          2.495,
+          25.0
+        ]
+      }
+    }
+  },
+  "module5_load_on_off_restart": {
+    "as_deposited_t_inc1_h": 15.45,
+    "as_deposited_t_inc2_restart_h": 0.0,
+    "as_deposited_v_unload_nm_s": 0.0,
+    "as_deposited_L_100h_200h_300h_um": [
+      3.84,
+      3.84,
+      7.63
+    ],
+    "prenucleated_t_inc1_h": 3.05,
+    "prenucleated_L_100h_200h_300h_um": [
+      4.11,
+      4.11,
+      7.89
+    ]
+  },
+  "module6_reactive_precursors": {
+    "Ti2SnC_x_dependent_sensitivity": [
+      {
+        "x_V": 0.0,
+        "chi_dec": 0.905,
+        "obs_desc": "Dense (~50-100 um in 7 d)",
+        "V_MAX_exp_cm3": 35.69,
+        "V_MAX_dft_cm3": 36.21,
+        "phi_anox_dense_pct": 36.66,
+        "phi_MO2_exp_dense_pct": 31.91,
+        "phi_MO2_dft_dense_pct": 31.87,
+        "phi_V2O3_dense_pct": 31.91,
+        "phi_V2O5_dense_pct": 31.91,
+        "phi_MO2_pore10_pct": 28.72,
+        "phi_anox_pore15_pct": 31.16
+      },
+      {
+        "x_V": 0.25,
+        "chi_dec": 0.683,
+        "obs_desc": "Moderate (reduced density)",
+        "V_MAX_exp_cm3": 35.11,
+        "V_MAX_dft_cm3": 34.95,
+        "phi_anox_dense_pct": 28.93,
+        "phi_MO2_exp_dense_pct": 25.86,
+        "phi_MO2_dft_dense_pct": 25.89,
+        "phi_V2O3_dense_pct": 26.1,
+        "phi_V2O5_dense_pct": 24.93,
+        "phi_MO2_pore10_pct": 23.27,
+        "phi_anox_pore15_pct": 24.59
+      },
+      {
+        "x_V": 0.5,
+        "chi_dec": 0.498,
+        "obs_desc": "Threshold (almost none, few whiskers)",
+        "V_MAX_exp_cm3": 34.35,
+        "V_MAX_dft_cm3": 34.05,
+        "phi_anox_dense_pct": 22.02,
+        "phi_MO2_exp_dense_pct": 20.18,
+        "phi_MO2_dft_dense_pct": 20.25,
+        "phi_V2O3_dense_pct": 20.48,
+        "phi_V2O5_dense_pct": 19.08,
+        "phi_MO2_pore10_pct": 18.16,
+        "phi_anox_pore15_pct": 18.71
+      },
+      {
+        "x_V": 0.75,
+        "chi_dec": 0.381,
+        "obs_desc": "Zero whiskers",
+        "V_MAX_exp_cm3": 32.09,
+        "V_MAX_dft_cm3": 33.28,
+        "phi_anox_dense_pct": 17.93,
+        "phi_MO2_exp_dense_pct": 16.68,
+        "phi_MO2_dft_dense_pct": 16.36,
+        "phi_V2O3_dense_pct": 16.99,
+        "phi_V2O5_dense_pct": 15.57,
+        "phi_MO2_pore10_pct": 15.01,
+        "phi_anox_pore15_pct": 15.24
+      },
+      {
+        "x_V": 1.0,
+        "chi_dec": 0.263,
+        "obs_desc": "Zero whiskers",
+        "V_MAX_exp_cm3": 31.16,
+        "V_MAX_dft_cm3": 32.68,
+        "phi_anox_dense_pct": 12.99,
+        "phi_MO2_exp_dense_pct": 12.32,
+        "phi_MO2_dft_dense_pct": 11.93,
+        "phi_V2O3_dense_pct": 12.54,
+        "phi_V2O5_dense_pct": 11.51,
+        "phi_MO2_pore10_pct": 11.09,
+        "phi_anox_pore15_pct": 11.04
+      }
+    ],
+    "Ti2SnC_percolation_band_finding": "With Vegard-contracted V_MAX(x) (35.69->31.17 cm^3/mol, Tang Fig. 3) and V_MC(x), dense solid phi_Sn at x=0.75 (chi=38.1%) spans 15.57% (V2O5) to 16.68% (MO2_exp) to 17.93% (anoxic MC_delta) \u2014 placing x=0.50->0.75 across the 15-20% 3D percolation band; including 10% cold-pressed green-compact porosity (800 MPa discs) puts x=0.50 at 18.16% (threshold) and x=0.75 at 15.01% < 16% (zero whiskers), while x=1.00 is unconditionally sub-percolation (12.99% dense anoxic).",
+    "MgSn_4solder_pred_vs_obs_dl_um": {
+      "Mg/SnAg3.5 (PMC4897630)": [
+        5.69,
+        0.0094,
+        1.156,
+        "obs dl=5.44 um (v=0.0090 nm/s), dVs=391.8; High E, low creep, open GBs (reference calibration) -> Regime IIb"
+      ],
+      "Mg/SnCu0.7 (PMC4897630)": [
+        4.72,
+        0.0078,
+        1.073,
+        "obs dl=5.07 um (v=0.0084 nm/s), dVs=327.7; E-scaled from SnAg3.5 (zero extra params) -> Regime IIb"
+      ],
+      "Mg/SnPb37_high_creep (PMC4897630)": [
+        0.36,
+        0.0006,
+        2.859,
+        "obs dl=0.44 um (v=0.0007 nm/s), dVs=91.9; Equiaxed Pb-Sn high creep (eta calibrated to Table 1 -> R_cr > 2, active slow growth)"
+      ],
+      "Mg/SnZn9_GB_blocked (PMC4897630)": [
+        0.36,
+        0.0006,
+        50.23,
+        "obs dl=0.31 um (v=0.0005 nm/s), dVs=3.5; 4.78 at% GB Zn blocks D_eff (calibrated to Table 1) -> Regime IIb transport-blocked"
+      ]
+    },
+    "RESn3_humid_vs_dry_decomposition": {
+      "total_rate_ratio": 29.14,
+      "first_principles_dV_over_V_ratio": 2.92,
+      "illustrative_k_ox_ratio": 10.0,
+      "Ge_inhibited_v_nm_s": 0.0
+    }
+  },
+  "module7_unified_regime_map": [
+    {
+      "system": "Sn(2um)/Cu_RT_polished (Illes S2)",
+      "family": "Sn/Cu",
+      "S_nuc": 1.44,
+      "S_eq": 4.62,
+      "R_cr": 0.2821,
+      "Bi_surf": 14.1,
+      "Da_rel": "inf",
+      "w_rel_tr_surf": "0.00/0.93/0.07",
+      "f_creep": 0.389,
+      "lam_cr_over_Rc": 2.679,
+      "t_inc_h": 22.04,
+      "v_ss_nm_s": 0.0264,
+      "limiting_regime": "IIb: Supply/transport-limited (open surface)"
+    },
+    {
+      "system": "Sn(1um)/Cu_RT_thin (Illes S3)",
+      "family": "Sn/Cu",
+      "S_nuc": 1.3,
+      "S_eq": 3.84,
+      "R_cr": 0.1991,
+      "Bi_surf": 9.389,
+      "Da_rel": "inf",
+      "w_rel_tr_surf": "0.00/0.90/0.10",
+      "f_creep": 0.383,
+      "lam_cr_over_Rc": 3.273,
+      "t_inc_h": 15.34,
+      "v_ss_nm_s": 0.0308,
+      "limiting_regime": "IIb: Supply/transport-limited (open surface)"
+    },
+    {
+      "system": "Sn(4um)/Brass_RT_incub (Jagtap <180h)",
+      "family": "Sn/Cu",
+      "S_nuc": 0.69,
+      "S_eq": 3.86,
+      "R_cr": 0.2634,
+      "Bi_surf": 0.1728,
+      "Da_rel": "inf",
+      "w_rel_tr_surf": "0.00/0.15/0.85",
+      "f_creep": 1.0,
+      "lam_cr_over_Rc": 6.841,
+      "t_inc_h": "inf",
+      "v_ss_nm_s": 0.0,
+      "limiting_regime": "III: Surface-emergence-limited (oxide / counter-stress / sub-threshold)"
+    },
+    {
+      "system": "Sn(4um)/Brass_RT_steady (Jagtap >420h)",
+      "family": "Sn/Cu",
+      "S_nuc": 1.49,
+      "S_eq": 3.86,
+      "R_cr": 0.04105,
+      "Bi_surf": 17.28,
+      "Da_rel": "inf",
+      "w_rel_tr_surf": "0.00/0.95/0.05",
+      "f_creep": 0.288,
+      "lam_cr_over_Rc": 6.841,
+      "t_inc_h": 257.35,
+      "v_ss_nm_s": 0.0031,
+      "limiting_regime": "IIb: Supply/transport-limited (open surface)"
+    },
+    {
+      "system": "Sn(4um)/Brass_3pt_Tensile (Jagtap)",
+      "family": "Sn/Cu",
+      "S_nuc": 5.71,
+      "S_eq": 8.57,
+      "R_cr": 0.01666,
+      "Bi_surf": 9.576,
+      "Da_rel": "inf",
+      "w_rel_tr_surf": "0.00/0.91/0.09",
+      "f_creep": 0.131,
+      "lam_cr_over_Rc": 9.128,
+      "t_inc_h": 2.66,
+      "v_ss_nm_s": 0.0059,
+      "limiting_regime": "IIb: Supply/transport-limited (open surface)"
+    },
+    {
+      "system": "Sn(4um)/Brass_3pt_Compress (Jagtap)",
+      "family": "Sn/Cu",
+      "S_nuc": 0.27,
+      "S_eq": 0.56,
+      "R_cr": 11.22,
+      "Bi_surf": 0.03006,
+      "Da_rel": "inf",
+      "w_rel_tr_surf": "0.00/0.03/0.97",
+      "f_creep": 1.0,
+      "lam_cr_over_Rc": 2.456,
+      "t_inc_h": "inf",
+      "v_ss_nm_s": 0.0,
+      "limiting_regime": "III: Surface-emergence-limited (oxide / counter-stress / sub-threshold)"
+    },
+    {
+      "system": "Sn(1.5um)/Cu_Indented_CuO (Fadil >4w)",
+      "family": "Sn/Cu",
+      "S_nuc": 0.33,
+      "S_eq": 1.67,
+      "R_cr": 59.35,
+      "Bi_surf": 0.009916,
+      "Da_rel": "inf",
+      "w_rel_tr_surf": "0.00/0.01/0.99",
+      "f_creep": 1.0,
+      "lam_cr_over_Rc": 1.85,
+      "t_inc_h": "inf",
+      "v_ss_nm_s": 0.0,
+      "limiting_regime": "III: Surface-emergence-limited (oxide / counter-stress / sub-threshold)"
+    },
+    {
+      "system": "Sn/Ni_underlayer (Fadil PMC8623119)",
+      "family": "Sn/Cu",
+      "S_nuc": 0.09,
+      "S_eq": 0.38,
+      "R_cr": 0.1088,
+      "Bi_surf": 19.83,
+      "Da_rel": "inf",
+      "w_rel_tr_surf": "0.00/0.95/0.05",
+      "f_creep": 1.0,
+      "lam_cr_over_Rc": 4.388,
+      "t_inc_h": "inf",
+      "v_ss_nm_s": 0.0,
+      "limiting_regime": "I: Stress-relaxation / zero-drive limited (S_nuc <= 1)"
+    },
+    {
+      "system": "Sn-0.7Cu_105C_anneal (Salleh PMC10003934)",
+      "family": "Sn/Cu",
+      "S_nuc": 1.14,
+      "S_eq": 1.33,
+      "R_cr": 2.395,
+      "Bi_surf": 1.555,
+      "Da_rel": "inf",
+      "w_rel_tr_surf": "0.00/0.61/0.39",
+      "f_creep": 0.926,
+      "lam_cr_over_Rc": 0.99,
+      "t_inc_h": 0.32,
+      "v_ss_nm_s": 0.1399,
+      "limiting_regime": "I: Stress-relaxation-limited (R_cr > 2, active creep mitigation)"
+    },
+    {
+      "system": "Sn(2um)/Cu_150C_bake (JEDEC arrest)",
+      "family": "Sn/Cu",
+      "S_nuc": 0.36,
+      "S_eq": 0.72,
+      "R_cr": 5.276,
+      "Bi_surf": 0.8339,
+      "Da_rel": "inf",
+      "w_rel_tr_surf": "0.00/0.45/0.55",
+      "f_creep": 1.0,
+      "lam_cr_over_Rc": 0.888,
+      "t_inc_h": "inf",
+      "v_ss_nm_s": 0.0,
+      "limiting_regime": "I: Stress-relaxation / zero-drive limited (S_nuc <= 1)"
+    },
+    {
+      "system": "Sn_LoadOff_unloaded (Module 5)",
+      "family": "Sn/Cu",
+      "S_nuc": 0.59,
+      "S_eq": 0.59,
+      "R_cr": 0.07377,
+      "Bi_surf": 14.1,
+      "Da_rel": "inf",
+      "w_rel_tr_surf": "0.00/0.93/0.07",
+      "f_creep": 1.0,
+      "lam_cr_over_Rc": 5.239,
+      "t_inc_h": "inf",
+      "v_ss_nm_s": 0.0,
+      "limiting_regime": "I: Stress-relaxation / zero-drive limited (S_nuc <= 1)"
+    },
+    {
+      "system": "(Ti_1.00V_0.00)2SnC",
+      "family": "Ti2SnC",
+      "S_nuc": 13.45,
+      "S_eq": 38.42,
+      "R_cr": 0.2488,
+      "Bi_surf": 55.02,
+      "Da_rel": 0.113,
+      "w_rel_tr_surf": "0.90/0.10/0.00",
+      "f_creep": 0.0,
+      "lam_cr_over_Rc": 2.147,
+      "t_inc_h": 0.0,
+      "v_ss_nm_s": 0.1321,
+      "limiting_regime": "IIa: Reactive-release-limited (Da_rel < 1)"
+    },
+    {
+      "system": "(Ti_0.50V_0.50)2SnC",
+      "family": "Ti2SnC",
+      "S_nuc": 10.03,
+      "S_eq": 28.66,
+      "R_cr": 4.701,
+      "Bi_surf": 1908.0,
+      "Da_rel": 2.867,
+      "w_rel_tr_surf": "0.26/0.74/0.00",
+      "f_creep": 0.712,
+      "lam_cr_over_Rc": 0.49,
+      "t_inc_h": 0.0,
+      "v_ss_nm_s": 0.0209,
+      "limiting_regime": "IIb: Transport-blocked (sub-percolation / GB-blocked)"
+    },
+    {
+      "system": "(Ti_0.25V_0.75)2SnC",
+      "family": "Ti2SnC",
+      "S_nuc": 9.03,
+      "S_eq": 25.8,
+      "R_cr": "inf",
+      "Bi_surf": "inf",
+      "Da_rel": "inf",
+      "w_rel_tr_surf": "0.00/1.00/0.00",
+      "f_creep": 1.0,
+      "lam_cr_over_Rc": 0.0,
+      "t_inc_h": "inf",
+      "v_ss_nm_s": 0.0,
+      "limiting_regime": "IIb: Transport-blocked (sub-percolation / GB-blocked)"
+    },
+    {
+      "system": "CeSn3_humid_air (PMC6735330/11901889)",
+      "family": "RESn3",
+      "S_nuc": 10.0,
+      "S_eq": 21.82,
+      "R_cr": 0.06841,
+      "Bi_surf": 2.718,
+      "Da_rel": 0.0478,
+      "w_rel_tr_surf": "0.95/0.03/0.01",
+      "f_creep": 0.0,
+      "lam_cr_over_Rc": 3.221,
+      "t_inc_h": 0.0,
+      "v_ss_nm_s": 1.1774,
+      "limiting_regime": "IIa: Reactive-release-limited (Da_rel < 1)"
+    },
+    {
+      "system": "CeSn3_dry_air (PMC6735330/11901889)",
+      "family": "RESn3",
+      "S_nuc": 7.79,
+      "S_eq": 17.0,
+      "R_cr": 0.002359,
+      "Bi_surf": 2.718,
+      "Da_rel": 0.002131,
+      "w_rel_tr_surf": "1.00/0.00/0.00",
+      "f_creep": 0.0,
+      "lam_cr_over_Rc": 17.345,
+      "t_inc_h": 0.02,
+      "v_ss_nm_s": 0.0404,
+      "limiting_regime": "IIa: Reactive-release-limited (Da_rel < 1)"
+    },
+    {
+      "system": "CeSn3_Ge_inhibited (PMC6735330)",
+      "family": "RESn3",
+      "S_nuc": 0.43,
+      "S_eq": 0.95,
+      "R_cr": 1.489e-05,
+      "Bi_surf": 2.718,
+      "Da_rel": 62.52,
+      "w_rel_tr_surf": "0.02/0.72/0.26",
+      "f_creep": 1.0,
+      "lam_cr_over_Rc": 218.292,
+      "t_inc_h": "inf",
+      "v_ss_nm_s": 0.0,
+      "limiting_regime": "III: Surface-emergence-limited (oxide / counter-stress / sub-threshold)"
+    },
+    {
+      "system": "Mg/SnAg3.5 (PMC4897630)",
+      "family": "Mg/Sn",
+      "S_nuc": 1.5,
+      "S_eq": 2.67,
+      "R_cr": 1.156,
+      "Bi_surf": 346.7,
+      "Da_rel": "inf",
+      "w_rel_tr_surf": "0.00/1.00/0.00",
+      "f_creep": 0.71,
+      "lam_cr_over_Rc": 1.073,
+      "t_inc_h": 15.01,
+      "v_ss_nm_s": 0.0094,
+      "limiting_regime": "IIb: Supply/transport-limited (open surface)"
+    },
+    {
+      "system": "Mg/SnCu0.7 (PMC4897630)",
+      "family": "Mg/Sn",
+      "S_nuc": 1.37,
+      "S_eq": 2.44,
+      "R_cr": 1.073,
+      "Bi_surf": 346.7,
+      "Da_rel": "inf",
+      "w_rel_tr_surf": "0.00/1.00/0.00",
+      "f_creep": 0.715,
+      "lam_cr_over_Rc": 1.114,
+      "t_inc_h": 19.15,
+      "v_ss_nm_s": 0.0078,
+      "limiting_regime": "IIb: Supply/transport-limited (open surface)"
+    },
+    {
+      "system": "Mg/SnPb37_high_creep (PMC4897630)",
+      "family": "Mg/Sn",
+      "S_nuc": 1.01,
+      "S_eq": 1.08,
+      "R_cr": 2.859,
+      "Bi_surf": 346.7,
+      "Da_rel": "inf",
+      "w_rel_tr_surf": "0.00/1.00/0.00",
+      "f_creep": 0.981,
+      "lam_cr_over_Rc": 0.682,
+      "t_inc_h": 25.09,
+      "v_ss_nm_s": 0.0006,
+      "limiting_regime": "I: Stress-relaxation-limited (R_cr > 2, active creep mitigation)"
+    },
+    {
+      "system": "Mg/SnZn9_GB_blocked (PMC4897630)",
+      "family": "Mg/Sn",
+      "S_nuc": 1.48,
+      "S_eq": 2.62,
+      "R_cr": 50.23,
+      "Bi_surf": 15330.0,
+      "Da_rel": "inf",
+      "w_rel_tr_surf": "0.00/1.00/0.00",
+      "f_creep": 0.988,
+      "lam_cr_over_Rc": 0.163,
+      "t_inc_h": 15.68,
+      "v_ss_nm_s": 0.0006,
+      "limiting_regime": "IIb: Transport-blocked (sub-percolation / GB-blocked)"
+    }
+  ]
+}

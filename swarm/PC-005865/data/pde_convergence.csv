@@ -1,0 +1,16 @@
+sweep,Nr,rtol,v_lin_nm_s,v_bessel_exact_nm_s,rel_err_vs_bessel,L_nl_60d_um,rel_err_L_nl_vs_N640,mass_bal_err_nl
+spatial_Nr,40,1e-10,0.002308,0.002308,2.538e-06,11.91579,2.734e-06,1.590e-16
+spatial_Nr,80,1e-10,0.002308,0.002308,6.362e-07,11.91582,6.772e-07,1.590e-16
+spatial_Nr,160,1e-10,0.002308,0.002308,1.592e-07,11.91582,1.614e-07,1.590e-16
+spatial_Nr,320,1e-10,0.002308,0.002308,3.980e-08,11.91582,3.228e-08,3.180e-16
+spatial_Nr,640,1e-10,0.002308,0.002308,9.950e-09,11.91583,0.000e+00,1.590e-16
+temporal_rtol,160,1e-05,,,,11.91582,9.058e-10,3.408e-13
+temporal_rtol,160,1e-07,,,,11.91582,5.380e-10,7.663e-14
+temporal_rtol,160,1e-09,,,,11.91582,5.100e-12,3.180e-16
+temporal_rtol,160,1e-11,,,,11.91582,0.000e+00,1.590e-16
+lumped_vs_bessel_lam_Rc=12.56,0,0,0.002307,0.002307,1.308e-06,,old_Grim_err=0.08%,
+lumped_vs_bessel_lam_Rc=5.0,0,0,0.013865,0.013865,4.951e-05,,old_Grim_err=0.31%,
+lumped_vs_bessel_lam_Rc=2.0,0,0,0.066805,0.066904,1.473e-03,,old_Grim_err=2.18%,
+lumped_vs_bessel_lam_Rc=1.0,0,0,0.146983,0.148834,1.244e-02,,old_Grim_err=5.73%,
+lumped_vs_bessel_lam_Rc=0.5,0,0,0.209988,0.223714,6.136e-02,,old_Grim_err=12.16%,
+lumped_vs_bessel_lam_Rc=0.25,0,0,0.235192,0.287673,1.824e-01,,old_Grim_err=24.09%,

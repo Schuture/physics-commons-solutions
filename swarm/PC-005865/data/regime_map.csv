@@ -1,0 +1,22 @@
+system,family,S_nuc,S_eq,R_cr,Bi_surf,Da_rel,w_rel_tr_surf,f_creep,lam_cr_over_Rc,t_inc_h,v_ss_nm_s,limiting_regime
+Sn(2um)/Cu_RT_polished (Illes S2),Sn/Cu,1.44,4.62,0.2821,14.1,inf,0.00/0.93/0.07,0.389,2.679,22.04,0.0264,IIb: Supply/transport-limited (open surface)
+Sn(1um)/Cu_RT_thin (Illes S3),Sn/Cu,1.3,3.84,0.1991,9.389,inf,0.00/0.90/0.10,0.383,3.273,15.34,0.0308,IIb: Supply/transport-limited (open surface)
+Sn(4um)/Brass_RT_incub (Jagtap <180h),Sn/Cu,0.69,3.86,0.2634,0.1728,inf,0.00/0.15/0.85,1.0,6.841,inf,0.0,III: Surface-emergence-limited (oxide / counter-stress / sub-threshold)
+Sn(4um)/Brass_RT_steady (Jagtap >420h),Sn/Cu,1.49,3.86,0.04105,17.28,inf,0.00/0.95/0.05,0.288,6.841,257.35,0.0031,IIb: Supply/transport-limited (open surface)
+Sn(4um)/Brass_3pt_Tensile (Jagtap),Sn/Cu,5.71,8.57,0.01666,9.576,inf,0.00/0.91/0.09,0.131,9.128,2.66,0.0059,IIb: Supply/transport-limited (open surface)
+Sn(4um)/Brass_3pt_Compress (Jagtap),Sn/Cu,0.27,0.56,11.22,0.03006,inf,0.00/0.03/0.97,1.0,2.456,inf,0.0,III: Surface-emergence-limited (oxide / counter-stress / sub-threshold)
+Sn(1.5um)/Cu_Indented_CuO (Fadil >4w),Sn/Cu,0.33,1.67,59.35,0.009916,inf,0.00/0.01/0.99,1.0,1.85,inf,0.0,III: Surface-emergence-limited (oxide / counter-stress / sub-threshold)
+Sn/Ni_underlayer (Fadil PMC8623119),Sn/Cu,0.09,0.38,0.1088,19.83,inf,0.00/0.95/0.05,1.0,4.388,inf,0.0,I: Stress-relaxation / zero-drive limited (S_nuc <= 1)
+Sn-0.7Cu_105C_anneal (Salleh PMC10003934),Sn/Cu,1.14,1.33,2.395,1.555,inf,0.00/0.61/0.39,0.926,0.99,0.32,0.1399,"I: Stress-relaxation-limited (R_cr > 2, active creep mitigation)"
+Sn(2um)/Cu_150C_bake (JEDEC arrest),Sn/Cu,0.36,0.72,5.276,0.8339,inf,0.00/0.45/0.55,1.0,0.888,inf,0.0,I: Stress-relaxation / zero-drive limited (S_nuc <= 1)
+Sn_LoadOff_unloaded (Module 5),Sn/Cu,0.59,0.59,0.07377,14.1,inf,0.00/0.93/0.07,1.0,5.239,inf,0.0,I: Stress-relaxation / zero-drive limited (S_nuc <= 1)
+(Ti_1.00V_0.00)2SnC,Ti2SnC,13.45,38.42,0.2488,55.02,0.113,0.90/0.10/0.00,0.0,2.147,0.0,0.1321,IIa: Reactive-release-limited (Da_rel < 1)
+(Ti_0.50V_0.50)2SnC,Ti2SnC,10.03,28.66,4.701,1908.0,2.867,0.26/0.74/0.00,0.712,0.49,0.0,0.0209,IIb: Transport-blocked (sub-percolation / GB-blocked)
+(Ti_0.25V_0.75)2SnC,Ti2SnC,9.03,25.8,inf,inf,inf,0.00/1.00/0.00,1.0,0.0,inf,0.0,IIb: Transport-blocked (sub-percolation / GB-blocked)
+CeSn3_humid_air (PMC6735330/11901889),RESn3,10.0,21.82,0.06841,2.718,0.0478,0.95/0.03/0.01,0.0,3.221,0.0,1.1774,IIa: Reactive-release-limited (Da_rel < 1)
+CeSn3_dry_air (PMC6735330/11901889),RESn3,7.79,17.0,0.002359,2.718,0.002131,1.00/0.00/0.00,0.0,17.345,0.02,0.0404,IIa: Reactive-release-limited (Da_rel < 1)
+CeSn3_Ge_inhibited (PMC6735330),RESn3,0.43,0.95,1.489e-05,2.718,62.52,0.02/0.72/0.26,1.0,218.292,inf,0.0,III: Surface-emergence-limited (oxide / counter-stress / sub-threshold)
+Mg/SnAg3.5 (PMC4897630),Mg/Sn,1.5,2.67,1.156,346.7,inf,0.00/1.00/0.00,0.71,1.073,15.01,0.0094,IIb: Supply/transport-limited (open surface)
+Mg/SnCu0.7 (PMC4897630),Mg/Sn,1.37,2.44,1.073,346.7,inf,0.00/1.00/0.00,0.715,1.114,19.15,0.0078,IIb: Supply/transport-limited (open surface)
+Mg/SnPb37_high_creep (PMC4897630),Mg/Sn,1.01,1.08,2.859,346.7,inf,0.00/1.00/0.00,0.981,0.682,25.09,0.0006,"I: Stress-relaxation-limited (R_cr > 2, active creep mitigation)"
+Mg/SnZn9_GB_blocked (PMC4897630),Mg/Sn,1.48,2.62,50.23,15330.0,inf,0.00/1.00/0.00,0.988,0.163,15.68,0.0006,IIb: Transport-blocked (sub-percolation / GB-blocked)

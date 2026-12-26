@@ -1,0 +1,12 @@
+system,reaction,V_reactant_cm3_mol,V_product_cm3_mol,delta_V_over_V_pct,physical_role
+Cu6Sn5_local_in_Sn,5 Sn(film) + 6 Cu(diffused) -> Cu6Sn5,81.45,117.73,44.54,Asymmetric Cu insertion into Sn GBs drives local expansion
+Cu6Sn5_global,5 Sn + 6 Cu -> Cu6Sn5,124.11,117.73,-5.14,Global solid-state reaction contracts; local Sn-layer expands
+CeSn3_moist_hydrox,CeSn3 + 3/4 O2 + 3/2 H2O -> Ce(OH)3(P6_3/m) + 3 Sn,63.37,90.66,43.08,Moist hydroxylation (XRD V_Ce(OH)3=41.79): +43.1% expansion + 3 free Sn
+CeSn3_dry_oxide,CeSn3 + O2 -> CeO2 + 3 Sn,63.37,72.72,14.77,Dry oxidation: 2.92x smaller volume expansion than moist hydroxylation
+LaSn3_moist_hydrox,LaSn3 + 3/4 O2 + 3/2 H2O -> La(OH)3(P6_3/m) + 3 Sn,65.36,91.77,40.4,Moist hydroxylation (XRD V_La(OH)3=42.90): +40.4% expansion + 3 free Sn
+LaSn3_dry_oxide,LaSn3 + 3/4 O2 -> 1/2 La2O3 + 3 Sn,65.36,73.89,13.06,Dry oxidation: 3.09x smaller volume expansion than moist hydroxylation
+Ti2SnC_oxygen_rutile,Ti2SnC + O2 -> TiC + TiO2(rutile) + Sn,35.69,47.31,32.56,O2-mediated MAX decomposition: +32.5% expansion + free Sn
+Ti2SnC_oxygen_anatase,Ti2SnC + O2 -> TiC + TiO2(anatase) + Sn,35.69,49.02,37.35,O2-mediated MAX decomposition (anatase): +37.3% expansion
+Ti2SnC_anoxic_decomp,Ti2SnC -> 2 TiC0.5 + Sn,35.69,40.68,14.0,Anoxic/carbide-only decomposition (XRD-detected MC_delta): +14.0%
+V2SnC_oxygen_VO2,V2SnC + O2 -> VC + VO2 + Sn,31.16,44.92,44.13,Vegard-contracted V2SnC (V=31.17 cm^3/mol) O2 decomposition
+Mg_int_to_Mg2Sn_LiVSn,"Sn(matrix, V=16.10) + 2 Mg(int) -> Mg2Sn (PMC4897630)",16.1,47.4,194.41,Interstitial Mg precipitation (+194.4% with Li's V_Sn=16.10; +191.0% with 16.29)

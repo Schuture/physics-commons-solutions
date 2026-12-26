@@ -1,0 +1,11 @@
+T_C,sigma_ss_MPa,v_ss_nm_s,L_600h_um,f_creep_fraction,R_cr_creep_over_whisker,dominant_limit
+0,6.278,0.0049,10.59,0.224,0.288,IIb: Low-T transport/IMC-limited
+15,7.429,0.0157,33.92,0.209,0.265,IIb: Low-T transport/IMC-limited
+25,8.249,0.0315,68.03,0.213,0.27,II: Peak growth window (25-80 C)
+35,9.025,0.059,127.53,0.233,0.304,II: Peak growth window (25-80 C)
+50,9.757,0.1303,281.52,0.316,0.461,II: Peak growth window (25-80 C)
+65,9.452,0.2302,497.21,0.471,0.889,II: Peak growth window (25-80 C)
+80,8.076,0.3173,685.45,0.657,1.916,II: Peak growth window (25-80 C)
+105,4.927,0.2769,598.11,0.903,9.301,I: Creep-mitigated active growth (105 C)
+125,2.854,0.0,0.0,1.0,inf,I/III: Creep-arrested (125-150 C baking mitigation)
+150,1.3,0.0,0.0,1.0,inf,I/III: Creep-arrested (125-150 C baking mitigation)
