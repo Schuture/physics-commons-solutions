@@ -1,0 +1,61 @@
+# PC-015712 Triage Notes (2026-12-25)
+
+## Exact web search queries made
+1. `"PhysRevE.94.063001" OR "10.1103/PhysRevE.94.063001" arxiv scars spherical crystal`
+2. `"PhysRevResearch.6.043098" OR "10.1103/PhysRevResearch.6.043098" Davidyan scars spherical crystal arxiv`
+3. `"dislocation scars" "sphere" OR "spherical crystal" arms orientation rosette twinned 2024 2025 2026 arxiv`
+4. `"Thomson problem" OR "Riesz" sphere "scars" "rosette" "grain boundary" "arms" 2023 2024 2025 2026`
+5. `"10.1103/PhysRevB.79.224115" Wales McKay Altschuler Thomson problem scars rosettes twinned`
+6. `"Structure of curved crystals in the thermodynamic limit and the perfect screening condition" arxiv Travesset`
+7. `"Controlling clouds-to-scars" "Davidyan" arxiv OR pdf`
+8. `"Riesz energy" sphere "scar" OR "rosette" OR "defect motif" arxiv 2024 2025 2026`
+9. `"spherical crystal" "grain boundary scar" "Y-junction" OR "three-arm" OR "arm" OR "star" OR "branched" arxiv`
+10. `"Bowick" OR "Giomi" OR "Travesset" OR "Wales" "spherical" "scars" "orientation" 2024 2025 2026`
+11. `"Thomson problem" "large N" "defect motifs" OR "icosahedral" "scars" "10000" OR "20000" OR "100000" arxiv 2020 2021 2022 2023 2024 2025 2026`
+12. `"Slightly broken icosahedral symmetry advances Thomson problem" Roshal`
+13. `"Certified Improvements to Best-Known Thomson-Problem Configurations" Amore Wales 2026`
+14. `"scar" "spherical crystal" "rosette" "twinned" "power-law" OR "Riesz" OR "Yukawa" OR "short-range" OR "long-range"`
+15. `"grain boundary scar" "sphere" "number of arms" OR "three arms" OR "two arms" OR "five arms" OR "Y-shaped" OR "star-shaped"`
+16. `"PhysRevE.94.063001" pdf OR "arxiv.org/abs/" Travesset 2016`
+17. `site:arxiv.org "Travesset" "perfect screening condition"`
+18. `site:arxiv.org "Amore" "Wales" "Thomson" 2026`
+19. `site:arxiv.org "Shao" "Thomson" "2026" OR "Certified Improvements"`
+20. `"Einert" "Lipowsky" "Schilling" "Langmuir" 2005 "grain boundary scars"`
+21. `"Controlling clouds-to-scars" site:scholarlypublications.universiteitleiden.nl OR site:researchgate.net OR site:pure.biu.ac.il OR site:pmc.ncbi.nlm.nih.gov OR site:arxiv.org`
+22. `"Structure of curved crystals in the thermodynamic limit" site:lib.dr.iastate.edu OR site:dr.lib.iastate.edu OR site:arxiv.org OR "1603." OR "1604." OR "1605." OR "1606." OR "1607." OR "1608." OR "1609."`
+23. `"Riesz energy" "Cambridge" "Thomson" "rosette" "scar" github OR zenodo OR "cam.ac.uk"`
+24. `"Bowick" "Nelson" "Travesset" "Interacting topological defects on frozen topographies" OR "cond-mat/0003423" OR "cond-mat/0509193" OR "0910."`
+25. `"Thomson problem" "logarithmic" "Riesz" "s=1" "s=2" "s=3" "s=6" "s=12" "scars" "rosette" "twinned"`
+26. `"Bowick" "Cacciuto" "Nelson" "Travesset" "crystalline order on a sphere" "cond-mat"`
+27. `"Riesz" "Thomson" "rosette" "scar" "s =" OR "exponent" sphere "N =" "defect" arxiv`
+28. `"Altschuler" "Perez-Garrido" "defect" "sphere" "power law" OR "Riesz" OR "Coulomb"`
+29. `"scar" "orientation" "spherical crystal" "Y-junction" OR "triple junction" OR "branching" OR "bifurcat" OR "arm"`
+30. `"Cambridge Cluster Database" OR "CCD" "Thomson" "Riesz" "wales" "cam.ac.uk"`
+31. `"spherical crystals" "rosettes" OR "twinned" "power law" OR "Riesz" OR "Yukawa" OR "screened Coulomb" OR "Morse" OR "Lennard-Jones"`
+32. `"grain boundary scars" "two arms" OR "three arms" OR "Y-junction" "disclination" "Bowick" OR "Giomi" OR "Travesset" OR "Wales" OR "Nelson"`
+33. `"Davidyan" "Appendix B" OR "geodesic scars" "orientation" "10.1103/PhysRevResearch.6.043098"`
+34. `"Riesz energy" "s =" "Thomson" "rosette" OR "pentagon" "heptagon" "Calef" OR "Hardin" OR "Saff" OR "Wales" OR "Mehta"`
+35. `site:arxiv.org "Azadi" "Grason" "scars" OR "multidislocation" OR "forked"`
+36. `site:arxiv.org "spherical crystal" "scar" "rosette" OR "Y-junction" OR "arm" 2020..2026`
+37. `"defect motifs for spherical topologies" "rosette" "twinned" "power" OR "Riesz" OR "generalized" OR "Yukawa"`
+38. `"Travesset" "Phys. Rev. E 94, 063001" "degeneracy" OR "finite-spacing" OR "finite spacing" OR "scars"`
+39. `"pentagonal buttons" "rhombic" "Bowick" OR "Travesset" OR "spherical crystal" OR "scars"`
+40. `"Guerra" "Kelleher" "Hollingsworth" "Chaikin" "Nature" 2018 "freezing on a sphere" "scars" "rosette" OR "arms"`
+41. `"scar" "spherical crystal" "Yao" OR "Brojan" OR "Sussman" OR "Koning" OR "Beller" OR "Luo" OR "Hocking" 2020..2026`
+42. `"optimal number of arms" OR "number of arms" "grain boundary" "disclination" "sphere" OR "spherical"`
+43. `"rosette" "twinned" "scar" "Riesz" OR "power law" OR "Coulomb" "sphere" 2010..2026`
+44. `"spherical crystal" "dislocation scar" "orientation" "Yukawa" OR "LJ" OR "Morse" OR "hard sphere" OR "power-law" 2020..2026`
+45. `"Riesz" "minimum energy" "sphere" "defects" "s=2" OR "s=3" OR "s=0" OR "logarithmic" "scars" "rosettes"`
+46. `"Observed Asymptotic Differences in Energies of Stable and Minimal Point Configurations" arxiv Calef`
+
+## Sources actually downloaded and inspected
+- `arXiv:cond-mat/0206144` (Bowick, Cacciuto, Nelson, Travesset, PRL 89, 185502, 2002) — explicitly leaves "a reliable determination of the optimal number of arms within a grain boundary" to future work.
+- `arXiv:cond-mat/0509777` (Bowick, Cacciuto, Nelson, Travesset, PRB 73, 024115, 2006) — shows m=2 scars and m=5 pentagonal buttons (M~2000 continuum model) for 1/r^gamma (0<gamma<2); explicitly leaves number of arms, variable spacing, and length to future work.
+- `arXiv:1312.4621` (Azadi & Grason, PRL 112, 225502, 2014) — spherical cap with no +1 disclinations; neutral boundary-to-bulk scars, forked-scar transition.
+- `arXiv:1408.3473` (Roshal, Myasnikova, Rochal, Phys. Lett. A 379, 372, 2015) — slightly broken icosahedral CK structures, 600<=N<=1000, s=1.
+- `arXiv:2002.02446` (Garcia-Aguilar, Fonda, Giomi, PRE 101, 063005, 2020) — continuum dislocation-flux model with 12 icosahedral sources + 20 dodecahedral sinks (m=5 symmetry); no comparison of arm numbers m or interaction potentials.
+- `arXiv:2610.08122` (Amore & Wales, J. Chem. Phys. 165, 164104, Oct 2026) — OSHBH Thomson s=1 up to N=9913; Mollweide Figs 7-8 show m=2 linear and m=3 Y-junction scars at N=4352,5792,5872 and m=5 star/pentagonal-button defects at N=9912. No analysis of arm-number/orientation selection or exponent dependence.
+- `arXiv:2611.17776` (Shao, Wang, Liu, Peng, Nov 2026) — certified improvements at N=912, 1382, 2502 (same defect inventories/scar compositions as CCD).
+- Downloaded (not yet read in full): `arXiv:cond-mat/9911379` (Bowick, Nelson, Travesset, PRB 62, 8738, 2000).
+- Cambridge Riesz Energy Database (`http://www-wales.ch.cam.ac.uk/~wales/CCD/Thomson/site/s_1/index.html`): 53 downloadable `s=1` configs for `512 <= N <= 9913` (format verified on `points_5792_1.dat`).
+- Blocked (APS HTTP 403, deleted, not bypassed): `PhysRevE.94.063001` (Travesset 2016) and `PhysRevResearch.6.043098` (Davidyan et al. 2024).

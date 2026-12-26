@@ -1,0 +1,253 @@
+Found 53 CCD s=1 files.
+    N    R/a   N5   N7 other  N7/12  Nd/Ra #q1 icoDev motifs (q=+1 cores)                        #freeDisl arm_v_deg (0=vtx,36=face)    sat_v_deg
+  512   5.94   24   12     0   1.00  0.168  12   9.05 chain_len3:12                                      0 med=9.4 [1,25]               -
+  516   5.96   24   12     0   1.00  0.168  12  17.35 chain_len3:12                                      0 med=19.2 [1,28]              -
+  518   5.97   24   12     0   1.00  0.167  12   9.43 chain_len3:12                                      0 med=15.9 [10,20]             -
+  522   6.00   24   12     0   1.00  0.167  12  10.60 chain_len3:12                                      0 med=11.9 [0,31]              -
+  532   6.06   24   12     0   1.00  0.165  12  10.64 chain_len3:12                                      0 med=15.6 [2,26]              -
+  534   6.07   24   12     0   1.00  0.165  12  16.18 chain_len3:12                                      0 med=12.8 [1,38]              -
+  538   6.09   24   12     0   1.00  0.164  12  16.42 chain_len3:12                                      0 med=13.3 [1,31]              -
+  542   6.11   24   12     0   1.00  0.164  12  15.27 chain_len3:12                                      0 med=10.1 [2,30]              -
+  548   6.15   24   12     0   1.00  0.163  12  11.32 chain_len3:12                                      0 med=11.7 [4,20]              -
+  572   6.28   24   12     0   1.00  0.159  12  12.53 chain_len3:12                                      0 med=9.6 [6,29]               -
+  612   6.49   24   12     0   1.00  0.154  12  14.04 chain_len3:12                                      0 med=10.0 [1,38]              -
+  620   6.54   24   12     0   1.00  0.153  12   5.43 chain_len3:12                                      0 med=13.6 [0,29]              -
+  642   6.65   24   12     0   1.00  0.150  12  24.02 chain_len3:12                                      0 med=5.3 [1,24]               -
+  660   6.74   24   12     0   1.00  0.148  12  15.04 chain_len3:12                                      0 med=13.1 [0,31]              -
+  672   6.81   24   12     0   1.00  0.147  12  15.59 chain_len3:12                                      0 med=13.9 [2,32]              -
+  722   7.05   24   12     0   1.00  0.142  12  11.53 chain_len3:11,iso5:1                               1 med=9.9 [0,32]               med=7.6 (n=1)
+  732   7.10   24   12     0   1.00  0.141  12  11.53 chain_len3:12                                      0 med=16.8 [2,31]              -
+  739   7.14   24   12     0   1.00  0.140  12   6.11 chain_len3:12                                      0 med=10.3 [3,15]              -
+  740   7.14   24   12     0   1.00  0.140  12   4.89 chain_len3:12                                      0 med=11.3 [9,14]              -
+  743   7.16   24   12     0   1.00  0.140  12  12.59 chain_len3:12                                      0 med=10.3 [1,26]              -
+  745   7.17   24   12     0   1.00  0.140  12  10.20 chain_len3:12                                      0 med=10.9 [1,28]              -
+  750   7.19   24   12     0   1.00  0.139  12   4.99 chain_len3:12                                      0 med=11.4 [1,23]              -
+  752   7.20   24   12     0   1.00  0.139  12  12.50 chain_len3:12                                      0 med=15.0 [0,30]              -
+  753   7.20   24   12     0   1.00  0.139  12  12.61 chain_len3:12                                      0 med=12.7 [1,32]              -
+  755   7.21   24   12     0   1.00  0.139  12  12.19 chain_len3:12                                      0 med=12.5 [2,32]              -
+  759   7.23   24   12     0   1.00  0.138  12  10.94 chain_len3:11,iso5:1                               1 med=13.4 [0,25]              med=4.9 (n=1)
+  762   7.25   24   12     0   1.00  0.138  12  15.97 chain_len3:12                                      0 med=7.6 [0,20]               -
+  777   7.32   24   12     0   1.00  0.137  12  15.25 chain_len3:12                                      0 med=12.8 [1,25]              -
+  780   7.33   24   12     0   1.00  0.136  12   4.74 chain_len3:12                                      0 med=16.3 [3,31]              -
+  792   7.39   24   12     0   1.00  0.135  12   6.78 chain_len3:12                                      0 med=14.5 [4,25]              -
+  812   7.48   24   12     0   1.00  0.134  12   9.05 chain_len3:12                                      0 med=14.2 [2,26]              -
+  842   7.62   24   12     0   1.00  0.131  12  11.50 chain_len3:11,iso5:1                               1 med=12.2 [2,18]              med=5.6 (n=1)
+  900   7.88   24   12     0   1.00  0.127  12   4.73 chain_len3:12                                      0 med=11.2 [5,17]              -
+  912   7.93   33   21     0   1.75  0.221  12  10.33 chain_len3:3,chain_len5:1,cyclic_q1_n5_c1:8         0 med=6.5 [0,33]               -
+  920   7.96   24   12     0   1.00  0.126  12   4.46 chain_len3:12                                      0 med=11.1 [0,25]              -
+  932   8.01   35   23     0   1.92  0.239  12  17.30 chain_len5:3,cyclic_q1_n5_c1:8,iso5:1              1 med=10.6 [1,39]              med=2.9 (n=1)
+  960   8.13   36   24     0   2.00  0.246  12  10.75 cyclic_q1_n5_c1:12                                 0 med=13.6 [4,23]              -
+  972   8.18   36   24     0   2.00  0.244  12  12.70 cyclic_q1_n5_c1:12                                 0 med=0.3 [0,0]                -
+ 1382   9.76   57   45     0   3.75  0.384  12   6.02 cyclic_q1_n11_c10:7,cyclic_q1_n5_c1:5              0 med=2.9 [0,6]                -
+ 2000  11.74   60   48     0   4.00  0.341  12  11.86 chain_len5:2,cyclic_q1_n11_c10:6,cyclic_q1_n5_c1:4         6 med=5.6 [1,38]               med=6.5 (n=6)
+ 2192  12.29   48   36     0   3.00  0.244  12   9.61 chain_len3:4,chain_len5:2,cyclic_q1_n5_c1:6        16 med=7.2 [1,37]               med=10.0 (n=16)
+ 2500  13.13   57   45     0   3.75  0.286  12   9.56 chain_len3:9,cyclic_q1_n11_c10:3                  21 med=11.9 [3,18]              med=7.1 (n=21)
+ 2502  13.13   54   42     0   3.50  0.267  12   4.72 chain_len3:10,cyclic_q1_n11_c10:2                 22 med=12.9 [5,18]              med=11.5 (n=22)
+ 2832  13.97   84   72     0   6.00  0.429  12   6.53 cyclic_q1_n11_c10:12                              12 -                            med=11.6 (n=12)
+ 3182  14.81   60   48     0   4.00  0.270  12   7.51 chain_len5:12                                     24 med=15.7 [0,37]              med=30.3 (n=24)
+ 3552  15.65   63   51     0   4.25  0.272  12  11.40 chain_len3:2,chain_len5:5,chain_len7:3,cyclic_q1_n5_c1:2        26 med=19.3 [4,35]              med=14.0 (n=26)
+ 3942  16.48   72   60     0   5.00  0.303  12  10.13 chain_len5:6,chain_len7:6                         30 med=22.4 [1,34]              med=6.1 (n=30)
+ 4352  17.32   72   60     0   5.00  0.289  12   4.52 chain_len5:12                                     36 med=17.1 [1,33]              med=12.8 (n=36)
+ 5792  19.98   84   72     0   6.00  0.300  12  10.62 chain_len5:8,cyclic_q1_n5_c1:4                    48 med=13.6 [0,35]              med=8.9 (n=48)
+ 5872  20.12   90   78     0   6.50  0.323  12  12.34 chain_len3:1,chain_len5:5,chain_len7:3,chain_len9:1,cyclic_q1_n7_c1:1,cyclic_q1_n9_c1:1        47 med=14.8 [0,37]              med=17.6 (n=47)
+ 9911  26.13  132  120     0  10.00  0.383  12   0.02 cyclic_q1_n11_c10:12                              60 -                            med=7.5 (n=60)
+ 9912  26.14  132  120     0  10.00  0.383  12   0.00 cyclic_q1_n11_c10:12                              60 -                            med=7.5 (n=60)
+ 9913  26.14  132  120     0  10.00  0.383  12   0.02 cyclic_q1_n11_c10:12                              60 -                            med=7.5 (n=60)
+
+=== DETAILED DEFECT BASIN ANALYSIS FOR SELECTED N ===
+
+--- N=512 (R/a=5.940, ico_maxdev=9.05 deg) ---
+  basin  0: chain_len3           sz= 3 n7_tot= 1 leaves=2 inter=[164.0, 196.0] geo=[8.2, 8.2] armV=[13.4, 1.4] | satDisl=0 satR=[] satV=[]
+  basin  1: chain_len3           sz= 3 n7_tot= 1 leaves=2 inter=[164.5, 195.5] geo=[8.2, 8.2] armV=[25.1, 6.0] | satDisl=0 satR=[] satV=[]
+  basin  2: chain_len3           sz= 3 n7_tot= 1 leaves=2 inter=[165.2, 194.8] geo=[8.3, 8.3] armV=[12.0, 6.8] | satDisl=0 satR=[] satV=[]
+  basin  3: chain_len3           sz= 3 n7_tot= 1 leaves=2 inter=[164.5, 195.5] geo=[8.2, 8.2] armV=[6.0, 25.1] | satDisl=0 satR=[] satV=[]
+  basin  4: chain_len3           sz= 3 n7_tot= 1 leaves=2 inter=[164.5, 195.5] geo=[8.2, 8.2] armV=[6.0, 25.1] | satDisl=0 satR=[] satV=[]
+  basin  5: chain_len3           sz= 3 n7_tot= 1 leaves=2 inter=[164.0, 196.0] geo=[8.2, 8.2] armV=[1.4, 13.4] | satDisl=0 satR=[] satV=[]
+  basin  6: chain_len3           sz= 3 n7_tot= 1 leaves=2 inter=[165.2, 194.8] geo=[8.3, 8.3] armV=[12.0, 6.8] | satDisl=0 satR=[] satV=[]
+  basin  7: chain_len3           sz= 3 n7_tot= 1 leaves=2 inter=[165.2, 194.8] geo=[8.3, 8.3] armV=[6.8, 12.0] | satDisl=0 satR=[] satV=[]
+  basin  8: chain_len3           sz= 3 n7_tot= 1 leaves=2 inter=[165.2, 194.8] geo=[8.3, 8.3] armV=[12.0, 6.8] | satDisl=0 satR=[] satV=[]
+  basin  9: chain_len3           sz= 3 n7_tot= 1 leaves=2 inter=[164.0, 196.0] geo=[8.2, 8.2] armV=[13.4, 1.4] | satDisl=0 satR=[] satV=[]
+  basin 10: chain_len3           sz= 3 n7_tot= 1 leaves=2 inter=[164.0, 196.0] geo=[8.2, 8.2] armV=[1.4, 13.4] | satDisl=0 satR=[] satV=[]
+  basin 11: chain_len3           sz= 3 n7_tot= 1 leaves=2 inter=[164.5, 195.5] geo=[8.2, 8.2] armV=[25.1, 6.0] | satDisl=0 satR=[] satV=[]
+
+--- N=642 (R/a=6.652, ico_maxdev=24.02 deg) ---
+  basin  0: chain_len3           sz= 3 n7_tot= 1 leaves=2 inter=[166.4, 193.6] geo=[7.5, 7.5] armV=[1.3, 5.9] | satDisl=0 satR=[] satV=[]
+  basin  1: chain_len3           sz= 3 n7_tot= 1 leaves=2 inter=[164.5, 195.5] geo=[7.3, 7.3] armV=[14.6, 12.4] | satDisl=0 satR=[] satV=[]
+  basin  2: chain_len3           sz= 3 n7_tot= 1 leaves=2 inter=[164.5, 195.5] geo=[7.3, 7.3] armV=[14.6, 12.4] | satDisl=0 satR=[] satV=[]
+  basin  3: chain_len3           sz= 3 n7_tot= 1 leaves=2 inter=[165.2, 194.8] geo=[7.4, 7.4] armV=[5.4, 23.9] | satDisl=0 satR=[] satV=[]
+  basin  4: chain_len3           sz= 3 n7_tot= 1 leaves=2 inter=[165.6, 194.4] geo=[7.4, 7.4] armV=[2.8, 0.7] | satDisl=0 satR=[] satV=[]
+  basin  5: chain_len3           sz= 3 n7_tot= 1 leaves=2 inter=[165.2, 194.8] geo=[7.4, 7.4] armV=[5.4, 23.9] | satDisl=0 satR=[] satV=[]
+  basin  6: chain_len3           sz= 3 n7_tot= 1 leaves=2 inter=[165.4, 194.6] geo=[7.4, 7.4] armV=[4.9, 5.2] | satDisl=0 satR=[] satV=[]
+  basin  7: chain_len3           sz= 3 n7_tot= 1 leaves=2 inter=[165.5, 194.5] geo=[7.4, 7.4] armV=[7.9, 5.3] | satDisl=0 satR=[] satV=[]
+  basin  8: chain_len3           sz= 3 n7_tot= 1 leaves=2 inter=[165.4, 194.6] geo=[7.4, 7.4] armV=[5.2, 4.9] | satDisl=0 satR=[] satV=[]
+  basin  9: chain_len3           sz= 3 n7_tot= 1 leaves=2 inter=[165.5, 194.5] geo=[7.4, 7.4] armV=[7.9, 5.3] | satDisl=0 satR=[] satV=[]
+  basin 10: chain_len3           sz= 3 n7_tot= 1 leaves=2 inter=[165.6, 194.4] geo=[7.4, 7.4] armV=[2.8, 0.7] | satDisl=0 satR=[] satV=[]
+  basin 11: chain_len3           sz= 3 n7_tot= 1 leaves=2 inter=[166.4, 193.6] geo=[7.5, 7.5] armV=[5.9, 1.3] | satDisl=0 satR=[] satV=[]
+
+--- N=912 (R/a=7.928, ico_maxdev=10.33 deg) ---
+  basin  0: cyclic_q1_n5_c1      sz= 5 n7_tot= 2 leaves=2 inter=[157.5, 202.5] geo=[10.4, 10.4] armV=[1.7, 14.7] | satDisl=0 satR=[] satV=[]
+  basin  1: cyclic_q1_n5_c1      sz= 5 n7_tot= 2 leaves=2 inter=[156.8, 203.2] geo=[10.4, 10.3] armV=[14.4, 12.9] | satDisl=0 satR=[] satV=[]
+  basin  2: cyclic_q1_n5_c1      sz= 5 n7_tot= 2 leaves=2 inter=[156.9, 203.1] geo=[10.4, 10.3] armV=[1.6, 7.1] | satDisl=0 satR=[] satV=[]
+  basin  3: chain_len3           sz= 3 n7_tot= 1 leaves=2 inter=[164.4, 195.6] geo=[6.1, 6.1] armV=[15.7, 9.9] | satDisl=0 satR=[] satV=[]
+  basin  4: cyclic_q1_n5_c1      sz= 5 n7_tot= 2 leaves=2 inter=[156.9, 203.1] geo=[10.3, 10.4] armV=[2.5, 2.4] | satDisl=0 satR=[] satV=[]
+  basin  5: cyclic_q1_n5_c1      sz= 5 n7_tot= 2 leaves=2 inter=[157.6, 202.4] geo=[10.3, 10.4] armV=[3.2, 4.9] | satDisl=0 satR=[] satV=[]
+  basin  6: cyclic_q1_n5_c1      sz= 5 n7_tot= 2 leaves=2 inter=[158.4, 201.6] geo=[10.3, 10.4] armV=[0.0, 5.5] | satDisl=0 satR=[] satV=[]
+  basin  7: cyclic_q1_n5_c1      sz= 5 n7_tot= 2 leaves=2 inter=[157.3, 202.7] geo=[10.3, 10.4] armV=[3.1, 8.6] | satDisl=0 satR=[] satV=[]
+  basin  8: chain_len3           sz= 3 n7_tot= 1 leaves=2 inter=[164.8, 195.2] geo=[6.2, 6.2] armV=[8.2, 19.6] | satDisl=0 satR=[] satV=[]
+  basin  9: cyclic_q1_n5_c1      sz= 5 n7_tot= 2 leaves=2 inter=[156.3, 203.7] geo=[10.3, 10.3] armV=[2.6, 1.0] | satDisl=0 satR=[] satV=[]
+  basin 10: chain_len3           sz= 3 n7_tot= 1 leaves=2 inter=[164.6, 195.4] geo=[6.2, 6.1] armV=[18.6, 19.7] | satDisl=0 satR=[] satV=[]
+  basin 11: chain_len5           sz= 5 n7_tot= 2 leaves=2 inter=[165.4, 194.6] geo=[12.5, 11.7] armV=[5.8, 32.8] | satDisl=0 satR=[] satV=[]
+
+--- N=1382 (R/a=9.759, ico_maxdev=6.02 deg) ---
+  basin  0: cyclic_q1_n11_c10    sz=11 n7_tot= 5 leaves=0 inter=[] geo=[] armV=[] | satDisl=0 satR=[] satV=[]
+  basin  1: cyclic_q1_n11_c10    sz=11 n7_tot= 5 leaves=0 inter=[] geo=[] armV=[] | satDisl=0 satR=[] satV=[]
+  basin  2: cyclic_q1_n11_c10    sz=11 n7_tot= 5 leaves=0 inter=[] geo=[] armV=[] | satDisl=0 satR=[] satV=[]
+  basin  3: cyclic_q1_n11_c10    sz=11 n7_tot= 5 leaves=0 inter=[] geo=[] armV=[] | satDisl=0 satR=[] satV=[]
+  basin  4: cyclic_q1_n11_c10    sz=11 n7_tot= 5 leaves=0 inter=[] geo=[] armV=[] | satDisl=0 satR=[] satV=[]
+  basin  5: cyclic_q1_n11_c10    sz=11 n7_tot= 5 leaves=0 inter=[] geo=[] armV=[] | satDisl=0 satR=[] satV=[]
+  basin  6: cyclic_q1_n11_c10    sz=11 n7_tot= 5 leaves=0 inter=[] geo=[] armV=[] | satDisl=0 satR=[] satV=[]
+  basin  7: cyclic_q1_n5_c1      sz= 5 n7_tot= 2 leaves=2 inter=[156.2, 203.8] geo=[8.4, 8.4] armV=[0.1, 6.0] | satDisl=0 satR=[] satV=[]
+  basin  8: cyclic_q1_n5_c1      sz= 5 n7_tot= 2 leaves=2 inter=[156.2, 203.8] geo=[8.4, 8.4] armV=[0.4, 6.4] | satDisl=0 satR=[] satV=[]
+  basin  9: cyclic_q1_n5_c1      sz= 5 n7_tot= 2 leaves=2 inter=[156.2, 203.8] geo=[8.4, 8.4] armV=[0.1, 6.1] | satDisl=0 satR=[] satV=[]
+  basin 10: cyclic_q1_n5_c1      sz= 5 n7_tot= 2 leaves=2 inter=[156.1, 203.9] geo=[8.4, 8.4] armV=[0.3, 5.4] | satDisl=0 satR=[] satV=[]
+  basin 11: cyclic_q1_n5_c1      sz= 5 n7_tot= 2 leaves=2 inter=[156.1, 203.9] geo=[8.4, 8.4] armV=[5.3, 0.3] | satDisl=0 satR=[] satV=[]
+
+--- N=2000 (R/a=11.740, ico_maxdev=11.86 deg) ---
+  basin  0: cyclic_q1_n5_c1      sz= 5 n7_tot= 3 leaves=2 inter=[157.8, 202.2] geo=[7.0, 7.1] armV=[12.2, 3.0] | satDisl=1 satR=[16.9] satV=[6.1]
+  basin  1: cyclic_q1_n5_c1      sz= 5 n7_tot= 3 leaves=2 inter=[157.8, 202.2] geo=[7.0, 7.1] armV=[14.3, 4.1] | satDisl=1 satR=[17.0] satV=[0.8]
+  basin  2: cyclic_q1_n11_c10    sz=11 n7_tot= 5 leaves=0 inter=[] geo=[] armV=[] | satDisl=0 satR=[] satV=[]
+  basin  3: cyclic_q1_n11_c10    sz=11 n7_tot= 5 leaves=0 inter=[] geo=[] armV=[] | satDisl=0 satR=[] satV=[]
+  basin  4: cyclic_q1_n5_c1      sz= 5 n7_tot= 3 leaves=2 inter=[156.4, 203.6] geo=[7.0, 7.0] armV=[2.7, 1.3] | satDisl=1 satR=[13.5] satV=[7.4]
+  basin  5: cyclic_q1_n11_c10    sz=11 n7_tot= 5 leaves=0 inter=[] geo=[] armV=[] | satDisl=0 satR=[] satV=[]
+  basin  6: cyclic_q1_n11_c10    sz=11 n7_tot= 5 leaves=0 inter=[] geo=[] armV=[] | satDisl=0 satR=[] satV=[]
+  basin  7: cyclic_q1_n11_c10    sz=11 n7_tot= 5 leaves=0 inter=[] geo=[] armV=[] | satDisl=0 satR=[] satV=[]
+  basin  8: cyclic_q1_n11_c10    sz=11 n7_tot= 5 leaves=0 inter=[] geo=[] armV=[] | satDisl=0 satR=[] satV=[]
+  basin  9: chain_len5           sz= 5 n7_tot= 3 leaves=2 inter=[165.3, 194.7] geo=[8.4, 7.9] armV=[7.1, 37.9] | satDisl=1 satR=[18.2] satV=[3.0]
+  basin 10: chain_len5           sz= 5 n7_tot= 3 leaves=2 inter=[163.3, 196.7] geo=[7.7, 8.2] armV=[33.2, 4.2] | satDisl=1 satR=[12.6] satV=[6.9]
+  basin 11: cyclic_q1_n5_c1      sz= 5 n7_tot= 3 leaves=2 inter=[155.9, 204.1] geo=[7.0, 6.9] armV=[9.0, 0.9] | satDisl=1 satR=[13.3] satV=[15.9]
+
+--- N=2502 (R/a=13.131, ico_maxdev=4.72 deg) ---
+  basin  0: chain_len3           sz= 3 n7_tot= 3 leaves=2 inter=[166.5, 193.5] geo=[3.8, 3.8] armV=[17.8, 10.3] | satDisl=2 satR=[11.0, 12.6] satV=[16.6, 3.8]
+  basin  1: cyclic_q1_n11_c10    sz=11 n7_tot= 6 leaves=0 inter=[] geo=[] armV=[] | satDisl=1 satR=[14.7] satV=[1.6]
+  basin  2: chain_len3           sz= 3 n7_tot= 3 leaves=2 inter=[165.8, 194.2] geo=[3.8, 3.8] armV=[12.8, 11.9] | satDisl=2 satR=[11.1, 12.7] satV=[20.6, 6.9]
+  basin  3: chain_len3           sz= 3 n7_tot= 3 leaves=2 inter=[166.7, 193.3] geo=[3.8, 3.8] armV=[13.4, 10.9] | satDisl=2 satR=[11.0, 12.7] satV=[24.3, 6.8]
+  basin  4: chain_len3           sz= 3 n7_tot= 3 leaves=2 inter=[166.7, 193.3] geo=[3.8, 3.8] armV=[12.7, 13.9] | satDisl=2 satR=[11.0, 12.7] satV=[21.8, 6.1]
+  basin  5: cyclic_q1_n11_c10    sz=11 n7_tot= 6 leaves=0 inter=[] geo=[] armV=[] | satDisl=1 satR=[14.7] satV=[8.7]
+  basin  6: chain_len3           sz= 3 n7_tot= 3 leaves=2 inter=[166.9, 193.1] geo=[3.8, 3.8] armV=[9.5, 15.0] | satDisl=2 satR=[12.7, 11.0] satV=[2.9, 16.0]
+  basin  7: chain_len3           sz= 3 n7_tot= 3 leaves=2 inter=[166.5, 193.5] geo=[3.8, 3.8] armV=[17.6, 5.0] | satDisl=2 satR=[9.8, 11.0] satV=[4.8, 16.6]
+  basin  8: chain_len3           sz= 3 n7_tot= 3 leaves=2 inter=[166.5, 193.5] geo=[3.8, 3.8] armV=[13.2, 10.8] | satDisl=2 satR=[12.7, 11.0] satV=[6.7, 21.5]
+  basin  9: chain_len3           sz= 3 n7_tot= 3 leaves=2 inter=[166.0, 194.0] geo=[3.8, 3.8] armV=[14.6, 4.9] | satDisl=2 satR=[11.1, 12.7] satV=[14.3, 1.2]
+  basin 10: chain_len3           sz= 3 n7_tot= 3 leaves=2 inter=[166.8, 193.2] geo=[3.8, 3.8] armV=[15.4, 10.3] | satDisl=2 satR=[11.1, 11.2] satV=[17.3, 19.2]
+  basin 11: chain_len3           sz= 3 n7_tot= 3 leaves=2 inter=[166.5, 193.5] geo=[3.8, 3.8] armV=[13.5, 12.9] | satDisl=2 satR=[12.6, 11.0] satV=[6.9, 16.4]
+
+--- N=3182 (R/a=14.808, ico_maxdev=7.51 deg) ---
+  basin  0: chain_len5           sz= 5 n7_tot= 4 leaves=2 inter=[166.3, 193.7] geo=[6.8, 6.5] armV=[1.4, 24.0] | satDisl=2 satR=[12.7, 13.2] satV=[33.6, 30.4]
+  basin  1: chain_len5           sz= 5 n7_tot= 4 leaves=2 inter=[166.3, 193.7] geo=[6.4, 6.8] armV=[22.5, 1.2] | satDisl=2 satR=[13.2, 12.7] satV=[30.3, 33.7]
+  basin  2: chain_len5           sz= 5 n7_tot= 4 leaves=2 inter=[165.8, 194.2] geo=[6.7, 6.4] armV=[5.1, 22.9] | satDisl=2 satR=[13.2, 14.6] satV=[37.0, 8.4]
+  basin  3: chain_len5           sz= 5 n7_tot= 4 leaves=2 inter=[166.0, 194.0] geo=[6.9, 6.4] armV=[11.0, 37.1] | satDisl=2 satR=[11.9, 13.7] satV=[28.5, 24.2]
+  basin  4: chain_len5           sz= 5 n7_tot= 4 leaves=2 inter=[165.7, 194.3] geo=[6.3, 6.6] armV=[22.6, 3.0] | satDisl=2 satR=[13.1, 14.5] satV=[38.2, 6.1]
+  basin  5: chain_len5           sz= 5 n7_tot= 4 leaves=2 inter=[166.3, 193.7] geo=[6.8, 6.4] armV=[0.2, 22.7] | satDisl=2 satR=[12.7, 13.2] satV=[32.6, 28.1]
+  basin  6: chain_len5           sz= 5 n7_tot= 4 leaves=2 inter=[165.9, 194.1] geo=[6.7, 6.4] armV=[5.3, 20.6] | satDisl=2 satR=[13.2, 14.6] satV=[38.2, 8.5]
+  basin  7: chain_len5           sz= 5 n7_tot= 4 leaves=2 inter=[165.9, 194.1] geo=[6.7, 6.4] armV=[5.3, 20.8] | satDisl=2 satR=[13.2, 14.6] satV=[37.3, 8.6]
+  basin  8: chain_len5           sz= 5 n7_tot= 4 leaves=2 inter=[165.9, 194.1] geo=[6.3, 6.7] armV=[20.4, 4.4] | satDisl=2 satR=[13.2, 14.6] satV=[38.4, 7.7]
+  basin  9: chain_len5           sz= 5 n7_tot= 4 leaves=2 inter=[166.1, 193.9] geo=[6.7, 6.4] armV=[5.3, 22.8] | satDisl=2 satR=[13.1, 14.6] satV=[37.2, 8.5]
+  basin 10: chain_len5           sz= 5 n7_tot= 4 leaves=2 inter=[165.7, 194.3] geo=[6.3, 6.6] armV=[36.0, 10.6] | satDisl=2 satR=[13.9, 13.8] satV=[21.8, 39.9]
+  basin 11: chain_len5           sz= 5 n7_tot= 4 leaves=2 inter=[165.8, 194.2] geo=[6.3, 6.7] armV=[21.3, 4.7] | satDisl=2 satR=[13.2, 14.5] satV=[38.2, 7.9]
+
+--- N=3942 (R/a=16.482, ico_maxdev=10.13 deg) ---
+  basin  0: chain_len7           sz= 7 n7_tot= 5 leaves=2 inter=[177.4, 182.6] geo=[9.0, 8.7] armV=[13.9, 31.1] | satDisl=2 satR=[14.6, 18.9] satV=[23.5, 6.2]
+  basin  1: chain_len7           sz= 7 n7_tot= 5 leaves=2 inter=[177.3, 182.7] geo=[9.0, 8.6] armV=[13.9, 33.0] | satDisl=2 satR=[14.6, 18.9] satV=[21.8, 6.1]
+  basin  2: chain_len5           sz= 5 n7_tot= 5 leaves=2 inter=[166.2, 193.8] geo=[6.1, 5.8] armV=[0.6, 33.7] | satDisl=3 satR=[11.9, 21.9, 13.2] satV=[20.2, 3.8, 2.7]
+  basin  3: chain_len5           sz= 5 n7_tot= 5 leaves=2 inter=[166.1, 193.9] geo=[6.1, 5.8] armV=[0.7, 31.7] | satDisl=3 satR=[11.9, 21.9, 13.2] satV=[20.1, 3.8, 2.6]
+  basin  4: chain_len7           sz= 7 n7_tot= 5 leaves=2 inter=[177.3, 182.7] geo=[9.0, 8.6] armV=[13.9, 31.0] | satDisl=2 satR=[14.6, 18.9] satV=[21.7, 6.1]
+  basin  5: chain_len5           sz= 5 n7_tot= 5 leaves=2 inter=[166.1, 193.9] geo=[6.1, 5.8] armV=[0.6, 33.6] | satDisl=3 satR=[11.9, 21.8, 13.2] satV=[18.5, 3.7, 2.6]
+  basin  6: chain_len7           sz= 7 n7_tot= 5 leaves=2 inter=[177.3, 182.7] geo=[9.0, 8.6] armV=[13.9, 31.0] | satDisl=2 satR=[14.6, 18.9] satV=[21.7, 6.1]
+  basin  7: chain_len5           sz= 5 n7_tot= 5 leaves=2 inter=[166.1, 193.9] geo=[6.1, 5.8] armV=[0.6, 33.6] | satDisl=3 satR=[11.9, 21.8, 13.2] satV=[18.5, 3.7, 2.6]
+  basin  8: chain_len5           sz= 5 n7_tot= 5 leaves=2 inter=[166.1, 193.9] geo=[6.1, 5.8] armV=[0.7, 31.7] | satDisl=3 satR=[11.9, 21.9, 13.2] satV=[20.1, 3.8, 2.6]
+  basin  9: chain_len7           sz= 7 n7_tot= 5 leaves=2 inter=[177.4, 182.6] geo=[9.0, 8.7] armV=[13.9, 31.1] | satDisl=2 satR=[14.6, 18.9] satV=[23.5, 6.2]
+  basin 10: chain_len7           sz= 7 n7_tot= 5 leaves=2 inter=[177.3, 182.7] geo=[9.0, 8.6] armV=[13.9, 33.0] | satDisl=2 satR=[14.6, 18.9] satV=[21.8, 6.1]
+  basin 11: chain_len5           sz= 5 n7_tot= 5 leaves=2 inter=[166.2, 193.8] geo=[6.1, 5.8] armV=[0.6, 33.7] | satDisl=3 satR=[11.9, 21.9, 13.2] satV=[20.2, 3.8, 2.7]
+
+--- N=4352 (R/a=17.318, ico_maxdev=4.52 deg) ---
+  basin  0: chain_len5           sz= 5 n7_tot= 5 leaves=2 inter=[165.7, 194.3] geo=[5.5, 5.8] armV=[30.3, 15.7] | satDisl=3 satR=[12.7, 11.6, 11.3] satV=[7.5, 30.8, 7.9]
+  basin  1: chain_len5           sz= 5 n7_tot= 5 leaves=2 inter=[166.0, 194.0] geo=[5.4, 5.7] armV=[16.5, 2.3] | satDisl=3 satR=[11.7, 12.6, 14.3] satV=[11.4, 26.4, 6.7]
+  basin  2: chain_len5           sz= 5 n7_tot= 5 leaves=2 inter=[165.6, 194.4] geo=[5.4, 5.7] armV=[17.7, 2.6] | satDisl=3 satR=[11.6, 14.4, 12.6] satV=[11.1, 5.6, 26.3]
+  basin  3: chain_len5           sz= 5 n7_tot= 5 leaves=2 inter=[165.7, 194.3] geo=[5.8, 5.4] armV=[15.4, 30.5] | satDisl=3 satR=[11.6, 12.6, 11.3] satV=[32.1, 7.4, 7.9]
+  basin  4: chain_len5           sz= 5 n7_tot= 5 leaves=2 inter=[165.9, 194.1] geo=[5.8, 5.5] armV=[0.8, 15.1] | satDisl=3 satR=[11.7, 11.3, 12.6] satV=[16.5, 31.3, 30.9]
+  basin  5: chain_len5           sz= 5 n7_tot= 5 leaves=2 inter=[165.6, 194.4] geo=[5.5, 5.7] armV=[30.3, 16.3] | satDisl=3 satR=[10.7, 11.3, 10.9] satV=[21.7, 8.0, 14.1]
+  basin  6: chain_len5           sz= 5 n7_tot= 5 leaves=2 inter=[166.9, 193.1] geo=[5.8, 5.6] armV=[20.0, 33.1] | satDisl=3 satR=[10.7, 11.8, 11.4] satV=[23.5, 34.5, 11.2]
+  basin  7: chain_len5           sz= 5 n7_tot= 5 leaves=2 inter=[165.8, 194.2] geo=[5.8, 5.5] armV=[15.3, 30.4] | satDisl=3 satR=[12.7, 11.7, 11.4] satV=[7.7, 29.0, 7.9]
+  basin  8: chain_len5           sz= 5 n7_tot= 5 leaves=2 inter=[165.8, 194.2] geo=[5.5, 5.8] armV=[31.3, 15.4] | satDisl=3 satR=[11.6, 12.7, 11.4] satV=[29.5, 7.8, 8.9]
+  basin  9: chain_len5           sz= 5 n7_tot= 5 leaves=2 inter=[165.9, 194.1] geo=[5.8, 5.5] armV=[14.0, 30.5] | satDisl=3 satR=[12.6, 11.4, 11.7] satV=[9.3, 8.0, 30.7]
+  basin 10: chain_len5           sz= 5 n7_tot= 5 leaves=2 inter=[166.9, 193.1] geo=[5.5, 5.8] armV=[33.2, 21.0] | satDisl=3 satR=[10.6, 11.4, 11.8] satV=[21.7, 11.1, 33.4]
+  basin 11: chain_len5           sz= 5 n7_tot= 5 leaves=2 inter=[166.0, 194.0] geo=[5.8, 5.5] armV=[15.3, 30.3] | satDisl=3 satR=[10.7, 11.7, 11.4] satV=[19.6, 29.2, 8.1]
+
+--- N=5792 (R/a=19.979, ico_maxdev=10.62 deg) ---
+  basin  0: chain_len5           sz= 5 n7_tot= 6 leaves=2 inter=[166.1, 193.9] geo=[4.7, 5.0] armV=[33.7, 0.6] | satDisl=4 satR=[10.9, 10.2, 15.4, 18.0] satV=[4.2, 18.6, 20.3, 5.5]
+  basin  1: cyclic_q1_n5_c1      sz= 5 n7_tot= 6 leaves=2 inter=[156.5, 203.5] geo=[4.1, 4.2] armV=[12.4, 12.3] | satDisl=4 satR=[17.3, 10.0, 12.3, 12.7] satV=[7.8, 8.8, 0.2, 1.8]
+  basin  2: chain_len5           sz= 5 n7_tot= 6 leaves=2 inter=[166.0, 194.0] geo=[4.7, 5.1] armV=[25.5, 13.9] | satDisl=4 satR=[10.9, 9.7, 15.7, 20.4] satV=[10.3, 25.0, 15.3, 4.5]
+  basin  3: chain_len5           sz= 5 n7_tot= 6 leaves=2 inter=[166.0, 194.0] geo=[4.7, 5.0] armV=[27.0, 13.4] | satDisl=4 satR=[18.0, 13.9, 10.8, 10.0] satV=[8.2, 36.8, 9.6, 5.4]
+  basin  4: cyclic_q1_n5_c1      sz= 5 n7_tot= 6 leaves=2 inter=[156.8, 203.2] geo=[4.1, 4.2] armV=[12.1, 12.6] | satDisl=4 satR=[10.1, 19.7, 12.3, 12.7] satV=[9.0, 12.3, 0.3, 2.9]
+  basin  5: chain_len5           sz= 5 n7_tot= 6 leaves=2 inter=[166.0, 194.0] geo=[4.8, 5.1] armV=[26.3, 13.9] | satDisl=4 satR=[10.9, 9.7, 15.7, 20.4] satV=[10.3, 25.6, 16.1, 4.4]
+  basin  6: cyclic_q1_n5_c1      sz= 5 n7_tot= 6 leaves=2 inter=[158.2, 201.8] geo=[4.1, 4.2] armV=[14.4, 12.9] | satDisl=4 satR=[17.3, 10.1, 10.1, 14.5] satV=[8.7, 8.6, 9.6, 25.9]
+  basin  7: chain_len5           sz= 5 n7_tot= 6 leaves=2 inter=[166.0, 194.0] geo=[4.7, 5.1] armV=[25.2, 13.9] | satDisl=4 satR=[18.0, 10.9, 15.7, 9.7] satV=[9.0, 10.4, 15.2, 24.4]
+  basin  8: chain_len5           sz= 5 n7_tot= 6 leaves=2 inter=[165.9, 194.1] geo=[5.0, 4.7] armV=[0.6, 34.7] | satDisl=4 satR=[17.9, 10.0, 10.8, 16.7] satV=[5.5, 2.9, 4.2, 29.8]
+  basin  9: chain_len5           sz= 5 n7_tot= 6 leaves=2 inter=[166.2, 193.8] geo=[5.1, 4.8] armV=[0.3, 34.2] | satDisl=4 satR=[18.0, 10.9, 16.7, 10.2] satV=[5.1, 3.9, 28.6, 19.1]
+  basin 10: cyclic_q1_n5_c1      sz= 5 n7_tot= 6 leaves=2 inter=[158.2, 201.8] geo=[4.2, 4.2] armV=[12.2, 12.8] | satDisl=4 satR=[17.2, 10.1, 10.1, 14.5] satV=[7.8, 7.7, 8.7, 26.3]
+  basin 11: chain_len5           sz= 5 n7_tot= 6 leaves=2 inter=[166.1, 193.9] geo=[5.0, 4.7] armV=[0.7, 33.7] | satDisl=4 satR=[18.0, 10.9, 15.4, 10.2] satV=[5.6, 4.3, 20.0, 18.5]
+
+--- N=5872 (R/a=20.117, ico_maxdev=12.34 deg) ---
+  basin  0: chain_len3           sz= 3 n7_tot= 6 leaves=2 inter=[166.9, 193.1] geo=[2.5, 2.5] armV=[10.4, 10.3] | satDisl=5 satR=[14.5, 8.4, 7.3, 11.4, 14.4] satV=[34.9, 5.4, 21.6, 17.9, 13.5]
+  basin  1: chain_len5           sz= 5 n7_tot= 6 leaves=2 inter=[165.8, 194.2] geo=[4.7, 5.0] armV=[29.6, 10.7] | satDisl=4 satR=[16.7, 10.2, 10.7, 17.7] satV=[29.9, 15.0, 7.0, 5.7]
+  basin  2: cyclic_q1_n9_c1      sz= 9 n7_tot= 7 leaves=2 inter=[156.1, 203.9] geo=[9.0, 7.8] armV=[23.1, 36.6] | satDisl=3 satR=[16.5, 13.2, 22.3] satV=[26.1, 22.6, 11.0]
+  basin  3: chain_len7           sz= 7 n7_tot= 7 leaves=2 inter=[177.4, 182.6] geo=[7.4, 7.2] armV=[2.0, 27.2] | satDisl=4 satR=[9.4, 15.3, 18.9, 11.1] satV=[36.7, 18.8, 25.3, 27.3]
+  basin  4: chain_len7           sz= 7 n7_tot= 7 leaves=2 inter=[154.6, 205.4] geo=[6.9, 6.9] armV=[19.4, 17.8] | satDisl=4 satR=[12.8, 22.5, 12.9, 17.9] satV=[17.8, 19.4, 16.2, 9.6]
+  basin  5: chain_len5           sz= 5 n7_tot= 6 leaves=2 inter=[165.9, 194.1] geo=[4.9, 4.7] armV=[0.1, 23.5] | satDisl=4 satR=[10.8, 7.4, 17.1, 11.7] satV=[22.6, 23.7, 18.6, 3.4]
+  basin  6: chain_len7           sz= 7 n7_tot= 7 leaves=2 inter=[177.7, 182.3] geo=[7.3, 7.5] armV=[26.8, 1.9] | satDisl=4 satR=[21.8, 11.3, 12.1, 12.3] satV=[15.1, 25.2, 33.8, 20.9]
+  basin  7: chain_len5           sz= 5 n7_tot= 6 leaves=2 inter=[166.2, 193.8] geo=[4.8, 5.0] armV=[30.3, 10.1] | satDisl=4 satR=[11.0, 10.3, 19.6, 10.1] satV=[22.3, 15.9, 6.0, 22.0]
+  basin  8: chain_len5           sz= 5 n7_tot= 6 leaves=2 inter=[165.8, 194.2] geo=[5.0, 4.7] armV=[0.4, 29.7] | satDisl=4 satR=[20.3, 10.8, 10.2, 19.6] satV=[1.2, 4.0, 15.3, 5.3]
+  basin  9: chain_len5           sz= 5 n7_tot= 6 leaves=2 inter=[166.1, 193.9] geo=[5.1, 4.8] armV=[11.8, 28.0] | satDisl=4 satR=[10.1, 16.8, 11.0, 10.2] satV=[21.8, 39.1, 11.6, 13.5]
+  basin 10: cyclic_q1_n7_c1      sz= 7 n7_tot= 7 leaves=2 inter=[167.9, 192.1] geo=[7.0, 6.4] armV=[6.1, 8.9] | satDisl=4 satR=[21.9, 12.3, 12.8, 22.3] satV=[4.8, 3.4, 1.4, 5.1]
+  basin 11: chain_len9           sz= 9 n7_tot= 7 leaves=2 inter=[172.5, 187.5] geo=[9.5, 9.9] armV=[37.3, 3.2] | satDisl=3 satR=[15.8, 16.8, 21.1] satV=[4.6, 21.0, 17.6]
+
+--- N=9911 (R/a=26.135, ico_maxdev=0.02 deg) ---
+  basin  0: cyclic_q1_n11_c10    sz=11 n7_tot=10 leaves=0 inter=[] geo=[] armV=[] | satDisl=5 satR=[11.1, 11.1, 11.1, 11.1, 11.1] satV=[7.5, 7.5, 7.6, 7.6, 7.5]
+  basin  1: cyclic_q1_n11_c10    sz=11 n7_tot=10 leaves=0 inter=[] geo=[] armV=[] | satDisl=5 satR=[11.1, 11.1, 11.1, 11.1, 11.1] satV=[7.5, 7.5, 7.5, 7.5, 7.5]
+  basin  2: cyclic_q1_n11_c10    sz=11 n7_tot=10 leaves=0 inter=[] geo=[] armV=[] | satDisl=5 satR=[11.1, 11.1, 11.1, 11.1, 11.1] satV=[7.5, 7.5, 7.5, 7.5, 7.5]
+  basin  3: cyclic_q1_n11_c10    sz=11 n7_tot=10 leaves=0 inter=[] geo=[] armV=[] | satDisl=5 satR=[11.1, 11.1, 11.1, 11.1, 11.1] satV=[7.5, 7.6, 7.5, 7.5, 7.6]
+  basin  4: cyclic_q1_n11_c10    sz=11 n7_tot=10 leaves=0 inter=[] geo=[] armV=[] | satDisl=5 satR=[11.1, 11.1, 11.1, 11.1, 11.1] satV=[7.5, 7.6, 7.5, 7.5, 7.5]
+  basin  5: cyclic_q1_n11_c10    sz=11 n7_tot=10 leaves=0 inter=[] geo=[] armV=[] | satDisl=5 satR=[11.1, 11.1, 11.1, 11.1, 11.1] satV=[7.6, 7.5, 7.6, 7.5, 7.6]
+  basin  6: cyclic_q1_n11_c10    sz=11 n7_tot=10 leaves=0 inter=[] geo=[] armV=[] | satDisl=5 satR=[11.1, 11.1, 11.1, 11.1, 11.1] satV=[7.6, 7.5, 7.5, 7.5, 7.6]
+  basin  7: cyclic_q1_n11_c10    sz=11 n7_tot=10 leaves=0 inter=[] geo=[] armV=[] | satDisl=5 satR=[11.1, 11.1, 11.1, 11.1, 11.1] satV=[7.6, 7.5, 7.5, 7.5, 7.5]
+  basin  8: cyclic_q1_n11_c10    sz=11 n7_tot=10 leaves=0 inter=[] geo=[] armV=[] | satDisl=5 satR=[11.1, 11.1, 11.1, 11.1, 11.1] satV=[7.5, 7.5, 7.5, 7.5, 7.5]
+  basin  9: cyclic_q1_n11_c10    sz=11 n7_tot=10 leaves=0 inter=[] geo=[] armV=[] | satDisl=5 satR=[11.1, 11.1, 11.1, 11.1, 11.1] satV=[7.6, 7.5, 7.5, 7.5, 7.5]
+  basin 10: cyclic_q1_n11_c10    sz=11 n7_tot=10 leaves=0 inter=[] geo=[] armV=[] | satDisl=5 satR=[13.0, 11.0, 11.1, 11.1, 11.1] satV=[12.4, 7.4, 7.7, 7.5, 7.6]
+  basin 11: cyclic_q1_n11_c10    sz=11 n7_tot=10 leaves=0 inter=[] geo=[] armV=[] | satDisl=5 satR=[11.1, 11.1, 11.1, 11.1, 11.1] satV=[7.5, 7.5, 7.5, 7.5, 7.5]
+
+--- N=9912 (R/a=26.136, ico_maxdev=0.00 deg) ---
+  basin  0: cyclic_q1_n11_c10    sz=11 n7_tot=10 leaves=0 inter=[] geo=[] armV=[] | satDisl=5 satR=[11.1, 11.1, 11.1, 11.1, 11.1] satV=[7.5, 7.5, 7.5, 7.5, 7.5]
+  basin  1: cyclic_q1_n11_c10    sz=11 n7_tot=10 leaves=0 inter=[] geo=[] armV=[] | satDisl=5 satR=[11.1, 11.1, 11.1, 11.1, 11.1] satV=[7.5, 7.5, 7.5, 7.5, 7.5]
+  basin  2: cyclic_q1_n11_c10    sz=11 n7_tot=10 leaves=0 inter=[] geo=[] armV=[] | satDisl=5 satR=[11.1, 11.1, 11.1, 11.1, 11.1] satV=[7.5, 7.5, 7.5, 7.5, 7.5]
+  basin  3: cyclic_q1_n11_c10    sz=11 n7_tot=10 leaves=0 inter=[] geo=[] armV=[] | satDisl=5 satR=[11.1, 11.1, 11.1, 11.1, 11.1] satV=[7.5, 7.5, 7.5, 7.5, 7.5]
+  basin  4: cyclic_q1_n11_c10    sz=11 n7_tot=10 leaves=0 inter=[] geo=[] armV=[] | satDisl=5 satR=[11.1, 11.1, 11.1, 11.1, 11.1] satV=[7.5, 7.5, 7.5, 7.5, 7.5]
+  basin  5: cyclic_q1_n11_c10    sz=11 n7_tot=10 leaves=0 inter=[] geo=[] armV=[] | satDisl=5 satR=[11.1, 11.1, 11.1, 11.1, 11.1] satV=[7.5, 7.5, 7.5, 7.5, 7.5]
+  basin  6: cyclic_q1_n11_c10    sz=11 n7_tot=10 leaves=0 inter=[] geo=[] armV=[] | satDisl=5 satR=[11.1, 11.1, 11.1, 11.1, 11.1] satV=[7.5, 7.5, 7.5, 7.5, 7.5]
+  basin  7: cyclic_q1_n11_c10    sz=11 n7_tot=10 leaves=0 inter=[] geo=[] armV=[] | satDisl=5 satR=[11.1, 11.1, 11.1, 11.1, 11.1] satV=[7.5, 7.5, 7.5, 7.5, 7.5]
+  basin  8: cyclic_q1_n11_c10    sz=11 n7_tot=10 leaves=0 inter=[] geo=[] armV=[] | satDisl=5 satR=[11.1, 11.1, 11.1, 11.1, 11.1] satV=[7.5, 7.5, 7.5, 7.5, 7.5]
+  basin  9: cyclic_q1_n11_c10    sz=11 n7_tot=10 leaves=0 inter=[] geo=[] armV=[] | satDisl=5 satR=[11.1, 11.1, 11.1, 11.1, 11.1] satV=[7.5, 7.5, 7.5, 7.5, 7.5]
+  basin 10: cyclic_q1_n11_c10    sz=11 n7_tot=10 leaves=0 inter=[] geo=[] armV=[] | satDisl=5 satR=[11.1, 11.1, 11.1, 11.1, 11.1] satV=[7.5, 7.5, 7.5, 7.5, 7.5]
+  basin 11: cyclic_q1_n11_c10    sz=11 n7_tot=10 leaves=0 inter=[] geo=[] armV=[] | satDisl=5 satR=[11.1, 11.1, 11.1, 11.1, 11.1] satV=[7.5, 7.5, 7.5, 7.5, 7.5]
+
+--- N=9913 (R/a=26.137, ico_maxdev=0.02 deg) ---
+  basin  0: cyclic_q1_n11_c10    sz=11 n7_tot=10 leaves=0 inter=[] geo=[] armV=[] | satDisl=5 satR=[11.1, 11.1, 11.1, 11.1, 11.1] satV=[7.5, 7.5, 7.5, 7.5, 7.6]
+  basin  1: cyclic_q1_n11_c10    sz=11 n7_tot=10 leaves=0 inter=[] geo=[] armV=[] | satDisl=5 satR=[11.1, 11.1, 11.1, 11.1, 11.1] satV=[7.5, 7.5, 7.5, 7.5, 7.5]
+  basin  2: cyclic_q1_n11_c10    sz=11 n7_tot=10 leaves=0 inter=[] geo=[] armV=[] | satDisl=5 satR=[9.2, 11.3, 11.1, 11.1, 11.1] satV=[14.3, 18.7, 7.6, 7.5, 7.6]
+  basin  3: cyclic_q1_n11_c10    sz=11 n7_tot=10 leaves=0 inter=[] geo=[] armV=[] | satDisl=5 satR=[11.1, 11.1, 11.1, 11.1, 11.1] satV=[7.5, 7.6, 7.6, 7.5, 7.6]
+  basin  4: cyclic_q1_n11_c10    sz=11 n7_tot=10 leaves=0 inter=[] geo=[] armV=[] | satDisl=5 satR=[11.1, 11.1, 11.1, 11.1, 11.1] satV=[7.5, 7.5, 7.5, 7.5, 7.5]
+  basin  5: cyclic_q1_n11_c10    sz=11 n7_tot=10 leaves=0 inter=[] geo=[] armV=[] | satDisl=5 satR=[11.1, 11.1, 11.1, 11.1, 11.1] satV=[7.5, 7.6, 7.5, 7.5, 7.5]
+  basin  6: cyclic_q1_n11_c10    sz=11 n7_tot=10 leaves=0 inter=[] geo=[] armV=[] | satDisl=5 satR=[11.1, 11.1, 11.1, 11.1, 11.1] satV=[7.5, 7.5, 7.5, 7.5, 7.6]
+  basin  7: cyclic_q1_n11_c10    sz=11 n7_tot=10 leaves=0 inter=[] geo=[] armV=[] | satDisl=5 satR=[11.1, 11.1, 11.1, 11.1, 11.1] satV=[7.5, 7.5, 7.6, 7.5, 7.5]
+  basin  8: cyclic_q1_n11_c10    sz=11 n7_tot=10 leaves=0 inter=[] geo=[] armV=[] | satDisl=5 satR=[11.1, 11.1, 11.1, 11.1, 11.1] satV=[7.6, 7.5, 7.6, 7.6, 7.6]
+  basin  9: cyclic_q1_n11_c10    sz=11 n7_tot=10 leaves=0 inter=[] geo=[] armV=[] | satDisl=5 satR=[11.1, 11.1, 11.1, 11.1, 11.1] satV=[7.5, 7.5, 7.5, 7.5, 7.5]
+  basin 10: cyclic_q1_n11_c10    sz=11 n7_tot=10 leaves=0 inter=[] geo=[] armV=[] | satDisl=5 satR=[11.1, 11.1, 11.1, 11.1, 11.1] satV=[7.5, 7.6, 7.5, 7.6, 7.5]
+  basin 11: cyclic_q1_n11_c10    sz=11 n7_tot=10 leaves=0 inter=[] geo=[] armV=[] | satDisl=5 satR=[11.1, 11.1, 11.1, 11.1, 11.1] satV=[7.5, 7.5, 7.5, 7.5, 7.5]
