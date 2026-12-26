@@ -14,6 +14,7 @@ from scipy.interpolate import CubicSpline
 import compare_orders as co
 import exterior_control
 import identifiability
+import verify_tables
 
 HERE = Path(__file__).resolve().parent
 
@@ -55,6 +56,8 @@ def independent_comparison(out, meta, data, raw, report):
     tau, field, radius = raw["tau"], raw["base_news"], raw["base_r"]
     m = raw["labels"].size
     assert m == 24 and len(raw["far"]) == 14
+    assert report["order"] == [2, 3, 4] and report["NR_level"] == "Lev3"
+    assert set(report["NR_resolution_excess_pct"]) == {"400", "480"}
     np.testing.assert_allclose(radius + 2*np.log(radius/2-1), raw["base_x"], atol=1e-11)
     np.testing.assert_allclose(radius[:m], raw["labels"], atol=0.101, rtol=0)
     assert np.all(np.diff(tau) > 0)
@@ -90,6 +93,7 @@ def independent_comparison(out, meta, data, raw, report):
         assert count == time["samples"]
         finite = obs(t0 + u[selected]).T
         assert np.isfinite(finite).all()
+        levels = report["NR_resolution_excess_pct"].get(str(uc))
         far = slice(m, m+len(raw["far"]))
         ref = np.linalg.norm(fit(radius[far], finite[far], 3))/np.sqrt(count)
         np.testing.assert_allclose(ref, time["far_controls"]["far"]["3"], atol=0, rtol=5e-7)
@@ -111,14 +115,28 @@ def independent_comparison(out, meta, data, raw, report):
                 estimate = 100*(1 - meta[tag]["eta"] * np.linalg.norm(fit(radius[:m], obs_low[:m], n))
                                 / np.linalg.norm(lower))
                 np.testing.assert_allclose(estimate, row[f"Lev{lev}_excess_pct"], atol=5e-5, rtol=0)
+                if levels is not None:
+                    assert round(estimate, 1) == levels[f"Lev{lev}"][n-2]
+            if levels is not None:
+                assert round(e, 1) == levels["Lev3"][n-2]
             if f"excess_pct_u{uc}" in report:
                 assert round(e, 1) == report[f"excess_pct_u{uc}"][n-2]
             if str(uc) in report["N2_linear_loss_pct_relative_to_control"] and n == 2:
                 assert round(100*(ref-b)/ref, 1) == report["N2_linear_loss_pct_relative_to_control"][str(uc)]
             assert ("NR3991_over_eta" in row) == (uc + 2.5 <= meta["3991_Lev3"]["u_end"])
+            if "NR3991_over_eta" in row:
+                times = data["3991_Lev3_u"]
+                keep = abs(times-uc) <= 2.5
+                values = data[f"3991_Lev3_N{n}"][keep]
+                signals = obs(times[keep]+t0).T
+                estimate = 100*(1 - meta["3991_Lev3"]["eta"] *
+                                np.linalg.norm(fit(radius[:m], signals[:m], n))/np.linalg.norm(values))
+                np.testing.assert_allclose(estimate, row["excess3991_pct"], atol=5e-5, rtol=0)
+                if uc == 400:
+                    assert round(estimate, 1) == [32.4, 35.2, 36.5][n-2]
             checked += 1
     assert checked == 24
-    print(f"PASS  Independent Chebyshev fit and peak check for {checked} comparisons at three NR resolutions")
+    print(f"PASS  Independent fits for {checked} comparisons at three NR resolutions, plus 3991")
 
 
 def curvature_check(out, meta, data):
@@ -253,6 +271,7 @@ def main():
         stored = [{k: float(v) for k, v in r.items()} for r in csv.DictReader(f)]
     same_tree(rows, stored)
     print("PASS  Offline reconstruction of the comparison, order audit and comparison.csv")
+    verify_tables.run()
 
 
 if __name__ == "__main__":

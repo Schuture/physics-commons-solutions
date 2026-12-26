@@ -217,7 +217,7 @@ def analyze_sxs_sim(sid: str, cfg: dict):
             sig = rms_window(u_hi, news_hi[:, midx], uc, 2.5)
             row[f"N{mlab}"] = sig
             row[f"N{mlab}_over_Npk"] = sig / N_pk
-            # Adjacent Lev diff (|hi - prev|) — phase-aligned for m!=0 using peak time
+            # Adjacent-level waveform difference after peak-time alignment
             if levs[:-1]:
                 lv_prev = levs[-2]
                 ul, nl = lev_data[lv_prev]
@@ -264,7 +264,7 @@ def analyze_sxs_sim(sid: str, cfg: dict):
             d21 = float(np.sqrt(np.mean((np.abs(n2i) - np.abs(n1i)) ** 2)))
             conv_3lev[str(uc)] = {"d_hi_mid_20": d32, "d_mid_lo_20": d21, "ratio_21_32": d21 / max(d32, 1e-30)}
 
-    # QNM subtraction (rational filter AND varpro least squares!) on (2,0) and (2,2)
+    # Additional QNM diagnostics for the survey modes
     chi_fm = frame_info["chi_f_mag"]
     w200 = kerr_qnm_freq(2, 0, 0, chi_fm)
     w201 = kerr_qnm_freq(2, 0, 1, chi_fm)
@@ -307,7 +307,7 @@ def analyze_sxs_sim(sid: str, cfg: dict):
             "resid_u200": rms_window(u_uni, res22, 200.0, 3.0) if u_end > 205 else None,
         }
 
-    # Check tail exponent p(u) and power-law fit on (2,0) where resolved!
+    # Effective decay fits restricted to the large-domain head-on sample.
     tail_fit_20 = None
     tail_fit_20_simple = None
     tail_fit_20_raw = None

@@ -1,6 +1,6 @@
 """Pure-Python/NumPy reader for SXS RPDMB (.h5 + .json) waveform files.
 
-Implements the exact decoding algorithm of `sxs.waveforms.format_handlers.rotating_paired_diff_multishuffle_bzip2`
+Implements the decoding steps of `sxs.waveforms.format_handlers.rotating_paired_diff_multishuffle_bzip2`
 (time XOR, mode/log-frame progressive diff, multishuffle, conjugate-pair inversion,
 and quaternion-to-Wigner-D frame rotation into the inertial frame) using only
 standard-library bz2/json/math plus numpy/h5py/scipy.
