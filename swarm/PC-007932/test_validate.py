@@ -1,9 +1,10 @@
 #!/usr/bin/env python3
-"""Unit tests: finite-difference verification of pair potentials, forces, stress,
-Extended Hessian (H_rr, H_rs, H_ss_lin, Wallace/volume-preserving shear moduli),
-plus external validation of (K, G, p) against Mocanu et al. (2026, arXiv:2609.12665v2)
-and runtime/RAM benchmarking across N = 1500, 3000, 6000, 12000 on 3 cores.
+"""Finite-difference checks of pair potentials, Hessian blocks and relaxed moduli.
+
+Run with --bench for the optional runtime and memory benchmark. The default
+checks require only a small N=128 test configuration from each potential.
 """
+import argparse
 import ctypes, os, time, math
 import numpy as np
 import scipy.sparse as sp
@@ -208,7 +209,7 @@ def test_eh_fd():
             fd_col = -(fp - f_tmp) / (2 * eps)
             max_err_rr = max(max_err_rr, np.linalg.norm(fd_col - Hd[:, idx]) / max(1.0, np.linalg.norm(Hd[:, idx])))
 
-        # Compute exact non-affine K and G via Schur complement and check against relaxed FD!
+        # Check the non-affine moduli on the corresponding deformation paths.
         # Regularize translation zero modes slightly via pinv or ridge
         H_reg = H_rr + 1e-12 * sp.eye(3*N, format='csc')
         lu = spla.splu(H_reg, permc_spec='MMD_AT_PLUS_A')
@@ -219,10 +220,8 @@ def test_eh_fd():
         # For E_a (a=1..5): det(I+s*E_a) = 1 - s^2/2 -> d^2(pV)/ds^2 = -p*V
         W_corr = np.diag([2.0, -1.0, -1.0, -1.0, -1.0, -1.0]) * (p * V)
         M_wal = M_lin + W_corr
-        # Wait: check K_therm = -V dp/dV = (1/(3V)) * M_wal[0,0], G_therm = (1/(2V)) * mean(diag(M_wal[1:,1:]))
-        # Check explicitly by relaxing at V*(1 +/- d) and simple shear xy!
+        # Relax after a dilation and a symmetric, volume-preserving xy strain.
         K_schur = M_wal[0, 0] / (3.0 * V)
-        G_schur = np.mean(np.diag(M_wal[1:, 1:])) / (2.0 * V)
         # FD relaxed K = -V dp/dV
         dv = 1e-4
         def rel_p(fac):
@@ -238,12 +237,16 @@ def test_eh_fd():
         pp, _ = rel_p((1.0 + dv)**(1/3))
         pm, _ = rel_p((1.0 - dv)**(1/3))
         K_fd = -(pp - pm) / (2 * dv)
-        # FD relaxed G_xy = d(sigma_xy)/d(gamma_xy) using simple shear F = I + g e1 e2^T
-        dg = 1e-4
-        def rel_g(gam):
-            F = np.eye(3); F[0, 1] = gam
-            bnew = b0.copy(); bnew[5] = gam * b0[1] # xy = gam * Ly
-            rnew = (r0.reshape(N, 3) @ F.T).ravel()
+        # With residual deviatoric stress, a simple shear response need not
+        # equal the symmetric VP modulus. Test the actual VP tangent E_5
+        # using F(t) = (I+t E_5) / det(I+t E_5)^(1/3). For unit Frobenius
+        # norm E_5, F''(0)=I/3 and the stress correction is exactly -pV.
+        # G = U_relaxed''(0)/(2V) in this strain normalization.
+        def relaxed_work_rate(step):
+            F = np.eye(3) + step * strain_mat(5)
+            F /= np.cbrt(np.linalg.det(F))
+            Q, bnew = mat_to_upper_box(F @ H0)
+            rnew = (r0.reshape(N, 3) @ (Q.T @ F).T).ravel()
             lib.qlm_set_state(tmp, rnew.ctypes.data_as(ctypes.POINTER(ctypes.c_double)),
                               bnew.ctypes.data_as(ctypes.POINTER(ctypes.c_double)),
                               sig0.ctypes.data_as(ctypes.POINTER(ctypes.c_double)),
@@ -252,15 +255,31 @@ def test_eh_fd():
             st_ = np.empty(6)
             lib.qlm_minimize(tmp, 1e-12, 1e-10, 5000, 0, 0.0, ctypes.byref(e_), ctypes.byref(f_),
                              ctypes.byref(s_), st_.ctypes.data_as(ctypes.POINTER(ctypes.c_double)))
-            return st_[5]
-        gp = rel_g(+dg); gm = rel_g(-dg)
-        G_xy_fd = (gp - gm) / (2 * dg)
+            # U_relaxed'(t)/V = sigma : F'(t) F(t)^(-1). Rotate the
+            # Cauchy stress back from the upper-triangular cell coordinates.
+            sig = np.array([[st_[0], st_[5], st_[4]],
+                            [st_[5], st_[1], st_[3]],
+                            [st_[4], st_[3], st_[2]]])
+            E = strain_mat(5)
+            R = E @ np.linalg.inv(np.eye(3) + step * E)
+            R -= np.eye(3) * np.trace(R) / 3.0
+            return np.sum((Q @ sig @ Q.T) * R)
+
+        # Differencing work rates avoids cancellation of total energies.
+        steps = [1e-4, 1e-5, 1e-6]
+        shear_fd = [(relaxed_work_rate(h) - relaxed_work_rate(-h))/(4*h) for h in steps]
+        G_xy_fd = shear_fd[-1]
         G_xy_wal = M_wal[5, 5] / (2.0 * V)
         G_xy_lin = M_lin[5, 5] / (2.0 * V)
         lib.qlm_destroy(tmp); lib.qlm_destroy(sys_p)
         print(f"  model={MODEL_NAMES[m]:4s} (it={it:4d}, fn={fn.value:.1e}): p={p:.3f} | "
               f"err_st={max_err_st:.1e} err_rr={max_err_rr:.1e} err_rs={max_err_rs:.1e} err_ss={max_err_ss:.1e} | "
-              f"K_schur={K_schur:.4f} vs K_fd={K_fd:.4f} | Gxy_wal={G_xy_wal:.4f} (lin={G_xy_lin:.4f}) vs Gxy_fd={G_xy_fd:.4f}")
+              f"K_schur={K_schur:.4f} vs K_fd={K_fd:.4f} | Gxy_wal={G_xy_wal:.4f} (lin={G_xy_lin:.4f}) vs Gxy_VP_fd={G_xy_fd:.4f} | abs_dK={abs(K_schur-K_fd):.2g} abs_dG={abs(G_xy_wal-G_xy_fd):.2g}")
+        print("    VP shear absolute errors " + ", ".join(
+              f"h={h:.0e} {abs(fd-G_xy_wal):.3e}" for h, fd in zip(steps, shear_fd)))
+        np.testing.assert_allclose(G_xy_lin - G_xy_wal, p/2, atol=1e-12, rtol=1e-12)
+        np.testing.assert_allclose(K_schur, K_fd, atol=1e-5, rtol=1e-5)
+        np.testing.assert_allclose(G_xy_wal, G_xy_fd, atol=1e-5, rtol=1e-5)
         assert max_err_st < 1e-6 and max_err_rr < 1e-5 and max_err_rs < 1e-5 and max_err_ss < 1e-4
 
 def bench_sizes():
@@ -300,6 +319,10 @@ def bench_sizes():
         lib.qlm_destroy(p)
 
 if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--bench", action="store_true", help="run the separate large-system benchmark")
+    args = parser.parse_args()
     test_pair_potentials()
     test_eh_fd()
-    bench_sizes()
+    if args.bench:
+        bench_sizes()

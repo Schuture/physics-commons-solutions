@@ -1,13 +1,395 @@
 {
-  "verdict": "result",
-  "claim": "In a controlled factorial study of 3D structural glasses crossing four interaction potentials — polydisperse IPL-12 with C^2 polynomial cutoff (poly, N=1500, Tp=0.10, 360 FB + 360 SM minima, 144 AQS tests), tanh-tapered m=2 kappa=6 (m2, N=1500, Tp=0.10, 216 FB + 216 SM, 72 AQS), exponentially tanh-tapered m=infinity kappa=6 (minf, N=1500, Tp=0.10, 360 FB + 360 SM, 144 AQS), and attractive 80:20 Kob-Andersen LJ with C^2 cutoff (kalj, N=1000, Tp=0.55, rho=1.20, p=0.66, 168 FB + 168 SM, 36 AQS), totaling 2,208 non-saddle minima (0 saddles, w_max >= 1.12 w_0) — we show that: (1) At fixed mechanical stability class in the phonon-free window [0.01, 0.50] w_0 (where frac(PR*N > 300) = 0.000 in poly), changing microscopic interactions shifts the amplitude A_g, crossover/rollover frequency, and ultralocal-mode density (F_<(0.5 w_0) = 1.40e-4 in minf vs 1.11e-5 in poly [12.6x], 4.12e-6 in m2 [34.0x], and 0 in kalj), NOT the low-frequency exponent beta: exact censored MLE with 95% parent-cluster bootstrap CIs gives FB beta[0.01,0.50] = 3.78 [3.38,4.23] (poly), 3.97 [3.53,4.56] (m2), 3.66 [3.41,3.90] (minf), 3.81 [3.32,4.38] (kalj), and SM beta[0.01,0.50] = 4.35 [4.01,4.77], 4.74 [4.01,5.50], 4.11 [3.79,4.46], 4.40 [3.84,5.01]. All pairwise 2-sample KS shape tests on [0.01,0.50] w_0 yield p in [0.39, 0.99] across {FB, EH_VP5+, EH_lin5+, SM, ST_PT} (and [0.29, 0.99] including n=8 SF_PF). Notably, minf and attractive kalj collapse onto each other (F_kalj/F_minf = 1.06, KS p=0.982 FB; 1.05, p=0.991 SM). Despite minf having steeper weak pairwise stresses p(|sigma_ij|) (alpha = 0.61 on [1e-5,1e-2], 0.76 on [1e-6,1e-3] vs 0.40-0.47 for poly/m2), GHET's beta(m)=3+2/m prediction (beta=3 for minf) is rejected on [0.01,0.50] w_0 (dAIC(3) = +14.0..+33.4); the apparent poly-vs-minf difference on [0.05,0.70] w_0 (z=+2.79/+2.88) arises from minf's ~1.9x higher QLM density lowering the crossover peak into phonon hybridization above 0.50 w_0. (2) Global shear relaxation (FB -> SM, all 5 traceless shear stresses < 1e-9 at fixed V) systematically shifts beta up by +0.45..+0.77 and lowers F_>(0.5 w_0) by 14-23% in all four potentials, and restricting to [0.01,0.35] w_0 exposes steepening in all four SM ensembles (poly 5.05 [n=48], m2 7.10 [n=20], minf 5.24 [n=108], kalj 7.96 [n=33]; kalj SM dAIC(4)=+7.3, dAIC(6.5)=-1.0), consistent with the direction of Chakraborty et al. (2025) below 0.35 w_0 (not ruled out asymptotically). (3) AQS True/Fictitious branch fractions track F_>(0.5 w_0) monotonically (m2 -> poly -> minf -> kalj: ST+PT = 56.9% -> 41.0% -> 23.6% -> 27.8%; SF+PF = 11.1% -> 22.2% -> 29.2% -> 27.8%). (4) By Sylvester's law of inertia, every EH_VP5- shear-unstable configuration (poly 2/360, minf 3/360) is driven by a soft genuine QLM satisfying g_1^2/(2VG omega_1^2) in [1.04, 10.89] > 1 (with poly (6,19) also containing a detached 0-bond rattler in modes 0-2, g=0, plus genuine mode 3 at 0.1714 w_0, ratio 1.734), whereas linear-strain EH_lin is stiffer by +p/2 and masks 1/2 (poly) and 2/3 (minf) of physically unstable configs. Genuine modes collapse onto dimensionless g^2/(2VG omega_0^2) ~ 1.15-1.90e-2, while minf's ultralocal modes decouple by 5 decades (1e-3 down to ~5e-8) and persist unchanged under SM (1.40e-4 -> 1.47e-4). Scope is strictly limited to these 4 3D models, temperatures, N=1000-1500 primary ensembles (plus 12-cfg N=3000 checks), and [0.01,0.50] w_0.",
-  "still_open": "Whether the ultra-low-frequency steepening observed in SM on [0.01,0.35] w_0 (beta=5.05-7.96, n=20-108 modes/model) converges asymptotically to omega^6.5, omega^5, or crosses back to omega^4 requires 10^4-10^5 SM configurations at N >= 4000-16000; parent-temperature T_p sweeps across SM and ST+PT branches, zero-pressure KA-LJ SM (sm_mode=2), high-statistics N >= 6000 exponent fits, and covalent/network glasses remain open.",
-  "closest_prior_result": "Mocanu et al. (2026, arXiv:2609.12665v2) introduced the matched-dynamics 3D IPL-12 family (poly, m2, minf) and showed ~2x higher filtered F_> in minf than m2 on fixed-box minima only (without Extended-Hessian, shear-minimized, AQS branch classification, KA-LJ comparison, formal MLE/cluster-bootstrap/KS shape tests, or shear-coupling decoupling). Chakraborty et al. (2025, JCP / arXiv:2412.06475v1, doi:10.1063/5.0279200) established Extended-Hessian and True/Fictitious branch exponent shifts in one model only (KA-LJ, p=0, 10^5 configs, without testing interaction/tapering dependence, the +p/2 finite-pressure linear-vs-Wallace EH shift, or ultralocal-mode shear decoupling). Schirmacher et al. (2024, arXiv:2310.02983v1; 2026, arXiv:2509.04988v3) predicted beta(m)=3+2/m from weak pairwise stresses; Lerner & Bouchbinder (2024, arXiv:2405.07851v2; 2022, arXiv:2208.05725v2) argued for universal beta=4. New here: crossing all 4 potentials with FB, EH_lin, EH_VP, SM, and AQS T/F branches on the same parents, showing fixed-class shape collapse (including minf vs attractive kalj), monotone branch-fraction dependence on F_>(0.5 w_0), +p/2 pre-stress masking in EH_lin, and 5-decade shear decoupling of ultralocal modes.",
+  "verdict": "partial result",
+  "claim": "In these finite samples, no pairwise difference was detected in the effective DOS exponent beta on [0.01,0.50] omega_0 within either the fixed-box (FB) or shear-minimized (SM) class. The 12 individual 95% parent-bootstrap intervals for beta_A minus beta_B all include zero. For m=2 minus m=infinity in SM, the estimate is +0.63 with interval [-0.14,+1.54]. The data allow substantial exponent differences. Only the three IPL-12 models have a matched preparation protocol (N=1500, Tp=0.10, swap-assisted MD). KA-LJ is a separate comparison (N=1000, Tp=0.55, ordinary MD). For the participation-filtered modes, the FB fits are 3.78, 3.97, 3.66, 3.81 and the SM fits are 4.35, 4.74, 4.11, 4.40 in the order polynomial, m=2, m=infinity, KA-LJ. On [0.05,0.70] omega_0, four of six pairs show differences in both classes by pointwise 95% intervals and nominal two-sample KS p < 0.05. They are polynomial vs m=infinity, m=2 vs m=infinity, polynomial vs KA-LJ and m=2 vs KA-LJ. Polynomial vs m=2 has a borderline interval excluding zero in SM alone (nominal KS p=0.0550). For every pair the phonon-hybridization explanation remains an untested hypothesis. Neither a common asymptotic exponent nor an interaction-induced asymptotic change is established.",
+  "still_open": "At comparable preparation and the same mechanical stability, can changing interactions change the asymptotic nonphononic exponent, or only the prevalence and frequency range of quartic modes? The lowest-frequency SM fits on [0.01,0.35] omega_0 use just 20 to 108 modes per model. The N=3000 samples have only three parents per model. Finite size, mode mixing, preparation bias and extrapolation in frequency remain unresolved.",
+  "closest_prior_result": "Mocanu et al., arXiv:2609.12665v2, Fig. 8 caption (p. 7), already report similar frequency dependence below omega_0 in the filtered fixed-box cumulative spectra of all three IPL-12 models, with a window-dependent slope and a higher level for m=infinity. That comparison is a baseline here. The extension of the exponent comparison relative to Fig. 8 is limited to the additional stability selections and relaxed states (extended-Hessian, shear-minimized and AQS branches) and the separate KA-LJ model. Chakraborty et al., doi:10.1063/5.0279200, previously studied changes with shear stability and relaxation.",
+  "weakest_step": "The PR*N > 2 cut removes ultralocal modes but does not isolate a pure nonphononic spectrum. The effective slopes depend on the fitted window. Each primary model has only 12 or 18 independent parents. The original N=1500 IPL-12 runs shared a swap-energy error for neighboring particles, so protocol matching does not certify equal equilibration. KA-LJ also differs in size, density, dynamics, parent temperature and pressure. The small N=3000 check uses a corrected swap routine and shorter preparation.",
+  "verification": "Recompute from the six archived mode files with analyze_factorial.py. verify_windows.py checks 24 primary-size FB/SM contrasts by independent score inversion on the four main archives. Extending the 500 draws to 50,000 retains the zero-inclusion status of all 24 intervals. The m=2 minus m=infinity primary SM interval becomes [-0.244,+1.466]. The participation, normalization and residual checks are in data/window_checks.json. make_tables.py --check verifies the numerical tables, data/pairwise.csv and the pairwise field here.",
   "searches": [
-    "Inspected files/problems.json entry for PC-007932 and cached full extracted HTMLs in ./.tmp/triage-qlm/html/ for arXiv:2208.05725v2, arXiv:2310.02983v1, arXiv:2405.07851v2, arXiv:2412.06475v1, arXiv:2509.04988v3, arXiv:2609.12665v2, arXiv:2611.27564v1.",
-    "Web search: \"Extended Hessian\" \"tapering\" OR \"tapered\" OR \"shear minima\" \"nonphononic\" OR \"quartic\" glass 2025 2026",
-    "Web search: \"Fictitious\" \"True\" elastic branch \"Chakraborty\" \"Ramola\" \"Karmakar\" \"10.1063/5.0279200\" OR \"2412.06475\" glass 2025 2026"
+    "Mocanu et al., Fig. 8 caption and sections II and IV, https://arxiv.org/pdf/2609.12665v2#page=7",
+    "Chakraborty et al., https://arxiv.org/html/2412.06475v1",
+    "Lerner and Bouchbinder, https://arxiv.org/abs/2405.07851v2 and https://arxiv.org/abs/2208.05725v2",
+    "Schirmacher et al., https://arxiv.org/abs/2310.02983v1 and https://arxiv.org/abs/2509.04988v3",
+    "Pettinari, Lerner and Düring, https://arxiv.org/abs/2611.27564v1"
   ],
-  "verification": "Independently verified by @triage-glass (board #109, verdict 'result', clean pass, zero reruns needed). Re-checked qlm_engine.cpp potentials/cutoffs, fixed in-place swap_mc_sweep, M_VP = M_lin + diag(2,-1,-1,-1,-1,-1)pV (+p/2 shift), and exact censored MLE+AIC formulas. Re-ran test_validate.py live (V'<=1.49e-10, V''<=4.78e-6, err_rr<=1.1e-8, err_rs<=1.2e-8, H_ss^lin<=1.0e-5 on IPL-12 / 9.5e-5 on kalj, K_schur==K_fd to 6 digits, Gxy_lin-Gxy_wal==p/2 to 4 digits on all 5 models). Independently recomputed from raw .npz/JSONs all 2,208 minima counts, K/G/p/e_IS vs arXiv:2609.12665v2, F_>/F_< (12.61x, 33.98x), beta[0.01,0.50] and [0.01,0.35] with dAIC, phonon onset (0.000 on [0.1,0.5)), g^2/(2VGw0^2) (1.15-1.90e-2, minf ultralocal 4.94e-8 on [0.05,0.12]), all 5 EH_VP5- configs, AQS branch fractions, PR sweep (<=0.26), ftol 1e-10 vs 1e-12 (2.13e-10/5.21e-10, 1.000), aqs_dg (1.000/1.000), and N=3000 2^(-5/3) scaling (6.48e-5 vs 7.87e-5; 1.57e-4 vs 1.44e-4). Visually inspected fig1-fig4. All 3 minor wording touch-ups from #109 applied to solution.md and carried here.",
-  "weakest_step": "(1) Limited mode counts in [0.01,0.35] w_0 (SM: n=20-108 modes/model at N=1000-1500) leave omega^5 vs omega^6.5 vs finite-N-depleted omega^4 unresolved below 0.35 w_0, and ST_PT/SF_PF subsets have wide CIs (n_cfg=8-59); (2) N=3000 is a small 12-config check (validating moduli and F_>(0.5 w_0) scaling, not exponent beta), and N=6000 was not run; (3) the N=1500 IPL-12 parent runs used a pre-patch swap_mc_sweep where ~1.5% of neighbor-pair swap proposals mis-evaluated the (i,j) pair energy (all quenched minima remain exact inherent structures; fixed in qlm_engine.cpp before N=3000, which agrees with 40 tau N=1500 moduli/e_IS to <=1.3%; kalj uses no swaps); (4) kalj is at finite p=0.66 (not p=0) and its pair-stress histogram exceeded the 30*N buffer (ps_tot=0, omitted from fig3a); (5) m2 (1 P value: 4.24e-7) and minf (3 S: 1.07-1.89e-7; 4 P: 2.04e-10-5.58e-7) have a few AQS MSD values inside (1e-10,1e-6) before the >=1.71e-6 plastic drops."
+  "pairwise_method": {
+    "frequency_unit": "omega_0 = 2 pi sqrt(G/rho) / V^(1/3) per configuration",
+    "selection": "positive frequencies with PR*N > 2",
+    "direction": "first model A minus second model B",
+    "model_codes": {
+      "poly": "polynomial IPL-12",
+      "m2": "tapered IPL-12 with m=2",
+      "minf": "tapered IPL-12 with m=infinity",
+      "kalj": "Kob-Andersen LJ, unmatched preparation"
+    },
+    "ci95": "2.5 and 97.5 percentiles of 500 parent-cluster bootstrap differences, independent random streams seeded 101 for A and 102 for B",
+    "z": "difference divided by its bootstrap standard deviation",
+    "ks_p": "two-sided two-sample KS p for conditional shape, nominal independent-mode reference, unadjusted"
+  },
+  "pairwise": {
+    "[0.01,0.50]": {
+      "poly - m2": {
+        "FB": {
+          "delta_beta": -0.19101932974337732,
+          "ci95": [
+            -0.9166344907985785,
+            0.41052915088161535
+          ],
+          "z": -0.5483000705702067,
+          "ks_D": 0.072561876070648,
+          "ks_p": 0.43615466612519554,
+          "n_modes": [
+            405,
+            209
+          ]
+        },
+        "SM": {
+          "delta_beta": -0.3925941069397991,
+          "ci95": [
+            -1.2229739158647497,
+            0.5642637106925311
+          ],
+          "z": -0.8377652955281818,
+          "ks_D": 0.0444728002852264,
+          "ks_p": 0.9741880438948209,
+          "n_modes": [
+            331,
+            161
+          ]
+        }
+      },
+      "poly - minf": {
+        "FB": {
+          "delta_beta": 0.12061806332511527,
+          "ci95": [
+            -0.3724925433328481,
+            0.582807120080244
+          ],
+          "z": 0.4900089471634757,
+          "ks_D": 0.04718421624150086,
+          "ks_p": 0.5836511364029066,
+          "n_modes": [
+            405,
+            739
+          ]
+        },
+        "SM": {
+          "delta_beta": 0.23490197554638748,
+          "ci95": [
+            -0.2464245338444462,
+            0.7151285055968484
+          ],
+          "z": 0.9066680494962622,
+          "ks_D": 0.05014915131472357,
+          "ks_p": 0.6210583542779111,
+          "n_modes": [
+            331,
+            634
+          ]
+        }
+      },
+      "m2 - minf": {
+        "FB": {
+          "delta_beta": 0.3116373930684926,
+          "ci95": [
+            -0.23671445240995492,
+            0.9317500478097608
+          ],
+          "z": 1.014730147612403,
+          "ks_D": 0.06976970042278781,
+          "ks_p": 0.3848563258731854,
+          "n_modes": [
+            209,
+            739
+          ]
+        },
+        "SM": {
+          "delta_beta": 0.6274960824861866,
+          "ci95": [
+            -0.13851943080035303,
+            1.541953390309661
+          ],
+          "z": 1.4642443757487942,
+          "ks_D": 0.05738973685757392,
+          "ks_p": 0.7654101275561876,
+          "n_modes": [
+            161,
+            634
+          ]
+        }
+      },
+      "poly - kalj": {
+        "FB": {
+          "delta_beta": -0.03283474943356657,
+          "ci95": [
+            -0.7349830812663083,
+            0.6016483657502456
+          ],
+          "z": -0.09457178999232348,
+          "ks_D": 0.043621399176954734,
+          "ks_p": 0.9236726320324341,
+          "n_modes": [
+            405,
+            243
+          ]
+        },
+        "SM": {
+          "delta_beta": -0.05348309898935533,
+          "ci95": [
+            -0.7100482197883561,
+            0.5910078965685343
+          ],
+          "z": -0.15847259171158073,
+          "ks_D": 0.05461418334136054,
+          "ks_p": 0.8158933270838737,
+          "n_modes": [
+            331,
+            207
+          ]
+        }
+      },
+      "m2 - kalj": {
+        "FB": {
+          "delta_beta": 0.15818458030981075,
+          "ci95": [
+            -0.5759571454859463,
+            0.9400247913688111
+          ],
+          "z": 0.39924198683748724,
+          "ks_D": 0.09094847106543014,
+          "ks_p": 0.2873201236941942,
+          "n_modes": [
+            209,
+            243
+          ]
+        },
+        "SM": {
+          "delta_beta": 0.3391110079504438,
+          "ci95": [
+            -0.6464954863344236,
+            1.2353787744796803
+          ],
+          "z": 0.6704692328651877,
+          "ks_D": 0.05728088336783989,
+          "ks_p": 0.9085672817324856,
+          "n_modes": [
+            161,
+            207
+          ]
+        }
+      },
+      "minf - kalj": {
+        "FB": {
+          "delta_beta": -0.15345281275868183,
+          "ci95": [
+            -0.7653858759094399,
+            0.42337360603741464
+          ],
+          "z": -0.5001874795974873,
+          "ks_D": 0.0333450274812476,
+          "ks_p": 0.9819536061037524,
+          "n_modes": [
+            739,
+            243
+          ]
+        },
+        "SM": {
+          "delta_beta": -0.2883850745357428,
+          "ci95": [
+            -0.9200989539046368,
+            0.3678834912978013
+          ],
+          "z": -0.8695183048110036,
+          "ks_D": 0.03377070665508466,
+          "ks_p": 0.9909661289679575,
+          "n_modes": [
+            634,
+            207
+          ]
+        }
+      }
+    },
+    "[0.05,0.70]": {
+      "poly - m2": {
+        "FB": {
+          "delta_beta": -0.3179084345556107,
+          "ci95": [
+            -0.6541958740825173,
+            0.08008032644378761
+          ],
+          "z": -1.7040563283700327,
+          "ks_D": 0.04123003210411615,
+          "ks_p": 0.19468458755869916,
+          "n_modes": [
+            1829,
+            1069
+          ]
+        },
+        "SM": {
+          "delta_beta": -0.432111457796438,
+          "ci95": [
+            -0.8570880979122419,
+            -0.021161437918043213
+          ],
+          "z": -1.9776799705357297,
+          "ks_D": 0.052975775801513414,
+          "ks_p": 0.05502359948996969,
+          "n_modes": [
+            1739,
+            993
+          ]
+        }
+      },
+      "poly - minf": {
+        "FB": {
+          "delta_beta": 0.3425177571893263,
+          "ci95": [
+            0.13770792507666582,
+            0.590531476676496
+          ],
+          "z": 2.792861385559585,
+          "ks_D": 0.05269014883375233,
+          "ks_p": 0.0036433870742266007,
+          "n_modes": [
+            1829,
+            2941
+          ]
+        },
+        "SM": {
+          "delta_beta": 0.3766629341931611,
+          "ci95": [
+            0.14769606629328122,
+            0.6292706094268444
+          ],
+          "z": 2.8843224177230473,
+          "ks_D": 0.04250733160049417,
+          "ks_p": 0.03824506337546122,
+          "n_modes": [
+            1739,
+            2884
+          ]
+        }
+      },
+      "m2 - minf": {
+        "FB": {
+          "delta_beta": 0.660426191744937,
+          "ci95": [
+            0.40378369775657025,
+            0.9592757964259377
+          ],
+          "z": 4.479551210919492,
+          "ks_D": 0.07275545980841171,
+          "ks_p": 0.00046586981638127193,
+          "n_modes": [
+            1069,
+            2941
+          ]
+        },
+        "SM": {
+          "delta_beta": 0.8087743919895991,
+          "ci95": [
+            0.47055911554167,
+            1.2334876945947613
+          ],
+          "z": 4.250845877457155,
+          "ks_D": 0.07964105185675596,
+          "ks_p": 0.0001585137750683883,
+          "n_modes": [
+            993,
+            2884
+          ]
+        }
+      },
+      "poly - kalj": {
+        "FB": {
+          "delta_beta": 0.37997979496832013,
+          "ci95": [
+            0.09359090870485996,
+            0.664183775609361
+          ],
+          "z": 2.5607854501323075,
+          "ks_D": 0.067096145347324,
+          "ks_p": 0.007059703019031936,
+          "n_modes": [
+            1829,
+            939
+          ]
+        },
+        "SM": {
+          "delta_beta": 0.4651668498313932,
+          "ci95": [
+            0.23201619283270566,
+            0.7385970071376
+          ],
+          "z": 3.6447113948652015,
+          "ks_D": 0.05880983342938707,
+          "ks_p": 0.03151324603131489,
+          "n_modes": [
+            1739,
+            899
+          ]
+        }
+      },
+      "m2 - kalj": {
+        "FB": {
+          "delta_beta": 0.6978882295239308,
+          "ci95": [
+            0.4025046770518718,
+            1.0328765803584374
+          ],
+          "z": 4.097498444852299,
+          "ks_D": 0.08593920447583211,
+          "ks_p": 0.0011445256626499876,
+          "n_modes": [
+            1069,
+            939
+          ]
+        },
+        "SM": {
+          "delta_beta": 0.8972783076278312,
+          "ci95": [
+            0.569198941087808,
+            1.3031840204091276
+          ],
+          "z": 4.866233031591457,
+          "ks_D": 0.0957895479703867,
+          "ks_p": 0.00031579719192251286,
+          "n_modes": [
+            993,
+            899
+          ]
+        }
+      },
+      "minf - kalj": {
+        "FB": {
+          "delta_beta": 0.03746203777899382,
+          "ci95": [
+            -0.1612970359252958,
+            0.23208763237823277
+          ],
+          "z": 0.36335331799083886,
+          "ks_D": 0.02057865750965292,
+          "ks_p": 0.9162172704454777,
+          "n_modes": [
+            2941,
+            939
+          ]
+        },
+        "SM": {
+          "delta_beta": 0.08850391563823212,
+          "ci95": [
+            -0.07876919809148697,
+            0.2520680918162605
+          ],
+          "z": 1.0361283776742165,
+          "ks_D": 0.025948079157146406,
+          "ks_p": 0.7330200074999015,
+          "n_modes": [
+            2884,
+            899
+          ]
+        }
+      }
+    }
+  }
 }

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Parallel (3 workers, 1 thread each) calibration of Fs(q,t), tau_alpha,
+"""Calibration of Fs(q,t), tau_alpha,
 and inherent-structure (K, G, p) vs Mocanu et al. (2026, arXiv:2609.12665v2).
 """
 import ctypes, os, json, time, math
@@ -143,7 +143,7 @@ def run_one_model(args):
 if __name__ == "__main__":
     t0 = time.time()
     tasks = [(0, "poly"), (1, "m2"), (2, "minf"), (3, "kalj_rho1.20")]
-    with Pool(3) as pool:
+    with Pool(1) as pool:
         results = dict(pool.map(run_one_model, tasks))
     for k, v in results.items():
         print(k, json.dumps(v), flush=True)

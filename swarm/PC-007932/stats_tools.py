@@ -1,22 +1,11 @@
 #!/usr/bin/env python3
-"""Rigorous power-law tail estimation and hypothesis tests for nonphononic spectra.
-Given a set of eigenfrequencies {omega_alpha} with parent IDs (for cluster bootstrap!)
-and participation ratios {PR_alpha}, and total mode count N_tot = 3*(N-1)*N_IS:
-  - Cumulative density F_>(omega) = #{omega_alpha < omega and PR > (1+eps)/N} / N_tot
-  - Exact censored power-law MLE (Clauset-Shalizi-Newman style on [w_min, w_max]):
-      D(w) ~ w^beta on [w_min, w_max] => log L(beta) = n*log((beta+1)/(w_max^{beta+1}-w_min^{beta+1})) + beta * sum log(w_i)
-    (Notice: MLE avoids histogram binning bias completely!)
-  - Parent-cluster bootstrap CIs (respecting within-parent correlations across chains!)
-  - Kolmogorov-Smirnov (KS) goodness-of-fit statistic & p-value on [w_min, w_max]
-  - Likelihood-ratio / AIC / BIC comparing:
-      * free beta
-      * fixed beta = 3.0 (GHET m=inf / Chakraborty SF+PF)
-      * fixed beta = 4.0 (quartic universality)
-      * fixed beta = 5.0 (GHET attractive minimum)
-      * fixed beta = 5.5 (Chakraborty EH+)
-      * fixed beta = 6.5 (Chakraborty SM)
-  - Two-sample difference test (beta_modelA - beta_modelB) via parent-cluster bootstrap!
-  - Two-sample KS test comparing normalized shapes (w / w_max) of Model A vs Model B directly (distribution-free test of exponent shift vs pure amplitude rescaling A_g!)
+"""Windowed power-law fits and shape comparisons for the stored spectra.
+
+The conditional log likelihood omits frequencies outside the window and
+contains no amplitude term. Resample parents, with all their chain entries
+and modes, for percentile intervals. The one- and two-sample KS p-values
+and fixed-beta likelihood-ratio p-values are nominal iid diagnostics only.
+In particular, the one-sample KS reference law also ignores fitting beta.
 """
 import math
 import numpy as np
@@ -24,7 +13,7 @@ from scipy.optimize import minimize_scalar
 from scipy.stats import ks_2samp, kstest
 
 def mle_powerlaw_window(w, w_min, w_max):
-    """Exact MLE of beta for pdf p(w) proportional to w^beta on [w_min, w_max].
+    """Bounded MLE of beta for pdf p(w) proportional to w^beta on [w_min, w_max].
     Returns (beta_hat, logL, n_obs, ks_stat, ks_pval).
     """
     mask = (w >= w_min) & (w <= w_max)
@@ -78,7 +67,7 @@ def logL_fixed_beta(w, w_min, w_max, beta):
     return float(beta * s_log - n * logZ)
 
 def cluster_bootstrap_beta(w, parent_ids, w_min, w_max, n_boot=600, rng_seed=42):
-    """Parent-cluster bootstrap for MLE beta and amplitude A_g = F(w_max)/(w_max^(b+1)/(b+1))."""
+    """Parent-cluster bootstrap for the shape estimate. Pass modes before the window cut."""
     mask = (w >= w_min) & (w <= w_max)
     wm = w[mask]
     pm = parent_ids[mask]
@@ -92,7 +81,7 @@ def cluster_bootstrap_beta(w, parent_ids, w_min, w_max, n_boot=600, rng_seed=42)
         p_map[int(pi)].append(wi)
     p_lists = [np.array(p_map[int(p)], dtype=np.float64) for p in uniq_p]
     np_all = len(p_lists)
-    # Precompute sufficient statistics (count, sum log w) per parent for O(1) ultra-fast bootstrap!
+    # Precompute the count and sum of log frequencies for each parent.
     p_cnt = np.array([len(a) for a in p_lists], dtype=np.int64)
     p_slog = np.array([float(np.sum(np.log(a))) if len(a) > 0 else 0.0 for a in p_lists], dtype=np.float64)
     lw_min, lw_max = math.log(w_min), math.log(w_max)
@@ -140,7 +129,7 @@ def aic_compare(w, w_min, w_max, hypotheses=(3.0, 3.5, 4.0, 5.0, 5.5, 6.5)):
     for h in hypotheses:
         ll = logL_fixed_beta(w, w_min, w_max, h)
         aic_h = -2 * ll  # k=0 free parameters
-        # Likelihood ratio statistic vs free MLE: 2*(logL_free - ll) ~ chi^2_1 under H0: beta = h
+        # Asymptotic chi-square reference assumes independent modes.
         lrt = max(0.0, 2.0 * (logL_free - ll))
         from scipy.stats import chi2
         pval = float(chi2.sf(lrt, df=1))
@@ -148,9 +137,11 @@ def aic_compare(w, w_min, w_max, hypotheses=(3.0, 3.5, 4.0, 5.0, 5.5, 6.5)):
     return out
 
 def two_sample_shape_test(wA, wB, w_min, w_max):
-    """Distribution-free 2-sample KS test on [w_min, w_max]: tests whether two models
-    differ in shape (exponent beta) rather than just overall prefactor A_g!
-    (Under pure amplitude scaling D_B(w) = c * D_A(w), conditional distributions on [w_min, w_max] are IDENTICAL.)
+    """Compare conditional frequency CDFs by two-sided KS.
+
+    Scaling the density by a constant leaves its conditional CDF unchanged.
+    Shape differences need not be power-law exponent differences. The
+    reference p-value treats modes as independent, ignoring parent clusters.
     """
     a = wA[(wA >= w_min) & (wA <= w_max)]
     b = wB[(wB >= w_min) & (wB <= w_max)]

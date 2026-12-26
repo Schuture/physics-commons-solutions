@@ -142,7 +142,7 @@ static inline double eval_tapered(double r, double sigma, double rc, double kapp
             dVdr = 0.0; d2Vdr2 = 0.0; return 0.0;
         }
         T = std::exp(arg);
-        // g(x) = x / (2(x-1)) = -1/2 - 1/(2(1-x))
+        // g(x) = x / (2(x-1)) = 1/2 - 1/(2(1-x))
         // g'(x) = -1 / (2*(1-x)^2), g''(x) = -1 / (1-x)^3
         double gp = -0.5 * q * q;
         double gpp = -q * q * q;

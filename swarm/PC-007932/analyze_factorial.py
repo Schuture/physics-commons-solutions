@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
-"""Comprehensive statistical analysis & figure generator for PC-007932."""
+"""Reproduce the archived mode analysis and figures for PC-007932."""
 import glob, json, math, os
+from itertools import combinations
 import numpy as np
 import matplotlib
 matplotlib.use("Agg")
@@ -28,12 +29,14 @@ def load_merged(model, N, Tp=None, tag_filter=None):
                 continue
         d = np.load(f, allow_pickle=False)
         meta = json.loads(str(d["meta"]))
-        if Tp is not None and abs(meta["Tp"] - Tp) > 1e-6:
+        if ((Tp is not None and abs(meta["Tp"] - Tp) > 1e-6) or
+                (tag_filter == "" and meta.get("tag", ""))):
+            d.close()
             continue
         chosen.append((f, d, meta))
     if not chosen:
         return None
-    # Offset parent_id across chunks so bootstrap clusters stay strictly independent
+    # Use distinct parent identifiers across chunks. This assumes independent chunks.
     cfgs, pids, cids, stabs, ws, prs, mpfs, gss, gds = [], [], [], [], [], [], [], [], []
     ps_hist = np.zeros(56, dtype=np.int64)
     ps_tot = 0
@@ -58,6 +61,8 @@ def load_merged(model, N, Tp=None, tag_filter=None):
         ps_hist += d["ps_hist"]
         ps_tot += int(d["ps_tot"])
         p_off = int(c[:, 0].max()) + 1
+    for _, d, _ in chosen:
+        d.close()
     return {
         "files": [os.path.basename(x[0]) for x in chosen],
         "cfg_cols": cfg_cols,
@@ -87,8 +92,6 @@ def build_subset(ds, cfg_mask, eps_pr=1.0, freq_unit="w0", N=None):
     sub = cfg[cfg_mask]
     if len(sub) == 0:
         return None
-    # Key each config by (pid, cid, stab)
-    keys = set((int(r[col["parent_id"]]), int(r[col["chain_id"]]), int(r[col["stab"]])) for r in sub)
     # Build mapping (pid, cid, stab) -> freq_unit_val
     unit_map = {}
     for r in sub:
@@ -97,6 +100,7 @@ def build_subset(ds, cfg_mask, eps_pr=1.0, freq_unit="w0", N=None):
     # Filter modes belonging to sub
     mp, mc, ms = ds["m_pid"], ds["m_cid"], ds["m_stab"]
     w_sel, p_sel, pr_sel, gs_sel, mpf_sel = [], [], [], [], []
+    unit_sel = []
     w_max_per_cfg = {}
     for i in range(len(mp)):
         k = (int(mp[i]), int(mc[i]), int(ms[i]))
@@ -109,21 +113,29 @@ def build_subset(ds, cfg_mask, eps_pr=1.0, freq_unit="w0", N=None):
                 p_sel.append(k[0])
                 pr_sel.append(ds["m_pr"][i])
                 gs_sel.append(ds["m_gs"][i])
+                unit_sel.append(unit_map[k])
                 mpf_sel.append(ds["m_mpf"][i])
     w_sel = np.array(w_sel, dtype=np.float64)
     p_sel = np.array(p_sel, dtype=np.int64)
     pr_sel = np.array(pr_sel, dtype=np.float64)
     gs_sel = np.array(gs_sel, dtype=np.float64)
     mpf_sel = np.array(mpf_sel, dtype=np.float64)
+    scaled_gs = gs_sel / np.square(unit_sel)
     pr_thr = (1.0 + eps_pr) / N
+    # The original "gen" key denotes a PR-selected sample, not a phonon projection.
     gen_mask = pr_sel > pr_thr
     ult_mask = ~gen_mask
     n_tot_modes = 3 * (N - 1) * len(sub)
+    if len(unit_map) != len(sub) or set(w_max_per_cfg) != set(unit_map):
+        raise ValueError("Nonunique configuration or missing mode block")
+    if not np.array_equal(np.unique(p_sel[gen_mask]), np.unique(sub[:, col["parent_id"]])):
+        raise ValueError("A parent has no PR-selected mode in the stored spectrum")
     wmax_vals = np.array(list(w_max_per_cfg.values()))
     return {
         "w_all": w_sel, "p_all": p_sel,
         "w_gen": w_sel[gen_mask], "p_gen": p_sel[gen_mask], "gs_gen": gs_sel[gen_mask], "pr_gen": pr_sel[gen_mask],
         "w_ult": w_sel[ult_mask], "p_ult": p_sel[ult_mask], "gs_ult": gs_sel[ult_mask], "pr_ult": pr_sel[ult_mask],
+        "scaled_gs_gen": scaled_gs[gen_mask], "scaled_gs_ult": scaled_gs[ult_mask],
         "mpf_all": mpf_sel,
         "n_tot_modes": n_tot_modes,
         "n_cfgs": int(len(sub)),
@@ -136,7 +148,7 @@ def build_subset(ds, cfg_mask, eps_pr=1.0, freq_unit="w0", N=None):
 
 def cum_F(w_arr, n_tot, w_grid):
     ws = np.sort(w_arr)
-    return np.searchsorted(ws, w_grid, side='right') / float(n_tot)
+    return np.searchsorted(ws, w_grid, side='left') / float(n_tot)
 
 def analyze_dataset(ds, eps_pr=1.0, windows=((0.01, 0.35), (0.01, 0.45), (0.01, 0.50), (0.05, 0.55), (0.05, 0.70))):
     col = ds["col"]
@@ -214,7 +226,7 @@ def analyze_dataset(ds, eps_pr=1.0, windows=((0.01, 0.35), (0.01, 0.45), (0.01, 
             continue
         sub = build_subset(ds, m, eps_pr=eps_pr, freq_unit="w0", N=N)
         subsets[cname] = sub
-        # Note: pass full list of parent IDs (even parents with 0 modes in window) via a dummy wrapper
+        # Supply parent IDs *before* selecting the frequency window.
         rec = {
             "n_cfgs": sub["n_cfgs"],
             "n_parents": sub["n_parents"],
@@ -242,7 +254,7 @@ def analyze_dataset(ds, eps_pr=1.0, windows=((0.01, 0.35), (0.01, 0.45), (0.01, 
             }
         classes[cname] = rec
 
-    # Fit pair stress exponent p(sigma) ~ sigma^-alpha on [1e-5, 1e-2] * G (if available)
+    # Fit p(sigma) ~ sigma^-alpha in the stored stress units (no scaling by G).
     ps_info = {}
     if ds["ps_tot"] > 0:
         edges = ds["ps_bins"]
@@ -297,15 +309,10 @@ def main():
                   f"b[0.01,0.50]={bg['beta']:.2f}[{bg['ci_lo']:.2f},{bg['ci_hi']:.2f}](n={bg['n']},p={bg['ks_pval']:.2g}) "
                   f"b[0.05,0.70]={bg2['beta']:.2f}(n={bg2['n']})")
 
-    # Pairwise comparisons at fixed stability class
-    pairs = [
-        ("poly_N1500", "m2_N1500"),
-        ("poly_N1500", "minf_N1500"),
-        ("m2_N1500", "minf_N1500"),
-        ("poly_N1500", "kalj_N1000"),
-        ("minf_N1500", "kalj_N1000"),
-        ("poly_N3000", "minf_N3000"),
-    ]
+    # Enumerate every main pair, including m2_N1500 vs kalj_N1000.
+    # The larger systems enter only the separate, same-size comparison.
+    primary = ("poly_N1500", "m2_N1500", "minf_N1500", "kalj_N1000")
+    pairs = list(combinations(primary, 2)) + [("poly_N3000", "minf_N3000")]
     for (kA, kB) in pairs:
         if kA not in all_subs or kB not in all_subs:
             continue
@@ -336,8 +343,8 @@ def main():
                         max(1e-12, np.sum(sA["w_gen"] < 0.5)/sA["n_tot_modes"])
                     ),
                 }
-                if w1 == 0.01 and w2 == 0.50:
-                    print(f"  COMP {kA} vs {kB} [{cname:8s}] [0.01,0.50]: d_beta={d_mean:+.2f} [{d_lo:+.2f},{d_hi:+.2f}] z={z:+.2f} | "
+                if (w1, w2) in [(0.01, 0.50), (0.05, 0.70)]:
+                    print(f"  COMP {kA} vs {kB} [{cname:8s}] [{w1:.2f},{w2:.2f}]: d_beta={d_mean:+.2f} [{d_lo:+.2f},{d_hi:+.2f}] z={z:+.2f} | "
                           f"2s-KS={ks2['ks']:.3f} p={ks2['pval']:.2e} | F_B/F_A(0.5w0)={summary['comparisons'][comp_k]['amp_ratio_B_over_A_0.5w0']:.2f}")
 
     # PR threshold sensitivity for N=1500 models
@@ -362,158 +369,181 @@ def main():
                 }
     summary["pr_sensitivity"] = pr_sens
 
+    # Empty data subsets and fits with <5 modes have no estimate. Keep valid JSON.
+    def finite_or_null(x):
+        if isinstance(x, dict):
+            return {k: finite_or_null(v) for k, v in x.items()}
+        if isinstance(x, (float, np.floating)) and not math.isfinite(x):
+            return None
+        return x
+
     with open(os.path.join(DATA_DIR, "summary_analysis.json"), "w") as f:
-        json.dump(summary, f, indent=2)
+        json.dump(finite_or_null(summary), f, indent=2, allow_nan=False)
+        f.write("\n")
     print(f"\nWrote {os.path.join(DATA_DIR, 'summary_analysis.json')}")
 
     # ---- Figures ----
     make_figures(all_ds, all_subs)
 
 def make_figures(all_ds, all_subs):
-    colors = {"poly": "#2ca02c", "m2": "#ff7f0e", "minf": "#9467bd", "kalj": "#1f77b4"}
-    labels = {"poly": r"IPL poly ($C^2$)", "m2": r"IPL $m=2$ ($\kappa=6$)", "minf": r"IPL $m=\infty$ ($\kappa=6$)", "kalj": r"KA-LJ ($C^2$)"}
-    keys_main = [(k, k.split("_")[0]) for k in ["poly_N1500", "m2_N1500", "minf_N1500", "kalj_N1000"] if k in all_subs]
-    if not keys_main:
-        return
-    wg = np.logspace(-1.5, 0.0, 80)
-
-    # Fig 1: Factorial F_>(w) / (w/w0)^5 across models x {FB, EH_VP5+, SM}
-    fig, axes = plt.subplots(1, 3, figsize=(13.5, 4.2), sharex=True, sharey=False)
-    for ax, (cn, title) in zip(axes, [("FB", "Fixed-box (FB)"), ("EH_VP5+", "EH-stable (VP, 5 shear)"), ("SM", "Shear-minimized (SM)")]):
-        for k, m in keys_main:
-            if cn not in all_subs[k]: continue
-            s = all_subs[k][cn]
-            Fv = cum_F(s["w_gen"], s["n_tot_modes"], wg)
-            valid = Fv > 0
-            ax.loglog(wg[valid], Fv[valid] / (wg[valid]**5), label=f"{labels[m]} (n={s['n_cfgs']})", color=colors[m], lw=1.8)
-        # Guide slopes: beta=4 (flat), beta=3 (slope -1), beta=5 (slope +1), beta=6.5 (slope +2.5)
-        xr = np.array([0.15, 0.55])
-        ax.loglog(xr, 1.5e-3 * (xr/0.3)**0, 'k--', lw=1.0, alpha=0.6, label=r"$\omega^4$ (flat)")
-        ax.loglog(xr, 1.5e-3 * (xr/0.3)**(-1), 'k:', lw=1.0, alpha=0.6, label=r"$\omega^3$")
-        ax.loglog(xr, 1.5e-3 * (xr/0.3)**2.5, 'k-.', lw=1.0, alpha=0.6, label=r"$\omega^{6.5}$")
-        ax.set_title(title, fontsize=11)
-        ax.set_xlabel(r"$\omega / \omega_0$")
-        ax.set_xlim(0.05, 0.95)
-        ax.grid(alpha=0.25, which="both")
-    axes[0].set_ylabel(r"$\mathcal{F}_>(\omega)\, /\, (\omega/\omega_0)^5$")
-    axes[0].legend(fontsize=7.5, loc="best")
-    fig.tight_layout()
-    fig.savefig(os.path.join(FIG_DIR, "fig1_factorial_rescaled_F.png"), dpi=160)
-    plt.close(fig)
-
-    # Fig 2: Raw F_>(w) and F_<(w) for FB vs SM across models
-    fig, axes = plt.subplots(1, 2, figsize=(10.5, 4.2), sharex=True)
-    for k, m in keys_main:
-        for cn, ls in [("FB", "-"), ("SM", "--")]:
-            if cn not in all_subs[k]: continue
-            s = all_subs[k][cn]
-            Fv = cum_F(s["w_gen"], s["n_tot_modes"], wg)
-            Ful = cum_F(s["w_ult"], s["n_tot_modes"], wg)
-            axes[0].loglog(wg[Fv>0], Fv[Fv>0], ls=ls, color=colors[m], lw=1.6, label=f"{m} {cn}")
-            axes[1].loglog(wg[Ful>0], Ful[Ful>0], ls=ls, color=colors[m], lw=1.6, label=f"{m} {cn}")
-    axes[0].set_title(r"Genuine nonphononic $\mathcal{F}_>(\omega)$ ($PR > 2/N$)")
-    axes[1].set_title(r"Ultralocal $\mathcal{F}_<(\omega)$ ($PR \leq 2/N$)")
-    for ax in axes:
-        ax.set_xlabel(r"$\omega / \omega_0$")
-        ax.set_xlim(0.03, 0.95)
-        ax.grid(alpha=0.25, which="both")
-        ax.legend(fontsize=7.5, ncol=2)
-    axes[0].set_ylabel(r"Cumulative DOS $\mathcal{F}(\omega)$")
-    fig.tight_layout()
-    fig.savefig(os.path.join(FIG_DIR, "fig2_genuine_vs_ultralocal.png"), dpi=160)
-    plt.close(fig)
-
-    # Fig 3: Pairwise stress p(|sigma_ij|) and shear coupling g_alpha^2 vs w/w0
-    fig, axes = plt.subplots(1, 2, figsize=(10.5, 4.2))
-    for k, m in keys_main:
-        ds = all_ds[k]
-        if ds["ps_tot"] > 0:
-            edges = ds["ps_bins"]
-            centers = np.sqrt(edges[:-1] * edges[1:])
-            pdf = ds["ps_hist"] / (ds["ps_tot"] * np.diff(edges))
-            mm = pdf > 0
-            axes[0].loglog(centers[mm], pdf[mm], color=colors[m], lw=1.6, label=labels[m])
-        if "FB" in all_subs[k]:
-            s = all_subs[k]["FB"]
-            w0_mean = float(np.mean(ds["cfg"][ds["cfg"][:, ds["col"]["stab"]]==0, ds["col"]["omega_0"]]))
-            inv_w02 = 1.0 / (w0_mean * w0_mean)
-            # Binned median dimensionless shear coupling g^2 / (2 V G omega_0^2) vs w/w0
-            bins = np.linspace(0.05, 0.85, 11)
-            bx, by = [], []
-            for b0, b1 in zip(bins[:-1], bins[1:]):
-                mm = (s["w_gen"] >= b0) & (s["w_gen"] < b1)
-                if mm.sum() >= 10:
-                    bx.append(0.5*(b0+b1)); by.append(np.median(s["gs_gen"][mm]) * inv_w02)
-            axes[1].semilogy(bx, by, 'o-', color=colors[m], lw=1.5, label=f"{m} genuine")
-            if len(s["w_ult"]) > 10:
-                bxu, byu = [], []
-                for b0, b1 in zip(bins[:-1], bins[1:]):
-                    mm = (s["w_ult"] >= b0) & (s["w_ult"] < b1)
-                    if mm.sum() >= 10:
-                        bxu.append(0.5*(b0+b1)); byu.append(np.median(s["gs_ult"][mm]) * inv_w02)
-                axes[1].semilogy(bxu, byu, 's--', color=colors[m], lw=1.2, alpha=0.75, label=f"{m} ultralocal")
-    xr = np.logspace(-4.5, -1.5, 20)
-    axes[0].loglog(xr, 0.08 * (xr/1e-3)**(-0.5), 'k--', lw=1.0, label=r"$\sigma^{-1/2}$ ($m=2$)")
-    axes[0].loglog(xr, 0.08 * (xr/1e-3)**(-1.0), 'k:', lw=1.0, label=r"$\sigma^{-1}$ ($m=\infty$)")
-    axes[0].set_title(r"Pairwise shear stress $p(|\sigma_{ij}|)$")
-    axes[0].set_xlabel(r"$|\sigma_{ij}|$"); axes[0].set_ylabel(r"$p(|\sigma_{ij}|)$")
-    axes[0].set_xlim(1e-8, 5e1); axes[0].grid(alpha=0.25, which="both"); axes[0].legend(fontsize=7.5)
-    axes[1].set_title(r"Shear-strain coupling $g_\alpha^2 / (2VG\omega_0^2)$")
-    axes[1].set_xlabel(r"$\omega / \omega_0$"); axes[1].set_ylabel(r"Median $g_\alpha^2 / (2VG\omega_0^2)$")
-    axes[1].grid(alpha=0.25, which="both"); axes[1].legend(fontsize=7, ncol=2)
-    fig.tight_layout()
-    fig.savefig(os.path.join(FIG_DIR, "fig3_stress_and_shear_coupling.png"), dpi=160)
-    plt.close(fig)
-
-    # Fig 4: Window-dependence beta_MLE(w_max) for all 4 models x {FB, SM} + AQS True-branch fraction vs F_>(0.5 w0)
+    """Compare like stability classes with shared scales and labeled cutoffs."""
+    from matplotlib.lines import Line2D
+    from matplotlib.ticker import NullFormatter
     from stats_tools import mle_powerlaw_window
-    fig, axes = plt.subplots(1, 2, figsize=(11.2, 4.3))
-    wmax_list = [0.35, 0.40, 0.45, 0.50, 0.55, 0.65, 0.75]
-    for k, m in keys_main:
-        for cn, ls, mk in [("FB", "-", "o"), ("SM", "--", "s")]:
-            if cn not in all_subs[k]: continue
-            s = all_subs[k][cn]
-            xs, ys, ylo, yhi = [], [], [], []
-            for wm in wmax_list:
-                b = cluster_bootstrap_beta(s["w_gen"], s["p_gen"], 0.01, wm, n_boot=200, rng_seed=55)
-                if b["n"] >= 15 and np.isfinite(b["beta"]):
-                    xs.append(wm); ys.append(b["beta"]); ylo.append(b["ci_lo"]); yhi.append(b["ci_hi"])
-            axes[0].plot(xs, ys, ls=ls, marker=mk, ms=4, color=colors[m], lw=1.5, label=f"{m} {cn}")
-            if cn == "SM":
-                axes[0].fill_between(xs, ylo, yhi, color=colors[m], alpha=0.08)
-    axes[0].axhline(4.0, color='k', ls='--', lw=1.0, alpha=0.7, label=r"$\beta=4$")
-    axes[0].axhline(3.0, color='k', ls=':', lw=1.0, alpha=0.7, label=r"$\beta=3$")
-    axes[0].axhline(6.5, color='k', ls='-.', lw=1.0, alpha=0.7, label=r"$\beta=6.5$")
-    axes[0].set_title(r"Fitting-window sensitivity $\hat{\beta}_{\rm MLE}(0.01, \omega_{\max})$")
-    axes[0].set_xlabel(r"$\omega_{\max} / \omega_0$"); axes[0].set_ylabel(r"$\hat{\beta}_{\rm MLE}$ (genuine, $PR>2/N$)")
-    axes[0].set_ylim(2.4, 8.2); axes[0].grid(alpha=0.25); axes[0].legend(fontsize=6.8, ncol=2, loc="upper right")
 
-    # Panel 2: AQS ST+PT & SF+PF fractions vs F_>(0.5 w0)
-    f_vals, stpt_vals, sfpf_vals, names_m, cols_m = [], [], [], [], []
-    for k, m in keys_main:
-        ds = all_ds[k]
+    palette = {"poly": "#008166", "m2": "#d46211", "minf": "#8549ad", "kalj": "#235caa"}
+    labels = {"poly": "IPL polynomial", "m2": r"IPL $m=2$",
+              "minf": r"IPL $m=\infty$", "kalj": "KA-LJ"}
+    models = [(k, k.split("_")[0]) for k in ("poly_N1500", "m2_N1500", "minf_N1500",
+                                               "kalj_N1000") if k in all_subs]
+    if not models:
+        return
+    plt.rcParams.update({"axes.spines.top": False, "axes.spines.right": False,
+                         "axes.edgecolor": "#bccbd4", "axes.labelcolor": "#213b4c",
+                         "text.color": "#213b4c", "xtick.color": "#213b4c",
+                         "ytick.color": "#213b4c", "axes.titleweight": "bold",
+                         "axes.titlesize": 11, "axes.titlepad": 9, "font.size": 10})
+    model_lines = [Line2D([], [], lw=2.1, color=palette[m], label=labels[m]) for _, m in models]
+    wg = np.geomspace(0.03, 0.95, 210)
+
+    def finish(fig, name, legend, columns=None):
+        if legend:
+            fig.legend(handles=legend, ncol=columns or len(legend), loc="lower center",
+                       frameon=False, bbox_to_anchor=(0.5, 0.015), fontsize=9,
+                       columnspacing=1.5, handlelength=2)
+        for ax in fig.axes:
+            ax.grid(which="major", linewidth=0.6, color="#dfe6ea")
+            ax.set_axisbelow(True)
+            ax.tick_params(axis="both", which="both", length=2, pad=4)
+        fig.tight_layout(rect=(0, 0.105 if legend else 0, 1, 1), w_pad=1.4)
+        fig.savefig(os.path.join(FIG_DIR, name), dpi=170, facecolor="white")
+        plt.close(fig)
+
+    def reduced_frequency(ax, start=0.10):
+        ticks = [x for x in (0.03, 0.05, 0.1, 0.2, 0.35, 0.5, 0.7, 0.9) if x >= start]
+        ax.set_xscale("log")
+        ax.set_xticks(ticks, [f"{x:g}" for x in ticks])
+        ax.xaxis.set_minor_formatter(NullFormatter())
+        ax.set_xlim(start, 0.95)
+        ax.set_xlabel(r"$y=\omega/\omega_0$")
+
+    # The ordinate would be flat for a quartic DOS integrated from zero.
+    fig, axes = plt.subplots(1, 3, figsize=(12.5, 4.4), sharey=True)
+    guides = [(4, "--"), (3, ":"), (6.5, "-.")]
+    for ax, (c, title) in zip(axes, (("FB", "Fixed box"), ("EH_VP5+", "Fixed box, VP5+"),
+                                      ("SM", "Shear minimized"))):
+        for model, m in models:
+            if c not in all_subs[model]:
+                continue
+            s = all_subs[model][c]
+            f = cum_F(s["w_gen"], s["n_tot_modes"], wg)
+            mask = f > 0
+            ax.loglog(wg[mask], f[mask]/wg[mask]**5, color=palette[m], lw=1.7)
+        for beta, line in guides:
+            x = np.array([0.15, 0.53])
+            ax.loglog(x, 1.5e-3*(x/0.3)**(beta-4), color="#667584", ls=line, lw=1.2)
+        ax.set_title(title, loc="left")
+        reduced_frequency(ax)
+    axes[0].set_ylabel(r"$\mathcal{F}_{>}(y) / y^5$")
+    slopes = [Line2D([], [], color="#667584", ls=line, label=rf"$\beta={b}$ guide")
+              for b, line in guides]
+    finish(fig, "fig1_factorial_rescaled_F.png", model_lines + slopes)
+
+    # FB and SM share line styles in both panels. Zero densities are absent on log axes.
+    fig, axes = plt.subplots(1, 2, figsize=(10.8, 4.4))
+    for ax, group, title in zip(axes, ("gen", "ult"), (r"Filtered modes  ($N\,PR>2$)",
+                                                      r"Ultralocal modes  ($N\,PR\leq2$)")):
+        for model, m in models:
+            for c, line in (("FB", "-"), ("SM", "--")):
+                if c not in all_subs[model]:
+                    continue
+                s = all_subs[model][c]
+                f = cum_F(s["w_"+group], s["n_tot_modes"], wg)
+                if np.any(f > 0):
+                    ax.loglog(wg[f > 0], f[f > 0], color=palette[m], ls=line, lw=1.75)
+        ax.set_title(title, loc="left")
+        reduced_frequency(ax, 0.1 if group == "gen" else 0.03)
+    axes[0].set_ylabel(r"Cumulative fraction $\mathcal{F}_{>}(y)$")
+    axes[1].set_ylabel(r"Cumulative fraction $\mathcal{F}_{<}(y)$")
+    ls_handles = [Line2D([], [], color="#465868", ls=ls, label=c)
+                  for c, ls in (("FB", "-"), ("SM", "--"))]
+    finish(fig, "fig2_genuine_vs_ultralocal.png", model_lines + ls_handles)
+
+    # Fixed-box stress histograms and per-mode shear couplings.
+    fig, axes = plt.subplots(1, 2, figsize=(11.4, 4.6))
+    for model, m in models:
+        ds, s = all_ds[model], all_subs[model]["FB"]
+        if ds["ps_tot"]:
+            edges = ds["ps_bins"]
+            centers = np.sqrt(edges[:-1]*edges[1:])
+            pdf = ds["ps_hist"]/(ds["ps_tot"]*np.diff(edges))
+            ok = (pdf > 0) & (centers >= 1e-8)
+            axes[0].loglog(centers[ok], pdf[ok], color=palette[m], lw=1.65, label=labels[m])
+        bins = np.linspace(0.05, 0.85, 11)
+        for group, fmt, name in (("gen", "o-", "filtered"), ("ult", "s--", "ultralocal")):
+            w, values = s["w_"+group], s["scaled_gs_"+group]
+            x, med = [], []
+            for lo, hi in zip(bins[:-1], bins[1:]):
+                sel = (w >= lo) & (w < hi)
+                if sel.sum() >= 10:
+                    x.append((lo+hi)/2)
+                    med.append(float(np.median(values[sel])))
+            if med:
+                axes[1].semilogy(x, med, fmt, ms=4.6, lw=1.55, color=palette[m],
+                                 label=f"{labels[m]} {name}")
+    x = np.geomspace(10**(-4.5), 10**(-1.5), 20)
+    for slope, ls in ((0.5, "--"), (1, ":")):
+        axes[0].loglog(x, 0.08*(x/1e-3)**(-slope), color="#667584", ls=ls,
+                       label=f"Slope −{slope}", lw=1.3)
+    axes[0].set(xlim=(1e-8, 50), xlabel=r"Pair stress $|\sigma_{ij}|$",
+                ylabel=r"Density $p(|\sigma_{ij}|)$")
+    axes[0].set_title("Pair stresses in fixed boxes", loc="left")
+    axes[0].legend(frameon=False, fontsize=8.2, loc="upper right")
+    axes[1].set(xlabel=r"$y=\omega/\omega_0$",
+                ylabel=r"Median $\|g_\alpha\|^2 / (2VG\omega_0^2)$")
+    axes[1].set_title("Coupling to shear in fixed boxes", loc="left")
+    axes[1].legend(frameon=False, fontsize=8.2, loc="lower right")
+    finish(fig, "fig3_stress_and_shear_coupling.png", [])
+
+    # Keep the lower endpoint at 0.01 throughout this sweep to isolate the upper cutoff.
+    fig, axes = plt.subplots(1, 3, figsize=(12.8, 4.35))
+    uppers = [0.35, 0.40, 0.45, 0.50, 0.55, 0.60, 0.65, 0.70, 0.75]
+    for ax, c, title in ((axes[0], "FB", "Fixed box"), (axes[1], "SM", "Shear minimized")):
+        for model, m in models:
+            if c not in all_subs[model]:
+                continue
+            w = all_subs[model][c]["w_gen"]
+            fits = [mle_powerlaw_window(w, 0.01, b)[0] for b in uppers]
+            ax.plot(uppers, fits, marker="o", ms=3.6, lw=1.6, color=palette[m])
+        ax.axhline(4, color="#526674", lw=1.2, ls="--")
+        ax.set_xticks([0.35, 0.45, 0.50, 0.60, 0.70, 0.75],
+                      ["0.35", "0.45", "0.50", "0.60", "0.70", "0.75"])
+        ax.set(xlim=(0.333, 0.77), ylim=(2.75, 8.3),
+               xlabel=r"Upper cutoff $\omega_{\max}/\omega_0$")
+        ax.set_title(title, loc="left")
+    axes[0].set_ylabel(r"Fitted $\hat\beta$ from $0.01\,\omega_0$")
+    ax = axes[2]
+    for model, m in models:
+        ds, s = all_ds[model], all_subs[model]["FB"]
         col, cfg = ds["col"], ds["cfg"]
-        am = (cfg[:, col["stab"]]==0) & (cfg[:, col["n_neg_H"]]==0) & (cfg[:, col["aqs_s_msd"]]>=0) & (cfg[:, col["aqs_p_msd"]]>=0)
-        if am.sum() < 10: continue
-        ST = am & (cfg[:, col["aqs_s_msd"]]<1e-6); PT = am & (cfg[:, col["aqs_p_msd"]]<1e-6)
-        SF = am & (cfg[:, col["aqs_s_msd"]]>=1e-6); PF = am & (cfg[:, col["aqs_p_msd"]]>=1e-6)
-        sfb = all_subs[k]["FB"]
-        f_vals.append(np.sum(sfb["w_gen"] < 0.5) / sfb["n_tot_modes"] * 1e4)
-        stpt_vals.append((ST & PT).sum() / am.sum())
-        sfpf_vals.append((SF & PF).sum() / am.sum())
-        names_m.append(m); cols_m.append(colors[m])
-    if f_vals:
-        for fv, sv, pv, nm, cl in zip(f_vals, stpt_vals, sfpf_vals, names_m, cols_m):
-            axes[1].plot(fv, sv, 'o', ms=9, color=cl, label=f"{nm}: ST+PT")
-            axes[1].plot(fv, pv, 's', ms=8, mfc='none', mew=1.8, color=cl, label=f"{nm}: SF+PF")
-        axes[1].set_title("AQS branch fractions vs QLM density")
-        axes[1].set_xlabel(r"$10^4\,\mathcal{F}_>(0.5\,\omega_0)$ (FB)")
-        axes[1].set_ylabel("Fraction of FB configurations")
-        axes[1].set_ylim(0, 0.72); axes[1].grid(alpha=0.25); axes[1].legend(fontsize=7, ncol=2)
-    fig.tight_layout()
-    fig.savefig(os.path.join(FIG_DIR, "fig4_windows_and_aqs_branches.png"), dpi=160)
-    plt.close(fig)
+        S, P = cfg[:, col["aqs_s_msd"]], cfg[:, col["aqs_p_msd"]]
+        ok = (cfg[:, col["stab"]]==0) & (cfg[:, col["n_neg_H"]]==0) & (S>=0) & (P>=0)
+        if not ok.any():
+            continue
+        fst = ((S[ok] < 1e-6) & (P[ok] < 1e-6)).mean()
+        fsf = ((S[ok] >= 1e-6) & (P[ok] >= 1e-6)).mean()
+        den = (s["w_gen"] < 0.5).sum()/s["n_tot_modes"]*1e4
+        ax.plot(den, fst, "o", ms=6.6, color=palette[m])
+        ax.plot(den, fsf, "s", ms=10.5, mfc="none", mew=1.6, color=palette[m])
+    ax.set(xlim=(1.95, 5.05), ylim=(0, 0.68), xlabel=r"$10^4\,\mathcal{F}_{>}(0.50)$ in FB",
+           ylabel="Fraction of tested FB configurations")
+    ax.set_title("AQS branch intersections", loc="left")
+    markers = [Line2D([], [], ls="", marker="o", color="#465868", label="ST and PT"),
+               Line2D([], [], ls="", marker="s", mfc="none", color="#465868", label="SF and PF")]
+    finish(fig, "fig4_windows_and_aqs_branches.png", model_lines + markers)
     print(f"Saved figures to {FIG_DIR}")
+
 
 if __name__ == "__main__":
     main()
+

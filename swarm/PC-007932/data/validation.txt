@@ -1,0 +1,18 @@
+=== 1. Pair potential derivative FD check ===
+  model=poly: max_rel_err(V')=1.38e-10, max_rel_err(V'')=6.49e-07
+  model=m2  : max_rel_err(V')=1.45e-10, max_rel_err(V'')=7.97e-07
+  model=minf: max_rel_err(V')=1.43e-10, max_rel_err(V'')=4.78e-06
+  model=kalj: max_rel_err(V')=8.56e-11, max_rel_err(V'')=2.61e-08
+  model=m4  : max_rel_err(V')=1.49e-10, max_rel_err(V'')=6.32e-07
+
+=== 2. Extended Hessian (H_rr, H_rs, H_ss_lin, Wallace K/G) FD check ===
+  model=poly (it= 455, fn=8.9e-13): p=2.664 | err_st=4.6e-08 err_rr=2.0e-09 err_rs=2.1e-09 err_ss=1.0e-05 | K_schur=20.8115 vs K_fd=20.8115 | Gxy_wal=1.4880 (lin=2.8198) vs Gxy_VP_fd=1.4880 | abs_dK=1.5e-06 abs_dG=1.8e-07
+    VP shear absolute errors h=1e-04 1.731e-03, h=1e-05 1.729e-05, h=1e-06 1.848e-07
+  model=m2   (it= 385, fn=9.9e-13): p=2.562 | err_st=1.2e-08 err_rr=1.8e-09 err_rs=3.5e-09 err_ss=7.1e-07 | K_schur=21.5010 vs K_fd=21.5010 | Gxy_wal=3.3788 (lin=4.6600) vs Gxy_VP_fd=3.3788 | abs_dK=1.9e-06 abs_dG=4.2e-09
+    VP shear absolute errors h=1e-04 7.567e-05, h=1e-05 7.855e-07, h=1e-06 4.215e-09
+  model=minf (it= 431, fn=9.9e-13): p=1.833 | err_st=1.4e-07 err_rr=2.3e-09 err_rs=6.6e-09 err_ss=2.7e-07 | K_schur=22.6153 vs K_fd=22.6153 | Gxy_wal=6.1677 (lin=7.0842) vs Gxy_VP_fd=6.1677 | abs_dK=2e-06 abs_dG=6.1e-09
+    VP shear absolute errors h=1e-04 4.319e-05, h=1e-05 4.321e-07, h=1e-06 6.075e-09
+  model=kalj (it= 393, fn=2.4e-12): p=0.745 | err_st=6.2e-08 err_rr=4.6e-09 err_rs=2.3e-09 err_ss=9.5e-05 | K_schur=68.0823 vs K_fd=68.0823 | Gxy_wal=18.6319 (lin=19.0046) vs Gxy_VP_fd=18.6319 | abs_dK=8.3e-06 abs_dG=3.2e-09
+    VP shear absolute errors h=1e-04 2.363e-05, h=1e-05 2.367e-07, h=1e-06 3.230e-09
+  model=m4   (it= 649, fn=8.4e-13): p=0.208 | err_st=2.5e-08 err_rr=1.1e-08 err_rs=1.2e-08 err_ss=1.4e-06 | K_schur=2.6722 vs K_fd=2.6722 | Gxy_wal=0.0987 (lin=0.2025) vs Gxy_VP_fd=0.0987 | abs_dK=6.2e-07 abs_dG=2.9e-09
+    VP shear absolute errors h=1e-04 8.854e-06, h=1e-05 8.950e-08, h=1e-06 2.879e-09

@@ -1,188 +1,259 @@
-# PC-007932: When is the nonphononic vibrational spectrum of structural glasses quartic?
+# PC-007932 · When is the nonphononic vibrational spectrum of structural glasses quartic?
 
-## 1. Verdict & Scoped Claim
+## 1. Scope and answer
 
-**Proposed verdict: `result` (strictly scoped to the 4 3D model families, parent temperatures, system sizes, and fitting windows below).**
+**Partial result.** At $N=1500$ (IPL-12) and $N=1000$ (KA-LJ), we detected no pairwise difference in the fitted density-of-states exponent $\beta$ on $[0.01,0.50]\,\omega_0$ within either the fixed-box (FB) or shear-minimized (SM) class. This applies to the modes passing the participation cut below. All 12 pointwise 95% intervals for the exponent differences contain zero (§3.2). They allow sizable effects. For example, in SM the difference for $m=2$ minus $m=\infty$ is $+0.63$ with interval $[-0.14,+1.54]$. Equality of the exponents and an asymptotic quartic law are separate questions, both unresolved.
 
-We execute a controlled factorial study crossing:
-1. **Four 3D interaction potentials** spanning repulsive polynomial truncation, repulsive smooth tapering ($C^2$ and $C^\infty$), and an attractive binary mixture:
-   - **`poly`**: 3D polydisperse IPL-12 ($n=12$, $\rho=1.0$, $P(\sigma)\propto\sigma^{-3}$, $\sigma\in[0.73,1.62]$, non-additive $\epsilon_{\mathrm{na}}=0.2$, $x_c=1.25$) with $C^2$ polynomial cutoff (`arXiv:2609.12665v2`), equilibrated at $T_p=0.10$ via hybrid swap-MD ($360$ FB + $360$ SM minima, $18$ parents $\times$ $20$ chain, $144$ AQS branch tests).
-   - **`m2`**: Same polydisperse IPL-12 with $\tanh$-tapered cutoff ($m=2$, $\kappa=6$, `arXiv:2609.12665v2` Eq. 5), $T_p=0.10$ ($216$ FB + $216$ SM minima, $12$ parents $\times$ $18$ chain, $72$ AQS branch tests).
-   - **`minf`**: Same polydisperse IPL-12 with exponentially $\tanh$-tapered cutoff ($m=\infty$, $\kappa=6$, `arXiv:2609.12665v2` Eq. 5), $T_p=0.10$ ($360$ FB + $360$ SM minima, $18$ parents $\times$ $20$ chain, $144$ AQS branch tests).
-   - **`kalj`**: 3D Kob–Andersen 80:20 Lennard–Jones ($\rho=1.20$, $C^2$ polynomial cutoff $r_c=2.5\sigma_{\alpha\beta}$, `arXiv:2412.06475v1` Appendix A), equilibrated at $T_p=0.55$ via standard MD ($168$ FB + $168$ SM minima at $N=1000$, $12$ parents $\times$ $14$ chain, $36$ AQS branch tests).
-2. **Mechanical stability classes** (evaluated on the exact same parent configurations, discarding quasi-saddles with any negative non-translational Hessian eigenvalue — here $0/2208$ saddles across all 4 ensembles):
-   - **`FB`**: Fixed-box cubic inherent structures ($|F|_2$ converged to $\sim 4\times 10^{-12}$–$10^{-11}$).
-   - **`EH_lin5+` / `EH_lin5-`**: Linear-strain Extended Hessian stability (`arXiv:2412.06475v1` Appendix C, 5 traceless shear strains via exact Schur complement $M_{\mathrm{lin}} = H_{ss}^{\mathrm{lin}} - H_{rs}^T H_{rr}^+ H_{rs}$).
-   - **`EH_VP5+` / `EH_VP5-`**: Physical volume-preserving / constant-pressure Wallace stiffness stability ($M_{\mathrm{VP}} = M_{\mathrm{lin}} - pV I_5$ on the 5 traceless shear directions, and $+2pV$ on isotropic dilation).
-   - **`SM`**: Shear-minimized inherent structures at fixed volume $V$ with all 5 traceless Cauchy shear stress components relaxed to $<10^{-9}$.
-   - **AQS True/Fictitious elastic branches**: $\mathcal{S}T/\mathcal{S}F$ (simple shear), $\mathcal{P}T/\mathcal{P}F$ (pure shear), and intersections ($\mathcal{S}T+\mathcal{P}T$, $\mathcal{S}F+\mathcal{P}F$).
-3. **Participation-ratio filtering** separating ultralocal modes ($PR \le (1+\varepsilon)/N$) from genuine nonphononic modes ($PR > (1+\varepsilon)/N$), tested across $\varepsilon \in \{0.5, 1.0, 2.0, 5.0, 10.0\}$.
-4. **System sizes**: $N=1500$ (IPL-12) and $N=1000$ (KA-LJ) as primary ensembles, plus `N=3000` finite-size checks (IPL-12 `poly` and `minf`) and matrix-free `LOBPCG` validation.
+**Only the three IPL-12 models share the preparation protocol.** Their cutoffs are polynomial, $m=2$ and $m=\infty$. At $N=1500$ and $T_p=0.10$, the last has about twice the filtered cumulative mode density of the other two at $0.50\,\omega_0$. The separate Kob–Andersen Lennard–Jones (KA-LJ) ensemble differs in dynamics, size, temperature and density. Its contrasts cannot isolate an interaction effect.
 
-### Main quantitative findings
+**The window matters.** On $[0.05,0.70]\,\omega_0$ four of six pairs show differences in **both** FB and SM. Polynomial and $m=2$ each give larger fitted exponents than both $m=\infty$ and KA-LJ. The interval and shape diagnostics are given for every pair in §3.3. Phonon hybridization as an explanation for any of these differences is an **untested hypothesis**. At the other extreme, restricting the upper limit to $0.35\,\omega_0$ gives SM estimates from 5.05 to 7.96 with only 20–108 modes each. These data constrain finite-window behavior. Whether changing interactions alters the asymptotic exponent at comparable preparation and stability remains open.
 
-1. **Interactions change the prefactor $A_g$, the crossover/peak frequency, and the ultralocal-mode population — NOT the low-frequency exponent $\beta$ in the phonon-free window $[0.01, 0.50]\,\omega_0$ at fixed stability class:**
-   - Despite `minf` producing a far steeper small-stress tail in $p(|\sigma_{ij}|)$ ($\alpha \approx 0.61$ on $[10^{-5}, 10^{-2}]$, $\alpha \approx 0.76$ on $[10^{-6}, 10^{-3}]$) than `poly` ($\alpha \approx 0.40$) and `m2` ($\alpha \approx 0.44$–$0.47$), and **12.6$\times$–34$\times$ more ultralocal modes** ($\mathcal{F}_<(0.5\omega_0) = 1.40\times 10^{-4}$ vs $1.11\times 10^{-5}$ in `poly`, $4.12\times 10^{-6}$ in `m2`, and $0$ in `kalj`), **all four potentials are statistically indistinguishable in shape below $0.50\,\omega_0$** (where `frac(PR*N > 300) = 0.000` in `poly`):
-     - `FB` ($[0.01,0.50]\,\omega_0$): `poly` $3.78\,[3.38,4.23]$, `m2` $3.97\,[3.53,4.56]$, `minf` $3.66\,[3.41,3.90]$, `kalj` $3.81\,[3.32,4.38]$.
-     - `SM` ($[0.01,0.50]\,\omega_0$): `poly` $4.35\,[4.01,4.77]$, `m2` $4.74\,[4.01,5.50]$, `minf` $4.11\,[3.79,4.46]$, `kalj` $4.40\,[3.84,5.01]$.
-     - Pairwise distribution-free two-sample KS tests on $[0.01, 0.50]\,\omega_0$ yield $p \in [0.39, 0.99]$ across `{FB, EH_VP5+, EH_lin5+, SM, ST_PT}` (and $p \in [0.29, 0.99]$ including `SF_PF`, where `poly vs m2` has $n_{\mathrm{cfg}}=8$, $p=0.287$). Notably, repulsive $C^\infty$ IPL-12 (`minf`, $K=20.6, G=3.72, p=1.59$) and attractive $C^2$ KA-LJ (`kalj`, $K=68.3, G=16.6, p=0.66$) collapse onto each other with $\mathcal{F}_B/\mathcal{F}_A(0.5\omega_0)=1.06$ (`FB`, KS $p=0.982$) and $1.05$ (`SM`, KS $p=0.991$).
-     - GHET's prediction $\beta(m)=3+2/m$ (`beta=3` for `minf`) is decisively rejected in the phonon-free genuine spectrum of `minf` ($\Delta\mathrm{AIC}(3) = +14.0$ to $+16.3$ in `FB`, $+16.5$ to $+33.4$ in `SM`). Extending $\omega_{\max}$ into the phonon-hybridized crossover ($0.70\,\omega_0$) *does* produce an apparent shift (`poly` $3.55$ vs `minf` $3.21$, $z=+2.79$, KS $p=3.6\times 10^{-3}$ in `FB`; $3.95$ vs $3.58$, $z=+2.88$ in `SM`), because `minf`'s $\sim 1.9\times$ higher genuine QLM density lowers the peak/rollover frequency of $\mathcal{F}_>(\omega)/\omega^5$ from $\sim 0.45\,\omega_0$ to $\sim 0.35\,\omega_0$ while phonon hybridization sets in above $0.50\,\omega_0$.
-2. **Global shear stability (`FB -> SM`) systematically shifts the spectrum upward by $\Delta\beta \approx +0.45$ to $+0.77$ and reduces $\mathcal{F}_>(0.5\omega_0)$ by $14\%$–$23\%$ in all four potentials — and reveals strong window-dependent steepening below $0.35\,\omega_0$:**
-   - Across $[0.01,0.50]\,\omega_0$, `SM` sits close to $\beta \approx 4.1$–$4.7$ ($\Delta\mathrm{AIC}(4) \in [-1.7, +0.9]$), rejecting a uniform $\omega^{6.5}$ law across $[0.01,0.45]$–$[0.01,0.50]\,\omega_0$ ($\Delta\mathrm{AIC}(6.5) = +10.6$ to $+104.0$).
-   - **Crucially**, restricting to the ultra-low tail $[0.01, 0.35]\,\omega_0$ exposes marked steepening in **all four** `SM` ensembles: `poly` $5.05$ ($n=48$, $\Delta\mathrm{AIC}(5)=-2.0, (6.5)=+0.4$), `m2` $7.10$ ($n=20$, $\Delta\mathrm{AIC}(6.5)=-1.9$), `minf` $5.24$ ($n=108$, $\Delta\mathrm{AIC}(4)=+2.9, (5)=-1.8, (6.5)=+1.9$), and `kalj` $7.96$ ($n=33$, $\Delta\mathrm{AIC}(4)=+7.3, (6.5)=-1.0$). Thus, a $\omega^{6.5}$-like ultra-low-frequency depletion is compatible with `SM` below $\sim 0.35\,\omega_0$ at $N=1000$–$1500$ (especially in `kalj` and `m2`, consistent with the direction of `arXiv:2412.06475v1`), though `FB` itself also trends mildly upward on $[0.01,0.35]\,\omega_0$ (`poly` $4.68$, `minf` $4.80$, `kalj` $5.18$). We do **not** claim $\omega^{6.5}$ is ruled out asymptotically below $0.30\,\omega_0$.
-3. **Interaction-driven QLM amplitude controls the AQS True/Fictitious branch fractions monotonically:**
-   - All AQS MSD distributions cleanly separate reversible True and plastic Fictitious trajectories around the $10^{-6}$ threshold: `poly` (`S`: $\le 1.9\times 10^{-15}$ vs $\ge 3.6\times 10^{-6}$; `P`: $\le 2.1\times 10^{-14}$ vs $\ge 3.1\times 10^{-6}$) and `kalj` (`S`: $\le 1.9\times 10^{-17}$ vs $\ge 1.6\times 10^{-4}$; `P`: $\le 2.0\times 10^{-16}$ vs $\ge 2.3\times 10^{-4}$) have empty $(10^{-10},10^{-6})$ gaps, while `m2` has $1$ `P` value ($4.24\times 10^{-7}$) and `minf` has $3$ `S` ($1.07$–$1.89\times 10^{-7}$) + $4$ `P` ($2.04\times 10^{-10}$–$5.58\times 10^{-7}$) values inside $(10^{-10}, 10^{-6})$ before the $\ge 1.71\times 10^{-6}$ plastic drops.
-   - As $10^4\,\mathcal{F}_>(0.5\omega_0)$ rises across `m2` ($2.15$) $\to$ `poly` ($2.50$) $\to$ `minf` ($4.56$) $\to$ `kalj` ($4.83$), the doubly True fraction $\mathcal{S}T+\mathcal{P}T$ falls monotonically ($56.9\% \to 41.0\% \to 23.6\% \to 27.8\%$), while doubly Fictitious $\mathcal{S}F+\mathcal{P}F$ rises ($11.1\% \to 22.2\% \to 29.2\% \to 27.8\%$).
-4. **Exact Schur-complement mechanism for Extended-Hessian instability and pre-stress masking:**
-   - By Sylvester's law of inertia, when $H_{rr} \succ 0$ on the $(3N-3)$ non-translational subspace, $H^e$ has a negative eigenvalue iff $M = H_{ss} - H_{rs}^T H_{rr}^+ H_{rs} = M_{\mathrm{rest}} - g_1 g_1^T/\omega_1^2$ does. Every single non-rattler `EH_VP5-` unstable configuration across `poly` ($2/360$, $0.6\%$) and `minf` ($3/360$, $0.8\%$) is driven by a low-frequency genuine QLM ($0.111$–$0.195\,\omega_0$, $PR\cdot N = 22.0$–$51.8$) satisfying $g_1^2/(2VG\omega_1^2) \in [1.04, 10.89] > 1$ (specifically, `poly (5,13)`: $1.52$; `poly (6,19)`: floating 0-bond rattler in modes `0–2` with $g=0$ plus genuine soft mode `3` at $0.1714\,\omega_0$, $PR\cdot N=22.0$, ratio $1.734$; `minf`: $10.89, 1.43, 1.04$).
-   - At finite positive pressure ($p=1.59$–$2.31$), the linear-strain Extended Hessian $H^e_{\mathrm{lin}}$ (`arXiv:2412.06475v1`) is artificially stiffer than true volume-preserving Wallace shear stability $M_{\mathrm{VP}}$ by $+p/2$ (diagonal shift verified to 6 digits against relaxed finite differences of $K = -V\,\partial p/\partial V$ and $G_{xy}$). Consequently, `EH_lin5+` masks $1/2$ (`poly`) and $2/3$ (`minf`) of physically shear-unstable configurations.
-   - **Ultralocal modes are decoupled from shear strain:** While genuine modes collapse onto a nearly universal dimensionless shear coupling $g_\alpha^2/(2VG\omega_0^2) \approx 1.15$–$1.25\times 10^{-2}$ (IPL-12: `poly` $1.25\times 10^{-2}$, `m2` $1.23\times 10^{-2}$, `minf` $1.15\times 10^{-2}$) and $1.90\times 10^{-2}$ (`kalj`), `minf`'s ultralocal modes ($PR \le 2/N$) drop by **five decades** ($\sim 10^{-3}$ at $0.7\,\omega_0$ down to $6\times 10^{-8}$ at $0.09\,\omega_0$), and relaxing all 5 shear stresses leaves $\mathcal{F}_<(0.5\omega_0)$ unchanged ($1.40\times 10^{-4} \to 1.47\times 10^{-4}$). This explains why a $12.6\times$ surge in ultralocal modes does not trigger a surge in EH shear instabilities.
+![The 12 primary intervals span zero. In the wider window four pairs exclude zero in both classes, with one additional borderline SM interval.](figures/fig5_pairwise_intervals.png)
 
----
+## 2. Ensembles, stability and estimator
 
-## 2. Models, Extended Hessian, and Validation
+### 2.1 What is held fixed
 
-### 2.1 Pair potentials and dynamics
-All simulations run in our self-contained C++17 engine [qlm_engine.cpp](qlm_engine.cpp) (compiled to `libqlm.so`, called via `ctypes` from Python).
-- **IPL-12 family (`poly`, `m2`, `minf`)**: Exact parameters of Mocanu et al. (`arXiv:2609.12665v2` §II.1–II.2): $N_d = 1500$ quantile diameters from $P(\sigma) \propto \sigma^{-3}$ on $[0.73, 1.62]$ (repeated $N/1500$ times for $N>1500$), $\rho=1.0$, $\sigma_{ij} = \frac{\sigma_i+\sigma_j}{2}(1-0.2|\sigma_i-\sigma_j|)$, $r_c = 1.25\sigma_{ij}$.
-  - `poly`: $V(r) = (\sigma_{ij}/r)^{12} + c_0 + c_2(r/\sigma_{ij})^2 + c_4(r/\sigma_{ij})^4$ with $c_0=-28 x_c^{-12}, c_2=48 x_c^{-14}, c_4=-21 x_c^{-16}$.
-  - `m2`, `minf`: $V_m(r) = (\sigma_{ij}/r_c)^{12}[x^{-12}-1]\tanh(\kappa T_m(x))$, $x=r/r_c$, $\kappa=6$, $T_2(x)=(1-x^2)^2$, $T_\infty(x)=\exp[x/(2(x-1))]$ (guarded against overflow/underflow for $x/(2(x-1))<-55$ and $1-x\le 8\times 10^{-4}$).
-  - Equilibration: melt at $T=1.0$ ($5\,\tau$, CSVR $\tau_T=1.0$), then hybrid MD/swap MC ($dt=0.01$, CSVR $\tau_T=0.1$, $1.5N$ diameter-swap attempts every $10$ steps) at $T_p=0.10$ for $150\,\tau$ ($\approx 5.3$–$6.8\,\tau_\alpha^{\mathrm{swap}}$), followed by chains of normal MD segments ($1.5\,\tau$, $\tau_T=1.0$) redrawn from Maxwell–Boltzmann velocities.
-- **KA-LJ (`kalj`)**: 80:20 binary mixture (`arXiv:2412.06475v1` Appendix A), $\sigma_{AA}=1,\sigma_{AB}=0.8,\sigma_{BB}=0.88$, $\epsilon_{AA}=1,\epsilon_{AB}=1.5,\epsilon_{BB}=0.5$, $C^2$ polynomial cutoff at $r_c=2.5\sigma_{\alpha\beta}$ ($c_0=0.0404902380$, $c_2=-0.0097015510$, $c_4=0.0006201262$), $\rho=1.20$, $T_p=0.55$ (normal MD only, $dt=0.005$, $\tau_T=0.5$, $60\,\tau$ equilibration $\approx 3.8\,\tau_\alpha^{\mathrm{MD}}$; note $p_{\mathrm{IS}}=0.66$, slightly above zero pressure).
+For each parent we sampled successive ordinary molecular dynamics (MD) segments with velocities redrawn before each segment. Each endpoint was quenched in a cubic box and that same FB state was then relaxed with respect to box shape at fixed volume. Different models use separate parent samples. The paired FB and SM states within a model share a starting configuration.
 
-### 2.2 Finite-difference & literature validation
-- **Analytic derivatives & Extended Hessian (`test_validate.py`, all 5 implemented models `poly, m2, minf, kalj, m4`)**:
-  - Pair potential: $\max|\Delta V'/V'| \le 1.49\times 10^{-10}$, $\max|\Delta V''/V''| \le 4.78\times 10^{-6}$.
-  - Box/Hessian blocks vs central FD ($N=128$): stress $\le 1.6\times 10^{-7}$, $H_{rr} \le 1.1\times 10^{-8}$, $H_{rs} \le 1.2\times 10^{-8}$, $H_{ss}^{\mathrm{lin}} \le 1.0\times 10^{-5}$ on IPL-12 (`poly, m2, minf, m4`) and $9.5\times 10^{-5}$ on `kalj` (verifier re-run of `test_validate.py`; initial run gave `1.7e-5` on `kalj`).
-  - **Thermodynamic moduli check**: Using orthonormal symmetric strains $\{E_0,\dots,E_5\}$ ($\mathrm{Tr}(E_a E_b)=\delta_{ab}$, $E_0 = I/\sqrt{3}$, $E_{1..5}$ traceless shears), the exact enthalpy/Wallace stiffness is $M_{\mathrm{VP}} = M_{\mathrm{lin}} + \mathrm{diag}(2,-1,-1,-1,-1,-1)\,pV$. Against relaxed finite differences of $K = -V\,\partial p/\partial V$, $K_{\mathrm{Schur}} = K_{\mathrm{FD}}$ to **6 significant figures** for all 5 models (`poly`: $20.6621$, `m2`: $21.2537$, `minf`: $24.0084$, `kalj`: $67.0424$, `m4`: $2.9001$).
-- **Calibration against `arXiv:2609.12665v2` §IV.1 ($N=1500, T_p=0.10$)**:
+| Model (code) | N | Density | $T_p$ | Parent preparation | Parents × segments | FB / SM states |
+|---|---:|---:|---:|---|---:|---:|
+| Polynomial (`poly`) | 1500 | 1.00 | 0.10 | swap-assisted MD | 18 × 20 | 360 / 360 |
+| $m=2$ (`m2`) | 1500 | 1.00 | 0.10 | swap-assisted MD | 12 × 18 | 216 / 216 |
+| $m=\infty$ (`minf`) | 1500 | 1.00 | 0.10 | swap-assisted MD | 18 × 20 | 360 / 360 |
+| KA-LJ (`kalj`) | 1000 | 1.20 | 0.55 | ordinary MD | 12 × 14 | 168 / 168 |
 
-| Model | Our $K$ (`2609.12665`) | Our $G$ (`2609.12665`) | Our $p$ (`2609.12665`) | $\tau_\alpha^{\mathrm{swap}}(0.10)$ | $\tau_\alpha^{\mathrm{MD}}(0.15)$ |
-|---|---|---|---|---|---|
-| `poly` | **18.78** (18.77) | **3.80** (3.86) | **2.31** (2.31) | 22.2 $\tau$ | 16.4 $\tau$ |
-| `m2` | **19.09** (19.09) | **3.84** (3.81) | **2.17** (2.17) | 25.0 $\tau$ | 25.7 $\tau$ |
-| `minf` | **20.60** (20.65) | **3.72** (3.67) | **1.59** (1.60) | 28.2 $\tau$ | 28.8 $\tau$ |
-| `kalj` ($\rho=1.20$) | 68.30 | 16.63 | 0.66 | — | 15.6 $\tau$ ($T=0.55$) |
+**IPL-12 family.** The models follow [Mocanu et al., §§II–IV](https://arxiv.org/html/2609.12665v2). Diameters use 1500 quantiles of $P(\sigma)\propto\sigma^{-3}$ on $[0.73,1.62]$ with $\sigma_{ij}=(\sigma_i+\sigma_j)(1-0.2|\sigma_i-\sigma_j|)/2$. Write $u=r/\sigma_{ij}$, $u_c=1.25$ and $x=u/u_c$. For $u<u_c$ the potentials in reduced units are
 
-*(Note: Calibration `calibration.json` used 6 independent configs with $40\tau$ equilibration; table $K,G,p$ above are from the full production ensembles.)*
+$$
+V_{\rm poly}=u^{-12}+u_c^{-12}(-28+48x^2-21x^4),\qquad
+V_m=u_c^{-12}(x^{-12}-1)\tanh[6T_m(x)],
+$$
 
-- **Minimization tolerance convergence (`data/tol_convergence.json`, paired $n=48$ configs each, $f_{\mathrm{tol}}=10^{-10}$ vs $10^{-12}$)**:
-  - `poly`: median $|F|_2$ drops $9.2\times 10^{-11}\to 4.4\times 10^{-12}$, $\max|\Delta e|=2.05\times 10^{-15}$, median relative $\Delta\omega/\omega$ across lowest 15 modes is $2.13\times 10^{-10}$ (p95: $4.11\times 10^{-9}$, $100\%$ $<10^{-4}$), $\max|\Delta G|=2.89\times 10^{-9}$, `EH_VP5` stability agreement **$100.0\%$**.
-  - `minf`: median $|F|_2$ drops $9.2\times 10^{-11}\to 1.1\times 10^{-11}$, $\max|\Delta e|=1.07\times 10^{-15}$, median relative $\Delta\omega/\omega$ across lowest 15 modes is $5.21\times 10^{-10}$ (p95: $3.98\times 10^{-8}$, $100\%$ $<10^{-4}$), $\max|\Delta G|=3.03\times 10^{-9}$, `EH_VP5` stability agreement **$100.0\%$**.
-- **AQS step-size convergence (`data/aqs_dg_convergence.json`, $\delta\gamma = 2\times 10^{-3}$ vs $5\times 10^{-4}$)**: `poly` ($n=36$): `agree_S = 1.000`, `agree_P = 1.000`; `minf` ($n=36$): `agree_S = 1.000`, `agree_P = 1.000` (100% classification invariance across a $4\times$ step refinement).
-- **Swap-MC neighbor-pair note (disclosed transparently):** During generation of the $N=1500$ IPL-12 ensembles (`poly`, `m2`, `minf`), `swap_mc_sweep` evaluated `E_new` before swapping `sigma[i]` and `sigma[j]` in place, so for the $\sim 1.5\%$ of proposals involving two interacting neighbors, the pair $(i,j)$ energy used $(\sigma_j,\sigma_j)+(\sigma_i,\sigma_i)$ instead of $2(\sigma_i,\sigma_j)$. All quenched `FB`/`SM` minima remain 100% exact inherent structures of the true Hamiltonian (and `kalj` uses no swaps). The bug was fixed in `qlm_engine.cpp` (`std::swap` in place before `E_new`, revert on reject) prior to running the $N=3000$ checks, and the $N=1500$ moduli match `arXiv:2609.12665v2` to $0.05\%$–$1.5\%$.
+where $T_2=(1-x^2)^2$ and $T_\infty=\exp[x/(2(x-1))]$. All vanish beyond the cutoff. The code sets the exponential taper to zero for arguments below $-55$ or $1-x\le 8\times10^{-4}$. The common protocol used $dt=0.01$, 500 melt steps at $T=1$, then 15,000 steps at $T_p$ with $1.5N$ swap attempts every 10 steps. Sampling segments lasted 150 steps each.
 
----
+**Preparation caveat.** The archived $N=1500$ runs used a swap routine that evaluated trial particle energies before interchanging the stored diameters. For neighboring $i,j$ the mutual term could then use two like-diameter energies instead of the unchanged cross energy counted twice. This can bias parent sampling. The quenches and Hessians used the specified interactions. “Matched” refers to the common protocol within IPL-12. The error and possible differences in relaxation preclude inferring equal equilibration from that protocol. The supplied [engine](qlm_engine.cpp) interchanges diameters before the trial evaluation and restores them on rejection. It was used for the $N=3000$ checks. Their different size and preparation duration prevent a controlled estimate of this bias.
 
-## 3. Factorial Results ($N=1500$ IPL-12, $N=1000$ KA-LJ)
+**Separate KA-LJ comparison.** The 80:20 binary mixture uses $(\sigma_{AA},\sigma_{AB},\sigma_{BB})=(1,0.8,0.88)$ and $(\epsilon_{AA},\epsilon_{AB},\epsilon_{BB})=(1,1.5,0.5)$. Its $4\epsilon(u^{-12}-u^{-6}+c_0+c_2u^2+c_4u^4)$ is cut off with two continuous derivatives at $u=2.5$ (coefficients in `qlm_engine.cpp`). With $dt=0.005$ the melt lasted 800 steps at $T=1.5$, preparation 12,000 steps at $T_p$ and each sampling segment 150 steps. There were no swaps. The mean FB pressure is 0.66. We have no common annealing scale across KA-LJ and IPL-12.
 
-All power-law exponents $\hat{\beta}_{\mathrm{MLE}}$ are exact censored maximum-likelihood estimates for $D(\omega)\propto\omega^\beta$ on $[\omega_{\min}, \omega_{\max}]$ (zero binning bias), with $95\%$ parent-cluster bootstrap confidence intervals (500 resamples over independent parents). The phonon onset check in `poly` confirms zero extended-mode contamination below $0.50\,\omega_0$: `frac(PR*N > 300) = 0.000` on $[0.10, 0.50]\,\omega_0$, rising to $0.002$ ($[0.50,0.60]$), $0.025$ ($[0.60,0.70]$), $0.208$ ($[0.70,0.80]$), and $0.521$ ($[0.80,0.90]$). Every single configuration satisfies $\omega_{\max}(k) \ge 1.12\,\omega_0$.
+### 2.2 Mechanical stability
 
-### 3.1 Full model $\times$ stability-class table (`[0.01, 0.50] w0`, $\varepsilon_{\mathrm{PR}}=1.0$)
+* **FB** requires particle stability at fixed box. The analysis excludes configurations with a computed non-translational eigenvalue of the particle Hessian $H_{rr}$ below $-10^{-7}$. None of the 2,208 primary FB and SM records was flagged. This is a check of the computed low modes. Some frequencies are stored as zero and are excluded. FB permits residual shear stress and negative curvature under box deformation.
+* **Extended-Hessian selections** use the five traceless symmetric shear strains $E_a$ with $\mathrm{tr}(E_aE_b)=\delta_{ab}$. For a positive particle block on the non-translational subspace, eliminating the particles gives $M_{\rm lin}=H_{ss}^{\rm lin}-H_{rs}^{T}H_{rr}^{+}H_{rs}$. This is the Schur complement governing the extra negative directions. Numerically the solve projects out translations and uses a small diagonal shift (`run_factorial.py`). For the volume-preserving convention $M_{\rm VP}=M_{\rm lin}-pV I_5$, since $\det(I+tE_a)=1-t^2/2+O(t^3)$. Equivalently, add $pV$ to the energy before taking the linear-strain Hessian at the reference pressure. The two shear blocks divided by $2V$ differ by $p/2$. `EH_lin5+` and `EH_VP5+` retain FB states with no negative eigenvalue in the indicated block. A negative sign denotes at least one negative direction. These are curvature selections on FB states with possible residual stress.
+* **SM** minimizes particle coordinates and all five box-shape degrees of freedom at fixed volume and also requires a nonnegative VP shear block. The target maximum residual deviatoric stress component was $10^{-9}$. The largest recorded value was $2.06\times10^{-9}$ (§5). This relaxation is distinct from selecting FB states by their curvature.
+* **Branch selections** use athermal quasistatic shear (AQS) on subsets of FB states. Simple (S) and pure (P) shear are applied separately and reversed. A return mean-square displacement below $10^{-6}$ after removing center-of-mass motion defines true (T), otherwise fictitious (F). `ST_PT` and `SF_PF` denote the intersections. They test reversibility over a path. They do not impose stress minimization on the measured configurations.
 
-| Model | Class | $n_{\mathrm{cfg}}$ | $10^4\mathcal{F}_>(0.5\omega_0)$ | $10^4\mathcal{F}_<(0.5\omega_0)$ | $\hat{\beta}[0.01,0.50]$ (95% CI) | $n_{\mathrm{modes}}$ | KS $p$ | $\hat{\beta}[0.05,0.70]$ |
-|---|---|---:|---:|---:|---|---:|---:|---:|
-| `poly` | `FB` | 360 | 2.50 | 0.11 | 3.78 [3.38, 4.23] | 405 | 0.26 | 3.55 |
-| `poly` | `EH_lin5+` | 359 | 2.50 | 0.11 | 3.83 [3.47, 4.24] | 404 | 0.22 | 3.56 |
-| `poly` | `EH_VP5+` | 358 | 2.50 | 0.11 | 3.89 [3.48, 4.37] | 402 | 0.20 | 3.58 |
-| `poly` | `SM` | 360 | 2.04 | 0.07 | 4.35 [4.01, 4.77] | 331 | 0.73 | 3.95 |
-| `poly` | `ST+PT` | 59 | 1.96 | 0.04 | 4.03 [2.91, 5.80] | 52 | 0.77 | 3.85 |
-| `poly` | `SF+PF` | 32 | 2.92 | 0.14 | 3.80 [2.42, 6.12] | 42 | 0.82 | 3.46 |
-| `m2` | `FB` | 216 | 2.15 | 0.04 | 3.97 [3.53, 4.56] | 209 | 0.94 | 3.87 |
-| `m2` | `EH_VP5+` | 216 | 2.15 | 0.04 | 3.97 [3.53, 4.56] | 209 | 0.94 | 3.87 |
-| `m2` | `SM` | 216 | 1.66 | 0.02 | 4.74 [4.01, 5.50] | 161 | 0.77 | 4.39 |
-| `m2` | `ST+PT` | 41 | 2.06 | 0.00 | 4.83 [3.35, 8.25] | 38 | 0.70 | 4.30 |
-| `m2` | `SF+PF` | 8 | 2.22 | 0.00 | 2.00 [1.34, 4.25] | 8 | 0.80 | 3.52 |
-| `minf` | `FB` | 360 | 4.56 | 1.40 | 3.66 [3.41, 3.90] | 739 | 0.33 | 3.21 |
-| `minf` | `EH_lin5+` | 359 | 4.57 | 1.40 | 3.69 [3.45, 3.93] | 738 | 0.28 | 3.21 |
-| `minf` | `EH_VP5+` | 357 | 4.57 | 1.40 | 3.74 [3.51, 3.97] | 733 | 0.20 | 3.23 |
-| `minf` | `SM` | 360 | 3.92 | 1.47 | 4.11 [3.79, 4.46] | 634 | 0.49 | 3.58 |
-| `minf` | `ST+PT` | 34 | 4.12 | 1.50 | 3.60 [2.62, 4.71] | 63 | 0.95 | 3.31 |
-| `minf` | `SF+PF` | 42 | 4.66 | 1.22 | 3.16 [2.45, 4.09] | 88 | 0.66 | 3.07 |
-| `kalj` | `FB` | 168 | 4.83 | 0.00 | 3.81 [3.32, 4.38] | 243 | 0.46 | 3.17 |
-| `kalj` | `EH_VP5+` | 168 | 4.83 | 0.00 | 3.81 [3.32, 4.38] | 243 | 0.46 | 3.17 |
-| `kalj` | `SM` | 168 | 4.11 | 0.00 | 4.40 [3.84, 5.01] | 207 | 0.57 | 3.49 |
-| `kalj` | `ST+PT` | 10 | 4.00 | 0.00 | 3.24 [2.11, 5.27] | 12 | 0.49 | 3.27 |
-| `kalj` | `SF+PF` | 10 | 5.67 | 0.00 | 2.61 [1.31, 4.76] | 17 | 0.77 | 2.57 |
+### 2.3 From modes to exponents
 
-### 3.2 Pairwise tests at fixed stability class ($[0.01, 0.50]\,\omega_0$)
+For each configuration define $y=\omega/\omega_0$, where $\omega_0=2\pi\sqrt{G/\rho}/V^{1/3}$ and $G=\mathrm{tr}(M_{\rm VP})/(10V)$ on the five shear coordinates. This estimates the first transverse acoustic frequency from an averaged modulus. For particle displacements $\mathbf e_i$ in a mode,
 
-| Pair | Class | $\Delta\hat{\beta}$ (95% CI) | $z$ | 2-sample KS | KS $p$ | $\mathcal{F}_B/\mathcal{F}_A(0.5\omega_0)$ |
-|---|---|---|---:|---:|---:|---:|
-| `poly` vs `m2` | `FB` | $-0.19\;[-0.92,+0.41]$ | $-0.55$ | 0.073 | 0.436 | 0.86 |
-| `poly` vs `m2` | `SM` | $-0.39\;[-1.22,+0.56]$ | $-0.84$ | 0.044 | 0.974 | 0.81 |
-| `poly` vs `minf` | `FB` | $+0.12\;[-0.37,+0.58]$ | $+0.49$ | 0.047 | 0.584 | 1.82 |
-| `poly` vs `minf` | `EH_VP5+` | $+0.15\;[-0.33,+0.61]$ | $+0.61$ | 0.049 | 0.552 | 1.83 |
-| `poly` vs `minf` | `SM` | $+0.23\;[-0.25,+0.72]$ | $+0.91$ | 0.050 | 0.621 | 1.92 |
-| `m2` vs `minf` | `FB` | $+0.31\;[-0.24,+0.93]$ | $+1.01$ | 0.070 | 0.385 | 2.12 |
-| `m2` vs `minf` | `SM` | $+0.63\;[-0.14,+1.54]$ | $+1.46$ | 0.057 | 0.765 | 2.36 |
-| `poly` vs `kalj` | `FB` | $-0.03\;[-0.73,+0.60]$ | $-0.09$ | 0.044 | 0.924 | 1.93 |
-| `poly` vs `kalj` | `SM` | $-0.05\;[-0.71,+0.59]$ | $-0.16$ | 0.055 | 0.816 | 2.01 |
-| `minf` vs `kalj` | `FB` | $-0.15\;[-0.77,+0.42]$ | $-0.50$ | 0.033 | 0.982 | 1.06 |
-| `minf` vs `kalj` | `SM` | $-0.29\;[-0.92,+0.37]$ | $-0.87$ | 0.034 | 0.991 | 1.05 |
+$$
+PR=\frac{(\sum_i|\mathbf e_i|^2)^2}{N\sum_i|\mathbf e_i|^4}.
+$$
 
-### 3.3 Window sensitivity, AIC hypothesis tests, and `PR` threshold robustness
+We use positive-frequency modes with $N\,PR>2$ as a proxy for the quasilocalized spectrum (the `gen` sample in the code). This removes ultralocal motion while retaining extended and possibly mixed modes. Define $\mathcal F_>(t)$ and $\mathcal F_<(t)$ as the counts with $0<y<t$ and respectively $N\,PR>2$ or $\le2$, divided by $3(N-1)n_{\rm cfg}$. These are fractions of the nominal non-translational spectrum. Their values compare prevalence in scaled frequency units. They are not estimates of a common dimensional prefactor. The smallest per-configuration maximum stored $y$ exceeds 1.11, above the fitted windows.
 
-| Model | Class | $\hat{\beta}[0.01,0.35]$ ($n$) | $\Delta$AIC $[3, 4, 5, 6.5]$ | $\hat{\beta}[0.01,0.45]$ ($n$) | $\Delta$AIC $[3, 4, 5, 6.5]$ |
-|---|---|---|---|---|---|
-| `poly` | `FB` | 4.68 (70) | $[+5.7,-0.9,-1.8,+3.9]$ | 4.29 (263) | $[+16.9,-1.2,+2.3,+33.9]$ |
-| `poly` | `SM` | 5.05 (48) | $[+5.2,-0.4,-2.0,+0.4]$ | 4.32 (187) | $[+11.9,-1.3,+0.8,+22.8]$ |
-| `m2` | `FB` | 3.94 (34) | $[-0.6,-2.0,-0.6,+4.9]$ | 4.12 (127) | $[+5.2,-1.9,+1.3,+19.0]$ |
-| `m2` | `SM` | 7.10 (20) | $[+6.0,+2.0,-0.4,-1.9]$ | 5.09 (92) | $[+12.2,+1.3,-2.0,+2.3]$ |
-| `minf` | `FB` | 4.80 (150) | $[+16.3,+1.1,-1.8,+8.8]$ | 3.84 (463) | $[+14.0,-1.5,+20.8,+100.8]$ |
-| `minf` | `SM` | 5.24 (108) | $[+16.5,+2.9,-1.8,+1.9]$ | 4.22 (374) | $[+22.4,-1.3,+5.5,+53.5]$ |
-| `kalj` | `FB` | 5.18 (44) | $[+5.3,-0.1,-2.0,-0.2]$ | 4.04 (150) | $[+5.4,-2.0,+2.9,+25.3]$ |
-| `kalj` | `SM` | 7.96 (33) | $[+14.7,+7.3,+2.7,-1.0]$ | 5.01 (127) | $[+16.5,+2.1,-2.0,+4.7]$ |
+On $a\le y\le b$, condition on the observed count $n$ and fit a truncated density proportional to $y^\beta$ using
 
-- **`PR` threshold invariance ($\varepsilon \in \{0.5, 1, 2, 5, 10\}$ on $[0.01,0.50]\,\omega_0$):** Across a $20\times$ sweep in cutoff, $\hat{\beta}$ drifts by at most $0.14$–$0.26$ (`poly` `FB`: $3.78\to 3.92$, `SM`: $4.34\to 4.49$; `m2` `FB`: $3.97\to 3.97$, `SM`: $4.73\to 5.00$; `minf` `FB`: $3.65\to 3.78$, `SM`: $4.13\to 4.33$; `kalj` `FB`: $3.81\to 3.89$, `SM`: $4.40\to 4.46$).
+$$
+\ell(\beta)=\beta\sum_{i=1}^{n}\log y_i
+-n\log\!\left(\frac{b^{\beta+1}-a^{\beta+1}}{\beta+1}\right).
+$$
 
-### 3.4 Finite-size spot-check ($N=3000$, exact fixed swap-MC)
-Using the patched exact swap-MC (`std::swap` in place before `E_new`), we ran a small $N=3000$ spot-check (`3 parents x 4 chain = 12 FB + 12 SM`, `eq=4000` [$40\,\tau$], `k=55/60`, $0$ saddles, $0$ `EH_VP5-`, `wmax >= 1.18 w0` everywhere):
-- `poly_N3000`: $K=19.02, G=3.84, p=2.35, e_{\mathrm{IS}}=0.2525$ (matching our $40\,\tau$ `N=1500` calibration `18.92, 3.89, 2.33, 0.2503` to $\le 1.3\%$, confirming the pre-patch $\sim 1.5\%$ neighbor-swap bug shifted bulk observables by $<1\%$). Under $N$-independent quartic scaling $\omega_0(3000)=2^{-1/3}\omega_0(1500)$, expected $\mathcal{F}_>(0.5\omega_0(3000)) \approx 2^{-5/3}\times 2.50\times 10^{-4} = 7.87\times 10^{-5}$ vs measured **$6.48\times 10^{-5}$** (`FB`) and **$4.63\times 10^{-5}$** (`SM`).
-- `minf_N3000`: $K=20.91, G=3.76, p=1.63, e_{\mathrm{IS}}=0.1042$ (matching $40\,\tau$ `N=1500` `20.80, 3.74, 1.61, 0.1029` to $\le 1.2\%$). Expected quartic-scaled $\mathcal{F}_>(0.5\omega_0(3000)) \approx 2^{-5/3}\times 4.56\times 10^{-4} = 1.44\times 10^{-4}$ vs measured **$1.57\times 10^{-4}$** (`FB`) and **$1.39\times 10^{-4}$** (`SM`); `F_minf/F_poly = 2.43` (`FB`) and `3.00` (`SM`), while ultralocal modes persist ($\mathcal{F}_<=1.02\times 10^{-4}$ `FB`, $8.34\times 10^{-5}$ `SM`).
-- With only $12$ configs ($n=5$–$17$ modes in $[0.01,0.50]\,\omega_0$), `N=3000` exponent fits are statistically underpowered (reported in `summary_analysis.json` for completeness, not relied upon for $\hat{\beta}$). Note also that `run_extra_checks.py --mode lobpcg_check` hit a `LinearOperator` 2D `matvec` reshape bug on first run (now fixed in `run_factorial.py` line 159–160 via `matmat`), so `N=3000` used exact shift-invert SuperLU (`use_si=1`) instead; `N=6000` was not run within the deadline.
+The numerical search is bounded by $-0.5\le\beta\le15$ and requires five modes. The slope is an **effective DOS exponent**. A pure quartic density integrated from zero would give a fifth power in the cumulative spectrum. The conditional fit removes amplitude and uses no bins. It need not describe a single power all the way to zero.
 
----
+* **Intervals.** Resample whole parents with replacement within each model, carrying all sampled segments and modes together. The tables keep the original 500-resample protocol (seed 42 for each individual fit, independent draws with seeds 101 and 102 for A and B). The 95% intervals are the 2.5th and 97.5th percentiles of the estimates or of the replicate differences $\hat\beta_A^*-\hat\beta_B^*$. The contrasts are calculated from unrounded fits. The reported $z$ is the observed difference divided by its bootstrap standard deviation. Intervals are pointwise, conditional on the protocol, PR cut and window. They omit systematic uncertainty from preparation, finite size and mode mixing. The small number of independent parents limits their accuracy.
+* **Shape check.** $D$ is the maximum separation of the two empirical conditional frequency CDFs. Two-sided, two-sample Kolmogorov–Smirnov (KS) $p$-values use the independent-mode reference law. Correlations within chains and configurations can affect this calibration. KS is sensitive to any difference in conditional shape. Neither the intervals nor the $p$-values are adjusted for the many pairs, classes or windows. The windows overlap.
 
-## 4. Literature Comparison (opened sources only)
+## 3. Results
 
-- **`arXiv:2609.12665v2` (Mocanu et al., Nov 2026)**: Introduced the exact matched-dynamics 3D IPL-12 family (`poly`, `m2`, `minf`), reporting $K,G,p$ and a $\sim 2\times$ higher filtered $\mathcal{F}_>$ in `minf` than `m2` on fixed-box minima only. Here we reproduce $(K,G,p)$ to $0.05\%$–$1.5\%$, extend to **Extended-Hessian (`EH_lin`, `EH_VP`), shear-minimized (`SM`), and AQS True/Fictitious branches**, add **KA-LJ**, and perform formal MLE + cluster-bootstrap + 2-sample KS shape tests plus shear-coupling analysis explaining why ultralocal modes do not trigger EH instabilities.
-- **`arXiv:2310.02983v1` (Schirmacher et al., Nat. Commun. 15, 3107, 2024) & `arXiv:2509.04988v3` (PRE 113, 065406, 2026)**: Predict $\beta(m)=3+2/m$ from weak frozen-in pairwise stresses $p(\sigma)\sim\sigma^{-(1-1/m)}$. We confirm the steeper $p(|\sigma_{ij}|)$ in `minf` ($\alpha\approx 0.61$–$0.76$ vs $0.40$–$0.47$), yet reject $\beta=3$ in `minf`'s phonon-free genuine spectrum ($\Delta\mathrm{AIC}(3)=+14.0$ to $+33.4$) and show `minf` matches `kalj` (`C^2` attractive) to KS $p=0.982$–$0.991$.
-- **`arXiv:2405.07851v2` (Lerner & Bouchbinder, Dec 2024)** & **`arXiv:2208.05725v2` (JCP 157, 166101, 2022)**: Argue for universal $\beta=4$ in the thermodynamic limit, attributing deviations to finite-size effects and crossover. Our fixed-class collapse across `poly, m2, minf, kalj` on $[0.01,0.50]\,\omega_0$ supports interaction-independence of the exponent, while our `SM` vs `FB` results show global shear relaxation systematically steepens the finite-size tail ($\Delta\beta=+0.45$ to $+0.77$, and $5.05$–$7.96$ below $0.35\,\omega_0$).
-- **`arXiv:2412.06475v1` (Chakraborty et al., JCP 2025, `10.1063/5.0279200`)**: Reported $\omega^3$ ($\mathcal{S}F+\mathcal{P}F$), $\omega^4$ (ensemble), $\omega^{5.5}$ ($\mathcal{S}T+\mathcal{P}T$), and $\omega^{6.5}$ (`SM`) in KA-LJ ($N=1000$, $p=0$, $10^5$ configs). We extend branch classification to all 4 potentials, confirm the monotonic ordering `SF+PF < FB < SM`, discover that branch fractions track $1/\mathcal{F}_>(0.5\omega_0)$, flag the $+p/2$ pre-stress masking in $H^e_{\mathrm{lin}}$, and find that below $0.35\,\omega_0$ `SM` indeed steepens to $\beta\approx 5.05$–$7.96$ (compatible with $\omega^5$–$\omega^{6.5}$), whereas over $[0.01,0.50]\,\omega_0$ `SM` gives $4.11$–$4.74$.
-- **`arXiv:2611.27564v1` (Pettinari, Lerner & Düring, Nov 2026)**: Mean-field KHGPS model showing universal $\omega^4$ inside the symmetry-broken glass phase (consistent with our interaction-insensitive genuine tail at fixed stability class).
+### 3.1 Model estimates in both windows
 
----
+The primary window is $[0.01,0.50]\,\omega_0$ and the wider window is $[0.05,0.70]\,\omega_0$. Both cumulative fractions are evaluated at $y=0.50$. Parentheses give numbers of modes used in the fits.
 
-## 5. Reproduction, Files & Caveats
+<!-- fits -->
+| Model | Class | Configs | 10⁴ F&gt; | 10⁴ F&lt; | Primary β [95% CI] (modes) | Wider β [95% CI] (modes) |
+| --- | --- | ---: | ---: | ---: | ---: | ---: |
+| polynomial | FB | 360 | 2.502 | 0.111 | 3.78 [3.38, 4.23] (405) | 3.55 [3.35, 3.82] (1829) |
+| polynomial | SM | 360 | 2.045 | 0.074 | 4.35 [4.01, 4.77] (331) | 3.95 [3.75, 4.22] (1739) |
+| m=2 | FB | 216 | 2.152 | 0.041 | 3.97 [3.53, 4.56] (209) | 3.87 [3.62, 4.14] (1069) |
+| m=2 | SM | 216 | 1.657 | 0.021 | 4.74 [4.01, 5.50] (161) | 4.39 [4.07, 4.76] (993) |
+| m=∞ | FB | 360 | 4.565 | 1.396 | 3.66 [3.41, 3.90] (739) | 3.21 [3.12, 3.30] (2941) |
+| m=∞ | SM | 360 | 3.916 | 1.470 | 4.11 [3.79, 4.46] (634) | 3.58 [3.44, 3.71] (2884) |
+| KA-LJ | FB | 168 | 4.826 | 0.000 | 3.81 [3.32, 4.38] (243) | 3.17 [3.00, 3.36] (939) |
+| KA-LJ | SM | 168 | 4.111 | 0.000 | 4.40 [3.84, 5.01] (207) | 3.49 [3.38, 3.60] (899) |
+<!-- /fits -->
 
-### Files in `submission/PC-007932/`
-- `qlm_engine.cpp` (+ compiled `libqlm.so`): C++17 simulation, swap-MD, L-BFGS (`FB`/`SM`), Extended Hessian assembly, and AQS True/Fictitious branch classifier.
-- `test_validate.py`: Finite-difference verification of all 5 potentials, stresses, $H_{rr}$, $H_{rs}$, $H_{ss}^{\mathrm{lin}}$, and relaxed $K,G_{xy}$.
-- `calibrate_dynamics.py` + `calibration.json`: $\tau_\alpha^{\mathrm{swap}}(0.10)$, $\tau_\alpha^{\mathrm{MD}}(0.15)$, and `kalj` calibration.
-- `run_factorial.py`, `run_extra_checks.py`, `stats_tools.py`, `analyze_factorial.py`.
-- `data/`: `poly_N1500_Tp0.1.npz`, `m2_N1500_Tp0.1.npz`, `minf_N1500_Tp0.1.npz`, `kalj_N1000_Tp0.55.npz`, `poly_N3000_Tp0.1.npz`, `minf_N3000_Tp0.1.npz`, `tol_convergence.json`, `aqs_dg_convergence.json`, `summary_analysis.json`.
-- `figures/`: `fig1_factorial_rescaled_F.png`, `fig2_genuine_vs_ultralocal.png`, `fig3_stress_and_shear_coupling.png`, `fig4_windows_and_aqs_branches.png`.
+All four SM point estimates in the primary window exceed their FB counterparts by 0.45–0.77, while $\mathcal F_>(0.50)$ decreases by 14–23%. Among the IPL-12 FB samples, $m=\infty$ has 1.82 times the filtered fraction of polynomial and 2.12 times that of $m=2$. The corresponding ultralocal fractions differ even more. The [rescaled cumulative curves](figures/fig1_factorial_rescaled_F.png) and [two participation groups](figures/fig2_genuine_vs_ultralocal.png) display these scales.
 
-### Exact reproduction command
+### 3.2 Primary window $[0.01,0.50]\,\omega_0$
+
+Each pair is ordered as A minus B for $\Delta\hat\beta$. The last column is the reverse ratio $\mathcal F_{>,B}(0.50)/\mathcal F_{>,A}(0.50)$. The first three pairs compare IPL-12 cutoffs under the common preparation protocol. The last three use the separate KA-LJ sample.
+
+<!-- primary -->
+| A − B | Class | Modes A / B | Δβ [95% CI] | z | KS D | KS p | F(B) / F(A) |
+| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| polynomial − m=2 | FB | 405 / 209 | -0.191 [-0.917, +0.411] | -0.55 | 0.0726 | 0.4362 | 0.86 |
+| polynomial − m=2 | SM | 331 / 161 | -0.393 [-1.223, +0.564] | -0.84 | 0.0445 | 0.9742 | 0.81 |
+| polynomial − m=∞ | FB | 405 / 739 | +0.121 [-0.372, +0.583] | +0.49 | 0.0472 | 0.5837 | 1.82 |
+| polynomial − m=∞ | SM | 331 / 634 | +0.235 [-0.246, +0.715] | +0.91 | 0.0501 | 0.6211 | 1.92 |
+| m=2 − m=∞ | FB | 209 / 739 | +0.312 [-0.237, +0.932] | +1.01 | 0.0698 | 0.3849 | 2.12 |
+| m=2 − m=∞ | SM | 161 / 634 | +0.627 [-0.139, +1.542] | +1.46 | 0.0574 | 0.7654 | 2.36 |
+| polynomial − KA-LJ | FB | 405 / 243 | -0.033 [-0.735, +0.602] | -0.09 | 0.0436 | 0.9237 | 1.93 |
+| polynomial − KA-LJ | SM | 331 / 207 | -0.053 [-0.710, +0.591] | -0.16 | 0.0546 | 0.8159 | 2.01 |
+| m=2 − KA-LJ | FB | 209 / 243 | +0.158 [-0.576, +0.940] | +0.40 | 0.0909 | 0.2873 | 2.24 |
+| m=2 − KA-LJ | SM | 161 / 207 | +0.339 [-0.646, +1.235] | +0.67 | 0.0573 | 0.9086 | 2.48 |
+| m=∞ − KA-LJ | FB | 739 / 243 | -0.153 [-0.765, +0.423] | -0.50 | 0.0333 | 0.982 | 1.06 |
+| m=∞ − KA-LJ | SM | 634 / 207 | -0.288 [-0.920, +0.368] | -0.87 | 0.0338 | 0.991 | 1.05 |
+<!-- /primary -->
+
+All 12 intervals cross zero. Nominal KS $p$ ranges from 0.287 to 0.982 for FB and from 0.621 to 0.991 for SM. In particular, the added $m=2$ versus KA-LJ comparison gives the smallest FB value. A finding of no detected difference has limited resolution here. Even within IPL-12, differences of order one remain compatible with several SM intervals. The comparison asks whether fitted exponents differ **between** models. For example, the individual $m=\infty$ FB interval $[3.41,3.90]$ excludes four even though every primary FB interval for a difference contains zero.
+
+### 3.3 Wider window $[0.05,0.70]\,\omega_0$
+
+The sign convention and uncertainty calculation are unchanged.
+
+<!-- wide -->
+| A − B | Class | Modes A / B | Δβ [95% CI] | z | KS D | KS p |
+| --- | --- | ---: | ---: | ---: | ---: | ---: |
+| polynomial − m=2 | FB | 1829 / 1069 | -0.318 [-0.654, +0.080] | -1.70 | 0.0412 | 0.1947 |
+| polynomial − m=2 | SM | 1739 / 993 | -0.432 [-0.857, -0.021] | -1.98 | 0.0530 | 0.05502 |
+| polynomial − m=∞ | FB | 1829 / 2941 | +0.343 [+0.138, +0.591] | +2.79 | 0.0527 | 0.003643 |
+| polynomial − m=∞ | SM | 1739 / 2884 | +0.377 [+0.148, +0.629] | +2.88 | 0.0425 | 0.03825 |
+| m=2 − m=∞ | FB | 1069 / 2941 | +0.660 [+0.404, +0.959] | +4.48 | 0.0728 | 0.0004659 |
+| m=2 − m=∞ | SM | 993 / 2884 | +0.809 [+0.471, +1.233] | +4.25 | 0.0796 | 0.0001585 |
+| polynomial − KA-LJ | FB | 1829 / 939 | +0.380 [+0.094, +0.664] | +2.56 | 0.0671 | 0.00706 |
+| polynomial − KA-LJ | SM | 1739 / 899 | +0.465 [+0.232, +0.739] | +3.64 | 0.0588 | 0.03151 |
+| m=2 − KA-LJ | FB | 1069 / 939 | +0.698 [+0.403, +1.033] | +4.10 | 0.0859 | 0.001145 |
+| m=2 − KA-LJ | SM | 993 / 899 | +0.897 [+0.569, +1.303] | +4.87 | 0.0958 | 0.0003158 |
+| m=∞ − KA-LJ | FB | 2941 / 939 | +0.037 [-0.161, +0.232] | +0.36 | 0.0206 | 0.9162 |
+| m=∞ − KA-LJ | SM | 2884 / 899 | +0.089 [-0.079, +0.252] | +1.04 | 0.0259 | 0.733 |
+<!-- /wide -->
+
+Four pairs have positive difference intervals and nominal KS $p<0.05$ in **both** classes. They are polynomial versus $m=\infty$, $m=2$ versus $m=\infty$, polynomial versus KA-LJ, and $m=2$ versus KA-LJ. Only the first two compare models under the matched protocol. For $m=\infty$ versus KA-LJ both intervals include zero. For polynomial versus $m=2$ the FB interval includes zero, while the SM interval just misses zero ($[-0.857,-0.021]$, $z=-1.98$) and its KS $p=0.0550$. An interval for a fitted slope and a KS comparison of the full conditional distributions can give different signals.
+
+**Phonon hybridization is untested for all six pairs**, including polynomial versus $m=\infty$. No acoustic projection, mode tracking or subtraction was performed. Neither a higher filtered density nor a shift in the rescaled cumulative curve identifies the origin of the different slopes. Spectral curvature, preparation and finite size remain possible influences. The larger mode counts also improve precision. Crossing a significance threshold in one window does not by itself test whether a pairwise difference changed between windows.
+
+### 3.4 Window and participation checks
+
+**Bootstrap precision.** An [independent calculation from the mode archives](verify_windows.py) solves the likelihood score by bisection. It reproduces the 500-draw comparisons and extends the same parent draws to 50,000. Every interval retains its original zero-inclusion status in §§3.2–3.3. For SM, the primary $m=2$ minus $m=\infty$ interval becomes $[-0.244,+1.466]$, and the wider polynomial minus $m=2$ interval becomes $[-0.875,-0.034]$. Extra draws reduce Monte Carlo variation of the interval endpoints without increasing the number of independent glasses. Both sets are in [window_checks.json](data/window_checks.json).
+
+**Which frequencies enter?** None of the retained primary FB or SM modes lies in $[0.01,0.05)\,\omega_0$. For either upper limit (0.50 or 0.70), changing only the lower bound between 0.01 and 0.05 alters the likelihood normalization and moves each estimate by less than 0.0011. The wider fit adds many modes at the upper end.
+
+**Spatial extent.** The three frequency columns give the number of modes with $N\,PR>300$ divided by the number passing $N\,PR>2$ in each bin. The last columns compare the wider-window slope with two diagnostic refits imposing additional upper participation cuts. None of the cuts identifies acoustic content.
+
+<!-- participation -->
+| Model | Class | 0.01–0.50 | 0.50–0.60 | 0.60–0.70 | Wider β | Also NPR ≤ 300 | Also PR ≤ 0.20 |
+| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| polynomial | FB | 0/405 | 1/512 | 23/912 | 3.55 | 3.50 | 3.50 |
+| polynomial | SM | 0/331 | 0/499 | 33/909 | 3.95 | 3.88 | 3.88 |
+| m=2 | FB | 0/209 | 0/291 | 25/569 | 3.87 | 3.77 | 3.77 |
+| m=2 | SM | 0/161 | 0/280 | 35/552 | 4.39 | 4.23 | 4.23 |
+| m=∞ | FB | 3/739 | 19/823 | 88/1379 | 3.21 | 3.11 | 3.11 |
+| m=∞ | SM | 0/634 | 13/841 | 87/1409 | 3.58 | 3.47 | 3.47 |
+| KA-LJ | FB | 2/243 | 7/263 | 34/433 | 3.17 | 3.05 | 2.33 |
+| KA-LJ | SM | 0/207 | 6/263 | 36/429 | 3.49 | 3.34 | 2.70 |
+<!-- /participation -->
+
+The diagnostic bins include the left edge and exclude the right. For IPL-12 the two upper cuts coincide. For KA-LJ ($N=1000$), $N\,PR\le300$ means $PR\le0.30$. The stricter $PR\le0.20$ cut removes 320 of 939 wider-window FB modes there and reduces the fitted exponent from 3.17 to 2.33. Removing high-participation modes can select against the high-frequency part of the window. These refits illustrate selection sensitivity, with no inference about a phonon-corrected exponent.
+
+Varying the **lower** participation cut to $N\,PR>1+\varepsilon$ for $\varepsilon=0.5,1,2,5,10$ moves primary FB/SM estimates by at most 0.27 relative to $\varepsilon=1$ (`pr_sensitivity` in the [summary](data/summary_analysis.json)).
+
+**Narrower windows.** The next fits start at $0.01\,\omega_0$. Each list gives $\mathrm{AIC}_{\rm fixed}-\mathrm{AIC}_{\rm free}=2(\ell_{\rm free}-\ell_{\rm fixed})-2$ for fixed $\beta=3,4,5,6.5$ in that order. These compare a fixed slope with a one-parameter fit *within the same sample*. The working likelihood treats modes as independent, so the AIC differences are descriptive. They do not provide parent-calibrated significance levels.
+
+<!-- lower -->
+| Model | Class | β to 0.35 (n) | ΔAIC at 0.35 | β to 0.45 (n) | ΔAIC at 0.45 |
+| --- | --- | ---: | ---: | ---: | ---: |
+| polynomial | FB | 4.68 (70) | +5.7, -0.9, -1.8, +3.9 | 4.29 (263) | +16.9, -1.2, +2.3, +33.9 |
+| polynomial | SM | 5.05 (48) | +5.2, -0.4, -2.0, +0.4 | 4.32 (187) | +11.9, -1.3, +0.8, +22.8 |
+| m=2 | FB | 3.94 (34) | -0.6, -2.0, -0.6, +4.9 | 4.12 (127) | +5.2, -1.9, +1.3, +19.0 |
+| m=2 | SM | 7.10 (20) | +6.0, +2.0, -0.4, -1.9 | 5.09 (92) | +12.2, +1.3, -2.0, +2.3 |
+| m=∞ | FB | 4.80 (150) | +16.3, +1.1, -1.8, +8.8 | 3.84 (463) | +14.0, -1.5, +20.8, +100.8 |
+| m=∞ | SM | 5.24 (108) | +16.5, +2.9, -1.8, +1.9 | 4.22 (374) | +22.4, -1.3, +5.5, +53.5 |
+| KA-LJ | FB | 5.18 (44) | +5.3, -0.1, -2.0, -0.2 | 4.04 (150) | +5.4, -2.0, +2.9, +25.3 |
+| KA-LJ | SM | 7.96 (33) | +14.7, +7.3, +2.7, -1.0 | 5.01 (127) | +16.5, +2.1, -2.0, +4.7 |
+<!-- /lower -->
+
+SM fits steepen in all four models when the upper limit is reduced from 0.50 to 0.35. With such limited counts this does not resolve the limiting law. For example, the KA-LJ SM fit has 33 modes up to 0.35 and 207 up to 0.50. The [window and AQS plot](figures/fig4_windows_and_aqs_branches.png) sweeps the upper limit while keeping the lower limit at 0.01.
+
+### 3.5 Additional stability selections
+
+The bulk modulus $K$, shear modulus $G$ and pressure $p$ below are FB means. Negative counts use the linear and VP shear blocks defined in §2.2. The last two columns give fractions of AQS-tested states.
+
+<!-- stability -->
+| Model | K | G | p | FB lin5− | FB VP5− | SM VP5− | AQS | ST_PT | SF_PF |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| polynomial | 18.78 | 3.80 | 2.31 | 1/360 | 2/360 | 0/360 | 144 | 41.0% | 22.2% |
+| m=2 | 19.09 | 3.84 | 2.17 | 0/216 | 0/216 | 0/216 | 72 | 56.9% | 11.1% |
+| m=∞ | 20.60 | 3.72 | 1.59 | 1/360 | 3/360 | 0/360 | 144 | 23.6% | 29.2% |
+| KA-LJ | 68.30 | 16.63 | 0.66 | 0/168 | 0/168 | 0/168 | 36 | 27.8% | 27.8% |
+<!-- /stability -->
+
+The VP criterion flags two polynomial and three $m=\infty$ configurations at fixed box. Within each of those two models the linear criterion flags just one. These five cases provide too few examples to estimate an unstable-subset tail. Ordering the IPL-12 samples by increasing FB $\mathcal F_>(0.50)$ gives $m=2$, polynomial, $m=\infty$. The fraction true under both shears falls across these three samples and the fraction fictitious under both rises. KA-LJ breaks both orderings. These fractions do not establish a monotonic law or causal mechanism.
+
+<!-- selections -->
+| Model | Class | Configs | 10⁴ F&gt; | 10⁴ F&lt; | Primary β [95% CI] (modes) | Wider β [95% CI] (modes) |
+| --- | --- | ---: | ---: | ---: | ---: | ---: |
+| polynomial | EH_lin5+ | 359 | 2.502 | 0.105 | 3.83 [3.47, 4.24] (404) | 3.56 [3.37, 3.82] (1826) |
+| polynomial | EH_VP5+ | 358 | 2.497 | 0.106 | 3.89 [3.48, 4.37] (402) | 3.58 [3.38, 3.83] (1822) |
+| polynomial | ST_PT | 59 | 1.960 | 0.038 | 4.03 [2.91, 5.80] (52) | 3.85 [3.53, 4.24] (274) |
+| polynomial | SF_PF | 32 | 2.919 | 0.139 | 3.80 [2.42, 6.12] (42) | 3.46 [2.96, 4.09] (183) |
+| m=2 | EH_lin5+ | 216 | 2.152 | 0.041 | 3.97 [3.53, 4.56] (209) | 3.87 [3.62, 4.14] (1069) |
+| m=2 | EH_VP5+ | 216 | 2.152 | 0.041 | 3.97 [3.53, 4.56] (209) | 3.87 [3.62, 4.14] (1069) |
+| m=2 | ST_PT | 41 | 2.061 | 0.000 | 4.83 [3.35, 8.25] (38) | 4.30 [3.39, 5.56] (192) |
+| m=2 | SF_PF | 8 | 2.224 | 0.000 | 2.00 [1.34, 4.25] (8) | 3.52 [2.81, 4.50] (46) |
+| m=∞ | EH_lin5+ | 359 | 4.571 | 1.400 | 3.69 [3.45, 3.93] (738) | 3.21 [3.13, 3.31] (2940) |
+| m=∞ | EH_VP5+ | 357 | 4.566 | 1.401 | 3.74 [3.51, 3.97] (733) | 3.23 [3.15, 3.32] (2926) |
+| m=∞ | ST_PT | 34 | 4.120 | 1.504 | 3.60 [2.62, 4.71] (63) | 3.31 [2.96, 3.75] (273) |
+| m=∞ | SF_PF | 42 | 4.659 | 1.218 | 3.16 [2.45, 4.09] (88) | 3.07 [2.86, 3.34] (346) |
+| KA-LJ | EH_lin5+ | 168 | 4.826 | 0.000 | 3.81 [3.32, 4.38] (243) | 3.17 [3.00, 3.36] (939) |
+| KA-LJ | EH_VP5+ | 168 | 4.826 | 0.000 | 3.81 [3.32, 4.38] (243) | 3.17 [3.00, 3.36] (939) |
+| KA-LJ | ST_PT | 10 | 4.004 | 0.000 | 3.24 [2.11, 5.27] (12) | 3.27 [2.90, 3.87] (53) |
+| KA-LJ | SF_PF | 10 | 5.672 | 0.000 | 2.61 [1.31, 4.76] (17) | 2.57 [2.11, 3.24] (58) |
+<!-- /selections -->
+
+The EH selections overlap almost completely with FB. The AQS intersections have only 8–59 configurations and may sample very few parents. Their uncertainties can be much larger than those of the primary FB/SM contrasts. The [pairwise table](data/pairwise.csv) includes all six pairs for each of these four selections as well as FB and SM. In the primary window the nominal KS $p$ for $m=2$ versus KA-LJ reaches 0.172 for `ST_PT`. Pairwise intervals for these exploratory subsets are conditional on parents represented in the subset and on bootstrap fits with at least five modes.
+
+### 3.6 Finite-size check
+
+At $N=3000$ the polynomial and $m=\infty$ samples each have three parents and four segments per parent. Both use 4,000 preparation steps and 100-step segments with the corrected swap algorithm. At $y=0.50$ the filtered counts (FB, SM) are (7, 5) for polynomial and (17, 15) for $m=\infty$. The corresponding $\mathcal F_>$ values are $(6.48,4.63)\times10^{-5}$ and $(1.57,1.39)\times10^{-4}$. This measures prevalence in a small sample. With so few parents, intervals from resampling them, especially after dropping draws with fewer than five modes, cannot support a size extrapolation. The contrasts in §§3.1–3.5 refer exclusively to $N=1500$ IPL-12 and $N=1000$ KA-LJ.
+
+## 4. Literature comparison
+
+**Fixed-box baseline.** [Mocanu et al., arXiv:2609.12665v2, caption to Fig. 8, p. 7](https://arxiv.org/pdf/2609.12665v2#page=7) already report similar frequency dependence below $\omega_0$ for the three **fixed-box IPL-12** models (polynomial, $m=2$, $m=\infty$). At $N=1500$, $T_p=0.10$, $\varepsilon=1$, the caption describes a window-dependent effective slope between four and five in the filtered cumulative scaling plot and a level about twice as high for $m=\infty$. Here $\beta$ parametrizes the density. Similar dependence need not imply equality on every subinterval. The three-model FB comparison serves as a baseline here. **The extension of the exponent comparison relative to Fig. 8 is limited to the additional stability classes (extended-Hessian selections, SM and AQS branches) and the separate KA-LJ model.**
+
+[Chakraborty et al.](https://arxiv.org/html/2412.06475v1) ([journal article](https://doi.org/10.1063/5.0279200)) studied shear stability and elastic branches, reporting a steeper, approximately $\omega^{6.5}$ spectrum after shear relaxation. Their 3D KA-LJ systems were prepared at zero pressure. Our KA-LJ states are at fixed density, with a nonzero mean pressure and a strong dependence of the SM fit on the window. [Lerner and Bouchbinder](https://arxiv.org/abs/2405.07851v2) tested heterogeneous-elasticity predictions in finite-dimensional glasses. Their [two-dimensional study](https://arxiv.org/abs/2208.05725v2) emphasizes preparation and size dependence. The [mean-field analysis of Pettinari, Lerner and Düring](https://arxiv.org/abs/2611.27564v1) distinguishes the glassy phase from its boundary. It cannot settle this finite-dimensional comparison.
+
+[Schirmacher et al.](https://arxiv.org/abs/2310.02983v1) and their [follow-up](https://arxiv.org/abs/2509.04988v3) motivate examining the interaction cutoff and weak pair stresses. Using the first FB endpoint of each parent, log-log fits of $p(|\sigma_{ij}|)\propto|\sigma_{ij}|^{-\alpha}$ over $[10^{-5},10^{-2}]$ give $\alpha=0.40,0.44,0.61$ for polynomial, $m=2$, $m=\infty$. A fixed $\beta=3$ fit to the $m=\infty$ primary window costs 14.4 (FB) or 33.4 (SM) in the descriptive AIC comparison. This is a comparison in the chosen window. It does not test an asymptotic mechanism. The [stress and coupling plot](figures/fig3_stress_and_shear_coupling.png) omits KA-LJ from the stress histogram because the original pair buffer was exceeded. Its second panel shows the median of $\|g_\alpha\|^2/(2VG\omega_0^2)$ in bins with at least ten modes, where $g_\alpha=H_{rs}^{T}\mathbf e_\alpha$ uses the five shear coordinates. Couplings are scaled per configuration. They are descriptive and cannot identify the cause of a negative direction by themselves.
+
+## 5. Numerical checks and reproduction
+
+**Numerical precision.** `run_factorial.py` uses shift-invert diagonalization with translations projected out. It stored 45 modes per primary state (55 for $m=\infty$), with a zero frequency recorded for eigenvalues $\le10^{-14}$. Force tolerances are targets. The largest recorded force norms were $5.01\times10^{-6}$ in FB and $7.31\times10^{-7}$ in SM, both for $m=\infty$. One SM state there exceeded the $10^{-9}$ deviatoric stress target. The main analysis retains the posted samples under the stability criteria in §2.2. As a sensitivity check, excluding records with force norm above $10^{-9}$ or, for SM, deviatoric stress above $10^{-9}$ removes 12 FB and 6 SM states. The largest change in any individual FB or SM point estimate across the two reported windows is below 0.041 ([residual check](data/window_checks.json)).
+
+In [paired force-tolerance checks](data/tol_convergence.json) at $N=1500$, 48 states per model were minimized with targets $10^{-10}$ and $10^{-12}$. The median over states of the maximum relative change across the lowest 15 positive frequencies was $2.13\times10^{-10}$ for polynomial and $5.21\times10^{-10}$ for $m=\infty$. All VP shear classifications agreed. The [AQS step check](data/aqs_dg_convergence.json) compares $0.002$ with $0.0005$ on 36 states per model. Simple and pure classifications agreed for both models on that check. These comparisons address numerical errors in the selected runs. The swap and mixing uncertainties remain.
+
+**Box-deformation check.** To compare with the VP stiffness even when the FB stress is anisotropic, [test_validate.py](test_validate.py) uses the same volume-preserving symmetric xy deformation $F(t)=(I+tE_5)/\det(I+tE_5)^{1/3}$ in the relaxed finite difference. The second derivative at zero includes the $-pV$ term because $F''(0)=I/3$. A simple shear path can give a different curvature in a prestressed sample. Differencing the relaxed work rate per volume $\sigma:F'F^{-1}$ and dividing by two gives the shear modulus in the chosen normalization. At $N=128$ the largest absolute deviation from the Schur value over the four models and an auxiliary $m=4$ test was $1.73\times10^{-3}$, $1.73\times10^{-5}$ and $1.85\times10^{-7}$ for step sizes $10^{-4},10^{-5},10^{-6}$, respectively ([output](data/validation.txt)). This check changes no archived frequencies.
+
+**Reproducing the tables.** Run these commands in the folder containing this document with Python 3, NumPy, SciPy and Matplotlib installed.
+
 ```bash
-cd submission/PC-007932 && \
-g++ -O3 -march=native -std=c++17 -fopenmp -shared -fPIC qlm_engine.cpp -o libqlm.so && \
-OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 TMPDIR=../../.tmp/qlm-quartic bash -c "\
-  python3 test_validate.py && \
-  python3 run_factorial.py --model poly --N 1500 --rho 1.0 --Tp 0.1 --parents 18 --chain 20 --eq-steps 15000 --hop-steps 150 --ftol 1e-12 --stol 1e-9 --kmodes 45 --do-sm 1 --sm-mode 1 --do-aqs 8 --workers 3 --seed 100000 && \
-  python3 run_factorial.py --model m2   --N 1500 --rho 1.0 --Tp 0.1 --parents 12 --chain 18 --eq-steps 15000 --hop-steps 150 --ftol 1e-12 --stol 1e-9 --kmodes 45 --do-sm 1 --sm-mode 1 --do-aqs 6 --workers 3 --seed 100000 && \
-  python3 run_factorial.py --model minf --N 1500 --rho 1.0 --Tp 0.1 --parents 18 --chain 20 --eq-steps 15000 --hop-steps 150 --ftol 1e-12 --stol 1e-9 --kmodes 55 --do-sm 1 --sm-mode 1 --do-aqs 8 --workers 3 --seed 100000 && \
-  python3 run_factorial.py --model kalj --N 1000 --rho 1.20 --Tp 0.55 --parents 12 --chain 14 --eq-steps 12000 --hop-steps 150 --ftol 1e-12 --stol 1e-9 --kmodes 45 --do-sm 1 --sm-mode 1 --do-aqs 3 --workers 3 --seed 100000 && \
-  python3 run_factorial.py --model poly --N 3000 --rho 1.0 --Tp 0.1 --parents 3 --chain 4 --eq-steps 4000 --hop-steps 100 --ftol 1e-12 --stol 1e-9 --kmodes 55 --do-sm 1 --sm-mode 1 --do-aqs 0 --use-si 1 --workers 3 --seed 200000 && \
-  python3 run_factorial.py --model minf --N 3000 --rho 1.0 --Tp 0.1 --parents 3 --chain 4 --eq-steps 4000 --hop-steps 100 --ftol 1e-12 --stol 1e-9 --kmodes 60 --do-sm 1 --sm-mode 1 --do-aqs 0 --use-si 1 --workers 3 --seed 200000 && \
-  python3 run_extra_checks.py --mode tol --workers 3 && \
-  python3 run_extra_checks.py --mode aqs_dg --workers 3 && \
-  python3 analyze_factorial.py"
+export OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1
+python3 analyze_factorial.py
+python3 verify_windows.py --write
+python3 make_tables.py
+python3 make_tables.py --check
 ```
 
-### Weakest step & remaining open questions
-1. **Statistical power below $0.30\,\omega_0$ and finite-$N$ ceiling:** At $N=1000$–$1500$ ($168$–$360$ minima/model vs $10^5$ in `arXiv:2412.06475v1`), the ultra-low tail $[0.01,0.35]\,\omega_0$ contains only $20$–$150$ modes (`SM`: $20$–$108$), leaving $\omega^5$ vs $\omega^{6.5}$ vs finite-size-depleted $\omega^4$ unresolved below $0.35\,\omega_0$; similarly, `ST+PT` vs `SF+PF` subsets have wide CIs ($n_{\mathrm{cfg}}=8$–$59$).
-2. **Pre-patch swap-MC neighbor-pair bug in $N=1500$ IPL-12 parents** ($\sim 1.5\%$ of swap proposals; fixed in current `qlm_engine.cpp`, checked via $N=3000$ and literature $(K,G,p)$ match).
-3. **`kalj` finite pressure ($p=0.66$ vs $0$)** and missing `kalj` pair-stress histogram (pair count $\sim 37500$ exceeded `30*N` buffer).
-4. **Still open:** High-statistics ($10^4$–$10^5$ configs) `SM` spectra at $N \ge 4000$–$16000$ to determine whether the $[0.01,0.35]\,\omega_0$ steepening ($\beta=5.05$–$7.96$) converges to $\omega^{6.5}$ or crosses back to $\omega^4$ as $N\to\infty$; testing $T_p$ dependence across `SM` and `ST+PT`; and extending to covalent/network glasses (e.g., silica).
+[analyze_factorial.py](analyze_factorial.py) reads the six archived `.npz` files in `data/` and uses [stats_tools.py](stats_tools.py) for fits, intervals and nominal tests. It regenerates [summary_analysis.json](data/summary_analysis.json) and Figures 1–4. [verify_windows.py](verify_windows.py) independently checks the two main windows, writes the 50,000-draw and selection checks with `--write`, and tests the saved diagnostics when run without arguments. [make_tables.py](make_tables.py) renders Figure 5, the numerical tables, the `pairwise` field of [result.json](result.json) and [pairwise.csv](data/pairwise.csv). Use `--check` alone to compare these with the saved summary. Unavailable estimates in the summary are `null`. One-sample KS reference values in that file additionally ignore estimation of the fitted exponent.
+
+**Simulation provenance.** The recorded run arguments are stored as JSON in the `meta` field of each archive. The C++ engine, [simulation driver](run_factorial.py), [extra checks](run_extra_checks.py), [dynamics calibration](calibrate_dynamics.py) and [calibration data](calibration.json) document the preparation and numerical tests. Reproducing the statistical results uses the archived frequencies, participation ratios and configuration records. Running fresh simulations with the corrected engine will sample different IPL-12 parents.
+
+The small finite-difference checks are optional. From the same directory run
+
+```bash
+g++ -O3 -march=native -std=c++17 -fopenmp -shared -fPIC qlm_engine.cpp -o libqlm.so
+python3 test_validate.py
+```
+
+**Remaining question.** To distinguish an interaction-dependent asymptote from differing mode populations and crossover ranges requires comparable preparation with controlled equilibration, a way of separating mixed acoustic modes, and enough independent samples to resolve successively lower frequencies at several sizes in each stability class.
+

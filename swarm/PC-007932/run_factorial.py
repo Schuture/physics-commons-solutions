@@ -1,20 +1,10 @@
 #!/usr/bin/env python3
-"""Production factorial simulation driver for PC-007932:
-Crosses:
-  (1) Interaction potential: poly (0), m2 (1), minf (2), kalj (3) [optional m4 (4)]
-  (2) Mechanical stability class:
-        - FB (fixed-box inherent structure)
-        - EH_lin+ / EH_lin- (Dagois-Bohy/Chakraborty linear-strain Extended Hessian)
-        - EH_VP+ / EH_VP- (physical volume-preserving/Wallace stiffness Extended Hessian)
-        - SM (shear-minimized: all 5 traceless shear stresses relaxed to < 1e-10;
-              for kalj also optional SM_p0 with all 6 stresses relaxed to p=0)
-        - True/Fictitious elastic branches under simple (S) and pure (P) AQS shear
-  (3) System size N: 1500, 3000, 6000 (and 12000 spot-check via matrix-free Lanczos/CG)
-      (For KA-LJ: 1000, 2000, 4000)
-  (4) Minimization tolerance check: 1e-12 vs 1e-10 on matched parents.
+"""3D simulation driver for PC-007932.
 
-Runs strictly with n_workers=3, 1 thread per worker (max 3 CPU cores total).
-Saves compact .npz files in submission/PC-007932/data/.
+The archived FB/SM ensembles use the extended-Hessian shear selections
+and AQS branches documented in solution.md. The default engine implements
+the corrected swap energy. Simulation settings are recorded in the meta
+field of each .npz. Use a separate directory or a new --tag for fresh data.
 """
 import argparse, ctypes, json, math, os, time
 from multiprocessing import Pool
@@ -67,9 +57,8 @@ def load_lib():
     return lib
 
 def analyze_min_eh_and_modes(lib, sys_p, N, k_modes, use_shift_invert=True):
-    """Assemble Extended Hessian, compute exact Schur complements (linear & Wallace),
-    exact low-frequency modes (omega, PR, max_part_frac, shear_coupling, dil_coupling),
-    and quasi-saddle count after projecting out the 3 translational modes.
+    """Assemble Hessian blocks and estimate Schur complements and low modes.
+    n_neg_H counts negative eigenvalues among the computed modes only.
     """
     nnz_est = ctypes.c_int(0)
     lib.qlm_hessian_nnz(sys_p, ctypes.byref(nnz_est))
@@ -112,7 +101,7 @@ def analyze_min_eh_and_modes(lib, sys_p, N, k_modes, use_shift_invert=True):
                 # Project H_rs orthogonal to translations (already zero up to 1e-15)
                 Hrs_p = H_rs - T @ (T.T @ H_rs)
                 X = np.column_stack([lu.solve(Hrs_p[:, a]) for a in range(6)])
-                # Remove tiny shift bias by projecting X orthogonal to T
+                # Remove translational leakage. The small solve shift is retained.
                 X = X - T @ (T.T @ X)
                 # Compute low modes with shift-invert Lanczos
                 def mv(v):
@@ -123,7 +112,7 @@ def analyze_min_eh_and_modes(lib, sys_p, N, k_modes, use_shift_invert=True):
                 # Ask for k_modes + 3 to safely remove translational subspace
                 k_ask = k_modes + 3
                 ev_inv, evec = spla.eigsh(op, k=k_ask, which='LM', tol=1e-5, maxiter=2000)
-                # Wait: (H_rr + shift I)^{-1} has eigenvalues 1/(lam + shift); recover exact Rayleigh quotients!
+                # Recover Rayleigh quotients of the unshifted particle Hessian.
                 # Also remove any translational contamination
                 order = []
                 w_list = []
@@ -175,9 +164,8 @@ def analyze_min_eh_and_modes(lib, sys_p, N, k_modes, use_shift_invert=True):
         w = w[ord_i]
         evecs = evecs[:, ord_i]
 
-    # Exact Schur complements (remember: check Sylvester law of inertia on H_rr + M!)
-    # Because H_rr is evaluated slightly shifted by +shift, wait: if H_rr has a negative mode,
-    # M_lin = H_ss - H_rs^T H_rr^{-1} H_rs can still be computed, and we flag n_neg_H separately!
+    # Pressure correction for orthonormal dilation and traceless strains.
+    # Flag particle instabilities separately from this shear classification.
     W_corr = np.diag([2.0, -1.0, -1.0, -1.0, -1.0, -1.0]) * (p * V)
     M_wal = M_lin + W_corr
     M_lin = 0.5 * (M_lin + M_lin.T)
@@ -210,12 +198,8 @@ def analyze_min_eh_and_modes(lib, sys_p, N, k_modes, use_shift_invert=True):
     coup = evecs.T @ H_rs  # (k, 6)
     g_shear2 = np.sum(coup[:, 1:]**2, axis=1) / max(2.0 * V * abs(G), 1e-12)
     g_dil2 = (coup[:, 0]**2) / max(3.0 * V * abs(K), 1e-12)
-    # Also compute exact shear-instability ratio g_shear^2 / (omega^2) (= fraction of G_rest eaten by mode alpha!)
-    # Note: strictly using the 5x5 M_wal[1:,1:] quadratic form is even cleaner, here g_shear2/lam is the trace proxy!
-
-    # Check if H_rr had negative eigenvalue via shifted eigenvalues of M
-    # Wait: if w[0] is positive, Sylvester's law of inertia is EXACT!
-    # Also store M_lin_min/M_wal_min divided by 2*V (units of shear modulus)
+    # The squared coupling is a trace diagnostic. A large scalar value
+    # alone does not establish that removing one mode stabilizes the full block.
     return {
         "p": p, "stress": stress, "K": K, "G": G, "omega_D": omega_D, "omega_0": omega_0,
         "lam_min_M6_lin": float(evals_M6_lin[0] / (2.0 * V)),
@@ -362,7 +346,7 @@ def main():
     ap.add_argument("--aqs-dg", type=float, default=2e-3)
     ap.add_argument("--use-si", type=int, default=1)
     ap.add_argument("--do-pstress", type=int, default=1)
-    ap.add_argument("--workers", type=int, default=3)
+    ap.add_argument("--workers", type=int, default=1)
     ap.add_argument("--seed", type=int, default=100000)
     ap.add_argument("--tag", default="")
     args = ap.parse_args()

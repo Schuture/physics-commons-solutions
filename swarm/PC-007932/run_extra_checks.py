@@ -3,8 +3,7 @@
   1. Minimization force-tolerance convergence: paired comparison f_tol=1e-10 vs 1e-12
      on identical starting configurations (poly & minf, N=1500).
   2. AQS step-size convergence: d_gamma=2e-3 vs 5e-4 on identical FB minima (poly & minf).
-  3. Matrix-free LOBPCG accuracy check vs exact SuperLU+eigsh at N=3000,
-     then N=6000 spot-check (and N=12000 1-config timing/check if feasible).
+  3. Optional LOBPCG comparison against SuperLU+eigsh at N=3000.
 """
 import argparse, ctypes, json, os, time
 from multiprocessing import Pool
@@ -100,7 +99,7 @@ def aqs_dg_worker(args):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--mode", required=True, choices=["tol", "aqs_dg", "lobpcg_check"])
-    ap.add_argument("--workers", type=int, default=3)
+    ap.add_argument("--workers", type=int, default=1)
     args = ap.parse_args()
     t0 = time.time()
 
