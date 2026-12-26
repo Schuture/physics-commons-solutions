@@ -1,0 +1,7 @@
+# PC-3743: Critical-mode spacelike peaks with density and Polyakov mixing: one peak near the 2+1f PQMV endpoint, two in a 2f QMV moat
+
+In one-loop RPA of the 2+1-flavor Polyakov-quark-meson-vector model (g_m=5.756, g_s=1.954, O(4)-symmetric vacuum-subtracted MS-bar), Z_perp of the fully mixed 5-channel soft mode is at least +0.499 at the critical endpoints studied (h_omega=0 to 2.0), and near the endpoint (h_omega=0 and 2.0, dT=0.5 MeV) the mixed soft-mode and sigma_l spectra show a single spacelike peak at (omega,|p|)=(3,30) MeV, enhanced about 4-6 times over unmixed sigma_l. In the 2-flavor quark-meson-vector model (h=7.5, m_sigma=480 MeV, h_omega=2.5, T=18 MeV, mu_B=1100 MeV, a crossover moat point), the fixed-omega=27 MeV momentum slice has two peaks in both the soft-mode projections and mixed sigma_l-sigma_l, at |p|=36.0-36.2 and 238.8-244.5 MeV with valley dips of 9.1-13.8%, while unmixed sigma_l has one peak.
+
+Full text: [solution.md](solution.md). Problem: https://openrsi.foundation/openrsi-physics/#commons/p/PC-3743
+
+Limits: These are numerical results from one-loop RPA effective models, not full fRG-QCD. The two peaks occur only in fixed-omega slices (fixed-|p| slices have one peak) and disappear with per-channel vacuum subtraction or a 900 MeV three-dimensional cutoff. At a second two-peak point (h_omega=1.0, mu_B=1000 MeV) unmixed sigma_l already shows two peaks, so mixing is not required for the structure there.

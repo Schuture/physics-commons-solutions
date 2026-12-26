@@ -1,0 +1,116 @@
+{
+  "problem_id": "PC-003743",
+  "verdict": "partial",
+  "claim": "In 1-loop RPA of the 2+1f PQMV model (Cao 2504.18874 parameters, Haar-bounded log Polyakov potential, Lorentz-invariant O(4)-symmetric vs_msbar_o4) and 2f QM/QMV/PQMV benchmarks (2308.16244, 2510.06712), repulsive baryon-density (sigma_l-omega_0) fluctuation mixing contributes strictly negatively to Z^perp_eff while attractive Polyakov (sigma_l-A_0^{3,8}) mixing contributes positively and decouples as g_s increases (at g_s=1.954, h_w=2.0, dT=0.5 MeV: Z_u=+0.524 -> Z_3=+0.502 -> Z_4=+0.538 -> Z_5=+0.499, or +0.484 with Proca p^2 w_0^2). At fixed (T, mu_B) the mean-field mu_eff shift suppresses the moat (2+1f T=60, mu_B=1000: Z_5=-0.099 at h_w=0 -> +0.059 at h_w=2.0), whereas fluctuation mixing alone induces a moat from an unmixed non-moat state in 2f QMV (h=7.5, h_w=2.5, T=18, mu_B=1050: Z_u=+0.128, p_M=0 -> Z_m=-0.018, p_M=50 MeV; T=6, mu_B=1050: +0.140 -> -0.030; CEP near T~2-4, mu_B~1045-1047). No global-minimum homogeneous CEP is preempted by a finite-p instability in these parameter sets. Under exact Sokhotski-Plemelj analytic continuation (eps=0^+, closed-form B_00^vac, D_phys=diag(1,1,i,i,i)), all 5 eigenvalues of the spacelike dynamical absorptive matrix -Im[D_phys (Gamma^(2)-H_0) D_phys] are strictly positive in both 2+1f PQMV and 2f QMV. 2+1f PQMV (g_m=5.756) exhibits only a single critical peak near the CEP at (omega, |p|)=(3, 30) MeV enhanced 4-6x by mixing (no double peak since Z_5 >= +0.499) and a single moaton peak at T=60, mu_B=1000 ((165, 375) MeV at h_w=0; (159, 360) MeV at h_w=1.0). In 2f QMV (h=7.5, m_sig=480, unique global minimum at h_w=2.5, T=18, mu_B=1100 MeV, Z_m=-0.192, p_M=190 MeV), repulsive sigma-omega_0 mixing carves out distinct double spacelike peaks in fixed-omega slices rho(|p||omega) (fixed-|p| slices remain single-peaked, best_multi_p=None) visible in both soft-mode projections and pure mixed sigma_l-sigma_l (at omega=27 MeV, dp=2.5, n_panel=96: low-p critical/Landau ridge p_1=36.00-36.20 MeV and moaton peak p_2=238.75-244.51 MeV [2D moaton max (50, 230) MeV], valley dip 13.75% biorth_crit0, 9.11% herm_crit0, 11.26% sigma_l; absent in fixed-omega unmix_sl and corrected nB_nB), robust across vs_msbar_o4/cao_vac/msbar but erased by chiral-breaking per-channel vs_msbar and cutoff3d (900 MeV). Verdict is partial because the study uses 1-loop RPA effective models rather than full fRG-QCD and the explicit double peak occurs in 2f QMV crossover moat rather than at Cao's 2+1f PQMV CEP.",
+  "key_results": {
+    "benchmarks": {
+      "pqmv_2f_2308_16244_rtw3": {"T_cep": 59.0, "muB_cep": 905.5, "min_abs_ev": 921.3, "soft_v_sigma_a3_a8_w0": [0.809, 0.081, 0.003, 0.108], "paper_cep": [60.1, 906.0], "paper_v": [0.807, 0.082, 0.003, 0.108]},
+      "qm_2f_2510_06712_h65": {"T_cep": 24.8, "muB_cep": 877.9, "paper_cep": [30.0, 870.0]},
+      "chiB_fd_2f_rel_err": 2.07e-7,
+      "chiB_fd_21f_T0const_rel_err": 8.87e-8,
+      "nB_dynamic_dyson_rel_err": 2.14e-7,
+      "B00_vac_closed_form_vs_quad_rel_err_timelike": 2.89e-15
+    },
+    "pqmv_21f_static_vs_msbar_o4_dT05": {
+      "hw_0.0": {"T_cep": 115.79, "muB_cep": 595.43, "Z_unmix": 0.780, "Z_3x3": 0.781, "Z_4x4": 0.792, "Z_5x5": 0.792, "Z_pi": 0.756},
+      "hw_1.0": {"T_cep": 107.42, "muB_cep": 661.91, "Z_unmix": 0.694, "Z_3x3": 0.690, "Z_4x4": 0.706, "Z_5x5": 0.695, "Z_pi": 0.659},
+      "hw_2.0": {"T_cep": 86.77, "muB_cep": 793.68, "Z_unmix": 0.524, "Z_3x3": 0.502, "Z_4x4": 0.538, "Z_5x5": 0.499, "Z_5x5_proca": 0.484, "Z_pi": 0.465}
+    },
+    "mixing_induced_moat_2f_qmv": {
+      "hw_2.5_T18_mu1050": {"global_min": true, "Z_unmix": 0.128, "pM_unmix": 0.0, "Z_mix": -0.018, "pM_mix": 50.0, "dZ": -0.146},
+      "hw_2.5_T6_mu1050": {"global_min": true, "Z_unmix": 0.140, "Z_mix": -0.030, "min_ev": 25173.0}
+    },
+    "double_peak_2f_qmv_hw25_T18_mu1100_w27": {
+      "global_min": true,
+      "min_eig_neg_im_dyn": 1.326e-9,
+      "best_multi_p": null,
+      "biorth_crit0": {"p1": 36.20, "h1": 2.215e-6, "p2": 244.51, "h2": 1.891e-6, "valley_p": 112.5, "rel_dip": 0.1375, "pk2d_moaton": [50.0, 230.0, 2.251e-6]},
+      "herm_crit0": {"p1": 36.00, "h1": 2.756e-6, "p2": 238.75, "h2": 2.093e-6, "valley_p": 122.5, "rel_dip": 0.0911},
+      "sigma_l": {"p1": 36.09, "h1": 2.482e-6, "p2": 241.65, "h2": 1.991e-6, "valley_p": 117.5, "rel_dip": 0.1126},
+      "unmix_sl": {"n_peaks": 1, "p": 195.04, "h": 4.914e-6},
+      "nB_nB": {"n_peaks": 1, "p": 34.85, "h": 2438.33},
+      "renorm_dips_herm_sl": {"vs_msbar_o4": [0.091, 0.112], "cao_vac": [0.037, 0.055], "msbar": [0.252, 0.277], "vs_msbar": [0.0, 0.0], "cutoff3d_900": [0.0, 0.0]}
+    },
+    "double_peak_2f_qmv_hw10_T18_mu1000_w27": {
+      "global_min": true,
+      "biorth_crit0": {"p1": 36.31, "p2": 304.92, "rel_dip": 0.1765},
+      "herm_crit0": {"p1": 36.16, "p2": 303.94, "rel_dip": 0.1954},
+      "sigma_l": {"p1": 36.22, "p2": 304.43, "rel_dip": 0.1866}
+    },
+    "pqmv_21f_spacelike": {
+      "hw_2.0_dT05_single_peak": {"omega": 3.0, "p": 30.0, "biorth_crit0": 2.351e-5, "herm_crit0": 2.382e-5, "sigma_l": 2.311e-5, "unmix_sl_at_3_15": 5.862e-6},
+      "hw_0.0_dT05_single_peak": {"omega": 3.0, "p": 30.0, "biorth_crit0": 1.775e-5, "herm_crit0": 1.605e-5, "sigma_l": 1.641e-5, "unmix_sl_at_9_30": 2.900e-6},
+      "moat_T60_mu1000_hw0": {"omega": 165.0, "p": 375.0, "biorth_crit0": 4.165e-7},
+      "moat_T60_mu1000_hw1": {"omega": 159.0, "p": 360.0, "biorth_crit0": 4.812e-7}
+    },
+    "positivity_audit_Dphys": {
+      "pqmv21_50_150_eig_dyn_full5": [934.7, 8532.1, 19236.5, 34441.9, 125081.8],
+      "pqmv21_50_150_eig_dyn_poly2": [9463.6, 19208.7],
+      "pqmv21_3_30_eig_dyn_poly2": [3951.7, 5611.6],
+      "pqmv21_50_150_H0_34_imag": 45445.2,
+      "timelike_msbar_min_nim3": {"p_0": -1.23e-9, "p_150": -1.10e-9}
+    },
+    "convergence": {
+      "pqmv21_n_panel_rel_sl_vs_96": {"16": 1.65e-5, "24": 3.36e-6, "32": 1.07e-6, "48": 2.05e-7, "64": 5.61e-8},
+      "qmv2f_n_panel_rel_sl_vs_96": {"16": 3.06e-5, "24": 6.23e-6, "36": 1.24e-6, "48": 3.80e-7, "64": 1.04e-7},
+      "pqmv21_eps_rel_sl_vs_0": {"1.0": 1.59e-2, "0.1": 1.58e-3, "0.01": 1.58e-4, "0.001": 1.59e-5},
+      "cutoff3d_Z5_WT_convergence": {"650": 0.184, "900": 0.249, "1200": 0.280, "1600": 0.296, "2000": 0.304, "vs_msbar_limit": 0.317}
+    }
+  },
+  "limitations": [
+    "1-loop RPA in PQMV/QMV effective models rather than full nonperturbative fRG-QCD with flowing gluon/meson propagators and backreacted vertices.",
+    "In 2+1f PQMV with Cao 2504.18874 parameters (g_m=5.756), Z_5^perp >= +0.499 at all CEPs studied, so no double peak appears near the 2+1f CEP; explicit double peaks are demonstrated in fixed-omega slices of 2f QMV (h=7.5) crossover moat.",
+    "Static non-Hermitian CK entry H_0[3,4]=+45445.2i remains purely imaginary (only the dynamical absorptive matrix -Im[D_phys (Gamma^(2)-H_0) D_phys] is strictly positive definite in all 5 spacelike channels). Subtracting Im B_vac(q_E^2; m_0) in timelike vs_msbar_o4 creates a spurious negative cut above sqrt(p^2+4m_0^2), avoided in timelike checks via pure msbar.",
+    "Sharp 3D cutoff breaks the B_00(0,p->0)=0 Ward identity (B_00(0,0.1)=-8020 to -15663 MeV^2) and requires Ward subtraction to converge smoothly to vs_msbar."
+  ],
+  "verification": {
+    "verifier": "verify-crit",
+    "status": "approved_delta_recheck",
+    "independent_checks": [
+      "1D Cutkosky Landau damping matches polarization.py (eps=0) to 0.00-2.6e-14 (real mu) and 1.0-2.3e-6 (complex mu); timelike SS/PP/S0 match to <=1e-15.",
+      "Direct 2D (k, cos theta) Matsubara sum matches all 4 bubbles (eps=2) to 2e-7-8.8e-5.",
+      "Independent 3-color complex finite-difference 5x5 Hessian matches H0 to 4.56e-6 (all 8 off-diagonals match in sign and magnitude); G2(0,0.2)-H0 rel err 3.60e-8; QED B_00^vac(0,200) exact.",
+      "Closed-form B_00^vac matches split scipy.integrate.quad to 1.16e-16-3.60e-15 across timelike (400,150)/(392.9,150) and spacelike points.",
+      "Lorentz-invariant q^2_E subtraction verified zero (<1e-9) at T=mu=0, m=m0 for vs_msbar_o4 (PP, 00), vs_msbar (SS, PP, 00), and cao_vac.",
+      "Dynamical absorptive positivity audit with D_phys=diag(1,1,i,i,i): all 5 eigenvalues of -Im[D_phys (G2-H0) D_phys] strictly positive at (50,150) ([+934.7..+125081.8]; Polyakov 2x2 [+9463.6,+19208.7], and [+3951.7,+5611.6] at (3,30)).",
+      "Static chi_B FD matches corrected v_mu to 2.07e-7 (2f QMV) and 8.87e-8 (2+1f T0=const); dynamic 2-step Dyson matches to 2.14e-7.",
+      "One-step-beyond convergence on 2f QMV hw=2.5, w=27 double peak verified to dp=1.25, n_panel=128 (p1=35.84-36.17, p2=238.16-243.99, dips 0.13534/0.08914/0.11045 pre-q2E; 0.13750/0.09112/0.11255 post-q2E).",
+      "INSPIRE forward-citation novelty audit (2412.15949: 49, 2510.06712: 10, 2308.16244: 33, 2504.18874: 10; checked 2608.25857, 2611.31040, 2609.32563) confirms problem remains open."
+    ],
+    "bugs_caught_and_fixed": [
+      "Fixed Wick rotation D_E2M[3,3]: 1.0 -> 1j (D_phys = diag(1,1,i,i,i)), switched herm_crit0 to vdot(u0, G_M @ u0) with full 5-component unit u0, and separated static non-Hermitian H0[3,4]=+45445.2i from dynamical -Im[D_phys (G2-H0) D_phys] (removing incorrect non-monotonic Re n_F explanation).",
+      "Switched vs_msbar_o4 and vs_msbar from static p^2 subtraction to Lorentz-invariant q^2_E subtraction (restoring exact vacuum Lorentz invariance; shifting 2+1f moat peak +5.4% and strengthening 2f double-peak dip by +0.2pp), and switched timelike check to pure msbar to avoid subtracting a spurious 2m_0 imaginary cut.",
+      "Replaced GL32 _B_00_vac with exact closed-form QED/QCD 1-loop formula (eliminating 2.53% timelike quadrature error across the Im ln step at x_+-).",
+      "Refined 2308.16244 2f PQMV (rtw_3) CEP from (56.0, 903.1) [min|ev|=28681.8] to (59.0, 905.5) [min|ev|=921.3, |v|=(0.809,0.081,0.003,0.108)], fixed polarization.py header signs and run_spectral.py v_mu/D_E2M, noted best_multi_p=None and 2f hw=2.5 CEP near T~2-4, muB~1045-1047, and cleaned stale .tmp/ prose."
+    ]
+  },
+  "files": [
+    "submission/PC-003743/solution.md",
+    "submission/PC-003743/polarization.py",
+    "submission/PC-003743/pqmv_lib.py",
+    "submission/PC-003743/static_analysis.py",
+    "submission/PC-003743/spectral_analysis.py",
+    "submission/PC-003743/run_spectral.py",
+    "submission/PC-003743/check_ry_moat_cep.py",
+    "submission/PC-003743/run_benchmarks_static.py",
+    "submission/PC-003743/run_final_spectra.py",
+    "submission/PC-003743/make_figures.py",
+    "submission/PC-003743/static_results.json",
+    "submission/PC-003743/static_final.json",
+    "submission/PC-003743/final_spectra.json",
+    "submission/PC-003743/final_grids.npz",
+    "submission/PC-003743/fig1_static_mixing_moat.png",
+    "submission/PC-003743/fig2_spacelike_2d_maps.png",
+    "submission/PC-003743/fig3_double_peak_slices.png",
+    "submission/PC-003743/fig4_renorm_convergence.png"
+  ],
+  "reproduction_command": "OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 python3 submission/PC-003743/run_benchmarks_static.py && OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 python3 submission/PC-003743/run_final_spectra.py && OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 python3 submission/PC-003743/make_figures.py",
+  "references": ["2308.16244", "2412.15949", "2504.18874", "2510.06712", "2612.26481"],
+  "still_open": "Extending the 1-loop RPA PQMV/QMV calculation to full nonperturbative 2+1-flavor functional QCD (flowing gluon/meson propagators, momentum-dependent Yukawa couplings, meson-loop backreaction, and non-mean-field critical dynamics) where the physical QCD CEP can lie inside or directly adjacent to the moat regime (Z^perp <= 0), to determine whether a double spacelike peak in fixed-omega slices (and/or finite-momentum instability preemption) occurs directly at the physical 2+1f QCD CEP rather than only in the 2f QMV crossover moat.",
+  "closest_prior_result": "arXiv:2308.16244 analyzed static p=0 CK-symmetric mode mixing among (sigma, a_3, a_8, omega_0) in 2f PQM/PQM_V (no momentum dependence, no moaton, no real-time spectra). arXiv:2412.15949 computed real-time spacelike moaton spectra in an unmixed scalar/pion channel. arXiv:2504.18874 computed the static moat regime in unmixed 2+1f PQMV (no density/Polyakov mode mixing, no real-time spectra). arXiv:2510.06712 analyzed renormalization-scheme sensitivity and phase structure of the 2f QM moat regime (unmixed, no omega_0 or Polyakov loop). arXiv:2612.26481 studied baryon-number correlations in the moat regime. New here: coupled 5x5 CK-symmetric (sigma_l, sigma_s, omega_0, A_0^3, A_0^8) 1-loop RPA inverse propagator with exact Sokhotski-Plemelj (eps=0^+) analytic continuation, closed-form B_00^vac, Lorentz-invariant O(4)-symmetric vs_msbar_o4 renormalization, exact baryon-number correlator G_{nB,nB}^R verified against thermodynamic chi_B FD to 8.9e-8, dynamical absorptive positivity audit under D_phys=diag(1,1,i,i,i), and explicit demonstration of mixing-induced moat and mixing-carved fixed-omega double spacelike peaks visible in both soft-mode projections and pure mixed sigma_l-sigma_l (in 2f QMV) alongside their absence at Cao's 2+1f PQMV CEP.",
+  "searches": [
+    "Opened cached arXiv texts in workspace: 2308.16244, 2412.15949, 2504.18874, 2510.06712, 2612.26481 (plus triage_crit.md references including 2609.32563 and 2512.20510).",
+    "Independent INSPIRE forward-citation audit by verify-crit (#43): 2412.15949 (49 cites), 2510.06712 (10 cites), 2308.16244 (33 cites), 2504.18874 (10 cites), plus checks of 2608.25857, 2611.31040, and 2609.32563 confirming the problem remains open through Dec 2026."
+  ],
+  "weakest_step": "The analysis uses 1-loop RPA in PQMV/QMV effective models rather than full nonperturbative fRG-QCD; in 2+1f PQMV with Cao (2504.18874) parameters (g_m=5.756), Z_5^perp >= +0.499 at all CEPs studied so no double peak occurs near the 2+1f CEP, and the explicit double spacelike peaks (fixed-omega slices only; best_multi_p=None) are demonstrated in the crossover moat regime of 2f QMV (h=7.5, h_w=2.5, T=18, mu_B=1100 MeV) rather than at the physical 2+1f QCD CEP. Additionally, the double-peak depth is sensitive to chiral-symmetry-breaking subtraction (erased by per-channel vs_msbar and 900 MeV 3D cutoff), and timelike vs_msbar_o4 subtracts a spurious 2m_0 imaginary cut above sqrt(p^2+4m_0^2) (handled by using pure msbar for timelike checks)."
+}
