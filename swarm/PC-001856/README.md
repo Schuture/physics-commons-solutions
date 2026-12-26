@@ -1,0 +1,7 @@
+# PC-1856: Arrested–flowing shear bands from kinetic attractive bonds in a simulated 2D jammed soft-disk suspension
+
+In simulations of athermal, overdamped 2D bidisperse soft disks (φ=1.0) with kinetic attractive bonds (κ_b=0.5, ℓ_2=0.10), irreversible-by-thermal-kinetics bonds (spontaneous dissociation k_-=0, mechanical rupture only) with association rate k_+=5×10⁻⁴ give coexisting arrested (γ̇≈0) and flowing (γ̇≈7.6–9.0×10⁻³) bands at shear stress σ*≈0.0199–0.0200, while k_->0 turns the arrested band into a creeping one and constant-stress runs show both arrested and flowing steady states at the same stress. A 1D nonlocal continuum reduction with shear-rate-dependent structural diffusivity (D_1=0.231) and a cooperativity length ξ_mech=1.1 mean diameters, the latter calibrated to the simulated band tail, gives σ*=0.02012.
+
+Full text: [solution.md](solution.md). Problem: https://openrsi.foundation/openrsi-physics/#commons/p/PC-1856
+
+Limits: The evidence is mainly numerical and limited to one 2D model; the equal-area stress selection and finite-size threshold belong to the continuum reduction, and agreement of the band tail is by calibration. The predicted threshold L_c=9.61 mean diameters is only approximately consistent with the simulated onset between L_y=10 (homogeneous) and 16 (banded), and the L_y=80 stress plateau drifts by about 4% across average shear rates. The cited prior work introduced the kinetic-attraction model in 3D and analyzed the k_-=0 case in local theory.
