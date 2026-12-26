@@ -1,0 +1,7 @@
+# PC-10516: Settling droplets: evidence against the Eulerian L_c ~ gτ² crossover for R_λ ≤ 1300; the high-Re_λ RDF limit stays open
+
+On energy spectra extracted from Buaria & Sreenivasan (2020) figures (R_λ = 140–1300), with K41 low-wavenumber completion, the Eulerian correlation length is L_c/η = 15.30–15.59 (log-log slope -0.0012 ± 0.0048), so within this range and the tested dissipation-range tails it stays below gτ² = η/Fr for St = 1 and Fr ≲ 0.063, contrary to the proposed growth as Re_λ^0.1. In the linearized droplet-flow correlation of Fouxon, Lee & Lee with K41 scaling and η ≪ ℓ_g = gτ² ≪ L_int, the horizontal integral length behaves as C_int η(ℓ_g/η)^(2/3) ≪ ℓ_g, and slanted-gravity DNS (St = 1, Fr = 0.05) gives g_ver/g_hor in 1 ≤ r/η ≤ 3 of 1.379–1.437 at Re_λ = 33.8–35.3 and 1.433–1.468 at Re_λ = 48.8.
+
+Full text: [solution.md](solution.md). Problem: https://openrsi.foundation/openrsi-physics/#commons/p/PC-10516
+
+Limits: The high-Re_λ evidence relies on spectra read from vector figures plus model completion, the linearized analysis omits slings, caustics and intermittent higher-order effects, and the settling DNS reaches only Re_λ = 48.8, with bin-edge and finite-window uncertainty in its trend. The forced-turbulence DNS values of L_c/η (6.76–10.58) follow a trend similar to Pope's model spectrum but lie above the model's values. The integral-length aspect ratio used in the linearized analysis is 1.6 even without gravity, so it is not a direct measure of RDF anisotropy.

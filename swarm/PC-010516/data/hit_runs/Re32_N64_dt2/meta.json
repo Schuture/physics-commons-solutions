@@ -1,0 +1,20 @@
+{
+  "N": 64, "L": 6.283185307180, "kmax": 21, "kf_max": 2, "nu": 0.03, "eps_inj": 0.5,
+  "dt": 0.003, "T_spinup": 10.000000, "T_prod": 12.000000, "save_every": 4, "spec_every": 50,
+  "n_saved": 1, "n_spec_samples": 81, "n_corr_samples": 81,
+  "E_mean": 1.6418656601e+00, "E_std": 2.3380887204e-02, "eps_mean": 4.9750172638e-01, "eps_std": 1.9223576213e-02,
+  "u_prime": 1.0462203911e+00, "Re_lambda": 34.700367, "lambda": 9.9502075814e-01, "L_int": 1.7730820864e+00, "T_L": 1.6947500751e+00,
+  "eta": 8.5830628564e-02, "tau_eta": 2.4556322665e-01, "tau_eta_ref": 2.5598013524e-01, "kmax_eta": 1.802443, "dt_over_tau_eta": 0.012217,
+  "Lc_spec": 7.3640254298e-01, "Lc_spec_over_eta": 8.579717, "c0_spec": 0.857972, "Lc_real": 6.8677191003e-01, "Lc_real_over_eta": 8.001478,
+  "S3_long": -0.542589, "F4_long": 3.829044, "F4_perp": 4.703143,
+  "gperp_mean": 6.5238647876e+00, "gperp_var": 5.8742350109e+01, "gall_mean": 1.6582268115e+01, "gall_var": 2.2476680869e+02,
+  "g11_mean": 1.6232314571e-18, "g11_var": 9.8728792856e-01, "g11_4": 3.7323128285e+00, "g12_var": 2.3712335380e+00, "g12_4": 2.6444588854e+01,
+  "Np": 1024, "seed": 103, "save_grad": 0,
+  "interp": "periodic_cubic_bspline_fourier_prefiltered",
+  "grad_layout": "(n_saved, Np, 9) float32; A[f, p, 3*i+j] = du_i/dx_j",
+  "tau_p_source": "tau_p[m] = St[m] * tau_eta_ref (frozen from spinup)",
+  "St_list": [0, 0.02, 0.05, 0.1, 0.15, 0.2, 0.3],
+  "tau_p_list": [0.0000000000e+00, 5.1196027049e-03, 1.2799006762e-02, 2.5598013524e-02, 3.8397020287e-02, 5.1196027049e-02, 7.6794040573e-02],
+  "St_actual_list": [0.000000, 0.020848, 0.052121, 0.104242, 0.156363, 0.208484, 0.312726],
+  "wall_seconds": 214.82
+}
