@@ -28,7 +28,7 @@ It is zero beyond the cutoff. The model and the overlap window follow [GTB, Sect
 
 For the biased runs, replicas start either from the reference or from a configuration randomized by a burst at $T=0.8$. Each parallel-tempering (PT) round uses 30 integration steps for a cavity or 35 for bulk, $6N$ diameter-swap attempts and neighbor exchanges along the bias ladder. Each cavity reference has one random center. Simulation grids, sample counts and run lengths for PT are in the `meta` records of [the data file](rfot_ups_data.json).
 
-The simulator's `selftest` checks forces by finite differences, compares cell-list and direct energies and tests the energy partition used below. In a rerun the largest scaled pair-force error was $3.24\times10^{-9}$, the largest absolute bias-force error was $6.89\times10^{-9}$, and the partition residual was $3.55\times10^{-15}$. These local checks do not establish equilibration.
+The simulator's `selftest` checks forces by finite differences, compares cell-list and direct energies and tests the energy partition used below. In a rerun the largest scaled pair-force error was $3.24\times10^{-9}$, the largest absolute bias-force error was $6.89\times10^{-9}$, and the partition residual was $3.55\times10^{-15}$. These local checks do not establish equilibration or check when the integrator refreshes the forces (Section 4).
 
 ## 2. Measurements and sensitivity checks
 
@@ -201,7 +201,7 @@ If $\Upsilon$ were proportional to $T$, the **equilibrium** ratio $\Upsilon/T$ w
 
 1. **Sampling.** Each cavity estimate uses only four to six references per radius. At $T=0.200$, $R=4$, one of the [originally listed peaks](cavity_grid.json) reached the lower grid edge. The difference between per-reference and pooled peaks is another warning about sensitivity to the procedure. At the two lower temperatures the $R=4$ runs lack even one measured end-to-end traversal. The single-radius estimates also depend on a small periodic reference box. The archive covers two cavity radii, one cavity box size and one bulk size.
 
-   **Numerical protocol.** The archived integrator can use cached forces for the first half-step after a preparation swap or a cavity profile sample. In the former case the forces can predate a diameter change. In the latter the profile energy calculation leaves only the pair forces in the cache. The effect on the observables has not been quantified. The [source](rfot_ups.cpp) preserves these operations for replay.
+   **Numerical protocol.** The archived integrator uses cached forces for the first half-step after a preparation swap or a cavity profile sample. In the former case the forces can predate a diameter change. In the latter the profile energy calculation leaves only the pair forces in the cache. A [small diagnostic](replay/force_audit.cpp) checks the two operations. Their effect on the observables has not been quantified. The [source](rfot_ups.cpp) preserves these operations for replay.
 
 2. **Geometry.** A conditional radial average loses the shape of an individual rearrangement. There is also an algebraic ambiguity. Write the observed crossover fields as $e_R=B+2\Upsilon/R+g_R$, where $g_R$ collects any departures from the sharp-disk formula, including possible geometry effects. Then $Y=\Upsilon+2(g_2-g_4)$. For any shift $\lambda(T)$, replacing $\Upsilon$ by $\Upsilon+\lambda$ and $g_R$ by $g_R-2\lambda/R$ leaves both fields unchanged. Even at fixed $\theta=1$, assigning part of the change to geometry needs an independent constraint on these corrections. The profile model supplies an assumption about them. It does not measure the fraction of the published drop.
 
@@ -217,9 +217,10 @@ From the directory containing this file, the following standard-library check us
 python3 review_checks.py
 python3 review_checks.py --json
 python3 review_checks.py --grid
+python3 verify_tables.py
 ```
 
-[The check](review_checks.py) starts with `bulk_L8`, `cav_N576`, `is_N576`, `is_N1024` and `hess_N576`. It reconstructs the integral radii from the binned profiles, calculates the comparisons before rounding and checks the results against `decomposition`. The JSON option prints unrounded values, including the alternative overlap and radius choices.
+[The check](review_checks.py) starts with `bulk_L8`, `cav_N576`, `is_N576`, `is_N1024` and `hess_N576`. It reconstructs the integral radii from the binned profiles, calculates the comparisons before rounding and checks the results against `decomposition`. The JSON option prints unrounded values, including the alternative overlap and radius choices. [The table check](verify_tables.py) compares the six tables above to the component calculations at the displayed precision.
 
 The optional grid check maps [the original four-decimal listings](cavity_grid.json) to the nearest point of each 401-point grid. All six groups satisfy the necessary rounding and interpolation bounds. For field spacing $h$, the parabolic refinement of an interior maximum is at most $h/2$. This also bounds the change in the mean. The standard error changes by at most $h/(2\sqrt{M-1})$ since centering a vector cannot increase its Euclidean norm. The check is separate from the endpoint calculation.
 
@@ -239,12 +240,15 @@ g++ -O3 -std=c++17 -fopenmp -march=native rfot_ups.cpp -o .tmp/rfot-ups/rfot_ups
 .tmp/rfot-ups/rfot_ups selftest
 ```
 
-For a fresh simulation, [the driver](run_production.py) lists the original command schedules with `--list`. It uses the archived PT metadata for run lengths and grids, runs the reference seeds separately and combines the rows in order. For example, the following commands replay the warm bulk calculation.
+For a fresh simulation, [the driver](run_production.py) lists the original command schedules with `--list`. It uses the archived PT metadata for run lengths and grids, runs the reference seeds separately and combines the rows in order. The following example covers the warm bulk and $R=4$ cavity schedules.
 
 ```bash
 python3 run_production.py --list
 python3 run_production.py bulk -T 0.200
+python3 run_production.py cavity -T 0.200 -R 4
 python3 analyze_all.py --raw .tmp/rfot-ups/prod --out .tmp/replay
 ```
 
-Use `python3 run_production.py all` for the much longer set of simulations. Existing outputs in the work directory are reused. The `--raw` mode uses [analyze_rfot.py](analyze_rfot.py) on the available JSONL files, including the Hessian coordinate dumps when present. The reported numbers come from the archived summaries. The original time series and coordinates were not included in the posted data.
+Use `python3 run_production.py all` for the much longer set of simulations. Existing outputs in the work directory are reused. The `--raw` mode uses [analyze_rfot.py](analyze_rfot.py) on the available JSONL files, including the Hessian coordinate dumps when present.
+
+**Reproducibility of the warm runs.** Sections 2–3 use the archived summaries. The original time series and coordinates were not included in the posted data. Replaying the listed $T=0.200$ schedules reproduced the bulk mean field and SE. For the six $R=4$ references the replay gave $e_4=0.2422\pm0.0310$, compared with $0.2250\pm0.0347$ in the archive. There was one recorded traversal in total versus nine in the archive. The source of this difference is unresolved. The [report](report.md) gives details. To analyze the replay files separately, run `python3 analyze_all.py --raw replay --out .tmp/from-replay`.

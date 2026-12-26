@@ -221,6 +221,7 @@ def draw(res, outdir):
     use("Agg")
     import matplotlib.pyplot as plt
     from matplotlib.ticker import FormatStrFormatter
+    from matplotlib.transforms import ScaledTranslation
 
     outdir.mkdir(parents=True, exist_ok=True)
     plt.rcParams.update({
@@ -255,14 +256,18 @@ def draw(res, outdir):
         ax.set_xlim(0.209, 0.061)
         ax.set_xlabel("Temperature  $T$   (cooling →)", labelpad=7)
 
-    def curve(ax, keys, name, label, color, marker, se=False, divide=False, ls="-"):
+    def curve(ax, keys, name, label, color, marker, se=False, divide=False, ls="-", offset=0):
         x = np.array([float(t) for t in keys])
         y = np.array([dec[t][name] for t in keys])
+        yerr = np.array([dec[t][name + "_se"] for t in keys]) if se else None
         if divide:
             y = y / x
-        yerr = [dec[t][name + "_se"] for t in keys] if se else None
+            if se:
+                yerr = yerr / x
+        # Offset in display points to separate coincident markers and error bars.
+        trans = ax.transData + ScaledTranslation(offset / 72., 0, fig.dpi_scale_trans)
         ax.errorbar(x, y, yerr=yerr, capsize=4, color=color, marker=marker,
-                    ls=ls, label=label, elinewidth=1.35, markeredgewidth=1.2)
+                    ls=ls, label=label, elinewidth=1.35, markeredgewidth=1.2, transform=trans)
 
     # Keep changes separate from ratios and show the null value.
     fig, axes = plt.subplots(2, 2, figsize=(11.9, 8.6))
@@ -278,8 +283,8 @@ def draw(res, outdir):
     ax = axes[0, 1]
     panel(ax, "B   Two-radius cavity estimate", "", "Estimate")
     ax.axhline(0, lw=1, color="#798b99")
-    curve(ax, cav_keys, "Ups_GTB_pc", "Raw", RAW, "o", se=True)
-    curve(ax, cav_keys, "Ups_GTB_dQasym_pc", "Overlap rescaling", WEIGHTED, "s", se=True, ls="--")
+    curve(ax, cav_keys, "Ups_GTB_pc", "Raw", RAW, "o", se=True, offset=-5)
+    curve(ax, cav_keys, "Ups_GTB_dQasym_pc", "Overlap rescaling", WEIGHTED, "s", se=True, ls="--", offset=5)
     cooling(ax, cav_keys)
     ax.set_ylim(-0.065, 0.24)
     ax.legend(loc="upper right")
@@ -308,12 +313,14 @@ def draw(res, outdir):
             ("Ups_GTB_dQasym_pc", "Overlap rescaling", WEIGHTED, "s", "--"),
             ("Ups_app_R4", "$R=4$, bulk subtraction", APP, "^", "-."),
             ("Ups_geom_dQasym_R4", "$R=4$, profile + overlap", PROFILE, "D", ":")]:
-        curve(ax, cav_keys, k, name, color, marker, divide=True, ls=ls)
+        curve(ax, cav_keys, k, name, color, marker, divide=True, ls=ls,
+              offset=-5 if color in (RAW, APP) else 5)
     cooling(ax, cav_keys)
     ax.set_ylim(-0.45, 1.55)
     ax.legend(loc="upper left", ncol=2, columnspacing=0.85, fontsize=8.6)
-    fig.text(0.084, 0.016, "Bars show one standard error. IS bars describe pair sampling. "
-             "Rescaled cavity errors hold overlap contrasts fixed. Lines guide the eye.",
+    fig.text(0.084, 0.000, "Bars show one standard error. IS bars describe pair sampling. "
+             "Rescaled cavity errors hold overlap contrasts fixed.\n"
+             "In B and D the series are offset horizontally for visibility. Lines guide the eye.",
              fontsize=9, color="#496273")
     save(fig, "ups_vs_T.png")
 
