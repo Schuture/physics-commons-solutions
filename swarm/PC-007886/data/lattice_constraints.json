@@ -1,0 +1,141 @@
+{
+  "ding_2010_1012_4963_table4_continuum_Nf0_1p45Tc": {
+    "source": "H.-T. Ding et al., Phys. Rev. D 83, 034504 (2011) [arXiv:1012.4963], Table 4 (N_tau -> inf)",
+    "T_over_Tc": 1.45,
+    "chi_q_over_T2": [
+      0.897,
+      0.003
+    ],
+    "GV2_ratio": [
+      1.189,
+      0.013
+    ],
+    "GV_half_ratio": [
+      1.211,
+      0.009
+    ],
+    "GV_quarter_ratio": [
+      1.19,
+      0.007
+    ],
+    "Gii_half_ratio": [
+      1.142,
+      0.009
+    ],
+    "Gii_quarter_ratio": [
+      1.172,
+      0.007
+    ],
+    "note": "Normalized by chi_tilde_q * G_H^free(tau*T) where chi_tilde_q = chi_q / T^2"
+  },
+  "ding_2016_1604_06712_tables2_3_continuum_Nf0": {
+    "source": "H.-T. Ding, O. Kaczmarek, F. Meyer, Phys. Rev. D 94, 034504 (2016) [arXiv:1604.06712], Tables 2 & 3",
+    "1.1Tc": {
+      "chi_q_over_T2": [
+        0.857,
+        0.016
+      ],
+      "Delta_ii": [
+        1.245,
+        0.014
+      ],
+      "R_ii_42": [
+        10.287,
+        0.12
+      ],
+      "sigma_over_CemT_range": [
+        0.2,
+        0.7
+      ]
+    },
+    "1.3Tc": {
+      "chi_q_over_T2": [
+        0.897,
+        0.017
+      ],
+      "Delta_ii": [
+        1.203,
+        0.012
+      ],
+      "R_ii_42": [
+        10.07,
+        0.108
+      ],
+      "sigma_over_CemT_range": [
+        0.2,
+        0.4
+      ]
+    },
+    "1.5Tc": {
+      "chi_q_over_T2": [
+        0.897,
+        0.012
+      ],
+      "Delta_ii": [
+        1.2,
+        0.009
+      ],
+      "R_ii_42": [
+        10.205,
+        0.073
+      ],
+      "sigma_over_CemT_range": [
+        0.2,
+        0.4
+      ]
+    },
+    "note": "R_ii^(4,2) = G_ii^(4) / (12 * G_ii^(2)); free massless value = 10.4067"
+  },
+  "brandt_2016_1512_07249_tables5_6_Nf2": {
+    "source": "B. B. Brandt, A. Francis, H. B. Meyer, H. Wittig, JHEP 03 (2016) 158 [arXiv:1512.07249], Tables 5 & 6",
+    "T_169MeV_0p8Tc": {
+      "chi_s_over_T2": [
+        0.42718,
+        0.00031
+      ],
+      "sigma_over_CemT": [
+        0.074,
+        0.061,
+        -0.074,
+        0.0
+      ]
+    },
+    "T_203MeV_1p0Tc": {
+      "chi_s_over_T2": [
+        0.7212,
+        0.00029
+      ],
+      "sigma_over_CemT": [
+        0.16,
+        0.006,
+        -0.029,
+        0.04
+      ]
+    },
+    "T_254MeV_1p25Tc": {
+      "chi_s_over_T2": [
+        0.86771,
+        0.00034
+      ],
+      "sigma_over_CemT": [
+        0.189,
+        0.01,
+        -0.013,
+        0.004
+      ]
+    },
+    "T_338MeV_1p67Tc": {
+      "chi_s_over_T2": [
+        0.93949,
+        0.00025
+      ],
+      "sigma_over_CemT": [
+        0.323,
+        0.046,
+        -0.078,
+        0.078
+      ]
+    },
+    "note": "sigma errors: [central, stat, syst_minus, syst_plus]"
+  }
+}

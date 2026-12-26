@@ -1,0 +1,72 @@
+{
+  "source_pol": "R. Arnaldi et al. (NA60), PRL 102, 222301 (2009) [arXiv:0812.3100], Table 1 (method 2, CS frame, pT > 0.6 GeV)",
+  "source_pol_seck": "F. Seck et al., PLB 850, 138477 (2024) [arXiv:2309.03189], Fig. 3",
+  "source_Teff": "STAR Nat. Commun. 16, 9098 (2025) [arXiv:2402.01998]; Rapp & van Hees PLB 753, 586 (2016) [arXiv:1411.4612]",
+  "pol_CS_0p4_0p6": {
+    "M_range": [
+      0.4,
+      0.6
+    ],
+    "pT_min": 0.6,
+    "lambda_theta": [
+      -0.1,
+      0.24
+    ],
+    "nu_2lphi": [
+      0.11,
+      0.3
+    ],
+    "seck_lambda_phi": [
+      0.05,
+      0.09
+    ]
+  },
+  "pol_CS_0p6_0p9": {
+    "M_range": [
+      0.6,
+      0.9
+    ],
+    "pT_min": 0.6,
+    "lambda_theta": [
+      -0.13,
+      0.12
+    ],
+    "nu_2lphi": [
+      0.05,
+      0.15
+    ],
+    "seck_lambda_phi": [
+      0.0,
+      0.06
+    ]
+  },
+  "T_LMR_MeV": [
+    165.0,
+    4.0
+  ],
+  "T_IMR_MeV_star_paper": [
+    245.0,
+    17.0
+  ],
+  "T_IMR_MeV_rapp_2016": [
+    205.0,
+    12.0
+  ],
+  "ALICE_5p02_0_10": {
+    "dNch_deta": 1943.0,
+    "dNch_deta_err": 54.0,
+    "eta_e_max": 0.8,
+    "pT_e_min": 0.2,
+    "data_over_cocktail_0p18_0p50": [
+      1.4,
+      0.11,
+      0.23,
+      0.16
+    ],
+    "note": "ratio [central, stat, syst, cocktail]; 2308.16704"
+  },
+  "ALICE3_projection": {
+    "source": "R. Bailhache & H. Appelshaeuser, ARNPS 75, 463 (2025) [arXiv:2512.10597]",
+    "rel_total_err_M_lt_1p2": 0.08
+  }
+}
