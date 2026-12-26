@@ -7,7 +7,7 @@
         "V_nm3": 43.58,
         "dU_star_eV": 28.87,
         "dU_star_kBT": 1116.8,
-        "log10_tau_s": 472.0
+        "log10_tau_s": 473.0
       },
       {
         "case": "Ps(0K)=0.52 (SI)",
@@ -15,7 +15,7 @@
         "V_nm3": 43.58,
         "dU_star_eV": 35.36,
         "dU_star_kBT": 1367.8,
-        "log10_tau_s": 581.0
+        "log10_tau_s": 582.0
       },
       {
         "case": "Ps(0K)=0.70 (SA, Wu2023)",
@@ -23,7 +23,7 @@
         "V_nm3": 43.58,
         "dU_star_eV": 47.6,
         "dU_star_kBT": 1841.3,
-        "log10_tau_s": 786.7
+        "log10_tau_s": 787.7
       }
     ],
     "inferred_sigx_meVA2": 11.26,
@@ -35,7 +35,11 @@
       "dU_star_eV": 28.871960964083048,
       "dU_star_kBT": 1116.8173140601095
     },
-    "PRX_eq5_at_inferred": {
+    "bounded_angular_ansatz_check": {
+      "aspect_bound": [
+        0.5,
+        6.0
+      ],
       "lx_nm": 2.474871954547546,
       "lz_nm": 14.849221043019062,
       "ar": 5.999995682901415,
@@ -130,125 +134,125 @@
     },
     "3a_platelet_b2_Pbcn_bound": {
       "min_E001_to_grow_MVcm": 27.51,
-      "note": "Needs >27 MV/cm to overcome +18.4 meV/A^2 Pbcn face cost; single-layer Pbcn-bounded nucleation is forbidden!"
+      "note": "Within this ansatz the driving term must overcome the +18.4 meV/A^2 face cost."
     },
     "3b_Pbca_1uc_complexCDW_PBE": {
       "t_A": 5.047,
       "sigma_e_meVA2": -1.1,
       "sigma_x_meVA2": 12.53,
       "sigma_z_meVA2": 91.75,
-      "E001_kBT30_MVcm": NaN,
-      "E111_kBT30_MVcm": NaN,
-      "dU_at_2p5_eV": 10.354,
-      "V_at_2p5_nm3": 11.76,
-      "dU_at_4p0_eV": 7.134
+      "E001_kBT30_MVcm": 21.356,
+      "E111_kBT30_MVcm": 36.631,
+      "dU_at_2p5_eV": 5.177,
+      "V_at_2p5_nm3": 2.94,
+      "dU_at_4p0_eV": 3.567
     },
     "3b_Pbca_1uc_complexCDW_LDA": {
       "t_A": 5.047,
       "sigma_e_meVA2": -2.6,
       "sigma_x_meVA2": 12.53,
       "sigma_z_meVA2": 91.75,
-      "E001_kBT30_MVcm": NaN,
-      "E111_kBT30_MVcm": NaN,
-      "dU_at_2p5_eV": 7.741,
-      "V_at_2p5_nm3": 6.573,
-      "dU_at_4p0_eV": 5.788
+      "E001_kBT30_MVcm": 20.235,
+      "E111_kBT30_MVcm": 34.708,
+      "dU_at_2p5_eV": 3.871,
+      "V_at_2p5_nm3": 1.643,
+      "dU_at_4p0_eV": 2.894
     },
     "3b_Pbca_1uc_simpleCDW_PBE": {
       "t_A": 5.047,
       "sigma_e_meVA2": -1.1,
       "sigma_x_meVA2": 12.53,
       "sigma_z_meVA2": 24.34,
-      "E001_kBT30_MVcm": 10.945,
-      "E111_kBT30_MVcm": 18.773,
-      "dU_at_2p5_eV": 2.747,
-      "V_at_2p5_nm3": 3.12,
-      "dU_at_4p0_eV": 1.892
+      "E001_kBT30_MVcm": 5.061,
+      "E111_kBT30_MVcm": 8.681,
+      "dU_at_2p5_eV": 1.373,
+      "V_at_2p5_nm3": 0.78,
+      "dU_at_4p0_eV": 0.946
     },
     "3b_Pbca_b2_simpleCDW_PBE": {
       "t_A": 2.523,
       "sigma_e_meVA2": -1.1,
       "sigma_x_meVA2": 12.53,
       "sigma_z_meVA2": 24.34,
-      "E001_kBT30_MVcm": 4.239,
-      "E111_kBT30_MVcm": 7.271,
-      "dU_at_2p5_eV": 1.101,
-      "V_at_2p5_nm3": 1.002,
-      "dU_at_4p0_eV": 0.808
+      "E001_kBT30_MVcm": 1.297,
+      "E111_kBT30_MVcm": 2.225,
+      "dU_at_2p5_eV": 0.55,
+      "V_at_2p5_nm3": 0.251,
+      "dU_at_4p0_eV": 0.404
     },
     "3c_Pbca_optimal_thickness_n_at_2p5MVcm": [
       {
         "n_uc": 1,
         "t_nm": 0.505,
-        "dU_star_eV": 10.35
+        "dU_star_eV": 5.18
       },
       {
         "n_uc": 2,
         "t_nm": 1.009,
-        "dU_star_eV": 23.63
+        "dU_star_eV": 11.82
       },
       {
         "n_uc": 3,
         "t_nm": 1.514,
-        "dU_star_eV": 37.2
+        "dU_star_eV": 18.6
       },
       {
         "n_uc": 4,
         "t_nm": 2.019,
-        "dU_star_eV": 50.86
+        "dU_star_eV": 25.43
       },
       {
         "n_uc": 6,
         "t_nm": 3.028,
-        "dU_star_eV": 78.27
+        "dU_star_eV": 39.14
       },
       {
         "n_uc": 10,
         "t_nm": 5.047,
-        "dU_star_eV": 133.22
+        "dU_star_eV": 66.61
       }
     ],
     "4a_wall_seeded_simple_b2": {
       "t_A": 2.523,
       "sigma_z_meVA2": 24.34,
-      "E001_kBT30_MVcm": 5.884,
-      "E111_kBT30_MVcm": 10.092,
-      "dU_at_1p5_eV": 3.042,
-      "dU_at_0p5_eV": 9.126,
-      "lz_at_1p5_nm": 6.12
+      "E001_kBT30_MVcm": 2.942,
+      "E111_kBT30_MVcm": 5.046,
+      "dU_at_1p5_eV": 1.521,
+      "dU_at_0p5_eV": 4.563,
+      "lz_at_1p5_nm": 3.06
     },
     "4b_wall_seeded_complex_Pbca_b2": {
       "t_A": 2.523,
+      "sigma_z_meVA2": 91.75,
+      "E001_kBT30_MVcm": 11.089,
+      "E111_kBT30_MVcm": 19.021,
+      "dU_at_1p5_eV": 5.734,
+      "dU_at_0p5_eV": 17.201,
+      "lz_at_1p5_nm": 11.54
+    },
+    "4c_wall_seeded_complex_Pbca_b": {
+      "t_A": 5.047,
       "sigma_z_meVA2": 91.75,
       "E001_kBT30_MVcm": 22.179,
       "E111_kBT30_MVcm": 38.042,
       "dU_at_1p5_eV": 11.467,
       "dU_at_0p5_eV": 34.402,
-      "lz_at_1p5_nm": 23.08
-    },
-    "4c_wall_seeded_complex_Pbca_b": {
-      "t_A": 5.047,
-      "sigma_z_meVA2": 91.75,
-      "E001_kBT30_MVcm": NaN,
-      "E111_kBT30_MVcm": NaN,
-      "dU_at_1p5_eV": 22.934,
-      "dU_at_0p5_eV": 68.803,
-      "lz_at_1p5_nm": 23.08
+      "lz_at_1p5_nm": 11.54
     },
     "4d_wall_seeded_simple_b_2hop": {
       "t_A": 5.047,
       "sigma_z_meVA2": 24.34,
-      "E001_kBT30_MVcm": 11.767,
-      "E111_kBT30_MVcm": 20.184,
-      "dU_at_1p5_eV": 6.084,
-      "dU_at_0p5_eV": 18.253,
-      "lz_at_1p5_nm": 6.12
+      "E001_kBT30_MVcm": 5.884,
+      "E111_kBT30_MVcm": 10.092,
+      "dU_at_1p5_eV": 3.042,
+      "dU_at_0p5_eV": 9.126,
+      "lz_at_1p5_nm": 3.06
     },
     "4_ZhouRappe2025_consistency": {
       "ratio_complex_to_simple_CDW": 3.77,
-      "ratio_dU_star_and_Ec": 3.77,
-      "complex_lz_at_1p5_nm_full_b": 46.2,
-      "simple_lz_at_1p5_nm_full_b": 12.2
+      "ratio_dU_star_and_Ec_zero_face_cost": 3.77,
+      "complex_lz_at_1p5_nm_full_b": 23.1,
+      "simple_lz_at_1p5_nm_full_b": 6.1
     }
   },
   "thickness_scaling": {
@@ -338,5 +342,6 @@
         "ls_pm": 2.0
       }
     }
-  }
+  },
+  "note": "Target-barrier comparisons, separate from rate calculations. Null fields mean the 30 kBT target lies outside the bracket through 30 MV/cm. log10_tau_s assumes a single site with 1e12 attempts per second."
 }

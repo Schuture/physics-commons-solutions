@@ -1,279 +1,330 @@
-# Quantitative Nucleation-vs-Growth Kinetics and Coercive-Field Crossover in Ferroelectric *Pca2*₁ HfO₂
+# Competition between fresh nucleation and wall growth in polar orthorhombic HfO₂
 
-**Problem:** PC-002639 — *How domain nucleation and growth set the coercive field in ferroelectric hafnia*  
-**Verdict:** `partial` (solves the quantitative kinetic connection between two-hop wall motion, candidate nucleation pathways, and the macroscopic coercive-field crossover vs. thickness $d$, grain size $L$, mobile wall density $\rho_{\rm mob}$, temperature $T$, frequency $f$, and wall symmetry; does **not** perform new DFT or MLIP-MD simulations of defect/electrode/oxygen-vacancy atomic rearrangements or non-PBE finite-$T$ dynamics)
+**PC-002639 · Partial result**
 
----
+## 1. What the model estimates
 
-## 1. Executive Summary
+I calculate the field at which half the polar volume reverses on one rising branch of a triangular wave. Two populations can switch that volume. Existing mobile 180° walls can sweep across it, or new domains can appear and expand. The criterion for equal contributions is evaluated **at the half-reversal field**. It depends on the time integrals of both processes.
 
-Using published first-principles parameters from opened preprints—Yang *et al.* (*Phys. Rev. X* **15**, 021042, 2025; [`arXiv:2403.09426v3`]), Fan, Zhu, and Liu (*npj Comput. Mater.* **11**, 140, 2025; [`arXiv:2503.03433v1`]), Zhou and Rappe (*PNAS* **122**, e2406316122, 2025; [`arXiv:2404.15251v1`]), Koduru and Gupta ([`arXiv:2506.06222v1`]), and Zhu, Ma, Deng, and Liu (*npj Comput. Mater.*, 2024; [`arXiv:2405.03558v2`])—we derive, numerically converge, and validate via discrete kinetic Monte Carlo (kMC) a quantitative atomistic-to-mesoscale theory connecting domain nucleation, two-hop wall motion, and the macroscopic coercive field $\mathcal{E}_c$ in *Pca2*₁ HfO₂. Our four main results are:
+For the example film, the thickness is $d=60$ nm, the lateral grain size is $L=50$ nm and the effective mobile wall length per area is $\rho=10^8$ m$^{-1}$. The temperature is 300 K. The [001] component of the applied field rises from zero with slope $S=4 f E_{\rm ref}$, where $f=1$ kHz and $E_{\rm ref}=5$ MV/cm. All fields below are in MV/cm along [001] unless indicated otherwise.
 
-1. **Exact two-hop ($b/2$) pole vs. double-hop ($b$) Merz crossover (resolving the $\mu=2$ claim in PRX 15, 021042).** On a mobile $T_x$-conserving $180^\circ$ wall ($Pbcn$-type in PBE; $T$-type in PBEsol/SCAN/LDA), the energy offset $\Delta\sigma \equiv |\sigma_T - \sigma_{Pbcn}| > 0$ creates an exact thermodynamic threshold field $\mathcal{E}_{\rm th} = \Delta\sigma / (P_s b)$. A single half-unit-cell ($b/2$) nucleus has barrier $\Delta U_1^*(\mathcal{E}) = C + A/(\mathcal{E}-\mathcal{E}_{\rm th})$ for $\mathcal{E} > \mathcal{E}_{\rm th}$ and **diverges** at $\mathcal{E}_{\rm th}$—not a power law $\mathcal{E}^{-2}$. Re-fitting digitized data from PRX 15, 021042 Fig. 6e lowers RMSE by **41.5×** ($0.0539\to 0.0013$ eV, $\Delta\mathrm{AIC} = 70.6$); re-fitting all 51 MD velocity points in Fig. 5c ($\mathcal{E}\in[0.41, 0.49]$ MV/cm) favors the pole over $\mu=2$ by $\Delta\mathrm{AIC}=12.4$ and yields $\mathcal{E}_{\rm th} = 0.185$ MV/cm (matching Fig. 5b's $0.014$ eV per two walls $=0.26\text{ meV/\AA}^2 \Rightarrow 0.194$ MV/cm at 300 K). Below $\mathcal{E}_\times = 2\mathcal{E}_{\rm th}$ (for non-interacting steps, $\alpha_2=2$), switching crosses over to a **coupled double-hop ($b$)** nucleus obeying exact Merz $\mu=1$ scaling, $\Delta U_2^*(\mathcal{E}) = 2\pi\bar\gamma^2/(P_s b\,\mathcal{E})$. This raises the predicted 300 K, 1 kHz KAI coercive field from $0.10$ MV/cm (`[001]`, $0.17$ MV/cm `[111]`) to **$0.25$–$0.27$ MV/cm (`[001]`)**—or **$0.34$ MV/cm (`[001]`, 90% CI $0.20$–$0.59$ MV/cm; `[111]` median $0.58$ MV/cm, 90% CI $0.34$–$1.01$ MV/cm)** under parameter and XC-functional propagation—and reduces the extrapolated velocity at $0.10$ MV/cm by $\sim 1.6\times 10^6\times$ (even under $D=2$ Avrami scaling).
-2. **XC-functional invariance of the resting-wall offset and zero-parameter sine-Gordon step energies.** From [`arXiv:2503.03433v1`] Table 2 (`1×6×1` supercells), PBEsol, SCAN, and LDA flip the ground-state mobile wall from $Pbcn$ to $T$-type ($\Delta\sigma = 0.8$–$7.3\text{ meV/\AA}^2$ vs. $2.2\text{ meV/\AA}^2$ in PBE), shifting $\mathcal{E}_{\rm th}(300\text{ K})$ from $0.10$–$0.19$ MV/cm (PRX 15 DP/2-wall) to $0.60$–$5.46$ MV/cm, while leaving the low-field double-hop barrier nearly invariant ($2.60$–$3.51$ eV at $0.10$ MV/cm). Applying the exact Bogomolny sine-Gordon kink formula $\gamma_i = (2p/\pi)\sqrt{2\kappa_i V_P}$ reproduces PRX's MD step line energy ($\bar\gamma = 7.53\text{ meV/\AA}$) within **13%** with zero free parameters ($8.50\text{ meV/\AA}$ for 2-wall and $12.02\text{ meV/\AA}$ for 1-wall $Pbcn$ two-hop), explains why $Pbcn$ avoids the one-hop route ($36.5\times$ higher barrier), and predicts that complex $Pbca$-type walls ($\sigma_{\rm CDW} = 1.47\text{ J/m}^2$, $V_P = 0.51$–$1.30$ eV) have **286–729× higher 2D nucleation barriers**, quantitatively freezing them on laboratory timescales.
-3. **Audit of PRX 15, 021042's 3D nucleation barrier and zero-parameter CPL-confined thickness scaling.** From PRX's own MD 3D critical nucleus at 300 K, $\mathcal{E}=2.5$ MV/cm ($l_x^*=3.4$ nm, $l_z^*=7.2$ nm, $V^*=43.58\text{ nm}^3$), exact Euler scaling yields $\Delta U_{3\mathrm{D}}^* = P_s(T)\mathcal{E} V^* = \mathbf{28.9}$ eV ($1117\,k_B T$, $\log_{10}(\tau/\mathrm{s}) \approx 472$), growing as $d^2$ to $59$ eV at $d=10$ nm and $2124$ eV at $d=60$ nm along PRX's geometric criterion $\mathcal{E}_{[111]} d = 30\text{ MV/cm}\cdot\text{nm}$. Reaching $35\,k_B T$ requires $\mathcal{E}_{[001]} \approx 14.1$–$15.3$ MV/cm in bulk (or $10.8$ MV/cm at a $90^\circ$ electrode; wetting factor $\Phi=0.017$, $\theta_c=32^\circ$, is needed to reach $2.0$ MV/cm). In contrast, for a $Pbca$-bounded single-unit-cell platelet, the negative/near-zero face energy ($\sigma_{Pbca}=-1.1$ to $-2.6\text{ meV/\AA}^2$) strictly favors the minimum atomic thickness ($t = b$ or $b/2$). Moreover, combining Koduru & Gupta's CPL-confined half-cylinder ($t=b/2$, where $P_s$ and $t$ cancel identically in $E_{\rm KG}(d) = \sqrt{7\sigma_c/(11\pi\varepsilon_0\varepsilon_r d)}$) with the finite-$T$ electrode-compensation plateau barrier $U_M(r_M, d)$ reproduces all **21 digitized experimental $\mathcal{E}_c^{[111]}(d)$ points (4.5–60 nm, including the 20 nm and 60 nm superlattices of PRX 15, 021042)** with RMSE **$0.251$ MV/cm** for unfitted SCAN ($\sigma_c=22.5\text{ meV/\AA}^2$, $l_s=0$), **$0.270$ MV/cm** for unfitted PBEsol ($\sigma_c=27.6\text{ meV/\AA}^2$, $l_s=2$ pm), and **$0.363$ MV/cm** for unfitted PBE ($\sigma_c=18.8\text{ meV/\AA}^2$, $l_s=0$; rising to $0.700$ MV/cm at $l_s=2$ pm)—compared to $0.584$ MV/cm for the best-fit $d^{-1}$ law. (Full $4\times 3$ XC$\times l_s$ matrix reported in Section 4; bypassed $U_L$ saddle caveat quantified in Section 6.)
-4. **Unified finite-$T$/$f$ nucleation-vs-growth crossover criterion, phase diagram, and diagnostic fingerprints.** Coupling pre-existing wall growth and fresh nucleation in a finite grain of size $L$ yields
-   $$q_{\rm tot}(t) = 1 - \exp\!\left[-2\rho_{\rm mob} X(t) - \int_0^t R_N(t')\,\min\!\Big(L^2,\,\pi [X_n(t)-X_n(t')]^2\Big)\,dt'\right], \qquad \mathcal{C} \equiv \frac{2\rho_{\rm mob} X(t_c)}{\Omega_N(t_c)},$$
-   independently validated against 2D spatial stochastic kMC ($\mathcal{E}_c$ agreement to $0.26\%$ at fine $\Delta\mathcal{E}$, $n_{\rm grid}=2400$, saved in [`results_crossover.json`](results_crossover.json)). At 1 kHz, 300 K, $\rho_c$ lies at only $25$–$1.6\times 10^4\text{ m}^{-1}$ for $d=5$–$60$ nm: **a single unpinned mobile $Pbcn$/$T$ wall per grain forces KAI-DW control**. Fresh nucleation (NLS) dominates at 1 kHz only when grains lack unpinned mobile walls ($P_0 = e^{-p_{\rm mob}\rho_0 L}\approx 1$, or $p_{\rm mob}\to 0$ when walls are $Pbca$-locked). Under fast pulsed switching ($d=10$ nm, 300 K, $\Delta\sigma=0.14\text{ meV/\AA}^2$), $\rho_c$ rises into the device-relevant window: $4.9\times 10^6\text{ m}^{-1}$ at 100 MHz ($2.5$ ns), **$4.5\times 10^7\text{ m}^{-1}$ ($s_c = 22.4$ nm) at 1 GHz ($250$ ps)**, and **$2.8\times 10^8\text{ m}^{-1}$ ($s_c = 3.5$ nm) at 10 GHz ($25$ ps)**. Finally, the scaling triplet $(\alpha_d, \beta_f, \gamma_T)$ cleanly separates all four competing interpretations of the 60 nm superlattice ($1.0$ MV/cm).
+| Assumed wall offset $\Delta\sigma$ (meV/Å²) | Isolated half-cell threshold $h$ | Lower equal-rate field $E_\times$ | Half-reversal field $E_c$ | Faster wall channel at $E_c$ |
+|---:|---:|---:|---:|---|
+| 0.14 | 0.10468 | 0.12764 | **0.16111** | Half cell |
+| 0.26 | 0.19440 | 0.23743 | **0.25041** | Half cell |
+| 0.80 | 0.59815 | 0.73627 | **0.27388** | Coupled full cell |
 
-![Summary 4-panel figure](fig_pc002639_summary.png)
+Growth of existing walls dominates all three cases. With zero mobile wall density and the nominal 0.14 offset for expansion after birth, $E_c=0.58541$. The equal-contribution density for this offset and thickness is $90.5$ m$^{-1}$. These numbers describe an assumed continuum of unpinned mobile walls. They require special care for grains with few or no walls (§5).
 
----
+**The absolute rate is uncertain.** The Fig. 6e barrier transferred to a wall speed underpredicts every digitized Fig. 5c speed. At 300 K the comparison near 0.45 is 135.54 versus 388.16 m/s (§3). The two small-offset coercive fields are extrapolations below the MD velocity window. The extra digits throughout are for numerical comparison only. A separate uncertainty affects the assumed fresh-nucleus barrier (§4). The calculations show how specified rates compete. They leave open which rates apply to a real capacitor.
 
-## 2. Literature Inputs and Audit Scope
+![Fitted barriers, direct velocity test, equal-contribution densities and frequency dependence](fig_pc002639_summary.png)
 
-Only opened sources are used quantitatively (all parameter provenance is recorded in [`params_hafnia.json`](params_hafnia.json) and digitized figure values in [`prx15_digitized.json`](prx15_digitized.json)):
+The distinction from [Physics Commons #7397](https://github.com/OpenRSI-Foundation/physics-commons/issues/7397) is the use of hafnia-specific wall inputs and dimensional rates. That independent study uses a kinetic Ising proxy. The closest atomistic reference is [Yang et al., Phys. Rev. X 15, 021042 (2025)](https://doi.org/10.1103/PhysRevX.15.021042). The analysis here uses their [arXiv v3 figures and section numbering](https://arxiv.org/pdf/2403.09426v3) and the [supplied digitization](prx15_digitized.json). No new atomistic trajectories were generated.
 
-- **Yang *et al.*, *Phys. Rev. X* 15, 021042 (2025) [`arXiv:2403.09426v3`]**: full text, LaTeX source (`manuscript.tex`), and Figs. 3, 5, 6, 7. Crystallography ($a=5.266$, $b=5.047$, $c=5.077$ Å; polar axis $c$; 180° wall normal $b$; `(111)` plane-normal cosine $\cos\theta_{(111),(001)}=0.583$, vs. `[111]` vector cosine $0.5713$), $T_c=900$ K, $\sigma_{Pbcn}(0\text{ K})=18.8\text{ meV/\AA}^2$, two-hop NEB barrier $0.035$ eV (intermediate minimum $0.014$ eV in Fig. 5b), one-hop barrier $0.125$ eV, MD $v_0=1000$ m/s, $T_{\rm C0}=57.4\text{ K (MV/cm)}^2$, 3D/2D critical nuclei, epitaxial HZO/La:HfO₂ $E_c(d)$ points (4.5–18 nm; note 2 yellow La:HZO/STO/Si points in `SD_LGD.png`(d) were omitted from the 21-point digitization), and 20/60 nm $(\mathrm{HfO}_2)_3/(\mathrm{ZrO}_2)_3$ superlattice coercive fields ($1.8$ and $1.0$ MV/cm). Note: PRX Supplemental Material on `link.aps.org` returned a Cloudflare challenge and was not accessed.
-- **Fan, Zhu, and Liu, *npj Comput. Mater.* 11, 140 (2025) [`arXiv:2503.03433v1`]**: full text, Tables 1 & 2 (`1×6×1` supercells, 0 K):
+## 2. Wall steps, barriers and rates
 
-  | Functional | $\sigma_{Pbcn}$ (meV/Å²) | $\sigma_T$ (meV/Å²) | $\sigma_{PO}$ (meV/Å²) | $\sigma_{Pbca}$ (meV/Å²) | Resting mobile wall | $\sigma_T-\sigma_{Pbcn}$ |
-  |---|---:|---:|---:|---:|---|---:|
-  | PBE | 18.4 | 20.6 | 18.8 | −1.1 | $Pbcn$ | +2.2 |
-  | PBEsol | 27.6 | 24.1 | 25.7 | −2.3 | $T$ | −3.5 |
-  | SCAN | 22.5 | 21.7 | 22.4 | −1.4 | $T$ | −0.8 |
-  | LDA | 32.1 | 24.8 | 27.8 | −2.6 | $T$ | −7.3 |
+### 2.1 Atomic inputs and two possible wall events
 
-- **Zhou and Rappe, *PNAS* 122, e2406316122 (2025) [`arXiv:2404.15251v1`]**: full text. LDA charged domain wall (CDW) energies: complex ($Pbca$-type) wall $\sigma_{\rm CDW} = 1.47\text{ J/m}^2 = 91.75\text{ meV/\AA}^2$ (width 10 Å, sharp 180° DW 0 Å); simple wall $\sigma_{\rm CDW} = 0.39\text{ J/m}^2 = 24.34\text{ meV/\AA}^2$ (width 26 Å, diffusive 180° DW 4.5 Å).
-- **Koduru and Gupta (2025) [`arXiv:2506.06222v1`]**: full text. CPL/APSL half-prolate elliptical cylinder geometry, Landauer inhomogeneous energy, Dawber screening formula Eq. (43), and $E_c \propto d^{-1/2}$ scaling. Note: in Eq. (19) of `arXiv:2506.06222v1`, the spacer-face term is written $2\sigma_e/P_s$ (units of V); we use the dimensionally exact $2\sigma_e/(P_s t)$ (units of V/m), and in SI units $V_{\rm dep} = 2 P_s l_s / \varepsilon_0$ with $l_s = \lambda_e/\varepsilon_e$.
-- **Zhu, Ma, Deng, and Liu, *npj Comput. Mater.* (2024) [`arXiv:2405.03558v2`]**: Sections IV.3 and VI. $Pbca$ barriers: $1.3$ eV (Lee *et al.* 2020), $1.04$ eV non-crossing and $0.51$ eV crossing (Wu *et al.* PRL 2023), $P_s = 0.50\text{–}0.70\text{ C/m}^2$.
-- **Late 2025–2026 papers checked (abstracts only, not used for numerical fits)**: hole-doping barrier reduction (`arXiv:2508.05345`), MLP+BEC switching (`arXiv:2511.09976`), and cooperative $\mathrm{O}_{3c}/\mathrm{O}_{4c}$ exchange in HZO (`arXiv:2607.26597`).
+In $Pca2_1$ hafnia the polar oxygen layers contain threefold-coordinated oxygen, $O^{p}$, and the nonpolar layers contain fourfold-coordinated oxygen, $O^{np}$. In the [published finite-field MD](https://arxiv.org/html/2403.09426v3#S2.SS6) the selected $Pbcn$-type wall moves along $b$ in two $b/2$ steps. A local $O^p\to O^{np}$ rearrangement creates a tetragonal-like wall patch. The next $O^{np}\to O^p$ rearrangement restores the wall type one cell away. The polar mode reverses while the signs of the other principal modes are retained. This is a candidate sequence for one mobile wall. A $Pbca$-type boundary differs in its nonpolar mode changes and need not have the same mobility.
 
-Constants: $P_s(T) = P_s(0)\sqrt{1-T/T_c}$ with $P_s(0)=0.52\text{ C/m}^2$ (propagated over $[0.50, 0.70]$), $T_c=900$ K, $\varepsilon_r = 30$ (typical for *o*-HfO₂), $\nu_0 = 10^{12}\text{ s}^{-1}$, $n_{\rm site} = 1/(ab) = 3.76\times 10^{18}\text{ m}^{-2}$, and $1\text{ (C/m}^2\text{)(MV/cm)} = 6.2415\times 10^{-4}\text{ eV/\AA}^3$.
+Take $a=5.266$, $b=5.047$, $c=5.077$ Å, $P_s(T)=P_0\sqrt{1-T/T_c}$, $P_0=0.52$ C/m² and $T_c=900$ K. For field $E$ the gain per area of a $b/2$ patch is $FE$, since the polarization change is $2P_s$. In eV/Å² per MV/cm, $F=P_s b\,10^8/(10^{30}e)$ with $e$ the elementary charge in coulombs. The assumed positive cost of the intermediate wall is $\Delta\sigma=|\sigma_T-\sigma_{Pbcn}|$. The isolated half-cell patch can grow only for $E>h=\Delta\sigma/F$ in this capillary model. This condition does not preclude motion through a coupled event below $h$.
 
----
+For a sharp circular step in area-preserving scaled coordinates, the energy is $-\pi R^2(FE-\Delta\sigma)+2\pi R\bar\gamma$, giving $\pi\bar\gamma^2/(FE-\Delta\sigma)$ at its maximum. A fixed shape with an interfacial width can instead give $-\alpha(E-h)l^2+\eta l+C$ along one size coordinate $l$. Maximizing it gives $C+A/(E-h)$ with $A=\eta^2/(4\alpha)$. This motivates a fit to the penalty-included points of [Yang et al., Fig. 6e and Eq. (11)](https://arxiv.org/html/2403.09426v3#S2.SS7). The pole follows under this size reduction. Field-dependent shape, width or line energy could change it.
 
-## 3. Module 1: Exact Two-Hop ($b/2$) Pole vs. Double-Hop ($b$) Crossover
+For the **hypothesized coupled full-cell patch**, two coincident noninteracting steps leave no intermediate terrace. Their line energy is $2\bar\gamma$ and the gain is $2FE$ per area. Maximizing $-2\pi FE R^2+4\pi\bar\gamma R$ gives $2\pi\bar\gamma^2/(FE)$. This restricted path is a continuation of the two-step picture. It is distinct from the homogeneous one-hop transition in Fig. 5b. Repulsion or different core energies can change the coupled barrier. Even the restricted sharp-step test at $E=0.10$ raises it from 2.66 eV to about 3.00–3.12 eV on adding $2\pi R_2\lambda_{\rm rep} e^{-w/\xi}$ for inner radius $R_2$, terrace width $w$, $\lambda_{\rm rep}=2$–5 meV/Å and $\xi=2.5$ Å. This test is separate from the rates below.
 
-### 3.1 Analytical derivation
+### 2.2 Keep the Fig. 6e coefficients together
 
-Let a mobile ($T_x$-conserving) `(010)` $180^\circ$ domain wall translate along $b = 5.047\text{ \AA}$. Even positions ($y=mb$) correspond to the lower-energy resting wall ($Pbcn$ in PBE; $T$ in PBEsol/SCAN/LDA), and odd positions ($y=(m+1/2)b$) to the higher-energy intermediate wall, with positive offset $\Delta\sigma \equiv |\sigma_T - \sigma_{Pbcn}| \ge 0$. Shifting a wall patch of area $A_1$ by $b/2$ flips polarization by $2P_s(T)$ over thickness $b/2$, giving electrostatic driving energy per unit area $f_E = P_s(T) b\,\mathcal{E}$ and thermodynamic threshold field:
-$$\mathcal{E}_{\rm th}(T) = \frac{\Delta\sigma(T)}{P_s(T)\,b}.$$
+[wall_kinetics.py](wall_kinetics.py) fits the dots, using $E=1/x$ for Fig. 6e. [two_hop_dw.py](two_hop_dw.py) also fits alternatives. The energies below are in eV. $A$ for a pole or a $1/E$ barrier has units eV MV/cm.
 
-In Wulff-scaled coordinates ($A_k = \pi R_k^2$, effective step line energy $\bar\gamma = \sqrt{\gamma_x \gamma_z}$), the free energy of a concentric two-tier elliptical nucleus (outer radius $R_1 = R_2 + w$ shifted by $b/2$; inner radius $R_2$ shifted by full $b$) is:
-$$\Delta U_2(R_2, w) = -2 f_E \pi R_2^2 + (\Delta\sigma - f_E)\,\pi\big[(R_2+w)^2 - R_2^2\big] + 2\pi\bar\gamma(2R_2 + w) + 2\pi R_2 \lambda_{\rm rep} e^{-w/\xi_s}.$$
+| Fig. 6e subset | Model | Coefficients | RMS error (eV) |
+|---|---|---|---:|
+| Blue, without penalty, 11 dots | $A_0/E$ | $A_0=0.132993$ | 0.000549 |
+| Red, with penalty, 10 dots | $a_2/E^2$ | $a_2=0.043148$ | 0.05394 |
+| Red | $a_2/E^2+C$ | $a_2=0.037404,\ C=0.10930$ | 0.01643 |
+| Red | $A/(E-h)+C$ | $A=0.094879,\ h=0.104793,\ C=0.035596$ | 0.001297 |
 
-Two distinct saddle channels compete:
-1. **Single-hop ($b/2$) channel** ($R_2=0, w=R_1$): exists **only for $\mathcal{E}>\mathcal{E}_{\rm th}$**, with
-   $$\Delta U_1^*(\mathcal{E}) = \frac{\pi\bar\gamma^2}{P_s b\,(\mathcal{E}-\mathcal{E}_{\rm th})} \quad\left(\text{or } C + \frac{A_1'}{\mathcal{E}-\mathcal{E}_{\rm th}} \text{ with finite diffuseness }\delta_\theta\text{ as in PRX Eq. (11)}\right).$$
-   Eq. (11) of PRX 15, 021042 has the exact quadratic-in-$l$ form $\Delta U(l) = -(\alpha\mathcal{E}-\beta)l^2 + (\gamma - 2\beta\delta)l + \beta\delta^2$ ($\beta/\alpha = \mathcal{E}_{\rm th}$), so its stationary barrier necessarily has a **$1/(\mathcal{E}-\mathcal{E}_{\rm th})$ pole**, not a $1/\mathcal{E}^2$ law.
-2. **Coupled double-hop ($b$) channel** ($R_2>0$): for $\mathcal{E} < \mathcal{E}_{\rm th}$ and $\lambda_{\rm rep}=0$, the intermediate terrace collapses ($w^*\to 0$), canceling $\Delta\sigma$ completely and restoring an exact Merz $\mu=1$ law:
-   $$\Delta U_2^*(\mathcal{E}) = \frac{2\pi\bar\gamma^2}{P_s b\,\mathcal{E}} = \frac{2 A_1}{\mathcal{E}} \qquad (\text{non-interacting steps } \alpha_2=2).$$
+The red fit implies $\Delta\sigma=0.140156$ meV/Å². For continuity with the submitted scenarios the ramp uses the rounded **0.14** and computes $h$ from that offset. Using the fitted $h$ directly gives $E_c=0.16123$ and $E_\times=0.12778$. The red points cover about 0.180–0.420 MV/cm. Good agreement on this interval does not determine the low-field asymptote. In particular, the additional constant $0.03063$ eV inferred under a single-width constraint in the original analysis differs from the fitted $0.03560$ eV. It is a diagnostic only.
 
-Equating $\Delta U_1^* = \Delta U_2^*$ gives the exact dynamical crossover field $\mathcal{E}_\times^{\rm 2hop} = 2\mathcal{E}_{\rm th}$ in the $C_{\rm diff}=0$ limit (with $C_{\rm diff}=0.0306$ eV from Eq. (11), $\mathcal{E}_\times^{\rm 2hop} = 0.2150$ vs. $2\mathcal{E}_{\rm th}=0.2096$ MV/cm, $+2.6\%$; likewise `dw_velocity` uses $A_{\rm blue}$ in $\Delta U_1^*$, a $+1.7\%$ shift on $\mathcal{E}_c$ at $\Delta\sigma=0.14\text{ meV/\AA}^2$: $0.2525$ vs. $0.2483$ MV/cm at $C=0$). Just above $\mathcal{E}_\times$, the local apparent creep exponent $\mu_{\rm eff}(\mathcal{E}) = -d\ln\Delta U_{\rm eff}^*/d\ln\mathcal{E}$ jumps to $1.996$ at $\mathcal{E}=0.21$ MV/cm, decays through $1.72$ ($0.25$), $1.54$ ($0.30$), $1.36$ ($0.40$), and $1.30$ ($0.45$), and approaches $1$ at high field; below $\mathcal{E}_\times$, $\mu_{\rm eff}\equiv 1.000$ identically. Adding short-range step-step repulsion ($\lambda_{\rm rep}=2$–$5\text{ meV/\AA}$, $\xi_s=2.5\text{ \AA}$) stabilizes a finite terrace ($w^* = 4.4$–$6.7$ Å at $0.10$ MV/cm) and *increases* $\Delta U_2^*(0.10\text{ MV/cm})$ from $2.66$ eV to $3.00$–$3.12$ eV.
+The two input barriers for the mobile wall are
+$$
+U_h(E)=
+\begin{cases}
+C+A/(E-h),& E>h,\\
++\infty,& E\le h,
+\end{cases}
+\qquad
+U_b(E)=B/E,\quad B=2A_0=0.265986.
+$$
+The blue control sets $\bar\gamma_{\rm ref}=\sqrt{F_{300}A_0/\pi}=7.525$ meV/Å for the two steps of the coupled channel. It is an effective tension inferred from that control. The **red slope and red constant together** describe the penalized half-cell nucleus.
 
-### 3.2 Direct statistical test on PRX 15, 021042 Figs. 6e and 5c (`two_hop_dw.py`)
+To vary the offset, I hold the red pair fixed at 300 K and reference $P_0,\bar\gamma$, changing $h$. In particular, the 0.26 case uses the same pair. It is a scenario motivated by dividing the approximate 0.014 eV Fig. 5b minimum by $2ac$, conditional on a two-wall normalization. It has no independent barrier fit. The offsets 0.80, 2.20 and 3.50 are magnitudes of static energy differences from [Fan, Zhu and Liu, Table 2](https://arxiv.org/html/2503.03433v1#S4.T2). Some functionals reverse which of the two walls is lower. The calculations vary only the offset and do not establish a mobile tetragonal wall or transferability across functionals.
 
-**Fig. 6e** (11 blue points without $\Delta U_i'$, 10 red points with $\Delta U_i'$, $\mathcal{E}\in[0.18, 0.45]$ MV/cm, excluding legend markers):
-- Without $\Delta U_i'$: exact $A_{\rm blue}/\mathcal{E}$ gives $A_{\rm blue} = 0.13299\text{ eV}\cdot\text{MV/cm}$, $\mathrm{RMSE}=0.00055$ eV ($\implies \bar\gamma = 7.525\text{ meV/\AA}$, effective step wall energy $\sigma_{\rm step} = 2.98\text{ meV/\AA}^2$).
-- With $\Delta U_i'$:
+For the temperature and parameter sweeps let $r=(1-T/T_c)/(1-300/T_c)$. I multiply the 300 K offset and $C$ by $r$, and scale both $A$ and $B$ by $r(\bar\gamma_{300}/\bar\gamma_{\rm ref})^2 F_{300,\rm ref}/F(T)$. The input $\bar\gamma_{300}$ is varied in §5. The zero-offset control uses the blue pair $(A_0,0)$. The code linearly interpolates the pair between zero and the nominal offset if asked for smaller positive offsets. None of the reported positive-offset sweeps uses that interpolation. The temperature and offset transfers are assumptions.
 
-  | Model | Parameters | RMSE (eV) | AIC | BIC |
-  |---|---|---:|---:|---:|
-  | $A/\mathcal{E}^2$ (PRX claim) | $A=0.04315$ | 0.05394 | −56.40 | −56.10 |
-  | $A/\mathcal{E}^2 + C$ | $A=0.03740,\; C=0.1093$ | 0.01643 | −78.17 | −77.57 |
-  | $A/\mathcal{E}^\mu$ (free $\mu$) | $A=0.06856,\; \mu=1.695$ | 0.02630 | −68.76 | −68.16 |
-  | $A/(\mathcal{E}-\mathcal{E}_{\rm th})$ | $A=0.1052,\; \mathcal{E}_{\rm th}=0.0985$ | 0.00554 | −99.92 | −99.31 |
-  | **$A/(\mathcal{E}-\mathcal{E}_{\rm th}) + C$ (exact Eq. 11)** | **$A=0.09488,\; \mathcal{E}_{\rm th}=0.1048,\; C=0.03560$** | **0.00130** | **−126.96** | **−126.05** |
+### 2.3 Compare rates after applying the conversion
 
-  *Self-consistency check:* From Eq. (11)'s exact algebra, $C_{\rm pred} = \big(1-\sqrt{A_{\rm red}/A_{\rm blue}}\big)^2 A_{\rm blue}/\mathcal{E}_{\rm th} = \mathbf{0.0306}$ eV, matching the independently fitted $C_{\rm fit} = \mathbf{0.0356}$ eV (and $\mathcal{E}_{\rm th}=0.1048$ MV/cm gives $\Delta\sigma = 0.140\text{ meV/\AA}^2$ at 300 K).
+[Yang et al., §II.8](https://arxiv.org/html/2403.09426v3#S2.SS8) use $\lambda=0.5$ to map the half-cell barrier to a wall moving one cell, separately from the Avrami denominator $D+1=3$. In their notation $\mathcal E_a^2/E^2=\lambda U_h/[(D+1)k_BT]$, the exponent magnitude for $\mu=2$ in their Eq. (7). I apply this mapping to the **entire** $U_h$ and allow its field dependence to follow the red fit. The proposed $U_b$ already advances the wall by $b$, so I use $\lambda_b=1$. There is no independent full-cell rate calibration. With common $v_0=1000$ m/s, $m=D+1=3$ and $k_B=8.617333262\times10^{-5}$ eV/K, the faster-channel approximation is
+$$
+v(E,T)=v_0\exp\!\left[-\frac{\min(\lambda_h U_h,\lambda_b U_b)}{m k_BT}\right],
+\qquad (\lambda_h,\lambda_b)=(0.5,1).
+$$
+Here $v(0,T)=0$. Taking the faster route omits addition of simultaneous rates, correlations between steps and any separate cost of the second half-step. The default law is used for expansion of fresh nuclei as well as for existing mobile walls, with the same scenario inputs unless a different wall type is explicitly specified.
 
-**Fig. 5c** (51 MD velocity points, $T = 300$–$400$ K, $\mathcal{E}\in[0.410, 0.490]$ MV/cm — only an 18% field window):
+Write $a_1=\lambda_h A$, $b_1=\lambda_b B$ and $c_1=\lambda_h C$. Equality of rates requires
+$$
+c_1 E^2-(b_1-a_1+c_1 h)E+b_1h=0,\qquad E>h.
+$$
+The **lower** root separates coupled motion below from faster half-cell motion above it in the ramp range. The finite fitted constant also produces a formal high root for the small offsets. It lies well beyond this ramp and has no physical interpretation here. [results_two_hop.json](results_two_hop.json) gives all admissible roots, plus a profile of the selected branch. For $h>0$, equality at $2h$ requires $b_1=2(a_1+c_1 h)$. The old shortcut follows in the special case $C=0$, $A=A_0$ and equal conversion factors.
 
-| Model | $v_0$ (m/s) | Key parameters | RMSE($\ln v$) | AIC | BIC |
-|---|---:|---|---:|---:|---:|
-| `PRX_mu2` | 1050.8 | $T_{\rm C0}=60.25$ | 0.02088 | −390.64 | −386.77 |
-| **`Pole_mu1`** | **1139.4** | **$U/k_B=86.31,\; \mathcal{E}_{\rm th}=0.1848$ MV/cm** | **0.01813** | **−403.02** | **−397.22** |
-| `Pole_mu1_PsT` | 1883.8 | $U_0/k_B=159.4,\; \mathcal{E}_{\rm th}(300)=0.042$ | 0.01931 | −396.62 | −390.82 |
-| `Merz_mu1` ($\mathcal{E}_{\rm th}=0$) | 1319.4 | $U/k_B=170.0$ | 0.03862 | −327.92 | −324.05 |
-| `Free_mu` | 1136.5 | $U/k_B=82.80,\; \mu=1.713$ | 0.01805 | −403.47 | −397.67 |
-
-Notice the `Pole_mu1` threshold $\mathcal{E}_{\rm th} = 0.185$ MV/cm lies within 5% of PRX Fig. 5b's intermediate minimum divided by 2 walls ($0.014\text{ eV}/(2ac) = 0.26\text{ meV/\AA}^2 \Rightarrow 0.194$ MV/cm at 300 K). Extrapolating out of sample to $300$ K, $\mathcal{E}=0.10$ MV/cm: PRX's $\mu=2$ gives $v = 2.0\times 10^{-6}$ m/s, whereas single-hop $b/2$ is **forbidden** and coupled double-hop $b$ gives $\Delta U_2^* = 2.66$ eV ($102.9\,k_B T$), $v \approx 1.3\times 10^{-12}$ m/s ($D=2$ Avrami factor $1/3$)—**$1.6\times 10^6\times$ slower** (and $2.1\times 10^{-42}$ m/s unscreened).
-
-### 3.3 XC-functional spread & zero-parameter sine-Gordon step energies
-
-| Case | Resting wall | $\Delta\sigma_{\rm signed}$ (meV/Å²) | $\mathcal{E}_{\rm th}(300\text{ K})$ (MV/cm) | $\mathcal{E}_\times^{\rm 2hop}$ (MV/cm) | $\Delta U_{\rm eff}^*(0.10)$ (eV) | $\Delta U_{\rm eff}^*(0.50)$ (eV) |
-|---|---|---:|---:|---:|---:|---:|
-| PRX 15 Fig. 6e (300 K DP) | $Pbcn$ | +0.14 | 0.10 | 0.21 | 2.66 (2-hop) | 0.34 (1-hop) |
-| PRX 15 Fig. 5b (2-wall PBE) | $Pbcn$ | +0.26 | 0.19 | 0.39 | 2.66 (2-hop) | 0.43 (1-hop) |
-| PRX 15 Fig. 5b (1-wall PBE) | $Pbcn$ | +0.52 | 0.39 | 0.78 | 2.66 (2-hop) | 0.53 (2-hop) |
-| SCAN (`1×6×1`) | **$T$** | −0.80 | 0.60 | 1.20 | 3.07 (2-hop) | 0.61 (2-hop) |
-| PBE (`1×6×1`) | $Pbcn$ | +2.20 | 1.65 | 3.29 | 2.60 (2-hop) | 0.52 (2-hop) |
-| PBEsol (`1×6×1`) | **$T$** | −3.50 | 2.62 | 5.23 | 3.41 (2-hop) | 0.68 (2-hop) |
-| LDA (`1×6×1`) | **$T$** | −7.30 | 5.46 | 10.92 | 3.51 (2-hop) | 0.70 (2-hop) |
-
-*Key insight:* $\mathcal{E}_{\rm th}$ varies by **52×** across functionals/supercells, whereas the low-field double-hop barrier $\Delta U_2^*(0.10\text{ MV/cm})$ stays tightly clustered in **$2.60$–$3.51$ eV** because $\Delta\sigma$ cancels out of the even-to-even nucleus.
-
-For the 2D step line energy of $H = (\kappa/2)(y')^2 + V_P\sin^2(\pi y/p)$, the exact Bogomolny sine-Gordon kink energy is $\gamma_i = (2p/\pi)\sqrt{2\kappa_i V_P}$ (with $\kappa_x=\sigma_{180}$, $\kappa_z=\sigma_{\rm CDW}$, $V_P = E_b/(ac)$):
-
-| Wall / pathway | Hop $p$ (Å) | $V_P$ (meV/Å²) | $\gamma_x$ (meV/Å) | $\gamma_z$ (meV/Å) | $\bar\gamma$ (meV/Å) | $\Delta U^*$ ratio vs. $Pbcn$ |
-|---|---:|---:|---:|---:|---:|---:|
-| $Pbcn$ 2-hop (1-wall $0.035$ eV) | 2.523 | 1.309 | 11.27 | 12.82 | **12.02** | 2.6× |
-| $Pbcn$ 2-hop (2-wall $0.0175$ eV) | 2.523 | 0.655 | 7.97 | 9.07 | **8.50** | 1.3× |
-| $Pbcn$ 1-hop ($0.125$ eV) | 5.047 | 4.675 | 42.60 | 48.47 | **45.44** | **36.5×** |
-| $Pbca$ crossing ($0.51$ eV) | 5.047 | 19.08 | 85.13 | 190.1 | **127.2** | **285.8×** |
-| $Pbca$ non-cross ($1.04$ eV) | 5.047 | 38.90 | 121.6 | 271.5 | **181.7** | **582.8×** |
-| $Pbca$ non-cross ($1.30$ eV) | 5.047 | 48.63 | 135.9 | 303.5 | **203.1** | **728.5×** |
-
-The zero-parameter 2-wall $Pbcn$ prediction ($8.50\text{ meV/\AA}$) agrees within **+13%** of PRX's MD value ($7.53\text{ meV/\AA}$; 1-wall $12.02\text{ meV/\AA}$), explaining why a step on a diffuse $Pbcn$ wall is $\sim 7\text{–}8\times$ cheaper per area than a full-height standalone CDW ($24.3\text{ meV/\AA}^2$). Meanwhile, complex $Pbca$ walls are frozen by a **$286$–$729\times$** barrier amplification.
-
-### 3.4 Independent discrete-lattice 2D SOS kMC verification (`check_kmc_ratio.py`, `sos_kmc_smooth.py`)
-
-Using an unbounded integer-height solid-on-solid (SOS) lattice with alternating odd-layer penalty $\Delta\sigma = 1.60\,k_B T$ ($f_{\rm th}=1.60\,k_B T$, $J_{\rm nn}=1.15\,k_B T > J_R\approx 0.81\,k_B T$, $L=32$) and direct comparison against the $\Delta\sigma=0$ control ($v_0$):
-- Above $2 f_{\rm th}$ ($f=3.70$, $2.31 f_{\rm th}$): `odd` $=0.304$, $v/v_0 = 0.785$ (single-hop sweeps).
-- Near $f_{\rm th}$ ($f=1.70$, $1.06 f_{\rm th}$): `odd` $=0.060$, $v/v_0 = 0.297$.
-- Below $f_{\rm th}$ ($f=0.85$, $0.53 f_{\rm th}$): `odd` $=0.0086$ (**35× drop**), $v/v_0 = 0.0258$ (**39× suppression**), directly confirming flat-wall even-to-even propagation.
-
-Lattice-size convergence in the smooth-wall run ($\Delta\sigma=1.10\,k_B T$, $J_{\rm nn}=1.15\,k_B T$): at $f=2.00$, $v = 0.0981\pm 0.0004$ ($L=16$), $0.0983\pm 0.0004$ ($24$), $0.0994\pm 0.0003$ ($32$), $0.1010\pm 0.0004$ ($48$), $0.0998\pm 0.0003$ ($64$); at $f=0.95 < f_{\rm th}$, $v$ increases gradually from $0.0036$ ($L=16$) to $0.0066$ ($32$), $0.0077$ ($48$), and $0.0092\pm 0.0006$ ($64$), reflecting the expected crossover from single-nucleus ($v\propto L^2 J$) to multi-nucleus ($v\propto J^{1/3}$) wall-step kinetics. (Note: at $J_{\rm nn}=1.15\,k_B T$, thermal step-entropy softening lowers $J_{\rm eff}(T)$ enough that $f\in[1.40,2.35]$ rejects $\mu=2$ by $3.2\times$ in RMSE, $0.0475$ vs. $0.0147$, though the asymptotic $1/(f-f_{\rm th})$ pole is only partially developed because $v$ reaches $0.14$.)
-
----
-
-## 4. Module 2: Audit of PRX 15, 021042's 3D Barrier & Candidate Nucleation Pathways (`nucleation_pathways.py`)
-
-For an axisymmetric 3D Wulff ellipsoid with $\sigma(\hat{n}) = \sqrt{\sigma_x^2(n_x^2+n_y^2)+\sigma_z^2 n_z^2}$ and $\Delta U = -2 P_s(T)\mathcal{E} V + \oint \sigma(\hat{n})\,dS$, the exact saddle is:
-$$a_x^* = \frac{\sigma_x}{P_s(T)\mathcal{E}}, \qquad a_z^* = \frac{\sigma_z}{P_s(T)\mathcal{E}}, \qquad \Delta U_{3\mathrm{D}}^* = \frac{4\pi}{3}\frac{\sigma_x^2\sigma_z}{\big(P_s(T)\mathcal{E}\big)^2} = P_s(T)\mathcal{E}\,V^*.$$
-*(Subtle audit note: PRX 15, 021042 Eq. (5) writes $(l_\theta/2)^2\sin\theta\,d\theta\,d\phi$ instead of the exact ellipsoid Jacobian $a_x\sqrt{a_z^2\sin^2\theta+a_x^2\cos^2\theta}\sin\theta\,d\theta\,d\phi$, creating a spurious runaway aspect ratio if freely minimized over $l_z/l_x$; at fixed PRX dimensions the barrier differs by $\sim 9\%$, $31.55$ vs. $28.87$ eV.)*
-
-Plug in PRX's **own** MD critical nucleus at 300 K, $\mathcal{E}=2.5$ MV/cm ($l_x^*=3.4$ nm, $l_z^*=7.2$ nm, $V^*=43.58\text{ nm}^3$):
-- $P_s(300\text{ K}) = 0.425\text{ C/m}^2 \implies \Delta U_{3\mathrm{D}}^* = \mathbf{28.87\text{ eV}}$ ($1117\,k_B T$, $\log_{10}(\tau/\mathrm{s})\approx 472$).
-- $P_s(0\text{ K}) = 0.52\text{ C/m}^2 \implies \mathbf{35.36\text{ eV}}$ ($1368\,k_B T$); $P_s = 0.70\text{ C/m}^2 \implies \mathbf{47.60\text{ eV}}$ ($1841\,k_B T$).
-- **Independent DFT cross-check:** using $\sigma_x(300\text{ K}) = 18.8\times(1-300/900) = 12.53\text{ meV/\AA}^2$ and Zhou & Rappe's simple CDW $\sigma_z = 24.34\text{ meV/\AA}^2$, exact Wulff gives $l_x^* = 3.78$ nm, $l_z^* = 7.35$ nm (matching MD $3.4$ and $7.2$ nm!) and $\Delta U_{3\mathrm{D}}^* = 36.49$ eV.
-- Along PRX's geometric curve $\mathcal{E}_{[111]} d = 30\text{ MV/cm}\cdot\text{nm}$, $\Delta U_{3\mathrm{D}}^*$ **grows as $d^2$**: $14.8$ eV ($d=5$ nm), $59.0$ eV ($10$ nm), $236$ eV ($20$ nm), and $2124$ eV ($60$ nm).
-
-Candidate fresh-nucleation pathways at 300 K (target barrier $30\,k_B T = 0.776$ eV):
-
-| Pathway | $\Delta U^*$ at $2.5$ MV/cm (eV) | $\mathcal{E}_{[001]}$ for $30\,k_B T$ (MV/cm) | Key conclusion |
-|---|---:|---:|---|
-| 1. Bulk 3D $Pbcn$ ellipsoid (softened $\sigma$) | 29.09 | 15.31 | Forbidden at $1$–$4$ MV/cm (intrinsic spinodal scale) |
-| 2. Electrode 3D half-ellipsoid ($\theta_c=90^\circ$) | 14.54 | 10.83 | Needs $\Phi=0.017$ ($\theta_c=32^\circ$) to reach $2.0$ MV/cm |
-| 3a. Single-layer ($t=b/2$) $Pbcn$-bounded platelet | $\infty$ | $>27.5$ | $+18.4\text{ meV/\AA}^2$ face cost forbids 1-layer growth |
-| 3b. $Pbca$-bounded 1-u.c. platelet (complex CDW, PBE) | 10.35 | $>30$ | Strictly minimized at $n^*=1$ u.c. ($\sigma_{Pbca}<0$)! |
-| 3b′. $Pbca$-bounded $b/2$ platelet (simple CDW, PBE) | **1.10** | **4.24** | Nearest defect-free route ($V^*=1.0\text{ nm}^3$) |
-| 4a. Wall-seeded, un-tilted full CDW (simple, $b/2$) | $3.04$ (at $1.5$) | 5.88 | Factor $3.77\times$ below complex $Pbca$ ($11.47$ eV) |
-| 4b. Wall-seeded, un-tilted full CDW ($Pbca$, $b/2$) | $11.47$ (at $1.5$) | 22.18 | Matches Zhou & Rappe's $\sim 4\times$ ratio ($46$ vs $12$ nm) |
-
-**Power-law fits to all 21 digitized experimental $\mathcal{E}_c^{[111]}(d)$ points (4.5–60 nm, incl. 20 & 60 nm superlattices):**
-- Free power law: $\alpha = \mathbf{0.541}$, $\mathrm{RMSE} = 0.240$ MV/cm.
-- Koduru & Gupta $d^{-1/2}$: $c = 8.656$, $\mathrm{RMSE} = \mathbf{0.241}$ MV/cm (max err $0.491$).
-- Classical JKD $d^{-2/3}$: $c = 12.01$, $\mathrm{RMSE} = 0.296$ MV/cm (with $l_s=2$ pm: $0.286$).
-- PRX unstrained $d^{-1}$: $c = 22.31$, $\mathrm{RMSE} = 0.584$ MV/cm (2.4× worse; max err $0.857$).
-
-**Zero-parameter `het_KG_UM` comparison:** For a CPL-confined half-cylinder ($t=b/2$) with Landauer inhomogeneous energy $U(r,l) = -a\mathcal{E}_{\rm eff}rl + b_{\rm kg}l + c_{\rm dep}r^2$, $P_s$ and $t$ cancel identically in $E_{\rm KG}(d) = \sqrt{7\sigma_c/(11\pi\varepsilon_0\varepsilon_r d)}$. Treating the electrode-compensation plateau energy $U_M(r_M, d) = b_{\rm kg}d - (a\mathcal{E}_{\rm eff}d)^2/(4c_{\rm dep})$ as the rate-limiting barrier (see Section 6 for the exact bypassed-$U_L$ caveat!) yields the following full $4\times 3$ XC$\times l_s$ RMSE matrix across all 21 experimental points ($4.5$–$60$ nm, $L=30$ nm, $n_{\rm grid}=400$, 1 kHz, 300 K; units MV/cm):
-
-| Functional ($\sigma_c$, meV/Å²) | $l_s = 0$ pm | $l_s = 2$ pm | $l_s = 5$ pm |
-|---|---:|---:|---:|
-| PBE (18.8) | **0.363** | 0.700 | 1.263 |
-| **SCAN (22.5)** | **0.251** | 0.452 | 0.981 |
-| PBEsol (27.6) | 0.440 | **0.270** | 0.649 |
-| LDA (32.1) | 0.691 | 0.388 | 0.418 |
-
-For reference, the 1-param calibrated $\sigma_c = 28.92\text{ meV/\AA}^2$ ($l_s=2$ pm) gives $\mathrm{RMSE}=0.279$ MV/cm, while PBE at $l_s=2$ pm ($0.700$ MV/cm) is *worse* than $d^{-1}$ ($0.584$ MV/cm) — showing that good zero-parameter agreement requires a matched $(\sigma_c, l_s)$ pair (e.g., SCAN at $l_s=0$ gives $0.251$, PBEsol at $l_s=2$ pm gives $0.270$, PBE at $l_s=0$ gives $0.363$ with $2.99$ at 4.5 nm, $2.24$ at 10 nm, $1.68$ at 20 nm, and **$1.01$ at 60 nm** vs. expt. $1.00$ MV/cm).
-
-*(Important physical implication: the 60 nm superlattice's $1.0$ MV/cm coercive field is quantitatively compatible with **both** zero-parameter CPL-confined nucleation and KAI-DW motion with partial mobile-wall fraction—experiments must distinguish them via $(\alpha_d, \beta_f, \gamma_T)$ below.)*
-
----
-
-## 5. Module 3: Unified NLS-vs-KAI Crossover Criterion, Phase Diagram, and Fingerprints (`crossover_phase_diagram.py`)
-
-### 5.1 Coupled finite-grain master equation and limiting cases
-
-For a grain of area $A_g=L^2$, thickness $d$, and effective mobile wall density $\rho_{\rm mob} = p_{\rm mob}\rho_0$ under a triangular ramp $\mathcal{E}(t)=St$ ($S=4f\mathcal{E}_{\rm ref}$, $\mathcal{E}_{\rm ref}=5$ MV/cm along `[001]`):
-$$q_{\rm tot}(t) = 1 - \exp\!\big[-\Omega_G(t) - \Omega_N(t)\big], \qquad \Omega_G(t) = 2\rho_{\rm mob} X(t),$$
-$$\Omega_N(t) = \int_0^t R_N(\mathcal{E}(t'),d,T)\,\min\!\Big(L^2,\,\pi [X_n(t)-X_n(t')]^2\Big)\,dt',$$
-where $X(t)=\int_0^t v_{\rm wall}(t')\,dt'$ and $X_n(t)=\int_0^t v_{\rm nuc\_expand}(t')\,dt'$ cleanly separate pre-existing wall chemistry ($v_{\rm mob}$ vs. $v_{Pbca}$) from fresh simple-walled nuclei. At the coercive field ($\Omega_G+\Omega_N=\ln 2$), the **exact crossover number** is $\mathcal{C} = \Omega_G(t_c)/\Omega_N(t_c)$ ($\mathcal{C}>3$: KAI-DW; $\mathcal{C}<1/3$: NLS if $\mathcal{G}=\pi r_{\rm eff}^2/L^2\ge 1$ else bulk KAI-nuc; $1/3\le\mathcal{C}\le 3$: mixed).
-
-**Verified limiting cases:**
-- $\rho_{\rm mob}=0$ ($d=10$ nm, 1 kHz): $\mathcal{E}_c^{[001]}=1.304$ MV/cm ($2.236$ `[111]`), $f_G=0.000$ (`NLS_nuc`).
-- $\Delta\sigma=0$ ($d=60$ nm, $\rho_{\rm mob}=10^8\text{ m}^{-1}$, 1 kHz): $\mathcal{E}_c^{[001]}=0.143$ MV/cm ($0.246$ `[111]`), $f_G=1.000$ (pure Merz $\mu=1$ `KAI_DW_1hop`).
-- $Pbca$-only walls ($\rho_0=10^8\text{ m}^{-1}$, $d=60$ nm) + simple-walled fresh nuclei: $\mathcal{E}_c^{[001]}=0.591$ MV/cm ($1.015$ `[111]`), $f_G=0.000000$ (`NLS_nuc`).
-- $Pbca$-only walls + $Pbca$-locked nuclei: `unswitched` up to $4.0$ MV/cm ($v_{Pbca}=6.1\times 10^{-51}$ m/s, $\Delta U = 9.50$ eV from exact $g_{Pbca}=0.1272\text{ eV/\AA}$).
-
-### 5.2 Numerical convergence & independent 2D spatial kMC validation
-
-**Quadrature convergence** (`d=10 nm`, `L=100 nm`, `rho_mob=50 m^-1`, 1 kHz, 300 K):
-
-| $n_{\rm grid}$ | $\mathcal{E}_c^{[001]}$ (MV/cm) | $f_G$ | $\mathcal{C}$ |
+| $\Delta\sigma$ (meV/Å²) | Lower bare equality $U_h=U_b$ | Lower rate equality | Upper rate equality |
 |---:|---:|---:|---:|
-| 100 | 1.303049 | 0.46828 | 0.8807 |
-| 200 | 1.296871 | 0.46105 | 0.8555 |
-| 400 | 1.294817 | 0.45867 | 0.8473 |
-| 800 | 1.294670 | 0.45849 | 0.8467 |
-| 1600 | 1.293683 | 0.45735 | 0.8428 |
+| 0.14 | 0.16478 | 0.12764 | 12.2563 |
+| 0.26 | 0.30961 | 0.23743 | 12.2362 |
+| 0.80 | 1.01905 | 0.73627 | 12.1411 |
 
-**2D spatial stochastic nucleation-and-growth kMC validation** (pixel grid $M\times M$, exact continuous birth radii, no extended-volume approximation):
-- Grid convergence at mixed crossover ($\rho_{\rm mob}=54.3\text{ m}^{-1}$, $n_{\rm ens}=120$, $n_{\rm grid}=400$): $M=16$: $1.3053\pm 0.0003$ ($f_G=0.375$); $M=32$: $1.3055\pm 0.0003$ ($0.344$); $M=48$: $1.3053\pm 0.0003$ ($0.354$) vs. continuum $1.2947$.
-- Time-step refinement at mixed crossover ($M=32, n_{\rm ens}=160$, saved in [`results_crossover.json`](results_crossover.json)): $n_{\rm grid}=400\to 1200\to 2400$ drives $\mathcal{E}_c^{\rm kMC}: 1.3052\pm 0.0003\to 1.2983\pm 0.0002\to \mathbf{1.2967\pm 0.0002}$ MV/cm (within **0.26%** of fine continuum $1.2933$ MV/cm), while $\langle n_{\rm nuc}\rangle: 314.3\to 5.9\to 2.4$ and $f_G = 0.3438$ (vs. continuum $\Omega_G/\ln 2 = 0.498$; the small $0.0034$ MV/cm offset reflects the single-grain Poisson median shift once $1$ nucleus sweeps the remaining unswitched area).
-- Three-regime check ($M=32, n_{\rm ens}=200, n_{\rm grid}=400$): `KAI_DW_dom` ($0.2556$ vs. $0.2517$, $f_G=1.000$ vs. $1.000$), `Mixed_cross` ($1.3052$ vs. $1.2947$), `NLS_dom` ($1.3074$ vs. $1.3009$, $f_G=0.000$ vs. $0.000$).
+The channel at $E_c$ is identified by the weighted barriers there. The ramp integral also includes earlier motion on the other branch. The choice of $\lambda_b$ matters. As a sensitivity check, applying 0.5 to **both** barriers restores the bare crossings and gives a coupled-channel growth field of 0.14384 for all three offsets under the §1 conditions. The [full-cell control](results_velocity.json) keeps this alternative separate from the main calculation.
 
-### 5.3 Phase boundary ($\mathcal{C}=1$, 300 K) and pulsed crossover
+## 3. Direct test against MD and separation of the corrections
 
-| $d$ (nm) | $\mathcal{E}_c^{\rm N,[001]}$ / `[111]` | $\rho_c$ (6e, $0.14$) (m⁻¹) | $\rho_c$ (5b, $0.26$) (m⁻¹) | $\rho_c$ (SCAN–PBEsol, $0.8$–$3.5$) (m⁻¹) |
+### 3.1 Velocities with no Fig. 5c refit
+
+For each of the 51 digitized points I invert the Fig. 5c abscissa as $E=x^{-1/2}$ and evaluate the same nominal 0.14 law at its actual temperature and field. The ordinates are velocities in m/s on a logarithmic plot. The [pointwise file](velocity_comparison.csv) and [error summary](results_velocity.json) use $\epsilon_i=\ln(v_i^{\rm model}/v_i^{\rm MD})$. No field or temperature binning enters the comparison.
+
+| Temperature (K) | Dots | RMS $\epsilon$ | Geometric mean model/MD |
+|---:|---:|---:|---:|
+| 300 | 7 | 1.020 | 0.361 |
+| 320 | 9 | 0.960 | 0.383 |
+| 340 | 9 | 0.858 | 0.424 |
+| 360 | 8 | 0.781 | 0.458 |
+| 380 | 9 | 0.699 | 0.497 |
+| 400 | 9 | 0.639 | 0.528 |
+| **All** | **51** | **0.830** | **0.441** |
+
+At 300 K the closest dot to 0.45 is $x=4.9285$, or $E=0.450446$. The corrected prediction is **135.54 m/s**, versus **388.16 m/s** for MD and 4.73 m/s for the posted code. The model gives $U_h=0.3100$ eV and $U_b=0.5905$ eV, so the half-cell channel wins by a wide margin after conversion. Inverting the speed at the same prefactor and mapping gives $m k_B T\ln(1000/388.16)/\lambda_h=0.1468$ eV for the required half-cell barrier. The resulting excess in $-\ln(v/v_0)$ is 1.052, equivalent to **0.0272 eV** after conversion and division by $m$. In Eq. (7) units the two values of $E\sqrt{\ln(v_0/v)}$ are 0.637 and 0.438 MV/cm. At fixed fitted barrier, matching this one dot would require $\lambda_h=0.237$ if only the conversion changed, or $v_0=2864$ m/s if only the prefactor changed. Neither adjustment is used.
+
+All 51 predictions are low, with model/MD ratios of 0.346–0.542 and RMS speed error 248.1 m/s. The error changes systematically with temperature. A constant prefactor shift alone cannot remove that trend. The barrier transfer, its temperature dependence, the assumed conversion and the prefactor are all possible sources. The data do not isolate one cause. A small rounding change in the threshold gives 135.45 m/s at the same dot and does not explain the difference.
+
+The empirical Fig. 5c curve $1000\exp[-57.4/(TE^2)]$ has RMS log error **0.0234**. Refitting the velocities themselves gives 0.0209 for a free-prefactor inverse-square exponent and 0.0181 for a free-prefactor pole. Those regressions use the velocities as targets. Their small errors do not validate the transferred Fig. 6e barrier. The MD window of 0.410–0.490 excludes the proposed low-field crossover. All 300 K velocity points are above the largest red-dot field (0.4304 minimum versus 0.4202 maximum). Only ten of the 51 velocity points are within the range of red-dot fields. These ten are at 320–400 K and still give a log RMS error of 0.811. Thus field extrapolation matters for the 300 K comparison, and the overlap test also requires the assumed temperature transfer.
+
+### 3.2 What the 1.7% comparison measured
+
+[velocity_audit.py](velocity_audit.py) isolates the changes at nominal 0.14, with the §1 ramp. The wall-only and combined roots coincide to the digits shown for these mobile-wall cases. The 500-node calculation uses the original field grid from 0 to 2 MV/cm.
+
+| Law at 300 K | $v(0.45)$ (m/s) | RMS log error over 51 dots | $E_c$ on 500 nodes | $E_c$ from the integral |
+|---|---:|---:|---:|---:|
+| Posted slope, $C=0$, no mapping | 6.97 | 3.280 | 0.24833 | 0.24847 |
+| Posted slope, $C=0.0306$, no mapping | 4.70 | 3.595 | 0.25254 | 0.25266 |
+| Fitted slope alone, $C=0.0306$, no mapping | 19.50 | 2.421 | 0.21281 | 0.21303 |
+| Fitted red pair, no mapping | 18.29 | 2.473 | 0.21327 | 0.21356 |
+| **Fitted red pair, $\lambda_h=0.5$** | **135.23** | **0.830** | **0.16070** | **0.16111** |
+| Empirical Fig. 5c curve | 388.74 | 0.0234 | 0.13002 | 0.13058 |
+
+The original 1.7% is the first-to-second row change on the original grid, with the slope held fixed. Changing the slope alone at fixed $C=0.0306$ lowers the integrated field by **15.7%**. Replacing the mixed coefficients by the fitted pair reduces the integrated field by **15.5%** relative to the posted law. Applying the half-cell factor reduces it by a further **24.6%** relative to the paired-only result. The net reduction is **36.2%**. The empirical comparator uses the same ramp, thickness and mobile wall density. The approximately 0.1 MV/cm loop of Yang et al. Fig. 7b is a different calculation.
+
+## 4. Fresh reversed domains and the macroscopic ramp
+
+### 4.1 Physical input and its limits
+
+For fresh reversal in a single domain, [Yang et al. §§II.1–II.2](https://arxiv.org/html/2403.09426v3#S2.SS2) report a region of reversed oxygen displacements with $Pbcn$-like lateral interfaces and gradual changes of oxygen coordination along the polar direction. Their characteristic three-dimensional nucleus at 300 K and 2.5 MV/cm measures about $3.4\times3.4\times7.2$ nm. In a sharp capillary ellipsoid with terms scaling as the second and third powers of size, stationarity under dilation gives $U^*=P_s E V^*$. The quoted dimensions imply $V^*=43.58$ nm³ and 28.87 eV in that approximation. This estimate depends on the assumed shape and surface model.
+
+Other candidate barriers in [results_nucleation.json](results_nucleation.json) illustrate the dependence on geometry and interface. At 2.5 MV/cm an electrode half-ellipsoid with the chosen softened energies gives 14.54 eV. An illustrative electrode platelet of thickness $t=b/2$ gives **0.550 eV**. For that half-ellipse, the field work is $-2P_s E(\pi xzt/2)$, where $x,z$ are the semiaxes. Including both face costs and the anisotropic edge at $x/z=\sigma_x/\sigma_z$ gives
+$$
+U=-\pi D xz+\pi t\sqrt{\sigma_x\sigma_z xz},\qquad
+D=P_sEt-\sigma_e,\qquad U^*=\pi t^2\sigma_x\sigma_z/(4D).
+$$
+Here $(\sigma_e,\sigma_x,\sigma_z)=(-1.1,18.8\times 2/3,24.34)$ meV/Å². This corrects the factor of two in the platelet calculation. The auxiliary comparisons at a target of $30 k_BT$ are separate from the ramp calculation. [Zhou and Rappe](https://arxiv.org/html/2404.15251v1) supply the contrasting 0.39 and 1.47 J/m² charged-wall energies. [Zhu et al.](https://arxiv.org/html/2405.03558v2) discuss alternative oxygen paths at $Pbca$ walls. A sine-Gordon line-energy comparison in [results_crossover.json](results_crossover.json) is a sensitivity check. A squared tension ratio alone cannot establish a velocity ratio when the step height, activation energy and prefactor may differ.
+
+### 4.2 Birth-rate scenario
+
+The main calculation retains an electrode-seeded, single-layer half-cylinder motivated by [Koduru and Gupta, Eqs. (14)–(19)](https://arxiv.org/html/2506.06222v1). In SI units put $t=b/2$, $\varepsilon_r=30$, $l_s=2$ pm, $\sigma_c(300)=18.8$ meV/Å², and $\sigma_c(T)=r\sigma_c(300)$. Here the cited static wall energy is adopted as the 300 K reference. In the following equations use fields in V/m and lengths in metres, converting the resulting energy to eV for the rates. For cylinder radius $u$ and length $l$ set
+$$
+E_{\rm eff}=\frac{Ed+2P_s l_s/\varepsilon_0}{d+2 l_s\varepsilon_r},\qquad
+U(u,l)=-a_K E_{\rm eff} u l + b_K l + c_K u^2,
+$$
+$$
+a_K=\pi P_s t,\qquad b_K=7\pi\sigma_c t/11,\qquad
+c_K=P_s^2 t/(4\varepsilon_0\varepsilon_r).
+$$
+This scenario assumes negligible spacer-face cost. The screening field assists reversal of the initial state. As in the submitted calculation, only the fresh birth term uses this correction. Both wall velocities use the applied [001] field. This is a phenomenological choice about the local fields.
+
+The energy minimized over radius at $l=d$ is $U_M=b_Kd-(a_KE_{\rm eff}d)^2/(4c_K)$. I assume
+$$
+R_N=\frac{\nu_0}{ab}\exp\!\left[-\frac{\max(0,U_M)}{k_BT}\right],
+\qquad \nu_0=10^{12}\ {\rm s}^{-1},\quad
+1/(ab)=3.76\times10^{18}\ {\rm m}^{-2}.
+$$
+Here $a,b$ in the site density are lattice constants. The prefactor assumes every such site is available. **The choice of $U_M$ is the weakest part of the fresh-rate model.** It is an endpoint energy. Minimizing the same energy at each $l$ gives an interior maximum at $l_L=2c_K b_K/(a_K E_{\rm eff})^2$ with $U_L=b_K l_L/2$. If $l_L<d$, then $U_L-U_M=(a_K E_{\rm eff})^2(d-l_L)^2/(4c_K)>0$. Using $U_M$ requires a physical way past that saddle, for example an already advanced interfacial embryo. This calculation does not establish such a process.
+
+At the fresh-only ramp roots for $L=30$ nm, 300 K and 1 kHz the discrepancy is substantial.
+
+| $d$ (nm) | $E_c$ | $l_L$ (nm) | $U_L$ (eV) | $U_M$ (eV) |
 |---:|---:|---:|---:|---:|
-| 5 | 1.68 / 2.88 | $2.52\times 10^1$ | $4.13\times 10^1$ | $5.86\times 10^1$ |
-| 10 | 1.30 / 2.24 | $5.32\times 10^1$ | $9.45\times 10^1$ | $1.58\times 10^2$ |
-| 20 | 0.97 / 1.66 | $1.55\times 10^2$ | $3.25\times 10^2$ | $6.43\times 10^2$ |
-| 60 | 0.59 / 1.00 | $2.00\times 10^3$ | $8.98\times 10^3$ | $1.57\times 10^4$ |
-| 100 | 0.47 / 0.80 | $1.03\times 10^4$ | $9.09\times 10^4$ | $1.02\times 10^5$ |
+| 10 | 1.29939 | 5.29 | 2.508 | 0.519 |
+| 60 | 0.58555 | 30.24 | 14.340 | 0.449 |
 
-At 1 kHz, $\rho_c \ll 1/L\sim 10^7$–$10^8\text{ m}^{-1}$ everywhere: **a single unpinned mobile wall inside a grain causes KAI-DW reversal**, so NLS requires either $P_0 = e^{-p_{\rm mob}\rho_0 L}\approx 1$ (no mobile walls in the grain) or $p_{\rm mob}\to 0$ ($Pbca$-locked walls). Under **sub-nanosecond pulses** ($d=10$ nm, 300 K, $\Delta\sigma=0.14\text{ meV/\AA}^2$), the phase boundary enters the device-relevant density range:
-- $1$ MHz ($250$ ns): $\rho_c = 5.1\times 10^4\text{ m}^{-1}$ ($s_c = 19.6\,\mu\text{m}$).
-- $100$ MHz ($2.5$ ns): $\rho_c = 4.9\times 10^6\text{ m}^{-1}$ ($s_c = 206$ nm).
-- **$1$ GHz ($250$ ps): $\rho_c = 4.5\times 10^7\text{ m}^{-1}$ ($s_c = 22.4$ nm).**
-- **$10$ GHz ($25$ ps): $\rho_c = 2.8\times 10^8\text{ m}^{-1}$ ($s_c = 3.5$ nm).**
+### 4.3 Two contributions to reversal
 
-### 5.4 KAI-DW frequency sweep ($d=60$ nm, $\rho_{\rm mob}=10^8\text{ m}^{-1}$, 300 K) and diagnostic fingerprints
+For $E=St$ define $X(E)=S^{-1}\int_0^E v(z)\,dz$ and analogously $X_n$ using the walls of newly born domains. The switched fraction of an initially oppositely polarized film is modeled as
+$$
+q=1-\exp[-\Omega_G-\Omega_N],\quad
+\Omega_G=2\rho X(E),\qquad
+\Omega_N=\frac{1}{S}\int_0^E R_N(z)
+\min\{L^2,\ \pi[X_n(E)-X_n(z)]^2\}\,dz.
+$$
+$\Omega_G$ assumes two fronts per unit of effective starting line density. $\Omega_N$ assumes Poisson births, circular lateral expansion and a footprint capped at one grain area. The exponential is an extended-area overlap approximation. The cap is a simple representation of the boundary of a grain. It does not resolve the shape or location of each wall.
 
-| $f$ (Hz) | PRX $\mu=2$ `[001]` | $\Delta\sigma=0.14$ (6e) | $\Delta\sigma=0.26$ (5b) | SCAN/PBE ($\ge 0.80$) |
+For equal polarization magnitudes in the two orientations and negligible initial reversed volume, $P/P_s=2q-1$. Hence
+$$
+\Omega_G(E_c)+\Omega_N(E_c)=\ln 2,\qquad
+f_G=\Omega_G(E_c)/\ln 2,\quad
+\mathcal C=\Omega_G(E_c)/\Omega_N(E_c).
+$$
+These fractions compare **extended areas**. They are not microscopic counts of the first switching event. For fixed rates $E_*$ at equal contribution and the corresponding density follow from
+$$
+\Omega_N(E_*)=\tfrac12\ln 2,\qquad
+\rho_c=\frac{\ln 2}{4X(E_*)}.
+$$
+Increasing $\rho$ lowers the half-reversal field and decreases $\Omega_N$ at that field. Thus $\rho>\rho_c$ favors pre-existing walls. When $\rho=0$ only fresh domains contribute. They may still need time to grow. A pure nucleation-limited switching (NLS) interpretation requires the extra assumption of fast post-birth growth. The code retains descriptive labels for $\mathcal C>3$ (wall dominated), $\mathcal C<1/3$ (fresh dominated) and intermediate cases (mixed). Its NLS flag additionally checks whether $\pi[0.05 E_c v_n(E_c)/S]^2\ge L^2$. These label cutoffs are conventions.
+
+## 5. Recomputed film results
+
+### 5.1 Thickness and equal contributions at 1 kHz
+
+All rows here use 300 K, $L=50$ nm and the birth model in §4.2. The fresh-only field $E_N$ uses the 0.14 expansion law. Each density column uses its own offset for **both** wall populations. The small-offset and large-offset columns must be evaluated separately. Fields are in MV/cm and densities are in m$^{-1}$.
+
+| $d$ (nm) | $E_N$ | $\rho_c(0.14)$ | $\rho_c(0.26)$ | $\rho_c(0.80)$ | $\rho_c(2.20)$ and $\rho_c(3.50)$ |
+|---:|---:|---:|---:|---:|---:|
+| 5 | 1.6741 | 7.04 | 7.79 | 13.99 | 59.32 |
+| 7 | 1.4891 | 8.74 | 9.87 | 20.41 | 92.26 |
+| 10 | 1.2972 | 11.47 | 13.31 | 34.70 | 162.42 |
+| 15 | 1.0961 | 16.40 | 19.92 | 80.75 | 349.11 |
+| 20 | 0.9674 | 21.85 | 27.75 | 190.96 | 653.76 |
+| 40 | 0.7072 | 49.87 | 75.82 | 4140 | 4140 |
+| 60 | 0.5854 | 90.50 | 166.64 | 15,842 | 15,842 |
+| 100 | 0.4595 | 227.54 | 651.21 | 121,402 | 121,402 |
+
+The range over the tabulated 5–60 nm cases is **7.04 to $1.58\times10^4$ m$^{-1}$**. It lies far below $1/L=2\times10^7$ m$^{-1}$. The wall term allows unbounded travel and a continuous density. If mobile lines are instead confined to independent grains with Poisson mean $\rho L$, the probability of no wall is $\exp(-\rho L)$. At these small continuum densities most grains would have no wall at all. A single mobile wall *where present* can be very effective. The continuum boundary cannot be used as a required count of walls per isolated grain or as evidence that a sparse population will reverse the entire film.
+
+### 5.2 Fast ramps
+
+For $d=10$ nm, $L=50$ nm and offset 0.14, the full capped integral gives the following equal-contribution boundary. The time is the duration of the zero-to-peak part of the triangular ramp, $1/(4f)$.
+
+| $f$ | Ramp time | $E_*$ | $\rho_c$ (m$^{-1}$) | $1/\rho_c$ |
 |---:|---:|---:|---:|---:|
-| 1 | 0.104 | 0.183 (2-hop) | 0.183 (2-hop) | 0.183 (2-hop) |
-| 100 | 0.119 | 0.230 (1-hop) | 0.236 (2-hop) | 0.236 (2-hop) |
-| $10^3$ | 0.130 | 0.253 (1-hop) | 0.274 (2-hop) | 0.274 (2-hop) |
-| $10^5$ | 0.162 | 0.327 (1-hop) | 0.398 (1-hop) | 0.398 (1-hop) |
-| $10^6$ | 0.189 | 0.395 (1-hop) | 0.494 (1-hop) | 0.508 (1-hop) |
-| $10^7$ | 0.232 | 0.513 (1-hop) | 0.589 (mixed!) | 0.591 (NLS ceiling!) |
+| 1 kHz | 250 µs | 1.29569 | 11.47 | 87.2 mm |
+| 1 MHz | 250 ns | 1.31129 | $1.1194\times10^4$ | 89.3 µm |
+| 10 MHz | 25 ns | 1.32129 | $1.1023\times10^5$ | 9.07 µm |
+| 100 MHz | 2.5 ns | 1.33583 | $1.0782\times10^6$ | 927 nm |
+| 1 GHz | 250 ps | 1.35391 | $1.0496\times10^7$ | 95.3 nm |
+| 10 GHz | 25 ps | 1.48091 | $8.8066\times10^7$ | 11.4 nm |
 
-Monte Carlo uncertainty propagation ($N=400$, $P_s(0)\in[0.50,0.70]$, log-uniform $\Delta\sigma\in[0.14,3.5]\text{ meV/\AA}^2$, $\bar\gamma\in[6,9]\text{ meV/\AA}$, $m_{\rm Av}\in[1,3]$) at $d=60$ nm, 1 kHz, 300 K gives $\mathcal{E}_c^{\rm KAI,[001]} = \mathbf{0.339}$ MV/cm (90% CI **$0.199$–$0.589$**; `[111]` median **$0.582$ MV/cm**, 90% CI **$0.342$–$1.010$ MV/cm**).
+The shortening ramp leaves less time for an existing wall to travel. These high-frequency values assume instantaneous adjustment to the DC rate and extrapolate well above the MD field window. They have no independent pulse calibration.
 
-**Falsifiable scaling fingerprints** ($\alpha_d = -\partial\ln\mathcal{E}_c/\partial\ln d$, $\beta_f = \partial\ln\mathcal{E}_c/\partial\ln f$, $\gamma_T = -\partial\ln\mathcal{E}_c/\partial T$ in %/100 K):
+### 5.3 Frequency sweep of the example film
 
-| Mechanism / regime | $\alpha_d$ | $\beta_f$ | $\gamma_T$ (%/100 K) |
+Here $d=60$ nm, $L=50$ nm and $\rho=10^8$ m$^{-1}$. Each entry is a **combined** $E_c$ in MV/cm. H and B indicate whether the half-cell or coupled full-cell branch is faster at $E_c$. In the empirical column the Fig. 5c law is used for existing walls and the nominal mobile law for fresh expansion.
+
+| $f$ (Hz) | Empirical $\mu=2$ | 0.14 | 0.26 | 0.80 and 2.20 |
+|---:|---:|---:|---:|---:|
+| 1 | 0.1046 | 0.1409 H | 0.1837 B | 0.1837 B |
+| 10 | 0.1115 | 0.1459 H | 0.2067 B | 0.2067 B |
+| $10^2$ | 0.1200 | 0.1524 H | 0.2358 B | 0.2358 B |
+| $10^3$ | 0.1306 | 0.1611 H | 0.2504 H | 0.2739 B |
+| $10^4$ | 0.1443 | 0.1734 H | 0.2631 H | 0.3253 B |
+| $10^5$ | 0.1628 | 0.1917 H | 0.2814 H | 0.3982 B |
+| $10^6$ | 0.1895 | 0.2212 H | 0.3109 H | 0.5079 B |
+| $10^7$ | 0.2322 | 0.2745 H | 0.3642 H | 0.5925 B, mixed |
+
+At 10 MHz and offset 0.80 the pure growth root is 0.68734, the fresh-only root is 0.59321 and the combined root is 0.59252 with $f_G=0.346$. In the smaller-offset cases existing walls still dominate. In the zero-offset control at 1 kHz, $E_c=0.07571$. Replacing only pre-existing walls by the slow $Pbca$ proxy leaves $E_c=0.58541$ for mobile fresh walls. With the slow proxy for both populations the calculated total extended area is only $1.56\times10^{-21}$ at the 4 MV/cm cutoff.
+
+For this last check a single $b$-high step has line tension $\gamma_b=(2b/\pi)\sqrt{2\sqrt{\kappa_x\kappa_z}V_P}$ with $(\kappa_x,\kappa_z)=(18.4,91.75)$ meV/Å² and $V_P=0.51\ {\rm eV}/(ac)$. I use the full field work $2FE$ per area, correcting the proxy barrier to $\pi\gamma_b^2/(2FE)$. The mobile coupled channel in §2 has two half-height steps with total tension $2\bar\gamma$. The slow-wall example is a finite-ramp check of a different assumed wall.
+
+### 5.4 Parameter sensitivity
+
+[uncertainty_samples.csv](uncertainty_samples.csv) preserves the 400 draws from seed 2026, in the original order. $P_0$ is uniform on [0.50, 0.70] C/m², $\Delta\sigma$ is log-uniform on [0.14, 3.50] meV/Å², $\bar\gamma_{300}$ is uniform on [6, 9] meV/Å and $m$ is uniform on [1, 3]. The draws are independent. Both channels use the sampled polarization and both expansion speeds use the sampled wall law. The conversion factors and $v_0$ stay fixed. The $m$ range is a sensitivity assumption.
+
+| 60 nm, 1 kHz, $10^8$ m$^{-1}$ | 5th | Median | 95th |
 |---|---:|---:|---:|
-| `NLS_KG_UM` ($d=10$ nm) | **0.405** | **0.0025** | **10.5** |
-| `NLS_KG_UM` ($d=60$ nm) | **0.475** | **0.0036** | **10.2** |
-| `NLS_het3D` ($d=10$ nm, $l_s=2$ pm) | −0.102 | 0.0228 | 35.4 |
-| `KAI_1hop` ($b/2$ pole, 1 MHz) | 0.000 | **0.0957** | 30.8 |
-| `KAI_2hop` ($b$ Merz, SCAN, 1 kHz) | 0.000 | **0.0696** | **38.8** |
-| `KAI_PRXmu2` (PRX claim, 1 kHz) | 0.000 | 0.0408 | 16.0 |
+| [001], competing channels | 0.17506 | **0.30185** | 0.58218 |
+| [001], walls only | 0.17506 | **0.30185** | 0.62217 |
+| (111) normal, competing channels | 0.30027 | 0.51775 | 0.99859 |
+| (111) normal, walls only | 0.30027 | 0.51775 | 1.06718 |
 
----
+For the (111) normal I divide the [001] fields by the assumed projection 0.583. This is a geometric conversion only. The combined distribution replaces the previously reported median of 0.339. Fresh nucleation limits its upper tail. The 5th–95th percentile range describes input sensitivity. It has no statistical confidence interpretation. They do not include the systematic velocity discrepancy, uncertainty about the full-cell path, or uncertainty in the birth model.
 
-## 6. Limitations, Weakest Steps, and What Remains Open
+### 5.5 Other dependent comparisons
 
-1. **Weakest step — `het_KG_UM` barrier identification (quantified bypassed-$U_L$ saddle):** Equating the thickness-spanning electrode-compensation plateau energy $U_M(r_M, d)$ to the rate-limiting nucleation barrier reproduces all 21 experimental $\mathcal{E}_c^{[111]}(d)$ points (4.5–60 nm) with zero free parameters for matched $(\sigma_c, l_s)$ pairs (SCAN $l_s=0$: $0.251$; PBEsol $l_s=2$ pm: $0.270$; PBE $l_s=0$: $0.363$ MV/cm), **but bypasses the smaller pre-electrode saddle $U_L$ when $l_L < d$**. Explicitly (`PBE 18.8 meV/Å², l_s = 2 pm`, unsoftened $\sigma_c$, saved in `kg_saddle_audit`): at $d=10$ nm ($\mathcal{E}_{[001]}=1.308$, $[111]=2.244$ MV/cm), $l_L = 5.23$ nm $< d$ with $U_L = 2.48$ eV ($95.9\,k_B T$, vs. $U_M = 0.41$ eV); at $d=60$ nm ($\mathcal{E}_{[001]}=0.586$, $[111]=1.006$ MV/cm), $l_L = 30.15$ nm $< d$ with $U_L = 14.30$ eV ($553.0\,k_B T$, vs. $U_M = 0.28$ eV). (Applying $2/3$ thermal softening to $\sigma_c\to 12.53\text{ meV/\AA}^2$ at $l_s=0$, evaluated at unsoftened $\mathcal{E}_{[001]}=1.30/0.583$ MV/cm, yields $l_L=4.53$ nm, $U_L=1.43$ eV [$55\,k_B T$] at $d=10$ nm and $l_L=22.53$ nm, $U_L=7.12$ eV [$275\,k_B T$, $U_M=-12.59$ eV] at $d=60$ nm; at the self-consistent softened fields $1.188/0.505$ MV/cm, $l_L=5.43/30.02$ nm and $U_L=1.72$ eV [$66\,k_B T$] / $9.49$ eV [$367\,k_B T$].) A rigorous dynamical treatment (e.g., 2D string/committor sampling with finite electrode screening in the $(r,l)$ plane) is needed to verify whether $U_M$ or an interface-modified $U_L$ governs the actual $f$- and $T$-slope of fresh nucleation.
-2. **No new atomistic/MLIP-MD simulations:** All barriers and wall energies come from published DFT/DP papers (`PRX 15, 021042`, `arXiv:2503.03433`, `arXiv:2404.15251`). Resolving the $52\times$ spread in $\Delta\sigma = |\sigma_T-\sigma_{Pbcn}|$ requires finite-$T$ MLIP-MD trained on converged large supercells with beyond-PBE/QMC accuracy. Also, $v_0=1000$ m/s and $m_{\rm Av}\in[1,3]$ are taken from PRX's PBE DP without re-computing $v_0$ for double-hop motion.
-3. **Omitted microstructure and defect physics:** Charged oxygen vacancies, electrode redox/scavenging, $m$/$t$ non-polar phase fractions, $90^\circ$ ferroelastic walls, domain-wall synthesis/decomposition/exchange reactions, and random local-field disorder inside polycrystalline grains are not modeled explicitly beyond the effective parameters $(\rho_{\rm mob}, p_{\rm mob}, l_s, \sigma_c)$.
-4. **Decisive experimental test:** Measuring $\mathcal{E}_c(d, f, T)$ across 1 Hz–10 MHz and 200–400 K on the $(\mathrm{HfO}_2)_3/(\mathrm{ZrO}_2)_3$ superlattices of PRX 15, 021042 directly separates `NLS_KG_UM` ($\alpha_d\approx 0.48$, $\beta_f\approx 0.004$) from `KAI_2hop` ($\alpha_d\approx 0$, $\beta_f\approx 0.07$, $\gamma_T\approx 39\%/100\text{ K}$) and `KAI_PRXmu2` ($\beta_f\approx 0.04$, $\gamma_T\approx 16\%/100\text{ K}$).
+The original 21 thickness points mix doped films and HfO₂/ZrO₂ superlattices. The table shows RMS errors in MV/cm for the fresh-only calculation at 300 K, 1 kHz, $L=30$ nm, nominal expansion speed and (111) projection. The columns vary the assumed screening length. The DFT values are candidate inputs to the same geometry.
 
----
+| $\sigma_c$ at reference (meV/Å²) | 0 pm | 2 pm | 5 pm |
+|---|---:|---:|---:|
+| PBE 18.8 | 0.369 | 0.709 | 1.271 |
+| SCAN 22.5 | 0.248 | 0.458 | 0.990 |
+| PBEsol 27.6 | 0.433 | 0.270 | 0.655 |
+| LDA 32.1 | 0.681 | 0.379 | 0.423 |
 
-## 7. Reproduction
+For comparison, fitted $d^{-1}$ and $d^{-1/2}$ curves have errors 0.584 and 0.241. A one-point calibration to 1.679 along [001] at 10 nm gives $\sigma_c=28.99$ meV/Å² at 2 pm and RMS error 0.279. The dependence on screening and the bypassed saddle preclude identifying a mechanism from such agreement.
 
-All scripts run on 1 CPU core (<2 min total, <200 MB RAM) from the workspace root:
+The following are finite differences of $\ln E_c$ with respect to $-\ln d$, $\ln f$ and $-T$, using $0.9d,1.1d$, $f/1.5,1.5f$ and 280, 320 K respectively. The temperature column multiplies the derivative per kelvin by $10^4$. These are local sensitivities at $L=30$ nm. The wall cases have $\rho=10^8$ m$^{-1}$ and the fresh cases have $\rho=0$.
 
-```bash
-env OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 NUMEXPR_NUM_THREADS=1 \
-  TMPDIR=.tmp bash -c '
-  python3 submission/PC-002639/two_hop_dw.py &&
-  python3 submission/PC-002639/nucleation_pathways.py &&
-  python3 submission/PC-002639/crossover_phase_diagram.py &&
-  python3 submission/PC-002639/check_kmc_ratio.py &&
-  python3 submission/PC-002639/make_figures.py
-'
-```
+| Case | $-\partial_{\ln d}\ln E_c$ | $\partial_{\ln f}\ln E_c$ | Temperature (% per 100 K) |
+|---|---:|---:|---:|
+| Fresh $U_M$, 10 nm, 1 kHz | 0.404 | 0.00166 | 10.1 |
+| Fresh $U_M$, 60 nm, 1 kHz | 0.470 | 0.00024 | 8.6 |
+| Calibrated heterogeneous 3D, 10 nm, 1 kHz | −0.102 | 0.02283 | 35.5 |
+| Half cell, 0.14, 10 nm, 1 MHz | 0 | 0.07515 | 23.7 |
+| Full cell, 0.80, 60 nm, 1 kHz | 0 | 0.06946 | 38.8 |
+| Empirical $\mu=2$, 60 nm, 1 kHz | 0 | 0.03964 | 16.0 |
 
-*(Optional additional smooth-wall kMC check: `python3 submission/PC-002639/sos_kmc_smooth.py`.)*
+The 3D comparison scales a bulk ellipsoid barrier by 0.01125, calibrated to the same 10 nm target at 2 pm. Several slopes depend strongly on the assumed inputs and protocol. They could guide comparisons across temperature and sweep rate, but they do not uniquely identify an atomic path.
 
-Files in `submission/PC-002639/`:
-- Inputs: [`params_hafnia.json`](params_hafnia.json), [`prx15_digitized.json`](prx15_digitized.json)
-- Scripts: [`two_hop_dw.py`](two_hop_dw.py), [`nucleation_pathways.py`](nucleation_pathways.py), [`crossover_phase_diagram.py`](crossover_phase_diagram.py), [`check_kmc_ratio.py`](check_kmc_ratio.py), [`sos_kmc_smooth.py`](sos_kmc_smooth.py), [`make_figures.py`](make_figures.py)
-- Outputs: [`results_two_hop.json`](results_two_hop.json), [`results_nucleation.json`](results_nucleation.json), [`results_crossover.json`](results_crossover.json), [`results_sos_kmc_ds1p6.json`](results_sos_kmc_ds1p6.json), [`results_sos_kmc_smooth.json`](results_sos_kmc_smooth.json), [`fig_pc002639_summary.png`](fig_pc002639_summary.png)
+## 6. Numerical and stochastic checks
+
+### 6.1 Field integration
+
+For a rate branch $v=v_0\exp[-c_0-a_0/(E-h)]$, a primitive above threshold is
+$$
+v_0 e^{-c_0}(E-h)\,\mathrm E_2\!\left(\frac{a_0}{E-h}\right),\qquad
+\mathrm E_2(x)=\int_1^\infty e^{-xu}u^{-2}\,du.
+$$
+[wall_kinetics.py](wall_kinetics.py) integrates this expression piecewise across the actual equal-rate roots. [ramp_solver.py](ramp_solver.py) separates saturated footprints at the birth field where $X_n(E)-X_n(z)=L/\sqrt{\pi}$. For the main birth law the saturated integral uses Dawson's function to integrate the exponential of a quadratic up to $U_M=0$, followed by the constant-rate tail. The remaining partial footprints are integrated numerically. The split matters when a wall can cover a grain within a small fraction of a field step.
+
+The table compares the original uniform trapezoid rule with the split calculation. The two growth cases use §1 parameters. The mixed case uses $d=10$ nm, $L=100$ nm, $\rho=11.52377$ m$^{-1}$. The fresh case has $d=60$ nm, $L=50$ nm and $\rho=0$. All are at 1 kHz. The uniform endpoint is 3 MV/cm for the mixed case and 2 for the others.
+
+| Nodes | Growth 0.14 | Growth 0.26 | Mixed 0.14 | Fresh 0.14 |
+|---:|---:|---:|---:|---:|
+| 300 | 0.160353 | 0.248873 | 1.295233 | 0.588629 |
+| 500 | 0.160703 | 0.249791 | 1.294455 | 0.585918 |
+| 2,000 | 0.161093 | 0.250375 | 1.293431 | 0.585607 |
+| 8,000 | 0.161108 | 0.250408 | 1.292878 | 0.585525 |
+| 32,000 | 0.161110 | 0.250410 | 1.292741 | 0.585435 |
+| **Split** | **0.161110** | **0.250411** | **1.292696** | **0.585407** |
+
+Replaying the original law and 400 draws on the posted 300-node mesh recovers median **0.33930** and 5th–95th percentiles **0.19937–0.58863**. Changing the wall law on the same mesh gives **0.30146** and **0.17417–0.58194**. The split integration gives **0.30185** and **0.17506–0.58218**. The change of mesh is small for this summary.
+
+The submitted code also scaled the constant with offset and capped it at 0.20 eV. To isolate this extrapolation choice, retain the new calibration and factors but set $C=\min(0.20,0.035596\,\Delta\sigma/0.14)$ eV at 300 K, with the offset in meV/Å². At 0.26 the integrated growth field then becomes 0.25126 instead of 0.25041. The 400-draw median on the same 300-node grid is 0.30229 instead of 0.30146. The main tables keep the fitted constant fixed because only one offset has a red fit. The original coarse mesh is less reliable for derivatives or the very sharp onset of fresh switching. The new solver also calculates the growth and fresh roots separately before reporting the combined root.
+
+[verify.py](verify.py) profiles the barrier fit at fixed $h$, recomputes the direct velocity comparison and checks the quadratic intersections. It checks the uniform-grid replays, including the offset control, by constructing all capped areas at once. It independently evaluates the ramp in SI units by Gauss–Legendre integration of speeds and expanding footprints. It uses neither the production velocity primitive nor the Dawson integral. In [verification.json](verification.json) the largest absolute residual $|\Omega_G+\Omega_N-\ln 2|$ across 104 ramp checks is $1.62\times10^{-10}$ and across the 400 combined draws is $6.25\times10^{-11}$ or less. Across all 400 draws the maximum residuals for growth alone and fresh switching alone are $9.26\times10^{-12}$ and $2.61\times10^{-10}$ or less. The 300-node replays agree with the saved fields within $4\times10^{-15}$ MV/cm. These are integration checks for the assumed rates.
+
+### 6.2 What the stochastic checks test
+
+The [spatial rerun](results_spatial.json) at the revised mixed density in §6.1 gives mean single-grain first-passage fields of 1.3052, 1.2983, 1.2967 and 1.2953 using 400, 1,200, 2,400 and 9,600 field nodes ($32\times32$ pixels, 160 trials). At 400 nodes, 96 of 160 trials reach the 512-birth storage cap. At the three finer settings none reaches it. The strip covers a fraction $\min(1,2\rho X)$ and reports a mean of first-passage fields. The ramp instead uses exponential survival and the field of half *mean* reversal. The old percent-agreement argument is therefore withdrawn.
+
+A matched population check in [spatial_checks.py](spatial_checks.py) uses Poisson lines, random births and a uniform area quantile for each capped disk. It samples the probability that a randomly selected point has switched at the calculated $E_c$. With 200,000 trials and a 19,200-node field grid, the growth, mixed and fresh cases give $0.499685$, $0.498345$ and $0.499575$ respectively, each with sampling standard error about $0.00112$. The common thickness is 10 nm. Growth uses $L=100$ nm and $\rho=10^8$ m$^{-1}$. Fresh uses $L=50$ nm and $\rho=0$. The result checks the prescribed overlap model.
+
+The original dimensionless solid-on-solid lattice calculations are retained separately. For example, at odd-layer penalty $1.60\,k_BT$ the odd occupation falls from 0.304 to 0.0086 as reduced drive decreases from 3.70 to 0.85. In the [smooth-wall comparison](results_sos_kmc_smooth.json) the higher-drive pole fit has threshold close to zero and the same log RMS error (0.01465) as $1/f_{\rm drive}$. These toy simulations illustrate suppression of an intermediate layer. They do not calibrate either wall channel in physical units.
+
+## 7. Scope and reproduction
+
+The one-cell channel, transfer of the fitted barrier across offsets, two-front convention, independent extended areas, instantaneous response to a changing field and postulated interfacial birth barrier all affect the result. The assumed continuous wall density omits wall-free grains, pinning, finite wall travel and connectivity. The fitted barrier fails a direct speed test even for the chosen mobile wall. These limitations restrict the result to a conditional rate comparison. They preclude inferring a lower bound for hafnia from these calculations.
+
+Still open are the finite-temperature rearrangements and prefactors for competing wall structures and nuclei in a specified stack, including oxygen vacancies, electrode chemistry, ferroelastic switching, local fields and wall reactions. Observations on [freestanding zirconia and HZO](https://www.nature.com/articles/s41467-026-70593-y) and [static pathway comparisons for bulk and an electrode stack](https://www.nature.com/articles/s41524-025-01633-2) do not fix these rates for the capacitor modeled here. Resolving which channel dominates requires independent information about active wall populations, wall speed and fresh nucleation in the same film and protocol.
+
+See [README.md](README.md) for the one-command reproduction, output keys, units and optional lattice calculations. [params_hafnia.json](params_hafnia.json) records supporting inputs. [results_velocity.json](results_velocity.json) isolates the corrections, [results_crossover.json](results_crossover.json) contains the film tables and [result.json](result.json) states the revised claim.
+
+![Fig. 6e fits, comparison of the two screening choices at 18.8 meV/Å², and wall-only versus combined fields](fig_pc002639_checks.png)
+
+In the last panel the shading spans the 5th–95th percentiles of the combined distribution. The thickness curves use $L=30$ nm and $\sigma_c=18.8$ meV/Å². The empirical field samples combine the 19 digitized film points and two superlattice values listed in the input file.
+
