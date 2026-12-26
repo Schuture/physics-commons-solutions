@@ -1,421 +1,373 @@
 #!/usr/bin/env python3
-"""Final publication-grade analysis for PC-002498 (2D symplectic SU(2) Anderson model).
+"""Paired analysis of the archived SU(2) squares for PC-002498.
 
-Key methodological point discovered during pilot validation:
-  On a 0D corner (theta = pi/2), the q=1 moment <rho>_c is ALREADY heavy-tailed
-  (alpha_1^c ~ 1.35, f_c(alpha_1^c) ~ -0.65), causing relative variance ~ L^{|Delta_2^c|}/N
-  and finite-N rare-event fluctuations in <rho>_c at large L (e.g. L=128,192).
-  Dividing <rho^q>_c by <rho>_c^q injects a spurious drift ~ -q * d ln(<rho>_c L^2)/d ln L
-  across ALL q (producing a fake ~4-sigma shift at q=0.5 and fake Mirlin asymmetry at q=0.1 vs 0.9!).
-
-  Therefore, the PRIMARY unbiased estimator is the exact Obuse et al. (2007) Eq. (1) scaling:
-      Z_q^g(L) = L^{2q} <rho^q>_g  ~  C_q^g * L^{-Delta_q^g},
-      R_q(L)   = Z_q^{corn}(L) / [Z_q^{edge}(L)]^2  ~  C_q * L^{-delta_q},
-  where delta_q = Delta_q^{pi/2} - 2 Delta_q^{edge} is computed by paired jackknife on the SAME
-  ensemble blocks. We explicitly compare Z_q (primary, unbiased) vs Y_q = <rho^q>/<rho>^q (biased
-  at large L by <rho>_c), and compute the exact saddle-point dimension f_c(alpha_q^c) and
-  required sampling threshold N_min(L) ~ L^{-f_c(alpha_q^c)} together with max_frac(L, q)!
+Z_q = L^(2q) <rho^q> follows the question. Y_q = Z_q / Z_1^q uses the
+empirical mean in each region. Compare both using the same block deletions.
+The primary extrapolation allows a 1/L term in the log observable.
 """
 import argparse
 import glob
 import json
 import math
+
 import numpy as np
-from scipy.optimize import curve_fit
-from scipy.stats import chi2 as chi2_dist
 
-from analyze import load_file, merge_datasets, jk_stats
+from analyze import load_file, merge_datasets, jk_stats, make_jk_lnY_lnA
+from paired_fits import wls_fit, jk_cov, maximum_size_scan, export_comparison
+
+PAIRS = [('corn_w4', 'edge_h1'), ('corn_w2', 'edge_h1'), ('corn_w1', 'edge_h1'),
+         ('corn_w4', 'edge_h2'), ('corn_w4', 'edge_d1'), ('corn_w4', 'edge_h1_l6')]
+REGIONS = ['bulk', 'bulk6', 'edge_h1', 'edge_h1_l6', 'edge_h2', 'edge_d1',
+           'corn_w1', 'corn_w2', 'corn_w4', 'corn_sh01', 'corn_sh11']
+LOWER_CUTS = [24, 32, 48, 64, 96]
+MODELS = {'lin': ('lin',), 'y=1.0': ('irr', 1.0), 'y=0.5': ('irr', 0.5),
+          'y=1.5': ('irr', 1.5), 'y=2.0': ('irr', 2.0), 'log': ('log',)}
 
 
-def p_value(c2, dof):
-    return float(chi2_dist.sf(c2, dof)) if (dof > 0 and math.isfinite(c2)) else float('nan')
+def read_ensemble(patterns, pbc_x):
+    """Pool disjoint shards with matching geometry, parameters and q grid."""
+    by_L, seen = {}, set()
+    parameters = None
+    for pat in patterns:
+        paths = sorted(glob.glob(pat))
+        if not paths:
+            raise FileNotFoundError(f'No files matched {pat}')
+        for path in paths:
+            d = load_file(path)
+            m, c, qs = d['meta'], d['blk_cnt'], d['q_grid']
+            if m['pbc_x'] != pbc_x:
+                raise ValueError(f'Wrong boundary conditions in {path}')
+            if parameters is None:
+                parameters = m['W'], m['Ec'], list(qs)
+            if parameters != (m['W'], m['Ec'], list(qs)):
+                raise ValueError(f'Incompatible parameters or moments in {path}')
+            if m['seed'] in seen:
+                raise ValueError(f'Repeated seed in {path}')
+            seen.add(m['seed'])
+            if len(c) != m['n_blocks'] or min(c) <= 0 or c.sum() != m['n_samples'] - m['n_fail']:
+                raise ValueError(f'Block counts disagree with header in {path}')
+            for reg, arr in d['rq'].items():
+                if (arr.shape != (len(c), len(qs)) or np.any(arr <= 0)
+                        or not np.allclose(arr[:, list(qs).index(0.)], c, rtol=0., atol=1e-10)):
+                    raise ValueError(f'Invalid RQ data for {reg} in {path}')
+            by_L.setdefault(int(m['L']), []).append(d)
+    if patterns and len(by_L) < 3:
+        raise ValueError('At least three sizes required')
+    return {L: merge_datasets(parts) for L, parts in sorted(by_L.items())}
 
 
 def lnZ_jk(ds, reg):
-    """Unbiased Z_q^g(L) = L^{2q} <rho^q>_g and A_q^g(L) = <rho^q ln rho>/<rho^q> + 2 ln L."""
-    q = ds['q_grid']
-    L = ds['meta']['L']
-    cnt = ds['blk_cnt'][:, None]
-    rq = ds['rq'][reg]
-    lrq = ds['lrq'][reg]
-    tot_c = cnt.sum(axis=0)
-    tot_rq = rq.sum(axis=0)
-    tot_lrq = lrq.sum(axis=0)
-    m_rq = tot_rq / tot_c
-    m_lrq = tot_lrq / tot_c
+    """Return log Z_q and A_q = <rho^q log rho>/<rho^q>, full and delete-block."""
+    q, L = ds['q_grid'], ds['meta']['L']
+    c = ds['blk_cnt'][:, None]
+    rq, lrq = ds['rq'][reg], ds['lrq'][reg]
+    total = rq.sum(axis=0)
     shift = 2.0 * q * math.log(L)
-    lnZ_f = np.log(m_rq) + shift
-    A_f = m_lrq / m_rq  # ~ -alpha_q ln L + const
-
-    jk_c = tot_c - cnt
-    jk_rq = (tot_rq - rq) / jk_c
-    jk_lrq = (tot_lrq - lrq) / jk_c
-    lnZ_j = np.log(jk_rq) + shift[None, :]
-    A_j = jk_lrq / jk_rq
-    return lnZ_f, lnZ_j, A_f, A_j
+    full = np.log(total / c.sum()) + shift
+    replicas = np.log((total - rq) / (c.sum() - c)) + shift
+    return full, replicas, lrq.sum(axis=0) / total, (lrq.sum(axis=0) - lrq) / (total - rq)
 
 
 def lnY_jk(ds, reg):
-    """Normalized Y_q^g(L) = <rho^q>_g / <rho>_g^q (shown strictly for estimator comparison!)."""
-    q = ds['q_grid']
-    iq1 = int(np.argmin(np.abs(q - 1.0)))
-    cnt = ds['blk_cnt'][:, None]
-    rq = ds['rq'][reg]
-    tot_c = cnt.sum(axis=0)
-    tot_rq = rq.sum(axis=0)
-    m_rq = tot_rq / tot_c
-    jk_c = tot_c - cnt
-    jk_rq = (tot_rq - rq) / jk_c
-    lnY_f = np.log(m_rq) - q * np.log(m_rq[iq1])
-    lnY_j = np.log(jk_rq) - q[None, :] * np.log(jk_rq[:, iq1:iq1 + 1])
-    return lnY_f, lnY_j
+    """Compute log Y directly from raw regional moments, before differencing."""
+    return make_jk_lnY_lnA(ds, reg)[:2]
 
 
-def wls_fit(Ls, ym, ys, mode='lin', y_fixed=None):
-    lnL = np.log(Ls)
-    w = 1.0 / np.maximum(ys, 1e-12)
-    if mode == 'lin':
-        X = np.column_stack([np.ones_like(lnL), -lnL])
-    elif mode == 'irr':
-        X = np.column_stack([np.ones_like(lnL), -lnL, Ls ** (-abs(y_fixed))])
-    elif mode == 'log':
-        X = np.column_stack([np.ones_like(lnL), -lnL, 1.0 / lnL])
-    elif mode == 'free':
-        def fn(L, c, sl, b, ly):
-            return c - sl * np.log(L) + b * (L ** (-np.exp(ly)))
-        try:
-            popt, pcov = curve_fit(fn, Ls, ym, p0=[ym[0], 0.0, 0.0, 0.0],
-                                   sigma=ys, absolute_sigma=True,
-                                   bounds=([-np.inf, -10.0, -50.0, -3.0], [np.inf, 10.0, 50.0, 2.0]),
-                                   maxfev=25000)
-            c2 = float(np.sum(((ym - fn(Ls, *popt)) * w) ** 2))
-            dof = max(1, len(Ls) - 4)
-            return dict(slope=float(popt[1]), se=float(math.sqrt(max(0.0, pcov[1, 1]))),
-                        chi2=c2, dof=dof, p=p_value(c2, dof), b=float(popt[2]), y=float(math.exp(popt[3])))
-        except Exception:
-            return None
-    Xw = X * w[:, None]
-    beta, _, _, _ = np.linalg.lstsq(Xw, ym * w, rcond=None)
-    cov = np.linalg.inv(Xw.T @ Xw)
-    c2 = float(np.sum(((ym - X @ beta) * w) ** 2))
-    dof = max(1, len(Ls) - X.shape[1])
-    res = dict(slope=float(beta[1]), se=float(math.sqrt(cov[1, 1])), chi2=c2, dof=dof, p=p_value(c2, dof), c=float(beta[0]))
-    if len(beta) == 3:
-        res['b'] = float(beta[2])
-    return res
+class Series:
+    """A log observable with one full vector and one replicate matrix per size."""
+
+    def __init__(self, data):
+        full, jk = zip(*data)
+        self.v = np.array(full)
+        self.jk = list(jk)
+        self.se = np.array([jk_stats(j)[1] for j in jk])
+
+    def minus(self, other, scale=1.0):
+        return Series([(a - scale * b, ja - scale * jb)
+                       for a, b, ja, jb in zip(self.v, other.v, self.jk, other.jk)])
+
+    def column(self, i):
+        return Series([(v[[i]], m[:, [i]]) for v, m in zip(self.v, self.jk)])
+
+    def q_difference(self, i, j):
+        return Series([(v[[i]] - v[[j]], m[:, [i]] - m[:, [j]]) for v, m in zip(self.v, self.jk)])
+
+    def fit(self, L, iq, mask, model='lin'):
+        return wls_fit(L[mask], self.v[mask, iq], self.se[mask, iq], *MODELS[model])
 
 
-def hist_moments(ht):
-    xmin, xmax, nbins, counts = ht
-    tot = counts.sum()
-    if tot == 0:
+def observables(ds, reg):
+    """Regional log moments Z, Y and log-density averages A on shared blocks."""
+    raw = [lnZ_jk(d, reg) for d in ds.values()]
+    Z = Series([(f, j) for f, j, _, _ in raw])
+    A = Series([(a, b) for _, _, a, b in raw])
+    Y = Series([lnY_jk(d, reg) for d in ds.values()])
+    return Z, Y, A
+
+
+def check_normalization(Z, Y, qs):
+    """Test the exact pointwise log-ratio identity, including each deletion."""
+    i = list(qs).index(1.)
+    errs = [np.max(np.abs(y - (z - qs * z[:, [i]])))
+            for z, y in zip([Z.v] + Z.jk, [Y.v] + Y.jk)]
+    if max(errs) > 1e-12:
+        raise ArithmeticError('Mean-normalization identity failed')
+    return float(max(errs))
+
+
+def ensemble_table(ds, qs):
+    out = {}
+    i1 = list(qs).index(1.)
+    for L, d in ds.items():
+        m, n = d['meta'], d['blk_cnt']
+        row = dict(n=int(m['n_samples']), fail=int(m['n_fail']), accepted=int(n.sum()),
+                   blocks=len(n), min_block=int(n.min()), max_block=int(n.max()),
+                   max_res=float(m['max_res']))
+        for g, r in [('c', 'corn_w4'), ('e', 'edge_h1')]:
+            u = d['rq'][r][:, i1] * L**2
+            row[f'rho1_{g}_L2'] = float(u.sum() / n.sum())
+            row[f'rho1_{g}_L2_se'] = float(jk_stats((u.sum() - u) / (n.sum() - n))[1])
+        for q in [0.5, 0.6, 1.0, 1.5]:
+            row[f'maxFc_{round(q*10):02}'] = float(d['max_frac']['corn_w4'][list(qs).index(q)])
+        out[str(L)] = row
+    return out
+
+
+def analyze_pair(ds, L, qs, regions, corner, edge):
+    C, CY, Ac = regions[corner]
+    E, EY, Ae = regions[edge]
+    Z, Y = C.minus(E, 2), CY.minus(EY, 2)
+    discrepancy = check_normalization(Z, Y, qs)
+    out = {}
+    for i, q in enumerate(qs):
+        fZ, fY = {}, {}
+        for low in LOWER_CUTS:
+            mask = L >= low
+            if mask.sum() < 3:
+                continue
+            models = MODELS if mask.sum() >= 4 else ('lin',)
+            z = {k: Z.fit(L, i, mask, k) for k in models}
+            y = {k: Y.fit(L, i, mask, k) for k in models}
+            for key, series in [('edge', E), ('corn', C), ('alpha_e', Ae), ('alpha_c', Ac)]:
+                z[key] = series.fit(L, i, mask)
+                if mask.sum() >= 4:
+                    z[key + '_invL'] = series.fit(L, i, mask, 'y=1.0')
+            fZ[f'L>={low}'], fY[f'L>={low}'] = z, y
+        # Only a finite-size diagnostic, with a linear fit of the log-density average.
+        ref = fZ['L>=24']
+        fc = float(q * (ref['alpha_c']['slope'] - 2.0) - ref['corn']['slope'])
+        two_point = []
+        for j in range(len(L) - 1):
+            dx = math.log(L[j+1] / L[j])
+            two_point.append(dict(L1=int(L[j]), L2=int(L[j+1]),
+                                  val=float((Z.v[j, i] - Z.v[j+1, i]) / dx),
+                                  se=math.hypot(Z.se[j, i], Z.se[j+1, i]) / dx))
+        out[f'{q:.2f}'] = dict(fits_Z=fZ, fits_Y=fY, twopt_Z=two_point, f_c=fc,
+            max_frac_corn={str(l): float(d['max_frac'][corner][i]) for l, d in ds.items()},
+            max_frac_edge={str(l): float(d['max_frac'][edge][i]) for l, d in ds.items()})
+    return out, Z, Y, discrepancy
+
+
+def controls(ds):
+    """The cylinder and metallic squares are separate ensembles with three sizes."""
+    if not ds:
         return {}
-    edges = np.linspace(xmin, xmax, nbins + 1)
-    centers = 0.5 * (edges[:-1] + edges[1:])
-    p = counts / tot
-    mean = float(np.sum(p * centers))
-    var = float(np.sum(p * (centers - mean) ** 2))
-    skew = float(np.sum(p * ((centers - mean) / math.sqrt(max(var, 1e-30))) ** 3))
-    return dict(total=int(tot), mean=mean, std=math.sqrt(max(var, 0.0)), skew=skew)
+    L = np.array(list(ds), float)
+    mask = L > 0
+    qs = list(next(iter(ds.values()))['q_grid'])
+    out = {}
+    for reg in ['bulk', 'edge_h1']:
+        Z, _, A = observables(ds, reg)
+        out[reg] = {f'{q:.2f}': (A if q == 0 else Z).fit(L, qs.index(q), mask)
+                    for q in (-0.5, 0., 0.25, 0.5, 0.75, 1., 1.5)}
+    return out
+
+
+def analyze(ds, cyl, met):
+    sizes = list(ds)
+    L = np.array(sizes, float)
+    qs = ds[sizes[0]]['q_grid']
+    iq0, iq1 = list(qs).index(0.), list(qs).index(1.)
+    regions = {r: observables(ds, r) for r in REGIONS}
+    meta = ensemble_table(ds, qs)
+    result = dict(meta=meta, Ls=sizes, W=ds[sizes[0]]['meta']['W'], Ec=ds[sizes[0]]['meta']['Ec'],
+                  total_samples=sum(v['n'] for v in meta.values()),
+                  total_accepted=sum(v['accepted'] for v in meta.values()),
+                  q_grid=qs.tolist(), pairs={}, lmax_scan={}, max_identity_residual=0.)
+    for c, e in PAIRS:
+        fits, Z, Y, err = analyze_pair(ds, L, qs, regions, c, e)
+        result['pairs'][f'{c}_vs_{e}'] = fits
+        result['max_identity_residual'] = max(result['max_identity_residual'], err)
+        if (c, e) == PAIRS[0]:
+            C, _, Ac = regions[c]
+            E, _, Ae = regions[e]
+            cov = np.array([jk_cov(z, y) for z, y in zip(Z.jk, Y.jk)])
+            result['lmax_scan'] = maximum_size_scan(
+                L, qs, (Z.v, Z.se), (Y.v, Y.se), cov, (C.v, C.se), (E.v, E.se))
+            result['log_ratios'] = {str(l): dict(
+                Z=Z.v[i].tolist(), Z_se=Z.se[i].tolist(), Y=Y.v[i].tolist(),
+                Y_se=Y.se[i].tolist(), cov_ZY=cov[i].tolist())
+                for i, l in enumerate(sizes)}
+            result['sub96'] = {}
+            mask = L <= 96
+            if mask.sum() >= 4:
+                for i, q in enumerate(qs):
+                    result['sub96'][f'{q:.2f}'] = dict(
+                        dq_lin=Z.fit(L, i, mask), dq_y1=Z.fit(L, i, mask, 'y=1.0'),
+                        corn=C.fit(L, i, mask), edge=E.fit(L, i, mask))
+
+    result['alpha0'] = {}
+    for r in REGIONS:
+        result['alpha0'][r] = {f'L>={low}': regions[r][2].fit(L, iq0, L >= low)
+                               for low in LOWER_CUTS if (L >= low).sum() >= 3}
+    # At q=0, differentiate log ratios before fitting. The deterministic
+    # -2 log L term in both derivatives adds 2 to the fitted coefficient.
+    direct = Ac.minus(Ae, 2).column(iq0)
+    normalized = direct.minus(C.minus(E, 2).column(iq1))
+    for key, series in [('d_alpha0', direct), ('d_alpha0_Y', normalized)]:
+        result[key] = {}
+        for low in LOWER_CUTS:
+            if (L >= low).sum() >= 3:
+                f = series.fit(L, 0, L >= low)
+                f['diff'] = f.pop('slope') + 2.
+                result[key][f'L>={low}'] = f
+        if len(L) >= 4:
+            f = series.fit(L, 0, L > 0, 'y=1.0')
+            f['diff'] = f.pop('slope') + 2.
+            result[key]['invL'] = f
+
+    result['mirlin'] = {}
+    for i, q in enumerate(qs):
+        partner = np.flatnonzero(np.isclose(qs, 1-q))
+        if not len(partner) or q >= 0.5:
+            continue
+        row = {}
+        for kind, reg in [('corn', C), ('edge', E)]:
+            diff = reg.q_difference(i, int(partner[0]))
+            row[kind + '_all'] = diff.fit(L, 0, L > 0)
+            if (L <= 96).sum() >= 3:
+                row[kind + '_le96'] = diff.fit(L, 0, L <= 96)
+        result['mirlin'][f'{q:.2f}'] = row
+    result['bulk'] = {f'{q:.2f}': regions['bulk'][0].fit(L, i, L > 0)
+                      for i, q in enumerate(qs)}
+    result['cyl'], result['met'] = controls(cyl), controls(met)
+    return result
+
+
+def resolution(result):
+    """Derived checks of the full-range error scale in Sections 5 and 6."""
+    L = np.array(result['Ls'], float)
+    logs = list(result['log_ratios'].values())
+    iq = result['q_grid'].index(.5)
+    moments = result['lmax_scan'][str(int(L[-1]))]
+    print("\nAll-size resolution checks. Intervals use pointwise normal errors, estimate ± 1.96 SE.")
+    for name in ('Z', 'Y'):
+        lin = moments['lin']['moments']['0.50'][name]
+        corr = moments['invL']['moments']['0.50'][name]
+        s, b = corr['se'], corr['slope']
+        print(f"  q=.50 {name} slope / SE, linear {lin['slope']/lin['se']:+.3f}, "
+              f"corrected {b/s:+.3f}, corrected interval [{b-1.96*s:+.5f}, {b+1.96*s:+.5f}]")
+        # The two slopes use the same weights within one observable.
+        w = 1/np.array([v[name + '_se'][iq] for v in logs])**2
+        x, y = -np.log(L), 1/L
+        x -= np.average(x, weights=w)
+        y -= np.average(y, weights=w)
+        r = (w*x) @ y / math.sqrt(((w*x) @ x)*((w*y) @ y))
+        ratio = s/lin['se']
+        if not math.isclose(ratio, 1/math.sqrt(1-r*r), rel_tol=1e-10):
+            raise ArithmeticError('Variance inflation check failed')
+        print(f"  q=.50 {name} weighted corr(-ln L, 1/L)={r:.5f}, SE ratio={ratio:.5f}")
+        maximum, q_at = max((abs(m[name]['slope']/m[name]['se']), q) for q, m in
+                            moments['invL']['moments'].items() if -.5 <= float(q) <= .6 and float(q))
+        print(f'  max |slope|/SE, corrected {name} on test grid = {maximum:.5f} at q={q_at}')
+
+
+def report(result):
+    def fmt(f, key='slope'):
+        if f is None:
+            return '   unavailable    '
+        if f.get('exact'):
+            return '   0 (identity)   '
+        return f"{f[key]:+.5f} ± {f['se']:.5f}"
+
+    print("Right-angle square ensembles. Errors are pointwise, one standard error.")
+    print(f"W={result['W']}, E={result['Ec']}, attempted={result['total_samples']}, "
+          f"accepted={result['total_accepted']}")
+    print(" L   n_ok   blocks  L² mean corner     L² mean edge      max corner shares at q=.5,.6,1,1.5")
+    for l, m in result['meta'].items():
+        print(f"{l:>3} {m['accepted']:6} {m['blocks']:6}    "
+              f"{m['rho1_c_L2']:.4f} ± {m['rho1_c_L2_se']:.4f}    "
+              f"{m['rho1_e_L2']:.4f} ± {m['rho1_e_L2_se']:.4f}    "
+              + ' '.join(f"{m['maxFc_'+k]:.5f}" for k in ('05', '06', '10', '15')))
+    print(f"Max |log R_Y(q) - log R_Z(q) + q log R_Z(1)|, incl. deletions "
+          f"= {result['max_identity_residual']:.2e}")
+    print("\nMain 1/L fits and linear sensitivity fits. Z = L^(2q) <rho^q>, Y = Z / Z_1^q.")
+    print("corn_w4 vs edge_h1, all sizes. q=0 Z,Y and q=1 Y are identities.")
+    print("The primary test covers the nonzero grid from -.50 to .60. Higher q are diagnostics.")
+    print("    q    delta Z +1/L       delta Y +1/L       delta Z linear     delta Y linear      edge Z +1/L")
+    main = result['pairs']['corn_w4_vs_edge_h1']
+    for q, f in main.items():
+        z, y = f['fits_Z']['L>=24'], f['fits_Y']['L>=24']
+        print(f"{q:>5}    {fmt(z.get('y=1.0'))}   {fmt(y.get('y=1.0'))}   "
+              f"{fmt(z['lin'])}   {fmt(y['lin'])}   {fmt(z.get('edge_invL'))}")
+
+    scan = result['lmax_scan']
+    if scan:
+        print("\nFirst moments. The ratio uses a direct paired fit of log Z_1^c - 2 log Z_1^e.")
+        print(" Lmax model    Delta_1 corner      Delta_1 edge        delta_1 ratio")
+        for l, entry in scan.items():
+            for key in ('lin', 'invL'):
+                v = entry[key]['first_moment']
+                print(f"{l:>5} {key:>5}    {fmt(v['corner'])}   {fmt(v['edge'])}   {fmt(v['ratio'])}")
+        print("\nUpper cutoffs, fixed Lmin. Differences of fits propagate the paired covariance.")
+        print("A fit of the log difference has its own weights proportional to those of the q=1 log ratio.")
+        print("    q Lmax model   delta Z            delta Y            Y fit - Z fit      fit of difference")
+        for q in main:
+            for l, entry in scan.items():
+                for k in ('lin', 'invL'):
+                    f = entry[k]['moments'][q]
+                    print(f"{q:>5} {l:>4} {k:>5}   {fmt(f['Z'])}   {fmt(f['Y'])}   "
+                          f"{fmt(f['Y_minus_Z'])}   {fmt(f['fit_of_difference'])}")
+        z = main['0.50']['fits_Z']['L>=24']
+        scale = abs(2 * z['edge_invL']['slope'])
+        print("\nAt q=.5 the ratio of the Z standard error to |2 Delta_edge| (both 1/L fits) is "
+              f"{z['y=1.0']['se']:.6f} / {scale:.6f} = {100*z['y=1.0']['se']/scale:.3f}%.")
+        print("This is a reference scale for one standard error.")
+        resolution(result)
+        print("\nSlopes of the q derivatives of log ratios at q=0, all sizes")
+        for model in ('L>=24', 'invL'):
+            tag = 'linear' if model == 'L>=24' else '1/L'
+            print(f"  {tag:8} Z {fmt(result['d_alpha0'][model], 'diff')}   "
+                  f"Y {fmt(result['d_alpha0_Y'][model], 'diff')}")
+        print("\nq=.5 region sensitivity, 1/L fits on all sizes")
+        for name, f in result['pairs'].items():
+            print(f"{name:23} Z {fmt(f['0.50']['fits_Z']['L>=24']['y=1.0'])}  "
+                  f"Y {fmt(f['0.50']['fits_Y']['L>=24']['y=1.0'])}")
+        print("\nq=.5 correction sensitivity, all sizes")
+        for name in MODELS:
+            print(f"{name:8} Z {fmt(z[name])}  Y {fmt(main['0.50']['fits_Y']['L>=24'][name])}")
+    for group in ['cyl', 'met']:
+        for reg, f in result[group].items():
+            print(f"{group} {reg} (linear), alpha_0 {fmt(f['0.00'])}, Delta_.5 {fmt(f['0.50'])}")
 
 
 def main():
-    ap = argparse.ArgumentParser()
-    ap.add_argument('files', nargs='+')
-    ap.add_argument('--cyl', nargs='*', default=[])
-    ap.add_argument('--json', default='')
+    ap = argparse.ArgumentParser(description=__doc__)
+    ap.add_argument('files', nargs='+', help='critical open squares, including pilot and production')
+    ap.add_argument('--cyl', nargs='*', default=[], help='cylinder control files')
+    ap.add_argument('--met', nargs='*', default=[], help='metallic square control files')
+    ap.add_argument('--json', help='write the detailed results')
+    ap.add_argument('--csv', help='write the complete upper-cutoff comparison')
     args = ap.parse_args()
-
-    by_L = {}
-    for pat in args.files:
-        for path in sorted(glob.glob(pat)):
-            d = load_file(path)
-            if int(d['meta']['pbc_x']) != 0:
-                continue
-            by_L.setdefault(int(d['meta']['L']), []).append(d)
-    ds = {L: merge_datasets(v) for L, v in sorted(by_L.items())}
-    Ls = sorted(ds.keys())
-    La = np.array(Ls, float)
-    q_grid = ds[Ls[0]]['q_grid']
-    iq0 = int(np.argmin(np.abs(q_grid - 0.0)))
-    iq1 = int(np.argmin(np.abs(q_grid - 1.0)))
-
-    cyl_by_L = {}
-    for pat in args.cyl:
-        for path in sorted(glob.glob(pat)):
-            d = load_file(path)
-            if int(d['meta']['pbc_x']) == 1:
-                cyl_by_L.setdefault(int(d['meta']['L']), []).append(d)
-    cds = {L: merge_datasets(v) for L, v in sorted(cyl_by_L.items())}
-
-    print("=== Merged Square Ensembles (W_c=5.952, E_c=1.0) ===")
-    tot_samp = 0
-    meta_out = {}
-    for L in Ls:
-        m = ds[L]['meta']
-        tot_samp += int(m['n_samples'])
-        mf = ds[L]['max_frac']['corn_w4']
-        r1 = ds[L]['rq']['corn_w4'][:, iq1]
-        c = ds[L]['blk_cnt']
-        rho1 = r1.sum() / c.sum() * L * L
-        rho1_se = jk_stats((r1.sum() - r1) / (c.sum() - c) * L * L)[1]
-        print(f"  L={L:3d}: n={int(m['n_samples']):6d} fail={int(m['n_fail']):2d} blk={int(m['n_blocks']):3d} "
-              f"max_res={m['max_res']:.2e} | <rho>_c L^2={rho1:.4f}±{rho1_se:.4f} | "
-              f"maxFc(q=0.5,1,1.5)={mf[12]:.4f},{mf[18]:.4f},{mf[24]:.4f}")
-        meta_out[str(L)] = dict(n=int(m['n_samples']), fail=int(m['n_fail']), blocks=int(m['n_blocks']),
-                                max_res=float(m['max_res']), rho1_c_L2=float(rho1), rho1_c_L2_se=float(rho1_se),
-                                maxFc_05=float(mf[12]), maxFc_10=float(mf[18]), maxFc_15=float(mf[24]))
-    print(f"  TOTAL realizations = {tot_samp:,}")
-
-    # 1. alpha_0 stability
-    print("\n=== Singularity Maximum alpha_0 (q=0) ===")
-    alpha0_out = {}
-    for reg in ['bulk', 'bulk6', 'edge_h1', 'edge_h1_l6', 'edge_h2', 'edge_d1', 'corn_w1', 'corn_w2', 'corn_w4', 'corn_sh01', 'corn_sh11']:
-        Am, As = [], []
-        for L in Ls:
-            _, _, Af, Aj = lnZ_jk(ds[L], reg)
-            Am.append(Af[iq0]); As.append(jk_stats(Aj[:, iq0])[1])
-        Am, As = np.array(Am), np.array(As)
-        alpha0_out[reg] = {}
-        line = f"  {reg:10s}"
-        for lmin in [24, 32, 48, 64]:
-            mk = La >= lmin
-            if mk.sum() < 3:
-                continue
-            r = wls_fit(La[mk], Am[mk], As[mk], 'lin')
-            alpha0_out[reg][f'L>={lmin}'] = r
-            line += f" | L>={lmin:2d}: {r['slope']:.4f}±{r['se']:.4f} ({r['chi2']:.1f}/{r['dof']})"
-        print(line)
-
-    # 2. Primary unbiased estimator: Z_q = L^{2q} <rho^q>
-    def compute_pair(creg, ereg):
-        nL, nq = len(Ls), len(q_grid)
-        Rm, Rs = np.zeros((nL, nq)), np.zeros((nL, nq))
-        Ym, Ys = np.zeros((nL, nq)), np.zeros((nL, nq))
-        Cm, Cs = np.zeros((nL, nq)), np.zeros((nL, nq))
-        Em, Es = np.zeros((nL, nq)), np.zeros((nL, nq))
-        Acm, Acs = np.zeros((nL, nq)), np.zeros((nL, nq))
-        Aem, Aes = np.zeros((nL, nq)), np.zeros((nL, nq))
-        for iL, L in enumerate(Ls):
-            cf, cj, acf, acj = lnZ_jk(ds[L], creg)
-            ef, ej, aef, aej = lnZ_jk(ds[L], ereg)
-            Cm[iL] = cf; Cs[iL] = jk_stats(cj)[1]
-            Em[iL] = ef; Es[iL] = jk_stats(ej)[1]
-            Rm[iL] = cf - 2.0 * ef; Rs[iL] = jk_stats(cj - 2.0 * ej)[1]
-            Acm[iL] = acf; Acs[iL] = jk_stats(acj)[1]
-            Aem[iL] = aef; Aes[iL] = jk_stats(aej)[1]
-            ycf, ycj = lnY_jk(ds[L], creg)
-            yef, yej = lnY_jk(ds[L], ereg)
-            Ym[iL] = ycf - 2.0 * yef; Ys[iL] = jk_stats(ycj - 2.0 * yej)[1]
-
-        res = {}
-        for iq, q in enumerate(q_grid):
-            qk = f"{q:.2f}"
-            ent = dict(fits_Z={}, fits_Y={}, twopt_Z=[])
-            for i in range(nL - 1):
-                dln = math.log(La[i + 1] / La[i])
-                ent['twopt_Z'].append(dict(L1=Ls[i], L2=Ls[i + 1],
-                                           val=float(-(Rm[i + 1, iq] - Rm[i, iq]) / dln),
-                                           se=float(math.hypot(Rs[i + 1, iq], Rs[i, iq]) / dln)))
-            for lmin in [24, 32, 48, 64, 96]:
-                mk = La >= lmin
-                if mk.sum() < 3:
-                    continue
-                Ls_s = La[mk]
-                f = dict(
-                    lin=wls_fit(Ls_s, Rm[mk, iq], Rs[mk, iq], 'lin'),
-                    edge=wls_fit(Ls_s, Em[mk, iq], Es[mk, iq], 'lin'),
-                    corn=wls_fit(Ls_s, Cm[mk, iq], Cs[mk, iq], 'lin'),
-                    alpha_e=wls_fit(Ls_s, Aem[mk, iq], Aes[mk, iq], 'lin'),
-                    alpha_c=wls_fit(Ls_s, Acm[mk, iq], Acs[mk, iq], 'lin'),
-                )
-                if mk.sum() >= 4:
-                    for yv in [0.5, 1.0, 1.5, 2.0]:
-                        f[f'y={yv}'] = wls_fit(Ls_s, Rm[mk, iq], Rs[mk, iq], 'irr', yv)
-                    f['log'] = wls_fit(Ls_s, Rm[mk, iq], Rs[mk, iq], 'log')
-                if mk.sum() >= 5:
-                    fr = wls_fit(Ls_s, Rm[mk, iq], Rs[mk, iq], 'free')
-                    if fr is not None:
-                        f['free'] = fr
-                ent['fits_Z'][f'L>={lmin}'] = f
-                ent['fits_Y'][f'L>={lmin}'] = dict(lin=wls_fit(Ls_s, Ym[mk, iq], Ys[mk, iq], 'lin'))
-            # Saddle-point exponent f_c(alpha_q^c) = q*alpha_q^c - 2*q - Delta_q^c (d_c=0)
-            f24 = ent['fits_Z']['L>=24']
-            ac = f24['alpha_c']['slope']; dc = f24['corn']['slope']
-            fc = q * ac - 2.0 * q - dc
-            ent['f_c'] = float(fc)
-            ent['N_min_Lmax'] = float(Ls[-1] ** max(0.0, -fc))
-            ent['max_frac_corn'] = {str(L): float(ds[L]['max_frac'][creg][iq]) for L in Ls}
-            ent['max_frac_edge'] = {str(L): float(ds[L]['max_frac'][ereg][iq]) for L in Ls}
-            res[qk] = ent
-        return res
-
-    pairs = [('corn_w4', 'edge_h1'), ('corn_w2', 'edge_h1'), ('corn_w1', 'edge_h1'),
-             ('corn_w4', 'edge_h2'), ('corn_w4', 'edge_d1'), ('corn_w4', 'edge_h1_l6')]
-    pairs_out = {f"{c}_vs_{e}": compute_pair(c, e) for c, e in pairs}
-    mr = pairs_out['corn_w4_vs_edge_h1']
-
-    print(f"\n=== PRIMARY UNBIASED TABLE (Z_q = L^{{2q}}<rho^q>): corn_w4 vs edge_h1 (L={Ls[0]}..{Ls[-1]}) ===")
-    hdr = (f"{'q':>5s} | {'De(24)':>13s} | {'Dc(24)':>13s} | {'f_c':>5s} {'Nmin':>6s} | "
-           f"{'dqZ(lin,24)':>13s} {'p':>5s} | {'dqZ(y=1,24)':>13s} {'p':>5s} | {'dqZ(lin,48)':>13s} | {'dqY(lin,24)':>13s}")
-    print(hdr)
-    print('-' * len(hdr))
-    for q in q_grid:
-        qk = f"{q:.2f}"
-        f24 = mr[qk]['fits_Z']['L>=24']
-        f48 = mr[qk]['fits_Z'].get('L>=48', {}).get('lin')
-        fy = mr[qk]['fits_Y']['L>=24']['lin']
-        def fm(d):
-            return f"{d['slope']:+6.4f}±{d['se']:.4f}" if d else "     ---     "
-        print(f"{q:5.2f} | {fm(f24['edge'])} | {fm(f24['corn'])} | {mr[qk]['f_c']:+5.2f} {mr[qk]['N_min_Lmax']:6.0f} | "
-              f"{fm(f24['lin'])} {f24['lin']['p']:5.2f} | {fm(f24.get('y=1.0'))} {f24.get('y=1.0',{}).get('p',float('nan')):5.2f} | "
-              f"{fm(f48)} | {fm(fy)}")
-
-    # Also test restricted well-sampled window L <= 96 for q >= 0.75 (where f_c <= -0.4 -> Nmin << n_96!)
-    print("\n=== Unbiased Check on L <= 96 Only (high stats: n=6.5k..34k, maxFc<=0.028 at q=1.5) ===")
-    mk96 = La <= 96
-    Ls96 = La[mk96]
-    sub96_out = {}
-    for qq in [-0.5, -0.3, 0.0, 0.1, 0.25, 0.5, 0.75, 0.9, 1.0, 1.1, 1.25, 1.5]:
-        iq = int(np.argmin(np.abs(q_grid - qq)))
-        rm, rs, cm, cs, em, es = [], [], [], [], [], []
-        for L in Ls:
-            if L > 96:
-                continue
-            cf, cj, _, _ = lnZ_jk(ds[L], 'corn_w4')
-            ef, ej, _, _ = lnZ_jk(ds[L], 'edge_h1')
-            rm.append(cf[iq] - 2.0 * ef[iq]); rs.append(jk_stats(cj[:, iq] - 2.0 * ej[:, iq])[1])
-            cm.append(cf[iq]); cs.append(jk_stats(cj[:, iq])[1])
-            em.append(ef[iq]); es.append(jk_stats(ej[:, iq])[1])
-        r = wls_fit(Ls96, np.array(rm), np.array(rs), 'lin')
-        r1 = wls_fit(Ls96, np.array(rm), np.array(rs), 'irr', 1.0)
-        rc = wls_fit(Ls96, np.array(cm), np.array(cs), 'lin')
-        re = wls_fit(Ls96, np.array(em), np.array(es), 'lin')
-        sub96_out[f"{qq:.2f}"] = dict(dq_lin=r, dq_y1=r1, corn=rc, edge=re)
-        print(f"  q={qq:+5.2f}: De={re['slope']:+.4f}±{re['se']:.4f} Dc={rc['slope']:+.4f}±{rc['se']:.4f} | "
-              f"dqZ(lin)={r['slope']:+.4f}±{r['se']:.4f} ({r['chi2']:.1f}/{r['dof']}, p={r['p']:.2f}) | "
-              f"dqZ(y=1)={r1['slope']:+.4f}±{r1['se']:.4f}")
-
-    # Running 2-point slopes (unbiased Z_q)
-    sel_qs = [-0.5, -0.3, 0.25, 0.5, 0.75, 1.0, 1.25, 1.5]
-    print("\n=== Running 2-Point Slopes delta_q^Z(L1, L2) [corn_w4 vs edge_h1] ===")
-    print(f"{'L1-L2':>8s} " + " ".join(f"{q:12.2f}" for q in sel_qs))
-    for i in range(len(Ls) - 1):
-        row = f"{Ls[i]:3d}-{Ls[i+1]:<4d}"
-        for q in sel_qs:
-            tp = mr[f"{q:.2f}"]['twopt_Z'][i]
-            row += f" {tp['val']:+6.3f}±{tp['se']:.3f}"
-        print(row)
-
-    # Region sensitivity (unbiased Z_q, L>=24)
-    print("\n=== Region Sensitivity (unbiased dqZ, L>=24 lin) ===")
-    for pkey, pres in pairs_out.items():
-        vals = " ".join(f"q={qq:+.2f}:{pres[f'{qq:.2f}']['fits_Z']['L>=24']['lin']['slope']:+.4f}±{pres[f'{qq:.2f}']['fits_Z']['L>=24']['lin']['se']:.4f}"
-                        for qq in [-0.5, -0.3, 0.25, 0.5, 0.75, 1.0, 1.25])
-        print(f"  {pkey:22s}: {vals}")
-
-    # Mirlin symmetry (unbiased Z_q, L>=24 and L<=96)
-    print("\n=== Mirlin Symmetry (unbiased Z_q): Delta_q - Delta_{1-q} (all L and L<=96) ===")
-    mirlin_out = {}
-    for qq in [0.1, 0.2, 0.25, 0.3, 0.4, -0.1, -0.2, -0.3, -0.5]:
-        qm = 1.0 - qq
-        if not any(np.isclose(q_grid, qm)):
-            continue
-        fq = mr[f"{qq:.2f}"]['fits_Z']['L>=24']; fqm = mr[f"{qm:.2f}"]['fits_Z']['L>=24']
-        iq = int(np.argmin(np.abs(q_grid - qq))); iqm = int(np.argmin(np.abs(q_grid - qm)))
-        # Paired jackknife difference across all L and L<=96
-        for tag, mask in [('all', np.ones(len(Ls), bool)), ('L<=96', La <= 96)]:
-            dm_c, ds_c, dm_e, ds_e = [], [], [], []
-            for iL, L in enumerate(Ls):
-                if not mask[iL]:
-                    continue
-                cf, cj, _, _ = lnZ_jk(ds[L], 'corn_w4')
-                ef, ej, _, _ = lnZ_jk(ds[L], 'edge_h1')
-                dm_c.append(cf[iq] - cf[iqm]); ds_c.append(jk_stats(cj[:, iq] - cj[:, iqm])[1])
-                dm_e.append(ef[iq] - ef[iqm]); ds_e.append(jk_stats(ej[:, iq] - ej[:, iqm])[1])
-            rc = wls_fit(La[mask], np.array(dm_c), np.array(ds_c), 'lin')
-            re = wls_fit(La[mask], np.array(dm_e), np.array(ds_e), 'lin')
-            if tag == 'all':
-                mirlin_out[f"{qq:.2f}"] = dict(corn_all=rc, edge_all=re)
-            else:
-                mirlin_out[f"{qq:.2f}"]['corn_le96'] = rc
-                mirlin_out[f"{qq:.2f}"]['edge_le96'] = re
-        mc_a = mirlin_out[f"{qq:.2f}"]['corn_all']; me_a = mirlin_out[f"{qq:.2f}"]['edge_all']
-        mc_9 = mirlin_out[f"{qq:.2f}"]['corn_le96']; me_9 = mirlin_out[f"{qq:.2f}"]['edge_le96']
-        print(f"  q={qq:+5.2f}v{qm:+5.2f} | ALL: edge={me_a['slope']:+.4f}±{me_a['se']:.4f} corn={mc_a['slope']:+.4f}±{mc_a['se']:.4f} | "
-              f"L<=96: edge={me_9['slope']:+.4f}±{me_9['se']:.4f} corn={mc_9['slope']:+.4f}±{mc_9['se']:.4f}")
-
-    # Bulk check
-    print("\n=== Bulk Check (unbiased Z_q, L>=24) ===")
-    bulk_out = {}
-    for qq in [-0.5, -0.3, 0.0, 0.25, 0.5, 0.75, 1.0, 1.25, 1.5]:
-        iq = int(np.argmin(np.abs(q_grid - qq)))
-        bm, bs = [], []
-        for L in Ls:
-            bf, bj, _, _ = lnZ_jk(ds[L], 'bulk')
-            bm.append(bf[iq]); bs.append(jk_stats(bj[:, iq])[1])
-        r = wls_fit(La, np.array(bm), np.array(bs), 'lin')
-        bulk_out[f"{qq:.2f}"] = r
-        print(f"  q={qq:+5.2f}: Delta_b={r['slope']:+.4f}±{r['se']:.4f} ({r['chi2']:.1f}/{r['dof']})")
-
-    # Cylinder check
-    cyl_out = {}
-    if cds:
-        cLs = sorted(cds.keys()); cLa = np.array(cLs, float)
-        print(f"\n=== Cylinder Straight-Edge Check (L={cLs}) ===")
-        for reg in ['bulk', 'edge_h1']:
-            cyl_out[reg] = {}
-            for qq in [-0.5, 0.0, 0.25, 0.5, 0.75, 1.0, 1.5]:
-                iq = int(np.argmin(np.abs(q_grid - qq)))
-                ym, ys = [], []
-                for L in cLs:
-                    zf, zj, af, aj = lnZ_jk(cds[L], reg)
-                    if qq == 0.0:
-                        ym.append(af[iq]); ys.append(jk_stats(aj[:, iq])[1])
-                    else:
-                        ym.append(zf[iq]); ys.append(jk_stats(zj[:, iq])[1])
-                r = wls_fit(cLa, np.array(ym), np.array(ys), 'lin')
-                cyl_out[reg][f"{qq:.2f}"] = r
-            print(f"  cyl {reg:8s}: alpha0={cyl_out[reg]['0.00']['slope']:.4f}±{cyl_out[reg]['0.00']['se']:.4f} "
-                  f"D(0.5)={cyl_out[reg]['0.50']['slope']:+.4f}±{cyl_out[reg]['0.50']['se']:.4f} "
-                  f"D(1.0)={cyl_out[reg]['1.00']['slope']:+.4f}±{cyl_out[reg]['1.00']['se']:.4f}")
-
-    # Direct alpha_0 paired difference (unbiased)
-    print("\n=== Paired alpha_0^{corn_w4} - 2*alpha_0^{edge_h1} + 2 ===")
-    d0m, d0s = [], []
-    for L in Ls:
-        _, _, acf, acj = lnZ_jk(ds[L], 'corn_w4')
-        _, _, aef, aej = lnZ_jk(ds[L], 'edge_h1')
-        d0m.append(acf[iq0] - 2.0 * aef[iq0])
-        d0s.append(jk_stats(acj[:, iq0] - 2.0 * aej[:, iq0])[1])
-    d0_res = {}
-    for lmin in [24, 32, 48, 64]:
-        mk = La >= lmin
-        if mk.sum() < 3:
-            continue
-        r = wls_fit(La[mk], np.array(d0m)[mk], np.array(d0s)[mk], 'lin')
-        d0_res[f'L>={lmin}'] = dict(diff=r['slope'] + 2.0, se=r['se'], chi2=r['chi2'], dof=r['dof'], p=r['p'])
-        print(f"  L>={lmin:2d}: {r['slope'] + 2.0:+.4f}±{r['se']:.4f} ({r['chi2']:.1f}/{r['dof']}, p={r['p']:.2f})")
-
-    # Relative deviation delta_q / (2 Delta_q^edge) in clean pre-cutoff window
-    print("\n=== Relative Deviation delta_q / (2 Delta_q^edge) (L>=24, unbiased Z_q) ===")
-    for qq in [-0.5, -0.3, -0.25, -0.2, -0.1, 0.1, 0.2, 0.25, 0.3, 0.4, 0.5, 0.6, 0.7, 0.75]:
-        f = mr[f"{qq:.2f}"]['fits_Z']['L>=24']
-        denom = 2.0 * f['edge']['slope']
-        print(f"  q={qq:+5.2f}: dq={f['lin']['slope']:+.4f}±{f['lin']['se']:.4f} | 2*De={denom:+.4f} | rel={f['lin']['slope']/denom*100:+.2f}%±{f['lin']['se']/abs(denom)*100:.2f}% | z={f['lin']['slope']/f['lin']['se']:+.2f}σ")
-
-    hist_out = {reg: hist_moments(ht) for reg, ht in ds[Ls[-1]]['hist'].items()}
-    print(f"\n=== PDF Moments at L={Ls[-1]} ===")
-    for reg, hm in hist_out.items():
-        print(f"  {reg:10s}: count={hm['total']} mean={hm['mean']:+.3f} std={hm['std']:.3f} skew={hm['skew']:+.3f}")
-
+    ds = read_ensemble(args.files, 0)
+    res = analyze(ds, read_ensemble(args.cyl, 1), read_ensemble(args.met, 0))
+    report(res)
     if args.json:
-        payload = dict(meta=meta_out, Ls=Ls, total_samples=tot_samp, q_grid=[float(x) for x in q_grid],
-                       alpha0=alpha0_out, d_alpha0=d0_res, pairs=pairs_out, sub96=sub96_out,
-                       mirlin=mirlin_out, bulk=bulk_out, cyl=cyl_out, hist_Lmax=hist_out)
-        with open(args.json, 'w') as f:
-            json.dump(payload, f, indent=2)
-        print(f"\nSaved -> {args.json}")
+        with open(args.json, 'w', encoding='utf-8') as fp:
+            json.dump(res, fp, indent=2, allow_nan=False)
+            fp.write('\n')
+    if args.csv:
+        export_comparison(args.csv, np.array(res['Ls']), res['q_grid'], res['lmax_scan'])
 
 
 if __name__ == '__main__':

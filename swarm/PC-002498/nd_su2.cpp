@@ -5,14 +5,15 @@
 // Why Eigen-Delay?
 //   Static nested dissection on indefinite Hermitian matrices (H - Ec*I) suffers catastrophic
 //   pivot/Schur growth at L >= 128 when a sub-block A_SS happens to have an eigenvalue near 0.
-//   Here, each node diagonalizes its local Hermitian separator+delayed block A_SS = Q Lambda Q^H,
+//   When an LU check flags a potential instability, the node diagonalizes its local
+//   Hermitian separator+delayed block A_SS = Q Lambda Q^H,
 //   eliminates ONLY well-conditioned modes |lambda_i| >= tau (bounding ||Lambda_g^{-1}|| <= 1/tau),
 //   and delays the rare near-zero modes (|lambda_i| < tau) into the parent's separator block.
-//   At the root (nb = 0), ALL remaining modes are solved directly via zheevd_ (exact to ~1e-14).
-//   Result: exact Hermiticity, zero pivot blowup for all L, ~12-16 Lanczos matvecs per sample!
+//   At the root (nb = 0), ALL remaining modes are solved directly via zheevd_.
+//   The final residual is checked on the original operator.
 //
 // Build:
-//   g++ -O3 -march=native -Wall -Wextra nd_su2_v2.cpp -o nd_su2 -lopenblas -llapack -lm
+//   g++ -std=c++17 -O3 -march=native -Wall -Wextra nd_su2.cpp -o nd_su2 -lopenblas -llapack -lm
 // Run strictly single-threaded per process:
 //   OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 ./nd_su2 ...
 
@@ -1073,7 +1074,8 @@ int run_bench(const std::vector<int>& Ls, int leaf_max, double tau) {
 }
 
 int run_production(int L, bool pbc_x, double W, double Ec, int n_samples, int n_blocks,
-                   uint64_t seed, const std::string& out_path, int leaf_max, double tau) {
+                   uint64_t seed, const std::string& out_path, int leaf_max, double tau,
+                   uint64_t sample_start) {
     SU2Lattice lat; lat.init(L, pbc_x, W, Ec);
     NDEigDelaySolver nd; nd.init(L, pbc_x, leaf_max, tau);
     RegionSites rs = build_regions(L, pbc_x);
@@ -1097,7 +1099,10 @@ int run_production(int L, bool pbc_x, double W, double Ec, int n_samples, int n_
     auto t_start = std::chrono::steady_clock::now();
 
     for (int s = 0; s < n_samples; ++s) {
-        RNG rng(seed + static_cast<uint64_t>(s) * 1000003ULL);
+        // For a replay of a single archived block, keep the global index for
+        // BOTH RNG streams. The output block numbering still starts from zero.
+        const uint64_t sample_index = sample_start + static_cast<uint64_t>(s);
+        RNG rng(seed + sample_index * 1000003ULL);
         lat.randomize(rng);
         int rc = nd.factor(lat);
         if (rc != 0) { ++n_fail; continue; }
@@ -1105,7 +1110,7 @@ int run_production(int L, bool pbc_x, double W, double Ec, int n_samples, int n_
         if (er.residual > max_res) max_res = er.residual;
         if (er.residual > 1e-9) {
             // One retry with fresh Lanczos vector & higher m_max=64 in case of near-degeneracy
-            RNG r2(seed + static_cast<uint64_t>(s) * 999983ULL + 77777ULL);
+            RNG r2(seed + sample_index * 999983ULL + 77777ULL);
             EigenResult er2 = find_closest_eigenstate(lat, nd, r2, 64, 1e-11, 16);
             if (er2.residual < er.residual) er = std::move(er2);
         }
@@ -1162,7 +1167,9 @@ int run_production(int L, bool pbc_x, double W, double Ec, int n_samples, int n_
     out << "# L " << L << " pbc_x " << (pbc_x ? 1 : 0) << " W " << W << " Ec " << Ec
         << " n_samples " << n_samples << " n_blocks " << n_blocks << " seed " << seed
         << " n_fail " << n_fail << " max_res " << max_res << " avg_k " << (n_ok ? sum_k / n_ok : 0.0)
-        << " elapsed_s " << elapsed << " tau " << tau << "\n";
+        << " elapsed_s " << elapsed << " tau " << tau;
+    if (sample_start != 0) out << " sample_start " << sample_start;
+    out << "\n";
     out << "# q_grid";
     for (double q : Q_GRID) out << " " << q;
     out << "\n# reg_sizes";
@@ -1201,7 +1208,7 @@ int run_production(int L, bool pbc_x, double W, double Ec, int n_samples, int n_
 
 int main(int argc, char** argv) {
     if (argc < 2) {
-        std::cerr << "Usage: nd_su2 verify [tau] | bench tau L1 [L2 ...] | run L pbc_x W Ec n_samples n_blocks seed out_path [leaf_max] [tau]\n";
+        std::cerr << "Usage: nd_su2 verify [tau] | bench tau L1 [L2 ...] | run L pbc_x W Ec n_samples n_blocks seed out_path [leaf_max] [tau] [sample_start]\n";
         return 1;
     }
     std::string mode = argv[1];
@@ -1223,7 +1230,9 @@ int main(int argc, char** argv) {
         std::string out_path = argv[9];
         int leaf_max = (argc >= 11) ? std::atoi(argv[10]) : 16;
         double tau = (argc >= 12) ? std::atof(argv[11]) : 0.02;
-        return run_production(L, pbc_x, W, Ec, n_samples, n_blocks, seed, out_path, leaf_max, tau);
+        uint64_t sample_start = (argc >= 13) ? std::strtoull(argv[12], nullptr, 10) : 0;
+        return run_production(L, pbc_x, W, Ec, n_samples, n_blocks, seed, out_path, leaf_max, tau,
+                              sample_start);
     }
     std::cerr << "Invalid args\n";
     return 1;

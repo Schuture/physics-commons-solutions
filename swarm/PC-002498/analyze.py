@@ -1,28 +1,10 @@
 #!/usr/bin/env python3
-"""Analyze block-averaged moment files produced by nd_su2.
+"""Block-file reader and exploratory Y-only fits for PC-002498.
 
-Computes:
-  - Delta_q^g(L) = -ln( <rho^q>_g / <rho>_g^q ) / ln(L)  [note: L^{-2q - Delta_q} / (L^{-2})^q = L^{-Delta_q}]
-    Wait: CAREFUL! For each L separately, the ratio <rho^q>_g / <rho>_g^q ~ c_q^g * L^{-Delta_q^g}
-    has a non-universal prefactor c_q^g!
-    So true exponents Delta_q^g are extracted from:
-      (a) Local two-point log-slopes between L1 and L2:
-            Delta_q^g(L1, L2) = -ln( Y_q^g(L2) / Y_q^g(L1) ) / ln(L2 / L1),
-          where Y_q^g(L) = <rho^q>_g / <rho>_g^q.
-      (b) Direct paired jackknife ratio for the conformal wedge difference (theta = pi/2):
-            R_q(L) = Y_q^{corn}(L) / [Y_q^{edge}(L)]^2  ~  C_q * L^{-delta_q},
-          where delta_q = Delta_q^{pi/2} - 2 * Delta_q^{edge}.
-      (c) Direct local singularity exponent alpha_q^g from <rho^q ln rho>_g / <rho^q>_g ~ -alpha_q^g ln L + const:
-            alpha_q^g(L1, L2) = -( A_q^g(L2) - A_q^g(L1) ) / ln(L2 / L1).
-      (d) Global FSS fits to ln Y_q^g(L) = const - Delta_q * ln L + B * L^{-|y|} (and same for ln R_q(L)),
-          with full jackknife error propagation over combined blocks!
-      (e) Multi-size power-law fit ln Y_q^g(L) = const - Delta_q * ln L over [L_min, L_max] windows!
-  - Checks:
-      * Exact normalization Delta_0 = Delta_1 = 0
-      * Mirlin symmetry Delta_q = Delta_{1-q} (for 0 <= q <= 1 and negative q)
-      * Rare-event dominance diagnostic max_s (rho_s^q) / sum_s (rho_s^q)
-      * Square straight-edge vs cylinder straight-edge agreement
-      * Microscopic region convergence (w=1,2,4; h=1,2,d1; bulk vs bulk6)
+Use analyze_final.py for the revised results, paired errors and both estimators.
+Here Y_q^g = <rho^q>_g / <rho>_g^q. Its log slope includes the fitted
+first-moment term. Y_0 and Y_1 are identically one. The leave-one-block
+replicates preserve the dependence of edge and corner observables.
 """
 import argparse
 import glob
@@ -87,10 +69,16 @@ def merge_datasets(dlist):
         return base
     q_grid = base['q_grid']
     reg_sizes = base['reg_sizes']
+    for d in dlist[1:]:
+        if (any(d['meta'][k] != base['meta'][k] for k in ('L', 'pbc_x', 'W', 'Ec'))
+                or reg_sizes != d['reg_sizes'] or not np.array_equal(q_grid, d['q_grid'])):
+            raise ValueError('Incompatible moment shards')
+    if len({d['meta']['seed'] for d in dlist}) != len(dlist):
+        raise ValueError('Duplicate shard seed')
     blk_cnt = np.concatenate([d['blk_cnt'] for d in dlist])
     rq = {r: np.concatenate([d['rq'][r] for d in dlist], axis=0) for r in base['rq']}
     lrq = {r: np.concatenate([d['lrq'][r] for d in dlist], axis=0) for r in base['lrq']}
-    # Combine max_frac conservatively: max_i (max_i / sum_i) -> upper bound max(max_frac_i * sum_i) / sum_tot
+    # Recover each shard maximum, take their max, then divide by the pooled sum.
     max_frac = {}
     for r in base['max_frac']:
         tot_s = sum(d['rq'][r].sum(axis=0) for d in dlist)
@@ -147,7 +135,7 @@ def make_jk_lnY_lnA(ds, reg):
 
 def paired_lnR_jk(ds, creg, ereg):
     """Direct paired jackknife of ln R_q(L) = ln Y_q^corn(L) - 2 ln Y_q^edge(L)
-    using the SAME ensemble blocks so sample covariance cancels!
+    using the same ensemble blocks to propagate the covariance.
     """
     lnYc_f, lnYc_j, _, _ = make_jk_lnY_lnA(ds, creg)
     lnYe_f, lnYe_j, _, _ = make_jk_lnY_lnA(ds, ereg)
@@ -270,7 +258,7 @@ def main():
             print(f"  cyl {reg:10s}: L={cyl_Ls[0]}..{cyl_Ls[-1]} alpha0={sl:.4f}+-{sse:.4f} (chi2/dof={chi2:.1f}/{dof})")
 
     # 2. Local two-point slopes for delta_q = Delta_q^corn - 2 Delta_q^edge
-    print(f"\n=== Paired Direct Difference delta_q(L) = Delta_q[{args.creg}] - 2*Delta_q[{args.ereg}] ===")
+    print(f"\n=== Mean-divided Y, paired difference delta_q(L) = Delta_q[{args.creg}] - 2*Delta_q[{args.ereg}] ===")
     lnR_m = np.zeros((len(sq_Ls), len(q_grid)))
     lnR_se = np.zeros((len(sq_Ls), len(q_grid)))
     lnYc_m = np.zeros_like(lnR_m); lnYc_se = np.zeros_like(lnR_m)

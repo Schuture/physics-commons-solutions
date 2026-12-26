@@ -1,5 +1,8 @@
 #!/usr/bin/env python3
-"""Comprehensive FSS and convergence analyzer for PC-002498 (2D symplectic SU(2) model).
+"""Exploratory mean-divided (Y-only) fits for PC-002498.
+
+For the revised paired analysis of Z and Y run analyze_final.py.
+The Y slopes include the size dependence of the empirical first moments.
 
 Reads nd_su2 shard files, merges independent seeds per (L, pbc_x), and computes:
   - alpha_0^g and full alpha_q^g(L) (identifying normalization cutoff alpha_q^{pi/2} = 0)
@@ -7,7 +10,7 @@ Reads nd_su2 shard files, merges independent seeds per (L, pbc_x), and computes:
   - Paired jackknife delta_q(L) = Delta_q^{pi/2}(L) - 2 Delta_q^{edge}(L)
   - Multiple extrapolation models (lin, L^{-|y|} for |y|=0.5,0.75,1.0,1.5,2.0, 1/ln L, free y)
     across L_min windows (24, 32, 48, 64)
-  - Exact Mirlin symmetry Delta_q - Delta_{1-q}
+  - Exploratory q vs 1-q contrasts (errors here omit cross-q covariance)
   - Rare-event max_frac diagnostics and PDF summary moments from HIST
   - Saves machine-readable JSON if --json is given.
 """
@@ -184,7 +187,7 @@ def main():
 
     # Print detailed main table: corn_w4 vs edge_h1
     main_res = pairs_out['corn_w4_vs_edge_h1']
-    print("\n=== MAIN TABLE: corn_w4 vs edge_h1 (L >= 24 and L >= 48) ===")
+    print("\n=== Mean-divided Y: corn_w4 vs edge_h1 (L >= 24 and L >= 48) ===")
     hdr = f"{'q':>5s} | {'a_c':>6s} {'a_pred':>6s} | {'dq(lin,24)':>13s} {'p':>5s} | {'dq(y=1,24)':>13s} {'p':>5s} | {'dq(y=.5,24)':>13s} | {'dq(log,24)':>13s} | {'dq(lin,48)':>13s} {'p':>5s} | {'maxFc':>6s}"
     print(hdr)
     print('-' * len(hdr))
@@ -232,7 +235,7 @@ def main():
             print(line48)
 
     # Mirlin symmetry on main_res (L>=24 and L>=48)
-    print("\n=== Mirlin Symmetry Delta_q - Delta_{1-q} (corn_w4, edge_h1, L>=24) ===")
+    print("\n=== Y symmetry diagnostic (marginal errors combined without covariance) ===")
     mirlin_out = {}
     for q in [0.1, 0.2, 0.25, 0.3, 0.4, -0.1, -0.2, -0.3, -0.5]:
         qm = 1.0 - q

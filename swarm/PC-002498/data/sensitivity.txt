@@ -1,0 +1,47 @@
+q=.50 paired sensitivity checks, corn_w4 and edge_h1.
+Within-shard block bootstrap, 10000 draws, seed 2498 (NumPy default_rng).
+SEs hold fitted weights fixed. Bootstrap SDs also shown after re-estimating weights.
+
+24 through 64, first moments under a finite nonzero limiting scaled mean
+log observable       constant chi2/dof (p)    a + b/L chi2/dof (p)
+C1                   13.215/3 (p=0.00419)       2.770/2 (p=0.25035)
+E1                    0.709/3 (p=0.87102)       0.038/2 (p=0.98107)
+R1                    3.818/3 (p=0.28185)       1.057/2 (p=0.58942)
+linear                                  Z                 Y               Y-Z
+archive jackknife         +0.00108 ± 0.00559 -0.01265 ± 0.00437 -0.01373 ± 0.00835
+    bootstrap fixed      SD           0.00553           0.00431           0.00824
+    bootstrap reweighted SD           0.00559           0.00438           0.00833
+count-aware delta method  +0.00108 ± 0.00558 -0.01266 ± 0.00436 -0.01374 ± 0.00834
+production jackknife      +0.00217 ± 0.00596 -0.01182 ± 0.00465 -0.01399 ± 0.00890
+1/L                                     Z                 Y               Y-Z
+archive jackknife         -0.01712 ± 0.03776 -0.03006 ± 0.02921 -0.01295 ± 0.05583
+    bootstrap fixed      SD           0.03716           0.02895           0.05503
+    bootstrap reweighted SD           0.03722           0.02906           0.05506
+count-aware delta method  -0.01712 ± 0.03769 -0.03010 ± 0.02914 -0.01299 ± 0.05572
+production jackknife      -0.02539 ± 0.03977 -0.03799 ± 0.03122 -0.01260 ± 0.05940
+
+24 through 256, first moments under a finite nonzero limiting scaled mean
+log observable       constant chi2/dof (p)    a + b/L chi2/dof (p)
+C1                   25.463/7 (p=0.00063)      11.073/6 (p=0.08613)
+E1                    2.159/7 (p=0.95053)       1.715/6 (p=0.94398)
+R1                   10.972/7 (p=0.13985)       6.135/6 (p=0.40820)
+linear                                  Z                 Y               Y-Z
+archive jackknife         +0.00087 ± 0.00408 -0.01367 ± 0.00360 -0.01454 ± 0.00646
+    bootstrap fixed      SD           0.00402           0.00354           0.00634
+    bootstrap reweighted SD           0.00419           0.00366           0.00656
+count-aware delta method  +0.00087 ± 0.00407 -0.01366 ± 0.00358 -0.01453 ± 0.00644
+production jackknife      +0.00129 ± 0.00422 -0.01317 ± 0.00375 -0.01446 ± 0.00671
+1/L                                     Z                 Y               Y-Z
+archive jackknife         -0.00263 ± 0.01674 -0.02267 ± 0.01565 -0.02004 ± 0.02709
+    bootstrap fixed      SD           0.01653           0.01531           0.02656
+    bootstrap reweighted SD           0.01731           0.01597           0.02769
+count-aware delta method  -0.00264 ± 0.01672 -0.02247 ± 0.01553 -0.01983 ± 0.02698
+production jackknife      -0.00601 ± 0.01721 -0.02548 ± 0.01614 -0.01948 ± 0.02793
+
+Adding sizes above 64. Each change is the full fit minus the fit through 64.
+The row-difference errors and bootstrap SDs below hold weights fixed.
+model                             Z                 Y               Y-Z
+linear                    -0.00021 ± 0.00382 -0.00102 ± 0.00248 -0.00080 ± 0.00532
+    bootstrap SD                      0.00379           0.00242           0.00524
+1/L                       +0.01449 ± 0.03385 +0.00739 ± 0.02466 -0.00710 ± 0.04881
+    bootstrap SD                      0.03330           0.02427           0.04801

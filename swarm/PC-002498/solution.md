@@ -1,152 +1,207 @@
-# PC-002498: Corner and Straight-Boundary Multifractal Exponents at the 2D Symplectic Anderson Transition
+# PC-002498 · Right-angle and straight-edge multifractality at the 2D symplectic Anderson transition
 
-**Recommended verdict:** `partial` (high-precision null test ruling out $>1$–$2\%$ deviations from the right-angle wedge conformal prediction $\Delta_q^{\pi/2} = 2\Delta_q^{\mathrm{edge}}$ in the unbiased, well-sampled pre-cutoff window $q \in [-0.50, +0.60]$ up to $L = 256$ with $118{,}600$ attempted / $118{,}595$ accepted realizations, plus identification of a corner-mean normalization estimator trap; $q \in [0.75, q_{\pi/2})$ remains unresolved due to finite-size crossover in $\Delta_1^{\pi/2}$ and heavy-tail saddle-point undersampling; other angles $\theta \neq \pi/2$ and helical $\nu=\mathbb{Z}_2$ edges remain open).
+**Partial numerical result.** Fitting all eight sizes of open SU(2) squares ($24\le L\le256$) with a $1/L$ correction, we find no statistically resolved deviation from $\Delta_q^{\pi/2}=2\Delta_q^{\mathrm{edge}}$ at the 13 nonzero moments tested between $-0.50$ and $0.60$. At $q=0.50$ the extrapolated difference is **$-0.00263\pm0.01674$** for the moments in the question and **$-0.02267\pm0.01565$** after division by the regional mean densities raised to $q$. The first standard error is about **8.1%** of the fitted wedge prediction. Both estimates remain compatible with zero at the two-standard-error level. Their spread and the sensitivity to the correction model leave the infinite-size question open.
 
----
+## 1. What is tested
 
-## 1. Problem, Definitions, and Conformal Prediction
+For a normalized state let $\rho=|\psi_\uparrow|^2+|\psi_\downarrow|^2$ with $\sum_{\mathbf r}\rho(\mathbf r)=1$. Write $M_q^g$ for the arithmetic mean of $\rho^q$ over sites of region $g$ in each sample and then over disorder. The two regions are a right-angle corner $c$ and a straight reflecting edge $e$. The target in the problem is
 
-At the 2D symplectic (class AII) Anderson metal–insulator transition, take normalized critical eigenstates $\psi(\mathbf{r})$ ($\sum_{\mathbf{r}} \rho(\mathbf{r}) = 1$, $\rho(\mathbf{r}) = |\psi_\uparrow(\mathbf{r})|^2 + |\psi_\downarrow(\mathbf{r})|^2$) on open $L \times L$ square samples with reflecting boundaries. For sites in a fixed microscopic region $g$ along a straight edge ($g = \mathrm{edge}$, $d_{\mathrm{edge}} = 1$) or at a corner of opening angle $\theta$ ($g = \theta$, $d_\theta = 0$), the anomalous multifractal exponent $\Delta_q^g$ and singularity spectrum $(\alpha_q^g, f^g(\alpha_q^g))$ are defined by (Obuse et al., `cond-mat/0609161`, PRL 98, 156802 (2007)):
-$$Z_q^g(L) \equiv L^{2q}\,\overline{\rho(\mathbf{r})^q}_g \propto L^{-\Delta_q^g}, \qquad \alpha_q^g = 2 + \frac{d\Delta_q^g}{dq}, \qquad f^g(\alpha_q^g) = q\alpha_q^g - 2q - \Delta_q^g + d_g.$$
-Under the conformal map $w = z^{\theta/\pi}$ from the half-plane to a wedge of angle $\theta$, primary boundary operators satisfy (for $q < q_\theta$ where $\alpha_q^\theta = 2 + (\pi/\theta)\,d\Delta_q^{\mathrm{edge}}/dq > 0$):
-$$\Delta_q^\theta = \frac{\pi}{\theta}\,\Delta_q^{\mathrm{edge}}, \qquad \alpha_q^\theta - 2 = \frac{\pi}{\theta}(\alpha_q^{\mathrm{edge}} - 2).$$
-For a right-angle corner ($\theta = \pi/2$), we test the paired difference
-$$\delta_q \equiv \Delta_q^{\pi/2} - 2\Delta_q^{\mathrm{edge}}, \qquad R_q(L) \equiv \frac{Z_q^{\mathrm{corner}}(L)}{\bigl[Z_q^{\mathrm{edge}}(L)\bigr]^2} \propto L^{-\delta_q}.$$
-Using the exact same ensemble of square samples in jackknife blocks cancels sample-to-sample covariance in $\ln R_q(L)$.
+$$
+Z_q^g=L^{2q} M_q^g \sim C_q^g L^{-\Delta_q^g}, \qquad
+\delta_q=\Delta_q^c-2\Delta_q^e .
+$$
 
-**Context from opened prior work:**
-- Obuse et al., PRL 98, 156802 (2007) (`cond-mat/0609161`): 2D SU(2) model ($W_c = 5.952, E_c = 1.0$), $L = 24\text{--}120$, $6\times 10^4$ samples/size; found $\alpha_0^{\mathrm{b}} = 2.173 \pm 0.001$, $\alpha_0^{\mathrm{s}} = 2.417 \pm 0.002$, $\alpha_0^{\pi/2} = 2.837 \pm 0.003$; conformal relation holds near $q=0$, deviations at $q \gtrsim 1$ attributed to rare events.
-- Obuse et al., Physica E 40, 1404 (2008) (`0709.1018`): reflex angle $\theta = 3\pi/2$ ($L=24\text{--}120$); refined Mirlin symmetry $\Delta_q^g = \Delta_{1-q}^g$ to $1 - q_g \le q \le q_g$.
-- Obuse et al., NJP 12, 065009 (2010) (`0912.2158`): $\mathbb{Z}_2$ network model ($X_l = 0.971$), $L = 50\text{--}180$, $10^5$ samples/size; helical edge $\alpha_0^{(1,\mathbb{Z}_2)} = 2.091 \pm 0.002$, corner $\alpha_0^{(0,\mathbb{Z}_2)} = 2.179 \pm 0.01$.
-- Karcher et al., Ann. Phys. 435, 168584 (2021) (`2107.06414`): flags whether Obuse's deviations away from $q=0$ reflect conformal violation or numerical error.
-- Karcher, Gruzberg, Mirlin, PRB 106, 104202 (2022) (`2206.12226`) and Babkin, Karcher, Burmistrov, Mirlin, PRB 108, 104205 (2023) (`2306.09455`): bulk and surface generalized multifractality in class AII strongly violate generalized parabolicity (ruling out local CFT), yet the exponential strip-to-half-plane map holds accurately (`2306.09455` does not test the wedge/corner map).
-- Padayasi & Gruzberg, PRL 131, 266401 (2023) (`2306.07340`): conformal bootstrap rules out local CFT for non-parabolic bulk spectra; lists boundary/corner multifractality as an open direction.
-- No follow-up through Dec 2026 settles PC-002498 (`2408.01498` covers class C instantons; `2612.24068` covers 2D class AII instanton scaling without corner exponents).
+The map $w=z^{\theta/\pi}$ predicts $\delta_q=0$ at $\theta=\pi/2$ where the moments exist and $\alpha_q^{c,\mathrm{pred}}=2+2\,d\Delta_q^e/dq>0$. We estimate the slope of the log ratio directly, using the same realizations for both regions.
 
----
+[Obuse et al. (2007), Eqs. (1)–(6) and Fig. 4](https://arxiv.org/pdf/cond-mat/0609161) reported agreement at small $|q|$ using sizes through 120. [Karcher et al. (2021), discussion on p. 74](https://arxiv.org/pdf/2107.06414#page=74) highlighted the uncertainty in interpreting the deviations away from zero. We revisit the right angle using the same corner width and a straight edge on the same square, extending the size range to 256 and varying the extrapolation. The [surface and strip calculations of Babkin et al.](https://arxiv.org/abs/2306.09455) use a different conformal map. The [bulk bootstrap constraints of Padayasi and Gruzberg](https://arxiv.org/abs/2306.07340) also leave this wedge comparison open. We test only the stated relation.
 
-## 2. Model and Numerical Algorithm (`nd_su2.cpp`)
+## 2. Model and measurements
 
-We simulate the 2D **SU(2) model** of Asada, Slevin, and Ohtsuki, PRL 89, 256601 (2002) (`cond-mat/0204544`, verified directly from LaTeX source):
-$$H = \sum_{i,\sigma} \epsilon_i c_{i,\sigma}^\dagger c_{i,\sigma} - \sum_{\langle i,j\rangle,\sigma,\sigma'} R(i,j)_{\sigma\sigma'} c_{i,\sigma}^\dagger c_{j,\sigma'}, \qquad R = \begin{pmatrix} e^{i\alpha}\cos\beta & e^{i\gamma}\sin\beta \\ -e^{-i\gamma}\sin\beta & e^{-i\alpha}\cos\beta \end{pmatrix},$$
-with $\epsilon_i \sim \mathrm{Uniform}[-W/2, W/2]$, exact SU(2) Haar measure ($\alpha, \gamma \sim \mathrm{Uniform}[0, 2\pi)$, $P(\beta)\,d\beta = \sin(2\beta)\,d\beta \implies \sin^2\beta \sim \mathrm{Uniform}[0, 1)$), critical disorder $W_c = 5.952$ at energy $E_c = 1.0$ (negligible bulk irrelevant corrections; $\ln\Lambda_c = 0.612 \pm 0.001 \implies \alpha_0^{\mathrm{b}} = 2 + 1/(\pi\Lambda_c) = 2.1726$).
+We use the archived square-lattice SU(2) ensembles at $E=1$, $W=5.952$, the nominal critical point ([Asada, Slevin and Ohtsuki, Table II](https://arxiv.org/pdf/cond-mat/0204544)). The on-site potential is uniform on $[-W/2,W/2]$. Each nearest-neighbor bond has hopping $-R$ and reverse hopping $-R^\dagger$, with
 
-### Eigen-Delayed Recursive Nested-Dissection Shift-Invert Lanczos (`ND-EigDelay`)
-`scipy.sparse.linalg.splu` (`SuperLU`, `MMD_AT_PLUS_A`) scales as $\sim L^{5.5}$ on this indefinite 2D complex operator (`12.84 s`/sample at $L=64$), and static nested dissection without cross-level pivoting suffers catastrophic Schur-complement pivot growth at $L \ge 128$ (measured: `max_piv = 3.57e4`, relative solve error `e0 = 2.87` at $L=128$, `12.0` at $L=192$).
+$$
+R=\begin{pmatrix}
+e^{i\alpha}\cos\beta & e^{i\gamma}\sin\beta \\
+-e^{-i\gamma}\sin\beta & e^{-i\alpha}\cos\beta
+\end{pmatrix}.
+$$
 
-`nd_su2.cpp` implements a custom C++ recursive nested-dissection solver calling OpenBLAS (`zgetrf_`, `zgetrs_`, `zgemm_`, `zgemv_`, `zheevd_`, strictly single-threaded per process with `OPENBLAS_NUM_THREADS=1`):
-- Exploits exact Hermiticity ($A_{BS} = A_{SB}^\dagger$): stores only `LU(A_SS)` and $W = A_{SS}^{-1} A_{SB}$, applying $W^\dagger b_S$ in forward elimination (50% memory reduction).
-- On each node, runs `zgetrf_` + 3-step inverse-norm check; whenever `min_i |U_ii| < tau/4` or the estimated $\|A_{SS}^{-1}\|_2 > 1/\tau$ ($\tau = 0.02$), switches to exact `zheevd_` on $A_{SS}$, eliminates only well-conditioned modes $|\lambda_i| \ge \tau$, and delays the rare near-zero modes ($|\lambda_i| < \tau$, empirically per-node `max_ndel <= 4`; root sums both children, e.g. `del=6` in `verify 0.02`) into the parent separator. At the root (`nb = 0`), solves all remaining modes directly with `zheevd_`.
-- Multi-Ritz Hermitian shift-invert Lanczos with 2-pass Gram–Schmidt reorthogonalization (`m_min = 12`, `m_max = 48`, retry `m_max = 64`), polishing with up to 2 iteratively refined inverse-iteration steps once residual $< 10^{-7}$ to reach `< 1e-11` (`avg_k = 12.6–13.9`). Samples with residual $> 10^{-9}$ are strictly dropped (5 dropped across 118,600 samples, $0.004\%$).
-- Single-core speed (vs `SuperLU` `12.84 s` at $L=64$): `0.0527 s` at $L=64$ (**244× speedup**), `0.376 s` at $L=128$, `1.10 s` at $L=192$, `~2.4 s` at $L=256$ (with shared-machine contention).
+The two phases are independently uniform on $[0,2\pi)$ and $\sin^2\beta$ is independently uniform on $[0,1]$. All sides are open. `nd_su2.cpp` targets the eigenstate closest to $E$ by shift-invert Lanczos with nested dissection. It delays near-singular modes of flagged separators, checks the eigenpair residual on the original operator and retries with a new starting vector if the residual exceeds $10^{-9}$. A factorization failure or a residual still above that threshold excludes a sample. The archived block counts give 118,595 accepted out of 118,600 attempts. The analysis conditions on the accepted samples.
 
-### Solver Validation Checks (All Passed)
-1. **Exact dense `zheevd_` match ($L = 4, 6, 8$, both square OBC and cylinder PBC$_x$/OBC$_y$):** relative solve error `3.2e-15–5.8e-13`, eigenvalue mismatch `|dE| <= 8.9e-16`, residual `<= 4.8e-13`, site density mismatch `rho_err <= 1.7e-14`, Kramers degeneracy exact (`<= 5.3e-15`), $\langle\psi|\mathcal{T}\psi\rangle = 0$.
-2. **Multi-Ritz closest-eigenvalue test (`m_min = 12` vs pure `m = 48`):** $L=32$ (50 reps): `0` mismatches (`max|dE| = 9.55e-15`); $L=64$ (20 reps): `0` mismatches (`max|dE| = 7.84e-12`).
-3. **Previously catastrophic samples with `tau = 0.02`:** `L=128 r=4`: `e0` improved `2.87 -> 9.04e-10`; `L=192 r=0`: `12.0 -> 7.45e-08`.
-4. **Metallic control ($W = 1.5, E_c = 1.0$, $L = 24, 32, 48$, $n = 2{,}500$):** $\alpha_0^{\mathrm{b}} = 2.019 \pm 0.014$, $\Delta_{0.5}^{\mathrm{edge}} = 0.020 \pm 0.007$ (5× smaller than criticality, drifting toward 0).
-5. **Cylinder PBC$_x$/OBC$_y$ straight-edge check ($L = 24, 32, 48$, $n = 4000, 4000, 2000$):** $\alpha_0^{\mathrm{edge}} = 2.388 \pm 0.017$, $\Delta_{0.5}^{\mathrm{edge}} = +0.1023 \pm 0.0089$, $\Delta_{1.0}^{\mathrm{edge}} = +0.026 \pm 0.023$, matching the square central-$L/2$ straight edge ($\alpha_0^{\mathrm{edge}} = 2.411 \pm 0.003$, $\Delta_{0.5}^{\mathrm{edge}} = +0.1017 \pm 0.0013$).
-6. **Published `Obuse 2007` exponents ($L=24\text{--}256$, linear fits):**
-   - `bulk`: $\alpha_0^{\mathrm{b}} = 2.1626 \pm 0.0032$ ($L\ge 24$), $2.1756 \pm 0.0065$ ($L\ge 48$) vs published $2.173 \pm 0.001$.
-   - `edge_h1`: $\alpha_0^{\mathrm{edge}} = 2.4110 \pm 0.0031$ ($L\ge 24$), $2.4150 \pm 0.0064$ ($L\ge 48$) vs published $2.417 \pm 0.002$.
-   - `corn_w4`: $\alpha_0^{\pi/2} = 2.8236 \pm 0.0050$ ($L\ge 24$), $2.8431 \pm 0.0122$ ($L\ge 48$) vs published $2.837 \pm 0.003$.
+For $L=4,6,8$ the solver’s `verify` mode compares the eigenpair with a dense diagonalization under both open and cylindrical boundary conditions. The maximum energy and site-density differences in these tests were below $10^{-12}$. The auxiliary $L=24,32,48$ cylindrical data give a linear $\Delta_{0.5}^e=+0.10226\pm0.00890$. The metallic squares at $W=1.5$ give $+0.01999\pm0.00658$. Neither control enters the critical square fits.
 
----
+The main corner average (`corn_w4`) uses the four $4\times4$ patches, 64 sites in total. The edge average (`edge_h1`) uses the outermost row along the central half of each side, $2L$ sites in total. Each term is a local moment at fixed microscopic depth. We average along the edge to reduce sampling error. We assume a common local exponent on the central segment. In particular, if the leading position dependence is a bounded amplitude $F_q(x/L)$ with nonzero average, dividing the sum of the local moments by the site count preserves the leading power. Section 6 checks sensitivity to the segment length.
 
-## 3. Production Ensembles and Region Definitions
-
-All four corners of each open $L \times L$ square are averaged per realization; straight-edge regions exclude distance $< L/4$ from corners (`edge_h1`: distance $d=0$; `edge_h2`: $d\le 1$; `edge_d1`: $d=1$; `edge_h1_l6`: central $L/6$ matching Obuse 2007). Corner regions: `corn_w1` ($1\times 1$), `corn_w2` ($2\times 2$), `corn_w4` ($4\times 4$, matching Obuse 2007), plus shells `corn_sh01` and `corn_sh11`.
-
-| $L$ | $N_{\mathrm{samp}}$ | Dropped (`res>1e-9`) | JK blocks | `max_res` | $\overline{\rho}_c L^2$ (`corn_w4`) | `maxFc` ($q=0.5, 1.0, 1.5$) |
+| $L$ | Accepted | Blocks | $Z_1^c$ | $Z_1^e$ | Largest corner share at $q=0.5$ | At $q=1$ |
 |---:|---:|---:|---:|---:|---:|---:|
-| 24 | 34,000 | 0 | 90 | $1.00\times 10^{-11}$ | $0.9702 \pm 0.0042$ | 0.0001, 0.0002, 0.0012 |
-| 32 | 34,000 | 0 | 90 | $8.57\times 10^{-11}$ | $0.9643 \pm 0.0053$ | 0.0001, 0.0004, 0.0022 |
-| 48 | 19,000 | 0 | 90 | $1.29\times 10^{-10}$ | $0.9335 \pm 0.0103$ | 0.0002, 0.0018, 0.0082 |
-| 64 | 19,500 | 1 | 140 | $1.98\times 10^{-6}$ | $0.9435 \pm 0.0126$ | 0.0003, 0.0024, 0.0097 |
-| 96 | 6,500 | 1 | 100 | $1.19\times 10^{-7}$ | $0.9507 \pm 0.0243$ | 0.0010, 0.0074, 0.0277 |
-| 128 | 3,600 | 1 | 90 | $2.86\times 10^{-7}$ | $0.8366 \pm 0.0363$ | 0.0017, 0.0172, 0.0781 |
-| 192 | 1,300 | 1 | 65 | $1.30\times 10^{-7}$ | $1.0401 \pm 0.0935$ | 0.0073, 0.0611, 0.1801 |
-| 256 | 700 | 1 | 70 | $1.33\times 10^{-7}$ | $0.8743 \pm 0.0914$ | 0.0098, 0.0591, 0.1442 |
-| **Total** | **118,600** | **5** | — | — | — | — |
+| 24 | 34,000 | 90 | 0.9702 ± 0.0042 | 1.0553 ± 0.0037 | 0.00006 | 0.00023 |
+| 32 | 34,000 | 90 | 0.9643 ± 0.0053 | 1.0543 ± 0.0030 | 0.00008 | 0.00045 |
+| 48 | 19,000 | 90 | 0.9335 ± 0.0103 | 1.0519 ± 0.0049 | 0.00023 | 0.00183 |
+| 64 | 19,499 | 140 | 0.9435 ± 0.0126 | 1.0510 ± 0.0046 | 0.00029 | 0.00236 |
+| 96 | 6,499 | 100 | 0.9507 ± 0.0243 | 1.0560 ± 0.0086 | 0.00097 | 0.00740 |
+| 128 | 3,599 | 90 | 0.8366 ± 0.0363 | 1.0532 ± 0.0134 | 0.00173 | 0.01719 |
+| 192 | 1,299 | 65 | 1.0401 ± 0.0935 | 1.0666 ± 0.0237 | 0.00735 | 0.06106 |
+| 256 | 699 | 70 | 0.8743 ± 0.0914 | 1.0245 ± 0.0277 | 0.00978 | 0.05907 |
 
-*(Note: `max_res` records the maximum residual including the 1 dropped sample; all retained samples satisfy `res <= 1e-9`. `maxFc` is the shard-merged single-sample maximum weight fraction across the combined ensemble at each $L$; per-shard `MAX_FRAC` values are $\sim 2\times$ larger, e.g. `0.0196, 0.1191, 0.3028` at $L=256$ for $q=0.5, 1.0, 1.5$. In the $L=256$ log-density histogram `HIST`, `corn_w1` retains $2{,}795/2{,}796$ sites inside $[-32, 32]$ with 1 site outside.)*
+A share is one realization's corner contribution divided by the sum at that $L,q$, pooling all shards. It measures concentration in the observed sample and cannot assess missing rare events by itself.
 
----
+## 3. Fits and uncertainties
 
-## 4. Crucial Methodological Finding: Corner-Mean Normalization Trap
+For comparison, normalize the moment by the $q$th power of the empirical **ensemble** mean density in each region at each $L$. We then form the log ratio for either choice,
 
-In bulk/surface studies, one often forms $Y_q^g(L) = \overline{\rho^q}_g / (\overline{\rho}_g)^q$ to cancel the non-critical local density of states. On a 0D corner ($\theta = \pi/2$), however, $\overline{\rho}_c$ is **already heavy-tailed** ($\alpha_1^{\pi/2} \approx 1.34$, $f_c(\alpha_1^{\pi/2}) \approx -0.69$), so $\overline{\rho}_c L^2$ fluctuates strongly at large $L$ ($0.970 \to 0.934 \to 0.837 \to 1.040 \to 0.874$). Dividing by $(\overline{\rho}_c)^q$ injects a coherent spurious drift $-q\,d\ln(\overline{\rho}_c L^2)/d\ln L$ across *all* $q$, creating a **fake $-3.8\sigma$ apparent violation at $q = 0.50$** (`dqY = -0.0137 ± 0.0036`) and fake opposite-sign violations at $q = \pm 0.25$ (`dqY = +0.0069 ± 0.0032` and `-0.0075 ± 0.0024`), as well as a mismatch with the direct `q=0` paired derivative $\alpha_0^{\pi/2} - 2(\alpha_0^{\mathrm{edge}} - 2) - 2 = +0.0015 \pm 0.0069$.
+$$
+Y_q^g=\frac{M_q^g}{(M_1^g)^q}=\frac{Z_q^g}{(Z_1^g)^q},\qquad
+r_q^X(L)=\ln X_q^c(L)-2\ln X_q^e(L),\quad X\in\{Z,Y\}.
+$$
 
-Using the **unbiased** estimator $Z_q^g(L) = L^{2q}\,\overline{\rho^q}_g$ (exact Obuse et al. 2007 Eq. (1)) eliminates this artifact completely.
+We fit $r_q^X$ by weighted least squares. The main model allows an independent correction amplitude $b$ in each fit,
 
----
+$$
+r_q^X(L)=a-\widehat\delta_q^X\ln L + b/L .
+$$
 
-## 5. Main Results (`corn_w4` vs `edge_h1`, Unbiased $Z_q$)
+The coefficient of $-\ln L$ estimates the asymptotic exponent difference under this model. The **linear** comparator fixes $b=0$. The $1/L$ term allows curvature over the observed sizes. Its power is a modeling choice. We use the same forms for regional log moments to estimate $\Delta_q^g$. Fits include $L=24$ up to the indicated $L_{\max}$ unless stated otherwise.
 
-### A. Pre-cutoff, well-sampled window $q \in [-0.50, +0.60]$ ($f_c \ge -0.28$, `maxFc <= 0.01`)
+For each size we sum `RQ` over blocks and divide by the total accepted count (`BLK_CNT`). We take logarithms **after** averaging. Deleting one block at a time, we recompute both means, all moments and both log ratios together. For $B$ blocks and replicate values $u_i,v_i$ the archived jackknife convention is
 
-| $q$ | $\Delta_q^{\mathrm{edge}}$ | $\Delta_q^{\pi/2}$ | $\alpha_q^{\pi/2}$ | $f_c$ | $\delta_q^Z$ (lin, $L\ge 24$) | $\chi^2/\mathrm{dof}$ ($p$) | Rel. $\delta_q/(2\Delta_q^{\mathrm{edge}})$ | $\delta_q^Z$ ($y=1.0$) | $\delta_q^Z$ (lin, $L\ge 48$) |
-|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| $-0.50$ | $-0.3169\pm 0.0026$ | $-0.6318\pm 0.0044$ | $3.713$ | $-0.22$ | $+0.0001\pm 0.0054$ | $8.00/6$ ($0.24$) | $-0.01\%\pm 0.84\%$ | $+0.0044\pm 0.0219$ | $-0.0052\pm 0.0126$ |
-| $-0.30$ | $-0.1628\pm 0.0012$ | $-0.3255\pm 0.0019$ | $3.351$ | $-0.08$ | $-0.0009\pm 0.0025$ | $7.87/6$ ($0.25$) | $+0.29\%\pm 0.75\%$ | $+0.0010\pm 0.0098$ | $-0.0038\pm 0.0056$ |
-| $-0.25$ | $-0.1300\pm 0.0010$ | $-0.2602\pm 0.0015$ | $3.261$ | $-0.06$ | $-0.0008\pm 0.0020$ | $7.99/6$ ($0.24$) | $+0.30\%\pm 0.75\%$ | $+0.0008\pm 0.0078$ | $-0.0030\pm 0.0044$ |
-| $-0.10$ | $-0.0454\pm 0.0003$ | $-0.0910\pm 0.0005$ | $2.996$ | $-0.01$ | $-0.0002\pm 0.0007$ | $8.35/6$ ($0.21$) | $+0.25\%\pm 0.78\%$ | $+0.0004\pm 0.0028$ | $-0.0010\pm 0.0016$ |
-| $0.00$ ($\alpha_0$) | $0$ ($\alpha_0=2.4110$) | $0$ ($\alpha_0=2.8236$) | $2.824$ | $0.00$ | $+0.0015\pm 0.0069^*$ | $8.5/6$ ($0.20$) | — | — | $+0.0085\pm 0.0158^*$ |
-| $+0.10$ | $+0.0369\pm 0.0003$ | $+0.0738\pm 0.0005$ | $2.653$ | $-0.01$ | $+0.0001\pm 0.0007$ | $8.53/6$ ($0.20$) | $+0.10\%\pm 0.93\%$ | $-0.0005\pm 0.0028$ | $+0.0007\pm 0.0016$ |
-| $+0.25$ | $+0.0765\pm 0.0007$ | $+0.1531\pm 0.0012$ | $2.404$ | $-0.05$ | $+0.0000\pm 0.0018$ | $8.41/6$ ($0.21$) | $+0.01\%\pm 1.16\%$ | $-0.0015\pm 0.0072$ | $+0.0010\pm 0.0042$ |
-| $+0.50$ | $+0.1017\pm 0.0013$ | $+0.2041\pm 0.0027$ | $2.013$ | $-0.20$ | $+0.0009\pm 0.0041$ | $7.93/6$ ($0.24$) | $+0.43\%\pm 2.00\%$ | $-0.0026\pm 0.0167$ | $-0.0001\pm 0.0099$ |
-| $+0.60$ | $+0.0977\pm 0.0016$ | $+0.1977\pm 0.0036$ | $1.867$ | $-0.28$ | $+0.0025\pm 0.0053$ | $7.69/6$ ($0.26$) | $+1.29\%\pm 2.72\%$ | $-0.0017\pm 0.0219$ | $-0.0003\pm 0.0130$ |
+$$
+S_L(u,v)=\frac{B-1}{B}\sum_i (u_i-\bar u)(v_i-\bar v).
+$$
 
-*($^*$Paired $\alpha_0^{\pi/2} - 2(\alpha_0^{\mathrm{edge}} - 2) - 2$. Across all $q \in [-0.50, +0.60]$, adding irrelevant corrections $L^{-|y|}$ with $|y| = 0.5, 1.0, 1.5, 2.0$ or $1/\ln L$ lowers $\chi^2$ by $< 0.2$ and keeps every $\delta_q$ within $0.3\sigma$ of zero; e.g., at $q = 0.50$: $y=0.5$: $-0.0049\pm 0.0303$, $y=1.5$: $-0.0019\pm 0.0123$, $y=2.0$: $-0.0016\pm 0.0101$, $\log$: $-0.0052\pm 0.0297$.)*
+This propagates both the edge–corner covariance and the dependence of numerator and denominator. We treat sizes as independent. For each observable, the diagonal weight matrix $W_X$ has entries $1/S_L(r_q^X,r_q^X)$. With design columns $D=(1,-\ln L,1/L)$ or just the first two, the slope variance is the $(2,2)$ entry of $(D^{\top} W_X D)^{-1}$. We hold the estimated weights fixed and do not rescale by reduced $\chi^2$. Blocks from different shards can differ in size. The full estimates and each deletion use the actual counts.
 
-**Microscopic region independence** ($\delta_q^Z$, $L\ge 24$, linear fit): at $q = 0.50$, `w4/h1 = +0.0009±0.0041`, `w2/h1 = +0.0008±0.0046`, `w1/h1 = +0.0018±0.0052`, `w4/h2 = -0.0003±0.0039`, `w4/d1 = -0.0014±0.0038`, `w4/h1_l6 = +0.0006±0.0054`. All 6 pairs agree within $<0.5\sigma$ and are consistent with zero throughout $q \in [-0.50, +0.60]$.
+All ± entries denote **one pointwise statistical standard error** conditional on the chosen fit. They omit uncertainty in the correction law, critical parameters and any poorly sampled tails. Fits for different $q$, cutoffs and estimators on the same samples are correlated.
 
-**Running two-point slopes $\delta_q^Z(L_1, L_2)$ (`corn_w4` vs `edge_h1`):**
-| $L_1\text{--}L_2$ | $q=-0.50$ | $q=-0.30$ | $q=+0.25$ | $q=+0.50$ | $q=+0.75$ | $q=+1.00$ | $q=+1.25$ | $q=+1.50$ |
-|---|---:|---:|---:|---:|---:|---:|---:|---:|
-| 24–32 | $-0.017\pm 0.020$ | $-0.013\pm 0.009$ | $+0.006\pm 0.007$ | $+0.006\pm 0.015$ | $+0.006\pm 0.027$ | $+0.015\pm 0.043$ | $+0.045\pm 0.067$ | $+0.110\pm 0.101$ |
-| 32–48 | $+0.020\pm 0.019$ | $+0.009\pm 0.009$ | $-0.003\pm 0.007$ | $+0.003\pm 0.016$ | $+0.026\pm 0.027$ | $+0.068\pm 0.044$ | $+0.132\pm 0.069$ | $+0.215\pm 0.107$ |
-| 48–64 | $-0.019\pm 0.035$ | $-0.006\pm 0.016$ | $-0.001\pm 0.012$ | $-0.010\pm 0.026$ | $-0.027\pm 0.046$ | $-0.043\pm 0.078$ | $-0.041\pm 0.127$ | $-0.006\pm 0.200$ |
-| 64–96 | $+0.026\pm 0.036$ | $+0.015\pm 0.016$ | $-0.012\pm 0.011$ | $-0.022\pm 0.025$ | $-0.023\pm 0.050$ | $+0.004\pm 0.091$ | $+0.090\pm 0.159$ | $+0.276\pm 0.269$ |
-| 96–128 | $-0.141\pm 0.078$ | $-0.072\pm 0.034$ | $+0.070\pm 0.026$ | $+0.165\pm 0.062$ | $+0.288\pm 0.121$ | $+0.426\pm 0.217$ | $+0.553\pm 0.366$ | $+0.619\pm 0.592$ |
-| 128–192 | $+0.217\pm 0.096$ | $+0.067\pm 0.041$ | $-0.045\pm 0.028$ | $-0.131\pm 0.070$ | $-0.283\pm 0.148$ | $-0.474\pm 0.289$ | $-0.601\pm 0.511$ | $-0.533\pm 0.834$ |
-| 192–256 | $-0.317\pm 0.199$ | $-0.103\pm 0.084$ | $+0.004\pm 0.064$ | $+0.017\pm 0.152$ | $+0.119\pm 0.300$ | $+0.323\pm 0.557$ | $+0.562\pm 0.946$ | $+0.765\pm 1.487$ |
+As a check on the unequal block sizes, using a variance estimate based on the individual block counts gives $-0.00264\pm0.01672$ for $Z$ and $-0.02247\pm0.01553$ for $Y$ at $q=0.50$ with $1/L$ on all sizes. A paired bootstrap of 10,000 draws within shards gives standard deviations 0.01653 and 0.01531 with fixed weights, or 0.01731 and 0.01597 with refitted weights. These checks address the sampling errors within the archive. See [methods](README.md#uncertainty-checks) and [output](data/sensitivity.txt).
 
-*(Note: 96–128 and 128–192 fluctuate oppositely with zero net trend because $\overline{\rho}_c L^2$ at $L=128$ dipped to $0.837\pm 0.036$ and rebounded to $1.040\pm 0.094$ at $L=192$.)*
+## 4. What changes when dividing by the mean density
 
-### B. Higher positive moments $q \in [0.75, 1.50]$ — Unresolved (NOT claimed as conformal violation)
+**The offset is already present at small sizes.** For $q=0.50$ on $24\le L\le64$ alone, the linear fits give $-0.01265\pm0.00437$ for $Y$ and $+0.00108\pm0.00559$ for $Z$. Omitting the pilot shards gives $-0.01182\pm0.00465$ for $Y$ on these four sizes. The full-range $Y$ value including pilots is $-0.01367\pm0.00360$. Adding the four larger sizes changes the $Y$ slope by $-0.00102\pm0.00248$ and the difference of slopes $Y-Z$ by $-0.00080\pm0.00532$. These errors account for the overlap of the fitted windows ([calculation](data/sensitivity.txt)). Fluctuations confined to the largest sizes do not explain the small-size offset.
 
-| $q$ | $\Delta_q^{\mathrm{edge}}$ | $\Delta_q^{\pi/2}$ | $f_c$ | $N_{\min}(256)$ | $\delta_q^Z$ (lin, $L\ge 24$) | $\delta_q^Z$ ($y=1.0$) | $\delta_q^Z$ ($L\le 96$) | Mirlin $\Delta_q^{\pi/2}-\Delta_{1-q}^{\pi/2}$ |
-|---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| $0.75$ | $+0.0767\pm 0.0022$ | $+0.1615\pm 0.0052$ | $-0.42$ | $10$ | $+0.0080\pm 0.0076$ | $+0.0040\pm 0.0319$ | $+0.0041\pm 0.0087$ | $-0.0093\pm 0.0044$ (vs $0.25$) |
-| $1.00$ | $+0.0023\pm 0.0038$ | $+0.0359\pm 0.0092$ | $-0.69$ | $46$ | $+0.0302\pm 0.0132$ | $+0.0342\pm 0.0557$ | $+0.0247\pm 0.0149$ | — |
-| $1.25$ | $-0.1192\pm 0.0064$ | $-0.1619\pm 0.0151$ | $-0.99$ | $240$ | $+0.0772\pm 0.0218$ | $+0.1062\pm 0.0913$ | $+0.0688\pm 0.0244$ | $-0.0975\pm 0.0153$ (vs $-0.25$); $-0.0815\pm 0.0139$ ($-0.20$ vs $1.20$) |
-| $1.50$ | $-0.2842\pm 0.0105$ | $-0.4188\pm 0.0233$ | $-1.26$ | $1{,}054$ | $+0.1579\pm 0.0343$ | $+0.2392\pm 0.1425$ | $+0.1438\pm 0.0386$ | $-0.2117\pm 0.0235$ (vs $-0.5$) |
+The first moments enter through the following identity at each size,
 
-**Why these apparent positive deviations cannot be attributed to conformal-map breakdown:**
-1. At $q = 1.00$, exact normalization/non-critical LDOS requires $\Delta_1^{\pi/2} = 0$, yet `corn_w4` yields $+0.0359\pm 0.0092$ ($+0.0318\pm 0.0101$ even on $L\le 96$), while `edge_h1` is clean ($+0.0023\pm 0.0038$) and `bulk` shows a small opposite drift ($\Delta_1^{\mathrm{b}} = -0.0108\pm 0.0025$, consistent with an $O(1/L)$ boundary-depletion probability-weight shift into the bulk).
-2. The saddle-point fractal dimension falls below $-0.4$ at $q \ge 0.75$ (requiring $N_{\mathrm{samp}} \gg L^{-f_c}$ just to visit the dominating rarity once; at $q=1.50, L=256$, $N_{\min}(256) = 1{,}054 > N_{\mathrm{samp}} = 700$, reflected directly by `maxFc = 0.14–0.18`). Undersampling systematically suppresses $\overline{\rho^q}$, biasing $\Delta_q^{\pi/2}$ upward.
-3. Exact Mirlin symmetry $\Delta_q^{\pi/2} = \Delta_{1-q}^{\pi/2}$ breaks down by comparable amounts at the exact same $q$ (`0.1 vs 0.9: -0.0220±0.0072`, `-0.5 vs 1.5: -0.2117±0.0235`), whereas `edge_h1` satisfies Mirlin symmetry within $q \in [0.1, 0.9]$ (`0.1 vs 0.9: -0.0010±0.0029`, `0.25 vs 0.75: -0.0002±0.0018`). Thus the apparent deviations at $q \ge 0.75$ are confounded by finite-size LDOS crossover and heavy-tail undersampling.
+$$
+r_q^Y(L)-r_q^Z(L)=-q\,[\ln Z_1^c(L)-2\ln Z_1^e(L)]=-q\,r_1^Z(L).
+$$
 
----
+We check this identity on each full sample set and after each block deletion. The maximum absolute residual is below $10^{-12}$. At positive $q$ a positive fitted $\delta_1^Z$ therefore shifts the slope for $Y$ downward at common weights. The sign reverses at negative $q$. For example, the all-size linear $Y$ estimates are $+0.00687\pm0.00320$ at $q=-0.25$ and $-0.00746\pm0.00238$ at $q=+0.25$.
 
-## 6. Open Questions and Limitations
+| $L_{\max}$ | Model | $\widehat\Delta_1^c$ | $\widehat\Delta_1^e$ | $\widehat\delta_1^Z$ from $r_1^Z$ |
+|---:|:---|---:|---:|---:|
+| 64 | Linear | +0.03729 ± 0.01132 | +0.00435 ± 0.00522 | +0.02811 ± 0.01686 |
+| 96 | Linear | +0.03183 ± 0.01006 | +0.00251 ± 0.00443 | +0.02472 ± 0.01487 |
+| 128 | Linear | +0.03839 ± 0.00954 | +0.00218 ± 0.00408 | +0.03422 ± 0.01392 |
+| 192 | Linear | +0.03553 ± 0.00937 | +0.00141 ± 0.00391 | +0.03086 ± 0.01357 |
+| 256 | Linear | +0.03586 ± 0.00921 | +0.00234 ± 0.00377 | +0.03022 ± 0.01324 |
+| 256 | With $1/L$ | +0.03610 ± 0.04077 | −0.00138 ± 0.01490 | +0.03417 ± 0.05568 |
 
-- Resolving $q \in [0.75, q_{\pi/2})$ ($q_{\pi/2} \approx 1.68$) requires $N_{\mathrm{samp}} \gtrsim 10^5\text{--}10^6$ at $L = 128\text{--}256$ (to eliminate saddle-point bias and resolve the $\Delta_1^{\pi/2} = +0.036$ finite-size drift in $\overline{\rho}_c L^2$).
-- Including irrelevant corrections $L^{-|y|}$ widens error bars on $\delta_q^\infty$ by $\sim 4\times$ at $y=1.0$ (e.g., $q=0.50$: $-0.0026 \pm 0.0167$), so a sub-percent *non-zero* violation smaller than $\sim 1\%$–$2\%$ (linear) or $\sim 8\%$ ($y=1.0$) cannot be excluded.
-- Other wedge angles ($\theta = \pi/4, 3\pi/4, 3\pi/2$), the Ando model, and the $\mathbb{Z}_2$ network model with helical edge $\nu = \mathbb{Z}_2$ (where $\alpha_0^{(1,\mathbb{Z}_2)} - 2 \approx 0.091$ extends $q_{\pi/2}$ to $\approx 6$) were not simulated here.
+The linear corner slope is appreciable even on the first four sizes. The edge slope is smaller. Size dependence of the scaled first moments, especially at the corner, accounts for the sign and approximate magnitude of the shift.
 
----
+**Can the corner trend be consistent with a constant limiting density after scaling?** On $24\le L\le64$, fitting $\ln Z_1^c$ to a constant gives $\chi^2/\nu=13.215/3$ ($p=0.0042$). Allowing $a+b/L$, still with zero limiting exponent, gives $2.77/2$ ($p=0.25$). On all sizes these fits give $25.46/7$ and $11.07/6$ ($p=0.086$ for the latter). Thus finite-size drift is plausible. The paired combination $r_1^Z$ is less precise, with $\chi^2/\nu=10.97/7$ even for a constant over all sizes. The data do not determine the correction law or separate the physical drift from sampling fluctuations.
 
-## 7. Reproduction Commands
+**Fit of a difference versus difference of fits.** A fit of $r_q^Y-r_q^Z$ with its own errors gives exactly $-q\widehat\delta_1^Z$ for $q\ne0$, since its weights are proportional to those for $r_1^Z$. Subtracting the separately weighted estimates can give a different value. The comparison at $q=0.50$ illustrates this effect.
 
-```bash
-cd submission/PC-002498
-g++ -O3 -march=native -Wall -Wextra nd_su2.cpp -o nd_su2 -lopenblas -llapack -lm
-OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 ./nd_su2 verify 0.02
-# Example single shard (all pilot/prod seeds listed in data/pilot/*.dat and data/prod/*.dat headers):
-OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 ./nd_su2 run 64 0 5.952 1.0 10000 50 20000000064 data/prod/sq_L64_s1.dat 16 0.02
-python3 analyze_final.py "data/pilot/sq_L*.dat" "data/prod/sq_L*.dat" --cyl "data/pilot/cyl_L*.dat" --json data/summary_final.json
-```
+| Sizes | Model | Fit of $r^Y-r^Z$ | $\widehat\delta^Y-\widehat\delta^Z$ |
+|:---|:---|---:|---:|
+| 24–64 | Linear | −0.01405 ± 0.00843 | −0.01373 ± 0.00835 |
+| 24–256 | Linear | −0.01511 ± 0.00662 | −0.01454 ± 0.00646 |
+| 24–256 | With $1/L$ | −0.01709 ± 0.02784 | −0.02004 ± 0.02709 |
 
-All raw block-averaged shard files (`data/pilot/*.dat`, `data/prod/*.dat`), `data/summary_final.txt`, and `data/summary_final.json` are archived in `submission/PC-002498/`.
+If $h_X$ is the row of $(D^{\top}W_X D)^{-1}D^{\top}W_X$ mapping $r^X$ to its slope, the last column uses
+$\mathrm{Var}(\widehat\delta^Y-\widehat\delta^Z)=s_Y^2+s_Z^2-2\sum_L h_{Y,L}h_{Z,L}S_L(r^Y,r^Z)$.
+Similarly, the direct fit of $r_1^Z$ can differ slightly from subtracting separately fitted regional exponents.
+
+**Choice of observable.** $Z$ measures the scaling in the problem directly. If $Z_1^c$ and $Z_1^e$ approach finite nonzero constants, as in the mean-density scaling assumption of [Obuse et al., Eqs. (1)–(2)](https://arxiv.org/pdf/cond-mat/0609161), $Y$ and $Z$ have the same asymptotic exponent. Global wavefunction normalization alone does not fix a regional mean at finite $L$. Dividing by that mean can either remove or introduce finite-size dependence. We retain both estimates and make no assumption that either fitted slope is free of bias. In particular, $Y_1=1$ identically, so it provides no independent test at $q=1$.
+
+### Upper size cutoffs
+
+Each row uses all archived sizes from 24 through $L_{\max}$. The columns give $\widehat\delta_q$ with and without division by the corresponding region's mean density. Five cutoffs show how the fits change as larger squares enter. The corrected fit at $L_{\max}=64$ has only **one residual degree of freedom**. The [full table](data/estimator_comparison.csv) includes all 28 archived $q$ values, the paired contrasts and fit diagnostics.
+
+![At q = 0.50 the linear Y estimate stays near −0.013 from the first cutoff, while adding the correction widens both sets of error bars.](data/cutoff_comparison.png)
+
+*At $q=0.50$ each pair of points uses the same samples. Bars are ±1 standard error. Both panels use the same vertical scale and the horizontal labels denote nested sets of sizes.*
+
+| $q$ | $L_{\max}$ | $Z$ linear | $Y$ linear | $Z$ with $1/L$ | $Y$ with $1/L$ |
+|---:|---:|---:|---:|---:|---:|
+| -0.50 | 64 | +0.00004 ± 0.00743 | +0.01411 ± 0.00985 | +0.02838 ± 0.05310 | +0.03758 ± 0.06950 |
+| -0.50 | 96 | +0.00262 ± 0.00626 | +0.01439 ± 0.00866 | +0.03112 ± 0.03457 | +0.02867 ± 0.04923 |
+| -0.50 | 128 | -0.00164 ± 0.00573 | +0.01648 ± 0.00793 | -0.00777 ± 0.02755 | +0.03865 ± 0.03864 |
+| -0.50 | 192 | +0.00103 ± 0.00550 | +0.01648 ± 0.00771 | +0.01370 ± 0.02417 | +0.03478 ± 0.03487 |
+| -0.50 | 256 | +0.00006 ± 0.00535 | +0.01526 ± 0.00752 | +0.00439 ± 0.02188 | +0.02193 ± 0.03153 |
+| 0.25 | 64 | +0.00010 ± 0.00253 | -0.00679 ± 0.00293 | -0.01365 ± 0.01724 | -0.02079 ± 0.01962 |
+| 0.25 | 96 | -0.00163 ± 0.00207 | -0.00703 ± 0.00266 | -0.01713 ± 0.01115 | -0.01732 ± 0.01505 |
+| 0.25 | 128 | +0.00034 ± 0.00191 | -0.00800 ± 0.00247 | +0.00063 ± 0.00921 | -0.02127 ± 0.01203 |
+| 0.25 | 192 | +0.00008 ± 0.00181 | -0.00754 ± 0.00243 | -0.00124 ± 0.00778 | -0.01559 ± 0.01125 |
+| 0.25 | 256 | +0.00002 ± 0.00177 | -0.00746 ± 0.00238 | -0.00150 ± 0.00716 | -0.01352 ± 0.01021 |
+| 0.50 | 64 | +0.00108 ± 0.00559 | -0.01265 ± 0.00437 | -0.01712 ± 0.03776 | -0.03006 ± 0.02921 |
+| 0.50 | 96 | -0.00197 ± 0.00470 | -0.01309 ± 0.00400 | -0.02821 ± 0.02552 | -0.02722 ± 0.02269 |
+| 0.50 | 128 | +0.00218 ± 0.00437 | -0.01428 ± 0.00372 | +0.00860 ± 0.02133 | -0.03174 ± 0.01820 |
+| 0.50 | 192 | +0.00118 ± 0.00418 | -0.01365 ± 0.00367 | -0.00052 ± 0.01828 | -0.02417 ± 0.01714 |
+| 0.50 | 256 | +0.00087 ± 0.00408 | -0.01367 ± 0.00360 | -0.00263 ± 0.01674 | -0.02267 ± 0.01565 |
+| 0.60 | 64 | +0.00273 ± 0.00714 | -0.01374 ± 0.00440 | -0.01525 ± 0.04812 | -0.02972 ± 0.02938 |
+| 0.60 | 96 | -0.00070 ± 0.00608 | -0.01425 ± 0.00403 | -0.02981 ± 0.03314 | -0.02811 ± 0.02292 |
+| 0.60 | 128 | +0.00442 ± 0.00567 | -0.01533 ± 0.00376 | +0.01520 ± 0.02773 | -0.03201 ± 0.01842 |
+| 0.60 | 192 | +0.00294 ± 0.00545 | -0.01475 ± 0.00371 | +0.00128 ± 0.02405 | -0.02488 ± 0.01737 |
+| 0.60 | 256 | +0.00252 ± 0.00531 | -0.01481 ± 0.00364 | -0.00169 ± 0.02194 | -0.02380 ± 0.01587 |
+
+## 5. Main extrapolation and precision
+
+These are the **$1/L$-corrected fits on all eight sizes** for each nonzero moment in the original test window. We give the weighted residual sum of squares $\chi^2$ and the residual degrees of freedom $\nu$ as $\chi^2/\nu$. The nominal $p$-values in parentheses assess goodness of fit only. We compare the fitted exponent difference with zero using its standard error.
+
+To locate the test relative to the cutoff, we fit
+$A_q^e=\langle\rho^q\ln\rho\rangle_e/M_q^e$ to $a-\alpha_q^e\ln L+b/L$ using the archived `LRQ` and `RQ`. The last column is $2\widehat\alpha_q^e-2$ from this edge fit. It stays positive at the displayed points. This is a finite-size check of the predicted range, with no assumption about the location of the eventual cutoff.
+
+| $q$ | $\widehat\delta_q^Z$ | $\chi^2/\nu$ ($p$) | $\widehat\delta_q^Y$ | $\chi^2/\nu$ ($p$) | $\alpha_q^{c,\mathrm{pred}}$ |
+|---:|---:|---:|---:|---:|---:|
+| -0.50 | +0.00439 ± 0.02188 | 7.96/5 (0.16) | +0.02193 ± 0.03153 | 3.50/5 (0.62) | 3.793 ± 0.078 |
+| -0.40 | +0.00193 ± 0.01475 | 7.73/5 (0.17) | +0.01807 ± 0.02334 | 4.26/5 (0.51) | 3.606 ± 0.058 |
+| -0.30 | +0.00097 ± 0.00976 | 7.83/5 (0.17) | +0.01437 ± 0.01651 | 4.99/5 (0.42) | 3.412 ± 0.045 |
+| -0.25 | +0.00080 ± 0.00776 | 7.94/5 (0.16) | +0.01236 ± 0.01342 | 5.27/5 (0.38) | 3.315 ± 0.040 |
+| -0.20 | +0.00069 ± 0.00597 | 8.07/5 (0.15) | +0.01019 ± 0.01048 | 5.49/5 (0.36) | 3.218 ± 0.035 |
+| -0.10 | +0.00043 ± 0.00283 | 8.29/5 (0.14) | +0.00535 ± 0.00500 | 5.77/5 (0.33) | 3.029 ± 0.029 |
+| 0.10 | -0.00055 ± 0.00276 | 8.47/5 (0.13) | -0.00557 ± 0.00452 | 5.77/5 (0.33) | 2.669 ± 0.021 |
+| 0.20 | -0.00117 ± 0.00563 | 8.42/5 (0.13) | -0.01099 ± 0.00847 | 5.59/5 (0.35) | 2.495 ± 0.020 |
+| 0.25 | -0.00150 ± 0.00716 | 8.37/5 (0.14) | -0.01352 ± 0.01021 | 5.46/5 (0.36) | 2.409 ± 0.020 |
+| 0.30 | -0.00184 ± 0.00879 | 8.29/5 (0.14) | -0.01588 ± 0.01176 | 5.30/5 (0.38) | 2.324 ± 0.021 |
+| 0.40 | -0.00245 ± 0.01243 | 8.10/5 (0.15) | -0.01990 ± 0.01421 | 4.92/5 (0.43) | 2.155 ± 0.023 |
+| 0.50 | -0.00263 ± 0.01674 | 7.88/5 (0.16) | -0.02267 ± 0.01565 | 4.46/5 (0.49) | 1.989 ± 0.027 |
+| 0.60 | -0.00169 ± 0.02194 | 7.65/5 (0.18) | -0.02380 ± 0.01587 | 3.93/5 (0.56) | 1.826 ± 0.033 |
+
+**Check at zero.** Both ratios are one at $q=0$, so $\delta_0=0$ identically. Differentiating before fitting gives a separate check. For $Z$ the slope of $\partial_q r_q^Z|_{0}$ estimates $\alpha_0^c-2\alpha_0^e+2$. The corresponding $Y$ observable is $\partial_q r_q^Z|_{0}-r_1^Z$. On all sizes the two derivative slopes are $+0.00150\pm0.00692$ and $-0.02880\pm0.01127$ in the linear fit, or $-0.00501\pm0.02764$ and $-0.05519\pm0.04768$ with $1/L$. Thus comparing $Y$ near zero to the derivative for $Z$ mixes normalizations.
+
+At $q=0.50$, the linear $Y$ estimate lies 3.80 standard errors below zero. With the correction, the displacement is 1.45 standard errors for $Y$ and 0.16 for $Z$. Approximate pointwise 95% intervals $\widehat\delta\pm1.96s$ are $[-0.0354,0.0302]$ for $Z$ and $[-0.0533,0.0080]$ for $Y$. Their interpretation depends on the assumed correction and approximate normal errors. The largest absolute corrected estimate in units of its error over the displayed points is 0.21 for $Z$ and 1.50 for $Y$. These are descriptive comparisons, with no joint inference over $q$.
+
+The corrected edge fit gives $\widehat\Delta_{0.5}^e=0.10331\pm0.00505$. As a reference for the size of a violation,
+
+$$
+\frac{s(\widehat\delta_{0.5}^Z)}{|2\widehat\Delta_{0.5}^e|}
+=\frac{0.016741}{0.206614}\simeq 8.1\%.
+$$
+
+Here the central edge estimate sets the scale for a single standard error. The calculation supplies neither an exclusion limit nor a propagated confidence interval for a ratio. The data do not support a 1–2% exclusion. Section 4 reports the estimator separation separately because it shares data with both estimates.
+
+## 6. Sensitivity and what remains open
+
+**Correction model.** At $q=0.50$, including $b/L$ reduces $\chi^2$ from 7.93 to 7.88 for $Z$ and from 4.81 to 4.46 for $Y$. The fitted slope is hard to separate from the correction over this size range. The weighted correlation $r$ between $-\ln L$ and $1/L$ is 0.970 for $Z$ and 0.973 for $Y$. After centering, projecting $-\ln L$ off $1/L$ leaves a fraction $1-r^2$ of its weighted sum of squares. Thus the slope error grows by $(1-r^2)^{-1/2}$, a factor of 4.11 for $Z$ and 4.35 for $Y$. The data do not single out the power 1. The following alternatives replace $1/L$ by the indicated function on the same eight sizes.
+
+| Added term | $\widehat\delta_{0.5}^Z$ | $\widehat\delta_{0.5}^Y$ |
+|:---|---:|---:|
+| $b/L^{0.5}$ | −0.00485 ± 0.03025 | −0.02776 ± 0.02812 |
+| $b/L$ | −0.00263 ± 0.01674 | −0.02267 ± 0.01565 |
+| $b/L^{1.5}$ | −0.00194 ± 0.01229 | −0.02095 ± 0.01152 |
+| $b/L^2$ | −0.00160 ± 0.01009 | −0.02006 ± 0.00948 |
+| $b/\ln L$ | −0.00519 ± 0.02967 | −0.02855 ± 0.02711 |
+
+For example, the $Y$ slope with $b/L^2$ is just over two standard errors below zero. A conclusion based on a single correction law should be read conditionally.
+
+**Lower size cut.** With $L_{\min}=48$ and $L_{\max}=256$, the $1/L$ fits at $q=0.50$ give $+0.01461\pm0.04466$ for $Z$ and $-0.03878\pm0.04651$ for $Y$. With just the largest four sizes ($L\ge96$), $Z$ gives $-0.46522\pm0.21015$ and $Y$ gives $+0.09724\pm0.20762$, with one residual degree of freedom. The opposite swings on removing small sizes limit the evidence for convergence.
+
+**Region choice.** On all sizes, replacing the corner patch by one site at each vertex gives $-0.02371\pm0.02117$ and $-0.02443\pm0.02811$, respectively. Keeping the original corner and shortening each edge segment to $\lfloor L/6\rfloor$ sites gives $+0.00452\pm0.02085$ and $-0.02398\pm0.01966$. All six region comparisons are in [the numerical summary](data/summary_final.txt).
+
+**Sampling and scope.** The largest observed single-sample corner fractions across sizes reach 0.02082 at $q=-0.50$, 0.00978 at $q=0.50$ and 0.01518 at $q=0.60$. At $q=1.50$ one sample accounts for a fraction 0.18007 at $L=192$. Such concentration and the uncertain first-moment scaling complicate interpretation of higher moments. For example, at $q=1.50$ the linear $Z$ slope is $+0.15786\pm0.03432$, while the corrected slope is $+0.23919\pm0.14247$. We draw no inference of a violation at higher $q$.
+
+The numerical result concerns only the displayed grid at $\theta=\pi/2$ for this model. It neither establishes moment existence in the limit nor settles smaller deviations, off-grid moments, the rest of the pre-cutoff range, other opening angles or other class AII systems. More precise large-size first moments and a better constrained correction law would help distinguish asymptotic behavior from finite-size drift.
+
+## 7. Reproduction
+
+From this folder, run `sh reproduce.sh` with Python 3, NumPy and SciPy. It reads the archived blocks in `data/pilot` and `data/prod`. The cylinder and metallic controls are analyzed separately. It regenerates [the text report](data/summary_final.txt), [the detailed fits](data/summary_final.json), [the complete cutoff table](data/estimator_comparison.csv) and [sensitivity checks](data/sensitivity.txt), then runs the independent `verify_fits.py`. The detailed fits include both estimators, alternate corrections, lower size cuts, regional fits and the per-size log ratios with their paired covariances. To redraw the figure run `python3 plot_comparison.py` with Matplotlib. See [README.md](README.md) for the data layout, cross-checks and solver commands.
