@@ -1,0 +1,8 @@
+cfgs/m256_T095_c0_s0.cfg
+cfgs/m256_T095_c0_s1.cfg
+cfgs/m256_T095_c1_s0.cfg
+cfgs/m256_T095_c1_s1.cfg
+cfgs/m256_T095_c2_s0.cfg
+cfgs/m256_T095_c2_s1.cfg
+cfgs/m256_T095_c3_s0.cfg
+cfgs/m256_T095_c3_s1.cfg

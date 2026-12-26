@@ -1,0 +1,3 @@
+# tag T eq_time sep_time n_snap polish_sw
+T100 1.00 240.0 0.0 1 250
+T095 0.95 320.0 0.0 1 300

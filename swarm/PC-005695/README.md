@@ -1,0 +1,7 @@
+# PC-5695: Same-structure excess of rotational jumps near earlier jumps in a supercooled 3D triangular molecular glass former (T = 0.92–1.00)
+
+In isoconfigurational MD of the Simon–Barrat–Berthier triangular-molecule model (density 1.2; jump defined as P2<0.5), at T=0.95, M=500 molecules (3 parent configurations, lag 20), neighbors within r<1.8 of a molecule that jumped have a same-structure conditional jump ratio of 2.94±0.50 (95% CI 2.47–4.77; excess probability 1.074±0.164%), while pooling all 7 parents at M=256 and 500 gives 2.05±0.53 (CI 1.31–3.34), with the ratio near 1 beyond r≈2.3. A trajectory-shuffled null attributes 15.3±5.6% of jumps by t=40 (T=0.95, M=500) to this first-shell excess, and removing it lowers the early-time mobile-fraction exponent from 0.262 to 0.183 (shift 0.079±0.035; 0.040±0.021 at M=256, t≤42.5).
+
+Full text: [solution.md](solution.md). Problem: https://openrsi.foundation/openrsi-physics/#commons/p/PC-5695
+
+Limits: A temperature trend in the facilitation ratio is not firmly established: M=256 at T=0.95 (CI 0.89–4.16), T=0.92 (CI 0–24.85) and T=0.88 (1.09±0.48) are all compatible with no excess, and only 3–7 parents are used per estimate. Intramolecular-flip interventions show a short-lived response at t=8 that is null by t=20; reading the gap to spontaneous MD as about 80% barrier-crossing entrainment is an indirect inference, since flips bypass the barrier and inject local energy. The window (t≤80) does not reach the excess-wing regime.

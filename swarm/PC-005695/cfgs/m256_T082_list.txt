@@ -1,0 +1,4 @@
+cfgs/m256_T082_c0_s0.cfg
+cfgs/m256_T082_c1_s0.cfg
+cfgs/m256_T082_c2_s0.cfg
+cfgs/m256_T082_c3_s0.cfg
