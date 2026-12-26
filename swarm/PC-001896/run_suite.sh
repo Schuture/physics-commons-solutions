@@ -1,34 +1,57 @@
 #!/usr/bin/env bash
+# Regenerate every reported data file, or check the archived kernels quickly.
 set -euo pipefail
-OUT=suite_results.dat
-FAST="--k_compact 1 --n_kseg 3 --n_wlin 4 --n_wlog 8 --w_cut_lin 0.15 --w_max 30 --n_c 4 --n_lseg 4 --n_pseg 3 --n_m 3 --m_grow 5.5 --n_m0 1 --wm_max 60"
-echo "# model ref rs eta lam_ph ell T wp/EF qTF/kF Z_kF m*/m lam0_fine lam0 dlam_tri dlam_cr dlam_sig2 dlam_sig2_Z dlam_sig2_chi dlam_tot lam_vc_vert lam_vc_full RV RV_vert Z2_kF dmu2 ward_lhs ward_rhs ward_rel overlap nk nw nc nl np nm secs" > "$OUT"
+cd "$(dirname "$0")"
+export OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 BLIS_NUM_THREADS=1
+export PYTHONDONTWRITEBYTECODE=1
+work="$(mktemp -d .reproduction.XXXXXXXX)"
+trap 'rm -rf -- "$work"' EXIT
+export TMPDIR="$PWD/$work" MPLCONFIGDIR="$PWD/$work/matplotlib"
+cxx="${CXX:-g++}"
+flags=(-O3 -march=native -std=c++17 -fno-math-errno -ffp-contract=off -Wall -Wextra -Wno-unused-function)
 
-# Fast 1-loop exact checks (static TF, p-wave, rs=5,6 T-scan for Tc_ME)
-./plasmon_vc_v3 --model static --ref g0 --rs 2.0 --T 0.01 --do_vc 0 --do_ward 0 $FAST --no_header >> "$OUT"
-./plasmon_vc_v3 --model rpa --ref g0 --rs 2.0 --ell 1 --T 0.01 --do_vc 0 --do_ward 0 $FAST --no_header >> "$OUT"
-./plasmon_vc_v3 --model rpa --ref g0 --rs 2.0 --ell 2 --T 0.01 --do_vc 0 --do_ward 0 $FAST --no_header >> "$OUT"
-for T in 0.002 0.005 0.01 0.015 0.02 0.03; do
-  ./plasmon_vc_v3 --model rpa --ref g0 --rs 6.0 --T $T --do_vc 0 --do_ward 0 --w_cut_lin 0.2 --n_wlog 14 --w_max 60 --no_header >> "$OUT"
-done
-for rs in 1.0 2.0 3.0 4.0 5.0 6.0; do
-  ./plasmon_vc_v3 --model rpa --ref gw0 --rs $rs --T 0.01 --do_vc 0 --do_ward 0 --w_cut_lin 0.4 --n_wlog 20 --w_max 80 --no_header >> "$OUT"
-done
-
-# Full beyond-Migdal vertex runs (14 runs)
-./plasmon_vc_v3 --model rpa --ref g0 --rs 0.03 --T 0.01 $FAST --no_header >> "$OUT"
-./plasmon_vc_v3 --model rpa --ref g0 --rs 0.25 --T 0.01 $FAST --no_header >> "$OUT"
-./plasmon_vc_v3 --model rpa --ref g0 --rs 4.0 --T 0.01 $FAST --no_header >> "$OUT"
-./plasmon_vc_v3 --model rpa --ref g0 --rs 6.0 --T 0.01 $FAST --dump rpa6 --no_header >> "$OUT"
-./plasmon_vc_v3 --model rpa --ref g0 --rs 6.0 --T 0.02 $FAST --no_header >> "$OUT"
-./plasmon_vc_v3 --model rpa --ref gw0 --rs 2.0 --T 0.01 $FAST --no_header >> "$OUT"
-./plasmon_vc_v3 --model rpa --ref gw0 --rs 4.0 --T 0.01 $FAST --no_header >> "$OUT"
-./plasmon_vc_v3 --model rpa_ko --ref g0 --rs 2.0 --T 0.01 $FAST --no_header >> "$OUT"
-./plasmon_vc_v3 --model spp_scan --ref g0 --rs 1.0 --eta 0.1 --c4 0.0 --T 0.01 $FAST --no_header >> "$OUT"
-./plasmon_vc_v3 --model spp_scan --ref g0 --rs 1.0 --eta 0.3 --c4 0.0 --T 0.01 $FAST --no_header >> "$OUT"
-./plasmon_vc_v3 --model spp_scan --ref g0 --rs 1.0 --eta 1.0 --c4 0.0 --T 0.01 $FAST --no_header >> "$OUT"
-./plasmon_vc_v3 --model spp_scan --ref g0 --rs 1.0 --eta 5.0 --c4 0.0 --T 0.01 $FAST --no_header >> "$OUT"
-./plasmon_vc_v3 --model rpa_ph --ref g0 --rs 2.0 --eta 0.1 --lam_ph 0.5 --T 0.02 $FAST --no_header >> "$OUT"
-# Finer w_max & nw convergence check at rs=1.0
-./plasmon_vc_v3 --model rpa --ref g0 --rs 1.0 --T 0.01 --k_compact 1 --n_kseg 3 --n_wlin 4 --n_wlog 11 --w_cut_lin 0.15 --w_max 60 --n_c 4 --n_lseg 4 --n_pseg 3 --n_m 3 --m_grow 5.5 --n_m0 1 --wm_max 90 --no_header >> "$OUT"
-echo "SUITE_COMPLETE"
+case "${1:---full}" in
+  --quick)
+    python3 verify_signs_and_limits.py
+    python3 point_check.py --quick > "$work/point_check.dat"
+    python3 analyze.py --out "$work"
+    python3 validate.py --compare "$work"
+    ;;
+  --full)
+    python3 verify_signs_and_limits.py
+    "$cxx" "${flags[@]}" revised.cpp -o "$work/revised"
+    "$cxx" "${flags[@]}" probe.cpp -o "$work/probe"
+    "$cxx" "${flags[@]}" plasmon_vc_v3.cpp -o "$work/legacy"
+    python3 legacy_test.py --exe "$work/legacy"
+    python3 one_loop.py
+    python3 point_check.py > point_check.dat
+    "$work/probe" --legacy > legacy_slices.dat
+    "$work/probe" > probe.dat
+    "$work/probe" --stress > stress.dat
+    # All eight densities run together. V1 uses 24 ordinary cosine nodes.
+    # nt=12 except the final triangle-only check.
+    "$work/revised" outer "$work/outer12.bin" 12 0
+    for n in 12 24 48; do
+      "$work/revised" cross "$work/cross${n}_4.bin" "$n" 4
+    done
+    "$work/revised" cross "$work/cross24_6.bin" 24 6
+    "$work/revised" outer "$work/outer12_fine.bin" 12 0 0.01 1 0 1
+    for n in 24 48; do
+      "$work/revised" cross "$work/cross${n}_4_fine.bin" "$n" 4 0.01 1 0 1
+    done
+    "$work/revised" outer "$work/outer12_wide.bin" 12 0 0.01 0 0 0
+    "$work/revised" cross "$work/cross24_4_wide.bin" 24 4 0.01 0 0 0
+    "$work/revised" outer "$work/outer12_warm.bin" 12 0 0.02 1 0 0
+    "$work/revised" cross "$work/cross24_4_warm.bin" 24 4 0.02 1 0 0
+    "$work/revised" outer "$work/outer24.bin" 24 0
+    "$work/revised" outer-tail "$work/outer12_tail.bin" 12 0
+    "$work/revised" cross-tail "$work/cross24_4_tail.bin" 24 4
+    python3 analyze.py --assemble "$work"
+    python3 validate.py
+    python3 make_plots.py
+    ;;
+  *)
+    echo "Usage: bash run_suite.sh [--quick|--full]" >&2
+    exit 2
+    ;;
+esac

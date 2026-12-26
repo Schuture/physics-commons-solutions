@@ -1,13 +1,7 @@
-// plasmon_vc_v3.cpp
-// Same exact physics as plasmon_vc_v2.cpp (verified Ward identity ~1e-16, exact
-// Feynman-parameter S^2 integral, exact azimuthal integral, Hedin G0W0), with:
-//   1. Precomputed log(q) index/fraction in WTable::eval_preq (eliminates ~1e9 std::log calls).
-//   2. Tunable geometric panel growth --m_grow and exact-Matsubara core --n_m0 for
-//      controlled convergence sweeps in nm (32 -> 64 -> 110).
-//   3. Exact same-k/wp symmetries and optional --fast_tri_only / --do_tc.
-//
-// Build: g++ -O3 -std=c++17 -Wall -Wextra plasmon_vc_v3.cpp -o plasmon_vc_v3
-
+// PC-001896. Legacy driver retained for the unmodified angular-grid diagnostic.
+// For the revised s-wave sweep run run_suite.sh, which also builds revised.cpp.
+// This file supplies grids, tabulated W, and the analytic triangle integral.
+// Build the comparison driver with g++ -O3 -std=c++17 plasmon_vc_v3.cpp -o plasmon_vc_v3
 #include <algorithm>
 #include <chrono>
 #include <cmath>
@@ -85,7 +79,7 @@ struct Params {
     int ell = 0;
     double mu = 1.0;
     int n_kseg = 3;
-    int k_compact = 1;            // 1 = 4-seg compact grid (0,0.8,1.0,1.3,kmax), 0 = 5-seg, 2 = 6-seg
+    int k_compact = 1;            // 1 = 4-seg compact grid (0,0.8,1.0,1.3,kmax), 0 = 5-seg, 2 = 7-seg
     double k_max = 4.5;
     int n_wlin = 4;
     double w_cut_lin = 0.15;
@@ -315,7 +309,7 @@ static inline cd I_Omega_exact(double k, double kp, double c, double l, cd z1, c
         cd r1 = (-qb + disc) / (2.0 * qa), r2 = (-qb - disc) / (2.0 * qa);
         if (std::abs(r1 - r2) < 1e-8 * (1.0 + std::abs(r1))) {
             cd rm = 0.5 * (r1 + r2);
-            I_f = (4.0 * PI) / (qa * rm * (1.0 - rm));
+            I_f = -(4.0 * PI) / (qa * rm * (1.0 - rm));  // integral of 1/(x-r)^2
         } else {
             I_f = (4.0 * PI) * (std::log((1.0 - r1) / (-r1)) - std::log((1.0 - r2) / (-r2))) /
                   (qa * (r1 - r2));
@@ -834,7 +828,10 @@ static double solve_1loop_fine(const Params& P, const WTable& WT, double& Z_kF, 
     return largest_sym_eig(M, N, phi);
 }
 
+#ifndef PLASMON_HELPERS_ONLY
 int main(int argc, char** argv) {
+    std::cerr << "Legacy diagnostic only: shared angular control and old momentum copy. "
+              << "For corrected matrices use revised.cpp via run_suite.sh.\n";
     Params P; bool no_header = false;
     for (int i = 1; i < argc; ++i) {
         std::string a = argv[i];
@@ -1094,7 +1091,8 @@ int main(int argc, char** argv) {
             if (!P.dump_prefix.empty()) {
                 if (ov < 0.0) for (double& x : phiv) x = -x;
                 std::ofstream fk(P.dump_prefix + "_vc.dat");
-                fk << "# iw w V1(kF,w;kF,w0) Vtri Vcr sig2_re sig2_im Delta0 DeltaVC\n";
+                fk << "# LEGACY diagnostic only, kstar=" << G.k[ikF] << "\n"
+                   << "# iw w V1(kstar,w;kstar,w0) Vtri Vcr sig2_re sig2_im Delta0 DeltaVC\n";
                 for (int iw = 0; iw < nw; ++iw) {
                     int idx = iw * nk + ikF;
                     double dv = phiv[idx] / std::max(sw_vc[idx], 1e-30);
@@ -1108,10 +1106,10 @@ int main(int argc, char** argv) {
         }
     }
     double secs = std::chrono::duration<double>(std::chrono::steady_clock::now() - t0).count();
-    std::cout << std::fixed << std::setprecision(5)
+    std::cout << std::fixed << std::setprecision(12)
               << P.model << " " << P.ref << " " << P.rs << " " << P.eta << " " << P.lam_ph << " " << P.ell << " "
               << std::scientific << std::setprecision(3) << P.T << " "
-              << std::fixed << std::setprecision(5)
+              << std::fixed << std::setprecision(12)
               << wp_EF << " " << qTF_kF << " " << Z_kF << " " << mstar_m << " "
               << lam0_fine << " " << lam0 << " "
               << dlam_tri << " " << dlam_cr << " " << dlam_sig2 << " "
@@ -1121,8 +1119,9 @@ int main(int argc, char** argv) {
               << Z2_kF << " " << dmu2 << " "
               << ward_lhs << " " << ward_rhs << " "
               << std::scientific << std::setprecision(2) << ward_rel << " "
-              << std::fixed << std::setprecision(5) << overlap << " "
+              << std::fixed << std::setprecision(12) << overlap << " "
               << nk << " " << nw << " " << P.n_c << " " << (int)G.l.size() << " " << (int)G.p.size() << " " << nm_avg << " "
               << std::setprecision(2) << secs << "\n";
     return 0;
 }
+#endif

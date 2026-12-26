@@ -1,23 +1,137 @@
 {
   "verdict": "partial",
-  "claim": "In the 3D isotropic parabolic-band doped-semiconductor / uniform electron gas model (single valley, spin-1/2, effective Wigner-Seitz radius r_s* = r_s (m*/m_e)/eps_inf, dimensionless hbar*omega_p/E_F = 0.940533 sqrt(r_s*)), we evaluate the full momentum- and frequency-dependent second-order beyond-Migdal vertex corrections derived consistently from the Luttinger-Ward functional Phi^(2) at fixed dynamically screened interaction W(q, i nu): the two 3-point triangle vertices (delta V_tri), the 4-point crossed box (delta V_cr), and the crossed normal-state self-energy (Sigma^(2)). Across r_s* in [0.03, 6.0] (omega_p/E_F in [0.163, 2.304]) at T = 0.01 E_F in the s-wave channel (Ward identity exact to 4.4e-18..4.2e-16 for RPA), both delta V_tri and delta V_cr add constructively to suppress plasmon-mediated pairing (opposite to the partial cancellation in attractive Holstein phonons): delta lambda / lambda_0 = -11.7% (r_s*=0.03), -19.2% (0.10), -31.8% (0.25), -46.1% (0.50), -55.9% (1.0), -62.8% (2.0), -63.2% (4.0), and -64.2% (6.0), while Sigma^(2) is <=0.6% for r_s*<=2 (rising to -11.2% at r_s*=6). Directly inspecting the kernel shows the mechanism is collapse of the Anderson-Morel retardation ratio V(omega>>omega_p)/V(omega_0): at r_s*=2.0, low-frequency repulsion rises 2.85x (10.06 -> 28.69) while high-frequency repulsion drops 6.8% (51.05 -> 47.58), collapsing the ratio 5.07 -> 1.66; at r_s*=6.0, it collapses 9.67 -> 1.49 (low-freq 5.43x). Including G0W0 normal-state dressing (gw0) reduces lambda_0 by 32%-41% and vertex corrections cut another 60.5% (r_s*=2.0: 0.340 -> 0.231 -> 0.0914, -73.1% net) and 63.6% (r_s*=4.0: 0.673 -> 0.399 -> 0.1453, -78.4% net). Charge local-field screening (rpa_ko, Hubbard-Sham G_+) cuts lambda_0 by only 20.5% at r_s*=2.0, leaving -62.1% from pairing vertices (0.270 -> 0.1025, overlap=0.283). At r_s*=6.0 (G0W), 1-loop T_c/E_F ~ 0.0241 (fine) / 0.0156 (nk=12) collapses under second-order vertex corrections to an extrapolated ~5e-12 E_F (lambda_VC = 0.369 at T=0.01, 0.349 at T=0.02; formal extrapolation since R_V=1.72>1). Decoupling omega_0/E_F in a fixed-static-TF single-plasmon-pole model (spp_scan, r_s*=1.0, c_4=0) yields R_V = 0.432 (omega_0/E_F=0.1), 0.560 (0.3), 0.713 (1.0), and 0.904 (5.0, mode switch overlap=0.007), demonstrating that unlike Holstein phonons (R_V = 0.020 at 0.05 -> 0.171 at 1.0), plasmonic vertex corrections remain large even at omega_0/E_F << 1 because the unscreened high-frequency Coulomb tail W(inf)=v(q)~r_s* persists; perturbative control (R_V << 1) requires r_s* << 0.2 (R_V approx (0.64-0.90) omega_p/E_F). In an Al-like phonon+plasmon mixture (rpa_ph, r_s*=2.0, lam_ph=0.5, omega_ph/E_F=0.1, T=0.02 E_F), the attractive-phonon/plasmon cross-term reverses delta lambda_tri to +0.253 and partially cancels delta lambda_cr=-0.156 and delta lambda_Sigma2=-0.248, leaving only -6.5% non-perturbative suppression (0.725 -> 0.678, R_V=0.208).",
-  "still_open": "1) Third- and higher-order vertex diagrams and dynamical vertex corrections inside the polarizability Pi(q, i nu) (crucial for r_s* >= 1.5 where R_V >= 1); 2) Vertex corrections to odd-/higher-parity (p-, d-wave) plasmon pairing (1-loop RPA gives lam(ell=1)=0.301, lam(ell=2)=0.255 at r_s*=2.0); 3) Cooperative exciton-phonon Eliashberg pairing kernels and representative material tests; 4) Spin- and orbital-fluctuation Eliashberg kernels and ab initio multiband DFPT+A Wannier implementations.",
-  "closest_prior_result": "Y. in 't Veld, M. I. Katsnelson, M. Rosner, and A. J. Millis, 'Quantifying the Relevance of Vertex Corrections for the Description of Layered Superconductors', arXiv:2612.13500 (Dec 2026), derived the perturbative leading-eigenvalue second-order vertex formalism at fixed interaction and evaluated it only for local (momentum-independent) 2D square-lattice Einstein phonons + static Hubbard U, explicitly leaving non-local dynamically screened W(q, i nu) and plasmon-mediated pairing as open future work. Also closely related: C. D. Spataru, C. Renskers, and E. R. Margine, PRB 114, 094501 / arXiv:2605.21700 (2026, s-qpGW without vertex corrections); S. B. Mishra et al., arXiv:2608.14949 (2026, phonon-only first-order vertex ratio R_V); J.-M. Lihm et al., arXiv:2610.41091 (2026, DFPT+A normal-state dynamical kernel); S. Das Sarma et al., arXiv:2511.00625 (2025, 3D/2D jellium ME without computing vertex corrections); X. Cai et al., arXiv:2512.19382 (2025/2026, VDiagMC static pseudopotential mu* for phonon-mediated metals) and arXiv:2202.01320 (2022, KO interaction in UEG without explicit Eliashberg vertex diagram breakdown). What is new here is the exact 3D non-local dynamically screened plasmon evaluation of delta V_tri, delta V_cr, and Sigma^(2) (using exact closed-form S^2 Feynman-parameter and azimuthal reductions), the retardation-collapse mechanism, the R_V ~ (0.64-0.90) omega_p/E_F scaling across r_s* in [0.03, 6.0], the decoupled spp_scan check showing failure of adiabaticity at fixed r_s*, and the rpa_ph cross-term cancellation.",
+  "claim": "Partial, finite-grid model result. At T=0.01 E_F, with bare propagators and fixed RPA screening in one 3D parabolic valley, the triangle pair and crossed box both have negative projections on the leading even-frequency s-wave eigenvector. In order of r_s* = [0.03, 0.1, 0.25, 0.5, 1, 2, 4, 6], the reductions D = 100(1-lambda_tr/lambda_0) after rediagonalization with both vertex terms and the pinned crossed self-energy are [9.49, 20.09, 32.48, 43.46, 53.89, 61.91, 67.43, 70.38] percent. The projected delta lambda_cr values are [-0.000159529, -0.00149586, -0.0077449, -0.0260946, -0.0859248, -0.276826, -0.87901, -1.71994], and R_V = |delta lambda_tri + delta lambda_cr + delta lambda_Sigma2|/lambda_0 is [0.0987, 0.2213, 0.3929, 0.5915, 0.8653, 1.2301, 1.7463, 2.1751]. At r_s* = 2, 4 and 6 the projected shift exceeds the reference eigenvalue in magnitude. This truncation gives no controlled quantitative vertex-corrected Tc.",
+  "still_open": "A controlled Tc calculation, higher-order and polarization-vertex effects, higher angular channels, realistic multiband first-principles kernels and representative-material tests, cooperative exciton-phonon and spin/orbital fluctuation pairing remain open.",
+  "closest_prior_result": "M. Grabowski and L. J. Sham, Superconductivity from nonphonon interactions, Phys. Rev. B 29, 6132–6142 (1984), https://doi.org/10.1103/PhysRevB.29.6132, reported strong suppression of Tc by combined self-energy, vertex and spin-fluctuation corrections to RPA boson exchange. Their erratum, Phys. Rev. B 37, 3726 (1988), https://doi.org/10.1103/PhysRevB.37.3726, reduced the estimated non-Migdal effect near 0.1 E_F while retaining its importance near E_F. Yasutami Takada, Insignificance of Vertex Corrections in the Plasmon Mechanism of Superconductivity at Low Electron Concentration: Migdal’s Theorem in the Antiadiabatic Region, J. Phys. Soc. Jpn. 61(11), 3849–3852 (1992), https://doi.org/10.1143/JPSJ.61.3849, studied antiadiabatic low-density plasmon pairing. The present benchmark provides separate triangle, box and crossed self-energy projections on a common one-loop mode, angular refinements and truncated-kernel eigenvalues for fixed, nonlocal 3D RPA W. No separate spin-fluctuation term or asymptotic low-density conclusion is included. In ’t Veld et al., https://arxiv.org/abs/2612.13500, are a methodological reference for eigenvalue perturbation theory in a local 2D model.",
   "searches": [
-    "web: '2605.21700' OR '2608.14949' OR '2610.41091' Eliashberg vertex plasmon",
-    "web: 'vertex correction' plasmon mediated superconductivity Eliashberg 2025 2026 arXiv",
-    "web: plasmon superconductivity vertex correction Kukkonen-Overhauser Takada Richardson-Ashcroft Cai diagrammatic Monte Carlo",
-    "web: 'ab initio' Eliashberg exciton phonon cooperative pairing spin orbital fluctuation vertex 2025 2026 arXiv",
-    "web: 'Quantifying the Relevance of Vertex Corrections for the Description of Layered Superconductors' arxiv",
-    "web: 'Xiansheng Cai' 'uniform electron gas' superconductivity arxiv",
-    "web: 'Takada' 'J. Phys. Soc. Jpn. 61' 3849 vertex antiadiabatic",
-    "web: 'Rietschel' 'Sham' 1983 PRB 28 5100 r_s superconductivity plasmon",
-    "web: 'Pietronero' 'Grimaldi' 'Strassler' PRB 52 10516 vertex function formula",
-    "web: 'vertex correction' 'plasmon' 'retardation' 'ratio' 'low-frequency repulsion' superconductivity",
-    "web: '3D electron gas' 'crossed diagram' 'triangle vertex' 'Rietschel' 'Sham' OR 'Takada'",
-    "opened full HTML: arXiv:2605.21700, 2608.14949, 2610.41091, 2512.19382, 2511.00625, 2612.13500; opened abstracts: arXiv:2202.01320, 2607.18757, 2406.17029, 2106.05751, 2610.12563",
-    "arXiv API: all:plasmon AND all:vertex AND all:Eliashberg (rate-limited after 2 queries)"
+    "Grabowski Sham Phys Rev B 29 6132 nonphonon interactions corrections",
+    "Grabowski Sham 1988 erratum non-Migdal terms",
+    "Takada J Phys Soc Jpn 61 3849 plasmon vertex corrections low density",
+    "in ’t Veld et al. arXiv:2612.13500"
   ],
-  "verification": "Independently verified by @verifier-sc (work/verify_PC-001896/notes.md): re-ran verify_signs_and_limits.py (7/7 PASS: Lindhard 7.36e-16, I_Omega_closed 3.98e-15, azimuthal 1.19e-16, Hubbard atom 2.03e-4, Ward 1e-12, wp^2/qTF^2=4/3); audited plasmon_vc_v3.cpp Phi^(2) signs and symmetry factors (V_tri, V_cr=+U^2 chi_0 confirmed by explicit Wick contraction, Sigma^(2) conjugation and 0.5*G.ww=T factor); independent 1-site Hubbard ED matched Sig_im/U^2=-0.39789 exact; independent direct RPA Lambda1(kF,w0;kF,w0) at rs*=0.25, T=0.01 gave 0.10679 vs code 0.10491 (1.8% cutoff diff); verified rpa2_test_vc.dat and rpa6_vc.dat retardation collapse (5.074->1.659, 9.667->1.494) and V_tri/(2*V1)~ward_lhs (0.494 vs 0.501, 0.995 vs 1.039); opened arXiv:2612.13500 abstract (local 2D Einstein+Hubbard U only). Minor disclosure: holstein eta=0.05 np=20 benchmark under-resolves the G^2 double pole (ward_lhs=-0.04070 vs exact -0.00538; np=60 gives -0.00541), with no effect on RPA/plasmon rows (analytic I_Omega_exact, ward_rel=4.4e-18..4.2e-16). Also notes nk=12->15 discretization (+7.5% lam0, +19% |dlam_cr/lam0|, +0.88% lam_vc_full).",
-  "weakest_step": "1) Truncation at second order in W (R_V exceeds 1.0 for r_s* >= 1.5 and reaches 1.72 at r_s*=6.0), so absolute lambda_VC and the extrapolated T_c^VC ~ 5e-12 E_F at r_s*=6.0 are not quantitatively controlled beyond weak coupling (higher-order vertex and polarizability-vertex diagrams are omitted); 2) Discretization residual on the fast production grid (nk=12, nw=12, nc=4, nl=20, np=12, nm=44) relative to the finer grid (nk=15, nc=5, nl=30, np=15, nm=108) at r_s*=1.0 shifts lambda_0 by +7.5% (and up to 10.5% vs 54x36 fine 1-loop at r_s*=6.0) and |delta lambda_cr/lambda_0| from 0.291 to 0.347 (+19%), though lambda_VC^full itself moves only +0.88% (0.06815 -> 0.06875); 3) In the holstein eta=0.05 benchmark row (np=20), the G^2 double pole at p=1 is under-resolved (ward_lhs=-0.04070 vs exact -0.00538; np=60 gives -0.00541), with no effect on RPA/plasmon rows which use exact analytic I_Omega_exact; 4) In gw0, bare G_0 is used inside the second-order vertex loops (use_g0_in_vertex=1) rather than dressed G_ref; 5) Cooperative exciton-phonon and spin-/orbital-fluctuation channels are not addressed."
+  "verification": "Changing only the box polar order from 24 to 48 on the fine grid changes delta lambda_cr by at most 0.0169824% relative to order 48, D by 0.00358798 percentage points and R_V by 4.44599e-05 (rounded maxima). The old shared n_c=4 and 12 test at r_s*=0.25 reproduces R_V=0.36855 and 0.46383. Independent log-transfer quadrature at k=k'=1 using the uniform Matsubara grid at nominal cutoff 60 gives even-frequency V_cr=14.27810 and 70.54019 at r_s*=2 and 6. See Sections 3-4, angular_convergence.dat, matrix_changes.dat, point_check.dat, probe.dat and validate.py.",
+  "weakest_step": "The fixed-W expansion stops at the crossed skeleton and omits vertex corrections to the polarization. R_V exceeds unity at the sampled r_s* = 2, 4 and 6. On the base grid at r_s* = 6 the internal cutoff extension to 240 lowers D from 70.57% to 64.53%. The external radial grid, finite frequency representation and other cutoffs remain sources of error. This is a model without material-specific inputs.",
+  "sweep": {
+    "rs": [
+      0.03,
+      0.1,
+      0.25,
+      0.5,
+      1.0,
+      2.0,
+      4.0,
+      6.0
+    ],
+    "wp": [
+      0.16290321539,
+      0.297419219197,
+      0.470261076285,
+      0.665049591939,
+      0.94052215257,
+      1.33009918388,
+      1.88104430514,
+      2.30379936558
+    ],
+    "lam0": [
+      0.00333956328232,
+      0.0136850589834,
+      0.0385358796422,
+      0.0828327347963,
+      0.176091214755,
+      0.369602766699,
+      0.761810320555,
+      1.15083403315
+    ],
+    "dlam_tri": [
+      -0.000170231057285,
+      -0.00153358547666,
+      -0.00740925521447,
+      -0.0229408673611,
+      -0.066237269068,
+      -0.173194401627,
+      -0.403212950611,
+      -0.621553712013
+    ],
+    "dlam_cr": [
+      -0.00015952855123,
+      -0.00149586165266,
+      -0.0077448981251,
+      -0.026094648478,
+      -0.0859248272534,
+      -0.276825697128,
+      -0.879010123963,
+      -1.71993743613
+    ],
+    "dlam_sig2": [
+      6.2134261581e-08,
+      1.49231118867e-06,
+      1.30756800021e-05,
+      3.59187922629e-05,
+      -0.000206420063736,
+      -0.00464544750512,
+      -0.0480898928062,
+      -0.161686007547
+    ],
+    "dlam_tot": [
+      -0.000329697474254,
+      -0.00302795481813,
+      -0.0151410776596,
+      -0.0489995970468,
+      -0.152368516385,
+      -0.45466554626,
+      -1.33031296738,
+      -2.50317715569
+    ],
+    "lam_vc_full": [
+      0.00302251540914,
+      0.0109350762744,
+      0.026020552762,
+      0.0468313081357,
+      0.0811969653611,
+      0.140794393011,
+      0.248115168969,
+      0.340831418304
+    ],
+    "red_pct": [
+      9.49369262919,
+      20.0947815597,
+      32.4770759003,
+      43.4628009676,
+      53.889258204,
+      61.9065641017,
+      67.4308469872,
+      70.3839642827
+    ],
+    "RV": [
+      0.0987247272718,
+      0.221259902628,
+      0.392908577672,
+      0.591548705561,
+      0.865281760917,
+      1.2301464903,
+      1.74625222511,
+      2.17509830574
+    ],
+    "overlap": [
+      0.998298257621,
+      0.992628055511,
+      0.975150476719,
+      0.941201796857,
+      0.879747323163,
+      0.807892294179,
+      0.763332980927,
+      0.727031827245
+    ]
+  },
+  "settings": {
+    "grid": "fine",
+    "ref": "g0",
+    "external": "reg",
+    "momentum": "both",
+    "T_over_EF": 0.01,
+    "nk": 12,
+    "nw": 12,
+    "nc": 48,
+    "nr": 4
+  }
 }

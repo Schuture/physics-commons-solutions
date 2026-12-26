@@ -1,113 +1,89 @@
 #!/usr/bin/env python3
-"""Generate publication-quality summary plots for PC-001896 (plasmon vertex corrections)."""
-import os
+"""Regenerate the figure entirely from the revised tables."""
 import numpy as np
-import matplotlib
-matplotlib.use("Agg")
+import matplotlib as mpl
+mpl.use('Agg')
 import matplotlib.pyplot as plt
+from analyze import PRIMARY
+from validate import read,matched
 
-COLS = [
-    "model", "ref", "rs", "eta", "lam_ph", "ell", "T", "wp_EF", "qTF_kF",
-    "Z_kF", "mstar_m", "lam0_fine", "lam0", "dlam_tri", "dlam_cr", "dlam_sig2",
-    "dlam_sig2_Z", "dlam_sig2_chi", "dlam_tot", "lam_vc_vert", "lam_vc_full",
-    "RV", "RV_vert", "Z2_kF", "dmu2", "ward_lhs", "ward_rhs", "ward_rel",
-    "overlap", "nk", "nw", "nc", "nl", "np", "nm", "secs"
-]
-
-def load_rows(path):
-    rows = []
-    if not os.path.exists(path):
-        return rows
-    for line in open(path):
-        s = line.strip()
-        if not s or s.startswith("#"):
-            continue
-        parts = s.split()
-        if len(parts) != len(COLS):
-            continue
-        d = {}
-        for k, v in zip(COLS, parts):
-            if k in ("model", "ref"):
-                d[k] = v
-            elif k in ("ell", "nk", "nw", "nc", "nl", "np", "nm"):
-                d[k] = int(v)
-            else:
-                d[k] = float(v)
-        rows.append(d)
-    return rows
+INK='#172c3b'
+BLUE='#2166a6'
+ORANGE='#ba480e'
+GREEN='#137960'
+PURPLE='#71448a'
+GRAY='#687888'
 
 def main():
-    rows = load_rows("all_results.dat")
-    rpa_g0 = sorted([r for r in rows if r["model"] == "rpa" and r["ref"] == "g0"
-                     and r["ell"] == 0 and abs(r["T"] - 0.01) < 1e-4 and r["nk"] == 12
-                     and r["nm"] <= 50 and r["nw"] == 12], key=lambda x: x["rs"])
-    # Include rs=0.5, 1.0, 2.0 from task-157 (nk=15, nm=108) if missing in nk=12
-    have_rs = {round(r["rs"], 3) for r in rpa_g0}
-    for r in rows:
-        if (r["model"] == "rpa" and r["ref"] == "g0" and r["ell"] == 0
-                and abs(r["T"] - 0.01) < 1e-4 and round(r["rs"], 3) not in have_rs and r["dlam_tri"] != 0):
-            rpa_g0.append(r)
-            have_rs.add(round(r["rs"], 3))
-    rpa_g0.sort(key=lambda x: x["rs"])
-
-    spp = sorted([r for r in rows if r["model"] == "spp_scan" and r["ref"] == "g0"
-                  and r["dlam_tri"] != 0], key=lambda x: x["eta"])
-    hol = sorted([r for r in rows if r["model"] == "holstein" and r["ref"] == "g0"
-                  and r["dlam_tri"] != 0], key=lambda x: x["eta"])
-
-    fig, axes = plt.subplots(1, 3, figsize=(14.5, 4.4))
-
-    # Panel A: 3D RPA lambda0 vs lambda_VC and components vs wp/EF
-    ax = axes[0]
-    wp = [r["wp_EF"] for r in rpa_g0]
-    ax.plot(wp, [r["lam0"] for r in rpa_g0], "o-", color="#1f77b4", lw=2, label=r"1-loop ME $\lambda_0$")
-    ax.plot(wp, [r["lam_vc_full"] for r in rpa_g0], "s-", color="#d62728", lw=2, label=r"Full VC $\lambda_{\mathrm{VC}}$")
-    ax.plot(wp, [max(0.0, r["lam0"] + r["dlam_tot"]) for r in rpa_g0], "^--", color="#ff7f0e", lw=1.4, label=r"Pert. $\lambda_0 + \delta\lambda_{\mathrm{tot}}$")
-    ax.axhline(1.0, color="k", ls=":", lw=1, alpha=0.6)
-    ax.set_xlabel(r"$\hbar\omega_p / E_F = 0.941\,\sqrt{r_s^*}$")
-    ax.set_ylabel(r"Leading $s$-wave eigenvalue $\lambda$")
-    ax.set_title(r"(a) 3D RPA plasmon pairing ($T=0.01\,E_F$, $G_0W$)")
-    ax.legend(fontsize=8, loc="upper left")
-    ax.grid(alpha=0.25)
-
-    # Panel B: Vertex ratio R_V and fractional breakdown vs wp/EF
-    ax = axes[1]
-    ax.plot(wp, [r["RV"] for r in rpa_g0], "o-", color="k", lw=2, label=r"$R_V = |\delta\lambda_{\mathrm{tot}}|/\lambda_0$")
-    ax.plot(wp, [-r["dlam_tri"]/r["lam0"] for r in rpa_g0], "s--", color="#2ca02c", label=r"$-\delta\lambda_{\mathrm{tri}}/\lambda_0$")
-    ax.plot(wp, [-r["dlam_cr"]/r["lam0"] for r in rpa_g0], "^--", color="#9467bd", label=r"$-\delta\lambda_{\mathrm{cr}}/\lambda_0$")
-    if spp:
-        ax.plot([r["eta"] for r in spp], [r["RV"] for r in spp], "D:", color="#d62728", lw=1.5, label=r"SPP scan ($r_s^*=1$, var $\omega_0/E_F$)")
-    if hol:
-        ax.plot([r["eta"] for r in hol], [r["RV"] for r in hol], "v:", color="#17becf", lw=1.5, label=r"Holstein ($\lambda_{\mathrm{ph}}=0.5$)")
-    ax.axhline(1.0, color="r", ls=":", lw=1, alpha=0.6)
-    ax.set_xlabel(r"Boson ratio $\omega_B / E_F$")
-    ax.set_ylabel(r"Relative 2nd-order correction")
-    ax.set_title(r"(b) Breakdown of Migdal's theorem")
-    ax.set_xlim(0, min(5.5, max(wp + [r["eta"] for r in spp]) + 0.2))
-    ax.legend(fontsize=7.5, loc="best")
-    ax.grid(alpha=0.25)
-
-    # Panel C: Frequency-resolved pairing kernel collapse at rs*=2.0
-    ax = axes[2]
-    vc_path = "rpa2_test_vc.dat"
-    if os.path.exists(vc_path):
-        dat = np.loadtxt(vc_path)
-        w = dat[:, 1]
-        v1, vt, vc = dat[:, 2], dat[:, 3], dat[:, 4]
-        ax.semilogx(w, v1, "o-", color="#1f77b4", lw=2, label=r"$V_1$ (RPA)")
-        ax.semilogx(w, v1 + vt + vc, "s-", color="#d62728", lw=2, label=r"$V_1 + V_{\mathrm{tri}} + V_{\mathrm{cr}}$")
-        ax.semilogx(w, vt, "^--", color="#2ca02c", lw=1.2, label=r"$V_{\mathrm{tri}}$")
-        ax.semilogx(w, vc, "v--", color="#9467bd", lw=1.2, label=r"$V_{\mathrm{cr}}$")
-        ax.axhline(0, color="k", lw=0.8, alpha=0.5)
-        ax.set_xlabel(r"Matsubara frequency $\omega_n / E_F$")
-        ax.set_ylabel(r"$s$-wave kernel $V(k_F,\omega_n; k_F,\omega_0)$")
-        ax.set_title(r"(c) Retardation collapse ($r_s^*=2.0$, $\omega_p/E_F=1.33$)")
-        ax.legend(fontsize=8, loc="upper left")
-        ax.grid(alpha=0.25)
-
-    plt.tight_layout()
-    plt.savefig("fig_plasmon_vc.png", dpi=180)
-    print("Saved fig_plasmon_vc.png")
-
-if __name__ == "__main__":
+    data=matched(read('all_results.dat'),grid=PRIMARY,ref='g0')
+    sweep=read('angular_convergence.dat')
+    rs=data['rs']
+    mpl.rcParams.update({'font.family':'DejaVu Sans','font.size':10,
+                         'text.color':INK,'axes.labelcolor':INK,'axes.edgecolor':'#a8b6be',
+                         'xtick.color':INK,'ytick.color':INK,'axes.spines.right':False,
+                         'axes.spines.top':False,'axes.titlelocation':'left',
+                         'axes.titleweight':'bold','axes.titlepad':9,
+                         'axes.titlesize':12,'legend.frameon':False,'legend.fontsize':9,
+                         'lines.linewidth':1.8,'lines.markersize':5.2,
+                         'axes.axisbelow':True})
+    fig,panels=plt.subplots(2,2,figsize=(11.7,7.7))
+    fig.subplots_adjust(left=.09,bottom=.108,right=.978,top=.855,hspace=.58,wspace=.26)
+    fig.text(.035,.949,'Plasmon pairing in the 3D electron gas',fontsize=19,weight='bold')
+    fig.text(.036,.905,
+             r'Fixed RPA screening    /    bare propagators    /    even-frequency $s$ wave    /    $T=0.01\,E_F$',
+             fontsize=11,color=GRAY)
+    for ax in panels.flat:
+        ax.grid(axis='y',color='#dce5e9',lw=.8)
+        ax.tick_params(axis='both',which='major',length=3,pad=4)
+    a,b,c,d=panels.flat
+    for ax in (a,b,c):
+        ax.set_xscale('log')
+        ax.set_xticks(rs,['0.03','0.10','0.25','0.5','1','2','4','6'])
+        ax.set_xlim(.025,7.)
+        ax.xaxis.set_minor_locator(mpl.ticker.NullLocator())
+        ax.set_xlabel(r'Effective radius $r_s^*$')
+    a.set_title('A   Leading eigenvalue')
+    a.set_yscale('log')
+    a.set_ylim(.001,2.2)
+    a.axhline(1,color=GRAY,ls=':',lw=1.1)
+    a.plot(rs,data['lam0'],'o-',color=BLUE,label=r'One loop $\lambda_0$')
+    a.plot(rs,data['lam_vc_full'],'s-',color=ORANGE,label=r'Rediagonalized $\lambda_{\rm tr}$')
+    a.set_ylabel('Eigenvalue')
+    a.legend(loc='upper left',bbox_to_anchor=(.0,.93))
+    b.set_title('B   Projections on the one-loop mode')
+    b.axhline(1,color=GRAY,ls=':',lw=1.1)
+    b.plot(rs,data['RV'],'o-',color=INK,label=r'$R_V$')
+    for col,marker,color,tag in [('dlam_tri','s',GREEN,'t'),('dlam_cr','^',PURPLE,'c'),
+                                 ('dlam_sig2','d',ORANGE,r'\Sigma')]:
+        b.plot(rs,-data[col]/data['lam0'],marker+'--',color=color,lw=1.4,
+               label=rf'$-\delta\lambda_{{{tag}}}/\lambda_0$')
+    b.set_ylabel('Relative shift')
+    b.legend(loc='upper left',ncol=2,columnspacing=1.2)
+    c.set_title('C   Angular refinement of the box projection')
+    c.axhline(0,color=GRAY,ls=':',lw=1.1)
+    def base(n):
+        return matched(sweep,grid='base',ref='g0',external='reg',momentum='both',nr=4,nc=n)
+    for n,style,color in [(12,'o-',BLUE),(24,'s-',GREEN)]:
+        drift=100*(base(n)['dlam_cr']/base(48)['dlam_cr']-1)
+        c.plot(rs,drift,style,color=color,label=rf'$n_c={n}$')
+    c.set_ylabel(r'Change in $\delta\lambda_c$ vs. $n_c=48$ (%)')
+    c.margins(y=.32)
+    c.legend(loc='upper right',ncol=2)
+    d.set_title(r'D   Projected interaction at $r_s^*=2$')
+    cut=np.loadtxt('rpa2_test_vc.dat')
+    w,v,t,cr=cut[:,1:5].T
+    d.semilogx(w,v,'o-',color=BLUE,label=r'$V_1$')
+    d.semilogx(w,v+t+cr,'s-',color=ORANGE,label=r'$V_1+V_t+V_c$')
+    d.semilogx(w,t,'d--',color=GREEN,lw=1.3,label=r'$V_t$')
+    d.semilogx(w,cr,'^--',color=PURPLE,lw=1.3,label=r'$V_c$')
+    d.axhline(0,color=GRAY,ls=':',lw=1)
+    d.set_xlabel(r'External frequency $\omega/E_F$')
+    d.set_ylabel(r'$V(k_\star,\omega;k_\star,\pi T)$')
+    d.legend(loc='upper left',ncol=2,columnspacing=1.)
+    fig.text(.036,.022, r'A, B, D use the refined internal grid. C holds the base grid fixed. '
+             r'The diagonal in D uses a radial quadrature weight at $k_\star=0.97742\,k_F$.',
+             fontsize=9,color=GRAY)
+    fig.savefig('fig_plasmon_vc.png',dpi=180,facecolor='white')
+    plt.close(fig)
+if __name__=='__main__':
     main()
