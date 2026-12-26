@@ -1,76 +1,147 @@
+#!/usr/bin/env python3
+"""Exact algebra checks for the local logs and the examples in Sec. 3.
+
+The symbol L stands for log(w / Lambda) with 0 < w < Lambda.
+This script does not require any greybody data.
+"""
+
 import sympy as sp
 
-x, w, Lam, c, d, R_S, alpha = sp.symbols('x w Lambda c d R_S alpha', positive=True)
+x, w, lam, c, v = sp.symbols("x w Lambda c v", positive=True)
+y, L = sp.symbols("y L", real=True)
 
-print("=== 1. Naive on-shell constant weight W(x) = c*w in both channels [0, Lambda] ===")
-I_naive_s = sp.integrate(c*w / (x - w), (x, 0, Lam))  # formal PV
-# Do manually with eps cutoff to avoid SymPy pole warning
-eps = sp.symbols('eps', positive=True)
-I_s_pv = sp.log((Lam - w)/w)
-I_u_pv = sp.log((Lam + w)/w)
-print("s-channel PV = c*w * log((Lam - w)/w) ~", sp.series(c*w*(sp.log(Lam/w) + sp.log(1 - w/Lam)), w, 0, 4))
-print("s+u-channel PV = c*w * log((Lam^2 - w^2)/w^2) ~", sp.series(c*w*(2*sp.log(Lam/w) + sp.log(1 - w**2/Lam**2)), w, 0, 4))
 
-print("\n=== 2. Linear weight W_s(x) = c_s*x, W_u(x) = c_u*x on [0, Lambda] ===")
-# int_0^Lam x/(x-w) dx = Lam + w*log((Lam-w)/w)
-# int_0^Lam x/(x+w) dx = Lam - w*log((Lam+w)/w)
-c_s, c_u = sp.symbols('c_s c_u', real=True)
-Is = c_s * (Lam + w * sp.log((Lam - w)/w))
-Iu = c_u * (Lam - w * sp.log((Lam + w)/w))
-Itot = sp.simplify(Is + Iu)
-print("Re[T_s + T_u] =", Itot)
-print("  At w -> 0: static =", (c_s + c_u)*Lam)
-print("  Coeff of w*log(w) =", -(c_s - c_u), " -> vanishes iff c_s == c_u!")
-Itot_sym = Itot.subs(c_u, c_s)
-print("  Symmetric (c_s=c_u=c) series =", sp.series(Itot_sym.subs(sp.log((Lam-w)/w) - sp.log((Lam+w)/w), sp.log((Lam-w)/(Lam+w))), w, 0, 6))
+def zero(expr):
+    remainder = sp.simplify(expr)
+    if remainder != 0:
+        raise AssertionError(remainder)
 
-print("\n=== 3. Ghost-regulated unsubtracted weight W(x) = c*x*(1 - 2*x^2/Lam^2)*exp(-x^2/Lam^2) ===")
-W_ghost = c * x * (1 - 2*x**2/Lam**2) * sp.exp(-x**2/Lam**2)
-static_ghost = sp.simplify(sp.integrate(2 * W_ghost / x, (x, 0, sp.oo)))
-print("static = int_0^inf 2 W_ghost(x)/x dx =", static_ghost)
-# Also with NLO term + d*x^2: W(x) = c*x*(1 + a1*x - a2*x^2)*exp(-x^2/Lam^2)
-a1, a2 = sp.symbols('a1 a2', real=True)
-W_nlo = c * x * (1 + a1*x - a2*x**2) * sp.exp(-x**2/Lam**2)
-st_nlo = sp.simplify(sp.integrate(2 * W_nlo / x, (x, 0, sp.oo)))
-a2_sol = sp.solve(st_nlo, a2)[0]
-print("NLO static = 0 => a2 =", sp.simplify(a2_sol))
-# Check negativity! Since W(x) > 0 for small x and a2 > 0, W(x) < 0 for large x!
-print("Static moment check =", sp.simplify(st_nlo.subs(a2, a2_sol)))
 
-print("\n=== 4. Half-integer spin (s = -1/2, -3/2) POSITIVE unsubtracted weight! ===")
-beta = sp.symbols('beta', real=True)
-W_half = c * (1 + beta * x**2 / Lam**2) * sp.exp(-x**2/Lam**2)
-# Leading C-even static coeff (of w^2 in T_{1/2}, w^4 in T_{3/2}):
-# int_0^inf 2*(W_half(x) - W_half(0))/x^2 dx
-half_static = sp.simplify(sp.integrate(2 * (W_half - c) / x**2, (x, 0, sp.oo)))
-beta_sol = sp.solve(half_static, beta)[0]
-print("half-int static coeff =", half_static, " => beta =", beta_sol)
-print("Check W_half > 0 for all x>=0 when beta =", beta_sol, ": minimum is", c, "> 0!")
+def branch_pv(p, positive):
+    """Integrate p(y,w)/(y-w) on one side via polynomial division.
 
-print("\n=== 5. Derivative coupling p=1: W(x) = c / (x*(1 + x^2/Lam^2)) ===")
-# T_0^{(p=1)}(w) = w^2 * int_0^inf 2*x*W(x)/(x^2 - (w+i0)^2) dx
-# Real part: -pi*c*w^2 / (Lam*(1 + w^2/Lam^2)), Imag part: +pi*c*w / (1 + w^2/Lam^2)
-# Verify Euclidean axis w = i*nu (nu > 0)!
-nu = sp.symbols('nu', positive=True)
-I_eucl = sp.simplify(sp.integrate(2 * (-nu**2) * c / ((x**2 + nu**2) * (1 + x**2/Lam**2)), (x, 0, sp.oo)))
-T_eucl_closed = sp.simplify(-sp.pi * c * Lam * (1j*nu) / (1j*nu + 1j*Lam))
-print("Euclidean integral T_0^{(p=1)}(i*nu) =", I_eucl)
-print("Closed form -pi*c*Lam*w/(w + i*Lam) at w=i*nu =", T_eucl_closed)
-print("Difference =", sp.simplify(I_eucl - T_eucl_closed))
-# Also check exact integral of standard E*O_tilde minus seagull contact term!
-I_otilde = sp.simplify(sp.integrate(2 * c * x**2 / ((x**2 + nu**2) * (1 + x**2/Lam**2)), (x, 0, sp.oo)))
-seagull = sp.simplify(sp.integrate(2 * c / (1 + x**2/Lam**2), (x, 0, sp.oo)))
-print("Standard T_Otilde(i*nu) =", I_otilde)
-print("Seagull contact term = int_0^inf 2*x*rho_O(x) dx =", seagull)
-print("T_Otilde(i*nu) - seagull - T_0^{(p=1)}(i*nu) =", sp.simplify(I_otilde - seagull - I_eucl))
-# Check at nu = 0:
-print("T_Otilde(0) =", sp.simplify(I_otilde.subs(nu, 0)), ", seagull =", seagull, ", T_0^{(p=1)}(0) =", sp.simplify(I_eucl.subs(nu, 0)))
+    The real primitive of the pole is log|y-w|. A symmetric hole around
+    w cancels the two log(hole radius) terms on the positive interval.
+    """
+    q, r = sp.div(sp.expand(p), y - w, y)
+    zero(q * (y - w) + r - p)
+    if r.has(y):
+        raise AssertionError("Remainder depends on y")
+    if positive:
+        return sp.integrate(q, (y, 0, lam)) + r * (sp.log(1 - w / lam) - L)
+    return sp.integrate(q, (y, -lam, 0)) + r * (L - sp.log(1 + w / lam))
 
-print("\n=== 6. Check lower bound on negative weight for integer spins ===")
-# If W(x) = W+(x) - W-(x) with W+, W- >= 0 on [0, inf), and W(x) >= c*x on [0, x0]:
-# int_0^inf W(x)/x dx = 0 => int_0^inf W-(x)/x dx = int_0^inf W+(x)/x dx >= c*x0
-# Verify for W_ghost!
-W_g_num = W_ghost.subs({c: 1, Lam: 1})
-pos_int = sp.integrate(2 * W_g_num / x, (x, 0, 1/sp.sqrt(2)))
-neg_int = sp.integrate(-2 * W_g_num / x, (x, 1/sp.sqrt(2), sp.oo))
-print("W_ghost: int_pos =", sp.N(pos_int, 20), "int_neg =", sp.N(neg_int, 20), "diff =", sp.N(pos_int - neg_int, 20))
+
+def pv(p_plus, p_minus):
+    return sp.expand(branch_pv(p_plus, True) + branch_pv(p_minus, False))
+
+
+def coeffs(expr):
+    log_part = sp.expand(expr).coeff(L)
+    return tuple(log_part.coeff(w, k) for k in range(3))
+
+
+def test_fixed_and_external_jumps():
+    ap, am, bp, bm, dp, dm = sp.symbols("A_p A_m B_p B_m D_p D_m")
+    cp, cm, ep, em, gp, gm = sp.symbols("C_p C_m E_p E_m G_p G_m")
+    p = ap + bp * y + dp * y**2
+    n = am + bm * y + dm * y**2
+    fixed = pv(p, n)
+    expected = (am - ap, bm - bp, dm - dp)
+    for got, want in zip(coeffs(fixed), expected):
+        zero(got - want)
+    print("fixed f, coefficients of L, w L, w^2 L:", coeffs(fixed))
+
+    # The external w and spectral coordinate y must first be independent.
+    p += cp * w + ep * w * y + gp * w**2
+    n += cm * w + em * w * y + gm * w**2
+    external = pv(p, n)
+    zero(external.coeff(L) + (p - n).subs(y, w))
+    a0, a1, a2 = coeffs(external)
+    zero(a0 - (am - ap))
+    zero(a1 - (bm - bp + cm - cp))
+    zero(a2 - (dm - dp + em - ep + gm - gp))
+    print("analytic f(y,w), coefficients of L, w L:", (a0, a1))
+
+    # For a positive-axis integer-spin model f_-(y) = -W_u(-y).
+    examples = [
+        ("fixed equal constants", c, -c, (-2 * c, 0, 0)),
+        ("direct linear only", c * y, 0, (0, -c, 0)),
+        ("equal linear", c * y, c * y, (0, 0, 0)),
+        ("equal frozen c*w", c * w, -c * w, (0, -2 * c, 0)),
+        ("equal quadratic correction", c * y + dp * y**2, c * y - dp * y**2, (0, 0, -2 * dp)),
+        ("external and slope jumps cancel", c * (y - w), 0, (0, 0, 0)),
+    ]
+    for name, p, n, expected in examples:
+        got = coeffs(pv(p, n))
+        for a, b in zip(got, expected):
+            zero(a - b)
+        print(f"{name}: {got}")
+    zero(pv(c * w, -c * w) - w * pv(c, -c))
+    zero(pv(c * y, c * y) - c * (2 * lam + w * (sp.log(1 - w / lam) - sp.log(1 + w / lam))))
+    zero(pv(c * y, 0) - c * (lam + w * (sp.log(1 - w / lam) - L)))
+
+
+def test_static_pair():
+    # Pairing at imaginary argument before taking the static limit.
+    spx, upx, snx, unx = sp.symbols("S_pos U_pos S_neg U_neg", real=True)
+    F = spx + upx - snx - unx
+    Q = spx / (x - sp.I * v) + upx / (x + sp.I * v) + snx / (-x - sp.I * v) + unx / (-x + sp.I * v)
+    zero(sp.re(Q) - x * F / (x**2 + v**2))
+    zero(sp.re(Q).subs(v, 0) - F / x)
+    zero((spx - unx) - (snx - upx) - F)
+    print("pairing kernel: x*(S_pos+U_pos-S_neg-U_neg)/(x^2+v^2)")
+
+
+def test_examples():
+    a1, a2, beta = sp.symbols("a1 a2 beta", real=True)
+    t = sp.symbols("t", positive=True)
+    moments = [sp.integrate(t**i * sp.exp(-(t**2)), (t, 0, sp.oo)) for i in range(3)]
+    g = sp.exp(-(x**2) / lam**2)
+    zero(c * (1 - 2 * x**2 / lam**2) * g - sp.diff(c * x * g, x))
+    zero(sp.limit(x * g, x, sp.oo))
+    static = 2 * c * lam * (moments[0] + a1 * lam * moments[1] - a2 * lam**2 * moments[2])
+    sol = sp.solve(static, a2)[0]
+    zero(sol - 2 / lam**2 - 2 * a1 / (sp.sqrt(sp.pi) * lam))
+    zero(static.subs(a2, sol))
+    print("signed Gaussian, zero moment for a2 =", sol)
+
+    # Half-integer finite part after t=x/Lambda. Integrate by parts.
+    boundary = (1 - sp.exp(-(t**2))) / t
+    zero(sp.limit(boundary, t, 0, dir="+"))
+    zero(sp.limit(boundary, t, sp.oo))
+    integrand = ((1 + beta * t**2) * sp.exp(-(t**2)) - 1) / t**2
+    zero(integrand - sp.diff(boundary, t) - (beta - 2) * sp.exp(-(t**2)))
+    coefficient = 2 * c / lam * (beta - 2) * moments[0]
+    zero(coefficient.subs(beta, 2))
+    print("half-integer real coefficient =", coefficient, "(zero for beta=2)")
+
+    # Derivative model. Evaluate the integral on z=i v by partial fractions.
+    z = sp.symbols("z")
+    zero(2 * x * z**2 / (x**2 - z**2) - 2 * x**3 / (x**2 - z**2) + 2 * x)
+    rho = c / (x * (1 + x**2 / lam**2))
+    contact = sp.integrate(2 * x * rho, (x, 0, sp.oo))
+    zero(contact - sp.pi * c * lam)
+    pref = -2 * c * v**2 * lam**2 / (lam**2 - v**2)
+    zero(-2 * x * v**2 * rho / (x**2 + v**2) - pref * (1 / (x**2 + v**2) - 1 / (x**2 + lam**2)))
+    eucl = pref * (sp.pi / (2 * v) - sp.pi / (2 * lam))
+    closed = -sp.pi * c * lam * z / (z + sp.I * lam)
+    zero(eucl - closed.subs(z, sp.I * v))
+    zero(sp.limit(eucl, v, lam) + sp.pi * c * lam / 2)
+    zero(sp.re(closed.subs(z, -v)) + sp.pi * c * lam * v**2 / (lam**2 + v**2))
+    print("derivative model, constant removed =", contact)
+
+    # Power-law continuation vs. cutoff on the imaginary-frequency axis.
+    alpha = sp.symbols("alpha")
+    beta_integral = sp.pi * c * v ** (1 + alpha) / sp.sin(sp.pi * (3 + alpha) / 2)
+    cutoff = sp.integrate(2 * c * x**2 / (x**2 + v**2), (x, 0, lam))
+    zero(cutoff - 2 * c * (lam - v * sp.atan(lam / v)))
+    zero(sp.limit(cutoff - 2 * c * lam, lam, sp.oo) - beta_integral.subs(alpha, 0))
+    print("power-law value at alpha=0 equals cutoff result minus 2*c*Lambda in the limit")
+
+
+if __name__ == "__main__":
+    test_fixed_and_external_jumps()
+    test_static_pair()
+    test_examples()
+    print("All spectral identities passed.")

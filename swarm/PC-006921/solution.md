@@ -1,175 +1,309 @@
-# Off-Shell Spectral Model for Kerr Absorption and Vanishing Static Tidal Response (PC-006921)
+# PC-006921 · Off-shell spectral weights for Kerr absorption and static tidal response
 
-## 1. Executive Summary and Main Result
+## 1. Main result and scope
 
-We analyze the two-channel elastic wave–black-hole spectral integral posed in Bautista, Huang, & Kim (`arXiv:2411.03382`, Sec. II.4 & Sec. IV) for a four-dimensional nonextremal Kerr black hole of mass $M$ and dimensionless spin $\chi = a/(GM)$ ($0 \le |\chi| < 1$, $\kappa = \sqrt{1 - \chi^2} > 0$, Schwarzschild at $\chi = 0$) scattering a massless wave of frequency $\omega$ and spin weight $s \in \{0, \pm\tfrac{1}{2}, \pm 1, \pm\tfrac{3}{2}, \pm 2\}$ (units $c = \hbar = 1$, $R_S = 2GM$, $\epsilon = \omega R_S = 2GM\omega$).
+**Partial result.** In a fixed-weight retarded dispersion model, matching the threshold slopes removes the unwanted logarithm. The static response depends on a different quantity, a moment over **all** intermediate masses. For integer spin and purely absorptive nonnegative weights this moment is strictly positive or diverges positively. Thus this class fails the zero-response requirement even when it passes the log test.
 
-Defining the mass-shift variable $x \equiv (\mu^2 - M^2)/(2M)$ ($\mu^2 = M^2 + 2Mx$, non-tachyonic range $x \ge -M/2$, purely absorptive range $x \ge 0$) and factoring out the angular harmonic and minimal field-strength frequency factor $\omega^{2\ell}$ (for partial wave $\ell \ge |s|$), the retarded elastic amplitude takes the exact two-channel dispersion form
-$$\mathcal{T}_{\ell m}(\omega) = \omega^{2\ell}\,\chi_{\ell m}(\omega), \qquad \chi_{\ell m}(\omega) = \int_{-M/2}^{\infty} dx \left[ \frac{W_{\ell m}^{(s)}(x)}{x - \omega - i0} + \eta_s\,\frac{W_{\ell m}^{(u)}(x)}{x + \omega + i0} \right] = \int_{-\infty}^{\infty} \frac{d\nu_{\ell m}(y)}{y - (\omega + i0)},$$
-where $W_{\ell m}^{(c)}(x) = \rho_{\ell m}^{(c)}(M^2 + 2Mx)|g_{\ell m}^{(c)}(x)|^2$, $\eta_s = (-1)^{2|s|}$ ($+1$ for integer $s = 0, \pm 1, \pm 2$; $-1$ for half-integer $s = \pm\tfrac{1}{2}, \pm\tfrac{3}{2}$), and the combined signed spectral density is $\nu_{\ell m}'(y) = W_{\ell m}^{(s)}(y)\,\theta(y + M/2) - \eta_s\,W_{\ell m}^{(u)}(-y)\,\theta(M/2 - y)$. (For zero-temperature / Boulware support $x \ge 0$ and $\omega > 0$, the retarded and Feynman amplitudes coincide identically.)
+The core sign argument for the Schwarzschild gravitational quadrupole is due to [Vidal, Dantas, Sturani & Menezes, arXiv:2410.23384](https://arxiv.org/abs/2410.23384), Sec. 4, Eq. (4.7) / (52) and the paragraph immediately following it. We apply it to the two mass channels for $s=0,\pm1,\pm2$, keep the heavy contribution explicit, and identify the extra sign assumption needed when masses below $M$ are allowed. We also give a local test that distinguishes the two lowest logarithms.
 
-**Complete answer to PC-006921 (four theorems + explicit constructions):**
+* **Logarithms.** With one-sided Taylor expansions of the fixed signed density $f=\nu'$ and an analytic outer contribution, let $[g]=g(0^+)-g(0^-)$. For $\ell=|s|$ the $\epsilon^{2|s|+1}\log\epsilon$ term is absent **if and only if** $[\nu'']=0$. The lower $\epsilon^{2|s|}\log\epsilon$ term is absent **if and only if** $[\nu']=0$. Both are absent exactly when both jumps vanish. Weights depending on the external frequency require a separate expansion. In particular, $W_s=W_u=c_s\omega$ on $[0,\Lambda]$ gives a reduced $\omega\log\omega$ coefficient $-2c_s$ for integer spin (Sec. 3.1).
+* **Positivity and subtractions.** Nonnegative fixed weights on $\mu^2\ge M^2$ with nonzero leading absorption cannot give zero static response for integer spin without changing the dispersion prescription. With emission on $0\le\mu^2<M^2$, the argument for Schwarzschild and axisymmetric Kerr requires a sign condition on the net absorption throughout the overlap interval. Leading matching alone permits cancellations there. A convergent positive integral needs no subtraction for convergence, but still gives the wrong static value. A freely adjusted subtraction or contact term is excluded by the question (Secs. 3.2–3.3).
+* **Kerr.** Take the spin axis so that $\chi=a/(GM)>0$. Only $m=0$ is directly covered by the physical single-mode sign argument. For **both** $m>0$ and $m<0$, crossing pairs $m$ with $-m$. Even when the direct mode is counter-rotating, the crossed mode can be superradiant. With the same positive normalization for both modes the relevant sign is that of $\Gamma_{\ell m}+\Gamma_{\ell,-m}$. Positivity of this sum is a numerical observation at sampled points only (Sec. 4.3).
+* **Other limits.** With the assumed fermionic crossing sign, a positive symmetric example matches leading Schwarzschild absorption and has vanishing leading conservative coefficient without a subtraction (Sec. 3.4). The real-frequency greybody tests in Sec. 4 do not identify the full matched susceptibility or establish a contribution from a large upper-half-plane arc. Those issues and general Kerr matching remain open here.
 
-1. **Resolution of the spurious $\mathcal{O}(\epsilon^{2|s|+1}\log\epsilon)$ real term (Condition (ii)).**  
-   The published logarithm arises either from holding the on-shell weight constant in $\mu^2$ ($W(x) = c_s\omega$ on $[0,\Lambda]$, giving $-2c_s\omega\ln\omega$) or from retaining only the $s$-channel ($W_s(x)=c_s x\,\theta(x), W_u=0$, giving $-c_s\omega\ln\omega$). For ANY pair of weights $(W^{(s)}, W^{(u)})$, no $\omega\ln\omega$ term occurs in $\operatorname{Re}\chi(\omega)$ **if and only if** $\nu'(0^+) = \nu'(0^-)$ and $(\nu')'(0^+) = (\nu')'(0^-)$. For integer spins ($s=0,\pm 1,\pm 2$), Bose/CPT crossing $W^{(s)} = W^{(u)}$ automatically satisfies both and cancels $\mathcal{O}(\epsilon^{2|s|+1}\log\epsilon)$ identically (while retaining the physical $\mathcal{O}(\epsilon^{2|s|+2}\log\epsilon)$ dynamical Love-number running generated by the NLO $y|y|$ term).
+## 2. Dispersion model and prior results
 
-2. **No-Go Theorem for Unitary Integer-Spin Spectral Weights (Conditions (i)+(iii), $s = 0, \pm 1, \pm 2$).**  
-   - **Absorptive support ($\mu^2 \ge M^2$, $x \ge 0$):** For *any* non-negative weights $W^{(s)}(x), W^{(u)}(x) \ge 0$ supported on $\mu^2 \ge M^2$ that reproduce non-vanishing leading horizon absorption ($W^{(s)}(x) > 0$ on a subset of positive measure near $x=0^+$), the unsubtracted static conservative response obeys
-     $$\chi(0) = \int_0^\infty \frac{W^{(s)}(x) + W^{(u)}(x)}{x}\,dx \in (0, +\infty]$$
-     strictly. Adding *any* heavy states ($\mu^2 \gg M^2$) with non-negative weight only increases $\chi(0)$. Consequently, **no non-negative weight supported on $\mu^2 \ge M^2$ can satisfy (i), (ii), and (iii) without a subtraction or contact term tuned to set $\chi(0) = 0$.** (Analytic/dimensional regularization $\rho(x)\sim x^{1+\alpha}$, $\alpha\to 0$, as in `arXiv:2511.19601`, achieves $\chi(0)=0$ only by discarding the linear UV divergence $2c_s\Lambda$, which is algebraically equivalent to a $\omega=0$ subtraction.)
-   - **Extension to all non-tachyonic masses ($\mu^2 \ge 0$, $x \ge -M/2$, including Unruh/Hawking thermal emission):** Even if arbitrary non-negative emission weights $W^{(u)}(x) \ge 0$ are allowed for $0 \le \mu^2 < M^2$, imposing the exact Schwarzschild BHPT net absorption $\nu'(x) = W^{(s)}(x) - W^{(u)}(-x) = \frac{1}{\pi}\operatorname{Im}\chi_{\rm BHPT}(x) > 0$ on $0 < x < M/2$ (together with $W^{(s)}(x) \ge 0$ for $x > M/2$) still forces
-     $$\chi(0) = \int_0^{M/2} \frac{2\nu'(x)}{x}\,dx + \int_{M/2}^\infty \frac{2W^{(s)}(x)}{x}\,dx > 0.$$
-     In particular, for a thermal Hartle–Hawking / Unruh distribution $W_{\rm HH}(x) = W(x)/(1 - e^{-\beta_H x}) > 0$ on all $x \in \mathbb{R}$, $\chi_{\rm HH}(0) = \chi_{\rm Boulware}(0) > 0$ identically (correcting the statement around Eq. (52) of `arXiv:2410.23384`).
-   - **Quantitative BHPT proof (no subtraction needed to converge, yet strictly positive):** Using exact Schwarzschild Regge–Wheeler and 40-digit Mano–Suzuki–Takasugi (MST) greybody factors, the unsubtracted integral $\mathcal{I}_{\ell,s} = \int_0^\infty 2 g_{\ell,s}(\epsilon)\,d\epsilon$ (with $g_{\ell,s}(\epsilon) \equiv \Gamma_{\ell,s}(\epsilon)/(\Gamma_{\ell,s}^{\rm LO}\epsilon^{2\ell+2})$, $g_{\ell,s}(0)=1$) converges rapidly without subtraction and yields strictly positive values $\mathcal{I}_{0,0} = 2.58193$, $\mathcal{I}_{1,0} = 36.9251$, $\mathcal{I}_{1,-1} = 15.9501$, and $\mathcal{I}_{2,-2} = 127.030$ (whereas the true Schwarzschild static Love number vanishes in BHPT). This proves the exact BHPT amplitude evades the unsubtracted sum rule through non-vanishing upper-half-plane arc behavior as $|\omega|\to\infty$ (finite-size horizon / far-zone Coulomb dressing), not through cancellations in $\operatorname{Im}\chi(\omega)$.
-   - **Nonextremal Kerr ($0 < |\chi| < 1$):** For axisymmetric modes ($m=0$) and counter-rotating modes ($m<0$), $\Gamma_{\ell m}(\epsilon) > 0$ for all $\epsilon > 0$, so the same no-go applies directly. For co-rotating superradiant modes ($m > 0$, where $\Gamma_{\ell m}(\epsilon) < 0$ on $0 < \epsilon < \epsilon_c = m\chi/(1+\kappa)$), crossing symmetry $\chi_{\ell m}(-\omega^*) = \chi_{\ell,-m}(\omega)$ relates the $s$- and $u$-channels via $m \to -m$, making the static conservative response depend on the symmetric combination $\Gamma_{\ell m}(\epsilon) + \Gamma_{\ell,-m}(\epsilon)$. Exact 40-digit Kerr MST calculations at $\chi = 0.8, 0.95$ confirm $\Gamma_{\ell m}(\epsilon) + \Gamma_{\ell,-m}(\epsilon) > 0$ across the tested superradiant and absorptive bands (e.g., for $s=-2, \ell=2, m=2, \chi=0.8$ at $\epsilon = 0.5\,\epsilon_c = 0.5$: $T_{+2} = -8.910\times 10^{-4}$, $T_{-2} = 0.10198$, sum $= +0.10109 > 0$). Thus even with exact physical superradiance, the symmetric static response remains strictly positive in the unsubtracted integral. (In the co-rotating frame of `arXiv:2612.29257`, $\tilde\omega = \omega - m\Omega_H$, the $m=0$ mode reduces to $\tilde\omega = \omega$ and still satisfies $\chi_{\ell,0}^{\rm corot}(0) > 0$.)
+### 2.1 What is being assumed
 
-3. **Explicit Unsubtracted Constructions (and Why Each Fails Positivity or Universality).**
-   - **Ghost-regulated integer-spin weight (no subtraction, no contact term, violates unitarity):**
-     $$W_s(x) = W_u(x) = c_s\,x\left(1 - \frac{2x^2}{\Lambda^2}\right)e^{-x^2/\Lambda^2} \quad (x \ge 0),$$
-     and its NLO $s=0$ extension $W_{\rm NLO}(x) = c_0 x(1 + \pi R_S x - a_2 x^2)e^{-x^2/\Lambda^2}$ with $a_2 = 2\sqrt{\pi} R_S/\Lambda + 2/\Lambda^2$, converge without subtraction, satisfy (i), (ii), and (iii) ($\chi(0) = 0$ to $5.1\times 10^{-84}$ at `dps=80`), **but are strictly negative for $x > \Lambda/\sqrt{2}$** (violating unitarity). Moreover, *every* real weight on $x \ge 0$ with $W(x) \ge c_s x$ on $[0, x_0]$ and $\chi(0)=0$ must carry negative spectral weight obeying $\int_0^\infty (W_-(x)/x)\,dx \ge c_s x_0$ (saturated in our construction with $I_+ = I_- = 8.57763884960706796$ for $c=1, \Lambda=10$).
-   - **Derivative-coupling ($p=1$) positive weight for Schwarzschild ($\dot\phi O$, $\dot E_i O^i$, $\dot E_{ij} O^{ij}$):** Setting $g(\bar\omega) = \tilde g\,\bar\omega$ with $\rho_O(x) = \frac{c_s}{x(1 + x^2/\Lambda^2)} > 0$ yields the UV-convergent closed form $\chi(\omega) = \frac{-\pi c_s \Lambda\omega}{\omega + i\Lambda}$, satisfying (i), (ii), and $\chi(0) = 0$ for Schwarzschild $s=0,1,2$ with positive weight on $x > 0$. However, we prove by the exact partial-fraction/seagull identity $\frac{2x\omega^2}{x^2-\omega^2} = \frac{2x^3}{x^2-\omega^2} - 2x$ that this is algebraically equivalent to a standard coupling to $\tilde O = \dot O$ **minus the UV seagull contact term $\chi(\infty) = -\pi c_s\Lambda$** (i.e., a disguised $\omega=0$ subtraction with an IR-divergent norm $\int_0^\infty d\mu^2\,\rho_O(\mu^2) = \infty$), **and it fails for Kerr ($m \neq 0$)**: the co-rotating operator $D_t E_{ij} O^{ij}$ ($\tilde\omega = \omega - m\Omega_H$) yields a strictly nonzero negative static conservative Love number $\operatorname{Re}\chi_{2,m}^{\rm corot}(0) = -\frac{\pi c_2 (m\Omega_H)^2}{\Lambda(1 + m^2\Omega_H^2/\Lambda^2)} < 0$, while inertial $\partial_t E_{ij} O^{ij}$ loses the static tidal dissipation $\propto m\Omega_H$.
-   - **Caveat — Low-frequency-only matching with fake below-threshold emission:** If $\operatorname{Im}\chi(\omega)$ is matched only for $0 < \omega \ll M$ and unconstrained on $(\omega_{\max}, M/2)$, one can place a non-negative emission bump $W^{(u)}(x) = A\exp(-((x - 0.25)/0.03)^2) \ge 0$ in $0 \le \mu^2 < M^2$ to make $\chi(0) = 0$ (verified to $0.0$ at `dps=80` with $A = 41.36218223887204$); this produces a massive fake superradiant spike $\operatorname{Im}\chi(0.25) = -129.158$ forbidden by Schwarzschild BHPT.
+Use $c=\hbar=1$, $R_S=2GM$, $\epsilon=R_S\omega$, $0\le\chi<1$ and $\kappa=\sqrt{1-\chi^2}$. Write
+$$
+x=\frac{\mu^2-M^2}{2M},\qquad b=\frac M2,\qquad z=\omega+i0 .
+$$
+The mass range is $x\ge-b$. Extend all weights by zero for $x<-b$. For a diagonal partial wave strip the angular factor and the power $\omega^{2\ell}$, where $\ell\ge |s|$. The model tested here is
+$$
+\begin{aligned}
+\mathcal T_{\ell m}(\omega)&=\omega^{2\ell}\chi_m(z),\\
+\chi_m(z)&=\int_{-b}^{\infty}\left(\frac{W_{s,m}(x)}{x-z}
+                 +\eta_s\frac{W_{u,m}(x)}{x+z}\right)dx
+         =\int_{\mathbb R}\frac{f_m(y)}{y-z}\,dy,\\
+f_m(y)&=\nu'_m(y)=W_{s,m}(y)-\eta_s W_{u,m}(-y),\qquad
+\eta_s=(-1)^{2|s|}.
+\end{aligned}
+$$
+Here $\chi_m$ is the reduced susceptibility and $\chi$ without indices is the black-hole spin. The letters $s,u$ on $W$ label the direct and crossed channels. Common normalization factors and the change of mass variable are absorbed into $W$, the product of density and squared coupling in a diagonal absorptive channel. The orientation of the denominators fixes $\operatorname{Im}\chi_m(\omega+i0)=\pi f_m(\omega)$ at continuity points. Its real part is a principal value (PV). Below threshold this prescription measures **net** absorption for $\eta_s=+1$. Positive microscopic transition weights need not imply positive net flux.
 
-4. **Contrast: Half-Integer Spins ($s = \pm\tfrac{1}{2}, \pm\tfrac{3}{2}$) Admit Strictly Positive Unsubtracted Weights.**  
-   Because $A_3^L A_3^R \propto \langle 2|p_1|3]^{2|s|} \propto \omega^{2|s|}$ is *odd* under bosonic crossing $p_1 \leftrightarrow -p_4$ ($\omega \to -\omega$), the exact retarded amplitude carries $\eta_s = -1$:
-   $$\mathcal{T}_{|s|}(\omega) = {}_{-s}A^{(0)}\,\omega^{2|s|}\int_0^\infty dx\,W_{|s|}(x)\left(\frac{1}{x-\omega-i0} - \frac{1}{x+\omega+i0}\right) = {}_{-s}A^{(0)}\,\omega^{2|s|+1}\int_0^\infty \frac{2W_{|s|}(x)}{x^2 - (\omega+i0)^2}\,dx,$$
-   with Schwarzschild on-shell matching $W_{|s|}(0) = c_{|s|} > 0$ (constant at $x\to 0$, e.g. $c_{1/2} = MR_S^2$, $c_{3/2} = \tfrac{1}{8}MR_S^4$). By parity the real $\omega^{2|s|}$ and $\omega^{2|s|}\ln\omega$ terms vanish identically, and the leading $C$-even conservative coefficient (of $\omega^{2|s|+1}$, i.e., $\epsilon^{2|s|+2}$ in ${}_s\delta_{|s|}^{\rm NZ}$) is the *finite-part* moment $\int_0^\infty \frac{2[W_{|s|}(x) - c_{|s|}]}{x^2}\,dx$, which is **not** sign-definite. The strictly positive, smooth, unsubtracted weight
-   $$W_{|s|}(x) = c_{|s|}\left(1 + \frac{2x^2}{\Lambda^2}\right)e^{-x^2/\Lambda^2} > 0 \qquad (\forall\, x \ge 0)$$
-   satisfies (i), (ii), and (iii) identically (verified to $-1.94\times 10^{-44}$ at `dps=80` with $\min W > 0$ everywhere) and is a valid Källén–Lehmann Dirac spectral density ($\rho_1 \propto W_{|s|} > 0$, $\rho_2 = 0$).
+The tests concern a response with no additional analytic term, a fixed prefactor and, unless stated otherwise, real weights independent of external frequency. We assume locally integrable densities without an atom at zero. No general reduction of arbitrary off-shell vertices or of the whole black-hole perturbation theory (BHPT) amplitude to this form is assumed. The static conservative response means the real coefficient left after removing the kinematic power. Setting the full amplitude to zero at $\omega=0$ would lose that coefficient for $\ell>0$.
 
----
+### 2.2 Relation to the literature and the platform record
 
-## 2. Literature Triage and Subtleties in `arXiv:2612.29257`
+[Bautista, Huang & Kim, arXiv:2411.03382](https://arxiv.org/html/2411.03382v2), Sec. II.4, Eqs. (47)–(51), fix a product on the propagator pole. Their Sec. IV asks how to remove the unwanted log and include the heavy states in static matching. This leaves the off-shell continuation to be constrained.
 
-All four listed sources plus directly related 2023–2026 work were opened and checked:
-- `arXiv:2411.03382` (Bautista, Huang, Kim, *PRD* 2025): explicitly poses PC-006921 in Sec. II.4 (Eqs. (46)–(51)) and Sec. IV. Note a minor index typo in Table 1 for $s=0$: ${}_0\beta_0^{(1+n)}$ gives $n=0:-2, n=1:-2\pi$, whereas the cross section ${}_0\sigma = 16\pi G^2 M^2(1 + 2\pi GM\omega)$ corresponds to ${}_0\eta_0 = 1 - 2\epsilon^2 - 2\pi\epsilon^3$, i.e. $P_0 = 4\epsilon^2(1 + \pi\epsilon)$.
-- `arXiv:2511.19601` (Gatica & Jones, *JHEP* 04 (2026) 186): separates superradiant/absorptive/heavy regions and adopts analytic regularization $\rho(x)\sim x^{1+\alpha}$, $\alpha\to 0$ (Sec. 2.2, Eqs. (15)–(16)), putting heavy modes into tidal Wilson coefficients and leaving Kerr matching open (Sec. 5).
-- `arXiv:2608.17946` (Brunello, Meo, Smith, Aug 2026): computes 5PM gravitational Compton scattering in WQFT and fixes $\tilde c_{E^2} = \tilde c_{B^2} = 0$ from $A_2^{(5)}|_{\rm tidal} = -\tfrac{1}{20}(\tilde c_{E^2}+\tilde c_{B^2})$ and $B_2^{(5)}|_{\rm tidal} = -\tfrac{1}{20}(\tilde c_{E^2}-\tilde c_{B^2})$ (Eqs. (IV.13)–(IV.14)); notes absorption enters at 6PM.
-- `arXiv:2612.29257` (Aoude, Marinellis, Ochirov, Dec 2026): derives charged and rotational superradiance via frame-shifted spectral functions $\rho(M_1^2 \pm 2M_1(\omega_{\rm cl} - m\Omega))$ (Eqs. (53), (169)–(171)). **Three critical subtleties in `2612.29257`:**
-  1. **Net flux = retarded, not Feynman:** $P_{\rm abs} - P_{\rm em} \propto \rho(M_1^2 + 2M_1\tilde\omega) - \rho(M_1^2 - 2M_1\tilde\omega)$ matches $\operatorname{Im}\mathcal{T}_R(\omega)/\pi$ (with $\omega\to\omega+i0$ in both channels), whereas the Feynman amplitude has $\operatorname{Im}\mathcal{T}_F \propto P_{\rm abs} + P_{\rm em} \approx 2\rho(M_1^2) > 0$.
-  2. **$\rho(M_1^2) > 0$ at $\mathcal{O}(\hbar^0)$ vs. Hawking suppression:** For a classical Schwarzschild BH ($\Omega=0$), emission is exponentially suppressed ($P_{\rm em} = e^{-\omega/T_H}P_{\rm abs}\to 0$), so a smooth linear expansion $\rho(M_1^2) + \gamma\omega$ holds only in the quantum regime $\omega \ll T_H$, not the classical regime $T_H \ll \omega \ll M$ where $\rho(M_1^2 + 2M_1\omega) \simeq 2\gamma\omega\,\theta(\omega)$.
-  3. **Origin of the dropped $\mathcal{O}(m^2\chi^2)$ terms in Eq. (171):** Comparing with exact Eq. (22) of `arXiv:2411.03382` (verified symbolically in `check_kerr_page.py` and numerically to 6–7 digits against 40-digit MST in Sec. 4 below), the exact factor $[1 + (m^2-1)\chi^2][1 + (m^2/4-1)\chi^2]$ equals $\kappa^{-4}[1 + (\tilde\omega/\kappa_H)^2][4 + (\tilde\omega/\kappa_H)^2]\big|_{\omega=0}$ (with $\tilde\omega = \omega - m\Omega_H$ and $\kappa_H = 2\pi T_H = \kappa/[2GM(1+\kappa)]$). Thus it is a *universal odd degree-5 polynomial in $x = \tilde\omega$* whose coefficients depend only on $\kappa_H$, not on $m$! Dropping it in Eq. (171) misses a factor of $3.7075\times$ for $m=2$ and $0.323125\times$ for $m=1$ at $\chi = 0.95$. Moreover, the $\coth(\pi m\chi/\kappa)$ term in ${}_{-2}\beta_{2,m}^{(6)}$ combines exactly with the linear-$\pi$ terms as $-\frac{\pi m\chi}{900}(\coth(\frac{\pi m\chi}{\kappa})-1)(m^2\chi^2 - 4\chi^2 + 4)(m^2\chi^2 - \chi^2 + 1)$ (`task-113`, `check_kerr_page.py`).
-- Also opened and checked (confirming PC-006921 remained open): `arXiv:2307.07504`, `arXiv:2310.00069`, `arXiv:2410.23384` (note correction to Eq. (52) above: for Unruh/HH, $\Delta(\omega)-\Delta(-\omega) = (1-e^{-\beta_H\omega})\Delta(\omega) > 0$ for all $\omega>0$, so the sum rule remains strictly positive), `arXiv:2511.12580`, `arXiv:2606.19281` (Solon), `arXiv:2607.26686` (Kehagias & Riotto, noting the UHP growth hypothesis is open), and `arXiv:2611.00545`.
+For the Schwarzschild quadrupole, [Vidal et al., Sec. 4, Eq. (4.7)](https://arxiv.org/pdf/2410.23384v2#page=14) (also rendered as [Eq. (52)](https://arxiv.org/html/2410.23384v2#S4.E52)) write the zero-static-response condition, in their notation, as
+$$
+\int_0^\infty \frac{\Delta(\omega)-\Delta(-\omega)}{\omega}\,d\omega=0.
+$$
+They explicitly point out the conflict with an always-positive absorption spectrum when negative-frequency support is absent. They also discuss emission and possible terms invisible to the absorptive cut. In our notation equal integer-spin weights $W_s=W_u=W$ give the static moment $2\int_0^\infty[W(x)-W(-x)]\,dx/x$. The overall factor has no bearing on the zero condition. With emission, the sign hypothesis in Sec. 3.2 adds information about the difference, without identifying a particular quantum state.
 
----
+The two partial results listed with the problem address different steps. [Gatica & Jones, arXiv:2511.19601](https://arxiv.org/html/2511.19601v2), Secs. 2.2 and 5, separate superradiant, absorptive and heavy states, analytically regulate the soft integral and encode heavy effects in tidal operators. [Brunello, Meo & Smith, arXiv:2608.17946](https://arxiv.org/abs/2608.17946) match vanishing Schwarzschild static tidal Wilson coefficients. The question here is whether the spectral integral itself, with its heavy tail retained, can yield that value.
 
-## 3. Exact Analytical Proofs
+## 3. Threshold and static tests
 
-### 3.1 Necessary and Sufficient Condition to Cancel $\mathcal{O}(\epsilon^{2|s|+1}\log\epsilon)$
-Split $\operatorname{Re}\chi(\omega) = \mathcal{P}\int_{-\delta}^\delta \frac{\nu'(y)}{y-\omega}\,dy + \int_{|y|>\delta}\frac{\nu'(y)}{y-\omega}\,dy$ for small $\omega > 0$ and fixed $\delta \in (0, M/2)$. The outer integral is analytic in $\omega$ at $\omega=0$. Writing $\nu'(y) = A_+ + B_+ y + D_+ y^2 + \dots$ for $y\in(0,\delta)$ and $\nu'(y) = A_- + B_- y + D_- y^2 + \dots$ for $y\in(-\delta,0)$:
-$$\mathcal{P}\int_0^\delta \frac{A_+ + B_+ y + D_+ y^2}{y-\omega}\,dy + \int_{-\delta}^0 \frac{A_- + B_- y + D_- y^2}{y-\omega}\,dy = \text{const} - (A_+ - A_-)\ln\omega - (B_+ - B_-)\omega\ln\omega - (D_+ - D_-)\omega^2\ln\omega + \mathcal{O}(\omega).$$
-(Symbolic verification in `verify_integrals_sympy.py`.) Hence:
-- **Naive on-shell constant** ($W_s = W_u = c_s\omega$ on $[0,\Lambda]$): $A_+ = -A_- = c_s\omega \implies -2c_s\omega\ln\omega$ ($\mathcal{O}(\epsilon^{2|s|+1}\log\epsilon)$).
-- **$s$-channel only** ($W_s = c_s x\,\theta(x), W_u = 0$): $B_+ = c_s, B_- = 0 \implies -c_s\omega\ln\omega$ ($\mathcal{O}(\epsilon^{2|s|+1}\log\epsilon)$).
-- **Symmetric two-channel** ($W_s = W_u$ for integer $s$): $\nu'(-y) = -\nu'(y)$ so $A_+ = A_- = 0$ and $B_+ = B_- = c_s$, cancelling $\omega\ln\omega$ identically! Meanwhile $D_- = -D_+$ yields $-2d_s\omega^2\ln\omega$, matching the physical $\mathcal{O}(\epsilon^{2|s|+2}\log\epsilon)$ dynamical Love-number running (for $s=0$, $d_0 = \pi R_S c_0$).
-- **Kerr fixed-$m$** ($W_{s,m} = W_{u,-m}$): $\alpha_{2,-m} = -\alpha_{2,m}$ and $c_{2,-m} = c_{2,m}$ imply $A_+ = A_- = \alpha_{2,m}$ and $B_+ = B_- = c_{2,m}$, cancelling both $\epsilon^{2|s|}\ln\epsilon$ and $\epsilon^{2|s|+1}\ln\epsilon$.
+### 3.1 Which logarithm does each jump produce?
 
-### 3.2 Proof of the Integer-Spin No-Go Theorem and Subtraction Requirement
-For integer $s \in \{0, \pm 1, \pm 2\}$, $\eta_s = +1$, and $\mathcal{T}_{|s|}(\omega) = {}_s A^{(0)}\omega^{2|s|}\chi_{|s|}(\omega)$ (for $s=1,2$, electric and magnetic couplings $E_L O_E^L + B_L O_B^L$ enter the helicity-preserving amplitude with the *same* sign, matching `2608.17946` Eq. (IV.13), so they cannot cancel each other). At $\omega = 0$:
-$$\chi_{|s|}(0) = \int_{-M/2}^\infty dx\,\frac{W^{(s)}(x) + W^{(u)}(x)}{x} = \int_0^{M/2} \frac{\nu'(x) - \nu'(-x)}{x}\,dx + \int_{M/2}^\infty \frac{W^{(s)}(x) + W^{(u)}(x)}{x}\,dx.$$
-1. **If $W^{(s)}, W^{(u)} \ge 0$ on $x \ge 0$ and vanish on $x < 0$:** the integrand $(W^{(s)}+W^{(u)})/x$ is non-negative everywhere on $(0,\infty)$ and strictly positive near $x=0^+$ (since $W^{(s)}(x)\simeq c_s x > 0$), so $\chi_{|s|}(0) > 0$ (or $+\infty$ if $\int^\infty (W/x)\,dx$ diverges, in which case at least one subtraction at $\omega=0$ is required, leaving $\chi_{|s|}(0)$ as an arbitrary free constant).
-2. **If $W^{(s)}, W^{(u)} \ge 0$ on all $x \ge -M/2$ (including thermal/Hawking states):** for Schwarzschild (and Kerr $m=0$ or $\sum_{\pm m}$), $\nu'(x) - \nu'(-x) = \frac{1}{\pi}[\operatorname{Im}\chi(x) + \operatorname{Im}\chi(-x)\cdot(-1)] = \frac{1}{\pi}\operatorname{Im}[\chi_{\ell,m}(x) + \chi_{\ell,-m}(x)] > 0$ for all $x \in (0, M/2)$, and $W^{(s)}(x) + W^{(u)}(x) \ge 0$ for $x > M/2$. Hence $\chi_{|s|}(0) > 0$ strictly.
-3. **Negative-weight lower bound:** Any real weight $W(x) = W_+(x) - W_-(x)$ ($W_\pm \ge 0$) on $x \ge 0$ satisfying $W(x) \ge c_s x$ on $[0, x_0]$ and $\chi(0)=0$ must obey $\int_0^\infty (W_-(x)/x)\,dx = \int_0^\infty (W_+(x)/x)\,dx \ge c_s x_0$.
-4. **Why $g(\bar\omega) = \tilde g\,\bar\omega$ ($p=1$) is a disguised subtraction:** Using $\frac{2x\omega^2}{x^2 - (\omega+i0)^2} = \frac{2x^3}{x^2 - (\omega+i0)^2} - 2x$, the derivative-coupling amplitude with $\rho_O(x) = c_s/[x(1+x^2/\Lambda^2)] > 0$ satisfies $\chi^{(p=1)}(\omega) = \frac{-\pi c_s\Lambda\omega}{\omega + i\Lambda} = \chi_{\dot O}(\omega) - \pi c_s\Lambda$, where $-\pi c_s\Lambda = \chi^{(p=1)}(\infty)$ is the seagull contact term that cancels $\chi_{\dot O}(0) = +\pi c_s\Lambda$, and $\int_0^\infty \rho_O(x)\,dx = \infty$. For Kerr ($m\neq 0$), replacing $\omega \to \tilde\omega = \omega - m\Omega_H$ gives $\operatorname{Re}\chi_{2,m}^{\rm corot}(0) = -\frac{\pi c_2(m\Omega_H)^2}{\Lambda(1 + m^2\Omega_H^2/\Lambda^2)} < 0$.
-5. **Note on analytic regularization (`2511.19601`):** For $W(x) = c_s x^{1+\alpha}$, $\int_0^\infty \frac{2x^{2+\alpha}\,dx}{x^2 - (\omega+i0)^2} = \omega^{1+\alpha}[-\pi\cot(\frac{\pi(1+\alpha)}{2}) + i\pi] \to i\pi\omega$ as $\alpha\to 0$. In the convergent strip $-2 < \operatorname{Re}\alpha < -1$, $\chi(0)$ diverges; analytic continuation to $\alpha=0$ implicitly subtracts the UV divergence $2c_s\Lambda$, and at NLO ($x^{2+\alpha}$) it hits a $1/\alpha$ UV pole requiring explicit subtraction.
-6. **Spin-changing transitions ($s_1 \to s_2$, `2511.19601`):** In forward scattering ($\theta = 0$), every intermediate spin $s_2$ and parity $P$ contributes $|A_{3}^{s_2,P}|^2 \ge 0$, so summing over $s_2, P$ cannot cancel $\chi(0) > 0$.
+Suppress the mode index. Choose a fixed $0<\delta<b$ and take $0<\omega<\delta$. Assume the two branches $f_\pm(y)$ have Taylor expansions through the origin from their respective sides. We use convergent expansions on a neighborhood of $[-\delta,\delta]$ after continuing each branch. The outer integral is analytic at zero, for instance if $\int_{|y|>\delta}|f(y)|\,dy/|y|<\infty$. The same local test works with a fixed remote cutoff. An unspecified divergent integral does not define a static response.
 
----
+On each side write $f_\pm(y)=f_\pm(\omega)+(y-\omega)h_\pm(y,\omega)$. The divided differences are regular, and the remaining elementary integrals are
+$$
+\operatorname{PV}\int_0^\delta\frac{dy}{y-\omega}
+  =\log(1-\omega/\delta)-\log(\omega/\delta),\qquad
+\int_{-\delta}^{0}\frac{dy}{y-\omega}
+  =\log(\omega/\delta)-\log(1+\omega/\delta).
+$$
+Here $f_-(\omega)$ denotes the continuation of the negative branch to $+\omega$. Thus for $f_\pm(y)=A_\pm+B_\pm y+D_\pm y^2+\cdots$,
+$$
+\operatorname{Re}\chi(\omega+i0)
+ =H(\omega)-\bigl(\Delta A+\Delta B\,\omega+\Delta D\,\omega^2+\cdots\bigr)
+       \log(\omega/\delta),
+\qquad \Delta A=A_+-A_-,\quad \Delta B=B_+-B_- ,
+$$
+where $H$ is analytic and $\Delta D=D_+-D_-$. In particular $\Delta A=[\nu']$, $\Delta B=[\nu'']$. The derivatives are ordinary one-sided slopes. Multiplying by $\omega^{2\ell}$ and changing units to $\epsilon$ leaves the vanishing conditions unchanged. For **fixed** weights the first two tests are independent.
 
-## 4. High-Precision Numerical Verification and Convergence Tables
+| Term in $\operatorname{Re}\mathcal T$ for $\ell=\lvert s\rvert$ | Coefficient in $\omega$ units | Criterion for absence |
+|---|---|---|
+| $\epsilon^{2\lvert s\rvert}\log\epsilon$ | $-\Delta A$ | $\nu'(0^+)=\nu'(0^-)$ |
+| $\epsilon^{2\lvert s\rvert+1}\log\epsilon$ | $-\Delta B$ | $\nu''(0^+)=\nu''(0^-)$ |
 
-All computations run single-threaded in `submission/PC-006921/` (data saved in `results_part4_5.json`, symbolic proofs in `verify_integrals_sympy.py` and `check_kerr_page.py`).
+**External-frequency dependence.** If $f_\pm(y,\omega)$ are jointly analytic up to the origin on their sides and the outer contribution remains analytic, the multiplier of $-\log(\omega/\delta)$ is
+$$
+ f_+(\omega,\omega)-f_-(\omega,\omega)
+ = [f]_{0}+\omega\bigl([\partial_y f]_{0}+[\partial_\omega f]_{0}\bigr)+O(\omega^2).
+$$
+The brackets here compare branches at $(y,\omega)=(0,0)$. Equivalently the second jump is $\Delta B(0)+\Delta A'(0)$ if the Taylor coefficients in $y$ depend on $\omega$. A nonanalytic vertex, moving endpoint or other external singularity requires its own analysis.
 
-### 4.1 Exact MST Solver Validation (40-digit `mpmath`, $G=M=1$, $\epsilon = 2\omega$)
-Using Sasaki & Tagoshi (`gr-qc/0306120`) Eqs. (114)–(160) with the unified flux relation $T_s = \frac{(2r_+)^{2|s|+1}}{\omega^{2|s|+1}} k_H \prod_{n=1}^{|s|}(k_H^2 + (2n\tilde\epsilon)^2) |B^{\rm trans}/B^{\rm inc}|^2$, all 16 benchmark Schwarzschild and Kerr points (including superradiant modes $T < 0$) conserve flux to machine precision:
+**Direct checks.** Take $\eta_s=+1$, vanishing weights outside $[0,\Lambda]$ and $0<\omega<\Lambda$. In the examples $c$ denotes a positive coupling normalization. Set $L=\log(\omega/\Lambda)$. The first row is a counterexample to requiring continuity of $f$ for cancellation of the second log alone.
 
-| $s$ | $\ell$ | $m$ | $\chi$ | $\epsilon$ | $T = \Gamma_{s\ell m}$ | $|R + T - 1|$ |
-|---:|---:|---:|---:|---:|---:|---:|
-| $0$ | $0$ | $0$ | $0$ | $0.02$ | $1.7142994914376\times 10^{-3}$ | $6.89\times 10^{-41}$ |
-| $0$ | $0$ | $0$ | $0$ | $1.5$ | $0.99999994603502$ | $6.89\times 10^{-41}$ |
-| $0$ | $1$ | $1$ | $0.8$ | $0.2$ | $-2.2442439021836\times 10^{-4}$ | $4.59\times 10^{-41}$ |
-| $0$ | $1$ | $-1$ | $0.8$ | $0.2$ | $2.4947497858339\times 10^{-3}$ | $6.89\times 10^{-41}$ |
-| $-1$ | $1$ | $0$ | $0$ | $0.5$ | $0.47101782592635$ | $6.89\times 10^{-41}$ |
-| $-1$ | $1$ | $1$ | $0.8$ | $0.2$ | $-1.0386844713613\times 10^{-3}$ | $6.89\times 10^{-41}$ |
-| $-2$ | $2$ | $0$ | $0$ | $0.5$ | $7.7619332556402\times 10^{-3}$ | $2.30\times 10^{-41}$ |
-| $-2$ | $2$ | $2$ | $0.8$ | $0.8$ | $-8.3121315223259\times 10^{-3}$ | $5.74\times 10^{-41}$ |
+| $W_s,W_u$ | $\operatorname{Re}\chi$ | Coefficients of $L,\ \omega L$ |
+|---|---|---|
+| $c,c$ fixed | $c\log(1-\omega^2/\Lambda^2)-2cL$ | $(-2c,0)$ |
+| $cx,0$ | $c\Lambda+c\omega\log(1-\omega/\Lambda)-c\omega L$ | $(0,-c)$ |
+| $cx,cx$ | $2c\Lambda+c\omega\log((\Lambda-\omega)/(\Lambda+\omega))$ | $(0,0)$ |
+| $c\omega,c\omega$ frozen on shell | $c\omega\log(1-\omega^2/\Lambda^2)-2c\omega L$ | $(0,-2c)$ |
 
-Low-frequency Schwarzschild matching ($\epsilon = 10^{-4}$) reproduces Page (1976) / Solon Eq. (8) and confirms the near-zone ratio $\arg(S_{\rm NZ})/(2\epsilon^{2\ell+1})$ approaches a finite constant (no $\log\epsilon$ divergence):
-- $(s,\ell) = (0,0)$: $c_{\rm LO} = 4$, NLO$/\epsilon = 3.14559$ ($\pi = 3.14159$), $\arg(S_{\rm NZ})/(2\epsilon) = 0.33439\,(10^{-3}),\,0.33344\,(10^{-4})$.
-- $(0,1)$: $c_{\rm LO} = 1/9$, NLO$/\epsilon = 3.14402$, $\arg(S_{\rm NZ})/(2\epsilon^3) = 0.02200,\,0.02194$.
-- $(-1,1)$: $c_{\rm LO} = 4/9$, NLO$/\epsilon = 3.14429$, $\arg(S_{\rm NZ})/(2\epsilon^3) = 0.07115,\,0.07094$.
-- $(-2,2)$: $c_{\rm LO} = 4/225$, NLO$/\epsilon = 3.14379$, $\arg(S_{\rm NZ})/(2\epsilon^5) = 0.004375,\,0.004363$.
+In the symmetric fixed case $f$ is odd, so its slopes agree, but a jump at zero is possible. If $W(x)=cx+d x^2+\cdots$ for $x>0$, both first logs vanish while the reduced $\omega^2\log(\omega/\delta)$ coefficient is $-2d$. With Kerr crossing $f_m(-y)=-f_{-m}(y)$ for integer spin, write $f_m(y)=a_m+b_m y+\cdots$ for $y>0$. Then $\Delta A_m=a_m+a_{-m}$ and $\Delta B_m=b_m-b_{-m}$. The intercept must be odd in $m$ and the slope even in $m$ to cancel both. Crossing alone does not guarantee those relations.
 
-Kerr `arXiv:2411.03382` Eq. (22) check at $\chi = 0.6, \epsilon = 10^{-4}, s=-2, \ell=2$ ($|R+T-1| \le 2.76\times 10^{-40}$): ratios $T_{\rm MST}/T_{\rm Eq.22}$ are $1.000000441\,(m=-2)$, $1.000000526\,(m=-1)$, $1.000314397\,(m=0)$, $1.000000141\,(m=1)$, and $1.000000123\,(m=2)$.
+### 3.2 Integer spin, heavy masses and the crossed channel
 
-### 4.2 Unsubtracted Schwarzschild BHPT Dispersion Integrals (Cutoff & Step Convergence)
-Using an independent Regge–Wheeler DOP853 integrator (`rtol=1e-11, atol=1e-13`, cross-checked against 40-digit MST at $\epsilon = 0.1, 0.3, 0.5$ with relative diffs $1.3\times 10^{-7}$ to $1.5\times 10^{-5}$), we evaluate $\mathcal{I}_{\ell,s} = \int_0^{\epsilon_{\rm cut}} 2 g_{\ell,s}(\epsilon)\,d\epsilon + \text{tail}_{\Gamma=1}(\epsilon_{\rm cut})$ where $\text{tail}_{\Gamma=1} = \frac{2}{c_{\rm LO}(2\ell+1)\epsilon_{\rm cut}^{2\ell+1}}$:
+Take $\eta_s=+1$. Let $C_m$ denote the static real part of the reduced response. Pair the two sides of the origin before taking a limit. With $F_m(x)=f_m(x)-f_m(-x)$ for $x>0$,
+$$
+\begin{aligned}
+\operatorname{Re}\chi_m(i\sigma)&=\int_0^\infty
+             \frac{x F_m(x)}{x^2+\sigma^2}\,dx\qquad(\sigma>0),\\
+C_m&=\int_0^b\frac{F_m(x)}{x}\,dx+
+            \int_b^\infty\frac{W_{s,m}(x)+W_{u,m}(x)}{x}\,dx .
+\end{aligned}
+$$
+The second identity uses $-x<-b$ on the tail. When $F_m\ge0$ the static limit follows by monotone convergence, allowing $+\infty$. One may start with a finite upper cutoff. For regular threshold data with finite moment this limit agrees with the real PV limit in Sec. 3.1. A positive constant jump instead gives an infrared logarithm. See [the cutoff proof](PROOF.md) for details.
 
-| $(s,\ell)$ | $\epsilon_{\rm cut}$ | $I_{\rm trunc}+{\rm tail}$ ($h=0.05$) | $q_{\rm err}$ ($h=0.05$) | $I_{\rm trunc}+{\rm tail}$ ($h=0.025$) | $q_{\rm err}$ ($h=0.025$) |
+**Purely absorptive support.** If $W_{s,m},W_{u,m}$ vanish for $x<0$, then $F_m=W_{s,m}+W_{u,m}$ everywhere on $x>0$. For nonnegative fixed weights, a strictly positive direct weight on a set of positive measure gives
+$$
+ C_m=\int_0^\infty \frac{W_{s,m}+W_{u,m}}{x}\,dx\in(0,+\infty].
+$$
+For example $W_{s,m}(x)=c_s x+o(x)$, $c_s>0$, implies $C_m\ge c_s x_0/2$ for sufficiently small $x_0>0$. Adding nonnegative heavy states cannot decrease this bound. It also survives a sum over intermediate spins and parities when each term is a diagonal squared matrix element. This excludes simultaneous (i)–(iii) in this class regardless of whether (ii) holds. The support and positivity assumptions already preclude superradiance, since $f_m(x)=W_{s,m}(x)\ge0$ for every $x>0$ in this class.
+
+**Emission.** For $0<x<b$ one instead has
+$$
+ F_m(x)= W_{s,m}(x)+W_{u,m}(x)-W_{s,m}(-x)-W_{u,m}(-x).
+$$
+Assume the integer-spin crossing relation $W_{u,m}=W_{s,-m}$. Then $f_m(-x)=-f_{-m}(x)$, equivalently $\chi_m(-z^*)=\chi_{-m}(z)^*$, and
+$$
+ F_m(x)= f_m(x)+ f_{-m}(x)
+   =\frac{1}{\pi}\operatorname{Im}\!\left(\chi_m(x+i0)+\chi_{-m}(x+i0)\right).
+$$
+In Schwarzschild with $m$ degeneracy, or for Kerr $m=0$, this is $2f_m(x)$. If net absorption is nonnegative throughout $(0,b)$ and positive on a set of nonzero measure, and the tail is nonnegative, the strict obstruction persists. Matching the positive Schwarzschild absorption on **that whole interval** is sufficient. It is a stronger input than condition (i). For example a detailed-balance pair with $W(-x)=e^{-\beta x}W(x)$, $\beta>0$, has $f(x)=(1-e^{-\beta x})W(x)$ on $(0,b)$. This illustrates a sign condition without assuming a thermal relation for all states.
+
+**Kerr with $m\ne0$.** The co-rotating horizon frequency is $\omega-m\Omega_H$ with $\Omega_H=\chi/[R_S(1+\kappa)]$. For integer-spin waves the flux factor has the sign of this frequency, as in [Aoude, Marinellis & Ochirov, arXiv:2612.29257](https://arxiv.org/html/2612.29257v1), Eqs. (169)–(173) for the gravitational example. At fixed $\chi>0$ and $m>0$ the $+m$ member can thus be negative in $0<\epsilon<m\chi/(1+\kappa)$. For $m<0$ that same member occurs in the crossed channel. If $f_{\pm m}(x)=N(x)\Gamma_{\ell,\pm m}(R_Sx)$ for a common $N(x)>0$, the sufficient sign test is positivity of the paired sum on the relevant interval. A direct positive $\Gamma_{\ell,-|m|}$ is insufficient. This argument is conditional for every nonzero $m$. Even a sign change would require evaluating the moment before drawing a conclusion.
+
+**Subtractions.** A divergent ultraviolet moment requires a regulator and additional high-frequency input or subtractions to define a finite response. The number of subtractions needed depends on the tail. A positive infrared divergence is a different failure. For a finite positive moment, imposing $C_m=0$ through an independent constant would change the model and violate the rule against tuning the static response.
+
+For example, the symmetric linear weight through a cutoff gives $C=2c\Lambda$. Discarding this power term and sending $\Lambda\to\infty$ leaves $i\pi c\omega$ at fixed $\omega>0$ by Sec. 3.1. One can see the same effect for the power-law continuation used to model a regulated soft contribution. At $z=i\sigma$, $\sigma>0$, substituting $t=x^2/\sigma^2$ gives, for $-2<\operatorname{Re}\alpha<-1$,
+$$
+ \int_0^\infty\frac{2c\,x^{2+\alpha}}{x^2+\sigma^2}\,dx
+ =c\,\sigma^{1+\alpha}\frac{\pi}{\sin(\pi(3+\alpha)/2)}
+ \ \xrightarrow{\text{continuation to }\alpha=0}\ -\pi c\sigma .
+$$
+This is $i\pi c z$ on the imaginary axis. The continuation has discarded a constant compared with the cutoff calculation. It cannot determine the heavy part of the physical moment.
+
+### 3.3 Checks on the hypotheses
+
+**Leading matching with emission.** Here is a nonnegative pair allowed by leading matching alone. In example units set $M=c=1$, $\Lambda=10$, use $W_s=W_u=W$, and put
+$$
+ W(x)=\begin{cases}
+ x e^{-x^2/\Lambda^2} & x\ge0,\\
+ A\exp[-((-x-0.25)/0.03)^2] & -0.5\le x\le-0.1,\\
+ 0 & \text{otherwise}.
+ \end{cases}
+$$
+Define $A$ by dividing $\int_0^\infty e^{-x^2/\Lambda^2}dx$ by $\int_{0.1}^{0.5} e^{-((x-0.25)/0.03)^2}\,dx/x$. This fixes the emission part of the spectrum, without a contact term. The static parts cancel and the positive-frequency density near zero is unchanged. The construction has $A\simeq41.36218$ and $\operatorname{Im}\chi(0.25)\simeq-129.158$. It violates the Schwarzschild net sign and is only a counterexample to inferring the extended obstruction from leading data. The finite support interval away from $x=0$ matters.
+
+**Signed tails.** For symmetric weights on $x\ge0$, let $c,\Lambda>0$ and take
+$$
+ W(x)=c x(1-2x^2/\Lambda^2)e^{-x^2/\Lambda^2}.
+$$
+The integrand $W(x)/x$ equals $c\,d(xe^{-x^2/\Lambda^2})/dx$, so the moment vanishes. The leading absorption is unchanged and the two logs are absent, but $W<0$ for $x>\Lambda/\sqrt2$. More generally $c x(1+a_1x-a_2x^2)e^{-x^2/\Lambda^2}$ has zero moment when $a_2=2/\Lambda^2+2a_1/(\sqrt\pi\Lambda)$, and has a negative tail for $a_1=\pi R_S$. For any such integrable signed example write $W=W_+-W_-$ with $W_\pm=\max(\pm W,0)$. If $W(x)\ge kx$ on $[0,x_0]$, then zero moment requires $\int W_-/x=\int W_+/x\ge k x_0$ over the positive half-line.
+
+**External derivative coupling.** In the symmetric example $\rho_O(x)=c/[x(1+x^2/\Lambda^2)]$ on $x>0$, multiplying by $z^2$ gives
+$$
+ \chi_{\rm der}(z)=\int_0^\infty \rho_O(x)\frac{2xz^2}{x^2-z^2}\,dx
+  =\int_0^\infty \rho_O(x)\frac{2x^3}{x^2-z^2}\,dx-\pi c\Lambda
+  =-\frac{\pi c\Lambda z}{z+i\Lambda}.
+$$
+Indeed $2xz^2/(x^2-z^2)=2x^3/(x^2-z^2)-2x$. The first term after rewriting uses the fixed on-shell weight $x^2\rho_O(x)$ and has static value $\pi c\Lambda$. The external derivative supplies precisely the compensating constant. The original $\rho_O$ also has a divergent norm at zero. This example does not evade the fixed-weight argument. Replacing $z$ by $z-m\Omega_H$ in this same function gives $\operatorname{Re}\chi_{\rm der}(-m\Omega_H)=-\pi c\Lambda(m\Omega_H)^2/[\Lambda^2+(m\Omega_H)^2]$.
+
+### 3.4 A conditional half-integer example
+
+For $|s|=1/2,3/2$ take the retarded sign $\eta_s=-1$, equal channels and $x\ge0$. This tests the sign choice of the model. A full matching of fermionic tensor structures is outside the calculation. With $W(0)=c>0$, $W(x)=c+O(x^2)$ smooth at threshold and a decaying tail,
+$$
+ \chi(z)=2z\int_0^\infty \frac{W(x)}{x^2-z^2}\,dx,\qquad f(y)=W(|y|).
+$$
+Thus $\operatorname{Im}\chi(\omega+i0)=\pi W(\omega)$ for $\omega>0$, the two jumps vanish, and the real static part is zero. The next conservative coefficient at order $\omega^{2\ell+1}$ in $\mathcal T$ is
+$$
+ \lim_{\omega\downarrow0}\frac{\operatorname{Re}\chi(\omega+i0)}{\omega}
+    =2\int_0^\infty\frac{W(x)-c}{x^2}\,dx .
+$$
+To see this, use $\operatorname{PV}\int_0^\infty dx/(x^2-\omega^2)=0$ at each $\omega>0$. The remaining numerator vanishes quadratically at the origin. Writing it as $x^2 h(x)$ there leaves an ordinary integral of $h$ plus a PV term times $\omega^2$ which tends to zero for smooth $h$. This evaluation of a finite part adds no free constant.
+
+Choose $W=c(1+2x^2/\Lambda^2)e^{-x^2/\Lambda^2}$ for all $x\ge0$ in both channels. It is strictly positive at every finite $x$, with infimum zero. On setting $t=x/\Lambda$, the moment is proportional to
+$$
+ \int_0^\infty\frac{e^{-t^2}-1}{t^2}dt + 2\int_0^\infty e^{-t^2}dt
+   =-\sqrt{\pi}+\sqrt{\pi}=0
+$$
+by integration by parts. This example requires no subtraction. It matches a leading constant normalized by $c$, without imposing a particular subleading slope, the full Dirac or Rarita–Schwinger spectrum, or a rotating black-hole response.
+
+## 4. Numerical checks and their interpretation
+
+### 4.1 Flux benchmarks
+
+We use a truncated Mano–Suzuki–Takasugi (MST) series following [Sasaki & Tagoshi](https://arxiv.org/abs/gr-qc/0306120). In `verify_pc006921.py`, $G=M=1$, $\omega=\epsilon/2$ for MST, and $T=\Gamma$ denotes transmission defined as net horizon flux divided by incident flux. For $s=0,-1,-2$ the transmission formula in these units is
+$$
+ T=\left(\frac{2r_+}{\omega}\right)^{2|s|+1}
+ k_H \prod_{j=1}^{|s|}\left(k_H^2+\left(\frac{j\kappa}{2r_+}\right)^2\right)
+ \left|\frac{B^{\rm trans}}{B^{\rm inc}}\right|^2,\quad
+ r_+=1+\kappa,\quad k_H=\omega-\frac{m\chi}{2r_+}.
+$$
+The code computes reflection $R$ separately. Sixteen benchmark modes at 40 decimal working digits and radial series bounds $-40\le n\le40$ have maximum flux residual $|R+T-1|\simeq8.0\times10^{-41}$. This checks the internal normalization. It is not an error bound on $T$. The stored low-frequency samples include, at $\chi=0.6$, $\epsilon=10^{-4}$, $s=-2$, $\ell=2$, the following comparison with [Bautista et al.](https://arxiv.org/html/2411.03382v2), Eqs. (12), (22)–(23).
+
+| $m$ | $-2$ | $-1$ | $0$ | $1$ | $2$ |
 |---|---:|---:|---:|---:|---:|
-| $(0,0)$ | $2.0$ | $2.581945038151$ | $9.97\times 10^{-5}$ | $2.581927976042$ | $1.14\times 10^{-6}$ |
-| $(0,0)$ | $4.0$ | $2.581945050736$ | $9.97\times 10^{-5}$ | $2.581927976830$ | $1.14\times 10^{-6}$ |
-| $(0,0)$ | $8.0$ | $2.581945051130$ | $9.97\times 10^{-5}$ | $2.581927976855$ | $1.14\times 10^{-6}$ |
-| $(0,0)$ | $12.0$ | $2.581945051142$ | $9.97\times 10^{-5}$ | $2.581927976856$ | $1.14\times 10^{-6}$ |
-| $(0,1)$ | $2.0$ | $36.925109506275$ | $4.69\times 10^{-3}$ | $36.925127193163$ | $9.22\times 10^{-6}$ |
-| $(0,1)$ | $12.0$ | $36.925111857420$ | $4.68\times 10^{-3}$ | $36.925128997377$ | $9.19\times 10^{-6}$ |
-| $(-1,1)$ | $2.0$ | $15.950071186590$ | $2.87\times 10^{-3}$ | — | — |
-| $(-1,1)$ | $12.0$ | $15.950071988355$ | $2.87\times 10^{-3}$ | — | — |
-| $(-2,2)$ | $2.0$ | $127.030299386411$ | $5.82\times 10^{-3}$ | — | — |
-| $(-2,2)$ | $12.0$ | $127.030307728172$ | $5.81\times 10^{-3}$ | — | — |
+| $T/[-2(\beta^{(5)}\epsilon^5+\beta^{(6)}\epsilon^6)]$ | 1.000000441 | 1.000000526 | 1.000314397 | 1.000000141 | 1.000000123 |
 
-Every integral converges rapidly (including $\epsilon_{\rm cut}=12$ beyond $8$, and $h=0.025$ beyond $h=0.05$ with $87\times$–$510\times$ smaller error) to a **strictly positive finite value**, whereas Schwarzschild BHPT has $\operatorname{Re}\mathcal{F}_{\ell,s}(0) = 0$.
+For $m=0$ the $\epsilon^5$ term vanishes, so only the leading nonzero power is used there. One caution concerning Sec. 3.1 comes directly from Eq. (22). Its $\beta^{(5)}$ is odd in $m$, and the odd part of $\beta^{(6)}$ is $\pi\beta^{(5)}$ (`verify_modes_sympy.py`). Thus even the slope of the raw $T/\epsilon^5$ need not be even in $m$. A claim of automatic cancellation for the matched response would require specifying how the flux is converted to its density beyond leading order.
 
-### 4.3 Kerr Symmetric Superradiant Sum ($\Gamma_{\ell m} + \Gamma_{\ell,-m} > 0$, 40-digit MST)
-Every tested point across $0.2\,\epsilon_c \le \epsilon \le 1.25\,\epsilon_c$ (with $|R+T-1| \le 3.1\times 10^{-40}$) has strictly positive $\Gamma_{\ell m} + \Gamma_{\ell,-m}$:
+### 4.2 Schwarzschild real-frequency moments
 
-| $(s,\ell,m,\chi)$ | $\epsilon_c$ | points | $\epsilon = 0.5\,\epsilon_c$: $T_{+m}$ | $T_{-m}$ | $T_{+m} + T_{-m}$ | all positive? |
-|---|---:|---:|---:|---:|---:|:---:|
-| $(0,1,1,0.8)$ | $0.5000$ | $6$ | $-3.9540\times 10^{-4}$ | $8.0748\times 10^{-3}$ | $+7.6794\times 10^{-3}$ | Yes |
-| $(0,1,1,0.95)$ | $0.7239$ | $3$ | $-1.1063\times 10^{-3}$ | $8.7901\times 10^{-2}$ | $+8.6794\times 10^{-2}$ | Yes |
-| $(-1,1,1,0.8)$ | $0.5000$ | $6$ | $-1.9072\times 10^{-3}$ | $2.8275\times 10^{-2}$ | $+2.6368\times 10^{-2}$ | Yes |
-| $(-2,2,2,0.8)$ | $1.0000$ | $5$ | $-8.9097\times 10^{-4}$ | $0.10198$ | $+0.10109$ | Yes |
-| $(-2,2,1,0.8)$ | $0.5000$ | $6$ | $-1.8721\times 10^{-6}$ | $4.5007\times 10^{-5}$ | $+4.3135\times 10^{-5}$ | Yes |
-| $(-2,2,2,0.95)$ | $1.4479$ | $2$ | $-9.0497\times 10^{-3}$ | $0.89565$ | $+0.88660$ | Yes |
+As a diagnostic, set $g(\epsilon)=\Gamma_{\ell,s}(\epsilon)/(C_{\rm LO}\epsilon^{2\ell+2})$ with $g(0)=1$. The constants used by the code for the four modes below are
+$$
+C_{\rm LO}=4\left[\frac{(\ell-|s|)!(\ell+|s|)!}{(2\ell)!(2\ell+1)!!}\right]^2 .
+$$
+Equivalently this normalization is $\bigl[\binom{2\ell}{\ell}L^{(1)}_{\ell,|s|}\bigr]^2$ using the factorial expression in [Solon, arXiv:2606.19281, Eq. (8)](https://arxiv.org/html/2606.19281v3). The low-frequency values of $g$ are stored separately in `results.json`.
 
-### 4.4 High-Precision Spectral-Integral Verification (`mpmath`, `dps = 50` vs `dps = 80`)
+Model the positive-frequency net density as $f(x)=c_s x\,g(R_S x)$. In the degenerate pair the moment would be $C_m=(c_s/R_S)I(\infty)$, where
+$$
+ I(E)=2\int_0^E g(\epsilon)\,d\epsilon,\qquad
+ 0\le I(\infty)-I(E)\le B(E)=\frac{2}{C_{\rm LO}(2\ell+1)E^{2\ell+1}}.
+$$
+The inequality uses $0\le\Gamma\le1$ from non-superradiant flux conservation. The leading law and this tail bound imply convergence for this particular normalization. Replacing the omitted tail by $B(E)$ assumes unit transmission throughout it. The bound concerns the exact omitted integral and does not include error in the numerical $I(E)$.
 
-| Test ($\Lambda = 10, c = 1, R_S = 1$) | `dps = 50` | `dps = 80` | Exact expectation |
-|---|---:|---:|---|
-| Naive $W=c\omega$: $\operatorname{Re}\chi/\omega$ at $\omega=10^{-3},10^{-4},10^{-5}$ | $18.4207,\,23.0259,\,27.6310$ | identical | $-2\ln(\omega/\Lambda)$ (spurious log!) |
-| $s$-only $W_s=cx$: $(\operatorname{Re}\chi - c\Lambda)/\omega$ | $9.2102,\,11.5129,\,13.8155$ | identical | $-\ln(\omega/\Lambda)$ (spurious log!) |
-| Symmetric $W_s=W_u=cx$: $(\operatorname{Re}\chi - 2c\Lambda)/\omega^2$ | $-0.2000000007\to -0.2000000000$ | identical | $-2/\Lambda = -0.2$ (no log!) |
-| Ghost LO $\chi(0)$ | $8.46\times 10^{-55}$ | $5.10\times 10^{-84}$ | $0$ ($I_+ = I_- = 8.57763884960706796$) |
-| Ghost NLO ($s=0$, $a_2 = 0.3744907701811032$) $\chi(0)$ | $-2.16\times 10^{-49}$ | $-2.57\times 10^{-79}$ | $0$ |
-| $p=1$ Euclidean $|\text{num} - (-\pi c\Lambda\nu/(\Lambda+\nu))|$ | $0.0$ | $2.11\times 10^{-81}$ | $0$ (Kerr $\operatorname{Re}\chi_{2,m}(0) = -0.078344$) |
-| Half-int $W=c(1+2x^2/\Lambda^2)e^{-x^2/\Lambda^2}$: $\omega^2$ coeff | $-1.12\times 10^{-29}$ | $-1.94\times 10^{-44}$ | $0$ ($\min W = 7.083\times 10^{-10} > 0$) |
-| Thermal HH vs Boulware $|\chi_{\rm HH}(0) - \chi_{\rm B}(0)|$ | $3.26\times 10^{-29}$ | $7.77\times 10^{-44}$ | $0$ (both $= 17.724538509055160273 > 0$) |
-| Below-threshold caveat $\chi(0)$ | $0.0$ | $0.0$ | $0$ (requires $\operatorname{Im}\chi(0.25) = -129.158$) |
+We integrated the Schwarzschild Regge–Wheeler (RW) equation with $R_S=1$ by DOP853 (`rtol=1e-11`, `atol=1e-13`). With $p=1-1/r$ and $dr_*/dr=1/p$, it reads
+$$
+ \frac{d^2\psi}{dr_*^2}+\left[\epsilon^2-p\left(\frac{\ell(\ell+1)}{r^2}+\frac{1-s^2}{r^3}\right)\right]\psi=0.
+$$
+We start with an ingoing series at $r=1.05$. The outgoing series $\psi=e^{i\epsilon r_*}\sum_k c_k r^{-k}$ has $c_0=1$, $c_{-1}=0$ and
+$$
+ 2i\epsilon k c_k=\bigl[k(k-1)-\ell(\ell+1)\bigr]c_{k-1}
+       -\bigl[k(k-2)+1-s^2\bigr]c_{k-2}.
+$$
+The $k(k-2)$ term includes the derivative of $1-1/r$. We retain 25 orders at $r_{\rm end}=\max(10,40/\epsilon)$, including terms after the zero $c_1$ at $\ell=0$. At $\epsilon=0.1,0.3,0.5$ for the four rows below the maximum relative RW–MST difference is $9.8\times10^{-12}$.
 
----
+The production grid uses composite Simpson integration with $h=0.00625$ on $[0,2]$ and $h=0.025$ above 2. The first table gives **truncated** $I(2)$ at four step sizes.
 
-## 5. Limitations and What Remains Open
+| $(s,\ell)$ | $C_{\rm LO}$ | $h=0.05$ | $h=0.025$ | $h=0.0125$ | $h=0.00625$ |
+|---|---:|---:|---:|---:|---:|
+| $(0,0)$ | $4$ | 2.33194501 | 2.33192792 | 2.33192490 | 2.33192446 |
+| $(0,1)$ | $1/9$ | 36.17492509 | 36.17506339 | 36.17506308 | 36.17506297 |
+| $(-1,1)$ | $4/9$ | 15.76247039 | 15.76260272 | 15.76260213 | 15.76260199 |
+| $(-2,2)$ | $4/225$ | 126.32497648 | 126.32316044 | 126.32316047 | 126.32316040 |
 
-1. **High-frequency Kerr $T_{+m} + T_{-m}$:** Positivity of $\Gamma_{\ell m}(\epsilon) + \Gamma_{\ell,-m}(\epsilon)$ was checked explicitly across representative nonextremal Kerr modes ($\chi = 0.8, 0.95$, $s=0,-1,-2$, $\epsilon \le 1.25\,\epsilon_c$); an analytic all-$\epsilon$ proof for arbitrary $\chi \in (0, 1)$ (especially $\chi \to 1^-$) and a full-spectrum Kerr integral up to $\epsilon_{\rm cut} = 12$ remain open.
-2. **Half-integer spins ($s = \pm\tfrac{1}{2}, \pm\tfrac{3}{2}$):** The positive unsubtracted construction applies to the exact retarded fermionic spectral integral (and Schwarzschild neutrality $W_s = W_u$); matching the exact Dirac/Rarita–Schwinger MST greybody integral across all $\epsilon \in (0,\infty)$ (and verifying the spin-dependent $b m x$ Kerr term) was not computed numerically here.
-3. **Full UV/far-zone dispersion theory of black holes:** Proving the exact upper-half-plane asymptotic behavior (and negative-imaginary-axis tail branch cut) of the complete matched BHPT retarded response $\chi_{\ell,s}(\omega)$—which explains *how* a real black hole satisfies causality while evading the unsubtracted sum rule—remains open (cf. `arXiv:2607.26686`, Sec. 5.4).
+The largest change on the last halving is $4.34\times10^{-7}$. For $(-2,2)$ the last change exceeds the preceding one, so we attach no fixed convergence order to these differences. At nine frequencies per mode we also increased both radial series orders to 32, used $r_{\rm end}=\max(18,60/\epsilon)$ and tightened the tolerances to $2\times10^{-13}$ and $2\times10^{-15}$. The largest relative change in $T$ was $1.21\times10^{-11}$. These are sensitivity checks.
 
----
+| $(s,\ell)$ | $I(12)$ | $B(12)$ | $I(2)+B(2)$ | $I(12)+B(12)$ |
+|---|---:|---:|---:|---:|
+| $(0,0)$ | 2.54025780 | 0.0416667 | 2.58192446 | 2.58192446 |
+| $(0,1)$ | 36.92159079 | 0.00347222 | 36.92506297 | 36.92506301 |
+| $(-1,1)$ | 15.94923394 | 0.000868056 | 15.95010199 | 15.95010200 |
+| $(-2,2)$ | 127.02619514 | 0.0000904225 | 127.02628540 | 127.02628556 |
+
+The last two columns use the unit-transmission tail. The stored tables also include cutoffs 4 and 8. Digits are shown to compare runs. The positive real-axis integral belongs to the specified flux model. Its convergence does not fix the dispersion prescription for the matched response.
+
+### 4.3 Kerr mode pairs on a finite grid
+
+For each row, $m$ denotes the positive member of the pair and $\epsilon_c=m\chi/(1+\kappa)$. We sampled $\epsilon/\epsilon_c=0.20,0.50,0.85,0.99,1.01,1.25$ in each case. All 36 paired sums were positive. The table shows the two individual greybody factors at $\epsilon=0.50\,\epsilon_c$ and the **minimum over the six samples** in the last column.
+
+| $(s,\ell,m,\chi)$ | $\Gamma_{\ell m}$ | $\Gamma_{\ell,-m}$ | Sum at $0.50\,\epsilon_c$ | Smallest sampled sum |
+|---|---:|---:|---:|---:|
+| $(0,1,1,0.8)$ | $-0.000395396$ | $0.00807476$ | $0.00767936$ | $8.05120\times10^{-5}$ |
+| $(0,1,1,0.95)$ | $-0.00110630$ | $0.0879006$ | $0.0867943$ | $5.42638\times10^{-4}$ |
+| $(-1,1,1,0.8)$ | $-0.00190723$ | $0.0282752$ | $0.0263679$ | $2.88970\times10^{-4}$ |
+| $(-2,2,2,0.8)$ | $-0.000890972$ | $0.101979$ | $0.101088$ | $6.19177\times10^{-5}$ |
+| $(-2,2,1,0.8)$ | $-0.00000187209$ | $0.0000450068$ | $0.0000431347$ | $7.07066\times10^{-8}$ |
+| $(-2,2,2,0.95)$ | $-0.00904972$ | $0.895649$ | $0.886600$ | $1.37896\times10^{-3}$ |
+
+Sums use unrounded factors. For instance, at $\chi=0.8,\epsilon=0.5,s=-2,\ell=2$, choosing $m=-2$ makes the positive $0.101979$ the direct factor and the negative $-0.000890972$ its partner. Changing the sign of $m$ leaves the sum unchanged.
+
+The MST calculation uses 40 working digits and radial cutoff 40, with maximum flux residual $1.2\times10^{-39}$ on this grid. For complex renormalized angular momentum, a fallback search along real part $-1/2$ supplies root seeds. The code checks the full complex continued-fraction residual and stops on a failed solve. Repeating the $0.50$ and $1.25$ samples in each row at 55 working digits and radial cutoff 55 changes a sum by at most $3.2\times10^{-40}$. Neither internal precision nor a finite number of frequencies controls the sign between samples, at other spins, or in the near-extremal limit.
+
+**Independent numerical check.** We also computed both members of every pair by projecting the angular equation on Jacobi polynomials and integrating the radial Teukolsky equation directly from the horizon and infinity ([Sasaki & Tagoshi](https://arxiv.org/pdf/gr-qc/0306120), Eqs. (91), (95)). In $G=M=1$ units let $\Delta=r^2-2r+a^2$, $K=\omega(r^2+a^2)-am$ and $\Phi'=K/\Delta$. We factored out $\Delta^{-s}e^{-i\Phi}$ at the horizon and $r^{-2s-1}e^{i\Phi}$ at infinity. With unit leading amplitudes the modulus of the conserved Wronskian $\Delta^{s+1}(R_{\rm in} R'_{\rm up}-R_{\rm up} R'_{\rm in})$ gives $2\omega|B^{\rm inc}|$. This method shares the flux formula of Sec. 4.1 but uses no MST coefficients.
+
+| Angular basis size | Boundary series order | $\omega r_{\rm end}$ | Relative ODE tolerance | Largest relative difference in $T$ | Largest absolute difference in sum |
+|---:|---:|---:|---:|---:|---:|
+| 20 | 24 | 25 | $2\times10^{-12}$ | $1.76\times10^{-11}$ | $7.99\times10^{-12}$ |
+| 28 | 32 | 28 | $10^{-13}$ | $2.40\times10^{-12}$ | $5.00\times10^{-13}$ |
+
+Differences are against the saved 13-significant-digit MST values. These checks support the signs at the sampled points alone.
+
+### 4.4 Model integrals
+
+The model checks use $c=R_S=1$, $\Lambda=10$. For example, as $\omega$ goes from $10^{-3}$ to $10^{-5}$, $\operatorname{Re}\chi/\omega$ for the frozen weight changes from $18.4207$ to $27.6310$. The same numbers are $\operatorname{Re}\chi$ itself for equal fixed constants. For equal linear weights $(\operatorname{Re}\chi-2c\Lambda)/\omega^2$ tends to $-2c/\Lambda=-0.2$. These differences are captured by the exact coefficient checks in Sec. 3.1.
+
+| Quantity with exact value zero | Absolute residual at 50 digits | Absolute residual at 80 digits |
+|---|---:|---:|
+| Static moment of the signed Gaussian | $8.6\times10^{-55}$ | $5.1\times10^{-84}$ |
+| Same with $a_1=\pi R_S$ and $a_2\simeq0.374491$ | $2.2\times10^{-49}$ | $2.6\times10^{-79}$ |
+| Derivative integral minus closed form at $z=0.37i$ | $0$ | $2.1\times10^{-81}$ |
+| Half-integer leading real coefficient | $7.6\times10^{-55}$ | $7.2\times10^{-85}$ |
+| Paired static moment with the finite-interval emission example | $0$ | $0$ |
+
+A displayed zero is a residual below the arithmetic resolution of that run. The signed Gaussian has equal positive and negative contributions of magnitude $c\Lambda\sqrt{2/e}\simeq8.57764$ including both channels. For the emission example, `run_part4_5.py` fixes $A$ and then integrates the net density on different panels. It also checks a separate detailed-balance pair with $\beta=2$ only on $0<x<0.5$. In that test the prescribed net weight is $c x e^{-x^2/\Lambda^2}$, the positive-mass branch alone remains above $0.5$, and both evaluations give $c\Lambda\sqrt{\pi}\simeq17.72454$.
+
+## 5. What remains open
+
+* **Off-shell data.** The static sign proof is restricted to the fixed-weight model and the stated support or net sign assumptions. Leading on-shell absorption fixes neither both functions on the full mass range nor a general external-frequency-dependent vertex. No all-mass physical Kerr solution or general exclusion is obtained here.
+* **Rotating and fermionic modes.** For integer spin and $m\ne0$, the sign of the paired Kerr spectrum over the required interval, or an adequate direct bound on its moment, remains to be established. The half-integer construction is a leading-order example under an assumed crossing sign. Full Dirac and Rarita–Schwinger matching, including terms odd in $m$ in Kerr, is unresolved.
+* **From flux to response.** For a flux-normalized elastic coefficient $S$, the greybody factor $1-|S|^2$ fixes a modulus. Even the imaginary part of $(S-1)/(2i)$ also depends on the phase through $\operatorname{Re}S$. Identifying the normalized flux with the discontinuity of the matched tidal susceptibility at all frequencies requires additional input. The positive moments test that identification **together with** the unsubtracted representation. They cannot decide which hypothesis fails. The behavior on a large upper-half-plane semicircle, possible subtractions and separation of propagation effects from local response remain open here. See also [Vidal et al., Sec. 5](https://arxiv.org/html/2410.23384v2#S5) and [Kehagias & Riotto, arXiv:2607.26686](https://arxiv.org/html/2607.26686v1), Sec. 5.4.
 
 ## 6. Reproducibility
 
-Files in `submission/PC-006921/`:
-- `solution.md` (this document)
-- `verify_pc006921.py` (exact MST solver + independent DOP853 Schwarzschild RW solver + Part 1–5 suite)
-- `run_part4_5.py` (fast standalone runner for Part 4 Kerr checks and Part 5 `dps=50, 80` spectral proofs)
-- `verify_integrals_sympy.py` (exact symbolic proofs of all spectral integrals)
-- `check_kerr_page.py` (symbolic check of `2411.03382` Eq. (22) and `2612.29257` Eq. (171))
-- `results_part4_5.json` (saved JSON outputs for Parts 4 and 5)
+Run from the folder containing this file. The checks use a single thread.
 
-Exact reproduction command (single-threaded):
 ```bash
 export OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 NUMEXPR_NUM_THREADS=1
-python3 submission/PC-006921/verify_integrals_sympy.py && python3 submission/PC-006921/run_part4_5.py
-# Full Part 1-3 MST + Regge-Wheeler benchmark (set h_fine=0.05 for ~2 min runtime):
-python3 -u submission/PC-006921/verify_pc006921.py
+python3 verify_integrals_sympy.py
+python3 verify_modes_sympy.py
+python3 verify_pc006921.py
+python3 verify_ode.py
+python3 verify_results.py
 ```
+
+* `verify_integrals_sympy.py` integrates the polynomial branches by division, checks the two log tests separately, and verifies static identities. `verify_modes_sympy.py` checks the Kerr mode relations, the low-frequency factors and the radial recurrences.
+* `verify_pc006921.py --parts123` writes `results.json` with MST benchmarks, the RW comparison, raw Schwarzschild grid and moment tables. `run_part4_5.py` writes `results_part4_5.json` with the Kerr and model tests. Running `verify_pc006921.py` with no options does both.
+* `verify_ode.py` compares two independent integrations of the same grid with the saved MST factors and writes `results_ode.json`.
+* `verify_results.py` uses the Python standard library to recompute the quadratures and mode sums from the saved data. [PROOF.md](PROOF.md) gives a separate sign proof that does not rely on the tables. The [README](README.md) lists the software versions and data files.
