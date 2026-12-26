@@ -1,0 +1,43 @@
+{
+  "T_mid_C": -12.0,
+  "steep_Kinv": 0.65,
+  "f_kf": 0.05,
+  "S_ssa_zsm_um2cm3": 9.2193,
+  "S_ssa_cao_tot_um2cm3": 17.4509,
+  "Arctic_Coastal_MAM": {
+    "S_dust_min_um2cm3": 0.05245,
+    "S_soil_org_um2cm3": 0.0,
+    "S_ssa_um2cm3": 9.2193,
+    "A_bio_L": 0.001487
+  },
+  "Arctic_Coastal_DJF": {
+    "S_dust_min_um2cm3": 0.11235,
+    "S_soil_org_um2cm3": 0.0,
+    "S_ssa_um2cm3": 9.2193,
+    "A_bio_L": 0.001323
+  },
+  "Arctic_Coastal_JJA": {
+    "S_dust_min_um2cm3": 0.3714,
+    "S_soil_org_um2cm3": 0.0,
+    "S_ssa_um2cm3": 9.2193,
+    "A_bio_L": 0.005271
+  },
+  "Arctic_Coastal_SON": {
+    "S_dust_min_um2cm3": 0.33494,
+    "S_soil_org_um2cm3": 0.0,
+    "S_ssa_um2cm3": 9.2193,
+    "A_bio_L": 0.002877
+  },
+  "Arctic_Ocean_PS106_MJJ": {
+    "S_dust_min_um2cm3": 0.01896,
+    "S_soil_org_um2cm3": 0.05997,
+    "S_ssa_um2cm3": 12.0,
+    "A_bio_L": 0.001247
+  },
+  "Antarctic_NM_ALL": {
+    "S_dust_min_um2cm3": 9e-05,
+    "S_soil_org_um2cm3": 0.0,
+    "S_ssa_um2cm3": 0.15,
+    "A_bio_L": 1.2e-05
+  }
+}
