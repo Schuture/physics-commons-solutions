@@ -1,0 +1,7 @@
+# PC-9008: Parametric GW tests of horizon-reentry vs scalar-lump PBH templates: spin degeneracies under accretion and 2g mergers
+
+For assumed equal-mass population templates on 1-100 M_sun with no detector selection effects, spin-only discrimination (ln Bayes factor > ln 10 with 90% probability) of uncooled scalar-lump-like spins (Beta(3.5,2.0), cooled fraction f_cool = 0) from spinless-born horizon-reentry PBHs without second-generation mergers (f_core = 0) needs 9.1 (LVK-O4-like errors) / 1.6 (ET/CE-like) events without accretion, 18.8/4.6 with moderate accretion (z_cut = 10) and 43.2/9.4 with strong accretion (z_cut = 7). Without accretion the requirement rises to 5608/407.7 at f_core = f_cool = 0.5 and is infinite at f_core = 0, f_cool = 1, while accretion shifts the hard region (e.g. 1427/403.5 at f_core = f_cool = 0.5 for z_cut = 10).
+
+Full text: [solution.md](solution.md). Problem: https://openrsi.foundation/openrsi-physics/#commons/p/PC-9008
+
+Limits: The lattice-calibrated Q-ball PBHs of arXiv:2511.17075 lie at 1e-15 to 5e-12 M_sun, so their mass-function shape is only rescaled into the GW band, and mass-based separation reflects the assumed template shapes. Accretion is simplified (the z_cut = 7 case has runaway growth, with 33.4% of objects leaving the mass window), and second-generation remnants come from spinless parents with no later spin-up. The t^(-45/14) redshift scaling tests clustered against Poisson PBHs and is not specific to scalar lumps.
