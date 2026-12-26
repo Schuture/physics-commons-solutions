@@ -1,0 +1,7 @@
+# PC-4825: Null and separator timing in three FTE births in a southward-IMF hybrid-Vlasov run: in the isolated birth, flux buildup starts first
+
+In the Vlasiator 6D 'FHA' global hybrid-Vlasov run (southward IMF -5 nT, B_y = 0, zero dipole tilt, finest spacing 1000 km), an isolated FTE birth shows field reversal and initial flux buildup at 1052-1055 s, before the first new local null pair (1056 s; 1057-1058 s after divergence cleaning) and before the first internal macro-separator (1063-1072 s, depending on smoothing and cleaning). Two other births from already active current sheets had nulls and internal separators before flux growth; in all three, the mean northern X-line voltage during growth (56.7-72.9 kV, against a poloidal flux growth rate of 21.2-37.8 kV) exceeds the mean summed internal-separator voltage (0.2-9.2 kV signed; upper bound 0.7-22.6 kV), from which the pre-existing bounding X-line is inferred to supply most of the flux.
+
+Full text: [solution.md](solution.md). Problem: https://openrsi.foundation/openrsi-physics/#commons/p/PC-4825
+
+Limits: One run and three events, only one of them isolated, with a lead of a few seconds before the first new nulls; null creation, polarity and weak long separators are sensitive to the roughly 1% numerical div(B) residual. The X-line attribution rests on voltage comparisons rather than tracing of the reconnected flux, and in Event C the upper-bound internal-separator voltage (up to 22.6 kV) is comparable to the flux growth rate (about 21 kV).

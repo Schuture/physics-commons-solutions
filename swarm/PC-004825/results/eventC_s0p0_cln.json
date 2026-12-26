@@ -1,0 +1,5979 @@
+{
+  "name": "EventC_s0p0_cln",
+  "sigma": 0.0,
+  "clean_divb": true,
+  "hit_fac": 0.75,
+  "n_ring": 360,
+  "ds_fac": 0.15,
+  "step": 1,
+  "tmin": 1180,
+  "tmax": 1212,
+  "ymin": -2.5,
+  "ymax": 4.0,
+  "z_half": 1.6,
+  "records": [
+    {
+      "t": 1180.004,
+      "zc": 0.3,
+      "z_lo": -1.3,
+      "z_hi": 1.9,
+      "phi_pol_MWb": 0.2144,
+      "max_dpsi_mWb_m": 11.92,
+      "z_O_wt": 0.99,
+      "y_span_RE": 5.18,
+      "bx_min_nT": -3.17,
+      "bx_max_nT": 3.41,
+      "V_xn_kV": 48.71,
+      "V_xs_kV": 51.25,
+      "vfr05": 2.177,
+      "vfr2": 2.15,
+      "vfr5": 1.338,
+      "fr_mp_n": 415,
+      "minB_mp_nT": 0.048,
+      "vz_bip_km_s": 273.6,
+      "epar_p99_mV_m": 0.631,
+      "n_nulls": 17,
+      "n_X": 11,
+      "n_O": 6,
+      "n_int_fr": 15,
+      "n_O_fr": 6,
+      "n_pol_rob": 6,
+      "n_flip_AB": 0,
+      "n_seps_mac": 10,
+      "n_seps_unmatched": 0,
+      "n_seps_both": 10,
+      "n_seps_XX": 5,
+      "n_seps_fr": 8,
+      "sum_Vpar_signed_abs_kV": 41.37,
+      "sum_Vpar_abs_kV": 69.73,
+      "divb_clean": {
+        "divB_before_med": 0.014449733328842019,
+        "divB_after_med": 0.0048961869386344396,
+        "dB_med_nT": 0.03665952106784957,
+        "dB_p95_nT": 0.23762256630117595
+      },
+      "nulls": [
+        {
+          "pos": [
+            10.515,
+            1.915,
+            0.884
+          ],
+          "type": "B",
+          "type_raw": "B",
+          "flip_AB": false,
+          "geom": "O_spiral",
+          "deg": 0.0,
+          "deg_alt": -1.0,
+          "fr": 10.0,
+          "gradB": 28.39,
+          "divB_rel": 0.0058,
+          "min_re_over_divB": 1.66,
+          "polarity_robust": true
+        },
+        {
+          "pos": [
+            10.574,
+            1.58,
+            0.745
+          ],
+          "type": "A",
+          "type_raw": "A",
+          "flip_AB": false,
+          "geom": "O_spiral",
+          "deg": 1.0,
+          "deg_alt": 1.0,
+          "fr": 8.92,
+          "gradB": 27.76,
+          "divB_rel": 0.0048,
+          "min_re_over_divB": 1.86,
+          "polarity_robust": true
+        },
+        {
+          "pos": [
+            10.537,
+            2.1,
+            -0.458
+          ],
+          "type": "A",
+          "type_raw": "A",
+          "flip_AB": false,
+          "geom": "X_real",
+          "deg": -0.0,
+          "deg_alt": -0.0,
+          "fr": 0.0,
+          "gradB": 27.37,
+          "divB_rel": 0.0129,
+          "min_re_over_divB": 0.72,
+          "polarity_robust": false
+        },
+        {
+          "pos": [
+            10.577,
+            0.43,
+            1.335
+          ],
+          "type": "A",
+          "type_raw": "A",
+          "flip_AB": false,
+          "geom": "X_real",
+          "deg": 1.0,
+          "deg_alt": 0.0,
+          "fr": 9.98,
+          "gradB": 26.67,
+          "divB_rel": 0.0188,
+          "min_re_over_divB": 0.15,
+          "polarity_robust": false
+        },
+        {
+          "pos": [
+            10.407,
+            1.683,
+            1.857
+          ],
+          "type": "A",
+          "type_raw": "A",
+          "flip_AB": false,
+          "geom": "X_real",
+          "deg": 1.0,
+          "deg_alt": 1.0,
+          "fr": 9.49,
+          "gradB": 26.59,
+          "divB_rel": 0.0304,
+          "min_re_over_divB": 0.78,
+          "polarity_robust": false
+        },
+        {
+          "pos": [
+            10.495,
+            2.452,
+            -0.21
+          ],
+          "type": "B",
+          "type_raw": "B",
+          "flip_AB": false,
+          "geom": "X_weak_spiral",
+          "deg": 1.0,
+          "deg_alt": -1.0,
+          "fr": 6.93,
+          "gradB": 26.28,
+          "divB_rel": 0.0072,
+          "min_re_over_divB": 4.67,
+          "polarity_robust": true
+        },
+        {
+          "pos": [
+            10.259,
+            3.156,
+            0.39
+          ],
+          "type": "B",
+          "type_raw": "B",
+          "flip_AB": false,
+          "geom": "X_real",
+          "deg": -1.0,
+          "deg_alt": 0.0,
+          "fr": 6.97,
+          "gradB": 26.12,
+          "divB_rel": 0.0005,
+          "min_re_over_divB": 15.61,
+          "polarity_robust": true
+        },
+        {
+          "pos": [
+            10.226,
+            3.013,
+            1.609
+          ],
+          "type": "A",
+          "type_raw": "A",
+          "flip_AB": false,
+          "geom": "O_spiral",
+          "deg": 1.0,
+          "deg_alt": 1.0,
+          "fr": 7.99,
+          "gradB": 26.03,
+          "divB_rel": 0.0085,
+          "min_re_over_divB": 0.13,
+          "polarity_robust": false
+        },
+        {
+          "pos": [
+            10.212,
+            3.083,
+            1.616
+          ],
+          "type": "B",
+          "type_raw": "B",
+          "flip_AB": false,
+          "geom": "O_spiral",
+          "deg": -1.0,
+          "deg_alt": -1.0,
+          "fr": 6.15,
+          "gradB": 25.81,
+          "divB_rel": 0.0004,
+          "min_re_over_divB": 13.39,
+          "polarity_robust": true
+        },
+        {
+          "pos": [
+            10.228,
+            3.3,
+            0.365
+          ],
+          "type": "A",
+          "type_raw": "A",
+          "flip_AB": false,
+          "geom": "X_real",
+          "deg": 1.0,
+          "deg_alt": 0.0,
+          "fr": 6.97,
+          "gradB": 25.47,
+          "divB_rel": 0.0071,
+          "min_re_over_divB": 0.87,
+          "polarity_robust": false
+        },
+        {
+          "pos": [
+            10.638,
+            0.809,
+            0.672
+          ],
+          "type": "B",
+          "type_raw": "B",
+          "flip_AB": false,
+          "geom": "O_spiral",
+          "deg": -1.0,
+          "deg_alt": -1.0,
+          "fr": 7.27,
+          "gradB": 24.85,
+          "divB_rel": 0.0054,
+          "min_re_over_divB": 0.52,
+          "polarity_robust": false
+        },
+        {
+          "pos": [
+            10.636,
+            -0.256,
+            1.057
+          ],
+          "type": "A",
+          "type_raw": "A",
+          "flip_AB": false,
+          "geom": "X_real",
+          "deg": 1.0,
+          "deg_alt": 1.0,
+          "fr": 9.82,
+          "gradB": 24.68,
+          "divB_rel": 0.0091,
+          "min_re_over_divB": 0.48,
+          "polarity_robust": false
+        },
+        {
+          "pos": [
+            10.643,
+            -1.415,
+            0.242
+          ],
+          "type": "A",
+          "type_raw": "A",
+          "flip_AB": false,
+          "geom": "O_spiral",
+          "deg": 1.0,
+          "deg_alt": -0.0,
+          "fr": 9.68,
+          "gradB": 23.97,
+          "divB_rel": 0.0128,
+          "min_re_over_divB": 0.57,
+          "polarity_robust": false
+        },
+        {
+          "pos": [
+            10.635,
+            -1.078,
+            0.774
+          ],
+          "type": "B",
+          "type_raw": "B",
+          "flip_AB": false,
+          "geom": "X_real",
+          "deg": -0.0,
+          "deg_alt": -0.0,
+          "fr": 9.93,
+          "gradB": 23.68,
+          "divB_rel": 0.0076,
+          "min_re_over_divB": 0.43,
+          "polarity_robust": false
+        },
+        {
+          "pos": [
+            10.36,
+            2.756,
+            0.494
+          ],
+          "type": "A",
+          "type_raw": "A",
+          "flip_AB": false,
+          "geom": "X_real",
+          "deg": -0.0,
+          "deg_alt": 1.0,
+          "fr": 7.33,
+          "gradB": 23.54,
+          "divB_rel": 0.0094,
+          "min_re_over_divB": 1.77,
+          "polarity_robust": true
+        },
+        {
+          "pos": [
+            10.451,
+            1.521,
+            1.749
+          ],
+          "type": "B",
+          "type_raw": "B",
+          "flip_AB": false,
+          "geom": "X_real",
+          "deg": -1.0,
+          "deg_alt": -1.0,
+          "fr": 4.89,
+          "gradB": 23.29,
+          "divB_rel": 0.0479,
+          "min_re_over_divB": 0.38,
+          "polarity_robust": false
+        },
+        {
+          "pos": [
+            10.676,
+            -0.288,
+            -0.659
+          ],
+          "type": "B",
+          "type_raw": "B",
+          "flip_AB": false,
+          "geom": "X_real",
+          "deg": -1.0,
+          "deg_alt": -1.0,
+          "fr": 0.0,
+          "gradB": 21.97,
+          "divB_rel": 0.006,
+          "min_re_over_divB": 0.93,
+          "polarity_robust": false
+        }
+      ],
+      "seps": [
+        {
+          "d_dx": 8.63,
+          "d_RE": 1.355,
+          "both_in": true,
+          "B_geom": "O_spiral",
+          "A_geom": "X_real",
+          "is_XX": false,
+          "B_pos": [
+            10.52,
+            1.92,
+            0.88
+          ],
+          "A_pos": [
+            10.54,
+            2.1,
+            -0.46
+          ],
+          "min_d_dx": 0.699,
+          "d_end_dx": 0.608,
+          "Vpar_signed_kV": 1.624,
+          "Vpar_abs_kV": 9.193,
+          "fr_frac": 0.719
+        },
+        {
+          "d_dx": 2.76,
+          "d_RE": 0.433,
+          "both_in": true,
+          "B_geom": "X_weak_spiral",
+          "A_geom": "X_real",
+          "is_XX": true,
+          "B_pos": [
+            10.49,
+            2.45,
+            -0.21
+          ],
+          "A_pos": [
+            10.54,
+            2.1,
+            -0.46
+          ],
+          "min_d_dx": 0.705,
+          "d_end_dx": 0.705,
+          "Vpar_signed_kV": -2.273,
+          "Vpar_abs_kV": 5.547,
+          "fr_frac": 0.394
+        },
+        {
+          "d_dx": 14.06,
+          "d_RE": 2.207,
+          "both_in": true,
+          "B_geom": "X_weak_spiral",
+          "A_geom": "X_real",
+          "is_XX": true,
+          "B_pos": [
+            10.49,
+            2.45,
+            -0.21
+          ],
+          "A_pos": [
+            10.41,
+            1.68,
+            1.86
+          ],
+          "min_d_dx": 0.715,
+          "d_end_dx": 0.63,
+          "Vpar_signed_kV": -4.917,
+          "Vpar_abs_kV": 7.029,
+          "fr_frac": 0.372
+        },
+        {
+          "d_dx": 2.71,
+          "d_RE": 0.426,
+          "both_in": true,
+          "B_geom": "X_real",
+          "A_geom": "X_real",
+          "is_XX": true,
+          "B_pos": [
+            10.26,
+            3.16,
+            0.39
+          ],
+          "A_pos": [
+            10.36,
+            2.76,
+            0.49
+          ],
+          "min_d_dx": 0.684,
+          "d_end_dx": 0.684,
+          "Vpar_signed_kV": -0.405,
+          "Vpar_abs_kV": 2.923,
+          "fr_frac": 0.337
+        },
+        {
+          "d_dx": 4.02,
+          "d_RE": 0.631,
+          "both_in": true,
+          "B_geom": "X_real",
+          "A_geom": "O_spiral",
+          "is_XX": false,
+          "B_pos": [
+            10.63,
+            -1.08,
+            0.77
+          ],
+          "A_pos": [
+            10.64,
+            -1.41,
+            0.24
+          ],
+          "min_d_dx": 0.729,
+          "d_end_dx": 0.711,
+          "Vpar_signed_kV": -1.984,
+          "Vpar_abs_kV": 3.057,
+          "fr_frac": 0.474
+        },
+        {
+          "d_dx": 4.88,
+          "d_RE": 0.766,
+          "both_in": true,
+          "B_geom": "O_spiral",
+          "A_geom": "X_real",
+          "is_XX": false,
+          "B_pos": [
+            10.64,
+            0.81,
+            0.67
+          ],
+          "A_pos": [
+            10.58,
+            0.43,
+            1.34
+          ],
+          "min_d_dx": 0.714,
+          "d_end_dx": 0.714,
+          "Vpar_signed_kV": -3.332,
+          "Vpar_abs_kV": 11.338,
+          "fr_frac": 0.705
+        },
+        {
+          "d_dx": 17.15,
+          "d_RE": 2.692,
+          "both_in": true,
+          "B_geom": "O_spiral",
+          "A_geom": "X_real",
+          "is_XX": false,
+          "B_pos": [
+            10.21,
+            3.08,
+            1.62
+          ],
+          "A_pos": [
+            10.58,
+            0.43,
+            1.34
+          ],
+          "min_d_dx": 0.718,
+          "d_end_dx": 0.718,
+          "Vpar_signed_kV": -16.024,
+          "Vpar_abs_kV": 17.157,
+          "fr_frac": 0.9
+        },
+        {
+          "d_dx": 9.14,
+          "d_RE": 1.434,
+          "both_in": true,
+          "B_geom": "O_spiral",
+          "A_geom": "X_real",
+          "is_XX": false,
+          "B_pos": [
+            10.21,
+            3.08,
+            1.62
+          ],
+          "A_pos": [
+            10.41,
+            1.68,
+            1.86
+          ],
+          "min_d_dx": 0.744,
+          "d_end_dx": 0.744,
+          "Vpar_signed_kV": -8.356,
+          "Vpar_abs_kV": 11.012,
+          "fr_frac": 0.681
+        },
+        {
+          "d_dx": 10.94,
+          "d_RE": 1.717,
+          "both_in": true,
+          "B_geom": "X_real",
+          "A_geom": "X_real",
+          "is_XX": true,
+          "B_pos": [
+            10.68,
+            -0.29,
+            -0.66
+          ],
+          "A_pos": [
+            10.64,
+            -0.26,
+            1.06
+          ],
+          "min_d_dx": 0.65,
+          "d_end_dx": 0.65,
+          "Vpar_signed_kV": 0.613,
+          "Vpar_abs_kV": 0.613,
+          "fr_frac": 0.071
+        },
+        {
+          "d_dx": 4.96,
+          "d_RE": 0.778,
+          "both_in": true,
+          "B_geom": "X_weak_spiral",
+          "A_geom": "X_real",
+          "is_XX": true,
+          "B_pos": [
+            10.49,
+            2.45,
+            -0.21
+          ],
+          "A_pos": [
+            10.36,
+            2.76,
+            0.49
+          ],
+          "min_d_dx": 0.64,
+          "d_end_dx": 0.452,
+          "Vpar_signed_kV": 1.838,
+          "Vpar_abs_kV": 1.861,
+          "fr_frac": 0.083
+        }
+      ]
+    },
+    {
+      "t": 1182.011,
+      "zc": 0.27,
+      "z_lo": -1.33,
+      "z_hi": 1.87,
+      "phi_pol_MWb": 0.2211,
+      "max_dpsi_mWb_m": 12.87,
+      "z_O_wt": 0.93,
+      "y_span_RE": 5.18,
+      "bx_min_nT": -3.28,
+      "bx_max_nT": 3.89,
+      "V_xn_kV": 52.91,
+      "V_xs_kV": 56.93,
+      "vfr05": 1.926,
+      "vfr2": 1.899,
+      "vfr5": 1.241,
+      "fr_mp_n": 376,
+      "minB_mp_nT": 0.028,
+      "vz_bip_km_s": 271.5,
+      "epar_p99_mV_m": 0.676,
+      "n_nulls": 18,
+      "n_X": 11,
+      "n_O": 7,
+      "n_int_fr": 12,
+      "n_O_fr": 6,
+      "n_pol_rob": 3,
+      "n_flip_AB": 2,
+      "n_seps_mac": 6,
+      "n_seps_unmatched": 0,
+      "n_seps_both": 4,
+      "n_seps_XX": 0,
+      "n_seps_fr": 5,
+      "sum_Vpar_signed_abs_kV": 29.99,
+      "sum_Vpar_abs_kV": 67.07,
+      "divb_clean": {
+        "divB_before_med": 0.014265182782900065,
+        "divB_after_med": 0.004856385692316013,
+        "dB_med_nT": 0.03636676322735477,
+        "dB_p95_nT": 0.23528058307620087
+      },
+      "nulls": [
+        {
+          "pos": [
+            10.537,
+            2.133,
+            -0.595
+          ],
+          "type": "A",
+          "type_raw": "B",
+          "flip_AB": true,
+          "geom": "X_real",
+          "deg": -1.0,
+          "deg_alt": -1.0,
+          "fr": 0.0,
+          "gradB": 28.38,
+          "divB_rel": 0.0153,
+          "min_re_over_divB": 0.11,
+          "polarity_robust": false
+        },
+        {
+          "pos": [
+            10.511,
+            1.98,
+            0.84
+          ],
+          "type": "B",
+          "type_raw": "B",
+          "flip_AB": false,
+          "geom": "O_spiral",
+          "deg": -1.0,
+          "deg_alt": 0.0,
+          "fr": 9.07,
+          "gradB": 28.13,
+          "divB_rel": 0.0108,
+          "min_re_over_divB": 1.16,
+          "polarity_robust": false
+        },
+        {
+          "pos": [
+            10.571,
+            1.618,
+            0.721
+          ],
+          "type": "A",
+          "type_raw": "A",
+          "flip_AB": false,
+          "geom": "O_spiral",
+          "deg": 1.0,
+          "deg_alt": 1.0,
+          "fr": 3.54,
+          "gradB": 28.11,
+          "divB_rel": 0.0056,
+          "min_re_over_divB": 1.58,
+          "polarity_robust": true
+        },
+        {
+          "pos": [
+            10.408,
+            1.751,
+            1.807
+          ],
+          "type": "A",
+          "type_raw": "A",
+          "flip_AB": false,
+          "geom": "X_real",
+          "deg": 1.0,
+          "deg_alt": 1.0,
+          "fr": 0.0,
+          "gradB": 26.93,
+          "divB_rel": 0.0365,
+          "min_re_over_divB": 0.71,
+          "polarity_robust": false
+        },
+        {
+          "pos": [
+            10.225,
+            2.99,
+            1.614
+          ],
+          "type": "A",
+          "type_raw": "A",
+          "flip_AB": false,
+          "geom": "O_spiral",
+          "deg": 1.0,
+          "deg_alt": 1.0,
+          "fr": 8.85,
+          "gradB": 26.21,
+          "divB_rel": 0.0043,
+          "min_re_over_divB": 0.31,
+          "polarity_robust": false
+        },
+        {
+          "pos": [
+            10.207,
+            3.085,
+            1.63
+          ],
+          "type": "B",
+          "type_raw": "B",
+          "flip_AB": false,
+          "geom": "O_spiral",
+          "deg": -1.0,
+          "deg_alt": -1.0,
+          "fr": 6.58,
+          "gradB": 25.87,
+          "divB_rel": 0.0017,
+          "min_re_over_divB": 3.06,
+          "polarity_robust": true
+        },
+        {
+          "pos": [
+            10.257,
+            3.16,
+            0.406
+          ],
+          "type": "A",
+          "type_raw": "B",
+          "flip_AB": true,
+          "geom": "X_real",
+          "deg": 0.0,
+          "deg_alt": -1.0,
+          "fr": 7.5,
+          "gradB": 25.85,
+          "divB_rel": 0.0315,
+          "min_re_over_divB": 0.24,
+          "polarity_robust": false
+        },
+        {
+          "pos": [
+            10.23,
+            3.287,
+            0.384
+          ],
+          "type": "A",
+          "type_raw": "A",
+          "flip_AB": false,
+          "geom": "X_real",
+          "deg": 1.0,
+          "deg_alt": -0.0,
+          "fr": 7.15,
+          "gradB": 25.3,
+          "divB_rel": 0.0062,
+          "min_re_over_divB": 1.14,
+          "polarity_robust": false
+        },
+        {
+          "pos": [
+            10.642,
+            0.741,
+            0.635
+          ],
+          "type": "B",
+          "type_raw": "B",
+          "flip_AB": false,
+          "geom": "O_spiral",
+          "deg": -1.0,
+          "deg_alt": -1.0,
+          "fr": 7.39,
+          "gradB": 25.0,
+          "divB_rel": 0.0028,
+          "min_re_over_divB": 1.15,
+          "polarity_robust": false
+        },
+        {
+          "pos": [
+            10.595,
+            -1.676,
+            -0.52
+          ],
+          "type": "B",
+          "type_raw": "B",
+          "flip_AB": false,
+          "geom": "X_real",
+          "deg": -1.0,
+          "deg_alt": -0.0,
+          "fr": 5.33,
+          "gradB": 24.83,
+          "divB_rel": 0.0177,
+          "min_re_over_divB": 0.13,
+          "polarity_robust": false
+        },
+        {
+          "pos": [
+            10.637,
+            -0.312,
+            1.033
+          ],
+          "type": "A",
+          "type_raw": "A",
+          "flip_AB": false,
+          "geom": "X_real",
+          "deg": 1.0,
+          "deg_alt": 1.0,
+          "fr": 0.0,
+          "gradB": 24.43,
+          "divB_rel": 0.0106,
+          "min_re_over_divB": 0.52,
+          "polarity_robust": false
+        },
+        {
+          "pos": [
+            10.648,
+            0.445,
+            -1.182
+          ],
+          "type": "A",
+          "type_raw": "A",
+          "flip_AB": false,
+          "geom": "O_spiral",
+          "deg": 1.0,
+          "deg_alt": 1.0,
+          "fr": 0.0,
+          "gradB": 23.63,
+          "divB_rel": 0.0063,
+          "min_re_over_divB": 0.21,
+          "polarity_robust": false
+        },
+        {
+          "pos": [
+            10.639,
+            -1.427,
+            0.269
+          ],
+          "type": "A",
+          "type_raw": "A",
+          "flip_AB": false,
+          "geom": "O_spiral",
+          "deg": 1.0,
+          "deg_alt": 1.0,
+          "fr": 8.96,
+          "gradB": 23.34,
+          "divB_rel": 0.0109,
+          "min_re_over_divB": 0.88,
+          "polarity_robust": false
+        },
+        {
+          "pos": [
+            10.359,
+            2.758,
+            0.499
+          ],
+          "type": "A",
+          "type_raw": "A",
+          "flip_AB": false,
+          "geom": "X_real",
+          "deg": -0.0,
+          "deg_alt": 1.0,
+          "fr": 7.25,
+          "gradB": 23.27,
+          "divB_rel": 0.0082,
+          "min_re_over_divB": 1.98,
+          "polarity_robust": true
+        },
+        {
+          "pos": [
+            10.449,
+            1.59,
+            1.719
+          ],
+          "type": "B",
+          "type_raw": "B",
+          "flip_AB": false,
+          "geom": "X_real",
+          "deg": -1.0,
+          "deg_alt": -1.0,
+          "fr": 9.09,
+          "gradB": 23.23,
+          "divB_rel": 0.0376,
+          "min_re_over_divB": 0.36,
+          "polarity_robust": false
+        },
+        {
+          "pos": [
+            10.632,
+            -1.143,
+            0.744
+          ],
+          "type": "B",
+          "type_raw": "B",
+          "flip_AB": false,
+          "geom": "X_real",
+          "deg": -1.0,
+          "deg_alt": -1.0,
+          "fr": 8.17,
+          "gradB": 23.04,
+          "divB_rel": 0.0084,
+          "min_re_over_divB": 0.5,
+          "polarity_robust": false
+        },
+        {
+          "pos": [
+            10.677,
+            -0.191,
+            -0.658
+          ],
+          "type": "B",
+          "type_raw": "B",
+          "flip_AB": false,
+          "geom": "X_real",
+          "deg": -1.0,
+          "deg_alt": -1.0,
+          "fr": 0.0,
+          "gradB": 22.21,
+          "divB_rel": 0.0041,
+          "min_re_over_divB": 0.96,
+          "polarity_robust": false
+        },
+        {
+          "pos": [
+            10.603,
+            -1.601,
+            -0.547
+          ],
+          "type": "A",
+          "type_raw": "A",
+          "flip_AB": false,
+          "geom": "X_real",
+          "deg": -0.0,
+          "deg_alt": 1.0,
+          "fr": 0.0,
+          "gradB": 18.76,
+          "divB_rel": 0.0195,
+          "min_re_over_divB": 0.11,
+          "polarity_robust": false
+        }
+      ],
+      "seps": [
+        {
+          "d_dx": 9.19,
+          "d_RE": 1.443,
+          "both_in": true,
+          "B_geom": "O_spiral",
+          "A_geom": "X_real",
+          "is_XX": false,
+          "B_pos": [
+            10.51,
+            1.98,
+            0.84
+          ],
+          "A_pos": [
+            10.54,
+            2.13,
+            -0.59
+          ],
+          "min_d_dx": 0.678,
+          "d_end_dx": 0.609,
+          "Vpar_signed_kV": -1.632,
+          "Vpar_abs_kV": 16.791,
+          "fr_frac": 0.622
+        },
+        {
+          "d_dx": 6.37,
+          "d_RE": 0.999,
+          "both_in": true,
+          "B_geom": "O_spiral",
+          "A_geom": "X_real",
+          "is_XX": false,
+          "B_pos": [
+            10.51,
+            1.98,
+            0.84
+          ],
+          "A_pos": [
+            10.41,
+            1.75,
+            1.81
+          ],
+          "min_d_dx": 0.683,
+          "d_end_dx": 0.635,
+          "Vpar_signed_kV": -1.697,
+          "Vpar_abs_kV": 16.926,
+          "fr_frac": 0.619
+        },
+        {
+          "d_dx": 8.67,
+          "d_RE": 1.361,
+          "both_in": true,
+          "B_geom": "O_spiral",
+          "A_geom": "X_real",
+          "is_XX": false,
+          "B_pos": [
+            10.21,
+            3.09,
+            1.63
+          ],
+          "A_pos": [
+            10.41,
+            1.75,
+            1.81
+          ],
+          "min_d_dx": 0.68,
+          "d_end_dx": 0.68,
+          "Vpar_signed_kV": -7.496,
+          "Vpar_abs_kV": 10.048,
+          "fr_frac": 0.668
+        },
+        {
+          "d_dx": 3.56,
+          "d_RE": 0.559,
+          "both_in": false,
+          "B_geom": "X_real",
+          "A_geom": "O_spiral",
+          "is_XX": false,
+          "B_pos": [
+            10.62,
+            0.14,
+            -1.65
+          ],
+          "A_pos": [
+            10.65,
+            0.45,
+            -1.18
+          ],
+          "min_d_dx": 0.726,
+          "d_end_dx": 0.708,
+          "Vpar_signed_kV": 2.28,
+          "Vpar_abs_kV": 2.526,
+          "fr_frac": 0.0
+        },
+        {
+          "d_dx": 7.56,
+          "d_RE": 1.187,
+          "both_in": true,
+          "B_geom": "O_spiral",
+          "A_geom": "X_real",
+          "is_XX": false,
+          "B_pos": [
+            10.21,
+            3.09,
+            1.63
+          ],
+          "A_pos": [
+            10.36,
+            2.76,
+            0.5
+          ],
+          "min_d_dx": 0.737,
+          "d_end_dx": 0.737,
+          "Vpar_signed_kV": -2.228,
+          "Vpar_abs_kV": 4.159,
+          "fr_frac": 0.713
+        },
+        {
+          "d_dx": 33.97,
+          "d_RE": 5.332,
+          "both_in": false,
+          "B_geom": "O_spiral",
+          "A_geom": "X_real",
+          "is_XX": false,
+          "B_pos": [
+            10.21,
+            3.09,
+            1.63
+          ],
+          "A_pos": [
+            8.65,
+            0.18,
+            5.82
+          ],
+          "min_d_dx": 0.745,
+          "d_end_dx": 0.629,
+          "Vpar_signed_kV": -14.655,
+          "Vpar_abs_kV": 16.622,
+          "fr_frac": 0.824
+        }
+      ]
+    },
+    {
+      "t": 1184.006,
+      "zc": 0.24,
+      "z_lo": -1.36,
+      "z_hi": 1.84,
+      "phi_pol_MWb": 0.2287,
+      "max_dpsi_mWb_m": 13.09,
+      "z_O_wt": 0.85,
+      "y_span_RE": 5.18,
+      "bx_min_nT": -3.27,
+      "bx_max_nT": 4.21,
+      "V_xn_kV": 55.48,
+      "V_xs_kV": 61.38,
+      "vfr05": 1.81,
+      "vfr2": 1.794,
+      "vfr5": 1.137,
+      "fr_mp_n": 359,
+      "minB_mp_nT": 0.009,
+      "vz_bip_km_s": 289.4,
+      "epar_p99_mV_m": 0.834,
+      "n_nulls": 21,
+      "n_X": 10,
+      "n_O": 11,
+      "n_int_fr": 12,
+      "n_O_fr": 8,
+      "n_pol_rob": 5,
+      "n_flip_AB": 1,
+      "n_seps_mac": 8,
+      "n_seps_unmatched": 0,
+      "n_seps_both": 7,
+      "n_seps_XX": 0,
+      "n_seps_fr": 3,
+      "sum_Vpar_signed_abs_kV": 26.83,
+      "sum_Vpar_abs_kV": 54.42,
+      "divb_clean": {
+        "divB_before_med": 0.014102967394134112,
+        "divB_after_med": 0.004800188299439327,
+        "dB_med_nT": 0.03612337099611136,
+        "dB_p95_nT": 0.23284641667741487
+      },
+      "nulls": [
+        {
+          "pos": [
+            10.573,
+            1.624,
+            0.691
+          ],
+          "type": "A",
+          "type_raw": "A",
+          "flip_AB": false,
+          "geom": "O_spiral",
+          "deg": 1.0,
+          "deg_alt": 1.0,
+          "fr": 9.98,
+          "gradB": 28.26,
+          "divB_rel": 0.0055,
+          "min_re_over_divB": 0.35,
+          "polarity_robust": false
+        },
+        {
+          "pos": [
+            10.434,
+            2.338,
+            0.91
+          ],
+          "type": "A",
+          "type_raw": "A",
+          "flip_AB": false,
+          "geom": "O_spiral",
+          "deg": 1.0,
+          "deg_alt": 1.0,
+          "fr": 4.52,
+          "gradB": 27.24,
+          "divB_rel": 0.0134,
+          "min_re_over_divB": 0.68,
+          "polarity_robust": false
+        },
+        {
+          "pos": [
+            10.413,
+            1.792,
+            1.756
+          ],
+          "type": "A",
+          "type_raw": "A",
+          "flip_AB": false,
+          "geom": "X_real",
+          "deg": 0.0,
+          "deg_alt": 1.0,
+          "fr": 0.0,
+          "gradB": 27.08,
+          "divB_rel": 0.0266,
+          "min_re_over_divB": 0.28,
+          "polarity_robust": false
+        },
+        {
+          "pos": [
+            10.499,
+            2.082,
+            0.803
+          ],
+          "type": "B",
+          "type_raw": "B",
+          "flip_AB": false,
+          "geom": "O_spiral",
+          "deg": -0.0,
+          "deg_alt": 1.0,
+          "fr": 9.1,
+          "gradB": 26.93,
+          "divB_rel": 0.0086,
+          "min_re_over_divB": 1.16,
+          "polarity_robust": false
+        },
+        {
+          "pos": [
+            10.373,
+            2.573,
+            1.03
+          ],
+          "type": "B",
+          "type_raw": "B",
+          "flip_AB": false,
+          "geom": "O_spiral",
+          "deg": -0.0,
+          "deg_alt": 0.0,
+          "fr": 6.41,
+          "gradB": 26.58,
+          "divB_rel": 0.0098,
+          "min_re_over_divB": 1.08,
+          "polarity_robust": false
+        },
+        {
+          "pos": [
+            10.224,
+            2.972,
+            1.624
+          ],
+          "type": "A",
+          "type_raw": "A",
+          "flip_AB": false,
+          "geom": "O_spiral",
+          "deg": 1.0,
+          "deg_alt": 1.0,
+          "fr": 7.69,
+          "gradB": 26.31,
+          "divB_rel": 0.001,
+          "min_re_over_divB": 2.61,
+          "polarity_robust": true
+        },
+        {
+          "pos": [
+            10.204,
+            3.069,
+            1.648
+          ],
+          "type": "B",
+          "type_raw": "B",
+          "flip_AB": false,
+          "geom": "O_spiral",
+          "deg": -0.0,
+          "deg_alt": -1.0,
+          "fr": 7.69,
+          "gradB": 25.93,
+          "divB_rel": 0.0031,
+          "min_re_over_divB": 1.71,
+          "polarity_robust": true
+        },
+        {
+          "pos": [
+            10.247,
+            3.197,
+            0.429
+          ],
+          "type": "A",
+          "type_raw": "B",
+          "flip_AB": true,
+          "geom": "X_real",
+          "deg": -1.0,
+          "deg_alt": -1.0,
+          "fr": 7.5,
+          "gradB": 25.61,
+          "divB_rel": 0.0337,
+          "min_re_over_divB": 0.24,
+          "polarity_robust": false
+        },
+        {
+          "pos": [
+            10.583,
+            -1.805,
+            -0.416
+          ],
+          "type": "B",
+          "type_raw": "B",
+          "flip_AB": false,
+          "geom": "X_real",
+          "deg": -0.0,
+          "deg_alt": -0.0,
+          "fr": 9.08,
+          "gradB": 25.22,
+          "divB_rel": 0.0048,
+          "min_re_over_divB": 2.12,
+          "polarity_robust": true
+        },
+        {
+          "pos": [
+            10.237,
+            3.249,
+            0.418
+          ],
+          "type": "A",
+          "type_raw": "A",
+          "flip_AB": false,
+          "geom": "X_real",
+          "deg": 1.0,
+          "deg_alt": 0.0,
+          "fr": 7.61,
+          "gradB": 25.2,
+          "divB_rel": 0.0195,
+          "min_re_over_divB": 0.31,
+          "polarity_robust": false
+        },
+        {
+          "pos": [
+            10.644,
+            0.736,
+            0.592
+          ],
+          "type": "B",
+          "type_raw": "B",
+          "flip_AB": false,
+          "geom": "O_spiral",
+          "deg": -1.0,
+          "deg_alt": -1.0,
+          "fr": 6.74,
+          "gradB": 24.86,
+          "divB_rel": 0.0007,
+          "min_re_over_divB": 3.86,
+          "polarity_robust": true
+        },
+        {
+          "pos": [
+            10.638,
+            -0.381,
+            1.0
+          ],
+          "type": "A",
+          "type_raw": "A",
+          "flip_AB": false,
+          "geom": "X_real",
+          "deg": -1.0,
+          "deg_alt": 1.0,
+          "fr": 0.0,
+          "gradB": 24.06,
+          "divB_rel": 0.0034,
+          "min_re_over_divB": 0.9,
+          "polarity_robust": false
+        },
+        {
+          "pos": [
+            10.68,
+            -0.354,
+            -0.123
+          ],
+          "type": "A",
+          "type_raw": "A",
+          "flip_AB": false,
+          "geom": "O_spiral",
+          "deg": -0.0,
+          "deg_alt": 1.0,
+          "fr": 0.0,
+          "gradB": 23.58,
+          "divB_rel": 0.0018,
+          "min_re_over_divB": 1.25,
+          "polarity_robust": false
+        },
+        {
+          "pos": [
+            10.451,
+            1.643,
+            1.68
+          ],
+          "type": "B",
+          "type_raw": "B",
+          "flip_AB": false,
+          "geom": "X_real",
+          "deg": -0.0,
+          "deg_alt": -0.0,
+          "fr": 0.0,
+          "gradB": 23.44,
+          "divB_rel": 0.0238,
+          "min_re_over_divB": 0.47,
+          "polarity_robust": false
+        },
+        {
+          "pos": [
+            10.362,
+            2.749,
+            0.508
+          ],
+          "type": "A",
+          "type_raw": "A",
+          "flip_AB": false,
+          "geom": "X_real",
+          "deg": -0.0,
+          "deg_alt": 1.0,
+          "fr": 7.12,
+          "gradB": 23.33,
+          "divB_rel": 0.007,
+          "min_re_over_divB": 2.14,
+          "polarity_robust": true
+        },
+        {
+          "pos": [
+            10.649,
+            0.498,
+            -1.097
+          ],
+          "type": "A",
+          "type_raw": "A",
+          "flip_AB": false,
+          "geom": "O_spiral",
+          "deg": 1.0,
+          "deg_alt": 1.0,
+          "fr": 0.0,
+          "gradB": 23.21,
+          "divB_rel": 0.002,
+          "min_re_over_divB": 1.39,
+          "polarity_robust": false
+        },
+        {
+          "pos": [
+            10.669,
+            -0.739,
+            -0.074
+          ],
+          "type": "B",
+          "type_raw": "B",
+          "flip_AB": false,
+          "geom": "O_spiral",
+          "deg": -1.0,
+          "deg_alt": -1.0,
+          "fr": 0.0,
+          "gradB": 22.83,
+          "divB_rel": 0.0056,
+          "min_re_over_divB": 0.32,
+          "polarity_robust": false
+        },
+        {
+          "pos": [
+            10.637,
+            -1.426,
+            0.275
+          ],
+          "type": "A",
+          "type_raw": "A",
+          "flip_AB": false,
+          "geom": "O_spiral",
+          "deg": 1.0,
+          "deg_alt": 1.0,
+          "fr": 7.52,
+          "gradB": 22.77,
+          "divB_rel": 0.0112,
+          "min_re_over_divB": 0.96,
+          "polarity_robust": false
+        },
+        {
+          "pos": [
+            10.677,
+            -0.055,
+            -0.681
+          ],
+          "type": "B",
+          "type_raw": "B",
+          "flip_AB": false,
+          "geom": "X_real",
+          "deg": -1.0,
+          "deg_alt": -1.0,
+          "fr": 0.0,
+          "gradB": 22.43,
+          "divB_rel": 0.0031,
+          "min_re_over_divB": 1.19,
+          "polarity_robust": false
+        },
+        {
+          "pos": [
+            10.627,
+            -1.212,
+            0.712
+          ],
+          "type": "B",
+          "type_raw": "B",
+          "flip_AB": false,
+          "geom": "X_real",
+          "deg": 1.0,
+          "deg_alt": -0.0,
+          "fr": 0.0,
+          "gradB": 22.24,
+          "divB_rel": 0.012,
+          "min_re_over_divB": 0.23,
+          "polarity_robust": false
+        },
+        {
+          "pos": [
+            10.608,
+            -1.466,
+            -0.558
+          ],
+          "type": "A",
+          "type_raw": "A",
+          "flip_AB": false,
+          "geom": "X_real",
+          "deg": 1.0,
+          "deg_alt": 1.0,
+          "fr": 0.0,
+          "gradB": 18.71,
+          "divB_rel": 0.0271,
+          "min_re_over_divB": 0.28,
+          "polarity_robust": false
+        }
+      ],
+      "seps": [
+        {
+          "d_dx": 1.82,
+          "d_RE": 0.285,
+          "both_in": true,
+          "B_geom": "O_spiral",
+          "A_geom": "O_spiral",
+          "is_XX": false,
+          "B_pos": [
+            10.5,
+            2.08,
+            0.8
+          ],
+          "A_pos": [
+            10.43,
+            2.34,
+            0.91
+          ],
+          "min_d_dx": 0.639,
+          "d_end_dx": 0.639,
+          "Vpar_signed_kV": 0.802,
+          "Vpar_abs_kV": 5.172,
+          "fr_frac": 0.749
+        },
+        {
+          "d_dx": 3.51,
+          "d_RE": 0.551,
+          "both_in": true,
+          "B_geom": "O_spiral",
+          "A_geom": "X_real",
+          "is_XX": false,
+          "B_pos": [
+            10.37,
+            2.57,
+            1.03
+          ],
+          "A_pos": [
+            10.36,
+            2.75,
+            0.51
+          ],
+          "min_d_dx": 0.643,
+          "d_end_dx": 0.643,
+          "Vpar_signed_kV": 0.725,
+          "Vpar_abs_kV": 2.135,
+          "fr_frac": 0.237
+        },
+        {
+          "d_dx": 6.8,
+          "d_RE": 1.067,
+          "both_in": true,
+          "B_geom": "O_spiral",
+          "A_geom": "X_real",
+          "is_XX": false,
+          "B_pos": [
+            10.37,
+            2.57,
+            1.03
+          ],
+          "A_pos": [
+            10.41,
+            1.79,
+            1.76
+          ],
+          "min_d_dx": 0.684,
+          "d_end_dx": 0.649,
+          "Vpar_signed_kV": -7.916,
+          "Vpar_abs_kV": 11.528,
+          "fr_frac": 0.188
+        },
+        {
+          "d_dx": 10.59,
+          "d_RE": 1.663,
+          "both_in": false,
+          "B_geom": "X_real",
+          "A_geom": "O_spiral",
+          "is_XX": false,
+          "B_pos": [
+            10.6,
+            -0.04,
+            -1.75
+          ],
+          "A_pos": [
+            10.68,
+            -0.35,
+            -0.12
+          ],
+          "min_d_dx": 0.645,
+          "d_end_dx": 0.645,
+          "Vpar_signed_kV": -1.861,
+          "Vpar_abs_kV": 7.603,
+          "fr_frac": 0.0
+        },
+        {
+          "d_dx": 4.42,
+          "d_RE": 0.693,
+          "both_in": true,
+          "B_geom": "X_real",
+          "A_geom": "O_spiral",
+          "is_XX": false,
+          "B_pos": [
+            10.68,
+            -0.05,
+            -0.68
+          ],
+          "A_pos": [
+            10.65,
+            0.5,
+            -1.1
+          ],
+          "min_d_dx": 0.608,
+          "d_end_dx": 0.608,
+          "Vpar_signed_kV": 5.251,
+          "Vpar_abs_kV": 13.018,
+          "fr_frac": 0.066
+        },
+        {
+          "d_dx": 8.28,
+          "d_RE": 1.299,
+          "both_in": true,
+          "B_geom": "O_spiral",
+          "A_geom": "X_real",
+          "is_XX": false,
+          "B_pos": [
+            10.2,
+            3.07,
+            1.65
+          ],
+          "A_pos": [
+            10.41,
+            1.79,
+            1.76
+          ],
+          "min_d_dx": 0.639,
+          "d_end_dx": 0.639,
+          "Vpar_signed_kV": -6.883,
+          "Vpar_abs_kV": 9.204,
+          "fr_frac": 0.643
+        },
+        {
+          "d_dx": 4.03,
+          "d_RE": 0.633,
+          "both_in": true,
+          "B_geom": "X_real",
+          "A_geom": "O_spiral",
+          "is_XX": false,
+          "B_pos": [
+            10.68,
+            -0.05,
+            -0.68
+          ],
+          "A_pos": [
+            10.68,
+            -0.35,
+            -0.12
+          ],
+          "min_d_dx": 0.641,
+          "d_end_dx": 0.641,
+          "Vpar_signed_kV": -1.546,
+          "Vpar_abs_kV": 3.035,
+          "fr_frac": 0.0
+        },
+        {
+          "d_dx": 7.61,
+          "d_RE": 1.194,
+          "both_in": true,
+          "B_geom": "O_spiral",
+          "A_geom": "X_real",
+          "is_XX": false,
+          "B_pos": [
+            10.2,
+            3.07,
+            1.65
+          ],
+          "A_pos": [
+            10.36,
+            2.75,
+            0.51
+          ],
+          "min_d_dx": 0.662,
+          "d_end_dx": 0.662,
+          "Vpar_signed_kV": -1.849,
+          "Vpar_abs_kV": 2.721,
+          "fr_frac": 0.588
+        }
+      ]
+    },
+    {
+      "t": 1186.0,
+      "zc": 0.21,
+      "z_lo": -1.39,
+      "z_hi": 1.81,
+      "phi_pol_MWb": 0.2366,
+      "max_dpsi_mWb_m": 12.47,
+      "z_O_wt": 0.74,
+      "y_span_RE": 5.18,
+      "bx_min_nT": -3.26,
+      "bx_max_nT": 4.34,
+      "V_xn_kV": 57.59,
+      "V_xs_kV": 62.03,
+      "vfr05": 1.64,
+      "vfr2": 1.632,
+      "vfr5": 1.156,
+      "fr_mp_n": 349,
+      "minB_mp_nT": 0.028,
+      "vz_bip_km_s": 278.0,
+      "epar_p99_mV_m": 0.899,
+      "n_nulls": 19,
+      "n_X": 10,
+      "n_O": 9,
+      "n_int_fr": 13,
+      "n_O_fr": 6,
+      "n_pol_rob": 2,
+      "n_flip_AB": 2,
+      "n_seps_mac": 7,
+      "n_seps_unmatched": 0,
+      "n_seps_both": 6,
+      "n_seps_XX": 1,
+      "n_seps_fr": 3,
+      "sum_Vpar_signed_abs_kV": 2.66,
+      "sum_Vpar_abs_kV": 22.5,
+      "divb_clean": {
+        "divB_before_med": 0.014026352475231799,
+        "divB_after_med": 0.0047357949920043,
+        "dB_med_nT": 0.03581584345302918,
+        "dB_p95_nT": 0.23047204684973924
+      },
+      "nulls": [
+        {
+          "pos": [
+            10.579,
+            1.595,
+            0.665
+          ],
+          "type": "A",
+          "type_raw": "A",
+          "flip_AB": false,
+          "geom": "O_spiral",
+          "deg": 1.0,
+          "deg_alt": 1.0,
+          "fr": 3.18,
+          "gradB": 28.3,
+          "divB_rel": 0.0017,
+          "min_re_over_divB": 1.99,
+          "polarity_robust": true
+        },
+        {
+          "pos": [
+            10.524,
+            1.195,
+            1.522
+          ],
+          "type": "A",
+          "type_raw": "A",
+          "flip_AB": false,
+          "geom": "X_real",
+          "deg": 1.0,
+          "deg_alt": 1.0,
+          "fr": 9.39,
+          "gradB": 27.74,
+          "divB_rel": 0.0191,
+          "min_re_over_divB": 0.29,
+          "polarity_robust": false
+        },
+        {
+          "pos": [
+            10.559,
+            0.709,
+            1.374
+          ],
+          "type": "A",
+          "type_raw": "B",
+          "flip_AB": true,
+          "geom": "X_real",
+          "deg": -0.0,
+          "deg_alt": 1.0,
+          "fr": 7.95,
+          "gradB": 27.47,
+          "divB_rel": 0.0168,
+          "min_re_over_divB": 0.12,
+          "polarity_robust": false
+        },
+        {
+          "pos": [
+            10.416,
+            1.834,
+            1.714
+          ],
+          "type": "A",
+          "type_raw": "A",
+          "flip_AB": false,
+          "geom": "X_real",
+          "deg": 1.0,
+          "deg_alt": 1.0,
+          "fr": 8.88,
+          "gradB": 27.02,
+          "divB_rel": 0.022,
+          "min_re_over_divB": 0.68,
+          "polarity_robust": false
+        },
+        {
+          "pos": [
+            10.357,
+            2.974,
+            0.121
+          ],
+          "type": "A",
+          "type_raw": "A",
+          "flip_AB": false,
+          "geom": "O_spiral",
+          "deg": -0.0,
+          "deg_alt": 1.0,
+          "fr": 8.11,
+          "gradB": 25.64,
+          "divB_rel": 0.0106,
+          "min_re_over_divB": 0.1,
+          "polarity_robust": false
+        },
+        {
+          "pos": [
+            10.576,
+            -1.854,
+            -0.335
+          ],
+          "type": "B",
+          "type_raw": "B",
+          "flip_AB": false,
+          "geom": "X_real",
+          "deg": -1.0,
+          "deg_alt": -1.0,
+          "fr": 6.86,
+          "gradB": 25.27,
+          "divB_rel": 0.0126,
+          "min_re_over_divB": 0.71,
+          "polarity_robust": false
+        },
+        {
+          "pos": [
+            10.4,
+            2.666,
+            0.332
+          ],
+          "type": "B",
+          "type_raw": "B",
+          "flip_AB": false,
+          "geom": "O_spiral",
+          "deg": -1.0,
+          "deg_alt": 0.0,
+          "fr": 8.67,
+          "gradB": 25.24,
+          "divB_rel": 0.0224,
+          "min_re_over_divB": 0.59,
+          "polarity_robust": false
+        },
+        {
+          "pos": [
+            10.36,
+            2.661,
+            0.971
+          ],
+          "type": "B",
+          "type_raw": "B",
+          "flip_AB": false,
+          "geom": "O_spiral",
+          "deg": -1.0,
+          "deg_alt": -1.0,
+          "fr": 7.27,
+          "gradB": 24.63,
+          "divB_rel": 0.0014,
+          "min_re_over_divB": 12.9,
+          "polarity_robust": true
+        },
+        {
+          "pos": [
+            10.645,
+            0.769,
+            0.563
+          ],
+          "type": "B",
+          "type_raw": "B",
+          "flip_AB": false,
+          "geom": "O_spiral",
+          "deg": -0.0,
+          "deg_alt": -1.0,
+          "fr": 9.62,
+          "gradB": 24.53,
+          "divB_rel": 0.0038,
+          "min_re_over_divB": 0.65,
+          "polarity_robust": false
+        },
+        {
+          "pos": [
+            10.364,
+            2.73,
+            0.568
+          ],
+          "type": "A",
+          "type_raw": "A",
+          "flip_AB": false,
+          "geom": "X_real",
+          "deg": 1.0,
+          "deg_alt": -0.0,
+          "fr": 9.17,
+          "gradB": 23.45,
+          "divB_rel": 0.025,
+          "min_re_over_divB": 0.51,
+          "polarity_robust": false
+        },
+        {
+          "pos": [
+            10.638,
+            -0.508,
+            0.945
+          ],
+          "type": "A",
+          "type_raw": "A",
+          "flip_AB": false,
+          "geom": "X_real",
+          "deg": -0.0,
+          "deg_alt": 1.0,
+          "fr": 7.74,
+          "gradB": 23.44,
+          "divB_rel": 0.0056,
+          "min_re_over_divB": 0.47,
+          "polarity_robust": false
+        },
+        {
+          "pos": [
+            10.682,
+            -0.247,
+            -0.205
+          ],
+          "type": "A",
+          "type_raw": "A",
+          "flip_AB": false,
+          "geom": "O_spiral",
+          "deg": 1.0,
+          "deg_alt": 1.0,
+          "fr": 7.58,
+          "gradB": 23.43,
+          "divB_rel": 0.0027,
+          "min_re_over_divB": 1.05,
+          "polarity_robust": false
+        },
+        {
+          "pos": [
+            10.447,
+            1.703,
+            1.664
+          ],
+          "type": "B",
+          "type_raw": "B",
+          "flip_AB": false,
+          "geom": "X_real",
+          "deg": -0.0,
+          "deg_alt": -1.0,
+          "fr": 0.0,
+          "gradB": 23.04,
+          "divB_rel": 0.0248,
+          "min_re_over_divB": 0.27,
+          "polarity_robust": false
+        },
+        {
+          "pos": [
+            10.648,
+            0.565,
+            -1.043
+          ],
+          "type": "A",
+          "type_raw": "A",
+          "flip_AB": false,
+          "geom": "O_spiral",
+          "deg": -0.0,
+          "deg_alt": 1.0,
+          "fr": 0.0,
+          "gradB": 22.95,
+          "divB_rel": 0.0039,
+          "min_re_over_divB": 0.17,
+          "polarity_robust": false
+        },
+        {
+          "pos": [
+            10.662,
+            0.471,
+            -0.758
+          ],
+          "type": "B",
+          "type_raw": "B",
+          "flip_AB": false,
+          "geom": "X_real",
+          "deg": 0.0,
+          "deg_alt": -1.0,
+          "fr": 0.0,
+          "gradB": 22.93,
+          "divB_rel": 0.002,
+          "min_re_over_divB": 1.42,
+          "polarity_robust": false
+        },
+        {
+          "pos": [
+            10.658,
+            -0.989,
+            -0.075
+          ],
+          "type": "A",
+          "type_raw": "B",
+          "flip_AB": true,
+          "geom": "O_spiral",
+          "deg": -0.0,
+          "deg_alt": -1.0,
+          "fr": 0.0,
+          "gradB": 22.33,
+          "divB_rel": 0.0076,
+          "min_re_over_divB": 0.28,
+          "polarity_robust": false
+        },
+        {
+          "pos": [
+            10.636,
+            -1.422,
+            0.257
+          ],
+          "type": "A",
+          "type_raw": "A",
+          "flip_AB": false,
+          "geom": "O_spiral",
+          "deg": 1.0,
+          "deg_alt": 1.0,
+          "fr": 0.0,
+          "gradB": 22.21,
+          "divB_rel": 0.0143,
+          "min_re_over_divB": 0.84,
+          "polarity_robust": false
+        },
+        {
+          "pos": [
+            10.623,
+            -1.303,
+            0.658
+          ],
+          "type": "B",
+          "type_raw": "B",
+          "flip_AB": false,
+          "geom": "X_real",
+          "deg": -1.0,
+          "deg_alt": -1.0,
+          "fr": 7.2,
+          "gradB": 21.36,
+          "divB_rel": 0.0088,
+          "min_re_over_divB": 0.34,
+          "polarity_robust": false
+        },
+        {
+          "pos": [
+            10.607,
+            -1.435,
+            -0.529
+          ],
+          "type": "A",
+          "type_raw": "A",
+          "flip_AB": false,
+          "geom": "X_real",
+          "deg": 1.0,
+          "deg_alt": 1.0,
+          "fr": 0.0,
+          "gradB": 18.57,
+          "divB_rel": 0.0211,
+          "min_re_over_divB": 0.47,
+          "polarity_robust": false
+        }
+      ],
+      "seps": [
+        {
+          "d_dx": 10.24,
+          "d_RE": 1.608,
+          "both_in": false,
+          "B_geom": "X_real",
+          "A_geom": "O_spiral",
+          "is_XX": false,
+          "B_pos": [
+            10.59,
+            -0.15,
+            -1.81
+          ],
+          "A_pos": [
+            10.68,
+            -0.25,
+            -0.21
+          ],
+          "min_d_dx": 0.675,
+          "d_end_dx": 0.675,
+          "Vpar_signed_kV": -0.808,
+          "Vpar_abs_kV": 2.24,
+          "fr_frac": 0.146
+        },
+        {
+          "d_dx": 1.57,
+          "d_RE": 0.246,
+          "both_in": true,
+          "B_geom": "O_spiral",
+          "A_geom": "X_real",
+          "is_XX": false,
+          "B_pos": [
+            10.4,
+            2.67,
+            0.33
+          ],
+          "A_pos": [
+            10.36,
+            2.73,
+            0.57
+          ],
+          "min_d_dx": 0.647,
+          "d_end_dx": 0.647,
+          "Vpar_signed_kV": -0.027,
+          "Vpar_abs_kV": 0.16,
+          "fr_frac": 1.0
+        },
+        {
+          "d_dx": 2.61,
+          "d_RE": 0.41,
+          "both_in": true,
+          "B_geom": "O_spiral",
+          "A_geom": "X_real",
+          "is_XX": false,
+          "B_pos": [
+            10.36,
+            2.66,
+            0.97
+          ],
+          "A_pos": [
+            10.36,
+            2.73,
+            0.57
+          ],
+          "min_d_dx": 0.634,
+          "d_end_dx": 0.634,
+          "Vpar_signed_kV": -0.062,
+          "Vpar_abs_kV": 0.446,
+          "fr_frac": 0.297
+        },
+        {
+          "d_dx": 5.21,
+          "d_RE": 0.818,
+          "both_in": true,
+          "B_geom": "O_spiral",
+          "A_geom": "X_real",
+          "is_XX": false,
+          "B_pos": [
+            10.64,
+            0.77,
+            0.56
+          ],
+          "A_pos": [
+            10.56,
+            0.71,
+            1.37
+          ],
+          "min_d_dx": 0.639,
+          "d_end_dx": 0.639,
+          "Vpar_signed_kV": -1.063,
+          "Vpar_abs_kV": 8.813,
+          "fr_frac": 0.586
+        },
+        {
+          "d_dx": 1.92,
+          "d_RE": 0.301,
+          "both_in": true,
+          "B_geom": "X_real",
+          "A_geom": "O_spiral",
+          "is_XX": false,
+          "B_pos": [
+            10.66,
+            0.47,
+            -0.76
+          ],
+          "A_pos": [
+            10.65,
+            0.56,
+            -1.04
+          ],
+          "min_d_dx": 0.626,
+          "d_end_dx": 0.626,
+          "Vpar_signed_kV": 0.213,
+          "Vpar_abs_kV": 1.76,
+          "fr_frac": 0.157
+        },
+        {
+          "d_dx": 2.67,
+          "d_RE": 0.419,
+          "both_in": true,
+          "B_geom": "X_real",
+          "A_geom": "O_spiral",
+          "is_XX": false,
+          "B_pos": [
+            10.62,
+            -1.3,
+            0.66
+          ],
+          "A_pos": [
+            10.64,
+            -1.42,
+            0.26
+          ],
+          "min_d_dx": 0.7,
+          "d_end_dx": 0.7,
+          "Vpar_signed_kV": 0.16,
+          "Vpar_abs_kV": 0.16,
+          "fr_frac": 0.0
+        },
+        {
+          "d_dx": 7.61,
+          "d_RE": 1.195,
+          "both_in": true,
+          "B_geom": "X_real",
+          "A_geom": "X_real",
+          "is_XX": true,
+          "B_pos": [
+            10.62,
+            -1.3,
+            0.66
+          ],
+          "A_pos": [
+            10.61,
+            -1.44,
+            -0.53
+          ],
+          "min_d_dx": 0.7,
+          "d_end_dx": 0.7,
+          "Vpar_signed_kV": 0.323,
+          "Vpar_abs_kV": 8.921,
+          "fr_frac": 0.0
+        }
+      ]
+    },
+    {
+      "t": 1188.008,
+      "zc": 0.18,
+      "z_lo": -1.42,
+      "z_hi": 1.78,
+      "phi_pol_MWb": 0.2365,
+      "max_dpsi_mWb_m": 12.1,
+      "z_O_wt": 0.57,
+      "y_span_RE": 4.71,
+      "bx_min_nT": -3.08,
+      "bx_max_nT": 4.33,
+      "V_xn_kV": 60.55,
+      "V_xs_kV": 63.7,
+      "vfr05": 1.535,
+      "vfr2": 1.531,
+      "vfr5": 1.172,
+      "fr_mp_n": 333,
+      "minB_mp_nT": 0.038,
+      "vz_bip_km_s": 258.3,
+      "epar_p99_mV_m": 0.877,
+      "n_nulls": 16,
+      "n_X": 8,
+      "n_O": 8,
+      "n_int_fr": 9,
+      "n_O_fr": 4,
+      "n_pol_rob": 2,
+      "n_flip_AB": 1,
+      "n_seps_mac": 7,
+      "n_seps_unmatched": 0,
+      "n_seps_both": 6,
+      "n_seps_XX": 2,
+      "n_seps_fr": 3,
+      "sum_Vpar_signed_abs_kV": 16.26,
+      "sum_Vpar_abs_kV": 33.15,
+      "divb_clean": {
+        "divB_before_med": 0.013846743212267223,
+        "divB_after_med": 0.004672699556001412,
+        "dB_med_nT": 0.0355310047093788,
+        "dB_p95_nT": 0.22830327514911167
+      },
+      "nulls": [
+        {
+          "pos": [
+            10.584,
+            1.563,
+            0.649
+          ],
+          "type": "A",
+          "type_raw": "A",
+          "flip_AB": false,
+          "geom": "O_spiral",
+          "deg": 1.0,
+          "deg_alt": 1.0,
+          "fr": 2.85,
+          "gradB": 28.27,
+          "divB_rel": 0.0008,
+          "min_re_over_divB": 5.67,
+          "polarity_robust": true
+        },
+        {
+          "pos": [
+            10.565,
+            0.689,
+            1.323
+          ],
+          "type": "B",
+          "type_raw": "B",
+          "flip_AB": false,
+          "geom": "X_real",
+          "deg": -1.0,
+          "deg_alt": -1.0,
+          "fr": 9.16,
+          "gradB": 27.25,
+          "divB_rel": 0.0166,
+          "min_re_over_divB": 0.72,
+          "polarity_robust": false
+        },
+        {
+          "pos": [
+            10.515,
+            1.298,
+            1.559
+          ],
+          "type": "A",
+          "type_raw": "A",
+          "flip_AB": false,
+          "geom": "X_real",
+          "deg": 1.0,
+          "deg_alt": 1.0,
+          "fr": 9.55,
+          "gradB": 27.0,
+          "divB_rel": 0.0158,
+          "min_re_over_divB": 0.42,
+          "polarity_robust": false
+        },
+        {
+          "pos": [
+            10.421,
+            1.858,
+            1.678
+          ],
+          "type": "A",
+          "type_raw": "A",
+          "flip_AB": false,
+          "geom": "X_real",
+          "deg": 1.0,
+          "deg_alt": 1.0,
+          "fr": 9.7,
+          "gradB": 26.99,
+          "divB_rel": 0.0264,
+          "min_re_over_divB": 0.35,
+          "polarity_robust": false
+        },
+        {
+          "pos": [
+            10.569,
+            -1.904,
+            -0.265
+          ],
+          "type": "B",
+          "type_raw": "B",
+          "flip_AB": false,
+          "geom": "X_real",
+          "deg": -1.0,
+          "deg_alt": -1.0,
+          "fr": 0.0,
+          "gradB": 25.3,
+          "divB_rel": 0.0058,
+          "min_re_over_divB": 1.34,
+          "polarity_robust": false
+        },
+        {
+          "pos": [
+            10.404,
+            2.639,
+            0.407
+          ],
+          "type": "B",
+          "type_raw": "B",
+          "flip_AB": false,
+          "geom": "O_spiral",
+          "deg": 0.0,
+          "deg_alt": -1.0,
+          "fr": 7.07,
+          "gradB": 25.12,
+          "divB_rel": 0.0254,
+          "min_re_over_divB": 0.87,
+          "polarity_robust": false
+        },
+        {
+          "pos": [
+            10.341,
+            3.027,
+            0.182
+          ],
+          "type": "A",
+          "type_raw": "A",
+          "flip_AB": false,
+          "geom": "O_spiral",
+          "deg": 1.0,
+          "deg_alt": 1.0,
+          "fr": 9.0,
+          "gradB": 24.29,
+          "divB_rel": 0.0087,
+          "min_re_over_divB": 0.47,
+          "polarity_robust": false
+        },
+        {
+          "pos": [
+            10.645,
+            0.805,
+            0.53
+          ],
+          "type": "B",
+          "type_raw": "B",
+          "flip_AB": false,
+          "geom": "O_spiral",
+          "deg": -1.0,
+          "deg_alt": 0.0,
+          "fr": 9.73,
+          "gradB": 24.13,
+          "divB_rel": 0.0135,
+          "min_re_over_divB": 0.66,
+          "polarity_robust": false
+        },
+        {
+          "pos": [
+            10.683,
+            -0.095,
+            -0.286
+          ],
+          "type": "A",
+          "type_raw": "A",
+          "flip_AB": false,
+          "geom": "O_spiral",
+          "deg": 1.0,
+          "deg_alt": 1.0,
+          "fr": 0.0,
+          "gradB": 23.31,
+          "divB_rel": 0.0001,
+          "min_re_over_divB": 10.3,
+          "polarity_robust": true
+        },
+        {
+          "pos": [
+            10.653,
+            0.648,
+            -0.874
+          ],
+          "type": "A",
+          "type_raw": "A",
+          "flip_AB": false,
+          "geom": "O_spiral",
+          "deg": -0.0,
+          "deg_alt": 1.0,
+          "fr": 0.0,
+          "gradB": 22.75,
+          "divB_rel": 0.0051,
+          "min_re_over_divB": 0.17,
+          "polarity_robust": false
+        },
+        {
+          "pos": [
+            10.443,
+            1.752,
+            1.652
+          ],
+          "type": "B",
+          "type_raw": "B",
+          "flip_AB": false,
+          "geom": "X_real",
+          "deg": -1.0,
+          "deg_alt": -1.0,
+          "fr": 0.0,
+          "gradB": 22.59,
+          "divB_rel": 0.0225,
+          "min_re_over_divB": 0.41,
+          "polarity_robust": false
+        },
+        {
+          "pos": [
+            10.635,
+            -0.696,
+            0.884
+          ],
+          "type": "B",
+          "type_raw": "A",
+          "flip_AB": true,
+          "geom": "X_real",
+          "deg": 0.0,
+          "deg_alt": 1.0,
+          "fr": 8.06,
+          "gradB": 22.35,
+          "divB_rel": 0.0083,
+          "min_re_over_divB": 0.31,
+          "polarity_robust": false
+        },
+        {
+          "pos": [
+            10.647,
+            -1.177,
+            -0.049
+          ],
+          "type": "B",
+          "type_raw": "B",
+          "flip_AB": false,
+          "geom": "O_spiral",
+          "deg": -1.0,
+          "deg_alt": -1.0,
+          "fr": 0.0,
+          "gradB": 21.8,
+          "divB_rel": 0.0055,
+          "min_re_over_divB": 0.22,
+          "polarity_robust": false
+        },
+        {
+          "pos": [
+            10.635,
+            -1.408,
+            0.204
+          ],
+          "type": "A",
+          "type_raw": "A",
+          "flip_AB": false,
+          "geom": "O_spiral",
+          "deg": 1.0,
+          "deg_alt": 1.0,
+          "fr": 0.0,
+          "gradB": 21.66,
+          "divB_rel": 0.0036,
+          "min_re_over_divB": 0.35,
+          "polarity_robust": false
+        },
+        {
+          "pos": [
+            10.621,
+            -1.283,
+            0.665
+          ],
+          "type": "B",
+          "type_raw": "B",
+          "flip_AB": false,
+          "geom": "X_real",
+          "deg": -1.0,
+          "deg_alt": 0.0,
+          "fr": 7.38,
+          "gradB": 20.66,
+          "divB_rel": 0.0083,
+          "min_re_over_divB": 0.31,
+          "polarity_robust": false
+        },
+        {
+          "pos": [
+            10.605,
+            -1.429,
+            -0.494
+          ],
+          "type": "A",
+          "type_raw": "A",
+          "flip_AB": false,
+          "geom": "X_real",
+          "deg": 1.0,
+          "deg_alt": 1.0,
+          "fr": 0.0,
+          "gradB": 18.49,
+          "divB_rel": 0.0209,
+          "min_re_over_divB": 0.47,
+          "polarity_robust": false
+        }
+      ],
+      "seps": [
+        {
+          "d_dx": 14.01,
+          "d_RE": 2.198,
+          "both_in": true,
+          "B_geom": "X_real",
+          "A_geom": "O_spiral",
+          "is_XX": false,
+          "B_pos": [
+            10.57,
+            0.69,
+            1.32
+          ],
+          "A_pos": [
+            10.65,
+            0.65,
+            -0.87
+          ],
+          "min_d_dx": 0.648,
+          "d_end_dx": 0.648,
+          "Vpar_signed_kV": -0.53,
+          "Vpar_abs_kV": 1.023,
+          "fr_frac": 0.0
+        },
+        {
+          "d_dx": 11.5,
+          "d_RE": 1.804,
+          "both_in": false,
+          "B_geom": "X_real",
+          "A_geom": "X_real",
+          "is_XX": true,
+          "B_pos": [
+            10.58,
+            -0.21,
+            -1.83
+          ],
+          "A_pos": [
+            10.6,
+            -1.43,
+            -0.49
+          ],
+          "min_d_dx": 0.749,
+          "d_end_dx": 0.654,
+          "Vpar_signed_kV": -7.641,
+          "Vpar_abs_kV": 13.37,
+          "fr_frac": 0.27
+        },
+        {
+          "d_dx": 2.88,
+          "d_RE": 0.452,
+          "both_in": true,
+          "B_geom": "O_spiral",
+          "A_geom": "O_spiral",
+          "is_XX": false,
+          "B_pos": [
+            10.4,
+            2.64,
+            0.41
+          ],
+          "A_pos": [
+            10.34,
+            3.03,
+            0.18
+          ],
+          "min_d_dx": 0.697,
+          "d_end_dx": 0.664,
+          "Vpar_signed_kV": 4.401,
+          "Vpar_abs_kV": 6.724,
+          "fr_frac": 0.465
+        },
+        {
+          "d_dx": 3.27,
+          "d_RE": 0.513,
+          "both_in": true,
+          "B_geom": "O_spiral",
+          "A_geom": "X_real",
+          "is_XX": false,
+          "B_pos": [
+            10.65,
+            -1.18,
+            -0.05
+          ],
+          "A_pos": [
+            10.6,
+            -1.43,
+            -0.49
+          ],
+          "min_d_dx": 0.679,
+          "d_end_dx": 0.563,
+          "Vpar_signed_kV": -1.41,
+          "Vpar_abs_kV": 6.11,
+          "fr_frac": 0.018
+        },
+        {
+          "d_dx": 2.18,
+          "d_RE": 0.343,
+          "both_in": true,
+          "B_geom": "O_spiral",
+          "A_geom": "O_spiral",
+          "is_XX": false,
+          "B_pos": [
+            10.65,
+            -1.18,
+            -0.05
+          ],
+          "A_pos": [
+            10.63,
+            -1.41,
+            0.2
+          ],
+          "min_d_dx": 0.743,
+          "d_end_dx": 0.743,
+          "Vpar_signed_kV": -1.509,
+          "Vpar_abs_kV": 5.143,
+          "fr_frac": 0.0
+        },
+        {
+          "d_dx": 3.05,
+          "d_RE": 0.478,
+          "both_in": true,
+          "B_geom": "X_real",
+          "A_geom": "O_spiral",
+          "is_XX": false,
+          "B_pos": [
+            10.62,
+            -1.28,
+            0.66
+          ],
+          "A_pos": [
+            10.63,
+            -1.41,
+            0.2
+          ],
+          "min_d_dx": 0.682,
+          "d_end_dx": 0.682,
+          "Vpar_signed_kV": 0.204,
+          "Vpar_abs_kV": 0.204,
+          "fr_frac": 0.412
+        },
+        {
+          "d_dx": 7.44,
+          "d_RE": 1.168,
+          "both_in": true,
+          "B_geom": "X_real",
+          "A_geom": "X_real",
+          "is_XX": true,
+          "B_pos": [
+            10.62,
+            -1.28,
+            0.66
+          ],
+          "A_pos": [
+            10.6,
+            -1.43,
+            -0.49
+          ],
+          "min_d_dx": 0.738,
+          "d_end_dx": 0.738,
+          "Vpar_signed_kV": 0.569,
+          "Vpar_abs_kV": 0.575,
+          "fr_frac": 0.125
+        }
+      ]
+    },
+    {
+      "t": 1190.002,
+      "zc": 0.15,
+      "z_lo": -1.45,
+      "z_hi": 1.75,
+      "phi_pol_MWb": 0.2372,
+      "max_dpsi_mWb_m": 11.33,
+      "z_O_wt": 0.33,
+      "y_span_RE": 4.55,
+      "bx_min_nT": -2.78,
+      "bx_max_nT": 4.21,
+      "V_xn_kV": 63.01,
+      "V_xs_kV": 65.4,
+      "vfr05": 1.547,
+      "vfr2": 1.543,
+      "vfr5": 1.226,
+      "fr_mp_n": 331,
+      "minB_mp_nT": 0.035,
+      "vz_bip_km_s": 252.7,
+      "epar_p99_mV_m": 0.888,
+      "n_nulls": 11,
+      "n_X": 6,
+      "n_O": 5,
+      "n_int_fr": 9,
+      "n_O_fr": 4,
+      "n_pol_rob": 2,
+      "n_flip_AB": 0,
+      "n_seps_mac": 3,
+      "n_seps_unmatched": 0,
+      "n_seps_both": 2,
+      "n_seps_XX": 1,
+      "n_seps_fr": 3,
+      "sum_Vpar_signed_abs_kV": 19.02,
+      "sum_Vpar_abs_kV": 35.82,
+      "divb_clean": {
+        "divB_before_med": 0.013697599113497452,
+        "divB_after_med": 0.004632408359609622,
+        "dB_med_nT": 0.035192724570499184,
+        "dB_p95_nT": 0.22654523354024939
+      },
+      "nulls": [
+        {
+          "pos": [
+            10.589,
+            1.539,
+            0.637
+          ],
+          "type": "A",
+          "type_raw": "A",
+          "flip_AB": false,
+          "geom": "O_spiral",
+          "deg": 1.0,
+          "deg_alt": 1.0,
+          "fr": 2.67,
+          "gradB": 28.15,
+          "divB_rel": 0.004,
+          "min_re_over_divB": 1.45,
+          "polarity_robust": false
+        },
+        {
+          "pos": [
+            10.565,
+            0.737,
+            1.309
+          ],
+          "type": "B",
+          "type_raw": "B",
+          "flip_AB": false,
+          "geom": "X_real",
+          "deg": -1.0,
+          "deg_alt": -1.0,
+          "fr": 8.44,
+          "gradB": 27.09,
+          "divB_rel": 0.0168,
+          "min_re_over_divB": 0.71,
+          "polarity_robust": false
+        },
+        {
+          "pos": [
+            10.43,
+            1.851,
+            1.647
+          ],
+          "type": "A",
+          "type_raw": "A",
+          "flip_AB": false,
+          "geom": "X_real",
+          "deg": -0.0,
+          "deg_alt": -0.0,
+          "fr": 8.43,
+          "gradB": 26.77,
+          "divB_rel": 0.0275,
+          "min_re_over_divB": 0.09,
+          "polarity_robust": false
+        },
+        {
+          "pos": [
+            10.438,
+            1.806,
+            1.644
+          ],
+          "type": "B",
+          "type_raw": "B",
+          "flip_AB": false,
+          "geom": "X_real",
+          "deg": -0.0,
+          "deg_alt": -0.0,
+          "fr": 9.67,
+          "gradB": 26.66,
+          "divB_rel": 0.0018,
+          "min_re_over_divB": 6.06,
+          "polarity_robust": true
+        },
+        {
+          "pos": [
+            10.509,
+            1.364,
+            1.577
+          ],
+          "type": "A",
+          "type_raw": "A",
+          "flip_AB": false,
+          "geom": "X_real",
+          "deg": 0.0,
+          "deg_alt": 1.0,
+          "fr": 8.6,
+          "gradB": 26.24,
+          "divB_rel": 0.0102,
+          "min_re_over_divB": 0.82,
+          "polarity_robust": false
+        },
+        {
+          "pos": [
+            10.561,
+            -1.974,
+            -0.201
+          ],
+          "type": "B",
+          "type_raw": "B",
+          "flip_AB": false,
+          "geom": "X_real",
+          "deg": -1.0,
+          "deg_alt": -1.0,
+          "fr": 4.57,
+          "gradB": 25.47,
+          "divB_rel": 0.0117,
+          "min_re_over_divB": 0.6,
+          "polarity_robust": false
+        },
+        {
+          "pos": [
+            10.412,
+            2.605,
+            0.461
+          ],
+          "type": "B",
+          "type_raw": "B",
+          "flip_AB": false,
+          "geom": "O_spiral",
+          "deg": -1.0,
+          "deg_alt": -1.0,
+          "fr": 9.22,
+          "gradB": 25.37,
+          "divB_rel": 0.0145,
+          "min_re_over_divB": 0.99,
+          "polarity_robust": false
+        },
+        {
+          "pos": [
+            10.645,
+            0.852,
+            0.493
+          ],
+          "type": "B",
+          "type_raw": "B",
+          "flip_AB": false,
+          "geom": "O_spiral",
+          "deg": -0.0,
+          "deg_alt": -0.0,
+          "fr": 9.57,
+          "gradB": 23.72,
+          "divB_rel": 0.0126,
+          "min_re_over_divB": 0.75,
+          "polarity_robust": false
+        },
+        {
+          "pos": [
+            10.682,
+            0.049,
+            -0.345
+          ],
+          "type": "A",
+          "type_raw": "A",
+          "flip_AB": false,
+          "geom": "O_spiral",
+          "deg": 1.0,
+          "deg_alt": 1.0,
+          "fr": 0.0,
+          "gradB": 23.21,
+          "divB_rel": 0.0014,
+          "min_re_over_divB": 1.72,
+          "polarity_robust": true
+        },
+        {
+          "pos": [
+            10.323,
+            3.081,
+            0.24
+          ],
+          "type": "A",
+          "type_raw": "A",
+          "flip_AB": false,
+          "geom": "O_spiral",
+          "deg": -0.0,
+          "deg_alt": 1.0,
+          "fr": 9.9,
+          "gradB": 23.01,
+          "divB_rel": 0.0117,
+          "min_re_over_divB": 1.24,
+          "polarity_robust": false
+        },
+        {
+          "pos": [
+            10.602,
+            -1.444,
+            -0.452
+          ],
+          "type": "A",
+          "type_raw": "A",
+          "flip_AB": false,
+          "geom": "X_real",
+          "deg": 1.0,
+          "deg_alt": 1.0,
+          "fr": 0.0,
+          "gradB": 18.42,
+          "divB_rel": 0.0204,
+          "min_re_over_divB": 0.46,
+          "polarity_robust": false
+        }
+      ],
+      "seps": [
+        {
+          "d_dx": 11.72,
+          "d_RE": 1.839,
+          "both_in": false,
+          "B_geom": "X_real",
+          "A_geom": "X_real",
+          "is_XX": true,
+          "B_pos": [
+            10.57,
+            -0.23,
+            -1.83
+          ],
+          "A_pos": [
+            10.6,
+            -1.44,
+            -0.45
+          ],
+          "min_d_dx": 0.709,
+          "d_end_dx": 0.64,
+          "Vpar_signed_kV": -7.305,
+          "Vpar_abs_kV": 12.183,
+          "fr_frac": 0.376
+        },
+        {
+          "d_dx": 3.39,
+          "d_RE": 0.532,
+          "both_in": true,
+          "B_geom": "O_spiral",
+          "A_geom": "O_spiral",
+          "is_XX": false,
+          "B_pos": [
+            10.41,
+            2.61,
+            0.46
+          ],
+          "A_pos": [
+            10.32,
+            3.08,
+            0.24
+          ],
+          "min_d_dx": 0.686,
+          "d_end_dx": 0.607,
+          "Vpar_signed_kV": 6.579,
+          "Vpar_abs_kV": 9.916,
+          "fr_frac": 0.553
+        },
+        {
+          "d_dx": 4.49,
+          "d_RE": 0.704,
+          "both_in": true,
+          "B_geom": "O_spiral",
+          "A_geom": "O_spiral",
+          "is_XX": false,
+          "B_pos": [
+            10.64,
+            0.85,
+            0.49
+          ],
+          "A_pos": [
+            10.59,
+            1.54,
+            0.64
+          ],
+          "min_d_dx": 0.719,
+          "d_end_dx": 0.7,
+          "Vpar_signed_kV": 5.133,
+          "Vpar_abs_kV": 13.725,
+          "fr_frac": 0.361
+        }
+      ]
+    },
+    {
+      "t": 1192.009,
+      "zc": 0.12,
+      "z_lo": -1.48,
+      "z_hi": 1.72,
+      "phi_pol_MWb": 0.2523,
+      "max_dpsi_mWb_m": 12.0,
+      "z_O_wt": 0.14,
+      "y_span_RE": 4.39,
+      "bx_min_nT": -2.8,
+      "bx_max_nT": 4.07,
+      "V_xn_kV": 64.85,
+      "V_xs_kV": 68.15,
+      "vfr05": 1.632,
+      "vfr2": 1.601,
+      "vfr5": 1.299,
+      "fr_mp_n": 331,
+      "minB_mp_nT": 0.035,
+      "vz_bip_km_s": 240.7,
+      "epar_p99_mV_m": 0.918,
+      "n_nulls": 11,
+      "n_X": 6,
+      "n_O": 5,
+      "n_int_fr": 8,
+      "n_O_fr": 5,
+      "n_pol_rob": 2,
+      "n_flip_AB": 0,
+      "n_seps_mac": 2,
+      "n_seps_unmatched": 0,
+      "n_seps_both": 2,
+      "n_seps_XX": 0,
+      "n_seps_fr": 2,
+      "sum_Vpar_signed_abs_kV": 5.58,
+      "sum_Vpar_abs_kV": 15.62,
+      "divb_clean": {
+        "divB_before_med": 0.01363040477884243,
+        "divB_after_med": 0.004581022742196109,
+        "dB_med_nT": 0.034982782950265585,
+        "dB_p95_nT": 0.2246222124648639
+      },
+      "nulls": [
+        {
+          "pos": [
+            10.592,
+            1.525,
+            0.623
+          ],
+          "type": "A",
+          "type_raw": "A",
+          "flip_AB": false,
+          "geom": "O_spiral",
+          "deg": 0.0,
+          "deg_alt": 1.0,
+          "fr": 2.81,
+          "gradB": 27.98,
+          "divB_rel": 0.0092,
+          "min_re_over_divB": 0.77,
+          "polarity_robust": false
+        },
+        {
+          "pos": [
+            10.565,
+            0.776,
+            1.297
+          ],
+          "type": "B",
+          "type_raw": "B",
+          "flip_AB": false,
+          "geom": "X_real",
+          "deg": -1.0,
+          "deg_alt": -1.0,
+          "fr": 8.53,
+          "gradB": 26.87,
+          "divB_rel": 0.0164,
+          "min_re_over_divB": 0.77,
+          "polarity_robust": false
+        },
+        {
+          "pos": [
+            10.548,
+            -2.064,
+            -0.138
+          ],
+          "type": "B",
+          "type_raw": "B",
+          "flip_AB": false,
+          "geom": "X_real",
+          "deg": -1.0,
+          "deg_alt": -1.0,
+          "fr": 0.0,
+          "gradB": 25.54,
+          "divB_rel": 0.0047,
+          "min_re_over_divB": 1.01,
+          "polarity_robust": false
+        },
+        {
+          "pos": [
+            10.504,
+            1.414,
+            1.586
+          ],
+          "type": "A",
+          "type_raw": "A",
+          "flip_AB": false,
+          "geom": "X_real",
+          "deg": 1.0,
+          "deg_alt": 1.0,
+          "fr": 8.38,
+          "gradB": 25.45,
+          "divB_rel": 0.007,
+          "min_re_over_divB": 1.34,
+          "polarity_robust": false
+        },
+        {
+          "pos": [
+            10.105,
+            3.82,
+            0.178
+          ],
+          "type": "B",
+          "type_raw": "B",
+          "flip_AB": false,
+          "geom": "X_real",
+          "deg": -1.0,
+          "deg_alt": -1.0,
+          "fr": 8.13,
+          "gradB": 24.68,
+          "divB_rel": 0.0062,
+          "min_re_over_divB": 0.56,
+          "polarity_robust": false
+        },
+        {
+          "pos": [
+            10.074,
+            3.955,
+            0.131
+          ],
+          "type": "A",
+          "type_raw": "A",
+          "flip_AB": false,
+          "geom": "X_real",
+          "deg": 1.0,
+          "deg_alt": 1.0,
+          "fr": 0.0,
+          "gradB": 24.15,
+          "divB_rel": 0.0089,
+          "min_re_over_divB": 0.29,
+          "polarity_robust": false
+        },
+        {
+          "pos": [
+            10.646,
+            0.899,
+            0.438
+          ],
+          "type": "B",
+          "type_raw": "B",
+          "flip_AB": false,
+          "geom": "O_spiral",
+          "deg": -1.0,
+          "deg_alt": -1.0,
+          "fr": 8.72,
+          "gradB": 23.49,
+          "divB_rel": 0.0041,
+          "min_re_over_divB": 2.24,
+          "polarity_robust": true
+        },
+        {
+          "pos": [
+            10.679,
+            0.233,
+            -0.365
+          ],
+          "type": "A",
+          "type_raw": "A",
+          "flip_AB": false,
+          "geom": "O_spiral",
+          "deg": 1.0,
+          "deg_alt": 1.0,
+          "fr": 9.52,
+          "gradB": 23.12,
+          "divB_rel": 0.0014,
+          "min_re_over_divB": 1.62,
+          "polarity_robust": true
+        },
+        {
+          "pos": [
+            10.299,
+            3.154,
+            0.286
+          ],
+          "type": "A",
+          "type_raw": "A",
+          "flip_AB": false,
+          "geom": "O_spiral",
+          "deg": 1.0,
+          "deg_alt": 1.0,
+          "fr": 9.5,
+          "gradB": 20.96,
+          "divB_rel": 0.0269,
+          "min_re_over_divB": 0.93,
+          "polarity_robust": false
+        },
+        {
+          "pos": [
+            10.443,
+            2.512,
+            0.463
+          ],
+          "type": "B",
+          "type_raw": "B",
+          "flip_AB": false,
+          "geom": "O_spiral",
+          "deg": 0.0,
+          "deg_alt": -1.0,
+          "fr": 2.64,
+          "gradB": 19.92,
+          "divB_rel": 0.0109,
+          "min_re_over_divB": 0.08,
+          "polarity_robust": false
+        },
+        {
+          "pos": [
+            10.6,
+            -1.46,
+            -0.405
+          ],
+          "type": "A",
+          "type_raw": "A",
+          "flip_AB": false,
+          "geom": "X_real",
+          "deg": 1.0,
+          "deg_alt": 1.0,
+          "fr": 0.0,
+          "gradB": 18.4,
+          "divB_rel": 0.0198,
+          "min_re_over_divB": 0.51,
+          "polarity_robust": false
+        }
+      ],
+      "seps": [
+        {
+          "d_dx": 4.47,
+          "d_RE": 0.702,
+          "both_in": true,
+          "B_geom": "X_real",
+          "A_geom": "O_spiral",
+          "is_XX": false,
+          "B_pos": [
+            10.1,
+            3.82,
+            0.18
+          ],
+          "A_pos": [
+            10.3,
+            3.15,
+            0.29
+          ],
+          "min_d_dx": 0.75,
+          "d_end_dx": 0.75,
+          "Vpar_signed_kV": -1.192,
+          "Vpar_abs_kV": 3.6,
+          "fr_frac": 0.345
+        },
+        {
+          "d_dx": 4.18,
+          "d_RE": 0.655,
+          "both_in": true,
+          "B_geom": "O_spiral",
+          "A_geom": "O_spiral",
+          "is_XX": false,
+          "B_pos": [
+            10.65,
+            0.9,
+            0.44
+          ],
+          "A_pos": [
+            10.59,
+            1.53,
+            0.62
+          ],
+          "min_d_dx": 0.699,
+          "d_end_dx": 0.699,
+          "Vpar_signed_kV": 4.383,
+          "Vpar_abs_kV": 12.016,
+          "fr_frac": 0.364
+        }
+      ]
+    },
+    {
+      "t": 1194.004,
+      "zc": 0.09,
+      "z_lo": -1.51,
+      "z_hi": 1.69,
+      "phi_pol_MWb": 0.2741,
+      "max_dpsi_mWb_m": 14.04,
+      "z_O_wt": -0.03,
+      "y_span_RE": 4.39,
+      "bx_min_nT": -3.16,
+      "bx_max_nT": 3.87,
+      "V_xn_kV": 66.56,
+      "V_xs_kV": 71.74,
+      "vfr05": 1.756,
+      "vfr2": 1.729,
+      "vfr5": 1.357,
+      "fr_mp_n": 345,
+      "minB_mp_nT": 0.025,
+      "vz_bip_km_s": 249.5,
+      "epar_p99_mV_m": 0.962,
+      "n_nulls": 13,
+      "n_X": 6,
+      "n_O": 7,
+      "n_int_fr": 7,
+      "n_O_fr": 5,
+      "n_pol_rob": 3,
+      "n_flip_AB": 0,
+      "n_seps_mac": 5,
+      "n_seps_unmatched": 0,
+      "n_seps_both": 4,
+      "n_seps_XX": 0,
+      "n_seps_fr": 2,
+      "sum_Vpar_signed_abs_kV": 11.46,
+      "sum_Vpar_abs_kV": 20.63,
+      "divb_clean": {
+        "divB_before_med": 0.013535851102964251,
+        "divB_after_med": 0.004533733307759904,
+        "dB_med_nT": 0.034839182183108726,
+        "dB_p95_nT": 0.22297019950170507
+      },
+      "nulls": [
+        {
+          "pos": [
+            10.595,
+            1.525,
+            0.601
+          ],
+          "type": "A",
+          "type_raw": "A",
+          "flip_AB": false,
+          "geom": "O_spiral",
+          "deg": -0.0,
+          "deg_alt": 1.0,
+          "fr": 3.85,
+          "gradB": 27.79,
+          "divB_rel": 0.0171,
+          "min_re_over_divB": 0.36,
+          "polarity_robust": false
+        },
+        {
+          "pos": [
+            10.566,
+            0.811,
+            1.289
+          ],
+          "type": "B",
+          "type_raw": "B",
+          "flip_AB": false,
+          "geom": "X_real",
+          "deg": -1.0,
+          "deg_alt": -1.0,
+          "fr": 8.57,
+          "gradB": 26.65,
+          "divB_rel": 0.0159,
+          "min_re_over_divB": 0.76,
+          "polarity_robust": false
+        },
+        {
+          "pos": [
+            10.528,
+            -2.206,
+            -0.063
+          ],
+          "type": "B",
+          "type_raw": "B",
+          "flip_AB": false,
+          "geom": "X_real",
+          "deg": -0.0,
+          "deg_alt": -1.0,
+          "fr": 0.0,
+          "gradB": 25.37,
+          "divB_rel": 0.0108,
+          "min_re_over_divB": 0.32,
+          "polarity_robust": false
+        },
+        {
+          "pos": [
+            10.282,
+            3.203,
+            0.331
+          ],
+          "type": "A",
+          "type_raw": "A",
+          "flip_AB": false,
+          "geom": "O_spiral",
+          "deg": 0.0,
+          "deg_alt": 0.0,
+          "fr": 9.67,
+          "gradB": 24.79,
+          "divB_rel": 0.0203,
+          "min_re_over_divB": 0.0,
+          "polarity_robust": false
+        },
+        {
+          "pos": [
+            10.5,
+            1.45,
+            1.589
+          ],
+          "type": "A",
+          "type_raw": "A",
+          "flip_AB": false,
+          "geom": "X_real",
+          "deg": 1.0,
+          "deg_alt": 1.0,
+          "fr": 8.52,
+          "gradB": 24.75,
+          "divB_rel": 0.0044,
+          "min_re_over_divB": 2.39,
+          "polarity_robust": true
+        },
+        {
+          "pos": [
+            10.109,
+            3.796,
+            0.24
+          ],
+          "type": "B",
+          "type_raw": "B",
+          "flip_AB": false,
+          "geom": "X_real",
+          "deg": -0.0,
+          "deg_alt": -1.0,
+          "fr": 0.0,
+          "gradB": 24.43,
+          "divB_rel": 0.0061,
+          "min_re_over_divB": 0.42,
+          "polarity_robust": false
+        },
+        {
+          "pos": [
+            10.499,
+            2.312,
+            0.457
+          ],
+          "type": "B",
+          "type_raw": "B",
+          "flip_AB": false,
+          "geom": "O_spiral",
+          "deg": -1.0,
+          "deg_alt": -1.0,
+          "fr": 8.94,
+          "gradB": 24.12,
+          "divB_rel": 0.0059,
+          "min_re_over_divB": 0.5,
+          "polarity_robust": false
+        },
+        {
+          "pos": [
+            10.066,
+            3.984,
+            0.136
+          ],
+          "type": "A",
+          "type_raw": "A",
+          "flip_AB": false,
+          "geom": "X_real",
+          "deg": 1.0,
+          "deg_alt": 1.0,
+          "fr": 0.0,
+          "gradB": 23.84,
+          "divB_rel": 0.0087,
+          "min_re_over_divB": 0.39,
+          "polarity_robust": false
+        },
+        {
+          "pos": [
+            10.221,
+            3.462,
+            0.176
+          ],
+          "type": "B",
+          "type_raw": "B",
+          "flip_AB": false,
+          "geom": "O_spiral",
+          "deg": -1.0,
+          "deg_alt": -1.0,
+          "fr": 7.8,
+          "gradB": 23.69,
+          "divB_rel": 0.0196,
+          "min_re_over_divB": 0.37,
+          "polarity_robust": false
+        },
+        {
+          "pos": [
+            10.648,
+            0.961,
+            0.391
+          ],
+          "type": "B",
+          "type_raw": "B",
+          "flip_AB": false,
+          "geom": "O_spiral",
+          "deg": -0.0,
+          "deg_alt": -1.0,
+          "fr": 8.87,
+          "gradB": 23.45,
+          "divB_rel": 0.0014,
+          "min_re_over_divB": 5.43,
+          "polarity_robust": true
+        },
+        {
+          "pos": [
+            10.665,
+            0.636,
+            -0.287
+          ],
+          "type": "A",
+          "type_raw": "A",
+          "flip_AB": false,
+          "geom": "O_spiral",
+          "deg": -0.0,
+          "deg_alt": 1.0,
+          "fr": 0.0,
+          "gradB": 22.47,
+          "divB_rel": 0.0025,
+          "min_re_over_divB": 0.09,
+          "polarity_robust": false
+        },
+        {
+          "pos": [
+            10.166,
+            3.722,
+            -0.18
+          ],
+          "type": "A",
+          "type_raw": "A",
+          "flip_AB": false,
+          "geom": "O_spiral",
+          "deg": 1.0,
+          "deg_alt": 1.0,
+          "fr": 0.0,
+          "gradB": 21.46,
+          "divB_rel": 0.0091,
+          "min_re_over_divB": 1.52,
+          "polarity_robust": true
+        },
+        {
+          "pos": [
+            10.598,
+            -1.486,
+            -0.341
+          ],
+          "type": "A",
+          "type_raw": "A",
+          "flip_AB": false,
+          "geom": "X_real",
+          "deg": 1.0,
+          "deg_alt": 1.0,
+          "fr": 0.0,
+          "gradB": 18.43,
+          "divB_rel": 0.0134,
+          "min_re_over_divB": 0.61,
+          "polarity_robust": false
+        }
+      ],
+      "seps": [
+        {
+          "d_dx": 10.17,
+          "d_RE": 1.597,
+          "both_in": false,
+          "B_geom": "X_real",
+          "A_geom": "O_spiral",
+          "is_XX": false,
+          "B_pos": [
+            10.53,
+            0.39,
+            -1.86
+          ],
+          "A_pos": [
+            10.66,
+            0.64,
+            -0.29
+          ],
+          "min_d_dx": 0.693,
+          "d_end_dx": 0.693,
+          "Vpar_signed_kV": 4.257,
+          "Vpar_abs_kV": 9.607,
+          "fr_frac": 0.412
+        },
+        {
+          "d_dx": 2.74,
+          "d_RE": 0.43,
+          "both_in": true,
+          "B_geom": "X_real",
+          "A_geom": "O_spiral",
+          "is_XX": false,
+          "B_pos": [
+            10.11,
+            3.8,
+            0.24
+          ],
+          "A_pos": [
+            10.17,
+            3.72,
+            -0.18
+          ],
+          "min_d_dx": 0.616,
+          "d_end_dx": 0.616,
+          "Vpar_signed_kV": 0.17,
+          "Vpar_abs_kV": 0.17,
+          "fr_frac": 0.0
+        },
+        {
+          "d_dx": 3.85,
+          "d_RE": 0.604,
+          "both_in": true,
+          "B_geom": "O_spiral",
+          "A_geom": "O_spiral",
+          "is_XX": false,
+          "B_pos": [
+            10.65,
+            0.96,
+            0.39
+          ],
+          "A_pos": [
+            10.59,
+            1.52,
+            0.6
+          ],
+          "min_d_dx": 0.699,
+          "d_end_dx": 0.699,
+          "Vpar_signed_kV": 3.886,
+          "Vpar_abs_kV": 6.869,
+          "fr_frac": 0.487
+        },
+        {
+          "d_dx": 1.96,
+          "d_RE": 0.308,
+          "both_in": true,
+          "B_geom": "O_spiral",
+          "A_geom": "O_spiral",
+          "is_XX": false,
+          "B_pos": [
+            10.22,
+            3.46,
+            0.18
+          ],
+          "A_pos": [
+            10.28,
+            3.2,
+            0.33
+          ],
+          "min_d_dx": 0.716,
+          "d_end_dx": 0.716,
+          "Vpar_signed_kV": -1.092,
+          "Vpar_abs_kV": 1.841,
+          "fr_frac": 0.0
+        },
+        {
+          "d_dx": 2.83,
+          "d_RE": 0.444,
+          "both_in": true,
+          "B_geom": "O_spiral",
+          "A_geom": "O_spiral",
+          "is_XX": false,
+          "B_pos": [
+            10.22,
+            3.46,
+            0.18
+          ],
+          "A_pos": [
+            10.17,
+            3.72,
+            -0.18
+          ],
+          "min_d_dx": 0.73,
+          "d_end_dx": 0.702,
+          "Vpar_signed_kV": 2.054,
+          "Vpar_abs_kV": 2.145,
+          "fr_frac": 0.0
+        }
+      ]
+    },
+    {
+      "t": 1196.011,
+      "zc": 0.06,
+      "z_lo": -1.54,
+      "z_hi": 1.66,
+      "phi_pol_MWb": 0.3144,
+      "max_dpsi_mWb_m": 16.0,
+      "z_O_wt": -0.11,
+      "y_span_RE": 5.02,
+      "bx_min_nT": -3.62,
+      "bx_max_nT": 3.73,
+      "V_xn_kV": 68.0,
+      "V_xs_kV": 75.88,
+      "vfr05": 1.968,
+      "vfr2": 1.906,
+      "vfr5": 1.388,
+      "fr_mp_n": 371,
+      "minB_mp_nT": 0.036,
+      "vz_bip_km_s": 240.4,
+      "epar_p99_mV_m": 0.964,
+      "n_nulls": 13,
+      "n_X": 6,
+      "n_O": 7,
+      "n_int_fr": 10,
+      "n_O_fr": 6,
+      "n_pol_rob": 3,
+      "n_flip_AB": 1,
+      "n_seps_mac": 4,
+      "n_seps_unmatched": 0,
+      "n_seps_both": 3,
+      "n_seps_XX": 0,
+      "n_seps_fr": 2,
+      "sum_Vpar_signed_abs_kV": 9.4,
+      "sum_Vpar_abs_kV": 20.32,
+      "divb_clean": {
+        "divB_before_med": 0.013434575241080196,
+        "divB_after_med": 0.004504580499996816,
+        "dB_med_nT": 0.03482093133958433,
+        "dB_p95_nT": 0.22230906672069825
+      },
+      "nulls": [
+        {
+          "pos": [
+            10.595,
+            1.539,
+            0.567
+          ],
+          "type": "A",
+          "type_raw": "A",
+          "flip_AB": false,
+          "geom": "O_spiral",
+          "deg": 0.0,
+          "deg_alt": 1.0,
+          "fr": 4.45,
+          "gradB": 27.61,
+          "divB_rel": 0.0287,
+          "min_re_over_divB": 0.14,
+          "polarity_robust": false
+        },
+        {
+          "pos": [
+            10.529,
+            2.088,
+            0.433
+          ],
+          "type": "B",
+          "type_raw": "B",
+          "flip_AB": false,
+          "geom": "O_spiral",
+          "deg": -0.0,
+          "deg_alt": 1.0,
+          "fr": 9.57,
+          "gradB": 27.49,
+          "divB_rel": 0.002,
+          "min_re_over_divB": 0.84,
+          "polarity_robust": false
+        },
+        {
+          "pos": [
+            10.566,
+            0.845,
+            1.281
+          ],
+          "type": "B",
+          "type_raw": "B",
+          "flip_AB": false,
+          "geom": "X_real",
+          "deg": -0.0,
+          "deg_alt": -0.0,
+          "fr": 8.58,
+          "gradB": 26.4,
+          "divB_rel": 0.0155,
+          "min_re_over_divB": 0.7,
+          "polarity_robust": false
+        },
+        {
+          "pos": [
+            10.568,
+            -1.144,
+            1.232
+          ],
+          "type": "A",
+          "type_raw": "A",
+          "flip_AB": false,
+          "geom": "X_real",
+          "deg": 1.0,
+          "deg_alt": 1.0,
+          "fr": 8.97,
+          "gradB": 25.29,
+          "divB_rel": 0.0011,
+          "min_re_over_divB": 5.37,
+          "polarity_robust": true
+        },
+        {
+          "pos": [
+            10.593,
+            -1.56,
+            -0.26
+          ],
+          "type": "A",
+          "type_raw": "A",
+          "flip_AB": false,
+          "geom": "X_real",
+          "deg": 1.0,
+          "deg_alt": 1.0,
+          "fr": 0.0,
+          "gradB": 24.6,
+          "divB_rel": 0.0034,
+          "min_re_over_divB": 1.14,
+          "polarity_robust": false
+        },
+        {
+          "pos": [
+            10.5,
+            1.468,
+            1.578
+          ],
+          "type": "A",
+          "type_raw": "A",
+          "flip_AB": false,
+          "geom": "X_real",
+          "deg": 1.0,
+          "deg_alt": 1.0,
+          "fr": 8.87,
+          "gradB": 24.39,
+          "divB_rel": 0.0042,
+          "min_re_over_divB": 2.7,
+          "polarity_robust": true
+        },
+        {
+          "pos": [
+            10.104,
+            3.783,
+            0.409
+          ],
+          "type": "B",
+          "type_raw": "B",
+          "flip_AB": false,
+          "geom": "X_real",
+          "deg": -1.0,
+          "deg_alt": -1.0,
+          "fr": 5.33,
+          "gradB": 24.25,
+          "divB_rel": 0.0024,
+          "min_re_over_divB": 0.62,
+          "polarity_robust": false
+        },
+        {
+          "pos": [
+            10.238,
+            3.361,
+            0.357
+          ],
+          "type": "B",
+          "type_raw": "A",
+          "flip_AB": true,
+          "geom": "O_spiral",
+          "deg": 1.0,
+          "deg_alt": 1.0,
+          "fr": 9.81,
+          "gradB": 23.83,
+          "divB_rel": 0.0325,
+          "min_re_over_divB": 0.29,
+          "polarity_robust": false
+        },
+        {
+          "pos": [
+            10.588,
+            -1.598,
+            0.699
+          ],
+          "type": "B",
+          "type_raw": "B",
+          "flip_AB": false,
+          "geom": "O_spiral",
+          "deg": -1.0,
+          "deg_alt": -1.0,
+          "fr": 6.85,
+          "gradB": 23.77,
+          "divB_rel": 0.0061,
+          "min_re_over_divB": 0.74,
+          "polarity_robust": false
+        },
+        {
+          "pos": [
+            10.062,
+            3.998,
+            0.158
+          ],
+          "type": "A",
+          "type_raw": "A",
+          "flip_AB": false,
+          "geom": "X_real",
+          "deg": 0.0,
+          "deg_alt": -1.0,
+          "fr": 0.0,
+          "gradB": 23.55,
+          "divB_rel": 0.0076,
+          "min_re_over_divB": 0.54,
+          "polarity_robust": false
+        },
+        {
+          "pos": [
+            10.647,
+            1.068,
+            0.346
+          ],
+          "type": "B",
+          "type_raw": "B",
+          "flip_AB": false,
+          "geom": "O_spiral",
+          "deg": -1.0,
+          "deg_alt": -0.0,
+          "fr": 5.99,
+          "gradB": 23.41,
+          "divB_rel": 0.018,
+          "min_re_over_divB": 1.27,
+          "polarity_robust": false
+        },
+        {
+          "pos": [
+            10.66,
+            0.768,
+            -0.357
+          ],
+          "type": "A",
+          "type_raw": "A",
+          "flip_AB": false,
+          "geom": "O_spiral",
+          "deg": 1.0,
+          "deg_alt": 1.0,
+          "fr": 0.0,
+          "gradB": 22.14,
+          "divB_rel": 0.0011,
+          "min_re_over_divB": 4.0,
+          "polarity_robust": true
+        },
+        {
+          "pos": [
+            10.126,
+            3.776,
+            0.08
+          ],
+          "type": "A",
+          "type_raw": "A",
+          "flip_AB": false,
+          "geom": "O_spiral",
+          "deg": 0.0,
+          "deg_alt": 1.0,
+          "fr": 7.61,
+          "gradB": 17.95,
+          "divB_rel": 0.0262,
+          "min_re_over_divB": 0.42,
+          "polarity_robust": false
+        }
+      ],
+      "seps": [
+        {
+          "d_dx": 10.15,
+          "d_RE": 1.593,
+          "both_in": false,
+          "B_geom": "X_real",
+          "A_geom": "O_spiral",
+          "is_XX": false,
+          "B_pos": [
+            10.52,
+            0.42,
+            -1.91
+          ],
+          "A_pos": [
+            10.66,
+            0.77,
+            -0.36
+          ],
+          "min_d_dx": 0.702,
+          "d_end_dx": 0.702,
+          "Vpar_signed_kV": 5.452,
+          "Vpar_abs_kV": 13.341,
+          "fr_frac": 0.628
+        },
+        {
+          "d_dx": 2.1,
+          "d_RE": 0.33,
+          "both_in": true,
+          "B_geom": "X_real",
+          "A_geom": "O_spiral",
+          "is_XX": false,
+          "B_pos": [
+            10.1,
+            3.78,
+            0.41
+          ],
+          "A_pos": [
+            10.13,
+            3.78,
+            0.08
+          ],
+          "min_d_dx": 0.609,
+          "d_end_dx": 0.609,
+          "Vpar_signed_kV": 0.141,
+          "Vpar_abs_kV": 0.141,
+          "fr_frac": 0.0
+        },
+        {
+          "d_dx": 3.33,
+          "d_RE": 0.523,
+          "both_in": true,
+          "B_geom": "O_spiral",
+          "A_geom": "O_spiral",
+          "is_XX": false,
+          "B_pos": [
+            10.65,
+            1.07,
+            0.35
+          ],
+          "A_pos": [
+            10.6,
+            1.54,
+            0.57
+          ],
+          "min_d_dx": 0.711,
+          "d_end_dx": 0.711,
+          "Vpar_signed_kV": 3.36,
+          "Vpar_abs_kV": 6.383,
+          "fr_frac": 0.537
+        },
+        {
+          "d_dx": 6.11,
+          "d_RE": 0.959,
+          "both_in": true,
+          "B_geom": "O_spiral",
+          "A_geom": "X_real",
+          "is_XX": false,
+          "B_pos": [
+            10.59,
+            -1.6,
+            0.7
+          ],
+          "A_pos": [
+            10.59,
+            -1.56,
+            -0.26
+          ],
+          "min_d_dx": 0.658,
+          "d_end_dx": 0.658,
+          "Vpar_signed_kV": 0.452,
+          "Vpar_abs_kV": 0.452,
+          "fr_frac": 0.184
+        }
+      ]
+    },
+    {
+      "t": 1198.006,
+      "zc": 0.03,
+      "z_lo": -1.57,
+      "z_hi": 1.63,
+      "phi_pol_MWb": 0.3595,
+      "max_dpsi_mWb_m": 17.86,
+      "z_O_wt": -0.14,
+      "y_span_RE": 5.18,
+      "bx_min_nT": -4.06,
+      "bx_max_nT": 3.71,
+      "V_xn_kV": 68.04,
+      "V_xs_kV": 76.32,
+      "vfr05": 2.084,
+      "vfr2": 2.046,
+      "vfr5": 1.326,
+      "fr_mp_n": 396,
+      "minB_mp_nT": 0.026,
+      "vz_bip_km_s": 224.7,
+      "epar_p99_mV_m": 1.085,
+      "n_nulls": 12,
+      "n_X": 5,
+      "n_O": 7,
+      "n_int_fr": 11,
+      "n_O_fr": 7,
+      "n_pol_rob": 1,
+      "n_flip_AB": 2,
+      "n_seps_mac": 7,
+      "n_seps_unmatched": 0,
+      "n_seps_both": 4,
+      "n_seps_XX": 2,
+      "n_seps_fr": 5,
+      "sum_Vpar_signed_abs_kV": 20.38,
+      "sum_Vpar_abs_kV": 51.45,
+      "divb_clean": {
+        "divB_before_med": 0.013453537322955999,
+        "divB_after_med": 0.004486585631862592,
+        "dB_med_nT": 0.03486407078445471,
+        "dB_p95_nT": 0.22143229888142604
+      },
+      "nulls": [
+        {
+          "pos": [
+            10.583,
+            1.631,
+            0.491
+          ],
+          "type": "A",
+          "type_raw": "B",
+          "flip_AB": true,
+          "geom": "O_spiral",
+          "deg": -0.0,
+          "deg_alt": 1.0,
+          "fr": 4.7,
+          "gradB": 27.89,
+          "divB_rel": 0.0104,
+          "min_re_over_divB": 0.03,
+          "polarity_robust": false
+        },
+        {
+          "pos": [
+            10.566,
+            0.878,
+            1.273
+          ],
+          "type": "B",
+          "type_raw": "B",
+          "flip_AB": false,
+          "geom": "X_real",
+          "deg": -1.0,
+          "deg_alt": -1.0,
+          "fr": 8.53,
+          "gradB": 26.15,
+          "divB_rel": 0.0168,
+          "min_re_over_divB": 0.66,
+          "polarity_robust": false
+        },
+        {
+          "pos": [
+            10.564,
+            -1.07,
+            1.284
+          ],
+          "type": "A",
+          "type_raw": "A",
+          "flip_AB": false,
+          "geom": "X_real",
+          "deg": 1.0,
+          "deg_alt": 1.0,
+          "fr": 8.51,
+          "gradB": 25.2,
+          "divB_rel": 0.0087,
+          "min_re_over_divB": 0.6,
+          "polarity_robust": false
+        },
+        {
+          "pos": [
+            10.584,
+            -1.672,
+            -0.198
+          ],
+          "type": "A",
+          "type_raw": "A",
+          "flip_AB": false,
+          "geom": "X_real",
+          "deg": 1.0,
+          "deg_alt": 1.0,
+          "fr": 0.0,
+          "gradB": 24.48,
+          "divB_rel": 0.0062,
+          "min_re_over_divB": 0.48,
+          "polarity_robust": false
+        },
+        {
+          "pos": [
+            10.502,
+            1.475,
+            1.552
+          ],
+          "type": "A",
+          "type_raw": "A",
+          "flip_AB": false,
+          "geom": "X_real",
+          "deg": 1.0,
+          "deg_alt": 1.0,
+          "fr": 9.44,
+          "gradB": 24.39,
+          "divB_rel": 0.0079,
+          "min_re_over_divB": 1.39,
+          "polarity_robust": false
+        },
+        {
+          "pos": [
+            10.097,
+            3.766,
+            0.604
+          ],
+          "type": "B",
+          "type_raw": "B",
+          "flip_AB": false,
+          "geom": "X_real",
+          "deg": -1.0,
+          "deg_alt": -1.0,
+          "fr": 9.55,
+          "gradB": 24.07,
+          "divB_rel": 0.001,
+          "min_re_over_divB": 3.15,
+          "polarity_robust": true
+        },
+        {
+          "pos": [
+            10.58,
+            -1.706,
+            0.642
+          ],
+          "type": "B",
+          "type_raw": "B",
+          "flip_AB": false,
+          "geom": "O_spiral",
+          "deg": -1.0,
+          "deg_alt": -1.0,
+          "fr": 7.56,
+          "gradB": 23.86,
+          "divB_rel": 0.0035,
+          "min_re_over_divB": 1.33,
+          "polarity_robust": false
+        },
+        {
+          "pos": [
+            10.644,
+            1.204,
+            0.341
+          ],
+          "type": "B",
+          "type_raw": "B",
+          "flip_AB": false,
+          "geom": "O_spiral",
+          "deg": -1.0,
+          "deg_alt": -1.0,
+          "fr": 8.93,
+          "gradB": 23.53,
+          "divB_rel": 0.0191,
+          "min_re_over_divB": 1.11,
+          "polarity_robust": false
+        },
+        {
+          "pos": [
+            10.231,
+            3.374,
+            0.446
+          ],
+          "type": "A",
+          "type_raw": "A",
+          "flip_AB": false,
+          "geom": "O_spiral",
+          "deg": 1.0,
+          "deg_alt": 1.0,
+          "fr": 9.71,
+          "gradB": 23.05,
+          "divB_rel": 0.0332,
+          "min_re_over_divB": 0.27,
+          "polarity_robust": false
+        },
+        {
+          "pos": [
+            10.596,
+            1.556,
+            0.5
+          ],
+          "type": "B",
+          "type_raw": "A",
+          "flip_AB": true,
+          "geom": "O_spiral",
+          "deg": 1.0,
+          "deg_alt": 0.0,
+          "fr": 4.7,
+          "gradB": 22.32,
+          "divB_rel": 0.0232,
+          "min_re_over_divB": 0.06,
+          "polarity_robust": false
+        },
+        {
+          "pos": [
+            10.659,
+            0.831,
+            -0.401
+          ],
+          "type": "A",
+          "type_raw": "A",
+          "flip_AB": false,
+          "geom": "O_spiral",
+          "deg": 1.0,
+          "deg_alt": 1.0,
+          "fr": 9.18,
+          "gradB": 22.02,
+          "divB_rel": 0.0061,
+          "min_re_over_divB": 0.08,
+          "polarity_robust": false
+        },
+        {
+          "pos": [
+            10.13,
+            3.737,
+            0.225
+          ],
+          "type": "A",
+          "type_raw": "A",
+          "flip_AB": false,
+          "geom": "O_spiral",
+          "deg": 1.0,
+          "deg_alt": 1.0,
+          "fr": 8.81,
+          "gradB": 17.74,
+          "divB_rel": 0.0237,
+          "min_re_over_divB": 0.49,
+          "polarity_robust": false
+        }
+      ],
+      "seps": [
+        {
+          "d_dx": 10.31,
+          "d_RE": 1.618,
+          "both_in": false,
+          "B_geom": "X_real",
+          "A_geom": "O_spiral",
+          "is_XX": false,
+          "B_pos": [
+            10.52,
+            0.36,
+            -1.94
+          ],
+          "A_pos": [
+            10.66,
+            0.83,
+            -0.4
+          ],
+          "min_d_dx": 0.748,
+          "d_end_dx": 0.685,
+          "Vpar_signed_kV": 5.056,
+          "Vpar_abs_kV": 14.048,
+          "fr_frac": 0.661
+        },
+        {
+          "d_dx": 2.43,
+          "d_RE": 0.381,
+          "both_in": true,
+          "B_geom": "X_real",
+          "A_geom": "O_spiral",
+          "is_XX": false,
+          "B_pos": [
+            10.1,
+            3.77,
+            0.6
+          ],
+          "A_pos": [
+            10.13,
+            3.74,
+            0.23
+          ],
+          "min_d_dx": 0.614,
+          "d_end_dx": 0.614,
+          "Vpar_signed_kV": 0.174,
+          "Vpar_abs_kV": 0.174,
+          "fr_frac": 1.0
+        },
+        {
+          "d_dx": 5.35,
+          "d_RE": 0.841,
+          "both_in": true,
+          "B_geom": "O_spiral",
+          "A_geom": "X_real",
+          "is_XX": false,
+          "B_pos": [
+            10.58,
+            -1.71,
+            0.64
+          ],
+          "A_pos": [
+            10.58,
+            -1.67,
+            -0.2
+          ],
+          "min_d_dx": 0.628,
+          "d_end_dx": 0.628,
+          "Vpar_signed_kV": 1.143,
+          "Vpar_abs_kV": 3.433,
+          "fr_frac": 0.852
+        },
+        {
+          "d_dx": 2.91,
+          "d_RE": 0.457,
+          "both_in": true,
+          "B_geom": "O_spiral",
+          "A_geom": "O_spiral",
+          "is_XX": false,
+          "B_pos": [
+            10.64,
+            1.2,
+            0.34
+          ],
+          "A_pos": [
+            10.58,
+            1.63,
+            0.49
+          ],
+          "min_d_dx": 0.742,
+          "d_end_dx": 0.742,
+          "Vpar_signed_kV": 4.396,
+          "Vpar_abs_kV": 10.241,
+          "fr_frac": 0.478
+        },
+        {
+          "d_dx": 14.7,
+          "d_RE": 2.308,
+          "both_in": false,
+          "B_geom": "X_real",
+          "A_geom": "X_real",
+          "is_XX": true,
+          "B_pos": [
+            10.09,
+            -3.9,
+            0.16
+          ],
+          "A_pos": [
+            10.58,
+            -1.67,
+            -0.2
+          ],
+          "min_d_dx": 0.685,
+          "d_end_dx": 0.581,
+          "Vpar_signed_kV": 4.269,
+          "Vpar_abs_kV": 13.312,
+          "fr_frac": 0.153
+        },
+        {
+          "d_dx": 2.82,
+          "d_RE": 0.443,
+          "both_in": true,
+          "B_geom": "X_real",
+          "A_geom": "O_spiral",
+          "is_XX": false,
+          "B_pos": [
+            10.1,
+            3.77,
+            0.6
+          ],
+          "A_pos": [
+            10.23,
+            3.37,
+            0.45
+          ],
+          "min_d_dx": 0.652,
+          "d_end_dx": 0.652,
+          "Vpar_signed_kV": -1.6,
+          "Vpar_abs_kV": 6.48,
+          "fr_frac": 0.564
+        },
+        {
+          "d_dx": 5.23,
+          "d_RE": 0.821,
+          "both_in": false,
+          "B_geom": "X_real",
+          "A_geom": "X_weak_spiral",
+          "is_XX": true,
+          "B_pos": [
+            10.1,
+            3.77,
+            0.6
+          ],
+          "A_pos": [
+            10.05,
+            4.1,
+            -0.15
+          ],
+          "min_d_dx": 0.698,
+          "d_end_dx": 0.575,
+          "Vpar_signed_kV": 3.737,
+          "Vpar_abs_kV": 3.764,
+          "fr_frac": 0.0
+        }
+      ]
+    },
+    {
+      "t": 1200.0,
+      "zc": -0.0,
+      "z_lo": -1.6,
+      "z_hi": 1.6,
+      "phi_pol_MWb": 0.4069,
+      "max_dpsi_mWb_m": 19.52,
+      "z_O_wt": -0.17,
+      "y_span_RE": 5.18,
+      "bx_min_nT": -4.33,
+      "bx_max_nT": 3.73,
+      "V_xn_kV": 69.3,
+      "V_xs_kV": 78.09,
+      "vfr05": 2.282,
+      "vfr2": 2.185,
+      "vfr5": 1.346,
+      "fr_mp_n": 421,
+      "minB_mp_nT": 0.061,
+      "vz_bip_km_s": 213.5,
+      "epar_p99_mV_m": 0.965,
+      "n_nulls": 9,
+      "n_X": 5,
+      "n_O": 4,
+      "n_int_fr": 7,
+      "n_O_fr": 4,
+      "n_pol_rob": 3,
+      "n_flip_AB": 0,
+      "n_seps_mac": 2,
+      "n_seps_unmatched": 0,
+      "n_seps_both": 2,
+      "n_seps_XX": 0,
+      "n_seps_fr": 2,
+      "sum_Vpar_signed_abs_kV": 1.13,
+      "sum_Vpar_abs_kV": 5.79,
+      "divb_clean": {
+        "divB_before_med": 0.013396726555986758,
+        "divB_after_med": 0.004464669573560718,
+        "dB_med_nT": 0.035093847716070846,
+        "dB_p95_nT": 0.2206079635138014
+      },
+      "nulls": [
+        {
+          "pos": [
+            10.565,
+            0.917,
+            1.27
+          ],
+          "type": "B",
+          "type_raw": "B",
+          "flip_AB": false,
+          "geom": "X_real",
+          "deg": -1.0,
+          "deg_alt": -1.0,
+          "fr": 8.45,
+          "gradB": 25.89,
+          "divB_rel": 0.0161,
+          "min_re_over_divB": 0.56,
+          "polarity_robust": false
+        },
+        {
+          "pos": [
+            10.561,
+            -0.955,
+            1.327
+          ],
+          "type": "A",
+          "type_raw": "A",
+          "flip_AB": false,
+          "geom": "X_real",
+          "deg": 1.0,
+          "deg_alt": 1.0,
+          "fr": 7.82,
+          "gradB": 25.05,
+          "divB_rel": 0.014,
+          "min_re_over_divB": 0.4,
+          "polarity_robust": false
+        },
+        {
+          "pos": [
+            10.505,
+            1.487,
+            1.517
+          ],
+          "type": "A",
+          "type_raw": "A",
+          "flip_AB": false,
+          "geom": "X_real",
+          "deg": -0.0,
+          "deg_alt": -0.0,
+          "fr": 0.0,
+          "gradB": 24.63,
+          "divB_rel": 0.0149,
+          "min_re_over_divB": 0.63,
+          "polarity_robust": false
+        },
+        {
+          "pos": [
+            10.57,
+            -1.818,
+            -0.175
+          ],
+          "type": "A",
+          "type_raw": "A",
+          "flip_AB": false,
+          "geom": "X_real",
+          "deg": 1.0,
+          "deg_alt": 1.0,
+          "fr": 0.0,
+          "gradB": 24.45,
+          "divB_rel": 0.0039,
+          "min_re_over_divB": 0.54,
+          "polarity_robust": false
+        },
+        {
+          "pos": [
+            10.574,
+            -1.755,
+            0.596
+          ],
+          "type": "B",
+          "type_raw": "B",
+          "flip_AB": false,
+          "geom": "O_spiral",
+          "deg": -1.0,
+          "deg_alt": -1.0,
+          "fr": 9.74,
+          "gradB": 23.82,
+          "divB_rel": 0.0008,
+          "min_re_over_divB": 4.35,
+          "polarity_robust": true
+        },
+        {
+          "pos": [
+            10.235,
+            3.365,
+            0.486
+          ],
+          "type": "A",
+          "type_raw": "A",
+          "flip_AB": false,
+          "geom": "O_spiral",
+          "deg": 1.0,
+          "deg_alt": 1.0,
+          "fr": 6.32,
+          "gradB": 22.97,
+          "divB_rel": 0.0312,
+          "min_re_over_divB": 0.14,
+          "polarity_robust": false
+        },
+        {
+          "pos": [
+            10.63,
+            1.394,
+            0.346
+          ],
+          "type": "B",
+          "type_raw": "B",
+          "flip_AB": false,
+          "geom": "O_spiral",
+          "deg": -1.0,
+          "deg_alt": 0.0,
+          "fr": 7.64,
+          "gradB": 22.95,
+          "divB_rel": 0.024,
+          "min_re_over_divB": 0.4,
+          "polarity_robust": false
+        },
+        {
+          "pos": [
+            10.658,
+            0.842,
+            -0.452
+          ],
+          "type": "A",
+          "type_raw": "A",
+          "flip_AB": false,
+          "geom": "O_spiral",
+          "deg": 1.0,
+          "deg_alt": 1.0,
+          "fr": 8.02,
+          "gradB": 22.02,
+          "divB_rel": 0.0008,
+          "min_re_over_divB": 2.34,
+          "polarity_robust": true
+        },
+        {
+          "pos": [
+            10.619,
+            1.41,
+            -0.222
+          ],
+          "type": "A",
+          "type_raw": "A",
+          "flip_AB": false,
+          "geom": "X_weak_spiral",
+          "deg": 1.0,
+          "deg_alt": 1.0,
+          "fr": 9.54,
+          "gradB": 19.68,
+          "divB_rel": 0.0022,
+          "min_re_over_divB": 15.36,
+          "polarity_robust": true
+        }
+      ],
+      "seps": [
+        {
+          "d_dx": 4.93,
+          "d_RE": 0.774,
+          "both_in": true,
+          "B_geom": "O_spiral",
+          "A_geom": "X_real",
+          "is_XX": false,
+          "B_pos": [
+            10.57,
+            -1.76,
+            0.6
+          ],
+          "A_pos": [
+            10.57,
+            -1.82,
+            -0.18
+          ],
+          "min_d_dx": 0.686,
+          "d_end_dx": 0.686,
+          "Vpar_signed_kV": -1.086,
+          "Vpar_abs_kV": 5.408,
+          "fr_frac": 0.44
+        },
+        {
+          "d_dx": 3.62,
+          "d_RE": 0.569,
+          "both_in": true,
+          "B_geom": "O_spiral",
+          "A_geom": "X_weak_spiral",
+          "is_XX": false,
+          "B_pos": [
+            10.63,
+            1.39,
+            0.35
+          ],
+          "A_pos": [
+            10.62,
+            1.41,
+            -0.22
+          ],
+          "min_d_dx": 0.609,
+          "d_end_dx": 0.609,
+          "Vpar_signed_kV": -0.044,
+          "Vpar_abs_kV": 0.379,
+          "fr_frac": 0.466
+        }
+      ]
+    },
+    {
+      "t": 1202.007,
+      "zc": -0.03,
+      "z_lo": -1.63,
+      "z_hi": 1.57,
+      "phi_pol_MWb": 0.4537,
+      "max_dpsi_mWb_m": 20.65,
+      "z_O_wt": -0.17,
+      "y_span_RE": 5.49,
+      "bx_min_nT": -4.8,
+      "bx_max_nT": 3.85,
+      "V_xn_kV": 68.95,
+      "V_xs_kV": 76.75,
+      "vfr05": 2.378,
+      "vfr2": 2.243,
+      "vfr5": 1.268,
+      "fr_mp_n": 421,
+      "minB_mp_nT": 0.017,
+      "vz_bip_km_s": 202.5,
+      "epar_p99_mV_m": 0.858,
+      "n_nulls": 9,
+      "n_X": 4,
+      "n_O": 5,
+      "n_int_fr": 6,
+      "n_O_fr": 4,
+      "n_pol_rob": 2,
+      "n_flip_AB": 1,
+      "n_seps_mac": 1,
+      "n_seps_unmatched": 0,
+      "n_seps_both": 0,
+      "n_seps_XX": 0,
+      "n_seps_fr": 1,
+      "sum_Vpar_signed_abs_kV": 4.92,
+      "sum_Vpar_abs_kV": 17.05,
+      "divb_clean": {
+        "divB_before_med": 0.013384035952786035,
+        "divB_after_med": 0.00443539746708221,
+        "dB_med_nT": 0.03531703854819364,
+        "dB_p95_nT": 0.22086005607270473
+      },
+      "nulls": [
+        {
+          "pos": [
+            10.562,
+            0.988,
+            1.274
+          ],
+          "type": "B",
+          "type_raw": "B",
+          "flip_AB": false,
+          "geom": "X_real",
+          "deg": -0.0,
+          "deg_alt": -0.0,
+          "fr": 8.27,
+          "gradB": 25.66,
+          "divB_rel": 0.0151,
+          "min_re_over_divB": 0.39,
+          "polarity_robust": false
+        },
+        {
+          "pos": [
+            10.51,
+            1.503,
+            1.469
+          ],
+          "type": "A",
+          "type_raw": "A",
+          "flip_AB": false,
+          "geom": "X_real",
+          "deg": 1.0,
+          "deg_alt": 1.0,
+          "fr": 8.31,
+          "gradB": 25.18,
+          "divB_rel": 0.0079,
+          "min_re_over_divB": 1.8,
+          "polarity_robust": true
+        },
+        {
+          "pos": [
+            10.559,
+            -0.87,
+            1.362
+          ],
+          "type": "A",
+          "type_raw": "A",
+          "flip_AB": false,
+          "geom": "X_real",
+          "deg": 1.0,
+          "deg_alt": 1.0,
+          "fr": 0.0,
+          "gradB": 24.96,
+          "divB_rel": 0.0032,
+          "min_re_over_divB": 1.38,
+          "polarity_robust": false
+        },
+        {
+          "pos": [
+            10.534,
+            -2.121,
+            -0.221
+          ],
+          "type": "B",
+          "type_raw": "A",
+          "flip_AB": true,
+          "geom": "X_real",
+          "deg": 0.0,
+          "deg_alt": -0.0,
+          "fr": 0.0,
+          "gradB": 24.85,
+          "divB_rel": 0.0132,
+          "min_re_over_divB": 0.29,
+          "polarity_robust": false
+        },
+        {
+          "pos": [
+            10.569,
+            -1.808,
+            0.537
+          ],
+          "type": "B",
+          "type_raw": "B",
+          "flip_AB": false,
+          "geom": "O_spiral",
+          "deg": -1.0,
+          "deg_alt": -1.0,
+          "fr": 0.0,
+          "gradB": 23.73,
+          "divB_rel": 0.006,
+          "min_re_over_divB": 1.18,
+          "polarity_robust": false
+        },
+        {
+          "pos": [
+            10.242,
+            3.362,
+            0.49
+          ],
+          "type": "A",
+          "type_raw": "A",
+          "flip_AB": false,
+          "geom": "O_spiral",
+          "deg": 1.0,
+          "deg_alt": 1.0,
+          "fr": 6.33,
+          "gradB": 23.5,
+          "divB_rel": 0.0293,
+          "min_re_over_divB": 0.04,
+          "polarity_robust": false
+        },
+        {
+          "pos": [
+            10.657,
+            0.835,
+            -0.508
+          ],
+          "type": "A",
+          "type_raw": "A",
+          "flip_AB": false,
+          "geom": "O_spiral",
+          "deg": 1.0,
+          "deg_alt": 1.0,
+          "fr": 6.47,
+          "gradB": 22.12,
+          "divB_rel": 0.0076,
+          "min_re_over_divB": 0.71,
+          "polarity_robust": false
+        },
+        {
+          "pos": [
+            10.619,
+            1.492,
+            0.241
+          ],
+          "type": "B",
+          "type_raw": "B",
+          "flip_AB": false,
+          "geom": "O_spiral",
+          "deg": 0.0,
+          "deg_alt": -1.0,
+          "fr": 6.17,
+          "gradB": 21.74,
+          "divB_rel": 0.0088,
+          "min_re_over_divB": 1.36,
+          "polarity_robust": false
+        },
+        {
+          "pos": [
+            10.626,
+            1.358,
+            -0.323
+          ],
+          "type": "B",
+          "type_raw": "B",
+          "flip_AB": false,
+          "geom": "O_spiral",
+          "deg": -1.0,
+          "deg_alt": -1.0,
+          "fr": 9.69,
+          "gradB": 19.96,
+          "divB_rel": 0.0012,
+          "min_re_over_divB": 3.38,
+          "polarity_robust": true
+        }
+      ],
+      "seps": [
+        {
+          "d_dx": 10.38,
+          "d_RE": 1.63,
+          "both_in": false,
+          "B_geom": "X_real",
+          "A_geom": "O_spiral",
+          "is_XX": false,
+          "B_pos": [
+            10.5,
+            0.31,
+            -2.04
+          ],
+          "A_pos": [
+            10.66,
+            0.83,
+            -0.51
+          ],
+          "min_d_dx": 0.712,
+          "d_end_dx": 0.701,
+          "Vpar_signed_kV": 4.915,
+          "Vpar_abs_kV": 17.054,
+          "fr_frac": 0.669
+        }
+      ]
+    },
+    {
+      "t": 1204.002,
+      "zc": -0.06,
+      "z_lo": -1.66,
+      "z_hi": 1.54,
+      "phi_pol_MWb": 0.494,
+      "max_dpsi_mWb_m": 21.24,
+      "z_O_wt": -0.18,
+      "y_span_RE": 5.65,
+      "bx_min_nT": -5.11,
+      "bx_max_nT": 4.04,
+      "V_xn_kV": 71.48,
+      "V_xs_kV": 77.75,
+      "vfr05": 2.506,
+      "vfr2": 2.351,
+      "vfr5": 1.288,
+      "fr_mp_n": 456,
+      "minB_mp_nT": 0.061,
+      "vz_bip_km_s": 203.4,
+      "epar_p99_mV_m": 0.906,
+      "n_nulls": 8,
+      "n_X": 4,
+      "n_O": 4,
+      "n_int_fr": 6,
+      "n_O_fr": 3,
+      "n_pol_rob": 2,
+      "n_flip_AB": 1,
+      "n_seps_mac": 2,
+      "n_seps_unmatched": 0,
+      "n_seps_both": 1,
+      "n_seps_XX": 0,
+      "n_seps_fr": 1,
+      "sum_Vpar_signed_abs_kV": 8.16,
+      "sum_Vpar_abs_kV": 21.73,
+      "divb_clean": {
+        "divB_before_med": 0.013314535826880955,
+        "divB_after_med": 0.0044070734487092755,
+        "dB_med_nT": 0.035602983490060136,
+        "dB_p95_nT": 0.22084667745834927
+      },
+      "nulls": [
+        {
+          "pos": [
+            10.522,
+            1.5,
+            1.385
+          ],
+          "type": "A",
+          "type_raw": "A",
+          "flip_AB": false,
+          "geom": "X_real",
+          "deg": 1.0,
+          "deg_alt": 0.0,
+          "fr": 9.63,
+          "gradB": 26.22,
+          "divB_rel": 0.0238,
+          "min_re_over_divB": 0.4,
+          "polarity_robust": false
+        },
+        {
+          "pos": [
+            10.556,
+            1.089,
+            1.277
+          ],
+          "type": "A",
+          "type_raw": "B",
+          "flip_AB": true,
+          "geom": "X_real",
+          "deg": -1.0,
+          "deg_alt": -1.0,
+          "fr": 8.9,
+          "gradB": 25.53,
+          "divB_rel": 0.0185,
+          "min_re_over_divB": 0.32,
+          "polarity_robust": false
+        },
+        {
+          "pos": [
+            10.56,
+            -0.733,
+            1.391
+          ],
+          "type": "A",
+          "type_raw": "A",
+          "flip_AB": false,
+          "geom": "X_real",
+          "deg": 1.0,
+          "deg_alt": 1.0,
+          "fr": 9.36,
+          "gradB": 24.94,
+          "divB_rel": 0.007,
+          "min_re_over_divB": 0.38,
+          "polarity_robust": false
+        },
+        {
+          "pos": [
+            10.248,
+            3.364,
+            0.487
+          ],
+          "type": "A",
+          "type_raw": "A",
+          "flip_AB": false,
+          "geom": "O_spiral",
+          "deg": 1.0,
+          "deg_alt": 1.0,
+          "fr": 8.29,
+          "gradB": 24.38,
+          "divB_rel": 0.0258,
+          "min_re_over_divB": 0.08,
+          "polarity_robust": false
+        },
+        {
+          "pos": [
+            10.505,
+            -2.314,
+            -0.277
+          ],
+          "type": "A",
+          "type_raw": "A",
+          "flip_AB": false,
+          "geom": "X_weak_spiral",
+          "deg": 1.0,
+          "deg_alt": 1.0,
+          "fr": 0.0,
+          "gradB": 23.86,
+          "divB_rel": 0.0013,
+          "min_re_over_divB": 18.95,
+          "polarity_robust": true
+        },
+        {
+          "pos": [
+            10.561,
+            -1.873,
+            0.476
+          ],
+          "type": "B",
+          "type_raw": "B",
+          "flip_AB": false,
+          "geom": "O_spiral",
+          "deg": -1.0,
+          "deg_alt": -1.0,
+          "fr": 0.0,
+          "gradB": 23.79,
+          "divB_rel": 0.0017,
+          "min_re_over_divB": 2.63,
+          "polarity_robust": true
+        },
+        {
+          "pos": [
+            10.658,
+            0.78,
+            -0.562
+          ],
+          "type": "A",
+          "type_raw": "A",
+          "flip_AB": false,
+          "geom": "O_spiral",
+          "deg": 0.0,
+          "deg_alt": 1.0,
+          "fr": 6.47,
+          "gradB": 22.61,
+          "divB_rel": 0.0037,
+          "min_re_over_divB": 0.29,
+          "polarity_robust": false
+        },
+        {
+          "pos": [
+            10.633,
+            1.308,
+            -0.389
+          ],
+          "type": "B",
+          "type_raw": "B",
+          "flip_AB": false,
+          "geom": "O_spiral",
+          "deg": -0.0,
+          "deg_alt": -1.0,
+          "fr": 9.62,
+          "gradB": 20.25,
+          "divB_rel": 0.0077,
+          "min_re_over_divB": 0.18,
+          "polarity_robust": false
+        }
+      ],
+      "seps": [
+        {
+          "d_dx": 10.13,
+          "d_RE": 1.589,
+          "both_in": false,
+          "B_geom": "X_weak_spiral",
+          "A_geom": "O_spiral",
+          "is_XX": false,
+          "B_pos": [
+            10.49,
+            0.28,
+            -2.06
+          ],
+          "A_pos": [
+            10.66,
+            0.78,
+            -0.56
+          ],
+          "min_d_dx": 0.748,
+          "d_end_dx": 0.748,
+          "Vpar_signed_kV": 4.207,
+          "Vpar_abs_kV": 17.747,
+          "fr_frac": 0.65
+        },
+        {
+          "d_dx": 5.57,
+          "d_RE": 0.874,
+          "both_in": true,
+          "B_geom": "O_spiral",
+          "A_geom": "X_weak_spiral",
+          "is_XX": false,
+          "B_pos": [
+            10.56,
+            -1.87,
+            0.48
+          ],
+          "A_pos": [
+            10.51,
+            -2.31,
+            -0.28
+          ],
+          "min_d_dx": 0.653,
+          "d_end_dx": 0.653,
+          "Vpar_signed_kV": -3.957,
+          "Vpar_abs_kV": 3.98,
+          "fr_frac": 0.032
+        }
+      ]
+    },
+    {
+      "t": 1206.009,
+      "zc": -0.09,
+      "z_lo": -1.69,
+      "z_hi": 1.51,
+      "phi_pol_MWb": 0.5261,
+      "max_dpsi_mWb_m": 21.18,
+      "z_O_wt": -0.19,
+      "y_span_RE": 5.81,
+      "bx_min_nT": -5.23,
+      "bx_max_nT": 4.08,
+      "V_xn_kV": 70.77,
+      "V_xs_kV": 75.08,
+      "vfr05": 2.575,
+      "vfr2": 2.39,
+      "vfr5": 1.268,
+      "fr_mp_n": 458,
+      "minB_mp_nT": 0.045,
+      "vz_bip_km_s": 203.9,
+      "epar_p99_mV_m": 0.852,
+      "n_nulls": 9,
+      "n_X": 4,
+      "n_O": 5,
+      "n_int_fr": 7,
+      "n_O_fr": 4,
+      "n_pol_rob": 3,
+      "n_flip_AB": 1,
+      "n_seps_mac": 2,
+      "n_seps_unmatched": 0,
+      "n_seps_both": 1,
+      "n_seps_XX": 0,
+      "n_seps_fr": 1,
+      "sum_Vpar_signed_abs_kV": 8.63,
+      "sum_Vpar_abs_kV": 21.25,
+      "divb_clean": {
+        "divB_before_med": 0.013355936940398744,
+        "divB_after_med": 0.004407538046327143,
+        "dB_med_nT": 0.03591900599181261,
+        "dB_p95_nT": 0.22152881539623195
+      },
+      "nulls": [
+        {
+          "pos": [
+            10.542,
+            1.368,
+            1.28
+          ],
+          "type": "A",
+          "type_raw": "A",
+          "flip_AB": false,
+          "geom": "X_real",
+          "deg": 1.0,
+          "deg_alt": 1.0,
+          "fr": 8.43,
+          "gradB": 26.23,
+          "divB_rel": 0.0224,
+          "min_re_over_divB": 0.12,
+          "polarity_robust": false
+        },
+        {
+          "pos": [
+            10.546,
+            1.299,
+            1.274
+          ],
+          "type": "A",
+          "type_raw": "B",
+          "flip_AB": true,
+          "geom": "X_real",
+          "deg": -1.0,
+          "deg_alt": -1.0,
+          "fr": 8.91,
+          "gradB": 25.89,
+          "divB_rel": 0.0233,
+          "min_re_over_divB": 0.11,
+          "polarity_robust": false
+        },
+        {
+          "pos": [
+            10.254,
+            3.369,
+            0.482
+          ],
+          "type": "A",
+          "type_raw": "A",
+          "flip_AB": false,
+          "geom": "O_spiral",
+          "deg": 1.0,
+          "deg_alt": 1.0,
+          "fr": 8.43,
+          "gradB": 25.37,
+          "divB_rel": 0.0214,
+          "min_re_over_divB": 0.25,
+          "polarity_robust": false
+        },
+        {
+          "pos": [
+            10.568,
+            -0.46,
+            1.414
+          ],
+          "type": "A",
+          "type_raw": "A",
+          "flip_AB": false,
+          "geom": "X_real",
+          "deg": -0.0,
+          "deg_alt": 1.0,
+          "fr": 8.73,
+          "gradB": 24.95,
+          "divB_rel": 0.0072,
+          "min_re_over_divB": 0.47,
+          "polarity_robust": false
+        },
+        {
+          "pos": [
+            10.55,
+            -2.004,
+            0.367
+          ],
+          "type": "B",
+          "type_raw": "B",
+          "flip_AB": false,
+          "geom": "O_spiral",
+          "deg": -1.0,
+          "deg_alt": -1.0,
+          "fr": 0.0,
+          "gradB": 24.17,
+          "divB_rel": 0.0041,
+          "min_re_over_divB": 1.27,
+          "polarity_robust": false
+        },
+        {
+          "pos": [
+            10.662,
+            0.717,
+            -0.586
+          ],
+          "type": "A",
+          "type_raw": "A",
+          "flip_AB": false,
+          "geom": "O_spiral",
+          "deg": 0.0,
+          "deg_alt": 1.0,
+          "fr": 3.2,
+          "gradB": 23.56,
+          "divB_rel": 0.0027,
+          "min_re_over_divB": 1.89,
+          "polarity_robust": true
+        },
+        {
+          "pos": [
+            10.494,
+            -2.399,
+            -0.252
+          ],
+          "type": "A",
+          "type_raw": "A",
+          "flip_AB": false,
+          "geom": "X_weak_spiral",
+          "deg": 1.0,
+          "deg_alt": 1.0,
+          "fr": 0.0,
+          "gradB": 23.17,
+          "divB_rel": 0.0008,
+          "min_re_over_divB": 31.84,
+          "polarity_robust": true
+        },
+        {
+          "pos": [
+            10.074,
+            3.909,
+            0.444
+          ],
+          "type": "B",
+          "type_raw": "B",
+          "flip_AB": false,
+          "geom": "O_spiral",
+          "deg": -1.0,
+          "deg_alt": 0.0,
+          "fr": 9.6,
+          "gradB": 22.17,
+          "divB_rel": 0.0081,
+          "min_re_over_divB": 0.61,
+          "polarity_robust": false
+        },
+        {
+          "pos": [
+            10.634,
+            1.271,
+            -0.466
+          ],
+          "type": "B",
+          "type_raw": "B",
+          "flip_AB": false,
+          "geom": "O_spiral",
+          "deg": -1.0,
+          "deg_alt": -1.0,
+          "fr": 7.15,
+          "gradB": 20.36,
+          "divB_rel": 0.0042,
+          "min_re_over_divB": 1.53,
+          "polarity_robust": true
+        }
+      ],
+      "seps": [
+        {
+          "d_dx": 9.73,
+          "d_RE": 1.528,
+          "both_in": false,
+          "B_geom": "X_weak_spiral",
+          "A_geom": "O_spiral",
+          "is_XX": false,
+          "B_pos": [
+            10.49,
+            0.28,
+            -2.04
+          ],
+          "A_pos": [
+            10.66,
+            0.72,
+            -0.59
+          ],
+          "min_d_dx": 0.719,
+          "d_end_dx": 0.629,
+          "Vpar_signed_kV": 5.085,
+          "Vpar_abs_kV": 17.677,
+          "fr_frac": 0.605
+        },
+        {
+          "d_dx": 4.69,
+          "d_RE": 0.737,
+          "both_in": true,
+          "B_geom": "O_spiral",
+          "A_geom": "X_weak_spiral",
+          "is_XX": false,
+          "B_pos": [
+            10.55,
+            -2.0,
+            0.37
+          ],
+          "A_pos": [
+            10.49,
+            -2.4,
+            -0.25
+          ],
+          "min_d_dx": 0.703,
+          "d_end_dx": 0.703,
+          "Vpar_signed_kV": -3.542,
+          "Vpar_abs_kV": 3.578,
+          "fr_frac": 0.012
+        }
+      ]
+    },
+    {
+      "t": 1208.004,
+      "zc": -0.12,
+      "z_lo": -1.72,
+      "z_hi": 1.48,
+      "phi_pol_MWb": 0.5474,
+      "max_dpsi_mWb_m": 21.28,
+      "z_O_wt": -0.2,
+      "y_span_RE": 5.81,
+      "bx_min_nT": -5.17,
+      "bx_max_nT": 4.37,
+      "V_xn_kV": 70.21,
+      "V_xs_kV": 71.78,
+      "vfr05": 2.548,
+      "vfr2": 2.398,
+      "vfr5": 1.199,
+      "fr_mp_n": 447,
+      "minB_mp_nT": 0.013,
+      "vz_bip_km_s": 193.9,
+      "epar_p99_mV_m": 0.792,
+      "n_nulls": 7,
+      "n_X": 1,
+      "n_O": 6,
+      "n_int_fr": 5,
+      "n_O_fr": 4,
+      "n_pol_rob": 3,
+      "n_flip_AB": 0,
+      "n_seps_mac": 2,
+      "n_seps_unmatched": 0,
+      "n_seps_both": 1,
+      "n_seps_XX": 0,
+      "n_seps_fr": 1,
+      "sum_Vpar_signed_abs_kV": 4.92,
+      "sum_Vpar_abs_kV": 17.77,
+      "divb_clean": {
+        "divB_before_med": 0.01339662577177622,
+        "divB_after_med": 0.004383517029302796,
+        "dB_med_nT": 0.03631510600065443,
+        "dB_p95_nT": 0.22231609644644296
+      },
+      "nulls": [
+        {
+          "pos": [
+            10.26,
+            3.375,
+            0.476
+          ],
+          "type": "A",
+          "type_raw": "A",
+          "flip_AB": false,
+          "geom": "O_spiral",
+          "deg": 1.0,
+          "deg_alt": 1.0,
+          "fr": 8.35,
+          "gradB": 26.27,
+          "divB_rel": 0.0172,
+          "min_re_over_divB": 0.42,
+          "polarity_robust": false
+        },
+        {
+          "pos": [
+            10.574,
+            -0.228,
+            1.432
+          ],
+          "type": "A",
+          "type_raw": "A",
+          "flip_AB": false,
+          "geom": "X_real",
+          "deg": 0.0,
+          "deg_alt": 1.0,
+          "fr": 8.22,
+          "gradB": 24.87,
+          "divB_rel": 0.0085,
+          "min_re_over_divB": 0.7,
+          "polarity_robust": false
+        },
+        {
+          "pos": [
+            10.526,
+            -2.235,
+            0.121
+          ],
+          "type": "B",
+          "type_raw": "B",
+          "flip_AB": false,
+          "geom": "O_spiral",
+          "deg": -1.0,
+          "deg_alt": -1.0,
+          "fr": 0.0,
+          "gradB": 24.63,
+          "divB_rel": 0.0058,
+          "min_re_over_divB": 0.27,
+          "polarity_robust": false
+        },
+        {
+          "pos": [
+            10.666,
+            0.706,
+            -0.594
+          ],
+          "type": "A",
+          "type_raw": "A",
+          "flip_AB": false,
+          "geom": "O_spiral",
+          "deg": 1.0,
+          "deg_alt": 1.0,
+          "fr": 4.06,
+          "gradB": 24.37,
+          "divB_rel": 0.0044,
+          "min_re_over_divB": 1.57,
+          "polarity_robust": true
+        },
+        {
+          "pos": [
+            10.491,
+            -2.443,
+            -0.191
+          ],
+          "type": "A",
+          "type_raw": "A",
+          "flip_AB": false,
+          "geom": "O_spiral",
+          "deg": -0.0,
+          "deg_alt": -0.0,
+          "fr": 0.0,
+          "gradB": 23.1,
+          "divB_rel": 0.0025,
+          "min_re_over_divB": 2.73,
+          "polarity_robust": true
+        },
+        {
+          "pos": [
+            10.093,
+            3.852,
+            0.486
+          ],
+          "type": "B",
+          "type_raw": "B",
+          "flip_AB": false,
+          "geom": "O_spiral",
+          "deg": -0.0,
+          "deg_alt": 1.0,
+          "fr": 8.3,
+          "gradB": 22.31,
+          "divB_rel": 0.0061,
+          "min_re_over_divB": 1.2,
+          "polarity_robust": false
+        },
+        {
+          "pos": [
+            10.631,
+            1.293,
+            -0.507
+          ],
+          "type": "B",
+          "type_raw": "B",
+          "flip_AB": false,
+          "geom": "O_spiral",
+          "deg": -0.0,
+          "deg_alt": 0.0,
+          "fr": 7.05,
+          "gradB": 20.23,
+          "divB_rel": 0.0001,
+          "min_re_over_divB": 86.03,
+          "polarity_robust": true
+        }
+      ],
+      "seps": [
+        {
+          "d_dx": 9.54,
+          "d_RE": 1.497,
+          "both_in": false,
+          "B_geom": "X_weak_spiral",
+          "A_geom": "O_spiral",
+          "is_XX": false,
+          "B_pos": [
+            10.5,
+            0.29,
+            -2.02
+          ],
+          "A_pos": [
+            10.67,
+            0.71,
+            -0.59
+          ],
+          "min_d_dx": 0.716,
+          "d_end_dx": 0.652,
+          "Vpar_signed_kV": 3.846,
+          "Vpar_abs_kV": 16.312,
+          "fr_frac": 0.624
+        },
+        {
+          "d_dx": 2.4,
+          "d_RE": 0.377,
+          "both_in": true,
+          "B_geom": "O_spiral",
+          "A_geom": "O_spiral",
+          "is_XX": false,
+          "B_pos": [
+            10.53,
+            -2.23,
+            0.12
+          ],
+          "A_pos": [
+            10.49,
+            -2.44,
+            -0.19
+          ],
+          "min_d_dx": 0.692,
+          "d_end_dx": 0.692,
+          "Vpar_signed_kV": -1.07,
+          "Vpar_abs_kV": 1.457,
+          "fr_frac": 0.0
+        }
+      ]
+    },
+    {
+      "t": 1210.011,
+      "zc": -0.15,
+      "z_lo": -1.75,
+      "z_hi": 1.45,
+      "phi_pol_MWb": 0.5601,
+      "max_dpsi_mWb_m": 22.1,
+      "z_O_wt": -0.21,
+      "y_span_RE": 5.96,
+      "bx_min_nT": -4.97,
+      "bx_max_nT": 4.49,
+      "V_xn_kV": 69.97,
+      "V_xs_kV": 69.03,
+      "vfr05": 2.556,
+      "vfr2": 2.398,
+      "vfr5": 1.226,
+      "fr_mp_n": 449,
+      "minB_mp_nT": 0.022,
+      "vz_bip_km_s": 193.3,
+      "epar_p99_mV_m": 0.766,
+      "n_nulls": 4,
+      "n_X": 0,
+      "n_O": 4,
+      "n_int_fr": 4,
+      "n_O_fr": 4,
+      "n_pol_rob": 2,
+      "n_flip_AB": 0,
+      "n_seps_mac": 0,
+      "n_seps_unmatched": 0,
+      "n_seps_both": 0,
+      "n_seps_XX": 0,
+      "n_seps_fr": 0,
+      "sum_Vpar_signed_abs_kV": 0,
+      "sum_Vpar_abs_kV": 0,
+      "divb_clean": {
+        "divB_before_med": 0.013443319448507664,
+        "divB_after_med": 0.004364322237576798,
+        "dB_med_nT": 0.0366898726712634,
+        "dB_p95_nT": 0.22333392354209036
+      },
+      "nulls": [
+        {
+          "pos": [
+            10.26,
+            3.399,
+            0.473
+          ],
+          "type": "A",
+          "type_raw": "A",
+          "flip_AB": false,
+          "geom": "O_spiral",
+          "deg": 1.0,
+          "deg_alt": 1.0,
+          "fr": 5.37,
+          "gradB": 26.22,
+          "divB_rel": 0.007,
+          "min_re_over_divB": 1.13,
+          "polarity_robust": false
+        },
+        {
+          "pos": [
+            10.668,
+            0.727,
+            -0.595
+          ],
+          "type": "A",
+          "type_raw": "A",
+          "flip_AB": false,
+          "geom": "O_spiral",
+          "deg": -0.0,
+          "deg_alt": 1.0,
+          "fr": 4.24,
+          "gradB": 24.91,
+          "divB_rel": 0.0045,
+          "min_re_over_divB": 1.57,
+          "polarity_robust": true
+        },
+        {
+          "pos": [
+            10.108,
+            3.823,
+            0.504
+          ],
+          "type": "B",
+          "type_raw": "B",
+          "flip_AB": false,
+          "geom": "O_spiral",
+          "deg": 0.0,
+          "deg_alt": 1.0,
+          "fr": 3.11,
+          "gradB": 23.23,
+          "divB_rel": 0.0114,
+          "min_re_over_divB": 0.18,
+          "polarity_robust": false
+        },
+        {
+          "pos": [
+            10.63,
+            1.331,
+            -0.534
+          ],
+          "type": "B",
+          "type_raw": "B",
+          "flip_AB": false,
+          "geom": "O_spiral",
+          "deg": -0.0,
+          "deg_alt": -0.0,
+          "fr": 6.74,
+          "gradB": 20.19,
+          "divB_rel": 0.0002,
+          "min_re_over_divB": 39.37,
+          "polarity_robust": true
+        }
+      ],
+      "seps": []
+    },
+    {
+      "t": 1212.005,
+      "zc": -0.18,
+      "z_lo": -1.78,
+      "z_hi": 1.42,
+      "phi_pol_MWb": 0.5657,
+      "max_dpsi_mWb_m": 23.51,
+      "z_O_wt": -0.22,
+      "y_span_RE": 5.96,
+      "bx_min_nT": -4.85,
+      "bx_max_nT": 4.72,
+      "V_xn_kV": 69.78,
+      "V_xs_kV": 67.89,
+      "vfr05": 2.599,
+      "vfr2": 2.428,
+      "vfr5": 1.299,
+      "fr_mp_n": 463,
+      "minB_mp_nT": 0.024,
+      "vz_bip_km_s": 197.1,
+      "epar_p99_mV_m": 0.77,
+      "n_nulls": 5,
+      "n_X": 0,
+      "n_O": 5,
+      "n_int_fr": 5,
+      "n_O_fr": 5,
+      "n_pol_rob": 3,
+      "n_flip_AB": 1,
+      "n_seps_mac": 0,
+      "n_seps_unmatched": 0,
+      "n_seps_both": 0,
+      "n_seps_XX": 0,
+      "n_seps_fr": 0,
+      "sum_Vpar_signed_abs_kV": 0,
+      "sum_Vpar_abs_kV": 0,
+      "divb_clean": {
+        "divB_before_med": 0.013429459175845936,
+        "divB_after_med": 0.004371819761808348,
+        "dB_med_nT": 0.036916252661979884,
+        "dB_p95_nT": 0.22412745015491506
+      },
+      "nulls": [
+        {
+          "pos": [
+            10.261,
+            3.416,
+            0.473
+          ],
+          "type": "A",
+          "type_raw": "A",
+          "flip_AB": false,
+          "geom": "O_spiral",
+          "deg": 1.0,
+          "deg_alt": 1.0,
+          "fr": 6.37,
+          "gradB": 26.71,
+          "divB_rel": 0.0003,
+          "min_re_over_divB": 20.57,
+          "polarity_robust": true
+        },
+        {
+          "pos": [
+            10.67,
+            0.752,
+            -0.596
+          ],
+          "type": "A",
+          "type_raw": "A",
+          "flip_AB": false,
+          "geom": "O_spiral",
+          "deg": -0.0,
+          "deg_alt": 1.0,
+          "fr": 4.26,
+          "gradB": 25.41,
+          "divB_rel": 0.0041,
+          "min_re_over_divB": 1.61,
+          "polarity_robust": true
+        },
+        {
+          "pos": [
+            10.108,
+            3.839,
+            0.515
+          ],
+          "type": "B",
+          "type_raw": "A",
+          "flip_AB": true,
+          "geom": "O_spiral",
+          "deg": -0.0,
+          "deg_alt": 1.0,
+          "fr": 8.55,
+          "gradB": 23.79,
+          "divB_rel": 0.0141,
+          "min_re_over_divB": 0.17,
+          "polarity_robust": false
+        },
+        {
+          "pos": [
+            10.632,
+            1.359,
+            -0.554
+          ],
+          "type": "B",
+          "type_raw": "B",
+          "flip_AB": false,
+          "geom": "O_spiral",
+          "deg": -1.0,
+          "deg_alt": -0.0,
+          "fr": 5.41,
+          "gradB": 20.55,
+          "divB_rel": 0.0003,
+          "min_re_over_divB": 23.31,
+          "polarity_robust": true
+        },
+        {
+          "pos": [
+            10.138,
+            3.77,
+            0.513
+          ],
+          "type": "B",
+          "type_raw": "B",
+          "flip_AB": false,
+          "geom": "O_spiral",
+          "deg": 0.0,
+          "deg_alt": 0.0,
+          "fr": 9.54,
+          "gradB": 19.7,
+          "divB_rel": 0.0086,
+          "min_re_over_divB": 0.25,
+          "polarity_robust": false
+        }
+      ],
+      "seps": []
+    }
+  ]
+}
