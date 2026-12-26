@@ -1,0 +1,38 @@
+{
+  "skew_symmetry_ratio": -3.594e-17,
+  "skew_symmetry_after_5_steps": 1.856e-17,
+  "cn_unitarity_rel_err": 0.0,
+  "nonlinear_conservation_t2": {
+    "dt_0.005": 1.175e-07,
+    "dt_0.0025": 3.725e-09,
+    "ratio": 31.54,
+    "note": "Exact ~2^5 scaling (RK4 single-step error O(dt^5))"
+  },
+  "linear_dispersion_Z_zeta_rel_err": {
+    "kp_rhoi_0.2513_beta1": {
+      "omega_err": 1.34e-05,
+      "gamma_err": 4.03e-05,
+      "rms": 1.27e-08
+    },
+    "kp_rhoi_1.2566_beta1": {
+      "omega_err": 9.11e-05,
+      "gamma_err": 0.000347,
+      "rms": 7.31e-05
+    },
+    "kp_rhoi_1.8850_beta1": {
+      "omega_err": 0.000781,
+      "gamma_err": 0.000543,
+      "rms": 0.000295
+    }
+  },
+  "truncation_checks_p6": {
+    "nu_7e-10_M64_vs_M128": [
+      0.1499798064838928,
+      0.1561399859393415
+    ],
+    "nu_1.2e-11_M128dt2_vs_M256": [
+      0.0703372995959488,
+      0.0689044627949943
+    ]
+  }
+}
