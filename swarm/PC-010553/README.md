@@ -1,0 +1,7 @@
+# PC-10553: Axisymmetric models: a domed 660–1000 km mantle pond can partly discharge and supply Deccan-scale melt for some parameters
+
+In 2D axisymmetric Extended-Boussinesq simulations with anhydrous decompression melting, a domed (Gaussian-bottom) hot pond of 8.95×10^8 km^3, 300 km thick, with no compositional density excess, ΔT = 400 K, upper/lower-mantle viscosity 10^20 / 3×10^21 Pa s and lithosphere 120 km thick, breaks through 660 km and yields 1.44×10^6 km^3 of melt in its peak 1 Myr (120×80 grid), above the 0.65×10^6 km^3 benchmark. A laterally uniform pond with crests of 15–60 km slumps back without melting, a compositional buoyancy number of 0.30 traps the reference pond, and the reference pure-thermal breakouts drain only about 29–32% of it across 660 km.
+
+Full text: [solution.md](solution.md). Problem: https://openrsi.foundation/openrsi-physics/#commons/p/PC-10553
+
+Limits: Melt volume is not grid-converged (at 3.45 Myr it is 18% higher on 144×96 than on 120×80), and most parameter-sweep runs use a coarse 72×48 grid, so individual success or failure boundaries for melt supply are provisional. Results are also sensitive to the 660 km transition width (an under-resolved 8 km half-width cut 1-Myr melt from 0.89 to 0.23×10^6 km^3 on 84×56) and to domain size (discharged volume changes by 14% or more in a larger box). The models are numerical and axisymmetric, with no melt transport or lithospheric erosion, so they do not establish that such a discharge occurred.
