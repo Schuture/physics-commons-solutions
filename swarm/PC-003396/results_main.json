@@ -1,5 +1,4 @@
 {
-  "total_runtime_s": 502.5177249908447,
   "step1": {
     "Tc": 1112.6336514949799,
     "Tn": 515.1894008719797,
@@ -198,6 +197,12 @@
         "LZ_limit_approx_cm2": 9.45e-46,
         "DD_pass": true,
         "G_mu_string": 2.5818188894738725e-31
+      },
+      "Bs_mixing": {
+        "method": "Top-only LO, common VLL evolution. Compare positive shift to approximate Fig. 5 boundary in arXiv:2509.14708. No new confidence level.",
+        "DeltaMs_over_SM": 1.086782154786072,
+        "reference_DeltaMs_over_SM": 1.0274541983027845,
+        "excluded_by_Fig5_comparison": true
       }
     },
     "edms": {
@@ -415,7 +420,7 @@
     }
   },
   "BM_B": {
-    "label": "BM-B_strict_p2_0",
+    "label": "BM-B",
     "params": {
       "mPhi": 360.0,
       "M": 0.0,
@@ -541,6 +546,12 @@
         "LZ_limit_approx_cm2": 9.45e-46,
         "DD_pass": true,
         "G_mu_string": 2.5818188894738725e-31
+      },
+      "Bs_mixing": {
+        "method": "Top-only LO, common VLL evolution. Compare positive shift to approximate Fig. 5 boundary in arXiv:2509.14708. No new confidence level.",
+        "DeltaMs_over_SM": 1.084096341579626,
+        "reference_DeltaMs_over_SM": 1.0274541983027845,
+        "excluded_by_Fig5_comparison": true
       }
     },
     "edms": {

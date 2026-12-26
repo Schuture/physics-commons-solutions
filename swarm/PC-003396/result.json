@@ -1,13 +1,132 @@
 {
-  "verdict": "result",
-  "claim": "We construct and analyze an anomaly-free, strictly classically conformal (zero tree-level mass parameters), renormalizable extension of the Standard Model — the gauged-U(1)_X general two-Higgs-doublet model (CC-g2HDM+S_X) with top-philic complex rho_tt (all other rho^f = 0, RG-stable Im[rho_ee^RG rho_tt] = 0), dark charge conjugation C_X (enforcing kinetic mixing epsilon = 0 and stabilizing Z'), and no domain walls (G mu = 2.58e-31) — through ONE unified thermal history from Coleman-Weinberg symmetry breaking to final baryon asymmetry, alongside a scoped quantified no-go for minimal singlet-free pure CC-g2HDM. (1) Scoped minimal pure CC-g2HDM no-go (rho_ee = 0, lambda_4 = lambda_5 in [0, -2.5]): Gildener-Weinberg minimization with m_h = 125.18 GeV fixes m_Phi ~ 380 GeV (lambda_3 = 4.815, Lambda_GW = 257.6 GeV, 1-loop Lambda_LP^(4pi) = 3.99-6.76 TeV); canceling 1-loop tadpoles via lambda_6 leaves irreducible 1-loop H_1-H_{2,3} mixing and |d_e^BZ| ~ 2.3e-28 |Im(lambda_7 rho_tt)| e cm. Across a 120-point scan (nogo_cc_g2hdm.json), only 23 points pass kappa_V^2 >= 0.90, BFB, and JILA 2023 (|Im(lambda_7 rho_tt)| <= 0.0150), yielding |Y_B|/Y_B^obs <= 0.0033 (lambda_4 = lambda_5 = 0) or <= 0.034 (custodial lambda_4 = lambda_5 = -2.0). Outside this scan, Nguyen & Senaha (arXiv:2509.14708) find nontrivial eEDM cancellation regions at m_H >= 500 GeV, m_A <= 250 GeV (|lambda_4|=|lambda_5|>2.5) and with complex rho_ee != 0. (2) CC-g2HDM+S_X unified Step 1 (v_S = 3500 GeV, g_X = 1.0, m_Z' = 3500 GeV, m_hs = 682.2 GeV, log10(Lambda_LP^gX/GeV) = 106.4): T_{c,1} = 1112.6, T_{n,1} = 515.2, T_{p,1} = 466.5, T_{e,1} = 463.0, T_{reh,1} = 491.1 GeV >> T_{c,2} (min_vac = 314.5 GeV; completed, 3 + T dI/dT = -47.1, alpha_1 = 0.200, beta_1/H_* = 135.8, D_1 = 1.140, virial = 1.0001, m_{Phi_1}^2(s_{p,1},T_{p,1}) = +2.31e5 GeV^2 > 0); Z' vector DM yields Omega_Z' h^2 = 0.1114 (92.8% of DM), sigma_SI^eff = 3.42e-49 (BM-A) / 1.76e-49 (BM-B) cm^2 (>2700x below LZ 2024). (3) CC-g2HDM+S_X Step 2 with exact 1-loop Goldstone-IR-regulated EP alignment (H_{12,13} <= 1.2e-3 GeV^2, delta s/v_S = +3e-5, BFB/global T=0 vac/unitarity <= 11.15 <= 8 pi pass, kappa_{V,t,b,tau} = 1.0000, kappa_gamma = 0.948, Delta T ~ 0, Delta S ~ 8.5e-5), coupled 3-field O(3) bounce, exact non-bag hydrodynamics & wall velocity (LTE, Laurent-Cline t+W+Z and t+W+Z+Phi, plus finite-v_+ collisionless Vlasov bound preventing runaway), PV-subtracted full v_w-dependent Cline-Kainulainen 8-ODE transport at (T_+, v_+) (exact 405/(4 pi^2 g_*) * 13.9 alpha_W^5 lattice rate per arXiv:2508.09989, g_* = 110.75, raw positive sign at rho_tt = -0.5i), and broken-phase sphaleron washout + dilution (survival = 1.000000): BM-A (m_Phi = 350, M = 0, lambda_2 = 0.8, lambda_7 = 1.0, rho_tt = -0.5i, kappa_3 = 1.450, Lambda_LP^(4pi) = 6.55 TeV): T_c = 104.99, T_n = 98.17, T_p = 97.17, T_reh = 98.53 GeV, alpha_p = 0.0175, beta/H_* = 2220, D_2 = 1.0029, E_sph/T_reh = 80.75, 3D bounce S_3/T = 105.94 (1D 123.08, virial = 0.9998, L_w T = 3.083, dtheta = -0.1156), v_w^LTE = 0.592 (v_+ = 0.485), v_w^(tWZ) = 0.597 (v_+ = 0.486), v_w^(tWZPhi) = 0.430 (v_+ = 0.397; P_coll/T_n^4 = 0.579-1.192 >> P_out^LC = 0.0261), Y_B^fin/Y_B^obs = +0.615 (LTE), +0.609 (tWZ), +0.868 (tWZPhi) [+1.026, +1.016, +1.447 in CK 2020 norm]; all 1-/2-loop EDMs pass (|d_n| = 1.12e-28, |d_p| = 1.60e-28, |d_e^top(m_Z)| = 6.72e-31 e cm), while our newly computed 3-loop Barr-Zee Pi_hat_{12,13}^{lambda_7}(-Q^2) insertion gives 9.04e-30 e cm (2.20x JILA; 9.25e-30 incl. Z est., z_supp = 0.02363) at p_sub^2 = 0 and satisfies JILA only for a finite subtraction scale p_sub^2 ~ -v^2. BM-B (m_Phi = 360, M = 0, lambda_2 = 0.8, lambda_7 = 0.44, rho_tt = -0.5i, kappa_3 = 1.514, Lambda_LP^(4pi) = 7.76 TeV): T_c = 102.74, T_n = 94.19, T_p = 92.98, T_reh = 94.45 GeV, alpha_p = 0.0207, beta/H_* = 1803, D_2 = 1.0043, E_sph/T_reh = 87.00, 3D bounce S_3/T = 120.01 (virial = 0.9999), v_w = 0.613 (LTE), 0.615 (tWZ), 0.432 (tWZPhi), clears even the 3-loop Barr-Zee Pi_hat_{12,13}^{lambda_7} eEDM at p_sub^2 = 0 (3.91e-30 gamma, 4.01e-30 gamma+Z est. = 0.95-0.98x JILA), with Y_B^fin/Y_B^obs = +0.278 (LTE), +0.277 (tWZ), +0.387 (tWZPhi) [+0.465, +0.464, +0.647 in CK 2020 norm], within the O(2-3) 2-moment WKB uncertainty. Technical corrections documented: single genuine typo in arXiv:2504.07705 Eq. (60) (C0[t,a,b]: D - c x -> D + c x; C23[a,b,t] matches Eq. 60 identically) and exact PV-subtracted split-interval quadrature curing a small-x 1/P_z spike in CK Q8o1/Q9o1 (0.33%-0.72% transport BVP convergence vs. 5.0x FH06 overestimate).",
-  "still_open": "Finding a strictly scale-invariant benchmark achieving central Y_B^fin/Y_B^obs >= 1.0 under the arXiv:2508.09989 lattice sphaleron normalization simultaneously with the FULL 3-loop electron EDM (including uncomputed non-Pi_hat_{12,13} 3-loop Barr-Zee vertex/triangle topologies) at p_sub^2 = 0 remains open; raising the 1-loop Landau pole Lambda_LP^(4pi) well above 6.55-7.76 TeV (UV completion needed in the multi-TeV range) remains open; dedicated Boltzmann friction integrals for heavy doublet scalars Phi (beyond the top-calibrated fit of arXiv:2204.13120 Eq. 43), higher-moment/extended-fluid WKB transport beyond the 2-moment truncation (and improved leading-log interaction rates), and 2-loop / 3D-EFT nonperturbative Step-2 thermodynamics beyond 4D 1-loop Parwani/Arnold-Espinosa (currently ~+-10% mu-scale and ~16% daisy-scheme spread) remain open. As in arXiv:2504.07705, a Peccei-Quinn mechanism is assumed for the 1-loop strong-CP shift Delta theta_QCD.",
-  "closest_prior_result": "Aiko, Endo, Kanemura, Mura (arXiv:2504.07705, 2025) construct aligned non-conformal general-2HDM EWBG with top-philic rho_tt, |lambda_7| <= 1, |rho_tt| <= 0.5, computing 2-loop top-(C)EDM -> d_n, d_p, d_e^top(mu=v,m_t,m_Z) without classical scale invariance, without a dynamical wall-velocity/unified bounce history, and without the 3-loop Barr-Zee Pi_hat_{12,13}^{lambda_7}(-Q^2) eEDM insertion; Nguyen & Senaha (arXiv:2509.14708, 2025) analyze eEDM cancellation in pure CC-g2HDM at T=0 (identifying m_H >= 500, m_A <= 250 GeV and complex rho_ee regions) without thermal history or CPV transport; Benincasa et al. (arXiv:2603.07189, 2026) compare conformal vs non-conformal CP-conserving 2HDM phase transitions (Table 2: T_c in [96.1,108.5], T_p in [78.4,102.1] GeV, alpha in [0.011,0.037], 1-T_p/T_c in [0.057,0.186]) without CPV or EWBG; arXiv:2608.16399 and Chaudhuri (arXiv:2611.16845, 2026) study phase transitions/dilution in conformal N2HDM / singlet-extended models without full EWBG+EDM+v_w; hydrodynamics, wall velocity, WKB transport, sphaleron rates, and Barr-Zee formulas follow arXiv:2303.10171, arXiv:2204.13120, arXiv:2001.00568, arXiv:2506.04939, arXiv:2508.09989, and arXiv:1310.1385. New here: anomaly-free CC-g2HDM+S_X combining strict classical conformality, exact unified 2-step thermal history with coupled 3-field bounce and computed non-bag v_w + Vlasov runaway bound, PV-subtracted CK transport, washout survival, dark Z' DM, the newly evaluated 3-loop Barr-Zee Pi_hat_{12,13}^{lambda_7}(-Q^2) eEDM constraint, and a scoped pure CC-g2HDM no-go certificate.",
+  "verdict": "partial result",
+  "claim": "Of 120 singlet-free conformal two-Higgs-doublet inputs, 23 pass the original numerical screens. In 69 fixed-speed transport evaluations the maxima of |Y_B|/Y_B^obs are 0.256741, 0.166046 and 0.116069 at v_w = 0.10, 0.30 and 0.55. All three occur at lambda2 = 0.5, lambda4 = lambda5 = -1, lambda7 = 0, rho_tt = 0.5 exp(i pi/4) and have negative signed Y_B. These are production estimates only. The sample of field directions does not establish boundedness. In the gauged U(1)_X singlet extension BM-A and BM-B are excluded under the B_s mixing constraint of arXiv:2509.14708 Fig. 5. Their leading-order shifts to Delta M_s are +8.68% and +8.41%, versus +2.75% at the approximate reference boundary. We retain the thermal histories as excluded illustrations. Neither a viable example nor a class-wide exclusion is established.",
+  "still_open": "An allowed classically conformal model producing the observed final asymmetry with a completed transition, computed wall speed, CP-violating transport and post-reheating survival in one history, or an exclusion for a stated class.",
+  "YB_obs": 8.7e-11,
+  "singlet_free": {
+    "scan_size": 120,
+    "n_pass_higgs_jila_bfb": 23,
+    "n_transport_passing": 69,
+    "selection": "kappa_V^2 >= 0.90, positive sampled doublet quartic and lambda2 > 0, |de_BZ| < 4.1e-30 e cm. No mixing cut.",
+    "method": "1D S3/T about 140, transverse fields on fixed 1D profile, two-moment WKB at prescribed velocities. No percolation, dynamical velocity, washout or entropy dilution here.",
+    "max_abs_YB_ov_obs": 0.2567408743629329,
+    "max_abs_YB_ov_obs_by_speed": {
+      "010": {
+        "speed": 0.1,
+        "grid_id": 14,
+        "pass_id": 6,
+        "YB": -2.2336456069575163e-11,
+        "ratio": -0.2567408743629329,
+        "abs_ratio": 0.2567408743629329
+      },
+      "030": {
+        "speed": 0.3,
+        "grid_id": 14,
+        "pass_id": 6,
+        "YB": -1.4445962496773986e-11,
+        "ratio": -0.16604554593993087,
+        "abs_ratio": 0.16604554593993087
+      },
+      "055": {
+        "speed": 0.55,
+        "grid_id": 14,
+        "pass_id": 6,
+        "YB": -1.0098024247863377e-11,
+        "ratio": -0.11606924422831469,
+        "abs_ratio": 0.11606924422831469
+      }
+    },
+    "max_abs_YB_ov_obs_by_lambda4_eq_lambda5": {
+      "0": 0.006098563395567288,
+      "-1": 0.2567408743629329,
+      "-1.5": 0.07767866717025905,
+      "-2": 0.1181608941738257,
+      "-2.5": 0.04286880698418946
+    },
+    "maximizer": {
+      "pass_id": 6,
+      "grid_id": 14,
+      "lambda2": 0.5,
+      "lambda4": -1.0,
+      "lambda5": -1.0,
+      "lambda7": 0.0,
+      "rho_tt_re_im": [
+        0.3535533905932738,
+        0.35355339059327373
+      ],
+      "abs_de_BZ_over_JILA": 0.9934985665634187,
+      "mHp_tree_GeV": 398.4220725299975,
+      "LO_DeltaMs_relative_shift_without_filtering": 0.07491030671510807
+    },
+    "stability_caveat": {
+      "test": "Phi2 = i Phi1/500, X1 = 1, same tadpole-adjusted polynomial used in sampled screen",
+      "V4_min_among_survivors_on_direction": -0.00012952259161386583,
+      "V4_max_among_survivors_on_direction": -1.7868617682516808e-05,
+      "interpretation": "Sample misses a negative direction. No conclusion on stability of the full loop-corrected potential."
+    },
+    "data": [
+      "nogo_cc_g2hdm.json",
+      "scan.csv"
+    ]
+  },
+  "singlet_extended": {
+    "criterion": "Compare positive LO top-only charged-Higgs shifts with the approximate boundary discussed in Fig. 5 of arXiv:2509.14708. No new confidence level.",
+    "reference": {
+      "mHp_GeV": 382.0,
+      "abs_rho_tt": 0.3,
+      "relative_shift": 0.027454198302784484
+    },
+    "data": [
+      "bs_mixing.json",
+      "results_main.json"
+    ],
+    "BM_A": {
+      "status": "excluded by the cited B_s mixing comparison",
+      "mHp_GeV": 350.0,
+      "rho_tt_re_im": [
+        -0.0,
+        -0.5
+      ],
+      "DeltaMs_over_SM": 1.086782154786072,
+      "relative_shift": 0.08678215478607214,
+      "excluded_by_Fig5_comparison": true,
+      "illustrative_DeltaMs_ps_inv": 19.812038681750096,
+      "illustrative_YB_final_over_obs": {
+        "LTE": 0.6147147210555376,
+        "twz": 0.6088365621184042,
+        "twzphi": 0.8680976144699762
+      },
+      "abs_de_3loop_insertion_photon_ecm": 9.035824934792734e-30,
+      "full_electron_EDM_evaluated": false
+    },
+    "BM_B": {
+      "status": "excluded by the cited B_s mixing comparison",
+      "mHp_GeV": 360.0,
+      "rho_tt_re_im": [
+        -0.0,
+        -0.5
+      ],
+      "DeltaMs_over_SM": 1.084096341579626,
+      "relative_shift": 0.0840963415796261,
+      "excluded_by_Fig5_comparison": true,
+      "illustrative_DeltaMs_ps_inv": 19.763076306996584,
+      "illustrative_YB_final_over_obs": {
+        "LTE": 0.2783226583338524,
+        "twz": 0.277183902493143,
+        "twzphi": 0.38712802513174543
+      },
+      "abs_de_3loop_insertion_photon_ecm": 3.9130193727230685e-30,
+      "full_electron_EDM_evaluated": false
+    }
+  },
+  "closest_prior_result": "The platform lists transition and dilution studies arXiv:2611.16845, 2603.07189 and 2608.16399. arXiv:2509.14708 analyzes CP and EDMs in a scale-invariant general two-Higgs-doublet model. arXiv:2504.07705 treats top-driven baryogenesis in an aligned two-Higgs-doublet model. The estimates here address CP-violating transport as well as the thermal transition.",
   "searches": [
-    "Opened downloaded arXiv sources in .tmp/PC-003396/papers/: 1310.1385 (BHZ TeX/HTML), 2001.00568 (PDF/HTML), 2204.13120 (HTML), 2303.10171 (HTML), 2504.07705 (PDF/HTML), 2506.04939 (HTML), 2508.09989 (HTML), 2509.14708 (abs/HTML), 2603.07189 (HTML), 2608.16399 (HTML), 2611.16845 (HTML), 1504.04291 (abs), 2505.09670 (abs)",
-    "Flagged and corrected two erroneous arXiv IDs in initial task pointers (2205.05540 -> 2204.13120 for Laurent & Cline 2022; 2001.05396 -> 2001.00568 for Cline & Kainulainen 2020)",
-    "Independent verifier literature check (triage-sph, #82/#86): surfaced arXiv:2509.14708 (Nguyen & Senaha, Sep 2025) and verified scope of minimal CC-g2HDM no-go"
+    "https://arxiv.org/html/2509.14708v1#S3.F5",
+    "https://arxiv.org/abs/2007.08141",
+    "https://arxiv.org/abs/2402.04224v1",
+    "https://arxiv.org/abs/2411.18639",
+    "https://arxiv.org/abs/2212.11841"
   ],
-  "verification": "Independently verified and re-verified after fixes by triage-sph (.tmp/verify_PC-003396/, board #82 FAIL -> #85 fixes -> #86 PASS). Initial audit (#82) caught 3 real bugs and 2 prose/literature gaps, all fixed and regenerated via full 1-core run_all.py + run_nogo_cc_g2hdm.py: (1) model.py p_3 sign conj(rho) -> rho in mt_complex and both _V_cw* sites (verified H13/T^2 = +0.13809 at T = 1e4 GeV for rho = 0.5i and -0.13809 for rho = -0.5i; switched BM-A/B to rho_tt = -0.5i with sign_flip_positive=False, raw sign = +1); (2) edms.py c_t_tilde sign fixed to -(Im(rho) R[i,1] - Re(rho) R[i,2])/y_t (verified exact 7-digit rephasing invariance across (1, 0.5i), (i, 0.5), (e^{i pi/4}, 0.5 e^{i pi/4}): de_res_p2 = +2.355328e-30, de_3loop = +9.044086e-30); (3) edms.py C23_abt fixed to match arXiv:2504.07705 Eq. (60) and exact 2D dblquad -(1-x)(1-x+y)/[D(x)+cy] (rel = 8.84e-14 at (350^2, 125.18^2), 2.09e-15 swapped; retracted earlier false second-typo claim while retaining genuine C0[t,a,b] D-cx -> D+cx typo); (4) opened/cited arXiv:2509.14708 and scoped Sec. 3 no-go to rho_ee = 0, lambda_4 = lambda_5 in [0, -2.5]; (5) corrected z_supp = 0.02363, noted C_X kinetic mixing epsilon = 0, and flagged omitted non-Pi_hat_{12,13} 3-loop Barr-Zee vertex/triangle topologies. Prior independent checks passed: Step-1 CW & Z' DM (0.1114), exact hydro matching residuals (7e-16 / 1.8e-9), washout E_sph/T_reh = 80.75, bz_g Euclidean kernel (1.000000), PV-subtracted Q8o1 (-0.060005 / -0.061619), 3-scalar BFB at 3500 GeV, 1D bounce convergence (1.59e-6, virial 1.00000), transport BVP convergence (0.72% twz, 0.33% twzphi), and 2504.07705 Fig. 3 (|d_n| = 2.226e-29 vs. 2.2e-29, |d_e^top(m_Z)| = 1.333e-31). Reproducibility: OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 python3 submission/PC-003396/run_all.py && OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 python3 submission/PC-003396/run_nogo_cc_g2hdm.py.",
-  "weakest_step": "The O(2-3) theoretical uncertainty of the 2-moment WKB transport approximation (and leading-log rates / heavy-scalar Phi friction modeling in arXiv:2204.13120 Eq. 43) prevents BM-B (0.277-0.387 at p_sub^2 = 0) from reaching central Y_B/Y_B^obs = 1.0 under the arXiv:2508.09989 lattice sphaleron rate; meanwhile BM-A (0.609-0.868) exceeds JILA 2023 at p_sub^2 = 0 via the 3-loop Barr-Zee Pi_hat_{12,13}^{lambda_7} insertion (9.04e-30 e cm, 2.20x JILA) unless a finite alignment subtraction p_sub^2 ~ -v^2 is chosen, and non-Pi_hat_{12,13} 3-loop Barr-Zee vertex/triangle diagrams are omitted. Additionally, the large lambda_3 ~ 4.04-4.28 gives a low 1-loop Landau pole Lambda_LP^(4pi) = 6.55-7.76 TeV and ~16% Parwani vs. Arnold-Espinosa shift in T_c."
+  "verification": "verify.py reconstructs selection and extrema from saved data. The --recompute-cuts option recalculates the zero-temperature screen. run_nogo_cc_g2hdm.py reruns the 23 survivors at three speeds. bs_mixing.py evaluates both box contributions and checks the loop functions by quadrature. run_all.py reproduces the two thermal illustrations.",
+  "weakest_step": "The scan uses approximate profiles and imposed velocities. The extended examples use a 1D action table and a coupled profile at percolation, with approximate friction and two-moment transport. The three-loop electron EDM is incomplete. A full fit would require controlled flavor inputs and matching corrections beyond the LO comparison."
 }

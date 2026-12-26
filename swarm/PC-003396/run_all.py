@@ -1,39 +1,14 @@
-"""End-to-end unified thermal-history pipeline for CC-g2HDM+S_X (PC-003396).
+"""Thermal pipeline for two excluded illustrations in CC-g2HDM+S_X.
 
-Computes, in ONE consistent model and renormalization scheme (zero tree-level
-mass parameters, strictly renormalizable, anomaly-free):
-  - Step 1: U(1)_X Coleman-Weinberg transition (0,0,0,0) -> (0,0,0,v_S)
-    with full S3/T curve, T_c1, T_n1, T_p1, completion check, alpha_1, beta_1/H_*,
-    T_reh1 (verified > T_c2!), entropy dilution D_1, Step-1 2-field stability,
-    and dark Z' vector DM relic abundance + direct detection + cosmic string tension.
-  - Step 2: Dynamically induced EWPT (0,0,0,v_S) -> (v,0,0,v_S)
-    * Zero-T EP spectrum, alignment check, global vacuum stability & BFB,
-      unitarity, Higgs signal strengths (kappa_V,t,b,tau,gamma,3), S,T,U,
-      1-loop RGE running & Landau pole, 4-field decoupling check (delta s / v_S).
-    * Full 1-loop, 2-loop (2504.07705), and NEW 3-loop Barr-Zee (Pi_hat_12(-Q^2))
-      electron, neutron, and proton EDMs, plus subtraction-point scan.
-    * Full coupled 3-field O(3) bounce at T_p2 (S3/T, Derrick virial, L_w, dtheta)
-      and full Step-2 transition history (T_c2, T_n2, T_p2, T_e2, completion,
-      alpha_2, beta_2/H_*, T_reh2, dilution D_2).
-    * Exact non-bag hydrodynamics & wall velocity v_w (LTE, 't', 'twz', 'twzphi',
-      and finite-v_+ collisionless Vlasov friction lower bound on v_w!).
-    * Semiclassical WKB CPV transport (Cline-Kainulainen 2001.00568, exact
-      normalization 405/(4 pi^2 g_*) * 13.9 alpha_W^5 per 2508.09989 Eqs. 5.5-5.11)
-      evaluated at (T_+, v_+) and (T_+, v_w) on the exact 3-field bounce profile.
-    * Post-reheating broken-phase sphaleron washout (2508.09989 Eq. 5.13 +
-      2506.04939 3D EFT freeze-out check x_3d(T_c) vs x_bar = 0.0251) and
-      entropy dilution D_2^-1 to obtain final Y_B / Y_B^obs.
-  - Strict convergence & sensitivity suite on BM-A:
-    * Bounce radial grid / R_max / 1D vs full coupled 3-field BVP.
-    * Transport BVP grid / domain / tolerance / CK vs FH06 / rates / v_w & L_w.
-    * Renormalization scale mu in [mPhi/2, 2 mPhi] & Parwani vs Arnold-Espinosa.
-    * Hydrodynamic EMT conservation residuals across wall and shock front.
+Both points fail the Fig. 5 B_s mixing comparison in solution.md §5.2.
+Here the first step has an assumed expansion speed. For the electroweak
+step a 1D action table sets the history, the twz speed sets percolation,
+and transport uses a 3-field profile at that temperature. The other
+friction closures are sensitivities. EDM contributions include a selected
+three-loop self-energy insertion. They do not give the full electron EDM.
 
-Run with:
-  OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 \\
-    python3 submission/PC-003396/run_all.py
+Use python3 run_all.py, then python3 bs_mixing.py for the flavor details.
 """
-
 import json
 import os
 import sys
@@ -51,6 +26,7 @@ import wall_velocity as wv
 import transport as tr
 import edms
 import pheno_rge as pr
+import bs_mixing
 
 
 def find_Tc(find_min_fn, lo, hi, n_iter=22):
@@ -87,7 +63,7 @@ def run_step1(vS=3500.0, gX=1.0, Tc2_ref=105.0, lS1_ref=-1.0e-3):
         n_scan=16,
         vw_for_perc=0.95,
     )
-    # Check 2-field stability of Step 1: m_Phi1^2(s, T) = lS1 s^2 / 2 + c11 T^2 > 0 for all T >= Tp1!
+    # Estimate the Phi1 curvature at Tp1. This does not test all directions or temperatures.
     Tp1 = hist1["Tp"]
     sm_p1 = s1.find_min(Tp1)[0]
     mPhi1_sq_at_Tp1 = 0.5 * lS1_ref * sm_p1 ** 2 + 0.35 * Tp1 ** 2
@@ -165,7 +141,7 @@ def run_benchmark(label, mPhi, M, l2, l4, l5, l7, rho, step1, scheme="parwani", 
     dm = pr.compute_dark_u1x_cosmo(step1, m, he["sin_th_hS"])
 
     # EDMs: 1-loop top CEDM, 2-loop Barr-Zee (from residual R), 2-loop top (C)EDM,
-    # residual p^2=mh^2 BZ, and NEW exact 3-loop Euclidean BZ!
+    # residual p^2=mh^2 BZ, and the three-loop self-energy insertion.
     dt1 = edms.compute_top_cedm_1loop(ms, R, rho)
     de_bz_num, _, _, _ = edms.compute_de_barr_zee(ms, R, rho)
     edm2 = edms.compute_top_edms_2loop_2504(m.l3, l7, rho, mPhi, mH1=float(ms[0]))
@@ -189,7 +165,7 @@ def run_benchmark(label, mPhi, M, l2, l4, l5, l7, rho, step1, scheme="parwani", 
         b = bn.solve_bounce_1d(m, T, pm)
         return None if b is None else b["S3T"]
 
-    # First pass history with preliminary vw=0.55 to locate Tp2 accurately
+    # First pass with vw=0.55 for the preliminary Tn used in hydrodynamics.
     hist2 = bn.compute_step_history(
         s3t2,
         lambda T: m.thermo_props((0.0, 0.0, 0.0), T),
@@ -203,7 +179,7 @@ def run_benchmark(label, mPhi, M, l2, l4, l5, l7, rho, step1, scheme="parwani", 
     )
     Tp2 = hist2["Tp"]
 
-    # Exact EoS & Wall Velocity at far-ahead nucleation temperature Tn2
+    # Interpolated equation of state and velocity at the far-ahead temperature Tn2
     # (and quick LTE check at Tp2 for sensitivity!)
     Tn2 = hist2["Tn"]
     eos_n = wv.PhaseEoS(m, Tn2, nT=55)
@@ -211,8 +187,10 @@ def run_benchmark(label, mPhi, M, l2, l4, l5, l7, rho, step1, scheme="parwani", 
     vw_twz_n, wm_twz_n = wv.solve_vw_moments(eos_n, Tn2, extra_species="twz", v_min=0.38, v_max=0.66, n_scan=10)
     vw_phi_n, wm_phi_n = wv.solve_vw_moments(eos_n, Tn2, extra_species="twzphi", v_min=0.32, v_max=0.58, n_scan=10)
 
-    # Self-consistent percolation history using computed wall velocity
-    vw_self = vw_twz_n if vw_twz_n is not None else (vw_lte_n if vw_lte_n is not None else 0.55)
+    # The reported history requires a computed twz speed for percolation.
+    if vw_twz_n is None or wm_twz_n is None:
+        raise RuntimeError(f"{label}: no twz solution for percolation")
+    vw_self = vw_twz_n
     hist2 = bn.compute_step_history(
         s3t2,
         lambda T: m.thermo_props((0.0, 0.0, 0.0), T),
@@ -224,13 +202,14 @@ def run_benchmark(label, mPhi, M, l2, l4, l5, l7, rho, step1, scheme="parwani", 
         n_scan=14,
         vw_for_perc=vw_self,
     )
+    hist2["Tn_used_for_hydro_GeV"] = float(Tn2)
     Tp2 = hist2["Tp"]
     eos_p = wv.PhaseEoS(m, Tp2, nT=45)
     vw_lte_p, _ = wv.solve_vw_lte(eos_p, Tp2, v_min=0.30, v_max=0.72, n_scan=12)
     hist2["vw_lte_at_Tp2"] = float(vw_lte_p) if vw_lte_p is not None else None
     print(f"  [{label}] hydro done ({time.time()-t0:.1f}s): Tc={Tc2:.2f}, Tn={Tn2:.2f}, Tp={Tp2:.2f}, vw_LTE(Tn)={vw_lte_n}, vw_LTE(Tp)={vw_lte_p}, vw_twz={vw_twz_n}, vw_phi={vw_phi_n}", flush=True)
 
-    # Collisionless Vlasov upper bound on friction (at Tp2 hydro state of vw_phi_n and vw_twz_n)
+    # Collisionless Vlasov comparison with the twz hydrodynamic state.
     coll_bound = {}
     if wm_twz_n is not None:
         hy_ref = wm_twz_n["hydro"]
@@ -240,7 +219,7 @@ def run_benchmark(label, mPhi, M, l2, l4, l5, l7, rho, step1, scheme="parwani", 
         coll_bound["at_twz_Pcoll_twz_ov_T4"] = cf["twz"] / (Tn2 ** 4)
         coll_bound["at_twz_Pcoll_twzphi_ov_T4"] = cf["twzphi"] / (Tn2 ** 4)
         coll_bound["species_ov_T4"] = {k: float(v / (Tn2 ** 4)) for k, v in cf.items()}
-    # Find rigorous lower bound v_w^{Vlasov, twz} and v_w^{Vlasov, twzphi} where P_eq + P_coll = 0
+    # Look for sign changes in the collisionless approximation over the sampled speeds.
     for tag, key in [("twz", "twz"), ("twzphi", "twzphi")]:
         def pcoll_res(v):
             wm = wv.solve_wall_moments(eos_n, Tn2, v, extra_species="eq")
@@ -258,13 +237,15 @@ def run_benchmark(label, mPhi, M, l2, l4, l5, l7, rho, step1, scheme="parwani", 
                 break
         coll_bound[f"vw_vlasov_{tag}"] = vroot
 
-    # Exact 3-field O(3) bounce at Tp2 (and Tn2)
+    # Three-field O(3) bounce at Tp2.
     pp_min = m.find_min_1d(Tp2)[0]
     b3 = bn.solve_bounce_3d(m, Tp2, pp_min, nr=80, rmax_fac=45.0, tol=1e-3, full_coupled=full_3d)
+    if b3 is None or not b3["ok"] or (full_3d and not b3["full_coupled_used"]):
+        raise RuntimeError(f"{label}: requested electroweak profile did not converge")
     # 4-field singlet shift at bounce center
     _, ds_bounce_frac = m.shift_singlet_est(b3["p1"][0], b3["p2"][0], b3["p3"][0], step1)
 
-    # CPV transport on exact 3-field bounce profile!
+    # CPV transport on the three-field bounce profile.
     ze, mte, the, mwe, h_e = bn.extract_wall_profile_for_transport(m, b3, Tp2)
     # Evaluate for each hydro velocity regime:
     #   (i)   vw_lte_n  -> (T_+, v_+) and (T_+, v_w)
@@ -281,11 +262,13 @@ def run_benchmark(label, mPhi, M, l2, l4, l5, l7, rho, step1, scheme="parwani", 
         ("twzphi", vw_phi_n, wm_phi_n, wm_phi_n["hydro"] if wm_phi_n else None),
     ]:
         if vw_val is None or hy_obj is None:
-            continue
+            raise RuntimeError(f"{label}: missing hydrodynamic state for {name}")
         T_plus = hy_obj["Tp"]
         v_plus = hy_obj["vp"]
         tr_vp = tr.solve_transport_ck(ze, mte, the, mwe, h_e, T_plus, v_plus, g_star=110.75, sign_flip_positive=False)
         tr_vw = tr.solve_transport_ck(ze, mte, the, mwe, h_e, T_plus, vw_val, g_star=110.75, sign_flip_positive=False)
+        if not (tr_vp["ok"] and tr_vw["ok"]):
+            raise RuntimeError(f"{label}: transport did not converge for {name}")
         yb_table[name] = {
             "vw": float(vw_val),
             "mode": hy_obj["mode"],
@@ -314,7 +297,7 @@ def run_benchmark(label, mPhi, M, l2, l4, l5, l7, rho, step1, scheme="parwani", 
             "transport_max_bc": float(tr_vp["max_bc"]),
         }
 
-    # Note: sign of rho_tt is chosen to yield positive Y_B (sign of dth gives Y_B > 0; check raw sign too!)
+    # Retain the signed output from the original phase choice.
     tr_raw = tr.solve_transport_ck(ze, mte, the, mwe, h_e, Tp2, 0.45, g_star=110.75, sign_flip_positive=False)
     print(
         f"[{label}] ({time.time()-t0:.1f}s) mPhi={mPhi}, M={M}, l3={m.l3:.3f}, l2={l2}, l7={abs(l7):.2f}, rho={abs(rho):.2f}i | "
@@ -341,7 +324,7 @@ def run_benchmark(label, mPhi, M, l2, l4, l5, l7, rho, step1, scheme="parwani", 
             f"YB_fin/obs @vp={v['YB_final_ov_obs_at_vp']:+.3f} | @vw={v['YB_final_ov_obs_at_vw']:+.3f} | raw_sign={np.sign(tr_raw['ratio_obs']):+.0f}",
             flush=True,
         )
-    print(f"  Vlasov coll-less bounds: vw_twz>={coll_bound.get('vw_vlasov_twz')}, vw_twzphi>={coll_bound.get('vw_vlasov_twzphi')}", flush=True)
+    print(f"  Collisionless roots, twz={coll_bound.get('vw_vlasov_twz')}, twzphi={coll_bound.get('vw_vlasov_twzphi')}", flush=True)
     print(
         f"  EDMs: |d_n|={abs(edm2['dn']):.2e}, |d_p|={abs(edm2['dp']):.2e}, |d_e^top(mZ)|={abs(edm2['de_top']['mZ']):.2e}, "
         f"|d_e^3l(0)|={abs(de_3l['de_3loop_gam']):.2e} ({abs(de_3l['de_3loop_gam'])/4.1e-30:.2f}xJILA)",
@@ -510,13 +493,15 @@ def make_plots(mA, b3A, hist2A, ybA, convA, s1, hist1):
         return None
     paths = []
     # 1. Step 1 & Step 2 S3/T curves + 3-field bounce profile
-    fig, ax = plt.subplots(1, 3, figsize=(13.5, 3.8))
+    fig, ax = plt.subplots(1, 3, figsize=(13.5, 4.2))
+    fig.suptitle(r"BM-A   ·   Thermal history of an example excluded by $B_s$ mixing",
+                 color="#1d3348", fontsize=14, weight="bold")
     ax[0].plot(hist1["Ts_table"], hist1["S3T_table"], "o-", ms=3, color="#1f77b4")
     ax[0].axvline(hist1["Tn"], color="r", ls="--", lw=1, label=f"$T_{{n,1}}={hist1['Tn']:.0f}$ GeV")
     ax[0].axvline(hist1["Tp"], color="g", ls=":", lw=1.2, label=f"$T_{{p,1}}={hist1['Tp']:.0f}$ GeV")
     ax[0].set_xlabel("$T$ [GeV]")
     ax[0].set_ylabel("$S_3(T)/T$")
-    ax[0].set_title("Step 1: $U(1)_X$ transition")
+    ax[0].set_title("First step   ·   $U(1)_X$ breaking")
     ax[0].legend(fontsize=8)
     ax[0].grid(alpha=0.25)
 
@@ -525,7 +510,7 @@ def make_plots(mA, b3A, hist2A, ybA, convA, s1, hist1):
     ax[1].axvline(hist2A["Tp"], color="g", ls=":", lw=1.2, label=f"$T_{{p,2}}={hist2A['Tp']:.1f}$ GeV")
     ax[1].set_xlabel("$T$ [GeV]")
     ax[1].set_ylabel("$S_3(T)/T$")
-    ax[1].set_title("Step 2: EWPT (BM-A)")
+    ax[1].set_title("Electroweak step   ·   1D action")
     ax[1].legend(fontsize=8)
     ax[1].grid(alpha=0.25)
 
@@ -535,7 +520,7 @@ def make_plots(mA, b3A, hist2A, ybA, convA, s1, hist1):
     ax[2].plot(rT, b3A["p3"] * 10.0, label=r"$10\,\varphi_3(r)$")
     ax[2].set_xlabel(r"$r\,T_{p,2}$")
     ax[2].set_ylabel("Field [GeV]")
-    ax[2].set_title(r"3-field $O(3)$ bounce at $T_{p,2}$")
+    ax[2].set_title(r"Coupled $O(3)$ bounce at $T_{p,2}$")
     ax[2].legend(fontsize=8)
     ax[2].grid(alpha=0.25)
     plt.tight_layout()
@@ -544,22 +529,25 @@ def make_plots(mA, b3A, hist2A, ybA, convA, s1, hist1):
     plt.close(fig)
     paths.append(p1)
 
-    # 2. Y_B / Y_B^obs vs v_w with vertical bands for computed wall velocity!
-    fig, ax = plt.subplots(figsize=(6.2, 4.0))
+    # Hold temperature fixed when varying the speed supplied to transport.
+    fig, ax = plt.subplots(figsize=(7.25, 4.35))
     vs = np.array([float(k) for k in convA["transport"]["vw_scan_signed"].keys()])
     ys = np.array([abs(v) for v in convA["transport"]["vw_scan_signed"].values()])
-    ax.plot(vs, ys, "o-", color="#1f77b4", label=r"$|Y_B^{\rm init}|/Y_B^{\rm obs}$ (CK, $T_+$)")
-    ax.axhline(1.0, color="k", ls="--", lw=1, label=r"$Y_B^{\rm obs} = 8.7\times 10^{-11}$")
-    if "twzphi" in ybA and "twz" in ybA:
-        ax.axvspan(ybA["twzphi"]["vp"], ybA["twz"]["vp"], color="#2ca02c", alpha=0.18, label=r"Computed $v_+$ band ($tWZ\Phi$--$tWZ$)")
-    if "LTE" in ybA:
-        ax.axvline(ybA["LTE"]["vw"], color="#d62728", ls=":", lw=1.2, label=f"$v_w^{{\\rm LTE}}={ybA['LTE']['vw']:.3f}$ ($v_+={ybA['LTE']['vp']:.3f}$)")
-    ax.set_xlabel("Plasma / wall velocity ($v_+$ or $v_w$)")
+    temp = ybA["twz"]["Tp"]
+    ax.plot(vs, ys, "o-", color="#295daa", label=rf"Fixed $T_+ = {temp:.2f}$ GeV")
+    ax.axhline(1.0, color="#576b7d", ls="--", lw=1, label="Observed magnitude")
+    ax.axvline(ybA["twz"]["vp"], color="#008479", ls=":", lw=1.4,
+               label=r"$v_+$ from $tWZ$ at this temperature")
+    ax.scatter([ybA["twz"]["vp"]], [abs(ybA["twz"]["YB_init_ov_obs_at_vp"])],
+               s=52, marker="D", zorder=3, edgecolor="white", color="#008479")
+    ax.set_xlabel("Speed used in transport")
     ax.set_ylabel(r"$|Y_B^{\rm init}| / Y_B^{\rm obs}$")
-    ax.set_title("BM-A: Baryon asymmetry vs velocity")
-    ax.legend(fontsize=8)
+    ax.set_title(r"BM-A   ·   Speed sensitivity at fixed $T_+$", color="#1d3348", weight="bold")
+    ax.legend(fontsize=9)
     ax.grid(alpha=0.25)
-    plt.tight_layout()
+    fig.text(.5, .026, r"BM-A is excluded by $B_s$ mixing. The curve uses one wall profile.",
+             fontsize=9, color="#576b7d", ha="center")
+    plt.tight_layout(rect=(0, .065, 1, 1))
     p2 = os.path.join(HERE, "fig_yb_vs_vw.png")
     plt.savefig(p2, dpi=150)
     plt.close(fig)
@@ -569,17 +557,16 @@ def make_plots(mA, b3A, hist2A, ybA, convA, s1, hist1):
 
 def main():
     t_start = time.time()
-    # Step 1: vS = 3500 GeV, gX = 1.0 (mZp = 3500 GeV, m_hs = 682 GeV, ~100% DM or subdominant, LP_gX >> M_Pl)
+    # Step 1 at vS = 3500 GeV, gX = 1.0
     s1, hist1 = run_step1(vS=3500.0, gX=1.0, Tc2_ref=105.0, lS1_ref=-1.0e-3)
 
-    # BM-A: primary benchmark matching 2504.07705 Eq. (56) coupling range (|l7|=1.0, |rho|=0.5),
-    # achieving Y_B ~ Y_B^obs at computed v_w/v_+ (with explicit 3-loop BZ renormalization check!)
+    # BM-A and BM-B are kept for comparison. Both fail the flavor test.
     resA, mA, b3A, hist2A, ybA = run_benchmark(
         "BM-A", 350.0, 0.0, 0.8, 0.0, 0.0, 1.0, -0.5j, s1, full_3d=True
     )
-    # BM-B: strict p^2=0 zero-cancellation benchmark (|d_e^(3-loop BZ)| < 4.1e-30 e cm with NO subtraction shift!)
+    # BM-B has a smaller calculated self-energy insertion at p_sub^2 = 0.
     resB, _, _, _, _ = run_benchmark(
-        "BM-B_strict_p2_0", 360.0, 0.0, 0.8, 0.0, 0.0, 0.44, -0.5j, s1, full_3d=True
+        "BM-B", 360.0, 0.0, 0.8, 0.0, 0.0, 0.44, -0.5j, s1, full_3d=True
     )
     # Update Step 1 mPhi1^2 check using actual BM-A lS1_eff
     Tp1 = hist1["Tp"]
@@ -591,16 +578,17 @@ def main():
     plots = make_plots(mA, b3A, hist2A, ybA, convA, s1, hist1)
 
     out = {
-        "total_runtime_s": float(time.time() - t_start),
         "step1": hist1,
         "BM_A": resA,
         "BM_B": resB,
         "convergence_BM_A": convA,
-        "plots": plots,
+        "plots": [os.path.basename(path) for path in plots] if plots else [],
     }
+    bs_mixing.annotate(out)
     path = os.path.join(HERE, "results_main.json")
     with open(path, "w") as f:
-        json.dump(out, f, indent=2)
+        json.dump(out, f, indent=2, allow_nan=False)
+        f.write("\n")
     print(f"\nDONE in {time.time()-t_start:.1f}s -> saved {path}", flush=True)
 
 

@@ -1,281 +1,344 @@
-# PC-003396: Electroweak Baryogenesis in a Classically Conformal Extension of the Standard Model
+# PC-003396 · Electroweak baryogenesis in two classically conformal Higgs sectors
 
-## 1. Executive Summary
+## 1. Result and scope
 
-We investigate electroweak baryogenesis (EWBG) in strictly scale-invariant (zero tree-level mass parameters), anomaly-free, renormalizable extensions of the Standard Model (SM) with **one unified thermal history** from zero-temperature Coleman–Weinberg (CW) symmetry breaking through thermal bubble nucleation, percolation, reheating, self-consistent non-bag hydrodynamics and bubble-wall velocity, semiclassical WKB CP-violating (CPV) transport, and post-reheating broken-phase sphaleron washout plus entropy dilution.
+**Partial result.** We studied a finite grid of scale-invariant two-Higgs-doublet models and two examples with an additional dark scalar. **BM-A and BM-B are excluded by $B_s$ mixing** under the flavor constraint of [Nhi and Senaha, Fig. 5](https://arxiv.org/html/2509.14708v1#S3.F5). Neither the construction of an allowed model producing $Y_B^{\rm obs}=8.7\times10^{-11}$ nor a class-wide exclusion follows from these calculations.
 
-Our analysis establishes **three main results**:
+* **Without the singlet**, 23 of 120 inputs pass the original Higgs-coupling, sampled quartic-positivity and electron-EDM screens. Among the 69 signed production estimates in §3, the maximum values of $|Y_B|/Y_B^{\rm obs}$ at $v_w=0.10,0.30,0.55$ are **0.256741, 0.166046 and 0.116069**, respectively. All three come from the same point and have negative $Y_B$. The grid does not cover continuous parameters or determine physical wall speeds.
+* **With the singlet**, the calculated charged-Higgs shifts in $\Delta M_s$ are **+8.68%** (BM-A) and **+8.41%** (BM-B), versus **+2.75%** at the approximate reference boundary (§5.2). The original thermal histories illustrate how the computed wall velocities, CP-violating transport and washout enter the prediction. The two friction prescriptions give $Y_B^{\rm fin}/Y_B^{\rm obs}=0.609$ and $0.868$ for BM-A, $0.277$ and $0.387$ for BM-B. Their spread is a sensitivity check. Neither example reaches the central target with our default sphaleron rate. At zero subtraction momentum the computed three-loop electron-EDM insertion alone exceeds the JILA limit for BM-A. For BM-B this one term is just below the limit. The full EDM remains undetermined (§5.3).
 
-1. **Quantified No-Go for minimal pure CC-g2HDM (no singlet, scoped to $\rho_{ee}=0$, $\lambda_4=\lambda_5\in[0,-2.5]$):** In the minimal classically conformal general two-Higgs-doublet model ($\mu_{11}^2 = \mu_{22}^2 = \mu_{12}^2 = 0$) with top-philic $\rho_{tt} \in \mathbb{C}$ (all other $\rho^f = 0$), Gildener–Weinberg (GW) minimization with $m_h = 125.18\ \text{GeV}$ fixes $m_\Phi \simeq 380\ \text{GeV}$ ($\lambda_3 = 4.815$, $\Lambda_{\rm GW} = 257.6\ \text{GeV}$, 1-loop Landau pole $\Lambda_{\rm LP}^{(4\pi)} = 4.0\text{–}6.8\ \text{TeV}$). Because $\mu_{12}^2 = 0$, canceling the 1-loop tadpoles via $\lambda_6$ leaves an irreducible 1-loop $H_1$–$H_{2,3}$ mixing ($\alpha_{12} \sim 0.038\,\lambda_7^R$), driving a 2-loop Barr–Zee electron EDM $|d_e^{\rm BZ}| \approx 2.3\times 10^{-28}\,|\mathrm{Im}(\lambda_7\rho_{tt})|\,e\cdot\text{cm}$. Across our 120-point scan ($\rho_{ee}=0$, $\lambda_4=\lambda_5\in[0,-2.5]$), JILA 2023 ($|d_e| < 4.1\times 10^{-30}\,e\cdot\text{cm}$) restricts $|\mathrm{Im}(\lambda_7\rho_{tt})| \le 0.0150$, suppressing $|Y_B|/Y_B^{\rm obs}$ to $\le 0.0033$ ($\lambda_4=\lambda_5=0$) or $\le 0.034$ (custodial $\lambda_4=\lambda_5=-2.0$). (We note that Nguyen & Senaha [`2509.14708`] identify nontrivial vanishing-$e$EDM regions in pure CC-g2HDM outside this scan: for $\rho_{tt}$ alone at $m_H \gtrsim 500\ \text{GeV}, m_A \lesssim 250\ \text{GeV}$, and with complex $\rho_{ee} \neq 0$.)
+## 2. Model and conventions
 
-2. **Viable unified solution in classically conformal gauged-$U(1)_X$ g2HDM (`CC-g2HDM+S_X`):** Adding a single SM-singlet complex scalar $\mathbb{S}$ charged under a dark $U(1)_X$ ($q_S=1$, gauge boson $Z'$, $g_X=1.0$, $v_S = 3500\ \text{GeV}$) eliminates all tree-level mass parameters while remaining 100% anomaly-free, free of kinetic mixing ($\epsilon = 0$ enforced by $C_X$ charge conjugation: $Z'_\mu \to -Z'_\mu, \mathbb{S} \to \mathbb{S}^*$), and domain-wall-free ($G\mu = 2.58\times 10^{-31}$). Step 1 breaks $U(1)_X$ radiatively at $T_{n,1} = 515.2\ \text{GeV}$, $T_{p,1} = 466.5\ \text{GeV}$ and reheats to $T_{\rm reh,1} = 491.1\ \text{GeV} \gg T_{c,2} \approx 105\ \text{GeV}$ (completing cleanly, $3 + T\,dI/dT = -47.1 < 0$, $\alpha_1 = 0.200$, $\beta_1/H_* = 135.8$, $D_1 = 1.140$, virial $= 1.0001$), leaving $Z'$ as a dark-matter candidate with $\Omega_{Z'} h^2 = 0.1114$ ($92.8\%$ of DM) and $\sigma_{\rm SI}^{\rm eff} = 3.42\times 10^{-49}\ \text{cm}^2$ ($>2700\times$ below LZ 2024). Natural $\mathcal{O}(10^{-4}\text{–}10^{-3})$ portals $\lambda_{S1}, \lambda_{S2}, \lambda_{S12}$ induce Step 2 (limited-supercooling EWPT, $T_{c,2} \approx 103\text{–}105\ \text{GeV}$, $T_{p,2} \approx 93\text{–}97\ \text{GeV}$, $\alpha_2 \approx 0.017\text{–}0.021$, $v_{\rm reh}/T_{\rm reh} \approx 2.14\text{–}2.31$, complete washout suppression $1 - S_{\rm wash} < 10^{-14}$) and exact 1-loop Higgs alignment ($\kappa_{V,t,b,\tau} \simeq 1.0000$, $\kappa_\gamma = 0.948$, $\kappa_3 = 1.45\text{–}1.51$, $\Delta T \approx 0$, $\Delta S \approx 8.5\times 10^{-5}$), with Step 1/Step 2 decoupling $\delta s/v_S = +3\times 10^{-5}$.
-   - **BM-A** ($m_\Phi=350\ \text{GeV}$, $M=0$, $\lambda_2=0.8$, $\lambda_7=1.0$, $\rho_{tt}=-0.5i$, matching the coupling domain of Aiko et al. [`2504.07705`] Eq. 56): walls remain subsonic/barely hybrid ($v_w^{\rm LTE}=0.592$, $v_w^{(tWZ)}=0.597$ [$v_+=0.486$], $v_w^{(tWZ\Phi)}=0.430$ [$v_+=0.397$]; collisionless Vlasov friction exceeds driving pressure below $v_w=0.20$, preventing runaway), yielding **$Y_B^{\rm fin}/Y_B^{\rm obs} = +0.609$ ($tWZ$) to $+0.868$ ($tWZ\Phi$)** directly (raw positive sign) using the modern lattice sphaleron rate $\Gamma_{\rm sph,s} = 13.9\,\alpha_W^5 T^4$ [`2508.09989`] ($+1.016$ to $+1.447$ in the older `2001.00568` $\Gamma_{\rm sph}=10^{-6}T^4$ normalization). All 1- and 2-loop EDMs are far below limits ($|d_n|=1.12\times 10^{-28}$, $|d_p|=1.60\times 10^{-28}$, $|d_e^{\rm top}(m_Z)|=6.72\times 10^{-31}\,e\cdot\text{cm}$), while the newly evaluated 3-loop Barr–Zee $\widehat\Pi_{12,13}^{\lambda_7}$ insertion exceeds JILA at $p_{\rm sub}^2=0$ ($9.04\times 10^{-30}\,e\cdot\text{cm}$, $2.20\times\text{JILA}$) and satisfies JILA only for a finite alignment subtraction scale $p_{\rm sub}^2\sim -v^2$.
-   - **BM-B** ($m_\Phi=360\ \text{GeV}$, $M=0$, $\lambda_2=0.8$, $\lambda_7=0.44$, $\rho_{tt}=-0.5i$): strict $p^2=0$ **zero-cancellation** benchmark satisfying even the 3-loop Barr–Zee $\widehat\Pi_{12,13}^{\lambda_7}$ $e$EDM ($|d_e^{(3\text{-loop BZ},\gamma)}| = 3.91\times 10^{-30}\,e\cdot\text{cm} = 0.95\times \text{JILA}$; incl. $Z$-mediated estimate $4.01\times 10^{-30} = 0.98\times\text{JILA}$), yielding $Y_B^{\rm fin}/Y_B^{\rm obs} = +0.277$ ($tWZ$) to $+0.387$ ($tWZ\Phi$) — within the $\mathcal{O}(2\text{–}3)$ 2-moment WKB theoretical uncertainty.
-
-3. **Technical findings & audit-verified fixes:**
-   - **Previously omitted 3-loop Barr–Zee electron EDM (self-energy insertion):** Inserting the UV-finite 1-loop mixed self-energy $\widehat{\Pi}_{12,13}^{\lambda_7}(-Q^2)$ ([`2504.07705`] Eq. 45) inside the top-loop Barr–Zee diagram gives $|d_e^{(3\text{-loop BZ},\gamma)}| = 9.04\times 10^{-30}\,e\cdot\text{cm}$ ($2.20\times\text{JILA}$) at BM-A ($p_{\rm sub}^2=0$) — $13.5\times$ larger than the 2-loop RG-induced $|d_e^{\rm top}(m_Z)|$. It crosses zero near $p_{\rm sub}^2 \approx -v^2$, while BM-B satisfies JILA at $p_{\rm sub}^2=0$ with zero shift. Non-$\widehat\Pi_{12,13}$ 3-loop Barr–Zee vertex/triangle topologies remain uncomputed.
-   - **Principal-value $1/P_z$ quadrature singularity in CK `Q8o1`/`Q9o1`:** Exact singularity-subtracted split-interval quadrature (analytic $\operatorname{arsinh}/\ln$ subtraction at $y_0=wv_w/p_w$) removes small-$x$ Gauss–Legendre spikes, giving smooth monotonic $Y_B(v)$ and **$0.72\%$ ($v_+=0.486$) / $0.33\%$ ($v_+=0.397$)** BVP convergence.
-   - **Sign & loop-function audit fixes:** All calculations below use the verified conventions $m_t = (y_t\varphi_1 + \rho_{tt}(\varphi_2 - i\varphi_3))/\sqrt{2}$, rephasing-invariant $\tilde c_t^{(i)} = -(\mathrm{Im}\,\rho_{tt}\,R_{i1} - \mathrm{Re}\,\rho_{tt}\,R_{i2})/y_t$, and exact `C23[a,b,t]` matching [`2504.07705`] Eq. (60) (with only the single genuine typo `D - cx -> D + cx` in `C0[t,a,b]` corrected).
-
----
-
-## 2. Model Definition (`CC-g2HDM+S_X`)
-
-The field content extends the SM by a second Higgs doublet $\Phi_2$ (same SM quantum numbers as $\Phi_1$, neutral under $U(1)_X$) and a complex SM-singlet scalar $\mathbb{S}$ with dark $U(1)_X$ charge $q_S=1$ and gauge boson $Z'_\mu$ (coupling $g_X$). All SM fermions are neutral under $U(1)_X$, so gauge and gravitational anomalies cancel identically. Dark charge conjugation $C_X$ ($Z'_\mu \to -Z'_\mu, \mathbb{S} \to \mathbb{S}^*$) forbids $U(1)_Y$–$U(1)_X$ kinetic mixing ($\epsilon = 0$ identically) and stabilizes $Z'$ as dark matter. Breaking $U(1)_X$ leaves no domain walls (only local cosmic strings with $G\mu = \pi v_S^2/M_{\rm Pl}^2 \simeq 2.58\times 10^{-31}$).
-
-In the Higgs basis $\Phi_1 = (G^+, (h_1+iG^0)/\sqrt{2})^T$, $\Phi_2 = (H^+, (h_2+ih_3)/\sqrt{2})^T$, $\mathbb{S} = s/\sqrt{2}$, the strictly classically conformal tree-level potential is
+In the Higgs basis let $\Phi_1,\Phi_2$ be weak doublets with the same SM charges. In the extended model only the complex SM singlet $\mathbb S$ carries dark $U(1)_X$ charge, taken as unity. There are no new chiral fermions. We impose $Z'_\mu\mapsto-Z'_\mu$, $\mathbb S\mapsto\mathbb S^*$ to forbid kinetic mixing. All tree-level couplings in the scalar potential are dimensionless. Write $X_i=\Phi_i^\dagger\Phi_i$, $Z=\Phi_1^\dagger\Phi_2$ and $X_S=|\mathbb S|^2$. Then
 $$
 \begin{aligned}
-V_{\rm tree}(\Phi_1,\Phi_2,\mathbb{S}) &=
-\frac{\lambda_1}{2}|\Phi_1|^4 + \frac{\lambda_2}{2}|\Phi_2|^4 + \lambda_3|\Phi_1|^2|\Phi_2|^2 + \lambda_4|\Phi_1^\dagger\Phi_2|^2 \\
-&\quad + \left[\frac{\lambda_5}{2}(\Phi_1^\dagger\Phi_2)^2 + \lambda_6|\Phi_1|^2(\Phi_1^\dagger\Phi_2) + \lambda_7|\Phi_2|^2(\Phi_1^\dagger\Phi_2) + \mathrm{h.c.}\right] \\
-&\quad + \lambda_S|\mathbb{S}|^4 + \lambda_{S1}|\mathbb{S}|^2|\Phi_1|^2 + \lambda_{S2}|\mathbb{S}|^2|\Phi_2|^2 - \left[\lambda_{S12}|\mathbb{S}|^2(\Phi_1^\dagger\Phi_2) + \mathrm{h.c.}\right].
+V_0 ={}& \tfrac12\lambda_1 X_1^2+\tfrac12\lambda_2 X_2^2+\lambda_3 X_1 X_2+\lambda_4 |Z|^2
++\left[\tfrac12\lambda_5 Z^2+(\lambda_6 X_1+\lambda_7 X_2)Z+\mathrm{h.c.}\right]\\
+ &+\lambda_S X_S^2 + X_S\left(\lambda_{S1}X_1+\lambda_{S2}X_2
+ -[\lambda_{S12}Z+\mathrm{h.c.}]\right).
 \end{aligned}
 $$
-In the Yukawa sector we impose a top-philic structure in the Higgs basis,
+For the singlet-free model drop the second line and the dark gauge sector. The top interactions are
 $$
--\mathcal{L}_Y \supset y_t \bar{Q}_3 \tilde{\Phi}_1 t_R + \rho_{tt} \bar{Q}_3 \tilde{\Phi}_2 t_R + \mathrm{h.c.}, \qquad \rho^f = 0\ \text{for all other flavors,}
+-\mathcal L_Y\supset\bar Q_{3L}(y_t\widetilde\Phi_1+\rho_{tt}\widetilde\Phi_2)t_R+\mathrm{h.c.},\qquad
+y_t=\sqrt{2}m_t/v.
 $$
-so the background-field top mass is $m_t(\varphi_1,\varphi_2,\varphi_3) = [y_t\varphi_1 + \rho_{tt}(\varphi_2 - i\varphi_3)]/\sqrt{2}$, consistent with $z = \Phi_1^\dagger\Phi_2 = \frac{1}{2}\varphi_1(\varphi_2+i\varphi_3)$ and the thermal mass coefficient $c_{12} = (\lambda_6+\lambda_7)/4 + y_t\rho_{tt}^*/4$.
-
-**1-loop RG stability of $\rho_{ee}=0$ for Barr–Zee eEDMs:** At one loop, the top-Yukawa trace induces $\beta_{\rho_{ee}} \supset \frac{N_c y_t \rho_{tt}^* y_e}{16\pi^2}$, so the RG-generated $\rho_{ee}^{\rm RG} \propto \rho_{tt}^*$ carries the exact conjugate phase of $\rho_{tt}$. Consequently, both Barr–Zee couplings for $H_{2,3}$ ($\tilde c_e c_t$ and $c_e \tilde c_t$) are proportional to $\mathrm{Im}[\rho_{ee}^{\rm RG}\rho_{tt}] \propto \mathrm{Im}[|\rho_{tt}|^2] \equiv 0$.
-
-When $\mathbb{S}$ acquires a CW VEV $v_S = 3500\ \text{GeV}$, the portal terms dynamically generate the effective 2HDM quadratic parameters
+All other extra Yukawas, including $\rho_{ee}$, are set to zero at the input scale. We use neutral backgrounds $\sqrt{2}(\Phi_1^0,\Phi_2^0)=(\varphi_1,\varphi_2+i\varphi_3)$, so
 $$
-\mu_{11}^2 = \frac{1}{2}\lambda_{S1} v_S^2, \qquad \mu_{22}^2 = \frac{1}{2}\lambda_{S2} v_S^2 \equiv M^2, \qquad \mu_{12}^2 = \frac{1}{2}\lambda_{S12} v_S^2,
+m_t(\varphi)=\frac{y_t\varphi_1+\rho_{tt}(\varphi_2-i\varphi_3)}{\sqrt{2}}.
 $$
-with custodial degeneracy $\lambda_4 = \lambda_5 = 0 \implies m_{H_2} = m_{H_3} = m_{H^\pm} = m_\Phi$ at tree level ($\Delta T = 0$ identically). Setting $\lambda_6 = 0$ at tree level and choosing $\lambda_{S12}$ to cancel the 1-loop mixed self-energies $\Pi_{12,13}(0)$ enforces exact $p^2=0$ Higgs alignment in the effective potential (EP) renormalization scheme (following [`2504.07705`] Sec. 2.2, with Goldstone IR regulator $m_{\rm IR} = m_h$ as in [`2603.07189`]).
+The transport source depends on the spatially varying phase of this mass. The thermal mixing coefficient is $c_{12}=(\lambda_6+\lambda_7+y_t\rho_{tt}^*)/4$. The extra Yukawa assumption defines the calculation at this scale. We do not claim that the zeros persist under general renormalization-group evolution.
 
----
+[model.py](model.py) evaluates the one-loop effective potential with Parwani thermal resummation by default. The common inputs $(v,m_h,m_t,m_W,m_Z)$ in GeV are $(246.22,125.18,172.69,80.377,91.1876)$. In the extended model, radiative breaking gives $\langle\mathbb S\rangle=v_S/\sqrt2$ and generates
+$$
+(\mu_{11}^2,\mu_{22}^2,\mu_{12}^2)=\tfrac12 v_S^2(\lambda_{S1},\lambda_{S2},\lambda_{S12}).
+$$
+We freeze the singlet at its broken minimum during the electroweak step and estimate the induced displacement. In this effective theory the adjustable mixed quadratic term and finite quartic counterterms allow tadpole cancellation and alignment of the neutral effective-potential Hessian at $p^2=0$. Pole observables and amplitudes at nonzero momentum need not share this alignment.
 
-## 3. Quantified No-Go for Minimal Pure CC-g2HDM (No Singlet; $\rho_{ee}=0$, $\lambda_4=\lambda_5\in[0,-2.5]$)
+## 3. Singlet-free grid and fixed-speed transport
 
-Setting $\mathbb{S}=0$ ($\mu_{11}^2 = \mu_{22}^2 = \mu_{12}^2 = 0$), the 1-loop GW mass relation for the scalon $m_h = 125.18\ \text{GeV}$ gives $2 m_{H^\pm}^4 + m_{H_2}^4 + m_{H_3}^4 + 6 m_W^4 + 3 m_Z^4 - 12 m_t^4 = 8\pi^2 v^2 m_h^2$, fixing $\lambda_3 = 4.815$, $m_\Phi \simeq 380\ \text{GeV}$, and $\Lambda_{\rm GW} = 257.6\ \text{GeV}$ when $\lambda_4=\lambda_5=0$ (1-loop $\Lambda_{\rm LP}^{(4\pi)} = 3.99\ \text{TeV}$ at $\lambda_2=1.0, |\lambda_7|=1.2$; $6.76\ \text{TeV}$ at $\lambda_2=0.5, |\lambda_7|=0.03$).
+### 3.1 Selection
 
-In a **120-point scan** (`submission/PC-003396/run_nogo_cc_g2hdm.py`, `nogo_cc_g2hdm.json`) over $\lambda_2\in\{0.5,1.0\}$, $\lambda_4=\lambda_5\in\{0,-1.0,-1.5,-2.0,-2.5\}$, $|\lambda_7|\in\{0,0.03,0.1,0.2,0.5,1.0\}$, $|\rho_{tt}|\in\{0.2,0.5\}$ with $\rho_{ee}=0$, only **23 points** pass Higgs alignment ($\kappa_V^2\ge 0.90$), BFB, and JILA 2023 ($|d_e^{\rm BZ}|<4.1\times 10^{-30}\,e\cdot\text{cm}$), and every one has $|\mathrm{Im}(\lambda_7\rho_{tt})| \le 0.0150$. Representative EWBG evaluations (PV-subtracted CK solver, exact $m_t$ and $\tilde c_t$ conventions):
+Here all three quadratic parameters vanish. The Gildener–Weinberg mass relation used in `build_cc_g2hdm` is
+$$
+2m_{H^\pm}^4+m_{H_2}^4+m_{H_3}^4+6m_W^4+3m_Z^4-12m_t^4=8\pi^2v^2m_h^2 .
+$$
+With real $\lambda_5$ the heavy squared masses entering this relation are $v^2/2$ times $\lambda_3,\lambda_3+\lambda_4+\lambda_5,\lambda_3+\lambda_4-\lambda_5$, respectively. We solve for $\lambda_3$ at each splitting. At $\lambda_4=\lambda_5=0$ the result is $\lambda_3=4.8154$ and $\Lambda_{\rm GW}=257.6$ GeV. Starting from the flat-direction values $\lambda_1=\lambda_6=0$, the code iterates the tadpole conditions five times, then diagonalizes the one-loop neutral Hessian.
 
-| Benchmark | Masses [GeV] | $\kappa_V^2$ | BFB | $|d_e^{\rm BZ}|/d_e^{\rm JILA}$ | $Y_B/Y_B^{\rm obs}$ ($v_w=0.10 / 0.30 / 0.55$) |
-|---|---|---:|:---:|---:|---|
-| `BM_l7_1p2` ($\lambda_4=0, \lambda_7=1.2, \rho=0.4i$) | [123.8, 380.1, 383.2] | 0.997 | yes | 27.27 | $(+0.249, +0.139, +0.174)$ |
-| `BM_l7_0p5` ($\lambda_4=0, \lambda_7=0.5, \rho=0.5i$) | [124.9, 380.1, 380.3] | 0.999 | yes | 14.27 | $(+0.076, +0.036, +0.073)$ |
-| `BM_jila_l7_0p03` ($\lambda_4=0, \lambda_7=0.03, \rho=0.5i$) | [125.1, 379.7, 380.3] | 1.000 | yes | **0.86** | $(+0.0017, -0.0001, +0.0033)$ |
-| `BM_jila_l7_0p02` ($\lambda_4=0, \lambda_7=0.02, \rho=0.5i$) | [125.1, 379.7, 380.3] | 1.000 | yes | **0.57** | $(+0.0011, -0.0001, +0.0022)$ |
-| `BM_cust_m1p5_l7_0` ($\lambda_4=\lambda_5=-1.5, \lambda_7=0$) | [125.1, 263.4, 400.5] | 1.000 | yes | 1.18 | $(-0.289, -0.186, -0.130)$ |
-| `BM_cust_m2p0_l7_0p2` ($\lambda_4=\lambda_5=-2.0, \lambda_7=0.2$) | [125.1, 206.3, 402.4] | 0.999 | yes | 7.72 | $(-0.287, -0.196, -0.082)$ |
-| `BM_cust_m2p0_l7_0p02` ($\lambda_4=\lambda_5=-2.0, \lambda_7=0.02$) | [125.2, 206.7, 402.9] | 1.000 | yes | **0.96** | $(-0.034, -0.023, -0.010)$ |
-| `BM_cust_m2p5_l7_0` ($\lambda_4=\lambda_5=-2.5, \lambda_7=0$) | [120.3, 127.0, 399.9] | 0.729 | yes | 8.47 | $(-0.780, -0.519, -0.653)$ |
-| `BM_cust_m2p5_l7_0p1` ($\lambda_4=\lambda_5=-2.5, \lambda_7=0.1$) | [120.5, 125.6, 400.1] | 0.918 | yes | 7.89 | $(-0.307, -0.198, -0.081)$ |
+The Cartesian grid is
+$$
+\begin{aligned}
+\lambda_2&\in\{0.5,1.0\},&\lambda_4=\lambda_5&\in\{0,-1,-1.5,-2,-2.5\},\\
+\lambda_7&\in\{0,0.03,0.1,0.2,0.5,1\}\quad(\text{real}),&
+|\rho_{tt}|&\in\{0.2,0.5\}.
+\end{aligned}
+$$
+There is **one phase per input**. Set $\arg\rho_{tt}=\pi/4$ for $\lambda_4\ne0$ and $\lambda_7=0$ together, and $\pi/2$ otherwise. The $2\times5\times6\times2=120$ points are indexed in this order with $|\rho_{tt}|$ varying fastest. The three original cuts are unchanged.
 
-Inside this scan, every JILA-safe point achieves at most $|Y_B|/Y_B^{\rm obs} \le 0.0033$ ($\lambda_4=\lambda_5=0$) or $\le 0.034$ ($\lambda_4=\lambda_5=-2.0$) — at least **$29\times$ too small**. **Scope caveat:** Nguyen & Senaha ([`2509.14708`]) show that pure CC-g2HDM does admit nontrivial $e$EDM cancellation regions outside this scan, namely at strongly split masses $m_H \gtrsim 500\ \text{GeV}, m_A \lesssim 250\ \text{GeV}$ for $\sin 2\phi_{tt} \neq 0$ (i.e. $|\lambda_4|=|\lambda_5| > 2.5$), or with an additional complex $\rho_{ee} \neq 0$. Our no-go statement applies strictly to the scanned domain ($\rho_{ee}=0$, $\lambda_4=\lambda_5\in[0,-2.5]$), motivating `CC-g2HDM+S_X`, where $\lambda_{S12}$ cancels $\Pi_{12,13}(0)$ while preserving classical scale invariance and custodial degeneracy.
+1. Find the neutral eigenstate with largest overlap with $\varphi_1$ and require its squared overlap $\kappa_V^2\ge0.90$.
+2. Require $\lambda_2>0$ and a positive sampled minimum of the doublet quartic. For $X_1=u$, $X_2=1-u$, $Z=r\sqrt{u(1-u)}e^{i\phi}$, the code samples 2,000 uniform triples in $[0,1]^2\times[0,2\pi)$ with NumPy seed 42 at each point. The flag `pass_bfb` denotes this numerical screen only. It does not certify boundedness in every direction or a global vacuum.
+3. Require $|d_e^{\rm BZ}|<4.1\times10^{-30}\ e\,\mathrm{cm}$, the [JILA 2023 limit](https://arxiv.org/abs/2212.11841) applied to the included top-loop photon and $Z$ Barr–Zee terms in [edms.py](edms.py). For neutral eigenstates $H_i=R_{ij}\varphi_j$ the CP-odd top coupling in that convention is $-(\mathrm{Im}\,\rho_{tt} R_{i2}-\mathrm{Re}\,\rho_{tt} R_{i3})/y_t$ (one-based indices).
 
----
+Of 120 points, 105 pass the overlap test, 106 pass the sampled quartic test and 23 pass the EDM test when counted separately. Exactly 23 pass all three. $B_s$ mixing is **not** an additional selection in this count. The largest $|\mathrm{Im}(\lambda_7\rho_{tt})|$ among the 23 is 0.015. That number does not bound the CP source. Under $\Phi_2\to e^{i\chi}\Phi_2$ the transformed couplings include $\rho_{tt}\to e^{i\chi}\rho_{tt}$ and $\lambda_5\to e^{-2i\chi}\lambda_5$. Thus $\mathrm{Im}(\lambda_5\rho_{tt}^2)$ is also invariant and can be nonzero when $\lambda_7=0$. The split, $\pi/4$ rows are essential.
 
-## 4. Step 1: Dark $U(1)_X$ Radiative Breaking and Cosmology
+**What the stability screen misses.** A direct check of the same polynomial gives a counterexample to interpreting the sampled minimum as a boundedness certificate. Set $\Phi_2=i t\Phi_1$ with $t=1/500$, so $X_2=t^2X_1$ and $Z=i t X_1$. Because $\lambda_4=\lambda_5$ and $\lambda_7$ is real,
+$$
+\frac{V_4}{X_1^2}=\frac{\lambda_1}{2}+\lambda_3 t^2+\frac{\lambda_2}{2}t^4-2t\,\mathrm{Im}\,\lambda_6 .
+$$
+For the 23 sets of **tadpole-adjusted** coefficients this ranges from $-1.2952\times10^{-4}$ to $-1.7869\times10^{-5}$. [verify.py](verify.py) evaluates both the unreduced and reduced expressions, with each value recorded in [scan.csv](scan.csv). This checks the polynomial actually sampled, which includes loop-sized shifts to $\lambda_1,\lambda_6$. It is distinct from the leading flat-direction potential and from a stability analysis of the full loop-corrected theory. We retain the original selection for the requested comparison and make no claim of physical vacuum stability for these 23 points.
 
-Both benchmarks share the same Step-1 sector: $v_S = 3500.0\ \text{GeV}$, $g_X = 1.0$, $\mu = \Lambda_{\rm GW,1} = m_{Z'} e^{-1/6} = 2962.7\ \text{GeV}$ ($\lambda_S(\Lambda_{\rm GW,1}) = 0$), giving $m_{Z'} = 3500.0\ \text{GeV}$ and $m_{h_s} = \sqrt{3 g_X^4/(8\pi^2)}\,v_S = 682.2\ \text{GeV}$. The 1-loop $U(1)_X$ Landau pole lies far above the Planck scale ($\log_{10}(\Lambda_{\rm LP}^{g_X}/\text{GeV}) = 106.4$).
+### 3.2 Calculation for all survivors
 
-| Step-1 Quantity | Value | Check |
-|---|---:|---|
-| $T_{c,1}$ / $T_{n,1}$ / $T_{p,1}$ ($I=0.34$) / $T_{e,1}$ ($I=1$) | $1112.6 / 515.2 / 466.5 / 463.0\ \text{GeV}$ | $S_3/T = 144.0$ ($T_n$), $128.7$ ($T_p$) |
-| Derrick virial $K/(-3P)$ at $T_{p,1}$ | $1.0001$ | exact $O(3)$ bounce |
-| Completion $3 + T\,dI/dT|_{T_{p,1}}$ | $-47.11$ | completed ($<0$) |
-| $\alpha(T_{n,1})$ / $\alpha(T_{p,1})$ / $\beta/H_*|_{T_{p,1}}$ | $0.1346 / 0.2002 / 135.8$ | $\psi(T_{p,1}) = 0.9766$ |
-| $T_{\rm reh,1}$ (energy conservation) | $491.1\ \text{GeV}$ | $> T_{c,2} = 105.0\ \text{GeV}$ (even $T=0$ vacuum alone gives $314.5\ \text{GeV}$) |
-| Entropy dilution $D_1 = s_b(T_{\rm reh,1})/s_s(T_{p,1})$ | $1.140$ | $H(T_{p,1}) = 3.17\times 10^{-13}\ \text{GeV}$ |
-| 2-field stability $m_{\Phi_1}^2(s_{p,1}, T_{p,1})$ (BM-A) | $+2.31\times 10^5\ \text{GeV}^2$ | $>0$, EW field remains at $0$ |
-| $Z'$ freeze-out $\langle\sigma v\rangle$ / $x_f$ / $\Omega_{Z'} h^2$ | $1.975\times 10^{-9}\ \text{GeV}^{-2}$ / $25.93$ / **$0.1114$** | $92.8\%$ of DM (covariant $Z'Z'\to h_s h_s$, $r\to 0$ limit $11 g_X^4/(144\pi m_{Z'}^2)$ verified) |
-| $\sigma_{\rm SI}$ / $\sigma_{\rm SI}^{\rm eff}$ (BM-A; BM-B) | $3.69 / 3.42\times 10^{-49}\ \text{cm}^2$ ($1.89 / 1.76\times 10^{-49}$) | LZ 2024 approx. $9.45\times 10^{-46}\ \text{cm}^2$ (safe by $>2700\times$) |
-| Cosmic string tension $G\mu$ | $2.58\times 10^{-31}$ | negligible vs. PTA/CMB bounds |
+[run_nogo_cc_g2hdm.py](run_nogo_cc_g2hdm.py) first screens the grid and then calls `eval_pure_point(..., run_ewbg=True)` for **every** survivor. We use the original estimator so that the result can be compared directly to the earlier examples. We find $T_c$ on the $\varphi_1$ axis and use the one-dimensional $S_3/T\simeq140$ crossing (temperature root tolerance 0.1 GeV) as a proxy for $T_n$. We hold this radial profile fixed and solve for the two transverse fields with 65 initial nodes (`full_coupled=False`). The wall profile supplies $|m_t|$ and $\arg m_t$ to the transport calculation of §7.1 on $-30\le zT_n\le50$ with 320 initial nodes and tolerance $10^{-4}$. We pass $T_n$ and **prescribed** speeds $0.10,0.30,0.55$ to the solver. Signs are retained.
 
----
+These are production estimates before any subsequent washout or entropy dilution. This scan does not compute percolation, wall dynamics, hydrodynamic heating or reheating for its 23 points. It cannot establish the final yield for a self-consistent history in this sector.
 
-## 5. Step 2 Benchmarks: Spectrum, Constraints, and EDMs
+### 3.3 Signed yields
 
-We present two fully self-consistent `CC-g2HDM+S_X` benchmarks (with Parwani thermal resummation and $\mu = m_\Phi$):
-- **BM-A:** $m_\Phi = 350\ \text{GeV}$, $M = 0$, $\lambda_2 = 0.8$, $\lambda_4 = \lambda_5 = 0$, $\lambda_7 = 1.0$, $\rho_{tt} = -0.5i$ (at the corner of [`2504.07705`] Eq. 56, yielding raw positive $Y_B$ near $Y_B^{\rm obs}$).
-- **BM-B (strict $p^2=0$ zero-cancellation):** $m_\Phi = 360\ \text{GeV}$, $M = 0$, $\lambda_2 = 0.8$, $\lambda_4 = \lambda_5 = 0$, $\lambda_7 = 0.44$, $\rho_{tt} = -0.5i$ (strictly satisfying even the 3-loop Barr–Zee $\widehat\Pi_{12,13}^{\lambda_7}$ $e$EDM at $p^2=0$ alignment).
+The last three columns are signed $Y_B/Y_B^{\rm obs}$. Here $L=\lambda_4=\lambda_5$, $r=|\rho_{tt}|$, $\phi=\arg\rho_{tt}$ in degrees and $d=|d_e^{\rm BZ}|/(4.1\times10^{-30}\ e\,\mathrm{cm})$. The first index counts only survivors and the second counts all original inputs. [scan.csv](scan.csv) includes the unnormalized $Y_B$ as well. [nogo_cc_g2hdm.json](nogo_cc_g2hdm.json) records all 120 cut decisions and the solver diagnostics.
 
-### 5.1 Parameters, Alignment, Stability, Higgs/EWPO, and RGE
+| Pass | Grid | $\lambda_2$ | $L$ | $\lambda_7$ | $r$ | $\phi$ | $d$ | 0.10 | 0.30 | 0.55 |
+|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| 1 | 1 | 0.5 | 0 | 0 | 0.2 | 90 | 0.0000 | 0 | 0 | 0 |
+| 2 | 2 | 0.5 | 0 | 0 | 0.5 | 90 | 0.0000 | 0 | 0 | 0 |
+| 3 | 3 | 0.5 | 0 | 0.03 | 0.2 | 90 | 0.3434 | +0.000280 | -0.000415 | +0.001144 |
+| 4 | 4 | 0.5 | 0 | 0.03 | 0.5 | 90 | 0.8565 | +0.001653 | -0.000101 | +0.003346 |
+| 5 | 13 | 0.5 | -1 | 0 | 0.2 | 45 | 0.1607 | -0.045875 | -0.029121 | -0.019715 |
+| 6 | 14 | 0.5 | -1 | 0 | 0.5 | 45 | 0.9935 | **-0.256741** | **-0.166046** | **-0.116069** |
+| 7 | 15 | 0.5 | -1 | 0.03 | 0.2 | 90 | 0.4107 | -0.008901 | -0.006588 | -0.002102 |
+| 8 | 25 | 0.5 | -1.5 | 0 | 0.2 | 45 | 0.2951 | -0.077679 | -0.048798 | -0.034235 |
+| 9 | 27 | 0.5 | -1.5 | 0.03 | 0.2 | 90 | 0.4684 | -0.015406 | -0.010867 | -0.004298 |
+| 10 | 37 | 0.5 | -2 | 0 | 0.2 | 45 | 0.5481 | -0.118161 | -0.072584 | -0.056299 |
+| 11 | 39 | 0.5 | -2 | 0.03 | 0.2 | 90 | 0.5782 | -0.024913 | -0.016924 | -0.007277 |
+| 12 | 51 | 0.5 | -2.5 | 0.03 | 0.2 | 90 | 0.9546 | -0.042869 | -0.027593 | -0.011663 |
+| 13 | 61 | 1.0 | 0 | 0 | 0.2 | 90 | 0.0000 | 0 | 0 | 0 |
+| 14 | 62 | 1.0 | 0 | 0 | 0.5 | 90 | 0.0000 | 0 | 0 | 0 |
+| 15 | 63 | 1.0 | 0 | 0.03 | 0.2 | 90 | 0.3439 | +0.002185 | +0.001060 | +0.001786 |
+| 16 | 64 | 1.0 | 0 | 0.03 | 0.5 | 90 | 0.8579 | +0.006099 | +0.003343 | +0.004846 |
+| 17 | 73 | 1.0 | -1 | 0 | 0.2 | 45 | 0.1621 | -0.046048 | -0.029852 | -0.019427 |
+| 18 | 75 | 1.0 | -1 | 0.03 | 0.2 | 90 | 0.4120 | -0.006509 | -0.004839 | -0.001252 |
+| 19 | 85 | 1.0 | -1.5 | 0 | 0.2 | 45 | 0.2981 | -0.077557 | -0.049824 | -0.033573 |
+| 20 | 87 | 1.0 | -1.5 | 0.03 | 0.2 | 90 | 0.4706 | -0.012595 | -0.008878 | -0.003268 |
+| 21 | 97 | 1.0 | -2 | 0 | 0.2 | 45 | 0.5550 | -0.116888 | -0.073665 | -0.054608 |
+| 22 | 99 | 1.0 | -2 | 0.03 | 0.2 | 90 | 0.5824 | -0.021497 | -0.014598 | -0.005961 |
+| 23 | 111 | 1.0 | -2.5 | 0.03 | 0.2 | 90 | 0.9685 | -0.039308 | -0.025334 | -0.009939 |
 
-| Quantity | BM-A | BM-B | Bound / Target |
-|---|---:|---:|---|
-| $\lambda_1^{\rm eff} / \lambda_2 / \lambda_3$ | $0.2138 / 0.800 / 4.041$ | $0.2120 / 0.800 / 4.276$ | perturbative |
-| $\lambda_6^{\rm eff}$ | $-8.6\times 10^{-9} - 0.0262i$ | $-4.0\times 10^{-9} - 0.0272i$ | 1-loop EP CT |
-| $\lambda_{S1}^{\rm eff} / \lambda_{S2}^{\rm eff}$ | $-4.30\times 10^{-4} / +1.03\times 10^{-3}$ | $-3.08\times 10^{-4} / +1.15\times 10^{-3}$ | natural portals |
-| $\lambda_{S12}^{\rm eff}$ | $(-3.80 + 0.92i)\times 10^{-4}$ | $(-1.77 + 0.92i)\times 10^{-4}$ | aligns $H_1$–$H_{2,3}$ |
-| Masses $[m_{H_1}, m_{H_2}, m_{H_3}]$ ($m_{H^\pm}$) [GeV] | $[125.18, 350.00, 351.14]$ ($350$) | $[125.18, 360.00, 361.15]$ ($360$) | $m_h = 125.18$ |
-| EP check $\|\nabla V\|$, $H_{12}, H_{13}$ [GeV$^2$] | $0.041$, $1.2\times 10^{-3}$, $3.7\times 10^{-5}$ | $0.038$, $5.5\times 10^{-4}$, $3.6\times 10^{-5}$ | aligned |
-| $\delta s/v_S$ at EW vac (at bounce center) | $+3\times 10^{-5}$ ($+2\times 10^{-5}$) | $+2\times 10^{-5}$ ($+2\times 10^{-5}$) | decoupled |
-| Tree-level BFB $V_{4,\min}$ (copositivity) | $+0.1078$ (pass) | $+0.1069$ (pass) | $>0$ |
-| Global $T=0$ vacuum (neutral & CB tree) | EW global min (pass) | EW global min (pass) | safe |
-| Unitarity max eigenvalue $\|e_i\|_{\max}$ | $11.15$ | $10.43$ | $\le 8\pi = 25.13$ |
-| $\sin\theta_{hS}$ / $\kappa_{V,t,b,\tau}$ | $-8.2\times 10^{-4}$ / $1.000000$ | $-5.9\times 10^{-4}$ / $1.000000$ | LHC $\sim 1$ |
-| $\kappa_\gamma$ (incl. $H^\pm$ loop) | $0.9478$ | $0.9478$ | LHC $1.04^{+0.10}_{-0.09}$ |
-| $\kappa_3$ (1-loop CW; analytic heavy loop) | $1.450$ ($1.534$) | $1.514$ ($1.597$) | LHC $[-1.2, 7.2]$ |
-| $\Delta T / \Delta S / \Delta U$ | $1.6\times 10^{-11} / 8.6\times 10^{-5} / 0$ | $1.6\times 10^{-11} / 8.5\times 10^{-5} / 0$ | EWPO safe |
-| 1-loop $\Lambda_{\rm LP}^{(2\pi)} / \Lambda_{\rm LP}^{(4\pi)}$ (driver) | $2.16 / \mathbf{6.55\ \text{TeV}}$ ($\lambda_3$) | $1.97 / \mathbf{7.76\ \text{TeV}}$ ($\lambda_3$) | finite UV cutoff |
+**Extrema on this grid.** All three absolute maxima occur at pass 6 (grid 14),
+$$
+(\lambda_2,\lambda_4,\lambda_5,\lambda_7,\rho_{tt})
+=(0.5,-1,-1,0,0.5e^{i\pi/4}).
+$$
+The signed yields there are $(-2.23365,-1.44460,-1.00980)\times10^{-11}$. In increasing order of speed their magnitudes divided by $Y_B^{\rm obs}$ are **0.256741, 0.166046 and 0.116069**. The largest is at $v_w=0.10$ and has the opposite sign to the observed positive asymmetry in the stated convention. The maximum magnitudes restricted to $L=0$ and $L=-2$ are 0.006099 (pass 16) and 0.118161 (pass 10), both at $v_w=0.10$. In particular, the latter has $\lambda_2=0.5$, $\lambda_7=0$ and $\rho_{tt}=0.2e^{i\pi/4}$.
 
-*(Direct LHC $H^\pm \to tb$ bounds are respected for $m_\Phi = 350\text{–}360\ \text{GeV}$ and $|\rho_{tt}| = 0.50$, matching the allowed region of [`2504.07705`] Eq. 56; $B\to X_s\gamma$ is unaffected because $\rho_{bb} = 0$.)*
+At grid 14, $\mathrm{Im}(\lambda_5\rho_{tt}^2)=-0.25$, $\kappa_V^2=0.99984$, the sampled minimum is 0.002374 and $d_e^{\rm BZ}=-4.0733\times10^{-30}\ e\,\mathrm{cm}$. The point barely passes the EDM cut ($d=0.99350$). Changing only $\lambda_2$ to 1 gives $d=1.00223$ (grid 74), just outside the cut. For orientation, evaluating the §5.2 formula at grid 14 with $m_{H^\pm}=v\sqrt{\lambda_3/2}=398.42$ GeV gives a +7.49% shift, above the cited reference. This diagnostic leaves the original selection unchanged.
 
-### 5.2 Complete 1-Loop, 2-Loop, and 3-Loop EDMs
+The nine named comparisons in `ewbg_benchmarks` are kept separate. In particular, `BM_cust_m2p0_l7_0p02` has $\lambda_2=0.8$, $\lambda_7=0.02$ and lies outside this grid. Its value was previously mistaken for a grid extremum. All 23 transverse solves and 69 transport solves report success. The maximum $|K/(-3P)-1|$ for the 1D profiles is $1.26\times10^{-4}$, where $K$ and $P$ are the integrated gradient and potential terms of $S_3$. The largest absolute endpoint residual for the transport boundary conditions is $3.97\times10^{-23}$. These diagnostics test the respective numerical equations. The four rows with $L=\lambda_7=0$ give zero at all three speeds, as expected when the phase can be removed. The digits in the table facilitate reproduction.
 
-In `submission/PC-003396/edms.py`, we implemented the Brod–Haisch–Zupan ([`1310.1385`] Eq. 151 & 218) $\gamma$- and $Z$-mediated 2-loop Barr–Zee $e$EDM (exact rephasing invariance verified to 7 digits across $(\lambda_7,\rho)=(1,0.5i), (i,0.5), (e^{i\pi/4},0.5e^{i\pi/4})$), the 1-loop top CEDM ([`2504.07705`] Eq. 41), the 2-loop top (C)EDM $\to d_n, d_p, d_e^{\rm top}(\mu=v,m_t,m_Z)$ ([`2504.07705`] Eqs. 38–55), the static $p^2=m_h^2$ residual mixing Barr–Zee estimate, and the **3-loop Euclidean Barr–Zee $e$EDM** from inserting $\widehat{\Pi}_{12,13}^{\lambda_7}(-Q^2)$ ([`2504.07705`] Eqs. 45–46) inside the top-loop Barr–Zee diagram. One minor typo in [`2504.07705`] Eq. (60) (`C0[t,a,b]`: `D - cx` $\to$ `D + cx`) is corrected, while `C23[a,b,t]` matches Eq. (60) identically (`-3.79599287e-06` at $m_a=350, m_b=125.18\ \text{GeV}$, verified against 2D Feynman-parameter `dblquad`). The [`2504.07705`] Fig. 3 red benchmark reproduces $|d_n| = 2.226\times 10^{-29}\,e\cdot\text{cm}$ (paper: $2.2\times 10^{-29}$) and $|d_e^{\rm top}(m_Z)| = 1.333\times 10^{-31}\,e\cdot\text{cm}$. The Euclidean Barr–Zee kernel reproduces `bz_g` to `1.0000` at $M=m_h$ and `1.0011` at $M=m_\Phi$.
+**Limit of the transport approximation.** For $h(r)=\sqrt{\sum_i\varphi_i^2}$ we estimate $L_w=h(0)/(2|h'(r_{1/2})|)$ at the grid point nearest $h(0)/2$. Across the 23 rows $L_wT_n$ ranges from 1.95 to 2.03 and is 1.98 at grid 14. The gradient expansion used for the semiclassical source assumes $L_wT\gg1$ [van de Vis, de Vries and Postma, Eq. (3.1)](https://arxiv.org/pdf/2508.09989#page=22). The profiles provide little scale separation. Numerical accuracy of the solver therefore gives no corresponding accuracy guarantee for the physical yield.
 
-| EDM Observable [$e\cdot\text{cm}$] | BM-A ($|\lambda_7\rho|=0.50$) | BM-B ($|\lambda_7\rho|=0.22$) | 90% CL Limit |
-|---|---:|---:|---:|
-| $|\tilde d_t^{(1)}|$ [GeV$^{-1}$] | $5.44\times 10^{-14}$ (tiny from $m_{H_3}-m_{H_2}$) | $2.31\times 10^{-14}$ | — |
-| $|d_e^{\rm BZ,num}|$ (residual numerical $H_{12,13}$) | $2.92\times 10^{-35}$ | $1.24\times 10^{-35}$ | $4.1\times 10^{-30}$ |
-| $|d_n|$ (2-loop top CEDM) | $1.12\times 10^{-28}$ | $4.84\times 10^{-29}$ | $1.8\times 10^{-26}$ |
-| $|d_p|$ (2-loop top CEDM) | $1.60\times 10^{-28}$ | $6.90\times 10^{-29}$ | $2.1\times 10^{-25}$ |
-| $|d_e^{\rm (2),top}(\mu=v / m_t / m_Z)|$ | $4.59\times 10^{-32} / 1.85\times 10^{-31} / 6.72\times 10^{-31}$ | $2.31\times 10^{-32} / 8.64\times 10^{-32} / 3.02\times 10^{-31}$ | $4.1\times 10^{-30}$ |
-| $|d_e^{\rm BZ,res}|$ (static $p^2=m_h^2$ proxy) | $2.36\times 10^{-30}$ | $9.92\times 10^{-31}$ | $4.1\times 10^{-30}$ |
-| **$|d_e^{\rm (3\text{-loop BZ},\gamma)}(p^2=0)|$** | **$9.04\times 10^{-30}$ ($2.20\times$ JILA)** | **$3.91\times 10^{-30}$ ($0.95\times$ JILA)** | $4.1\times 10^{-30}$ |
-| **$|d_e^{\rm (3\text{-loop BZ},\gamma+Z\ \text{est})}(p^2=0)|$** | **$9.25\times 10^{-30}$ ($2.26\times$ JILA)** | **$4.01\times 10^{-30}$ ($0.98\times$ JILA)** | $4.1\times 10^{-30}$ |
+## 4. Extended model, first transition
 
-**Subtraction-point dependence of $d_e^{\rm (3\text{-loop BZ},\gamma)}$** (replacing $B_0(-Q^2)-B_0(0)$ by $B_0(-Q^2)-B_0(p_{\rm sub}^2)$, corresponding to an $\mathcal{O}(10^{-3})$ shift in the finite alignment counterterm $\lambda_{S12}$; exact $Z$-suppression factor is $z_{\rm supp} = 0.02363$):
+Both illustrations use $v_S=3500$ GeV, $g_X=1$ and a Coleman–Weinberg minimum in the singlet direction. The gauge-dominated Gildener–Weinberg prescription gives $\mu=m_{Z'}e^{-1/6}=2962.7$ GeV, $\lambda_S(\mu)=0$, $m_{Z'}=g_Xv_S=3500$ GeV and $m_{h_s}=\sqrt{3g_X^4/(8\pi^2)}v_S=682.2$ GeV. We treat this step as one-dimensional and use an assumed speed 0.95 for its percolation integral. Baryogenesis takes place in the subsequent electroweak step in this calculation.
 
-| $p_{\rm sub}^2$ | BM-A [$e\cdot\text{cm}$] | BM-B [$e\cdot\text{cm}$] |
+In [bounce.py](bounce.py) the rate ansatz is $\Gamma=T^4[S_3/(2\pi T)]^{3/2} e^{-S_3/T}$ and $H^2=8\pi e_s/(3M_{\rm Pl}^2)$ in the symmetric phase. The subscripts $s,b$ denote the two phases of the step under study. For the adiabatic cooling law $\dot T=-HT$ and a constant expansion speed, the fraction of the old phase is $e^{-I}$ with
+$$
+I(T)=\frac{4\pi}{3}\int_T^{T_{\rm top}} \frac{dT'\,\Gamma(T')}{T'^4 H(T')}
+\left[\int_T^{T'} \frac{v_w\,dT''}{H(T'')}\right]^3 .
+$$
+The upper limit is the top of the action table capped at $0.999T_c$. We locate nucleation by $\Gamma/H^4=1$, percolation near $I=0.34$ and quote $T_e$ at $I=1$. Decreasing physical false-vacuum volume near percolation requires $3+T\,dI/dT<0$, used as a local completion diagnostic. Instantaneous energy conservation gives $e_b(T_{\rm reh})=e_s(T_p)$ and $D=s_b(T_{\rm reh})/s_s(T_p)$.
+
+| First step | Value |
+|---|---:|
+| $T_c,T_n,T_p,T_e$ (GeV) | 1112.6, 515.2, 466.5, 463.0 |
+| $S_3/T$ at $T_n,T_p$ | 144.0, 128.7 |
+| $K/(-3P)$ for the radial bounce at $T_p$ | 1.0001 |
+| $I(T_p)$ and $3+T_p I'(T_p)$ | 0.3400, −47.11 |
+| $\alpha(T_p),\ \beta/H$ | 0.2002, 135.8 |
+| $T_{\rm reh}$ (GeV), $D_1$ | 491.1, 1.140 |
+
+The estimated $\Phi_1$ curvature at this stage is positive for BM-A ($2.31\times10^5\ \mathrm{GeV}^2$). The reheating temperature exceeds both electroweak critical temperatures below. We apply no $D_1$ dilution to baryon number produced later. Ancillary dark-sector estimates remain in [results_main.json](results_main.json) under `constraints.dark_u1x` and play no role in the flavor test or the baryon yield.
+
+## 5. Extended model, spectrum and constraints
+
+### 5.1 Two excluded examples
+
+We retain the original parameter sets for reproducibility. Both have $M=0$, $\lambda_2=0.8$, $\lambda_4=\lambda_5=0$, $\rho_{tt}=-0.5i$ and $\mu=m_\Phi$. The input $M$ specifies the tree-level doublet mass contribution before the finite effective-potential counterterms. The charged-Higgs mass used in the flavor calculation is the input $m_\Phi$. The nonzero neutral mass splitting in the table comes from the one-loop Hessian.
+
+| Quantity | BM-A | BM-B |
 |---|---:|---:|
-| $0$ (EP `V_eff` alignment) | $-9.04\times 10^{-30}$ | $-3.92\times 10^{-30}$ |
-| $+m_h^2$ (on-shell $H_1$ alignment) | $-1.14\times 10^{-29}$ | $-4.89\times 10^{-30}$ |
-| $-m_t^2$ | $-4.79\times 10^{-30}$ | $-2.12\times 10^{-30}$ |
-| $-v^2$ | $-6.01\times 10^{-31}$ | $-3.48\times 10^{-31}$ |
-| $-m_\Phi^2$ | $+7.27\times 10^{-30}$ | $+3.36\times 10^{-30}$ |
+| $m_\Phi$ (GeV) | 350 | 360 |
+| $\lambda_7$ | 1.00 | 0.44 |
+| $\lambda_1^{\rm eff},\ \lambda_3$ | 0.2138, 4.041 | 0.2120, 4.276 |
+| $10^4(\lambda_{S1}^{\rm eff},\lambda_{S2}^{\rm eff})$ | −4.30, 10.32 | −3.08, 11.53 |
+| $10^4\lambda_{S12}^{\rm eff}$ | $-3.80+0.92i$ | $-1.77+0.92i$ |
+| Neutral masses (GeV) | 125.18, 350.00, 351.14 | 125.18, 360.00, 361.15 |
+| $\delta s/v_S$ at electroweak minimum | $2.8\times10^{-5}$ | $2\times10^{-5}$ |
+| $\kappa_V,\kappa_t,\kappa_b,\kappa_\tau$ | $\simeq1$ | $\simeq1$ |
+| $\kappa_\gamma,\ \kappa_3$ | 0.9478, 1.450 | 0.9478, 1.514 |
+| Maximum absolute scattering eigenvalue | 11.15 | 10.43 |
+| Scale at which the running quartic reaches $4\pi$ (TeV) | 6.55 | 7.76 |
 
-*(Caveat: `de_3loop_bz` computes only the $\widehat\Pi_{12,13}^{\lambda_7}(-Q^2)$ self-energy insertion inside the top-loop Barr–Zee diagram and omits any non-$\widehat\Pi_{12,13}$ 3-loop Barr–Zee vertex/triangle topologies.)* Thus, **BM-B** passes JILA 2023 strictly at $p_{\rm sub}^2=0$ with **zero** subtraction shift (even including the $z_{\rm supp}=0.02363$ $Z$-boson estimate), while **BM-A** exceeds JILA at $p_{\rm sub}^2=0$ by a factor of $2.2$ and becomes viable only for a finite subtraction scale $p_{\rm sub}^2 \sim -v^2$. As in [`2504.07705`], a Peccei–Quinn mechanism is assumed to absorb the 1-loop $\Delta\theta_{\rm QCD}$.
+The effective-potential counterterms use a Goldstone infrared regulator $m_{\rm IR}=m_h$. The coupling modifiers and the numerical stability, scattering and running diagnostics in [pheno_rge.py](pheno_rge.py) and [model.py](model.py) are limited checks. Near-alignment of the light neutral scalar leaves charged-Higgs boxes active.
 
----
+### 5.2 Charged-Higgs contribution to $B_s$ mixing
 
-## 6. Unified Step-2 Thermal History, Coupled 3-Field Bounce, and Wall Velocity
+**BM-A and BM-B are excluded under the $\Delta M_{B_s}$ constraint used in the discussion of [Nhi and Senaha, Fig. 5](https://arxiv.org/html/2509.14708v1#S3.F5).** We keep the two thermal calculations as illustrations. They do not provide phenomenologically allowed examples.
 
-### 6.1 Phase-Transition Thermodynamics and 3-Field $O(3)$ Bounce
+The charged interaction contains $H^+\bar t_R\rho_{tt}^{*}V_{tq}q_L$ for $q=s,b$ up to an overall sign. Each charged-Higgs propagator pairs $\rho_{tt}$ with its conjugate. With the other extra Yukawas set to zero and neglecting light-quark masses, the boxes multiply the SM left-handed operator $(\bar s_L\gamma_\mu b_L)^2$ with the same CKM factor $(V_{ts}^* V_{tb})^2$. Hence the phase $-\pi/2$ does not protect either point. Neither the singlet nor the dark gauge boson has a direct quark coupling to supply a competing box at this order. In particular, $\rho_{bb}=0$ does **not** switch off charged-Higgs flavor effects. The charged-Higgs penguin also has a term with two top Yukawa vertices [Iguro and Tobe, Eq. (C12)](https://arxiv.org/pdf/1708.06176#page=58). We withdraw the earlier assertion about $B\to X_s\gamma$ and do not apply a separate radiative-decay or direct-search fit here.
 
-| Step-2 Quantity | BM-A | BM-B |
+For $\Delta M_s\simeq 2|M_{12}^s|$, take the top-dominated leading-order (LO) ratio, treating short-distance running below the common matching scale as common to the three terms. CKM and hadronic factors then cancel. In the notation of [Modak and Oda, Eqs. (47)–(50)](https://arxiv.org/pdf/2007.08141#page=7), set $w=m_t^2/m_W^2$, $h=m_t^2/m_{H^\pm}^2$, $x=w/h$, $\xi=|\rho_{tt}|/y_t$, $y_t=\sqrt{2}m_t/v$. The functions used by [bs_mixing.py](bs_mixing.py) are
+$$
+\begin{aligned}
+F_{WW}&=1+\frac{9(1-w)-6}{(1-w)^2}-\frac{6w^2\ln w}{(1-w)^3},\\
+F_{WH}&=h\left[\frac{(2x-8)\ln h}{(1-x)(1-h)^2}
++\frac{6x\ln w}{(1-x)(1-w)^2}-\frac{8-2w}{(1-w)(1-h)}\right],\\
+F_{HH}&=h\left[\frac{1+h}{(1-h)^2}+\frac{2h\ln h}{(1-h)^3}\right],\\
+R_s&=\frac{\Delta M_s}{\Delta M_s^{\rm SM}}
+=\left|1+\frac{\xi^2 F_{WH}+\xi^4 F_{HH}}{F_{WW}}\right|.
+\end{aligned}
+$$
+$F_{WH}$ already includes the two orderings of the mixed box. Using $(m_t,m_W,v)=(172.69,80.377,246.22)$ GeV as in the model gives $y_t=0.99188$ and $F_{WW}=2.18794$. All percentage shifts below are relative to the SM. The reference uses the approximate phase-independent boundary $|\rho_{tt}|\simeq0.30$ at $382$ GeV quoted with Fig. 5.
+
+| Point | $m_{H^\pm}$ (GeV) | $\lvert\rho_{tt}\rvert$ | $WH$ | $HH$ | $R_s-1$ | $R_s$ |
+|---|---:|---:|---:|---:|---:|---:|
+| Fig. 5 reference | 382 | 0.30 | +2.6974% | +0.0480% | +2.7454% | 1.02745 |
+| BM-A | 350 | 0.50 | +8.2587% | +0.4195% | **+8.6782%** | **1.08678** |
+| BM-B | 360 | 0.50 | +8.0065% | +0.4031% | **+8.4096%** | **1.08410** |
+
+One can check the mass dependence without extrapolating a constant limit on $|\rho_{tt}|$. Put $A=(1-u)/w$, $B=(1-u)/h$. Integrating the following rational functions on $0\le u\le1$ by partial fractions gives $F_{WW}, F_{WH}, F_{HH}$, respectively,
+$$
+\frac{u^2+8uA+4A^2}{(u+A)^2},\qquad
+\frac{2u(u+4A)}{(u+A)(u+B)},\qquad
+\frac{u^2}{(u+B)^2}.
+$$
+Both new terms are positive and increase as $m_{H^\pm}$ decreases. Composite Simpson integration with 4,096 panels agrees with the three closed forms to $10^{-10}$ in absolute value at all three masses. The shifts exceed the reference shift by factors of 3.16 and 3.06. Equating the shift to the reference gives indicative $|\rho_{tt}|$ boundaries of about 0.286 and 0.290, far below 0.50. Substituting $m_t=163$ GeV in both the loops and $y_t$ as a sensitivity test gives +9.10% and +8.81% against +2.87%. The Fig. 5 comparison is approximate. Its precision is limited by the quoted boundary and LO matching, including the top-mass convention and omitted differential QCD corrections. We infer no new confidence level.
+
+For an absolute scale, multiplying the SM estimate $18.23\pm0.63\ \mathrm{ps}^{-1}$ from [Albrecht et al., Eq. (31) of the preprint](https://arxiv.org/pdf/2402.04224v1#page=13) by $R_s$ gives $19.81\pm0.68$ and $19.76\pm0.68\ \mathrm{ps}^{-1}$ (SM input error alone). [HFLAV, Eq. (66)](https://arxiv.org/pdf/2411.18639#page=49) quotes $17.766\pm0.004\pm0.004\ \mathrm{ps}^{-1}$. This comparison illustrates the dependence on the SM prediction. The small experimental error alone cannot set the allowed shift. The exclusion above uses the cited Fig. 5 prescription. [bs_mixing.json](bs_mixing.json) gives the inputs, separate boxes, quadrature checks and mass variation.
+
+### 5.3 Selected EDM contributions
+
+[edms.py](edms.py) implements the neutral top-loop Barr–Zee terms, top (chromo-)EDM estimates following [Aiko et al.](https://arxiv.org/abs/2504.07705), and the three-loop contribution obtained by inserting the mixed self-energy $\widehat\Pi^{\lambda_7}_{12,13}(-Q^2)$ into the top-loop Barr–Zee graph. The last calculation uses the finite difference $B_0(-Q^2)-B_0(0)$ for zero-momentum alignment and integrates over Euclidean $Q^2$. We quote magnitudes in $e\,\mathrm{cm}$.
+
+| Contribution | BM-A | BM-B |
 |---|---:|---:|
-| $T_{c,2}$ / $T_{n,2}$ / $T_{p,2}$ / $T_{e,2}$ [GeV] | $104.99 / 98.17 / 97.17 / 97.13$ | $102.74 / 94.19 / 92.98 / 92.92$ |
-| $1 - T_{p,2}/T_{c,2}$ (limited supercooling) | $0.0745$ | $0.0950$ |
-| $S_3/T$ at $T_{n,2}$ / $T_{p,2}$ (1D) | $150.8 / 122.3$ | $151.0 / 123.5$ |
-| Completion $3 + T\,dI/dT|_{T_{p,2}}$ | $-1061.0$ (yes) | $-748.1$ (yes) |
-| $\alpha(T_{n,2})$ / $\alpha(T_{p,2})$ / $\psi(T_{p,2})$ | $0.0164 / 0.0175 / 0.9605$ | $0.0193 / 0.0207 / 0.9568$ |
-| $\beta/H_*$ at $T_{n,2}$ / $T_{p,2}$ | $3513 / 2220$ | $2445 / 1803$ |
-| $T_{\rm reh,2}$ [GeV] / dilution $D_2$ | $98.53$ / $1.0029$ | $94.45$ / $1.0043$ |
-| $v_n/T_n$ / $v_p/T_p$ / $v_{\rm reh}/T_{\rm reh}$ | $2.16 / 2.20 / 2.14$ | $2.32 / 2.37 / 2.31$ |
-| Coupled 3-field $O(3)$ bounce at $T_{p,2}$ | $S_3/T = 105.94$ (1D: $123.08$), virial $= 0.9998$ | $S_3/T = 120.01$ (1D: $123.31$), virial $= 0.9999$ |
-| Wall width $L_w T_{p,2}$ / $\Delta\theta$ / $\max|\varphi_2,\varphi_3|$ [GeV] | $3.083$ / $-0.1156$ / $(6.49, 1.88)$ | $2.654$ / $-0.0489$ / $(2.55, 1.43)$ |
+| $d_n$ from the two-loop top chromo-EDM | $1.12\times10^{-28}$ | $4.84\times10^{-29}$ |
+| $d_p$ from the same source | $1.60\times10^{-28}$ | $6.90\times10^{-29}$ |
+| $d_e^{\rm top}(m_Z)$ | $6.72\times10^{-31}$ | $3.02\times10^{-31}$ |
+| Three-loop $d_e$ insertion, photon | $9.04\times10^{-30}$ | $3.91\times10^{-30}$ |
+| Same insertion with estimated $Z$ correction | $9.25\times10^{-30}$ | $4.01\times10^{-30}$ |
 
-Notice that our $T_{c,2}, T_{p,2}, \alpha_2, 1-T_{p,2}/T_{c,2}$ fall squarely inside the conformal-2HDM benchmark band of Benincasa et al. ([`2603.07189`] Table 2: $T_c\in[96.1,108.5]\ \text{GeV}$, $T_p\in[78.4,102.1]\ \text{GeV}$, $\alpha\in[0.011,0.037]$, $1-T_p/T_c\in[0.057,0.186]$), confirming limited supercooling. Solving the exact coupled 3-field $O(3)$ BVP lowers BM-A's action by $17.1$ units at $T_{p,2}$ (corresponding to a $\sim +0.6\text{–}0.7\%$ upward shift in $T_{n,2}, T_{p,2}$).
+For BM-A the photon insertion alone is 2.20 times the electron-EDM limit. For BM-B it is 0.95 times the limit, or 0.98 including the estimated $Z$ correction. The table lists **separate contributions**. A prediction for the total requires additional diagrams. In particular, other three-loop vertices and triangle graphs are missing. The finite subtraction scan in `run_all.py` illustrates sensitivity to the alignment condition. Changing that condition does not establish compliance at fixed physical inputs and cannot remove the mixing exclusion. As in the original estimates, a Peccei–Quinn mechanism is assumed for the strong-CP shift.
 
-![Phase transitions and 3-field bounce](file://fig_phase_transition.png)
+## 6. Electroweak transition and wall velocity in the two excluded examples
 
-### 6.2 Exact Full-EoS Hydrodynamics, Wall Velocity, and Collisionless Bound
+### 6.1 Thermal history
 
-Following Ai, Laurent, and van de Vis ([`2303.10171`] App. C) and Laurent and Cline ([`2204.13120`] Eqs. 38, 40, 43–45), we tabulate the exact non-bag equation of state $p_{s,b}(T)$ on CubicSplines and integrate the fluid profile in $v$ to the shock front, evaluating three friction closures (`LTE`, `twz` = $t+W+Z$, `twzphi` = $t+W+Z+$ Boltzmann-weighted $\Phi$):
+[run_all.py](run_all.py) tabulates the action by shooting on the $\varphi_1$ axis and applies the criteria in §4. A first temperature table (16 trial temperatures) determines the nucleation temperature used for hydrodynamics. The calculation then repeats the history with 14 trial temperatures and the computed $tWZ$ speed held constant in the percolation integral. The second table gives the temperatures below. At $T_p$ we solve the coupled three-field boundary-value problem
+$$
+\varphi_i''+\frac{2}{r}\varphi_i'=\partial_i V_{\rm eff},\quad
+\varphi_i'(0)=0,\quad\varphi_i(\infty)=0
+$$
+and use the resulting **profile** for transport. The coupled action is a diagnostic at that temperature. The nucleation and percolation integrals still use the one-dimensional action.
 
-| BM | Closure | Mode | $v_w$ | $T_+$ [GeV] | $v_+$ | $T_-$ [GeV] | $v_-$ | $\xi_{\rm sh}$ | $L_w T_n$ | $P_{\rm out}/T_n^4$ | $\max(\text{err}_w, \text{err}_s)$ |
-|---|---|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| **A** | LTE (`s_rat=1`) | hybrid | $0.5924$ | $106.84$ | $0.4851$ | $100.64$ | $0.5670$ | $0.6131$ | — | $0$ | $2.0\times 10^{-12},\ 5.2\times 10^{-5}$ |
-| **A** | `twz` | hybrid | $0.5975$ | $107.23$ | $0.4864$ | $101.12$ | $0.5668$ | $0.6162$ | $3.004$ | $+0.0261$ | $6.4\times 10^{-10},\ 7.0\times 10^{-5}$ |
-| **A** | `twzphi` | deflagration | $0.4304$ | $100.12$ | $0.3967$ | $98.23$ | $0.4304$ | $0.5773$ | $3.896$ | $+0.1075$ | $3.9\times 10^{-12},\ 8.0\times 10^{-9}$ |
-| **B** | LTE (`s_rat=1`) | hybrid | $0.6127$ | $104.63$ | $0.4824$ | $98.37$ | $0.5672$ | $0.6280$ | — | $0$ | $6.6\times 10^{-10},\ 1.2\times 10^{-4}$ |
-| **B** | `twz` | hybrid | $0.6148$ | $104.80$ | $0.4830$ | $98.59$ | $0.5671$ | $0.6295$ | $2.728$ | $+0.0362$ | $3.3\times 10^{-10},\ 1.2\times 10^{-4}$ |
-| **B** | `twzphi` | deflagration | $0.4320$ | $96.37$ | $0.3927$ | $94.19$ | $0.4320$ | $0.5773$ | $3.562$ | $+0.1611$ | $7.0\times 10^{-11},\ 3.7\times 10^{-9}$ |
+| Electroweak step | BM-A | BM-B |
+|---|---:|---:|
+| $T_c,T_n,T_p,T_e$ (GeV) | 104.99, 98.17, 97.17, 97.13 | 102.74, 94.19, 92.98, 92.92 |
+| $S_3/T$ at $T_n,T_p$ (interpolated 1D) | 150.8, 122.3 | 151.0, 123.5 |
+| $I(T_p)$, $3+T_p I'(T_p)$ | 0.362, −1061 | 0.341, −748 |
+| $\alpha(T_p),\ \beta/H$ | 0.0175, 2220 | 0.0207, 1803 |
+| $T_{\rm reh}$ (GeV), $D_2$ | 98.53, 1.0029 | 94.45, 1.0043 |
+| $v_n/T_n,v_p/T_p,v_{\rm reh}/T_{\rm reh}$ | 2.16, 2.20, 2.14 | 2.32, 2.37, 2.31 |
+| $S_3/T$ at $T_p$ (direct 1D, coupled) | 123.08, 105.94 | 123.31, 120.01 |
+| Coupled $K/(-3P)$ | 0.9998 | 0.9999 |
+| $L_w T_p,\ \Delta\theta$ (rad for phase) | 3.083, −0.1156 | 2.654, −0.0489 |
 
-*(Note: For BM-A, pure tanh $P_{\rm eq}=0$ gives $v_w^{\rm eq}=0.6148$ vs. exact entropy-flux LTE $v_w^{\rm LTE}=0.5924$, a $+0.0224$ profile-ansatz offset; relative to $v_w^{\rm eq}=0.6148$, `twz` slows the wall by $-0.0173$ and `twzphi` slows it by $-0.1844$. At $T_{p,2}$, $v_w^{\rm LTE}$ shifts slightly to $0.6037$ (BM-A) / $0.6264$ (BM-B).)*
+The 0.01 GeV temperature root tolerance and steep slope of $I(T)$ leave a visible residual relative to 0.34, especially for BM-A. Both local volume derivatives indicate shrinking false-vacuum volume. The difference between direct and interpolated 1D actions and the larger reduction of the action when transverse fields relax limit the accuracy of these histories.
 
-**Collisionless Vlasov runaway check:** At BM-A's `twz` state, the exact finite-$v_+$ excess kinetic reflection+transmission pressure (minus the $v=0$ equilibrium jump) is $P_{\rm coll}^{(tWZ)}/T_n^4 = +0.579$ ($22\times P_{\rm out}^{\rm LC}$) and $P_{\rm coll}^{(tWZ\Phi)}/T_n^4 = +1.192$ ($46\times P_{\rm out}^{\rm LC}$); for BM-B, $+0.716$ and $+1.447$. In both cases $P_{\rm eq}+P_{\rm coll}>0$ down to $v_w<0.20$, proving that microscopic friction tightly prevents runaway and brackets the true velocity inside $v_w \in [0.43, 0.60]$ ($v_+ \in [0.40, 0.49]$).
+![First transition, electroweak action and coupled profile for the excluded BM-A](fig_phase_transition.png)
 
----
+### 6.2 Hydrodynamics
 
-## 7. CPV Transport, Baryon Asymmetry, and Post-Reheating Washout
+[wall_velocity.py](wall_velocity.py) interpolates the phase pressures and matches the energy and momentum fluxes $w\gamma^2 v$ and $w\gamma^2 v^2+p$ across the wall and shock, where $w$ denotes enthalpy density here. The local thermal equilibrium (LTE) estimate imposes continuity of entropy flux. The other two estimates solve pressure and gradient moments on a tanh ansatz using [Laurent and Cline](https://arxiv.org/abs/2204.13120) and the hydrodynamic treatment of [Ai, Laurent and van de Vis](https://arxiv.org/abs/2303.10171). The `twz` estimate uses the top, $W$ and $Z$. The `twzphi` variant includes a Boltzmann-weighted heavy-scalar term using the same friction fit. The latter is a modeling assumption. The velocity $v_w$ refers to the far plasma, while $v_+$ is the incoming speed in the wall frame immediately ahead of the wall.
 
-### 7.1 PV-Subtracted WKB Transport and Normalization Verification
+| Example | Closure | Branch | $v_w$ | $T_+$ (GeV) | $v_+$ | $T_-$ (GeV) | $v_-$ |
+|---|---|---|---:|---:|---:|---:|---:|
+| BM-A | LTE | hybrid | 0.5924 | 106.84 | 0.4851 | 100.64 | 0.5670 |
+| BM-A | `twz` | hybrid | 0.5975 | 107.23 | 0.4864 | 101.12 | 0.5668 |
+| BM-A | `twzphi` | deflagration | 0.4304 | 100.12 | 0.3967 | 98.23 | 0.4304 |
+| BM-B | LTE | hybrid | 0.6127 | 104.63 | 0.4824 | 98.37 | 0.5672 |
+| BM-B | `twz` | hybrid | 0.6148 | 104.80 | 0.4830 | 98.59 | 0.5671 |
+| BM-B | `twzphi` | deflagration | 0.4320 | 96.37 | 0.3927 | 94.19 | 0.4320 |
 
-We solve the coupled 8-ODE semiclassical WKB fluid equations of Cline and Kainulainen ([`2001.00568`] Eqs. 39–42, 54–61) in the spin basis $V_s = |p_z|/\sqrt{p_z^2+m^2}$ directly on the exact 3-field bounce profile, evaluated at the physical heated plasma state $(T_+, v_+)$ ahead of the wall (and also reported at $(T_+, v_w)$), with `sign_flip_positive=False` (raw sign preserved).
+Only `twz` sets the expansion speed in the final percolation calculation. The other closures vary the local state used in transport on the same history. A collisionless reflection and transmission calculation gives $P_{\rm coll}^{tWZ}/T_n^4=0.579,0.716$ at the two `twz` solutions, compared with the fitted $P_{\rm out}/T_n^4=0.0261,0.0362$. The collisionless values are diagnostic. They do not establish a rigorous interval for physical wall speeds or rule out runaway by themselves.
 
-- **Normalization:** From $\frac{dn_B}{dt} = -\frac{9}{2}\frac{\Gamma_{\rm sph}}{T}\mu_{B_L} - \frac{45}{4}\frac{\Gamma_{\rm sph}}{T^3}n_B$ and $s=\frac{2\pi^2}{45}g_* T^3$, the exact prefactor is $\frac{405\,\Gamma_{\rm sph}}{4\pi^2 v_+\gamma_+ g_* T_+^4}$, matching both [`2001.00568`] Eq. (60) and [`2508.09989`] Eqs. (5.5)–(5.7). We adopt the modern lattice sphaleron rate $\Gamma_{\rm sph,s} = 13.9\,\alpha_W^5 T^4$ ([`2508.09989`] Eq. 5.11) and symmetric-phase $g_* = 110.75$ (SM + 2nd doublet), and also quote the older CK 2020 reference ($\Gamma_{\rm sph}=10^{-6}T^4$, $g_*=106.75$).
-- **Singularity-subtracted quadrature:** Splitting $[-1,y_0]$ and $[y_0,1]$ at $y_0 = w v_w / p_w$ and subtracting $g(y_0)$ analytically via $\operatorname{arsinh}(a d_{R,L}/x)$ (exact limit $\ln(d_R/d_L)$ as $x\to 0$) removes the $1/P_z$ principal-value noise in `Q8o1`/`Q9o1`.
-- **CK [`2001.00568`] Fig. 3 validation** ($y_t=0.70$, $\Gamma_W=0.05T$, $\Gamma_{\rm sph}=10^{-6}T^4$, $g_*=106.75$): `vw = [0.05, 0.10, 0.30, 0.50, 0.70]` gives `eta_ck20/eta_obs = [1.687, 1.633, 1.300, 0.796, 0.189]`, matching the Fig. 3 red `CK-s` curve (`~[1.9, 2.0, 1.6, 0.85, 0.22]`, sensitive to the unspecified $\Gamma_W$ value in CK's text). Massless limits: $D_0(0)=1.00000$, $D_2(0,0)=0.33333$, $K_0(0)=1.09615$.
+## 7. CP-violating transport and washout
 
-### 7.2 Washout Survival and Final $Y_B / Y_B^{\rm obs}$ ($Y_B^{\rm obs} = 8.7\times 10^{-11}$)
+### 7.1 Production
 
-Integrating the perturbative broken-phase sphaleron rate ([`2508.09989`] Eq. 5.13, $B(\lambda/g^2)=1.957$, $\kappa=0.3$) from $T_{\rm reh,2}$ down to $20\ \text{GeV}$ gives:
-- **BM-A:** $v_{\rm reh}/T_{\rm reh} = 2.144$, $E_{\rm sph}/T_{\rm reh} = 80.75$, $\mathcal{R}_b/H|_{T_{\rm reh}} = 8.71\times 10^{-13}$, $I_{\rm wash} = 8.39\times 10^{-15}$, survival $= 1.000000$, $D_2 = 1.0029$, $x_{\rm 3D}^{\rm est}(T_c) = -0.074 < \bar x = 0.0251$ ([`2506.04939`]).
-- **BM-B:** $v_{\rm reh}/T_{\rm reh} = 2.310$, $E_{\rm sph}/T_{\rm reh} = 87.00$, $\mathcal{R}_b/H|_{T_{\rm reh}} = 2.94\times 10^{-15}$, $I_{\rm wash} = 2.89\times 10^{-17}$, survival $= 1.000000$, $D_2 = 1.0043$, $x_{\rm 3D}^{\rm est}(T_c) = -0.100 < \bar x = 0.0251$.
+[transport.py](transport.py) solves the two-moment WKB transport system of [Cline and Kainulainen](https://arxiv.org/abs/2001.00568) for the chemical potentials and velocity moments of $t_L,b_L,t_R$ and the Higgs. The broken phase is at $z<0$. We subtract the singular part of the angular integrals at the zero of $p_z$ and integrate that part analytically. The source terms use derivatives of $|m_t|^2\theta'$ and $|m_t|^2$, with $\theta=\arg m_t(z)$. We unwrap the phase and hold it fixed once the Higgs magnitude drops below 2% of its central value. In the profile tables $\Delta\theta$ is the central value minus this outer value. We leave `sign_flip_positive=False`.
 
-*(The negative sign of the simple heavy-scalar 1-loop estimate $x_{\rm 3D}^{\rm est} = [\lambda_1/2 - \lambda_3^2 T/(32\pi m_{\Phi,T})]/g^2$ reflects the strong $\lambda_3$-driven barrier, well inside the strongly first-order freeze-out regime of [`2506.04939`] where washout terminates immediately inside the bubble.)*
+With $\zeta=zT$, $\gamma=(1-v^2)^{-1/2}$, dimensionless left-handed chemical potential $\mu_{B_L}$ and $q=\Gamma_{\rm sph,s}/T^4$, the normalization implemented in the code is
+$$
+Y_B^{\rm init}=\frac{405\,q}{4\pi^2 v\gamma\,g_*}
+\int d\zeta\,\mu_{B_L}(\zeta) f_{\rm sph}(\zeta)
+\exp\!\left[-\frac{45q\max(\zeta,0)}{4v\gamma}\right].
+$$
+Here $f_{\rm sph}=\min(1,2.4\exp[-40\,|\varphi|/T]/q)$, $q=13.9\,\alpha_W^5$, $\alpha_W=0.6529^2/(4\pi)$, $g_*=110.75$. Section 3 uses $(T_n,v_w)$ for its proxy calculation. For the extended examples we use $(T_+,v_+)$ on the radial profile of §6.1 centered at the wall midpoint. This approximates a moving wall by a translated critical bubble. We also record a speed sensitivity using $(T_+,v_w)$.
 
-| BM | Closure | $v_+$ ($v_w$) | $Y_B^{\rm fin}/Y_B^{\rm obs}$ at $(T_+, v_+)$ | at $(T_+, v_w)$ | CK 2020 norm at $(T_+, v_+)$ |
-|---|---|---:|---:|---:|---:|
-| **BM-A** | `LTE` | $0.485$ ($0.592$) | **$+0.615$** | $+0.380$ | $+1.026$ |
-| **BM-A** | `twz` | $0.486$ ($0.597$) | **$+0.609$** | $+0.367$ | $+1.016$ |
-| **BM-A** | `twzphi` | $0.397$ ($0.430$) | **$+0.868$** | $+0.792$ | $+1.447$ |
-| **BM-B** | `LTE` | $0.482$ ($0.613$) | **$+0.278$** | $+0.157$ | $+0.465$ |
-| **BM-B** | `twz` | $0.483$ ($0.615$) | **$+0.277$** | $+0.154$ | $+0.464$ |
-| **BM-B** | `twzphi` | $0.393$ ($0.432$) | **$+0.387$** | $+0.351$ | $+0.647$ |
+### 7.2 After reheating
 
-*(Raw unflipped sign is $+1$ for both BM-A and BM-B at $\rho_{tt} = -0.5i$.)*
+For the extended examples, [pheno_rge.py](pheno_rge.py) estimates the broken-phase rate using the perturbative prescription discussed in [van de Vis, de Vries and Postma](https://arxiv.org/abs/2508.09989), with sphaleron energy $E_{\rm sph}=4\pi Bv(T)/g$, $B\simeq1.957$ and determinant factor 0.3. Integrating $\mathcal R_b=(45/4)\Gamma_{\rm sph,b}/T^3$ on the cooling trajectory gives
+$$
+I_{\rm wash}=\int_{\max(20\,\mathrm{GeV},T_{\rm reh}/4)}^{T_{\rm reh}}
+\frac{dT}{T}\frac{\mathcal R_b(T)}{H(T)},\qquad
+Y_B^{\rm fin}=Y_B^{\rm init}\,e^{-I_{\rm wash}}/D_2.
+$$
+The integral uses radiation domination with $g_*=106.75$. BM-A and BM-B give $E_{\rm sph}/T_{\rm reh}=80.75,87.00$ and $I_{\rm wash}=8.39\times10^{-15},2.89\times10^{-17}$, respectively. Thus dilution dominates the small correction in this prescription. This is a perturbative estimate. The auxiliary quartic estimate in the code, clipped at $-0.1$, does not provide a matched three-dimensional effective theory or a nonperturbative washout check.
 
-![Baryon asymmetry vs velocity](file://fig_yb_vs_vw.png)
+All entries below are signed ratios to $8.7\times10^{-11}$. Both examples are excluded by §5.2.
 
----
+| Example | Closure | Initial at $v_+$ | Final at $v_+$ | Final using $v_w$ |
+|---|---|---:|---:|---:|
+| BM-A | LTE | 0.6165 | 0.6147 | 0.3802 |
+| BM-A | `twz` | 0.6106 | 0.6088 | 0.3670 |
+| BM-A | `twzphi` | 0.8706 | 0.8681 | 0.7919 |
+| BM-B | LTE | 0.2795 | 0.2783 | 0.1565 |
+| BM-B | `twz` | 0.2784 | 0.2772 | 0.1539 |
+| BM-B | `twzphi` | 0.3888 | 0.3871 | 0.3509 |
 
-## 8. Convergence and Sensitivity Suite (BM-A)
+The field `YB_ck20_at_vp` in the archive uses $q=10^{-6}$, $g_*=106.75$ before final washout and dilution as a normalization comparison. We use the default prescription above for all reported maxima and final yields. The following figure varies only the speed parameter with $T_+$ fixed at the BM-A `twz` value. Points on that curve are not separate thermal histories.
 
-| Check | Result |
+![Initial baryon ratio at fixed temperature for the excluded BM-A](fig_yb_vs_vw.png)
+
+## 8. Numerical and modeling sensitivities
+
+The following tests use BM-A. Transport entries refer to the initial signed ratio. Domain, mesh and tolerance change together in the original transport comparison.
+
+| Test | Outcome |
 |---|---|
-| 1D bounce ($N_r=90, R_{\max}=50/T$ vs. $180, 75/T$) | $\|\Delta(S_3/T)\|/(S_3/T) = 1.59\times 10^{-6}$, virial $= 1.00000$ |
-| 3D vs. 1D bounce at $T_{p,2}$ | $S_3^{\rm 3D}/T = 105.94$ vs. $123.08$ (virial $= 0.9998$) |
-| Transport BVP grid/domain/tol (`twz`, $v_+=0.486$) | $0.6106$ (320 nodes, $[-30,50]/T, 10^{-4}$) vs. $0.6150$ (644, $[-50,80]/T, 10^{-6}$): **$0.72\%$** |
-| Transport BVP grid/domain/tol (`twzphi`, $v_+=0.397$) | $0.8706$ vs. $0.8735$: **$0.33\%$** |
-| CK vs. small-$v_w$ FH06 limit ($v_+=0.486$) | $0.6106$ (CK) vs. $3.0426$ (FH06, **$5.0\times$ overestimate**) |
-| Interaction rates ($v_+=0.486$, baseline $0.6106$) | $\Gamma_W\in[0.005,0.5]$: $[0.802, 0.527]$; $2\Gamma_{\rm SS}$: $0.582$; $2\Gamma_y$: $0.550$; $D_q\in[3,12]$: $[0.377, 0.782]$ |
-| Wall width (tanh ansatz, $[0.8, 1.0, 1.2]\times L_w$) | $[0.637, 0.549, 0.484]$ (exact 3D profile $+11.1\%$ over $1.0\times$ tanh) |
-| Velocity scan ($T_+=107.2\ \text{GeV}$, $v=0.10\text{–}0.60$) | $0.10:1.328,\ 0.20:1.170,\ 0.30:0.987,\ 0.40:0.789,\ 0.45:0.687,\ 0.50:0.581,\ 0.55:0.473,\ 0.60:0.362$ |
-| $\mu$-scale variation (Parwani) | $\mu=0.5m_\Phi$: $T_c=96.07, T_n=89.11, v_n/T_n=2.34$; $1.0m_\Phi$: $104.99, 97.80, 2.17$; $2.0m_\Phi$: $116.34, 108.72, 2.01$ |
-| Daisy scheme ($\mu=m_\Phi$) | Parwani: $T_c=104.99, T_n=97.80, v_n/T_n=2.17$ vs. Arnold–Espinosa: $T_c=122.47, T_n=113.37, v_n/T_n=1.95$ |
+| 1D shooting potential grid 90 to 180, maximum radius $50/T$ to $75/T$, smaller integration step | $S_3/T=123.08389$ to $123.08409$ at $T_p$ |
+| `twz` transport, $[-30,50]$ in $zT_p$ with 320 initial nodes and tolerance $10^{-4}$ to $[-50,80]$ with 640 initial nodes and $10^{-6}$ | 0.6106 to 0.6150 (0.72%) |
+| Same change for `twzphi` | 0.8706 to 0.8735 (0.33%) |
+| Vary $\Gamma_W/T$ from 0.005 to 0.5 at the `twz` state | 0.802 to 0.527 |
+| Vary $D_q T$ from 3 to 12 | 0.377 to 0.782 |
+| Tanh profile with $0.8,1,1.2$ times the bounce width | 0.637, 0.549, 0.484 |
+| Parwani at $\mu/m_\Phi=0.5,1,2$ | $T_c=96.07,104.99,116.34$ GeV |
+| Arnold–Espinosa at $\mu=m_\Phi$ | $T_c=122.47$ GeV |
 
----
+The scale and resummation test uses the quick $S_3/T=140$ proxy for its own nucleation estimates. These checks separate some numerical effects from the larger dependence on rates, profile, friction model and thermal potential. They are neither a total error bar nor a basis for rescaling a deficient central yield to the observed value.
 
-## 9. Honest Limitations and Testable Predictions
+## 9. Relation to the open problem
 
-1. **Finite UV cutoff (Landau pole):** Because $\lambda_3 \simeq 4.0\text{–}4.3$ drives the strong EWPT, 1-loop running reaches $|\lambda_3|=4\pi$ at $\Lambda_{\rm LP}^{(4\pi)} = 6.55\ \text{TeV}$ (BM-A) and $7.76\ \text{TeV}$ (BM-B) ($2\pi$ scale $\sim 2.0\text{–}2.2\ \text{TeV}$); a UV completion is required near the multi-TeV scale.
-2. **1-loop thermal potential & gauge/scheme dependence:** The 1-loop effective potential exhibits $\sim\pm 10\%$ $\mu$-scale uncertainty and a $\sim 16\%$ shift between Parwani and Arnold–Espinosa resummation; a 2-loop / 3D EFT nonperturbative study (beyond our 1-loop scope) would tighten $T_c, T_p, \alpha$, and $v_w$.
-3. **2-moment WKB truncation & transport rates:** As reviewed in [`2508.09989`], the 2-moment truncation, rough leading-log rates ($D_q, \Gamma_W, \Gamma_{\rm SS}, \Gamma_y$), and uncomputed higher-order momentum-dependent sources carry an $\mathcal{O}(2\text{–}3)$ theory uncertainty — encompassing BM-A ($0.61\text{–}0.87$) and bringing BM-B ($0.28\text{–}0.39$) within range of $Y_B^{\rm obs}$.
-4. **Heavy-scalar friction modeling:** In `twzphi`, Eq. (43) of [`2204.13120`] applies the top-calibrated fit coefficient with a Boltzmann weight; a dedicated Boltzmann collision integral for $\Phi$ (and 3-field coupled CP-even EOMs) would sharpen $v_w$ within $[0.43, 0.60]$.
-5. **3-loop Barr–Zee $e$EDM & strong-CP assumption:** BM-B clears JILA 2023 at $p_{\rm sub}^2=0$ ($3.91\times 10^{-30}\,e\cdot\text{cm}$, $\gamma+Z$ est. $4.01\times 10^{-30}$), while BM-A exceeds JILA at $p_{\rm sub}^2=0$ ($9.04\times 10^{-30}$) and requires a finite alignment subtraction point ($p_{\rm sub}^2\sim -v^2$). Non-$\widehat\Pi_{12,13}$ 3-loop Barr–Zee vertex/triangle topologies are not included in `de_3loop_bz`. As in [`2504.07705`], a Peccei–Quinn mechanism is assumed to absorb the 1-loop $\Delta\theta_{\rm QCD}$.
-6. **Direct experimental tests:** Next-generation $e$EDM searches at $\sim 10^{-30}\,e\cdot\text{cm}$ probe **both** BM-A and BM-B decisively; HL-LHC targets the non-decoupling triple-Higgs enhancement $\kappa_3 = 1.45\text{–}1.51$, the charged-Higgs loop dip $\kappa_\gamma = 0.948$, and direct $H^\pm\to tb$ / $H_{2,3}\to t\bar{t}$ at $350\text{–}360\ \text{GeV}$.
+The [platform record](https://openrsi.foundation/openrsi-physics/#commons/p/PC-3396) distinguishes a first-order transition, dilution of a pre-existing asymmetry and production by CP-violating transport. Here the source is the phase of a top mass generated by the two doublets. The extended examples follow it through transport and an estimate of survival after reheating. Their flavor exclusion stands independently of uncertainties in the thermal approximations and the incomplete electron-EDM calculation.
 
----
+The singlet-free search samples a discrete mass-splitting pattern and a restricted choice of phases. The smallness of one CP invariant cannot be extended to all other invariants. The EDM cancellations discussed by [Nhi and Senaha](https://arxiv.org/abs/2509.14708) also depend on the spectrum and the Yukawa assumptions. Neither this finite grid nor two excluded examples resolve whether an allowed conformal model can generate the observed asymmetry in a consistent thermal history.
 
-## 10. References (Opened Primary Sources Only)
+## 10. Sources
 
-- **arXiv:1310.1385** — J. Brod, U. Haisch, and J. Zupan, *Constraints on CP-violating Higgs couplings to the third generation* (Barr–Zee $e$EDM, Eq. 151 & 218).
-- **arXiv:2001.00568** — J. M. Cline and K. Kainulainen, *Electroweak baryogenesis at high wall velocities*, Phys. Rev. D 101, 063525 (2020).
-- **arXiv:2204.13120** — B. Laurent and J. M. Cline, *First principles determination of bubble wall velocity* (2022).
-- **arXiv:2303.10171** — W.-Y. Ai, B. Laurent, and J. van de Vis, *Model-independent bubble wall velocities in local thermal equilibrium* (2023).
-- **arXiv:2504.07705** — M. Aiko, M. Endo, S. Kanemura, and Y. Mura, *Electroweak baryogenesis in 2HDM without EDM cancellation* (2025).
-- **arXiv:2506.04939** — J. Annala, K. Rummukainen, and T. V. I. Tenkanen, *Non-perturbative determination of the sphaleron rate for first-order phase transitions* (2025/2026).
-- **arXiv:2508.09989** — J. van de Vis, J. de Vries, and M. Postma, *Bubble Trouble: a Review on Electroweak Baryogenesis*, Prog. Part. Nucl. Phys. 150, 104244 (2026).
-- **arXiv:2509.14708** — N. D. B. Nhi and E. Senaha, *Exploring CP violation and vanishing electric dipole moment of the electron in a scale-invariant general 2HDM* (2025).
-- **arXiv:2603.07189** — N. Benincasa et al., *Conformal versus non-conformal two-Higgs-doublet model: phase transitions and gravitational waves* (2026).
-- **arXiv:2608.16399** — *Cosmological Signatures of the Conformal and Non-Conformal Next-to-Minimal Two-Higgs-Doublet Model* (2026).
-- **arXiv:2611.16845** — A. Chaudhuri, *Dilution of cosmological relics and gravitational waves from a supercooled electroweak phase transition in classically scale-invariant models* (2026).
+* [N. D. B. Nhi and E. Senaha, arXiv:2509.14708](https://arxiv.org/abs/2509.14708), singlet-free model, EDM and Fig. 5 mixing criterion.
+* [T. Modak and K. Oda, arXiv:2007.08141](https://arxiv.org/abs/2007.08141), Eqs. (47)–(50) for the box functions. We use their formulas, with the constraint from the previous reference.
+* [J. Albrecht et al., arXiv:2402.04224v1](https://arxiv.org/abs/2402.04224v1) and [HFLAV, arXiv:2411.18639](https://arxiv.org/abs/2411.18639), illustrative SM and experimental mass differences.
+* [T. S. Roussy et al., arXiv:2212.11841](https://arxiv.org/abs/2212.11841), electron-EDM limit. [S. Iguro and K. Tobe, arXiv:1708.06176](https://arxiv.org/abs/1708.06176), charged-Higgs flavor amplitudes.
+* [M. Aiko et al., arXiv:2504.07705](https://arxiv.org/abs/2504.07705) and [J. Brod, U. Haisch and J. Zupan, arXiv:1310.1385](https://arxiv.org/abs/1310.1385), general two-doublet EWBG and EDM conventions.
+* [B. Laurent and J. M. Cline, arXiv:2204.13120](https://arxiv.org/abs/2204.13120) and [W.-Y. Ai, B. Laurent and J. van de Vis, arXiv:2303.10171](https://arxiv.org/abs/2303.10171), wall dynamics.
+* [J. M. Cline and K. Kainulainen, arXiv:2001.00568](https://arxiv.org/abs/2001.00568) and [J. van de Vis, J. de Vries and M. Postma, arXiv:2508.09989](https://arxiv.org/abs/2508.09989), transport and sphaleron prescriptions.
+* Earlier transition and dilution work listed with PC-003396 includes [arXiv:2611.16845](https://arxiv.org/abs/2611.16845), [arXiv:2603.07189](https://arxiv.org/abs/2603.07189) and [arXiv:2608.16399](https://arxiv.org/abs/2608.16399).
 
----
+## 11. Reproduction
 
-## 11. Reproducible Files & Commands
-
-All deliverables reside in `submission/PC-003396/`:
-- [model.py](file://model.py) — `Step1_U1X`, `CCg2HDM`, `Step2_g2HDM` (Parwani & AE, Goldstone-IR-regulated EP, BFB, global $T=0$ check).
-- [bounce.py](file://bounce.py) — 1D and coupled 3-field $O(3)$ bounce solver + full transition history ($T_c, T_n, T_p, T_e$, completion, $\alpha, \beta/H_*, T_{\rm reh}, D$).
-- [wall_velocity.py](file://wall_velocity.py) — exact non-bag hydrodynamics, LTE / Laurent–Cline moment solver, and finite-$v_+$ collisionless Vlasov bound.
-- [transport.py](file://transport.py) — PV-subtracted full $v_w$-dependent CK 8-ODE transport BVP (also supports `mode='fh06'`).
-- [edms.py](file://edms.py) — 1-loop, 2-loop Barr–Zee, 2-loop top (C)EDM, static $p^2=m_h^2$ residual, and exact 3-loop Euclidean Barr–Zee $e$EDM.
-- [pheno_rge.py](file://pheno_rge.py) — unitarity, Higgs signal strengths ($\kappa_{V,t,b,\tau,\gamma,3}$), $S,T,U$, 1-loop RGEs, dark $U(1)_X$ relic & DD, sphaleron washout.
-- [run_all.py](file://run_all.py) $\to$ [results_main.json](file://results_main.json), [fig_phase_transition.png](file://fig_phase_transition.png), [fig_yb_vs_vw.png](file://fig_yb_vs_vw.png).
-- [run_nogo_cc_g2hdm.py](file://run_nogo_cc_g2hdm.py) $\to$ [nogo_cc_g2hdm.json](file://nogo_cc_g2hdm.json).
+Run in the directory containing this file. See [README.md](README.md) for the output schema and quick checks. The calculations use Python, NumPy, SciPy and Matplotlib. All data needed for the checks are included.
 
 ```bash
-OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 python3 submission/PC-003396/run_all.py
-OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 python3 submission/PC-003396/run_nogo_cc_g2hdm.py
+export OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1
+python3 verify.py
+python3 run_nogo_cc_g2hdm.py --point 6
+python3 run_nogo_cc_g2hdm.py
+python3 scan_sensitivity.py
+python3 run_all.py
+python3 bs_mixing.py
+python3 summarize.py
+python3 verify.py --recompute-cuts --write-csv
+python3 plot_review.py
 ```
+
+The first command after the environment settings checks the saved outputs. The single-point run prints a spot check without changing the archive. The grid and extended-model runs regenerate [nogo_cc_g2hdm.json](nogo_cc_g2hdm.json) and [results_main.json](results_main.json), respectively. The flavor calculation can also be run directly on the included thermal results.

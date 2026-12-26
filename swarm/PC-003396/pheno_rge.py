@@ -359,7 +359,7 @@ def sphaleron_B_factor(lam_ov_g2):
 
 
 def compute_sphaleron_washout(m, Treh, Tc, g_star_reh=106.75, kappa_det=0.3, x_3d_Tc=None):
-    """Integrate broken-phase sphaleron washout from T_reh cooling down to T = 20 GeV.
+    """Integrate broken-phase sphaleron washout from T_reh down to max(20 GeV, T_reh/4).
 
     Uses arXiv:2508.09989 Eq. (5.13) perturbative broken-phase rate (with B(lam/g^2),
     omega_- = 0.7 g v(T), N_tr = 26, (NV)_rot = 5.3e3, kappa = 0.3) AND reports
@@ -406,7 +406,7 @@ def compute_sphaleron_washout(m, Treh, Tc, g_star_reh=106.75, kappa_det=0.3, x_3
         xis.append(xi)
         Es.append(Esph)
     I_wash = float(simpson(vals, x=Ts))
-    # Also compute exact 3D EFT x = lambda_3 / g_3^2 at T_c (leading-order thermal matching for heavy Phi decoupled or integrated out)
+    # Rough single-term estimate of x at Tc, clipped at -0.1 below. No matched 3D EFT.
     # In SM-like 1-loop effective 3D EFT at T_c: g_3^2 ~ g^2 T, lambda_3 ~ (m_h^2 / (2 v^2) - thermal heavy-scalar correction) T
     # Specifically, the latent heat / heavy-scalar barrier shifts lambda_3 to effective lam_eff_3 = (V''(v_c) / (2 v_c^2)) / 2?
     # Better: use standard 3D EFT matching x = lam_3 / g_3^2 where lam_3 = (l1/2 - l3^2 / (16 pi) * T / mPhi_T) * T!

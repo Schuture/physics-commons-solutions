@@ -13,13 +13,12 @@ Implements:
      proton EDMs (d_n, d_p), and RG-induced electron EDM d_e^(2),top-EDM at
      mu = v, m_t, m_Z (arXiv:2504.07705, Eqs. 38, 40, 47, 51, 52, 54, 55).
 
-Note on Passarino-Veltman functions in arXiv:2504.07705 Eq. (60):
-  One minor typo in the printed appendix is corrected and verified against
-  direct 2D Feynman-parameter dblquad integration and Figs. 3, 8, and 9 of
-  arXiv:2504.07705:
-    - C0[t, a, b]: log(D / (D + c x)) with c = mb^2 - ma^2 (not D - c x).
-  C23[a, b, t] matches arXiv:2504.07705 Eq. (60) identically (exact 2D
-  integrand -(1-x)(1-x+y) / [D(x) + c y]).
+The selected three-loop self-energy insertion is separate from these
+terms. No function here computes the complete three-loop electron EDM.
+
+Parameter-integral conventions for c = mb^2 - ma^2:
+  C0[t, a, b] uses log(D / (D + c x)) / c.
+  C23[a, b, t] uses the integrand -(1-x)(1-x+y) / [D(x) + c y].
 """
 
 import numpy as np
@@ -143,16 +142,16 @@ def compute_de_residual_p2(l3, l7, rho_tt, mPhi, mH1=125.18, mt=M_T, v=V_EW, mZ=
 
 
 def compute_de_3loop_bz(l3, l7, rho_tt, mPhi, mH1=125.18, mH2=None, mH3=None, l4=0.0, l5=0.0, mt=M_T, v=V_EW, mZ=M_Z):
-    """Exact 3-loop Barr-Zee (gamma-mediated) eEDM from inserting the UV-finite
+    """A 3-loop Barr-Zee (gamma-mediated) eEDM term from inserting the UV-finite
     renormalized mixed self-energy Pi_hat_{12,13}^{lambda_7}(-Q^2) (arXiv:2504.07705
     Eq. 45, generalized to custodial splitting l4 = l5) inside the 2-loop top-loop
     Barr-Zee diagram.
 
     In the Euclidean loop momentum representation,
       g(mt^2/M^2) = norm * int_0^inf dQ^2 f_top(Q^2) / (Q^2 + M^2)
-    (verified to 0.00% against bz_g at M = m_h and 0.11% at M = m_Phi).
+    for the top form factor f_top defined below.
     Replacing 1/(Q^2 + M^2) with -Pi_hat(-Q^2) / [(Q^2 + mH1^2)(Q^2 + mH_{2,3}^2)]
-    gives the exact 3-loop amplitude proportional to Im(lambda_7 * rho_tt).
+    gives this insertion, proportional to Im(lambda_7 * rho_tt) for equal masses.
     For H1-H2, the bubble sum over (H2, H3, H+-) is
       c_12 = 1.5*(l3+l4+l5) + 0.5*(l3+l4-l5) + 1.0*l3  (= 3*l3 when l4=l5=0).
     """
@@ -224,7 +223,7 @@ def C0_tab(ma2, mb2, mt2=M_T ** 2):
 
 
 def C23_abt(ma2, mb2, mt2=M_T ** 2):
-    """Exact C23[a, b, t] matching arXiv:2504.07705 Eq. (60) and 2D dblquad:
+    """C23[a, b, t] from the parameter integral
     -int_0^1 dx int_0^x dy (1-x)(1-x+y) / [D(x) + (mb^2 - ma^2) y].
     """
     c = mb2 - ma2

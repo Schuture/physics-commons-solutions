@@ -1,7 +1,9 @@
-"""Exact O(3) bounce solver (1D and full coupled 3-field BVP) and thermal
+"""Numerical O(3) bounce solver (1D and full coupled 3-field BVP) and thermal
 transition history (T_c, T_n, T_p, completion, alpha, beta/H_*, T_reh, dilution)
 for PC-003396.
 """
+
+from functools import lru_cache
 
 import numpy as np
 from scipy.integrate import solve_bvp, solve_ivp, simpson
@@ -139,16 +141,25 @@ def solve_bounce_3d(m, T, p1_true, nr=80, rmax_fac=45.0, tol=1e-3, max_nodes=800
     dp1g = np.interp(rg, b1["r"], b1["dp1"], right=0.0)
     s_p1 = CubicSpline(rg, p1g)
 
-    # Step A: solve transverse (p2, p3) on fixed p1(r)
+    # Step A: solve transverse (p2, p3) on fixed p1(r). The BVP Jacobian
+    # evaluations repeatedly visit identical field values. Cache only exact
+    # repeats within this solve. These are components 1 and 2 of m.grad_V.
+    @lru_cache(maxsize=8192)
+    def transverse_gradient(a, b, c):
+        h = 5e-3
+        return ((m.V_eff(a, b+h, c, T) - m.V_eff(a, b-h, c, T))/(2*h),
+                (m.V_eff(a, b, c+h, T) - m.V_eff(a, b, c-h, T))/(2*h))
+
     def f23(r, y):
         out = np.zeros_like(y)
+        p1 = s_p1(r)
         for k in range(r.size):
-            g_ = m.grad_V(float(s_p1(r[k])), float(y[0, k]), float(y[2, k]), T, h=5e-3)
+            g2, g3 = transverse_gradient(float(p1[k]), float(y[0, k]), float(y[2, k]))
             ir = 2.0 / r[k]
             out[0, k] = y[1, k]
-            out[1, k] = g_[1] - ir * y[1, k]
+            out[1, k] = g2 - ir * y[1, k]
             out[2, k] = y[3, k]
-            out[3, k] = g_[2] - ir * y[3, k]
+            out[3, k] = g3 - ir * y[3, k]
         return out
 
     def bc23(ya, yb):
@@ -161,10 +172,14 @@ def solve_bounce_3d(m, T, p1_true, nr=80, rmax_fac=45.0, tol=1e-3, max_nodes=800
     msg_3d = sol23.message
     r_sol, y_sol = rg, np.vstack([p1g, dp1g, p2g, dp2g, p3g, dp3g])
     if full_coupled:
+        @lru_cache(maxsize=8192)
+        def coupled_gradient(a, b, c):
+            return m.grad_V(a, b, c, T, h=5e-3)
+
         def f123(r, y):
             out = np.zeros_like(y)
             for k in range(r.size):
-                g_ = m.grad_V(float(y[0, k]), float(y[2, k]), float(y[4, k]), T, h=5e-3)
+                g_ = coupled_gradient(float(y[0, k]), float(y[2, k]), float(y[4, k]))
                 ir = 2.0 / r[k]
                 out[0, k] = y[1, k]
                 out[1, k] = g_[0] - ir * y[1, k]
@@ -235,7 +250,7 @@ def solve_bounce_3d(m, T, p1_true, nr=80, rmax_fac=45.0, tol=1e-3, max_nodes=800
 
 
 def extract_wall_profile_for_transport(m, b3, T, z_min_T=-30.0, z_max_T=50.0, n_z=320):
-    """Map exact radial 3-field bounce profile onto wall-frame coordinate z (broken z<0, sym z>0)."""
+    """Map radial 3-field bounce profile onto wall-frame coordinate z (broken z<0, sym z>0)."""
     zr = b3["r"] - b3["R_mid"]
     ze = np.linspace(z_min_T / T, z_max_T / T, n_z)
     p1e = np.interp(ze, zr, b3["p1"], left=b3["p1"][0], right=0.0)
@@ -263,7 +278,7 @@ def compute_step_history(
     n_scan=18,
     vw_for_perc=0.55,
 ):
-    """Compute exact T_n (Gamma/H^4 = 1), T_p (I(T_p) = 0.34), completion check,
+    """Estimate T_n (Gamma/H^4 = 1), T_p (I(T_p) = 0.34), completion check,
     alpha(T_p), beta/H_*, T_reh (energy conservation), and entropy dilution D.
     """
     Ts_raw = np.linspace(T_low_frac * Tc, T_high_frac * Tc, n_scan)
@@ -307,10 +322,12 @@ def compute_step_history(
     if Tn is None:
         return None
 
-    # Exact false-vacuum exponent I(T) = (4 pi / 3) int_T^Tc dT' Gamma(T') / (T'^4 H(T')) [ int_T^T' dT'' / H(T'') ]^3
-    # (Using adiabatic radiation/vacuum expansion dT/dt = -T H(T), exact!)
+    # Use adiabatic cooling dT/dt = -T H(T) and a constant expansion speed.
     T_top = min(Tc * 0.999, float(Ts[-1]))
 
+    # The two target exponents use the same trial temperatures. Cache exact
+    # repeats within this history only, preserving the original quadratures.
+    @lru_cache(maxsize=256)
     def compute_I(T, vw_use):
         if T >= T_top:
             return 0.0

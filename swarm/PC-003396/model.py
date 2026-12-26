@@ -455,7 +455,7 @@ class CCg2HDM:
 
 
 def build_cc_g2hdm(l2, l4, l5, l7, rho, mu_scale=1.0, scheme="parwani"):
-    """Construct pure CC-g2HDM (no singlet) obeying exact 1-loop GW minimization."""
+    """Build the singlet-free model using the one-loop GW relation and five tadpole iterations."""
     v = 246.22
     mt = 172.69
     mW = 80.377

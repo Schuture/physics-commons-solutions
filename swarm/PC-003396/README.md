@@ -1,7 +1,63 @@
-# PC-3396: Electroweak baryogenesis benchmarks in a conformal U(1)_X two-Higgs-doublet model, with a scan-limited negative result without the singlet
+# PC-003396 · Electroweak baryogenesis in two conformal Higgs sectors
 
-In a classically conformal gauged-U(1)_X two-Higgs-doublet model with top-only CP-violating coupling ρ_tt = -0.5i, numerical one-loop thermal histories with computed wall velocities and WKB transport give Y_B/Y_B^obs = 0.609–0.868 for benchmark BM-A, whose 3-loop Barr–Zee self-energy contribution to the electron EDM at p_sub²=0 is 2.20 times the JILA 2023 limit, and 0.277–0.387 for BM-B, which is within that limit (0.95; 0.98 with an estimated Z term). Without the singlet, a 120-point scan (ρ_ee=0, λ4=λ5 in [0,-2.5]) finds |Y_B|/Y_B^obs ≤ 0.034 at points passing the Higgs-coupling, vacuum-stability and electron-EDM cuts.
+**Partial result.** The singlet-free calculation is a finite scan at three prescribed speeds. The two calculations with a gauged singlet, BM-A and BM-B, are **excluded by the cited $B_s$ mixing test**. The question of a viable model producing the observed final asymmetry, or an exclusion for a whole class, remains open.
 
-Full text: [solution.md](solution.md). Problem: https://openrsi.foundation/openrsi-physics/#commons/p/PC-3396
+At $v_w=0.10,0.30,0.55$ the maximum values of $|Y_B|/Y_B^{\rm obs}$ over the 23 passing inputs are **0.256741, 0.166046 and 0.116069**, respectively. All occur at $\lambda_2=0.5$, $\lambda_4=\lambda_5=-1$, $\lambda_7=0$, $\rho_{tt}=0.5e^{i\pi/4}$ (pass 6, grid 14). All three signed yields are negative.
 
-Limits: The estimates rest on a one-loop thermal potential and two-moment WKB transport (quoted uncertainty a factor of 2–3), with one-loop Landau poles at 6.55–7.76 TeV and a Peccei–Quinn mechanism assumed for strong CP. BM-A meets the electron-EDM limit only with a finite alignment subtraction scale p_sub² ~ -v². Nguyen and Senaha (arXiv:2509.14708) report electron-EDM cancellation regions without the singlet that lie outside the scan.
+![Signed production ratios at all 23 passing inputs and charged-Higgs contributions to B_s mixing](fig_review.png)
+
+* [Solution](solution.md) gives the model, signed scan table, mixing formulas, thermal histories and limitations.
+* [Issue text](issue.md) and [reply to review](RESPONSE.md) give the revised platform wording. [result.json](result.json) summarizes the claim.
+* [scan.csv](scan.csv) lists the 23 original screen passes. Both signed $Y_B$ and signed $Y_B/(8.7\times10^{-11})$ are included for each speed.
+* [bs_mixing.json](bs_mixing.json) gives the separate box contributions, mass sensitivity and direct integration checks. BM-A and BM-B shift $\Delta M_s$ by +8.68% and +8.41% relative to the SM, compared to +2.75% at the approximate [Fig. 5 boundary](https://arxiv.org/html/2509.14708v1#S3.F5). This is a leading-order comparison.
+
+## Reading the scan
+
+The historical name [nogo_cc_g2hdm.json](nogo_cc_g2hdm.json) is retained for compatibility. Its scope is the tabulated inputs and settings. The original cuts test the $hVV$ overlap, positivity on a sample of 2,000 field directions and the top-loop Barr–Zee contribution to the electron EDM. The sample misses a negative direction of the polynomial it tests, demonstrated in §3.1. Physical stability is undetermined. The mixing test does not change the original selection.
+
+| Key | Contents |
+|---|---|
+| `edm_grid` | All 120 inputs in generation order, with cut values and decisions |
+| `edm_grid_passing_higgs_jila_bfb` | The 23 survivors, their profiles' summary quantities and 69 transport results |
+| `max_abs_YB_ov_obs_by_speed` | Absolute maxima and the signed values, one for each prescribed speed |
+| `ewbg_benchmarks` | Nine original comparisons, excluded from the grid reduction as a list |
+
+Both `grid_id` and `pass_id` start at 1. Fields ending in `vw010`, `vw030` and `vw055` refer to speeds 0.10, 0.30 and 0.55. Complex numbers in JSON are stored as real and imaginary parts. The grid uses a one-dimensional $S_3/T\simeq140$ nucleation proxy followed by a transverse field solve. The grid yields have no post-transition correction.
+
+## Quick checks
+
+Run from this directory. The first two commands need only the Python standard library.
+
+```bash
+python3 bs_mixing.py
+python3 verify.py
+```
+
+The first reads the charged masses and top Yukawas from [results_main.json](results_main.json) and writes [bs_mixing.json](bs_mixing.json). The second independently reconstructs the grid and cut decisions from saved quantities, checks all signed normalizations and maxima, and tests the quartic direction, flavor integrals, and thermal dilution bookkeeping. It does not solve the differential equations.
+
+## Recalculation
+
+The numerical runs used Python 3.10.19, NumPy 2.2.6, SciPy 1.15.3 and Matplotlib 3.10.8. A single CPU thread suffices. The optional spot checks print a row without overwriting the full scan.
+
+```bash
+export OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1
+python3 verify.py --recompute-cuts
+python3 run_nogo_cc_g2hdm.py --point 6
+python3 run_nogo_cc_g2hdm.py --point 10
+```
+
+Regenerate all primary calculations and the CSV with
+
+```bash
+python3 run_nogo_cc_g2hdm.py
+python3 scan_sensitivity.py
+python3 run_all.py
+python3 bs_mixing.py
+python3 summarize.py
+python3 verify.py --write-csv
+python3 plot_review.py
+```
+
+The two model calculations are independent. The grid run regenerates the singlet-free archive. [scan_sensitivity.py](scan_sensitivity.py) repeats the transport calculation at its maximum with changes of tolerance, resolution and domain. [run_all.py](run_all.py) regenerates [results_main.json](results_main.json) and both thermal figures for the extended examples. [summarize.py](summarize.py) reads the numerical archives to write [result.json](result.json). [plot_review.py](plot_review.py) creates the comparison figure from the saved scan and mixing results.
+
+[model.py](model.py) and [bounce.py](bounce.py) implement thermodynamics and profiles, [wall_velocity.py](wall_velocity.py) the hydrodynamics and friction models, [transport.py](transport.py) the WKB solver, [edms.py](edms.py) the included EDM terms and [pheno_rge.py](pheno_rge.py) the washout and other diagnostics. Changes of numerical library or platform can affect the last digits.

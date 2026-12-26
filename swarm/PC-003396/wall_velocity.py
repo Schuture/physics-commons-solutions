@@ -1,13 +1,13 @@
-"""Exact full-EoS hydrodynamics, wall velocity, and friction bounds (PC-003396).
+"""Hydrodynamics with a tabulated equation of state and friction estimates (PC-003396).
 
 Implements:
-  1. PhaseEoS: exact CubicSpline tabulation of p_s(T), p_b(T) (yielding exact
+  1. PhaseEoS: CubicSpline tabulation of p_s(T), p_b(T) (yielding
      s = dp/dT, e = Ts - p, w = Ts, cs^2 = s / (T ds/dT)).
   2. solve_hydro_exact_eos: non-bag EMT matching across the wall (Ai, Laurent,
      and van de Vis, arXiv:2303.10171 App. C) plus integration of the fluid
      equations in v to the shock front, returning (Tp, vp, Tm, vm, xi_sh, T_sm,
      v_sm, ent_ratio) and conservation residuals err_w30, err_w33, err_s30, err_s33.
-  3. solve_vw_lte: exact local-thermal-equilibrium wall velocity (ent_ratio = 1).
+  3. solve_vw_lte: estimated local-thermal-equilibrium wall velocity (ent_ratio = 1).
   4. solve_wall_moments / solve_vw_moments: Laurent & Cline (arXiv:2204.13120,
      Eqs. 38, 40, 43-45) pressure/gradient moment solver using a pre-tabulated
      2D RectBivariateSpline of the free energy F(h, T), supporting:
@@ -15,10 +15,9 @@ Implements:
        - 't'      : top quark out-of-equilibrium pressure
        - 'twz'    : top + W, Z bosons
        - 'twzphi' : top + W, Z + Boltzmann-weighted heavy scalars (H2, H3, H+-)
-  5. collisionless_pressure: exact finite-v_+ Vlasov reflection + transmission
+  5. collisionless_pressure_species: finite-v_+ Vlasov reflection + transmission
      pressure for a boosted thermal distribution encountering mass steps m_s -> m_b
-     (strict collisionless upper bound on friction, giving a rigorous lower bound
-     on v_w when combined with solve_vw_lte!).
+     (a diagnostic approximation, without a rigorous velocity bound).
 """
 
 import numpy as np
@@ -359,9 +358,8 @@ def collisionless_pressure_species(ms, mb, T, v, g_dof, fermion=False, n_perp=60
           * transmit if pz_in^2 >= dm2: dpz = pz_in - sqrt(pz_in^2 - dm2)
       - Incoming particles from broken phase (pz_in > 0, mass mb -> ms):
           * always transmit with acceleration: dpz = pz_in - sqrt(pz_in^2 + dm2) (< 0!)
-    In equilibrium with both sides at the same (T, v), the transmitted terms cancel
-    at v = 0; at v > 0 the net positive pressure gives a strict collisionless upper
-    bound on microscopic out-of-equilibrium friction.
+    The v = 0 value is subtracted for this diagnostic. The result does not
+    determine the friction at finite collision rate.
     """
     dm2 = max(mb * mb - ms * ms, 0.0)
     if dm2 == 0.0 or v <= 0.0:

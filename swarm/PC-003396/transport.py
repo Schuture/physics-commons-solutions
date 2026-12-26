@@ -23,6 +23,8 @@ Conventions:
   (plasma flows in -z in the wall frame; diffusion tail lies at z > 0).
 """
 
+from functools import lru_cache
+
 import numpy as np
 from scipy.integrate import solve_bvp, simpson
 from scipy.interpolate import CubicSpline
@@ -43,7 +45,7 @@ _jac_y = _wy
 
 
 def ck_coeffs_point(x, vw, boson=False):
-    """Exact 2D Gauss-Legendre evaluation of CK (2001.00568) fluid coefficients."""
+    """2D Gauss-Legendre evaluation of CK (2001.00568) fluid coefficients."""
     gw = 1.0 / np.sqrt(1.0 - vw * vw)
     w = x + _dw
     pw = np.sqrt(np.maximum(w * w - x * x, 0.0))
@@ -91,7 +93,7 @@ def ck_coeffs_point(x, vw, boson=False):
     if boson:
         return D0, D1, D2, Q1, Q2, Rbar, K0
 
-    # Exact singularity-subtracted split-interval quadrature for Q8o1, Q8o2, Q9o1, Q9o2!
+    # Singularity-subtracted split-interval quadrature for Q8o1, Q8o2, Q9o1, Q9o2.
     # For each w, P_z = gw * pw * (y - y0) with y0 = w * vw / pw changes sign at y = y0.
     # For Q8o1 and Q9o1, sgn(Pz) / sqrt(Pz^2 + x^2) has a principal-value 1/(y-y0) peak at y0;
     # splitting [-1, y0] and [y0, 1] and subtracting g(y0) (integrated analytically via arsinh / ln)
@@ -182,6 +184,7 @@ def ck_coeffs_point(x, vw, boson=False):
     return D0, D1, D2, Q1, Q2, Rbar, K0, Q8o1, Q8o2, Q9o1, Q9o2
 
 
+@lru_cache(maxsize=12)
 def build_ck_tables(vw, x_max=4.0, nx=50):
     xs = np.concatenate([np.array([0.0]), np.geomspace(1e-3, x_max, nx - 1)])
     f_vals = np.array([ck_coeffs_point(x, vw, boson=False) for x in xs])
@@ -279,7 +282,10 @@ def solve_transport_ck(
     Gtot_bL = (1.0 / 3.0) / (D_q * D0_0)
     Gtot_h = D2_b0 / (D_h * D0_b)
 
-    def rhs_single(zz, U):
+    # scipy evaluates the RHS many times at the same abscissae to form the
+    # Jacobian. Memoize only the U-independent terms, without rounding z.
+    @lru_cache(maxsize=16384)
+    def local_coefficients(zz):
         x = max(float(s_mt(zz)), 0.0)
         mt2_v = max(float(s_mt2(zz)), 0.0)
         dmt2_v = float(s_dmt2(zz))
@@ -299,6 +305,13 @@ def solve_transport_ck(
         A[4:6, 4:6] = [[-D1_t, 1.0], [-D2_t, -vw]]
         A[6:8, 6:8] = [[-D1_b, 1.0], [-D2_b, -vw]]
 
+        S1_tL = -vw * gw * (-1.0) * (d_mt2_dth_v * Q81 - dmt2_v * mt2_dth_v * Q91)
+        S2_tL = -vw * gw * (-1.0) * (d_mt2_dth_v * Q82 - dmt2_v * mt2_dth_v * Q92)
+        S = np.array([S1_tL, S2_tL, 0.0, 0.0, -S1_tL, -S2_tL, 0.0, 0.0])
+        return A, S, dmt2_v, Q1_t, Q2_t, Rbar_t, mt2_v, mw2_v, D0_t, K0_t, Gtot_t
+
+    def rhs_single(zz, U):
+        A, S, dmt2_v, Q1_t, Q2_t, Rbar_t, mt2_v, mw2_v, D0_t, K0_t, Gtot_t = local_coefficients(zz)
         BU = np.zeros(8)
         if mode != "fh06":
             BU[0] = dmt2_v * vw * gw * Q1_t * U[0]
@@ -329,10 +342,6 @@ def solve_transport_ck(
         for j in range(4):
             dC[2 * j] = K0_vec[j] * dC1_bar[j]
             dC[2 * j + 1] = -Gtot_vec[j] * u_vec[j] - vw * K0_vec[j] * dC1_bar[j]
-
-        S1_tL = -vw * gw * (-1.0) * (d_mt2_dth_v * Q81 - dmt2_v * mt2_dth_v * Q91)
-        S2_tL = -vw * gw * (-1.0) * (d_mt2_dth_v * Q82 - dmt2_v * mt2_dth_v * Q92)
-        S = np.array([S1_tL, S2_tL, 0.0, 0.0, -S1_tL, -S2_tL, 0.0, 0.0])
 
         return np.linalg.solve(A, S + dC - BU)
 
