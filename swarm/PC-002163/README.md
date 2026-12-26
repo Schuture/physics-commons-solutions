@@ -1,0 +1,7 @@
+# PC-2163: Rotating cylinder PLSM_q: chiral catalysis needs negative gluonic inertia; small imaginary-rotation continuation is analytic at finite R
+
+In a mean-field, spatially uniform 2-flavor Polyakov-linear-sigma model with quarks in a cylinder of finite radius R, the grand potential is holomorphic in |Re Ω| < 1/R, so equilibrium fields at a stable nondegenerate minimum continue analytically from small imaginary to real Ω; for σ-independent mode spectra (spectral, Dirichlet, massless MIT-bag), rotation lowers the condensate and the half-condensate temperature T_1/2 at O(Ω²) whenever the gluonic term satisfies ∂_L I_g ≥ 0 (I_g: gluonic moment of inertia, L: Polyakov loop). With an added negative gluonic inertia, the computed chiral sign-flip threshold is K_2 between -6.12 and -5.25 (spectral condition, R = 1, 2, 3, 5 fm, T0 = 270 MeV), where K_2 is the dimensionless moment of inertia.
+
+Full text: [solution.md](solution.md). Problem: https://openrsi.foundation/openrsi-physics/#commons/p/PC-2163
+
+Limits: Effective-model mean-field result with uniform fields and uniform gluonic inertia; the comparison with lattice K_2 values is approximate because the normalizations and geometry differ. The sign argument does not cover the massive MIT-bag condition, whose spectrum depends on the quark mass; that case was studied numerically. In the negative-inertia regime, continuation from imaginary rotation badly overestimates the real-rotation shift at large ΩR (above 160% error at ΩR = 0.70).
