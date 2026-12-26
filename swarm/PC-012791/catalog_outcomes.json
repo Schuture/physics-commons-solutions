@@ -1,0 +1,895 @@
+{
+  "eggenberger_andersen_2026": {
+    "models_23": [
+      {
+        "M_ZAMS": 19.51,
+        "xi_25": 0.441,
+        "outcome": "evolving_2s",
+        "M_BH": null,
+        "M_CO": null,
+        "M_He": null,
+        "M_Ej": null,
+        "bh_occluded": false
+      },
+      {
+        "M_ZAMS": 20.0,
+        "xi_25": 0.428,
+        "outcome": "BHSN_Ch1",
+        "M_BH": 2.78,
+        "M_CO": 4.95,
+        "M_He": 6.66,
+        "M_Ej": 16.36,
+        "bh_occluded": false
+      },
+      {
+        "M_ZAMS": 20.47,
+        "xi_25": 0.46,
+        "outcome": "BHSN_Ch1",
+        "M_BH": 3.85,
+        "M_CO": 4.89,
+        "M_He": 6.55,
+        "M_Ej": 11.23,
+        "bh_occluded": false
+      },
+      {
+        "M_ZAMS": 21.0,
+        "xi_25": 0.404,
+        "outcome": "nonBH_2s",
+        "M_BH": null,
+        "M_CO": null,
+        "M_He": null,
+        "M_Ej": null,
+        "bh_occluded": false
+      },
+      {
+        "M_ZAMS": 21.59,
+        "xi_25": 0.404,
+        "outcome": "BHSN_Ch1",
+        "M_BH": 3.95,
+        "M_CO": 5.33,
+        "M_He": 7.04,
+        "M_Ej": 11.5,
+        "bh_occluded": false
+      },
+      {
+        "M_ZAMS": 24.0,
+        "xi_25": 0.314,
+        "outcome": "nonBH_2s",
+        "M_BH": null,
+        "M_CO": null,
+        "M_He": null,
+        "M_Ej": null,
+        "bh_occluded": false
+      },
+      {
+        "M_ZAMS": 27.0,
+        "xi_25": 0.415,
+        "outcome": "BHSN_Ch1",
+        "M_BH": 6.42,
+        "M_CO": 7.7,
+        "M_He": 9.88,
+        "M_Ej": 18.54,
+        "bh_occluded": false
+      },
+      {
+        "M_ZAMS": 28.0,
+        "xi_25": 0.51,
+        "outcome": "BHSN_Ch1",
+        "M_BH": 6.86,
+        "M_CO": 8.35,
+        "M_He": 10.66,
+        "M_Ej": 18.67,
+        "bh_occluded": false
+      },
+      {
+        "M_ZAMS": 29.0,
+        "xi_25": 0.539,
+        "outcome": "BHSN_Ch1",
+        "M_BH": 7.72,
+        "M_CO": 8.39,
+        "M_He": 10.72,
+        "M_Ej": 19.58,
+        "bh_occluded": false
+      },
+      {
+        "M_ZAMS": 30.0,
+        "xi_25": 0.578,
+        "outcome": "BHSN_Ch1",
+        "M_BH": 7.93,
+        "M_CO": 8.96,
+        "M_He": 11.4,
+        "M_Ej": 19.33,
+        "bh_occluded": false
+      },
+      {
+        "M_ZAMS": 31.0,
+        "xi_25": 0.589,
+        "outcome": "BHSN_Ch1",
+        "M_BH": 8.46,
+        "M_CO": 9.12,
+        "M_He": 11.64,
+        "M_Ej": 19.77,
+        "bh_occluded": false
+      },
+      {
+        "M_ZAMS": 33.0,
+        "xi_25": 0.618,
+        "outcome": "BHSN_Ch1",
+        "M_BH": 10.36,
+        "M_CO": 10.76,
+        "M_He": 13.54,
+        "M_Ej": 18.98,
+        "bh_occluded": false
+      },
+      {
+        "M_ZAMS": 36.0,
+        "xi_25": 0.601,
+        "outcome": "BHSN_Ch1",
+        "M_BH": 12.57,
+        "M_CO": 12.07,
+        "M_He": 14.99,
+        "M_Ej": 19.18,
+        "bh_occluded": false
+      },
+      {
+        "M_ZAMS": 37.0,
+        "xi_25": 0.553,
+        "outcome": "BHSN_Ch1",
+        "M_BH": 11.87,
+        "M_CO": 12.95,
+        "M_He": 15.97,
+        "M_Ej": 20.77,
+        "bh_occluded": false
+      },
+      {
+        "M_ZAMS": 39.0,
+        "xi_25": 0.536,
+        "outcome": "BHSN_Ch1",
+        "M_BH": 11.67,
+        "M_CO": 13.61,
+        "M_He": 16.69,
+        "M_Ej": 22.32,
+        "bh_occluded": false
+      },
+      {
+        "M_ZAMS": 42.0,
+        "xi_25": 0.419,
+        "outcome": "nonBH_2s",
+        "M_BH": null,
+        "M_CO": null,
+        "M_He": null,
+        "M_Ej": null,
+        "bh_occluded": false
+      },
+      {
+        "M_ZAMS": 45.0,
+        "xi_25": 0.472,
+        "outcome": "BHSN_Ch1",
+        "M_BH": 19.45,
+        "M_CO": 18.24,
+        "M_He": 21.45,
+        "M_Ej": 17.27,
+        "bh_occluded": false
+      },
+      {
+        "M_ZAMS": 48.0,
+        "xi_25": 0.42,
+        "outcome": "nonBH_2s",
+        "M_BH": null,
+        "M_CO": null,
+        "M_He": null,
+        "M_Ej": null,
+        "bh_occluded": false
+      },
+      {
+        "M_ZAMS": 51.0,
+        "xi_25": 0.527,
+        "outcome": "BHSN_Ch1",
+        "M_BH": 22.7,
+        "M_CO": 19.76,
+        "M_He": 23.23,
+        "M_Ej": 18.02,
+        "bh_occluded": false
+      },
+      {
+        "M_ZAMS": 54.0,
+        "xi_25": 0.542,
+        "outcome": "BHSN_Ch1",
+        "M_BH": 22.86,
+        "M_CO": 20.02,
+        "M_He": 23.53,
+        "M_Ej": 20.72,
+        "bh_occluded": false
+      },
+      {
+        "M_ZAMS": 56.0,
+        "xi_25": 0.617,
+        "outcome": "BHSN_Ch1",
+        "M_BH": 24.67,
+        "M_CO": 21.67,
+        "M_He": 25.1,
+        "M_Ej": 18.89,
+        "bh_occluded": false
+      },
+      {
+        "M_ZAMS": 57.0,
+        "xi_25": 0.546,
+        "outcome": "BHSN_Ch1",
+        "M_BH": 23.35,
+        "M_CO": 20.34,
+        "M_He": 23.86,
+        "M_Ej": 22.38,
+        "bh_occluded": false
+      },
+      {
+        "M_ZAMS": 60.0,
+        "xi_25": 0.633,
+        "outcome": "BHSN_Ch1",
+        "M_BH": 25.68,
+        "M_CO": 22.01,
+        "M_He": 25.68,
+        "M_Ej": 21.26,
+        "bh_occluded": "behind_He"
+      }
+    ],
+    "fig5_bh_endpoints": [
+      [
+        0.75,
+        2.446
+      ],
+      [
+        0.82,
+        2.433
+      ],
+      [
+        0.898,
+        2.414
+      ],
+      [
+        1.038,
+        2.399
+      ],
+      [
+        1.187,
+        2.382
+      ],
+      [
+        1.266,
+        2.37
+      ],
+      [
+        1.398,
+        2.361
+      ],
+      [
+        1.588,
+        2.35
+      ],
+      [
+        1.642,
+        2.347
+      ],
+      [
+        1.795,
+        2.34
+      ],
+      [
+        2.287,
+        2.336
+      ],
+      [
+        2.623,
+        2.326
+      ],
+      [
+        2.651,
+        2.333
+      ],
+      [
+        4.117,
+        2.332
+      ],
+      [
+        4.708,
+        2.34
+      ]
+    ]
+  },
+  "burrows_2025_table1": [
+    {
+      "model": "9a",
+      "xi_175": 6.7e-05,
+      "xi_25": 3.8e-05,
+      "t_bh_or_max_s": 1.775,
+      "M_G": 1.237,
+      "E_B": 0.111,
+      "kick_kms": 120.7,
+      "Ni_Msun": 0.00168,
+      "M_ej": 7.4,
+      "channel": "NS"
+    },
+    {
+      "model": "9b",
+      "xi_175": 6.7e-05,
+      "xi_25": 3.8e-05,
+      "t_bh_or_max_s": 2.14,
+      "M_G": 1.238,
+      "E_B": 0.095,
+      "kick_kms": 78.6,
+      "Ni_Msun": 0.00612,
+      "M_ej": 7.4,
+      "channel": "NS"
+    },
+    {
+      "model": "9.25",
+      "xi_175": 0.0025,
+      "xi_25": 4.7e-05,
+      "t_bh_or_max_s": 3.532,
+      "M_G": 1.263,
+      "E_B": 0.124,
+      "kick_kms": 140.1,
+      "Ni_Msun": 0.0104,
+      "M_ej": 7.6,
+      "channel": "NS"
+    },
+    {
+      "model": "9.5",
+      "xi_175": 0.0085,
+      "xi_25": 6.2e-05,
+      "t_bh_or_max_s": 2.375,
+      "M_G": 1.278,
+      "E_B": 0.143,
+      "kick_kms": 208.6,
+      "Ni_Msun": 0.0147,
+      "M_ej": 7.8,
+      "channel": "NS"
+    },
+    {
+      "model": "11",
+      "xi_175": 0.12,
+      "xi_25": 0.0076,
+      "t_bh_or_max_s": 4.492,
+      "M_G": 1.361,
+      "E_B": 0.326,
+      "kick_kms": 699.4,
+      "Ni_Msun": 0.0292,
+      "M_ej": 9.2,
+      "channel": "NS"
+    },
+    {
+      "model": "12.25",
+      "xi_175": 0.34,
+      "xi_25": 0.03,
+      "t_bh_or_max_s": 2.09,
+      "M_G": 11.1,
+      "E_B": null,
+      "kick_kms": 6.5,
+      "Ni_Msun": null,
+      "M_ej": null,
+      "channel": "BH_Ch4_silent"
+    },
+    {
+      "model": "14",
+      "xi_175": 0.48,
+      "xi_25": 0.12,
+      "t_bh_or_max_s": 2.824,
+      "M_G": 12.1,
+      "E_B": null,
+      "kick_kms": 7.0,
+      "Ni_Msun": null,
+      "M_ej": null,
+      "channel": "BH_Ch4_silent"
+    },
+    {
+      "model": "15.01",
+      "xi_175": 0.29,
+      "xi_25": 0.13,
+      "t_bh_or_max_s": 4.5,
+      "M_G": 1.474,
+      "E_B": 0.352,
+      "kick_kms": 173.9,
+      "Ni_Msun": 0.0542,
+      "M_ej": 10.9,
+      "channel": "NS"
+    },
+    {
+      "model": "16",
+      "xi_175": 0.35,
+      "xi_25": 0.12,
+      "t_bh_or_max_s": 4.184,
+      "M_G": 1.505,
+      "E_B": 0.463,
+      "kick_kms": 468.0,
+      "Ni_Msun": 0.0606,
+      "M_ej": 11.4,
+      "channel": "NS"
+    },
+    {
+      "model": "17",
+      "xi_175": 0.74,
+      "xi_25": 0.24,
+      "t_bh_or_max_s": 6.39,
+      "M_G": 1.794,
+      "E_B": 1.266,
+      "kick_kms": 910.8,
+      "Ni_Msun": 0.0999,
+      "M_ej": 11.6,
+      "channel": "NS"
+    },
+    {
+      "model": "18",
+      "xi_175": 0.37,
+      "xi_25": 0.15,
+      "t_bh_or_max_s": 8.508,
+      "M_G": 1.516,
+      "E_B": 0.6,
+      "kick_kms": 735.7,
+      "Ni_Msun": 0.103,
+      "M_ej": 12.6,
+      "channel": "NS"
+    },
+    {
+      "model": "18.5",
+      "xi_175": 0.8,
+      "xi_25": 0.31,
+      "t_bh_or_max_s": 6.359,
+      "M_G": 1.862,
+      "E_B": 1.254,
+      "kick_kms": 821.7,
+      "Ni_Msun": 0.138,
+      "M_ej": 12.5,
+      "channel": "NS"
+    },
+    {
+      "model": "19",
+      "xi_175": 0.48,
+      "xi_25": 0.17,
+      "t_bh_or_max_s": 7.004,
+      "M_G": 1.612,
+      "E_B": 0.561,
+      "kick_kms": 525.7,
+      "Ni_Msun": 0.0773,
+      "M_ej": 12.6,
+      "channel": "NS"
+    },
+    {
+      "model": "19.56",
+      "xi_175": 0.85,
+      "xi_25": 0.45,
+      "t_bh_or_max_s": 3.89,
+      "M_G": 3.12,
+      "E_B": 2.5,
+      "kick_kms": 1300.0,
+      "Ni_Msun": 0.2,
+      "M_ej": 10.5,
+      "channel": "BH_Ch1_BHSN"
+    },
+    {
+      "model": "20",
+      "xi_175": 0.79,
+      "xi_25": 0.28,
+      "t_bh_or_max_s": 6.337,
+      "M_G": 1.865,
+      "E_B": 0.983,
+      "kick_kms": 591.6,
+      "Ni_Msun": 0.0994,
+      "M_ej": 12.9,
+      "channel": "NS"
+    },
+    {
+      "model": "23",
+      "xi_175": 0.74,
+      "xi_25": 0.21,
+      "t_bh_or_max_s": 6.228,
+      "M_G": 4.9,
+      "E_B": 0.46,
+      "kick_kms": 90.0,
+      "Ni_Msun": 0.039,
+      "M_ej": 9.9,
+      "channel": "BH_Ch2_fallback"
+    },
+    {
+      "model": "24",
+      "xi_175": 0.77,
+      "xi_25": 0.27,
+      "t_bh_or_max_s": 6.293,
+      "M_G": 1.784,
+      "E_B": 0.883,
+      "kick_kms": 1069.0,
+      "Ni_Msun": 0.125,
+      "M_ej": 12.6,
+      "channel": "NS"
+    },
+    {
+      "model": "25",
+      "xi_175": 0.8,
+      "xi_25": 0.3,
+      "t_bh_or_max_s": 6.324,
+      "M_G": 1.838,
+      "E_B": 1.301,
+      "kick_kms": 677.4,
+      "Ni_Msun": 0.168,
+      "M_ej": 13.8,
+      "channel": "NS"
+    },
+    {
+      "model": "40",
+      "xi_175": 0.87,
+      "xi_25": 0.54,
+      "t_bh_or_max_s": 1.76,
+      "M_G": 9.0,
+      "E_B": 1.75,
+      "kick_kms": 550.0,
+      "Ni_Msun": 0.114,
+      "M_ej": 6.18,
+      "channel": "BH_Ch1_BHSN"
+    },
+    {
+      "model": "60",
+      "xi_175": 0.44,
+      "xi_25": 0.17,
+      "t_bh_or_max_s": 7.899,
+      "M_G": 1.602,
+      "E_B": 0.688,
+      "kick_kms": 926.3,
+      "Ni_Msun": 0.106,
+      "M_ej": 5.5,
+      "channel": "NS"
+    },
+    {
+      "model": "100",
+      "xi_175": 1.02,
+      "xi_25": 0.81,
+      "t_bh_or_max_s": 0.442,
+      "M_G": 37.0,
+      "E_B": null,
+      "kick_kms": 0.0,
+      "Ni_Msun": 0.0,
+      "M_ej": 0.0,
+      "channel": "BH_Ch3_aborted"
+    }
+  ],
+  "maltsev_2025": {
+    "thresholds_table2": {
+      "xi_25": [
+        0.314,
+        0.544
+      ],
+      "s_c": [
+        0.988,
+        1.169
+      ],
+      "M_CO": [
+        5.6,
+        16.2
+      ],
+      "mu4M4": [
+        0.247,
+        0.421
+      ],
+      "k1": 0.005,
+      "k2": 0.42
+    },
+    "models_3d_29": [
+      {
+        "group": "Garching",
+        "model": "s9.0",
+        "ff": 1,
+        "M_CO": 1.4,
+        "xi_25": 4e-05,
+        "s_c": 0.53,
+        "mu4M4": 2e-05,
+        "mu4": 2e-05,
+        "ref": "Melson+2020"
+      },
+      {
+        "group": "Garching",
+        "model": "z9.6",
+        "ff": 1,
+        "M_CO": 1.37,
+        "xi_25": 8e-05,
+        "s_c": 0.89,
+        "mu4M4": 3e-05,
+        "mu4": 2e-05,
+        "ref": "Melson+2015b"
+      },
+      {
+        "group": "Garching",
+        "model": "s12.28",
+        "ff": 1,
+        "M_CO": 2.23,
+        "xi_25": 0.0312,
+        "s_c": 0.61,
+        "mu4M4": 0.061,
+        "mu4": 0.039,
+        "ref": "Janka&Kresse2024"
+      },
+      {
+        "group": "Garching",
+        "model": "m15",
+        "ff": 1,
+        "M_CO": 3.24,
+        "xi_25": 0.106,
+        "s_c": 0.68,
+        "mu4M4": 0.073,
+        "mu4": 0.046,
+        "ref": "Summa+2018"
+      },
+      {
+        "group": "Garching",
+        "model": "s18.88",
+        "ff": 1,
+        "M_CO": 4.45,
+        "xi_25": 0.283,
+        "s_c": 0.87,
+        "mu4M4": 0.2,
+        "mu4": 0.11,
+        "ref": "Bollig+2021"
+      },
+      {
+        "group": "Garching",
+        "model": "s20",
+        "ff": 1,
+        "M_CO": 4.98,
+        "xi_25": 0.285,
+        "s_c": 0.86,
+        "mu4M4": 0.201,
+        "mu4": 0.11,
+        "ref": "Melson+2015a"
+      },
+      {
+        "group": "Garching",
+        "model": "s40",
+        "ff": 0,
+        "M_CO": 13.59,
+        "xi_25": 0.544,
+        "s_c": 1.05,
+        "mu4M4": 0.47,
+        "mu4": 0.207,
+        "ref": "Walk+2020"
+      },
+      {
+        "group": "Garching",
+        "model": "u75",
+        "ff": 0,
+        "M_CO": 31.16,
+        "xi_25": 0.882,
+        "s_c": 1.53,
+        "mu4M4": 0.793,
+        "mu4": 0.321,
+        "ref": "Walk+2020"
+      },
+      {
+        "group": "Monash",
+        "model": "s9.5",
+        "ff": 1,
+        "M_CO": 1.49,
+        "xi_25": 1.6e-05,
+        "s_c": 0.53,
+        "mu4M4": 0.006,
+        "mu4": 0.004,
+        "ref": "Sykes+inprep"
+      },
+      {
+        "group": "Monash",
+        "model": "z9.6",
+        "ff": 1,
+        "M_CO": 1.37,
+        "xi_25": 0.00076,
+        "s_c": 0.89,
+        "mu4M4": 6.4e-05,
+        "mu4": 4.7e-05,
+        "ref": "Muller2016"
+      },
+      {
+        "group": "Monash",
+        "model": "s11.5",
+        "ff": 1,
+        "M_CO": 1.48,
+        "xi_25": 1.2e-05,
+        "s_c": 0.51,
+        "mu4M4": 0.004,
+        "mu4": 0.003,
+        "ref": "Sykes+inprep"
+      },
+      {
+        "group": "Monash",
+        "model": "s11.8",
+        "ff": 1,
+        "M_CO": 1.61,
+        "xi_25": 5.9e-05,
+        "s_c": 0.53,
+        "mu4M4": 0.022,
+        "mu4": 0.016,
+        "ref": "Muller+2019"
+      },
+      {
+        "group": "Monash",
+        "model": "z12",
+        "ff": 1,
+        "M_CO": 1.79,
+        "xi_25": 0.011,
+        "s_c": 0.52,
+        "mu4M4": 0.03,
+        "mu4": 0.019,
+        "ref": "Muller+2019"
+      },
+      {
+        "group": "Monash",
+        "model": "s12.5",
+        "ff": 1,
+        "M_CO": 2.05,
+        "xi_25": 0.02,
+        "s_c": 0.7,
+        "mu4M4": 0.14,
+        "mu4": 0.087,
+        "ref": "Muller+2019"
+      },
+      {
+        "group": "Monash",
+        "model": "s14.07",
+        "ff": 1,
+        "M_CO": 2.56,
+        "xi_25": 0.13,
+        "s_c": 0.73,
+        "mu4M4": 0.263,
+        "mu4": 0.163,
+        "ref": "unpublished"
+      },
+      {
+        "group": "Monash",
+        "model": "s15s7b2",
+        "ff": 1,
+        "M_CO": 2.48,
+        "xi_25": 0.088,
+        "s_c": 0.73,
+        "mu4M4": 0.216,
+        "mu4": 0.15,
+        "ref": "Powell&Muller2024"
+      },
+      {
+        "group": "Monash",
+        "model": "m15b2",
+        "ff": 1,
+        "M_CO": 2.91,
+        "xi_25": 0.087,
+        "s_c": 0.62,
+        "mu4M4": 0.128,
+        "mu4": 0.087,
+        "ref": "Muller&Varma2020"
+      },
+      {
+        "group": "Monash",
+        "model": "s16.9",
+        "ff": 1,
+        "M_CO": 4.14,
+        "xi_25": 0.144,
+        "s_c": 0.89,
+        "mu4M4": 0.175,
+        "mu4": 0.104,
+        "ref": "Varma+2023"
+      },
+      {
+        "group": "Monash",
+        "model": "s18",
+        "ff": 1,
+        "M_CO": 3.83,
+        "xi_25": 0.244,
+        "s_c": 0.83,
+        "mu4M4": 0.353,
+        "mu4": 0.201,
+        "ref": "Muller+2017"
+      },
+      {
+        "group": "Monash",
+        "model": "s24",
+        "ff": 1,
+        "M_CO": 6.08,
+        "xi_25": 0.261,
+        "s_c": 0.85,
+        "mu4M4": 0.333,
+        "mu4": 0.182,
+        "ref": "Sykes+inprep"
+      },
+      {
+        "group": "Monash",
+        "model": "z40",
+        "ff": 1,
+        "M_CO": 12.92,
+        "xi_25": 0.638,
+        "s_c": 1.15,
+        "mu4M4": 1.516,
+        "mu4": 0.698,
+        "ref": "Chan+2020"
+      },
+      {
+        "group": "Monash",
+        "model": "z85",
+        "ff": 1,
+        "M_CO": 31.25,
+        "xi_25": 0.856,
+        "s_c": 1.57,
+        "mu4M4": 1.673,
+        "mu4": 0.691,
+        "ref": "Powell+2021"
+      },
+      {
+        "group": "Monash",
+        "model": "he2.8",
+        "ff": 1,
+        "M_CO": 1.46,
+        "xi_25": null,
+        "s_c": 0.89,
+        "mu4M4": null,
+        "mu4": null,
+        "ref": "Muller2019"
+      },
+      {
+        "group": "Monash",
+        "model": "he3",
+        "ff": 1,
+        "M_CO": 1.91,
+        "xi_25": 0.016,
+        "s_c": 0.64,
+        "mu4M4": 0.118,
+        "mu4": 0.078,
+        "ref": "Muller2019"
+      },
+      {
+        "group": "Monash",
+        "model": "he3.5",
+        "ff": 1,
+        "M_CO": 1.81,
+        "xi_25": null,
+        "s_c": 0.68,
+        "mu4M4": 0.012,
+        "mu4": 0.007,
+        "ref": "Muller2019"
+      },
+      {
+        "group": "Monash",
+        "model": "y20",
+        "ff": 1,
+        "M_CO": 8.16,
+        "xi_25": 0.223,
+        "s_c": 1.32,
+        "mu4M4": 0.14,
+        "mu4": 0.082,
+        "ref": "Powell&Muller2020"
+      },
+      {
+        "group": "Monash",
+        "model": "m39",
+        "ff": 1,
+        "M_CO": 20.95,
+        "xi_25": 0.364,
+        "s_c": 1.06,
+        "mu4M4": 0.443,
+        "mu4": 0.225,
+        "ref": "Powell&Muller2020"
+      },
+      {
+        "group": "Monash",
+        "model": "s14",
+        "ff": 0,
+        "M_CO": 2.53,
+        "xi_25": 0.112,
+        "s_c": 0.72,
+        "mu4M4": 0.235,
+        "mu4": 0.147,
+        "ref": "Sykes+inprep"
+      },
+      {
+        "group": "Monash",
+        "model": "z100",
+        "ff": 0,
+        "M_CO": 42.44,
+        "xi_25": 0.4,
+        "s_c": 0.93,
+        "mu4M4": 0.671,
+        "mu4": 0.331,
+        "ref": "Powell+2021"
+      }
+    ]
+  }
+}

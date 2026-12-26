@@ -1,0 +1,303 @@
+{
+  "maltsev_29_audit": {
+    "accuracy": 0.8621,
+    "n_correct": 25,
+    "n_total": 29,
+    "misses": [
+      {
+        "model": "z40",
+        "group": "Monash",
+        "true_ff": 1,
+        "pred_ff": 0,
+        "xi_25": 0.638,
+        "M_CO": 12.92,
+        "s_c": 1.15,
+        "mu4M4": 1.516
+      },
+      {
+        "model": "z85",
+        "group": "Monash",
+        "true_ff": 1,
+        "pred_ff": 0,
+        "xi_25": 0.856,
+        "M_CO": 31.25,
+        "s_c": 1.57,
+        "mu4M4": 1.673
+      },
+      {
+        "model": "m39",
+        "group": "Monash",
+        "true_ff": 1,
+        "pred_ff": 0,
+        "xi_25": 0.364,
+        "M_CO": 20.95,
+        "s_c": 1.06,
+        "mu4M4": 0.443
+      },
+      {
+        "model": "s14",
+        "group": "Monash",
+        "true_ff": 0,
+        "pred_ff": 1,
+        "xi_25": 0.112,
+        "M_CO": 2.53,
+        "s_c": 0.72,
+        "mu4M4": 0.235
+      }
+    ],
+    "oo11_045_acc": 0.8519,
+    "xi_038_acc": 0.8889
+  },
+  "burrows_21_confusion": {
+    "OO11_xi>0.45": {
+      "by_channel_pred_fail": {
+        "NS": [
+          0,
+          15
+        ],
+        "BH_Ch4_silent": [
+          0,
+          2
+        ],
+        "BH_Ch1_BHSN": [
+          1,
+          2
+        ],
+        "BH_Ch2_fallback": [
+          0,
+          1
+        ],
+        "BH_Ch3_aborted": [
+          1,
+          1
+        ]
+      },
+      "acc_expl_vs_nonexpl": 0.8571428571428571,
+      "acc_anyBH_vs_NS": 0.8095238095238095
+    },
+    "Maltsev_xi>0.38": {
+      "by_channel_pred_fail": {
+        "NS": [
+          0,
+          15
+        ],
+        "BH_Ch4_silent": [
+          0,
+          2
+        ],
+        "BH_Ch1_BHSN": [
+          2,
+          2
+        ],
+        "BH_Ch2_fallback": [
+          0,
+          1
+        ],
+        "BH_Ch3_aborted": [
+          1,
+          1
+        ]
+      },
+      "acc_expl_vs_nonexpl": 0.8095238095238095,
+      "acc_anyBH_vs_NS": 0.8571428571428571
+    },
+    "Maltsev_xi>0.314": {
+      "by_channel_pred_fail": {
+        "NS": [
+          0,
+          15
+        ],
+        "BH_Ch4_silent": [
+          0,
+          2
+        ],
+        "BH_Ch1_BHSN": [
+          2,
+          2
+        ],
+        "BH_Ch2_fallback": [
+          0,
+          1
+        ],
+        "BH_Ch3_aborted": [
+          1,
+          1
+        ]
+      },
+      "acc_expl_vs_nonexpl": 0.8095238095238095,
+      "acc_anyBH_vs_NS": 0.8571428571428571
+    },
+    "Maltsev_xi>0.544": {
+      "by_channel_pred_fail": {
+        "NS": [
+          0,
+          15
+        ],
+        "BH_Ch4_silent": [
+          0,
+          2
+        ],
+        "BH_Ch1_BHSN": [
+          0,
+          2
+        ],
+        "BH_Ch2_fallback": [
+          0,
+          1
+        ],
+        "BH_Ch3_aborted": [
+          1,
+          1
+        ]
+      },
+      "acc_expl_vs_nonexpl": 0.9047619047619048,
+      "acc_anyBH_vs_NS": 0.7619047619047619
+    }
+  },
+  "ea26_23_confusion": {
+    "OO11_xi>0.45": {
+      "BHSN_misclassified_as_failed": "15/18",
+      "frac": 0.833,
+      "all23_pred_failed": "15/23"
+    },
+    "Maltsev_xi>0.38": {
+      "BHSN_misclassified_as_failed": "18/18",
+      "frac": 1.0,
+      "all23_pred_failed": "22/23"
+    },
+    "Maltsev_xi>0.314": {
+      "BHSN_misclassified_as_failed": "18/18",
+      "frac": 1.0,
+      "all23_pred_failed": "22/23"
+    },
+    "Maltsev_xi>0.544": {
+      "BHSN_misclassified_as_failed": "8/18",
+      "frac": 0.444,
+      "all23_pred_failed": "8/23"
+    },
+    "M_CO>16.2": {
+      "BHSN_misclassified_as_failed": "6/18",
+      "frac": 0.333,
+      "all23_pred_failed": "6/23"
+    },
+    "M_CO>5.6": {
+      "BHSN_misclassified_as_failed": "15/18",
+      "frac": 0.833,
+      "all23_pred_failed": "15/23"
+    }
+  },
+  "loso_xi_transfer": {
+    "Maltsev25_27": {
+      "train_cut": 0.421,
+      "train_acc": 0.884,
+      "test_acc": 0.852,
+      "self_cut": 0.365,
+      "self_acc": 0.889
+    },
+    "Burrows25_21": {
+      "train_cut": 0.365,
+      "train_acc": 0.878,
+      "test_acc": 0.857,
+      "self_cut": 0.311,
+      "self_acc": 0.857
+    },
+    "EA26_22": {
+      "train_cut": 0.365,
+      "train_acc": 0.875,
+      "test_acc": 0.864,
+      "self_cut": 0.421,
+      "self_acc": 0.909
+    }
+  },
+  "warren_2020_stir": {
+    "a1.23": {
+      "n_fail": 64,
+      "n_tot": 200,
+      "fail_frac": 0.32,
+      "max_fail_M": 120.0,
+      "min_fail_M": 10.75
+    },
+    "a1.25": {
+      "n_fail": 50,
+      "n_tot": 200,
+      "fail_frac": 0.25,
+      "max_fail_M": 28.3,
+      "min_fail_M": 11.5
+    },
+    "a1.27": {
+      "n_fail": 24,
+      "n_tot": 200,
+      "fail_frac": 0.12,
+      "max_fail_M": 21.4,
+      "min_fail_M": 11.5
+    }
+  },
+  "documented_discordances": [
+    {
+      "progenitor": "s40WH07 (xi_2.5 = 0.544)",
+      "model_A": "Burrows+2025 3D Fornax (SFHo): Ch 1 BHSN (E_exp=1.75 B, t_BH=1.76 s, M_G=9.0 Msun)",
+      "model_B": "Walk+2020 / Janka 2025 (2502.14836 Sec 5.0.2) 3D Vertex (LS220): Ch 4 silent failed SN (ff=0)",
+      "confounders": "Code + neutrino transport + EOS (SFHo vs LS220)",
+      "source": "2412.07831 Table 1; 2503.23856 Table 7; 2502.14836 Sec 5.0.2"
+    },
+    {
+      "progenitor": "SRO 0.95 (stripped 39 Msun, xi_2.5 = 0.75, M_CO~28)",
+      "model_A": "Eggenberger Andersen+2026 2D FLASH (SFHo): t_BH = 0.62 s (0.50 s at 2x res)",
+      "model_B": "Kovalenko+2026 in prep (cited in 2605.01405 p. 16) 3D: t_BH ~ 1.0 s",
+      "confounders": "Dimension (2D vs 3D) + resolution (2x shifts t_BH by -19%)",
+      "source": "2605.01405 p. 16"
+    },
+    {
+      "progenitor": "High-compactness Sukhbold+2016/2018 (M_ZAMS~25-40 Msun)",
+      "model_A": "Nakamura+2015 2D (IDSA + leakage, LS220): mostly failed (non-exploding)",
+      "model_B": "Vartanyan & Burrows 2023 2D (Fornax, SFHo): mostly exploding (Ch 1 BHSNe / NS)",
+      "confounders": "Code + neutrino transport + EOS (LS220 vs SFHo) + progenitor set",
+      "source": "2501.06784 (Boccioli+2025)"
+    },
+    {
+      "progenitor": "s14 vs s14.07 (M_ZAMS~14 Msun, xi_2.5=0.112 vs 0.130)",
+      "model_A": "Monash 3D s14: failed SN (ff=0) despite low xi_2.5=0.112, M_CO=2.53",
+      "model_B": "Monash 3D s14.07: successful SN (ff=1) at xi_2.5=0.130, M_CO=2.56",
+      "confounders": "Same code, tiny progenitor perturbation (stochasticity / Si-O shell)",
+      "source": "2503.23856 Table 8"
+    },
+    {
+      "progenitor": "Solar-Z 20 Msun (EA26/S18 vs Burrows25/S16)",
+      "model_A": "EA26 2D FLASH SFHo M=20 (Sukhbold+2018 M/10, xi_2.5=0.428): Ch 1 BHSN (M_BH=2.78 Msun)",
+      "model_B": "Burrows25 3D Fornax SFHo M=20 (Sukhbold+2016, xi_2.5=0.28): NS (M_G=1.865 Msun, E=0.983 B)",
+      "confounders": "Stellar-evolution progenitor set (Sukhbold+2018 vs Sukhbold+2016; note 2605.01405 Sec II.3 shows M/1 and M/10 overlap near 20 Msun at xi=0.40-0.46) -> xi_2.5 shifts by +0.148!",
+      "source": "2605.01405 Fig. 1, Fig. 12 & Sec II.3; 2412.07831 Table 1"
+    }
+  ],
+  "head_to_head": {
+    "cross_suite_self_cuts": {
+      "Maltsev25_27": {
+        "train_cut": 0.421,
+        "train_acc": 0.884,
+        "test_acc": 0.852,
+        "self_cut": 0.365,
+        "self_acc": 0.889
+      },
+      "Burrows25_21": {
+        "train_cut": 0.365,
+        "train_acc": 0.878,
+        "test_acc": 0.857,
+        "self_cut": 0.311,
+        "self_acc": 0.857
+      },
+      "EA26_22": {
+        "train_cut": 0.365,
+        "train_acc": 0.875,
+        "test_acc": 0.864,
+        "self_cut": 0.421,
+        "self_acc": 0.909
+      }
+    },
+    "self_cut_span_xi25": 0.11,
+    "SRO095_2D_to_3D_tBH_rel": 0.613,
+    "SRO095_2D_res2x_tBH_rel": -0.194,
+    "s40_EOS_LS180_to_DD2_rel_SRO": 0.778,
+    "s40_EOS_SFHo_to_SRO_rel_SRO": 0.284,
+    "prog_set_S18_vs_S16_M20_dxi25": 0.148
+  }
+}
