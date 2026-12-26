@@ -1,315 +1,419 @@
-# PC-003391: Higher-Gradient CP Violation from Chiral Thermal Self-Energies at an Electroweak Bubble Wall
+# PC-003391 · What chiral dispersion fixes in CP-odd wall transport
+
+**Partial result.** The first-order shell shift used in the submission, **including both terms containing chiral differences**, follows from [Endo, Mura and Tsuji (EMT), Eq. (112)](https://arxiv.org/html/2607.28321v1#S5.SS3.SSS2). Consequently the split of this shift does not exhibit a source in addition to the thermally corrected semiclassical force.
+
+What remains of the calculation is a constraint on second-order propagation, an expansion of the local current equation for a prescribed bath, and a numerical check of the proposed density comparison. Reversal of the mass phase leaves the **diagonal** second-order retarded and advanced coefficients invariant under the assumptions below. This constraint allows off-diagonal response and does not fix the statistical correlator. **Whether there is an independent transport source in the electroweak plasma and how much it changes the left-handed density ahead of the wall remain open.** I withdraw the density estimate and the extrapolation to vanishing regulator.
+
+## 1. Origin of the shell shift
+
+I use the HTML equation numbers of [arXiv:2607.28321](https://arxiv.org/html/2607.28321v1). The corresponding [PDF](https://arxiv.org/pdf/2607.28321) numbers for (80)–(83) and (112) are (5.11)–(5.14) and (5.43). Section 3.4, Eq. (49), defines the flavor-universal part by its factor $\delta_{ij}$ in **flavor space**. With one Dirac flavor this is automatic. Equations (80)–(83) still allow a general chiral matrix $\bar a_{0s}\mathbf1+\sum_{j=1}^3\bar a_{js}\sigma^j$ in each spin block. Equality of the left and right self-energies is a further specialization.
+
+Consider steady planar propagation in the frame with $\tilde{\mathbf k}_{\parallel}=0$. Assume the spin projection along the wall normal is preserved, as in [EMT, §§3.2–3.3](https://arxiv.org/html/2607.28321v1#S3.SS2). Write $p=k_z$, $s=\pm1$, and use the upper-right mass entry $-m_D e^{-i\theta}=-m_R+i m_I$ with $m_R=m_D\cos\theta$, $m_I=m_D\sin\theta$. A prime denotes $\partial_z$. Reversing the phase convention in this entry reverses the displayed phase-odd terms. Here “odd” means the half difference under $\theta(x)\to-\theta(x)$ at fixed kinematics and fixed CP-symmetric bath, isolating the wall phase as the CP-violating parameter. This operation alone is not a full CP transformation of the spin, momentum and medium.
+
+Set $\bar a_{1s}=\bar a_{2s}=0$ and take the dispersive part. Use $A_{\pm,\mu}=(A_{L,\mu}\pm A_{R,\mu})/2$, with $A_{I,s}$ denoting the spatial coefficient. The spin label multiplying it is explicit. In the notation of the submission the block and determinant are
+$$
+\begin{aligned}
+Q_s&=\begin{pmatrix}
+ A_{L,0}-s A_{L,s}&-m_D e^{-i\theta}\\
+ -m_D e^{i\theta}& A_{R,0}+s A_{R,s}
+\end{pmatrix}
+=K^0\mathbf1-m_R\sigma^1-m_I\sigma^2-K_z\sigma^3,\\
+K^0&=A_{+,0}-sA_{-,s},\qquad K_z=sA_{+,s}-A_{-,0},\\
+D_s&\equiv \Omega_s^2=\det Q_s=(K^0)^2-K_z^2-m_D^2 .
+\end{aligned}
+$$
+Thus the two diagonal entries are $K^0-K_z$ and $K^0+K_z$. In EMT's notation $K^0=\tilde{\mathcal K}^0$ and $K_z=\mathcal K_z$. The half-sum and half-difference of the diagonal entries already allow unequal chiral dispersions. The subscripts $L,R$ here label the two slots in the submitted block. Section 3 specifies how the slots transform if one moves the factor $\gamma^0$ in the propagator.
+
+### 1.1 Substitution in Eq. (112)
+
+With the off-diagonal self-energies set to zero, $\mathcal M_R=m_R$ and $\mathcal M_I=m_I$ do not depend on $p$. In Eq. (112) their momentum derivatives vanish. The remaining numerator is $(m_R m_I'-m_I m_R')\partial_p K_z=m_D^2\theta'\partial_p K_z$. In the convention $D_{s,\mathrm{eff}}=D_s+\delta\Omega_s^2$ this gives
+$$
+\boxed{\displaystyle
+\delta\Omega_s^2
+ = m_D^2\theta'\,\frac{\partial_p K_z}{K^0}
+ = m_D^2\theta'\,
+   \frac{s\,\partial_p A_{+,s}-\partial_p A_{-,0}}{A_{+,0}-sA_{-,s}} .}
+\tag{1}
+$$
+The derivative is at fixed boosted energy and wall position. Equation (1) uses the dispersive, isolated-shell approximation of EMT, including a nonsingular $K^0$. The discussion of absorptive terms in their §3.3 places further conditions on the simple narrow-width spectral projection. The substitution does not extend that projection to arbitrary spin-dependent widths.
+
+For clarity put $a=A_{+,0}$, $b=A_{-,s}$, $P=\partial_p A_{+,s}$ and $B=\partial_p A_{-,0}$. Where the denominators exist, $s^2=1$ gives
+$$
+\frac{sP-B}{a-sb}
+ =\underbrace{\frac{sP}{a}}_{\text{equal-chirality reference}}
+ +\underbrace{\frac{bP-aB}{a^2-b^2}}_{\text{spin-even remainder}}
+ +\underbrace{s\,\frac{b^2P/a-bB}{a^2-b^2}}_{\text{spin-odd remainder}} .
+\tag{2}
+$$
+The parity labels assume the $A$ coefficients are held fixed under $s\to-s$. All three pieces belong to Eq. (112). If $A_L=A_R$, $b=B=0$ and only the reference remains. For $K^0=\tilde k^0$, $K_z=sp$, one gets $s m_D^2\theta'/\tilde k^0$. The equal-chirality check removes the difference terms while retaining the ordinary phase force. It is distinct from cancellation of the conventional vev-insertion source discussed in [Postma, van de Vis and White](https://arxiv.org/abs/2206.01120) and EMT Appendix A.
+
+### 1.2 Order in the kinetic equation
+
+On a simple branch $D_s(E_s,p,z)=0$ with $\partial_E D_s\ne0$, set
+$$
+\delta E_s=-\left.\frac{\delta\Omega_s^2}{\partial_E D_s}\right|_{E_s}.
+$$
+The term from the change of the Hamiltonian in the streaming operator of EMT Eq. (113), acting on a phase-even distribution $f_0$, is
+$$
+(\partial_p\delta E_s)\partial_z f_0
+ -(\partial_z\delta E_s)\partial_p f_0 .
+\tag{3}
+$$
+Both terms count as second order for a slowly varying $f_0$. Derivatives here act **along the unperturbed shell**, including on the energy slope. EMT §3.1 drops spacetime derivatives of the self-energies. If prescribed self-energies vary with $z$, their derivatives must also be taken in this Hamiltonian expression. Section 2 allows that dependence in the inverse. In particular, a bare derivative of the numerator of (1) would miss terms. Linearizing a distribution evaluated on the shifted shell also changes the distribution itself. Neither the reference subtraction in (2) nor (3) evaluates the collision term in EMT Eq. (114).
+
+## 2. A second-order constraint on the inverse
+
+Take the diagonal entries of $Q_s$ to be smooth prescribed functions of $(E,p,z)$, possibly complex for retarded or advanced boundary conditions. Assume they are independent of the mass phase, with no additional gradient corrections to the inverse kernel. The mass has the two entries in §1. A formal parameter $\epsilon$ counts gradients. With signature $(+---)$ the steady-wall product is
+$$
+U\star_\epsilon V
+ = U\exp\left[\frac{i\epsilon}{2}
+ \left(\overleftarrow\partial_z\overrightarrow\partial_p-
+       \overleftarrow\partial_p\overrightarrow\partial_z\right)\right]V
+ \equiv \sum_{j\ge0}\epsilon^j B_j(U,V).
+$$
+Here $B_0(U,V)=UV$. For either boundary condition let $G=\sum_n\epsilon^n G_n$ be the two-sided star inverse of $Q$. Off its poles $G_0=Q^{-1}$ and
+$$
+G_1=-G_0 B_1(Q,G_0),\qquad
+G_2=-G_0\left[B_1(Q,G_1)+B_2(Q,G_0)\right].
+\tag{4}
+$$
+For example, writing $c_j(X)=\mathrm{tr}(\sigma^j X)/2$ with $\sigma^0=\mathbf1$, differentiation of $Q^{-1}$ gives
+$$
+D_s^2 c_0(G_1)=-m_D^2\theta'\partial_p K_z,\qquad
+D_s^2 c_3(G_1)=-m_D^2\theta'\partial_p K^0 .
+$$
+Terms in $\partial_z K^0,\partial_z K_z$ cancel in these projections. The first equality is a cross-check on the sign of (1).
+
+### 2.1 Transpose argument
+
+Transposing a product reverses matrix order. Interchanging its arguments changes the sign of the derivative bracket, so
+$$
+(U\star_\epsilon V)^T=V^T\star_{-\epsilon}U^T .
+$$
+This transpose does not conjugate $i$ or interchange retarded and advanced prescriptions. Since $Q(\theta)^T=Q(-\theta)$, transposing $G\star_\epsilon Q=\mathbf1$ yields
+$Q(-\theta)\star_{-\epsilon}G(\theta)^T=\mathbf1$.
+The formal inverse is unique by recursion from $G_0$. Comparing coefficients gives
+$$
+G_n(\theta)^T=(-1)^n G_n(-\theta).
+\tag{5}
+$$
+This argument applies before taking a pole limit. At order two the phase-odd part is antisymmetric, so $c_0,c_1,c_3$ have zero odd part. An odd $c_2$ is allowed. In particular the diagonal retarded and advanced propagators have no second-order term odd in the wall phase under these hypotheses. Equation (5) by itself says nothing about the odd part of a lesser correlator. In a medium that mixes spin projections the assumed pair of independent blocks also needs justification.
+
+### 2.2 The allowed component
+
+For an explicit coefficient choose a point with $\theta=0$, keeping $\theta'$ and $\theta''$ arbitrary. This can be arranged by measuring both profiles relative to their local phases using **constant** rotations. The formula below refers to that basis. Put $\ell=Q_{11}$, $r=Q_{22}$, $m=m_D$, $D=\ell r-m^2$. Subscripts $p,z$ here denote partial derivatives. Define
+$$
+\begin{aligned}
+\mathcal U&=D(r\ell_{pp}+\ell r_{pp}+6\ell_p r_p)-2(r\ell_p+\ell r_p)^2,\\
+\mathcal V&=D\big[\partial_z(\ell_p r_p)-\ell_{pp}r_z-\ell_z r_{pp}\big]
+   +2(r\ell_p-\ell r_p)(\ell_p r_z-\ell_z r_p).
+\end{aligned}
+$$
+The odd part in this basis is
+$$
+[G_2]_{\rm o}
+=\frac{\sigma^2}{8D^3}
+ \left[(m\theta''+2m'\theta')\mathcal U+
+ 16m^2m'\theta'\ell_p r_p+2m\theta'\mathcal V\right].
+\tag{5a}
+$$
+To obtain it, write $G=G_0$ temporarily and substitute $G_u=-GQ_uG$ and
+$G_{uv}=G(Q_uGQ_v+Q_vGQ_u-Q_{uv})G$ into (4). In the off-diagonal entries of $Q_z$ and $Q_{zz}$ the odd terms are $-m\theta'\sigma^2$ and $-(2m'\theta'+m\theta'')\sigma^2$. Keep one such insertion and take the $\sigma^2$ projection. The function `inverse_polynomials` checks (5a) after clearing $D^5$, with the values and derivatives of both diagonal functions left symbolic.
+
+**An off-diagonal check.** Use dimensionless local data $Q_{11}=3-p$, $Q_{22}=4+2p$, $m_D=1$, $\theta=z^2/2$ at $p=z=0$. There $D_s=11$, $Q_z=0$, $Q_{zz}=-\sigma^2$, and $Q_{pp}=Q_{zp}=0$. Put $U=G_0 Q_p$. Differentiating (4) at this point, including $\partial_z G_1$ even though $G_1=0$, gives
+$$
+4D_s G_2=U^2 Q_{zz}+Q_{zz}(U^T)^2-U Q_{zz} U^T
+ =\big[(\operatorname{tr}U)^2-3\det U\big]Q_{zz}.
+$$
+The last step uses $X\sigma^2 X^T=(\det X)\sigma^2$ for two-by-two $X$. Since $\operatorname{tr}U=2/11$ and $\det U=-2/11$, the odd part is $-35\,\sigma^2/2662$. This example tests the matrix algebra only.
+
+## 3. Local current and the mass and bath terms
+
+For **specified bath kernels**, I use the current convention of [Ning, §4](https://arxiv.org/html/2611.38991v1#S4), whose $\alpha$ is the phase in $m_D e^{-i\alpha}$. I order columns by $(\psi_L^\dagger,\psi_R^\dagger)$ and remove the overall $i$ from the retarded and advanced propagators. This gives a Hamiltonian inverse kernel
+$$
+Q^{r,a}=K-M-\Pi^{r,a},\quad
+K=k^0\mathbf1-\mathbf V\cdot\mathbf k,\quad
+M=\begin{pmatrix}0&m_D e^{-i\alpha}\\m_D e^{i\alpha}&0\end{pmatrix}.
+$$
+For the unprojected Weyl basis $\mathbf V=\operatorname{diag}(-\boldsymbol\sigma,+\boldsymbol\sigma)$, with Pauli matrices now acting on spin. Spin identities on mass entries are implicit.
+
+**Basis check.** [EMT Eq. (41)](https://arxiv.org/html/2607.28321v1#S3.SS2) decomposes $\gamma^0 S$. The Hamiltonian ordering here corresponds to $S\gamma^0$. At the same spin, conversion of a given block conjugates it by the chiral $\sigma^1$. This swaps the diagonal slots, e.g. the free pair $(E-sp,E+sp)$ becomes $(E+sp,E-sp)$, and exchanges the two mass phases. Thus for that conversion $\alpha=-\theta$ and $K_z\to-K_z$. Both signs reverse in the product $\theta'\partial_p K_z$ in (1). Below $L,R$ refer to the Weyl fields in the displayed Hamiltonian order.
+
+Retain time derivatives by adding
+$-(\overleftarrow\partial_t\overrightarrow\partial_E-
+\overleftarrow\partial_E\overrightarrow\partial_t)$
+to the spatial bracket in §2, with $E=k^0$.
+
+### 3.1 Prescribed-bath expansion
+
+Let $R,A$ be the star inverses of $Q^r,Q^a$, with $A=R^\dagger$ in this convention. Write $F$ for the sum of lesser and greater correlators in the above column order, $\Xi=i(\Pi^<+\Pi^>)$ for the statistical kernel, and $\int_k=\int d^4 k/(2\pi)^4$. Assume $\Pi^a=(\Pi^r)^\dagger$ and $\Xi=\Xi^\dagger$. I take the particular solution
+$$
+F=R\star\Xi\star A,\qquad
+j_L^\mu=-\tfrac12\int_k \operatorname{tr}\big[P_L V^\mu F\big],
+\qquad V^0=\mathbf1,\qquad P_L=\operatorname{diag}(\mathbf1,0).
+\tag{6}
+$$
+This assumes damping of initial correlations. The chiral-diagonal kernels can depend on momentum and position but are prescribed, phase independent, and have no explicit higher-gradient pieces. A response of the bath to an induced chemical potential would require additional equations. All integrals here require a common regulator and subtraction respecting integrations by parts.
+
+The two relations $Q^r\star F=\Xi\star A$ and $F\star Q^a=R\star\Xi$ imply the local equation. To see the cancellation at zeroth gradient directly, set $F_0=R_0\Xi A_0$. Then $Q^r F_0-\Xi A_0=F_0 Q^a-R_0\Xi=0$. This holds separately with each Wightman kernel. Subtracting the two equations with star products gives
+$$
+[K,F]_\star=[M,F]_\star+
+ \Pi^r\star F-F\star\Pi^a+\Xi\star A-R\star\Xi .
+\tag{7}
+$$
+After the left projection and spin trace the left side is $i\,\partial_\mu\operatorname{tr}(P_L V^\mu F)$ since $K$ is linear in momentum. Momentum derivatives from $M\star F$ integrate to boundary terms. Using Hermiticity, multiplication by $i/2$ and integration gives
+$$
+\partial_\mu j_L^\mu=S_L^m+S_L^d,\quad
+S_L^m=-\operatorname{Im}\int_k\operatorname{tr}(P_L M F),\quad
+S_L^d=-\operatorname{Im}\int_k\operatorname{tr}\big[P_L(\Pi^r\star F+\Xi\star A)\big].
+\tag{8}
+$$
+
+For explicit second-order kernels let $[U]_{\rm o}=(U(\alpha)-U(-\alpha))/2$. Obtain $R_n,A_n$ by (4). The left equation determines
+$$
+F_n=R_0\left[\sum_{j=0}^n B_j(\Xi,A_{n-j})-
+                  \sum_{j=1}^n B_j(Q^r,F_{n-j})\right],\quad n=0,1,2 .
+\tag{9}
+$$
+Equivalently $B_1=(i/2)\Lambda$ and $B_2=-\Lambda^2/8$, where the arrows in the bracket $\Lambda$ act on the two factors before multiplication. For example in a steady wall,
+$B_2(U,V)=-(U_{zz}V_{pp}-2U_{zp}V_{pz}+U_{pp}V_{zz})/8$.
+Define $\mathcal I(X)=-\operatorname{Im}\int_k\operatorname{tr}(P_L[X]_{\rm o})$. The order-two phase-odd terms of (8) in this model are
+$$
+\begin{aligned}
+[S_{L,2}^m]_{\rm o}&=\mathcal I(M F_2),\\
+[S_{L,2}^d]_{\rm o}&=\mathcal I\big(
+ \Pi^r F_2 + B_1(\Pi^r,F_1)+B_2(\Pi^r,F_0)
+ +\Xi A_2+B_1(\Xi,A_1)+B_2(\Xi,A_0)\big).
+\end{aligned}
+\tag{10}
+$$
+In particular the derivative terms cannot generally be replaced by a constant relaxation rate. For phase-independent diagonal kernels the explicitly displayed $B_2$ terms in the bath projection are phase even, since they sample the diagonal of $F_0,A_0$. The $B_2$ terms *inside* (9) need not drop out of $M F_2$. For the check $\Pi_L^r=a_L K_L+b_L-2i\Gamma_L$ with real constants, the loss and dispersive part of (8) is $a_L\partial_\mu j_L^\mu-4\Gamma_L n_L$. The gain term remains a convolution, as in Ning Eqs. (4.22)–(4.24).
+
+The diagonal of $F_0$ is invariant under a constant phase rotation at the point of evaluation. Thus $[j_{L,0}]_{\rm o}=0$, the **sum** of the integrated order-one sources is phase even, and
+$$
+[S_{L,2}^m+S_{L,2}^d]_{\rm o}=\partial_\mu[j_{L,1}^\mu]_{\rm o}.
+\tag{11}
+$$
+This is an identity of the prescribed-bath equations. The distinction from (5) can be seen by transposing (6), which reverses the order of $R$ and $A$. Even with a diagonal statistical kernel, $A\star\Xi\star R$ and $R\star\Xi\star A$ generally differ. One cannot replace $F_2$ by the off-diagonal part of $R_2$.
+
+For instance, the rational Taylor data in `jet_case` in [the symbolic check](derive_cpv_sympy.py) give $[F_{2,LL}]_{\rm o}=17564/5929741$ for $s=1$, a time-dependent profile and a bath kernel obeying the equilibrium relation below. The same test with the time dependence removed gives zero. This is a pointwise algebra test with freely chosen Taylor coefficients, before momentum integration. It makes no assumption that these data describe an electroweak bath.
+
+### 3.2 Momentum derivatives in the local current
+
+A useful specialization is a homogeneous isotropic bath at zero chemical potentials. Write $H(E)=\tanh(E/2T)$ and impose the bath equilibrium relation $\Xi=iH(Q^a-Q^r)$. For each helicity $h=\pm1$ use
+$$
+X_L^r=E+hk-\Pi_L^r,\quad X_R^r=E-hk-\Pi_R^r,\quad
+D_h=X_L^r X_R^r-m_D^2,\qquad
+\operatorname{Im}X_I^r=2\Gamma_I ,
+$$
+where $k=|\mathbf k|$ and the $X_I,\Gamma_I$ can depend on $h,E,k$. In this notation $\Gamma_I$ includes **all** absorptive contributions in the given channel. For time dependence, expanding $i(H\star Q^a-Q^r\star H)$ gives $\Xi-H'\partial_t Q$ through first order, where $\partial_t Q=-\partial_t M$. Hence the phase-odd diagonal of $F_1$ receives contributions from $iH(R_1-A_1)$ and $H'R_0(\partial_t Q)A_0$. The diagonal of $\partial_t(R_0+A_0)$ is phase even. Setting the phase to zero by a constant rotation at the evaluation point gives
+$$
+[R_{1,LL}]_{\rm o,time}=m_D^2\dot\alpha\,\frac{\partial_E X_R^r}{D_h^2},\qquad
+[R_0(\partial_t Q) A_0]_{LL,\rm o}
+=-4m_D^2\dot\alpha\,\frac{\Gamma_R}{|D_h|^2}.
+$$
+This yields the formal density kernel
+$$
+\frac{[n_{L,1}]_{\rm o}}{\dot\alpha}
+=m_D^2\sum_h\int_k
+\left[ H\operatorname{Im}\frac{\partial_E X_R^r}{D_h^2}
+       +2H'\frac{\Gamma_R}{|D_h|^2}\right].
+\tag{12}
+$$
+The derivative acts on the full energy-dependent function. For a spatial gradient alone $H$ commutes with the star product. In spin space put $P_h=(1+h\,\boldsymbol\sigma\cdot\hat{\mathbf k})/2$, $W=\sum_h P_h/D_h$ and $X_R^r=\sum_h P_h X_{R,h}^r$. The corresponding $LL$ block of $R_1$ is $-m_D^2\alpha' W(\partial_{k_z} X_R^r)W$ in the odd projection. Consequently
+$$
+\frac{[j^z_{L,1}]_{\rm o}}{\alpha'}
+=m_D^2\int_k H\,\operatorname{Im}
+ \operatorname{tr}_{\rm spin}\big[\sigma^3 W(\partial_{k_z} X_R^r)W\big].
+\tag{13}
+$$
+The derivative includes the helicity projectors. For instance $W$ is a scalar in the free limit and $\partial_{k_z}X_R^r=-\sigma^3$, giving the spin factor $-2$. The spatial and temporal coefficients in (12)–(13) describe local polarization. Their derivatives in (11) include derivatives of the coefficients as well as of the phase gradients.
+
+As an equal-interaction check in this isotropic case, suppose $X_{L,h}^r=X_{R,-h}^r$. Then $D_+=D_-$ and $W$ is proportional to the spin identity. Interchanging $L,R$ reverses the phase. In (12) relabeling $h\to-h$ therefore gives the opposite density for $R$. In (13) the right velocity also changes sign, so the sum of the two currents contains $\partial_{k_z}(X_L^r+X_R^r)$ between the two $W$ factors. Its trace with $\sigma^3$ vanishes since $X_L^r+X_R^r$ is scalar in spin. Thus the phase-odd first-order vector current cancels in this check, even though an axial polarization is allowed.
+
+**Simple-pole check.** At a regular real root of $x_L x_R=m_D^2$ outside a cut, put $x_I=\operatorname{Re}X_I^r$, $Z_I=\partial_E x_I$, $P=x_R Z_L+x_L Z_R$ and $B=\Gamma_L x_R+\Gamma_R x_L$. Scale the smooth widths to zero together with $P,B\ne0$ before the limit. The retarded denominator is $D_h\simeq x_Lx_R-m_D^2+2i B$. In (12) the simple Lorentzian and the imaginary part of the double pole give, respectively, the two terms below multiplying $m_D^2 H'(E)\operatorname{sgn}(B)/(2|P|)$ after the $dE/(2\pi)$ integral,
+$$
+\frac{\Gamma_R}{B}-\frac{Z_R}{P}
+=\frac{x_R(\Gamma_R Z_L-\Gamma_L Z_R)}{B P}.
+\tag{14}
+$$
+This follows from $\operatorname{Im}(x+i0\,\operatorname{sgn}B)^{-2}=\pi\operatorname{sgn}(B)\delta'(x)$ applied locally, retaining just the derivative of $H$. Equal input widths need not cancel this **individual residue** when the slopes differ. $Z_I$ are slopes at a mixed pole. The leading displacement of that pole is $-2i B/P$, so $2\Gamma_I/Z_I$ should not be interpreted as two separately measured widths of the mixed excitation. Equation (14) omits the terms proportional to $H$ and contributions from cuts. It gives neither the integrated local current nor a density ahead of the wall.
+
+
+With $x_{L,R}=E\pm hk$, positive constant widths scaled down together, $\omega^2=k^2+m_D^2$ and $G=\Gamma_L+\Gamma_R$, summing (14) over $E=\pm\omega$ and both helicities gives the factor multiplying $m_D^2 H'(\omega)$,
+$$
+\frac{(\Gamma_R-\Gamma_L)(2\Gamma_R k^2+G m_D^2)}
+{2\omega^2(4\Gamma_L\Gamma_R k^2+G^2 m_D^2)} .
+$$
+The derivative of the Jacobian $1/(2|E|)$ in the double pole adds $m_D^2 H(\omega)/(2\omega^3)$. These are the two parts of [Ning, Eq. (4.14)](https://arxiv.org/html/2611.38991v1#S4.SS3). In this check equal widths do cancel the $H'$ coefficient.
+
+### 3.3 Fixed-bath numerical check
+
+Here I compute a local **occupation difference** per color at $T=100$ GeV, $m_D=70$ GeV, with the thermal masses and functions in §4.2 continued from $\operatorname{Im} E>0$. Add $2i g_I$ to $A_{I,0}$ with $(g_L,g_R)=(11,12)$ GeV. These are prescribed inputs. Keep these kernels fixed and subtract the response with weight $\operatorname{sgn}E$ from that with weight $H(E)$. Denote the resulting coefficients in (12) and (13) by $K_n$ and $K_j$. This definition does not prescribe a vacuum renormalization or change the bath to zero temperature.
+
+Two details matter for this comparison. The retarded logarithm in $Q_0$ has imaginary part $-\pi/2$ on $|E|<k$. The numerator in the statistical term of (12) must include this cut. Also the subtraction must be differentiated in that term. Explicitly,
+$$
+\begin{aligned}
+2\Gamma_{R,h}&=2g_R+\frac{\pi m_R^2}{2k}(1-hE/k)\,\mathbf1_{|E|<k},\\
+H_{\rm occ}'&=\frac{\operatorname{sech}^2(E/2T)}{2T}-2\delta(E).
+\end{aligned}
+$$
+Here $m_R$ denotes the right thermal mass. The earlier local numbers did not implement these two choices consistently and are superseded. I make no weak-coupling extrapolation.
+
+The spin trace in (13), averaged over angles, is
+$$
+\frac13\sum_{h=\pm1}\frac{h\,\partial_k X_{R,h}^r}{D_h^2}
+-\frac{4 A_{R,s}}{3k D_+ D_-}.
+$$
+The second term comes from differentiating the projectors. After the helicity sum, mirror the positive-energy integral to account for both signs of $E$. For the $H_{\rm occ}$ terms integrate $-2n_F(E)$ on the path $0\to i\eta\to E_{\max}+i\eta\to E_{\max}$ with $0<\eta<\pi T$. The HTL self-energies before adding $g_I$ have the representation
+$\Pi^{r,\mathrm{HTL}}_{I,h}=(m_I^2/2)\int_{-1}^{1}(1+\chi_I h u)\,du/(E-ku)$, $\chi_L=1$, $\chi_R=-1$. The nonnegative angular weights make $\operatorname{Im} Q^r$ positive definite above the real axis, excluding propagator poles on the deformation. For $H_{\rm occ}'$ use the real axis, subtracting the value of the multiplying kernel at zero once per half-line.
+
+| $k_{\max}/T$ | $E_{\max}/T$ | Nodes per panel $(k,E)$ | $\eta/T$ | $K_n$ (GeV$^2$) | $K_j$ (GeV$^2$) |
+| ---: | ---: | ---: | ---: | ---: | ---: |
+| 32 | 32 | 20, 20 | 0.5 | 16.55891 | 59.94189 |
+| 64 | 32 | 20, 20 | 0.5 | 16.55914 | 59.94404 |
+| 128 | 32 | 20, 20 | 0.5 | 16.55916 | 59.94431 |
+| 128 | 48 | 28, 28 | 1.0 | 16.55916 | 59.94431 |
+
+On the last grid, $K_n=(-48.55116+65.11032)$ GeV$^2$ from $H_{\rm occ}$ and $H_{\rm occ}'$, respectively. As a normalization check, with thermal masses and widths set to zero the spatial contour and the subtracted radial integral of Ning Eq. (4.15) both give $120.96889$ GeV$^2$. These tests concern local coefficients only. Neither coefficient is added to the diffusion model below.
+
+## 4. What the grid test measures
+
+### 4.1 Observable and comparison
+
+The numerical question here is whether the submitted **model comparison** is stable under changes of sampling. The program retains its two inputs, using the old mode names solely to make the test reproducible.
+
+- `full_mix` uses unequal left and right thermal masses in the pole equation, weights, shift and transport coefficients.
+- `sc_htl` with the **same regulator** (previously called `sc_htl_g`) sets both thermal masses to $\sqrt{(m_L^2+m_R^2)/2}$. This is an equal-chirality reference, a restriction beyond flavor universality.
+
+Here $m_L,m_R$ denote **thermal masses**, distinct from the real and imaginary mass components of §1. The integrated quantity is $N=\int_{z_{\min}}^0 n_L\,dz$ in a finite numerical domain. For each regulator $g$ I compare
+$$
+R_g=100\,\frac{N_{\rm unequal,g}-N_{\rm equal,g}}{N_{\rm equal,g}} .
+\tag{15}
+$$
+This percentage changes several dispersive ingredients at once. Even a well-resolved $R_g$ would not isolate an independent collision or coherence source at fixed chiral dispersion. It also differs from a local change of $n_L(z)$ at a specified point.
+
+### 4.2 Scalar prescription retained for the check
+
+Use natural units and momenta in GeV. The original benchmark has $T=100$ GeV, $v_w=0.1$, $L_wT=5$, $D_{\rm diff}T=6$ and
+$$
+f_w(z)=(1+\tanh(z/L_w))/2,\qquad
+m_D(z)=0.70\,T f_w(z),\qquad \theta(z)=0.15 f_w(z).
+$$
+The input couplings $(g_s,g,g',y_t)=(1.22,0.652,0.357,0.99)$ give
+$$
+\begin{aligned}
+m_L^2/T^2&=g_s^2/6+3g^2/32+g'^2/288+y_t^2/16,\\
+m_R^2/T^2&=g_s^2/6+g'^2/18+y_t^2/8 .
+\end{aligned}
+$$
+These are fixed inputs, giving $m_L\simeq59.13$, $m_R\simeq61.45$ GeV. Only the timelike hard-thermal-loop (HTL) functions enter this diagnostic. With plasma-frame energy $E>k=|\mathbf k|$ and $x=E/k$, set
+$$
+Q_0(x)=\tfrac12\log[(x+1)/(x-1)],\qquad
+A_{I,0}=E-\frac{m_I^2}{k}Q_0,\qquad
+A_{I,s}=k+\frac{m_I^2}{k}(1-xQ_0).
+$$
+For $h=\pm1$ the code samples positive roots of
+$\mathcal D_h=X_L X_R-m_D^2$ with $X_L=A_{L,0}+hA_{L,s}$, $X_R=A_{R,0}-hA_{R,s}$.
+The original sign-change search in $\log(E-k)$ and light-cone guards are retained. This finite search may miss close roots. Here $A_{I,s}$ is the radial coefficient before transforming the momentum.
+
+Define $c=k_z^{\rm plasma}/k$, $\gamma_w=(1-v_w^2)^{-1/2}$,
+$k^0_w=\gamma_w(E-v_w k c)$ and $p_w=\gamma_w(k c-v_w E)$. The vector components are obtained from $A_I^\mu=(A_{I,s}/k)k^\mu-b_I u^\mu$ with $b_I=(A_{I,s}/k)E-A_{I,0}$ and $u_w^\mu=\gamma_w(1,0,0,-v_w)$. The scalar model uses
+$$
+Q=A_{+,0}^2-A_{+,s}^2+(A^w_{+,z})^2 .
+$$
+This is a prescription for the **average** vector. The boost that sets $\tilde{\mathbf k}_{\parallel}=0$ in [EMT, Eqs. (116)–(117)](https://arxiv.org/html/2607.28321v1#S5.SS3.SSS2) need not set the transverse components of either dressed vector to zero. For example a common transverse boost eliminating the two collinear transverse components would require equal ratios $A_{L,\parallel}^w/A_{L,0}^w=A_{R,\parallel}^w/A_{R,0}^w$ when both denominators are nonzero. A nonpositive $Q$ in this model signals trouble with this scalar projection. It does not diagnose a divergence of Eq. (112) or of the matrix propagator.
+
+At fixed $\gamma=11.5$ GeV the four choices for the replacement of $1/\sqrt Q$ are
+
+| Code name | $r_g(Q)$ |
+| --- | --- |
+| `soft_gam` | $(Q^2+\gamma^4)^{-1/4}$ |
+| `abs_gam` | $[\max(Q,0)+\gamma^2]^{-1/2}$ |
+| `sqrt_abs_gam` | $[\lvert Q\rvert+\gamma^2]^{-1/2}$ |
+| `complex_re` | $\sqrt Q/(Q+\gamma^2)$ for $Q>0$, zero otherwise |
+
+This $\gamma$ is a smoothing parameter. None of these prescriptions implements a finite-width closed-time-path (CTP) collision kernel. The last function has an unbounded right derivative at zero. The middle two have kinks there. Even if the wall profile is analytic, a spline across that region can poorly represent the differentiated shift.
+
+For reproducibility, let $v_r=-\mathcal D_{h,k}/\mathcal D_{h,E}$, $v_z=(v_r c-v_w)/(1-v_w v_r c)$ and
+$J=\gamma_w\mathcal D_{h,E}(1-v_w v_r c)$. The model assigns $\hat s=h\,\operatorname{sign}p_w$, sets $\rho=\operatorname{clip}(A^w_{-,z}r_g,-1/2,1/2)$ and uses the energy perturbation
+$$
+\delta\omega=m_D^2\theta'\,\mathcal F,\qquad
+\mathcal F=-\frac{r_g}{J}\,
+ \frac{\hat s\,\partial_{p_w} A^w_{+,z}-\partial_{p_w} A^w_{-,0}}
+ {1-\hat s\rho}.
+\tag{16}
+$$
+The $\partial_{p_w}$ derivatives are at fixed wall-frame energy and parallel momentum. The spin assignment, clipping and use of the wall-frame derivatives are features of the submitted ansatz. They do not follow from the substitution (1). For $\partial_z\delta\omega$ the code differentiates the prefactor analytically and takes a forward mass difference of $\mathcal F$ with step $10^{-3}\max(m_D,1\ {\rm GeV})$ at fixed wall momenta. It predicts the changed energy with $J$ and makes one residual correction using the same slope. If a moved pole fails the light-cone guard, its angular row keeps only the prefactor derivative.
+
+With $\langle\cdot\rangle$ denoting the sum over helicities and retained roots with measure $k^2dk\,dc/(4\pi^2)$, put $w_L=(X_R/(X_L+X_R))\lvert (X_L+X_R)/\mathcal D_{h,E}\rvert$ and $n_F(E)=1/(e^{E/T}+1)$. The moments and diffusion equation used for this test are
+$$
+\begin{aligned}
+S_j&=v_w\gamma_w\langle v_z^j w_L\,n_F'(E)\,\partial_z\delta\omega\rangle,\qquad j=0,1,\\
+(K_1,K_5)&=\langle -2 w_L\,n_F'(E)(1,v_z^2)\rangle,\\
+D_{\rm diff} n_L''-v_w n_L'-\lambda(z)n_L
+ &=-S_0+\partial_z(D_{\rm diff} K_1 S_1/K_5).
+\end{aligned}
+\tag{17}
+$$
+The numerical normalization is unchanged, $\lambda=2 c_M m_D^2/(T K_1)$. Because $K_1$ carries units of energy squared, the coefficient $c_M=0.015$ in this GeV-based code carries units of GeV$^2$ for dimensional consistency. This is a stipulated sink, with no rate prediction attached to it. The boundary conditions are $n_L'=v_w n_L/D_{\rm diff}$ at $z_{\min}$ and $n_L'=-\kappa n_L$ at $z_{\max}$, where $\kappa=(\sqrt{v_w^2+4D_{\rm diff}\lambda(z_{\max})}-v_w)/(2D_{\rm diff})$.
+
+### 4.3 Direct wall and momentum sampling
+
+The former refinement of the finite-difference mesh at fixed spline knots did not test the source resolution. A second code path reduced the active wall to 81 evaluations above 250 active sites. The revised calculation uses centered differences with Robin boundary conditions on $N_z$ equally spaced points of $zT\in[-400,120]$. It evaluates all active points directly, even above 250. A site is active if $|m_D'|$ or $|\theta'|$ exceeds $10^{-9}$ of its respective maximum. Sources are set to zero outside, and only the inactive tails of $K_1,K_5$ are interpolated to their endpoint values. The original trapezoid stops at the last point with $z\le0$ and the data also include an integral completed to zero by a linear final segment.
+
+The quadrature labels $(N_k,N_c)$ are the **input arguments**. There are four Gauss–Legendre radial panels with boundaries $0,0.45\max(m_L,m_R),1.6\max(m_L,m_R),3T,10T$, fixed across each pair. Each uses $\max(8,\lfloor N_k/4\rfloor)$ nodes. Thus inputs 28 and 48 give **32 and 48** radial nodes. The angular integration uses $N_c$ nodes, split equally about $c=v_w E/k$ if it lies inside $[-1,1]$.
+
+
+### 4.4 Results of the resolution test
+
+**The original interval is withdrawn.** As a direct test, hold the wall fixed at $N_z=1161$ (246 active sites) and use `complex_re` throughout. The individual integrals from the submitted trapezoid convention give
+
+| Momentum inputs | $N_{\rm equal}$ (GeV$^2$) | $N_{\rm unequal}$ (GeV$^2$) | $R_g$ (%) |
+| --- | ---: | ---: | ---: |
+| $(28,16)$ | 0.524165 | 0.599214 | +14.32 |
+| $(48,24)$ | 0.524178 | 0.489400 | −6.63 |
+
+The reference barely changes but the difference **changes sign**. The two rows are incompatible as an estimate of a single resolved correction.
+
+**Separating the diffusion solve from sampling.** Completing the last cell to zero gives $+14.3805\%$ and $-6.6962\%$. I also solve (17) at these same sampled inputs by collocation. Put $C=D_{\rm diff} K_1 S_1/K_5$ and $J_n=D_{\rm diff} n_L'-v_w n_L-C$. Then $J_n'=\lambda n_L-S_0$. The Robin conditions become $J_n=-C$ on the left and $J_n=-(D_{\rm diff}\kappa+v_w)n_L-C$ on the right. This check interpolates $C,\lambda,S_0$ linearly between the direct samples and avoids differentiating $C$. Integrating the collocation polynomial to zero gives $+14.3772\%$ and $-6.6938\%$. With the same endpoint the solver changes each result by less than $0.004$ percentage points. This tests the treatment of the given samples. It cannot bound the error from variations between them.
+
+To separate the tests, the following entries are **changes in $R_g$ in percentage points**, final grid minus initial grid. They are discretization diagnostics. None is an estimate of a physical source. The wall grids with 601, 901, 1161 and 2401 points have 128, 191, 246 and 510 active sites, respectively.
+
+| Grid change | `soft_gam` | `abs_gam` | `sqrt_abs_gam` | `complex_re` |
+| --- | ---: | ---: | ---: | ---: |
+| $601\to901$, $(28,16)$ fixed | −0.211 | +2.371 | +4.170 | +3.736 |
+| $901\to1161$, $(28,16)$ fixed | −0.013 | +2.809 | +6.390 | +2.881 |
+| $1161\to2401$, $(28,16)$ fixed | −0.003 | −1.345 | −3.379 | −8.718 |
+| $1161$ fixed, $(28,16)\to(48,16)$ | −0.0003 | −1.775 | −3.624 | +42.314 |
+| $1161$ fixed, $(28,16)\to(28,24)$ | −0.010 | −1.426 | −3.729 | −10.817 |
+| $1161$ fixed, $(28,16)\to(48,24)$ | −0.011 | −0.471 | −1.818 | −20.953 |
+| $2401$ fixed, $(28,16)\to(48,24)$ | −0.010 | −0.837 | −1.783 | +0.984 |
+| $1161\to2401$, $(48,24)$ fixed | −0.003 | −1.711 | −3.343 | +13.219 |
+
+The smooth prescription is less sensitive on these grids. This does not select it on physical grounds. There is no joint convergence claim, error bar from the regulator spread, or inference of a divergent zero-regulator limit. The earlier interpolated scans and their density conclusions are superseded by this test.
+
+The largest residual of the banded linear equations divided by the maximum absolute effective source is below $3\times10^{-13}$ on the recorded grids. That tests the linear solve only. The checks in [`verify_revision.py`](verify_revision.py) include a quadratic density profile with known Robin data, HTL derivative checks, equal thermal masses, reversal of $\Delta\theta$, and vanishing model sources at $v_w=0$. The last follows from the explicit $v_w$ in (17) and does not require an equilibrium polarization current to vanish.
+
+## 5. What remains open
+
+Equations (1)–(3) concern the diagonal dispersive force. Equations (6)–(14) describe a local current in a specified bath. In particular (11) accounts for the divergence of an induced current. Treating that same divergence as a second driving term in a force-based diffusion equation would need a matching calculation to exclude double counting. In a static equilibrium bath, $H(E)$ commutes through all the spatial star products, so $F=iH(R-A)$ in (6). For a moving bath the statistical weight depends on longitudinal momentum in the wall frame, and this simplification generally fails.
+
+A determination of an independent source would require tracing the statistical response, including collisions and any spin or chiral coherence, through the **same** projection used to define the transported charge. One route is a finite-width matrix CTP calculation retaining the spin components when they do not decouple. The momentum-dependent gain and loss kernels and their deviations from equilibrium need to be specified consistently. Measuring the effect would then require a matched comparison at identical dispersions, widths and reaction network with the candidate contribution isolated. Neither (5) nor the grid test carries out those steps. The single-species sink in (17) cannot predict the redistribution of charge by electroweak plasma reactions.
+
+## 6. Reproduction
+
+From this folder use Python 3 with NumPy, SciPy and SymPy. The recorded runs used Python 3.10.19, NumPy 2.2.6, SciPy 1.15.3 and SymPy 1.14.0.
 
-## Executive Summary
-
-We perform a complete analytic, symbolic (`SymPy`), and numerical Schwinger–Keldysh / Kadanoff–Baym gradient expansion through **second order in wall gradients** $\mathcal{O}(\partial_z^2)$ for a Dirac fermion with a spacetime-varying complex mass $m(z) = m_D(z) e^{i\theta(z)}$ coupled to **both chirality-dependent and momentum-dependent** thermal self-energies $\Sigma_{L,R}(k^0, \mathbf{k}; z)$, explicitly including the full 1-loop hard-thermal-loop (HTL) dispersive functions (particle, antiparticle, collective hole/plasmino poles, and spacelike Landau-damping continuum) and momentum-dependent damping widths $\Gamma_{L,R}(k)$.
-
-All derivations are verified symbolically with zero residuals in [`derive_cpv_sympy.py`](file://derive_cpv_sympy.py) ([`sympy_verification.json`](file://sympy_verification.json)), and evaluated numerically across the Standard Model (SM) top-quark parameter space and 1D electroweak-wall diffusion boundary-value problem (BVP) in [`htl_transport_bvp.py`](file://htl_transport_bvp.py) ([`numerical_results.json`](file://numerical_results.json)).
-
-### Main Analytical & Numerical Results
-
-1. **Exact all-orders $\mathcal{O}(g^0)$ HTL structure of the local CTP current (`2611.38991` extended):**
-   - For arbitrary $\Pi_{L,R}^r(k^0, k) = a_{L,R}(k)(k^0 \pm h k) + b_{L,R}(k) - 2i\Gamma_{L,R}(k)$, the operator-level continuity equation $\partial_t n_L^{(1)} + \partial_z j_L^{z(1)} = S_L^{m(2)} + S_L^{d(2)}$ holds identically through $\mathcal{O}(\partial^2)$ (even for $\mu_L \neq \mu_R$, arbitrary $\partial_k \Pi_{L,R}$, and both helicities $h = \pm 1$).
-   - The $H'(\omega)$ pinch-plus-non-pinch term in $n_L^{(1)}$ is controlled **not** by the bare width difference $\Gamma_L - \Gamma_R$, but by the difference of **physical chiral pole widths**:
-     $$\Gamma_R Z_L^{\rm eff} - \Gamma_L Z_R^{\rm eff} = \frac{1}{2} Z_L^{\rm eff} Z_R^{\rm eff}\big(\gamma_R^{\rm phys}(E,k) - \gamma_L^{\rm phys}(E,k)\big), \qquad Z_I^{\rm eff} \equiv \partial_{k^0} X_I^h = 1 - \partial_{k^0}\Pi_{II,h}^h.$$
-     Consequently, even at equal bare widths ($\Gamma_L = \Gamma_R$), unequal dispersive energy slopes ($\partial_{k^0} a_L \neq \partial_{k^0} a_R$ or $\partial_{k^0} b_L \neq \partial_{k^0} b_R$) yield a nonzero $H'(E)$ contribution.
-   - At $\mu_L = \mu_R = 0$, the retarded–advanced pinch term in $j_L^{z(1)}$ is an **exact total $\partial_{k^3}$-derivative** for any homogeneous $\Pi_{L,R}(k^0, k)$ and integrates identically to **zero**.
-   - **Major $\mathcal{O}(g^0)$ HTL finding — spacelike Landau-damping continuum:** Using a Matsubara-safe shifted-contour integration ($\eta = 0.5T$ vs. $0.8T$, invariant to $9.7\times 10^{-6}$ in $n_L$ and $7.4\times 10^{-6}$ in $j_L^z$), the exact HTL local current receives a **large $\mathcal{O}(g^0)$ spacelike Landau-damping continuum** contribution that pole-only sums completely miss: at $m_D=70\text{ GeV}, T=100\text{ GeV}, \Gamma_L=0.5, \Gamma_R=0.75\text{ GeV}$ (per color), $n_L/\partial_t\alpha$ jumps from $-114.64\text{ GeV}^2$ (pole-only) to **$+19.63\text{ GeV}^2$** in the $\mathcal{O}(g^0)$ narrow-width limit (`-54.73 + 74.36`, Landau cut $+134.26\text{ GeV}^2$; finite-width `(0.5, 0.75)`: **`+20.77 GeV^2`** = `-54.73 + 75.50`, vs. $-36.07\text{ GeV}^2$ for constant-$\Pi$ `2611.38991`), and $j_L^z/\partial_z\alpha$ shifts from $+49.55\text{ GeV}^2$ (pole-only) to **$+69.61\text{ GeV}^2$** (Landau cut $+20.06\text{ GeV}^2$; vs. $+120.97\text{ GeV}^2$ constant-$\Pi$, a $-42.5\%$ shift).
-
-2. **Generalized chiral Kadanoff–Baym shell shift & all-orders transpose theorem (`2607.28321` extended):**
-   - For $\Sigma_L \neq \Sigma_R$ in the boosted frame ($\tilde{\mathbf{k}}_\parallel = 0$, spin $s = \pm 1$), the effective dispersion $\Omega_s^2 = (A_{L,0}-sA_{L,s})(A_{R,0}+sA_{R,s}) - m_D^2$ acquires an exact first-order CP-odd shift (convention $m = m_D e^{-i\theta}$ matching `2607.28321` Eq. (112); flip sign for $m = m_D e^{+i\theta}$) that receives **no** $\partial_z \Sigma_{L,R}$ terms at $\mathcal{O}(\partial_z)$ and splits cleanly into three parts:
-     $$\delta\Omega_s^2 = \underbrace{\frac{s\,m_D^2\theta'}{A_{+,0}}\,\partial_{k_z} A_{+,s}}_{\text{dispersive SC (2607.28321)}} + \underbrace{m_D^2\theta'\frac{-A_{+,0}\partial_{k_z} A_{-,0} + A_{-,s}\partial_{k_z} A_{+,s}}{A_{+,0}^2 - A_{-,s}^2}}_{\text{NEW spin-even chiral mixing}} + \underbrace{s\,m_D^2\theta'\frac{A_{-,s}^2\partial_{k_z} A_{+,s}/A_{+,0} - A_{-,s}\partial_{k_z} A_{-,0}}{A_{+,0}^2 - A_{-,s}^2}}_{\text{NEW spin-odd chiral mixing}},$$
-     where $A_{\pm,\mu} \equiv \frac{1}{2}(A_{L,\mu} \pm A_{R,\mu})$.
-   - **Exact all-orders transpose theorem:** Whenever $\alpha_\pm(-\theta)^T = \alpha_\pm(+\theta)$ (true for all $\Sigma_{L,R}(k; z)$ without CP-violating $a_1, a_2$ self-energies), $G^{r,a,[n]}(\theta)^T = (-1)^n G^{r,a,[n]}(-\theta)$ for every gradient order $n$. Hence the diagonal components ($\mathbf{1}, \sigma^3$) of $G^{[2]}$ are **strictly CP-even** even for arbitrary $k_z$-dependence and $\partial_z \Sigma_{L,R} \neq 0$, while its $\sigma^2$ component is **CP-odd** ($\propto m_D\theta'', m_D'\theta'$) and feeds the off-diagonal mass-mixing source $S_L^m$. The next CP-odd spectral shift enters only at $\mathcal{O}(\partial_z^3)$.
-
-3. **Quantitative impact ahead of the EW bubble wall ($\Delta n_L / n_L$) & critical $m_L \neq m_R$ breakdown finding:**
-   - Using the **exact** `2607.28321` Eqs. (83)–(84), (112) boosted-frame denominator $A_{+,0}^b = \sqrt{A_{+,0}^2 - A_{+,s}^2 + (A_{+,z}^w)^2}$ and the **exact** 2-moment Fick factor $K_1(z)/K_5(z)$ (`3.272` sym to `3.500` brk), solving the 1D diffusion BVP at the fiducial SM top benchmark ($L_w T=5, v_w=0.10, m_0/T=0.70, \Delta\theta=0.15, DT=6, c_M=0.015$, EW-scale HTL masses $m_{t_L}=59.13\text{ GeV}, m_{t_R}=61.45\text{ GeV}, \Delta m_T^2/T^2 = 0.02804$ at $T=100\text{ GeV}$) gives:
-     - **Semiclassical HTL baseline (`sc_htl`, strictly regular, `0/146784` negative points, zero regulator):** $N_{\rm sym} = \int_{-\infty}^0 n_L(z)\,dz = \mathbf{+0.5428\text{ GeV}^2}$, vs. **`sc_asymp` $= +0.3872\text{ GeV}^2$** (**$-28.66\%$ below `sc_htl`**, i.e. dispersive HTL *enhances* the semiclassical source over the asymptotic-mass approximation by **`+40.18%`**!). Omitting the plasmino/hole pole gives `sc_htl_p` $= +0.5978\text{ GeV}^2$ ($+10.14\%$).
-     - **Quasi-degenerate chiral HTL (`full_mix`, default $C^\infty$ `soft_gam` regulator at $\gamma_{\rm reg}=11.5\text{ GeV}$):** $N_{\rm sym} = \mathbf{+0.5595\text{ GeV}^2}$, giving **$\Delta N_{\rm sym}/N_{\rm sym} = +3.63\%$ vs. `sc_htl_g` (`+0.5399 GeV^2`, matching $\gamma_{\rm reg}$)** and **`+3.07%` vs. unregulated `sc_htl`** (`sc_part = +0.5628`, `mix_even = -0.00263 [-0.49%]`, `mix_odd = -0.00071 [-0.13%]`). Omitting the hole pole inflates this to **`+13.52%` vs. `sc_htl_g`** (`+12.92%` vs. `sc_htl`; the plasmino cancels $\approx 9.9\%$).
-     - **Genuine $(A_{+,0}^b)^2 \le 0$ coordinate breakdown when $m_L \neq m_R$ (`CHECK 3d`):** Unlike `sc_htl` (strictly positive everywhere), for $m_L \neq m_R$ no single Lorentz boost sets both $\tilde{\mathbf{A}}_{L,\perp}=0$ and $\tilde{\mathbf{A}}_{R,\perp}=0$; around $m_D \lesssim \sqrt{m_R^2 - m_L^2} \approx 16.75\text{ GeV}$ and in the soft/hole region (`11455/146608 = 7.81%` of grid points), $(A_{+,0}^b)^2 \le 0$ creates a genuine coordinate singularity in the scalar boosted Eq. (112) ansatz. All four thermal-width regulators diverge sharply as $\gamma_{\rm reg} \to 0$ (`-2652%` to `-4044%` at `0.5 GeV`). At physical SM top half-width **$\Gamma_t = 11.5\text{ GeV}$**, algebraic regulators span **`[-4.41%, +3.64%]`** (`soft_gam +3.64%, abs_gam -1.37%, sqrt_abs_gam -4.41%`) while `complex_re` gives **`+66.13%`**; at full pole width $\gamma_t = 23\text{ GeV}$, algebraic regulators narrow to **`[+1.90%, +3.00%]`** while `complex_re` gives **`+18.80%`**. Thus, within the SM, thermal chiral mixing is consistent with an $\mathcal{O}(\text{few}\%)$ correction under algebraic width regularization, **but an irreducible regulator uncertainty persists near $m_D \lesssim 17\text{ GeV}$** that only a full finite-width $4\times 4$ matrix CTP derivation can remove.
-     - **Parameter scaling (`soft_gam`, $\gamma_{\rm reg}=11.5\text{ GeV}$, vs. `sc_htl_g`):** nearly invariant in $L_w T$ (resolved `3.0`: $+3.65\%$, `5.0`: $+3.95\%$ at scan grid / $+3.63\%$ fiducial, `15.0`: $+3.85\%$), $v_w$ (resolved `0.05`: $+3.63\%$, `0.10`: $+3.95\%$, `0.50`: $+5.20\%$), $\Delta\theta$ (exact linearity), $DT$, and $c_M$; decreases with $m_0/T$ ($+9.32\%$ at $0.3$ to $+0.91\%$ at $2.4$); shifts to $+2.64\%$ at $\mu=\pi T$ couplings; and shows dramatic non-monotonic breakdown at large BSM splitting ($\Delta m_T^2/T^2 = 0.10 \to +33.09\%$, $0.20 \to -20.02\%$) as $\sqrt{\Delta m_T^2}$ outgrows $\gamma_{\rm reg}$.
-     - **Strict zero-width non-degenerate limit** ($\Gamma \ll \Delta m_T^2 / E$, exact $4\times 4$ perturbation theory with 2-step on-shell Newton update for $\partial_{m_D}\delta\omega$, `0/32088` empty SVD calls, `lc_cut=1e-4, wt_cut=1e-6`): particle+hole nearly cancel to **`+0.00745 GeV^2` (`-98.64%` vs. `sc_htl`)** (`dm=1.0%`: `+0.00822 [-98.50%]`; `p-only`: `-0.04800 [-108.75%]`; `mL=mR` control: `+0.49395` vs. `sc_htl=+0.54831`).
-
----
-
-## 1. Conventions & Cross-Paper Dictionary
-
-We use the mostly-minus Minkowski metric $g^{\mu\nu} = \mathrm{diag}(+1,-1,-1,-1)$, Weyl matrices $\bar\sigma^\mu = (\mathbf{1}, -\vec\sigma)$, $\sigma^\mu = (\mathbf{1}, +\vec\sigma)$, $\gamma^5 = \mathrm{diag}(-1,+1)$ (so $\psi_L$ is the upper block and $\psi_R$ is the lower block), and wall coordinate $z$ with the symmetric phase at $z < 0$, broken phase at $z > 0$, and plasma moving with 4-velocity $u_w^\mu = \gamma_w(1,0,0,-v_w)$ in the wall frame (so $E_r = u_w\cdot k = \gamma_w(k^0 + v_w k_z)$ and $p_{r,z} = \gamma_w(k_z + v_w k^0)$).
-
-| Quantity | This work | `2611.38991` (arXiv:2611.38991) | `2607.28321` (arXiv:2607.28321) | `2206.01120` (arXiv:2206.01120) |
-| :--- | :--- | :--- | :--- | :--- |
-| Complex Dirac mass | $m(z) = m_D(z) e^{i\theta(z)}$ | $M = m_D e^{-i\alpha}$ ($\alpha = -\theta$) | $m_R + i m_I$ (note: Eq. (101) writes $-m_R\sigma^1 - m_I\sigma^2 \leftrightarrow m_D e^{-i\theta}$) | $m_L(z), m_R(z) = m^*(z)$ |
-| Self-energy half-width | $\Gamma_I(k)$ ($\Pi_{II}^r = \Pi_{II,h} - 2i\Gamma_I$) | $\Gamma_I$; pole width $\gamma_I = 2\Gamma_I/Z_I$ | $\overline{a}_{0s,\mathcal{A}}$ ($\Gamma_{s,i} = 2\tilde{\mathcal{K}}^0\overline{a}_{0s,\mathcal{A}}+\dots$) | $\Gamma_I$ (thermal width) |
-| Real dispersive parts | $a_I(k), b_I(k)$ or $A_{I,0}, A_{I,s}$ | $a_I, b_I$ (constant, Sec. 4.1) | $\overline{a}_{0s,\mathcal{H}}, \overline{a}_{3s,\mathcal{H}}$ (flavor-univ.) | $a_I, b_I$ |
-| Kinetic factor | $Z_I^{\rm eff} = 1 - \partial_{k^0}\Pi_{II,h}^h$ | $Z_I = 1 - a_I$ (Eq. (4.24) / App. C) | $\partial_{\tilde k^0}\tilde{\mathcal{K}}^0$ | — |
-| Thermal weight | $H(k^0) = \tanh(k^0/2T) = 1 - 2n_F(k^0)$ | $H = \tanh(\omega/2T)$ (App. E) | $f_0 = n_F$ | $n_F$ |
-| Wall velocity sign | $z = z_{\rm lab} + v_w t$ ($\partial_t = v_w \partial_z$) | $z = z_{\rm lab} + v_w t$ (Eq. (6.1)) | wall frame, $u = \gamma_w(1,0,0,-v_w)$ | wall frame |
-
-**Note on source typo in `2611.38991` Eq. (4.20):** The printed Eq. (`eq:fermionmasssource2nd`) in `2611.38991` contains an extra overall factor $e^{-i\alpha}$ in front of the second $\operatorname{Re}\operatorname{Tr}[\cdots]$ and prints $S^\lambda_{LR}$ / $S^r_{RR}$ in the last line; however, all eight evaluated kernels in Appendix E of `2611.38991` are completely free of this typo and match our exact SymPy derivation and numerical continuity checks identically (to $1.4\times 10^{-10}$).
-
-**Primary references opened and verified verbatim from arXiv LaTeX sources:**
-- `2611.38991` (`VEVResummation-main.tex`: Secs. 2, 4, 6, App. C, App. E).
-- `2607.28321` (`main.tex`: Secs. 1, 5.1.4, 5.3.2, App. A.2).
-- `2206.01120` (`resum4.tex`: Sec. 1 lines 195–245 on QCD-like limit and VIA).
-
----
-
-## 2. Analytic Derivation Through $\mathcal{O}(\partial^2)$
-
-### 2.1 Extended Resummed-Mass CTP Expansion (Momentum- and Chirality-Dependent $\Pi_{L,R}(k)$)
-
-For a single Dirac fermion with chiral self-energies $\Pi_{II}^{r,a}(k) = \Pi_{II,h}^h(k) \mp 2i\Gamma_{I,h}(k)$ ($I \in \{L,R\}$, helicity $h = \pm 1$), define
-$$X_{L,h}^\sigma(k) \equiv (k^0 + h k) - \Pi_{LL,h}^h(k) + 2i\sigma\Gamma_{L,h}(k), \qquad X_{R,h}^\sigma(k) \equiv (k^0 - h k) - \Pi_{RR,h}^h(k) + 2i\sigma\Gamma_{R,h}(k),$$
-with $\sigma = +1$ (retarded) and $\sigma = -1$ (advanced). In the plasma rest frame, $\Pi_{II,h}^h = (k^0 \pm hk) a_I(k^0,k) + b_I(k^0,k)$, or equivalently in Weldon variables $X_{L,h}^0 = A_{L,0} + h A_{L,s}$ and $X_{R,h}^0 = A_{R,0} - h A_{R,s}$. The exact resummed $2\times 2$ fixed-helicity CTP propagator blocks are (verified in `derive_cpv_sympy.py` Test 1):
-$$\boldsymbol{R}_h = \frac{i\boldsymbol{\mathcal N}_{h,+}}{\mathcal D_{h,+}}, \qquad \boldsymbol{A}_h = \frac{i\boldsymbol{\mathcal N}_{h,-}}{\mathcal D_{h,-}}, \qquad \boldsymbol{S}_h^< = -\frac{n_L + n_R}{2}(\boldsymbol{R}_h - \boldsymbol{A}_h) - \boldsymbol{R}_h\boldsymbol{\mathcal K}_F\boldsymbol{A}_h,$$
-$$\boldsymbol{\mathcal N}_{h,\sigma} = \begin{pmatrix} m_D e^{-i\alpha} & X_{R,h}^\sigma \\ X_{L,h}^\sigma & m_D e^{i\alpha} \end{pmatrix}, \qquad \mathcal D_{h,\sigma} = X_{L,h}^\sigma X_{R,h}^\sigma - m_D^2, \qquad \boldsymbol{\mathcal K}_F = 2(n_L - n_R)\begin{pmatrix} 0 & \Gamma_{R,h} \\ -\Gamma_{L,h} & 0 \end{pmatrix}.$$
-Here $n_I = n_F(k^0 - \mu_I)$ and $\boldsymbol{S}_h^> - \boldsymbol{S}_h^< = \boldsymbol{R}_h - \boldsymbol{A}_h$ holds identically for arbitrary $\Pi_{L,R}(k)$.
-
-#### Exact first-order current for arbitrary $\Pi_{L,R}(k^0, k)$ at $\mu_L = \mu_R = 0$
-
-Inserting the resummed blocks into the left-handed current $j_L^\mu = -\frac{1}{2}\operatorname{Tr}[(S_{LL}^< + S_{LL}^>)\bar\sigma^\mu]$ with $F = S^< + S^> = H(k^0)(R - A)$ (where $H(k^0) = \tanh(k^0/2T)$) yields the **exact, non-perturbative-in-HTL** expressions separating non-pinch ($R^2 + A^2$) and pinch ($R A$) parts:
-
-1. **Charge density $n_L^{(1)}$:**
-   $$\frac{{}^{\rm CPV(1)}n_L}{\partial_t\alpha} = m_D^2 \sum_{h=\pm 1}\int\frac{d^4k}{(2\pi)^4}\,H(k^0)\,\operatorname{Im}\!\left[\frac{\partial_{k^0} X_{R,h}^+}{(\mathcal D_{h,+})^2}\right] + 2 m_D^2 \sum_{h=\pm 1}\int\frac{d^4k}{(2\pi)^4}\,H'(k^0)\,\frac{\Gamma_{R,h}}{|\mathcal D_{h,+}|^2}.$$
-   (Note: in the narrow-width limit, the pinch integral gives $\sum_E \frac{H'(E)}{|\mathcal D'_{h,0}(E)|}\frac{\Gamma_{R,h}}{\Gamma_{L,h} X_{R,h}^0 + \Gamma_{R,h} X_{L,h}^0}$, while the double-pole residue of the non-pinch term gives $-\frac{H'(E)}{|\mathcal D'_{h,0}(E)|}\frac{\partial_{k^0} X_{R,h}^0}{X_{R,h}^0 \partial_{k^0} X_{L,h}^0 + X_{L,h}^0 \partial_{k^0} X_{R,h}^0} + (\text{terms}\propto H(E))$.) Combining the two $H'(E)$ coefficients produces our **exact master identity** (verified in `derive_cpv_sympy.py` Test 3):
-   $$C_{H'}(E,k) = \frac{X_{R,h}^0\,\big(\Gamma_{R,h} Z_{L,h}^{\rm eff} - \Gamma_{L,h} Z_{R,h}^{\rm eff}\big)}{\big(\Gamma_{L,h} X_{R,h}^0 + \Gamma_{R,h} X_{L,h}^0\big)\big(X_{R,h}^0 Z_{L,h}^{\rm eff} + X_{L,h}^0 Z_{R,h}^{\rm eff}\big)}, \qquad Z_{I,h}^{\rm eff} \equiv \partial_{k^0} X_{I,h}^0 = 1 - \partial_{k^0}\Pi_{II,h}^h.$$
-   Because $\gamma_I^{\rm phys}(E,k) = 2\Gamma_{I,h}/Z_{I,h}^{\rm eff}$, the numerator is directly proportional to $\gamma_R^{\rm phys}(E,k) - \gamma_L^{\rm phys}(E,k)$: **the $H'(E)$ charge density vanishes if and only if the physical (residue-renormalized) chiral damping rates coincide.** For constant $a_I = \mathcal{O}(g^2)$ this reproduces `2611.38991` Eq. (4.14) at $\mathcal{O}(g^0)$ because $Z_L = Z_R = 1 + \mathcal{O}(g^2)$; in HTL at $k \sim m_T$ (and near the hole pole where $Z_h^{\rm eff} \to \infty$), $Z_L^{\rm eff} - Z_R^{\rm eff} = \mathcal{O}(1)$ survives at $\mathcal{O}(g^0)$ even when $\Gamma_L = \Gamma_R$.
-
-2. **Longitudinal current $j_L^{z(1)}$:**
-   - **Exact pinch cancellation:** At $\mu_L = \mu_R = 0$, the $R A$ pinch piece of $j_L^{z(1)}$ (cf. `2611.38991` Eq. (4.15)) is
-     $$-\frac{m_D \partial_z\alpha}{2}\operatorname{Im}\int\frac{d^4k}{(2\pi)^4}\,H(k^0)\,\partial_{k^3}\operatorname{Tr}\!\left[(e^{i\alpha} S_{LR}^r S_{LL}^a - e^{-i\alpha} S_{LL}^r S_{RL}^a)\sigma^3\right] = 0$$
-     identically for **any** homogeneous momentum-dependent $\Pi_{L,R}(k^0, k)$, because $H(k^0)$ is independent of $k^3$ and the boundary term at $|\mathbf{k}|\to\infty$ falls off as $m_D\Gamma_R / k^4$. (At $\mu_L \neq \mu_R$, the extra $-2 R \mathcal{K}_F A$ term breaks this cancellation and produces a width-dependent current.)
-   - **Exact non-pinch part** (separating diagonal $\partial_{k^3}\mathcal D^{-1}$ and angular helicity-projector $\partial_{k^3} P^h$ cross terms, with $\langle c^2\rangle = 1/3$, $\langle 1-c^2\rangle = 2/3$):
-     $$\frac{{}^{\rm CPV(1)}j_L^z}{\partial_z\alpha} = m_D^2\int\frac{d^4k}{(2\pi)^4}\,H(k^0)\,\operatorname{Im}\!\left[\frac{1}{3}\sum_{h=\pm 1}\frac{h\,\partial_k X_{R,h}^+}{(\mathcal D_{h,+})^2} - \frac{4}{3}\frac{A_{R,s}^+}{k\,\mathcal D_{+,+}\mathcal D_{-,+}}\right].$$
-     At $X_{R,h}^+ = k^0 - hk + i\epsilon$ ($A_{R,s}=k, \partial_k X_R^h = -h$), the sum gives $-\frac{2}{3}-\frac{4}{3} = -2/(\mathcal D_+)^2$, reproducing `2611.38991` Eq. (4.15) verbatim: $\frac{m_D^2\partial_z\alpha}{2}\int\frac{d^3k}{(2\pi)^3}\big[\frac{\operatorname{sech}^2(\omega/2T)}{2T\omega^2} - \frac{\tanh(\omega/2T)}{\omega^3}\big]$.
-
-3. **Energy-dependent widths $\Gamma_I(k^0, k)$:**
-   - **Even in $k^0$:** At $\mathcal{O}(g^0)$ in the narrow-width limit, `derive_cpv_sympy.py` Test 3 verifies the exact replacement $\Gamma_I \to \Gamma_I(\omega, k)$ in `2611.38991` Eq. (4.14) and App. E.
-   - **Odd in $k^0$:** Writing $\Gamma_I = \Gamma_{I0} + \Gamma_{I1} k^0$, the linear term in $\Gamma_{I1}$ vanishes identically at $\Gamma_{L0} = \Gamma_{R0}$, while the quadratic term survives:
-     $$\left.\frac{\partial^2 K_n}{\partial \Gamma_{L1}^2}\right|_{\Gamma_1=0} = \frac{H'(\omega)\,(2k^2 + m_D^2)}{4\Gamma_L^2(k^2 + m_D^2)}.$$
-
-#### Exact operator-level continuity equation & generalized Eq. (4.22) at $\mathcal{O}(\partial^2)$
-
-Using bivariate Taylor-jet arithmetic over $\mathbb{Q}[i]$ (`derive_cpv_sympy.py` Tests 2 & 6), we verify with **exact residual `0`** that for **arbitrary** momentum-dependent $\Pi_{L,R}(k^0, k^3)$ (both $h=+1$ and $h=-1$, and $\mu_L \neq \mu_R$):
-$$\partial_t\big({}^{\rm CPV(1)}n_L\big) + \partial_z\big({}^{\rm CPV(1)}j_L^z\big) = {}^{\rm CPV(2)}S_L^m + {}^{\rm CPV(2)}S_L^d.$$
-For the decay source (extending `2611.38991` Eqs. (4.22)–(4.24)), the Wigner–Moyal expansion of $S_L^d(x)|_1 = -\operatorname{Im}\int\frac{d^4k}{(2\pi)^4}\operatorname{Tr}[(\Pi_{LL}^r \star F_{LL})(k,x)]$ gives:
-$$(1 - a_L)\partial_\mu j_L^\mu = S_L^m - 4\Gamma_L(n_L - n_L^{\rm eq}) \quad \text{(const. } a_L, b_L, \Gamma_L\text{)},$$
-where in the left-anchored equation the damping term is $-2\Gamma_L n_L^{(2)}$ and in the symmetric (left+right) form of Eq. (4.22) the $K_{s,0} F_2$ term cancels and the damping doubles to $-4\Gamma_L n_L^{(2)}$ (`Sd2_1_ret/lhs = 1/7 == +a_L`, `res_left = 0` in Tests 2 and 6). For momentum-dependent $\Pi_{LL}^r(k; x)$, $\operatorname{Re}[\partial_{k^\mu}\Pi_{LL}^{r,h}] = a_L(k)\bar\sigma_\mu + (\partial_{k^\mu} a_L)k_\nu\bar\sigma^\nu + (\partial_{k^\mu} b_L)\mathbf{1}$ replaces the constant $a_L\partial_\mu j_L^\mu$ inside the momentum integral, shifting the effective kinetic factor to $Z_L^{\rm eff}(k) = 1 - \partial_{k^0}\Pi_{LL,h}^h$ (and adding spatial $\partial_{k^3}\Pi_{LL,h}^h$ terms and $\partial_x\Pi^r\cdot\partial_k F$ terms if $\Sigma$ varies across the wall), while $\partial_{k^\mu}\Gamma_L$ enters the non-local gain term $\Pi_{LL}^\lambda \star S_{LL}^a$ and the $F^{(1)}, F^{(2)}$ propagators.
-
----
-
-### 2.2 Generalized Chiral Kadanoff–Baym Expansion (`2607.28321` Extended to $\Sigma_L \neq \Sigma_R$ and $\mathcal{O}(\partial_z^2)$)
-
-In the boosted frame where $\tilde{\mathbf{k}}_\parallel = 0$ and spin along $z$ is $s = \pm 1$, the inverse retarded/advanced operator in chiral space is (with `2607.28321` Eq. (101) mass convention $m = m_R - i m_I = m_D e^{-i\theta}$; flip the sign of $\theta'$ for $m = m_D e^{+i\theta}$):
-$$\overline{\mathcal N}_s^{[0]} = \begin{pmatrix} A_{L,0} - s A_{L,s} & -m_R + i m_I \\ -m_R - i m_I & A_{R,0} + s A_{R,s} \end{pmatrix} = \mathcal K_s^0 \mathbf{1} - m_R\sigma^1 - m_I\sigma^2 - \mathcal K_{z,s}\sigma^3,$$
-where, setting $A_{\pm,0} = \frac{1}{2}(A_{L,0}\pm A_{R,0})$ and $A_{\pm,s} = \frac{1}{2}(A_{L,s}\pm A_{R,s})$,
-$$\mathcal K_s^0 = A_{+,0} - s A_{-,s}, \qquad \mathcal K_{z,s} = s A_{+,s} - A_{-,0}, \qquad \Omega_s^2 = (\mathcal K_s^0)^2 - \mathcal K_{z,s}^2 - m_D^2 = (A_{L,0}-sA_{L,s})(A_{R,0}+sA_{R,s}) - m_D^2.$$
-Using the Minkowski ($+---$) Moyal operator at $\partial_t = 0$, $\diamond(A,B) = -\frac{1}{2}(\partial_z A\,\partial_{k_z} B - \partial_{k_z} A\,\partial_z B)$, the first-order propagator is $G^{[1]} = i\alpha^{-1}\diamond(\alpha,\alpha^{-1}) = \mathcal N_s^{[1]}/\Omega_s^4$, whose components are (`derive_cpv_sympy.py` Test 4, verified directly against $i\alpha^{-1}\diamond(\alpha,\alpha^{-1})$ including $\partial_z\Sigma_{L,R} \neq 0$, giving exact rational matches $c_0 = -146/1485$ and $c_3 = -274/10395$):
-$$c_0(\mathcal N_s^{[1]}) = -m_D^2\theta'\,\partial_{k_z}\mathcal K_{z,s}, \qquad c_3(\mathcal N_s^{[1]}) = -m_D^2\theta'\,\partial_{k_z}\mathcal K_s^0.$$
-All $\partial_z A_{L,R}$ terms cancel identically from $c_0$ and $c_3$ at $\mathcal{O}(\partial_z)$! (Wall dependence $\partial_z\Sigma_{L,R}$ enters only at $\mathcal{O}(\partial_z)$ via the CP-even force $-\partial_z\Omega_s^2$, and at $\mathcal{O}(\partial_z^2)$ via $\partial_z\delta\Omega_s^2$.) Extracting the shell shift from $\hat{\mathscr A}^{[1]} \to -\pi\,\mathrm{sign}(\tilde k^0)\,\delta'(\Omega_s^2)\,\mathcal N_s^{[1]}$ yields the exact decomposition:
-$$\delta\Omega_s^2 = -\frac{c_0(\mathcal N_s^{[1]})}{\mathcal K_s^0} = +\frac{m_D^2\theta'}{A_{+,0} - s A_{-,s}}\big(s\,\partial_{k_z} A_{+,s} - \partial_{k_z} A_{-,0}\big) = \delta\Omega_s^{2,\rm SC} + \delta\Omega_s^{2,\rm mix,even} + \delta\Omega_s^{2,\rm mix,odd},$$
-where:
-- **Dispersive semiclassical (`2607.28321` Eq. (112)):** $\delta\Omega_s^{2,\rm SC} = +s\,m_D^2\theta'\,(\partial_{k_z} A_{+,s})/A_{+,0}$.
-- **New spin-EVEN thermal chiral mixing:** $\delta\Omega_s^{2,\rm mix,even} = +m_D^2\theta'\,\frac{-A_{+,0}\partial_{k_z} A_{-,0} + A_{-,s}\partial_{k_z} A_{+,s}}{A_{+,0}^2 - A_{-,s}^2}$.
-- **New spin-ODD thermal chiral mixing:** $\delta\Omega_s^{2,\rm mix,odd} = +s\,m_D^2\theta'\,\frac{A_{-,s}^2\partial_{k_z} A_{+,s}/A_{+,0} - A_{-,s}\partial_{k_z} A_{-,0}}{A_{+,0}^2 - A_{-,s}^2}$.
-
-**Velocity scaling in the wall frame:** In the plasma rest frame, $A_{-,0}$ is the time component and $A_{-,s}$ the spatial component of the chiral-difference 4-vector $K_-^\mu$. Boosting by $u_w^\mu = \gamma_w(1,0,0,-v_w)$ gives $A_{-,s}^w = (1-a_-)k_z + \gamma_w v_w b_-$ and $\partial_{k_z} A_{-,0}^w = -(\partial_{k_z} a_-)k^0 - \gamma_w(\partial_{k_z} b_-)$. Hence $\delta\Omega_s^{2,\rm mix,even}$ carries **both** an $\mathcal{O}(v_w)$ even-in-$k_z$ piece (entering the 0th moment at $\mathcal{O}(v_w^2)$) and an $\mathcal{O}(v_w^0)$ odd-in-$k_z$ piece (entering the 1st moment at $\mathcal{O}(v_w)$ — the **exact same $v_w$-scaling as $\delta\Omega_s^{2,\rm SC}$**!), suppressed relative to $\delta\Omega_s^{2,\rm SC}$ by $\Delta m_T^2/T^2$ at hard momenta and enhanced in the soft/hole region $p_r \sim m_T$.
-
-#### Exact all-orders $\mathcal{O}(\partial_z^n)$ transpose theorem for $G^{[n]}$
-
-At any point $z_0$, perform a constant chiral rotation to set $\theta(z_0) = 0$. Whenever $\Sigma_{\mathcal H}$ has no CP-violating $a_1, a_2$ components (and $\Sigma_{\mathcal A}$ is diagonal in chiral space), and **assuming $\alpha$ carries no gradient correction $\alpha^{[1]}$**, $\theta(z) \to -\theta(z)$ maps $m_R \to +m_R, m_I \to -m_I$ and therefore $\alpha_\pm(-\theta) = \alpha_\pm(+\theta)^T$. (In the full $4\times 4$ wall-frame representation, the same relation holds after rotating the transverse momentum to $\mathbf{k}_\perp = (k_x, 0)$; at generic $k_y \neq 0$, $\alpha^T(\theta, k_x, k_y) = \alpha(-\theta, k_x, -k_y)$.) Taking the transpose of $G \star \alpha = I$ uses $(A \diamond B)^T = -(B^T \diamond A^T)$, giving $\alpha(-\theta)\star_{\diamond\to -\diamond} G(\theta)^T = I$. Uniqueness of the Moyal inverse yields the exact all-orders identity:
-$$G^{r,a,[n]}(\theta)^T = (-1)^n\,G^{r,a,[n]}(-\theta) \qquad \forall\,n \ge 0.$$
-Consequently:
-- At $n=1$: $\operatorname{Tr}[G^{[1]}]$ and $\operatorname{Tr}[\sigma^3 G^{[1]}]$ are **purely CP-odd** ($\propto m_D^2\theta'$), while $\operatorname{Tr}[\sigma^2 G^{[1]}]$ is CP-even.
-- At $n=2$: $\operatorname{Tr}[G^{[2]}]$, $\operatorname{Tr}[\sigma^1 G^{[2]}]$, and $\operatorname{Tr}[\sigma^3 G^{[2]}]$ are **strictly CP-even** ($\mathcal{O}((\theta')^2, m_D m_D'', (m_D')^2)$) for **arbitrary** momentum-dependent and $z$-dependent $\Sigma_{L,R}(k_0, k_z; z)$! We verified this explicitly in `derive_cpv_sympy.py` Test 4 (quadratic $A_{L,R}(k_z)$ at $k_z=0, 2/3$, $s=\pm 1$, constant $b_-$, pure free fermion — all give exact `0`) and in a cubic $k_z^3$ + linear-$z$ check (both `trace/2 = 0` and `s3/2 = 0` with Moyal residual `0`). Meanwhile, $\operatorname{Tr}[\sigma^2 G^{[2]}]$ is **CP-odd** ($\propto m_D\theta'', m_D'\theta'$, nonzero exact rational value stored in `sympy_verification.json`) and corresponds precisely to the off-diagonal coherence entering $S_L^m = -m_D\operatorname{Im}[e^{-i\alpha} F_{RL}]$ at $\mathcal{O}(\partial^2)$!
-- The next CP-odd diagonal spectral shift enters only at $n=3$ ($\mathcal{O}(\partial_z^3)$). Therefore, through $\mathcal{O}(\partial_z^2)$, the **sole** CP-odd force term in the chiral Kadanoff–Baym kinetic equation is $\partial_z(\delta\Omega_s^{2,[1]})$ (total $z$-derivative at fixed $k_z, \mathbf{k}_\parallel$).
-
----
-
-## 3. Recovery of Exact Known Limits & Chiral Rephasing Covariance
-
-| Limit / Check | Exact Result | Verification |
-| :--- | :--- | :--- |
-| **(a) QCD-like limit ($\Sigma_L = \Sigma_R$)** | **(i)** The zeroth-order VIA source vanishes identically (even for $\Sigma_L\neq\Sigma_R$); **(ii)** the vector-current divergence $\partial_\mu(j_L^\mu + j_R^\mu) = 0$ identically; **(iii)** the chiral-mixing shift $\Delta S_L^{\rm mix} = S_L(\Sigma_L,\Sigma_R) - S_L(\bar\Sigma,\bar\Sigma)$ and $\delta\Omega_s^{2,\rm mix,even/odd}$ vanish identically at all orders. *Precision note:* the **axial** polarization current $j_L^{z(1)} = -j_R^{z(1)}$ (`2611.38991` Eq. (4.15)), the diagonal SC force (`2607.28321` Eq. (112)), and even an axial $H'(E)$ piece in $n_L^{(1)}$ for HTL (`Hp_net_PS = -10.14 GeV^2`, because $\partial_{k^0} A_s \neq 0$!) remain nonzero at $\Sigma_L = \Sigma_R$ and cancel in $n_L + n_R$ (consistent with `2206.01120` lines 215–220). | BVP control: `(full_mix - sc_htl)/sc_htl = 0.000e+00`; `decomp` gives `mix_even = mix_odd = 0.0` at $\Delta m_T^2 = 0$. |
-| **(b) Momentum-independent limit (`2611.38991`)** | Exact match to Eq. (4.14) ($n_L^{(1)}$), Eq. (4.15) ($j_L^{z(1)}$), Eq. (4.22)–(4.24) ($(1-a_L)\partial_\mu j_L^\mu = S_L^m - 4\Gamma_L(n_L - n_L^{\rm eq})$), Eq. (4.29) (continuity equation), and **all 8 kernels** in App. E ($\mathcal M_{0,2}^F, \mathcal M_{0,3}^F, \mathcal D_{0,2}^F, \mathcal D_{0,3}^F, \mathcal M_{3,2}^F, \mathcal M_{3,3}^F, \mathcal D_{3,2}^F, \mathcal D_{3,3}^F$). | `derive_cpv_sympy.py` Tests 2, 3, 6 (exact `0`); numerical App. E continuity matches to `1.36e-10` (temporal) and `1.28e-07` (spatial) after $T=0$ subtraction. |
-| **(c) Dispersive diagonal SC limit (`2607.28321` Sec. 5.3.2)** | Setting $A_L = A_R = A_+$ sends $A_{-,0} = A_{-,s} = 0$, reducing $\delta\Omega_s^2$ identically to $+s\,m_D^2\theta'\,(\partial_{k_z} A_{+,s})/A_{+,0}$ (`2607.28321` Eq. (112)), with $\delta\Omega_s^{2,\rm mix,even} = \delta\Omega_s^{2,\rm mix,odd} = 0$. | `derive_cpv_sympy.py` Test 4 (exact `0`); exact 4×4 free limit at $m_D=50, k_p=40, k_z=30$ matches CJK `0.3031695312954162`. |
-| **(d) Exact VIA cancellation (`2607.28321` App. A.2)** | Substituting the resummed zeroth-order propagator $G^{\lambda,[0]} = \alpha_-^{-1} g^\lambda \alpha_+^{-1}$ into $\mathcal I^\lambda|_{\diamond^0} = -\alpha_- G^\lambda + g^\lambda G^a + G^\lambda\alpha_+ - G^r g^\lambda$ gives identically **zero** for both $\lambda = <$ and $\lambda = >$, for arbitrary $\Pi_{L,R}(k)$ and $\mu_L \neq \mu_R$ (and exact $\mathcal O(\partial^0)$ CPV sources vanish at $\mu_L=\mu_R=0$). | `derive_cpv_sympy.py` Test 1 (`(s_sh, s_coll)=[(1,1)]`, exact `0`). |
-| **(e) Chiral rephasing & gauge covariance** | Under $\psi_I \to e^{i\phi_I(x)}\psi_I$ with $A_{I,\mu} \to A_{I,\mu} - \partial_\mu\phi_I$, $\theta \to \theta + (\phi_L - \phi_R)$. Bare $\theta$ never appears; only the covariant phase gradient $D_\mu\theta \equiv \partial_\mu\theta + A_{L,\mu} - A_{R,\mu}$ (matching `2607.28321` Sec. 5.1.4 $\theta' \to \theta' + \Delta^{LR}$), $\partial_\mu(D_\mu\theta)$, and $(\partial_\mu m_D)(D_\mu\theta)$ appear through $\mathcal O(\partial^2)$. Constant shifts $\phi_I = c_I$ leave all observables strictly invariant; choosing $\phi_L = -\phi_R = -\theta/2$ removes $\theta(x)$ completely and maps $\partial_\mu\theta$ into the axial potential $A_{R,\mu} - A_{L,\mu}$. | `derive_cpv_sympy.py` Test 5 (exact `0`). |
-
----
-
-## 4. Numerical Results
-
-### 4.1 SM Top HTL Dispersion Inputs ($T = 100\text{ GeV}$)
-
-Using $m_{t_L}^2 = (g_s^2/6 + 3g^2/32 + g'^2/288 + y_t^2/16)T^2$ and $m_{t_R}^2 = (g_s^2/6 + g'^2/18 + y_t^2/8)T^2$:
-
-| Scale | $g_s$ | $g$ | $g'$ | $y_t$ | $m_{t_L}$ (GeV) | $m_{t_R}$ (GeV) | $m_{\rm avg}/T$ | $\Delta m_T^2/T^2$ |
-| :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
-| `EW` ($\mu \sim T$) | 1.22 | 0.652 | 0.357 | 0.99 | 59.129 | 61.454 | 0.60303 | 0.028041 |
-| `piT` ($\mu \sim \pi T$) | 1.12 | 0.646 | 0.360 | 0.93 | 55.018 | 56.954 | 0.55994 | 0.021683 |
-
-HTL implementation checks:
-- Analytic vs. finite-difference HTL derivative max relative error: **`3.81e-08`**.
-- Plasmino minimum: **$p_r/m_R = 0.4080$, $E_h/m_R = 0.9279$** (standard Weldon values: `0.408, 0.928`).
-- SM top $L$-particle / $R$-hole crossing (avoided crossing at $m_D > 0$): **$p_r = 3.519\text{ GeV}$ ($p_r/m_R = 0.05726$), $E = 60.354\text{ GeV}$**.
-
-### 4.2 Local Finite-Width CTP Current: Constant-$\Pi$ vs. Weak-MomDep vs. Exact HTL ($m_D=70\text{ GeV}, T=100\text{ GeV}$, per color)
-
-The non-pinch integral $\int dk^0\,H(k^0)\operatorname{Im}[\cdots / \mathcal D_+^2]$ is evaluated on a Matsubara-safe shifted contour $k^0 \to k^0 + i\eta$ (since the lowest fermionic Matsubara pole is at $\pi T \approx 3.14T$, $\eta = 0.5T$ and $\eta = 0.8T$ cross zero singularities and agree to `9.71e-06` in $n_L$ and `7.36e-06` in $j_L^z$), completely avoiding $1/\Gamma^2$ real-axis cancellation.
-
-| Model ($\Gamma_L, \Gamma_R$ in GeV) | $n_L/\partial_t\alpha$ (GeV$^2$) | $j_L^z/\partial_z\alpha$ (GeV$^2$) | Key Decomposition / Notes |
-| :--- | :---: | :---: | :--- |
-| Const-$\Pi$ `2611` analytic $(0.5, 0.75)$ | $-36.0711$ | $+120.9689$ | Matches `2611.38991` Eq. (4.14)–(4.15) ($\times 3$ colors = $+362.91$); free SC check: `np=-119.89`, `jLz=+119.90` |
-| Const-$\Pi$ unexpanded 2D $(5.0, 7.5)$ | $-14.4966$ | $+109.9876$ | $-59.8\%$ ($n_L$) and $-9.1\%$ ($j_L^z$) vs. $\mathcal O(g^0)$ analytic (finite-width shift, $\gamma=10,15$ GeV) |
-| Weak-momdep pole sum $(0.5, 0.75)$ | $-43.0842$ | — | No hole, no cut; `np_PS=-123.83` vs. `np_SC=-122.75`, `pinch=+80.75` |
-| HTL **pole-only** sum $(0.5, 0.75)$ | $-114.6364$ | $+49.5495$ | $n_L$: particle $-130.14$, hole $+15.51$, pinch $+74.36$; $j_L^z$: particle $+55.74$, hole $-6.19$ |
-| **HTL EXACT (SC+pinch, NW)** $(0.5, 0.75)$ | **$+19.6277$** | **$+69.6135$** | $\mathcal{O}(g^0)$ **narrow-width limit**: `np_SC=-54.7346 + pinch_NW=+74.3623` (**Landau cut:** $+134.2641$ in $n_L$, $+20.0640$ in $j_L^z$) |
-| **HTL EXACT (SC+pinch, finite-$w$)** $(0.5, 0.75)$ | **$+20.7660$** | **$+69.6135$** | **Finite-width `(0.5, 0.75)`**: `np_SC=-54.7346 + pinch_2D=+75.5006` (`cut_pinch=+2.2701`, scaling linearly with $\Gamma$) |
-| HTL eq-$\Gamma$ EXACT $(0.5, 0.5)$ | $+5.1838$ | — | Pure $m_L \neq m_R$ shift vs. QCD $= +0.2480$ (`Hp_net_PS=-11.33`) |
-| HTL QCD-like EXACT $(0.5, 0.5)$ | $+4.9359$ | — | Nonzero `Hp_net_PS=-10.14` from axial $\partial_{k^0} A_s \neq 0$ (cancels in $n_L+n_R$) |
-| HTL $\Gamma(k^0)$ pole sum $(0.5, 0.75)$ | $-110.9420$ | — | $\Gamma_I(k^0) = \Gamma_{I0}(1 + c_I (k^0/\pi T)^2)$, $c_L=0.1, c_R=0.25$ (`pinch=+78.06`) |
-| **HTL SM widths** $(11.0, 12.0)$ | **$+27.5394$** | **$+59.9133$** | QCD-like: $n_L=+23.4760$ (chiral diff **$+4.0634, +17.3\%$**), $j_L^z=+60.2974$ |
-
-Wall-center static current divergence at $z=0$ ($m_0=70\text{ GeV}$, $m_D(z=0)=35\text{ GeV}$, $L_w T = 5$, $\alpha'=-0.15/(2L_w)$):
-- Constant-$\Pi$ $(11,12)$: $K_j = +36.63\text{ GeV}^2$, $\partial_z j_L^{z(1)}(0) = -1797.70\text{ GeV}^4$.
-- Exact HTL SM $(11,12)$: $K_j = +17.49\text{ GeV}^2$, $\partial_z j_L^{z(1)}(0) = -991.99\text{ GeV}^4$ ($-44.8\%$ vs. constant-$\Pi$).
-- Exact HTL QCD $(11,11)$: $K_j = +17.63\text{ GeV}^2$, $\partial_z j_L^{z(1)}(0) = -999.23\text{ GeV}^4$ ($-0.7\%$ chiral shift).
-
-**Crucial physical remark:** Even at $v_w = 0$ (static equilibrium wall), $j_L^{z(1)} \propto m_D^2\partial_z\alpha$ is nonzero locally inside the wall, yet cancels identically against the equilibrium mass-mixing source and cannot generate a chemical potential $\mu_L(-\infty) \neq 0$ ahead of the wall (`vw0_equilibrium_check`: `max|S0| = 0.0`, `max|S1| = 0.0`).
-
-### 4.3 1D Electroweak-Wall Diffusion BVP: Fiducial Comparison & Decomposition
-
-We solve the standard two-moment steady-state fluid equation reduced to a 2nd-order linear BVP (with $n_R = -n_L$, $D = 6/T$, $\Gamma_M(z) = c_M m_D(z)^2/T$ with $c_M = 0.015$, kink wall $m_D(z) = \frac{m_0}{2}[1+\tanh(z/L_w)]$, $\theta(z) = \frac{\Delta\theta}{2}[1+\tanh(z/L_w)]$, $L_w T=5, v_w=0.10, m_0/T=0.70, \Delta\theta=0.15$):
-$$D\,n_L'' - v_w\,n_L' - \frac{2\Gamma_M(z)}{K_1(z)}\,n_L = -S_0(z) + \partial_z\!\left(\frac{D K_1(z)}{K_5(z)}\,S_1(z)\right),$$
-where $K_5(z) = \langle v_z^2 \rangle$ (not $K_4 = \langle v_z \rangle$ and not the free-limit constant $3$ — in the SM HTL top plasma, $K_1/K_5 = 3.272$ in the symmetric phase to $3.500$ in the broken phase for `sc_htl`). The BVP is solved with second-order finite differences (`scipy.linalg.solve_banded`) on $z/T^{-1} \in [-400, 120]$, $N_z = 1201$, fixed wall-interior cubic spline evaluation grid $N_{\rm wall}=81$ (with hidden downsampling disabled up to `active.size <= 250`), $(N_k, N_{\cos\theta}, k_{\max}/T) = (36, 16, 10)$, and independently cross-checked against `scipy.integrate.solve_bvp` (max rel. diff. $2.29\text{--}2.55 \times 10^{-3}$). We report the integrated symmetric-phase asymmetry $N_{\rm sym} = \int_{-\infty}^0 n_L(z)\,dz$ (proportional to $n_B$ in the weak-sphaleron limit).
-
-**Exact boosted-frame denominator (`2607.28321` Eqs. (83)–(84), (112)):** We evaluate
-$$(A_{+,0}^b)^2 = A_{+,0}^2 - A_{+,s}^2 + (A_{+,z}^w)^2.$$
-For the degenerate-mass semiclassical baseline `sc_htl`, `sc_htl_p`, and `weak_sc` ($m_L = m_R$), $(A_{+,0}^b)^2$ is **strictly positive everywhere** (`0/146784` negative points for `sc_htl`, zero regulator needed!). In contrast, for $m_L \neq m_R$ (`full_mix`, `full_mix_p`, `weak_mix`), $(A_{+,0}^b)^2 \le 0$ occurs on `11455/146608` (`7.81%`) of grid points around $m_D \lesssim \sqrt{m_R^2 - m_L^2} \approx 16.75\text{ GeV}$ and in the soft/hole region; our default fiducial run uses the $C^\infty$ smooth thermal-width regulator $(A_{+,0}^b)^{-1} \to [(A_{+,0}^b)^4 + \gamma_{\rm reg}^4]^{-1/4}$ (`soft_gam`) at SM top half-width $\gamma_{\rm reg} = 11.5\text{ GeV}$, and we report both unregulated `sc_htl` and width-matched `sc_htl_g` alongside the full 4-regulator sweep in Sec. 4.3b. We also retain the exact total $\partial_z(\delta\omega_s)|_{k_z^w, \mathbf{k}_\parallel}$ via vectorized Newton update (and verified at $m_D=35\text{ GeV}, v_w=0.10$ that wall-frame $\partial_{k_z^w} A_{-,0}^w$ vs. exact $\mathbf{v}_\perp$-boosted $\partial_{k_z^w} A_{-,0}^b$ agree to ratios `0.979` [`pr=15, ct=+0.6`], `0.977` [`pr=50, ct=+0.6`], `1.081` [`pr=150, ct=+0.6`], `0.950` [`pr=50, ct=-0.6`] — a $\lesssim 0.04\%$ effect on $N_{\rm sym}$ since `mix_even` is $-0.49\%$).
-
-| Model | $N_{\rm sym}$ (GeV$^2$) | $\Delta N_{\rm sym}/N_{\rm sym}$ vs. `sc_htl` | $\Delta N_{\rm sym}/N_{\rm sym}$ vs. `sc_htl_g` | `(Ap0b)^2<=0` pts | $K_1/K_5$ (sym, brk) | `solve_bvp` err |
-| :--- | :---: | :---: | :---: | :---: | :---: | :---: |
-| `sc_asymp` (asymptotic mass) | $+0.387214$ | $-28.663\%$ | $-28.280\%$ | `0/0` | `(3.369, 3.565)` | $2.32\times 10^{-3}$ |
-| **`sc_htl`** (2607.28321, p+h, $\gamma_{\rm reg}=0$) | **$+0.542794$** | **$0.000\%$** | $+0.536\%$ | **`0/146784`** | `(3.272, 3.500)` | $2.31\times 10^{-3}$ |
-| `sc_htl_g` (`soft_gam`, $\gamma_{\rm reg}=11.5$) | $+0.539899$ | $-0.533\%$ | **$0.000\%$** | `0/146784` | `(3.272, 3.500)` | $2.31\times 10^{-3}$ |
-| `sc_htl_p` (particle only, $\gamma_{\rm reg}=0$) | $+0.597840$ | $+10.141\%$ | $+10.732\%$ | `0/91392` | `(3.263, 3.497)` | $2.36\times 10^{-3}$ |
-| **`full_mix`** (`soft_gam`, $\gamma_{\rm reg}=11.5$, p+h) | **$+0.559475$** | **$+3.073\%$** | **$+3.626\%$** | `11455/146608` | `(3.263, 3.495)` | $2.29\times 10^{-3}$ |
-| `full_mix_p` (particle only, $\gamma_{\rm reg}=11.5$) | $+0.612913$ | $+12.918\%$ | $+13.524\%$ | `4398/91328` | `(3.255, 3.492)` | $2.34\times 10^{-3}$ |
-| `weak_sc` (gapless Padé, $\gamma_{\rm reg}=0$) | $+1.13275$ | $+108.688\%$ | $+109.807\%$ | `0/93312` | `(3.146, 3.439)` | $2.55\times 10^{-3}$ |
-| `weak_mix` (gapless Padé, $\gamma_{\rm reg}=11.5$) | $+1.12973$ | $+108.132\%$ | $+109.248\%$ | `2881/93312` | `(3.142, 3.436)` | $2.53\times 10^{-3}$ |
-| `full_mix_nd` ($\Gamma \ll \Delta m_T^2/E$, p+h, $\delta m=0.5\%$)* | $+0.00745$ | **$-98.64\%$** | — | `0/32088` empty | — | — |
-
-*\*`full_mix_nd` uses exact $4\times 4$ chiral perturbation theory with a **2-step on-shell Newton update** for $k^0_w(m_D + \delta m)$, light-cone guard $E_r > p_r(1 + 10^{-4})$, weight guard $w_L \ge 10^{-6}$, and $(N_z, N_{\rm wall}, N_k, N_{\cos\theta}) = (601, 25, 24, 12)$ — returning **`0/32088` empty SVD calls** (fixing an earlier fixed-$k^0$ off-shell bug). Sensitivity checks: $\delta m = 1.0\%$ gives **`+0.00822`** (`-98.50%`); particle-only gives **`-0.04800`** (`-108.75%`); degenerate $m_L=m_R$ control gives **`+0.49395`** vs. `sc_htl` **`+0.54831`** (`-9.91%`, due to `lc_cut=1e-4, wt_cut=1e-6` and finite quadrature). Note that near the light cone $E_r \to p_r$ finite-difference noise can produce unphysical superluminal $v_z$, so imposing `lc_cut` explains why `p+h` yields near-cancellation (`+0.00745`, or `+0.0261..+0.0275` in `.tmp`/task-439 sensitivity runs across `lc_cut` $\in [10^{-4}, 10^{-3}]$ and `eps` $\in [10^{-5}, 10^{-4}]$) rather than a larger negative value. Note also on `sc_asymp` vs. `sc_htl`: with the exact $A_{+,0}^b$ denominator, dispersive HTL **enhances** the semiclassical source over `sc_asymp` by **`+40.18%`** (`sc_asymp` is `-28.66%` below `sc_htl`), while the gapless Padé `weak_sc/weak_mix` ($D = 3E_r^2 + p_r^2 + 3m_I^2$) still overshoots `sc_htl` by $+108.7\%$.*
-
-**Exact linear decomposition of `full_mix` at the fiducial point** (`soft_gam`, $\gamma_{\rm reg}=11.5\text{ GeV}$, `sum_check_rel_err = 2.88e-12`):
-- `sc_part`: $+0.562819\text{ GeV}^2$ (shift vs. `sc_htl_g`: $+0.022920\text{ GeV}^2 = \mathbf{+4.245\%}$, vs. `sc_htl`: $+0.020025\text{ GeV}^2 = +3.689\%$, driven by $m_L \neq m_R$ shifting the pole energy, chiral weight, and regulated $(A_{+,0}^b)^{-1}$ near $m_D \lesssim 17\text{ GeV}$).
-- `mix_even`: $-0.002633\text{ GeV}^2$ ($\mathbf{-0.488\%}$ vs. `sc_htl_g`, $-0.485\%$ vs. `sc_htl`).
-- `mix_odd`: $-0.000711\text{ GeV}^2$ ($\mathbf{-0.132\%}$ vs. `sc_htl_g`, $-0.131\%$ vs. `sc_htl`).
-
-### 4.3b Genuine $(A_{+,0}^b)^2 \le 0$ Breakdown & Regulator-Sensitivity Sweep (`CHECK 3d`)
-
-For $m_L \neq m_R$, the scalar boosted ansatz Eq. (112) cannot simultaneously eliminate both $\tilde{\mathbf{A}}_{L,\perp}$ and $\tilde{\mathbf{A}}_{R,\perp}$, producing a genuine coordinate singularity $(A_{+,0}^b)^2 \le 0$ around $m_D \lesssim \sqrt{m_R^2 - m_L^2} \approx 16.75\text{ GeV}$ and in the soft/hole region (`7.81%` of wall quadrature points). We test four thermal-width regulators across $\gamma_{\rm reg} \in \{0.5, 2.0, 5.0, 11.5, 23.0\}\text{ GeV}$ at $(N_z, N_{\rm wall}, N_k, N_{\cos\theta}) = (601, 81, 28, 16)$:
-- `soft_gam` (default, $C^\infty$): $[(A_{+,0}^b)^4 + \gamma_{\rm reg}^4]^{-1/4}$
-- `abs_gam` ($C^0$ kink at 0): $[\max((A_{+,0}^b)^2, 0) + \gamma_{\rm reg}^2]^{-1/2}$
-- `sqrt_abs_gam`: $[|(A_{+,0}^b)^2| + \gamma_{\rm reg}^2]^{-1/2}$
-- `complex_re`: $\operatorname{Re}\big[\big(\sqrt{(A_{+,0}^b)^2 + i0} + i\gamma_{\rm reg}\big)^{-1}\big]$
-
-| Regulator | $\gamma_{\rm reg}$ (GeV) | `sc_htl_g` $N_{\rm sym}$ | `full_mix` $N_{\rm sym}$ | $\Delta N_{\rm sym}/N_{\rm sym}$ vs. `sc_htl` | $\Delta N_{\rm sym}/N_{\rm sym}$ vs. `sc_htl_g` |
-| :--- | :---: | :---: | :---: | :---: | :---: |
-| `soft_gam` | 0.5 | $+0.54760$ | $-21.59485$ | $-4043.51\%$ | $-4043.51\%$ |
-| `soft_gam` | 2.0 | $+0.54757$ | $-4.04396$ | $-838.48\%$ | $-838.53\%$ |
-| `soft_gam` | 5.0 | $+0.54716$ | $+0.65801$ | $+20.16\%$ | $+20.26\%$ |
-| **`soft_gam`** | **11.5** (SM $\Gamma_t$) | $+0.54471$ | $+0.56455$ | **$+3.09\%$** | **$+3.64\%$** |
-| `soft_gam` | 23.0 (SM $\gamma_t$) | $+0.53737$ | $+0.55349$ | $+1.08\%$ | $+3.00\%$ |
-| `abs_gam` | 0.5 | $+0.54757$ | $-16.03243$ | $-3027.74\%$ | $-3027.93\%$ |
-| `abs_gam` | 2.0 | $+0.54707$ | $-3.95364$ | $-821.99\%$ | $-822.69\%$ |
-| `abs_gam` | 5.0 | $+0.54483$ | $+0.11907$ | $-78.26\%$ | $-78.15\%$ |
-| **`abs_gam`** | **11.5** (SM $\Gamma_t$) | $+0.53661$ | $+0.52926$ | **$-3.35\%$** | **$-1.37\%$** |
-| `abs_gam` | 23.0 (SM $\gamma_t$) | $+0.51600$ | $+0.52829$ | $-3.53\%$ | $+2.38\%$ |
-| `sqrt_abs_gam` | 0.5 | $+0.54757$ | $-18.53040$ | $-3483.90\%$ | $-3484.13\%$ |
-| `sqrt_abs_gam` | 2.0 | $+0.54707$ | $-4.41718$ | $-906.64\%$ | $-907.42\%$ |
-| `sqrt_abs_gam` | 5.0 | $+0.54483$ | $+0.01591$ | $-97.09\%$ | $-97.08\%$ |
-| **`sqrt_abs_gam`** | **11.5** (SM $\Gamma_t$) | $+0.53661$ | $+0.51297$ | **$-6.33\%$** | **$-4.41\%$** |
-| `sqrt_abs_gam` | 23.0 (SM $\gamma_t$) | $+0.51600$ | $+0.52582$ | $-3.98\%$ | $+1.90\%$ |
-| `complex_re` | 0.5 | $+0.54753$ | $-13.97122$ | $-2651.33\%$ | $-2651.67\%$ |
-| `complex_re` | 2.0 | $+0.54657$ | $+2.08073$ | $+279.97\%$ | $+280.69\%$ |
-| `complex_re` | 5.0 | $+0.54234$ | $+2.10768$ | $+284.89\%$ | $+288.63\%$ |
-| **`complex_re`** | **11.5** (SM $\Gamma_t$) | $+0.52738$ | $+0.87612$ | **$+59.99\%$** | **$+66.13\%$** |
-| `complex_re` | 23.0 (SM $\gamma_t$) | $+0.49104$ | $+0.58333$ | $+6.52\%$ | $+18.80\%$ |
-
-**Key takeaway:** All four regulators diverge strongly as $\gamma_{\rm reg} \to 0$, proving this is **not** a benign higher-order ambiguity. At physical SM top half-width $\Gamma_t = 11.5\text{ GeV}$ (full width $\gamma_t = 23\text{ GeV}$), the three algebraic regulators on the `n_wall_ev=81` spline grid agree on **`[-4.41%, +3.64%]`** (**`[+1.90%, +3.00%]`**), whereas `complex_re` gives **`+66.13%`** (**`+18.80%`**). Independent verifier (`@triage-qft`, `#124`) all-active un-interpolated checks at $N_z=601, (N_k, N_{\cos\theta})=(28, 16), \gamma_{\rm reg}=11.5\text{ GeV}$ yield `soft_gam +3.73%`, `abs_gam -0.03%`, `sqrt_abs_gam -2.97%`, and **`complex_re +7.70%`** — showing the `+66.13%` value is a cubic-spline overshoot across the $\sqrt{(A_{+,0}^b)^2}$ cusp and that the true all-active 4-regulator span at $\Gamma_t=11.5\text{ GeV}$ is **`[-2.97%, +7.70%]`** (likewise, all-active `full_mix_nd` gives **`+0.02947` [`-94.6%`]** at `lc=1e-4`, `+0.02467` at `lc=1e-3`, consistent with `task-439` `+0.0261..+0.0275`, vs. `+0.00745` [`-98.6%`] on the `n_wall_ev=25` spline grid). Pinning down the $m_D \lesssim \sqrt{m_R^2 - m_L^2}$ chiral-splitting peak without regulator dependence requires a **full finite-width $4\times 4$ matrix CTP derivation** rather than the boosted scalar Eq. (112) ansatz.
-
-### 4.4 Convergence Table (`soft_gam`, $\gamma_{\rm reg} = 11.5\text{ GeV}$)
-
-| Configuration | `sc_htl` $N_{\rm sym}$ | `sc_htl_g` $N_{\rm sym}$ | `full_mix` $N_{\rm sym}$ | $\Delta N_{\rm sym}/N_{\rm sym}$ vs. `sc_htl_g` |
-| :--- | :---: | :---: | :---: | :---: |
-| $N_z=601, N_{\rm wall}=81, Z_L=400, (36,16,10)$ | $+0.54756$ | $+0.54467$ | $+0.56450$ | $+3.6409\%$ |
-| **$N_z=1201, N_{\rm wall}=81$ (fiducial)** | **$+0.54279$** | **$+0.53990$** | **$+0.55947$** | **$+3.6258\%$** |
-| $N_z=2401, N_{\rm wall}=81$ | $+0.54297$ | $+0.54008$ | $+0.55966$ | $+3.6257\%$ |
-| $N_{\rm wall}=41, N_z=1201$ | $+0.54276$ | $+0.53981$ | $+0.57561$ | $+6.6332\%$ |
-| $N_{\rm wall}=121, N_z=1201$ | $+0.54278$ | $+0.53988$ | $+0.55876$ | $+3.4971\%$ |
-| $Z_L=600, Z_R=180, N_z=1801$ | $+0.54673$ | $+0.54383$ | $+0.56359$ | $+3.6329\%$ |
-| $N_k=64, N_{\cos\theta}=24, N_z=1201$ | $+0.54272$ | $+0.53989$ | $+0.55870$ | $+3.4843\%$ |
-| $k_{\max}/T=16, N_k=48, N_z=1201$ | $+0.54301$ | $+0.54010$ | $+0.55970$ | $+3.6280\%$ |
-
-Notice that resolving the localized `soft_gam` spike around $m_D \approx 16\text{ GeV}$ requires $N_{\rm wall} \ge 81$ (`41` overshoots to `+6.63%`, whereas `81` vs. `121` agree within `0.13%` absolute!). Across $N_z$, $Z_L$, $N_{\rm wall} \in \{81,121\}$, $(N_k, N_{\cos\theta})$, and $k_{\max}/T$, $\Delta N_{\rm sym}/N_{\rm sym}$ (`soft_gam`, $\gamma_{\rm reg}=11.5\text{ GeV}$) converges to **`+3.63% ± 0.14%`** (numerical discretization; dominated by the physical regulator spread in Sec. 4.3b). QCD-like BVP control (`CHECK 3c`, $m_L=m_R$, matching $\gamma_{\rm reg}=11.5\text{ GeV}$): `(full_mix - sc_htl_g)/sc_htl_g = 0.000e+00`.
-
-### 4.5 Parameter Scans ($\Delta N_{\rm sym}/N_{\rm sym}$ vs. `sc_htl_g`, `soft_gam`, $\gamma_{\rm reg}=11.5\text{ GeV}$)
-
-Base scan grid uses $(N_z, N_{\rm wall}, N_k, N_{\cos\theta}) = (481, 65, 28, 12)$ (giving `+3.95%` at the fiducial point vs. `+3.63%` on the fine fiducial grid). For the two sharpest points (`L_w T = 3.0` and `v_w = 0.05` with $Z_L=840/T$), the coarse scan grid under-resolves the narrow $m_D\approx 16\text{ GeV}$ feature (`+1.840%` and `-0.358%`); we therefore report high-resolution reruns at $(N_z, N_{\rm wall}, N_k, N_{\cos\theta}) = (1201, 81, 36, 16)$ inline:
-
-| Scan Parameter | Values & $\Delta N_{\rm sym}/N_{\rm sym}$ vs. `sc_htl_g` |
-| :--- | :--- |
-| **$L_w T$** | **`3` (resolved): $+3.650\%$** (`vs_sc0: +3.098%`, coarse `sk`: `+1.840%`), `5`: $+3.953\%$, `8`: $+3.877\%$, `12`: $+3.849\%$, `15`: $+3.851\%$ |
-| **$v_w$** | **`0.05` (resolved): $+3.631\%$** (`vs_sc0: +3.040%`, coarse `sk`: `-0.358%`), `0.10`: $+3.954\%$, `0.20`: $+3.983\%$, `0.35`: $+4.371\%$, `0.50`: $+5.203\%$ |
-| **$m_0/T$** | `0.3`: $+9.323\%$, `0.5`: $+6.070\%$, `0.7`: $+3.953\%$, `1.0`: $+2.339\%$, `1.5`: $+1.338\%$, `2.4`: $+0.907\%$ |
-| **$\Delta\theta$** | `0.05, 0.15, 0.30, 0.50`: all $+3.9735\%$ (exact linearity in $\Delta\theta$) |
-| **$D T$** | `3`: $+3.890\%$, `6`: $+3.956\%$, `12`: $+4.066\%$ |
-| **$c_M$** | `0.005`: $+3.975\%$, `0.015`: $+3.974\%$, `0.05`: $+3.968\%$ |
-| **$\Delta m_T^2/T^2$ (BSM)** | `0.0`: $0.000\%$ (`p-only: +10.06%`), `0.01`: $+1.234\%$ (`+11.19%`), `0.028`: $+3.961\%$ (`+13.72%`), `0.05`: $+5.929\%$ (`+15.38%`), **`0.10`: $+33.086\%$** (`+41.52%`, `mix_even=-0.0360`), **`0.20`: $-20.020\%$** (`-16.45%`, `mix_even=+0.1434`) |
-| **Extra benchmarks** | $\mu = \pi T$ scale: $+2.637\%$ (`vs_sc0: +2.157%`, `p-only: +10.533%`); `2611.38991` wall ($L_w T=50, \tanh(3z/L_w)$): $m_0/T=0.7 \to +3.859\%$ (`vs_sc0: +3.253%`), $m_0/T=2.4 \to +0.933\%$ (`vs_sc0: +0.912%`) |
-
-*Physical note on the large-BSM-splitting swing:* At $\Delta m_T^2/T^2 = 0.10$ and $0.20$, $\sqrt{\Delta m_T^2} \approx 31.6$ and $44.7\text{ GeV} \gg \gamma_{\rm reg} = 11.5\text{ GeV}$, so the $(A_{+,0}^b)^2 \le 0$ breakdown region grows to `12003/103260` (`11.6%`) and `12986/101684` (`12.8%`) of quadrature points and drives the huge non-monotonic swing (`+33.1% -> -20.0%`). This reinforces that Eq. (112) cannot be extrapolated reliably to large BSM chiral splittings without a finite-width matrix derivation.
-
-### 4.6 Diagnostic: Local CTP Polarization Density $v_w\partial_z n_L^{(1)}(z)$ in the Diffusion BVP (`CHECK 5`, exact $K_1/K_5$ and $A_{+,0}^b$)
-
-For diagnostic comparison only (not to be double-counted with the Boltzmann semiclassical force), we insert $n_L^{\rm loc}(z) = K_n(m_D(z))\,v_w\theta'(z)$ (per color, matching the 1-color BVP; reference `sc_htl` $N_{\rm sym} = +0.547625\text{ GeV}^2$) as either $S = v_w\partial_z n_L^{\rm loc}$ ($\mathcal O(v_w^2)$) or $S = -\Gamma_{\rm eff} n_L^{\rm loc}$ ($\mathcal O(v_w)$):
-
-| Local CTP Kernel ($\Gamma_L=11, \Gamma_R=12$ or $11$) | $N_{\rm sym}(v_w\partial_z n_L^{\rm loc}) / N_{\rm sym}^{\rm SC\text{-}HTL}$ | $N_{\rm sym}(-\Gamma_{\rm eff} n_L^{\rm loc}) / N_{\rm sym}^{\rm SC\text{-}HTL}$ |
-| :--- | :---: | :---: |
-| `const_2611` $(11, 12)$ | $-65.238\%$ | $+0.211\%$ |
-| `htl_sm` $(11, 12)$ | $+30.737\%$ | $-0.106\%$ |
-| `htl_eqG` $(11, 11)$ (pure $Z_L^{\rm eff}\neq Z_R^{\rm eff}$) | $+27.136\%$ | $-0.092\%$ |
-| `htl_sm - htl_qcd` (pure chiral diff.) | $+3.819\%$ | $-0.014\%$ |
-
-The sign flip from $-65.2\%$ to $+30.7\%$ directly reflects the $\mathcal O(g^0)$ HTL Landau-damping continuum in $n_L^{(1)}$, and underscores that any fluid-level coupling of the local CTP polarization density must be treated consistently without double-counting the gradient-expanded semiclassical force.
-
----
-
-## 5. Approximations, Limitations & Open Points
-
-1. **Single-flavor $(t_L, t_R)$ vs. coupled EWBG network:** We decouple spectator species ($b_R, Q_L, H$ with $n_R = -n_L$, no strong sphaleron or Yukawa transfer to $b_R, \tau$). In a full $(Q_L, t_R, b_R, H)$ network, fractional shifts $\Delta n_L/n_L$ remain of the same order (`~3–4%` algebraic in the SM) up to $\mathcal O(1)$ mixing coefficients from $K_1(t_L)/K_1(t_R)$ and the strong sphaleron.
-2. **Static homogeneous self-energies $\Sigma_{L,R}(k)$ vs. wall-dependent $\Sigma_{L,R}(k; z)$:** We keep $T$ and $m_{t_{L,R}}$ constant across the wall. We proved analytically that $\partial_z\Sigma_{L,R}$ drops out of $\delta\Omega_s^2$ at $\mathcal O(\partial_z)$ and of $\operatorname{Tr}[G^{[2]}_{\rm CPV}]$ at $\mathcal O(\partial_z^2)$, but it does enter the CP-even force $-\partial_z\Omega_s^2$ and $\partial_z\delta\Omega_s^2$ (e.g., through $z$-dependent thermal Higgs/top loop masses).
-3. **Boosted-frame $(A_{+,0}^b)^2 \le 0$ coordinate breakdown in `full_mix` (NOT benign!):** In `sc_htl` ($m_L=m_R$), $(A_{+,0}^b)^2 > 0$ strictly everywhere (`0/146784` negative points, zero regulator). For $m_L \neq m_R$, no single boost sets both $\tilde{\mathbf{A}}_{L,\perp}=0$ and $\tilde{\mathbf{A}}_{R,\perp}=0$, producing $(A_{+,0}^b)^2 \le 0$ on `7.81%` of wall points around $m_D \lesssim \sqrt{m_R^2-m_L^2} \approx 16.75\text{ GeV}$. All four regulators diverge as $\gamma_{\rm reg}\to 0$; at SM $\Gamma_t = 11.5\text{ GeV}$ ($\gamma_t=23\text{ GeV}$), algebraic regulators on `n_wall_ev=81` span **`[-4.41%, +3.64%]`** (**`[+1.90%, +3.00%]`**) while `complex_re` gives **`+66.13%`** (`n_wall_ev=81` spline cusp overshoot; un-interpolated all-active `nz=601` gives **`+7.70%`**, yielding an all-active 4-regulator span of **`[-2.97%, +7.70%]`** at $\Gamma_t=11.5\text{ GeV}$). Moreover, evaluating $\partial_{k_z^w} A_{-,0}$ in the wall frame vs. the $\mathbf{v}_\perp$-boosted frame agrees within `0.950–1.081` at $m_D=35\text{ GeV}$ ($\lesssim 0.04\%$ effect on $N_{\rm sym}$). Resolving the $m_D \lesssim \sqrt{m_R^2-m_L^2}$ peak rigorously requires a full finite-width $4\times 4$ matrix CTP derivation.
-4. **Fixed transport coefficients ($D = 6/T, \Gamma_M = 0.015 m_D^2/T$):** We hold $D$ and $c_M$ fixed across models instead of re-deriving the collision integral with HTL self-energies (verified that $\Delta N_{\rm sym}/N_{\rm sym}$ varies by $\le 0.18\%$ over $DT \in [3,12]$ and $\le 0.01\%$ over $c_M \in [0.005, 0.05]$).
-5. **Quasi-degenerate vs. non-degenerate regime & power counting:** For SM top quarks, $\Delta m_T^2/(2\bar E) \approx 0.05\text{--}0.15\text{ GeV} \ll \gamma_t \approx 22\text{--}24\text{ GeV}$, placing the SM firmly in the quasi-degenerate regime (`full_mix`: `+3.63%` with `soft_gam`, `[-4.4%, +3.6%]` algebraic spread; `[-2.97%, +7.70%]` all-active 4-regulator spread). For a BSM fermion with $\Gamma \ll \Delta m_T^2/E$, the non-degenerate regime (`full_mix_nd`: `+0.00745` / `-98.64%` on `n_wall_ev=25` spline, `+0.02947` / `-94.6%` all-active `nz=601` at `lc_cut=1e-4, wt_cut=1e-6`) applies instead. Moreover, at typical EWBG wall thicknesses $L_w T = 5$, $L_w^{-1} = 0.2T \sim \gamma_t$, so the strict local expansion condition $L_w^{-1} \ll \gamma_i \ll T$ of `2611.38991` is only marginally satisfied (requiring nonlocal CTP wall-to-point propagation for full precision).
-6. **Prescribed bath self-energies vs. total charge conservation & $m_D/T$:** With fixed bath $\Sigma_{L,R}$, $n_L + n_R$ is not conserved at unequal widths (the bath current must be included, as noted in `2611.38991` Sec. 4.5). We also treat $m_D/T$ non-perturbatively in the propagator (resumming all $m_D$ insertions) while truncating $\Sigma$ at 1-loop HTL without 2-loop/gauge-field thermal damping beyond constant $\Gamma_{L,R}$ or momentum-dependent $\Gamma_I(k^0)$.
-
----
-
-## 6. Reproducibility & File Manifest
-
-All deliverables reside in `submission/PC-003391/`:
-
-- [`derive_cpv_sympy.py`](file://derive_cpv_sympy.py) — Exact symbolic verification suite (Tests 1–6).
-- [`sympy_verification.json`](file://sympy_verification.json) — Compact verification record (all 6 tests `PASS`).
-- [`htl_transport_bvp.py`](file://htl_transport_bvp.py) — HTL dispersion, shifted-contour CTP current, generalized chiral Kadanoff–Baym source, 1D diffusion BVP (`solve_banded` + `scipy.integrate.solve_bvp`), convergence table, scans, and diagnostics.
-- [`numerical_results.json`](file://numerical_results.json) — Complete post-correction numerical outputs quoted above (see `provenance` block: combined from `task-495.log` through `m0_T` and `.tmp/PC-003391/tail_results.json` / `task-513.log` for remaining scans, resolved `v_w=0.05` / `L_w T=3.0`, and `CHECK 5`).
-- [`solution.md`](file://solution.md) — This report.
-
-Single-threaded reproduction commands:
 ```bash
-OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 python3 -u submission/PC-003391/derive_cpv_sympy.py   # ~3 min, exit 0
-OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 python3 -u submission/PC-003391/htl_transport_bvp.py  # full sweep >40 min on 1 core
+export OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1
+python3 -B derive_cpv_sympy.py
+python3 -B local_current.py
+python3 -B htl_transport_bvp.py
+python3 -B verify_revision.py
 ```
+
+- [`derive_cpv_sympy.py`](derive_cpv_sympy.py) writes [`sympy_verification.json`](sympy_verification.json). It checks the Eq. (112) substitution and both spin signs, differentiates the inverse with symbolic Taylor coefficients and tests the current kernels. A separate Taylor-polynomial calculation tests the two inverse equations and the projected kinetic identity on rational examples through order two.
+- [`local_current.py`](local_current.py) writes [`local_current.json`](local_current.json). It records the panel, cutoff and contour changes in §3.3. It also compares two energy contours and checks the statistical integral by changing variable to $\tanh(E/2T)$ at eleven fixed momenta.
+- [`htl_transport_bvp.py`](htl_transport_bvp.py) writes [`numerical_results.json`](numerical_results.json). `rows` records the grids, actual sampling, two matched integrals per prescription and residuals. `changes` contains the differences in §4.4. For the sign check alone run `python3 -B htl_transport_bvp.py --case 1161 28 16 --case 1161 48 24`. A custom selection prints results without overwriting the record unless an output path is given.
+- [`verify_revision.py`](verify_revision.py) checks the numerical controls and the saved comparisons.
