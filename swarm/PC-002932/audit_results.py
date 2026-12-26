@@ -177,12 +177,32 @@ def describe(label, vals, s):
     print("  ".join(parts), flush=True)
 
 
+def measurement_summary(blocks):
+    """Select the numerical entries in result.json from the audited archive."""
+    k55, = blocks["k55"]
+    fields = ("ensemble", "chi", "ta", "pairs", "eps_l0", "eps_l4", "delta",
+              "max_last_change", "max_residual", "max_iterations")
+    out = {"data": "p2bc_results.json", "K55": {k: k55[k] for k in fields}}
+    out["C1_bimodal_t3.5"] = {
+        g: {str(c["chi"]): c["eps_c1"] for c in blocks["c1"] if c["graph"] == g}
+        for g in ("K66", BIP)
+    }
+    out["K66_six_pairs_t1.5"] = {
+        law: {str(c["chi"]): {k: c[k] for k in ("eps_l0", "eps_l4", "delta")}
+              for c in blocks["loops"] if c["ensemble"] == law and c["graph"] == "K66"}
+        for law in ("bimodal", "gauss_matched")
+    }
+    return out
+
+
 def check_data(data, *, complete=True, first=False, full_state=False, verbose=True):
     require(data["protocol"] == dict(dt=DT, readout=MAIN, residual_limit=LIMIT,
                                      capped_600=CAP, superseded_45_steps=OLD), "protocol")
     blocks, want = data["blocks"], expected()
     if complete:
         require(set(blocks) == set(want) | {"cubic_N14_18_20"}, "incomplete archive")
+        result = json.loads((HERE / "result.json").read_text())
+        require(result["measurements"] == measurement_summary(blocks), "result.json summary")
     references = {}
     nrows = nsolves = 0
     for block, cells in blocks.items():
@@ -208,8 +228,40 @@ def check_data(data, *, complete=True, first=False, full_state=False, verbose=Tr
                               f"{r['delta']:+.7f}  {r['max_iterations']}  "
                               f"{r['max_last_change']:.5g}  {r['max_residual']:.5g}")
     require(nrows > 0 or set(blocks) == {"cubic_N14_18_20"}, "no P2B measurements")
+    if "k55" in blocks:
+        main, = blocks["k55"]
+        for name in ("tight", "tolerance"):
+            if name not in blocks:
+                continue
+            other, = blocks[name]
+            require(main["pairs"] == other["pairs"], "K55 sensitivity pair sets")
+            if verbose:
+                print(f"K55 {name} changes in mean errors:",
+                      *[f"{k} {other[k]['mean']-main[k]['mean']:+.5g}"
+                        for k in ("eps_l0", "eps_l4")])
     print(f"P2B checks passed for {nrows} measurements, {nsolves} conditioned solves, "
           f"{len(references)} distinct reference inputs (full-state rerun: {full_state}).")
+
+
+def compare_readouts(blocks):
+    """Check the disputed K66 first draws with unbatched square-root updates."""
+    from run_p2bc import cell
+
+    worst = 0.
+    for name, ta, kind in (("c1", 3.5, "c1"), ("loops", 1.5, "loop")):
+        for chi in (3, 4):
+            saved, = [c for c in blocks[name] if c["chi"] == chi
+                      and c["graph"] == "K66" and c["ensemble"] == "bimodal"]
+            repeat = cell("K66", chi, "bimodal", ta, 1, kind=kind, reference=True)
+            require(not repeat["batched"], "reference mode")
+            original, new = saved["raw"][0], repeat["raw"][0]
+            require(original["seed"] == new["seed"] == 70000, "first draw")
+            for key in (("c1",) if kind == "c1" else ("l0", "l4")):
+                delta = np.max(np.abs(np.array(original[key]) - new[key]))
+                require(delta < 1.e-8, f"BP implementations disagree: {name}, {chi}, {key}")
+                worst = max(worst, delta)
+                print(f"K66 chi={chi} {key}: maximum entry difference {delta:.4g}", flush=True)
+    print(f"First-draw unbatched checks passed. Maximum entry difference {worst:.4g}.")
 
 
 def check_archive():
@@ -236,9 +288,13 @@ if __name__ == "__main__":
     ap.add_argument("--input", type=Path, help="a partial or full P2B rerun")
     ap.add_argument("--first", action="store_true", help="expect one seed in each rerun cell")
     ap.add_argument("--full-state", action="store_true", help="recompute reference vectors with no parity reduction")
+    ap.add_argument("--compare-readouts", action="store_true",
+                    help="rerun four first-draw K66 cases with the unbatched solver (requires c1 and loops)")
     args = ap.parse_args()
     if not args.input:
         check_archive()
     path = args.input or HERE / "p2bc_results.json"
-    check_data(json.loads(path.read_text()), complete=not args.input,
-               first=args.first, full_state=args.full_state)
+    data = json.loads(path.read_text())
+    check_data(data, complete=not args.input, first=args.first, full_state=args.full_state)
+    if args.compare_readouts:
+        compare_readouts(data["blocks"])

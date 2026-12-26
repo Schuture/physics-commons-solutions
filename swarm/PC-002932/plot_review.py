@@ -35,7 +35,7 @@ def means(ax, x, y, label, color, marker, style="-"):
                 linestyle=style, zorder=4)
 
 
-def plot(blocks, output):
+def plot(blocks, layers, output):
     plt.rcParams.update({
         "font.size": 10, "axes.labelsize": 10, "font.family": "DejaVu Sans",
         "mathtext.fontset": "dejavusans", "text.color": INK, "axes.labelcolor": INK,
@@ -43,29 +43,38 @@ def plot(blocks, output):
         "xtick.color": MUTED, "ytick.color": MUTED, "xtick.major.size": 3.5,
         "ytick.major.size": 0, "legend.fontsize": 9, "legend.frameon": False,
     })
-    fig, (a, b, c) = plt.subplots(1, 3, figsize=(12.2, 4.25), facecolor="white")
-    fig.subplots_adjust(left=.063, right=.985, top=.718, bottom=.16, wspace=.32)
+    fig, ((a, refined), (b, c)) = plt.subplots(2, 2, figsize=(10.2, 8.45), facecolor="white")
+    fig.subplots_adjust(left=.095, right=.977, top=.855, bottom=.078, wspace=.30, hspace=.81)
     titles = (
-        ("A   All-pair C1 error", r"Bimodal  ·  $t_a=3.5$  ·  $n=5$"),
-        ("B   Change at order 4", r"$K_{6,6}$  ·  $t_a=1.5$  ·  $n=4$"),
-        ("C   Paired loop errors", r"$K_{5,5}$  ·  Bimodal  ·  $t_a=5$  ·  $\chi=4$"),
+        ("A   Up to five norm sweeps per layer", r"Bimodal  ·  $t_a=3.5$  ·  $n=5$"),
+        ("B   Tighter, damped norm solves", r"Bimodal  ·  $t_a=3.5$  ·  $n=5$"),
+        ("C   Change at order 4", r"$K_{6,6}$  ·  $t_a=1.5$  ·  $n=4$"),
+        ("D   Paired loop errors", r"$K_{5,5}$  ·  Bimodal  ·  $t_a=5$  ·  $\chi=4$"),
     )
-    for ax, (title, subtitle) in zip((a, b, c), titles):
+    for ax, (title, subtitle) in zip((a, refined, b, c), titles):
         ax.set_axisbelow(True)
         ax.yaxis.grid(color="#DBE4EA", linewidth=.75)
         ax.spines[["top", "right"]].set_visible(False)
-        ax.text(0, 1.36, title, fontsize=13, weight="bold", transform=ax.transAxes)
+        ax.text(0, 1.36, title, fontsize=12, weight="bold", transform=ax.transAxes)
         ax.text(0, 1.25, subtitle, fontsize=10, color=MUTED, transform=ax.transAxes)
 
     dims = (2, 3, 4)
+    tighter = {"c1": []}
+    for g in layers["groups"]:
+        rows = sorted((r for r in layers["runs"] if r["graph"] == g["graph"] and
+                       r["chi"] == g["chi"]), key=lambda r: r["seed"])
+        if len(rows) != 5:
+            raise ValueError("Expected five draws per graph and cap")
+        tighter["c1"].append(dict(g, raw=rows, ensemble=layers["ensemble"]))
     # Small, purely graphical offsets keep overlapping intervals visible.
     for name, label, col, m, line in (("K66", r"$K_{6,6}$", BLUE, "o", "-"),
                                      ("BIP12_d4_g4", "Bipartite control", GOLD, "s", "--")):
-        y = np.column_stack([sample(blocks, "c1", name, "bimodal", d) for d in dims])
-        means(a, np.array(dims) + (-.048 if name == "K66" else .048),
-              y, label, col, m, line)
-    a.set(ylim=(0, 1.23), ylabel="Relative error")
-    a.set_yticks(np.arange(0, 1.21, .3))
+        for ax, data in ((a, blocks), (refined, tighter)):
+            y = np.column_stack([sample(data, "c1", name, "bimodal", d) for d in dims])
+            means(ax, np.array(dims) + (-.048 if name == "K66" else .048),
+                  y, label, col, m, line)
+            ax.set(ylim=(0, 1.23), ylabel="All-pair C1 relative error")
+            ax.set_yticks(np.arange(0, 1.21, .3))
     for ens, label, col, m, line in (("bimodal", "Bimodal", GREEN, "o", "-"),
                                      ("gauss_matched", "Gaussian", VIOLET, "s", "--")):
         # Pair across orders before computing the standard error.
@@ -77,7 +86,7 @@ def plot(blocks, output):
     b.set_ylabel(r"Relative error difference  $E_4-E_0$")
     b.yaxis.set_major_locator(MaxNLocator(nbins=5))
     b.margins(y=.15)
-    for ax in (a, b):
+    for ax in (a, refined, b):
         ax.set_xticks(dims)
         ax.set(xlim=(1.78, 4.22), xlabel=r"Bond cap $\chi$")
     paired = sample(blocks, "k55", "K55", "bimodal", 4)
@@ -91,7 +100,7 @@ def plot(blocks, output):
           xlabel=r"Maximum loop order $\ell$")
     c.set_yticks(np.arange(0, 1.21, .3))
     c.set_xticks([0, 1], ["0", "4"])
-    for ax in (a, b, c):
+    for ax in (a, refined, b, c):
         ax.legend(loc="lower left", bbox_to_anchor=(-.01, 1.041), ncol=2,
                   borderaxespad=0, handlelength=2.05, columnspacing=1.4)
     fig.savefig(output, dpi=180, facecolor="white")
@@ -101,7 +110,8 @@ def plot(blocks, output):
 if __name__ == "__main__":
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("--data", type=Path, default=HERE/"p2bc_results.json")
+    p.add_argument("--layers", type=Path, default=HERE/"layer_check.json")
     p.add_argument("--output", type=Path, default=HERE/"rerun"/"bp_checks.png")
     opts = p.parse_args()
     opts.output.parent.mkdir(parents=True, exist_ok=True)
-    plot(json.loads(opts.data.read_text())["blocks"], opts.output)
+    plot(json.loads(opts.data.read_text())["blocks"], json.loads(opts.layers.read_text()), opts.output)

@@ -21,6 +21,10 @@ per graph.** Their respective all-pair C1 errors are **0.1801 ± 0.0026**
 and **0.1196 ± 0.0106** (means ± SEM). The comparison uses the same
 five seed indices and the same readout test. Degree and cycle counts
 differ, so these numbers do not isolate a topology effect.
+With tighter norm updates after each layer, the cap-4 means stay
+unchanged to four decimal places. At cap 3 the corresponding means
+change from 1.1274 and 0.4080 to 0.6275 and 0.3766. Figure 1 in the
+solution shows both protocols.
 
 **Loop orders at $t_a=1.5$.** On $K_{6,6}$ with $\pm1$ couplings the
 mean paired change $E_4-E_0$ is +0.01005 ± 0.00507 at $\chi=3$ and
@@ -37,6 +41,8 @@ undamped BP update was $2.33\times10^{-9}$ (individual maxima
 is +0.02695 ± 0.04835. Two instances increased and two decreased.
 The original 45-iteration readouts missed tolerance on all four. The
 slowest damped solve required 1272 iterations for the revised tolerance.
+Repeating the evolution with tighter norm updates preserved both
+corrected means and SEMs at four decimal places.
 
 The qualitative warnings about loop corrections for bimodal couplings,
 longer quenches and bicliques have precedent in [Nocera et al.,
@@ -58,13 +64,21 @@ python3 audit_results.py --full-state
 ```
 
 `verify_pc002932.py` checks small-system identities, the batched
-implementation and stored statistics. `audit_results.py` prints the
+implementation, stored statistics and the supplementary layer and
+girth runs. It includes `audit_tables.py`, which compares the numbers
+in the solution tables with the JSON data at their printed precision.
+`audit_results.py` prints the
 P2B means and SEMs, paired differences, first-instance values,
 iteration maxima, individual $K_{5,5}$ results and both convergence
 diagnostics. It recomputes the errors from stored pair vectors and
 checks all expected conditioned solves. The optional `--full-state`
 also recomputes every distinct P2B reference using all $2^N$ amplitudes.
-Neither command repeats the large parameter sweeps.
+The audit also checks that the measurements in `result.json` agree with
+the archived blocks. Neither command repeats the large parameter sweeps.
+The additional command `python3 audit_results.py --compare-readouts`
+reruns the first bimodal $K_{6,6}$ instance at caps 3 and 4 for both
+times using the original square-root implementation. It checks the
+individual C1 and loop correlators against the archived batched results.
 
 ## Repeating the reviewed calculations
 
@@ -77,7 +91,7 @@ python3 run_p2bc.py --block k55 --output rerun/k55.json
 python3 audit_results.py --input rerun/k55.json
 python3 run_p2bc.py --block c1 --block loops --output rerun/matched.json
 python3 audit_results.py --input rerun/matched.json
-python3 run_p2bc.py --block controls --block tight --output rerun/checks.json
+python3 run_p2bc.py --block controls --block loop_controls --block tight --block tolerance --output rerun/checks.json
 python3 audit_results.py --input rerun/checks.json
 ```
 
@@ -88,9 +102,13 @@ python3 audit_results.py --input rerun/checks.json
 * `c1` runs the five common bimodal seed indices on $K_{6,6}$ and
   `BIP12_d4_g4` at time 3.5. `loops` runs four indices per ensemble at
   time 1.5 on the same graphs. Both repeat $\chi=2,3,4$.
-* `controls` checks the other regular-graph C1 controls at $\chi=4$.
-  `tight` repeats the $K_{5,5}$ readout after tightening the norm solves
-  within evolution. `cubic_N14_18_20` reproduces the separate P2C archive.
+* `controls` and `loop_controls` check the two remaining regular graphs
+  at $\chi=4$, using C1 at time 3.5 and loop orders 0 and 4 at time 1.5.
+* `tight` repeats the $K_{5,5}$ readout after tightening the norm solves
+  during evolution. `tolerance` keeps the original evolution settings
+  and tightens the readout stopping criterion to $10^{-11}$. The latter
+  overrides the default readout settings in the cell's `readout` field.
+* `cubic_N14_18_20` reproduces the separate P2C archive.
 * For a faster diagnostic add `--first` to a P2B command and to its
   `audit_results.py --input ...` command. It uses only the first draw
   in each cell and yields no SEM. Add `--reference` to `run_p2bc.py`
@@ -112,10 +130,35 @@ original 60-sweep change is then saved under `norm_change_after_60`.
 The first-draw diagnostic `before_norm_refinement` uses the old norm
 and readout caps. It is excluded from the revised statistics.
 
+The separate layer sensitivity test reruns C1 with damping 0.5 after
+each $ZZ$ layer. It records all 35 layer solves and the final norm
+solve for each instance, in addition to the conditioned readouts. The
+first command checks the stored data and the second regenerates them.
+
+```bash
+python3 run_layer_check.py --check layer_check.json
+python3 run_layer_check.py
+```
+
+Use `--resume` on the second command to continue a partial file in
+`rerun/`. The norm updates in this supplementary run use the batched
+method where applicable. Use `--reference` to disable batching.
+Adding `--compare-first` to the first command repeats the most sensitive
+first-draw case ($K_{6,6}$, $\chi=3$) with the original BP updates
+throughout. This optional computation takes longer than the data audit.
+
 Figure 1 in `solution.md` is [bp_checks.png](bp_checks.png).
 Running `python3 plot_review.py` with Matplotlib installed recreates
-it in `rerun/` from the archived pair vectors. The figure used
+it in `rerun/` from the archived pair vectors in `p2bc_results.json`
+and `layer_check.json`. The figure used
 Matplotlib 3.10.8. The numerical checks do not require Matplotlib.
+
+In `bp_qa.py` repeated four-cycle terms reuse local matrices within a
+single contraction. For general non-cycle terms, the greedy NumPy path
+search allows intermediates of up to 65,536 elements or the largest
+input, whichever is larger. This avoids a costly final summation in
+the small full-order $K_{3,3}$ check. The reviewed orders 0 and 4 on
+the girth-4 graphs use only the empty term and simple cycles.
 
 ## Other datasets
 
@@ -152,6 +195,7 @@ libraries. Compare errors and residuals before rounding.
 | `p2.log` and `p2a_parsed.json` | The archived girth sweep at printed precision. `--part parse` recreates the JSON from the log. `--part 2` reruns P2A and also writes full precision `p2a_results.json`. |
 | `p2bc_results.json` | Revised P2B data and original P2C named cubic controls |
 | `girth_check.json` | Two readouts of the same 32 short-time P2A tensor states |
+| `layer_check.json` | Per-layer and conditioned solve records with tighter damped norm updates |
 | `p3_results.json` | Time step, cap, loop order, 20-spin cylinder and larger-size internal comparisons |
 | `bp_qa.py` and `batched_bp.py` | Circuit, tensor-network and message contractions |
 

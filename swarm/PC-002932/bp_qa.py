@@ -1357,6 +1357,18 @@ def _build_local_eff_tensor(
     return np.transpose(raw, perm)
 
 
+def _contract_core(ein_args):
+    """Contract a non-cycle core without forcing a tiny intermediate limit.
+
+    NumPy's default greedy path limits intermediates to the largest input.
+    That can leave a final six-tensor sum over nine indices for K(3,3).
+    Allow up to at least 65536 elements (1 MiB for complex128), retaining
+    the default limit for larger operands. Only the summation order changes.
+    """
+    limit = max(65536, max(a.size for a in ein_args[:-1:2]))
+    return complex(np.einsum(*ein_args, optimize=("greedy", limit)))
+
+
 def evaluate_loop_bp(
     tns: GraphTNS,
     msgs_in: Dict[Tuple[int, int], np.ndarray],
@@ -1454,7 +1466,7 @@ def evaluate_loop_bp(
                 ein_args.append(q_e)
                 ein_args.append([edge_pairs[ei][u], edge_pairs[ei][v]])
             ein_args.append([])
-            w_c = complex(np.einsum(*ein_args, optimize=True))
+            w_c = _contract_core(ein_args)
             conn_ratios[ci] = w_c / z_sub
 
     ratio_total = 1.0 + 0.0j
@@ -1675,7 +1687,7 @@ def evaluate_loop_bp_multi(
                 ein_args.append(q_e)
                 ein_args.append([edge_pairs[ei][u], edge_pairs[ei][v]])
             ein_args.append([])
-            conn_ratios[ci] = complex(np.einsum(*ein_args, optimize="greedy")) / z_sub
+            conn_ratios[ci] = _contract_core(ein_args) / z_sub
 
     by_sz: Dict[int, complex] = {}
     for combo in loop_combos:

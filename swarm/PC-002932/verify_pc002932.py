@@ -13,7 +13,9 @@ sys.path.insert(0, HERE)
 import bp_qa
 import batched_bp
 import audit_results
+import audit_tables
 import run_girth_check
+import run_layer_check
 
 
 def main() -> None:
@@ -138,7 +140,9 @@ def main() -> None:
     with open(os.path.join(HERE, "p2bc_results.json")) as f:
         p2bc = json.load(f)
     audit_results.check_data(p2bc, verbose=False)
+    audit_tables.verify()
     run_girth_check.verify(Path(HERE)/"girth_check.json")
+    run_layer_check.verify(Path(HERE)/"layer_check.json")
     with open(os.path.join(HERE, "p3_results.json")) as f:
         p3 = json.load(f)
     table = p3["blocks"]["chi_conv"]["rrg16_g4"]["4.0"]["bimodal"]

@@ -1,10 +1,10 @@
 {
   "verdict": "partial",
-  "claim": "Finite-size BP simple-update estimates of final ZZ correlators under dimensionless coherent transverse-field Ising annealing, with exact common-circuit references up to N=20. At N=16, degree 3, chi=8, bimodal couplings and t_a=2, mean relative edge errors in the sampled girth 3, 4, 5 and 6 groups are 0.0535, 0.0203, 0.0032 and 0.0006. These graph samples also differ in other respects. The original biclique failure interpretation and loop amplification claim are withdrawn. At matched chi=4 and t_a=3.5 with bimodal couplings, C1 mean errors +/- SEM for five instances per graph are 0.1801 +/- 0.0026 on K_{6,6} and 0.1196 +/- 0.0106 on BIP12_d4_g4. Degree and cycle counts still differ. On K_{5,5} at chi=4, t_a=5, bimodal couplings, n=4, the six-pair mean errors +/- SEM are 0.6297 +/- 0.3113 (order 0) and 0.6566 +/- 0.3045 (order 4), paired change +0.02695 +/- 0.04835. Max last damped change 9.99e-10, max undamped residual 2.33e-9. A separate argument establishes tree exactness for ideal untruncated simple update and bounds the difference between continuous-time exact dynamics on a graph and on a finite tree ball for a site or edge.",
+  "claim": "Finite-size BP simple-update estimates of final ZZ correlators under dimensionless coherent transverse-field Ising annealing, with exact common-circuit references up to N=20. At N=16, degree 3, chi=8, bimodal couplings and t_a=2, mean relative edge errors in the sampled girth 3, 4, 5 and 6 groups are 0.0535, 0.0203, 0.0032 and 0.0006. These graph samples also differ in other respects. The original biclique failure interpretation and loop amplification claim are withdrawn. At matched chi=4 and t_a=3.5 with bimodal couplings, C1 mean errors +/- SEM for five instances per graph are 0.1801 +/- 0.0026 on K_{6,6} and 0.1196 +/- 0.0106 on BIP12_d4_g4. Degree and cycle counts still differ. Tightening the BP norm solves after each layer reduces the chi=3 mean error on K_{6,6} from 1.1274 to 0.6275 while preserving the rounded chi=4 means. On K_{6,6} at t_a=1.5 with bimodal couplings, the mean paired change from loop order 0 to 4 is +0.01005 +/- 0.00507 at chi=3 and -0.01013 +/- 0.00371 at chi=4 (n=4, SEM). The bipartite control shows the same change of sign. On K_{5,5} at chi=4, t_a=5, bimodal couplings, n=4, the six-pair mean errors +/- SEM are 0.6297 +/- 0.3113 (order 0) and 0.6566 +/- 0.3045 (order 4), paired change +0.02695 +/- 0.04835. Max last damped change 9.99e-10, max undamped residual 2.33e-9. A separate argument establishes tree exactness for ideal untruncated simple update and bounds the difference between continuous-time exact dynamics on a graph and on a finite tree ball for a site or edge.",
   "still_open": "The asymptotic boundary between polynomial-cost estimation and hardness for classical simulators remains open. So do bounds on feedback in loopy BP-SU and the performance of alternative contractions on these instances.",
   "closest_prior_result": "Nocera, Raymond, Bernoudy, Amin and King, Evaluating classical simulations with a quantum processor, arXiv:2508.15759 (Sec. I, Fig. 2, Secs. III-IV, Fig. 5), already discuss smaller loop-correction gains for bimodal disorder and long quenches, possible increases in error, ineffective corrections on their bicliques and diminishing gains with bond dimension. The BP methods follow Tindall et al., arXiv:2503.05693. The contribution relative to these benchmarks is a set of finite comparisons to known circuits, including population-RMS controls, girth groups at fixed size and degree, matched bond caps, measured BP residuals and exact contraction on a small cylinder. Commons #7493 studies final-state Schmidt truncations. Wiersema, arXiv:2609.01719v1, uses a different variational method.",
   "searches": "Compared the problem and issue with the earlier Commons record and the papers linked in solution.md, Section 1.3. No literature-wide priority claim.",
-  "verification": "The supplied format checker evaluates structure only. Scripts and data for numerical checks are listed in README.md.",
+  "verification": "The format checker tests structure only. The P2B data audit recomputed errors and SEMs for 116 measurements, checked 1756 conditioned solves and matched 56 distinct reference vectors to full-state calculations. Separate files record 32 short-time girth checks and 30 matched evolutions with tighter norm solves. See README.md for commands.",
   "weakest_step": "Few samples, a limited range of bond caps and time steps, and sensitivity to BP initialization and iteration count. A small message residual need not imply a unique or accurate solution. The archived finite-iteration sweeps do not certify convergence. The exact locality bound does not control loopy BP-SU.",
   "measurements": {
     "data": "p2bc_results.json",
@@ -57,16 +57,148 @@
       "max_residual": 2.3280370649180953e-09,
       "max_iterations": 1272
     },
-    "C1_bimodal_t3.5_chi4": {
+    "C1_bimodal_t3.5": {
       "K66": {
-        "n": 5,
-        "mean": 0.18009130793391023,
-        "sem": 0.002643039255085259
+        "4": {
+          "n": 5,
+          "mean": 0.18009130793391023,
+          "sem": 0.002643039255085259
+        },
+        "3": {
+          "n": 5,
+          "mean": 1.127447923252917,
+          "sem": 0.00311906770516316
+        },
+        "2": {
+          "n": 5,
+          "mean": 0.22251569007434666,
+          "sem": 0.013829252745508952
+        }
       },
       "BIP12_d4_g4": {
-        "n": 5,
-        "mean": 0.11960392742886014,
-        "sem": 0.010556403706799028
+        "4": {
+          "n": 5,
+          "mean": 0.11960392742886014,
+          "sem": 0.010556403706799028
+        },
+        "3": {
+          "n": 5,
+          "mean": 0.40801893308492054,
+          "sem": 0.07952149262118056
+        },
+        "2": {
+          "n": 5,
+          "mean": 0.22164383622212958,
+          "sem": 0.015779428879431876
+        }
+      }
+    },
+    "K66_six_pairs_t1.5": {
+      "bimodal": {
+        "4": {
+          "eps_l0": {
+            "n": 4,
+            "mean": 0.01651367839468033,
+            "sem": 0.0024351420620073293
+          },
+          "eps_l4": {
+            "n": 4,
+            "mean": 0.006380548456815358,
+            "sem": 0.0014862201825041554
+          },
+          "delta": {
+            "n": 4,
+            "mean": -0.010133129937864973,
+            "sem": 0.003712051297327131
+          }
+        },
+        "3": {
+          "eps_l0": {
+            "n": 4,
+            "mean": 0.02505773111350961,
+            "sem": 0.004366129891550085
+          },
+          "eps_l4": {
+            "n": 4,
+            "mean": 0.035110702363697344,
+            "sem": 0.007654466388911964
+          },
+          "delta": {
+            "n": 4,
+            "mean": 0.010052971250187734,
+            "sem": 0.005068548587625233
+          }
+        },
+        "2": {
+          "eps_l0": {
+            "n": 4,
+            "mean": 0.0785866606051899,
+            "sem": 0.013933158591897357
+          },
+          "eps_l4": {
+            "n": 4,
+            "mean": 0.08544996471164809,
+            "sem": 0.01712587441119797
+          },
+          "delta": {
+            "n": 4,
+            "mean": 0.006863304106458192,
+            "sem": 0.005697222665785378
+          }
+        }
+      },
+      "gauss_matched": {
+        "4": {
+          "eps_l0": {
+            "n": 4,
+            "mean": 0.019431183590755234,
+            "sem": 0.0024823305453644104
+          },
+          "eps_l4": {
+            "n": 4,
+            "mean": 0.00448080507367643,
+            "sem": 0.0010266427307553648
+          },
+          "delta": {
+            "n": 4,
+            "mean": -0.014950378517078804,
+            "sem": 0.0021494486882902225
+          }
+        },
+        "3": {
+          "eps_l0": {
+            "n": 4,
+            "mean": 0.050154857219933936,
+            "sem": 0.010474335019284015
+          },
+          "eps_l4": {
+            "n": 4,
+            "mean": 0.061086009761119234,
+            "sem": 0.013658706094343916
+          },
+          "delta": {
+            "n": 4,
+            "mean": 0.010931152541185296,
+            "sem": 0.003605369057338168
+          }
+        },
+        "2": {
+          "eps_l0": {
+            "n": 4,
+            "mean": 0.07793983868472154,
+            "sem": 0.019180897430609658
+          },
+          "eps_l4": {
+            "n": 4,
+            "mean": 0.07915923302341062,
+            "sem": 0.020874834012352992
+          },
+          "delta": {
+            "n": 4,
+            "mean": 0.0012193943386890685,
+            "sem": 0.006660192032041972
+          }
+        }
       }
     }
   }

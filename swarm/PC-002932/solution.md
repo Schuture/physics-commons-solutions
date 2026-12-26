@@ -41,6 +41,9 @@ The approximation places one tensor per vertex and one virtual bond per edge.
 On each two-site gate it weights the spectator legs by square roots of incoming
 norm messages, uses QR and a singular value decomposition, retains at most
 $\chi$ singular values, then undoes the weights on their numerical support.
+The code discards singular values at or below $10^{-14}$ of the largest
+(retaining at least one) and uses an inverse square root only above
+$10^{-12}$ of the largest message eigenvalue.
 The $ZZ$ gates are visited in lexicographic edge order. Truncation can make
 that order relevant. We distinguish the norm messages used in evolution
 from subsequent, projector-conditioned messages used to read out observables.
@@ -90,19 +93,21 @@ choices define our own benchmarks.
 [Nocera, Raymond, Bernoudy, Amin and King, *Evaluating classical simulations
 with a quantum processor*, arXiv:2508.15759](https://arxiv.org/pdf/2508.15759)
 already discuss ineffective loop corrections on their biclique problems
-(Section I), energy scale and weak bonds on loops, reduced benefits for bimodal disorder
-and longer anneals, and errors that can increase under correction
-(Fig. 2 and Sections III–IV). They also examine diminishing returns with
-bond dimension (Fig. 5). Those qualitative observations have precedence.
-Their Fig. 2 uses ensemble medians on cubic dimer and diamond problems.
-The simple $K_{m,m}$ graphs here have one spin per vertex, without a dimer
-encoding. We make no quantitative identification with their processor times
-or error estimates.
+(Section I), energy scale and weak bonds on loops (Section III) and
+diminishing returns with bond dimension (Section IV and Fig. 5).
+Their Fig. 2 reports median errors over 20-instance ensembles on
+54-spin cubic dimer and 50-spin diamond systems. It shows that loop
+corrections help less with bimodal couplings and at longer annealing
+times, and can increase the error. We credit those qualitative findings
+to the earlier work. The simple $K_{m,m}$ graphs here have one spin per
+vertex, without a dimer encoding. Differences in graph, schedule,
+estimator and reference preclude a direct comparison of error values.
 
 The additions relative to that work are specific finite tests with a known
 circuit reference. We compare coupling ensembles at matched population RMS,
 group degree-three graphs by girth at fixed $N$, vary $\chi$ on the same
-instances of each control, and check the residuals behind the loop comparison.
+instances of the two 12-spin bipartite graphs, and measure the paired
+error changes and BP residuals behind the loop comparison.
 On a small cylinder we can also contract the evolved tensor state exactly
 to distinguish evolution and measurement errors. The locality estimate below
 is a companion argument about exact dynamics.
@@ -213,8 +218,9 @@ bond truncation, Trotter error or the relative normalization in Section 1.2.
 A small message residual is evidence of a numerical BP fixed point for the
 specified network and initialization. It does not certify accuracy, uniqueness
 or convergence in $\chi$. We apply an explicit residual test to the revised
-comparisons in Section 4.3 and a subset of Section 4.2. The other archived BP sweeps used finite iteration
-budgets. Their estimates include any residual iteration error. For instance,
+comparisons in Section 4.3 and a subset of Section 4.2. The other archived
+BP sweeps used finite iteration budgets. Their estimates include any
+residual iteration error. For instance,
 P1, P2A, P2C and P3C allow four norm updates per step, 50 at the end and
 35 per conditioned solve, targeting a last change below $10^{-6}$ at readout.
 They did not retain a residual for every solve. We label their results as
@@ -232,7 +238,7 @@ and a two-site projected weight to relative error below $6\times10^{-15}$
 in the stored runs.
 
 The distinction between contracting a state and evolving it matters.
-On $K_{3,3}$ at $\chi=3,\ t_a=1.5$, orders 0, 4, 6, 8, 9 give errors
+On $K_{3,3}$ at $\chi=3,\ t_a=1.5$, $h=0.05$, orders 0, 4, 6, 8, 9 give errors
 0.02256, 0.00147, 0.00194, 0.0000165 and $5.72\times10^{-14}$ against
 the **exact contraction of that tensor state**. At order 9 the error against
 the **circuit** is still 0.02080. The archive's $C_8$ local-ball example is
@@ -380,8 +386,9 @@ coupling draws only.
 This section replaces the original P2B comparison. We withdraw the
 tenfold contrast, the interpretation as a biclique-specific breakdown
 and the general short-time overshoot claim. The earlier contrast compared
-$\chi=3$ on $K_{6,6}$ with $\chi=4$ on its control. The older high-$t_a$
-saturation and symmetry-breaking interpretation is also withdrawn.
+$\chi=3$ on $K_{6,6}$ with $\chi=4$ on its control. We also withdraw
+the earlier claim of multiple BP fixed points and the interpretation
+of large-$t_a$ saturation as a symmetry-breaking transition.
 A converged solution of a network with projectors inserted does not
 establish symmetry breaking in the unconditioned state.
 
@@ -414,7 +421,8 @@ $$
  d=\max_e\|M'_e-M_e\|_F,\qquad
  r=\max_e\|F(M')_e-M'_e\|_F
 $$
-over directed edges. The first quantity is the last damped change.
+over directed edges, using the Frobenius norm. The first quantity is
+the last damped change.
 The second is evaluated with an **extra undamped update** on a copy of
 the returned messages. We require $d<10^{-9}$ and $r<10^{-8}$, with a
 safety cap of 6000 iterations per solve. A failed test stops the calculation
@@ -422,28 +430,37 @@ of a revised cell. Maxima include every conditioned solve, including the
 one-spin starts. At orders 0 and 4 each pair of estimates therefore has
 one shared convergence record.
 
-The file `p2bc_results.json` gives the raw vectors in pair order, all seeds,
-per-solve residuals and separate layer and final norm diagnostics. The
-original square-root implementation evaluates $r$ throughout.
+The revised blocks in `p2bc_results.json` give the vectors in pair order,
+coupling seeds, per-solve residuals and separate layer and final norm
+diagnostics. The original square-root implementation evaluates $r$
+throughout.
 `batched_bp.py` speeds up equal-size readout updates on the comparison
 graphs by contracting an incoming message directly between ket and bra.
 This is the same contraction as absorbing a square root on each side.
-`run_p2bc.py --reference` uses the original update throughout.
+`run_p2bc.py --reference` uses the original update throughout. We checked
+the first bimodal $K_{6,6}$ draw at $\chi=3,4$ with this option for
+C1 at $t_a=3.5$ and both loop orders at $t_a=1.5$. The maximum absolute
+difference from the batched readout over all those correlators was
+below $2.1\times10^{-13}$ (`audit_results.py --compare-readouts`).
 
-![C1 errors peak at cap 3 on both graphs. The order-4 mean change on K6,6 switches from positive at cap 3 to negative at 4. Two K5,5 draws increase and two decrease.](bp_checks.png)
+![C1 errors peak at cap 3 on both graphs. Tighter layer solves lower the peak on K6,6. The mean loop correction changes sign between caps 3 and 4 on K6,6. Two K5,5 draws increase and two decrease.](bp_checks.png)
 
-**Figure 1.** These comparisons use the original five-sweep layer
-budget and the revised readout. Error bars show one SEM, computed on
-within-draw differences in B. In A and B the two series are slightly
-offset horizontally for visibility. Lines join discrete settings.
-In C the thin lines join the orders for each of the four labeled seeds.
+**Figure 1.** A and B compare the same instances on the same scale,
+with different norm updates during evolution. A, C and D retain the
+five-sweep layer budget. All four panels use the revised readout.
+Bars show one SEM, computed on within-draw differences in C. In A–C
+the series are slightly offset horizontally for visibility. Lines
+join discrete settings. In D each thin line follows one labeled seed.
 
 #### C1 at $t_a=3.5$ with bimodal couplings
 
 Each mean ± SEM uses five draws. The first-draw column gives seed 70000.
 The last two columns distinguish the largest readout residual from the
 largest last change within the fixed-budget norm updates during evolution.
-Each row of these two graphs uses all 66 pairs.
+Each 12-spin case uses all 66 pairs. We also include the two remaining
+regular-graph controls at $\chi=4$. These are single girth-4 graphs
+with five coupling draws each. `RRG12_d3_g4` has two four-cycles,
+and `RRG16_d4_g4` has eighteen and uses all 120 pairs.
 
 | Graph | $\chi$ | First draw | Mean C1 ± SEM | Max readout $r$ | Max layer change |
 |---|---:|---:|---:|---:|---:|
@@ -453,9 +470,12 @@ Each row of these two graphs uses all 66 pairs.
 | `BIP12_d4_g4` | 3 | 0.4891 | 0.4080 ± 0.0795 | 2.07e−9 | 1.68e−4 |
 | $K_{6,6}$ | 4 | 0.1885 | 0.1801 ± 0.0026 | 1.60e−9 | 4.68e−6 |
 | `BIP12_d4_g4` | 4 | 0.1204 | 0.1196 ± 0.0106 | 1.61e−9 | 9.91e−7 |
+| `RRG12_d3_g4` | 4 | 0.1101 | 0.1168 ± 0.0039 | 1.56e−9 | 9.70e−7 |
+| `RRG16_d4_g4` | 4 | 0.0827 | 0.0979 ± 0.0088 | 1.57e−9 | 1.01e−6 |
 
-At $\chi=4$ the ratio of means is about 1.51. At 2 the sample means
-are close. At 3 both graphs give larger errors than at 2 or 4, especially
+For $K_{6,6}$ and `BIP12_d4_g4` at $\chi=4$, the ratio of means
+is about 1.51. At 2 the sample means are close.
+At 3 both graphs give larger errors than at 2 or 4, especially
 $K_{6,6}$. This describes cap sensitivity of the **whole protocol**.
 For example, at $\chi=3$ a five-sweep evolution update on $K_{6,6}$ ends
 with a change of 0.0855. Convergence at readout does not undo earlier
@@ -468,6 +488,35 @@ conditioned updates was **0.0184**. With 116 final norm sweeps in total
 and the damped readout above (up to 2278 iterations actually used), C1 is
 0.4891. The original-budget check is saved in `before_norm_refinement`
 for that draw in block `c1`.
+
+**Sensitivity to the norm updates.** We also repeated the two 12-spin
+comparisons with damping 0.5 in the norm solves after each $ZZ$ layer.
+The layer target is $d<10^{-9}$, the final norm target is $d<10^{-11}$,
+and both require $r<10^{-8}$ with at most 6000 sweeps per solve. The
+gate order, bond caps, draws and conditioned readout are unchanged.
+We batch updates when the virtual bonds have equal dimensions and
+check every residual with the original update. We refresh the norm
+messages after each layer of two-site gates, without a full solve
+between individual gates.
+
+At $\chi=3$, the C1 mean ± SEM over the five $K_{6,6}$ draws falls
+from 1.1274 ± 0.0031 to **0.6275 ± 0.0172**. The error falls on each
+draw. The control changes from 0.4080 ± 0.0795 to **0.3766 ± 0.0692**.
+The first draws give 0.6899 and 0.4491, respectively. One $K_{6,6}$
+layer required 2893 sweeps. Thus the size of the peak at $\chi=3$
+depends on the BP settings during evolution as well as on the cap.
+As a check on the change of implementation, we repeated that first
+$K_{6,6}$ draw with the original square-root update for both evolution
+and readout, keeping the tighter tolerances and damping. All 66
+correlations agreed with the batched calculation to within
+$4.5\times10^{-14}$ (`run_layer_check.py --check layer_check.json --compare-first`).
+
+At $\chi=2$ and 4 the largest absolute changes in individual C1 errors
+over the two graphs are $1.75\times10^{-5}$ and $2.96\times10^{-8}$,
+respectively. At both caps all four-place means and SEMs are unchanged.
+In `layer_check.json`, across the 30 repeated evolutions, the maximum
+undamped residual is $1.99\times10^{-9}$ for the 1080 norm solves and
+$1.97\times10^{-9}$ for the 330 readout solves.
 
 #### Six-pair loop readout at $t_a=1.5$
 
@@ -486,22 +535,28 @@ The six pairs are fixed within each graph and differ between graphs.
 | Bimodal | `BIP12_d4_g4` | 3 | 0.01884 ± 0.00082 | 0.02623 ± 0.00319 | +0.00739 ± 0.00268 |
 | Bimodal | $K_{6,6}$ | 4 | 0.01651 ± 0.00244 | 0.00638 ± 0.00149 | −0.01013 ± 0.00371 |
 | Bimodal | `BIP12_d4_g4` | 4 | 0.01206 ± 0.00115 | 0.00180 ± 0.00023 | −0.01026 ± 0.00118 |
+| Bimodal | `RRG12_d3_g4` | 4 | 0.00197 ± 0.00019 | 0.00120 ± 0.00012 | −0.00077 ± 0.00015 |
+| Bimodal | `RRG16_d4_g4` | 4 | 0.00588 ± 0.00183 | 0.00071 ± 0.00009 | −0.00517 ± 0.00184 |
 | Gaussian | $K_{6,6}$ | 2 | 0.07794 ± 0.01918 | 0.07916 ± 0.02087 | +0.00122 ± 0.00666 |
 | Gaussian | `BIP12_d4_g4` | 2 | 0.04584 ± 0.00421 | 0.04509 ± 0.00420 | −0.00075 ± 0.00105 |
 | Gaussian | $K_{6,6}$ | 3 | 0.05015 ± 0.01047 | 0.06109 ± 0.01366 | +0.01093 ± 0.00361 |
 | Gaussian | `BIP12_d4_g4` | 3 | 0.03685 ± 0.01120 | 0.03548 ± 0.01064 | −0.00138 ± 0.00080 |
 | Gaussian | $K_{6,6}$ | 4 | 0.01943 ± 0.00248 | 0.00448 ± 0.00103 | −0.01495 ± 0.00215 |
 | Gaussian | `BIP12_d4_g4` | 4 | 0.00862 ± 0.00305 | 0.00091 ± 0.00047 | −0.00771 ± 0.00261 |
+| Gaussian | `RRG12_d3_g4` | 4 | 0.00110 ± 0.00043 | 0.00061 ± 0.00024 | −0.00049 ± 0.00048 |
+| Gaussian | `RRG16_d4_g4` | 4 | 0.00505 ± 0.00175 | 0.00043 ± 0.00009 | −0.00461 ± 0.00168 |
 
 For the first bimodal $K_{6,6}$ draw, $E_0\to E_4$ is
 $0.03129\to0.05443$ at $\chi=3$ and $0.01338\to0.01035$ at $\chi=4$.
 The respective numbers of increases are three and zero out of four.
-On the control they are four and zero. The increase in the mean at 3
+On `BIP12_d4_g4` they are four and zero. The increase in the mean at 3
 is therefore sensitive to the bond cap and occurs on both graphs.
 For Gaussian couplings $K_{6,6}$ again has an increase at 3 and a
 decrease at 4, this time for each draw. The Gaussian control has
-a small negative mean change at 3. At 4, order 4 reduces the error
-on every draw for both graphs and both coupling laws in this table.
+a small negative mean change at 3. At $\chi=4$, order 4 reduces the
+error on every draw of $K_{6,6}$ and `BIP12_d4_g4` under both laws.
+The other regular graphs also show a decrease in each sample mean
+at 4, though only two of four Gaussian draws improve on `RRG12_d3_g4`.
 
 Across this table the largest readout residual is $1.53\times10^{-9}$
 and the largest last change during the layer updates is $5.301\times10^{-6}$.
@@ -510,8 +565,9 @@ and the largest last change during the layer updates is $5.301\times10^{-6}$.
 
 With $\chi=4$ and $\pm1$ couplings we used the same four realizations as
 the original loop column. The fixed zero-based pairs are
-$(1,3),(2,6),(2,8),(3,4),(3,5),(6,8)$. There are four single-spin solves and twelve two-spin
-solves per instance. **For $n=4$ the corrected mean errors ± SEM are
+$(1,3),(2,6),(2,8),(3,4),(3,5),(6,8)$. There are four single-spin
+solves and twelve two-spin solves per instance. **For $n=4$ the
+corrected mean errors ± SEM are
 0.6297 ± 0.3113 at order 0 and 0.6566 ± 0.3045 at order 4.** The maximum
 last change is $9.99\times10^{-10}$ and the maximum undamped residual is
 $2.33\times10^{-9}$ across all 64 solves. The paired mean change
@@ -528,8 +584,9 @@ two increase. This small sample does not resolve a systematic worsening.
 The old column gives the largest last change after at most 45 undamped
 iterations. All four exceeded the old $10^{-6}$ tolerance. We exclude those
 readouts from the revised estimates. With damping 0.5 and a 600-iteration
-cap the means and SEMs over the same four draws round to the corrected values above,
-but the largest $d$ is $3.15\times10^{-5}$ and $r$ is $5.78\times10^{-5}$.
+cap, the means and SEMs over the same four draws round to the corrected
+values above, but the largest $d$ is $3.15\times10^{-5}$ and the
+largest $r$ is $5.78\times10^{-5}$.
 Allowing the slow solve to run to tolerance changes the order-4 mean by
 less than $5\times10^{-7}$. The old and capped diagnostics are stored under
 `superseded_45_steps` and `capped_600` in block `k55`.
@@ -539,6 +596,24 @@ example, $C_{3,5}=-0.85270$ in the circuit, while both orders give
 approximately $+0.999999$. The maximum norm-message changes at an
 intermediate layer and in the final norm solve are $4.01\times10^{-6}$
 and $8.27\times10^{-12}$ or less, respectively, on these four evolutions.
+
+We checked these four draws again with a tighter evolution budget
+(block `tight`). We ran up to 600 undamped norm sweeps after each
+$ZZ$ layer, targeting $10^{-10}$, and up to 600 at the end targeting
+$10^{-11}$. The largest last changes were $9.98\times10^{-11}$ and
+$8.01\times10^{-12}$, respectively. We kept the same damped readout
+criterion, with maximum $r=2.33\times10^{-9}$. Relative to the main
+estimates, the order-0 mean shifted by $-6.95\times10^{-7}$ and the
+order-4 mean by $+1.65\times10^{-7}$. The four-place means and SEMs
+are unchanged.
+
+As a separate readout check (block `tolerance`), we kept the original
+evolution and used the batched solver with $d<10^{-11}$. Over the same
+64 solves, the longest run took 1586 sweeps. The largest $d$ and $r$
+were $9.98\times10^{-12}$ and $2.29\times10^{-11}$, respectively.
+Each mean changed by less than $4\times10^{-10}$ relative to the main
+unbatched readout. These comparisons check stability under the stated
+changes, without ruling out dependence on the starting messages.
 
 ### 4.4 Evolution, readout and system size
 

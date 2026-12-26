@@ -138,16 +138,32 @@ def verify(path, first=False):
             close(group[metric], max(r[metric] for r in rows), metric)
         hist = [s for r in rows for s in r["history"]]
         sem = f" ± {stdev(vals)/sqrt(len(vals)):.6f}" if len(vals) > 1 else ""
+        shifts = [r["eps_c1"] - b["eps_c1"] for r, b in zip(rows, table[k]["raw"])]
         print(f"{k[0]} chi={k[1]}: C1 {mean(vals):.6f}{sem} (first {vals[0]:.6f}), "
+              f"max absolute shift={max(map(abs, shifts)):.4g}, "
               f"norm r={max(s['residual'] for s in hist):.3g}, "
               f"measurement r={group['max_residual']:.3g}, "
               f"max norm iterations={max(s['iterations'] for s in hist)}")
+
+
+def compare_first(path):
+    """Test sensitivity to contraction ordering in the most changed comparison."""
+    data = json.loads(path.read_text())
+    saved, = [r for r in data["runs"] if r["graph"] == "K66" and
+              r["chi"] == 3 and r["seed"] == SEEDS[0]]
+    other = one("K66", 3, SEEDS[0], reference=True)
+    np.testing.assert_allclose(other["reference"], saved["reference"], rtol=0., atol=2.e-12)
+    delta = np.max(np.abs(np.array(other["c1"]) - saved["c1"]))
+    print(f"First K66 chi=3: saved C1 {saved['eps_c1']:.10f}, "
+          f"unbatched C1 {other['eps_c1']:.10f}, max entry difference {delta:.4g}")
 
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--reference", action="store_true", help="unbatched solver")
     parser.add_argument("--first", action="store_true", help="only the first seed per case")
+    parser.add_argument("--compare-first", action="store_true",
+                        help="also repeat the first K66 chi=3 run without batching")
     parser.add_argument("--resume", action="store_true", help="continue from --output")
     parser.add_argument("--output", type=Path, default=HERE/"rerun"/"layer_check.json")
     parser.add_argument("--check", type=Path, help="audit an existing run, skipping evolution")
@@ -155,3 +171,5 @@ if __name__ == "__main__":
     if not args.check:
         compute(args.output, args.reference, args.first, args.resume)
     verify(args.check or args.output, args.first)
+    if args.compare_first:
+        compare_first(args.check or args.output)
