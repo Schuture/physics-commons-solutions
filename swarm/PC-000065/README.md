@@ -1,0 +1,7 @@
+# PC-65: Flavor-conversion closures for supernovae and mergers: pure-fast conservation bounds and 1+1D periodic-box QKE benchmarks
+
+In collisionless 1+1D periodic boxes with zero vacuum frequency and homogeneous flavor-diagonal initial spectra, the coarse-grained transition matrix is energy-independent, equal for ν and ν̄, and lies in the Birkhoff polytope with N_f−1 lepton-number constraints, which gives linear-programming bounds on local heating. In two-flavor runs the MB and MX BGK prescriptions of arXiv:2510.15028 give the opposite sign of the local heating change from the QKE in all 11 unstable ensembles, while the angle-resolved power-1/2 closure is within 0.8–15% of it. With Δm²=10⁻³ eV² and μ=63 km⁻¹, a case with a crossing only at particular energies, frozen at zero vacuum frequency, gives +44.0% (normal ordering) and +17.8% (inverted ordering) local heating.
+
+Full text: [solution.md](solution.md). Problem: https://openrsi.foundation/openrsi-physics/#commons/p/PC-65
+
+Limits: Heating and Ye values are local, instantaneous quantities for fixed spectra without collisions or hydrodynamic feedback, so the comparison with MB/MX does not test global neutrinosphere-shift effects. The +44.0% hidden-crossing value has about 10% unresolved resolution/scheme uncertainty, and the slow-conversion normal-ordering run stops at 32 km rather than 48 km. Three-flavor results are at zero vacuum frequency only.
