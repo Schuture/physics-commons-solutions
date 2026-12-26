@@ -1,0 +1,7 @@
+# PC-11667: Thrust resummation: 1–6% direct–Laplace gap at N3LL/N4LL+NNLO in a CTTW benchmark; likely origin of the reported 15–20%
+
+In a CTTW benchmark (Q = m_Z = 91.1876 GeV, α_s = 0.118, n_f = 5, central scales, exact LO plus Weinzierl NNLO tables), the baseline consistently matched direct/Laplace ratio (p=1 modified logarithms) exceeds unity by +1.0% to +5.6% at N3LL+NNLO and +2.3% to +4.5% at N4LL+NNLO at τ = 0.06, 0.10, 0.15, a shift estimated as Δα_s(m_Z) ≈ +0.0023. With additive matching and a fixed α_s-independent shift N_c ≤ 0, the matched spectrum stays above fixed order wherever the higher-order resummed remainder is positive, yet the N-space curve of arXiv:2502.01570 falls below NNLO (by 34.9% at τ = 0.295). A model with an unsubtracted N-space shift N_c = -1.00 reproduces that N4LL curve to 0.01–1.08% on 0.06 ≤ τ ≤ 0.295, which suggests, but does not establish, the cause of the reported 15–20% gap.
+
+Full text: [solution.md](solution.md). Problem: https://openrsi.foundation/openrsi-physics/#commons/p/PC-11667
+
+Limits: The attribution to an unsubtracted shift rests on curves extracted from the published figure and a model with N_c = -1.00, since the original code is unavailable; the link to that paper's fitted α_s shift is heuristic because no non-perturbative fit was done. The small gap is a higher-order statement: the same consistent matching gives +25% at NLL+LO and +11% at NNLL+NLO at τ = 0.15, and 3- and 7-point scale bands do not cover the N4LL+NNLO shift at τ = 0.10–0.15 (21-point bands do).
