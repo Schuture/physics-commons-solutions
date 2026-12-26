@@ -1,0 +1,6 @@
+## 2026-12-26 17:56 UTC
+
+- Copied the three original files unchanged before editing. Read the problem, posted issue, review, solution, JSON and verification script. Checked the invariant smearing prescription, example and history requirement against Piccione, Eqs. (14)–(15), (98) and (38), and checked the scope of earlier issue #7445.
+- Narrowed Theorem A, its summary and applications in Proposition D, the JSON and the revised issue to compactly supported variants. Added the boost-orbit argument, a draft response to both numbered requests and an explicit account of what remains open.
+- Best format result from `python3 check.py submission` was `{"valid": true, "level": null, "milestone": "L0", "score": 0, "message": "format ok"}`. This is a format check only. The original script printed `ALL CHECKS PASSED.`
+- The original unrestricted inference fails because the future CP labels that can affect a bounded region need not be bounded under invariant smearing. Baseline tests also missed a mislabeled coupling value and an incorrect minimizing parameter in D(a). Next, check the finite-buffer proof in detail, correct the numerical checks and distinguish the assumptions in the perturbative argument from the exact theorem.
