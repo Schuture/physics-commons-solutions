@@ -10,7 +10,7 @@ The physical endpoint assignment, the persistence of the zero-temperature fixed 
 
 ## Reproduction and checks
 
-Run these commands in the directory containing `solution.md`.
+For a quick check, run the following command in the directory containing `solution.md`.
 
 ```bash
 python3 verify_results.py
@@ -33,6 +33,38 @@ python3 verify_results.py --data reproduced
 ```
 
 The auxiliary checks now have a separate seeded generator. The six-mask tree contribution is $0.12632\pm0.00208$ against the analytic $1/8$. Sampling the full $K_{2,3}$ integral with Dirichlet parameter $0.35$ gives $0.02195\pm0.00086$, within $1.17$ combined standard errors of the main estimate. These checks are excluded from the fitted coefficients. The finite-radius flow scan records an inward classification at the outer test radius explicitly. In the Bethe output, undefined longitudinal ratios use JSON `null`.
+
+### Verification performed
+
+The format check and both verification scripts passed. The graph census, symbolic calculations, deterministic quadrature, auxiliary samples and reduced-flow scan were rerun. The regenerated data for these calculations match the supplied files. Both smaller `--smoke` runs passed as well.
+
+The full two-loop Monte Carlo run reproduced the reported coefficients and sampling errors to the displayed precision. The largest absolute difference among numeric entries in `results_2loop.json` was below $5.54\times10^{-13}$, at the first node of the 24-point $G_{3,b}$ grid. The original main sample values have been retained. To compare a rerun with the supplied data, run the following from the same directory.
+
+```bash
+python3 - <<'PYTHON'
+import json
+from pathlib import Path
+
+def differences(a, b):
+    if isinstance(a, dict):
+        assert a.keys() == b.keys()
+        for key in a:
+            yield from differences(a[key], b[key])
+    elif isinstance(a, list):
+        assert len(a) == len(b)
+        for x, y in zip(a, b):
+            yield from differences(x, y)
+    else:
+        yield abs(a - b)
+
+data = Path('results_2loop.json')
+original = json.loads(data.read_text())
+rerun = json.loads((Path('reproduced') / data).read_text())
+print(max(differences(original, rerun)))
+PYTHON
+```
+
+For Table 6.1, the zero-field critical temperatures were recomputed and all ten displayed positive-temperature rows were recalculated at the saved fields. The population and chain estimates matched the stored values. These checks used the original seeds. The full search for the Bethe critical fields was not repeated. The data are numerical Bethe estimates and give no lattice basin boundary.
 
 ## Sources and tools
 

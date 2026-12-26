@@ -2,10 +2,10 @@
 
 For a fresh calculation use after mlayer_2loop_exact.py in the same output
 directory. If needed, use the copy of results_exact.json next to this script.
-The combination uses
-the leading large-length Ansatz and the normalization and subtraction assumptions
-in Section 3.2. Sampling errors are propagated without covariance between the three
-kite observables. Auxiliary samples in mlayer_2loop_checks.py do not enter this fit.
+The combination uses the leading large-length Ansatz and the normalization
+and subtraction assumptions in Section 3.2. Sampling errors are propagated
+without covariance between the three kite observables. Auxiliary samples in
+mlayer_2loop_checks.py do not enter this fit.
 
 Usage:
   OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 NUMEXPR_NUM_THREADS=1 \\
