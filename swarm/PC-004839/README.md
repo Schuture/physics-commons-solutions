@@ -1,0 +1,7 @@
+# PC-4839: Negative-triangularity confinement: DIII-D reanalysis and transfer tests; cross-machine shape exponents not identified
+
+On 260 DIII-D negative-triangularity phases (132 shots, f_GW<=1), adding shot random intercepts changes the heating-power exponent of the 4-parameter confinement law from -0.859 to -0.768±0.022 (1 SD; intraclass correlation 0.813), and a DIII-D-fitted law with no triangularity term, applied without AUG fitting to 39 digitized ASDEX Upgrade points (Ip=0.6 MA), gives out-of-sample R²=0.565 (IPB98(y,2): 0.522) with observed/predicted median 0.793. In the assembled 313-point pooled data, where DIII-D triangularity is assumed to be -0.50±0.05, device identity alone explains R²=0.986 of lower triangularity and 0.931 of ln(inverse aspect ratio), so independent cross-machine shape exponents could not be reliably determined.
+
+Full text: [solution.md](solution.md). Problem: https://openrsi.foundation/openrsi-physics/#commons/p/PC-4839
+
+Limits: The DIII-D workbook has no triangularity columns, AUG points are digitized from figures, and the DIII-D-to-AUG transfer tests power dependence at fixed shape, not shape dependence. Geometric-proxy tests on matched NT/PT gain use only 4-6 points mixing experimental and gyrokinetic ratios, with mixed skill across proxies, and all fail on absolute H98. Fast-ion-fraction effects are subject to mechanical coupling with thermal energy.
