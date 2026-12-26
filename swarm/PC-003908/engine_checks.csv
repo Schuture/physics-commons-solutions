@@ -1,0 +1,3 @@
+model,trials_each,wrapped_moves,energy_error,move_scaled_error,swap_scaled_error
+PIPL2D,256,3,4.26325641456e-14,5.43790122587e-14,5.4125408545e-14
+KA2D,256,5,1.70530256582e-13,4.62787777913e-14,1.26379845806e-14

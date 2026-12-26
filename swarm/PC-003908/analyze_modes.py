@@ -1,19 +1,13 @@
 #!/usr/bin/env python3
-"""Mode-resolved decomposition of harmonic eigenmodes in 2D glasses (PC-003908).
+"""Mode-resolved analysis of 2D glass eigenvectors, PC-003908.
 
-Implements:
-  - Exact macroscopic elastic moduli (G, K) and Debye speeds (c_T, c_L)
-  - Full diagonalization (N <= 1024) or sparse shift-invert eigsh (N >= 2048)
-  - Method 1 (M1-PWR): frequency-adaptive plane-wave projection + null-calibrated
-    spatial core segmentation (connected components + peak watershed)
-  - Method 2 (M2-DICT): blind clamped-boundary local-Hessian QLV dictionary +
-    joint acoustic / sparse Orthogonal Matching Pursuit (OMP)
-  - Method 3 (M3-CR): cage-relative top-5% Voronoi clustering (Mahajan et al.
-    arXiv:2409.13169 baseline)
-  - Planted-truth synthetic validation (pure nulls, off-dictionary Eshelby
-    quadrupoles, and harvested real QLM cores)
+The original direct QR and OMP routines also serve as cross-checks of the
+shell-ordered projection used for the new ensembles. Synthetic controls
+use the direct routines. All fractions are squared displacement norms.
 """
-import argparse, glob, json, os, struct, time
+
+import argparse, glob, gzip, json, os, struct, time
+from projection import WaveBank, ProjectedDictionary
 import numpy as np
 import pandas as pd
 import scipy.sparse as sp
@@ -55,19 +49,37 @@ def load_bulk(path, N):
 
 def compute_elastic_moduli(H, G_aff, Xi, K_aff, XiP, N, L):
     """Exact Born + nonaffine shear modulus G and bulk modulus K."""
-    # Remove translational nullspace by pinning uniform translations with rank-2 shift
     # Verify Xi is orthogonal to translations first
-    ex = np.zeros(2 * N); ex[0::2] = 1.0 / np.sqrt(N)
-    ey = np.zeros(2 * N); ey[1::2] = 1.0 / np.sqrt(N)
+    ex = np.zeros(2 * N)
+    ex[0::2] = 1.0 / np.sqrt(N)
+    ey = np.zeros(2 * N)
+    ey[1::2] = 1.0 / np.sqrt(N)
     tr_err = max(abs(ex @ Xi), abs(ey @ Xi), abs(ex @ XiP), abs(ey @ XiP))
-    # Solve (H + mu*(ex ex^T + ey ey^T)) u = Xi using LinearOperator? No, pin particle 0 + subtract mean!
-    # Pinning particle 0 (removing rows/cols 0,1) is exact for any Xi orthogonal to translations!
+    # Fix both coordinates of particle 0. Translation-invariant quadratic
+    # forms do not depend on this gauge. For a symmetric matrix, an LU
+    # with identical permutations and positive pivots is an LDL^T test
+    # for positivity in the pinned subspace.
     keep = np.arange(2, 2 * N)
     Hsub = H[keep, :][:, keep].tocsc()
-    lu = spla.splu(Hsub)
-    us = np.zeros(2 * N); us[keep] = lu.solve(Xi[keep])
-    up = np.zeros(2 * N); up[keep] = lu.solve(XiP[keep])
-    # Project out mean translation (doesn't change Xi^T u)
+    lu = spla.splu(
+        Hsub,
+        permc_spec="MMD_AT_PLUS_A",
+        diag_pivot_thresh=0.0,
+        options={"SymmetricMode": True, "Equil": False},
+    )
+    min_pivot = float(lu.U.diagonal().min())
+    translation_error = float(max(np.max(abs(H @ ex)), np.max(abs(H @ ey))))
+    if (
+        min_pivot <= 0
+        or not np.array_equal(lu.perm_r, lu.perm_c)
+        or translation_error > 1.0e-9
+        or tr_err > 1.0e-9
+    ):
+        raise ValueError("pinned Hessian or translational test failed")
+    us = np.zeros(2 * N)
+    us[keep] = lu.solve(Xi[keep])
+    up = np.zeros(2 * N)
+    up[keep] = lu.solve(XiP[keep])
     V = L * L
     G = G_aff - float(Xi @ us) / V
     K = K_aff - float(XiP @ up) / V
@@ -75,7 +87,18 @@ def compute_elastic_moduli(H, G_aff, Xi, K_aff, XiP, N, L):
     cT = np.sqrt(max(G, 0.0) / rho)
     cL = np.sqrt(max(K + G, 0.0) / rho)
     wD = np.sqrt(8.0 * np.pi * rho / (1.0 / max(cT**2, 1e-12) + 1.0 / max(cL**2, 1e-12)))
-    return dict(G=G, G_aff=G_aff, K=K, K_aff=K_aff, cT=cT, cL=cL, wD=wD, tr_err=tr_err)
+    return dict(
+        G=G,
+        G_aff=G_aff,
+        K=K,
+        K_aff=K_aff,
+        cT=cT,
+        cL=cL,
+        wD=wD,
+        tr_err=tr_err,
+        min_pivot=min_pivot,
+        translation_error=translation_error,
+    )
 
 
 def build_pw_basis(cfg, k_max, k_min=0.0, mode="ball", w_target=None, cT=None, cL=None, shell_frac=0.5):
@@ -84,7 +107,7 @@ def build_pw_basis(cfg, k_max, k_min=0.0, mode="ball", w_target=None, cT=None, c
     dk = 2.0 * np.pi / L
     nmax = int(np.ceil(k_max / dk))
     vecs_T, vecs_L = [], []
-    # Include uniform translations only if k_min == 0 and mode == "ball"
+    # Omit k=0 and enumerate one of each pair k,-k.
     for nx in range(0, nmax + 1):
         ny_lo = 1 if nx == 0 else -nmax
         for ny in range(ny_lo, nmax + 1):
@@ -103,13 +126,21 @@ def build_pw_basis(cfg, k_max, k_min=0.0, mode="ball", w_target=None, cT=None, c
                 add_T = abs(k - kT0) <= shell_frac * kT0
                 add_L = abs(k - kL0) <= shell_frac * kL0
             if add_T:
-                v1 = np.empty(2 * N); v1[0::2] = ptx * cp; v1[1::2] = pty * cp
-                v2 = np.empty(2 * N); v2[0::2] = ptx * sp_; v2[1::2] = pty * sp_
+                v1 = np.empty(2 * N)
+                v1[0::2] = ptx * cp
+                v1[1::2] = pty * cp
+                v2 = np.empty(2 * N)
+                v2[0::2] = ptx * sp_
+                v2[1::2] = pty * sp_
                 vecs_T.append(v1 / np.linalg.norm(v1))
                 vecs_T.append(v2 / np.linalg.norm(v2))
             if add_L:
-                v1 = np.empty(2 * N); v1[0::2] = khx * cp; v1[1::2] = khy * cp
-                v2 = np.empty(2 * N); v2[0::2] = khx * sp_; v2[1::2] = khy * sp_
+                v1 = np.empty(2 * N)
+                v1[0::2] = khx * cp
+                v1[1::2] = khy * cp
+                v2 = np.empty(2 * N)
+                v2[0::2] = khx * sp_
+                v2[1::2] = khy * sp_
                 vecs_L.append(v1 / np.linalg.norm(v1))
                 vecs_L.append(v2 / np.linalg.norm(v2))
 
@@ -173,7 +204,7 @@ def build_periodic_voronoi_neighbors(cfg):
 
 
 def estimate_r_nn(cfg):
-    """Find first minimum of g(r) automatically (clamped to [1.2, 1.8]*a0)."""
+    """Select a post-peak minimum of the radial pair histogram (clamped to [1.2, 1.8]*a0)."""
     N, L = cfg["N"], cfg["L"]
     a0 = L / np.sqrt(N)
     pts = np.column_stack([cfg["x"] % L, cfg["y"] % L])
@@ -188,7 +219,7 @@ def estimate_r_nn(cfg):
     hist, edges = np.histogram(rs, bins=bins)
     rc = 0.5 * (edges[:-1] + edges[1:])
     gr = hist / (rc + 1e-12)
-    # Peak in [0.7, 1.3]*a0, min after peak up to 1.8*a0
+    # Peak in [0.7, 1.3]*a0. Minimize over the later bins, then clip.
     ipk = np.argmax(gr * ((rc >= 0.7 * a0) & (rc <= 1.3 * a0)))
     sub = gr[ipk + 1 :]
     if len(sub) == 0:
@@ -197,14 +228,34 @@ def estimate_r_nn(cfg):
     return float(np.clip(rc[imin], 1.2 * a0, 1.8 * a0))
 
 
-def segment_cores(psi_res, cfg, adj, tau=5.0, n_min=3, w_min_frac=0.0, r_sep_fac=2.5, normalize_by_fres=True):
+def neighbor_means(adj):
+    """Sparse row-average operator for an adjacency list."""
+    degree = np.array([len(js) for js in adj])
+    i = np.repeat(np.arange(len(adj)), degree)
+    j = np.fromiter((j for js in adj for j in js), dtype=int)
+    return sp.csr_matrix((1.0 / degree[i], (i, j)), shape=(len(adj), len(adj)))
+
+
+def segment_cores(
+    psi_res, cfg, adj, tau=5.0, n_min=3, w_min_frac=0.0, r_sep_fac=2.5, normalize_by_fres=True, avg=None
+):
     """Method 1 (M1-PWR): connected-component and peak-watershed segmentation of |psi_res|^2."""
     N, L = cfg["N"], cfg["L"]
     a0 = L / np.sqrt(N)
     e = psi_res[0::2] ** 2 + psi_res[1::2] ** 2
     f_res = float(e.sum())
     if f_res < 1e-14:
-        return dict(K_cc=0, K_eff_cc=0.0, K_ws=0, K_eff_ws=0.0, pr_res=0.0, centers_ws=[], weights_ws=[])
+        return dict(
+            K_cc=0,
+            K_eff_cc=0.0,
+            K_ws=0,
+            K_eff_ws=0.0,
+            pr_res=0.0,
+            centers_cc=[],
+            weights_cc=[],
+            centers_ws=[],
+            weights_ws=[],
+        )
     denom = f_res if normalize_by_fres else 1.0
     s = N * e / denom
     pr_res = float(1.0 / (N * np.sum((e / f_res) ** 2)))
@@ -214,8 +265,8 @@ def segment_cores(psi_res, cfg, adj, tau=5.0, n_min=3, w_min_frac=0.0, r_sep_fac
     visited = np.zeros(N, dtype=bool)
     comp_w = []
     comp_centers = []
-    for i in range(N):
-        if not hot[i] or visited[i]:
+    for i in np.flatnonzero(hot):
+        if visited[i]:
             continue
         stack = [i]
         visited[i] = True
@@ -235,56 +286,43 @@ def segment_cores(psi_res, cfg, adj, tau=5.0, n_min=3, w_min_frac=0.0, r_sep_fac
     K_cc = len(comp_w)
     if K_cc > 0:
         wa = np.array(comp_w)
-        K_eff_cc = float((wa.sum() ** 2) / np.sum(wa ** 2))
+        K_eff_cc = float((wa.sum() ** 2) / np.sum(wa**2))
     else:
         K_eff_cc = 0.0
 
-    # 2) Peak-seeded watershed (handles touching cores; strict null-calibrated threshold!)
-    es = np.empty(N)
-    for i in range(N):
-        if adj[i]:
-            es[i] = 0.5 * s[i] + 0.5 * float(np.mean(s[adj[i]]))
-        else:
-            es[i] = s[i]
-    # Strict peak threshold: require actual peak particle s[i] > tau AND smoothed es > 0.75*tau
-    # (kills random Gaussian single-particle spikes and raises precision cleanly!)
-    r_sep = r_sep_fac * a0
-    order = np.argsort(-s)
+    # 2) Greedy peaks and nearest-peak assignments with periodic distances.
+    if avg is None:
+        avg = neighbor_means(adj)
+    es = 0.5 * (s + avg @ s)
+    eligible = (s >= tau) & (es >= 0.55 * tau) & ((avg @ (s > 0.65 * tau)) > 0)
     peaks = []
     px, py = cfg["x"], cfg["y"]
-    for i in order:
+    r_sep2 = (r_sep_fac * a0) ** 2
+    for i in np.argsort(-s):
         if s[i] < tau:
             break
-        if es[i] < 0.55 * tau:
+        if not eligible[i]:
             continue
-        # Must have at least 1 neighbor with s > 0.65*tau (rules out isolated noise spikes)
-        if not adj[i] or sum(s[j] > 0.65 * tau for j in adj[i]) < 1:
-            continue
-        ok = True
-        for p in peaks:
-            dx = px[i] - px[p]; dx -= L * np.round(dx / L)
-            dy = py[i] - py[p]; dy -= L * np.round(dy / L)
-            if dx * dx + dy * dy < r_sep * r_sep:
-                ok = False
-                break
-        if ok:
-            peaks.append(int(i))
-    # Assign hot particles (s > 0.5*tau) to nearest peak within 3.5*a0
-    ws_w = []
-    ws_centers = []
+        if peaks:
+            dx = px[i] - px[peaks]
+            dx -= L * np.rint(dx / L)
+            dy = py[i] - py[peaks]
+            dy -= L * np.rint(dy / L)
+            if np.any(dx * dx + dy * dy < r_sep2):
+                continue
+        peaks.append(int(i))
+    ws_w, ws_centers = [], []
     if peaks:
-        p_arr = np.array(peaks)
-        hot_idx = np.where(s > 0.5 * tau)[0]
-        sums = np.zeros(len(peaks))
-        cnts = np.zeros(len(peaks), dtype=int)
-        for i in hot_idx:
-            dx = px[i] - px[p_arr]; dx -= L * np.round(dx / L)
-            dy = py[i] - py[p_arr]; dy -= L * np.round(dy / L)
-            d2 = dx * dx + dy * dy
-            j = int(np.argmin(d2))
-            if d2[j] < (3.5 * a0) ** 2:
-                sums[j] += e[i] / denom
-                cnts[j] += 1
+        hot_idx = np.flatnonzero(s > 0.5 * tau)
+        dx = px[hot_idx, None] - px[peaks]
+        dx -= L * np.rint(dx / L)
+        dy = py[hot_idx, None] - py[peaks]
+        dy -= L * np.rint(dy / L)
+        d2 = dx * dx + dy * dy
+        best = np.argmin(d2, axis=1)
+        keep = d2[np.arange(len(best)), best] < (3.5 * a0) ** 2
+        sums = np.bincount(best[keep], weights=e[hot_idx[keep]] / denom, minlength=len(peaks))
+        cnts = np.bincount(best[keep], minlength=len(peaks))
         for j, p in enumerate(peaks):
             if cnts[j] >= n_min and sums[j] >= w_min_frac:
                 ws_w.append(float(sums[j]))
@@ -292,15 +330,19 @@ def segment_cores(psi_res, cfg, adj, tau=5.0, n_min=3, w_min_frac=0.0, r_sep_fac
     K_ws = len(ws_w)
     if K_ws > 0:
         wa = np.array(ws_w)
-        K_eff_ws = float((wa.sum() ** 2) / np.sum(wa ** 2))
+        K_eff_ws = float((wa.sum() ** 2) / np.sum(wa**2))
     else:
         K_eff_ws = 0.0
     return dict(
-        K_cc=K_cc, K_eff_cc=K_eff_cc,
-        K_ws=K_ws, K_eff_ws=K_eff_ws,
+        K_cc=K_cc,
+        K_eff_cc=K_eff_cc,
+        K_ws=K_ws,
+        K_eff_ws=K_eff_ws,
         pr_res=pr_res,
-        centers_cc=comp_centers, weights_cc=comp_w,
-        centers_ws=ws_centers, weights_ws=ws_w,
+        centers_cc=comp_centers,
+        weights_cc=comp_w,
+        centers_ws=ws_centers,
+        weights_ws=ws_w,
     )
 
 
@@ -341,52 +383,45 @@ def build_clamped_dictionary(cfg, H, R_d_fac=3.2, grid_fac=2.4, n_modes=3, w_cut
 
     # Deduplicate overlapping highly-correlated atoms, keeping softer ones first
     raw_atoms.sort(key=lambda t: t[0])
-    # Store sparse columns in a matrix D (2N x M)
-    cols = []
-    centers = []
-    omegas = []
-    rows_l, cols_l, vals_l = [], [], []
-    kept_vecs = []
-    for om, cxy, dofs, v in raw_atoms:
-        # Check overlap with already kept atoms using center proximity + dot product
-        dup = False
-        for k_idx in range(len(kept_vecs)):
-            ocx, ocy = centers[k_idx]
-            dx = cxy[0] - ocx; dx -= L * np.round(dx / L)
-            dy = cxy[1] - ocy; dy -= L * np.round(dy / L)
-            if dx * dx + dy * dy < (3.0 * a0) ** 2:
-                # Quick exact dot product via sparse stored dict
-                odofs, ov = kept_vecs[k_idx]
-                common, i1, i2 = np.intersect1d(dofs, odofs, assume_unique=True, return_indices=True)
-                if len(common) > 0:
-                    ovl = abs(float(np.dot(v[i1], ov[i2])))
-                    if ovl > 0.65:
-                        dup = True
-                        break
-        if dup:
-            continue
-        col_i = len(kept_vecs)
-        kept_vecs.append((dofs, v))
-        centers.append(cxy)
-        omegas.append(om)
-        rows_l.append(dofs)
-        cols_l.append(np.full(len(dofs), col_i, dtype=np.int32))
-        vals_l.append(v)
-
-    if not kept_vecs:
+    if not raw_atoms:
         return sp.csc_matrix((2 * N, 0)), np.zeros((0, 2)), np.zeros(0)
-    D = sp.csc_matrix(
-        (np.concatenate(vals_l), (np.concatenate(rows_l), np.concatenate(cols_l))),
-        shape=(2 * N, len(kept_vecs)),
-    )
-    return D, np.array(centers), np.array(omegas)
+    coords = np.array([a[1] for a in raw_atoms])
+    data = np.concatenate([a[3] for a in raw_atoms])
+    indices = np.concatenate([a[2] for a in raw_atoms])
+    ptr = np.cumsum([0] + [len(a[2]) for a in raw_atoms])
+    raw = sp.csc_matrix((data, indices, ptr), shape=(2 * N, len(raw_atoms)))
+    overlap = (raw.T @ raw).tocsr()
+    keep = np.ones(len(raw_atoms), dtype=bool)
+    for i, xy in enumerate(coords):
+        if not keep[i]:
+            continue
+        j = overlap.indices[overlap.indptr[i] : overlap.indptr[i + 1]]
+        g = overlap.data[overlap.indptr[i] : overlap.indptr[i + 1]]
+        j = j[(j > i) & (np.abs(g) > 0.65)]
+        if len(j):
+            delta = coords[j] - xy
+            delta -= L * np.rint(delta / L)
+            keep[j[(delta**2).sum(axis=1) < (3.0 * a0) ** 2]] = False
+    return raw[:, keep], coords[keep], np.array([a[0] for a in raw_atoms])[keep]
 
 
-def omp_decompose(psi, Qall, D, centers, L, a0, theta_stop=0.02, max_K=120,
-                  sep_fac=2.0, max_ovl=0.45, D_proj_cache=None, scale_theta_by_N=True):
-    """Joint acoustic + sparse local-QLV dictionary Orthogonal Matching Pursuit.
+def omp_decompose(
+    psi,
+    Qall,
+    D,
+    centers,
+    L,
+    a0,
+    theta_stop=0.02,
+    max_K=120,
+    sep_fac=2.0,
+    max_ovl=0.45,
+    D_proj_cache=None,
+    scale_theta_by_N=True,
+):
+    """Direct OMP on projected dictionary atoms.
 
-    Returns phonon fraction, QLV fraction, unexplained residual, K_omp, K_eff_omp,
+    Returns plane-wave fraction, fitted fraction, unexplained residual, K_omp, K_eff_omp,
     selected centers, leave-one-out variance weights, and residual curve.
     """
     M = D.shape[1]
@@ -399,12 +434,23 @@ def omp_decompose(psi, Qall, D, centers, L, a0, theta_stop=0.02, max_K=120,
     r0 = psi - psi_pw
     f_res = float(r0 @ r0)
     if M == 0 or f_res < 1e-12:
-        return dict(f_pw=f_pw, f_res=f_res, f_qlv=0.0, f_unexpl=f_res,
-                    K_omp=0, K_eff_omp=0.0, centers=[], weights=[], sel_idx=[], curve=[f_res])
+        return dict(
+            f_pw=f_pw,
+            f_res=f_res,
+            f_qlv=0.0,
+            f_unexpl=f_res,
+            K_omp=0,
+            K_eff_omp=0.0,
+            centers=[],
+            weights=[],
+            sel_idx=[],
+            curve=[f_res],
+        )
 
-    # Project dictionary orthogonal to Qall once (or reuse cache for a fixed frequency band!)
+    # Reuse the same projected dictionary for a fixed frequency.
     if D_proj_cache is not None:
         Dp, dnorms, valid = D_proj_cache
+        valid = valid.copy()
     else:
         Da = D.toarray()
         if Qall.shape[1] > 0:
@@ -423,10 +469,10 @@ def omp_decompose(psi, Qall, D, centers, L, a0, theta_stop=0.02, max_K=120,
     r_norm2 = f_res
     sep2 = (sep_fac * a0) ** 2
     N2 = len(psi)
-    # Null-calibrated adaptive threshold: 2.5 * E_null[max_m (v^T r)^2] ~ 2.5 * 2*ln(M)/(2N) * f_res
+    # Heuristic threshold proportional to ln(M)*f_res/N.
     eff_theta = (3.0 * (2.0 * np.log(max(M, 2)) / N2) * f_res) if scale_theta_by_N else theta_stop
 
-    # Active basis matrix A (orthonormalized incrementally via Gram-Schmidt for speed!)
+    # Incremental Gram-Schmidt on the active basis.
     Q_act = np.zeros((len(psi), 0))
     for _ in range(min(max_K, M)):
         corrs = np.abs(Dp.T @ r)
@@ -440,16 +486,14 @@ def omp_decompose(psi, Qall, D, centers, L, a0, theta_stop=0.02, max_K=120,
                 if corrs[idx] < 0:
                     best = -1
                     break
-                gain = float(corrs[idx] ** 2)
-                if gain < theta_stop * f_res and gain < theta_stop * 0.5:
-                    # Wait: check exact residual-normalized criterion!
-                    pass
                 # Check spatial separation
                 cx, cy = centers[idx]
                 ok = True
                 for s in selected:
-                    dx = cx - centers[s, 0]; dx -= L * np.round(dx / L)
-                    dy = cy - centers[s, 1]; dy -= L * np.round(dy / L)
+                    dx = cx - centers[s, 0]
+                    dx -= L * np.round(dx / L)
+                    dy = cy - centers[s, 1]
+                    dy -= L * np.round(dy / L)
                     if dx * dx + dy * dy < sep2:
                         ok = False
                         break
@@ -488,10 +532,20 @@ def omp_decompose(psi, Qall, D, centers, L, a0, theta_stop=0.02, max_K=120,
 
     K = len(selected)
     if K == 0:
-        return dict(f_pw=f_pw, f_res=f_res, f_qlv=0.0, f_unexpl=f_res,
-                    K_omp=0, K_eff_omp=0.0, centers=[], weights=[], sel_idx=[], curve=curve)
+        return dict(
+            f_pw=f_pw,
+            f_res=f_res,
+            f_qlv=0.0,
+            f_unexpl=f_res,
+            K_omp=0,
+            K_eff_omp=0.0,
+            centers=[],
+            weights=[],
+            sel_idx=[],
+            curve=curve,
+        )
 
-    # Exact joint OLS on Dp[:, selected] and leave-one-out variance contribution
+    # Joint least squares with a small diagonal regularizer.
     As = Dp[:, selected]
     G_mat = As.T @ As
     b_vec = As.T @ r0
@@ -499,73 +553,80 @@ def omp_decompose(psi, Qall, D, centers, L, a0, theta_stop=0.02, max_K=120,
     r_ols = r0 - As @ coef
     f_unexpl = float(r_ols @ r_ols)
     f_qlv = max(0.0, f_res - f_unexpl)
-    # Leave-one-out drop: for OLS with (A^T A)^{-1} = S, dropping j increases RSS by coef_j^2 / S_jj!
+    # In unregularized OLS, removing j increases RSS by coef_j^2 / S_jj.
     Sinv = la.inv(G_mat + 1e-12 * np.eye(K))
-    w_loo = (coef ** 2) / np.maximum(np.diag(Sinv), 1e-12)
+    w_loo = (coef**2) / np.maximum(np.diag(Sinv), 1e-12)
     w_sum = float(w_loo.sum())
-    K_eff = float((w_sum ** 2) / np.sum(w_loo ** 2)) if w_sum > 1e-14 else 0.0
+    K_eff = float((w_sum**2) / np.sum(w_loo**2)) if w_sum > 1e-14 else 0.0
     return dict(
-        f_pw=f_pw, f_res=f_res, f_qlv=f_qlv, f_unexpl=f_unexpl,
-        K_omp=K, K_eff_omp=K_eff,
+        f_pw=f_pw,
+        f_res=f_res,
+        f_qlv=f_qlv,
+        f_unexpl=f_unexpl,
+        K_omp=K,
+        K_eff_omp=K_eff,
         centers=[centers[s].tolist() for s in selected],
-        weights=w_loo.tolist(), sel_idx=selected, curve=curve,
+        weights=w_loo.tolist(),
+        sel_idx=selected,
+        coef=coef.tolist(),
+        curve=curve,
     )
 
 
-def cr_cluster_baseline(psi, vor_adj, top_frac=0.05, n_min=3):
+def cr_cluster_baseline(psi, vor_adj, top_frac=0.05, n_min=3, avg=None):
     """Method 3 (M3-CR): Mahajan et al. (arXiv:2409.13169) cage-relative top-5% Voronoi clustering."""
     N = len(vor_adj)
-    ux, uy = psi[0::2], psi[1::2]
-    e_cr = np.empty(N)
-    for i in range(N):
-        nb = vor_adj[i]
-        if nb:
-            dx = ux[i] - float(np.mean(ux[nb]))
-            dy = uy[i] - float(np.mean(uy[nb]))
-        else:
-            dx, dy = ux[i], uy[i]
-        e_cr[i] = dx * dx + dy * dy
+    if avg is None:
+        avg = neighbor_means(vor_adj)
+    u = psi.reshape(-1, 2)
+    e_cr = np.sum((u - avg @ u) ** 2, axis=1)
     thr = np.quantile(e_cr, 1.0 - top_frac)
     hot = e_cr >= thr
     visited = np.zeros(N, dtype=bool)
     sizes = []
     weights = []
     esum = float(e_cr.sum()) + 1e-30
-    for i in range(N):
-        if not hot[i] or visited[i]:
+    for i in np.flatnonzero(hot):
+        if visited[i]:
             continue
-        st = [i]; visited[i] = True; mem = []
+        st = [i]
+        visited[i] = True
+        mem = []
         while st:
-            u = st.pop(); mem.append(u)
+            u = st.pop()
+            mem.append(u)
             for v in vor_adj[u]:
                 if hot[v] and not visited[v]:
-                    visited[v] = True; st.append(v)
+                    visited[v] = True
+                    st.append(v)
         if len(mem) >= n_min:
             sizes.append(len(mem))
             weights.append(float(e_cr[mem].sum() / esum))
     K = len(sizes)
     Keff = float((sum(weights) ** 2) / sum(w * w for w in weights)) if K > 0 else 0.0
-    return dict(K_cr=K, K_eff_cr=Keff, n_hot=int(hot.sum()), mean_size=float(np.mean(sizes)) if K else 0.0)
+    return dict(
+        K_cr=K, K_eff_cr=Keff, n_hot=int(hot.sum()), mean_size=float(np.mean(sizes)) if K else 0.0
+    )
 
 
 def make_eshelby_quadrupole(cfg, cx, cy, theta, r_core=1.6):
-    """Off-dictionary synthetic 2D Eshelby quadrupole (pure-shear core + r^-1 far field)."""
+    """Off-dictionary tapered 2D Eshelby-like quadrupole."""
     L, x, y = cfg["L"], cfg["x"], cfg["y"]
-    dx = x - cx; dx -= L * np.round(dx / L)
-    dy = y - cy; dy -= L * np.round(dy / L)
+    dx = x - cx
+    dx -= L * np.round(dx / L)
+    dy = y - cy
+    dy -= L * np.round(dy / L)
     r2 = dx * dx + dy * dy
-    r = np.sqrt(r2)
     # Rotate into defect frame
     ct, st = np.cos(theta), np.sin(theta)
     xp = ct * dx + st * dy
     yp = -st * dx + ct * dy
     rc = r_core * (L / np.sqrt(cfg["N"]))
-    # Smooth regularized Eshelby transverse dipole-quadrupole displacement field:
-    # u_r ~ cos(2 phi) * r / (r^2 + rc^2), u_phi ~ -sin(2 phi) * ...
-    # Simpler divergence-free regularized quadrupolar vortex (pure shear core):
+    # Untapered field from a stream function. Multiplying by an envelope
+    # softens the periodic seam but can introduce divergence.
     # streamfunction Psi(x',y') = x' y' * (r^2 + rc^2)^{-1} => (u_xp, u_yp) = (dPsi/dyp, -dPsi/dxp)
     denom = r2 + rc * rc
-    env = np.exp(-r2 / (2.0 * (4.0 * rc) ** 2))  # gentle finite-box taper to avoid PBC kink
+    env = np.exp(-r2 / (2.0 * (4.0 * rc) ** 2))
     d_yp = (xp / denom - 2.0 * xp * yp * yp / (denom * denom)) * env
     d_xp = (yp / denom - 2.0 * xp * xp * yp / (denom * denom)) * env
     uxp, uyp = d_yp, -d_xp
@@ -573,14 +634,28 @@ def make_eshelby_quadrupole(cfg, cx, cy, theta, r_core=1.6):
     ux = ct * uxp - st * uyp
     uy = st * uxp + ct * uyp
     v = np.empty(2 * cfg["N"])
-    v[0::2] = ux; v[1::2] = uy
+    v[0::2] = ux
+    v[1::2] = uy
     v /= np.linalg.norm(v)
     return v
 
 
-def run_synthetic_validation(cfg, H, el, adj, vor_adj, D, centers, omegas, w_bp,
-                             tau=5.0, theta_stop=0.025, alpha_pw=1.5, rng_seed=123):
-    """Comprehensive planted-truth test (no inverse crime!)."""
+def run_synthetic_validation(
+    cfg,
+    H,
+    el,
+    adj,
+    vor_adj,
+    D,
+    centers,
+    omegas,
+    w_bp,
+    tau=5.0,
+    theta_stop=0.025,
+    alpha_pw=1.5,
+    rng_seed=123,
+):
+    """Nulls, off-dictionary quadrupoles and an in-dictionary sanity test."""
     rng = np.random.default_rng(rng_seed)
     N, L = cfg["N"], cfg["L"]
     a0 = L / np.sqrt(N)
@@ -595,15 +670,23 @@ def run_synthetic_validation(cfg, H, el, adj, vor_adj, D, centers, omegas, w_bp,
     Dp[:, ~valid] = 0.0
     cache = (Dp, dnorms, valid)
 
-    # Also build an off-dictionary larger-radius clamped dictionary (R_d=4.0, offset grid) for Test C
+    avg, avg_vor = neighbor_means(adj), neighbor_means(vor_adj)
+    # Draw independent linear combinations from the same near-resonant shell.
+    kT0 = w_bp / el["cT"]
+    _, _, Q_res = build_pw_basis(
+        cfg,
+        1.3 * kT0,
+        k_min=0.7 * kT0,
+        mode="shell",
+        w_target=w_bp,
+        cT=el["cT"],
+        cL=el["cL"],
+        shell_frac=0.35,
+    )
+    if Q_res.shape[1] == 0:
+        Q_res = Qall
+
     def random_pw():
-        # Resonant acoustic wave packet near w_bp
-        dk = 2.0 * np.pi / L
-        kT0 = w_bp / el["cT"]
-        QT_res, QL_res, Q_res = build_pw_basis(cfg, 1.3 * kT0, k_min=0.7 * kT0, mode="shell",
-                                               w_target=w_bp, cT=el["cT"], cL=el["cL"], shell_frac=0.35)
-        if Q_res.shape[1] == 0:
-            Q_res = Qall
         c = rng.standard_normal(Q_res.shape[1])
         v = Q_res @ c
         return v / np.linalg.norm(v)
@@ -620,8 +703,10 @@ def run_synthetic_validation(cfg, H, el, adj, vor_adj, D, centers, omegas, w_bp,
                 dk = 2.0 * np.pi / L
                 nx = int(np.round(kT0 * np.cos(ang) / dk))
                 ny = int(np.round(kT0 * np.sin(ang) / dk))
-                if nx == 0 and ny == 0: nx = 1
-                kx, ky = nx * dk, ny * dk; kk = np.hypot(kx, ky)
+                if nx == 0 and ny == 0:
+                    nx = 1
+                kx, ky = nx * dk, ny * dk
+                kk = np.hypot(kx, ky)
                 ph = rng.uniform(0, 2 * np.pi)
                 v = np.empty(2 * N)
                 v[0::2] = (-ky / kk) * np.cos(kx * cfg["x"] + ky * cfg["y"] + ph)
@@ -633,18 +718,32 @@ def run_synthetic_validation(cfg, H, el, adj, vor_adj, D, centers, omegas, w_bp,
             psi_pw = Qall @ (Qall.T @ psi)
             f_pw = float(psi_pw @ psi_pw)
             psi_res = psi - psi_pw
-            m1 = segment_cores(psi_res, cfg, adj, tau=tau)
+            m1 = segment_cores(psi_res, cfg, adj, avg=avg, tau=tau)
             m2 = omp_decompose(psi, Qall, D, centers, L, a0, theta_stop=theta_stop, D_proj_cache=cache)
-            m3 = cr_cluster_baseline(psi, vor_adj)
-            results.append(dict(
-                test=kind, K_true=0, f_pw_true=(0.0 if kind == "random_gauss" else 1.0),
-                f_pw_est=f_pw, M_pw=Qall.shape[1],
-                K_cc=m1["K_cc"], K_ws=m1["K_ws"], K_eff_ws=m1["K_eff_ws"],
-                K_omp=m2["K_omp"], K_eff_omp=m2["K_eff_omp"], f_qlv_omp=m2["f_qlv"],
-                K_cr=m3["K_cr"], K_eff_cr=m3["K_eff_cr"],
-                center_recall=np.nan, center_prec=np.nan, max_omp_corr2=float(np.max((Dp.T @ psi_res) ** 2)) if Dp.shape[1] else 0.0,
-                max_s_res=float(np.max(N * (psi_res[0::2]**2 + psi_res[1::2]**2) / max(1.0 - f_pw, 1e-12))),
-            ))
+            m3 = cr_cluster_baseline(psi, vor_adj, avg=avg_vor)
+            results.append(
+                dict(
+                    test=kind,
+                    K_true=0,
+                    f_pw_true=(0.0 if kind == "random_gauss" else 1.0),
+                    f_pw_est=f_pw,
+                    M_pw=Qall.shape[1],
+                    K_cc=m1["K_cc"],
+                    K_ws=m1["K_ws"],
+                    K_eff_ws=m1["K_eff_ws"],
+                    K_omp=m2["K_omp"],
+                    K_eff_omp=m2["K_eff_omp"],
+                    f_qlv_omp=m2["f_qlv"],
+                    K_cr=m3["K_cr"],
+                    K_eff_cr=m3["K_eff_cr"],
+                    center_recall=np.nan,
+                    center_prec=np.nan,
+                    max_omp_corr2=float(np.max((Dp.T @ psi_res) ** 2)) if Dp.shape[1] else 0.0,
+                    max_s_res=float(
+                        np.max(N * (psi_res[0::2] ** 2 + psi_res[1::2] ** 2) / max(1.0 - f_pw, 1e-12))
+                    ),
+                )
+            )
 
     # Test B: Off-dictionary Eshelby quadrupoles + resonant plane waves
     # Pick well-separated centers randomly
@@ -654,10 +753,13 @@ def run_synthetic_validation(cfg, H, el, adj, vor_adj, D, centers, omegas, w_bp,
             cx, cy = rng.uniform(0, L), rng.uniform(0, L)
             ok = True
             for ox, oy in chosen:
-                dx = cx - ox; dx -= L * np.round(dx / L)
-                dy = cy - oy; dy -= L * np.round(dy / L)
+                dx = cx - ox
+                dx -= L * np.round(dx / L)
+                dy = cy - oy
+                dy -= L * np.round(dy / L)
                 if dx * dx + dy * dy < (min_sep * a0) ** 2:
-                    ok = False; break
+                    ok = False
+                    break
             if ok:
                 chosen.append((cx, cy))
                 if len(chosen) == K:
@@ -670,8 +772,11 @@ def run_synthetic_validation(cfg, H, el, adj, vor_adj, D, centers, omegas, w_bp,
                 cs = pick_centers(K_true, min_sep=4.2)
                 if len(cs) < K_true:
                     continue
-                qs = [make_eshelby_quadrupole(cfg, cx, cy, rng.uniform(0, np.pi), r_core=1.3) for cx, cy in cs]
-                # Random equal-ish weights (range 1..2)
+                qs = [
+                    make_eshelby_quadrupole(cfg, cx, cy, rng.uniform(0, np.pi), r_core=1.3)
+                    for cx, cy in cs
+                ]
+                # Random positive weights before normalization
                 ws = rng.uniform(0.7, 1.5, size=K_true)
                 ws /= np.linalg.norm(ws)
                 v_loc = np.zeros(2 * N)
@@ -684,10 +789,12 @@ def run_synthetic_validation(cfg, H, el, adj, vor_adj, D, centers, omegas, w_bp,
                 psi_pw = Qall @ (Qall.T @ psi)
                 f_pw_est = float(psi_pw @ psi_pw)
                 psi_res = psi - psi_pw
-                m1 = segment_cores(psi_res, cfg, adj, tau=tau)
-                m1_abs = segment_cores(psi_res, cfg, adj, tau=tau, normalize_by_fres=False)
-                m2 = omp_decompose(psi, Qall, D, centers, L, a0, theta_stop=theta_stop, D_proj_cache=cache)
-                m3 = cr_cluster_baseline(psi, vor_adj)
+                m1 = segment_cores(psi_res, cfg, adj, avg=avg, tau=tau)
+                m1_abs = segment_cores(psi_res, cfg, adj, avg=avg, tau=tau, normalize_by_fres=False)
+                m2 = omp_decompose(
+                    psi, Qall, D, centers, L, a0, theta_stop=theta_stop, D_proj_cache=cache
+                )
+                m3 = cr_cluster_baseline(psi, vor_adj, avg=avg_vor)
                 th_abs = 3.0 * (2.0 * np.log(max(D.shape[1], 2)) / (2.0 * N))
                 ws_omp = np.array(m2["weights"]) if m2["weights"] else np.zeros(0)
                 # Center recall/precision for M1-ws within 2.5*a0
@@ -695,29 +802,47 @@ def run_synthetic_validation(cfg, H, el, adj, vor_adj, D, centers, omegas, w_bp,
                 hit_true = 0
                 for tx, ty in cs:
                     for ex, ey in est_xy:
-                        dx = tx - ex; dx -= L * np.round(dx / L)
-                        dy = ty - ey; dy -= L * np.round(dy / L)
+                        dx = tx - ex
+                        dx -= L * np.round(dx / L)
+                        dy = ty - ey
+                        dy -= L * np.round(dy / L)
                         if dx * dx + dy * dy < (2.5 * a0) ** 2:
-                            hit_true += 1; break
+                            hit_true += 1
+                            break
                 hit_est = 0
                 for ex, ey in est_xy:
                     for tx, ty in cs:
-                        dx = tx - ex; dx -= L * np.round(dx / L)
-                        dy = ty - ey; dy -= L * np.round(dy / L)
+                        dx = tx - ex
+                        dx -= L * np.round(dx / L)
+                        dy = ty - ey
+                        dy -= L * np.round(dy / L)
                         if dx * dx + dy * dy < (2.5 * a0) ** 2:
-                            hit_est += 1; break
-                results.append(dict(
-                    test="eshelby_plus_pw", K_true=K_true, f_pw_true=f_pw_true,
-                    f_pw_est=f_pw_est, M_pw=Qall.shape[1],
-                    K_cc=m1["K_cc"], K_ws=m1["K_ws"], K_eff_ws=m1["K_eff_ws"],
-                    K_cc_abs=m1_abs["K_cc"], K_ws_abs=m1_abs["K_ws"],
-                    K_omp=m2["K_omp"], K_eff_omp=m2["K_eff_omp"],
-                    K_omp_abs=int(np.sum(ws_omp >= th_abs)), f_qlv_omp=m2["f_qlv"],
-                    K_cr=m3["K_cr"], K_eff_cr=m3["K_eff_cr"],
-                    center_recall=hit_true / K_true,
-                    center_prec=(hit_est / len(est_xy)) if est_xy else 0.0,
-                    max_omp_corr2=np.nan, max_s_res=np.nan,
-                ))
+                            hit_est += 1
+                            break
+                results.append(
+                    dict(
+                        test="eshelby_plus_pw",
+                        K_true=K_true,
+                        f_pw_true=f_pw_true,
+                        f_pw_est=f_pw_est,
+                        M_pw=Qall.shape[1],
+                        K_cc=m1["K_cc"],
+                        K_ws=m1["K_ws"],
+                        K_eff_ws=m1["K_eff_ws"],
+                        K_cc_abs=m1_abs["K_cc"],
+                        K_ws_abs=m1_abs["K_ws"],
+                        K_omp=m2["K_omp"],
+                        K_eff_omp=m2["K_eff_omp"],
+                        K_omp_abs=int(np.sum(ws_omp >= th_abs)),
+                        f_qlv_omp=m2["f_qlv"],
+                        K_cr=m3["K_cr"],
+                        K_eff_cr=m3["K_eff_cr"],
+                        center_recall=hit_true / K_true,
+                        center_prec=(hit_est / len(est_xy)) if est_xy else 0.0,
+                        max_omp_corr2=np.nan,
+                        max_s_res=np.nan,
+                    )
+                )
 
     # Test C: Real dictionary atoms planted with plane waves (sanity ceiling)
     if D.shape[1] >= 16:
@@ -731,17 +856,21 @@ def run_synthetic_validation(cfg, H, el, adj, vor_adj, D, centers, omegas, w_bp,
                         cx, cy = centers[idx]
                         ok = True
                         for s in sel:
-                            dx = cx - centers[s, 0]; dx -= L * np.round(dx / L)
-                            dy = cy - centers[s, 1]; dy -= L * np.round(dy / L)
+                            dx = cx - centers[s, 0]
+                            dx -= L * np.round(dx / L)
+                            dy = cy - centers[s, 1]
+                            dy -= L * np.round(dy / L)
                             if dx * dx + dy * dy < (4.2 * a0) ** 2:
-                                ok = False; break
+                                ok = False
+                                break
                         if ok:
                             sel.append(int(idx))
                             if len(sel) == K_true:
                                 break
                     if len(sel) < K_true:
                         continue
-                    ws = rng.uniform(0.7, 1.5, size=K_true); ws /= np.linalg.norm(ws)
+                    ws = rng.uniform(0.7, 1.5, size=K_true)
+                    ws /= np.linalg.norm(ws)
                     v_loc = Da[:, sel] @ ws
                     v_loc /= np.linalg.norm(v_loc)
                     psi = np.sqrt(f_pw_true) * random_pw() + np.sqrt(1.0 - f_pw_true) * v_loc
@@ -749,297 +878,385 @@ def run_synthetic_validation(cfg, H, el, adj, vor_adj, D, centers, omegas, w_bp,
                     psi_pw = Qall @ (Qall.T @ psi)
                     f_pw_est = float(psi_pw @ psi_pw)
                     psi_res = psi - psi_pw
-                    m1 = segment_cores(psi_res, cfg, adj, tau=tau)
-                    m2 = omp_decompose(psi, Qall, D, centers, L, a0, theta_stop=theta_stop, D_proj_cache=cache)
-                    m3 = cr_cluster_baseline(psi, vor_adj)
+                    m1 = segment_cores(psi_res, cfg, adj, avg=avg, tau=tau)
+                    m2 = omp_decompose(
+                        psi, Qall, D, centers, L, a0, theta_stop=theta_stop, D_proj_cache=cache
+                    )
+                    m3 = cr_cluster_baseline(psi, vor_adj, avg=avg_vor)
                     # Center recall for M2-OMP
                     est_xy = m2["centers"]
                     true_xy = [centers[s] for s in sel]
-                    hit_true = sum(any(((tx-ex - L*np.round((tx-ex)/L))**2 + (ty-ey - L*np.round((ty-ey)/L))**2) < (2.5*a0)**2 for ex,ey in est_xy) for tx,ty in true_xy)
-                    hit_est = sum(any(((tx-ex - L*np.round((tx-ex)/L))**2 + (ty-ey - L*np.round((ty-ey)/L))**2) < (2.5*a0)**2 for tx,ty in true_xy) for ex,ey in est_xy)
-                    results.append(dict(
-                        test="dict_qlm_plus_pw", K_true=K_true, f_pw_true=f_pw_true,
-                        f_pw_est=f_pw_est, M_pw=Qall.shape[1],
-                        K_cc=m1["K_cc"], K_ws=m1["K_ws"], K_eff_ws=m1["K_eff_ws"],
-                        K_omp=m2["K_omp"], K_eff_omp=m2["K_eff_omp"], f_qlv_omp=m2["f_qlv"],
-                        K_cr=m3["K_cr"], K_eff_cr=m3["K_eff_cr"],
-                        center_recall=hit_true / K_true,
-                        center_prec=(hit_est / len(est_xy)) if est_xy else 0.0,
-                        max_omp_corr2=np.nan, max_s_res=np.nan,
-                    ))
+                    hit_true = sum(
+                        any(
+                            (
+                                (tx - ex - L * np.round((tx - ex) / L)) ** 2
+                                + (ty - ey - L * np.round((ty - ey) / L)) ** 2
+                            )
+                            < (2.5 * a0) ** 2
+                            for ex, ey in est_xy
+                        )
+                        for tx, ty in true_xy
+                    )
+                    hit_est = sum(
+                        any(
+                            (
+                                (tx - ex - L * np.round((tx - ex) / L)) ** 2
+                                + (ty - ey - L * np.round((ty - ey) / L)) ** 2
+                            )
+                            < (2.5 * a0) ** 2
+                            for tx, ty in true_xy
+                        )
+                        for ex, ey in est_xy
+                    )
+                    results.append(
+                        dict(
+                            test="dict_qlm_plus_pw",
+                            K_true=K_true,
+                            f_pw_true=f_pw_true,
+                            f_pw_est=f_pw_est,
+                            M_pw=Qall.shape[1],
+                            K_cc=m1["K_cc"],
+                            K_ws=m1["K_ws"],
+                            K_eff_ws=m1["K_eff_ws"],
+                            K_omp=m2["K_omp"],
+                            K_eff_omp=m2["K_eff_omp"],
+                            f_qlv_omp=m2["f_qlv"],
+                            K_cr=m3["K_cr"],
+                            K_eff_cr=m3["K_eff_cr"],
+                            center_recall=hit_true / K_true,
+                            center_prec=(hit_est / len(est_xy)) if est_xy else 0.0,
+                            max_omp_corr2=np.nan,
+                            max_s_res=np.nan,
+                        )
+                    )
     return pd.DataFrame(results)
 
 
-def solve_modes_for_cfg(H, N, w_targets=None, k_per_target=35, full_max_N=1024):
-    """Exact harmonic eigenmodes. Full eigh for N <= full_max_N; sparse shift-invert eigsh otherwise."""
-    if N <= full_max_N:
-        Hd = H.toarray()
-        evals, evecs = la.eigh(Hd)
-        return evals, evecs
-    # Sparse shift-invert around requested target frequencies
-    all_ev, all_ec = [], []
-    # Also grab lowest 25 modes above translations (sigma = 1e-3)
-    for wt in w_targets:
-        sig = float(wt * wt)
-        try:
-            ev, ec = spla.eigsh(H, k=k_per_target, sigma=sig, which="LM", tol=1e-9)
-            order = np.argsort(ev)
-            ev, ec = ev[order], ec[:, order]
-            # Verify residual
-            for j in range(len(ev)):
-                if ev[j] > 1e-6:
-                    res = np.linalg.norm(H @ ec[:, j] - ev[j] * ec[:, j])
-                    if res < 1e-6 * max(1.0, abs(ev[j])):
-                        all_ev.append(ev[j])
-                        all_ec.append(ec[:, j])
-        except Exception as e:
-            print(f"  eigsh warning at w={wt:.3f}: {e}")
-    if not all_ev:
-        return np.zeros(0), np.zeros((2 * N, 0))
-    ev = np.array(all_ev)
-    ec = np.column_stack(all_ec)
-    # Deduplicate near-identical eigenvalues (same mode found by two shifts)
-    order = np.argsort(ev)
-    ev, ec = ev[order], ec[:, order]
-    keep = [0]
-    for j in range(1, len(ev)):
-        if abs(ev[j] - ev[keep[-1]]) < 1e-7 * max(1.0, ev[j]) and abs(float(ec[:, j] @ ec[:, keep[-1]])) > 0.9:
-            continue
-        keep.append(j)
-    return ev[keep], ec[:, keep]
+FRACTIONS = (0.22, 0.35, 0.50, 0.70, 0.85, 1.0, 1.18, 1.40, 1.75, 2.20)
+
+
+def solve_low_spectrum(H, omega_max, block=64):
+    """Follow overlapping real shift-invert windows, starting below translation.
+
+    Check overlap of the *actual* Ritz values. This also samples a window
+    wider than one block without favoring its center over its edges.
+    """
+    v0 = np.random.default_rng(312).standard_normal(H.shape[0])
+    lam = np.empty(0)
+    vectors = []
+    sig = -1.0e-4
+    while len(lam) == 0 or lam[-1] < omega_max**2:
+        ev, ec = spla.eigsh(H, k=block, which="LM", sigma=sig, tol=1.0e-10, v0=v0)
+        order = np.argsort(ev)
+        ev, ec = ev[order], ec[:, order]
+        if len(lam):
+            # Require two or more repeated eigenvalues at the join, with no
+            # missing interior match. Move the shift left on a gap.
+            overlap = int(np.searchsorted(ev, lam[-1] + 1.0e-8, side="right"))
+            if overlap < 2:
+                if sig <= lam[-1]:
+                    raise ArithmeticError("no spectral overlap")
+                sig = lam[-1]
+                continue
+            if overlap == len(ev) or not np.allclose(
+                lam[-overlap:], ev[:overlap], rtol=1.0e-8, atol=1.0e-8
+            ):
+                raise ArithmeticError("inconsistent spectral windows")
+        else:
+            overlap = 0
+        lam = np.concatenate((lam, ev[overlap:]))
+        vectors.append(ec[:, overlap:])
+        sig = lam[-1] + 0.36 * (ev[-1] - ev[0])
+    return lam, np.column_stack(vectors)
+
+
+def check_spectrum(ev):
+    # Reject an unstable sample or additional zero modes instead of silently
+    # dropping nonpositive modes. See also the pinned-Hessian check.
+    if np.max(np.abs(ev[:2])) > 1.0e-6 or ev[2] <= 1.0e-6:
+        raise ValueError("expected precisely two translation modes")
+    if np.min(np.diff(ev[2:])) < 1.0e-9:
+        raise ValueError("unresolved or duplicated eigenvalues")
+
+
+def vdos(w_all, el, L, N):
+    ws = np.concatenate(w_all)
+    edges = np.linspace(0.0, np.quantile(ws, 0.995), 80)
+    hist, _ = np.histogram(ws, bins=edges, density=True)
+    wc = 0.5 * (edges[:-1] + edges[1:])
+    red = hist / wc
+    sm = np.convolve(red, [0.25, 0.5, 0.25], mode="same")
+    dmean = el.wD.mean()
+    ok = (wc >= 0.04 * dmean) & (wc <= 0.65 * dmean)
+    w_detected = float(wc[np.argmax(np.where(ok, sm, -1.0))])
+    deb = (el.cT.mean() ** (-2) + el.cL.mean() ** (-2)) / (4.0 * np.pi * N / (L * L))
+    return pd.DataFrame(
+        dict(omega=wc, D_omega=hist, D_over_omega=red, D_over_omega_sm=sm, D_debye_over_omega=deb)
+    ), w_detected
+
+
+def sample_windows(ws, ref, cap, fractions, tail):
+    # A mode can belong to neighboring windows or the low tail. It is
+    # decomposed once, with the same projector wherever it occurs.
+    bins = {}
+    if tail:
+        for j in range(min(8, len(ws))):
+            bins[j] = [-1.0]
+    for b in fractions:
+        target = b * ref
+        which = np.flatnonzero((ws >= 0.9 * target) & (ws <= 1.1 * target))
+        if len(which) > cap:
+            which = which[np.linspace(0, len(which) - 1, cap, dtype=int)]
+        for j in which:
+            bins.setdefault(int(j), []).append(b)
+    return bins
+
+
+def get_system(base):
+    cfg = load_cfg(base + ".cfg")
+    N = cfg["N"]
+    H, G_aff, Xi = load_hess(base + ".hess")
+    K_aff, XiP = load_bulk(base + ".bulk", N)
+    el = compute_elastic_moduli(H, G_aff, Xi, K_aff, XiP, N, cfg["L"])
+    if el["G"] <= 0 or el["K"] <= 0:
+        raise ValueError(f"nonpositive modulus in {base}")
+    el["cfg_id"] = int(os.path.basename(base)[1:])
+    return cfg, H, el
+
+
+def analyze_cfg(cfg, H, el, ev, ec, ref, check_ref, args, ci):
+    """Decompose selected eigenvectors. The normalized residual is shared."""
+    N, L = cfg["N"], cfg["L"]
+    cid = el["cfg_id"]
+    ws = np.sqrt(ev)
+    bins = sample_windows(ws, ref, args.modes_per_bin, FRACTIONS, True)
+    extra = sample_windows(ws, check_ref, args.modes_per_bin, (0.5, 1.0), False) if check_ref else {}
+    selected = sorted(set(bins) | set(extra))
+    r_nn = estimate_r_nn(cfg)
+    adj, _ = build_periodic_neighbors(cfg, r_nn)
+    vor = build_periodic_voronoi_neighbors(cfg)
+    avg, avg_vor = neighbor_means(adj), neighbor_means(vor)
+    D, centers, omegas = build_clamped_dictionary(cfg, H, w_ref=ref)
+    if not D.shape[1]:
+        raise ValueError("empty dictionary")
+    if args.run_synth and ci == 0:
+        ds = run_synthetic_validation(
+            cfg, H, el, adj, vor, D, centers, omegas, ref, tau=args.tau, alpha_pw=args.alpha_pw
+        )
+        ds.to_csv(args.outprefix + "_synth.csv", index=False)
+
+    def cutoff(w, alpha=args.alpha_pw):
+        return max(alpha * w / el["cT"], 1.05 * 2.0 * np.pi / L)
+
+    kmax = cutoff(ws[selected[-1]])
+    sensitive = [j for j in bins if ci < 4 and N <= 1024 and any(b in (0.35, 1.0) for b in bins[j])]
+    if sensitive:
+        kmax = max(kmax, cutoff(ws[max(sensitive)], 2.5))
+    bank = WaveBank(cfg, kmax)
+    design = ProjectedDictionary(D, centers, L, bank)
+    rows, refits, sens, components = [], [], [], []
+    for j in selected:
+        om = ws[j]
+        psi = ec[:, j]
+        eig_err = float(la.norm(H @ psi - ev[j] * psi) / max(1.0, ev[j]))
+        if eig_err > 1.0e-7 or abs(psi @ psi - 1.0) > 1.0e-9:
+            raise ArithmeticError("bad Ritz vector")
+        e = psi[0::2] ** 2 + psi[1::2] ** 2
+        pr = 1.0 / (N * (e @ e))
+        m = bank.width(cutoff(om))
+        r = bank.residual(psi, m)
+        f_res = float(r @ r)
+        f_pw = 1.0 - f_res
+        f_null = m / N
+        ft, fl = bank.polarizations(psi, m)
+        rel = segment_cores(r, cfg, adj, tau=args.tau, avg=avg)
+        tot = segment_cores(r, cfg, adj, tau=args.tau, avg=avg, normalize_by_fres=False)
+        fit = design.fit(r, m)
+        cr = cr_cluster_baseline(psi, vor, avg=avg_vor)
+        wt = np.asarray(fit["weights"])
+        active = wt[wt >= design.theta]
+        n_abs = len(active)
+        eff_abs = active.sum() ** 2 / (active @ active) if n_abs else 0.0
+        data = dict(
+            cfg_id=cid,
+            N=N,
+            mode_idx=j,
+            omega=om,
+            PR=pr,
+            N_PR=N * pr,
+            M_pw=2 * m,
+            f_pw_null=f_null,
+            f_pw=f_pw,
+            f_pw_exc=(f_pw - f_null) / (1.0 - f_null),
+            f_T=ft,
+            f_L=fl,
+            f_res=f_res,
+            pr_res=rel["pr_res"],
+            K_cc=rel["K_cc"],
+            K_eff_cc=rel["K_eff_cc"],
+            K_ws=rel["K_ws"],
+            K_eff_ws=rel["K_eff_ws"],
+            K_cc_abs=tot["K_cc"],
+            K_eff_cc_abs=tot["K_eff_cc"],
+            K_ws_abs=tot["K_ws"],
+            K_eff_ws_abs=tot["K_eff_ws"],
+            K_omp=fit["K_omp"],
+            K_eff_omp=fit["K_eff_omp"],
+            K_omp_abs=n_abs,
+            K_eff_omp_abs=eff_abs,
+            K_omp_1pct=int(np.sum(wt >= 0.01)),
+            f_qlv_omp=fit["f_qlv"],
+            f_unexpl_omp=fit["f_unexpl"],
+            K_cr=cr["K_cr"],
+            K_eff_cr=cr["K_eff_cr"],
+            cT=el["cT"],
+            cL=el["cL"],
+            G=el["G"],
+            om_over_w1=om / (el["cT"] * 2.0 * np.pi / L),
+            M_dict=D.shape[1],
+            r_nn=r_nn,
+            theta_abs=design.theta,
+            eig_resid=eig_err,
+        )
+        for b in bins.get(j, []):
+            rows.append(dict(data, bin_fb=b, is_lowest_tail=int(b < 0), om_over_wBP=om / ref, w_ref=ref))
+        for b in extra.get(j, []):
+            refits.append(
+                dict(data, bin_fb=b, is_lowest_tail=0, om_over_wBP=om / check_ref, w_ref=check_ref)
+            )
+        if 1.0 in bins.get(j, []):
+            # Fix eigenvector sign for export. Atom signs can still depend
+            # on the LAPACK implementation, so store the signs at their
+            # largest-amplitude coordinates for reconstructing coefficients.
+            indices = fit["sel_idx"]
+            global_sign = np.sign(psi[np.argmax(np.abs(psi))])
+            atom_signs = []
+            for a in indices:
+                col = D.data[D.indptr[a] : D.indptr[a + 1]]
+                atom_signs.append(np.sign(col[np.argmax(np.abs(col))]))
+            components.append(
+                dict(
+                    cfg_id=cid,
+                    mode_idx=j,
+                    omega=om,
+                    cc_centers=rel["centers_cc"],
+                    cc_weights=rel["weights_cc"],
+                    ws_centers=rel["centers_ws"],
+                    ws_weights=rel["weights_ws"],
+                    atom_ids=indices,
+                    atom_centers=centers[indices].tolist(),
+                    coefficients=(global_sign * np.asarray(fit["coef"]) * atom_signs).tolist(),
+                    loo_weights=fit["weights"],
+                )
+            )
+        if j in sensitive:
+            for alpha in (1.25, 1.5, 2.0, 2.5):
+                width = bank.width(cutoff(om, alpha))
+                res = bank.residual(psi, width)
+                for tv in (4.0, 5.0, 6.0):
+                    test = segment_cores(res, cfg, adj, tau=tv, avg=avg)
+                    for b in bins[j]:
+                        if b in (0.35, 1.0):
+                            sens.append(
+                                dict(
+                                    cfg_id=cid,
+                                    mode_idx=j,
+                                    bin_fb=b,
+                                    om_over_wBP=om / ref,
+                                    alpha_pw=alpha,
+                                    tau=tv,
+                                    f_pw=1.0 - res @ res,
+                                    M_pw=2 * width,
+                                    K_cc=test["K_cc"],
+                                    K_ws=test["K_ws"],
+                                    K_eff_ws=test["K_eff_ws"],
+                                )
+                            )
+    return rows, refits, sens, components
 
 
 def main():
-    ap = argparse.ArgumentParser()
-    ap.add_argument("--datadir", required=True)
-    ap.add_argument("--outprefix", required=True)
-    ap.add_argument("--w_bp", type=float, default=-1.0, help="Precomputed w_BP (else auto-detect from full VDoS)")
-    ap.add_argument("--alpha_pw", type=float, default=1.5)
-    ap.add_argument("--tau", type=float, default=5.0)
-    ap.add_argument("--theta_stop", type=float, default=0.025)
-    ap.add_argument("--run_synth", action="store_true")
-    ap.add_argument("--max_cfgs", type=int, default=999)
-    ap.add_argument("--modes_per_bin", type=int, default=18)
-    args = ap.parse_args()
-
-    cfgs_paths = sorted(glob.glob(os.path.join(args.datadir, "c*.cfg")),
-                        key=lambda p: int(os.path.basename(p)[1:-4]))
-    cfgs_paths = cfgs_paths[: args.max_cfgs]
-    print(f"Loaded {len(cfgs_paths)} configs from {args.datadir}")
-
-    # Pass 1: elastic moduli + full VDoS (if N <= 1024) to determine w_BP cleanly
-    el_list = []
-    all_w_dos = []
-    all_wT_dos = []
-    N0 = None
-    for cp in cfgs_paths:
-        base = cp[:-4]
-        cfg = load_cfg(cp)
-        N0 = cfg["N"]
-        H, G_aff, Xi = load_hess(base + ".hess")
-        K_aff, XiP = load_bulk(base + ".bulk", N0)
-        el = compute_elastic_moduli(H, G_aff, Xi, K_aff, XiP, N0, cfg["L"])
-        el["cfg_id"] = int(os.path.basename(cp)[1:-4])
-        if N0 <= 1024:
-            ev, ec = la.eigh(H.toarray())
-            pos = ev > 1e-6
-            evp = ev[pos]
-            w = np.sqrt(evp)
-            el["n_neg"] = int(np.sum(ev < -1e-6))
-            el["w_min"] = float(w[0]) if len(w) else np.nan
-            el["w_max"] = float(w[-1]) if len(w) else np.nan
-            all_w_dos.append(w)
+    p = argparse.ArgumentParser(description=__doc__)
+    p.add_argument("--datadir", required=True)
+    p.add_argument("--outprefix", required=True)
+    p.add_argument(
+        "--w_bp", type=float, default=-1.0, help="Nominal frequency. Auto-select at N<=1024 if omitted."
+    )
+    p.add_argument(
+        "--check_ref",
+        type=float,
+        default=None,
+        help="Second reference for half and peak bins. Use 0 for current VDoS peak.",
+    )
+    p.add_argument("--alpha_pw", type=float, default=1.5)
+    p.add_argument("--tau", type=float, default=5.0)
+    p.add_argument("--run_synth", action="store_true")
+    p.add_argument("--max_cfgs", type=int, default=999)
+    p.add_argument("--modes_per_bin", type=int, default=18)
+    args = p.parse_args()
+    os.makedirs(os.path.dirname(args.outprefix) or ".", exist_ok=True)
+    paths = sorted(
+        glob.glob(os.path.join(args.datadir, "c*.cfg")), key=lambda f: int(os.path.basename(f)[1:-4])
+    )[: args.max_cfgs]
+    if not paths or args.modes_per_bin <= 0:
+        p.error("supply configurations and a positive sample limit")
+    N = load_cfg(paths[0])["N"]
+    if N > 1024 and (args.w_bp <= 0 or args.check_ref == 0):
+        p.error("supply positive references for N>1024")
+    systems = []
+    w_all = []
+    start = time.time()
+    for path in paths:
+        cfg, H, el = get_system(path[:-4])
+        if cfg["N"] != N:
+            raise ValueError("mixed system sizes")
+        if N <= 1024:
+            ev, ec = la.eigh(H.toarray(), driver="evd")
+            check_spectrum(ev)
+            ev, ec = ev[2:], ec[:, 2:]
+            w_all.append(np.sqrt(ev))
+            el.update(n_neg=0, w_min=np.sqrt(ev[0]), w_max=np.sqrt(ev[-1]))
         else:
-            el["n_neg"] = 0
-            el["w_min"] = np.nan
-            el["w_max"] = np.nan
-        el_list.append(el)
-
-    df_el = pd.DataFrame(el_list)
-    mean_cT = float(df_el["cT"].mean())
-    mean_cL = float(df_el["cL"].mean())
-    mean_wD = float(df_el["wD"].mean())
-    print(f"N={N0}: G={df_el['G'].mean():.3f}±{df_el['G'].std():.3f}, K={df_el['K'].mean():.3f}, "
-          f"cT={mean_cT:.3f}, cL={mean_cL:.3f}, wD={mean_wD:.3f}, n_neg_tot={df_el['n_neg'].sum()}")
-
-    # Compute VDoS and w_BP if full spectrum available
-    w_bp = args.w_bp
-    if all_w_dos:
-        ws = np.concatenate(all_w_dos)
-        bins = np.linspace(0.0, np.quantile(ws, 0.995), 80)
-        hist, edges = np.histogram(ws, bins=bins, density=True)
-        wc = 0.5 * (edges[:-1] + edges[1:])
-        red = hist / np.maximum(wc, 1e-12)
-        # Smooth mildly and pick peak in [0.05, 0.6]*wD
-        mask = (wc >= 0.04 * mean_wD) & (wc <= 0.65 * mean_wD)
-        kernel = np.array([0.25, 0.5, 0.25])
-        red_sm = np.convolve(red, kernel, mode="same")
-        idx_bp = np.argmax(np.where(mask, red_sm, -1.0))
-        w_bp_det = float(wc[idx_bp])
-        if w_bp <= 0:
-            w_bp = w_bp_det
-        df_dos = pd.DataFrame(dict(omega=wc, D_omega=hist, D_over_omega=red, D_over_omega_sm=red_sm,
-                                   D_debye_over_omega=float(1.0 / (4.0 * np.pi * (N0 / (df_el['G'].mean()/mean_cT**2)) )) if False else
-                                   (1.0 / (4.0 * np.pi * float(N0 / (load_cfg(cfgs_paths[0])["L"] ** 2))) * (1.0 / mean_cT**2 + 1.0 / mean_cL**2))))
-        df_dos.to_csv(args.outprefix + "_vdos.csv", index=False)
-        print(f"Detected w_BP = {w_bp_det:.4f} (using w_BP = {w_bp:.4f}, w_BP/w_D = {w_bp/mean_wD:.4f})")
-    else:
-        assert w_bp > 0, "Must pass --w_bp for N > 1024"
-
-    df_el.to_csv(args.outprefix + "_elastic.csv", index=False)
-
-    # Frequency bin centers relative to w_BP
-    frac_bins = [0.22, 0.35, 0.50, 0.70, 0.85, 1.00, 1.18, 1.40, 1.75, 2.20]
-    w_targets = [f * w_bp for f in frac_bins]
-
-    # Run synthetic validation on config 0 if requested
-    if args.run_synth:
-        t0 = time.time()
-        cp0 = cfgs_paths[0]; base0 = cp0[:-4]
-        cfg0 = load_cfg(cp0)
-        H0, G_aff0, Xi0 = load_hess(base0 + ".hess")
-        K_aff0, XiP0 = load_bulk(base0 + ".bulk", cfg0["N"])
-        el0 = compute_elastic_moduli(H0, G_aff0, Xi0, K_aff0, XiP0, cfg0["N"], cfg0["L"])
-        r_nn0 = estimate_r_nn(cfg0)
-        adj0, _ = build_periodic_neighbors(cfg0, r_nn0)
-        vor0 = build_periodic_voronoi_neighbors(cfg0)
-        D0, cen0, om0 = build_clamped_dictionary(cfg0, H0, w_ref=w_bp, w_cut_fac=10.0)
-        print(f"Synth cfg0: r_nn={r_nn0:.3f}, dict_atoms={D0.shape[1]}, running planted-truth tests...")
-        df_syn = run_synthetic_validation(cfg0, H0, el0, adj0, vor0, D0, cen0, om0, w_bp,
-                                          tau=args.tau, theta_stop=args.theta_stop, alpha_pw=args.alpha_pw)
-        df_syn.to_csv(args.outprefix + "_synth.csv", index=False)
-        print(f"Synth done in {time.time()-t0:.1f}s ({len(df_syn)} trials)")
-
-    # Pass 2: Mode-resolved decomposition across ensemble
-    rows = []
-    # Also run a sensitivity subset on first 5 configs (varying alpha_pw, tau, theta_stop)
-    sens_rows = []
-    # Use fixed 15s cap? For N >= 2048, skip redundant sensitivity loops on large matrices if ci>=2
-    for ci, cp in enumerate(cfgs_paths):
-        t0 = time.time()
-        cid = int(os.path.basename(cp)[1:-4])
-        base = cp[:-4]
-        cfg = load_cfg(cp)
-        N, L = cfg["N"], cfg["L"]
-        a0 = L / np.sqrt(N)
-        H, G_aff, Xi = load_hess(base + ".hess")
-        K_aff, XiP = load_bulk(base + ".bulk", N)
-        el = compute_elastic_moduli(H, G_aff, Xi, K_aff, XiP, N, L)
-        if el["G"] <= 0:
-            continue
-        r_nn = estimate_r_nn(cfg)
-        adj, _ = build_periodic_neighbors(cfg, r_nn)
-        vor_adj = build_periodic_voronoi_neighbors(cfg)
-        D, centers, omegas = build_clamped_dictionary(cfg, H, w_ref=w_bp, w_cut_fac=10.0)
-        Da = D.toarray()
-
-        ev, ec = solve_modes_for_cfg(H, N, w_targets=w_targets, k_per_target=max(20, args.modes_per_bin + 6))
-        pos = ev > 1e-6
-        ev, ec = ev[pos], ec[:, pos]
-        ws = np.sqrt(ev)
-
-        # Pick modes near each frequency target bin (plus lowest 8 modes for the isolated tail!)
-        selected_indices = set()
-        low_idxs = list(range(min(8, len(ws))))
-        for idx in low_idxs:
-            selected_indices.add((idx, -1.0))  # tagged as lowest tail
-        for fb in frac_bins:
-            wt = fb * w_bp
-            lo, hi = wt * 0.90, wt * 1.10
-            cand = np.where((ws >= lo) & (ws <= hi))[0]
-            if len(cand) > args.modes_per_bin:
-                # Sample evenly across the window
-                pick = cand[np.linspace(0, len(cand) - 1, args.modes_per_bin, dtype=int)]
-            else:
-                pick = cand
-            for idx in pick:
-                selected_indices.add((int(idx), fb))
-
-        # Cache PW basis & projected dictionary per rounded bin frequency
-        pw_cache = {}
-        for midx, bin_fb in sorted(selected_indices):
-            om = float(ws[midx])
-            psi = ec[:, midx]
-            # Participation ratio PR = (1/N) / sum |psi_i|^4
-            e_full = psi[0::2] ** 2 + psi[1::2] ** 2
-            pr = float(1.0 / (N * np.sum(e_full ** 2)))
-            # Use bin-center k_c (or exact mode k_c) rounded to 1% for caching
-            w_key = round(om / w_bp, 2)
-            if w_key not in pw_cache:
-                k_c = args.alpha_pw * om / el["cT"]
-                # Ensure at least first nonzero k shell is included
-                k_c = max(k_c, 1.05 * 2.0 * np.pi / L)
-                QT, QL, Qall = build_pw_basis(cfg, k_c)
-                if Da.shape[1] > 0:
-                    Dp = Da - Qall @ (Qall.T @ Da)
-                    dn = np.linalg.norm(Dp, axis=0)
-                    val = dn > 0.35
-                    Dp[:, val] /= dn[val]
-                    Dp[:, ~val] = 0.0
-                else:
-                    Dp, dn, val = Da, np.zeros(0), np.zeros(0, dtype=bool)
-                pw_cache[w_key] = (QT, QL, Qall, (Dp, dn, val))
-            QT, QL, Qall, dcache = pw_cache[w_key]
-            f_T = float(np.sum((QT.T @ psi) ** 2)) if QT.shape[1] else 0.0
-            f_L = float(np.sum((QL.T @ psi) ** 2)) if QL.shape[1] else 0.0
-            psi_pw = Qall @ (Qall.T @ psi) if Qall.shape[1] else np.zeros_like(psi)
-            f_pw = float(psi_pw @ psi_pw)
-            psi_res = psi - psi_pw
-            M_pw = Qall.shape[1]
-            f_null = M_pw / (2.0 * N)
-            f_pw_exc = (f_pw - f_null) / max(1.0 - f_null, 1e-12)
-
-            m1 = segment_cores(psi_res, cfg, adj, tau=args.tau, normalize_by_fres=True)
-            m1_abs = segment_cores(psi_res, cfg, adj, tau=args.tau, normalize_by_fres=False)
-            m2 = omp_decompose(psi, Qall, D, centers, L, a0, theta_stop=args.theta_stop, D_proj_cache=dcache)
-            m3 = cr_cluster_baseline(psi, vor_adj)
-            # Null-calibrated absolute mode-energy count in OMP (rejects weak non-affine acoustic dressing!)
-            M_d = D.shape[1]
-            th_abs = 3.0 * (2.0 * np.log(max(M_d, 2)) / (2.0 * N))
-            ws_omp = np.array(m2["weights"]) if m2["weights"] else np.zeros(0)
-            k_omp_abs = int(np.sum(ws_omp >= th_abs))
-            ws_abs = ws_omp[ws_omp >= th_abs]
-            keff_omp_abs = float((ws_abs.sum() ** 2) / np.sum(ws_abs ** 2)) if len(ws_abs) else 0.0
-            k_omp_1pct = int(np.sum(ws_omp >= 0.01))
-            rows.append(dict(
-                cfg_id=cid, N=N, mode_idx=midx, omega=om, om_over_wBP=om / w_bp, bin_fb=bin_fb,
-                PR=pr, N_PR=N * pr,
-                M_pw=M_pw, f_pw_null=f_null, f_pw=f_pw, f_pw_exc=f_pw_exc, f_T=f_T, f_L=f_L,
-                f_res=1.0 - f_pw, pr_res=m1["pr_res"],
-                K_cc=m1["K_cc"], K_eff_cc=m1["K_eff_cc"],
-                K_ws=m1["K_ws"], K_eff_ws=m1["K_eff_ws"],
-                K_cc_abs=m1_abs["K_cc"], K_eff_cc_abs=m1_abs["K_eff_cc"],
-                K_ws_abs=m1_abs["K_ws"], K_eff_ws_abs=m1_abs["K_eff_ws"],
-                K_omp=m2["K_omp"], K_eff_omp=m2["K_eff_omp"],
-                K_omp_abs=k_omp_abs, K_eff_omp_abs=keff_omp_abs, K_omp_1pct=k_omp_1pct,
-                f_qlv_omp=m2["f_qlv"], f_unexpl_omp=m2["f_unexpl"],
-                K_cr=m3["K_cr"], K_eff_cr=m3["K_eff_cr"],
-                cT=el["cT"], cL=el["cL"], G=el["G"],
-                is_lowest_tail=int(bin_fb < 0),
-                om_over_w1=om / (el["cT"] * 2.0 * np.pi / L),
-            ))
-
-            # Sensitivity check near BP (0.9 <= w/w_BP <= 1.1) and tail on first 5 configs
-            if ci < 4 and N <= 1024 and (bin_fb == 1.00 or bin_fb == 0.35):
-                for a_p in (1.25, 1.5, 2.0, 2.5):
-                    kc_s = max(a_p * om / el["cT"], 1.05 * 2.0 * np.pi / L)
-                    _, _, Qa_s = build_pw_basis(cfg, kc_s)
-                    pr_s = psi - Qa_s @ (Qa_s.T @ psi)
-                    fp_s = 1.0 - float(pr_s @ pr_s)
-                    for tv in (4.0, 5.0, 6.0):
-                        ms = segment_cores(pr_s, cfg, adj, tau=tv)
-                        sens_rows.append(dict(
-                            cfg_id=cid, bin_fb=bin_fb, om_over_wBP=om / w_bp,
-                            alpha_pw=a_p, tau=tv, f_pw=fp_s, M_pw=Qa_s.shape[1],
-                            K_cc=ms["K_cc"], K_ws=ms["K_ws"], K_eff_ws=ms["K_eff_ws"],
-                        ))
-        print(f"  cfg {cid} (N={N}): {len(selected_indices)} modes, dict={D.shape[1]}, dt={time.time()-t0:.1f}s")
-
-    df = pd.DataFrame(rows)
-    df.to_csv(args.outprefix + "_modes.csv", index=False)
-    if sens_rows:
-        pd.DataFrame(sens_rows).to_csv(args.outprefix + "_sens.csv", index=False)
-    print(f"Saved {len(df)} decomposed modes to {args.outprefix}_modes.csv")
+            ev, ec = None, None
+        systems.append((cfg, H, el, ev, ec))
+    ref = args.w_bp
+    check_ref = args.check_ref
+    if w_all:
+        dos, det = vdos(w_all, pd.DataFrame([s[2] for s in systems]), systems[0][0]["L"], N)
+        dos.to_csv(args.outprefix + "_vdos.csv", index=False)
+        if ref <= 0:
+            ref = det
+        if check_ref == 0:
+            check_ref = det
+        print(f"Detected peak {det:.7g}.", flush=True)
+    print(
+        f"N={N}, reference {ref:.7g}, check {check_ref}, pass one {time.time() - start:.1f}s", flush=True
+    )
+    rows, refits, sensitivity, components = [], [], [], []
+    for ci, (cfg, H, el, ev, ec) in enumerate(systems):
+        t = time.time()
+        if N > 1024:
+            ev, ec = solve_low_spectrum(H, 1.10 * max(max(FRACTIONS) * ref, check_ref or 0.0))
+            check_spectrum(ev)
+            ev, ec = ev[2:], ec[:, 2:]
+            el.update(n_neg=0, w_min=np.sqrt(ev[0]), w_max=np.nan)
+        out = analyze_cfg(cfg, H, el, ev, ec, ref, check_ref, args, ci)
+        for acc, part in zip((rows, refits, sensitivity, components), out):
+            acc.extend(part)
+        print(
+            f"cfg {el['cfg_id']}: {len(out[0])} mode-window rows, {len(out[3])} peak modes, {time.time() - t:.1f}s",
+            flush=True,
+        )
+    pd.DataFrame([s[2] for s in systems]).to_csv(args.outprefix + "_elastic.csv", index=False)
+    pd.DataFrame(rows).to_csv(args.outprefix + "_modes.csv", index=False)
+    if sensitivity:
+        pd.DataFrame(sensitivity).to_csv(args.outprefix + "_sens.csv", index=False)
+    if refits:
+        pd.DataFrame(refits).to_csv(args.outprefix + "_refit.csv", index=False)
+    with gzip.open(args.outprefix + "_components.jsonl.gz", "wt") as f:
+        for row in components:
+            print(json.dumps(row, allow_nan=False, separators=(",", ":"), default=int), file=f)
+    print(f"Analyzed {len(paths)} configurations in {time.time() - start:.1f}s", flush=True)
 
 
 if __name__ == "__main__":

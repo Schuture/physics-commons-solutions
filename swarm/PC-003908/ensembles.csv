@@ -1,0 +1,9 @@
+label,model,N,n_cfg,Tp,sweeps,swap,modes_per_bin,anchor
+pipl_lo_512,PIPL2D,512,24,0.06,1800,0.25,18,pipl_lo_512
+pipl_lo_1024,PIPL2D,1024,20,0.06,1800,0.25,18,pipl_lo_1024
+pipl_lo_2048,PIPL2D,2048,10,0.06,1800,0.25,18,pipl_lo_1024
+pipl_lo_4096,PIPL2D,4096,5,0.06,1800,0.25,14,pipl_lo_1024
+pipl_hi_512,PIPL2D,512,24,0.50,1800,0.0,18,pipl_hi_512
+pipl_hi_1024,PIPL2D,1024,20,0.50,1800,0.0,18,pipl_hi_1024
+pipl_hi_2048,PIPL2D,2048,8,0.50,1800,0.0,18,pipl_hi_1024
+ka_1024,KA2D,1024,14,0.45,1800,0.0,18,ka_1024
