@@ -56,6 +56,9 @@ for l in range(101, 141):
 # Sum this *model* with a Hurwitz zeta, and compare to the integral estimate.
 for row in lmax_ext:
     nu = row["lmax"] + 0.5
+    # Undo the analytic sum of the second subtraction beyond this cutoff.
+    # The verifier recomputes the same WKB1 value from individual ratios.
+    row["ln_det_WKB1"] = float(row["ln_det_WKB2"] + 0.25 * I2 * zeta(2.0, nu + 1))
     tail_zeta = float(row["rem_l"] * nu**4 * zeta(4.0, nu + 1))
     row["tail_integral"] = nu * row["rem_l"] / 3
     row["tail_zeta_model"] = tail_zeta

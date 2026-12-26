@@ -33,8 +33,8 @@ def init_guess(r, amp, R0=2.0, w=0.9):
 
 
 def run_cw_feynman_check():
-    """Verify d=3 dim-reg WKB-subtracted sum (including the -2*I1 term!) against
-    exact 1-loop tadpole + bubble Feynman diagrams for a smooth Gaussian bump.
+    """Compare the d=3 subtracted sum, including -2*I1, with the tadpole
+    and bubble for a weak Gaussian perturbation. Integrate the bubble numerically.
     """
     out = []
     for m, amp, R, lmax in [(1.0, 1e-3, 2.0, 80), (2.5, 1e-3, 2.0, 100)]:
@@ -211,7 +211,8 @@ def run_all_part_b():
     eigs1_1 = lowest_eigs_fd(1, b1, pot1, nr=400, rmax=16.0, k=3)
     out["M1_curved"]["fd_l0_eigs"] = lam_minus_1.tolist()
     out["M1_curved"]["fd_l1_eigs"] = eigs1_1.tolist()
-    # Thermal prefactor A(T) / T^4 with T=1 (keeping collective-coord separate as requested!)
+    # Legacy illustrative product at T=1, using an assumed growth frequency.
+    # The scalar determinant factor is stored separately as D_factor.
     out["M1_curved"]["A_over_T4_at_T1"] = float(
         (np.sqrt(abs(lam_minus_1[0])) / (2.0 * np.pi))
         * ((b1["S3"] / (2.0 * np.pi))**1.5)

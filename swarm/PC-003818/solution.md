@@ -66,7 +66,7 @@ Stationarity gives $U=-K/3$ and $S_3=2K/3$. The variation $v=r\phi_b'=e\,r|\phi_
 $$
  q_{\mathcal H}[v]=2K+12U=-2K=-3S_3<0 .
 $$
-Here $q$ denotes the second derivative, so the coefficient of $(\lambda-1)^2$ is $-K$. With the inverse scaling of Eq. (A.7) one obtains the same coefficient by expanding $\lambda K+\lambda^3 U$. Only the sign is needed. In fact $R[\phi_\lambda](r)=(1-\lambda^2)\nabla V(\phi_b(\lambda r))$, so $\mathcal H v=-2\nabla V(\phi_b)$, which can have a normal component on a curved path. The test establishes a negative direction for $A$ even in that case. Restriction of the form to tangential fields gives $\mu_2(A)\ge\mu_2(\mathcal H)=d_*>0$ by min-max. Thus the first spectral value of $A$ is a single negative eigenvalue, and zero belongs to its resolvent.
+Here the quadratic form denotes the second derivative, so the coefficient of $(\lambda-1)^2$ is $-K$. With the inverse scaling of Eq. (A.7) one obtains the same coefficient by expanding $\lambda K+\lambda^3 U$. Only the sign is needed. In fact $R[\phi_\lambda](r)=(1-\lambda^2)\nabla V(\phi_b(\lambda r))$, so $\mathcal H v=-2\nabla V(\phi_b)$, which can have a normal component on a curved path. The test establishes a negative direction for $A$ even in that case. Restriction of the form to tangential fields gives $\mu_2(A)\ge\mu_2(\mathcal H)=d_*>0$ by min-max. Thus the first spectral value of $A$ is a single negative eigenvalue, and zero belongs to its resolvent.
 
 For clarity about the operator domains, the mixed block has only first-order derivatives. In the scalar tangential coordinate $a$,
 $$
@@ -116,7 +116,7 @@ $$
  \|u'\|^2-c_0\|u\|^2\le q_{S_\perp}[u]\le
  \|u'\|^2+c_0\|u\|^2 .
 $$
-Indeed, $\|u'\|^2\le (1+c_0/d_*)q_{S_\perp}[u]$ by Theorem 1. Together with $q_{S_\perp}[u]\ge d_*\|u\|^2$ this makes the reduced form equivalent to the $H^1$ norm squared and hence to the form of $M$. The frame change preserves this equivalence. Thus the symmetrically preconditioned spectrum is bounded above and away from zero. With the matching asymptotic mass matrix the normalized operator differs from the identity by a compact operator. In a parallel normal frame the potential difference and frame corrections decay at infinity. Local compactness of $H^1\hookrightarrow L^2$ on balls and truncation of the decaying coefficients give compactness of these terms in the form norm. For the mixed term, $B^*A^{-1}B$ is bounded on $L^2$ and $B^*$ has localized coefficients. Its output outside large balls is uniformly small on bounded inputs, and the left $M^{-1/2}$ supplies local compactness.
+Indeed, $\|u'\|^2\le (1+c_0/d_*)q_{S_\perp}[u]$ by Theorem 1. Together with $q_{S_\perp}[u]\ge d_*\|u\|^2$ this makes the reduced form equivalent to the $H^1$ norm squared and hence to the form of $M$. The frame change preserves this equivalence. Thus the symmetrically preconditioned spectrum is bounded above and away from zero. In a parallel normal frame with the matching asymptotic mass matrix, the normalized operator differs from the identity by a compact operator. The potential difference and frame corrections then decay at infinity. Local compactness of $H^1\hookrightarrow L^2$ on balls and truncation of the decaying coefficients give compactness of these terms in the form norm. For the mixed term, $B^*A^{-1}B$ is bounded on $L^2$ and $B^*$ has localized coefficients. Its output outside large balls is uniformly small on bounded inputs, and the left $M^{-1/2}$ supplies local compactness.
 
 The condition-number bound passes directly to conforming restrictions of the two forms. For discretize-then-eliminate schemes it requires uniform analogues of the gap, the mixed-block bound and the discrete energy equivalence. It does not apply to an arbitrary change of grid or interpolation rule. The step interval uses the largest **preconditioned** eigenvalue in the corollary. On a radial grid applying the model inverse can use one tridiagonal solve per normal component. The small dense matrices in the tests allow direct spectral comparisons.
 
@@ -149,7 +149,7 @@ For $\alpha=0.85\alpha_r$ and $m=1,3,10$, the predicted radii are $0.98919,0.967
 
 ### Spline step-size test
 
-The radial condition above **does not set the step size on a uniform arc-length grid**. Here `run_arclength_cosmo_test` uses a scale inspired by [Athron et al., Eq. (3.68)](https://arxiv.org/pdf/2305.02357#page=44). It redistributes points by cumulative chord length, fits a natural cubic spline, runs a damped tangential quasi-Newton iteration with clipping, and takes one explicit normal step. The starting path is displaced by $0.15\sin(\pi x/L)$ along the sampled normal. The scale is held fixed at $\alpha=f\,d_\phi/g_{\max}$ using the endpoint distance and maximum gradient on the unperturbed sampled path. The radial profile uses $N_r=120$, $R=14$. This is an illustrative algorithm, without the adaptive step or smoothing choices of a production package.
+The radial condition above **does not set the step size on a uniform arc-length grid**. Here `run_arclength_cosmo_test` uses a scale inspired by [Athron et al., Eq. (3.68)](https://arxiv.org/pdf/2305.02357#page=44). It redistributes points by cumulative chord length, fits a natural cubic spline, runs a damped tangential quasi-Newton iteration with clipping, and takes one explicit normal step. Only the far endpoint $\phi_b(14)$ is held fixed during the normal update. The starting path is displaced by $0.15\sin(\pi x/L)$ along the sampled normal. The scale is held fixed at $\alpha=f\,d_\phi/g_{\max}$ using the endpoint distance and maximum gradient on the unperturbed sampled path. The radial profile uses $N_r=120$, $R=14$. This is an illustrative algorithm, without the adaptive step or smoothing choices of a production package.
 
 **Origin of the arc-length estimate.** For a scalar displacement $y$ on uniform knots with fixed end variations, the natural spline second derivatives $M_j$ satisfy
 $$
@@ -161,7 +161,7 @@ $$
 $$
 Potential forces, the moving normal, the free escape endpoint, the tangential solve and redistribution all affect the full iteration. The estimate is a diagnostic for short-wavelength stiffness. It gives no sharp threshold for that full map.
 
-**Reference grid.** We solve the unperturbed boundary-value problem (BVP) out to $R=22$. The 400 samples on $[0,14]$ used to initialize the spline give $L=1.89292657$ (trapezoidal integral of $|\phi_b'|$), $\max|\dot x|=0.97109951$ and $d_\phi/g_{\max}=0.40399034$. For $N_x=70$, $\Delta x=0.02743372$ and $\widehat\alpha_x=1.3301194\times10^{-4}$. The original $f=0.004$ means $\alpha=0.001615961$, below $\alpha_r$ but **$12.149\,\widehat\alpha_x$**. After four updates the clipped profile is at the far endpoint on all radial cells (fifth profile evaluation). The error rises to $1.634905$. This is consistent with **ordinary explicit step-size instability on the spline grid**. It supplies no evidence for a separate breakdown below that grid's stability scale.
+**Reference grid.** We solve the unperturbed boundary-value problem (BVP) out to $R=22$. The 400 samples on $[0,14]$ used to initialize the spline give $L=1.89292657$ (trapezoidal integral of $|\phi_b'|$), $\max|\dot x|=0.97109951$ and $d_\phi/g_{\max}=0.40399034$. For $N_x=70$, $\Delta x=0.02743372$ and $\widehat\alpha_x=1.3301194\times10^{-4}$. The original $f=0.004$ means $\alpha=0.001615961$, below $\alpha_r$ but **$12.149\,\widehat\alpha_x$**. The weighted error initially falls from $0.277976$ to $0.271432$ after three updates, even as the maximum knot value of $\|\phi_{xx}\|$ grows from $3.615$ to $23.767$. After four updates the latter reaches $106.276$, the clipped profile is at the far endpoint on all radial cells (fifth profile evaluation) and the error jumps to $1.634905$. This is consistent with **ordinary explicit step-size instability on the spline grid**. It supplies no evidence for a separate breakdown below that grid's stability scale.
 
 **Controls with the same initialization on each grid.** We set $f=0.75\,\widehat\alpha_x/(d_\phi/g_{\max})$ and keep it fixed. Let $E_k^2=\sum_j w_j\|\phi_{\rm spline}(x_j^{(k)})-\phi_b(r_j)\|^2$, evaluated **after** the profile solve following $k$ normal updates. Thus $E_0$ precedes the first normal step.
 
@@ -170,7 +170,7 @@ Potential forces, the moving normal, the free escape endpoint, the tangential so
 | 70 | 0.000133012 | 0.000246934 | 0.0000997590 | 0.277976 | 0.269292 | 0.239891 | 0.210233 |
 | 25 | 0.001099427 | 0.002041064 | 0.0008245701 | 0.277492 | 0.219123 | 0.098037 | 0.037515 |
 
-On **both grids** $E_{k+1}<E_k$ on all 800 updates. Recomputing $6\alpha\max|\dot x|^2/(\Delta x)^2$ using each current chord length and the maximum finite-difference speed on the radial grid gave maxima $0.83824$ and $0.83823$, respectively. As a further check, `spline_check.py` constructs the actual interior natural-spline matrix from interpolated unit vectors and weights it with the initial knot speeds. The largest-rate mode on 70 points has frozen multipliers $-25.306$ at the old step and $-0.624$ at the reduced step. The corresponding 25-point values are $-2.002$ and $-0.532$. The standard-library check in `verify_tables.py` independently recomputes the highest rate from the saved knot speeds by a tridiagonal eigenvalue test. Both calculations concern the frozen curvature term only.
+On **both grids** $E_{k+1}<E_k$ on all 800 updates. At the same fourth update on 70 points, $\max\|\phi_{xx}\|$ was $3.610$ with the reduced step. Recomputing $6\alpha\max|\dot x|^2/(\Delta x)^2$ using each current chord length and the maximum finite-difference speed on the radial grid gave maxima $0.83824$ and $0.83823$, respectively. As a further check, `spline_check.py` constructs the actual interior natural-spline matrix from interpolated unit vectors and weights it with the initial knot speeds. The largest-rate mode on 70 points has frozen multipliers $-25.306$ at the old step and $-0.624$ at the reduced step. The corresponding 25-point values are $-2.002$ and $-0.532$. The standard-library check in `verify_tables.py` independently recomputes the highest rate from the saved knot speeds by a tridiagonal eigenvalue test. Both calculations concern the frozen curvature term only.
 
 ![Weighted profile error against normal updates for the original and reduced spline steps](spline_steps.svg)
 
@@ -298,7 +298,7 @@ $$
  b_\ell={}&(2\ell+1)\left(\ln R_\ell-\frac{I_1}{2\nu}+\frac{I_2}{8\nu^3}\right).
  \end{aligned}
 $$
-The desired log ratio is $L_\infty$ and $\mathcal D=\exp(-L_\infty/2)$. A primed radial ratio $R_1'$ has dimension mass$^{-2}$. The logarithm uses its numerical value in the chosen units ($m_1=1$ in the coupled benchmarks), and $\mathcal D$ has dimension mass$^3$. The three copies of $R_1'$ account for removal of the translation triplet. The collective-coordinate factor $(S_3/(2\pi T))^{3/2}$ is applied separately. A dynamical growth factor is outside $\mathcal D$.
+The desired log ratio is $L_\infty$ and $\mathcal D=\exp(-L_\infty/2)$. A primed radial ratio $R_1'$ has dimension mass$^{-2}$. The logarithm uses its numerical value in the chosen units ($m_1=1$ in the coupled benchmarks), and $\mathcal D$ has dimension mass$^3$. The three copies of $R_1'$ account for removal of the translation triplet. The collective-coordinate factor $(S_3/(2\pi T))^{3/2}$ is applied separately. A dynamical growth factor is outside $\mathcal D$. For clarity, the legacy field `A_over_T4_at_T1` in the two-field output multiplies $\mathcal D_{100}$ by the collective factor at $T=1$ and an assumed frequency $\sqrt{|\lambda_-^{\rm FD}|}/(2\pi)$. Only `D_factor` represents the scalar determinant factor.
 
 ### Independent checks and benchmark data
 
@@ -321,15 +321,20 @@ The following table gives the ratios and the relative differences between each c
 | 2 | $0.116022048$ | $0.116022064$ ($1.3\times10^{-7}$) | $0.116020614$ ($1.2\times10^{-5}$) | $0.116045525$ ($2.0\times10^{-4}$) |
 | 5 | $0.376413027$ | $0.376413292$ ($7.0\times10^{-7}$) | $0.376409589$ ($9.1\times10^{-6}$) | $0.376592889$ ($4.8\times10^{-4}$) |
 
-For the primed wave the finite-difference eigenvalue approaches zero from below, with the next eigenvalue above $1.07$ at each size. This isolates the mode removed in the second method. Here are the inputs to the extrapolation.
+The following finite-difference check isolates the translation in **both** coupled models used for the cofactor comparison. The lowest eigenvalue moves toward zero from below as the grid is refined. The next eigenvalue exceeds $1.07$ at all six sizes. The grid radius is 16 in every row.
 
-| $N_r$ | Lowest eigenvalue | Raw ratio | Raw ratio / lowest eigenvalue |
-|---:|---:|---:|---:|
-| 200 | $-1.420389\times10^{-3}$ | $-1.058061\times10^{-4}$ | 0.074490943 |
-| 400 | $-3.566651\times10^{-4}$ | $-2.647050\times10^{-5}$ | 0.074216674 |
-| 800 | $-8.937615\times10^{-5}$ | $-6.625672\times10^{-6}$ | 0.074132440 |
+| Model | $N_r$ | Lowest eigenvalue | Raw ratio | Raw ratio / lowest eigenvalue |
+|---|---:|---:|---:|---:|
+| `M1_curved` | 200 | $-1.420389\times10^{-3}$ | $-1.058061\times10^{-4}$ | 0.074490943 |
+|  | 400 | $-3.566651\times10^{-4}$ | $-2.647050\times10^{-5}$ | 0.074216674 |
+|  | 800 | $-8.937615\times10^{-5}$ | $-6.625672\times10^{-6}$ | 0.074132440 |
+| `M4_three_field` | 200 | $-1.034712\times10^{-3}$ | $-8.512916\times10^{-5}$ | 0.082273252 |
+|  | 400 | $-2.598539\times10^{-4}$ | $-2.132540\times10^{-5}$ | 0.082066895 |
+|  | 800 | $-6.511849\times10^{-5}$ | $-5.340056\times10^{-6}$ | 0.082005226 |
 
-The quadrature sizes were $192,336,576$ and the finite-difference sizes $200,400,800$. The displayed Richardson estimates use the last two sizes, modeling errors as proportional to $M^{-2}$ for $M$ quadrature nodes and $h^2$ for $h=16/(N_r+1)$. With $q=(h_{400}/h_{800})^2=(801/401)^2$ the finite-difference estimate is $(qR_{800}-R_{400})/(q-1)$, where the subscripts denote grid sizes. These extrapolations are diagnostics, especially for Fredholm where both panel count and quadrature order vary. With 200 RK4 steps the $\ell=5$ error was about $0.95\%$. The table uses the finer 400, 600 and 1000 steps for $\ell=0,2,5$, respectively.
+The quadrature sizes were $192,336,576$ and the finite-difference sizes $200,400,800$. The displayed Richardson estimates use the last two sizes, modeling errors as proportional to $M^{-2}$ for $M$ quadrature nodes and $h^2$ for $h=16/(N_r+1)$. With $q=(h_{400}/h_{800})^2=(801/401)^2$ the finite-difference estimate is $(qR_{800}-R_{400})/(q-1)$, where the subscripts denote grid sizes. For `M4_three_field` this gives $0.081984601$ compared with $0.081980058$ from the column calculation, a relative difference of $5.54\times10^{-5}$. The key `fd_checks` in `results_zero_mode.json` holds both sequences. The `M1_curved` finite-difference sequence here is the same one used in the low partial-wave table.
+
+These extrapolations are diagnostics, especially for Fredholm where both panel count and quadrature order vary. With 200 RK4 steps the $\ell=5$ error was about $0.95\%$. The table uses the finer 400, 600 and 1000 steps for $\ell=0,2,5$, respectively.
 
 For the separate **finite-ball** shift diagnostic the code divides the shifted numerator by the unshifted free determinant and by $\epsilon$, at fixed $R=22$. For $\epsilon=10^{-4},10^{-5},10^{-6},10^{-7}$ this gives $0.0742215,0.0741097,0.0740990,0.0741001$. Very small shifts amplify any residual nonzero determinant and roundoff. The cofactor comparison above avoids this division.
 
@@ -339,18 +344,29 @@ Define WKB1 by subtracting only the leading term and WKB2 by the two subtraction
 
 | $K$ | WKB1 log ratio | WKB2 log ratio | $\exp(-L_K/2)$ | Last $b_K$ |
 |---:|---:|---:|---:|---:|
-| 10 | 13.995253 | 15.304517 | — | $-2.15\times10^{-2}$ |
-| 20 | 14.557345 | 15.243492 | — | $-1.77\times10^{-3}$ |
-| 40 | 14.881991 | 15.233481 | — | $-1.23\times10^{-4}$ |
-| 60 | 14.996102 | 15.232356 | — | $-2.51\times10^{-5}$ |
-| 80 | 15.054151 | 15.232072 | — | $-8.05\times10^{-6}$ |
+| 10 | 13.995253 | 15.304517 | $4.749703\times10^{-4}$ | $-2.15\times10^{-2}$ |
+| 20 | 14.557345 | 15.243492 | $4.896861\times10^{-4}$ | $-1.77\times10^{-3}$ |
+| 30 | 14.770717 | 15.235573 | $4.916287\times10^{-4}$ | $-3.77\times10^{-4}$ |
+| 40 | 14.881991 | 15.233481 | $4.921433\times10^{-4}$ | $-1.23\times10^{-4}$ |
+| 60 | 14.996102 | 15.232356 | $4.924204\times10^{-4}$ | $-2.51\times10^{-5}$ |
+| 80 | 15.054151 | 15.232072 | $4.924902\times10^{-4}$ | $-8.05\times10^{-6}$ |
 | 100 | 15.089279 | 15.231969 | $4.925155\times10^{-4}$ | $-3.32\times10^{-6}$ |
-| 120 | — | 15.231923 | $4.925268\times10^{-4}$ | $-1.61\times10^{-6}$ |
-| 140 | — | 15.231900 | $4.925326\times10^{-4}$ | $-8.71\times10^{-7}$ |
+| 120 | 15.112818 | 15.231923 | $4.925268\times10^{-4}$ | $-1.61\times10^{-6}$ |
+| 140 | 15.129689 | 15.231900 | $4.925326\times10^{-4}$ | $-8.71\times10^{-7}$ |
 
 As a check of the trace coefficient, $-8\nu^3(\ln R_\ell-I_1/(2\nu))$ at $\ell=10,20,40,60,80,100$ gives $-48.16,-54.67,-56.84,-57.28,-57.44,-57.51$, approaching $I_2=-57.6472$. This is a coupled example where $W$ at different radii does not commute.
 
-**Angular tail.** The weighted residual is expected to scale as $\nu^{-4}$, so its omitted sum is of order $K^{-3}$. The last-term integral estimate used in `extra_checks.py` is $\delta_K\simeq (K+1/2)b_K/3$. It gives $-1.11\times10^{-4}$ at 100 and $-4.08\times10^{-5}$ at 140. The two corrected logs are about $15.231858$ and $15.231859$, differing by about $1.1\times10^{-6}$ despite a change of about $6.9\times10^{-5}$ in the uncorrected sum. At 140 the corresponding extrapolated scalar factor is $4.92543\times10^{-4}$. This agreement checks the tail model over the computed range and is not a certified uncertainty.
+**Angular tail.** From $K=100$ to $140$ the log changes by $0.04041$ with WKB1 and $6.94\times10^{-5}$ with WKB2. For WKB2 the expected $\nu^{-4}$ behavior of $b_\ell$ suggests an omitted sum of order $K^{-3}$. Fit $b_\ell\simeq C_K/(\ell+1/2)^4$ by $C_K=(K+1/2)^4 b_K$. The integral estimate in `extra_checks.py` is $\delta_K=(K+1/2)b_K/3$. We also sum this same model on the discrete angular grid, giving $\widetilde\delta_K=C_K\zeta(4,K+3/2)$.
+
+| $K$ | Integral estimate $\delta_K$ | $L_K+\delta_K$ | Discrete model $L_K+\widetilde\delta_K$ |
+|---:|---:|---:|---:|
+| 100 | $-1.1125\times10^{-4}$ | 15.231857858 | 15.231859507 |
+| 120 | $-6.4604\times10^{-5}$ | 15.231858622 | 15.231859422 |
+| 140 | $-4.0772\times10^{-5}$ | 15.231858967 | 15.231859400 |
+
+We can test this model on a known interval. With $C_{100}$ fixed before using any higher waves, the predicted contribution of $\ell=101,\ldots,140$ is $-6.93171\times10^{-5}$. Direct summation gives $-6.93687\times10^{-5}$ (`verify_tables.py`).
+
+The integral-corrected values at 100 and 140 differ by $1.11\times10^{-6}$. At 140 the two summation rules differ by $4.33\times10^{-7}$ in the log. Both give about $15.231859$, or $\mathcal D\simeq4.92543\times10^{-4}$. They assume the same leading power and share the computed partial waves, so this agreement does not certify a total error bound.
 
 **Radial cutoff.** Re-solving the bounce each time at $K=60$ gives
 
@@ -366,9 +382,9 @@ The last change is about $1.2\times10^{-8}$. This tests the combined bounce and 
 |---|---:|---:|---:|---:|
 | $L_{60}$ | 15.23203543 | 15.23235679 | 15.23235564 | 15.23235563 |
 
-The final change in $L_{60}$ is $9.2\times10^{-9}$. For the primed wave, the implementation caps the requested tolerances at $10^{-11},10^{-13}$. These tests separate changes in numerical settings, without bounding all sources of error jointly.
+The final change in $L_{60}$ is $9.2\times10^{-9}$. For the primed wave, the implementation caps the requested tolerances at $10^{-11},10^{-13}$. As a check on sharing the adaptive steps, `extra_checks.py` reintegrates $\ell=2,5,40,100,140$ separately. The largest relative difference in $R_\ell$ is $6.87\times10^{-11}$ for `M1_curved`. For `M4_three_field`, comparing $\ell=2,80$ in `run_all.py` gives a maximum of $2.07\times10^{-12}$. These are tests of the numerical integration at selected waves.
 
-**Effect of mixing.** At $K=100$, replacing $W(r)$ by its sorted eigenvalues and dropping basis derivatives gives $R_0=-0.096445$ and a subtracted $\ell\ge2$ contribution of $3.285974$ versus $3.328898$ for the coupled calculation. Its two raw $\ell=1$ scalar ratios are $-6.44\times10^{-4}$ and $1.289$. They fail to reproduce the translation zero. The two numbers are channel determinant ratios.
+**Effect of mixing.** At $K=100$, replacing $W(r)$ by its sorted eigenvalues and dropping basis derivatives gives $R_0=-0.096445$ and a subtracted $\ell\ge2$ contribution of $3.285974$ versus $3.328898$ for the coupled calculation. Its two raw $\ell=1$ scalar ratios are $-6.44\times10^{-4}$ and $1.289$. They fail to reproduce the translation zero. Each number is a channel determinant ratio.
 
 ### Further benchmarks and checks
 

@@ -209,22 +209,16 @@ def free_green_matrix(l, m_f, r1, r2):
         val = np.zeros_like(r_lo, dtype=float)
         nz = (r_lo > 0) & (r_hi > 0)
         if np.any(nz):
-            # When x_lo is tiny and x_hi is huge, ive(nu, x_lo) * kve(nu, x_hi) could under/overflow?
-            # Actually ive(nu, x) <= 1 and kve(nu, x) decays as 1/sqrt(x) except near x=0!
-            # Near x_lo -> 0: I_nu(x_lo)*K_nu(x_hi) ~ (x_lo/x_hi)^nu / (2*nu), safe for moderate nu;
-            # compute in log-space when x_hi / x_lo is extreme or nu large!
+            # Use exponentially scaled Bessel functions at positive radii.
             xl = x_lo[nz]
             xh = x_hi[nz]
-            # ive * kve is safe unless xh tiny -> handle xh < 1e-100 separately (never occurs for GL nodes)
             iv = ive(nu, xl)
             kv = kve(nu, xh)
             prod = iv * kv * np.exp(-m * dr[nz])
-            # For very large nu where iv=0 and kv=inf -> 0*inf = nan! Guard:
+            # At large orders a vanishing iv can be paired with an infinite kv.
             bad = ~np.isfinite(prod)
             if np.any(bad):
-                # Use exact log asymptotic for small xl:
-                # I_nu(xl) ~ (xl/2)^nu / Gamma(nu+1), K_nu(xh) ~ 0.5*Gamma(nu)*(2/xh)^nu for xh small,
-                # or in general use ratio via mpmath only if triggered.
+                # Re-evaluate nonfinite products with mpmath.
                 idx_bad = np.where(bad)[0]
                 for ib in idx_bad:
                     prod[ib] = float(mp.besseli(nu, float(xl[ib])) * mp.besselk(nu, float(xh[ib])))
@@ -381,7 +375,7 @@ def matrix_gy_l1_zeromode_exact(bounce, pot, rmax=None, rtol=1e-11, atol=1e-13, 
     Then u_0(r) = r * U_f^T phi_b'(r) = Y_hat(r) c with c = diag(m_a^{-2}) * U_f^T grad V(phi_b(0)).
     Set v_1 = c / ||c||, alpha = 1 / ||c||, and complete to Q = [v_1, ..., v_N] in O(N).
 
-    Exact perturbed solution Z_1(r) for the first column satisfies:
+    The shift derivative z_1(r) of the first rotated column satisfies
       (-d^2/dr^2 + 2/r^2 + W) z_1 = -alpha * u_0(r),   z_1(r) = O(r^4) as r -> 0.
     Scaling s_a(r) = z_{1,a}(r) / f_a(r) and A_{ab}(r) = Y_hat_{ab}(r) / f_a(r) = T_{ab}(r) f_b(r)/f_a(r):
       R_1' = det(Q) * det([gamma, M_perp]),
@@ -392,7 +386,7 @@ def matrix_gy_l1_zeromode_exact(bounce, pot, rmax=None, rtol=1e-11, atol=1e-13, 
     Use the Wronskian integral as a check at m_max < 1.99 m_min.
       w_a = m_a beta_a = -int_0^inf f_a(r) (Delta W(r) u_0(r))_a dr,
       det'_w = (||u_0||^2 / (||c|| * ||w||^2)) * det(Q) * det([w, M_perp]),
-    and checks the Wronskian identity w . gamma == alpha * ||u_0||^2 and w^T M_perp == 0!
+    Check the identities w . gamma == alpha * ||u_0||^2 and w^T M_perp == 0.
     """
     rmax = bounce["rmax"] if rmax is None else rmax
     nf = bounce["nf"]
@@ -632,7 +626,7 @@ def finite_ball_fd_det_l(l, bounce, pot, nr=400, rmax=None, eps_shift=0.0):
     cent = l * (l + 1.0) / r**2
 
     # Block tridiagonal matrix: diagonal block D_j = (2/h^2 + cent_j) I + W_j, off-diag -1/h^2 I
-    # Use block LDL^T (exact Cholesky-like recursion without forming huge dense matrix!)
+    # Accumulate logarithms and count negative eigenvalues of the block pivots.
     inv_h2 = 1.0 / (h * h)
     I_N = np.eye(nf)
 
@@ -732,7 +726,7 @@ def compute_full_det_3d(bounce, pot, lmax=60, rmax=None, rtol=1e-10, atol=1e-12,
         sum_sub += rem
         terms.append({"l": l, "Rl": Rl, "logR": logR, "wkb1": wkb1, "wkb2": wkb2, "rem": rem})
 
-    # Exact total:
+    # Infinite sum identity, truncated in the numerical evaluation below
     # sum_{l=0}^inf (2l+1)[ln R_l - I1/(2*nu)]
     # = ln|R0| + 3*ln|R1'| - 2*I1 - (I2/4)*zeta(2, 5/2) + sum_{l>=2} (2l+1)[ln R_l - I1/(2*nu) + I2/(8*nu^3)]
     wkb2_analytic = -0.25 * I2 * ZETA2_5_2 if use_wkb2 else 0.0

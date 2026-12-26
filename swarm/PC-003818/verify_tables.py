@@ -129,8 +129,27 @@ def spline(a, data):
               f"control E0={errors[0]:.8f}, E800={errors[-1]:.8f}")
 
 
+def richardson(row, fd=True):
+    v1, v2 = row["vals"][-2:]
+    if fd:
+        q = (v1["h"]/v2["h"])**2
+        for point in row["vals"]:
+            close(point["h"], 16.0/(point["nr"]+1))
+            if row["l"] == 1:
+                check(abs(point["lambda0"]) < 0.01 and point["lambda1"] > 0.5,
+                      "isolated finite-difference translation")
+                close(point["val"], point["raw_ratio"]/point["lambda0"])
+    else:
+        q = (v2["M"]/v1["M"])**2
+    r = (q*v2["val"]-v1["val"])/(q-1)
+    close(r, row["richardson"])
+    close(abs(r/row["GY_ref"]-1), row["rel_diff"])
+
+
 def modes(b, z):
-    for key, rows in z.items():
+    for key in ("M1_curved", "M4_three_field"):
+        rows = z[key]
+        check([r["radius"] for r in rows] == [14, 18, 22], "cofactor endpoints")
         for row in rows:
             ratio = row["u0_norm2"] * row["minor11"] / (row["c1"] * row["w1_integral"])
             diff = abs(ratio / row["R1_prime_z1"] - 1)
@@ -139,20 +158,19 @@ def modes(b, z):
         close(rows[-1]["radius"], b[key]["rmax"])
         close(rows[-1]["R1_prime_z1"], b[key]["R1_prime_gy"])
         check(rows[-1]["rel_diff_cofactor_z1"] < 1e-8, "cofactor comparison")
-        print(f"{key} relative cofactor difference {rows[-1]['rel_diff_cofactor_z1']:.5g}")
+        fd = z["fd_checks"][key]
+        close(fd["GY_ref"], rows[-1]["R1_prime_z1"])
+        check(fd["l"] == 1 and [v["nr"] for v in fd["vals"]] == [200,400,800],
+              "primed finite-difference grids")
+        richardson(fd)
+        check(fd["rel_diff"] < 2e-4, "independent primed comparison")
+        print(f"{key} relative differences from the column: "
+              f"cofactor {rows[-1]['rel_diff_cofactor_z1']:.5g}, FD {fd['rel_diff']:.5g}")
     for name in ("M1_fredholm_check", "M1_fd_check"):
+        check([r["l"] for r in b[name]] == [0,1,2,5], "low partial waves")
         for row in b[name]:
-            v1, v2 = row["vals"][-2:]
-            if name == "M1_fd_check":
-                q = (v1["h"]/v2["h"])**2
-                if row["l"] == 1:
-                    for point in row["vals"]:
-                        close(point["val"], point["raw_ratio"]/point["lambda0"])
-            else:
-                q = (v2["M"]/v1["M"])**2
-            r = (q*v2["val"]-v1["val"])/(q-1)
-            close(r, row["richardson"])
-            close(abs(r/row["GY_ref"]-1), row["rel_diff"])
+            richardson(row, fd=name == "M1_fd_check")
+    close(b["M1_fd_check"][1]["richardson"], z["fd_checks"]["M1_curved"]["richardson"])
 
 
 def sums(b, extra):
@@ -171,6 +189,9 @@ def sums(b, extra):
     one, two = low, low + ref["wkb2_analytic"]
     cuts = {r["lmax"]: r for r in b["M1_lmax_convergence"]}
     ext = {r["lmax"]: r for r in extra["M1_lmax_ext"]}
+    check(sorted(ext) == [100, 120, 140], "angular cutoffs")
+    check(100 in cuts, "first sum cutoff")
+    moments = {r["l"]: r for r in b["M1_wkb_I2_check"]}
     rows = b["M1_terms"] + extra["M1_terms_ext"]
     check([r["l"] for r in rows] == list(range(2,141)), "partial-wave coverage")
     for row in rows:
@@ -179,27 +200,67 @@ def sums(b, extra):
         first = 2*nu * log(row["Rl"]) - ref["I1"]
         rem = first + ref["I2"]/(4*nu**2)
         close(rem, row["rem"])
+        if l in moments:
+            close(-4*nu**2 * first, moments[l]["est_I2"], atol=1e-9)
+            close(ref["I2"], moments[l]["exact_I2"])
         one += first
         two += rem
         if l in cuts:
             close(one, cuts[l]["ln_det_WKB1"])
             close(two, cuts[l]["ln_det_WKB2"])
+            close(rem, cuts[l]["rem_l"])
         if l in ext:
+            close(one, ext[l]["ln_det_WKB1"])
             close(two, ext[l]["ln_det_WKB2"])
+            close(rem, ext[l]["rem_l"])
+            close(exp(-two/2), ext[l]["D_factor"])
             remaining = rem * nu/3
             close(remaining, ext[l]["tail_integral"])
             # Sum the fitted inverse-fourth-power tail directly, plus an
             # integral for the part beyond 10,000 terms.
             z = fsum((nu+i)**-4 for i in range(1,10001)) + (nu+10000.5)**-3/3
             close(rem * nu**4 * z, ext[l]["tail_zeta_model"], atol=1e-11)
+            close(two + rem * nu**4 * z, ext[l]["ln_det_zeta_model"])
     estimate = two + remaining
     close(estimate, extra["M1_ln_det_extrapolated"])
     close(exp(-estimate/2), extra["M1_D_extrapolated"])
+    # Use b_100 alone to predict the next 40 terms, then compare with
+    # the computed extension before modeling the uncomputed tail.
+    prediction = ext[100]["rem_l"] * fsum((100.5/(l+0.5))**4 for l in range(101,141))
+    measured = fsum(row["rem"] for row in extra["M1_terms_ext"])
+    close(measured, ext[140]["ln_det_WKB2"] - ext[100]["ln_det_WKB2"])
+    print(f"M1 waves 101 to 140, model={prediction:.8g}, measured={measured:.8g}")
+    close(ref["A_over_T4_at_T1"], ref["D_factor"] * ref["coll_coord_factor_T1"]
+          * abs(ref["fd_l0_eigs"][0])**0.5 / (2*pi))
     for row in extra["M1_group_check"] + b["M4_group_check"]:
         close(row["relative_difference"], abs(row["grouped"]/row["single"]-1))
         check(row["relative_difference"] < 1e-8, "individual vs grouped integrations")
     print(f"M1 L140={two:.9f}, integral-tail estimate={estimate:.9f}, "
           f"D={exp(-estimate/2):.9g}")
+
+
+def baselines(b, extra):
+    for row in b["cw_feynman_check"]:
+        m, a, width = row["m"], row["amp"], row["R"]
+        close(row["minus_2I1_sensitivity"], a * width**2 / 2)
+        close(row["exact_tadpole"], -m*a*width**3*pi**0.5/8)
+        close(row["exact_sum"], row["exact_tadpole"] + row["exact_bubble"])
+        close(row["rel_diff"], abs(row["GY_half_ln_det"]/row["exact_sum"] - 1))
+    for row in b["thin_wall_2202"]:
+        close(row["analytic_limit"], (20 + 9*log(3))/54)
+        close(row["Delta2_half_ln_det"], row["Delta"]**2 * row["ln_det_abs"]/2)
+        close(row["rel_err_vs_leading"], row["Delta2_half_ln_det"]/row["analytic_limit"]-1)
+    dec = b["M5_decoupled"]["ln_det_abs"]
+    f = b["M5_factorization_check"]
+    close(dec, f["ln_det_M5_dec"])
+    close(abs(dec - f["ln_det_M6_plus_v"]), f["abs_diff"])
+    close(abs(dec - b["M5_rotated"]["ln_det_abs"]), b["M5_rotation_invariance_diff"])
+    for row in b["M1_rmax_convergence"] + b["M1_tol_convergence"]:
+        close(row["D_factor"], exp(-row["ln_det_abs"]/2))
+    for row in b["M1_mpmath_check"] + extra["M1_mpmath_fine"]:
+        close(row["rel_diff"], abs(row["GY_float64"]/row["GY_mpmath_dps50"]-1))
+    z = extra["Z2_eig_seeded"]
+    close(z["pred_rate"], 1-z["alpha"]*z["lam1_S"])
 
 
 if __name__ == "__main__":
@@ -208,4 +269,5 @@ if __name__ == "__main__":
     spline(a, read("spline"))
     modes(b, read("zero_mode"))
     sums(b, extra)
+    baselines(b, extra)
     print("Table consistency checks passed.")
