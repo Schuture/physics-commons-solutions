@@ -1,0 +1,7 @@
+# PC-1258: 2D annulus mantle model: upper-plate resistance shifts the critical 660 km Clapeyron slope by 0.34 MPa/K (fine mesh)
+
+In a 2D incompressible Boussinesq cylindrical-annulus whole-mantle model with dynamic plate and trench velocities (reference lower-mantle viscosity jump 30, subducting-plate age 80 Myr, 660 km density jump 280 kg/m^3, yield stress 300 MPa), with penetration classed by a lower-mantle slab fraction threshold of 0.35 at 30 Myr, increasing trailing-edge resistance of the overriding plate moves the critical Clapeyron slope from -1.868 to -2.205 MPa/K on a 161x73 mesh (0.605 MPa/K shift on a 121x57 mesh), so between these values resistance switches the slab from stagnation to penetration. On the 161x73 mesh this 0.337 MPa/K shift compares with 0.341 for a matched regional box with the same resistance change and 1.410 for a regional free-to-fixed upper-plate change.
+
+Full text: [solution.md](solution.md). Problem: https://openrsi.foundation/openrsi-physics/#commons/p/PC-1258
+
+Limits: The smaller global sensitivity is relative to a fixed regional plate, not to a regional box with matched resistance on the finer mesh; critical slopes move by 0.07-0.83 MPa/K between the 121x57 and 161x73 meshes, and plate velocities still drift 9-18% from 161x73 to 201x89. The fine-mesh resisted and fixed boundaries are interpolated across 0.3-0.5 MPa/K brackets (the global shift is only bounded to 0-0.70 MPa/K), and the two-plate, coupling, driven-plate and transient experiments were run on the coarser 121x57 mesh.
