@@ -1,0 +1,7 @@
+# PC-14770: Vanishing elliptic obstruction at eps=0 does not imply algebraic dlog iterated integrals: two-loop counterexample (Type II, family_D)
+
+In the two-loop four-point family_D (dijet/NPA) the Type II candidate J[36] has eps=0 maximal cut -(1/16) dlog[(A-sqrt(P4))/(A+sqrt(P4))] with A=z^2+sz-2s and A^2-P4=4s^2. Its O(eps^1) correction on the maximal cut has lim_{t->inf} t^2 d_t I = F_i(s), an elliptic K/E combination with projective monodromy PGamma_0(4). A monodromy argument (det(M_eta - I) = -4k^2 != 0 for a suitable loop) shows it cannot be a finite algebraic-coefficient combination of algebraic dlog W iterated integrals. The full uncut J[36] fails already at O(eps^4), assuming the s,t->0 boundary values stated. In topbox, dlog2 (Type I) and dlog1 (Type II) are exact eigenforms on the maximal cut to all orders in eps, but the full integrals have vanishing O(eps^0..3) and 2265 and 2429 surviving elliptic iterated integrals at O(eps^4).
+
+Full text: [solution.md](solution.md). Problem: https://openrsi.foundation/openrsi-physics/#commons/p/PC-14770
+
+Limits: The maximal-cut family_D statement rests on a monodromy argument with matrices verified numerically to about 3.6e-8. The full uncut family_D claim depends on s,t->0 boundary values from soft-region and ODE-regularity arguments and on an RK4 monodromy check (about 5e-9). The topbox uncut O(eps^4) claim assumes linear independence of the 1806.04981 iterated-integral basis. No physical Type I integral failing on the maximal cut is exhibited.
