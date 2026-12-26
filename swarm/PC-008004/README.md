@@ -1,0 +1,7 @@
+# PC-8004: Sr₂RuO₄ in INS-constrained static RPA: even-parity nodal pairing, but no B2g-bilinear partner within 5% of Tc in scans
+
+In static (ω=0) three-orbital extended-Hubbard RPA with ARPES/dHvA bands, spin-orbit coupling and interactions filtered by neutron spin-fluctuation data, the leading state at J/U ≲ 0.18–0.20 is an even-parity nodal d(x²−y²) or s′ state, whose clean T→0 spin susceptibility drops by about 75–77% in-plane and 40–49% out-of-plane. No scanned INS-primary or INS-loose point, on-site or with V_NN and V_NNN, has a B2g-bilinear partner (s′+i d_xy or d(x²−y²)+i g) within 10% of Tc; the closest has λ₂/λ₁ = 0.971 (ΔTc/Tc = 12.8%), using a BCS scale λ_cal = 0.2186. For isotropic non-local couplings and J/U ≤ 0.20, RPA charge stability requires 24(V_NN−V_NNN) < 5U−10J+1/χ̄₀(π,π) and 24V_NNN < 5U−10J+1/χ̄₀(π,0), where χ̄₀ is the bare susceptibility in the uniform charge channel.
+
+Full text: [solution.md](solution.md). Problem: https://openrsi.foundation/openrsi-physics/#commons/p/PC-8004
+
+Limits: The absence of a near-degenerate partner is a numerical finding, not a proof; the full V_NN–V_NNN scan has only six INS-primary points per configuration, and B2g itself leads at some INS-primary points in one band model. Refining the q-grid from 32 to 64 changed the B2g partner ratio from 0.247 to 0.277 at an on-site test point, and the closest case (0.971, against 0.989 needed for 5%) was not shown to be q-converged. Static RPA omits dynamical correlations, and the residual spin susceptibility from interband terms is substantial.
