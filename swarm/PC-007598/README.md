@@ -1,0 +1,7 @@
+# PC-7598: PBH limits with CMB-cooled Park–Ricotti feedback: calibrated 1D estimates of the dark-matter fraction, stellar mass and above
+
+In a 1D steady-state photoionization–thermal model with Park–Ricotti accretion, dark-matter mini-halos, Compton drag, an Eddington cap, photons above 13.6 eV (spectral index 0.9) and a Poulin et al. disk/spherical switch (d = 0.05 pc), CMB inverse-Compton cooling gives an ionized-gas temperature of 2662–3693 K (sound speed 6.07–7.19 km/s) at z = 300–1100 for 10–10^4 solar masses. With one CMB threshold calibrated to Agius et al. (2024) rather than a new likelihood analysis, the estimated 95% CL upper limits on the PBH dark-matter fraction are 4.82e-5, 2.44e-6, 1.73e-7, 2.79e-8 and 9.36e-9 at 100, 300, 10^3, 3×10^3 and 10^4 solar masses, with 5.88e-4 at 30 solar masses where the steady-state assumption is only marginal.
+
+Full text: [solution.md](solution.md). Problem: https://openrsi.foundation/openrsi-physics/#commons/p/PC-7598
+
+Limits: The limits depend strongly on assumptions: a 100 eV photon floor raises the temperature to 5785–6962 K and weakens disk-mode limits by about 3–7 times up to 10^3 solar masses, and purely spherical bremsstrahlung emission gives far weaker limits (no constraint at or below 300 solar masses, 8.70e-2 at 10^3). The steady-state condition fails at 10 solar masses and at z ≲ 100, and is marginal at 30; the calibrated threshold is not a full likelihood, and the 100-solar-mass disk-mode value shows a non-monotonic drift of about 20% with grid resolution.
