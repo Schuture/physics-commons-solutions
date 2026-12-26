@@ -35,7 +35,7 @@ zeta_prime_over_zeta_2 = -0.5699609930945328
 zeta3 = 1.2020569031595942
 
 
-def smeft_3d_params(T, Lambda, mu4=None, mu3=None):
+def smeft_3d_params(T, Lambda, mu4=None, mu3=None, *, original_mass_in_quartic=False):
     """Tree-level 4D matching + 2-loop DR (2601.05793 App A.1-A.2).
        Sign convention of 2601.05793: V = -m^2 |H|^2 + lam |H|^4 + c6 |H|^6.
     """
@@ -72,13 +72,19 @@ def smeft_3d_params(T, Lambda, mu4=None, mu3=None):
     mDp = math.sqrt(gp2 * T**2 * (1 / 6 + 5 * Nf / 9))
     g3_sq = g2 * T * (1.0 + (g2 / fp2) * ((43 / 6) * Lb + 2 / 3 - (4 * Nf / 3) * Lf))
     gp3_sq = gp2 * T * (1.0 + (gp2 / fp2) * (-(1 / 6) * Lb - (20 * Nf / 9) * Lf))
+    # In 2601.05793 Eq. (A.21) the mass multiplying 12 T c6 Lb is
+    # mu_h^2. See 2009.10080 Eqs. (A.14), (B.76) or 2407.01981 Eqs.
+    # (A7), (B6). It is the coefficient of +|H|^2, here -m2_4d.
+    # The original benchmark substituted the Higgs pole mass squared.
+    # Retain that option solely to reproduce the old input as a control.
+    mu_h_sq = Mh**2 if original_mass_in_quartic else -m2_4d
     lam3 = (
         T * (lam_4d + (1 / fp2) * (
             (1 / 8) * (3 * g2**2 + gp2**2 + 2 * g2 * gp2) + 3 * Lf * (gY2**2 - 2 * lam_4d * gY2)
             - Lb * ((3 / 16) * (3 * g2**2 + gp2**2 + 2 * g2 * gp2) - 1.5 * (3 * g2 + gp2 - 8 * lam_4d) * lam_4d)
         ))
         + T**3 * c6
-        - (Mh**2 / fp2) * 12 * T * c6 * Lb
+        - (mu_h_sq / fp2) * 12 * T * c6 * Lb
     )
     c6_3 = (
         T**2 * c6 * (1.0 + (1 / fp2) * ((-54 * lam_4d + (9 / 4) * (3 * g2 + gp2)) * Lb - 9 * gY2 * Lf))
@@ -181,8 +187,8 @@ def find_Tc(Lambda, scale="us", use_u1=True):
     return Tc, v0, p
 
 
-def solve_bounce_1d(p, xi=0.0, shoot_step=0.02, profile_step=0.005):
-    """Keep the original steps as defaults to reproduce the benchmark table."""
+def solve_bounce_1d(p, xi=0.0, shoot_step=0.01, profile_step=0.01):
+    """Shoot and integrate on the same radial grid by default."""
     g2 = p["g2"]
     g = math.sqrt(g2)
     V_LO, dV_LO, V_NLO, Z_NLO = make_potentials(p, xi=xi)
@@ -297,9 +303,14 @@ def verify_znlo_from_2601():
 
 
 def main():
-    out = {}
+    out = {"benchmark_conventions": {
+        "inputs": "tree-level 4D, mu4 = T, mu3 = g^2 T",
+        "quartic_mass": "mu_h^2 = -m2_4d in Eq. (A.21) of 2601.05793",
+        "step": 0.01,
+        "scope": "Illustrative perturbative bounces. Section 4 uses the original fixed 3D inputs.",
+    }}
     z_str = verify_znlo_from_2601()
-    print(f"=== 1. Verified 2601.05793 L1490 (xi->0) == 2512.05565 (znlo): {z_str} ===")
+    print(f"=== 1. Verified 2601.05793 (xi->0) == 2512.05565 (znlo): {z_str} ===")
     out["Z_NLO_verified"] = z_str
 
     print("\n=== 2. Critical temperatures (tree-level 4D matching + 2-loop DR, mu4=T, mu3=g^2 T) ===")
@@ -357,11 +368,11 @@ def main():
         print(f"  Lam={Lam:.0f} T={T:5.2f}: x={x:.4f} y={y:.4f} c6={p['c6']:.5f} | "
               f"B0={r['B0']:5.1f} B1={r['B1']:+5.1f} B={r['B']:5.1f} | "
               f"noU1: B0={rno['B0']:5.1f} B1={rno['B1']:+5.1f} B={rno['B']:5.1f} ({row['u1_shift_pct']:+.1f}%) | "
-              f"Rb*g2={r['Rb_g2']:.2f} mW/g2={r['mW_g2']:.2f} mh/g2={r['mh_g2']:.2f} ag2<={ag2_max:.3f} Ns>={Ns_min:.0f}")
+              f"Rb*g2={r['Rb_g2']:.2f} mW/g2={r['mW_g2']:.2f} mh/g2={r['mh_g2']:.2f} ag2<={ag2_max:.3f} Ns>={math.ceil(Ns_min)}")
     out["bounce_benchmarks"] = brows
 
-    # Sensitivity to the original shooting/profile step mismatch at the
-    # point used for the mass check. No lattice parameter enters this test.
+    # Separate the input change from the numerical step sensitivity.
+    # Neither change enters the fixed-3D-input test of the lattice mass.
     p = smeft_3d_params(89.65, 670.0)["us"]
     step_test = []
     for step in (0.02, 0.01, 0.005):
@@ -369,6 +380,27 @@ def main():
         step_test.append(dict(step=step, B0=r["B0"], B1_V=r["B1_V"], B1_Z=r["B1_Z"], B=r["B"]))
         print(f"  Lam=670 T=89.65, common step {step}: B={r['B']:.6f}")
     out["common_step_check"] = dict(Lambda=670.0, T=89.65, rows=step_test)
+
+    old = smeft_3d_params(89.65, 670.0, original_mass_in_quartic=True)["us"]
+    old_steps = solve_bounce_1d(old, shoot_step=0.02, profile_step=0.005)
+    common = solve_bounce_1d(old)
+    x_old = -old["lam"] / old["g2"]
+    x_new = -p["lam"] / p["g2"]
+    # Difference predicted directly by the last term in (A.21).
+    pole2 = Mh**2
+    coeff = -pole2 / 2 + 3 * v0_sq**2 / (4 * 670.0**2)
+    lb = 2 * (gammaE - math.log(4 * math.pi))
+    dx = 12 * 89.65 * (coeff - pole2) * lb / ((4 * math.pi)**2 * 670.0**2 * p["g2"])
+    assert abs(x_new - x_old - dx) < 1e-14
+    assert all(old[k] == p[k] for k in ("g2", "gp2", "m2", "c6", "mu3"))
+    out["quartic_input_check"] = dict(
+        Lambda=670.0, T=89.65, pole_sq_GeV2=pole2, mu_h_sq_GeV2=coeff,
+        original_x=x_old, corrected_x=x_new, delta_x=dx,
+        original_B_steps_002_0005=old_steps["B"], original_B_common_step_001=common["B"],
+        corrected_B_common_step_001=step_test[1]["B"],
+    )
+    print(f"  Eq. (A.21) input check: original x={x_old:.8f}, corrected x={x_new:.8f}")
+    print(f"  Original input B={old_steps['B']:.6f} (original steps), {common['B']:.6f} (common step 0.01)")
 
     print("\n=== 5. Illustrative sweep times assuming 1.30e-3 ms/site/sweep ===")
     rate = 1.30e-3  # Assumed ms/(site*sweep). No simulation timings are measured here.

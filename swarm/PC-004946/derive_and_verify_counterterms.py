@@ -9,7 +9,7 @@ normal-ordering cross-check, 4x4 real SU(2)xU(1) generator check,
 In the mass relation lam_L multiplies I and c6_L multiplies I^2.
 The known two-loop super-renormalizable term uses lam = lambda_3(mu)
 in both its logarithm and its finite part. The alternative is tested
-only as a negative control in Sections 4-5.
+only as a negative control in steps 4 and 6 of this script.
 
 Conventions (2510.26878 eq:lagrangian3d, hep-lat/9705003 eq:su2u1lL):
   V_0(Phi) = m_3^2 |Phi|^2 + lam_3 |Phi|^4 + c_{6,3} |Phi|^6,
@@ -294,12 +294,13 @@ def main():
     print("\n=== 5. Numerical counterterm magnitudes (mu = g3^2) ===")
     B3_val = 0.004824  # dimensionless, rounded N=96 fit in verify_lattice_integrals_fft.py
     out["basketball_B3_input"] = B3_val
-    mass_benchmark = ("Lam=670, T=89.65 (B~45, us)", 0.1561, 0.2371, 0.3097, 0.01465)
+    # The original counterterm inputs are fixed independently of Section 5.
+    mass_benchmark = ("Lam=670, T=89.65 (original 3D inputs)", 0.1561, 0.2371, 0.3097, 0.01465)
     benchmarks = [
         mass_benchmark,
-        ("Lam=670, T=93.65 (B~159, us)", 0.1520, 0.3488, 0.3097, 0.01610),
-        ("Lam=600, T=71.19 (B~128, us)", 0.2765, 1.1498, 0.3097, 0.01031),
-        ("Lam=570, T=58.88 (B~165, us)", 0.3439, 2.4207, 0.3097, 0.00712),
+        ("Lam=670, T=93.65 (original 3D inputs)", 0.1520, 0.3488, 0.3097, 0.01610),
+        ("Lam=600, T=71.19 (original 3D inputs)", 0.2765, 1.1498, 0.3097, 0.01031),
+        ("Lam=570, T=58.88 (original 3D inputs)", 0.3439, 2.4207, 0.3097, 0.00712),
     ]
     fp = 16.0 * math.pi**2
     out["counterterm_inputs"] = {

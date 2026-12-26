@@ -11,7 +11,7 @@
     "field_normalization": "No sextic-induced wave-function counterterm through two loops."
   },
   "mass_prescription_check": {
-    "inputs": "Section 4, Lambda = 670 GeV, T = 89.65 GeV, a*g3^2 = 0.25, mu = g3^2, gamma = 1, x = 0.1561, y = 0.2371, x' = 0.3097, c6 = 0.01465",
+    "inputs": "Original fixed Section 4 values, labelled Lambda = 670 GeV, T = 89.65 GeV, a*g3^2 = 0.25, mu = g3^2, gamma = 1, x = 0.1561, y = 0.2371, x' = 0.3097, c6 = 0.01465",
     "control": "Only for comparison, change R(lambda_3(mu)) to R(lambda_L). This starts at three loops and leaves -12*c6*I*(A - 24*lambda)/F in d mL^2/d ln(mu) at order c6*I, versus zero with the prescription.",
     "shift_control_minus_prescribed_over_g3_fourth": 0.07393333790326594,
     "shift_pct_y": 31.18234411778403,
@@ -20,6 +20,6 @@
   "still_open": "The matched, continuum-extrapolated lattice measurement of nucleation suppression and direct accuracy test of B0+B1 remain open. A comparison of physical rates also requires statistical and dynamical prefactors. No such simulation or prefactor calculation is included.",
   "closest_prior_result": "Laine and Rajantie (hep-lat/9705003, Sec. 5.2) give the super-renormalizable two-loop mass relation. Chala, Dashko and Guedes (arXiv:2510.26878) address continuum running and give the one-loop lattice quartic divergence. Liu, Qin and Bian (arXiv:2512.05565, 2601.05793) provide the perturbative framework used for the benchmark estimates.",
   "searches": "The revision checks the mass prescription against the posted derivation and hep-lat/9705003, Eqs. (33)-(34). References and scope are listed in solution.md and report.md.",
-  "verification": "derive_and_verify_counterterms.py checks the scalar and gauge coefficients, strict loop expansion, RG projections and the numerical mass difference. See mass_rg_check and mass_prescription_check in counterterm_results.json. verify_mass_prescription.py independently checks the two masses and the c6*I term in their scale derivatives using decimal arithmetic. verify_lattice_integrals_fft.py checks lattice integrals. smeft_benchmarks.py evaluates illustrative perturbative bounces.",
-  "weakest_step": "The marginal sextic allows further cutoff-dependent terms. The two-loop prescription and selected higher-loop terms do not fix the remaining three-loop gauge-sextic and higher-loop matching. The bounce estimates use tree-level four-dimensional input matching."
+  "verification": "derive_and_verify_counterterms.py checks the scalar and gauge coefficients, strict loop expansion, RG projections and the numerical mass difference. See mass_rg_check and mass_prescription_check in counterterm_results.json. verify_mass_prescription.py independently checks the two masses and the c6*I term in their scale derivatives using decimal arithmetic. verify_lattice_integrals_fft.py checks lattice integrals. smeft_benchmarks.py evaluates illustrative perturbative bounces. Section 5 uses the quadratic potential coefficient mu_h^2 in Eq. (A.21) of arXiv:2601.05793. See quartic_input_check in smeft_benchmark_results.json for the separate old-input control.",
+  "weakest_step": "The marginal sextic allows further cutoff-dependent terms. The two-loop prescription and selected higher-loop terms do not fix the remaining three-loop gauge-sextic and higher-loop matching. The bounce estimates use tree-level four-dimensional input matching. The original 3D mass test holds x and y fixed independently of the revised 4D input matching in Section 5."
 }

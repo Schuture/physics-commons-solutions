@@ -12,9 +12,11 @@ m_L^2=m_3^2(\mu)
 -36c_{6,L}I^2+\delta m_{\rm sr}^{2,(2)}\big(\lambda_3(\mu)\big).
 $$
 
-Use [Section 1, items 2–4 of the solution](solution.md) in order. The last term uses the two-loop part of [Laine and Rajantie, Eqs. (33)–(34)](https://arxiv.org/pdf/hep-lat/9705003#page=12). Their separate one-loop term is already accounted for in the expression above. The unexpanded $I$ and $I^2$ terms retain specific contributions beyond strict two-loop order.
+Use [Section 1, items 2–4 of the solution](solution.md) in order. Item 3 includes $-12c_{6,L} I$ in $\lambda_L$. The last term uses the two-loop part of [Laine and Rajantie, Eqs. (33)–(34)](https://arxiv.org/pdf/hep-lat/9705003#page=12). Their separate one-loop term is already accounted for in the expression above. The unexpanded $I$ and $I^2$ terms retain specific contributions beyond strict two-loop order.
 
-With this choice the $c_{6,3}/a$ term in $d m_L^2/d\ln\mu$ cancels. As a check, replacing $\lambda_3(\mu)$ by the full $\lambda_L$ in the last term alone increases $m_L^2/g_3^4$ by $0.0739333$, or $31.18\%$ of $y=m_3^2(\mu)/g_3^4=0.2371$, for the Section 4 inputs at $\Lambda=670$ GeV, $T=89.65$ GeV, $ag_3^2=0.25$ and $\mu=g_3^2$. This tests the mass prescription. It gives no estimate of the error in $B_0+B_1$.
+With this choice the $c_{6,3}/a$ term in $d m_L^2/d\ln\mu$ cancels. As a check, replacing $\lambda_3(\mu)$ by the full $\lambda_L$ in the last term alone increases $m_L^2/g_3^4$ by $0.0739333$, or $31.18\%$ of $y=m_3^2(\mu)/g_3^4=0.2371$, for the original Section 4 inputs at $\Lambda=670$ GeV, $T=89.65$ GeV, $ag_3^2=0.25$ and $\mu=g_3^2$. This tests the mass prescription. It gives no estimate of the error in $B_0+B_1$.
+
+The mass test fixes $x=-\lambda_3/g_3^2=0.1561$. Section 5 separately corrects the four-dimensional mass parameter used in the dimensional reduction of the quartic. It gives $x=0.18493$ at the same $\Lambda,T$. The benchmark script also reproduces the original input for comparison.
 
 ## Reproduction
 

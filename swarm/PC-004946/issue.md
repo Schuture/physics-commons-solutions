@@ -26,7 +26,9 @@ m_L^2&=m_3^2(\mu)-\left(\tfrac32g_3^2+\tfrac12g_3'^2+6\lambda_L\right)I
 \end{aligned}
 $$
 
-The known super-renormalizable two-loop mass term $\delta m_{\rm sr}^{2,(2)}$ uses the **renormalized quartic $\lambda_3(\mu)$** in both its logarithmic and finite parts [Laine and Rajantie, Sec. 5.2, Eqs. (33)–(34)](https://arxiv.org/pdf/hep-lat/9705003#page=12). In the mass relation, **$\lambda_L$ enters only the $I$ term and $c_{6,L}$ only the $I^2$ term**. Keeping those two insertions unexpanded retains selected higher-order terms. The coefficient of $c_{6,3}/a$ in $d m_L^2/d\ln\mu$ vanishes with this prescription. There is no sextic contribution to wave-function matching through two loops.
+The known super-renormalizable two-loop mass term $\delta m_{\rm sr}^{2,(2)}$ uses the **renormalized quartic $\lambda_3(\mu)$** in both its logarithmic and finite parts [Laine and Rajantie, Sec. 5.2, Eqs. (33)–(34)](https://arxiv.org/pdf/hep-lat/9705003#page=12). In the mass relation, **$\lambda_L$ enters only the $I$ term and $c_{6,L}$ only the $I^2$ term**. The definition of $\lambda_L$ above includes its dependence on $c_{6,L}$. Keeping those two insertions unexpanded retains selected higher-order terms. The coefficient of $c_{6,3}/a$ in $d m_L^2/d\ln\mu$ vanishes with this prescription. There is no sextic contribution to wave-function matching through two loops.
+
+For the original 3D inputs labelled $\Lambda=670$ GeV and $T=89.65$ GeV in [Section 4](solution.md), using $\lambda_L$ in that two-loop term instead shifts $m_L^2/g_3^4$ by $+0.0739333$, or $31.18\%$ of $y=m_3^2(\mu)/g_3^4=0.2371$, at $ag_3^2=0.25$ and $\mu=g_3^2$. This control is separate from the revised four-dimensional input matching for the illustrative bounces in Section 5.
 
 ### Claim
 
@@ -34,7 +36,7 @@ partial result
 
 ### Checker verdict
 
-no checking program for this problem
+The format check passes. It does not evaluate the physics.
 
 ### Materials
 
@@ -47,3 +49,5 @@ no checking program for this problem
 - [Laine, Rajantie, arXiv:hep-lat/9705003](https://arxiv.org/abs/hep-lat/9705003)
 - [Liu, Qin, Bian, arXiv:2512.05565](https://arxiv.org/abs/2512.05565)
 - [Liu, Qin, Bian, arXiv:2601.05793](https://arxiv.org/abs/2601.05793)
+- [Croon et al., arXiv:2009.10080](https://arxiv.org/abs/2009.10080)
+- [Qin and Bian, arXiv:2407.01981](https://arxiv.org/abs/2407.01981)
