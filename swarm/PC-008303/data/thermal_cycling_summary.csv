@@ -4,7 +4,6 @@ sparse_sym_fixedDf_L,100.0,fixed_df,laplace,74.977,127.583,136,1.046,116.673,0.0
 sparse_sym_fixedDf_P,100.0,fixed_df,poisson,92.095,151.998,135,1.053,140.28,0.0,22.854,190
 sparse_sym_cone_L,100.0,cone,laplace,16.849,23.462,173,0.784,20.74,0.0,4.635,236
 sparse_sym_sarobol16,100.0,sarobol_16,laplace,45.892,64.288,174,0.777,56.695,0.0,12.676,236
-sparse_sym_sarobol17,100.0,sarobol_17,laplace,88.612,88.612,1,2.0,68.006,0.0,13.876,236
 sparse_crackonly_L,100.0,fixed_df,laplace,74.977,76.851,50,2.0,74.792,27.536,16.718,>250
 sparse_crackonly_L_cf,100.0,fixed_df,laplace,74.977,74.977,1,2.0,67.972,21.975,15.054,>250
 sparse_coupled_lin_L,100.0,fixed_df,laplace,74.977,220.079,206,0.6,126.7,0.0,34.331,243
@@ -20,7 +19,7 @@ sparse_coupled_lin_D0p1,100.0,fixed_df,laplace,7.681,22.281,206,0.6,12.926,0.0,3
 sparse_coupled_lin_D10,100.0,fixed_df,laplace,601.526,1958.097,208,0.587,1053.071,0.0,293.492,243
 sparse_coupled_lin_ox0,100.0,fixed_df,laplace,94.026,1539.696,250,0.3,181.251,1539.696,90.106,>250
 sparse_coupled_lin_ox5,100.0,fixed_df,laplace,46.624,51.089,58,1.611,45.868,0.0,6.452,153
-sparse_coupled_lin_ox10,100.0,fixed_df,laplace,0.0,0.0,1,2.0,0.0,0.0,0.0,2
+sparse_coupled_lin_ox10,100.0,fixed_df,laplace,0.0,0.0,1,2.0,0.0,0.0,0.0,1
 sparse_coupled_lin_sy44,100.0,fixed_df,laplace,390.771,4086.92,250,0.3,723.781,4086.92,312.713,>250
 sparse_coupled_lin_Cu,100.0,fixed_df,laplace,76.747,222.783,206,0.6,129.306,0.0,34.91,243
 dense_const_L,12.0,fixed_df,laplace,42.275,42.275,1,2.0,42.256,42.256,10.564,>250

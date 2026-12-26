@@ -1,4 +1,4 @@
-"""Exact mixed-BVP 2D diffusion solver on an annulus with a cracked root arc.
+"""Numerical 2D diffusion solver on an annulus with a cracked root arc.
 
 Solves two variants on r in [rho, 1] (rho = a/b), theta in [-pi, pi], symmetric in theta,
 with cracked (zero-flux) root arc |theta| < phi and intact (zero-potential) root arc
@@ -19,11 +19,11 @@ Methods implemented:
      mixed-BC corner singularity and splits out the exact L0 -> inf operator analytically).
   2. Independent 2D radially graded P1 triangular finite-element solver in log-polar
      coordinates (xi, theta) in [-L0, 0] x [0, pi], using the weak-form energy norm for flux.
-  3. Exact closed-form analytical limits:
+  3. Analytical benchmarks:
        - phi = 0 (intact ring, Laplace & Poisson)
        - L0 = ln(b/a) -> inf (conformal map: G_L = 1 / [ln(b/a) + 2 ln sec(phi/2)])
        - phi -> pi^- narrow-ligament pinch-off limit (eps = pi - phi << 1)
-       - L0 -> 0^+ thin-strip exact elliptic-integral limit (Laplace & Poisson)
+       - L0 -> 0^+ thin-strip asymptote (Laplace)
 
 All computations run single-threaded on CPU.
 """
@@ -128,9 +128,9 @@ def compute_F_matrix(phi: float, M: int, N: int, n_quad: int | None = None) -> n
     for m = 1..M and n = 0..N-1, where cos(theta/2) = cos(phi/2) * cos(gamma).
 
     Uses the midpoint rule on [0, pi/2], which is spectrally accurate for the smooth,
-    even, pi-periodic integrand. We use n_quad >= 2*(M + N) + 64 so aliasing error is
-    identically zero to machine precision (since cos(m*theta(gamma)) = T_{2m}(c*cos(gamma))
-    is a cosine polynomial of degree exactly 2m in gamma!).
+    even, pi-periodic integrand. The default n_quad is at least M + N + 32.
+    The product contains only cos(2 k gamma), k <= M + N - 1, so this is
+    exact in real arithmetic.
     """
     if M == 0:
         return np.zeros((0, N), dtype=np.float64)
@@ -518,7 +518,7 @@ def solve_bvp_fem_p1(
     elif variant == "poisson":
         dir_nodes = intact_inner
         dir_vals = np.zeros(len(intact_inner))
-        # RHS: int int exp(2 xi) phi_k dxi dtheta using exact 3-point triangle rule (edge midpoints)
+        # RHS: approximate int int exp(2 xi) phi_k dxi dtheta by edge-midpoint quadrature.
         # Midpoints of triangle edges
         xm0 = 0.5 * (x0 + x1)
         xm1 = 0.5 * (x1 + x2)
@@ -673,12 +673,15 @@ def run_verification_and_generate_data(out_dir: Path) -> Dict:
         gl_num = solve_laplace_galerkin(rho_pc, phi, N=24)["G"]
         gl_pin = g_laplace_narrow_ligament(rho_pc, eps)
         gl_asy = g_laplace_large_b(rho_pc, phi)
+        gl_dip = g_laplace_large_b_corrected(rho_pc, phi)
         pinchoff_checks.append({
             "rho": rho_pc,
             "eps": eps,
             "G_L": gl_num,
             "G_L_conformal": gl_asy,
             "G_L_narrow_asym": gl_pin,
+            "G_L_dipole": gl_dip,
+            "relerr_dipole": abs(gl_num - gl_dip) / gl_num,
             "relerr_narrow_asym": abs(gl_num - gl_pin) / gl_num,
             "relerr_conformal": abs(gl_num - gl_asy) / gl_num,
         })
@@ -794,30 +797,31 @@ def run_verification_and_generate_data(out_dir: Path) -> Dict:
         writer.writeheader()
         writer.writerows(grid_rows)
 
-    # (i) Quantitative error of Sarobol Eq. (1.7) heuristic L_Sar = 3 a0 - a vs exact L_eff = a / G(a/b, phi)
-    #     Compare across a/a0 in [0.05, 1.0], b/a0 in {7.389, 10, 20, 50}, phi/pi in {0, 0.5, 0.8, 0.95, 0.99}
+    # (i) Compare gradients at the same stress drop, restricted to narrowed,
+    # partly blocked annuli. Eq. (1.7) in Sarobol et al. is a 1D expression
+    # after partial detachment. No detachment angle is inferred from that work.
+    # Retain the original filename for the comparison table.
     sar_rows = []
     for b_over_a0 in [math.exp(2.0), 10.0, 20.0, 50.0]:
-        for a_over_a0 in [1.0, 0.8, 0.6, 0.4, 0.2, 0.1, 0.05]:
+        for a_over_a0 in [0.8, 0.6, 0.4, 0.2, 0.1, 0.05]:
             rho = a_over_a0 / b_over_a0
-            L_sar_norm = 3.0 - a_over_a0  # in units of a0
-            for pf in [0.0, 0.5, 0.8, 0.95, 0.99]:
+            L_1d_norm = 3.0 - a_over_a0  # in units of a0
+            for pf in [0.5, 0.8, 0.95, 0.99]:
                 phi = pf * math.pi
                 gL = solve_laplace_galerkin(rho, phi, N=24)["G"]
                 gP = solve_poisson_galerkin(rho, phi, N=24)["G_avg"]
                 L_eff_L = a_over_a0 / gL
                 L_eff_P = a_over_a0 / gP
-                # Flux-ratio (exact / Sarobol Eq 1.7 gradient) = L_sar / L_eff
+                # Mean radial gradient over the full circle divided by the 1D gradient.
                 sar_rows.append({
-                    "b_over_a0": round(b_over_a0, 3),
+                    "b_over_a0": b_over_a0,
                     "a_over_a0": a_over_a0,
                     "phi_over_pi": pf,
-                    "L_sar_over_a0": L_sar_norm,
+                    "L_1D_over_a0": L_1d_norm,
                     "L_eff_L_over_a0": L_eff_L,
                     "L_eff_P_over_a0": L_eff_P,
-                    "grad_ratio_L_over_Sar": L_sar_norm / L_eff_L,
-                    "grad_ratio_P_over_Sar": L_sar_norm / L_eff_P,
-                    "rel_err_L_pct": 100.0 * (L_eff_L - L_sar_norm) / L_eff_L,
+                    "grad_ratio_L_over_1D": L_1d_norm / L_eff_L,
+                    "grad_ratio_P_over_1D": L_1d_norm / L_eff_P,
                 })
 
     with open(out_dir / "sarobol_eq17_error.csv", "w", newline="") as f:

@@ -1,231 +1,382 @@
-# PC-008303 — Quantitative Elongation of Tin Whiskers During Aging and Thermal Cycling
+# PC-008303 — Quantitative elongation of tin whiskers during aging and thermal cycling
 
-**Scope & Honest Status Assessment:** **Partial** with respect to the full experimental validation goal (cycle-by-cycle thermal-cycling striation-spacing data in Wang, Blendell & Handwerker 2014, *J. Mater. Sci.* 49, 1099–1113, Fig. 7d, and Ying Wang's 2014 Purdue dissertation `AAI3636682` remain gated/paywalled, and no open-access striation-spacing table was found across NIST, NASA NEPP/NTRS, OSTI, Sandia, or arXiv). **Fully resolved and verified** on the continuum theory, PDE solver, scaling contradictions, room-temperature IMC-driven aging predictions (compared without fitting against Boettinger et al. 2005 and Chason et al. 2008), and coupled thermal-cycling elongation predictions with explicit sensitivity bounds separating exact diffusive conductance from unknown cracking/kinetic parameters.
+**Partial result.** For an already nucleated β-Sn whisker, this model converts a stress history, temperature and effective root geometry into $dL/dt$ and the length added in each cycle. It represents the surrounding grain structure by an effective boundary diffusivity, a feeding height and a collection radius. A blocked arc models partial loss of contact. The calculations below use prescribed root histories and either prescribed or modeled film stress.
 
-All scripts run single-threaded (`OMP_NUM_THREADS=1`, `OPENBLAS_NUM_THREADS=1`) with no external solvers beyond NumPy/SciPy/Matplotlib:
-- [mixed_bvp_solver.py](file://mixed_bvp_solver.py) — conformal-regularized Chebyshev–Fourier Galerkin solver, exact asymptotics, and independent 2D radially graded P1 FEM solver.
-- [aging_and_cycling.py](file://aging_and_cycling.py) — two-layer Stoney RT aging ODE (with closed-form exponential and Dawson limits) and coupled thermoelastic/Arrhenius/plasticity/oxide-arrest thermal-cycling ODE.
-- [generate_figures.py](file://generate_figures.py) — generates Figs. 1–4 in `figures/`.
-- Data outputs in `data/`: `bvp_conductance_grid.csv`, `bvp_verification.json`, `sarobol_eq17_error.csv`, `rt_aging_summary.csv`, `rt_aging_results.json`, `thermal_cycling_summary.csv`, `thermal_cycling_results.json`.
+In the linear cycling example, the radius falls from 2 to 0.30 µm ($0.15a_0$), the crack half-angle grows from zero to $0.98\pi$, the sliding friction stress is 1 MPa and the oxide thickness times fracture stress is 2 Pa·m. The largest increment is 220.1 nm at cycle 206 for a 100 µm collection radius, giving 34.33 µm added in 250 cycles. At 12 µm the peak is 131.3 nm at cycle 211 and the total is 19.44 µm. **Changing just the final radius to $0.50a_0$ lowers the 100 µm result to 124.4 nm at cycle 214 and 26.14 µm total.** Section 5 separates endpoint choices from the timing of narrowing and cracking.
 
----
+## 1. Relation to earlier work and the open question
 
-## 1. Open-Access Literature & Striation-Data Check
+- [Boettinger et al. (2005), Acta Materialia 53, 5033–5050](https://tsapps.nist.gov/publication/get_pdf.cfm?pub_id=853388), Eqs. [7]–[8] and Appendix [A2]–[A10], supply the intact-root reference and the beam relations used for room-temperature aging. The model here uses a linear diffusional creep law and explicitly evolves the intermetallic compound (IMC) thickness.
+- [Sarobol et al. (2016), *Mitigating Tin Whisker Risks*, Ch. 1](https://catalogimages.wiley.com/images/db/pdf/9780470907238.excerpt.pdf), especially pp. 4–7 and 10–13, describe sliding, oxide fracture and the rise and fall of growth during narrowing and detachment. The [earlier Wang, Blendell & Handwerker study](https://doi.org/10.1007/s10853-013-7788-5) is listed in the problem for its cycling trend fit using early striations to estimate diffusivity. Here the contribution is a two-dimensional calculation of flux for a given cracked arc and its use in conditional length histories.
+- [Chason et al. (2008), Applied Physics Letters 92, 171901](https://nepp.nasa.gov/whisker/reference/tech_papers/2008-Chason-whisker-Sn-and-SnPb.pdf), Fig. 1, provide a reference stress scale. Stress measurements and population-level hillock volumes give context for the examples. They do not validate the length history of an individual whisker.
 
-**Opened & read primary sources (all numbers/equations below are quoted exclusively from these):**
-1. **Boettinger, W. J., Johnson, C. E., Bendersky, L. A., Moon, K.-W., Williams, M. E., & Stafford, G. R. (2005)**, *Whisker & Hillock Formation on Sn, Sn–Cu and Sn–Pb Electrodeposits*, *Acta Materialia* 53, 5033–5050 (NIST OA preprint, 46 pp., [NIST PDF](https://tsapps.nist.gov/publication/get_pdf.cfm?pub_id=853388)). Equations [7]–[8] (pp. 21–22), Fig. 12a (p. 40), and Fig. 17 (p. 44) were rendered and inspected visually.
-2. **Sarobol, P., Wang, Y., Chen, W.-H., Pedigo, A. E., Koppes, J. P., Blendell, J. E., & Handwerker, C. A. (2016)**, Ch. 1 *A Predictive Model for Whisker Formation Based on Local Microstructure and Grain Boundary Properties*, in *Mitigating Tin Whisker Risks* ([Wiley excerpt PDF](https://catalogimages.wiley.com/images/db/pdf/9780470907238.excerpt.pdf), 17 pp., reproducing Sarobol et al. 2013, *JOM* 65, 1350–1361). Equations (1.1)–(1.8) (pp. 4–13) and Fig. 1.9 (p. 11).
-3. **Chason, E., Jadhav, N., Chan, W. L., Reinbold, L., & Kumar, K. S. (2008)**, *Whisker formation in Sn and Pb–Sn coatings: Role of intermetallic growth, stress evolution, and plastic deformation processes*, *Appl. Phys. Lett.* 92, 171901 ([NASA NEPP PDF](https://nepp.nasa.gov/whisker/reference/tech_papers/2008-Chason-whisker-Sn-and-SnPb.pdf), 3 pp.).
-4. **Chason, E., Jadhav, N., Buchovecky, E., Bower, A., & Kumar, S. (2010)**, SMTA presentation slides ([NASA NEPP PDF](https://nepp.nasa.gov/whisker/reference/tech_papers/2010-Chason-Whiskers.pdf)), summarizing Buchovecky & Bower (2008/2009) coupled plasticity + GB-diffusion FEA.
+No striation spacings are used to calibrate or test these calculations. Predicting the evolution of radius and contact from microstructure, identifying local transport and sliding parameters, and testing both the aging and cycling rates against independent measurements remain open. The model omits crystallographic anisotropy, individual three-dimensional grain boundaries, explicit attachment kinetics and nonlinear creep at high stress.
 
-**Gated / not opened (not bypassed):** Wang, Blendell & Handwerker (2014), *J. Mater. Sci.* 49, 1099–1113 (`10.1007/s10853-013-7788-5`, HTTP 503); Ying Wang (2014) Purdue dissertation `AAI3636682` (ProQuest/OpenAthens); `10.1007/s10853-025-11387-3` (2025 review); `10.1016/j.jmrt.2025.05.033`; `10.1016/j.scriptamat.2021.114456`; `10.1016/j.vacuum.2023.112299`. Targeted searches across NIST, NASA NEPP/NTRS, OSTI, Sandia, and arXiv yielded **no** open-access table of cycle-by-cycle thermal-cycling striation spacings ($\Delta L_n$ vs $n$). Consequently, all RT aging predictions are checked against Boettinger (2005) Tables 2–3, hillock $\Delta V/V = 8\times 10^{-4}$, Fig. 12a, and Fig. 17, while thermal-cycling $\Delta L_n$ predictions are presented as zero-fit forward predictions with explicit sensitivity bounds rather than claimed fits to paywalled striation data.
+## 2. Transport to a partly blocked root
 
----
+### 2.1 Annulus, conductance and incorporation
 
-## 2. Exact Mixed-BVP 2D Diffusion Solution (Laplace & Uniform-Supply Poisson)
+A root of radius $a$ is fed laterally through height $\ell$ from a circular cell of radius $b>a$. Scale the radius by $b$, so $r\in[\rho,1]$ and $\rho=a/b$. The symmetric blocked arc has **half-angle** $\phi$ with $0\le\phi<\pi$. The root conditions on the dimensionless field $u$ are
 
-### 2.1 Governing Equations and Dimensionless Conductance $G(a/b, \phi)$
+$$
+ u_r(\rho,\theta)=0\quad (|\theta|<\phi),\qquad
+ u(\rho,\theta)=0\quad (\phi<|\theta|\le\pi).
+$$
 
-Normalize the annulus to $r \in [\rho, 1]$ with $\rho = a/b \in (0, 1)$, symmetric in $\theta \in [-\pi, \pi]$, with a **cracked/oxidized zero-flux root arc** $|\theta| < \phi$ and an **intact conducting root arc** $\phi < |\theta| \le \pi$:
+We consider two choices of how the film feeds the root.
 
-- **Variant 1 — Outer-Dirichlet Laplace** (constant far-field stress/chemical potential at $r = b$):
-  $$\nabla^2 u = 0, \qquad u(1,\theta) = 1, \qquad u_r(\rho,\theta) = 0 \;\;(|\theta|<\phi), \qquad u(\rho,\theta) = 0 \;\;(\phi<|\theta|\le\pi).$$
-- **Variant 2 — Uniform-Supply Poisson** (Boettinger 2005 / Tu 1994 / Buchovecky–Bower periodic cell with uniform volumetric supply and zero flux at the cell boundary $r = b$):
-  $$\nabla^2 u = -s, \qquad u_r(1,\theta) = 0, \qquad u_r(\rho,\theta) = 0 \;\;(|\theta|<\phi), \qquad u(\rho,\theta) = 0 \;\;(\phi<|\theta|\le\pi).$$
+1. **Outer-Dirichlet Laplace.** Set $\nabla^2u=0$ and $u(1,\theta)=1$. The driving stress drop is measured from the outer boundary to the conducting root. The conductance is $G_L=(2\pi)^{-1}\int_{-\pi}^{\pi}\rho u_r(\rho,\theta)\,d\theta$.
+2. **Uniform-supply Poisson.** Set $\nabla^2u=-s$ and $u_r(1,\theta)=0$. Integration fixes the flux per $2\pi$ to $s(1-\rho^2)/2$. To use the cell-mean stress drop, divide this flux by the area mean $\bar u$ to get $G_P^{\rm avg}$. Dividing instead by the azimuthal mean at $r=1$ gives $G_P^{\rm edge}$, included in the grid. All Poisson rates below use the area mean.
 
-Define the dimensionless conductance $G(\rho, \phi)$ so that molar inflow through lateral wall height $\ell$ is $\dot{n} = \frac{2\pi D_{\text{eff}} \ell}{RT} \Delta\sigma\, G(\rho, \phi)$ and whisker extrusion velocity is
-$$v = \ell \left[\frac{2 D_{\text{eff}} \Omega}{RT a^2}\right] G(a/b, \phi)\,\Delta\sigma.$$
-Here:
-- $G_L(\rho, \phi) = \frac{1}{2\pi}\int_{-\pi}^{\pi} \rho u_r(\rho, \theta)\,d\theta$ (Laplace),
-- $G_P^{(\text{avg})}(\rho, \phi) = \frac{1-\rho^2}{2}\frac{s}{\bar{u}}$ (Poisson, normalized by cell-averaged stress $\bar{u} = \frac{1}{\pi(1-\rho^2)}\iint u\,dA$),
-- $G_P^{(\text{edge})}(\rho, \phi) = \frac{1-\rho^2}{2}\frac{s}{\overline{u(1,\cdot)}}$ (Poisson, normalized by outer-rim azimuthal mean; also tabulated in `bvp_conductance_grid.csv`).
+Assume quasi-steady, isotropic diffusion and incorporation of all arriving tin. With a positive net stress drop $\Delta\sigma$, molar volume $\Omega=1.7\times10^{-5}$ m³/mol and $R=8.314462618$ J/(mol K), the molar flow and elongation rate are
 
-### 2.2 Exact Closed-Form Limits & Conformal-Regularized Galerkin Method
+$$
+ \dot n_{\rm Sn}=\frac{2\pi\ell D_{\rm eff}}{RT}G(\rho,\phi)\,\Delta\sigma,
+ \qquad
+ v=\frac{dL}{dt}=\frac{\Omega\dot n_{\rm Sn}}{\pi a^2}
+     =\frac{2\ell\Omega D_{\rm eff}}{RTa^2}G(\rho,\phi)\,\Delta\sigma .
+$$
 
-In log-polar coordinates $(\xi, \theta) = (\ln r, \theta) \in [-L_0, 0] \times [-\pi, \pi]$ with $L_0 = \ln(b/a)$, the mixed BC produces an inverse-square-root flux singularity $q(\theta) = u_\xi(-L_0, \theta) \sim (\theta - \phi)^{-1/2}$ as $\theta \to \phi^+$. Substituting $\cos(\theta/2) = c \cos\gamma$ with $c = \cos(\phi/2)$ and $\gamma \in [0, \pi/2]$ cancels the Jacobian identically:
-$$q(\theta) = \frac{\sin(\theta/2)}{\sqrt{\sin^2(\theta/2) - \sin^2(\phi/2)}} \sum_{n=0}^{N-1} d_n \cos(2n\gamma(\theta)), \qquad G_L = d_0.$$
+Thus $v$ has units of length per time. $G$ already accounts for the blocked fraction when integrating the flux. Multiplying the transport rate by that fraction's complement again would count the blockage twice. We take compression as negative and use $\Delta\sigma=[-\sigma_f-\sigma_{\rm crit}]_+$, where $[z]_+=\max(z,0)$.
 
-Four exact analytical results follow immediately:
+### 2.2 Computing the conductance
 
-1. **Intact ring ($\phi = 0$):**
-   $$G_L(\rho, 0) = \frac{1}{\ln(b/a)}, \qquad G_P^{(\text{avg})}(\rho, 0) = \frac{(1-\rho^2)^2}{\ln(b/a) - \tfrac{3}{4} + \rho^2 - \tfrac{1}{4}\rho^4}.$$
-2. **Large-domain conformal map ($L_0 = \ln(b/a) \gg 1$):** Mapping $\zeta = -\xi_{\text{shift}} + i(\pi-\theta)$ via $W = \frac{\cosh\zeta - (1-c^2)}{c^2} = \cosh\eta$ yields the exact effective root radius $a_{\text{eff}}(\phi) = a \cos^2(\phi/2)$ and cracking resistance shift $+2\ln\sec(\phi/2)$:
-   $$G_L^{(\text{asym})}(\rho, \phi) = \frac{1}{\ln(b/a) + 2\ln\sec(\phi/2)}, \qquad G_P^{(\text{avg,asym})}(\rho, \phi) = \frac{(1-\rho^2)^2}{\ln(b/a) - \tfrac{3}{4} + \rho^2 - \tfrac{1}{4}\rho^4 + 2(1-\rho^2)^2\ln\sec(\phi/2)}.$$
-   *(Note: $G_P^{(\text{avg,asym})}$ is a small-$\rho$ asymptote only — e.g. $\sim 30\%$ error at $\rho = 0.5$ — whereas $G_L^{(\text{asym})}$ holds more tightly.)* Adding the leading $m=1$ finite-$b$ dipole mode from the Galerkin system gives the $O(\rho^4)$-accurate Laplace formula
-   $$G_L^{(\text{dip})}(\rho, \phi) = \left[\ln(b/a) + 2\ln\sec(\phi/2) - 4\rho^2\sin^4(\phi/2)\right]^{-1}.$$
-3. **Narrow-ligament pinch-off ($\phi = \pi - \epsilon$, $\epsilon \ll 1$, $\rho \ll 1$):**
-   $$G_L(\rho, \pi-\epsilon) \sim \frac{1}{\ln\!\left(\frac{4b}{a\epsilon^2}\right)}.$$
-   Crucially, because of the logarithm, partial root cracking alone reduces $G$ only *logarithmically* in $\epsilon$ (at $a/b = 0.02$, even a 99%-cracked root with $\phi = 0.99\pi$ retains $32.0\%$ of its intact Laplace conductance, $G_L = 0.08185$ vs $0.25562$!). Complete arrest requires either $\epsilon \to 0$ (pinch-off) or the rising oxide/friction threshold $\sigma_{\text{crit}}$ to exceed film stress.
-4. **Thin-strip limit ($\rho \to 1^-$, $L_0 \to 0^+$, $0 < \phi < \pi$):**
-   $$G_L(\rho, \phi) = \frac{1 - \phi/\pi}{\ln(b/a)} + \frac{2\ln 2}{\pi^2} + o(1).$$
+Put $L_0=\ln(1/\rho)$, $c=\cos(\phi/2)$, $\xi=\ln r$ and $q(\theta)=u_\xi(-L_0,\theta)$. The change of variable $\cos(\theta/2)=c\cos\gamma$ on $\phi<\theta\le\pi$ absorbs the inverse-square-root flux singularity at a mixed boundary junction. Expand the flux **measure** and its cosine moments as
 
-Splitting $\tanh(mL_0) = 1 - \frac{2}{e^{2mL_0}+1}$ (Laplace) and $\coth(mL_0) = 1 + \frac{2}{e^{2mL_0}-1}$ (Poisson) removes the singular $L_0 = \infty$ kernel *analytically*, producing a tiny, strictly symmetric positive-definite (SPD) $N\times N$ (or $(N-1)\times(N-1)$) linear system whose remainder weights decay exponentially as $e^{-2mL_0}$. The Fourier-projection integrals $F_{m,n} = \frac{4}{\pi}\int_0^{\pi/2}\cos(2n\gamma)T_{2m}(c\cos\gamma)\,d\gamma$ are evaluated exactly to machine precision by the midpoint rule (confirmed against analytic $F_{1,0} = -2\sin^2(\phi/2) = -0.6376422455233265$, $F_{1,1} = \cos^2(\phi/2) = 0.6811788772383368$, $F_{1,2} = -3.1\times 10^{-17}$, $F_{1,3} = -1.2\times 10^{-16}$ at $\phi = 1.2$).
+$$
+ q(\theta)\,d\theta=2\sum_{j=0}^{N-1} d_j\cos(2j\gamma)\,d\gamma,\qquad
+ F_{mj}=\frac{4}{\pi}\int_0^{\pi/2}
+           \cos(2j\gamma)\cos(m\theta(\gamma))\,d\gamma .
+$$
 
-### 2.3 Verification & Convergence Tables
+The full-circle mean flux is $d_0$ and the nonconstant Fourier coefficients are $F d$. In log radius the nonzero Fourier modes give root trace coefficients $-\tanh(mL_0)(F d)_m/m$ for Laplace, or $-\coth(mL_0)(F d)_m/m$ for Poisson. Project zero trace on the intact arc. The part with multiplier $1/m$ is diagonal after projection. Indeed,
 
-**Analytical limits:**
-- **Intact ring ($\phi = 0$, $\rho \in [0.001, 0.95]$):** Galerkin relative error $\le 3.0\times 10^{-14}$ for both $G_L$ and $G_P^{(\text{avg})}$; independent P1 FEM ($n_{\text{base}}=80$) error $\le 2.8\times 10^{-13}$ (Laplace) and $\le 2.0\times 10^{-4}$ (Poisson).
-- **Narrow-ligament pinch-off ($\rho = 0.02$, $\epsilon = \pi-\phi \in [10^{-4}, 0.5]$):** Leading conformal map matches to $6.7\times 10^{-5}$ at $\epsilon = 10^{-4}$ ($G_L = 0.04216314$); dipole-corrected $G_L^{(\text{dip})}$ matches to **$1.35\times 10^{-8}$** ($\epsilon=10^{-4}$) to **$5.54\times 10^{-8}$** ($\epsilon=0.5$).
-- **Thin-strip limit ($\rho = 0.95$, $L_0 = 0.0513$):** Exact difference $G_L - \left[(1-\phi/\pi)/L_0 + 2\ln 2/\pi^2\right]$ equals $-1.68\times 10^{-11}$ ($\phi=0.25\pi$), $-9.06\times 10^{-14}$ ($\phi=0.50\pi$), and $-1.51\times 10^{-14}$ ($\phi=0.75\pi$).
+$$
+ \sum_{m\ge1}\frac{\cos(m\theta)\cos(m\theta')}{m}
+ =-\tfrac12\ln(2|\cos\theta-\cos\theta'|)
+ =-\ln c + \sum_{j\ge1}\frac{\cos(2j\gamma)\cos(2j\gamma')}{j}.
+$$
 
-**Spectral convergence at $\rho = 0.5, \phi = 0.75\pi$ (running one resolution beyond relied-upon $N=24$–$32$):**
+The second equality uses $\cos\theta=c^2\cos(2\gamma)+c^2-1$. Define $e_0=(1,0,\dots)^T$, $D=\operatorname{diag}(-2\ln c,1/2,1/4,\ldots)$ and
 
-| $N$ ($M=160$) | $G_L$ rel. err vs $N=64$ | $G_P^{(\text{avg})}$ rel. err vs $N=64$ | $M$ ($N=32$) | $G_L$ rel. err vs $M=160$ | $G_P^{(\text{avg})}$ rel. err vs $M=160$ |
+$$
+ A(H)=D+\tfrac12 F^T\operatorname{diag}_{m=1}^M
+                  \left(\frac{H(mL_0)-1}{m}\right)F.
+$$
+
+- Laplace solves $[A(\tanh)+L_0e_0e_0^T]d=e_0$ and returns $G_L=d_0$.
+- Poisson uses $s=1$ and the radial particular solution $u_0=\tfrac12\ln(r/\rho)-(r^2-\rho^2)/4$. Fix $d_0=(1-\rho^2)/2$ by conservation and solve $A(\coth)d=W_0 e_0$ for the remaining coefficients and the additive mean $W_0$. Then $G_P^{\rm avg}=d_0/(\bar u_0+W_0)$ with $\bar u_0=L_0/[2(1-\rho^2)]-(3-\rho^2)/8$.
+
+The remainder weights decay exponentially in $mL_0$. The moments use midpoint quadrature on a finite cosine polynomial, since $\cos(m\theta)=T_{2m}(c\cos\gamma)$ with $T_j$ the Chebyshev polynomial. For the cycling runs $N=24$ and $M=40$ before dropping tail weights below numerical precision.
+
+### 2.3 Limiting cases and numerical verification
+
+For an **intact root** the radial solutions give
+
+$$
+ G_L(\rho,0)=\frac1{L_0},\qquad
+ G_P^{\rm avg}(\rho,0)=\frac{(1-\rho^2)^2}{L_0-3/4+\rho^2-\rho^4/4}.
+$$
+
+The solver uses radial formulas directly for $\phi=0$. On nine intact test radii from 0.001 to 0.95 the separate graded finite-element solution at $n_{\rm base}=80$ has maximum relative differences below $2.8\times10^{-13}$ for Laplace and $2.0\times10^{-4}$ for Poisson.
+
+For **small $\rho$** the diagonal term adds $-2\ln c$ to either intact resistance $1/G$ to leading order. The Laplace correction follows from $F_{10}=-2\sin^2(\phi/2)$ and $\tanh L_0-1=-2\rho^2+O(\rho^4)$,
+
+$$
+ G_L^{-1}=L_0-2\ln c-4\rho^2\sin^4(\phi/2)+O(\rho^4)\qquad (\phi\text{ fixed}).
+$$
+
+For a **narrow conducting arc** with $\epsilon=\pi-\phi\ll1$, $c\simeq\epsilon/2$ gives $G_L\sim1/\ln[4/(\rho\epsilon^2)]$ in the large-domain approximation. At $\rho=0.02$ and $\phi=0.99\pi$, the numerical value 0.08185 is still 32.0% of the intact 0.25562. At $\epsilon=10^{-4}$ radians, $G_L=0.04216314$. The leading resistance $L_0-2\ln c$ gives a relative conductance difference of $6.74\times10^{-5}$ there, reduced to $1.35\times10^{-8}$ with the dipole correction.
+
+For a **thin annulus**, the Laplace strip approximation at fixed $0<\phi<\pi$ is $(1-\phi/\pi)/L_0+2\ln(2)/\pi^2$. The constant is the excess flux from the two ends of the intact interval. For one isolated junction in a strip of height $L_0$, the inward derivative at distance $x>0$ along the conducting side is $[L_0\sqrt{1-e^{-\pi x/L_0}}]^{-1}$. Integrating its excess over $1/L_0$ gives $2\ln(2)/\pi$ per junction before division by $2\pi$. At $\rho=0.95,\phi=\pi/2$, the numerical $G_L=9.888324$ differs from the strip expression by less than $10^{-10}$.
+
+**Spectral refinement** at $\rho=0.5$, $\phi=0.75\pi$ gives $G_L=0.501109577726$ and $G_P^{\rm avg}=0.310528736862$. The entries are absolute relative differences from $(N,M)=(64,160)$ for the first pair of columns and $(32,160)$ for the second pair.
+
+| $N$ at $M=160$ | Laplace | Poisson | $M$ at $N=32$ | Laplace | Poisson |
 |---:|---:|---:|---:|---:|---:|
-| 1 | $4.19\times 10^{-3}$ | $5.81\times 10^{-3}$ | 1 | $1.52\times 10^{-2}$ | $8.11\times 10^{-3}$ |
-| 2 | $5.77\times 10^{-7}$ | $6.89\times 10^{-8}$ | 4 | $4.99\times 10^{-5}$ | $5.71\times 10^{-5}$ |
-| 4 | $3.51\times 10^{-12}$ | $3.89\times 10^{-12}$ | 8 | $6.13\times 10^{-8}$ | $7.01\times 10^{-8}$ |
-| 8 | $<3\times 10^{-16}$ | $1.8\times 10^{-16}$ | 16 | $2.65\times 10^{-13}$ | $3.04\times 10^{-13}$ |
-| 16–32 | $\le 2.2\times 10^{-16}$ | $\le 1.8\times 10^{-16}$ | 32–64 | $<3\times 10^{-16}$ | $<3\times 10^{-16}$ |
+| 1 | 4.19e−3 | 5.81e−3 | 1 | 1.52e−2 | 8.11e−3 |
+| 2 | 5.77e−7 | 6.89e−8 | 4 | 4.99e−5 | 5.71e−5 |
+| 4 | 3.51e−12 | 3.89e−12 | 8 | 6.13e−8 | 7.01e−8 |
+| 8 | <1e−14 | <1e−14 | 16 | 2.65e−13 | 3.04e−13 |
+| 32 | <1e−14 | <1e−14 | 32 | <1e−14 | <1e−14 |
 
-Converged reference values: $G_L(0.5, 0.75\pi) = 0.501109577726$, $G_P^{(\text{avg})}(0.5, 0.75\pi) = 0.310528736862$.
+**Independent discretization.** Piecewise-linear triangular finite elements in $(\xi,\theta)$ on the half-annulus use a mesh graded toward the inner wall and the junction. The discrete Laplace energy divided by $\pi$ gives $G_L$. The Poisson mean uses quadrature with weight $e^{2\xi}$. Relative differences from the spectral solution decrease by approximately a factor of four on the last refinement in these tests.
 
-**Independent 2D radially graded P1 triangular FEM in $(\xi,\theta)$ (zero conformal mapping, zero dual series; flux via exact energy norm $\mathbf{u}^T\mathbf{K}\mathbf{u}/\pi$):**
+| $\rho$ | $\phi/\pi$ | $n_{\rm base}$ | Triangles | Laplace | Poisson |
+|---:|---:|---:|---:|---:|---:|
+| 0.02 | 0.50 | 80 | 25,600 | 1.50e−4 | 2.35e−4 |
+| 0.02 | 0.50 | 160 | 102,400 | 3.79e−5 | 5.94e−5 |
+| 0.02 | 0.50 | 320 | 409,600 | 9.56e−6 | 1.50e−5 |
+| 0.02 | 0.90 | 160 | 102,400 | 3.05e−4 | 3.46e−4 |
+| 0.02 | 0.90 | 320 | 409,600 | 7.83e−5 | 8.87e−5 |
+| 0.20 | 0.75 | 160 | 82,560 | 1.27e−4 | 1.73e−4 |
+| 0.20 | 0.75 | 320 | 329,600 | 3.21e−5 | 4.37e−5 |
 
-| Case ($\rho, \phi/\pi$) | $n_{\text{base}}$ | Triangles | $G_L$ rel. err | $G_P^{(\text{avg})}$ rel. err | Gauss reaction diff |
-|---|---:|---:|---:|---:|---:|
-| $(0.02, 0.50)$ | 40 | 6,400 | $5.87\times 10^{-4}$ | $9.22\times 10^{-4}$ | $1.1\times 10^{-12}$ |
-| $(0.02, 0.50)$ | 80 | 25,600 | $1.50\times 10^{-4}$ | $2.35\times 10^{-4}$ | $6.0\times 10^{-11}$ |
-| $(0.02, 0.50)$ | 160 | 102,400 | $3.79\times 10^{-5}$ | $5.94\times 10^{-5}$ | $6.4\times 10^{-10}$ |
-| $(0.02, 0.50)$ | 320 | 409,600 | **$9.56\times 10^{-6}$** | **$1.50\times 10^{-5}$** | $1.5\times 10^{-9}$ |
-| $(0.02, 0.90)$ | 160 | 102,400 | $3.05\times 10^{-4}$ | $3.46\times 10^{-4}$ | $2.8\times 10^{-9}$ |
-| $(0.02, 0.90)$ | 320 | 409,600 | **$7.83\times 10^{-5}$** | **$8.87\times 10^{-5}$** | $2.7\times 10^{-9}$ |
-| $(0.20, 0.75)$ | 160 | 82,560 | $1.27\times 10^{-4}$ | $1.73\times 10^{-4}$ | $2.5\times 10^{-10}$ |
-| $(0.20, 0.75)$ | 320 | 329,600 | **$3.21\times 10^{-5}$** | **$4.37\times 10^{-5}$** | $8.7\times 10^{-10}$ |
+See [the verification data](data/bvp_verification.json) and Figure 2a–b for the other cutoffs and mesh sizes.
 
-Clean $O(h^2)$ factor-of-4 convergence is recovered across every case (Fig. 2b).
+**Finite-volume check at the cycling geometries.** [polar_fvm.py](polar_fvm.py) balances fluxes across sectors of a half-annulus. Each radial face couples adjacent centers with weight $\Delta\theta/\ln(r_2/r_1)$. An angular face has weight $\ln(r_{\rm out}/r_{\rm in})/\Delta\theta_{\rm centers}$. The sector areas set the Poisson source. The mesh clusters at the root and at the junction, where a face separates the two boundary conditions. At the four peak geometries in Section 5.2 with $r_f=0.15$ or 0.50, $p_f=0.98$ and either $b$, the largest relative Laplace difference from Galerkin falls from $3.59\times10^{-4}$ on $80\times160$ cells to $9.22\times10^{-5}$ on $160\times320$. For the small, heavily blocked endpoint $(\rho,\phi/\pi)=(0.002,0.995)$ it falls from $6.01\times10^{-4}$ on $160\times320$ to $1.56\times10^{-4}$ on $320\times640$. [The table](data/polar_fvm.csv) also gives the Poisson results and the relative imbalance between integrated supply and root flux.
 
-### 2.4 Physical Comparison: Uniform-Supply Poisson vs Outer-Dirichlet Laplace
+### 2.4 Dependence on the supply condition
 
-As shown in Fig. 1b and `bvp_conductance_grid.csv`:
-- For **sparse/isolated whiskers** ($\rho \le 0.1$): uniform volumetric supply enhances conductance by **16.5% ($\rho=0.005$) to 44.4% ($\rho=0.1$)** at $\phi = 0$ (specifically **+23.6%** at Boettinger's $\rho = 0.02$: $G_P = 0.31596$ vs $G_L = 0.25562$), narrowing to +5.8%–6.3% as $\phi \to 0.99\pi$.
-- For **closely spaced, heavily cracked roots** ($\rho \ge 0.35$, $\phi \gtrsim 0.5\pi$): the ratio **reverses below unity**, dropping to $G_P^{(\text{avg})}/G_L = \mathbf{0.2455}$ at $(\rho=0.7, \phi=0.8\pi)$! Physically, with an insulated outer cell wall $r = b$, material supplied behind the cracked arc ($\theta=0$) must diffuse circumferentially around the root ($\sim\pi a$) to reach the narrow intact ligament at $\theta=\pi$, whereas an outer Dirichlet boundary can supply the ligament directly across the radial gap $b - a \ll \pi a$.
+At $\rho=0.02$ with no crack, $G_P^{\rm avg}=0.31596$ versus $G_L=0.25562$. At $\rho=0.7$ and $\phi=0.8\pi$, $G_P^{\rm avg}/G_L=0.2455$. With uniform supply and an insulated outer wall, material behind the blocked arc must diffuse around the root. A prescribed outer potential allows direct radial feeding near the remaining contact. The normalizations refer to different stress drops, so a comparison at equal numerical drive is conditional on the choice of film model.
 
-![Mixed-BVP conductance, Poisson/Laplace ratio, and mixed-BC profile](figures/fig1_mixed_bvp_conductance.png)
+![Figure 1. Relative Laplace conductance, ratio of supply models, and flux and potential on the root.](figures/fig1_mixed_bvp_conductance.png)
 
----
+[Conductance grid](data/bvp_conductance_grid.csv)
 
-## 3. Resolution of Sarobol (2016) Eq. (1.6) vs Boettinger (2005) Eq. [7] and Error of Eq. (1.7)
+## 3. Comparison with the growth laws in the literature
 
-### 3.1 Resolving the $a^{-1}$ vs $a^{-2}$ Scaling Contradiction
+### 3.1 Feeding area and radius dependence
 
-- **Boettinger et al. (2005), Eq. [7] (p. 21, visually verified):**
-  $$v = -\ell \left[\frac{2 D_{\text{eff}}\Omega}{RT\, a^2 \ln(b/a)}\right]\sigma_f, \qquad D_{\text{eff}} = D_{\text{gb}}\frac{2\lambda}{g},\quad \ell = d_f.$$
-  Mass conservation over the cylindrical feeding wall $A_{\text{lat}} = 2\pi a \ell$ gives molar inflow $\dot{n} = 2\pi a\ell \cdot \frac{D_{\text{eff}}\Delta\sigma}{RT a\ln(b/a)} = \frac{2\pi\ell D_{\text{eff}}\Delta\sigma}{RT\ln(b/a)}$ ($a$ cancels in $\dot{n}$); dividing $\Omega\dot{n}$ by shaft area $\pi a^2$ gives $v \propto \mathbf{2\ell / [a^2 \ln(b/a)]}$.
-- **Sarobol et al. (2016), Eqs. (1.1)–(1.6) (pp. 4–7):**
-  $$\frac{\Delta h}{\Delta t} = \frac{\Omega J A_{\text{accum}}}{\pi a^2} = \left(\frac{\Omega D_{\text{eff}}}{RT\ln(b/a)}\right)\frac{1}{a}\left[\sigma_m - \frac{1}{\tan\theta}\sigma_{\text{friction}} - 2\frac{t}{a}\tau_{\text{oxide}}^{\text{fracture}}\right].$$
-  The discrepancy arises because Sarobol sets the flux-entry area $A_{\text{accum}} = \pi a^2$ (canceling the shaft area $\pi a^2$!) **while simultaneously evaluating** the radial flux gradient $J_r(a) = \frac{D_{\text{eff}}\Delta\sigma}{RT a\ln(b/a)}$ across the lateral wall $A_{\text{lat}} = 2\pi a \ell$.
-- **Exact reconciliation:**
-  $$\frac{v_{\text{Boettinger}}}{v_{\text{Sarobol}}} = \frac{2\ell}{a}.$$
-  1. **Fixed feeding-zone height ($\ell = d_f$):** Exact mass conservation gives $v \propto a^{-2}/\ln(b/a)$, diverging faster than Sarobol Eq. (1.6) by $2 d_f/a$ as the root narrows.
-  2. **Self-similar stepped-cone root** (constant $\theta$ measured from film normal per Sarobol Fig. 1.1b/1.5): matching Sarobol's side area $A_{\text{slide}} = 2\pi a \ell = \pi a^2/\tan\theta$ implies $\ell(a) = \frac{a}{2\tan\theta}$, which yields $v = \frac{1}{\tan\theta}\frac{\Omega D_{\text{eff}}}{RT a \ln(b/a)}\Delta\sigma$. Thus Sarobol's $a^{-1}$ scaling holds *only* for a self-similar cone shrinking in both radius and depth, and still omits the geometric factor $1/\tan\theta$ (for $\theta = 70^\circ$, Eq. (1.6) overpredicts the exact cone rate by $\tan 70^\circ = \mathbf{2.747\times}$!).
-  3. **Kinetic limitation as $a \to 0$:** Adding root-base horizontal-disk diffusion ($\nabla^2\sigma = -s$ on $r \le a \implies \dot{n} = \frac{8\pi\lambda_{\text{base}}D_{\text{base}}}{RT}\Delta\sigma$) *still* gives $v \propto a^{-2}$; only **interface attachment kinetics** ($J_{\text{att}} \propto \Delta\sigma$ over $\pi a^2$) caps the divergence at $v \propto a^0$.
+With an intact root and a given positive stress drop $\Delta\sigma$, the radial flux magnitude at $a$ is $J=D_{\rm eff}\Delta\sigma/[RTa\ln(b/a)]$. Multiplying by the cylindrical feeding area $2\pi a\ell$ and dividing the volume flow by $\pi a^2$ gives
 
-### 3.2 Quantitative Error of Sarobol (2016) Eq. (1.7) (`3a_0 - a` Heuristic)
+$$
+ v_{\rm wall}=\frac{2\ell}{a}\,\Omega J.
+$$
 
-Compare Sarobol's linearized gradient length $L_{\text{Sar}} = 3a_0 - a$ against the exact effective diffusion length $L_{\text{eff}}(a, b, \phi) = a / G(a/b, \phi)$ (so $\overline{\nabla\sigma}_{\text{exact}} / \nabla\sigma_{\text{Sar}} = L_{\text{Sar}} / L_{\text{eff}}$; full table in `sarobol_eq17_error.csv`, plotted in Fig. 2c):
-- At $a = a_0, \phi = 0$: $L_{\text{Sar}} = 2a_0$ matches $a_0\ln(b/a_0)$ **only** at $b/a_0 = e^2 \approx 7.389$. For $b/a_0 = 20$ ($50$), Sarobol overpredicts the intact Laplace gradient by **+49.8% (+95.6%)** ($L_{\text{Sar}}/L_{\text{eff}} = 0.668$ and $0.511$), and for $\phi = 0.95\pi$ it overpredicts by **4.0×–4.5×** ($L_{\text{Sar}}/L_{\text{eff}} = 0.248$ at $b/a_0=20$).
-- As the root narrows ($a/a_0 \to 0.05$, across $b/a_0 = e^2\text{–}50$): $L_{\text{Sar}} \to 2.95 a_0$ while $L_{\text{eff}} = a[\ln(b/a)+2\ln\sec(\phi/2)] \to 0$, so Sarobol **underpredicts** the mean radial gradient by **$8.5\times$–$11.8\times$** ($\phi=0$, Laplace) and **$9.6\times$–$13.9\times$** (Poisson), and even at $\phi=0.95\pi$ underpredicts by **$4.9\times$–$5.8\times$**.
-- Qualitatively, Eq. (1.7) predicts a *monotonic decrease* in $v(a)$ by only $3/2$ as $a: a_0 \to 0$ and never captures either the $a$-narrowing acceleration peak or the logarithmic dependence on $(b/a, \phi)$ (Fig. 4a).
+For $\ell=d_f$ this recovers [Boettinger et al., Eq. [7], pp. 21–22](https://tsapps.nist.gov/publication/get_pdf.cfm?pub_id=853388#page=21) with $D_{\rm eff}=2\lambda D_{\rm gb}/g$. In [Sarobol et al., Eqs. (1.1)–(1.6), pp. 4–7](https://catalogimages.wiley.com/images/db/pdf/9780470907238.excerpt.pdf#page=4), the stepped-cone accumulation area $A_{\rm accum}=\pi a^2$ gives $v_{1.6}=\Omega J$. Their ratio at the **same net drive** is $2\ell/a$. The radius powers thus depend on the area through which a given flux is taken to enter. For fixed $\ell$, $v_{\rm wall}$ scales as $a^{-2}/\ln(b/a)$, while $v_{1.6}$ scales as $a^{-1}/\ln(b/a)$.
 
-![Spectral convergence, FEM convergence, and Sarobol Eq. (1.7) error](figures/fig2_convergence_and_sarobol_error.png)
+For a separate sensitivity case we assign the wall an area equal to the stepped cone's **sliding** area $\pi a^2/\tan\theta$. This choice gives $\ell=a/(2\tan\theta)$ and $v_{\rm wall}/v_{1.6}=1/\tan\theta$ at equal drive. Equating a feeding area to a sliding area is an extra assumption. This factor describes the two choices of geometry.
 
----
+### 3.2 Early narrowing and partial detachment in Sarobol et al.
 
-## 4. Room-Temperature IMC-Driven Aging (Boettinger 2005 Benchmark)
+[Sarobol et al., Section 1.2.2, pp. 12–13](https://catalogimages.wiley.com/images/db/pdf/9780470907238.excerpt.pdf#page=12) describe an **initial rise followed by a fall in growth rate**. During early narrowing their Eqs. (1.2) and (1.4) give an increasing flux for a shrinking radius in the relevant range ($b/a>e$ at fixed drop). They discuss possible limitations from root diffusion or attachment. When asymmetric cracking has detached the root from some neighbors, contact is lost and the chapter introduces a one-dimensional approximation to the **later** gradient,
 
-Using Boettinger (2005) parameters **verbatim with zero fitting** ($T = 298\,\text{K}$, $\lambda D_{\text{gb}} = 6\times 10^{-22}\,\text{m}^3/\text{s}$, $g = 3\,\mu\text{m} \Rightarrow D_{\text{eff}} = 4.0\times 10^{-16}\,\text{m}^2/\text{s}$, $\Omega = 1.7\times 10^{-5}\,\text{m}^3/\text{mol}$, $a = 2\,\mu\text{m}$, $b = 100\,\mu\text{m}$, $d_f = 16\,\mu\text{m}$, $d_s = 152\,\mu\text{m}$, $L_{\text{beam}} = 20\,\text{mm}$, $E'_f = 78\,\text{GPa}$, $E'_{\text{IMC}} = 122\,\text{GPa}$, $E'_s = 216\,\text{GPa}$, $s = 5/11$, $\sigma_0 = -15.5, -36.5, -4.0\,\text{MPa}$ for Sn, Sn–3%Cu, Sn–2%Pb):
+$$
+ (\nabla\sigma)_{\rm 1D}=\frac{\Delta\sigma}{3a_0-a}\qquad\text{[Eq. (1.7)]}.
+$$
 
-- **Exact closed-form regimes (verified vs ODE):**
-  - *Constant stress:* $v_0 = 0.0870\,\text{nm/s}$ ($2.74\,\text{mm/yr}$, Laplace) / $0.1075\,\text{nm/s}$ (Poisson) for Sn at $-15.5\,\text{MPa}$; $0.2049\,\text{nm/s}$ ($6.46\,\text{mm/yr}$) for Sn–Cu at $-36.5\,\text{MPa}$. (For Chason 2008's $1.2\,\mu\text{m}$ Sn film saturated at $-12\,\text{MPa}$ with $a=1\,\mu\text{m}$: $v_0 = 0.0172\,\text{nm/s}$ at $b=100\,\mu\text{m}$ and $0.0318\,\text{nm/s}$ at $b=12\,\mu\text{m}$.)
-  - *Decaying stress (no IMC, two-layer beam compliance $\alpha_c = 1 + \frac{4E'_f d_f}{E'_s d_s} = 1.1520$):* $\tau_R = 1.827\times 10^5\,\text{s}$ (Laplace) / $1.478\times 10^5\,\text{s}$ (Poisson), $\tau_c = \alpha_c \tau_R$. Exact exponential matches ODE to **$2.22\times 10^{-11}$** relative error in both $\sigma_f(t)$ and $L(t)$.
-  - *Parabolic IMC growth ($d_{\text{IMC}} = \sqrt{Bt}$, thin $d_{\text{IMC}}\ll d_s$):* Closed-form Dawson-integral solution $\sigma_f(t) = \sigma_{f,0}e^{-(t-t_0)/\tau_c} - (\kappa_{\text{IMC}}/\alpha_c)\sqrt{B\tau_c}[F_D(\sqrt{t/\tau_c}) - e^{-(t-t_0)/\tau_c}F_D(\sqrt{t_0/\tau_c})]$ agrees with the full thinning-film two-layer Stoney ODE to **$1.42\times 10^{-4}$** relative difference (normalized by $|\sigma_0|$), transitioning to the late-time tail $v(t) \propto \dot{d}_{\text{IMC}} \propto t^{-1/2}$, $L(t) \propto t^{1/2}$ (Fig. 3b). *(The small residual comes from the neglected $c_{\text{beam}}d_{\text{IMC}}E'_{\text{IMC}}\sim 0.018$ compliance term at $t=3\times 10^7\,\text{s}$.)*
-  - *Notes on Boettinger (2005) printed typos:* On p. 4 Eq. [1], printed `exp(Q/RT)` omits the minus sign (`exp(-Q/RT)` with $Q = 57.7\,\text{kJ/mol}$ reproduces printed $B(298\,\text{K}) \approx 4.7\times 10^{-16}\,\text{cm}^2/\text{s}$). On p. 18, the upper-bound IMC stress printed as `+4.8 GPa` for $\varepsilon_{\text{IMC}}^0 = -0.02$ is twice $E'_{\text{IMC}}|\varepsilon_{\text{IMC}}^0| = 122\,\text{GPa}\times 0.02 = 2.44\,\text{GPa}$.
+They also allow arrest if the drive fails to overcome sliding friction and the oxide [Eq. (1.8), p. 13]. The qualitative sequence is prior work. Applying Eq. (1.7) alone to every cycle would skip the early regime.
 
-- **Literal audit of Boettinger (2005) Fig. 17 dashed line (p. 44):** Evaluating Eq. [8] verbatim at $\sigma = -10\,\text{MPa}$ yields $-\dot{\varepsilon}_f = \mathbf{7.015\times 10^{-10}\,\text{s}^{-1}}$. Digitizing 274 pixels along the plotted dashed line in Fig. 17 (log-log slope $0.9979$, RMS $\log_{10}$ residual $0.0026$) yields $\mathbf{2.230\times 10^{-10}\,\text{s}^{-1}}$ at $-10\,\text{MPa}$. The ratio is **$3.146$** — matching $\pi = 3.1416$ to **$0.13\%$** (likely an unstated $1/\pi$ factor in the plotted curve relative to printed Eq. [8], or a geometric constant in Hutchinson et al. 2004, which was not opened).
+A limited comparison is possible at the **same positive stress drop**. Here the mean radial gradient over the entire circumference, including the blocked arc, is $\Delta\sigma\,G/a$. Its ratio to the one-dimensional gradient is
 
-- **Summary of RT aging predictions ($t_0 = 900\,\text{s} \to 3\times 10^7\,\text{s} \approx 1\,\text{yr}$, full table in `rt_aging_summary.csv`):**
+$$
+ \mathcal{R}=\frac{3a_0-a}{a}G(a/b,\phi).
+$$
 
-| Case | $v(10^3\,\text{s})$ (nm/s) | $L(10^6\,\text{s})$ ($\mu$m) | $L(3\times 10^7\,\text{s})$ ($\mu$m) | $\delta(10^6\,\text{s})$ ($\mu$m) |
+This compares a perimeter average in an annulus with a one-dimensional estimate in another geometry. It is neither a velocity ratio nor a measurement of the chapter's prediction error. We assign the blocked angles for this comparison. For illustration, the [gradient table](data/sarobol_eq17_error.csv) retains its original filename and now contains only narrowed, partially blocked examples. At $b/a_0=20$ the Laplace results include
+
+| $a/a_0$ | $\phi/\pi$ | $(3a_0-a)/a_0$ | $(a/G_L)/a_0$ | $\mathcal R_L$ |
+|---:|---:|---:|---:|---:|
+| 0.40 | 0.80 | 2.60 | 2.504 | 1.038 |
+| 0.40 | 0.95 | 2.60 | 3.600 | 0.722 |
+| 0.20 | 0.80 | 2.80 | 1.391 | 2.013 |
+| 0.20 | 0.95 | 2.80 | 1.939 | 1.444 |
+
+The ratios vary with both radius and conducting arc. They carry no assumption about which cycle marks a transition to partial detachment. Equation (1.7) is used only for this comparison.
+
+![Figure 2. Spectral and finite-element convergence, followed by ratios of annular mean to one-dimensional gradients in narrowed, partially blocked geometries.](figures/fig2_convergence_and_sarobol_error.png)
+
+## 4. Room-temperature aging driven by intermetallic growth
+
+### 4.1 From the stress history to the growth rate
+
+For a known stress history, use the velocity in Section 2.1 with $\Delta\sigma=[-\sigma_f]_+$ in this benchmark. We neglect sliding and oxide thresholds for the aging example to recover the intact-root reference. To illustrate how the stress can evolve, use the thin-beam equations and the material and geometry scales in [Boettinger et al., pp. 4, 13, 17, 21–22 and 27](https://tsapps.nist.gov/publication/get_pdf.cfm?pub_id=853388).
+
+| Input | Aging calculation |
+|---|---|
+| Temperature and transport | $T=298$ K, $\lambda D_{\rm gb}=6\times10^{-22}$ m³/s, grain size $g=3$ µm, $D_{\rm eff}=2\lambda D_{\rm gb}/g=4\times10^{-16}$ m²/s |
+| Root and cell | $a=2$ µm, $b=100$ µm, $\ell=d_f(t)$, $\phi=0$ unless specified |
+| Initial film and substrate | $d_{f0}=16$ µm, $d_{s0}=152$ µm, beam length 20 mm |
+| Biaxial moduli | $E'_f=78$ GPa, $E'_s=216$ GPa, $E'_i=122$ GPa for IMC |
+| Reference stresses $\sigma_0$ | −15.5 MPa for Sn, −36.5 MPa for Sn–3%Cu, −4.0 MPa for Sn–2%Pb |
+| Parabolic coefficients | $B_O=4.7\times10^{-20}$ and $B_S=1.76\times10^{-19}$ m²/s (Onishi and Stafford values as reported on p. 4) |
+
+Let $h(t)=\sqrt{Bt}$ denote IMC thickness. Set $d_f=d_{f0}-(5/11)h$, $d_s=d_{s0}-(6/11)h$ and $C=4/(E'_s d_s)$. The linear-then-parabolic variant instead starts with $h=B't$, $B'=4\times10^{-14}$ m/s. At $h_*=300$ nm it switches continuously to $h^2=h_*^2+B_S(t-h_*/B')$. No-IMC controls use $h=0$.
+
+With $\varepsilon_i^0$ the IMC stress-free strain and $\varepsilon_p$ the film's in-plane plastic strain, the common beam strain and film stress in the calculation are
+
+$$
+ \varepsilon_T=\frac{C[h E'_i\varepsilon_i^0+d_f E'_f(\varepsilon_f^0+\varepsilon_p)]}
+                         {1+C(hE'_i+d_fE'_f)},\qquad
+ \sigma_f=E'_f(\varepsilon_T-\varepsilon_f^0-\varepsilon_p).
+$$
+
+Set $\alpha_c=1+4E'_fd_{f0}/(E'_s d_{s0})$ and $\varepsilon_f^0=-\alpha_c\sigma_0/E'_f$. This sets the reference stress before including any IMC. At $t_0=900$ s start with $L=\varepsilon_p=0$ and evaluate the beam relation with the small $h(t_0)$ already present. Evolution for a cell of area $\pi b^2$ then follows
+
+$$
+ \dot\varepsilon_p=-\frac{\Omega D_{\rm eff}G}{RT b^2}[-\sigma_f]_+,
+ \qquad
+ \dot L=-\frac{2 b^2 d_f(t)}{a^2}\dot\varepsilon_p.
+$$
+
+The factor 2 converts equal in-plane incompressible creep strains to out-of-plane volume change. The calculation assigns this expelled volume to one root. A negative IMC eigenstrain acts through the beam stress. The 5.6% volume **decrease** for forming planar IMC from separate Sn and Cu on p. 16 is not treated as a positive supply of extruded tin.
+
+### 4.2 Rates, lengths and checks
+
+The table uses $G_L$ unless indicated. $B_O$ and $B_S$ refer to the two coefficients above. The [aging summary](data/rt_aging_summary.csv) gives the rest of the scenarios and beam deflections. Lengths are increments from $t_0$.
+
+| Case | $v(10^3\,\mathrm s)$ (nm/s) | $v(10^6\,\mathrm s)$ (nm/s) | $L(10^6\,\mathrm s)$ (µm) | $L(3\times10^7\,\mathrm s)$ (µm) |
 |---|---:|---:|---:|---:|
-| Sn, const. stress ($-15.5\,\text{MPa}$) | 0.0870 | 86.91 | 2609.68 | $-59.63$ |
-| Sn, decay, no IMC (Laplace / Poisson) | 0.0870 / 0.1075 | 18.15 / 18.26 | 18.31 / 18.31 | $-0.52$ / $-0.17$ |
-| Sn, IMC dissol. $\varepsilon^0=-5.1\times 10^{-4}$ ($B_{\text{Onishi}}$) | 0.0870 | 18.23 | 18.96 | $+2.67$ |
-| Sn, IMC $\varepsilon^0=-2\times 10^{-3}$ ($B_{\text{Stafford}}$) | 0.0871 | 18.93 | 23.36 | $+23.63$ |
-| Sn, IMC $\varepsilon^0=-2\times 10^{-3}$, linear$\to$parab. | 0.0870 | 18.23 | 22.84 | $+1.76$ |
-| Sn, IMC $\varepsilon^0=-2\times 10^{-3}$, $\phi = 0.95\pi$ | 0.0379 | 16.57 | 23.29 | $+16.08$ |
-| Sn, IMC $\varepsilon^0=-0.02$ (upper bound, p. 18) | 0.0884 | 26.72 | 69.56 | $+240.93$ |
-| Sn–3%Cu, $\varepsilon^0=-2\times 10^{-3}$ ($B_{\text{Stafford}}$) | 0.2048 | 43.41 | 48.05 | $+22.94$ |
-| Sn–2%Pb, decay, no IMC | 0.0224 | 4.69 | 4.73 | $-0.13$ |
+| Sn, imposed −15.5 MPa | 0.0870 | 0.0870 | 86.91 | 2609.68 |
+| Sn, no IMC | 0.0870 | 0.000758 | 18.15 | 18.31 |
+| Sn, no IMC, $G_P^{\rm avg}$ | 0.1075 | 0.000306 | 18.26 | 18.31 |
+| Sn, $\varepsilon_i^0=-5.1\times10^{-4}$, $B_O$ | 0.0870 | 0.000828 | 18.23 | 18.96 |
+| Sn, $\varepsilon_i^0=-0.002$, $B_O$ | 0.0870 | 0.00105 | 18.56 | 21.00 |
+| Sn, $\varepsilon_i^0=-0.002$, $B_S$ | 0.0871 | 0.00132 | 18.93 | 23.36 |
+| Same, linear then parabolic | 0.0870 | 0.000851 | 18.23 | 22.84 |
+| Same $B_S$ parabolic law, $\phi=0.95\pi$ | 0.0379 | 0.00538 | 16.57 | 23.29 |
+| Sn, $\varepsilon_i^0=-0.02$, $B_S$ | 0.0884 | 0.00646 | 26.72 | 69.56 |
+| Sn–3%Cu, $\varepsilon_i^0=-0.002$, $B_S$ | 0.2048 | 0.00233 | 43.41 | 48.05 |
+| Sn–2%Pb, no IMC | 0.0224 | 0.000196 | 4.69 | 4.73 |
 
-**Comparison with Boettinger (2005) observations:**
-- Pure Sn rigid-substrate elastic-relaxation strain $\Delta V/V = 2|\sigma_0|/E'_f = 3.97\times 10^{-4}$ (compliant beam: $4.58\times 10^{-4}$; with IMC $\varepsilon^0=-2\times 10^{-3}$ at $7.86\times 10^6\,\text{s}$: $\sim 5\times 10^{-4}$), within a factor **1.6–2.0×** of Boettinger's measured hillock volumetric strain $\Delta V/V = 8\times 10^{-4}$ (p. 12; Eq. [3] yields $31.2\,\text{MPa}$, matching p. 12's "$\approx 30\,\text{MPa}$").
-- Predicted pure Sn elongation $L(10^6\,\text{s}) \approx 18$–$19\,\mu\text{m}$ is right at Boettinger's reported $20\,\mu\text{m}$ features (Abstract, p. 1), and for Sn–3%Cu, $L(10^6\,\text{s}) \approx 43.4\,\mu\text{m}$ at $a = 2\,\mu\text{m}$ rises by $(2/1)^2 = 4\times \to \sim 174\,\mu\text{m}$ if $a = 1\,\mu\text{m}$, spanning Boettinger's reported $50\,\mu\text{m}$ hillocks and $200\,\mu\text{m}$ whiskers.
-- For the direct volumetric IMC-source upper bound ($\gamma_{\text{vol}} = 0.056$, p. 16), $1.19\,\mu\text{m}$ (Onishi) to $2.30\,\mu\text{m}$ (Stafford) IMC over $3\times 10^7\,\text{s}$ supplies $\Delta V/V = 2.13\times 10^{-3}$ to $4.12\times 10^{-3}$ at $7.86\times 10^6\,\text{s}$ (supply-limited $L_{\text{sup}}(1\,\text{yr}) = 165.3$–$319.9\,\mu\text{m}$ at $b/a=50$).
-- Note that Boettinger's measured cantilever stress exponents ($n \approx 3, 6, 15$ for Sn–Pb, Sn, Sn–Cu; Fig. 17) exceed linear Coble creep ($n = 1$) at high early stress, so the exact linear diffusion model underpredicts early relaxation rate and overpredicts late-time stress retention relative to Fig. 12a (beam zero-crossing near $10^6\,\text{s}$ for pure Sn matches order of magnitude).
+Two [numerical checks](data/rt_aging_results.json) help distinguish integration accuracy from the implications of the assumed creep law.
 
-![RT aging elongation, growth rate, and two-layer Stoney deflection](figures/fig3_rt_aging_boettinger.png)
+1. For $h=0$, $\sigma_f=\sigma_0\exp[-(t-t_0)/\tau_c]$ and $L=\dot L(t_0)\tau_c(1-\exp[-(t-t_0)/\tau_c])$, with $\tau_c=\alpha_c RT b^2/(E'_f\Omega D_{\rm eff}G)$. Here $\alpha_c=1.1520$. In the Sn Laplace case the maximum absolute discrepancies divided by the initial stress magnitude and final length respectively are both below $2.3\times10^{-11}$.
+2. For small parabolic $h$, freezing $d_f,d_s$ and neglecting the IMC contribution in the compliance denominator yields $\dot\sigma_f+\sigma_f/\tau_c=-\kappa\dot h$, with $\kappa=4E'_f E'_i |\varepsilon_i^0|/(E'_s d_{s0}\alpha_c)$ for a negative eigenstrain. Let $z=\sqrt{t/\tau_c}$, $z_0=\sqrt{t_0/\tau_c}$, $u=e^{-(t-t_0)/\tau_c}$ and $F_D$ denote Dawson's integral. The approximate stress is
+   $$
+    \sigma_f(t)=u\sigma_f(t_0)-\kappa\sqrt{B\tau_c}[F_D(z)-u F_D(z_0)].
+   $$
+   For Sn with $B_O$ and $\varepsilon_i^0=-0.002$ the largest difference from the full thickness-dependent calculation divided by $|\sigma_0|$ is $1.42\times10^{-4}$. The difference includes the thin-IMC approximation. In this limit, once the initial stress decays, $v$ follows $\dot h\propto t^{-1/2}$.
 
----
+**Comparison with observations.** At $7.86\times10^6$ s the Sn example with $B_S$ and $\varepsilon_i^0=-0.002$ gives $a^2L/(b^2d_{f0})=5.23\times10^{-4}$. Boettinger et al. estimated $8\times10^{-4}$ from a population of conical hillocks (p. 12). Hillocks can widen as they grow, while the calculation sends the volume to one fixed-radius shaft. Likewise, the Sn–Pb row describes a hypothetical active root even though that experiment showed uniform creep. These comparisons do not test the predicted length of a specific whisker.
 
-## 5. Thermal-Expansion Mismatch Cycling with Narrowing & Cracked Root
+For the same input scales, the magnitude of the in-plane rate from Eq. [8] at −10 MPa is $7.02\times10^{-10}$ s$^{-1}$. Interpolating the dashed segment at 10 MPa in [Fig. 17, p. 44](https://tsapps.nist.gov/publication/get_pdf.cfm?pub_id=853388#page=44) gives about $2.23\times10^{-10}$ s$^{-1}$, a ratio of about 3.15. [fig17.py](fig17.py) records the tick and segment coordinates and can check them against the source PDF. The cause is unresolved. The rates here use the equation with the stated parameters and no graphical rescaling.
 
-### 5.1 Coupled Model, Exact Limit Theorems, and Verification
+![Figure 3. Model aging length, rate and beam deflection for the illustrated stress and intermetallic scenarios.](figures/fig3_rt_aging_boettinger.png)
 
-Over piecewise-linear cycles $T(t) \in [-40\,^\circ\text{C}, +85\,^\circ\text{C}]$ (15 min ramps, 15 min dwells; 1 h period; 250 cycles matching Sarobol Fig. 1.9), the film stress evolves as
-$$\dot{\sigma}_f = -E'_f\Delta\alpha\,\dot{T}(t) - \frac{\sigma_f + \sigma_{\text{crit}}(a_n, \phi_n)}{\tau_R(T(t); a_n, \phi_n)}\,\mathbb{I}(-\sigma_f > \sigma_{\text{crit}}),$$
-subject to elastic–ideally-plastic yield cap $|\sigma_f| \le \sigma_Y$ ($\sigma_Y = 12\,\text{MPa}$ nominal from Chason 2008; sensitivity $44\,\text{MPa}$ from Boettinger Knoop), Arrhenius diffusivity $D_{\text{eff}}(T) = D_{\text{eff}}(298\,\text{K})\exp\!\left[-\frac{Q_{\text{gb}}}{R}(T^{-1}-298^{-1})\right]$ (nominal $Q_{\text{gb}} = 40\,\text{kJ/mol}$, swept $35$–$55\,\text{kJ/mol}$, prefactor $\times 0.1$–$10$), and oxide/friction arrest threshold $\sigma_{\text{crit}} = \sigma_{\text{fric}}\frac{A_{\text{slide}}}{A_{\text{accum}}} + \frac{2 t_{\text{ox}}\tau_{\text{oxide}}^{\text{frac}}}{a_n}$ (holding $A_{\text{accum}} = \pi a_n^2$ as the full shaft cross-section during GB-arc cracking — which produces the slight $+2.5\%$ early bump from $75.0\to 76.9\,\text{nm}$ in `sparse_crackonly_L` when intact-arc friction drops faster than $G$ — and comparing directly against full-perimeter constant friction; standard handbook CTEs $\alpha_{\text{Sn}} = 23.4$, $\alpha_{\text{Si}} = 2.6$, $\alpha_{\text{Cu}} = 16.5\times 10^{-6}\,\text{K}^{-1}$ are explicitly flagged as non-paper sensitivity inputs). Tensile cooling stress causes zero retraction ($\dot{L} \ge 0$, representing crack-face oxidation per Sarobol 2016, p. 12).
+## 5. Thermal cycling with a changing root
 
-**Verification checks:**
-- *Fast-diffusion / full-relaxation limit* ($\tau_R \ll t_{\text{cyc}}$, unyielding $\Delta\sigma_{\text{cyc}}$): Cycle 1 gives $\Delta L_1 = 374.40000000000015\,\text{nm}$ vs exact volume-conservation limit $\frac{2b^2 d_f}{a_0^2}\Delta\alpha\Delta T = 374.4\,\text{nm}$ (rel. err **$5.66\times 10^{-16}$**); cycle 5 shakes down to **$5.25\times 10^{-14}\,\text{nm}$**.
-- *Slow-diffusion limit* ($\tau_R \gg t_{\text{cyc}}$): Cycle 2 gives $0.009661\,\text{nm}$ ($n_{\text{sub}}=800$, stored in `thermal_cycling_results.json`) vs direct quadrature $0.009662\,\text{nm}$ (rel. err **$1.09\times 10^{-4}$**).
-- *Time-step convergence* ($n_{\text{sub}} = 20, 40, 80, 160, 320$ per segment): relative error in $L_{250}$ drops $1.13\times 10^{-3} \to 2.81\times 10^{-4} \to 6.69\times 10^{-5} \to 1.34\times 10^{-5} \to 0$ (clean $O(\Delta t^2)$).
-- *Non-monotonic peak-radius theorem:* When oxide stress dominates ($\sigma_{\text{crit}} = 2 t_{\text{ox}}\tau_{\text{ox}}/a$, $a_{\text{arr}} = 2 t_{\text{ox}}\tau_{\text{ox}}/\sigma_m$), maximizing $a^{-p}(1 - a_{\text{arr}}/a)$ yields $a^* = \frac{p+1}{p} a_{\text{arr}}$ ($1.5\,a_{\text{arr}}$ for Boettinger $p=2$, $2.0\,a_{\text{arr}}$ for self-similar cone $p=1$). For $\sigma_m=12\,\text{MPa}, t_{\text{ox}}\tau_{\text{ox}}=2\,\text{Pa}\cdot\text{m}$ ($a_{\text{arr}} = 0.333\,\mu\text{m}$), exact $G(a/b, 0)$ shifts the peak slightly upward to **$0.518\,\mu\text{m}$ ($p=2$)** and **$0.752\,\mu\text{m}$ ($p=1$)**.
+### 5.1 Inputs, loading and rate law
 
-### 5.2 Cycle-by-Cycle Predictions & Sensitivity Decomposition ($n = 1\text{–}250$, $a_0 = 2\,\mu\text{m}$, $d_f = 2\,\mu\text{m}$)
+In the two headline examples the **final radius is $a_{250}=0.15a_0=0.30$ µm, the final crack half-angle is $\phi_{250}=0.98\pi$, the friction stress is $\sigma_{\rm fric}=1$ MPa and the oxide product is $\Gamma=t_{\rm ox}\tau_{\rm ox}=2$ Pa·m**. The product uses the oxide thickness and its fracture stress. These are assumed inputs. The remaining assumptions are listed here.
 
-Two distinct physical spacing regimes emerge directly from Sarobol Fig. 1.9:
-- **Sparse (diffusion-limited):** $b = 100\,\mu\text{m}$ ($\sim 32\,\text{mm}^{-2}$), $\tau_R(85\,^\circ\text{C}) \gg t_{\text{dwell}}$; film remains near $-\sigma_Y$ during the hot dwell.
-- **Dense (mixed diffusion/supply-limited):** $b = 12\,\mu\text{m}$ ($\approx 2210\,\text{mm}^{-2}$, matching Sarobol Fig. 1.9's initial density $\sim 2500\,\text{mm}^{-2}$), where stress relaxes noticeably during each hot dwell, reducing $\Delta L_1$ from $75.0$ to $42.3\,\text{nm}$ and damping sensitivity to $Q_{\text{gb}}$ and $D_{\text{gb}}$!
+| Quantity | Headline input |
+|---|---|
+| Geometry | $a_0=d_f=\ell=2$ µm, $b=100$ or $12$ µm, outer-Dirichlet Laplace $G_L$ |
+| Cell and length | One root per area $\pi b^2$, added material extruded over $\pi a_n^2$, no change to previously grown segments |
+| Temperature | 250 cycles, each with a 900 s ramp from −40 to +85 °C, 900 s hot hold, 900 s return ramp and 900 s cold hold |
+| Stress | Initially stress-free at −40 °C, $E'_f=78$ GPa, symmetric yield cap $\sigma_Y=12$ MPa, stress carried between cycles |
+| Expansion coefficients | Sn and Si at $23.4$ and $2.6$ in units of $10^{-6}$ K$^{-1}$, so $\Delta\alpha=20.8\times10^{-6}$ K$^{-1}$ |
+| Transport | $D_{\rm eff}(298\,\mathrm{K})=4.0\times10^{-16}$ m²/s, $Q_{\rm gb}=40$ kJ/mol, $\Omega=1.7\times10^{-5}$ m³/mol |
+| Sliding and oxide | Friction on the intact arc only, oxide around the full perimeter, full accumulation area $\pi a_n^2$ |
+| Integration | 80 substeps per ramp with midpoint mobility, each constant-temperature hold integrated in one step |
 
-| Scenario | $b$ ($\mu$m) | $\Delta L_1$ (nm) | Peak $\Delta L$ (nm @ $n$) | $L_{250}$ ($\mu$m) | Arrest $n$ |
-|---|---:|---:|---:|---:|---:|
-| Sparse, const. root (Laplace) | 100 | 75.0 | 75.0 @ 1 | 18.74 | >250 |
-| Sparse, sym. narrow, Laplace ($\ell=d_f, a^{-2}$) | 100 | 75.0 | 127.6 @ 136 | 19.01 | 190 |
-| Sparse, sym. narrow, Poisson ($\ell=d_f, a^{-2}$) | 100 | 92.1 | 152.0 @ 135 | 22.85 | 190 |
-| Sparse, sym. narrow, exact cone ($a^{-1}$) | 100 | 16.8 | 23.5 @ 173 | 4.63 | 236 |
-| Sparse, sym. narrow, Sarobol Eq. (1.6) verbatim | 100 | 45.9 | 64.3 @ 174 | 12.68 | 236 |
-| Sparse, sym. narrow, Sarobol Eq. (1.7) `3a0-a` | 100 | 88.6 | 88.6 @ 1 (no peak!) | 13.88 | 236 |
-| Sparse, crack only ($a=a_0$, full fric.) | 100 | 75.0 | 75.0 @ 1 | 15.05 | >250 |
-| Sparse, coupled lin., Laplace (intact-arc / full fric.) | 100 | 75.0 / 75.0 | 220.1 @ 206 / 109.2 @ 127 | 34.33 / 17.69 | 243 / 197 |
-| Sparse, coupled lin., Poisson (intact-arc fric.) | 100 | 92.1 | 244.1 @ 205 | 39.59 | 243 |
-| Sparse, coupled acc. / dec., Laplace | 100 | 75.0 / 75.0 | 220.1 @ 227 / 220.1 @ 170 | 29.25 / 38.34 | 247 / 236 |
-| Sparse, coupled lin., $Q_{\text{gb}} = 35 / 55\,\text{kJ/mol}$ | 100 | 55.0 / 188.8 | 160.9 / 567.7 | 25.13 / 87.74 | 243 |
-| Sparse, coupled lin., $\lambda D_{\text{gb}}\times 0.1 / \times 10$ | 100 | 7.7 / 601.5 | 22.3 / 1958.1 | 3.49 / 293.49 | 243 |
-| Sparse, coupled lin., $t_{\text{ox}}\tau_{\text{ox}} = 0 / 5 / 10\,\text{Pa}\cdot\text{m}$ | 100 | 94.0 / 46.6 / 0.0 | 1539.7@250 / 51.1@58 / 0 | 90.11 / 6.45 / 0.00 | >250 / 153 / 2 |
-| Sparse, coupled lin., $\sigma_Y = 44\,\text{MPa}$ | 100 | 390.8 | 4086.9 @ 250 | 312.71 | >250 |
-| Sparse, coupled lin., Cu substrate ($\sigma_Y=12$) | 100 | 76.7 | 222.8 @ 206 | 34.91 | 243 |
-| Dense, coupled lin., Laplace / Poisson | 12 | 42.3 / 58.3 | 131.3 @ 211 / 140.2 @ 210 | 19.44 / 22.47 | 243 |
-| Dense, coupled lin., $Q_{\text{gb}}=55\,\text{kJ/mol}$ | 12 | 71.1 | 188.4 @ 210 | 29.70 | 243 |
-| Dense, coupled lin., $\lambda D_{\text{gb}}\times 0.1$ | 12 | 11.8 | 27.5 @ 202 | 4.67 | 243 |
+Figure 1.9 of [Sarobol et al.](https://catalogimages.wiley.com/images/db/pdf/9780470907238.excerpt.pdf#page=11) reports population densities. Both $b$ values and the ramp and hold durations here are choices. The temperature extrema follow their cycling discussion. The assumed yield cap takes its scale from the approximately −12 MPa saturation stress reported in a different, isothermal experiment by [Chason et al.](https://nepp.nasa.gov/whisker/reference/tech_papers/2008-Chason-whisker-Sn-and-SnPb.pdf). The constant expansion coefficients, yield cap and Arrhenius extrapolation are modeling assumptions.
 
-**Dominant uncertainty ranking (exact variance/sensitivity hierarchy):**
-1. **GB diffusivity prefactor & activation energy** ($\lambda D_{\text{gb}}\times 0.1\text{–}10 \Rightarrow 84\times$ spread in $L_{250}$ in sparse regime, buffered to $\sim 4\text{–}5\times$ in dense regime; $Q_{\text{gb}} = 35\text{–}55\,\text{kJ/mol} \Rightarrow 3.5\times$ sparse, $1.5\times$ dense).
-2. **Yield stress $\sigma_Y$ & oxide fracture product $t_{\text{ox}}\tau_{\text{ox}}$** ($9\times$ for $\sigma_Y = 12$ vs $44\,\text{MPa}$; $t_{\text{ox}}\tau_{\text{ox}} = 0 \to 10\,\text{Pa}\cdot\text{m}$ switches continuously from runaway $1.5\,\mu\text{m/cycle}$ growth to complete arrest).
-3. **Root-depth geometry ($\ell = d_f$ vs self-similar cone) & friction law** ($4.1\times$ between $a^{-2}$ and $a^{-1}$; $1.9\times$ between intact-arc and full-perimeter friction; and Sarobol Eq. 1.7 completely misses the rise-then-fall peak).
-4. **Unknown cracking trajectory shape** (linear vs $n^2$ vs $n^{1/2}$ between identical endpoints): **$\pm 15\%$ in $L_{250}$**, preserves peak height, shifts peak cycle $n_{\text{peak}}$ from $170 \to 227$.
-5. **Exact diffusive conductance variant ($G_L$ vs $G_P^{(\text{avg})}$):** **+15% to +38%** in the physical regime ($b/a \ge 6$), reversing up to $4\times$ only for tightly packed heavily cracked roots ($a/b \gtrsim 0.5, \phi \gtrsim 0.5\pi$).
+Use one geometry per cycle. Write $r_f=a_{250}/a_0$ and $p_f=\phi_{250}/\pi$. For $n=1,\ldots,250$ let
 
-![Thermal cycling striation spacing predictions and sensitivity bounds](figures/fig4_thermal_cycling_striations.png)
+$$
+x_n=\frac{n-1}{249},\qquad f_n=x_n^q,\qquad
+a_n=a_0[1-(1-r_f) f_n],\qquad \phi_n=\pi p_f f_n.
+$$
 
----
+Thus $a_1=a_0$ and $\phi_1=0$. The headline path is **linear**, $(r_f,p_f,q)=(0.15,0.98,1)$. The zero-flux arc has total angle $2\phi_n$. Its complement occupies fraction $c_n=1-\phi_n/\pi$ of the circumference. We use the sliding and oxide terms of Section 3 with a cylindrical sliding area $2\pi a_n\ell c_n$ and assume that the entire new cross-section must break through the oxide at its rim. This gives
 
-## 6. Reproducibility & Next Steps Toward Full Experimental Validation
+$$
+\sigma_{{\rm crit},n}=\sigma_{\rm fric}\frac{2\ell c_n}{a_n}
+                      +\frac{2\Gamma}{a_n},\qquad
+s_n(t)=[-\sigma_f(t)-\sigma_{{\rm crit},n}]_+ .
+$$
 
-To reproduce all data and figures on 1 CPU core:
+With $T$ in kelvin, use
+
+$$
+ D_{\rm eff}(T)=D_{\rm eff}(298\,\mathrm K)
+   \exp\!\left[-\frac{Q_{\rm gb}}R\left(\frac{1}{T}-\frac{1}{298\,\mathrm K}\right)\right],
+\qquad
+ K_n(T)=\frac{2\ell D_{\rm eff}(T)\Omega}{RT a_n^2}G_L(a_n/b,\phi_n).
+$$
+
+For a prescribed film stress, directly integrate $v=K_n(T)s_n(t)$. To **generate** a stress history for these examples, couple the same rate to elastic mismatch loading and in-plane relaxation as in Section 4,
+
+$$
+ \dot L=K_n(T)s_n,\qquad
+ \dot\sigma_f=-E'_f\Delta\alpha\,\dot T+
+          \frac{E'_f a_n^2}{2b^2 d_f}\dot L,\qquad
+ \Delta L_n=\int_{\text{cycle }n}\dot L\,dt,\qquad
+ L_{250}=\sum_{n=1}^{250}\Delta L_n .
+$$
+
+At $\sigma_f=\pm\sigma_Y$ suppress outward stress changes, allowing further extrusion when the drive is positive. The positive part enforces zero retraction under tension. Over each substep, $\dot T$ is constant and $D_{\rm eff}/T$ is frozen. The solver integrates the resulting linear equation on each side of activation and yield, splitting a step at a crossing. The peak is the largest of the 250 increments, with the earliest cycle used for ties. All totals are added lengths.
+
+### 5.2 Cycle increments, endpoint sensitivity and path timing
+
+[Sarobol et al., pp. 12–13](https://catalogimages.wiley.com/images/db/pdf/9780470907238.excerpt.pdf#page=12) already describe an initial increase and later decrease in growth rate. Section 3.2 distinguishes their early narrowing argument from the post-detachment gradient in Eq. (1.7). Here a changing two-dimensional conductance, the current extrusion area and the sliding and oxide thresholds determine the increments given the prescribed geometry. The computed peaks are conditional on those choices.
+
+**Headline linear histories**
+
+| $b$ (µm) | $\Delta L_1$ (nm) | Peak (nm) | Peak cycle | $L_{250}$ (µm) | First zero increment |
+|---:|---:|---:|---:|---:|---:|
+| 100 | 75.0 | 220.1 | 206 | 34.33 | 243 |
+| 12 | 42.3 | 131.3 | 211 | 19.44 | 243 |
+
+**Moving the endpoints.** Keep $q=1$ and every other input at its headline value for each $b$. Changing either endpoint changes the whole linear history after cycle 1. The table gives a subset of the [48 runs](data/endpoint_sensitivity.csv). Each pair of result columns shows the largest increment and its cycle, followed by the total added length.
+
+| $a_{250}/a_0$ | $\phi_{250}/\pi$ | Peak nm (cycle), $b=100$ µm | Total µm | Peak nm (cycle), $b=12$ µm | Total µm |
+|---:|---:|---:|---:|---:|---:|
+| **0.15** | **0.98** | **220.1 (206)** | **34.33** | **131.3 (211)** | **19.44** |
+| 0.10 | 0.98 | 215.5 (192) | 31.62 | 125.4 (195) | 17.72 |
+| 0.25 | 0.98 | 214.5 (232) | 35.20 | 136.8 (240) | 20.14 |
+| 0.50 | 0.98 | 124.4 (214) | 26.14 | 74.5 (234) | 14.71 |
+| 0.15 | 0.995 | 220.9 (207) | 34.52 | 132.8 (212) | 19.62 |
+| 0.15 | 0.80 | 201.1 (194) | 31.22 | 112.8 (197) | 17.25 |
+| 0.15 | 0.50 | 167.7 (173) | 26.13 | 91.2 (174) | 14.31 |
+| 0.50 | 0.50 | 166.7 (250) | 28.38 | 90.7 (250) | 15.53 |
+
+At $b=100$ µm, changing only the final radius to $0.50a_0$ reduces the peak by 43.5% and the total by 23.9%. Changing only the final angle to $0.50\pi$ reduces the peak by 23.8% and the total by 23.9%. Similar totals therefore conceal different histories. The larger-radius case still adds 102.5 nm in cycle 250, whereas the smaller-angle case stops at cycle 218.
+
+Two effects of cracking compete. At fixed radius a longer blocked arc lowers conductance, but also lowers the assumed sliding resistance. For example, moving $p_f$ from 0.50 to 0.98 at $b=100$ µm increases the total at $r_f=0.15$ and decreases it at $r_f=0.50$. The threshold provides a check. Substitution of the headline stress and length scales gives
+
+$$
+ \frac{\sigma_{{\rm crit},n}}{\mathrm{MPa}}=
+ \frac{4-2p_f f_n}{1-(1-r_f)f_n}.
+$$
+
+It starts at 4 MPa. With the 12 MPa cap, extrusion must vanish when $[12(1-r_f)-2p_f]f_n\ge8$. In the linear headline case this first happens at cycle 243, even though a conducting arc remains. The final threshold is 13.6 MPa, compared with 4.08 MPa for $r_f=0.50$, $p_f=0.98$. The [cycle records](data/endpoint_cycles.csv) include the threshold and conductance. A maximum in cycle 250 only marks the largest increment within the time window.
+
+**Changing the timing alone.** Hold $(r_f,p_f)=(0.15,0.98)$ fixed and change the common exponent $q$ in both geometry functions. The path in $(a,\phi)$ is then the same line, traversed at a different rate. The percentages in [the timing comparison](data/path_sensitivity.csv) use the linear total at the same $b$ as denominator.
+
+| $q$ | Peak nm (cycle), $b=100$ µm | Total µm (change) | Peak nm (cycle), $b=12$ µm | Total µm (change) |
+|---:|---:|---:|---:|---:|
+| 0.5 | 220.1 (170) | 38.34 (+11.7%) | 131.3 (178) | 22.06 (+13.5%) |
+| 1 | 220.1 (206) | 34.33 (reference) | 131.3 (211) | 19.44 (reference) |
+| 2 | 220.1 (227) | 29.25 (−14.8%) | 131.2 (230) | 16.44 (−15.5%) |
+
+The earlier figure of about 15% described this limited timing comparison. It provides no bound on uncertainty in the two endpoints, the relation between angle and radius, or material parameters. The grid is illustrative and carries no probability weights.
+
+### 5.3 Other model choices and figures
+
+At fixed linear headline geometry, taking sliding resistance on the full perimeter replaces $c_n$ by 1 in the friction term only. At $b=100$ µm this gives 109.2 nm at cycle 127 and 17.69 µm total. Switching only the conductance to $G_P^{\rm avg}$ gives 244.1 nm at cycle 205 and 39.59 µm total. The [scenario table](data/thermal_cycling_summary.csv) also records changes in diffusivity, activation energy, oxide product, yield stress and substrate. These are comparisons between specified inputs. A variance decomposition would require a distribution over the inputs.
+
+Figure 4a uses intact roots. Except for the constant-radius control, $a_n$ decreases linearly to $0.12a_0$. The Eq. (1.6) curve applies that steady rate factor quasi-statically with the stress update here at $\theta=70^\circ$. The separate variable-height wall uses $\ell=a/(2\tan\theta)$ (Section 3.1). The crack-only control in panel b holds $a=a_0$ and takes $\phi_{250}=0.995\pi$. The other changing-root cases in panels b–d use the headline endpoints. In panel d, $D$ multiplies the diffusivity at 298 K, while $Q$ changes its temperature dependence. Zero increments fall outside the logarithmic axis.
+
+![Figure 4. Model increments during intact narrowing, prescribed narrowing with cracking at two collection radii, and variations of kinetic and oxide inputs.](figures/fig4_thermal_cycling_striations.png)
+
+Figure 5 gives the joint endpoint grid. The orange outline marks the headline case. Columns represent discrete choices of final half-angle, with a common color scale for each quantity across the two collection radii. Numbers in the left panels give peak increments and their cycle numbers.
+
+![Figure 5. Peak increment and total length for four final radii and six final crack half-angles at each of the two collection radii.](figures/fig5_endpoint_sensitivity.png)
+
+### 5.4 Numerical checks for cycling
+
+- **Time steps.** The [refinement table](data/endpoint_refinement.csv) uses $r_f\in\{0.15,0.50\}$ crossed with $p_f\in\{0.50,0.98\}$ at both $b$ values. With 80 versus 320 substeps per ramp, the largest absolute relative differences across these eight runs were $7.07\times10^{-5}$ for the peak and $7.83\times10^{-5}$ for $L_{250}$, taking 320 as reference. Peak cycles and the presence and timing of arrest agreed across the three step sizes. At $b=100$ µm with the headline geometry, the peak and total were 220.079 nm and 34.3308 µm at 80, 220.091 nm and 34.3326 µm at 160, and 220.094 nm and 34.3330 µm at 320. These compare discretizations of the same model. Some final displayed digits can change upon refinement.
+- **Continuous ramps.** [verify_results.py](verify_results.py) uses the same recorded $G_L$ but integrates the stress independently. It uses the Arrhenius integrating factor on each ramp, locates yield and the end of active cooling by scalar root finding, and sums the relaxed volume. Across the 48 linear histories the same peak cycles were obtained. The largest absolute difference in any increment was 0.01563 nm. The largest relative differences for peak and total were $8.25\times10^{-5}$ and $8.73\times10^{-5}$, respectively. This tests the time integration only.
+- **Fast transport.** At fixed $a_0$, $b=12$ µm, intact root, 100 times the nominal diffusivity, zero threshold and no yield cap, full relaxation of the first compressive swing gives $2b^2d_f\Delta\alpha\Delta T/a_0^2=374.4$ nm. The first increment agrees to within $10^{-9}$ nm. After cooling stores the elastic swing as tension, reheating only just returns to zero stress. The fifth increment is below $10^{-9}$ nm.
+- **Slow transport.** At fixed $a_0$, $b=100$ µm, intact root, $10^{-4}$ times nominal diffusivity, 12 MPa yield cap and 2 MPa threshold, a separate quadrature uses the cycle-2 elastic–plastic stress history with diffusional relaxation neglected. The [cycling checks](data/thermal_cycling_results.json) give 0.00966171 nm with 800 substeps per ramp and 0.00966174 nm by this limiting quadrature. The time step evaluates small exponential increments with `expm1` and a series for their time integral to avoid cancellation.
+- **Radius dependence.** For fixed compressive magnitude $\sigma_m$, zero friction and a radius-independent conductance, the oxide term gives $v\propto a^{-k}[1-a_{\rm arr}/a]_+$ with $a_{\rm arr}=2\Gamma/\sigma_m$. Differentiating the active branch gives a maximum at $(1+1/k)a_{\rm arr}$ for $k>0$. For $\sigma_m=12$ MPa and $\Gamma=2$ Pa·m, $a_{\rm arr}=0.333$ µm. With the intact $G_L$ restored at $b=100$ µm, a radius scan up to 2 µm places the maxima near 0.518 µm ($k=2$) and 0.752 µm ($k=1$). The full cycling runs also change contact and stress.
+
+## 6. Reproduction and limits
+
+Run the following from the folder containing this file with Python 3.10 or later, NumPy 2, SciPy and Matplotlib. All input constants and the coordinates used for the Figure 17 reading are included. No network access is needed.
+
 ```bash
-OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 python3 submission/PC-008303/mixed_bvp_solver.py
-OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 python3 submission/PC-008303/aging_and_cycling.py
-OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 python3 submission/PC-008303/generate_figures.py
+export OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1
+python3 mixed_bvp_solver.py
+python3 aging_and_cycling.py
+python3 endpoint_sensitivity.py
+python3 polar_fvm.py
+python3 generate_figures.py
+python3 verify_results.py
 ```
-If Wang et al. (2014) Fig. 7d striation spacings ($\Delta L_n$ vs $n$) and measured $(a_n, \phi_n)$ cross-sections become available in open access, `simulate_thermal_cycling` can ingest those exact $(a_n, \phi_n)$ trajectories directly to test the zero-fit Arrhenius/mixed-BVP prediction (specifically testing whether the predicted rise-to-peak radius $a^*$ and slope match without refitting $\lambda D_{\text{gb}}$).
+
+[endpoint_sensitivity.py](endpoint_sensitivity.py) can also run independently. It generates the endpoint, per-cycle, timing and time-step CSV files in `data/`. To reproduce the radius change alone, use the following from the same folder as the scripts.
+
+```python
+from endpoint_sensitivity import run_case, summarize
+print(summarize(run_case(b_um=100, r=0.50, p=0.98)))
+```
+
+[mixed_bvp_solver.py](mixed_bvp_solver.py) generates the conductance grid, verification JSON and gradient comparison. [aging_and_cycling.py](aging_and_cycling.py) generates aging and cycling summary CSVs and JSON files, including scenario inputs and curves. [polar_fvm.py](polar_fvm.py) reads the endpoint table to select peak geometries. [generate_figures.py](generate_figures.py) plots the results. [verify_results.py](verify_results.py) checks the 12,000 linear-history increments against continuous ramps, tests the summaries and compares the rounded results in [result.json](result.json) with the numerical data.
+
+A test on a particular whisker would require independent transport and resistance parameters, stress and temperature histories, and measurements of radius, attached arc and elongation on the same cycles. The callable `geometry_fn(n)` in `simulate_thermal_cycling` accepts radius in metres and crack half-angle in radians once per cycle. Such a comparison should separate error in the assumed geometry from error in transport and incorporation. The numerical checks establish neither that the chosen trajectories occur in a given film nor that a two-dimensional isotropic description suffices for its grain structure.
+

@@ -6,8 +6,8 @@
     "G_P_intact_0p02": 0.31596031616369286,
     "G_P_over_G_L_0p02": 1.236044025634717,
     "eps_dot_10MPa_eq8_verbatim_s-1": 7.015474711817951e-10,
-    "eps_dot_10MPa_fig17_dashed_approx_s-1": 2.23e-10,
-    "fig17_ratio_eq8_over_plotted": 3.145952785568588,
+    "eps_dot_10MPa_fig17_dashed_approx_s-1": 2.226082643289294e-10,
+    "fig17_ratio_eq8_over_plotted": 3.151488886976711,
     "v_10MPa_eq7_m_s": 5.612379769454362e-11,
     "v_Sn_15p5MPa_L_m_s": 8.699188642654262e-11,
     "v_Sn_15p5MPa_P_m_s": 1.0752580149622184e-10,
@@ -32,15 +32,6 @@
     "max_rel_L_err": 2.2212323515857644e-11
   },
   "dawson_thin_film_vs_full_ode_max_diff": 0.0001422477616379338,
-  "volumetric_imc_supply_limit": {
-    "gamma_vol_boettinger_p16": 0.056,
-    "d_imc_onishi_1yr_um": 1.1874342087037917,
-    "d_imc_stafford_1yr_um": 2.2978250586152114,
-    "dV_V_onishi_7p86e6s": 0.00212712194538849,
-    "dV_V_stafford_7p86e6s": 0.004116231512463754,
-    "L_supply_limit_onishi_1yr_um": 165.3302509162064,
-    "L_supply_limit_stafford_1yr_um": 319.9335093412039
-  },
   "rt_cases": [
     {
       "case": "Sn_const_stress",
@@ -235,6 +226,27 @@
       "delta_1e6s_um": -0.13414369402728135
     }
   ],
+  "strain_comparison": {
+    "observed_dV_V_hillocks": 0.0008,
+    "modeled_dV_V_7p86e6s": {
+      "Sn_const_stress": 0.01709194836537102,
+      "Sn_decay_noIMC_L": 0.0004578647473384318,
+      "Sn_decay_noIMC_P": 0.0004578647473384385,
+      "Sn_IMC_dissol_min": 0.0004584677198918821,
+      "Sn_IMC_dissol_max": 0.0004656595810673523,
+      "Sn_IMC_eps-1e-3_Onishi": 0.0004742547322116637,
+      "Sn_IMC_eps-2e-3_Onishi": 0.0004917958569984153,
+      "Sn_IMC_eps-2e-3_Stafford": 0.0005225243740822914,
+      "Sn_IMC_eps-2e-3_LinPar": 0.0004782928554923031,
+      "Sn_IMC_eps-2e-3_Poisson": 0.0005229318975543793,
+      "Sn_IMC_eps-2e-2_upper": 0.0011245056759632405,
+      "Sn_IMC_eps-2e-3_phi0p5pi": 0.0005221643061509035,
+      "Sn_IMC_eps-2e-3_phi0p95pi": 0.0005201014839629198,
+      "SnCu_decay_noIMC_L": 0.0010781976308292156,
+      "SnCu_IMC_eps-2e-3_Stafford": 0.0011398397816955851,
+      "SnPb_decay_noIMC_L": 0.00011815864447443403
+    }
+  },
   "time_series": {
     "Sn_decay_noIMC_L": {
       "t": [
