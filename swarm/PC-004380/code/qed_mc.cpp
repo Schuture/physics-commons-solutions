@@ -1856,7 +1856,7 @@ int main(int argc, char** argv) {
             }
         }
     } else if (mode == "conv") {
-        // Convergence suite: (a) soft cutoff eps in {1e-3, 1e-4, 1e-5, 1e-6}; (b) N_events in {2e5, 1e6, 4e6}; (c) quark mass variations!
+        // Cutoff scan, size scan at {n_ev/5, n_ev, 2*n_ev}, and mass variations.
         uint64_t sd = 3001;
         for (double ep : {1e-3, 1e-4, 1e-5, 1e-6}) {
             for (const std::string& f : {"mu", "b"}) {

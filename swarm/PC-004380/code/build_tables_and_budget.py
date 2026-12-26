@@ -34,7 +34,7 @@ def combine_mc_observables(rows_by_f: dict, scheme: str, sel: str):
     dsh = math.sqrt(dsh2)
 
     def ratio_err(a, da, b_other_var):
-        # a / (a + rest), exact uncorrelated error propagation
+        # a / (a + rest), first-order propagation assuming independent flavor samples
         tot = a + (sh - a)
         return math.sqrt(((tot - a) * da)**2 + (a**2) * b_other_var) / (tot**2) if tot > 0 else 0.0
 
@@ -60,8 +60,8 @@ def combine_mc_observables(rows_by_f: dict, scheme: str, sel: str):
 
 
 def extract_ifi_lineshape_benchmark(scan_rows: list):
-    """Fit linear slope of IFI relative correction (CEEX2 - noIFI)/noIFI and (FO1 - noIFI)/noIFI
-    across sqrt(s) = 88.2 - 94.2 GeV and estimate M_Z shift (compare hep-ph/9907547!)."""
+    """Fit on/off relative-rate slopes across sqrt(s) = 88.2 to 94.2 GeV.
+    The CEEX2 pair isolates the generator IFI switch. See note_baselines."""
     by_rts = {}
     for r in scan_rows:
         rts = r["rts"]
@@ -108,7 +108,7 @@ def extract_ifi_lineshape_benchmark(scan_rows: list):
                 "sdMZ_MeV_est": float(sdmz_MeV),
             }
     # Note: CEEX1_noIFI is not stored in qed_mc.cpp, so only CEEX2 vs CEEX2_noIFI is strictly apples-to-apples!
-    out["note_baselines"] = "CEEX2 is compared apples-to-apples against CEEX2_noIFI. CEEX1 vs CEEX2_noIFI mixes in CEEX1-CEEX2 (-0.16% mu, -0.12% had); FO1 vs EEX1 mixes in ISR exponentiation. Single-curve error proxies omit the on/off covariance. Slope errors describe fit scatter."
+    out["note_baselines"] = "CEEX2 is compared with CEEX2_noIFI. The other diagnostics also change the vertex order (CEEX1) or ISR exponentiation (FO1). Single-curve error proxies omit the on/off covariance. Slope errors describe fit scatter."
     return out
 
 
@@ -116,60 +116,61 @@ def make_plots(fig_dir: str, mc_main_by_f: dict, semi: dict, tau: dict, ifi_benc
     os.makedirs(fig_dir, exist_ok=True)
     plt.rcParams.update({"font.size": 10, "axes.grid": True, "grid.alpha": 0.3})
 
-    # Fig 1: Matched inclusivity scan — |delta O / O| vs v_cut and vs dressing cone delta_cone
-    fig, axes = plt.subplots(1, 2, figsize=(11.5, 4.4))
-    v_vals = [0.01, 0.05, 0.10, 0.20, 0.36, 0.64, 0.90, 0.99]
-    v_sels = [f"V_{v:.2f}" for v in v_vals]
-    # Use |CEEX2 - CEEX2_noIFI| (IFI) + |EEX3 - EEX2| + |CEEX2 - CEEX1| (HO QED) proxy
-    for obs_k, label, col, mk in [
-        ("R_mu", "$R_\\mu$ (rel)", "C0", "o"),
-        ("R_c",  "$R_c$ (rel)",   "C1", "s"),
-        ("R_b",  "$R_b$ (rel)",   "C2", "^"),
-    ]:
-        ys = []
-        for sname in v_sels:
-            o2 = combine_mc_observables(mc_main_by_f, "CEEX2", sname)[obs_k][0]
-            o1 = combine_mc_observables(mc_main_by_f, "CEEX1", sname)[obs_k][0]
-            oi = combine_mc_observables(mc_main_by_f, "CEEX2_noIFI", sname)[obs_k][0]
-            # Higher-order + IFI relative spread
-            ys.append(max(1e-8, math.hypot(o2 - o1, 0.15 * (o2 - oi)) / max(1e-12, abs(o2))))
-        axes[0].loglog(v_vals, ys, f"-{mk}", color=col, label=label)
-    axes[0].set_xlabel("$v_{\\rm cut} = 1 - s'_{\\rm min}/s$ (bare, $|\\cos\\theta|<0.90$)")
-    axes[0].set_ylabel("Relative QED proxy $\\delta R / R$")
-    axes[0].set_title("Cut-tightness dependence ($R_b, R_c$ vs $R_\\mu$)")
-    axes[0].legend()
-
-    d_labels = ["0\n(bare)", "0.01", "0.05", "0.20", "0.50", "$\\pi$\n(incl.)"]
+    # Separate legacy rate diagnostics. Neither curve includes all terms.
+    dark, muted, grid = "#152e43", "#617586", "#dce4ea"
+    fig, axes = plt.subplots(1, 2, figsize=(10.3,5.15))
+    fig.subplots_adjust(left=.105,right=.97,top=.757,bottom=.302,wspace=.315)
+    fig.text(.035,.934,"Rate sensitivity to the invariant-mass cut and photon dressing",
+             color=dark,fontsize=14.1,weight="bold")
+    fig.text(.035,.88,"Diagnostic variations from the original event sample. The full budgets also include secondary pairs.",
+             color=muted,fontsize=10)
+    v_vals = [0.01,0.05,0.10,0.20,0.36,0.64,0.90,0.99]
+    d_labels = ["0\nbare", "0.01","0.05","0.20","0.50",r"$\pi$"]
     d_sels = ["D_0.00", "D_0.01", "D_0.05", "D_0.20", "D_0.50", "D_pi"]
-    x_pos = np.arange(len(d_sels))
-    for obs_k, label, col, mk in [
-        ("R_mu", "$R_\\mu$: $|{\\rm noFSR} - {\\rm CEEX2}|/R$", "C0", "o"),
-        ("R_c",  "$R_c$: $|{\\rm noFSR} - {\\rm CEEX2}|/R$",   "C1", "s"),
-        ("R_b",  "$R_b$: $|{\\rm noFSR} - {\\rm CEEX2}|/R$",   "C2", "^"),
-    ]:
-        ys = []
-        for sname in d_sels:
-            o2 = combine_mc_observables(mc_main_by_f, "CEEX2", sname)[obs_k][0]
-            on = combine_mc_observables(mc_main_by_f, "CEEX2_noFSR", sname)[obs_k][0]
-            ys.append(max(1e-7, abs(on - o2) / max(1e-12, abs(o2))))
-        axes[1].semilogy(x_pos, ys, f"-{mk}", color=col, label=label)
-    axes[1].set_xticks(x_pos, d_labels)
-    axes[1].set_xlabel("Photon dressing cone $\\delta_{\\rm cone}$ [rad] ($s'/s>0.81, \\xi<0.15$)")
-    axes[1].set_ylabel("FSR effect $|\\Delta_{\\rm FSR} R| / R$")
-    axes[1].set_title("Effect of final-state photon inclusivity")
-    axes[1].legend()
-    plt.tight_layout()
-    plt.savefig(os.path.join(fig_dir, "inclusivity_reduction.png"), dpi=160)
-    plt.close()
+    for k,label,col,mk in [("R_mu",r"$R_\mu$",dark,"o"),("R_b",r"$R_b$","#006b78","s"),
+                           ("R_c",r"$R_c$","#b2431a","^")]:
+        def selected(scheme,sel):
+            return combine_mc_observables(mc_main_by_f,scheme,sel)[k][0]
+        y = []
+        for v in v_vals:
+            name = f"V_{v:.2f}"
+            ref = selected("CEEX2",name)
+            step = ref - selected("CEEX1",name)
+            ifi = ref - selected("CEEX2_noIFI",name)
+            y.append(math.hypot(step,.15*ifi)/abs(ref))
+        axes[0].loglog(v_vals,y,color=col,marker=mk,ms=5,lw=1.5,label=label)
+        radiative = [abs(selected("CEEX2_noFSR",name)/selected("CEEX2",name) - 1) for name in d_sels]
+        axes[1].semilogy(range(len(d_sels)),radiative,color=col,marker=mk,ms=5,lw=1.5)
+    axes[0].set_xlabel(r"$v_{\rm cut}$   (bare, $|\cos\theta|<0.90$)",color=dark)
+    axes[0].set_ylabel("Relative change",color=dark)
+    axes[0].set_title("Order step combined with 15% of IFI",loc="left",color=dark,weight="bold",fontsize=10.5)
+    axes[0].set_yticks([2e-5,5e-5,1e-4,2e-4,5e-4],
+                      [r"$2\times10^{-5}$",r"$5\times10^{-5}$",r"$10^{-4}$",r"$2\times10^{-4}$",r"$5\times10^{-4}$"])
+    axes[0].set_xticks([.01,.05,.1,.36,1.],["0.01","0.05","0.10","0.36","1"])
+    axes[1].set_xticks(range(len(d_labels)),d_labels)
+    axes[1].set_yticks([5e-4,.001,.005,.01,.05],
+                      [r"$5\times10^{-4}$",r"$10^{-3}$",r"$5\times10^{-3}$",r"$10^{-2}$",r"$5\times10^{-2}$"])
+    axes[1].set_xlabel(r"Cone [rad]   ($s'/s>0.81$, $\xi<0.15$)",color=dark)
+    axes[1].set_ylabel("Relative change",color=dark)
+    axes[1].set_title("Switching off FSR and IFI",loc="left",color=dark,weight="bold",fontsize=10.5)
+    for ax in axes:
+        ax.grid(False)
+        ax.grid(axis="y",color=grid,lw=.75)
+        ax.tick_params(which="both",colors=muted,length=0,pad=6)
+        ax.spines[["top","right","left"]].set_visible(False)
+        ax.spines["bottom"].set_color(grid)
+        ax.minorticks_off()
+    fig.legend(loc="lower center",bbox_to_anchor=(.5,.01),ncol=3,frameon=False,fontsize=11)
+    fig.savefig(os.path.join(fig_dir,"inclusivity_reduction.png"),dpi=160)
+    plt.close(fig)
 
     # Fig 2: Summary modeling uncertainty budget vs FCC-ee Tera-Z & LEP & 2609.18607
     fig, ax = plt.subplots(figsize=(10.5, 5.2))
-    # Plot only observables with opened-paper FCC-ee projections in Fig 2 (explicitly omit R_c, AFB_c from ratio axis!)
+    # Omit charm quantities, which have no reference in this input table.
     obs_order = ["R_b", "R_mu", "AFB_b", "AFB_mu", "P_tau", "AFB_pol_tau"]
     obs_labels = ["$R_b$", "$R_\\mu$", "$A_{\\rm FB}^b$", "$A_{\\rm FB}^\\mu$", "$\\langle P_\\tau\\rangle$", "$A_{\\rm FB}^{\\rm pol,\\tau}$"]
     x = np.arange(len(obs_order))
-    w = 0.20
-    # Plot relative-to-FCC-ee-total (or absolute in log scale)
+    # Divide by the reference combination of statistical and systematic errors.
     def get_rel_fcc(k, val):
         ru = REF_UNC[k]
         if ru["fcc_stat"] is None or ru["fcc_syst"] is None:
@@ -181,46 +182,73 @@ def make_plots(fig_dir: str, mc_main_by_f: dict, semi: dict, tau: dict, ifi_benc
     vals_2609 = [get_rel_fcc(k, REF_UNC[k]["qed_2609_current"]) if REF_UNC[k]["qed_2609_current"] else np.nan for k in obs_order]
     vals_cons = [get_rel_fcc(k, budget["summary_improved_realistic"][k]["total_modeling"]) for k in obs_order]
 
-    ax.bar(x - 1.5*w, vals_curr, w, label="Nominal model, S4 quarks and S2 leptons", color="C0")
-    ax.bar(x - 0.5*w, vals_cons, w, label="Assumed scale reductions", color="C2")
-    ax.bar(x + 0.5*w, vals_2609, w, label="arXiv:2609.18607 Table 2 (current)", color="C3")
-    ax.bar(x + 1.5*w, vals_mc_stat, w, label="MC SE of the central value", color="0.5")
-    ax.axhline(1.0, color="k", ls="--", lw=1.2, label="Indicative FCC-ee reference (stat$\\oplus$syst)")
-    ax.axhline(1.0/3.0, color="k", ls=":", lw=1.0, label="One third of reference")
+    # A log-scale point plot avoids encoding ratios by bar length.
+    dark, muted, grid = "#152e43", "#617586", "#dce4ea"
+    fig.subplots_adjust(left=.099,right=.97,bottom=.22,top=.755)
+    fig.text(.035,.93,"Model budgets and integration errors relative to reference scales",
+             fontsize=14.3,color=dark,weight="bold")
+    fig.text(.035,.877,"S4 for quarks and S2 for leptons. Each quantity is divided by its own indicative FCC-ee scale.",
+             fontsize=10,color=muted)
+    ax.grid(False)
+    ax.grid(axis="y", color=grid,lw=.8)
+    ax.spines[["top","right","left"]].set_visible(False)
+    ax.spines["bottom"].set_color(grid)
+    ax.axhline(1.,color=dark,lw=1.,ls="--")
+    ax.axhline(1./3.,color=muted,lw=.95,ls=":")
+    ax.text(5.52,1.07,"1",color=dark,fontsize=9,va="center")
+    ax.text(5.52,1./3.,"⅓",color=muted,fontsize=10,va="center")
+    for delta,vals,marker,color,label in [
+            (-.18,vals_curr,"o","#006b78","Nominal budget"),
+            (-.06,vals_cons,"v","#5366ac","Reduced scales scenario"),
+            (.06,vals_2609,"D","#b2431a","Table 2 of arXiv:2609.18607"),
+            (.18,vals_mc_stat,"x","#617586","SE of central MC value")]:
+        ax.plot(x+delta,vals,marker=marker,ms=7.5,lw=0,color=color,label=label)
+    ax.tick_params(colors=muted,length=0,pad=7)
     ax.set_yscale("log")
-    ax.set_xticks(x, obs_labels)
-    ax.set_ylabel("Uncertainty / reference (stat $\\oplus$ syst)")
-    ax.set_title("QED and secondary-pair budgets relative to indicative scales")
-    ax.set_ylim(1e-3, 1e3)
-    ax.legend(fontsize=8, loc="upper right")
-    plt.tight_layout()
-    plt.savefig(os.path.join(fig_dir, "budget_vs_fccee.png"), dpi=160)
+    ax.set_ylim(.01,110.)
+    ax.set_xlim(-.45,5.5)
+    ax.set_xticks(x,obs_labels,color=dark,fontsize=11)
+    ax.set_ylabel(r"Uncertainty / reference (stat $\oplus$ syst)",color=dark)
+    fig.legend(loc="lower center",ncol=4,frameon=False,bbox_to_anchor=(.5,.024),
+               fontsize=9.5,columnspacing=1.3,handletextpad=.5)
+    plt.savefig(os.path.join(fig_dir,"budget_vs_fccee.png"),dpi=160)
     plt.close()
 
-    # Fig 3: Pure apples-to-apples IFI lineshape tilt benchmark (88.2 - 94.2 GeV) vs hep-ph/9907547
-    # Plots (CEEX2 - CEEX2_noIFI) / CEEX2_noIFI ONLY (no CEEX1-CEEX2 baseline mismatch!).
-    fig, axes = plt.subplots(1, 2, figsize=(10.8, 4.2))
-    rts = ifi_bench["rts"]
-    for i, (ch, title) in enumerate([("mu", "$e^+e^-\\to\\mu^+\\mu^-$ pure IFI ($S_1$)"),
-                                     ("had", "$e^+e^-\\to q\\bar q$ pure IFI ($S_1$)")]):
-        y = np.array(ifi_bench[ch]["CEEX2"]["deltas"]) * 100.0
-        ye = np.array(ifi_bench[ch]["CEEX2"]["errs"]) * 100.0
-        dmz = ifi_bench[ch]["CEEX2"]["dMZ_MeV_est"]
-        sdmz = ifi_bench[ch]["CEEX2"]["sdMZ_MeV_est"]
-        axes[i].errorbar(rts, y, yerr=ye, fmt="-o", color="C0", capsize=3,
-                         label=f"CEEX2 $-$ noIFI ($\\delta M_Z={dmz:+.2f}\\pm{sdmz:.2f}$ MeV)")
-        if ch == "had" and "b" in ifi_bench and "c" in ifi_bench:
-            for qk, col, mk, lbl in [("b", "C2", "s", "$b\\bar b$"), ("c", "C1", "^", "$c\\bar c$")]:
-                yq = np.array(ifi_bench[qk]["CEEX2"]["deltas"]) * 100.0
-                axes[i].plot(rts, yq, f"--{mk}", color=col, ms=4,
-                             label=f"{lbl} ($\\delta M_Z={ifi_bench[qk]['CEEX2']['dMZ_MeV_est']:+.2f}$ MeV)")
-        axes[i].axhline(0.0, color="k", lw=0.7)
-        axes[i].set_xlabel("$\\sqrt{s}$ [GeV]")
-        axes[i].set_ylabel("$(\\sigma_{\\rm CEEX2} - \\sigma_{\\rm noIFI}) / \\sigma_{\\rm noIFI}$ [%]")
-        axes[i].set_title(title)
-        axes[i].legend(fontsize=8)
-    plt.tight_layout()
-    plt.savefig(os.path.join(fig_dir, "ifi_lineshape_benchmark.png"), dpi=160)
+    # Fig 3: the archived scan lacks paired errors. Display the recorded
+    # values and slope fit instead of single-curve uncertainty proxies.
+    fig, axes = plt.subplots(1, 2, figsize=(10.3, 4.7))
+    fig.subplots_adjust(left=.096, right=.97, top=.76, bottom=.245, wspace=.27)
+    dark, muted, grid = "#152e43", "#617586", "#dce4ea"
+    fig.text(.035, .932, "Off-peak interference in the S1 rate", color=dark, fontsize=15, weight="bold")
+    fig.text(.035, .875, "Relative change when switching on IFI. Each panel uses its own vertical scale.",
+             color=muted)
+    rts = np.array(ifi_bench["rts"])
+    for ax, ch, title in zip(axes, ("mu", "had"), ("Muons", "Sum of five quark flavors")):
+        record = ifi_bench[ch]["CEEX2"]
+        y = np.array(record["deltas"])*100.
+        fit = 100.*(record["intercept"]+record["slope_per_GeV"]*(rts-MZ))
+        ax.grid(False)
+        ax.grid(axis="y",color=grid,lw=.8)
+        ax.spines[["top","right","left"]].set_visible(False)
+        ax.spines["bottom"].set_color(grid)
+        ax.plot(rts,fit,ls="--",color=muted,lw=1.4,label="Linear fit")
+        ax.plot(rts,y,ls="",marker="o",color="#006b78",ms=6,label="S1 rate shift")
+        if ch == "had":
+            for f, color, marker, name in (("b","#b2431a","s","b"),("c","#5366ac","^","c")):
+                curve = 100.*np.array(ifi_bench[f]["CEEX2"]["deltas"])
+                ax.plot(rts,curve,color=color,marker=marker,lw=0,ms=5,label=name+" only")
+            ax.set_ylim(-.115,.105)
+        else:
+            ax.set_ylim(-.005,.34)
+        ax.axhline(0, color=dark, lw=.65)
+        ax.set_xlabel(r"$\sqrt{s}$ [GeV]",color=dark)
+        ax.set_ylabel(r"$(W_+/W_- - 1)$ [%]",color=dark)
+        ax.set_title(title,loc="left",color=dark,weight="bold",fontsize=11)
+        ax.tick_params(colors=muted,length=0,pad=6)
+        ax.legend(fontsize=8.5,ncol=2,frameon=False,loc="upper right" if ch=="mu" else "upper left")
+    fig.text(.035,.048,"The archived energy scan gives point estimates. Its single-curve errors omit the on/off covariance.",
+             fontsize=9.5,color=muted)
+    plt.savefig(os.path.join(fig_dir,"ifi_lineshape_benchmark.png"),dpi=160)
     plt.close()
 
 
@@ -243,7 +271,7 @@ def plot_review(fig_dir, audit):
         fig.text(.032, .89, "Matched cuts in the first six rows. The last two rows use S4 for quarks only.",
                  color=muted)
         y = np.arange(len(names))[::-1]
-        xmax = max(max(t[f]["posted"], t[f]["guarded"]["ratio"] + t[f]["guarded"]["mc_se"])
+        xmax = max(max(t[f]["posted"], t[f]["guarded"]["bootstrap_p025_p975"][1])
                    for f in ("b","c") for t in rows)
         xmax = .5 * math.ceil((xmax+.08)/.5)
         for ax, f, color, label in zip(axes, ("b", "c"), palette, ("Bottom", "Charm")):
@@ -259,11 +287,12 @@ def plot_review(fig_dir, audit):
             ax.axhline(1.5, color=grid, lw=1.)
             ax.plot([t[f]["posted"] for t in rows], y+.11, lw=0, marker="x", ms=6,
                     mew=1.35, color="#8797a3")
-            ax.errorbar([t[f]["guarded"]["ratio"] for t in rows], y-.10,
-                        xerr=[t[f]["guarded"]["mc_se"] for t in rows],
+            centers = np.array([t[f]["guarded"]["ratio"] for t in rows])
+            lo, hi = np.array([t[f]["guarded"]["bootstrap_p025_p975"] for t in rows]).T
+            ax.errorbar(centers, y-.10, xerr=[centers-lo, hi-centers],
                         fmt="o", color=color, elinewidth=1.9, ms=5.0, capsize=3.4)
         fig.legend(handles=[Line2D([0], [0], color=dark, marker="o", markersize=5,
-                                   label="Revised, ±1 numerical SE"),
+                                   label="Revised, 2.5–97.5 bootstrap percentiles"),
                             Line2D([0], [0], marker="x", lw=0, color="#8797a3",
                                    label="Posted estimate (superseded)"),
                             Line2D([0], [0], color=dark, lw=1., ls="--", label="Equal budgets")],
@@ -381,8 +410,7 @@ def main():
         obs_pr = semi["pair_table"][vc]["configs"]
         pr_base = semi["pair_table"][vc]["base_no_pairs"]
 
-        # Scale factor for "improved" (one order higher / full O(alpha^3 L^2) + full 4f pair MC)
-        # Note: kept explicitly conservative and documented!
+        # The "improved" scenario applies assumed reductions to the same proxies.
         scale_isr = 0.08 if improved else 1.0      # O(alpha^3 L^2) -> O(alpha^3 L^0) ~ alpha/pi*L ~ 0.08
         scale_pair = 0.15 if improved else 1.0     # dedicated 4f MC reduces scheme spread ~7x
         scale_ifi = 0.15 if improved else 1.0      # O(alpha^2 L) -> O(alpha^3 L^2) ~ alpha/pi*L
@@ -393,17 +421,16 @@ def main():
             val = obs_c2[k][0]
             mc_err = paired["central_batch_se"][sel][k]["se"]
             # (1) ISR multiphoton order + exponentiation scheme spread:
-            # Use KLN-exact O(alpha^3 L^3) schemes {KF_FOT2_3, QEDE_FOT2_4, Prag_FOT2_5} that all include
-            # the exact -2*zeta2*(alpha/pi)^2*L_e^2 virtual term (YFS_EEX3 in 1D omits F_YFS(beta), sitting +0.7% high!).
+            # The 1D YFS implementation has a different normalization.
+            # Use it for the order step only, excluding it from the range.
             d_isr_ord = abs(obs_is["YFS_EEX3"][k] - obs_is["YFS_EEX2"][k])
             d_isr_sch = 0.5 * (max(obs_is[s][k] for s in ("KF_FOT2_3", "QEDE_FOT2_4", "Prag_FOT2_5"))
                                - min(obs_is[s][k] for s in ("KF_FOT2_3", "QEDE_FOT2_4", "Prag_FOT2_5")))
             u_isr = math.hypot(d_isr_ord, d_isr_sch) * scale_isr
 
             # (2) FSR + missing higher-order photonic:
-            # For S0_incl, note Stratum 2 in qed_mc.cpp carries the ISR finite constant (2*zeta2-0.5)
-            # instead of the exact 3-body FSR Dalitz constant (-2*zeta2+5/4 -> +3/4*a/pi), inflating
-            # |CEEX2 - noFSR| at S0_incl by ~3x on mu; use exact analytic |dRmu_fsr1_incl| there!
+            # Use the inclusive first-order FSR shift for S0 rates. The multiphoton
+            # model uses an ISR-like constant for FSR. See solution.md, Section 8.
             fsr_eff = abs(obs_c2[k][0] - obs_nf[k][0])
             if sel == "S0_incl" and k in ("R_b", "R_c", "R_mu"):
                 fsr_eff = abs(hq_tag[f"d{k.replace('_','')}_fsr1_incl"])
@@ -417,7 +444,7 @@ def main():
                 # sensitivity bare_fsr_hofac = 0.05 (naive O(alpha -> alpha^2) truncation).
                 ho_fac = bare_fsr_hofac
             u_fsr = fsr_eff * ho_fac * scale_fsr
-            # Also add exact MC order step |EEX3 - EEX2| if statistically significant (>2*SE from paired batches!)
+            # Keep the larger estimate if the EEX order step exceeds twice its paired SE.
             if paired is not None and sel in paired["diffs"]:
                 de23 = paired["diffs"][sel]["EEX3_minus_EEX2"][k]
                 d_mc_23 = abs(de23["mean"]) if abs(de23["mean"]) > 2.0 * de23["se"] else 0.0
@@ -425,9 +452,8 @@ def main():
                 d_mc_23 = max(0.0, abs(obs_e3[k][0] - obs_e2[k][0]) - 0.5 * obs_e3[k][1])
             u_fsr = max(u_fsr, d_mc_23 * scale_fsr)
 
-            # (3) Coherent IFI (CEEX vs EEX + missing O(alpha^2 L) / O(alpha alpha_s)):
-            # IFI shift itself = |CEEX2 - CEEX2_noIFI| (+ 1*SE conservative guard from paired batches
-            # as a numerical allowance. See also the guard-free asymmetry calculation).
+            # (3) Paired IFI difference plus a one-SE numerical allowance.
+            # The audit also gives the asymmetry comparison without the allowance.
             if paired is not None and sel in paired["diffs"]:
                 difi = paired["diffs"][sel]["CEEX2_minus_noIFI"][k]
                 ifi_mean = difi["mean"]
@@ -548,7 +574,7 @@ def main():
             rows["AFB_"+f]["total_mc_se"] = info["mc_se"]
 
     # Realistic channel-specific summary:
-    #   R_b, R_c, A_FB^b, A_FB^c -> S4_hf_tag (realistic heavy-flavor thrust+jet+b/c-tag!)
+    #   R_b, R_c, A_FB^b, A_FB^c -> S4_hf_tag (thrust + ideal flavor tag)
     #   R_mu, A_FB^mu            -> S2_lep_med (LEP-like bare acollinearity/s' cut)
     #   P_tau, A_FB^{pol,tau}    -> S2_lep_med + decay-QED
     def make_realistic(bd):

@@ -1,7 +1,184 @@
 {
   "problem_id": "PC-004380",
   "verdict": "partial",
-  "claim": "Selection-specific parton-level QED and secondary-pair sensitivity budgets. In the S4 tag model u(R_b)=8.25e-6 and u(R_c)=1.14e-5. The matched relative rate ratios to R_mu are 0.165 and 0.284. Absolute asymmetry uncertainty ratios are selection dependent. The original S4 ordering is withdrawn. Tau estimates 1.33e-3 and 1.00e-3 are dominated by heuristic hadronic decay variations.",
-  "still_open": "Detector-level pole extraction, exact higher-order photon and four-fermion amplitudes, mixed QED-QCD, hadronization and calibrated tau decay effects.",
-  "verification": "Paired event-weight comparisons. The old muon V_0.99 analytic validation is withdrawn."
+  "claim": "Illustrative Z-pole parton-level QED and secondary-pair sensitivity budgets. The absolute forward-backward asymmetry uncertainty ratios depend on the selections. Matched S4 gives u(A_FB^b)/u(A_FB^mu) = 1.084 ± 0.057 and u(A_FB^c)/u(A_FB^mu) = 0.966 ± 0.053 (numerical SEs with the posted IFI allowance). Both S4 bootstrap ranges (2.5th to 97.5th percentiles) include one. The old ordering is withdrawn. The respective b, c and mu asymmetry budgets are 6.88e-05, 6.14e-05 and 6.35e-05. The S4 muon IFI shift is (+3.12 ± 0.23) x 10^-4. At S4 u(R_b)=8.25e-6, u(R_c)=1.14e-5, with relative ratios to R_mu of 0.165 and 0.284. Tau sensitivities 1.33e-3 and 1.00e-3 are dominated by heuristic hadronic decay variations.",
+  "modeling_budgets": {
+    "R_b": {
+      "selection": "S4",
+      "u": 8.250309030049221e-06
+    },
+    "R_c": {
+      "selection": "S4",
+      "u": 1.1381386101914182e-05
+    },
+    "AFB_b": {
+      "selection": "S4",
+      "u": 6.882893553212829e-05,
+      "numerical_se": 1.9892952209503716e-06
+    },
+    "AFB_c": {
+      "selection": "S4",
+      "u": 6.138478918877311e-05,
+      "numerical_se": 2.0040041170277537e-06
+    },
+    "R_mu": {
+      "selection": "S2",
+      "u": 0.012238690357621967
+    },
+    "AFB_mu": {
+      "selection": "S2",
+      "u": 6.852676504368372e-05,
+      "numerical_se": 2.489317888539684e-06
+    },
+    "P_tau": {
+      "selection": "S2",
+      "u": 0.001334406194240594
+    },
+    "AFB_pol_tau": {
+      "selection": "S2",
+      "u": 0.0010008006164406373
+    },
+    "AFB_mu_matched_S4": {
+      "selection": "S4",
+      "u": 6.352270525275276e-05,
+      "numerical_se": 2.745495003641037e-06
+    }
+  },
+  "S4_mu_IFI": {
+    "mean": 0.0003115886628051652,
+    "se": 2.323370765535263e-05,
+    "snr": 13.411060663551938
+  },
+  "V_0.99_mu_IFI": {
+    "mean": 0.00015110780804338523,
+    "se": 2.0269986361412745e-05,
+    "snr": 7.454756276059653
+  },
+  "matched_S4_ratios": {
+    "b": {
+      "guarded": {
+        "ratio": 1.0835328133186768,
+        "mc_se": 0.05701694512324589,
+        "bootstrap_p025_p975": [
+          0.9782987486595809,
+          1.2013644436691286
+        ],
+        "jackknife_se": 0.05827471786461448,
+        "quark_only_se": 0.03131628624812331,
+        "mu_only_se": 0.04726439163728434
+      },
+      "without_guard": {
+        "ratio": 1.096761935593202,
+        "mc_se": 0.0595599787924904,
+        "bootstrap_p025_p975": [
+          0.9854280483905137,
+          1.2180951629807122
+        ],
+        "jackknife_se": 0.06118329036285252,
+        "quark_only_se": 0.03499573316677492,
+        "mu_only_se": 0.047792312342236715
+      }
+    },
+    "c": {
+      "guarded": {
+        "ratio": 0.9663440646069305,
+        "mc_se": 0.052586129796601835,
+        "bootstrap_p025_p975": [
+          0.8693359150821454,
+          1.0746934390692973
+        ],
+        "jackknife_se": 0.05425158534318822,
+        "quark_only_se": 0.031547839611898616,
+        "mu_only_se": 0.04215254375735654
+      },
+      "without_guard": {
+        "ratio": 0.9758576085678269,
+        "mc_se": 0.053986507060344,
+        "bootstrap_p025_p975": [
+          0.8751490971188199,
+          1.0855812220508578
+        ],
+        "jackknife_se": 0.05584663103421491,
+        "quark_only_se": 0.0333612847227438,
+        "mu_only_se": 0.04252380586585233
+      }
+    }
+  },
+  "asymmetry_ratios_by_selection": {
+    "S0_incl": {
+      "b": 0.8764575176370095,
+      "c": 0.6297078848654295
+    },
+    "S1_had_loose": {
+      "b": 1.48526018933771,
+      "c": 1.1713364610877355
+    },
+    "S2_lep_med": {
+      "b": 1.0866185725590256,
+      "c": 0.9267914291326197
+    },
+    "S3_tight_bare": {
+      "b": 0.7638234658263244,
+      "c": 0.7988509049431303
+    },
+    "S3_tight_dress05": {
+      "b": 0.8687175350746552,
+      "c": 0.900920841054373
+    },
+    "S4_hf_tag": {
+      "b": 1.0835328133186768,
+      "c": 0.9663440646069305
+    },
+    "realistic_S4_vs_S2": {
+      "b": 1.0044095250702691,
+      "c": 0.8957783013635939
+    },
+    "realistic_S4_vs_S3bare": {
+      "b": 0.6136565261861675,
+      "c": 0.5472869252302954
+    }
+  },
+  "asymmetry_ratio_numerical_se_by_selection": {
+    "S0_incl": {
+      "b": 0.09088088260482839,
+      "c": 0.06972966673149654
+    },
+    "S1_had_loose": {
+      "b": 0.056380684153347245,
+      "c": 0.05157105267714559
+    },
+    "S2_lep_med": {
+      "b": 0.04854915289521851,
+      "c": 0.041014058228197446
+    },
+    "S3_tight_bare": {
+      "b": 0.024964180341754343,
+      "c": 0.025799199213923592
+    },
+    "S3_tight_dress05": {
+      "b": 0.03326856829526392,
+      "c": 0.034088487808097256
+    },
+    "S4_hf_tag": {
+      "b": 0.05701694512324589,
+      "c": 0.052586129796601835
+    },
+    "realistic_S4_vs_S2": {
+      "b": 0.04713061106301231,
+      "c": 0.04399968225309368
+    },
+    "realistic_S4_vs_S3bare": {
+      "b": 0.023337864460891884,
+      "c": 0.022328313221871066
+    }
+  },
+  "uncertainty_scope": "The absolute budgets are scaled model variations in an additive extraction. The ratio error bars reflect numerical integration conditional on the weights, epsilon=1e-4, cuts and fixed modeling prescriptions.",
+  "still_open": "Detector-level pole extraction, shower and hadronization effects, exact two-photon and higher-order amplitudes, mixed QED-QCD, four-fermion angular migration, cutoff dependence and calibrated tau decay effects.",
+  "closest_prior_result": "The ESPPU working group, arXiv:2609.18607 Sec. 2.1.1 and Table 2, motivates the heavy-flavor inclusivity comparison and gives leptonic QED reference scales.",
+  "searches": [
+    "The supplied issue, review and archived data",
+    "References in solution.md"
+  ],
+  "verification": "Paired replay of both archived muon scans and the eight production batches, independently scrambled integration for b, c, mu, batch bootstrap and jackknife. The unsupported V_0.99 analytic validation is withdrawn. See data/ifi_summary.json.",
+  "weakest_step": "Model scale factors and the additive transfer to pole observables are assumptions. The multiphoton interference weight is approximate. Hadronic tau sensitivities are heuristic."
 }

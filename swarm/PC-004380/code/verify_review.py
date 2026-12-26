@@ -3,11 +3,12 @@
 
 No generator, analysis or table-builder imports. Reconstruct the paired
 shifts from the saved sums, compute the budgets from semi-analytic data,
-and repeat the S4 jackknife and batch bootstrap with separate formulas.
+and repeat the S4 jackknife and all ratio bootstraps with separate formulas.
 """
 import json
 import math
 from pathlib import Path
+import shlex
 from statistics import mean, stdev
 
 import numpy as np
@@ -40,7 +41,7 @@ def verify_multiplicities():
         p = math.fsum(math.exp(-rate)*rate**k/math.factorial(k) for k in range(2,13))
         tail = 1 - math.exp(-rate)*(1+rate) - p
         fail = (1-p)**200
-        print(f"{f:>2}  P(2..12)={p:.8f}  P(>12)={tail:.3g}  P(200 failures)={fail:.3g}")
+        print(f"{f:>2}  P(2..12)={p:.8f}  P(>12)={tail:.3g}  P(200 failures)={fail:.5g}")
         assert 0 < tail < 9.7e-9 and fail < 4.8e-28
 
 
@@ -126,14 +127,19 @@ def verify_scan(summary, final):
     print("Recovered both repeated cutoff entries and checked all 15 paired replays.")
 
 
-def bootstrap_s4(audit, raw, inputs):
+def bootstrap_comparison(name, audit, raw, semi, final, result):
     # Compute the weighted standard deviation with centered values, not a
-    # subtraction of raw moments. Work in small blocks to limit RAM.
+    # subtraction of raw moments. Restart the generator for each comparison
+    # to use the same draws across cuts. Work in small blocks to limit RAM.
+    match = audit["comparisons"][name]
+    sm, sq = match["mu_selection"], match["quark_selection"]
+    cuts = {"mu": sm, "b": sq, "c": sq}
+    inputs = {f: fixed(cuts[f], f, semi) for f in FS}
     bs = audit["bootstrap"]
     rng = np.random.default_rng(bs["seed"])
     vals, check_ifi = {}, []
     for f in FS:
-        x = np.array([b["sums"][S4] for b in raw[f]])
+        x = np.array([b["sums"][cuts[f]] for b in raw[f]])
         n = len(x)
         weights = rng.multinomial(n, np.ones(n)/n, bs["draws"])
         d = x[:,0,1]/x[:,0,0] - x[:,1,1]/x[:,1,0]
@@ -142,7 +148,7 @@ def bootstrap_s4(audit, raw, inputs):
         for w in np.array_split(weights, 50):
             m = np.sum(w*d, axis=1)/n
             sd = np.sqrt(np.sum(w * (d[None,:]-m[:,None])**2,axis=1) / (n*(n-1)))
-            if f == "mu":
+            if name == S4 and f == "mu":
                 check_ifi.append(.15*(np.abs(m)+sd))
             a = []
             for k in (0,2):
@@ -151,19 +157,25 @@ def bootstrap_s4(audit, raw, inputs):
             results.append(np.column_stack([np.sqrt(t2+.15**2*(abs(m)+sd)**2),
                                              np.sqrt(t2+.15**2*m*m)]))
         vals[f] = np.concatenate(results)
-    match = audit["comparisons"][S4]
-    fixed_check = audit["S4_posted_except_mu_ifi"]
-    tested = fixed_check["new_mu_ifi_only"]
-    new_den = np.sqrt(fixed_check["fixed_non_ifi_mu"]**2 + np.concatenate(check_ifi)**2)
+        row = final["budgets_by_selection_current"][cuts[f]]["AFB_"+f]
+        close(vals[f][:,0].std(ddof=1), row["total_mc_se"], "budget SE")
+    if name == S4:
+        fixed_check = audit["S4_posted_except_mu_ifi"]
+        tested = fixed_check["new_mu_ifi_only"]
+        new_den = np.sqrt(fixed_check["fixed_non_ifi_mu"]**2 + np.concatenate(check_ifi)**2)
+        for f in ("b","c"):
+            check = np.std(tested[f]*tested["u_mu"]/new_den,ddof=1)
+            close(check, tested["conditional_mc_se"][f], "replacement muon IFI SE")
     for f in ("b","c"):
-        check = np.std(tested[f]*tested["u_mu"]/new_den,ddof=1)
-        close(check, tested["conditional_mc_se"][f], "replacement muon IFI SE")
         ratios = vals[f] / vals["mu"]
+        key = f"AFB{f}_over_AFBmu_abs_mc_se"
+        close(ratios[:,0].std(ddof=1), final["reduction_ratios"][name][key])
+        close(ratios[:,0].std(ddof=1), result["asymmetry_ratio_numerical_se_by_selection"][name][f])
         for col, rule in enumerate(("guarded","without_guard")):
             u = match[f][rule]
-            den = total(summarize(raw["mu"],S4),inputs["mu"],1-col)
-            num = total(summarize(raw[f],S4),inputs[f],1-col)
-            close(num/den, u["ratio"], "nominal S4 ratio")
+            den = total(summarize(raw["mu"],sm),inputs["mu"],1-col)
+            num = total(summarize(raw[f],sq),inputs[f],1-col)
+            close(num/den, u["ratio"], "nominal ratio")
             close((num/vals["mu"][:,col]).std(ddof=1), u["mu_only_se"], "muon portion of SE")
             close((vals[f][:,col]/den).std(ddof=1), u["quark_only_se"], "quark portion of SE")
             close(ratios[:,col].std(ddof=1), u["mc_se"], "bootstrap SE")
@@ -188,10 +200,64 @@ def denominator_checks(audit, old, new, args, prior):
         print(f"{k:>19}  mu budget = {u:.7g}  b/mu = {y[k]['b']:.6f}  c/mu = {y[k]['c']:.6f}")
 
 
+def support_checks(final, result):
+    """Reconstruct the non-asymmetry summary and the cited diagnostic rows."""
+    old = read("mc_main.json")
+    mu = next(r for r in old if r["flavor"]=="mu")["results"]
+    ratio = mu["CEEX2_noISR"]["S0_incl"][0]/mu["Born"]["S0_incl"][0]
+    assert round(ratio,4)==1.0046 and round(1+3/(4*137.035999084*math.pi),4)==1.0017
+    light = final["mass_sensitivity"]["mq"]["u"]
+    assert [round(light[m][S2][0],5) for m in ("0.1","0.3","0.5")]==[4.38861,4.41613,4.41512]
+    assert [round(light[m][S4][0],5) for m in ("0.1","0.5")]==[4.10525,4.10774]
+    rows = final["budgets_by_selection_current"]
+    for sel in (S4, S2):
+        w = {r["flavor"]:r["results"]["CEEX2"][sel][0] for r in old}
+        had = sum(w[f] for f in ("u","d","s","c","b"))
+        close(had/w["mu"], rows[sel]["R_mu"]["central"])
+        for f in ("b","c"):
+            close(w[f]/had, rows[sel]["R_"+f]["central"])
+    for sel, expected in ((S4,(.165,.284)), (S2,(.067,.115))):
+        muon = rows[sel]["R_mu"]
+        for f, val in zip(("b","c"),expected):
+            q = rows[S4]["R_"+f]
+            relative = q["total_modeling"]*muon["central"]/(muon["total_modeling"]*q["central"])
+            assert round(relative,3)==val
+    for key, val in (("P_tau",1.11e-5),("AFB_pol_tau",7.84e-6)):
+        r = rows[S2][key]
+        prod = math.hypot(*(r["u_"+t] for t in ("isr","fsr","ifi","pairs")))
+        assert float(f"{prod:.2e}")==val
+    for key, entry in result["modeling_budgets"].items():
+        row = rows[{"S2":S2, "S4":S4}[entry["selection"]]][key.removesuffix("_matched_S4")]
+        close(row["total_modeling"], entry["u"])
+        if "numerical_se" in entry:
+            close(row["total_mc_se"], entry["numerical_se"])
+
+
+def check_commands():
+    """Require every supplied net to have a matching regeneration command."""
+    shell = (ROOT/"code/run_ifi.sh").read_text().splitlines()
+    staged = {}
+    for line in shell:
+        if not line.startswith(".build/ifi net "):
+            continue
+        _, _, filename, flavor, eps, n, first, *counts = shlex.split(line)
+        name = Path(filename).name
+        assert name not in staged
+        staged[name] = (flavor, float(eps), int(n), int(first), list(map(int,counts)))
+    expected = {p.name for p in (DATA/"ifi").glob("*.json") if p.name!="replay.json"}
+    assert set(staged)==expected, "saved runs differ from run_ifi.sh"
+    for name, (flavor,eps,n,first,counts) in staged.items():
+        x = read("ifi/"+name)
+        assert (x["flavor"],x["eps"],x["counts"])==(flavor,eps,counts), name
+        assert [b["seed"] for b in x["batches"]]==list(range(first,first+n)), name
+    print("Checked all production seeds and sizes against run_ifi.sh.")
+
+
 def main():
     audit, final, semi = [read(fn+".json") for fn in ("ifi_summary","final_budget","semi_analytic_results")]
     result = json.loads((ROOT/"result.json").read_text())
     assert result["verdict"]=="partial"
+    check_commands()
     verify_multiplicities()
     verify_scan(audit, final)
     old = read("mc_main_batches.json")
@@ -241,6 +307,30 @@ def main():
         m, e, *_ = summarize(small["batches"],s)
         close(m,p["mean"])
         close(e,p["se"])
+    seen.update(seeds)
+    assert {f.stem for f in (DATA/"ifi").glob("check_*.json")} == set(audit["other_runs"])
+    for power, first in ((3,191001),(5,192001),(6,193001)):
+        key = "check_mu_eps"+str(power)
+        if key not in audit["other_runs"]:
+            continue
+        scan = read(f"ifi/{key}.json")
+        assert scan["flavor"]=="mu" and scan["mode"]=="net"
+        assert scan["eps"]==float(f"1e-{power}") and scan["counts"]==small["counts"]
+        seeds = [b["seed"] for b in scan["batches"]]
+        assert seeds==list(range(first,first+len(seeds))) and not seen.intersection(seeds)
+        seen.update(seeds)
+        entry = audit["other_runs"][key]
+        assert len(seeds)*sum(scan["counts"])==entry["metadata"]["n_points"]
+        for sel in (S4,V99):
+            p = entry["selections"][sel]["CEEX2_minus_noIFI"]
+            m,e,*_ = summarize(scan["batches"],sel)
+            close(m,p["mean"])
+            close(e,p["se"])
+            d = [(a[0][1]/a[0][0] - a[1][1]/a[1][0])
+                 for a in (r["sums"][sel] for r in scan["batches"])]
+            lo, hi = entry["selections"][sel]["ifi_batch_min_max"]
+            close(min(d),lo)
+            close(max(d),hi)
     for name, comp in audit["comparisons"].items():
         a, b = comp["quark_selection"], comp["mu_selection"]
         for f in ("b","c"):
@@ -270,7 +360,8 @@ def main():
         check = audit["comparisons"][S4][f]["guarded"]
         close(math.sqrt(var), check["jackknife_se"])
         print(f"{f}/mu  S4 = {q/mu:.6f} +/- {check['mc_se']:.6f}  jackknife {math.sqrt(var):.6f}")
-    bootstrap_s4(audit,raw,args)
+    for name in audit["comparisons"]:
+        bootstrap_comparison(name, audit, raw, semi, final, result)
     for group in ("current","improved","sensitivity_ho05"):
         for sel, rows in final["budgets_by_selection_"+group].items():
             for r in rows.values():
@@ -282,7 +373,8 @@ def main():
         ts = read("tau_qed_results.json")["decay_qed_summary"]
         decay = math.hypot(ts["dP_SD_pi"],ts["dP_rho_merge50"])*(1. if key=="P_tau" else .75)
         assert (decay/r["total_modeling"])**2 > .999
-    print("Verified all quoted comparisons, S4 resampling and budget sums.")
+    support_checks(final, result)
+    print("Verified all quoted comparisons, ratio bootstraps and budget sums.")
 
 
 if __name__=="__main__":

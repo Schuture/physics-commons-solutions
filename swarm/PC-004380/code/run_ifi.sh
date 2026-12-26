@@ -27,7 +27,10 @@ fi
 # Use a staging directory so a failed generation cannot truncate packaged data.
 .build/replay .build/replay.json
 .build/ifi net .build/check_mu_small.json mu 1e-4 8 190001 4096 65536 262144
-.build/ifi net .build/mu.json mu 1e-4 8 210001 16384 262144 2097152
+.build/ifi net .build/check_mu_eps3.json mu 1e-3 8 191001 4096 65536 262144
+.build/ifi net .build/check_mu_eps5.json mu 1e-5 8 192001 4096 65536 262144
+.build/ifi net .build/check_mu_eps6.json mu 1e-6 8 193001 4096 65536 262144
+.build/ifi net .build/mu.json mu 1e-4 16 210001 16384 262144 2097152
 .build/ifi net .build/c.json c 1e-4 16 220001 16384 262144 1048576
 .build/ifi net .build/b.json b 1e-4 16 230001 16384 131072 524288
-for f in replay check_mu_small mu c b; do mv ".build/$f.json" "data/ifi/$f.json"; done
+for f in replay check_mu_small check_mu_eps3 check_mu_eps5 check_mu_eps6 mu c b; do mv ".build/$f.json" "data/ifi/$f.json"; done

@@ -35,7 +35,7 @@ M_U_EFF = 0.20
 M_D_EFF = 0.20
 M_S_EFF = 0.30
 M_C_OS = 1.50           # varied in [1.27, 1.67]
-M_B_OS = 4.78           # pole mass; varied in [4.18, 4.90]
+M_B_OS = 4.78           # pole mass, varied in [4.18, 4.95]
 
 # Fermion quantum numbers: dict key -> (Q, T3, Nc, mass, is_quark)
 FERMIONS = {

@@ -77,6 +77,7 @@ def sums_stats(x):
         "central": float(afb[0]), "mc_stat": batch_summary(per_batch)["se"],
         "pooled_afb": dict(zip(SCHEMES, map(float, afb))),
         "CEEX2_minus_noIFI": batch_summary(d[:, 0]),
+        "ifi_batch_min_max": [float(d[:, 0].min()), float(d[:, 0].max())],
         "CEEX2_minus_noFSR": batch_summary(d[:, 1]),
         "ifi_shift_pooled": float(afb[0] - afb[1]),
         "ifi_se_pooled_jackknife": float(se_jk),

@@ -2,7 +2,7 @@
 
 Each of [mu.json](mu.json), [b.json](b.json) and [c.json](c.json) is a separate run at the nominal separator. Read `rts` in GeV and `eps` as the dimensionless photon energy fraction. The three `counts` are proposals per randomization in the zero-, one- and multiple-resolved-photon integrals, including zero-weight proposals. The sum times the number of batches gives the total points for that flavor.
 
-[check_mu_small.json](check_mu_small.json) has the same structure. Its eight smaller muon batches check the point-count dependence separately and never contribute to the nominal estimates.
+[check_mu_small.json](check_mu_small.json) has the same structure. Its eight smaller muon batches check the point-count dependence separately and never contribute to the nominal estimates. The files named `check_mu_epsK.json` repeat this short calculation at ε = 10⁻ᴷ with independent seeds. None contributes to the nominal ratios.
 
 Each batch contains its seed and an object `sums` keyed by selection. Each selection has three rows ordered by `schemes`. The columns are total weight and forward-minus-backward weight, in nb. The weights already include the normalization for their integral. The six rows of `cumulative_S4` are the same three schemes through the zero-photon integral followed by all three through the one-photon integral. Differences of consecutive cumulative arrays recover each stratum. Add weight sums before dividing.
 

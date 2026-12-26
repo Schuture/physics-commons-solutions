@@ -46,6 +46,13 @@ def show_r(x):
     return f'{x["ratio"]:.3f} ± {x["mc_se"]:.3f}'
 
 
+def percentile_summary(matched):
+    bounds = [matched[f]["guarded"]["bootstrap_p025_p975"] for f in ("b", "c")]
+    if all(lo <= 1.0 <= hi for lo, hi in bounds):
+        return "Both S4 bootstrap ranges (2.5th to 97.5th percentiles) include one. "
+    return ""
+
+
 def support_blocks(semi, tau):
     """Compute the pair and decay tables directly from the earlier integrations."""
     def signed(x, n=2):
@@ -97,13 +104,16 @@ def summary_blocks(final, audit):
     vr = show_d(mu[V99]["CEEX2_minus_noIFI"])
     rb, rc = [show_r(matched[f]["guarded"]) for f in ("b","c")]
     split = comp["realistic_S4_vs_S2"]
+    tight = comp["S3_tight_bare"]
     umu = final["budgets_by_selection_current"][S4]["AFB_mu"]
     out = {}
     out["headline"] = (
-        f"Under matched **S4** cuts, the new muon IFI shift is **({s4d}) × 10⁻⁴**. "
+        f"Under matched **S4** cuts, the new muon initial–final interference (IFI) shift is **({s4d}) × 10⁻⁴**. "
         f"The revised absolute asymmetry uncertainty ratios to muons are **{rb} for b** and **{rc} for c**. "
+        f"{percentile_summary(matched)}"
         f"Using S2 for muons and keeping S4 for quarks gives {show_r(split['b']['guarded'])} "
-        f"and {show_r(split['c']['guarded'])}, respectively.\n\n"
+        f"and {show_r(split['c']['guarded'])}, respectively. Under matched S3 bare cuts "
+        f"both are below one ({show_r(tight['b']['guarded'])} and {show_r(tight['c']['guarded'])}).\n\n"
         f"The S4 asymmetry budgets for b, c and μ are {sci(current['AFB_b']['total_modeling'])}, "
         f"{sci(current['AFB_c']['total_modeling'])} and {sci(umu['total_modeling'])}. "
         f"The S2 muon budget is {sci(current['AFB_mu']['total_modeling'])}. "
@@ -132,6 +142,33 @@ def summary_blocks(final, audit):
         "12-million-event run, which is excluded from our estimates. The earlier comparison treated noisy scan values as "
         "fixed benchmarks. We draw no analytic or cutoff-independence conclusion from them."
     )
+    other = sorted(audit["other_runs"].values(), key=lambda r: -r["metadata"]["eps"])
+    if len(other) > 1:
+        scans = []
+        for record in other:
+            meta, cuts = record["metadata"], record["selections"]
+            scans.append([f"{meta['eps']:.0e}", meta["batch_seeds"][0], meta["n_batches"],
+                          f"{meta['n_points']:,}", show_d(cuts[V99]["CEEX2_minus_noIFI"]),
+                          show_d(cuts[S4]["CEEX2_minus_noIFI"])])
+        out["oldcheck"] += (
+            "\n\n**Independent cutoff check.** These shorter scrambled integrations use the "
+            "method of Section 3.4. The three proposal counts per batch are 4,096, 65,536 "
+            "and 262,144. Each row uses a separate sequence of consecutive seeds. The two "
+            "shift columns are in units of $10^{-4}$ and include the between-batch SE.\n\n"
+            + table(["Cutoff", "First seed", "Batches", "Points", "V_0.99", "S4"], scans)
+            + "\n\nThese are diagnostic runs. Their central values can vary with the "
+            "separator as well as with integration noise. None is averaged into the "
+            "higher-statistics result or used as an analytic reference."
+        )
+        if "check_mu_eps6" in audit["other_runs"]:
+            noisy = audit["other_runs"]["check_mu_eps6"]["selections"][V99]
+            lo, hi = noisy["ifi_batch_min_max"]
+            bounds = f"{lo*1e4:+.2f} to {hi*1e4:+.2f}".replace("-", "−")
+            out["oldcheck"] += (
+                " At the smallest cutoff the individual `V_0.99` batch differences range from "
+                f"{bounds} in these units. A smaller separator need not give a smaller "
+                "integration error at fixed point count."
+            )
     rows = []
     for f in FLAVORS:
         meta = nominal[f]["metadata"]
@@ -201,13 +238,25 @@ def summary_blocks(final, audit):
     out["ratios"] = table(["Selection", "Posted b", "Posted c", "Revised b ± SE", "Revised c ± SE"], ratios)
     out["rates"] = table(["Selection","b absolute","b relative","c absolute","c relative"], rates)
     recal = audit["S4_posted_except_mu_ifi"]["new_mu_ifi_only"]
+    prior = audit["S4_posted_except_mu_ifi"]["posted"]
+    b4, c4 = (nominal[f]["selections"][S4] for f in ("b", "c"))
+    legacy_c = final["budgets_by_selection_current"][S4]["AFB_c"]["paired_diffs_legacy_diagnostics"]
+    def allowance(t):
+        return t["se_input"]/(abs(t["shift"])+t["se_input"])
     out["precision"] = (
+        f"The $s_d$ term accounts for {allowance(prior):.1%} of the original "
+        f"muon IFI component and {allowance(recal):.1%} of the revised one. "
         f"Updating **only** the S4 muon IFI input gives "
         f"{recal['b']:.3f} ± {recal['conditional_mc_se']['b']:.3f} for b and "
         f"{recal['c']:.3f} ± {recal['conditional_mc_se']['c']:.3f} for c. "
         "Only this new input is resampled here, holding the old quark totals and muon FSR fixed. "
-        "The revised columns above update "
-        "both IFI and no-FSR differences for **all three** flavors. The table below shows "
+        "The revised columns above update both IFI and no-FSR differences for **all three** flavors.\n\n"
+        "Updating the numerator matters especially for charm. Its S4 IFI shift changes from "
+        f"({show_d(legacy_c['CEEX2_minus_noIFI'])}) × 10⁻⁴ to "
+        f"({show_d(c4['CEEX2_minus_noIFI'])}) × 10⁻⁴. The smaller magnitude and the much "
+        f"smaller SE allowance drive the decrease in the charm budget from {sci(c4['posted_u'])} "
+        f"to {sci(c4['guarded']['total'])}. The b budget rises from {sci(b4['posted_u'])} "
+        f"to {sci(b4['guarded']['total'])}.\n\nThe table below shows "
         "the numerical uncertainty and the effect of removing the one-SE allowance at matched S4.\n\n"
     )
     rows = []
@@ -250,7 +299,8 @@ def record(final, audit):
             "Illustrative Z-pole parton-level QED and secondary-pair sensitivity budgets. "
             "The absolute forward-backward asymmetry uncertainty ratios depend on the selections. "
             f"Matched S4 gives u(A_FB^b)/u(A_FB^mu) = {rb} and u(A_FB^c)/u(A_FB^mu) = {rc} "
-            "(numerical SEs with the posted IFI allowance). The old ordering is withdrawn. "
+            "(numerical SEs with the posted IFI allowance). "
+            f"{percentile_summary(match)}The old ordering is withdrawn. "
             f"The respective b, c and mu asymmetry budgets are {orders['AFB_b']['u']:.2e}, "
             f"{orders['AFB_c']['u']:.2e} and {y['total']:.2e}. "
             f"The S4 muon IFI shift is ({show_d(mu[S4]['CEEX2_minus_noIFI'])}) x 10^-4. "
