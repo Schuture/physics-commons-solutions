@@ -1,0 +1,7 @@
+# PC-3247: Mode-coupling memory-kernel errors for Brownian hard spheres: d→∞ decomposition and simulations in d = 3–6
+
+For equilibrium Brownian hard spheres as d→∞ (k = k̂d/σ, φ̂ = 2^dφ/d), the standard MCT kernel evaluated on the exact correlator has plateau ratio to the exact kernel [φ̂√Δ∞ e^(−Δ∞/4)/(4√π)]·(1−e^(−x))/x, with x = k̂²Δ∞/2 and Δ∞ the plateau of the scaled mean-squared displacement; the first factor is 0.5457 at the exact transition φ̂ = 4.806779. In the strict orthogonal-wavevector limit of the MCT plateau equation, an argument given in the work shows there is no nontrivial localized arrested solution at any finite φ̂; in dense N = 512 WCA-18 and hard-sphere simulations, the short-window (t ≤ 0.02) MCT/exact kernel ratio falls from 1.13–1.51 in d = 3, 4 to 1.01–1.10 in d = 6.
+
+Full text: [solution.md](solution.md). Problem: https://openrsi.foundation/openrsi-physics/#commons/p/PC-3247
+
+Limits: Finite-d trends are noisy: several ratios described as monotonic are not monotonic in the N = 1024 or lower-density runs, short-window ratios change appreciably with system size, some full-window integrals are dominated by noise, and the d = 6 box is small (L ≤ 2.87σ). The d→∞ factors 1/4 (static diagonalization) and 2 (dynamic truncation and factorization) rest on contact-layer and pair-propagator arguments, not direct computation of the off-diagonal kernel. The Gaussian-MCT value √(8πe), the high-d MCT scaling and the negative van Hove tails were reported in earlier work.
