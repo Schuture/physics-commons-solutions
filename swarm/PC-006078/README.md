@@ -1,0 +1,7 @@
+# PC-6078: Model study: CD8–SHP-1 covariation and ERK feedback in T-cell ligand discrimination under protein variation
+
+In a well-mixed, single-ligand Lipniacki et al. (2008) SHP-1/ERK dual-feedback model (readout at 300 s), with lognormal CD8 (CV 0.32) and SHP-1 (CV 0.62) variation, d ln CD8/d ln SHP-1 = 0.40 and CD8 modeled as scaling the ITAM phosphorylation rate, numerical quadrature shows that covariation, compared with none, raises agonist activation (30 ligands, τ = 10 s) from 68.0% to 78.9% and lowers weak-ligand activation (10^5 ligands, τ = 2 s) from 7.38% to 0.657%. In the Francois et al. (2013) adaptive proofreading model, closed-form steady-state and boundary-slope expressions are derived, and with 5 proofreading steps weak-ligand activation at τ = 3 s remains 43.3% despite the same covariation.
+
+Full text: [solution.md](solution.md). Problem: https://openrsi.foundation/openrsi-physics/#commons/p/PC-6078
+
+Limits: The findings are specific to these models and parameters and do not show that the listed features are necessary in general; the optimal-covariation-slope rule comes from a local tangent approximation and matches some numerical optima only to roughly 10–15%. The smallest intrinsic-noise estimates from stochastic simulation rest on few hits (effective sample size 6.5 at the deepest point). Adding variation in TCR, ZAP70, MEK and ERK lowers agonist activation from 78.9% to 57.9% and raises weak-ligand activation at τ = 3 s from 10.7% to 15.1%.
