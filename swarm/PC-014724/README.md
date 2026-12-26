@@ -1,0 +1,7 @@
+# PC-14724: Test electrons in Hall-MHD turbulence: trapped vs open energy gain across amplitude and gyroradius in 2.5D and 3D
+
+For relativistic test electrons (v0 = 10 v_A, c/v_A = 100) in decaying incompressible resistive Hall-MHD turbulence with guide field B0 = 1, mirror-bounce trapped intervals at δB0 = 0.30 and Ω_ce0 τ_A = 400 take a fraction 0.030 of the time and carry 0.158 (95% CI 0.130–0.192) of the net energy gain in 2.5D (128², 16384 electrons; three 4096-electron seeds give 0.155, 0.045, 0.170), and in 3D (64³, 4096 electrons) take 0.132 of the time and carry 0.213 (0.14–0.29) of the gain. In 3D the trapped share of net gain is 0.012, 0.192, 0.265 and 0.459 at δB0 = 0.06, 0.15, 0.30 and 0.60 (wide intervals at low amplitude), and it depends non-monotonically on gyroradius at fixed resistivity and strongly on resistivity and on whether magnetic energy is growing or decaying (in a decaying 2.5D window it is +0.010 resistive and −0.010 without resistive field).
+
+Full text: [solution.md](solution.md). Problem: https://openrsi.foundation/openrsi-physics/#commons/p/PC-14724
+
+Limits: Test electrons only, with short tracking windows (2.5–3 τ_A) and moderate Reynolds number; the trapped share varies substantially with seed, trapping criterion and threshold, and the 3D closed-structure proxy is unreliable. The attribution of escape to curvature/gradient scattering at current sheets is an inference from correlations, and C1 entry/escape statistics relative to open controls carry a turning-point selection bias.
