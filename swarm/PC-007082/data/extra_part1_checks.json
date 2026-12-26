@@ -1,0 +1,284 @@
+{
+  "frado_div_point": {
+    "status": "failed_wind",
+    "Gamma_eff0": 8.649223312865939,
+    "T_d0": 940.4596035225184,
+    "z_max_R0": 0.1591452420614531,
+    "R_end_R0": 1.1624257385887269,
+    "t_flight_orb": 0.7240774916206482,
+    "v_imp_kms": 789.7541050362389,
+    "v_inf_kms": 0.0,
+    "E_over_Ek0": -0.9387336813093493,
+    "theta_end_deg": 0.6284202690263008
+  },
+  "tau_sub_div_point": [
+    {
+      "tau_sub_yr": 0.0,
+      "status": "failed_wind",
+      "z_max_R0": 0.49595591845519676,
+      "v_inf_kms": 0.0,
+      "T_d0": 940.4596035225184
+    },
+    {
+      "tau_sub_yr": 0.1,
+      "status": "failed_wind",
+      "z_max_R0": 0.4897134236036658,
+      "v_inf_kms": 0.0,
+      "T_d0": 940.4596035225184
+    },
+    {
+      "tau_sub_yr": 0.5,
+      "status": "failed_wind",
+      "z_max_R0": 0.5010910952498603,
+      "v_inf_kms": 0.0,
+      "T_d0": 940.4596035225184
+    },
+    {
+      "tau_sub_yr": 1.0,
+      "status": "failed_wind",
+      "z_max_R0": 0.4406287873133161,
+      "v_inf_kms": 0.0,
+      "T_d0": 940.4596035225184
+    },
+    {
+      "tau_sub_yr": 5.0,
+      "status": "escape",
+      "z_max_R0": 2.2514668636347066,
+      "v_inf_kms": 349.3932255564822,
+      "T_d0": 940.4596035225184
+    },
+    {
+      "tau_sub_yr": 20.0,
+      "status": "escape",
+      "z_max_R0": 2.345294356672369,
+      "v_inf_kms": 2166.575834420479,
+      "T_d0": 940.4596035225184
+    },
+    {
+      "tau_sub_yr": 100.0,
+      "status": "escape",
+      "z_max_R0": 2.3735608410669333,
+      "v_inf_kms": 2585.4996546835473,
+      "T_d0": 940.4596035225184
+    }
+  ],
+  "frado_limit_check": {
+    "frado_zmax": 0.1591452420614531,
+    "frado_vinf": 0.0,
+    "ol25_lim_zmax": 0.16610038743214853,
+    "ol25_lim_vinf": 0.0
+  },
+  "z0_sensitivity": [
+    {
+      "z0_over_R0": 0.005,
+      "frado_status": "failed_wind",
+      "frado_vinf": 0.0,
+      "ol25_status": "failed_wind",
+      "ol25_zmax": 0.44836146970492463,
+      "ol25_vinf": 0.0
+    },
+    {
+      "z0_over_R0": 0.015,
+      "frado_status": "failed_wind",
+      "frado_vinf": 0.0,
+      "ol25_status": "failed_wind",
+      "ol25_zmax": 0.49595591845519676,
+      "ol25_vinf": 0.0
+    },
+    {
+      "z0_over_R0": 0.03,
+      "frado_status": "escape",
+      "frado_vinf": 2070.7872826605044,
+      "ol25_status": "failed_wind",
+      "ol25_zmax": 0.6264248577572841,
+      "ol25_vinf": 0.0
+    },
+    {
+      "z0_over_R0": 0.05,
+      "frado_status": "escape",
+      "frado_vinf": 0.0,
+      "ol25_status": "failed_wind",
+      "ol25_zmax": 0.5371951055401404,
+      "ol25_vinf": 0.0
+    }
+  ],
+  "rho_surface_sensitivity": [
+    {
+      "rho_surface": 1e-15,
+      "status": "failed_wind",
+      "z_max_R0": 0.11435482143417877,
+      "v_inf_kms": 0.0,
+      "Tevap_init": 1096.3442026074538
+    },
+    {
+      "rho_surface": 1e-13,
+      "status": "failed_wind",
+      "z_max_R0": 0.49595591845519676,
+      "v_inf_kms": 0.0,
+      "Tevap_init": 1199.3295784716572
+    },
+    {
+      "rho_surface": 1e-11,
+      "status": "failed_wind",
+      "z_max_R0": 1.0614709437417353,
+      "v_inf_kms": 0.0,
+      "Tevap_init": 1312.0139743444531
+    }
+  ],
+  "scan_R6000_Z3": [
+    {
+      "Gamma": 0.1,
+      "T_d0": 747.9199942693243,
+      "frado": "failed_wind",
+      "frado_zmax": 0.12130131797479303,
+      "ol25": "failed_wind",
+      "ol25_zmax": 0.1129229504239229
+    },
+    {
+      "Gamma": 0.15,
+      "T_d0": 827.7095350402292,
+      "frado": "failed_wind",
+      "frado_zmax": 0.6799074669025792,
+      "ol25": "failed_wind",
+      "ol25_zmax": 0.15365103547673
+    },
+    {
+      "Gamma": 0.2,
+      "T_d0": 889.4317786378748,
+      "frado": "escape",
+      "frado_zmax": 2.213140678396365,
+      "ol25": "failed_wind",
+      "ol25_zmax": 0.3380626291838361
+    },
+    {
+      "Gamma": 0.22,
+      "T_d0": 910.8792600097736,
+      "frado": "escape",
+      "frado_zmax": 2.3049267783696,
+      "ol25": "failed_wind",
+      "ol25_zmax": 0.40844936751603805
+    },
+    {
+      "Gamma": 0.25,
+      "T_d0": 940.4596035225184,
+      "frado": "failed_wind",
+      "frado_zmax": 0.1591452420614531,
+      "ol25": "failed_wind",
+      "ol25_zmax": 0.49595591845519676
+    },
+    {
+      "Gamma": 0.3,
+      "T_d0": 984.3180682254346,
+      "frado": "failed_wind",
+      "frado_zmax": 0.1636442436682263,
+      "ol25": "failed_wind",
+      "ol25_zmax": 0.9172179333895619
+    },
+    {
+      "Gamma": 0.4,
+      "T_d0": 1057.7185994656859,
+      "frado": "failed_wind",
+      "frado_zmax": 0.16681209705251157,
+      "ol25": "escape",
+      "ol25_zmax": 3.398476069098027
+    },
+    {
+      "Gamma": 0.55,
+      "T_d0": 1145.3700319411437,
+      "frado": "failed_wind",
+      "frado_zmax": 0.19529314951545695,
+      "ol25": "failed_wind",
+      "ol25_zmax": 0.22840207778201266
+    },
+    {
+      "Gamma": 0.7,
+      "T_d0": 1216.5491327036245,
+      "frado": "failed_wind",
+      "frado_zmax": 0.19949094695286787,
+      "ol25": "failed_wind",
+      "ol25_zmax": 0.14055879096977777
+    },
+    {
+      "Gamma": 0.9,
+      "T_d0": 1295.4354300710927,
+      "frado": "failed_wind",
+      "frado_zmax": 0.22255731191422345,
+      "ol25": "failed_wind",
+      "ol25_zmax": 0.05906995463826638
+    }
+  ],
+  "gamma_uv_nonmonotonic_R12000": [
+    {
+      "gamma_uv": 1.0,
+      "T_d0": 724.5221145820217,
+      "frado": "failed_wind",
+      "frado_vinf": 0.0,
+      "ol25": "failed_wind",
+      "ol25_vinf": 0.0,
+      "ol25_zmax": 0.11204787505613026
+    },
+    {
+      "gamma_uv": 2.0,
+      "T_d0": 724.5221145820217,
+      "frado": "failed_wind",
+      "frado_vinf": 0.0,
+      "ol25": "failed_wind",
+      "ol25_vinf": 0.0,
+      "ol25_zmax": 0.11653946907164606
+    },
+    {
+      "gamma_uv": 3.0,
+      "T_d0": 724.5221145820217,
+      "frado": "failed_wind",
+      "frado_vinf": 0.0,
+      "ol25": "failed_wind",
+      "ol25_vinf": 0.0,
+      "ol25_zmax": 0.12083433580859607
+    },
+    {
+      "gamma_uv": 5.0,
+      "T_d0": 724.5221145820217,
+      "frado": "escape",
+      "frado_vinf": 0.0,
+      "ol25": "failed_wind",
+      "ol25_vinf": 0.0,
+      "ol25_zmax": 0.1333474935126588
+    },
+    {
+      "gamma_uv": 7.0,
+      "T_d0": 724.5221145820217,
+      "frado": "failed_wind",
+      "frado_vinf": 0.0,
+      "ol25": "failed_wind",
+      "ol25_vinf": 0.0,
+      "ol25_zmax": 0.14290218161119783
+    },
+    {
+      "gamma_uv": 10.0,
+      "T_d0": 724.5221145820217,
+      "frado": "failed_wind",
+      "frado_vinf": 0.0,
+      "ol25": "failed_wind",
+      "ol25_vinf": 0.0,
+      "ol25_zmax": 0.15552830310771945
+    },
+    {
+      "gamma_uv": 20.0,
+      "T_d0": 724.5221145820217,
+      "frado": "failed_wind",
+      "frado_vinf": 0.0,
+      "ol25": "failed_wind",
+      "ol25_vinf": 0.0,
+      "ol25_zmax": 0.22155431607903464
+    },
+    {
+      "gamma_uv": 30.0,
+      "T_d0": 724.5221145820217,
+      "frado": "failed_wind",
+      "frado_vinf": 0.0,
+      "ol25": "failed_wind",
+      "ol25_vinf": 0.0,
+      "ol25_zmax": 0.2769834769451717
+    }
+  ]
+}
