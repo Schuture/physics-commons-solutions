@@ -1,0 +1,35 @@
+{
+  "prepared_utc": "2026-12-26",
+  "sources": {
+    "4lac_dr3": {
+      "url_h": "https://fermi.gsfc.nasa.gov/ssc/data/access/lat/4LACDR3/table-4LAC-DR3-h.fits",
+      "url_l": "https://fermi.gsfc.nasa.gov/ssc/data/access/lat/4LACDR3/table-4LAC-DR3-l.fits",
+      "n_valid_flux": 3814,
+      "n_valid_z": 1874
+    },
+    "auger_dipole": {
+      "citation": "Pierre Auger Collaboration (2024), ApJ 976, 48 (arXiv:2408.05292), Table 1"
+    },
+    "auger_spectrum": {
+      "citation": "Pierre Auger Collaboration (2020), PRD 102, 062005 (arXiv:2008.06486), Table VI"
+    },
+    "auger_xmax": {
+      "citation": "Pierre Auger Collaboration (2014), PRD 90, 122005 (arXiv:1409.4809)"
+    },
+    "doppler_2408": {
+      "citation": "de Oliveira, Lang & Batista (2025), ApJ (arXiv:2408.11624), Table 2"
+    },
+    "uf23_gmf": {
+      "repo": "https://github.com/MichaelUnger/GalacticMagneticFieldUF23",
+      "citation": "Unger & Farrar (2024), ApJ (arXiv:2311.12120)"
+    }
+  },
+  "files_sha256": {
+    "4lac_dr3_clean.csv": "c61460b58d7e49544ff34375a8f19563ffba016986a5f174f9ed105809597a5f",
+    "auger_dipole_2408_05292.csv": "b97bc6e475891e54800c6e7b4ea7871eb5e3b811b4ff3dbc53a6414cb6a7bbad",
+    "auger_spectrum_2008_06486.csv": "454c819fdb4adaabcd34f36ca7a7f4f91e90c253f1c6a6d832111bd9a07d4f0b",
+    "auger_xmax_1409_4809.csv": "51e389286b249fab166d4276492474ba087255f08eeb210d93be1a97c730ed25",
+    "doppler_2408_table2.csv": "c15c3ed3b2ca74bea67d6a66df0bc03bf5e70b298d0f3ace3cc7541ad53f0314",
+    "sbg_top4.csv": "c09e3b1e0f730567fcce96a21db90dd250220b7e96b9f3b01180eb021827d12e"
+  }
+}
