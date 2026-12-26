@@ -1,0 +1,38 @@
+Dense comparisons from ./nd_su2 verify 0.02 (first seven lines)
+=== Dense zheevd_ Verification (tau=0.02) ===
+pbc=0 L= 4: solve=1.7e-13 eig_nd=1 max_ndel=0 |dE|=0.00e+00 res=1.33e-13 rho_err=4.35e-15 (k=12)
+pbc=0 L= 6: solve=3.2e-15 eig_nd=1 max_ndel=0 |dE|=7.77e-16 res=3.26e-13 rho_err=2.34e-14 (k=12)
+pbc=0 L= 8: solve=5.8e-13 eig_nd=1 max_ndel=0 |dE|=8.88e-16 res=1.81e-13 rho_err=1.21e-14 (k=12)
+pbc=1 L= 4: solve=3.6e-15 eig_nd=1 max_ndel=0 |dE|=1.11e-16 res=6.43e-14 rho_err=1.85e-15 (k=12)
+pbc=1 L= 6: solve=2.8e-13 eig_nd=1 max_ndel=0 |dE|=3.33e-16 res=1.25e-14 rho_err=5.79e-16 (k=12)
+pbc=1 L= 8: solve=4.3e-14 eig_nd=1 max_ndel=0 |dE|=0.00e+00 res=2.74e-14 rho_err=1.94e-15 (k=12)
+
+First block of each critical square shard
+shard,attempts_block0,accepted_block0,RQ_LRQ_entries,max_relative_difference
+sq_L24.dat,100,100,672,0
+sq_L24_s1.dat,600,600,672,0
+sq_L32.dat,100,100,672,0
+sq_L32_s1.dat,600,600,672,0
+sq_L48.dat,75,75,672,0
+sq_L48_s1.dat,320,320,672,0
+sq_L64.dat,38,38,672,0
+sq_L64_s1.dat,200,200,672,0
+sq_L64_s2.dat,160,160,672,0
+sq_L96_s1.dat,70,70,672,0
+sq_L96_s2.dat,60,60,672,0
+sq_L128_s1.dat,40,40,672,0
+sq_L128_s2.dat,40,40,672,0
+sq_L192_s1.dat,20,20,672,0
+sq_L192_s2.dat,20,20,672,0
+sq_L256_s1.dat,10,10,672,0
+sq_L256_s2.dat,10,10,672,0
+PASS: 17 blocks, 2463 attempts, 2463 accepted, 11424 RQ/LRQ entries checked
+
+Blocks with exclusions (zero-based block and starting attempt)
+shard,block,start,attempts,accepted,RQ_LRQ_entries,max_relative_difference
+sq_L64_s1.dat,1,200,200,199,672,0
+sq_L96_s2.dat,14,840,60,59,672,0
+sq_L128_s1.dat,15,600,40,39,672,0
+sq_L192_s1.dat,24,480,20,19,672,0
+sq_L256_s1.dat,9,90,10,9,672,0
+PASS: 5 blocks, 330 attempts, 325 accepted, 3360 RQ/LRQ entries checked

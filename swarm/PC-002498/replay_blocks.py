@@ -111,7 +111,8 @@ def main():
                 blocks += 1
     if not blocks:
         raise ValueError('No matching blocks')
-    print(f'PASS: {blocks} blocks, {attempts} attempts, {accepted} accepted, '
+    noun = 'block' if blocks == 1 else 'blocks'
+    print(f'PASS: {blocks} {noun}, {attempts} attempts, {accepted} accepted, '
           f'{entries} RQ/LRQ entries checked')
 
 

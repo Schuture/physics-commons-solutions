@@ -5,6 +5,7 @@
 2. Test constant vs a+b/L descriptions of the log scaled first moments.
 3. Compare the fixed-weight errors with a paired within-shard block bootstrap.
 4. Propagate the overlap when adding L>64 to the first four sizes.
+5. Separate the normalization change at common weights from reweighting.
 """
 from pathlib import Path
 import math
@@ -139,6 +140,36 @@ def window_changes(L, obs, cov, simulations):
         print(f'    bootstrap SD           ' + ''.join(f' {a:17.5f}' for a in bs))
 
 
+def normalization_changes(L, obs, cov):
+    """Split the Y-Z slope gap in either order, retaining the cross-covariance.
+
+    hY y - hZ z = hZ (y-z) + (hY-hZ) y = hY (y-z) + (hY-hZ) z.
+    Here y-z = -.5 R1. The order changes the individual terms, not their sum.
+    """
+    print("\nDifference of separately weighted fits at q=.50, in either order.")
+    print("Normalize at common weights (Z or Y). Reweight the other observable from Z to Y weights.")
+    print("The last column includes the covariance of the two changes.")
+    print("Lmax model  weights     normalization       reweighting       paired sum (Y-Z)")
+    for end in (64, 256):
+        mask = L <= end
+        v, s = obs[mask], cov[mask]
+        for label, model in [('linear', ('lin',)), ('1/L', ('irr', 1.))]:
+            slopes, errors, rows = fit_pair(L[mask], v, s, model)
+            change = rows[1] - rows[0]
+            for i, h in enumerate(rows):
+                a = -.5 * (h @ v[:, 4])
+                b = change @ v[:, 1-i]
+                va = .25 * ((h*h) @ s[:, 4, 4])
+                vb = (change*change) @ s[:, 1-i, 1-i]
+                ab = -.5 * ((h*change) @ s[:, 4, 1-i])
+                gap, se = a+b, math.sqrt(va+vb+2*ab)
+                if not np.allclose([gap, se], [slopes[2], errors[2]], rtol=1e-10, atol=1e-12):
+                    raise ArithmeticError('Common-weight decomposition failed')
+                print(f'{end:4} {label:6} {NAMES[i]:>4}      '
+                      f'{a:+.5f} ± {math.sqrt(va):.5f}  {b:+.5f} ± {math.sqrt(vb):.5f}  '
+                      f'{gap:+.5f} ± {se:.5f}')
+
+
 def main():
     ds = load_shards()
     L = np.array(list(ds), float)
@@ -176,6 +207,7 @@ def main():
                     bootstrap_errors(L[mask], simulations, variances, rows, key == '1/L')
 
     window_changes(L, obs, jk, simulations)
+    normalization_changes(L, obs, jk)
 
 
 if __name__ == '__main__':

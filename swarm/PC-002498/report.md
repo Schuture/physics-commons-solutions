@@ -6,7 +6,7 @@ The revised claim is a partial numerical test of the right-angle relation at the
 
 At $q=0.50$ the fitted $\Delta_q^c-2\Delta_q^e$ is $-0.00263\pm0.01674$ for $Z_q=L^{2q}\langle\rho^q\rangle$ and $-0.02267\pm0.01565$ for $Y_q=Z_q/Z_1^q$. The $Z$ standard error is 8.1% of the fitted wedge scale. Both errors are conditional on the chosen correction. The original percent-level exclusion has been withdrawn.
 
-The linear estimate after normalization is already $-0.01265\pm0.00437$ through $L=64$. The scaled corner mean has an effective linear exponent of $+0.03586\pm0.00921$ on all sizes. Section 4 of `solution.md` shows how the first moments enter, and why a fit of the paired difference differs slightly from subtraction of separately weighted fits. The evidence is consistent with finite-size drift. Its physical and sampling contributions are uncertain.
+The linear estimate after normalization is already $-0.01265\pm0.00437$ through $L=64$. Extending the fit to 256 changes that estimate by $-0.00102\pm0.00248$, allowing for the overlap. The scaled corner mean has an effective linear exponent of $+0.03586\pm0.00921$ on all sizes. Section 4 of `solution.md` shows how the first moments enter, and why a fit of the paired difference differs slightly from subtraction of separately weighted fits. The evidence is consistent with finite-size drift. Its physical and sampling contributions are uncertain.
 
 ## Reproduction and checks
 
@@ -17,9 +17,9 @@ sh reproduce.sh
 python3 plot_comparison.py
 ```
 
-The first command rebuilds the tables and runs `verify_fits.py`. The second regenerates the plot. `data/estimator_comparison.csv` compares both estimators and both fit models for 28 archived moments at five upper cutoffs. A separate calculation reads the block sums directly, projects out the nuisance fit columns and checks all 140 rows and the paired errors. The 10,000-draw bootstrap with refitted weights gives full-range corrected standard deviations 0.01731 and 0.01597 for $Z$ and $Y$. The solver's dense tests agree within $10^{-12}$ on energy and site density. The solver commands are in `README.md`.
+The first command rebuilds the tables and runs `verify_fits.py`. The second regenerates the plot. `data/estimator_comparison.csv` compares both estimators and both fit models for 28 archived moments at five upper cutoffs. The independent check reads the block sums directly, projects the constant and any $1/L$ term out of the regression and checks all 140 rows and the paired errors. A fresh rebuild with only archived inputs, scripts and documentation reproduced the numerical output and plot byte for byte. The 10,000-draw bootstrap with refitted weights gives full-range corrected standard deviations 0.01731 and 0.01597 for $Z$ and $Y$. The solver's dense tests agree within $10^{-12}$ on energy and site density. We replayed the first block of each critical square shard and all five blocks with exclusions. The accepted counts and all 14,784 moment entries in those 22 blocks matched at the recorded precision. The results are in `data/solver_validation.txt` and the commands in `README.md`. These are spot checks using archived seeds. They add no independent samples.
 
-The analysis used Python 3.10.19, NumPy 2.2.6 and SciPy 1.15.3. The plot used Matplotlib 3.10.8. The optional simulation checks used GCC 11.4.0, OpenBLAS and LAPACK on one CPU thread. The platform checker tests file format only.
+The analysis used Python 3.10.19, NumPy 2.2.6 and SciPy 1.15.3. The plot used Matplotlib 3.10.8. The optional simulation checks used GCC 11.4.0, OpenBLAS and LAPACK on one CPU thread. The mathematical expressions were checked with [KaTeX 0.16.22](https://www.npmjs.com/package/katex/v/0.16.22). The platform checker tests file format only.
 
 ## Sources
 
@@ -27,4 +27,4 @@ The inputs were the Physics Commons problem, posted issue, three review requests
 
 ## Open issues
 
-The data leave the correction law, smaller deviations and the rest of the pre-cutoff range unresolved. Resampling measures variability within the recorded ensemble and does not control unobserved rare events. No conclusion extends to other angles or other class AII models.
+The data leave the correction law, smaller deviations and the rest of the pre-cutoff range unresolved. Resampling measures variability within the recorded ensemble and does not control unobserved rare events. The test covers one model, a right angle and the specified grid of moments.

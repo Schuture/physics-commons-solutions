@@ -42,7 +42,7 @@ def draw():
         ax.set_xlabel(r'Largest size included, $L_{\max}$', labelpad=5)
         for series, offset, shape, color, label in [
                 ('Z', -.115, 'o', blue, r'$Z$    Direct moments'),
-                ('Y',  .115, 's', orange, r'$Y$    Divided by regional means')]:
+                ('Y',  .115, 's', orange, r'$Y$    Divided by $\sqrt{Z_1}$ in each region')]:
             field = model + '_' + series
             avg = [float(r[field]) for r in rows]
             se = [float(r[field+'_se']) for r in rows]

@@ -128,6 +128,25 @@ def verify():
     close(result['tested']['L'], sizes, 'result sizes')
     close(result['tested']['accepted'], [a[0].sum() for a in grouped.values()], 'accepted counts')
     close(result['tested']['q'], q[(q >= -.5) & (q <= .6) & (q != 0)], 'tested grid')
+    close(summary['q_grid'], q, 'archived q grid')
+    close(summary['Ls'], sizes, 'archived sizes')
+    for L, ob in zip(grouped, values):
+        recorded = summary['log_ratios'][str(L)]
+        z, y = ob['Z'][1:], ob['Y'][1:]
+        for key in ('Z', 'Y'):
+            close(ob[key][0], recorded[key], f'{L}/{key}')
+            se = math.sqrt(len(z)-1) * ob[key][1:].std(axis=0)
+            close(se, recorded[key+'_se'], f'{L}/{key}_se')
+        cov = (len(z)-1)*((z-z.mean(axis=0))*(y-y.mean(axis=0))).mean(axis=0)
+        close(cov, recorded['cov_ZY'], f'{L}/cov_ZY')
+    # A site reaching the 1e-300 floor would contribute 1e150 to
+    # the sum of inverse square roots before averaging over sites.
+    jm = list(q).index(-.5)
+    largest = max(max(64*c[:, jm].max(), 2*L*e[:, jm].max())
+                  for L, (_, c, e, _, _) in grouped.items())
+    if not 0 < largest < 1e149:
+        raise AssertionError('Cannot exclude clipping in the two principal regions')
+    print(f'Maximum site sum at q=-.5 across main-region blocks = {largest:.6g} (floor test)')
     for name in ['d_alpha0', 'd_alpha0_Y']:
         for kind in ['L>=24', 'invL']:
             slope, _ = fit(sizes, [ob[name] for ob in values], kind == 'invL')
@@ -157,6 +176,10 @@ def verify():
                 for key, obs in [('Z', 'Z'), ('Y', 'Y'), ('fit_of_difference', 'D')]:
                     f, coeff[obs] = fit(L, panel[obs], corrected)
                     slopes[obs] = f['slope']
+                    if obs != 'D' and f['se'] == 0:
+                        for stat in ('chi2', 'dof', 'p'):
+                            if row[f'{name}_{key}_{stat}'] != '' or fits[key][stat] is not None:
+                                raise AssertionError(f'{label}/{key} has a fit test for an identity')
                     for stat in f:
                         if obs == 'D' and stat not in ['slope', 'se']:
                             continue
@@ -179,6 +202,7 @@ def verify():
                 compare_fit(dict(slope=gap, se=math.sqrt(variance)), fits['Y_minus_Z'], label+'/gap')
                 covariance = (fits['Z']['se']**2 + fits['Y']['se']**2 - variance)/2
                 close(covariance, float(row[name+'_cov_ZY']), label+'/covariance')
+                close(covariance, fits['covariance'], label+'/JSON/covariance')
                 if i == j1:
                     m = snapshot[name]['first_moment']
                     for field, obs in [('corner', 'c'), ('edge', 'e')]:
