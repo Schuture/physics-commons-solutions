@@ -15,9 +15,16 @@
     "m_Av": 3,
     "v0_m_s": 1000
   },
-  "wall_law": "At 300 K for the nominal offsets, v=v0 exp[-min(lambda_half U_half,lambda_full U_full)/(m_Av kBT)]. U_half=0.035596+0.094879/(E-h) for E>h, otherwise inactive. U_full=0.265986/E. Fields are in MV/cm, barriers in eV, h=Delta_sigma/(P_s b). Only the penalty-free control determines the coupled step energy.",
+  "wall_law": "At 300 K for the nominal offsets, v=v0 exp[-min(lambda_half U_half,lambda_full U_full)/(m_Av kBT)]. U_half=0.035596+0.094879/(E-h) for E>h, otherwise inactive. U_full=0.265986/E. Fields are in MV/cm, barriers in eV, h=Delta_sigma/(P_s b). The full-cell coefficient is twice the penalty-free slope. The red pair is held fixed when changing the nominal offset.",
+  "nominal_cases": [
+    {"offset_meV_A2": 0.14, "threshold_MVcm": 0.10468, "lower_equal_rate_MVcm": 0.12764, "combined_Ec_001_MVcm": 0.16111},
+    {"offset_meV_A2": 0.26, "threshold_MVcm": 0.19440, "lower_equal_rate_MVcm": 0.23743, "combined_Ec_001_MVcm": 0.25041}
+  ],
   "direct_velocity_check": {
     "points": 51,
+    "below_MD": 51,
+    "offset_meV_A2": 0.14,
+    "nominal_E_0p45_model_m_s": 135.226,
     "rmse_ln_v": 0.83025,
     "E_001_MVcm": 0.450446,
     "T_K": 300,

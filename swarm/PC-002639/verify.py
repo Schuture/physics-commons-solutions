@@ -559,6 +559,35 @@ def check_geometry(fit_, film):
     )
 
 
+def check_summary(result, fit_, vel, film, checks):
+    """Match the rounded machine-readable claims to the verified values."""
+    sweep = next(row for row in film["kai_frequency_sweep"] if row["f_Hz"] == 1000.0)
+    cases = result["nominal_cases"]
+    require([r["offset_meV_A2"] for r in cases] == [0.14, 0.26], "nominal offsets")
+    for case, key in zip(cases, ["PRX6e_001", "PRX5b_001"]):
+        ref = Reference(fit_, off=case["offset_meV_A2"])
+        for label, value in [
+            ("threshold_MVcm", ref.h),
+            ("lower_equal_rate_MVcm", ref.breaks[0]),
+            ("combined_Ec_001_MVcm", sweep[key]),
+        ]:
+            require(round(value, 5) == case[label], "result.json " + label)
+
+    md = result["direct_velocity_check"]
+    dot = vel["example_300K"]["nearest_digitized"]
+    require(md["points"] == md["below_MD"] == checks["MD"]["n"], "result.json MD count")
+    require(md["rmse_ln_v"] == round(checks["MD"]["rmse_lnv"], 5), "result.json RMS")
+    require(md["E_001_MVcm"] == round(dot["E_MVcm"], 6), "result.json digitized field")
+    require(md["model_m_s"] == round(dot["corrected"], 3), "result.json modeled speed")
+    require(md["MD_m_s"] == dot["v_MD_m_s"], "result.json MD speed")
+    v045 = float(Reference(fit_).v(np.array([0.45]))[0])
+    require(md["nominal_E_0p45_model_m_s"] == round(v045, 3), "result.json nominal speed")
+    require(result["percentile_levels"] == [5, 50, 95], "result.json percentile levels")
+    for label in ("combined", "wall_only"):
+        values = [round(x, 5) for x in checks["draws"][label + "_percentiles"]]
+        require(result[label + "_percentiles_001_MVcm"] == values, label + " result.json")
+
+
 def main():
     data = read_json("prx15_digitized.json")
     atom = read_json("results_two_hop.json")
@@ -581,11 +610,7 @@ def main():
         ramp=check_tables(fit_, film),
         draws=check_draws(fit_, film),
     )
-    for label in ("combined", "wall_only"):
-        for a, b in zip(
-            result[label + "_percentiles_001_MVcm"], out["draws"][label + "_percentiles"]
-        ):
-            close(a, b, label + " result.json", tol=5.01e-6)
+    check_summary(result, fit_, vel, film, out)
     (BASE / "verification.json").write_text(json.dumps(out, indent=2, allow_nan=False) + "\n")
     print("Independent checks passed. MD points:", out["MD"]["n"])
     print(

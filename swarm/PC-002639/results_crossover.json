@@ -1115,12 +1115,24 @@
       "p75_111_MVcm": 0.7565873142140471,
       "p95_111_MVcm": 1.009654824711755
     },
+    "scaled_C_grid300_combined": {
+      "p05_001_MVcm": 0.17455409119294912,
+      "p25_001_MVcm": 0.23407714820843528,
+      "median_001_MVcm": 0.302287774542555,
+      "p75_001_MVcm": 0.4028896470254961,
+      "p95_001_MVcm": 0.5819404717829898,
+      "p05_111_MVcm": 0.2994066744304445,
+      "p25_111_MVcm": 0.40150454238153566,
+      "median_111_MVcm": 0.5185039014452059,
+      "p75_111_MVcm": 0.6910628593919317,
+      "p95_111_MVcm": 0.9981826274150769
+    },
     "regime_counts": {
       "KAI_DW_1hop": 128,
       "KAI_DW_2hop": 246,
       "KAI_nuc": 18,
       "mixed": 8
     },
-    "note": "Main quantiles are combined fields. Independent uniform Ps0 [0.50,0.70], log-uniform offset [0.14,3.50] meV/A^2, uniform gamma [6,9] meV/A and m_Av [1,3]. Seeded parameter sensitivities, not confidence limits."
+    "note": "Main quantiles are combined fields. Independent uniform Ps0 [0.50,0.70], log-uniform offset [0.14,3.50] meV/A^2, uniform gamma [6,9] meV/A and m_Av [1,3]. The scaled_C control uses min(0.20, C_red*offset/0.14) eV on the original mesh. Sample percentiles measure parameter sensitivity."
   }
 }

@@ -102,9 +102,10 @@ def dU_3d_prx_eq5(E_MVcm, sigx_eVA2, sigz_eVA2, T=300.0, Ps0=0.52, Tc=900.0):
 
 def audit_prx15_3d_barrier():
     """
-    Show directly from PRX 15, 021042's own reported critical nucleus at 300 K, E=2.5 MV/cm
-    (lx*=3.4 nm, lz*=7.2 nm) that Delta U_nuc* = Ps(T)*E*V* = 28.9-35.4 eV >> kBT!
-    Also tabulate along the PRX geometric curve E_[111] * d = 30 MV/cm*nm.
+    Evaluate Ps*E*V* for the dimensions in PRX 15, 021042 at 300 K and
+    2.5 MV/cm under the sharp-interface capillary assumption. The first
+    row uses the 300 K polarization. The others are sensitivity examples.
+    Also tabulate along the geometric curve E_[111] * d = 30 MV/cm*nm.
     """
     lx_A, lz_A, E0 = 34.0, 72.0, 2.5
     V_A3 = (math.pi / 6.0) * lx_A**2 * lz_A

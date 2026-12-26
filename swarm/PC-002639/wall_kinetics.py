@@ -219,13 +219,19 @@ def wall_law(
         raise ValueError(mode)
     r = (1.0 - T / Tc) / (1.0 - 300.0 / Tc) if soften_gamma else 1.0
     F = drive_coeff(T, Ps0, Tc)
-    # Full-cell coupled nucleus has two noninteracting steps and no terrace
-    # penalty. The blue line tension determines its coefficient, not A_red.
+    # The coupled full-cell nucleus has two steps and no terrace penalty.
     A0 = math.pi * gamma300_eVA**2 * r / F
-    p = min(1.0, ds_eVA2 / DS_REF)
-    A = A0 * ((1.0 - p) + p * (A_RED / A_BLUE))
-    C = p * r * C_RED
     B = 2.0 * A0
+    # A0/A_BLUE is the common tension, polarization and temperature
+    # scaling, equal to 1 at the reference conditions. The penalized
+    # half-cell slope and constant both come from the red fit.
+    A = A0 * (A_RED / A_BLUE)
+    C = r * C_RED
+    if ds_eVA2 < DS_REF:
+        # Interpolate to the blue (A0, 0) zero-offset control.
+        p = ds_eVA2 / DS_REF
+        A = (1.0 - p) * A0 + p * A
+        C *= p
     if mode == "pbca_cross":
         # Slow-wall sensitivity proxy with a single line of height b.
         # Driving energy 2 F E per area gives pi gamma^2/(2 F E).

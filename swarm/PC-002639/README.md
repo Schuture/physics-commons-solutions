@@ -4,7 +4,9 @@ Read [the solution](solution.md) for the physical assumptions and [the issue tex
 
 ## What changed
 
-The penalized half-cell barrier now uses both coefficients fitted to the red points of Fig. 6e of [Yang et al.](https://arxiv.org/pdf/2403.09426v3). The velocity exponent uses half that barrier and the full barrier of a hypothetical coupled one-cell event, choosing the faster route at each field. The effective half-cell threshold is distinct from the rate crossing. The speeds are low at all 51 Fig. 5c dots. At 300 K, the nearest dot to 0.45 MV/cm has 388.16 m/s compared with 135.54 m/s calculated at its actual field. The direct comparison has RMS log error 0.830.
+The penalized half-cell barrier now uses both coefficients fitted to the red points of Fig. 6e of [Yang et al.](https://arxiv.org/pdf/2403.09426v3). At 300 K the half-cell slope is 0.094879 eV MV/cm and the constant is 0.035596 eV. The conversion factors are 0.5 for the entire half-cell barrier and 1 for a proposed coupled event that already advances a full cell. The faster route sets the wall speed at each field. The isolated half-cell threshold is distinct from the rate crossing.
+
+The predicted speeds are low at all 51 Fig. 5c dots. At 300 K, the nearest dot to 0.45 MV/cm has 388.16 m/s compared with 135.54 m/s calculated at its actual field. The direct comparison has RMS log error 0.830.
 
 With 300 K, 50 nm grains, a 5 MV/cm [001] amplitude and the stated fresh-rate scenario, the revised outputs are as follows.
 
@@ -16,6 +18,8 @@ With 300 K, 50 nm grains, a 5 MV/cm [001] amplitude and the stated fresh-rate sc
 | Same film, 10 MHz | 0.27450 | 0.36422 |
 | 10 nm, 1 kHz, equal-contribution density (m⁻¹) | 11.47 | 13.31 |
 | 60 nm, 1 kHz, equal-contribution density (m⁻¹) | 90.50 | 166.64 |
+
+For the 0.14 meV/Å² case at 60 nm and 1 kHz, the integrated field falls from 0.25266 to 0.21356 MV/cm with the fitted pair and to 0.16111 MV/cm after the half-cell conversion. Changing only the slope reduces the field by 15.7%. The previous 1.7% comparison varied only the constant. Section 3.2 of the solution also gives the results on the submitted 500-node mesh.
 
 At 10 nm and 0.14 meV/Å² the equal-contribution density reaches 1.050 × 10⁷ m⁻¹ at 1 GHz and 8.807 × 10⁷ m⁻¹ at 10 GHz. These are continuum estimates. Film-wide switching by a sparse population of walls confined to separate grains requires a separate occupancy model.
 
@@ -58,7 +62,7 @@ The lattice checks can also be run separately with `python3 run_sos.py`. The wra
 | [make_figures.py](make_figures.py) | [Summary](fig_pc002639_summary.png) and [additional comparisons](fig_pc002639_checks.png) drawn from the saved results. |
 | [run_sos.py](run_sos.py) | [Penalty comparison](results_sos_kmc_ds1p6.json), [smooth](results_sos_kmc_smooth.json) and [rough](results_sos_kmc_rough.json) lattice runs. |
 
-The callable `dw_velocity` remains available from `crossover_phase_diagram`. Its implementation and all velocity defaults live in `wall_kinetics.py`. Inputs `ds_eVA2` and `gamma300_eVA` are in **eV** per Å² and eV per Å. Reported offsets and tensions use meV. The separate legacy argument for an independently chosen constant has been removed. For example
+The callable `dw_velocity` remains available from `crossover_phase_diagram`. Its implementation and all velocity defaults live in `wall_kinetics.py`. Inputs `ds_eVA2` and `gamma300_eVA` are in **eV** per Å² and eV per Å. Reported offsets and tensions use meV. The separate legacy argument for an independently chosen constant has been removed. This example evaluates a speed, both rate crossings and the 0.26 meV/Å² ramp.
 
 ```python
 from crossover_phase_diagram import dw_velocity, solve_ramp_switching

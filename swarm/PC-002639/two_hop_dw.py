@@ -305,7 +305,7 @@ def two_tier_saddle(E_MVcm, ds_eVA2, gamma_eVA, fE_per_E, lam_rep=0.0, xi_A=2.5)
                 w_opt = 0.0
         else:
             # Solve dU/dw = 0 for w >= 0: (ds - fE)*(R2+w) + gamma - (R2*lam_rep/xi)*exp(-w/xi) = 0
-            # Use golden-section / scipy minimize on [0, 30]
+            # Minimize over the terrace width on a bounded interval.
             if ds_eVA2 >= fE:
                 wmax = max(5.0, 12.0 * xi_A)
 
@@ -329,7 +329,7 @@ def two_tier_saddle(E_MVcm, ds_eVA2, gamma_eVA, fE_per_E, lam_rep=0.0, xi_A=2.5)
         w_star = 0.0
         dU2_star = 2.0 * math.pi * gamma_eVA**2 / fE
     else:
-        # Exact 1D maximization of valley_U(R2) over R2 > 0 (when E <= Eth)
+        # Numerical 1D maximization of the relaxed terrace energy for E <= Eth.
         if E_MVcm <= Eth:
             R2_guess = gamma_eVA / fE
             grid = np.linspace(0.2 * R2_guess, 3.0 * R2_guess, 80)

@@ -4,7 +4,7 @@
 
 ## 1. What the model estimates
 
-I calculate the field at which half the polar volume reverses on one rising branch of a triangular wave. Two populations can switch that volume. Existing mobile 180° walls can sweep across it, or new domains can appear and expand. The criterion for equal contributions is evaluated **at the half-reversal field**. It depends on the time integrals of both processes.
+I estimate the coercive field as the field at which half the polar volume reverses on one rising branch of a triangular wave. Two populations can switch that volume. Existing mobile 180° walls can sweep across it, or new domains can appear and expand. The criterion for equal contributions is evaluated **at the half-reversal field**. It depends on the time integrals of both processes.
 
 For the example film, the thickness is $d=60$ nm, the lateral grain size is $L=50$ nm and the effective mobile wall length per area is $\rho=10^8$ m$^{-1}$. The temperature is 300 K. The [001] component of the applied field rises from zero with slope $S=4 f E_{\rm ref}$, where $f=1$ kHz and $E_{\rm ref}=5$ MV/cm. All fields below are in MV/cm along [001] unless indicated otherwise.
 
@@ -26,7 +26,7 @@ The distinction from [Physics Commons #7397](https://github.com/OpenRSI-Foundati
 
 ### 2.1 Atomic inputs and two possible wall events
 
-In $Pca2_1$ hafnia the polar oxygen layers contain threefold-coordinated oxygen, $O^{p}$, and the nonpolar layers contain fourfold-coordinated oxygen, $O^{np}$. In the [published finite-field MD](https://arxiv.org/html/2403.09426v3#S2.SS6) the selected $Pbcn$-type wall moves along $b$ in two $b/2$ steps. A local $O^p\to O^{np}$ rearrangement creates a tetragonal-like wall patch. The next $O^{np}\to O^p$ rearrangement restores the wall type one cell away. The polar mode reverses while the signs of the other principal modes are retained. This is a candidate sequence for one mobile wall. A $Pbca$-type boundary differs in its nonpolar mode changes and need not have the same mobility.
+In $Pca2_1$ hafnia the polar oxygen layers contain threefold-coordinated oxygen, $O^{p}$, and the nonpolar layers contain fourfold-coordinated oxygen, $O^{np}$. In the [published finite-field MD](https://arxiv.org/html/2403.09426v3#S2.SS6) the selected $Pbcn$-type wall moves along $b$ in two $b/2$ steps. A local $O^p\to O^{np}$ rearrangement creates a tetragonal-like wall patch. The next $O^{np}\to O^p$ rearrangement restores the wall type one cell away. In the [mode description of Yang et al.](https://arxiv.org/html/2403.09426v3#S2.SS1), both wall motion and fresh reversal mainly change the collective oxygen displacement $P_z$ relative to $Pbcn$. The tetragonal and antipolar modes $T_x$ and $A_z$ remain nearly constant. This is a candidate sequence for one mobile wall. A $Pbca$-type boundary differs in its nonpolar mode changes and need not have the same mobility.
 
 Take $a=5.266$, $b=5.047$, $c=5.077$ Å, $P_s(T)=P_0\sqrt{1-T/T_c}$, $P_0=0.52$ C/m² and $T_c=900$ K. For field $E$ the gain per area of a $b/2$ patch is $FE$, since the polarization change is $2P_s$. In eV/Å² per MV/cm, $F=P_s b\,10^8/(10^{30}e)$ with $e$ the elementary charge in coulombs. The assumed positive cost of the intermediate wall is $\Delta\sigma=|\sigma_T-\sigma_{Pbcn}|$. The isolated half-cell patch can grow only for $E>h=\Delta\sigma/F$ in this capillary model. This condition does not preclude motion through a coupled event below $h$.
 
@@ -84,7 +84,7 @@ The **lower** root separates coupled motion below from faster half-cell motion a
 | 0.26 | 0.30961 | 0.23743 | 12.2362 |
 | 0.80 | 1.01905 | 0.73627 | 12.1411 |
 
-The channel at $E_c$ is identified by the weighted barriers there. The ramp integral also includes earlier motion on the other branch. The choice of $\lambda_b$ matters. As a sensitivity check, applying 0.5 to **both** barriers restores the bare crossings and gives a coupled-channel growth field of 0.14384 for all three offsets under the §1 conditions. The [full-cell control](results_velocity.json) keeps this alternative separate from the main calculation.
+The channel at $E_c$ is identified by the weighted barriers there. The ramp integral also includes earlier motion on the other branch. As a sensitivity check, applying 0.5 to **both** barriers restores the bare crossings and gives a coupled-channel growth field of 0.14384 for all three offsets under the §1 conditions. The [full-cell control](results_velocity.json) keeps this alternative separate from the main calculation.
 
 ## 3. Direct test against MD and separation of the corrections
 
@@ -102,11 +102,15 @@ For each of the 51 digitized points I invert the Fig. 5c abscissa as $E=x^{-1/2}
 | 400 | 9 | 0.639 | 0.528 |
 | **All** | **51** | **0.830** | **0.441** |
 
-At 300 K the closest dot to 0.45 is $x=4.9285$, or $E=0.450446$. The corrected prediction is **135.54 m/s**, versus **388.16 m/s** for MD and 4.73 m/s for the posted code. The model gives $U_h=0.3100$ eV and $U_b=0.5905$ eV, so the half-cell channel wins by a wide margin after conversion. Inverting the speed at the same prefactor and mapping gives $m k_B T\ln(1000/388.16)/\lambda_h=0.1468$ eV for the required half-cell barrier. The resulting excess in $-\ln(v/v_0)$ is 1.052, equivalent to **0.0272 eV** after conversion and division by $m$. In Eq. (7) units the two values of $E\sqrt{\ln(v_0/v)}$ are 0.637 and 0.438 MV/cm. At fixed fitted barrier, matching this one dot would require $\lambda_h=0.237$ if only the conversion changed, or $v_0=2864$ m/s if only the prefactor changed. Neither adjustment is used.
+At 300 K the closest dot to 0.45 is $x=4.9285$, or $E=0.450446$. The corrected prediction is **135.54 m/s**, versus **388.16 m/s** for MD and 4.73 m/s for the posted code. At that field the model gives $U_h=0.3100$ eV and $U_b=0.5905$ eV. After conversion the half-cell term is 0.1550 eV, so the full-cell channel does not set the speed at this point.
 
-All 51 predictions are low, with model/MD ratios of 0.346–0.542 and RMS speed error 248.1 m/s. The error changes systematically with temperature. A constant prefactor shift alone cannot remove that trend. The barrier transfer, its temperature dependence, the assumed conversion and the prefactor are all possible sources. The data do not isolate one cause. A small rounding change in the threshold gives 135.45 m/s at the same dot and does not explain the difference.
+Inverting the speed at the same prefactor and mapping gives $m k_B T\ln(1000/388.16)/\lambda_h=0.1468$ eV for the required half-cell barrier. The resulting excess in $-\ln(v/v_0)$ is 1.052, equivalent to **0.0272 eV** after conversion and division by $m$. In the notation of Yang et al. Eq. (7), the model and MD values of $E\sqrt{\ln(v_0/v)}$ are 0.637 and 0.438 MV/cm. At fixed fitted barrier, matching this one dot would require $\lambda_h=0.237$ if only the conversion changed, or $v_0=2864$ m/s if only the prefactor changed. Neither adjustment is used.
 
-The empirical Fig. 5c curve $1000\exp[-57.4/(TE^2)]$ has RMS log error **0.0234**. Refitting the velocities themselves gives 0.0209 for a free-prefactor inverse-square exponent and 0.0181 for a free-prefactor pole. Those regressions use the velocities as targets. Their small errors do not validate the transferred Fig. 6e barrier. The MD window of 0.410–0.490 excludes the proposed low-field crossover. All 300 K velocity points are above the largest red-dot field (0.4304 minimum versus 0.4202 maximum). Only ten of the 51 velocity points are within the range of red-dot fields. These ten are at 320–400 K and still give a log RMS error of 0.811. Thus field extrapolation matters for the 300 K comparison, and the overlap test also requires the assumed temperature transfer.
+All 51 predictions are low, with model/MD ratios of 0.346–0.542 and RMS speed error 248.1 m/s. The error changes systematically with temperature. Multiplying $v_0$ by a common factor $k$ adds $\ln k$ to every residual. This leaves the differences between the temperature groups unchanged. The barrier transfer, its temperature dependence, the assumed conversion and the prefactor are all possible sources. The data do not isolate one cause. Using the unrounded fitted $h$ gives 135.45 m/s at the same point, so the nominal threshold rounding has little effect.
+
+The empirical Fig. 5c curve $1000\exp[-57.4/(TE^2)]$ has RMS log error **0.0234**. Refitting the velocities themselves gives 0.0209 for a free-prefactor inverse-square exponent and 0.0181 for a free-prefactor pole. Those regressions use the velocities as targets. Their small errors do not validate the transferred Fig. 6e barrier.
+
+The MD window of 0.410–0.490 excludes the proposed low-field crossover. All 300 K velocity points are above the largest red-dot field (0.4304 minimum versus 0.4202 maximum). Only ten of the 51 velocity points are within the range of red-dot fields. These ten are at 320–400 K and still give a log RMS error of 0.811. The 300 K comparison therefore tests a field extrapolation. The comparison within the fitted field range still relies on the assumed temperature dependence.
 
 ### 3.2 What the 1.7% comparison measured
 
@@ -121,20 +125,22 @@ The empirical Fig. 5c curve $1000\exp[-57.4/(TE^2)]$ has RMS log error **0.0234*
 | **Fitted red pair, $\lambda_h=0.5$** | **135.23** | **0.830** | **0.16070** | **0.16111** |
 | Empirical Fig. 5c curve | 388.74 | 0.0234 | 0.13002 | 0.13058 |
 
-The original 1.7% is the first-to-second row change on the original grid, with the slope held fixed. Changing the slope alone at fixed $C=0.0306$ lowers the integrated field by **15.7%**. Replacing the mixed coefficients by the fitted pair reduces the integrated field by **15.5%** relative to the posted law. Applying the half-cell factor reduces it by a further **24.6%** relative to the paired-only result. The net reduction is **36.2%**. The empirical comparator uses the same ramp, thickness and mobile wall density. The approximately 0.1 MV/cm loop of Yang et al. Fig. 7b is a different calculation.
+The original 1.7% measured the increase from 0.24833 to 0.25254 on the 500-node grid when the constant was turned on at fixed slope. Changing the slope alone at fixed $C=0.0306$ lowers the integrated field by **15.7%**. Replacing the mixed coefficients by the fitted pair reduces the integrated field by **15.5%** relative to the posted law. Applying the half-cell factor reduces it by a further **24.6%** relative to the fitted pair without the half-cell factor. The net reduction is **36.2%**. The empirical comparator uses the same ramp and mobile wall density. The approximately 0.1 MV/cm loop of Yang et al. Fig. 7b is a different calculation.
+
+The [low-field extrapolation](results_two_hop.json) illustrates why the fitted rates matter. At 300 K and 0.10 MV/cm the isolated half-cell patch is below threshold. The proposed coupled channel gives $1.27\times10^{-12}$ m/s, while the published empirical curve gives $4.90\times10^{-6}$ m/s and its free-prefactor refit gives $1.99\times10^{-6}$ m/s. The digitized MD points do not test these predictions.
 
 ## 4. Fresh reversed domains and the macroscopic ramp
 
 ### 4.1 Physical input and its limits
 
-For fresh reversal in a single domain, [Yang et al. §§II.1–II.2](https://arxiv.org/html/2403.09426v3#S2.SS2) report a region of reversed oxygen displacements with $Pbcn$-like lateral interfaces and gradual changes of oxygen coordination along the polar direction. Their characteristic three-dimensional nucleus at 300 K and 2.5 MV/cm measures about $3.4\times3.4\times7.2$ nm. In a sharp capillary ellipsoid with terms scaling as the second and third powers of size, stationarity under dilation gives $U^*=P_s E V^*$. The quoted dimensions imply $V^*=43.58$ nm³ and 28.87 eV in that approximation. This estimate depends on the assumed shape and surface model.
+For fresh reversal in a single domain, [Yang et al. §§II.1–II.2](https://arxiv.org/html/2403.09426v3#S2.SS2) report a region of reversed oxygen displacements with $Pbcn$-like lateral interfaces and gradual changes of oxygen coordination along the polar direction. Their characteristic three-dimensional nucleus at 300 K and 2.5 MV/cm measures about $3.4\times3.4\times7.2$ nm. For an ellipsoidal nucleus with a sharp interface, a uniform change of scale $s$ gives $U(s)=s^2 U_{\rm surface}-2P_sEs^3 V^*$. At a stationary size, $U'(1)=0$ gives $U^*=P_s E V^*$. The quoted dimensions imply $V^*=43.58$ nm³ and 28.87 eV in that approximation. This estimate depends on the assumed shape and surface model.
 
-Other candidate barriers in [results_nucleation.json](results_nucleation.json) illustrate the dependence on geometry and interface. At 2.5 MV/cm an electrode half-ellipsoid with the chosen softened energies gives 14.54 eV. An illustrative electrode platelet of thickness $t=b/2$ gives **0.550 eV**. For that half-ellipse, the field work is $-2P_s E(\pi xzt/2)$, where $x,z$ are the semiaxes. Including both face costs and the anisotropic edge at $x/z=\sigma_x/\sigma_z$ gives
+Other candidate barriers in [results_nucleation.json](results_nucleation.json) illustrate the dependence on geometry and interface. At 2.5 MV/cm an electrode half-ellipsoid with surface energies of 11.29 meV/Å² laterally and 23.91 meV/Å² at its polar end gives 14.54 eV. An illustrative electrode platelet of thickness $t=b/2$ gives **0.550 eV**. For that half-ellipse, the field work is $-2P_s E(\pi xzt/2)$, where $x,z$ are the semiaxes. Including both face costs and the anisotropic edge at $x/z=\sigma_x/\sigma_z$ gives
 $$
 U=-\pi D xz+\pi t\sqrt{\sigma_x\sigma_z xz},\qquad
 D=P_sEt-\sigma_e,\qquad U^*=\pi t^2\sigma_x\sigma_z/(4D).
 $$
-Here $(\sigma_e,\sigma_x,\sigma_z)=(-1.1,18.8\times 2/3,24.34)$ meV/Å². This corrects the factor of two in the platelet calculation. The auxiliary comparisons at a target of $30 k_BT$ are separate from the ramp calculation. [Zhou and Rappe](https://arxiv.org/html/2404.15251v1) supply the contrasting 0.39 and 1.47 J/m² charged-wall energies. [Zhu et al.](https://arxiv.org/html/2405.03558v2) discuss alternative oxygen paths at $Pbca$ walls. A sine-Gordon line-energy comparison in [results_crossover.json](results_crossover.json) is a sensitivity check. A squared tension ratio alone cannot establish a velocity ratio when the step height, activation energy and prefactor may differ.
+Here $(\sigma_e,\sigma_x,\sigma_z)=(-1.1,18.8\times 2/3,24.34)$ meV/Å². This corrects the factor of two in the platelet calculation. The auxiliary comparisons at a target of $30 k_BT$ are separate from the ramp calculation. [Zhou and Rappe](https://arxiv.org/html/2404.15251v1) supply the contrasting 0.39 and 1.47 J/m² charged-wall energies. [Zhu et al.](https://arxiv.org/html/2405.03558v2) discuss alternative oxygen paths at $Pbca$ walls. A sine-Gordon line-energy comparison in [results_crossover.json](results_crossover.json) is a sensitivity check. Predicting a velocity ratio from these tensions would also require the step heights, activation model and prefactors.
 
 ### 4.2 Birth-rate scenario
 
@@ -166,7 +172,7 @@ At the fresh-only ramp roots for $L=30$ nm, 300 K and 1 kHz the discrepancy is s
 
 ### 4.3 Two contributions to reversal
 
-For $E=St$ define $X(E)=S^{-1}\int_0^E v(z)\,dz$ and analogously $X_n$ using the walls of newly born domains. The switched fraction of an initially oppositely polarized film is modeled as
+For elapsed time $\tau$ on the rising ramp, $E=S\tau$. Define $X(E)=S^{-1}\int_0^E v(z)\,dz$ and analogously $X_n$ using the walls of newly born domains. The switched fraction of an initially oppositely polarized film is modeled as
 $$
 q=1-\exp[-\Omega_G-\Omega_N],\quad
 \Omega_G=2\rho X(E),\qquad
@@ -181,7 +187,7 @@ $$
 f_G=\Omega_G(E_c)/\ln 2,\quad
 \mathcal C=\Omega_G(E_c)/\Omega_N(E_c).
 $$
-These fractions compare **extended areas**. They are not microscopic counts of the first switching event. For fixed rates $E_*$ at equal contribution and the corresponding density follow from
+These fractions compare **extended areas**. They give no information about which microscopic event occurred first. For fixed rates $E_*$ at equal contribution and the corresponding density follow from
 $$
 \Omega_N(E_*)=\tfrac12\ln 2,\qquad
 \rho_c=\frac{\ln 2}{4X(E_*)}.
@@ -237,6 +243,8 @@ Here $d=60$ nm, $L=50$ nm and $\rho=10^8$ m$^{-1}$. Each entry is a **combined**
 | $10^6$ | 0.1895 | 0.2212 H | 0.3109 H | 0.5079 B |
 | $10^7$ | 0.2322 | 0.2745 H | 0.3642 H | 0.5925 B, mixed |
 
+The 0.26 column illustrates why the rate crossover matters. At 100 Hz the field of half reversal lies just below the equal-rate field of 0.23743. At 1 kHz it is 0.25041, above that crossing but below the bare-barrier crossing of 0.30961. Comparing bare barriers would assign the wrong channel to this case.
+
 At 10 MHz and offset 0.80 the pure growth root is 0.68734, the fresh-only root is 0.59321 and the combined root is 0.59252 with $f_G=0.346$. In the smaller-offset cases existing walls still dominate. In the zero-offset control at 1 kHz, $E_c=0.07571$. Replacing only pre-existing walls by the slow $Pbca$ proxy leaves $E_c=0.58541$ for mobile fresh walls. With the slow proxy for both populations the calculated total extended area is only $1.56\times10^{-21}$ at the 4 MV/cm cutoff.
 
 For this last check a single $b$-high step has line tension $\gamma_b=(2b/\pi)\sqrt{2\sqrt{\kappa_x\kappa_z}V_P}$ with $(\kappa_x,\kappa_z)=(18.4,91.75)$ meV/Å² and $V_P=0.51\ {\rm eV}/(ac)$. I use the full field work $2FE$ per area, correcting the proxy barrier to $\pi\gamma_b^2/(2FE)$. The mobile coupled channel in §2 has two half-height steps with total tension $2\bar\gamma$. The slow-wall example is a finite-ramp check of a different assumed wall.
@@ -278,7 +286,7 @@ The following are finite differences of $\ln E_c$ with respect to $-\ln d$, $\ln
 | Full cell, 0.80, 60 nm, 1 kHz | 0 | 0.06946 | 38.8 |
 | Empirical $\mu=2$, 60 nm, 1 kHz | 0 | 0.03964 | 16.0 |
 
-The 3D comparison scales a bulk ellipsoid barrier by 0.01125, calibrated to the same 10 nm target at 2 pm. Several slopes depend strongly on the assumed inputs and protocol. They could guide comparisons across temperature and sweep rate, but they do not uniquely identify an atomic path.
+The 3D comparison scales a bulk ellipsoid barrier by 0.01125, calibrated to the same 10 nm target at 2 pm. It uses the lateral and polar energies inferred from the dimensions in §4.1, rounded to 11.26 and 23.85 meV/Å² in the submitted ramp model. Both energies scale with $r$. Several slopes depend strongly on the assumed inputs and protocol. They could guide comparisons across temperature and sweep rate, but they do not uniquely identify an atomic path.
 
 ## 6. Numerical and stochastic checks
 
@@ -302,11 +310,13 @@ The table compares the original uniform trapezoid rule with the split calculatio
 | 32,000 | 0.161110 | 0.250410 | 1.292741 | 0.585435 |
 | **Split** | **0.161110** | **0.250411** | **1.292696** | **0.585407** |
 
-Replaying the original law and 400 draws on the posted 300-node mesh recovers median **0.33930** and 5th–95th percentiles **0.19937–0.58863**. Changing the wall law on the same mesh gives **0.30146** and **0.17417–0.58194**. The split integration gives **0.30185** and **0.17506–0.58218**. The change of mesh is small for this summary.
+Replaying the original law and 400 draws on the posted 300-node mesh recovers median **0.33930** and 5th–95th percentiles **0.19937–0.58863**. Changing the wall law on the same mesh gives **0.30146** and **0.17417–0.58194**. The split integration gives **0.30185** and **0.17506–0.58218**. The mesh correction is small for this summary. The coarse mesh is less reliable at the steep onset of fresh switching, as the fresh-only column shows.
 
-The submitted code also scaled the constant with offset and capped it at 0.20 eV. To isolate this extrapolation choice, retain the new calibration and factors but set $C=\min(0.20,0.035596\,\Delta\sigma/0.14)$ eV at 300 K, with the offset in meV/Å². At 0.26 the integrated growth field then becomes 0.25126 instead of 0.25041. The 400-draw median on the same 300-node grid is 0.30229 instead of 0.30146. The main tables keep the fitted constant fixed because only one offset has a red fit. The original coarse mesh is less reliable for derivatives or the very sharp onset of fresh switching. The new solver also calculates the growth and fresh roots separately before reporting the combined root.
+The submitted code also scaled the constant with offset and capped it at 0.20 eV. To isolate this choice I kept the new calibration and conversion factors and set $C=\min(0.20,0.035596\,\Delta\sigma/0.14)$ eV at 300 K, with the offset in meV/Å². At 0.26 the integrated growth field then becomes 0.25126 instead of 0.25041. The 400-draw median on the same 300-node grid is 0.30229 instead of 0.30146. The main tables keep the fitted constant fixed because only one offset has a red fit.
 
-[verify.py](verify.py) profiles the barrier fit at fixed $h$, recomputes the direct velocity comparison and checks the quadratic intersections. It checks the uniform-grid replays, including the offset control, by constructing all capped areas at once. It independently evaluates the ramp in SI units by Gauss–Legendre integration of speeds and expanding footprints. It uses neither the production velocity primitive nor the Dawson integral. In [verification.json](verification.json) the largest absolute residual $|\Omega_G+\Omega_N-\ln 2|$ across 104 ramp checks is $1.62\times10^{-10}$ and across the 400 combined draws is $6.25\times10^{-11}$ or less. Across all 400 draws the maximum residuals for growth alone and fresh switching alone are $9.26\times10^{-12}$ and $2.61\times10^{-10}$ or less. The 300-node replays agree with the saved fields within $4\times10^{-15}$ MV/cm. These are integration checks for the assumed rates.
+[verify.py](verify.py) profiles the barrier fit at fixed $h$, recomputes the direct velocity comparison and checks the quadratic intersections. It checks the uniform-grid replays, including the offset control, by constructing all capped areas at once. It independently evaluates the ramp in SI units by Gauss–Legendre integration of speeds and expanding footprints. It integrates the speeds and birth rates directly, independently of the analytic primitives in the production calculation.
+
+In [verification.json](verification.json) the largest absolute residual $|\Omega_G+\Omega_N-\ln 2|$ across 104 ramp checks is $1.62\times10^{-10}$ and across the 400 combined draws is $6.25\times10^{-11}$ or less. Across all 400 draws the maximum residuals for growth alone and fresh switching alone are $9.26\times10^{-12}$ and $2.61\times10^{-10}$ or less. The 300-node replays agree with the saved fields within $4\times10^{-15}$ MV/cm. These are integration checks for the assumed rates.
 
 ### 6.2 What the stochastic checks test
 
