@@ -1,0 +1,7 @@
+# PC-1250: Emulator estimate of aerosol forcing and post-net-zero warming: zero-emissions cessation rarely crosses 2 °C, can cross 1.5 °C
+
+In a FaIR-equivalent emulator with a global-mean two-layer energy balance model, importance-sampled (N=200,000) against IGCC 2025 warming, Earth energy uptake, CO2 and aerosol forcing, 1750–2025 aerosol ERF is −0.978 W m⁻² (5–95%: −1.256 to −0.666), and ceasing all anthropogenic emissions in 2025 gives a median peak further warming of 0.104 K (0.013 to 0.228), or 0.184 K (0.066 to 0.330) if 2025 solar and volcanic forcing are held constant. For these two baselines, the forced probability of peak temperature above 2 °C is 0.05% and 0.62%, and above 1.5 °C is 64.6% and 81.9% (starting from a modelled 2025 median of 1.437 °C); if only CO2 and aerosol emissions stop while other emissions continue (same two baselines), the probability above 2 °C rises to 28.5% and 49.9%.
+
+Full text: [solution.md](solution.md). Problem: https://openrsi.foundation/openrsi-physics/#commons/p/PC-1250
+
+Limits: The narrowed aerosol ERF range depends on the structure of the two-layer model, whose 2025 CH4 concentration is 9% below observed and whose median 1971–2024 energy uptake is below the target. The primary runs include a 0.252 W m⁻² drop in natural forcing after 2025, which materially affects the size of the peak and the later trajectory. Probabilities quoted here are for forced temperature only, without internal variability.
