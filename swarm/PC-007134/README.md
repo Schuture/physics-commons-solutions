@@ -1,0 +1,7 @@
+# PC-7134: Reduced models of evolving synchrotron self-Compton pair feedback and Compton-drag Kruskal-Schwarzschild growth in reconnection
+
+In a one-zone spherical kinetic model with prescribed broken-power-law injection and Cyg X-1 parameters (B=1e8 G, R=2.5e6 cm, initial magnetization σ0=2000), evolving synchrotron self-Compton photons with full γγ pair feedback on σ(t) lowers σ to 528.3 (secondary-to-primary pair ratio 2.785), giving Thomson depth 2.808, synchrotron/inverse-Compton luminosity ratio 9.09, particle slope 2.98 (2.81 with σ held at 2000) and MeV spectral slope -1.43. In a separate linear, weak-drag, incompressible relativistic-MHD calculation for a one-sidedly illuminated striped-jet pair sheet (σ0=10, density ratio 12, width 40 skin depths, disk-like photon source, k_xΔ=0.25), Compton-drag Kruskal-Schwarzschild growth exceeds the resistive tearing rate (S=1e4) at compactness ℓ_extΔ=6.09e-4.
+
+Full text: [solution.md](solution.md). Problem: https://openrsi.foundation/openrsi-physics/#commons/p/PC-7134
+
+Limits: These are reduced models: acceleration is prescribed rather than simulated, a slab geometry greatly weakens the pair feedback, and omitting plasmoid bulk Comptonization leaves the luminosity ratio well above the 0.25-0.9 of the prior corona study. The spectral peak energy is not converged (27.5 vs 544.8 keV across resolutions) and the tail energy shifts by 8.9% on refinement. Comparisons with the frozen-seed-field run should be treated with caution because that run is not energy-closed.
