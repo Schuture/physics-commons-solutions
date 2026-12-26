@@ -1,0 +1,418 @@
+{
+  "efiitg_gb": {
+    "sha256": "ff51537bc4cd6b58efbdd4e283fc42c78486ddee4456f0d429dcecc10e8d0119",
+    "feature_names": [
+      "Zeff",
+      "Ati",
+      "Ate",
+      "An",
+      "q",
+      "smag",
+      "x",
+      "Ti_Te",
+      "logNustar"
+    ],
+    "target_names": [
+      "efiITG_GB"
+    ],
+    "hidden_activation": [
+      "tanh",
+      "tanh",
+      "tanh"
+    ],
+    "output_activation": "none",
+    "feature_min": {
+      "Zeff": 1.0,
+      "Ati": 0.0,
+      "Ate": 0.0,
+      "An": -5.0,
+      "q": 0.6600000858306885,
+      "smag": -1.0000001192092896,
+      "x": 0.09000001102685928,
+      "Ti_Te": 0.25,
+      "logNustar": -5.000294208526611
+    },
+    "feature_max": {
+      "Zeff": 3.0,
+      "Ati": 14.000000953674316,
+      "Ate": 14.0,
+      "An": 6.0,
+      "q": 15.0,
+      "smag": 5.0,
+      "x": 0.9900000095367432,
+      "Ti_Te": 2.500000238418579,
+      "logNustar": -0.00029394845478236675
+    },
+    "target_min": {
+      "efiITG_GB": 0.0
+    },
+    "target_max": {
+      "efiITG_GB": 145.4167938232422
+    },
+    "rms_validation": "0.2492"
+  },
+  "efeitg_gb_div_efiitg_gb": {
+    "sha256": "f4c524f955143036d874f3356113edaa5e0901d1e3eb59d59fc6669b63e3bc23",
+    "feature_names": [
+      "Zeff",
+      "Ati",
+      "Ate",
+      "An",
+      "q",
+      "smag",
+      "x",
+      "Ti_Te",
+      "logNustar"
+    ],
+    "target_names": [
+      "efeITG_GB_div_efiITG_GB"
+    ],
+    "hidden_activation": [
+      "tanh",
+      "tanh",
+      "tanh"
+    ],
+    "output_activation": "none",
+    "feature_min": {
+      "Zeff": 1.0,
+      "Ati": 2.0,
+      "Ate": 2.0,
+      "An": -5.000000060222371,
+      "q": 0.6599999288257072,
+      "smag": -1.00000005449074,
+      "x": 0.08999998899975002,
+      "Ti_Te": 0.25,
+      "logNustar": -5.000293611626685
+    },
+    "feature_max": {
+      "Zeff": 3.0000001648451007,
+      "Ati": 13.999999637438599,
+      "Ate": 13.99999963188793,
+      "An": 6.0,
+      "q": 15.000000474495286,
+      "smag": 4.99999994550926,
+      "x": 0.990000016500375,
+      "Ti_Te": 2.5,
+      "logNustar": -0.00029389063678381713
+    },
+    "target_min": {
+      "efeITG_GB_div_efiITG_GB": 0.05634210968361971
+    },
+    "target_max": {
+      "efeITG_GB_div_efiITG_GB": 1.301991152637662
+    },
+    "rms_validation": 0.2766000032424927
+  },
+  "pfeitg_gb_div_efiitg_gb": {
+    "sha256": "8d5ad79f741093162bbf811b9c31d2b35e1db4ec8801e0813280994c1205543e",
+    "feature_names": [
+      "Zeff",
+      "Ati",
+      "Ate",
+      "An",
+      "q",
+      "smag",
+      "x",
+      "Ti_Te",
+      "logNustar"
+    ],
+    "target_names": [
+      "pfeITG_GB_div_efiITG_GB"
+    ],
+    "hidden_activation": [
+      "tanh",
+      "tanh",
+      "tanh"
+    ],
+    "output_activation": "none",
+    "feature_min": {
+      "Zeff": 1.0,
+      "Ati": 2.0,
+      "Ate": 1.999999813479553,
+      "An": -5.000000061053151,
+      "q": 0.6600000994694026,
+      "smag": -1.0,
+      "x": 0.08999999388657602,
+      "Ti_Te": 0.25,
+      "logNustar": -5.000293932923232
+    },
+    "feature_max": {
+      "Zeff": 3.0000000824788455,
+      "Ati": 14.00000036323423,
+      "Ate": 13.999999440438659,
+      "An": 5.999999877893698,
+      "q": 15.000000299606635,
+      "smag": 5.00000021606245,
+      "x": 0.9900000006792693,
+      "Ti_Te": 2.5000001350531176,
+      "logNustar": -0.00029384052055234257
+    },
+    "target_min": {
+      "pfeITG_GB_div_efiITG_GB": -0.5797969858241543
+    },
+    "target_max": {
+      "pfeITG_GB_div_efiITG_GB": 0.5776073903270167
+    },
+    "rms_validation": 0.22769999504089355
+  },
+  "efetem_gb": {
+    "sha256": "681409d9fd62c96a7a56238fdc3e39072c2be1f9575fdac58e9b190f5bffe311",
+    "feature_names": [
+      "Zeff",
+      "Ati",
+      "Ate",
+      "An",
+      "q",
+      "smag",
+      "x",
+      "Ti_Te",
+      "logNustar"
+    ],
+    "target_names": [
+      "efeTEM_GB"
+    ],
+    "hidden_activation": [
+      "tanh",
+      "tanh",
+      "tanh"
+    ],
+    "output_activation": "none",
+    "feature_min": {
+      "Zeff": 1.0,
+      "Ati": 0.0,
+      "Ate": 0.0,
+      "An": -5.0,
+      "q": 0.6600001454353333,
+      "smag": -1.0000001192092896,
+      "x": 0.09000002592802048,
+      "Ti_Te": 0.25,
+      "logNustar": -5.000293731689453
+    },
+    "feature_max": {
+      "Zeff": 3.0,
+      "Ati": 14.0,
+      "Ate": 14.0,
+      "An": 6.0,
+      "q": 15.0,
+      "smag": 5.0,
+      "x": 0.9900000095367432,
+      "Ti_Te": 2.500000238418579,
+      "logNustar": -0.0002938745601568371
+    },
+    "target_min": {
+      "efeTEM_GB": 0.0
+    },
+    "target_max": {
+      "efeTEM_GB": 131.39390563964844
+    },
+    "rms_validation": "0.2284"
+  },
+  "efitem_gb_div_efetem_gb": {
+    "sha256": "916951eb94da1029200380f383935ba6aac056f0c97843c300559b7bfbf4b3fa",
+    "feature_names": [
+      "Zeff",
+      "Ati",
+      "Ate",
+      "An",
+      "q",
+      "smag",
+      "x",
+      "Ti_Te",
+      "logNustar"
+    ],
+    "target_names": [
+      "efiTEM_GB_div_efeTEM_GB"
+    ],
+    "hidden_activation": [
+      "tanh",
+      "tanh",
+      "tanh"
+    ],
+    "output_activation": "none",
+    "feature_min": {
+      "Zeff": 1.0,
+      "Ati": 2.0000001428255887,
+      "Ate": 2.0,
+      "An": -4.999999783802809,
+      "q": 0.6599998807138159,
+      "smag": -1.0,
+      "x": 0.09000000529466884,
+      "Ti_Te": 0.25,
+      "logNustar": -5.000293611138697
+    },
+    "feature_max": {
+      "Zeff": 2.9999999134614446,
+      "Ati": 13.999999857174412,
+      "Ate": 14.0,
+      "An": 6.0,
+      "q": 14.999999569585933,
+      "smag": 5.0,
+      "x": 0.990000025149677,
+      "Ti_Te": 2.5000002189781663,
+      "logNustar": -0.00029391923013290347
+    },
+    "target_min": {
+      "efiTEM_GB_div_efeTEM_GB": 0.05067918889226831
+    },
+    "target_max": {
+      "efiTEM_GB_div_efeTEM_GB": 1.9386749035531912
+    },
+    "rms_validation": 0.259799987077713
+  },
+  "pfetem_gb_div_efetem_gb": {
+    "sha256": "ededb2fe78fb84ab2657e013c32a9133179153e16f5b0c806349d43e24ec626b",
+    "feature_names": [
+      "Zeff",
+      "Ati",
+      "Ate",
+      "An",
+      "q",
+      "smag",
+      "x",
+      "Ti_Te",
+      "logNustar"
+    ],
+    "target_names": [
+      "pfeTEM_GB_div_efeTEM_GB"
+    ],
+    "hidden_activation": [
+      "tanh",
+      "tanh",
+      "tanh"
+    ],
+    "output_activation": "none",
+    "feature_min": {
+      "Zeff": 1.0,
+      "Ati": 2.0,
+      "Ate": 1.9999998062559377,
+      "An": -5.0,
+      "q": 0.6600000110724756,
+      "smag": -0.9999999125344745,
+      "x": 0.09000001327539067,
+      "Ti_Te": 0.2500000180832153,
+      "logNustar": -5.000293571446427
+    },
+    "feature_max": {
+      "Zeff": 3.00000017340853,
+      "Ati": 14.00000029310278,
+      "Ate": 14.000000193744063,
+      "An": 6.0,
+      "q": 15.000000430596277,
+      "smag": 5.0000000874655255,
+      "x": 0.989999980086914,
+      "Ti_Te": 2.4999998191678467,
+      "logNustar": -0.000293984636358772
+    },
+    "target_min": {
+      "pfeTEM_GB_div_efeTEM_GB": -0.4310073897975238
+    },
+    "target_max": {
+      "pfeTEM_GB_div_efeTEM_GB": 0.7875495310319144
+    },
+    "rms_validation": 0.1720999926328659
+  },
+  "efeetg_gb": {
+    "sha256": "3ce7f41cc4d938153c2531f14103610a12e31709300408b69a5cd6b2537778f0",
+    "feature_names": [
+      "Zeff",
+      "Ati",
+      "Ate",
+      "An",
+      "q",
+      "smag",
+      "x",
+      "Ti_Te",
+      "logNustar"
+    ],
+    "target_names": [
+      "efeETG_GB"
+    ],
+    "hidden_activation": [
+      "tanh",
+      "tanh",
+      "tanh"
+    ],
+    "output_activation": "none",
+    "feature_min": {
+      "Zeff": 1.0,
+      "Ati": 0.0,
+      "Ate": 0.0,
+      "An": -5.0,
+      "q": 0.6600000262260437,
+      "smag": -0.9999998807907104,
+      "x": 0.09000002592802048,
+      "Ti_Te": 0.2500000298023224,
+      "logNustar": -5.000293731689453
+    },
+    "feature_max": {
+      "Zeff": 3.0,
+      "Ati": 14.0,
+      "Ate": 14.0,
+      "An": 6.0,
+      "q": 15.0,
+      "smag": 5.0,
+      "x": 0.9900000095367432,
+      "Ti_Te": 2.5,
+      "logNustar": -0.00029384950175881386
+    },
+    "target_min": {
+      "efeETG_GB": 0.0
+    },
+    "target_max": {
+      "efeETG_GB": 125.09880065917969
+    },
+    "rms_validation": "0.2509"
+  },
+  "gam_leq_gb": {
+    "sha256": "9d2001a31b4fcc540ab449af1d324a3151b254f7eceb923c180d8846b9bafdd7",
+    "feature_names": [
+      "Zeff",
+      "Ati",
+      "Ate",
+      "An",
+      "q",
+      "smag",
+      "x",
+      "Ti_Te",
+      "logNustar"
+    ],
+    "target_names": [
+      "gam_leq_GB"
+    ],
+    "hidden_activation": [
+      "tanh",
+      "tanh",
+      "tanh"
+    ],
+    "output_activation": "none",
+    "feature_min": {
+      "Zeff": 1.0,
+      "Ati": 2.0,
+      "Ate": 2.0,
+      "An": -5.000000071640622,
+      "q": 0.6600000157161052,
+      "smag": -0.9999999468421246,
+      "x": 0.09,
+      "Ti_Te": 0.25000001762052565,
+      "logNustar": -5.00029382278175
+    },
+    "feature_max": {
+      "Zeff": 3.0,
+      "Ati": 13.999999592525782,
+      "Ate": 13.999999229942011,
+      "An": 6.00000028656249,
+      "q": 15.000000664912145,
+      "smag": 4.999999840526374,
+      "x": 0.9900000340359487,
+      "Ti_Te": 2.499999894276846,
+      "logNustar": -0.0002939223489413867
+    },
+    "target_min": {
+      "gam_leq_GB": 4.964269931226905e-06
+    },
+    "target_max": {
+      "gam_leq_GB": 0.41620240180533247
+    },
+    "rms_validation": 0.15629999339580536
+  }
+}
