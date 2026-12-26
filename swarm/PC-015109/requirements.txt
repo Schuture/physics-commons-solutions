@@ -1,0 +1,6 @@
+numpy>=2.0
+scipy>=1.13
+matplotlib>=3.8
+healpy>=1.18
+astropy>=6.0
+requests>=2.31

@@ -1,0 +1,32 @@
+{
+  "COM_Mask_CMB-common-Mask-Int_2048_R3.00.fits": {
+    "bytes": 201335040,
+    "sha256": "23f49a3479073408b83a7f1bb2cca490d9be7f934b2e0e891524b6a1d06a5fc4",
+    "fsky_2048": 0.7794118722279867
+  },
+  "COM_Mask_CMB-common-Mask-Pol_2048_R3.00.fits": {
+    "bytes": 201335040,
+    "sha256": "c967e45449596c561c940d7ca0d494f1a26d947e6b5a9ef44185fdbf93b036d4",
+    "fsky_2048": 0.7814398805300394
+  },
+  "COM_Mask_CMB-HM-Misspix-Mask-Int_2048_R3.00.fits": {
+    "bytes": 201335040,
+    "sha256": "f4fd909734d80fb80214018b3ef9b44a378a4d04418337786c48f6d388dfb2a0",
+    "fsky_2048": 0.9604292313257853
+  },
+  "COM_Mask_CMB-HM-Misspix-Mask-Pol_2048_R3.00.fits": {
+    "bytes": 201335040,
+    "sha256": "33226759f339c099818968f777013984f97d5ec2c04e1816f61ae72930b40296",
+    "fsky_2048": 0.9605929652849833
+  },
+  "COM_Mask_CMB-Inpainting-Mask-Int_2048_R3.00.fits": {
+    "bytes": 201335040,
+    "sha256": "10b3691194472c86b4f5f85ae90a51c22e44ccef7b6ade95409c013c5dbeb11b",
+    "fsky_2048": 0.9788059989611307
+  },
+  "mask_PR4_Lollipop_ns16.fits": {
+    "bytes": 20160,
+    "sha256": "7d7df63e77066a7739cc7faed3a005593bb3612af6cdeea2ed48a37fb600946d",
+    "fsky_16": 0.4143880208333333
+  }
+}

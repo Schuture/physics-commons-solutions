@@ -1,0 +1,338 @@
+{
+  "pr4_hfi100_rh1": {
+    "name": "pr4_hfi100_rh1",
+    "url": "https://portal.nersc.gov/cfs/cmb/planck2020/frequency_maps/Single-frequency/HFI_SkyMap_100_2048_R4.00_full-ringhalf-1.fits",
+    "bytes": 2013275520,
+    "sha256": "87ec2d6a4affe9b1b413bb92aefa8c97ff8f4abc10f550bb20e88725ddf53fc2",
+    "nside_in": 2048,
+    "ordering_in": "NESTED",
+    "columns": [
+      "I_STOKES",
+      "Q_STOKES",
+      "U_STOKES",
+      "HITS",
+      "II_COV",
+      "IQ_COV",
+      "IU_COV",
+      "QQ_COV",
+      "QU_COV",
+      "UU_COV"
+    ],
+    "tunit": [
+      "K_CMB",
+      "K_CMB",
+      "K_CMB"
+    ],
+    "scale_to_uK": 1000000.0,
+    "fwhm_in_arcmin": 9.68,
+    "n_bad_t": 0,
+    "n_bad_p": 0,
+    "dl_tt_2_5_fullsky": [
+      19243.472638777323,
+      6614.9084287946935,
+      33478.94508586063,
+      8384.973896080548
+    ],
+    "dl_ee_2_5_fullsky": [
+      20.124749884248775,
+      1.7948164070627854,
+      13.984087808048931,
+      1.3558473601057819
+    ],
+    "out_bytes": 1670304
+  },
+  "pr4_hfi100_rh2": {
+    "name": "pr4_hfi100_rh2",
+    "url": "https://portal.nersc.gov/cfs/cmb/planck2020/frequency_maps/Single-frequency/HFI_SkyMap_100_2048_R4.00_full-ringhalf-2.fits",
+    "bytes": 2013275520,
+    "sha256": "bae6531e195ee33d0b29945c7ff32d6d2b36e4e9a67835ea8879047bf75145c3",
+    "nside_in": 2048,
+    "ordering_in": "NESTED",
+    "columns": [
+      "I_STOKES",
+      "Q_STOKES",
+      "U_STOKES",
+      "HITS",
+      "II_COV",
+      "IQ_COV",
+      "IU_COV",
+      "QQ_COV",
+      "QU_COV",
+      "UU_COV"
+    ],
+    "tunit": [
+      "K_CMB",
+      "K_CMB",
+      "K_CMB"
+    ],
+    "scale_to_uK": 1000000.0,
+    "fwhm_in_arcmin": 9.68,
+    "n_bad_t": 0,
+    "n_bad_p": 0,
+    "dl_tt_2_5_fullsky": [
+      19245.789589840708,
+      6612.719648750217,
+      33483.85848699744,
+      8382.366701973482
+    ],
+    "dl_ee_2_5_fullsky": [
+      18.66921717295166,
+      1.6955641185021364,
+      14.190237625454278,
+      1.6203432684917032
+    ],
+    "out_bytes": 1670299
+  },
+  "pr4_hfi143_rh1": {
+    "name": "pr4_hfi143_rh1",
+    "url": "https://portal.nersc.gov/cfs/cmb/planck2020/frequency_maps/Single-frequency/HFI_SkyMap_143_2048_R4.00_full-ringhalf-1.fits",
+    "bytes": 2013275520,
+    "sha256": "1c54927ed414666f318a0b74baf9a5bbeb97f134f815117f0868bcf979981cf1",
+    "nside_in": 2048,
+    "ordering_in": "NESTED",
+    "columns": [
+      "I_STOKES",
+      "Q_STOKES",
+      "U_STOKES",
+      "HITS",
+      "II_COV",
+      "IQ_COV",
+      "IU_COV",
+      "QQ_COV",
+      "QU_COV",
+      "UU_COV"
+    ],
+    "tunit": [
+      "K_CMB",
+      "K_CMB",
+      "K_CMB"
+    ],
+    "scale_to_uK": 1000000.0,
+    "fwhm_in_arcmin": 7.3,
+    "n_bad_t": 0,
+    "n_bad_p": 0,
+    "dl_tt_2_5_fullsky": [
+      35627.32172114292,
+      6487.741597319709,
+      54660.53029970018,
+      8123.467304506351
+    ],
+    "dl_ee_2_5_fullsky": [
+      74.57463063855376,
+      6.273040097744147,
+      53.10093577658612,
+      7.146500976788286
+    ],
+    "out_bytes": 1677110
+  },
+  "pr4_hfi143_rh2": {
+    "name": "pr4_hfi143_rh2",
+    "url": "https://portal.nersc.gov/cfs/cmb/planck2020/frequency_maps/Single-frequency/HFI_SkyMap_143_2048_R4.00_full-ringhalf-2.fits",
+    "bytes": 2013275520,
+    "sha256": "8aa2e6615beb58b28b15d8003fcc81136084551a7544d0e3f3297878a8c1968a",
+    "nside_in": 2048,
+    "ordering_in": "NESTED",
+    "columns": [
+      "I_STOKES",
+      "Q_STOKES",
+      "U_STOKES",
+      "HITS",
+      "II_COV",
+      "IQ_COV",
+      "IU_COV",
+      "QQ_COV",
+      "QU_COV",
+      "UU_COV"
+    ],
+    "tunit": [
+      "K_CMB",
+      "K_CMB",
+      "K_CMB"
+    ],
+    "scale_to_uK": 1000000.0,
+    "fwhm_in_arcmin": 7.3,
+    "n_bad_t": 0,
+    "n_bad_p": 0,
+    "dl_tt_2_5_fullsky": [
+      35638.620542356075,
+      6497.16456739723,
+      54645.395330986816,
+      8113.279200786995
+    ],
+    "dl_ee_2_5_fullsky": [
+      73.97955208411389,
+      6.101824445436122,
+      52.10399363515048,
+      7.230539029289442
+    ],
+    "out_bytes": 1677222
+  },
+  "pr4_hfi353_rh1": {
+    "name": "pr4_hfi353_rh1",
+    "url": "https://portal.nersc.gov/cfs/cmb/planck2020/frequency_maps/Single-frequency/HFI_SkyMap_353_2048_R4.00_full-ringhalf-1.fits",
+    "bytes": 2013275520,
+    "sha256": "e02064e3ae13b1aff898efe75d0d93d1ce997617d5a7e77eeccbd6afdf428302",
+    "nside_in": 2048,
+    "ordering_in": "NESTED",
+    "columns": [
+      "I_STOKES",
+      "Q_STOKES",
+      "U_STOKES",
+      "HITS",
+      "II_COV",
+      "IQ_COV",
+      "IU_COV",
+      "QQ_COV",
+      "QU_COV",
+      "UU_COV"
+    ],
+    "tunit": [
+      "K_CMB",
+      "K_CMB",
+      "K_CMB"
+    ],
+    "scale_to_uK": 1000000.0,
+    "fwhm_in_arcmin": 4.94,
+    "n_bad_t": 0,
+    "n_bad_p": 0,
+    "dl_tt_2_5_fullsky": [
+      25487059.62626362,
+      5030753.593580932,
+      33431700.822859384,
+      7733591.815918552
+    ],
+    "dl_ee_2_5_fullsky": [
+      43971.63168011688,
+      3734.5829206531316,
+      31543.89228611234,
+      3933.3076988853086
+    ],
+    "out_bytes": 1678420
+  },
+  "pr4_hfi353_rh2": {
+    "name": "pr4_hfi353_rh2",
+    "url": "https://portal.nersc.gov/cfs/cmb/planck2020/frequency_maps/Single-frequency/HFI_SkyMap_353_2048_R4.00_full-ringhalf-2.fits",
+    "bytes": 2013275520,
+    "sha256": "d8ec8a16bee8d3ef6e1cd21143f052aaa30cd54e07821b04010a04c3d7f4d4e2",
+    "nside_in": 2048,
+    "ordering_in": "NESTED",
+    "columns": [
+      "I_STOKES",
+      "Q_STOKES",
+      "U_STOKES",
+      "HITS",
+      "II_COV",
+      "IQ_COV",
+      "IU_COV",
+      "QQ_COV",
+      "QU_COV",
+      "UU_COV"
+    ],
+    "tunit": [
+      "K_CMB",
+      "K_CMB",
+      "K_CMB"
+    ],
+    "scale_to_uK": 1000000.0,
+    "fwhm_in_arcmin": 4.94,
+    "n_bad_t": 0,
+    "n_bad_p": 0,
+    "dl_tt_2_5_fullsky": [
+      25496265.17062035,
+      5034633.390160268,
+      33437951.634049363,
+      7735008.224996605
+    ],
+    "dl_ee_2_5_fullsky": [
+      43925.459334365805,
+      3747.383018493181,
+      31269.724740071204,
+      3927.870165509227
+    ],
+    "out_bytes": 1678367
+  },
+  "pr4_lfi030_rh1": {
+    "name": "pr4_lfi030_rh1",
+    "url": "https://portal.nersc.gov/cfs/cmb/planck2020/frequency_maps/Single-frequency/LFI_SkyMap_030_1024_R4.00_full-ringhalf-1.fits",
+    "bytes": 503326080,
+    "sha256": "339b041245be7e99f8026aa9509b0e4ac39955ff55f0864c4333a68d642181f2",
+    "nside_in": 1024,
+    "ordering_in": "NESTED",
+    "columns": [
+      "I_STOKES",
+      "Q_STOKES",
+      "U_STOKES",
+      "HITS",
+      "II_COV",
+      "IQ_COV",
+      "IU_COV",
+      "QQ_COV",
+      "QU_COV",
+      "UU_COV"
+    ],
+    "tunit": [
+      "K_CMB",
+      "K_CMB",
+      "K_CMB"
+    ],
+    "scale_to_uK": 1000000.0,
+    "fwhm_in_arcmin": 32.29,
+    "n_bad_t": 0,
+    "n_bad_p": 0,
+    "dl_tt_2_5_fullsky": [
+      324493.9859446468,
+      153209.33995793771,
+      502931.5635399636,
+      218528.15514502572
+    ],
+    "dl_ee_2_5_fullsky": [
+      214.0777089306248,
+      101.05844942883739,
+      126.0334206227154,
+      105.23429061603427
+    ],
+    "out_bytes": 1651959
+  },
+  "pr4_lfi030_rh2": {
+    "name": "pr4_lfi030_rh2",
+    "url": "https://portal.nersc.gov/cfs/cmb/planck2020/frequency_maps/Single-frequency/LFI_SkyMap_030_1024_R4.00_full-ringhalf-2.fits",
+    "bytes": 503326080,
+    "sha256": "b94e83544ef5c596a53cd62f3b2d555b1cdc1810451d0fdf7939cd95b4c742e6",
+    "nside_in": 1024,
+    "ordering_in": "NESTED",
+    "columns": [
+      "I_STOKES",
+      "Q_STOKES",
+      "U_STOKES",
+      "HITS",
+      "II_COV",
+      "IQ_COV",
+      "IU_COV",
+      "QQ_COV",
+      "QU_COV",
+      "UU_COV"
+    ],
+    "tunit": [
+      "K_CMB",
+      "K_CMB",
+      "K_CMB"
+    ],
+    "scale_to_uK": 1000000.0,
+    "fwhm_in_arcmin": 32.29,
+    "n_bad_t": 0,
+    "n_bad_p": 0,
+    "dl_tt_2_5_fullsky": [
+      324993.0513805438,
+      153207.65622322436,
+      502727.56457117194,
+      218544.02078560076
+    ],
+    "dl_ee_2_5_fullsky": [
+      213.587297374966,
+      105.41848351426431,
+      126.45204682967538,
+      98.11226235264377
+    ],
+    "out_bytes": 1652083
+  }
+}

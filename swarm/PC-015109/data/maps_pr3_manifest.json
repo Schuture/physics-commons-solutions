@@ -1,0 +1,334 @@
+{
+  "pr3_smica_full": {
+    "name": "pr3_smica_full",
+    "url": "https://irsa.ipac.caltech.edu/data/Planck/release_3/all-sky-maps/maps/component-maps/cmb/COM_CMB_IQU-smica_2048_R3.00_full.fits",
+    "bytes": 2013312960,
+    "sha256": "60952c645eb33d151905ddf5837477e15ca02a3261feca4ceca3c3feece4f9ac",
+    "nside_in": 2048,
+    "ordering_in": "NESTED",
+    "columns": [
+      "I_STOKES",
+      "Q_STOKES",
+      "U_STOKES",
+      "TMASK",
+      "PMASK",
+      "I_STOKES_INP",
+      "Q_STOKES_INP",
+      "U_STOKES_INP",
+      "TMASKINP",
+      "PMASKINP"
+    ],
+    "tunit": [
+      "K_CMB",
+      "K_CMB",
+      "K_CMB"
+    ],
+    "scale_to_uK": 1000000.0,
+    "fwhm_in_arcmin": 5.0,
+    "n_bad_t": 0,
+    "n_bad_p": 0,
+    "dl_tt_2_5_fullsky": [
+      200.97471451530495,
+      920.6012315164573,
+      717.2017415490545,
+      1458.5808492579995
+    ],
+    "dl_ee_2_5_fullsky": [
+      0.05485440731823937,
+      0.03611611203921548,
+      0.05606825888994899,
+      0.04860613749295422
+    ],
+    "out_bytes": 766747
+  },
+  "pr3_smica_hm1": {
+    "name": "pr3_smica_hm1",
+    "url": "https://irsa.ipac.caltech.edu/data/Planck/release_3/all-sky-maps/maps/component-maps/cmb/COM_CMB_IQU-smica_2048_R3.00_hm1.fits",
+    "bytes": 603990720,
+    "sha256": "736338208cf0b494c3b6c13c444f116262c8052dcb4a7842dc738bf6a4a426b0",
+    "nside_in": 2048,
+    "ordering_in": "NESTED",
+    "columns": [
+      "I_STOKES",
+      "Q_STOKES",
+      "U_STOKES"
+    ],
+    "tunit": [
+      "K_CMB",
+      "K_CMB",
+      "K_CMB"
+    ],
+    "scale_to_uK": 1000000.0,
+    "fwhm_in_arcmin": 5.0,
+    "n_bad_t": 0,
+    "n_bad_p": 0,
+    "dl_tt_2_5_fullsky": [
+      199.73991265002985,
+      922.026914645524,
+      715.4942263045348,
+      1460.8904945583845
+    ],
+    "dl_ee_2_5_fullsky": [
+      0.15241340915453908,
+      0.05274921029214503,
+      0.055734397078458724,
+      0.09926560157493058
+    ],
+    "out_bytes": 767256
+  },
+  "pr3_smica_hm2": {
+    "name": "pr3_smica_hm2",
+    "url": "https://irsa.ipac.caltech.edu/data/Planck/release_3/all-sky-maps/maps/component-maps/cmb/COM_CMB_IQU-smica_2048_R3.00_hm2.fits",
+    "bytes": 603990720,
+    "sha256": "0a4dc860a6f7bbdb5980cd7ac1d187ba9139a383c9c47f159e069281c3d5f3a5",
+    "nside_in": 2048,
+    "ordering_in": "NESTED",
+    "columns": [
+      "I_STOKES",
+      "Q_STOKES",
+      "U_STOKES"
+    ],
+    "tunit": [
+      "K_CMB",
+      "K_CMB",
+      "K_CMB"
+    ],
+    "scale_to_uK": 1000000.0,
+    "fwhm_in_arcmin": 5.0,
+    "n_bad_t": 0,
+    "n_bad_p": 0,
+    "dl_tt_2_5_fullsky": [
+      203.36148323785895,
+      918.9883121127073,
+      719.9373093047955,
+      1459.931788978704
+    ],
+    "dl_ee_2_5_fullsky": [
+      0.0770440571060216,
+      0.07941047309733083,
+      0.06881718289940415,
+      0.062179135023540125
+    ],
+    "out_bytes": 767340
+  },
+  "pr3_comm_full": {
+    "name": "pr3_comm_full",
+    "url": "https://irsa.ipac.caltech.edu/data/Planck/release_3/all-sky-maps/maps/component-maps/cmb/COM_CMB_IQU-commander_2048_R3.00_full.fits",
+    "bytes": 1610660160,
+    "sha256": "fe0332e61087ab445656ef272b31578ca4b1edcc7c3784a7662577684e2685a4",
+    "nside_in": 2048,
+    "ordering_in": "NESTED",
+    "columns": [
+      "I_STOKES",
+      "Q_STOKES",
+      "U_STOKES",
+      "TMASK",
+      "PMASK",
+      "I_STOKES_INP",
+      "Q_STOKES_INP",
+      "U_STOKES_INP"
+    ],
+    "tunit": [
+      "K_CMB",
+      "K_CMB",
+      "K_CMB"
+    ],
+    "scale_to_uK": 1000000.0,
+    "fwhm_in_arcmin": 5.0,
+    "n_bad_t": 0,
+    "n_bad_p": 0,
+    "dl_tt_2_5_fullsky": [
+      184.57205157600833,
+      869.0950027707564,
+      680.0613345375846,
+      1378.2659779967018
+    ],
+    "dl_ee_2_5_fullsky": [
+      0.09207537940370566,
+      0.019115277122809964,
+      0.201432889309679,
+      0.036134324418031986
+    ],
+    "out_bytes": 767095
+  },
+  "pr3_comm_hm1": {
+    "name": "pr3_comm_hm1",
+    "url": "https://irsa.ipac.caltech.edu/data/Planck/release_3/all-sky-maps/maps/component-maps/cmb/COM_CMB_IQU-commander_2048_R3.00_hm1.fits",
+    "bytes": 603990720,
+    "sha256": "060dac34ff3afaf8914096af5f460db5a69cbbee6fe76d375f1b397ff4fca7b2",
+    "nside_in": 2048,
+    "ordering_in": "NESTED",
+    "columns": [
+      "I_STOKES",
+      "Q_STOKES",
+      "U_STOKES"
+    ],
+    "tunit": [
+      "K_CMB",
+      "K_CMB",
+      "K_CMB"
+    ],
+    "scale_to_uK": 1000000.0,
+    "fwhm_in_arcmin": 5.0,
+    "n_bad_t": 0,
+    "n_bad_p": 0,
+    "dl_tt_2_5_fullsky": [
+      186.25814603579656,
+      869.2154615963235,
+      678.1371449095805,
+      1377.8462580742796
+    ],
+    "dl_ee_2_5_fullsky": [
+      0.07706160331497827,
+      0.015107690130730024,
+      0.16265425657547078,
+      0.073560494984355
+    ],
+    "out_bytes": 767424
+  },
+  "pr3_comm_hm2": {
+    "name": "pr3_comm_hm2",
+    "url": "https://irsa.ipac.caltech.edu/data/Planck/release_3/all-sky-maps/maps/component-maps/cmb/COM_CMB_IQU-commander_2048_R3.00_hm2.fits",
+    "bytes": 603990720,
+    "sha256": "712022ff9b484130cdbf146f4071f2c5bb6cfdf8eb24e681fecb8dcf94ab7648",
+    "nside_in": 2048,
+    "ordering_in": "NESTED",
+    "columns": [
+      "I_STOKES",
+      "Q_STOKES",
+      "U_STOKES"
+    ],
+    "tunit": [
+      "K_CMB",
+      "K_CMB",
+      "K_CMB"
+    ],
+    "scale_to_uK": 1000000.0,
+    "fwhm_in_arcmin": 5.0,
+    "n_bad_t": 0,
+    "n_bad_p": 0,
+    "dl_tt_2_5_fullsky": [
+      182.67221578468698,
+      868.3235362932091,
+      682.2040086609857,
+      1380.396287420047
+    ],
+    "dl_ee_2_5_fullsky": [
+      0.09193313439738997,
+      0.029160828890854928,
+      0.2956892391130798,
+      0.030274663938794848
+    ],
+    "out_bytes": 767491
+  },
+  "pr3_nilc_full": {
+    "name": "pr3_nilc_full",
+    "url": "https://irsa.ipac.caltech.edu/data/Planck/release_3/all-sky-maps/maps/component-maps/cmb/COM_CMB_IQU-nilc_2048_R3.00_full.fits",
+    "bytes": 1610660160,
+    "sha256": "8f9a8533bc40b46b51b6437b8624dc523559c14bff38aee5df85500dbd4f9436",
+    "nside_in": 2048,
+    "ordering_in": "NESTED",
+    "columns": [
+      "I_STOKES",
+      "Q_STOKES",
+      "U_STOKES",
+      "TMASK",
+      "PMASK",
+      "I_STOKES_INP",
+      "Q_STOKES_INP",
+      "U_STOKES_INP"
+    ],
+    "tunit": [
+      "K_CMB",
+      "K_CMB",
+      "K_CMB"
+    ],
+    "scale_to_uK": 1000000.0,
+    "fwhm_in_arcmin": 5.0,
+    "n_bad_t": 0,
+    "n_bad_p": 0,
+    "dl_tt_2_5_fullsky": [
+      198.96764374150246,
+      936.2372282537171,
+      742.2963291588103,
+      1454.086205471784
+    ],
+    "dl_ee_2_5_fullsky": [
+      0.056345954930390206,
+      0.04515991097123719,
+      0.043990772234694955,
+      0.0546329418774738
+    ],
+    "out_bytes": 766958
+  },
+  "pr3_nilc_hm1": {
+    "name": "pr3_nilc_hm1",
+    "url": "https://irsa.ipac.caltech.edu/data/Planck/release_3/all-sky-maps/maps/component-maps/cmb/COM_CMB_IQU-nilc_2048_R3.00_hm1.fits",
+    "bytes": 603990720,
+    "sha256": "795f03c1d0e3eadb9809885fd11b54d4d45680c62f472a4ca3888e35badb5dd7",
+    "nside_in": 2048,
+    "ordering_in": "NESTED",
+    "columns": [
+      "I_STOKES",
+      "Q_STOKES",
+      "U_STOKES"
+    ],
+    "tunit": [
+      "K_CMB",
+      "K_CMB",
+      "K_CMB"
+    ],
+    "scale_to_uK": 1000000.0,
+    "fwhm_in_arcmin": 5.0,
+    "n_bad_t": 0,
+    "n_bad_p": 0,
+    "dl_tt_2_5_fullsky": [
+      195.38126736570027,
+      936.8142416106303,
+      740.5168170886922,
+      1455.7388267288436
+    ],
+    "dl_ee_2_5_fullsky": [
+      0.13077424204282545,
+      0.06257506514085534,
+      0.029843806565931368,
+      0.10928592115419299
+    ],
+    "out_bytes": 767338
+  },
+  "pr3_nilc_hm2": {
+    "name": "pr3_nilc_hm2",
+    "url": "https://irsa.ipac.caltech.edu/data/Planck/release_3/all-sky-maps/maps/component-maps/cmb/COM_CMB_IQU-nilc_2048_R3.00_hm2.fits",
+    "bytes": 603990720,
+    "sha256": "29b928ef547262708363592de5d15b7f7a5591754778db4a8364b3d0816551ca",
+    "nside_in": 2048,
+    "ordering_in": "NESTED",
+    "columns": [
+      "I_STOKES",
+      "Q_STOKES",
+      "U_STOKES"
+    ],
+    "tunit": [
+      "K_CMB",
+      "K_CMB",
+      "K_CMB"
+    ],
+    "scale_to_uK": 1000000.0,
+    "fwhm_in_arcmin": 5.0,
+    "n_bad_t": 0,
+    "n_bad_p": 0,
+    "dl_tt_2_5_fullsky": [
+      204.39508438258113,
+      936.5040822982393,
+      745.2249971462588,
+      1457.1661094770043
+    ],
+    "dl_ee_2_5_fullsky": [
+      0.047974622889140436,
+      0.07195327746645339,
+      0.09492829024102019,
+      0.052061736640233634
+    ],
+    "out_bytes": 767367
+  }
+}
