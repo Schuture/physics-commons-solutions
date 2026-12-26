@@ -19,11 +19,11 @@ $$
 \delta\Omega_s^2=m_D^2\theta'\,\frac{\partial_{k_z} K_z}{K^0}
 =m_D^2\theta'\,\frac{s\partial_{k_z}A_{+,s}-\partial_{k_z}A_{-,0}}{A_{+,0}-sA_{-,s}}.
 $$
-Splitting the terms involving the left–right difference off from an equal-chirality reference does not identify a source in addition to this dispersive force.
+The terms involving the left–right difference are part of this dispersive force. Subtracting an equal-chirality reference does not isolate an independent source.
 
 Beyond this substitution, I give a transpose argument for the retarded and advanced inverses in a spin block with prescribed, phase-independent diagonal self-energies and no explicit gradient corrections to the inverse kernel. The second-order diagonal entries are even under reversal of the mass phase. I calculate the allowed odd off-diagonal term and show why this symmetry does not fix the statistical propagator. For a prescribed bath I expand the mass and bath terms in the current equation and evaluate the local current with momentum-dependent kernels. This describes the divergence of a polarization current. Matching it to a transport equation still requires a treatment of collisions and coherence consistent with the dispersive force.
 
-Direct wall sampling and momentum refinement change even the sign of one of the model comparisons. I withdraw the earlier density estimate and zero-regulator extrapolation. The existence of an independent source in the full electroweak transport equations and its effect on the left-handed density ahead of the wall remain open.
+With the wall sampled directly, momentum refinement reverses the sign of one model comparison. I withdraw the earlier density estimate and zero-regulator extrapolation. The existence of an independent source in the full electroweak transport equations and its effect on the left-handed density ahead of the wall remain open.
 
 ### Claim
 

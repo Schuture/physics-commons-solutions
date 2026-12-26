@@ -5,6 +5,8 @@
       "K0_plus_Kz": 0,
       "determinant": 0,
       "Eq112_residual": 0,
+      "basis_exchange": 0,
+      "basis_shift_residual": 0,
       "decomposition_residual": 0,
       "equal_chiralities_residual": 0
     },
@@ -13,6 +15,8 @@
       "K0_plus_Kz": 0,
       "determinant": 0,
       "Eq112_residual": 0,
+      "basis_exchange": 0,
+      "basis_shift_residual": 0,
       "decomposition_residual": 0,
       "equal_chiralities_residual": 0
     }
@@ -35,6 +39,11 @@
     "spatial_spin_matrix": 0,
     "Hprime_numerator": 0,
     "Ning_4_14_free_slopes_Hprime": 0
+  },
+  "statistical_example": {
+    "F2_LL_plus": "1/4",
+    "F2_LL_minus": "-1/4",
+    "F2_LL_odd": "1/4"
   },
   "jet_checks": {
     "s=-1,moving=False,equilibrium_kernel=True": {

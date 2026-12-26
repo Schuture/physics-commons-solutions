@@ -2,11 +2,11 @@
 
 **Partial result.** The first-order shell shift used in the submission, **including both terms containing chiral differences**, follows from [Endo, Mura and Tsuji (EMT), Eq. (112)](https://arxiv.org/html/2607.28321v1#S5.SS3.SSS2). Consequently the split of this shift does not exhibit a source in addition to the thermally corrected semiclassical force.
 
-What remains of the calculation is a constraint on second-order propagation, an expansion of the local current equation for a prescribed bath, and a numerical check of the proposed density comparison. Reversal of the mass phase leaves the **diagonal** second-order retarded and advanced coefficients invariant under the assumptions below. This constraint allows off-diagonal response and does not fix the statistical correlator. **Whether there is an independent transport source in the electroweak plasma and how much it changes the left-handed density ahead of the wall remain open.** I withdraw the density estimate and the extrapolation to vanishing regulator.
+I derive a constraint on second-order propagation, expand the local current equation for a prescribed bath and test the proposed density comparison. Reversal of the mass phase leaves the **diagonal** second-order retarded and advanced coefficients invariant under the assumptions below. This constraint allows off-diagonal response and does not fix the statistical correlator. **Whether there is an independent transport source in the electroweak plasma and how much it changes the left-handed density ahead of the wall remain open.** I withdraw the density estimate and the extrapolation to vanishing regulator.
 
 ## 1. Origin of the shell shift
 
-I use the HTML equation numbers of [arXiv:2607.28321](https://arxiv.org/html/2607.28321v1). The corresponding [PDF](https://arxiv.org/pdf/2607.28321) numbers for (80)–(83) and (112) are (5.11)–(5.14) and (5.43). Section 3.4, Eq. (49), defines the flavor-universal part by its factor $\delta_{ij}$ in **flavor space**. With one Dirac flavor this is automatic. Equations (80)–(83) still allow a general chiral matrix $\bar a_{0s}\mathbf1+\sum_{j=1}^3\bar a_{js}\sigma^j$ in each spin block. Equality of the left and right self-energies is a further specialization.
+I use the HTML equation numbers of [arXiv:2607.28321](https://arxiv.org/html/2607.28321v1). The corresponding [PDF](https://arxiv.org/pdf/2607.28321) numbers for (80)–(83) and (112) are (5.11)–(5.14) and (5.43). Section 3.4, Eq. (49), defines the flavor-universal part by its factor $\delta_{ij}$ in **flavor space**. With one Dirac flavor this is automatic. Equations (80)–(83) still allow a general chiral matrix $\bar a_{0s}\mathbf{1}+\sum_{j=1}^3\bar a_{js}\sigma^j$ in each spin block. Equality of the left and right self-energies is a further specialization.
 
 Consider steady planar propagation in the frame with $\tilde{\mathbf k}_{\parallel}=0$. Assume the spin projection along the wall normal is preserved, as in [EMT, §§3.2–3.3](https://arxiv.org/html/2607.28321v1#S3.SS2). Write $p=k_z$, $s=\pm1$, and use the upper-right mass entry $-m_D e^{-i\theta}=-m_R+i m_I$ with $m_R=m_D\cos\theta$, $m_I=m_D\sin\theta$. A prime denotes $\partial_z$. Reversing the phase convention in this entry reverses the displayed phase-odd terms. Here “odd” means the half difference under $\theta(x)\to-\theta(x)$ at fixed kinematics and fixed CP-symmetric bath, isolating the wall phase as the CP-violating parameter. This operation alone is not a full CP transformation of the spin, momentum and medium.
 
@@ -17,7 +17,7 @@ Q_s&=\begin{pmatrix}
  A_{L,0}-s A_{L,s}&-m_D e^{-i\theta}\\
  -m_D e^{i\theta}& A_{R,0}+s A_{R,s}
 \end{pmatrix}
-=K^0\mathbf1-m_R\sigma^1-m_I\sigma^2-K_z\sigma^3,\\
+=K^0\mathbf{1}-m_R\sigma^1-m_I\sigma^2-K_z\sigma^3,\\
 K^0&=A_{+,0}-sA_{-,s},\qquad K_z=sA_{+,s}-A_{-,0},\\
 D_s&\equiv \Omega_s^2=\det Q_s=(K^0)^2-K_z^2-m_D^2 .
 \end{aligned}
@@ -77,7 +77,7 @@ G_1=-G_0 B_1(Q,G_0),\qquad
 G_2=-G_0\left[B_1(Q,G_1)+B_2(Q,G_0)\right].
 \tag{4}
 $$
-For example, writing $c_j(X)=\mathrm{tr}(\sigma^j X)/2$ with $\sigma^0=\mathbf1$, differentiation of $Q^{-1}$ gives
+For example, writing $c_j(X)=\mathrm{tr}(\sigma^j X)/2$ with $\sigma^0=\mathbf{1}$, differentiation of $Q^{-1}$ gives
 $$
 D_s^2 c_0(G_1)=-m_D^2\theta'\partial_p K_z,\qquad
 D_s^2 c_3(G_1)=-m_D^2\theta'\partial_p K^0 .
@@ -90,8 +90,8 @@ Transposing a product reverses matrix order. Interchanging its arguments changes
 $$
 (U\star_\epsilon V)^T=V^T\star_{-\epsilon}U^T .
 $$
-This transpose does not conjugate $i$ or interchange retarded and advanced prescriptions. Since $Q(\theta)^T=Q(-\theta)$, transposing $G\star_\epsilon Q=\mathbf1$ yields
-$Q(-\theta)\star_{-\epsilon}G(\theta)^T=\mathbf1$.
+This transpose does not conjugate $i$ or interchange retarded and advanced prescriptions. Since $Q(\theta)^T=Q(-\theta)$, transposing $G\star_\epsilon Q=\mathbf{1}$ yields
+$Q(-\theta)\star_{-\epsilon}G(\theta)^T=\mathbf{1}$.
 The formal inverse is unique by recursion from $G_0$. Comparing coefficients gives
 $$
 G_n(\theta)^T=(-1)^n G_n(-\theta).
@@ -132,7 +132,7 @@ The last step uses $X\sigma^2 X^T=(\det X)\sigma^2$ for two-by-two $X$. Since $\
 For **specified bath kernels**, I use the current convention of [Ning, §4](https://arxiv.org/html/2611.38991v1#S4), whose $\alpha$ is the phase in $m_D e^{-i\alpha}$. I order columns by $(\psi_L^\dagger,\psi_R^\dagger)$ and remove the overall $i$ from the retarded and advanced propagators. This gives a Hamiltonian inverse kernel
 $$
 Q^{r,a}=K-M-\Pi^{r,a},\quad
-K=k^0\mathbf1-\mathbf V\cdot\mathbf k,\quad
+K=k^0\mathbf{1}-\mathbf V\cdot\mathbf k,\quad
 M=\begin{pmatrix}0&m_D e^{-i\alpha}\\m_D e^{i\alpha}&0\end{pmatrix}.
 $$
 For the unprojected Weyl basis $\mathbf V=\operatorname{diag}(-\boldsymbol\sigma,+\boldsymbol\sigma)$, with Pauli matrices now acting on spin. Spin identities on mass entries are implicit.
@@ -150,7 +150,7 @@ Let $R,A$ be the star inverses of $Q^r,Q^a$, with $A=R^\dagger$ in this conventi
 $$
 F=R\star\Xi\star A,\qquad
 j_L^\mu=-\tfrac12\int_k \operatorname{tr}\big[P_L V^\mu F\big],
-\qquad V^0=\mathbf1,\qquad P_L=\operatorname{diag}(\mathbf1,0).
+\qquad V^0=\mathbf{1},\qquad P_L=\operatorname{diag}(\mathbf{1},0).
 \tag{6}
 $$
 This assumes damping of initial correlations. The chiral-diagonal kernels can depend on momentum and position but are prescribed, phase independent, and have no explicit higher-gradient pieces. A response of the bath to an induced chemical potential would require additional equations. All integrals here require a common regulator and subtraction respecting integrations by parts.
@@ -194,19 +194,21 @@ $$
 [S_{L,2}^m+S_{L,2}^d]_{\rm o}=\partial_\mu[j_{L,1}^\mu]_{\rm o}.
 \tag{11}
 $$
-This is an identity of the prescribed-bath equations. The distinction from (5) can be seen by transposing (6), which reverses the order of $R$ and $A$. Even with a diagonal statistical kernel, $A\star\Xi\star R$ and $R\star\Xi\star A$ generally differ. One cannot replace $F_2$ by the off-diagonal part of $R_2$.
-
-For instance, the rational Taylor data in `jet_case` in [the symbolic check](derive_cpv_sympy.py) give $[F_{2,LL}]_{\rm o}=17564/5929741$ for $s=1$, a time-dependent profile and a bath kernel obeying the equilibrium relation below. The same test with the time dependence removed gives zero. This is a pointwise algebra test with freely chosen Taylor coefficients, before momentum integration. It makes no assumption that these data describe an electroweak bath.
+The continuity relation itself is familiar from [Ning, Eq. (4.29)](https://arxiv.org/html/2611.38991v1#S4.SS5). Equations (9)–(10) specify how the derivatives of the prescribed momentum-dependent kernels enter its two source terms here. Transposing (6) reverses the order of $R$ and $A$. Even for a diagonal statistical kernel, $A\star\Xi\star R$ and $R\star\Xi\star A$ generally differ. One cannot replace $F_2$ by the off-diagonal part of $R_2$.
 
 ### 3.2 Momentum derivatives in the local current
 
-A useful specialization is a homogeneous isotropic bath at zero chemical potentials. Write $H(E)=\tanh(E/2T)$ and impose the bath equilibrium relation $\Xi=iH(Q^a-Q^r)$. For each helicity $h=\pm1$ use
+Take a stationary, homogeneous, isotropic bath at zero chemical potentials. Write $H(E)=\tanh(E/2T)$ and impose the bath equilibrium relation $\Xi=iH(Q^a-Q^r)$. For each helicity $h=\pm1$ use
 $$
 X_L^r=E+hk-\Pi_L^r,\quad X_R^r=E-hk-\Pi_R^r,\quad
 D_h=X_L^r X_R^r-m_D^2,\qquad
 \operatorname{Im}X_I^r=2\Gamma_I ,
 $$
-where $k=|\mathbf k|$ and the $X_I,\Gamma_I$ can depend on $h,E,k$. In this notation $\Gamma_I$ includes **all** absorptive contributions in the given channel. For time dependence, expanding $i(H\star Q^a-Q^r\star H)$ gives $\Xi-H'\partial_t Q$ through first order, where $\partial_t Q=-\partial_t M$. Hence the phase-odd diagonal of $F_1$ receives contributions from $iH(R_1-A_1)$ and $H'R_0(\partial_t Q)A_0$. The diagonal of $\partial_t(R_0+A_0)$ is phase even. Setting the phase to zero by a constant rotation at the evaluation point gives
+where $k=|\mathbf k|$ and the $X_I,\Gamma_I$ can depend on $h,E,k$. In this notation $\Gamma_I$ includes **all** absorptive contributions in the given channel. For time dependence let $Q_t=\partial_t Q^{r,a}=-\partial_t M$ and $H'=\partial_E H$. Expanding $i(H\star Q^a-Q^r\star H)$ gives $\Xi-\epsilon H' Q_t+O(\epsilon^3)$, since the two second derivatives of $M$ cancel. Inserting in (6) gives
+$$
+F=i(R\star H-H\star A)+\epsilon R\star (H'Q_t)\star A+O(\epsilon^3).
+$$
+Hence the phase-odd diagonal of $F_1$ receives contributions from $iH(R_1-A_1)$ and $H'R_0 Q_t A_0$. The diagonal of $\partial_t(R_0+A_0)$ is phase even. Setting the phase to zero by a constant rotation at the evaluation point gives
 $$
 [R_{1,LL}]_{\rm o,time}=m_D^2\dot\alpha\,\frac{\partial_E X_R^r}{D_h^2},\qquad
 [R_0(\partial_t Q) A_0]_{LL,\rm o}
@@ -229,6 +231,17 @@ $$
 $$
 The derivative includes the helicity projectors. For instance $W$ is a scalar in the free limit and $\partial_{k_z}X_R^r=-\sigma^3$, giving the spin factor $-2$. The spatial and temporal coefficients in (12)–(13) describe local polarization. Their derivatives in (11) include derivatives of the coefficients as well as of the phase gradients.
 
+**Why the diagonal constraint on $G_2$ does not transfer to $F_2$.** Consider a spatially homogeneous test at zero momentum in one spin sector. The Pauli matrices in this example act on the two chiral components. In dimensionless units set $m_D=T=1$, $X_L^r=X_R^r=E+i$ and $\alpha=t^2/2$. At $E=t=0$ we have $H=H''=Q_t=0$, $H'=1/2$, $Q_{tt}=-\sigma^2$, $R_0=-(i\mathbf{1}+\sigma^1)/2$ and $\partial_E R_0=-R_0^2$. The time projection above gives $\partial_t R_{1,LL}=1/4$. Expanding the two terms of $F$ at that point gives
+$$
+[F_{2,LL}]_{\rm o}
+=\frac{H'}2\left[
+\partial_t(R_1+A_1)
++i\big((\partial_E R_0)Q_{tt}A_0-R_0 Q_{tt}\partial_E A_0\big)
+\right]_{LL}
+=\frac18+\frac18=\frac14 .
+$$
+The function `statistical_example` checks the two phase signs directly with (6). This is a local test before energy and momentum integration. It does not imply a nonzero transported charge.
+
 As an equal-interaction check in this isotropic case, suppose $X_{L,h}^r=X_{R,-h}^r$. Then $D_+=D_-$ and $W$ is proportional to the spin identity. Interchanging $L,R$ reverses the phase. In (12) relabeling $h\to-h$ therefore gives the opposite density for $R$. In (13) the right velocity also changes sign, so the sum of the two currents contains $\partial_{k_z}(X_L^r+X_R^r)$ between the two $W$ factors. Its trace with $\sigma^3$ vanishes since $X_L^r+X_R^r$ is scalar in spin. Thus the phase-odd first-order vector current cancels in this check, even though an axial polarization is allowed.
 
 **Simple-pole check.** At a regular real root of $x_L x_R=m_D^2$ outside a cut, put $x_I=\operatorname{Re}X_I^r$, $Z_I=\partial_E x_I$, $P=x_R Z_L+x_L Z_R$ and $B=\Gamma_L x_R+\Gamma_R x_L$. Scale the smooth widths to zero together with $P,B\ne0$ before the limit. The retarded denominator is $D_h\simeq x_Lx_R-m_D^2+2i B$. In (12) the simple Lorentzian and the imaginary part of the double pole give, respectively, the two terms below multiplying $m_D^2 H'(E)\operatorname{sgn}(B)/(2|P|)$ after the $dE/(2\pi)$ integral,
@@ -238,7 +251,6 @@ $$
 \tag{14}
 $$
 This follows from $\operatorname{Im}(x+i0\,\operatorname{sgn}B)^{-2}=\pi\operatorname{sgn}(B)\delta'(x)$ applied locally, retaining just the derivative of $H$. Equal input widths need not cancel this **individual residue** when the slopes differ. $Z_I$ are slopes at a mixed pole. The leading displacement of that pole is $-2i B/P$, so $2\Gamma_I/Z_I$ should not be interpreted as two separately measured widths of the mixed excitation. Equation (14) omits the terms proportional to $H$ and contributions from cuts. It gives neither the integrated local current nor a density ahead of the wall.
-
 
 With $x_{L,R}=E\pm hk$, positive constant widths scaled down together, $\omega^2=k^2+m_D^2$ and $G=\Gamma_L+\Gamma_R$, summing (14) over $E=\pm\omega$ and both helicities gives the factor multiplying $m_D^2 H'(\omega)$,
 $$
@@ -254,7 +266,7 @@ Here I compute a local **occupation difference** per color at $T=100$ GeV, $m_D=
 Two details matter for this comparison. The retarded logarithm in $Q_0$ has imaginary part $-\pi/2$ on $|E|<k$. The numerator in the statistical term of (12) must include this cut. Also the subtraction must be differentiated in that term. Explicitly,
 $$
 \begin{aligned}
-2\Gamma_{R,h}&=2g_R+\frac{\pi m_R^2}{2k}(1-hE/k)\,\mathbf1_{|E|<k},\\
+2\Gamma_{R,h}&=2g_R+\frac{\pi m_R^2}{2k}(1-hE/k)\,\mathbf{1}_{|E|<k},\\
 H_{\rm occ}'&=\frac{\operatorname{sech}^2(E/2T)}{2T}-2\delta(E).
 \end{aligned}
 $$
@@ -333,7 +345,7 @@ At fixed $\gamma=11.5$ GeV the four choices for the replacement of $1/\sqrt Q$ a
 | `sqrt_abs_gam` | $[\lvert Q\rvert+\gamma^2]^{-1/2}$ |
 | `complex_re` | $\sqrt Q/(Q+\gamma^2)$ for $Q>0$, zero otherwise |
 
-This $\gamma$ is a smoothing parameter. None of these prescriptions implements a finite-width closed-time-path (CTP) collision kernel. The last function has an unbounded right derivative at zero. The middle two have kinks there. Even if the wall profile is analytic, a spline across that region can poorly represent the differentiated shift.
+This $\gamma$ is a smoothing parameter. None of these prescriptions implements a finite-width closed-time-path (CTP) collision kernel. For `complex_re` the derivative on the positive side is $(\gamma^2-Q)/[2\sqrt Q\,(Q+\gamma^2)^2]$, unbounded at zero. The middle two functions have kinks there. Even if the wall profile is analytic, a spline across that region can poorly represent the differentiated shift.
 
 For reproducibility, let $v_r=-\mathcal D_{h,k}/\mathcal D_{h,E}$, $v_z=(v_r c-v_w)/(1-v_w v_r c)$ and
 $J=\gamma_w\mathcal D_{h,E}(1-v_w v_r c)$. The model assigns $\hat s=h\,\operatorname{sign}p_w$, sets $\rho=\operatorname{clip}(A^w_{-,z}r_g,-1/2,1/2)$ and uses the energy perturbation
@@ -364,7 +376,6 @@ The former refinement of the finite-difference mesh at fixed spline knots did no
 
 The quadrature labels $(N_k,N_c)$ are the **input arguments**. There are four Gauss–Legendre radial panels with boundaries $0,0.45\max(m_L,m_R),1.6\max(m_L,m_R),3T,10T$, fixed across each pair. Each uses $\max(8,\lfloor N_k/4\rfloor)$ nodes. Thus inputs 28 and 48 give **32 and 48** radial nodes. The angular integration uses $N_c$ nodes, split equally about $c=v_w E/k$ if it lies inside $[-1,1]$.
 
-
 ### 4.4 Results of the resolution test
 
 **The original interval is withdrawn.** As a direct test, hold the wall fixed at $N_z=1161$ (246 active sites) and use `complex_re` throughout. The individual integrals from the submitted trapezoid convention give
@@ -374,9 +385,9 @@ The quadrature labels $(N_k,N_c)$ are the **input arguments**. There are four Ga
 | $(28,16)$ | 0.524165 | 0.599214 | +14.32 |
 | $(48,24)$ | 0.524178 | 0.489400 | −6.63 |
 
-The reference barely changes but the difference **changes sign**. The two rows are incompatible as an estimate of a single resolved correction.
+The reference barely changes but the difference **changes sign**. The two rows are incompatible as an estimate of a single resolved correction. The calculation samples both sides of the kink or cusp in the unequal case. For $(28,16)$ the code records $Q\le0$ at 33,506 of 393,888 angular nodes in the unequal case and 0 of 398,784 in the reference. These are unweighted counts over the active sites and the two endpoints. They do not determine the size of the integration error.
 
-**Separating the diffusion solve from sampling.** Completing the last cell to zero gives $+14.3805\%$ and $-6.6962\%$. I also solve (17) at these same sampled inputs by collocation. Put $C=D_{\rm diff} K_1 S_1/K_5$ and $J_n=D_{\rm diff} n_L'-v_w n_L-C$. Then $J_n'=\lambda n_L-S_0$. The Robin conditions become $J_n=-C$ on the left and $J_n=-(D_{\rm diff}\kappa+v_w)n_L-C$ on the right. This check interpolates $C,\lambda,S_0$ linearly between the direct samples and avoids differentiating $C$. Integrating the collocation polynomial to zero gives $+14.3772\%$ and $-6.6938\%$. With the same endpoint the solver changes each result by less than $0.004$ percentage points. This tests the treatment of the given samples. It cannot bound the error from variations between them.
+**Separating the diffusion solve from sampling.** Completing the last cell to zero gives $+14.3805\%$ and $-6.6962\%$. I also solve (17) at these same sampled inputs by collocation. Put $C=D_{\rm diff} K_1 S_1/K_5$ and $J_n=D_{\rm diff} n_L'-v_w n_L-C$. Then $J_n'=\lambda n_L-S_0$. The Robin conditions become $J_n=-C$ on the left and $J_n=-(D_{\rm diff}\kappa+v_w)n_L-C$ on the right. This check interpolates $C,\lambda,S_0$ linearly between the direct samples and avoids differentiating $C$. Integrating the collocation polynomial to zero gives $+14.3772\%$ and $-6.6938\%$. With the same endpoint the solver changes each result by less than $0.004$ percentage points. Both solvers use the same samples, so their agreement leaves unresolved any variation inside a grid cell.
 
 To separate the tests, the following entries are **changes in $R_g$ in percentage points**, final grid minus initial grid. They are discretization diagnostics. None is an estimate of a physical source. The wall grids with 601, 901, 1161 and 2401 points have 128, 191, 246 and 510 active sites, respectively.
 
@@ -416,4 +427,4 @@ python3 -B verify_revision.py
 - [`derive_cpv_sympy.py`](derive_cpv_sympy.py) writes [`sympy_verification.json`](sympy_verification.json). It checks the Eq. (112) substitution and both spin signs, differentiates the inverse with symbolic Taylor coefficients and tests the current kernels. A separate Taylor-polynomial calculation tests the two inverse equations and the projected kinetic identity on rational examples through order two.
 - [`local_current.py`](local_current.py) writes [`local_current.json`](local_current.json). It records the panel, cutoff and contour changes in §3.3. It also compares two energy contours and checks the statistical integral by changing variable to $\tanh(E/2T)$ at eleven fixed momenta.
 - [`htl_transport_bvp.py`](htl_transport_bvp.py) writes [`numerical_results.json`](numerical_results.json). `rows` records the grids, actual sampling, two matched integrals per prescription and residuals. `changes` contains the differences in §4.4. For the sign check alone run `python3 -B htl_transport_bvp.py --case 1161 28 16 --case 1161 48 24`. A custom selection prints results without overwriting the record unless an output path is given.
-- [`verify_revision.py`](verify_revision.py) checks the numerical controls and the saved comparisons.
+- [`verify_revision.py`](verify_revision.py) checks the saved identities and comparisons. It also tests the angular reduction by differentiating the spin matrix directly, the free current by adaptive radial quadrature, the boosted HTL derivatives by finite differences and the diffusion solver against a prescribed quadratic solution.

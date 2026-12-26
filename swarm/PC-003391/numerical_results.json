@@ -261,6 +261,22 @@
         "abs_gam": 5.154943103272114,
         "sqrt_abs_gam": 7.609045467217923,
         "complex_re": 14.380487759046833
+      },
+      "complex_re_flux_control": {
+        "sc_htl": {
+          "tol": 1e-08,
+          "max_rms_residual": 9.441140290289403e-09,
+          "nodes": 1270,
+          "N_to_zero": 0.5223386274811828
+        },
+        "full_mix": {
+          "tol": 1e-08,
+          "max_rms_residual": 9.616813712843127e-09,
+          "nodes": 1259,
+          "N_to_zero": 0.5974363248879999
+        },
+        "R_to_zero_percent": 14.377205409631033,
+        "change_vs_fd_to_zero_pp": -0.0032823494157998567
       }
     },
     {
@@ -569,6 +585,22 @@
         "abs_gam": 4.680875862216882,
         "sqrt_abs_gam": 5.780137545431829,
         "complex_re": -6.696231413439946
+      },
+      "complex_re_flux_control": {
+        "sc_htl": {
+          "tol": 1e-08,
+          "max_rms_residual": 9.441293372980657e-09,
+          "nodes": 1270,
+          "N_to_zero": 0.5223516009081083
+        },
+        "full_mix": {
+          "tol": 1e-08,
+          "max_rms_residual": 9.601161699261048e-09,
+          "nodes": 1265,
+          "N_to_zero": 0.48738633807265197
+        },
+        "R_to_zero_percent": -6.693817492790144,
+        "change_vs_fd_to_zero_pp": 0.0024139206498023924
       }
     },
     {

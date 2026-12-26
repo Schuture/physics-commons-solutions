@@ -55,18 +55,18 @@ def emt_shift():
         ref = s * P / a
         even = (b * P - a * B) / (a**2 - b**2)
         odd = s * (b**2 * P / a - b * B) / (a**2 - b**2)
-        block = K0*ONE-R*S1-J*S2-Kz*S3
+        block = K0 * ONE - R * S1 - J * S2 - Kz * S3
         # Moving gamma^0 to the other end conjugates a fixed-spin block by
         # sigma^1. Both J (imaginary mass) and Kz then change sign.
-        converted = K0*ONE-R*S1+J*S2+Kz*S3
-        shift_converted = sp.trigsimp((R*(-Jp)-(-J)*Rp)*(-Kzp))/K0
+        converted = K0 * ONE - R * S1 + J * S2 + Kz * S3
+        shift_converted = sp.trigsimp((R * (-Jp) - (-J) * Rp) * (-Kzp)) / K0
         result[str(s)] = {
             "K0_minus_Kz": zero(K0 - Kz - XL),
             "K0_plus_Kz": zero(K0 + Kz - XR),
             "determinant": zero(K0**2 - Kz**2 - XL * XR),
             "Eq112_residual": zero(shift112 - shift),
-            "basis_exchange": zeros(S1*block*S1-converted),
-            "basis_shift_residual": zero(shift_converted-shift112),
+            "basis_exchange": zeros(S1 * block * S1 - converted),
+            "basis_shift_residual": zero(shift_converted - shift112),
             "decomposition_residual": zero(shift112 - m**2 * tp * (ref + even + odd)),
             "equal_chiralities_residual": zero(shift.subs({b: 0, B: 0}) - m**2 * tp * ref),
         }
@@ -382,6 +382,28 @@ def jet_checks():
     return rows
 
 
+def statistical_example():
+    """Sec. 3.2 at zero momentum. Both diagonal entries are E+i.
+
+    Take alpha=sign*t^2/2, m=T=1. At E=0 the Taylor series of the
+    statistical kernel is Xi=2 tanh(E/2) I=E I through order two.
+    """
+    values = []
+    for sign in (1, -1):
+        q = jet((E + IMAG) * ONE - S1 - sign * T**2 * S2 / 2)
+        R = inverse(q)
+        A = inverse(adjoint(q))
+        Xi = jet(E * ONE)
+        F = star(star(R, Xi), A)
+        check_equal(star(q, F), star(Xi, A))
+        check_equal(star(F, adjoint(q)), star(R, Xi))
+        values.append(value(F, SECOND)[0, 0])
+        zero(value(R, (1, 1, 0, 0, 0))[0, 0] - sp.Rational(sign, 4))
+    odd = (values[0] - values[1]) / 2
+    zero(odd - sp.Rational(1, 4))
+    return {"F2_LL_plus": str(values[0]), "F2_LL_minus": str(values[1]), "F2_LL_odd": str(odd)}
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument(
@@ -389,7 +411,7 @@ def main():
     )
     args = parser.parse_args()
     result = {}
-    for check in (emt_shift, inverse_polynomials, current_identities, jet_checks):
+    for check in (emt_shift, inverse_polynomials, current_identities, statistical_example, jet_checks):
         result[check.__name__] = check()
         print(f"{check.__name__} passed", flush=True)
     args.output.write_text(json.dumps(result, indent=2) + "\n")
