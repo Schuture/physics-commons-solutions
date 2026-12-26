@@ -1,0 +1,126 @@
+{
+  "meta": {
+    "elapsed_seconds": 15.24
+  },
+  "pillar_1a_quark": {
+    "massive_free_quark_eom_diff": {
+      "V": 0,
+      "A": 0
+    },
+    "massive_tH_tE_coeff": {
+      "tH_eff_tH_part": "91/100",
+      "tH_eff_tH_expected": "91/100",
+      "tH_eff_tE_part": "-9/100",
+      "tH_eff_tE_expected": "-9/100"
+    },
+    "quark_ww_moments_all_4_gpds": {
+      "n1": "-dmtE0*xi**3/2 - dmtH0*xi**3/2 + dmtH0*xi/2 + mH1/2 - mtH0/2",
+      "n2": "-dmtE1*xi**3/6 - dmtH1*xi**3/6 + dmtH1*xi/6 - mH0*xi**2/6 + mH2/3 + mtE1*xi**2/6 + mtH1*xi**2/6 - mtH1/3",
+      "n3": "-dmtE0*xi**5/12 - dmtE2*xi**3/12 - dmtH0*xi**5/12 + dmtH0*xi**3/12 - dmtH2*xi**3/12 + dmtH2*xi/12 - mH1*xi**2/12 + mH3/4 + mtE2*xi**2/6 - mtH0*xi**2/12 + mtH2*xi**2/6 - mtH2/4",
+      "n4": "-dmtE1*xi**5/20 - dmtE3*xi**3/20 - dmtH1*xi**5/20 + dmtH1*xi**3/20 - dmtH3*xi**3/20 + dmtH3*xi/20 - mH0*xi**4/20 - mH2*xi**2/20 + mH4/5 + mtE1*xi**4/20 + 3*mtE3*xi**2/20 + mtH1*xi**4/20 - mtH1*xi**2/10 + 3*mtH3*xi**2/20 - mtH3/5"
+    },
+    "quark_Lp_continuity_xi03": {
+      "lim_plus": "-16735901/40000000",
+      "lim_minus": "-16735901/40000000",
+      "exact": "-16735901/40000000"
+    },
+    "yukawa_sample": {
+      "H_Y": "(1/2) K(x, xi)",
+      "tH_Y": "-H_Y",
+      "F_Y": "(1/2)(1-x) K(x, xi)"
+    },
+    "yukawa_ww_exact_diffs": {
+      "moments": {
+        "n1": "0",
+        "n2": "0",
+        "n3": "0",
+        "n4": "0"
+      },
+      "xspace_DGLAP": "0",
+      "xspace_ERBL": "0"
+    },
+    "nonforward_L3q_sumrule_xi035": {
+      "L_pot": 1.137777777777574,
+      "L_pot_SO_xi_odd": 0.15928888888897857,
+      "L3p_n1": -1.2970666670096396,
+      "L3m_n1": -0.9784888891869674,
+      "L3q_n1": -1.1377777780983034,
+      "L3q_plus_Lpot": -3.2072944300409745e-10,
+      "L3SO_n1": -0.15928888891133608,
+      "L3SO_plus_Lpot_SO": -2.235750473644771e-11
+    }
+  },
+  "pillar_1a_gluon": {
+    "free_gluon_8_eom_lir_identities": "EXACT_ZERO",
+    "pole_limit_plus": -0.16170510466659793,
+    "pole_limit_minus": -0.16196670910015093,
+    "exact_minus_tHeff": -0.16183589515488286,
+    "n2_err": 3.114175584073564e-14,
+    "n3_err": 1.8818280267396403e-13,
+    "note": "Exact sign int_{-1}^x dz/(z-xi)^2 = +1/u - 1/dn (with local degree-4 polyfit Taylor expansion around xi) gives both n=2,3 moments to <2e-13 and symmetric pole limit."
+  },
+  "pillar_1b_matching": {
+    "q_to_q": {
+      "m0": "-2/3",
+      "m1": "-xi**2/12 - 1/4",
+      "WW_diff_D": "0",
+      "WW_diff_E": "0",
+      "delta_term_sign": -1,
+      "bertone_R_UU_match_D": "0",
+      "bertone_R_UU_match_E": "0",
+      "d4_2eps_ratio_7_10_3_10": "3/17",
+      "R14_finite_scheme_indep": "C_F * K(x, xi) * (1 - x) = (1 - x) * R_{q/q}^{U/U,[1]}",
+      "ERBL_I_E_err": 4.440892098500626e-16,
+      "ERBL_K0_b001_err": 2.720491841490258e-05
+    },
+    "g_to_q": {
+      "m0_F14": "1/3",
+      "m1_F14": "(7*xi**2 - 3)/(30*(xi**2 - 1))",
+      "m1_H": "1/3",
+      "m0_tH": "0",
+      "m1_tH": "1/6",
+      "WW_diff_D_all_xi": "0",
+      "WW_diff_E_xi_3_10": "0",
+      "xi0_limit": "-(x - 1)*(x**2 + (x - 1)**2)",
+      "extra_dim_ke2_coeff": "0",
+      "R14_HV": "0"
+    },
+    "q_to_g": {
+      "m0_H": "4/3",
+      "m0_tH": "2/3",
+      "m0_F14": "7*xi**2/12 - 1/4",
+      "PV_m_minus1_errs": [
+        1.1102230246251565e-16,
+        2.220446049250313e-16
+      ],
+      "J_gq_ln_xi_cancel": [
+        0.6666666666666666,
+        0.6666666666666665
+      ],
+      "WW_diff_xi0": "0",
+      "F14_at_x_eq_xi": "2*xi*(xi - 1)/(xi + 1)",
+      "d4_2eps_cdr_ratio_7_10_3_10": "20/41",
+      "d4_2eps_ke2_coeff": "0",
+      "R14_CDR": "C_F * K(x, xi) * (x^2 - xi^2)",
+      "R14_HV": "0"
+    },
+    "g_to_g": {
+      "max_err_H": 6.661338147750939e-16,
+      "max_err_tH": 1.1102230246251565e-15,
+      "max_err_F": 2.182976022169214e-12,
+      "m0_F14_over_2CA": "(3 - 7*xi**2)/(10*(xi**2 - 1))",
+      "m_minus1_xi0_over_2CA": "-11/12",
+      "PV_m_minus1_xi_over_2CA": "-(5*xi**4 + 12*xi**2*log(xi) - 16*xi**2 + 11)/(12*(xi - 1)**2*(xi + 1)**2)",
+      "tH_gg_E_formula": "K_E * ((xi - 7)*x^2 + (3*xi^2 + 2*xi + 7)*x + xi*(1+xi)*(1-4*xi)) / (4*(1-x))",
+      "WW_diff_xi0": "0",
+      "F14_at_x_eq_xi_over_2CA": "-2*xi/(xi**2 + 2*xi + 1)",
+      "spin_conservation_q": "(-2/3) + 0 + (-5/6) + (3/2) = 0",
+      "spin_conservation_g": "(2/3 n_f T_R) + 0 + (-11/6 C_A) + (11/6 C_A - 2/3 n_f T_R) = 0"
+    },
+    "rg_consistency": {
+      "q_to_q": "mu^2 d/dmu^2 C_{1,4}^{q/q} = +C_F K(x,xi)(1+x) * alpha_s/(2pi) == -L_can^{q/q,WW}[V_qq, V_qq] (EXACT DGLAP & ERBL)",
+      "g_to_q": "mu^2 d/dmu^2 C_{1,4}^{q/g} = -T_R K(x,xi)(x^2+(1-x)^2-xi^2)/(1-xi^2) * alpha_s/(2pi) == -L_can^{q/g,WW}[2 H_qg, tH_qg] (EXACT DGLAP & ERBL)",
+      "q_to_g_g_to_g_xi0": "EXACT match to HY19 Eq. (wa) at xi=0 (DIFF=0); nonzero xi requires spin-1/2 vs spin-1 target E_g, tE_g + genuine twist-3 pole at x=+-xi"
+    }
+  }
+}
