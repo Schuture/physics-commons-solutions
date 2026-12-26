@@ -1,0 +1,192 @@
+{
+  "metadata": {
+    "problem_id": "PC-010545",
+    "description": "Verbatim empirical data transcribed from opened open-access peer-reviewed sources for pan-Arctic thermokarst lake dynamics, drainage overdispersion, regional area changes, stochastic TLM calibration, and satellite detection uncertainty.",
+    "access_date": "2026-12-25",
+    "notes": "No Zenodo downloads were used (403 anti-bot page). All values were read directly from Copernicus HTML/XLSX, NCBI E-utilities PMC XML, or EuropePMC XML."
+  },
+  "chen_2023": {
+    "citation": "Chen, Y., Cheng, X., Liu, A., Chen, Q., & Wang, C. (2023). Tracking lake drainage events and drained lake basin vegetation dynamics across the Arctic. Nature Communications, 14, 7359.",
+    "doi": "10.1038/s41467-023-43207-0",
+    "url": "https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi?db=pmc&id=PMC10652023&retmode=xml",
+    "locator": "Results and discussion: Spatial patterns, Temporal patterns (2001-2020), Lake-wise density",
+    "drainage_definition": "Initial lake area > 1 ha and loss > 50% of original lake area",
+    "total_lakes_gt_1ha": 5830000,
+    "drained_1984_2020": 35337,
+    "drained_1984_2000": 6858,
+    "drained_2001_2020": 28479,
+    "largest_drained_lake_ha": 6000.0,
+    "annual_2001_2020": {
+      "n_years": 20,
+      "mean_count": 1424.0,
+      "sd_count": 332.0,
+      "min_count": 767,
+      "max_count": 2073,
+      "linear_slope_per_yr": 23.0,
+      "linear_slope_p_reported": 0.08
+    },
+    "subtrend_2001_2020": {
+      "discontinuous_slope_per_yr": 21.0,
+      "discontinuous_p_lt": 0.001,
+      "discontinuous_20yr_increase": 420.0,
+      "very_likely_tk_slope_per_yr": 14.0,
+      "very_likely_tk_p_lt": 0.001,
+      "very_likely_tk_20yr_increase": 280.0
+    },
+    "peak_asynchrony_examples": {
+      "year_2020_low_ground_ice": 1329,
+      "year_2020_unlikely_tk": 1305,
+      "year_2016_likely_tk": 495,
+      "year_2016_very_likely_tk": 630
+    },
+    "size_classes": {
+      "small_1_10_ha": {
+        "count_share": 0.835,
+        "area_share": 0.235,
+        "lake_wise_density_1984_2020": 0.0064
+      },
+      "medium_10_100_ha": {
+        "count_share": 0.151,
+        "area_share": 0.409,
+        "lake_wise_density_1984_2020": 0.0050
+      },
+      "large_gt_100_ha": {
+        "count_share": 0.014,
+        "area_share": 0.356,
+        "lake_wise_density_1984_2020": 0.0038
+      },
+      "overall_lake_wise_density_1984_2020": 0.0061
+    }
+  },
+  "nitze_2018": {
+    "citation": "Nitze, I., Grosse, G., Jones, B. M., Romanovsky, V. E., & Boike, J. (2018). Remote sensing quantifies widespread abundance of permafrost region disturbances across the Arctic and Subarctic. Nature Communications, 9, 5423.",
+    "doi": "10.1038/s41467-018-07663-3",
+    "url": "https://www.ebi.ac.uk/europepmc/webservices/rest/PMC6303350/fullTextXML",
+    "locator": "Table 1 (1999-2014, 15-yr interval, 30-m Landsat)",
+    "period_years": 15,
+    "transects": {
+      "T1_Western_Siberia": {
+        "overall": {"net_km2": -1759.50, "net_pct": -5.46, "growth_km2": 509.93, "loss_km2": 2269.42, "n_lakes": 218882, "area_2014_km2": 30456.53, "limnicity_pct": 6.10},
+        "C": {"net_km2": -556.19, "growth_km2": 220.93, "loss_km2": 777.12, "n_lakes": 97723, "area_2014_km2": 12422.21},
+        "D": {"net_km2": -390.11, "growth_km2": 58.24, "loss_km2": 448.35, "n_lakes": 45070, "area_2014_km2": 4551.18},
+        "S": {"net_km2": -155.99, "growth_km2": 87.86, "loss_km2": 243.84, "n_lakes": 57144, "area_2014_km2": 7869.90},
+        "I": {"net_km2": -300.98, "growth_km2": 114.55, "loss_km2": 415.52, "n_lakes": 10049, "area_2014_km2": 1915.71},
+        "High_ice": {"net_km2": -636.69, "growth_km2": 324.59, "loss_km2": 961.28, "n_lakes": 117572, "area_2014_km2": 16706.28},
+        "Med_ice": {"net_km2": -347.67, "growth_km2": 108.00, "loss_km2": 455.67, "n_lakes": 55021, "area_2014_km2": 6154.88},
+        "Low_ice": {"net_km2": -418.89, "growth_km2": 48.99, "loss_km2": 467.88, "n_lakes": 37393, "area_2014_km2": 3897.84}
+      },
+      "T2_Eastern_Siberia": {
+        "overall": {"net_km2": 313.81, "net_pct": 3.67, "growth_km2": 663.76, "loss_km2": 349.96, "n_lakes": 69151, "area_2014_km2": 8856.45, "limnicity_pct": 1.60},
+        "C": {"net_km2": 320.08, "growth_km2": 657.23, "loss_km2": 337.14, "n_lakes": 67156, "area_2014_km2": 8714.04},
+        "D": {"net_km2": -0.02, "growth_km2": 0.02, "loss_km2": 0.04, "n_lakes": 19, "area_2014_km2": 0.54},
+        "S": {"net_km2": 0.00, "growth_km2": 0.00, "loss_km2": 0.00, "n_lakes": 0, "area_2014_km2": 0.00},
+        "I": {"net_km2": 0.00, "growth_km2": 0.00, "loss_km2": 0.00, "n_lakes": 0, "area_2014_km2": 0.00},
+        "High_ice": {"net_km2": 32.00, "growth_km2": 248.28, "loss_km2": 216.28, "n_lakes": 44058, "area_2014_km2": 5890.20},
+        "Med_ice": {"net_km2": 97.82, "growth_km2": 147.56, "loss_km2": 49.74, "n_lakes": 10670, "area_2014_km2": 1276.44},
+        "Low_ice": {"net_km2": 190.65, "growth_km2": 262.11, "loss_km2": 71.46, "n_lakes": 12579, "area_2014_km2": 1553.08}
+      },
+      "T3_Alaska": {
+        "overall": {"net_km2": -161.45, "net_pct": -0.62, "growth_km2": 862.19, "loss_km2": 1023.64, "n_lakes": 158453, "area_2014_km2": 25851.69, "limnicity_pct": 2.88},
+        "C": {"net_km2": -55.61, "growth_km2": 736.96, "loss_km2": 792.57, "n_lakes": 133813, "area_2014_km2": 22910.72},
+        "D": {"net_km2": -109.08, "growth_km2": 99.40, "loss_km2": 208.48, "n_lakes": 20219, "area_2014_km2": 1721.51},
+        "S": {"net_km2": 3.20, "growth_km2": 20.92, "loss_km2": 17.72, "n_lakes": 3358, "area_2014_km2": 1147.63},
+        "I": {"net_km2": 0.00, "growth_km2": 0.00, "loss_km2": 0.00, "n_lakes": 0, "area_2014_km2": 0.00},
+        "High_ice": {"net_km2": -123.32, "growth_km2": 105.48, "loss_km2": 228.81, "n_lakes": 51279, "area_2014_km2": 10920.92},
+        "Med_ice": {"net_km2": 43.21, "growth_km2": 672.12, "loss_km2": 628.91, "n_lakes": 94101, "area_2014_km2": 12632.36},
+        "Low_ice": {"net_km2": -81.38, "growth_km2": 79.68, "loss_km2": 161.06, "n_lakes": 12010, "area_2014_km2": 2226.58}
+      },
+      "T4_Eastern_Canada": {
+        "overall": {"net_km2": -129.77, "net_pct": -0.24, "growth_km2": 994.59, "loss_km2": 1124.36, "n_lakes": 196818, "area_2014_km2": 53016.88, "limnicity_pct": 13.44},
+        "C": {"net_km2": -438.72, "growth_km2": 167.69, "loss_km2": 606.41, "n_lakes": 97742, "area_2014_km2": 21322.34},
+        "D": {"net_km2": -82.18, "growth_km2": 26.43, "loss_km2": 108.61, "n_lakes": 22311, "area_2014_km2": 5381.98},
+        "S": {"net_km2": -52.62, "growth_km2": 22.51, "loss_km2": 75.13, "n_lakes": 19470, "area_2014_km2": 4858.19},
+        "I": {"net_km2": 447.60, "growth_km2": 774.63, "loss_km2": 327.03, "n_lakes": 55226, "area_2014_km2": 21311.32},
+        "High_ice": {"net_km2": -2.91, "growth_km2": 2.02, "loss_km2": 4.93, "n_lakes": 1506, "area_2014_km2": 218.50},
+        "Med_ice": {"net_km2": -0.27, "growth_km2": 0.18, "loss_km2": 0.46, "n_lakes": 249, "area_2014_km2": 17.39},
+        "Low_ice": {"net_km2": -122.74, "growth_km2": 989.06, "loss_km2": 1111.80, "n_lakes": 192994, "area_2014_km2": 52637.93}
+      }
+    }
+  },
+  "nitze_2020": {
+    "citation": "Nitze, I., Cooley, S. W., Duguay, C. R., Jones, B. M., & Grosse, G. (2020). The catastrophic thermokarst lake drainage events of 2018 in northwestern Alaska: fast-forward into the future. The Cryosphere, 14, 4279-4297.",
+    "doi": "10.5194/tc-14-4279-2020",
+    "url": "https://tc.copernicus.org/articles/14/4279/2020/tc-14-4279-2020.html",
+    "locator": "Sec. 4.1.1, Sec. 5, Table 2, Table 3",
+    "drainage_definition": "Loss > 25% of initial size",
+    "study_land_area_km2": 25271,
+    "ground_temp_range_C": [-3.5, -0.8],
+    "n_lakes_gt_1ha": 4605,
+    "drained_count_2018": 192,
+    "drained_area_loss_2018_ha": 1622.04,
+    "total_net_loss_2018_ha": 2062.56,
+    "total_net_loss_2018_pct": 4.0,
+    "factor_vs_1999_2014_area": 7.5,
+    "factor_vs_1999_2014_count": 10.9,
+    "factor_vs_2006_area": 2.0,
+    "factor_vs_2006_count": 10.0,
+    "top10_2017_2018_loss_ha": [332.04, 258.8, 185.12, 164.6, 132.12, 28.48, 27.56, 26.12, 25.72, 23.2],
+    "top10_2017_2018_area2017_ha": [363.92, 754.36, 185.68, 164.88, 132.12, 36.4, 66.36, 26.84, 25.72, 23.2],
+    "top10_2017_2018_is_lagoon": [false, true, false, false, false, false, false, false, false, false],
+    "top10_1999_2014_loss_ha": [568.92, 373.29, 299.98, 208.53, 113.43, 79.32, 76.16, 74.27, 65.62, 56.5],
+    "top10_1999_2014_years": [2007, 2006, 2006, 2004, 2006, 2009, 2003, 2003, 2003, 2004]
+  },
+  "reinken_2026": {
+    "citation": "Reinken, C., Brovkin, V., de Vrese, P., Nitze, I., Bergstedt, H., & Grosse, G. (2026). Stochastic modelling of thermokarst lakes: size distributions and dynamic regimes. The Cryosphere, 20, 1967-1995.",
+    "doi": "10.5194/tc-20-1967-2026",
+    "url": "https://tc.copernicus.org/articles/20/1967/2026/tc-20-1967-2026.html",
+    "code_url": "https://github.com/cowniflow/TLM",
+    "locator": "Table 2, Table 3, Sec. 2.3.2, Sec. 3.2",
+    "study_region": "Yana-Indigirka Lowland, Eastern Siberia (138-144E, 70-73N)",
+    "study_area_km2": 48623,
+    "n_lakes_region": 22939,
+    "cell_size_km": 40,
+    "cell_lakes_identified": 522,
+    "cell_lakes_initialized_2000": 512,
+    "cell_initial_water_frac": 0.16,
+    "cell_final_water_frac_v1_100yr": 0.53,
+    "cell_final_water_frac_v2_100yr": 0.55,
+    "initial_lake_area_a0_m2": 10000.0,
+    "table2_regimes": {
+      "A_complete_drainage": {"lambda_f": 1e-9, "lambda_d": 2e-10, "mu": 0.1, "sigma": 0.1, "A_lim": 1.0, "variant": 1},
+      "B_oscillation":       {"lambda_f": 1e-9, "lambda_d": 2e-10, "mu": 0.1, "sigma": 0.1, "A_lim": 1.0, "variant": 2},
+      "C_stabilization":     {"lambda_f": 1e-9, "lambda_d": 2e-11, "mu": 0.02, "sigma": 0.02, "A_lim": 0.5, "variant": 2}
+    },
+    "table3_calibrated": {
+      "lambda_f_v1": 0.0,
+      "lambda_f_v2": 0.0,
+      "lambda_d_v1": 1.6670997e-10,
+      "lambda_d_v2": 1.6742647e-10,
+      "mu": 0.0132054,
+      "sigma": 0.0787707
+    }
+  },
+  "olefeldt_2016": {
+    "citation": "Olefeldt, D., Goswami, S., Grosse, G., Hayes, D., Hugelius, G., Kuhry, P., McGuire, A. D., Romanovsky, V. E., Sannel, A. B. K., Schuur, E. A. G., & Turetsky, M. R. (2016). Circumpolar distribution and carbon storage of thermokarst landscapes. Nature Communications, 7, 13043.",
+    "doi": "10.1038/ncomms13043",
+    "url": "https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi?db=pmc&id=PMC5062615&retmode=xml",
+    "locator": "Table 2",
+    "study_region_Mkm2": 18.41,
+    "wetland_tk_Mkm2": 1.43,
+    "lake_tk_Mkm2": 1.30,
+    "hillslope_tk_Mkm2": 0.91,
+    "non_tk_Mkm2": 14.77
+  },
+  "webb_2026": {
+    "citation": "Webb, E. E., Cooley, S. W., Levenson, E., & Maze, J. (2026). Discrepancies in Arctic-boreal lake area trends driven by sensitivity to dry conditions. Scientific Reports, 16, 5816.",
+    "doi": "10.1038/s41598-026-35981-w",
+    "url": "https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi?db=pmc&id=PMC12894664&retmode=xml",
+    "locator": "Table 2 (2016-2021, 245,166 lakes across 6 North American regions)",
+    "total_lakes": 245166,
+    "domain_cv_pct": {"GSWO": 1.8, "GLAD": 2.2, "Sentinel2": 3.8},
+    "domain_area_km2": {"GSWO": 5701, "GLAD": 7444, "Sentinel2": 5647},
+    "domain_sd_km2": {"GSWO": 105, "GLAD": 161, "Sentinel2": 216},
+    "regions_cv_pct": {
+      "Alaskan Coastal Plain": {"n": 62985, "GSWO": 3.3, "GLAD": 3.4, "Sentinel2": 4.6},
+      "Yukon Flats":           {"n": 23801, "GSWO": 1.6, "GLAD": 4.6, "Sentinel2": 5.8},
+      "Yukon-Kuskokwim Delta": {"n": 62226, "GSWO": 3.9, "GLAD": 3.7, "Sentinel2": 7.1},
+      "Mackenzie River Delta": {"n": 59860, "GSWO": 5.5, "GLAD": 8.8, "Sentinel2": 6.3},
+      "Tuktoyaktuk Peninsula": {"n": 26182, "GSWO": 1.4, "GLAD": 1.2, "Sentinel2": 1.8},
+      "Anderson Plain":        {"n": 10112, "GSWO": 1.3, "GLAD": 1.6, "Sentinel2": 1.9}
+    }
+  }
+}
