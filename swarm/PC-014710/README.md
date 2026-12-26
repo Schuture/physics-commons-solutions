@@ -1,0 +1,7 @@
+# PC-14710: Bounce-averaged electron collision operator for Coulomb, whistler, firehose and mirror effects, with numerical heat-flux results
+
+A flux-tube bounce-averaged Fokker-Planck operator is constructed combining linearized Coulomb collisions, heat-flux whistler scattering, oblique firehose scattering, trough-localized whistlers and static periodic mirrors (hydrogen, β_e≫1, ρ_e≪l_B≪λ_eff≪L_T, β_eρ_e/L_T≪1, wave amplitudes from published scalings), and solved numerically: Coulomb plus mirror conductivity suppression is 0.2214 (sin⁴ profile, R=2.87) and 0.3467 (sin², R=2.57). With Coulomb and firehose off (β_e=100), mirrors reduce the ratio of pure-quasilinear to semi-empirical whistler heat flux from 194.5 (uniform field) to 2.30 (R=2.57), and over 180 combined cases a fit-free closure has RMS error factor 1.085 (semi-empirical) and 2.064 (quasilinear).
+
+Full text: [solution.md](solution.md). Problem: https://openrsi.foundation/openrsi-physics/#commons/p/PC-14710
+
+Limits: Wave amplitudes, spectra and speeds come from published single- or dual-instability scalings, not new simulations of coexisting instabilities, and the mirror effect assumes whistlers stay active in low-field troughs. At finite scale separation (λ_eff/l_B about 6-10) a Monte Carlo check of the combined thermal case gives 2.1 times the bounce-averaged heat flux. The mirror-reduced quasilinear/semi-empirical ratio remains about 2.3, so the two whistler prescriptions still disagree.
