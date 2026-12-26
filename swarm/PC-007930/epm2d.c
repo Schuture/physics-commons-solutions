@@ -540,9 +540,9 @@ int main(int argc, char **argv) {
         #define FILL_BINS(g_new, s_new, t_new, n_new) FILL_BINS_EX(g_new, s_new, t_new, n_new, 0, 0.0, 0.0)
 
         if (mode == 4) {
-            // Intrinsic shear-band formation time tau_SB(L, T):
+            // Sample-specific AQS-trigger replay time tau_SB(L, T).
             // Run AQS first to locate the largest avalanche's starting state (save sig before the trigger),
-            // then replay that exact avalanche at gdot = 0 with physical dt and temperature T!
+            // then evolve from that state at zero drive. Starting stress varies by run and L.
             double *sig_init = malloc(N * sizeof(double));
             memcpy(sig_init, sig, N * sizeof(double));
             double *sig_pre = malloc(N * sizeof(double));
@@ -583,7 +583,7 @@ int main(int argc, char **argv) {
                     best_imin = imin; best_g = gam; best_s0 = s_before; best_ds0 = ds0;
                 }
             }
-            // Replay from sig_pre with physical dynamics at gdot = 0 (retry trigger draw if rare tiny random draw arrests)
+            // Replay from sig_pre with physical dynamics at gdot = 0 (retry if the drop is too small)
             double ds_tot = 0.0, s_end = best_s0;
             for (int attempt = 0; attempt < 10; attempt++) {
                 memcpy(sig, sig_pre, N * sizeof(double));
@@ -1004,7 +1004,7 @@ int main(int argc, char **argv) {
 
             // Unbinned exact drop width and duration from ev_g/ev_s/ev_t:
             // First locate global peak ipk (in [0, 0.92*gmax]), then locate primary post-drop minimum
-            // (first major trough after which stress rebounds by >0.03 above trough, OR global min if no rebound)
+            // (stop at the rebound specified below, otherwise use the subsequent minimum)
             int ipk = 0;
             for (int k = 1; k < ev_len; k++) if (ev_g[k] < 0.92 * gmax && ev_s[k] > ev_s[ipk]) ipk = k;
             int imn = ipk;

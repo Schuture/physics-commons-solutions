@@ -1,7 +1,75 @@
-# PC-7930: Shear-startup yielding at finite T and strain rate: numerics in a 2D thermal elastoplastic model, with limited soft-sphere glass checks
+# PC-007930 · Thermal and rate rounding at shear startup
 
-Numerically, in a 2D thermal Eshelby elastoplastic model (annealing R=0.08, barrier exponent 1.5), the T=0 fixed-peak-stress band propagation time fits (2.085±0.114)L^(0.395±0.012) for L=16–384, and at strain rate 3×10⁻² the drop magnitude (≈0.38 at T=0), 10–90% strain width (≈0.136) and participation ratio (≈0.30) are nearly L-independent for L=64–512 while band count grows. At L=64, rate 10⁻³ (n=40), raising T from 0 to 10⁻² lowers the participation ratio from 0.1607 to 0.1309 (stronger localization) and lengthens the median drop time from 9.41 to 14.69, whereas at T=2×10⁻² to 10⁻¹ (n=25) the drop magnitude falls from 0.243 to 0.066 and the participation ratio rises from 0.139 to 0.378.
+[Solution](solution.md) · [Revised issue text](issue.md) · [Claim](result.json) · [Reviewer reply](RESPONSE.md)
 
-Full text: [solution.md](solution.md). Problem: https://openrsi.foundation/openrsi-physics/#commons/p/PC-7930
+This is a **partial result at finite size** for a 2D thermal Eshelby elastoplastic model (EPM) at fixed preparation. At T = 0 and strain rate 0.03 over L = 64–512, the 10–90% strain width and plastic participation ratio vary little, while the mean drop decreases from 0.40041 to 0.37634. At rate 0.003 and T = 0, L = 128, 256 and 512 give chord spacings 22.2, 31.8 and 51.6 and participation ratios 0.142, 0.124 and 0.109. These sizes are kept separate. At T = 0.01 and L = 128, decreasing the rate from 0.003 to 0.0001 lowers the mean drop from 0.29614 to 0.24502 and the width from 0.03771 to 0.00411. Participation falls from 0.13589 to 0.07605. The particle-glass checks are limited.
 
-Limits: L-saturation in the model is clear at rate 3×10⁻² and approximate at 10⁻²; at 3×10⁻³ and 10⁻⁴ observables still drift with L, so no rate-scaling exponents for the saturated values are claimed. A 2D soft-sphere glass (N=1024–8192, small ensembles) shows saturation at faster rates and little T-dependence up to T=0.03 at rate 3×10⁻³, but does not resolve the thermal localization effect. The model's propagation exponent (0.39) differs from the literature MD value (about 1.72).
+## What the replay measures
+
+Each T = 0 propagation-time run starts from **its own sample's athermal quasistatic (AQS) peak**, defined by the state just before its largest avalanche. The external drive then stops and the stress relaxes. The mean starting stress falls from 0.79400 at L = 16 to 0.67074 at L = 384. The effective fit τ_SB ≈ (2.085 ± 0.114) L^(0.3947 ± 0.0118) includes this change in starting stress. It does not give a size exponent at a common imposed stress.
+
+The first ten rows of `epm_data/02_tau_sb.txt` give the size series (seed 201). It uses 60 runs at L = 64. The final seven rows give a separate temperature control at L = 64 (seed 202). Only in this latter comparison are the same 40 individual starting states reused as T changes. The common ensemble mean is 0.72995. Both series are available at run level in `epm_data/replay_samples.csv`. See Section 5.1 for the trigger and retry rules.
+
+## Rebuild the analysis
+
+Use Python 3.9 or newer with NumPy and SciPy. Run these commands from the folder containing this README.
+
+```bash
+export OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 MKL_NUM_THREADS=1
+python3 analyze_epm.py
+python3 analyze_glass.py
+python3 tables.py --check
+python3 replay_check.py
+python3 verify_revision.py
+```
+
+The analyses write to `analysis_out/`. Running `python3 tables.py` prints all ten numerical tables. With `--check` it compares the recalculated tables with the ones in the solution. The replay check recomputes means and standard errors from the individual runs to the precision of the archived summaries. The independent check profiles the replay power fit over its exponent and compares the driven results with the source rows. Run `python3 plot_sizes.py` with Matplotlib to redraw both figures.
+
+## Data guide
+
+| File or field | Interpretation |
+| --- | --- |
+| `epm_data/01_convergence.txt` | Time-step tests, AQS and slow-rate reference at L = 64 |
+| `epm_data/02_tau_sb.txt` | Sample-specific zero-drive replays, with initial stress in `spk` |
+| `epm_data/03_main_grid.txt`, `03b_main_tail.txt` | Driven size and temperature grid plus AQS reference, with the tail taking priority for repeated keys |
+| `epm_data/04_highT_steady.txt` | Additional 25-run temperature sweep at L = 64 and separate L = 32 tests |
+| `epm_data/05_robustness.txt` | Barrier, annealing and delay controls |
+| `epm_data/06_window_check.txt` | Eleven same-seed extensions, compared with their original records in Section 5.4 and `window_checks` in the EPM summary |
+| `analysis_out/epm_main_grid.csv` | One row per mode, L, T and rate. Select `mode=dyn` for driven startup |
+| `analysis_out/epm_summary.json` | `finite_size` contains measured rows and percent changes between measured endpoints. `replay_size_scan`, `tau_sb_fit` and `replay_temperature_control` distinguish the two replay protocols |
+| `glass_data/`, `analysis_out/glass_summary.json` | Particle protocols, stress curves, snapshots and summaries |
+
+In the driven grid, `dsig`, `dgam1090`, `tau` and `med_tau` give mean drop, mean strain width, mean duration and median duration. `pr_p`, `xi` and `nb` denote participation, chord spacing and mean band count. Parenthetical uncertainties in raw EPM summaries are standard errors except for `gpk`, which reports the sample standard deviation. `gdot` in AQS and replay rows is an unused default. The replay field `dgam1090` duplicates the time, with no added strain during the replay.
+
+## Reproduction options
+
+| Command | Work performed |
+| --- | --- |
+| `bash reproduce.sh --analysis` | Rebuild both analyses and check the grid, the replay data, the fit and the tables |
+| `bash reproduce.sh` | Also compile the C programs, compare the kernels, print the particle stress-gradient check and compare five EPM summaries with the originals |
+| `bash reproduce.sh --review` | Repeat all 17 replay ensembles, 32 selected driven grid points, the 11-temperature sweep and 11 extended records. Compare with the packaged data, ignoring only elapsed run times |
+| `bash reproduce.sh --all` | Rebuild the production EPM and glass datasets used here, including parent configurations, and analyze the fresh files in the scratch directory |
+
+The last two options are longer single-core runs. The default build directory is `.tmp/reproduce` in this folder. Set `PC007930_TMP` to use another scratch directory. The full rebuild uses its `raw/` subdirectory and preserves the distributed input files. The historical auxiliary curves in `glass_data/probe/` are unused and outside the rebuild.
+
+## Rerun compiled checks
+
+Bash and GCC with the math library are needed for `bash reproduce.sh`. To rerun the ten sizes and the temperature control directly, build `epm2d.c` and point the replay check at the executable. This compares the fresh summaries with the archived ones, ignoring elapsed time, and writes a new CSV to scratch space.
+
+```bash
+mkdir -p .tmp
+gcc -O3 -march=native epm2d.c -lm -o .tmp/epm2d
+python3 replay_check.py --binary .tmp/epm2d --samples .tmp/replay_samples.csv
+cmp epm_data/replay_samples.csv .tmp/replay_samples.csv
+```
+
+Numerical trajectories can vary with floating-point code generation. A strict comparison of fresh summaries is a reproducibility check for compatible builds. The table and fit calculations from the archived inputs do not require rerunning the simulations.
+
+To repeat just the driven comparisons or just the changes in final strain, use the same executable.
+
+```bash
+python3 rerun_startup.py .tmp/epm2d --review
+bash run_window_check.sh .tmp/epm2d .tmp/windows.txt
+```
+
+The window checks keep all seeds and run counts fixed. At rate 0.03, extending the L = 512 record at T = 0 leaves participation unchanged at 0.30194. At T = 0.01 it changes from 0.27915 to 0.30926. At rate 0.003 and T = 0 the L = 128, 256 and 512 drift remains when all records extend to strain 1.20.

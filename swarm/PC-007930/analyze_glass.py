@@ -4,8 +4,9 @@ import os, re, glob, json
 import numpy as np
 from scipy.ndimage import gaussian_filter1d
 
-DATA_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "glass_data")
-OUT_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "analysis_out")
+ROOT = os.environ.get("PC007930_DATA_ROOT", os.path.dirname(os.path.abspath(__file__)))
+DATA_DIR = os.path.join(ROOT, "glass_data")
+OUT_DIR = os.path.join(ROOT, "analysis_out")
 os.makedirs(OUT_DIR, exist_ok=True)
 
 
@@ -24,6 +25,7 @@ def parse_lines(path):
                     d[k] = float(v.rstrip("s"))
                 except ValueError:
                     d[k] = v
+            d.pop("elapsed", None)
             rows.append(d)
     return rows
 
@@ -106,7 +108,7 @@ def main():
             mat = np.array([np.interp(gg, c["g"], c["s"]) for c in cms])
             mcur = mat.mean(axis=0)
             cc = float(np.max(-np.diff(mcur) / np.diff(gg)))
-            cd = float(N * np.max(mat.var(axis=0))) if len(cms) > 1 else 0.0
+            cd = float(N * np.max(mat.var(axis=0))) if len(cms) > 1 else None
             rec = {
                 "T": 0.0, "gdot": gd, "N": N, "L": float(np.sqrt(N)), "n": len(sub),
                 "G": float(np.mean([c["G"] for c in cms])),
@@ -116,14 +118,17 @@ def main():
                 "dg1090": float(np.mean([c["dg1090"] for c in cms])),
                 "chi_con": cc, "chi_dis": cd,
                 "pr_dump": float(np.mean([r["pr_dump"] for r in sub])),
-                "pr_dump_se": float(np.std([r["pr_dump"] for r in sub], ddof=1) / np.sqrt(len(sub))) if len(sub) > 1 else 0.0,
+                "pr_dump_se": float(np.std([r["pr_dump"] for r in sub], ddof=1) / np.sqrt(len(sub))) if len(sub) > 1 else None,
                 "xi_dump": float(np.mean([r["xi_dump"] for r in sub])),
-                "xi_dump_se": float(np.std([r["xi_dump"] for r in sub], ddof=1) / np.sqrt(len(sub))) if len(sub) > 1 else 0.0,
+                "xi_dump_se": float(np.std([r["xi_dump"] for r in sub], ddof=1) / np.sqrt(len(sub))) if len(sub) > 1 else None,
             }
             fss_rows.append(rec)
+            cd_s = "n/a" if cd is None else f"{cd:.1f}"
+            pr_se = "n/a" if rec['pr_dump_se'] is None else f"{rec['pr_dump_se']:.4f}"
+            xi_se = "n/a" if rec['xi_dump_se'] is None else f"{rec['xi_dump_se']:.2f}"
             print(f"gd={gd_str:>4s} N={N:4d} (n={len(sub)}): spk={rec['spk']:.4f} dsig={rec['dsig']:.4f} "
-                  f"dg={rec['dg1090']:.4f} cc={cc:5.2f} cd={cd:5.1f} "
-                  f"pr_dump={rec['pr_dump']:.4f}({rec['pr_dump_se']:.4f}) xi_dump={rec['xi_dump']:.2f}({rec['xi_dump_se']:.2f})")
+                  f"dg={rec['dg1090']:.4f} cc={cc:5.2f} cd={cd_s:>5} "
+                  f"pr_dump={rec['pr_dump']:.4f}({pr_se}) xi_dump={rec['xi_dump']:.2f}({xi_se})")
     out["T0_fss"] = fss_rows
 
     print("\n=== 4. PAIRED FINITE-T AT gdot=3e-3 (N=1024 n=6, N=2048 n=4, N=4096 n=2) ===")
@@ -224,7 +229,8 @@ def main():
     out["paired_gd3e-4"] = t_3e4_out
 
     with open(os.path.join(OUT_DIR, "glass_summary.json"), "w") as f:
-        json.dump(out, f, indent=2)
+        json.dump(out, f, indent=2, allow_nan=False)
+        f.write("\n")
     print(f"\nSaved {os.path.join(OUT_DIR, 'glass_summary.json')}")
 
 
