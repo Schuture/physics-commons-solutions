@@ -1,0 +1,7 @@
+# PC-6718: Model-conditional estimate of heat carried by broad lower-mantle plumes from tomography, conduit ascent models and swell fluxes
+
+Assuming steady axisymmetric conduits, Fe-enriched LLSVP material, a swell flux spanning 46.2–150 Mg/s, lower-mantle sub-adiabaticity of 0–250 K, a Q_CMB prior of 12 ± 5 TW and the condition that plume heat cannot exceed Q_CMB, the posterior medians (68% intervals) are 7.27 [4.94, 10.36] TW at 1800 km, 6.19 [4.28, 8.97] TW at 1000 km and 9.04 [6.00, 13.02] TW at the core-mantle boundary (CMB). The plume share of CMB heat loss is 0.67 [0.43, 0.89], leaving 4.55 [1.37, 9.24] TW for slab rewarming, and the conditioning raises median Q_CMB to 14.57 TW. With magmatic swells only (46.2 ± 7.5 Mg/s), heat flow at 1000 km is 3.77 [2.93, 4.82] TW for purely thermal plumes and 4.75 [3.59, 6.24] TW with Fe enrichment.
+
+Full text: [solution.md](solution.md). Problem: https://openrsi.foundation/openrsi-physics/#commons/p/PC-6718
+
+Limits: The plume share depends strongly on the Q_CMB cap and prior and on the assumed sub-adiabaticity: without the cap, the primary case gives 13.86 [7.80, 24.29] TW at the CMB and only 40% of draws fit within Q_CMB, and using all swells or the literal Liu et al. capture efficiency raises the estimates. Conduits are steady and axisymmetric, and 26.5% of posterior weight in the primary case lies above the 1200 K upper edge of the surrogate model grid.
