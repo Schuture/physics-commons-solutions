@@ -1,25 +1,20 @@
 #!/usr/bin/env python3
+"""Benchmark A with warped initial coordinate labels.
+Test same-receiver Legendre correlations (D=0) weighted by initial proper area.
+Run test_exact_benchmarks.py first. There is no D>0 inversion here.
 """
-Coordinate-free optical-distance-binned angular correlator C_l(D; tau) test!
-Applies an exact nonlinear 4D diffeomorphism Chart N -> Chart S2 that warps
-BOTH time slicing AND the initial spatial coordinates on Sigma_i itself:
-  x_N = x_S + 0.14 * sin(x_S),  y_N = y_S + 0.14 * sin(y_S)  (even at t = 0!)
-  t_N = t_S + 0.08 * (cos(x_S) * sin(0.7 t_S) / 0.7 + cos(x_S + y_S) * sin(1.1 t_S) / 1.1)
-Shows that:
-  - Any FFT over coordinate labels (even initial labels X_p on Sigma_i!) BREAKS on Chart S2.
-  - The optical-distance-binned Legendre correlator C_l(D; tau) (using ONLY invariant
-    pairwise proper/optical distance D_pq and sky angles theta_12 = arccos(n1.n2)!)
-    remains strictly INVARIANT across Chart N, Chart S, AND Chart S2!
-"""
-import os, subprocess, sys
+from runtime import TMP, DAT, prepare
+import json
+import os, subprocess
 import numpy as np
 from scipy.special import eval_legendre
-sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import extract_spectrum as es
+from sky_audit import pack
 from test_exact_benchmarks import write_out_bin, adm_from_g4
 import york_tt as yt
 
 def main():
+    prepare()
     L = 2.0 * np.pi
     nx = ny = 32; nz = 1
     nt = 31
@@ -98,22 +93,22 @@ def main():
         Ats = c[None,None,...]*(Kij - (1.0/3.0)*gam_f*Ktr[None,None,...])
         K[it] = Ktr
         At[it] = np.stack([Ats[0,0], Ats[0,1], Ats[0,2], Ats[1,1], Ats[1,2], Ats[2,2]], axis=0)
-    pS2 = ".tmp/PC-003788/benchA_S2.bin"
+    pS2 = (TMP / "benchA_S2.bin")
     write_out_bin(pS2, times, L, chi, gt, K, At, alp, bet)
 
-    sS2 = ".tmp/PC-003788/benchA_skyS2.bin"
-    subprocess.run([".tmp/PC-003788/geodesic_clock", pS2, "sky", sS2, "4.5", "2.5", "8", "8", "1", "14", "14", "0.08", "0.04"],
-                   env={**os.environ, "OMP_NUM_THREADS": "2"}, check=True)
+    sS2 = (TMP / "benchA_skyS2.bin")
+    subprocess.run([(TMP / "geodesic_clock"), pS2, "sky", sS2, "4.5", "2.5", "8", "8", "1", "14", "14", "0.08", "0.04"],
+                   env={**os.environ, "OMP_NUM_THREADS": "1", "PC_CONSISTENT_SHOOT": "0"}, check=True)
+    pack("A_S2", sS2)
 
-    # Compare coordinate-label FFT spectrum on Chart N vs Chart S2 (SHOULD FAIL on S2!)
-    rN = es.analyze_sky(".tmp/PC-003788/benchA_skyN.bin", a_eff=1.0, H_eff=1.0)
+    # Coordinate-label FFTs use different tags in chart S2.
+    rN = es.analyze_sky((TMP / "benchA_skyN.bin"), a_eff=1.0, H_eff=1.0)
     rS2 = es.analyze_sky(sS2, a_eff=1.0, H_eff=1.0)
-    print("=== Coordinate-label FFT spectrum (EXPECTED TO FAIL on S2 because Sigma_i warped!) ===")
+    print("=== Template output on different initial tag lattices ===")
     print(f"  Chart N  (m=1,2,3): { {m: f'{12*v:.4e}' for m,v in rN['shell_gw_obs'].items() if m<=3} }")
     print(f"  Chart S2 (m=1,2,3): { {m: f'{12*v:.4e}' for m,v in rS2['shell_gw_obs'].items() if m<=3} }")
 
-    # Compare coordinate-free sky-averaged Legendre auto-correlator C_l(D=0) = (1/V_i) int dV_i C_l(x)!
-    # Using exact intrinsic volume element sqrt(det gamma_{Sigma_i}) d^2 X_S on Sigma_i!
+    # Sky-averaged Legendre auto-correlator with the initial proper-area weight.
     def compute_inv_Cl0(sky_path, p_bin, ls=(0,1,2,3,4,5,6)):
         sk = es.load_sky(sky_path)
         t0, L0, nt0, d0 = yt.load_snapshot(p_bin, 0)
@@ -127,8 +122,8 @@ def main():
         gyy = d0[4, ::step, ::step, 0] / chi0
         dA = np.sqrt(np.maximum(1e-30, gxx*gyy - gxy*gxy))
         dA = dA / np.sum(dA)
-        # Compute sky-averaged C_l = sum_p dA_p sum_{m=-l}^l |a_{lm}(p)|^2 / (4*pi)
-        # Equivalently using P_l(n1.n2) directly (100% SO(3) invariant — invariant under ANY triad rotation!)
+        # Normalized sky weights. By the addition theorem divide sum_m |a_lm|^2
+        # by 4*pi*(2*l+1). This rotation invariance holds for exact angular integration.
         dirs = es.ray_dirs(sk["mus"], sk["phis"]).reshape(-1, 3) # (nsky, 3)
         W = np.broadcast_to(sk["wmu"][:, None] * (2*np.pi/sk["nphi"]), (sk["nmu"], sk["nphi"])).ravel() / (4*np.pi)
         cos_th = np.clip(dirs @ dirs.T, -1.0, 1.0)
@@ -143,12 +138,30 @@ def main():
             out[l] = float(val)
         return out
 
-    clN  = compute_inv_Cl0(".tmp/PC-003788/benchA_skyN.bin", ".tmp/PC-003788/benchA_N.bin")
-    clS  = compute_inv_Cl0(".tmp/PC-003788/benchA_skyS.bin", ".tmp/PC-003788/benchA_S.bin")
+    clN  = compute_inv_Cl0((TMP / "benchA_skyN.bin"), (TMP / "benchA_N.bin"))
+    clS  = compute_inv_Cl0((TMP / "benchA_skyS.bin"), (TMP / "benchA_S.bin"))
     clS2 = compute_inv_Cl0(sS2, pS2)
-    print("\n=== Coordinate-FREE proper-volume-weighted C_l(D=0) across Chart N, S, AND S2 (warped Sigma_i!) ===")
+    print("\n=== Proper-area-weighted C_l(D=0) across Chart N, S, AND S2 (warped Sigma_i!) ===")
     for l in [3, 4, 5, 6]:
         print(f"  l={l}:  N={clN[l]:.8e}  |  S={clS[l]:.8e}  (rel={abs(clS[l]/clN[l]-1):.2e})  |  S2={clS2[l]:.8e}  (rel={abs(clS2[l]/clN[l]-1):.2e})")
+
+    # Regenerate each field of the compact flat benchmark archive.
+    result = {}
+    for chart, cl in (("N",clN), ("S",clS), ("S2",clS2)):
+        path = TMP / f"benchA_{chart}.bin"
+        sky = TMP / f"benchA_sky{chart}.bin"
+        sp = es.analyze_sky(sky, a_eff=1., H_eff=1.)
+        y = yt.compute_standard_and_york(path, idx=22)
+        result["cl0_"+chart] = cl
+        # Legacy fft_gw_* keys store 12 times the flat template output.
+        result["fft_gw_"+chart] = {m: 12*v for m,v in sp["shell_gw_obs"].items()}
+        for field in ("met", "At", "York"):
+            result.setdefault(field+"_hdot2", {})[chart] = 12*y["H_V"]**2*y["Om_"+field]
+        result.setdefault("fit_res_k2", {})[chart] = sp["shell_fit_res"][2]
+        result.setdefault("fit_l2_k2", {})[chart] = sp["shell_fit_l2"][2]
+        result["stats_"+chart] = sp["stats"]
+    (DAT / "opt_dist_S2.json").write_text(json.dumps(result, indent=2, allow_nan=False)+"\n")
+
 
 if __name__ == "__main__":
     main()

@@ -1,25 +1,12 @@
 #!/usr/bin/env python3
+"""Benchmark A, a prescribed linear traveling wave on a flat background.
+Compare the analytic derivative power with the constant-amplitude template in
+two charts related by a finite 4D diffeomorphism. Benchmark B is a separate,
+failed recovery test in benchB_dpw.py.
 """
-Exact analytic & 2nd-order perturbative benchmarks for our observer-based geodesic-clock
-(l >= 3, m = +-2) extraction pipeline:
-
-  Benchmark A: Exact propagating linear+nonlinear GW wave on flat/FLRW background,
-    written in Chart N (TT/Newtonian) AND pulled back via a large finite 4D slicing+shift
-    diffeomorphism into Chart S (synchronous-like). Verifies:
-      - exact recovery of Omega_GW(k) (and shell_fit_res -> 0!)
-      - exact invariance across Chart N and Chart S
-      - huge spurious enhancement in metric-TT and At-TT in Chart S
-
-  Benchmark B: Exact 2nd-order radiation-dominated scalar perturbation + induced GW h^{N(2)}_{ij}
-    (Domenech-Pi-Wang 2512.15704), with BOTH Chart N (Newtonian) and Chart S (synchronous-like).
-    Verifies:
-      - exact recovery of h^{N(2)}_{ij} from the (l >= 3, m = +-2) spin-2 geodesic-clock filter
-      - exact cancellation of synchronous-gauge X_{ij}^{tt}, Y_{ij}^{tt} contamination
-      - exact failure of local (l=2) shear, metric-TT, At-TT, and York rho_K in Chart S!
-"""
-import os, struct, subprocess, sys
+from runtime import TMP, prepare
+import os, struct, subprocess
 import numpy as np
-sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import extract_spectrum as es
 import york_tt as yt
 
@@ -68,13 +55,14 @@ def adm_from_g4(g4):
     return chi, gt, alp, bet
 
 def run_benchmark_A():
+    prepare()
     print("================================================================")
-    print("BENCHMARK A: Free traveling GW + HUGE finite 4D gauge mode")
+    print("BENCHMARK A: Free traveling GW + finite chart transformation")
     print("================================================================")
     # Flat background (H_eff = 0, a = 1) with single mode k = (2, 1, 0) * k0, L = 2*pi (k0=1, k=sqrt(5))
     # h_+ = A_gw * cos(k.x - k*t) in Chart N; Chart S applies a finite 4D slicing+shift diffeomorphism
     # t_N = t_S + T(t_S, x_S, y_S), x_N = x_S + d_x L(t_S, x_S, y_S), y_N = y_S + d_y L(t_S, x_S, y_S)
-    # with amplitude A_gauge >> A_gw (creates HUGE spurious metric-TT and At-TT in Chart S!)
+    # with amplitude A_gauge >> A_gw
     L = 2.0 * np.pi
     nx = ny = 32; nz = 1
     nt = 31
@@ -137,7 +125,7 @@ def run_benchmark_A():
         J[...,3,3] = 1.0
         return tN, xN, yN, J
 
-    # Build Chart N and Chart S datasets (computing exact K_{ij} by centered time finite-diff for At-TT!)
+    # Build Chart N and Chart S datasets (approximating K_{ij} by centered time differences)
     def build_chart(use_S, outpath):
         chi = np.zeros((nt, nx, ny, nz))
         gt  = np.zeros((nt, 6, nx, ny, nz))
@@ -177,17 +165,19 @@ def run_benchmark_A():
             At[it] = np.stack([Ats[0,0], Ats[0,1], Ats[0,2], Ats[1,1], Ats[1,2], Ats[2,2]], axis=0)
         write_out_bin(outpath, times, L, chi, gt, K, At, alp, bet)
 
-    pN = ".tmp/PC-003788/benchA_N.bin"
-    pS = ".tmp/PC-003788/benchA_S.bin"
+    pN = (TMP / "benchA_N.bin")
+    pS = (TMP / "benchA_S.bin")
     build_chart(False, pN)
     build_chart(True,  pS)
 
-    # Run geodesic_clock on BOTH charts at tau_r = 4.5, R = 2.5!
-    sN = ".tmp/PC-003788/benchA_skyN.bin"
-    sS = ".tmp/PC-003788/benchA_skyS.bin"
-    for p, s in [(pN, sN), (pS, sS)]:
-        subprocess.run([".tmp/PC-003788/geodesic_clock", p, "sky", s, "4.5", "2.5", "8", "8", "1", "14", "14", "0.08", "0.04"],
-                       env={**os.environ, "OMP_NUM_THREADS": "2"}, check=True)
+    # Use the same fixed receiver time and affine length in both charts.
+    from sky_audit import pack
+    sN = (TMP / "benchA_skyN.bin")
+    sS = (TMP / "benchA_skyS.bin")
+    for chart,p,s in [("N",pN,sN), ("S",pS,sS)]:
+        subprocess.run([(TMP / "geodesic_clock"), p, "sky", s, "4.5", "2.5", "8", "8", "1", "14", "14", "0.08", "0.04"],
+                       env={**os.environ, "OMP_NUM_THREADS": "1", "PC_CONSISTENT_SHOOT": "0"}, check=True)
+        pack("A_"+chart, s)
 
     # Analytic <hdot_{ij}^2> for h_+ = A_p cos(ph), h_x = A_x sin(ph):
     #   hdot_+ = A_p*k*sin(ph), hdot_x = -A_x*k*cos(ph)
@@ -199,7 +189,7 @@ def run_benchmark_A():
     skN = es.load_sky(sN); skS = es.load_sky(sS)
     dz = np.abs(skN["z"] - skS["z"])
 
-    # Compute standard metric-TT & At-TT at t=4.5 (idx=22 -> t=4.4)
+    # The comparison snapshot is at t=4.4 (index 22).
     yN = yt.compute_standard_and_york(pN, idx=22)
     yS = yt.compute_standard_and_york(pS, idx=22)
     # Convert Om_met, Om_At (normalized by H_V^2 -> multiply by 12*H_V^2 to get <hdot^2>!)
@@ -218,9 +208,9 @@ def run_benchmark_A():
     print(f"At-TT      <hdot^2>: Chart N = {hsq_At_N:.6e}  |  Chart S = {hsq_At_S:.6e}  (ratio S/N = {hsq_At_S/hsq_At_N:.2f}x)")
     yN_h = 12*yN['H_V']**2*yN['Om_York']; yS_h = 12*yS['H_V']**2*yS['Om_York']
     print(f"York-TT    <hdot^2>: Chart N = {yN_h:.6e}  |  Chart S = {yS_h:.6e}  (ratio S/N = {yS_h/yN_h:.3f}x)")
-    print(f"OURS (obs) <hdot^2>: Chart N = {hsq_obs_N:.8e}  |  Chart S = {hsq_obs_S:.8e}  (err N={abs(hsq_obs_N/hdot_sq_true-1):.3e}, err S={abs(hsq_obs_S/hdot_sq_true-1):.3e})")
-    print(f"OURS fit_res (k=2):  Chart N = {rN['shell_fit_res'][2]:.3e}  |  Chart S = {rS['shell_fit_res'][2]:.3e}")
-    print(f"OURS non-(2,1) leak: Chart N = {hsq_leak_N:.3e}  |  Chart S = {hsq_leak_S:.3e}")
+    print(f"Free-wave fit <hdot^2>: Chart N = {hsq_obs_N:.8e}  |  Chart S = {hsq_obs_S:.8e}  (err N={abs(hsq_obs_N/hdot_sq_true-1):.3e}, err S={abs(hsq_obs_S/hdot_sq_true-1):.3e})")
+    print(f"Mean fit residual (k=2):  Chart N = {rN['shell_fit_res'][2]:.3e}  |  Chart S = {rS['shell_fit_res'][2]:.3e}")
+    print(f"Power outside shell 2: Chart N = {hsq_leak_N:.3e}  |  Chart S = {hsq_leak_S:.3e}")
 
 if __name__ == "__main__":
     run_benchmark_A()

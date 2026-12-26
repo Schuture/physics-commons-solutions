@@ -2,27 +2,23 @@
 """
 Production convergence & multi-gauge comparison suite for PC-003788.
 Runs full 3+1 BSSN Einstein-scalar evolutions (monodromy oscillon potential of Kou et al. 2112.07626)
-from exact spectral-Newton constraint-satisfying initial data (H_res ~ 1e-14, M_i = 0)
+from spectral-Newton initial data (H_res ~ 1e-14, M_i = 0)
 across 4 independent admissible gauges:
   g0: synchronous / geodesic slicing (alpha=1, beta=0)
   g1: cosmological 1+log zero-shift (eta_L=0.5, beta=0)
   g2: radiation gauge (tau_R=0.5, beta=0)
   g3: cosmological 1+log + Gamma-driver shift (b_G=0.75, eta_G=1.0)
-at resolutions N = 32, 48, 64, 96, 128 (relied-on: N=96, one beyond: N=128).
+at resolutions N = 32, 48, 64, 96, 128.
 Also runs:
   - Kreiss-Oliger sensitivity test (sigma_ko = 0.0 vs 0.05 at N=64)
-  - Ray quadrature / step convergence test ((nmu,nphi) = (8,8), (12,12), (16,16))
-  - Full-3D (NZ = NX, no Killing symmetry!) 4-gauge test at N = 24^3 and 32^3.
-Saves compact JSON summaries to submission/PC-003788/data/ and deletes bulky out*.bin files!
+  - Ray quadrature / step sensitivity test (q = 8, 12, 16, 20)
+  - See run_3d_check.py for the separate 3D test.
+Writes JSON to the scratch data folder. shell_gw_obs is a template diagnostic.
 """
 import json, os, subprocess, sys, time
-from concurrent.futures import ThreadPoolExecutor
 import numpy as np
 
-TMP = ".tmp/PC-003788"
-DAT = "submission/PC-003788/data"
-os.makedirs(DAT, exist_ok=True)
-sys.path.insert(0, TMP)
+from runtime import TMP, DAT, CODE, prepare
 import extract_spectrum as es
 import york_tt as yt
 
@@ -100,14 +96,16 @@ def run_one_gauge(nx, nz, L, g, dt, t_end, save_every, diag_every, init_bin, tag
                    env=env, check=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     t_sky = time.time() - t1
     sk = es.load_sky(sf)
-    # Estimate L_com from observer-measured average tau_e and a(tau) in FLRW approx:
-    # From z_mono = a_r / a_e - 1 and R = affine length, subhorizon L_com ~ R / a_V * (1+z_mono/2)
-    # Use a_eff = yk["a_V"], H_eff = yk["H_V"] for direct apples-to-apples comparison!
+    # Historical proxy for comparison only. It uses slice quantities a_V, H_V
+    # and an unweighted arithmetic z average, unlike z_mono in extract_spectrum.
     L_com = R / yk["a_V"] * (1.0 + 0.5 * float(np.mean(sk["z"])))
     spec = es.analyze_sky(sf, a_eff=yk["a_V"], H_eff=yk["H_V"], L_com=L_com)
     if not keep_bin and os.path.exists(ob):
         os.remove(ob)
-    print(f"  [done] {tag} g{g} ({GAUGE_NAMES[g]}): bssn={t_bssn:.1f}s sky={t_sky:.1f}s H_end={diag[chr(72)+chr(95)+chr(108)+chr(50)+chr(95)+chr(101)+chr(110)+chr(100)]:.2e} Om_met={yk[chr(79)+chr(109)+chr(95)+chr(109)+chr(101)+chr(116)]:.3e} Om_At={yk[chr(79)+chr(109)+chr(95)+chr(65)+chr(116)]:.3e} Om_York={yk[chr(79)+chr(109)+chr(95)+chr(89)+chr(111)+chr(114)+chr(107)]:.3e} m2_2={spec[chr(115)+chr(104)+chr(101)+chr(108)+chr(108)+chr(95)+chr(109)+chr(50)].get(2,0):.4e} gw_2={spec[chr(115)+chr(104)+chr(101)+chr(108)+chr(108)+chr(95)+chr(103)+chr(119)+chr(95)+chr(111)+chr(98)+chr(115)].get(2,0):.4e}", flush=True)
+    print(f"  {tag} {GAUGE_NAMES[g]} bssn={t_bssn:.1f}s sky={t_sky:.1f}s "
+          f"H_end={diag['H_l2_end']:.2e} Om_At={yk['Om_At']:.3e} "
+          f"m2={spec['shell_m2']} template={spec['shell_gw_obs']} "
+          f"mean_fit_res={spec['shell_fit_res']}", flush=True)
     return {
         "gauge_id": g, "gauge": GAUGE_NAMES[g],
         "t_bssn_s": round(t_bssn, 2), "t_sky_s": round(t_sky, 2),
@@ -117,6 +115,7 @@ def run_one_gauge(nx, nz, L, g, dt, t_end, save_every, diag_every, init_bin, tag
         "shell_m2": {str(k): v for k, v in spec["shell_m2"].items()},
         "shell_gw_obs": {str(k): v for k, v in spec["shell_gw_obs"].items()},
         "shell_fit_res": {str(k): v for k, v in spec["shell_fit_res"].items()},
+        "shell_fit_l2": {str(k): v for k, v in spec["shell_fit_l2"].items()},
         "sky_file": sf,
     }
 
@@ -137,6 +136,7 @@ def compare_skies(res_list, ref_idx=1):
     return out
 
 def run_2d_convergence():
+    prepare()
     print("=== 2D Full-GR Convergence Suite: N = 32, 48, 64, 96, 128 ===")
     L = 16.0; t_end = 8.0; tau_r = 7.0; R = 4.0
     # Snapshot t = 7.0 -> index 35 out of 0..40 (dt_save = 0.2)
@@ -151,21 +151,18 @@ def run_2d_convergence():
     for nx, dt, se, de in configs:
         tag = f"conv2d_N{nx}"
         init_bin = f"{TMP}/init_{tag}.bin"
-        subprocess.run([sys.executable, f"{TMP}/init_data.py",
+        subprocess.run([sys.executable, str(CODE / "init_data.py"),
                         "--nx", str(nx), "--ny", str(nx), "--nz", "1",
                         "--L", str(L), "--kappa", "1.0", "--pot_type", "0",
                         "--mass", "1.0", "--M_pot", "0.1", "--alpha_pot", "0.18",
                         "--mode", "twomode", "--amp", "0.10", "--phi0", "0.15",
                         "--out", init_bin],
                        env={**os.environ, "OMP_NUM_THREADS": "1"}, check=True)
-        print(f"Running N={nx} (dt={dt}, se={se}) (4 gauges, max 2 concurrent threads)...", flush=True)
-        with ThreadPoolExecutor(max_workers=2) as ex:
-            futs = [ex.submit(run_one_gauge, nx, 1, L, g, dt, t_end, se, de, init_bin, tag,
-                              tau_r, R, 8, 12, 12, 0.10, 0.05, 0.05, 35, 0.1, 0.18, False, 1)
-                    for g in [0, 1, 2, 3]]
-            res_list = [f.result() for f in futs]
+        print(f"Running N={nx} (dt={dt}, se={se}) (4 gauges, serial)...", flush=True)
+        res_list = [run_one_gauge(nx, 1, L, g, dt, t_end, se, de, init_bin, tag,
+                                  tau_r, R, 8, 12, 12, 0.10, 0.05, 0.05, 35)
+                    for g in range(4)]
         cmp = compare_skies(res_list, ref_idx=1)
-        # Clean sky files for non-64/128? Keep tiny (150KB each -> 3MB total)!
         for r in res_list:
             del r["sky_file"]
         all_res[str(nx)] = {"runs": res_list, "sky_diff_vs_1pluslog": cmp}
@@ -181,40 +178,44 @@ def run_2d_convergence():
         o_1 = res_list[1]["shell_gw_obs"]["2"]
         print(f"  N={nx:3d}: H_l2(sync)={h_sync:.2e} H_l2(1+log)={h_1log:.2e} | "
               f"rms_dz: sync={d_sync:.2e} rad={d_rad:.2e} gam={d_gam:.2e} | "
-              f"At(k=2) s/r={a_s/a_r:.2f}x | obs(k=2) s/1+log={o_s/o_1:.6f}")
+              f"At(k=2) s/r={a_s/a_r:.2f}x | template(k=2) s/1+log={o_s/o_1:.6f}")
         with open(f"{DAT}/conv2d_results.json", "w") as f:
             json.dump(all_res, f, indent=2)
     print("CONV2D COMPLETE", flush=True)
     return all_res
 
 def run_ko_and_quad_checks():
+    prepare()
     print("=== KO=0 sensitivity check (N=64, g0 & g1) and ray-quadrature check ===")
     L = 16.0; t_end = 8.0; tau_r = 7.0; R = 4.0; nx = 64
     init_bin = f"{TMP}/init_conv2d_N64.bin"
+    if not os.path.exists(init_bin):
+        subprocess.run([sys.executable, str(CODE / "init_data.py"), "--nx", "64",
+                        "--ny", "64", "--nz", "1", "--L", "16", "--mode", "twomode",
+                        "--amp", "0.10", "--phi0", "0.15", "--out", init_bin], check=True)
     out = {}
-    with ThreadPoolExecutor(max_workers=2) as ex:
-        futs = [ex.submit(run_one_gauge, nx, 1, L, g, 0.02, t_end, 10, 40, init_bin, "ko0_N64",
-                          tau_r, R, 8, 12, 12, 0.08, 0.04, 0.0, 35, 0.1, 0.18, False, 1)
-                for g in [0, 1]]
-        res_ko0 = [f.result() for f in futs]
+    res_ko0 = [run_one_gauge(nx, 1, L, g, 0.02, t_end, 10, 40, init_bin, "ko0_N64",
+                             tau_r, R, 8, 12, 12, 0.08, 0.04, 0.0, 35)
+               for g in (0,1)]
     out["ko0_diff"] = compare_skies(res_ko0, ref_idx=1)
     for r in res_ko0:
         del r["sky_file"]
     out["ko0_runs"] = res_ko0
-    # Ray quadrature check using N=64 g0 & g1 saved? Re-run g1 with keep_bin=True and test (nmu,nphi)=(8,8),(12,12),(16,16),(20,20)
+    # Save the 1+log evolution to compare the original quadratures.
     r_keep = run_one_gauge(nx, 1, L, 1, 0.02, t_end, 10, 40, init_bin, "quad_N64",
-                           tau_r, R, 8, 12, 12, 0.08, 0.04, 0.05, 35, 0.1, 0.18, True, 2)
+                           tau_r, R, 8, 12, 12, 0.08, 0.04, 0.05, 35, 0.1, 0.18, True, 1)
     ob = f"{TMP}/out_quad_N64_g1.bin"
     qres = {}
     for nm, dt_t, dl in [(8, 0.08, 0.04), (12, 0.08, 0.04), (16, 0.04, 0.02), (20, 0.04, 0.02)]:
         sf = f"{TMP}/sky_quad_{nm}.bin"
         subprocess.run([f"{TMP}/geodesic_clock", ob, "sky", sf,
                         str(tau_r), str(R), "8", "8", "1", str(nm), str(nm), str(dt_t), str(dl)],
-                       env={**os.environ, "OMP_NUM_THREADS": "2"}, check=True,
+                       env={**os.environ, "OMP_NUM_THREADS": "1"}, check=True,
                        stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
         sp = es.analyze_sky(sf, a_eff=r_keep["york_and_std"]["a_V"], H_eff=r_keep["york_and_std"]["H_V"],
                             L_com=R / r_keep["york_and_std"]["a_V"] * (1.0 + 0.5 * r_keep["z_mono"]))
-        qres[str(nm)] = {"z_mono": sp["z_mono"], "shell_m2": sp["shell_m2"], "shell_gw_obs": sp["shell_gw_obs"], "stats": sp["stats"]}
+        qres[str(nm)] = {"z_mono": sp["z_mono"], "shell_m2": sp["shell_m2"], "shell_gw_obs": sp["shell_gw_obs"],
+                         "shell_fit_res": sp["shell_fit_res"], "shell_fit_l2": sp["shell_fit_l2"], "stats": sp["stats"]}
     if os.path.exists(ob):
         os.remove(ob)
     out["quad_conv"] = qres

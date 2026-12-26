@@ -1,0 +1,160 @@
+{
+  "B1_0.05": {
+    "epsilon": 0.05,
+    "eta_r": 4.0,
+    "R": 3.0,
+    "eta_e_background": 3.036588971875663,
+    "L_com": 0.9634110281243369,
+    "quadrature_order": 48,
+    "bins": {
+      "1": {
+        "k": 1.0,
+        "hprime_cosine": -0.001330622850035716,
+        "omega_reference": 2.360742892049562e-06,
+        "m2_linear": 1.2635709769848966e-11,
+        "endpoint_double_integral_relative_difference": 8.74916737996543e-15,
+        "original_on_affine_sky": {
+          "template_power": 3.823855115192862e-06,
+          "error_percent": 61.976771298167385,
+          "relative_residual": 0.002231179007196752,
+          "condition_2": 87.31374486239781
+        },
+        "affine_constant_amplitude": {
+          "template_power": 2.6197206069317863e-06,
+          "error_percent": 10.970178741378467,
+          "relative_residual": 0.000960793253132905,
+          "condition_2": 83.36752397034499
+        },
+        "affine_free_radiation": {
+          "template_power": 2.0891224177130814e-06,
+          "error_percent": -11.505720307418299,
+          "relative_residual": 0.0014726882416490935,
+          "condition_2": 93.85038577872194
+        },
+        "original_on_sky_without_shift": {
+          "template_power": 2.6321679632004634e-06,
+          "error_percent": 11.497443116952667,
+          "relative_residual": 0.0005211270550953009,
+          "condition_2": 87.31374486239781
+        },
+        "hprime_green_integral": -0.0013306228500357116
+      },
+      "2": {
+        "k": 2.23606797749979,
+        "hprime_cosine": 5.7109959057013586e-05,
+        "omega_reference": 4.34872989799169e-09,
+        "m2_linear": 3.7128179369711503e-09,
+        "endpoint_double_integral_relative_difference": 8.168509154933235e-16,
+        "original_on_affine_sky": {
+          "template_power": 1.2340139439723812e-08,
+          "error_percent": 183.76421919012898,
+          "relative_residual": 0.0002097559073891526,
+          "condition_2": 16.27317164471687
+        },
+        "affine_constant_amplitude": {
+          "template_power": 1.6575986980557796e-08,
+          "error_percent": 281.16846457198545,
+          "relative_residual": 0.0005487731019983345,
+          "condition_2": 15.506210561962734
+        },
+        "affine_free_radiation": {
+          "template_power": 7.030140563978448e-09,
+          "error_percent": 61.65962772774354,
+          "relative_residual": 0.00019990967652531766,
+          "condition_2": 16.343832075510246
+        },
+        "original_on_sky_without_shift": {
+          "template_power": 1.7297971209519328e-08,
+          "error_percent": 297.77065063313756,
+          "relative_residual": 0.0005047847311856017,
+          "condition_2": 16.27317164471687
+        },
+        "hprime_green_integral": 5.710995905702008e-05
+      }
+    }
+  },
+  "B1_0.01": {
+    "epsilon": 0.01,
+    "eta_r": 4.0,
+    "R": 3.0,
+    "eta_e_background": 3.036588971875663,
+    "L_com": 0.9634110281243369,
+    "quadrature_order": 48,
+    "bins": {
+      "1": {
+        "k": 1.0,
+        "hprime_cosine": -5.32249140014286e-05,
+        "omega_reference": 3.777188627279294e-09,
+        "m2_linear": 2.0217135631757968e-14,
+        "endpoint_double_integral_relative_difference": 6.500849648588051e-15,
+        "original_on_affine_sky": {
+          "template_power": 6.1181681843085645e-09,
+          "error_percent": 61.976771298167236,
+          "relative_residual": 0.002231179007196648,
+          "condition_2": 87.31374486239781
+        },
+        "affine_constant_amplitude": {
+          "template_power": 4.19155297109085e-09,
+          "error_percent": 10.970178741378401,
+          "relative_residual": 0.0009607932531329855,
+          "condition_2": 83.36752397034499
+        },
+        "affine_free_radiation": {
+          "template_power": 3.342595868340922e-09,
+          "error_percent": -11.505720307418411,
+          "relative_residual": 0.00147268824164908,
+          "condition_2": 93.85038577872194
+        },
+        "original_on_sky_without_shift": {
+          "template_power": 4.211468741120737e-09,
+          "error_percent": 11.497443116952688,
+          "relative_residual": 0.0005211270550951934,
+          "condition_2": 87.31374486239781
+        },
+        "hprime_green_integral": -5.3224914001428454e-05
+      },
+      "2": {
+        "k": 2.23606797749979,
+        "hprime_cosine": 2.2843983622805452e-06,
+        "omega_reference": 6.957967836786716e-12,
+        "m2_linear": 5.940508699153809e-12,
+        "endpoint_double_integral_relative_difference": 2.400503727266849e-16,
+        "original_on_affine_sky": {
+          "template_power": 1.9744223103554346e-11,
+          "error_percent": 183.76421919007453,
+          "relative_residual": 0.0002097559073890101,
+          "condition_2": 16.27317164471687
+        },
+        "affine_constant_amplitude": {
+          "template_power": 2.6521579168888858e-11,
+          "error_percent": 281.1684645719329,
+          "relative_residual": 0.0005487731019981826,
+          "condition_2": 15.506210561962734
+        },
+        "affine_free_radiation": {
+          "template_power": 1.1248224902363479e-11,
+          "error_percent": 61.65962772771398,
+          "relative_residual": 0.0001999096765251674,
+          "condition_2": 16.343832075510246
+        },
+        "original_on_sky_without_shift": {
+          "template_power": 2.7676753935226968e-11,
+          "error_percent": 297.7706506330801,
+          "relative_residual": 0.0005047847311853717,
+          "condition_2": 16.27317164471687
+        },
+        "hprime_green_integral": 2.2843983622808036e-06
+      }
+    }
+  },
+  "refinement": {
+    "1": {
+      "max_relative_change_48_to_80_with_tighter_ode": 1.7208456881689926e-13,
+      "relative_scaling_error": 1.3322676295501878e-15
+    },
+    "2": {
+      "max_relative_change_48_to_80_with_tighter_ode": 3.455014052633487e-13,
+      "relative_scaling_error": 1.6653345369377348e-15
+    }
+  }
+}

@@ -1,13 +1,12 @@
 #!/usr/bin/env python3
-"""
-Extract the coordinate-invariant observer-based stochastic GW spectrum from geodesic_clock sky output:
-  1) Wavevector-frame (l >= 3, m = +-2) spin-2 spherical-harmonic filter (kills ALL scalar, vector,
-     and local quadratic observer-motion / synchronous-shear terms!).
-  2) Exact finite-R retarded-null-cone transfer-function inversion (4x2 least-squares for l=3,4,5,6)
-     yielding both hdot_+^{obs}(tau, k) and hdot_x^{obs}(tau, k) plus consistency residual!
-  3) Coordinate-free optical-distance-binned angular correlation C_l(D; tau) (requires NO initial
-     coordinate labeling X_p on Sigma_i; handles arbitrary spatial+time diffeomorphisms!).
-  4) Propagation to present day (Omega_{GW,0}(f) h^2) via observer-measured H_eff, rho_eff, w_eff.
+"""Analyze geodesic-clock redshifts at fixed initial observer labels and frames.
+
+shell_m2 is measured multipole power. The legacy key shell_gw_obs stores
+filtered redshift power passed through a constant-amplitude free-wave template.
+It is a diagnostic, without scalar subtraction or an FLRW endpoint correction.
+shell_fit_res is an unweighted mean of active relative residuals. The additional
+shell_fit_l2 pools residuals and signals in quadrature over the whole shell.
+A good fit would still not identify the source of the signal.
 """
 import struct
 import numpy as np
@@ -42,37 +41,30 @@ def ray_dirs(mus, phis):
     return np.stack([ST * np.cos(PHI), ST * np.sin(PHI), MU], axis=-1)
 
 def transfer_matrix(kR, ls, mus, wmu, phis):
-    # Compute T_{l, +2}(kR; sgn=+1 and sgn=-1) for e_+ = e1 e1 - e2 e2
-    # In wavevector frame k = k * z_hat: z_gw(theta, phi) = 0.5 * sin^2(theta) * cos(2 phi) * F(mu, sgn)
-    # where F(mu, sgn) = (1 - exp(-i*(sgn - mu)*kR)) / (i*(sgn - mu))   [note: in units of hdot*R / kR = hdot/k!]
+    """Flat-space columns for h'_s(eta_r)/k, phase exp(i k (mu+s) chi)."""
     MU, PHI = np.meshgrid(mus, phis, indexing="ij")
     TH = np.arccos(np.clip(MU, -1.0, 1.0))
     S2 = 1.0 - MU*MU
     W = wmu[:, None] * (2.0 * np.pi / len(phis))
     M = np.zeros((len(ls), 2), dtype=np.complex128)
     for j, sgn in enumerate([+1.0, -1.0]):
-        denom = sgn - MU
-        fac = np.where(np.abs(denom) < 1e-10, kR, (1.0 - np.exp(-1j * denom * kR)) / (1j * denom))
-        # Using z_gw = 0.5 * hdot_k * (1/k) * S2 * cos(2 phi) * fac  [since hdot = -i*w*h -> integral hdot dt = ...]
-        # Check: h(t,x) = A * exp(i(k.x - sgn*k*t)) => d_t h = -i*sgn*k*h => int_0^R (d_t h) dlam
-        #   = A * (-i*sgn*k) * exp(i(k.x_r - sgn*k*t_r)) * int_0^R exp(-i*lam*(k.n - sgn*k)) dlam
-        #   Wait: x_e = x_r + R*n, t_e = t_r - R -> along past ray lam in [0,R]: x(lam)=x_r + lam*n, t(lam)=t_r - lam!
-        #   Phase: k.(x_r + lam*n) - sgn*k*(t_r - lam) = (k.x_r - sgn*k*t_r) + lam*k*(n.khat + sgn)!
-        #   So int_0^R d_t h dlam = hdot(t_r, x_r) * (exp(i*(sgn+mu)*kR) - 1) / (i*k*(sgn+mu))
-        #   = hdot(t_r, x_r) * (1/k) * (1 - exp(-i*(sgn-mu)*kR)) / (i*(sgn-mu))  [replacing mu -> -mu, equivalent for +-sgn!]
-        #   Specifically for past ray x(lam)=x_r + lam*n, t(lam)=t_r - lam:
-        #   z = (1/2) n^i n^j int_0^R (d_t h_{ij}) dlam  => factor = (exp(i*(sgn+mu)*kR) - 1) / (i*(sgn+mu))!
         denom_p = sgn + MU
-        fac_p = np.where(np.abs(denom_p) < 1e-10, kR, (np.exp(1j * denom_p * kR) - 1.0) / (1j * denom_p))
+        fac_p = np.full_like(MU, kR, dtype=complex)
+        np.divide(np.exp(1j*denom_p*kR) - 1., 1j*denom_p,
+                  out=fac_p, where=np.abs(denom_p) >= 1.e-10)
         Z_unit = 0.5 * S2 * np.cos(2.0 * PHI) * fac_p
         for il, l in enumerate(ls):
-            # sph_harm_y(l, m, polar=theta, azimuthal=phi)
             Y = sph_harm_y(l, 2, TH, PHI)
             M[il, j] = np.sum(W * np.conj(Y) * Z_unit)
     return M
 
 def analyze_sky(sky_path, a_eff=None, H_eff=None, L_com=None, ls=(3,4,5,6), use_div_z=True):
-    sk = load_sky(sky_path)
+    return analyze_arrays(load_sky(sky_path), a_eff, H_eff, L_com, ls, use_div_z)
+
+
+def analyze_arrays(sk, a_eff=None, H_eff=None, L_com=None, ls=(3,4,5,6), use_div_z=True,
+                   all_m=True):
+    """Fit the original template. all_m=False skips only the unused shell_all_l."""
     nox, noy, noz = sk["nox"], sk["noy"], sk["noz"]
     nmu, nphi = sk["nmu"], sk["nphi"]
     L, R, tau_r = sk["L"], sk["R"], sk["tau_r"]
@@ -80,7 +72,7 @@ def analyze_sky(sky_path, a_eff=None, H_eff=None, L_com=None, ls=(3,4,5,6), use_
     W = wmu[:, None] * (2.0 * np.pi / nphi)
     dirs = ray_dirs(mus, phis)  # (nmu, nphi, 3)
 
-    # Monopole expansion rate estimate from <z> (average over all observers and sky)
+    # Monopole over the observer tags and the sphere. The defaults are proxies.
     z_all = sk["z"]
     z_mono = float(np.sum(np.mean(z_all, axis=(0,1,2)) * W) / (4.0 * np.pi))
     if H_eff is None:
@@ -91,24 +83,26 @@ def analyze_sky(sky_path, a_eff=None, H_eff=None, L_com=None, ls=(3,4,5,6), use_
         # Subhorizon fallback: R / a_eff
         L_com = R / a_eff
 
-    # Divide out background monopole redshift 1 + z_mono = a_r / a_e (2512.15704 Eqs. (8), (13))
+    # Removing a common monopole leaves direction-dependent endpoint shifts.
     z_work = (z_all - z_mono) / (1.0 + z_mono) if use_div_z else z_all
     z_var_tot = float(np.sum(np.mean(z_work**2, axis=(0,1,2)) * W) / (4.0 * np.pi))
 
-    # FFT over observer initial tags X_r (invariant under all evolution-gauge changes!)
+    # FFT over fixed initial tags. Relabeling the points changes this FFT.
     Zk = np.fft.fftn(z_work, axes=(0,1,2)) / (nox * noy * noz)
     kx = 2.0 * np.pi * np.fft.fftfreq(nox, d=L/nox)
     ky = 2.0 * np.pi * np.fft.fftfreq(noy, d=L/noy)
     kz = np.array([0.0]) if noz == 1 else 2.0 * np.pi * np.fft.fftfreq(noz, d=L/noz)
     k0 = 2.0 * np.pi / L
 
-    # Compute exact angular multipole power C_l(k) for l=0..6 and (l>=3, m=+-2) power!
-    shell_m2 = {}    # sum |a_{l, +-2}|^2 (raw invariant sky spin-2 power)
-    shell_gw = {}    # reconstructed Omega_GW^obs from 4x2 transfer-function inversion
-    shell_res = {}   # 4x2 fit residual on active modes (GW consistency diagnostic!)
-    shell_all = {}   # l=0..6 raw multipole power
-    for l in range(7):
-        shell_all[l] = {}
+    # Quadrature estimates of angular multipoles, summed over Fourier shells.
+    shell_m2 = {}    # sum |a_{l, +-2}|^2
+    template_power = {}  # historical output key shell_gw_obs
+    shell_res = {}   # per-polarization relative residuals above the global cut
+    shell_squared_error = {}
+    shell_cond = {}
+    shell_signal = {}
+    shell_all = {l: {} for l in range(7)} if all_m else {}
+    matrices = {}
 
     b_norms = []
     mode_cache = []
@@ -137,7 +131,7 @@ def analyze_sky(sky_path, a_eff=None, H_eff=None, L_com=None, ls=(3,4,5,6), use_
                 ph_k = np.arctan2(dirs @ e2, dirs @ e1)
                 z_k = Zk[ix, iy, iz]
 
-                for l in range(7):
+                for l in shell_all:
                     cl = 0.0
                     for m in range(-l, l+1):
                         Y = sph_harm_y(l, m, th_k, ph_k)
@@ -148,14 +142,17 @@ def analyze_sky(sky_path, a_eff=None, H_eff=None, L_com=None, ls=(3,4,5,6), use_
                 ap2 = np.array([np.sum(W * np.conj(sph_harm_y(l,  2, th_k, ph_k)) * z_k) for l in ls])
                 am2 = np.array([np.sum(W * np.conj(sph_harm_y(l, -2, th_k, ph_k)) * z_k) for l in ls])
                 b_plus  = 0.5 * (ap2 + am2)
-                b_cross = (ap2 - am2) / (2.0j)
+                # e_cross gives sin(2 phi). Reversing this convention changes
+                # an overall sign but leaves every reported power/residual unchanged.
+                b_cross = (am2 - ap2) / (2.0j)
                 p_m2 = float(np.sum(np.abs(ap2)**2 + np.abs(am2)**2))
                 shell_m2[m_bin] = shell_m2.get(m_bin, 0.0) + p_m2
 
-                # In FLRW conformal variables: d_z_GW = (1/2) n^i n^j int_0^{L_com} d(eta) h'_{ij}
-                # with h'_{ij} = a_r * hdot_{ij} (where hdot = d/dtau at reception!).
-                # So transfer_matrix uses k_com * L_com, and sol * kmag = h'_k = a_r * hdot_k -> divide by a_eff!
-                M = transfer_matrix(kmag * L_com, ls, mus, wmu, phis)
+                # Flat, two-branch free wave. This transfer omits both the
+                # fixed-affine endpoint shift in FLRW and any driving source.
+                if kmag not in matrices:
+                    matrices[kmag] = transfer_matrix(kmag * L_com, ls, mus, wmu, phis)
+                M = matrices[kmag]
                 sol_p, _, _, _ = np.linalg.lstsq(M, b_plus, rcond=None)
                 sol_x, _, _, _ = np.linalg.lstsq(M, b_cross, rcond=None)
                 bpn = float(np.linalg.norm(b_plus)); bxn = float(np.linalg.norm(b_cross))
@@ -166,7 +163,11 @@ def analyze_sky(sky_path, a_eff=None, H_eff=None, L_com=None, ls=(3,4,5,6), use_
                 hdot_x = (sol_x[0] + sol_x[1]) * kmag / a_eff
                 pwr_hdot = 2.0 * (abs(hdot_p)**2 + abs(hdot_x)**2)
                 om_mode = pwr_hdot / (12.0 * H_eff**2) if H_eff != 0 else 0.0
-                shell_gw[m_bin] = shell_gw.get(m_bin, 0.0) + float(om_mode)
+                template_power[m_bin] = template_power.get(m_bin, 0.0) + float(om_mode)
+                shell_cond[m_bin] = max(shell_cond.get(m_bin, 0.0), float(np.linalg.cond(M)))
+                error2 = np.linalg.norm(M @ sol_p - b_plus)**2 + np.linalg.norm(M @ sol_x - b_cross)**2
+                shell_squared_error[m_bin] = shell_squared_error.get(m_bin, 0.) + float(error2)
+                shell_signal[m_bin] = shell_signal.get(m_bin, 0.) + bpn*bpn + bxn*bxn
                 mode_cache.append((m_bin, bpn, bxn, res_p, res_x))
 
     bmax = max(b_norms) if b_norms else 0.0
@@ -177,12 +178,19 @@ def analyze_sky(sky_path, a_eff=None, H_eff=None, L_com=None, ls=(3,4,5,6), use_
             shell_res.setdefault(m_bin, []).append(res_x)
 
     shell_res_mean = {m: float(np.mean(v)) for m, v in shell_res.items()}
+    for m,p in shell_m2.items():
+        # Sum over both angular signs is twice the polarization norm squared.
+        np.testing.assert_allclose(p, 2*shell_signal[m], rtol=1.e-12, atol=0.)
     return {
         "tau_r": tau_r, "R": R, "L": L, "L_com": L_com, "a_eff": a_eff, "H_eff": H_eff,
         "z_mono": z_mono, "z_var_tot": z_var_tot,
         "stats": sk["stats"],
         "shell_m2": shell_m2,
-        "shell_gw_obs": shell_gw,
+        "shell_gw_obs": template_power,
+        "template_description": "Fixed-amplitude free-wave fit to filtered redshift, no wave isolation",
+        "shell_fit_l2": {m: float(np.sqrt(shell_squared_error[m]/p)) for m,p in shell_signal.items() if p > 0},
+        "shell_fit_count": {m: len(v) for m, v in shell_res.items()},
+        "shell_condition_max": shell_cond,
         "shell_fit_res": shell_res_mean,
         "shell_all_l": shell_all,
     }

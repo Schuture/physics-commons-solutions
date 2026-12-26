@@ -1,162 +1,286 @@
-# PC-003788: Extracting Physical Stochastic Gravitational-Wave Spectra from Nonlinear Cosmological Simulations
+# PC-003788 — What geodesic redshift maps measure in nonlinear simulations
 
-**Verdict:** `partial` (rigorous coordinate-invariant observer-based construction, symbolic/analytic 2nd-order checks, 5-resolution × 4-gauge full-GR convergence study up to $N=128$, warped-$\Sigma_{\rm i}$ coordinate-free test, and full-3D check — with explicit scope boundaries on active-sourcing $O(\Phi^2)$ contamination, caustics, and finite-box wave-zone evolution).
+## 1. Revised claim
 
----
+**Partial result.** With the same initial slice, observer tags and frames, freely falling clocks give a reproducible redshift statistic in four evolution gauges. In the two-dimensionally inhomogeneous Einstein–scalar runs, the spread of the filtered power in shell 2 falls from 4.14% at $N=32$ to 0.0064% at $N=128$. The corresponding flat TT projection of conformal extrinsic curvature differs by a factor of 4.86 between synchronous and radiation slicings. This is a test of coordinate consistency for specified observers at fixed sampling.
 
-## 1. Exact Scope and Claim
+**The second-order spectrum recovery claim is withdrawn.** In the radiation-era tensor control B1, at $\epsilon=0.05$, $\eta_r=4$, $R=3$, the Newtonian bin-1 reference is $2.36074\times10^{-6}$. The original template gives $3.82408\times10^{-6}$ in chart N, **61.99% high**. Section 5.2 separates this error from numerical ray tracing. The successful flat free-wave test in Section 5.1 has a different time dependence and endpoint response.
 
-Given a globally hyperbolic spacetime region $(\mathcal{M}, g_{\mu\nu}, T_{\mu\nu})$ produced by a full nonlinear $3+1$ general-relativistic cosmological simulation on a periodic domain in any admissible coordinate chart $x^\mu = (t, x^i)$ ($\alpha > 0$, $\gamma_{ij}$ positive definite, smooth invertible diffeomorphism, prior to observer caustics), we construct a **diffeomorphism-invariant observer-based extraction procedure** anchored to a physically specified initial spacelike Cauchy slice $\Sigma_{\rm i}$ and initial observer 4-velocity prescription $u_p^\mu(0)$ (here, the constraint-satisfying CMC/time-symmetric slice $\Sigma_{\rm i}$ with $K = \mathrm{const}$, $\Pi = 0$, and $u_p^\mu(0) = n_{\Sigma_{\rm i}}^\mu$).
+**In the nonlinear runs, `gw_obs` denotes filtered redshift power passed through a free-wave template.** Its small cross-gauge spread coexists with large fit errors. Section 5.3 gives all three bins and the gauge-by-gauge values, including the bin-1 excess over every total $\tilde A$-TT diagnostic. Section 5.5 gives the only retained 3D bin. No wave component has been isolated in those runs. The requested general weak-limit recovery, stochastic GW spectrum during sourcing and present-day prediction remain open.
 
-We establish:
-1. **Explicit construction:** Freely falling timelike geodesic observers $\{\gamma_p(\tau_p)\}$ carrying parallel-transported orthonormal tetrads $\{e_{\hat 0}^\mu = u_p^\mu, e_{\hat i}^\mu(\tau_p)\}$ exchange past-directed null rays $x_\gamma^\mu(\lambda)$ of invariant affine length $\lambda = R$ (normalized by $-(u_r\cdot k_\gamma)|_r = 1$) to record the exact redshift sky map $z(\tau_r, p_r; \hat n, R) = (u_e \cdot k_\gamma)|_e / (u_r \cdot k_\gamma)|_r - 1$ and emitter proper time $\tau_e$, with emitter 4-velocity $u_e^\mu$ located by exact shooting to the same physical congruence on $\Sigma_{\rm i}$.
-2. **Spin-2 filtering & coordinate-free correlator:**
-   - For a fixed geometric initial slice $\Sigma_{\rm i}$ (varying arbitrary evolution gauges $\alpha(t,x), \beta^i(t,x)$ for $t > t_{\rm i}$), the wavevector-aligned $(\ell \ge 3, m = \pm 2)$ spherical-harmonic filter applied to $\delta z \equiv (z - z_{\rm mono})/(1+z_{\rm mono})$ annihilates identically all linear scalar modes (monopole, Sachs–Wolfe, ISW including acoustic $c_s = 1/\sqrt{3}$, Doppler, scalar shear $E'_{,ij}$), all linear vector modes (shift/vorticity), and all local quadratic receptor-motion / synchronous-gauge shear terms ($n^i n^j V_{r,i}\Delta X_j$, $n^i n^j \Delta X_i \Delta X_j$, $n^i n^j E_{,i}^{S'} E_{,j}^{S'}$), to machine precision ($< 3\times 10^{-16}$ in numerical quadrature). Inverting the finite-baseline retarded-null-cone transfer matrix $T_{\ell,\pm 2}(k_{\rm com} L_{\rm com})$ over $\ell = 3,4,5,6$ reconstructs $\Omega_{\rm GW}^{\rm obs}(k_{\rm phys}; \tau_r)$.
-   - When even the spatial coordinates on $\Sigma_{\rm i}$ are nonlinearly warped (Chart S2), coordinate-label FFTs break (4.7% shift and $2.4\times 10^{-6}$ mode leakage in our test), whereas the proper-volume-weighted, $SO(3)$-invariant Legendre sky auto-correlator $C_\ell(D=0; \tau_r)$ built from $P_\ell(\hat n_1\cdot\hat n_2)$ remains invariant to $3.4\times 10^{-6}$–$1.7\times 10^{-4}$ (while metric-TT, $\tilde A_{ij}$-TT, and York-TT disagree by $153\times$–$161\times$).
-3. **Second-order weak-field check (`arXiv:2512.15704` & `arXiv:2111.09163`):**
-   - Exact SymPy verification confirms both the exponential-metric relation $h_{ij}^{N(2)} = h_{ij}^{(2)} + \mathcal{P}_{ij}{}^{lk}(\sigma_l^{(1)}\sigma_k^{(1)} + E^{(1)}_{,lm}E^{(1)}_{,mk})$ (`2512.15704` Eq. (10)) and the linear-metric relation $h_{ij}^{S,tt} = h_{ij}^{N,tt} + X_{ij}^{tt} - Y_{ij}^{tt}$ (`2111.09163` Eq. (41), with $Y_{ij}$ in Eq. (42)), as well as the exact flat-Minkowski synchronous-gauge pathology: pulling flat space into Gaussian normal coordinates around $t = \epsilon(\cos X + \cos(X+Y))$ gives a **nonzero** flat-TT extrinsic curvature $K^{(2),\mathrm{TT}}_+(2,1) = \tau/10$ growing linearly in proper time ($\Omega_{\rm GW} \propto \tau^2$ in exact Minkowski space).
-   - **Wave-zone / free-GW limit (Benchmark A & B1):** Recovers the exact analytic traveling GW power $\langle\dot h_{ij}^2\rangle = 1.1125\times 10^{-4}$ to $0.13\%$ ($1.11107\times 10^{-4}$ in both Chart N and Chart S, agreeing to $3.4\times 10^{-6}$ relative while metric-TT blows up $2.94\times$ and $\tilde A_{ij}$-TT blows up $4.39\times$, with non-$(2,1)$ leakage $\le 1.3\times 10^{-12}$), and in FLRW radiation-era Benchmark B1 ($\Phi = 0$, exact $h^{N(2)}$) recovers $\Omega_{\rm GW}^{N(2)}(k=1) = 3.824\times 10^{-6}$ vs exact $3.840\times 10^{-6}$ ($0.40\%$ error) at $\epsilon=0.05$ (`Chart N`), while at $\epsilon=0.01$ `m2` agrees to $1.2\%$ between Chart N and S (vs $10.8\times$ metric-TT, $2.03\times$ $\tilde A_{ij}$-TT, and $1.45\times$ York-TT).
-   - **Important negative/honesty check — Active-sourcing scalar contamination (Benchmark B2):** With $\Phi^{(1)} \sim 7.3\times 10^{-3}$ active at both emission and reception alongside $h^{N(2)} \sim 1.15\times 10^{-4}$ (~100:1 scalar:tensor ratio), the $(\ell \ge 3, m=\pm 2)$ redshift multipole remains **strictly coordinate-invariant** across Chart N and Chart S (`1.6156e-10` vs `1.6147e-10` = $0.06\%$ at $k=1$; vs $33.2\times$ metric-TT and $1.94\times$ York-TT), **but** is $8000\times$ larger than the pure-GW B1 value (`2.02e-14`) due to $O(\Phi^2)$ emitter-side Doppler$^2$ and second-order lensing/Shapiro terms that acquire $\ell \ge 3, m = \pm 2$ structure through $e^{-i\mathbf{k}\cdot L\hat n}$. Thus, recovering *pure* $h_{ij}^{N(2)}$ from raw $(\ell\ge 3, m=\pm 2)$ sky maps requires either evaluating in the wave zone (where $\Phi$ has decayed relative to $h_{\rm GW}$) or subtracting the known second-order scalar lensing/emitter terms (matching `2512.15704`).
-4. **Full-GR nonlinear demonstration & convergence:** Across **4 independent full $3+1$ BSSN Einstein–scalar evolutions** of the monodromy oscillon potential $V(\phi) = \frac{m^2 M^2}{2\alpha}[(1+\phi^2/M^2)^\alpha - 1]$ (`2112.07626`, $\alpha=0.18$, $M=0.1\,M_{\rm pl}$, $\kappa=8\pi G=1$, $m=1$, $L=16\,m^{-1}$, exact spectral-Newton initial data $H_{\rm res} \le 1.0\times 10^{-13}$ [$9.917\times 10^{-14}$ at $N=128$], $M_i \equiv 0$) at $N = 32, 48, 64, 96, 128$ (relied-on $N=96$, one beyond $N=128$, $2+1$D full 10-component metric):
-   - Constraint and inter-gauge geodesic-clock residuals converge monotonically at **3.77–3.95 order** (matching our 4th-order BSSN scheme).
-   - At $N = 128$ ($\tau_r = 7.0, R = 4.0$, $8\times 8$ observers, $12\times 12$ rays), pointwise redshift agrees to $\mathrm{rms}(\Delta z) = 9.92\times 10^{-7}$ (`sync`), $1.07\times 10^{-6}$ (`radiation`), and $3.14\times 10^{-7}$ (`1+log+Gamma`) relative to `1+log` ($z_{\rm mono} = 0.19781275 \pm 6\times 10^{-8}$), `m2(k=2)` agrees to **$0.0064\%$** (`1.67763e-6` to `1.67774e-6`), and `gw_obs(k=2)` agrees to **$0.067\%$** (`3.2873e-5` to `3.2895e-5`).
-   - By contrast, on the exact same $N=128$ evolutions, standard `At-TT` (`2611.24581`/`2612.13345`) disagrees **persistently across all resolutions** by **$4.86\times$** at $k=2k_0$ (`3.566e-5` sync vs `7.341e-6` rad), **$13.7\times$** at $k=4k_0$, **$15.2\times$** at $k=5k_0$, and **$14.7\times$** at $k=6k_0$ (total $\Omega_{\rm GW}^{\tilde A}$: $1.67\times$); `met-TT` disagrees by **$2.08\times$** at $k=2k_0$ and **$3.22\times$** at $k=5k_0$ (total $\Omega_{\rm GW}^{\rm met}$: $1.36\times$); and slice-covariant York `Om_York` (`2111.09163`) is shift-invariant between `1+log` and `1+log+Gamma` ($0.003\%$) but slicing-dependent across `sync`/`radiation`/`1+log` ($0.9\%$, plus a $k=0$ Bianchi shear mode of $1.35\times 10^{-3}$ in 2D).
-5. **Present-day propagation:** Expressing $f_0$ and $h^2 \Omega_{\rm GW,0}(f_0)$ strictly in terms of observer-measured invariants $(k_{\rm phys}, H_{\rm eff}, \rho_{\rm eff}, w_{\rm eff})$ reproduces `2612.13329` ($h^2\Omega_{\rm GW,0}/\Omega_{\rm GW} = 1.615\times 10^{-5}$ vs $1.62\times 10^{-5}$ for $g_*=106.75$) and `2611.24581v2` Eq. (49) ($3.175\times 10^{10}\,\mathrm{Hz}$ vs $3.2\times 10^{10}\,\mathrm{Hz}$ for $g_{S,*}=g_*=100\,g_0=336.3$).
+## 2. Relation to the problem and earlier results
 
-**What is explicitly NOT claimed:**
-- This is **coordinate (diffeomorphism) invariance for a fixed physical observer congruence**, NOT independence of the physical observer family (changing $\Sigma_{\rm i}$ or boosting $u_p^\mu(0)$ yields a different physical observable, as emphasized in `2111.09163` and `2409.01939`).
-- We do **not** claim invariance across caustics ($\det(\partial \mathbf{x}/\partial\mathbf{X}) \le 0$), where geodesic congruences focus and intersect.
-- We do **not** claim to solve the nonperturbative gravitational-wave backreaction (effective stress-energy tensor) problem, which `2512.15704` explicitly separates from observable strain.
+[Domènech, Pi & Wang, Eqs. (10), (11) and (13)](https://arxiv.org/html/2512.15704v3) identify the **GW part** of a geodesic clock signal with the Newtonian-gauge tensor at second order. This requires distinguishing propagation from observer motion and other terms. Their result concerns strain. A fit to multipoles of the full redshift with emitters selected by affine length has additional assumptions. Even for a pure tensor perturbation, the redshift from a shifted emission time in an expanding background matters here.
 
----
+[Kou et al.](https://arxiv.org/abs/2112.07626) studied the gauge sensitivity of preheating spectra. [Ota, Macpherson & Coulton](https://arxiv.org/abs/2111.09163) explain the importance of matching the physical hypersurface for a covariant TT projection. The problem also lists an [extrinsic-curvature diagnostic](https://arxiv.org/abs/2611.24581) and [Weyl diagnostics](https://arxiv.org/abs/2608.06383). Here the comparison uses signals between specified worldlines. It tests a step towards the open problem without identifying a slice projection, curvature diagnostic or redshift multipole with the physical stochastic background.
 
-## 2. Literature Triage (Opened Primary Sources)
+## 3. Observable and diagnostic
 
-All source papers listed in `files/problems.json` were downloaded as arXiv e-print LaTeX sources and read locally; no CAPTCHAs were bypassed:
-- **Aurrekoetxea, Clough & Lim (2025)**, *Living Rev. Relativ.* 28, 5, `doi:10.1007/s41114-025-00058-z` (`arXiv:2409.01939`): distinguishes gauge vs slicing dependence and reviews NR GW extraction (still open problem).
-- **Kou, Mertens, Tian & Zhou (2022)**, *Phys. Rev. D* 105, 123505 (`arXiv:2112.07626`): monodromy oscillon preheating potential $V(\phi)$ used in our runs; finds 1–2 orders of magnitude spurious enhancement in synchronous gauge vs `1+log` and radiation gauge.
-- **Ota, Macpherson & Coulton (2022)**, *Phys. Rev. D* 106, 063521 (`arXiv:2111.09163`): York covariant TT extrinsic-curvature energy density $\rho_K$; proves spatial-diff invariance on a fixed slice ($\hat\rho_K = \rho_K$) but explicit slicing dependence ($\tilde\rho_K \neq \hat\rho_K$).
-- **Domènech, Pi & Wang (2026)**, *Phys. Rev. Lett.* 136, 221402 (`arXiv:2512.15704`): second-order perturbative observable GW strain measured by geodesic clocks equals $h_{ij}^{N(2)}$; leaves nonlinear dynamics and GW energy density open.
-- **Ugail (2026)**, `arXiv:2608.06383`: constraint-calibrated reliability gates for slice-normal electric/magnetic Weyl invariants $E_{ab}, B_{ab}$; does not construct a gauge-invariant GW spectrum.
-- **Benedix, Currens, Giblin & Richards (2026)**, `arXiv:2611.24581v2`: full-GR FOPT simulation extracting $\Omega_{\rm GW}$ from flat-TT projection of $\tilde A_{ij}$ assuming $\alpha \approx 1$, small shift (Eq. (47)); gives present-day propagation formula (Eqs. (48)–(49)).
-- **Ning, Zeng, Cai & Wang (2026)**, `arXiv:2612.13345` and companion PRL `arXiv:2612.13329`: full-GR SIGW simulations using coordinate TT projections of $q_{ij}$ (Eqs. (29)–(31), with $a_V/\mathcal{H}_V$ in Eqs. (32)–(34)) and $\tilde A_{ij}$ (Eq. (42)); explicitly notes no unique GW definition in inhomogeneous spacetimes and reports large geodesic-slicing and Gamma-driver artifacts.
-- Additional 2025–2026 work checked: **Yuan et al. (2025)** `arXiv:2501.13691` (Sommerfeld filtering in perturbation theory), **Fontbuté et al. (2026)** `arXiv:2508.03799` (spherical-background Zerilli–Moncrief / Regge–Wheeler), **Ijjas (2023)** `arXiv:2304.07616` (gauge/frame-invariant diagnostics for contracting cosmologies). None resolves PC-003788.
+### 3.1 Fixing the experiment
 
----
+Use signature $(-+++)$. Fix a spacelike initial surface $\Sigma_i$, a physical labelling of points $X$ and an initial spatial frame at each point. In the simulations this is the same initial-data surface in each run, with constant $K$, zero scalar momentum $\Pi$, conformally flat spatial metric and $\tilde A_{ij}=0$. $K$ is negative, so the surface is expanding. Launch the future unit normals as geodesics with $\tau=0$ there. The numerical triads are obtained by Gram–Schmidt from the common initial axes and parallel transported.
 
-## 3. Extraction Procedure
+At receiver proper time $\tau_r$, for a unit direction $n$ in the triad, integrate a past-directed null ray with tangent
+$$
+ b_r=-u_r+n^{\hat\imath}e_{\hat\imath},\qquad u_r\cdot b_r=1
+$$
+to affine parameter $R$. This normalization fixes the scale of the affine parameter. Find the initial label of the member of the same congruence passing through the endpoint, by shooting to its spatial position at its coordinate time. Record the emitter proper time and
+$$
+ 1+z(X,n,R)=\frac{(u_e\cdot b)_e}{(u_r\cdot b)_r}.
+$$
+Require regular charts covering the experiment and a single-valued congruence throughout. A shooting residual and a sampled Jacobian alone do not establish the absence of caustics. Section 5.2 discusses failed solves. The C implementation uses RK4 and six-point interpolants of the metric, with differentiated interpolation weights.
 
-1. **Physical observer congruence:** Anchor on the geometrically defined initial slice $\Sigma_{\rm i}$ (here $K = \mathrm{const}$, $\Pi = 0$, $\tilde\gamma_{ij} = \delta_{ij}$, $\tilde A_{ij} = 0$). Launch timelike geodesics $\{\gamma_p(\tau_p)\}$ with $u_p^\mu(0) = n_{\Sigma_{\rm i}}^\mu$, carrying parallel-transported orthonormal tetrads $e_{\hat 0}^\mu = u_p^\mu$, $u_p^\nu \nabla_\nu e_{\hat i}^\mu = 0$ parameterized by exact proper time $\tau_p$.
-2. **Multi-baseline geodesic-clock sky map:** At target proper time $\tau_r$, from each receptor $\gamma_r(\tau_r)$ integrate past-directed null geodesics with initial tangent $k_{\rm b}^\mu(0) = -u_r^\mu + n^{\hat i} e_{\hat i}^\mu$ on a Gauss–Legendre $\times$ uniform-azimuth quadrature grid $(\mu_m, \phi_p) \in S^2$ to invariant affine length $\lambda = R$ (normalized by $-(u_r\cdot k_\gamma)|_r = 1$). Locate the emitter worldline $\gamma_e$ through $x_e = x_\gamma(R)$ via Newton shooting on the smooth initial-slice map $\mathbf{X} \in \Sigma_{\rm i} \mapsto \mathbf{x}(\mathbf{X}; t_e)$ (simultaneously returning $\tau_e$, $u_e^\mu$, shooting residual, and Jacobian $\det(\partial\mathbf{x}/\partial\mathbf{X})$ to flag caustics). Record the exact cosmological redshift:
-   $$1 + z(\tau_r, p_r; \hat n, R) = \frac{(u_e \cdot k_{\rm b})|_e}{(u_r \cdot k_{\rm b})|_r}.$$
-3. **Background subtraction & spin-2 GW filter:** Compute the sky/observer monopole $z_{\rm mono}$ and $\delta z = (z - z_{\rm mono})/(1+z_{\rm mono})$ (matching `2512.15704` Eqs. (8) and (13)).
-   - *(Fixed-$\Sigma_{\rm i}$ evolution-gauge mode):* Fourier transform over initial observer tags $\mathbf{X}_p \in \Sigma_{\rm i}$ (strictly invariant under all subsequent slicing $\alpha$ and shift $\beta^i$ choices!). Rotate $(\mu, \phi)$ into the wavevector-aligned frame $\hat z' = \hat k$ and project onto $Y_{\ell, \pm 2}(\theta_k, \phi_k)$ for $\ell = 3,4,5,6$, forming $b_{+,\ell} = \frac{1}{2}(a_{\ell,+2} + a_{\ell,-2})$ and $b_{\times,\ell} = \frac{1}{2i}(a_{\ell,+2} - a_{\ell,-2})$. Solve the $4\times 2$ least-squares retarded-null-cone system
-     $$T_{\ell, +2}^{\pm}(k_{\rm com} L_{\rm com}) = \int_{S^2} d\Omega\, Y_{\ell,+2}^*(\theta_k,\phi_k)\, \frac{\sin^2\theta_k \cos 2\phi_k}{2}\, \frac{e^{i(\pm 1 + \cos\theta_k) k_{\rm com} L_{\rm com}} - 1}{i(\pm 1 + \cos\theta_k)}$$
-     to extract $\dot h_{+,\times}^{\rm obs}(\tau_r, \mathbf{k}) = (A_+ + A_-) k_{\rm com}/a_{\rm eff}$ and $\Omega_{\rm GW}^{\rm obs}(k_{\rm phys}; \tau_r) = \sum_{\mathbf{k}\in\text{shell}} 2(|\dot h_+|^2 + |\dot h_\times|^2) / (12 H_{\rm eff}^2)$.
-   - *(Fully coordinate-free spatial-diff mode, including warped $\Sigma_{\rm i}$):* Replace the $\mathbf{X}_p$ FFT with proper-volume-weighted pairwise correlations binned by invariant radar/optical distance $D_{pq}$ and Legendre polynomials $P_\ell(\hat n_1\cdot\hat n_2)$ (demonstrated here at $D=0$ across Charts N, S, and S2).
-4. **Propagation to today:** From observer-measured $(k_{\rm phys}, H_{\rm eff}, \rho_{\rm eff}, w_{\rm eff})$ at $\tau_{\rm f}$ and $N_{\rm reh} = \ln(a_{\rm rh}/a_{\rm f})$ e-folds of constant-$w_{\rm eff}$ expansion prior to radiation domination:
-   $$\Omega_{\rm GW,0} h^2 = \Omega_{\rm GW}^{\rm obs}\, \Omega_{r,0} h^2 \frac{g_*}{g_0}\left(\frac{g_{s,0}}{g_{s,*}}\right)^{4/3} e^{-(1-3w_{\rm eff})N_{\rm reh}}, \qquad f_0 = \frac{k_{\rm phys} e^{-N_{\rm reh}}}{2\pi\hbar}\left(\frac{g_{s,0}}{g_{s,*}}\right)^{1/3}\left(\frac{g_*}{g_0}\right)^{1/4}\left(\frac{\rho_{r,0}}{\rho_{\rm rh}}\right)^{1/4}.$$
-   With PDG/Planck constants ($M_{\rm Pl}=2.43536\times 10^{18}\,\mathrm{GeV}$, $\Omega_{r,0}h^2=4.184\times 10^{-5}$, $g_0=3.363$, $g_{s,0}=3.909$, $g_*=g_{s,*}=106.75$):
-   - $m = 10^{-5}\,M_{\rm Pl}$, immediate RD ($N_{\rm reh}=0$), using $N=64, n_\mu=n_\phi=20$ value $\Omega_{\rm GW}^{\rm obs}(2k_0) = 1.882\times 10^{-5}$ ($a_f=1.377, H_f=0.03744, k_{\rm phys}=0.5704$): $f_0 = 3.256\times 10^8\,\mathrm{Hz}$, $h^2\Omega_{\rm GW,0} = 3.040\times 10^{-10}$, $T_{\rm rh} = 8.06\times 10^{14}\,\mathrm{GeV}$ (at $N=128, n_\mu=n_\phi=12$: $h^2\Omega_{\rm GW,0} = 5.312\times 10^{-10}$).
-   - $m = 10^{-5}\,M_{\rm Pl}$, $5$ e-folds oscillon MD ($w_{\rm eff}=0, N_{\rm reh}=5$): $f_0 = 9.328\times 10^7\,\mathrm{Hz}$, $h^2\Omega_{\rm GW,0} = 2.048\times 10^{-12}$, $T_{\rm rh} = 1.89\times 10^{13}\,\mathrm{GeV}$.
-   - $m = 10^{-18}\,M_{\rm Pl}$, immediate RD: $f_0 = 103.0\,\mathrm{Hz}$, $h^2\Omega_{\rm GW,0} = 3.040\times 10^{-10}$.
-   - $m = 10^{-27}\,M_{\rm Pl}$, immediate RD: $f_0 = 3.256\,\mathrm{mHz}$, $h^2\Omega_{\rm GW,0} = 3.040\times 10^{-10}$.
+A smooth coordinate change carrying along the initial data, axes, labels and clocks maps each geodesic and transported triad to the solution of the transformed initial-value problem. It maps the selected endpoint and unique emitter to the corresponding events. Both contractions, $R$ and the clocks are scalars, so this gives the same sky map in the continuum. Changing the physical family, or using the new coordinate axes as new frames, changes the experiment.
 
----
+### 3.2 Filtering
 
-## 4. Analytical & Symbolic Verification
+Let $\bar z$ be the mean over tags and solid angle, and $Z=(z-\bar z)/(1+\bar z)$. Use a normalized discrete Fourier transform of $Z$ over the fixed, initially uniform tags. In the frame with polar axis $\hat k$ form
+$$
+ a_{\ell m}(\mathbf k)=\int d\Omega\,Y^*_{\ell m}(\hat n_{\mathbf k})Z_{\mathbf k}(\hat n),\qquad
+ P_j=\sum_{\mathbf k\in j}\sum_{\ell=3}^6
+ \big(|a_{\ell,2}|^2+|a_{\ell,-2}|^2\big).
+$$
+$P_j$ is `shell_m2`. Here $j=\operatorname{round}(|\mathbf k|/k_0)$, $k_0=2\pi/L_{\rm box}$. Both signs of a mode count. Zero and component Nyquist modes are omitted and $1\le j\le\min(n_{\rm obs,x}/2-1,6)$ for these even grids. These are discrete shell sums on a single realization, with no division by a logarithmic bandwidth. The label wavenumber need not be a physical inverse distance.
 
-- `code/check_2nd_order_sympy2.py`: Exact SymPy evaluation of $g_{\mu\nu} + \epsilon\mathcal{L}_{\xi}g_{\mu\nu} + \frac{1}{2}\epsilon^2\mathcal{L}_{\xi}^2 g_{\mu\nu}$ for non-collinear modes $\mathbf{k}_1=(1,0,0), \mathbf{k}_2=(1,1,0) \to \mathbf{k}=(2,1,0)$ yields identically `h_exp + h_sig + h_EE = 0` (`2512.15704` Eq. (10)) and `h_lin + h_sig - h_pE - h_EE = 0` (`2111.09163` Eq. (41), with $Y_{ij}$ in Eq. (42)) for arbitrary `T, L, Phi, Psi, a(eta)`.
-- `code/check_tidal_and_clock.py`: Exact Gaussian normal (synchronous) coordinates around $t = \epsilon(\cos X + \cos(X+Y))$ in **exact flat Minkowski space** give $K^{(2)}_{ij} = -\tau T_{,ik}T_{,kj}$ with TT mode $K^{(2),\mathrm{TT}}_+(2,1) = \tau/10$ (growing linearly in $\tau$), while York's covariant TT vanishes identically in flat Minkowski (becoming nonzero once $\Phi \neq 0$, as confirmed in Benchmark B1/B2).
-- `code/test_m2_filter.py`: With scalar SW/ISW ($c_s=1/\sqrt{3}$), Doppler, scalar shear, vector, and local quadratic $V_i V_j$ terms $100\times$ larger than a GW, non-GW leakage into $(\ell=3..6, m=2)$ is $\le 2.86\times 10^{-16}$ (vs $1.294$ at $\ell=2$), and the $4\times 2$ standing-wave inversion recovers both $A_+$ and $A_-$ to $3.55\times 10^{-14}$.
+In the continuum, an individual linear scalar Fourier mode is azimuthally symmetric in this frame and a transverse vector has $|m|=1$. A **local** quadratic $n^i n^j Q_{ij}(X)$ has only $\ell=0,2$. These facts explain the filter. An emitter term evaluated away from the receiver can carry a phase $\exp(i k\chi\mu)$, where $\mu=\hat k\cdot n$. Multiplying a quadrupole by this phase can put power into $\ell\ge3, |m|=2$. Products of scalar perturbations and perturbed photon paths can also contribute. Finite observer grids and sky quadrature introduce further leakage.
 
----
+A fresh FFT on warped initial coordinates does not keep the same tags. For that test, use a same-observer sky correlation instead,
+$$
+ C_\ell(0)=
+ \left\langle\int\frac{d\Omega\,d\Omega'}{(4\pi)^2}\,
+ z(X,n)z(X,n')\,P_\ell^{\rm Legendre}(n\cdot n')\right\rangle_{dA_i}.
+$$
+Here $dA_i$ is the proper area on the initial two-dimensional observer sheet, normalized to unit total area. This statistic uses the raw $z$ and all angular $m$. It needs no comparison of triads at different points. Only zero separation is tested. Extracting a spatial spectrum from correlations at finite separation remains open.
 
-## 5. Numerical Results & Convergence Tables
+### 3.3 What the template computes
 
-### 5.1 Benchmark A (Free GW + Finite 4D Gauge Mode) and Chart S2 (Warped $\Sigma_{\rm i}$)
-Plane GW $\mathbf{k}=(2,1,0)$, $A_+=4\times 10^{-3}$, $A_\times=2.5\times 10^{-3}$ ($\langle\dot h_{ij}^2\rangle_{\rm true} = 1.11250000\times 10^{-4}$), $L=2\pi$, $N=32$, $\tau_r=4.5, R=2.5$. Chart S applies a finite slicing+shift diffeomorphism ($A_g=0.08$, $20\times$ larger than GW, $\min\det J = 0.7134$). Chart S2 additionally warps $\Sigma_{\rm i}$ itself ($x_N = x_S + 0.14\sin x_S$, $y_N = y_S + 0.14\sin y_S$, $\min\det J = 0.6990$).
+For each $k$ define the four-component vectors $b_+=(a_{\ell,2}+a_{\ell,-2})/2$ and $b_\times=(a_{\ell,-2}-a_{\ell,2})/(2i)$. An overall cross-polarization sign has no effect on these powers. The archived template describes a **constant-amplitude** wave on a straight conformal ray. For $s=\pm1$ it uses
+$$
+ M_{\ell s}=\int d\Omega\,Y^*_{\ell,2}\,\frac{(1-\mu^2)\cos(2\varphi)}2
+ \frac{\exp[i(s+\mu)kL_c]-1}{i(s+\mu)}.
+$$
+The quotient tends to $kL_c$ at its removable singularity. Fit $c_A=\arg\min_c\|Mc-b_A\|_2$ for each polarization $A$. The dimensionless output in `shell_gw_obs` is
+$$
+ T_j=\sum_{\mathbf k\in j}\frac{2k^2}{12a_*^2H_*^2}
+ \sum_{A=+,\times}|c_{A,+1}+c_{A,-1}|^2.
+$$
+If the input consists only of the assumed free waves, $k\sum_s c_{A,s}$ estimates $h'_A$ at reception. The definition of $T_j$ then has the usual kinetic normalization. In general it is a quadratic statistic of the fitted data.
 
-| Estimator | Chart N | Chart S (ratio S/N) | Chart S2 (ratio S2/N) |
+In the nonlinear runs $a_*=a_V=(V/L_{\rm box}^3)^{1/3}$ (per unit coordinate depth in 2D) and $H_*=H_V=-\langle\alpha K\rangle_V/(3\langle\alpha\rangle_V)$ come from **coordinate slices**. The comparison uses $L_c=(R/a_V)(1+\langle z\rangle_{\rm grid}/2)$, where this last average is unweighted over the ray grid. These are heuristic, slicing-dependent inputs. They do not inherit the invariance argument for $z$. The separate archived sky-quadrature series uses a common $L_c$ based on the reference run's sky monopole instead.
+
+The stored `shell_fit_res` is the arithmetic mean in each shell of
+$$
+ r_{\mathbf k A}=\frac{\|Mc_A-b_A\|_2}{\|b_A\|_2+10^{-30}}
+$$
+over $(\mathbf k,A)$ with $\|b_A\|_2>10^{-6}\max_{\mathbf k',A'}\|b_{A'}\|_2$ across the analyzed modes. This mean describes relative **amplitude** misfits. The cut applies only to this mean. The additional `shell_fit_l2` pools squared residuals over the full shell, divides by the pooled squared signal norm, then takes the square root. See [Independent checks](CHECKS.md) for why the statistics differ. Neither gives a fraction of GW power. A small residual does not rule out a bias in the fitted subspace.
+
+### 3.4 Conditional propagation
+
+For **independently isolated**, freely propagating subhorizon waves in an approximately flat FLRW era, let $\Omega_f$ and $k_{\rm phys}$ be the physical fractional power and physical angular wavenumber at extraction. Assume constant $w$ for $N_{\rm reh}=\ln(a_{\rm rh}/a_f)$ e-folds, then radiation domination and entropy conservation. With $c=1$ and energy units for $k_{\rm phys}$,
+$$
+\begin{aligned}
+ \rho_{\rm rh}&=3M_{\rm Pl}^2H_f^2e^{-3(1+w)N_{\rm reh}},\\
+ \frac{a_{\rm rh}}{a_0}&=\left(\frac{g_{s,0}}{g_{s,*}}\right)^{1/3}
+ \left(\frac{g_*}{g_0}\frac{\rho_{r,0}}{\rho_{\rm rh}}\right)^{1/4},\\
+ f_0&=\frac{k_{\rm phys}}{2\pi\hbar}e^{-N_{\rm reh}}\frac{a_{\rm rh}}{a_0},\\
+ h^2\Omega_{{\rm GW},0}&=\Omega_f\,h^2\Omega_{r,0}\,
+ \frac{g_*}{g_0}\left(\frac{g_{s,0}}{g_{s,*}}\right)^{4/3}
+ e^{-(1-3w)N_{\rm reh}} .
+\end{aligned}
+$$
+Here $h$ in $h^2\Omega$ is the reduced Hubble constant. For $g_*=g_{s,*}=106.75$, $g_0=3.363$, $g_{s,0}=3.909$, $h^2\Omega_{r,0}=4.184\times10^{-5}$ and immediate radiation domination, `code/propagate_today.py` gives $h^2\Omega_{{\rm GW},0}/\Omega_f=1.61496\times10^{-5}$. This is a transfer coefficient only. Inserting $T_j$ would propagate its scalar contributions and model errors as radiation. The previous numerical forecasts from the nonlinear run are withdrawn.
+
+## 4. Checks that do not involve the inversion
+
+For an initially scalar metric, `code/check_2nd_order_sympy2.py` expands a coordinate pullback through second order and checks the $(2,1,0)$ cross term of modes $(1,0,0)$ and $(1,1,0)$. The plus projection obeys $h_{\rm exp}+h_{\sigma}+h_{EE}=0$ in the exponential convention, with $h_\sigma$ and $h_{EE}$ the projections of $\sigma_{,i}\sigma_{,j}$ and $E_{,im} E_{,mj}$. In the linear metric convention it obeys $h_{\rm lin}+h_\sigma-h_{\psi E}-h_{EE}=0$, with the scalar times shear term defined in the script. These are transformation checks for this pair of modes.
+
+`code/check_tidal_and_clock.py` starts in Minkowski space and builds Gaussian normal coordinates from $t=\epsilon[\cos X+\cos(X+Y)]$. It gives a flat TT plus cosine coefficient of $K_{ij}$ at order $\epsilon^2$ equal to $\tau/10$ for the same sum mode. This illustrates slicing artifacts. `code/symbolic_audit.py` asserts the stated identities and checks the sign of a longitudinal term in this example.
+
+`code/test_m2_filter.py` tests the angular selection rules and the matched free-wave template. For the unit local test terms in a well-resolved, $\mathbf k$-aligned frame the largest leakage is below $10^{-12}$. Multiplying the local quadrupole by $e^{5i\mu}$ gives a norm of 1.255 for the four $m=2$ coefficients, with zero tensor input. See [Independent checks](CHECKS.md) for the small-distance calculation. None of these tests establishes the full second-order map from redshift to tensor power.
+
+## 5. Numerical evidence
+
+### 5.1 A — Prescribed traveling wave on a flat background
+
+In a box of side $2\pi$ a single mode $\mathbf k=(2,1,0)$ has plus and cross amplitudes $0.004$ and $0.0025$ in quadrature. The linear prediction is
+$\langle\dot h_{ij}\dot h_{ij}\rangle=5(0.004^2+0.0025^2)=1.1125\times10^{-4}$.
+There is no cosmological density normalization in this test. The code sets $a_*=H_*=1$ and reports $12T_2$. It samples a prescribed metric on $32^2$ points with one invariant direction, $8^2$ receivers, $14^2$ rays each, $\tau_r=4.5$ and $R=2.5$. S is a finite time and space transformation that preserves the initial tags. S2 also replaces initial coordinates by $x_N=x_{S2}+0.14\sin x_{S2}$ and similarly for $y$.
+
+| Quantity | N | S | S2 |
 |---|---:|---:|---:|
-| Metric-TT $\langle\dot h^2\rangle$ | `1.11251e-4` | `3.27054e-4` (`2.94×`) | `1.70533e-2` (`153.3×`) |
-| $\tilde A_{ij}$-TT $\langle\dot h^2\rangle$ | `1.11251e-4` | `4.87899e-4` (`4.39×`) | `1.79474e-2` (`161.3×`) |
-| York-TT $\langle\dot h^2\rangle$ | `1.11251e-4` | `1.10472e-4` (`0.993×`) | `1.77781e-2` (`159.8×`) |
-| Ours: FFT-label $\langle\dot h^2\rangle$ ($k=2$) | `1.11106e-4` | `1.11106e-4` (`1.000003×`) | `1.05850e-4` (`0.9527×`, leaks `2.4e-6` to $m=1,3$) |
-| Ours: coord-free $C_3(0)$ | `9.61853e-8` | `9.61861e-8` (`7.8e-6` rel) | `9.61850e-8` (`3.4e-6` rel) |
-| Ours: coord-free $C_4(0)$ | `7.92348e-8` | `7.92298e-8` (`6.3e-5` rel) | `7.92319e-8` (`3.6e-5` rel) |
-| Ours: coord-free $C_5(0)$ | `4.72657e-8` | `4.72617e-8` (`8.3e-5` rel) | `4.72636e-8` (`4.4e-5` rel) |
-| Ours: coord-free $C_6(0)$ | `1.39194e-8` | `1.39170e-8` (`1.7e-4` rel) | `1.39181e-8` (`9.4e-5` rel) |
+| $12T_2$ | 1.1110573e-4 | 1.1110612e-4 | 1.0585013e-4 |
+| Mean relative misfit in shell 2 | 0.0194 | 0.4833 | 0.3940 |
+| Metric TT, derivative power | 1.11251e-4 | 3.27054e-4 | 1.70533e-2 |
+| $\tilde A$ TT, derivative power | 1.11251e-4 | 4.87899e-4 | 1.79474e-2 |
+| $C_3(0)$ | 9.61853e-8 | 9.61861e-8 | 9.61850e-8 |
+| $C_4(0)$ | 7.92348e-8 | 7.92298e-8 | 7.92319e-8 |
+| $C_5(0)$ | 4.72657e-8 | 4.72617e-8 | 4.72636e-8 |
+| $C_6(0)$ | 1.39194e-8 | 1.39170e-8 | 1.39181e-8 |
 
-Pointwise clock difference Chart N vs S: $\max|\Delta z| = 1.23\times 10^{-5}$, $\mathrm{rms}(\Delta z) = 1.40\times 10^{-6}$; non-$(2,1)$ leakage: $8.0\times 10^{-21}$ (N), $1.3\times 10^{-12}$ (S).
+The N and S powers are about 0.13% below the injected value. The unweighted misfit also counts weak modes that pass the cut. We make no claim of a uniformly good fit. The slice comparisons use the $t=4.4$ snapshot. Reusing the FFT on S2's new coordinate lattice moves the fitted shell power by 4.7%, while the same-point correlations in the table change by at most $1.7\times10^{-4}$ relative to N. See `data/opt_dist_S2.json`. This is a controlled flat-space amplitude check.
 
-### 5.2 Benchmark B (2nd-Order Radiation-Era FLRW $a(\eta)=\eta$, $\varepsilon=0.01$, $A_g=0.025$)
-- **B1 ($\Phi=0$, pure $h^{N(2)}$):** At $\eta=4.0$ ($H=0.06250$, measured $H_V=0.06250$ N / $0.06249$ S, `nfail=0`), `Om_met` jumps $10.80\times$ (`3.784e-9` → `4.087e-8`), `Om_At` jumps $2.03\times$ (`3.784e-9` → `7.693e-9`), and `Om_York` jumps $1.45\times$ (`3.784e-9` → `5.502e-9`). Pointwise $\mathrm{rms}(\Delta z) = 1.70\times 10^{-6}$; `m2(k=2)` agrees to $1.2\%$ (`5.941e-12` vs `6.012e-12`). Via `code/benchB_dpw.py 0.05` (Chart N, `nfail=0`, `shoot=1.7e-15`; not stored in `data/`), `gw_obs(k=1) = 3.824e-6` vs exact `3.840e-6` ($0.40\%$ error). (At $\varepsilon=0.01$, `m2(k=1) = 2.0e-14` sits below the $\sim 3\times 10^{-12}$ interpolation-noise floor, explaining the $k=1$ sensitivity.)
-- **B2 (full $\Phi + h^{N(2)}$, $\sim 100{:}1$ scalar:tensor):** `Om_met` jumps $33.21\times$, `Om_At` $0.79\times$, `Om_York` $1.94\times$. Pointwise $\mathrm{rms}(\Delta z) = 1.37\times 10^{-6}$ (with `nfail=716/9216` in Chart S near caustic edge `min_detJ=0.638`); `m2` agrees across Chart N/S to **$0.06\%$** at $k=1$ (`1.6156e-10` vs `1.6147e-10`) and **$0.21\%$** at $k=2$ (`1.8710e-10` vs `1.8750e-10`). However, `m2` is dominated by $O(\Phi^2)$ emitter-Doppler$^2$ / second-order lensing terms (`~8000×` above B1's pure-GW value).
+### 5.2 B — Radiation era, $a(\eta)=\eta$
 
-### 5.3 Full-GR Nonlinear Einstein–Scalar Convergence ($N = 32, 48, 64, 96, 128$; 4 Independent Gauges)
-Monodromy potential $\alpha=0.18, M=0.1\,M_{\rm pl}$, $L=16\,m^{-1}$, $t_{\rm end}=8.0$, $\tau_r=7.0, R=4.0$, $\sigma_{\rm KO}=0.05$, $8\times 8$ observers, $n_\mu=n_\phi=12$ rays (`data/conv2d_results.json`, `data/summary_metrics.json`). Relied-on resolution $N=96$; one beyond $N=128$.
+**Reference.** `code/benchB_dpw.py` uses two first-order scalar modes $p(\eta)\cos x+q(\eta)\cos(x+y)$ with amplitudes $\epsilon,0.9\epsilon$ at $\eta_i=1$, zero initial derivatives and zero initial tensor and tensor derivative. It evolves the sourced Newtonian tensor. In **B1** the scalars are omitted only from the metric supplied to the clocks. The tensor still has the driven time history. In **B2** the metric retains the scalar perturbations. These are prescribed perturbative tests.
 
-| $N$ | $H_{\ell_2}$ (sync) | $H_{\ell_2}$ (1+log) | $H_{\ell_2}$ (rad) | $\mathrm{rms}(\Delta z)$ sync | $\mathrm{rms}(\Delta z)$ rad | $\mathrm{rms}(\Delta z)$ Gamma | `At(k=2)` s/r | `m2(k=2)` spread | `gw_obs(k=2)` s/1+log |
-|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| 32 | `9.23e-4` | `1.04e-4` | `8.97e-5` | `1.45e-4` | `1.20e-4` | `4.93e-5` | `4.88×` | `4.1%` | `0.7366` |
-| 48 | `2.28e-4` | `3.42e-5` | `2.72e-5` | `3.96e-5` | `3.90e-5` | `1.42e-5` | `4.86×` | `0.95%` | `0.9387` |
-| 64 | `7.92e-5` | `1.36e-5` | `1.02e-5` | `1.43e-5` | `1.51e-5` | `4.99e-6` | `4.86×` | `0.22%` | `0.9935` |
-| 96 | `1.68e-5` | `3.26e-6` | `2.27e-6` | `3.05e-6` | `3.30e-6` | `9.79e-7` | `4.86×` | `0.024%` | `1.00036` |
-| **128** | **`5.44e-6`** | **`1.10e-6`** | **`7.47e-7`** | **`9.92e-7`** | **`1.07e-6`** | **`3.14e-7`** | **`4.86×`** | **`0.0064%`** | **`0.99980`** |
+An independent check in `code/b1_response.py` reduces the spectral problem to four real amplitudes. The scalar amplitudes obey $p''+4p'/\eta+p/3=0$ and $q''+4q'/\eta+2q/3=0$. For the TT source the product $-4\Phi\partial_i\partial_j\Phi$ is equivalent under projection to $4\partial_i\Phi\partial_j\Phi$, since the difference is a total spatial derivative. With the other gradient terms in `sigma_source`, the plus sources at the difference and sum wavevectors are
+$$
+ F=2pq+(p+\eta p')(q+\eta q'),\qquad F/5.
+$$
+The factors follow by contracting with transverse axes $(1,0,0)$ and $(-1,2,0)/\sqrt5$, respectively, and the common second axis $(0,0,1)$. Hence the tensor cosine amplitudes $u$ at $(0,1,0)$ and $v$ at $(2,1,0)$ satisfy
+$$
+ u''+2u'/\eta+u=F,\qquad
+ v''+2v'/\eta+5v=F/5 .
+$$
+For either cosine the two conjugate coefficients and $e^+:e^+=2$ give the reference shell power $|u'|^2/(12a_r^2H_r^2)$ or $|v'|^2/(12a_r^2H_r^2)$. This is the benchmark's kinetic convention. The prime is a partial conformal-time derivative.
 
-Measured convergence orders (`32→48` / `48→64` / `64→96` / `96→128`):
-- $H_{\ell_2}$ (sync): `3.45 / 3.68 / 3.82 / 3.92`
-- $H_{\ell_2}$ (1+log): `2.75 / 3.20 / 3.53 / 3.77`
-- $H_{\ell_2}$ (rad): `2.94 / 3.41 / 3.70 / 3.87`
-- $\mathrm{rms}(\Delta z)$ (sync): `3.21 / 3.55 / 3.81 / 3.90`
-- $\mathrm{rms}(\Delta z)$ (rad): `2.77 / 3.30 / 3.75 / 3.93`
-- $\mathrm{rms}(\Delta z)$ (Gamma): `3.07 / 3.64 / 4.01 / 3.95`
+At $\eta_r=4$, $\tau_r=7.5$, $H_r=1/16$, $R=3$, use an $8^2$ receiver grid and $12^2$ angular quadrature on chart N. The code evolves a $32^2$ grid with RK4 and checks its derivative against the reduced system solved with DOP853. [A retarded integral using analytic scalar solutions](CHECKS.md) also checks the derivatives without ODE time stepping.
 
-**Per-bin comparison at $N=128$ ($t=7.0$, $a_V = 1.3773$, $H_V = 0.037445$):**
-- `Om_met` total: `6.049e-5` (sync), `8.157e-5` (1+log), `7.744e-5` (rad), `8.219e-5` (Gamma) — `1.36×` spread (`2.08×` at $k=2k_0$, `3.22×` at $k=5k_0$).
-- `Om_At` total: `1.074e-4` (sync), `7.334e-5` (1+log), `6.448e-5` (rad), `7.524e-5` (Gamma) — `1.67×` spread (`4.86×` at $k=2k_0$, `13.7×` at $k=4k_0$, `15.2×` at $k=5k_0$, `14.7×` at $k=6k_0$).
-- `Om_York` total (includes 2D $k=0$ Bianchi shear $\sim 1.35\times 10^{-3}$): `1.419e-3` (sync), `1.432e-3` (1+log), `1.425e-3` (rad), `1.432e-3` (Gamma) — shift-invariant to $0.003\%$ (`1+log` vs `1+log+Gamma`), slicing-dependent by $0.9\%$ (`york_info=0`, `york_div_rel = 3.05e-5–5.69e-5` at $N=128$; at $N=32$, `radiation` hit `maxiter` `york_info=200` with `york_div_rel = 5.47e-5`). (Unit-tested on pure covariant $(LV)^{ij}$: returns $\Omega_K^{\rm York} = 2.56\times 10^{-24}$.)
-- **Ours `m2` ($k=1,2,3k_0$):** `k=2`: `1.67767e-6` / `1.67774e-6` / `1.67763e-6` / `1.67771e-6` (**`0.0064%`** spread); `k=1`: `3.5747e-7`–`3.5750e-7` (**`0.007%`**); `k=3`: `3.7049e-7`–`3.7056e-7` (**`0.018%`**).
-- **Ours `gw_obs` ($k=2k_0$):** `3.2888e-5` / `3.2895e-5` / `3.2873e-5` / `3.2885e-5` (**`0.067%`** spread).
+| B1, $\epsilon=0.05$ | Tensor reference | Snapshot metric TT | Filtered $P_j$ | Original $T_j$ | Mean misfit |
+|---|---:|---:|---:|---:|---:|
+| $j=1$ | 2.360743e-6 | 2.360700e-6 | 1.26338e-11 | 3.824079e-6 | 0.00935 |
+| $j=2$ | 4.348730e-9 | 4.346717e-9 | 3.71311e-9 | 1.279178e-8 | 0.36780 |
+| $j=3$ | 0 | 2.91013e-15 | 6.91067e-17 | 1.04128e-13 | 0.32858 |
 
-### 5.4 Dissipation ($\sigma_{\rm KO}$) and Sky-Quadrature Convergence ($N=64$, `1+log`)
-- **Kreiss–Oliger $\sigma_{\rm KO}=0$ vs $0.05$:** `m2(k=2)` shifts `1.6776e-6 → 1.6777e-6` (`sync`) and `1.6810e-6 → 1.6809e-6` (`1+log`), i.e., $0.006\%$; $\mathrm{rms}(\Delta z)$ stays `1.44e-5` vs `1.43e-5`.
-- **Sky quadrature `(nmu, nphi)`:** `(8,8)` aliases strongly (`m2_2=3.48e-5`, `gw_2=2.81e-3`); `(12,12)` gives `m2_2=1.6810e-6, gw_2=3.300e-5`; `(16,16)` gives `m2_2=1.6189e-6, gw_2=1.895e-5`; `(20,20)` gives `m2_2=1.6193e-6, gw_2=1.882e-5` (**$0.026\%$** change in `m2_2` and **$0.67\%$** in `gw_2` from 16 to 20; `m2_2` at fixed quadrature 12 already tests exact gauge invariance, while 16→20 gives the continuum quadrature value).
+The old “True” printout was the snapshot metric bin, obtained by differencing an interpolated metric. It agrees with the direct derivative to the quoted $2.361\times10^{-6}$. **Bin 1 fails by +61.99% and bin 2 by +194.15%.** There is no excited third shell at this perturbative order. For $\epsilon=0.01$, the bin-1 reference is $3.77719\times10^{-9}$. Multiplying by $5^4$ gives $2.36074\times10^{-6}$, as $h^{(2)}\propto\epsilon^2$. The earlier $3.784\times10^{-9}$ was the **total** snapshot metric TT value. The corresponding chart N fit is $6.11865\times10^{-9}$, again 61.99% high. The error persists when the amplitude is reduced.
 
-### 5.5 Full-3D (No Killing Symmetry) Verification
-Full-3D Einstein–scalar evolutions (`NZ = NY = NX`, no Killing symmetry, both $+$ and $\times$ polarizations) with monodromy potential ($\alpha=0.18, M=0.1\,M_{\rm pl}$, $L=16\,m^{-1}$, $t_{\rm end}=6.0$, $\tau_r=5.2$, $R=3.0$, $4^3=64$ observers, coarse $n_\mu=n_\phi=8$ rays — fixed quadrature tests gauge invariance of `m2(k=1)`, while continuum amplitudes require higher quadrature; `data/full3d_results.json`, initial spectral-Newton $H_{\rm res} \le 3.3\times 10^{-14}$). Note: because $n_{\rm obs}=4$ places $k=2k_0$ at Nyquist, `extract_spectrum.py` skips Nyquist and reports `m2(k=1k0)` alongside pointwise $\mathrm{rms}(\Delta z)$.
+**Fixed-affine endpoint.** In B1, to first order in the tensor (second order in $\epsilon$), the observers are comoving. Write $\chi=\eta_r-\eta$ and evaluate the tensor on $\mathbf x_r+\chi n$. Let $E=u\cdot b$ and $\mathcal E=aE=-a^2 b^\eta$. The null geodesic equation for $b_\eta$ cancels the background derivative of $a^2$ by nullness and gives
+$$
+ \frac{d\ln\mathcal E}{d\chi}=\tfrac12 n^i n^j h'_{ij},\quad
+ J(x)=\tfrac12 n^i n^j\int_0^x h'_{ij}\,d\chi,\quad
+ \mathcal E=a_r(1+J)+O(h^2).
+$$
+At fixed affine parameter $d\lambda=a^2\,d\chi/\mathcal E$. With unperturbed conformal distance $L_c$ and endpoint perturbation $\delta L$, expansion of $R$ gives
+$$
+ a_rR=\int_0^{L_c+\delta L}a^2(1-J)\,d\chi,\qquad
+ \delta L=\frac{1}{a_e^2}\int_0^{L_c}a^2J\,d\chi,\qquad
+ \delta\eta_e=-\delta L .
+$$
+Here $a_e$ is evaluated at the background emission time. Consequently the fractional redshift includes $+\mathcal H_e\delta L$ from the background ratio $a_r/a(\eta_e)$, where $\mathcal H=a'/a$. For nonzero modes at this order,
+$$
+ Z=J(L_c)+\mathcal H_e\delta L
+ =\tfrac12 n^i n^j\int_0^{L_c}W(\chi)\,h'_{ij}\,d\chi,\quad
+ W=1+\frac{\mathcal H_e}{a_e^2}\int_\chi^{L_c}a^2(s)\,ds .
+$$
+For radiation $\eta_e=(\eta_r^3-3a_rR)^{1/3}=28^{1/3}$, $L_c=0.9634110$ and $W=1+[(\eta_r-\chi)^3-\eta_e^3]/(3\eta_e^3)$. Substituting the correct background distance alone misses this term.
 
-| $N^3$ | Gauge | $H_{\ell_2}$ | $\Omega_{\rm GW}^{\rm met}$ | $\Omega_{\rm GW}^{\tilde A}$ | `At(k=2)` | `At(k=3)` | $\Omega_K^{\rm York}$ | `m2(k=1)` | $z_{\rm mono}$ | $\mathrm{rms}(\Delta z)$ |
-|---:|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| $24^3$ | sync | `1.28e-4` | `2.552e-5` | `2.922e-5` | `1.678e-5` | `7.439e-7` | `2.7734e-4` | `1.08322e-4` | `0.1411869` | `2.52e-5` |
-| $24^3$ | 1+log | `6.62e-5` | `2.663e-5` | `2.645e-5` | `1.414e-5` | `4.866e-7` | `2.7919e-4` | `1.08314e-4` | `0.1411892` | `0` (ref) |
-| $24^3$ | radiation | `5.73e-5` | `2.615e-5` | `2.782e-5` | `1.586e-5` | `4.868e-7` | `2.7779e-4` | `1.08337e-4` | `0.1411878` | `1.56e-5` |
-| $24^3$ | 1+log+Gamma | `6.57e-5` | `2.459e-5` | `2.499e-5` | `1.177e-5` | `4.674e-7` | `2.7910e-4` | `1.08321e-4` | `0.1411897` | `1.68e-5` |
-| $32^3$ | sync | `4.76e-5` | `2.553e-5` | `2.904e-5` | `1.641e-5` | `7.224e-7` | `2.8241e-4` | `1.08380e-4` | `0.1411876` | `9.04e-6` |
-| $32^3$ | 1+log | `2.70e-5` | `2.678e-5` | `2.624e-5` | `1.366e-5` | `5.103e-7` | `2.8433e-4` | `1.08369e-4` | `0.1411883` | `0` (ref) |
-| $32^3$ | radiation | `2.11e-5` | `2.630e-5` | `2.758e-5` | `1.540e-5` | `4.793e-7` | `2.8289e-4` | `1.08390e-4` | `0.1411879` | `5.86e-6` |
-| $32^3$ | 1+log+Gamma | `2.70e-5` | `2.486e-5` | `2.497e-5` | `1.136e-5` | `5.093e-7` | `2.8429e-4` | `1.08380e-4` | `0.1411883` | `5.94e-6` |
+**Separating model error.** Generate the projected redshift from the *known* driven $u'$ with this weight. This independent linear-in-tensor forward calculation gives $P_1=1.26357\times10^{-11}$. Fit the same four multipoles with the following two-column models. All columns in this test are normalized to unit derivative at reception.
 
-From $24^3 \to 32^3$, $H_{\ell_2}$ converges at order `3.09–3.47` and $\mathrm{rms}(\Delta z)$ at order `3.40–3.61`. At $32^3$, `At-TT` disagrees by **`1.44×`** at $k=2k_0$ (`sync` vs `1+log+Gamma`) and **`1.51×`** at $k=3k_0$ (`sync` vs `radiation`), `Om_York` (`div = 3.2e-6–4.9e-6`; `york_info=200` `maxiter` on $24^3$ `sync`/`1+log`/`1+log+Gamma` and $32^3$ `1+log+Gamma`) agrees to `0.012%` between `1+log` and `1+log+Gamma` but shifts `0.68%` across slicings (`sync` vs `1+log`), while our geodesic-clock `m2(k=1)` agrees across all four 3D gauges to **`0.019%`** and $z_{\rm mono}$ to **`5e-6`**.
+| Model fitted to that same B1 forward signal | Bin-1 template power | Signed error | Relative residual |
+|---|---:|---:|---:|
+| Original constant amplitude, omit $W$ | 3.823855e-6 | +61.98% | 0.00223 |
+| Constant amplitude, include $W$ | 2.619721e-6 | +10.97% | 0.00096 |
+| Free radiation-era solutions, include $W$ | 2.089122e-6 | −11.51% | 0.00147 |
 
----
+The first row closely reproduces the ray result. The second accounts for most of the excess. The last row uses the derivative of $e^{-isk\eta}/\eta$ with $s=\pm1$. It includes free expansion damping but still omits the source $F$. Even small misfits can accompany biased powers, particularly for ill-conditioned columns (condition number 87.3 in the first row). This calculation diagnoses the failure. It does not supply a corrected estimator for the nonlinear runs. Increasing both quadrature orders from 48 to 80 while tightening the ODE tolerance changes the tested powers by less than $10^{-9}$ relative. See `data/b1_response.json` for both excited modes and the direct double-integral check.
 
-## 6. Reproducibility
+**Direct check using the recorded emitter times.** In B1 the comoving clocks obey $a(\tau)=\sqrt{1+2\tau}$. Repeat the chart N analysis using $(1+z)\sqrt{1+2\tau_e}/4-1$ in place of $z$ before monopole removal. At linear order in $h$ this leaves $J$ alone. With the original template and $\epsilon=0.05$, this gives $T_1=2.632430\times10^{-6}$ (+11.51%), compared with $2.632168\times10^{-6}$ from generating the unshifted $J$ signal directly. This changes the data, while the second row above changes the design matrix. The two diagnostics need not coincide if the modeled time dependence is wrong. This use of $a(\tau)$ is specific to the B1 experiment. The emitter-time data and replay are in `data/skies/` and `code/sky_audit.py`.
 
-Code in `submission/PC-003788/code/` and compact output JSONs in `submission/PC-003788/data/`.
-To reproduce (max 2 CPU threads):
+**Ray and angular refinement.** Repeat the same B1 chart N test at $\epsilon=0.05$ with smaller timelike and affine steps, then more angles. The spatial grid, metric snapshots and original fitting matrix are unchanged.
+
+| B1 sky | $\Delta\tau,\Delta\lambda$ | $P_1$ | $T_1$ | Bias in $T_1$ | Mean $r_1$ | $T_2$ |
+|---|---|---:|---:|---:|---:|---:|
+| $12^2$ | 0.12, 0.06 | 1.263376e-11 | 3.824079e-6 | +61.986% | 0.009350 | 1.279178e-8 |
+| $12^2$ | 0.06, 0.03 | 1.263899e-11 | 3.824395e-6 | +62.000% | 0.009347 | 1.279685e-8 |
+| $16^2$ | 0.06, 0.03 | 1.263549e-11 | 3.823632e-6 | +61.967% | 0.002236 | 1.234256e-8 |
+
+The smaller misfit on the finer sky is consistent with the independent forward calculation. The power error persists. These are limited sampling tests, with no extrapolation in the spatial or snapshot grid.
+
+In chart S, a time-dependent pullback with amplitude 0.025 and frequencies 1.4 and 1.9, the original $12^2$ rays give $T_1=3.72702\times10^{-6}$ at $\epsilon=0.05$ (+57.87%) and $3.70386\times10^{-9}$ at $\epsilon=0.01$ (−1.94%). The latter value comes with a pooled bin-1 misfit of 0.327 and disagrees with the chart N fit. Its proximity to the reference at one amplitude does not validate recovery. The refinement and emission-time tests above refer to N.
+
+**B2.** At $\epsilon=0.01$ the original chart N redshift has $P_1\simeq1.616\times10^{-10}$ versus $2.02\times10^{-14}$ for B1 at the same amplitude, a factor of about 8000. The tensor history was held fixed. Thus retaining scalars changes the filtered power dramatically. This comparison alone does not apportion it between motion, lensing, other propagation terms, interference or numerical leakage. The original chart S calculation reported 716 failed emitter solves out of 9216. Its cross-chart percentages are withdrawn. A positive sampled Jacobian is insufficient to diagnose those failures as physical caustics.
+
+### 5.3 Nonlinear Einstein–scalar evolutions with two-dimensional inhomogeneity
+
+The periodic BSSN runs evolve a $3+1$ metric with one translational symmetry. In units $8\pi G=m=1$ the potential is
+$$
+ V(\phi)=\frac{m^2M^2}{2\alpha}\left[(1+\phi^2/M^2)^\alpha-1\right],
+ \qquad M=0.1,\quad \alpha=0.18 .
+$$
+The box has side 16. Initial data use `init_data.py`, mode `twomode` (a fixed sum of four cosines), background 0.15 and amplitude parameter 0.10. A spectral Newton iteration sets the conformal factor and constant initial $K$. Evolution uses fourth-order differences, RK4 and Kreiss–Oliger coefficient 0.05. Gauge names below denote synchronous, cosmological 1+log with zero shift, radiation, and 1+log with Gamma-driver shift. The same $8^2$ labels, $\tau_r=7$, $R=4$ and $12\times12$ rays per receiver are used at each $N$.
+
+**All retained shells at $N=128$.** Each entry in a $T_j$ column is the archived `shell_gw_obs` diagnostic. Each $r_j$ is the mean relative residual defined in Section 3.3. The **0.067%** bin-2 spread is the variation **between gauges**, alongside a misfit of about **0.36**. The other two bins have misfits of about **0.19** and **0.75**.
+
+| Gauge | $T_1$ | $r_1$ | $T_2$ | $r_2$ | $T_3$ | $r_3$ | Total $\tilde A$ TT |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| sync | 3.053295e-4 | 0.19477 | 3.288812e-5 | 0.35872 | 1.345377e-5 | 0.75017 | 1.074472e-4 |
+| 1+log | 3.049019e-4 | 0.19484 | 3.289466e-5 | 0.35870 | 1.345989e-5 | 0.75014 | 7.333706e-5 |
+| radiation | 3.051229e-4 | 0.19472 | 3.287255e-5 | 0.35873 | 1.345934e-5 | 0.75014 | 6.448044e-5 |
+| 1+log+Gamma | 3.051773e-4 | 0.19483 | 3.288516e-5 | 0.35868 | 1.345943e-5 | 0.75016 | 7.523910e-5 |
+| Spread in $T_j$ | 0.1402% | | **0.0673%** | | 0.0455% | | |
+
+Shell 1 alone, about $3.05\times10^{-4}$, exceeds the **entire** $\tilde A$-TT sum in each gauge by factors of 2.84, 4.16, 4.73 and 4.06, respectively. The comparator is `Om_At`, the flat TT projection of $-2\tilde A_{ij}$ with squared norm divided by $12H_V^2$, omitting the zero mode. It is slicing-dependent and supplies no truth bound. It is distinct from the covariant York calculation. Small cross-gauge differences in the redshift experiment do not establish the correctness of $T_j$ as wave power.
+
+| $j$ ($k/k_0$ rounded) | $P_j$ across gauges | Spread of $P_j$ | $\tilde A$ TT in this shell |
+|---|---:|---:|---:|
+| 1 | 3.574709e-7 to 3.574962e-7 | 0.00708% | 4.74358e-5 to 5.34344e-5 |
+| 2 | 1.677632e-6 to 1.677740e-6 | **0.00644%** | 7.34141e-6 to 3.56608e-5 |
+| 3 | 3.704891e-7 to 3.705552e-7 | 0.01783% | 4.33533e-6 to 1.08188e-5 |
+
+**Resolution study.** Spreads throughout are $100(\max/\min-1)$ percent, computed before rounding. The pointwise residuals below are the unweighted rms of $z-z_{\rm 1+log}$ over receivers and rays. $\mathcal C_H$ is the rms Hamiltonian constraint residual at $t=8$ in sync. The slice projections use coordinate time $t=7$ in each run, which can select different physical events. The ratio is for the same shell number as $P_2$.
+
+| $N$ | $\mathcal C_H$ | rms sync | rms radiation | rms Gamma | $\tilde A$ TT, shell 2, sync / radiation | Spread of $P_2$ |
+|---:|---:|---:|---:|---:|---:|---:|
+| 32 | 9.23e-4 | 1.45e-4 | 1.20e-4 | 4.93e-5 | 4.884 | 4.136% |
+| 48 | 2.28e-4 | 3.96e-5 | 3.90e-5 | 1.42e-5 | 4.863 | 0.962% |
+| 64 | 7.92e-5 | 1.43e-5 | 1.51e-5 | 4.99e-6 | 4.859 | 0.223% |
+| 96 | 1.68e-5 | 3.05e-6 | 3.30e-6 | 9.79e-7 | 4.858 | 0.0253% |
+| 128 | 5.44e-6 | 9.92e-7 | 1.07e-6 | 3.14e-7 | 4.857 | 0.00644% |
+
+On the last pair the effective orders $\log(e_{96}/e_{128})/\log(128/96)$ for the three clock discrepancies are 3.90, 3.93 and 3.95. These are orders of inter-gauge **differences**. Common errors can cancel. `data/conv2d_results.json` contains the individual runs, and `data/summary_metrics.json` also reports the earlier pairs. The York diagnostic in these files includes homogeneous shear and uses a numerical divergence solve. Check `york_div_rel` and `york_info` before using it. The $N=32$ radiation run reached the iteration cap.
+
+### 5.4 Separate angular and integration sensitivity
+
+In the archived $N=64$ 1+log study, $q$ is the number of nodes in **each** angular coordinate. The two step sizes are for timelike proper time and null affine parameter. `data/ko_quad_checks.json` uses the reference monopole convention in Section 3.3.
+
+| $q$ | Steps | $P_1$ | $P_2$ | $P_3$ | $T_1$ | $T_2$ | $T_3$ |
+|---:|---|---:|---:|---:|---:|---:|---:|
+| 8 | 0.08, 0.04 | 2.84153e-4 | 3.47789e-5 | 6.86802e-6 | 3.08811e-2 | 2.81033e-3 | 4.35982e-5 |
+| 12 | 0.08, 0.04 | 3.57409e-7 | 1.68103e-6 | 3.70949e-7 | 2.93273e-4 | 3.30037e-5 | 1.34732e-5 |
+| 16 | 0.04, 0.02 | 3.57278e-7 | 1.61885e-6 | 1.87456e-7 | 2.80630e-4 | 1.89492e-5 | 1.68993e-5 |
+| 20 | 0.04, 0.02 | 3.56631e-7 | 1.61927e-6 | 1.87578e-7 | 2.88172e-4 | 1.88233e-5 | 1.68976e-5 |
+
+From 12 to 20 both quadrature and steps change. $P_2$ drops by 3.67% and $T_2$ by 42.97% relative to 12. At fixed fine steps from 16 to 20, $P_2$ changes by +0.026% and $T_2$ by −0.665%, while $T_1$ changes by +2.69%. This does not establish continuum amplitudes. The separate zero-dissipation runs in the same file also have different ray steps from the main sequence. The small fixed-grid gauge spreads are not estimates of these systematic errors.
+
+### 5.5 Three-dimensional check
+
+With the same potential and box, amplitude parameter 0.08 and a genuinely 3D initial field, the archived runs use $4^3$ receivers, $8^2$ rays, $\tau_r=5.2$ and $R=3$. The only retained observer shell is $j=1$. The slice values use $t=5.40$ for $24^3$ and $5.44$ for $32^3$. Small grids introduce aliasing and no angular convergence is assumed.
+
+| Grid | Gauge | rms $\Delta z$ | $P_1$ | $T_1$ | Mean $r_1$ | Total $\tilde A$ TT |
+|---|---|---:|---:|---:|---:|---:|
+| $24^3$ | sync | 2.52e-5 | 1.083220e-4 | 2.149542e-2 | 0.59691 | 2.92233e-5 |
+| $24^3$ | 1+log | ref | 1.083144e-4 | 2.225146e-2 | 0.59411 | 2.64466e-5 |
+| $24^3$ | radiation | 1.56e-5 | 1.083374e-4 | 2.193826e-2 | 0.59395 | 2.78196e-5 |
+| $24^3$ | 1+log+Gamma | 1.68e-5 | 1.083214e-4 | 2.221765e-2 | 0.59630 | 2.49941e-5 |
+| $32^3$ | sync | 9.04e-6 | 1.083801e-4 | 2.192088e-2 | 0.59851 | 2.90437e-5 |
+| $32^3$ | 1+log | ref | 1.083689e-4 | 2.213336e-2 | 0.59864 | 2.62432e-5 |
+| $32^3$ | radiation | 5.86e-6 | 1.083896e-4 | 2.206809e-2 | 0.59795 | 2.75840e-5 |
+| $32^3$ | 1+log+Gamma | 5.94e-6 | 1.083797e-4 | 2.217637e-2 | 0.59954 | 2.49656e-5 |
+
+At $32^3$, $P_1$ agrees across gauges to 0.0191%, yet the template has a mean relative misfit near 0.60 and its outputs are hundreds of times the slice totals. The two-resolution check tests the consistency of the skies at coarse sampling. It offers no calibration of a wave spectrum. The data in `data/full3d_results.json` flag several York solves at the iteration cap.
+
+## 6. Reproduction and remaining work
+
+Run from the directory containing this document with Python 3, NumPy, SciPy (with `sph_harm_y`), SymPy and GCC with OpenMP. Limit numerical libraries to one thread. `make` builds into `.tmp/PC-003788`. Set `PC_WORK` to select a different scratch directory. Replays write under that directory, leaving the archived JSON untouched.
+
 ```bash
-gcc -O3 -march=native -Wall -o bssn_solver submission/PC-003788/code/bssn_solver.c -lm
-gcc -O3 -march=native -fopenmp -Wall -o geodesic_clock submission/PC-003788/code/geodesic_clock.c -lm
-python3 submission/PC-003788/code/check_2nd_order_sympy2.py
-python3 submission/PC-003788/code/check_tidal_and_clock.py
-python3 submission/PC-003788/code/test_m2_filter.py
-OMP_NUM_THREADS=1 python3 submission/PC-003788/code/test_exact_benchmarks.py
-OMP_NUM_THREADS=1 python3 submission/PC-003788/code/benchB_dpw.py 0.01   # or 0.05 for B1 N-check
-OMP_NUM_THREADS=1 python3 submission/PC-003788/code/test_opt_dist_S2.py
-OMP_NUM_THREADS=1 python3 submission/PC-003788/code/run_convergence_suite.py all
-OMP_NUM_THREADS=1 python3 submission/PC-003788/code/run_3d_check.py
-python3 submission/PC-003788/code/propagate_today.py
+export OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 OMP_NUM_THREADS=1
+make verify
+python3 code/review_metrics.py
+python3 code/b1_response.py
+python3 code/symbolic_audit.py
+make
+python3 code/benchB_dpw.py 0.05 --charts NS
+for q in 12 16; do
+  python3 code/benchB_dpw.py 0.05 --q "$q" --dtau 0.06 --dlam 0.03
+done
+python3 code/benchB_dpw.py 0.01 --charts NS
+python3 code/benchB_dpw.py 0.01 --case B2
+python3 code/benchB_dpw.py 0.01 --case scalar
+python3 code/test_exact_benchmarks.py
+python3 code/test_opt_dist_S2.py
 ```
-(Copy/link compiled binaries into `.tmp/PC-003788/` or set `TMP` inside the driver scripts when re-running.)
+
+The independent B1 calculation and the table audit run without the costly BSSN evolutions. `python3 code/sky_audit.py` re-fits the losslessly stored maps and `python3 code/sky_audit.py --json` regenerates `data/sky_audit.json`. `python3 code/review_metrics.py --json` regenerates `data/summary_metrics.json` from the archived runs. To regenerate the simulation series, use `python3 code/run_convergence_suite.py all` and `python3 code/run_3d_check.py`. Both run serially. The original field name `shell_gw_obs` is preserved for reproducibility. No program passes these simulation outputs to the propagation formula.
+
+For PC-003788, a further step would have to isolate the wave contribution including the emitter and propagation corrections, validate it against sourced weak perturbations, control spatial and angular sampling, and follow the waves into a regime with an established physical scale and subsequent thermal history. A comparison of correlations at nonzero physical separation and treatment of intersecting congruences also remain open.

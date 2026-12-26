@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-Exact spectral-Newton initial data solver for periodic 3+1 BSSN Einstein-scalar cosmology.
+Spectral-Newton initial data solver for periodic 3+1 BSSN Einstein-scalar cosmology.
 Supports NZ=1 (2D-inhomogeneous, full 4D metric) and NZ>1 (full 3D).
 Solves the nonlinear Lichnerowicz/Hamiltonian constraint:
   lap(psi) + (kappa/8)*psi*(d_i phi)^2 + psi^5*(kappa*V(phi)/4 - K^2/12) = 0
@@ -88,9 +88,7 @@ def build_phi(nx, ny, nz, L, mode, amp, phi0_bg, kcut, seed):
 def solve_hamiltonian(phi, L, kappa, pot_type, mass, M_pot, alpha_pot):
     nx, ny, nz = phi.shape
     KX, KY, KZ, K2 = make_k2(nx, ny, nz, L)
-    # Use 4th-order FD Laplacian in the initial constraint solver OR spectral Laplacian?
-    # Spectral Laplacian solves continuum H=0 to machine precision, so the 4th-order BSSN
-    # diagnostics cleanly measure 4th-order FD truncation error O(dx^4) at t=0 and t>0!
+    # The spectral and finite-difference Hamiltonian residuals have different truncation errors.
     g2 = spectral_grad_sq(phi, KX, KY, KZ)
     V = potential_V(phi, pot_type, mass, M_pot, alpha_pot)
     A = 0.125 * kappa * g2

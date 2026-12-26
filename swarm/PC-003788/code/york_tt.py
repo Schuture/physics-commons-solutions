@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-Exact nonperturbative York covariant TT projection (Ota-Macpherson-Coulton 2111.09163)
+Numerical York TT diagnostic (Ota-Macpherson-Coulton 2111.09163)
 and standard coordinate TT diagnostics (metric-TT Eqs. (29)-(31) & At-TT Eq. (42) of 2612.13345; Eq. (47) of 2611.24581)
 on saved BSSN snapshots (out.bin).
 """
@@ -173,7 +173,7 @@ def compute_standard_and_york(path, idx=-1, kappa=1.0):
         return DuV + DuV.transpose(1,0,2,3,4) - (2.0/3.0) * gam_inv * divV[None,None,:,:,:]
 
     rhs = cov_div_sym(A_uu)
-    # Remove exact nullspace compatibility constant (int sqrt(gam) rhs ~ 0)
+    # Mean pinning is a numerical convention. Check the full divergence below.
     # Also fix precond sign: D_j (LV)^{ij} ~ a_V^{-2} (-k^2 V^i - (1/3) k^i k.V)
     if nx % 2 == 0: KX[nx//2,:,:] = 0.0
     if ny % 2 == 0: KY[:,ny//2,:] = 0.0

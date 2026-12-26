@@ -8,18 +8,23 @@
  *
  * Supports:
  *   - NZ = 1 (2D-inhomogeneous, full 3D rays & tetrads) and NZ > 1 (full 3D)
- *   - Exact RK4 integration of timelike geodesics + parallel-transported triad
- *   - Exact RK4 integration of past-directed null rays to invariant affine length R
+ *   - RK4 integration of timelike geodesics + parallel-transported triad
+ *   - RK4 integration of past-directed null rays to invariant affine length R
  *     normalized by -(u_r . k_gamma)|_r = 1
- *   - Exact 2D/3D Newton shooting to locate the emitter geodesic gamma_e passing
- *     through x_e = x_gamma(R), returning exact u_e^mu and emitter proper time tau_e
- *   - Optional emitter-pair mode (for direct two-observer timing / optical distance)
+ *   - 2D/3D Newton shooting to locate the emitter geodesic gamma_e passing
+ *     through x_e = x_gamma(R), returning u_e^mu and emitter proper time tau_e
+ *   - Refuse to save skies with unsuccessful emitter solves
  */
 
 #include <stdio.h>
 #include <stdlib.h>
 #include <math.h>
 #include <string.h>
+
+/* The archive used 2*dt_tau for the perturbed member of the difference.
+ * An optional same-step Jacobian avoids amplifying the difference in RK4
+ * errors by 1/fd_h. This is useful for diagnosing failed shooting. */
+static double jacobian_step_factor = 2.0;
 
 static const int SYM4[4][4] = {
     {0, 1, 2, 3},
@@ -508,7 +513,7 @@ static int find_emitter_velocity(const Spacetime *st, const double X_e[4], const
             double Xp[3] = {X_i[0], X_i[1], X_i[2]};
             Xp[b] += fd_h;
             double Xep[4], uep[4], tep;
-            evolve_observer_to_t(st, Xp, X_e[0], dt_tau*2.0, Xep, uep, &tep);
+            evolve_observer_to_t(st, Xp, X_e[0], dt_tau*jacobian_step_factor, Xep, uep, &tep);
             for (int a = 0; a < dim; ++a)
                 J[a][b] = pwrap_diff(Xep[1+a], Xe_cur[1+a], st->L) / fd_h;
         }
@@ -594,12 +599,15 @@ static void gauss_legendre(int n, double *x, double *w) {
  *   geodesic_clock out.bin sky out_sky.bin tau_r R n_obs_x n_obs_y n_obs_z nmu nphi dt_tau dlam
  *   geodesic_clock out.bin single X0 Y0 Z0 tau_r R nmu nphi dt_tau dlam
  * Writes binary: header (int n_ox, n_oy, n_oz, nmu, nphi; double L, tau_r, R),
+ *   max_err_ortho, max_null_err, max_shoot_res, min_detJ,
  *   mu[nmu], wmu[nmu], phi[nphi],
- *   z[n_ox*n_oy*n_oz * nmu * nphi], tau_e[...],
- *   max_err_ortho, max_null_err, max_shoot_res, min_detJ.
+ *   z[n_ox*n_oy*n_oz * nmu * nphi], tau_e[...], tr_x[nobs*4], tr_u[nobs*4].
  */
 int main(int argc, char **argv) {
-    if (argc < 3) {
+    const char *same_step = getenv("PC_CONSISTENT_SHOOT");
+    if (same_step && strcmp(same_step,"1") == 0) jacobian_step_factor = 1.0;
+    if (argc < 3 || ((strcmp(argv[2], "sky") != 0 || argc != 13) &&
+                     (strcmp(argv[2], "single") != 0 || argc != 12))) {
         fprintf(stderr, "Usage: %s out.bin sky out_sky.bin tau_r R nox noy noz nmu nphi dt_tau dlam\n", argv[0]);
         return 1;
     }
@@ -670,7 +678,12 @@ int main(int argc, char **argv) {
                             double X_seed[3] = {X_e[1], X_e[2], (st.nz > 1) ? X_e[3] : 0.0};
                             double u_e[4], tau_e, Xi_found[3], sres, detJ;
                             int rc = find_emitter_velocity(&st, X_e, X_seed, dt_tau, u_e, &tau_e, Xi_found, &sres, &detJ);
-                            if (rc != 0) nfail++;
+                            if (rc != 0 || !isfinite(sres) || !isfinite(detJ) ||
+                                !isfinite(nerr) || !isfinite(eo) || !isfinite(tau_e) ||
+                                X_e[0] < st.times[0] || X_r[0] > st.times[st.nt-1]) {
+                                nfail++;
+                                continue;
+                            }
                             if (sres > max_shoot) max_shoot = sres;
                             if (detJ < min_detJ) min_detJ = detJ;
 
@@ -680,6 +693,7 @@ int main(int argc, char **argv) {
                             double om_r = dot4(gr, u_r, kb0);
                             double om_e = dot4(ge, u_e, kb_e);
                             double zval = (om_e / om_r) - 1.0;
+                            if (!isfinite(zval)) { nfail++; continue; }
                             zmap[io * nsky + im * nphi + ip] = zval;
                             te_map[io * nsky + im * nphi + ip] = tau_e;
                         }
@@ -690,6 +704,12 @@ int main(int argc, char **argv) {
         fprintf(stderr, "Sky done: nobs=%d nsky=%d max_ortho=%.2e max_null=%.2e max_shoot=%.2e min_detJ=%.4f nfail=%d\n",
                 nobs, nsky, max_ortho, max_null, max_shoot, min_detJ, nfail);
 
+        if (nfail != 0) {
+            fprintf(stderr, "Invalid or missing rays. No sky written. Try PC_CONSISTENT_SHOOT=1 or smaller steps.\n");
+            free(mus); free(wmu); free(phis); free(zmap); free(te_map); free(tr_x); free(tr_u);
+            free_spacetime(&st);
+            return 2;
+        }
         FILE *fo = fopen(outpath, "wb");
         if (!fo) { perror(outpath); return 1; }
         int ih[5] = {nox, noy, noz, nmu, nphi};
@@ -726,7 +746,11 @@ int main(int argc, char **argv) {
         trace_null_ray(&st, X_r, kb0, R, dlam, X_e, kb_e, &nerr);
         double X_seed[3] = {X_e[1], X_e[2], (st.nz > 1) ? X_e[3] : 0.0};
         double u_e[4], tau_e, Xi_found[3], sres, detJ;
-        find_emitter_velocity(&st, X_e, X_seed, dt_tau, u_e, &tau_e, Xi_found, &sres, &detJ);
+        if (find_emitter_velocity(&st, X_e, X_seed, dt_tau, u_e, &tau_e, Xi_found, &sres, &detJ)) {
+            fprintf(stderr, "Emitter solve failed.\n");
+            free_spacetime(&st);
+            return 2;
+        }
         double g10e[10], ge[4][4];
         eval_metric(&st, X_e, g10e); g10_to_mat(g10e, ge);
         double om_r = dot4(gr, u_r, kb0);

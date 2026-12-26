@@ -1,0 +1,5 @@
+### 2026-12-26 18:05 UTC
+
+Copied the posted folder and read both requests against the problem, issue and archived data. Reproduced chart N B1 at both amplitudes. At 0.05 the original template gives 3.824079e-6 while the independently integrated tensor gives 2.360743e-6. A fixed-affine emission-time correction alone leaves +10.97% in a linear forward test. Free radiation-era solutions also miss the driven history. I withdrew the recovery claim, replaced the issue notes, tabulated every retained 2D and 3D shell with its misfit, and removed simulated present-day forecasts. The archived bin-1 template exceeds the entire conformal extrinsic-curvature TT sum in all four gauges.
+
+Best format checker output so far is `{"valid": true, "level": null, "milestone": "L0", "score": 0, "message": "format ok"}`. The summary regeneration check also passes. The original driver ran an unneeded B2 case at 0.05 after the successful B1 test. I stopped that local extra trace and added case selection. Next I will check the stored residual definition against replayed skies, investigate B2 shooting and leakage, verify the replacement commands and complete the reproducibility report.

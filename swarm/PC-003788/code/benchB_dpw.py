@@ -1,21 +1,18 @@
 #!/usr/bin/env python3
-"""
-BENCHMARK B: Exact 2nd-order radiation-dominated scalar-induced GW (Domenech-Pi-Wang 2512.15704)
-on expanding FLRW a(eta) = eta, written in:
-  - Chart N (Newtonian gauge): ds^2 = a^2 [ -e^{2 Phi} d_eta^2 + e^{-2 Phi} (e^h)_{ij} dx^i dx^j ]
-    where Phi solves Phi'' + 4 H Phi' - (1/3) lap Phi = 0,
-    and   h^{N(2)''}_{ij} + 2 H h^{N(2)'}_{ij} - lap h^{N(2)}_{ij} = 2 Sigma_{ij}^{TT}!
-  - Chart S (synchronous-like finite 4D diffeomorphism of Chart N with strong T, L -> HUGE X_{ij}^{tt}, Y_{ij}^{tt}!).
-  - Chart S2 (Chart S PLUS nonlinear spatial coordinate warp on Sigma_i itself!).
+"""Benchmark B on a radiation background, eta_i=1 and a=eta.
 
-Tests whether our geodesic-clock (l >= 3, m = +-2) spin-2 extractor:
-  1) Gives identical z and spectrum on Chart N and Chart S (canceling X_{ij}^{tt}, Y_{ij}^{tt}!).
-  2) Recovers h^{N(2)}_{ij} (and measures honestly any residual emitter-velocity / 2nd-order scalar term!).
-  3) Beats Metric-TT, At-TT, and York-TT (which are contaminated in Chart S!).
+The tensor trajectory is driven by two scalar modes. B1 suppresses the
+scalars only in the photon/observer metric. B2 retains the scalars.
+Neither run validates a free-wave inversion. Chart S is a finite pullback.
 """
-import os, struct, subprocess, sys
+import argparse
+import json
+import os
+import subprocess
+from runtime import TMP, DAT, prepare
+from b1_response import history, power, L as L_com
+from sky_audit import pack
 import numpy as np
-sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import extract_spectrum as es
 import york_tt as yt
 from test_exact_benchmarks import write_out_bin, adm_from_g4
@@ -30,10 +27,8 @@ def solve_2nd_order_rd(L=2*np.pi, nx=32, eps=0.04, eta_i=1.0, eta_f=7.0, nstep=6
     ky = 2*np.pi*np.fft.fftfreq(nx, d=dx)
     KX, KY, KZ = np.meshgrid(kx, ky, [0.0], indexing="ij")
     K2 = KX**2 + KY**2
-    K2s = np.where(K2 == 0, 1.0, K2)
 
-    # Exact radiation-era growing mode for Phi_k(eta): 3 * (sin(x)/x^3 - cos(x)/x^2), x = k*eta/sqrt(3)
-    # Easier: RK4 evolve in conformal time with exact initial condition Phi(eta_i) = eps*(cos(x) + 0.9*cos(x+y)), Phi'=0!
+    # Initial condition at finite eta_i, zero initial conformal derivative.
     Phi = eps * (np.cos(X) + 0.9 * np.cos(X + Y))
     dPhi = np.zeros_like(Phi)
     h = np.zeros((3,3,nx,nx,1))
@@ -43,7 +38,7 @@ def solve_2nd_order_rd(L=2*np.pi, nx=32, eps=0.04, eta_i=1.0, eta_f=7.0, nstep=6
         k = [KX, KY, KZ][ax]
         return np.fft.ifftn(1j * k * np.fft.fftn(f)).real
     def laps(f):
-        return np.fft.ifftn(-K2 * np.fft.fftn(f)).real
+        return np.fft.ifftn(-K2 * np.fft.fftn(f, axes=(-3,-2,-1)), axes=(-3,-2,-1)).real
 
     def sigma_source(eta, P, dP):
         Hc = 1.0 / eta
@@ -87,53 +82,67 @@ def solve_2nd_order_rd(L=2*np.pi, nx=32, eps=0.04, eta_i=1.0, eta_f=7.0, nstep=6
         eta  += dt
     return snaps, X, Y, L, nx
 
+def compare_snapshot(path, tag, eps, chart):
+    """The displayed finite-difference snapshot is a comparator, not the ODE."""
+    y = yt.compute_standard_and_york(path, idx=15)
+    if tag == "B1" and chart == "N":
+        fields = {k: y[k] for k in ("t","a_V","H_V","Om_met","Om_At")}
+        fields["metric_bins"] = {str(j): v[0] for j,v in y["bins"].items() if j <= 3}
+        fields["epsilon"] = eps
+        fields["eta"] = 1.+y["t"]
+        (DAT/f"snapshot_B1_{eps:g}.json").write_text(
+            json.dumps(fields, indent=2, allow_nan=False)+"\n")
+    return y
+
+
 def main():
-    # First test with PURE 2nd-order h^{N(2)} AND Phi = 0 (control), THEN WITH Phi != 0!
-    for case_name, include_phi in [("B1: Phi=0 + exact SIGW h^{N(2)}", False), ("B2: FULL Phi + SIGW h^{N(2)} (2512.15704 test!)", True)]:
-        print(f"\n================================================================")
-        print(case_name)
-        print(f"================================================================")
-        eps = float(sys.argv[1]) if len(sys.argv) > 1 else 0.01  # default weak-field 2nd-order PT: Phi ~ 0.01, h^{N(2)} ~ 1e-4 (100:1 scalar:tensor!)
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("eps", nargs="?", type=float, default=.01)
+    parser.add_argument("--case", choices=["B1", "B2", "scalar", "all"], default="B1",
+                        help="scalar is the B2 control with h set to zero")
+    parser.add_argument("--charts", choices=["N","S","NS"], default="N")
+    parser.add_argument("--q", type=int, default=12)
+    parser.add_argument("--dtau", type=float, default=.12)
+    parser.add_argument("--dlam", type=float, default=.06)
+    parser.add_argument("--consistent-shoot", action="store_true",
+                        help="use the same timelike step in both Jacobian evaluations")
+    parser.add_argument("--snapshots-only", action="store_true")
+    args = parser.parse_args()
+    eps = args.eps
+    prepare()
+    if eps <= 0:
+        parser.error("epsilon must be positive")
+    if args.q < 7 or args.dtau <= 0 or args.dlam <= 0:
+        parser.error("at least seven angular nodes and positive integration steps required")
+    for tag in (("B1","B2") if args.case == "all" else (args.case,)):
+        include_phi = tag != "B1"
+        print(f"{tag} epsilon={eps:g} include_phi={include_phi} include_h={tag != 'scalar'}")
         L = 2*np.pi; nx = 32; eta_i = 1.0; eta_f = 6.0
         snaps, X, Y, L, nx = solve_2nd_order_rd(L=L, nx=nx, eps=eps, eta_i=eta_i, eta_f=eta_f, nstep=600)
-        # Note: in radiation domination, conformal time eta has a(eta) = eta. Use times = eta - eta_i!
-        # Let's check exact final h^{N(2)} derivative dh/deta at eta = 5.0 (idx=20)
-        times = np.array([s[0] for s in snaps]) - eta_i
-        nt = len(snaps)
-        print(f"At eta={snaps[20][0]:.2f}: max|Phi|={np.max(np.abs(snaps[20][1])):.4e}, max|h^N|={np.max(np.abs(snaps[20][3])):.4e}, max|h^N'|={np.max(np.abs(snaps[20][4])):.4e}")
-
-        # Build Chart N (conformal time coordinate t = eta - eta_i, a = eta) AND Chart S (finite slicing+shift diff!)
-        # Note: choose gauge mode T, L_g vanishing at eta = eta_i (t=0) so Sigma_i matches identically!
-        A_g = 0.025
+        rec = snaps[18]  # 18 * 20 * (5 / 600) = 3
+        assert abs(rec[0]-4.) < 1.e-10
+        print(f"Source solution at eta={rec[0]:.2f} max|Phi|={np.max(np.abs(rec[1])):.4e} "
+              f"max|h^N|={np.max(np.abs(rec[3])):.4e} max|h^N'|={np.max(np.abs(rec[4])):.4e}")
+        if tag == 'B1':
+            # Direct derivative at the time of interest, independent of the ADM finite difference.
+            dft = np.fft.fftn(rec[4], axes=(-3,-2,-1))/(nx*nx)
+            direct = [2*np.sum(abs(dft[:,:,i,j,0])**2)/(12.*4**2*.0625**2)
+                      for i,j in ((0,1),(2,1))]
+            reduced = history(eps)(4.)
+            reference = [power(reduced[i]) for i in (5,7)]
+            np.testing.assert_allclose(direct, reference, rtol=1.e-6, atol=0.)
+            print("B1 h' reference, bins 1 and 2", [f"{v:.9e}" for v in reference])
+            print("Grid RK4 comparison", [f"{v:.9e}" for v in direct])
+        A_g = .025
         w1, w2 = 1.4, 1.9
-        # Build exact interpolator in eta for Phi(eta, X, Y) and h(eta, X, Y) using 6-pt Lagrange?
-        # Even simpler: only pull back with T, L_g that we evaluate on snapshots, using cubic interp in eta via scipy!
         from scipy.interpolate import CubicSpline
         etas = np.array([s[0] for s in snaps])
         Phis = np.stack([s[1] for s in snaps], axis=0) # (nt, nx, nx, 1)
         hs   = np.stack([s[3] for s in snaps], axis=0) # (nt, 3, 3, nx, nx, 1)
-        dhs  = np.stack([s[4] for s in snaps], axis=0)
-        cs_P = CubicSpline(etas, Phis, axis=0)
-        cs_h = CubicSpline(etas, hs, axis=0)
-        # Spatial Fourier interp of Phi, h at shifted (etaN, xN, yN):
-        # Remember Phi and h only have a tiny number of low-k modes! Spectral eval via DFT at exact shifted coords!
-        kx = np.fft.fftfreq(nx, d=1.0/nx) # integer modes!
-        ky = np.fft.fftfreq(nx, d=1.0/nx)
-        KX, KY = np.meshgrid(kx, ky, indexing="ij")
-        def eval_N_at(etaN, xN, yN):
-            # Evaluate cs_P, cs_h at each point's etaN (clipped to range), then 2D trig interp using low-k modes (|k|<=4)
-            # Fast: only modes with |kx|<=4, |ky|<=4 (since Phi has k=(1,0),(1,1) -> h has k<=2!)
-            out_g = np.zeros(xN.shape + (4,4))
-            # For Chart N, etaN is uniform; for Chart S, etaN varies pointwise -> loop over unique/slice or low-mode sum!
-            # Actually evaluate cs_P(etaN) pointwise is easy with CubicSpline? Only if scalar eta, so use np.clip + polynomial!
-            et_flat = np.clip(etaN.ravel(), etas[0], etas[-1])
-            # Evaluate Fourier coeffs at et_flat: for modes |kx|<=3, |ky|<=3 only (~49 modes)
-            x_flat = xN.ravel(); y_flat = yN.ravel()
-            a2 = et_flat**2
-            if include_phi:
-                P_modes = np.fft.fft2(cs_P(et_flat), axes=(1,2)) / (nx*nx) # wait: cs_P expects 1D array, returns (M, nx, nx, 1) -> too big!
-            # Smarter: precompute CubicSpline of the 25 nonzero Fourier modes!
-            return None
+        if tag == 'scalar':
+            hs.fill(0.)
+        freq = np.fft.fftfreq(nx, d=1./nx)
+        KX, KY = np.meshgrid(freq, freq, indexing="ij")
 
         # Precompute CubicSpline of Fourier coefficients of Phi (only modes with max|mode|>1e-12) and h!
         Pk_all = np.fft.fft2(Phis[:,:,:,0], axes=(1,2)) / (nx*nx)
@@ -191,7 +200,7 @@ def main():
             J[...,3,3] = 1.0
             return etaN, xN, yN, J
 
-        # Save snapshots for t in [0, 4.6] (keep safely inside [eta_i, eta_f] even with T!)
+        # Time offsets from eta_i. The comparison snapshot has t=3 at index 15.
         t_save = np.linspace(0.0, 4.4, 23)
         def build(use_S, path):
             chi = np.zeros((len(t_save), nx, nx, 1))
@@ -226,42 +235,44 @@ def main():
                 At[it] = np.stack([Ats[0,0], Ats[0,1], Ats[0,2], Ats[1,1], Ats[1,2], Ats[2,2]], axis=0)
             write_out_bin(path, t_save, L, chi, gt, K, At, alp, bet)
 
-        tag = "B1" if not include_phi else "B2"
-        pN = f".tmp/PC-003788/bench{tag}_N.bin"
-        pS = f".tmp/PC-003788/bench{tag}_S.bin"
-        build(False, pN); build(True, pS)
-        _, _, _, Jt = map_and_J(np.full_like(X, 3.0), X, Y)
-        print(f"  Diffeo min det(J) at t=3.0: {np.min(np.linalg.det(Jt)):.4f}")
+        _, _, _, Jt = map_and_J(np.full_like(X, 3.), X, Y)
+        print(f"Chart map min det(J) at t=3.0: {np.min(np.linalg.det(Jt)):.4f}")
+        sky = {}
+        stem = f"{tag}_eps{eps:g}"
+        for chart in args.charts:
+            path = TMP / f"{stem}_{chart}.bin"
+            build(chart == "S", path)
+            y = compare_snapshot(path, tag, eps, chart)
+            if args.snapshots_only:
+                continue
+            name = f"{tag}_{eps:g}_{chart}"
+            if args.q != 12 or args.dtau != .12 or args.dlam != .06:
+                name += f"_q{args.q}_dt{args.dtau:g}_dl{args.dlam:g}"
+            if args.consistent_shoot:
+                name += "_matched"
+            out = TMP / f"{name}_sky.bin"
+            cmd = [str(TMP / "geodesic_clock"), str(path), "sky", str(out), "7.5", "3.0",
+                   "8", "8", "1", str(args.q), str(args.q), str(args.dtau), str(args.dlam)]
+            env = {**os.environ, "OMP_NUM_THREADS": "1",
+                   "PC_CONSISTENT_SHOOT": str(int(args.consistent_shoot))}
+            subprocess.run(cmd, env=env, check=True)
+            sky[chart] = es.load_sky(out)
+            pack(name, out)
+            sp = es.analyze_arrays(sky[chart], a_eff=4., H_eff=.0625, L_com=L_com)
+            print(f"Chart {chart}, eta_r(background)=4.0, H_V={y['H_V']:.7f}")
+            print("  Slice totals", {k: f"{y[k]:.7e}" for k in ("Om_met","Om_At","Om_York")})
+            print("  Metric-TT bins", {m: f"{v[0]:.7e}" for m,v in y["bins"].items() if m<=3})
+            for label, key in (("m2", "shell_m2"), ("Free-wave template only", "shell_gw_obs"),
+                               ("Mean relative misfit", "shell_fit_res"),("Pooled misfit", "shell_fit_l2")):
+                print(f"  {label}", {m: f"{v:.7e}" for m,v in sp[key].items()})
+            if chart == "N" and tag == "B1":
+                for m, target in enumerate(reference, 1):
+                    bias = 100*(sp["shell_gw_obs"][m]/target-1)
+                    print(f"  Bin {m} signed template power error {bias:+.5f}%")
+        if len(sky) == 2:
+            dz = abs(sky["N"]["z"]-sky["S"]["z"])
+            print(f"Pointwise |z_N - z_S| max={dz.max():.3e}, rms={np.sqrt(np.mean(dz**2)):.3e}")
 
-        # In FLRW a(eta) = eta, proper time tau(eta) = 0.5*(eta^2 - eta_i^2)!
-        # For eta_r = 4.0 (t_r = 3.0), tau_r = 0.5*(16 - 1) = 7.5!
-        # Wait: at eta=4.0, a=4.0, physical wavelength of k=(2,1) is 2*pi*4/sqrt(5) = 11.2, so R = 8.0 covers ~0.7 wavelength!
-        # Choose tau_r = 7.5 (eta_r = 4.0), R = 3.0 (goes back to eta_e ~ 2.0, t_e ~ 1.0)!
-        sN = f".tmp/PC-003788/bench{tag}_skyN.bin"
-        sS = f".tmp/PC-003788/bench{tag}_skyS.bin"
-        for p, s in [(pN, sN), (pS, sS)]:
-            subprocess.run([".tmp/PC-003788/geodesic_clock", p, "sky", s, "7.5", "3.0", "8", "8", "1", "12", "12", "0.12", "0.06"],
-                           env={**os.environ, "OMP_NUM_THREADS": "2"}, check=True)
-        skN = es.load_sky(sN); skS = es.load_sky(sS)
-        dz = np.abs(skN["z"] - skS["z"])
-        print(f"Pointwise |z_N - z_S|: max={dz.max():.3e}, rms={np.sqrt(np.mean(dz**2)):.3e}")
-
-        # Exact Newtonian-gauge Omega_GW^{(2)} at eta_r = 4.0 (t_r = 3.0, idx=15):
-        yN = yt.compute_standard_and_york(pN, idx=15)
-        yS = yt.compute_standard_and_york(pS, idx=15)
-        a_r = 4.0; H_r = 1.0 / (a_r**2) # exact FLRW H = a'/a^2 = 1/eta^2 = 1/16 = 0.0625!
-        L_com = 4.0 - (4.0**3 - 3.0*4.0*3.0)**(1.0/3.0)
-        rN = es.analyze_sky(sN, a_eff=a_r, H_eff=H_r, L_com=L_com)
-        rS = es.analyze_sky(sS, a_eff=a_r, H_eff=H_r, L_com=L_com)
-        print(f"Exact FLRW at eta=4.0: a={a_r:.3f}, H={H_r:.5f} | measured H_V(N)={yN['H_V']:.5f}, H_V(S)={yS['H_V']:.5f}")
-        print(f"  Metric-TT  Om_met:  N = {yN['Om_met']:.6e} | S = {yS['Om_met']:.6e} (S/N = {yS['Om_met']/yN['Om_met']:.2f}x)")
-        print(f"  At-TT      Om_At:   N = {yN['Om_At']:.6e}  | S = {yS['Om_At']:.6e}  (S/N = {yS['Om_At']/yN['Om_At']:.2f}x)")
-        print(f"  York-TT    Om_York: N = {yN['Om_York']:.6e} | S = {yS['Om_York']:.6e} (S/N = {yS['Om_York']/yN['Om_York']:.2f}x)")
-        print(f"  True h^N(2) bins:   { {m: f'{v[0]:.4e}' for m,v in yN['bins'].items() if m<=3} }")
-        print(f"  OURS m2:    N = { {m: f'{v:.4e}' for m,v in rN['shell_m2'].items()} }")
-        print(f"              S = { {m: f'{v:.4e}' for m,v in rS['shell_m2'].items()} }")
-        print(f"  OURS gw_obs:N = { {m: f'{v:.4e}' for m,v in rN['shell_gw_obs'].items()} }")
-        print(f"              S = { {m: f'{v:.4e}' for m,v in rS['shell_gw_obs'].items()} }")
 
 if __name__ == "__main__":
     main()

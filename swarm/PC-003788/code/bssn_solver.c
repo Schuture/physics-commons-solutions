@@ -4,7 +4,7 @@
  * and full 3D (NZ>1) evolutions.
  * Units: kappa = 8*pi*G = 1, c = 1, m = 1 (reduced Planck mass M_pl = 1).
  *
- * Variables (NVAR = 25):
+ * Variables (NVAR = 26):
  *   0: chi
  *   1..6: gt_xx, gt_xy, gt_xz, gt_yy, gt_yz, gt_zz
  *   7: K
@@ -684,15 +684,11 @@ static void compute_constraints(const Params *p, double *const U[NVAR],
     *alp_min = amin; *alp_max = amax; *bet_max = bmax; *chi_min = cmin; *chi_max = cmax;
 }
 
-/* Save 10 physical 4D metric components g_{mu nu} (single precision or double precision!)
- * Order: g00, g01, g02, g03, g11, g12, g13, g22, g23, g33, plus phi_s, Pi_s, chi, K, alpha (15 floats/doubles).
- * Save full state needed for metric, geodesic tracing, York TT, metric-TT, and At-TT!
- * Save double precision (exact) for: t, g00..g33 (10), alpha (1), beta (3), K (1), At (6), phi_s (1), Pi_s (1) -> 23 doubles?
- * Actually from (chi, gt[6], alpha, beta[3]) we can reconstruct g_{mu nu} EXACTLY, and with (K, At[6], phi_s, Pi_s) we have everything (18 doubles)!
- */
+/* Save time and 20 double-precision fields. The lapse, shift and spatial
+ * metric reconstruct all ten components of the spacetime metric. */
 static void write_snapshot(FILE *fp, double t, const Params *p, double *const U[NVAR]) {
     fwrite(&t, sizeof(double), 1, fp);
-    /* Write 19 fields: chi(0), gt(1..6), K(7), At(8..13), alpha(17), beta(18..20), phi_s(24), Pi_s(25) -> 20 fields! */
+    /* chi, gt[6], K, At[6], alpha, beta[3], phi_s, Pi_s */
     static const int SAVE_IDX[20] = {0,1,2,3,4,5,6, 7, 8,9,10,11,12,13, 17, 18,19,20, 24,25};
     for (int s = 0; s < 20; ++s) {
         fwrite(U[SAVE_IDX[s]], sizeof(double), (size_t)p->ntot, fp);
@@ -710,26 +706,32 @@ int main(int argc, char **argv) {
     if (!fp) { perror("params"); return 1; }
     char key[64];
     while (fscanf(fp, "%63s", key) == 1) {
-        if (strcmp(key, "nx") == 0) fscanf(fp, "%d", &p.nx);
-        else if (strcmp(key, "ny") == 0) fscanf(fp, "%d", &p.ny);
-        else if (strcmp(key, "nz") == 0) fscanf(fp, "%d", &p.nz);
-        else if (strcmp(key, "L") == 0) fscanf(fp, "%lf", &p.L);
-        else if (strcmp(key, "kappa") == 0) fscanf(fp, "%lf", &p.kappa);
-        else if (strcmp(key, "pot_type") == 0) fscanf(fp, "%d", &p.pot_type);
-        else if (strcmp(key, "mass") == 0) fscanf(fp, "%lf", &p.mass);
-        else if (strcmp(key, "M_pot") == 0) fscanf(fp, "%lf", &p.M_pot);
-        else if (strcmp(key, "alpha_pot") == 0) fscanf(fp, "%lf", &p.alpha_pot);
-        else if (strcmp(key, "gauge_id") == 0) fscanf(fp, "%d", &p.gauge_id);
-        else if (strcmp(key, "eta_L") == 0) fscanf(fp, "%lf", &p.eta_L);
-        else if (strcmp(key, "tau_R") == 0) fscanf(fp, "%lf", &p.tau_R);
-        else if (strcmp(key, "b_G") == 0) fscanf(fp, "%lf", &p.b_G);
-        else if (strcmp(key, "eta_G") == 0) fscanf(fp, "%lf", &p.eta_G);
-        else if (strcmp(key, "sigma_ko") == 0) fscanf(fp, "%lf", &p.sigma_ko);
-        else if (strcmp(key, "t_end") == 0) fscanf(fp, "%lf", &p.t_end);
-        else if (strcmp(key, "dt") == 0) fscanf(fp, "%lf", &p.dt);
-        else if (strcmp(key, "save_every") == 0) fscanf(fp, "%d", &p.save_every);
-        else if (strcmp(key, "diag_every") == 0) fscanf(fp, "%d", &p.diag_every);
-        else { double dummy; fscanf(fp, "%lf", &dummy); }
+        int parsed;
+        if (strcmp(key, "nx") == 0) parsed = fscanf(fp, "%d", &p.nx);
+        else if (strcmp(key, "ny") == 0) parsed = fscanf(fp, "%d", &p.ny);
+        else if (strcmp(key, "nz") == 0) parsed = fscanf(fp, "%d", &p.nz);
+        else if (strcmp(key, "L") == 0) parsed = fscanf(fp, "%lf", &p.L);
+        else if (strcmp(key, "kappa") == 0) parsed = fscanf(fp, "%lf", &p.kappa);
+        else if (strcmp(key, "pot_type") == 0) parsed = fscanf(fp, "%d", &p.pot_type);
+        else if (strcmp(key, "mass") == 0) parsed = fscanf(fp, "%lf", &p.mass);
+        else if (strcmp(key, "M_pot") == 0) parsed = fscanf(fp, "%lf", &p.M_pot);
+        else if (strcmp(key, "alpha_pot") == 0) parsed = fscanf(fp, "%lf", &p.alpha_pot);
+        else if (strcmp(key, "gauge_id") == 0) parsed = fscanf(fp, "%d", &p.gauge_id);
+        else if (strcmp(key, "eta_L") == 0) parsed = fscanf(fp, "%lf", &p.eta_L);
+        else if (strcmp(key, "tau_R") == 0) parsed = fscanf(fp, "%lf", &p.tau_R);
+        else if (strcmp(key, "b_G") == 0) parsed = fscanf(fp, "%lf", &p.b_G);
+        else if (strcmp(key, "eta_G") == 0) parsed = fscanf(fp, "%lf", &p.eta_G);
+        else if (strcmp(key, "sigma_ko") == 0) parsed = fscanf(fp, "%lf", &p.sigma_ko);
+        else if (strcmp(key, "t_end") == 0) parsed = fscanf(fp, "%lf", &p.t_end);
+        else if (strcmp(key, "dt") == 0) parsed = fscanf(fp, "%lf", &p.dt);
+        else if (strcmp(key, "save_every") == 0) parsed = fscanf(fp, "%d", &p.save_every);
+        else if (strcmp(key, "diag_every") == 0) parsed = fscanf(fp, "%d", &p.diag_every);
+        else { double dummy; parsed = fscanf(fp, "%lf", &dummy); }
+        if (parsed != 1) {
+            fprintf(stderr, "Missing or invalid parameter value for %s\n", key);
+            fclose(fp);
+            return 1;
+        }
     }
     fclose(fp);
     p.ntot = p.nx * p.ny * p.nz;
