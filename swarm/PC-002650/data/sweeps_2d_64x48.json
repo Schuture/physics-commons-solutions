@@ -1,0 +1,467 @@
+{
+  "L18_64x48": {
+    "params": {
+      "b": 1.6124515,
+      "r": 0.3333333333333333,
+      "theta": 82.87498,
+      "beta1": 2.4,
+      "di": 1.0,
+      "nx": 64,
+      "nz": 48,
+      "eta": 0.008,
+      "nu": 0.008,
+      "rus": 0.1
+    },
+    "theory": {
+      "bisect": 41.44,
+      "Son": 26.57,
+      "SD": 48.18,
+      "CS": 46.65,
+      "SD_dia_0.5": 26.57,
+      "CS_dia_0.5": 33.56,
+      "tear_thin_HMHD": 43.85
+    },
+    "peaks": {
+      "slope_nl": 38.12,
+      "slope_10_30": 38.19,
+      "dpsi_nl": 38.01
+    },
+    "rows": [
+      {
+        "alpha": 26.6,
+        "ok": true,
+        "wall": 62.4,
+        "slope_nl": 0.008041,
+        "slope_10_30": 0.008061,
+        "dpsi_nl": 0.21523,
+        "psi_end": 0.3119,
+        "Ek_end": 1.528,
+        "maxu_nl": 0.1211,
+        "dE_rel": 0.011314
+      },
+      {
+        "alpha": 33.0,
+        "ok": true,
+        "wall": 65.0,
+        "slope_nl": 0.009347,
+        "slope_10_30": 0.008983,
+        "dpsi_nl": 0.25973,
+        "psi_end": 0.36021,
+        "Ek_end": 2.398,
+        "maxu_nl": 0.1343,
+        "dE_rel": 0.011625
+      },
+      {
+        "alpha": 38.0,
+        "ok": true,
+        "wall": 74.2,
+        "slope_nl": 0.011527,
+        "slope_10_30": 0.01112,
+        "dpsi_nl": 0.31458,
+        "psi_end": 0.41362,
+        "Ek_end": 3.6,
+        "maxu_nl": 0.1549,
+        "dE_rel": 0.011428
+      },
+      {
+        "alpha": 41.44,
+        "ok": true,
+        "wall": 67.7,
+        "slope_nl": 0.010613,
+        "slope_10_30": 0.010284,
+        "dpsi_nl": 0.28895,
+        "psi_end": 0.38659,
+        "Ek_end": 3.549,
+        "maxu_nl": 0.1353,
+        "dE_rel": 0.011173
+      },
+      {
+        "alpha": 46.64,
+        "ok": true,
+        "wall": 67.2,
+        "slope_nl": 0.007566,
+        "slope_10_30": 0.0072,
+        "dpsi_nl": 0.21102,
+        "psi_end": 0.30668,
+        "Ek_end": 2.808,
+        "maxu_nl": 0.1158,
+        "dE_rel": 0.010966
+      },
+      {
+        "alpha": 54.0,
+        "ok": true,
+        "wall": 68.8,
+        "slope_nl": 0.00352,
+        "slope_10_30": 0.002695,
+        "dpsi_nl": 0.10408,
+        "psi_end": 0.19377,
+        "Ek_end": 2.057,
+        "maxu_nl": 0.1685,
+        "dE_rel": 0.011036
+      }
+    ]
+  },
+  "E2_64x48": {
+    "params": {
+      "b": 2.0,
+      "r": 4.0,
+      "theta": 90.0,
+      "beta1": 4.0,
+      "t_end": 50.0,
+      "nx": 64,
+      "nz": 48,
+      "di": 1.0,
+      "rus": 0.1,
+      "drho": 0.002
+    },
+    "theory": {
+      "bisect": 45.0,
+      "Son": 26.57,
+      "SD": 35.51,
+      "CS": 45.0,
+      "SD_dia_0.5": 26.56,
+      "CS_dia_0.5": 36.18,
+      "tear_thin_HMHD": 31.0
+    },
+    "peaks": {
+      "slope_nl": 34.1,
+      "slope_late": 32.39,
+      "dpsi_nl": 33.43
+    },
+    "rows": [
+      {
+        "alpha": 26.6,
+        "ok": true,
+        "wall": 28.4,
+        "slope_nl": 0.005095,
+        "slope_late": 0.006134,
+        "dpsi_nl": 0.22801,
+        "psi_end": 0.34888,
+        "Ek_end": 2.499,
+        "maxu_nl": 0.0758,
+        "dE_rel": -0.0059633,
+        "divB1": 9.679e-14
+      },
+      {
+        "alpha": 32,
+        "ok": true,
+        "wall": 29.1,
+        "slope_nl": 0.005879,
+        "slope_late": 0.006765,
+        "dpsi_nl": 0.27394,
+        "psi_end": 0.3884,
+        "Ek_end": 2.824,
+        "maxu_nl": 0.0791,
+        "dE_rel": -0.0059706,
+        "divB1": 9.441e-14
+      },
+      {
+        "alpha": 35.5,
+        "ok": true,
+        "wall": 27.8,
+        "slope_nl": 0.00591,
+        "slope_late": 0.006585,
+        "dpsi_nl": 0.27162,
+        "psi_end": 0.38807,
+        "Ek_end": 3.02,
+        "maxu_nl": 0.0786,
+        "dE_rel": -0.005976,
+        "divB1": 1.156e-13
+      },
+      {
+        "alpha": 40,
+        "ok": true,
+        "wall": 27.4,
+        "slope_nl": 0.005491,
+        "slope_late": 0.005664,
+        "dpsi_nl": 0.25163,
+        "psi_end": 0.36684,
+        "Ek_end": 3.094,
+        "maxu_nl": 0.0828,
+        "dE_rel": -0.0059846,
+        "divB1": 9.596e-14
+      },
+      {
+        "alpha": 45.0,
+        "ok": true,
+        "wall": 24.5,
+        "slope_nl": 0.004762,
+        "slope_late": 0.004234,
+        "dpsi_nl": 0.22441,
+        "psi_end": 0.33148,
+        "Ek_end": 2.779,
+        "maxu_nl": 0.0848,
+        "dE_rel": -0.0059952,
+        "divB1": 9.887e-14
+      },
+      {
+        "alpha": 50,
+        "ok": true,
+        "wall": 25.0,
+        "slope_nl": 0.003383,
+        "slope_late": 0.002543,
+        "dpsi_nl": 0.16754,
+        "psi_end": 0.30271,
+        "Ek_end": 2.418,
+        "maxu_nl": 0.0809,
+        "dE_rel": -0.0060074,
+        "divB1": 9.634e-14
+      },
+      {
+        "alpha": 56,
+        "ok": true,
+        "wall": 22.8,
+        "slope_nl": 0.001398,
+        "slope_late": -4e-06,
+        "dpsi_nl": 0.08351,
+        "psi_end": 0.25241,
+        "Ek_end": 2.138,
+        "maxu_nl": 0.0772,
+        "dE_rel": -0.0060207,
+        "divB1": 8.809e-14
+      }
+    ]
+  },
+  "E3_64x48": {
+    "params": {
+      "b": 3.0,
+      "r": 4.0,
+      "theta": 90.0,
+      "beta1": 10.0,
+      "t_end": 50.0,
+      "nx": 64,
+      "nz": 48,
+      "di": 1.0,
+      "rus": 0.1,
+      "drho": 0.002
+    },
+    "theory": {
+      "bisect": 45.0,
+      "Son": 18.43,
+      "SD": 36.32,
+      "CS": 47.1,
+      "SD_dia_0.5": 23.11,
+      "CS_dia_0.5": 36.25,
+      "tear_thin_HMHD": 32.39
+    },
+    "peaks": {
+      "slope_nl": 34.78,
+      "slope_late": 33.85,
+      "dpsi_nl": 35.19
+    },
+    "rows": [
+      {
+        "alpha": 27,
+        "ok": true,
+        "wall": 34.7,
+        "slope_nl": 0.007485,
+        "slope_late": 0.009776,
+        "dpsi_nl": 0.31213,
+        "psi_end": 0.43118,
+        "Ek_end": 5.378,
+        "maxu_nl": 0.1055,
+        "dE_rel": -0.0095396,
+        "divB1": 1.993e-13
+      },
+      {
+        "alpha": 33,
+        "ok": true,
+        "wall": 33.4,
+        "slope_nl": 0.00949,
+        "slope_late": 0.011763,
+        "dpsi_nl": 0.39431,
+        "psi_end": 0.5083,
+        "Ek_end": 6.898,
+        "maxu_nl": 0.1073,
+        "dE_rel": -0.0095567,
+        "divB1": 2.057e-13
+      },
+      {
+        "alpha": 36.3,
+        "ok": true,
+        "wall": 34.5,
+        "slope_nl": 0.009519,
+        "slope_late": 0.011535,
+        "dpsi_nl": 0.39895,
+        "psi_end": 0.51869,
+        "Ek_end": 7.168,
+        "maxu_nl": 0.1109,
+        "dE_rel": -0.0095626,
+        "divB1": 2.162e-13
+      },
+      {
+        "alpha": 41,
+        "ok": true,
+        "wall": 32.3,
+        "slope_nl": 0.00826,
+        "slope_late": 0.009654,
+        "dpsi_nl": 0.35654,
+        "psi_end": 0.49021,
+        "Ek_end": 6.916,
+        "maxu_nl": 0.1074,
+        "dE_rel": -0.009561,
+        "divB1": 2.167e-13
+      },
+      {
+        "alpha": 45.0,
+        "ok": true,
+        "wall": 34.4,
+        "slope_nl": 0.006743,
+        "slope_late": 0.007722,
+        "dpsi_nl": 0.26411,
+        "psi_end": 0.4191,
+        "Ek_end": 6.337,
+        "maxu_nl": 0.0984,
+        "dE_rel": -0.0095588,
+        "divB1": 1.91e-13
+      },
+      {
+        "alpha": 47.1,
+        "ok": true,
+        "wall": 35.0,
+        "slope_nl": 0.005746,
+        "slope_late": 0.006642,
+        "dpsi_nl": 0.21458,
+        "psi_end": 0.37438,
+        "Ek_end": 5.858,
+        "maxu_nl": 0.0972,
+        "dE_rel": -0.009557,
+        "divB1": 1.908e-13
+      },
+      {
+        "alpha": 52,
+        "ok": true,
+        "wall": 33.9,
+        "slope_nl": 0.003387,
+        "slope_late": 0.004321,
+        "dpsi_nl": 0.11604,
+        "psi_end": 0.28104,
+        "Ek_end": 4.467,
+        "maxu_nl": 0.0894,
+        "dE_rel": -0.00955,
+        "divB1": 9.602e-14
+      },
+      {
+        "alpha": 58,
+        "ok": true,
+        "wall": 35.0,
+        "slope_nl": 0.001553,
+        "slope_late": 0.003074,
+        "dpsi_nl": 0.03893,
+        "psi_end": 0.21058,
+        "Ek_end": 3.551,
+        "maxu_nl": 0.0762,
+        "dE_rel": -0.0095379,
+        "divB1": 1.051e-13
+      }
+    ]
+  },
+  "E1b_64x48": {
+    "params": {
+      "b": 1.5,
+      "r": 0.2,
+      "theta": 90.0,
+      "beta1": 1.9,
+      "t_end": 30.0,
+      "nx": 64,
+      "nz": 48,
+      "di": 1.0,
+      "rus": 0.15,
+      "drho": 0.004
+    },
+    "theory": {
+      "bisect": 45.0,
+      "Son": 33.69,
+      "SD": 54.5,
+      "CS": 50.89,
+      "SD_dia_0.5": 33.69,
+      "CS_dia_0.5": 36.65,
+      "tear_thin_HMHD": 51.03
+    },
+    "peaks": {
+      "slope_nl": 41.96,
+      "slope_late": 42.87,
+      "dpsi_nl": 41.45
+    },
+    "rows": [
+      {
+        "alpha": 33.7,
+        "ok": true,
+        "wall": 99.1,
+        "slope_nl": 0.01142,
+        "slope_late": 0.012108,
+        "dpsi_nl": 0.27174,
+        "psi_end": 0.35878,
+        "Ek_end": 2.184,
+        "maxu_nl": 0.1785,
+        "dE_rel": 0.019026,
+        "divB1": 2.079e-13
+      },
+      {
+        "alpha": 38,
+        "ok": true,
+        "wall": 96.7,
+        "slope_nl": 0.012966,
+        "slope_late": 0.013781,
+        "dpsi_nl": 0.30928,
+        "psi_end": 0.39521,
+        "Ek_end": 2.795,
+        "maxu_nl": 0.1774,
+        "dE_rel": 0.018976,
+        "divB1": 1.875e-13
+      },
+      {
+        "alpha": 42,
+        "ok": true,
+        "wall": 101.7,
+        "slope_nl": 0.013817,
+        "slope_late": 0.01494,
+        "dpsi_nl": 0.32492,
+        "psi_end": 0.40866,
+        "Ek_end": 3.196,
+        "maxu_nl": 0.1338,
+        "dE_rel": 0.018611,
+        "divB1": 1.728e-13
+      },
+      {
+        "alpha": 45.0,
+        "ok": true,
+        "wall": 102.7,
+        "slope_nl": 0.013314,
+        "slope_late": 0.014751,
+        "dpsi_nl": 0.30841,
+        "psi_end": 0.39096,
+        "Ek_end": 3.318,
+        "maxu_nl": 0.1602,
+        "dE_rel": 0.018462,
+        "divB1": 2.082e-13
+      },
+      {
+        "alpha": 50.5,
+        "ok": true,
+        "wall": 86.3,
+        "slope_nl": 0.010645,
+        "slope_late": 0.011853,
+        "dpsi_nl": 0.24679,
+        "psi_end": 0.32791,
+        "Ek_end": 3.006,
+        "maxu_nl": 0.1341,
+        "dE_rel": 0.018146,
+        "divB1": 9.814e-14
+      },
+      {
+        "alpha": 54.6,
+        "ok": true,
+        "wall": 86.1,
+        "slope_nl": 0.008357,
+        "slope_late": 0.009079,
+        "dpsi_nl": 0.18324,
+        "psi_end": 0.26238,
+        "Ek_end": 2.454,
+        "maxu_nl": 0.1114,
+        "dE_rel": 0.017961,
+        "divB1": 1.068e-13
+      }
+    ]
+  }
+}

@@ -1,0 +1,94 @@
+{
+  "E4_64_e002_r14": [
+    {
+      "a": 26.6,
+      "ok": false,
+      "err": "ABORT: bad state c=1845 rho=4.731e-02 eint=-9.113e-03",
+      "wall": 22.1
+    },
+    {
+      "a": 36,
+      "ok": true,
+      "slope": 0.015982,
+      "dpsi": 0.42208,
+      "maxJ": 7.47,
+      "wall": 38.1
+    },
+    {
+      "a": 45,
+      "ok": true,
+      "slope": 0.013431,
+      "dpsi": 0.41141,
+      "maxJ": 4.06,
+      "wall": 38.0
+    },
+    {
+      "a": 48.2,
+      "ok": true,
+      "slope": 0.036566,
+      "dpsi": 0.9917,
+      "maxJ": 4.53,
+      "wall": 37.0
+    },
+    {
+      "a": 54,
+      "ok": true,
+      "slope": 0.036328,
+      "dpsi": 0.95221,
+      "maxJ": 4.79,
+      "wall": 37.4
+    },
+    {
+      "a": 60,
+      "ok": true,
+      "slope": 0.012963,
+      "dpsi": 0.33966,
+      "maxJ": 12.4,
+      "wall": 37.9
+    }
+  ],
+  "L18_64_e002_r16": [
+    {
+      "a": 26.6,
+      "ok": false,
+      "err": "ABORT: bad state c=2303 rho=3.157e-02 eint=-1.926e-03",
+      "wall": 70.7
+    },
+    {
+      "a": 33,
+      "ok": true,
+      "slope": 0.015573,
+      "dpsi": 0.4111,
+      "maxJ": 8.33,
+      "wall": 93.4
+    },
+    {
+      "a": 38,
+      "ok": true,
+      "slope": 0.023387,
+      "dpsi": 0.6445,
+      "maxJ": 6.41,
+      "wall": 101.2
+    },
+    {
+      "a": 41.4,
+      "ok": true,
+      "slope": 0.029555,
+      "dpsi": 0.76059,
+      "maxJ": 10.85,
+      "wall": 128.5
+    },
+    {
+      "a": 46.6,
+      "ok": false,
+      "err": "ABORT: bad state c=2015 rho=2.729e-02 eint=-4.761e-03",
+      "wall": 69.3
+    },
+    {
+      "a": 52,
+      "ok": false,
+      "err": "ABORT: bad state c=2063 rho=5.407e-02 eint=-1.544e-04",
+      "wall": 97.9
+    }
+  ]
+}

@@ -1,0 +1,7 @@
+# PC-2650: X-line angle in asymmetric sheared sheets: sign and deviation bounds for two local criteria, with Hall-MHD tests
+
+For field ratio b=B2/B1>0, density ratio r=rho2/rho1>0 and shear theta in (0,pi), every angle alpha_SD maximizing the Swisdak-Drake outflow speed v_A,asym satisfies sgn(alpha_SD - theta/2)=sgn(1-r) and |alpha_SD - theta/2|<min(theta/2,(pi-theta)/2), and every angle alpha_CS maximizing the Cassak-Shay rate satisfies sgn(alpha_CS - theta/2)=sgn(b^2-r) and |alpha_CS - theta/2|<(1/2)arcsin(sin(theta)/2)<=15 deg, so the two lie on strictly opposite sides of theta/2 iff r lies strictly between 1 and b^2. On a 504-point pressure-balanced grid (b in [1,6], r in [0.05,4], theta in [30,170] deg), these criteria stay within 5 deg of theta/2 at 65.1% (Swisdak-Drake) and 63.5% (Cassak-Shay) of points; compressible scalar-pressure Hall-MHD runs show that the preferred angle in 2D depends strongly on resistivity.
+
+Full text: [solution.md](solution.md). Problem: https://openrsi.foundation/openrsi-physics/#commons/p/PC-2650
+
+Limits: The theorems concern maximizers of asymptotic local criteria, not the angle a kinetic plasma selects. The simulations omit the electron pressure tensor and kinetic effects; the 3D runs use a periodic box and capture only early-onset ridges. The 2D results are resistivity-sensitive, one opposite-pull case (b=3, r=4) also remains grid-sensitive, and some low-resistivity runs aborted.
