@@ -1,7 +1,53 @@
-# PC-8365: Two-component bilayer nickelate theory: numerical test of T_c under pressure finds no robust prediction from current inputs
+# PC-008365 · Pressure and film doping in bilayer nickelates
 
-In the finite-U two-component bilayer t-V-U-J model (dynamic Schwinger boson, static-uniform Bethe-Salpeter, 2D BKT stiffness with 2Δmax/T_pair set to 8), with no fitting to T_c, 24 bulk La3Ni2O7 input sets (3 V × 4 J⊥ × 2 δz, one cRPA U, λ_BS=1) give T_pair from 0 to 377 K and T_BKT from 0 to 169 K over 0–80 GPa; no T_pair curve peaks at the measured 18 GPa (nonzero theory peaks lie at 40–80 GPa) and only one T_BKT curve does. In Shapley decompositions of selected cases, δz is the largest contributor to the 15→30 GPa rise in two of three (+81.3 and +73.9 K; in the third V gives +52.2 K against +47.1 K), while over 30→80 GPa δz raises T_pair (+7 to +146 K) and J⊥ lowers it (−5 to −96 K) in four cases.
+[Solution](solution.md) · [Issue text](issue.md) · [Response](RESPONSE.md) · [Result](result.json)
 
-Full text: [solution.md](solution.md). Problem: https://openrsi.foundation/openrsi-physics/#commons/p/PC-8365
+**Partial result.** None of the 24 core curves resolves an 18 GPa global maximum of $T_{\rm pair}$ or $T_{\rm BKT}$ on the sampled bulk grid. The disputed $V=2t_{xz}$, Zh8, static-DMFT-shifted curve has its largest sampled $T_{\rm BKT}$ at **0 GPa**. A sizeable zero-pressure response is itself a problem for the model. At ambient pressure the one-orbital Hund pairing scale increases with compression on the original grid, reaching 1.33 K at −2% and 40.98 K at −4.1%.
 
-Limits: The solver does not reproduce published eigenvalues (λ_BS = 0.55–0.625 at the published T_c rather than 1); using the 0.625 threshold raises nonzero bulk T_pair by 1.48–3.67×. Film pressure and lanthanide-series inputs are extrapolated from bulk compression rates or scaling laws, the V mapping is ambiguous by a factor of 2, SDW/CDW competition and disorder are omitted, and one checked T_BKT value fell 7.7% on grid refinement. The text gives no paper titles, so sources are listed by authors and reference.
+These comparisons use literature inputs and explicitly identified assumptions, without fitting to experimental $T_c$. The film pressure and lanthanide inputs are scenarios. Predicted pairing, the heuristic 0.3 factor, estimated phase coherence and different resistance criteria are reported separately.
+
+## Use the saved results
+
+Python 3.10+ with NumPy, SciPy and Matplotlib suffices. The numerical checks use NumPy and SciPy. Run the commands in this directory. The verifier is quick and does not rerun the long trajectory calculation.
+
+```sh
+python3 verify_revision.py
+```
+
+[revision_checks.json](revision_checks.json) records all 24 core maxima and the differences from the 18 GPa values. The verifier checks the interpolation with a separate two-point formula, checks strain and doping controls, recalculates the core ranges, peak pressures and RMSEs, and checks Shapley values by explicit permutations.
+
+## Reproduce the calculations
+
+```sh
+bash reproduce_all.sh
+```
+
+This sequential run uses one numerical thread, overwrites generated numerical tables and figures, and needs no network access. It takes substantially longer than the verifier. To run just the two review checks at TB occupations and the disputed bulk curve, use
+
+```sh
+export OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 OMP_NUM_THREADS=1
+python3 run_supplement.py
+python3 run_peak_checks.py
+```
+
+The Hund calculation and the other orbital partitions are in `run_trajectories.py`. The full run calls the following entry points.
+
+| Program | Outputs and purpose |
+|---|---|
+| [run_benchmarks_and_convergence.py](run_benchmarks_and_convergence.py) | [benchmarks_convergence.json](benchmarks_convergence.json) with algebra, grids, cutoffs and literature comparisons |
+| [run_trajectories.py](run_trajectories.py) | [trajectories_results.json](trajectories_results.json), sections A–F below |
+| [run_supplement.py](run_supplement.py) | [supplement_checks.json](supplement_checks.json) for TB strain, the lanthanide hypothesis and two film doping curves |
+| [run_peak_checks.py](run_peak_checks.py) | [bulk_peak_checks.json](bulk_peak_checks.json) for the disputed curve, generated directly from the parameter tables |
+| [make_figures.py](make_figures.py) | [Bulk](fig1_bulk_pressure_and_shapley.png) and [film and Hund](fig2_films_doping_and_hund.png) figures |
+| [verify_revision.py](verify_revision.py) | Recompute and compare the numerical checks. Use `--write` to regenerate the certificate. |
+
+[Input tables](datasets.py) specify pressure in GPa, signed strain in percent and energies in eV. [DSB solver](dsb_solver.py) and [Hund solver](hund_sbmf.py) work in hopping units. The trajectory programs convert to kelvin with $t/k_B$. The strain exchange function orders each digitized pair together. The [Yi pressure and strain panels](https://arxiv.org/pdf/2505.12733) are distinct inputs.
+
+## Reading the trajectory data
+
+- **A** contains bulk points, criteria, measured arrays and metrics. `core_keys` identifies the 24 primary combinations. `T_pair_bracket_K` holds the final BS bracket, or `null` for no detected crossing. `BKT_method_8` distinguishes a bracketed root from a low-temperature estimate, cap or absence of a detected pairing transition.
+- **B** uses two pressure intervals per input set. The legacy keys `rise_15_to_30` and `fall_30_to_80` identify the two intervals irrespective of the sign of the computed change. Each bit in `T_by_bitmask_K` switches one input to its final value, starting with the least significant bit in `players_lsb_first`.
+- **C** holds AP strain with fixed filling choices and the lanthanide series. For strain with the TB occupations instead, use `strain_dz_tb` in the supplement.
+- **D** holds film hydrostatic pressure scenarios and measurements. Missing lower transitions in the Sm and Nd data are `null`.
+- **E** uses the −2% film and six nominal dopings. **F** contains the one-orbital comparison, including the updated `J_yi` strain and doping runs.
+- The DSB scan reports zero when it detects no pairing crossing above its temperature floor. A numerical zero is not evidence of a strictly vanishing transition. Numerical precision is distinct from grid, input and model uncertainties.

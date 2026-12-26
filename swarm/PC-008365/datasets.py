@@ -2,7 +2,7 @@
 Independently constrained ab-initio parameters and experimental T_c trajectories
 for Ruddlesden-Popper bilayer nickelates. Zero parameters are fitted to T_c.
 
-Sources opened and verified (exact locators in solution.md):
+Sources for the input tables (locators in solution.md):
   [Yi25]  X.-W. Yi et al., Phys. Rev. B 112, L140504 (2025), arXiv:2505.12733v1
   [Ch26]  W.-Y. Chen et al., arXiv:2511.01801v2 (Nov 2026)
   [Zh26]  J. Zhou, R. Song, H. Lu, arXiv:2608.02261v1 (Aug 2026)
@@ -75,6 +75,21 @@ YI25_JPERP_STRAIN = np.array([
     [-3.44, 0.494],
     [-4.13, 0.597],
 ])
+
+def yi_strain_exchange(strain_pct: float) -> float:
+    """Interpolate [Yi25] Fig. 3(b) in percent, returning J_perp in eV.
+
+    The digitization runs from tension to compression. Keep the two columns
+    paired when ordering by increasing strain, as required by numpy.interp.
+    """
+    table = YI25_JPERP_STRAIN
+    eps, exchange = table[np.argsort(table[:, 0])].T
+    if not np.all(np.diff(eps) > 0):
+        raise ValueError("Yi strain samples must be distinct")
+    if not eps[0] <= strain_pct <= eps[-1]:
+        raise ValueError("Strain outside digitized range in percent")
+    return float(np.interp(strain_pct, eps, exchange))
+
 
 # [Ch26] Table 1 (eV): (P, sg, ex, ez, tx, tz, tx2, tz2, tx3, tz3, txz, txz3, tpz, txzp)
 CH26_TB_BULK_P = [

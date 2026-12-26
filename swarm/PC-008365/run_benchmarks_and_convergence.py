@@ -3,7 +3,7 @@ Exact algebraic checks, convergence tests (one step finer than production settin
 and quantitative benchmarks against Wang & Yang [WY25] (PRB 111, 014512; arXiv:2408.09774v3),
 Wang, Yuan & Yang [WY26] (arXiv:2606.04821v2), and Lu et al. / Chen et al. [Ch26b] (arXiv:2603.14519v5).
 
-Writes: submission/PC-008365/benchmarks_convergence.json
+Writes: benchmarks_convergence.json
 """
 from __future__ import annotations
 import json
@@ -15,13 +15,13 @@ import numpy as np
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 
-from dsb_solver import (
+from dsb_solver import (  # noqa: E402
     make_kgrid, solve_dsb, find_T_instability,
     fft_f_iw_to_tau_mid, fft_f_tau_mid_to_iw,
     fft_b_iw_to_tau_mid, fft_b_tau_mid_to_iw,
-    superfluid_stiffness_bilayer, EV_TO_K,
+    superfluid_stiffness_bilayer,
 )
-from hund_sbmf import solve_hund_sbmf
+from hund_sbmf import solve_hund_sbmf  # noqa: E402
 
 
 def check_exact_identities() -> dict:
@@ -38,9 +38,6 @@ def check_exact_identities() -> dict:
     Gc = 1.0 / (1j * wn - ec)
     Gch = 1.0 / (1j * wn - ech)
     Gb = 1.0 / (1j * vn - eb)
-    fc = 1.0 / (np.exp(beta * ec) + 1.0)
-    fch = 1.0 / (np.exp(beta * ech) + 1.0)
-    nb = 1.0 / np.expm1(beta * eb)
     # Exact direct Matsubara reference sums (N_ref = 4096) for Sig_c, Sig_b, Sig_zeta
     Nr = 4096
     wn_r0 = (2.0 * np.arange(-Nr, Nr) + 1.0) * np.pi / beta
@@ -90,13 +87,13 @@ def check_exact_identities() -> dict:
     # Finite-U constraint check
     ru = solve_dsb(T=0.025, V=0.5, J=0.5, U=7.0, delta_d=0.15, mu=-1.44, kgrid=kg24, N_freq=512, tol=1e-7)
 
-    # Brute-force Eq. (S13) Gamma^0(i*pi*T, -i*pi*T) and leading eigenvector parity
+    # Brute-force Eq. (S13) Gamma^0(i*pi*T, i*pi*T) and leading eigenvector parity
     mw, ms = 64, 256
     W_f = np.real(r['G_chi'] * np.conj(r['G_chi']))
     m_sub = np.arange(-ms, ms)
     W_sub = np.where(m_sub >= 0, W_f[np.minimum(m_sub, 511)], W_f[np.minimum(-m_sub - 1, 511)])
     F_b = r['F_b']
-    # Direct scalar sum for n=0, n'=-1 (i*pi*T, -i*pi*T)
+    # Direct scalar sum for n=0, n'=0 (i*pi*T, i*pi*T)
     g0_bf = float(np.sum([
         (0.25 ** 2 / beta_r) * F_b[abs(m - 0)] * F_b[abs(m - 0)] * W_sub[m + ms]
         for m in m_sub if abs(m) < 512
@@ -275,7 +272,8 @@ def main():
     payload = {'identities': ident, 'convergence': conv, 'benchmarks': bench, 'elapsed_s': float(time.time() - t0)}
     out_path = os.path.join(HERE, 'benchmarks_convergence.json')
     with open(out_path, 'w') as f:
-        json.dump(payload, f, indent=2)
+        json.dump(payload, f, indent=2, allow_nan=False)
+        f.write('\n')
     print(f"Saved {out_path} in {payload['elapsed_s']:.1f}s", flush=True)
 
 

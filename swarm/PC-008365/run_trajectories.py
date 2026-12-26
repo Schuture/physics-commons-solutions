@@ -6,7 +6,7 @@ with Shapley parameter decomposition and head-to-head comparison against the
 competing one-orbital Hund t-J_perp SBMF model.
 
 Zero parameters are fitted to T_c.
-Writes: submission/PC-008365/trajectories_results.json
+Writes: trajectories_results.json
 """
 from __future__ import annotations
 import json
@@ -18,27 +18,30 @@ import numpy as np
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 
-from dsb_solver import (
+from dsb_solver import (  # noqa: E402
     make_kgrid, mu_for_nc, find_T_instability, compute_T_BKT, EV_TO_K,
 )
-from datasets import (
-    YI25_TB_STRAIN, YI25_TB_STRAIN_U2, YI25_JPERP_STRAIN,
+from datasets import (  # noqa: E402
+    YI25_TB_STRAIN, YI25_TB_STRAIN_U2, yi_strain_exchange,
     RIXS_BULK_AP_JPERP_S12, RIXS_STRAIN_RATIO,
     EXP_BULK_LI25_ONSET, EXP_BULK_LI25_MID, EXP_BULK_LI25_ZERO,
     EXP_FILM_OS26_SM_P, EXP_FILM_OS26_ND_P, EXP_FILM_OS26_LN_AP,
     EXP_FILM_LQ26_P_ONSET, EXP_FILM_LU26_DOPING,
     bilayer_tb_occupations, get_bulk_trajectory,
 )
-from hund_sbmf import solve_hund_sbmf
+from hund_sbmf import solve_hund_sbmf  # noqa: E402
 
 
-# Shared solver settings (verified converged in benchmarks_convergence.json)
+# Shared discretization. The bulk peak comparison needs a tighter root
+# than the original film survey. Keep the latter fixed to isolate J(eps).
 NK_PROD = 24
 NFREQ_PROD = 512  # verified <0.01% vs 2048 at T=0.025; Omega_max = 12.9t at T=0.004
 M_WIN_PROD = 64
 M_SUM_PROD = 256
 T_MIN_PROD = 0.0035  # ~20 K resolution floor
 N_TSCAN = 12
+BULK_BISECTION = dict(tol_rel=1e-4, tol_abs=0.0, bkt_xtol_fraction=1e-6)
+FILM_BISECTION = dict(tol_rel=0.05, tol_abs=2e-4, bkt_xtol_fraction=1e-4)
 _DSB_CACHE: dict = {}
 
 
@@ -48,6 +51,10 @@ def _run_dsb_point(
     bs_thresh: float = 1.0, dilute_J: bool = False,
     compute_bkt: bool = True, gap_ratios=(8.0,),
     cache_tag: str = 'nn',
+    tol_rel: float = FILM_BISECTION['tol_rel'],
+    tol_abs: float = FILM_BISECTION['tol_abs'],
+    bkt_xtol_fraction: float = FILM_BISECTION['bkt_xtol_fraction'],
+    solver_tol: float = 4e-6,
 ) -> dict:
     """Solve one physical parameter point (eV -> units of t_eV) and return all T_c criteria in Kelvin."""
     V = V_eV / t_eV
@@ -62,15 +69,16 @@ def _run_dsb_point(
             'T_BKT_bare_K': 0.0, 'Delta_ref': 0.0, 'n_c': 0.0, 'ImSig_c0': 0.0,
             'bs_eig_Tmin': 0.0, 'rho_s_low': 0.0,
         }
-    key = (cache_tag, round(t_eV, 5), round(V, 5), round(J, 5),
-           round(U, 4) if U is not None else None, round(dz, 5), round(mu, 5),
-           round(bs_thresh, 4), bool(compute_bkt), tuple(gap_ratios))
+    key = (cache_tag, kgrid['nk'], t_eV, V, J, U, dz, mu, bs_thresh,
+           bool(compute_bkt), tuple(gap_ratios), tol_rel, tol_abs,
+           bkt_xtol_fraction, solver_tol)
     if key in _DSB_CACHE:
         return dict(_DSB_CACHE[key])
     r = find_T_instability(
         V=V, J=J, U=U, delta_d=(dz if U is not None else None), mu=mu,
         kgrid=kgrid, N_freq=NFREQ_PROD, bs_thresh=bs_thresh,
-        T_min=T_MIN_PROD, T_max=0.18, tol_rel=0.05, max_iter=120, tol=4e-6,
+        T_min=T_MIN_PROD, T_max=0.18, tol_rel=tol_rel, tol_abs=tol_abs,
+        max_iter=120, tol=solver_tol,
         M_win=M_WIN_PROD, M_sum=M_SUM_PROD, n_T_scan=N_TSCAN,
     )
     Tp = r['T_pair']
@@ -81,21 +89,32 @@ def _run_dsb_point(
         'Delta_ref': float(r['Delta_at_ref']),
         'n_c': float(r['n_c_at_ref']),
         'ImSig_c0': float(r['ImSig_c0']),
-        'bs_eig_Tmin': float(r.get('bs_eig_Tmin', bs_thresh)),
+        'bs_eig_Tmin': r.get('bs_eig_Tmin'),
+        'T_pair_bracket_K': [float(x*scale) for x in r['bracket']] if Tp else None,
+        'bs_eig_lo': float(r['state']['bs_eig']) if Tp else None,
+        'bs_eig_hi': r.get('bs_eig_hi'),
+        'unconverged_steps': r['unconverged_steps'],
+        'ref_converged': bool(r['state']['converged'] and r.get('hi_converged', True)),
+        'ref_error': float(r['state']['err']),
     }
     if compute_bkt and Tp > 0.0:
         bkt_d = {}
         rho_low = 0.0
         for g in gap_ratios:
-            bk = compute_T_BKT(r['state'], kgrid, Tp, gap_ratio=float(g), use_self_energy=True)
+            bk = compute_T_BKT(r['state'], kgrid, Tp, gap_ratio=float(g), use_self_energy=True,
+                               root_rtol=bkt_xtol_fraction)
             bkt_d[str(g)] = float(bk['T_BKT'] * scale)
             if abs(g - 8.0) < 1e-6:
                 rho_low = float(bk['rho_s_low'] * scale)
-        bk_bare = compute_T_BKT(r['state'], kgrid, Tp, gap_ratio=8.0, use_self_energy=False)
+                out['BKT_method_8'] = bk['method']
+                out['xi2_max_fs'] = bk['xi2_max_fs']
+        bk_bare = compute_T_BKT(r['state'], kgrid, Tp, gap_ratio=8.0, use_self_energy=False,
+                                root_rtol=bkt_xtol_fraction)
         out['T_BKT_K'] = bkt_d
         out['T_BKT_bare_K'] = float(bk_bare['T_BKT'] * scale)
         out['rho_s_low'] = rho_low
     else:
+        out['BKT_method_8'] = 'no_pair' if compute_bkt else 'not_computed'
         out['T_BKT_K'] = {str(g): 0.0 for g in gap_ratios}
         out['T_BKT_bare_K'] = 0.0
         out['rho_s_low'] = 0.0
@@ -123,7 +142,7 @@ def _metrics_vs_exp(P_grid: np.ndarray, Tc_pred: np.ndarray, exp_arr: np.ndarray
     }
 
 
-def section_A_bulk_pressure(kg: dict, mu_q: float) -> dict:
+def section_A_bulk_pressure(kg: dict, mu_q: float, *, core_only: bool = False) -> dict:
     """Full ab-initio uncertainty ensemble along bulk La3Ni2O7 hydrostatic pressure."""
     P_grid = np.array([0.0, 15.0, 18.0, 22.0, 30.0, 40.0, 50.0, 60.0, 70.0, 80.0])
     tr = get_bulk_trajectory(P_grid)
@@ -162,6 +181,8 @@ def section_A_bulk_pressure(kg: dict, mu_q: float) -> dict:
     configs.append(('V_renorm', 'J_zh8', 'dz_dmft_dyn', 'U_zh', 1.0, True, 'V_renorm|J_zh8|dz_dmft_dyn|U_zh|bs1|dilJ'))
 
     curves = {}
+    if core_only:
+        configs = configs[:24]
     for V_key, J_key, dz_key, U_key, bst, dilJ, label in configs:
         pts = []
         gap_rs = (4.3, 7.5, 8.0, 9.0) if label in (
@@ -176,7 +197,8 @@ def section_A_bulk_pressure(kg: dict, mu_q: float) -> dict:
             U_eV = None if U_key == 'U_inf' else float(tr[U_key][i])
             dz = float(tr[dz_key][i])
             pt = _run_dsb_point(t_eV, V_eV, J_eV, U_eV, dz, mu_q, kg,
-                                bs_thresh=bst, dilute_J=dilJ, compute_bkt=True, gap_ratios=gap_rs)
+                                bs_thresh=bst, dilute_J=dilJ, compute_bkt=True, gap_ratios=gap_rs,
+                                **BULK_BISECTION)
             pt['P'] = float(P_grid[i])
             pts.append(pt)
         Tp_arr = np.array([p['T_pair_K'] for p in pts])
@@ -204,7 +226,7 @@ def section_A_bulk_pressure(kg: dict, mu_q: float) -> dict:
         mu_r = mu_for_nc(kg_r, float(tr23['nx_ch'][i]))
         pt = _run_dsb_point(t, float(tr23['V_tb'][i]), float(tr23['J_zh8'][i]),
                             float(tr23['U_zh'][i]), float(tr23['dz_ch'][i]), mu_r, kg_r,
-                            cache_tag=f't23_{int(P)}')
+                            cache_tag=f't23_{int(P)}', **BULK_BISECTION)
         pt['P'] = float(P)
         pt['t2_over_t'] = t2
         pt['t3_over_t'] = t3
@@ -222,6 +244,7 @@ def section_A_bulk_pressure(kg: dict, mu_q: float) -> dict:
         'P_grid': P_grid.tolist(),
         'inputs': {k: tr[k].tolist() for k in ['t_x', 'V_tb', 'U_zh', 'U_ve', 'J_yi', 'J_zh8', 'J_zh4', 'J_se_ve', 'dz_yi', 'dz_ch', 'dz_dmft_static', 'dz_dmft_dyn', 'nx_ch']},
         'sqrt_Zx': sqrt_Zx.tolist(),
+        'core_keys': core_keys,
         'curves': curves,
         'realistic_t2t3_check': t23_pts,
         'core_24_envelope': {
@@ -256,7 +279,8 @@ def _shapley_decomp(p_a: dict, p_b: dict, mu_q: float, kg: dict) -> dict:
         pars = {}
         for j, name in enumerate(players):
             pars[name] = p_b[name] if (mask & (1 << j)) else p_a[name]
-        pt = _run_dsb_point(pars['t'], pars['V'], pars['J'], pars['U'], pars['dz'], mu_q, kg, compute_bkt=False)
+        pt = _run_dsb_point(pars['t'], pars['V'], pars['J'], pars['U'], pars['dz'], mu_q, kg,
+                            compute_bkt=False, **BULK_BISECTION)
         cache[mask] = pt['T_pair_K']
 
     phi = {name: 0.0 for name in players}
@@ -277,11 +301,13 @@ def _shapley_decomp(p_a: dict, p_b: dict, mu_q: float, kg: dict) -> dict:
         'shapley_K': {k: float(v) for k, v in phi.items()},
         'sum_shapley_K': float(sum(phi.values())),
         'single_swap_from_a_K': single_swap,
+        'players_lsb_first': players,
+        'T_by_bitmask_K': [float(cache[m]) for m in range(1 << n)],
     }
 
 
 def section_B_decomposition(kg: dict, mu_q: float) -> dict:
-    """Exact Shapley decomposition of Delta T_pair on rising (15->30 GPa) and falling (30->80 GPa) branches."""
+    """Shapley decomposition of Delta T_pair on the 15->30 and 30->80 GPa intervals."""
     Ps = np.array([15.0, 30.0, 80.0])
     tr = get_bulk_trajectory(Ps)
     Zx_inv = np.interp(Ps, [0.0, 14.1, 90.0], [1.65, 1.60, 1.29])
@@ -320,7 +346,7 @@ def section_C_strain_and_Ln(kg: dict, mu_q: float) -> dict:
     strain_tb = []
     for eps, sg, tx, tz, txz, tpz, exz in YI25_TB_STRAIN:
         occ = bilayer_tb_occupations(tx, tz, txz, tpz, exz, n_tot=1.5)
-        J_yi = float(np.interp(eps, YI25_JPERP_STRAIN[:, 0], YI25_JPERP_STRAIN[:, 1]))
+        J_yi = yi_strain_exchange(eps)
         # Use nearest/exact RIXS ratio where measured
         if eps in RIXS_STRAIN_RATIO:
             ratio, rerr = RIXS_STRAIN_RATIO[eps]
@@ -332,8 +358,7 @@ def section_C_strain_and_Ln(kg: dict, mu_q: float) -> dict:
             'J_yi': J_yi, 'J_rixs': J_rixs, 'dz_tb': occ['delta_z'], 'nx_tb': occ['n_x'],
             'E_gamma_top_eV': occ['E_gamma_top'],
         })
-    # Also add +1.9% tensile point (RIXS STO upper bound, approximate TB from extrapolating 0 -> -1.2)
-    U_film_ap = 3.16  # [Zh26]/[Ve26] scaled AP U_z ~ 3.16 eV (test U=4.0 as well)
+    U_film_ap = 3.16  # [Zh26]/[Ve26] scaled AP U_z ~ 3.16 eV
     strain_results = []
     for row in strain_tb:
         t = row['t_x']
@@ -373,7 +398,7 @@ def section_C_strain_and_Ln(kg: dict, mu_q: float) -> dict:
 
 def section_D_film_pressure(kg: dict, mu_q: float) -> dict:
     """Strained-film hydrostatic pressure trajectory (P = 0..20 GPa), [Os26] & [Lq26].
-    Data gap explicitly noted: no published DFT/cRPA (J, dz, U) exist for pressurized La2LnNi2O7 films.
+    No direct pressurized-film (J, dz, U) table is used here.
     Construct non-fitted bracketed trajectories starting at AP -2% film (a=3.75, c=20.5 A)
     with bulk I4/mmm compression rates applied over 0..20 GPa.
     """
@@ -390,7 +415,7 @@ def section_D_film_pressure(kg: dict, mu_q: float) -> dict:
     # 3 non-fitted J_perp(P) growth rates:
     # (1) [Ve26] bare 4t_z^2/U_z slope (+11% per 20 GPa in I4/mmm)
     # (2) [Zh26] TB2J slope (14.1->34.1 GPa: 0.226 -> 0.303 eV, +34% per 20 GPa)
-    # (3) [Yi25] Fig. 3b/a I4/mmm rise anchored at 0.179 eV (15->30 GPa: +133% / 15 GPa -> capped at 30 GPa ratio)
+    # (3) Illustrative fast rise motivated by the bulk [Yi25] pressure panel, anchored at RIXS J0.
     J_ve = J0_rixs * (1.0 + 0.11 * P_f / 20.0)
     J_zh = J0_rixs * (1.0 + 0.34 * P_f / 20.0)
     J_yi_f = J0_rixs * (1.0 + 1.15 * P_f / 20.0)  # approx I4/mmm slope 20->30 GPa / 15->25 GPa
@@ -416,12 +441,16 @@ def section_D_film_pressure(kg: dict, mu_q: float) -> dict:
     for k in ['V_txz|J_zh|dz_0_to_0065', 'V_txz|J_zh|dz_006_to_014', 'V_2txz|J_ve|dz_0_to_0065', 'V_2txz|J_zh|dz_006_to_014']:
         print(f"  [D] {k:32s} Tp={[round(p['T_pair_K']) for p in curves[k]]} TBKT={[round(p['T_BKT_K']['8.0']) for p in curves[k]]}", flush=True)
 
+    def experimental_rows(table):
+        return [[float(x) if np.isfinite(x) else None for x in row] for row in table]
+
     return {
         'P_grid': P_f.tolist(),
         'inputs': {'t_P': t_P.tolist(), 'V_P': V_P.tolist(), 'U_P': U_P.tolist(),
-                   'J_ve': J_ve.tolist(), 'J_zh': J_zh.tolist(), 'J_yi_slope': J_yi_f.tolist()},
+                   'J_ve': J_ve.tolist(), 'J_zh': J_zh.tolist(), 'J_yi_slope': J_yi_f.tolist(),
+                   **{k: a.tolist() for k, a in dz_paths.items()}},
         'curves': curves,
-        'exp': {'Os26_Sm': EXP_FILM_OS26_SM_P.tolist(), 'Os26_Nd': EXP_FILM_OS26_ND_P.tolist(), 'Lq26_LaPr': EXP_FILM_LQ26_P_ONSET.tolist()},
+        'exp': {'Os26_Sm': experimental_rows(EXP_FILM_OS26_SM_P), 'Os26_Nd': experimental_rows(EXP_FILM_OS26_ND_P), 'Lq26_LaPr': EXP_FILM_LQ26_P_ONSET.tolist()},
     }
 
 
@@ -444,7 +473,7 @@ def section_E_film_doping(kg: dict) -> dict:
             break
 
     J_rixs = RIXS_BULK_AP_JPERP_S12[0] * RIXS_STRAIN_RATIO[-2.0][0]  # 0.1789 eV (0.382 t)
-    J_yi = float(np.interp(-2.0, YI25_JPERP_STRAIN[:, 0], YI25_JPERP_STRAIN[:, 1]))  # ~0.285 eV
+    J_yi = yi_strain_exchange(-2.0)  # ~0.284 eV
     J_wy = 0.10 * t_f  # 0.047 eV (assumed by [WY26])
     U_f = 3.16
 
@@ -475,8 +504,10 @@ def section_E_film_doping(kg: dict) -> dict:
                 pts = []
                 for r in rows:
                     mu_d = mu_for_nc(kg, r['n_x'])
-                    pt = _run_dsb_point(t_f, V_mult * V_f, J_val, U_f, r['delta_z'], mu_d, kg, compute_bkt=False)
-                    pt['delta_O'] = r['delta_O']; pt['delta_z'] = r['delta_z']; pt['n_x'] = r['n_x']
+                    pt = _run_dsb_point(t_f, V_mult * V_f, J_val, U_f, r['delta_z'], mu_d, kg)
+                    pt['delta_O'] = r['delta_O']
+                    pt['delta_z'] = r['delta_z']
+                    pt['n_x'] = r['n_x']
                     pts.append(pt)
                 dsb_doping[f'{mn}|{J_lbl}|{V_lbl}'] = pts
 
@@ -488,8 +519,9 @@ def section_E_film_doping(kg: dict) -> dict:
                 pts = []
                 for dh in deltas:
                     dz_v = dz0 + float(dh)
-                    pt = _run_dsb_point(t_f, V_f, J_val, U_f, dz_v, mu_050, kg, dilute_J=dilJ, compute_bkt=False)
-                    pt['delta_O'] = float(dh); pt['delta_z'] = dz_v
+                    pt = _run_dsb_point(t_f, V_f, J_val, U_f, dz_v, mu_050, kg, dilute_J=dilJ)
+                    pt['delta_O'] = float(dh)
+                    pt['delta_z'] = dz_v
                     pts.append(pt)
                 dsb_doping[f'linear_dz0_{dz0}|dil{int(dilJ)}|{J_lbl}|V_txz'] = pts
 
@@ -499,6 +531,7 @@ def section_E_film_doping(kg: dict) -> dict:
 
     return {
         'exz_gamma_at_EF_eV': exz_gamma,
+        'exchange_eV': {'J_yi': J_yi, 'J_rixs': J_rixs, 'J_wy01': J_wy},
         'partitioning': part_models,
         'dsb_curves': dsb_doping,
         'exp_Lu26': EXP_FILM_LU26_DOPING.tolist(),
@@ -530,17 +563,16 @@ def section_F_hund_sbmf_comparison(part_models: dict) -> dict:
             if g_lbl == 'pure':
                 print(f"  [F] Hund bulk {J_key:8s}: {[round(p['T_pair_K']) for p in pts]}", flush=True)
 
-    # Also realistic n_x = 0.60 fixed vs n_x(DMFT static = 0.64) at P=30
     # Strain AP
     for eps, sg, tx, tz, txz, tpz, exz in YI25_TB_STRAIN:
         oc = bilayer_tb_occupations(tx, tz, txz, tpz, exz, 1.5)
         t = abs(tx)
-        J_yi = float(np.interp(eps, YI25_JPERP_STRAIN[:, 0], YI25_JPERP_STRAIN[:, 1]))
+        J_yi = yi_strain_exchange(eps)
         J_rx = RIXS_BULK_AP_JPERP_S12[0] * RIXS_STRAIN_RATIO[eps][0] if eps in RIXS_STRAIN_RATIO else None
         r_yi = solve_hund_sbmf(J_perp=J_yi / t, n_x=oc['n_x'], t=1.0, nk=64, gutzwiller=False)
         r_rx = solve_hund_sbmf(J_perp=J_rx / t, n_x=oc['n_x'], t=1.0, nk=64, gutzwiller=False) if J_rx else None
         out['strain'].append({
-            'strain_pct': eps, 'n_x': oc['n_x'],
+            'strain_pct': eps, 'n_x': oc['n_x'], 'J_yi_eV': J_yi, 'J_rixs_eV': J_rx,
             'Tp_Jyi_K': float(r_yi['T_pair'] * t * EV_TO_K),
             'Tp_Jrixs_K': float(r_rx['T_pair'] * t * EV_TO_K) if r_rx else None,
         })
@@ -553,13 +585,13 @@ def section_F_hund_sbmf_comparison(part_models: dict) -> dict:
         out['Ln_series'].append({'Ln': ln, 'c_A': c_A, 'Tc_exp_K': Tc_exp, 'J_p7_eV': float(J_c), 'Tp_K': float(r['T_pair'] * t_f * EV_TO_K)})
 
     # Hole doping ([Lu26])
-    J_yi_m2 = float(np.interp(-2.0, YI25_JPERP_STRAIN[:, 0], YI25_JPERP_STRAIN[:, 1]))
+    J_yi_m2 = yi_strain_exchange(-2.0)
     for mn, rows in part_models.items():
         for J_lbl, J_val in [('J_rixs', J0_sm), ('J_yi', J_yi_m2), ('J_0p8t', 0.8 * t_f)]:
             pts = []
             for rr in rows:
                 r = solve_hund_sbmf(J_perp=J_val / t_f, n_x=rr['n_x'], t=1.0, nk=64, gutzwiller=False)
-                pts.append({'delta_O': rr['delta_O'], 'n_x': rr['n_x'], 'T_pair_K': float(r['T_pair'] * t_f * EV_TO_K)})
+                pts.append({'delta_O': rr['delta_O'], 'n_x': rr['n_x'], 'J_eV': J_val, 'T_pair_K': float(r['T_pair'] * t_f * EV_TO_K)})
             out['doping'][f'{mn}|{J_lbl}'] = pts
     print(f"  [F] Hund doping TB_no_gamma_U4|J_0p8t: {[round(p['T_pair_K']) for p in out['doping']['TB_no_gamma_U4|J_0p8t']]}", flush=True)
     print(f"  [F] Hund doping TB_no_gamma_U4|J_rixs: {[round(p['T_pair_K']) for p in out['doping']['TB_no_gamma_U4|J_rixs']]}", flush=True)
@@ -590,20 +622,31 @@ def main():
     print("\n--- Section F: Competing Hund t-J_perp SBMF baseline ---", flush=True)
     secF = section_F_hund_sbmf_comparison(secE['partitioning'])
 
+    write_results(mu_q, secA, secB, secC, secD, secE, secF)
+    print(f"Saved trajectories_results.json in {time.time()-t0:.1f}s", flush=True)
+
+
+def write_results(mu_q, secA, secB, secC, secD, secE, secF):
     payload = {
-        'meta': {'nk': NK_PROD, 'mu_q_bulk': mu_q, 'M_win': M_WIN_PROD, 'M_sum': M_SUM_PROD, 'T_min': T_MIN_PROD},
+        'meta': {'nk': NK_PROD, 'mu_q_bulk': mu_q, 'M_win': M_WIN_PROD,
+                 'M_sum': M_SUM_PROD, 'T_min': T_MIN_PROD, 'N_freq': NFREQ_PROD,
+                 'n_T_scan': N_TSCAN, 'T_max': 0.18, 'solver_tol': 4e-6,
+                 'bulk_bisection': BULK_BISECTION, 'film_bisection': FILM_BISECTION,
+                 'T_units': 'K for outputs, hopping units for solver settings',
+                 'zero_pair': 'No crossing detected in the scan',
+                 'BKT_method_8': 'root = bracketed, low_T_estimate = pi*rho(0.1 Tp)/2, upper_cap = 0.995 Tp',
+                 'hund_nk': 64},
         'A_bulk_pressure': secA,
         'B_shapley_decomposition': secB,
         'C_strain_and_Ln': secC,
         'D_film_pressure': secD,
         'E_film_doping': secE,
         'F_hund_sbmf': secF,
-        'elapsed_s': float(time.time() - t0),
     }
     out_path = os.path.join(HERE, 'trajectories_results.json')
     with open(out_path, 'w') as f:
-        json.dump(payload, f, indent=2)
-    print(f"\nSaved {out_path} in {payload['elapsed_s']:.1f}s", flush=True)
+        json.dump(payload, f, indent=2, allow_nan=False)
+        f.write('\n')
 
 
 if __name__ == '__main__':

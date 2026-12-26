@@ -15,6 +15,8 @@ Equations solved:
       and Nelson-Kosterlitz jump criterion T_BKT = (pi / 2) * rho_s(T_BKT).
 """
 from __future__ import annotations
+import math
+from functools import cache
 import numpy as np
 from scipy.optimize import brentq
 
@@ -129,17 +131,28 @@ def fft_b_tau_mid_to_iw(g_tau: np.ndarray, beta: float, N_out: int) -> np.ndarra
     return spec * np.exp(1j * np.pi * np.arange(N_out) / M)
 
 
-def _fermi(e: float, beta: float) -> float:
-    return float(1.0 / (np.exp(np.clip(beta * e, -500.0, 500.0)) + 1.0))
-
-
 def _bose(e: float, beta: float) -> float:
     return float(1.0 / np.expm1(np.clip(beta * e, 1e-12, 500.0)))
 
 
-def _sum_f_n(g_iw: np.ndarray, beta: float, c_pole: float) -> float:
-    wn = (2.0 * np.arange(len(g_iw)) + 1.0) * np.pi / beta
-    return _fermi(c_pole, beta) + (2.0 / beta) * float(np.sum(np.real(g_iw - 1.0 / (1j * wn - c_pole))))
+def _fermion_occupation(wn: np.ndarray, beta: float, sigma: np.ndarray):
+    """Cache the frequency-only terms across the nested multiplier solves.
+
+    Re[1/(iw-e-Sigma)] = x / (x^2 + y^2), x = -e - Re Sigma,
+    y = w - Im Sigma. Subtract the same pole with c=e+Re Sigma[-1].
+    """
+    wn2 = wn * wn
+    y2 = (wn - sigma.imag) ** 2
+    neg_re = -sigma.real
+    tail = float(sigma[-1].real)
+
+    def occupation(e):
+        x = neg_re - e
+        c = e + tail
+        f = 1.0 / (math.exp(min(500., max(-500., beta * c))) + 1.0)
+        return f + (2.0 / beta) * float((x / (x*x + y2) + c / (wn2 + c*c)).sum())
+
+    return occupation
 
 
 def _sum_b_nb(g_iw: np.ndarray, beta: float, c_pole: float) -> float:
@@ -148,13 +161,13 @@ def _sum_b_nb(g_iw: np.ndarray, beta: float, c_pole: float) -> float:
     return _bose(c_pole, beta) - (diff[0] + 2.0 * float(np.sum(diff[1:]))) / beta
 
 
-def _sum_b_pair(denom_iw: np.ndarray, beta: float, lam_eff: float, Delta: float) -> float:
-    vn = 2.0 * np.pi * np.arange(len(denom_iw)) / beta
+def _sum_b_pair(denom_iw: np.ndarray, beta: float, lam_eff: float, Delta: float,
+                vn2: np.ndarray) -> float:
     E2 = max(lam_eff * lam_eff - Delta * Delta, 1e-10)
     E = np.sqrt(E2)
-    free_sum = (1.0 / np.tanh(np.clip(0.5 * beta * E, 1e-12, 500.0))) / (2.0 * E)
-    diff = (1.0 / denom_iw) - 1.0 / (vn * vn + E2)
-    return free_sum + (diff[0] + 2.0 * float(np.sum(diff[1:]))) / beta
+    free_sum = (1.0 / np.tanh(min(500., max(1e-12, 0.5 * beta * E)))) / (2.0 * E)
+    diff = (1.0 / denom_iw) - 1.0 / (vn2 + E2)
+    return free_sum + (diff[0] + 2.0 * float(diff[1:].sum())) / beta
 
 
 def choose_N_freq(T: float, energy_scale: float = 1.0, min_N: int = 256, max_N: int = 2048) -> int:
@@ -199,6 +212,7 @@ def solve_dsb(
 
     wn = (2.0 * np.arange(N_freq) + 1.0) * np.pi / beta
     vn = 2.0 * np.pi * np.arange(N_freq) / beta
+    vn2 = vn * vn
     eps_k = kgrid['eps0_f'] - mu
     xi2_k = kgrid['xi2_f']
     xi4_k = kgrid['xi4_f']
@@ -244,20 +258,24 @@ def solve_dsb(
 
     def solve_multipliers(sch, sz, sb):
         lam_min_base = -float(np.real(sb[0]))
+        occ_chi = _fermion_occupation(wn, beta, sch)
+        occ_zeta = _fermion_occupation(wn, beta, sz) if finite_U else None
 
         def n_chi_fn(l_, mp_):
-            ec = l_ + mp_
-            return _sum_f_n(1.0 / (1j * wn - ec - sch), beta, ec + float(np.real(sch[-1])))
+            return occ_chi(l_ + mp_)
 
         def n_zeta_fn(l_, mp_):
             if not finite_U:
                 return 0.0
-            ez = l_ - mp_ + U
-            return _sum_f_n(1.0 / (1j * wn - ez - sz), beta, ez + float(np.real(sz[-1])))
+            return occ_zeta(l_ - mp_ + U)
 
+        # Bracketing, brentq and the final evaluation can request the
+        # same lambda. Cache only within one fixed self-energy iteration.
+        @cache
         def solve_mup(l_):
             if delta_d is None:
                 return 0.0, n_chi_fn(l_, 0.0), n_zeta_fn(l_, 0.0)
+            @cache
             def fd(mp_):
                 return (n_chi_fn(l_, mp_) - n_zeta_fn(l_, mp_)) - delta_d
             span = 2.0 * (U if finite_U else 4.0) + 20.0
@@ -279,7 +297,7 @@ def solve_dsb(
                 gb = 1j * vn - l_ - sb
                 g2 = np.real(gb * np.conj(gb))
                 le = max(l_ + float(np.real(sb[-1])), float(-np.real(gb[0])))
-                return _sum_b_pair(g2, beta, le, 0.0) - 1.0 / J
+                return _sum_b_pair(g2, beta, le, 0.0, vn2) - 1.0 / J
             hi = max(lo + 0.5, 0.5 * J + 0.5)
             while fs0(hi) > 0.0:
                 hi = hi * 2.0 + 1.0
@@ -293,6 +311,7 @@ def solve_dsb(
             le = max(l_ + float(np.real(sb[-1])), float(-np.real(gb[0])))
             return 2.0 * _sum_b_nb(np.conj(gb) / g2, beta, le) - nb_target(l_)
 
+        @cache
         def gap_and_nb(l_):
             gb = 1j * vn - l_ - sb
             g0 = float(np.real(gb[0]))
@@ -301,11 +320,11 @@ def solve_dsb(
             le = max(l_ + float(np.real(sb[-1])), -g0)
             g2 = np.real(gb * np.conj(gb))
             D_max = np.sqrt(max(float(np.min(g2)) * (1.0 - 1e-10), 0.0))
-            if _sum_b_pair(g2, beta, le, 0.0) > 1.0 / J:
+            if _sum_b_pair(g2, beta, le, 0.0, vn2) > 1.0 / J:
                 return None
             hi = D_max * (1.0 - 1e-8)
             def fD(D_):
-                return _sum_b_pair(g2 - D_ * D_, beta, le, D_) - 1.0 / J
+                return _sum_b_pair(g2 - D_ * D_, beta, le, D_, vn2) - 1.0 / J
             if fD(hi) <= 0.0:
                 D_sol = 0.0
             else:
@@ -534,11 +553,17 @@ def find_T_instability(
     M_sum: int = 256,
     n_T_scan: int = 16,
     mix: float = 0.40,
+    tol_abs: float = 2e-4,
 ) -> dict:
     """Find pairing onset T_pair where even-frequency BS eigenvalue = bs_thresh
     (bs_thresh=1.0 is exact Eq. S15; bs_thresh=0.625 tests sensitivity to [WY25] benchmark).
-    Also returns T_Delta (onset of Delta > 0) and converged state at T_pair.
+    Return the bracket midpoint and the state at the lower endpoint.
+    The width must be <= max(tol_abs, tol_rel * lo). Set tol_abs=0 for
+    relative refinement below the historical 0.0002 (in hopping units).
+    T_Delta is a scan estimate. T_pair=0 denotes no detected crossing.
     """
+    if tol_abs < 0 or tol_rel <= 0:
+        raise ValueError("Require tol_abs >= 0 and tol_rel > 0")
     if kgrid is None:
         kgrid = make_kgrid(nk, t=1.0)
     Ts = np.geomspace(T_max, T_min, n_T_scan)
@@ -547,12 +572,14 @@ def find_T_instability(
     T_Delta = 0.0
     brack = None
     res_low = None
+    unconverged = 0
     for T in Ts:
         r = solve_dsb(
             T=float(T), V=V, J=J, U=U, delta_d=delta_d, mu=mu,
             kgrid=kgrid, N_freq=N_freq, max_iter=max_iter, tol=tol, mix=mix,
             init_state=state, M_win=M_win, M_sum=M_sum,
         )
+        unconverged += int(not r['converged'])
         if r['err'] < 1e-3:
             state = r
         if r['Delta'] > 1e-5 and T_Delta == 0.0:
@@ -563,9 +590,10 @@ def find_T_instability(
                     V=V, J=J, U=U, delta_d=delta_d, mu=mu, kgrid=kgrid,
                     N_freq=N_freq, bs_thresh=bs_thresh, T_min=T_min, T_max=T_max * 2.0,
                     tol_rel=tol_rel, max_iter=max_iter, tol=tol, M_win=M_win, M_sum=M_sum,
-                    n_T_scan=n_T_scan, mix=mix,
+                    n_T_scan=n_T_scan, mix=mix, tol_abs=tol_abs,
                 )
             brack = (float(T), float(prev_T))
+            r_hi = res_low
             res_low = r
             break
         prev_T = float(T)
@@ -574,6 +602,7 @@ def find_T_instability(
     if brack is None:
         return {
             'T_pair': 0.0, 'T_Delta': T_Delta,
+            'bracket': None, 'unconverged_steps': unconverged,
             'bs_eig_Tmin': float(res_low['bs_eig']),
             'Delta_at_ref': float(res_low['Delta']),
             'n_c_at_ref': float(res_low['n_c']),
@@ -584,20 +613,26 @@ def find_T_instability(
 
     lo, hi = brack
     r_lo = res_low
-    while (hi - lo) > max(2e-4, tol_rel * lo):
+    while (hi - lo) > max(tol_abs, tol_rel * lo):
         mid = 0.5 * (lo + hi)
+        if mid == lo or mid == hi:
+            raise ArithmeticError("Bisection stalled at machine precision")
         rm = solve_dsb(
             T=mid, V=V, J=J, U=U, delta_d=delta_d, mu=mu,
             kgrid=kgrid, N_freq=N_freq, max_iter=max_iter, tol=tol, mix=mix,
             init_state=r_lo, M_win=M_win, M_sum=M_sum,
         )
+        unconverged += int(not rm['converged'])
         if rm['bs_eig'] >= bs_thresh:
             lo, r_lo = mid, rm
         else:
-            hi = mid
+            hi, r_hi = mid, rm
     Tp = 0.5 * (lo + hi)
     return {
         'T_pair': Tp,
+        'bracket': (lo, hi), 'bs_eig_hi': float(r_hi['bs_eig']),
+        'hi_converged': bool(r_hi['converged']),
+        'unconverged_steps': unconverged,
         'T_Delta': max(T_Delta, Tp),
         'Delta_at_ref': float(r_lo['Delta']),
         'n_c_at_ref': float(r_lo['n_c']),
@@ -665,12 +700,13 @@ def compute_T_BKT(
     T_pair: float,
     gap_ratio: float = 8.0,
     use_self_energy: bool = True,
+    root_rtol: float = 1e-4,
 ) -> dict:
     """Solve Nelson-Kosterlitz criterion T_BKT = (pi/2) * rho_s(T_BKT) using the
     DSB-dressed anisotropic s^pm gap Delta(k,T) = Delta_0(T) * xi_k^2.
     """
     if T_pair <= 0.0:
-        return {'T_BKT': 0.0, 'rho_s_low': 0.0, 'T_BKT_over_Tp': 0.0}
+        return {'T_BKT': 0.0, 'rho_s_low': 0.0, 'T_BKT_over_Tp': 0.0, 'method': 'no_pair'}
     eps_k = kgrid['eps0'] - res_Tp['mu']
     fs_mask = np.abs(eps_k) < 0.15 * np.max(np.abs(eps_k))
     xi2_max_fs = float(np.max(kgrid['xi2'][fs_mask])) if np.any(fs_mask) else 4.0
@@ -692,8 +728,12 @@ def compute_T_BKT(
     f_hi = hi - 0.5 * np.pi * rho(hi)
     if f_lo >= 0.0:
         Tbkt = float(0.5 * np.pi * rho_low)
+        method = 'low_T_estimate'
     elif f_hi <= 0.0:
         Tbkt = hi
+        method = 'upper_cap'
     else:
-        Tbkt = float(brentq(lambda x: x - 0.5 * np.pi * rho(x), lo, hi, xtol=1e-4 * T_pair, maxiter=40))
-    return {'T_BKT': Tbkt, 'rho_s_low': rho_low, 'T_BKT_over_Tp': Tbkt / T_pair}
+        Tbkt = float(brentq(lambda x: x - 0.5 * np.pi * rho(x), lo, hi, xtol=root_rtol * T_pair, maxiter=40))
+        method = 'root'
+    return {'T_BKT': Tbkt, 'rho_s_low': rho_low, 'T_BKT_over_Tp': Tbkt / T_pair,
+            'method': method, 'xi2_max_fs': xi2_max_fs}
