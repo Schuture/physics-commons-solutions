@@ -1,92 +1,261 @@
-"""Generate publication-quality summary figures for PC-003452."""
-import os, json
-import numpy as np
+"""Plot the equilibrium reference and sampled transport results for PC-003452."""
+
+import json
+from pathlib import Path
+
 import matplotlib
+
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
-
-HERE = os.path.dirname(os.path.abspath(__file__))
-DATA = json.load(open(os.path.join(HERE, "data", "phase_diagrams.json")))
-FIG_DIR = os.path.join(HERE, "figs")
-os.makedirs(FIG_DIR, exist_ok=True)
-
-plt.rcParams.update({"font.size": 10, "axes.labelsize": 11, "legend.fontsize": 9, "lines.linewidth": 1.8})
-
-# Fig 1: Purely benign buffering minimum (cL/Cenv vs Eb at multiple t/tau_D) + time-to-threshold gain
-fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(11.2, 4.4))
-snap = DATA["exp1_benign_buffering"]["curves_snapshot"]
-Eb_buf = DATA["exp1_benign_buffering"]["Eb_buf_exact_kJ"]
-for key, lbl in [("t_5.0", r"$t/\tau_D = 5$"), ("t_14.0", r"$t/\tau_D = 14$"),
-                 ("t_20.5", r"$t/\tau_D = 20.5$"), ("t_22.0", r"$t/\tau_D = 22$"),
-                 ("t_30.0", r"$t/\tau_D = 30$")]:
-    d = snap[key]
-    ax1.plot(d["Eb_kJ"], d["cL_mid"], label=lbl)
-ax1.axvline(Eb_buf, color="k", ls="--", lw=1.2, label=rf"$E_b^{{\mathrm{{buf}}}} = {Eb_buf:.1f}$ kJ/mol")
-ax1.set_xlabel(r"Trap binding energy $E_b$ (kJ/mol)")
-ax1.set_ylabel(r"Mid-plane lattice hydrogen $C_L(L/2, t) / C_{\mathrm{env}}$")
-ax1.set_title(r"(a) Benign traps ($w_T = 0, \alpha_t = 0, \mathcal{R}=37.6$)")
-ax1.legend(loc="lower left", frameon=True)
-ax1.grid(alpha=0.3)
-
-tfr = DATA["exp1_benign_buffering"]["time_to_threshold"]
-fths = [r["f_th"] for r in tfr]
-gains = [r["mid_gain_vs_inf"] for r in tfr]
-eb_tf = [r["mid_Eb_opt_kJ"] for r in tfr]
-ax2.plot(fths, gains, "o-", color="#1f77b4", label=r"$t_f(E_b^*) / t_f(\infty)$")
-ax2.axhline(1.0, color="gray", ls=":", lw=1.0)
-ax2.set_xlabel(r"Critical lattice threshold $f_{\mathrm{th}} = C_{\mathrm{th}} / C_{\mathrm{env}}$")
-ax2.set_ylabel(r"Lifetime gain over irreversible trap $t_f(E_b^*)/t_f(\infty)$", color="#1f77b4")
-ax2.tick_params(axis="y", labelcolor="#1f77b4")
-ax2.set_title(r"(b) Time-to-threshold optimum ($x_p = L/2$)")
-ax2.grid(alpha=0.3)
-ax2r = ax2.twinx()
-ax2r.plot(fths, eb_tf, "s--", color="#d62728", label=r"$E_b^*$ (kJ/mol)")
-ax2r.axhline(Eb_buf, color="#d62728", ls=":", lw=1.0, alpha=0.6)
-ax2r.set_ylabel(r"Optimal binding energy $E_b^*$ (kJ/mol)", color="#d62728")
-ax2r.tick_params(axis="y", labelcolor="#d62728")
-fig.tight_layout()
-fig.savefig(os.path.join(FIG_DIR, "fig1_benign_buffering.png"), dpi=180)
-plt.close(fig)
-
-# Fig 2: Phase diagram in (t/tau_D, wT) for linear trap-site damage C_dmg = C_L + wT*C_T
-fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(11.2, 4.4))
-e2 = DATA["exp2_trap_damage"]
-tfs = np.array(e2["t_facs"])
-wts = np.array(e2["wTs"])
-pmap = {"Eb_inf": 0, "interior": 1, "Eb0": 2}
-Z = np.zeros((len(wts), len(tfs)))
-Emat = np.zeros((len(wts), len(tfs)))
-t_idx = {v: i for i, v in enumerate(e2["t_facs"])}
-w_idx = {v: i for i, v in enumerate(e2["wTs"])}
-for g in e2["grid"]:
-    r, c = w_idx[g["wT"]], t_idx[g["t_over_tauD"]]
-    Z[r, c] = pmap[g["phase"]]
-    Emat[r, c] = g["Eb_opt_kJ"]
 from matplotlib.colors import ListedColormap
-cmap = ListedColormap(["#4c78a8", "#54a24b", "#e45756"])
-ax1.pcolormesh(np.arange(len(tfs)+1)-0.5, np.arange(len(wts)+1)-0.5, Z, cmap=cmap, vmin=-0.5, vmax=2.5, shading="flat")
-ax1.set_xticks(np.arange(0, len(tfs), 2))
-ax1.set_xticklabels([f"{tfs[i]:g}" for i in range(0, len(tfs), 2)], rotation=45)
-ax1.set_yticks(np.arange(0, len(wts), 2))
-ax1.set_yticklabels([f"{wts[i]:g}" for i in range(0, len(wts), 2)])
-ax1.set_xlabel(r"Dimensionless loading time $t / \tau_D$")
-ax1.set_ylabel(r"Trap damage weight $w_T$")
-ax1.set_title(r"(a) Phases: blue $E_b^*=\infty$, green interior, red $E_b^*=0$")
+from matplotlib.patches import Patch
+import numpy as np
 
-# Panel b: capture-barrier kinetic ceiling alpha_t = 0.3, t = 5 tau_D
-for row in DATA["exp4_capture_barrier"]:
-    if row["Eb_kJ_curve"] is not None:
-        ax2.semilogy(row["Eb_kJ_curve"], np.maximum(row["cL_curve"], 1e-8), color="#1f77b4", label=r"Full MF ($\alpha_t = 0.3, t=5\tau_D$)")
-        ax2.axvline(row["Eb_cap_analytical_kJ"], color="#d62728", ls="--", label=rf"Anal. cap {row['Eb_cap_analytical_kJ']:.1f} kJ/mol")
-        ax2.axvline(row["Eb_opt_kJ"], color="#2ca02c", ls=":", label=rf"Num. min {row['Eb_opt_kJ']:.1f} kJ/mol")
-ax2.set_xlabel(r"Trap binding energy $E_b$ (kJ/mol)")
-ax2.set_ylabel(r"$C_L(L/2, 5\tau_D) / C_{\mathrm{env}}$")
-ax2.set_title(r"(b) Capture-barrier kinetic minimum ($E_t = E_D + 0.3 E_b$)")
-ax2.set_ylim(1e-4, 2.0)
-ax2.legend(frameon=True)
-ax2.grid(alpha=0.3)
-fig.tight_layout()
-fig.savefig(os.path.join(FIG_DIR, "fig2_phase_and_capture.png"), dpi=180)
-plt.close(fig)
+HERE = Path(__file__).resolve().parent
+DATA = json.loads((HERE / "data" / "phase_diagrams.json").read_text())
+REFERENCE = json.loads((HERE / "data" / "eq49_comparison.json").read_text())
+OUTPUT = HERE / "figs"
+OUTPUT.mkdir(exist_ok=True)
+INK, BLUE, TEAL, GOLD, RED = "#172c43", "#21659b", "#057769", "#c47c08", "#b34131"
 
-print("Saved figs/fig1_benign_buffering.png and figs/fig2_phase_and_capture.png")
+plt.rcParams.update(
+    {
+        "font.family": "DejaVu Sans",
+        "font.size": 10,
+        "text.color": INK,
+        "axes.labelcolor": INK,
+        "axes.edgecolor": "#abbbc3",
+        "axes.spines.right": False,
+        "axes.spines.top": False,
+        "xtick.color": INK,
+        "ytick.color": INK,
+        "xtick.labelsize": 9,
+        "ytick.labelsize": 9,
+        "axes.titleweight": "bold",
+        "axes.titlelocation": "left",
+        "axes.titlepad": 13,
+        "axes.titlesize": 12,
+        "axes.labelpad": 7,
+        "lines.linewidth": 2.1,
+        "legend.fontsize": 9,
+        "legend.frameon": False,
+        "savefig.dpi": 180,
+        "savefig.facecolor": "white",
+    }
+)
+
+
+def axes_labels(ax, y, xmax=100):
+    ax.set_axisbelow(True)
+    ax.grid(axis="y", color="#dbe4e9", lw=0.75)
+    ax.set_xlabel("Binding energy (kJ/mol)")
+    ax.set_ylabel(y)
+    ax.set_xlim(0, xmax)
+
+
+def equilibrium(ax):
+    ax.set_title("A   Equilibrium delay at 300 K")
+    axes_labels(ax, "Fraction of maximum excess delay")
+    rt = REFERENCE["R_J_per_mol_K"] * REFERENCE["T_K"] / 1000
+    energies = np.linspace(20.0, 55.0, 701)
+    for key, label, color, style, offset in [
+        ("Part_II_precharge", "Díaz et al., pre-charge occupancy", BLUE, "-", -16),
+        ("slab_steady_state", "Slab, steady occupancy", RED, "--", 16),
+    ]:
+        row = REFERENCE[key]
+        optimum = row["Eb_formula_kJ_mol"]
+        z = np.exp((energies - optimum) / rt)
+        ax.plot(energies, 4 * z / (1 + z) ** 2, ls=style, color=color, label=label)
+        for trial in row["trials_then_stationary_point"][:3]:
+            ax.scatter(
+                trial["Eb_kJ_mol"],
+                trial["fraction_of_max_excess_retardation"],
+                s=36,
+                facecolor="white",
+                edgecolor=color,
+                lw=1.5,
+                zorder=4,
+            )
+        ax.annotate(
+            f"{optimum:.2f}",
+            (optimum, 1.0),
+            xytext=(offset, 9),
+            ha="center",
+            textcoords="offset points",
+            color=color,
+            weight="bold",
+        )
+    ax.set(xlim=(20, 55), ylim=(-0.015, 1.16), yticks=np.arange(0, 1.1, 0.2))
+    ax.legend(loc="lower center", bbox_to_anchor=(0.5, -0.38), ncol=1)
+
+
+def charging(ax):
+    ax.set_title("B   Mid-plane charging after wall arrival")
+    axes_labels(ax, r"Lattice hydrogen $C_L / C_{\rm env}$")
+    a = DATA["exp1_benign_buffering"]
+    ax.axvline(a["Eb_buf_exact_kJ"], color="#637381", ls=":", lw=1.5)
+    for t, color, style in [
+        (19.5, RED, "-"),
+        (20.5, BLUE, "-"),
+        (22.0, TEAL, "--"),
+        (25.0, GOLD, "-."),
+    ]:
+        row = a["curves_snapshot"][f"t_{t}"]
+        x, y = row["Eb_kJ"], row["cL_mid"]
+        j = int(np.argmin(y))
+        ax.plot(x, y, ls=style, color=color, label=rf"$t/\tau_D={t:g}$")
+        ax.scatter(x[j], y[j], color=color, s=30, zorder=5)
+        ax.annotate(
+            f"{x[j]:g}",
+            (x[j], y[j]),
+            ha="center",
+            color=color,
+            weight="bold",
+            xytext=(0, -16),
+            textcoords="offset points",
+        )
+    ax.set(xlim=(28, 65), ylim=(0.765, 1.012), yticks=np.arange(0.8, 1.01, 0.05))
+    ax.legend(loc="lower center", bbox_to_anchor=(0.5, -0.38), ncol=2)
+
+
+def figure1():
+    fig, (left, right) = plt.subplots(1, 2, figsize=(11.0, 4.95))
+    fig.subplots_adjust(left=0.07, right=0.978, bottom=0.29, top=0.895, wspace=0.24)
+    equilibrium(left)
+    charging(right)
+    fig.savefig(OUTPUT / "fig1_benign_buffering.png", bbox_inches="tight", pad_inches=0.17)
+    plt.close(fig)
+
+
+def weight_map(ax):
+    b = DATA["exp2_trap_damage"]
+    t, w = b["t_facs"], b["wTs"]
+    colors = {"Eb100": "#afcce1", "interior": "#08735e", "Eb0": "#efc57e"}
+    cells = np.full((len(w), len(t)), np.nan)
+    for row in b["grid"]:
+        cells[w.index(row["wT"]), t.index(row["t_over_tauD"])] = list(colors).index(row["phase"])
+    assert np.isfinite(cells).all()
+    ax.pcolormesh(
+        np.arange(len(t) + 1) - 0.5,
+        np.arange(len(w) + 1) - 0.5,
+        cells,
+        cmap=ListedColormap(list(colors.values())),
+        edgecolors="white",
+        linewidth=0.4,
+        vmin=-0.5,
+        vmax=2.5,
+    )
+    ax.set_xticks(range(len(t)), [f"{s:g}" for s in t], rotation=50, ha="right")
+    ax.set_yticks(range(0, len(w), 2), [f"{v:g}" for v in w[::2]])
+    ax.set_xlabel(r"Sampled time $t/\tau_D$")
+    ax.set_ylabel(r"Direct damage weight $w_T$")
+    ax.set_title("A   Which energies reduce damage?")
+    ax.legend(
+        handles=[
+            Patch(facecolor=c, label=label)
+            for c, label in zip(
+                colors.values(), ("100 kJ/mol", "Interior", "0 kJ/mol"), strict=True
+            )
+        ],
+        ncol=3,
+        loc="upper center",
+        bbox_to_anchor=(0.5, -0.33),
+        columnspacing=1.3,
+    )
+
+
+def weighted_damage(ax):
+    ax.set_title(r"B   Mid-plane damage at $t=10\tau_D$")
+    axes_labels(ax, r"$(C_L+w_T C_T)/C_{\rm env}$")
+    b = DATA["exp2_trap_damage"]
+    i = b["t_facs"].index(10.0)
+    e = b["Eb_kJ"]
+    lattice, theta = np.asarray(b["cL_mid_by_time"][i]), np.asarray(b["th_mid_by_time"][i])
+    for w, color, style in [
+        (0.004, BLUE, ":"),
+        (0.01, TEAL, "-"),
+        (0.02, GOLD, "-"),
+        (0.025, RED, "--"),
+    ]:
+        values = lattice + w * b["R"] * theta
+        ax.plot(e, values, color=color, ls=style, label=rf"$w_T={w:g}$")
+        j = int(values.argmin())
+        if min(values[0], values[-1]) - values[j] > b["margin"]:
+            ax.scatter(e[j], values[j], s=30, color=color, zorder=5)
+            ax.annotate(
+                f"{e[j]:g}",
+                (e[j], values[j]),
+                ha="center",
+                xytext=(0, -15),
+                textcoords="offset points",
+                color=color,
+                weight="bold",
+            )
+    ax.set_ylim(0.37, 1.32)
+    ax.legend(loc="upper center", ncol=2, bbox_to_anchor=(0.5, -0.23))
+
+
+def release(ax):
+    ax.set_title("C   Lattice hydrogen during degassing")
+    axes_labels(ax, r"Back cell $C_L / C_{\rm env}$")
+    rows = DATA["exp3_kinetics_degas"]["degas_retention"]
+    for row, color, style in zip(
+        [r for r in rows if r["kappa_per_s"] == 1.68e8],
+        [BLUE, TEAL, RED],
+        ["-", "--", "-."],
+        strict=True,
+    ):
+        t = row["t_degas_over_tauD"]
+        ax.plot(row["Eb_kJ"], row["cL_back"], label=rf"$t/\tau_D={t:g}$", color=color, ls=style)
+        e, v = row["cL_worst_Eb_kJ"], row["cL_worst"]
+        ax.scatter(e, v, s=28, color=color, zorder=4)
+        ax.annotate(
+            f"{e:g}", (e, v), xytext=(9, 3), textcoords="offset points", color=color, weight="bold"
+        )
+    ax.set_ylim(-0.022, 1.06)
+    ax.legend(loc="upper right")
+
+
+def capture(ax):
+    ax.set_title(r"D   Slower capture with depth at $t=5\tau_D$")
+    axes_labels(ax, r"Mid-plane $C_L / C_{\rm env}$", 148)
+    row = next(
+        r for r in DATA["exp4_capture_barrier"] if r["alpha_t"] == 0.3 and r["t_over_tauD"] == 5.0
+    )
+    ax.semilogy(row["Eb_kJ_curve"], row["cL_curve"], color=BLUE, label=r"$\alpha_t=0.3$")
+    ax.axvline(
+        row["Eb_cap_estimate_kJ"],
+        ls=":",
+        lw=1.8,
+        color=RED,
+        label=r"Rate estimate $\kappa\theta_{\rm env}t=1$",
+    )
+    x, y = row["Eb_opt_kJ"], row["cL_opt"]
+    ax.scatter(x, y, color=BLUE, s=28, zorder=5)
+    ax.annotate(
+        f"Lowest sample at {x:g}",
+        (x, y),
+        xytext=(0, 16),
+        ha="center",
+        textcoords="offset points",
+        color=BLUE,
+    )
+    ax.set_ylim(0.018, 1.32)
+    ax.legend(loc="upper right", bbox_to_anchor=(0.93, 0.97))
+
+
+def figure2():
+    fig, axs = plt.subplots(2, 2, figsize=(11.4, 8.3))
+    fig.subplots_adjust(left=0.08, right=0.97, wspace=0.24, top=0.94, bottom=0.083, hspace=0.77)
+    weight_map(axs[0, 0])
+    weighted_damage(axs[0, 1])
+    release(axs[1, 0])
+    capture(axs[1, 1])
+    fig.savefig(OUTPUT / "fig2_phase_and_capture.png", bbox_inches="tight", pad_inches=0.17)
+    plt.close(fig)
+
+
+if __name__ == "__main__":
+    figure1()
+    figure2()
+    print("Rebuilt both figures from the tabulated results.")

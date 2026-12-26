@@ -53,8 +53,8 @@
     }
   ],
   "Eb_buf_exact_kJ": 37.346570511834805,
-  "check5_closed_mass_drift": 2.1690301935483863e-13,
-  "check5_closed_mu_uniformity": 4.5157902279205257e-14,
+  "check5_closed_mass_drift": 2.359295999999991e-13,
+  "check5_closed_mu_uniformity": 9.088311488830428e-14,
   "check6_open_stress_ss_rel_Linf": 6.41110747324306e-14,
   "check7_radau_vs_trbdf2": [
     {
@@ -77,5 +77,5 @@
     }
   ],
   "check8_two_mode_formula_kJ": 25.93308308770378,
-  "check8_two_mode_num_kJ": 25.93308308770378
+  "check8_two_mode_num_kJ": 25.933083027612714
 }

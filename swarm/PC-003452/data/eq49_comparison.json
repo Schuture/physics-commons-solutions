@@ -1,0 +1,95 @@
+{
+  "source": "https://arxiv.org/html/2503.01765v1#S4.SS2.SSS3",
+  "R_J_per_mol_K": 8.314462618,
+  "T_K": 300.0,
+  "Part_II_precharge": {
+    "theta_L": 9.22e-07,
+    "K_star": 1084597.6984815618,
+    "Eb_formula_kJ_mol": 34.663126916064485,
+    "Eb_numerical_kJ_mol": 34.66312694705019,
+    "trials_then_stationary_point": [
+      {
+        "Eb_kJ_mol": 30,
+        "theta_T": 0.13360141768911457,
+        "fraction_of_max_excess_retardation": 0.46300831552229327
+      },
+      {
+        "Eb_kJ_mol": 35,
+        "theta_T": 0.5337125388398045,
+        "fraction_of_max_excess_retardation": 0.9954538588998988
+      },
+      {
+        "Eb_kJ_mol": 40,
+        "theta_T": 0.8946923937653386,
+        "fraction_of_max_excess_retardation": 0.3768716572151474
+      },
+      {
+        "Eb_kJ_mol": 34.663126916064485,
+        "theta_T": 0.5000000000000007,
+        "fraction_of_max_excess_retardation": 1.0
+      }
+    ]
+  },
+  "slab_steady_state": {
+    "theta_L": 3.144208037825059e-07,
+    "K_star": 3180450.127819549,
+    "Eb_formula_kJ_mol": 37.346570511834805,
+    "Eb_numerical_kJ_mol": 37.34657032276156,
+    "trials_then_stationary_point": [
+      {
+        "Eb_kJ_mol": 30,
+        "theta_T": 0.04995922225307729,
+        "fraction_of_max_excess_retardation": 0.18985319345977963
+      },
+      {
+        "Eb_kJ_mol": 35,
+        "theta_T": 0.2807471466829823,
+        "fraction_of_max_excess_retardation": 0.8077127452493851
+      },
+      {
+        "Eb_kJ_mol": 40,
+        "theta_T": 0.7434123810309825,
+        "fraction_of_max_excess_retardation": 0.7630016510433109
+      },
+      {
+        "Eb_kJ_mol": 37.346570511834805,
+        "theta_T": 0.5000000000000006,
+        "fraction_of_max_excess_retardation": 1.0
+      }
+    ],
+    "N_L": 8.46e+28,
+    "N_T": 1e+24,
+    "C_env": 2.66e+22,
+    "L_m": 0.001,
+    "D_L": 1.27e-08,
+    "tau_bare_seconds": 31.91218382435835,
+    "linearised_slab": [
+      {
+        "Eb_kJ_mol": 30,
+        "D_L_over_D_eff": 2.7843350860300013,
+        "tau_tail_seconds": 88.85421309400006
+      },
+      {
+        "Eb_kJ_mol": 35,
+        "D_L_over_D_eff": 8.591287586571012,
+        "tau_tail_seconds": 274.16674875058226
+      },
+      {
+        "Eb_kJ_mol": 40,
+        "D_L_over_D_eff": 8.17107040363702,
+        "tau_tail_seconds": 260.7567007626386
+      },
+      {
+        "Eb_kJ_mol": 37.346570511834805,
+        "D_L_over_D_eff": 10.398499195685176,
+        "tau_tail_seconds": 331.83881783014783
+      },
+      {
+        "Eb_kJ_mol": 43,
+        "D_L_over_D_eff": 4.199680468790413,
+        "tau_tail_seconds": 134.020975123607
+      }
+    ]
+  },
+  "difference_kJ_mol": 2.6834435957703207
+}

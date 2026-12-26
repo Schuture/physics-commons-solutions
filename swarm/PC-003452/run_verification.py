@@ -1,20 +1,14 @@
-"""
-Comprehensive verification and convergence suite for PC-003452:
-  1. Exact Fickian slab (NT=0) vs Fourier series
-  2. Exact dilute Oriani limit (Eb=20 kJ/mol, constant Deff)
-  3. Exact Stefan sharp-front similarity solution (Eb=100 kJ/mol, pre-wall)
-  4. Exact late-time linearized tail eigenvalue tau_tail(Eb)
-  5. Exact closed-system mass conservation & equilibrium root
-  6. Exact Scharfetter-Gummel stress-drift steady state (C_L ~ exp(VH*sigma_h/RT))
-  7. Exact dilute kinetic McNabb-Foster Laplace/ODE match & Radau cross-check
-  8. Full spatial (N), temporal (n_steps), scheme (BE vs TR-BDF2), and
-     Newton-tolerance convergence tables (running one refinement beyond baseline).
+"""Reference checks and convergence tests for PC-003452.
+The dilute diffusivity, sharp front and long-time decay tests compare
+finite-rate calculations with limiting solutions. Radau shares the spatial
+operator but integrates the full system without the Schur reduction.
 """
 
 import os, json, time
 os.environ["OMP_NUM_THREADS"] = "1"
 os.environ["OPENBLAS_NUM_THREADS"] = "1"
 import numpy as np
+from scipy.optimize import minimize_scalar
 from mf_solver import (
     R_GAS, solve_mf, solve_mf_radau_independent,
     fick_slab_exact, stefan_profile_exact, Eb_buf_exact, tau_tail_exact,
@@ -188,23 +182,24 @@ def run_all():
               f"dCL={diff_cL:.3e}, dth={diff_th:.3e}")
     results["check7_radau_vs_trbdf2"] = radau_checks
 
-    # 8. Check exact closed-system two-mode formula vs numerical sweep
+    # 8. Minimise the closed objective independently, without centring a grid on the answer.
     ex_int, Eb_ex, cLs, cTs = two_mode_closed_optimum(C_tot0, 1e25, NL, 2e24, 5e24, T)
-    Ebs_chk = np.linspace(Eb_ex/1e3 - 5, Eb_ex/1e3 + 5, 201)
-    vals_chk = []
-    for ek in Ebs_chk:
+    def two_mode_damage(ek):
         KT = np.exp(ek * 1e3 / (R_GAS * T))
         cL_v = closed_eq_cL(C_tot0, NL, [{"nt": np.array([1e25]), "KT": KT}], np.array([1.0]))
         cT_v = C_tot0 - cL_v
-        vals_chk.append(max(cL_v / 2e24, cT_v / 5e24))
-    Eb_num_2m = float(Ebs_chk[np.argmin(vals_chk)])
+        return max(cL_v / 2e24, cT_v / 5e24)
+    minimum = minimize_scalar(two_mode_damage, bounds=(0, 100), method="bounded",
+                              options={"xatol": 1e-10})
+    Eb_num_2m = float(minimum.x)
+    assert minimum.success and abs(Eb_num_2m - Eb_ex/1e3) < 1e-5
     results["check8_two_mode_formula_kJ"] = float(Eb_ex / 1e3)
     results["check8_two_mode_num_kJ"] = Eb_num_2m
     print(f"[8] Two-mode closed optimum: exact={Eb_ex/1e3:.4f} kJ/mol vs num={Eb_num_2m:.4f} kJ/mol")
 
     # 9. Convergence tables for the flagship interior-minimum observables:
     # (a) Purely benign buffering minimum at t=20*tau_D, x=0.5L, NT=1e24, Eb sweep
-    # (b) With wT=0.01 at t=5*tau_D, x=0.5L
+    # (b) Deep traps at t=5*tau_D, x=0.5L
     # (c) Capture-barrier alpha_t=0.3 at t=5*tau_D, x=0.5L, Eb=60 kJ/mol
     conv_spatial = []
     for N_g in [60, 120, 240, 480, 960]:
@@ -262,7 +257,7 @@ def run_all():
         conv_tol.append({"newton_tol": tol, "buf46_cL": float(np.interp(0.5 * L, rs["x"], rs["cL"]) / C_env)})
 
     with open(os.path.join(OUT_DIR, "verification_tables.json"), "w") as f:
-        json.dump(results, f, indent=2)
+        json.dump(results, f, indent=2, allow_nan=False)
     with open(os.path.join(OUT_DIR, "convergence_tables.json"), "w") as f:
         json.dump({"spatial": conv_spatial, "temporal": conv_temporal, "newton_tol": conv_tol}, f, indent=2)
     print(f"Done in {time.time()-t0:.2f} s")

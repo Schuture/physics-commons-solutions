@@ -14,7 +14,7 @@ import numpy as np
 from scipy.linalg import solve_banded
 from scipy.integrate import solve_ivp
 from scipy.optimize import brentq
-from scipy.sparse import diags, bmat, eye
+from scipy.sparse import diags, bmat
 from scipy.special import erf
 
 R_GAS = 8.314462618  # J / (mol K)
@@ -179,7 +179,6 @@ def closed_eq_cL(C_tot, NL, trap_specs, w_vol):
     if C_tot <= 0.0:
         return 0.0
     Vtot = float(np.sum(w_vol))
-    log_NL = np.log(NL)
 
     def residual_log(y):
         c = np.exp(y)
@@ -482,7 +481,7 @@ def solve_mf_radau_independent(
     sigma_h=None, VH=2e-6, geom="slab", r0=None,
     t_end=100.0, rtol=1e-9, atol=1e-12, include_one_minus_thetaL=True
 ):
-    """Completely independent coupled ODE solve via scipy Radau (single-trap)."""
+    """Coupled ODE solve via SciPy Radau (single trap), sharing the spatial operator."""
     assert len(traps) == 1
     if C_tot0 is None:
         C_tot0 = C_env
@@ -570,7 +569,7 @@ def stefan_profile_exact(x, t, D, C_env, NT):
 
 
 def Eb_buf_exact(T, NL, C_env):
-    """Exact binding energy maximizing linearized buffer capacity dC_T/dC_L at C_env."""
+    """Stationary energy of Díaz et al. Part II Eq. (49), interior for 0 < C_env/NL < 1/2."""
     return R_GAS * T * np.log((NL - C_env) / C_env)
 
 
@@ -594,5 +593,10 @@ def two_mode_closed_optimum(C_tot, NT, NL, CL_c, CT_c, T):
     if NT <= cT_star or cL_star >= NL:
         return False, np.inf, max(C_tot - NT, 0.0), min(NT, C_tot)
     KT = ((NL - cL_star) / cL_star) * (cT_star / (NT - cT_star))
+    if KT <= 1.0:
+        # A crossing at or below E_b=0 makes the trap term limiting
+        # throughout the admissible domain. Return the E_b=0 state.
+        cL_zero = C_tot * NL / (NL + NT)
+        return False, 0.0, cL_zero, C_tot - cL_zero
     Eb_star = R_GAS * T * np.log(KT)
-    return (Eb_star > 0.0), max(Eb_star, 0.0), cL_star, cT_star
+    return True, Eb_star, cL_star, cT_star

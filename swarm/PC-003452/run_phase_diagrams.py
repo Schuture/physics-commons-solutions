@@ -1,26 +1,31 @@
 """
-Production parameter sweeps and phase diagrams for PC-003452:
+Sampled parameter sweeps and endpoint comparisons for PC-003452:
   Exp 1: Purely benign (wT=0, alpha_t=0) open uniform traps — post-wall buffering
          minimum Eb*(t) and time-to-threshold tf(Eb) vs R = NT/C_env, plus HEDE law.
   Exp 2: Trap-site damage (wT>0, linear C_dmg = C_L + wT*C_T) phase diagram in (t/tau_D, wT).
   Exp 3: Kinetic release timescale / Oriani breakdown (kappa sweep) & pre-charge+degas cycle.
-  Exp 4: Capture-barrier scaling (Et = ED + alpha_t*Eb, alpha_t > 0) vs analytical ceiling.
+  Exp 4: Capture-barrier scaling (Et = ED + alpha_t*Eb, alpha_t > 0) vs a rate estimate.
   Exp 5: Closed pre-charged equilibrium theorems (1a single linear, 1b two-trap, 1c two-mode).
   Exp 6: Real ferritic steels with crack-tip hydrostatic stress (Dadfarnia/Sofronis + 42CrMo4)
          and spatially segregated sacrificial getter layer vs FPZ-colocated traps.
   Exp 7: Temperature scaling T = 250-400 K using HTM iron.py (volkl_1975 & tahara_1985).
 """
 
-import os, json, time
+import argparse
+import json
+import os
+import time
+from pathlib import Path
 os.environ["OMP_NUM_THREADS"] = "1"
 os.environ["OPENBLAS_NUM_THREADS"] = "1"
 import numpy as np
 from mf_solver import (
-    R_GAS, solve_mf, closed_eq_cL, Eb_buf_exact, tau_tail_exact, two_mode_closed_optimum
+    R_GAS, solve_mf, closed_eq_cL, Eb_buf_exact, two_mode_closed_optimum
 )
 
 OUT_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "data")
 os.makedirs(OUT_DIR, exist_ok=True)
+MARGIN = 1e-4  # improvement in C_dmg / C_env over both sampled endpoints
 
 
 def hede_langmuir_mclean(C_L, NL, T=300.0, dg_b0=30e3, chi=0.89, beta=6.0):
@@ -39,11 +44,13 @@ def hede_yu(C_L, f_inf=0.579, xi_ppm=2.227):
 
 
 def interp_crossing(t_arr, y_arr, y_th):
-    idx = int(np.searchsorted(y_arr, y_th))
+    # Find the first crossing even if the numerical front overshoots slightly.
+    passing = np.flatnonzero(y_arr >= y_th)
+    if not len(passing):
+        return None
+    idx = int(passing[0])
     if idx == 0:
         return 0.0
-    if idx >= len(t_arr):
-        return None
     y0, y1 = float(y_arr[idx - 1]), float(y_arr[idx])
     if y1 == y0:
         return float(t_arr[idx])
@@ -76,7 +83,7 @@ def exp1_benign_buffering():
         rs = solve_mf(
             L=L, N=200, DL=DL, NL=NL,
             traps=[{"NT": NT, "Eb_J": Eb * 1e3, "kappa0": 1e12, "Et_J": 4.5e3}],
-            C_env=C_env, t_grid=t_all, scheme="trbdf2"
+            C_env=C_env, T=T, t_grid=t_all, scheme="trbdf2"
         )
         # Linear interpolation at exact x=0.5L (midpoint of cells 99, 100)
         cL_mid[i] = 0.5 * (rs["cL"][:, 99] + rs["cL"][:, 100]) / C_env
@@ -94,9 +101,9 @@ def exp1_benign_buffering():
         rows_mid.append({
             "t_over_tauD": float(tfac), "Eb_opt_kJ": float(Ebs[j]),
             "cL_opt": float(v[j]), "cL_Eb0": float(v[0]), "cL_Eb100": float(v[-1]),
-            "abs_drop_vs_inf": float(v[-1] - v[j]),
+            "abs_drop_vs_Eb100": float(v[-1] - v[j]),
             "thT_at_opt": float(th_mid[j, idx_t]),
-            "is_interior": bool(0 < j < len(Ebs) - 1 and v[-1] - v[j] > 1e-5),
+            "is_interior": bool(0 < j < len(Ebs) - 1 and min(v[0], v[-1]) - v[j] > MARGIN),
             "hede_opt": float(hede_v[j]), "hede_Eb0": float(hede_v[0]), "hede_Eb100": float(hede_v[-1]),
         })
         vb = cL_back[:, idx_t]
@@ -104,11 +111,11 @@ def exp1_benign_buffering():
         rows_back.append({
             "t_over_tauD": float(tfac), "Eb_opt_kJ": float(Ebs[jb]),
             "cL_opt": float(vb[jb]), "cL_Eb0": float(vb[0]), "cL_Eb100": float(vb[-1]),
-            "abs_drop_vs_inf": float(vb[-1] - vb[jb]),
-            "is_interior": bool(0 < jb < len(Ebs) - 1 and vb[-1] - vb[jb] > 1e-5),
+            "abs_drop_vs_Eb100": float(vb[-1] - vb[jb]),
+            "is_interior": bool(0 < jb < len(Ebs) - 1 and min(vb[0], vb[-1]) - vb[jb] > MARGIN),
         })
         if tfac in (5.0, 14.0, 18.5, 20.5, 22.0, 25.0, 30.0, 40.0):
-            print(f"  t={tfac:4.1f} tauD (mid): Eb*={Ebs[j]:5.1f}, cL*={v[j]:.4f} vs inf={v[-1]:.4f} (drop={v[-1]-v[j]:.4f}, interior={rows_mid[-1]['is_interior']})")
+            print(f"  t={tfac:4.1f} tauD (mid): Eb*={Ebs[j]:5.1f}, cL*={v[j]:.4f} vs 100={v[-1]:.4f} (drop={v[-1]-v[j]:.4f}, interior={rows_mid[-1]['is_interior']})")
 
     # Time-to-threshold vs f_th at x=0.5L and x=L
     f_ths = [0.2, 0.5, 0.7, 0.8, 0.85, 0.9, 0.95, 0.98, 0.99, 0.995]
@@ -123,13 +130,13 @@ def exp1_benign_buffering():
                 "f_th": f_th,
                 "mid_Eb_opt_kJ": float(Ebs[j]), "mid_tf_opt": float(tfs[j]),
                 "mid_tf_Eb0": float(tfs[0]), "mid_tf_Eb100": float(tfs[-1]),
-                "mid_gain_vs_inf": float(tfs[j] / tfs[-1]),
+                "mid_gain_vs_Eb100": float(tfs[j] / tfs[-1]),
                 "back_Eb_opt_kJ": float(Ebs[jb]) if jb >= 0 else None,
                 "back_tf_opt": float(tfs_b[jb]) if jb >= 0 else None,
                 "back_tf_Eb100": float(tfs_b[-1]) if jb >= 0 else None,
-                "back_gain_vs_inf": float(tfs_b[jb] / tfs_b[-1]) if jb >= 0 else None,
+                "back_gain_vs_Eb100": float(tfs_b[jb] / tfs_b[-1]) if jb >= 0 else None,
             })
-            print(f"  tf(f={f_th:.3f}) mid: Eb*={Ebs[j]:5.1f}, tf*={tfs[j]:.2f} vs inf={tfs[-1]:.2f} (gain={tfs[j]/tfs[-1]:.3f}x)")
+            print(f"  tf(f={f_th:.3f}) mid: Eb*={Ebs[j]:5.1f}, tf*={tfs[j]:.2f} vs 100={tfs[-1]:.2f} (gain={tfs[j]/tfs[-1]:.3f}x)")
 
     # Scaling of tf gain with trap-to-lattice ratio R = NT/C_env at f_th = 0.95, 0.99
     R_sweep = []
@@ -155,16 +162,16 @@ def exp1_benign_buffering():
             if np.all(np.isfinite(tfs)):
                 j = int(np.argmax(tfs))
                 entry[f"f{int(f_th*100)}_Eb_opt"] = float(Ebs_r[j])
-                entry[f"f{int(f_th*100)}_gain_vs_inf"] = float(tfs[j] / tfs[-1])
+                entry[f"f{int(f_th*100)}_gain_vs_Eb100"] = float(tfs[j] / tfs[-1])
                 entry[f"f{int(f_th*100)}_tf_opt"] = float(tfs[j])
-                entry[f"f{int(f_th*100)}_tf_inf"] = float(tfs[-1])
+                entry[f"f{int(f_th*100)}_tf_Eb100"] = float(tfs[-1])
         R_sweep.append(entry)
-        print(f"  R={R_val:5.1f}: f95 gain={entry.get('f95_gain_vs_inf', np.nan):.3f}x (Eb*={entry.get('f95_Eb_opt', np.nan):.1f}), "
-              f"f99 gain={entry.get('f99_gain_vs_inf', np.nan):.3f}x (Eb*={entry.get('f99_Eb_opt', np.nan):.1f})")
+        print(f"  R={R_val:5.1f}: f95 gain={entry.get('f95_gain_vs_Eb100', np.nan):.3f}x (Eb*={entry.get('f95_Eb_opt', np.nan):.1f}), "
+              f"f99 gain={entry.get('f99_gain_vs_Eb100', np.nan):.3f}x (Eb*={entry.get('f99_Eb_opt', np.nan):.1f})")
 
-    # Save curve snapshot at t=20.5, 22, 30 for plotting
+    # Keep the sampled curves to make the energy rankings auditable without a re-run.
     curves_snap = {}
-    for tfac in [5.0, 14.0, 20.5, 22.0, 30.0]:
+    for tfac in t_facs:
         idx_t = int(np.searchsorted(t_all, tfac * tau_D))
         curves_snap[f"t_{tfac}"] = {
             "Eb_kJ": Ebs.tolist(),
@@ -204,13 +211,13 @@ def exp2_trap_damage_phase_diagram():
         rs = solve_mf(
             L=L, N=200, DL=DL, NL=NL,
             traps=[{"NT": NT, "Eb_J": Eb * 1e3, "kappa0": 1e12, "Et_J": 4.5e3}],
-            C_env=C_env, t_grid=t_all, scheme="trbdf2"
+            C_env=C_env, T=T, t_grid=t_all, scheme="trbdf2"
         )
         cL_mid[i] = 0.5 * (rs["cL"][:, 99] + rs["cL"][:, 100]) / C_env
         th_mid[i] = 0.5 * (rs["theta"][0][:, 99] + rs["theta"][0][:, 100])
 
     grid = []
-    # Also compute exact critical boundaries wT_1 (I->II) and wT_2 (II->III) per t_fac
+    # Record first and last passing weight samples, not continuous boundaries.
     boundaries = []
     wT_fine = np.geomspace(1e-5, 0.5, 400)
     wT_fine = np.concatenate([[0.0], wT_fine])
@@ -222,13 +229,13 @@ def exp2_trap_damage_phase_diagram():
             dmg = cl + wT * R_cap * th
             j = int(np.argmin(dmg))
             margin_0 = float(dmg[0] - dmg[j])
-            margin_inf = float(dmg[-1] - dmg[j])
-            if margin_0 > 1e-4 and margin_inf > 1e-4 and 0 < j < len(Ebs) - 1:
+            margin_100 = float(dmg[-1] - dmg[j])
+            if min(margin_0, margin_100) > MARGIN and 0 < j < len(Ebs) - 1:
                 phase = "interior"
             elif dmg[0] <= dmg[-1]:
                 phase = "Eb0"
             else:
-                phase = "Eb_inf"
+                phase = "Eb100"
             grid.append({
                 "t_over_tauD": float(tfac), "wT": float(wT), "phase": phase,
                 "Eb_opt_kJ": float(Ebs[j]), "dmg_opt": float(dmg[j]),
@@ -240,7 +247,7 @@ def exp2_trap_damage_phase_diagram():
         for wT in wT_fine:
             dmg = cl + wT * R_cap * th
             j = int(np.argmin(dmg))
-            is_int = (dmg[0] - dmg[j] > 1e-4) and (dmg[-1] - dmg[j] > 1e-4) and (0 < j < len(Ebs) - 1)
+            is_int = (min(dmg[0], dmg[-1]) - dmg[j] > MARGIN) and (0 < j < len(Ebs) - 1)
             if is_int:
                 if w1 is None:
                     w1 = float(wT); eb_hi = float(Ebs[j])
@@ -262,11 +269,17 @@ def exp2_trap_damage_phase_diagram():
                 tf_dmg.append({
                     "wT": wT, "f_th": f_th, "Eb_opt_kJ": float(Ebs[j]),
                     "tf_opt": float(tfs[j]), "tf_Eb0": float(tfs[0]), "tf_Eb100": float(tfs[-1]),
-                    "gain_vs_inf": float(tfs[j] / tfs[-1]), "gain_vs_0": float(tfs[j] / tfs[0])
+                    "gain_vs_Eb100": float(tfs[j] / tfs[-1]), "gain_vs_0": float(tfs[j] / tfs[0])
                 })
                 print(f"  tf_dmg(wT={wT:.3f}, f={f_th:.2f}): Eb*={Ebs[j]:5.1f}, tf*={tfs[j]:.2f} vs Eb0={tfs[0]:.2f}, Eb100={tfs[-1]:.2f}")
 
-    return {"R": R_cap, "wTs": wTs.tolist(), "t_facs": t_facs.tolist(), "grid": grid, "boundaries": boundaries, "tf_dmg": tf_dmg}
+    return {
+        "R": R_cap, "wTs": wTs.tolist(), "t_facs": t_facs.tolist(),
+        "margin": MARGIN, "Eb_kJ": Ebs.tolist(),
+        "cL_mid_by_time": cL_mid[:, idx_eval].T.tolist(),
+        "th_mid_by_time": th_mid[:, idx_eval].T.tolist(),
+        "grid": grid, "boundaries": boundaries, "tf_dmg": tf_dmg,
+    }
 
 
 def exp3_kinetics_and_degas():
@@ -307,8 +320,13 @@ def exp3_kinetics_and_degas():
             })
             print(f"  t={t_fac:4.1f}, kap={kap:.2e} (Eb_kin={Eb_kin:5.1f}): Eb*={Ebs[j]:5.1f}, cL*={c_mf[j]:.4f}, max|MF-Ori|={dev:.3e}")
 
-    # 3b: Pre-charge + degas (rest in air, C_L(0)=0) for t_degas = 1, 10, 100 * tau_D (wT=0 vs wT=0.05)
-    # Initial condition: saturated equilibrium with C_env
+    return {"oriani_vs_mf": kin_cmp, "degas_retention": degas_retention()}
+
+
+def degas_retention():
+    """Exp. 3b. Initially equilibrated at fixed C_env, then zero surface C_L."""
+    L = 1e-3; DL = 1.27e-8; tau_D = L**2 / DL; NL = 8.46e28; C_env = 2.66e22; T = 300.0; NT = 1e24
+    Ebs = np.linspace(0, 100, 51)
     degas_rows = []
     for kap_label, kap in [("MP_1.68e8", 1.68e8), ("Debye_1.65e11", 1.65e11)]:
         for t_deg_fac in [1.0, 10.0, 100.0]:
@@ -332,6 +350,8 @@ def exp3_kinetics_and_degas():
             j_max = int(np.argmax(c_rem))
             degas_rows.append({
                 "kappa_label": kap_label, "t_degas_over_tauD": t_deg_fac,
+                "kappa_per_s": kap, "Eb_kJ": Ebs.tolist(),
+                "cL_back": c_rem.tolist(), "theta_T_back": th_rem.tolist(),
                 "Eb_kin_degas_kJ": float(R_GAS * T * np.log(kap * t_deg) / 1e3),
                 "cL_worst_Eb_kJ": float(Ebs[j_max]), "cL_worst": float(c_rem[j_max]),
                 "cL_min_Eb_kJ": float(Ebs[j_cl]), "cL_min": float(c_rem[j_cl]),
@@ -340,7 +360,7 @@ def exp3_kinetics_and_degas():
             })
             print(f"  degas {kap_label} t={t_deg_fac:5.1f}: cL(0)={c_rem[0]:.3e}, WORST at Eb={Ebs[j_max]:5.1f} ({c_rem[j_max]:.3e}), "
                   f"cL(100)={c_rem[-1]:.3e}, dmg(wT=.01) min at Eb={Ebs[j_d01]:5.1f}")
-    return {"oriani_vs_mf": kin_cmp, "degas_retention": degas_rows}
+    return degas_rows
 
 
 def exp4_capture_barrier():
@@ -352,7 +372,7 @@ def exp4_capture_barrier():
     for alpha_t in [0.1, 0.2, 0.3, 0.4, 0.5]:
         for t_fac in [1.0, 5.0, 15.0, 30.0]:
             t_end = t_fac * tau_D
-            # Analytical ceiling: kappa(Eb)*theta_env*t_end = 1
+            # Rate estimate from kappa(Eb)*theta_env*t_end = 1
             Eb_cap = (R_GAS * T / alpha_t) * np.log(kappa0 * np.exp(-Et0 / (R_GAS * T)) * (C_env / NL) * t_end) / 1e3
             cLs = []
             for Eb in Ebs:
@@ -366,13 +386,13 @@ def exp4_capture_barrier():
             j = int(np.argmin(cLs))
             rows.append({
                 "alpha_t": alpha_t, "t_over_tauD": t_fac,
-                "Eb_opt_kJ": float(Ebs[j]), "Eb_cap_analytical_kJ": float(Eb_cap),
+                "Eb_opt_kJ": float(Ebs[j]), "Eb_cap_estimate_kJ": float(Eb_cap),
                 "cL_opt": float(cLs[j]), "cL_Eb0": float(cLs[0]), "cL_Eb120": float(cLs[-1]),
                 "ratio_vs_Eb120": float(cLs[-1] / max(cLs[j], 1e-300)),
                 "Eb_kJ_curve": Ebs.tolist() if (alpha_t == 0.3 and t_fac == 5.0) else None,
                 "cL_curve": cLs.tolist() if (alpha_t == 0.3 and t_fac == 5.0) else None,
             })
-            print(f"  alpha_t={alpha_t:.1f}, t={t_fac:4.1f}: Eb*={Ebs[j]:5.1f} (anal cap={Eb_cap:5.1f}), "
+            print(f"  alpha_t={alpha_t:.1f}, t={t_fac:4.1f}: Eb*={Ebs[j]:5.1f} (rate estimate={Eb_cap:5.1f}), "
                   f"cL*={cLs[j]:.3e} vs Eb0={cLs[0]:.3f}, Eb120={cLs[-1]:.3f}")
     return rows
 
@@ -432,7 +452,8 @@ def exp5_closed_system_theorems():
                 cT_st = C_tot - cL_st - cV_st
                 if 0 < cL_st and 0 < cT_st < NT_t:
                     KT_st = ((NL - cL_st) / cL_st) * (cT_st / (NT_t - cT_st))
-                    Eb_anal = float(R_GAS * T * np.log(KT_st) / 1e3)
+                    if KT_st > 1:
+                        Eb_anal = float(R_GAS * T * np.log(KT_st) / 1e3)
         two_trap_rows.append({
             "NV": float(nv_use), "EbV_kJ": float(ebv_use / 1e3), "wV": wV, "wT": wT,
             "Eb_min_kJ": float(Ebs[jmin]), "dmg_min": float(dmgs[jmin]),
@@ -467,17 +488,15 @@ def exp6_real_steels_and_spatial():
     NT = 1e24; sy = 595e6; KI = 30e6; rho = 10e-6; nu = 0.3
     sig_max = 3.5 * sy
     sig_fn = lambda r: np.minimum(sig_max, 2.0 * (1.0 + nu) * KI / (3.0 * np.sqrt(2.0 * np.pi * (r + 0.5 * rho))))
-    # Evaluate at r_FPZ = 20 um (in plastic peak zone where sig = sig_max) and 100 um (falling stress)
-    # Wait: use uniform L=200 um around notch or full 1 mm graded mesh (stretch=1.025)
+    # The main notch sweep uses a graded 1 mm mesh and observes x=50 um.
     Eb_buf_0 = Eb_buf_exact(T, NL, C_env) / 1e3
     Eb_buf_sig = Eb_buf_exact(T, NL, C_env * np.exp(VH * sig_max / (R_GAS * T))) / 1e3
     print(f"  6A stress shift: Eb_buf(sig=0)={Eb_buf_0:.2f} -> Eb_buf(sig_max=2.08 GPa)={Eb_buf_sig:.2f} kJ/mol (shift={Eb_buf_sig-Eb_buf_0:.2f} kJ/mol)")
 
     Ebs = np.linspace(10, 90, 41)
-    # Check x_FPZ = 0.05 mm inside stress peak zone, where C_ss = C_env * exp(VH*sig_max/RT)
+    # Normalize by the *peak* equilibrium value, not the local value at x=50 um.
     C_ss_peak = C_env * np.exp(VH * sig_max / (R_GAS * T))
     stress_rows = []
-    # Compare short loading t=0.2*tau_D vs post-peak-saturation t=2.0, 5.0, 20.0*tau_D
     for t_fac in [0.5, 2.0, 10.0, 25.0]:
         c_s, th_s = [], []
         for Eb in Ebs:
@@ -550,7 +569,7 @@ def exp6_real_steels_and_spatial():
         getter_rows.append({
             "t_over_tauD": t_fac, "Eb_opt_kJ": float(Ebs[j]),
             "cL_opt": float(vals[j]), "cL_Eb10": float(vals[0]), "cL_Eb90": float(vals[-1]),
-            "drop_vs_inf": float(vals[-1] - vals[j]),
+            "drop_vs_Eb90": float(vals[-1] - vals[j]),
         })
         print(f"  6C getter t={t_fac:4.1f}: Eb*={Ebs[j]:5.1f}, cL*={vals[j]:.4f} vs Eb90={vals[-1]:.4f} (drop={vals[-1]-vals[j]:.4f})")
 
@@ -558,6 +577,65 @@ def exp6_real_steels_and_spatial():
         "notch_stress": {"Eb_buf_sig0_kJ": float(Eb_buf_0), "Eb_buf_sigmax_kJ": float(Eb_buf_sig), "sig_max_GPa": sig_max / 1e9, "rows": stress_rows},
         "steel_42CrMo4": {"tau_D_s": tau_D42, "Eb_buf_kJ": float(Eb_buf_42), "rows": c42_rows},
         "getter_layer": getter_rows,
+        **auxiliary_stress_checks(),
+    }
+
+
+def auxiliary_stress_checks():
+    """Generate the two stress checks originally supplied only as data.
+
+    Save multiple times from each trajectory with those times explicitly
+    included in the integration grid. All concentrations here are scaled by
+    the equilibrium value at the maximum hydrostatic stress.
+    """
+    length, dl, nl, c_env = 1e-3, 1.27e-8, 8.46e28, 2.66e22
+    tau, temperature, vh, nt = length**2 / dl, 300.0, 2e-6, 1e24
+    peak = 3.5 * 595e6
+    factor = np.exp(vh * peak / (R_GAS * temperature))
+    ref = Eb_buf_exact(temperature, nl, c_env * factor) / 1000.0
+
+    def notch(x):
+        return np.minimum(peak, 2 * (1 + .3) * 30e6 /
+                          (3 * np.sqrt(2 * np.pi * (x + 5e-6))))
+
+    def sample(n, stretch, stress, x, energies, times):
+        times = np.asarray(times)
+        grid = np.unique(np.r_[0., np.geomspace(1e-5, .1, 80),
+                               np.linspace(.1, times[-1], 321), times])
+        it = np.searchsorted(grid, times)
+        curves = []
+        for e in energies:
+            r = solve_mf(
+                L=length, N=n, DL=dl, NL=nl, C_env=c_env, T=temperature,
+                sigma_h=stress, VH=vh, stretch=stretch, t_grid=grid * tau,
+                traps=[{"NT": nt, "Eb_J": e * 1000, "kappa0": 1e12, "Et_J": 4500.}],
+            )
+            curves.append([np.interp(x, r["x"], r["cL"][i]) / (c_env * factor) for i in it])
+        rows = []
+        for t, y in zip(times, np.array(curves).T):
+            j = int(np.argmin(y))
+            rows.append({"t_over_tauD": float(t), "Eb_opt_kJ": float(energies[j]),
+                         "cL_opt": float(y[j]), f"cL_Eb{energies[-1]:g}": float(y[-1]),
+                         "drop": float(y[-1] - y[j])})
+        return rows
+
+    early = sample(200, 1.02, notch, 5e-6, np.arange(10, 71, 2),
+                   [.02, .05, .1, .2, .5, 1.])
+    uniform = sample(140, 1., np.full(140, peak), length / 2,
+                     np.r_[10:30:2, 30:45, 46:65:2], [3., 4., 4.5, 5.5, 7.])
+    print("  6A supplementary stress checks done")
+    return {
+        "notch_stress_cap_5um": {
+            "x_um": 5., "sig_5um_GPa": float(notch(5e-6)) / 1e9,
+            "C_ss_5um_over_Cenv": float(factor), "Eb_buf_5um_kJ": float(ref),
+            "rows": early,
+        },
+        "uniform_stress_shift_check": {
+            "sig_GPa": peak / 1e9, "C_ss_over_Cenv": float(factor),
+            "R_eff": float(nt / (c_env * factor)),
+            "t_wall_eff": float(.5 * nt / (c_env * factor)),
+            "Eb_buf_kJ": float(ref), "rows": uniform,
+        },
     }
 
 
@@ -592,19 +670,36 @@ def exp7_temperature_scaling():
 
 
 def main():
-    t0 = time.time()
-    out = {
-        "exp1_benign_buffering": exp1_benign_buffering(),
-        "exp2_trap_damage": exp2_trap_damage_phase_diagram(),
-        "exp3_kinetics_degas": exp3_kinetics_and_degas(),
-        "exp4_capture_barrier": exp4_capture_barrier(),
-        "exp5_closed_theorems": exp5_closed_system_theorems(),
-        "exp6_real_steels_spatial": exp6_real_steels_and_spatial(),
-        "exp7_temperature": exp7_temperature_scaling(),
+    jobs = {
+        "1": ("exp1_benign_buffering", exp1_benign_buffering),
+        "2": ("exp2_trap_damage", exp2_trap_damage_phase_diagram),
+        "3": ("exp3_kinetics_degas", exp3_kinetics_and_degas),
+        "4": ("exp4_capture_barrier", exp4_capture_barrier),
+        "5": ("exp5_closed_theorems", exp5_closed_system_theorems),
+        "6": ("exp6_real_steels_spatial", exp6_real_steels_and_spatial),
+        "7": ("exp7_temperature", exp7_temperature_scaling),
     }
-    with open(os.path.join(OUT_DIR, "phase_diagrams.json"), "w") as f:
-        json.dump(out, f, indent=2)
-    print(f"\nALL EXPERIMENTS DONE in {time.time() - t0:.2f} s")
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--only", nargs="+", choices=[*jobs, "degas", "stress"],
+                        help="Recompute selected entries of an existing table. "
+                             "The default rebuilds all seven experiments from scratch.")
+    args = parser.parse_args()
+    path = Path(OUT_DIR) / "phase_diagrams.json"
+    out = json.loads(path.read_text()) if args.only else {}
+    t0 = time.time()
+    for name in args.only or jobs:
+        if name == "degas":
+            out[jobs["3"][0]]["degas_retention"] = degas_retention()
+        elif name == "stress":
+            out[jobs["6"][0]].update(auxiliary_stress_checks())
+        else:
+            key, run = jobs[name]
+            out[key] = run()
+        print(f"Finished {name} after {time.time() - t0:.1f} s", flush=True)
+        if args.only:
+            path.write_text(json.dumps(out, indent=2, allow_nan=False) + "\n")
+    if not args.only:
+        path.write_text(json.dumps(out, indent=2, allow_nan=False) + "\n")
 
 
 if __name__ == "__main__":
