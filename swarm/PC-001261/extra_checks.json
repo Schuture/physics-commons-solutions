@@ -1,0 +1,95 @@
+{
+  "M5b_forward_2ODE": {
+    "A15000_tau0p4": {
+      "T_p_init": 1900.0,
+      "W_init_om": 0.1,
+      "T_p_2p5Ga": 1899.0970971244303,
+      "T_p_now": 1706.705376463418,
+      "W_2p5Ga_om": 0.04906659087098885,
+      "W_now_om": 0.17714628577443925,
+      "W_eq_now_om": 0.21553495711454,
+      "Q_now_TW": 35.27951530926242,
+      "W_3p5_over_now": 0.2337922943594475,
+      "max_rel_tracking_err_last3Gyr": 0.17810879429502546,
+      "med_rel_tracking_err_last3Gyr": 0.08146587912969196
+    },
+    "A14000_tau0p4": {
+      "T_p_init": 2000.0,
+      "W_init_om": 0.05,
+      "T_p_2p5Ga": 1943.5536552670965,
+      "T_p_now": 1718.9938764533367,
+      "W_now_om": 0.16697682526341628,
+      "Q_now_TW": 36.43822331898046,
+      "W_3p5_over_now": 0.18183445092436157
+    }
+  },
+  "M4_tl_mode": [
+    {
+      "mp": "m2p4",
+      "tl_mode": "avg",
+      "beta_0": -3.871,
+      "T_2p5": 1710.8,
+      "T_3p5": 1670.5,
+      "pass_H10": false,
+      "diverged": false
+    },
+    {
+      "mp": "m2p4",
+      "tl_mode": "fixed",
+      "beta_0": 3.43,
+      "T_2p5": 2036.8,
+      "T_3p5": 2477.4,
+      "pass_H10": false,
+      "diverged": false
+    },
+    {
+      "mp": "m3p4",
+      "tl_mode": "avg",
+      "beta_0": -11.097,
+      "T_2p5": 1659.7,
+      "T_3p5": 1624.6,
+      "pass_H10": false,
+      "diverged": false
+    },
+    {
+      "mp": "m3p4",
+      "tl_mode": "fixed",
+      "beta_0": 3.676,
+      "T_2p5": 2082.2,
+      "T_3p5": 2744.2,
+      "pass_H10": false,
+      "diverged": true
+    },
+    {
+      "mp": "m3p5",
+      "tl_mode": "avg",
+      "beta_0": -12.448,
+      "T_2p5": 1655.2,
+      "T_3p5": 1622.3,
+      "pass_H10": false,
+      "diverged": false
+    },
+    {
+      "mp": "m3p5",
+      "tl_mode": "fixed",
+      "beta_0": 1.548,
+      "T_2p5": 1858.4,
+      "T_3p5": 1914.3,
+      "pass_H10": true,
+      "diverged": false
+    }
+  ],
+  "indep_N4000_H10": {
+    "M1_arrhenius": 0.01725,
+    "M2_yield": 0.385,
+    "M3_dehyd_bend": 0.208,
+    "M4_grain_damage": 0.045,
+    "M4_gd_fixTl": 0.43325,
+    "M5b_water_var": 0.3015
+  },
+  "S25_energy_bound": {
+    "dTdt_now_Ur0p30_Qc7_K_Gyr": -97.40613543307087,
+    "dT_1p5Gyr_min_linear_K": 146.10920314960632,
+    "Ur_eff_needed_for_50K_in_1p5Gyr": 0.8234917915622072
+  }
+}
