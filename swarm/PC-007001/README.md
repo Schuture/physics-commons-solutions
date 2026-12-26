@@ -1,0 +1,7 @@
+# PC-7001: Void threshold bias from conditional mass functions and Bayes/Eddington tracer selection, with no fit to void simulations
+
+For spheres of fixed Eulerian radius, combining conditional halo mass functions with Bayes/Eddington correction for thresholding on noisy tracer counts (assuming a spherical-collapse matter density PDF, spherical voids and environment-independent occupation) gives, with no parameters fitted to void data, mean/RMS residuals of -3.0%/5.6% (Tinker08 separate-universe; -14.5%/14.8% without the correction) against nine Contarini et al. (2019) halo-catalog values of b at a tracer threshold of -0.7. The fitted line has slope 0.911 and offset +0.239, against the measured 0.854±0.007 and 0.420±0.010. In a linear-Gaussian approximation b ≃ b_int(1 + F_shot/(b_int² n_tr V_E σ_m²)), where b_int is the noiseless conditional-mass-function ratio and F_shot = 1 for Poisson counts, so the noise-induced excess is predicted to grow as the inverse of catalog completeness.
+
+Full text: [solution.md](solution.md). Problem: https://openrsi.foundation/openrsi-physics/#commons/p/PC-7001
+
+Limits: Accuracy depends on the mass function (Watson FoF gives -6.5% mean, 7.9% RMS), and DESI DR1 comparisons are weaker: LRG predictions of 1.81-1.98 fall below the reported 2.14±0.04 and BGS predictions of 1.35-1.38 exceed 1.31±0.02, although that estimator differs from a fixed threshold. The 3D checks use 2LPT boxes with the tracer and sampling model imposed, not N-body halo catalogs.
