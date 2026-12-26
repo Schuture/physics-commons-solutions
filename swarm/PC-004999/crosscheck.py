@@ -7,13 +7,15 @@ or parameter conversion is imported from the main verifier.
 """
 import json
 import re
+from decimal import Decimal
 from pathlib import Path
 
 import mpmath as mp
 
 
 def close(actual, reference, name, tol="3e-14", absolute="1e-44"):
-    if abs(actual - reference) > mp.mpf(absolute) + mp.mpf(tol) * abs(reference):
+    error = abs(actual - reference)
+    if not mp.isfinite(error) or error > mp.mpf(absolute) + mp.mpf(tol) * abs(reference):
         raise AssertionError(f"{name}: {actual} vs {reference}")
 
 
@@ -66,7 +68,43 @@ def printed_parameters():
         raise AssertionError("Section 5.4 coupling table")
     p = {name: mp.mpf(row.split("|")[2].strip().strip("$")) for name, row in zip(keys, rows)}
     coord = re.search(r"\\tau_\*=([-0-9.]+)\+([0-9.]+)", part)
-    return mp.mpc(*coord.groups()), p
+    t = mp.mpc(*coord.groups())
+    # Check the effective column separately, including the two scales.
+    for key, row, power in zip(keys, rows, (1, 4, 4, 5, 2, 2, 4, 4)):
+        value = mp.mpf(row.split("|")[3].strip().strip("$"))
+        close(p[key]*mp.sqrt((2*t.imag)**power), value, "effective " + key, "1e-15")
+    return t, p
+
+
+def check_printed_tables(data):
+    """Compare the convergence, threshold and scan tables to the stored numbers.
+
+    Allow half a unit in the last displayed digit, with a separate absolute
+    tolerance for the analytically zero entries.
+    """
+    text = Path(__file__).with_name("solution.md").read_text()
+    tables = re.findall(r"(?m)(?:^\|.*\|\n){3,}", text)
+    rad = data["radiative_and_UV_audit"]
+    checks = (
+        ("| Decimal digits |", data["convergence_table"], 0,
+         ("dps", "N_terms", "rel_err_det_identity", "rel_err_det_vs_ref",
+          "rel_err_J_vs_ref", "abs_err_delta_deg_vs_ref")),
+        ("| Point |", rad["sugra_tau_bf_ReS2"] + rad["comparison_KY48"]["rows"], 1,
+         ("B_tilde_h", "delta_GS", "B_tilde_3", "abs_Ft_over_FS", "dth_tree",
+          "dth_KL_tau_only", "dth_KL_both_F")),
+        ("| $\\mathrm{Im}", rad["cusp_decoupling_Bh_m12_dGS_m15_B3_12"], 0,
+         ("Im_tau", "abs_q", "eps_N16", "abs_Ft_over_FS", "dth_tree", "dth_KL_tau_only")),
+    )
+    for header, records, skip, keys in checks:
+        table, = [s for s in tables if s.startswith(header)]
+        for line, record in zip(table.splitlines()[2:], records, strict=True):
+            cells = line.split("|")[1+skip:-1]
+            for cell, key in zip(cells, keys, strict=True):
+                val = Decimal(cell.strip().strip("$").replace("−", "-"))
+                eps = Decimal("0.5").scaleb(val.as_tuple().exponent) if val else Decimal("1e-44")
+                if abs(val - Decimal(str(record[key]))) > eps:
+                    raise AssertionError(f"table {header}, {key}: {val} vs {record[key]}")
+    print("Printed convergence, threshold and scan values agree with the data.")
 
 
 def check_flavor(data, t, p, printed=False):
@@ -110,6 +148,18 @@ def check_flavor(data, t, p, printed=False):
     close(mp.det(U) * mp.det(D) / (y**12 * eta(t)**48 * coeff), 1, "determinant", "1e-45")
     for M, cp in zip((U, D), matrices(-mp.conj(t), p, y)):
         close(mp.norm(cp - M.conjugate()), 0, "CP reflection")
+    # Normalization removes |ct+d|^k from each row. The common right
+    # rotation of U and D preserves their relative left-handed mixing.
+    a, b = mp.mpf("0.5"), 1/mp.sqrt(2)
+    qs = -mp.matrix([[a, b, a], [b, 0, -b], [a, -b, a]])
+    qt = mp.diag([-1j, 1, 1j])
+    for image, phase, Q in ((-1/t, t/abs(t), qs), (t+1, 1, qt)):
+        moved = matrices(image, p, 2*image.imag)
+        for original, transformed, weights, twists in (
+                (U, moved[0], (1, 5, 6), (9, 9, 6)),
+                (D, moved[1], (2, 4, 6), (0, 0, 0))):
+            phases = mp.diag([phase**k * (1j)**(-n//3) for k, n in zip(weights, twists)])
+            close(mp.norm(transformed - phases*original*Q.H), 0, "canonical S,T covariance")
     source = "Printed couplings" if printed else "Stored decimals"
     print(source + " passed the canonical SVD and CKM commutator checks.")
     print("chi^2 =", mp.nstr(chi2, 9), "  J =", mp.nstr(J, 9), "  delta [deg] =", mp.nstr(delta_pi*180, 10))
@@ -176,9 +226,17 @@ def check_threshold(t, row, K_Y):
     fh = x[0] + b*mp.log(eta(t))/(4*mp.pi**2)
     close(f3.real, row["Re_f3"], "Re f3")
     close(fh.real, row["Re_fh"], "Re fh")
+    # Track the branch label under T and S, including the dilaton shift.
+    def condensate(s, z, j):
+        return mp.exp(-8*mp.pi**2*s/3 + 2j*mp.pi*j/3) * eta(z)**(-2*b//3)
+
+    transformed_s = x[0] - delta*mp.log(t)/(8*mp.pi**2)
     for j in range(3):
         W = mp.exp(-8*mp.pi**2*fh/3 + 2j*mp.pi*j/3)
         close(mp.exp(-8*mp.pi**2*f3) * eta(t)**(2*K_Y) / W**3, 1, "A_SG", "1e-45")
+        W_T = condensate(x[0], t+1, j)
+        close(W_T / condensate(x[0], t, (j - b//12) % 3), 1, "T branch", "1e-45")
+        close(t * condensate(transformed_s, -1/t, j) / W, 1, "S branch", "1e-45")
     ratio = 2*f3.real*ft/tree
     # Rotate to the aligned mass phase at fixed modulus.
     aligned = ratio * mp.exp(1j*mp.arg(-tree))
@@ -244,6 +302,7 @@ def main():
         close(val, fit[key], key)
     check_flavor(fit, t, p)
     check_flavor(fit, *printed_parameters(), printed=True)
+    check_printed_tables(data)
     rad = data["radiative_and_UV_audit"]
     for row in rad["sugra_tau_bf_ReS2"]:
         check_threshold(t, row, 24)

@@ -362,7 +362,7 @@ def check_fit(p, mod_err):
                 for values, s in ((direct_u, p.su), (direct_d, p.sd)) for i in range(3))
     verify(max(mod_err, matrix_err, full_err, full_det_err, p.phys_err, p.hol_err)
            < mp.mpf("1e-40"), "modular or determinant check")
-    verify(s_err < mp.mpf("1e-35"), "direct singular values")
+    verify(s_err < mp.mpf("1e-40"), "direct singular values")
     verify(p.chi2 < mp.mpf("2e-21") and p.J > 0 and p.coeff > 0, "fit, J or sign")
     verify(abs(vu * p.su[-1] - mp.mpf(MT)) < mp.mpf("1e-42") and
            abs(vd * p.sd[-1] - mp.mpf(MB)) < mp.mpf("1e-42"), "mass scales")
@@ -399,6 +399,35 @@ def check_fit(p, mod_err):
         "det_YuYd_canonical_rel_err_mp50": float(p.phys_err),
         "det_canonical_vs_full_holomorphic_times_y12_over_Y3": float(full_det_err),
     }
+
+
+def refit_check():
+    """Solve the eight local fit equations directly in superpotential coordinates.
+
+    The seed is the earlier starting point converted to these coordinates and
+    rounded. The two overall scales cancel from all eight equations.
+    """
+    with mp.workdps(42):
+        seed = tuple(map(mp.mpf, (
+            "-0.47574037", "0.92381798", "-12.923716", "219.50657", "0.0018344966",
+            "0.022739331", "-3.4566468", "-0.0044763414",
+        )))
+
+        def pulls(*v):
+            t = mp.mpc(*v[:2])
+            hol = Yu_Yd_S4p(t, *v[2:], N=30)
+            su, sd, V, _, delta = svd_ckm_mp(*physical_rows(t, *hol))
+            obs = observables(su, sd, V, delta)
+            return tuple((x - mp.mpf(mu))/mp.mpf(s) for x, mu, s in zip(obs, TARGET, SIGMA))
+
+        solution = mp.findroot(pulls, seed, tol=mp.mpf("1e-29"), maxsteps=12)
+        verify(max(map(abs, pulls(*solution))) < mp.mpf("1e-20"), "local refit residual")
+        p = benchmark()
+        previous = (p.tau.real, p.tau.imag) + p.ratios
+        distance = max(abs(x/y - 1) for x, y in zip(solution, previous))
+        verify(distance < mp.mpf("1e-10"), "local refit vs benchmark")
+        print("Local canonical refit passed. Maximum relative parameter change =",
+              mp.nstr(distance, 6))
 
 
 def convergence():
@@ -685,7 +714,8 @@ def loop_proxies(p, r):
     fine = soft_traces(p, mp.mpf("1e-15"))
     tu, td, rg, eu, ed, row_err, diag_err, connected, connected_rg = fine
     drift = max(abs(v / w - 1) for v, w in zip(coarse[:3], (tu, td, rg)))
-    verify(drift < mp.mpf("1e-18"), "trace stability")
+    verify(drift < mp.mpf("1e-20") and max(eu, ed) < mp.mpf("1e-26"),
+           "trace stability or logarithmic determinant derivative")
     # Use the same physical Yukawas across threshold illustrations by fixing
     # the two reduced scales.  The definition of alpha_W then involves sqrt(Y).
     rm = 2 * r.Re_f3 * r.Ft / r.tree
@@ -876,14 +906,29 @@ def compute():
     def detrows(*rows):
         return sp.Matrix.vstack(*rows).det()
 
-    d_u = detrows(row("Y1_3hp"), b1*row("Y5_a") + b2*row("Y5_b"), row("Y6p"))
-    d_d = detrows(row("Y2_3"), row("Y4_3"), g1*row("Y6_a") + g2*row("Y6_b"))
+    up = (row("Y1_3hp"), b1*row("Y5_a") + b2*row("Y5_b"), row("Y6p"))
+    down = (row("Y2_3"), row("Y4_3"), g1*row("Y6_a") + g2*row("Y6_b"))
+    d_u, d_d = detrows(*up), detrows(*down)
     d_cmp = detrows(row("Y1_3hp"), row("Y2_3"), g1*row("Y6_a") + g2*row("Y6_b"))
     assert reduced(d_u + sp.Rational(9, 10)*b2*h**4) == 0
     assert reduced(d_d + sp.Rational(9, 2)*g2*h**4) == 0
     assert reduced(d_cmp + half*g2*h*e6) == 0
     assert (2*sp.sqrt(2))**4 * sp.Rational(-9, 10) == sp.Rational(-288, 5)
     assert (2*sp.sqrt(2))**4 * sp.Rational(-9, 2) == -288
+
+    # Section 6.2. D_k = 6/(pi i) d/dtau - k E2 is a graded derivation.
+    # D_1 X = 5 V_3 by the (3,0) row space and the first constant term.
+    def serre(expr):
+        return sum(5*c*sp.diff(expr, v) for c, v in zip(f["Y3_3hp"], (x, w, z)))
+
+    assert reduced(serre(w**2 - 2*x*z)) == 0
+    assert reduced(serre(e4) + 4*e6) == reduced(serre(e6) + 6*e4**2) == 0
+    for sector in (up, down):
+        for i in range(3):
+            changed = list(sector)
+            changed[i] = sector[i].applyfunc(serre)
+            assert reduced(detrows(*changed)) == 0
+
     t = row_spaces.t
     f = triplet_polynomials(sp.Integer(1), sp.sqrt(2)*t, t**2)
     out["row_spaces"] = row_spaces.certificate({
@@ -1053,9 +1098,12 @@ def main():
         raise RuntimeError("Use Python without -O to run the symbolic checks.")
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--check", action="store_true", help="verify stored JSON without replacing it")
+    parser.add_argument("--refit", action="store_true", help="also check a local canonical refit")
     args = parser.parse_args()
     path = Path(__file__).resolve().with_name("results_data.json")
     data = compute()
+    if args.refit:
+        refit_check()
     serialized = json.dumps(data, indent=2, allow_nan=False) + "\n"
     if args.check:
         verify(json.loads(serialized) == json.loads(path.read_text()), "stored data differ")

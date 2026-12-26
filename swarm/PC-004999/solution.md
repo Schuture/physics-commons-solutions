@@ -13,7 +13,7 @@ Neither requires a relation among the real coefficients. The same texture, **aft
 
 In the level-one supergravity example with a threshold-free pure $\mathrm{SU}(3)_h$ condensate, $\mathcal A_3=27$, $\chi_3^\rho=1$, $\widetilde B_3=24$ and $\delta_{\rm GS}=-3$. The specified metric and condensate yield $F^\tau=0$. With real gauge and condensate constants, the positive overall sign, aligned gluino phase, real Higgs product and no independent colored threshold phase, the matched angle vanishes at this order. The positive normalization factors do not change this phase.
 
-For a nonzero hidden threshold $\widetilde B_h=-12$ the two anomaly tests give $\widetilde B_3=12$ and $\delta_{\rm GS}=-15$. At $\tau_*$ the tree gluino expression gives $+9.53\times10^{-5}$ rad. The Kähler and matter-metric combination in Section 6.2 cancels this phase in the stated ansatz when **both** moduli derivatives are included. The isolated derivative terms in two quark-mass insertions give $3.65\times10^{-6}$ and $1.36\times10^{-5}$. With the matter-metric terms and an aligned gluino, the same splitting and running estimates become zero and $1.64\times10^{-5}$. These are checks of individual terms, with no full soft-term matching.
+For a nonzero hidden threshold $\widetilde B_h=-12$ the two anomaly tests give $\widetilde B_3=12$ and $\delta_{\rm GS}=-15$. At $\tau_*$ the tree expression for the gluino contribution $3\arg(M_3\mathscr W_0)$ gives $+9.53\times10^{-5}$ rad. The Kähler and matter-metric combination in Section 6.2 cancels this phase in the stated ansatz when **both** moduli derivatives are included. The isolated derivative terms in two quark-mass insertions give $3.65\times10^{-6}$ and $1.36\times10^{-5}$. With the matter-metric terms and an aligned gluino at fixed mass magnitude, the same splitting and running estimates become zero and $1.64\times10^{-5}$. These are checks of individual terms, with no full soft-term matching.
 
 **What remains open.** The data do not establish that flavor requires these particular weights and representations. The example also needs vacuum stabilization, phase alignment and control of allowed Higgs-sector operators. Even with $F^\tau=0$, a modular-invariant Giudice–Masiero term can shift the angle by order unity. Thus this construction does not demonstrate $|\bar\theta|\lesssim10^{-10}$ as a radiatively stable consequence of the independent flavor explanation.
 
@@ -228,13 +228,17 @@ $$
 $$
 
 Here $e^{K_0/2}=(Yy)^{-1/2}$ and $k_Q=1$, $k_H=0$. Thus the row matrices are
-$$D_u=\operatorname{diag}(y^{1/2},y^{5/2},y^3),\qquad
-D_d=\operatorname{diag}(y,y^2,y^3).$$
+$$
+D_u=\operatorname{diag}(y^{1/2},y^{5/2},y^3),\qquad
+D_d=\operatorname{diag}(y,y^2,y^3).
+$$
 In particular,
 $$
 \det(\widehat Y^u\widehat Y^d)=\frac{y^{12}}{Y^3}\det(Y^uY^d).
 $$
-The factor is positive. It preserves the determinant phase but the unequal row factors affect singular values and mixing. Here we take the positive kinetic rescalings in the frame of Section 3. A convention that also rotates the gravitino mass to be real, as in [Brignole, Ibáñez and Muñoz, Eq. (27)](https://arxiv.org/pdf/hep-ph/9707209#page=9), must account for the corresponding phase rotations consistently in the angle. At the threshold-free benchmark we can take $S$ real and $A>0$.
+The factor is positive. It preserves the determinant phase, whereas unequal row factors affect singular values and mixing. Under a modular transformation $y\mapsto y/|j_\gamma|^2$, the factors in $D_q$ cancel the magnitudes $|j_\gamma|^{k_i}$ of the holomorphic row transformations. Only unitary row phases and a common unitary transformation of the columns remain. The independent numerical check tests this on $S_{\rm mod}$ and $T$.
+
+Here we take the positive kinetic rescalings in the frame of Section 3. A convention that also rotates the gravitino mass to be real, as in [Brignole, Ibáñez and Muñoz, Eq. (27)](https://arxiv.org/pdf/hep-ph/9707209#page=9), must account for the corresponding phase rotations consistently in the angle. At the threshold-free benchmark we can take $S$ real and $A>0$.
 
 **Parameters.** At a fixed vacuum write $\alpha_q^{\rm red}=\alpha_q/\sqrt{Y}$, absorbing the common positive factor into the two scales. The tildes in Section 5.2 are ratios of superpotential coefficients, unchanged by this common rescaling. The previous fit determined the ratios of coefficients multiplying the polynomials *after* row normalization. For a row of weight $k_i$, the ratio in the superpotential is the fitted ratio divided by $y^{(k_i-k_1)/2}$. In the order $(\tilde\beta_{u1},\tilde\beta_{u2},\tilde\gamma_u,\tilde\beta_d,\tilde\gamma_{d1},\tilde\gamma_{d2})$ the divisors are
 $(y^2,y^2,y^{5/2},y,y^2,y^2)$. This is a change of coordinates at the benchmark. The superpotential coefficients are constants when $\tau$ varies.
@@ -283,7 +287,7 @@ The sum $\chi^2=\sum_{i=1}^{8}[(O_i-\mu_i)/\sigma_i]^2$ is $1.18735\times10^{-21
 
 At each precision the script parses the same input strings, uses exactly $N$ product factors per $\eta$ and matches the two heavy masses. The reference uses 100 decimal digits and $N=300$. The identity column compares the physical determinant to its analytic expression at the same cutoff. The other columns compare to the reference.
 
-| Decimal digits | $N$ | Relative identity error | Relative determinant error | Relative $J$ error | Absolute phase error (degrees) |
+| Decimal digits | $N$ | Relative identity error | Relative determinant error | Relative $J$ error | Absolute $\delta_{\rm CKM}$ error (degrees) |
 |---:|---:|---:|---:|---:|---:|
 | 50 | 4 | 3.14e-11 | 1.66e-11 | 3.18e-12 | 7.79e-10 |
 | 50 | 8 | 2.61e-21 | 1.61e-21 | 5.52e-22 | 6.60e-20 |
@@ -326,7 +330,9 @@ $$
 B-\delta_{\rm GS}=K_Y+3,\qquad b-\delta_{\rm GS}=3,\qquad
 B\equiv b\equiv0\pmod{12}.
 $$
-The last two congruences follow separately from the trivial color and pure-hidden determinant characters. Thus for $K_Y=24$ the examples use $B=24+b$, $\delta_{\rm GS}=b-3$ and $b\in12\mathbb Z$. The exponent of $\eta^2$ in $A_{\rm SG}$ is $K_Y-B+b=0$, and the exponent of $S$ cancels as well. The multiplier $\chi_\eta^{-b/3}$ of one condensate branch is a cube root of unity. A modular transformation can permute the three branches, leaving $\mathscr W_0^{-3}$ single valued [Liu et al., Appendix C, Eqs. (49)–(53)](https://arxiv.org/html/2608.13796v1#A3). The $b=-36$ row also has trivial multiplier on a single branch.
+The last two congruences follow separately from the trivial color and pure-hidden determinant characters. Thus for $K_Y=24$ the examples use $B=24+b$, $\delta_{\rm GS}=b-3$ and $b\in12\mathbb Z$. The exponent of $\eta^2$ in $A_{\rm SG}$ is $K_Y-B+b=0$, and the exponent of $S$ cancels as well.
+
+For clarity, label the condensate branches by $\mathscr W_j=e^{2\pi i j/3}\mathscr W_0$ with $j\bmod 3$. After the common weight factor $j_\gamma^{-1}$, their multiplier is $\chi_\eta^{-b/3}$. Under $T$ this sends $j$ to $j-b/12$, and under $S_{\rm mod}$ it leaves $j$ unchanged. Thus $\mathscr W_j^{-3}$ is branch independent, as required for $A_{\rm SG}$ [Liu et al., Appendix C, Eqs. (49)–(53)](https://arxiv.org/html/2608.13796v1#A3). The $b=-36$ row also has trivial multiplier on each branch separately.
 
 These are tests of color and hidden matching, with no claim of an ultraviolet realization of the thresholds. The illustrative electroweak coefficients in Section 5.3 are for $b=0$. For comparison only, we put the weight-48 determinant product of Section 4 at $\tau_{\rm cmp}=-0.286+1.096i$ in the same supergravity convention, so $\mathcal A_3=51$ and $B=48+b$. This comparison assigns no hidden sector to the authors of that flavor fit.
 
@@ -350,7 +356,7 @@ R^\tau=i\,\frac{\pi b\,y^2}{18(1-a/Y)}\overline{\widehat E_2}.
 $$
 Thus $b\ne0$ generally produces a modulus auxiliary field. Its phase matters for soft terms even though the holomorphic invariant is constant.
 
-Strip the common factor $-e^{K_0/2}\overline{\mathscr W}_0$ and real normalizations from the mass. For a reduced mass $M$ use $\Delta(M)=3\arg(-M)$ in radians, on the branch continuous from $b=0$ where $-M>0$. The Wilsonian contribution including the $\eta$ threshold is
+Strip the common factor $-e^{K_0/2}\overline{\mathscr W}_0$ and real normalizations from the mass. In these units the gluino contribution $3\arg(M_3\mathscr W_0)$ becomes $\Delta(M)=3\arg(-M)$ in radians, on the branch continuous from $b=0$ where $-M>0$. The Wilsonian contribution including the $\eta$ threshold is
 $$
 M_{\rm tree}=R^S+\frac{i B}{48\pi}R^\tau E_2.
 $$
@@ -382,7 +388,7 @@ $$
 &=\frac{Y}{2}+c+\frac{c_3}{16\pi^2}\ln Y+\frac{B}{16\pi^2}\ln(y|\eta|^4).
 \end{aligned}
 $$
-The second line uses $\delta_{\rm GS}+\mathcal A_3=B$. Each function on that line is modular invariant. Contracting $2R^I\partial_I\mathcal G_3$ gives (2), consistent with the moduli terms of [Choi and Nilles, Eqs. (11)–(14)](https://arxiv.org/pdf/hep-ph/0702146#page=7). A real overall normalization is immaterial here.
+The second line uses $\delta_{\rm GS}+\mathcal A_3=B$. Each function on that line is modular invariant. Contracting $2R^I\partial_I\mathcal G_3$ gives (2), consistent with the moduli terms of [Choi and Nilles, Eqs. (11)–(14)](https://arxiv.org/pdf/hep-ph/0702146#page=7). We keep the running scale fixed. The implicit $\ln g_3^{-2}$ term in the coupling equation would multiply the differentiated result by a real factor. We omit further threshold functions.
 
 This cancellation concerns (2) for this $K_0$, diagonal $Z_i$ and single condensate only. The table keeps the truncated expression for comparison. Its columns give alternative evaluations of the same phase and should not be added. A separate term proportional to $e^{K_0/2}\overline{\mathscr W}_0$ with a real coefficient would also be aligned. We have not calculated a full pole mass, other ultraviolet thresholds, or the effects of stabilization. In particular the tree value by itself is not a lower bound on the physical angle.
 
@@ -447,21 +453,23 @@ E_{\rm RG}&=\frac{\alpha_s}{3\pi}\frac{L}{16\pi^2}\,|\mathrm{Im}(rT_Q)|
  \simeq 1.359\times10^{-5}.
 \end{aligned}
 $$
-These numbers isolate the explicit holomorphic derivative in one splitting insertion and one running insertion. Both vanish for $b=0$ in this ansatz. They are sensitive to the treatment of the other terms in the soft coupling.
+These numbers isolate the explicit holomorphic derivative in a one-loop splitting insertion and a two-loop running insertion. Both vanish for $b=0$ in this ansatz. They are sensitive to the treatment of the other terms in the soft coupling.
 
 **Check with the matter metrics.** For the trilinear in [Brignole et al., Eq. (23)](https://arxiv.org/pdf/hep-ph/9707209#page=9), the same contraction after stripping the common auxiliary-field factor uses
 $$
 R^\tau P_q^\nabla-\frac{R^S+ia R^\tau/y}{Y}\widehat Y^q,\qquad
 P_q^\nabla=P_q-\frac{i}{y}K_q^{\rm row}\widehat Y^q .
 $$
-Indeed $K_{0,\tau}-\partial_\tau\ln(Z_iZ_QZ_H)=-i(k_i+a/Y)/y$. The second coefficient multiplying $\widehat Y^q$ is real by (1) and gives real traces for an aligned gluino. To isolate the change, take the phase of (2) with the same mass magnitude as before, i.e. $r_\parallel=-2\,\mathrm{Re}\,f_3 R^\tau/|M_{\rm tree}|$. Use $P_q^\nabla$ in the three traces.
+Indeed $K_{0,\tau}-\partial_\tau\ln(Z_iZ_QZ_H)=-i(k_i+a/Y)/y$. The term proportional to $\widehat Y^q$ has a real coefficient by (1). Its contractions reduce to real multiples of $\operatorname{Tr}K_q^{\rm row}$ and $\operatorname{Tr}(U^\dagger U)$ for an aligned gluino. To isolate the change, take the phase of (2) with the same mass magnitude as before, i.e. $r_\parallel=-2\,\mathrm{Re}\,f_3 R^\tau/|M_{\rm tree}|$. Use $P_q^\nabla$ in the three traces.
 
-For each row $i$, replacing only that holomorphic row by its Serre derivative $(\partial_\tau-i\pi k_i E_2/6)Y^q_{i\cdot}$ gives a weight-14 determinant with trivial character. The derivative raises the weight by two and preserves the finite representation. Its constant term in the determinant is zero because differentiation kills the row's constant term and the original determinant is cuspidal. Dividing by $\Delta$ therefore gives a holomorphic weight-two form for the full group, which vanishes since $M_2=0$. Row expansion then yields, for nonzero masses,
+For each row $i$, replacing only that holomorphic row by its Serre derivative $(\partial_\tau-i\pi k_i E_2/6)Y^q_{i\cdot}$ gives a weight-14 determinant with trivial character. The derivative raises the weight by two and preserves the finite representation. Its constant term in the determinant is zero because differentiation kills the row's constant term and the original determinant is cuspidal. Dividing by $\Delta$ therefore gives a holomorphic weight-two form for the full group, which vanishes since $\mathbb C[E_4,E_6]$ contains no weight-two element. Row expansion then yields, for nonzero masses,
 $$
 (P_q(\widehat Y^q)^{-1})_{ii}=\frac{i\pi k_i}{6}E_2,\qquad
 T_u^\nabla+T_d^\nabla=\frac{i\pi}{6}\widehat E_2\sum_{q,i}k_i^2
 =\frac{118\,i\pi}{6}\widehat E_2.
 $$
+There is also an exact polynomial check. The graded derivation $\mathcal D_k=6\partial_\tau/(\pi i)-kE_2$ sends $X$ to $5V_3$ by the weight-three, $m=0$ space and the first constant term. The script applies the product rule and reduces each of the six row-replaced determinants to zero modulo $w^2-2xz$.
+
 Thus $r_\parallel(T_u^\nabla+T_d^\nabla)$ is real by (1). The splitting estimate in this check is zero (numerical residual $4.0\times10^{-34}$). The running trace is $T_Q^\nabla=-6.72830-6.83381i$, giving $1.6365\times10^{-5}$ in the same estimate. This tests the two specified contractions only. A physical prediction or lower bound on $|\bar\theta|$ would require the spectrum, loop functions, full matrix running and matching in a specified vacuum.
 
 #### Other ultraviolet limitations
@@ -484,14 +492,14 @@ $E_4^3\overline{E_6^2}/(|E_4|^6+|E_6|^4)$, whose magnitude is at most $1/2$, giv
 
 ## 7. Reproduction
 
-From the folder containing this document, using Python 3 with `mpmath` and `sympy`, run
+From the folder containing this document, using Python 3.10 or later with `mpmath` and `sympy`, run
 
 ```bash
 python3 -B verify_pc004999.py --check
 python3 -B crosscheck.py
 ```
 
-Omit `--check` from the first command to regenerate `results_data.json` beside the script. The first command recomputes the data from its own inputs before comparing with the stored file. Neither command needs a network connection or an optimizer. Decimal strings in `TAU_BF` and `FIT_RATIOS` specify the fixed point in effective coordinates. The script converts to superpotential ratios, builds the holomorphic matrices and applies `physical_rows` before computing either mass scale or any fitted observable.
+Omit `--check` from the first command to regenerate `results_data.json` beside the script. The first command recomputes the data from its own inputs before comparing with the stored file. Neither command needs a network connection or an optimizer. The stored roundoff residuals use the Python backend of mpmath 1.3.0. If an optional GMP backend is installed, set `MPMATH_NOGMPY=1` for the exact file comparison. Decimal strings in `TAU_BF` and `FIT_RATIOS` specify the fixed point in effective coordinates. The script converts to superpotential ratios, builds the holomorphic matrices and applies `physical_rows` before computing either mass scale or any fitted observable.
 
 - `S4p_benchmark` contains both coefficient conventions, the control with the old interpretation, all eight observables and pulls, masses, singular values, CKM tests and determinant checks. `input_decimals` provides extra digits for recomputation starting directly from the corrected parameters.
 - `convergence_table` and `convergence_reference` specify the physical-matrix convergence test.
@@ -499,6 +507,6 @@ Omit `--check` from the first command to regenerate `results_data.json` beside t
 - `row_spaces` records the exact enumeration from `row_spaces.py`, also runnable on its own. See [CERTIFICATE.md](CERTIFICATE.md) for its scope.
 - `published_model_audit` and `theorem1_check` give the auxiliary comparisons. The symbolic assertions use the polynomial relations in Sections 4 and 5.
 
-As a separate check, `crosscheck.py` takes the corrected superpotential ratios and reduced scales directly from both the stored decimals and the **printed** table. It evaluates the level-4 basis with theta series, uses a direct SVD and obtains $J$ from the commutator of the two Hermitian Yukawa products. It also differentiates the Kähler potential and the modular-invariant gauge-coupling expression numerically, checks all three condensate branches and every scan point, and recomputes the two insertion estimates with and without the matter-metric terms. It imports no functions from the main verifier.
+As a separate check, `crosscheck.py` takes the corrected superpotential ratios and reduced scales directly from both the stored decimals and the **printed** table. It checks the rounding in the convergence, threshold and scan tables. It evaluates the level-4 basis with theta series, uses a direct SVD and obtains $J$ from the commutator of the two Hermitian Yukawa products. It also differentiates the Kähler potential and the modular-invariant gauge-coupling expression numerically, checks the $S_{\rm mod},T$ action on all three condensate branches and every scan point, and recomputes the two insertion estimates with and without the matter-metric terms. It imports no functions from the main verifier.
 
-All numerical calculations are evaluations at specified inputs. No global minimum, uniqueness of the flavor assignment, or ultraviolet completion is inferred.
+For an optional local refit, add `--refit` to the first command. Starting from a nearby seed, `mpmath.findroot` solves the eight equations in the two components of $\tau$ and six superpotential ratios, applying the row factors at each trial point. At 42 digits and $N=30$ the maximum relative difference from the benchmark parameters is $1.95\times10^{-12}$. This check leaves the tabulated inputs and $\chi^2$ unchanged. No global minimum, uniqueness of the flavor assignment, or ultraviolet completion is inferred.
