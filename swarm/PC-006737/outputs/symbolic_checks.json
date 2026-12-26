@@ -1,0 +1,40 @@
+{
+  "mixed_grad_bridge": true,
+  "mixed_grad_k41": true,
+  "exact_45_and_43": true,
+  "acc_A_dinkelbach_identity": true,
+  "acc_A_k41": true,
+  "acc_A_univariate_equals_tau_3p4": true,
+  "diff_A_minus_Omega": true,
+  "diff_Omega_minus_Eps": true,
+  "diff_A_minus_Eps": true,
+  "diff_A_minus_UV": true,
+  "diff_UV_minus_Eps": true,
+  "diff_B_minus_A_factor": true,
+  "burgers_rc_equals_eta": true,
+  "sl94_1dfil_A_formula": true,
+  "sl94_1dfil_B_formula": true,
+  "sl94_1dfil_A_p4_p6_p8": [
+    1.6,
+    4.2,
+    6.8
+  ],
+  "sl94_1dfil_B_p4_p6_p8": [
+    2.0,
+    5.0,
+    8.0
+  ],
+  "lag_vv_dinkelbach": true,
+  "lag_vv_k41": true,
+  "lag_vu_dinkelbach": true,
+  "lag_vu_k41": true,
+  "iso_2nd_order_ratio": true,
+  "acc_C_exponent_equiv": true,
+  "acc_C_equals_acc_A_at_h2_0": true,
+  "acc_A_over_acc_C_power": true,
+  "hill_k62_at_mu025": 0.16071428571428573,
+  "hill_k62_vs_tau32_at_mu025": 0.140625,
+  "hill_bs2022_dns_params": 0.24848148148148144,
+  "rho_LC_exact": true,
+  "rho_LC_asymptotic_term": "-1 + a2/(2*aC2) + O(a2**2)"
+}
