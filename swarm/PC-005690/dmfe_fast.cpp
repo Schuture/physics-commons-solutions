@@ -1,12 +1,14 @@
-// Fast, high-order implicit BDF2 solver in u = ln(t) on the Lang-Sachdev-Diehl theta-grid
+// Implicit BDF2 solver in u = ln(t) on the Lang-Sachdev-Diehl theta-grid
 // Features:
 //   - 3rd-order upwind advection in uniform mapped coordinate y (exact cubic Hermite near theta=1)
-//   - Exact analytical Jacobian with LU factorization reuse (modified Newton) -> ~10x speedup!
+//   - Analytic Jacobian with LU reuse (modified Newton). It does not differentiate clipping.
 //   - Exact Volterra identity check: Delta_V(t) = C(t,0) - R(t,0) - beta * int_0^t R(t,s) f'(C(s,0)) ds
-//   - Optional dump of full (theta, t', C, R, F, X) profile and C(t, t_w) slices
+//   - Optional dump of the final (theta, t', C, R, F, X) profile.
+//     F in the profile uses trapezoids, F on stdout uses mapped splines.
+//     The uniform-startup row uses placeholders for F and Delta_Volt.
 //
-// Compile: g++ -O3 -march=native dmfe_fast.cpp -o dmfe_fast
-// Usage:   ./dmfe_fast p s lam T tmax [N=160] [du=0.04] [dump_prefix=""] [t0=2.0] [grid_mode=0]
+// Compile: g++ -O3 -std=c++17 dmfe_fast.cpp -o dmfe_fast
+// Usage:   ./dmfe_fast p s lam T tmax [N=160] [du=0.04] [dump_prefix=""] [t0=2.0] [alpha_scale=1.0]
 
 #include <cmath>
 #include <cstdio>

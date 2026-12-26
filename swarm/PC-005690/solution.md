@@ -1,267 +1,277 @@
-# PC-005690: Finite-Temperature Initial Conditions at the Weak-to-Strong Glass Transition in Spherical Mixed $p$-Spin Dynamics
+# PC-005690 · Finite-temperature initial conditions in spherical mixed spin glasses
 
-**Verdict:** `partial`
+**Partial result.** The weak glass gives a conditional lower bound for $p=2$. For the singularities, the conclusion is an implication about the *full limiting response* in a one-step weak glass. The dynamics needed to establish its hypotheses remain open.
 
-## Executive Summary
+## Summary
 
-We study the zero-temperature ($T_f = 0$) spherical gradient-descent DMFE starting from an initial configuration at inverse temperature $\beta = 1/T$ for Gaussian Hamiltonians on $\|\sigma\|^2 = N$ with covariance $N f(\sigma\cdot\sigma'/N)$, $f(q) = \lambda q^p + (1-\lambda) q^s$ (integers $1 < p < s$, $0 < \lambda < 1$), in the convention of Lang, Sachdev, and Diehl ([arXiv:2504.06849](https://arxiv.org/abs/2504.06849), Eq. (6)), Citro and Ricci-Tersenghi ([arXiv:2504.12367](https://arxiv.org/abs/2504.12367)), and Lang, Citro, Leuzzi, and Ricci-Tersenghi ([arXiv:2608.20623](https://arxiv.org/abs/2608.20623)).
+1. The initial-overlap identity of Folena, Franz and Ricci-Tersenghi, our Eq. (5), separates the susceptibility term from the response to early times. We use it at finite time and take the long-time limit **before** varying the initial temperature.
+2. For $p=2$, positive non-increasing $C(t,0)$, nonnegative causal response and convergence of the total susceptibility to $\chi_W$ on the weak side imply $T_{cu}\ge 2\lambda\chi_W$ when the equations apply down to that boundary.
+3. Under Section 2.3's regularity assumptions a full marginal step of height $X_{\rm mg}$ with zero response between the initial and aging overlaps must also satisfy (8). As $q_0\downarrow0$ it gives $T\to 0$ for $p\ge3$ and $T\to 2\lambda\chi_W$ for $p=2$. This rules out its use at the positive onset above these limits.
+4. For a marginal strong glass with unchanged short-time susceptibility, a bounded change of the response density confined to $c=O(q_0)$ up to a negligible weighted tail gives $E_W-E=O(q_0^s)$. If the change is a deficit there and $\beta_{cu}>X_{\rm mg}$, the gap is bounded above and below by positive multiples of $q_0^s$. **If both power laws exist**, this gives $\nu=s\eta$. Section 2.4 gives the precise moment conditions, including the role of memory. They are unverified for the dynamics.
+5. The finite-time calculations in Section 3 test the step and the energy threshold. They distinguish a high-temperature Gibbs start in $(2+3,1/2)$ from a formal continuation of the equations in $(2+5,1/2)$.
 
-We do **not** obtain a closed-form exact criterion for $T_{cu}$ or a closed-form proof of the exact leading critical exponents $\eta, \nu$ of $q_0(T) = \lim_{t\to\infty} C(t,0)$ and $E_W - E(T)$ as $T \to T_{cu}^-$ for general $(p,s,\lambda)$. However, we establish **five rigorous / exact analytical results** and **high-precision numerical refutations and tests** using a custom implicit BDF2 $\theta$-grid DMFE solver (`dmfe_fast.cpp`) cross-checked against an exact uniform-grid implicit trapezoidal (2nd-order Heun fixed-point) solver (`dmfe_uniform.cpp`) and exact pure-$p$ and $T=\infty$ limits:
+## 1. Model, scope and prior results
 
-1. **Exact Volterra renewal identity (all $f, \beta \ge 0, t \ge 0$):**
-   $$C(t,0) = R(t,0) + \beta \int_0^t ds\, R(t,s) f'(C(s,0)),$$
-   which serves simultaneously as an exact analytical tool and a runtime conservation check (`|Delta_V| ~ 1e-19` to `1e-5` on production grids).
-2. **Exact $p=2$ linear instability threshold $T_{\rm lin} = 2\lambda \chi_W$ and weak-glass exponent equation:**
-   For every $(2+s)$ mixture with monotone decay $C(t,0) \to 0$ and $R \to R_W \ge 0$, $T_{cu} \ge T_{\rm lin} = 2\lambda\chi_W$ (closed form: $2\lambda\sqrt{f''(1)}/f'(1)$ in the 1-RSB weak-glass phase $\lambda \le \lambda_{\rm 1-1F}=s/[3(s-2)]$, and $\sqrt{2\lambda}=T_c$ in the 1-FRSB and FRSB phases $\lambda \ge \lambda_{\rm 1-1F}$). In the weak glass above $T_{\rm lin}$, the linearized Volterra equation gives $2\lambda\beta I(\alpha) = 1$, forcing $\alpha(T) \to 0^+$ as $T \to T_{\rm lin}^+$.
-3. **Exact fixed-$t'$ limit equations and $r_\infty \equiv 0$ no-go theorem:**
-   Taking $t \to \infty$ at fixed $t'$ yields the exact linear eigenvalue equation $\kappa\, r_\infty(t') = \int_{t'}^\infty ds\, f''(c_\infty(s)) R(s,t') r_\infty(s)$ with $\kappa = \sqrt{f''(1)} - \int_{C_1}^1 f''(c) X(c)\,dc$. When $r_\infty \equiv 0$ and $X(c) = X_1 \mathbf{1}_{c>C_1}$, the system collapses identically to the `speRSB` 1-RSB state-following equations of Folena, Franz, and Ricci-Tersenghi ([arXiv:1903.01421](https://arxiv.org/abs/1903.01421), App. A), which have **no solution above $T_0$**. Moreover, any single-plateau marginal 1-RSB strong-glass ansatz ($r_\infty \equiv 0$, $\mu_\infty = 2\sqrt{f''(1)}$, $X(c) = X_{\rm mg}\mathbf{1}_{c>C_1}$) has no solution above $T_{\rm nogo}^{(M1)}$ (`0.96890` for $(2+3,0.5)$, `0.71733` for $(2+5,0.2)$, `0.94752` for $(2+5,0.5)$, `0.79850` for $(3+4,0.5)$), strictly below the numerically established strong-glass regime in every case.
-4. **Exact marginality-energy scaling relation $\nu = s\,\eta$ under a marginal 1-RSB strong-glass profile:**
-   Whenever $\mu_\infty = 2\sqrt{f''(1)}$ and $X(c) \simeq X_{\rm mg}\mathbf{1}_{c>C_1}$ (even when $r_\infty > 0$ so $T_{cu} < T_{\rm fol}$!), marginality enforces
-   $$X_{\rm mg} C_1 f'(C_1) = \beta q_0 f'(q_0),$$
-   which yields $C_1/q_0 \to (\beta_{cu}/X_{\rm mg})^{1/p}$ as $q_0 \to 0^+$ (note: this coincides with $1/q_{\rm cl}$ only when $T_{cu} = T_{\rm fol} = q_{\rm cl}^p/X_{\rm mg}$) and the exact leading energy-overlap relation
-   $$E_W - E(T) = \beta f(q_0) - X_{\rm mg} f(C_1) \simeq \frac{s-p}{p}(1-\lambda)\beta_{cu}\!\left[\left(\frac{\beta_{cu}}{X_{\rm mg}}\right)^{(s-p)/p} - 1\right] q_0(T)^s.$$
-   This yields $\nu/\eta = s$ independently of the mechanism fixing $q_0(T)$, directly explaining the empirical ratios $\nu/\eta = 3.98, 4.07, 5.22, 6.63$ for $s = 4, 4, 5, 6$ in Table I of [arXiv:2504.06849](https://arxiv.org/abs/2504.06849) (with deviation at $s=9$ and the refuted $(2+5,0.5)$ entry). In Folena's semi-empirical closure $C_1 = q_0/q_{\rm cl}$, one gets $T_{\rm fol} = q_{\rm cl}^p/X_{\rm mg}$, $\eta_{\rm fol} = 1/(s-p)$, $\nu_{\rm fol} = s/(s-p)$, which qualitatively captures trends but disagrees quantitatively with the full DMFE.
-5. **Rigorous numerical refutation of (a) Table I of [arXiv:2504.06849](https://arxiv.org/abs/2504.06849) for $(2+5,\lambda=1/2)$ and (b) $r_\infty \equiv 0$ single-plateau strong-glass closure in genuine Gibbs equilibrium $(2+3,\lambda=1/2)$:**
-   - Using monotonicity $dE/dt \le 0$ of gradient flow and grid-converged DMFE integration (`N = 128, 192, 256`, `du = 0.08, 0.04, 0.02`), for $(2+5, \lambda=1/2)$ ($E_W = -1.701385$, $T_{\rm lin} = 0.947607$, $T_d = T_K = 1.000000$), Eq. (6) reaches $E(10^4) = -1.701714 < E_W$ at $T = 0.96$ (grid shift `192->256` is $4\times 10^{-6}$, $>80\times$ smaller than $E_W - E = 3.28\times 10^{-4}$; archived `p25_096_N192_du04.dat` alone gives $-1.701710$, $\Delta_V=-3.37\times 10^{-7}$). This proves $T_{cu}^{\rm (Eq.\,6)}(2+5,1/2) > 0.96$, refuting the published value $T_{u_2} = 0.9230 \pm 0.0002$ by $>185\sigma$ (and `T_lin = 0.947607` alone independently refutes it by $123\sigma$ under monotone decay with $R \to R_W \ge 0$; note separately that $T < T_K = 1.0$ lies outside Gibbs equilibrium for Eq. (6)).
-   - For $(2+3, \lambda=1/2)$ ($T_K = 1.01850 < T_d = 1.02062 < 1.06$, genuinely paramagnetic Gibbs equilibrium), at $T = 1.06$ we find $E(10^6) = -1.551129 < E_W = -1.550000$ (converged to $4.6\times 10^{-6}$ across `N = 128..256` at $t = 10^4$, and $E(10^5) = -1.551077$ in `data/runs/p23_106_1e5.dat`), with the memory defect $\Delta_{\rm mem}(t) \equiv C(t,0)-R(t,0)-\beta\chi_{\rm tot}(t)f'(C(t,0))$ staying nearly constant ($\Delta_{\rm mem} = 0.02685$ at $t=10^5$ vs $0.02598$ at $t=10^6$, while $\Delta_{\rm mem}/C(t,0)$ rises from $0.1155$ to $0.1199$), proving that the $r_\infty = 0$ single-plateau closure fails ($T_{\rm nogo}^{(M1)} = 0.96890 < 1.06$; even arbitrary $X(c) \le X_{\rm mg}$ with $C_1 = q_0/q_{\rm cl}$ gives $T_{\rm nogo}^{(q_{\rm cl})} = 0.97155 < 1.06$).
+Let $f(c)=\lambda c^p+(1-\lambda)c^s$, $1<p<s$ integers, $0<\lambda<1$, with covariance $Nf(\sigma\cdot\sigma'/N)$ on the sphere $\|\sigma\|^2=N$. The bath is quenched to zero. Write $\beta=1/T$ for the *initial* inverse temperature, $Q(t)=C(t,0)$, $q=q_0(T)=\lim_{t\to\infty}Q(t)$ and $E(T)=\lim_{t\to\infty}E(t)$. The dynamical mean-field equations (DMFE) already take the thermodynamic limit.
 
----
+We use the paramagnetic initial-condition term of [Lang, Sachdev and Diehl, arXiv:2504.06849v2, Eqs. (7)–(8)](https://arxiv.org/pdf/2504.06849v2#page=3). For $t>v\ge0$ and $K(t,u)=f''(C(t,u))R(t,u)$ they read
+$$
+\partial_t C(t,v)=-\mu(t)C(t,v)+\int_0^t K(t,u)C(u,v)\,du
++\int_0^v f'(C(t,u))R(v,u)\,du+\beta f'(Q(t))Q(v), \tag{1}
+$$
+$$
+\partial_t R(t,v)=-\mu(t)R(t,v)+\int_v^t K(t,u)R(u,v)\,du, \tag{2}
+$$
+$$
+\mu(t)=\int_0^t [c f''(c)+f'(c)]_{c=C(t,u)}R(t,u)\,du+\beta Q(t) f'(Q(t)), \tag{3}
+$$
+$$
+E(t)=-\int_0^t f'(C(t,u)) R(t,u)\,du-\beta f(Q(t)). \tag{4}
+$$
+Here $C$ is symmetric, $C(t,t)=1$, $R(v^+,v)=1$ and $R(t,v)=0$ for $t<v$. When equilibrium requires a symmetry-broken initial state, continuing (1)–(4) alone does not implement the Gibbs protocol in the question.
 
-## 1. Literature Triage & Conventions
+We use the random-start results of [Lang, Citro, Leuzzi and Ricci-Tersenghi, arXiv:2608.20623, Eqs. (8)–(13)](https://arxiv.org/pdf/2608.20623#page=2) as weak-glass inputs. Transferring a weak-glass susceptibility or response profile to finite initial $T$ is an assumption. In the one-step (1-RSB) weak glass set
+$$
+\omega=\sqrt{f''(1)},\qquad a=1/\omega,\qquad
+m=X_{\rm mg}=\omega/f'(1)-a,\qquad
+\chi_W=a+m,\qquad \mu_W=2\omega,\qquad E_W=-a f'(1)-m.
+$$
+Here $a$ is the short-time susceptibility. The total susceptibility also includes aging. For $0<\lambda<1$ and $s>p\ge 2$ one has $m>0$. Sections 2.3–2.4 use this one-step reference. More general random-start hierarchies need their own reference profile. The numerical benchmarks of [Citro and Ricci-Tersenghi](https://arxiv.org/abs/2504.12367) and the [DYNAMITE solver](https://arxiv.org/abs/2604.06309) concern finite-time integration. The open question here is the finite-$T$ onset and its singularities.
 
-We checked all problem sources and related papers directly from their arXiv LaTeX sources (no bypassing of access controls):
+## 2. Constraints on the transition
 
-- **Lang, Sachdev, Diehl**, *Phys. Rev. Lett.* **135**, 247101 (2025) [[arXiv:2504.06849](https://arxiv.org/abs/2504.06849)]: Introduces the $\theta$-grid renormalization scheme (Eq. (S1)) and integrates the finite-$T$ quench DMFE (Eq. (6)) to $t = 10^6$. Explicitly states *"we lack an analytical solution for the glass phase"* and notes $x(C)$ is non-monotonic in the strong glass (Fig. S2(b)). Reports Table I: $(3+4,1/2): T_{u_2}=1.0377(2)\,T_{\rm MCT}, \nu=1.95(5), \eta=0.49(2)$; $(3+4,3/4): 1.06106(3)\,T_{\rm MCT}, 1.85(3), 0.454(5)$; $(3+5,1/2): 1.100(1)\,T_{\rm MCT}, 1.88(5), 0.36(2)$; $(3+6,1/2): 1.1493(3)\,T_{\rm MCT}, 1.93(3), 0.291(6)$; $(3+9,1/2): 1.254(1)\,T_{\rm MCT}, 1.44(6), 0.36(4)$; $(2+5,1/2): 0.9230(2), 1.58(4), 0.67(2)$.
-- **Citro & Ricci-Tersenghi**, *Phys. Rev. Lett.* **135**, 247102 (2025) [[arXiv:2504.12367](https://arxiv.org/abs/2504.12367)]: Integrates $(3+4,1/2)$ at $T=1.001\,T_{\rm MCT}$ ($T_{\rm MCT}=0.805166$) to $t=O(10^6)$, finding $C(\infty,0)=0.658$ and noting both $C(t,0)$ and $R(t,0)$ level off around $O(10^4)$. Appendix B challenges the $10^{-4}$ precision of $T_{u_2}=1.0377(2)\,T_{\rm MCT}$: at $T=1.04\,T_{\rm MCT}$ ($0.8374$), fitting $C(t,0) \simeq C(\infty,0) + A t^{-0.155}$ for $t \ge 10^3$ yields $C(\infty,0)=0.0114(18)$.
-- **Lang, Citro, Leuzzi, Ricci-Tersenghi** (Apr 2026) [[arXiv:2604.06309](https://arxiv.org/abs/2604.06309)]: Introduces the GPU solver DYNAMITE without an analytical theory of $T_{cu}, \eta, \nu$.
-- **Lang, Citro, Leuzzi, Ricci-Tersenghi** (Aug 2026) [[arXiv:2608.20623](https://arxiv.org/abs/2608.20623)]: Solves the exact $T=\infty$ aging phase diagram and threshold energy $E_W$ for mixed $(p+s)$ models (Eqs. (6)–(9), `eq:lambda2s`, `eq:lambda1FF`, `eq:Einf`), proving $\mu(t\to\infty)=2\sqrt{f''(1)}$ and explicitly leaving finite-$T$ initial conditions open.
-- **Folena, Franz, Ricci-Tersenghi**, *Phys. Rev. X* **10**, 031045 (2020) [[arXiv:1903.01421](https://arxiv.org/abs/1903.01421)]: App. A derives the `speRSB` 1-RSB Franz-Parisi state-following equations at $T_f=0$ (finding $T_{\rm SF}=0.7982756$, $T_0=0.8031557$ for $(3+4,1/2)$). App. C introduces the semi-empirical closure $y_0 f'(q_0) q_0 = \beta f'(q_{12}) q_{12}$ with $q_{12}=q_{\rm SF} q_0$ (in their notation, our $C_1$ is called $q_0$ and our $q_0$ is called $q_{12}$), giving $T_{\rm fol} = q_{\rm cl}^p / X_{\rm mg}$.
-- **Folena & Zamponi**, *SciPost Phys.* **15**, 109 (2023) [[arXiv:2303.00026](https://arxiv.org/abs/2303.00026)]: Weak ergodicity breaking and strong memory in mixed $p$-spin dynamics.
+### 2.1 Initial response and memory
 
-**Conclusion of triage:** As of December 2026, the problem remains genuinely **open** (no published paper derives an analytic criterion for $T_{cu}$ or the exact leading singularities $\eta, \nu$).
+[Folena, Franz and Ricci-Tersenghi (FFRT), Appendix C](https://arxiv.org/pdf/1903.01421v3#page=14) give the identity
+$$
+Q(t)=R(t,0)+\beta\int_0^t R(t,u) f'(Q(u))\,du. \tag{5}
+$$
+Indeed, the difference $D$ of the two sides satisfies $D(0)=0$ and $\dot D(t)=-\mu(t)D(t)+\int_0^t K(t,u)D(u)\,du$ by (1)–(2) and the response jump. Uniqueness on finite intervals for locally bounded kernels gives $D=0$.
 
-### Exact Model Equations & Normalization
+Define $\chi_t=\int_0^t R(t,u)\,du$ and
+$$
+\Delta_{\rm mem}(t)=\beta\int_0^t R(t,u)[f'(Q(u))-f'(Q(t))]\,du . \tag{6}
+$$
+Then
+$$
+Q(t)=R(t,0)+\beta\chi_t f'(Q(t))+\Delta_{\rm mem}(t). \tag{7}
+$$
+At fixed $T$, suppose $\chi_t\to\chi<\infty$ and response is nonnegative. If $R(t,0)\to0$ and the integrated response on every fixed interval $[0,L]$ tends to zero, then $\Delta_{\rm mem}(t)\to0$. The compact part of (6) vanishes by boundedness of $f'$. For $t\ge L$ the remaining absolute contribution is at most $2\beta\chi_t\sup_{u\ge L}|f'(Q(u))-f'(q)|$, which tends to zero as $L$ increases. Hence for $q>0$ under these hypotheses
+$$
+q=\beta\chi f'(q),\qquad T=\chi\,\frac{f'(q)}q. \tag{8}
+$$
+This argument needs control of response mass, beyond a pointwise limit alone.
 
-For $f(q) = \lambda q^p + (1-\lambda) q^s$ and paramagnetic/RS initial equilibrium at $T = 1/\beta$ (valid Gibbs equilibrium for $T \ge T_K$, and studied as the formal Eq. (6) continuation below $T_K$ in [arXiv:2504.06849](https://arxiv.org/abs/2504.06849)):
-$$\partial_t C(t,t') = -\mu(t) C(t,t') + \int_0^t ds\, f''(C(t,s)) R(t,s) C(s,t') + \int_0^{t'} ds\, f'(C(t,s)) R(t',s) + \beta f'(C(t,0)) C(t',0), \tag{1}$$
-$$\partial_t R(t,t') = -\mu(t) R(t,t') + \int_{t'}^t ds\, f''(C(t,s)) R(t,s) R(s,t') + \delta(t-t'), \tag{2}$$
-$$\mu(t) = \int_0^t ds\, [f''(C(t,s)) C(t,s) + f'(C(t,s))] R(t,s) + \beta f'(C(t,0)) C(t,0), \tag{3}$$
-$$E(t) = -\int_0^t ds\, f'(C(t,s)) R(t,s) - \beta f(C(t,0)), \tag{4}$$
-with $C(t,t) = 1$, $R(t,t^+) = 1$, and $R(t,t') = 0$ for $t < t'$. Note that in gradient flow, $dE/dt = -\langle\|\nabla H + \mu\sigma\|^2\rangle/N \le 0$, so $E(t)$ is monotonically non-increasing and any finite-$t$ value strictly below $E_W$ rigorously implies $E(\infty) \le E(t) < E_W$ (provided discretization error is far smaller than $E_W - E(t)$).
+### 2.2 A necessary weak-side bound for $p=2$
 
----
+For each temperature on the weak side arbitrarily close to $T_{cu}$, assume (1)–(4) apply, $Q(t)>0$ is non-increasing to zero, $R(t,u)\ge0$ throughout the history, and $\chi_t\to\chi_W$. Then $f'(Q(u))\ge 2\lambda Q(u)\ge2\lambda Q(t)$ for $u\le t$. Dividing (5) by $Q(t)$ gives $1\ge 2\lambda\beta\chi_t$. Taking the two limits in order yields
+$$
+T_{cu}\ \ge\ T_{\rm lin}=2\lambda\chi_W. \tag{9}
+$$
+For a one-step weak glass this is $2\lambda\omega/f'(1)$. For a weak profile continuous down to zero overlap with $\chi_W=1/\sqrt{2\lambda}$ it becomes $\sqrt{2\lambda}$. The bound need not be the onset temperature.
 
-## 2. Exact Analytical Results
+A weak-side power law in time would require additional scaling assumptions. If $Q(t)\sim A t^{-\alpha}$, $R(t,0)=o(Q(t))$, the nonlinear convolution with $Q(u)^{s-1}$ is $o(Q(t))$ and $R(t,u)\,du$ in $\theta=u/t$ has limiting measure $a\delta_1+\rho(\theta)d\theta$ with a uniformly negligible $\theta\downarrow0$ tail after weighting by $Q(u)/Q(t)$, (5) gives
+$$
+1=2\lambda\beta\left[a+\int_0^1\theta^{-\alpha}\rho(\theta)\,d\theta\right]. \tag{10}
+$$
+This is a conditional statement about decay in time. It does not determine the strong-side temperature exponent $\eta$.
 
-### 2.1 Exact Volterra Renewal Identity
+### 2.3 Fixed earlier times and a response gap
 
-Define the residual
-$$D(t) \equiv C(t,0) - R(t,0) - \beta \int_0^t ds\, R(t,s) f'(C(s,0)).$$
-At $t = 0$, $C(0,0) = 1$ and $R(0,0^+) = 1$, so $D(0) = 0$. Differentiating with respect to $t$ and using Eqs. (1)–(2) at $t' = 0$ (where the $\int_0^{t'}$ term vanishes and $C(0,0) = 1$):
-$$\partial_t D(t) = -\mu(t) D(t) + \int_0^t ds\, f''(C(t,s)) R(t,s) D(s).$$
-Because $D(t)$ satisfies a homogeneous linear causal Volterra equation with zero initial condition, uniqueness gives **$D(t) \equiv 0$ identically for all $t \ge 0$**:
-$$C(t,0) = R(t,0) + \beta \int_0^t ds\, R(t,s) f'(C(s,0)). \tag{5}$$
-Equivalently, introducing $\chi_{\rm tot}(t) \equiv \int_0^t ds\, R(t,s) = -F(t,0)$ and the memory defect
-$$\Delta_{\rm mem}(t) \equiv \beta \int_0^t ds\, R(t,s)\big[f'(C(s,0)) - f'(C(t,0))\big], \tag{6}$$
-we obtain the exact decomposition
-$$C(t,0) = R(t,0) + \beta \chi_{\rm tot}(t) f'(C(t,0)) + \Delta_{\rm mem}(t). \tag{7}$$
-If $r_\infty(s) \equiv \lim_{t\to\infty} R(t,s) = 0$ with sufficient decay so that $\Delta_{\rm mem}(t) \to 0$, then Eq. (7) forces
-$$q_0 = \beta \chi_{\rm tot} f'(q_0) \iff T = \chi_{\rm tot} \frac{f'(q_0)}{q_0}. \tag{8}$$
+For fixed $T$ with $q>0$, denote the limits at fixed $v$ by $c_\infty(v)=\lim_t C(t,v)$ and $r_\infty(v)=\lim_t R(t,v)$. To keep track of **all** contributions, use the response measure on overlaps
+$$
+\int g(c)\,dM_t(c)=\int_0^t g(C(t,u))R(t,u)\,du .
+$$
+Assume $R\ge0$, $0\le C\le1$, weak convergence $M_t\Rightarrow M$, and locally uniform convergence of $C(t,\cdot), R(t,\cdot)$ to continuous limits. Thus $\chi=M([0,1])$ and $\int_0^\infty r_\infty(u)\,du\le\chi$. In the step calculation assume $c_\infty(v)\in[q,C_1]$ and $c_\infty(v)\to C_1$ as $v\to\infty$, with $C_1<1$. Thus $C_1$ is the limiting overlap at the end of the fixed-time sector. If correlations increase with waiting time, the aging density $X(c)$ represents $R(t,u)/\partial_u C(t,u)$ in the change of variables $c=C(t,u)$. The measure definition also keeps track of any atoms.
 
-### 2.2 Exact $p=2$ Linear Instability Threshold $T_{\rm lin}$
+Under the stated convergence assumptions the compact-interval and tail split in Section 2.1 gives
+$$
+\Delta_{\rm mem}(\infty)=\beta\int_0^\infty r_\infty(u)[f'(Q(u))-f'(q)]\,du .
+$$
+In particular, the memory term is constrained by the fixed-time response.
 
-For $p = 2$, $f'(c) = 2\lambda c + s(1-\lambda) c^{s-1} \ge 2\lambda c$ for all $c \ge 0$. Suppose a weak-glass trajectory satisfies $C(t,0) \ge 0$, $C(t,0) \to 0$, and $R(t,s) \to R_W(t,s) \ge 0$. From Eq. (5),
-$$C(t,0) \ge R(t,0) + 2\lambda\beta \int_0^t ds\, R(t,s) C(s,0).$$
-If $T < T_{\rm lin} \equiv 2\lambda \chi_W$, then $2\lambda\beta \chi_W > 1$; choosing $t_*$ so that $2\lambda\beta \int_0^t R(t,s)\,ds > 1 + \delta$ for all $t \ge t_*$ contradicts monotone decay $C(t,0) \to 0$ (since if $C$ were non-increasing with $C(s,0) \ge C(t,0)$ for $s \le t$, Eq. (5) would give $C(t,0) > (1+\delta) C(t,0)$). Hence for monotone decay to $0$ with $R \to R_W \ge 0$:
-$$T_{cu} \ge T_{\rm lin} \equiv 2\lambda \chi_W = \begin{cases} \dfrac{2\lambda\sqrt{f''(1)}}{f'(1)}, & \lambda \le \lambda_{\rm 1-1F} = \dfrac{s}{3(s-2)} \quad (\text{1-RSB weak glass}), \\[10pt] \sqrt{2\lambda} = T_c, & \lambda \ge \lambda_{\rm 1-1F} \quad (\text{1-FRSB / FRSB weak glass}). \end{cases} \tag{9}$$
-The second line follows from $\chi_W = 1/\sqrt{f''(0)} = 1/\sqrt{2\lambda}$ in Eq. (9) / `eq:solvability` of [arXiv:2608.20623](https://arxiv.org/abs/2608.20623). For $(2+5, 1/2)$, $T_{\rm lin} = 0.947607$ alone already lies **$123\sigma$** above Table I's $0.9230 \pm 0.0002$ in [arXiv:2504.06849](https://arxiv.org/abs/2504.06849) (under monotone decay with $R \to R_W \ge 0$). For $T > T_{\rm lin}$ in the weak glass, assuming $R_W \ge 0$ is integrable at $\theta = 0$ after weighting by $\theta^{-\alpha}$, substituting $C(t,0) \sim A t^{-\alpha}$ into the linearized Eq. (5) gives the exact exponent condition
-$$2\lambda\beta I(\alpha) = 1, \qquad I(\alpha) = \frac{1}{\sqrt{f''(1)}} + \int_0^1 d\theta\, \theta^{-\alpha} \big[t R_W(t, \theta t)\big], \tag{10}$$
-so $\alpha(T) \to 0^+$ as $T \to T_{\rm lin}^+$. Crucially, our numerics below prove that the true strong-glass transition occurs **strictly above $T_{\rm lin}$** (e.g., $T_{cu} > 2.39\,T_{\rm lin}$ in $(2+5,0.2)$, $> 1.32\,T_{\rm lin}$ in $(2+3,0.5)$, and $> T_{\rm lin}$ in $(2+5,0.5)$), because the nonlinear $s$-spin term sustains finite memory well above the linear instability.
+**What the exact step excludes.** For
+$$
+dM=a\,\delta_1+m\,{\bf1}_{(C_1,1)}(c)\,dc
+$$
+there is no atom at either end of $[q,C_1]$. For any finite $L$, all $C(t,u)$ with $u\le L$ lie below $C_1+\epsilon$ at sufficiently large $t$. Hence $\limsup_t\int_0^L R(t,u)\,du\le M([0,C_1+\epsilon])=m\epsilon$ for $0<\epsilon<1-C_1$. Sending $\epsilon$ to zero gives $r_\infty\equiv0$, including $r_\infty(0)=0$ by continuity. Section 2.1 gives $\Delta_{\rm mem}(\infty)=0$ and (8). The [supplementary proof](STEP_PROOF.md) also shows how the finite-time response equation controls the endpoint $v=0$ under pointwise overlap bounds. A step fitted only to late aging times would omit any separate early response. Such a fit cannot be substituted as the entire measure in (3)–(4).
 
-### 2.3 Exact Fixed-$t'$ Limit Equations & No-Go Theorem for $r_\infty \equiv 0$
+**Conditional fixed-time equations.** For clarity, assume also $\mu(t)\to\mu_\infty$ and vanishing first-time derivatives at fixed $v$. Put
+$$
+\kappa=\mu_\infty-\int f''(c)\,dM(c)
++\int_0^\infty f''(c_\infty(u))r_\infty(u)\,du .
+$$
+For any bounded measurable $b(u)\to b_\infty$, split $\int_0^t K(t,u)b(u)\,du$ into the constant part and the part weighted by $b-b_\infty$. The former converges by the measure limit. In the latter use local convergence on compact intervals and bound the tail by $\|f''\|_\infty\chi_t\sup_{u\ge L}|b(u)-b_\infty|$. Applying this with $b(u)=R(u,v)$ (zero before $v$) and $b(u)=Q(u)$ gives
+$$
+\kappa r_\infty(v)=\int_v^\infty f''(c_\infty(u))r_\infty(u)R(u,v)\,du, \tag{11}
+$$
+$$
+\kappa q=\int_0^\infty f''(c_\infty(u))r_\infty(u)Q(u)\,du+\beta f'(q). \tag{12}
+$$
+The last term in $\kappa$ removes the fixed-time contribution from the integral being subtracted, avoiding double counting.
 
-Take $t \to \infty$ at fixed $t' = O(1)$, setting $c_\infty(t') = \lim_{t\to\infty} C(t,t')$ and $r_\infty(t') = \lim_{t\to\infty} R(t,t')$, while separating the short-time FDT sector ($\tau = t - s = O(1)$, $\int R_{\rm st} = 1/\sqrt{f''(1)}$) and the aging sector ($s = \theta t$, $C \in [C_1, 1]$ with $X(c) = R/\partial_{t'}C$). Using $\mu_\infty = 2\sqrt{f''(1)}$ (or defining $\kappa \equiv \mu_\infty - \sqrt{f''(1)} - \int_{C_1}^1 f''(c) X(c)\,dc$), Eq. (2) becomes the exact homogeneous linear eigenvalue equation
-$$\kappa\, r_\infty(t') = \int_{t'}^\infty ds\, f''(c_\infty(s)) R(s,t') r_\infty(s), \qquad \kappa = \sqrt{f''(1)} - \int_{C_1}^1 f''(c) X(c)\,dc. \tag{11}$$
-Equation (1) at $t' = 0$ becomes
-$$\kappa\, q_0 = \int_0^\infty ds\, f''(c_\infty(s)) r_\infty(s) C(s,0) + \beta f'(q_0). \tag{12}$$
+For a step of arbitrary height $y>0$ with the same $a$, zero response below $C_1$ and $\mu_\infty=2\omega$, (8) and (12) imply $\kappa\chi=1$. Here $\kappa=\omega-y[f'(1)-f'(C_1)]$, $\chi=a+y(1-C_1)$. The positive-height branch gives
+$$
+\chi=\frac{\omega(1-C_1)}{f'(1)-f'(C_1)},\qquad C_1-q^2=\chi^2 f'(C_1). \tag{13}
+$$
+For the second equality take (1) first at fixed $v$. The same splitting gives $\kappa c_\infty(v)=\int_0^v f'(c_\infty(u))R(v,u)\,du+\beta f'(q)Q(v)$. As $v\to\infty$ the integral tends to $\chi f'(C_1)$ by the compact-interval argument above. These are the one-step state-following constraints of [FFRT, Appendix D, Eq. (D2)](https://arxiv.org/pdf/1903.01421v3#page=14). This reduction uses the full step assumptions.
 
-**Proposition (Collapse to `speRSB` when $r_\infty \equiv 0$).** If $r_\infty(t') \equiv 0$ and $\Delta_{\rm mem}(\infty) = 0$, then dividing Eq. (12) by Eq. (8) forces $\kappa = 1/\chi_{\rm tot}$. For a single-plateau 1-RSB ansatz $X(c) = X_1 \mathbf{1}_{c>C_1}$, we have $\chi_{\rm tot} = 1/\sqrt{f''(1)} + X_1(1-C_1)$ and $\kappa = \sqrt{f''(1)} - X_1(f'(1)-f'(C_1))$, so $\kappa\chi_{\rm tot} = 1$ yields the unique quadratic solution (selecting the $X_1 \ge 0$ branch)
-$$X_1(C_1) = \frac{\sqrt{f''(1)}}{f'(1) - f'(C_1)} - \frac{1}{\sqrt{f''(1)}(1-C_1)}, \qquad \chi(C_1) = \frac{\sqrt{f''(1)}(1-C_1)}{f'(1) - f'(C_1)}, \tag{13}$$
-and the $C(t,t')$ equation at $t' \to \infty$ (with $c_\infty(t') \to C_1$) gives $C_1 - q_0^2 = \chi(C_1)^2 f'(C_1)$. Together with $T = \chi(C_1) f'(q_0)/q_0$, these are **identically** the `speRSB` equations of [arXiv:1903.01421](https://arxiv.org/abs/1903.01421) App. A, which have **no solution above $T_0$** (Table 1 below).
+### 2.4 Marginality and the order of the energy gap
 
-**Proposition (No-go bound for marginal 1-RSB with $r_\infty \equiv 0$).** Even without imposing $C_1 - q_0^2 = \chi^2 f'(C_1)$, if $r_\infty \equiv 0$, $\Delta_{\rm mem}(\infty) = 0$, $\mu_\infty = 2\sqrt{f''(1)}$, and $X(c) = X_{\rm mg}\mathbf{1}_{c>C_1}$, then subtracting $\mu_W = 2\sqrt{f''(1)}$ from Eq. (3) gives Eq. (14) below, and eliminating $\beta$ against Eq. (8) gives
-$$X_{\rm mg} C_1 f'(C_1)\!\left(\frac{1}{\sqrt{f''(1)}} + X_{\rm mg}(1-C_1)\right) = q_0^2, \qquad T = \left(\frac{1}{\sqrt{f''(1)}} + X_{\rm mg}(1-C_1)\right)\frac{f'(q_0)}{q_0}.$$
-Maximizing $T$ over $q_0 \in (0, 1)$ yields the rigorous upper bound $T_{\rm nogo}^{(M1)}$ in Table 1. Similarly, dropping marginality and allowing arbitrary $X(c) \le X_{\rm mg}$ with $C_1 = q_0/q_{\rm cl}$ bounds $T \le T_{\rm nogo}^{(q_{\rm cl})} = \max_{q_0 \in (0,q_{\rm cl}]} (\chi_W - X_{\rm mg} q_0/q_{\rm cl}) f'(q_0)/q_0$.
+**The step calculation and its limits.** [FFRT, Sec. VII, Eq. (10) and Appendix E, Eq. (22)](https://arxiv.org/html/1903.01421v3#A5) derive the following balance. Their $(q_{12},q_0,\chi_{\rm mg},y_0)$ are our $(q,C_1,a,m)$. With $\mu_\infty=2\omega$, short-time susceptibility $a$, slope $m$ above $C_1$ and zero response between $q$ and $C_1$, subtracting the weak values in (3)–(4) gives
+$$
+m C_1 f'(C_1)=\beta q f'(q), \tag{14}
+$$
+$$
+E_W-E(T)=\beta f(q)-m f(C_1). \tag{15}
+$$
+FFRT also give the energy difference after their Eq. (22), with the opposite sign convention. Their **second** overlap relation $q_{12}=q_{12,\rm SF}\,q_0$ (our $q=q_{\rm cl}C_1$, $q_{\rm cl}=\sqrt{1-f'(1)/f''(1)}$) is an empirical closure based on the susceptibility plots, Appendix E, Eq. (24). In the [PDF](https://arxiv.org/pdf/1903.01421v3#page=16) Eqs. (22) and (24) are (E1) and (E3). We do not impose the second relation.
 
-### 2.4 Exact Marginality–Energy Sum Rules & $\nu = s\,\eta$
+The full step, with the fixed-time sector specified in Section 2.3, must also satisfy (8). Eliminating $\beta$ between (8) and (14) gives
+$$
+q^2=m\,\chi(C_1)\,C_1 f'(C_1),\qquad
+\chi(C_1)=a+m(1-C_1),\qquad
+T=\chi(C_1)\left[p\lambda q^{p-2}+s(1-\lambda)q^{s-2}\right].
+$$
+Since $\chi(C_1)\ge a>0$ and $c f'(c)>0$ for $c>0$, $q\downarrow0$ forces $C_1\downarrow0$. Therefore $T\to0$ for $p\ge3$ and $T\to2\lambda\chi_W$ for $p=2$. The exact step is therefore inconsistent with a continuous onset above those limits. Even at equality these necessary conditions do not establish a branch of solutions.
 
-Subtracting the 1-RSB weak-glass values $\mu_W = 2\sqrt{f''(1)}$ and $E_W = -f'(1)/\sqrt{f''(1)} - X_{\rm mg}$ from Eqs. (3)–(4) (assuming $\mu_\infty = \mu_W$ and $R_{\rm st}$ unchanged at $T_f = 0$) gives exact sum rules for $\delta X(c) = X(c) - X_{\rm mg}$:
-$$\int_{q_0}^1 \frac{d}{dc}[c f'(c)]\,\delta X(c)\,dc = (X_{\rm mg} - \beta)\,q_0 f'(q_0),$$
-$$E_W - E(T) = \int_{q_0}^1 f'(c)\,\delta X(c)\,dc + (\beta - X_{\rm mg})\,f(q_0).$$
-For a single-plateau 1-RSB strong glass $X(c) = X_{\rm mg}\mathbf{1}_{c>C_1}$ (setting $\delta X = -X_{\rm mg}$ on $[q_0, C_1]$ and $0$ on $(C_1, 1]$), these reduce **exactly** (independently of $r_\infty$ and $\Delta_{\rm mem}$!) to:
-$$X_{\rm mg}\, C_1 f'(C_1) = \beta\, q_0 f'(q_0), \tag{14}$$
-$$E_W - E(T) = \beta f(q_0) - X_{\rm mg} f(C_1). \tag{15}$$
-Notice Eq. (14) reproduces Eq. (413) of [arXiv:1903.01421](https://arxiv.org/abs/1903.01421) **as an exact consequence of marginality**, without any empirical assumption! Expanding Eq. (14) as $q_0 \to 0^+$ yields
-$$\lim_{q_0 \to 0^+} \frac{C_1}{q_0} = \left(\frac{\beta_{cu}}{X_{\rm mg}}\right)^{1/p},$$
-and multiplying Eq. (14) by $1/p$ and subtracting from Eq. (15) cancels the $O(q_0^p)$ term identically:
-$$E_W - E(T) = \frac{s-p}{p}(1-\lambda)\big[X_{\rm mg} C_1^s - \beta q_0^s\big] \simeq \frac{s-p}{p}(1-\lambda)\beta_{cu}\!\left[\left(\frac{\beta_{cu}}{X_{\rm mg}}\right)^{(s-p)/p} - 1\right] q_0(T)^s. \tag{16}$$
-Thus, whenever $T_{cu} < 1/X_{\rm mg}$ and $X(c) \simeq X_{\rm mg}\mathbf{1}_{c>C_1}$ holds near $T_{cu}^-$, any power law $q_0(T) \sim |\vartheta|^\eta$ automatically enforces $E_W - E(T) \sim |\vartheta|^\nu$ with **$\nu / \eta = s$**, matching Table I of [arXiv:2504.06849](https://arxiv.org/abs/2504.06849) for $(3+4,1/2)$ ($3.98$), $(3+4,3/4)$ ($4.07$), $(3+5,1/2)$ ($5.22$), and $(3+6,1/2)$ ($6.63$). Notice that if one *additionally* imposes Folena's empirical closure $C_1 = q_0/q_{\rm cl}$, Eq. (14) forces $T_{\rm fol} = q_{\rm cl}^p/X_{\rm mg}$, $\eta_{\rm fol} = 1/(s-p)$, and $\nu_{\rm fol} = s/(s-p)$, whereas for $T_{cu} < T_{\rm fol}$ Eq. (14) predicts $C_1/q_0 \to (\beta_{cu}/X_{\rm mg})^{1/p} > 1/q_{\rm cl}$.
+**Allowing response at small overlap.** Retain the convergence assumptions on $M_t$, $C$ and $R$ of Section 2.3, and drop the step and the conditions on $C_1$. Suppose $q\downarrow0$ as $T\uparrow T_{cu}>0$, $\mu_\infty=2\omega$ and the full limiting response has the representation
+$$
+dM=a\,\delta_1+{\bf1}_{[q,1)}(c)X_q(c)\,dc .
+$$
+It includes the response at fixed earlier times. Any extra singular mass would have to be included explicitly. No gap, kink position, or identification of a particular value of $c/q$ with the end of fixed-time response is assumed. Define the signed deficit $h_q(c)=m-X_q(c)$, $b=\beta-m$, and for $k=p,s$ set
+$$
+D_k(q)=\frac{k}{q^k}\int_q^1 c^{k-1}h_q(c)\,dc,\qquad
+A_k(q)=q^k[b-D_k(q)].
+$$
+In (4) each monomial gives its mixture weight times $A_k$ to the energy gap. In (3) it contributes $k$ times that amount to $\mu_\infty-\mu_W$, since $(c(c^k)')'=k^2c^{k-1}$. Thus
+$$
+\begin{aligned}
+E_W-E &= \lambda A_p+(1-\lambda)A_s,\\
+0 &= p\lambda A_p+s(1-\lambda)A_s,\\
+p(E_W-E) &=(s-p)(1-\lambda)\,q^s[D_s(q)-b].
+\end{aligned} \tag{16}
+$$
+This cancellation keeps the full $s$-moment. Marginality alone fixes neither its sign nor its size.
 
-### 2.5 Exact Phase-Boundary Table (`theory_exact.py`)
+**Sufficient hypotheses for the ratio.** For some fixed $K>1$ and $H<\infty$, assume
+$$
+|h_q(c)|\le H\quad(q\le c\le Kq),\qquad
+\int_{Kq}^1 c^{s-1}|h_q(c)|\,dc=o(q^s). \tag{17}
+$$
+The inner integrals give at most $H(K^k-1)$ to $|D_k|$. The outer contributions are $o(1)$ for both $k$, since $c^{k-s}\le(Kq)^{k-s}$ there. Hence $E_W-E=O(q^s)$ and marginality gives $D_p=b+O(q^{s-p})\to b_*=\beta_{cu}-m$, where $\beta_{cu}=1/T_{cu}$.
 
-Generated verbatim by `python3 submission/PC-005690/theory_exact.py submission/PC-005690/data/theory_table.json`:
+If also $b_*>0$ and $h_q\ge0$ on $[q,Kq]$, then $c^{s-1}\ge q^{s-p}c^{p-1}$ there gives $D_s\ge(s/p)D_p-o(1)$. Thus $\liminf(D_s-b)\ge(s/p-1)b_*>0$. For a signed change it suffices instead to assume $\liminf(D_s-D_p)>0$. Without such control a cancellation can lower the gap. Under either positive lower bound,
+$$
+0<\liminf_{q\downarrow0}\frac{E_W-E}{q^s}
+\le\limsup_{q\downarrow0}\frac{E_W-E}{q^s}<\infty . \tag{18}
+$$
+If $q\sim A(T_{cu}-T)^\eta$ and $E_W-E\sim B(T_{cu}-T)^\nu$ with $A,B,\eta,\nu>0$, (18) requires $\nu=s\eta$. A limiting amplitude would require convergence of the scaled moment. There is no fixed amplitude prediction here.
 
-| Model $(p+s,\lambda)$ | $T=\infty$ phase | $T_d$ | $T_K$ | $T_{\rm SF}$ | $T_0$ (`speRSB`) | $T_{\rm lin}$ | $T_{\rm nogo}^{(M1)}$ | $T_{\rm fol}$ | $E_W$ | $\chi_W$ | $X_{\rm mg}$ |
-| :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
-| $(2+3, 0.30)$ | 1RSB | 0.93159 | 0.91801 | 0.90786 | 0.92391 | 0.48686 | 0.90976 | 1.23238 | $-1.587381$ | 0.8114 | 0.3550 |
-| $(2+3, 0.50)$ | 1RSB | 1.02062 | 1.01850 | 0.95928 | 1.00000 | 0.80000 | 0.96890 | 1.25000 | $-1.550000$ | 0.8000 | 0.3000 |
-| $(2+3, 0.70)$ | 1RSB | 1.18322 | 1.18322 | 1.04944 | 1.13492 | 1.08887 | 1.09508 | 1.28574 | $-1.504485$ | 0.7778 | 0.2188 |
-| $(2+5, 0.20)$ | 1RSB | 0.72911 | 0.69436 | 0.71699 | 0.72607 | 0.36815 | 0.71733 | 1.08650 | $-1.759955$ | 0.9204 | 0.6735 |
-| $(2+5, 0.50)$ | 1RSB | 1.00000 | 1.00000 | 0.72588 | 0.94761 | 0.94761 | 0.94752 | 1.05529 | $-1.701385$ | 0.9476 | 0.6461 |
-| $(2+5, 0.70)$ | 1FRSB | 1.18322 | 1.18322 | 0.77614 | 1.17949 | 1.18322 | n/a | n/a | $-1.632365$ | 0.8452 | 0.5704 |
-| $(2+5, 0.95)$ | FRSB | 1.37840 | 1.37840 | 1.13503 | 1.36746 | 1.37840 | n/a | n/a | $-1.463281$ | 0.7255 | 0.2048 |
-| $(3+4, 0.50)$ | 1RSB | 0.80517 | 0.76214 | 0.79828 | 0.80316 | 0.00000 | 0.79850 | 0.91203 | $-1.690476$ | 0.8571 | 0.5238 |
-| $(3+4, 0.75)$ | 1RSB | 0.83252 | 0.79360 | 0.82538 | 0.83048 | 0.00000 | 0.82568 | 0.89334 | $-1.664234$ | 0.8427 | 0.4775 |
-| $(3+5, 0.50)$ | 1RSB | 0.76263 | 0.72101 | 0.74556 | 0.75932 | 0.00000 | 0.74651 | 0.92308 | $-1.733438$ | 0.9014 | 0.6240 |
-| $(3+6, 0.50)$ | 1RSB | 0.72919 | 0.69163 | 0.70393 | 0.72495 | 0.00000 | 0.70541 | 0.91856 | $-1.767767$ | 0.9428 | 0.7071 |
-| $(3+9, 0.50)$ | 1RSB | 0.65712 | 0.63553 | 0.62251 | 0.65085 | 0.00000 | 0.62382 | 0.88378 | $-1.841474$ | 1.0408 | 0.8807 |
+**Memory is required.** Equation (17) implies $\chi=\chi_W+O(q)$ by bounding $\int_q^1|h_q(c)|\,dc$ the same way. Therefore (7) requires
+$$
+\frac{r_\infty(0)+\Delta_{\rm mem}(\infty)}{q}
+=1-\beta\chi\,\frac{f'(q)}q
+\ \longrightarrow\
+\begin{cases}
+1,&p\ge3,\\
+1-2\lambda\chi_W/T_{cu},&p=2 .
+\end{cases} \tag{19}
+$$
+The right side is positive for an onset above the corresponding step limit. A bounded response density can have order-$q$ mass on an overlap interval of width $O(q)$, while its contribution weighted by $c^{s-1}$ is only $O(q^s)$. Condition (17) localizes the *change* of density. Response to early times may extend to larger overlaps.
 
-*(For $(2+5, 0.70)$, `a1* = 0.20096, X1 = 0.57972, E_alg = -1.638413, mu_W = 2*sqrt(f''(1)) = 5.440588`. For $(2+5, 0.95)$, `E_W = E_alg = -1.463281, mu_W = 3.405877`. Note the equilibrium transition in $(2+5,0.50)$ is continuous at $T_c = T_d = T_K = 1.00000$, and $(2+5,\lambda)$ crosses $\lambda_{\rm 1-1F}=5/9\simeq0.5556$ and $\lambda_{\rm 1F-F}=100/108\simeq0.9259$. Also note `theory_exact.py`'s 2000-pt `q_0` scan yields $T_{\rm nogo}^{(M1)} = 0.94752$ for $(2+5, 0.50)$, whereas a direct `C_1` scan gives $0.94760$, a grid difference of $7.6\times 10^{-5}$.)*
+In fact, for $p\ge3$ one cannot additionally confine all the fixed-time response to $c_\infty(u)\le K' q$ for a fixed $K'$ under the assumptions of (11)–(12). In that case $\int r_\infty\,du=O(q)$ by the measure bound $M([q,K'q])=O(q)$ from (17), applied first on compact time intervals. Also $\int f''\,dM=\omega+m f'(1)+o(1)$, so $\kappa\to\omega-m f'(1)=1/\chi_W>0$. Yet on this support $f''(c_\infty)=O(q^{p-2})$, making the right side of (12) $O(q^{p-1})$ while its left side is asymptotic to $q/\chi_W$. Thus interpreting (17) as a cutoff on early response would reintroduce an inconsistency. We have not shown that a solution of the full equations meets (17)–(18).
 
----
+### 2.5 Checks of the two calculations
 
-## 3. Numerical Method & Verification
+**Exact step.** Let $T_{\rm step}^{\sup}$ denote the supremum allowed by (8) and (14) alone, with $0<q\le C_1<1$. It is an upper bound for this closure. Further DMFE constraints such as (13) can only reduce the admissible set. The last column comes from `step_certificate.py`, which brackets each supremum by a rational witness and a cover of $0\le C_1\le1$ with rational interval bounds. This includes the $C_1\to0$ endpoint missed by a scan with a positive lower cutoff in $q$.
 
-`dmfe_fast.cpp` integrates Eqs. (1)–(4) using:
-- Exact uniform-grid implicit trapezoidal (2nd-order Heun fixed-point) startup for $t \in [0, t_0]$ ($t_0 = 2.0$, $\Delta t_0 \le \min(0.005, 0.02/\omega)$),
-- Implicit BDF2 in $u = \ln t$ on the Lang–Sachdev–Diehl $\theta$-grid $\theta_i = (\arctan e^\alpha - \arctan e^{-\alpha y_i})/(\arctan e^\alpha - \arctan e^{-\alpha})$, $\alpha = -W_{-1}(-1/t_{\max})$,
-- Cubic-spline quadrature weights in $y$, 3rd-order upwind advection (exact cubic Hermite near $\theta=1$),
-- Exact analytical Jacobian with modified-Newton LU reuse and adaptive tolerance `1e-9 * max(1, t * 1e-2)`,
-- Continuous monitoring of the exact Volterra identity residual `Delta_Volt` from Eq. (5).
+| $(p+s,\lambda)$ | $m$ | $\chi_W$ | $E_W$ | $T$ at $q\to0$ in the step | Bracket for $T_{\rm step}^{\sup}$ |
+|---|---:|---:|---:|---:|---:|
+| $(2+3,0.50)$ | 0.300000 | 0.800000 | −1.550000 | 0.800000 | (0.968895, 0.968896) |
+| $(2+5,0.20)$ | 0.673452 | 0.920384 | −1.759955 | 0.368154 | (0.717333, 0.717334) |
+| $(2+5,0.50)$ | 0.646096 | 0.947607 | −1.701385 | 0.947607 | (0.947607, 0.947608) |
+| $(3+4,0.50)$ | 0.523810 | 0.857143 | −1.690476 | 0 | (0.798502, 0.798503) |
 
-`dmfe_uniform.cpp` provides an independent ground-truth uniform-grid implicit trapezoidal (2nd-order Heun fixed-point) solver for short times ($t \le 60$).
+The estimates in `data/theory_table.json` (legacy field `T_nogo_M1`) come from parameterizing the same two equations by $C_1$ in `theory_exact.py`. The independent enclosures are in `data/step_bounds.json`. The separate `T_fol` field uses FFRT's empirical second relation. Neither calculation selects $T_{cu}$.
 
-### 3.1 Benchmarks Against Exact Analytical Limits & Uniform-Grid Ground Truth
+**Nonzero response.** To check what (16) can imply, `moment_tests.py` integrates piecewise constant densities using exact rational arithmetic. These are tests of the scalar moment equations only. For example, take $(2+3,1/2)$ and $\beta_*=0.9$. Prescribe $h_q=d$ on $[q,Lq]$ and zero elsewhere, where $d=0.6/(L^2-1)$. Both $L=2$ and $L=3$ give $X_q=m-d>0$ inside and $D_2=0.6$. Solve marginality for $b=(2D_2+3qD_3)/(2+3q)$. In the two cases $D_3$ equals $1.4$ and $1.95$, respectively. The resulting limits of $(E_W-E)/q^3$ are $0.2000$ and $0.3375$ despite the same $\beta_*$. Equation (19) requires the same limiting relative memory $0.28$ for both.
 
-All benchmark `.dat` files are archived in `submission/PC-005690/data/runs/` (reproduced verbatim by `analyze_pc005690.py`).
+A signed deficit with values $(18-7q)/114$ on $[q,3q)$ and $(-10.8+8q)/114$ on $[3q,4q]$ instead gives $D_2=0.6$, $D_3=0.6+q$. The density stays positive and (17) holds, yet the scalar gap is $q^4/(4+6q)$. This illustrates why non-cancellation matters. `data/moment_tests.json` also includes $(3+4,1/2)$ checks. None of these test densities is asserted to solve (1)–(2).
 
-| Run | $t_{\rm end}$ | $C(t,0)$ exp. (exact) | $R(t,0)$ exp. (exact) | $\mu(t)$ (exact $\mu_W$) | $E(t)$ (exact $E_W$) | $\max|\Delta_V|$ |
-| :--- | :---: | :---: | :---: | :---: | :---: | :---: |
-| `bench_p2_inf` ($p=2, T=\infty$) | $10^4$ | 0.7505 (3/4) | 0.7505 (3/4) | 2.828342 (2.828427) | $-1.414171$ ($-1.414214$) | $2.78\times 10^{-17}$ |
-| `bench_p2_Tc` ($p=2, T=\sqrt{2}$) | $10^4$ | 0.2499 (1/4) | 1.2512 (5/4) | 2.828392 (2.828427) | $-1.414196$ ($-1.414214$) | $2.80\times 10^{-5}$ |
-| `bench_p3_inf` ($p=3, T=\infty$) | $10^4$ | 0.3646 (3/8) | 0.3646 (3/8) | 4.896537 (4.898979) | $-1.632179$ ($-1.632993$) | $1.11\times 10^{-16}$ |
-| `bench_p25_inf` ($(2+5,0.5), T=\infty$) | $10^4$ | 0.2384 | 0.2384 | 6.625932 (6.633250) | $-1.686611$ ($-1.701385$) | $5.55\times 10^{-17}$ |
-| `bench_p34_inf` ($(3+4,0.5), T=\infty$) | $10^4$ | 0.2863 | 0.2863 | 5.996513 (6.000000) | $-1.689134$ ($-1.690476$) | $1.11\times 10^{-16}$ |
+## 3. Finite-time checks
 
-In all four $T=\infty$ benchmarks, $C(t,0) = R(t,0)$ holds to machine precision ($\ge 12$ significant digits). In the smoke test (`run_all.sh --smoke`), `dmfe_uniform` (`dt = 0.025`) vs `dmfe_fast` (`N = 128, du = 0.04`) on $(2+5, 0.5, T=0.96, t=20)$ give:
-- `dmfe_uniform`: $C(20,0)=0.606513$, $R(20,0)=0.029149$, $\mu=6.456916$, $E=-1.673106$;
-- `dmfe_fast`: $C(20,0)=0.608100$, $R(20,0)=0.029424$, $\mu=6.462465$, $E=-1.674404$, $\Delta_V=-1.66\times 10^{-5}$ ($0.08\%$ agreement in $E$, $0.26\%$ in $C_0$).
+### 3.1 Integration and benchmarks
 
-### 3.2 Grid ($N$) and Time-Step ($du$) Convergence Tables
+`dmfe_fast.cpp` uses a uniform implicit trapezoidal startup to $t=2$, followed by variable-step BDF2 in $\log t$ on a mapped grid in $\theta=u/t$ with spline quadrature and modified Newton iteration. Here $n$ is the number of grid points (the solver argument `N`) and $d$ is the **target** log step (`du`). Rejected steps may reduce the actual step. Neither parameter is the physical spin count. The mapping depends on the requested end time. We use $D(t)$ from (5), printed as `Delta_Volt`, as a consistency check. Small $D$ alone gives no error bound on $E$.
 
-#### $(2+3, \lambda=0.5, T=1.06, t=10^4)$ — genuine paramagnetic Gibbs equilibrium ($T > T_d = 1.02062 > T_K = 1.01850$, $E_W = -1.550000$):
+For the pure two-spin random start, write $H=-\sigma^\top J\sigma/2$ with GOE off-diagonal variance $2/N$. The normalized flow is proportional to $e^{tJ}\sigma(0)$. Averaging over the limiting semicircle of radius $2\sqrt2$ gives $Z(t)=I_1(2\sqrt2 t)/(\sqrt2 t)$, with $I_1$ a modified Bessel function. Thus $Q(t)=Z(t)/\sqrt{Z(2t)}$ and $E(t)=-Z'(2t)/(2Z(2t))$. At $t=10^4$ the analytic values are $0.0006887783$ and $-1.41417606$. The `bench_p2_inf` run gives $0.0006882777$ and $-1.41417106$. The energy differs by $5.00\times10^{-6}$ even though (5) reduces to $Q=R(t,0)$ and is satisfied to roundoff.
 
-| Run | $N$ | $du$ | $C(10^4,0)$ | $R(10^4,0)$ | $\mu(10^4)$ | $E(10^4)$ | $F(10^4,0)$ | $\Delta_V$ |
-| :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
-| `p23_106_N128_du04` | 128 | 0.04 | 0.261041 | $1.11154\times 10^{-3}$ | 3.998726 | $-1.550904$ | $-0.670340$ | $+5.58\times 10^{-6}$ |
-| `p23_106_N160_du04` | 160 | 0.04 | 0.261171 | $1.11309\times 10^{-3}$ | 3.998752 | $-1.550914$ | $-0.670256$ | $+1.38\times 10^{-6}$ |
-| `p23_106_N192_du04` | 192 | 0.04 | 0.261151 | $1.11307\times 10^{-3}$ | 3.998765 | $-1.550918$ | $-0.670265$ | $-3.15\times 10^{-7}$ |
-| `p23_106_N256_du04` | 256 | 0.04 | 0.261148 | $1.11314\times 10^{-3}$ | 3.998773 | $-1.550921$ | $-0.670265$ | $-1.32\times 10^{-6}$ |
-| `p23_106_N160_du0.07` | 160 | 0.07 | 0.261205 | $1.11402\times 10^{-3}$ | 3.998754 | $-1.550915$ | $-0.670239$ | $-6.94\times 10^{-7}$ |
-| `p23_106_N160_du0.035` | 160 | 0.035 | 0.261165 | $1.11297\times 10^{-3}$ | 3.998753 | $-1.550914$ | $-0.670259$ | $+1.52\times 10^{-6}$ |
-| `p23_106_N160_du0.02` | 160 | 0.02 | 0.261140 | $1.11261\times 10^{-3}$ | 3.998754 | $-1.550914$ | $-0.670270$ | $+2.38\times 10^{-6}$ |
+`dmfe_uniform.cpp` uses a uniform implicit trapezoidal scheme throughout. For $(2+5,1/2)$ at $T=0.96$, $t=20$, the energies at steps $0.05$, $0.025$ and $0.0125$ are $-1.66937366$, $-1.67310640$ and $-1.67405800$. The ratio of successive differences is $3.923$. The second-order extrapolation $(4 E_{0.0125}-E_{0.025})/3=-1.67437520$ differs from the mapped result $-1.67440419$ ($n=128$, $d=0.04$) by $2.90\times10^{-5}$. These short-time checks in `data/short/` do not estimate the error at $10^4$ or later.
 
-Between `N = 192` and `N = 256`, $|\delta C_0| = 2.5\times 10^{-6}$ and $|\delta E| = 2.4\times 10^{-6}$ ($>380\times$ smaller than $E_W - E(10^4) = 9.21\times 10^{-4}$). Between `du = 0.035` and `du = 0.02`, $|\delta E| < 5\times 10^{-7}$.
+### 3.2 Resolution and the energy threshold
 
-#### $(2+5, \lambda=0.5, T=0.96, t=10^4)$ — refutation of [arXiv:2504.06849](https://arxiv.org/abs/2504.06849) Table I ($T_{u_2}=0.9230\pm 0.0002$, $E_W = -1.701385$):
+These are endpoint values at $t=10^4$ and $\lambda=1/2$. The gap column uses the unrounded reference in Section 1. Varying $n$ at fixed $d$ and $d$ at fixed $n$ separates two sensitivity checks.
 
-| Run | $N$ | $du$ | $C(10^4,0)$ | $R(10^4,0)$ | $\mu(10^4)$ | $E(10^4)$ | $F(10^4,0)$ | $\Delta_V$ |
-| :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
-| `p25_096_N128_du08` | 128 | 0.08 | 0.389083 | $8.9233\times 10^{-3}$ | 6.629375 | $-1.701674$ | $-0.633435$ | $+5.17\times 10^{-6}$ |
-| `p25_096_N128_du04` | 128 | 0.04 | 0.388977 | $8.9154\times 10^{-3}$ | 6.629378 | $-1.701671$ | $-0.633515$ | $+1.66\times 10^{-5}$ |
-| `p25_096_N128_du02` | 128 | 0.02 | 0.388901 | $8.9105\times 10^{-3}$ | 6.629379 | $-1.701667$ | $-0.633567$ | $+2.21\times 10^{-5}$ |
-| `p25_096_N192_du04` | 192 | 0.04 | 0.389194 | $8.9318\times 10^{-3}$ | 6.629558 | $-1.701710$ | $-0.633320$ | $-3.37\times 10^{-7}$ |
-| `p25_096_256` (profile) | 256 | 0.04 | 0.389209 | $8.9333\times 10^{-3}$ | 6.629589 | $-1.701714$ | $-0.633298$ | $-2.24\times 10^{-6}$ |
+| $p+s$ | $T$ | $n$ | $d$ | $Q(t)$ | $E(t)$ | $10^4(E_W-E(t))$ | $10^6D(t)$ |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| 2+3 | 1.06 | 128 | 0.04 | 0.261041 | −1.55090431 | 9.0431 | 5.580 |
+| 2+3 | 1.06 | 160 | 0.04 | 0.261171 | −1.55091377 | 9.1377 | 1.377 |
+| 2+3 | 1.06 | 192 | 0.04 | 0.261151 | −1.55091837 | 9.1837 | −0.316 |
+| 2+3 | 1.06 | 256 | 0.04 | 0.261148 | −1.55092081 | 9.2081 | −1.320 |
+| 2+3 | 1.06 | 160 | 0.07 | 0.261205 | −1.55091486 | 9.1486 | −0.694 |
+| 2+3 | 1.06 | 160 | 0.035 | 0.261165 | −1.55091418 | 9.1418 | 1.521 |
+| 2+3 | 1.06 | 160 | 0.02 | 0.261140 | −1.55091377 | 9.1377 | 2.383 |
+| 2+5 | 0.96 | 128 | 0.08 | 0.389083 | −1.70167364 | 2.8820 | 5.171 |
+| 2+5 | 0.96 | 128 | 0.04 | 0.388977 | −1.70167137 | 2.8592 | 16.640 |
+| 2+5 | 0.96 | 128 | 0.02 | 0.388901 | −1.70166715 | 2.8170 | 22.120 |
+| 2+5 | 0.96 | 192 | 0.04 | 0.389194 | −1.70170996 | 3.2451 | −0.337 |
+| 2+5 | 0.96 | 256 | 0.04 | 0.389211 | −1.70171421 | 3.2877 | −2.497 |
 
-*(The `p25_096_256` endpoint is from the earlier identical run archived **only as a profile** in `data/profiles/p25_096_256_profile.txt`, without a separate `E, mu, dV` `.dat` log; it is reproduced by `run_all.sh --full`, and `F0` printed in the profile uses trapezoidal quadrature `-0.634016` while the spline value in stdout was `-0.633298`. The archived `data/runs/p25_096_N192_du04.dat` run alone gives `E=-1.701710, dV=-3.37e-7`, independently establishing the $>185\sigma$ bound.)* At every resolution, $E(10^4)$ sits $0.00028$–$0.00033$ strictly below $E_W = -1.701385$, while the `N = 192 -> 256` shift in $E$ is only $4\times 10^{-6}$ ($>80\times$ smaller) and the `du = 0.04 -> 0.02` shift is $4\times 10^{-6}$. Because $dE/dt \le 0$, Eq. (6) satisfies $E(\infty) \le -1.70171 < E_W$ at $T = 0.96$, proving $T_{cu}^{\rm (Eq.\,6)}(2+5,1/2) > 0.96$ (consistent with $T_{\rm lin}=0.94761$, which alone exceeds $0.9230\pm 0.0002$ by $123\sigma$, and refuting $0.9230\pm 0.0002$ by $>185\sigma$; independently confirmed by verifier `p3556-mk` with an alternate $\theta$-map `ascale=2.0` yielding $E(10^4)=-1.701692$, $\Delta_V=+1.32\times 10^{-5}$).
+For $2+3$ and $2+5$ respectively, the $192\to256$ energy changes are $2.45\times10^{-6}$ and $4.25\times10^{-6}$. The step changes $0.035\to0.02$ at $n=160$ for $2+3$ and $0.04\to0.02$ at $n=128$ for $2+5$ shift $E$ by $4.18\times10^{-7}$ and $4.22\times10^{-6}$. These shifts are smaller than the observed deficits. They do not bound all systematic error.
 
-For $(3+4, 0.5, T=0.805971)$ (`p34_806_N128_du04` to $t=4.44\times 10^3$ and `p34_806_N192_du04` to $t=7.17\times 10^3$, both cut at the 120 s timeout): $E = -1.695661$ (`dV=+8.07e-6`) and $-1.695682$ (`dV=+1.87e-6`), far below $E_W = -1.690476$, with $C_0 = 0.6705$ approaching Citro & Ricci-Tersenghi's $C(\infty,0) = 0.658$ at $t=10^6$.
+For spherical gradient descent the energy derivative per spin is $-\|\nabla_{\rm sph}H\|^2/N\le0$. Thus an **exact** crossing below $E_W$ at finite time would exclude a weak-glass limit with energy $E_W$. This argument does not measure the limiting overlap.
 
-### 3.3 Temperature Sweeps, Plateau vs Power-Law Fits & Long-Time Runs
+- **Gibbs example.** In $2+3$ at $\lambda=1/2$, the starting temperature $1.06$ is above $T_d=\sqrt{25/24}\simeq1.02062$. Here $T_d^2=\max_{0\le x\le1}(1-x)f'(x)/x$ from [FFRT, Appendix A, Eq. (A2)](https://arxiv.org/pdf/1903.01421v3#page=10), using the continuous extension at zero. The energy gives evidence of a departure from the weak glass in a regime where the paramagnetic initial term applies and the exact step is excluded by Section 2.5.
+- **Continued equations.** In $2+5$ at $\lambda=1/2$, the paramagnet has stability eigenvalue $1-\beta^2 f''(0)=1-1/T^2$ ([Crisanti and Leuzzi, Eq. (21)](https://arxiv.org/pdf/cond-mat/0505748#page=4)). It is unstable at $0.96$. For (1)–(4) continued literally, the observed deficit $3.29\times10^{-4}$ is in tension with the reported $0.9230\pm0.0002$ in [Lang, Sachdev and Diehl, Table I](https://arxiv.org/pdf/2504.06849v2#page=4). If the crossing survives discretization, energy is non-increasing and the limit is $E_W$ at and above the onset, it would place that onset above $0.96$ **for the continued equations**. This comparison gives no such bound for a symmetry-broken Gibbs start.
 
-From `submission/PC-005690/data/summary.json` (fits over $t \ge 10^3$ for $t_{\rm end}\ge 9\times 10^4$, $t \ge 200$ for $t_{\rm end}=10^4$; functional form $y(t) = y_\infty + A t^{-B}$ vs pure power law $A t^{-B_{\rm pl}}$):
+### 3.3 Testing the response gap
 
-| Run | $t_{\rm end}$ | $C_0(t_{\rm end})$ | $R_0(t_{\rm end})$ | $E(t_{\rm end})$ ($E_W$) | $C_{0,\infty}$ ($B$, rmse) | $B_{\rm pl}$ (rmse) | $R_{0,\infty}$ | $E_\infty$ | $\Delta_V$ |
-| :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
-| `p23_106_1e5` | $10^5$ | 0.232512 | $8.776\times 10^{-4}$ | $-1.551077$ ($-1.550000$) | 0.2009 (0.281, $7.2\times 10^{-5}$) | 0.065 ($3.4\times 10^{-3}$) | $7.03\times 10^{-4}$ | $-1.551141$ | $+1.26\times 10^{-5}$ |
-| `p23_106_1e6` (profile) | $10^6$ | 0.216608 | $7.614\times 10^{-4}$ | $-1.551129$ ($-1.550000$) | — | — | — | — | $+6.53\times 10^{-6}$ |
-| `p23_110_1e5` | $10^5$ | 0.156161 | $1.039\times 10^{-3}$ | $-1.549935$ ($-1.550000$) | 0.0965 (0.212, $2.3\times 10^{-4}$) | 0.106 ($2.1\times 10^{-3}$) | $6.08\times 10^{-4}$ | $-1.550058$ | $+8.39\times 10^{-6}$ |
-| `p25_0923_1e4` | $10^4$ | 0.434192 | $7.848\times 10^{-3}$ | $-1.706353$ ($-1.701385$) | 0.3567 (0.191, $2.5\times 10^{-4}$) | 0.046 ($2.1\times 10^{-3}$) | $4.63\times 10^{-3}$ | $-1.706907$ | $+2.11\times 10^{-5}$ |
-| `p25_096_1e5`* | $10^5$ | 0.353536 | $6.734\times 10^{-3}$ | $-1.703345$ ($-1.701385$) | 0.2281 (0.123, $2.3\times 10^{-3}$) | 0.051 ($2.6\times 10^{-3}$) | $2.08\times 10^{-3}$ | $-1.705569$ | $-2.03\times 10^{-4}$ |
-| `p25_098_1e5`* | $10^5$ | 0.314448 | $6.115\times 10^{-3}$ | $-1.700705$ ($-1.701385$) | — | 0.063 ($1.2\times 10^{-3}$) | — | $-1.701774$ | $+1.32\times 10^{-4}$ |
-| `p25_100_1e5`* | $10^5$ | 0.289588 | $6.111\times 10^{-3}$ | $-1.698989$ ($-1.701385$) | — | 0.072 ($1.8\times 10^{-3}$) | — | $-1.699809$ | $+2.34\times 10^{-4}$ |
-| `p25_102_1e5` | $10^5$ | 0.271960 | $6.344\times 10^{-3}$ | $-1.698617$ ($-1.701385$) | — | 0.079 ($1.6\times 10^{-3}$) | — | $-1.701301$ | $-5.26\times 10^{-5}$ |
-| `p34_820_1e5` | $6.4\times 10^4$ | 0.450498 | $3.894\times 10^{-4}$ | $-1.691714$ ($-1.690476$) | 0.3979 (0.302, $2.9\times 10^{-3}$) | 0.068 ($1.2\times 10^{-2}$) | $3.54\times 10^{-4}$ | $-1.691788$ | $+2.71\times 10^{-5}$ |
-| `p34_8355_1e5` | $10^5$ | 0.251875 | $5.734\times 10^{-4}$ | $-1.690382$ ($-1.690476$) | 0.1223 (0.215, $1.3\times 10^{-3}$) | 0.134 ($3.7\times 10^{-3}$) | $3.09\times 10^{-4}$ | $-1.690461$ | $+1.31\times 10^{-5}$ |
-| `p34_845_1e5` | $6.7\times 10^4$ | 0.194021 | $6.652\times 10^{-4}$ | $-1.690086$ ($-1.690476$) | $-0.048$ (0.155, $5.1\times 10^{-4}$) | 0.179 ($2.1\times 10^{-3}$) | $3.12\times 10^{-5}$ | $-1.690304$ | $+1.69\times 10^{-5}$ |
-| `p34_860_1e5` | $4.1\times 10^4$ | 0.159735 | $9.040\times 10^{-4}$ | $-1.689975$ ($-1.690476$) | $-0.070$ (0.170, $4.2\times 10^{-4}$) | 0.213 ($3.4\times 10^{-3}$) | $-1.56\times 10^{-4}$ | $-1.690311$ | $+6.11\times 10^{-6}$ |
+Use the measured $Q(t)$ in (14) and solve it for $\widehat C_1(t)$. Compute the step estimate $\widehat G(t)=\beta f(Q(t))-m f(\widehat C_1(t))$ from (15). For the first crossing $C(t,u_\times)=\widehat C_1(t)$ define
+$$
+S(t)=\int_0^{u_\times} R(t,u)\,du,\qquad
+M_{\rm rel}(t)=\frac{R(t,0)+\Delta_{\rm mem}(t)}{Q(t)}.
+$$
+$S$ tests response in the proposed empty interval. $M_{\rm rel}$ weights the history differently and includes the direct response. The numerical value used for (6) is $Q(t)-R(t,0)-\beta\chi_t f'(Q(t))-D(t)$, with $\chi_t=-F(t,0)$ from the spline quadrature in the trace. The profile's cumulative `F` column instead uses trapezoids. For $2+3$ at $10^6$ with $n=160$, these give $\chi_t=0.696419$ and $0.701288$, respectively.
 
-*(\* Asterisk marks $N=128$, $t=10^5$ runs where a last-step $\theta$-grid jump raises $|\Delta_V|$ to $1.3$–$2.3\times 10^{-4}$: specifically, on the final step $t=10^5$, `p25_096_1e5.dat` jumps upward in $C_0$ ($0.34956\to 0.35354$), $R_0$ ($6.52\times 10^{-3}\to 6.73\times 10^{-3}$), and $|\Delta_V|$ ($1.14\times 10^{-5}\to 2.03\times 10^{-4}$, polluting its fit rmse $=2.3\times 10^{-3}$), while `p25_098_1e5.dat` and `p25_100_1e5.dat` turn slightly non-monotonic in $E$ ($-1.700908\to -1.700705$ and $-1.699054\to -1.698989$). At the clean prior step $t=7.085\times 10^4$ ($\Delta_V=+1.14\times 10^{-5}$), `p25_096_1e5.dat` already has $E=-1.702602 < E_W=-1.701385$. Also note `p23_106_1e6` is archived only as `data/profiles/p23_106_1e6_profile.txt` (without a separate `E, mu, dV` `.dat` log). Dashes mark unconstrained fits that drifted to the lower bound $B = 0.02$ with unphysical negative $C_{0,\infty}$, confirming that $t=10^5$ is too short to distinguish a vanishing plateau from a weak power law near $T_{cu}$! Notice also `p23_106_1e5`'s plateau extrapolation $C_{0,\infty}=0.2009$, $R_{0,\infty}=7.03\times 10^{-4}$, $E_\infty=-1.551141$ predicts the actual $t=10^6$ run `C0=0.2166, R0=7.61e-4, E=-1.551129` with remarkable fidelity—the plateau RMSE is $48\times$ smaller than the pure power-law RMSE!)*
+| $p+s$ | $T$ | $t$ | $n$ | $Q(t)$ | $\widehat C_1$ | $S(t)$ | $\Delta_{\rm mem}(t)$ | $M_{\rm rel}$ | $\widehat G$ | $E_W-E(t)$ |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| 2+3 | 1.06 | $10^5$ | 128 | 0.232512 | 0.381830 | 0.006188 | 0.028430 | 0.12605 | 0.001211 | 0.001077 |
+| 2+3 | 1.06 | $10^6$ | 160 | 0.216608 | 0.356833 | 0.006293 | 0.027290 | 0.12950 | 0.001011 | 0.001129 |
+| 2+5 | 0.96 | $10^4$ | 256 | 0.389211 | 0.471283 | 0.006686 | 0.085678 | 0.24309 | 0.004288 | 0.000329 |
 
-For $(3+4, 0.5)$ at LSD's published $T_{u_2} = 0.835521$ (`p34_8355_1e5`), $E(10^5) = -1.690382$ is still $+9.4\times 10^{-5}$ above $E_W = -1.690476$ (extrapolating to $-1.690461$), while $C_0(10^5) = 0.2519$ yields a plateau fit $C_{0,\infty}=0.122$ (vs $0.0114$ at $T=0.8374$ from $t=10^6$ in Citro & Ricci-Tersenghi App. B), illustrating the severe slow-drift ambiguity around $T_{cu}$ that prevents extracting $\eta, \nu$ reliably from $t \le 10^5$–$10^6$ alone.
+All rows have $\lambda=1/2$. The positive values of $S$ illustrate the cost of ignoring the early response at these times. For $2+5$, trapezoidal integration up to the crossing gives $0.006693$ compared with $0.006686$ using splines. The discrepancy between the step estimate and the observed gap cannot be assigned solely to the step shape. For example, $\mu(t)-2\omega=-0.003659$ in that run. For the raw measure $M_t$, define
+$$
+A_{k,t}=\beta Q(t)^k+k\int c^{k-1}\,dM_t(c)-ka-m.
+$$
+The finite-time counterpart of (16) is $p(E_W-E(t))=\mu(t)-2\omega-(s-p)(1-\lambda)A_{s,t}$. The code checks it on the raw profiles, then reconstructs the logged energies with the solver's clipping of arguments of $f'$ and $f''$ to $[-1,1]$. The direct effect on the $2+5$ endpoint energy evaluated on this profile is $2.47\times10^{-9}$. This does not estimate accumulated evolution error.
 
-### 3.4 Verification of Marginality Eq. (14), Energy Sum Rule Eq. (15), and Persistent $\Delta_{\rm mem}$
+At $n=160$ in $2+3$ the last printed energy rises by $2.65\times10^{-6}$ between $8.64\times10^5$ and $10^6$, a numerical defect. The $n=128$ long $2+5$ sweeps also have endpoint artifacts, including $|D|\simeq2.03\times10^{-4}$ at $T=0.96$, $t=10^5$. We use the $10^4$ resolution study for the energy comparison. In $3+4$ at $T=0.835521$, $\lambda=1/2$, the `p34_8355_1e5` run still has $Q(10^5)=0.251875$ and $E(10^5)-E_W=9.42\times10^{-5}$. Positive finite-time overlap alone does not distinguish slow decay from a plateau.
 
-From `data/profiles/` (`analyze_pc005690.py`):
+## 4. What remains open
 
-| Profile | $t$ | $q_0=C(t,0)$ | $R(t,0)$ | $\Delta_{\rm mem}$ | $\Delta_{\rm mem}/q_0$ | $C_1^{(M1)}$ Eq. (14) | $C_{\rm mid}(X)$ | $\chi_{\rm M1}$ | $\chi_{\rm tot}$ | $\Delta E_{(M2)}$ | $\max X$ ($X_{\rm mg}$) |
-| :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
-| `p23_T1.06` | $10^5$ | 0.2325 | $8.78\times 10^{-4}$ | 0.02685 | 0.1155 | 0.3818 | 0.3732 | 0.6855 | 0.6922 | 0.001211 | 0.299 (0.300) |
-| `p23_106_1e6` | $10^6$ | 0.2166 | $7.61\times 10^{-4}$ | 0.02598 | 0.1199 | 0.3568 | 0.3476 | 0.6930 | 0.7013 | 0.001011 | 0.312 (0.300) |
-| `p23_T1.10` | $10^5$ | 0.1562 | $1.04\times 10^{-3}$ | 0.02796 | 0.1790 | 0.2566 | 0.2553 | 0.7230 | 0.7257 | 0.000402 | 0.289 (0.300) |
-| `p25_096_256` | $10^4$ | 0.3892 | $8.93\times 10^{-3}$ | 0.08534 | 0.2193 | 0.4713 | 0.4811 | 0.6431 | 0.6340 | 0.004288 | 0.619 (0.646) |
-| `sc25_T0.85` | $10^4$ | 0.5458 | $5.01\times 10^{-3}$ | 0.06692 | 0.1226 | 0.6638 | 0.6621 | 0.5187 | 0.5247 | 0.019722 | 0.681 (0.646) |
-| `p25l02_T0.88` | $10^4$ | 0.3198 | $8.88\times 10^{-3}$ | 0.18234 | 0.5702 | 0.3829 | 0.3735 | 0.6625 | 0.6665 | 0.002094 | 0.663 (0.673) |
-| `sc34_T0.805971` | $10^4$ | 0.6681 | $8.78\times 10^{-5}$ | 0.01988 | 0.0298 | 0.8546 | 0.8522 | 0.4095 | 0.4127 | 0.005376 | 0.531 (0.524) |
-| `sc34_T0.82` | $10^4$ | 0.4770 | $4.17\times 10^{-4}$ | 0.10876 | 0.2280 | 0.6107 | 0.6103 | 0.5372 | 0.5402 | 0.001626 | 0.519 (0.524) |
-| `sc34_T0.835521` | $10^4$ | 0.3295 | $7.61\times 10^{-4}$ | 0.15040 | 0.4565 | 0.4222 | 0.4237 | 0.6360 | 0.6357 | 0.000423 | 0.513 (0.524) |
-| `p34l75_T0.86` | $10^4$ | 0.2996 | $5.60\times 10^{-4}$ | 0.12570 | 0.4195 | 0.3980 | 0.3992 | 0.6526 | 0.6514 | 0.000218 | 0.464 (0.478) |
+The weak-side inequality is necessary under its assumptions. It gives no selection rule for $T_{cu}$. The moment argument concerns only one-step weak-glass references. It leaves the transient and the distribution of response over overlaps undetermined. The finite-time checks establish neither a nonzero limiting memory nor the weighted tail estimate (17). Non-monotone response profiles, as seen in [Lang, Sachdev and Diehl, Supplemental Fig. S2](https://arxiv.org/pdf/2504.06849v2#page=9), also motivate keeping track of possible sign cancellation. Ratios of fitted exponents cannot verify the hypotheses. The existence and form of the singularities, the individual values of $\eta$ and $\nu$, and their variation with $p,s$ and continuity in $\lambda$ at fixed $p,s$ remain unresolved here.
 
-Key observations from the profile table:
-- **Exact marginality Eq. (14) predicts the kink $C_{\rm mid}(X)$** (where $X(t,t')$ crosses $0.5 X_{\rm mg}$) to **0.1%–2.5%** across all five 1-RSB mixtures, and $\chi_{\rm M1} = 1/\sqrt{f''(1)} + X_{\rm mg}(1 - C_1^{(M1)})$ matches $\chi_{\rm tot}$ to **0.1%–1.4%**.
-- **Energy sum rule Eq. (15)** matches the true energy deficit tightly in deep strong-glass runs: for `p23_106_1e6`, $\Delta E_{(M2)} = 0.001011$ vs actual $E_W - E(10^6) = 0.001129$ (10% difference from the smooth crossover and mild overshoot $\max X = 0.312 > 0.300$); for `p34_806_N192_du04` (`t=7.17e3`, $q_0=0.6705$), actual $E_W - E = 0.005206$ vs $\Delta E_{(M2)} = 0.005376$ at $t=10^4$.
-- **Non-vanishing memory defect $\Delta_{\rm mem}(t)$:** In `p23_106`, advancing a full decade from $t=10^5$ to $10^6$ decreases $\Delta_{\rm mem}$ by only $3\%$ ($0.02685 \to 0.02598$) while $\Delta_{\rm mem}/q_0$ *increases* ($0.1155 \to 0.1199$), and comparing fixed-$t'$ slices $t' \in [0, 100]$ shows $R(10^6,t')/R(10^5,t') \simeq 0.84$–$0.87$ (far slower than aging decay), consistent with a finite $r_\infty(t') > 0$ solving Eq. (11) (echoing Citro & Ricci-Tersenghi Fig. 1).
-- **Non-monotonic $X(C)$:** In `sc25_T0.85`, $X(C)$ overshoots $X_{\rm mg}=0.646$ to $0.681$ before decreasing toward $C=1$, confirming the observation in [arXiv:2504.06849](https://arxiv.org/abs/2504.06849) Fig. S2(b) and showing why pure constant-$X_1$ ansätze are only approximate.
+## 5. Reproduction
 
-### 3.5 Comparison with Table I of [arXiv:2504.06849](https://arxiv.org/abs/2504.06849) and Eq. (16)
-
-| Model $(p+s,\lambda)$ | $T_{u_2}$ ([2504.06849](https://arxiv.org/abs/2504.06849)) | $T_{\rm fol} = q_{\rm cl}^p/X_{\rm mg}$ | $\eta_{\rm LSD}$ ($\eta_{\rm fol}=\frac{1}{s-p}$) | $\nu_{\rm LSD}$ ($\nu_{\rm fol}=\frac{s}{s-p}$) | $\nu_{\rm LSD}/\eta_{\rm LSD}$ (Eq. (16): $s$) |
-| :--- | :---: | :---: | :---: | :---: | :---: |
-| $(3+4, 1/2)$ | $0.83552(16)$ | 0.91203 | $0.49(2)$ (1.000) | $1.95(5)$ (4.000) | **3.98** (4) |
-| $(3+4, 3/4)$ | $0.88335(3)$ | 0.89334 | $0.454(5)$ (1.000) | $1.85(3)$ (4.000) | **4.07** (4) |
-| $(3+5, 1/2)$ | $0.83890(76)$ | 0.92308 | $0.36(2)$ (0.500) | $1.88(5)$ (2.500) | **5.22** (5) |
-| $(3+6, 1/2)$ | $0.83806(22)$ | 0.91856 | $0.291(6)$ (0.333) | $1.93(3)$ (2.000) | **6.63** (6) |
-| $(3+9, 1/2)$ | $0.82403(66)$ | 0.88378 | $0.36(4)$ (0.167) | $1.44(6)$ (1.500) | 4.00 (9) |
-| $(2+5, 1/2)$ | **$0.9230(2)$ [refuted: $>0.96$]** | 1.05529 | $0.67(2)$ (0.333) | $1.58(4)$ (1.667) | 2.36 (5) |
-
-Notice that Eq. (16) reproduces $\nu/\eta = s$ closely for $s = 4, 5, 6$ *without* requiring Folena's empirical closure $C_1 = q_0/q_{\rm cl}$ (which gets $\eta, \nu$ individually wrong and overestimates $T_{cu}$). The discrepancy at $s=9$ may reflect finite-time effects ($q_0^9$ is unresolvably small near $T_{cu}$) or a breakdown of the single-plateau approximation.
-
----
-
-## 4. Open Questions & Limitations
-
-1. **No closed-form analytic criterion for $T_{cu}$:** While we prove $T_{cu} \ge T_{\rm lin}$ for $p=2$ and rule out $r_\infty \equiv 0$ single-plateau 1-RSB closures above $T_{\rm nogo}^{(M1)}$, the exact dynamical mechanism fixing $T_{cu}$ requires solving the coupled early-time transient $(c_\infty(t'), r_\infty(t'))$ together with the linear eigenvalue equation (11) and non-monotonic $X(C)$.
-2. **Exact leading singularities $\eta, \nu$ and $\lambda$-dependence:** On accessible times $t \le 10^6$, $C(t,0)$ and $R(t,0)$ drift slowly near $T_{cu}$ (echoing Citro & Ricci-Tersenghi App. B), making definitive numerical separation of power laws vs logarithms/essential singularities or precise determination of whether $\eta, \nu$ vary continuously with $\lambda$ unachievable purely from $t \le 10^6$ data.
-3. **1-FRSB and FRSB initial conditions ($p=2$, $\lambda > \lambda_{\rm 1-1F}$):** Because $T_{\rm lin} = T_c = T_K = \sqrt{2\lambda}$, Eq. (6) is only a formal continuation below $T_K$ (not a Gibbs-equilibrium quench).
-4. **Purely numerical refutation of $(2+5,1/2)$ `T_u2 = 0.9230(2)`** rests on Eq. (6) literally (as integrated in [arXiv:2504.06849](https://arxiv.org/abs/2504.06849)); below $T_K=1.0$, true equilibrium initial conditions require replacing the RS term $\beta f'(C(t,0)) C(t',0)$ with the equilibrium RSB initial-condition kernel.
-
-## 5. Reproduce Commands
+Run from the directory containing this file with Python 3, NumPy and SciPy. Integration also requires Bash and a C++17 compiler (`g++`). The default output directory is `repro_out` and can be changed with `OUT_DIR`.
 
 ```bash
-export OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 NUMEXPR_NUM_THREADS=1
-# Fast smoke test (compiles both solvers, runs theory_exact.py, uniform vs fast check, p=2 T=inf, p23 T=1.06 t=1e3)
-OUT_DIR=.tmp/PC-005690/smoke bash submission/PC-005690/run_all.sh --smoke
-# Full reproduction & analysis
-OUT_DIR=.tmp/PC-005690/repro bash submission/PC-005690/run_all.sh --full
-python3 submission/PC-005690/analyze_pc005690.py submission/PC-005690/data
+bash run_all.sh --audit
+bash run_all.sh --smoke
+bash run_all.sh --short
+bash run_all.sh --case p25_096_N256_du04
+bash run_all.sh --full
 ```
+
+`--audit` recalculates the scalar checks and the diagnostics from archived data without integration. `--smoke` compiles both integrators and runs short tests. `--short` adds uniform-grid refinement. `--case` regenerates one row of `cases.tsv`. `--full` runs the cited cases and resolution study serially and can take much longer. The archived data, precision conventions and other modes are described in `data/README.md`.

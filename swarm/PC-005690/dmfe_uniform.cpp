@@ -1,6 +1,6 @@
-// Exact uniform-grid RK4 solver for spherical mixed (p+s)-spin quench DMFE
-// Initial condition: equilibrium at T = 1/beta, quenched to T_f = 0 at t = 0.
-// Used for short-time (t <= 60) ground-truth verification of the RG solver.
+// Uniform-grid implicit trapezoidal solver for spherical mixed (p+s)-spin DMFE
+// Paramagnetic initial condition at T = 1/beta, quenched to T_f = 0 at t = 0.
+// Short-time comparison for the mapped-grid solver. Both have discretization error.
 #include <cmath>
 #include <cstdio>
 #include <cstdlib>
@@ -19,7 +19,7 @@ struct Model {
     }
 };
 
-// Trapezoidal / Simpson-like weights for uniform grid 0..n
+// Trapezoidal weights for uniform grid 0..n
 inline double quad_dot(int n, double dt, const double* a, const double* b) {
     if (n == 0) return 0.0;
     double sum = 0.5 * (a[0] * b[0] + a[n] * b[n]);
@@ -119,8 +119,7 @@ int main(int argc, char** argv) {
         }
     };
 
-    // Heun (predictor-corrector trapezoidal, 2nd order, rock-solid for Volterra!)
-    // Use 4 fixed-point iterations for full implicit trapezoidal accuracy!
+    // Euler predictor, then up to six trapezoidal corrector iterations.
     double next_print = 0.0;
     printf("# t C(t,0) R(t,0) mu(t) E(t)\n");
     printf("%.8f %.12f %.12f %.12f %.12f\n", 0.0, 1.0, 1.0, mu[0], E[0]);

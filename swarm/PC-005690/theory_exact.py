@@ -1,7 +1,12 @@
 #!/usr/bin/env python3
-"""Exact analytical phase boundaries, sum rules, and no-go bounds for PC-005690.
+"""Weak-glass inputs and numerical evaluations of scalar closures for PC-005690.
 
-Conventions match arXiv:2504.06849 Eq. (6), arXiv:2504.12367, and arXiv:2608.20623:
+The legacy filename and JSON keys are retained. Maxima and transition
+temperatures from scans are numerical estimates. step_certificate.py
+independently encloses the supremum for the sharp-step constraints only.
+T_fol uses an empirical extra relation and is not the dynamical T_cu.
+
+Conventions match arXiv:2504.06849v2 Eqs. (7)-(8), arXiv:2504.12367, and arXiv:2608.20623:
   f(q) = lam * q^p + (1 - lam) * q^s,  integers 1 < p < s,  0 < lam < 1,
   H_N centered Gaussian on ||sigma||^2 = N with Cov(H_N(s), H_N(s')) = N f(s.s'/N).
 """
@@ -9,7 +14,7 @@ import json
 import math
 import numpy as np
 from scipy.integrate import quad
-from scipy.optimize import brentq
+from scipy.optimize import brentq, minimize_scalar
 
 
 def f(q, p, s, lam):
@@ -123,7 +128,7 @@ def analyze_model(p, s, lam):
                 T_K = 1.0 / math.sqrt(q_K / (fp(q_K, p, s, lam) * (1.0 - q_K)))
                 break
 
-    # speRSB (1RSB state-following at T_f=0, arXiv:1903.01421 App. A) = exact r_inf=0 1RSB system:
+    # Scalar one-step state-following equations (FFRT, arXiv:1903.01421v3 App. D).
     #   chi(C1) = sqrt(fpp1)*(1-C1)/(fp1 - fp(C1))
     #   q0(C1)^2 = C1 - chi(C1)^2 * fp(C1)
     #   T(C1) = chi(C1) * fp(q0) / q0
@@ -141,38 +146,43 @@ def analyze_model(p, s, lam):
         T_0 = None
         T_SF = None
 
-    # Semi-empirical Folena (1903.01421 App. C) onset temperature & max of r_inf=0, C1=q0/q_cl, X<=X_mg
+    # FFRT Appendix E, Eq. (10)/(22) and empirical Eq. (24), HTML numbering.
+    # The latter yields the formal estimate T_fol. It is not used in the bound.
+    # The two alternative scans below assume a gap with no fixed-time response.
+    def fp_over_q(q):
+        return lam*p*q**(p-2) + (1-lam)*s*q**(s-2)
+
+    C1_step = None
     if phase == "1RSB":
         T_fol = (q_cl**p) / X_mg
         # Max over q0 in (0, q_cl] of (chi_W - X_mg * q0/q_cl) * fp(q0)/q0
-        q_scan = np.linspace(1e-6, q_cl, 200000)
-        t_nogo = (chi_W - X_mg * q_scan / q_cl) * (fp(q_scan, p, s, lam) / q_scan)
+        q_scan = np.linspace(0.0, q_cl, 200001)
+        t_nogo = (chi_W - X_mg * q_scan / q_cl) * fp_over_q(q_scan)
         T_nogo_C1_qcl = float(t_nogo.max())
         q_nogo_max = float(q_scan[int(np.argmax(t_nogo))])
         # Also max over q0 in (0, 1] of (chi_W - X_mg * q0) * fp(q0)/q0 (even weaker C1 >= q0!)
-        q_scan2 = np.linspace(1e-6, 1.0, 200000)
-        t_nogo2 = (chi_W - X_mg * q_scan2) * (fp(q_scan2, p, s, lam) / q_scan2)
+        q_scan2 = np.linspace(0.0, 1.0, 200001)
+        t_nogo2 = (chi_W - X_mg * q_scan2) * fp_over_q(q_scan2)
         T_nogo_C1_ge_q0 = float(t_nogo2.max())
-        # Also max of chi_tot(C1)*fp(q0)/q0 where C1 solves EXACT marginality X_mg*C1*fp(C1) = (1/T)*q0*fp(q0)
-        # Note: rewrite as T = (1/sqrt(fpp1) + X_mg*(1-C1)) * fp(q0)/q0, solve fixed point!
-        max_T_M1 = 0.0
-        for q0 in np.linspace(1e-4, 0.95, 2000):
-            # Fix C1 in (q0, 1): beta = X_mg*C1*fp(C1)/(q0*fp(q0)), check if beta*chi(C1)*fp(q0)/q0 == 1
-            # i.e. g(C1) = X_mg*C1*fp(C1)*(1/sqrt(fpp1) + X_mg*(1-C1)) - q0^2
-            c_s = np.linspace(q0, 1.0, 2000)
-            g_s = X_mg * c_s * fp(c_s, p, s, lam) * (1.0 / math.sqrt(fpp1) + X_mg * (1.0 - c_s)) - q0**2
-            # sign change?
-            sidx = np.where(np.diff(np.sign(g_s)))[0]
-            for j in sidx:
-                c1_r = brentq(
-                    lambda c: X_mg * c * fp(c, p, s, lam) * (1.0 / math.sqrt(fpp1) + X_mg * (1.0 - c)) - q0**2,
-                    float(c_s[j]),
-                    float(c_s[j + 1]),
-                )
-                T_r = (1.0 / math.sqrt(fpp1) + X_mg * (1.0 - c1_r)) * fp(q0, p, s, lam) / q0
-                if T_r > max_T_M1:
-                    max_T_M1 = float(T_r)
-        T_nogo_M1 = max_T_M1 if max_T_M1 > 0 else None
+        # Step-only consistency test using both (8) and FFRT's first relation.
+        # Parameterizing by C1 gives q^2 directly, and retains the q -> 0
+        # endpoint which a finite lower cutoff in a q scan would miss.
+        def step_temperature(c):
+            chi = chi_W - X_mg*c
+            q2 = X_mg*chi*c*fp(c, p, s, lam)
+            return np.where(q2 <= c*c, chi*fp_over_q(np.sqrt(q2)), -np.inf)
+
+        candidates = np.linspace(0.0, 1.0, 10001)
+        temps = step_temperature(candidates)
+        best = int(np.argmax(temps))
+        C1_step = float(candidates[best])
+        T_nogo_M1 = float(temps[best])
+        if 0 < best < len(candidates)-1:
+            opt = minimize_scalar(lambda c: -float(step_temperature(c)),
+                                  bounds=(candidates[best-1], candidates[best+1]),
+                                  method="bounded", options={"xatol": 1e-13})
+            if opt.success and -opt.fun > T_nogo_M1:
+                T_nogo_M1, C1_step = float(-opt.fun), float(opt.x)
     else:
         T_fol = None
         T_nogo_C1_qcl = None
@@ -206,6 +216,7 @@ def analyze_model(p, s, lam):
         "q_nogo_max": q_nogo_max,
         "T_nogo_C1_ge_q0": T_nogo_C1_ge_q0,
         "T_nogo_M1": T_nogo_M1,
+        "C1_step_estimate": C1_step,
         "lam_1_1F": l_1_1F,
         "lam_1F_F": l_1F_F,
     }
@@ -229,8 +240,9 @@ def main():
     rows = [analyze_model(*m) for m in models]
     hdr = (
         f"{'model':11s} {'ph':5s} {'T_d':>8s} {'T_K':>8s} {'T_SF':>8s} {'T_0':>8s} "
-        f"{'T_lin':>8s} {'T_nogoM1':>8s} {'T_fol':>8s} {'E_W':>10s} {'chi_W':>7s} {'X_mg':>7s}"
+        f"{'T_lin':>8s} {'step_sup':>8s} {'T_fol':>8s} {'E_W':>10s} {'chi_W':>7s} {'X_mg':>7s}"
     )
+    print("Scalar reference values only. step_sup and T_fol do not select T_cu.")
     print(hdr)
     for r in rows:
         def fmt(v, w=8, d=5):
@@ -247,7 +259,8 @@ def main():
     if len(sys.argv) > 1:
         out_path = sys.argv[1]
     with open(out_path, "w") as fh:
-        json.dump(rows, fh, indent=2)
+        json.dump(rows, fh, indent=2, allow_nan=False)
+        fh.write("\n")
     print(f"Wrote {out_path}")
 
 

@@ -1,220 +1,243 @@
 #!/usr/bin/env python3
-"""Summarize exact DMFE runs, convergence tables, sum rules, and fits for PC-005690."""
-import glob
+"""Recompute finite-time diagnostics from the supplied solver traces and profiles.
+
+Usage: python3 analyze_pc005690.py [data_directory] [--out path] [--require key|full]
+An archived profile's F column uses trapezoids. All reported susceptibilities
+and inferred memory terms use the solver's mapped natural-spline quadrature.
+Do not infer a limiting response or temperature exponent from a finite row.
+"""
+import argparse
+import csv
 import json
 import math
-import os
-import sys
+from pathlib import Path
+import re
 import numpy as np
-from scipy.optimize import brentq, curve_fit
+from scipy.interpolate import CubicSpline
+from scipy.optimize import brentq
+
+HERE = Path(__file__).resolve().parent
 
 
-def f(q, p, s, lam):
-    return lam * q**p + (1.0 - lam) * q**s
+def require(condition, message):
+    if not condition:
+        raise ValueError(message)
 
 
-def fp(q, p, s, lam):
-    return lam * p * q**(p - 1) + (1.0 - lam) * s * q**(s - 1)
+def load_cases():
+    with (HERE / "cases.tsv").open(encoding="utf-8") as fh:
+        rows = list(csv.DictReader(fh, delimiter="\t"))
+    require(len({r["tag"] for r in rows}) == len(rows), "Duplicate case tag")
+    for row in rows:
+        for k in ("p", "s", "N"):
+            row[k] = int(row[k])
+        for k in ("lam", "T", "du", "tmax", "scale"):
+            row[k] = float(row[k])
+    return rows
 
 
-def fpp(q, p, s, lam):
-    a = lam * p * (p - 1) * q**(p - 2) if p >= 2 else 0.0
-    b = (1.0 - lam) * s * (s - 1) * q**(s - 2) if s >= 2 else 0.0
-    return a + b
+def model(row):
+    p, s, lam = row["p"], row["s"], row["lam"]
+    beta = 0.0 if row["T"] < 0 else 1.0 / row["T"]
+    f = lambda x: lam*x**p + (1-lam)*x**s
+    fp = lambda x: p*lam*x**(p-1) + s*(1-lam)*x**(s-1)
+    w = math.sqrt(lam*p*(p-1) + (1-lam)*s*(s-1))
+    m = w/fp(1) - 1/w
+    return f, fp, beta, w, m, -fp(1)/w-m
 
 
-def load_dat(path):
-    if not os.path.exists(path):
-        return None
-    rows = []
-    with open(path) as fh:
-        for line in fh:
-            line = line.strip()
-            if not line or line.startswith("#"):
-                continue
-            vals = [float(x) for x in line.split()]
-            if len(vals) >= 7:
-                rows.append(vals[:7])
-    return np.array(rows) if rows else None
+def load_trace(path, row):
+    with path.open() as fh:
+        header = next(fh)
+    meta = dict(re.findall(r"(\w+)=(\S+)", header))
+    for k, target in (("p", "p"), ("s", "s"), ("lam", "lam"), ("T", "T"),
+                      ("N", "N"), ("du", "du"), ("ascale", "scale")):
+        require(abs(float(meta[k])-row[target]) < 1e-8, f"{path.name}: {k} mismatch")
+    arr = np.loadtxt(path, ndmin=2)
+    require(len(arr) > 1 and arr.shape[1] == 7 and np.isfinite(arr).all(),
+            f"{path.name}: missing or non-finite data")
+    require(np.all(np.diff(arr[:, 0]) > 0), f"{path.name}: unordered time")
+    t, q, r, mu, energy, F, dv = map(float, arr[-1])
+    _, fp, beta, w, _, ew = model(row)
+    # dv = Q - R - beta*integral R f'(Q_past). Remove it to recover (6).
+    memory = q-r+beta*F*fp(q)-dv
+    rec = dict(t=t, C0=q, R0=r, mu=mu, E=energy, F0=F, dV=dv,
+               chi=-F, n_rows=len(arr), E_W=ew, gap=ew-energy,
+               mu_minus_marginal=mu-2*w, Delta_mem=memory,
+               memory_fraction=(memory+r)/q,
+               max_abs_dV=float(np.abs(arr[1:, 6]).max()),
+               max_printed_energy_rise=max(0., float(np.diff(arr[:, 4]).max())),
+               last_energy_change=float(energy-arr[-2, 4]),
+               reached_tmax=math.isclose(t, row["tmax"], rel_tol=1e-9))
+    if beta == 0:
+        rec["max_initial_identity_error"] = float(np.max(abs(arr[:, 1]-arr[:, 2])))
+    if row["tag"].startswith("bench_"):
+        keep = arr[:, 0] >= 200
+        if keep.sum() >= 4:
+            for j, name in ((1, "C"), (2, "R")):
+                rec["slope_"+name] = float(-np.polyfit(np.log(arr[keep, 0]),
+                                                       np.log(arr[keep, j]), 1)[0])
+    return rec
 
 
-def load_prof(path):
-    if not os.path.exists(path):
-        return None, None
-    with open(path) as fh:
-        hdr = fh.readline().strip()
-    t = float(hdr.split("t=")[1].rstrip("]"))
-    return t, np.loadtxt(path)
+def spline_grid(row, theta, t):
+    # Reconstruct y and d theta/d y from the solver map. The grid is fixed
+    # by the *target* end time, including for prematurely stopped traces.
+    target = math.log(max(100.0, row["tmax"]*row["scale"]))
+    alpha = brentq(lambda x: x-math.log(x)-target, 1.0, 2*target)
+    y = np.linspace(-1., 1., row["N"])
+    high = math.atan(math.exp(alpha))
+    span = high - math.atan(math.exp(-alpha))
+    expected = (high-np.arctan(np.exp(-alpha*y)))/span
+    require(np.max(abs(expected-theta)) < 2e-11, "Inconsistent theta map")
+
+    def earlier_time(z):
+        return t * (high - math.atan(math.exp(-alpha*z))) / span
+
+    return y, t*alpha/(2*span*np.cosh(alpha*y)), earlier_time
 
 
-def fit_plateau_or_power(arr, tmin=1e3):
-    """Fit y(t) = y_inf + A * t^{-B} for t >= tmin; also pure power law A * t^{-B}."""
-    m = arr[:, 0] >= tmin
-    if m.sum() < 5:
-        return None
-    t = arr[m, 0]
-    y = arr[m, 1]
-    res = {"t_min": float(t[0]), "t_max": float(t[-1]), "y_last": float(y[-1])}
-    # Pure power law on log-log
-    if np.all(y > 0):
-        sl, ic = np.polyfit(np.log(t), np.log(y), 1)
-        pred = np.exp(ic) * t**sl
-        res["pl_exp"] = float(-sl)
-        res["pl_rmse"] = float(np.sqrt(np.mean((y - pred) ** 2)))
-    try:
-        popt, _ = curve_fit(
-            lambda x, yinf, A, B: yinf + A * x**(-B),
-            t,
-            y,
-            p0=[y[-1], y[0] - y[-1], 0.3],
-            bounds=([-5.0, -10.0, 0.02], [2.0, 10.0, 3.0]),
-            maxfev=10000,
-        )
-        pred = popt[0] + popt[1] * t**(-popt[2])
-        res["plat_yinf"] = float(popt[0])
-        res["plat_A"] = float(popt[1])
-        res["plat_B"] = float(popt[2])
-        res["plat_rmse"] = float(np.sqrt(np.mean((y - pred) ** 2)))
-    except Exception:
-        pass
-    return res
+def profile(path, row, trace):
+    with path.open() as fh:
+        t = float(next(fh).strip().split("t=")[1].rstrip("]"))
+    mat = np.loadtxt(path)
+    require(mat.shape == (row["N"], 6) and np.isfinite(mat).all(), path.name)
+    theta, tp, C, R, F, X = mat.T
+    require(np.all(np.diff(tp) > 0) and abs(t-row["tmax"]) < 1e-7, path.name)
+    require(np.max(abs(theta-tp/t)) < 2e-11, f"{path.name}: time grid")
+    f, fp, beta, w, m, ew = model(row)
+    p, s, lam = row["p"], row["s"], row["lam"]
+    q, r = float(C[0]), float(R[0])
+    y, jac, earlier_time = spline_grid(row, theta, t)
+
+    def integrate(values):
+        return float(CubicSpline(y, values*R*jac, bc_type="natural").integrate(-1, 1))
+
+    chi = integrate(1)
+    # The C++ solver clips the arguments of fp and fpp, but leaves the
+    # explicit multiplier C outside fpp unmodified. Reconstruct both
+    # the printed result and the raw, unclipped moment identity.
+    clipped = np.clip(C, -1., 1.)
+    fpp = p*(p-1)*lam*clipped**(p-2) + s*(s-1)*(1-lam)*clipped**(s-2)
+    energy = -integrate(fp(clipped)) - beta*f(q)
+    mu = integrate(fpp*C + fp(clipped)) + beta*q*fp(q)
+    raw_energy = -integrate(fp(C)) - beta*f(q)
+    radial = p*p*lam*C**(p-1) + s*s*(1-lam)*C**(s-1)
+    raw_mu = integrate(radial) + beta*q*fp(q)
+
+    # Finite-time version of (16) using the complete measure M_t. The
+    # radial-reaction mismatch is retained. No stationary split is fitted.
+    def A(k):
+        return beta*q**k + k*integrate(C**(k-1)) - m - k/w
+
+    ap, a_s = A(p), A(s)
+    raw_gap = ew-raw_energy
+    radial_term = (raw_mu-2*w)/p
+    s_term = -(s-p)*(1-lam)*a_s/p
+    err = max(abs(raw_gap-lam*ap-(1-lam)*a_s),
+              abs(p*raw_gap-(raw_mu-2*w)+(s-p)*(1-lam)*a_s))
+    require(err < 1e-10, f"{path.name}: moment identity")
+    rec = dict(t=t, N=row["N"], C0=q, R0=r, chi=chi, chi_trapezoid=float(-F[0]),
+               E=energy, E_W=ew, gap=ew-energy, mu=mu, X_mg=m, moment_error=err,
+               max_C_overshoot=float(max(0, np.max(C)-1)), min_R=float(np.min(R)),
+               E_clip_shift=energy-raw_energy, mu_clip_shift=mu-raw_mu,
+               A_p=ap, A_s=a_s, mu_minus_marginal=mu-2*w,
+               raw_gap=raw_gap, radial_term=radial_term, s_term=s_term,
+               combined_memory_proxy=q-beta*chi*fp(q),
+               trace=row["tag"] if trace else None)
+    # A fixed interval has a different meaning than the moving step cutoff.
+    cs = CubicSpline(y, C, bc_type="natural")
+    rs = CubicSpline(y, R*jac, bc_type="natural")
+    unit = brentq(lambda z: earlier_time(z)-1, -1., 1.)
+    rec["response_before_one"] = float(rs.integrate(-1, unit))
+    rec["C_at_one"] = float(cs(unit))
+    if trace is not None:
+        diffs = {key: abs(trace[key]-rec[key]) for key in ("t", "C0", "R0", "chi", "E", "mu")}
+        require(max(diffs.values()) < 1e-9, f"{path.name}: trace mismatch {diffs}")
+        rec["trace_discrepancies"] = diffs
+        rec["Delta_mem"] = trace["Delta_mem"]
+        rec["memory_fraction"] = trace["memory_fraction"]
+    if 0 < q < 1 and m*q*fp(q) <= beta*q*fp(q) <= m*fp(1):
+        # This is a finite-time *proxy* computed from the FFRT step.
+        cut = brentq(lambda c: m*c*fp(c) - beta*q*fp(q), q, 1.)
+        rec["step_C1"] = cut
+        rec["step_gap"] = beta*f(q)-m*f(cut)
+        rec["step_chi"] = 1/w + m*(1-cut)
+        rec["step_Q_residual"] = q-beta*rec["step_chi"]*fp(q)
+        # First crossing, with a separate check for a later recrossing.
+        i = int(np.flatnonzero(C >= cut)[0])
+        if i > 0 and np.all(C[i:] >= cut):
+            ycut = brentq(lambda x: float(cs(x))-cut, y[i-1], y[i])
+            rec["step_crossing_time"] = earlier_time(ycut)
+            rec["response_below_step"] = float(rs.integrate(-1, ycut))
+            # Sensitivity to a simpler interpolation and trapezoidal
+            # integration in the original waiting-time coordinate.
+            weight = (cut-C[i-1])/(C[i]-C[i-1])
+            ucut = tp[i-1]+weight*(tp[i]-tp[i-1])
+            rcut = R[i-1]+weight*(R[i]-R[i-1])
+            area = np.dot(np.diff(tp[:i]), R[:i-1]+R[1:i])/2
+            rec["response_below_step_trap"] = float(area + (ucut-tp[i-1])*(rcut+R[i-1])/2)
+    # An optional shape diagnostic, restricted to the earlier 5% of t.
+    # X is not sorted, so use the first upward crossing instead of searchsorted.
+    early = tp < .05*t
+    hits = np.flatnonzero(early & (X >= .5*m))
+    rec["max_X_early"] = float(np.max(X[early]))
+    if len(hits) and hits[0] > 0:
+        i = hits[0]
+        weight = (.5*m-X[i-1])/(X[i]-X[i-1])
+        rec["C_at_half_Xmg"] = float(C[i-1]+weight*(C[i]-C[i-1]))
+    return rec
+
+
+def analyze(folder, required):
+    out = {"runs": {}, "profiles": {}}
+    cases = load_cases()
+    mandatory = {"key"} if required == "key" else {"key", "grid"} if required == "full" else set()
+    print("Finite-time endpoints. M/Q = (R(t,0) + Delta_mem)/C(t,0)")
+    print("tag                              t       C0         E        E_W-E       dV        M/Q")
+    for row in cases:
+        tag = row["tag"]
+        path = folder / "runs" / (tag+".dat")
+        if not path.is_file():
+            require(row["group"] not in mandatory, f"Missing {path.name}")
+            continue
+        rec = load_trace(path, row)
+        require(rec["reached_tmax"] or row["group"] not in mandatory,
+                f"Incomplete run {tag}")
+        out["runs"][tag] = rec
+        suffix = "" if rec["reached_tmax"] else " (partial)"
+        print(f"{tag:27s} {rec['t']:8.2g} {rec['C0']:9.6f} {rec['E']:12.8f} "
+              f"{rec['gap']:11.4g} {rec['dV']:10.3g} {rec['memory_fraction']:9.6f}{suffix}")
+    print("\nFinite-time step test. S = integrated response before the predicted cut")
+    print("profile                     cut      S(spline)  S(trap)     step gap      actual gap   mu-2w")
+    for row in cases:
+        if row["profile"] == "-":
+            continue
+        path = folder / "profiles" / (row["profile"]+"_profile.txt")
+        if not path.is_file():
+            require(row["group"] not in mandatory, f"Missing {path.name}")
+            continue
+        trace = out["runs"].get(row["tag"])
+        rec = profile(path, row, trace)
+        out["profiles"][path.name] = rec
+        if "response_below_step" in rec:
+            print(f"{row['profile']:26s} {rec['step_C1']:8.6f} "
+                  f"{rec['response_below_step']:10.7f} {rec['response_below_step_trap']:10.7f} "
+                  f"{rec['step_gap']:13.7g} {rec['gap']:13.7g} {rec['mu_minus_marginal']:11.4g}")
+    return out
 
 
 def main():
-    data_dir = sys.argv[1] if len(sys.argv) > 1 else "submission/PC-005690/data"
-    runs_dir = os.path.join(data_dir, "runs")
-    prof_dir = os.path.join(data_dir, "profiles")
-    out = {"runs": {}, "profiles": {}, "fits": {}}
-
-    # Summarize every .dat file in runs/
-    print("=== RUN ENDPOINTS ===")
-    print(f"{'tag':22s} {'t_end':>9s} {'C0':>10s} {'R0':>11s} {'mu':>10s} {'E':>11s} {'F0':>10s} {'dV':>10s}")
-    for fn in sorted(glob.glob(os.path.join(runs_dir, "*.dat"))):
-        tag = os.path.splitext(os.path.basename(fn))[0]
-        arr = load_dat(fn)
-        if arr is None:
-            continue
-        last = arr[-1]
-        rec = {
-            "t": float(last[0]),
-            "C0": float(last[1]),
-            "R0": float(last[2]),
-            "mu": float(last[3]),
-            "E": float(last[4]),
-            "F0": float(last[5]),
-            "dV": float(last[6]),
-            "n_rows": int(len(arr)),
-        }
-        out["runs"][tag] = rec
-        print(
-            f"{tag:22s} {rec['t']:9.2e} {rec['C0']:10.6f} {rec['R0']:11.4e} "
-            f"{rec['mu']:10.6f} {rec['E']:11.6f} {rec['F0']:10.6f} {rec['dV']:10.2e}"
-        )
-
-        # Fit C0, R0, E for long runs (t >= 1e4)
-        if rec["t"] >= 9e3 and len(arr) >= 10:
-            tmin = 1e3 if rec["t"] >= 9e4 else 2e2
-            fc = fit_plateau_or_power(arr[:, [0, 1]], tmin=tmin)
-            fr = fit_plateau_or_power(arr[:, [0, 2]], tmin=tmin)
-            fe = fit_plateau_or_power(arr[:, [0, 4]], tmin=tmin)
-            out["fits"][tag] = {"C0": fc, "R0": fr, "E": fe}
-
-    # Print benchmark power-law exponents
-    print("\n=== BENCHMARK EXPONENTS (t >= 200) ===")
-    for tag in ["bench_p2_inf", "bench_p2_Tc", "bench_p3_inf", "bench_p25_inf", "bench_p34_inf"]:
-        arr = load_dat(os.path.join(runs_dir, f"{tag}.dat"))
-        if arr is None:
-            continue
-        m = arr[:, 0] >= 200
-        if m.sum() >= 4:
-            slC = -np.polyfit(np.log(arr[m, 0]), np.log(arr[m, 1]), 1)[0]
-            slR = -np.polyfit(np.log(arr[m, 0]), np.log(arr[m, 2]), 1)[0]
-            print(f"  {tag:16s}: C0 ~ t^-{slC:.4f}, R0 ~ t^-{slR:.4f}, max|dV|={np.max(np.abs(arr[:,6])):.2e}")
-
-    # Print plateau vs power-law fits for key finite-T runs
-    print("\n=== PLATEAU VS POWER-LAW FITS ===")
-    for tag in sorted(out["fits"].keys()):
-        if tag.startswith("bench_") or "_N" in tag:
-            continue
-        fc = out["fits"][tag]["C0"]
-        fr = out["fits"][tag]["R0"]
-        fe = out["fits"][tag]["E"]
-        if not (fc and fr and fe):
-            continue
-        c_inf = fc.get("plat_yinf", float("nan"))
-        c_B = fc.get("plat_B", float("nan"))
-        c_rm = fc.get("plat_rmse", float("nan"))
-        c_pr = fc.get("pl_rmse", float("nan"))
-        c_pe = fc.get("pl_exp", float("nan"))
-        r_inf = fr.get("plat_yinf", float("nan"))
-        e_inf = fe.get("plat_yinf", float("nan"))
-        print(
-            f"  {tag:18s}: C0_pl_exp={c_pe:.3f} (rmse={c_pr:.2e}) | "
-            f"C0_inf={c_inf:.4f} B={c_B:.3f} (rmse={c_rm:.2e}) | "
-            f"R0_inf={r_inf:.3e} | E_inf={e_inf:.6f}"
-        )
-
-    # Profile diagnostics: M1 marginality equation X_mg*C1*fp(C1) = beta*q0*fp(q0), M2 dE, Delta_mem
-    print("\n=== PROFILE DIAGNOSTICS (M1, M2, Delta_mem) ===")
-    prof_specs = [
-        ("p23_106_1e6_profile.txt", 2, 3, 0.5, 1.06, -1.550000),
-        ("p23_T1.06_profile.txt", 2, 3, 0.5, 1.06, -1.550000),
-        ("p23_T1.10_profile.txt", 2, 3, 0.5, 1.10, -1.550000),
-        ("p23_T1.15_profile.txt", 2, 3, 0.5, 1.15, -1.550000),
-        ("p23_T1.20_profile.txt", 2, 3, 0.5, 1.20, -1.550000),
-        ("p25_096_256_profile.txt", 2, 5, 0.5, 0.96, -1.701385),
-        ("hi25_T0.96_profile.txt", 2, 5, 0.5, 0.96, -1.701385),
-        ("hi25_T0.98_profile.txt", 2, 5, 0.5, 0.98, -1.701385),
-        ("hi25_T1.00_profile.txt", 2, 5, 0.5, 1.00, -1.701385),
-        ("sc25_T0.85_profile.txt", 2, 5, 0.5, 0.85, -1.701385),
-        ("sc25_T0.90_profile.txt", 2, 5, 0.5, 0.90, -1.701385),
-        ("p25l02_T0.88_profile.txt", 2, 5, 0.2, 0.88, -1.759955),
-        ("sc34_T0.805971_profile.txt", 3, 4, 0.5, 0.805971, -1.690476),
-        ("sc34_T0.82_profile.txt", 3, 4, 0.5, 0.82, -1.690476),
-        ("sc34_T0.835521_profile.txt", 3, 4, 0.5, 0.835521, -1.690476),
-        ("sc34_T0.845_profile.txt", 3, 4, 0.5, 0.845, -1.690476),
-        ("p34l75_T0.86_profile.txt", 3, 4, 0.75, 0.86, -1.664234),
-        ("p34l75_T0.8834_profile.txt", 3, 4, 0.75, 0.8834, -1.664234),
-    ]
-    print(f"{'profile':26s} {'t':>7s} {'q0':>7s} {'R0':>9s} {'Dmem':>8s} {'Dmem/q0':>7s} {'C1_M1':>7s} {'CmidX':>7s} {'chiM1':>7s} {'chi':>7s} {'dE_M2':>9s} {'maxX':>6s}")
-    for fn, p, s, l, T, EW in prof_specs:
-        t, a = load_prof(os.path.join(prof_dir, fn))
-        if a is None:
-            continue
-        th, tp, C, R, F, X = a.T
-        q0 = float(C[0])
-        r0 = float(R[0])
-        chi = float(-F[0])
-        beta = 1.0 / T
-        Dmem = (q0 - r0) - beta * chi * fp(q0, p, s, l)
-        fp1 = fp(1.0, p, s, l)
-        fpp1 = fpp(1.0, p, s, l)
-        Xmg = math.sqrt(fpp1) / fp1 - 1.0 / math.sqrt(fpp1)
-        qcl = math.sqrt(1.0 - fp1 / fpp1)
-        c1 = float(brentq(lambda c: Xmg * c * fp(c, p, s, l) - beta * q0 * fp(q0, p, s, l), q0, 1.5))
-        chiM1 = 1.0 / math.sqrt(fpp1) + Xmg * (1.0 - c1)
-        dE_M2 = beta * f(q0, p, s, l) - Xmg * f(c1, p, s, l)
-        m = (tp < 0.05 * t) & (X > -1.0) & (X < 10.0)
-        idx = int(np.searchsorted(X[m], 0.5 * Xmg)) if m.any() else 0
-        Cmid = float(C[m][min(idx, int(m.sum()) - 1)]) if m.any() else float("nan")
-        maxX = float(np.max(X[m])) if m.any() else float("nan")
-        rec = {
-            "t": t, "N": int(len(a)), "q0": q0, "R0": r0, "chi": chi,
-            "Dmem": float(Dmem), "Dmem_over_q0": float(Dmem / q0),
-            "C1_M1": c1, "Cmid_X": Cmid, "chi_M1": float(chiM1),
-            "dE_M2": float(dE_M2), "X_mg": float(Xmg), "q_cl": float(qcl),
-            "maxX": maxX,
-        }
-        out["profiles"][fn] = rec
-        print(
-            f"{fn:26s} {t:7.1e} {q0:7.4f} {r0:9.2e} {Dmem:8.5f} {Dmem/q0:7.4f} "
-            f"{c1:7.4f} {Cmid:7.4f} {chiM1:7.4f} {chi:7.4f} {dE_M2:9.6f} {maxX:6.3f}"
-        )
-
-    summary_path = os.path.join(data_dir, "summary.json")
-    with open(summary_path, "w") as fh:
-        json.dump(out, fh, indent=2)
-    print(f"\nWrote {summary_path}")
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("data", nargs="?", type=Path, default=HERE / "data")
+    parser.add_argument("--out", type=Path, help="Default is DATA/summary.json")
+    parser.add_argument("--require", choices=("key", "full"))
+    args = parser.parse_args()
+    out = analyze(args.data, args.require)
+    path = args.out or args.data / "summary.json"
+    with path.open("w", encoding="utf-8") as fh:
+        json.dump(out, fh, indent=2, allow_nan=False)
+        fh.write("\n")
 
 
 if __name__ == "__main__":
