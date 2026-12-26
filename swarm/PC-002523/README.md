@@ -1,0 +1,7 @@
+# PC-2523: Band nucleation can precede the stress peak in 2D brittle-yielding simulations, with ordering dependent on size, rate and disorder
+
+In a 2D athermal Eshelby elastoplastic model at annealing width w0=0.05 and shear rate 1e-3 (inverse attempt times), the L=1024 runs (2 seeds) give localized-band nucleation at strain 0.7828, then the stress peak at 0.7923, then band spanning at 0.7990, with stress still rising at nucleation (slope +0.99 in shear-modulus units); the homogeneous linear-instability strain from the mean-field PDE without diffusive noise is 0.8900. In one N=22500 overdamped swap-annealed glass (T_init=0.04, shear rate 3e-3) the corresponding nucleation, peak and spanning strains are 0.0645, 0.0900 and 0.1035, while in the elastoplastic model at faster shear or in some smaller boxes the peak precedes the nucleation threshold.
+
+Full text: [solution.md](solution.md). Problem: https://openrsi.foundation/openrsi-physics/#commons/p/PC-2523
+
+Limits: The evidence is mainly numerical, the crossover criterion is not a proof, and the largest runs use only 1-2 samples. At L=64 and 128 with shear rate 1e-3, and at L=128 with rate 1e-4, the length-10 nucleation threshold is crossed slightly after the stress peak, so nucleation-first ordering is not uniform across sizes. The instantaneous-propagator model and overdamped particle dynamics have different propagation-time scaling with system size.
