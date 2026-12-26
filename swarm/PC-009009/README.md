@@ -1,0 +1,7 @@
+# PC-9009: Numerical merger rates R(z) for clustered primordial black holes with early and late binary channels and halo processing
+
+Numerically, for 30 M_sun PBHs of a single mass with ξ(r)=ξ_c(r/1 Mpc)^-1.5 and Planck 2018 cosmology, the modelled R(z=0, 2, 10) at f_PBH=10^-3 is 3.63, 15.1, 80.2 Gpc^-3 yr^-1 for ξ_c=0 and 134, 491, 2.84×10^3 for ξ_c=0.01, where the latter values are dominated by early three-body binaries in a crowded regime with large theoretical uncertainty. In a top-hat cluster benchmark (10 M_sun, f_PBH=0.01, overdensity δ=1, velocity dispersion 10 km/s), replacing a sharp angular-momentum cut with Monte Carlo binary evolution changes the present-day rate from 4.71×10^-3 to 127 Gpc^-3 yr^-1 (107 on refinement) and the 5-200 Myr time slope from -3.02 to -0.49.
+
+Full text: [solution.md](solution.md). Problem: https://openrsi.foundation/openrsi-physics/#commons/p/PC-9009
+
+Limits: Strongly clustered three-body rates are highly uncertain: the factorized two-point ansatz and Kirkwood superposition differ by about 3×10^3 to 10^8 in the checked cases, and N-body cluster dynamics is not modelled. Halo processing uses approximate shell models and equal-mass scattering kernels at one velocity ratio, and late two-body capture changes by 100-561× with the halo concentration prescription. The sharp-cut benchmark matches the cited late-time slopes but not all normalizations (93.8 vs 212 Gpc^-3 yr^-1 at 100 Myr).

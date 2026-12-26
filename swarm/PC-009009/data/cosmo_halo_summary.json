@@ -1,0 +1,146 @@
+{
+  "aljaf_pure_PS": {
+    "mean_total_ratio_z_lt_2": 1.298894252,
+    "total_ratio_z0": 1.2752121,
+    "halo_ratio_z0": 1.3201505,
+    "f_in_z0": 0.85963348,
+    "hard_share_z0": 0.0015397488,
+    "soft_share_z0": 0.13720277,
+    "ion_cum_approx": 0.006701728204000001
+  },
+  "aljaf_pure_ST": {
+    "mean_total_ratio_z_lt_2": 1.2523564,
+    "total_ratio_z0": 1.2464159,
+    "halo_ratio_z0": 1.3724237,
+    "f_in_z0": 0.66165468,
+    "hard_share_z0": 0.0021106878,
+    "soft_share_z0": 0.13405658,
+    "ion_cum_approx": 0.0067109207769999995
+  },
+  "mixed_ode_f1": {
+    "mean_total_ratio_z_lt_2": 1.2962170800000001,
+    "total_ratio_z0": 1.2765453,
+    "halo_ratio_z0": 1.3217014,
+    "f_in_z0": 0.85963348,
+    "hard_share_z0": 0.0010182541,
+    "soft_share_z0": 0.13567824,
+    "ion_cum_approx": 0.005872053474
+  },
+  "mixed_ode_f01": {
+    "mean_total_ratio_z_lt_2": 1.22998276,
+    "total_ratio_z0": 1.0144798,
+    "halo_ratio_z0": 1.0168441,
+    "f_in_z0": 0.85963348,
+    "hard_share_z0": 0.0014654488,
+    "soft_share_z0": 0.22273679,
+    "ion_cum_approx": 0.008828236504000001
+  },
+  "mixed_ode_f001": {
+    "mean_total_ratio_z_lt_2": 1.162102336,
+    "total_ratio_z0": 1.1024186,
+    "halo_ratio_z0": 1.1191422,
+    "f_in_z0": 0.85963348,
+    "hard_share_z0": 0.00038772073,
+    "soft_share_z0": 0.31221469,
+    "ion_cum_approx": 0.009592668631000001
+  },
+  "mixed_ode_f0001": {
+    "mean_total_ratio_z_lt_2": 1.0626180848,
+    "total_ratio_z0": 1.066946,
+    "halo_ratio_z0": 1.0778774,
+    "f_in_z0": 0.85963348,
+    "hard_share_z0": 7.794513e-05,
+    "soft_share_z0": 0.48875835,
+    "ion_cum_approx": 0.00975609698
+  },
+  "mixed_mc_f1": {
+    "mean_total_ratio_z_lt_2": 1.2531936359999998,
+    "total_ratio_z0": 1.4060678,
+    "halo_ratio_z0": 1.4723731,
+    "f_in_z0": 0.85963348,
+    "hard_share_z0": 5.2428832e-06,
+    "soft_share_z0": 0.0,
+    "ion_cum_approx": 0.011112345030000002
+  },
+  "mixed_mc_f01": {
+    "mean_total_ratio_z_lt_2": 1.3431520880000003,
+    "total_ratio_z0": 1.2944663,
+    "halo_ratio_z0": 1.3425487,
+    "f_in_z0": 0.85963348,
+    "hard_share_z0": 2.6560536e-09,
+    "soft_share_z0": 0.0,
+    "ion_cum_approx": 0.02002549337
+  },
+  "mixed_mc_f001": {
+    "mean_total_ratio_z_lt_2": 1.280813828,
+    "total_ratio_z0": 1.3979143,
+    "halo_ratio_z0": 1.4628884,
+    "f_in_z0": 0.85963348,
+    "hard_share_z0": 1.0386346e-08,
+    "soft_share_z0": 0.0,
+    "ion_cum_approx": 0.03519521571
+  },
+  "mixed_mc_f0001": {
+    "mean_total_ratio_z_lt_2": 1.0437196,
+    "total_ratio_z0": 1.0648813,
+    "halo_ratio_z0": 1.0754755,
+    "f_in_z0": 0.85963348,
+    "hard_share_z0": 0.0,
+    "soft_share_z0": 0.0,
+    "ion_cum_approx": 0.060708524050000004
+  },
+  "iso_mc_f1_xi0": {
+    "mean_total_ratio_z_lt_2": 1.1874099333333334,
+    "total_ratio_z0": 1.3265969,
+    "halo_ratio_z0": 1.3362827,
+    "f_in_z0": 0.97119765,
+    "hard_share_z0": 6.1827431e-05,
+    "soft_share_z0": 4.30199e-09,
+    "ion_cum_approx": 0.010849314786
+  },
+  "iso_mc_f01_xi0": {
+    "mean_total_ratio_z_lt_2": 1.1945763777777778,
+    "total_ratio_z0": 1.3138421,
+    "halo_ratio_z0": 1.327374,
+    "f_in_z0": 0.95866535,
+    "hard_share_z0": 6.7749268e-06,
+    "soft_share_z0": 0.0,
+    "ion_cum_approx": 0.02077765576
+  },
+  "iso_mc_f001_xi0": {
+    "mean_total_ratio_z_lt_2": 1.1016967833333333,
+    "total_ratio_z0": 1.0610743,
+    "halo_ratio_z0": 1.0696006,
+    "f_in_z0": 0.8774961,
+    "hard_share_z0": 5.0054013e-07,
+    "soft_share_z0": 0.0,
+    "ion_cum_approx": 0.03820802126
+  },
+  "iso_mc_f01_xi1": {
+    "mean_total_ratio_z_lt_2": 1.0186169555555553,
+    "total_ratio_z0": 1.0253222,
+    "halo_ratio_z0": 1.5828814,
+    "f_in_z0": 0.043443111,
+    "hard_share_z0": 1.3381307e-07,
+    "soft_share_z0": 0.0,
+    "ion_cum_approx": 0.1116748826
+  },
+  "iso_mc_f001_xi1": {
+    "mean_total_ratio_z_lt_2": 1.1284870999999999,
+    "total_ratio_z0": 1.1335612,
+    "halo_ratio_z0": 1.3303898,
+    "f_in_z0": 0.4042535,
+    "hard_share_z0": 1.325138e-08,
+    "soft_share_z0": 0.0,
+    "ion_cum_approx": 0.1570475382
+  },
+  "conv_mixed_mc_f1_fine": {
+    "mean_total_ratio_z_lt_2": 1.278436205263158,
+    "total_ratio_z0": 1.1560401,
+    "halo_ratio_z0": 1.1808734,
+    "f_in_z0": 0.86270348,
+    "hard_share_z0": 5.4748668e-06,
+    "soft_share_z0": 9.3427767e-08,
+    "ion_cum_approx": 0.011849134033
+  }
+}
