@@ -1,0 +1,551 @@
+{
+  "ssc_fit_from_stokes2d": {
+    "tau_cond_ref_myr": 552.0464261303111,
+    "Ra_c_fit": 1688.1,
+    "a_fit_p13": 1.2898,
+    "r2_enh": 0.9933,
+    "rmse_enh": 0.0887,
+    "pts": [
+      {
+        "name": "p_eta_1e21",
+        "Ra_d": 51.7,
+        "tau_tail_myr": 552.05,
+        "enh_obs": 1.0,
+        "enh_fit": 1.0,
+        "w_ssc_cmyr": 0.001,
+        "tau_K_int": 142.76,
+        "tau_hp_int": 102.22
+      },
+      {
+        "name": "p_eta_3e20",
+        "Ra_d": 172.3,
+        "tau_tail_myr": 542.41,
+        "enh_obs": 1.018,
+        "enh_fit": 1.0,
+        "w_ssc_cmyr": 0.005,
+        "tau_K_int": 142.96,
+        "tau_hp_int": 104.01
+      },
+      {
+        "name": "p_eta_1e20",
+        "Ra_d": 516.8,
+        "tau_tail_myr": 514.85,
+        "enh_obs": 1.072,
+        "enh_fit": 1.0,
+        "w_ssc_cmyr": 0.019,
+        "tau_K_int": 143.88,
+        "tau_hp_int": 109.61
+      },
+      {
+        "name": "p_eta_3e19",
+        "Ra_d": 1722.8,
+        "tau_tail_myr": 405.87,
+        "enh_obs": 1.36,
+        "enh_fit": 1.353,
+        "w_ssc_cmyr": 0.117,
+        "tau_K_int": 156.97,
+        "tau_hp_int": 119.37
+      },
+      {
+        "name": "p_eta_1e19",
+        "Ra_d": 5168.4,
+        "tau_tail_myr": 225.16,
+        "enh_obs": 2.452,
+        "enh_fit": 2.642,
+        "w_ssc_cmyr": 0.323,
+        "tau_K_int": 186.29,
+        "tau_hp_int": 102.82
+      },
+      {
+        "name": "p_eta_5e18",
+        "Ra_d": 10336.8,
+        "tau_tail_myr": 171.39,
+        "enh_obs": 3.221,
+        "enh_fit": 3.223,
+        "w_ssc_cmyr": 0.618,
+        "tau_K_int": 153.75,
+        "tau_hp_int": 68.44
+      },
+      {
+        "name": "p_eta_3e18",
+        "Ra_d": 17227.9,
+        "tau_tail_myr": 144.54,
+        "enh_obs": 3.819,
+        "enh_fit": 3.703,
+        "w_ssc_cmyr": 0.933,
+        "tau_K_int": 135.45,
+        "tau_hp_int": 51.92
+      }
+    ]
+  },
+  "validation_vs_lubrication3d": {
+    "cases": [
+      {
+        "name": "hawaii_3d_noSSC_1e20",
+        "tau_3d_obs": 61.67,
+        "tau_ana_dobs": 83.77,
+        "rel_err_dobs": 0.358,
+        "tau_ana_dpred": 95.28,
+        "rel_err_dpred": 0.545,
+        "d_3d_obs_km": 66.7,
+        "d_pred_km": 99.9,
+        "f_exit": 0.095,
+        "beta_u": 0.66
+      },
+      {
+        "name": "hawaii_3d_SSC_3e19",
+        "tau_3d_obs": 55.68,
+        "tau_ana_dobs": 73.14,
+        "rel_err_dobs": 0.314,
+        "tau_ana_dpred": 82.97,
+        "rel_err_dpred": 0.49,
+        "d_3d_obs_km": 54.3,
+        "d_pred_km": 74.6,
+        "f_exit": 0.104,
+        "beta_u": 0.69
+      },
+      {
+        "name": "hawaii_3d_SSC_1e19",
+        "tau_3d_obs": 52.67,
+        "tau_ana_dobs": 65.57,
+        "rel_err_dobs": 0.245,
+        "tau_ana_dpred": 71.45,
+        "rel_err_dpred": 0.357,
+        "d_3d_obs_km": 49.7,
+        "d_pred_km": 61.0,
+        "f_exit": 0.089,
+        "beta_u": 0.7
+      },
+      {
+        "name": "hawaii_3d_fc25",
+        "tau_3d_obs": 58.15,
+        "tau_ana_dobs": 82.19,
+        "rel_err_dobs": 0.413,
+        "tau_ana_dpred": 92.23,
+        "rel_err_dpred": 0.586,
+        "d_3d_obs_km": 48.7,
+        "d_pred_km": 74.6,
+        "f_exit": 0.101,
+        "beta_u": 0.71
+      },
+      {
+        "name": "hawaii_3d_grow2p5x",
+        "tau_3d_obs": 32.69,
+        "tau_ana_dobs": 34.13,
+        "rel_err_dobs": 0.044,
+        "tau_ana_dpred": 38.01,
+        "rel_err_dpred": 0.163,
+        "d_3d_obs_km": 46.0,
+        "d_pred_km": 74.6,
+        "f_exit": 0.008,
+        "beta_u": 0.74
+      },
+      {
+        "name": "iceland_3d_dT120_3e19",
+        "tau_3d_obs": 84.02,
+        "tau_ana_dobs": 76.51,
+        "rel_err_dobs": -0.089,
+        "tau_ana_dpred": 75.43,
+        "rel_err_dpred": -0.102,
+        "d_3d_obs_km": 94.9,
+        "d_pred_km": 92.7,
+        "f_exit": 0.0,
+        "beta_u": 1.01
+      },
+      {
+        "name": "louisville_3d_3e19",
+        "tau_3d_obs": 57.12,
+        "tau_ana_dobs": 59.12,
+        "rel_err_dobs": 0.035,
+        "tau_ana_dpred": 73.63,
+        "rel_err_dpred": 0.289,
+        "d_3d_obs_km": 34.9,
+        "d_pred_km": 57.3,
+        "f_exit": 0.069,
+        "beta_u": 0.75
+      },
+      {
+        "name": "capeverde_3d_3e19",
+        "tau_3d_obs": 85.52,
+        "tau_ana_dobs": 97.39,
+        "rel_err_dobs": 0.139,
+        "tau_ana_dpred": 92.73,
+        "rel_err_dpred": 0.084,
+        "d_3d_obs_km": 75.8,
+        "d_pred_km": 67.5,
+        "f_exit": 0.0,
+        "beta_u": 0.9
+      },
+      {
+        "name": "young_ocean_3d",
+        "tau_3d_obs": 49.98,
+        "tau_ana_dobs": 50.53,
+        "rel_err_dobs": 0.011,
+        "tau_ana_dpred": 64.91,
+        "rel_err_dpred": 0.299,
+        "d_3d_obs_km": 48.3,
+        "d_pred_km": 69.6,
+        "f_exit": 0.048,
+        "beta_u": 0.7
+      },
+      {
+        "name": "cont_150km_3d",
+        "tau_3d_obs": 87.79,
+        "tau_ana_dobs": 103.07,
+        "rel_err_dobs": 0.174,
+        "tau_ana_dpred": 101.47,
+        "rel_err_dpred": 0.156,
+        "d_3d_obs_km": 65.3,
+        "d_pred_km": 62.8,
+        "f_exit": 0.001,
+        "beta_u": 0.78
+      },
+      {
+        "name": "craton_220km_3d",
+        "tau_3d_obs": 92.5,
+        "tau_ana_dobs": 116.35,
+        "rel_err_dobs": 0.258,
+        "tau_ana_dpred": 115.11,
+        "rel_err_dpred": 0.244,
+        "d_3d_obs_km": 65.2,
+        "d_pred_km": 62.8,
+        "f_exit": 0.001,
+        "beta_u": 0.78
+      }
+    ],
+    "mape_dobs": 0.189,
+    "bias_dobs": 0.173,
+    "rmse_d_frac": 0.397
+  },
+  "class_predictions_myr": {
+    "on_ridge_thermal": {
+      "p50": 45.29,
+      "p16": 30.79,
+      "p84": 62.94,
+      "p2p5": 21.85,
+      "p97p5": 81.28,
+      "p_in_35_55": 0.457,
+      "p_gt_45": 0.506,
+      "f_top_p50": 0.493,
+      "Nu_ssc_p50": 2.68,
+      "holds_45": "holds"
+    },
+    "on_ridge_comp": {
+      "p50": 70.46,
+      "p16": 55.46,
+      "p84": 87.25,
+      "p2p5": 44.06,
+      "p97p5": 102.67,
+      "p_in_35_55": 0.15,
+      "p_gt_45": 0.969,
+      "f_top_p50": 0.491,
+      "Nu_ssc_p50": 2.54,
+      "holds_45": "marginal"
+    },
+    "near_ridge_thermal": {
+      "p50": 49.59,
+      "p16": 35.11,
+      "p84": 67.48,
+      "p2p5": 25.24,
+      "p97p5": 87.37,
+      "p_in_35_55": 0.466,
+      "p_gt_45": 0.614,
+      "f_top_p50": 0.417,
+      "Nu_ssc_p50": 2.24,
+      "holds_45": "holds"
+    },
+    "young_ocean_lt20Myr": {
+      "p50": 59.84,
+      "p16": 45.84,
+      "p84": 75.84,
+      "p2p5": 35.35,
+      "p97p5": 93.71,
+      "p_in_35_55": 0.348,
+      "p_gt_45": 0.855,
+      "f_top_p50": 0.403,
+      "Nu_ssc_p50": 2.24,
+      "holds_45": "marginal"
+    },
+    "old_ocean_gt50Myr_fast": {
+      "p50": 91.64,
+      "p16": 74.03,
+      "p84": 112.0,
+      "p2p5": 61.1,
+      "p97p5": 135.45,
+      "p_in_35_55": 0.004,
+      "p_gt_45": 1.0,
+      "f_top_p50": 0.262,
+      "Nu_ssc_p50": 1.92,
+      "holds_45": "fails"
+    },
+    "old_ocean_gt50Myr_slow": {
+      "p50": 128.25,
+      "p16": 105.68,
+      "p84": 154.45,
+      "p2p5": 89.22,
+      "p97p5": 186.08,
+      "p_in_35_55": 0.0,
+      "p_gt_45": 1.0,
+      "f_top_p50": 0.284,
+      "Nu_ssc_p50": 2.47,
+      "holds_45": "fails"
+    },
+    "old_ocean_thermal_only": {
+      "p50": 88.95,
+      "p16": 70.14,
+      "p84": 112.19,
+      "p2p5": 56.55,
+      "p97p5": 138.63,
+      "p_in_35_55": 0.018,
+      "p_gt_45": 1.0,
+      "f_top_p50": 0.261,
+      "Nu_ssc_p50": 1.92,
+      "holds_45": "fails"
+    },
+    "old_ocean_comp50": {
+      "p50": 120.44,
+      "p16": 101.3,
+      "p84": 139.4,
+      "p2p5": 87.81,
+      "p97p5": 155.82,
+      "p_in_35_55": 0.0,
+      "p_gt_45": 1.0,
+      "f_top_p50": 0.261,
+      "Nu_ssc_p50": 1.92,
+      "holds_45": "fails"
+    },
+    "old_ocean_comp_pure": {
+      "p50": 147.55,
+      "p16": 115.2,
+      "p84": 178.81,
+      "p2p5": 102.1,
+      "p97p5": 192.71,
+      "p_in_35_55": 0.0,
+      "p_gt_45": 1.0,
+      "f_top_p50": 0.262,
+      "Nu_ssc_p50": 1.92,
+      "holds_45": "fails"
+    },
+    "cont_mobile_magmatic": {
+      "p50": 120.7,
+      "p16": 96.37,
+      "p84": 150.2,
+      "p2p5": 77.68,
+      "p97p5": 183.84,
+      "p_in_35_55": 0.0,
+      "p_gt_45": 1.0,
+      "f_top_p50": 0.266,
+      "Nu_ssc_p50": 2.23,
+      "holds_45": "fails"
+    },
+    "cont_craton_amagmatic": {
+      "p50": 177.29,
+      "p16": 137.79,
+      "p84": 227.27,
+      "p2p5": 109.0,
+      "p97p5": 287.96,
+      "p_in_35_55": 0.0,
+      "p_gt_45": 1.0,
+      "f_top_p50": 0.195,
+      "Nu_ssc_p50": 2.17,
+      "holds_45": "fails"
+    }
+  },
+  "benchmark_swells_myr": {
+    "Iceland_thermal": {
+      "p50": 35.04,
+      "p16": 28.91,
+      "p84": 39.89,
+      "p2p5": 23.71,
+      "p97p5": 43.27,
+      "p_in_35_55": 0.503,
+      "p_gt_45": 0.005,
+      "f_top_p50": 0.502,
+      "Nu_ssc_p50": 2.99
+    },
+    "Iceland_th_plus_comp": {
+      "p50": 41.29,
+      "p16": 36.53,
+      "p84": 45.16,
+      "p2p5": 31.98,
+      "p97p5": 47.91,
+      "p_in_35_55": 0.905,
+      "p_gt_45": 0.172,
+      "f_top_p50": 0.502,
+      "Nu_ssc_p50": 3.02
+    },
+    "Hawaii_steady_thermal": {
+      "p50": 86.39,
+      "p16": 70.17,
+      "p84": 107.04,
+      "p2p5": 59.05,
+      "p97p5": 130.5,
+      "p_in_35_55": 0.007,
+      "p_gt_45": 1.0,
+      "f_top_p50": 0.261,
+      "Nu_ssc_p50": 2.14
+    },
+    "Hawaii_steady_comp25": {
+      "p50": 92.49,
+      "p16": 79.45,
+      "p84": 108.1,
+      "p2p5": 69.33,
+      "p97p5": 125.83,
+      "p_in_35_55": 0.0,
+      "p_gt_45": 1.0,
+      "f_top_p50": 0.261,
+      "Nu_ssc_p50": 2.14
+    },
+    "Hawaii_grow2p5x_70Myr": {
+      "p50": 38.2,
+      "p16": 34.45,
+      "p84": 41.64,
+      "p2p5": 31.3,
+      "p97p5": 44.19,
+      "p_in_35_55": 0.798,
+      "p_gt_45": 0.011,
+      "f_top_p50": 0.261,
+      "Nu_ssc_p50": 2.14
+    },
+    "Hawaii_lowEta_SSC": {
+      "p50": 58.19,
+      "p16": 49.58,
+      "p84": 67.26,
+      "p2p5": 43.97,
+      "p97p5": 77.16,
+      "p_in_35_55": 0.365,
+      "p_gt_45": 0.961,
+      "f_top_p50": 0.208,
+      "Nu_ssc_p50": 3.26
+    },
+    "Louisville_weak": {
+      "p50": 46.34,
+      "p16": 41.53,
+      "p84": 51.07,
+      "p2p5": 37.23,
+      "p97p5": 55.0,
+      "p_in_35_55": 0.97,
+      "p_gt_45": 0.609,
+      "f_top_p50": 0.247,
+      "Nu_ssc_p50": 1.2
+    },
+    "CapeVerde_slow_old": {
+      "p50": 127.35,
+      "p16": 106.18,
+      "p84": 153.65,
+      "p2p5": 90.74,
+      "p97p5": 185.11,
+      "p_in_35_55": 0.0,
+      "p_gt_45": 1.0,
+      "f_top_p50": 0.273,
+      "Nu_ssc_p50": 2.43
+    }
+  },
+  "Bi_bg_ablation_myr": [
+    {
+      "Bi_bg": "0.2",
+      "on_ridge_ssc": 96.1,
+      "old_ocean_ssc": 234.9,
+      "old_ocean_cond": 257.1,
+      "craton_ssc": 533.6
+    },
+    {
+      "Bi_bg": "0.5",
+      "on_ridge_ssc": 77.0,
+      "old_ocean_ssc": 166.0,
+      "old_ocean_cond": 188.6,
+      "craton_ssc": 352.1
+    },
+    {
+      "Bi_bg": "1.0",
+      "on_ridge_ssc": 61.6,
+      "old_ocean_ssc": 122.6,
+      "old_ocean_cond": 140.3,
+      "craton_ssc": 252.0
+    },
+    {
+      "Bi_bg": "2.0",
+      "on_ridge_ssc": 48.9,
+      "old_ocean_ssc": 92.9,
+      "old_ocean_cond": 104.4,
+      "craton_ssc": 188.6
+    },
+    {
+      "Bi_bg": "5.0",
+      "on_ridge_ssc": 38.3,
+      "old_ocean_ssc": 71.2,
+      "old_ocean_cond": 76.7,
+      "craton_ssc": 144.8
+    },
+    {
+      "Bi_bg": "inf",
+      "on_ridge_ssc": 29.2,
+      "old_ocean_ssc": 54.7,
+      "old_ocean_cond": 54.7,
+      "craton_ssc": 112.8
+    }
+  ],
+  "global_53_swells": {
+    "n_swells_active": 48,
+    "H20_mag_QB_mgs": 46.18,
+    "H20_mag_QH_TW": 1.92,
+    "H20_5ama_QB_mgs": 6.16,
+    "rev_mag_QB_mgs": {
+      "p50": 27.91,
+      "p16": 24.2,
+      "p84": 31.28,
+      "p2p5": 21.34,
+      "p97p5": 33.83
+    },
+    "rev_mag_QH_TW": {
+      "p50": 1.16,
+      "p16": 1.01,
+      "p84": 1.3
+    },
+    "rev_5ama_QB_mgs": {
+      "p50": 1.9,
+      "p16": 1.56,
+      "p84": 2.24
+    },
+    "rev_53_QB_mgs": {
+      "p50": 29.84,
+      "p16": 25.82,
+      "p84": 33.45
+    },
+    "obs_ratio_test": {
+      "n_all": 37,
+      "loglog_slope_U_all": -0.741,
+      "spearman_rho_all": -0.522,
+      "spearman_p_all": 0.000914,
+      "n_ocean_noEaster": 31,
+      "loglog_slope_U_ocean": -0.796,
+      "spearman_rho_ocean": -0.624,
+      "spearman_p_ocean": 0.000177,
+      "median_tau_KA_fast_gt40": 34.0,
+      "median_tau_KA_slow_lt20": 133.4
+    },
+    "mc_check": {
+      "n_mc": 20000
+    }
+  },
+  "mc_convergence": {
+    "5000": {
+      "rev_mag_p50": 27.88,
+      "rev_mag_p16": 24.21,
+      "rev_mag_p84": 31.21,
+      "rev_5ama_p50": 1.9
+    },
+    "20000": {
+      "rev_mag_p50": 27.91,
+      "rev_mag_p16": 24.2,
+      "rev_mag_p84": 31.28,
+      "rev_5ama_p50": 1.9
+    },
+    "40000": {
+      "rev_mag_p50": 27.92,
+      "rev_mag_p16": 24.21,
+      "rev_mag_p84": 31.28,
+      "rev_5ama_p50": 1.9
+    }
+  }
+}

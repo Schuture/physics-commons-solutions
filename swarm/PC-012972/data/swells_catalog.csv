@@ -1,0 +1,54 @@
+name,is_continental,swell_class,hL_est_km,hL_lo_km,hL_hi_km,QB_sleep1990_mgs,QB_ka2014_geom_mgs,QB_ka2014_mfil_vol_mgs,QB_hoggard2020_mgs,V_hoggard_1e6km3,W_ka_km,E_ka_m,U_impl_hs3_mmyr,U_ka_table4_hs3_mmyr,tau_vs_ka_geom_myr,note
+Afar,1,cont_rift_mag,65,45,90,1.2,1.11,2.14,3.29,1.46,1000.0,869.11,19.18,17.67,133.38,On-rift continental plume (East African/Red Sea)
+Ascension,0,near_ridge,30,15,50,,0.11,0.11,0.36,0.2324,100.0,487.72,48.61,,147.27,"Near Mid-Atlantic Ridge, composite w/ St Helena"
+Azores,0,on_ridge,15,5,30,1.1,0.85,0.38,0.85,0.5487,1000.0,823.4,22.25,,45.0,"Mid-Atlantic Ridge triple junction, composite w/ Great Meteor"
+Baja,1,cont_margin,70,45,100,0.3,0.13,0.01,,,80.0,320.89,76.07,,,NS in Hoggard 2020; continental margin
+Balleny,0,near_ridge,45,25,70,,0.19,0.04,2.22,1.433,300.0,825.57,16.53,,525.79,Young-intermediate Antarctic ocean
+Bermuda,0,ocean_old,105,90,120,1.1,0.66,0.11,0.34,0.2195,900.0,414.86,38.1,,23.18,Old Atlantic (>120 Myr); underplating debated (2025GL118279)
+Bouvet,0,on_ridge,15,5,30,0.4,0.06,0.06,0.37,0.2388,200.0,435.64,14.84,15.49,277.5,"South Atlantic triple junction, composite w/ Meteor"
+Bowie,0,near_ridge,35,20,55,0.3,0.07,0.05,0.51,0.3292,135.0,410.41,27.23,,327.86,"NE Pacific near Juan de Fuca ridge, composite w/ Cobb"
+Cameroon,1,cont_mag,110,80,145,,0.37,0.0,1.09,0.4837,475.0,1067.5,10.96,,132.57,African continental-oceanic volcanic line
+Canary,0,ocean_old,110,95,125,1.0,0.57,0.29,0.93,0.6003,370.0,1507.62,22.02,,73.42,Old slow Atlantic (>140 Myr)
+Cape Verde,0,ocean_old,105,90,120,1.6,1.05,0.32,2.36,1.5234,875.0,1223.55,21.14,21.06,101.14,"Old slow Atlantic (~125 Myr), strong asthenospheric support"
+Caroline,0,ocean_young,55,35,75,1.6,0.86,0.85,0.99,0.639,200.0,779.56,118.88,,51.8,"Fast Pacific, intermediate-young seafloor"
+Cobb,0,on_ridge,18,5,35,0.3,,0.12,0.51,0.3292,,,,,,Near/on Juan de Fuca ridge (Sleep 1990 on-axis)
+Comores,0,ocean_old,105,85,120,,0.18,0.07,1.04,0.6713,270.0,1091.34,13.17,,260.0,Old slow Somali Basin
+Crozet,0,ocean_int,75,55,95,0.5,0.4,0.25,1.16,0.7488,750.0,1755.76,6.55,6.46,130.5,"Slow SW Indian plate, composite w/ Marion"
+Discovery,0,near_ridge,55,35,75,0.5,0.16,0.04,0.43,0.2776,675.0,661.96,7.72,,120.94,"South Atlantic, composite w/ Tristan"
+Easter,0,on_ridge,12,5,25,3.3,0.56,0.7,0.06,0.0387,625.0,590.87,32.68,,4.82,East Pacific Rise (~150 mm/yr full spreading)
+East Australia,1,cont_mag,105,80,135,0.9,0.08,0.55,,,160.0,84.23,89.17,,,NS in Hoggard 2020; eastern Australian margin
+Eifel,1,cont_mag,95,70,125,,0.12,0.01,0.05,0.0222,310.0,300.0,19.38,,18.75,European Cenozoic mobile belt
+Fernando,0,ocean_old,95,80,115,0.5,0.96,0.51,0.65,0.4196,725.0,584.53,48.82,,30.47,Equatorial Atlantic (>80 Myr)
+Galapagos,0,on_ridge,15,5,30,1.0,0.54,0.33,1.88,1.2135,855.0,636.18,21.4,,156.67,Near/on Galapagos Spreading Center
+Great Meteor,0,ocean_old,95,75,115,0.5,0.44,0.18,0.85,0.5487,395.0,1072.56,22.38,,86.93,"Old slow Atlantic, composite w/ Azores"
+Hawaii,0,ocean_old,95,85,110,8.7,4.66,4.9,2.78,1.7945,1200.0,795.51,105.21,104.3,26.85,Calibration swell; old fast Pacific (~85-100 Myr)
+Hoggar,1,cont_mag,135,100,170,0.9,0.39,0.25,0.23,0.1021,650.0,434.62,20.74,,26.54,"Sahara swell, slow African plate"
+Iceland,0,on_ridge,12,5,25,1.4,1.4,1.52,4.07,2.6272,700.0,1575.65,27.36,,130.82,"Calibration swell; Mid-Atlantic Ridge, slow spreading"
+Juan Fernandez,0,ocean_int,60,40,80,1.6,0.19,0.2,1.15,0.7423,250.0,473.53,34.59,,272.37,"Nazca plate, composite w/ San Felix"
+Kerguelen,0,ocean_old,85,65,110,0.5,0.28,0.73,1.12,0.723,950.0,2050.69,3.1,1.65,180.0,"Slow Antarctic plate, large oceanic plateau"
+Lord Howe,0,ocean_old,95,75,115,0.9,0.71,0.0,,,175.0,1119.86,78.08,,,NS in Hoggard 2020; Tasman Sea
+Louisville,0,ocean_old,90,75,105,0.9,0.63,0.6,0.19,0.1226,375.0,357.19,101.37,,13.57,Old fast Pacific (~75 Myr)
+Macdonald,0,ocean_young,55,35,75,3.3,3.45,1.18,0.63,0.4067,575.0,1099.69,117.59,,8.22,South Pacific Superswell region (young/BLL)
+Marie Byrd,1,cont_mag,100,70,135,,,,1.19,0.5281,,,,,,West Antarctic rift
+Marion,0,near_ridge,35,15,55,,0.02,0.01,1.16,0.7488,175.0,302.27,8.15,,2610.0,"Near SW Indian Ridge, composite w/ Crozet"
+Marquesas,0,ocean_young,65,45,85,3.3,1.96,0.55,0.88,0.568,515.0,693.39,118.3,,20.2,South Pacific Superswell
+Meteor,0,near_ridge,55,35,80,0.5,0.0,0.03,0.37,0.2388,0.0,0.0,,,,"South Atlantic, composite w/ Bouvet"
+Pitcairn,0,ocean_young,45,25,65,3.3,2.01,0.45,0.29,0.1872,770.0,471.66,119.28,,6.49,South Pacific Superswell (young seafloor)
+Raton,1,cont_mag,105,75,140,,0.51,0.26,1.21,0.537,325.0,741.05,31.81,,106.76,Western US / Great Plains margin
+Reunion,0,ocean_old,85,70,105,1.9,0.06,0.07,2.02,1.3039,395.0,261.92,12.5,13.1,1515.0,Slow Indian/African plate (~65 Myr)
+Samoa,0,ocean_old,100,85,115,1.6,2.56,1.2,2.23,1.4395,375.0,1242.78,118.39,,39.2,Old fast Pacific (>100 Myr)
+San Felix,0,ocean_young,55,35,75,1.6,0.16,0.27,1.15,0.7423,250.0,428.48,32.19,31.91,323.44,"Nazca plate, composite w/ Juan Fernandez"
+Soccorro,0,near_ridge,25,10,45,,0.22,0.05,0.37,0.2388,200.0,286.4,82.78,,75.68,Near East Pacific Rise
+St Helena,0,ocean_int,65,45,85,0.5,0.13,0.03,0.36,0.2324,650.0,313.72,13.74,13.45,124.62,"Slow Atlantic, composite w/ Ascension"
+St Paul,0,near_ridge,20,8,40,,0.07,0.02,,,495.0,741.3,4.11,,,NS in Hoggard 2020; SE Indian Ridge
+Tahiti,0,ocean_int,75,60,90,3.3,1.79,1.86,1.49,0.9618,315.0,1030.01,118.9,,37.46,"Society, South Pacific Superswell"
+Tasmantid,0,ocean_old,95,75,115,0.9,0.19,0.06,,,200.0,245.07,83.55,,,NS in Hoggard 2020; Tasman Sea
+Tibesti,1,cont_mag,130,100,165,,0.47,0.35,0.19,0.0843,495.0,707.08,20.17,,18.19,"Sahara swell, slow African plate"
+Trindade,0,ocean_old,95,80,115,0.5,0.2,0.11,1.52,0.9812,325.0,284.43,46.63,,342.0,Old slow South Atlantic
+Tristan,0,near_ridge,45,25,65,1.7,0.21,0.27,0.43,0.2776,805.0,571.14,9.84,,92.14,"Near Mid-Atlantic Ridge, composite w/ Discovery"
+Yellowstone,1,cont_mag,95,65,130,1.5,0.49,0.0,1.21,0.537,525.0,519.37,26.99,,111.12,North American Basin & Range / Snake River Plain
+Angola,1,cont_amagmatic,145,110,190,,,,1.58,0.7012,,,,,,Amagmatic African swell (continental)
+Atlas,1,cont_amagmatic,130,95,170,,,,0.75,0.3328,,,,,,Amagmatic African swell (continental)
+Fouta Djallon,1,cont_amagmatic,160,120,210,,,,1.0,0.4438,,,,,,Amagmatic African swell (West African margin/craton)
+Namibia,1,cont_amagmatic,145,110,190,,,,1.0,0.4438,,,,,,Amagmatic African swell (continental)
+South Africa,1,cont_amagmatic,175,130,230,,,,1.83,0.8121,,,,,,Amagmatic African swell (Kaapvaal/southern Africa)

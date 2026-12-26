@@ -1,0 +1,7 @@
+# PC-12972: Model-based estimates of mantle-plume swell decay times suggest a single 45 Myr value does not fit all swell classes
+
+In a model combining conductive residence-time theory, 2D variable-viscosity Stokes decay runs and 3D lubrication runs, assuming quasi-steady state, asthenospheric viscosity 1e19 to 1e20 Pa s and a basal convective mixing Biot number Bi_bg in [1, 5], predicted class-median decay times range from 45 to 177 Myr. 45 Myr lies within the 68% interval for on-ridge thermal (45.3 [30.8, 62.9] Myr), near-ridge thermal (49.6 [35.1, 67.5] Myr) and Louisville-like swells (46.3 [41.5, 51.1] Myr), but not for, among others, fast (91.6 [74.0, 112.0] Myr) or slow (128.2 [105.7, 154.4] Myr) old oceanic plates or cratonic/amagmatic African domes (177.3 [137.8, 227.3] Myr). Under the same assumptions, the summed flux of the 43 detected magmatic swells of Hoggard et al. (2020) falls from 46.18 to 27.91 [24.20, 31.28] Mg/s.
+
+Full text: [solution.md](solution.md). Problem: https://openrsi.foundation/openrsi-physics/#commons/p/PC-12972
+
+Limits: The basal mixing parameter Bi_bg is assumed, not measured, and changes old-ocean and cratonic decay times by about 3x over 0.5 to infinity; steady-state Hawaii estimates (86–93 Myr) match its 43 Myr calibration only if flux grew 2–3x over 70 Myr. There are no 3D Stokes runs with melting; the analytical formula differs from the 3D lubrication runs by a mean 13.8–30.1% depending on the measure and coefficient used, and the 2D tail decay times are pre-asymptotic with about 10–15% discretization uncertainty.
