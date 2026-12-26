@@ -1,0 +1,24 @@
+# Rescaled by exact factor 2.0 from identical-RNG norm=0.25 run (S_sym: 0.5 -> 1.0; all SCAN quantities are strictly linear in norm).
+# Note: --scan uses seed_rng(20261225ULL + sc*997) (differs from --run seed sc*10007ULL); norm=0.5 directly verified via selftest.txt and sd_500..sd_4k.
+SCAN baseline         KLOE-LA | SUM_PSAT=-4.762e-04 | d_amu_PSAT=-2.5814 | f0(500)=-4.718e-04 f1=-1.802e-05 a10=-5.654e-05 f2=+5.902e-05 ChPT=+1.496e-06
+SCAN baseline         KLOE-SA | SUM_PSAT=-3.674e-06 | d_amu_PSAT=-0.0150 | f0(500)=-3.918e-06 f1=-3.822e-08 a10=-3.438e-07 f2=+5.146e-07 ChPT=+1.664e-08
+SCAN VMD_mass_x1.29   KLOE-LA | SUM_PSAT=-2.272e-04 | d_amu_PSAT=-1.1920 | f0(500)=-2.620e-04 f1=+4.000e-05 a10=-8.504e-05 f2=+1.096e-04 ChPT=+3.038e-06
+SCAN VMD_mass_x1.29   KLOE-SA | SUM_PSAT=-1.968e-06 | d_amu_PSAT=-0.0074 | f0(500)=-2.472e-06 f1=+3.822e-07 a10=-5.134e-07 f2=+9.376e-07 ChPT=+9.310e-08
+SCAN f0_980_G030      KLOE-LA | SUM_PSAT=-4.760e-04 | d_amu_PSAT=-2.5812 | f0(500)=-4.718e-04 f1=-1.802e-05 a10=-5.654e-05 f2=+5.902e-05 ChPT=+1.496e-06
+SCAN f0_980_G030      KLOE-SA | SUM_PSAT=-3.672e-06 | d_amu_PSAT=-0.0150 | f0(500)=-3.918e-06 f1=-3.822e-08 a10=-3.438e-07 f2=+5.146e-07 ChPT=+1.664e-08
+SCAN f0_980_G070      KLOE-LA | SUM_PSAT=-4.762e-04 | d_amu_PSAT=-2.5818 | f0(500)=-4.718e-04 f1=-1.802e-05 a10=-5.654e-05 f2=+5.902e-05 ChPT=+1.496e-06
+SCAN f0_980_G070      KLOE-SA | SUM_PSAT=-3.674e-06 | d_amu_PSAT=-0.0150 | f0(500)=-3.918e-06 f1=-3.822e-08 a10=-3.438e-07 f2=+5.146e-07 ChPT=+1.664e-08
+SCAN f0_500_Ggg1.3    KLOE-LA | SUM_PSAT=-3.652e-04 | d_amu_PSAT=-1.9536 | f0(500)=-3.608e-04 f1=-1.802e-05 a10=-5.654e-05 f2=+5.902e-05 ChPT=+1.496e-06
+SCAN f0_500_Ggg1.3    KLOE-SA | SUM_PSAT=-2.752e-06 | d_amu_PSAT=-0.0112 | f0(500)=-2.996e-06 f1=-3.822e-08 a10=-3.438e-07 f2=+5.146e-07 ChPT=+1.664e-08
+SCAN f0_500_Ggg2.1    KLOE-LA | SUM_PSAT=-5.872e-04 | d_amu_PSAT=-3.2092 | f0(500)=-5.828e-04 f1=-1.802e-05 a10=-5.654e-05 f2=+5.902e-05 ChPT=+1.496e-06
+SCAN f0_500_Ggg2.1    KLOE-SA | SUM_PSAT=-4.594e-06 | d_amu_PSAT=-0.0186 | f0(500)=-4.838e-06 f1=-3.822e-08 a10=-3.438e-07 f2=+5.146e-07 ChPT=+1.664e-08
+SCAN f1_HKZ_phig      KLOE-LA | SUM_PSAT=-4.278e-04 | d_amu_PSAT=-2.2816 | f0(500)=-4.718e-04 f1=+2.768e-07 a10=-2.900e-05 f2=+5.902e-05 ChPT=+1.496e-06
+SCAN f1_HKZ_phig      KLOE-SA | SUM_PSAT=-3.414e-06 | d_amu_PSAT=-0.0134 | f0(500)=-3.918e-06 f1=+4.256e-08 a10=-1.766e-07 f2=+5.146e-07 ChPT=+1.664e-08
+SCAN f1_Cs_plus1sig   KLOE-LA | SUM_PSAT=-4.914e-04 | d_amu_PSAT=-2.6822 | f0(500)=-4.718e-04 f1=-1.890e-05 a10=-7.050e-05 f2=+5.902e-05 ChPT=+1.496e-06
+SCAN f1_Cs_plus1sig   KLOE-SA | SUM_PSAT=-3.746e-06 | d_amu_PSAT=-0.0154 | f0(500)=-3.918e-06 f1=-2.466e-08 a10=-4.292e-07 f2=+5.146e-07 ChPT=+1.664e-08
+SCAN f1_Ca2_plus1sig  KLOE-LA | SUM_PSAT=-4.974e-04 | d_amu_PSAT=-2.6988 | f0(500)=-4.718e-04 f1=-3.080e-05 a10=-6.360e-05 f2=+5.902e-05 ChPT=+1.496e-06
+SCAN f1_Ca2_plus1sig  KLOE-SA | SUM_PSAT=-3.800e-06 | d_amu_PSAT=-0.0156 | f0(500)=-3.918e-06 f1=-1.133e-07 a10=-3.880e-07 f2=+5.146e-07 ChPT=+1.664e-08
+SCAN f2_BR_plus1sig   KLOE-LA | SUM_PSAT=-4.662e-04 | d_amu_PSAT=-2.5154 | f0(500)=-4.718e-04 f1=-1.802e-05 a10=-5.654e-05 f2=+6.900e-05 ChPT=+1.496e-06
+SCAN f2_BR_plus1sig   KLOE-SA | SUM_PSAT=-3.586e-06 | d_amu_PSAT=-0.0146 | f0(500)=-3.918e-06 f1=-3.822e-08 a10=-3.438e-07 f2=+6.016e-07 ChPT=+1.664e-08
+SCAN ChPT_Op4_5.29    KLOE-LA | SUM_PSAT=-4.762e-04 | d_amu_PSAT=-2.5814 | f0(500)=-4.718e-04 f1=-1.802e-05 a10=-5.654e-05 f2=+5.902e-05 ChPT=+1.980e-06
+SCAN ChPT_Op4_5.29    KLOE-SA | SUM_PSAT=-3.674e-06 | d_amu_PSAT=-0.0150 | f0(500)=-3.918e-06 f1=-3.822e-08 a10=-3.438e-07 f2=+5.146e-07 ChPT=+2.202e-08

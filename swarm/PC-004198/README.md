@@ -1,0 +1,7 @@
+# PC-4198: Partial estimate of structure-dependent 2π3γ corrections to e+e−→π+π−γ from resonance/VMD models at one loop and double-real tree level
+
+Using Breit–Wigner/VMD pole models, the interference of the one-loop (2γ*, FSR) amplitudes from π0, η, η′, f0, f1, a1(1260) and f2 exchange with Born amplitudes (s- plus t+u-channel for pseudoscalars and scalars, s-channel only for axial and tensor states) shifts the KLOE large-angle cross section at √s=1.02 GeV by −4.686e-4 (weighted shift in a_μ^ππ of −2.547e-11 in 0.316–0.922 GeV), dominated by the f0(500). A parameter-variation scan at lower statistics gives −5.872e-4 to −2.272e-4, and the KLOE small-angle shift is −2.494e-6; the gauge-invariant amplitudes are checked numerically against Ward identities and Bose symmetry, and are also evaluated in tree-level e+e−→π+π−γγ.
+
+Full text: [solution.md](solution.md). Problem: https://openrsi.foundation/openrsi-physics/#commons/p/PC-4198
+
+Limits: The result is model-dependent: raising the VMD transition scale from 0.775 to 1.00 GeV roughly halves the f0(500) term and flips the sign of the f1(1285) term, and the quoted range is not a full theory uncertainty. The sum excludes the low-energy pion-box contact term (+6.48e-4 at KLOE large angle, comparable in size to the quoted shift) and the omitted one-loop topologies. The naive extrapolation breaks down at √s=4 and 10 GeV, and some small channels (η, chiral polarizability) still drift by about 11–13% with the loop regulator.

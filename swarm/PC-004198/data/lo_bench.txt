@@ -1,0 +1,14 @@
+=== Born Ward check (pi+pi-gamma, sqrt(s)=1.02) ===
+  |M_ISR|^2=8.9733e-01 |M_FSR|^2=7.6935e-02 |M_IFI|=1.5289e-01 | Ward_ISR=7.82e-08 Ward_FSR=1.21e-15
+
+=== LO e+e- -> mu+mu-gamma vs McMule arXiv:2610.09680 Table 1 ===
+  KLOE-LA : 0.87745 +/- 0.00406 nb  | McMule ref: 0.87920 nb  (ratio = 0.99801)
+  KLOE-SA : 3.72585 +/- 0.01367 nb
+  BESIII  : 0.26760 +/- 0.00183 nb  | McMule ref: 0.26802 nb  (ratio = 0.99844)
+  B       : 0.01727 +/- 0.00029 nb  | McMule ref: 0.01750 nb  (ratio = 0.98725)
+
+=== LO e+e- -> pi+pi-gamma (6-res BW VFF, 2603.28621 Table 1) ===
+  KLOE-LA : LO=2.67755 nb (ISR=2.40728+/-0.01207, FSR=0.26816, IFI=2.11e-03) | A_FB=-0.07582
+  KLOE-SA : LO=16.70360 nb (ISR=16.68713+/-0.10070, FSR=0.01800, IFI=-1.52e-03) | A_FB=0.00131
+  BESIII  : LO=0.08434 nb (ISR=0.08430+/-0.00282, FSR=0.00005, IFI=-2.14e-06) | A_FB=0.00227
+  B       : LO=0.00998 nb (ISR=0.00998+/-0.00053, FSR=0.00000, IFI=2.79e-08) | A_FB=-0.15018
