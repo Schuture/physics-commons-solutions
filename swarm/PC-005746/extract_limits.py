@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
-"""Extract exact vector polyline limits and printed table limits from open arXiv PDFs.
+"""Extract vector polyline limits and printed table limits from open arXiv PDFs.
 
-Sources (saved in ./.tmp/PC-005746/):
+Sources (set RPV_PDF_DIR to the directory containing these papers, or pass --fetch):
   - 2012.01581.pdf (CMS displaced dijets, 132 fb^-1, Fig. 7, p. 21)
   - 2502.06694.pdf (ATLAS HSCP dE/dx + ToF, 140 fb^-1, Fig. 13a, p. 29)
   - 2410.09164.pdf (CMS HSCP dE/dx, 101 fb^-1, Fig. 6 right, p. 15)
@@ -11,21 +11,77 @@ Sources (saved in ./.tmp/PC-005746/):
   - 2206.09997.pdf (CMS nonresonant pair-produced dijets, 138 fb^-1, Fig. 12, p. 19)
 
 Outputs:
-  - submission/PC-005746/data/extracted_limits.json
-  - ./.tmp/PC-005746/overlays/*.png (visual check overlays)
+  - data/extracted_limits.json
+  - <RPV_PDF_DIR>/overlays/*.png (visual check overlays)
 """
+import argparse
 import json
+from pathlib import Path
 import os
 import re
 import numpy as np
 import pymupdf
 from PIL import Image, ImageDraw
 
-PDF_DIR = os.environ.get("RPV_PDF_DIR", "./.tmp/PC-005746")
-OUT_JSON = "submission/PC-005746/data/extracted_limits.json"
-OVERLAY_DIR = "./.tmp/PC-005746/overlays"
-os.makedirs(os.path.dirname(OUT_JSON), exist_ok=True)
-os.makedirs(OVERLAY_DIR, exist_ok=True)
+HERE = Path(__file__).resolve().parent
+PDF_DIR = Path(os.environ.get("RPV_PDF_DIR", "papers"))
+OUT_JSON = HERE / "data" / "extracted_limits.json"
+OVERLAY_DIR = PDF_DIR / "overlays"
+
+
+def fetch_papers():
+    """Explicit, optional download. Do not replace existing user files."""
+    import hashlib
+    import urllib.request
+
+    sources = json.loads((HERE / "data" / "sources.json").read_text())
+    PDF_DIR.mkdir(parents=True, exist_ok=True)
+    for group in ("papers", "standalone_figures"):
+        for filename, ref in sources[group].items():
+            path = PDF_DIR / filename
+            if path.exists():
+                pdf = path.read_bytes()
+            else:
+                print("Fetching", ref["url"], flush=True)
+                with urllib.request.urlopen(ref["url"], timeout=60) as response:
+                    pdf = response.read()
+            if hashlib.sha256(pdf).hexdigest() != ref["sha256"]:
+                raise ValueError(f"Unexpected PDF digest for {filename}. Check the version in data/sources.json.")
+            if not path.exists():
+                path.write_bytes(pdf)
+
+
+def standalone_fig7_check(fig):
+    """Compare the two key curves with CMS standalone 90-degree rotated PDFs.
+
+    Use the long-axis ticks of the standalone files, independent of the paper
+    page coordinates. The mass and lifetime curves are solid green and solid
+    magenta respectively. This is a digitization check on the same CMS data.
+    """
+    for panel, target, reference in [
+        ("a", (1., 0., 1.), fig["left_vs_ctau"]["m1000"]["obs"]),
+        ("b", (0., .6, 0.), fig["right_vs_mass"]["ct30"]["obs"]),
+    ]:
+        with pymupdf.open(PDF_DIR / f"Fig7-{panel}.pdf") as doc:
+            paths = doc[0].get_drawings()
+        marks = [p["rect"] for p in paths if len(p["items"]) == 1]
+        # The page coordinates are rotated, so y gives the horizontal variable.
+        tx = sorted({r.y0 for r in marks if r.height == 0 and 11 < r.width < 12 and r.x1 > 460},
+                    reverse=True)
+        ty = sorted({r.x0 for r in marks if r.width == 0 and 12 < r.height < 13 and r.y1 > 470},
+                    reverse=True)
+        assert (len(tx), len(ty)) == ((5,11) if panel=="a" else (9,10))
+        horiz = np.poly1d(np.polyfit(tx, np.arange(len(tx)) * (1 if panel=="a" else 200), 1))
+        vert = np.poly1d(np.polyfit(ty, np.arange(len(ty))-2, 1))
+        curve, = [p for p in paths if p.get("color") and np.allclose(p["color"], target)
+                  and p["dashes"] == "[] 0" and len(p["items"]) > 5]
+        points = np.asarray([[10**horiz(y) if panel=="a" else horiz(y), 10**vert(x)]
+                             for x,y in extract_polyline(curve)])
+        dx, dy = np.max(np.abs(points / np.asarray(reference)-1), axis=0)
+        print(f"CMS Fig. 7{panel} max relative differences: x={dx:.5g}, sigma={dy:.5g}")
+        if dx > 1.e-4 or dy > 3.e-5:
+            raise ValueError("Standalone CMS curve differs from the paper extraction")
+
 
 
 def extract_polyline(dr):
@@ -176,6 +232,14 @@ def parse_1806_tables():
 
 
 def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--fetch", action="store_true", help="Download missing PDFs at the pinned URLs first")
+    args = parser.parse_args()
+    if args.fetch:
+        fetch_papers()
+    if not (PDF_DIR / "2012.01581.pdf").is_file():
+        parser.error("Set RPV_PDF_DIR to the paper directory or use --fetch")
+    OVERLAY_DIR.mkdir(parents=True, exist_ok=True)
     out = {}
 
     # 1. CMS 2012.01581 Fig. 7 (p. 21, 132 fb^-1 displaced dijets)
@@ -204,9 +268,7 @@ def main():
     fR = (332.11, 129.72, 483.44, 287.04)
     xR, rxR = fit_axis_cal([(332.106 + i * 18.7745, 200.0 * i) for i in range(9)])
     yR, ryR = fit_axis_cal([(287.036 - i * 17.4799, -2 + i) for i in range(10)])
-    # Right panel colors (verified visually on cms_disp_fig7.png):
-    # magenta=(1,0,1): ctau=3000 mm (highest curve, starts at 50?); wait check dr rect!
-    # Right panel colors (verified by L-vs-R intersection match to <0.02%!):
+    # Colors cross-checked at the common left and right panel grid points.
     # red=(1,0,0): ctau=3 mm; green=(0,0.6,0): ctau=30 mm; blue=(0,0,1): ctau=300 mm; magenta=(1,0,1): ctau=3000 mm
     cms_disp_right = {}
     ovR = {}
@@ -223,7 +285,7 @@ def main():
         }
     save_overlay(doc, 20, (300, 110, 510, 315), ovR, "cms_disp_fig7_right.png")
 
-    # Cross-check left vs right at grid intersections!
+    # Check the left panel against the right panel at shared grid points.
     disp_xchk = []
     for m_key, m_val in [("m50", 50.0), ("m100", 100.0), ("m300", 300.0), ("m1000", 1000.0)]:
         ptsL = np.array(cms_disp_left[m_key]["obs"])
@@ -326,7 +388,7 @@ def main():
             blk_solid.append((idx, dr))
         elif "2.1" in dash or "1.5" in dash or "1.1" in dash or "2." in dash or "1." in dash:
             blk_dash.append((idx, dr))
-    # Combine fit + ratio pieces if split!
+    # Combine the fit and ratio pieces.
     obs_pts = []
     for _, dr in blk_solid:
         obs_pts.extend(extract_polyline(dr))
@@ -335,10 +397,8 @@ def main():
         exp_pts.extend(extract_polyline(dr))
     obs_pts = [pt for pt in obs_pts if fD[0] - 1 <= pt[0] <= fD[2] + 1 and fD[1] - 1 <= pt[1] <= fD[3] + 1]
     exp_pts = [pt for pt in exp_pts if fD[0] - 1 <= pt[0] <= fD[2] + 1 and fD[1] - 1 <= pt[1] <= fD[3] + 1]
-    # Also note black filled dots (markers) if line is separate
     obs_d = dedup_sort([[xD(x), 10.0 ** yD(y)] for x, y in obs_pts]) if obs_pts else []
     exp_d = dedup_sort([[xD(x), 10.0 ** yD(y)] for x, y in exp_pts]) if exp_pts else []
-    # Also grab red W' dashed-dot curve for validation?
     save_overlay(doc, 14, (90, 170, 295, 370), {"obs": obs_pts, "exp": exp_pts}, "cms_dijet19_fig6ul.png")
     out["cms_dijet_1911_03947_fig6ul"] = {
         "source": "arXiv:1911.03947 (CMS, 137 fb^-1, 13 TeV, Fig. 6 upper-left qq, p. 15)",
@@ -402,6 +462,9 @@ def main():
 
     # 7. CMS 1806.00843 Tables 1 & 2 (exact printed text!)
     out["cms_dijet_1806_00843_tables"] = parse_1806_tables()
+
+    if all((PDF_DIR / f"Fig7-{part}.pdf").exists() for part in "ab"):
+        standalone_fig7_check(out["cms_displaced_2012_01581_fig7"])
 
     with open(OUT_JSON, "w") as f:
         json.dump(out, f, indent=2)

@@ -1,0 +1,461 @@
+{
+  "scope": "Illustrative split spectrum at fixed sneutrino proper length. Rate comparison only, no detector simulation.",
+  "inputs": {
+    "tan_beta_for_mass_difference": 10.0,
+    "m_C_squared_minus_m_N_squared_GeV2": 6332.532185851484,
+    "ct_N_mm": 30.0,
+    "K_DY": 1.0773190465239182,
+    "scale_DY": "mean of produced masses"
+  },
+  "convention": "N=sneutrino, C=charged smuon. CC is opposite-sign pair, CN sums both charges. Efficiencies relative to the CMS jet-jet model, NN=1. B_min uses only N e nu in the conversion width. Mixed/direct charged RPV events omitted in split sums.",
+  "crossings": {
+    "degenerate": {
+      "scenario": "imposed equal masses, direct RPV, equal efficiency",
+      "m_N_GeV": 1042.4309794634833,
+      "lambda_abs": 9.556713323281167e-09,
+      "cms_obs_fb": 0.04277050709317991,
+      "effective_fb": 0.042770507093179914,
+      "bracket_m_N_GeV": [
+        1042,
+        1043
+      ],
+      "excess_fb": [
+        0.00011624145226832305,
+        -0.000152940468400177
+      ]
+    },
+    "neutral_only": {
+      "scenario": "direct sneutrino pairs only, CMS efficiency",
+      "m_N_GeV": 768.0505247262155,
+      "lambda_abs": 1.1108221537250731e-08,
+      "cms_obs_fb": 0.04570900828358434,
+      "effective_fb": 0.04570900824130687,
+      "bracket_m_N_GeV": [
+        768,
+        769
+      ],
+      "excess_fb": [
+        1.6716626056227646e-05,
+        -0.0003128164611120379
+      ]
+    },
+    "split_B1": {
+      "scenario": "prompt conversion with B=1, equal efficiency",
+      "m_N_GeV": 1040.8569720173023,
+      "lambda_abs": 9.563828131434579e-09,
+      "cms_obs_fb": 0.04277812284380437,
+      "effective_fb": 0.04277812284366757,
+      "bracket_m_N_GeV": [
+        1040,
+        1041
+      ],
+      "excess_fb": [
+        0.0002312076077458508,
+        -3.845258652222794e-05
+      ]
+    },
+    "split_eta1": {
+      "scenario": "prompt conversion with B_min, relative event efficiency 1",
+      "m_N_GeV": 1040.842818648379,
+      "lambda_abs": 9.563892180158545e-09,
+      "cms_obs_fb": 0.04277819133027225,
+      "effective_fb": 0.04277819133013649,
+      "bracket_m_N_GeV": [
+        1040,
+        1041
+      ],
+      "excess_fb": [
+        0.00022739525878115452,
+        -4.2258782932277916e-05
+      ]
+    },
+    "split_eta0.9": {
+      "scenario": "prompt conversion with B_min, relative event efficiency 0.9",
+      "m_N_GeV": 1026.939623031242,
+      "lambda_abs": 9.62744373237613e-09,
+      "cms_obs_fb": 0.04284552022231633,
+      "effective_fb": 0.04284552022230871,
+      "bracket_m_N_GeV": [
+        1026,
+        1027
+      ],
+      "excess_fb": [
+        0.00025557253742938824,
+        -1.6366582441425248e-05
+      ]
+    },
+    "split_eta0.5": {
+      "scenario": "prompt conversion with B_min, relative event efficiency 0.5",
+      "m_N_GeV": 954.9917491263265,
+      "lambda_abs": 9.978084943239e-09,
+      "cms_obs_fb": 0.043493466004742104,
+      "effective_fb": 0.04349346600473005,
+      "bracket_m_N_GeV": [
+        954,
+        955
+      ],
+      "excess_fb": [
+        0.0002769902794040671,
+        -2.2958844145687385e-06
+      ]
+    }
+  },
+  "geometry_convention": "NN, CN and CC conditioned on all charged states converting. Bounds concern decay radii only, not selection efficiencies. The effective rates do not include these factors a second time.",
+  "radial_check_1042": [
+    {
+      "n_s": 64,
+      "n_y": 40,
+      "n_theta": 24,
+      "radius_mm": [
+        1.0,
+        500.0
+      ],
+      "bounds": {
+        "NN": {
+          "P_any": [
+            0.9966870548594282,
+            0.9966870548594282
+          ],
+          "P_both": [
+            0.9021085214068113,
+            0.9021085214068113
+          ]
+        },
+        "CN": {
+          "P_any": [
+            0.9967261032805748,
+            0.9967861959232287
+          ],
+          "P_both": [
+            0.9029049412966472,
+            0.903575911253319
+          ]
+        },
+        "CC": {
+          "P_any": [
+            0.9966385015128562,
+            0.9967610870478328
+          ],
+          "P_both": [
+            0.9016027041680026,
+            0.9029591776785926
+          ]
+        }
+      }
+    },
+    {
+      "n_s": 96,
+      "n_y": 64,
+      "n_theta": 48,
+      "radius_mm": [
+        1.0,
+        500.0
+      ],
+      "bounds": {
+        "NN": {
+          "P_any": [
+            0.9966879376123705,
+            0.9966879376123705
+          ],
+          "P_both": [
+            0.9021102286821004,
+            0.9021102286821004
+          ]
+        },
+        "CN": {
+          "P_any": [
+            0.9967269692303226,
+            0.9967869859363563
+          ],
+          "P_both": [
+            0.9029060990952344,
+            0.9035769871517269
+          ]
+        },
+        "CC": {
+          "P_any": [
+            0.9966394930923768,
+            0.9967619195387799
+          ],
+          "P_both": [
+            0.9016047492630012,
+            0.9029610384702762
+          ]
+        }
+      }
+    },
+    {
+      "n_s": 160,
+      "n_y": 96,
+      "n_theta": 96,
+      "radius_mm": [
+        1.0,
+        500.0
+      ],
+      "bounds": {
+        "NN": {
+          "P_any": [
+            0.9966880658745383,
+            0.9966880658745383
+          ],
+          "P_both": [
+            0.9021101794376578,
+            0.9021101794376578
+          ]
+        },
+        "CN": {
+          "P_any": [
+            0.9967271085792956,
+            0.9967871038204855
+          ],
+          "P_both": [
+            0.902906081818414,
+            0.9035769698907229
+          ]
+        },
+        "CC": {
+          "P_any": [
+            0.9966396377509043,
+            0.9967620209566919
+          ],
+          "P_both": [
+            0.9016046518916119,
+            0.9029609441661515
+          ]
+        }
+      }
+    }
+  ],
+  "points": [
+    {
+      "m_N_GeV": 750.0,
+      "m_C_GeV": 754.2098727714001,
+      "delta_GeV": 4.209872771400114,
+      "lambda_abs": 1.123902238755156e-08,
+      "gamma_C_dijet_GeV": 6.613894153282249e-15,
+      "gamma_C_e_nu_GeV": 3.841686715132744e-10,
+      "gamma_C_e_nu_small_gap_GeV": 3.8679710293481733e-10,
+      "B_conv_min": 0.999982784175858,
+      "B_dijet_max": 1.7215824142013833e-05,
+      "ct_C_max_mm": 0.000513637883266566,
+      "mean_transverse_C_max_mm": 0.004426680638592777,
+      "p_N_star_max_GeV": 4.198123370211422,
+      "gamma_N_GeV": 6.5775660133333326e-15,
+      "NN_fb": 0.052386291377849045,
+      "CN_split_fb": 0.20680568822061962,
+      "CC_split_fb": 0.05648011588598059,
+      "degenerate_sum_fb": 0.32076272065712513,
+      "split_sum_B1_fb": 0.3156720954844493,
+      "converted_part_Bmin_fb": 0.26328029908949485,
+      "split_sum_Bmin_fb": 0.3156665904673439,
+      "cms_obs_fb": 0.0459288201699542,
+      "epsilon_rel_required_Bmin": 0.0
+    },
+    {
+      "m_N_GeV": 1000.0,
+      "m_C_GeV": 1003.1612692811916,
+      "delta_GeV": 3.1612692811916077,
+      "lambda_abs": 9.754317402301262e-09,
+      "gamma_C_dijet_GeV": 6.598047231104381e-15,
+      "gamma_C_e_nu_GeV": 9.199727281658157e-11,
+      "gamma_C_e_nu_small_gap_GeV": 9.235189548556471e-11,
+      "B_conv_min": 0.9999282851126897,
+      "B_dijet_max": 7.171488731024198e-05,
+      "ct_C_max_mm": 0.002144768242328524,
+      "mean_transverse_C_max_mm": 0.013897061222394213,
+      "p_N_star_max_GeV": 3.1562882159460246,
+      "gamma_N_GeV": 6.5775660133333326e-15,
+      "NN_fb": 0.008958186849513486,
+      "CN_split_fb": 0.0368487076855151,
+      "CC_split_fb": 0.009883220601521117,
+      "degenerate_sum_fb": 0.05627779991282251,
+      "split_sum_B1_fb": 0.0556901151365497,
+      "converted_part_Bmin_fb": 0.04672786818884327,
+      "split_sum_Bmin_fb": 0.05568605503835676,
+      "cms_obs_fb": 0.04297628975219673,
+      "epsilon_rel_required_Bmin": 0.7280045981384058
+    },
+    {
+      "m_N_GeV": 1040.0,
+      "m_C_GeV": 1043.0400434239577,
+      "delta_GeV": 3.0400434239577407,
+      "lambda_abs": 9.567708561540237e-09,
+      "gamma_C_dijet_GeV": 6.596504166401656e-15,
+      "gamma_C_e_nu_GeV": 7.568189978470724e-11,
+      "gamma_C_e_nu_small_gap_GeV": 7.595166399977273e-11,
+      "B_conv_min": 0.9999128466743319,
+      "B_dijet_max": 8.71533256682146e-05,
+      "ct_C_max_mm": 0.002607093416770753,
+      "mean_transverse_C_max_mm": 0.016246842406338873,
+      "p_N_star_max_GeV": 3.0356131702594915,
+      "gamma_N_GeV": 6.5775660133333326e-15,
+      "NN_fb": 0.0068877684605208765,
+      "CN_split_fb": 0.02850774208455939,
+      "CC_split_fb": 0.007617966889751453,
+      "degenerate_sum_fb": 0.043442657990576686,
+      "split_sum_B1_fb": 0.04301347743483172,
+      "converted_part_Bmin_fb": 0.03612189662534615,
+      "split_sum_Bmin_fb": 0.04300966508586703,
+      "cms_obs_fb": 0.04278226982708587,
+      "epsilon_rel_required_Bmin": 0.993704780755571
+    },
+    {
+      "m_N_GeV": 1041.0,
+      "m_C_GeV": 1044.0371316125934,
+      "delta_GeV": 3.0371316125933845,
+      "lambda_abs": 9.563180954960557e-09,
+      "gamma_C_dijet_GeV": 6.5964678488822836e-15,
+      "gamma_C_e_nu_GeV": 7.532065837965734e-11,
+      "gamma_C_e_nu_small_gap_GeV": 7.558862039054292e-11,
+      "B_conv_min": 0.9999124292015921,
+      "B_dijet_max": 8.757079840804349e-05,
+      "ct_C_max_mm": 0.0026195960651887837,
+      "mean_transverse_C_max_mm": 0.01630916555374524,
+      "p_N_star_max_GeV": 3.0327140645230344,
+      "gamma_N_GeV": 6.5775660133333326e-15,
+      "NN_fb": 0.0068430316202552615,
+      "CN_split_fb": 0.028327010706423884,
+      "CC_split_fb": 0.007568935841368612,
+      "degenerate_sum_fb": 0.04316477705825338,
+      "split_sum_B1_fb": 0.04273897816804776,
+      "converted_part_Bmin_fb": 0.03589214035138245,
+      "split_sum_Bmin_fb": 0.04273517197163771,
+      "cms_obs_fb": 0.04277743075456999,
+      "epsilon_rel_required_Bmin": 1.0011773826391674
+    },
+    {
+      "m_N_GeV": 1042.0,
+      "m_C_GeV": 1045.034225365778,
+      "delta_GeV": 3.0342253657779565,
+      "lambda_abs": 9.558659836029427e-09,
+      "gamma_C_dijet_GeV": 6.596431635676426e-15,
+      "gamma_C_e_nu_GeV": 7.49614826291628e-11,
+      "gamma_C_e_nu_small_gap_GeV": 7.522765617645462e-11,
+      "B_conv_min": 0.9999120101285999,
+      "B_dijet_max": 8.798987140015654e-05,
+      "ct_C_max_mm": 0.0026321466799218572,
+      "mean_transverse_C_max_mm": 0.01637166803173712,
+      "p_N_star_max_GeV": 3.0298204748438327,
+      "gamma_N_GeV": 6.577566013333332e-15,
+      "NN_fb": 0.006798611115041494,
+      "CN_split_fb": 0.028147502367504337,
+      "CC_split_fb": 0.0075202379033483995,
+      "degenerate_sum_fb": 0.04288883368166651,
+      "split_sum_B1_fb": 0.04246635138589423,
+      "converted_part_Bmin_fb": 0.03566394022443047,
+      "split_sum_Bmin_fb": 0.042462551339471966,
+      "cms_obs_fb": 0.042772592229398186,
+      "epsilon_rel_required_Bmin": 1.0086933997750993
+    },
+    {
+      "m_N_GeV": 1043.0,
+      "m_C_GeV": 1046.031324667599,
+      "delta_GeV": 3.0313246675989376,
+      "lambda_abs": 9.554145189237416e-09,
+      "gamma_C_dijet_GeV": 6.596395526385179e-15,
+      "gamma_C_e_nu_GeV": 7.46043587757572e-11,
+      "gamma_C_e_nu_small_gap_GeV": 7.486875748234882e-11,
+      "B_conv_min": 0.9999115894507551,
+      "B_dijet_max": 8.841054924497218e-05,
+      "ct_C_max_mm": 0.0026447453989430713,
+      "mean_transverse_C_max_mm": 0.016434350184104437,
+      "p_N_star_max_GeV": 3.026932385540242,
+      "gamma_N_GeV": 6.5775660133333326e-15,
+      "NN_fb": 0.006754503950112289,
+      "CN_split_fb": 0.02796917791679345,
+      "CC_split_fb": 0.007471876048517598,
+      "degenerate_sum_fb": 0.04261481378310841,
+      "split_sum_B1_fb": 0.042195557915423336,
+      "converted_part_Bmin_fb": 0.03543726006800218,
+      "split_sum_Bmin_fb": 0.04219176401811447,
+      "cms_obs_fb": 0.04276775425150859,
+      "epsilon_rel_required_Bmin": 1.0162538027005708
+    }
+  ],
+  "charged_lifetime_comparison": [
+    {
+      "m_N_GeV": 532.082200241794,
+      "m_C_GeV": 538.0,
+      "delta_GeV": 5.917799758206002,
+      "lambda_abs": 7.643585653476101e-10,
+      "gamma_C_dijet_GeV": 2.1940398558436495e-17,
+      "gamma_C_e_nu_GeV": 2.0945784327057494e-09,
+      "gamma_C_e_nu_small_gap_GeV": 2.1229496120806017e-09,
+      "B_conv_min": 0.9999999895251482,
+      "B_dijet_max": 1.0474851638891245e-08,
+      "ct_C_max_mm": 9.420844560025604e-05,
+      "mean_transverse_C_max_mm": 0.00113820612714064,
+      "p_N_star_max_GeV": 5.885252960828459
+    },
+    {
+      "m_N_GeV": 635.5373457273369,
+      "m_C_GeV": 640.5,
+      "delta_GeV": 4.962654272663144,
+      "lambda_abs": 0.0,
+      "gamma_C_dijet_GeV": 0.0,
+      "gamma_C_e_nu_GeV": 8.721593242236645e-10,
+      "gamma_C_e_nu_small_gap_GeV": 8.804576300841519e-10,
+      "B_conv_min": 1.0,
+      "B_dijet_max": 0.0,
+      "ct_C_max_mm": 0.00022625107009621978,
+      "mean_transverse_C_max_mm": 0.0022960686270498496,
+      "p_N_star_max_GeV": 4.9434287165116935
+    },
+    {
+      "m_N_GeV": 783.5695424237396,
+      "m_C_GeV": 787.6,
+      "delta_GeV": 4.03045757626046,
+      "lambda_abs": 0.0,
+      "gamma_C_dijet_GeV": 0.0,
+      "gamma_C_e_nu_GeV": 3.091687261863131e-10,
+      "gamma_C_e_nu_small_gap_GeV": 3.1110724763486706e-10,
+      "B_conv_min": 1.0,
+      "B_dijet_max": 0.0,
+      "ct_C_max_mm": 0.0006382501323276974,
+      "mean_transverse_C_max_mm": 0.00526742745064758,
+      "p_N_star_max_GeV": 4.020144861510515
+    },
+    {
+      "m_N_GeV": 860.227108276732,
+      "m_C_GeV": 863.9,
+      "delta_GeV": 3.6728917232679805,
+      "lambda_abs": 0.0,
+      "gamma_C_dijet_GeV": 0.0,
+      "gamma_C_e_nu_GeV": 1.945020515022486e-10,
+      "gamma_C_e_nu_small_gap_GeV": 1.9551450614522072e-10,
+      "B_conv_min": 1.0,
+      "B_dijet_max": 0.0,
+      "ct_C_max_mm": 0.001014523902837697,
+      "mean_transverse_C_max_mm": 0.007633297104346603,
+      "p_N_star_max_GeV": 3.6650840293156595
+    }
+  ],
+  "charged_30ns_scale": {
+    "gamma_30ns_GeV": 2.1940398558436495e-17,
+    "delta_matching_30ns_electron_only_leading_GeV": 0.1496308803088507,
+    "interpretation": "Scale from the small-gap massless-electron width alone, ignoring the pion and other channels. Not a physical cutoff."
+  },
+  "refinement_1042": [
+    {
+      "n_s": 64,
+      "n_y": 40,
+      "n_e": 12,
+      "split_sum_Bmin_fb": 0.04246200163722469,
+      "gamma_C_e_nu_GeV": 7.496148262916287e-11
+    },
+    {
+      "n_s": 96,
+      "n_y": 64,
+      "n_e": 24,
+      "split_sum_Bmin_fb": 0.042462551339471966,
+      "gamma_C_e_nu_GeV": 7.49614826291628e-11
+    },
+    {
+      "n_s": 160,
+      "n_y": 96,
+      "n_e": 48,
+      "split_sum_Bmin_fb": 0.04246270254198533,
+      "gamma_C_e_nu_GeV": 7.496148262916318e-11
+    }
+  ]
+}

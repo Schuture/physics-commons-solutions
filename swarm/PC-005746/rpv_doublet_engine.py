@@ -1,26 +1,24 @@
 #!/usr/bin/env python3
-"""2-body RPV-MSSM lambda'_211 degenerate (snu_mu, smu_L) doublet collider + indirect bounds.
+"""Run-2 rate reinterpretation for one lambda'_211 simplified slepton doublet.
 
-Benchmark:
-  - Degenerate SU(2)_L slepton doublet: m(snu_mu) = m(smu_L) = m
-  - m(chi_1^0) > m (2-body RPV decays have BR = 1 at all lambda'_211)
-  - Single coupling lambda'_211 in the mass-eigenstate down-quark basis (V_CKM in up sector)
-  - sqrt(s) = 13 TeV pp collisions, pure-Python LHAPDF6 grid reader (no LHAPDF install needed)
-
-Outputs saved to submission/PC-005746/data/ and exclusion plot to submission/PC-005746/.
+The main tables, including every charged-track projection, impose equal
+physical masses. This is not the generic MSSM spectrum. conversion_check.py
+separately treats weak charged-to-neutral conversion for a nonzero splitting.
+Only lambda'_211 is varied in the mass-eigenstate down-quark basis. The
+other superpartners are decoupled. All output paths are script-relative.
 """
+from functools import lru_cache
+import gzip
+from pathlib import Path
 import json
 import math
 import os
 import re
 import numpy as np
 from scipy.interpolate import RegularGridInterpolator
-import matplotlib
-matplotlib.use("Agg")
-import matplotlib.pyplot as plt
 
 # ---------------------------------------------------------------------------
-# Physical constants (PDG 2024)
+# Numerical inputs to the original rate model
 # ---------------------------------------------------------------------------
 SQRT_S = 13000.0  # GeV
 S_HAD = SQRT_S ** 2
@@ -45,17 +43,23 @@ V_CB = 0.0411
 V_TD = 0.0086
 ALPHA_S_MZ = 0.1180
 
-PDF_BASE = os.environ.get("RPV_PDF_DIR", "./.tmp/PC-005746")
-LIMITS_JSON = "submission/PC-005746/data/extracted_limits.json"
-OUT_DIR = "submission/PC-005746/data"
-os.makedirs(OUT_DIR, exist_ok=True)
+HERE = Path(__file__).resolve().parent
+OUT_DIR = HERE / "data"
+LIMITS_JSON = OUT_DIR / "extracted_limits.json"
+PDF_BASE = Path(os.environ.get("RPV_GRID_DIR", OUT_DIR / "grids"))
+
+
+@lru_cache(maxsize=None)
+def gauss_nodes(n):
+    """Unmodified nodes and weights, reused over mass/scale/channel scans."""
+    return np.polynomial.legendre.leggauss(n)
 
 
 # ---------------------------------------------------------------------------
 # 1. Pure-Python LHAPDF6 Grid Reader
 # ---------------------------------------------------------------------------
 class LHAPDFGrid:
-    """Minimal exact LHAPDF6 member-0 grid parser with log-log bilinear/cubic interp."""
+    """LHAPDF6 member 0, bilinear interpolation of xf in log x and log Q."""
 
     def __init__(self, name, base_dir=PDF_BASE):
         self.name = name
@@ -70,7 +74,9 @@ class LHAPDFGrid:
             self.alpha_s_qs = np.array([float(x) for x in m_q.group(1).split(",")])
             self.alpha_s_vals = np.array([float(x) for x in m_v.group(1).split(",")])
 
-        with open(dat_path) as f:
+        # Accept unpacked LHAPDF files or the lossless gzip copies supplied here.
+        op = open(dat_path) if os.path.isfile(dat_path) else gzip.open(dat_path + ".gz", "rt")
+        with op as f:
             raw = f.read()
         blocks = [b.strip() for b in raw.split("---") if b.strip()]
         # block 0 is YAML header, remaining blocks are subgrids
@@ -113,7 +119,7 @@ class LHAPDFGrid:
         pts = np.stack([np.log(xc), np.full_like(xc, np.log(qc))], axis=-1)
         val = sg[4][pid](pts)
         val = np.where(mask, np.maximum(val, 0.0), 0.0)
-        return float(val) if np.ndim(x) == 0 else val
+        return val.item() if np.ndim(x) == 0 else val
 
     def f(self, pid, x, q):
         xarr = np.asarray(x, dtype=float)
@@ -128,7 +134,7 @@ class LHAPDFGrid:
 
     def momentum_sum(self, q):
         # Integrate sum_pid x f_pid(x, q) dx over x in [1e-6, 1] via Gauss-Legendre in log x
-        u, w = np.polynomial.legendre.leggauss(200)
+        u, w = gauss_nodes(200)
         la, lb = np.log(1e-6), 0.0
         lx = 0.5 * (lb - la) * u + 0.5 * (lb + la)
         xs = np.exp(lx)
@@ -161,15 +167,19 @@ def alpha_s_2loop(mu, nf=5):
 
 
 # ---------------------------------------------------------------------------
-# 2. Exact 2-body widths & proper decay length
+# 2. RPV partial width and its associated proper length
 # ---------------------------------------------------------------------------
 def width_2body(m, lam, qcd_1loop=True, pdf=None):
-    """Partial/total width [GeV] of snu_mu -> d dbar or smu_L^- -> d q_u bar.
+    """RPV partial width [GeV] of snu_mu -> d dbar or smu_L^- -> d q_u bar.
+
+    The inclusive charged RPV width uses the light-flavor unitarity
+    approximation. For a split doublet add the weak conversion width
+    before calculating the charged lifetime or RPV branching fraction.
 
     At mu = m (MS-bar running coupling lam = lambda'_211(mu = m)):
       Gamma = (3 |lam|^2 m / (16 pi)) * [1 + (17/3) alpha_s(m) / pi]
     """
-    g0 = 3.0 * (lam ** 2) * m / (16.0 * math.pi)
+    g0 = 3.0 * (abs(lam) ** 2) * m / (16.0 * math.pi)
     if not qcd_1loop:
         return g0
     als = pdf.alpha_s(m) if pdf is not None else alpha_s_2loop(m)
@@ -177,52 +187,41 @@ def width_2body(m, lam, qcd_1loop=True, pdf=None):
 
 
 def ctau0_mm(m, lam, qcd_1loop=True, pdf=None):
+    """RPV-only length. In the split check use this for the sneutrino only."""
     g = width_2body(m, lam, qcd_1loop=qcd_1loop, pdf=pdf)
-    return HBAR_C_GEV_MM / g
+    return HBAR_C_GEV_MM / g if g else math.inf
 
 
 def lam_from_ctau0_mm(m, ct_mm, qcd_1loop=True, pdf=None):
+    """Invert an RPV-only proper length, never a split smuon lifetime."""
     g = HBAR_C_GEV_MM / ct_mm
     fac = 1.0 + (17.0 / 3.0) * (pdf.alpha_s(m) if pdf is not None else alpha_s_2loop(m)) / math.pi if qcd_1loop else 1.0
     return math.sqrt(g * 16.0 * math.pi / (3.0 * m * fac))
 
 
-def lam_indirect_bounds(m_dR):
-    """Barbier et al. hep-ph/0406039 2-sigma single-coupling bounds on lambda'_211.
+def lam_indirect_bounds(m_squark):
+    """Historical reference coefficients, separate from the collider scan.
 
-    Note: R_pi, R_{tau pi}, and nu_mu q (eps_L(d)) depend on m(d_R), while
-    nubar_mu d (eps_R(d)) depends on m(d_L).
+    Use a common down-squark mass just for comparing the formulae of
+    Barbier et al., hep-ph/0406039, Eqs. 6.19, 6.21 and 6.36. No updated
+    flavor fit or matching to the collider coupling is attempted here.
     """
-    dR_100 = m_dR / 100.0
-    # Re-evaluate R_pi using PDG 2024: B(pi->e nu) = (1.230 +/- 0.004)e-4, R_SM = (1.2352 +/- 0.0001)e-4
-    r_exp = 1.230e-4 / 0.999877
-    sr_exp = 0.004e-4 / 0.999877
-    r_sm = 1.2352e-4
-    sr_sm = 0.0001e-4
-    ratio = r_exp / r_sm
-    sratio = math.hypot(sr_exp / r_sm, ratio * sr_sm / r_sm)
-    # 1 - R/R_SM = (2/V_ud) * r'_211 = (2/V_ud) * |lam'|^2 / (4 sqrt(2) G_F m_dR^2)
-    # One-sided 95% CL upper bound (1.645 sigma) vs two-sided 2-sigma (as in Barbier Eq. 6.19)
-    lim_2sig = (1.0 - ratio) + 2.0 * sratio
-    lim_95_1s = (1.0 - ratio) + 1.6449 * sratio
-    lam_rpi_pdg24_2sig = math.sqrt(2.0 * math.sqrt(2.0) * GF * V_UD * lim_2sig) * m_dR
-    lam_rpi_pdg24_95 = math.sqrt(2.0 * math.sqrt(2.0) * GF * V_UD * lim_95_1s) * m_dR
+    scale = m_squark / 100.
     return {
-        "m_dR_GeV": m_dR,
-        "R_pi_barbier04_2sig": 0.059 * dR_100,
-        "R_pi_pdg24_2sig": lam_rpi_pdg24_2sig,
-        "R_pi_pdg24_95_1sided": lam_rpi_pdg24_95,
-        "R_taupi_barbier04": 0.08 * dR_100,
-        "numu_q_dR_barbier04": 0.15 * dR_100,
-        "numubar_q_dL_barbier04": 0.18 * dR_100,
+        "m_dR_GeV": m_squark, "m_dL_GeV": m_squark,
+        "R_pi_barbier04_2sig": 0.059 * scale,
+        "R_taupi_barbier04": 0.08 * scale,
+        "numu_q_dR_barbier04": 0.15 * scale,
+        "numu_q_dL_barbier04": 0.18 * scale,
     }
+
 
 
 # ---------------------------------------------------------------------------
 # 3. Single-resonant production pp -> snu_mu + snu_mu* + smu_L^+ + smu_L^-
 # ---------------------------------------------------------------------------
 def resonant_xsec_pb(m, lam, pdf, mu_scale=1.0, ny=128, k_factor=1.0, ystar_cut=None, eta_max=2.5):
-    """Exact LO (+ optional NLO K-factor) single-resonant production in pb at 13 TeV.
+    """LO (+ optional K-factor) single-resonant production in pb at 13 TeV.
 
     Returns dict with per-channel sigma [pb], total sigma, and exact isotropic acceptance A(m).
     For a spin-0 resonance at rapidity y, |y*| < ystar_cut and |y +/- y*| < eta_max
@@ -233,7 +232,7 @@ def resonant_xsec_pb(m, lam, pdf, mu_scale=1.0, ny=128, k_factor=1.0, ystar_cut=
         return {"tot_pb": 0.0, "tot_acc_pb": 0.0, "acc": 0.0, "snu_pb": 0.0, "smup_pb": 0.0, "smum_pb": 0.0}
     ymax = -0.5 * math.log(tau0)
     mu = mu_scale * m
-    u, w = np.polynomial.legendre.leggauss(ny)
+    u, w = gauss_nodes(ny)
     y = ymax * u
     wy = ymax * w
     rt = math.sqrt(tau0)
@@ -252,7 +251,7 @@ def resonant_xsec_pb(m, lam, pdf, mu_scale=1.0, ny=128, k_factor=1.0, ystar_cut=
     lum_smup = (V_UD ** 2) * (u1 * db2 + db1 * u2) + (V_CD ** 2) * (c1 * db2 + db1 * c2)
     lum_smum = (V_UD ** 2) * (d1 * ub2 + ub1 * d2) + (V_CD ** 2) * (d1 * cb2 + cb1 * d2)
 
-    pref = math.pi * (lam ** 2) / (12.0 * S_HAD) * GEV2_TO_PB * k_factor
+    pref = math.pi * (abs(lam) ** 2) / (12.0 * S_HAD) * GEV2_TO_PB * k_factor
     s_snu_pair = 2.0 * pref * float(np.sum(wy * lum_snu))  # snu_mu + snu_mu*
     s_smup = pref * float(np.sum(wy * lum_smup))
     s_smum = pref * float(np.sum(wy * lum_smum))
@@ -278,7 +277,7 @@ def resonant_xsec_pb(m, lam, pdf, mu_scale=1.0, ny=128, k_factor=1.0, ystar_cut=
 
 
 # ---------------------------------------------------------------------------
-# 4. Exact LO Drell-Yan pair production (+ boost distribution!)
+# 4. LO Drell-Yan pair production and boost distribution
 # ---------------------------------------------------------------------------
 def _quark_params(pid):
     if abs(pid) in (2, 4):  # u, c
@@ -287,7 +286,7 @@ def _quark_params(pid):
 
 
 def _shat_neutral_dy(shat, m, q_s, i3_s, pid):
-    """Exact partonic sigma(q qbar -> gamma*/Z* -> s s*) in GeV^-2."""
+    """LO partonic sigma(q qbar -> gamma*/Z* -> s s*) in GeV^-2."""
     beta2 = 1.0 - 4.0 * m * m / shat
     beta = np.sqrt(np.maximum(beta2, 0.0))
     qq, i3q = _quark_params(pid)
@@ -302,142 +301,98 @@ def _shat_neutral_dy(shat, m, q_s, i3_s, pid):
     return (math.pi * ALPHA_EM_MZ ** 2 / (9.0 * shat)) * (beta ** 3) * (c_gam + c_int + c_z)
 
 
-def _shat_charged_dy(shat, m, ckm2=V_UD ** 2):
-    """Exact partonic sigma(u dbar -> W+* -> smu_L+ snu_mu) in GeV^-2 (SymPy verified 1/72!)."""
-    beta2 = 1.0 - 4.0 * m * m / shat
+def _shat_charged_dy(shat, m, ckm2=V_UD ** 2, m_partner=None):
+    """Partonic sigma(u dbar -> W+* -> smu_L+ snu_mu) in GeV^-2.
+
+    For unequal masses use [lambda(shat, M^2, m^2)/shat^2]^(3/2).
+    The massless incoming quark current is transverse.
+    """
+    other = m if m_partner is None else m_partner
+    beta2 = np.where(shat > (m + other) ** 2,
+                     (1.0 - (m + other) ** 2 / shat) *
+                     (1.0 - (m - other) ** 2 / shat), 0.0)
     beta = np.sqrt(np.maximum(beta2, 0.0))
     prop_sq = (shat ** 2) / ((shat - MW ** 2) ** 2 + (MW * GAM_W) ** 2)
     return (math.pi * ALPHA_EM_MZ ** 2 / (72.0 * shat * (SW2 ** 2))) * (beta ** 3) * ckm2 * prop_sq
 
 
-def dy_pair_xsec_pb(m, channel, pdf, mu_scale=1.0, n_s=96, n_y=64, k_factor=1.0):
-    """LO (+ K-factor) Drell-Yan scalar pair production in pb at 13 TeV.
+def dy_weights(m, channel, pdf, mu_scale=1., n_s=96, n_y=64, m_partner=None):
+    """Partonic mass squared, CM rapidity and quadrature weights in GeV^-2.
 
-    Channels:
-      'smuL':     pp -> smu_L+ smu_L-   (I3=-1/2, Q=-1; identical to stau_L+ stau_L-)
-      'stauR':    pp -> stau_R+ stau_R- (I3=0, Q=-1)
-      'snu':      pp -> snu_mu snu_mu*  (I3=+1/2, Q=0)
-      'smuL_snu': pp -> smu_L+ snu_mu + smu_L- snu_mu*
-      'Z_scalar': pp -> Z* -> X X* (unit weak coupling, for CMS 2012.01581 boost shape!)
+    For the associated channel, m is the charged mass and m_partner
+    the neutral mass. The scale is the mean of the produced masses.
     """
-    tau_min = (2.0 * m / SQRT_S) ** 2
-    if tau_min >= 1.0:
-        return 0.0
-    lt_a, lt_b = math.log(tau_min), 0.0
-    us, ws = np.polynomial.legendre.leggauss(n_s)
-    # Map t = (1 - u)/2 concentrate near threshold? Use sin/log or smooth u->tau
-    # Standard: log(tau) in [lt_a, 0] with u^2? Actually t in [0,1], log(tau) = lt_a * (1 - t^2) clusters near threshold!
-    t = 0.5 * (us + 1.0)
-    wt = 0.5 * ws
-    ltau = lt_a * (1.0 - t ** 2)
-    dltau_dt = -2.0 * lt_a * t
+    if m_partner is not None and channel != "smuL_snu":
+        raise ValueError("Unequal masses apply only to the associated channel")
+    m_avg = m if m_partner is None else 0.5*(m+m_partner)
+    if not 0. < 2*m_avg < SQRT_S:
+        raise ValueError("Pair threshold outside the collider energy")
+
+    # log(tau) = log(tau_min) * (1 - t^2) resolves the threshold.
+    u, w = gauss_nodes(n_s)
+    t = 0.5*(u+1.)
+    lmin = 2.*math.log(2.*m_avg/SQRT_S)
+    ltau = lmin*(1.-t**2)
     tau = np.exp(ltau)
-    shat = tau * S_HAD
-    ymax = -0.5 * ltau  # (n_s,)
+    shat = tau*S_HAD
+    dtau = -w*tau*lmin*t
+    uy, wy = gauss_nodes(n_y)
+    ymax = -0.5*ltau[:, None]
+    Y = ymax*uy
+    jac = dtau[:, None]*ymax*wy
+    x1 = np.sqrt(tau)[:, None]*np.exp(Y)
+    # Symmetric Gauss nodes give x2[j] = x1[-1-j] at each shat.
+    parton = {i:pdf.f(i, x1, mu_scale*m_avg) for i in range(-5,6) if i}
 
-    uy, wy = np.polynomial.legendre.leggauss(n_y)
-    # 2D arrays (n_s, n_y)
-    Y = ymax[:, None] * uy[None, :]
-    WY = ymax[:, None] * wy[None, :]
-    rt = np.sqrt(tau)[:, None]
-    X1 = rt * np.exp(Y)
-    X2 = rt * np.exp(-Y)
-    mu = mu_scale * m  # fixed scale ~ m (or 2m via mu_scale=2.0)
+    def lumi(i, j):
+        return parton[i]*parton[j][:, ::-1] + parton[j]*parton[i][:, ::-1]
 
-    if channel in ("smuL", "stauR", "snu", "Z_scalar"):
-        if channel == "smuL":
-            qs, i3s = -1.0, -0.5
-        elif channel == "stauR":
-            qs, i3s = -1.0, 0.0
-        elif channel == "snu":
-            qs, i3s = 0.0, 0.5
-        else:
-            qs, i3s = 0.0, 0.5
-        ds_dt = np.zeros(n_s)
-        for pid in (1, 2, 3, 4, 5):
-            lum = pdf.f(pid, X1, mu) * pdf.f(-pid, X2, mu) + pdf.f(-pid, X1, mu) * pdf.f(pid, X2, mu)
-            lum_int = np.sum(WY * lum, axis=1)  # (n_s,)
-            sh = _shat_neutral_dy(shat, m, qs, i3s, pid)
-            ds_dt += sh * tau * dltau_dt * lum_int
-        return float(np.sum(wt * ds_dt) * GEV2_TO_PB * k_factor)
-
-    elif channel == "smuL_snu":
-        # Complete 1st+2nd gen (+ c bbar) W* -> smu_L^+ snu_mu + h.c. CKM sum!
-        # up-type: (u=2, c=4); down-type: (d=1, s=3, b=5)
-        ckm_pairs = [
-            (2, 1, V_UD ** 2), (2, 3, V_US ** 2),
-            (4, 1, V_CD ** 2), (4, 3, V_CS ** 2), (4, 5, V_CB ** 2),
-        ]
-        lum = np.zeros_like(X1)
-        for up, dn, v2 in ckm_pairs:
-            # W+ : up(x1) dbar(x2) + dbar(x1) up(x2)
-            # W- : dn(x1) ubar(x2) + ubar(x1) dn(x2)
-            lum += v2 * (
-                pdf.f(up, X1, mu) * pdf.f(-dn, X2, mu) + pdf.f(-dn, X1, mu) * pdf.f(up, X2, mu)
-                + pdf.f(dn, X1, mu) * pdf.f(-up, X2, mu) + pdf.f(-up, X1, mu) * pdf.f(dn, X2, mu)
-            )
-        lum_int = np.sum(WY * lum, axis=1)
-        sh = _shat_charged_dy(shat, m, ckm2=1.0)
-        ds_dt = sh * tau * dltau_dt * lum_int
-        return float(np.sum(wt * ds_dt) * GEV2_TO_PB * k_factor)
+    if channel == "smuL_snu":
+        # Both W charges and beam orderings, including CKM-suppressed terms.
+        pairs = [(2,1,V_UD), (2,3,V_US), (4,1,V_CD), (4,3,V_CS), (4,5,V_CB)]
+        lum = sum(v**2 * (lumi(i,-j) + lumi(j,-i)) for i,j,v in pairs)
+        rate = _shat_charged_dy(shat, m, ckm2=1., m_partner=m_partner)[:, None] * lum
     else:
-        raise ValueError(channel)
+        charges = {"smuL":(-1., -0.5), "stauR":(-1., 0.),
+                   "snu":(0., 0.5), "Z_scalar":(0., 0.5)}
+        if channel not in charges:
+            raise ValueError(channel)
+        q, t3 = charges[channel]
+        rate = sum(_shat_neutral_dy(shat, m, q, t3, i)[:, None]*lumi(i,-i)
+                   for i in range(1,6))
+    return shat, Y, jac*rate
+
+
+def dy_pair_xsec_pb(m, channel, pdf, mu_scale=1.0, n_s=96, n_y=64, k_factor=1.0, m_partner=None):
+    """Scalar pair production at 13 TeV with an optional constant multiplier.
+
+    smuL and stauR denote opposite-sign pairs, snu a complex neutral pair,
+    smuL_snu both signs of associated production. Z_scalar is a boost proxy.
+    """
+    if m + (m if m_partner is None else m_partner) >= SQRT_S:
+        return 0.
+    _, _, weights = dy_weights(m, channel, pdf, mu_scale, n_s, n_y, m_partner)
+    return float(weights.sum()*GEV2_TO_PB*k_factor)
+
+
+def scalar_angles(n):
+    """cos(theta*) and weights for scalar production from a vector current."""
+    c, w = gauss_nodes(n)
+    return c, 0.75*(1.-c*c)*w
+
 
 
 def dy_pair_survival_and_boost(m, channel, pdf, ctau_list_mm, r_det_mm=1100.0, r_min_mm=1.0, r_max_mm=500.0,
                                mu_scale=1.0, n_s=64, n_y=40, n_th=24, eta_max=2.5):
-    """Exact differential (shat, y, cos theta*) integration of:
+    """LO differential (shat, y, cos theta*) integration of:
       - mean <beta*gamma> and <beta*gamma*sin(theta)>
-      - P_surv_1: single-track survival past r_det_mm (with |eta_track| < eta_max option)
+      - P_surv_1: single-track survival past r_det_mm (eta fractions are separate diagnostics)
       - P_surv_2: di-track both survive past r_det_mm
       - P_disp_any: at least 1 of 2 decays inside transverse radius [r_min, r_max]
       - P_disp_both: both decay inside transverse radius [r_min, r_max]
     """
-    tau_min = (2.0 * m / SQRT_S) ** 2
-    lt_a = math.log(tau_min)
-    us, ws = np.polynomial.legendre.leggauss(n_s)
-    t = 0.5 * (us + 1.0)
-    wt = 0.5 * ws
-    ltau = lt_a * (1.0 - t ** 2)
-    dltau_dt = -2.0 * lt_a * t
-    tau = np.exp(ltau)
-    shat = tau * S_HAD
-    ymax = -0.5 * ltau
-
-    uy, wy = np.polynomial.legendre.leggauss(n_y)
-    cth, wcth = np.polynomial.legendre.leggauss(n_th)
-    # Scalar pair angular distribution: dN/dcos(theta*) = (3/4) sin^2(theta*)
-    ang_w = wcth * 0.75 * (1.0 - cth ** 2)
-
-    mu = mu_scale * m
-    # Build (n_s, n_y) weight matrix W_sy
-    Y = ymax[:, None] * uy[None, :]
-    WY = ymax[:, None] * wy[None, :]
-    rt = np.sqrt(tau)[:, None]
-    X1 = rt * np.exp(Y)
-    X2 = rt * np.exp(-Y)
-
-    W_sy = np.zeros((n_s, n_y))
-    if channel in ("smuL", "stauR", "snu", "Z_scalar"):
-        qs, i3s = {"smuL": (-1.0, -0.5), "stauR": (-1.0, 0.0), "snu": (0.0, 0.5), "Z_scalar": (0.0, 0.5)}[channel]
-        for pid in (1, 2, 3, 4, 5):
-            lum = pdf.f(pid, X1, mu) * pdf.f(-pid, X2, mu) + pdf.f(-pid, X1, mu) * pdf.f(pid, X2, mu)
-            sh = _shat_neutral_dy(shat, m, qs, i3s, pid)
-            W_sy += (wt * tau * dltau_dt * sh)[:, None] * WY * lum
-    elif channel == "smuL_snu":
-        ckm_pairs = [
-            (2, 1, V_UD ** 2), (2, 3, V_US ** 2),
-            (4, 1, V_CD ** 2), (4, 3, V_CS ** 2), (4, 5, V_CB ** 2),
-        ]
-        lum = np.zeros_like(X1)
-        for up, dn, v2 in ckm_pairs:
-            lum += v2 * (
-                pdf.f(up, X1, mu) * pdf.f(-dn, X2, mu) + pdf.f(-dn, X1, mu) * pdf.f(up, X2, mu)
-                + pdf.f(dn, X1, mu) * pdf.f(-up, X2, mu) + pdf.f(-up, X1, mu) * pdf.f(dn, X2, mu)
-            )
-        sh = _shat_charged_dy(shat, m, ckm2=1.0)
-        W_sy = (wt * tau * dltau_dt * sh)[:, None] * WY * lum
-
+    shat, Y, W_sy = dy_weights(m, channel, pdf, mu_scale, n_s, n_y)
+    cth, ang_w = scalar_angles(n_th)
     tot_w = float(np.sum(W_sy))
     # Kinematics of particles 1 and 2 in lab frame: (n_s, n_y, n_th)
     gamma_cm = np.sqrt(shat) / (2.0 * m)
@@ -454,8 +409,7 @@ def dy_pair_survival_and_boost(m, channel, pdf, ctau_list_mm, r_det_mm=1100.0, r
     )
     bg1 = np.sqrt(pT_over_m ** 2 + pz1_over_m ** 2)
     bg2 = np.sqrt(pT_over_m ** 2 + pz2_over_m ** 2)
-    bgs1 = pT_over_m  # beta * gamma * sin(theta_lab) == pT / m! (exact Lorentz invariant!)
-    bgs2 = pT_over_m
+    bgs1 = pT_over_m  # invariant under longitudinal boosts
     W3 = W_sy[:, :, None] * ang_w[None, None, :] / tot_w
 
     mean_bg = float(np.sum(W3 * 0.5 * (bg1 + bg2)))
@@ -466,7 +420,7 @@ def dy_pair_survival_and_boost(m, channel, pdf, ctau_list_mm, r_det_mm=1100.0, r
 
     ct_arr = np.asarray(ctau_list_mm, dtype=float)
     ps1, ps2, pd_any, pd_both, pd_p1_in = [], [], [], [], []
-    # Also fraction in ATLAS barrel-like |eta| < 1.65 (for HSCP cross check)
+    # Separate angular diagnostics for the chosen eta_max.
     eta1 = np.arcsinh(pz1_over_m / np.maximum(pT_over_m, 1e-12))
     eta2 = np.arcsinh(pz2_over_m / np.maximum(pT_over_m, 1e-12))
     acc_eta1 = float(np.sum(W3 * (np.abs(eta1) < eta_max)))
@@ -511,50 +465,92 @@ def interp_linlog(x, xs, ys):
     return float(10.0 ** np.interp(x, np.asarray(xs, dtype=float), ly))
 
 
+# The right panel gives the mass dependence at four fixed proper lengths.
+FIG7_CT_MM = np.array([3., 30., 300., 3000.])
+
+
+def right_panel_limits(m, lim_data, curve="obs"):
+    """Observed or expected CMS Fig. 7 limits in fb, log-linear in mass."""
+    rows = []
+    for ct in FIG7_CT_MM:
+        pts = np.asarray(lim_data["right_vs_mass"][f"ct{ct:g}"][curve])
+        if not pts[0, 0] <= m <= pts[-1, 0]:
+            raise ValueError("Mass outside the common right-panel support")
+        rows.append(interp_linlog(m, pts[:, 0], pts[:, 1]))
+    return np.array(rows)
+
+
+def displaced_profile(m, lim_data, curve="obs", with_shape=True, match_slices=True):
+    """Log10(ct/mm) knots and log10(sigma/fb) for CMS Fig. 7.
+
+    Anchor to the right-panel mass curves at 3, 30, 300 and 3000 mm.
+    Between 300 and 1000 GeV, retain the lifetime curvature measured
+    on the left panel instead of joining just the four anchors. Outside
+    this mass interval use only the right panel, with no extrapolation.
+    """
+    t_r = np.log10(FIG7_CT_MM)
+    y_r = np.log10(right_panel_limits(m, lim_data, curve))
+    if not with_shape or not 300. <= m <= 1000.:
+        return t_r, y_r
+    left = lim_data["left_vs_ctau"]
+    a, b = [np.log10(np.asarray(left[name][curve])).T for name in ("m300", "m1000")]
+    # Preserve all breakpoints. The two left curves reach slightly beyond
+    # 1 and 10000 mm because of PDF coordinate rounding.
+    t = np.unique(np.clip(np.r_[0., a[0], b[0], t_r, 4.], 0., 4.))
+    f = math.log(m / 300.) / math.log(1000. / 300.)
+    base = (1. - f) * np.interp(t, *a) + f * np.interp(t, *b)
+    if not match_slices:
+        return t, base  # left panel alone, to test matching in the tails
+    residual = y_r - np.interp(t_r, t, base)
+    # Carry the nearest residual out to the lifetime-domain ends.
+    y = base + np.interp(t, t_r, residual)
+    return t, y
+
+
 def cms_displaced_limit_fb(m, ct_mm, lim_data, curve="obs"):
-    """Exact log-log bilinear interpolation of CMS 2012.01581 Fig. 7 (left + right)."""
-    # Right panel gives exact curves vs m for ct in {3, 30, 300, 3000} mm
-    # Left panel gives exact curves vs ct for m in {50, 100, 300, 1000} GeV
-    # Use log10(sigma) vs log10(m) at fixed ct, then interpolate in log10(ct)!
-    if m < 50.0 or m > 1500.0 or ct_mm < 1.0 or ct_mm > 10000.0:
+    """Read a right-panel slice directly, or interpolate a supported lifetime."""
+    curves = [series[curve] for series in lim_data["right_vs_mass"].values()]
+    if not 1. <= ct_mm <= 10000. or any(m < v[0][0] or m > v[-1][0] for v in curves):
         return None
-    L = lim_data["left_vs_ctau"]
-    R = lim_data["right_vs_mass"]
-    # Build dense grid of sigma(m, ct) combining both panels cleanly:
-    # For m in [100, 1500] and ct in [3, 3000]: exact interpolation from Right panel (verified == Left to 0.02%!)
-    ct_grid_R = [3.0, 30.0, 300.0, 3000.0]
-    keys_R = ["ct3", "ct30", "ct300", "ct3000"]
-    # Check boundaries of each curve
-    if 3.0 <= ct_mm <= 3000.0:
-        # Find bracketing ct
-        vals, cts = [], []
-        for ctv, k in zip(ct_grid_R, keys_R):
-            pts = np.array(R[k][curve])
-            if pts[0, 0] <= m <= pts[-1, 0]:
-                vals.append(math.log10(interp_linlog(m, pts[:, 0], pts[:, 1])))
-                cts.append(math.log10(ctv))
-        if len(cts) >= 2 and cts[0] <= math.log10(ct_mm) <= cts[-1]:
-            return float(10.0 ** np.interp(math.log10(ct_mm), cts, vals))
-    # Outside [3, 3000] mm (i.e. [1, 3] or [3000, 10000]): interpolate from Left panel (m=300, 1000 GeV)
-    if m >= 300.0:
-        m_keys = [("m300", 300.0), ("m1000", 1000.0)]
-        vals, ms = [], []
-        for mk, mv in m_keys:
-            pts = np.array(L[mk][curve])
-            if pts[0, 0] <= ct_mm <= pts[-1, 0]:
-                vals.append(math.log10(interp_loglog(ct_mm, pts[:, 0], pts[:, 1])))
-                ms.append(math.log10(mv))
-        if len(ms) == 2:
-            if m <= 1000.0:
-                return float(10.0 ** np.interp(math.log10(m), ms, vals))
-            else:
-                # For m in (1000, 1500]: scale by Right-panel slope between 1000 and 1500 at nearest ct (3 or 3000)
-                k_near = "ct3" if ct_mm < 3.0 else "ct3000"
-                ptsR = np.array(R[k_near][curve])
-                s1000 = interp_linlog(1000.0, ptsR[:, 0], ptsR[:, 1])
-                sm = interp_linlog(m, ptsR[:, 0], ptsR[:, 1])
-                return float((10.0 ** vals[1]) * (sm / s1000))
-    return None
+    if ct_mm in FIG7_CT_MM:
+        return float(right_panel_limits(m, lim_data, curve)[FIG7_CT_MM == ct_mm][0])
+    t, y = displaced_profile(m, lim_data, curve)
+    x = math.log10(ct_mm)
+    if not t[0] <= x <= t[-1]:
+        return None
+    return float(10**np.interp(x, t, y))
+
+
+def ct_interval(profile, sigma_fb):
+    """Cross a piecewise log-linear curve and identify domain-clipped ends.
+
+    The profiles used here give one contiguous interval or none. Check
+    contiguity explicitly rather than silently connecting disjoint regions.
+    """
+    t, y = profile
+    excess = math.log10(sigma_fb) - y
+    ok = np.flatnonzero(excess >= 0)
+    if not len(ok):
+        return [None, None], [False, False]
+    if np.any(np.diff(ok) > 1):
+        raise ValueError("Disconnected lifetime intervals")
+    a, b = int(ok[0]), int(ok[-1])
+    clipped = [a == 0, b == len(t) - 1]
+
+    def cross(i, j):
+        x = t[i] - excess[i] * (t[j] - t[i]) / (excess[j] - excess[i])
+        return float(10**x)
+
+    lo = round(float(10**t[a]), 8) if clipped[0] else cross(a-1, a)
+    hi = round(float(10**t[b]), 8) if clipped[1] else cross(b, b+1)
+    return [lo, hi], clipped
+
+
+def map_ct_interval(m, endpoints, pdf):
+    if endpoints[0] is None:
+        return [None, None]
+    return [lam_from_ctau0_mm(m, ct, pdf=pdf) for ct in reversed(endpoints)]
+
 
 
 def main():
@@ -562,7 +558,7 @@ def main():
     pdf_nnpdf = LHAPDFGrid("NNPDF31_lo_as_0118")
     pdf_ct14 = LHAPDFGrid("CT14lo")
     pdf_nlo = LHAPDFGrid("NNPDF31_nlo_as_0118")
-    limits = json.load(open(LIMITS_JSON))
+    limits = json.loads(LIMITS_JSON.read_text())
 
     # 1. PDF checks (momentum sum rule + alpha_s)
     pdf_checks = {}
@@ -604,7 +600,7 @@ def main():
         print(f"  m={r['m_GeV']:6.1f}: CMS={r['cms_NLO_NLL_pb']:.5f} LO={r['lo_nnpdf31_pb']:.5f} "
               f"K_lo={r['K_vs_NNPDF31_lo']:.3f} K_nlopdf={r['K_vs_NNPDF31_nlo_pdf']:.3f} fracL={r['frac_L']:.3f}")
 
-    # Validate CMS 2410.09164 Table 3 mass limits (r = 1 check!)
+    # Validate CMS 2410.09164 Table 3 mass limits
     def find_cross(ms, s_th, s_lim):
         diff = np.log10(s_th) - np.log10(s_lim)
         for i in range(len(ms) - 1):
@@ -630,7 +626,7 @@ def main():
     }
     print("\nCMS 2410.09164 Table 3 validation:", json.dumps({k: round(v, 1) if v else None for k, v in cms_t3_check.items()}, indent=2))
 
-    # Validate CMS 2206.09997 Fig. 12 stop exclusion (r = 1 check!)
+    # Validate CMS 2206.09997 Fig. 12 stop exclusion
     p12 = limits["cms_paired_2206_09997_fig12"]
     m_st_g = np.linspace(500.0, 1000.0, 201)
     st_th = np.array([interp_linlog(mv, [p[0] for p in p12["cms_stop_theory_pb"]], [p[1] for p in p12["cms_stop_theory_pb"]]) for mv in m_st_g])
@@ -671,10 +667,9 @@ def main():
     boost_cmp = []
     for mv in (300.0, 500.0, 700.0, 1000.0):
         b_z = dy_pair_survival_and_boost(mv, "Z_scalar", pdf_nnpdf, [3.0, 30.0, 300.0, 3000.0])
-        b_n = dy_pair_survival_and_boost(mv, "snu", pdf_nnpdf, [3.0, 30.0, 300.0, 3000.0])
         b_l = dy_pair_survival_and_boost(mv, "smuL", pdf_nnpdf, [3.0, 30.0, 300.0, 3000.0])
         b_w = dy_pair_survival_and_boost(mv, "smuL_snu", pdf_nnpdf, [3.0, 30.0, 300.0, 3000.0])
-        # Compute ratio of P_disp_any(30mm, 300mm, 3000mm) vs Z_scalar!
+        # Diagnostic probability ratios at 30 and 3000 mm.
         ratios_30 = [b_l["P_disp_any"][1] / b_z["P_disp_any"][1], b_w["P_disp_any"][1] / b_z["P_disp_any"][1]]
         ratios_3000 = [b_l["P_disp_any"][3] / b_z["P_disp_any"][3], b_w["P_disp_any"][3] / b_z["P_disp_any"][3]]
         boost_cmp.append({
@@ -691,7 +686,7 @@ def main():
               f"P_disp(30mm) ratio L={bc['P_disp_ratio_30mm_smuL_W'][0]:.4f} W={bc['P_disp_ratio_30mm_smuL_W'][1]:.4f} | "
               f"P_disp(3m) L={bc['P_disp_ratio_3000mm_smuL_W'][0]:.4f} W={bc['P_disp_ratio_3000mm_smuL_W'][1]:.4f}")
 
-    # 5. Compute ALL exclusion contours across m in [200, 4000] GeV!
+    # 5. Rate contours on the original mass grids, with imposed degeneracy.
     # 5A. Prompt single-resonant dijet upper limits on |lambda'_211|(m)
     prompt_masses = [
         451, 500, 550, 600, 650, 700, 750, 800, 850, 900, 950, 1000, 1100, 1200, 1300, 1400, 1500, 1600, 1700, 1800,
@@ -705,7 +700,7 @@ def main():
     prompt_rows = []
     for mv in prompt_masses:
         row = {"m_GeV": float(mv)}
-        # ATLAS TLA (451-1800 GeV): |y*|<0.3 for m<=700, |y*|<0.6 for m>700 (note 700 is junction; use Res. width first, also check width self-consistency!)
+        # ATLAS TLA (451-1800 GeV): |y*|<0.3 for m<=700, |y*|<0.6 for m>700
         if 451 <= mv <= 1800:
             yst = 0.3 if mv <= 700 else 0.6
             r_lo = resonant_xsec_pb(mv, 1.0, pdf_nnpdf, mu_scale=1.0, k_factor=1.0, ystar_cut=yst, eta_max=2.5)
@@ -768,11 +763,10 @@ def main():
             row["cms19_lam_mu20"] = math.sqrt(lim_obs / (1.30 * r_mu20["tot_acc_pb"]))
             row["cms19_lam_exp_K130"] = math.sqrt(lim_exp / (1.30 * r_lo["tot_acc_pb"]))
             row["cms19_Gamma_over_m_K130"] = width_2body(mv, row["cms19_lam_NLO_K130"], True, pdf_nnpdf) / mv
-            # Also report prompt decay length at this boundary!
             row["cms19_ctau0_at_lim_mm"] = ctau0_mm(mv, row["cms19_lam_NLO_K130"], True, pdf_nnpdf)
         prompt_rows.append(row)
 
-    # 5B. Prompt pair-produced 4-jet check vs CMS 2206.09997 Fig. 12 (non-exclusion check!)
+    # 5B. Prompt pair-produced 4-jet check vs CMS 2206.09997 Fig. 12
     pair4j_rows = []
     for mv in (500.0, 600.0, 700.0, 800.0, 1000.0, 1500.0):
         s_n = dy_pair_xsec_pb(mv, "snu", pdf_nlo, k_factor=k_nlo_cal)
@@ -786,15 +780,14 @@ def main():
             "cms2206_obs_sigBA_pb": lim_4j,
             "ratio_tot_to_limit_even_at_A1": s_tot / lim_4j,
         })
-    print("\nPrompt 4-jet pair check (even assuming A*eff=1.0!):")
+    print("\nPrompt 4-jet pair check (assuming B*A=1):")
     for r in pair4j_rows:
         print(f"  m={r['m_GeV']:6.0f}: sig_tot={r['tot_doublet_pb']:.3e} pb vs lim={r['cms2206_obs_sigBA_pb']:.3e} pb (ratio={r['ratio_tot_to_limit_even_at_A1']:.4f})")
 
-    # 5C. Displaced dijets (CMS 2012.01581 Fig. 7): exact (m, lambda'_211) contour!
+    # 5C. Conditional displaced-dijet rates (CMS 2012.01581 Fig. 7).
     disp_masses = [200, 250, 300, 350, 400, 450, 500, 550, 600, 650, 700, 750, 800, 850, 900, 950, 1000, 1100]
-    disp_ct_grid = np.geomspace(1.0, 10000.0, 81)
+    fig7 = limits["cms_displaced_2012_01581_fig7"]
     disp_table = []
-    disp_contour = []  # (m, ctau_min, ctau_max, lam_min, lam_max) for nominal, LO, CT14
     for mv in disp_masses:
         s_n_nlo = dy_pair_xsec_pb(mv, "snu", pdf_nlo, k_factor=k_nlo_cal)
         s_l_nlo = dy_pair_xsec_pb(mv, "smuL", pdf_nlo, k_factor=k_nlo_cal)
@@ -811,56 +804,32 @@ def main():
             + dy_pair_xsec_pb(mv, "smuL_snu", pdf_ct14, k_factor=k_nlo_cal)
         ) * 1000.0
 
-        def get_ct_range(sig_fb, curve="obs"):
-            ok = []
-            for ct in disp_ct_grid:
-                lim = cms_displaced_limit_fb(mv, ct, limits["cms_displaced_2012_01581_fig7"], curve=curve)
-                if lim is not None and sig_fb >= lim:
-                    ok.append(float(ct))
-            if not ok:
-                return None, None
-            # Refine endpoints by log-interpolation
-            ct_lo, ct_hi = ok[0], ok[-1]
-            # Refine left edge
-            i0 = int(np.searchsorted(disp_ct_grid, ct_lo))
-            if i0 > 0:
-                c1, c2 = float(disp_ct_grid[i0 - 1]), float(disp_ct_grid[i0])
-                l1 = cms_displaced_limit_fb(mv, c1, limits["cms_displaced_2012_01581_fig7"], curve=curve)
-                l2 = cms_displaced_limit_fb(mv, c2, limits["cms_displaced_2012_01581_fig7"], curve=curve)
-                if l1 is not None and l2 is not None and l1 > sig_fb >= l2:
-                    f = (math.log10(l1) - math.log10(sig_fb)) / (math.log10(l1) - math.log10(l2))
-                    ct_lo = 10.0 ** (math.log10(c1) + f * (math.log10(c2) - math.log10(c1)))
-            i1 = int(np.searchsorted(disp_ct_grid, ct_hi))
-            if i1 + 1 < len(disp_ct_grid):
-                c1, c2 = float(disp_ct_grid[i1]), float(disp_ct_grid[i1 + 1])
-                l1 = cms_displaced_limit_fb(mv, c1, limits["cms_displaced_2012_01581_fig7"], curve=curve)
-                l2 = cms_displaced_limit_fb(mv, c2, limits["cms_displaced_2012_01581_fig7"], curve=curve)
-                if l1 is not None and l2 is not None and l1 <= sig_fb < l2:
-                    f = (math.log10(sig_fb) - math.log10(l1)) / (math.log10(l2) - math.log10(l1))
-                    ct_hi = 10.0 ** (math.log10(c1) + f * (math.log10(c2) - math.log10(c1)))
-            return ct_lo, ct_hi
-
-        ct_lo, ct_hi = get_ct_range(s_tot_fb, "obs")
-        ct_lo_e, ct_hi_e = get_ct_range(s_tot_fb, "exp")
-        ct_lo_LO, ct_hi_LO = get_ct_range(s_tot_lo_fb, "obs")
-        ct_lo_ct14, ct_hi_ct14 = get_ct_range(s_tot_ct14_fb, "obs")
-        # Also neutral-only (snu snu*) and charged-only (smuL smuL) check!
-        ct_lo_snu, ct_hi_snu = get_ct_range(s_n_nlo * 1000.0, "obs")
-
+        profile = displaced_profile(mv, fig7)
+        sparse = displaced_profile(mv, fig7, with_shape=False)
+        obs_ct, clipped = ct_interval(profile, s_tot_fb)
+        snu_ct, snu_clipped = ct_interval(profile, s_n_nlo * 1000.)
+        sparse_ct, sparse_clipped = ct_interval(sparse, s_tot_fb)
         entry = {
             "m_GeV": float(mv),
-            "sig_tot_fb": s_tot_fb, "sig_snu_fb": s_n_nlo * 1000.0, "sig_smuL_fb": s_l_nlo * 1000.0, "sig_W_fb": s_w_nlo * 1000.0,
+            "sig_tot_fb": s_tot_fb, "sig_snu_fb": s_n_nlo * 1000.0,
+            "sig_smuL_fb": s_l_nlo * 1000.0, "sig_W_fb": s_w_nlo * 1000.0,
             "sig_tot_LO_fb": s_tot_lo_fb, "sig_tot_CT14_fb": s_tot_ct14_fb,
-            "obs_ct_mm": [ct_lo, ct_hi],
-            "obs_ct_clipped": [bool(ct_lo is not None and (ct_lo <= 1.01 or (mv < 300 and ct_lo <= 3.17))),
-                               bool(ct_hi is not None and (ct_hi >= 9990.0 or (mv < 300 and ct_hi >= 2810.0)))],
-            "obs_lam": [lam_from_ctau0_mm(mv, ct_hi, True, pdf_nnpdf), lam_from_ctau0_mm(mv, ct_lo, True, pdf_nnpdf)] if ct_lo else [None, None],
-            "exp_ct_mm": [ct_lo_e, ct_hi_e],
-            "LO_ct_mm": [ct_lo_LO, ct_hi_LO],
-            "CT14_ct_mm": [ct_lo_ct14, ct_hi_ct14],
-            "snu_only_ct_mm": [ct_lo_snu, ct_hi_snu],
+            "ct_domain_mm": [round(float(10**profile[0][i]), 8) for i in (0, -1)],
+            "obs_ct_mm": obs_ct, "obs_ct_clipped": clipped,
+            "obs_lam": map_ct_interval(mv, obs_ct, pdf_nnpdf),
+            "exp_ct_mm": ct_interval(displaced_profile(mv, fig7, "exp"), s_tot_fb)[0],
+            "LO_ct_mm": ct_interval(profile, s_tot_lo_fb)[0],
+            "CT14_ct_mm": ct_interval(profile, s_tot_ct14_fb)[0],
+            "snu_only_ct_mm": snu_ct, "snu_only_ct_clipped": snu_clipped,
+            "snu_only_lam": map_ct_interval(mv, snu_ct, pdf_nnpdf),
+            "four_slice_check_ct_mm": sparse_ct,
+            "four_slice_check_clipped": sparse_clipped,
         }
+        if 300 <= mv <= 1000:
+            base = displaced_profile(mv, fig7, match_slices=False)
+            entry["left_panel_check_ct_mm"], entry["left_panel_check_clipped"] = ct_interval(base, s_tot_fb)
         disp_table.append(entry)
+
     print("\nCMS 2012.01581 displaced-dijet exclusion (doublet, NLO-K calibrated):")
     for e in disp_table:
         if e["obs_ct_mm"][0] is not None:
@@ -869,9 +838,10 @@ def main():
         else:
             print(f"  m={e['m_GeV']:5.0f}: sig={e['sig_tot_fb']:7.3f} fb | not excluded")
 
-    # 5D. ATLAS 2502.06694 di-track HSCP (tau in [3, 20000+] ns, smu_L+ smu_L- only!)
+    print("All charged-track estimates below impose exact physical degeneracy.")
+    # 5D. ATLAS 2502.06694 di-track HSCP (smu_L+ smu_L- only, imposed degeneracy)
     # Rescale ATLAS's (tau, m_LR) contour to m_L where sigma(smu_L+smu_L-) = sigma(stau_LR)(m_LR(tau))
-    # AND independently verify using pure P_surv_2(m, tau; R_det) curve anchored at stable limit!
+    # Rate-equivalent only. MET and isolation response can depend on the decay.
     atlas_pts = limits["atlas_hscp_2502_06694_fig13a"]["obs"]
     m_fine = np.linspace(200.0, 750.0, 111)
     sL_fine = np.array([dy_pair_xsec_pb(mv, "smuL", pdf_nlo, k_factor=k_nlo_cal) for mv in m_fine])
@@ -880,7 +850,7 @@ def main():
     atlas_reint = []
     for tau_ns, m_lr in atlas_pts:
         sig_at_lr = float(10.0 ** np.interp(m_lr, m_fine, np.log10(sLR_fine)))
-        # Mass m_L with same pair cross section (exact di-track rescaling)
+        # Mass m_L with same pair cross section (assuming constant di-track efficiency)
         m_l_eq = find_cross(m_fine, sL_fine, np.full_like(m_fine, sig_at_lr))
         ct_mm = tau_ns * C_M_PER_NS * 1000.0
         lam_l = lam_from_ctau0_mm(m_l_eq, ct_mm, True, pdf_nnpdf) if m_l_eq else None
@@ -892,10 +862,8 @@ def main():
     for r in atlas_reint:
         print(f"  tau={r['tau_ns']:8.1f} ns (ctau={r['ctau0_mm']:9.0f} mm): m_LR={r['atlas_m_LR_GeV']:.1f} -> m_L={r['reint_m_L_GeV']:.1f} GeV, lam={r['lam_at_m_L']:.2e}")
 
-    # 5E. CMS 2410.09164 single-track HSCP (ionization method, primary; mass method check!)
-    # BOTH: (i) smu_L+ smu_L- only (exact match to Table 3 0.64 TeV!),
-    #       (ii) doublet smu_L+ smu_L- + rho * smu_L+/- snu_mu (rho in [0.5, 1.0]),
-    #       AND finite-ctau0 extension using P_surv_1(m, ctau0; R_det) with R_det = 1.1 m (band [0.9, 1.3] m)!
+    # 5E. CMS 2410.09164 stable tracks, imposed degeneracy only.
+    # Vary associated production efficiency relative to pairs.
     m_hscp = np.linspace(250.0, 1029.0, 157)
     s_ion_h = np.array([interp_linlog(mv, [p[0] for p in ion_pts], [p[1] for p in ion_pts]) for mv in m_hscp])
     s_mas_h = np.array([interp_linlog(mv, [p[0] for p in mas_pts], [p[1] for p in mas_pts]) if mv >= 308.0 else np.nan for mv in m_hscp])
@@ -913,10 +881,7 @@ def main():
     }
     print("\nCMS 2410.09164 detector-stable HSCP mass limits:", {k: round(v, 1) if v else None for k, v in stable_cms.items()})
 
-    # Finite-lifetime CMS 2410.09164 HSCP reach (using strip-tracker outer radius R_det = 1100 mm; syst band 900-1300 mm)
-    # Note: for smu_L+ smu_L-, event has 2 charged tracks -> survival prob for >=1 track is 1 - (1 - s_1)^2,
-    # Wait: requiring the track to reach muon system for trigger -> s_det at R_muon ~ 4.0-7.0 m!
-    # Check BOTH R_det = 1.1 m (tracker only) and R_det = 5.0 m (CMS muon-trigger requirement!)
+    # Illustrative geometric projection for tracker and muon-system radii.
     ct_hscp_grid = np.geomspace(500.0, 1e6, 40)
     cms_hscp_life = []
     for mv in (250.0, 300.0, 400.0, 500.0, 600.0, 650.0, 700.0, 750.0, 800.0):
@@ -927,8 +892,8 @@ def main():
         surv_W11 = dy_pair_survival_and_boost(mv, "smuL_snu", pdf_nnpdf, ct_hscp_grid, r_det_mm=1100.0)
         sL_v = dy_pair_xsec_pb(mv, "smuL", pdf_nlo, k_factor=k_nlo_cal)
         sW_v = dy_pair_xsec_pb(mv, "smuL_snu", pdf_nlo, k_factor=k_nlo_cal)
-        # Note: in pair event with track eff e1, P(pass)>=1 = (1-(1-e1*s)^2)/(1-(1-e1)^2) ~ s (for e1~0.5-1) or 2s-s^2 (for small e1)
-        # Conservative: use P_surv_2 for smuL+smuL- and P_surv_1 for smuL+snu_mu!
+        # Require both charged tracks to survive in CC and one in CN.
+        # This is a survival test, not the experimental efficiency.
         def min_ct(sig_eff_arr):
             for ct, se in zip(ct_hscp_grid, sig_eff_arr):
                 if se >= lim_s:
@@ -945,13 +910,11 @@ def main():
             "lam_max_doublet05_R5m": lam_from_ctau0_mm(mv, ct_min_LW_5m, True, pdf_nnpdf) if ct_min_LW_5m else None,
             "lam_max_smuL_R5m": lam_from_ctau0_mm(mv, ct_min_L_5m, True, pdf_nnpdf) if ct_min_L_5m else None,
         })
-    print("\nCMS 2410.09164 finite-lifetime projection (R_det=5 m muon trigger, conservative P_surv_2 for LL + 0.5*P_surv_1 for L nu):")
+    print("\nCMS 2410.09164 finite-lifetime projection (R_det=5 m proxy, P_surv_2 for CC + 0.5*P_surv_1 for CN):")
     for r in cms_hscp_life:
         print(f"  m={r['m_GeV']:5.0f}: smuL_R5m={r['ct_min_smuL_R5m_mm']} mm | doublet05_R5m={r['ct_min_doublet05_R5m_mm']} mm | doublet05_R1.1m={r['ct_min_doublet05_R1p1m_mm']} mm")
 
-    # Also cross-check our pure P_surv_2(R_det) model against ATLAS 2502.06694 Fig. 13a!
-    # At tau=3..30 ns, ATLAS shifts from 402.5 GeV (3 ns) to 564 GeV (10 ns) to 578 GeV (30 ns) to 455 GeV (stable)
-    # Note: ATLAS uses dedicated short-lifetime selection (no MS hit required, R_det ~ 1.0 m pixel+SCT+TRT?); check R_det!
+    # Geometric survival at selected points on the ATLAS stau curve.
     atlas_surv_check = []
     for tau_ns, m_lr in atlas_pts[:5]:
         ct_mm = tau_ns * C_M_PER_NS * 1000.0
@@ -971,16 +934,25 @@ def main():
     # 7. Save full JSON results
     results = {
         "benchmark": {
-            "model": "RPV-MSSM single coupling lambda'_211 (mass-eigenstate down-quark basis)",
-            "spectrum": "Degenerate SU(2)_L doublet m(snu_mu) = m(smu_L) = m; m(chi_1^0) > m",
-            "decays": "snu_mu -> d dbar (BR=1), smu_L^- -> d ubar (|V_ud|^2=0.9482) + d cbar (|V_cd|^2=0.0518)",
+            "model": "Simplified doublet with only lambda'_211 (mass-eigenstate down-quark basis). No generic MSSM charged-track limits.",
+            "spectrum": "Imposed pole masses m(snu_mu) = m(smu_L) = m, including radiative effects. All other superpartners decoupled.",
+            "decays": "RPV dijets only in this imposed model for nonzero coupling. Neutral -> d dbar. Charged -> d ubar or d cbar and conjugates. Zero coupling gives stable particles.",
+            "charged_RPV_flavor_weights_normalized": {
+                "ud": V_UD**2 / (V_UD**2 + V_CD**2),
+                "cd": V_CD**2 / (V_UD**2 + V_CD**2),
+            },
+            "hscp_applicability": "All HSCP results require the imposed exact degeneracy and efficiency assumptions in solution.md. For split smuons add the weak width.",
+            "displaced_applicability": "Equal-efficiency estimates compared with neutral CMS jet-jet limits. See conversion_check.py for nonzero splitting.",
             "sqrt_s_GeV": SQRT_S,
             "K_DY_NLO_NLL_calibrated_to_CMS_2410_09164": k_nlo_cal,
             "K_res_NLO_nominal": 1.30,
             "K_res_NLO_band": [1.20, 1.45],
-            "sources_opened": [
+            "sources": [
+                "hep-ph/9709356 (Martin, tree slepton mass relation, Eq. 8.4.16)",
+                "arXiv:1003.5664 (Katz and Tweedie, Eq. 1 and Fig. 1)",
+                "hep-ph/0503172 (Djouadi, scalar-current QCD factor, Eq. 2.11)",
                 "hep-ph/0406039 (Barbier et al., Phys. Rep. 420 (2005) 1)",
-                "hep-ph/0207247 (Choudhury, Majhi, Ravindran, PRD 66 (2002) 055005)",
+                "hep-ph/0207247 (Choudhury, Majhi, Ravindran, Nucl. Phys. B 660 (2003) 343)",
                 "arXiv:1804.03496 (ATLAS TLA dijet, 3.6 & 29.3 fb^-1, Fig. 6)",
                 "arXiv:1806.00843 (CMS scouting + high-mass dijet, 27 & 36 fb^-1, Tables 1-2)",
                 "arXiv:1911.03947 (CMS high-mass dijet, 137 fb^-1, Fig. 6ul)",
@@ -989,6 +961,13 @@ def main():
                 "arXiv:2410.09164 (CMS HSCP dE/dx, 101 fb^-1, Fig. 6r & Table 3)",
                 "arXiv:2502.06694 (ATLAS di-track HSCP dE/dx + ToF, 140 fb^-1, Fig. 13a)",
             ],
+        },
+        "rpv_width_example": {
+            "m_GeV": 1000.,
+            "lambda_0p1_tree_GeV": width_2body(1000., 0.1, False),
+            "lambda_0p1_corrected_GeV": width_2body(1000., 0.1, pdf=pdf_nnpdf),
+            "lambda_1e-8_ct_mm": ctau0_mm(1000., 1.e-8, pdf=pdf_nnpdf),
+            "lambda_1e-7_ct_mm": ctau0_mm(1000., 1.e-7, pdf=pdf_nnpdf)
         },
         "pdf_checks": pdf_checks,
         "dy_validation_vs_cms_2410_09164": dy_val,
@@ -999,6 +978,12 @@ def main():
         "boost_comparison_vs_cms_jetjet": boost_cmp,
         "prompt_resonant_limits": prompt_rows,
         "prompt_pair_4jet_check": pair4j_rows,
+        "displaced_conventions": {
+            "model": "Imposed equal physical masses. Event efficiency set to the CMS jet-jet efficiency.",
+            "method": "30 mm uses the right panel directly. Between 300 and 1000 GeV, match left-panel lifetime shapes to four right-panel slices. Outside these masses use only the four slices.",
+            "clipping": "Booleans in order of increasing proper length. True means a domain edge, not an observed crossing. Lambda intervals are in increasing coupling order.",
+            "diagnostics": "four_slice_check uses log-linear interpolation in proper length (log-log) on 3 to 3000 mm. left_panel_check omits the right-panel correction."
+        },
         "displaced_dijet_limits": disp_table,
         "atlas_hscp_2502_06694_reint": atlas_reint,
         "atlas_hscp_survival_check": atlas_surv_check,
@@ -1008,85 +993,11 @@ def main():
     }
     out_path = os.path.join(OUT_DIR, "rpv_lambda211_results.json")
     with open(out_path, "w") as f:
-        json.dump(results, f, indent=2)
-    print(f"\nSaved {out_path}")
+        json.dump(results, f, indent=2, allow_nan=False)
+        f.write("\n")
+    print("\nSaved", os.path.basename(out_path))
 
-    # 8. Summary exclusion figure: (m, |lambda'_211|) across 11 orders of magnitude!
-    fig, ax = plt.subplots(figsize=(8.6, 5.8))
-    # Prompt TLA (451-1800)
-    m_tla = [r["m_GeV"] for r in prompt_rows if "tla_lam_NLO_K130" in r]
-    l_tla = [r["tla_lam_NLO_K130"] for r in prompt_rows if "tla_lam_NLO_K130" in r]
-    l_tla_hi = [r["tla_lam_K120"] for r in prompt_rows if "tla_lam_K120" in r]
-    l_tla_lo = [r["tla_lam_K145"] for r in prompt_rows if "tla_lam_K145" in r]
-    ax.fill_between(m_tla, l_tla, 3.54, color="#1f77b4", alpha=0.22, label=r"ATLAS TLA dijet (1804.03496, 3.6/29.3 fb$^{-1}$)")
-    ax.plot(m_tla, l_tla, color="#1f77b4", lw=1.8)
-    # Prompt CMS 1806
-    m_c18 = [r["m_GeV"] for r in prompt_rows if "cms18_lam_NLO_K130" in r]
-    l_c18 = [r["cms18_lam_NLO_K130"] for r in prompt_rows if "cms18_lam_NLO_K130" in r]
-    ax.plot(m_c18, l_c18, color="#2ca02c", lw=1.3, ls="--", label=r"CMS dijet Tables 1-2 (1806.00843, 27/36 fb$^{-1}$)")
-    # Prompt CMS 1911
-    m_c19 = [r["m_GeV"] for r in prompt_rows if "cms19_lam_NLO_K130" in r]
-    l_c19 = [r["cms19_lam_NLO_K130"] for r in prompt_rows if "cms19_lam_NLO_K130" in r]
-    ax.fill_between(m_c19, l_c19, 3.54, color="#ff7f0e", alpha=0.25, label=r"CMS dijet $qq$ (1911.03947, 137 fb$^{-1}$)")
-    ax.plot(m_c19, l_c19, color="#ff7f0e", lw=1.8)
-
-    # Displaced CMS 2012.01581 (plot full [300, 1000] + [200, 300] clipped honestly with dashed edge!)
-    md = [e["m_GeV"] for e in disp_table if e["obs_lam"][0] is not None]
-    lmin_d = [e["obs_lam"][0] for e in disp_table if e["obs_lam"][0] is not None]
-    lmax_d = [e["obs_lam"][1] for e in disp_table if e["obs_lam"][0] is not None]
-    ax.fill_between(md, lmin_d, lmax_d, color="#d62728", alpha=0.35, label=r"CMS displaced dijets (2012.01581, 132 fb$^{-1}$)")
-    ax.plot(md, lmin_d, color="#d62728", lw=1.5)
-    ax.plot(md, lmax_d, color="#d62728", lw=1.5)
-
-    # ATLAS 2502.06694 di-track HSCP (smu_L+ smu_L-)
-    ma = [r["reint_m_L_GeV"] for r in atlas_reint if r["reint_m_L_GeV"] is not None]
-    la = [r["lam_at_m_L"] for r in atlas_reint if r["reint_m_L_GeV"] is not None]
-    ord_a = np.argsort(la)
-    ma_s = [ma[i] for i in ord_a]
-    la_s = [la[i] for i in ord_a]
-    ax.fill_betweenx(la_s, 200.0, ma_s, color="#9467bd", alpha=0.28, label=r"ATLAS di-track HSCP $\tilde\mu_L^+\tilde\mu_L^-$ (2502.06694, 140 fb$^{-1}$)")
-    ax.plot(ma_s, la_s, color="#9467bd", lw=1.8)
-    ax.fill_between([200.0, ma_s[0]], 1e-11, la_s[0], color="#9467bd", alpha=0.28)
-    ax.plot([ma_s[0], ma_s[0]], [1e-11, la_s[0]], color="#9467bd", lw=1.8)
-
-    # CMS 2410.09164 stable HSCP vertical asymptotes (capped at true stable onset ctau_0 = 10 m, R_det = 5 m)
-    lam_st_L = lam_from_ctau0_mm(stable_cms["smuL_only_ioniz_GeV"], 10000.0, True, pdf_nnpdf)
-    lam_st_D = lam_from_ctau0_mm(stable_cms["doublet_rho05_ioniz_GeV"], 10000.0, True, pdf_nnpdf)
-    ax.plot([stable_cms["smuL_only_ioniz_GeV"]] * 2, [1e-11, lam_st_L], color="#8c564b", ls="-.", lw=1.7,
-            label=rf"CMS HSCP stable asymptote $\tilde\mu_L$ ({stable_cms['smuL_only_ioniz_GeV']:.0f} GeV, 2410.09164)")
-    ax.plot([stable_cms["doublet_rho05_ioniz_GeV"]] * 2, [1e-11, lam_st_D], color="#8c564b", ls=":", lw=1.9,
-            label=rf"CMS HSCP stable asymptote doublet $\rho=0.5$ ({stable_cms['doublet_rho05_ioniz_GeV']:.0f} GeV)")
-
-    # Indirect R_pi bounds: m_dR = 1 TeV, 2 TeV, and diagonal m_dR = m_doublet
-    ax.axhline(indirect["m_dR_eq_1TeV"]["R_pi_barbier04_2sig"], color="k", ls=":", lw=1.1,
-               label=r"$R_\pi$ ($m_{\tilde d_R}=1,2$ TeV: $0.59, 1.18$)")
-    ax.axhline(indirect["m_dR_eq_2TeV"]["R_pi_barbier04_2sig"], color="gray", ls=":", lw=1.1)
-    mg = np.geomspace(200, 4000, 100)
-    ax.plot(mg, 0.059 * mg / 100.0, color="0.3", ls="-.", lw=1.0, alpha=0.7, label=r"$R_\pi$ ($m_{\tilde d_R}=m_{\tilde\ell_L}$)")
-    ax.axhline(math.sqrt(4.0 * math.pi), color="k", ls="-", lw=0.8, alpha=0.4)
-    ax.text(3950, 2.35, r"$\sqrt{4\pi}$", fontsize=8, ha="right", color="0.3")
-
-    # ctau_0 dashed contours placed cleanly in empty middle region
-    for ct_lbl, ct_v, mx_pos, mult in [(r"$c\tau_0=1\,$mm", 1.0, 1550.0, 1.55), (r"$c\tau_0=1\,$m", 1000.0, 1550.0, 1.55)]:
-        ls_c = [lam_from_ctau0_mm(x, ct_v, True, pdf_nnpdf) for x in mg]
-        ax.plot(mg, ls_c, color="0.45", ls="--", lw=0.8, alpha=0.7)
-        ax.text(mx_pos, lam_from_ctau0_mm(mx_pos, ct_v, True, pdf_nnpdf) * mult, ct_lbl, fontsize=7.8, color="0.3", rotation=-5)
-
-    ax.text(1950, 3e-4, "Unexcluded prompt / short-disp. gap\n" + r"($c\tau_0 \ll 1$ mm, $\sigma_{\rm res} \propto |\lambda'_{211}|^2$ below dijet limits;" + "\nEW pair prod. below CMS 4-jet 2206.09997)",
-            fontsize=8.2, ha="center", va="center", color="0.25",
-            bbox=dict(boxstyle="round,pad=0.3", fc="white", ec="0.7", alpha=0.9))
-
-    ax.set_yscale("log")
-    ax.set_xlim(200, 4000)
-    ax.set_ylim(1e-11, 4.5)
-    ax.set_xlabel(r"Degenerate doublet mass $m_{\tilde{\nu}_\mu} = m_{\tilde{\mu}_L}$ [GeV]", fontsize=11)
-    ax.set_ylabel(r"$|\lambda'_{211}(\mu=m)|$", fontsize=11)
-    ax.set_title(r"RPV-MSSM $\lambda'_{211}$ $(\tilde{\nu}_\mu, \tilde{\mu}_L)$ Doublet — 13 TeV LHC Run-2 Exclusions (95% CL)", fontsize=11)
-    ax.legend(loc="lower right", fontsize=7.1, framealpha=0.92)
-    ax.grid(True, which="major", alpha=0.25)
-    fig.tight_layout()
-    fig.savefig("submission/PC-005746/exclusion_lambda211.png", dpi=180)
-    print("Saved submission/PC-005746/exclusion_lambda211.png")
+    return results
 
 
 if __name__ == "__main__":

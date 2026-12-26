@@ -1,0 +1,68 @@
+{
+  "papers": {
+    "1804.03496.pdf": {
+      "url": "https://arxiv.org/pdf/1804.03496v2",
+      "sha256": "f9412b5eb0cb2b7138e24c3ae3d80d85d333843110ec90f4ac172536f99824fd"
+    },
+    "1806.00843.pdf": {
+      "url": "https://arxiv.org/pdf/1806.00843v2",
+      "sha256": "e49739abfb74e26b9a69d11d4abec296742d743c86478d5897fd734d6e27164a"
+    },
+    "1911.03947.pdf": {
+      "url": "https://arxiv.org/pdf/1911.03947v2",
+      "sha256": "8c85afb3e6d88d30aa2a5edd0ba6bfef5bab803d3c26c7cc9e55410a80ea6659"
+    },
+    "2012.01581.pdf": {
+      "url": "https://arxiv.org/pdf/2012.01581v2",
+      "sha256": "00fcae64c8c09de4747a97b038681a1d48140b4d46c744d10d7b82b59226830d"
+    },
+    "2206.09997.pdf": {
+      "url": "https://arxiv.org/pdf/2206.09997v3",
+      "sha256": "46229502a7c540d5cf2d0f705255dd853ffe88cfd256be08c50306df0db00233"
+    },
+    "2410.09164.pdf": {
+      "url": "https://arxiv.org/pdf/2410.09164v2",
+      "sha256": "c3ff4dfe7d5ef540a5c1b1fcc34f474f286e0351438e2eac9f35dcd41417f06a"
+    },
+    "2502.06694.pdf": {
+      "url": "https://arxiv.org/pdf/2502.06694v2",
+      "sha256": "bac1be920099799e106fc501fdc3a5c39122812e5625046eb5e451b859210b46"
+    }
+  },
+  "standalone_figures": {
+    "Fig7-a.pdf": {
+      "url": "https://cms-results.web.cern.ch/cms-results/public-results/publications/EXO-19-021/CMS-EXO-19-021_Figure_007-a.pdf",
+      "sha256": "3d86e65c8a1f00910f73753172aae8d0a48122b207f3deaead6e9f7ab47f492e"
+    },
+    "Fig7-b.pdf": {
+      "url": "https://cms-results.web.cern.ch/cms-results/public-results/publications/EXO-19-021/CMS-EXO-19-021_Figure_007-b.pdf",
+      "sha256": "002c61decd963c59365f8576ba2872c94dd91c2a3a6516dd5badef360d4a69f7"
+    }
+  },
+  "uncompressed_grids": {
+    "CT14lo/CT14lo.info": {
+      "url": "https://lhapdfsets.web.cern.ch/current/CT14lo/CT14lo.info",
+      "sha256": "f8158114ae9527dd086326c72049f889e0e6d65142cce4249c257a8c0068777c"
+    },
+    "CT14lo/CT14lo_0000.dat": {
+      "url": "https://lhapdfsets.web.cern.ch/current/CT14lo/CT14lo_0000.dat",
+      "sha256": "1358d9c6da6d720006adc6d1d75371446978b56a0fa635868014b6fb1b4dbffe"
+    },
+    "NNPDF31_lo_as_0118/NNPDF31_lo_as_0118.info": {
+      "url": "https://lhapdfsets.web.cern.ch/current/NNPDF31_lo_as_0118/NNPDF31_lo_as_0118.info",
+      "sha256": "f24188aa6958e13d04d1cf03df33b3b0515680c46341e25a1028fe19480402fd"
+    },
+    "NNPDF31_lo_as_0118/NNPDF31_lo_as_0118_0000.dat": {
+      "url": "https://lhapdfsets.web.cern.ch/current/NNPDF31_lo_as_0118/NNPDF31_lo_as_0118_0000.dat",
+      "sha256": "911e647f0a10a7131294be8830a5049e1c9f08c5bb2341828e3cd3d885f576d9"
+    },
+    "NNPDF31_nlo_as_0118/NNPDF31_nlo_as_0118.info": {
+      "url": "https://lhapdfsets.web.cern.ch/current/NNPDF31_nlo_as_0118/NNPDF31_nlo_as_0118.info",
+      "sha256": "f00149f9b98004ba615350092bae44c44badfc45f8a6b00f68dbd46cb36922be"
+    },
+    "NNPDF31_nlo_as_0118/NNPDF31_nlo_as_0118_0000.dat": {
+      "url": "https://lhapdfsets.web.cern.ch/current/NNPDF31_nlo_as_0118/NNPDF31_nlo_as_0118_0000.dat",
+      "sha256": "59ff87a6fc9faeb2d0216b53e08f010b74543cf4f27df54066bbee09e69f343f"
+    }
+  }
+}
