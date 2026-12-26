@@ -1,0 +1,42 @@
+-------------------------------------------------------------
+           Clarabel.rs v0.11.1  -  Clever Acronym                
+
+                   (c) Paul Goulart                          
+                University of Oxford, 2022                   
+-------------------------------------------------------------
+
+chordal decomposition:
+  compact format = on, dual completion = on
+  merge method = clique_graph
+  PSD cones initial             = 1
+  PSD cones decomposable        = 1
+  PSD cones after decomposition = 10
+  PSD cones after merges        = 3
+
+problem:
+  variables     = 579
+  constraints   = 3015
+  nnz(P)        = 0
+  nnz(A)        = 24772
+  cones (total) = 3
+    : PSDTriangle = 3,  numel = (2415,300,300)
+
+settings:
+  linear algebra: direct / faer, precision: 64 bit (1 thread)
+  max iter = 200, time limit = Inf,  max step = 0.990
+  tol_feas = 1.0e-6, tol_gap_abs = 1.0e-6, tol_gap_rel = 1.0e-6,
+  static reg : on, ϵ1 = 1.0e-8, ϵ2 = 4.9e-32
+  dynamic reg: on, ϵ = 1.0e-13, δ = 2.0e-7
+  iter refine: on, reltol = 1.0e-13, abstol = 1.0e-12,
+               max iter = 10, stop ratio = 5.0
+  equilibrate: on, min_scale = 1.0e-4, max_scale = 1.0e4
+               max iter = 10
+
+iter    pcost        dcost       gap       pres      dres      k/t        μ       step      
+---------------------------------------------------------------------------------------------
+  0  +0.0000e+00  +2.1463e+02  2.15e+02  8.80e-01  1.33e+01  1.00e+00  1.00e+00   ------   
+  1  +0.0000e+00  +2.1463e+02  2.15e+02  8.80e-01  1.33e+01  1.00e+00  1.00e+00  0.00e+00  
+---------------------------------------------------------------------------------------------
+Terminated with status = NumericalError
+solve time = 8.229582736s
+field_default N= 6 NumericalError cert={'failure': 'no candidate: NumericalError'} cpu=1.26129s wall=8.56417s peak=385.81 MiB

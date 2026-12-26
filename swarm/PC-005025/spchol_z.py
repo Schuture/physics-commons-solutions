@@ -226,3 +226,82 @@ class SparseHermitianLDL:
             val_im.ctypes.data_as(_c_dbl_p),
             float(shift),
         )
+
+
+# Same lower-triangular storage as SparseHermitianLDL. Complex arrays hold
+# interleaved binary64 real/imaginary parts (C99 double complex).
+_nd = np.ctypeslib.ndpointer
+_i = _nd(np.int32, 1, flags='C')
+_d = _nd(np.float64, 1, flags='C')
+_z = _nd(np.complex128, 1, flags='C')
+_lib.reduced_product.argtypes = [
+    ctypes.c_int,_i,_i,_z,_z,_i,_i,_i,_z,_d,_d,_z,ctypes.c_int]
+_lib.reduced_product.restype = ctypes.c_int
+_lib.reduced_direction.argtypes = [
+    ctypes.c_int,ctypes.c_int,ctypes.c_int,ctypes.c_int,
+    _d,_d,_d,ctypes.c_double,_d,_d]
+_lib.reduced_direction.restype = None
+
+
+class ReducedMatrix:
+    """Fixed pattern of Herm(A^H diag(d) B), A and B complex symmetric."""
+    def __init__(self,A,B,order):
+        A.sort_indices()
+        B.sort_indices()
+        if not (np.array_equal(A.indices,B.indices)
+                and np.array_equal(A.indptr,B.indptr)
+                and (A-A.T).nnz==0 and (B-B.T).nnz==0):
+            raise ValueError("inconsistent or asymmetric reduced operators")
+        self.n = n = A.shape[0]
+        pat = A.copy()
+        pat.data[:] = 1
+        L = SparseHermitianLDL(pat.T@pat,order)
+        self.ldl = L
+        self.args = (n,A.indptr,A.indices,A.data,B.data,L.indptr,L.indices,
+                     np.empty(n,dtype=np.int32))
+        self.hr = np.empty(L.nnz_orig)
+        self.hm = np.empty(L.nnz_orig)
+        self.tr = np.empty(n,complex)
+
+    def factor(self,d):
+        if len(d)!=self.n or _lib.reduced_product(*self.args,d,self.hr,self.hm,self.tr,0):
+            raise ValueError("invalid assembly pattern")
+        return self.ldl.factor_values(self.hr,self.hm)
+
+    def traces(self,d):
+        self.ldl.selinv()
+        z = self.ldl.extract_orig_inv()
+        if len(d)!=self.n or _lib.reduced_product(*self.args,d,z.real.copy(),z.imag.copy(),self.tr,1):
+            raise ValueError("invalid trace pattern")
+        return self.tr
+
+
+class History:
+    """Curvature pairs and direction for L-BFGS."""
+    def __init__(self,n,keep):
+        self.n,self.keep = n,keep
+        self.S,self.Y = np.empty((2,keep,n))
+        self.r,self.a = np.empty((2,keep))
+        self.clear()
+
+    def clear(self):
+        self.used = self.next = 0
+        self.scale = 1.
+
+    def update(self,s,y):
+        sy = np.dot(s,y)
+        if sy > 1.e-14*np.dot(s,s):
+            self.S[self.next] = s
+            self.Y[self.next] = y
+            self.r[self.next] = 1./sy
+            self.scale = sy/np.dot(y,y)
+            self.next = (self.next+1)%self.keep
+            self.used = min(self.used+1,self.keep)
+
+    def direction(self,grad):
+        q = -np.ascontiguousarray(grad,dtype=float)
+        if q.shape!=(self.n,):
+            raise ValueError("wrong gradient length")
+        _lib.reduced_direction(self.n,self.keep,self.used,self.next,
+                               self.S.ravel(),self.Y.ravel(),self.r,self.scale,self.a,q)
+        return q

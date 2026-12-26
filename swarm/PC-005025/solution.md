@@ -1,295 +1,260 @@
-# PC-005025: Scalable Low-Memory Certified Dual Solver for Non-Chordal Multi-Dimensional Photonic Design SDPs
+# PC-005025 · Sparse dual bounds for square 2D photonic design SDPs
 
-## Summary
+**Partial answer.** For the discrete dipole-power problem below, a sparse dual log-barrier solver with exact elimination of the non-design fields returns verified upper bounds within $10^{-4}$ relative error of the SDP optimum at $N=2,3,4,5,6,8,12$. This is an **instance-by-instance** statement. The evidence for accuracy includes independently checked feasible SDP moments. Computing those reference moments uses dense matrices. The sparse solver alone certifies the upper side.
 
-We construct, implement, and benchmark **RDLB-LDL** (Nondesignable-Eliminated Reduced Dual Log-Barrier with sparse complex Hermitian $LDL^\dagger$ factorization, Hermitian Takahashi selected inversion, and IEEE-754 directed-rounding interval Gershgorin certification) for the semidefinite relaxation of binary-material 2D TM (and tested small 3D scalar Helmholtz) finite-difference Maxwell local-constraint QCQPs formulated by Gertler et al. (2025, `arXiv:2303.17691`). On the same instances, single-threaded execution, and independent PSD certification bar, we compare **RDLB-LDL** against:
-1. **Clarabel.rs v0.11.1 chordal-decomposition IPM** (`clique_graph` merging, `compact=True`, confirmed fastest and lowest-memory among all 6 merge/compact settings; plus a dense non-chordal check on $N=2$), and
-2. **SketchyCGAL** (factorization-free $O(nR)$-memory primal-dual conditional gradient with sketching, equipped with an exact complete-the-square Slater-derived SDP trace bound $\alpha$).
+The earlier stopping test gave a false impression of accuracy at $N=3,4,5,6,8$. The earlier speedup also depended on retaining all non-design fields in the Clarabel model. With an exactly reduced baseline the faster solver depends on size. Sections 2 and 6 give the corrections and measurements.
 
-**Core finding (scoped strictly to tested regimes):** For passive lossy 2D TM square design grids ($\chi_c = 4.0 + 0.2i$, $h = \lambda/10$, fixed padding/PML, normalized dipole power extraction) with growing linear size $N$ ($n = (N+6)^2$ complex field unknowns), **RDLB-LDL** achieves **32.7×–71.9× speedup** and **5.4×–30.9× lower total peak RSS** (**53×–660× lower incremental peak RSS** above the 60.95 MB Python+NumPy+SciPy baseline; exact $N=6$ ratio $(1971.738-60.953)/(63.848-60.953)=660.1\times$) than Clarabel chordal IPM across the entire overlap $N=2$–$6$ ($n=64$–$144$), agreeing with Clarabel (`tol=1e-6`/`1e-8`) to $0.002\%$–$0.062\%$ while returning strictly tighter, independently certified upper bounds (`t_cert = 2–8 ms`). Pushing beyond Clarabel chordal's practical memory wall (1,971.7 MB at $N=6, n=144$), **RDLB-LDL** reaches `Solved` ($\text{rel\_gap}, \text{feas}_\infty \le 10^{-4}$) through $N=12$ ($n=324$, 65.4 MB), certified near-tolerance bounds through $N=32$ ($n=1{,}444$, real SDP dim $2{,}889$, **75.7 MB** total / **14.7 MB** incremental RSS; specifically `N=16`: `gap=1.84e-4, feas=3.30e-1`, `N=24`: `gap=4.67e-4, feas=1.66e-3`, `N=32`: `gap=1.23e-3, feas=1.43e-3`), and certified factor/bound memory scaling through $N=64$ ($n=4{,}900$, real SDP dim $9{,}801$, **107.7 MB** total / **46.8 MB** incremental RSS, `t_cert = 0.67 s`, capped at 500 iterations). Over $N=8$–$64$, incremental peak RSS scales as **$n^{0.839}$** ($R^2 = 0.9906$; pre-asymptotic because fixed working buffers dominate at small $n$, while the factor approaches $O(n\log n)$; total RSS $n^{0.154}$), versus Clarabel chordal's **$n^{2.383}$** ($R^2 = 0.9824$; total RSS $n^{2.189}$). Two small 3D scalar Helmholtz grids ($N=2, 3$; $n=512, 729$) also reach `Solved` at `tol=1e-3` in 4.3 s (68.2 MB) and 30.7 s (71.9 MB). By contrast, factorization-free `SketchyCGAL` uses flat ~64.7–66.6 MB RSS but fails to converge (`feas_inf = 0.0601–12.61` after 500–3,000 iterations).
+## 1. Problem and normalization
 
-> **Important methodological distinction on chordality:** `RDLB-LDL` does *not* eliminate fill-in altogether—it uses a geometric 2D/3D nested-dissection ordering (a chordal elimination graph whose maximum column size grows as $\Theta(N)$ in 2D and $\Theta(N^2)$ in 3D, *not* bounded small cliques) for a **single** sparse complex Hermitian $LDL^\dagger$ factorization of $M(\nu)$ ($O(n \log n)$ nonzeros in 2D, $O(n^{4/3})$ in 3D). It bypasses the clique-block variable duplication, overlap equality constraints, and dense KKT/Schur-complement memory explosion of chordal-decomposition IPMs (which generate $12{,}605$ variables and $23{,}323$ constraints at just $N=6, n=144$).
-
----
-
-## 1. Exact Mathematical Formulation
-
-### 1.1 Discretized Binary-Material Maxwell QCQP
-
-Following Gertler et al. (`arXiv:2303.17691`, MS Eqs. 1–6 and SM Secs. I & III), we discretize the 2D TM ($E_z$) Helmholtz equation (and 3D scalar Helmholtz equation) on a square (cubic) grid of total side $L_g = N + 2(w_{\rm pad} + w_{\rm PML})$ with fixed spacing $h = \lambda / 10$ ($k_0 h = 2\pi/10 \approx 0.6283185$), PEC Dirichlet outer boundary ($E_z = 0$), and $n = L_g^2$ ($L_g^3$ in 3D) complex unknowns $\psi \in \mathbb{C}^n$. Scaling by $h^2$ yields $O(1)$ operators:
+We keep the submitted square-grid instance family, following the local binary-material formulation in [Gertler et al., supplementary sections I and III](https://arxiv.org/pdf/2303.17691). A square design of side $N$ grows in both directions. Write $L=N+6$, $n=L^2$ for the number of complex field samples, $D$ for the central $N\times N$ set, $m=N^2$ and $Q$ for its complement. Coordinates start at zero. The shell is one air cell and two absorbing cells on each side. For the 2D scalar TM field, $h=\lambda/10$, $k^2=(\pi/5)^2$, $\chi_c=4+0.2i$, $s=k^2\chi_c$. With zero exterior values, use the five-point negative Laplacian $K$ (diagonal 4, adjacent entries $-1$) and
 $$
-L_0 = -D_{\rm fd} - (k_0 h)^2 I, \qquad
-L_1 = L_0 - (k_0 h)^2 \chi_c I, \qquad
-L_{\rm bg} = L_0 - (k_0 h)^2 \operatorname{diag}(\chi_{\rm bg}),
+ L_0=K-k^2 I,\qquad L_1=L_0-sI,\qquad
+ L_b=L_0-k^2\operatorname{diag}(\chi_b).
 $$
-where $D_{\rm fd}$ is the standard 5-point (7-point in 3D) negative Laplacian, $\chi_c$ is the design material susceptibility (primary benchmark: $\chi_c = 4.0 + 0.2i$), and $\chi_{\rm bg}(x) = i \sigma_{\max} (s(x)/w_{\rm PML})^2$ in the absorbing PML border ($0$ in the interior air pad; primary benchmark: $w_{\rm pad}=1, w_{\rm PML}=2, \sigma_{\max}=2.0$; PML-thickness checks also run at $w_{\rm PML}=4, 6$).
+At $(j,l)$ let $a=\max(0,2-\min(j,l,L-1-j,L-1-l))$. Then $\chi_b=2i(a/2)^2$. This is the lossy border called `w_pml=2` in the code. No continuum or absorbing-layer convergence claim is involved.
 
-The designable domain $\Omega_d$ is the centered $N \times N$ square ($n_d = N^2$, $I_d$), with nondesignable shell $I_{\rm ND}$ ($n_{\rm nd} = n - n_d$). The source $\xi \in \mathbb{C}^n$ is a unit point dipole located 1 pixel left of $\Omega_d$ at mid-height ($s_x = w_{\rm PML} + w_{\rm pad} - 1, s_y = \lfloor L_g/2 \rfloor$). Our primary objective is the normalized dipole extracted power (Purcell factor $F_P$):
+The unit source $\xi$ is at $o=(2,\lfloor L/2\rfloor)$, outside the design. Set $v=L_b^{-1}\xi$ and $P=\operatorname{Im}v_o$. We maximize $f(\psi)=\operatorname{Im}\psi_o/P$ so vacuum gives 1. The normalization rule is fixed, with $P$ recomputed for each grid. Write $r_j=L_j\psi-\xi$ for $j=0,1,b$. Require
 $$
-f(\psi) = \frac{\operatorname{Im}(\xi^\dagger \psi)}{P_{\rm vac}} = \operatorname{Re}(c_{\rm obj}^\dagger \psi), \qquad
-c_{\rm obj} = \frac{i\xi}{P_{\rm vac}}, \qquad P_{\rm vac} = \operatorname{Im}(\xi^\dagger L_{\rm bg}^{-1}\xi) > 0,
+  \overline{r_{0i}}\,r_{1i}=0\quad(i\in D),\qquad
+  r_{bi}=0,\quad |r_{bi}|^2=0\quad(i\in Q).
 $$
-so vacuum achieves $F_P = 1$. As a secondary objective (`focus`), we maximize $\operatorname{Re}(E(x_{\rm tar})) / |E_{\rm vac}(x_{\rm tar})|$ across the full $N \times N$ domain.
+Complex equalities impose both real and imaginary parts. At each design node the first condition selects either material. Homogenize with last coordinate $t$, replacing $\xi$ by $t\xi$ and the numerator of $f$ by $\operatorname{Im}(\bar t\psi_o)$. Lift the products to a complex Hermitian moment matrix $X\succeq0$, $X_{tt}=1$, and drop the rank restriction. Denote its optimum by $p^*$. Every physical solution gives a rank-one feasible matrix, so $p^*_{\rm phys}\le p^*$. The objective tolerance below concerns $p^*$, irrespective of any relaxation gap to binary designs.
 
-Defining $r_0 = L_0 \psi - \xi$, $r_1 = L_1 \psi - \xi$, and $r_{\rm bg} = L_{\rm bg}\psi - \xi$, the exact Gertler et al. local-constraint QCQP is:
+## 2. What the original gap measured
+
+The posted RDLB-LDL code solved for linear multipliers on $Q$, while keeping the coefficients of $|r_{bi}|^2$ at $\rho=500$ on the main runs. In particular, the original dual field block had to be positive on **all** field directions with this finite penalty. Positivity on the subspace satisfying the shell equations is a weaker requirement. Optimizing the linear multipliers alone does not remove this restriction.
+
+For $B=L_b[Q,:]$, a barrier iterate with $M\succ0$ and center $\psi$ suggests the moment matrix
 $$
-\max_{\psi \in \mathbb{C}^n} \operatorname{Re}(c_{\rm obj}^\dagger \psi)
-\quad \text{s.t.} \quad
-\begin{cases}
-\operatorname{Re}(r_{0,i}^* r_{1,i}) = 0,\;\; \operatorname{Im}(r_{0,i}^* r_{1,i}) = 0 & \forall i \in I_d, \\
-\operatorname{Re}(r_{{\rm bg},i}) = 0,\;\; \operatorname{Im}(r_{{\rm bg},i}) = 0,\;\; |r_{{\rm bg},i}|^2 = 0 & \forall i \in I_{\rm ND}.
-\end{cases}
+ \widehat X =
+ \begin{pmatrix}\psi\psi^\dagger+\mu M^{-1}&\psi\\
+ \psi^\dagger&1\end{pmatrix}.
 $$
-We append **one** scalar global redundant identity:
+Even at $B\psi=\xi_Q$ its shell squared residuals are $\mu\operatorname{diag}(BM^{-1}B^\dagger)>0$ for $\mu>0$. The center power $p$ is **not a primal lower bound**. In exact arithmetic, for the maximizing center of the Lagrangian $f-\nu^T c$,
 $$
-\sum_{i \in I_{\rm ND}} \operatorname{Im}(r_{{\rm bg},i}^* \psi_i) = 0.
+ d-p=\mu n-\nu^T c(\widehat X).
 $$
-**Exact equivalence to the SDP relaxation:** For any lifted SDP-feasible matrix $X = \begin{pmatrix} \psi\psi^\dagger + W & \psi \\ \psi^\dagger & 1 \end{pmatrix} \succeq 0$ ($W \succeq 0$), the linear constraints give $r_{{\rm bg},i}(\psi) = 0$ and the quadratic constraints $|r_{{\rm bg},i}|^2 = 0$ force $L_{{\rm bg},i} W L_{{\rm bg},i}^\dagger = 0$. Since $W \succeq 0$, this implies $L_{{\rm bg},i} W = 0$ for every $i \in I_{\rm ND}$, so $\operatorname{Tr}(B_{\rm imnd} X) = \sum_{i \in I_{\rm ND}} \operatorname{Im}(r_{{\rm bg},i}^* \psi_i) = 0$ holds identically for every feasible $X$ of Gertler et al.'s SDP. (Verified numerically to $10^{-5}$ on $N=2$ in `clarabel`: `0.99999741` vs `1.00000013`.)
+The constraint term can cancel the barrier term. At $N=5$ even the posted $p=2.6493402155$ exceeds the posted upper estimate $2.6492260342$. The old `rel_gap` was $|d-p|/\max(1,|d|)$, an internal stopping test used together with a residual threshold. Neither that test nor a solver's status establishes the error in the returned upper bound.
 
-### 1.2 Analytical Strict Dual Feasibility (Slater Point) for Passive Lossy Media
+The table compares the actual numbers posted as `d_cert` against the new brackets from Section 5. It includes termination and arithmetic effects as well as the finite penalty. We do not attribute the whole excess to a single cause. All bounds in tables are rounded outward where indicated. Relative excess is displayed to limited precision, with the full intervals in `data/scaling_summary.json`.
 
-For passive lossy media ($\operatorname{Im}(\chi_c) > 0$, hence $\operatorname{Im}(s_c) > 0$ where $s_c = (k_0 h)^2 \chi_c$), set:
+<!-- TABLE:old -->
+
+| $N$ | $n$ | SDP interval (outward) | Posted bound | Internal gap | Old excess |
+| ---: | ---: | ---: | ---: | ---: | ---: |
+| 2 | 64 | [1.0000000000, 1.0000000001] | 1.0000000998 | 7.86e-05 | 9.978e-08 |
+| 3 | 81 | [3.0460602519, 3.0460602529] | 3.0465730952 | 5.93e-05 | 0.0001684 |
+| 4 | 100 | [2.5740610789, 2.5740610806] | 2.5749690231 | 7.74e-05 | 0.0003527 |
+| 5 | 121 | [2.6485294908, 2.6485294934] | 2.6492260342 | 4.31e-05 | 0.000263 |
+| 6 | 144 | [3.4491563730, 3.4491563767] | 3.4499908494 | 3.87e-05 | 0.0002419 |
+| 8 | 196 | [5.5742597638, 5.5742597703] | 5.5749770740 | 9.54e-05 | 0.0001287 |
+| 12 | 324 | [5.4287797543, 5.4287797688] | 5.4291887501 | 9.28e-05 | 7.534e-05 |
+
+<!-- END:old -->
+
+In particular, the $10^{-4}$ claim fails at five of these seven sizes. The two remaining sizes pass by the new comparison. The earlier labels `Solved` and `Certified_NearTol` in the archived `data/bench_results.json` have no standing as objective guarantees. We withdraw the earlier near-tolerance interpretation on larger grids, the tolerance claims for ancillary regimes, and fits mixing converged and capped runs. We do not rely on the old floating-point assembly margins or on the old single-point mpmath check as proofs for any revised result.
+
+## 3. Exact elimination at the SDP level
+
+### 3.1 Design-field coordinates
+
+Let $x=\psi_D$ and partition $L_b$ into blocks $L_{DD},J^T,J,F$ in $(D,Q)$ order. The finite-difference matrix is complex symmetric, so the transpose here is ordinary. With $F$ invertible,
 $$
-\nu_{{\rm dr},i} = \frac{\operatorname{Im}(s_c)}{|s_c|^2}, \qquad
-\nu_{{\rm di},i} = -\frac{\operatorname{Re}(s_c)}{|s_c|^2} \quad (i \in I_d), \qquad
-\nu_{\rm imnd} = 1, \qquad
-\nu_{{\rm nq},i} = \rho > 0 \quad (i \in I_{\rm ND}), \qquad
-\nu_{\rm lin} = 0.
+ \psi_Q=F^{-1}(\xi_Q t-Jx),\qquad
+ A=L_{DD}-J^T F^{-1}J,\qquad b=-J^T F^{-1}\xi_Q,
+ \qquad a=\xi_Q^T F^{-1}\xi_Q .
 $$
-Because $L_0$ is Hermitian ($\operatorname{Im}(\psi^\dagger L_0 \psi) = 0$), the $\operatorname{Im}(r_0^* \psi)$ and $\operatorname{Im}(r_{\rm bg}^*\psi)$ cross terms cancel globally, leaving:
+Then $r_{0D}=Ax-bt$, $r_{1D}=(A-sI)x-bt$ and $\psi_o=a t+b^T x$. At $t=1$, $f=f_0+\operatorname{Re}(c^\dagger x)$ with $f_0=\operatorname{Im}a/P$ and $c=i\bar b/P$.
+
+To see why substitution preserves the relaxation, put $E=[J\ F\ {-\xi_Q}]$. The lifted squared residuals are the diagonal of $E X E^\dagger$. Their sum is $\|E X^{1/2}\|_F^2$, hence every column of $X^{1/2}$ satisfies the shell equations. Equivalently, $X=T Y T^\dagger$ for the linear substitution $T:(x,t)\mapsto(x,\psi_Q,t)$ and a reduced $Y\succeq0$ with $Y_{tt}=1$. Conversely any such $Y$ respects all shell constraints upon lifting back, including the redundant identity $\sum_{i\in Q}\operatorname{Im}(\bar r_{bi}\psi_i)=0$ used in the original. The design constraints and power are pulled back by the same congruence. This argument applies at arbitrary rank.
+
+### 3.2 Polarization coordinates
+
+An equivalent, convenient Clarabel baseline uses $z=r_{0D}$. For coordinate injection $S_D$ and $G=L_b^{-1}$,
 $$
-M(\nu_0) = \frac{\operatorname{Im}(s_c)}{|s_c|^2} L_0^\dagger D_d L_0 + (k_0 h)^2 D_{\rm PML} + \rho L_{\rm bg}^\dagger D_{\rm ND} L_{\rm bg},
+ \psi=v t+G S_D z,\quad
+ r_{1D}=K_z z-h_z t,\quad
+ K_z=I-sG_{DD},\quad h_z=s v_D.
 $$
-where $D_{\rm PML} = \operatorname{diag}(\operatorname{Im}(\chi_{\rm bg})) \succeq 0$. Every term is PSD, and the nullspace requires $L_0 \psi = 0$ on $I_d$, $L_{\rm bg}\psi = 0$ on $I_{\rm ND}$, and $\psi = 0$ on the PML support, forcing $\psi = 0$ by the invertibility of the damped Helmholtz operator (`lmin = 0.1083` at $N=2$, `0.0361` at $N=4, w_{\rm PML}=4$). For purely lossless $\chi_c \in \mathbb{R}$ ($\operatorname{Im}(s_c) = 0$), the first term vanishes and this analytical Slater point fails (confirmed honestly on `lossless_N4`: `slater_failed`).
+The constraints become $\bar z_i(K_z z-h_z t)_i=0$, and the power is $|t|^2+\operatorname{Im}(\bar t\,G_{oD}z)/P$. Since $z=Ax-bt$ and $A$ is invertible when $F$ and $L_b$ are, these too are congruent SDPs. Section 5 verifies the inversions for each reported grid. Both reductions retain all $2m$ real design equations. Neither places a penalty on a non-design node.
 
-### 1.3 Dual SDP and Exact Elimination of Nondesignable Linear Multipliers
+## 4. Revised sparse solver and Clarabel models
 
-Writing each constraint as $c_k(\psi) = \psi^\dagger B_k \psi + \operatorname{Re}(v_k^\dagger \psi) + d_k = 0$ ($b_k = -d_k$), the Hermitian dual SDP is:
+Write $R=[A,-b]$, $S=[A-sI,-b]$ in field coordinates or $R=[I,0]$, $S=[K_z,-h_z]$ in polarization coordinates. Let $C$ represent the homogeneous objective, $e$ the last coordinate vector, $d=u-iw$ with real multipliers $y=(u,w)$, and $\operatorname{Herm}V=(V+V^\dagger)/2$. The reduced dual minimizes $U$ subject to
 $$
-\min_{\nu \in \mathbb{R}^m} \; d(\nu) := b^\top \nu + g(\nu)^\dagger M(\nu)^{-1} g(\nu)
-\quad \text{s.t.} \quad M(\nu) := \sum_k \nu_k B_k \succeq 0, \;\; g(\nu) := \tfrac{1}{2}\!\left(\sum_k \nu_k v_k - c_{\rm obj}\right).
+ Z(U,y)=Uee^\dagger-C+\operatorname{Herm}(R^\dagger\operatorname{diag}(d)S)
+ =\begin{pmatrix}H&g\\g^\dagger&U-k\end{pmatrix}\succeq0 .
 $$
-(For `Clarabel`, we lift this complex Hermitian PSD cone of size $n+1$ identically to a real symmetric PSD cone of size $2n+1$.)
+The trace against any feasible reduced moment is $U-f$. Thus positive semidefiniteness alone verifies an upper bound, without a strong-duality assumption. For $H\succ0$, the minimum at fixed $y$ is $D(y)=k+g^\dagger H^{-1}g$. In field coordinates $k=f_0-u^T|b|^2$.
 
-In **RDLB-LDL**, we fix $\nu_{\rm nq} \equiv \rho > 0$ (escalated only if the finite-$\rho$ excess gap exceeds tolerance) and **eliminate all $2 n_{\rm nd}$ linear nondesignable multipliers $\nu_{\rm lin} = 2\lambda$ analytically** at every evaluation by solving the equality-constrained saddle-point problem with $B = L_{\rm bg}[I_{\rm ND}, :]$:
+The certificate can also be interpreted in the original unreduced dual. Pull its unpenalized slack back by the invertible coordinates $(x,t,r_{bQ})$, obtaining blocks $[Z,V;V^\dagger,W]$. For our strictly positive $Z$ one may choose the common squared-residual multiplier $1+\|W-V^\dagger Z^{-1}V\|_F$. It adds that multiple of the identity to $W$ and makes the Schur complement positive. All linear shell and redundant multipliers can be zero. This is an existence formula at the same $U$. The economical certificate checks $Z$ directly.
+
+### 4.1 Sparse RDLB-LDL with the shell removed
+
+`reduced.py` minimizes $D(y)-\mu\log\det H$ in field coordinates. Set $x_*=-H^{-1}g$, $r=Ax_*-b$, $q=r-sx_*$. The gradient consists of the real and imaginary parts of
 $$
-\max_{\psi :\, B\psi = \xi_{\rm nd}} \left[-\psi^\dagger M(y, \rho)\psi - 2\operatorname{Re}(g_0^\dagger \psi)\right]
-\iff (B M^{-1} B^\dagger)\lambda = B u_0 - \xi_{\rm nd}, \;\; u_0 = -M^{-1} g_0, \;\; \psi^* = u_0 - M^{-1} B^\dagger \lambda.
+ -\bar r\odot q - \mu\operatorname{diag}((A-sI)H^{-1}A^\dagger).
 $$
-Because $M(y,\rho) = M_d(y) + \rho B^\dagger B$, the Schur complement $\rho B M^{-1} B^\dagger$ has eigenvalues clustered near $1$; unpreconditioned CG using only already-factored triangular solves converges to $10^{-12}$ in ~5 steps, reducing the outer optimization variables from $2 n_d + 3 n_{\rm nd} + 1$ to **$n_y = 2 n_d + 1$** and driving linear ND residuals to $\sim 10^{-15}$.
+The initial $d_i=i/s$ has $H\succ0$ here. In polarization coordinates its field block is $\operatorname{Im}(s)I/|s|^2+(G_{DD}-G_{DD}^\dagger)/(2i)$. The second term is PSD by $\operatorname{Im}_H G=-G^\dagger(\operatorname{Im}_H L_b)G\succeq0$, where $\operatorname{Im}_H V=(V-V^\dagger)/(2i)$. The field version follows by congruence.
 
-Adding the sparse-factorized log-barrier $\phi_\mu(y) = d_{\rm red}(y; \rho) - \mu \log\det M(y, \rho)$ gives:
-- Exact gradient $\frac{\partial \phi_\mu}{\partial y_k} = -c_k(\psi^*) - \mu \operatorname{Tr}(B_k M^{-1})$, computed in $O(\text{nnz}(L))$ extra memory via **Hermitian Takahashi selected inversion** (reverse-column sweep computing $(M^{-1})_{rj}$ on the exact fill-in pattern of $L$, compiled in single-threaded C `spchol_z.c`).
-- Implied strictly PSD primal matrix $X(y,\mu) = \begin{pmatrix} \psi^*(\psi^*)^\dagger + \mu M^{-1} & \psi^* \\ (\psi^*)^\dagger & 1 \end{pmatrix} \succ 0$ whose primal feasibility residual is identically $\max(\|\nabla_y \phi_\mu\|_\infty, \|B\psi^* - \xi_{\rm nd}\|_\infty, \max_{i\in I_{\rm ND}} (|r_{{\rm bg},i}|^2 + \mu (B M^{-1} B^\dagger)_{ii}))$, yielding a two-sided optimality bracket $[p(y,\mu), d_{\rm cert}(\nu)]$ with primal objective $p = \operatorname{Re}(c_{\rm obj}^\dagger \psi^*)$.
-- Warm-started L-BFGS ($m_{\rm hist}=60$) with diagonal scaling $s_{\rm imnd} = 1/\sqrt{n_{\rm nd}}$ and $\mu$-homotopy ($\mu_0 = 0.2$, factor $10^{-1/2}$).
+Only the design perimeter couples to the shell. Its dense Schur block has order $O(N)$ and the other rows retain local stencils. The solver uses a two-cell nested-dissection separator on the interior, putting the perimeter last. It factors one complex Hermitian $H$ by sparse $LDL^\dagger$ and uses Takahashi selected inversion on the fill pattern. The support of each row product is contained in that pattern. The C routines assemble the matrix and contract the selected entries by column, without storing a dense derivative tensor. The iterative storage is proportional to the factor nonzeros, the original matrix pattern, and $m$ times a fixed L-BFGS history length. Elimination still creates fill. This method avoids a decomposition into separately constrained small PSD cones.
 
----
+The fixed schedule starts at $\mu=0.05$, decreases by a factor of five down to $10^{-4}/m$, and warm-starts the multipliers. L-BFGS keeps 60 pairs, resetting them at each stage. The stage gradient threshold is $\max(2\cdot10^{-5},0.01\mu)$ with up to 1,000 iterations and backtracking. The schedule only proposes candidates. The recorded gradient and internal gap are diagnostics. At $N=12$ the last stage hit its cap. We use the independent objective check there too.
 
-## 2. Rigorous IEEE-754 Dual-Feasibility Certification Proof
+### 4.2 Exactly reduced Clarabel
 
-To eliminate any risk of uncertified negative eigenvalue noise, `certify_dual_bound` proves $M_{\rm exact}(\nu) \succeq \lambda_{\rm lb} I \succ 0$ and computes a rigorous upper bound $d_{\rm cert} \ge p^*_{\rm SDP} \ge p^*_{\rm phys}$ as follows (all residual accumulation compiled in `spchol_z.c` with `gcc -O2 -frounding-math -ffp-contract=off` using IEEE-754 `FE_UPWARD` rounding and `-(-a)*b` negation bounds):
+`reduced.py` forms the affine slack before passing it to Clarabel 0.11.1. For either coordinate choice the real PSD constraint has order $2m+1$ instead of $2n+1$. Realify $H$ as the block matrix with rows $(\operatorname{Re}H,-\operatorname{Im}H)$ and $(\operatorname{Im}H,\operatorname{Re}H)$, stack the real and imaginary parts of $g$, and keep one last real coordinate. A common phase makes any homogeneous coordinate real without changing the quadratic form. The code packs the upper triangle by columns, scaling off-diagonal entries by $\sqrt2$.
 
-1. Assemble $M_{\rm fl} = \operatorname{fl}(M(\nu))$ in lower-triangular CSC and bound assembly error $\|M_{\rm exact} - M_{\rm fl}\|_\infty \le \varepsilon_{\rm asm}$ using Higham's dot-product constant $2\gamma_{k}$ with $k = \max\text{row\_nnz}(A) + 16$ and $u = 2^{-53}$ (plus $1.05\times$ margin).
-2. Choose $\lambda_{\rm lb} > 0$ (ladder $10^{-3}$ down to $10^{-12} \|M\|_\infty$) and $\delta = \max(10\varepsilon_{\rm asm}, 10^{-11}\|M\|_\infty)$; factor $M_{\rm fl} - (\lambda_{\rm lb} + \delta) I \approx \hat L \hat D \hat L^\dagger$ in double precision and verify $\hat D_j > 0$ for all $j$ (so $\hat L \hat D \hat L^\dagger \succ 0$ strictly).
-3. Compute a strictly upward-rounded interval enclosure of $E = \hat L \hat D \hat L^\dagger - (M_{\rm fl} - (\lambda_{\rm lb}+\delta)I)$ across the exact chordal pattern of $L$ and return an upward-rounded upper bound $r_{\rm Gersh} \ge \|E\|_\infty$.
-4. If $\delta \ge r_{\rm Gersh} + \varepsilon_{\rm asm}$, Gershgorin's circle theorem yields, for every $x \neq 0$,
-   $$
-   x^\dagger M_{\rm exact} x = x^\dagger \hat L \hat D \hat L^\dagger x + (\lambda_{\rm lb} + \delta)\|x\|_2^2 - x^\dagger E x + x^\dagger(M_{\rm exact} - M_{\rm fl})x \ge \lambda_{\rm lb}\|x\|_2^2 > 0.
-   $$
-5. Solve $x = -M^{-1} g$ with 2 steps of iterative refinement, compute $r = M_{\rm fl} x + g$, $r_{\rm tot} = \|r\|_2 + \varepsilon_{\rm asm}\|x\|_2 + g_{\rm err}$, and apply the exact algebraic identity $g^\dagger M^{-1} g = -x^\dagger M x - 2\operatorname{Re}(g^\dagger x) + (Mx+g)^\dagger M^{-1}(Mx+g)$ to obtain:
-   $$
-   d_{\rm cert}(\nu) = b^\top \nu - x^\dagger M_{\rm fl} x - 2\operatorname{Re}(g^\dagger x) + \varepsilon_{\rm asm}\|x\|_2^2 + 2 g_{\rm err}\|x\|_2 + \frac{r_{\rm tot}^2}{\lambda_{\rm lb}} + \varepsilon_b.
-   $$
+We enable [Clarabel's chordal decomposition](https://clarabel.org/stable/user_guide_chordal/) with compact storage and set absolute gap, relative gap and feasibility tolerances to $10^{-6}$. The polarization baseline uses `clique_graph`. Its dense Green coupling leaves a single cone. The separate design-field baseline uses the same sparse operators as RDLB-LDL, with merging disabled so the decomposition is visible when available. Section 6 distinguishes those cases. We check the returned multipliers for both baselines. The raw Clarabel cost alone need not be an upper bound.
 
-**Independent verification of the certificate** (`verify_cert_mpmath.py`, $N=2$ Slater point):
-- Dense `np.linalg.eigvalsh`: $\lambda_{\min} = 0.108348264229$, $\lambda_{\max} = 102.057139$.
-- C interval Gershgorin bound (shift $=0.05$): $\|E\|_\infty \le 2.670 \times 10^{-13}$.
-- Certified $\lambda_{\rm lb} = 1.179 \times 10^{-2} \le 0.10835$.
-- 50-digit `mpmath` exact dual value: $4.316247672633457$; `d_cert` $= 4.316247672664756$ (margin $+3.130 \times 10^{-11} > 0$).
+## 5. Verifying feasibility and true objective error
 
-### Exact Complete-the-Square Trace Bound for SketchyCGAL
+### 5.1 Upper witness
 
-For any SDP-feasible $X = \begin{pmatrix} W & \psi \\ \psi^\dagger & 1 \end{pmatrix} \succeq 0$ and Slater point $\nu_0$ with $M(\nu_0) \succeq \lambda_0 I$, let $q_0 = -\frac{1}{2}M^{-1}v_0$ and $Z = \begin{pmatrix} I & -q_0 \end{pmatrix} X \begin{pmatrix} I & -q_0 \end{pmatrix}^\dagger \succeq 0$. Then $\operatorname{Tr}(MZ) \le b^\top\nu_0 + \frac{1}{4}v_0^\dagger M^{-1} v_0 =: r_{\rm sq}$, so $\|\psi - q_0\|_2^2 \le \operatorname{Tr}(Z) \le r_{\rm sq}/\lambda_0$, giving the valid arbitrary-rank trace bound $\operatorname{Tr}(X) \le 1 + \bigl(\frac{1}{2}\|M^{-1}v_0\|_2 + \sqrt{r_{\rm sq}/\lambda_0}\bigr)^2$. On $N=2$, this tightens $\alpha$ from $37{,}774$ (naive quadratic bound) to **$7.725$** (vs. exact vacuum trace $3.315$).
+Each new solver log contains $N$, the entire $y$ and a checked $U$. `verify.py` treats the saved binary64 entries as exact dyadic numbers. It uses 192-bit Arb/Acb ball arithmetic from [python-flint](https://python-flint.readthedocs.io/en/latest/acb_mat.html) and rebuilds the specified stencil from $\pi$ and rational parameters including $\operatorname{Im}\chi_c=1/5$. No floating-point matrix assembled by a solver is trusted.
 
----
+Complex symmetric elimination of the shell in the augmented background matrix with last column $(-\xi,0)^T$ gives $[A,-b;-b^T,-a]$. Further elimination gives the negative vacuum response at the source as the final scalar. Each required background pivot excludes zero, and the interval for $P$ is positive. The checker assembles the upper triangle of $Z(0,y)$ using field coordinates and performs Hermitian elimination. Each of its first $m$ real pivots must have a strictly positive lower endpoint. The last pivot encloses $-D(y)$. The checker rounds its negation upward, then checks that adding the resulting $U$ makes this last pivot strictly positive. An inconclusive test is a failure. The same procedure and precision apply to every solver.
 
-## 3. Benchmarks and Scaling Results
+### 5.2 Feasible moments for the lower side
 
-All benchmarks run single-threaded (`OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 NUMEXPR_NUM_THREADS=1 RAYON_NUM_THREADS=1`), with every `(solver, N)` run executed in a **fresh isolated subprocess** measuring peak RSS via `resource.getrusage(RUSAGE_SELF).ru_maxrss` (cross-checked against `/usr/bin/time -v` on `N=16`: `65.45 MB` vs `65.38 MB`). Bare Python+NumPy+SciPy baseline RSS: **60.95 MB**.
+We use an independent **dense reference** to assess accuracy. `reference.py` solves small polarization-coordinate dual barriers by Newton steps on the entire augmented slack, including $U$. It reduces $\mu$ down to $10^{-10}$ and uses projected $\mu Z^{-1}$ to propose a Hermitian second moment $T_z$. The construction is heuristic. Feasibility follows from the following separate check, not the Newton residual.
 
-### 3.1 Clarabel Chordal Baseline Ablation (`N=2`, `n=64`, `tol=1e-4`, 1 thread)
+For the candidate lifted matrix $Y_z=[T_z,\eta;\eta^\dagger,1]$ the exact constraints are
+$$
+ \operatorname{diag}(K_z T_z)_i = h_{z,i}\overline{\eta_i}.
+$$
+The checker solves the full background equations for the source and all design-unit right-hand sides using complex balls. It checks $h_{z,i}\ne0$ and defines $\eta_i$ by the conjugate of the exact quotient above. Thus the equalities hold by construction. It checks the stored $T_z$ is Hermitian and verifies $W=T_z-\eta\eta^\dagger\succ0$ by a congruence. An approximate inverse Cholesky factor $V$ is used only as a candidate transform. In balls every diagonal of $VWV^\dagger$ exceeds the sum of off-diagonal moduli in that row. This proves positivity and also forces $V$ nonsingular. Consequently $Y_z$ is feasible. The lower endpoint of $1+\operatorname{Im}(G_{oD}\eta)/P$ and the vacuum value 1 give a lower bound $L_*$ by taking their maximum. This is an SDP lower bound, with no inference that $Y_z$ is a binary design.
 
-| Chordal | Merge method | Compact | Status | `obj_val` | Iters | Time (s) |
-|---|---|---|---|---:|---:|---:|
-| True | `clique_graph` | True | Solved | 1.001614 | 21 | **9.52** |
-| True | `clique_graph` | False | Solved | 1.004315 | 20 | 11.18 |
-| True | `parent_child` | True | Solved | 1.002781 | 22 | 16.07 |
-| True | `parent_child` | False | Solved | 1.002191 | 21 | 19.23 |
-| True | `none` | True | Solved | 1.013331 | 18 | 12.81 |
-| True | `none` | False | Solved | 1.004328 | 20 | 26.64 |
+### 5.3 Acceptance rule
 
-Hence `clique_graph` + `compact=True` (Clarabel's default) is selected as the strongest chordal IPM baseline. *(Note: in a separate isolated run, Clarabel `dense` at `N=2, tol=1e-6` required **193.47 s** and **3,562.9 MB** RSS.)*
+Using Section 5.1 on the reference multipliers gives $R_*$, so $1\le L_*\le p^*\le R_*$. For a solver's verified $U$,
+$$
+ \max(0,U/R_*-1)\ \le\ (U-p^*)/p^*\ \le\ U/L_*-1.
+$$
+We require **$10000U\le10001L_*$** using exact rational comparisons of stored endpoints. The widest reference interval is below $1.5\times10^{-8}$ in absolute objective. A small residual, pairwise agreement between solvers or a physical heuristic alone would not supply this test.
 
-**Early-stopping finding in Clarabel HSD at `tol=1e-4`:** Because Clarabel's homogeneous self-dual stopping check monitors normalized residuals, setting `tol=1e-4` stops at iter 16–21 with **0.16%–3.7% objective error** (`N=2`: `1.0016` vs `1.0000`; `N=3`: `3.1595` vs `3.0467`; `N=4`: `2.6645` vs `2.5750`). We therefore benchmark Clarabel chordal at **`tol=1e-6`** (and verify `N=3, 5` at **`tol=1e-8`**) for true apples-to-apples objective accuracy.
+### 5.4 Independent integer check
 
-**Clarabel chordal clique-decomposition blowup (`clique_graph`, `compact=True`):**
+`portable.py` also verifies both endpoints using only the Python standard library. It encloses the full grid inverse by a banded complex symmetric factorization and inverse recursion, including a series enclosure of $\pi$. It checks the augmented polarization slack at the saved $U$ and the primal covariance directly by Hermitian elimination. All enclosures use Gaussian integer midpoints on a $2^{-448}$ lattice with integer error radii. This dense audit is separate from the timed checks. [The certificate notes](CERTIFICATES.md) give the rounding rules and matrix identities.
 
-| $N$ | $n$ | Cones (decomp → merged) | Variables | Constraints | `nnz(A)` | Max `svec` block |
-|---:|---:|---|---:|---:|---:|---:|
-| 2 | 64 | 57 → 23 | 3,716 | 7,037 | 10,035 | 1,128 ($47\times 47$) |
-| 3 | 81 | 74 → 33 | 5,407 | 10,093 | 14,173 | 1,770 ($59\times 59$) |
-| 4 | 100 | 94 → 39 | 7,497 | 13,629 | 19,213 | 2,016 ($63\times 63$) |
-| 5 | 121 | 100 → 45 | 9,939 | 18,605 | 25,061 | 3,003 ($77\times 77$) |
-| 6 | 144 | 124 → 52 | 12,605 | 23,323 | 31,461 | 3,486 ($83\times 83$) |
+## 6. Timings and scope
 
-### 3.2 Main 2D TM Scaling Comparison ($w_{\rm pad}=1, w_{\rm PML}=2, \chi_c=4+0.2i$, Purcell $F_P$, 1 thread)
+### 6.1 Fixed settings and common acceptance criterion
 
-| $N$ | $n$ | Clarabel chordal (`tol=1e-6`) obj / time / RSS (inc.) | RDLB-LDL (`tol=1e-4`) status / $d_{\rm cert}$ / gap / feas / time / $t_{\rm cert}$ / RSS (inc.) | Speedup | Inc. RSS ratio | Heur. $F_P$ |
-|---:|---:|---|---|---:|---:|---:|
-| 2 | 64 | 1.000020 / 10.54 s / 356.2 MB (295.2) | `Solved` / 1.000000 / 7.86e-5 / 5.45e-5 / **0.26 s** / 0.002 s / **66.5 MB** (5.6) | **40.6×** | **53×** | 1.000\* |
-| 3 | 81 | 3.047165 / 22.86 s / 561.2 MB (500.2) | `Solved` / 3.046573 / 5.93e-5 / 6.64e-5 / **0.59 s** / 0.003 s / **63.7 MB** (2.7) | **38.8×** | **185×** | 2.980 |
-| 4 | 100 | 2.575417 / 35.81 s / 778.1 MB (717.1) | `Solved` / 2.574969 / 7.74e-5 / 6.38e-5 / **1.10 s** / 0.003 s / **63.8 MB** (2.8) | **32.7×** | **256×** | 2.259 |
-| 5 | 121 | 2.650434 / 136.80 s / 1,557.4 MB (1,496.5) | `Solved` / 2.649226 / 4.31e-5 / 4.32e-5 / **1.90 s** / 0.005 s / **63.4 MB** (2.5) | **71.9×** | **605×** | 2.536 |
-| 6 | 144 | 3.452132 / 141.67 s / 1,971.7 MB (1,910.8) | `Solved` / 3.449991 / 3.87e-5 / 5.52e-5 / **3.64 s** / 0.008 s / **63.8 MB** (2.9) | **38.9×** | **660×** | 3.386 |
-| 8 | 196 | — *(beyond ~2 GB)* | `Solved` / 5.574977 / 9.54e-5 / 6.16e-5 / 16.15 s / 0.007 s / 64.2 MB (3.3) | — | — | 5.201 |
-| 12 | 324 | — | `Solved` / 5.429189 / 9.28e-5 / 9.15e-5 / 32.55 s / 0.013 s / 65.4 MB (4.5) | — | — | 5.134 |
-| 16 | 484 | — | `CertNT` / 5.674022 / 1.84e-4 / 3.30e-1 / 83.82 s / 0.152 s / 66.5 MB (5.5) | — | — | 3.999† |
-| 24 | 900 | — | `CertNT` / 4.923261 / 4.67e-4 / 1.66e-3 / 172.28 s / 0.360 s / 70.0 MB (9.1) | — | — | 3.512† |
-| 32 | 1,444 | — | `CertNT` / 5.368495 / 1.23e-3 / 1.43e-3 / 353.06 s / 0.627 s / 75.7 MB (14.7) | — | — | 3.557† |
-| 48‡ | 2,916 | — | `CertNT` / 6.972654 / 3.09e-1 / 1.36e+3 / 108.63 s / 1.652 s / 89.0 MB (28.1) | — | — | — |
-| 64‡ | 4,900 | — | `CertNT` / 6.375591 / 3.30e-1 / 3.65e+2 / 100.13 s / 0.667 s / 107.7 MB (46.8) | — | — | — |
+All runs use the Section 1 instances. Each worker is a fresh Linux process pinned to one logical CPU on an AMD EPYC 7302. BLAS, OpenMP, Rayon, Clarabel and FLINT use one thread. CPU seconds are process time. Wall seconds include descheduling on a shared machine, which varied substantially between runs. We use CPU time for the ratios and also give elapsed time. Peak resident set size is Linux `ru_maxrss` divided by 1024 in **MiB**, including imports and verification. We make no subtraction for an estimated interpreter baseline.
 
-\*Exhaustive enumeration of all $2^4 = 16$ binary designs on $N=2$ confirms $p^*_{\rm phys} = 1.000000$ (vacuum `0000`), so the SDP relaxation is rank-1 tight on $N=2$. †`best_heuristic_design` disables coordinate ascent for $n_d > 256$ ($N \ge 16$). ‡$N=48, 64$ run at `tol=1e-2` with capped iterations (1,200 and 500) to measure factor/certification peak RSS and time at $n=2{,}916$–$4{,}900$; both produce rigorously certified valid upper bounds (`certified=True`) though primal-dual gap did not converge at that iteration cap. `CertNT` = `Certified_NearTol`.
+Both clocks start after identical imports and before building the physical instance. Totals include the vacuum normalization, elimination, matrix construction, solver setup, optimization and the complete Section 5.1 upper check. “Check CPU” is the included verification component. They exclude Python startup, file output and the separate reference calculation. For $N=2$ through 6 we give component-wise medians of three fresh runs after one pilot for each main method. The remaining sizes and the separate field check are single runs. The logs include the individual times, memory measurements, raw costs and multipliers. Repeated candidates on the same schedule gave identical verified endpoints.
 
-**Clarabel `tol=1e-8` exact-agreement check:**
-- $N=3$: Clarabel `tol=1e-8` gives `obj=3.046673`, `d_cert=3.046430` (39 it, 24.7 s) vs RDLB-LDL `d_cert=3.046573` (diff **$3.3\times 10^{-5}$**).
-- $N=5$: Clarabel `tol=1e-8` gives `AlmostSolved`, `obj=2.648631`, `d_cert=2.649417` (39 it, 135.1 s) vs RDLB-LDL `d_cert=2.649226` (diff **$7.2\times 10^{-5}$** vs Clarabel `d_cert`, $2.2\times 10^{-4}$ vs `obj`).
+Every reported success uses the same $10^{-4}$ true relative error criterion, checked **after** solving. “Excess cap” is $U/L_*-1$ rounded up. The $U$ columns round upward to ten decimal places. The caps use the original full-precision endpoints.
 
-Note that all RDLB-LDL runs used fixed $\rho = 500$ (never needed escalation on $N=2$–$32$). All overlap bounds satisfy `val_heuristic_design <= d_cert`, and `Clarabel`'s own returned multipliers also pass `certify_dual_bound`.
+**Sparse field solver, fixed schedule.** Factor counts include the diagonal of the lower triangular factor.
 
-### 3.3 Power-Law Scaling Fits and Asymptotic Factor Density
+<!-- TABLE:fixed -->
 
-| Solver / quantity | Range | Power-law fit | $R^2$ |
-|---|---|---|---|
-| Clarabel chordal runtime | $N=2$–$6$ ($n=64$–$144$) | $5.88\times 10^{-6}\, n^{3.453}$ | 0.9481 |
-| Clarabel chordal total RSS | $N=2$–$6$ ($n=64$–$144$) | $3.77\times 10^{-2}\, n^{2.189}$ | 0.9795 |
-| Clarabel chordal inc. RSS | $N=2$–$6$ ($n=64$–$144$) | $1.42\times 10^{-2}\, n^{2.383}$ | 0.9824 |
-| RDLB-LDL total time (`all_1e4`) | $N=2$–$32$ ($n=64$–$1{,}444$) | $2.78\times 10^{-5}\, n^{2.337}$ | 0.9596 |
-| RDLB-LDL cert time (`mem_all`) | $N=2$–$64$ ($n=64$–$4{,}900$) | $2.16\times 10^{-6}\, n^{1.644}$ | 0.9248 |
-| RDLB-LDL `nnz(L)` ($N \ge 8$) | $N=8$–$64$ ($n=196$–$4{,}900$) | $3.86\, n^{1.339}$ | 0.9996 |
-| RDLB-LDL total RSS ($N \ge 8$) | $N=8$–$64$ ($n=196$–$4{,}900$) | $26.4\, n^{0.154}$ | 0.8814 |
-| RDLB-LDL inc. RSS ($N \ge 8$) | $N=8$–$64$ ($n=196$–$4{,}900$) | $3.42\times 10^{-2}\, n^{0.839}$ | 0.9906 |
+| $N$ | nnz($L$) | Steps | Sparse $U$ | Excess cap | CPU | Check CPU | Wall | MiB |
+| ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| 2 | 10 | 77 | 1.0000001324 | 1.324e-7 | 0.076 | 0.014 | 0.421 | 76.7 |
+| 3 | 45 | 270 | 3.0460713747 | 3.652e-6 | 0.175 | 0.025 | 0.887 | 75.9 |
+| 4 | 136 | 507 | 2.5740673539 | 2.438e-6 | 0.290 | 0.040 | 1.324 | 76.6 |
+| 5 | 321 | 792 | 2.6485375168 | 3.031e-6 | 0.499 | 0.068 | 2.354 | 76.5 |
+| 6 | 634 | 1544 | 3.4491619493 | 1.617e-6 | 1.116 | 0.105 | 5.942 | 77.2 |
+| 8 | 1726 | 4433 | 5.5742644858 | 8.471e-7 | 5.390 | 0.241 | 22.503 | 77.6 |
+| 12 | 6929 | 5866 | 5.4287912188 | 2.112e-6 | 22.609 | 0.761 | 96.505 | 78.6 |
 
-Direct check of symbolic nested-dissection fill-in up to $N=128$ ($n=17{,}956$, max column $3 L_g - 3 = 399$) gives `nnz(L) / (n log2 n) = 2.90, 3.63, 4.43, 5.39, 5.96, 6.31` at $N=8, 16, 32, 64, 96, 128$, confirming gradual approach to the $O(n\log n)$ 2D nested-dissection asymptote (the measured `inc. RSS ~ n^0.839` fit over $N=8$–$64$ is **pre-asymptotic** because fixed working buffers dominate at small $n$). For factor storage, `32 B * nnz(L)` counts `complex128` entries of `L` and selected inverse `Z` (9.9 MB at $N=64$, 48.8 MB at $N=128$); including the `4 B/nnz` `int32` row-index array `Li` (`36 B/nnz`) gives 11.1 MB at $N=64$ and 54.9 MB at $N=128$.
+<!-- END:fixed -->
 
-### 3.4 Factorization-Free Comparison: SketchyCGAL ($R=20$, 1 thread)
+**Clarabel with the shell eliminated in polarization coordinates.** The cone order is $2m+1$. For example, the $N=6$ raw cost falls below the reference interval. Recomputing $U$ at the returned $y$ corrects the small infeasibility of that scalar.
 
-After correcting the homogenized constraint vector ($b = e_{i_{\rm hom}}$) and matching adjoint diagonal term in `apply_grad_matvec` (verified at `E_vac` feasibility $2.50\times 10^{-16}$ and adjoint inner-product error $5.33\times 10^{-15}$), with $\beta_0 = 1/\max(1,\sqrt{\alpha})$ and the exact complete-the-square Slater trace bound $\alpha$:
+<!-- TABLE:polar -->
 
-| $N$ | $n$ | Iters | Rigorous $\alpha$ | Status | `obj_X` | `d_scgal_cert`\* | `feas_inf` | Time (s) | RSS (MB) |
-|---:|---:|---:|---:|---|---:|---:|---:|---:|---:|
-| 2 | 64 | 3,000 | 7.725 | `MaxIter` | 1.955 | 1.916 | 0.0601 | 18.63 | 64.68 |
-| 4 | 100 | 2,000 | 17.730 | `MaxIter` | 4.263 | 4.217 | 0.3332 | 33.14 | 65.00 |
-| 8 | 196 | 1,000 | 206.285 | `MaxIter` | 27.186 | 20.773 | 3.6711 | 49.01 | 65.45 |
-| 16 | 484 | 500 | 660.628 | `MaxIter` | 112.730 | 1005.869 | 12.6111 | 14.98 | 66.64 |
+| $N$ | PSD order | Raw cost | Clarabel $U$ | Excess cap | CPU | Check CPU | Wall | MiB |
+| ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| 2 | 9 | 1.0000000129 | 1.0000000258 | 2.572e-8 | 0.021 | 0.012 | 0.079 | 78.1 |
+| 3 | 19 | 3.0460601286 | 3.0460637289 | 1.142e-6 | 0.102 | 0.024 | 0.500 | 78.6 |
+| 4 | 33 | 2.5740613020 | 2.5740616881 | 2.367e-7 | 0.278 | 0.042 | 1.399 | 91.5 |
+| 5 | 51 | 2.6485297108 | 2.6485302361 | 2.814e-7 | 1.492 | 0.067 | 7.274 | 165.2 |
+| 6 | 73 | 3.4491561962 | 3.4491573455 | 2.820e-7 | 9.510 | 0.108 | 50.238 | 442.1 |
 
-\*Note: `d_scgal_cert` uses ARPACK `eigsh` with a heuristic $+10^{-7}$ buffer rather than interval Cholesky certification. Even with the tightened complete-the-square trace bound $\alpha$, SketchyCGAL stays at flat ~64.7–66.6 MB RSS but fails to reach `tol = 1e-4` (reaching `feas_inf = 0.0601` at $N=2$ and `0.33–12.61` at $N=4$–$16$), reflecting its sublinear $O(1/\sqrt{t})$ rate and the poor conditioning of local Maxwell constraints.
+<!-- END:polar -->
 
-### 3.5 Tolerance Sensitivity, Regime Checks, and Small 3D Scalar Helmholtz
+As a sensitivity check we also ran this reduced Clarabel model once per size at a nominal $10^{-4}$. Despite a `Solved` status at $N=6$, the actual excess there exceeds $2.18\times10^{-4}$. This is why we retain the tighter Clarabel setting across sizes.
 
-**Tolerance sensitivity (`RDLB-LDL`, $w_{\rm pad}=1, w_{\rm PML}=2$):**
+<!-- TABLE:loose -->
+<!-- END:loose -->
 
-| $N$ | `tol` | Status | $d_{\rm cert}$ | `rel_gap` | `feas_all` | Iters | Time (s) |
-|---:|---:|---|---:|---:|---:|---:|---:|
-| 4 | `1e-2` | `Solved` | 2.576369 | 4.74e-3 | 9.16e-3 | 295 | 0.60 |
-| 4 | `1e-3` | `Solved` | 2.574398 | 8.85e-4 | 8.64e-4 | 371 | 0.64 |
-| 4 | `1e-4` | `Solved` | 2.574969 | 7.74e-5 | 6.38e-5 | 592 | 1.03 |
-| 4 | `1e-5` | `CertNT` | 2.574906 | 2.89e-4 | 1.03e-1 | 1,054 | 2.30 |
-| 8 | `1e-2` | `Solved` | 5.584624 | 9.56e-3 | 6.86e-3 | 464 | 1.37 |
-| 8 | `1e-3` | `Solved` | 5.575054 | 9.60e-4 | 8.59e-4 | 1,563 | 4.26 |
-| 8 | `1e-4` | `Solved` | 5.574977 | 9.54e-5 | 6.16e-5 | 5,550 | 14.65 |
-| 8 | `1e-5` | `CertNT` | 5.574950 | 6.23e-5 | 2.08e-1 | 6,534 | 30.25 |
+### 6.2 Matching the achieved errors more closely
 
-*(At `tol=1e-5`, the final $\mu = 10^{-9}$ collapse near the cone boundary spiked `feas_all`; keeping the best-seen iterate along the homotopy path is a straightforward future improvement.)*
+A common tolerance can still leave one solver substantially more accurate. We also compare with the same Clarabel runs after calibrating the final sparse barrier parameter by size. For this **retrospective** comparison only, `match.py` takes the ratio of the two pilot excesses above the reference midpoint (Clarabel divided by sparse), multiplies the default final $\mu$ by that ratio and rounds to four significant figures. The vacuum case $N=2$ is sensitive to the gradient threshold. There we use a tighter threshold $\max(2\cdot10^{-8},0.01\mu)$ and choose the closest excess from five pilot barrier endpoints near $1.08\times 10^{-5}$ (see `data/study/vacuum_pilots.json`). Calibration uses no timing measurements. The three new sparse runs start from the original strict initialization. The pilot and dense reference costs are excluded from these timings. This experiment compares cost at similar error and does not predict the correct barrier parameter on unseen grids.
 
-**Additional checks (`RDLB-LDL`, 1 thread):**
+Here both ratios are the polarization Clarabel median from Section 6.1 divided by the corresponding calibrated sparse median. A CPU ratio below one favors Clarabel.
 
-| Case | $n$ | `nnz(L)` | Status | $d_{\rm cert}$ | `rel_gap` | `feas_all` | Time (s) | RSS (MB) |
-|---|---:|---:|---|---:|---:|---:|---:|---:|
-| `pml4_N8` ($w_{\rm pad}=2, w_{\rm PML}=4$, `1e-3`) | 400 | 12,090 | `Solved` | 3.630222 | 9.72e-4 | 8.03e-4 | 5.58 | 65.0 |
-| `pml4_N16` ($w_{\rm pad}=2, w_{\rm PML}=4$, `1e-3`) | 784 | 29,964 | `Solved` | 5.618612 | 8.26e-4 | 7.84e-4 | 75.50 | 68.7 |
-| `pml6_N8` ($w_{\rm pad}=2, w_{\rm PML}=6$, `1e-3`) | 576 | 19,640 | `Solved` | 3.474894 | 9.16e-4 | 9.83e-4 | 11.25 | 66.5 |
-| `focus_N4` (transmissive, `1e-4`) | 100 | 1,670 | `Solved` | 1.541481 | 8.16e-5 | 8.36e-5 | 0.94 | 63.4 |
-| `focus_N8` (transmissive, `1e-3`) | 196 | 4,326 | `Solved` | 3.343894 | 9.40e-4 | 3.26e-4 | 2.31 | 64.3 |
-| `focus_N16` (transmissive, `1e-3`) | 484 | 15,670 | `CertNT` | 16.195454 | 3.07e-3 | 7.63e-2 | 22.09 | 65.8 |
-| `loss_0.05_N4` ($\chi=4+0.05i$, `1e-4`) | 100 | 1,670 | `Solved` | 2.825190 | 2.09e-5 | 6.51e-5 | 1.17 | 63.4 |
-| `loss_0.01_N4` ($\chi=4+0.01i$, `1e-4`) | 100 | 1,670 | `Solved` | 2.907373 | 4.97e-5 | 5.37e-5 | 1.20 | 63.7 |
-| `lossless_N4` ($\chi=4+0.0i$, `1e-4`) | 100 | — | `slater_failed` | — | — | — | — | — |
-| `high_contrast_N4` ($\chi=11+0.1i$, `1e-4`) | 100 | 1,670 | `CertNT` | 4.902451 | 7.71e-4 | 11.97 | 5.27 | 63.6 |
-| `high_contrast_N8` ($\chi=11+0.1i$, `1e-3`) | 196 | 4,326 | `CertNT` | 8.635437 | 1.17e-2 | 26.54 | 20.35 | 64.2 |
-| `3d_N2` ($8^3$ scalar Helmholtz, `1e-3`) | 512 | 40,836 | `Solved` | 2.015028 | 9.04e-4 | 2.34e-4 | 4.32 | 68.2 |
-| `3d_N3` ($9^3$ scalar Helmholtz, `1e-3`) | 729 | 75,966 | `Solved` | 2.086951 | 6.87e-4 | 7.57e-4 | 30.69 | 71.9 |
+<!-- TABLE:matched -->
 
-![Scaling and convergence plots](scaling_plots.png)
+| $N$ | Final $\mu$ | Sparse $U$ | Excess cap | CPU | Wall | MiB | CPU ratio | RSS ratio |
+| ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| 2 | 1.08e-05 | 1.0000000259 | 2.582e-8 | 0.085 | 0.525 | 75.6 | 0.25 | 1.03 |
+| 3 | 3.473e-06 | 3.0460637361 | 1.144e-6 | 0.174 | 0.668 | 75.3 | 0.59 | 1.04 |
+| 4 | 6.059e-07 | 2.5740616916 | 2.380e-7 | 0.335 | 1.300 | 76.7 | 0.83 | 1.19 |
+| 5 | 3.708e-07 | 2.6485302438 | 2.843e-7 | 0.587 | 2.335 | 77.0 | 2.54 | 2.15 |
+| 6 | 4.836e-07 | 3.4491573565 | 2.852e-7 | 1.200 | 4.870 | 76.8 | 7.93 | 5.76 |
 
----
+<!-- END:matched -->
 
-## 4. Scope, Limitations, and Weakest Step
+At $N=2,3,4,5,6$ the achieved relative excesses agree within 1.2% **of one another**. For two checked endpoints $U_S,U_C$ the fractional mismatch of the excesses is bounded by $|U_S-U_C|/(U_C-R_*)$. We use that test even when the reference interval is very narrow. At $N=2,3,4$ Clarabel uses fewer CPU seconds. At $N=5,6$ the sparse run uses fewer, by factors of about 2.54 and 7.93. At $N=4$ the wall-time ordering is reversed, a reason to avoid inferring a universal crossover. The peak memory difference is small at the smallest sizes and increases to about 5.76-fold at $N=6$.
 
-- **Scope:** Verified on 2D TM FDFD binary-material local-constraint QCQPs ($h=\lambda/10$, passive lossy dielectrics $\operatorname{Im}(\chi_c)>0$, linear Purcell and transmissive-focus objectives) and two small 3D scalar Helmholtz instances ($n=512, 729$), single-threaded on CPU. Full vector 3D Maxwell (6-component/Yee-edge) and multi-wavelength constraints were not tested.
-- **Limitations observed honestly:**
-  1. *Optimization convergence at large $N$ / high contrast:* L-BFGS on $\phi_\mu$ loses rate at $N \ge 32$ and high contrast ($\chi_c = 11 + 0.1i$), and can spike `feas_all` when $\mu \to 10^{-9}$ collapses near the cone boundary (best-iterate checkpointing and second-order/preconditioned barrier Newton-CG would help substantially).
-  2. *Purely lossless media:* Our analytical Slater point requires $\operatorname{Im}(\chi_c) > 0$; `lossless_N4` returns `slater_failed`.
-  3. *Asymptotic 3D fill-in:* In 3D, sparse $LDL^\dagger$ fill-in scales as $O(n^{4/3})$ and flops as $O(n^2)$, which still grows superlinearly for large 3D domains ($n \gg 10^4$), and genuinely factorization-free `SketchyCGAL` did not converge on these problems.
-  4. *Single-baseline IPM:* Clarabel.rs v0.11.1 (`clique_graph`, `compact=True`) was used as the chordal IPM baseline; commercial IPMs (e.g., MOSEK) were not installed in this environment.
-- **Weakest step:** In `certify_dual_bound`, the assembly rounding error `eps_asm` uses Higham's $\gamma_k$ bound with `k_dot = max_row_A + 16` and a `2x` safety factor on float64 entries of `A_re, A_im` constructed in Python (and `d_raw`'s float64 dot products `vdot(psi, Mx)`, `vdot(g, psi)` rely on the `eps_asm`/`err_quad` margin rather than hardware interval rounding), whereas the C residual `spchol_certify_residual` uses exact hardware `FE_UPWARD` directed rounding throughout (compiled with `-frounding-math -ffp-contract=off`). We verified this margin against 50-digit `mpmath` on $N=2$ (`+3.13e-11`), but full end-to-end interval assembly directly from rational `(k0h, chi_c, nu)` would close even that small gap.
+### 6.3 A genuinely decomposed baseline
 
----
+The polarization model is a strong reduced baseline, but enabling chordal decomposition did not split its dense cone. To also compare with **active** chordal decomposition we pass the design-field model to Clarabel with `merge=none`, keeping compact storage. The block counts are taken from the solver log in `data/field.log`. In a separate $N=6$ test with `clique_graph`, the field formulation returned `NumericalError`. That failed run supplies no bound or speed comparison. We use the faster polarization baseline for the ratios in Section 6.2.
 
-## 5. Sources Opened and Prior Work
+<!-- TABLE:field -->
 
-All papers below were downloaded from arXiv and opened directly as LaTeX sources:
-1. S. Gertler, Z. Kuang, C. Christie, H. Li, and O. D. Miller, *"Many Physical Design Problems are Sparse QCQPs"*, `arXiv:2303.17691` (2023; published as *Sci. Adv.* 11(1), eadl3237, 2025). Used `SparseCoLO` chordal decomposition for bounded-width elongated metalenses and suggested Yurtsever et al. (2021, SketchyCGAL) as future work for broader sparsity.
-2. A. Dalklint, R. E. Christiansen, and O. Sigmund, *"On performance bounds for topology optimization"*, `arXiv:2410.20375` (2024; *Struct. Multidiscip. Optim.*). Outlook explicitly lists testing Yurtsever et al. (2021) for CPU/memory scaling as future work.
-3. P. Chao, A. Amaolo, S. Molesky, and A. W. Rodriguez, *"Bounds as blueprints: towards optimal and accelerated photonic inverse design"*, `arXiv:2504.10469` (2025; *Opt. Express* 34(5), 7337–7350, 2026). Appendix uses sparse Cholesky on the integral-form $\mathbf{G}_{0,DD}^{-1}$ polarization formulation with heuristic Generalized Constraint Descent ($\le 10$ constraints) rather than solving the full local-constraint Maxwell SDP to prescribed primal-dual tolerance with independent PSD certification and chordal-IPM RSS comparison.
-4. S. Molesky, P. Chao, A. Amaolo, and A. W. Rodriguez, *"Inferring Structure via Duality for Photonic Inverse Design"*, `arXiv:2504.14083` (2025). Outlook states sparse (chordal) Cholesky memory requirements and repeated PSD checks remain the critical bottleneck in 3D.
-5. O. D. Miller and F. Monticone, *"Fundamental limits in photonics and electromagnetics: a tutorial"*, `arXiv:2605.24738v2` (updated Nov 2026). States SDP relaxation scale remains one of three core open challenges beyond Gertler et al.'s elongated-domain chordal sparsity.
+| $N$ | PSD blocks | Clarabel $U$ | Excess cap | CPU | Wall | MiB |
+| ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| 2 | 2 | 1.0000000476 | 4.760e-8 | 0.025 | 0.141 | 78.9 |
+| 3 | 2 | 3.0460620804 | 6.003e-7 | 0.151 | 0.799 | 81.5 |
+| 4 | 2 | 2.5740616751 | 2.316e-7 | 0.828 | 5.246 | 107.7 |
+| 5 | 4 | 2.6485302595 | 2.903e-7 | 5.005 | 34.667 | 250.8 |
+| 6 | 10 | 3.4491582937 | 5.569e-7 | 33.615 | 226.671 | 683.6 |
 
-**Searches conducted (2026-12-25):**
-- `"2303.17691" OR "Many Physical Design Problems are Sparse QCQPs" Gertler chordal`
-- `"2605.24738" OR "Fundamental limits in photonics and electromagnetics: a tutorial" SDP non-chordal`
-- `"2410.20375" "On performance bounds for topology optimization" SDP sparse chordal`
-- `"2504.14083" "Inferring Structure via Duality for Photonic Inverse Design"`
-- `non-chordal semidefinite programming photonic design bounds SketchyCGAL SpecBM LoRADS HALLaR 2025 2026`
-- `"Gertler" "Sparse QCQPs" "SketchyCGAL" OR "non-chordal" OR "first-order" OR "photonic" 2024 2025 2026`
-- `"HALLaR" OR "cuHALLaR" OR "SpecBM" OR "LoRADS" "photonic" OR "Maxwell" OR "QCQP" OR "topology optimization" 2025 2026`
-- `arxiv "dual" "semidefinite" "Maxwell" "binary-material" OR "inverse design" "low-memory" OR "memory-efficient" 2024 2025 2026`
-- `"dolphindes" "sparse" OR "chordal" OR "non-chordal" OR "2D" OR "3D" OR "memory" OR "L-BFGS"`
-- `"Convex preoptimization for electromagnetic inverse design" "Phys. Rev. Applied" 2026 SDP solver memory chordal`
-- `"Bounds as blueprints: towards optimal and accelerated photonic inverse design" "Optics Express" 2026 solver memory scaling chordal`
-- `"Takahashi" "selected inverse" "semidefinite programming" "log-barrier" OR "dual" "L-BFGS" OR "Newton-CG"`
-- `"Clarabel" "chordal_decomposition_enable" "SDP" "benchmark" memory scaling`
+<!-- END:field -->
 
----
+The posted **32.7–71.9×** time and **5.4–30.9×** total peak RSS ratios concerned only the original **uncompressed** chordal model at nominal $10^{-6}$ versus the old finite-penalty method at nominal $10^{-4}$. They also used Clarabel's optimization time against the sparse total. The archived upper estimates of both methods miss the common objective target at $N=3,4,5,6$. Those ratios do not measure time or memory at matched accuracy. We withdraw the incremental-RSS ratios and any general speedup claim.
 
-## 6. Files and Reproduction Commands
+![Verified objective excess, processor time and peak memory](scaling_plots.png)
 
-Files in `submission/PC-005025/`:
-- `spchol_z.c` (compiled to `libspchol_z.so`), `spchol_z.py`: sparse complex Hermitian $LDL^\dagger$, solve, Hermitian Takahashi selected inverse, IEEE-754 directed-rounding interval Gershgorin verifier, 2D/3D nested dissection.
-- `maxwell_qcqp.py`: 2D TM and 3D scalar Helmholtz FDFD local-constraint QCQP builder + heuristic binary design evaluator.
-- `solvers.py`: `RDLB-LDL`, `Clarabel` chordal/dense wrapper, and `SketchyCGAL` (with complete-the-square Slater trace bound).
-- `run_bench.py`: subprocess-isolated single-threaded benchmark suite driver.
-- `verify_cert_mpmath.py`: 50-digit `mpmath` + dense `eigvalsh` check of the interval Gershgorin certificate.
-- `analyze_and_plot.py`: scaling power-law fits and figure generator.
-- `data/bench_results.json`, `data/scaling_summary.json`, `data/supplemental_checks.json`, `scaling_plots.png`.
+### 6.4 Cost of establishing accuracy
 
-Exact reproduction commands (from workspace root):
-```bash
-cd submission/PC-005025 && gcc -O2 -frounding-math -ffp-contract=off -shared -fPIC -o libspchol_z.so spchol_z.c -lm && cd ../..
-OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 NUMEXPR_NUM_THREADS=1 RAYON_NUM_THREADS=1 \
-  <path> -u submission/PC-005025/verify_cert_mpmath.py
-OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 NUMEXPR_NUM_THREADS=1 RAYON_NUM_THREADS=1 \
-  <path> -u submission/PC-005025/run_bench.py --mode suite
-OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 NUMEXPR_NUM_THREADS=1 RAYON_NUM_THREADS=1 \
-  <path> -u submission/PC-005025/analyze_and_plot.py
+The upper certificate travels with each solver output. The independent primal check and reference construction make a separate, **dense** benchmark. Their combined reference-worker costs, including checking both endpoints, are below. For an end-to-end audit from scratch these costs must also be accounted for. They can be shared across all solvers on one grid.
+
+<!-- TABLE:ref -->
+
+| $N$ | CPU | Wall | MiB |
+| ---: | ---: | ---: | ---: |
+| 2 | 0.135 | 0.396 | 82.7 |
+| 3 | 0.154 | 0.600 | 86.6 |
+| 4 | 0.250 | 1.078 | 90.4 |
+| 5 | 0.401 | 1.373 | 96.1 |
+| 6 | 0.720 | 2.752 | 104.6 |
+| 8 | 1.821 | 6.435 | 128.4 |
+| 12 | 10.979 | 41.777 | 214.8 |
+
+<!-- END:ref -->
+
+For example, at $N=12$ the verified sparse upper bound uses under 80 MiB in its run, while constructing and checking the reference takes about 215 MiB. The latter cost prevents interpreting this as a low-memory procedure that autonomously detects the requested accuracy.
+
+### 6.5 What the factor counts measure
+
+Small process RSS differences can hide the actual sparse storage. At $N=2,3,4$ even the reduced factor pattern is dense. The $N=12$ factor has 6,929 entries and maximum column length 71. A symbolic check (`fill.py`, `data/fill.json`) continues the same ordering without optimizing. At $N=16,32,64$ the counts are 16,546, 123,130 and 771,786, with maximum columns 99, 211 and 435. At $N=64$ the complex factor and selected inverse plus 32-bit row indices alone take $36\times771786/2^{20}\simeq26.5$ MiB. This excludes other workspace and supplies no evidence of convergence at these sizes.
+
+## 7. Reproduction and limitations
+
+The upper witnesses and the second moments for the lower checks are included. From this folder, `python3 -I -S -B portable.py --N 5` verifies one instance without dependencies. Omit `--N 5` for all sizes. After installing the packages in `requirements.txt`, the following also check the recorded witnesses, summaries and tables without compiling C or running either optimizer.
+
+```sh
+python3 -B replay.py --compact
+python3 -B analyze_and_plot.py --check
 ```
+
+For a quick single-size check use `python3 -B replay.py --N 5`. To rebuild the numerical experiments, see [the reproduction instructions](README.md). `validation.py` compares the two reductions against the full finite-difference equations, checks real cone packing, compares sparse assembly, inverse contractions and gradient against dense operations and finite differences, enumerates the 16 binary $N=2$ designs and tests rejection of invalid primal and dual witnesses.
+
+This remains a **partial** answer to PC-005025. Both sides of the grid grow, but the matched comparison covers small instances. The supplied upper check uses sparse elimination and growing fronts. It gives no a priori guarantee of convergence or of sufficient interval precision at larger sizes. A practical low-memory way to decide objective accuracy without a separate dense reference, scaling past these grids, and performance for lossless or high-contrast media and full-vector 3D Maxwell remain open here. No accuracy conclusion is drawn from the old scalar 3D or factorization-free trials.

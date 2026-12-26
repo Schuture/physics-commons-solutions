@@ -1,4 +1,4 @@
-"""Independent 50-digit mpmath verification of spchol_z interval Gershgorin bound."""
+"""Legacy spot check of the rounded N=2 Slater matrix. See replay.py for full witnesses."""
 import ctypes, os, sys
 import mpmath as mp
 import numpy as np
@@ -48,8 +48,8 @@ def main():
     print(f"N=2 Slater dense eigvals: lmin={lmin_dense:.12f}, lmax={lmax_dense:.6f}")
     print(f"C interval Gershgorin bound (shift={shift}): ||E||_inf <= {gersh_c:.3e}")
     print(f"certify_dual_bound: certified={cert['certified']}, lambda_lb={cert['lambda_lb']:.6e} <= lmin_dense={lmin_dense:.6e}")
-    print(f"50-digit mpmath d_exact = {d_mp:.15f}")
-    print(f"d_cert (certified ub)   = {cert['d_cert']:.15f}")
+    print(f"50-digit solve on rounded data = {d_mp:.15f}")
+    print(f"d_cert (legacy screen)   = {cert['d_cert']:.15f}")
     print(f"margin d_cert - d_exact = {cert['d_cert'] - d_mp:.3e}")
     assert cert["certified"]
     assert cert["lambda_lb"] <= lmin_dense

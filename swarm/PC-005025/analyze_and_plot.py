@@ -1,235 +1,471 @@
-"""Analyze bench_results.json, fit scaling exponents, and generate scaling_plots.png."""
-import json, math, os
-import numpy as np
-import matplotlib
-matplotlib.use("Agg")
-import matplotlib.pyplot as plt
+"""Rebuild the numerical summary, manuscript tables and figure from worker logs."""
 
-SCRIPT_DIR = os.path.dirname(os.path.abspath(__file__))
-DATA_PATH = os.path.join(SCRIPT_DIR, "data", "bench_results.json")
+import argparse
+from decimal import Decimal, ROUND_CEILING, ROUND_FLOOR
+from fractions import Fraction as F
+import json
+import re
+from statistics import median
 
+from study import DATA, HERE, SIZES, OVERLAP, save
+from replay import error_interval, accepted
+from match import calibrated_mu
+from verify import require
 
-def fit_powerlaw(xs, ys):
-    lx = np.log(np.asarray(xs, dtype=float))
-    ly = np.log(np.asarray(ys, dtype=float))
-    slope, intercept = np.polyfit(lx, ly, 1)
-    pred = slope * lx + intercept
-    ss_res = float(np.sum((ly - pred) ** 2))
-    ss_tot = float(np.sum((ly - np.mean(ly)) ** 2))
-    r2 = 1.0 - ss_res / ss_tot if ss_tot > 0 else 1.0
-    return float(slope), float(np.exp(intercept)), r2
+RUNS = DATA / "study"
 
 
-def main():
-    with open(DATA_PATH) as f:
-        data = json.load(f)
+def load(engine, N, rep=1):
+    r = json.loads((RUNS / f"{engine}_{N:02d}_{rep}.json").read_text())
+    require((r["N"], r["n"], r["engine"]) == (N, (N + 6) ** 2, engine), "run label")
+    return r
 
-    base_rss = data["baseline_rss"]["rss_mb"]
-    main_runs = data["main_2d_ldos"]
 
-    cl = [r for r in main_runs if r.get("solver", "").startswith("clarabel_chordal") and r.get("status") == "Solved"]
-    cl_all = [r for r in main_runs if r.get("solver", "").startswith("clarabel_chordal")]
-    cl_1e4 = data.get("clarabel_tol1e4", [])
-    cl_d = [r for r in main_runs if r.get("solver", "").startswith("clarabel_dense")]
-    rd = [r for r in main_runs if r.get("solver") == "rdlb_ldl" and r.get("certified")]
-    rd_solved = [r for r in rd if r.get("status") == "Solved"]
-    rd_1e3 = [r for r in data.get("rdlb_tol1e3", []) if r.get("certified")]
-    rd_large = [r for r in data.get("rdlb_large", []) if r.get("certified")]
-    sc = data.get("sketchycgal_2d", [])
+def summarize(runs, R):
+    """Component-wise medians, plus ranges. Rows must share the same certificate."""
+    first = runs[0]
+    require(
+        all(r["cert"]["upper"] == first["cert"]["upper"] for r in runs),
+        "different outputs in repetitions, inspect the individual records",
+    )
+    u = first["cert"]["upper"]
+    lo, hi = error_interval(u, R)
+    require(hi >= 0, "upper below verified lower")
+    stats = dict(
+        repetitions=len(runs),
+        raw=first["raw"],
+        upper=u,
+        true_excess=[max(lo, 0.0), hi],
+        pass_1e4=accepted(u, R),
+        iters=first["iters"],
+    )
+    for key in ("tol", "mu_end", "nnzH", "nnzL", "max_col", "cone", "merge", "raw_other"):
+        if key in first:
+            stats[key] = first[key]
+    for name in ("cpu", "wall"):
+        for section in ("solve", "verification", "total"):
+            vals = [r[section][name] for r in runs]
+            key = f"{section}_{name}_s"
+            stats[key] = median(vals)
+            if section == "total":
+                stats[key + "_range"] = [min(vals), max(vals)]
+    peaks = [r["peak_mib"] for r in runs]
+    stats.update(peak_mib=median(peaks), peak_range=[min(peaks), max(peaks)])
+    return stats
 
-    print(f"Python+NumPy+SciPy baseline RSS: {base_rss:.2f} MB")
 
-    print("\n=== Clarabel chordal (1 thread, clique_graph, compact=True, tol=1e-6) ===")
-    for r in cl_all:
-        rss = r.get("rss_mb", float("nan"))
-        print(f"  N={r.get('N')} n={r.get('n')} st={r.get('status')} obj={r.get('obj_val')} "
-              f"d_cert={r.get('d_cert')} it={r.get('iters')} t_opt={r.get('t_opt')} rss={rss:.1f}MB (inc={rss-base_rss:.1f}MB)")
+def cone_counts(log):
+    data = log.read_text()
+    k = re.findall(r"cones \(total\)\s*=\s*(\d+)", data)
+    n = re.findall(r"^(?:polar|field)\s+N=\s*(\d+)", data, re.M)
+    require(len(n) == len(k) > 0, "incomplete model log")
+    return {int(i): int(j) for i, j in zip(n, k)}
 
-    if cl_1e4:
-        print("\n=== Clarabel chordal (tol=1e-4 early-stop check) ===")
-        for r in cl_1e4:
-            print(f"  N={r.get('N')} n={r.get('n')} st={r.get('status')} obj={r.get('obj_val')} "
-                  f"d_cert={r.get('d_cert')} it={r.get('iters')} t_opt={r.get('t_opt')} rss={r.get('rss_mb', float('nan')):.1f}MB")
 
-    print("\n=== RDLB-LDL (1 thread, tol=1e-4) ===")
-    for r in rd:
-        rss = r.get("rss_mb", float("nan"))
-        print(f"  N={r['N']:2d} n={r['n']:5d} st={r['status']:18s} d_cert={r['d_cert']:.7f} "
-              f"p={r['p_val']:.7f} gap={r['rel_gap']:.2e} feas={r['feas_all']:.2e} "
-              f"rho={r['rho_final']:.0f} t_tot={r['t_total']:.2f}s t_cert={r['t_cert']:.3f}s "
-              f"rss={rss:.1f}MB (inc={rss-base_rss:.1f}MB) nnzL={r['nnzL']}")
+def pair(c, s, R):
+    # Bound the relative mismatch in excess using the same unknown p*.
+    # |(s-p*)/(c-p*)-1| = |s-c|/(c-p*) <= |s-c|/(c-R*).
+    a, b = F(c["upper"]), F(s["upper"])
+    require(a > F(R["upper"]), "baseline too close to reference for a ratio")
+    ratio = abs(a - b) / (a - F(R["upper"]))
+    return dict(
+        upper_difference=float(abs(a - b)),
+        relative_mismatch_max=float(ratio),
+        CPU_ratio=c["total_cpu_s"] / s["total_cpu_s"],
+        wall_ratio=c["total_wall_s"] / s["total_wall_s"],
+        RSS_ratio=c["peak_mib"] / s["peak_mib"],
+    )
 
-    if rd_large:
-        print("\n=== RDLB-LDL large (tol=1e-2) ===")
-        for r in rd_large:
-            rss = r.get("rss_mb", float("nan"))
-            print(f"  N={r['N']:2d} n={r['n']:5d} st={r['status']:18s} d_cert={r['d_cert']:.7f} "
-                  f"gap={r['rel_gap']:.2e} feas={r['feas_all']:.2e} t_tot={r['t_total']:.2f}s "
-                  f"t_cert={r['t_cert']:.3f}s rss={rss:.1f}MB (inc={rss-base_rss:.1f}MB) nnzL={r['nnzL']}")
 
-    if sc:
-        print("\n=== SketchyCGAL (1 thread, R=20) ===")
-        for r in sc:
-            print(f"  N={r.get('N')} n={r.get('n')} st={r.get('status')} obj_X={r.get('obj_X')} "
-                  f"d_cert={r.get('d_scgal_cert')} feas_inf={r.get('feas_inf')} alpha={r.get('alpha_trace')} "
-                  f"t={r.get('t_total')} rss={r.get('rss_mb')}")
+def summary():
+    archived = json.loads((DATA / "bench_results.json").read_text())["main_2d_ldos"]
+    rd = {r["N"]: r for r in archived if r["solver"] == "rdlb_ldl"}
+    cl = {r["N"]: r for r in archived if r["solver"].startswith("clarabel_chordal")}
+    counts = {name: cone_counts(DATA / (name + ".log")) for name in ("field", "polar")}
+    rows = []
+    for N in SIZES:
+        ref = load("reference", N)
+        R = ref["cert"]
+        old = rd[N]
+        require(old["rho_final"] == 500 and old["tol"] == 1.0e-4, "legacy data mismatch")
+        legacy = dict(
+            d_cert=old["d_cert"],
+            internal_gap=old["rel_gap"],
+            p=old["p_val"],
+            residual=old["feas_all"],
+            rho=old["rho_final"],
+            excess=error_interval(old["d_cert"], R),
+        )
+        if N in cl:
+            z = cl[N]
+            legacy.update(
+                clarabel_raw=z["obj_val"],
+                clarabel_d_cert=z["d_cert"],
+                clarabel_excess=error_interval(z["d_cert"], R),
+                old_speedup=z["t_opt"] / old["t_total"],
+                old_RSS_ratio=z["rss_mb"] / old["rss_mb"],
+            )
+        entry = dict(
+            N=N,
+            n=ref["n"],
+            reference=dict(
+                lower=R["lower"],
+                upper=R["upper"],
+                width=R["upper"] - R["lower"],
+                cpu_s=ref["total"]["cpu"],
+                wall_s=ref["total"]["wall"],
+                peak_mib=ref["peak_mib"],
+            ),
+            archived=legacy,
+        )
+        reps = [2, 3, 4] if N in OVERLAP else [1]
+        entry["sparse"] = summarize([load("sparse", N, i) for i in reps], R)
+        require(entry["sparse"]["pass_1e4"], "fixed sparse schedule missed tolerance")
+        if N in OVERLAP:
+            for key, idx in (("polar", reps), ("field", [1]), ("sparse_matched", [1, 2, 3])):
+                entry[key] = summarize([load(key, N, i) for i in idx], R)
+                require(entry[key]["pass_1e4"], f"{key} missed tolerance N={N}")
+                if key in counts:
+                    entry[key]["cone_count"] = counts[key][N]
+            require(
+                entry["sparse_matched"]["mu_end"] == calibrated_mu(RUNS, N), "check calibration"
+            )
+            entry["fixed_pair"] = pair(entry["polar"], entry["sparse"], R)
+            entry["matched_pair"] = pair(entry["polar"], entry["sparse_matched"], R)
+            if (RUNS / f"polar_loose_{N:02d}_1.json").exists():
+                loose = load("polar_loose", N)
+                if "upper" in loose["cert"]:
+                    entry["polar_loose"] = summarize([loose], R)
+                else:
+                    entry["polar_loose"] = loose["cert"]
+        rows.append(entry)
+    return dict(
+        criterion="U / reference.lower - 1 <= 1e-4",
+        units="seconds, MiB",
+        ratios="polar Clarabel divided by sparse, including upper check",
+        runs=rows,
+    )
 
-    # Scaling fits (note rd_all_mem includes N=48,64 for memory/cert/nnzL scaling!)
-    rd_mem = rd + [r for r in rd_large if r["N"] not in {x["N"] for x in rd}]
-    summary = {"baseline_rss_mb": base_rss}
-    if len(cl) >= 3:
-        ns_c = [r["n"] for r in cl]
-        ts_c = [r["t_opt"] for r in cl]
-        rss_c = [r["rss_mb"] for r in cl]
-        irss_c = [max(1.0, r["rss_mb"] - base_rss) for r in cl]
-        a_t, c_t, r2_t = fit_powerlaw(ns_c, ts_c)
-        a_r, c_r, r2_r = fit_powerlaw(ns_c, rss_c)
-        a_ir, c_ir, r2_ir = fit_powerlaw(ns_c, irss_c)
-        print(f"\nClarabel chordal time ~ {c_t:.3e} * n^{a_t:.3f} (R^2={r2_t:.4f})")
-        print(f"Clarabel chordal total RSS ~ {c_r:.3e} * n^{a_r:.3f} (R^2={r2_r:.4f})")
-        print(f"Clarabel chordal inc RSS   ~ {c_ir:.3e} * n^{a_ir:.3f} (R^2={r2_ir:.4f})")
-        summary["clarabel_fit"] = {
-            "time_exp_n": a_t, "time_r2": r2_t,
-            "rss_exp_n": a_r, "rss_r2": r2_r,
-            "inc_rss_exp_n": a_ir, "inc_rss_r2": r2_ir,
-            "N_range": [cl[0]["N"], cl[-1]["N"]],
-            "n_range": [ns_c[0], ns_c[-1]],
+
+def decimal_bound(x, up=True, places=10):
+    return str(
+        Decimal.from_float(x).quantize(
+            Decimal(1).scaleb(-places), rounding=ROUND_CEILING if up else ROUND_FLOOR
+        )
+    )
+
+
+def ceiling_sci(x):
+    value = Decimal.from_float(x)
+    rounded = value.quantize(Decimal(1).scaleb(value.adjusted() - 3), rounding=ROUND_CEILING)
+    return f"{rounded:.3E}".replace("E", "e")
+
+
+def table(header, rows):
+    def line(a):
+        return "| " + " | ".join(str(s) for s in a) + " |"
+
+    return "\n".join([line(header), line(["---:"] * len(header))] + [line(r) for r in rows])
+
+
+def tables(res):
+    old, fix, cl, match, field, ref, loose = [], [], [], [], [], [], []
+    for row in res["runs"]:
+        N, n = row["N"], row["n"]
+        r, s, a = row["reference"], row["sparse"], row["archived"]
+        interval = f"[{decimal_bound(r['lower'], False)}, {decimal_bound(r['upper'])}]"
+        old.append(
+            [
+                N,
+                n,
+                interval,
+                f"{a['d_cert']:.10f}",
+                f"{a['internal_gap']:.3g}",
+                f"{a['excess'][1]:.4g}",
+            ]
+        )
+        ref.append([N, f"{r['cpu_s']:.3f}", f"{r['wall_s']:.3f}", f"{r['peak_mib']:.1f}"])
+        fix.append(
+            [
+                N,
+                s["nnzL"],
+                s["iters"],
+                decimal_bound(s["upper"]),
+                ceiling_sci(s["true_excess"][1]),
+                f"{s['total_cpu_s']:.3f}",
+                f"{s['verification_cpu_s']:.3f}",
+                f"{s['total_wall_s']:.3f}",
+                f"{s['peak_mib']:.1f}",
+            ]
+        )
+        if N not in OVERLAP:
+            continue
+        c, t, f, p = row["polar"], row["sparse_matched"], row["field"], row["matched_pair"]
+        cl.append(
+            [
+                N,
+                c["cone"],
+                f"{c['raw']:.10f}",
+                decimal_bound(c["upper"]),
+                ceiling_sci(c["true_excess"][1]),
+                f"{c['total_cpu_s']:.3f}",
+                f"{c['verification_cpu_s']:.3f}",
+                f"{c['total_wall_s']:.3f}",
+                f"{c['peak_mib']:.1f}",
+            ]
+        )
+        match.append(
+            [
+                N,
+                f"{t['mu_end']:.4g}",
+                decimal_bound(t["upper"]),
+                ceiling_sci(t["true_excess"][1]),
+                f"{t['total_cpu_s']:.3f}",
+                f"{t['total_wall_s']:.3f}",
+                f"{t['peak_mib']:.1f}",
+                f"{p['CPU_ratio']:.2f}",
+                f"{p['RSS_ratio']:.2f}",
+            ]
+        )
+        field.append(
+            [
+                N,
+                f["cone_count"],
+                decimal_bound(f["upper"]),
+                ceiling_sci(f["true_excess"][1]),
+                f"{f['total_cpu_s']:.3f}",
+                f"{f['total_wall_s']:.3f}",
+                f"{f['peak_mib']:.1f}",
+            ]
+        )
+        if "polar_loose" in row:
+            t = row["polar_loose"]
+            if "upper" in t:
+                loose.append(
+                    [
+                        N,
+                        decimal_bound(t["upper"]),
+                        ceiling_sci(t["true_excess"][1]),
+                        "yes" if t["pass_1e4"] else "no",
+                        f"{t['total_cpu_s']:.3f}",
+                        f"{t['total_wall_s']:.3f}",
+                        f"{t['peak_mib']:.1f}",
+                    ]
+                )
+            else:
+                loose.append([N, "—", "—", "no", "—", "—", "—"])
+    return dict(
+        old=table(
+            [
+                "$N$",
+                "$n$",
+                "SDP interval (outward)",
+                "Posted bound",
+                "Internal gap",
+                "Old excess",
+            ],
+            old,
+        ),
+        fixed=table(
+            [
+                "$N$",
+                "nnz($L$)",
+                "Steps",
+                "Sparse $U$",
+                "Excess cap",
+                "CPU",
+                "Check CPU",
+                "Wall",
+                "MiB",
+            ],
+            fix,
+        ),
+        polar=table(
+            [
+                "$N$",
+                "PSD order",
+                "Raw cost",
+                "Clarabel $U$",
+                "Excess cap",
+                "CPU",
+                "Check CPU",
+                "Wall",
+                "MiB",
+            ],
+            cl,
+        ),
+        matched=table(
+            [
+                "$N$",
+                "Final $\\mu$",
+                "Sparse $U$",
+                "Excess cap",
+                "CPU",
+                "Wall",
+                "MiB",
+                "CPU ratio",
+                "RSS ratio",
+            ],
+            match,
+        ),
+        field=table(
+            ["$N$", "PSD blocks", "Clarabel $U$", "Excess cap", "CPU", "Wall", "MiB"], field
+        ),
+        loose=table(["$N$", "Clarabel $U$", "Excess cap", "Pass", "CPU", "Wall", "MiB"], loose),
+        ref=table(["$N$", "CPU", "Wall", "MiB"], ref),
+    )
+
+
+def insert_tables(s, fragments):
+    for key, body in fragments.items():
+        start, end = f"<!-- TABLE:{key} -->", f"<!-- END:{key} -->"
+        if start in s:
+            require(s.count(start) == s.count(end) == 1, key)
+            i, j = s.index(start) + len(start), s.index(end)
+            s = s[:i] + "\n\n" + body + "\n\n" + s[j:]
+    return s
+
+
+def plot(res):
+    import matplotlib
+
+    matplotlib.use("Agg")
+    import matplotlib.pyplot as plt
+    import numpy as np
+    from matplotlib.ticker import FuncFormatter
+
+    rows = res["runs"]
+    small = [r for r in rows if r["N"] in OVERLAP]
+    colors = {
+        "sparse": "#006c73",
+        "sparse_matched": "#006c73",
+        "polar": "#bb4725",
+        "field": "#7558a1",
+        "archived": "#6c7787",
+    }
+    markers = {
+        "sparse": "o",
+        "sparse_matched": "o",
+        "polar": "s",
+        "field": "^",
+        "archived": "D",
+    }
+    plt.rcParams.update(
+        {
+            "axes.spines.top": False,
+            "axes.spines.right": False,
+            "font.size": 10,
+            "axes.edgecolor": "#89919e",
+            "text.color": "#182e41",
+            "xtick.color": "#435365",
+            "ytick.color": "#435365",
+            "axes.labelcolor": "#263c52",
         }
+    )
+    fig = plt.figure(figsize=(12, 7.4), layout="constrained")
+    fig.get_layout_engine().set(hspace=0.085, wspace=0.025)
+    grid = fig.add_gridspec(2, 2, height_ratios=[1.04, 1])
+    acc, time, ram = (
+        fig.add_subplot(grid[0, :]),
+        fig.add_subplot(grid[1, 0]),
+        fig.add_subplot(grid[1, 1]),
+    )
+    for ax in (acc, time, ram):
+        ax.set_axisbelow(True)
+        ax.grid(which="major", axis="y", color="#e2e8ec", lw=0.9)
+        ax.tick_params(length=0, pad=6)
 
-    if len(rd) >= 4:
-        # Fit on all certified N>=8 where asymptotic dominates, and also full range
-        for label, sub in [("all_1e4", rd), ("solved_1e4", rd_solved), ("mem_all_incl_48_64", rd_mem), ("N>=8_mem", [r for r in rd_mem if r["N"] >= 8])]:
-            if len(sub) < 3:
-                continue
-            ns = [r["n"] for r in sub]
-            ts = [r["t_total"] for r in sub]
-            tc = [r["t_cert"] for r in sub]
-            nnz = [r["nnzL"] for r in sub]
-            rss = [r["rss_mb"] for r in sub]
-            irss = [max(0.1, r["rss_mb"] - base_rss) for r in sub]
-            at, ct, r2t = fit_powerlaw(ns, ts)
-            ac, cc, r2c = fit_powerlaw(ns, tc)
-            an, cn, r2n = fit_powerlaw(ns, nnz)
-            ar, cr, r2r = fit_powerlaw(ns, rss)
-            air, cir, r2ir = fit_powerlaw(ns, irss)
-            print(f"\nRDLB-LDL ({label}):")
-            print(f"  total time ~ {ct:.3e} * n^{at:.3f} (R^2={r2t:.4f})")
-            print(f"  cert time  ~ {cc:.3e} * n^{ac:.3f} (R^2={r2c:.4f})")
-            print(f"  nnz(L)     ~ {cn:.3e} * n^{an:.3f} (R^2={r2n:.4f})")
-            print(f"  total RSS  ~ {cr:.3e} * n^{ar:.3f} (R^2={r2r:.4f})")
-            print(f"  inc RSS    ~ {cir:.3e} * n^{air:.3f} (R^2={r2ir:.4f})")
-            summary[f"rdlb_fit_{label}"] = {
-                "time_exp_n": at, "time_r2": r2t,
-                "cert_exp_n": ac, "cert_r2": r2c,
-                "nnzL_exp_n": an, "nnzL_r2": r2n,
-                "rss_exp_n": ar, "rss_r2": r2r,
-                "inc_rss_exp_n": air, "inc_rss_r2": r2ir,
-                "N_range": [sub[0]["N"], sub[-1]["N"]],
-                "n_range": [ns[0], ns[-1]],
-            }
+    def draw(ax, x, y, k, label):
+        ax.plot(
+            x,
+            y,
+            marker=markers[k],
+            c=colors[k],
+            ms=6,
+            lw=1.8,
+            label=label,
+            mfc="white" if k == "archived" else colors[k],
+            mew=1.4,
+        )
 
-    # Exact agreement check on overlapping sizes
-    print("\n=== Overlap agreement (RDLB-LDL vs Clarabel chordal) ===")
-    cl_by_N = {r["N"]: r for r in cl}
-    rd_by_N = {r["N"]: r for r in rd}
-    overlap = []
-    for N in sorted(set(cl_by_N) & set(rd_by_N)):
-        c_obj = cl_by_N[N]["obj_val"]
-        r_cert = rd_by_N[N]["d_cert"]
-        rel = abs(r_cert - c_obj) / max(1.0, abs(c_obj))
-        speedup = cl_by_N[N]["t_opt"] / rd_by_N[N]["t_total"]
-        mem_ratio = cl_by_N[N]["rss_mb"] / rd_by_N[N]["rss_mb"]
-        print(f"  N={N} n={cl_by_N[N]['n']}: Clarabel={c_obj:.7f} RDLB_d_cert={r_cert:.7f} "
-              f"rel_diff={rel:.2e} speedup={speedup:.1f}x RSS_ratio={mem_ratio:.2f}x")
-        overlap.append({"N": N, "n": cl_by_N[N]["n"], "clarabel_obj": c_obj, "rdlb_d_cert": r_cert,
-                        "rel_diff": rel, "speedup": speedup, "rss_ratio": mem_ratio})
-    summary["overlap"] = overlap
-
-    with open(os.path.join(SCRIPT_DIR, "data", "scaling_summary.json"), "w") as f:
-        json.dump(summary, f, indent=2)
-
-    # Generate 2x2 plot
-    fig, axes = plt.subplots(2, 2, figsize=(11.5, 8.8))
-
-    # (a) Runtime vs n
-    ax = axes[0, 0]
-    if cl:
-        ax.loglog([r["n"] for r in cl], [r["t_opt"] for r in cl], "s-", lw=2, label="Clarabel chordal (1T, tol=$10^{-6}$)")
-    if cl_d:
-        ax.loglog([r["n"] for r in cl_d if r.get("t_opt")], [r["t_opt"] for r in cl_d if r.get("t_opt")],
-                  "^", ms=9, label="Clarabel dense (1T, tol=$10^{-6}$)")
-    if rd:
-        ax.loglog([r["n"] for r in rd], [r["t_total"] for r in rd], "o-", lw=2, label="RDLB-LDL + cert (1T, tol=$10^{-4}$)")
-        ax.loglog([r["n"] for r in rd_mem], [r["t_cert"] for r in rd_mem], "o--", lw=1.2, alpha=0.8, label="Interval Gershgorin cert only")
-    if sc:
-        ax.loglog([r["n"] for r in sc if r.get("t_total")], [r["t_total"] for r in sc if r.get("t_total")],
-                  "D:", lw=1.5, label="SketchyCGAL (unconverged)")
-    ax.set_xlabel("Total grid unknowns $n = (N+6)^2$")
-    ax.set_ylabel("Wall-clock time (s)")
-    ax.set_title("(a) Runtime scaling (2D TM FDFD)")
-    ax.grid(True, which="both", alpha=0.3)
-    ax.legend(fontsize=8)
-
-    # (b) Peak RSS vs n
-    ax = axes[0, 1]
-    if cl:
-        ax.loglog([r["n"] for r in cl], [r["rss_mb"] for r in cl], "s-", lw=2, label="Clarabel chordal (total RSS)")
-    if rd_mem:
-        ax.loglog([r["n"] for r in rd_mem], [r["rss_mb"] for r in rd_mem], "o-", lw=2, label="RDLB-LDL (total RSS)")
-        ax.loglog([r["n"] for r in rd_mem], [max(0.1, r["rss_mb"] - base_rss) for r in rd_mem], "o--", lw=1.5, label="RDLB-LDL (inc. over Python)")
-        ax.loglog([r["n"] for r in rd_mem], [r["nnzL"] * 32.0 / (1024**2) for r in rd_mem], "k:", lw=1.5, label="L+Z storage (32 B/nnz)")
-    if sc:
-        ax.loglog([r["n"] for r in sc if r.get("rss_mb")], [r["rss_mb"] for r in sc if r.get("rss_mb")],
-                  "D:", lw=1.5, label="SketchyCGAL (total RSS)")
-    ax.set_xlabel("Total grid unknowns $n = (N+6)^2$")
-    ax.set_ylabel("Peak RSS memory (MB)")
-    ax.set_title("(b) Peak memory scaling (fresh subprocesses)")
-    ax.grid(True, which="both", alpha=0.3)
-    ax.legend(fontsize=8)
-
-    # (c) Certified upper bound vs physical designs
-    ax = axes[1, 0]
-    if rd:
-        ns_d = [r["N"] for r in rd]
-        ax.plot(ns_d, [r["d_cert"] for r in rd], "o-", lw=2, label="RDLB-LDL certified bound $d_{\\rm cert}$")
-        hv = [r.get("val_heuristic_design") for r in rd]
-        if any(v is not None for v in hv):
-            ax.plot([N for N, v in zip(ns_d, hv) if v is not None],
-                    [v for v in hv if v is not None], "v--", lw=1.5, label="Best heuristic binary design")
-        ax.plot(ns_d, [r["val_full"] for r in rd], ":x", lw=1.2, label="Uniform dielectric ($\\chi_c$)")
-        ax.axhline(1.0, color="gray", ls="--", lw=1.0, label="Vacuum ($F_P=1$)")
-    if cl:
-        ax.plot([r["N"] for r in cl], [r["obj_val"] for r in cl], "s", ms=7, mfc="none", lw=1.5, label="Clarabel chordal")
-    ax.set_xlabel("Design grid size $N$ ($N\\times N$ design domain)")
-    ax.set_ylabel("Normalized dipole power $F_P$")
-    ax.set_title("(c) Certified upper bound vs. achievable designs")
-    ax.grid(True, alpha=0.3)
-    ax.legend(fontsize=8)
-
-    # (d) Convergence history on N=8 (from tol_sensitivity)
-    ax = axes[1, 1]
-    tols = data.get("tol_sensitivity", [])
-    pick = [r for r in tols if r.get("N") == 8 and r.get("tol") in (1e-4, 1e-5) and r.get("history")]
-    if pick:
-        pick.sort(key=lambda r: r["tol"])
-        h = pick[0]["history"]
-        its = [e["iter"] for e in h]
-        ax.semilogy(its, [max(1e-16, e["gap"]) for e in h], "o-", ms=3, lw=1.8, label="Rel. duality gap")
-        ax.semilogy(its, [max(1e-16, e["feas_d"]) for e in h], "s-", ms=3, lw=1.5, label="Design feas. $\\|\\nabla_y\\phi_\\mu\\|_\\infty$")
-        ax.semilogy(its, [max(1e-16, e["feas_nq"]) for e in h], "^--", ms=3, lw=1.3, label="ND quad. feas.")
-        ax.semilogy(its, [max(1e-16, e["feas_lin"]) for e in h], "d:", ms=3, lw=1.2, label="ND linear feas.")
-        ax.axhline(pick[0]["tol"], color="k", ls="--", lw=1.0, label=f"Target tol={pick[0]['tol']:.0e}")
-        ax.set_title(f"(d) RDLB-LDL convergence ($N=8$, $n=196$, tol={pick[0]['tol']:.0e})")
-    ax.set_xlabel("L-BFGS outer-accumulated iterations")
-    ax.set_ylabel("Residual / relative gap")
-    ax.grid(True, which="both", alpha=0.3)
-    ax.legend(fontsize=8)
-
-    fig.tight_layout()
-    out_png = os.path.join(SCRIPT_DIR, "scaling_plots.png")
-    fig.savefig(out_png, dpi=180)
-    print(f"\nSaved {out_png}")
+    index = np.arange(len(rows))
+    short = index[: len(small)]
+    acc.set_yscale("log")
+    acc.axhline(1.0e-4, color="#985123", ls="--", lw=1.2)
+    acc.text(
+        0.99,
+        1.3e-4,
+        "Target  0.0001",
+        ha="right",
+        va="bottom",
+        transform=acc.get_yaxis_transform(),
+        fontsize=10,
+        color="#985123",
+    )
+    draw(acc, index, [r["archived"]["excess"][1] for r in rows], "archived", "Posted, ρ = 500")
+    draw(
+        acc,
+        index,
+        [r["sparse"]["true_excess"][1] for r in rows],
+        "sparse",
+        "Sparse, exact elimination",
+    )
+    draw(
+        acc,
+        short,
+        [r["polar"]["true_excess"][1] for r in small],
+        "polar",
+        "Clarabel, polarization",
+    )
+    acc.set_xticks(index, [f"N = {r['N']}\n{r['n']} fields" for r in rows])
+    acc.set_ylim(1.0e-8, 1.0e-3)
+    acc.set_ylabel("Relative excess, upper endpoint")
+    acc.set_title(
+        "Objective error against verified SDP intervals", fontweight="bold", loc="left", pad=13
+    )
+    acc.legend(loc="lower right", frameon=False, ncol=3, fontsize=9)
+    for ax, metric, title, unit in [
+        (time, "total_cpu_s", "CPU time including the dual check", "Seconds"),
+        (ram, "peak_mib", "Peak process memory", "MiB"),
+    ]:
+        for k, label in [
+            ("sparse_matched", "Sparse, calibrated"),
+            ("polar", "Clarabel, polarization"),
+            ("field", "Clarabel, field cliques"),
+        ]:
+            draw(ax, short, [r[k][metric] for r in small], k, label)
+        ax.set_xticks(short, [f"{r['N']}" for r in small])
+        ax.set_title(title, fontweight="bold", loc="left", pad=10)
+        ax.set_xlabel("Design side N")
+        ax.set_ylabel(unit)
+    time.set_yscale("log")
+    time.yaxis.set_major_formatter(FuncFormatter(lambda v, _: f"{v:g}"))
+    time.set_ylim(0.01, 100)
+    ram.set_ylim(bottom=0)
+    ram.legend(loc="upper left", frameon=False, fontsize=9)
+    fig.savefig(HERE / "scaling_plots.png", dpi=170, facecolor="white", bbox_inches="tight")
+    plt.close(fig)
 
 
 if __name__ == "__main__":
-    main()
+    p = argparse.ArgumentParser(description=__doc__)
+    p.add_argument(
+        "--check", action="store_true", help="compare saved tables and JSON without writing"
+    )
+    p.add_argument("--no-plot", action="store_true")
+    args = p.parse_args()
+    res = summary()
+    dest = DATA / "scaling_summary.json"
+    doc = HERE / "solution.md"
+    updated = insert_tables(doc.read_text(), tables(res))
+    if args.check:
+        require(res == json.loads(dest.read_text()), "stale JSON summary")
+        require(updated == doc.read_text(), "stale results table")
+        print("Tables and JSON match the recorded runs.")
+    else:
+        save(dest, res)
+        doc.write_text(updated)
+        if not args.no_plot:
+            plot(res)
+        for name, fragment in tables(res).items():
+            print(name, fragment, sep="\n")

@@ -1,13 +1,10 @@
-"""
-Solvers for binary-material Maxwell local-constraint SDP relaxations:
-  1. MaxwellDualProblem + certify_dual_bound (rigorous IEEE-754 interval Gershgorin)
-  2. solve_rdlb_ldl: ND-reduced dual log-barrier with sparse complex Hermitian LDL^H,
-     exact Hermitian Takahashi selected inverse, CG Schur solve, adaptive (mu, rho)
-     homotopy, and warm-started L-BFGS.
-  3. solve_clarabel_chordal: exact real-symmetric lifting in Clarabel.rs v0.11.1 with
-     chordal decomposition (and optional non-chordal mode), single-threaded.
-  4. solve_sketchycgal: Yurtsever et al. (2021) SketchyCGAL with O(n R) memory,
-     rigorous Slater-derived trace bound alpha, and shifted-Lanczos dual certificate.
+"""Legacy algorithms retained to reproduce the earlier numbers.
+
+The original finite-penalty algorithm below does not test true objective
+accuracy. Its rel_gap and feas_all are internal diagnostics only. The
+historical key "certified" means that a factor residual and estimated
+rounding margins passed a screen. Use reduced.py and verify.py for the
+revised solver and end-to-end certificates.
 """
 import math, time, resource
 import numpy as np
@@ -267,10 +264,9 @@ class MaxwellDualProblem:
 
     def certify_dual_bound(self, nu, eps_slater=1e-10, nu_slater=None):
         """
-        Rigorously certify lambda_min(M_exact(nu_c)) >= lambda_lb > 0 and upper bound
-        d_cert >= b^T nu_c + g^H M^{-1} g >= p*_SDP >= p*_phys.
-
-        Proof:
+        Legacy PSD screen with an interval factor residual. The assembly
+        and scalar error margins are estimates; this is not an interval
+        certificate for the original input data. Intended calculation:
           1. Shift M_fl = M_float(nu_c) by -(lambda_lb + delta)*I and factor via LDL^H.
           2. Check all D[j] > 0 (so L D L^H > 0 strictly).
           3. Compute rigorous upper bound gersh >= ||(M_fl - (lambda_lb+delta)I) - L D L^H||_inf
@@ -279,7 +275,7 @@ class MaxwellDualProblem:
              with conservative k = max_row_A + 16 and 2x safety factor.
           5. If delta >= gersh + eps_asm, Gershgorin gives
                lambda_min(M_exact) >= lambda_lb + delta - gersh - eps_asm >= lambda_lb > 0.
-          6. Solve x = -M^{-1} g with 1 step of iterative refinement, compute r = M_fl x + g,
+          6. Solve x = -M^{-1} g with 2 steps of iterative refinement, compute r = M_fl x + g,
              and apply the exact identity
                g^H M^{-1} g = -x^H M x - 2 Re(g^H x) + r_tot^H M^{-1} r_tot
                             <= -x^H M_fl x - 2 Re(g^H x) + eps_asm ||x||^2
@@ -415,7 +411,7 @@ def solve_rdlb_ldl(prob, tol=1e-4, rho_init=500.0, rho_max=2e4, mu_init=0.2,
     """
     ND-reduced dual log-barrier solver with sparse complex Hermitian LDL^H,
     exact Takahashi selected inverse, CG Schur solve, adaptive (mu, rho) homotopy,
-    and IEEE-754 certified PSD dual bound.
+    and legacy PSD screen. Status refers only to the internal criteria.
     """
     t0 = time.perf_counter()
     mdp = MaxwellDualProblem(prob, include_quad_nd=True, include_lin_nd=True, include_imnd=True)
@@ -584,7 +580,7 @@ def solve_rdlb_ldl(prob, tol=1e-4, rho_init=500.0, rho_max=2e4, mu_init=0.2,
 
         if gap <= tol and feas_all <= tol:
             break
-        # Adaptive rho escalation ONLY when finite-rho excess (rg - mu*n_nd) actually limits the gap!
+        # Historical rho heuristic. This cannot measure true objective error.
         rg_excess = ext[5] - mu * n_nd
         if (rg_excess > 0.35 * tol * max(1.0, abs(d_val))
                 and ginf <= 2.0 * tol
@@ -609,11 +605,11 @@ def solve_rdlb_ldl(prob, tol=1e-4, rho_init=500.0, rho_max=2e4, mu_init=0.2,
     rss_mb = resource.getrusage(resource.RUSAGE_SELF).ru_maxrss / 1024.0
     gap = abs(d_val - p_val) / max(1.0, abs(d_val))
     feas_all = max(float(np.max(np.abs(grad))), ext[3], ext[4])
-    status = "Solved" if (gap <= tol and feas_all <= tol and cert["certified"]) else (
-        "Certified_NearTol" if cert["certified"] else "Uncertified"
+    status = "InternalStop" if (gap <= tol and feas_all <= tol and cert["certified"]) else (
+        "ScreenOnly" if cert["certified"] else "Unscreened"
     )
     return {
-        "solver": "rdlb_ldl",
+        "solver": "rdlb_ldl", "objective_accuracy": "unassessed",
         "status": status,
         "N": prob["N"], "Lg": prob["Lg"], "n": n, "n_d": n_d, "n_y": n_y,
         "nnz_orig": mdp.nnz_orig, "nnzL": mdp.ldl.nnzL, "max_col": mdp.ldl.max_col,
@@ -785,7 +781,7 @@ def solve_clarabel_chordal(prob, tol=1e-4, chordal=True, merge="clique_graph",
 
 def compute_slater_trace_bound(prob):
     """
-    Rigorous SDP trace bound Tr(X) = 1 + Tr(W) <= alpha for arbitrary-rank X >= 0
+    Formula for an SDP trace bound Tr(X) = 1 + Tr(W) <= alpha for arbitrary-rank X >= 0
     using complete-the-square at a strictly feasible Slater point nu0 with M(nu0) >= lam0 * I:
       Let q0 = -0.5 * M^{-1} v0, Z = [I, -q0] X [I, -q0]^H >= 0.
       Then Tr(M Z) <= b^T nu0 + 0.25 v0^H M^{-1} v0 =: r_sq  =>  Tr(Z) <= r_sq / lam0,
@@ -823,7 +819,7 @@ def compute_slater_trace_bound(prob):
             if alpha < best_alpha:
                 best_alpha = alpha
                 best_lam0 = lam0
-    assert math.isfinite(best_alpha), "Could not certify finite Slater trace bound"
+    assert math.isfinite(best_alpha), "No finite trace estimate"
     return best_alpha, best_lam0, 0.0, 0.0
 
 
@@ -832,7 +828,7 @@ def solve_sketchycgal(prob, max_iter=2000, sketch_rank=20, tol=1e-4, verbose=Fal
     Factorization-free O(n * sketch_rank) memory SketchyCGAL (Yurtsever et al.,
     SIMODS 2021) applied to the exact homogenized complex-Hermitian SDP:
       max_{X >= 0, Tr(X) <= alpha} Re(Tr(C X))   s.t.  A(X) = b,  X_{nn} = 1,
-    with rigorous dual bound certification via shifted Lanczos on S(y).
+    with a heuristic Lanczos estimate for the dual slack.
     """
     t0 = time.perf_counter()
     n = prob["n"]
@@ -841,7 +837,7 @@ def solve_sketchycgal(prob, max_iter=2000, sketch_rank=20, tol=1e-4, verbose=Fal
     xi, d_idx, nd_idx, c_obj = prob["xi"], prob["design_idx"], prob["nd_idx"], prob["c_obj"]
     n_d, n_nd = len(d_idx), len(nd_idx)
 
-    # Rigorous trace bound alpha
+    # Trace estimate alpha
     alpha, lam0, _, _ = compute_slater_trace_bound(prob)
     alpha *= 1.05  # strict interior margin
 
@@ -995,7 +991,7 @@ def solve_sketchycgal(prob, max_iter=2000, sketch_rank=20, tol=1e-4, verbose=Fal
 
     t_opt = time.perf_counter() - t_opt0
 
-    # Certified dual bound from final y: d_cert = b_s^T y + alpha * max(0, lambda_max(C - A_s^*(y)))
+    # Lanczos-based estimate from final y: d_cert = b_s^T y + alpha * max(0, lambda_max(C - A_s^*(y)))
     t_c0 = time.perf_counter()
     op_f = spla.LinearOperator((D, D), matvec=lambda v: apply_grad_matvec(y, v), dtype=np.complex128)
     lmax_y = float(spla.eigsh(op_f, k=1, which="LA", tol=1e-9, maxiter=1000)[0])
@@ -1006,7 +1002,7 @@ def solve_sketchycgal(prob, max_iter=2000, sketch_rank=20, tol=1e-4, verbose=Fal
     feas_inf = float(np.max(np.abs((z - b_s) * sc_vec)))
     return {
         "solver": "sketchycgal",
-        "status": "MaxIter" if feas_inf > tol else "Solved",
+        "status": "MaxIter" if feas_inf > tol else "InternalStop",
         "N": prob["N"], "Lg": prob["Lg"], "n": n, "n_d": n_d, "m": m,
         "sketch_rank": R, "alpha_trace": alpha, "lam0_slater": lam0,
         "tol": tol, "obj_X": obj_X, "d_scgal_cert": d_scgal_cert,

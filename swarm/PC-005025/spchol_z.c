@@ -4,7 +4,7 @@
  * certified Gershgorin residual bound for positive definiteness verification.
  *
  * Compile:
- *   gcc -O2 -frounding-math -shared -fPIC -o libspchol_z.so spchol_z.c -lm
+ *   gcc -O2 -frounding-math -ffp-contract=off -shared -fPIC -o libspchol_z.so spchol_z.c -lm
  *
  * Convention:
  *   Symmetric/Hermitian matrix A (after permutation P*M*P^T) is stored as
@@ -557,7 +557,7 @@ void spchol_extract_orig_inv(
  * Specifically for each k in [0..K-1]:
  *   r0_k is sparse vector (p0[k]..p0[k+1]), r1_k is sparse vector (p1[k]..p1[k+1]).
  *   Tr(B_k * M^{-1}) = Re(scale_k * r1_k * M^{-1} * r0_k^H)
- *                    = Re(scale_k * sum_{a in r0, b in r1} conj(r0_a) * M^{-1}[a, b] * r1_b) !
+ *                    = Re(scale_k * sum_{a in r0, b in r1} conj(r0_a) * M^{-1}[b, a] * r1_b) !
  * Because every (a, b) lies inside the sparsity pattern of L (since r0_k^H r1_k is in M's pattern),
  * we can look up Z[perm^{-1}(a), perm^{-1}(b)] in O(1) using a row-scatter on L!
  * Even simpler: export the sparse matrix Z_orig in CSR? No, just compute using
@@ -596,8 +596,8 @@ void spchol_batch_quad_inv(
                     if (v < hi) a = mid + 1; else b = mid - 1;
                 }
                 double z_re = Zx_re[slot];
-                double z_im = (na >= nb) ? Zx_im[slot] : -Zx_im[slot]; /* Z[na, nb] */
-                /* t = conj(r0_a) * Z[na, nb] * r1_b */
+                double z_im = (nb >= na) ? Zx_im[slot] : -Zx_im[slot]; /* Z[nb, na] */
+                /* t = conj(r0_a) * Z[nb, na] * r1_b */
                 double b_re = r1_re[i1];
                 double b_im = r1_im[i1];
                 double az_re = a_re * z_re - a_im * z_im;
@@ -772,4 +772,74 @@ double spchol_certify_residual(
     free(hi_im);
     free(row_sum);
     return max_rs;
+}
+
+/*
+ * Reduced design-field problem. A is complex symmetric in sorted CSR,
+ * B = A - sI. H = Herm(A^H diag(d) B). Use a column scatter rather
+ * than storing the dense list of derivative entries on the outer ring.
+ * If adjoint=1, read the selected inverse Z in place of H and write
+ * diag(B Z A^H) to tr. The pattern contains every pair in each row.
+ */
+#include <complex.h>
+int reduced_product(int n, const int *ap, const int *ai,
+                    const double complex *ax, const double complex *bx,
+                    const int *hp, const int *hi, int *map,
+                    const double complex *d, double *hr, double *hm,
+                    double complex *tr, int adjoint) {
+    if (adjoint) {
+        memset(tr, 0, (size_t)n * sizeof(*tr));
+    } else {
+        memset(hr, 0, (size_t)hp[n] * sizeof(*hr));
+        memset(hm, 0, (size_t)hp[n] * sizeof(*hm));
+    }
+    for (int k=0;k<n;k++) map[k]=-1;
+    for (int k=0;k<n;k++) {
+        for (int p=hp[k];p<hp[k+1];p++) map[hi[p]]=p;
+        for (int t=ap[k];t<ap[k+1];t++) {
+            const int i=ai[t];
+            const double complex aik=ax[t], bik=bx[t];
+            for (int a=ap[i];a<ap[i+1];a++) {
+                const int j=ai[a];
+                if (j<k) continue;
+                const int h=map[j];
+                if (h<0) return -1;
+                const double complex u=conj(ax[a])*bik;
+                const double complex v=conj(aik)*bx[a];
+                if (adjoint) {
+                    const double complex z=hr[h]+I*hm[h];
+                    tr[i]+=u*conj(z)+(j==k ? 0 : v*z);
+                } else {
+                    const double complex w=0.5*(d[i]*u+conj(d[i]*v));
+                    hr[h]+=creal(w);
+                    hm[h]+=cimag(w);
+                }
+            }
+        }
+        for (int p=hp[k];p<hp[k+1];p++) map[hi[p]]=-1;
+    }
+    return 0;
+}
+
+/* Standard limited-memory BFGS two-loop recursion on a circular buffer. */
+void reduced_direction(int n, int keep, int used, int next,
+                       const double *S, const double *Y, const double *invsy,
+                       double scale, double *a, double *q) {
+    for (int l=0;l<used;l++) {
+        int t=(next+keep-1-l)%keep;
+        const double *x=S+t*n, *y=Y+t*n;
+        double z=0;
+        for (int j=0;j<n;j++) z+=x[j]*q[j];
+        a[t]=z*invsy[t];
+        for (int j=0;j<n;j++) q[j]-=a[t]*y[j];
+    }
+    for (int j=0;j<n;j++) q[j]*=scale;
+    for (int l=used-1;l>=0;l--) {
+        int t=(next+keep-1-l)%keep;
+        const double *x=S+t*n, *y=Y+t*n;
+        double z=0;
+        for (int j=0;j<n;j++) z+=y[j]*q[j];
+        const double b=a[t]-z*invsy[t];
+        for (int j=0;j<n;j++) q[j]+=b*x[j];
+    }
 }

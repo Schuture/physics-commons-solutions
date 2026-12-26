@@ -1,7 +1,9 @@
 """
-Subprocess-isolated benchmark runner for PC-005025.
+Historical benchmark runner for PC-005025. Use study.py for the revision.
+The original stopping criteria and PSD screen do not test objective error.
+Use this script to investigate the finite-penalty results in Section 2.
 Each (solver, instance) run executes in a fresh Python process with
-single-threaded BLAS/OpenMP/Rayon env vars so peak RSS is exact.
+single-threaded BLAS/OpenMP/Rayon env vars to record peak RSS.
 """
 import argparse, json, os, resource, subprocess, sys, time
 import numpy as np
@@ -85,6 +87,7 @@ def _worker(args):
     if not args.keep_history:
         res.pop("history", None)
 
+    res["scope"] = "legacy screen only, true objective error not assessed"
     print("JSON_RESULT:" + json.dumps(res))
 
 
@@ -176,7 +179,7 @@ def main():
         return
 
     # Full suite
-    out_dir = os.path.join(SCRIPT_DIR, "data")
+    out_dir = os.path.join(SCRIPT_DIR, "data", "legacy-rerun")
     os.makedirs(out_dir, exist_ok=True)
     print("Running full benchmark suite ->", out_dir, flush=True)
 
@@ -187,7 +190,7 @@ def main():
 
     # 1. Main overlapping 2D scaling benchmark: w_pad=1, w_pml=2, chi=4+0.2j, ldos
     # Note: Clarabel HSD at tol=1e-4 can stop ~3.5% early on N=4, so run Clarabel at
-    # BOTH tol=1e-4 (matching nominal tol) and tol=1e-6 (matching true objective accuracy)!
+    # both settings. Neither one ensures matched true objective accuracy.
     main_runs = []
     for N in [2, 3, 4, 5, 6]:
         r = run_isolated([
