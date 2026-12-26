@@ -1,0 +1,41 @@
+{
+  "meteoritic_CAI": {
+    "age_Gyr": 4.56730,
+    "sigma_Gyr": 0.00016,
+    "source": "Connelly et al. (2012), Science 338, 651-655, U-corrected Pb-Pb dating of CAIs",
+    "note": "Marks condensation of first solids in the Solar protoplanetary disk; proto-Sun formation precedes CAI condensation by at most ~0.001-0.01 Gyr."
+  },
+  "helioseismic_ages": [
+    {
+      "name": "Dziembowski et al. (1999)",
+      "age_Gyr": 4.66,
+      "sigma_Gyr": 0.11,
+      "source": "Dziembowski et al. (1999), A&A 343, 990 (arXiv:astro-ph/9809361)",
+      "method": "Small frequency separations D_{0,2}"
+    },
+    {
+      "name": "Betrisey et al. (2024) BiSON/GOLF",
+      "age_min_Gyr": 4.72,
+      "age_max_Gyr": 5.06,
+      "cycle_variation_Myr_range": [168, 319],
+      "cycle_variation_pct_range": [3.5, 6.5],
+      "surface_bias_Gyr": 0.30,
+      "source": "Betrisey et al. (2024), A&A 688, L17 (arXiv:2407.15655)",
+      "note": "26.5 yr of BiSON/GOLF observations across cycles 23-24; constant ~0.30 Gyr offset attributed mainly to surface-effect prescription; all snapshots < 5.12 Gyr."
+    }
+  ],
+  "solar_reference": {
+    "M_sun_g": 1.98847e33,
+    "R_sun_cm": 6.957e10,
+    "L_sun_erg_s": 3.828e33,
+    "r_cz_over_R": 0.713,
+    "Y_s_helio": 0.2485,
+    "Z_over_X_GS98": 0.0229,
+    "Model_S_note": "Christensen-Dalsgaard et al. (1996), Science 272, 1286 (fgong.l5bi.d.15c: M=1.989e33, R=6.95989e10, L=3.846e33, Z0=0.019628, X0=0.709078)"
+  },
+  "external_context_only": {
+    "Lamine_2025_PR4_DESI": {"lambda_G": 1.010, "sigma_lambda": 0.011, "G_over_G0": 1.020, "sigma_G": 0.022, "source": "Lamine et al. (2025), A&A, arXiv:2407.15553 Table 1"},
+    "Lamine_2025_PR4_DESI_BBN": {"lambda_G": 1.0056, "sigma_lambda": 0.0091, "G_over_G0": 1.0112, "sigma_G": 0.0183, "CL95": [0.975, 1.048], "source": "Lamine et al. (2025), A&A, arXiv:2407.15553 Table 1"},
+    "Sakstein_Desmond_2026_red_dwarfs": {"EGSM_sigma": 3.1, "OGSM_sigma": 4.0, "no_J2343_EGSM_sigma": 2.45, "no_J2343_OGSM_sigma": 1.90, "source": "Sakstein & Desmond (2026), arXiv:2610.04048"}
+  }
+}
