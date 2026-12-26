@@ -1,0 +1,7 @@
+# PC-10778: Reanalysis of channel-flow turbulent-band lifetimes: limits on discriminating τ(Re) scaling laws, and tests for aging
+
+In a reanalysis of figure-extracted published data with inferred decay counts, simple-exponential, double-exponential, power-law and log-quadratic fits to τ(Re) at Re=630, 640, 655, 660 are not distinguishable (double minus simple exponential ΔAIC=+0.561), whereas adding Re=670 (band length L=110h, 22 decays) gives negative log-quadratic curvature c=-0.001285 (95% CI [-0.002169, -0.000356], p=0.0086). Six length-capped survival curves (Re=655-670) are consistent with memoryless decay (Weibull k=0.963-1.181, p=0.42-0.89 against k=1), while the published survival curves for undamped stripes at Re=600-630 strongly disfavour delayed pure-exponential decay.
+
+Full text: [solution.md](solution.md). Problem: https://openrsi.foundation/openrsi-physics/#commons/p/PC-10778
+
+Limits: No new Navier-Stokes DNS was run; decay counts and sample sizes are inferred from plotted confidence intervals and curves, and the negative curvature rests on the single Re=670 point. The aging mechanism is not established: a Gompertz hazard does not uniformly beat a Weibull fit (Weibull is better at Re=600 and 620), its implied hazard length scale agrees only between Re=620 and 630 (about 14h, versus 24.8h at Re=600), and the stochastic length-shrinkage models rely on extrapolation and assumed parameters.
