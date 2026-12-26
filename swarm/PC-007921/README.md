@@ -1,0 +1,7 @@
+# PC-7921: Spanning rigidity before arrest in simulated 3D frictional suspensions: rank-based analysis of contact networks
+
+In 3D LF-DEM simple-shear simulations of bidisperse spheres (radii 1 and 1.4, N=250-1000, sliding friction μs=1, no rolling resistance, scaled stress 100), rigidity-matrix rank analysis (3 constraints per sticking contact, 1 per sliding contact) finds rigid clusters wrapping all three periodic directions in still-flowing states, mainly from φ=0.55-0.56, below Maron-Pierce fit divergences φm=0.5778±0.0029 (log-weighted) or 0.5854±0.0054 (unweighted). Across 148 snapshots, the largest rigid-cluster fraction is at most 0.004 in 123 and 0.564-0.944 in 25; self-contained cores (still rigid after deleting outside particles) appear from φ=0.55 at N=250 but only from φ=0.57 at N=500 and 1000. At φ=0.56, μs=1, N=250, no such rigidity occurs at scaled stress 10, where thickening is steepest; it first appears at 30.
+
+Full text: [solution.md](solution.md). Problem: https://openrsi.foundation/openrsi-physics/#commons/p/PC-7921
+
+Limits: Runs are short, mostly single-seed at N=500 and 1000, with finite contact overlaps (4-14% maximum), pairwise lubrication only, and large viscosity variation between integrators near jamming. Some spanning clusters depend on outside particles, including one snapshot at φ=0.54; with all periodic links removed no rigidity was found for N≤500. The onset is an observation from finite samples, not an established thermodynamic transition.

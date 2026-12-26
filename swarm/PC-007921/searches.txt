@@ -1,0 +1,54 @@
+# Exact search queries and source access log for PC-007921 (2026-12-25)
+
+## Web searches executed
+1. `"2606.04605" suspension rigidity`
+2. `"2603.13611" rigid cluster suspension`
+3. `"2612.21998" suspension shear thickening`
+4. `"3D" rigidity matrix OR rank "rigid cluster" "shear thickening" OR "shear jamming" suspension 2024 2025 2026`
+5. `"LF_DEM" github OR zenodo shear thickening suspension snapshots`
+6. `"Minimally rigid clusters in dense suspension flow" "Nature Physics" 2024`
+7. `"Quick starch guide" "Rheologica Acta" 2025`
+8. `"10.1122/8.0000786" suspension`
+9. `"JRheol" "70" "343" 2026 OR "Journal of Rheology" shattuck 2026`
+10. `site:zenodo.org "shear thickening" OR "LF_DEM" suspension 2024 2025 2026`
+11. `site:arxiv.org "shear thickening" OR "shear jamming" "rigidity" "3D" OR "three-dimensional" 2025 2026`
+12. `site:arxiv.org "rigidity matrix" OR "infinitesimal rigidity" "frictional" "suspension" OR "granular" 2024 2025 2026`
+13. `"van der Naald" "minimally rigid clusters" github OR zenodo OR code OR data`
+14. `"three-dimensional" "rigid cluster" "shear thickening" "LF_DEM" OR "simulation" 2025 2026`
+15. `"Minimally rigid clusters in dense suspension flow" arxiv`
+16. `"Flow induced rigidity percolation in shear thickening suspensions" arxiv`
+17. `site:github.com "LF_DEM" OR "rigidity" "pebble game" "3D" suspension OR granular`
+18. `"rigidity" "3D" "frictional" "spanning" "shear-thickening" OR "shear thickening" 2026`
+19. `"rigidity matrix" "3D" OR "three-dimensional" "shear thickening" OR "shear-thickening" OR "dense suspension"`
+20. `"rigid cluster" "3D" OR "three-dimensional" "granular" OR "suspension" "singular value" OR "rank" OR "null space" 2023 2024 2025 2026`
+21. `"LF_DEM" OR "LF-DEM" ("dataverse" OR "figshare" OR "zenodo" OR "dryad" OR "osf.io") "3D" OR "snapshots" OR "contacts"`
+22. `"frictional" "rigid cluster" "body-bar" OR "3D pebble game" "suspension" OR "jamming" 2024 2025 2026`
+23. `"3D" "frictional" "rigidity percolation" OR "rigid cluster" "granular" OR "sphere packing" "matrix" OR "SVD"`
+24. `"Aminimajd" "OSF" "E9PYV" OR "Scalability of a graph neural network" "3D" "LF-DEM"`
+25. `"LF-DEM" OR "LF_DEM" "phi = 0.5" "data" OR "repository" OR "available at" OR "github"`
+26. `"D'Amico" "Singh" "third-order loops" OR "Sharma" "Newton" "frictional contact network" data OR github OR osf OR zenodo`
+27. `"Shear thickening, frictionless and frictional rheologies in non-Brownian suspensions" arxiv`
+
+## Sources directly opened and read (full PDF text extracted)
+- arXiv:2612.21998v1 (14 Dec 2026), Agrawal, Orsi, Trulsson, Brandt — "Constraint counting and rigidity in dense suspensions across friction coefficients" (2D sliding+rolling global rank & PG vs C_net-neighbor; explicitly notes 3D constraint-matrix null-space check untested; data upon request).
+- arXiv:2606.04605v2 (25 Aug 2026; PRF 11, 090504, 2026), Orsi, Pandare, Adu-Poku, Chakraborty, Morris — "Contact-network organization and motion statistics in shear-thickening suspensions" (2D (3,3) PG; 3D k>=4,5 neighbors & rotation PDFs only; data upon request).
+- arXiv:2603.13611v1 (13 Mar 2026), Mao, van der Naald, Singh, Jaeger — "Constraint ratio controls viscosity in shear thickening suspensions" (2D+3D LF-DEM constraint ratio chi; rigid-cluster decomposition 2D only; data upon request).
+- arXiv:2506.11951 (13 Jun 2025; Rheol. Acta 64, 563, 2025), Clavaud & Singh — "Quick starch guide: A perspective on shear thickening in dense non-Brownian suspensions" (open challenge #5: 3D rigidity/pebble-game extension).
+- arXiv:2401.15165 (PRR 7, 013275, 2025), Santra, Orsi, Chakraborty, Morris — "Rigid clusters in shear-thickening suspensions: a nonequilibrium critical transition" (2D PG).
+- arXiv:2210.00337 (J. Rheol. 68, 219, 2024; doi:10.1122/8.0000786), Goyal, Martys, Del Gado — "Flow induced rigidity percolation in shear thickening suspensions" (3D thermal suspensions, k>=4 neighbor percolation only).
+- arXiv:1403.6793 (J. Rheol. 58, 1693, 2014), Mari, Seto, Morris, Denn — "Shear thickening, frictionless and frictional rheologies in non-Brownian suspensions" (3D LF-DEM CLM benchmark: phi_J^{mu=1} ~ 0.58, phi_J^0 ~ 0.66, delta=1e-3).
+
+## Sources inspected via abstract/metadata only (NOT cited for full-text claims)
+- arXiv:2510.16464v2 (10 Feb 2026; PRF 11, 054307, 2026), Singh, Tyagi, Santra (2D polydisperse PG).
+- arXiv:2609.21066 (17 Sep 2026), Agrawal, Orsi, Trulsson, Brandt (2D rolling friction kinematics).
+- arXiv:2501.02062 (3 Jan 2025; JCP 162, 214906, 2025), D'Amico, Tu, Singh (2D third-order loops).
+- arXiv:2505.22747 (28 May 2025; Newton 2, 100377, 2026), Sharma, Sharma, Singh (rolling vs sliding FCN).
+
+## Sources NOT directly accessible (not bypassed)
+- `JRheol70(343)2026.pdf` (Pandare et al., J. Rheol. 70, 343, 2026, 2D bidisperse): download failed from `gibbs.ccny.cuny.edu`.
+- Nature Physics 2024 (`s41567-023-02354-3`, van der Naald et al.): cookie-gated; not bypassed.
+
+## Public repositories inspected
+- `OSF.IO/E9PYV` (Aminimajd et al. 2025): 2D only (verified via `Readme.txt` and `Pt Datasets` filenames).
+- `github.com/ryseto/LF_DEM`: open-source C++ LF-DEM (inspected `LubricationFunctions.h`, `Lubrication.cpp`, `Contact.cpp`, `ContactDashpot.cpp`, `ParameterSet.h` to verify exact Jeffrey-Onishi leading-order equations and CLM convention). Requires SuiteSparse (not installed locally).
+- `github.com/mikevandernaald/rigidCluster_LFDEM`: 2D pebble-game analysis scripts.
