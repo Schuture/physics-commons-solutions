@@ -1,25 +1,19 @@
-"""
-Fast standalone verification script for PC-002932 (1 core, single-threaded BLAS, ~20-30s).
-Verifies:
-  1. Exact Z2-symmetric ED vs full 2^N ED (N=6).
-  2. Exactness of BP-SU + BP_obs(l_max=0) and cond1_bp on an 8-site binary tree.
-  3. Exact loop-BP identity sum_{S<=|E|} W_S == <psi|O|psi> on C_4 and K_{3,3} (chi=3).
-  4. Elementary TFIM girth Lieb-Robinson bound on C_8 vs B_2({0,1}) tree.
-  5. Second-order Trotter O(dt^2) scaling vs Krylov expm_multiply on K_{4,4}.
-  6. Spot-check of K_{6,6} spurious Z2-breaking BP fixed point at ta=4.0 vs ta=1.0.
-  7. Consistency checks across archived JSON data (p1, p2a, p2bc, p3, unit).
-"""
+"""Recompute small identities, compare BP implementations and audit the archives."""
 import json
 import math
 import os
 import sys
 import time
+from pathlib import Path
 
 import numpy as np
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import bp_qa
+import batched_bp
+import audit_results
+import run_girth_check
 
 
 def main() -> None:
@@ -61,7 +55,9 @@ def main() -> None:
             ex = float(np.real(bp_qa.contract_tns_exact(tg, ops)))
             mo, _, _ = tg.run_bp(max_iter=200, tol=1e-13, site_ops=ops, init_msgs=tg.messages)
             lw, rat, _ = bp_qa.evaluate_loop_bp(tg, mo, ops, li, lc)
+            lw2, factors = bp_qa.evaluate_loop_bp_multi(tg, mo, ops, li, lc, [0, lm])
             val = math.exp(lw) * rat
+            assert abs(math.exp(lw2) * factors[lm] - val) <= 1.e-10 * abs(val)
             rel = abs(val - ex) / max(abs(ex), 1e-15)
             print(f"[3] {name} ({lbl}, l_max={lm}): rel={rel:.2e}")
             assert rel < 1e-11
@@ -88,7 +84,7 @@ def main() -> None:
             assert nc4 == exp_c4, f"{gname}: got #C4={nc4}, expected {exp_c4}"
     print("[4] All named graph girths & #C4 counts verified.")
 
-    # 5. Elementary TFIM girth Lieb-Robinson bound on C8 vs B2({0,1})
+    # 5. Local tree consistency check of the TFIM girth estimate on C8 vs B2({0,1})
     _, ec = bp_qa.make_cycle(8)
     sub_e = [(0, 1), (1, 2), (2, 3), (0, 7), (7, 6)]
     remap = {6: 0, 7: 1, 0: 2, 1: 3, 2: 4, 3: 5}
@@ -100,7 +96,7 @@ def main() -> None:
         bnd = 2 * 2 * 1.0 * 2 * a * math.exp((1.0 + math.e) * 4.0 * a - 2.0)
         diff = float(abs(cc[0, 1] - ct[2, 3]))
         assert diff <= bnd
-    print("[5] Elementary TFIM girth LR bound verified on C8 vs B2({0,1}) for ta=0.5..4.0.")
+    print("[5] C8 and local tree results consistent with the (loose) LR estimate.")
 
     # 6. Trotter O(dt^2) check on K44
     nk4, ek4 = bp_qa.make_biclique(4, 4)
@@ -113,40 +109,41 @@ def main() -> None:
     print(f"[6] K44 Trotter O(dt^2): dt=0.2 -> {e02:.3e}, dt=0.1 -> {e10:.3e}, ratio={e02/e10:.3f}")
     assert 3.8 < e02 / e10 < 4.2
 
-    # 7. Spot-check K66 spurious Z2-breaking BP fixed point (seed 100, ta=1.0 vs ta=4.0)
-    nk6, ek6 = bp_qa.make_biclique(6, 6)
-    Jk6 = bp_qa.sample_couplings(len(ek6), "bimodal", np.random.default_rng(100))
-    for ta in [1.0, 4.0]:
-        tk = bp_qa.GraphTNS(nk6, ek6)
-        tk.evolve_trotter_bp_su(Jk6, ta=ta, dt=0.05, chi_max=3, bp_iter_per_step=10)
-        m0, _, _ = tk.run_bp(max_iter=80, tol=1e-8, site_ops={0: p_up})
-        muu, _, _ = tk.run_bp(max_iter=80, tol=1e-8, site_ops={0: p_up, 1: p_up}, init_msgs=m0)
-        mud, _, _ = tk.run_bp(max_iter=80, tol=1e-8, site_ops={0: p_up, 1: p_dn}, init_msgs=m0)
-        li0k, lc0k = bp_qa.precompute_loop_structures(nk6, ek6, 0)
-        luu, _ = bp_qa.evaluate_loop_bp_multi(tk, muu, {0: p_up, 1: p_up}, li0k, lc0k, [0])
-        lud, _ = bp_qa.evaluate_loop_bp_multi(tk, mud, {0: p_up, 1: p_dn}, li0k, lc0k, [0])
-        dl = luu - lud
-        print(f"[7] K66 seed=100 ta={ta:.1f}: log(Z_uu/Z_ud) = {dl:+.4f}, tanh(dl/2) = {math.tanh(0.5*dl):+.4f}")
-        if ta == 1.0:
-            assert abs(dl) < 0.5
-        else:
-            assert dl > 20.0
+    # 7. Batched vs unbatched BP for general complex tensors, PSD messages,
+    #    and both one- and two-site conditioning. Use a fixed iteration count.
+    worst = 0.
+    for size, chi in [(3, 2), (4, 3), (5, 4), (6, 4)]:
+        n, e = bp_qa.make_biclique(size)
+        t = bp_qa.GraphTNS(n, e)
+        rng = np.random.default_rng(42)
 
-    # 8. Archived JSON consistency checks
-    with open(os.path.join(HERE, "p1_results.json")) as f:
-        p1 = json.load(f)
-    with open(os.path.join(HERE, "p2a_parsed.json")) as f:
-        p2a = json.load(f)
+        def draw(shape):
+            return rng.normal(size=shape) + 1j*rng.normal(size=shape)
+
+        t.tensors = [draw((2,) + (chi,) * len(nbs)) for nbs in t.adj]
+        for k in t.messages:
+            a = draw((chi, chi))
+            t.messages[k] = a @ a.conj().T
+        for ops in ({}, {0: p_up}, {0: p_dn, 3: p_up}):
+            args = (10, 0., 0.5, ops, t.messages)
+            base, _, change = t.run_bp(*args)
+            fast, _, change2 = batched_bp.solve(t, *args)
+            err = max(np.linalg.norm(base[k] - fast[k]) for k in base)
+            worst = max(worst, err, abs(change - change2))
+    print(f"[7] Largest difference for batched vs square-root BP: {worst:.3g}")
+    assert worst < 1.e-12
+
+    # 8. Archive checks including convergence of every revised conditioned solve.
+    audit_results.check_archive()
     with open(os.path.join(HERE, "p2bc_results.json")) as f:
         p2bc = json.load(f)
+    audit_results.check_data(p2bc, verbose=False)
+    run_girth_check.verify(Path(HERE)/"girth_check.json")
     with open(os.path.join(HERE, "p3_results.json")) as f:
         p3 = json.load(f)
-    # Key checks
-    assert p1["blocks"]["cyl3x4"]["data"]["bimodal"]["4.0"]["eps_c1"]["mean"] > p1["blocks"]["cyl3x4"]["data"]["unif_128"]["4.0"]["eps_c1"]["mean"] * 3.0
-    assert p2a["bimodal"]["6"]["2.0"]["eps_edge_mean"] < p2a["bimodal"]["3"]["2.0"]["eps_edge_mean"] / 50.0
-    assert p2bc["blocks"]["bicliques_vs_rrg"]["K66"]["data"]["bimodal"]["5.0"]["l0_sat_frac"] == 1.0
-    assert abs(p3["blocks"]["chi_conv"]["rrg16_g4"]["4.0"]["bimodal"]["16"]["eps_c1"]["mean"] - p3["blocks"]["chi_conv"]["rrg16_g4"]["4.0"]["bimodal"]["8"]["eps_c1"]["mean"]) < 1e-3
-    print(f"[8] Archived JSON assertions passed. Elapsed: {time.perf_counter()-t0:.2f}s")
+    table = p3["blocks"]["chi_conv"]["rrg16_g4"]["4.0"]["bimodal"]
+    assert abs(table["16"]["eps_c1"]["mean"] - table["8"]["eps_c1"]["mean"]) < 1e-3
+    print(f"[8] Archive checks passed. Elapsed: {time.perf_counter()-t0:.2f}s")
     print("ALL CHECKS PASSED.")
 
 

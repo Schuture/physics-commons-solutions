@@ -1,4 +1,4 @@
-=== P2A: Pure girth control (N=16, d=3, g=3,4,5,6) ===
+=== P2A: Girth groups (N=16, d=3, g=3,4,5,6) ===
   N16d3 bimodal       g=3 ta=2.0: C1=0.0609±0.0053 edge=0.0535 l0=0.0371 lg=0.0102
   N16d3 bimodal       g=3 ta=4.0: C1=0.1701±0.0110 edge=0.1349 l0=0.0759 lg=0.0554
   N16d3 bimodal       g=3 ta=6.0: C1=0.2195±0.0143 edge=0.1662 l0=0.0894 lg=0.0681
@@ -31,12 +31,3 @@
   N16d3 gauss_matched g=6 ta=4.0: C1=0.0237±0.0040 edge=0.0190 l0=0.0109 lg=0.0006
   N16d3 gauss_matched g=6 ta=6.0: C1=0.0618±0.0080 edge=0.0489 l0=0.0232 lg=0.0035
   N16d3 gauss_matched g=6 ta=8.0: C1=0.0940±0.0121 edge=0.0694 l0=0.0392 lg=0.0071
-=== P2B: Bicliques K_{m,m} vs RRG12 (g=4) ===
-Traceback (most recent call last):
-  File ".tmp/PC-002932/run_all_pc002932.py", line 649, in <module>
-    run_part2(".tmp/PC-002932/p2_results.json")
-  File ".tmp/PC-002932/run_all_pc002932.py", line 269, in run_part2
-    ("RRG12_d4_g4", bp_qa.make_d_regular_random(12, 4, np.random.default_rng(904), exact_girth=4), 4, False, 6),
-  File ".tmp/PC-002932/bp_qa.py", line 276, in make_d_regular_random
-    raise RuntimeError(f"Failed to sample d={d}-regular graph on n={n} (exact_girth={exact_girth}, min_girth={min_girth}) in {max_tries} tries")
-RuntimeError: Failed to sample d=4-regular graph on n=12 (exact_girth=4, min_girth=3) in 5000 tries

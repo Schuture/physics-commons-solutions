@@ -1,12 +1,14 @@
 """
-Master reproducible benchmark runner for PC-002932 (parts 1, 2, 3, and unit).
-Runs cleanly on 1 CPU core per part (OMP/OPENBLAS/MKL/NUMEXPR=1).
+Archive protocols for PC-002932 (parts 1, 2A, 3, and unit).
+Part 2B and the named cubic controls 2C are in run_p2bc.py.
 """
 import argparse
 import json
 import math
 import os
 import sys
+from pathlib import Path
+import re
 import time
 from typing import Dict, List
 
@@ -215,18 +217,37 @@ def run_part1(out_path: str) -> None:
     print(f"Saved {out_path} in {res['elapsed_s']:.1f}s", flush=True)
 
 
-def run_part2(out_path: str) -> None:
-    t0 = time.perf_counter()
-    res: Dict = {"meta": {"part": 2, "dt": 0.10}, "blocks": {}}
-
-    # 2A: Pure girth isolation (N=16, d=3, g=3,4,5,6=GP(8,3), chi=8, dt=0.10)
-    print("=== P2A: Pure girth control (N=16, d=3, g=3,4,5,6) ===", flush=True)
+def girth_graphs():
+    """Eight graph slots per girth, with GP(8,3) repeated at g=6."""
     g_graphs = {
         3: [bp_qa.make_d_regular_random(16, 3, np.random.default_rng(500 + i), exact_girth=3) for i in range(8)],
         4: [bp_qa.make_d_regular_random(16, 3, np.random.default_rng(600 + i), exact_girth=4) for i in range(8)],
         5: [bp_qa.make_d_regular_random(16, 3, np.random.default_rng(700 + i), exact_girth=5, max_tries=20000) for i in range(8)],
         6: [bp_qa.make_generalized_petersen(8, 3)] * 8,
     }
+    return g_graphs
+
+
+def parse_p2a(log):
+    """Recreate the four-place P2A table from the archived progress lines."""
+    fields = ("eps_c1_mean", "eps_c1_sem", "eps_edge_mean", "eps_l0_mean", "eps_lg_mean")
+    pattern = (r"N16d3\s+(\w+)\s+g=(\d) ta=([0-9.]+): C1=([0-9.]+)±([0-9.]+)"
+               r" edge=([0-9.]+) l0=([0-9.]+) lg=([0-9.]+)")
+    out = {}
+    for ens, g, ta, *numbers in re.findall(pattern, log):
+        out.setdefault(ens, {}).setdefault(g, {})[ta] = dict(zip(fields, map(float, numbers)))
+    if sum(len(group) for gs in out.values() for group in gs.values()) != 32:
+        raise ValueError("Expected 32 rows in P2A log")
+    return out
+
+
+def run_part2(out_path: str) -> None:
+    """Rerun the archived P2A protocol only, including its iteration caps."""
+    t0 = time.perf_counter()
+    res: Dict = {"meta": {"part": "2A", "dt": 0.10}, "blocks": {}}
+    lines = ["=== P2A: Girth groups (N=16, d=3, g=3,4,5,6) ==="]
+    print(lines[0], flush=True)
+    g_graphs = girth_graphs()
     p2a_meta = {}
     for g, gl in g_graphs.items():
         cs = [count_cycles_len(n, e, g) for n, e in gl]
@@ -256,88 +277,16 @@ def run_part2(out_path: str) -> None:
                 s = {k: stats([r[k] for r in rows if k in r]) for k in ["eps_c1", "eps_edge", "eps_l0", "eps_lg", "eps_g"]}
                 s["raw"] = rows
                 p2a["data"][ens][str(g)][str(ta)] = s
-                print(f"  N16d3 {ens:13s} g={g} ta={ta:3.1f}: C1={s['eps_c1']['mean']:.4f}±{s['eps_c1']['sem']:.4f} edge={s['eps_edge']['mean']:.4f} l0={s['eps_l0']['mean']:.4f} lg={s['eps_lg']['mean']:.4f}", flush=True)
+                lines.append(f"  N16d3 {ens:13s} g={g} ta={ta:3.1f}: C1={s['eps_c1']['mean']:.4f}±{s['eps_c1']['sem']:.4f} edge={s['eps_edge']['mean']:.4f} l0={s['eps_l0']['mean']:.4f} lg={s['eps_lg']['mean']:.4f}")
+                print(lines[-1], flush=True)
     res["blocks"]["girth_N16_d3"] = p2a
 
-    # 2B: Bicliques K_{m,m} (m=3,4,5,6) vs RRG(12, d=3/4, g=4)
-    print("=== P2B: Bicliques K_{m,m} vs RRG12 (g=4) ===", flush=True)
-    bic_configs = [
-        ("K33", bp_qa.make_biclique(3, 3), 4, True, 8),
-        ("K44", bp_qa.make_biclique(4, 4), 4, True, 8),
-        ("K55", bp_qa.make_biclique(5, 5), 4, False, 6),
-        ("K66", bp_qa.make_biclique(6, 6), 3, False, 5),
-        ("RRG12_d4_g4", bp_qa.make_d_regular_random(12, 4, np.random.default_rng(904), exact_girth=4), 4, False, 6),
-        ("RRG12_d3_g4", bp_qa.make_d_regular_random(12, 3, np.random.default_rng(903), exact_girth=4), 4, False, 6),
-    ]
-    p2b = {}
-    for name, (n, edges), chi, do_ex, n_inst in bic_configs:
-        c4 = count_cycles_len(n, edges, 4)
-        deg = len(bp_qa.build_adj(n, edges)[0])
-        p2b[name] = {"n": n, "deg": deg, "girth": int(bp_qa.graph_girth(n, edges)), "n_4cycles": c4, "chi": chi, "data": {}}
-        li4, lc4 = bp_qa.precompute_loop_structures(n, edges, 4)
-        pairs = pick_pairs(n, edges, 6, seed=90 + n)
-        for ens in ["bimodal", "gauss_matched"]:
-            p2b[name]["data"][ens] = {}
-            for ta in [1.5, 2.5, 3.5, 5.0]:
-                rows = []
-                for inst in range(n_inst):
-                    J = bp_qa.sample_couplings(len(edges), ens, np.random.default_rng(70000 + inst * 61 + (0 if ens == "bimodal" else 7000)))
-                    c_ed = bp_qa.evolve_exact_trotter_z2(n, edges, J, ta=ta, dt=0.10)
-                    tns = bp_qa.GraphTNS(n, edges)
-                    info = tns.evolve_trotter_bp_su(J, ta=ta, dt=0.10, chi_max=chi, bp_iter_per_step=5, bp_tol=1e-6, bp_final_iter=60)
-                    c_c1, d1 = bp_qa.compute_zz_correlators_cond1_bp(tns, bp_max_iter=45, bp_tol=1e-6)
-                    row = {"eps_c1": bp_qa.corr_rel_error(c_c1, c_ed), "eps_g": info["eps_g_mean"], "a0_norm": float(np.linalg.norm(tns.tensors[0]))}
-                    if do_ex:
-                        c_tns = bp_qa.exact_tns_zz(tns)
-                        row["eps_evo"] = bp_qa.corr_rel_error(c_tns, c_ed)
-                    if inst < 4:
-                        cd, d2 = bp_qa.compute_zz_correlators_loop_bp_multi(tns, li4, lc4, [0, 4], pairs=pairs, bp_max_iter=45, bp_tol=1e-6)
-                        l0v = np.array([cd[0][i, j] for i, j in pairs])
-                        edv = np.array([c_ed[i, j] for i, j in pairs])
-                        row["eps_l0"] = sub_rel_error(cd[0], c_ed, pairs)
-                        row["eps_l4"] = sub_rel_error(cd[4], c_ed, pairs)
-                        row["overpol_l0"] = float(np.mean(l0v ** 2) / max(float(np.mean(edv ** 2)), 1e-12))
-                        row["l0_sat"] = int(np.mean(np.abs(l0v) > 0.99) > 0.25)
-                    rows.append(row)
-                keys = ["eps_c1", "eps_l0", "eps_l4", "overpol_l0", "eps_g", "a0_norm"] + (["eps_evo"] if do_ex else [])
-                s = {k: stats([r[k] for r in rows if k in r]) for k in keys}
-                s["l0_sat_frac"] = float(np.mean([r["l0_sat"] for r in rows if "l0_sat" in r]))
-                s["raw"] = rows
-                p2b[name]["data"][ens][str(ta)] = s
-                ev = f" evo={s['eps_evo']['mean']:.3f}" if do_ex else ""
-                print(f"  {name:11s} (z={deg},#C4={c4:3d}) {ens:13s} ta={ta:3.1f}: C1={s['eps_c1']['mean']:.4f}±{s['eps_c1']['sem']:.4f} l0={s['eps_l0']['mean']:.4f} l4={s['eps_l4']['mean']:.4f}{ev} sat={s['l0_sat_frac']:.2f}", flush=True)
-    res["blocks"]["bicliques_vs_rrg"] = p2b
-
-    # 2C: Named cubic g=6 vs g=4 (N=14, 18, 20)
-    print("=== P2C: Named cubic g=6 vs g=4 (N=14, 18, 20) ===", flush=True)
-    p2c = {}
-    for name, (n, edges), g, n_inst in [
-        ("Heawood_N14_g6", bp_qa.make_heawood(), 6, 4),
-        ("RRG_N14_g4", bp_qa.make_d_regular_random(14, 3, np.random.default_rng(801), exact_girth=4), 4, 4),
-        ("Pappus_N18_g6", bp_qa.make_pappus(), 6, 3),
-        ("RRG_N18_g4", bp_qa.make_d_regular_random(18, 3, np.random.default_rng(802), exact_girth=4), 4, 3),
-        ("Desargues_N20_g6", bp_qa.make_desargues(), 6, 2),
-        ("RRG_N20_g4", bp_qa.make_d_regular_random(20, 3, np.random.default_rng(803), exact_girth=4), 4, 2),
-    ]:
-        p2c[name] = {"n": n, "girth": g, "data": {}}
-        for ta in [2.0, 4.0, 6.0]:
-            rows = []
-            for inst in range(n_inst):
-                J = bp_qa.sample_couplings(len(edges), "bimodal", np.random.default_rng(60000 + inst * 53))
-                c_ed = bp_qa.evolve_exact_trotter_z2(n, edges, J, ta=ta, dt=0.10)
-                tns = bp_qa.GraphTNS(n, edges)
-                info = tns.evolve_trotter_bp_su(J, ta=ta, dt=0.10, chi_max=8, bp_iter_per_step=4, bp_tol=1e-6, bp_final_iter=50)
-                c_c1, _ = bp_qa.compute_zz_correlators_cond1_bp(tns, bp_max_iter=35, bp_tol=1e-6)
-                rows.append({"eps_c1": bp_qa.corr_rel_error(c_c1, c_ed), "eps_edge": bp_qa.corr_edge_error(c_c1, c_ed, edges), "eps_g": info["eps_g_mean"]})
-            s = {k: stats([r[k] for r in rows]) for k in ["eps_c1", "eps_edge", "eps_g"]}
-            p2c[name]["data"][str(ta)] = s
-            print(f"  {name:18s} ta={ta:3.1f}: C1={s['eps_c1']['mean']:.4f}±{s['eps_c1']['sem']:.4f} edge={s['eps_edge']['mean']:.4f}", flush=True)
-    res["blocks"]["cubic_N14_18_20"] = p2c
-
     res["elapsed_s"] = time.perf_counter() - t0
-    with open(out_path, "w") as f:
-        json.dump(res, f, indent=2)
-    print(f"Saved {out_path} in {res['elapsed_s']:.1f}s", flush=True)
+    path = Path(out_path)
+    path.write_text(json.dumps(res, indent=2) + "\n")
+    log = "\n".join(lines) + "\n"
+    path.with_name("p2.log").write_text(log)
+    path.with_name("p2a_parsed.json").write_text(json.dumps(parse_p2a(log), indent=2) + "\n")
 
 
 def run_part3(out_path: str) -> None:
@@ -640,14 +589,21 @@ def run_unit(out_path: str) -> None:
 
 
 if __name__ == "__main__":
-    ap = argparse.ArgumentParser()
-    ap.add_argument("--part", choices=["1", "2", "3", "unit"], required=True)
+    here = Path(__file__).resolve().parent
+    ap = argparse.ArgumentParser(description=__doc__)
+    ap.add_argument("--part", choices=["1", "2", "3", "unit", "parse"], required=True,
+                    help="2 runs the girth sweep only. parse just reparses the archived log.")
+    ap.add_argument("--out-dir", type=Path, default=here / "rerun")
     args = ap.parse_args()
-    if args.part == "1":
-        run_part1(".tmp/PC-002932/p1_results.json")
-    elif args.part == "2":
-        run_part2(".tmp/PC-002932/p2_results.json")
-    elif args.part == "3":
-        run_part3(".tmp/PC-002932/p3_results.json")
+    args.out_dir.mkdir(parents=True, exist_ok=True)
+    if args.part == "parse":
+        parsed = parse_p2a((here / "p2.log").read_text())
+        (args.out_dir / "p2a_parsed.json").write_text(json.dumps(parsed, indent=2) + "\n")
     else:
-        run_unit(".tmp/PC-002932/unit_results.json")
+        runner, filename = {
+            "1": (run_part1, "p1_results.json"),
+            "2": (run_part2, "p2a_results.json"),
+            "3": (run_part3, "p3_results.json"),
+            "unit": (run_unit, "unit_results.json"),
+        }[args.part]
+        runner(str(args.out_dir / filename))

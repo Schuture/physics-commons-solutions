@@ -272,7 +272,6 @@ def make_d_regular_random(
         if exact_girth is None and g < min_girth:
             continue
         return n, sorted(edges)
-    # Fallback: random edge-switch MCMC from a circulant d-regular graph when high girth is rare
     raise RuntimeError(f"Failed to sample d={d}-regular graph on n={n} (exact_girth={exact_girth}, min_girth={min_girth}) in {max_tries} tries")
 
 
@@ -538,8 +537,8 @@ def evolve_exact_krylov_z2(
 ) -> np.ndarray:
     """
     Midpoint-magnus / Krylov expm_multiply evolution in Z2=+1 sector.
-    Using 2nd-order midpoint exponential exp(-i h H(s_mid)) gives exact
-    continuous-time reference without Trotter splitting between X and ZZ.
+    Using 2nd-order midpoint exponential exp(-i h H(s_mid)) gives a finite-step
+    approximation to continuous time without splitting X and ZZ.
     """
     half = 1 << (n - 1)
     idx = np.arange(half, dtype=np.uint32)
@@ -742,7 +741,7 @@ class GraphTNS:
         site_ops: Optional[Dict[int, np.ndarray]] = None,
         init_msgs: Optional[Dict[Tuple[int, int], np.ndarray]] = None,
     ) -> Tuple[Dict[Tuple[int, int], np.ndarray], int, float]:
-        """Run BP on <psi | prod_v op_v | psi> with positive-definite ops (sqrt-cached)."""
+        """Run BP on <psi | prod_v op_v | psi> with positive semidefinite ops (sqrt-cached)."""
         if init_msgs is None:
             msgs = {k: v.copy() for k, v in self.messages.items()}
         else:
@@ -1487,10 +1486,11 @@ def compute_zz_correlators_cond1_bp(
     damping: float = 0.0,
 ) -> Tuple[np.ndarray, float]:
     """
-    Fast O(N) BP correlator extraction (analogous to arXiv:2503.05693 Sec. S8):
-    For each site i, converge BP on the positive-definite network <psi|P_i^up|psi>,
+    Single-site-conditioned readout with N-1 BP solves:
+    For each site i, converge BP on the positive semidefinite network <psi|P_i^up|psi>,
     then extract <Z_j>_{P_i^up} at all j > i from the incident converged messages.
-    By Z2 symmetry, <Z_i Z_j> = <Z_j>_{P_i^up}. Exact on all trees!
+    The conditional identity requires spin-flip symmetry. On loopy graphs
+    and for truncated states this is an estimator.
     """
     n = tns.n
     p_up = np.array([1.0, 0.0], dtype=np.float64)
@@ -1525,7 +1525,7 @@ def compute_zz_correlators_loop_bp(
 ) -> Tuple[np.ndarray, float]:
     """
     Compute <Z_i Z_j> for requested pairs (or all pairs) using Z2-symmetric
-    positive-definite networks T_{up,up} and T_{up,dn} (Eqs. (S5)-(S7) of arXiv:2503.05693).
+    positive semidefinite networks T_{up,up} and T_{up,dn} (Eqs. (S5)-(S7) of arXiv:2503.05693).
     Warm-starts each pair from the single-site conditioned BP fixed point m_i_up.
     Returns (corr_matrix, max_bp_diff).
     """
@@ -1625,6 +1625,9 @@ def evaluate_loop_bp_multi(
     if max_l <= 0 or not loop_info:
         return log_w0, {lm: 1.0 for lm in l_cutoffs}
 
+    # Many four-cycles can share an ordered pair of legs. The local
+    # effective tensor depends only on those legs, the site and this solve.
+    cycle_cache = {}
     edge_lookup = {e: i for i, e in enumerate(tns.edges)}
     conn_ratios = np.zeros(len(loop_info), dtype=np.complex128)
     for ci, (kind, c_edges, verts, ov, oe) in enumerate(loop_info):
@@ -1639,8 +1642,11 @@ def evaluate_loop_bp_multi(
                 nb_prev = ov[(k - 1) % ell]
                 nb_next = ov[(k + 1) % ell]
                 op = site_ops.get(v) if site_ops else None
-                tv = local_eff(v, [nb_prev, nb_next], op)
-                mat = tv.reshape(tv.shape[0] * tv.shape[1], tv.shape[2] * tv.shape[3])
+                key = (v, nb_prev, nb_next)
+                if key not in cycle_cache:
+                    tv = local_eff(v, [nb_prev, nb_next], op)
+                    cycle_cache[key] = tv.reshape(tv.shape[0] * tv.shape[1], tv.shape[2] * tv.shape[3])
+                mat = cycle_cache[key]
                 acc = mat if acc is None else acc @ mat
             conn_ratios[ci] = (complex(np.trace(acc)) - z_sub) / z_sub
         else:
