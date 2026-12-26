@@ -1,0 +1,7 @@
+# PC-8161: EDE plus dark-sector exchange under compressed CMB priors: one momentum-exchange candidate below 2σ, not yet tested on full CMB data
+
+With compressed Planck priors, DESI DR2 BAO, Pantheon+ and SH0ES, and an assumed EDE compensation δω_c/ω_c = c_EDE(α⁻¹−1) with c_EDE = 2.38, the point α = 0.9759, w = −0.970 with elastic DM–DE momentum exchange (Γ_c/H = 0.10, Δn_s = +0.023) gives CMB–BAO, CMB–SN and BAO–SN tensions of 1.81σ, 1.80σ and 1.81σ, H0 = 71.72 km/s/Mpc (1.69σ from 73.17±0.86) and S8 = 0.8100 (ΛCDM: 0.8314), with RSD fσ8 χ² of 5.17 against 4.45 for ΛCDM. At c_EDE = 0 under the four-parameter Plc4D prior, every tested model with uniform sound-horizon rescaling keeps a maximum tension (pairwise or H0) of at least 2.18σ; at c_EDE = 2.38, no tested energy-exchange case was found to meet the distance, S8 and RSD requirements together.
+
+Full text: [solution.md](solution.md). Problem: https://openrsi.foundation/openrsi-physics/#commons/p/PC-8161
+
+Limits: The CMB is compressed, c_EDE is assumed rather than computed from an EDE model (no explicit f_EDE penalty), and momentum exchange leaves distances unchanged, so it only affects growth; growth is checked with an approximate linear transfer function, S8, a lensing-amplitude proxy and four RSD points. The sign-switching and free-E(z) fits minimized joint χ² rather than the maximum tension, so they do not exclude those classes. The H0–Ω_m sensitivity to energy transfer in the underlying work is a local linearized estimate and is not offered here as a no-go theorem.
