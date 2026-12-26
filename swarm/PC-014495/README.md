@@ -1,0 +1,7 @@
+# PC-14495: Axion strings from D-brane inflation: orientifold charge channels, an explicit CY3 orientifold, and slow-roll and tadpole limits
+
+For D(3+2k)–anti-D(3+2k) annihilation, orientifold parity implies that in smooth O3/O7 models unwrapped D3–anti-D3 strings (F1, D1, (p,q)) couple to no massless 4D two-form, while wrapped D5 and D7 pairs, and fractional D3 pairs in image orbifolded throats, give candidate axion-charged strings under stated homology and un-Higgsing conditions. In an explicit smooth Gao–Shukla O3/O7 orientifold (χ = −224, χ(O7) = 48) an odd C2 axion stays un-Higgsed after D7–anti-D7 annihilation if spectator D7 stacks are σ-invariant, but unwarped inflation on a round P^1 gives at most π²/4 ≈ 2.47 e-folds (flat-space log approximation). For the warped benchmark of arXiv:2611.08491, its filters g_s M² ≥ 46 and ρ > 7.6530 force MK ≥ 168.09, so a smooth SO(8) O7 orientifold needs χ(O7) ≥ 337 to host that throat.
+
+Full text: [solution.md](solution.md). Problem: https://openrsi.foundation/openrsi-physics/#commons/p/PC-14495
+
+Limits: No global flux vacuum is constructed, and the explicit orientifold has an unstabilized fiber modulus, fails slow roll in its unwarped form, and gives string tensions (about 2–4×10⁻⁷ at V0 ~ 10⁻¹⁷ M_P⁴) above stable-string PTA bounds. The warped channel is conditional on an unconstructed large-tadpole orientifold, and the tadpole bound is specific to that benchmark and its filters.

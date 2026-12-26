@@ -1,0 +1,675 @@
+{
+  "problem_id": "PC-014495",
+  "part1_orientifold_classification": {
+    "parities_O1_O3O7": {
+      "g": 1,
+      "phi": 1,
+      "B2": -1,
+      "B6": -1,
+      "C0": 1,
+      "C2": -1,
+      "C4": 1,
+      "C6": -1,
+      "C8": 1,
+      "C10": -1,
+      "F_wv": -1
+    },
+    "parities_O2_O5O9": {
+      "g": 1,
+      "phi": 1,
+      "B2": -1,
+      "B6": -1,
+      "C0": -1,
+      "C2": 1,
+      "C4": -1,
+      "C6": 1,
+      "C8": -1,
+      "C10": 1,
+      "F_wv": -1
+    },
+    "O3O7_F3_wedge_H3_sigma_sign": 1,
+    "O5O9_F3_wedge_H3_sigma_sign": -1,
+    "wz_hodge_consistency": "PASS",
+    "rows": [
+      {
+        "projection": "O3/O7",
+        "parent_pair": "D3-anti-D3 (smooth bulk)",
+        "k": 0,
+        "vortex_string": "D1 (+ S-dual F1, (p,q))",
+        "wrapped_cycle": "pt",
+        "rr_2form_parent": "C2, B2",
+        "O_parity_parent_RR": 1,
+        "O_parity_vortex_RR": -1,
+        "image_class_combination": "[Sigma] - [sigma(Sigma)]",
+        "required_cycle_parity": "-",
+        "surviving_dual_cohomology": "H^0_-(X) = 0",
+        "status": "no_4d_2form"
+      },
+      {
+        "projection": "O3/O7",
+        "parent_pair": "D5-anti-D5 on Sigma_2 (+ image)",
+        "k": 1,
+        "vortex_string": "D3|_{Sigma_2 + sigma(Sigma_2)}",
+        "wrapped_cycle": "Sigma_2",
+        "rr_2form_parent": "C4",
+        "O_parity_parent_RR": -1,
+        "O_parity_vortex_RR": 1,
+        "image_class_combination": "[Sigma] + [sigma(Sigma)]",
+        "required_cycle_parity": "+",
+        "surviving_dual_cohomology": "H^{1,1}_+(X) (D_2^alpha <-> rho_alpha)",
+        "status": "survives_if_even_class_nonzero"
+      },
+      {
+        "projection": "O3/O7",
+        "parent_pair": "D7-anti-D7 on D (+ image)",
+        "k": 2,
+        "vortex_string": "D5|_{D - sigma(D)}",
+        "wrapped_cycle": "D (4-cycle)",
+        "rr_2form_parent": "C6",
+        "O_parity_parent_RR": 1,
+        "O_parity_vortex_RR": -1,
+        "image_class_combination": "[Sigma] - [sigma(Sigma)]",
+        "required_cycle_parity": "-",
+        "surviving_dual_cohomology": "H^{2,2}_-(X) (tilde c_2^a <-> c^a)",
+        "status": "survives_if_odd_class_nonzero"
+      },
+      {
+        "projection": "O3/O7",
+        "parent_pair": "Fractional D3-anti-D3 (image orbifold throats)",
+        "k": 0,
+        "vortex_string": "Frac D1/D3/D5 on tw. cycles",
+        "wrapped_cycle": "Sigma_2^tw, Sigma_4^tw",
+        "rr_2form_parent": "C4, C6 (twisted)",
+        "O_parity_parent_RR": 1,
+        "O_parity_vortex_RR": -1,
+        "image_class_combination": "[Sigma_2]+sigma([Sigma_2]) / [Sigma_4]-sigma([Sigma_4])",
+        "required_cycle_parity": "+/- (twisted)",
+        "surviving_dual_cohomology": "tw. H_2^+ / H_4^- across image throats",
+        "status": "survives_if_unHiggsed_no_throat_SM"
+      },
+      {
+        "projection": "O5/O9",
+        "parent_pair": "D3-anti-D3 (non-BPS with O5/O9)",
+        "k": 0,
+        "vortex_string": "D1",
+        "wrapped_cycle": "pt",
+        "rr_2form_parent": "C2",
+        "O_parity_parent_RR": -1,
+        "O_parity_vortex_RR": 1,
+        "image_class_combination": "[Sigma] + [sigma(Sigma)]",
+        "required_cycle_parity": "+",
+        "surviving_dual_cohomology": "H^0_+(X) = 1 (C_2(x) <-> C6|_X)",
+        "status": "2form_survives_but_D3_unstable_no_GKP"
+      },
+      {
+        "projection": "O5/O9",
+        "parent_pair": "D5-anti-D5 on Sigma_2 (+ image)",
+        "k": 1,
+        "vortex_string": "D3|_{Sigma_2 - sigma(Sigma_2)}",
+        "wrapped_cycle": "Sigma_2",
+        "rr_2form_parent": "C4",
+        "O_parity_parent_RR": 1,
+        "O_parity_vortex_RR": -1,
+        "image_class_combination": "[Sigma] - [sigma(Sigma)]",
+        "required_cycle_parity": "-",
+        "surviving_dual_cohomology": "H^{1,1}_-(X) (D_2^a <-> rho_a)",
+        "status": "2form_survives_no_GKP_F3H3"
+      },
+      {
+        "projection": "O5/O9",
+        "parent_pair": "D7-anti-D7 on D (+ image)",
+        "k": 2,
+        "vortex_string": "D5|_{D + sigma(D)}",
+        "wrapped_cycle": "D (4-cycle)",
+        "rr_2form_parent": "C6",
+        "O_parity_parent_RR": -1,
+        "O_parity_vortex_RR": 1,
+        "image_class_combination": "[Sigma] + [sigma(Sigma)]",
+        "required_cycle_parity": "+",
+        "surviving_dual_cohomology": "H^{2,2}_+(X) (tilde c_2^alpha <-> c^alpha)",
+        "status": "2form_survives_no_GKP_F3H3"
+      }
+    ]
+  },
+  "part2_explicit_cy_orientifolds": {
+    "GS_43b": {
+      "hodge": {
+        "h11": 3,
+        "h21": 115,
+        "chi": -224,
+        "h11_plus": 2,
+        "h11_minus": 1,
+        "h21_plus": 47,
+        "h21_minus": 68
+      },
+      "involution": {
+        "M": [
+          [
+            0,
+            0,
+            1
+          ],
+          [
+            0,
+            1,
+            0
+          ],
+          [
+            1,
+            0,
+            0
+          ]
+        ],
+        "det_P": 1,
+        "det_M": -1,
+        "required_poly_sign_O3O7": 1
+      },
+      "divisors": {
+        "D2_K3": {
+          "chi": 24,
+          "chi_O": 2,
+          "D3": 0
+        },
+        "D3_K3": {
+          "chi": 24,
+          "chi_O": 2,
+          "D3": 0
+        },
+        "D6_K3": {
+          "chi": 24,
+          "chi_O": 2,
+          "D3": 0
+        },
+        "O7_D3plusD6": {
+          "chi": 48,
+          "chi_O": 4,
+          "D3": 0
+        }
+      },
+      "N_O3": 0,
+      "z2_stabilizer_checks": {
+        "(1, 1, -1)": {
+          "forced_zeros": [
+            3,
+            4
+          ],
+          "hits_SR": true,
+          "misses_X": false
+        },
+        "(1, -1, 1)": {
+          "forced_zeros": [
+            2,
+            5
+          ],
+          "hits_SR": false,
+          "misses_X": true
+        },
+        "(1, -1, -1)": {
+          "forced_zeros": [
+            2,
+            3,
+            4,
+            5
+          ],
+          "hits_SR": true,
+          "misses_X": true
+        },
+        "(-1, 1, 1)": {
+          "forced_zeros": [
+            6,
+            7
+          ],
+          "hits_SR": true,
+          "misses_X": false
+        },
+        "(-1, 1, -1)": {
+          "forced_zeros": [
+            3,
+            4,
+            6,
+            7
+          ],
+          "hits_SR": true,
+          "misses_X": false
+        },
+        "(-1, -1, 1)": {
+          "forced_zeros": [
+            2,
+            5,
+            6,
+            7
+          ],
+          "hits_SR": true,
+          "misses_X": true
+        },
+        "(-1, -1, -1)": {
+          "forced_zeros": [
+            2,
+            3,
+            4,
+            5,
+            6,
+            7
+          ],
+          "hits_SR": true,
+          "misses_X": true
+        }
+      },
+      "O7_smooth_charts": {
+        "x=1,u=1": true,
+        "x=1,v=1": true,
+        "y=1,u=1": true,
+        "y=1,v=1": true
+      },
+      "CY3_branch_smooth_charts": {
+        "x=1,u=1,s=1": true,
+        "x=1,u=1,t=1": true,
+        "x=1,v=1,s=1": true,
+        "x=1,v=1,t=1": true,
+        "y=1,u=1,s=1": true,
+        "y=1,u=1,t=1": true,
+        "y=1,v=1,s=1": true,
+        "y=1,v=1,t=1": true
+      },
+      "tadpoles_cover": {
+        "D7_class": "8(D3+D6)",
+        "Q_O7": 8,
+        "Q_D7_SO8": 16,
+        "Q_D3_max_SO8": 24
+      },
+      "bbhl": {
+        "xi": 0.5427545144408352,
+        "c": 0.0387681796029168,
+        "beta_over_sqrt_gs": 3.5
+      },
+      "green_schwarz": {
+        "JL_refs": "hep-th/0409098 CS eq. (3.36), B^b eq. (3.17), P_- eq. (3.12), Stueckelberg eq. (4.14)",
+        "K_2++": 4,
+        "K_2--": -1,
+        "K_+--": 0,
+        "Q_c_minus_sigma_invariant_P0": 0,
+        "Q_rho_2_sigma_invariant_P0": 0,
+        "Q_rho_plus_sigma_invariant_P0": 0,
+        "non_invariant_P_nonzero_Higgses_c_minus_even_at_f_minus_0": true
+      },
+      "analytic_D7_D7bar": {
+        "f_cminus_over_MP": "g_s/(4*pi*t_p)",
+        "Gmu_quot": "g_s/(8*pi*t_p)",
+        "mu_over_fa_MP": "4*pi",
+        "V0_over_MP4": "g_s**3/(2*pi*t_2*t_p**3)",
+        "phi_max_over_MP_round_P1": "sqrt(pi)*sqrt(g_s)/2",
+        "alpha_c_codim2": "g_s/(2*pi)",
+        "Ne_max_round_P1": 2.4674011002723395,
+        "Ne_max_symmetric_reduced_mass": 1.2337005501361697,
+        "volume_scaling_exponent_n_fixed_t2": "9/4"
+      },
+      "d7_benchmarks": [
+        {
+          "g_s": 0.1,
+          "t_2": 2.0,
+          "t_p": 1000.0,
+          "V_S_quot": 2000000.0,
+          "V0_MP4": 7.957747154594769e-14,
+          "H_inf_MP": 1.6286750396764e-07,
+          "Gmu_quot": 3.9788735772973834e-06,
+          "f_cminus_GeV": 19377114321438.258,
+          "S_ED1": 125663.70614359171,
+          "log10_ma_over_H": -27280.73891127745
+        },
+        {
+          "g_s": 0.1,
+          "t_2": 2.0,
+          "t_p": 10000.0,
+          "V_S_quot": 200000000.0,
+          "V0_MP4": 7.957747154594769e-17,
+          "H_inf_MP": 5.150322693642529e-09,
+          "Gmu_quot": 3.978873577297384e-07,
+          "f_cminus_GeV": 1937711432143.826,
+          "S_ED1": 1256637.0614359172,
+          "log10_ma_over_H": -272866.98260280886
+        },
+        {
+          "g_s": 0.05,
+          "t_2": 2.0,
+          "t_p": 3000.0,
+          "V_S_quot": 18000000.0,
+          "V0_MP4": 3.684142201201282e-16,
+          "H_inf_MP": 1.1081730011150909e-08,
+          "Gmu_quot": 6.631455962162306e-07,
+          "f_cminus_GeV": 3229519053573.0435,
+          "S_ED1": 753982.2368615502,
+          "log10_ma_over_H": -163717.20706858597
+        },
+        {
+          "g_s": 0.05,
+          "t_2": 2.0,
+          "t_p": 10000.0,
+          "V_S_quot": 200000000.0,
+          "V0_MP4": 9.947183943243461e-18,
+          "H_inf_MP": 1.8209140509867987e-09,
+          "Gmu_quot": 1.989436788648692e-07,
+          "f_cminus_GeV": 968855716071.913,
+          "S_ED1": 2513274.1228718343,
+          "log10_ma_over_H": -545741.8018261836
+        }
+      ]
+    },
+    "GS_43a": {
+      "hodge": {
+        "h11": 3,
+        "h21": 72,
+        "chi": -138,
+        "h11_plus": 2,
+        "h11_minus": 1
+      },
+      "involution": {
+        "M": [
+          [
+            1,
+            0,
+            0
+          ],
+          [
+            0,
+            0,
+            1
+          ],
+          [
+            0,
+            1,
+            0
+          ]
+        ],
+        "det_P": -1,
+        "det_M": -1,
+        "required_poly_sign_O3O7": -1
+      },
+      "divisors": {
+        "D1_SD2_chi": 36,
+        "D7_dP6_chi": 9
+      },
+      "I3_corrected_Dp_Dm_where_D1_eq_Dp_plus_Dm": "3*D7**3 - 6*Dm**2*Dp + 6*Dp**3",
+      "I3_where_Dp_eq_D1_plus_D2": "3*D7**3 - 3*Dm**2*Dp/4 + 3*Dp**3/4",
+      "D7_D7bar_volume_scaling_exponent_n": "2"
+    },
+    "GS_41": {
+      "hodge": {
+        "h11": 3,
+        "h21": 45,
+        "chi": -84,
+        "h11_plus": 2,
+        "h11_minus": 1
+      },
+      "involution": {
+        "M": [
+          [
+            1,
+            0,
+            -1
+          ],
+          [
+            0,
+            1,
+            2
+          ],
+          [
+            0,
+            0,
+            -1
+          ]
+        ],
+        "det_P": 1,
+        "det_M": -1,
+        "required_poly_sign_O3O7": 1
+      },
+      "divisors": {
+        "D3_dP8_chi": 11,
+        "D1_dP14_chi": 17,
+        "D5_chi": 23,
+        "D3_cap_D4": "empty (SR contains x3 x4)"
+      },
+      "I3_corrected_Dp_Dm_where_D3_eq_Dp_plus_Dm": "D5**3 + 2*D5**2*Dp - 2*D5*Dm**2 - 2*D5*Dp**2 + 6*Dm**2*Dp + 2*Dp**3"
+    }
+  },
+  "part3_generalized_stability_wall": {
+    "symbolic_general_n_theorem": {
+      "u_c_y": "-(1 - y)*(16 - 4*n)/(9 - 2*n) + 20/9",
+      "a_c_y": "9*beta*sigma**(n - 9/2)*(1 - y)/(n*(9 - 2*n))",
+      "Xi_n_y": "-2*n - y*(8 - 2*n) + 9",
+      "U_sss_c": "-9*beta*(-2*n - y*(8 - 2*n) + 9)/(4*sigma**(15/2))",
+      "Delta_chi": "4*sqrt(3)*sqrt(mu)*sqrt(n)*sigma**(9/4 - n/2)*sqrt(1/(-2*n + 2*y*(n - 4) + 9))/(3*sqrt(beta))",
+      "m_chi_sq": "sqrt(2)*W0**2*sqrt(beta)*sqrt(mu)*sqrt(n)*sigma**(-n/2 - 9/4)*(-6*n + 6*y*(n - 4) + 27)*sqrt(1/(-2*n + 2*y*(n - 4) + 9))",
+      "Delta_V_B": "8*sqrt(2)*W0**2*mu**(3/2)*n**(3/2)*sigma**(9/4 - 3*n/2)*sqrt(1/(-2*n + 2*y*(n - 4) + 9))/(3*sqrt(beta))",
+      "Delta_V_eff_pp": "-sqrt(2)*W0**2*a_phi**2*n**(3/2)*sigma**(9/4 - 3*n/2)/(sqrt(beta)*sqrt(mu)*(-2*n + 2*y*(n - 4) + 9)*sqrt(1/(-2*n + 2*y*(n - 4) + 9)))",
+      "exact_match_2611_08491_n2": true
+    },
+    "benchmarks": [
+      {
+        "label": "2611.08491_Table1_warped_D3bar",
+        "n": 2.0,
+        "g_s": 0.2,
+        "L": 5.0,
+        "beta": 1.0,
+        "theta": 0.55,
+        "y_c": 0.3189688110777088,
+        "Xi_c": 3.724124755689165,
+        "sigma_c": 460.61949878983665,
+        "alpha_c": 0.03343948486462122,
+        "a_c": 1.3460268247569668e-07,
+        "residual_Us": 3.1554436208840472e-30,
+        "residual_Uss": 3.697785493223493e-32,
+        "rel_err_dchi_at_1e-4": 3.0018594958880485e-05,
+        "rel_err_mchi2_at_1e-4": 0.020248407061704388,
+        "rel_err_dVB_at_1e-4": 5.477063013126227e-07,
+        "rel_err_dVeff2_at_1e-4": 0.0014914671840249305,
+        "exponents_dchi_mchi2_dVB_absVeff2": [
+          0.5000011734208805,
+          0.5018877306678557,
+          1.500000376617238,
+          -0.4998598358312509
+        ]
+      },
+      {
+        "label": "GS_43a_unwarped_D7bar_n2_cyonly",
+        "n": 2.0,
+        "g_s": 0.08805473252803259,
+        "L": 5.0,
+        "beta": 0.639846006227679,
+        "theta": 0.55,
+        "y_c": 0.3189688110777088,
+        "Xi_c": 3.724124755689165,
+        "sigma_c": 460.61949878983665,
+        "alpha_c": 0.021396120840938806,
+        "a_c": 8.612498880960691e-08,
+        "residual_Us": 2.3665827156630354e-30,
+        "residual_Uss": 2.465190328815662e-32,
+        "rel_err_dchi_at_1e-4": 3.0018594958880485e-05,
+        "rel_err_mchi2_at_1e-4": 0.02024840706169795,
+        "rel_err_dVB_at_1e-4": 5.478781780476893e-07,
+        "rel_err_dVeff2_at_1e-4": 0.0014914671840309257,
+        "exponents_dchi_mchi2_dVB_absVeff2": [
+          0.5000011736070602,
+          0.5018877307275867,
+          1.5000002792730545,
+          -0.4998598358908445
+        ]
+      },
+      {
+        "label": "GS_43b_unwarped_D7bar_n9_4",
+        "n": 2.25,
+        "g_s": 0.08805473252803259,
+        "L": 5.0,
+        "beta": 1.0385906188043483,
+        "theta": 0.55,
+        "y_c": 0.32547590161331386,
+        "Xi_c": 3.3608343443534014,
+        "sigma_c": 479.6048394125576,
+        "alpha_c": 0.03472993527804559,
+        "a_c": 5.784973057370773e-07,
+        "residual_Us": 1.5777218104420236e-30,
+        "residual_Uss": 1.232595164407831e-32,
+        "rel_err_dchi_at_1e-4": 2.9873953523607e-05,
+        "rel_err_mchi2_at_1e-4": 0.022887111547013284,
+        "rel_err_dVB_at_1e-4": 1.500537869181251e-06,
+        "rel_err_dVeff2_at_1e-4": 0.004135061157673814,
+        "exponents_dchi_mchi2_dVB_absVeff2": [
+          0.5000011674719165,
+          0.5021309344944587,
+          1.500000129704572,
+          -0.4996116169894783
+        ]
+      },
+      {
+        "label": "unwarped_bulk_D5bar_n5_2",
+        "n": 2.5,
+        "g_s": 0.08805473252803259,
+        "L": 5.0,
+        "beta": 1.0385906188043483,
+        "theta": 0.55,
+        "y_c": 0.3336781433629409,
+        "Xi_c": 2.9989655699111775,
+        "sigma_c": 504.08224398407333,
+        "alpha_c": 0.03472993527804559,
+        "a_c": 2.4511402652346175e-06,
+        "residual_Us": 2.3665827156630354e-30,
+        "residual_Uss": 1.232595164407831e-32,
+        "rel_err_dchi_at_1e-4": 2.9664073111668188e-05,
+        "rel_err_mchi2_at_1e-4": 0.02613746868325273,
+        "rel_err_dVB_at_1e-4": 7.208094445765312e-07,
+        "rel_err_dVeff2_at_1e-4": 0.00740267992145105,
+        "exponents_dchi_mchi2_dVB_absVeff2": [
+          0.500001159508177,
+          0.5024296441268399,
+          1.5000000855191713,
+          -0.49930571458577094
+        ]
+      },
+      {
+        "label": "unwarped_D3bar_n3",
+        "n": 3.0,
+        "g_s": 0.08805473252803259,
+        "L": 5.0,
+        "beta": 1.0385906188043483,
+        "theta": 0.55,
+        "y_c": 0.3586521818806284,
+        "Xi_c": 2.282695636238743,
+        "sigma_c": 582.3617382644615,
+        "alpha_c": 0.03472993527804559,
+        "a_c": 4.739677220602009e-05,
+        "residual_Us": 0.0,
+        "residual_Uss": 3.0814879110195774e-33,
+        "rel_err_dchi_at_1e-4": 2.8827724844804337e-05,
+        "rel_err_mchi2_at_1e-4": 0.03553096230807551,
+        "rel_err_dVB_at_1e-4": 1.3764410892846968e-05,
+        "rel_err_dVeff2_at_1e-4": 0.016927105981333845,
+        "exponents_dchi_mchi2_dVB_absVeff2": [
+          0.5000011266625126,
+          0.5032875470814081,
+          1.5000005597451584,
+          -0.49841975657847615
+        ]
+      }
+    ],
+    "flux_filter": {
+      "rho_min_2611_08491_bench": 7.652995674752347,
+      "Q_th_cont_min": 168.08566857148688,
+      "chi_O7_min_SO8_for_Q_th_cont": 336.17133714297375,
+      "passed_L_eff_320_gs_02": 24,
+      "sample_L_eff_320": [
+        [
+          16,
+          12,
+          7.853981633974482
+        ],
+        [
+          16,
+          13,
+          8.508480103472357
+        ],
+        [
+          16,
+          14,
+          9.162978572970228
+        ],
+        [
+          16,
+          15,
+          9.817477042468102
+        ],
+        [
+          16,
+          16,
+          10.471975511965976
+        ]
+      ],
+      "passed_L_eff_24_GS43b_SO8_gs_02": 0,
+      "passed_L_eff_24_GS43b_SO8_gs_05": 0,
+      "min_MK_by_gs": {
+        "0.1": {
+          "M_min": 22,
+          "K_min": 9,
+          "MK_min": 198,
+          "fits_GS43b_SO8_24": false
+        },
+        "0.2": {
+          "M_min": 16,
+          "K_min": 12,
+          "MK_min": 192,
+          "fits_GS43b_SO8_24": false
+        },
+        "0.3": {
+          "M_min": 13,
+          "K_min": 15,
+          "MK_min": 195,
+          "fits_GS43b_SO8_24": false
+        },
+        "0.5": {
+          "M_min": 10,
+          "K_min": 19,
+          "MK_min": 190,
+          "fits_GS43b_SO8_24": false
+        },
+        "0.8": {
+          "M_min": 8,
+          "K_min": 24,
+          "MK_min": 192,
+          "fits_GS43b_SO8_24": false
+        }
+      }
+    },
+    "warped_channel_iii_estimates": [
+      {
+        "rho": 8.0,
+        "g_s": 0.2,
+        "sigma_min": 460.61949878983665,
+        "Gmu": 1.0868287490069723e-11,
+        "Vinf_MP4": 4.749873879512917e-21,
+        "B_min_CMP": 877023955.0177094
+      },
+      {
+        "rho": 10.0,
+        "g_s": 0.2,
+        "sigma_min": 460.61949878983665,
+        "Gmu": 1.990596290070642e-13,
+        "Vinf_MP4": 1.5934051738269019e-24,
+        "B_min_CMP": 47883885478.718445
+      },
+      {
+        "rho": 12.0,
+        "g_s": 0.2,
+        "sigma_min": 460.61949878983665,
+        "Gmu": 3.645904282218784e-15,
+        "Vinf_MP4": 5.345278869254312e-28,
+        "B_min_CMP": 2614371563536.9663
+      },
+      {
+        "rho": 15.0,
+        "g_s": 0.2,
+        "sigma_min": 460.61949878983665,
+        "Gmu": 9.037293175467007e-18,
+        "Vinf_MP4": 3.284252846045659e-33,
+        "B_min_CMP": 1054712765619433.9
+      }
+    ]
+  }
+}

@@ -1,0 +1,8 @@
+projection,parent_pair,k,vortex_string,wrapped_cycle,rr_2form_parent,O_parity_parent_RR,O_parity_vortex_RR,image_class_combination,required_cycle_parity,surviving_dual_cohomology,status
+O3/O7,D3-anti-D3 (smooth bulk),0,"D1 (+ S-dual F1, (p,q))",pt,"C2, B2",1,-1,[Sigma] - [sigma(Sigma)],-,H^0_-(X) = 0,no_4d_2form
+O3/O7,D5-anti-D5 on Sigma_2 (+ image),1,D3|_{Sigma_2 + sigma(Sigma_2)},Sigma_2,C4,-1,1,[Sigma] + [sigma(Sigma)],+,"H^{1,1}_+(X) (D_2^alpha <-> rho_alpha)",survives_if_even_class_nonzero
+O3/O7,D7-anti-D7 on D (+ image),2,D5|_{D - sigma(D)},D (4-cycle),C6,1,-1,[Sigma] - [sigma(Sigma)],-,"H^{2,2}_-(X) (tilde c_2^a <-> c^a)",survives_if_odd_class_nonzero
+O3/O7,Fractional D3-anti-D3 (image orbifold throats),0,Frac D1/D3/D5 on tw. cycles,"Sigma_2^tw, Sigma_4^tw","C4, C6 (twisted)",1,-1,[Sigma_2]+sigma([Sigma_2]) / [Sigma_4]-sigma([Sigma_4]),+/- (twisted),tw. H_2^+ / H_4^- across image throats,survives_if_unHiggsed_no_throat_SM
+O5/O9,D3-anti-D3 (non-BPS with O5/O9),0,D1,pt,C2,-1,1,[Sigma] + [sigma(Sigma)],+,H^0_+(X) = 1 (C_2(x) <-> C6|_X),2form_survives_but_D3_unstable_no_GKP
+O5/O9,D5-anti-D5 on Sigma_2 (+ image),1,D3|_{Sigma_2 - sigma(Sigma_2)},Sigma_2,C4,1,-1,[Sigma] - [sigma(Sigma)],-,"H^{1,1}_-(X) (D_2^a <-> rho_a)",2form_survives_no_GKP_F3H3
+O5/O9,D7-anti-D7 on D (+ image),2,D5|_{D + sigma(D)},D (4-cycle),C6,-1,1,[Sigma] + [sigma(Sigma)],+,"H^{2,2}_+(X) (tilde c_2^alpha <-> c^alpha)",2form_survives_no_GKP_F3H3
