@@ -1,13 +1,13 @@
-// rfot_ups.cpp -- Exact 2D swap soft-sphere simulator for PC-003901:
-// Reproduces Guiselin, Tarjus & Berthier (JCP 156, 194503, 2022; arXiv:2201.10183)
-// exact model (N=576, L=24, rho=1; plus +1 size N=1024, L=32):
+// rfot_ups.cpp -- 2D swap soft-sphere simulator for PC-003901:
+// Model of Guiselin, Tarjus & Berthier (JCP 156, 194503, 2022; arXiv:2201.10183)
+// N=576, L=24, rho=1 with a larger IS check at N=1024, L=32.
 //   - cavity_pt : epsilon-parallel tempering with unconstrained exterior + radial q(r), u(r)
 //   - bulk_pt   : periodic-box bulk epsilon-PT (L=8, N=64; L=10, N=100)
 //   - is_swap   : Cammarota et al. (2009, arXiv:0904.1522) IS disk-exchange energy & profile
 //   - selftest  : force finite-diff (pair + bias), NVE drift, NVT equipartition, IS control
 //
-// Compile: g++ -O3 -std=c++17 -fopenmp -march=native submission/PC-003901/rfot_ups.cpp -o ./.tmp/rfot-ups/rfot_ups
-// Note: run with OMP_NUM_THREADS=1 for selftest; multi-core only when granted.
+// Compile: g++ -O3 -std=c++17 -fopenmp -march=native rfot_ups.cpp -o ./.tmp/rfot-ups/rfot_ups
+// Set OMP_NUM_THREADS=1 to run on one core.
 
 #include <algorithm>
 #include <cmath>
@@ -33,7 +33,7 @@ static constexpr double XC = 1.25;
 static constexpr double XC2 = XC * XC;
 static constexpr double C0 = -28.0 / 14.551915228366852; // -28 / xc^12 (recomputed exactly below)
 static constexpr double SIGMA_MAX = 1.613048;
-// Exact <sigma> = 1 for mu(sigma) ~ sigma^-3 gives sigma_min = sigma_max / (2*sigma_max - 1) = 0.72460785...
+// Exact <sigma> = 1 for mu(sigma) ~ sigma^-3 gives sigma_min = sigma_max / (2*sigma_max - 1) = 0.72460846...
 // (arXiv:2201.10183 quotes sigma_min approx 0.725, sigma_max/sigma_min approx 2.225)
 static constexpr double SIGMA_MIN = SIGMA_MAX / (2.0 * SIGMA_MAX - 1.0);
 static constexpr double OV_A = 0.22;
@@ -114,7 +114,7 @@ struct System {
     }
 
     void init_diameters(Rng &rng) {
-        // Exact mu(sigma) ~ sigma^-3 stratified so <sigma> is ultra close to 1
+        // Stratified samples of mu(sigma) ~ sigma^-3 with population mean 1.
         double smin2 = 1.0 / (SIGMA_MIN * SIGMA_MIN);
         double smax2 = 1.0 / (SIGMA_MAX * SIGMA_MAX);
         for (int i = 0; i < N; ++i) {
@@ -554,7 +554,7 @@ struct RefOverlap {
     }
 };
 
-// BAOAB Langevin step (exact canonical NVT sampling with dt=0.005, gamma=2.0)
+// BAOAB Langevin step (finite step dt=0.005, gamma=2.0)
 static double baoab_step(System &s, double dt, double T, double gamma, Rng &rng,
                          const RefOverlap *ref = nullptr, double cx = 0.0, double cy = 0.0,
                          double R = 2.0, double K = 0.0, bool bulk = false, double *Q_out = nullptr) {
@@ -651,7 +651,7 @@ static FireRes fire_minimize(System &s, int max_steps = 8000, double f_tol = 1e-
 }
 
 // Soft T=0 Metropolis MC relaxation (Cammarota et al. 2009 safety before FIRE/LBFGS)
-// Focuses moves on boundary shell |r - R| < 1.8 where short-range swaps occur!
+// Choose particles initially in the boundary shell |r - R| < 2.0.
 static void soft_t0_mc(System &s, int n_attempts, Rng &rng, double cx, double cy, double R) {
     if (s.nc >= 3) s.build_cells();
     std::vector<int> bnd;
@@ -700,6 +700,8 @@ static void equilibrate_system(System &s, double T_target, int eq_rounds, Rng &r
     // Main swap-MD equilibration at T_target (matching arXiv:2201.10183: 50 MD + 10*N swaps per round)
     for (int r = 0; r < eq_rounds; ++r) {
         for (int st = 0; st < 50; ++st) baoab_step(s, dt, T_target, 2.0, rng);
+        // Archived behavior: the next initial half-kick uses the cached forces
+        // from before this swap batch. See the numerical caveat in solution.md.
         s.swap_mc_sweeps(T_target, 10 * s.N, rng);
     }
 }
@@ -808,7 +810,7 @@ static int run_selftest() {
               << " self_dE=" << std::fabs(fr2.E - fr.E) << "\n";
     if (fr.fmax > 1e-8 || std::fabs(fr2.E - fr.E) > 1e-10) return 6;
 
-    // 6. Check swap_mc exact detailed balance via cell-list vs brute-force energy
+    // 6. Check cell-list vs brute-force particle energy
     System sb(s);
     sb.build_cells();
     sb.nc = 1; // force brute-force in copy
@@ -943,14 +945,13 @@ static int run_pt(bool bulk, int N, double L, double T, double R,
             Qcur[r] = ref.add_bias_force(reps[r], cx, cy, R, K, bulk);
         }
 
-        // Accumulators for samples (stored in compact arrays for exact MBAR/WHAM + split-half!)
+        // Accumulators for MBAR/WHAM reweighting and split-half comparisons
         std::vector<std::vector<double>> Q_samp(nrep), E_samp(nrep);
         std::vector<int> pt_att(std::max(1, nrep - 1), 0), pt_acc(std::max(1, nrep - 1), 0);
         std::vector<int> walker_id(nrep), walker_side(nrep, -1), round_trips(nrep, 0);
         std::iota(walker_id.begin(), walker_id.end(), 0);
-        // Radial profiles conditioned on Q > 0.50 (hi) vs Q < 0.30 (lo) across ALL replicas (or middle replicas)
-        // Store per-replica coarse radial profiles? Better: store summed profile for low-eps (0,1), mid-eps (near crossover), high-eps (nrep-2,nrep-1)
-        // AND conditional on Q >= 0.55 ("hi") vs Q <= 0.35 ("lo") using ALL samples!
+        // Conditional radial profiles: Q >= 0.55 or Q <= 0.30.
+        // Accumulate endpoints and interior replicas separately.
         std::vector<double> q_hi(nbin, 0.0), u_hi(nbin, 0.0), c_hi(nbin, 0.0);
         std::vector<double> q_lo(nbin, 0.0), u_lo(nbin, 0.0), c_lo(nbin, 0.0);
         std::vector<double> q_mid_hi(nbin, 0.0), u_mid_hi(nbin, 0.0), c_mid_hi(nbin, 0.0);
@@ -1005,18 +1006,20 @@ static int run_pt(bool bulk, int N, double L, double T, double R,
                 for (int r = 0; r < nrep; ++r) {
                     Q_samp[r].push_back(Qcur[r]);
                     E_samp[r].push_back(Ecur[r]);
-                    // Radial profile accumulation (cavity only; skip every other sample if huge)
+                    // Conditional radial profiles are accumulated on the sampled rounds.
                     if (!bulk) {
                         bool is_hi = (Qcur[r] >= 0.55);
                         bool is_lo = (Qcur[r] <= 0.30);
                         bool is_edge = (r == 0 || r == nrep - 1);
                         if (is_hi || is_lo) {
+                            // Archived behavior: requesting the radial energy also
+                            // replaces the force cache with the pair forces alone.
                             reps[r].compute_pair_forces(&ep_buf);
                             if (r == nrep - 1 && is_hi)
                                 ref.accumulate_radial(reps[r], ep_buf, cx, cy, dr, nbin, q_hi, u_hi, c_hi);
                             if (r == 0 && is_lo)
                                 ref.accumulate_radial(reps[r], ep_buf, cx, cy, dr, nbin, q_lo, u_lo, c_lo);
-                            // Also mid-range conditional on high/low overlap (for exact coexistence profile!)
+                            // Interior replicas span all non-edge fields, without peak reweighting.
                             if (!is_edge) {
                                 if (is_hi)
                                     ref.accumulate_radial(reps[r], ep_buf, cx, cy, dr, nbin, q_mid_hi, u_mid_hi, c_mid_hi);
@@ -1120,7 +1123,7 @@ static int run_is_swap(int N, double L, double T, const std::vector<double> &R_l
         << ",\"psi6_mean\":" << (std::accumulate(psi6_par.begin(), psi6_par.end(), 0.0) / n_parents)
         << ",\"fmax_max\":" << *std::max_element(fmax_par.begin(), fmax_par.end()) << "}}\n";
 
-    // Optional coordinate dump for exact Hessian vibrational entropy in Python
+    // Optional coordinate dump for the harmonic Hessian calculation in Python
     std::ofstream hofs;
     if (dump_hess_n > 0) hofs.open(out_path + ".hess.jsonl");
 

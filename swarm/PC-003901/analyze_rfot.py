@@ -1,27 +1,16 @@
 #!/usr/bin/env python3
+"""Postprocess the submitted PC-003901 simulations.
+
+The PT analysis estimates overlap variance maxima by MBAR reweighting and
+computes a series of diagnostics. The legacy output names dQ_asym and
+mid_coex denote finite-window contrasts and pooled interior replicas,
+respectively. They do not assert a thermodynamic limit or coexistence.
+IS analysis includes exchange-energy statistics and harmonic Hessian sums.
 """
-Exact statistical analysis for PC-003901 (rfot_ups.cpp output):
-1. Exact MBAR / WHAM histogram reweighting of epsilon-PT cavity & bulk runs:
-   - Exact crossover field eps*(R, T) = argmax_eps Var(Q | eps)
-   - Exact bimodal branch separation Q_lo, Q_hi, Delta Q = Q_hi - Q_lo
-   - Exact free-energy difference Delta F_hi_lo(eps*) and barrier height Delta F_b
-   - Exact finite-T energy difference Delta U_hi_lo(eps*) = <H_pot>_hi - <H_pot>_lo
-   - Split-half stationarity check & PT acceptance/round-trip audit
-   - Jackknife error bars over independent reference configurations m = 0..M-1
-2. Radial overlap & energy profile analysis q(r), u(r):
-   - Plateau Q_hi(r->0), Q_lo(r->inf), effective radius R_eff(R,T), interface width w(R,T)
-   - Effective perimeter P_eff = 2 pi R_eff vs nominal 2 pi R
-3. Inherent-structure disk-exchange analysis (Cammarota et al. 2009):
-   - Cammarota E_s^{Cam} = E_ab - E_int_b - E_ext_a
-   - Symmetric cross-bond-subtracted dE_IS = 0.5*(E_ab + E_ba - E_a - E_b)
-   - Area-fraction mismatch regression (dphi -> 0 intercept!) & screened subset
-   - Exact interface width from IS radial displacement/overlap profile
-4. Exact 2N x 2N Hessian vibrational free energy Delta F_vib = (T/2) sum ln(lambda_hyb / lambda_par)
-"""
-import json, math, os, sys
+import json, math, sys
 import numpy as np
 from scipy.special import logsumexp
-from scipy.optimize import curve_fit, minimize_scalar
+from scipy.optimize import curve_fit
 
 XC = 1.25
 XC2 = XC * XC
@@ -43,7 +32,7 @@ def load_jsonl(path):
 
 def wham_mbar_free_energies(Q_by_rep, eps, beta_V, max_iter=2000, tol=1e-11):
     """
-    Exact MBAR (Bennett/Shirts-Chodera) for 1D linear bias -beta_V * eps * Q.
+    MBAR (Bennett/Shirts-Chodera) for 1D linear bias -beta_V * eps * Q.
     Returns dimensionless free energies f_k = -ln Z_k (shifted so f_0 = 0).
     """
     K = len(eps)
@@ -128,11 +117,11 @@ def analyze_pt_file(path, n_grid=401):
         log_w = beta_V * (eps_star - eps0) * Q_all - log_denom
         log_w -= logsumexp(log_w)
         w = np.exp(log_w)
-        # Split into low/high branches at Q_mid = <Q>(eps_star) (or valley minimum of P(Q)!)
+        # Use the reweighted mean for the split, regardless of modality.
         bins = np.linspace(0.0, 1.0, 51)
         hist, edges = np.histogram(Q_all, bins=bins, weights=w, density=True)
         centers = 0.5 * (edges[:-1] + edges[1:])
-        # Find two peaks (below and above 0.5) if bimodal; otherwise split at Q_mean
+        # These conditional means are descriptive when the histogram is unimodal.
         Q_star_mean = float(np.dot(w, Q_all))
         Q_lo_mask = Q_all < Q_star_mean
         Q_hi_mask = ~Q_lo_mask
@@ -142,7 +131,7 @@ def analyze_pt_file(path, n_grid=401):
         Q_hi = float(np.dot(w[Q_hi_mask], Q_all[Q_hi_mask]) / max(w_hi, 1e-15))
         E_lo = float(np.dot(w[Q_lo_mask], E_all[Q_lo_mask]) / max(w_lo, 1e-15))
         E_hi = float(np.dot(w[Q_hi_mask], E_all[Q_hi_mask]) / max(w_hi, 1e-15))
-        # Exact thermodynamic work W = int_{eps_0}^{eps_1} V_eff <Q>(eps) deps, and F(Q) barrier:
+        # A histogram-based barrier diagnostic, unrelated to the field-endpoint contrast.
         # Check valley between peaks in hist
         i_lo_pk = int(np.argmax(hist[:25]))
         i_hi_pk = 25 + int(np.argmax(hist[25:]))
@@ -153,17 +142,13 @@ def analyze_pt_file(path, n_grid=401):
             h_pk = math.sqrt(float(hist[i_lo_pk] * hist[i_hi_pk]))
             if h_min > 0:
                 barrier_T = math.log(h_pk / h_min)
-        # Also compute exact free energy integral per unit V_eff to take Q from 0.25 to 0.75:
-        # Using F(Q) = -T ln P(Q) at eps_star: F_hi - F_lo (with bias removed) = V_eff * eps_star * (Q_hi - Q_lo) + T ln(w_lo/w_hi)
-        # Wait: exact branch free energy difference at eps = 0 is:
-        # Delta F_0 = F_hi(eps=0) - F_lo(eps=0) = V_eff * eps_star * (Q_hi - Q_lo) - T * ln(w_hi / w_lo)
-        # (Check: at coexistence w_hi == w_lo, Delta F_0 = V_eff * eps_star * Delta Q!)
+        # Legacy diagnostic only. A linear extrapolation to zero bias assumes
+        # fixed branches and constant separation, which are not established.
         dF0_per_V = eps_star * (Q_hi - Q_lo) - (T / V_eff) * math.log(max(w_hi, 1e-12) / max(w_lo, 1e-12))
-        # Asymptotic low-eps / high-eps plateau overlaps (true Debye-Waller state jump!)
+        # Endpoints of the finite field window. The saved names are historical.
         Q_asym_lo = float(Qm[0])
         Q_asym_hi = float(Qm[-1])
         dQ_asym = Q_asym_hi - Q_asym_lo
-        # Also compute exact integrated free energy per unit V_eff across [eps_0, eps_end]
         return dict(
             eps_star=eps_star, Q_var_max=float(Qv[imax]),
             Q_mean_at_star=Q_star_mean, Q_lo=Q_lo, Q_hi=Q_hi, dQ=Q_hi - Q_lo,
@@ -175,12 +160,12 @@ def analyze_pt_file(path, n_grid=401):
             hist=hist.tolist(), hist_centers=centers.tolist(),
         )
 
-    # 1. Global pooled MBAR (same definition as eps* of ensemble-averaged chi_Q)
+    # 1. Pool all the reference samples before reweighting (diagnostic).
     pooled = solve_subset(rows)
     h0 = solve_subset(rows, half=0)
     h1 = solve_subset(rows, half=1)
 
-    # 2. Per-configuration eps*_m (EXACT Guiselin-Tarjus-Berthier Eq. 12 definition: <eps*_x>!)
+    # 2. Estimate eps*_m separately before averaging over references.
     eps_m = []
     dQ_m = []
     dF_m = []
@@ -199,7 +184,7 @@ def analyze_pt_file(path, n_grid=401):
     dF_m = np.asarray(dF_m)
     dU_m = np.asarray(dU_m)
 
-    # Also compute exact jackknife SE on pooled eps*
+    # Jackknife over references for the pooled peak only.
     jk_eps = []
     if M >= 4:
         for j in range(M):
@@ -250,7 +235,7 @@ def analyze_pt_file(path, n_grid=401):
         umhi_s = np.sum([r["u_mhi"] for r in rows], axis=0)
         umlo_s = np.sum([r["u_mlo"] for r in rows], axis=0)
 
-        # Prefer mid-eps high/low profiles (at coexistence!), fallback to edge replicas
+        # Use all non-edge fields with Q >= 0.55 or Q <= 0.30 if sufficiently populated.
         if np.sum(cmhi_s) > 1000 and np.sum(cmlo_s) > 1000:
             q_prof_hi = qmhi_s / np.maximum(cmhi_s, 1.0)
             q_prof_lo = qmlo_s / np.maximum(cmlo_s, 1.0)
@@ -357,7 +342,7 @@ def analyze_is_swap(path):
 
 
 def hessian_2d_logdet(cfg):
-    """Exact 2N x 2N Hessian of 2D non-additive r^-12 soft-sphere IS -> sum ln(lambda_pos)."""
+    """Positional 2N x 2N Hessian of 2D non-additive r^-12 soft-sphere IS -> sum ln(lambda_pos)."""
     x = np.asarray(cfg["x"], dtype=float)
     y = np.asarray(cfg["y"], dtype=float)
     s = np.asarray(cfg["s"], dtype=float)
@@ -405,7 +390,7 @@ def hessian_2d_logdet(cfg):
 
 
 def analyze_hess_file(path):
-    """Compute exact harmonic vibrational free energy difference dF_vib = (T/2) * 0.5*(ld_AB + ld_BA - ld_A - ld_B)."""
+    """Compute the harmonic vibrational contribution dF_vib = (T/2) * 0.5*(ld_AB + ld_BA - ld_A - ld_B)."""
     by_R = {}
     with open(path) as f:
         for line in f:

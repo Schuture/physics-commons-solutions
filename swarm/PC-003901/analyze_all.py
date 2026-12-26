@@ -1,74 +1,77 @@
 #!/usr/bin/env python3
+"""Recompute PC-003901 derived quantities and plots without overwriting the archive.
+
+By default, use the published component summaries. Supply --raw DIR to analyze
+fresh JSONL output instead. A partial replay writes only its available data.
 """
-Master statistical analysis & figure generator for PC-003901:
-Tests every piece of the amorphous mismatch free energy / energy decomposition
-on the exact 2D swap soft-sphere liquid of Guiselin, Tarjus & Berthier (2022, arXiv:2201.10183).
-Saves submission/PC-003901/rfot_ups_data.json and figures/*.png.
-"""
-import glob, json, math, os, sys
+import argparse
+import json
+import math
+import os
+from pathlib import Path
+
 import numpy as np
 from scipy.optimize import curve_fit
 
-sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import analyze_rfot as ar
+import review_checks
 
-WORK = "./.tmp/rfot-ups/prod"
-OUT_JSON = "submission/PC-003901/rfot_ups_data.json"
-FIG_DIR = "submission/PC-003901/figures"
-
-
-def load_hess():
-    hp = f"{WORK}/hess_all.json"
-    if os.path.exists(hp):
-        raw = json.load(open(hp))
-        return {str(float(k)): v for k, v in raw.items()}
-    return {}
+ARCHIVE = Path(__file__).resolve().with_name("rfot_ups_data.json")
 
 
-def main():
-    res = {
-        "bulk_L8": {},
-        "cav_N576": {},
-        "is_N576": {},
-        "is_N1024": {},
-        "hess_N576": load_hess(),
-        "decomposition": {},
-    }
-
-    for p in sorted(glob.glob(f"{WORK}/bulk_L8_T*.jsonl")):
-        d = ar.analyze_pt_file(p)
-        T = str(d["meta"]["T"])
-        res["bulk_L8"][T] = d
-
-    for p in sorted(glob.glob(f"{WORK}/cav_N576_T*_R*.jsonl")):
-        d = ar.analyze_pt_file(p)
-        T = str(d["meta"]["T"]); R = int(round(d["meta"]["R"]))
-        res["cav_N576"][f"T{T}_R{R}"] = d
-
-    for p in sorted(glob.glob(f"{WORK}/is_N576_T*.jsonl")):
-        if p.endswith(".hess.jsonl"):
+def read_replay(work):
+    res = {k: {} for k in ("bulk_L8", "cav_N576", "is_N576", "is_N1024", "hess_N576")}
+    for path in sorted(work.glob("*.jsonl")):
+        if path.name.endswith(".hess.jsonl"):
             continue
-        d = ar.analyze_is_swap(p)
-        T = str(d["meta"]["T"])
-        res["is_N576"][T] = d
-
-    for p in sorted(glob.glob(f"{WORK}/is_N1024_T*.jsonl")):
-        if p.endswith(".hess.jsonl"):
+        if path.name.startswith(("bulk_L8_T", "cav_N576_T")):
+            d = ar.analyze_pt_file(path)
+            t = str(d["meta"]["T"])
+            if d["meta"]["mode"] == "cavity_pt":
+                res["cav_N576"][f"T{t}_R{int(d['meta']['R'])}"] = d
+            else:
+                res["bulk_L8"][t] = d
+        elif path.name.startswith(("is_N576_T", "is_N1024_T")):
+            d = ar.analyze_is_swap(path)
+            t = str(d["meta"]["T"])
+            res[f"is_N{d['meta']['N']}"][t] = d
+            coords = Path(str(path) + ".hess.jsonl")
+            if coords.is_file():
+                res["hess_N576"][t] = ar.analyze_hess_file(coords)
+        else:
             continue
-        d = ar.analyze_is_swap(p)
-        T = str(d["meta"]["T"])
-        res["is_N1024"][T] = d
+        print(f"Read {path.name}", flush=True)
+    if not any(res.values()):
+        raise ValueError(f"No simulation files found in {work}")
+    return res
 
-    # Key helper to fetch R entry regardless of "2" vs "2.0"
-    def get_R(d, r):
-        rf = float(r)
-        ri = str(int(round(rf))) if abs(rf - round(rf)) < 1e-9 else None
-        if ri is not None and ri in d:
-            return d[ri]
-        return d.get(str(r)) or d.get(str(rf))
 
-    Ts = sorted(set(res["is_N576"].keys()) | set(res["bulk_L8"].keys()), key=float)
-    print("=== FULL TEMPERATURE DECOMPOSITION ===", flush=True)
+def get_R(rows, radius):
+    return rows.get(f"{float(radius):g}") or rows.get(str(float(radius)))
+
+
+def compare_pt(replay, archive):
+    """Keep replays separate from the original data, even when the settings agree."""
+    for group in ("bulk_L8", "cav_N576"):
+        for key, row in replay[group].items():
+            saved = archive[group].get(key)
+            if saved is None:
+                continue
+            print(f"\n{group} {key}")
+            print("            mean field +/- SE          overlap span    mean traversals")
+            for name, item in (("archive", saved), ("replay", row)):
+                print(f"{name:>8s}   {item['per_cfg_eps_mean']:.8f} +/- {item['per_cfg_eps_se']:.8f}"
+                      f"     {item['pooled']['dQ_asym']:.6f}         {item['round_trips_mean']:.3f}")
+            print(f"Same input metadata: {saved['meta'] == row['meta']}")
+
+
+def decompose(res):
+    """Rebuild the original fields, including legacy names used by the data file."""
+    res["decomposition"] = {}
+    temperatures = {d["meta"]["T"] for d in res["cav_N576"].values()}
+    temperatures.update(map(float, res["is_N576"]))
+    temperatures.update(map(float, res["bulk_L8"]))
+    Ts = [str(t) for t in sorted(temperatures)]
     for Ts_k in Ts:
         T = float(Ts_k)
         row = {"T": T}
@@ -142,7 +145,8 @@ def main():
                 row[f"Ups_app_R{R}_se"] = 0.5 * R * math.hypot(sec, seb)
                 row[f"Ups_app_dQasym_R{R}"] = 0.5 * R * (ec * dqa - eb * dqba)
                 row[f"Ups_app_dQasym_R{R}_se"] = 0.5 * R * math.hypot(sec * dqa, seb * dqba)
-                # Halo-subtracted geometric tension (raw & dQ_asym corrected, both Reff_int and Reff_tanh)
+                # Profile sensitivity under two radius choices. Legacy halo_share
+                # is a ratio at one T, not a fraction of the two-radius trend.
                 if Re > 0 and not math.isnan(Re):
                     row[f"Ups_geom_raw_R{R}"] = (R * R * ec - Re * Re * eb) / (2.0 * Re)
                     row[f"Ups_geom_dQasym_R{R}"] = (R * R * ec * dqa - Re * Re * eb * dqba) / (2.0 * Re)
@@ -164,7 +168,7 @@ def main():
             popt, pcov = curve_fit(lambda r, A, th: A * r**th, Rs, dEs, sigma=dE_ses, absolute_sigma=True, p0=[0.5, 1.0])
             row["IS_theta_dE"] = float(popt[1])
             row["IS_theta_dE_se"] = float(math.sqrt(pcov[1, 1]))
-            # Cammarota fixed theta=1 + curvature offset: dE_IS = 2*pi*Y_inf*R - c
+            # Descriptive finite-range fit at fixed theta=1, dE_IS = 2*pi*Y_inf*R - c.
             popt1, pcov1 = curve_fit(lambda r, yinf, c0: 2.0 * math.pi * yinf * r - c0, Rs, dEs, sigma=dE_ses, absolute_sigma=True, p0=[0.1, 0.5])
             row["IS_Y_inf"] = float(popt1[0])
             row["IS_Y_inf_se"] = float(math.sqrt(pcov1[0, 0]))
@@ -174,7 +178,7 @@ def main():
             poptc, pcovc = curve_fit(lambda r, A, th: A * r**th, Rs, Ess, p0=[1.0, 1.0])
             row["Cam_theta_Es"] = float(poptc[1])
             row["Cam_theta_Es_se"] = float(math.sqrt(pcovc[1, 1]))
-            # Also Cammarota 1-parameter Y_inf*R - delta*R^0.5 (2D analog of 0904.1522 Eq. 1: theta=1, omega=0.5)
+            # Alternative two-parameter fit, fixing theta=1 and omega=0.5.
             popt_om, pcov_om = curve_fit(lambda r, yinf, d0: 2.0 * math.pi * yinf * r - d0 * np.sqrt(r), Rs, dEs, sigma=dE_ses, absolute_sigma=True, p0=[0.2, 0.5])
             row["IS_Y_inf_om05"] = float(popt_om[0])
             row["IS_Y_inf_om05_se"] = float(math.sqrt(pcov_om[0, 0]))
@@ -202,176 +206,202 @@ def main():
                     row[f"hess_max_nneg_R{r}"] = hr["max_n_neg"]
 
         res["decomposition"][Ts_k] = row
-        msg = f"T={T:.3f}"
-        if "Ups_GTB_pc" in row:
-            msg += (f" | GTB={row['Ups_GTB_pc']:.4f}±{row['Ups_GTB_pc_se']:.4f} (/T={row['Ups_GTB_pc_over_T']:.3f})"
-                    f" | GTB_dQ={row['Ups_GTB_dQasym_pc']:.4f}±{row['Ups_GTB_dQasym_pc_se']:.4f}"
-                    f" | appR2={row['Ups_app_R2']:.4f} (dQ={row['Ups_app_dQasym_R2']:.4f}, geom={row.get('Ups_geom_dQasym_R2', float('nan')):.4f})"
-                    f" | appR4={row['Ups_app_R4']:.4f} (dQ={row['Ups_app_dQasym_R4']:.4f}, geom={row.get('Ups_geom_dQasym_R4', float('nan')):.4f})")
-        if "IS_Y_R8" in row:
-            msg += f" | IS_R8={row['IS_Y_R8']:.4f} (Yinf={row['IS_Y_inf']:.4f}, th={row['IS_theta_dE']:.3f}) | Cam_R8={row['Cam_Y_R8']:.4f}"
-        if "Ups_harm_R8" in row:
-            msg += f" | harm_R8={row['Ups_harm_R8']:.4f} (vib={row['Ups_vib_R8']:.4f})"
-        print(" ", msg, flush=True)
 
-    # Also check +1 size N=1024 IS comparison and save compact JSON (drop huge raw radial? Keep!)
-    for Ts_k, d1024 in sorted(res["is_N1024"].items(), key=lambda kv: float(kv[0])):
-        print(f"=== +1 SIZE IS N=1024 T={Ts_k} (psi6={d1024['meta']['psi6_mean']:.4f}, fmax={d1024['meta']['fmax_max']:.1e}) ===")
-        for rk in sorted(d1024["by_R"], key=float):
-            v = d1024["by_R"][rk]
-            print(f"  R={rk}: dE_IS/2piR={v['Y_IS_over_2piR']:.4f}±{v['dE_IS_se']/(2*math.pi*float(rk)):.4f} (Cam={v['Es_Cam_mean']/(2*math.pi*float(rk)):.4f}, Ec={v['Ecross_mean']/(2*math.pi*float(rk)):.4f})")
 
-    # Print screened |dphi|<0.02 IS summary
-    print("=== IS |dphi|<0.02 SCREENED CHECK ===")
-    for Ts_k in sorted(res["is_N576"], key=float):
-        d = res["is_N576"][Ts_k]["by_R"]
-        parts = []
-        for rk in ("2", "4", "8"):
-            v = get_R(d, rk)
-            if v:
-                parts.append(f"R={rk}: all={v['dE_IS_mean']:.3f}±{v['dE_IS_se']:.3f}, scr(n={v['dE_IS_screened_n']})={v['dE_IS_screened_mean']:.3f}±{v['dE_IS_screened_se']:.3f}, dphi0={v['dE_IS_dphi0']:.3f}")
-        print(f"  T={Ts_k}: " + " | ".join(parts))
+# Shared colors mark the same observables in each panel.
+RAW, WEIGHTED = "#195a93", "#b15412"
+APP, PROFILE = "#087868", "#864496"
+ENERGY, HARM = "#215461", "#bc405c"
+INK, GRID = "#183348", "#dce4eb"
 
-    # Print per-file convergence summary (pt_min, rt, sh, psi6)
-    print("=== CONVERGENCE / SPLIT-HALF ===")
-    for label, grp in [("bulk", res["bulk_L8"]), ("cav", res["cav_N576"])]:
-        for k, d in sorted(grp.items()):
-            print(f"  {label} {k}: M={d['M']}, pool={d['pooled']['eps_star']:.4f}±{d['pooled_jk_se_eps']:.4f}, pc={d['per_cfg_eps_mean']:.4f}±{d['per_cfg_eps_se']:.4f}, dQa={d['pooled']['dQ_asym']:.3f}, dQb={d['pooled']['dQ']:.3f}, pt_min={d['pt_acc_min']:.3f}, rt={d['round_trips_mean']:.1f}, sh={[round(x,4) for x in d['split_half_eps']]}, psi6_max={d['psi6_max']:.4f}")
 
-    os.makedirs(os.path.dirname(OUT_JSON), exist_ok=True)
-    with open(OUT_JSON, "w") as f:
-        json.dump(res, f, indent=2)
-    print(f"[done] saved {OUT_JSON}", flush=True)
-
-    # Figures
-    import matplotlib
-    matplotlib.use("Agg")
+def draw(res, outdir):
+    """Plot quantities in the report only for a full set of inputs."""
+    from matplotlib import use
+    use("Agg")
     import matplotlib.pyplot as plt
-    os.makedirs(FIG_DIR, exist_ok=True)
+    from matplotlib.ticker import FormatStrFormatter
+
+    outdir.mkdir(parents=True, exist_ok=True)
+    plt.rcParams.update({
+        "font.size": 10, "axes.spines.top": False, "axes.spines.right": False,
+        "axes.spines.left": False, "axes.spines.bottom": False,
+        "axes.titlesize": 12, "axes.titleweight": "bold", "axes.titlepad": 12,
+        "axes.labelcolor": INK, "text.color": INK, "axes.titlecolor": INK,
+        "xtick.color": INK, "ytick.color": INK, "xtick.major.size": 0,
+        "ytick.major.size": 0, "axes.axisbelow": True, "legend.frameon": False,
+        "legend.fontsize": 9, "legend.borderaxespad": 0.25, "lines.linewidth": 1.9,
+        "lines.markersize": 6, "font.family": "DejaVu Sans",
+    })
     dec = res["decomposition"]
-    Ts_f = sorted([float(k) for k in dec])
+    comparison = review_checks.compute(res)
+    is_keys = list(comparison["is_N576"])
+    cav_keys = list(comparison["cavity"])
 
-    def ser(key, err_key=None):
-        xs, ys, es = [], [], []
-        for t in Ts_f:
-            r = dec[str(t)]
-            if key in r and r[key] is not None and not math.isnan(r[key]):
-                xs.append(t); ys.append(r[key])
-                es.append(r.get(err_key, 0.0) if err_key else 0.0)
-        return xs, ys, es
+    def save(fig, name):
+        fig.savefig(outdir / name, dpi=160, bbox_inches="tight", pad_inches=0.15)
+        plt.close(fig)
 
-    # Fig 1: Unified mismatch tension vs T (energy vs harmonic FE vs cavity FE)
-    fig, axes = plt.subplots(1, 2, figsize=(11.2, 4.5))
+    def panel(ax, title, xlabel, ylabel):
+        ax.set_title(title, loc="left")
+        ax.set_xlabel(xlabel, labelpad=7)
+        ax.set_ylabel(ylabel, labelpad=7)
+        ax.grid(axis="y", color=GRID, lw=0.8)
+
+    def cooling(ax, keys):
+        # Temperature runs from warm to cold, matching the endpoint differences.
+        ax.set_xticks([float(t) for t in keys])
+        ax.xaxis.set_major_formatter(FormatStrFormatter("%.3f"))
+        ax.set_xlim(0.209, 0.061)
+        ax.set_xlabel("Temperature  $T$   (cooling →)", labelpad=7)
+
+    def curve(ax, keys, name, label, color, marker, se=False, divide=False, ls="-"):
+        x = np.array([float(t) for t in keys])
+        y = np.array([dec[t][name] for t in keys])
+        if divide:
+            y = y / x
+        yerr = [dec[t][name + "_se"] for t in keys] if se else None
+        ax.errorbar(x, y, yerr=yerr, capsize=4, color=color, marker=marker,
+                    ls=ls, label=label, elinewidth=1.35, markeredgewidth=1.2)
+
+    # Keep changes separate from ratios and show the null value.
+    fig, axes = plt.subplots(2, 2, figsize=(11.9, 8.6))
+    fig.subplots_adjust(wspace=0.29, hspace=0.52, left=0.085, right=0.98, top=0.945, bottom=0.125)
+    ax = axes[0, 0]
+    panel(ax, "A   Disk exchange at $R=8$", "", "Excess per nominal perimeter")
+    curve(ax, is_keys, "IS_Y_R8", "IS energy, 120 pairs", ENERGY, "o", se=True)
+    curve(ax, is_keys, "Ups_harm_R8", "Harmonic, 12 pairs", HARM, "D", ls="--")
+    cooling(ax, is_keys)
+    ax.set_ylim(0.045, 0.385)
+    ax.legend(loc="upper left")
+
+    ax = axes[0, 1]
+    panel(ax, "B   Two-radius cavity estimate", "", "Estimate")
+    ax.axhline(0, lw=1, color="#798b99")
+    curve(ax, cav_keys, "Ups_GTB_pc", "Raw", RAW, "o", se=True)
+    curve(ax, cav_keys, "Ups_GTB_dQasym_pc", "Overlap rescaling", WEIGHTED, "s", se=True, ls="--")
+    cooling(ax, cav_keys)
+    ax.set_ylim(-0.065, 0.24)
+    ax.legend(loc="upper right")
+
+    ax = axes[1, 0]
+    panel(ax, "C   Cavity change on cooling", "Estimate at 0.070 minus estimate at 0.200", "")
+    ax.axvline(0, color="#526c7d", ls=":", lw=1.5)
+    ax.set_xlim(-0.164, 0.122)
+    ax.set_ylim(-0.65, 1.9)
+    ax.set_yticks([])
+    ax.grid(axis="x", color=GRID, lw=0.8)
+    for y, (key, label, color, marker) in enumerate([
+            ("Ups_GTB_dQasym_pc", "Overlap rescaling", WEIGHTED, "s"),
+            ("Ups_GTB_pc", "Raw", RAW, "o")]):
+        change = comparison["changes"][key]
+        delta, error = change["cold_minus_warm"], change["se"]
+        ax.errorbar(delta, y, xerr=error, color=color, fmt=marker, ms=7, capsize=5, lw=2)
+        ax.text(-0.155, y + 0.28, label, color=color, weight="bold")
+        ax.text(0.113, y + 0.28, "$" + f"{delta:+.3f} \\pm {error:.3f}$", color=color, ha="right")
+
+    ax = axes[1, 1]
+    panel(ax, "D   Cavity ratios depend on the definition", "", "Point estimate divided by $T$")
+    ax.axhline(0, color="#798b99", lw=1)
+    for k, name, color, marker, ls in [
+            ("Ups_GTB_pc", "Raw", RAW, "o", "-"),
+            ("Ups_GTB_dQasym_pc", "Overlap rescaling", WEIGHTED, "s", "--"),
+            ("Ups_app_R4", "$R=4$, bulk subtraction", APP, "^", "-."),
+            ("Ups_geom_dQasym_R4", "$R=4$, profile + overlap", PROFILE, "D", ":")]:
+        curve(ax, cav_keys, k, name, color, marker, divide=True, ls=ls)
+    cooling(ax, cav_keys)
+    ax.set_ylim(-0.45, 1.55)
+    ax.legend(loc="upper left", ncol=2, columnspacing=0.85, fontsize=8.6)
+    fig.text(0.084, 0.016, "Bars show one standard error. IS bars describe pair sampling. "
+             "Rescaled cavity errors hold overlap contrasts fixed. Lines guide the eye.",
+             fontsize=9, color="#496273")
+    save(fig, "ups_vs_T.png")
+
+    # Radial profiles. The shaded bins also enter the integral effective radius.
+    fig, axes = plt.subplots(1, 2, figsize=(11.9, 4.15), sharey=True)
+    fig.subplots_adjust(wspace=0.10, left=0.08, right=0.985, top=0.85, bottom=0.18)
+    temps = {"0.2": "#b45118", "0.115": "#187368", "0.07": "#295b9d"}
+    for i, (ax, radius) in enumerate(zip(axes, (2, 4))):
+        panel(ax, f"{'AB'[i]}   Cavity radius $R={radius}$", "Distance from center  $r$",
+              r"$q_{\rm hi}(r)-q_{\rm lo}(r)$" if i == 0 else "")
+        ax.set_xlim(0, radius + 4)
+        ax.set_ylim(-0.055, 0.975)
+        ax.axhline(0, lw=1, color="#798b99")
+        ax.axvline(radius, lw=1.2, color=INK, ls="--")
+        ax.axvspan(radius + 2.5, radius + 4, color="#edf1f6", zorder=-1)
+        ax.text(radius + 3.25, 0.70, "Far bins", color="#5a7181", ha="center", fontsize=9)
+        for (t, color), ls in zip(temps.items(), ("-", "--", "-.")):
+            p = res["cav_N576"][f"T{t}_R{radius}"]["radial"]
+            ax.plot(p["r"], p["dq_r"], color=color, lw=1.75, ls=ls, label=f"$T={float(t):.3f}$")
+        ax.legend(loc="upper right")
+    save(fig, "radial_profiles.png")
+
+    # IS size dependence and the additive energy identity.
+    fig, axes = plt.subplots(1, 2, figsize=(11.9, 4.9))
+    fig.subplots_adjust(wspace=0.26, left=0.08, right=0.98, top=0.90, bottom=0.22)
     ax = axes[0]
-    for k, ek, lbl, mk, col in [
-        ("Cam_Y_R8", None, r"$E_s^{\rm Cam}/(2\pi R)$ ($R=8$, incl. $E_{\rm cross}$)", "s:", "tab:gray"),
-        ("IS_Y_R8", "IS_Y_R8_se", r"$\Delta E_{\rm IS}/(2\pi R)$ ($R=8$, cross-sub)", "o-", "tab:red"),
-        ("IS_Y_inf", "IS_Y_inf_se", r"$Y_\infty^{\rm IS}$ ($\Delta E_{\rm IS}=2\pi Y_\infty R-c$)", "^--", "tab:orange"),
-        ("Ups_harm_R8", None, r"$\Upsilon_{\rm harm}$ ($R=8$, $\Delta E_{\rm IS}+\Delta F_{\rm vib}$)", "D-", "tab:purple"),
-        ("Ups_GTB_pc", "Ups_GTB_pc_se", r"$\Upsilon_{\rm GTB}$ raw Eq. (12) ($R=2,4$)", "v-", "tab:blue"),
-        ("Ups_GTB_dQasym_pc", "Ups_GTB_dQasym_pc_se", r"$\Upsilon_{\rm GTB}^{\Delta Q}$ ($\Delta Q_{\rm asym}$-corr.)", "P--", "tab:cyan"),
-        ("Ups_app_R4", "Ups_app_R4_se", r"$\Upsilon_{\rm app}(R=4)$ bulk-sub", "x-", "tab:green"),
-    ]:
-        xs, ys, es = ser(k, ek)
-        if xs:
-            if ek:
-                ax.errorbar(xs, ys, yerr=es, fmt=mk, color=col, label=lbl, capsize=3, ms=5.5, lw=1.6)
-            else:
-                ax.plot(xs, ys, mk, color=col, label=lbl, ms=5.5, lw=1.6)
-    ax.axvline(0.115, color="k", ls=":", lw=0.9, alpha=0.5, label=r"$T_{\rm mct}=0.115$")
-    ax.set_xlabel("$T$")
-    ax.set_ylabel(r"Mismatch tension $\Upsilon(T)$ per unit perimeter")
-    ax.set_title("A. Energy vs free-energy mismatch estimators")
-    ax.set_ylim(-0.06, 0.45)
-    ax.legend(fontsize=6.5, frameon=True, loc="upper right")
-    ax.grid(alpha=0.25)
-
+    panel(ax, "A   Exchange energy vs disk radius", "Radius  $R$", r"$\langle\Delta E_{\rm IS}\rangle/(2\pi R)$")
+    series = [(t, 576) for t in is_keys] + [("0.07", 1024)]
+    colors = ["#a54313", "#cf8025", "#688646", "#087868", "#385198", "#794091", INK]
+    for color, (t, size) in zip(colors, series):
+        rows = comparison[f"is_N{size}"][t]
+        radii = sorted(rows, key=float)
+        style = "o-" if size == 576 else "s--"
+        ax.errorbar([float(r) for r in radii], [rows[r]["IS"] for r in radii],
+                    yerr=[rows[r]["IS_se"] for r in radii], fmt=style, color=color,
+                    lw=1.45, ms=4.6, capsize=2, label=f"{float(t):.3f}" if size == 576 else "0.070 (1024)")
+    ax.set_xticks([2, 3, 4, 5, 6, 8, 10])
+    ax.set_ylim(0.035, 0.35)
+    ax.legend(loc="upper left", ncol=2, title="$T$  ($N=576$ unless labeled)", title_fontsize=8.5,
+              columnspacing=0.8, fontsize=8.2, handlelength=1.8)
     ax = axes[1]
-    for k, lbl, mk, col in [
-        ("IS_Y_R8", r"$\Delta E_{\rm IS}/(2\pi R T)$ ($R=8$)", "o-", "tab:red"),
-        ("Ups_harm_R8", r"$\Upsilon_{\rm harm}/T$ ($R=8$)", "D-", "tab:purple"),
-        ("Ups_GTB_pc", r"$\Upsilon_{\rm GTB}/T$ raw", "v-", "tab:blue"),
-        ("Ups_GTB_dQasym_pc", r"$\Upsilon_{\rm GTB}^{\Delta Q}/T$", "P--", "tab:cyan"),
-        ("Ups_app_R4", r"$\Upsilon_{\rm app}(R=4)/T$", "x-", "tab:green"),
-    ]:
-        xs, ys, _ = ser(k)
-        if xs:
-            ax.plot(xs, [y/x for x, y in zip(xs, ys)], mk, color=col, label=lbl, ms=5.5, lw=1.6)
-    ax.axvline(0.115, color="k", ls=":", lw=0.9, alpha=0.5)
-    ax.set_xlabel("$T$")
-    ax.set_ylabel(r"$\Upsilon(T) / T$")
-    ax.set_title(r"B. Test of $\Upsilon \propto T$ (horizontal = proportional to $T$)")
-    ax.legend(fontsize=7.6, frameon=True)
-    ax.grid(alpha=0.25)
-    fig.tight_layout()
-    fig.savefig(f"{FIG_DIR}/ups_vs_T.png", dpi=150)
-    plt.close(fig)
+    panel(ax, "B   Energy contributions at $R=8$", "", "Energy per nominal perimeter")
+    curve(ax, is_keys, "Cam_Y_R8", "Including crossing pairs", INK, "s", ls="--")
+    curve(ax, is_keys, "IS_Y_R8", "Exchange excess", ENERGY, "o", se=True)
+    curve(ax, is_keys, "Ec_Y_R8", "Parent crossing pairs", WEIGHTED, "^", ls=":")
+    cooling(ax, is_keys)
+    ax.set_ylim(0.04, 0.48)
+    ax.legend(loc="upper left", fontsize=8.6)
+    fig.text(0.08, 0.042, "IS error bars show nominal pair standard errors. "
+             "Pairs reuse 30 parents at $N=576$ and 14 at $N=1024$.",
+             fontsize=9, color="#496273")
+    save(fig, "is_scaling.png")
 
-    # Fig 2: Cavity radial overlap profiles q_hi - q_lo across T=0.20, 0.115, 0.07
-    fig, axes = plt.subplots(1, 2, figsize=(10.5, 4.2))
-    for ax, R in zip(axes, (2, 4)):
-        for t in ("0.2", "0.115", "0.07"):
-            k = f"T{t}_R{R}"
-            if k in res["cav_N576"]:
-                rd = res["cav_N576"][k]["radial"]
-                ax.plot(rd["r"], rd["dq_r"], lw=1.7,
-                        label=f"$T={float(t):.3f}$ ($R_{{\\rm eff}}={rd['R_eff_int']:.2f}, w={rd['w_tanh']:.2f}$)")
-        ax.axvline(R, color="k", ls="--", lw=1.0, label=f"nominal $R={R}$")
-        ax.set_xlabel("$r$")
-        ax.set_ylabel(r"$q_{\rm hi}(r) - q_{\rm lo}(r)$")
-        ax.set_title(f"Cavity overlap profile ($R={R}$, $N=576$)")
-        ax.set_xlim(0, R + 4.0)
-        ax.set_ylim(-0.05, 0.90)
-        ax.legend(fontsize=7.5, frameon=True)
-        ax.grid(alpha=0.25)
-    fig.tight_layout()
-    fig.savefig(f"{FIG_DIR}/radial_profiles.png", dpi=150)
-    plt.close(fig)
 
-    # Fig 3: IS mismatch energy dE_IS/(2piR) vs R (+ N=1024 overlay) & E_cross dilution
-    fig, axes = plt.subplots(1, 2, figsize=(11.0, 4.3))
-    ax = axes[0]
-    cmap = plt.cm.viridis(np.linspace(0.1, 0.92, len(res["is_N576"])))
-    for col, (tk, isn) in zip(cmap, sorted(res["is_N576"].items(), key=lambda kv: -float(kv[0]))):
-        Rs = sorted(float(k) for k in isn["by_R"])
-        ys = [get_R(isn["by_R"], r)["Y_IS_over_2piR"] for r in Rs]
-        es = [get_R(isn["by_R"], r)["dE_IS_se"] / (2.0 * math.pi * r) for r in Rs]
-        ax.errorbar(Rs, ys, yerr=es, fmt="o-", color=col, capsize=3, ms=5, label=f"$T={float(tk):.3f}$ ($N=576$)")
-    if "0.07" in res["is_N1024"]:
-        d10 = res["is_N1024"]["0.07"]
-        Rs = sorted(float(k) for k in d10["by_R"])
-        ys = [get_R(d10["by_R"], r)["Y_IS_over_2piR"] for r in Rs]
-        es = [get_R(d10["by_R"], r)["dE_IS_se"] / (2.0 * math.pi * r) for r in Rs]
-        ax.errorbar(Rs, ys, yerr=es, fmt="s--", color="k", capsize=3, ms=4.5, label="$T=0.070$ ($N=1024$)")
-    ax.set_xlabel("$R$")
-    ax.set_ylabel(r"$\Delta E_{\rm IS}(R) / (2\pi R)$")
-    ax.set_title("A. Cross-bond-subtracted IS mismatch tension vs $R$")
-    ax.set_ylim(0.04, 0.355)
-    ax.legend(fontsize=7.0, frameon=True, ncol=2, loc="upper left")
-    ax.grid(alpha=0.25)
-
-    ax = axes[1]
-    xs_is = sorted([float(k) for k in res["is_N576"]])
-    ys_de = [dec[str(t)]["IS_Y_R8"] for t in xs_is]
-    ys_ec = [dec[str(t)]["Ec_Y_R8"] for t in xs_is]
-    ys_cam = [dec[str(t)]["Cam_Y_R8"] for t in xs_is]
-    ax.plot(xs_is, ys_cam, "s:", color="tab:gray", lw=1.7, label=r"Cammarota $E_s^{\rm Cam}/(2\pi R)$")
-    ax.plot(xs_is, ys_ec, "^--", color="tab:brown", lw=1.7, label=r"Pure cross-bond $E_{\rm cross}/(2\pi R)$")
-    ax.plot(xs_is, ys_de, "o-", color="tab:red", lw=1.8, label=r"Excess $\Delta E_{\rm IS}/(2\pi R)$")
-    if all("Ups_vib_R8" in dec[str(t)] for t in xs_is):
-        ys_vb = [dec[str(t)]["Ups_vib_R8"] for t in xs_is]
-        ys_hm = [dec[str(t)]["Ups_harm_R8"] for t in xs_is]
-        ax.plot(xs_is, ys_vb, "v-.", color="tab:blue", lw=1.5, label=r"Harmonic $\Delta F_{\rm vib}/(2\pi R)$")
-        ax.plot(xs_is, ys_hm, "D-", color="tab:purple", lw=1.7, label=r"$\Upsilon_{\rm harm}$ ($n=12$ subset)")
-    ax.set_xlabel("$T$")
-    ax.set_ylabel("Contribution per unit perimeter ($R=8$)")
-    ax.set_title(r"B. Breakdown of $E_s^{\rm Cam} = \Delta E_{\rm IS} + E_{\rm cross}$ and $\Delta F_{\rm vib}$")
-    ax.legend(fontsize=7.1, frameon=True)
-    ax.grid(alpha=0.25)
-    fig.tight_layout()
-    fig.savefig(f"{FIG_DIR}/is_scaling.png", dpi=150)
-    plt.close(fig)
-    print(f"[done] saved figures to {FIG_DIR}/", flush=True)
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    source = parser.add_mutually_exclusive_group()
+    source.add_argument("--raw", type=Path, help="directory of simulator JSONL files")
+    source.add_argument("--summary", type=Path, default=ARCHIVE, help="input data for reanalysis")
+    parser.add_argument("--out", type=Path, default=Path(".tmp/rfot-ups/analysis"),
+                        help="output directory for derived JSON and figures")
+    parser.add_argument("--no-figures", action="store_true")
+    args = parser.parse_args()
+    target = args.out / "rfot_ups_data.json"
+    if target.resolve() in (ARCHIVE.resolve(), args.summary.resolve()):
+        parser.error("choose a separate output directory to preserve the input data")
+    args.out.mkdir(parents=True, exist_ok=True)
+    if args.raw:
+        results = read_replay(args.raw)
+    else:
+        results = json.loads(args.summary.read_text())
+        # Check comparisons in the input before replacing the derived table.
+        review_checks.compute(results)
+    decompose(results)
+    target.write_text(json.dumps(results, indent=2, allow_nan=False) + "\n")
+    print(f"Saved {target}", flush=True)
+    archive = json.loads(ARCHIVE.read_text())
+    if args.raw:
+        compare_pt(results, archive)
+    full = all(set(archive[name]) <= set(results[name]) for name in archive)
+    if full:
+        review_checks.display(review_checks.compute(results))
+        if not args.no_figures:
+            os.environ.setdefault("MPLCONFIGDIR", str((args.out / ".mplconfig").resolve()))
+            draw(results, args.out / "figures")
+            print(f"Saved figures to {args.out / 'figures'}")
+    else:
+        print("Subset of simulations read. Skipping full comparison and plots.")
 
 
 if __name__ == "__main__":
