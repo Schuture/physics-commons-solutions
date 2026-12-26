@@ -9,15 +9,15 @@
 //      none    : H = I_8
 //      phase   : H_{x,0} = exp(i phi_0) I_8, H_{x,i} = exp(i phi_s) I_8
 //      scalar  : H_{x,mu} = h_{x,mu}[U] I_8 with local plaquette & Polyakov invariants
-//      adjoint : H_{x,mu}^{ab} = h_{x,mu} d^{ab} + a_d d^{abc} Q^c + a_f i f^{abc} Q^c + b_d d^{abc} P^c
+//      adjoint : H_{x,mu}^{ab} = h_{x,mu} delta^{ab} + a_d d^{abc} Q^c + a_f i f^{abc} Q^c + b_d d^{abc} P^c
 //      ferm_reg: diagnostic meromorphic local-resolvent kernel (tests pole/boundary effects)
 //  - Exact analytic Ito divergence term D_{x,mu,b} K_{x,mu}^{ab} for all kernels.
 //  - Euler-Maruyama and a two-stage stochastic Runge-Kutta update.
 //    "rk2" denotes the stages, with no claim of weak order two on the group.
 //    "rk2-legacy" replays the originally archived scalar sign error.
 //  - SL(3,C) gauge cooling (with tunable sweep count and step size).
-//  - Exact phase-quenched HMC (with exact log|det M| Metropolis accept/reject) for
-//    mu=0 exact checks and mu>0 exact phase reweighting benchmarks.
+//  - Phase-quenched HMC with dense log|det M| Metropolis accept/reject for
+//    mu=0 tests and finite-sample phase reweighting at mu>0.
 //  - Online correctness diagnostics: unitarity norm, generalized drift histogram,
 //    boundary terms B_K(Y; O) binned by BOTH unitarity norm and drift magnitude,
 //    and Schwinger-Dyson identities <L_K O>=0 and <L_1 O>=0.
@@ -26,7 +26,6 @@
 
 #include <algorithm>
 #include <array>
-#include <cassert>
 #include <cmath>
 #include <complex>
 #include <cstdint>
@@ -1391,7 +1390,7 @@ static bool cl_step_rk2(Lattice& lat, const KernelParams& kp, double eps,
 }
 
 // ============================================================
-// Exact Phase-Quenched HMC (with exact log|det M| Metropolis!)
+// Phase-quenched HMC with dense log|det M| evaluation
 // ============================================================
 static void project_su3(M3& U) {
     // Gram-Schmidt rows of 3x3 matrix to exact SU(3)
@@ -1465,6 +1464,15 @@ struct ComplexSeries {
     }
 };
 
+// These calls compute the initial HMC force and inverse, and the test fields.
+// They must run in release builds too, even when NDEBUG disables assertions.
+static void require_solve(bool ok, const char* stage = "self-test") {
+    if (!ok) {
+        std::cerr << "Fermion matrix evaluation failed during " << stage << "\n";
+        std::exit(3);
+    }
+}
+
 // ============================================================
 // Self-test Suite
 // ============================================================
@@ -1530,13 +1538,13 @@ static int run_selftest() {
     Lattice lat(2, 4, 5.1, 0.15, 0.35);
     lat.set_hot(rng, 0.25, true);
 
-    // Check mu=0 staggered determinant positivity & eigenvalue pairing
+    // Check the determinant phase and two observables at zero chemical potential
     {
         Lattice l0(2, 4, 5.1, 0.15, 0.0);
         l0.set_hot(rng, 0.3, false); // SU(3)
         std::vector<cd> Minv, work; std::vector<int> ipiv; cd ld;
         bool ok = l0.invert_M(Minv, ld, ipiv, work);
-        assert(ok);
+        require_solve(ok);
         cd pbp, nq; l0.ferm_observables(Minv, pbp, nq);
         check("mu=0 SU(3) Im(log det M) = 0", std::abs(ld.imag()), 1e-12);
         check("mu=0 SU(3) Im(pbp) = 0", std::abs(pbp.imag()), 1e-12);
@@ -1560,8 +1568,8 @@ static int run_selftest() {
     latg.gauge_transform(gfield);
 
     StepData sd1, sd2;
-    assert(eval_all(lat, kp_adj, sd1, true));
-    assert(eval_all(latg, kp_adj, sd2, true));
+    require_solve(eval_all(lat, kp_adj, sd1, true));
+    require_solve(eval_all(latg, kp_adj, sd2, true));
 
     check("SL(3,C) inv: S_g", std::abs(sd1.Sg - sd2.Sg) / std::max(1.0, std::abs(sd1.Sg)), 1e-11);
     check("SL(3,C) inv: log det M", std::abs(sd1.logdet - sd2.logdet), 1e-11);
@@ -1623,8 +1631,8 @@ static int run_selftest() {
             lp.U[test_l] = proj_sl3(expm_sl3(I * h * ALG.T[a]) * lat.U[test_l]);
             lm.U[test_l] = proj_sl3(expm_sl3(-I * h * ALG.T[a]) * lat.U[test_l]);
             StepData sdp, sdm;
-            assert(eval_all(lp, kp_adj, sdp, true));
-            assert(eval_all(lm, kp_adj, sdm, true));
+            require_solve(eval_all(lp, kp_adj, sdp, true));
+            require_solve(eval_all(lm, kp_adj, sdm, true));
             cd fd_kr = (-(sdp.Sg - sdm.Sg) + (sdp.logdet - sdm.logdet)) / (2.0 * h);
             eFD_Kraw = std::max(eFD_Kraw, std::abs(fd_kr - sd1.Kraw[8*test_l+a]));
             // divK[a] = sum_b D_b K^{ab}
@@ -1642,8 +1650,8 @@ static int run_selftest() {
             lp.U[test_l] = proj_sl3(expm_sl3(I * h * ALG.T[b]) * lat.U[test_l]);
             lm.U[test_l] = proj_sl3(expm_sl3(-I * h * ALG.T[b]) * lat.U[test_l]);
             StepData sdp, sdm;
-            assert(eval_all(lp, kp_adj, sdp, true));
-            assert(eval_all(lm, kp_adj, sdm, true));
+            require_solve(eval_all(lp, kp_adj, sdp, true));
+            require_solve(eval_all(lm, kp_adj, sdm, true));
             for (int a = 0; a < 8; ++a)
                 fd_div[a] += (sdp.kl[test_l].K[8*a+b] - sdm.kl[test_l].K[8*a+b]) / (2.0 * h);
             dP_fd[b]   = (sdp.Pavg - sdm.Pavg) / (2.0 * h);
@@ -1795,7 +1803,7 @@ static int run_selftest() {
     double nu_before = latc.unitarity_norm();
     gauge_cool(latc, 20, 0.05);
     double nu_after = latc.unitarity_norm();
-    StepData sdc; assert(eval_all(latc, kp_adj, sdc, true));
+    StepData sdc; require_solve(eval_all(latc, kp_adj, sdc, true));
     std::cout << "[INFO] Gauge cooling N_U: " << nu_before << " -> " << nu_after << "\n";
     check("Cooling reduces/preserves N_U", (nu_after <= nu_before + 1e-12) ? 0.0 : 1.0, 0.5);
     check("Cooling preserves Plaquette", std::abs(sdc.Pavg - sd1.Pavg), 1e-11);
@@ -2003,7 +2011,7 @@ static void run_hmc(const Config& cfg) {
     std::vector<cd> Minv, work;
     std::vector<int> ipiv;
     double Spq = 0.0; cd logdet = 0.0;
-    assert(pq_force_and_S(lat, F, Spq, logdet, Minv, ipiv, work));
+    require_solve(pq_force_and_S(lat, F, Spq, logdet, Minv, ipiv, work), "HMC initialization");
 
     int acc = 0, tot_traj = cfg.therm + cfg.steps;
     ComplexSeries sP, sPol, sPolAbs, spbp, snq, sPhase;
@@ -2047,7 +2055,7 @@ static void run_hmc(const Config& cfg) {
         }
 
         if (traj >= cfg.therm && ((traj - cfg.therm) % cfg.hmc_meas == 0)) {
-            if (!accept) assert(lat.invert_M(Minv, logdet, ipiv, work));
+            if (!accept) require_solve(lat.invert_M(Minv, logdet, ipiv, work), "rejected HMC measurement");
             cd Pavg, Pinv, Pol, Poli, pbp, nq;
             lat.plaquettes(Pavg, Pinv);
             lat.polyakov_avg(Pol, Poli);

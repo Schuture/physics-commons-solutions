@@ -1,7 +1,6 @@
 #!/usr/bin/env python3
-"""Optional figure for Section 4.2. Requires Matplotlib, in addition to the standard library."""
+"""Optional figures for Section 4.2. Requires Matplotlib, in addition to the standard library."""
 import os
-from pathlib import Path
 from statistics import mean
 import tempfile
 
@@ -83,7 +82,67 @@ def draw():
     plt.close(fig)
 
 
+def draw_corrected():
+    """Show the initial cut, all measured excursions and the observable histories."""
+    import matplotlib.pyplot as plt
+    from matplotlib.lines import Line2D
+    from matplotlib.patches import Patch
+    from review_extended import corrected_trace, hmc, complex_column, ratio
+
+    runs = {tag: corrected_trace(tag) for tag in ("A", "B")}
+    ref = hmc()
+    colors = ["#096584", "#bd481d"]
+    muted = "#425a69"
+    shade = "#e6edf1"
+    gray = "#5c6871"
+    fig = plt.figure(figsize=(11.0, 6.7), facecolor="white")
+    gs = fig.add_gridspec(2,2,left=.087,right=.97,top=.805,bottom=.12,
+                          hspace=.55,wspace=.21)
+    fig.text(.055,.93, r"Corrected sc_poly runs at $\mu a=0.30$", weight="bold", size=16)
+    fig.text(.055,.871, "The top panels show every measurement. The bottom panels show five-point means.",
+             color=muted, size=10.7)
+    handles = [Line2D([],[],color=c,lw=2.6) for c in colors] + [
+        Patch(facecolor=shade), Line2D([],[],color=gray,lw=1.3,ls=(0,(4,3)))]
+    fig.legend(handles, ["Start A", "Start B", "Initial cut", "Full RW (90)"], ncol=2,
+               loc="upper right", frameon=False,bbox_to_anchor=(.98,.988),handlelength=1.9,
+               columnspacing=1.6)
+    panels=[("NU",r"Unitarity norm $\mathcal{N}_U$"),
+            ("Nkern",r"Maximum drift $N_{\rm kern}$"),
+            ("P_re",r"Plaquette $\mathrm{Re}\,P$"),
+            ("pbp_re",r"Condensate $\mathrm{Re}\,\bar\psi\psi$")]
+    def blocks(xs):
+        return [mean(xs[i:i+5]) for i in range(0,len(xs),5)]
+    for j,(key,label) in enumerate(panels):
+        ax = fig.add_subplot(gs[j//2,j%2])
+        ax.set_title(label)
+        ax.set_xlim(0,5.23)
+        ticks=[0,.4,1.2,2,2.8,3.6,4.4,5.2]
+        ax.set_xticks(ticks,[f"{x:g}" for x in ticks])
+        ax.set_axisbelow(True)
+        ax.grid(axis="y",color="#dce4ea",lw=.8)
+        ax.tick_params(axis="both",pad=6)
+        ax.axvspan(0,.4,color=shade,lw=0,zorder=-1)
+        if j>=2:
+            value = ratio(complex_column(ref,"phase"),complex_column(ref,key[:-3]),10)[0]
+            ax.axhline(value.real,color=gray,ls=(0,(4,3)),lw=1.2)
+        for tag,color in zip(("A","B"),colors):
+            t = runs[tag]
+            times = [i*.002 for i in t["step"]]
+            if j<2:
+                ax.plot(times,t[key],color=color,lw=1.45)
+            else:
+                ax.plot(blocks(times),blocks(t[key]),color=color,lw=1.55,marker="o",ms=3.7)
+        ax.margins(y=.10)
+        if j==0:
+            ax.set_ylim(bottom=0)
+    fig.text(.53,.038,"Langevin time from the initial HMC configuration",color=muted,
+             ha="center",size=11)
+    fig.savefig(HERE/"history_corrected.png", dpi=170, metadata={"Software":"plot_mu030.py"})
+    plt.close(fig)
+
+
 if __name__ == "__main__":
     with tempfile.TemporaryDirectory(dir=os.environ.get("TMPDIR", str(HERE))) as cache:
         os.environ["MPLCONFIGDIR"] = cache
         draw()
+        draw_corrected()

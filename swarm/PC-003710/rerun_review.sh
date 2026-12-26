@@ -13,9 +13,15 @@ hmc=(--mode hmc --Ns 4 --Nt 4 --beta 4.8 --mq 0.1 --hmc-md 6 --hmc-dt 0.045 --hm
     --save-cfg "$dest/cfg101.bin" --out "$dest/hmc_mu0.csv" > "$dest/hmc_mu0.log"
 "$exe" "${hmc[@]}" --mu 0.30 --load-cfg "$dest/cfg101.bin" --therm 30 --steps 180 --seed 102 \
     --save-cfg "$dest/start_A.bin" --out "$dest/hmc_mu030_A.csv" > "$dest/hmc_mu030_A.log"
-# B is an independent hot initialization at mu a = 0.30.
-"$exe" "${hmc[@]}" --mu 0.30 --hot --therm 100 --steps 180 --seed 1102 \
-    --save-cfg "$dest/start_B.bin" --out "$dest/hmc_mu030_B.csv" > "$dest/hmc_mu030_B.log"
+# Use a separate hot start for B. These HMC steps only prepare the field.
+bash "$(dirname "${BASH_SOURCE[0]}")/prepare_B.sh" "$exe" "$dest"
+
+# Check the legacy scalar stream against the first archived measurements.
+"$exe" --mode cl --kernel scalar --c1 0,0.20 --c2 0,-0.20 --c3 0.15,0 --c4 0.15,0 \
+    --stepper rk2-legacy --force-schur --Ns 4 --Nt 4 --beta 4.8 --mq 0.1 --mu 0.30 \
+    --load-cfg "$dest/cfg101.bin" --therm 200 --therm-eps 0.002 --steps 20 --eps 0.002 \
+    --meas 10 --cool 10 --max-U 50 --seed 503 \
+    --out "$dest/legacy_prefix.csv" > "$dest/legacy_prefix.log"
 
 # Record from step zero to make both starting conditions visible. The analysis
 # reports the 200-step cut and split histories separately.

@@ -8,8 +8,8 @@ dest="${2:?supply the new data directory}"
 tag="${3:?supply A or B}"
 scratch="${4:-$dest}"
 case "$tag" in
-  A) first=1503 ;;
-  B) first=2503 ;;
+  A) first=1503; last=6 ;;
+  B) first=2503; last=6 ;;
   *) echo "expected A or B" >&2; exit 2 ;;
 esac
 start="$scratch/start_${tag}.bin"
@@ -18,7 +18,7 @@ work="$scratch/segments_${tag}"
 mkdir -p "$work"
 # Write each fully generated segment separately, then join the rows in time order.
 offset=0
-for j in 0 1 2 3 4 5 6; do
+for ((j=0; j<=last; ++j)); do
     if [[ $j == 0 ]]; then n=200; else n=400; fi
     prev="$start"
     start="$work/$j.bin"
@@ -42,7 +42,7 @@ done
 : > "$prefix.log"
 : > "$prefix.csv"
 offset=0
-for j in 0 1 2 3 4 5 6; do
+for ((j=0; j<=last; ++j)); do
     if [[ $j == 0 ]]; then n=200; else n=400; fi
     cat "$work/$j.log" >> "$prefix.log"
     awk -F, -v OFS=, -v offset="$offset" 'NR==1 { if(!offset) print; next } {$1+=offset; print}' "$work/$j.csv" >> "$prefix.csv"
