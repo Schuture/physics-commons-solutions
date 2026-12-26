@@ -1,12 +1,13 @@
-"""Suites 1 & 2: Dense (F, omega, phi) phase diagram & (Eg0, d0) ablation for MgO."""
+"""Original field scan and gap/coupling variations. The low-field extension uses run_low_field.py."""
+from paths import DATA_DIR, BIN_DIR, json_safe
 import json, os, subprocess, sys, time
 import numpy as np
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from params_theory import EV, A_LAT, init_mgo_params, compute_all_params
 
-BIN = ".tmp/pc5953/mgo_sbe"
-OUT_DIR = "submission/PC-005953/data"
+BIN = BIN_DIR / "mgo_sbe"
+OUT_DIR = DATA_DIR
 os.makedirs(OUT_DIR, exist_ok=True)
 
 def run_jobs(lines):
@@ -89,7 +90,7 @@ def fit_eg_phase(obs_df, eg_grid, model_dfs, sigma_phi=0.10, dr_cut=1e-3, ba_cut
     )
 
 def fit_eg_spec(obs_df, eg_grid, model_dfs, eg0_ref=7.8):
-    """Independent secondary retrieval: normalized log10 harmonic plateau spectrum."""
+    """Secondary normalized log10 profile fit to the phase-averaged two-color intensity."""
     A_obs = obs_df[:, 1]
     Amax = float(np.max(A_obs))
     if Amax <= 0:
@@ -123,7 +124,7 @@ def eval_point(nb, eg0_ev, vsp_ev, F0, lam_nm, phi_deg, Nc=16, spc=128, T2_fs=2.
     omega = 45.56335 / lam_nm
     phi = np.deg2rad(phi_deg)
     eg_w = eg0_ev / (omega * EV)
-    # Plateau window: even orders from just below gap up to min(cutoff+margin, 28 eV)
+    # Even orders from just below the reference gap. See solution.md for the upper bound.
     qmin = max(2, int(np.floor(eg_w)) // 2 * 2)
     qmax = min(50, max(qmin + 14, int(np.ceil((eg0_ev + 16.0) / (omega * EV))) // 2 * 2))
     if qmax <= qmin: qmax = qmin + 10
@@ -152,6 +153,7 @@ def eval_point(nb, eg0_ev, vsp_ev, F0, lam_nm, phi_deg, Nc=16, spc=128, T2_fs=2.
     pop_full, df_full = res[0]
     mdfs = [r[1] for r in res[idx_mod:]]
     i0_exact = int(np.argmin(np.abs(eg_grid - eg0_ev)))
+    # In-sample identity by construction. See run_revision.py for mismatched T2.
     df_undr = mdfs[i0_exact]
 
     # Expand grid once if FULL hit edge!
@@ -180,7 +182,7 @@ def eval_point(nb, eg0_ev, vsp_ev, F0, lam_nm, phi_deg, Nc=16, spc=128, T2_fs=2.
     spec_f = fit_eg_spec(df_full, eg_grid, mdfs, eg0_ref=eg0_ev)
     spec_u = fit_eg_spec(df_undr, eg_grid, mdfs, eg0_ref=eg0_ev)
 
-    # Compute exact theoretical dimensionless parameters from full 4-band MgO Hamiltonian!
+    # Compute candidate predictors from the four-band Hamiltonian.
     p4 = init_mgo_params(4, eg0_ev, vsp_ev, 0.0)
     tp = compute_all_params(F0, omega, phi, p4, 4)
 
@@ -218,12 +220,12 @@ def eval_point(nb, eg0_ev, vsp_ev, F0, lam_nm, phi_deg, Nc=16, spc=128, T2_fs=2.
 def fmt(rec):
     ff = rec["fit_full"]; fu = rec["fit_undr"]; fa = rec["fit_adia"]
     if not ff.get("resolved"):
-        return f"lam={rec['lam_nm']:4d} phi={rec['phi_deg']:4.1f} F={rec['F0']:.3f} eg0={rec['eg0_ev']:.1f} vsp={rec['vsp_ev']:.2f} | UNRESOLVED (n={ff.get('n_harm',0)})"
+        return f"lam={rec['lam_nm']:4d} phi={rec['phi_deg']:4.1f} F={rec['F0']:.5g} eg0={rec['eg0_ev']:.1f} vsp={rec['vsp_ev']:.2f} | UNRESOLVED (n={ff.get('n_harm',0)})"
     dP = ff["P"] - rec["eg0_ev"]
     dPa = fa["P"] - rec["eg0_ev"] if (fa and fa.get("resolved")) else np.nan
     sf = ff["sigma_F0"]
     ratio = abs(dP) / sf if (sf and sf > 0 and not np.isnan(sf)) else np.nan
-    return (f"lam={rec['lam_nm']:4d} phi={rec['phi_deg']:4.1f} F={rec['F0']:.3f} eg0={rec['eg0_ev']:.1f} vsp={rec['vsp_ev']:.2f} | "
+    return (f"lam={rec['lam_nm']:4d} phi={rec['phi_deg']:4.1f} F={rec['F0']:.5g} eg0={rec['eg0_ev']:.1f} vsp={rec['vsp_ev']:.2f} | "
             f"pop={rec['pop_end']:.2e} dP={dP:+.3f} (loc={ff['P_loc']-rec['eg0_ev']:+.3f}) sig0={sf:.3f} |dP|/sig={ratio:.2f} "
             f"dPa={dPa:+.3f} rmse={ff['rmse']:.3f} dPhi={rec['rms_dphi_fu']:.3f} slip={ff['phase_slip']}")
 
@@ -240,7 +242,7 @@ def main():
             s1a.append(rec)
             print("  " + fmt(rec), flush=True)
     with open(f"{OUT_DIR}/suite1a_phi0.json", "w") as f:
-        json.dump(s1a, f, indent=1)
+        json.dump(json_safe(s1a), f, indent=1, allow_nan=False)
     print(f"Suite 1a done in {time.time()-t0:.1f}s ({len(s1a)} pts)\n", flush=True)
 
     # Suite 1b: phi = 45 deg (exact 3b periodic G-K slice of 4b MgO)
@@ -255,7 +257,7 @@ def main():
             s1b.append(rec)
             print("  " + fmt(rec), flush=True)
     with open(f"{OUT_DIR}/suite1b_phi45.json", "w") as f:
-        json.dump(s1b, f, indent=1)
+        json.dump(json_safe(s1b), f, indent=1, allow_nan=False)
     print(f"Suite 1b done in {time.time()-t1:.1f}s ({len(s1b)} pts)\n", flush=True)
 
     # Suite 2: (Eg0, vsp) ablation at phi = 0 (exact 2b slice)
@@ -272,7 +274,7 @@ def main():
                 s2.append(rec)
                 print("  " + fmt(rec), flush=True)
     with open(f"{OUT_DIR}/suite2_ablation.json", "w") as f:
-        json.dump(s2, f, indent=1)
+        json.dump(json_safe(s2), f, indent=1, allow_nan=False)
     print(f"Suite 2 done in {time.time()-t2:.1f}s ({len(s2)} pts)\n", flush=True)
     print(f"ALL Suites 1+2 finished in {time.time()-t0:.1f}s")
 

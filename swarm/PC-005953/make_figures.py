@@ -1,246 +1,255 @@
-"""Generate publication-quality figures for PC-005953 in submission/PC-005953/."""
-import json, os, sys
-import numpy as np
+"""Make all figures from the saved scans and phase libraries, with no field interpolation."""
+import csv
 import matplotlib
-matplotlib.use("Agg")
+matplotlib.use('Agg')
 import matplotlib.pyplot as plt
-from matplotlib.colors import LogNorm
+from matplotlib.patches import Patch, Rectangle
+from matplotlib.lines import Line2D
+from matplotlib.ticker import MaxNLocator
+import numpy as np
 
-sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from deep_analysis import load_refined, roc_auc
+from analysis_revision import load, weights, roc
+from paths import HERE, DATA_DIR
+from run_revision import records, shifts
 
-OUT = "submission/PC-005953"
-DATA = f"{OUT}/data"
+INK = '#17384a'
+BLUE = '#235f95'
+GREEN = '#08786a'
+RED = '#b54429'
+PURPLE = '#6c5395'
+MUTED = '#496574'
+GRAY = '#e6ebee'
+COLORS = dict(fail='#f8c1a6', pass_='#c2e7dd', edge='#f9e29c', unresolved=GRAY)
+COLORS['pass'] = COLORS.pop('pass_')
 
 plt.rcParams.update({
-    "font.size": 10, "axes.labelsize": 11, "axes.titlesize": 11,
-    "legend.fontsize": 8.5, "figure.dpi": 180, "savefig.bbox": "tight",
+    'font.size': 10, 'text.color': INK, 'axes.labelcolor': INK,
+    'axes.titlelocation':'left', 'axes.titleweight':'bold', 'axes.titlesize':11,
+    'axes.spines.right':False, 'axes.spines.top':False, 'axes.edgecolor':'#abc0c7',
+    'font.family':'DejaVu Sans', 'xtick.color':MUTED, 'ytick.color':MUTED,
+    'axes.axisbelow':True, 'grid.color':'#dce5e8', 'grid.linewidth':.7,
+    'legend.frameon':False, 'legend.fontsize':9, 'savefig.facecolor':'white',
+    'figure.dpi':150, 'savefig.dpi':180, 'savefig.bbox':'tight',
 })
 
-def fig1_phase_diagram(rows):
-    fig, axes = plt.subplots(1, 2, figsize=(11.2, 4.4), sharey=True)
-    for ax, tag, title in [
-        (axes[0], "MgO_phi0",  r"MgO $\varphi = 0^\circ$ ($\Gamma$–X)"),
-        (axes[1], "MgO_phi45", r"MgO $\varphi = 45^\circ$ ($\Gamma$–K)"),
-    ]:
-        sub = [r for r in rows if r["tag"] == tag]
-        lams = np.array(sorted(set(r["lam_nm"] for r in sub)))
-        Fs = np.array(sorted(set(r["F0"] for r in sub)))
-        Z = np.full((len(Fs), len(lams)), np.nan)
-        Xi = np.full((len(Fs), len(lams)), np.nan)
-        Fbl = np.full((len(Fs), len(lams)), np.nan)
-        gK = np.full((len(Fs), len(lams)), np.nan)
-        for r in sub:
-            i = np.where(Fs == r["F0"])[0][0]
-            j = np.where(lams == r["lam_nm"])[0][0]
-            Z[i, j] = max(r["z"], 0.05)
-            Xi[i, j] = r["Xi_AS_eff"]
-            Fbl[i, j] = r["F_bloch"]
-            gK[i, j] = r["gamma_K"]
-        # Use pcolormesh on centered edges
-        pcm = ax.pcolormesh(lams, Fs * 51.422, Z, norm=LogNorm(vmin=0.1, vmax=15.0),
-                            cmap="RdYlBu_r", shading="nearest")
-        # Mark smooth trajectory-avg AC-Stark contour chi_AS_eff = 0.0028 (representative onset)
-        cs_xi = ax.contour(lams, Fs * 51.422, Xi, levels=[0.8, 1.5], colors="black", linewidths=[1.6, 1.0], linestyles=["-", "--"], alpha=0.85)
-        # Also plot failing contours F_bloch = 3, 5
-        cs_fb = ax.contour(lams, Fs * 51.422, Fbl, levels=[3.0, 5.0], colors="cyan", linewidths=1.3, linestyles=":")
-        ax.clabel(cs_fb, fmt={3.0: r"$\mathcal{F}=3$", 5.0: "5"}, fontsize=8, inline=True)
-        # Plot legend-proxy note via title/legend instead of crowded contour labels
-        ax.plot([], [], "k-", lw=1.6, label=r"$\Xi_{\rm AS}^{\rm eff}=0.8$")
-        ax.plot([], [], "k--", lw=1.0, label=r"$\Xi_{\rm AS}^{\rm eff}=1.5$")
-        ax.plot([], [], "c:", lw=1.3, label=r"$\mathcal{F}=3,5$")
-        if tag == "MgO_phi0":
-            ax.legend(fontsize=7.2, loc="upper right", framealpha=0.85)
-        # Highlight exact markers where |P-P0| > sigma_retrieval
-        for r in sub:
-            m = "x" if r["fail"] else "o"
-            fc = "white" if not r["fail"] else "black"
-            ax.scatter(r["lam_nm"], r["F0"] * 51.422, s=26, marker=m, color=fc, linewidths=1.0, zorder=5)
-        ax.set_xlabel(r"Drive wavelength $\lambda$ (nm)")
-        ax.set_title(title)
-        ax.set_xticks(lams)
-    axes[0].set_ylabel(r"Peak field $F_0$ (V/$\mathrm{\AA}$)")
-    cb = fig.colorbar(pcm, ax=axes, shrink=0.92, pad=0.02)
-    cb.set_label(r"$|P_{\rm full} - P_0| / \sigma_{\rm retrieval}$ ($\sigma_\Phi = 0.10$ rad)")
-    fig.suptitle(r"Failure boundary of field-free band-gap reconstruction in rocksalt MgO ($E_{g0}=7.8$ eV)")
-    fig.savefig(f"{OUT}/fig1_phase_diagram.png")
+
+def rows(name='fields'):
+    with (DATA_DIR / (name+'.csv')).open() as f:
+        out = []
+        for row in csv.DictReader(f):
+            for k, v in row.items():
+                if v in ['True','False']:
+                    row[k] = v == 'True'
+                elif v == '':
+                    row[k] = None
+                elif k not in ('state','ad_state','level','tag'):
+                    row[k] = float(v)
+            out.append(row)
+        return out
+
+
+def finish(fig, filename):
+    fig.savefig(HERE / filename, pad_inches=.14)
     plt.close(fig)
 
-def fig2_collapse(rows):
-    off = [r for r in rows if r["eg_over_w"] >= 5.5 and r["pop_end"] < 0.25 and r["phase_slip"] == 0]
-    mp  = [r for r in rows if r["eg_over_w"] < 5.5 and r["pop_end"] < 0.25 and r["phase_slip"] == 0]
-    hi  = [r for r in rows if r["eg_over_w"] >= 5.5 and r["pop_end"] >= 0.25 and r["phase_slip"] == 0]
 
-    fig, axes = plt.subplots(2, 2, figsize=(10.2, 8.0))
-    panels = [
-        (axes[0,0], "dE_AS_eff_ev", r"$\Delta E_g^{\rm AS,eff}$ (eV)", r"(a) Trajectory-avg AC-Stark shift ($P_{\rm ad}$ & $P_{\rm full}$)"),
-        (axes[0,1], "dE_kane_ev",   r"$\Delta E_g^{\rm Kane} = \frac{\eta_R^2 E_{g0}}{1-(\omega/E_{g0})^2} S(4\xi_F^2)$ (eV)", r"(b) Closed-form 4-variable Kane law"),
-        (axes[1,0], "F_bloch",      r"Bloch/Floquet $\mathcal{F} = F_0 a / \omega$", r"(c) Floquet parameter (arXiv:2507.03791)"),
-        (axes[1,1], "inv_gamma_K",  r"Inverse Keldysh parameter $1/\gamma_K$", r"(d) Inverse Keldysh parameter"),
-    ]
-    for ax, key, xl, title in panels:
-        if key.startswith("dE_"):
-            ax.scatter([r[key] for r in off], [r["dPa"] for r in off], s=18, alpha=0.55, color="#1f77b4", marker="^", label=r"Adiabatic-Stark $P_{\rm ad}-P_0$")
-        ax.scatter([r[key] for r in off], [r["dP"] for r in off], s=26, alpha=0.85, color="#d62728", marker="o", label=r"$P_{\rm full}-P_0$ ($E_g/\omega \geq 5.5$)")
-        ax.scatter([r[key] for r in mp],  [r["dP"] for r in mp],  s=30, alpha=0.85, color="#9467bd", marker="s", label=r"Low-order MP ($E_g/\omega < 5.5$)")
-        ax.scatter([r[key] for r in hi],  [r["dP"] for r in hi],  s=26, alpha=0.7,  color="#ff7f0e", marker="D", label=r"High depletion ($f_c \geq 0.25$)")
-        ax.scatter([r[key] for r in off], [r["dPu"] for r in off], s=10, alpha=0.65, color="#2ca02c", marker=".", label=r"Control $P_{\rm undr}-P_0$")
-        if key == "dE_AS_eff_ev":
-            xx = np.linspace(0, 0.14, 50)
-            ax.plot(xx, xx, "k--", lw=1.3, label=r"$y = x$ (0 free params)")
-        elif key == "dE_kane_ev":
-            xx = np.linspace(0, 0.22, 50)
-            ax.plot(xx, 0.62 * xx, "k--", lw=1.3, label=r"$y = 0.62\,x$ (NNN factor)")
-        ax.axhline(0, color="gray", lw=0.6)
-        ax.set_xlabel(xl)
-        ax.set_ylabel(r"Retrieved gap bias $P - P_0$ (eV)")
-        ax.set_title(title)
-        ax.set_ylim(-0.12, 0.42)
-        ax.grid(alpha=0.25)
-    axes[0,0].legend(loc="upper left", frameon=True, fontsize=7.5)
-    fig.subplots_adjust(hspace=0.40, wspace=0.24, top=0.90)
-    fig.suptitle(r"Collapse of retrieved band-gap error across $(F_0, \omega, \varphi, E_{g0}, d_0)$ (186 points)")
-    fig.savefig(f"{OUT}/fig2_collapse.png")
-    plt.close(fig)
+def heading(fig, title, subtitle):
+    fig.text(.055, .97, title, ha='left', va='top', fontsize=16, weight='bold')
+    fig.text(.055, .906, subtitle, ha='left', va='top', fontsize=10, color=MUTED)
 
-def fig3_mechanisms_roc(rows):
-    fig, axes = plt.subplots(1, 3, figsize=(13.6, 4.1))
 
-    # (a) Fixed F0 = 0.021 a.u., phi = 0 across wavelength
-    ax = axes[0]
-    sl = sorted([r for r in rows if r["tag"] == "MgO_phi0" and abs(r["F0"] - 0.021) < 1e-4], key=lambda x: x["lam_nm"])
-    lams = [r["lam_nm"] for r in sl]
-    ax.plot(lams, [r["dP"] for r in sl], "o-", color="#d62728", lw=1.8, label=r"$P_{\rm full} - P_0$")
-    ax.plot(lams, [r["dPa"] for r in sl], "^--", color="#1f77b4", lw=1.5, label=r"$P_{\rm ad} - P_0$")
-    ax.plot(lams, [r["dE_AS_eff_ev"] for r in sl], "k-", lw=1.4, label=r"$\Delta E_g^{\rm AS,eff}$ (0-param)")
-    ax.plot(lams, [r["dE_AS0_ev"] for r in sl], "gray", ls=":", lw=1.4, label=r"$\Delta E_g^{\rm AS,0}$ ($\Gamma$-pt)")
-    ax.plot(lams, [r["dPu"] for r in sl], "s-", color="#2ca02c", lw=1.2, label=r"$P_{\rm undr} - P_0$ (ctrl)")
-    ax.set_xlabel(r"Wavelength $\lambda$ (nm) at fixed $F_0 = 1.08$ V/$\mathrm{\AA}$")
-    ax.set_ylabel(r"Gap bias $P - P_0$ (eV)")
-    ax.set_title(r"(a) Inverse-$\lambda$ suppression & MP resonance")
-    ax.legend(fontsize=7.3, loc="upper right")
-    ax.grid(alpha=0.25)
+def fig1_phase_diagram(allrows):
+    fig, axes = plt.subplots(2,2,figsize=(13,7.2),gridspec_kw={'width_ratios':[10,13]})
+    fig.subplots_adjust(left=.085, right=.99, bottom=.195, top=.80, hspace=.51, wspace=.155)
+    heading(fig, 'The first failure can be followed by a pass',
+            r'MgO line scans  /  Each cell gives $|P-P_0|/\sigma_{\rm ret}$ at one sampled field.  '
+            r'$T_2=2.0$ fs known exactly, $\sigma_\Phi=0.10$ rad, trial step 0.010 eV.')
+    for ia, (level, nk, steps) in enumerate([('review',64,128),('fine',256,256)]):
+        for ib, phi in enumerate([0,45]):
+            ax = axes[ia, ib]
+            data = [r for r in allrows if r['level']==level and r['tag']=='MgO_phi'+str(phi)
+                    and r['lam_nm']>=800]
+            fs = sorted({r['F0'] for r in data})
+            lams = sorted({r['lam_nm'] for r in data})
+            assert len(data)==len(fs)*len(lams)
+            for y, lam in enumerate(lams):
+                hit = False
+                for x, r in enumerate(sorted((r for r in data if r['lam_nm']==lam), key=lambda r:r['F0'])):
+                    state = r['state']
+                    first = state=='fail' and not hit
+                    hit |= first
+                    ax.add_patch(Rectangle((x-.485,y-.475),.97,.95,
+                                           facecolor=COLORS[state],edgecolor='none'))
+                    if first:
+                        ax.add_patch(Rectangle((x-.447,y-.44),.894,.88,
+                                               facecolor='none',edgecolor=INK,linewidth=1.55))
+                    val = '—' if state=='unresolved' else ('E' if state=='edge' else
+                          (f"{r['z']:.2f}" if r['z']<10 else f"{r['z']:.1f}"))
+                    if state in ('pass','fail') and val=='1.00':
+                        val = f"{r['z']:.3f}"
+                    ax.text(x, y, val, va='center',ha='center',fontsize=8.4,
+                            color=INK if state!='unresolved' else MUTED, weight='bold' if first else 'normal')
+            ax.set(xlim=(-.5,len(fs)-.5),ylim=(len(lams)-.5,-.5))
+            ax.set_xticks(range(len(fs)),[str(round(f*1000)) for f in fs])
+            ax.set_yticks(range(len(lams)),[str(int(l)) for l in lams])
+            ax.tick_params(length=0, labelsize=9)
+            for s in ax.spines.values():
+                s.set_visible(False)
+            if ib==0:
+                ax.set_ylabel('Wavelength (nm)',fontsize=9.5)
+            ax.set_title(f'{phi}°    /    {nk} momenta, {steps} steps per cycle', pad=9)
+    fig.text(.525,.114,r'Fundamental field $F_0$ in $10^{-3}$ a.u.   (one unit = 0.05142 V/Å)   /   Columns are discrete samples',
+             ha='center',fontsize=10)
+    handles = [Patch(facecolor=COLORS[s],label=label) for s,label in
+               [('pass','Pass'),('fail','Fail'),('unresolved','Unresolved'),('edge','Fit at edge')]]
+    handles.append(Patch(facecolor='white',edgecolor=INK,lw=1.55,label='First failing sample'))
+    fig.legend(handles=handles,loc='lower center',bbox_to_anchor=(.5,.018),ncol=5,fontsize=10)
+    finish(fig,'fig1_phase_diagram.png')
 
-    # (b) ROC curves on off-resonant clean (N=129) for FULL failure |P-P0|>sig0
-    ax = axes[1]
-    off = [r for r in rows if r["eg_over_w"] >= 5.5 and r["pop_end"] < 0.25 and r["phase_slip"] == 0]
-    y = np.array([r["fail"] for r in off])
-    for key, lab, col, ls in [
-        ("Xi_AS_eff", r"$\Xi_{\rm AS}^{\rm eff}$", "#d62728", "-"),
-        ("Xi_kane",   r"$\Xi_{\rm Kane}$",         "#9467bd", "--"),
-        ("Xi_AS0",    r"$\Xi_{\rm AS,0}$",         "#1f77b4", "-."),
-        ("pop_end",   r"CB pop $f_c$",             "#ff7f0e", ":"),
-        ("inv_gamma_K", r"$1/\gamma_K$",           "#2ca02c", "-."),
-        ("F_bloch",   r"$\mathcal{F}=F_0a/\omega$","gray",    ":"),
-    ]:
-        s = np.array([r[key] for r in off])
-        auc = roc_auc(y, s)
-        thrs = np.sort(np.unique(s))[::-1]
-        tpr = [np.mean(s[y==1] >= t) for t in thrs]
-        fpr = [np.mean(s[y==0] >= t) for t in thrs]
-        ax.plot([0]+fpr+[1], [0]+tpr+[1], color=col, ls=ls, lw=1.7, label=f"{lab} (AUC={auc:.3f})")
-    ax.plot([0,1],[0,1], "k:", lw=0.8)
-    ax.set_xlabel("False Positive Rate")
-    ax.set_ylabel("True Positive Rate")
-    ax.set_title(r"(b) ROC for $|P_{\rm full}-P_0|>\sigma_{\rm ret}$ ($N=129$)")
-    ax.legend(fontsize=7.3, loc="lower right")
-    ax.grid(alpha=0.25)
 
-    # (c) Dressing-off control & interband-only check at lam=1300 nm, phi=0
+def fig2_collapse(allrows):
+    sel = [r for r in allrows if r['level']=='fine' and r['selected']]
+    ad = [r for r in sel if r['ad_state'] in ('pass','fail')]
+    fig, axes = plt.subplots(1,3,figsize=(13.4,5.1))
+    fig.subplots_adjust(left=.066, right=.99, top=.72, bottom=.23, wspace=.30)
+    heading(fig, 'What the Stark estimate predicts',
+            rf'256 momenta, 256 steps per cycle  /  Selected full fits $N={len(sel)}$.  '
+            r'Known $T_2=2.0$ fs and assumed phase noise 0.10 rad.')
+    legend = []
+    for ax, sub, y, title in [(axes[0],sel,'dP_eV','a    Full dynamics'),
+                              (axes[1],ad,'dP_ad_eV','b    Imposed adiabatic shift')]:
+        lim = max(r['dE_AS_eV'] for r in sub)*1000*1.04
+        ax.plot([0,lim],[0,lim],lw=1.25,ls='--',color=MUTED,zorder=1)
+        ax.axhline(0,color='#a1b6bc',lw=.8,zorder=1)
+        for tag, color, mark, label in [('ablation_Eg_d',PURPLE,'^','Gap / hopping variations'),
+                                        ('MgO_phi0',BLUE,'o','MgO 0°'),('MgO_phi45',RED,'s','MgO 45°')]:
+            subset = [r for r in sub if r['tag']==tag]
+            ax.scatter([1000*r['dE_AS_eV'] for r in subset],[1000*r[y] for r in subset],
+                       c=color,marker=mark,s=21,alpha=.77,lw=.3,edgecolors='white',zorder=2)
+            if ax is axes[0]:
+                legend.append(Line2D([],[],color=color,linestyle='none',marker=mark,ms=6,label=label))
+        ax.set_xlim(0,lim)
+        ax.grid()
+        ax.set(xlabel=r'Estimated $\Delta_{\rm AS}$ (meV)',ylabel='Signed gap error (meV)')
+        ax.set_title(title,pad=9)
+        ax.xaxis.set_major_locator(MaxNLocator(5))
+        ax.yaxis.set_major_locator(MaxNLocator(6))
+    legend.append(Line2D([],[],lw=1.25,ls='--',color=MUTED,label='Equal shift and error'))
+    fig.legend(handles=legend,loc='lower left',bbox_to_anchor=(.046,.03),ncol=4,frameon=False,
+               fontsize=8.6, columnspacing=1.0,handletextpad=.3)
     ax = axes[2]
-    s13 = sorted([r for r in rows if r["tag"] == "MgO_phi0" and r["lam_nm"] == 1300], key=lambda x: x["F0"])
-    Fva = [r["F_VA"] for r in s13]
-    ax.plot(Fva, [r["dP"] for r in s13], "o-", color="#d62728", lw=1.8, label=r"$P_{\rm full} - P_0$")
-    ax.plot(Fva, [r["dP_inter"] for r in s13], "v--", color="#ff7f0e", lw=1.5, label=r"$P_{\rm inter} - P_0$ (interband)")
-    ax.plot(Fva, [r["dPa"] for r in s13], "^-.", color="#1f77b4", lw=1.4, label=r"$P_{\rm ad} - P_0$")
-    ax.plot(Fva, [r["dPu"] for r in s13], "s-", color="#2ca02c", lw=1.6, label=r"$P_{\rm undr} - P_0$ (ctrl)")
-    ax.fill_between(Fva, [-r["sig0"] for r in s13], [r["sig0"] for r in s13], color="gray", alpha=0.18, label=r"$\pm\sigma_{\rm retrieval}$")
-    ax.set_xlabel(r"Peak field $F_0$ (V/$\mathrm{\AA}$) at $\lambda=1300$ nm")
-    ax.set_ylabel(r"Gap bias $P - P_0$ (eV)")
-    ax.set_title(r"(c) Dressing-off & interband controls")
-    ax.legend(fontsize=7.3, loc="upper left")
-    ax.grid(alpha=0.25)
+    y = np.array([r['state']=='fail' for r in sel])
+    ax.plot([0,1],[0,1],color='#b8c8ce',lw=1,ls=':')
+    for k, lab, color, ls in [('Xi_AS',r'$\Xi_{\rm AS}$',RED,'-'),('Xi_Gamma',r'$\Xi_\Gamma$',BLUE,'--'),
+                              ('inv_sigma',r'$1/\sigma_{\rm ret}$',GREEN,'-.'),('Bloch',r'$F_0a/\omega$',PURPLE,':')]:
+        x = np.array([r[k] for r in sel])
+        s = np.unique(x)[::-1]
+        pred = x[None,:]>=s[:,None]
+        area = roc(y,x)['auc']
+        ax.plot(np.r_[0,pred[:,~y].mean(1)], np.r_[0,pred[:,y].mean(1)],
+                color=color,lw=1.65,ls=ls,label=f'{lab}   {area:.3f}')
+    ax.set(xlim=(-.01,1.01),ylim=(-.01,1.01),xlabel='False positive rate',ylabel='True positive rate')
+    ax.set_title('c    Ranking full failures',pad=9)
+    ax.legend(loc='lower right',title='ROC area',fontsize=8.6,title_fontsize=8.6)
+    ax.grid()
+    finish(fig,'fig2_collapse.png')
 
-    fig.tight_layout()
-    fig.savefig(f"{OUT}/fig3_mechanisms_and_control.png")
-    plt.close(fig)
+
+def fig3_controls():
+    # Compare identical undressed observations against three dephasing times.
+    chosen = [r for r in rows('t2_mismatch') if r['phi_deg']==0 and
+              r['lam_nm']==1030 and r['F0']==.009]
+    assert len(chosen)==3
+    for r, _, spectra, phi in records('review'):
+        if r['phi_deg']==0 and r['lam_nm']==1030 and r['F0']==.009:
+            break
+    obs = spectra[3]
+    mask, w = weights(obs)
+    grid = shifts(10)
+    fig, axes = plt.subplots(1,2,figsize=(11.5,4.85),gridspec_kw={'width_ratios':[1.25,1]})
+    fig.subplots_adjust(left=.076,right=.981,top=.72,bottom=.205,wspace=.31)
+    heading(fig,'Dephasing mismatch can bias even an undressed fit',
+            r'Identical undressed data at 2.0 fs  /  0°, 1030 nm, $F_0=0.009$ a.u., 64 momenta, 128 steps per cycle.')
+    left, right = axes
+    left.axvline(0,lw=.9,color=MUTED,ls=':')
+    right.axvline(0,lw=1,color=INK)
+    for y, rec in enumerate(chosen):
+        tt = rec['template_fs']
+        color = {1.8:RED, 2.:GREEN, 2.2:BLUE}[tt]
+        j = [2.,1.8,2.2].index(tt)
+        loss = 2*(1-np.cos(phi[j][:,mask]-obs[mask,3])) @ w
+        ii = np.argmin(loss)
+        left.plot(1000*grid,loss,ls='-',color=color,lw=1.8,label=f'{tt:.1f} fs')
+        left.scatter(1000*grid[ii],loss[ii],color=color,s=50,edgecolor='white',zorder=4)
+        bias, sig = rec['dP_eV']*1000, rec['sigma_eV']*1000
+        right.errorbar(bias,y,xerr=sig,fmt='o',color=color,capsize=4,
+                       elinewidth=2.2,ms=8,mec='white',zorder=4)
+        right.text(bias,y+.29,f'{bias:+.1f} ± {sig:.1f}' if bias else f'0.0 ± {sig:.1f}',
+                   ha='center',va='center',fontsize=9,color=color,
+                   bbox=dict(facecolor='white',edgecolor='none',pad=1.0))
+    left.set(xlabel='Trial shift (meV)', ylabel='Weighted circular loss', xlim=(-120,120), ylim=(-1,48))
+    left.set_title('a    Fit to the same five harmonic phases',pad=9)
+    left.grid()
+    left.legend(loc='upper center',ncol=3,frameon=True,framealpha=.97,edgecolor='none',fontsize=8.5)
+    right.set(xlabel='Fitted gap error (meV)', xlim=(-100,118),ylim=(2.56,-.45))
+    right.set_title('b    Error and phase-only uncertainty',pad=9)
+    right.set_yticks(range(3),[f"{r['template_fs']:.1f} fs" for r in chosen])
+    right.set_ylabel(r'Template $T_2$')
+    right.grid(axis='x')
+    fig.text(.075,.044,'Dots in panel a mark the best trial values. Panel b uses quadratic refinement unless the loss is zero.',
+             ha='left',fontsize=9.2,color=MUTED)
+    finish(fig,'fig3_mechanisms_and_control.png')
+
 
 def fig4_multiband_conv():
-    fig, axes = plt.subplots(1, 3, figsize=(13.6, 4.1))
-
-    # (a) Converged 2D (001) (24x32) vs 1D (64) at 1300 nm (dPhi_FU & dPhi_AU)
+    a = load('converged_2d_1300')
+    b = load('sevenband_wide')
+    c = load('kp_tdse_nb3_clean')
+    fig, axes = plt.subplots(1,3,figsize=(12.8,4.8))
+    fig.subplots_adjust(left=.07,right=.985,top=.71,bottom=.21,wspace=.36)
+    heading(fig,'Sensitivity to the electronic model',
+            'Auxiliary calculations from the original submission  /  Separate grids and fit windows. These points are excluded from the classifier.')
     ax = axes[0]
-    p2d = f"{DATA}/converged_2d_1300.json"
-    p1d = f"{DATA}/suite1a_phi0_fine.json"
-    if os.path.exists(p2d):
-        s2d = json.load(open(p2d))
-        for phi_d, col, mk in [(0.0, "#d62728", "o"), (45.0, "#1f77b4", "s")]:
-            sub = sorted([r for r in s2d if abs(r["phi_deg"]-phi_d)<0.1], key=lambda x: x["F0"])
-            if sub:
-                ax.plot([r["F0"]*51.422 for r in sub], [r["rms_dphi_fu"] for r in sub], f"{mk}-", color=col, lw=1.6, label=rf"2D $24\times 32$ $\varphi={phi_d:.0f}^\circ$ (Full)")
-                ax.plot([r["F0"]*51.422 for r in sub], [r["rms_dphi_au"] for r in sub], f"{mk}--", color=col, lw=1.1, alpha=0.75, label=rf"2D $24\times 32$ $\varphi={phi_d:.0f}^\circ$ (Adia)")
-    if os.path.exists(p1d):
-        s1d = sorted([r for r in json.load(open(p1d)) if r["lam_nm"]==1300 and 0.011<=r["F0"]<=0.026], key=lambda x: x["F0"])
-        ax.plot([r["F0"]*51.422 for r in s1d], [r["rms_dphi_fu"] for r in s1d], "k^:", lw=1.3, label=r"1D $N_k=64$ $\varphi=0^\circ$ (Full)")
-    ax.set_xlabel(r"Peak field $F_0$ (V/$\mathrm{\AA}$) at 1300 nm")
-    ax.set_ylabel(r"RMS phase shift $|\Delta\Phi_{\rm full-undr}|$ (rad)")
-    ax.set_title(r"(a) Converged 2D $(001)$ vs 1D")
-    ax.legend(fontsize=7.0, loc="upper left")
-    ax.grid(alpha=0.25)
-
-    # (b) 7-band MgO CB1-CB2 shift scan (800 nm, F0=0.020) & KP-TDSE (nb_act=3)
+    for angle, col, marker in [(0,BLUE,'o'),(45,RED,'s')]:
+        ss = [r for r in a if r['phi_deg']==angle]
+        ax.scatter([r['F0']*1000 for r in ss],[r['rms_dphi_fu'] for r in ss],
+                   label=f'{angle}°',marker=marker,color=col,s=47)
+    ax.set_title('a    Two-dimensional cut, 1300 nm',pad=9)
+    ax.set(xlabel=r'$F_0$ ($10^{-3}$ a.u.)',ylabel='RMS phase difference (rad)',xlim=(10.5,26.5),ylim=(0,.65))
+    ax.set_xticks([12,18,25])
+    ax.grid()
+    ax.legend()
     ax = axes[1]
-    p3b = f"{DATA}/suite3b_7band.json"
-    p7w = f"{DATA}/sevenband_wide.json"
-    if os.path.exists(p3b):
-        s3b = json.load(open(p3b))
-        cb_pts = {}
-        for r in s3b:
-            if r["lam_nm"]==800 and abs(r["F0"]-0.020)<1e-4 and r["deph_cb"]==0:
-                cb_pts[r["cb2_ev"]] = r["fit_full"]["P"] - 7.8
-        if os.path.exists(p7w):
-            for r in json.load(open(p7w)):
-                if r["lam_nm"]==800 and abs(r["F0"]-0.020)<1e-4 and r["deph_cb"]==0:
-                    cb_pts[r["cb2_ev"]] = r["fit_full"]["P"] - 7.8
-        xs = sorted(cb_pts.keys())
-        ys = [cb_pts[x] for x in xs]
-        ax.plot([1.267 + x for x in xs], ys, "o-", color="#d62728", lw=1.8, label=r"7-band MgO (800 nm, $F_0=1.03$ V/$\mathrm{\AA}$)")
-        ax.axvline(1.550, color="gray", ls=":", lw=1.2, label=r"$\Delta_{12}(X)=\hbar\omega_{800}$")
-    ax.axhline(0, color="k", lw=0.7)
-    ax.set_xlabel(r"$\Delta_{12}(X) = \varepsilon_{\rm CB2}(X)-\varepsilon_{\rm CB1}(X)$ (eV)")
-    ax.set_ylabel(r"Retrieved gap bias $P_{\rm full} - P_0$ (eV)")
-    ax.set_title(r"(b) 7-band CB1–CB2 Floquet sign flip")
-    ax.legend(fontsize=7.3, loc="lower right")
-    ax.grid(alpha=0.25)
-
-    # (c) Convergence of dP at lam=1300 nm, F0=0.018 a.u.
+    for d, col, symbol, shift in [(0,BLUE,'o',-.07),(1,RED,'s',.07)]:
+        sel = sorted((r for r in b if r['deph_cb']==d),key=lambda r:r['lam_nm'])
+        ax.scatter(np.arange(2)+shift,[r['fit_full']['P']-r['eg0_ev'] for r in sel],
+                   marker=symbol,color=col,label='V–C only' if not d else 'Additional dephasing',s=48)
+    ax.axhline(0,color=MUTED,lw=.8)
+    ax.set_title('b    Seven-band cut, wider fit',pad=9)
+    ax.set(xlim=(-.42,1.42),ylim=(-.61,.38),ylabel='Signed gap error (eV)')
+    ax.set_xticks([0,1],['800 nm\n0.020 a.u.','1300 nm\n0.022 a.u.'])
+    ax.grid()
+    ax.legend(loc='upper left')
     ax = axes[2]
-    p5 = f"{DATA}/suite5_convergence.json"
-    if os.path.exists(p5):
-        s5 = json.load(open(p5))
-        series = [
-            ("Nk", [r["nk"][0] for r in s5["Nk"]], [r["fit_full"]["P"]-7.8 for r in s5["Nk"]], "o-", "#1f77b4", r"$N_k$ (32–256)"),
-            ("spc", [r["spc"] for r in s5["spc"]], [r["fit_full"]["P"]-7.8 for r in s5["spc"]], "s--", "#d62728", r"steps/cyc (64–512)"),
-            ("Nc", [r["Nc"] for r in s5["Nc"]], [r["fit_full"]["P"]-7.8 for r in s5["Nc"]], "^-.", "#2ca02c", r"$N_c$ (10–24)"),
-            ("eps", [r["eps"] for r in s5["eps"]], [r["fit_full"]["P"]-7.8 for r in s5["eps"]], "D:", "#9467bd", r"SH $\epsilon$ (0.01–0.08)"),
-        ]
-        for _, xs, ys, st, col, lab in series:
-            ax.plot(np.arange(len(xs)), ys, st, color=col, lw=1.5, label=lab)
-        ax.set_xticks([0, 1, 2, 3])
-        ax.set_xticklabels(["Level 1", "Level 2", "Level 3", "Finest"])
-    ax.set_ylabel(r"$P_{\rm full} - P_0$ (eV) at 1300 nm, $F_0=0.018$")
-    ax.set_title(r"(c) Numerical convergence")
-    ax.legend(fontsize=7.3, loc="lower right")
-    ax.grid(alpha=0.25)
+    for n, col, symbol in [(21,BLUE,'o'),(31,RED,'x')]:
+        ss = [r for r in c if r['Npw']==n]
+        ax.scatter([r['F0']*1000 for r in ss],[r['fit_full']['P']-7.8 for r in ss],
+                   s=46 if n==21 else 84,marker=symbol,color=col,label=f'{n} plane waves')
+    ax.axhline(0,color=MUTED,lw=.8)
+    ax.set_title('c    Kronig–Penney, 1300 nm',pad=9)
+    ax.set(xlabel=r'$F_0$ ($10^{-3}$ a.u.)',ylabel='Signed gap error (eV)',xlim=(3.5,21.5),ylim=(-.2,.23))
+    ax.set_xticks([5,9,14,20])
+    ax.legend(loc='upper left')
+    ax.grid()
+    fig.text(.07,.044,'Panel a compares full and undressed phases. Panel b changes the damping prescription. Panel c retains three active bands.',
+             ha='left',fontsize=9.1,color=MUTED)
+    finish(fig,'fig4_multiband_kp_conv.png')
 
-    fig.tight_layout()
-    fig.savefig(f"{OUT}/fig4_multiband_kp_conv.png")
-    plt.close(fig)
 
-if __name__ == "__main__":
-    rows = load_refined()
-    fig1_phase_diagram(rows)
-    fig2_collapse(rows)
-    fig3_mechanisms_roc(rows)
+if __name__ == '__main__':
+    fields = rows()
+    fig1_phase_diagram(fields)
+    fig2_collapse(fields)
+    fig3_controls()
     fig4_multiband_conv()
-    print("Saved fig1..fig4 to", OUT)
+    print('Wrote figures 1–4.')

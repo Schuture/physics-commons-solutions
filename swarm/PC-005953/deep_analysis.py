@@ -1,10 +1,11 @@
-"""Deep statistical & physical collapse analysis on refined Suites 1a, 1b, 2 (+ 3, 4, 5)."""
+"""Historical statistics on the original 186 rows only. Use analysis_revision.py for revised results."""
+from paths import DATA_DIR, json_safe
 import json, os
 import numpy as np
 from scipy.stats import spearmanr
 from scipy.integrate import quad
 
-DATA_DIR = "submission/PC-005953/data"
+
 
 def S_kane(u):
     """Exact Kane trajectory-averaging suppression factor:
@@ -22,7 +23,6 @@ def load_refined():
         ("suite2_ablation_fine.json", "ablation_Eg_d"),
     ]:
         p = os.path.join(DATA_DIR, fname)
-        if not os.path.exists(p): continue
         for r in json.load(open(p)):
             ff = r["fit_full"]; fu = r["fit_undr"]; fa = r.get("fit_adia", {})
             if not (ff.get("resolved") and fu.get("resolved")): continue
@@ -82,6 +82,7 @@ def roc_auc(y, s):
         ranks[order[i:j+1]] = 0.5*(i+j) + 1.0
         i = j + 1
     auc = (np.sum(ranks[y == 1]) - n1*(n1+1)/2.0) / (n1*n0)
+    # Historical comparison allowed either sign. analysis_revision.roc fixes the direction.
     return float(max(auc, 1.0 - auc))
 
 def best_ba(y, s):
@@ -227,7 +228,7 @@ def main():
             print(f"  Subset {tag:14s} (N={len(sub):2d}): AUC={roc_auc(y,s):.4f}, BalAcc={ba:.4f}, thr={thr:.3f}, med(dP/dE_AS_eff)={np.median(ratios):.3f}")
 
     with open(f"{DATA_DIR}/deep_collapse_analysis.json", "w") as f:
-        json.dump(res, f, indent=2)
+        json.dump(json_safe(res), f, indent=2, allow_nan=False)
 
 if __name__ == "__main__":
     main()

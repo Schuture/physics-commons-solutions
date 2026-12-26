@@ -1,4 +1,5 @@
 """Independent Vampa et al. (PRL 115, 193603, 2015) semiclassical saddle-point retrieval cross-check."""
+from paths import DATA_DIR, BIN_DIR, json_safe
 import json, os, subprocess, sys
 import numpy as np
 from scipy.optimize import brentq
@@ -92,7 +93,7 @@ def sc_phase_at_q(q_arr, omega, F0, p, eg_shift=0.0):
 def main():
     p = init_mgo_params(4, 7.8, 1.90)
     # Cross-check Vampa SC retrieval against our SBE simulations at lam=1300 nm and 1600 nm!
-    BIN = ".tmp/pc5953/mgo_sbe"
+    BIN = BIN_DIR / "mgo_sbe"
     out_rows = []
     for lam_nm in [1300, 1600, 2000]:
         omega = 45.56335 / lam_nm
@@ -141,9 +142,9 @@ def main():
                        P_sc_raw_full=pf_r, P_sc_raw_undr=pu_r, n_ok=nf, chi_f=cf, chi_u=cu)
             out_rows.append(rec)
             print(f"lam={lam_nm} F={F0:.3f} (n={nf}): P_sc_full={pf:.2f} P_sc_undr={pu:.2f} (diff={pf-pu:+.2f}) | raw F={pf_r:.2f} U={pu_r:.2f}")
-    os.makedirs("submission/PC-005953/data", exist_ok=True)
-    with open("submission/PC-005953/data/vampa_sc_crosscheck.json", "w") as f:
-        json.dump(out_rows, f, indent=1)
+    os.makedirs(DATA_DIR, exist_ok=True)
+    with open(DATA_DIR / "vampa_sc_crosscheck.json", "w") as f:
+        json.dump(json_safe(out_rows), f, indent=1, allow_nan=False)
 
 if __name__ == "__main__":
     main()

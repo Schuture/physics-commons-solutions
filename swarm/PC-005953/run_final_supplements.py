@@ -5,6 +5,7 @@
 4. Wide-bracket 7-band MgO CB1-CB2 red-shift check
 5. Converged 2D (001) (24x32) angle check at 1300 nm (phi=0, 45 deg)
 """
+from paths import DATA_DIR, json_safe
 import json, os, subprocess, sys, time
 import numpy as np
 
@@ -13,7 +14,7 @@ from params_theory import EV, init_mgo_params, compute_all_params
 from run_suite12 import run_jobs, fit_eg_phase
 from run_suite345 import run_kp_jobs, eval_sbe_general
 
-OUT_DIR = "submission/PC-005953/data"
+OUT_DIR = DATA_DIR
 
 def mc_cramer_rao():
     print("=== 1. Monte Carlo Cramér-Rao check (2000 trials each: GN + full nonlinear circular MLE) ===", flush=True)
@@ -73,7 +74,7 @@ def mc_cramer_rao():
         ))
         print(f"  F0={F0:.3f} (n={int(np.sum(mask))}): sig_F={sig_F:.5f} (curv={sig_curv:.5f}) | GN={emp_gn:.5f} ({emp_gn/sig_F:.4f}) | NL={emp_nl:.5f} ({emp_nl/sig_F:.4f}, bias={bias_nl:+.4f}, edges={edges_nl})", flush=True)
     with open(f"{OUT_DIR}/mc_cramer_rao.json", "w") as f:
-        json.dump(res, f, indent=1)
+        json.dump(json_safe(res), f, indent=1, allow_nan=False)
 
 def clean_kp_check():
     print("\n=== 2. Clean 1D KP-TDSE (nb_act=3: core+VB+CB1, Npw=21 & 31) ===", flush=True)
@@ -101,7 +102,7 @@ def clean_kp_check():
             out.append(rec)
             print(f"  KP{Npw} nb3 F={F0:.3f}: pop={pop:.3e} dP={ff.get('P',np.nan)-eg0:+.3f} sig0={ff.get('sigma_F0',np.nan):.3f} rmse={ff.get('rmse',np.nan):.3f} dPhi={dphi:.3f}", flush=True)
     with open(f"{OUT_DIR}/kp_tdse_nb3_clean.json", "w") as f:
-        json.dump(out, f, indent=1)
+        json.dump(json_safe(out), f, indent=1, allow_nan=False)
 
 def widen_7b():
     print("\n=== 3. Wide-bracket 7-band MgO CB1-CB4 check (deph_cb=0 and 1) ===", flush=True)
@@ -114,7 +115,7 @@ def widen_7b():
             ff, fa = r["fit_full"], r["fit_adia"]
             print(f"  7b lam={lam} F={F0:.3f} deph_cb={dcb}: dP={ff['P']-7.8:+.4f} dPa={fa['P']-7.8:+.4f} sig0={ff['sigma_F0']:.3f} rmse={ff['rmse']:.3f} dPhi={r['rms_dphi_fu']:.4f} edge={ff['hit_edge']}", flush=True)
     with open(f"{OUT_DIR}/sevenband_wide.json", "w") as f:
-        json.dump(out, f, indent=1)
+        json.dump(json_safe(out), f, indent=1, allow_nan=False)
 
 def converged_2d():
     print("\n=== 4. Converged 2D (001) (24x32) check at lam=1300 nm ===", flush=True)
@@ -141,7 +142,7 @@ def converged_2d():
             out.append(rec)
             print(f"  2D 24x32 phi={phi_deg:4.1f} F={F0:.3f}: pop={pop:.3e} dEeff={tp['dE_AS_eff_ev']:.3f} dPhi_FU={dphi_fu:.4f} dPhi_AU={dphi_au:.4f} (n={int(np.sum(mask))})", flush=True)
     with open(f"{OUT_DIR}/converged_2d_1300.json", "w") as f:
-        json.dump(out, f, indent=1)
+        json.dump(json_safe(out), f, indent=1, allow_nan=False)
 
 if __name__ == "__main__":
     t0 = time.time()

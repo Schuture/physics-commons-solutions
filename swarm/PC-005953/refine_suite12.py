@@ -1,4 +1,5 @@
-"""Refine P_full, P_adia, P_undr, and sigma_F0 to <0.001 eV precision on all 190 Suite 1+2 points."""
+"""Original local gap search and +/-0.02 eV Fisher difference for Suites 1 and 2."""
+from paths import DATA_DIR, json_safe
 import json, os, sys, time
 import numpy as np
 
@@ -6,12 +7,10 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from params_theory import EV
 from run_suite12 import run_jobs, fit_eg_phase
 
-OUT_DIR = "submission/PC-005953/data"
+OUT_DIR = DATA_DIR
 
-def refine_file(in_name, out_name):
-    rows = json.load(open(f"{OUT_DIR}/{in_name}"))
+def refine_rows(rows):
     out_rows = []
-    t0 = time.time()
     for ir, r in enumerate(rows):
         ff = r["fit_full"]
         if not ff.get("resolved"):
@@ -43,6 +42,7 @@ def refine_file(in_name, out_name):
         df_a = res[1][1]
         mdfs = [x[1] for x in res[2:]]
         i0 = int(np.argmin(np.abs(eg_grid - eg0)))
+        # The matched control and the zero-shift model are the same array.
         df_u = mdfs[i0]
 
         # Fit strictly on fine neighborhood around each respective coarse min!
@@ -68,7 +68,7 @@ def refine_file(in_name, out_name):
                     if denom > 1e-12:
                         step = -0.5 * h1 * (chi2[idx + 1] - chi2[idx - 1]) / denom
                         if abs(step) < h1: eg_hat = float(sub_eg[idx] + step)
-            # Exact Fisher uncertainty at eg0 using ±0.02 eV finite diff!
+            # Conditional phase precision at eg0 with a ±0.02 eV difference.
             # Find indices around eg0
             im = int(np.argmin(np.abs(eg_grid - (eg0 - 0.02))))
             ip = int(np.argmin(np.abs(eg_grid - (eg0 + 0.02))))
@@ -80,7 +80,7 @@ def refine_file(in_name, out_name):
             return dict(resolved=True, n_harm=int(np.sum(mask)), P=eg_hat, sigma_F0=sigF0,
                         rmse=rmse, chi2_min=float(chi2[idx]), hit_edge=(idx == 0 or idx == len(sub_eg) - 1))
 
-        # Use P_loc for full if phase_slip else P; also save global P
+        # Refine the coarse global fit. The original phase-slip flag is retained.
         ff_fine = fine_fit(df_f, ff["P"])
         fu_fine = fine_fit(df_u, eg0)
         fa_c = r["fit_adia"]["P"] if (r.get("fit_adia") and r["fit_adia"].get("resolved")) else eg0
@@ -94,13 +94,19 @@ def refine_file(in_name, out_name):
                               chi2_min=ff_fine["chi2_min"], fine_hit_edge=ff_fine["hit_edge"])
         r2["fit_undr"] = fu_fine
         r2["fit_adia"] = fa_fine
-        # Store exact Fisher uncertainty for sigma_Phi = 0.05, 0.10, 0.20 rad!
+        # Scale the Fisher estimate with the assumed phase noise.
         r2["sig_005"] = 0.5 * ff_fine["sigma_F0"]
         r2["sig_010"] = ff_fine["sigma_F0"]
         r2["sig_020"] = 2.0 * ff_fine["sigma_F0"]
         out_rows.append(r2)
+    return out_rows
+
+def refine_file(in_name, out_name):
+    t0 = time.time()
+    with open(OUT_DIR / in_name) as f:
+        out_rows = refine_rows(json.load(f))
     with open(f"{OUT_DIR}/{out_name}", "w") as f:
-        json.dump(out_rows, f, indent=1)
+        json.dump(json_safe(out_rows), f, indent=1, allow_nan=False)
     u_errs = [abs(x["fit_undr"]["P"] - x["eg0_ev"]) for x in out_rows if x["fit_undr"].get("resolved")]
     print(f"Refined {in_name} -> {out_name} in {time.time()-t0:.1f}s | max |P_undr - P0| = {max(u_errs):.3e} eV", flush=True)
 

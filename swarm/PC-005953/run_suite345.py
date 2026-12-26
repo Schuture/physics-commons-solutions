@@ -1,4 +1,5 @@
-"""Suites 3, 4, 5: 2D/3D BZ check, 7-band CB1-CB2 Floquet resonance, KP-TDSE cross-check, and convergence tables."""
+"""Original multidimensional and seven-band diagnostics and numerical sensitivity sweeps."""
+from paths import DATA_DIR, BIN_DIR, json_safe
 import json, os, subprocess, sys, time
 import numpy as np
 
@@ -6,9 +7,8 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from params_theory import EV, init_mgo_params, compute_all_params
 from run_suite12 import run_jobs, fit_eg_phase, fit_eg_spec, fmt
 
-BIN_SBE = ".tmp/pc5953/mgo_sbe"
-BIN_KP  = ".tmp/pc5953/kp_tdse"
-OUT_DIR = "submission/PC-005953/data"
+BIN_KP  = BIN_DIR / "kp_tdse"
+OUT_DIR = DATA_DIR
 os.makedirs(OUT_DIR, exist_ok=True)
 
 def run_kp_jobs(lines):
@@ -63,36 +63,6 @@ def eval_sbe_general(nb, eg0_ev, vsp_ev, cb2_ev, deph_cb, F0, lam_nm, phi_deg,
         rms_dphi_fu=dphi_fu, rms_dphi_au=dphi_au, params=tp
     )
 
-def eval_kp_point(Npw, nb_act, F0, lam_nm, Nc=12, spc=128, T2_fs=2.0, eps=0.05, ntheta=4, Nk=32,
-                  eg_lo_off=-0.4, eg_hi_off=0.8, eg_step=0.10):
-    eg0_ev = 7.8
-    omega = 45.56335 / lam_nm
-    qmin = max(2, int(np.floor(eg0_ev / (omega * EV))) // 2 * 2)
-    qmax = min(32, qmin + 16)
-    eg_grid = np.round(np.arange(eg0_ev + eg_lo_off, eg0_ev + eg_hi_off + 1e-9, eg_step), 4)
-    if not np.any(np.abs(eg_grid - eg0_ev) < 1e-6):
-        eg_grid = np.sort(np.append(eg_grid, eg0_ev))
-    lines = [
-        f"{Npw} {nb_act} 0 {eg0_ev} {F0} {omega:.8f} {eps} {Nc} {spc} {T2_fs} 0.0 {Nk} {qmin} {qmax} 2 {ntheta}\n",
-        f"{Npw} {nb_act} 2 {eg0_ev} {F0} {omega:.8f} {eps} {Nc} {spc} {T2_fs} 0.0 {Nk} {qmin} {qmax} 2 {ntheta}\n",
-    ]
-    for eg in eg_grid:
-        lines.append(f"{Npw} {nb_act} 1 {eg0_ev} {F0} {omega:.8f} {eps} {Nc} {spc} {T2_fs} {eg - eg0_ev:.6f} {Nk} {qmin} {qmax} 2 {ntheta}\n")
-    res = run_kp_jobs(lines)
-    pop, df_f = res[0]
-    df_a = res[1][1]
-    mdfs = [r[1] for r in res[2:]]
-    i0 = int(np.argmin(np.abs(eg_grid - eg0_ev)))
-    df_u = mdfs[i0]
-    ff = fit_eg_phase(df_f, eg_grid, mdfs, sigma_phi=0.10, eg0_ref=eg0_ev)
-    fu = fit_eg_phase(df_u, eg_grid, mdfs, sigma_phi=0.10, eg0_ref=eg0_ev)
-    fa = fit_eg_phase(df_a, eg_grid, mdfs, sigma_phi=0.10, eg0_ref=eg0_ev)
-    A, B = df_f[:, 1], df_f[:, 2]
-    mask = (B >= 1e-3 * np.max(B)) & (B / (A + 1e-30) >= 0.05) if np.max(B) > 0 else np.zeros(len(B), bool)
-    dphi_fu = float(np.sqrt(np.mean(np.angle(np.exp(1j * (df_f[mask, 3] - df_u[mask, 3])))**2))) if np.sum(mask) > 0 else np.nan
-    return dict(Npw=Npw, nb_act=nb_act, F0=F0, lam_nm=lam_nm, Nc=Nc, spc=spc, Nk=Nk,
-                pop_end=pop, fit_full=ff, fit_undr=fu, fit_adia=fa, rms_dphi_fu=dphi_fu)
-
 def main():
     t0 = time.time()
     # === Suite 3a: Full 2D (001) angle scan + Full 3D FCC BZ check ===
@@ -110,7 +80,7 @@ def main():
         s3a.append(rec)
         print("  3D " + fmt(rec), flush=True)
     with open(f"{OUT_DIR}/suite3a_2d_3d.json", "w") as f:
-        json.dump(s3a, f, indent=1)
+        json.dump(json_safe(s3a), f, indent=1, allow_nan=False)
     print(f"Suite 3a done in {time.time()-t0:.1f}s\n", flush=True)
 
     # === Suite 3b: 7-band MgO (CB1-CB2 Floquet resonance!) ===
@@ -135,7 +105,7 @@ def main():
     s3b.append(rec)
     print("  7b deph_cb=1 " + fmt(rec), flush=True)
     with open(f"{OUT_DIR}/suite3b_7band.json", "w") as f:
-        json.dump(s3b, f, indent=1)
+        json.dump(json_safe(s3b), f, indent=1, allow_nan=False)
     print(f"Suite 3b done in {time.time()-t1:.1f}s\n", flush=True)
 
     # === Suite 5: Complete convergence & sensitivity tables (+ one size beyond!) ===
@@ -149,6 +119,7 @@ def main():
         kw = dict(base, nk1=Nk); r = eval_sbe_general(**kw); s5["Nk"].append(r); print(f"  Nk={Nk:3d}: " + fmt(r), flush=True)
     for spc in [64, 128, 256, 512]:
         kw = dict(base, spc=spc); r = eval_sbe_general(**kw); s5["spc"].append(r); print(f"  spc={spc:3d}: " + fmt(r), flush=True)
+    # Here data and templates vary together. See run_revision.py for the mismatch.
     for T2 in [1.5, 2.0, 3.0, 5.0]:
         kw = dict(base, T2_fs=T2); r = eval_sbe_general(**kw); s5["T2"].append(r); print(f"  T2={T2:3.1f}: " + fmt(r), flush=True)
     for Nc in [10, 12, 16, 24]:
@@ -161,30 +132,12 @@ def main():
         kw = dict(base, nb=3, dim=2, nk1=N2, nk2=N2, eg_step=0.10)
         r = eval_sbe_general(**kw); s5["dim2_Nk"].append(r); print(f"  2D {N2}x{N2}: " + fmt(r), flush=True)
     with open(f"{OUT_DIR}/suite5_convergence.json", "w") as f:
-        json.dump(s5, f, indent=1)
+        json.dump(json_safe(s5), f, indent=1, allow_nan=False)
     print(f"Suite 5 done in {time.time()-t2:.1f}s\n", flush=True)
 
-    # === Suite 4: Independent 1D Kronig-Penney plane-wave TDSE ===
-    t3 = time.time()
-    print("=== Suite 4: 1D Kronig-Penney plane-wave TDSE (Npw=21, plus Npw=31,41 conv) ===", flush=True)
-    s4 = []
-    for F0 in [0.008, 0.014, 0.020, 0.026]:
-        r = eval_kp_point(21, 5, F0, 1300, Nc=12, spc=128, T2_fs=2.0, eps=0.05, ntheta=4, Nk=32,
-                          eg_lo_off=-0.3, eg_hi_off=0.5, eg_step=0.10)
-        s4.append(r)
-        ff = r["fit_full"]
-        print(f"  KP21 lam=1300 F={F0:.3f}: pop={r['pop_end']:.2e} P={ff.get('P',np.nan):.3f} sig0={ff.get('sigma_F0',np.nan):.3f} rmse={ff.get('rmse',np.nan):.3f} dPhi={r['rms_dphi_fu']:.3f}", flush=True)
-    # Plane-wave convergence check at F0=0.014
-    for Npw in [31, 41]:
-        r = eval_kp_point(Npw, 5, 0.014, 1300, Nc=12, spc=128, T2_fs=2.0, eps=0.05, ntheta=4, Nk=32,
-                          eg_lo_off=-0.3, eg_hi_off=0.5, eg_step=0.10)
-        s4.append(r)
-        ff = r["fit_full"]
-        print(f"  KP{Npw} lam=1300 F=0.014: pop={r['pop_end']:.2e} P={ff.get('P',np.nan):.3f} dPhi={r['rms_dphi_fu']:.3f}", flush=True)
-    with open(f"{OUT_DIR}/suite4_kp_tdse.json", "w") as f:
-        json.dump(s4, f, indent=1)
-    print(f"Suite 4 done in {time.time()-t3:.1f}s\n", flush=True)
-    print(f"ALL Suites 3+4+5 finished in {time.time()-t0:.1f}s")
+    # The old nb_act=5 comparison was withdrawn. Only the three-band
+    # Kronig-Penney check in run_final_supplements.py is retained.
+    print(f"Suites 3 and 5 finished in {time.time()-t0:.1f}s")
 
 if __name__ == "__main__":
     main()
