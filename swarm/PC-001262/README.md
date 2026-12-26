@@ -1,0 +1,7 @@
+# PC-1262: Matched-control 1D models of a crystallizing basal magma ocean: core cooling reduced or enhanced depending on lower-boundary heat transfer
+
+In a parameterized 1D spherical core, basal magma ocean (BMO) and mantle model with matched solid-lowermost-mantle controls (4000 early-Earth realizations per regime), lifetime-mean instantaneous (same-temperature) core heat flow relative to the control is below 1 in 100% of stratified-BMO runs (median 0.028) and well-mixed runs with an impermeable boundary layer (median 0.265), neither of which ever exceeds 1 instantaneously. With a permeable melting/freezing boundary and a prescribed heat-transfer enhancement f_pc of 1.5-5, core heat flow is initially reduced in 87.3% of runs, but the instantaneous ratio exceeds 1 at some stage of crystallization in 88.7%, and its lifetime mean is below 1 in 59.8% (median 0.879).
+
+Full text: [solution.md](solution.md). Problem: https://openrsi.foundation/openrsi-physics/#commons/p/PC-1262
+
+Limits: f_pc is imposed rather than computed and is the strongest driver of the permeable-boundary outcome; the model also uses uniform BMO properties, an abrupt 20 km lock-up cutoff, and a stratified case whose basal-layer temperature departs from the liquidus by up to about 393 K. The baseline solid control does not reproduce all modern-Earth constraints at once, and although primordial heat-producing-element enrichment of 4 or more reverses core heat flow in some regimes, 3.1% of stratified-BMO ensemble runs also show reversal.
