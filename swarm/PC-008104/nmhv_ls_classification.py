@@ -1,23 +1,13 @@
-"""Complete 4D leading-singularity (LS) prefactor classification for all three planar
-six-gluon NMHV orderings (---+++, --+-++, -+-+-+) and comparison with the three MHV
-orderings (--++++, -+-+++, -++-++) and the 11 extra NMHV letters of arXiv:2612.28225
-Eq. (42) and Table 6.
+"""Supporting four-dimensional cuts for the six-gluon NMHV and MHV orderings.
 
-Includes:
-  1. Exact calibration on MHV 1m and 2me boxes against ref_data/ggggggoneloop.m
-     (R_2, S_2 on -+-+++, R_2..R_5, S_2..S_5 on -++-++, and exact N=4 SUSY sum == -PT).
-  2. Complete 15-planar-box classification (6 1m, 6 2mh, 3 2me) for all 6 MHV+NMHV orderings
-     and all species (gluon, quark, scalar, N=4).
-  3. Exact Forde triple-cut 3-mass triangle classification (160-digit mpmath, R=1e6, N=48)
-     for both planar 3m triangles (12|34|56)[r_1] and (23|45|61)[r_2], including exact
-     N=4 cancellation and PSLQ proof that c_3 in lambda^{-3} Q = r_i^{-6} Q and
-     (b_1 - b_2)*r_i in Q (v_{p_max}(den)=0) for all 9/9 nonzero (hel, tri, species) tuples.
-  4. Exact 2-term BCFW / Mangano-Parke tree amplitude A_6^{(0)}(---+++) (shift invariance).
-  5. Two-loop double-triangle composite-cut helicity & quark-loop selection rules for
-     DP 197 (r_3), DP 187 (r_4), DP 197' (r_5), proof that N_f^2 cannot enter double triangles,
-     and exact algebraic factorization identities for r_3^2, W_167, W_170, W_173.
+The 15 planar box checks and the BCFW comparison use rational spinors at
+seed 3. The 3-mass triangle checks use a 160-digit Cauchy sum and PSLQ at
+that point. Their denominator diagnostics do not fix generic pole orders.
+The double-triangle entries count helicity assignments before any colour
+projection. They are not values of the two-loop residues.
 
-Outputs: submission/PC-008104/nmhv_ls_results.json
+The extra letters and DP labels follow arXiv:2612.28225v1, Eq. (3.19)
+and Table 6. The script writes nmhv_ls_results.json beside this file.
 """
 import json
 import os
@@ -246,7 +236,7 @@ def box_cut(las, lts, ext_hels, corners, species):
     return sp.simplify(sp.Rational(1, 2) * (r1 + r2)), r1, r2
 
 
-# --- Exact Forde 3-mass triangle coefficient (160-digit mpmath) ---
+# --- Numerical Forde 3-mass triangle coefficient (160-digit mpmath) ---
 def triangle_3m_coeff(las, lts, ext_hels, corners, species, dps=160, R_str="1e6", N=48):
     mp.mp.dps = dps
     to_mp = lambda x: mp.mpc(mp.mpf(str(sp.re(x).evalf(dps + 5))), mp.mpf(str(sp.im(x).evalf(dps + 5))))
@@ -409,8 +399,11 @@ def vp(n, pr):
 
 
 def dt_valid_assignments(ext_hels, c_12, c_45, i_3, i_6, mode):
-    """Count helicity assignments on DP 197-type double triangle (D1,D3,D5,D7,D9)
-    where all four 4-pt tree vertices satisfy helicity sum == 0 (2 minus, 2 plus)."""
+    """Count assignments on the four vertices of a DP 197-type cut.
+
+    Labels are helicity signs. Two quark ends at a vertex must have
+    opposite outgoing signs, as must the other two gluons there.
+    """
     h1e, h2e = ext_hels[c_12[0]], ext_hels[c_12[1]]
     h4e, h5e = ext_hels[c_45[0]], ext_hels[c_45[1]]
     h3e, h6e = ext_hels[i_3], ext_hels[i_6]
@@ -434,7 +427,9 @@ def dt_valid_assignments(ext_hels, c_12, c_45, i_3, i_6, mode):
                             cnt += 1
                         elif mode == "Nf1_R" and (h9 == h7 and h5 == -h9):
                             cnt += 1
-                        elif mode == "Nf1_big" and (h3 == h1 and h9 == -h1 and h7 == h1):
+                        # Around the perimeter the outgoing fermion pairs are
+                        # (-h1,h3), (-h3,-h9), (h9,-h7), and (h7,h1).
+                        elif mode == "Nf1_big" and h3 == h1 == -h9 == -h7:
                             cnt += 1
     return cnt
 
@@ -443,7 +438,7 @@ def main():
     las, lts = make_6pt(3)
     results = {}
 
-    # 1. Exact calibration against arXiv:2602.02783v2 ggggggoneloop.m
+    # 1. Calibration against R[3] and Nf[3] in the -+-+++ one-loop reference
     A = lambda i, j: ab(las[i - 1], las[j - 1])
     h_mpm = (-1, 1, -1, 1, 1, 1)
     PT_13 = A(1, 3) ** 4 / (A(1, 2) * A(2, 3) * A(3, 4) * A(4, 5) * A(5, 6) * A(6, 1))
@@ -675,7 +670,7 @@ def main():
         "W173_num_times_den": str(sp.factor((s123 + s345 - 2 * s12) ** 2 - r3sq)),
     }
 
-    # Mapping of the 11 extra NMHV letters (arXiv:2612.28225 Eq. (42) and Table 6)
+    # Mapping of the 11 extra NMHV letters (arXiv:2612.28225v1 Eq. (3.19) and Table 6)
     results["extra_11_nmhv_letters"] = {
         "W118": {"root": "r_1 = sqrt(lam(s12,s34,s56))", "DP_integral": "257 (D1 D3 D5^2 D8, r_1/eps)",
                  "1loop_3m_nonzero_in": ["-+-+-+"]},
@@ -694,9 +689,9 @@ def main():
         json.dump(results, fh, indent=2)
     print(f"ALL PASS — wrote {out_path}")
     print("  Calibration: 2me box g/q/N4 = -1/+1/-1, 1m box g = -1")
-    print("  2me boxes identically 0 for all 3 NMHV orderings; ---+++ has 0 q/s boxes & 0 3m triangles")
-    print("  All 9/9 nonzero 3m triangles satisfy N=4<1e-130, c_3 in lambda^-3 Q, (b1-b2)*r in Q")
-    print("  Tree ---+++ 2-term BCFW/MP identity PASS; r3/W167/W170/W173 factorization PASS")
+    print("  Seed 3: no NMHV 2me boxes and no ---+++ quark or scalar boxes")
+    print("  3m triangles at seed 3: N=4 residual below 1e-130, PSLQ denominator tests passed")
+    print("  Tree ---+++ BCFW/MP at seed 3 and symbolic r3 identity passed")
 
 
 if __name__ == "__main__":

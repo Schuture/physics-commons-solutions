@@ -5,7 +5,9 @@ helicities: all-plus, one-minus, 3 MHV, and 3 NMHV orderings).
 Self-contained verification script (no external temp dependencies). Uses
 ref_data/ggggggmppmppNf2.m and ref_data/ggggggoneloop.m from arXiv:2602.02783v2 anc/.
 
-Outputs: submission/PC-008104/rho2_results.json
+The historical Eq60 and Eq61 labels in the code and output refer to
+Eqs. (4.11) and (4.12) of the arXiv:2612.28225v1 PDF, respectively.
+The script writes rho2_results.json beside this file.
 """
 import json
 import math
@@ -19,6 +21,9 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 REF_DIR = os.path.join(HERE, "ref_data")
 
 # --- 4D spinor-helicity conventions (mostly-minus metric, s_ij = <ij>[ji]) ---
+# Both determinants below use the same orientation. With p_from_spinors,
+# sb(lt_i, lt_j) = [ji] in Sec. 1, so 2 p_i.p_j = ab(i,j) sb(i,j).
+# See Sec. 1 for the associated overall helicity phase.
 I2 = sp.eye(2)
 s1 = sp.Matrix([[0, 1], [1, 0]])
 s2 = sp.Matrix([[0, -sp.I], [sp.I, 0]])
@@ -54,9 +59,7 @@ def slash_R(p):
 
 
 def eps_vec(la, lt, hel, ref_la, ref_lt):
-    # Uniform phase convention (relative to Dixon's eps^- = -sqrt(2)|i>[r|/[ir],
-    # flipping an odd number of minus helicities multiplies by a global -1,
-    # leaving all relative channel signs within a fixed helicity amplitude exact).
+    # The denominator sb(lt, ref_lt) below is [ri] in the text.
     if hel == +1:
         den = ab(ref_la, la)
         return [v / den for v in p_from_spinors(ref_la, lt)]
@@ -146,6 +149,8 @@ def K_kb_pmp_mpm(las, lts, idxL, idxR):
     A = lambda i, j: ab(las[i], las[j])
     S = lambda i, j: sb(lts[i], lts[j])
     ch = lambda i, j: sum(ab(las[i], las[k]) * sb(lts[k], lts[j]) for k in idxL)
+    # sP = -P^2 in the matrix convention, supplying the overall sign
+    # for the three negative polarizations in this implementation.
     sP = sum(A(i, j) * S(j, i) for i in idxL for j in idxL if i < j)
     den = sP * A(a, c) ** 4 * S(d, f) ** 4
     return (
@@ -208,7 +213,11 @@ def sew_4quark_mppmpp(las, lts):
 
 # --- 4. Symbol algebra & ancillary comparison ---
 def F1m_std(ws, wt, wp, wsm, wtm):
-    """Symbol of F^{1m}(s,t;P^2) = -Li_2(1-s/P^2) - Li_2(1-t/P^2) + log(s/P^2)log(t/P^2)."""
+    """Return the symbol of -F^{1m}, the overall negative of the box in Sec. 2.1.
+
+    F^{1m}(s,t;P^2) = -Li_2(1-s/P^2) - Li_2(1-t/P^2) - log(s/P^2)log(t/P^2)
+    up to constants. The two overall minus signs cancel when shuffling two boxes.
+    """
     out = defaultdict(int)
     for a, sa in ((ws, 1), (wp, -1)):
         for b, sb_ in ((wt, 1), (wp, -1)):
@@ -343,7 +352,7 @@ def main():
         hel_channels[hname] = ch_nz
     results["eight_helicities_kb_channels"] = hel_channels
 
-    # C. Exact 6-seed verification of closed-form K_kb vs raw Dirac traces and 2612.28225 Eq. (61)
+    # C. Exact 6-seed verification of closed-form K_kb vs raw Dirac traces and arXiv:2612.28225v1 Eq. (4.12)
     seed_checks = {}
     eq60_disagrees = False
     for seed in (1, 3, 7, 13, 23, 37):
@@ -441,7 +450,7 @@ def main():
         pw = round(math.log10(vals[2] / vals[1]) / (-4.0), 3)
         soft_scaling[cname] = {"abs_K_t_1e-4_1e-8_1e-12": vals, "power_of_t": pw}
 
-    # Collinear limit p_1 || p_2 (la_2 -> la_1 + eps * delta, keeping p_1+p_2 fixed via lt_1, lt_2)
+    # Holomorphic collinear test <12> -> 0, restoring momentum conservation via lt_4, lt_5.
     coll_vals = {}
     for cname, iL, iR in channels:
         vs = []
