@@ -1,12 +1,12 @@
 #!/usr/bin/env python3
-"""Numerical verification and bound tables for Theorems 1 & 2 (PC-004714)."""
+"""Numerical checks and pure-spaceplate comparisons for PC-004714."""
+from pathlib import Path
 import json
 import numpy as np
 import scipy.linalg as la
 from scipy.integrate import quad
-import matplotlib
-matplotlib.use("Agg")
-import matplotlib.pyplot as plt
+
+OUTPUT = Path(__file__).resolve().parent
 
 
 def tmm_1d(z_eps, dz, w, c=1.0):
@@ -25,11 +25,11 @@ def tmm_1d(z_eps, dz, w, c=1.0):
     return la.solve(A, B)
 
 
-def rcwa_2d_tm(eps_slices, dz, W, w, M_fourier, c=1.0):
+def rcwa_2d_tm(eps_slices, dz, W, w, M_fourier, c=1.0, bloch=0.0):
     k0 = w / c
     ms = np.arange(-M_fourier, M_fourier + 1)
     nG = len(ms)
-    ky = 2 * np.pi * ms / W
+    ky = bloch + 2 * np.pi * ms / W
     kz_sq = k0**2 - ky**2 + 0j
     kz = np.sqrt(kz_sq)
     kz = np.where(np.imag(kz) < 0, -kz, kz)
@@ -84,190 +84,434 @@ def rcwa_2d_tm(eps_slices, dz, W, w, M_fourier, c=1.0):
 
 
 def count_2d_box(k, W, L, neumann=False):
-    m_max = int(np.floor(k * W / (2 * np.pi) + 1e-12))
+    """q=0 counts of Eq. (8), rounding potential ties outwards."""
+    m_max = int(np.ceil(k * W / (2*np.pi)))
+    p_max = int(np.ceil(k * L / np.pi))
     cnt = 0
-    for m in range(-m_max, m_max + 1):
-        rem = max(0.0, k**2 - (2 * np.pi * m / W)**2)
-        p_max = int(np.floor(np.sqrt(rem) * L / np.pi + 1e-12))
-        cnt += (p_max + 1) if neumann else p_max
+    for m in range(-m_max, m_max+1):
+        for p in range(0 if neumann else 1, p_max+1):
+            value = (2*np.pi*m/W)**2 + (np.pi*p/L)**2
+            tol = 1e-12 * max(1., k**2)
+            cnt += int(value <= k**2+tol if neumann else value < k**2-tol)
     return cnt
 
 
-def avg_sec_2d(NA):
-    return 1.0 + NA**2 / 6.0 if NA < 1e-8 else np.arcsin(NA) / NA
-
-def avg_sec_3d(NA):
-    return 1.0 + NA**2 / 4.0 if NA < 1e-8 else 2.0 * (1.0 - np.sqrt(1.0 - NA**2)) / NA**2
-
-def tau0_causal_min_over_Lc(F_over_L, R, NA_lens, NA_in=0.0):
-    if np.isinf(F_over_L):
-        s = NA_in
-        c = np.sqrt(1.0 - s**2)
-        t = s / c
-        return np.sqrt(1.0 + R**2 * t**2) - R / c
-    sgn = np.sign(F_over_L)
-    F = abs(F_over_L)
-    Ra = F * NA_lens / np.sqrt(1.0 - NA_lens**2)
-    ys = np.linspace(-Ra, Ra, 201)
-    s_ins = np.linspace(-NA_in, NA_in, 21) if NA_in > 0 else np.array([0.0])
-    s_lens = ys / np.sqrt(F**2 + ys**2)
-    s_out = s_ins[None, :] - sgn * s_lens[:, None]
-    assert np.max(np.abs(s_out)) < 1.0, "Non-propagating exit angle!"
-    c_out = np.sqrt(1.0 - s_out**2)
-    t_out = s_out / c_out
-    sag = sgn * (np.sqrt(F**2 + ys**2) - F)[:, None]
-    vals = np.sqrt(1.0 + R**2 * t_out**2) - R / c_out + sag
-    return float(np.max(vals))
-
-def tau_bar_dev_min_over_Lc(F_over_L, R, NA_lens, NA_in=0.0, dim=2):
-    tau0 = tau0_causal_min_over_Lc(F_over_L, R, NA_lens, NA_in)
-    if np.isinf(F_over_L):
-        asec = avg_sec_2d(NA_in) if dim == 2 else avg_sec_3d(NA_in)
-        return tau0 + R * asec, tau0
-    sgn = np.sign(F_over_L)
-    F = abs(F_over_L)
-    Ra = F * NA_lens / np.sqrt(1.0 - NA_lens**2)
-    if dim == 2:
-        ys = np.linspace(-Ra, Ra, 401)
-        wt_y = np.ones_like(ys) / len(ys)
-        s_lens = ys / np.sqrt(F**2 + ys**2)
-        s_ins = np.linspace(-NA_in, NA_in, 101) if NA_in > 0 else np.array([0.0])
-        wt_s = np.ones_like(s_ins) / len(s_ins)
-        s_out = s_ins[None, :] - sgn * s_lens[:, None]
-        asec = float(np.sum((1.0 / np.sqrt(1.0 - s_out**2)) * wt_y[:, None] * wt_s[None, :]))
-        asag = float(np.sum(sgn * (np.sqrt(F**2 + ys**2) - F) * wt_y))
-    else:
-        rs = (np.arange(100) + 0.5) / 100.0 * Ra
-        wt_r = 2 * rs / np.sum(2 * rs)
-        s_lens = rs / np.sqrt(F**2 + rs**2)
-        asag = float(np.sum(sgn * (np.sqrt(F**2 + rs**2) - F) * wt_r))
-        if NA_in > 0:
-            s_ins = np.sqrt((np.arange(40) + 0.5) / 40.0) * NA_in
-            phis = (np.arange(40) + 0.5) / 40.0 * np.pi
-            sr = s_lens[:, None, None]
-            si = s_ins[None, :, None]
-            ph = phis[None, None, :]
-            so2 = (si * np.cos(ph) - sgn * sr)**2 + (si * np.sin(ph))**2
-            assert np.max(so2) < 1.0, "Non-propagating 3D exit angle!"
-            asec = float(np.mean(np.sum((1.0 / np.sqrt(1.0 - so2)) * wt_r[:, None, None], axis=0)))
-        else:
-            asec = float(np.sum((1.0 / np.sqrt(1.0 - s_lens**2)) * wt_r))
-    return tau0 + R * asec - asag, tau0
-
-def solve_bw_asymptotic(tau_bar_over_Lc, nmax, nmin=1.0, dim=2, eta=1.0, scale_Np_over_K=1.0):
-    def f(b):
-        wp, wm = 1.0 + b / 2.0, 1.0 - b / 2.0
-        if dim == 1:
-            rhs = nmax * wp - nmin * wm
-        elif dim == 2:
-            rhs = (np.pi / 4.0) * (nmax**2 * wp**2 - nmin**2 * wm**2)
-        else:
-            rhs = (2.0 / 3.0) * (nmax**3 * wp**3 - nmin**3 * wm**3)
-        return eta * tau_bar_over_Lc * b - scale_Np_over_K * rhs
-    if f(0.0) >= 0:
-        return 0.0
-    if f(2.0) <= 0:
-        return 2.0
-    lo, hi = 0.0, 2.0
-    for _ in range(80):
-        mid = 0.5 * (lo + hi)
-        if f(mid) < 0:
-            lo = mid
-        else:
-            hi = mid
-    return 0.5 * (lo + hi)
-
-def solve_bw_sp1d_oblique(tau_over_Lc, NA, nmax, nmin=1.0):
-    def f(b):
-        wp, wm = 1.0 + b / 2.0, 1.0 - b / 2.0
-        rhs = np.sqrt(max(0.0, nmax**2 * wp**2 - NA**2)) - np.sqrt(max(0.0, nmin**2 * wm**2 - NA**2))
-        return tau_over_Lc * b - rhs
-    if f(0.0) >= 0:
-        return 0.0
-    if f(2.0) <= 0:
-        return 2.0
-    lo, hi = 0.0, 2.0
-    for _ in range(80):
-        mid = 0.5 * (lo + hi)
-        if f(mid) < 0:
-            lo = mid
-        else:
-            hi = mid
-    return 0.5 * (lo + hi)
-
-def solve_bw_finite_L_eta1(tau_bar_over_Lc, L_over_lamc, nmax, nmin=1.0, dim=2,
-                           eps_tol=0.0, edge_mult=5.0, C_refl=0.0, scale_Np_over_K=1.0):
-    kcL = 2 * np.pi * L_over_lamc
-    delta_phi = np.arcsin(eps_tol / (1.0 - eps_tol)) if eps_tol > 0 else 0.0
-    def f(b):
-        wp, wm = 1.0 + b / 2.0, 1.0 - b / 2.0
-        if dim == 1:
-            rhs = kcL * (nmax * wp - nmin * wm) + 3 * np.pi
-        elif dim == 2:
-            rhs = (np.pi / 4.0) * kcL * (nmax**2 * wp**2 - nmin**2 * wm**2) + edge_mult * np.pi * wp
-        else:
-            rhs = (2.0 / 3.0) * kcL * (nmax**3 * wp**3 - nmin**3 * wm**3) + edge_mult * np.pi * wp**2
-        lhs = tau_bar_over_Lc * kcL * b - 2 * delta_phi - C_refl
-        return lhs - scale_Np_over_K * rhs
-    if f(2.0) <= 0:
-        return 2.0
-    lo, hi = 0.0, 2.0
-    for _ in range(80):
-        mid = 0.5 * (lo + hi)
-        if f(mid) < 0:
-            lo = mid
-        else:
-            hi = mid
-    return 0.5 * (lo + hi)
-
-
-def solve_bw_thm1b_subband(L_over_lamc, R=100.0, NA=0.9, nmax=2.0, nmin=1.0,
-                           eta=0.9, eps_tol=0.1, delta=0.05, edge_mult=5.0, C_w=1.322226):
-    """Rigorous Theorem 1(b) 2D bound for eta < 1 using half-step shifted sin^2 sub-band
-    partition of unity (Lemma 4(5)), valid for L >> R*lam_c / cos^4(theta_max)."""
-    c = np.sqrt(1.0 - NA**2)
-    t = NA / c
-    tb = np.sqrt(1.0 + R**2 * t**2) - R / c + R * np.arcsin(NA) / NA
-    kcL = 2.0 * np.pi * L_over_lamc
-    h_min = (1.0 - delta) * (np.sqrt(eta) - eps_tol) - eps_tol
-    assert h_min > 0.0, "Need eps_tol < (1-delta)/(2-delta) * sqrt(eta)"
-    dphi = np.arcsin(eps_tol / (np.sqrt(eta) - eps_tol)) if eps_tol > 0 else 0.0
-    dphi_h = np.arcsin(eps_tol / ((1.0 - delta) * (np.sqrt(eta) - eps_tol))) if eps_tol > 0 else 0.0
-    db = (delta / (2.0 * np.pi)) * (c**2) * np.sqrt(1.0 / (R * L_over_lamc))
-
-    def f(b):
-        wp, wm = 1.0 + b / 2.0, 1.0 - b / 2.0
-        M = max(2, int(np.ceil(2.0 * b / db)) - 1)
-        scale_M = (M + 1.0) / M
-        r = wp / max(1e-12, wm)
-        bdry = float(quad(lambda s: 0.5 * np.log((r**2 - s**2) / (1.0 - s**2)), 0.0, 1.0, epsabs=1e-10)[0]) if r > 1.0 + 1e-12 else 0.0
-        rhs = (np.pi / 4.0) * kcL * (nmax**2 * wp**2 - nmin**2 * wm**2) + edge_mult * np.pi * wp + bdry
-        dmin_margin = 8.0 * np.sqrt(R / (L_over_lamc * max(1e-12, wm)))
-        lhs = (tb - dmin_margin) * kcL * b - scale_M * (M * (C_w * np.log(1.0 / h_min) + 2.0 * dphi_h) + 2.0 * dphi)
-        return lhs - scale_M * rhs
-
-    if f(1.9) <= 0:
-        return 1.9, max(2, int(np.ceil(2.0 * 1.9 / db)) - 1)
-    lo, hi = 0.0, 1.9
-    for _ in range(80):
-        mid = 0.5 * (lo + hi)
-        if f(mid) < 0:
-            lo = mid
-        else:
-            hi = mid
-    b_sol = 0.5 * (lo + hi)
-    M_sol = max(2, int(np.ceil(2.0 * b_sol / db)) - 1)
-    return float(b_sol), int(M_sol)
-
 def sm_bw(R, NA, nmax, vgx_mode="sin"):
-    eta_max = nmax**2 - 1.0
-    vgx = 1.0 if vgx_mode == "c" else NA
-    d = max(R * NA - vgx, 0.0)
-    return np.inf if d == 0 else (eta_max / (2 * np.sqrt(3))) * np.sqrt(1 - NA**2) * vgx / d
+    """Shastri et al., arXiv:2201.11340 Eq. (3), Optica 9 Eq. (7).
 
-def pm_bw(F_over_L, NA, nmax):
-    eta_max = nmax**2 - 1.0
-    return (eta_max / (2 * np.sqrt(3))) * (1.0 / F_over_L) * np.sqrt(1 - NA**2) / (1.0 - np.sqrt(1 - NA**2))
+    Air, minimum index 1, maximum relative permittivity contrast nmax**2-1.
+    The two choices of v_gx/c are NA and 1. A nonpositive denominator
+    imposes no finite delay-bandwidth constraint. NA=0 is excluded.
+    """
+    if not (0.0 < NA <= 1.0 and R >= 1.0 and nmax >= 1.0):
+        raise ValueError("Use 0 < NA <= 1, R >= 1 and nmax >= 1")
+    if vgx_mode not in ("sin", "c"):
+        raise ValueError("vgx_mode must be 'sin' or 'c'")
+    # u/(R*NA-u) = 1/(R-1) for u = NA. Cancel before evaluation
+    # so the sine case is independent of NA even in floating point.
+    denominator = R - 1.0 if vgx_mode == "sin" else R * NA - 1.0
+    if denominator <= 0.0:
+        return np.inf
+    return (nmax**2 - 1.0) / (2 * np.sqrt(3.0)) / denominator
+
+
+def bw_2d(R, nmax=2., nmin=1., L_over_lamc=np.inf, eta=1., eps=0.):
+    """Root of Eq. (16), using the full scalar propagating spectrum.
+
+    A finite L includes the two box remainders and the endpoint phase
+    errors. None means the test gives no nontrivial cutoff on (0, 2).
+    """
+    if not (R >= 1 and nmax >= nmin >= 0 and L_over_lamc > 0
+            and 0 < eta <= 1 and 0 <= eps < np.sqrt(eta)/2):
+        raise ValueError("Invalid plate or tolerance parameters")
+    delta = np.arcsin(2*eps/np.sqrt(eta))
+    inv = 1/(2*np.pi*L_over_lamc)
+    # Divide by (pi/4) k_c L. Necessary: a b^2 - h b + g >= 0.
+    a = (nmax**2 - nmin**2)/4
+    h = (2*R - nmax**2 - nmin**2
+         - inv*(2*(nmax+2-nmin) + 4*delta/np.pi))
+    g = 4*a + inv*(4*(nmax+2+nmin) + 8*delta/np.pi)
+    discriminant = h*h - 4*a*g
+    if h <= 0 or discriminant <= 0:
+        return None
+    root = 2*g/(h + np.sqrt(discriminant))
+    if root >= 2:
+        return None
+    # A slightly wider centered subband would violate the constraint.
+    wp, wm = 1 + root/2, 1 - root/2
+    rhs = ((np.pi/4)*(nmax**2*wp**2 - nmin**2*wm**2)
+           + inv*(np.pi*((nmax+2)*wp+nmin*wm) + 2*wp*delta))
+    assert np.isclose((np.pi/2)*R*root, rhs, rtol=1e-12, atol=1e-13)
+    return float(root)
+
+
+def bw_1d_oblique(R):
+    """Conservative lossless full-angle 1D comparison of Section 6.2.
+
+    k_y=0.5 k_c must propagate throughout the tested subband, so stop
+    at b=1. Larger centered bands would contain that subband.
+    """
+    from scipy.optimize import brentq
+    s = 0.5
+    delay = np.sqrt(1 + R**2*s**2/(1-s*s))
+
+    def excess(b):
+        x2, x1 = 1+b/2, 1-b/2
+        return (delay*b - np.sqrt(4*x2**2-s**2)
+                + np.sqrt(max(0., x1**2-s**2)))
+
+    upper = 1.
+    if excess(upper) <= 0:
+        # The excess is strictly concave on (0, 1). Its derivative
+        # tends to -infinity at 1. A negative endpoint can therefore
+        # hide two roots. Find the interior maximum before bracketing.
+        def scaled_slope(b):
+            return ((delay - (2+b)/np.sqrt((2+b)**2 - .25))
+                    * np.sqrt((2-b)**2 - 1) - (2-b)/2)
+        if scaled_slope(0.) <= 0:
+            return None
+        upper = brentq(scaled_slope, 0., 1., xtol=1e-15)
+        if excess(upper) <= 0:
+            return None
+    return float(brentq(excess, 0., upper, xtol=1e-15))
+
+
+def bulk_3d_reference(R):
+    """Reproduce the earlier two-polarization bulk estimate only.
+
+    The 3D boundary term is unproved. This function does not certify a
+    bandwidth. Only evaluate where there is an endpoint sign change.
+    """
+    from scipy.optimize import brentq
+
+    def difference(b):
+        return 2*R*b - (2/3)*(8*(1+b/2)**3 - (1-b/2)**3)
+
+    if difference(2.) <= 0:
+        return None
+    return float(brentq(difference, 0., 2., xtol=1e-15))
+
+
+def comparison_table():
+    """All comparison rows for the table and markers in the figure."""
+    rows = []
+    for r in (1, 1.5, 2, 3, 5, 10, 20, 40, 70, 100, 150, 200, 300, 500, 1000):
+        row = {"R": r}
+        for na, suffix in [(0.5, "NA05"), (0.8, "NA08")]:
+            for mode in ["sin", "c"]:
+                b = sm_bw(r, na, 2., mode)
+                # Check against the separately simplified air formulas.
+                d = r-1 if mode == "sin" else r*na-1
+                if d > 0:
+                    assert np.isclose(b, np.sqrt(3)/(2*d), rtol=2e-15, atol=0)
+                else:
+                    assert np.isinf(b)
+                row[f"SM_{mode}_{suffix}"] = None if np.isinf(b) else float(b)
+        row.update(SP_1D_oblique=bw_1d_oblique(r), SP_2D_fullNA=bw_2d(r))
+        rows.append(row)
+    return rows
+
+
+def fmt(value):
+    return "—" if value is None else f"{value:.6f}"
+
+
+def comparison_markdown(rows):
+    out = ["| $R$ | SM, $u=s$ (both NA) | SM, $u=1$, NA 0.5 | SM, $u=1$, NA 0.8 | 1D, oblique | 2D, full spectrum |",
+           "|---:|---:|---:|---:|---:|---:|"]
+    for row in rows:
+        values = [row[k] for k in ("SM_sin_NA05", "SM_c_NA05", "SM_c_NA08",
+                                   "SP_1D_oblique", "SP_2D_fullNA")]
+        out.append(f"| {row['R']} | " + " | ".join(map(fmt, values)) + " |")
+    return "\n".join(out)
+
+
+def sensitivity_rows():
+    return [{"L_over_lamc": L, "eta": 1.0, "eps": eps,
+             "bw_upper": bw_2d(100, L_over_lamc=L, eps=eps)}
+            for L in [10, 50, 200, 1000] for eps in [0., 0.1, 0.2]]
+
+
+def sensitivity_markdown(rows):
+    out = ["| $L/\\lambda_c$ | $\\varepsilon=0$ | $\\varepsilon=0.1$ | $\\varepsilon=0.2$ |",
+           "|---:|---:|---:|---:|"]
+    for group in range(0, len(rows), 3):
+        samples = rows[group:group+3]
+        out.append(f"| {samples[0]['L_over_lamc']} | " +
+                   " | ".join(f"{r['bw_upper']:.7f}" for r in samples) + " |")
+    return "\n".join(out)
+
+
+def comparison_plot(rows, path):
+    import matplotlib
+    matplotlib.use("Agg")
+    import matplotlib.pyplot as plt
+    from matplotlib.ticker import FuncFormatter, FixedLocator, NullFormatter
+
+    ink, muted = "#152b40", "#415973"
+    teal, orange, purple, blue = "#007668", "#b14c0a", "#665298", "#185195"
+    plt.rcParams.update({"font.size": 10, "axes.labelsize": 11,
+                         "font.family": "DejaVu Sans", "text.color": ink,
+                         "axes.labelcolor": ink, "xtick.color": muted,
+                         "ytick.color": muted, "axes.edgecolor": "#a2b4c0",
+                         "axes.spines.top": False, "axes.spines.right": False})
+    fig, (ax, ax2) = plt.subplots(1, 2, figsize=(12.2, 5.2),
+                                  gridspec_kw={"width_ratios": [1.23, 1.]})
+    fig.subplots_adjust(left=.078, right=.972, wspace=.27,
+                        top=.79, bottom=.175)
+    fig.text(.03, .933, "Pure spaceplates in air", weight="bold",
+             fontsize=17, color=ink)
+    fig.text(.03, .873, r"Fractional bandwidth $\Delta\omega/\omega_c$"
+             r"     /     $n_{\min}=1$, $n_{\max}=2$, $\eta_{\max}=3$",
+             fontsize=11, color=muted)
+    for panel in [ax, ax2]:
+        panel.grid(True, color="#dce6eb", linewidth=.8)
+        panel.set_axisbelow(True)
+        panel.tick_params(direction="out", length=3)
+    ax.set_title("A   Dependence on compression", loc="left",
+                 fontsize=12, pad=11, weight="bold")
+    rr = np.geomspace(5., 1000., 501)
+    ax.loglog(rr, [bw_2d(r) for r in rr], color=blue, lw=2.45,
+              label="Theorem 1, 2D full spectrum (thick limit)")
+    for na, mode, key, color, style, label in [
+            (.5, "c", "SM_c_NA05", orange, (0, (6, 2)), r"Shastri et al., $u=1$, NA 0.5"),
+            (.8, "c", "SM_c_NA08", purple, (0, (2.5, 1.8)), r"Shastri et al., $u=1$, NA 0.8"),
+            (.8, "sin", "SM_sin_NA08", teal, "-", r"Shastri et al., $u=\sin\alpha_m$, NA $>0$")]:
+        ax.loglog(rr, [sm_bw(r, na, 2., mode) for r in rr], color=color, lw=1.9,
+                  ls=style, label=label)
+        r100 = next(row for row in rows if row["R"] == 100)
+        ax.plot(100, r100[key], "o", color=color, ms=5, mec="white", mew=.6)
+    ax.set_xlim(5, 1000)
+    ax.set_ylim(6e-4, 1.05)
+    ax.set_xlabel(r"Compression ratio $R$")
+    ax.set_ylabel(r"Fractional bandwidth")
+    ax.xaxis.set_major_locator(FixedLocator([5, 10, 20, 50, 100, 200, 500, 1000]))
+    ax.xaxis.set_major_formatter(FuncFormatter(lambda v, _: f"{v:g}"))
+    ax.xaxis.set_minor_formatter(NullFormatter())
+    ax.yaxis.set_major_formatter(FuncFormatter(lambda v, _: f"{v:g}"))
+    ax.legend(fontsize=8.7, frameon=True, edgecolor="none", facecolor="white",
+              framealpha=.9, loc="lower left", handlelength=3)
+    ax2.set_title(r"B   Shastri et al. at $R=100$", loc="left",
+                  fontsize=12, pad=11, weight="bold")
+    ss = np.linspace(.3, 1., 400)
+    ax2.plot(ss, [sm_bw(100, s, 2., "c") for s in ss], color=ink, lw=2)
+    ax2.plot(ss, [sm_bw(100, s, 2., "sin") for s in ss], color=teal, lw=2.1)
+    ax2.set_xlim(.3, 1.)
+    ax2.set_ylim(.006, .032)
+    ax2.set_xlabel(r"Numerical aperture $\sin\alpha_m$")
+    ax2.set_yticks([.01,.015,.02,.025,.03])
+    ax2.set_xticks(np.arange(.3, 1.01, .1))
+    for na, color in [(.5, orange), (.8, purple)]:
+        value = sm_bw(100, na, 2., "c")
+        ax2.scatter([na], [value], color=color, s=45, edgecolor="white", lw=.9, zorder=3)
+        ax2.annotate(f"{value:.6f}", (na, value), xytext=(9, 7),
+                     textcoords="offset points", color=color, weight="bold", fontsize=10)
+        ax2.scatter([na], [sm_bw(100, na, 2., "sin")], color=teal,
+                    s=36, edgecolor="white", lw=.9, zorder=3)
+    ax2.text(.51, .0256, r"$u=1$  (speed $c$)", color=ink, fontsize=11)
+    ax2.text(.322, .00948, r"$u=\sin\alpha_m$  " +
+             f"{sm_bw(100, .5, 2.):.6f}", color=teal, weight="bold", fontsize=10.5)
+    fig.text(.03, .033, r"$u=v_{gx}/c$.   Shastri et al. assume transverse invariance. "
+             r"Theorem 1 allows variation in both directions and requires all propagating inputs.",
+             fontsize=9.5, color=muted)
+    fig.savefig(path, dpi=175, facecolor="white", metadata={"Software": "Matplotlib"})
+    plt.close(fig)
+
+
+def add_comparisons(results):
+    rows = comparison_table()
+    finite = sensitivity_rows()
+    results["comparison_parameters"] = {
+        "target": "pure spaceplate", "nmax": 2, "nmin": 1,
+        "SM_eta_max": 3, "SM_background_index": 1,
+        "SM_source": "Shastri et al. arXiv:2201.11340 Eq. (3), Optica 9 Eq. (7)",
+        "NA05": 0.5, "NA08": 0.8, "SM_sin": "v_gx/c = NA", "SM_c": "v_gx/c = 1",
+        "SP": "eta=1, eps=0, full spectrum, thick limit, 1D comparison uses k_y/k_c=0.5",
+        "null": "No finite SM constraint or no nontrivial root on tested subbands"}
+    results["comparison_table"] = rows
+    results["finite_L_tol_eta1"] = finite
+    results["R100_3d_bulk_estimate_only"] = bulk_3d_reference(100.)
+    print("\nPure spaceplate, nmax=2, nmin=1")
+    print(comparison_markdown(rows))
+    print("\nFinite thickness at R=100, eta=1")
+    print(sensitivity_markdown(finite))
+    print("\nConditional 3D bulk estimate only:", results["R100_3d_bulk_estimate_only"])
+    comparison_plot(rows, OUTPUT / "bounds_comparison.png")
+
+
+def endpoint_count(eps_slices, L, W, w, cutoff):
+    """Independent evaluation of the form index and Cayley phase.
+
+    At each endpoint split the Fourier-truncated field into zero-trace
+    fields on each slice and the solution interpolating its two traces.
+    The two summands are orthogonal for the wave equation's energy form.
+    This test uses the same projected material as RCWA, at q=0, c=1.
+    """
+    m = np.arange(-cutoff, cutoff+1)
+    n, ns = len(m), len(eps_slices)
+    ky = 2*np.pi*m/W
+    dz = L/ns
+    A = np.zeros(((ns+1)*n, (ns+1)*n), dtype=complex)
+    n_dir = 0
+    for i, eps in enumerate(eps_slices):
+        ehat = np.fft.fft(eps)/len(eps)
+        E = ehat[(m[:, None] - m[None, :]) % len(eps)]
+        values, basis = la.eigh(w*w*E - np.diag(ky**2))
+        h = np.sqrt(values + 0j)
+        if np.min(np.abs(np.sin(h*dz))) < 1e-9:
+            raise ValueError("Move this test endpoint off slice resonances")
+        n_dir += int(np.sum(np.floor(h.real*dz/np.pi)))
+        diag = (basis * (h/np.tan(h*dz))) @ basis.conj().T
+        off = -(basis * (h/np.sin(h*dz))) @ basis.conj().T
+        pair = slice(i*n, (i+2)*n)
+        A[pair, pair] += np.block([[diag, off], [off, diag]])
+    kz = np.sqrt(w*w - ky**2 + 0j)
+    A[:n, :n] += np.diag(kz.imag)
+    A[-n:, -n:] += np.diag(kz.imag)
+    A = (A + A.conj().T)/2
+    spectrum = la.eigvalsh(A)
+    assert np.min(abs(spectrum)) > 1e-8
+    n_minus = n_dir + int(np.sum(spectrum < 0))
+    opened = np.flatnonzero(kz.real > 0)
+    indices = np.r_[opened, ns*n + opened]
+    G = np.zeros((len(indices), len(A)))
+    G[np.arange(len(indices)), indices] = np.tile(np.sqrt(kz[opened].real), 2)
+    X = G @ la.solve(A, G.T, assume_a="her")
+    Id = np.eye(len(X))
+    cayley = -la.solve(Id - 1j*X, Id + 1j*X)
+    theta_pi = float(np.sum(np.arctan(la.eigvalsh(X))) / np.pi)
+    S, _, _ = rcwa_2d_tm(eps_slices, dz, W, w, cutoff)
+    error = float(la.norm(cayley-S))
+    assert error < 1e-9
+    return {"omega": w, "N_minus": n_minus, "slice_Dirichlet": n_dir,
+            "theta_over_pi": theta_pi, "S_difference_Fro": error}
+
+
+def phase_sweep(base, W, L):
+    """Never unwrap a jump between matrices of different sizes."""
+    w1, w2 = 1.4, 2.8
+    cutoff = 10
+    dz = L/len(base)
+
+    def material(w):
+        disp = .25/(1-w*w) + 1/(16-w*w)
+        return [e+disp for e in base]
+
+    # The scalar permittivity increases monotonically in this window.
+    lo, hi = material(w1), material(w2)
+    emin, emax = float(np.min(lo)), float(np.max(hi))
+    ends = [endpoint_count(es, L, W, w, cutoff)
+            for es, w in [(lo, w1), (hi, w2)]]
+    diagnostic = ((ends[1]["N_minus"] - ends[0]["N_minus"]) +
+                  (ends[1]["theta_over_pi"] - ends[0]["theta_over_pi"]))
+    i1 = int(np.floor(w1*W/(2*np.pi)))
+    i2 = int(np.floor(w2*W/(2*np.pi)))
+    n1, n2 = 2*i1+1, 2*i2+1
+    wood = [2*np.pi*j/W for j in range(i1+1, i2+1)]
+    intervals = [w1] + wood + [w2]
+    nn = count_2d_box(w2*np.sqrt(emax), W, L, neumann=True)
+    nd = count_2d_box(w1*np.sqrt(max(0., emin)), W, L)
+    budget = nn - nd + 2*n2  # Eq. (8), in turns
+    sizes = [32, 64, 128, 256, 512]
+    conv = [{"steps_per_interval": s, "turns": 0., "max_step_rad": 0.}
+            for s in sizes]
+    gap = 1e-10
+    det_error = 0.
+    for j, (left, right) in enumerate(zip(intervals, intervals[1:])):
+        left += gap if j > 0 else 0
+        right -= gap if j < len(wood) else 0
+        x = np.linspace(0, np.pi, sizes[-1]+1)
+        ws = left + (right-left)*.5*(1-np.cos(x))
+        dets = np.empty_like(ws, dtype=complex)
+        for i, w in enumerate(ws):
+            S, mp, _ = rcwa_2d_tm(material(w), dz, W, w, cutoff)
+            n = len(mp)
+            assert n == n1+2*j
+            dets[i] = np.linalg.det(S)
+            det_t = np.linalg.det(S[n:, :n])
+            if abs(det_t) > 1e-10:
+                det_error = max(det_error, abs(dets[i] - (-1)**n*det_t/det_t.conjugate()))
+        for row in conv:
+            sampled = dets[::sizes[-1]//row["steps_per_interval"]]
+            delta = np.angle(sampled[1:]/sampled[:-1])
+            row["turns"] += float(delta.sum()/(2*np.pi))
+            row["max_step_rad"] = max(row["max_step_rad"], float(max(abs(delta))))
+    turns = conv[-1]["turns"]
+    assert abs(turns - conv[-2]["turns"]) < 1e-7
+    assert abs(turns - diagnostic) < 1e-3 and turns <= budget
+    # Change the excluded neighborhood, reusing the fine-grid winding.
+    gap_checks = []
+    for skip in (1e-6, 1e-8, 1e-10):
+        change = 0.
+        for w0 in wood:
+            for sign in (-1, 1):
+                def boundary_det(distance):
+                    w = w0 + sign*distance
+                    return np.linalg.det(rcwa_2d_tm(material(w), dz, W, w, cutoff)[0])
+                # A left endpoint contributes with a minus sign.
+                change -= sign*np.angle(boundary_det(skip)/boundary_det(gap))/(2*np.pi)
+        gap_checks.append({"excluded_radius": skip, "turns": float(turns+change)})
+    print(f"  Np: {n1}->{n2}, full S grid sweep {turns:.7f} turns, budget {budget}")
+    for row in conv:
+        print(" ", row)
+    print("  Endpoint form diagnostic", diagnostic)
+    print("  Excluded neighborhoods", gap_checks)
+    return {"eps_min": emin, "eps_max": emax, "Np1": n1, "Np2": n2,
+            "thresholds": wood, "cutoff": cutoff, "slices": len(base),
+            "excluded_radius": gap, "phase_convergence": conv,
+            "gap_check": gap_checks, "d_arg_over_2pi": turns,
+            "NN2_minus_ND1": nn-nd, "bnd_over_2pi": budget,
+            "max_det_err_for_abs_det_T_above_1e-10": float(det_error),
+            "endpoints": ends, "index_plus_phase_change": diagnostic}
+
+
+def threshold_checks(base, W, L):
+    """Check the q,-q identity and the new-port limit, including resonance."""
+    q, w, cutoff = .17, 2.2, 10
+    dz = L/len(base)
+    S, m, _ = rcwa_2d_tm(base, dz, W, w, cutoff, bloch=q)
+    Sm, mm, _ = rcwa_2d_tm(base, dz, W, w, cutoff, bloch=-q)
+    N = len(m)
+    assert np.array_equal(m, -mm[::-1])
+    flip = np.eye(N)[::-1]
+    P = la.block_diag(flip, flip)
+    rec_error = float(la.norm(S - P @ Sm.T @ P))
+    det_ratio = (-1)**N*np.linalg.det(Sm[N:, :N])/np.conjugate(np.linalg.det(S[N:, :N]))
+    paired_error = float(abs(np.linalg.det(S)-det_ratio))
+    assert max(rec_error, paired_error) < 1e-9
+
+    nu = 2*np.pi*4/W + q
+    rows = []
+    for gap in [1e-4, 1e-6, 1e-8, 1e-10]:
+        below, mb, _ = rcwa_2d_tm(base, dz, W, nu-gap, cutoff, bloch=q)
+        above, ma, _ = rcwa_2d_tm(base, dz, W, nu+gap, cutoff, bloch=q)
+        old = np.flatnonzero(np.isin(ma, mb))
+        new = np.flatnonzero(~np.isin(ma, mb))
+        assert len(new) == 1 and ma[new[0]] == 4
+        old = np.r_[old, old+len(ma)]
+        new = np.r_[new, new+len(ma)]
+        Sgg = above[np.ix_(new, new)]
+        rows.append({"omega_offset": gap,
+                     "old_block_difference": float(la.norm(above[np.ix_(old, old)]-below)),
+                     "mixed_block_norm": float(la.norm(above[np.ix_(old, new)])),
+                     "new_block_hermitian_error": float(la.norm(Sgg-Sgg.conj().T))})
+    for key in ("old_block_difference", "mixed_block_norm", "new_block_hermitian_error"):
+        assert rows[-1][key] < rows[0][key]/10
+
+    # An empty cell is a threshold resonance with perfect transmission.
+    # The opening block tends to a swap, in contrast to generic reflection.
+    air = [np.ones_like(base[0])]
+    v, ma, kz = rcwa_2d_tm(air, L, W, nu+1e-8, cutoff, bloch=q)
+    j = int(np.flatnonzero(ma == 4)[0])
+    ix = [j, len(ma)+j]
+    swap = np.array([[0., 1.], [1., 0.]])
+    air_error = float(la.norm(v[np.ix_(ix, ix)] - np.exp(1j*kz[j]*L)*swap))
+    assert air_error < 1e-8
+    print("  Paired Bloch reciprocity and determinant errors", rec_error, paired_error)
+    print("  At the smallest threshold offset", rows[-1])
+    return {"q": q, "omega": w, "reciprocity_error": rec_error,
+            "paired_determinant_error": paired_error, "threshold": nu,
+            "limits": rows, "vacuum_swap_phase_error": air_error}
 
 
 def main():
@@ -294,14 +538,10 @@ def main():
     print(f"  Causal Lorentz L=100: dphi={dphi_b:.3f}, bnd={bnd_b:.3f}, ratio={dphi_b/bnd_b:.4f}")
     assert dphi_b <= bnd_b
 
-    # Swept uniform slab matching Miller-Monticone 2026 p.143: eps sweeps 1-eta to 1+eta across [w1,w2]
-    # Note: realize via Lorentz poles just outside [1.9, 2.1] at w_lo = 1.7, w_hi = 2.3!
+    # Equal oscillator strengths on either side of the interval.
     f_s = 0.08
     eps_sw = lambda w: 1.0 + f_s / (1.7**2 - w**2) + f_s / (2.3**2 - w**2)
     es1, es2 = eps_sw(w1), eps_sw(w2)
-    # Wait: symmetric poles make eps(1.9) == eps(2.1)! Use asymmetric poles: strong pole just BELOW w1?
-    # No, d(eps)/dw > 0 everywhere! Wait: f_s/(w_p^2 - w^2) increases with w BOTH below w_p AND above w_p!
-    # Check: d/dw(1/(w_p^2 - w^2)) = +2w/(w_p^2 - w^2)^2 > 0!
     print(f"  Symmetric-pole sweep: eps(1.9)={es1:.3f}, eps(2.1)={es2:.3f}, eps_mid={eps_sw(2.0):.3f}")
     phi_sw = np.unwrap([np.angle(tmm_1d([eps_sw(w)], 100.0, w)[1, 0]) for w in ws_b])
     dphi_sw = phi_sw[-1] - phi_sw[0]
@@ -318,6 +558,9 @@ def main():
     print(f"  Negative-eps Lorentz L=1: eps=[{min(e_n):.3f},{max(e_n):.3f}], dphi={dphi_n:.3f}, bnd={bnd_n:.3f}")
     assert dphi_n <= bnd_n
     results["1d_lorentz"] = {
+        "L10_phase": float(dphi), "L10_bound": float(bnd),
+        "L100_phase": float(dphi_b), "L100_bound": float(bnd_b),
+        "swept_L100_phase": float(dphi_sw), "swept_L100_bound": float(bnd_sw),
         "L10_ratio": float(dphi / bnd), "L100_ratio": float(dphi_b / bnd_b),
         "swept_L100_ratio": float(dphi_sw / bnd_sw), "swept_eps": [float(es1), float(es2)],
         "eps_min": float(e1), "eps_max": float(e2),
@@ -326,6 +569,7 @@ def main():
 
     print("\n=== 2. Exact Wigner-Smith Q_+ = Q - Q_bdry Check (PEC Air Gap) ===")
     w_t, eps_fd, L_gap = 2.0, 1e-7, 0.25
+    results["pec"] = []
     for s_th in [0.0, 0.6, 0.9]:
         ky_c = w_t * s_th
         kz_m = lambda w: np.sqrt(w**2 - ky_c**2)
@@ -335,6 +579,8 @@ def main():
         U_exact = (w_t / kz_m(w_t)) * 4.0 * (0.5 * L_gap - np.sin(2 * kz_m(w_t) * L_gap) / (4 * kz_m(w_t)))
         err = abs((Q_m - Qb_m) - U_exact)
         print(f"  PEC gap sin(th)={s_th}: Q={Q_m:.6f}, Qb={Qb_m:.6f}, Q-Qb={Q_m-Qb_m:.6f}, U_exact={U_exact:.6f}, err={err:.2e}")
+        results["pec"].append(dict(sin=s_th, Q=float(Q_m), Q_bdry=float(Qb_m),
+                                   Q_positive=float(U_exact), err=float(err)))
         assert err < 1e-8
 
     print("\n=== 3. 2D RCWA Convergence Table (W=12, L=2.5, w=2.2) ===")
@@ -362,44 +608,11 @@ def main():
     results["rcwa_conv"] = conv_rows
 
     print("\n=== 4. 2D Inhomogeneous Lorentz-Dispersive Slab w/ Wood Anomalies ===")
-    eps_base_2d = make_eps(4)
-    f_l, f_h = 0.25, 1.0
-    w1_2, w2_2 = 1.4, 2.8
-    ws_2 = np.linspace(w1_2, w2_2, 561)
-    wood = [2 * np.pi * m / W for m in range(1, 10)]
-    prev_det, acc, emin_2, emax_2, max_det_err2 = None, 0.0, 1e9, -1e9, 0.0
-    for w in ws_2:
-        if any(abs(w - w0) < 2e-4 for w0 in wood):
-            continue
-        disp = f_l / (1.0 - w**2) + f_h / (16.0 - w**2)
-        es = [e + disp for e in eps_base_2d]
-        emin_2 = min(emin_2, min(np.min(e) for e in es))
-        emax_2 = max(emax_2, max(np.max(e) for e in es))
-        S, mp, _ = rcwa_2d_tm(es, L / 4, W, w, 10)
-        Np = len(mp)
-        T = S[Np:, :Np]
-        dS = np.linalg.det(S)
-        max_det_err2 = max(max_det_err2, abs(dS - ((-1)**Np) * np.linalg.det(T) / np.conj(np.linalg.det(T))))
-        if prev_det is None:
-            acc = np.angle(dS); start_ang = acc
-        else:
-            acc += np.angle(dS / prev_det)
-        prev_det = dS
-    d_arg = acc - start_ang
-    Np1 = 2 * int(np.floor(w1_2 * W / (2 * np.pi))) + 1
-    Np2 = 2 * int(np.floor(w2_2 * W / (2 * np.pi))) + 1
-    NN2 = count_2d_box(w2_2 * np.sqrt(emax_2), W, L, neumann=True)
-    ND1 = count_2d_box(w1_2 * np.sqrt(max(0.0, emin_2)), W, L, neumann=False)
-    bnd_2d = 2 * np.pi * (NN2 - ND1 + 5 * Np2 - 3 * Np1)
-    print(f"  eps in [{emin_2:.3f}, {emax_2:.3f}], Np: {Np1}->{Np2}, max_det_err={max_det_err2:.2e}")
-    print(f"  d_arg_det/(2pi) = {d_arg/(2*np.pi):.3f}  <=  NN2-ND1={NN2-ND1}  <=  bnd/(2pi)={bnd_2d/(2*np.pi):.1f}")
-    assert d_arg <= bnd_2d
-    results["2d_lorentz_wood"] = {
-        "eps_min": float(emin_2), "eps_max": float(emax_2), "d_arg_over_2pi": float(d_arg / (2 * np.pi)),
-        "NN2_minus_ND1": int(NN2 - ND1), "bnd_over_2pi": float(bnd_2d / (2 * np.pi)), "max_det_err": float(max_det_err2),
-    }
+    base = make_eps(4)
+    results["threshold_checks"] = threshold_checks(base, W, L)
+    results["2d_lorentz_wood"] = phase_sweep(base, W, L)
 
-    print("\n=== 5. Universal Causal Reflection Delay Lemma Constants ===")
+    print("\n=== 5. Schur reflection estimate constants ===")
     I_out, _ = quad(lambda x: np.sin(np.pi * x)**2 * (1/x + 1/(1-x)), 0, 1, epsabs=1e-12)
     print(f"  I_out = {I_out:.8f},  I_out/(2*pi) = {I_out/(2*np.pi):.8f},  I_out/(2*pi*e) = {I_out/(2*np.pi*np.e):.8f}")
     cin_conv = []
@@ -421,134 +634,12 @@ def main():
         c_scl = float(np.sum((PX + PY)**2 * ratio**2 * WX * WY) / (16 * np.pi))
         print(f"  cosine-grid n={n:4d}: C_in_scalar={c_scl:.6f}, C_in_vector={c_vec:.6f}")
         cin_conv.append({"n": n, "C_in_scalar": c_scl, "C_in_vector": c_vec})
-    # Compute H[w'] causal chord-delay constant C_w for w(x) = sin^2(pi*x)
-    def K_hw(y):
-        val, _ = quad(
-            lambda x: (np.sin(2 * np.pi * x) - np.sin(2 * np.pi * y)) / (y - x) if abs(x - y) > 1e-12 else -2 * np.pi * np.cos(2 * np.pi * y),
-            0.0, 1.0, epsabs=1e-11, limit=200
-        )
-        return val + np.sin(2 * np.pi * y) * np.log(y / (1.0 - y))
-    ys_hw = np.linspace(1e-6, 1.0 - 1e-6, 2001)
-    ks_hw = np.array([K_hw(y) for y in ys_hw])
-    C_w = float(np.trapezoid(np.maximum(0.0, ks_hw), ys_hw))
-    print(f"  Causal chord-delay H[w'] constant C_w = {C_w:.6f} (int K = {np.trapezoid(ks_hw, ys_hw):.6f}, I_out/pi = {I_out/np.pi:.6f})")
-    results["causal_refl_constants"] = {"I_out": float(I_out), "C_in_conv": cin_conv, "C_w_hw": C_w}
-
-    print("\n=== 6. Comparison Table: Metalens-Spaceplate Bounds (nmax=2, eta=1, eps=0, L>>lambda_c) ===")
-    Rs = np.array([1, 1.5, 2, 3, 5, 10, 20, 40, 70, 100, 150, 200, 300, 500, 1000], dtype=float)
-    F_L, NA_lens, NA_in_comb = 100.0, 0.5, 0.3
-    pm_val = pm_bw(F_L, NA_lens, 2.0)
-
-    b_sp_sm_sin = [sm_bw(R, 0.5, 2.0, "sin") for R in Rs]
-    b_sp_sm_c = [sm_bw(R, 0.5, 2.0, "c") for R in Rs]
-    b_sp_1d = [solve_bw_sp1d_oblique(np.sqrt(1 + R**2 * (0.5/np.sqrt(0.75))**2), 0.5, 2.0, 1.0) for R in Rs]
-    b_sp_2d_full = [solve_bw_asymptotic(tau_bar_dev_min_over_Lc(np.inf, R, 0.0, 0.999, dim=2)[0], 2.0, 1.0, dim=2) for R in Rs]
-    b_sp_3d_full = [solve_bw_asymptotic(tau_bar_dev_min_over_Lc(np.inf, R, 0.0, 0.999, dim=3)[0], 2.0, 1.0, dim=3) for R in Rs]
-    b_sp_2d_exact1 = solve_bw_asymptotic(100.0 * (np.pi / 2.0), 2.0, 1.0, dim=2)
-    b_sp_3d_exact1 = solve_bw_asymptotic(100.0 * 2.0, 2.0, 1.0, dim=3)
-    print(f"  Exact NA->1 asymptotic at R=100, nmax=2: 2D={b_sp_2d_exact1:.5f} (NA=0.999: {b_sp_2d_full[list(Rs).index(100.0)]:.5f}), "
-          f"3D={b_sp_3d_exact1:.5f} (NA=0.999: {b_sp_3d_full[list(Rs).index(100.0)]:.5f})")
-    results["exact_NA1_R100"] = {"2D_exact_NA1": float(b_sp_2d_exact1), "3D_exact_NA1": float(b_sp_3d_exact1)}
-
-    b_comb_2d_k_gen, b_comb_2d_k_eta1, b_comb_2d_norm, tau_comb_norm, tau0_comb_list = [], [], [], [], []
-    b_comb_3d_k_gen, b_comb_3d_k_eta1 = [], []
-    for R in Rs:
-        tb_norm, t0_norm = tau_bar_dev_min_over_Lc(F_L, R, NA_lens, 0.0, dim=2)
-        tb_k, _ = tau_bar_dev_min_over_Lc(F_L, R, NA_lens, NA_in_comb, dim=2)
-        tb_k3, _ = tau_bar_dev_min_over_Lc(F_L, R, NA_lens, NA_in_comb, dim=3)
-        tau_comb_norm.append(tb_norm)
-        tau0_comb_list.append(t0_norm)
-        b_comb_2d_norm.append(solve_bw_asymptotic(tb_norm, 2.0, 1.0, dim=2))
-        # General Theorem 2 (left-incidence only, w=sin^2): factor 4*(N_p/K) on RHS
-        b_comb_2d_k_gen.append(solve_bw_asymptotic(tb_k, 2.0, 1.0, dim=2, scale_Np_over_K=4.0 / NA_in_comb))
-        b_comb_3d_k_gen.append(solve_bw_asymptotic(tb_k3, 2.0, 1.0, dim=3, scale_Np_over_K=4.0 / NA_in_comb**2))
-        # Exact eta=1, eps=0 reciprocal corollary (left+right orthonormal, w=1): factor 1*(N_p/K) on RHS
-        b_comb_2d_k_eta1.append(solve_bw_asymptotic(tb_k, 2.0, 1.0, dim=2, scale_Np_over_K=1.0 / NA_in_comb))
-        b_comb_3d_k_eta1.append(solve_bw_asymptotic(tb_k3, 2.0, 1.0, dim=3, scale_Np_over_K=1.0 / NA_in_comb**2))
-
-    # Also pure diverging lens (F/L = -100, NA_lens = 0.5)
-    tb_neg_1, _ = tau_bar_dev_min_over_Lc(-F_L, 1.0, NA_lens, 0.0, dim=2)
-    tb_neg_100, _ = tau_bar_dev_min_over_Lc(-F_L, 100.0, NA_lens, 0.0, dim=2)
-    print(f"  Diverging lens F/L=-100, NA=0.5: R=1 tau_bar={tb_neg_1:.2f} L/c, R=100 tau_bar={tb_neg_100:.2f} L/c")
-
-    print(f"  Pure Lens PM(2020) (F/L=100, NA=0.5, nmax=2): {pm_val:.4f}")
-    print(f"  {'R':>6s} {'RL/F':>5s} | {'SM(sin)':>7s} {'Casc':>7s} | {'SP-1D':>6s} {'SP-2Df':>6s} {'SP-3Df':>6s} | {'tau_avg':>7s} {'C2D-g':>6s} {'C2D-e1':>6s}")
-    table_rows = []
-    for i, R in enumerate(Rs):
-        casc = min(pm_val, b_sp_sm_sin[i])
-        print(f"  {R:6.1f} {R/F_L:5.2f} | {b_sp_sm_sin[i]:7.4f} {casc:7.4f} | {b_sp_1d[i]:6.4f} {b_sp_2d_full[i]:6.4f} {b_sp_3d_full[i]:6.4f} | {tau_comb_norm[i]:7.2f} {b_comb_2d_k_gen[i]:6.4f} {b_comb_2d_k_eta1[i]:6.4f}")
-        table_rows.append({
-            "R": float(R), "RL_over_F": float(R / F_L),
-            "SM_sin": float(b_sp_sm_sin[i]), "SM_c": float(b_sp_sm_c[i]), "cascaded": float(casc),
-            "SP_1D_oblique": float(b_sp_1d[i]), "SP_2D_fullNA": float(b_sp_2d_full[i]), "SP_3D_fullNA": float(b_sp_3d_full[i]),
-            "tau_avg_norm_over_Lc": float(tau_comb_norm[i]), "tau0_norm_over_Lc": float(tau0_comb_list[i]),
-            "comb_2D_NAin0_ref": float(b_comb_2d_norm[i]),
-            "comb_2D_NAin03_Thm2_gen_4x": float(b_comb_2d_k_gen[i]),
-            "comb_2D_NAin03_Thm2_eta1_1x": float(b_comb_2d_k_eta1[i]),
-            "comb_3D_NAin03_Thm2_gen_4x": float(b_comb_3d_k_gen[i]),
-            "comb_3D_NAin03_Thm2_eta1_1x": float(b_comb_3d_k_eta1[i]),
-        })
-    results["comparison_table"] = table_rows
-
-    tau_dev0 = [tau0_comb_list[i] + Rs[i] for i in range(len(Rs))]
-    assert all(tau_dev0[i+1] > tau_dev0[i] for i in range(len(Rs)-1))
-    print(f"  Verified strict monotonicity of tau_dev_min(0): {tau_dev0[0]:.2f} -> {tau_dev0[-1]:.2f} L/c")
-
-    print("\n=== 7. Finite-L & Tolerance Sensitivity (2D Thm 1(a) eta=1, NA=0.999 & Thm 1(b) sub-band eta<1, NA=0.9) ===")
-    tol_rows = []
-    tb_sp2, _ = tau_bar_dev_min_over_Lc(np.inf, 100.0, 0.0, 0.999, dim=2)
-    for L_lam in [10, 50, 200, 1000]:
-        for eps_t in [0.0, 0.1, 0.2]:
-            bw = solve_bw_finite_L_eta1(tb_sp2, L_lam, 2.0, 1.0, dim=2, eps_tol=eps_t, edge_mult=5.0)
-            print(f"  Thm 1(a) L/lam_c={L_lam:4d}, NA=0.999, eta=1.0, eps={eps_t:.1f}: dw/wc <= {bw:.5f}")
-            tol_rows.append({"theorem": "1a", "L_over_lamc": L_lam, "NA": 0.999, "eta": 1.0, "eps": eps_t, "bw_upper": float(bw)})
-    tb_sp2_09, _ = tau_bar_dev_min_over_Lc(np.inf, 100.0, 0.0, 0.9, dim=2)
-    b_ref_09 = solve_bw_asymptotic(tb_sp2_09, 2.0, 1.0, dim=2)
-    print(f"  Ref Thm 1(a) asymp. L->inf, NA=0.9, eta=1.0, eps=0.0: dw/wc <= {b_ref_09:.5f}")
-    subband_rows = []
-    for L_lam in [1e4, 1e5, 1e6, 1e8]:
-        for eta, eps_t in [(0.9, 0.1), (0.8, 0.2)]:
-            bw, M_s = solve_bw_thm1b_subband(L_lam, R=100.0, NA=0.9, nmax=2.0, nmin=1.0,
-                                             eta=eta, eps_tol=eps_t, delta=0.05, edge_mult=5.0, C_w=C_w)
-            print(f"  Thm 1(b) L/lam_c={L_lam:.0e}, NA=0.9, eta={eta:.1f}, eps={eps_t:.1f}: dw/wc <= {bw:.5f} (M_sub={M_s})")
-            subband_rows.append({"theorem": "1b_subband", "L_over_lamc": float(L_lam), "NA": 0.9, "delta": 0.05,
-                                 "eta": eta, "eps": eps_t, "M_sub": M_s, "bw_upper": float(bw)})
-    results["finite_L_tol_eta1"] = tol_rows
-    results["thm1b_subband_NA09"] = {"ref_eta1_asymp": float(b_ref_09), "rows": subband_rows}
-
-    fig, axes = plt.subplots(1, 2, figsize=(11.5, 4.6))
-    ax = axes[0]
-    ax.loglog(Rs, b_sp_1d, "k-o", ms=4, label="Exact 1D Thm 1 (causal, NA=0.5)")
-    ax.loglog(Rs, b_sp_sm_c, "k--", label="Shastri-Monticone 2022 ($v_{gx}\\to c$)")
-    ax.loglog(Rs, b_sp_sm_sin, "k:", label="Shastri-Monticone 2022 ($v_{gx}=c\\sin\\alpha$)")
-    ax.loglog(Rs, b_sp_2d_full, "b-s", ms=4, label="Exact 2D Thm 1 (full NA, vol.)")
-    ax.loglog(Rs, b_sp_3d_full, "r-^", ms=4, label="Asymp. 3D Thm 1 (full NA, vol.)")
-    ax.axhline(pm_val, color="gray", ls="-.", label=f"Presutti-Monticone 2020 ($F/L={int(F_L)}$)")
-    ax.axvline(F_L, color="green", ls=":", alpha=0.7, label="$RL = F$")
-    ax.set_xlabel("Space compression ratio $R = L_{\\mathrm{eff}}/L$")
-    ax.set_ylabel("Fractional bandwidth upper bound $\\Delta\\omega/\\omega_c$")
-    ax.set_title("Pure Spaceplate & Cascaded Ref. ($n_{\\max}=2, n_{\\min}=1$)")
-    ax.set_ylim(3e-4, 2.5)
-    ax.grid(True, which="both", alpha=0.3)
-    ax.legend(fontsize=7.5, loc="lower left")
-
-    ax2 = axes[1]
-    ax2.loglog(Rs, tau_comb_norm, "b-o", ms=4, label="$\\bar{\\tau}_{\\mathrm{dev,min}}/(L/c)$ (normal inc.)")
-    ax2.loglog(Rs, tau_dev0, "r-s", ms=4, label="$\\tau_{\\mathrm{dev,min}}(0)/(L/c)$ (center ray)")
-    naive_spread = np.abs(Rs / F_L - 1.0) * F_L * (1.0 / np.sqrt(1 - NA_lens**2) - 1.0)
-    ax2.loglog(Rs, np.maximum(naive_spread, 0.05), "k--", label="Naive $|\\tau_{\\mathrm{ref}}(R_a)-\\tau_{\\mathrm{ref}}(0)|/(L/c)$")
-    ax2.axvline(F_L, color="green", ls=":", alpha=0.7, label="$RL = F$ (focus at exit)")
-    ax2.set_xlabel("Space compression ratio $R = L_{\\mathrm{eff}}/L$")
-    ax2.set_ylabel("Required delay / $(L/c)$")
-    ax2.set_title("Causal Delay vs. Naive Delay Spread ($F/L=100, \\mathrm{NA}=0.5$)")
-    ax2.grid(True, which="both", alpha=0.3)
-    ax2.legend(fontsize=8, loc="upper left")
-
-    plt.tight_layout()
-    plt.savefig("submission/PC-004714/bounds_comparison.png", dpi=160)
-    with open("submission/PC-004714/theorem1_2_results.json", "w") as f:
-        json.dump(results, f, indent=2)
-    print("\nSaved submission/PC-004714/bounds_comparison.png and theorem1_2_results.json")
+    results["causal_refl_constants"] = {"I_out": float(I_out), "C_in_conv": cin_conv}
+    add_comparisons(results)
+    with (OUTPUT / "theorem1_2_results.json").open("w") as f:
+        json.dump(results, f, indent=2, allow_nan=False)
+        f.write("\n")
+    print("Saved bounds_comparison.png and theorem1_2_results.json")
 
 
 if __name__ == "__main__":

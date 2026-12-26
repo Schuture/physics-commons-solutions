@@ -1,26 +1,25 @@
 #!/usr/bin/env python3
-"""Clean, fast, converged 1D & 2D multi-frequency convex SDP benchmarks (Theorem 3, PC-004714).
+"""Two-frequency finite-grid SDP benchmarks and 1D comparisons (PC-004714).
 
-Uses non-redundant Hermitian equality constraints so both SCS and CLARABEL can certify
-feasibility/infeasibility cleanly. Runs:
-  1. 1D spaceplate (L=2 lam_c, chi_max=3, sin_th=[0, 0.5], eps=0.15, eta=0.70):
-     R = 5, 10, 20 (dispersionless vs lossy), plus N-convergence at R=10 and TMM ID check.
-  2. 2D volumetric metalens-spaceplate (D=3 lam_c, L=0.5 lam_c, chi_max=1.5, K=2 Gauss beams,
-     eps=0.15, eta=0.60, free complex alpha(omega_l)):
-     (a) Pure spaceplate (F=inf): monochromatic R-cutoff & broadband b-cutoff
-     (b) Metalens-spaceplate (F=3 lam_c, RL/F = 0.17..1.0): R=1, 2, 3, 6!
-     (c) Grid convergence table (4x1, 6x2, 8x2, 10x2) on 2D SDP.
+Use this driver for the coarse sweeps. sdp_certify_check.py records the
+separate 2D examples with tighter SCS settings. Solver statuses describe
+relaxations on specific grids. No continuous-band feasibility is inferred.
 """
+from pathlib import Path
 import json, time
 import numpy as np
 import scipy.linalg as la
 from scipy.optimize import minimize
 import cvxpy as cp
 
-import sys
-sys.path.insert(0, "submission/PC-004714")
-from sdp_bound_1d import green_1d, tmm_1d_oblique
-from sdp_bound_2d import build_grid, green_matrix_2d, eval_field_operator, angular_spectrum_prop, make_modes_and_ref, forward_vie
+if __package__:
+    from .theorem1_2_verify import sm_bw
+    from .sdp_bound_1d import green_1d, tmm_1d_oblique, validate_vie_1d
+    from .sdp_bound_2d import build_grid, green_matrix_2d, eval_field_operator, angular_spectrum_prop, make_modes_and_ref
+else:
+    from theorem1_2_verify import sm_bw
+    from sdp_bound_1d import green_1d, tmm_1d_oblique, validate_vie_1d
+    from sdp_bound_2d import build_grid, green_matrix_2d, eval_field_operator, angular_spectrum_prop, make_modes_and_ref
 
 
 def add_hermitian_eq(cons, H, q):
@@ -222,8 +221,10 @@ def main():
     wc = 2 * np.pi
     out = {}
 
-    # 1. Verify CLARABEL works with non-redundant Hermitian equalities on 1D SDP!
+    validate_vie_1d()
+    # 1. Try a small independent 1D solver check.
     st_cb = solve_sdp_1d_clean(2.0, 5.0, [wc*0.95, wc*1.05], [0.0, 0.5], 3.0, 0.15, 0.70, N=8, lossy=False, solver="CLARABEL")
+    out["clarabel_1d_check"] = st_cb
     print(f"CLARABEL check (1D L=2, R=5, b=0.10, N=8): {st_cb} ({time.time()-t0:.1f}s)")
 
     # 2. 1D SDP sweep: L=2.0, chi_max=3.0, sin_th=[0, 0.5], eps=0.15, eta=0.70
@@ -231,19 +232,10 @@ def main():
     L1, chi1, eps1, eta1, th1 = 2.0, 3.0, 0.15, 0.70, [0.0, 0.5]
     rows_1d = []
     for R in [5.0, 10.0, 20.0]:
-        sm_s = (chi1 / (2 * np.sqrt(3))) * np.sqrt(0.75) * 0.5 / max(R * 0.5 - 0.5, 1e-9)
-        sm_c = (chi1 / (2 * np.sqrt(3))) * np.sqrt(0.75) * 1.0 / max(R * 0.5 - 1.0, 1e-9)
-        # Exact 1D Thm 1 differential delay bound:
-        dtau_rel = (R - 1.0) * (1.0 / np.sqrt(0.75) - 1.0)
-        dphi = np.arcsin(eps1 / (np.sqrt(eta1) - eps1))
-        lo, hi = 0.0, 2.0
-        for _ in range(60):
-            m = 0.5 * (lo + hi)
-            wp, wm = 1.0 + m / 2, 1.0 - m / 2
-            rhs = 2 * np.pi * L1 * (np.sqrt(max(0.0, 4.0 * wp**2 - 0.25)) - np.sqrt(max(0.0, wm**2 - 0.25))) + 3 * np.pi
-            if 2 * np.pi * L1 * m * dtau_rel - 2 * dphi - rhs < 0: lo = m
-            else: hi = m
-        thm1_b = hi
+        # The literature comparison is for a transversely invariant plate
+        # at NA=0.5. Two angles do not constitute a full-mode test.
+        sm_s = sm_bw(R, max(th1), np.sqrt(1 + chi1), "sin")
+        sm_c = sm_bw(R, max(th1), np.sqrt(1 + chi1), "c")
         # Sweep b upward at N=12 (SCS)
         b_grid = [0.00, 0.05, 0.10, 0.20, 0.30, 0.40, 0.55, 0.70]
         statuses = {}
@@ -270,10 +262,10 @@ def main():
         ws_l = [wc] if b_l == 0 else [wc * (1 - b_l / 2), wc * (1 + b_l / 2)]
         st_lossy = solve_sdp_1d_clean(L1, R, ws_l, th1, chi1, eps1, eta1, N=12, lossy=True, solver="SCS")
         id_err, id_eta = inverse_design_1d_fast(L1, R, [wc * 0.975, wc * 1.025], th1, chi1, eta1, N=20)
-        print(f"  R={R:4.0f}: SM(sin)={sm_s:.3f}, SM(c)={sm_c:.3f}, Thm1-1D={thm1_b:.3f} | "
+        print(f"  R={R:4.0f}: SM(sin)={sm_s:.3f}, SM(c)={sm_c:.3f} | "
               f"last_feas={last_feas}, first_infeas={first_infeas} (CB={cb_check}), lossy@{b_l:.2f}={st_lossy} | ID@0.05=({id_err:.3f},{id_eta:.3f})")
         rows_1d.append({
-            "R": R, "SM_sin": sm_s, "SM_c": sm_c, "Thm1_1D": thm1_b,
+            "R": R, "SM_sin": sm_s, "SM_c": sm_c, "SM_NA": max(th1),
             "last_feas": last_feas, "first_infeas": first_infeas, "clarabel_check": cb_check,
             "lossy_at_b": b_l, "lossy_status": st_lossy, "statuses": statuses,
             "ID_005_err": id_err, "ID_005_eta": id_eta,
@@ -325,10 +317,12 @@ def main():
     print(f"\nCLARABEL cross-check (2D F=3, R=6, b=0.00, 6x2): {cb_2d}")
     out["clarabel_2d_check"] = cb_2d
 
-    out["elapsed_s"] = round(time.time() - t0, 1)
-    with open("submission/PC-004714/sdp_benchmarks.json", "w") as f:
-        json.dump(out, f, indent=2)
-    print(f"\nDone in {out['elapsed_s']}s. Saved submission/PC-004714/sdp_benchmarks.json")
+    path = Path(__file__).with_name("sdp_benchmarks.json")
+    with path.open("w") as f:
+        json.dump(out, f, indent=2, allow_nan=False)
+        f.write("\n")
+    print(f"\nDone in {time.time() - t0:.1f}s. Saved {path.name}")
+
 
 
 if __name__ == "__main__":

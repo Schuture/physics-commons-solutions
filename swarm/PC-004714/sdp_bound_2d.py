@@ -1,20 +1,11 @@
 #!/usr/bin/env python3
-"""Multi-frequency convex SDP feasibility bound (Theorem 3) for a 2D transversely
-inhomogeneous volumetric metalens-spaceplate with K=2 input modes (PC-004714).
+"""Volume-integral model and a finite-grid SDP relaxation for PC-004714.
 
-Implements:
-  1. 2D TM (E_x) Lippmann-Schwinger DDA/volume-integral solver with exact cell-averaged
-     Hankel self-term, validated against exact 2D RCWA/TMM on a uniform dielectric slab.
-  2. Multi-frequency lifted SDP feasibility test (free complex alpha(omega_l) at EVERY frequency,
-     exact operator-norm tolerance ||T_l - alpha_l U_ref,l||_op <= eps, minimum transmitted power
-     fraction sigma_min(T_l) >= sqrt(eta), and pixel-wise Kuang-Miller local conservation LMIs
-     for BOTH dispersionless real chi(r) in [0, chi_max] AND lossy passive |chi(r,w)| <= chi_max,
-     Im chi >= 0!).
-  3. Bisection sweep from delta_omega = 0 upward to obtain certified continuous-bandwidth upper
-     bounds (avoiding 2*pi phase-wrapping loopholes!).
-  4. Convergence table in grid resolution (and +1 size beyond!).
-  5. Direct comparison against a 2D inverse-designed device (L-BFGS-B adjoint optimization).
+The aperture norm uses sampled electric fields with sqrt(dy) weights.
+The auxiliary driver uses its own parameter sweep. The reported data use
+run_sdp_benchmarks.py and sdp_certify_check.py.
 """
+from pathlib import Path
 import json
 import numpy as np
 import scipy.linalg as la
@@ -33,7 +24,7 @@ def build_grid(D, L, ny, nz):
 
 
 def green_matrix_2d(pts, dA, k0):
-    """Exact 2D scalar Helmholtz Green's matrix G = k0^2 * int_cell (i/4) H0^(1)(k0|r-r'|) dA'."""
+    """Midpoint quadrature with equal-area disk self-term for the scalar Helmholtz Green's matrix G = k0^2 * int_cell (i/4) H0^(1)(k0|r-r'|) dA'."""
     diff = pts[:, None, :] - pts[None, :, :]
     dist = np.hypot(diff[:, :, 0], diff[:, :, 1])
     np.fill_diagonal(dist, 1.0)
@@ -60,7 +51,7 @@ def forward_vie(chi, G, E_inc, C_out, E_vac_out):
 
 
 def angular_spectrum_prop(u_in, y_grid, k0, dist_z):
-    """Exact 2D non-paraxial Helmholtz angular-spectrum propagator over dist_z on padded grid."""
+    """Discrete 2D non-paraxial Helmholtz angular-spectrum propagator over dist_z on padded grid."""
     ny = len(y_grid)
     dy = y_grid[1] - y_grid[0]
     npad = 8 * ny
@@ -78,8 +69,8 @@ def angular_spectrum_prop(u_in, y_grid, k0, dist_z):
 
 def make_modes_and_ref(D, L, F, R, w, y_obs, ny_ref=256, c=1.0, mode_type="pw"):
     """Build K=2 orthonormal input modes on [-D/2, D/2], their incident fields at pts,
-    and the EXACT reference operator U_ref(w) = P_{RL}(w) L_F(w) evaluated at y_obs (z=L)!
-    Returns a callable for E_inc(pts), plus U_ref (M_out x K), flux weights, and E_vac_out.
+    and the sampled reference operator U_ref(w) = P_{RL}(w) L_F(w) evaluated at y_obs (z=L)!
+    Returns a callable for E_inc(pts), plus U_ref (M_out x K), aperture L2 weights, and U_in_fine.
     """
     k0 = w / c
     y_fine = -D / 2 + (np.arange(ny_ref) + 0.5) * (D / ny_ref)
@@ -151,8 +142,8 @@ def make_modes_and_ref(D, L, F, R, w, y_obs, ny_ref=256, c=1.0, mode_type="pw"):
 
 
 def solve_multifreq_sdp(D, L, F, R, ws, chi_max, eps_tol, eta, ny, nz,
-                        mode_type="gauss", lossy=False, solver="CLARABEL"):
-    """Solve exact multi-frequency lifted SDP feasibility problem.
+                        mode_type="gauss", lossy=False, solver="SCS"):
+    """Solve a multi-frequency lifted SDP relaxation.
     Returns (status_str, info_dict).
     """
     pts, dy, dz, dA = build_grid(D, L, ny, nz)
@@ -254,8 +245,8 @@ def solve_multifreq_sdp(D, L, F, R, ws, chi_max, eps_tol, eta, ny, nz,
             F_lk[:, a_idx(l)] = -Urefs[l][:, k]
             Fs.append(F_lk)
             Ts.append(T_lk)
-        # Gram matrix of Delta_l: (M_l)_{k, k'} = tr(F_{l,k'}^H F_{l,k} X) <= eps_tol^2 I_K!
-        # Wait: exact (k, k') entry of Delta^H Delta is Delta_k^H Delta_{k'} = v^H F_k^H F_{k'} v = tr(F_{k'}^H F_k X)!
+        # Entries are those of the transposed Gram matrix. Both Gram
+        # matrices and their transposes have the same real eigenvalues.
         M_rows = []
         G_rows = []
         for k in range(K):
@@ -273,7 +264,7 @@ def solve_multifreq_sdp(D, L, F, R, ws, chi_max, eps_tol, eta, ny, nz,
         a_min = max(0.0, (np.sqrt(eta) - eps_tol) / smax_list[l])
         constraints.append(cp.real(X[a_idx(l), a_idx(l)]) >= a_min**2)
 
-    # Also enforce global Poynting-like passivity on output aperture: T_l^H T_l <= I_K (already implied by energy!)
+    # There is no upper flux constraint on the sampled aperture L2 norm.
     prob = cp.Problem(cp.Minimize(0), constraints)
     if solver == "CLARABEL":
         prob.solve(solver=cp.CLARABEL, tol_gap_abs=1e-6, tol_gap_rel=1e-6, tol_feas=1e-6, max_iter=200)
@@ -339,7 +330,7 @@ def inverse_design_2d(D, L, F, R, ws, chi_max, ny, nz, mode_type="gauss", n_iter
             ur_n2 = float(np.sum(np.abs(Ur)**2))
             alpha = np.sum(np.conj(Ur) * T) / ur_n2
             diff = T - alpha * Ur
-            # Add gentle penalty if |alpha| < 0.85 so power stays high!
+            # Least squares only. Report the achieved minimum norm separately.
             loss_l = float(np.sum(np.abs(diff)**2))
             tot_loss += loss_l
             # Adjoint: d(loss_l)/dT = 2*(diff - <Ur, diff>/ur_n2 * Ur) = 2*diff (since alpha is optimal!)
@@ -347,7 +338,7 @@ def inverse_design_2d(D, L, F, R, ws, chi_max, ny, nz, mode_type="gauss", n_iter
             rhs_adj = C.conj().T @ dT
             lam = la.solve(A.conj().T, rhs_adj * chi[:, None])
             # dT/dchi_i = C_i E_i + C diag(chi) A^-1 G_i E_i
-            grad += np.real(np.sum(np.conj(rhs_adj) * E, axis=1) + np.sum(np.conj(lam) * (G @ (E)), axis=1))
+            grad += np.real(np.sum(np.conj(rhs_adj) * E, axis=1) + np.sum(np.conj(G.conj().T @ lam) * E, axis=1))
         return tot_loss, grad
 
     rng = np.random.default_rng(7)
@@ -430,7 +421,7 @@ def main():
                         lo = mid
                     else:
                         break
-                print(f"  ==> Certified continuous-BW bound ({label}, R={R_test}): b <= {hi:.4f} (last feas {lo:.4f})")
+                print(f"  ==> Sampled infeasibility flag ({label}, R={R_test}): b = {hi:.4f} (last feas {lo:.4f})")
                 sdp_rows.append({"R": R_test, "lossy": lossy, "ny": 6, "nz": 2, "last_feas_b": float(lo), "first_infeas_b": float(hi)})
             else:
                 sdp_rows.append({"R": R_test, "lossy": lossy, "ny": 6, "nz": 2, "last_feas_b": float(last_feas), "first_infeas_b": None})
@@ -463,9 +454,10 @@ def main():
             id_rows.append({"R": R_test, "b": b, **r_id})
     results["inverse_design"] = id_rows
 
-    with open("submission/PC-004714/sdp_results.json", "w") as f:
-        json.dump(results, f, indent=2)
-    print("\nSaved submission/PC-004714/sdp_results.json")
+    with Path(__file__).with_name("sdp_results.json").open("w") as f:
+        json.dump(results, f, indent=2, allow_nan=False)
+        f.write("\n")
+    print("\nSaved sdp_results.json")
 
 
 if __name__ == "__main__":

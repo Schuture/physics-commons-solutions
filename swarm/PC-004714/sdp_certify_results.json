@@ -75,7 +75,7 @@
       "scs_info": {
         "res_pri": 1.3502136525027778e-11,
         "res_dual": 2.8873438663104175e-10,
-        "res_infeas": NaN,
+        "res_infeas": null,
         "gap": 1.0731363311389191e-13,
         "iter": 500.0
       },
@@ -111,7 +111,7 @@
       "scs_info": {
         "res_pri": 0.00010991464795902706,
         "res_dual": 5.894104390939684e-05,
-        "res_infeas": NaN,
+        "res_infeas": null,
         "gap": 1.7492014838679582e-05,
         "iter": 350.0
       },
@@ -129,7 +129,7 @@
       "scs_info": {
         "res_pri": 1.4205765099132539e-08,
         "res_dual": 3.231797661286415e-08,
-        "res_infeas": NaN,
+        "res_infeas": null,
         "gap": 8.566446728879786e-10,
         "iter": 400.0
       },
@@ -163,10 +163,10 @@
       "lossy": false,
       "status": "infeasible",
       "scs_info": {
-        "res_pri": NaN,
-        "res_dual": NaN,
+        "res_pri": null,
+        "res_dual": null,
         "res_infeas": 1.3181851475145213e-09,
-        "gap": NaN,
+        "gap": null,
         "iter": 4475.0
       },
       "F": 3.0,
@@ -183,7 +183,7 @@
       "scs_info": {
         "res_pri": 1.6165466548690375e-06,
         "res_dual": 5.236216445244733e-05,
-        "res_infeas": NaN,
+        "res_infeas": null,
         "gap": 1.5154268785715397e-06,
         "iter": 1525.0
       },
@@ -199,10 +199,10 @@
       "lossy": false,
       "status": "infeasible",
       "scs_info": {
-        "res_pri": NaN,
-        "res_dual": NaN,
+        "res_pri": null,
+        "res_dual": null,
         "res_infeas": 1.3349850754388367e-09,
-        "gap": NaN,
+        "gap": null,
         "iter": 3125.0
       },
       "F": 3.0,
@@ -217,10 +217,10 @@
       "lossy": false,
       "status": "infeasible",
       "scs_info": {
-        "res_pri": NaN,
-        "res_dual": NaN,
+        "res_pri": null,
+        "res_dual": null,
         "res_infeas": 2.65362220031042e-09,
-        "gap": NaN,
+        "gap": null,
         "iter": 1575.0
       },
       "F": 3.0,
@@ -271,16 +271,15 @@
       "lossy": false,
       "status": "infeasible",
       "scs_info": {
-        "res_pri": NaN,
-        "res_dual": NaN,
+        "res_pri": null,
+        "res_dual": null,
         "res_infeas": 3.057405055142057e-08,
-        "gap": NaN,
+        "gap": null,
         "iter": 4725.0
       },
       "F": 3.0,
       "R": 6.0,
       "b": 0.2
     }
-  ],
-  "elapsed_s": 719.2
+  ]
 }

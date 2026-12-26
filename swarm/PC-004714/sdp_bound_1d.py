@@ -1,14 +1,16 @@
 #!/usr/bin/env python3
-"""Exact 1D multi-frequency lifted SDP feasibility bound for a spaceplate (PC-004714).
+"""Plane-wave 1D VIE, transfer matrix and optional finite-grid SDP sweep.
 
-Compares for a 1D multilayer slab (thickness L, chi(z) in [0, chi_max], K=2 angles
-theta_1=0 and theta_2=arcsin(NA), free complex alpha(omega_l) at every frequency):
-  - Shastri-Monticone (2022) Eq. (3)
-  - Exact 1D Theorem 1 (finite-L and asymptotic)
-  - Multi-frequency Kuang-Miller convex SDP (dispersionless real chi AND lossy passive chi)
-  - Exact 1D TMM inverse-designed multilayer stack
+Run run_sdp_benchmarks.py for the settings used in the submission.
+The two-angle sweep here uses NA=0.6 and is a separate diagnostic.
 """
 import json
+from pathlib import Path
+if __package__:
+    from .theorem1_2_verify import sm_bw
+else:
+    from theorem1_2_verify import sm_bw
+
 import numpy as np
 import scipy.linalg as la
 from scipy.optimize import minimize
@@ -37,7 +39,7 @@ def tmm_1d_oblique(chi_z, dz, k0, sin_th):
             Mi = np.array([[cs, sn / k], [-k * sn, cs]], dtype=np.complex128)
         M = Mi @ M
     A = np.column_stack([M @ np.array([1.0, -1j * kz0]), np.array([-1.0, -1j * kz0])])
-    B = np.column_stack([-M @ np.array([1.0, 1j * kz0]), np.array([1.0, 1j * kz0])])
+    B = np.column_stack([-M @ np.array([1.0, 1j * kz0]), np.array([1.0, -1j * kz0])])
     S = la.solve(A, B)
     return S[1, 0]  # transmission amplitude (same as flux-normalized since symmetric air!)
 
@@ -177,24 +179,10 @@ def main():
     print("\n=== 1D SDP Multi-Frequency Sweep (L=1 lam_c, chi_max=3, sin_th=[0, 0.6], eps=0.15, eta=0.80) ===")
     rows = []
     for R in [5.0, 10.0, 20.0, 40.0]:
-        # Compare SM(sin) and Thm 1 (1D causal)
-        sm_c = (chi_max / (2 * np.sqrt(3))) * 0.8 * 1.0 / max(R * 0.6 - 1.0, 1e-9)
-        sm_s = (chi_max / (2 * np.sqrt(3))) * 0.8 * 0.6 / max(R * 0.6 - 0.6, 1e-9)
-        # Thm 1 1D exact differential delay (alpha free!): dtau = 0.25*(R-1)*L/c, plus 2*delta_phi + C_refl!
-        dtau_rel = 0.25 * (R - 1.0)
-        dphi = np.arcsin(eps_tol / (np.sqrt(eta) - eps_tol))
-        # Exact 1D (non-asymptotic, w2*n2 - w1*n1 + 3*pi for theta=0.6: kz_max = sqrt(4 - 0.36) = 1.908, kz_min = 0.8):
-        def thm1_1d_diff(b):
-            wp, wm = 1.0 + b/2, 1.0 - b/2
-            rhs = 2*np.pi*L*(np.sqrt(4.0*wp**2 - 0.36) - np.sqrt(wm**2 - 0.36)) + 3*np.pi
-            return 2*np.pi*L*b*dtau_rel - 2*dphi - rhs
-        lo, hi = 0.0, 2.0
-        for _ in range(60):
-            m = 0.5*(lo+hi)
-            if thm1_1d_diff(m) < 0: lo = m
-            else: hi = m
-        thm1_b = hi
-        # SDP sweep upward from b=0.05 (continuous-bandwidth certified first infeasible!)
+        # Air reference for the largest angle in this two-angle test.
+        sm_c = sm_bw(R, max(thetas_sin), np.sqrt(1 + chi_max), "c")
+        sm_s = sm_bw(R, max(thetas_sin), np.sqrt(1 + chi_max), "sin")
+        # These are frequency pairs only. Pair feasibility need not be monotone.
         sdp_disp_hi, sdp_disp_lo = None, 0.0
         for b in [0.05, 0.10, 0.15, 0.20, 0.30, 0.40, 0.60, 0.80, 1.00, 1.20]:
             st = solve_sdp_1d(L, R, [wc*(1-b/2), wc*(1+b/2)], thetas_sin, chi_max, eps_tol, eta, N=12, lossy=False)
@@ -216,10 +204,10 @@ def main():
         st_lossy = solve_sdp_1d(L, R, [wc*(1-sdp_disp_hi/2), wc*(1+sdp_disp_hi/2)], thetas_sin, chi_max, eps_tol, eta, N=12, lossy=True) if sdp_disp_hi else None
         # Inverse design check at b = 0.05 and 0.15
         id_err, id_eta = inverse_design_1d(L, R, [wc*0.975, wc*1.025], thetas_sin, chi_max, N=20)
-        print(f"  R={R:4.0f}: SM(sin)={sm_s:.3f}, SM(c)={sm_c:.3f}, Thm1-1D={thm1_b:.3f}, "
-              f"SDP(disp)<={sdp_disp_hi} (last feas {sdp_disp_lo:.3f}), lossy@hi={st_lossy}, ID@0.05=(err={id_err:.3f},eta={id_eta:.3f})")
+        print(f"  R={R:4.0f}: SM(sin)={sm_s:.3f}, SM(c)={sm_c:.3f}, "
+              f"SDP(disp) flagged b={sdp_disp_hi} (last feas {sdp_disp_lo:.3f}), lossy@hi={st_lossy}, ID@0.05=(err={id_err:.3f},eta={id_eta:.3f})")
         rows.append({
-            "R": R, "SM_sin": float(sm_s), "SM_c": float(sm_c), "Thm1_1D_rel": float(thm1_b),
+            "R": R, "SM_sin": float(sm_s), "SM_c": float(sm_c),
             "SDP_disp_last_feas": float(sdp_disp_lo), "SDP_disp_first_infeas": float(sdp_disp_hi) if sdp_disp_hi else None,
             "SDP_lossy_at_disp_hi": st_lossy, "ID_005_err": id_err, "ID_005_eta": id_eta,
         })
@@ -239,9 +227,10 @@ def main():
         conv.append({"N": N, "dz": L/N, "last_feas": lo_n, "first_infeas": hi_n})
     results["sdp_1d_conv"] = conv
 
-    with open("submission/PC-004714/sdp_1d_results.json", "w") as f:
-        json.dump(results, f, indent=2)
-    print("\nSaved submission/PC-004714/sdp_1d_results.json")
+    with Path(__file__).with_name("sdp_1d_results.json").open("w") as f:
+        json.dump(results, f, indent=2, allow_nan=False)
+        f.write("\n")
+    print("\nSaved sdp_1d_results.json")
 
 
 if __name__ == "__main__":

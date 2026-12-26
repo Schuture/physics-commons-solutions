@@ -1,10 +1,10 @@
 {
+  "clarabel_1d_check": "cb_err:SolverError",
   "table_1d": [
     {
       "R": 5.0,
-      "SM_sin": 0.1875,
-      "SM_c": 0.5,
-      "Thm1_1D": 2.0,
+      "SM_sin": 0.21650635094610965,
+      "SM_c": 0.5773502691896257,
       "last_feas": 0.55,
       "first_infeas": null,
       "clarabel_check": null,
@@ -21,13 +21,13 @@
         "0.70": "infeasible_inaccurate"
       },
       "ID_005_err": 0.10866076577099171,
-      "ID_005_eta": 0.6879391163872036
+      "ID_005_eta": 0.6879391163872036,
+      "SM_NA": 0.5
     },
     {
       "R": 10.0,
-      "SM_sin": 0.08333333333333333,
-      "SM_c": 0.1875,
-      "Thm1_1D": 2.0,
+      "SM_sin": 0.09622504486493762,
+      "SM_c": 0.21650635094610965,
       "last_feas": 0.55,
       "first_infeas": null,
       "clarabel_check": null,
@@ -44,13 +44,13 @@
         "0.70": "infeasible_inaccurate"
       },
       "ID_005_err": 0.6671328145225913,
-      "ID_005_eta": 0.4684349151802787
+      "ID_005_eta": 0.4684349151802787,
+      "SM_NA": 0.5
     },
     {
       "R": 20.0,
-      "SM_sin": 0.039473684210526314,
-      "SM_c": 0.08333333333333333,
-      "Thm1_1D": 1.4171387052553546,
+      "SM_sin": 0.045580284409707295,
+      "SM_c": 0.09622504486493762,
       "last_feas": 0.7,
       "first_infeas": null,
       "clarabel_check": null,
@@ -67,7 +67,8 @@
         "0.70": "optimal"
       },
       "ID_005_err": 0.3549236966654989,
-      "ID_005_eta": 0.5960512926314583
+      "ID_005_eta": 0.5960512926314583,
+      "SM_NA": 0.5
     }
   ],
   "conv_1d": [
@@ -204,6 +205,5 @@
       "b20": "optimal"
     }
   ],
-  "clarabel_2d_check": "cb_err:SolverError",
-  "elapsed_s": 632.3
+  "clarabel_2d_check": "cb_err:SolverError"
 }

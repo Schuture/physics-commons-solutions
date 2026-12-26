@@ -1,0 +1,84 @@
+{
+  "geometry": {
+    "F_over_L": 100.0,
+    "NA_lens": 0.5,
+    "W_over_L": 115.47005383792516,
+    "D_over_L": 115.47005383792516,
+    "L_over_lambda_c": 1,
+    "bloch_offset": 0
+  },
+  "lens": {
+    "N_p": 231,
+    "M": 115,
+    "F_infinite_control_max_entry_error": 0.0,
+    "packet": {
+      "p": 15,
+      "carrier": 100,
+      "shift": 0.3333333333333333
+    },
+    "quadrature": [
+      {
+        "midpoints": 1024,
+        "normal_norm": 0.9754257429863453,
+        "packet_norm": 0.00517317643112337,
+        "packet_over_normal": 0.005303506154435979,
+        "gaussian_norm": 0.00022999981623889995
+      },
+      {
+        "midpoints": 4096,
+        "normal_norm": 0.9754119455834797,
+        "packet_norm": 0.005172397733067582,
+        "packet_over_normal": 0.005302782846250172,
+        "gaussian_norm": 0.0002300018704337317
+      },
+      {
+        "midpoints": 16384,
+        "normal_norm": 0.9754110812377446,
+        "packet_norm": 0.005172343566649634,
+        "packet_over_normal": 0.005302732013343754,
+        "gaussian_norm": 0.0002300019417020479
+      },
+      {
+        "midpoints": 65536,
+        "normal_norm": 0.9754110272087688,
+        "packet_norm": 0.005172340160104311,
+        "packet_over_normal": 0.005302728814646942,
+        "gaussian_norm": 0.00023000194593578749
+      }
+    ],
+    "parseval": {
+      "C": 0.10257817300856951,
+      "input_flux": 0.49883971862407345,
+      "second_moment_upper": 0.002297620379189605,
+      "mu": 141.47806778921702,
+      "spread_squared_upper": 44.66014384096023,
+      "ratio_upper": 0.4126317336461098
+    },
+    "required_ratio_eta_0.60_eps_0.15": 0.5431275384708552
+  },
+  "wood": {
+    "spacing_over_omega_c": 0.008660254037844385,
+    "centered_width_supremum": 0.008141571295791303,
+    "tested_width_from_withdrawn_example": 0.1097,
+    "endpoints_in_order_units": [
+      109.13652138491497,
+      121.80358629093537
+    ],
+    "threshold_absolute_orders": [
+      110,
+      111,
+      112,
+      113,
+      114,
+      115,
+      116,
+      117,
+      118,
+      119,
+      120,
+      121
+    ],
+    "distinct_thresholds": 12,
+    "new_propagating_orders_per_side": 24
+  }
+}

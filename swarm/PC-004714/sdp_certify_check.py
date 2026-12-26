@@ -1,14 +1,19 @@
 #!/usr/bin/env python3
-"""High-accuracy convergence + dual-certificate check for the flagship 2D SDP case
-(D=3.0 lam_c, L=0.5 lam_c, F=3.0 lam_c, R=6.0 [RL=F], chi_max=1.5, eps=0.15, eta=0.60, K=2 Gauss)."""
+"""SCS residuals and forward convergence for the discrete 2D relaxation.
+
+The numerical statuses here are not continuum infeasibility certificates.
+"""
+from pathlib import Path
 import json, time
 import numpy as np
 import scipy.linalg as la
 import cvxpy as cp
-import sys
-sys.path.insert(0, "submission/PC-004714")
-from sdp_bound_2d import build_grid, green_matrix_2d, eval_field_operator, angular_spectrum_prop, make_modes_and_ref, forward_vie
-from run_sdp_benchmarks import add_hermitian_eq
+if __package__:
+    from .sdp_bound_2d import build_grid, green_matrix_2d, eval_field_operator, angular_spectrum_prop, make_modes_and_ref, forward_vie
+    from .run_sdp_benchmarks import add_hermitian_eq
+else:
+    from sdp_bound_2d import build_grid, green_matrix_2d, eval_field_operator, angular_spectrum_prop, make_modes_and_ref, forward_vie
+    from run_sdp_benchmarks import add_hermitian_eq
 
 
 def solve_2d_with_stats(D, L, F, R, ws, chi_max, eps_tol, eta, ny, nz, lossy=False, eps_scs=1e-4, max_iters=8000):
@@ -83,7 +88,7 @@ def solve_2d_with_stats(D, L, F, R, ws, chi_max, eps_tol, eta, ny, nz, lossy=Fal
     info_d = {}
     if isinstance(extra, dict) and "info" in extra:
         inf = extra["info"]
-        info_d = {k: float(inf[k]) for k in ["res_pri", "res_dual", "res_infeas", "gap", "iter"] if k in inf}
+        info_d = {k: float(inf[k]) if np.isfinite(inf[k]) else None for k in ["res_pri", "res_dual", "res_infeas", "gap", "iter"] if k in inf}
     return {"ny": ny, "nz": nz, "N": N, "dim": dim, "lossy": lossy, "status": prob.status, "scs_info": info_d}
 
 
@@ -140,10 +145,12 @@ def main():
               f"{res['status']:22s} info={res['scs_info']}", flush=True)
         checks.append(res)
     out["flagship_checks"] = checks
-    out["elapsed_s"] = round(time.time() - t0, 1)
-    with open("submission/PC-004714/sdp_certify_results.json", "w") as f:
-        json.dump(out, f, indent=2)
-    print(f"\nDone in {out['elapsed_s']}s.")
+    path = Path(__file__).with_name("sdp_certify_results.json")
+    with path.open("w") as f:
+        json.dump(out, f, indent=2, allow_nan=False)
+        f.write("\n")
+    print(f"\nDone in {time.time() - t0:.1f}s. Saved {path.name}")
+
 
 
 if __name__ == "__main__":
