@@ -1,0 +1,28 @@
+Exact web search queries executed during triage of PC-001347 (2026-12-25):
+
+1. `"2507.03590" Kob-Andersen ternary 2D`
+2. `"Kob-Andersen" "5:3:3" OR "ternary" 2D crystal ground state 2025 2026`
+3. `"2D ternary Kob-Andersen" OR "ternary Kob-Andersen" ground state energy crystal arxiv 2025 2026`
+4. `"KA2D" OR "2507.03590" zenodo OR github OR dataset OR "ground state"`
+5. `"Kob-Andersen" "0.94" "0.8" "0.75" "1.5" "1.19" crystal OR ground state OR polymorph OR coexistence`
+6. `"ternary" "Kob-Andersen" "crystal" OR "crystallization" "5:3:3" OR "Jung" "Berthier" OR "Gutiérrez" OR "Ingebrigtsen"`
+7. `"Numerical investigation of the equilibrium Kauzmann transition" OR "2612355123" OR "Jung" "Ozawa" "Biroli" "Berthier" 2026`
+8. `"ternary Kob-Andersen" OR "KA2D" crystal ground state "1.19" OR "5:3:3" github OR arxiv`
+9. `"The special case of 66 particles" OR "66 particles" "Kauzmann" "Jung" "Berthier"`
+10. `"2507.03590" "crystal" OR "crystalline" OR "periodic" OR "unit cell" OR "ground state"`
+11. `"Jung" "Biroli" "Berthier" "238202" "KA2D" OR "035053" "ground state" OR "crystal" OR "energy"`
+12. `"2D" "Kob-Andersen" "crystal" "phase coexistence" OR "ground state" "65:35" OR "80:20" OR "ternary"`
+13. `"citing" OR "cites" "2507.03590" OR "e2612355123" OR "Jung" "Ozawa" "Biroli" "Berthier"`
+14. `"KA2D" "crystal" OR "crystallize" OR "crystallization" OR "polymorph" OR "unit cell"`
+15. `"Kob-Andersen" crystallization "Ingebrigtsen" OR "Pedersen" OR "Schrøder" OR "Dyre" OR "Sastry" OR "Wales" 2024 2025 2026`
+16. `"arXiv:26" "Kob-Andersen" "ternary" OR "KA2D" OR "Kauzmann"`
+17. `"0.04049023795" OR "0.00970155098" OR "0.00062012616" Lennard-Jones`
+18. `"Fomin" "Chtchelkatchev" "Kob-Andersen" "convex hull" 2024 OR 2025 OR 2026`
+19. `"arXiv:26" "crystal" "Kob-Andersen" OR "binary Lennard-Jones" "ground state" 2025 2026`
+
+Sources opened and read directly:
+- arXiv:2507.03590 v1 and v2 HTML + PDF (G. Jung, M. Ozawa, G. Biroli, L. Berthier, Proc. Natl. Acad. Sci. USA 123, e2612355123, 2026) — full text, Methods I-VIII, Figs. 1, 4, S2, S3, S6.
+- arXiv:2409.00710 abstract (Yu. D. Fomin, N. M. Chtchelkatchev, 3D binary Kob-Andersen genetic-algorithm convex hull; only abstract opened).
+
+Access restrictions respected (not bypassed):
+- https://zenodo.org/records/21774618 (linked from arXiv:2507.03590v2) returned HTTP 403 anti-bot challenge; not accessed.
