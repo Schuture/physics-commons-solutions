@@ -1,5 +1,5 @@
 {
-  "note": "Archived inputs for the fixed-T_n quadrature test only. From original followup_1b_fine and study1b_4d_matched (unique histories with W). These T_n values are not used in the revised mass or temperature solves.",
+  "note": "Inputs from followup_1b_fine and study1b_4d_matched, including scale variants (unique histories with W). The grid controls use the posted temperatures. Only model parameters enter the restored mass refits. No revised threshold uses an archived endpoint.",
   "points": [
     {
       "sample": "F2_fine",

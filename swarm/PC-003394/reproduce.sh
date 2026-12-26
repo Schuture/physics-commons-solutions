@@ -6,8 +6,8 @@ cd "$(dirname "$0")"
 export OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 OMP_NUM_THREADS=1 BLIS_NUM_THREADS=1
 export PYTHONDONTWRITEBYTECODE=1
 mkdir -p data
-for program in bounce_check run_revision refit_inputs threshold_resolution \
-               loop_response minimal_reference crosschecks radial_bound branch_checks verify
+for program in bounce_check run_revision posted_grid refit_inputs threshold_resolution \
+               loop_response minimal_reference crosschecks radial_bound branch_checks review_tables verify
 do
     printf '\nRunning %s.py\n' "$program"
     python3 -u "$program.py"

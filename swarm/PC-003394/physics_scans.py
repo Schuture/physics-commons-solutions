@@ -26,31 +26,10 @@ from sphaleron_3d import (
     solve_real_triplet_3d,
 )
 from bounce_3d import solve_bounce_2field, find_yn_minimal_lo
-from dr_xsm import XSM4D, match_xsm_3d, C_B_OPT
+from dr_xsm import XSM4D, C_B_OPT
 
 DATA_DIR = Path(__file__).resolve().parent / "data"
 DATA_DIR.mkdir(parents=True, exist_ok=True)
-
-# Cosmological constants (matched to 2506.01585 Sec. 4 & 2506.04939 Sec. 4)
-M_PL = 1.22e19       # GeV
-G_STAR_XSM = 107.75  # SM (106.75) + 1 real singlet (1.0)
-G_STAR_SM = 106.75
-N_RHO = 3.0 * (13.0 / 4.0)  # 9.75
-
-
-def hubble(T: float, g_star: float = G_STAR_XSM) -> float:
-    return float(np.sqrt(4.0 * np.pi**3 * g_star / 45.0) * T**2 / M_PL)
-
-
-def sigma_el_sm(T: float, g2: float = 0.42) -> float:
-    """SU(2) color conductivity from 2506.04939 Eq. (eq:color-conductivity)."""
-    mD = np.sqrt((11.0 / 6.0) * g2) * T
-    # Self-consistent leading-log damping rate gamma
-    gamma = 2.0 * g2 * T / (4.0 * np.pi) * 4.0
-    for _ in range(15):
-        gamma = (2.0 * g2 * T / (4.0 * np.pi)) * (np.log(mD / gamma) + 3.041)
-    return float(mD**2 / (3.0 * gamma))
-
 
 # ==============================================================================
 # STUDY 1A: Dimensionless Z2 two-step bifurcation & energy-shift scan
@@ -236,10 +215,10 @@ def analyze_4d_twostep_point(model: XSM4D, compute_scale_var=False,
 
 
 # ==============================================================================
-# STUDY 2: Non-Z2 cubic-portal xSM heavy-to-light decoupling scan (x_bar_eff(y_S))
+# STUDY 2: Non-Z2 portal fixed-action proxy, using the minimal nucleation curve
 # ==============================================================================
 def run_study2_cubic_decoupling() -> dict:
-    print("\n=== STUDY 2: Non-Z2 Cubic-Portal Heavy-to-Light Decoupling of BNPC x_eff ===")
+    print("\n=== STUDY 2: Non-Z2 cubic portal, fixed-action proxy at minimal y_n ===")
     # Fix Delta x = a1^2 / (8*y_S) = 0.08, vary y_S from 300 down to 0.35!
     # Run BOTH x_S = 0.0 (pure dynamical singlet gradient lag at IDENTICAL V_eff(phi)!)
     # AND x_S = 0.25 (realistic xSM with singlet quartic self-coupling!).
@@ -255,70 +234,11 @@ def run_study2_cubic_decoupling() -> dict:
         for y_S in yS_list:
             a1 = float(np.sqrt(8.0 * y_S * dx_shift))
 
-            def y_c_dyn(x_eff: float) -> float:
-                x_full = x_eff + dx_shift
-                yc0 = Q_GAUGE_LO**2 / (2.0 * x_eff)
-                if x_S_val == 0.0:
-                    return yc0  # EXACT analytic equality when x_S = 0!
-                def dV(yv: float) -> float:
-                    p = EFTParams(x=x_full, y=yv, y_S=y_S, x_S=x_S_val, a1=a1, q=Q_GAUGE_LO)
-                    ext = p.find_extrema()
-                    if "ew" not in ext or "sym" not in ext:
-                        return 1.0
-                    return ext["ew"][2] - ext["sym"][2]
-                lo, hi = 0.05 * yc0, yc0 * 1.02
-                while lo > -0.2 and dV(lo) > 0:
-                    lo -= 0.02
-                if dV(lo) > 0 or dV(hi) < 0:
-                    return np.nan
-                return float(brentq(dV, lo, hi, xtol=1e-6))
-
-            def y_n_dyn(x_eff: float, yc_val: float) -> float:
-                x_full = x_eff + dx_shift
-                if x_S_val == 0.0:
-                    # Still solve the 2-field bounce! Compare against 1-field minimal y_n!
-                    yn0 = find_yn_minimal_lo(x_eff, S3_target=137.0, use_beta_term=True)
-                    def cond_2f(yv: float) -> float:
-                        p = EFTParams(x=x_full, y=yv, y_S=y_S, x_S=0.0, a1=a1, q=Q_GAUGE_LO)
-                        b = solve_bounce_2field(p, refine_bvp=True, tol_bvp=1e-6, compute_neg_modes=False)
-                        dy = max(1e-4, 0.005 * (yc_val - yv))
-                        bp = solve_bounce_2field(EFTParams(x=x_full, y=min(yv + dy, yc_val * 0.99), y_S=y_S, x_S=0.0, a1=a1, q=Q_GAUGE_LO), refine_bvp=True, tol_bvp=1e-6, compute_neg_modes=False)
-                        beta_t = max(abs((bp.S3 - b.S3) / dy), 1.0)
-                        return b.S3 + 4.0 * np.log(beta_t) - 137.0
-                    lo, hi = max(1e-4, 0.3 * yn0), min(0.95 * yc_val, 1.3 * yn0)
-                    try:
-                        c_lo, c_hi = cond_2f(lo), cond_2f(hi)
-                        if c_lo * c_hi > 0:
-                            lo = 0.05 * yc_val
-                            hi = 0.95 * yc_val
-                        return float(brentq(cond_2f, lo, hi, xtol=2e-5))
-                    except Exception:
-                        return float(yn0)
-                else:
-                    def cond_2f_xs(yv: float) -> float:
-                        p = EFTParams(x=x_full, y=yv, y_S=y_S, x_S=x_S_val, a1=a1, q=Q_GAUGE_LO)
-                        b = solve_bounce_2field(p, refine_bvp=True, tol_bvp=1e-6, compute_neg_modes=False)
-                        dy = max(1e-4, 0.005 * max(yc_val - yv, 1e-3))
-                        bp = solve_bounce_2field(EFTParams(x=x_full, y=min(yv + dy, yc_val - 1e-4), y_S=y_S, x_S=x_S_val, a1=a1, q=Q_GAUGE_LO), refine_bvp=True, tol_bvp=1e-6, compute_neg_modes=False)
-                        beta_t = max(abs((bp.S3 - b.S3) / dy), 1.0)
-                        return b.S3 + 4.0 * np.log(beta_t) - 137.0
-                    # Bracket below yc_val
-                    lo = yc_val - 0.025
-                    hi = yc_val - 0.002
-                    try:
-                        while cond_2f_xs(lo) > 0:
-                            lo -= 0.01
-                        return float(brentq(cond_2f_xs, lo, hi, xtol=5e-5))
-                    except Exception:
-                        return np.nan
-
             def S3D_at(x_eff: float, yv: float) -> tuple[float, float]:
                 p = EFTParams(x=x_eff + dx_shift, y=yv, y_S=y_S, x_S=x_S_val, a1=a1, q=Q_GAUGE_LO)
                 r = solve_sphaleron_cheb(p, N=50, R_max=30.0)
                 return float(r.S_3D), float(0.5 * r.v_phi)
 
-            # Find x_bar_eff where S_3D_dyn(x_eff, y_n_dyn(x_eff)) = 39.0!
-            # Also find x_bar_eff_hybrid where S_3D_dyn(x_eff, y_n_MIN(x_eff)) = 39.0 (isolating sphaleron-only shift!)
             def diff_hyb(xe: float) -> float:
                 yn0 = find_yn_minimal_lo(xe, 137.0, True)
                 s3d, _ = S3D_at(xe, yn0)
@@ -329,28 +249,8 @@ def run_study2_cubic_decoupling() -> dict:
             except Exception:
                 x_bar_hyb = np.nan
 
-            # Full 2-field bounce x_bar_dyn:
-            def diff_full(xe: float) -> float:
-                yc_v = y_c_dyn(xe)
-                if np.isnan(yc_v):
-                    return -10.0
-                yn_v = y_n_dyn(xe, yc_v)
-                if np.isnan(yn_v):
-                    return -10.0
-                s3d, _ = S3D_at(xe, yn_v)
-                return s3d - 39.0
-
-            if x_S_val == 0.0 and y_S >= 5.0:
-                x_bar_full = x_bar_hyb  # bubble R_b >> m_S^-1 -> check directly at y_S <= 5!
-            else:
-                try:
-                    x_bar_full = float(brentq(diff_full, 0.010, 0.040, xtol=1e-4))
-                except Exception:
-                    x_bar_full = np.nan
-
             # Evaluate diagnostics at x_eff = 0.025, y = y_n_min(0.025)
             yn025 = find_yn_minimal_lo(0.025, 137.0, True)
-            yc025 = y_c_dyn(0.025)
             s3d_025, mW_025 = S3D_at(0.025, yn025)
             s3d_min_025 = solve_sphaleron_cheb(EFTParams(x=0.025, y=yn025, q=Q_GAUGE_LO), N=50, R_max=30.0).S_3D
             mS_over_mW = float(np.sqrt(y_S) / mW_025)
@@ -369,8 +269,6 @@ def run_study2_cubic_decoupling() -> dict:
                 "x_S": x_S_val, "y_S": y_S, "a1": a1,
                 "mS_over_mW": mS_over_mW, "mS_over_mh": mS_over_mh,
                 "x_bar_eff_sph_only": x_bar_hyb,
-                "x_bar_eff_full": x_bar_full,
-                "delta_x_bar_pct": float((x_bar_full - 0.02575) / 0.02575 * 100.0) if np.isfinite(x_bar_full) else np.nan,
                 "S3D_025_dyn": s3d_025, "S3D_025_min": float(s3d_min_025),
                 "dS3D_025_rel": float((s3d_025 - s3d_min_025) / s3d_min_025),
                 "dS3_bounce_025_rel": dS3_b_rel,
@@ -378,7 +276,7 @@ def run_study2_cubic_decoupling() -> dict:
             rows.append(row)
             print(
                 f"    y_S={y_S:5.2f} mS/mW={mS_over_mW:5.2f} mS/mh={mS_over_mh:5.2f} "
-                f"| x_bar(hyb)={x_bar_hyb:.5f} x_bar(full)={x_bar_full:.5f} "
+                f"| x_bar(hyb)={x_bar_hyb:.5f} "
                 f"| dS3D={row['dS3D_025_rel']:+.3%} dS3_b={dS3_b_rel:+.3%}"
             )
         out[key] = rows
@@ -470,6 +368,7 @@ def main():
         "study3_z2_1loop_gy": run_study3_z2_1loop_gy(),
         "study4_triplet_bonus": run_study4_triplet_bonus(),
     }
+    results["scope"] = 'Ancillary data. Rotational factors use the archived convention. For the revised examples and projection see threshold_resolution.json. Study 2 uses the minimal nucleation curve and a fixed-action proxy. No integrated washout is inferred from this study.'
     # Failed or unattempted ancillary solves are encoded as JSON null.
     out_path.write_text(json.dumps(results, indent=2).replace("NaN", "null")+"\n")
 

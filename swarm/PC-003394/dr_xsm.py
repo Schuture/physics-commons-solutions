@@ -56,7 +56,7 @@ C_3D = -0.3487227363522909
 GAMMA_E = 0.5772156649015329
 C_B = np.log(4.0 * np.pi) - GAMMA_E
 C_F = np.log(np.pi) - GAMMA_E
-C_B_OPT = 4.0 * np.pi * np.exp(-GAMMA_E)  # ≈ 7.05551
+C_B_OPT = 4.0 * np.pi * np.exp(-GAMMA_E)  # ≈ 7.05551, used in the scale tests
 
 
 @dataclass(frozen=True)
@@ -172,7 +172,7 @@ def match_xsm_3d(model: XSM4D, T: float, Lambda_3: float | None = None) -> dict:
     Lb = np.log(mu_4d**2 / T**2) - 2.0 * C_B
     Lf = np.log(mu_4d**2 / T**2) - 2.0 * C_F
 
-    # Gauge couplings (1-loop hard matching, 2607.24026 Eq. 1850 with N_s=1, n_F=3)
+    # Gauge couplings (posted one-loop hard matching with one doublet)
     g3_sq = g2 * T * (1.0 + fac * g2 * ((43.0 / 6.0) * Lb - 4.0 * Lf + 2.0 / 3.0))
     gp3_sq = gp2 * T * (1.0 - fac * gp2 * ((1.0 / 6.0) * Lb + (20.0 / 3.0) * Lf))
 

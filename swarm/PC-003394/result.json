@@ -1,12 +1,13 @@
 {
   "verdict": "result",
   "scope": "Partial benchmark result for PC-003394",
-  "claim": "For the Z2 real singlet F2 family (a2=2, b4=1, mu4=pi*T, Lambda3=T), with the restored c+ln(3T/Lambda3) mass terms, the high-temperature two-field B=140 crossing, monotone radiation-dominated cooling and the unit-prefactor model Gamma0/T^4=exp(-S_sph), W0=1 occurs at M_S=218.032 GeV, Tc=131.893 GeV, Tn=124.424 GeV, vc/Tc=0.6197, vn/Tn=0.8875 and x(Tc)=0.3621. W0 decreases with increasing strength locally on this branch. The classical 3D exponent at Tn is 34.204. This conditional estimate is independent of a gauge-fixing choice at the stated truncation. Its critical and nucleation strengths are 38.0% and 11.3% below unity. The minimal EFT lattice condition x(Tc) around or below 0.025, vc/Tc around or above 1.33 is a different sufficient freeze-out criterion. The numerical difference is not a model-independent light-field shift.",
+  "claim": "For the Z2 real singlet F2 family (a2=2, b4=1, mu4=pi*T, Lambda3=T), with the restored c+ln(3T/Lambda3) mass terms, the high-temperature two-field B=140 crossing, monotone radiation-dominated cooling and the unit-prefactor model Gamma0/T^4=exp(-S_sph), W0=1 occurs at M_S=218.032 GeV, Tc=131.893 GeV, Tn=124.424 GeV, vc/Tc=0.6197, vn/Tn=0.8875 and x(Tc)=0.3621. W0 decreases with increasing strength locally on this branch. The classical 3D exponent at Tn is 34.204. This conditional estimate is independent of a gauge-fixing choice at the stated truncation. Its critical and nucleation strengths are 38.0% and 11.3% below unity. For one minimal SU(2)-Higgs EFT reference with the same Tc, y(T)-y(Tc), G/T, H, B=140 and W0=1 prescriptions, F2 is lower by 0.1927 at coexistence and 0.0644 at nucleation. The minimal EFT lattice condition x(Tc) around or below 0.025, vc/Tc around or above 1.33 is a different sufficient freeze-out criterion. The numerical difference is not a model-independent light-field shift.",
   "review_checks": {
     "matching_at_215_GeV": "Tc changes from 132.390 to 123.475 GeV and vc/Tc from 0.5478 to 0.9297. The numerical minimum B=170.32 on the scanned branch exceeds 140. No Tn assigned there.",
     "quadrature_control": "At the original matched parameters and Tn values for 214.5, 215 and 215.5 GeV, W0 is 0.000440277, 2.43746 and 1991.76. A direct old-mass W0=1 solve gives vn/Tn=0.88713 and vc/Tc=0.55646.",
-    "singlet_loop": "At the two posted backgrounds of 214.5 and 215 GeV, -ln(kappa_S)=11.757 and 11.841. At the revised unit crossing it is 11.856. Its bubble SS-block contribution is 315.52. Only infinitesimal responses are reported. The example multipliers do not define an uncertainty band.",
-    "Lambda3_variation": "At Lambda3/T=0.5 and 2 the unit crossing masses are 220.880 and 215.255 GeV, vc/Tc=0.6606 and 0.5639, and vn/Tn=0.8878 and 0.8871, respectively."
+    "singlet_loop": "At the two posted backgrounds of 214.5 and 215 GeV, -ln(kappa_S)=11.757 and 11.841. At the revised unit crossing it is 11.856. Its bubble SS-block contribution is 315.52. Only infinitesimal responses are reported. The example multipliers do not define an uncertainty band. The illustrative rotational factor now counts both transverse components.",
+    "Lambda3_variation": "At Lambda3/T=0.5 and 2 the unit crossing masses are 220.880 and 215.255 GeV, vc/Tc=0.6606 and 0.5639, and vn/Tn=0.8878 and 0.8871, respectively.",
+    "threshold_refinement": "The 31 roots in the direct comparison table were repeated with composite Gauss-Legendre quadrature, a tighter bubble solve, a finer sphaleron table and a larger radial domain. The strength ratios changed by less than 4e-10 in these tests. Six additional controls hold the old spatial prescription fixed while changing the temperature rule. These tests measure numerical sensitivity only."
   },
   "weakest_step": "The absolute prefactor is assumed, and the thermal history is tree level in a partially matched EFT. A singlet subdeterminant of the coupled bubble on its own is too large to justify extrapolating its local response. There is no controlled one-loop bound or inferred prefactor error interval.",
   "still_open": "Full matching and thermal history at consistent loop order, the coupled fluctuation determinants and real-time rate in the light-field EFT, reheating effects, lattice tests, the triplet rate and a general heavy-to-light comparison remain open.",
@@ -15,7 +16,27 @@
     "Schicho, Tenkanen and Oesterman, https://arxiv.org/abs/2102.11145, Sec. 4",
     "Niemi, Schicho and Tenkanen, https://arxiv.org/abs/2103.07467, Eqs. 27, 29-31",
     "https://arxiv.org/abs/2506.01585, https://arxiv.org/abs/2506.04939 and https://arxiv.org/abs/2307.04713",
-    "Dunne and Kirsten, https://arxiv.org/abs/hep-th/0607066"
+    "Dunne and Kirsten, https://arxiv.org/abs/hep-th/0607066",
+    "Yanda Wu, https://arxiv.org/abs/2607.24026, Eqs. 6.47-6.50",
+    "Ekstedt, Gould and Hirvonen, https://arxiv.org/abs/2308.15652"
   ],
-  "verification": "Run python3 bounce_check.py, python3 run_revision.py and python3 loop_response.py from this folder. The data directory includes all posted fixed-Tn controls, sampled action minima, re-solved thresholds, temperature and profile refinements, independent quadrature, scale variations, singlet determinant cutoff tests and finite-difference response checks. See solution.md."
+  "verification": "Run python3 verify.py to check the supplied tables or sh reproduce.sh to regenerate the revised results on one core. Only data/posted_inputs.json is required as input. See solution.md, Section 7.",
+  "unit_crossing_GeV": {
+    "M_S": 218.032341,
+    "x_Tc": 0.362051386,
+    "Gamma_LO_over_T4_n": 1.39784396e-15,
+    "T_c": 131.893262,
+    "T_n": 124.424413,
+    "vc_over_Tc": 0.619726889,
+    "vn_over_Tn": 0.887471154,
+    "S3D_Tn": 34.2038454
+  },
+  "minimal_reference_GeV": {
+    "x": 0.030917634,
+    "T_c": 131.893262,
+    "T_n": 131.761976,
+    "vc_over_Tc": 0.812407224,
+    "vn_over_Tn": 0.951898556,
+    "S3D_Tn": 31.013529
+  }
 }

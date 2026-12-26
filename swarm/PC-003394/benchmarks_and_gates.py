@@ -28,7 +28,6 @@ from sphaleron_3d import (
     compute_singlet_det_gelfand_yaglom,
 )
 from bounce_3d import (
-    solve_bounce_1d_cubic_minimal,
     find_yn_minimal_lo,
     solve_bounce_2field,
 )
@@ -324,6 +323,7 @@ def run_all_benchmarks() -> dict:
         )
     out["gate4_gy_vs_cw"] = gy_rows
 
+    out["scope"] = 'Ancillary data. Rotational factors use the archived convention. For the revised examples and projection see threshold_resolution.json. The HTM trial at rho1 minus rho2 equal to 10 fails the virial test and is retained only as a failed diagnostic.'
     out_path = DATA_DIR / "benchmarks.json"
     with open(out_path, "w") as f:
         json.dump(out, f, indent=2)

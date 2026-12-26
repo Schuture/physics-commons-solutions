@@ -14,7 +14,6 @@ from pathlib import Path
 import numpy as np
 from scipy.integrate import simpson
 from scipy.linalg import eigh
-from scipy.optimize import brentq
 
 from sphaleron_3d import (
     EFTParams,
@@ -25,7 +24,7 @@ from sphaleron_3d import (
     solve_htm_minimal_cheb,
     solve_real_triplet_3d,
 )
-from bounce_3d import solve_bounce_2field, find_yn_minimal_lo
+from bounce_3d import find_yn_minimal_lo
 
 DATA_DIR = Path(__file__).resolve().parent / "data"
 
@@ -137,11 +136,11 @@ def followup_4_triplet_eigenvalue() -> dict:
 
 def followup_htm_and_zm() -> dict:
     print("\n=== FOLLOWUP 5: HTM rho1=10.0 check, SM rho1=0 R=30, & Zero-Mode Audit ===")
-    # Check SM rho1=0 at R_max=30 (matching 2307.04713) vs R_max=inf (Klinkhamer-Manton 1.520)
+    # Compare the SM massless-scalar tail at two finite radii and infinity.
     r_sm0_30 = solve_sphaleron_cheb(EFTParams(x=0.0, y=0.0, q=0.0), v_phi=1.0, s_vac=0.0, N=60, R_max=30.0, mapping="linear")
     r_sm0_60 = solve_sphaleron_cheb(EFTParams(x=0.0, y=0.0, q=0.0), v_phi=1.0, s_vac=0.0, N=80, R_max=60.0, mapping="linear")
     r_sm0_inf = solve_sphaleron_cheb(EFTParams(x=0.0, y=0.0, q=0.0), v_phi=1.0, s_vac=0.0, N=80, mapping="algebraic", map_L=4.0)
-    print(f"  SM rho1=0: R=30 -> {r_sm0_30.E_tot:.5f} (2307.04713: 1.5395) | R=60 -> {r_sm0_60.E_tot:.5f} | inf -> {r_sm0_inf.E_tot:.5f} (KM84: 1.520)")
+    print(f"  SM rho1=0: R=30 -> {r_sm0_30.E_tot:.5f} | R=60 -> {r_sm0_60.E_tot:.5f} (2307.04713: 1.5395) | inf -> {r_sm0_inf.E_tot:.5f} (KM84: 1.520)")
 
     # HTM rho1=10.0 with smaller R_max=15 and N=60 (sharp Higgs core!)
     r_h10 = solve_htm_minimal_cheb(rho1=10.05, rho2=0.05, rho3=1e-3, N=60, R_max=15.0)
@@ -149,12 +148,9 @@ def followup_htm_and_zm() -> dict:
     r_hlg = solve_htm_minimal_cheb(rho1=0.306, rho2=0.1, rho3=100.0, N=80, R_max=120.0)
     print(f"  HTM rho3=100 (R=120, N=80): E={r_hlg['E_tot']:.5f} (2307.04713: ≈1.32, D={r_hlg['derrick_rel']:.1e})")
 
-    # Zero-mode audit at x=0.29 and x=0.025 (also check non-Z2 Study 2 y_S=100, 300 with xS=0.25!)
     r029 = analyze_stability_and_zero_modes(solve_sphaleron_cheb(EFTParams(x=0.29, y=-0.29, q=0.0), v_phi=1.0, s_vac=0.0, N=60, R_max=30.0))
     zm_vphi = (r029.N_tr_vphi**3) * (8.0 * np.pi**2) * (r029.N_rot_vphi**3)
-    print(f"  ZM x=0.29: N_tr_vphi={r029.N_tr_vphi:.4f} (N_tr^3={r029.N_tr_vphi**3:.3f}), N_rot_vphi={r029.N_rot_vphi:.4f} ((NV)_rot={8*np.pi**2*r029.N_rot_vphi**3:.1f})")
-    print(f"             ln(ZM_vphi)={np.log(zm_vphi):.3f} | ln(ZM_v3=8*ZM_vphi)={np.log(8*zm_vphi):.3f} | ln(ZM_vphi/2)={np.log(0.5*zm_vphi):.3f} (2506.01585: 8.813, 2508.09989: 11.83)")
-    # Note: also check exact Study 2 weak-BNPC shift (eta_y=5.75, T_bar=140 GeV) in x_S=0.00!
+    print(f"  Archived ZM x=0.29: N_tr_vphi={r029.N_tr_vphi:.4f} (N_tr^3={r029.N_tr_vphi**3:.3f}), N_rot_vphi={r029.N_rot_vphi:.4f} ((NV)_rot={8*np.pi**2*r029.N_rot_vphi**3:.1f})")
     return {
         "sm0_R30": r_sm0_30.E_tot, "sm0_R60": r_sm0_60.E_tot, "sm0_inf": r_sm0_inf.E_tot,
         "htm_rho1_10": r_h10, "htm_rho3_100": r_hlg,
@@ -172,6 +168,7 @@ def main():
     out["followup_3_gy_matched"] = followup_3_gy_matched()
     out["followup_4_triplet_eigenvalue"] = followup_4_triplet_eigenvalue()
     out["followup_htm_and_zm"] = followup_htm_and_zm()
+    out["scope"] = 'Ancillary data. Rotational factors use the archived convention. For the revised examples and projection see threshold_resolution.json. The HTM trial at rho1 minus rho2 equal to 10 fails the virial test and is retained only as a failed diagnostic.'
     out_path = DATA_DIR / "followup_scans.json"
     with open(out_path, "w") as f:
         json.dump(out, f, indent=2)

@@ -337,7 +337,7 @@ def solve_sphaleron_cheb(
         if s_vac is None:
             s_vac = sig_auto / v_phi
 
-    u, D = cl_u_D = cheb_diff_matrix(N)
+    u, D = cheb_diff_matrix(N)
     w_cc = clenshaw_curtis_weights(N)
 
     if mapping == "linear":
@@ -692,7 +692,6 @@ def analyze_stability_and_zero_modes(res: SphaleronResult, n_fd: int = 240, R_fd
     """
     p = res.params
     vp = res.v_phi
-    sv = res.s_vac
 
     # Uniform finite-difference grid on (0, R_fd) with cell centers r_k = (k + 0.5)*dr
     # Cell-centered discretization makes the kinetic operator EXACTLY symmetric!
@@ -716,7 +715,7 @@ def analyze_stability_and_zero_modes(res: SphaleronResult, n_fd: int = 240, R_fd
     #   + (1/2) r^2 (ds')^2 + (1/2) r^2 vss ds^2
     #   + r^2 vps dh ds
     # ]  (with factor 2 from (1/2) delta^2 E = delta^2 E_tot / 2 -> work directly with H of 2*delta^2 E_tot)
-    # Wait: E_dens = 4 f'^2 + 8/r^2 f^2(1-f)^2 + (1-f)^2 h^2 + 1/2 r^2 h'^2 + 1/2 r^2 s'^2 + r^2 V
+    # E_dens = 4 f'^2 + 8/r^2 f^2(1-f)^2 + (1-f)^2 h^2 + 1/2 r^2 h'^2 + 1/2 r^2 s'^2 + r^2 V
     # Second variation of E_dens (coefficient of eps^2/2):
     #   df:  8 (df')^2 + [16/r^2 (1-6f+6f^2) + 2 h^2] df^2
     #   dh:  r^2 (dh')^2 + [2(1-f)^2 + r^2 vpp] dh^2
@@ -798,7 +797,8 @@ def analyze_stability_and_zero_modes(res: SphaleronResult, n_fd: int = 240, R_fd
 
     # Archived normalization for the dimensionless ancillary scans.
     N_rot_vphi = _solve_N_rot(res.xi, res.f, res.h, N_c=60,
-                              R_max=min(30.0, float(res.xi[-1])), regular_origin=False)
+                              R_max=min(30.0, float(res.xi[-1])), regular_origin=False,
+                              posted_integrand=True)
     # Scaling a factor proportional to v_phi^6 gives (v_phi/v_3)^6 = 8.
     zm_vphi = (N_tr_vphi**3) * (8.0 * np.pi**2) * (N_rot_vphi**3)
     ln_zm_v3 = float(np.log(8.0 * zm_vphi))
@@ -833,12 +833,14 @@ def analyze_stability_and_zero_modes(res: SphaleronResult, n_fd: int = 240, R_fd
     )
 
 
-def _solve_N_rot(xi_src, f_src, h_src, N_c=60, R_max=30.0, *, regular_origin=True):
+def _solve_N_rot(xi_src, f_src, h_src, N_c=60, R_max=30.0, *,
+                 regular_origin=True, posted_integrand=False, return_parts=False):
     """Rotational example, in xi = 2 m_W r units.
 
-    The differential equations are those of Wu, arXiv:2607.24026
-    (6.47)-(6.50), with the integrand convention of the posted example.
-    Set regular_origin=False only to replay the archived discretization.
+    The differential equations and projection use Wu, arXiv:2607.24026
+    (6.47)-(6.50). Use regular_origin=False, posted_integrand=True
+    to replay the archived convention. The two switches are separate
+    for the tests in threshold_resolution.py.
     """
     u, D = cheb_diff_matrix(N_c)
     w_cc = clenshaw_curtis_weights(N_c)
@@ -880,16 +882,28 @@ def _solve_N_rot(xi_src, f_src, h_src, N_c=60, R_max=30.0, *, regular_origin=Tru
     else:
         A[-1,-1] = 1.
     P, Q = np.linalg.solve(A,b).reshape(2,-1)
-    integrand_raw = (
-        8.0 * (xi**2) * (fp**2)
-        + 32.0 * (f**2) * ((1.0 - f) ** 2)
-        + 2.0 * (xi**2) * ((1.0 - f) ** 2) * (h**2)
-        - 16.0 * xi * fp * P
-        - 32.0 * f * (1.0 - f) * Q
-    )
+    raw = (8.0 * xi**2 * fp**2 + 32.0 * f**2 * (1.0 - f)**2
+           + 2.0 * xi**2 * (1.0 - f)**2 * h**2)
+    # eps_jkl Lambda_ja F_kla = 2 Lambda_ja B_ja. Transverse
+    # and radial projectors have traces 2 and 1 respectively.
+    trace_perp = 1.0 if posted_integrand else 2.0
+    source = 16.0 * trace_perp * xi * fp * P + 32.0 * f * (1.0 - f) * Q
     # The angular integral gives 4*pi/(6*pi).
-    N_rot_sq = (2.0 / 3.0) * float(np.dot(qw, integrand_raw))
-    return float(np.sqrt(max(N_rot_sq, 0.0)))
+    norm_sq = (2.0 / 3.0) * float(qw @ (raw - source))
+    if norm_sq <= 0:
+        raise ValueError("nonpositive rotational norm")
+    if not return_parts:
+        return float(np.sqrt(norm_sq))
+    # Independent check by integration by parts in the two ODEs,
+    # with channel weights 2 and 1. Regular origin, homogeneous outer BC.
+    quadratic = 16.0 * (
+        xi**2 * (2.0 * (D1 @ P)**2 + (D1 @ Q)**2)
+        + xi**2 * h**2 / 4.0 * (2.0 * P**2 + Q**2)
+        + (4.0 + 8.0 * f * (f - 1.0)) * (P**2 + Q**2)
+        + 8.0 * (2.0 * f - 1.0) * P * Q
+    )
+    return dict(norm=float(np.sqrt(norm_sq)), raw=float(qw @ raw),
+                source=float(qw @ source), quadratic=float(qw @ quadratic))
 
 
 def compute_singlet_det_gelfand_yaglom(
@@ -915,7 +929,7 @@ def compute_singlet_det_gelfand_yaglom(
     and free operator:
         u_{l,0}'' = [ l(l+1)/xi^2 + M_inf^2 ] u_{l,0},   M_inf^2 = mS_inf_ratio^2.
     For the ratio R_l(xi) = u_l(xi) / u_{l,0}(xi), define y_l = ln R_l so no overflow occurs at large l!
-    Wait: even cleaner, write v_l = u_l' / u_l - u_{l,0}' / u_{l,0}, so:
+    Write v_l = u_l' / u_l - u_{l,0}' / u_{l,0}, so:
         y_l' = v_l,
         v_l' = dM2(xi) - v_l^2 - 2 * w_{l,0}(xi) * v_l,
     where dM2(xi) = M^2(xi) - M_inf^2 and w_{l,0}(xi) = u_{l,0}'/u_{l,0} = (l+1)/xi + M_inf * i_{l+1}(M_inf xi)/i_l(M_inf xi)!
@@ -928,39 +942,14 @@ def compute_singlet_det_gelfand_yaglom(
     M_inf = mS_inf_ratio
     dM2 = (mS_0_sq_ratio + alpha_h_ratio * h * h) - (M_inf * M_inf)
 
-    # First-order Born (local mass^2) term is subtracted implicitly via exact 3D MS-bar integral:
-    # In 3D MS-bar, int d^3k/(2pi)^3 [ ln(k^2+M^2) - ln(k^2+M_inf^2) ] = -1/(6*pi) * (M^3 - M_inf^3)
-    # Wait: the linear divergence is -1/(4*pi) * ... no, in dim reg 3D:
-    #   (1/2) Tr ln((-d^2 + M^2)/(-d^2 + M_inf^2)) = -(1/(12*pi)) * int d^3xi (M^3 - M_inf^3)  (CW/LDA limit!)
-    # Check: each partial wave has an O(1) UV tail? Let's compute the 1st Born term in partial waves:
-    #   ln R_l^{(1)} = int_0^R xi dxi dM2(xi) I_{l+1/2}(M_inf xi) K_{l+1/2}(M_inf xi)
-    #   For l -> inf, I_{l+1/2}(z) K_{l+1/2}(z) ~ 1/(2l+1), so sum (2l+1) ln R_l^{(1)} diverges linearly
-    #   as (1/2) int xi dxi dM2(xi) * sum_l 1 (which is the linear divergence of the 3D tadpole!).
-    #   In 3D MS-bar, the tadpole integral is -M_inf / (4*pi), so the exact renormalized 1st-order term is:
-    #     delta S_1^{(MSbar)} = (1/2) * (-M_inf / (4*pi)) * int d^3xi dM2(xi) = -(M_inf/2) * int_0^inf xi^2 dM2(xi) dxi!
-    #   Therefore, subtracting ln R_l^{(1)} inside the l-sum and adding delta S_1^{(MSbar)} gives an
-    #   EXACT, UV-FINITE, rapidly convergent (O(1/l^2)) sum in 3D MS-bar!
-    #   (Exact Dunne-Kirsten-Hurley / Baacke-Kiselev 3D GY renormalization!)
-
-    # Compute exact Born-subtracted log ratio y_l(R) via 2-step RK4 on (y_l, v_l) AND linearized Born (y1_l, v1_l)!
-    #Wait: also need 2nd-order term for exact MS-bar check! In 3D, 2nd-order term is FINITE (converges as 1/l^2)!
-    from scipy.special import kve
-
+    # In three-dimensional DR, the renormalized tadpole is
+    # -M_inf/(4*pi). Its contribution to the half log determinant is
+    # -(M_inf/2) * integral xi^2 dM2(xi) dxi. In each partial wave
+    # integrate the difference between the full Riccati equation and
+    # its response linear in dM2. See singlet_loop.py for the revised
+    # large-l handling and the refined spectra used in the text.
     def rk4_l(ell: int) -> Tuple[float, float]:
         nu = ell + 0.5
-        # Use stable exact recurrence / Bessel ratio for w_{l,0}(xi) = (1/2)/xi + M_inf * I'_nu(z)/I_nu(z)
-        z = M_inf * xi
-        # I_{nu-1}(z)/I_nu(z) via ive: safe for ALL z and ell up to 1000? Watch underflow for small z, large ell!
-        # Better: solve exact 2nd-order ratio ODE using midpoint RK4 for:
-        #   Full:    v' = dM2 - v^2 - 2 w0 v,     y' = v
-        #   Born-1:  v1' = dM2 - 2 w0 v1,         y1' = v1
-        #   Difference dv = v - v1, dy = y - y1 satisfies:
-        #     dv' = -(dv + v1)^2 - 2 w0 dv,  dy' = dv  (zero cancellation loss!)
-        # For w0(xi): I_{l+1/2}(z) / I_{l-1/2}(z) satisfies continuous fraction / asymptotic:
-        # Compute w0 = (l+1)/xi + M_inf * (i_{l+1}(z)/i_l(z)) using Lentz continued fraction or ive for moderate l
-        # Use unconditionally stable Crank-Nicolson (trapezoidal) semi-implicit integration
-        # so large l/r never causes explicit-RK4 stiffness or overflow!
-        # Also evaluate w0 cleanly using continued-fraction / scaled ive (valid for all z, ell).
         zz = M_inf * xi
         if ell < 120:
             iv = ive(nu, zz)
@@ -969,7 +958,6 @@ def compute_singlet_det_gelfand_yaglom(
             w0 = (ell + 1.0) / xi + M_inf * rat
         else:
             # Uniform large-order Bessel asymptotic: I'_nu(z)/I_nu(z) ~ sqrt(1 + nu^2/z^2)
-            # accurate to < 1e-4 for ell >= 120!
             w0 = 0.5 / xi + np.sqrt(M_inf * M_inf + (nu / xi) ** 2)
 
         # Integrate on [xi[0], xi[-1]]:

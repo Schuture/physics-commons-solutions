@@ -477,12 +477,13 @@
     },
     "zm_x029": {
       "N_tr_vphi": 1.9550422451948486,
-      "N_rot_vphi": 2.8370235789786586,
+      "N_rot_vphi": 2.837023578981154,
       "Ntr3_vphi": 7.472543272039609,
-      "NVrot_vphi": 1802.9287671527288,
-      "ln_zm_vphi": 9.508403120462958,
-      "ln_zm_v3": 11.587844662142794,
-      "ln_zm_vphi_div2": 8.815255939903013
+      "NVrot_vphi": 1802.9287671574862,
+      "ln_zm_vphi": 9.508403120465596,
+      "ln_zm_v3": 11.587844662145432,
+      "ln_zm_vphi_div2": 8.81525593990565
     }
-  }
+  },
+  "scope": "Ancillary data. Rotational factors use the archived convention. For the revised examples and projection see threshold_resolution.json. The HTM trial at rho1 minus rho2 equal to 10 fails the virial test and is retained only as a failed diagnostic."
 }

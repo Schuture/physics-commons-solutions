@@ -22,11 +22,11 @@ os.environ.setdefault("MKL_NUM_THREADS", "1")
 from dataclasses import dataclass
 from typing import Callable, Optional, Tuple
 import numpy as np
-from scipy.integrate import solve_ivp, solve_bvp, simpson
+from scipy.integrate import solve_bvp, simpson
 from scipy.interpolate import CubicSpline
 from scipy.linalg import eigh
 
-from sphaleron_3d import EFTParams, Q_GAUGE_LO, cheb_diff_matrix, clenshaw_curtis_weights
+from sphaleron_3d import EFTParams, Q_GAUGE_LO
 
 
 @dataclass
@@ -317,7 +317,6 @@ def solve_bounce_2field(
     # Keep endpoints fixed
     S3_1d = np.inf
     rho_1d = None
-    path_s_1d = None
 
     def reparam_path(pts: np.ndarray) -> Tuple[np.ndarray, np.ndarray, float]:
         diffs = np.diff(pts, axis=0)
