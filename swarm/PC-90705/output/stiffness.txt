@@ -1,0 +1,22 @@
+m N   matrix error  linear eq.   N Epp      Poisson     target
+1 4  1.76e-15    9.87e-08   0.66666669  0.66666640    0.500
+aux  4 singlet overlap 0.96615269     r*(1-overlap) 0.135389
+aux 12 singlet overlap 0.99617480     r*(1-overlap) 0.045902
+aux 36 singlet overlap 0.99957683     r*(1-overlap) 0.015234
+2 4  5.19e-15    8.67e-08   1.56336399  1.56336428    1.000
+aux  4 singlet overlap 0.91980369     r*(1-overlap) 0.320785
+aux 12 singlet overlap 0.99019930     r*(1-overlap) 0.117608
+aux 36 singlet overlap 0.99890290     r*(1-overlap) 0.039496
+3 4  4.75e-15    7.96e-08   2.65785761  2.65785872    1.500
+aux  4 singlet overlap 0.87257421     r*(1-overlap) 0.509703
+aux 12 singlet overlap 0.98230275     r*(1-overlap) 0.212367
+aux 36 singlet overlap 0.99798514     r*(1-overlap) 0.072535
+one end, grid: m  integral     flux   limiting approx.  target
+1   0.50035674 0.50035555 0.49977805 0.5000
+2   1.00299224 1.00298638 1.00000039 1.0000
+3   1.51057693 1.51055792 1.50066778 1.5000
+4   2.02627925 2.02623074 2.00178094 2.0000
+m=2 center, divided by bulk
+N=4  min=-0.73113855 max=1.21127870 max equation error 1.35e-14
+N=6  min=-0.80802994 max=1.13917903 max equation error 2.04e-14
+PASS

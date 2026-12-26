@@ -1,0 +1,18 @@
+Current pair and vacuum norm, largest error 0.0
+Handedness  1.  Gram = 0.0057875-0.0179424i   error 2.91e-17
+Handedness -1.  Gram = 0.0352502+0.0390816i   error 2.78e-17
+Endpoint dyadic variance increments 0.47738563 -0.098507353 -0.05474842 -0.015551403 -0.0064054792 -0.002936925
+Summed 0.115524065  prediction 0.115524530
+Steps  1  computed 0.47738563   remainder 0.36186110
+Steps  2  computed 0.75775655   remainder 0.52670749
+Steps  4  computed 1.06840189   remainder 0.60630377
+Steps  8  computed 1.55160430   remainder 0.62740806
+Steps 12  computed 2.01497502   remainder 0.62868066
+Steps 16  computed 2.47715192   remainder 0.62875943
+Steps 24  computed 3.40135353   remainder 0.62876481
+Circle B= 4    octave norm^2 0.47412245   line 0.47738563
+Circle B= 8    octave norm^2 0.47655091   line 0.47738563
+Circle B=16    octave norm^2 0.47717582   line 0.47738563
+Circle B=32    octave norm^2 0.47733308   line 0.47738563
+Circle B=64    octave norm^2 0.47737246   line 0.47738563
+PASS

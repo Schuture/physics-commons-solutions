@@ -1,0 +1,9 @@
+N=4 h=2   row joint/product TV=0.10832432   second exploration bound 0.89904453
+N=4 h=4   row joint/product TV=0.02863613   second exploration bound 0.74468821
+N=6 h=2   row joint/product TV=0.17087098   second exploration bound 0.96241161
+N=4   incoming energy/4 0.0515395   two-time error 0.0505752 <= 0.191767   N*pressure 0.501366
+N=6   incoming energy/4 0.0338902   two-time error 0.0246801 <= 0.105185   N*pressure 0.514575
+N=8   incoming energy/4 0.025585   two-time error 0.0160677 <= 0.0708973   N*pressure 0.519536
+N=6 m=4  Delta/d=0.0303024   max improved RP ratio 0.5765742
+N=8 m=6  Delta/d=0.0186975   max improved RP ratio 0.4108285
+PASS

@@ -1,0 +1,14 @@
+alt coefficient/raw goal 1.9999990957253466 2.0000000000000018
+m=1 N=4   first moment -6.00000000 fsum err 8.2e-16 energy/p=2.546479   current/p=2.546479
+m=1 N=6   first moment -1.35028369 fsum err 6e-15 energy/p=2.906804   current/p=5.890761
+m=1 N=8   first moment -0.63181338 fsum err 8.6e-16 energy/p=3.036307   current/p=7.478602
+m=1 N=10   first moment -0.37344722 fsum err 1.8e-15 energy/p=3.094504   current/p=8.294808
+alt coefficient/raw goal 2.825108163351242 2.8251283658502957
+m=2 N=4   first moment -9.75103779 fsum err 3.5e-15 energy/p=2.599655   current/p=2.060145
+m=2 N=6   first moment -2.10477591 fsum err 8e-17 energy/p=2.963969   current/p=5.62828
+alt coefficient/raw goal 3.378553937907758 3.378567615427997
+m=3 N=4   first moment -12.40348595 fsum err 3.5e-15 energy/p=2.640191   current/p=1.747545
+mass 0.0 integrated change 0.0 error 2.9e-18
+mass 0.0001 integrated change -0.99999999 error 1.7e-15
+mass 0.02 integrated change -0.99952963 error 4.7e-11
+PASS

@@ -1,0 +1,18 @@
+u=(0.25-0.1j)       metric 4.469e-16   trace 1.160e-16   convexity slack 1.647036e-02
+u=(0.65+0.27j)      metric 2.343e-16   trace 2.713e-16   convexity slack 2.138526e-02
+u=(0.04+0.8j)       metric 2.267e-16   trace 8.114e-16   convexity slack 1.821164e-02
+u=0.5               metric 0.000e+00   trace 0.000e+00   convexity slack 1.875839e-02
+u=(0.5-0.77j)       metric 0.000e+00   trace 2.697e-16   convexity slack 1.890772e-02
+u=(0.97+2j)         metric 1.455e-16   trace 1.679e-16   convexity slack 8.985142e-04
+ N     h(1/2)         edge derivative       quotient vs pi       sup error sin
+  4   0.257595813         1.036837560             0.8834633        2.187759e-02
+  6   0.269982247         0.950886274             0.3804399        1.113551e-02
+ 12   0.278107870         0.899818535             0.0939092        3.096893e-03
+ 24   0.279814835         0.885618451             0.0234234        7.961581e-04
+ 48   0.279946703         0.881116582             0.0058514        2.001894e-04
+ 80   0.279843885         0.879744819             0.0021059        7.211465e-05
+Sine moments for nonnegative boundary data on a rectangle
+H=1 ratio err 0.4807339, scaled 11.1245148
+H=2 ratio err 0.01899094, scaled 10.1694904
+H=4 ratio err 3.532746e-05, scaled 10.1301944
+PASS

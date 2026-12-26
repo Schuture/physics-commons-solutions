@@ -1,0 +1,24 @@
+N    d   time    |filter residual|    LR series bound    max commutator ratio
+4    2   0.05    1.48310e-07          3.06706e-02    0.003078
+4    2   0.16    4.85371e-06          3.69193e-01    0.003011
+6    3   0.05    1.63605e-07          2.02267e-03    0.001666
+6    3   0.16    5.36176e-06          7.58383e-02    0.001639
+8    4   0.05    4.66546e-12          1.12809e-04    0.000159
+8    4   0.16    1.56651e-09          1.32560e-02    0.000157
+Rotor and sine-cosine finite quadrature checks
+winding phases versus onsite rotations, max error 1.67e-16
+scaled derivative errors on first 8 oscillator levels
+1.0e-02 3.0029288e+00
+1.0e-03 3.0058647e-01
+1.0e-04 3.0058941e-02
+smeared current variance of a trapezoid on a unit circle
+0.1250000 0.0946046
+0.0625000 0.1311133
+0.0312500 0.1665490
+0.0156250 0.2017429
+0.0078125 0.2368777
+0.0039062 0.2719978
+0.0019531 0.3071143
+0.0009766 0.3422297
+0.0004883 0.3773446
+PASS

@@ -1,0 +1,17 @@
+4x4 enumeration, genus 0/1 counts, loop Z, rescaled FK Z
+[45107, 20429] 573696 1035840
+fixed zigzag cut ratio tests, width 4
+  M=12   Z(M)^2/Z(2M)=1.47350394  ratio=0.9993121957  rho=1.0002059505
+  M=24   Z(M)^2/Z(2M)=1.03363033  ratio=1.0000000000  rho=1.0000000000
+  M=36   Z(M)^2/Z(2M)=1.00249828  ratio=1.0000000000  rho=1.0000000000
+fixed zigzag cut ratio tests, width 6
+  M=12   Z(M)^2/Z(2M)=2.12569506  ratio=0.9911384612  rho=1.0062787138
+  M=24   Z(M)^2/Z(2M)=1.18734114  ratio=0.9999997446  rho=1.0000001777
+  M=36   Z(M)^2/Z(2M)=1.03194726  ratio=1.0000000000  rho=1.0000000000
+  N=6 m=4 s=1    max thermal comparison ratio=0.28453592
+  N=6 m=4 s=2    max thermal comparison ratio=0.40940946
+  N=6 m=4 s=4    max thermal comparison ratio=0.45386225
+  N=8 m=6 s=1    max thermal comparison ratio=0.14065844
+  N=8 m=6 s=2    max thermal comparison ratio=0.26041636
+  N=8 m=6 s=4    max thermal comparison ratio=0.35930392
+PASS

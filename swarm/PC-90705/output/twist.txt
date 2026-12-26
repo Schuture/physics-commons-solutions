@@ -1,0 +1,6 @@
+Twist contraction, crossing, generator, boundary Schwarz, discrete time
+ N | max norm ratio | max derivative error | max Julia ratio | max row ratio | max moment ratio
+ 4 |   1.0000000000 |             1.03e-10 |     0.450081719 |   0.142496236 |      0.153258223
+ 6 |   1.0000000000 |             1.71e-10 |     0.489414225 |   0.142047995 |      0.146884769
+ 8 |   1.0000000000 |             3.63e-10 |     0.480544978 |   0.143057617 |      0.143918793
+PASS

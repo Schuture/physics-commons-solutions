@@ -1,0 +1,11 @@
+Point density diagonal for spin-1 current excitation (3+0j)
+n=8 delta=0.08   norm=0.0901331  fourth root=0.331425   max clip ratio=0.213773
+n=8 delta=0.19   norm=0.0845502  fourth root=0.320863   max clip ratio=0.213595
+n=8 delta=0.32   norm=0.0729737  fourth root=0.29788   max clip ratio=0.213249
+N=6 maximum Duhamel ratio 0.9956934  ranks for weight .7, .9, .99 [2 2 6]
+N=8 maximum Duhamel ratio 0.9962755  ranks for weight .7, .9, .99 [2 4 4]
+N=10 maximum Duhamel ratio 0.9954645  ranks for weight .7, .9, .99 [2 3 7]
+N=12 maximum Duhamel ratio 0.9954490  ranks for weight .7, .9, .99 [2 4 7]
+N=14 maximum Duhamel ratio 0.9951627  ranks for weight .7, .9, .99 [2 3 8]
+Largest absolute mixed ordered cumulant 1.2085091423063692e-16
+PASS

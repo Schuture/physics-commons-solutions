@@ -1,0 +1,20 @@
+Real line vs circle covariance
+t=0  kernel 0.0795774715  Fourier 0.0795774715
+t=1  kernel 0.0274001514  Fourier 0.0274001514
+t=3  kernel 0.00686189406  Fourier 0.00686189406
+Plane winding cancellation in variance and phase
+R= 1  variance 0.239921458  phase defect 0.601497062  L2 bound 7.874804973
+R= 4  variance 0.015584395  phase defect 0.156257242  L2 bound 1.968701243
+R=16  variance 0.000976404  phase defect 0.039159693  L2 bound 0.492175311
+R=64  variance 0.000061035  phase defect 0.009791417  L2 bound 0.123043828
+Approach to a momentum of nonzero mean
+d= 1   squared norm error 0.403814291
+d= 2   squared norm error 0.118308701
+d= 4   squared norm error 0.030820012
+d= 8   squared norm error 0.007785437
+d=32   squared norm error 0.000488175
+Lattice energy cost and perturbation bound
+N= 6, cost=1.4013878 <= 3.2898681, time ratio 0.225193
+N= 8, cost=1.2170311 <= 2.4674011, time ratio 0.207822
+N=10, cost=1.0400322 <= 1.9739209, time ratio 0.188331
+PASS

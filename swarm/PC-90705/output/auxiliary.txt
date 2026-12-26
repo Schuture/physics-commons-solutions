@@ -1,0 +1,7 @@
+Max errors in local identities: Yang-Baxter, crossing, quotient, invariant, left, right
+[3.981e-15 2.220e-16 1.164e-15 6.474e-16 5.427e-16 5.427e-16]
+ N     max inversion ratio   max reflected norm error
+ 4       0.932124512             4.062e-16
+ 6       0.917675053             5.985e-16
+ 8       0.906322279             6.963e-16
+PASS

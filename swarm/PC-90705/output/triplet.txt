@@ -1,0 +1,21 @@
+level, powers, squared norm, predicted 2 1 2.0 2
+level, powers, squared norm, predicted 2 2 4.0 4
+level, powers, squared norm, predicted 2 3 0 0
+level, powers, squared norm, predicted 2 4 0 0
+level, powers, squared norm, predicted 4 1 4.0 4
+level, powers, squared norm, predicted 4 2 24.0 24
+level, powers, squared norm, predicted 4 3 144.0 144
+level, powers, squared norm, predicted 4 4 576.0 576
+level, powers, squared norm, predicted 6 1 6.0 6
+level, powers, squared norm, predicted 6 2 60.0 60
+level, powers, squared norm, predicted 6 3 720.0 720
+level, powers, squared norm, predicted 6 4 8640.0 8640
+current commutators on low Fock vectors passed
+thermal integral, per real chirality and cut 0.04166666666667971
+log width, positive modes, one-side entropy/width, joint/width, diagonal/width, target
+12 3 0.0621527 0.0543534 0.0406257 0.0416667
+30 9 0.0505251 0.0227885 0.0416642 0.0416667
+70 22 0.0455379 0.0098913 0.0416652 0.0416667
+160 51 0.0433791 0.0043638 0.0416654 0.0416667
+350 112 0.0424636 0.0020251 0.0416655 0.0416667
+PASS

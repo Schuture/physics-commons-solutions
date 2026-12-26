@@ -1,0 +1,24 @@
+m=1 N=8 max momentum/energy 0.437193 stiffness 0.5923849 C 0.6085156  err 1.2e-14
+high-cut current [0.0101522 0.1040171 0.2083834 0.1821446 0.1255619]
+low-energy spin commutator error 0.0
+conditional Pinsker, chain [0.00433305 0.00720627 0.20591053 0.26848194]
+m=2 N=6 max momentum/energy 0.337385 stiffness 1.3913111 C 1.4758767  err 1.5e-14
+high-cut current [0.0563603 0.4080632 0.4987346 0.2252093]
+low-energy spin commutator error 0.0
+conditional Pinsker, chain [0.00430922 0.02356721 0.34734923 0.47333305]
+m=3 N=4 max momentum/energy 0.378761 stiffness 2.6578577 C 2.7795364  err 1.6e-13
+high-cut current [0.0772031 1.2225865 0.1932706]
+low-energy spin commutator error 0.0
+conditional Pinsker, chain [0.02350683 0.40492835 0.87299342 1.45204027]
+q, min p|F|, cross for model |p| covariance, sum variance
+4 - -0.145214 2.59361
+16 - -0.483376 3.097998
+64 - -0.895749 3.218891
+256 - -1.329574 3.246986
+1024 0.898697 -1.769148 3.229922
+rectangle width, plateau and stopband errors 18 4.6e-16 1.3e-16
+nested smears J, J*variance 1 1.64766
+nested smears J, J*variance 3 2.906572
+nested smears J, J*variance 5 3.460806
+nested smears J, J*variance 7 3.746988
+PASS

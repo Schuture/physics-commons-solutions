@@ -1,0 +1,15 @@
+t=0.3000 two fixed-angle rotations, max error=2.24e-16
+t=0.0100 two fixed-angle rotations, max error=1.11e-16
+t=0.0001 two fixed-angle rotations, max error=1.11e-16
+N=4   max symmetric energy ratio 0.695254608
+N=6   max symmetric energy ratio 0.698202644
+N=8   max symmetric energy ratio 0.675563890
+t=-0.53 commutation angle -2.53707462, wave angle -1.11660905
+t=+0.21 commutation angle +1.04468435, wave angle +0.51131705
+t=+0.37 commutation angle +1.81283073, wave angle +0.84932958
+R= 2   squared norm remote spatial correction 0.0022901
+R= 8   squared norm remote spatial correction 9.1381e-06
+R=32   squared norm remote spatial correction 3.5744e-08
+circle rotor and oscillators, max low-mode residual 6.37e-14
+oscillator Gaussian projection low-mode error 7.12e-12
+PASS

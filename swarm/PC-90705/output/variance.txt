@@ -1,0 +1,9 @@
+n=6   information loss 1.30702159   integrated gap 1.30549108   max ratio 0.37319434   cutoff error 0.002168
+n=6   information loss 0.42652458   integrated gap 0.42583704   max ratio 0.29743695   cutoff error 0.00257
+n=8   information loss 0.39630397   integrated gap 0.39603548   max ratio 0.88996760   cutoff error 0.001726
+n=8   information loss 0.16105421   integrated gap 0.16044092   max ratio 0.96927888   cutoff error 0.003341
+time 0.1   density distance 0.00339151   gradient distance 0.00401173
+time 0.01   density distance 3.40666e-05   gradient distance 4.00932e-05
+n=8   S=1.05116588   capacity=0.98979812  quartet norm=0.99837796
+n=10   S=1.12410231   capacity=0.94555688  quartet norm=1.02868496
+PASS

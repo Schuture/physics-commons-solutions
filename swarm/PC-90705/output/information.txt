@@ -1,0 +1,24 @@
+largest integrated Hessian discrepancy 1.64e-15
+largest Frenkel integral discrepancy 1.69e-15
+angles= 3  I=0.67704009  I_tw=0.31057884  ensemble=0.61593058
+angles= 7  I=0.67704009  I_tw=0.31057884  ensemble=0.66198942
+angles=23  I=0.67704009  I_tw=0.31057884  ensemble=0.67005316
+angles=61  I=0.67704009  I_tw=0.31057884  ensemble=0.67074347
+largest observed LHS/RHS (zero on exact order tests to tolerance)
+clipping cost                   0.0821274
+clipping norm                   0.9520604
+clipping operator order         0.0000000
+curve rank tail                 0.0519180
+entropy vs speed                0.1900624
+filter norm                     1.0000000
+hockey stick estimate           0.0000000
+information loss vs ensemble    0.5949717
+joint clipping                  0.1890335
+polar majorant                  0.0000000
+product expansion               1.0000000
+rank times product tests        1.0000000
+square-root purification        0.2280992
+tensor order bound              0.0000000
+trace after truncation          0.1857420
+truncated purification error    0.1712296
+PASS

@@ -1,0 +1,19 @@
+N=8  u=0.100  local identity error 4.61e-16   derivative error 0.1799267
+N=8  u=0.030  local identity error 4.88e-16   derivative error 0.05388576
+N=8  u=0.010  local identity error 4.07e-16   derivative error 0.01795907
+N=8  u=0.100  local identity error 1.25e-15   derivative error 0.03988759
+N=8  u=0.030  local identity error 6.99e-16   derivative error 0.01199561
+N=8  u=0.010  local identity error 6.43e-16   derivative error 0.004000988
+x=0.1420 d=0.015625   regulated 1.76565855   sharp 1.20379836  renormalized 0.65956074
+x=0.2700 d=0.015625   regulated 1.97898489   sharp 1.38479007  renormalized 0.68853520
+x=0.5000 d=0.015625   regulated 2.09515598   sharp 1.48155708  renormalized 0.70886162
+x=0.1420 d=0.003906   regulated 2.26548544   sharp 1.65963814  renormalized 0.69728951
+x=0.2700 d=0.003906   regulated 2.45678668   sharp 1.84418056  renormalized 0.70423886
+x=0.5000 d=0.003906   regulated 2.55765057   sharp 1.93981129  renormalized 0.70925809
+x=0.1420 d=0.000977   regulated 2.73660577   sharp 2.12062535  renormalized 0.70631171
+x=0.2700 d=0.000977   regulated 2.92267772   sharp 2.30478571  renormalized 0.70803178
+x=0.5000 d=0.000977   regulated 3.01977347   sharp 2.40093681  renormalized 0.70928287
+x=0.1420 d=0.000244   regulated 3.20093510   sharp 2.58246352  renormalized 0.70854292
+x=0.2700 d=0.000244   regulated 3.38571593   sharp 2.76692407  renormalized 0.70897188
+x=0.5000 d=0.000244   regulated 3.48187314   sharp 2.86279103  renormalized 0.70928442
+PASS

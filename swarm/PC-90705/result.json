@@ -1,0 +1,5 @@
+{
+  "verdict": "proved",
+  "statement": "For the stated spin-1/2 antiferromagnet there exists a finite real constant s such that S_L(ell) = (1/3) ln((L/π) sin(π ell/L)) + s + o(1/ln(2+ell)) uniformly over even L ≥ 2ell as ell tends to infinity, which implies both requested iterated limits.",
+  "weakest_step": "The shortest proof of the leading term uses Pei’s unrefereed Theorem 7(a),(b). The other routes to the spectrum need the exclusion of extra states in F.10–F.11, with N.4–N.9 in the route avoiding preprint inputs. For the additive formula I regard the classification of local forms and the simultaneous two-ring estimate in I.4–I.6, along with the uniform column comparison (P3) and passage from the four-interval variation to a single interval in R.5 for the rate, as the most delicate steps."
+}

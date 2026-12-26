@@ -1,0 +1,14 @@
+ N   max u/(1+ND) for D<=.4     max shifted filter error    LR bound
+4             0.00000000             6.243e-06             0.1954
+     s= 4 thermal trace 1.0212092, shifted-filter square-root sum 21.91
+     s= 8 thermal trace 1.0001498, shifted-filter square-root sum 13.74
+     s=16 thermal trace 1.0000000, shifted-filter square-root sum 11.14
+6             0.00000000             5.819e-07             0.03042
+     s= 6 thermal trace 1.0170400, shifted-filter square-root sum 90.69
+     s=12 thermal trace 1.0000964, shifted-filter square-root sum 53.18
+     s=24 thermal trace 1.0000000, shifted-filter square-root sum 43.69
+8             0.73004385             5.623e-10             0.00402
+     s= 8 thermal trace 1.0151398, shifted-filter square-root sum 365.5
+     s=16 thermal trace 1.0000759, shifted-filter square-root sum 207.5
+     s=32 thermal trace 1.0000000, shifted-filter square-root sum 171.5
+PASS
