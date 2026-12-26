@@ -1,0 +1,27 @@
+{
+  "check1_inner_self_similar_identity": "EXACT_PASS",
+  "check2_viscous_sublayer": "EXACT_PASS",
+  "check3_momentum_integral_ODE": {
+    "Dp_cn0": "eps*(eps + kappa)/(G*eps**2 - G*eps*kappa + kappa)",
+    "eh_over_eps_cn0": "-eps**2/(G*eps**2 - G*eps*kappa + kappa)",
+    "A_eps_with_cn": "G*eps**2 - G*eps*kappa + c_n*eps**2 - c_n*eps*kappa + kappa"
+  },
+  "check3b_Gp_C0p_cnp_diff_thru_eps2": "C0p*eps**2*kappa",
+  "check4_outer_matches_inner_exact": "EXACT_PASS",
+  "check5_integral_and_kaplun": {
+    "fixed_eta_O_eps_coeff": "(kappa*(-2*Cw + G) + 2*log(eta) - 2)/kappa",
+    "kaplun_u_r_limit": "alpha",
+    "kaplun_bracket_limit": "alpha**2"
+  },
+  "check6_wake_feedback": {
+    "leading_d_adv": "-cm*eta**m*m",
+    "leading_int": "-cm*eta**(m + 1)*m/(m + 1)"
+  },
+  "check7_normal_stress_overlap": "A1*eps",
+  "check8_closures": {
+    "linear_response": "C_L*Y*b_eff + 1/kappa",
+    "eddy_viscosity": "Y*(-b_eff/kappa + c_nu/kappa) + 1/kappa",
+    "mixing_length": "-Y*b_eff/(2*kappa) + 1/kappa"
+  },
+  "check9_delta99_degeneracy": "exp(-kappa*(C0 - 100*Cw)/100)/Re_D**(1/100)"
+}
