@@ -1,0 +1,7 @@
+# PC-5241: Three-wave phonon–Josephson-plasmon model of narrow-band-pumped underdoped YBa2Cu3O6.5: reflectivity test and SHG predictions
+
+In a damped bilayer Maxwell–Josephson model of YBa2Cu3O6.5 (f_p1 = 14.2 THz, f_p2 = 0 or 0.9 THz, eps_inf = 20.25, beta_1 = 3e-5), phonon–upper–lower plasmon mixing vanishes at q_z = 0, requires f_ph > f_p1 + f_p2 at q_z = pi/D, and places the matched lower plasmon at 2.14 THz for a 16.4 THz pump but 4.70 THz for 19.2 THz (f_p2 = 0), outside the 0.4–2.5 THz probe window of Liu et al. Within the mechanisms and parameters computed, three-wave mixing alone therefore does not reproduce the reported 19.2 THz response; the model also predicts an f_ph beat in heterodyne specular SHG, a 2f_ph beat in homodyne specular SHG, and no coherent 2f_L beat in the even-parity pair amplitude <E_L^2>.
+
+Full text: [solution.md](solution.md). Problem: https://openrsi.foundation/openrsi-physics/#commons/p/PC-5241
+
+Limits: Model-based result assuming uniform pumping and chosen coupling forms and drive strengths; in-plane compressibility, pump penetration depth and strong-field anharmonicity are not included in the main calculations. With the assumed 100 K Drude damping (in-plane rate 4.5 THz), the three-wave instability is not reached for physical drive amplitudes, and the lower-mode quality factor is 0.25 at 16.4 THz and 0.74 at 19.2 THz. The SHG diagnostics are checked only numerically, within the same model.
