@@ -1,0 +1,119 @@
+{
+  "ipcc_ar6_ch7": {
+    "citation": "Forster, P. et al. (2021), IPCC AR6 WGI Chapter 7, Sec. 7.4.2.6 & Table 7.10",
+    "url": "https://www.ipcc.ch/report/ar6/wg1/downloads/report/IPCC_AR6_WGI_Chapter07.pdf",
+    "access_status": "opened_full_pdf",
+    "net_ecs_feedback_Wm2K": -1.16,
+    "net_ecs_likely": [-1.54, -0.78],
+    "planck_Wm2K": -3.22,
+    "surface_albedo_fast_Wm2K": 0.35,
+    "ice_sheet_millennial_Wm2K": ">0.0 (high confidence); magnitude & timescale unquantified",
+    "multicentennial_temp_note": "likely negative (medium confidence); ~-0.2 C global mean after 1000 yr citing Goelzer et al. (2011)"
+  },
+  "booth_2024": {
+    "citation": "Booth, A., Goodwin, P., & Cael, B. B. (2024), GRL 51, e2024GL109953",
+    "url": "https://nora.nerc.ac.uk/id/eprint/537900/1/Geophysical%20Research%20Letters%20-%202024%20-%20Booth%20-%20Ice%20Sheet%E2%80%90Albedo%20Feedback%20Estimated%20From%20Most%20Recent%20Deglaciation.pdf",
+    "access_status": "opened_full_pdf",
+    "lambda_alb_Wm2K": 0.55,
+    "lambda_alb_ci66": [0.45, 0.63],
+    "lambda_alb_ci95": [0.33, 0.77],
+    "lambda_with_pattern_Wm2K": 0.86,
+    "lambda_with_pattern_ci66": [0.53, 1.28],
+    "tau_ka": 3.6,
+    "tau_ci66_ka": [1.9, 5.5],
+    "tau_ci95_ka": [0.5, 9.3],
+    "dF_alb_lgm_holocene_Wm2": 3.7,
+    "dF_alb_formula": "0.0308 * dSL (W m^-2 per m SLE, Hansen 2008 / Rohling 2012)",
+    "caveat": "LGM-to-Holocene dominated by Laurentide/Fennoscandian ice sheets; minimal AIS change; excludes freshwater/AMOC."
+  },
+  "li_2024": {
+    "citation": "Li, D., DeConto, R. M., Pollard, D., & Hu, Y. (2024), Nat. Commun. 15, 5179",
+    "url": "https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi?db=pmc&id=11189430&retmode=xml",
+    "access_status": "opened_full_pmc_xml",
+    "model": "UVic-ESCM v2.8 + PSUICE3D",
+    "gris_fwf_gmsat_depress_C": -0.1,
+    "ais_fwf_sign_flip_Sv": 0.2,
+    "notes": "Competing surface cooling (negative) vs subsurface warming (positive); Zenodo 10988828/10988830 returned HTTP 403."
+  },
+  "haubner_2026": {
+    "citation": "Haubner, K., Goelzer, H., & Born, A. (2026), ESD 17, 57-80",
+    "url": "https://esd.copernicus.org/articles/17/57/2026/",
+    "access_status": "opened_full_html",
+    "model": "NorESM2-CISM2 (GrIS-only, SSP5-8.5, 1850-2300)",
+    "gris_slr_2300_m": 1.4,
+    "global_dT_2000_2300_C": 10.0,
+    "amoc_26p5N_Sv": [23.0, 9.0],
+    "elevation_share_smb_2200_pct": 20,
+    "elevation_share_smb_2300_pct": 49,
+    "notes": "Limited global influence vs fixed-GrIS control; no global TOA W m^-2 K^-1 diagnosed. NIRD data login-gated."
+  },
+  "yun_timmermann_2026": {
+    "citation": "Yun, K.-S., & Timmermann, A. (2026), Nat. Clim. Change 16, 1425-1432",
+    "url": "https://doi.org/10.1038/s41558-026-02791-x",
+    "access_status": "abstract_only_openalex_search",
+    "model": "CESM + PSUICE3D (bihemispheric, 100 kyr)",
+    "wais_threshold_C": 2.0,
+    "gris_threshold_C": 6.0,
+    "eais_stable_up_to_C": 10.0,
+    "notes": "Nature PDF returned HTML bot gate; only abstract/metadata read, no interior numbers quoted."
+  },
+  "goldner_2013": {
+    "citation": "Goldner, A., Herold, N., & Huber, M. (2013), Clim. Past 9, 173-189",
+    "url": "https://cp.copernicus.org/articles/9/173/2013/cp-9-173-2013.pdf",
+    "access_status": "opened_full_pdf",
+    "modern_ais_albedo_only": {
+      "560ppm": {"dT_K": -0.86, "dFSNT_Wm2": -1.70, "dSWCF_Wm2": -0.26, "dLWCF_Wm2": -0.21},
+      "1120ppm": {"dT_K": -1.14, "dFSNT_Wm2": -1.84, "dSWCF_Wm2": -0.21, "dLWCF_Wm2": -0.23}
+    },
+    "modern_ais_albedo_plus_oro": {
+      "560ppm": {"dT_K": -0.18, "dFSNT_Wm2": -0.88, "dSWCF_Wm2": -0.60, "dLWCF_Wm2": -0.13},
+      "1120ppm": {"dT_K": -0.68, "dFSNT_Wm2": -1.01, "dSWCF_Wm2": -0.31, "dLWCF_Wm2": -0.13},
+      "2240ppm": {"dT_K": -1.22, "dFSNT_Wm2": -1.69, "dSWCF_Wm2": 0.52, "dLWCF_Wm2": -0.37}
+    },
+    "notes": "Signs in Table 1 are glaciated minus unglaciated; removing AIS flips sign to positive."
+  },
+  "stap_2019": {
+    "citation": "Stap, L. B., Köhler, P., & Lohmann, G. (2019), ESD 10, 333-345",
+    "url": "https://esd.copernicus.org/articles/10/333/2019/esd-10-333-2019.pdf",
+    "access_status": "opened_full_pdf",
+    "efficacy_LI": 0.45,
+    "efficacy_LI_range": [0.25, 0.79]
+  },
+  "zhu_poulsen_2021": {
+    "citation": "Zhu, J., & Poulsen, C. J. (2021), Clim. Past 17, 253-267",
+    "url": "https://cp.copernicus.org/articles/17/253/2021/cp-17-253-2021.pdf",
+    "access_status": "opened_full_pdf",
+    "lgm_lis_erf_Wm2": -3.2,
+    "lgm_lis_efficacy": 1.1
+  },
+  "chandan_peltier_2018": {
+    "citation": "Chandan, D., & Peltier, W. R. (2018), Clim. Past 14, 825-856",
+    "url": "https://cp.copernicus.org/articles/14/825/2018/cp-14-825-2018.pdf",
+    "access_status": "opened_full_pdf",
+    "cs_K_per_2x": 3.25,
+    "ess_K_per_2x": 7.0,
+    "mpwp_ice_sheet_share_pct": 13
+  },
+  "bronselaer_2018": {
+    "citation": "Bronselaer, B. et al. (2018), Nature 564, 53-58",
+    "url": "https://doi.org/10.1038/s41586-018-0687-9",
+    "access_status": "search_summary_only",
+    "rcp85_2100_dT_C": -0.3,
+    "notes": "Cited only as search-summary context (~0.3 C RCP8.5 2100 cooling); PDF not opened."
+  },
+  "muntjewerf_2020_james": {
+    "citation": "Muntjewerf, L. et al. (2020), JAMES 12, e2019MS002031",
+    "url": "https://doi.org/10.1029/2019MS002031",
+    "access_status": "abstract_only_openalex",
+    "cesm2_1pct_slr_y150_mm": 107,
+    "cesm2_1pct_slr_y350_mm": 1140,
+    "cesm2_1pct_dT_y131_150_K": 5.2,
+    "cesm2_1pct_dT_y331_350_K": 8.5
+  },
+  "muntjewerf_2020_grl": {
+    "citation": "Muntjewerf, L. et al. (2020), GRL 47, e2019GL086836",
+    "url": "https://doi.org/10.1029/2019GL086836",
+    "access_status": "abstract_only_openalex",
+    "cesm2_ssp585_slr_2100_mm": 109
+  }
+}
