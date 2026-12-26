@@ -1,0 +1,68 @@
+[
+  {
+    "bin": "MM_z2.4",
+    "k_max_B": 0.15,
+    "ST_full_cons": 92.12244864673104,
+    "ST_matched_Poisson": 77.78475290192158,
+    "MT_same_b1_Poisson": 71.80245312881374,
+    "MT_PB0_cons": 38.99403825202877,
+    "gain_vs_ST_matched": 1.9947857772303081,
+    "gain_vs_MT_same": 1.8413700234055141,
+    "raw_MT_gain_vs_full": 2.362475208423383
+  },
+  {
+    "bin": "MM_z2.4",
+    "k_max_B": 0.2,
+    "ST_full_cons": 71.95272648219684,
+    "ST_matched_Poisson": 51.35236261154131,
+    "MT_same_b1_Poisson": 47.957017266526826,
+    "MT_PB0_cons": 27.96018736056129,
+    "gain_vs_ST_matched": 1.836624409891309,
+    "gain_vs_MT_same": 1.7151894101457876,
+    "raw_MT_gain_vs_full": 2.5733992964470755
+  },
+  {
+    "bin": "MM_z2.4",
+    "k_max_B": 0.3,
+    "ST_full_cons": 44.62782431039672,
+    "ST_matched_Poisson": 29.934714770225614,
+    "MT_same_b1_Poisson": 27.49617254318697,
+    "MT_PB0_cons": 19.988052952731774,
+    "gain_vs_ST_matched": 1.4976303515412903,
+    "gain_vs_MT_same": 1.3756303632079911,
+    "raw_MT_gain_vs_full": 2.2327249390390183
+  },
+  {
+    "bin": "MM_z3.2",
+    "k_max_B": 0.15,
+    "ST_full_cons": 123.3360560039937,
+    "ST_matched_Poisson": 92.59790053664662,
+    "MT_same_b1_Poisson": 75.40552726143832,
+    "MT_PB0_cons": 54.57330083531858,
+    "gain_vs_ST_matched": 1.6967619535433964,
+    "gain_vs_MT_same": 1.381729272506046,
+    "raw_MT_gain_vs_full": 2.2600072584243147
+  },
+  {
+    "bin": "MM_z3.2",
+    "k_max_B": 0.2,
+    "ST_full_cons": 88.63040052662987,
+    "ST_matched_Poisson": 66.81843435477278,
+    "MT_same_b1_Poisson": 54.51482285895333,
+    "MT_PB0_cons": 39.931353436422626,
+    "gain_vs_ST_matched": 1.6733325721393058,
+    "gain_vs_MT_same": 1.3652135018601366,
+    "raw_MT_gain_vs_full": 2.2195691580488064
+  },
+  {
+    "bin": "MM_z3.2",
+    "k_max_B": 0.3,
+    "ST_full_cons": 58.57945431505794,
+    "ST_matched_Poisson": 43.63777068742815,
+    "MT_same_b1_Poisson": 34.878348950030734,
+    "MT_PB0_cons": 28.07063707285129,
+    "gain_vs_ST_matched": 1.5545700147159367,
+    "gain_vs_MT_same": 1.2425207471961357,
+    "raw_MT_gain_vs_full": 2.0868587400787373
+  }
+]

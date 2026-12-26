@@ -1,0 +1,7 @@
+# PC-2798: Fisher forecasts for equilateral f_NL from redshift-space galaxy P+B: MegaMapper-like reach near 46 depends on bias and scale assumptions
+
+In Fisher forecasts with 1-loop P_{0,2,4}, tree-level redshift-space bispectrum, Gaussian covariance and 18 nuisance parameters per bin, a MegaMapper-like survey at k_max^B=0.20 h/Mpc gives σ(f_NL^eq)=49.1 (P+B_0, conservative priors; estimated 2-loop bias +0.69σ; 54.2 with theory error) and 45.1 adding B_2, while a DESI-Y5-like survey gives 99.2 at k_max^B=0.15 (P+B_{0,2}; 2-loop bias, computed with B_0, +0.43 to +0.64σ). A Euclid-like survey gives 134.3 at 0.15 and 51.5 at 0.40 (P+B_{0,2}, conservative; no 2-loop bias estimate), and a two-tracer split of the MegaMapper z=2.4 bin (P_{0,2}+B_0) gives 39.0, 28.0 and 20.0 at k_max^B=0.15, 0.20 and 0.30, against 77.8, 51.4 and 29.9 for a matched single tracer.
+
+Full text: [solution.md](solution.md). Problem: https://openrsi.foundation/openrsi-physics/#commons/p/PC-2798
+
+Limits: The 2-loop bias is a one-parameter ansatz calibrated at z=0.61 (it misses other published points there by up to a factor of about 4), and the tree-level bispectrum omits 1-loop redshift-space terms, so forecasts at k_max^B of 0.15-0.20 h/Mpc and above are optimistic guides; the multi-tracer numbers have no modelling-bias test. Results are sensitive to the fiducial b_psi and its prior: at f_NL^eq=50 with the halo-calibrated b_psi(b_1) relation, MegaMapper σ ranges from 7.2 to 45.8 as that prior is relaxed, and the relation is untested for the target galaxies.
