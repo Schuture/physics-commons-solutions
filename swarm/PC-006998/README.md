@@ -1,0 +1,7 @@
+# PC-6998: Kac–Rice model of redshift-space void–void and void–galaxy correlations for a spherical-minima finder, tested on particle-mesh mocks
+
+For a Gaussian-smoothed spherical-minima void finder in flat ΛCDM, with measured linear tracer bias and no fitted nuisance parameters, a model built on Gaussian-peak (Kac–Rice) statistics, exclusion and velocity mapping gives 24-box χ²/dof (z=0.5, 6.29 h⁻³ Gpc³, dark matter) of 5.72 (monopole) and 0.55 (quadrupole) for the void auto-correlation with real-space-found voids, and 64.28 and 3.39 with redshift-space-found voids without the extra advection term. At the true fiducial cosmology, the void–galaxy monopole+quadrupole fit for real-space-found voids gives f = 0.7631 ± 0.0173 (true 0.7492) and ε_AP = -0.00040 ± 0.00133 (true 0), although χ²_min/dof is 72.97/8.
+
+Full text: [solution.md](solution.md). Problem: https://openrsi.foundation/openrsi-physics/#commons/p/PC-6998
+
+Limits: Several statistics fit poorly (void–galaxy monopole χ²/dof 31.18 for real-space-found and 850.09 for redshift-space-found voids), and the void auto-correlation-only fit hits the upper bound on f. Turning advection off for redshift-space-found voids helps the quadrupole (3.39 vs 11.08) but worsens the monopole (64.28 vs 24.78), so that choice is empirical. Mocks are low-resolution particle-mesh dark matter and exponential-weighted biased tracers, not HOD galaxy catalogs.
