@@ -1,0 +1,25 @@
+{
+  "FCC_mono_N500": {
+    "phi": 0.7404782682560349,
+    "Q6w_mean": 0.5745242597140698,
+    "Q6w_global": 0.5745242597140721,
+    "q6_12_mean": 0.5745242597140696,
+    "Q6_12_global": 0.5745242597140731,
+    "f_xtal_TWF": 1.0,
+    "Sk_max": 500.0
+  },
+  "crystal_packing_benchmarks_JY_c045": {
+    "phi_FCC_mono": 0.7404804896930609,
+    "phi_FCC_fractionated_100slices": 0.7285138161030017,
+    "phi_FCC_unrelaxed_dmax": 0.20682996989049163,
+    "phi_NaCl_alpha_045": 0.7495991983595145,
+    "phi_AlB2_alpha_053": 0.7816700482235156,
+    "phi_AlB2_alpha_0577": 0.7792050849494149,
+    "phi_AlB2_max_from_JY_PD": {
+      "frac_large": 0.17,
+      "phi_mix": 0.7427527266663301
+    },
+    "octahedral_void_ratio_FCC": 0.41421356237309515,
+    "tetrahedral_void_ratio_FCC": 0.22474487139158894
+  }
+}
