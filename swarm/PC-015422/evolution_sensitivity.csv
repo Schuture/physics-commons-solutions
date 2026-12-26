@@ -1,0 +1,12 @@
+case,dL_LEM,dL_over_Ltot,M_D_end_ML,rA_mean_r0,stop_reason,reaches_LEM
+"baseline (f_w=0.5, eps_w=1, gam=1.15, T_BL=10kK, nocut, BL)",0.961,0.4367,1.234,6.06,disk_decoupled_4000K,False
+f_w=0.1,0.59,0.2682,1.234,9.8,disk_decoupled_4000K,False
+f_w=1.0 (all accreted gas blown out),1.029,0.4678,1.228,5.92,disk_decoupled_4000K,False
+eps_w=0.1 (10% BL energy cap),0.525,0.2388,1.234,11.01,disk_decoupled_4000K,False
+gamma=1.05 (near-isothermal),0.961,0.4368,1.234,6.06,disk_decoupled_4000K,False
+gamma=1.116 + freeze 1600K,0.961,0.4368,1.234,6.06,disk_decoupled_4000K,False
+gamma=1.20 + freeze 1600K,0.772,0.3511,1.234,6.15,disk_decoupled_4000K,False
+EOS T_BL (from 4000K) + freeze 1600K,0.961,0.4369,1.234,6.06,disk_decoupled_4000K,False
+EOS T_BL (from 5000K) + freeze 1600K,0.961,0.4368,1.234,6.06,disk_decoupled_4000K,False
+BL-gated wind draining disk AM (wind_origin=disk; not Keplerian BP),0.261,0.1188,1.0,2.61,disk_exhausted_Mmin,False
+Disk decoupling at T_D=3000K (mol+SiO),1.055,0.4797,1.0,7.41,disk_exhausted_Mmin,False

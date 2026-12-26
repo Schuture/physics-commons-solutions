@@ -1,0 +1,562 @@
+"""Reproducible end-to-end driver for PC-015422.
+
+Generates all benchmark verifications, convergence tables, non-ideal MHD streamline maps,
+parameter sweeps, critical open-poloidal field thresholds B_{p,crit}, geometric comparisons,
+toroidal magnetic-tower bounds, and microphysics sensitivity tables into work/PC-015422/results.json
+and compact CSV tables.
+
+Run: python3 work/PC-015422/run_all.py
+Expected runtime: ~30-90 s on 1 CPU core.
+"""
+from __future__ import annotations
+
+import csv
+import json
+import os
+import sys
+import time
+import numpy as np
+from scipy.optimize import brentq
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+if HERE not in sys.path:
+    sys.path.insert(0, HERE)
+
+import eos_vapor
+import ionization_nimhd as ion
+import weber_davis as wd
+import disk_wind_evolution as dwe
+
+
+def save_csv(path: str, rows: list[dict]) -> None:
+    if not rows:
+        return
+    keys: list[str] = []
+    seen: set[str] = set()
+    for r in rows:
+        for k in r.keys():
+            if k not in seen:
+                keys.append(k)
+                seen.add(k)
+    with open(path, "w", newline="") as f:
+        w = csv.DictWriter(f, fieldnames=keys, extrasaction="ignore")
+        w.writeheader()
+        for r in rows:
+            w.writerow({k: ("" if isinstance(r.get(k, ""), (dict, list)) else r.get(k, "")) for k in keys})
+
+
+def run_benchmarks() -> dict:
+    res: dict = {}
+
+    # 1. Pahlevan+2026 (arXiv:2603.05322) Table C2 rotating-disk Parker limit
+    a_iso = 1320.0
+    pah = []
+    for G_idx, rc_pub, v0_pub, M0_pub in [
+        (1.192, 273.0, 0.67, 4e-5),
+        (1.182, 136.0, 5.23, 4e-3),
+        (1.172, 88.0, 15.8, 0.011),
+    ]:
+        pk = wd.solve_parker_exact(G_idx, G_idx / 11.95, j0_over_jK0=1.0)
+        v0_ms = pk["u0_vK0"] * a_iso * np.sqrt(11.95)
+        pah.append({
+            "G": G_idx, "rc_RE_calc": round(pk["rc_r0"] * 3.0, 2), "rc_RE_pub": rc_pub,
+            "v0_ms_calc": round(v0_ms, 3), "v0_ms_pub": v0_pub,
+            "M0_iso_calc": round(v0_ms / a_iso, 5), "M0_iso_pub": M0_pub,
+        })
+    res["pahlevan2026_tableC2"] = pah
+
+    # 2. Weber & Davis (1967) isothermal solar wind + invariant & ODE verification
+    G_N, M_sun, R_sun = 6.67430e-8, 1.989e33, 6.96e10
+    vK_s = np.sqrt(G_N * M_sun / R_sun)
+    f_s = 2.7e-6 * R_sun / vK_s
+    a_iso_s = np.sqrt(ion.K_B * 1.5e6 / (0.6 * ion.M_P))
+    th_s = (a_iso_s / vK_s) ** 2
+    sig_s = (2.0**2 / (4.0 * np.pi * 1.7e-16)) / vK_s**2
+    sol_s = wd.solve_weber_davis(1.0, 2.0, f_s, th_s, sig_s)
+    tr_s = wd.trace_streamline(sol_s, np.geomspace(1.0, 215.0, 200))
+    ode_s = wd.verify_ode_cross_check(sol_s)
+    res["weber_davis_solar"] = {
+        "r_s_Rsun": sol_s["rs_r0"], "r_A_Rsun": sol_s["rA_r0"], "r_f_Rsun": sol_s["rf_r0"],
+        "u0_kms": sol_s["u0_vK0"] * vK_s / 1e5, "u_1AU_kms": float(tr_s["u_vK0"][-1] * vK_s / 1e5),
+        "err_L": float(tr_s["err_L"]), "err_OmF": float(tr_s["err_OmF"]),
+        "err_k": float(tr_s["err_k"]), "err_H": float(tr_s["err_H"]),
+        "ode_cross_check_rel_err": ode_s,
+    }
+
+    # 3. Parker limit (B -> 0) and rigid-field Michel limit (B -> inf)
+    pk_ref = wd.solve_parker_exact(1.15, 0.25, 0.0)
+    wd_pk = wd.solve_weber_davis(1.15, 2.0, 1e-4, 0.25, 0.1)
+    res["parker_limit_check"] = {
+        "u0_parker": pk_ref["u0_vK0"], "u0_wd_sig01": wd_pk["u0_vK0"],
+        "rel_diff_u0": abs(wd_pk["u0_vK0"] - pk_ref["u0_vK0"]) / pk_ref["u0_vK0"],
+    }
+
+    th_bl = 1.15 * ion.K_B * 6000.0 / (28.0 * ion.M_P * dwe.V_K_RE**2)
+    rig = wd.solve_rigid_field_wind(1.15, 2.0, 0.65, th_bl)
+    michel_rows = []
+    for sig in [0.1, 1.0, 10.0, 100.0, 1e4]:
+        s = wd.solve_weber_davis(1.15, 2.0, 0.65, th_bl, sig)
+        michel_rows.append({
+            "sigma0": sig, "r_s": s["rs_r0"], "r_A": s["rA_r0"], "r_f": s["rf_r0"],
+            "u0_vK0": s["u0_vK0"], "u0_rigid": rig["u0_vK0"],
+            "v_inf_vK0": s["v_inf_vK0"], "v_M_vK0": s["v_M_vK0"],
+        })
+    res["rigid_and_michel_limit"] = michel_rows
+
+    # 4. Gammie+2016 Eqs. (27)-(28) exact similarity disk limit
+    sc_g = {"L_tot_LEM": 1.0, "M_D0_ML": 5.0, "r_D0_RE": 3.0, "R_BL_RE": 1.0, "I_frac": 0.3308, "P_E_hr": 5.0}
+    Om0 = np.sqrt(dwe.G_N * dwe.M_E / (3.0 * dwe.R_E) ** 3)
+    t0_s = 1.0 / (3.0 * 0.05 * 0.5**2 * Om0)
+    t_end = 160.0 * dwe.SEC_HR
+    rD_ex = 3.0 * (1.0 + t_end / t0_s) ** (2.0 / 3.0)
+    MD_ex = 5.0 * (1.0 + t_end / t0_s) ** (-1.0 / 3.0)
+    ev_g = dwe.evolve_disk_with_wind(sc_g, 0.0, alpha=0.05, h_disk=0.5, l_in_mode="zero",
+                                     t_max_hr=160.0, max_step_hr=0.5, zero_wind=True)
+    res["gammie2016_similarity"] = {
+        "rD_exact": rD_ex, "rD_rk4": ev_g["r_D_end_RE"],
+        "rel_err_rD": abs(ev_g["r_D_end_RE"] - rD_ex) / rD_ex,
+        "MD_exact": MD_ex, "MD_rk4": ev_g["M_D_end_ML"],
+        "rel_err_MD": abs(ev_g["M_D_end_ML"] - MD_ex) / MD_ex,
+    }
+
+    # 5. Gammie+2016 Eq. (24) pure-atomic Saha Re_M = 10^4 check + molecular/Born-SiO shift
+    g24_rows = []
+    for x in [1.0, 2.0, 4.0, 8.0]:
+        Om = np.sqrt(dwe.G_N * dwe.M_E / (x * dwe.R_E) ** 3)
+        for rho in [1e-6, 1e-4, 1e-3]:
+            T_g = 5000.0 * ion.gammie2016_eq24_T5(rho, x)
+            def rem(T_val: float, mode: str, sig: str = "atom") -> float:
+                st = ion.compute_plasma_state(rho, T_val, mode=mode, sigma_en_atom=1e-15,
+                                              sigma_sio_mode=sig, coulomb_log=4.0)
+                return np.log10(max((ion.K_B * T_val / (44.0 * ion.M_P)) / (Om * st["eta_O"]), 1e-30)) - 4.0
+            T_at = brentq(lambda t: rem(t, "atomic"), 1200.0, 8000.0, xtol=0.1)
+            T_mol = brentq(lambda t: rem(t, "molecular", "born"), 1200.0, 8000.0, xtol=0.1)
+            g24_rows.append({"x_RE": x, "rho": rho, "T_eq24_K": round(T_g, 1),
+                             "T_atomic_K": round(T_at, 1), "diff_K": round(T_at - T_g, 1),
+                             "T_mol_bornSiO_K": round(T_mol, 1)})
+    res["gammie2016_eq24"] = g24_rows
+
+    # 6. Calibration of fast lever-arm relation vs exact Weber-Davis
+    res["lever_arm_calibration"] = dwe.calibrate_scaling_vs_exact_wd()["rows"]
+    return res
+
+
+def run_eos_diagnostics() -> dict:
+    eos = eos_vapor.ForsteriteVaporEOS()
+    bl_rows = []
+    for R_mult in [1.0, 1.15, 1.30, 1.50, 1.75]:
+        R = R_mult * dwe.R_E
+        OmK = np.sqrt(dwe.G_N * dwe.M_E / R**3)
+        P_K_hr = 2.0 * np.pi / OmK / dwe.SEC_HR
+        for P_hr in [2.3, 3.0, 4.05, 5.0]:
+            OmE = 2.0 * np.pi / (P_hr * dwe.SEC_HR)
+            f_rot = OmE / OmK
+            if f_rot >= 1.0:
+                continue
+            du = 0.5 * R**2 * (OmK - OmE) ** 2
+            du_eV = du * ion.M_P / ion.EV_ERG
+            T_from_3500 = eos.temp_after_delta_u(1e-3, 3500.0, du)
+            T_from_5000 = eos.temp_after_delta_u(1e-3, 5000.0, du)
+            bl_rows.append({
+                "R_BL_RE": R_mult, "P_K_hr": round(P_K_hr, 2), "P_E_hr": P_hr,
+                "f_rot": round(f_rot, 3), "du_MJkg": round(du / 1e10, 2),
+                "du_eV_nuc": round(du_eV, 3),
+                "T_BL_from_3500K": round(T_from_3500, 0),
+                "T_BL_from_5000K": round(T_from_5000, 0),
+                "barrier_dPhi": round(wd.bead_on_wire_barrier(f_rot), 4),
+            })
+    rgrid = np.logspace(-3, -9, 13)
+    ad6000 = eos.trace_adiabat(1e-3, 6000.0, rgrid)
+    ad8000 = eos.trace_adiabat(1e-3, 8000.0, rgrid)
+    vapor_pts = []
+    for T0 in [4000.0, 5000.0, 6000.0, 8000.0, 10000.0]:
+        d = eos.gamma_ad_and_cs(1e-3, T0)
+        vapor_pts.append({"rho": 1e-3, "T_K": T0, "P_bar": round(d["P_bar"], 2),
+                          "gamma_ad": round(d["gamma_ad"], 3), "mu_eff": round(d["mu_eff_mp"], 2),
+                          "cs_kms": round(d["cs_cm_s"] / 1e5, 2)})
+    return {
+        "bl_heating_table": bl_rows,
+        "vapor_gamma_table": vapor_pts,
+        "adiabat_6000K_gamma_eff": float(ad6000["gamma_eff_fit"]),
+        "adiabat_8000K_gamma_eff": float(ad8000["gamma_eff_fit"]),
+    }
+
+
+def run_streamline_coupling_sweep() -> list[dict]:
+    """Sub-question A1: exact 1D Weber-Davis streamline + non-ideal MHD decoupling map."""
+    rows = []
+    # Base corona densities spanning dense BL (1e-4) to tenuous wind base (1e-12)
+    cases = [
+        # Canonical slow spin (P=4.05 hr, R=1.0 -> f=0.347) - needs high T_BL >= 10kK to launch!
+        (4.05, 1.0, 10000.0), (4.05, 1.0, 12000.0),
+        # Fast spin (Cuk-Stewart P=2.3 hr, R=1.0 -> f=0.611)
+        (2.3, 1.0, 5000.0), (2.3, 1.0, 6000.0), (2.3, 1.0, 8000.0), (2.3, 1.0, 10000.0),
+        # Inflated fast proto-Earth (R=1.30, P=2.5 -> f=0.83)
+        (2.5, 1.30, 4000.0), (2.5, 1.30, 6000.0), (2.5, 1.30, 8000.0),
+    ]
+    for P_hr, R_mult, T0 in cases:
+        for rho0 in [1e-6, 1e-8, 1e-10]:
+            for B0 in [10.0, 100.0, 1000.0, 8000.0]:
+                # Run with adiabatic expansion AND with T_freeze=1600 K grain condensation cutoff
+                r = dwe.analyze_wind_streamline(
+                    B0_G=B0, T0_K=T0, rho0_g_cm3=rho0, P_rot_hr=P_hr,
+                    R_BL_RE=R_mult, gamma=1.15, mu_mp=28.0, s=2.0,
+                    ion_mode="molecular", sigma_sio_mode="born",
+                    alkali_condense_T_K=1600.0, n_pts=100,
+                )
+                r_nofreeze = dwe.analyze_wind_streamline(
+                    B0_G=B0, T0_K=T0, rho0_g_cm3=rho0, P_rot_hr=P_hr,
+                    R_BL_RE=R_mult, gamma=1.15, mu_mp=28.0, s=2.0,
+                    ion_mode="molecular", sigma_sio_mode="born",
+                    alkali_condense_T_K=0.0, n_pts=100, init_wd=r.get("init_next"),
+                ) if r.get("wd_ok") else None
+                if r.get("wd_ok"):
+                    rows.append({
+                        "P_hr": P_hr, "R_BL_RE": R_mult, "f_rot": round(r["f_rot"], 3),
+                        "T0_K": T0, "rho0": rho0, "B0_G": B0, "sigma0": round(r["sigma0"], 4),
+                        "r_s": round(r["rs_r0"], 3), "r_A": round(r["rA_r0"], 3), "r_f": round(r["rf_r0"], 2),
+                        "Mdot_ML_100hr": r["Mdot_full_ML_per_100hr"],
+                        "v_inf_kms": round(r["v_inf_km_s"], 2),
+                        "T_at_rA_K": round(r["T_at_rA_K"], 0) if np.isfinite(r["T_at_rA_K"]) else -1,
+                        "y_e_at_rA_gas": r_nofreeze["y_e_at_rA"] if r_nofreeze else np.nan,
+                        "ReM_O_rA_gas": r_nofreeze["ReM_O_at_rA"] if r_nofreeze else np.nan,
+                        "H_over_O_rA_gas": r_nofreeze["H_over_O_at_rA"] if r_nofreeze else np.nan,
+                        "A_over_O_rA_gas": r_nofreeze["A_over_O_at_rA"] if r_nofreeze else np.nan,
+                        "ohm_over_ad_rA": r_nofreeze["ohm_over_ad_at_rA"] if r_nofreeze else np.nan,
+                        "r_dec_freeze1600": round(r["r_dec_eff10"], 3),
+                        "coupled_freeze1600": r["coupled_to_rA"],
+                        "coupled_gas_only": r_nofreeze["coupled_to_rA"] if r_nofreeze else False,
+                        "jw_ideal": round(r["jw_over_jK0"], 2),
+                        "jw_eff_freeze1600": round(r["jw_eff_over_jK0"], 2),
+                    })
+                else:
+                    rows.append({
+                        "P_hr": P_hr, "R_BL_RE": R_mult, "f_rot": round(r["f_rot"], 3),
+                        "T0_K": T0, "rho0": rho0, "B0_G": B0, "sigma0": round(r["sigma0"], 4),
+                        "r_s": np.nan, "r_A": np.nan, "r_f": np.nan,
+                        "Mdot_ML_100hr": 0.0, "v_inf_kms": np.nan,
+                        "T_at_rA_K": np.nan, "y_e_at_rA_gas": np.nan,
+                        "ReM_O_rA_gas": np.nan, "H_over_O_rA_gas": np.nan,
+                        "A_over_O_rA_gas": np.nan, "ohm_over_ad_rA": np.nan,
+                        "r_dec_freeze1600": np.nan, "coupled_freeze1600": False,
+                        "coupled_gas_only": False, "jw_ideal": 0.0, "jw_eff_freeze1600": 0.0,
+                        "fail_reason": r.get("reason", ""),
+                    })
+    return rows
+
+
+def find_B_crit(scenario: str, alpha: float, geometry: str, f_w: float,
+                eps_w: float, gamma: float, T_BL_fixed: float | None,
+                enforce_cutoff: bool, T_freeze: float, wind_origin: str = "bl",
+                T_disk_dec_K: float = 4000.0, step_hr: float | None = None,
+                t_max_hr: float | None = None, T_in_BL_K: float = 4000.0) -> float:
+    """Binary search log10(B_p0 [G]) for minimum field achieving L_end <= L_EM with M_D >= 1.0 M_L."""
+    if step_hr is None:
+        step_hr = min(max(0.5 * (0.05 / alpha), 1.0), 200.0)
+    if t_max_hr is None:
+        t_max_hr = max(2e3, 300.0 * (0.05 / alpha))
+
+    def f(logB: float) -> float:
+        ev = dwe.evolve_disk_with_wind(
+            scenario, 10.0**logB, alpha=alpha, h_disk=0.5, f_wind_frac=f_w,
+            geometry=geometry, eps_w=eps_w, gamma=gamma,
+            T_BL_fixed_K=T_BL_fixed, T_in_BL_K=T_in_BL_K,
+            enforce_coupling_cutoff=enforce_cutoff, T_freeze_K=T_freeze,
+            wind_origin=wind_origin, T_disk_dec_K=T_disk_dec_K,
+            t_max_hr=t_max_hr, max_step_hr=step_hr,
+        )
+        return 1.0 - ev["L_end_LEM"]  # >= 0 when L_end <= L_EM
+
+    # Raise upper bracket to 10^6.9 G = 7,943 kG so quadrupole gamma=1.05 runs (where L_floor < 1)
+    # converge to their true ~2.8-4.3 MG values instead of saturating at 1,995 kG.
+    lo, hi = 2.0, 6.9
+    if f(hi) < 0.0:
+        return np.inf
+    if f(lo) >= 0.0:
+        return 10.0**lo
+    logB_sol = brentq(f, lo, hi, xtol=1e-3, maxiter=45)
+    return float(10.0**logB_sol)
+
+
+def run_evolution_sweeps() -> dict:
+    # 1. Main sweep: 4 scenarios x 3 geometries x B_p0 in [100, 1e6] G (alpha=0.05, f_w=0.5)
+    grid_rows = []
+    for sc in ["canonical", "cuk_stewart", "half_earths", "synestia"]:
+        for geom in ["monopole_s2", "superradial_s3", "dipole"]:
+            for B in [1e2, 1e3, 8e3, 3e4, 1e5, 3e5, 1e6]:
+                for cut_label, en_cut, T_fix in [
+                    ("eos_freeze1600", True, None),
+                    ("fixed10kK_nocut", False, 10000.0),
+                ]:
+                    ev = dwe.evolve_disk_with_wind(
+                        sc, B, alpha=0.05, h_disk=0.5, f_wind_frac=0.5,
+                        geometry=geom, eps_w=1.0, gamma=1.15,
+                        T_BL_fixed_K=T_fix, T_in_BL_K=4000.0,
+                        enforce_coupling_cutoff=en_cut, T_freeze_K=1600.0,
+                        t_max_hr=2000.0, max_step_hr=1.0,
+                    )
+                    grid_rows.append({
+                        "scenario": sc, "geometry": geom, "model": cut_label,
+                        "B_p0_G": B, "L_tot0_LEM": round(ev["L_tot0_LEM"], 3),
+                        "L_end_LEM": round(ev["L_end_LEM"], 3),
+                        "dL_LEM": round(ev["dL_LEM"], 3),
+                        "dL_over_Ltot": round(ev["dL_over_Ltot"], 4),
+                        "M_D_end_ML": round(ev["M_D_end_ML"], 3),
+                        "M_w_tot_ML": round(ev["M_w_tot_ML"], 3),
+                        "r_D_end_RE": round(ev["r_D_end_RE"], 2),
+                        "P_E_end_hr": round(ev["P_E_end_hr"], 2),
+                        "rA_mean_r0": round(ev["rA_mean_r0"], 2),
+                        "t_end_hr": round(ev["t_end_hr"], 1),
+                        "stop_reason": ev["stop_reason"],
+                        "reaches_LEM": ev["reaches_LEM"],
+                        "cons_err_L": ev["cons_err_L"],
+                    })
+
+    # 2. Exact asymptotic floor L_floor (at B -> inf = 1e8 G? Use 1e4 kG? Better: report B=8,30,100,300,1000 kG + B_crit where reachable!)
+    bcrit_rows = []
+    for sc in ["cuk_stewart", "half_earths", "synestia"]:
+        for alpha in [1e-4, 1e-3, 1e-2, 5e-2, 1e-1]:
+            for geom in ["monopole_s2", "superradial_s3", "dipole", "quadrupole"]:
+                bc_ideal = find_B_crit(sc, alpha, geom, f_w=0.5, eps_w=1.0, gamma=1.15,
+                                       T_BL_fixed=10000.0, enforce_cutoff=False, T_freeze=0.0)
+                bc_eos5k = find_B_crit(sc, alpha, geom, f_w=0.5, eps_w=1.0, gamma=1.15,
+                                       T_BL_fixed=None, enforce_cutoff=True, T_freeze=1600.0, T_in_BL_K=5000.0)
+                # Also record exact self-quenching ceiling L_end at B = 1000 kG (1e6 G) and at B = 8 kG (Mullen & Gammie 2020)!
+                step_h = min(max(0.5 * (0.05 / alpha), 1.0), 200.0)
+                tmax_h = max(2e3, 300.0 * (0.05 / alpha))
+                ev_8k = dwe.evolve_disk_with_wind(sc, 8e3, alpha=alpha, f_wind_frac=0.5, geometry=geom,
+                                                  T_BL_fixed_K=10000.0, enforce_coupling_cutoff=False,
+                                                  t_max_hr=tmax_h, max_step_hr=step_h)
+                ev_1M = dwe.evolve_disk_with_wind(sc, 1e6, alpha=alpha, f_wind_frac=0.5, geometry=geom,
+                                                  T_BL_fixed_K=10000.0, enforce_coupling_cutoff=False,
+                                                  t_max_hr=tmax_h, max_step_hr=step_h)
+                ev_1M_g105 = dwe.evolve_disk_with_wind(sc, 1e6, alpha=alpha, f_wind_frac=0.5, geometry=geom,
+                                                       gamma=1.05, T_BL_fixed_K=10000.0, enforce_coupling_cutoff=True,
+                                                       T_freeze_K=1600.0, t_max_hr=tmax_h, max_step_hr=step_h)
+                bc_g105 = find_B_crit(sc, alpha, geom, f_w=0.5, eps_w=1.0, gamma=1.05,
+                                      T_BL_fixed=10000.0, enforce_cutoff=True, T_freeze=1600.0)
+                bcrit_rows.append({
+                    "scenario": sc, "alpha": alpha, "geometry": geom,
+                    "dL_8kG_10kK_LEM": round(ev_8k["dL_LEM"], 4),
+                    "L_end_1000kG_10kK_LEM": round(ev_1M["L_end_LEM"], 3),
+                    "L_end_1000kG_g105_LEM": round(ev_1M_g105["L_end_LEM"], 3),
+                    "B_crit_10kK_g115_kG": round(bc_ideal / 1e3, 1) if np.isfinite(bc_ideal) else np.inf,
+                    "B_crit_eos5k_g115_kG": round(bc_eos5k / 1e3, 1) if np.isfinite(bc_eos5k) else np.inf,
+                    "B_crit_10kK_g105_kG": round(bc_g105 / 1e3, 1) if np.isfinite(bc_g105) else np.inf,
+                })
+
+    # 3. Toroidal magnetic-tower bound (Mullen & Gammie 2020: B_phi = 8 kG)
+    tower_rows = []
+    R_BL = 1.15 * dwe.R_E
+    H_BL = 0.25 * R_BL
+    for bp_ratio in [0.0, 1e-3, 1e-2, 0.1, 0.5, 1.0]:
+        tau = dwe.toroidal_tower_torque(8000.0, bp_ratio, R_BL, H_BL)
+        dL_200hr = tau * 200.0 * dwe.SEC_HR / dwe.L_EM
+        dL_1yr = tau * dwe.SEC_YR / dwe.L_EM
+        tower_rows.append({
+            "B_phi_G": 8000.0, "B_p_over_B_phi": bp_ratio,
+            "tau_dyn_cm": tau, "dL_200hr_LEM": round(dL_200hr, 5),
+            "dL_1yr_LEM": round(dL_1yr, 4),
+        })
+
+    return {"grid": grid_rows, "B_crit": bcrit_rows, "toroidal_tower": tower_rows}
+
+
+def run_sensitivity_and_convergence() -> dict:
+    # 1. RK4 time-step convergence (including one finer step than relied on: 2.0 -> 1.0 -> 0.5 -> 0.25 hr)
+    conv_rows = []
+    for dt in [4.0, 2.0, 1.0, 0.5, 0.25]:
+        ev = dwe.evolve_disk_with_wind("cuk_stewart", 1e5, alpha=0.05, h_disk=0.5,
+                                       f_wind_frac=0.5, geometry="monopole_s2",
+                                       T_BL_fixed_K=10000.0, enforce_coupling_cutoff=False,
+                                       t_max_hr=2000.0, max_step_hr=dt)
+        conv_rows.append({
+            "dt_hr": dt, "n_steps": ev["n_steps"], "dL_LEM": ev["dL_LEM"],
+            "M_D_end_ML": ev["M_D_end_ML"], "r_D_end_RE": ev["r_D_end_RE"],
+            "cons_err_L": ev["cons_err_L"],
+        })
+    ref = conv_rows[-1]
+    for r in conv_rows:
+        r["rel_err_dL_vs_finest"] = abs(r["dL_LEM"] - ref["dL_LEM"]) / max(ref["dL_LEM"], 1e-30)
+
+    # 2. Microphysics sensitivity for plasma coupling (at f=0.65, T0=6000K, rho0=1e-8, B0=1000G, gamma=1.15)
+    micro_rows = []
+    base = dict(B0_G=1000.0, T0_K=6000.0, rho0_g_cm3=1e-8, P_rot_hr=2.3, R_BL_RE=1.0, gamma=1.15, mu_mp=28.0)
+    configs = [
+        ("baseline (mol+BornSiO, 1x Na/K, freeze 1600K)", dict(ion_mode="molecular", sigma_sio_mode="born", alkali_scale=1.0, droplet_scav=1.0, alkali_condense_T_K=1600.0)),
+        ("no grain freeze-out (pure gas eq)", dict(ion_mode="molecular", sigma_sio_mode="born", alkali_scale=1.0, droplet_scav=1.0, alkali_condense_T_K=0.0)),
+        ("pure atomic Saha (Gammie+2016)", dict(ion_mode="atomic", sigma_sio_mode="atom", alkali_scale=1.0, droplet_scav=1.0, alkali_condense_T_K=0.0)),
+        ("alkali depleted 0.1x Na/K (gas eq)", dict(ion_mode="molecular", sigma_sio_mode="born", alkali_scale=0.1, droplet_scav=1.0, alkali_condense_T_K=0.0)),
+        ("alkali enriched 10x Na/K (gas eq)", dict(ion_mode="molecular", sigma_sio_mode="born", alkali_scale=10.0, droplet_scav=1.0, alkali_condense_T_K=0.0)),
+        ("high SiO cross section 3e-14 cm^2 (gas eq)", dict(ion_mode="molecular", sigma_sio_mode="high", alkali_scale=1.0, droplet_scav=1.0, alkali_condense_T_K=0.0)),
+        ("droplet scavenging 1e-3 (gas eq)", dict(ion_mode="molecular", sigma_sio_mode="born", alkali_scale=1.0, droplet_scav=1e-3, alkali_condense_T_K=0.0)),
+        ("droplet scavenging 1e-6 (gas eq)", dict(ion_mode="molecular", sigma_sio_mode="born", alkali_scale=1.0, droplet_scav=1e-6, alkali_condense_T_K=0.0)),
+        ("latent-heat floor T>=2000K", dict(ion_mode="molecular", sigma_sio_mode="born", alkali_scale=1.0, droplet_scav=1.0, condensation_floor_K=2000.0, alkali_condense_T_K=1600.0)),
+        ("gamma=1.116 (M-ANEOS adiabat, gas eq)", dict(gamma=1.116, ion_mode="molecular", sigma_sio_mode="born", alkali_scale=1.0, droplet_scav=1.0, alkali_condense_T_K=0.0)),
+        ("gamma=1.20 (M-ANEOS vapor, gas eq)", dict(gamma=1.20, ion_mode="molecular", sigma_sio_mode="born", alkali_scale=1.0, droplet_scav=1.0, alkali_condense_T_K=0.0)),
+        ("gamma=1.05 (near-isothermal, gas eq)", dict(gamma=1.05, ion_mode="molecular", sigma_sio_mode="born", alkali_scale=1.0, droplet_scav=1.0, alkali_condense_T_K=0.0)),
+        ("H-rich volatile gas mu=12, gamma=1.16", dict(mu_mp=12.0, gamma=1.16, ion_mode="molecular", sigma_sio_mode="born", alkali_scale=1.0, droplet_scav=1.0, alkali_condense_T_K=0.0)),
+    ]
+    for label, kw in configs:
+        params = dict(base)
+        params.update(kw)
+        r = dwe.analyze_wind_streamline(**params, n_pts=100)
+        micro_rows.append({
+            "case": label, "wd_ok": r["wd_ok"],
+            "r_A": round(r.get("rA_r0", np.nan), 2),
+            "T_rA_K": round(r.get("T_at_rA_K", np.nan), 0),
+            "ReM_O_rA": r.get("ReM_O_at_rA", np.nan),
+            "H_over_O_rA": r.get("H_over_O_at_rA", np.nan),
+            "A_over_O_rA": r.get("A_over_O_at_rA", np.nan),
+            "r_dec_eff10": round(r.get("r_dec_eff10", np.nan), 2),
+            "coupled_to_rA": r.get("coupled_to_rA", False),
+            "ohm_over_ad_rA": r.get("ohm_over_ad_at_rA", np.nan),
+            "reason": r.get("reason", "ok"),
+        })
+
+    # 3. Evolution parameter sensitivity for cuk_stewart (monopole_s2, alpha=0.05, B=1e5 G)
+    evo_sens = []
+    ev_cases = [
+        ("baseline (f_w=0.5, eps_w=1, gam=1.15, T_BL=10kK, nocut, BL)", dict(f_wind_frac=0.5, eps_w=1.0, gamma=1.15, T_BL_fixed_K=10000.0, enforce_coupling_cutoff=False, wind_origin="bl")),
+        ("f_w=0.1", dict(f_wind_frac=0.1, eps_w=1.0, gamma=1.15, T_BL_fixed_K=10000.0, enforce_coupling_cutoff=False)),
+        ("f_w=1.0 (all accreted gas blown out)", dict(f_wind_frac=1.0, eps_w=1.0, gamma=1.15, T_BL_fixed_K=10000.0, enforce_coupling_cutoff=False)),
+        ("eps_w=0.1 (10% BL energy cap)", dict(f_wind_frac=0.5, eps_w=0.1, gamma=1.15, T_BL_fixed_K=10000.0, enforce_coupling_cutoff=False)),
+        ("gamma=1.05 (near-isothermal)", dict(f_wind_frac=0.5, eps_w=1.0, gamma=1.05, T_BL_fixed_K=10000.0, enforce_coupling_cutoff=True, T_freeze_K=1600.0)),
+        ("gamma=1.116 + freeze 1600K", dict(f_wind_frac=0.5, eps_w=1.0, gamma=1.116, T_BL_fixed_K=10000.0, enforce_coupling_cutoff=True, T_freeze_K=1600.0)),
+        ("gamma=1.20 + freeze 1600K", dict(f_wind_frac=0.5, eps_w=1.0, gamma=1.20, T_BL_fixed_K=10000.0, enforce_coupling_cutoff=True, T_freeze_K=1600.0)),
+        ("EOS T_BL (from 4000K) + freeze 1600K", dict(f_wind_frac=0.5, eps_w=1.0, gamma=1.15, T_BL_fixed_K=None, T_in_BL_K=4000.0, enforce_coupling_cutoff=True, T_freeze_K=1600.0)),
+        ("EOS T_BL (from 5000K) + freeze 1600K", dict(f_wind_frac=0.5, eps_w=1.0, gamma=1.15, T_BL_fixed_K=None, T_in_BL_K=5000.0, enforce_coupling_cutoff=True, T_freeze_K=1600.0)),
+        ("BL-gated wind draining disk AM (wind_origin=disk; not Keplerian BP)", dict(f_wind_frac=0.5, eps_w=1.0, gamma=1.15, T_BL_fixed_K=10000.0, enforce_coupling_cutoff=False, wind_origin="disk")),
+        ("Disk decoupling at T_D=3000K (mol+SiO)", dict(f_wind_frac=0.5, eps_w=1.0, gamma=1.15, T_BL_fixed_K=10000.0, enforce_coupling_cutoff=False, T_disk_dec_K=3000.0)),
+    ]
+    for label, kw in ev_cases:
+        ev = dwe.evolve_disk_with_wind("cuk_stewart", 1e5, alpha=0.05, h_disk=0.5,
+                                       geometry="monopole_s2", t_max_hr=2000.0, max_step_hr=1.0, **kw)
+        evo_sens.append({
+            "case": label, "dL_LEM": round(ev["dL_LEM"], 3),
+            "dL_over_Ltot": round(ev["dL_over_Ltot"], 4),
+            "M_D_end_ML": round(ev["M_D_end_ML"], 3),
+            "rA_mean_r0": round(ev["rA_mean_r0"], 2),
+            "stop_reason": ev["stop_reason"],
+            "reaches_LEM": ev["reaches_LEM"],
+        })
+
+    # 4. Streamline spatial grid convergence (n_pts = 50, 100, 200, 400)
+    grid_conv = []
+    for np_g in [50, 100, 200, 400]:
+        r = dwe.analyze_wind_streamline(1000.0, 6000.0, 1e-8, 2.3, 1.0, 1.15, 28.0, 2.0,
+                                        alkali_condense_T_K=1600.0, n_pts=np_g)
+        grid_conv.append({
+            "n_pts": np_g, "r_dec_eff10": r["r_dec_eff10"],
+            "ReM_O_at_rA": r["ReM_O_at_rA"], "err_L": r["err_L"], "err_H": r["err_H"],
+        })
+
+    # 5. Direct-disk-wind vs BL-wind B_crit & check alpha=0.05, T_BL=10kK
+    # Also check exact Cuk-Stewart B_crit at f_w=1.0 and T_disk_dec_K=3000K
+    extra_bcrit = {
+        "cuk_stewart_a005_fw10_mono_10kK_nocut_G": find_B_crit("cuk_stewart", 0.05, "monopole_s2", 1.0, 1.0, 1.15, 10000.0, False, 0.0),
+        "cuk_stewart_a005_fw05_mono_10kK_Tdec3k_G": find_B_crit("cuk_stewart", 0.05, "monopole_s2", 0.5, 1.0, 1.15, 10000.0, False, 0.0, T_disk_dec_K=3000.0),
+        "cuk_stewart_a005_fw05_mono_10kK_diskwind_G": find_B_crit("cuk_stewart", 0.05, "monopole_s2", 0.5, 1.0, 1.15, 10000.0, False, 0.0, wind_origin="disk"),
+        "cuk_stewart_a005_fw05_mono_gam105_freeze1600_G": find_B_crit("cuk_stewart", 0.05, "monopole_s2", 0.5, 1.0, 1.05, 10000.0, True, 1600.0),
+        "synestia_a005_fw05_mono_gam105_freeze1600_G": find_B_crit("synestia", 0.05, "monopole_s2", 0.5, 1.0, 1.05, 10000.0, True, 1600.0),
+        "cuk_stewart_a001_fw05_mono_10kK_Tdec3k_G": find_B_crit("cuk_stewart", 0.01, "monopole_s2", 0.5, 1.0, 1.15, 10000.0, False, 0.0, T_disk_dec_K=3000.0),
+    }
+
+    # 6. Pure mass-loss baseline (B=0) at CS and gamma=1.05 B=121 kG ambipolar check across rho0
+    ev_b0 = dwe.evolve_disk_with_wind(
+        "cuk_stewart", 0.0, alpha=0.05, h_disk=0.5, f_wind_frac=0.5,
+        geometry="monopole_s2", eps_w=1.0, gamma=1.15,
+        T_BL_fixed_K=10000.0, enforce_coupling_cutoff=False,
+        t_max_hr=2000.0, max_step_hr=1.0, zero_wind=False,
+    )
+    # Run unmagnetized mass-loss explicitly (r_A = 1.0, Mdot_w = f_w * Mdot_acc capped by BL power)
+    sc_cs = dwe.IMPACT_SCENARIOS["cuk_stewart"]
+    R_BL_cs = sc_cs["R_BL_RE"] * dwe.R_E
+    ev_b0_nomag = dwe.evolve_disk_with_wind(
+        "cuk_stewart", 1e-3, alpha=0.05, h_disk=0.5, f_wind_frac=0.5,
+        geometry="monopole_s2", eps_w=1.0, gamma=1.15,
+        T_BL_fixed_K=10000.0, enforce_coupling_cutoff=False,
+        t_max_hr=2000.0, max_step_hr=1.0, zero_wind=False,
+    )
+    ev_8k_cs = dwe.evolve_disk_with_wind(
+        "cuk_stewart", 8e3, alpha=0.05, h_disk=0.5, f_wind_frac=0.5,
+        geometry="monopole_s2", eps_w=1.0, gamma=1.15,
+        T_BL_fixed_K=10000.0, enforce_coupling_cutoff=False,
+        t_max_hr=2000.0, max_step_hr=1.0, zero_wind=False,
+    )
+    g105_coupling = []
+    for rho0_c in [1e-4, 1e-6, 1e-8]:
+        r_c = dwe.analyze_wind_streamline(
+            B0_G=1.21e5, T0_K=10000.0, rho0_g_cm3=rho0_c, P_rot_hr=2.3,
+            R_BL_RE=1.15, gamma=1.05, mu_mp=28.0, s=2.0,
+            ion_mode="molecular", sigma_sio_mode="born",
+            alkali_condense_T_K=1600.0, n_pts=100,
+        )
+        g105_coupling.append({
+            "rho0": rho0_c, "wd_ok": r_c["wd_ok"],
+            "ReM_A_at_rA": r_c.get("ReM_A_at_rA", np.nan),
+            "ReM_O_at_rA": r_c.get("ReM_O_at_rA", np.nan),
+            "coupled_to_rA": r_c.get("coupled_to_rA", False),
+            "rA_r0": r_c.get("rA_r0", np.nan),
+            "reason": r_c.get("reason", "ok"),
+        })
+
+    return {
+        "rk4_convergence": conv_rows,
+        "streamline_grid_convergence": grid_conv,
+        "microphysics_sensitivity": micro_rows,
+        "evolution_sensitivity": evo_sens,
+        "extra_B_crit": extra_bcrit,
+        "pure_mass_loss_baseline": {
+            "dL_B1mG_LEM": round(ev_b0_nomag["dL_LEM"], 5),
+            "M_w_B1mG_ML": round(ev_b0_nomag["M_w_tot_ML"], 4),
+            "dL_B8kG_LEM": round(ev_8k_cs["dL_LEM"], 5),
+            "mag_torque_boost_LEM": round(ev_8k_cs["dL_LEM"] - ev_b0_nomag["dL_LEM"], 5),
+            "mag_torque_boost_frac_Ltot": round((ev_8k_cs["dL_LEM"] - ev_b0_nomag["dL_LEM"]) / 2.2, 5),
+            "dL_B0_off_LEM": round(ev_b0["dL_LEM"], 5),
+        },
+        "gamma105_121kG_coupling": g105_coupling,
+    }
+
+
+def main() -> None:
+    t0 = time.time()
+    print("[1/4] Running benchmarks...", flush=True)
+    bench = run_benchmarks()
+    print("[2/4] Running M-ANEOS forsterite vapor EOS diagnostics...", flush=True)
+    eos_d = run_eos_diagnostics()
+    print("[3/4] Running 1D Weber-Davis + non-ideal MHD streamline sweep...", flush=True)
+    sl_rows = run_streamline_coupling_sweep()
+    save_csv(os.path.join(HERE, "streamline_sweep.csv"), sl_rows)
+    print(f"      -> {len(sl_rows)} streamline cases saved.", flush=True)
+    print("[4/4] Running coupled evolution sweeps, B_crit tables, sensitivity & convergence...", flush=True)
+    evo = run_evolution_sweeps()
+    save_csv(os.path.join(HERE, "evolution_grid.csv"), evo["grid"])
+    save_csv(os.path.join(HERE, "b_crit_table.csv"), evo["B_crit"])
+    sc = run_sensitivity_and_convergence()
+    save_csv(os.path.join(HERE, "microphysics_sensitivity.csv"), sc["microphysics_sensitivity"])
+    save_csv(os.path.join(HERE, "evolution_sensitivity.csv"), sc["evolution_sensitivity"])
+
+    all_out = {
+        "runtime_sec": round(time.time() - t0, 2),
+        "benchmarks": bench,
+        "eos_diagnostics": eos_d,
+        "streamline_sweep_count": len(sl_rows),
+        "toroidal_tower": evo["toroidal_tower"],
+        "convergence_and_sensitivity": {
+            "rk4_convergence": sc["rk4_convergence"],
+            "streamline_grid_convergence": sc["streamline_grid_convergence"],
+            "extra_B_crit": sc["extra_B_crit"],
+            "pure_mass_loss_baseline": sc["pure_mass_loss_baseline"],
+            "gamma105_121kG_coupling": sc["gamma105_121kG_coupling"],
+        },
+        "b_crit_table": evo["B_crit"],
+    }
+    out_json = os.path.join(HERE, "results.json")
+    with open(out_json, "w") as f:
+        json.dump(all_out, f, indent=2)
+    print(f"DONE in {all_out['runtime_sec']:.2f} s. Wrote {out_json} and CSV tables.", flush=True)
+
+
+if __name__ == "__main__":
+    main()

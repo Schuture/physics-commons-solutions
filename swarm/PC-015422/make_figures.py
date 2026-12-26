@@ -1,0 +1,286 @@
+"""Generate 3 publication-quality diagnostic figures + exact analytic L_floor table for PC-015422."""
+from __future__ import annotations
+
+import json
+import os
+import sys
+import numpy as np
+import pandas as pd
+import matplotlib
+matplotlib.use("Agg")
+import matplotlib.pyplot as plt
+from scipy.optimize import brentq
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+if HERE not in sys.path:
+    sys.path.insert(0, HERE)
+
+import ionization_nimhd as ion
+import weber_davis as wd
+import disk_wind_evolution as dwe
+
+
+def compute_L_floor_table() -> list[dict]:
+    """Exact analytic B->inf self-quenching floor L_floor = J_E_quench + J_D(T_D=4000K)."""
+    rows = []
+    # For fixed h=0.5, mu=28, r_D_end ~ (h^2 * GM mu / (3 kB * 4000)) -> check exact value per scenario
+    for sc_name in ["cuk_stewart", "half_earths", "synestia"]:
+        sc = dwe.IMPACT_SCENARIOS[sc_name]
+        R_BL = sc["R_BL_RE"] * dwe.R_E
+        I_E = sc["I_frac"] * dwe.M_E * R_BL**2
+        vK_BL = np.sqrt(dwe.G_N * dwe.M_E / R_BL)
+        Om_K = np.sqrt(dwe.G_N * dwe.M_E / R_BL**3)
+        # Exact disk AM at T_D = 4000 K for l_in = sqrt(G M R_BL):
+        # d(M_D * sqrt(r_D)) = sqrt(R_BL) * dM_D => M_D * (sqrt(r_D) - sqrt(R_BL)) = const!
+        rD_dec = 0.5**2 * dwe.G_N * dwe.M_E * (28.0 * ion.M_P) / (3.0 * ion.K_B * 4000.0)
+        rD0 = sc["r_D0_RE"] * dwe.R_E
+        MD_dec = sc["M_D0_ML"] * dwe.M_L * (np.sqrt(rD0) - np.sqrt(R_BL)) / (np.sqrt(rD_dec) - np.sqrt(R_BL))
+        JD_dec_LEM = MD_dec * np.sqrt(dwe.G_N * dwe.M_E * rD_dec) / dwe.L_EM
+        for gamma, T_BL, mu_mp, label in [
+            (1.20, 6000.0, 28.0, "M-ANEOS vapor (gam=1.20, 6kK)"),
+            (1.20, 10000.0, 28.0, "M-ANEOS vapor (gam=1.20, 10kK)"),
+            (1.15, 6000.0, 28.0, "Nominal (gam=1.15, 6kK)"),
+            (1.15, 10000.0, 28.0, "Nominal hot (gam=1.15, 10kK)"),
+            (1.15, 15000.0, 28.0, "Very hot (gam=1.15, 15kK)"),
+            (1.15, 20000.0, 28.0, "Extreme (gam=1.15, 20kK)"),
+            (1.116, 6000.0, 28.0, "M-ANEOS adiabat (gam=1.116, 6kK)"),
+            (1.116, 10000.0, 28.0, "M-ANEOS adiabat (gam=1.116, 10kK)"),
+            (1.05, 10000.0, 28.0, "Near-isothermal (gam=1.05, 10kK)"),
+            (1.16, 6000.0, 12.0, "H-rich volatile (gam=1.16, mu=12, 6kK)"),
+        ]:
+            h0 = (gamma * ion.K_B * T_BL / (mu_mp * ion.M_P * vK_BL**2)) / (gamma - 1.0)
+            if h0 >= 1.0:
+                fq = 0.0
+            elif h0 <= 0.0:
+                fq = 1.0
+            else:
+                fq = float(brentq(lambda f: wd.bead_on_wire_barrier(f) - h0, 1e-9, 0.999999))
+            JE_q = fq * Om_K * I_E / dwe.L_EM
+            # Note: for mu=12, disk decoupling radius T_D=4000K differs; keep silicate disk JD_dec_LEM as baseline
+            L_floor = JE_q + JD_dec_LEM
+            P_q = (2.0 * np.pi / (fq * Om_K) / dwe.SEC_HR) if fq > 0 else np.inf
+            rows.append({
+                "scenario": sc_name, "case": label, "gamma": gamma, "T_BL_K": T_BL, "mu_mp": mu_mp,
+                "h0": round(h0, 3), "f_quench": round(fq, 4),
+                "P_quench_hr": round(P_q, 2) if np.isfinite(P_q) else np.inf,
+                "J_E_quench_LEM": round(JE_q, 3), "J_D_dec_LEM": round(JD_dec_LEM, 3),
+                "L_floor_LEM": round(L_floor, 3),
+                "can_reach_LEM": bool(L_floor <= 1.0),
+            })
+    return rows
+
+
+def make_fig1() -> None:
+    """Fig 1: Exact thermodynamic launching gate + non-ideal MHD (H/O, A/O) streamline profile."""
+    fig, axes = plt.subplots(1, 2, figsize=(11.5, 4.6), dpi=160)
+
+    # Panel A: critical T_BL vs f_rot = Omega / Omega_K(R_BL)
+    ax = axes[0]
+    f_arr = np.linspace(0.05, 0.98, 200)
+    dphi = np.array([wd.bead_on_wire_barrier(f) for f in f_arr])
+    vK2 = dwe.V_K_RE**2
+    for gam, mu, ls, col, lbl in [
+        (1.20, 28.0, "-", "#b2182b", r"$\gamma=1.20$ (M-ANEOS vapor, $\mu=28$)"),
+        (1.15, 28.0, "-", "#2166ac", r"$\gamma=1.15$ (nominal, $\mu=28$)"),
+        (1.116, 28.0, "--", "#4daf4a", r"$\gamma=1.116$ (M-ANEOS adiabat, $\mu=28$)"),
+        (1.05, 28.0, ":", "#762a83", r"$\gamma=1.05$ (near-isothermal, $\mu=28$)"),
+        (1.16, 12.0, "-.", "#ff7f00", r"$\gamma=1.16$, $\mu=12$ (H-rich volatile)"),
+    ]:
+        T_crit = ((gam - 1.0) / gam) * dphi * mu * ion.M_P * vK2 / ion.K_B
+        ax.plot(f_arr, T_crit / 1e3, ls=ls, color=col, lw=2.0, label=lbl)
+
+    # Mark canonical & Cuk-Stewart spins at R=1.0 R_E and R=1.3 R_E
+    for fx, txt, xoff in [(0.347, "Can.\n(4.05h)", -0.02), (0.611, "CS\n(2.3h)", 0.01), (0.906, "Syn.\n(1.3$R_\\oplus$)", -0.09)]:
+        ax.axvline(fx, color="0.6", ls="--", lw=0.9, zorder=0)
+        ax.text(fx + xoff, 21.5, txt, fontsize=8, color="0.3", ha="center", va="top")
+
+    ax.set_ylim(0, 23)
+    ax.set_xlim(0.05, 0.98)
+    ax.set_xlabel(r"Dimensionless spin $f_{\rm rot} = \Omega_\oplus / \Omega_K(R_{\rm BL})$")
+    ax.set_ylabel(r"Minimum launching temperature $T_{\rm BL,crit}$ (kK)")
+    ax.set_title("(a) Rigid-field launching & self-quenching barrier")
+    ax.legend(fontsize=7.3, loc="lower left", frameon=True)
+    ax.grid(alpha=0.25)
+
+    # Panel B: Non-ideal MHD streamline profile for representative fast-spin case
+    # P=2.5 hr, R_BL=1.30 R_E, T0=6000 K, rho0=1e-6 g/cm^3, B0=8000 G
+    ax = axes[1]
+    sol = wd.solve_weber_davis(
+        1.15, 2.0,
+        (2.0 * np.pi / (2.5 * 3600.0)) * (1.3 * dwe.R_E) / np.sqrt(dwe.G_N * dwe.M_E / (1.3 * dwe.R_E)),
+        1.15 * ion.K_B * 6000.0 / (28.0 * ion.M_P * (dwe.G_N * dwe.M_E / (1.3 * dwe.R_E))),
+        (8000.0**2 / (4.0 * np.pi * 1e-6)) / (dwe.G_N * dwe.M_E / (1.3 * dwe.R_E)),
+    )
+    r_grid = np.geomspace(1.0, 12.0, 140)
+    tr = wd.trace_streamline(sol, r_grid)
+    R0 = 1.3 * dwe.R_E
+    vK0 = np.sqrt(dwe.G_N * dwe.M_E / R0)
+    ReM_O, ReM_A, ReM_H, HO, AO = [], [], [], [], []
+    for k in range(len(r_grid)):
+        rk = r_grid[k] * R0
+        rho_k = tr["rho_rho0"][k] * 1e-6
+        T_k = tr["T_T0"][k] * 6000.0
+        Br_k = tr["Br_B0"][k] * 8000.0
+        Bp_k = tr["Bphi_B0"][k] * 8000.0
+        Bmag = np.sqrt(Br_k**2 + Bp_k**2)
+        vA_r = abs(Br_k) / np.sqrt(4.0 * np.pi * rho_k)
+        v_ch = max(vA_r, tr["u_vK0"][k] * vK0)
+        st = ion.compute_plasma_state(rho_k, T_k, B_G=Bmag, mode="molecular", sigma_sio_mode="born")
+        ReM_O.append(v_ch * rk / st["eta_O"])
+        ReM_H.append(v_ch * rk / st["eta_H"])
+        ReM_A.append(v_ch * rk / st["eta_A"])
+        HO.append(st["H_over_O"])
+        AO.append(st["A_over_O"])
+
+    ax.loglog(r_grid, ReM_O, color="#2166ac", lw=2.0, label=r"Ohmic $\mathrm{Re}_{M,O} = v_{\rm ch} r / \eta_O$")
+    ax.loglog(r_grid, ReM_H, color="#ff7f00", lw=1.8, ls="--", label=r"Hall $\mathrm{Re}_{M,H} = v_{\rm ch} r / \eta_H$")
+    ax.loglog(r_grid, ReM_A, color="#b2182b", lw=2.0, label=r"Ambipolar $\mathrm{Am}_w = v_{\rm ch} r / \eta_A$")
+    ax.axhline(10.0, color="0.4", ls=":", lw=1.2, label="Coupling threshold (= 10)")
+    ax.axvline(sol["rA_r0"], color="k", ls="-.", lw=1.3, label=rf"Alfvén radius $r_A = {sol['rA_r0']:.2f}\,R_{{\rm BL}}$")
+    ax.set_xlabel(r"Radius $r / R_{\rm BL}$")
+    ax.set_ylabel("Dimensionless magnetic coupling number")
+    ax.set_title(r"(b) Streamline MHD ($P_\oplus=2.5$h, $1.3R_\oplus$, $6$kK, $8$kG)")
+    ax.set_ylim(1e-1, 1e11)
+    ax.set_xlim(1.0, 12.0)
+    ax.legend(fontsize=7.3, loc="lower left", frameon=True)
+    ax.grid(True, which="both", alpha=0.2)
+
+    fig.tight_layout()
+    fig.savefig(os.path.join(HERE, "fig1_launching_and_decoupling.png"))
+    plt.close(fig)
+
+
+def make_fig2() -> None:
+    """Fig 2: Angular-momentum removal dL/L_tot vs B_p0 showing self-quenching wall."""
+    eg = pd.read_csv(os.path.join(HERE, "evolution_grid.csv"))
+    fig, axes = plt.subplots(1, 2, figsize=(11.5, 4.5), dpi=160)
+
+    # Panel A: Cuk-Stewart across geometries (alpha=0.05)
+    ax = axes[0]
+    sub = eg[eg["scenario"] == "cuk_stewart"]
+    for geom, col, lbl in [
+        ("monopole_s2", "#b2182b", r"Split-monopole ($s=2$)"),
+        ("dipole", "#2166ac", r"Dipole (Matt & Pudritz 2008)"),
+        ("superradial_s3", "#4daf4a", r"Super-radial ($s=3$)"),
+    ]:
+        g1 = sub[(sub["geometry"] == geom) & (sub["model"] == "eos_freeze1600")].sort_values("B_p0_G")
+        g2 = sub[(sub["geometry"] == geom) & (sub["model"] == "fixed10kK_nocut")].sort_values("B_p0_G")
+        ax.semilogx(g1["B_p0_G"] / 1e3, g1["L_end_LEM"], "-o", color=col, lw=2.0, ms=4.5, label=lbl + " (EOS)")
+        ax.semilogx(g2["B_p0_G"] / 1e3, g2["L_end_LEM"], "--", color=col, lw=1.2, alpha=0.7)
+
+    ax.axhline(1.0, color="k", lw=1.2, ls="-", label=r"Present $L_{\rm EM}$ target")
+    ax.axhline(1.171, color="#555555", lw=1.2, ls=":", label=r"Self-quench floor $L_{\rm floor}=1.171\,L_{\rm EM}$")
+    ax.axvline(8.0, color="#ff7f00", lw=1.3, ls="-.", label=r"Mullen & Gammie (2020) $B_\phi=8$ kG")
+    ax.set_xlabel(r"Open poloidal field $B_{p,0}$ (kG)")
+    ax.set_ylabel(r"Final system angular momentum $L_{\rm end} / L_{\rm EM}$")
+    ax.set_title(r"(a) Ćuk–Stewart ($\alpha=0.05$, $\gamma=1.15$, $f_w=0.5$)")
+    ax.set_ylim(0.9, 2.3)
+    ax.legend(fontsize=7.0, loc="upper right", bbox_to_anchor=(0.99, 0.99), frameon=True)
+    ax.grid(True, which="both", alpha=0.25)
+
+    # Panel B: Compare all 4 impact scenarios (monopole_s2, eos_freeze1600)
+    ax = axes[1]
+    for sc, col, lbl in [
+        ("synestia", "#b2182b", r"Synestia ($L_0=2.7\,L_{\rm EM}$)"),
+        ("half_earths", "#ff7f00", r"Half-Earths ($L_0=2.3\,L_{\rm EM}$)"),
+        ("cuk_stewart", "#2166ac", r"Ćuk–Stewart ($L_0=2.2\,L_{\rm EM}$)"),
+        ("canonical", "#4daf4a", r"Canonical ($L_0=1.0\,L_{\rm EM}$)"),
+    ]:
+        g = eg[(eg["scenario"] == sc) & (eg["geometry"] == "monopole_s2") & (eg["model"] == "eos_freeze1600")].sort_values("B_p0_G")
+        ax.semilogx(g["B_p0_G"] / 1e3, g["L_end_LEM"], "-o", color=col, lw=2.0, ms=4.5, label=lbl)
+    ax.axhline(1.0, color="k", lw=1.2, ls="-", label=r"Present $L_{\rm EM}$")
+    ax.axvline(8.0, color="#555555", lw=1.2, ls="-.", label=r"$B_\phi=8$ kG")
+    ax.set_xlabel(r"Open poloidal field $B_{p,0}$ (kG)")
+    ax.set_ylabel(r"Final system angular momentum $L_{\rm end} / L_{\rm EM}$")
+    ax.set_title(r"(b) All impact classes (monopole $s=2$, $\alpha=0.05$, $\gamma=1.15$)")
+    ax.set_ylim(0.85, 2.85)
+    ax.legend(fontsize=7.3, loc="upper right", frameon=True)
+    ax.grid(True, which="both", alpha=0.25)
+
+    fig.tight_layout()
+    fig.savefig(os.path.join(HERE, "fig2_deltaL_and_selfquench.png"))
+    plt.close(fig)
+
+
+def make_fig3() -> None:
+    """Fig 3: B_{p,crit}(alpha) for near-isothermal escape hatch (gamma=1.05, T_BL=10 kK)."""
+    bc = pd.read_csv(os.path.join(HERE, "b_crit_table.csv"))
+    fig, axes = plt.subplots(1, 2, figsize=(11.5, 4.4), dpi=160)
+
+    ax = axes[0]
+    sub = bc[bc["scenario"] == "cuk_stewart"]
+    for geom, col, mkr, lbl in [
+        ("monopole_s2", "#b2182b", "o", r"Monopole ($s=2$)"),
+        ("dipole", "#2166ac", "s", r"Dipole (MP08)"),
+        ("superradial_s3", "#4daf4a", "^", r"Super-radial ($s=3$)"),
+        ("quadrupole", "#762a83", "D", r"Quadrupole (MP08)"),
+    ]:
+        g = sub[(sub["geometry"] == geom) & np.isfinite(sub["B_crit_10kK_g105_kG"])].sort_values("alpha")
+        ax.loglog(g["alpha"], g["B_crit_10kK_g105_kG"], f"-{mkr}", color=col, lw=2.0, ms=5, label=lbl)
+
+    # Reference alpha^(1/2) slope line
+    a_ref = np.array([1e-4, 1e-1])
+    ax.loglog(a_ref, 542.0 * np.sqrt(a_ref), "k--", lw=1.0, alpha=0.6, label=r"$\propto \alpha^{1/2}$ scaling")
+    ax.axhline(8.0, color="#ff7f00", ls="-.", lw=1.4, label=r"Mullen & Gammie (2020) $B_\phi=8$ kG")
+    ax.set_xlabel(r"Disk turbulent viscosity $\alpha$")
+    ax.set_ylabel(r"Critical open poloidal field $B_{p,\rm crit}$ (kG)")
+    ax.set_title(r"(a) $B_{p,\rm crit}$ for $L_{\rm end}\leq L_{\rm EM}$ ($\gamma=1.05$, $T_{\rm BL}=10$kK)")
+    ax.set_ylim(2, 8000)
+    ax.legend(fontsize=7.3, loc="lower right", frameon=True)
+    ax.grid(True, which="both", alpha=0.25)
+
+    # Panel B: Analytic L_floor(T_BL, gamma) across 3 high-L scenarios
+    ax = axes[1]
+    T_arr = np.linspace(4000, 22000, 120)
+    sc = dwe.IMPACT_SCENARIOS["cuk_stewart"]
+    R_BL = sc["R_BL_RE"] * dwe.R_E
+    I_E = sc["I_frac"] * dwe.M_E * R_BL**2
+    vK_BL = np.sqrt(dwe.G_N * dwe.M_E / R_BL)
+    Om_K = np.sqrt(dwe.G_N * dwe.M_E / R_BL**3)
+    rD_dec = 0.5**2 * dwe.G_N * dwe.M_E * (28.0 * ion.M_P) / (3.0 * ion.K_B * 4000.0)
+    rD0 = sc["r_D0_RE"] * dwe.R_E
+    MD_dec = sc["M_D0_ML"] * dwe.M_L * (np.sqrt(rD0) - np.sqrt(R_BL)) / (np.sqrt(rD_dec) - np.sqrt(R_BL))
+    JD_dec = MD_dec * np.sqrt(dwe.G_N * dwe.M_E * rD_dec) / dwe.L_EM
+    for gam, col, ls, lbl in [
+        (1.20, "#b2182b", "-", r"$\gamma=1.20$ (M-ANEOS vapor)"),
+        (1.15, "#2166ac", "-", r"$\gamma=1.15$ (nominal)"),
+        (1.116, "#4daf4a", "--", r"$\gamma=1.116$ (M-ANEOS adiabat)"),
+        (1.05, "#762a83", ":", r"$\gamma=1.05$ (near-isothermal)"),
+    ]:
+        Lf = []
+        for T in T_arr:
+            h0 = (gam * ion.K_B * T / (28.0 * ion.M_P * vK_BL**2)) / (gam - 1.0)
+            fq = 0.0 if h0 >= 1.0 else float(brentq(lambda f: wd.bead_on_wire_barrier(f) - h0, 1e-9, 0.999999))
+            Lf.append(fq * Om_K * I_E / dwe.L_EM + JD_dec)
+        ax.plot(T_arr / 1e3, Lf, color=col, ls=ls, lw=2.0, label=lbl)
+    ax.axhline(1.0, color="k", lw=1.2, ls="-", label=r"Present $L_{\rm EM}$")
+    ax.axhline(JD_dec, color="0.5", lw=1.0, ls="--", label=rf"$J_D(t_{{\rm dec}})={JD_dec:.2f}\,L_{{\rm EM}}$")
+    ax.set_xlabel(r"Boundary-layer base temperature $T_{\rm BL}$ (kK)")
+    ax.set_ylabel(r"Hard self-quench floor $L_{\rm floor} / L_{\rm EM}$ ($B\to\infty$)")
+    ax.set_title(r"(b) Self-quenching floor $L_{\rm floor}(T_{\rm BL}, \gamma)$ (Ćuk–Stewart)")
+    ax.set_ylim(0.55, 1.8)
+    ax.legend(fontsize=7.3, loc="upper right", frameon=True)
+    ax.grid(alpha=0.25)
+
+    fig.tight_layout()
+    fig.savefig(os.path.join(HERE, "fig3_bcrit_phase_diagram.png"))
+    plt.close(fig)
+
+
+def main() -> None:
+    lf = compute_L_floor_table()
+    import csv
+    with open(os.path.join(HERE, "l_floor_table.csv"), "w", newline="") as f:
+        w = csv.DictWriter(f, fieldnames=list(lf[0].keys()))
+        w.writeheader()
+        w.writerows(lf)
+    make_fig1()
+    make_fig2()
+    make_fig3()
+    print("=== Analytic L_floor table (B -> inf) ===")
+    print(pd.DataFrame(lf)[["scenario", "case", "f_quench", "P_quench_hr", "L_floor_LEM", "can_reach_LEM"]].to_string(index=False))
+    print("\nWrote fig1_launching_and_decoupling.png, fig2_deltaL_and_selfquench.png, fig3_bcrit_phase_diagram.png, l_floor_table.csv")
+
+
+if __name__ == "__main__":
+    main()
