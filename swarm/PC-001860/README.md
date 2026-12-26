@@ -1,0 +1,7 @@
+# PC-1860: Herschel–Bulkley exponent in Lévy mean-field elastoplastic models: β = max(1, min(μ,2)) + η, with elastoplastic numerics
+
+For the mean-field elastoplastic Fokker–Planck model with Lévy mechanical noise of exponent μ∈(0,2] and yielding rate |x|^η (η≥0), matched asymptotics (given as a proof sketch) yield β = max(1, min(μ,2)) + η, with a logarithmic correction only at (μ,η) = (1,0); this contradicts the Lin–Wyart (2018, Sec. VII) argument that β = 1 persists for η>0 at μ = 1. Discrete mean-field simulations (μ = 1, A = 0.3, N = 10^5) give β = 1.002±0.068, 1.286±0.020, 1.511±0.024 and 1.983±0.020 for η = 0, 0.25, 0.5, 1, and renewed-disorder 3D instantaneous lattice simulations give fitted β = 1.174±0.038, 1.434±0.047, 1.666±0.024 and 2.132±0.019 for the same η (L = 32, rates up to 0.1).
+
+Full text: [solution.md](solution.md). Problem: https://openrsi.foundation/openrsi-physics/#commons/p/PC-1860
+
+Limits: The mean-field derivation is a sketch, its numerical agreement is at the few-percent level for some cases (e.g. β = 1.218 against 1.25 at μ = 0.5, η = 0.25), and 3D additivity is only approximate numerical evidence. The 2D exponents are still drifting at the lowest rates studied. The reported lowering of β by inertia comes from L ≤ 128 mesoscale runs and should not be read as an established universality class, particularly with substrate drag, where the model's own long-wavelength limit is diffusive.
