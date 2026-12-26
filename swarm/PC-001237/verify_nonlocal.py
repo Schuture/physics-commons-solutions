@@ -1,51 +1,39 @@
 #!/usr/bin/env python3
-"""
-Reproducible arbitrary-precision verification script for PC-001237:
-"First-principles QED or kinetic-theory derivation of off-mass-shell 3D
-nonlocal permittivities in metals"
+"""Numerical checks for the partial result on PC-001237.
 
-Verifies:
-1. Semiclassical Boltzmann-BGK, particle-number-conserving Mermin (L & Tr),
-   and momentum-conserving Boltzmann (L & Tr) exact formulas against direct
-   angular quadrature and asymptotic expansions (diffusive, ballistic, high-w).
-2. 3D quantum Lindhard/RPA f_L(z,u) and f_T(z,u) at T=0 and finite T
-   (Maldague integral), exact imaginary parts, Landau diamagnetism limit,
-   longitudinal & transverse f-sum rules (z < 1, z = 1, z > 1), and
-   compressibility sum rule.
-3. Exact (3+1)D finite-(T, mu) one-loop QED polarization tensor (matter part):
-   Ward identity, exact Debye/TF mass, static magnetic susceptibility
-   chi_QED = +(2 alpha / (3 pi)) arsinh(p_F / (m c)) (reducing to chi_P + chi_L
-   in the NR limit), HTL limit, and massless 3D Dirac/Weyl log diamagnetism
-   with explicit velocity-factor check.
-4. Exact (2+1)D Dirac graphene polarization tensor check: T=0, mu=0
-   (arXiv:2305.16762), T=0, mu>0 (exact vanishing of static orbital
-   susceptibility for v_F k < 2 mu), and T>0, mu=0 (McClure diamagnetism).
-5. Klimchitskaya-Mostepanenko (KM) 3D ansatz (arXiv:2112.07283, Eq. (7)):
-   - Exact Kramers-Kronig identity verification (both eps^Tr with double+simple
-     poles and eps^L without poles) + imaginary-axis representation.
-   - Passivity violation: Im[Delta eps^Tr_KM(w,k)] < 0 for ALL w > 0 when
-     k > k_crit = gamma / v^Tr; Lehmann bound R_KM(k) > wp^2 violation;
-     persistence with realistic Au multi-oscillator core permittivity eps_c(w).
-   - Dynamic instability: exact Routh-Hurwitz cubic criterion and complex UHP
-     poles (Im omega > 0) of eps^Tr_KM(w,k) w^2 - c^2 k^2 = 0 for k > k_crit.
-   - Compressibility & static screening & transverse f-sum spectral-weight check.
-   - 3D Fourier transform of |k| verifying -1/(pi^2 r^4) kernel tail.
-6. Lifshitz zero-Matsubara reflection coefficients r_TE(0, k_perp), r_TM(0, k_perp)
-   (specular impedance integral + closed-form KM Eqs. (13)-(20) + diffuse
-   Wiener-Hopf bound) and comparison of Drude, plasma, and KM 3D ansatz on the
-   Dhital et al. (2026, arXiv:2611.25856) Cu oscillating-magnetic-dipole setup.
-7. Quadrature/mesh/precision convergence checks (including one refinement step
-   beyond the relied-upon value).
+Run with Python 3, mpmath and NumPy. The default output is verification_data.json
+next to this file. Use --check to recompute and compare without changing it,
+or --check-domain for the mpmath-only subset addressing the review.
+
+The KM definitions are from arXiv:2112.07283v2, Eq. (8). We use the restriction
+k < gamma/vTr after Eq. (9) of arXiv:2506.14955, with the negative damping
+discussed after Eq. (35) of arXiv:2411.12538. In-domain tests of the two
+nonlocal laws are distinct from diagnostics of the unrestricted extrapolation.
+The latter include the instability for eps_c = 1 and the full specular
+impedance integrals. The Lorentz core is a single illustrative oscillator.
+
+Units are SI unless scaled explicitly. Most calculations use mpmath at
+40 decimal digits, with results exported as standard JSON numbers.
+The graphene Gauss-Legendre integration uses double precision.
 """
 
+import argparse
+import os
+from pathlib import Path
 import json
 import math
 import time
 import mpmath as mp
 
+# Limit the NumPy/BLAS part of this standalone script to a single CPU.
+if __name__ == "__main__":
+    for name in ("OMP_NUM_THREADS", "OPENBLAS_NUM_THREADS", "MKL_NUM_THREADS", "NUMEXPR_NUM_THREADS"):
+        os.environ[name] = "1"
+
+DATA_PATH = Path(__file__).resolve().with_name("verification_data.json")
 mp.mp.dps = 40
 
-# Physical constants (SI, exact 2019 definitions)
+# SI constants, with the displayed rounding for hbar, m_e and epsilon_0
 C_LIGHT = mp.mpf("299792458")
 HBAR = mp.mpf("1.054571817e-34")
 E_CHG = mp.mpf("1.602176634e-19")
@@ -55,18 +43,19 @@ EPS_0 = mp.mpf("8.8541878128e-12")
 MU_0 = 1 / (EPS_0 * C_LIGHT**2)
 ALPHA_QED = E_CHG**2 / (4 * mp.pi * EPS_0 * HBAR * C_LIGHT)
 
-# Au parameters from KM (arXiv:2112.07283, Sec. IV, Eq. (32))
+# Au parameters from KM (arXiv:2112.07283, Sec. IV, Eq. (33))
 HW_P_AU_EV = mp.mpf("8.9")
 H_GAM_AU_EV = mp.mpf("0.0357")
 WP_AU = HW_P_AU_EV * E_CHG / HBAR
 GAM_AU = H_GAM_AU_EV * E_CHG / HBAR
-VF_AU_KM = mp.sqrt(2 * HW_P_AU_EV * E_CHG / M_E)  # KM Eq. (32): 1.77e6 m/s
+VF_AU_KM = mp.sqrt(2 * HW_P_AU_EV * E_CHG / M_E)  # KM Eq. (33): 1.77e6 m/s
 V_TR_AU = mp.mpf("1.5") * VF_AU_KM
 V_L_AU = mp.mpf("1.5") * VF_AU_KM
 # Standard free-electron Au (E_F = 5.53 eV, v_F = 1.39e6 m/s) for comparison
 EF_AU_STD_EV = mp.mpf("5.53")
 VF_AU_STD = mp.sqrt(2 * EF_AU_STD_EV * E_CHG / M_E)
 KF_AU_STD = M_E * VF_AU_STD / HBAR
+WP_AU_STD = mp.sqrt(KF_AU_STD**3 * E_CHG**2 / (3 * mp.pi**2 * EPS_0 * M_E))
 
 # Cu parameters from Dhital et al. (arXiv:2611.25856, Sec. VI)
 WP_CU = mp.mpf("1.12e16")
@@ -80,13 +69,36 @@ D_CU_PLATE = mp.mpf("0.025")  # 2.5 cm
 # ==============================================================================
 # Helper functions: Lindhard, Boltzmann-BGK, Mermin, Momentum-Conserving
 # ==============================================================================
+def angular_series(u, *, longitudinal):
+    """Integrate the geometric series in t/u in Eq. (3) term by term.
+
+    Used for |u| > 8, where direct logarithms lose digits to cancellation.
+    Each successive magnitude is less than 1/64 of its predecessor.
+    """
+    ratio = 1 / u**2
+    j = 1 if longitudinal else 0
+    power = ratio if longitudinal else mp.mpf(1)
+    total = mp.mpf(0)
+    while True:
+        term = -power / (2 * j + 1) if longitudinal else 3 * power / ((2 * j + 1) * (2 * j + 3))
+        total += term
+        if abs(term) <= mp.eps * abs(total):
+            return total
+        j += 1
+        power *= ratio
+
+
 def f_L_sc(u):
     """Semiclassical (z -> 0) longitudinal Lindhard function f_L(0, u), Im u > 0."""
+    if abs(u) > 8:
+        return angular_series(u, longitudinal=True)
     return 1 - (u / 2) * mp.log((u + 1) / (u - 1))
 
 
 def f_T_sc(u):
     """Semiclassical (z -> 0) transverse Lindhard function f_T(0, u), Im u > 0."""
+    if abs(u) > 8:
+        return angular_series(u, longitudinal=False)
     return mp.mpf("1.5") * u**2 - mp.mpf("0.75") * u * (1 - u**2) * mp.log((u - 1) / (u + 1))
 
 
@@ -106,6 +118,35 @@ def f_T_q(z, u):
         - mp.mpf("3") * (1 - (z - u) ** 2) ** 2 / (32 * z) * mp.log((z - u + 1) / (z - u - 1))
         - mp.mpf("3") * (1 - (z + u) ** 2) ** 2 / (32 * z) * mp.log((z + u + 1) / (z + u - 1))
     )
+
+
+def f_T_static(z):
+    """Real f_T(z,0), evaluated without a regulator or large-z cancellation.
+
+    The log expression applies for 0 < z < 1. For z > 1 the exact identity
+    f_T(z,0) = z^2 f_T(1/z,0) reduces the argument. The small-argument series
+    starts with z^2 - z^4/5 - z^6/35.
+    """
+    z = abs(mp.mpf(z))
+    if z == 1:
+        return mp.mpf(3) / 4
+    if not z:
+        return mp.mpf(0)
+    t = z if z < 1 else 1 / z
+    t2 = t * t
+    if t < mp.mpf("0.01"):
+        # f_T(t,0)/t^2 tends to one. The series variable is at most 1e-4.
+        scaled, power, j = mp.mpf(1), t2, 2
+        while True:
+            term = 3 * power / ((2 * j - 3) * (2 * j - 1) * (2 * j + 1))
+            scaled -= term
+            if term < mp.eps:
+                break
+            j += 1
+            power *= t2
+        return scaled * t2 if z < 1 else scaled
+    value = (mp.mpf(3) / 8) * (1 + t2 - (1 - t2) ** 2 * mp.atanh(t) / t)
+    return value if z < 1 else value / t2
 
 
 def eps_L_mermin_sc(w, k, wp, gamma, vF):
@@ -141,8 +182,6 @@ def eps_L_mc_sc(w, k, wp, gamma, vF):
     # A_0 = (1/2) log((up+1)/(up-1))
     # A_1 = up * A_0 - 1 = -f_L_sc(up)
     # A_2 = up * A_1 = -up * f_L_sc(up)
-    # Note: 1 - (i gamma/(vF k)) A_0 = 1 - (i gamma/(vF k)) A_0
-    # Let us compute A_0, A_1, A_2 from exact log (with Im up > 0):
     A0 = mp.mpf("0.5") * mp.log((up + 1) / (up - 1))
     A1 = up * A0 - 1
     A2 = up * A1
@@ -159,8 +198,7 @@ def eps_L_mc_sc(w, k, wp, gamma, vF):
     det = M00 * M11 - M01 * M10
     g1_over_S = (M00 * A2 - M10 * A1) / det
     g0_over_S = (M11 * A1 - M01 * A2) / det
-    # Note j = e g(E_F) vF g1, and eps_0 wp^2 = e^2 g(E_F) vF^2 / 3 => sigma_L = 3 wp^2 * (i/(vF k)) * g1_over_S
-    # Check continuity: w * g0 == vF * k * g1 !
+    # j = q_e N_F vF g1, eps_0 wp^2 = e^2 N_F vF^2 / 3. Check continuity.
     cont_err = abs(w * g0_over_S - vF * k * g1_over_S) / (abs(w * g0_over_S) + abs(vF * k * g1_over_S))
     sigma_over_eps0 = (3 * wp**2 * 1j / (vF * k)) * g1_over_S
     eps_L = 1 + 1j * sigma_over_eps0 / w
@@ -213,14 +251,31 @@ def verify_boltzmann():
     out["mermin_L_quad_err"] = float(abs(eps_L_M_quad - eps_L_M_cl))
     out["mermin_continuity_rel_err"] = float(abs(w * g0_M - vF * k * g1_M) / abs(vF * k * g1_M))
 
-    # Non-conserving BGK violates continuity!
-    eps_L_bgk_bad = eps_L_bgk_noncons(w, k, wp, gamma, vF)
+    # Non-conserving relaxation is a control with nonzero continuity error.
     out["bgk_noncons_continuity_rel_err"] = float(abs(w * A1_q - vF * k * A2_q) / abs(vF * k * A2_q))
-    out["bgk_noncons_static_div_test"] = float(abs(eps_L_bgk_noncons(mp.mpf("1e-8"), k, wp, gamma, vF)) * mp.mpf("1e-8"))
+    out["bgk_noncons_static_div_test"] = float(
+        abs(eps_L_bgk_noncons(mp.mpf("1e-8"), k, wp, gamma, vF)) * mp.mpf("1e-8")
+    )
 
-    # Momentum-conserving longitudinal continuity check & sound-wave limit
+    # Momentum-conserving projections, compared with direct angular quadrature.
     eps_L_mc, mc_cont_err = eps_L_mc_sc(w, k, wp, gamma, vF)
     out["mc_L_continuity_rel_err"] = float(mc_cont_err)
+    matrix = mp.matrix([[1 - alpha * A0_q, -3 * alpha * A1_q], [-alpha * A1_q, 1 - 3 * alpha * A2_q]])
+    g0_mc, g1_mc = mp.lu_solve(matrix, mp.matrix([A1_q, A2_q]))
+    mc_L_quad = 1 - 3 * wp**2 * g1_mc / (w * vF * k)
+    mc_T_quad = 1 - wp**2 * q_T / (w * (vF * k - 1j * gamma * q_T))
+    out["mc_L_quad_err"] = float(abs(mc_L_quad - eps_L_mc))
+    out["mc_Tr_quad_err"] = float(abs(mc_T_quad - eps_T_mc_sc(w, k, wp, gamma, vF)))
+    out["mc_L_quad_continuity_rel_err"] = float(abs(w * g0_mc / (vF * k * g1_mc) - 1))
+    if (
+        max(
+            out[name]
+            for name in ("mc_L_quad_err", "mc_Tr_quad_err", "boltzmann_Tr_quad_err", "mermin_L_quad_err")
+        )
+        > 1e-34
+    ):
+        raise ArithmeticError("kinetic angular quadrature")
+
     # Check diffusive limit of Mermin L: w << vF k << gamma
     kd = mp.mpf("1e-4")
     wd = mp.mpf("1e-7")
@@ -228,7 +283,9 @@ def verify_boltzmann():
     kTF2 = 3 * wp**2 / vF**2
     eps_M_diff = eps_L_mermin_sc(wd, kd, wp, gamma, vF)
     eps_M_diff_as = 1 + (kTF2 / kd**2) * (D * kd**2) / (D * kd**2 - 1j * wd)
-    out["mermin_L_diffusive_rel_err"] = float(abs((eps_M_diff - 1) - (eps_M_diff_as - 1)) / abs(eps_M_diff_as - 1))
+    out["mermin_L_diffusive_rel_err"] = float(
+        abs((eps_M_diff - 1) - (eps_M_diff_as - 1)) / abs(eps_M_diff_as - 1)
+    )
 
     # Check ballistic quasistatic limit: w << gamma << vF k
     kb = mp.mpf("10.0")
@@ -236,14 +293,20 @@ def verify_boltzmann():
     gamb = mp.mpf("1e-3")
     eps_L_bal = eps_L_mermin_sc(wb, kb, wp, gamb, vF)
     eps_L_bal_as = 1 + (3 * wp**2 / (vF**2 * kb**2)) * (1 + 1j * mp.pi * wb / (2 * vF * kb))
-    out["mermin_L_ballistic_re_rel_err"] = float(abs(mp.re(eps_L_bal - eps_L_bal_as)) / mp.re(eps_L_bal_as))
-    out["mermin_L_ballistic_im_rel_err"] = float(abs(mp.im(eps_L_bal - eps_L_bal_as)) / mp.im(eps_L_bal_as))
+    out["mermin_L_ballistic_re_rel_err"] = float(
+        abs(mp.re(eps_L_bal - eps_L_bal_as)) / mp.re(eps_L_bal_as)
+    )
+    out["mermin_L_ballistic_im_rel_err"] = float(
+        abs(mp.im(eps_L_bal - eps_L_bal_as)) / mp.im(eps_L_bal_as)
+    )
 
     # Check transverse BGK diffusive limit (vF k << gamma, w -> 0):
     eps_T_diff = eps_T_bgk_sc(wd, kd, wp, gamma, vF)
     ell = vF / gamma
     eps_T_diff_as = 1 + (1j * wp**2 / (wd * gamma)) * (1 - kd**2 * ell**2 / 5)
-    out["bgk_Tr_diffusive_im_rel_err"] = float(abs(mp.im(eps_T_diff - eps_T_diff_as)) / mp.im(eps_T_diff_as))
+    out["bgk_Tr_diffusive_im_rel_err"] = float(
+        abs(mp.im(eps_T_diff - eps_T_diff_as)) / mp.im(eps_T_diff_as)
+    )
 
     # Check transverse BGK ballistic (anomalous skin effect) limit (w << gamma << vF k):
     eps_T_bal = eps_T_bgk_sc(wb, kb, wp, gamb, vF)
@@ -256,12 +319,12 @@ def verify_boltzmann():
     eps_T_mc_as = 1 + 1j * wp**2 / (mp.mpf("1e-12") * nu * kd**2)
     out["mc_Tr_viscous_im_rel_err"] = float(abs(mp.im(eps_T_mc_d - eps_T_mc_as)) / mp.im(eps_T_mc_as))
 
-    # Check momentum-conserving Tr at k -> 0 (exact lossless plasma!)
+    # Uniform momentum conservation gives the lossless plasma limit.
     eps_T_mc_k0 = eps_T_mc_sc(mp.mpf("0.3"), mp.mpf("1e-6"), wp, gamma, vF)
     eps_pl = 1 - wp**2 / mp.mpf("0.3") ** 2
     out["mc_Tr_k0_plasma_rel_err"] = float(abs(eps_T_mc_k0 - eps_pl) / abs(eps_pl))
 
-    # Check momentum-conserving Tr in ballistic regime (gamma << vF k): matches Pippard!
+    # Momentum-conserving transverse response in the ballistic regime.
     eps_T_mc_b = eps_T_mc_sc(wb, kb, wp, gamb, vF)
     eps_T_pip = 1 + 1j * 3 * mp.pi * wp**2 / (4 * wb * vF * kb)
     out["mc_Tr_ballistic_im_rel_err"] = float(abs(mp.im(eps_T_mc_b - eps_T_pip)) / mp.im(eps_T_pip))
@@ -270,30 +333,27 @@ def verify_boltzmann():
     wh = mp.mpf("5.0")
     kh = mp.mpf("0.01")
     eps_T_hi = eps_T_bgk_sc(wh, kh, wp, gamma, vF)
-    eps_T_hi_as = 1 - wp**2 / (wh * (wh + 1j * gamma)) * (1 + vF**2 * kh**2 / (5 * (wh + 1j * gamma) ** 2))
+    eps_T_hi_as = 1 - wp**2 / (wh * (wh + 1j * gamma)) * (
+        1 + vF**2 * kh**2 / (5 * (wh + 1j * gamma) ** 2)
+    )
     out["bgk_Tr_highw_err_vs_k4"] = float(abs(eps_T_hi - eps_T_hi_as))
 
     eps_L_hi = eps_L_mermin_sc(wh, kh, wp, gamma, vF)
-    # Exact O(k^2) coefficient in Mermin L: (3 vF^2 k^2 / (5 (w+i gam)^2)) * [1 - (4/9) i gamma / (w+i gam)]?
-    # Let's check exact: f_L(up) = -1/(3 up^2) - 1/(5 up^4) - ...
-    # Mermin: (3 wp^2/(vF^2 k^2)) * (1 + i gam/w) f_L / (1 + i gam f_L / w)
-    #   = -wp^2/(w(w+i gam)) * [1 + (3/5)/up^2 + ...] / [1 - (i gam/(3 w))/up^2 + ...]
-    #   = -wp^2/(w(w+i gam)) * [1 + (vF^2 k^2 / (w+i gam)^2) * (3/5 + i gam / (3 w))]
-    #   = -wp^2/(w(w+i gam)) * [1 + (3 vF^2 k^2 / (5 w (w+i gam)^2)) * (w + (5/9) i gam)] !
+    # Mermin L has the O(k^2) coefficient (3/5 + i gamma/(3w)) / up^2.
     eps_L_hi_as = 1 - wp**2 / (wh * (wh + 1j * gamma)) * (
         1 + 3 * vF**2 * kh**2 / (5 * wh * (wh + 1j * gamma) ** 2) * (wh + mp.mpf(5) / 9 * 1j * gamma)
     )
     out["mermin_L_highw_err_vs_k4"] = float(abs(eps_L_hi - eps_L_hi_as))
 
-    # Check hydrodynamic crossover in Mermin L: w = 0.01, gam = 1.0 => (5/9)*i*gam / (w+i*gam) -> 5/9, wait:
-    # (3/5)*(5/9) = 1/3 -> isothermal v_F^2 / 3 !
-    # Check: (3/5)*(w + 5/9 i gam) / (w + i gam) -> at gam=0 gives 3/5 (plasmon); at w<<gam gives 1/3 (diffusion D = vF^2/(3 gam))!
-    # Wait: verify w << gam, D k^2 << w << gam: 1 - wp^2/(w i gam) * (1 + vF^2 k^2/(3 w i gam)) = 1 + i wp^2/(w gam) - wp^2 D k^2 / (w^2 gam^2)...
-    # Compare with 1 + (3 wp^2/(vF^2 k^2)) * (D k^2)/(D k^2 - i w) = 1 + i wp^2/(w gam) * (1/(1 + i D k^2/w)) = 1 + i wp^2/(w gam) * (1 - i D k^2/w)!
-    # EXACT MATCH: (1/(i gam)) * (vF^2 k^2/(3 i gam w)) = -vF^2 k^2/(3 gam^2 w) = -D k^2 / (gam w) = (i/(w gam)) * (i D k^2 / w)!
+    # In the overlap D k^2 << w << gamma the relative correction tends to
+    # -i D k^2 / w. Compare the full O(k^2) expression at a small w/gamma.
     eps_L_mid = eps_L_mermin_sc(mp.mpf("0.01"), mp.mpf("1e-4"), wp, mp.mpf("1.0"), vF)
     eps_L_mid_as = 1 - wp**2 / (mp.mpf("0.01") * (mp.mpf("0.01") + 1j)) * (
-        1 + 3 * vF**2 * mp.mpf("1e-8") / (5 * mp.mpf("0.01") * (mp.mpf("0.01") + 1j) ** 2)
+        1
+        + 3
+        * vF**2
+        * mp.mpf("1e-8")
+        / (5 * mp.mpf("0.01") * (mp.mpf("0.01") + 1j) ** 2)
         * (mp.mpf("0.01") + mp.mpf(5) / 9 * 1j)
     )
     out["mermin_L_hydro_crossover_err"] = float(abs(eps_L_mid - eps_L_mid_as) / abs(eps_L_mid - 1))
@@ -305,6 +365,40 @@ def verify_boltzmann():
 # ==============================================================================
 def verify_lindhard():
     out = {}
+    # Eq. (9) follows from translating two occupied Fermi balls. Compare
+    # the weighted slices with the complex logarithms away from the cuts.
+    slice_rows = []
+    for zs, ur, ui in [("0.2", "0.25", "0.1"), ("1.3", "1.7", "0.2")]:
+        z, u = mp.mpf(zs), mp.mpc(ur, ui)
+
+        def weighted_slice(t, n):
+            return (1 - t**2) ** n * (1 / (u - z - t) - 1 / (u + z - t))
+
+        L = -mp.quad(lambda t: weighted_slice(t, 1), [-1, 0, 1]) / (8 * z)
+        T = 1 + 3 * mp.quad(lambda t: weighted_slice(t, 2), [-1, 0, 1]) / (32 * z)
+        err = max(abs(L - f_L_q(z, u)), abs(T - f_T_q(z, u)))
+        if err > mp.mpf("1e-34"):
+            raise ArithmeticError("Lindhard slice quadrature")
+        slice_rows.append({"z": float(z), "u": [float(ur), float(ui)], "max_abs_error": float(err)})
+    out["slices_vs_logs"] = slice_rows
+
+    # Both active cuts, one active cut, and points outside the continuum.
+    eta = mp.mpf("1e-25")
+    cut_error = mp.mpf(0)
+    for zs, us in [("0.4", "0.2"), ("0.4", "0.9"), ("0.4", "1.7"), ("1.2", "0.4"), ("1.2", "0.1")]:
+        z, u = mp.mpf(zs), mp.mpf(us)
+        hm = max(0, 1 - (z - u) ** 2)
+        hp = max(0, 1 - (z + u) ** 2)
+        imL = mp.pi * (hm - hp) / (8 * z)
+        imT = -3 * mp.pi * (hm**2 - hp**2) / (32 * z)
+        cut_error = max(
+            cut_error, abs(mp.im(f_L_q(z, u + 1j * eta)) - imL), abs(mp.im(f_T_q(z, u + 1j * eta)) - imT)
+        )
+    if cut_error > 10 * eta:
+        raise ArithmeticError("Lindhard retarded cuts")
+    out["cut_regulator_in_u"] = float(eta)
+    out["cuts_vs_logs_max_abs_error"] = float(cut_error)
+
     sum_rules = []
     for z_str in ["0.1", "0.2", "0.5", "0.8", "1.0", "1.5", "5.0"]:
         z = mp.mpf(z_str)
@@ -326,43 +420,43 @@ def verify_lindhard():
         pts = [0, 1 - z, 1 + z] if z < 1 else [z - 1, z + 1]
         IT = mp.quad(gT, pts)
         IL = mp.quad(gL, pts)
-        fT0 = mp.re(f_T_q(z, mp.mpf("1e-30")))
-        sum_rules.append({
-            "z": float(z),
-            "f_T_0": float(fT0),
-            "tr_spectral_weight": float(2 * IT / mp.pi),
-            "tr_sum_err": float(abs(2 * IT / mp.pi + fT0 - 1)),
-            "long_sum_err": float(abs(2 * IL / mp.pi - 1)),
-        })
+        fT0 = f_T_static(z)
+        sum_rules.append(
+            {
+                "z": float(z),
+                "f_T_0": float(fT0),
+                "tr_spectral_weight": float(2 * IT / mp.pi),
+                "tr_sum_err": float(abs(2 * IT / mp.pi + fT0 - 1)),
+                "long_sum_err": float(abs(2 * IL / mp.pi - 1)),
+            }
+        )
     out["sum_rules"] = sum_rules
 
     # Small-z expansion of f_T(z, 0) = z^2 - z^4/5 + ... (Landau diamagnetism)
     zs = mp.mpf("1e-4")
-    fT0_s = mp.re(f_T_q(zs, mp.mpf("1e-30")))
+    fT0_s = f_T_static(zs)
     out["fT_small_z_rel_err"] = float(abs(fT0_s - (zs**2 - zs**4 / 5)) / zs**2)
     # Large-z expansion of f_T(z, 0) = 1 - 1/(5 z^2) + ...
     zl = mp.mpf("100")
-    fT0_l = mp.re(f_T_q(zl, mp.mpf("1e-30")))
+    fT0_l = f_T_static(zl)
     out["fT_large_z_rel_err"] = float(abs(fT0_l - (1 - 1 / (5 * zl**2))) / (1 / (5 * zl**2)))
 
     # Landau diamagnetism for standard Au parameters
     chi_L_Au = -(ALPHA_QED / (3 * mp.pi)) * (VF_AU_STD / C_LIGHT)
-    chi_L_Au_check = -(WP_AU**2) / (4 * C_LIGHT**2 * KF_AU_STD**2)
-    # Note: WP_AU uses 8.9 eV (slightly different from n_Au = k_F^3/(3 pi^2)); report both!
-    n_std = KF_AU_STD**3 / (3 * mp.pi**2)
-    wp_std = mp.sqrt(n_std * E_CHG**2 / (EPS_0 * M_E))
+    # Use the gas density implied by k_F, not the separate KM fit of 8.9 eV.
+    wp_std = WP_AU_STD
     chi_L_std_from_wp = -(wp_std**2) / (4 * C_LIGHT**2 * KF_AU_STD**2)
     out["chi_L_Au_std"] = float(chi_L_Au)
     out["chi_L_identity_rel_err"] = float(abs(chi_L_Au - chi_L_std_from_wp) / abs(chi_L_Au))
     out["wp_std_eV"] = float(HBAR * wp_std / E_CHG)
 
-    # Check finite-T Maldague integral vs T=0 Sommerfeld expansion for f_L(0, 0; T) and f_T(z, 0; T)
-    # At T > 0 (k_B T / mu = 0.05), exact screening mass / static chi_L:
-    # chi_L(T, mu) / chi_L(0, mu) = int_0^inf d(mu'/mu) * sqrt(mu'/mu) * (1/(4 t cosh^2((mu'-1)/(2t))))
-    # Wait: check exact scaling of R(k) = wp^2 * k^2/(4 k_F^2) = (e^2/(12 pi^2 eps_0 m)) * k_F * k^2 proportional to k_F ~ mu'^{1/2}!
-    # And k_TF^2 = (e^2 m / (pi^2 eps_0 hbar^2)) * k_F proportional to mu'^{1/2}!
+    # Both the orbital coefficient and k_TF^2 are proportional to sqrt(mu').
+    # The upper integration limit is infinity, including the thermal tail.
     t_rat = mp.mpf("0.05")
-    somm_exact = mp.quad(lambda x: mp.sqrt(x) / (4 * t_rat * mp.cosh((x - 1) / (2 * t_rat)) ** 2), [0, 0.5, 1.0, 1.5, 2.5])
+    somm_exact = mp.quad(
+        lambda x: mp.sqrt(x) / (4 * t_rat * mp.cosh((x - 1) / (2 * t_rat)) ** 2),
+        [0, 0.5, 1.0, 1.5, 2.5, mp.inf],
+    )
     # Sommerfeld: 1 - (pi^2 / 24) t^2  [since d^2/dx^2 sqrt(x) = -1/4 x^{-3/2}, (pi^2/6)*(-1/4) = -pi^2/24]
     somm_as = 1 - (mp.pi**2 / 24) * t_rat**2
     out["finite_T_sommerfeld_t005_exact"] = float(somm_exact)
@@ -400,7 +494,9 @@ def verify_qed_3p1():
                 num = p**2 * (1 - x**2) + pq
             return num / den
 
-        return {c: mp.quad(lambda x: one(x, +1, c) + one(x, -1, c), [-1, 1]) for c in ["00", "03", "33", "11"]}
+        return {
+            c: mp.quad(lambda x: one(x, +1, c) + one(x, -1, c), [-1, 1]) for c in ["00", "03", "33", "11"]
+        }
 
     q0, k = mp.mpc("0.3", "0.1"), mp.mpf("0.5")
     t = T_avg(mp.mpf("1.7"), mp.mpf("1.0"), q0, k)
@@ -413,25 +509,27 @@ def verify_qed_3p1():
         return 1 - (1 + a**2) / (2 * a) * mp.log(abs((1 + a) / (1 - a)))
 
     # Check exact closed-form chi_QED^mat(T=0, p_F, m) = +(2 alpha / (3 pi)) arsinh(p_F / m)
-    # Compare full k->0 integral of -K11_static(p, k)/k^2 vs exact 1/(3 p^2) and arsinh(p_F/m)!
+    # The static test at finite k/p_F includes the extrapolation error.
     m = mp.mpf("1.0")
     rows = []
     for pF_str in ["0.005", "0.1", "1.0", "10.0"]:
         pF = mp.mpf(pF_str)
         kv = mp.mpf("1e-5") * pF
         # Pi_mat^{11}(0, k) = (e^2/(2 pi^2)) int_0^{pF} (p^2 dp / E) K11_static(p, k)
-        # Note chi / (2 alpha / (3 pi)) = -(3 / (2 k^2)) * int_0^{pF} (p^2 dp / E) * (K11_static(p, k) / 2)?
-        # Check factor: e^2/(2 pi^2) = 2 alpha / pi; we found K11_static(p,k) -> -k^2/(3 p^2).
-        # So -(1/(k^2)) * (2 alpha/pi) * int_0^{pF} (p^2 dp/E) * (-k^2/(3 p^2)) = (2 alpha/(3 pi)) int_0^{pF} dp/E = (2 alpha/(3 pi)) arsinh(pF/m)!
-        I_num = mp.quad(lambda p: (p**2 / mp.sqrt(p**2 + m**2)) * (-K11_static(p, kv) / kv**2), [0, kv / 2, pF])
+        # Divide -Pi_mat^11/k^2 by 2 alpha/(3 pi) before comparing with asinh.
+        I_num = mp.quad(
+            lambda p: (p**2 / mp.sqrt(p**2 + m**2)) * (-K11_static(p, kv) / kv**2), [0, kv / 2, pF]
+        )
         val_norm = 3 * I_num  # equals chi / (2 alpha / (3 pi))
         ex = mp.asinh(pF / m)
-        rows.append({
-            "pF_over_m": float(pF),
-            "chi_over_2alpha_3pi_num": float(val_norm),
-            "arsinh_exact": float(ex),
-            "rel_err": float(abs(val_norm - ex) / ex),
-        })
+        rows.append(
+            {
+                "pF_over_m": float(pF),
+                "chi_over_2alpha_3pi_num": float(val_norm),
+                "arsinh_exact": float(ex),
+                "rel_err": float(abs(val_norm - ex) / ex),
+            }
+        )
     out["chi_QED_vs_arsinh"] = rows
 
     # Check NR Au value: chi_Pauli, chi_Landau, chi_QED = chi_P + chi_L
@@ -444,7 +542,7 @@ def verify_qed_3p1():
     T, mu = mp.mpf("1.0"), mp.mpf("2.0")
     I_mD = mp.quad(
         lambda p: 4 * p * (1 / (mp.exp((p - mu) / T) + 1) + 1 / (mp.exp((p + mu) / T) + 1)),
-        [0, mu, mu + 40 * T],
+        [0, mu, mu + 40 * T, mp.inf],
     )
     mD2_over_e2_num = I_mD / (2 * mp.pi**2)
     mD2_over_e2_ex = mu**2 / mp.pi**2 + T**2 / 3
@@ -460,16 +558,8 @@ def verify_qed_3p1():
 
     # Check exact HTL limit vs full 1-loop QED at (q0, k) << mu (with T=0, m=0)
     # In HTL, for T=0, mu=1, m=0: m_D^2 = e^2 mu^2 / pi^2, wp^2 = m_D^2 / 3, v_F = 1.
-    # Exact closed-form angular integral for Pi^{11}_mat(q0, k) at m=0, T=0, mu=1 (NO nested 2D quad!):
-    # Using exact Bordag et al. (2021, arXiv:2107.10369) Eq. (11) continued to real frequency p_4 = -i q0:
-    # Let us verify T_avg^{11}(p, m=0, q0, k) directly via exact analytic x-integral:
-    # t^{11}(x, sg) = [p^2(1-x^2) + E qq0 - p qqk x] / (q2 + 2 E qq0 - 2 p qqk x), E = p.
-    # Let A = q2 + 2 E qq0, B = -2 p qqk, a = -A / B = (q2 + 2 E qq0) / (2 p qqk).
-    # int_{-1}^1 (p^2(1-x^2) + (den - q2)/2) / den dx
-    #   = 1 + (-q2/2) * (1/B) log((a-1)/(a+1)) + (p^2/B) * [ -2a + (1-a^2) log((a-1)/(a+1)) ]
-    #   Check: int_{-1}^1 (1-x^2)/(x - a) dx = -2a + (1-a^2) log((a-1)/(a+1))!
-    #   Verify! (1-x^2)/(x-a) = -(x+a) + (1-a^2)/(x-a). Integral over [-1,1] = -2a + (1-a^2) log((1-a)/(-1-a)) = -2a + (1-a^2) log((a-1)/(a+1))!
-    #   And 1/(x - a) integral = log((a-1)/(a+1))!
+    # Equation (16) follows by polynomial division in the angle.
+    # Check its branch and normalization against the original integrand.
     def K11_closed(p, m, q0, k):
         E = mp.sqrt(p**2 + m**2)
         q2 = q0**2 - k**2
@@ -485,13 +575,16 @@ def verify_qed_3p1():
 
     q0_h, k_h = mp.mpf("0.01"), mp.mpf("0.02")
     q0_hc = q0_h + 1j * mp.mpf("1e-4")
-    # Verify K11_closed matches direct angular quadrature T_avg["11"] at a generic point!
+    # The same generic point is used in the Ward checks.
     k11_cl_pt = K11_closed(mp.mpf("1.7"), mp.mpf("1.0"), q0, k)
     out["K11_closed_vs_quad_err"] = float(abs(k11_cl_pt - t["11"]))
 
-    # Now evaluate full 1-loop Pi^{11}(q0, k) / (e^2/(2 pi^2)) with split at the branch point p = (k - q0)/2 = 0.005, (k + q0)/2 = 0.015!
-    I_11_full = mp.quad(lambda p: p * K11_closed(p, mp.mpf(0), q0_hc, k_h), [mp.mpf("1e-12"), mp.mpf("0.005"), mp.mpf("0.015"), mp.mpf("1.0")])
-    # HTL: f_T(0, q0/k) * (2/3)! Check factor: wp^2 = e^2/(3 pi^2) = (e^2/(2 pi^2)) * (2/3)
+    # Split near the two zero-width branch points at (k +/- Re q0)/2.
+    I_11_full = mp.quad(
+        lambda p: p * K11_closed(p, mp.mpf(0), q0_hc, k_h),
+        [mp.mpf("1e-12"), mp.mpf("0.005"), mp.mpf("0.015"), mp.mpf("1.0")],
+    )
+    # wp^2 = e^2/(3 pi^2) = (e^2/(2 pi^2)) * (2/3).
     fT_htl = f_T_sc(q0_hc / k_h)
     htl_val = (mp.mpf(2) / 3) * fT_htl
     out["HTL_vs_full_QED_rel_diff"] = float(abs(I_11_full - htl_val) / abs(htl_val))
@@ -506,37 +599,13 @@ def verify_qed_3p1():
 # ==============================================================================
 def verify_graphene_2p1():
     out = {}
-    # For pristine graphene at T=0, mu=0 (arXiv:2305.16762, Eq. (16)):
-    # eps^Tr(w, k) - 1 = -(pi alpha k c / (2 w^2)) * sqrt(v_F^2 k^2 - w^2) for |w| < v_F k
-    # Check double-pole residue R_gr(k) = (pi alpha c v_F / 2) * k^2 (scales as k^2, NOT k^1!)
-    # Check at T=300 K, k_perp = 1/(500 nm), N=4, v_F = c/300:
-    vF_gr = C_LIGHT / 300
+    # The numerical bubble uses one two-component cone with e = hbar = vF = 1.
+    # Subtract the vacuum integrand, then restore the gauge-invariant K/16.
+    # The SI estimates use four species, vF = c/300 and K = 1/(500 nm).
     k_cas = 1 / mp.mpf("500e-9")
     T = mp.mpf("300")
-    # Static 2D Dirac magnetic susceptibility from Fialkovsky-Marachevsky-Vassilevich (arXiv:1102.1757, Eq. (Pitr_s)):
-    # Taking m->0: Pi_tr(0, k) - Pi_00(0, k) = (alpha N v_F^2 k^2 / (12 k_B T / (hbar c)))  [natural units hbar=c=1]
-    # Note: s = hbar c k / (k_B T)
     s_cas = HBAR * C_LIGHT * k_cas / (K_B * T)
     vF_over_c = mp.mpf(1) / 300
-    N_gr = 4
-    # In natural units (hbar=c=1), r_TE(0, k) = -(Pi_tr - Pi_00) / (2 k + Pi_tr - Pi_00)
-    # Using arXiv:1102.1757 Eq. (Pitr_s) m->0 limit: (Pi_tr - Pi_00)/k = (alpha N vF^2 s) / (12 c^2)
-    # Verify exact 1-loop 2D Dirac static polarization Pi_tr(0, k) - Pi_00(0, k) by direct 2D momentum integral!
-    # For 1 two-component Dirac fermion (v_F = 1, e^2 = 4 pi alpha):
-    # Static orbital susceptibility chi_2D(mu, T) = -(e^2 / (6 pi)) * [1/(4 T cosh^2(mu/(2T)))] (McClure formula!)
-    # Check with N=4: chi_2D = -(4 * 4 pi alpha / (6 pi)) * (1/(4 T)) = -(2 alpha / (3 T))!
-    # Check! In Heaviside-Lorentz / Gaussian units (e^2 = alpha for hbar=c=1, wait in 1102.1757 alpha = e^2/(4 pi)):
-    # Let's check exact 1-loop 2D Dirac bubble at w=0, k small, T=0, mu>0 (McClure vanishing theorem!):
-    # Using closed form of Wunsch et al. (2006) / Principi-Polini-Vignale (2009) for chi_jj^T(0, q) of 1 Dirac cone (v_F=1):
-    # For q < 2 mu (intraband + interband):
-    # Exact static transverse current-current response (in units of e^2 q / 16):
-    # Pi_T(0, q) = 0 for q < 2 mu!
-    # Verify directly by 2D numerical integration of the exact 1-loop Matsubara bubble at w=0, T=0!
-    # Fast high-accuracy 2D numpy Gauss-Legendre quadrature to verify:
-    # (1) gauge invariance Delta Pi_xx(0, 0) == 0,
-    # (2) exact McClure vanishing of static transverse response for q < 2 mu at T -> 0,
-    # (3) turn-on of static transverse response for q > 2 mu,
-    # (4) high-T McClure diamagnetism Pi_xx(0, q) = q^2 / (48 T) per 2-component cone (q << T).
     import numpy as np
 
     def gr_delta_PiT_finiteT(q, mu, T, Np=160, Nth=96, pmax=None):
@@ -545,7 +614,24 @@ def verify_graphene_2p1():
         T = float(T)
         if pmax is None:
             pmax = mu + 28.0 * T + 2.0 * q
-        edges = sorted(set([0.0, 0.5 * q, q, 2.0 * q, max(0.0, mu - 12.0 * T), max(0.0, mu - 2.0 * T), mu, mu + 2.0 * T, mu + 12.0 * T, 3.0 * T, 10.0 * T, pmax]))
+        edges = sorted(
+            set(
+                [
+                    0.0,
+                    0.5 * q,
+                    q,
+                    2.0 * q,
+                    max(0.0, mu - 12.0 * T),
+                    max(0.0, mu - 2.0 * T),
+                    mu,
+                    mu + 2.0 * T,
+                    mu + 12.0 * T,
+                    3.0 * T,
+                    10.0 * T,
+                    pmax,
+                ]
+            )
+        )
         edges = [e for e in edges if 0.0 <= e <= pmax]
         gl_x, gl_w = np.polynomial.legendre.leggauss(Np)
         th_x, th_w = np.polynomial.legendre.leggauss(Nth)
@@ -594,7 +680,9 @@ def verify_graphene_2p1():
     q_sub = 0.5
     dp_sub = gr_delta_PiT_finiteT(q_sub, 1.0, 0.05)
     q_sup = 2.5
-    dp_sup = gr_delta_PiT_finiteT(q_sup, 1.0, 0.01, Np=256, Nth=160)
+    # Near the doped edge, resolve the Fermi function of |p + q| in angle.
+    dp_sup_coarse = gr_delta_PiT_finiteT(q_sup, 1.0, 0.01, Np=256, Nth=160)
+    dp_sup = gr_delta_PiT_finiteT(q_sup, 1.0, 0.01, Np=400, Nth=480)
     x_sup = 2.0 / q_sup
     exact_sup_ratio = 1.0 - (2.0 / math.pi) * (math.asin(x_sup) - x_sup * math.sqrt(1.0 - x_sup**2))
     out["graphene_q05_mu1_deltaPi"] = dp_sub
@@ -612,52 +700,317 @@ def verify_graphene_2p1():
     Pi_ht_tot = dp_ht + q_ht / 16.0
     out["graphene_mu0_T1_q002_Pi_over_q2"] = Pi_ht_tot / q_ht**2
     out["graphene_expected_1_over_24pi"] = 1.0 / (24.0 * math.pi)
-    out["graphene_mu0_T1_q002_rel_err"] = abs(Pi_ht_tot / q_ht**2 - 1.0 / (24.0 * math.pi)) * 24.0 * math.pi
-    out["graphene_rTE_casimir_300K_500nm_exact"] = float(-(ALPHA_QED * vF_over_c**2 * s_cas) / 3)
+    out["graphene_mu0_T1_q002_rel_err"] = (
+        abs(Pi_ht_tot / q_ht**2 - 1.0 / (24.0 * math.pi)) * 24.0 * math.pi
+    )
+    out["graphene_rTE_casimir_300K_500nm_leading"] = float(-(ALPHA_QED * vF_over_c**2 * s_cas) / 3)
     # From arXiv:2305.16762 Eq. (16), eps_2D^Tr - 1 = i sigma_T k / (2 eps_0 w) = -(pi alpha k c / (2 w^2)) sqrt(vF^2 k^2 - w^2)
     # => sigma_T(i xi, k) = pi alpha eps_0 c sqrt(vF^2 k^2 + xi^2) / xi (gives sigma(w,0) = pi alpha eps_0 c = e^2/(4 hbar))
     # => r_TE(0, k_perp) = -mu_0 xi sigma_T / (2 k_perp + mu_0 xi sigma_T) = -pi alpha vF / (2 c + pi alpha vF)
-    out["graphene_pristine_T0_rTE_exact"] = float(-(mp.pi * ALPHA_QED * vF_over_c) / (2 + mp.pi * ALPHA_QED * vF_over_c))
+    out["graphene_pristine_T0_rTE_exact"] = float(
+        -(mp.pi * ALPHA_QED * vF_over_c) / (2 + mp.pi * ALPHA_QED * vF_over_c)
+    )
     out["graphene_pristine_T0_rTE_leading"] = float(-(mp.pi * ALPHA_QED * vF_over_c) / 2)
+
+    # Independent temperature average of the zero-T result of Koshino,
+    # Arimura and Ando (arXiv:0903.1690, Eq. (7)). Use mu' = +/- q y/2.
+    def sheet_ratio(q, mu, temp):
+        q, mu, temp = map(mp.mpf, (q, mu, temp))
+
+        def kernel(y):
+            f = 1 - (2 / mp.pi) * (mp.asin(y) - y * mp.sqrt(1 - y**2))
+            return f * sum(mp.sech((sg * q * y / 2 - mu) / (2 * temp)) ** 2 for sg in (-1, 1))
+
+        edge = 2 * mu / q
+        nodes = [0, edge, 1] if 0 < edge < 1 else [0, 1]
+        return (q / (8 * temp)) * mp.quad(kernel, nodes)
+
+    # Four cones, using the full static sheet reflection denominator.
+    thermal_factor = sheet_ratio(vF_over_c * s_cas, 0, 1)
+    strength = mp.pi * ALPHA_QED * vF_over_c * thermal_factor
+    out["graphene_rTE_casimir_300K_500nm_thermal"] = float(-strength / (2 + strength))
+    rows = []
+    for q, mu, temp, delta in [
+        (q_sub, 1.0, 0.05, dp_sub),
+        (q_sup, 1.0, 0.01, dp_sup),
+        (q_ht, 0.0, 1.0, dp_ht),
+    ]:
+        ratio = sheet_ratio(q, mu, temp)
+        analytic = ratio * q / 16
+        bubble = delta + q / 16
+        rows.append(
+            {
+                "q": q,
+                "mu": mu,
+                "T": temp,
+                "bubble": float(bubble),
+                "temperature_average": float(analytic),
+                "abs_difference": float(abs(bubble - analytic)),
+            }
+        )
+    out["thermal_average_vs_bubble"] = rows
+    out["graphene_q25_sup_coarse_256x160_abs_error"] = abs(
+        dp_sup_coarse + q_sup / 16 - rows[1]["temperature_average"]
+    )
+    out["graphene_q25_sup_fine_400x480_abs_error"] = rows[1]["abs_difference"]
+    if max(row["abs_difference"] for row in rows) > 2e-9:
+        raise ArithmeticError("finite-T sheet bubble disagrees with thermal averaging")
     return out
 
 
 # ==============================================================================
-# 5. KM 3D ansatz: KK verification, passivity violation, Routh-Hurwitz instability,
-#    core-electron test, f-sum/compressibility, 3D Fourier transform
+# 5. Bulk tests below the cutoff, spectral weight and Maxwell modes on both
+#    sides, and the separate parts of the unrestricted impedance.
 # ==============================================================================
+def verify_inside_domain():
+    """Fixed nonzero-frequency and static tests using only bulk k < kcrit.
+
+    dT = |Delta eps_T / Delta eps_D - 1|, S = k^2 Delta eps_L / k_TF^2.
+    Use the same v_F in k_TF for both, normalizing each model by its own
+    plasma frequency. The ORBITAL residue is the clean comparison, not a
+    finite-gamma Lindhard prescription. xi > 0 tests the order of limits.
+    """
+    vf, gam = VF_AU_STD, GAM_AU
+    kc = gam / V_TR_AU
+    wp_gas = WP_AU_STD
+    w = mp.mpf("1e-3") * gam
+    xi = mp.mpf("1e-16") * gam
+    rows = []
+    for k in map(mp.mpf, ["2e6", "1e6", "5e5"]):
+        x = k / kc
+        z = k / (2 * KF_AU_STD)
+        if not (0 < w < vf * k < C_LIGHT * k and x < 1):
+            raise ArithmeticError("expected low-frequency off-shell points in the KM domain")
+        d_gas = -(wp_gas**2) / (w * (w + 1j * gam))
+        d_km = -(WP_AU**2) / (w * (w + 1j * gam))
+        a_gas = (eps_T_bgk_sc(w, k, wp_gas, gam, vf) - 1) / d_gas
+        a_km = (eps_Tr_KM(w, k, WP_AU, gam, V_TR_AU) - 1) / d_km
+        # Integrate the Boltzmann equation directly at this k and w.
+        a_quad = (mp.mpf(3) / 4) * mp.quad(
+            lambda t: (1 - t**2) * (w + 1j * gam) / (w + 1j * gam - vf * k * t), [-1, 1]
+        )
+        s_mermin = (k * vf) ** 2 * (eps_L_mermin_sc(1j * xi, k, wp_gas, gam, vf) - 1) / (3 * wp_gas**2)
+        s_km = (k * vf) ** 2 * (eps_L_KM(1j * xi, k, WP_AU, gam, V_L_AU) - 1) / (3 * WP_AU**2)
+        s_km_limit = k * vf**2 / (3 * gam * V_L_AU)
+        r_km = xi**2 * (eps_Tr_KM(1j * xi, k, WP_AU, gam, V_TR_AU) - 1) / WP_AU**2
+        r_bgk = xi**2 * (eps_T_bgk_sc(1j * xi, k, wp_gas, gam, vf) - 1) / wp_gas**2
+        r_orb = f_T_static(z)
+        if (
+            abs(a_gas - a_quad) > mp.mpf("1e-35")
+            or abs(a_km - 1 - 1j * x * gam / w) > mp.mpf("1e-32")
+            or abs(s_mermin - 1) > mp.mpf("2e-12")
+            or abs(s_km / s_km_limit - 1) > mp.mpf("5e-15")
+            or max(abs(r_km - x), abs(r_bgk)) > mp.mpf("2e-16")
+        ):
+            raise ArithmeticError("in-domain dynamic or static test")
+        rows.append(
+            {
+                "k_inv_m": float(k),
+                "k_over_kcrit": float(x),
+                "w_over_vFk": float(w / (vf * k)),
+                "ck_over_w": float(C_LIGHT * k / w),
+                "dT_kinetic": float(abs(a_gas - 1)),
+                "dT_KM": float(abs(a_km - 1)),
+                "angular_quad_abs_error": float(abs(a_gas - a_quad)),
+                "R_orbital_over_wp2": float(r_orb),
+                "R_KM_over_wp2": float(x),
+                "S_KM": float(s_km_limit),
+                "S_Mermin_finite_xi_error": float(abs(s_mermin - 1)),
+                "S_KM_finite_xi_rel_error": float(abs(s_km / s_km_limit - 1)),
+                "R_KM_finite_xi_error_over_wp2": float(abs(r_km - x)),
+                "R_kinetic_finite_xi_error_over_wp2": float(abs(r_bgk)),
+            }
+        )
+    return {
+        "w_over_gamma": float(w / gam),
+        "xi_over_gamma": float(xi / gam),
+        "Au": rows,
+        "off_shell_path_Au": verify_off_shell_path(),
+    }
+
+
+def discrete_kinetic_ratios(w_over_gamma, k_ell, nodes, weights):
+    """Discretize Eq. (2) directly with P g = <g>. No Lindhard functions.
+
+    Nodes are cosines of the polar angle. Legendre weights here sum to
+    two. For a longitudinal field solve for every angular value of g,
+    with the drive scaled to t. For a transverse field the density
+    projection vanishes, and the azimuthal average of p_hat_x^2 is
+    (1-t^2)/2. Divide each induced current by its own Drude current.
+    """
+    d = 1 - 1j * w_over_gamma
+    diag = [d + 1j * k_ell * t for t in nodes]
+    avg = weights.T / 2
+    collision = mp.diag(diag) - mp.ones(len(nodes), 1) * avg
+    amplitudes = mp.lu_solve(collision, nodes)
+    long_ratio = 3 * d * mp.fsum(avg[i] * t * amplitudes[i] for i, t in enumerate(nodes))
+    trans_ratio = 3 * d * mp.fsum(avg[i] * (1 - t**2) / (2 * diag[i]) for i, t in enumerate(nodes))
+    return trans_ratio, long_ratio
+
+
+def verify_off_shell_path():
+    """Take w = lambda v_F k as k decreases, without leaving ck > w.
+
+    For j = T,L compare |Delta eps_j / Delta eps_D - 1|, using each
+    model's own plasma frequency. Check the complex factors against
+    quadrature of the number-conserving kinetic equation before taking
+    absolute values.
+    """
+    vf, gam, wp_gas = VF_AU_STD, GAM_AU, WP_AU_STD
+    lam = mp.mpf("0.05")
+    grids = {n: mp.gauss_quadrature(n, "legendre") for n in (4, 6, 10)}
+    rows = []
+    for x in map(mp.mpf, ["1e-2", "1e-3", "1e-4"]):
+        k = x * gam / V_TR_AU
+        w = lam * vf * k
+        if not (0 < w < vf * k < C_LIGHT * k and x < 1):
+            raise ArithmeticError("outside low-frequency off-shell range")
+        omega = w + 1j * gam
+        h, g = vf * k / omega, 1j * gam / omega
+        gas_drude = -(wp_gas**2) / (w * omega)
+        km_drude = -(WP_AU**2) / (w * omega)
+        T = (eps_T_bgk_sc(w, k, wp_gas, gam, vf) - 1) / gas_drude
+        L = (eps_L_mermin_sc(w, k, wp_gas, gam, vf) - 1) / gas_drude
+        T_km = (eps_Tr_KM(w, k, WP_AU, gam, V_TR_AU) - 1) / km_drude
+        L_km = (eps_L_KM(w, k, WP_AU, gam, V_L_AU) - 1) / km_drude
+        # Pair the angles t and -t. A0 = h E0, A1 = h^2 E2, A2 = h E2.
+        E0 = mp.quad(lambda t: 1 / (1 - (h * t) ** 2), [0, 1])
+        E2 = mp.quad(lambda t: t**2 / (1 - (h * t) ** 2), [0, 1])
+        T_quad = 3 * (E0 - E2) / 2
+        L_quad = 3 * (E2 + g * h**2 * E2**2 / (1 - g * E0))
+        err = max(abs(T - T_quad), abs(L - L_quad))
+        grid_errors = []
+        for n, grid in grids.items():
+            Tg, Lg = discrete_kinetic_ratios(w / gam, vf * k / gam, *grid)
+            grid_errors.append({"nodes": n, "max_abs_diff": float(max(abs(T - Tg), abs(L - Lg)))})
+        if (
+            err > mp.mpf("1e-35")
+            or grid_errors[-1]["max_abs_diff"] > 1e-35
+            or abs(T_km - (1 + 1j * V_TR_AU / (lam * vf))) > mp.mpf("1e-35")
+            or abs(L_km - 1 / (1 + 1j * V_L_AU / (lam * vf))) > mp.mpf("1e-35")
+        ):
+            raise ArithmeticError("off-shell path test")
+        rows.append(
+            {
+                "k_over_kcrit": float(x),
+                "w_over_gamma": float(w / gam),
+                "dT_kinetic": float(abs(T - 1)),
+                "dL_Mermin": float(abs(L - 1)),
+                "dT_KM": float(abs(T_km - 1)),
+                "dL_KM": float(abs(L_km - 1)),
+                "max_angular_quad_abs_error": float(err),
+                "direct_collision_solve": grid_errors,
+            }
+        )
+    return {"w_over_vFk": float(lam), "ck_over_w": float(C_LIGHT / (lam * vf)), "rows": rows}
+
+
+def static_te_split(K, wp, gamma, vtr):
+    """Unrestricted Eq. (7) of arXiv:2112.07283v2 in the TE static limit.
+
+    zeta = lim_{xi->0} c K Z_TE(i xi, K) / xi. With k_z = K tan(theta)
+    its integrand is regular. For all test cases B > K. Check both pieces
+    against a closed primitive, with no cutoff at large k_z.
+    """
+    kc = gamma / vtr
+    B = wp**2 / (kc * C_LIGHT**2)
+    cut = mp.acos(K / kc) if K < kc else mp.mpf(0)
+
+    def integrand(theta):
+        return (2 / mp.pi) * K / (K + B * mp.cos(theta))
+
+    def primitive(theta):
+        t = mp.tan(theta / 2)
+        if B > K:
+            return (4 * K / mp.pi) * mp.atanh(mp.sqrt((B - K) / (B + K)) * t) / mp.sqrt(B**2 - K**2)
+        if B == K:
+            return 2 * t / mp.pi
+        return (4 * K / mp.pi) * mp.atan(mp.sqrt((K - B) / (K + B)) * t) / mp.sqrt(K**2 - B**2)
+
+    inside = mp.quad(integrand, [0, cut]) if cut else mp.mpf(0)
+    outside = mp.quad(integrand, [cut, mp.pi / 2])
+    total = inside + outside
+    exact_in = primitive(cut)
+    exact_out = primitive(mp.pi / 2) - exact_in
+    err = max(abs(inside - exact_in), abs(outside - exact_out))
+    if err > mp.mpf("1e-30") or not (0 <= inside < total < 1):
+        raise ArithmeticError("static TE integral or domain split")
+
+    # Independently use t = |k_z|/K in the original imaginary-frequency
+    # impedance at finite xi. This check includes the error of replacing
+    # the static limit by xi/gamma = 1e-16. Use eps_c = 1 here.
+    xi = gamma * mp.mpf("1e-16")
+    ratio = xi / (C_LIGHT * K)
+    tcrit = mp.sqrt(max(0, (kc / K) ** 2 - 1))
+
+    def finite_xi(t):
+        k = K * mp.sqrt(1 + t**2)
+        eps = eps_Tr_KM(1j * xi, k, wp, gamma, vtr)
+        return (2 / mp.pi) * mp.sqrt(1 + ratio**2) / (1 + t**2 + ratio**2 * eps)
+
+    breaks = sorted({mp.mpf(0), mp.mpf(1), tcrit, B / K, mp.inf})
+    lo = mp.quad(finite_xi, [t for t in breaks if t <= tcrit]) if tcrit else mp.mpf(0)
+    hi = mp.quad(finite_xi, [t for t in breaks if t >= tcrit])
+    piece_err = max(abs(lo - inside), abs(hi - outside))
+    fraction_err = abs(hi / (lo + hi) - outside / total)
+    if piece_err > mp.mpf("2e-17") or fraction_err > mp.mpf("1e-12"):
+        raise ArithmeticError("direct finite-xi specular impedance")
+    return {
+        "K_inv_m": float(K),
+        "K_over_kcrit": float(K / kc),
+        "kz_cut_inv_m": float(mp.sqrt(max(kc**2 - K**2, 0))),
+        "zeta_inside": float(inside),
+        "zeta_outside": float(outside),
+        "outside_fraction": float(outside / total),
+        "r_TE_unrestricted": float((total - 1) / (total + 1)),
+        "max_piece_error_vs_primitive": float(err),
+        "xi_over_gamma": float(xi / gamma),
+        "max_piece_finite_xi_abs_diff": float(piece_err),
+        "fraction_finite_xi_abs_diff": float(fraction_err),
+    }
+
+
+def verify_specular_domain():
+    """The outside fraction is for the impedance integral, not the force."""
+    kc = GAM_AU / V_TR_AU
+    return {
+        "Au": [
+            static_te_split(K, WP_AU, GAM_AU, V_TR_AU) for K in [mp.mpf("2e6"), mp.mpf("2e7"), kc, 2 * kc]
+        ],
+        "Cu": [static_te_split(mp.mpf("20"), WP_CU, GAM_CU, V_TR_CU)],
+    }
+
+
 def verify_km_obstructions():
     out = {}
 
-    # 5a. Exact Kramers-Kronig verification for KM eps^Tr and eps^L (Au parameters, dimensionless w/gam, k/k_crit)
+    # 5a. Kramers-Kronig checks for KM eps^Tr and eps^L (test units, w/gam and k/k_crit)
     # Set wp = 1, gam = 1, vTr = vL = 1, so k_crit = 1.
     wp, gam, v = mp.mpf("1.0"), mp.mpf("1.0"), mp.mpf("1.0")
-    for k_val in [mp.mpf("0.5"), mp.mpf("2.0")]:
+    for k_val in [mp.mpf("0.5"), mp.mpf("1.0"), mp.mpf("2.0")]:
         w0 = mp.mpf("0.7")
-        # KM Eq. (26) first line: Re eps^Tr(w0, k) - 1 = (2/pi) PV int_0^inf x Im eps^Tr(x, k)/(x^2 - w0^2) dx - wp^2 v k / (gam w0^2)
-        # Subtract singularity at x = w0: PV int_0^inf [g(x) - g(w0)]/(x^2 - w0^2) dx = 0 for constant g(w0)
+
+        # KM Eq. (27) first line: Re eps^Tr(w0, k) - 1 = (2/pi) PV int_0^inf x Im eps^Tr(x, k)/(x^2 - w0^2) dx - wp^2 v k / (gam w0^2)
+        # Subtract the pole using PV int_0^inf g(w0)/(x^2 - w0^2) dx = 0.
         def im_tr(x):
             return wp**2 * (gam - v * k_val) / (x * (x**2 + gam**2))
 
-        # Exact integral: (2/pi) PV int_0^inf wp^2 (gam - v k) / ((x^2 + gam^2)(x^2 - w0^2)) dx
-        # = -wp^2 (gam - v k) / (gam (w0^2 + gam^2)) ... check!
-        # Partial fractions: 1/((x^2+g^2)(x^2-w0^2)) = 1/(w0^2+g^2) * [1/(x^2-w0^2) - 1/(x^2+g^2)].
-        # PV int_0^inf dx/(x^2 - w0^2) = 0; int_0^inf dx/(x^2 + g^2) = pi/(2 g).
-        # So (2/pi) PV int = -wp^2 (gam - v k) / (gam (w0^2 + gam^2))!
-        # Add -wp^2 v k / (gam w0^2):
-        # = -wp^2 [w0^2 (gam - v k) + v k (w0^2 + gam^2)] / (gam w0^2 (w0^2 + gam^2))
-        # = -wp^2 [w0^2 gam + v k gam^2] / (gam w0^2 (w0^2 + gam^2)) = -wp^2 (1 + gam v k / w0^2) / (w0^2 + gam^2) = Re eps^Tr - 1! EXACT!
+        # Regularized principal value used in the real-axis KK relation.
         def kk_integrand_tr(x):
             return (x * im_tr(x) - w0 * im_tr(w0)) / (x**2 - w0**2)
 
-        # Numerical check with cutoff Xmax
-        kk_rhs = (2 / mp.pi) * mp.quad(kk_integrand_tr, [0, w0 / 2, w0, 2 * w0, 10, 100, mp.inf]) - wp**2 * v * k_val / (gam * w0**2)
+        # The last interval extends to infinity.
+        kk_rhs = (2 / mp.pi) * mp.quad(
+            kk_integrand_tr, [0, w0 / 2, w0, 2 * w0, 10, 100, mp.inf]
+        ) - wp**2 * v * k_val / (gam * w0**2)
         kk_lhs = mp.re(eps_Tr_KM(w0, k_val, wp, gam, v) - 1)
         out[f"KK_Tr_k{k_val}_err"] = float(abs(kk_rhs - kk_lhs))
 
-        # Check imaginary-axis representation (KM Eq. (29)):
+        # Check imaginary-axis representation (KM Eq. (30)):
         xi0 = mp.mpf("0.8")
-        ia_rhs = (2 / mp.pi) * mp.quad(lambda x: x * im_tr(x) / (x**2 + xi0**2), [0, 1, 10, mp.inf]) + wp**2 * v * k_val / (gam * xi0**2)
+        ia_rhs = (2 / mp.pi) * mp.quad(
+            lambda x: x * im_tr(x) / (x**2 + xi0**2), [0, 1, 10, mp.inf]
+        ) + wp**2 * v * k_val / (gam * xi0**2)
         ia_lhs = mp.re(eps_Tr_KM(1j * xi0, k_val, wp, gam, v) - 1)
         out[f"KK_imag_Tr_k{k_val}_err"] = float(abs(ia_rhs - ia_lhs))
 
@@ -678,8 +1031,14 @@ def verify_km_obstructions():
         out[f"KM_Tr_spectral_weight_k{k_val}"] = float(fsum_cont)
         out[f"KM_Tr_double_pole_R_k{k_val}"] = float(R_km)
         out[f"KM_Tr_fsum_total_err_k{k_val}"] = float(abs(fsum_cont + R_km - wp**2))
+        if (
+            mp.sign(fsum_cont) != mp.sign(gam - v * k_val)
+            or max(abs(kk_rhs - kk_lhs), abs(ia_rhs - ia_lhs), abs(kkL_rhs - kkL_lhs)) >= mp.mpf("1e-38")
+            or abs(fsum_cont + R_km - wp**2) >= mp.mpf("1e-38")
+        ):
+            raise ArithmeticError(f"dispersion relation or weight balance at k/kcrit = {k_val}")
 
-    # 5b. Critical wavevector k_crit = gamma / v^Tr for Au and Cu
+    # 5b. Known critical wavevector k_crit = gamma / v^Tr for Au and Cu
     k_crit_Au = GAM_AU / V_TR_AU
     k_crit_Cu = GAM_CU / V_TR_CU
     out["Au_k_crit_inv_m"] = float(k_crit_Au)
@@ -694,7 +1053,7 @@ def verify_km_obstructions():
     B_Au = WP_AU**2 * V_TR_AU / (GAM_AU * C_LIGHT**2)
     out["Au_KM_mu_inv_minus_1_at_500nm"] = float(B_Au / k_500)
     out["Au_KM_mu_r_at_500nm"] = float(1 / (1 + B_Au / k_500))
-    # Exact Au KM r_TM(0, k) and r_TE(0, k) at 500 nm vs Drude & Plasma
+    # Unrestricted KM specular model, eps_c = 1. The bulk k_z range is unbounded.
     b_Au = WP_AU**2 / (GAM_AU * V_L_AU)
 
     def r_TM_KM0(kp, b):
@@ -721,12 +1080,18 @@ def verify_km_obstructions():
 
     out["Au_rTM_KM_500nm"] = float(r_TM_KM0(k_500, b_Au))
     out["Au_rTE_KM_500nm"] = float(r_TE_KM0(k_500, B_Au, 1))
-    out["Au_rTE_plasma_500nm"] = float((k_500 - mp.sqrt(k_500**2 + WP_AU**2 / C_LIGHT**2)) / (k_500 + mp.sqrt(k_500**2 + WP_AU**2 / C_LIGHT**2)))
+    out["Au_rTE_plasma_500nm"] = float(
+        (k_500 - mp.sqrt(k_500**2 + WP_AU**2 / C_LIGHT**2))
+        / (k_500 + mp.sqrt(k_500**2 + WP_AU**2 / C_LIGHT**2))
+    )
     out["Au_rTE_KM_50nm"] = float(r_TE_KM0(1 / mp.mpf("50e-9"), B_Au, 1))
-    out["Au_rTE_plasma_50nm"] = float((1 / mp.mpf("50e-9") - mp.sqrt((1 / mp.mpf("50e-9")) ** 2 + WP_AU**2 / C_LIGHT**2)) / (1 / mp.mpf("50e-9") + mp.sqrt((1 / mp.mpf("50e-9")) ** 2 + WP_AU**2 / C_LIGHT**2)))
+    out["Au_rTE_plasma_50nm"] = float(
+        (1 / mp.mpf("50e-9") - mp.sqrt((1 / mp.mpf("50e-9")) ** 2 + WP_AU**2 / C_LIGHT**2))
+        / (1 / mp.mpf("50e-9") + mp.sqrt((1 / mp.mpf("50e-9")) ** 2 + WP_AU**2 / C_LIGHT**2))
+    )
 
-    # 5c. Exact Routh-Hurwitz instability check of w^3 + i gam w^2 - (wp^2 + c^2 k^2) w - i (gam c^2 k^2 + wp^2 v k) = 0
-    # Use dimensionless units: wp = 1, gam = 0.0040112 (Au: 0.0357/8.9), c/vTr = 299792458/2.655e6 = 112.92
+    # 5c. Bare dispersion, in and out of domain. Check Eq. (22) in omega.
+    # Dimensionless units: wp = 1 and gam = 0.0357/8.9 for the Au example.
     gam_d = H_GAM_AU_EV / HW_P_AU_EV
     c_over_v = C_LIGHT / V_TR_AU
     instab_rows = []
@@ -735,38 +1100,67 @@ def verify_km_obstructions():
         k_d = kr * gam_d  # here vTr = 1, so k_crit = gam_d
         ck = c_over_v * k_d
         coeffs = [1, 1j * gam_d, -(1 + ck**2), -1j * (gam_d * ck**2 + k_d)]
+        # At k = kcrit the factor (w + i gam) cancels before solving.
+        # Only the two real-frequency modes are then physical.
+        if kr == 1:
+            coeffs = [1, 0, -(1 + ck**2)]
         roots = mp.polyroots(coeffs, maxsteps=200, extraprec=40)
         max_im = max(mp.im(r) for r in roots)
+        # Check the original rational dispersion, not just the cleared polynomial.
+        res = max(abs(r**2 * eps_Tr_KM(r, k_d, 1, gam_d, 1) - ck**2) / (1 + ck**2) for r in roots)
+        growing = sum(mp.im(r) > 0 for r in roots)
+        if res > mp.mpf("1e-32") or mp.sign(max_im) != mp.sign(kr - 1) or growing != (2 if kr > 1 else 0):
+            raise ArithmeticError(f"bare dispersion at k/kcrit = {kr}")
         # Asymptotic Im w for k near/above k_crit (perturbative around w = sqrt(wp^2 + c^2 k^2)):
         im_as = (k_d - gam_d) / (2 * (1 + ck**2))
-        instab_rows.append({
-            "k_over_kcrit": float(kr),
-            "inv_k_nm": float(1e9 / (kr * k_crit_Au)),
-            "max_Im_w_over_wp": float(max_im),
-            "max_Im_w_rad_s": float(max_im * WP_AU),
-            "pert_Im_w_over_wp": float(im_as),
-            "re_w_at_max_Im_eV": float(mp.re(max(roots, key=lambda r: mp.im(r))) * HW_P_AU_EV),
-        })
+        instab_rows.append(
+            {
+                "k_over_kcrit": float(kr),
+                "inv_k_nm": float(1e9 / (kr * k_crit_Au)),
+                "max_Im_w_over_wp": float(max_im),
+                "max_Im_w_rad_s": float(max_im * WP_AU),
+                "pert_Im_w_over_wp": float(im_as),
+                "abs_re_w_at_max_Im_eV": float(
+                    abs(mp.re(max(roots, key=lambda r: mp.im(r)))) * HW_P_AU_EV
+                ),
+                "dispersion_residual": float(res),
+                "n_growing": growing,
+            }
+        )
     out["routh_hurwitz_instability_Au"] = instab_rows
 
-    # Exact global peak of bare KM perturbative/exact growth rate: maximize (u-1)/(1 + a u^2), a = (c k_crit / wp)^2
+    # The familiar maximum of (u-1)/(1 + a u^2) is perturbative.
+    # Here u = x and x_star = y at the stationary point of Sec. 3.3.
     a_rh = (c_over_v * gam_d) ** 2
-    u_star = 1 + mp.sqrt(1 + 1 / a_rh)
+    u_approx = 1 + mp.sqrt(1 + 1 / a_rh)
+
+    def stationary(u):
+        return a_rh * u * (u - 2) - 1 - gam_d**2 * (1 + 1 / (2 * a_rh * u)) ** 2
+
+    u_star = mp.findroot(stationary, u_approx)
+    x_star = gam_d / (4 * a_rh * u_star)
     k_star = u_star * gam_d
     ck_star = c_over_v * k_star
-    roots_star = mp.polyroots([1, 1j * gam_d, -(1 + ck_star**2), -1j * (gam_d * ck_star**2 + k_star)], maxsteps=200, extraprec=40)
+    roots_star = mp.polyroots(
+        [1, 1j * gam_d, -(1 + ck_star**2), -1j * (gam_d * ck_star**2 + k_star)],
+        maxsteps=200,
+        extraprec=40,
+    )
     max_im_star = max(mp.im(r) for r in roots_star)
+    if abs(max_im_star - x_star) > mp.mpf("1e-35"):
+        raise ArithmeticError("peak does not satisfy the bare dispersion")
     out["routh_hurwitz_bare_peak"] = {
         "a_param": float(a_rh),
+        "perturbative_k_star_over_kcrit": float(u_approx),
         "k_star_over_kcrit": float(u_star),
         "inv_k_star_nm": float(1e9 / (u_star * k_crit_Au)),
         "max_Im_w_over_wp": float(max_im_star),
         "max_Im_w_rad_s": float(max_im_star * WP_AU),
+        "stationary_vs_polyroots_abs_error_over_wp": float(abs(max_im_star - x_star)),
     }
 
     # Also test WITH a representative Au interband Lorentz oscillator core eps_c(w) = 1 + g1 / (w1^2 - w^2 - i gam1 w)
-    # Typical Au interband onset ~ 2.4-3.5 eV: g1 = 4.0 * (3.5)^2, w1 = 3.5 eV, gam1 = 1.0 eV (in units of wp = 8.9 eV)
-    # Note: eps_c(0) = 5.0 (realistic Au static core permittivity ~ 4-9).
+    # Illustration only, with eps_c(0) = 5.0. No fit to optical data is implied.
     w1_c = mp.mpf("3.5") / HW_P_AU_EV
     gam1_c = mp.mpf("1.0") / HW_P_AU_EV
     g1_c = mp.mpf("4.0") * w1_c**2
@@ -789,7 +1183,7 @@ def verify_km_obstructions():
         return [ai + bi for ai, bi in zip(p, q)]
 
     core_poly_rows = []
-    for kr_str in ["1.0", "5.0", "10.0", "15.0", "20.0", "50.0"]:
+    for kr_str in ["0.5", "1.0", "5.0", "10.0", "15.0", "20.0", "50.0"]:
         kr = mp.mpf(kr_str)
         k_d = kr * gam_d
         ck = c_over_v * k_d
@@ -797,17 +1191,29 @@ def verify_km_obstructions():
         Wp = [mp.mpc(1), 1j * gam_d]
         poly5 = padd(
             padd(pmul(pmul([mp.mpc(1), 0, 0], Wp), Lp), pmul([mp.mpc(g1_c), 0, 0], Wp)),
-            padd([-ai for ai in pmul([mp.mpc(1), 1j * k_d], Lp)], [-ck**2 * ai for ai in pmul(Wp, Lp)]),
+            padd([-ai for ai in pmul([mp.mpc(1), 1j * k_d], Lp)], [-(ck**2) * ai for ai in pmul(Wp, Lp)]),
         )
+        if kr == 1:
+            # Cancel the same linear factor as in the bare problem.
+            poly5 = padd(pmul([1, 0, -(1 + ck**2)], Lp), [g1_c, 0, 0])
         rts5 = mp.polyroots(poly5, maxsteps=300, extraprec=60)
         mi5 = max(mp.im(r) for r in rts5)
         res5 = max(abs(mp.polyval(poly5, r)) for r in rts5)
-        core_poly_rows.append({
-            "k_over_kcrit": float(kr),
-            "max_Im_w_over_wp": float(mi5),
-            "max_Im_w_rad_s": float(mi5 * WP_AU),
-            "max_poly_residual": float(res5),
-        })
+        disp_res = max(
+            abs(r**2 * eps_Tr_KM(r, k_d, 1, gam_d, 1, eps_c_au(r)) - ck**2) / (1 + ck**2) for r in rts5
+        )
+        if disp_res > mp.mpf("1e-30"):
+            raise ArithmeticError(f"core dispersion at k/kcrit = {kr}")
+        core_poly_rows.append(
+            {
+                "k_over_kcrit": float(kr),
+                "max_Im_w_over_wp": float(mi5),
+                "max_Im_w_rad_s": float(mi5 * WP_AU),
+                "degree_after_cancellation": len(poly5) - 1,
+                "max_poly_residual": float(res5),
+                "dispersion_residual": float(disp_res),
+            }
+        )
     out["core_electron_degree5_instability"] = core_poly_rows
 
     # Specular surface impedance Re Z_TE(hbar w = 0.01 eV, k_perp) WITH Lorentz core eps_c(w)
@@ -817,21 +1223,35 @@ def verify_km_obstructions():
     for kpr_str in ["0.2", "0.5", "0.7", "1.0"]:
         kpr = mp.mpf(kpr_str)
         kps = c_over_v * kpr * gam_d
+
         def ig_zte(t):
             ks = kps * mp.cosh(t)
             kd_loc = ks / c_over_v
             epsT = ec_z - (1 / (wd_z * (wd_z + 1j * gam_d))) * (1 + 1j * kd_loc / wd_z)
             return ks / (ks**2 - wd_z**2 * epsT)
-        I_zte = 2 * mp.quad(ig_zte, [0, 2, 10, 30])
-        Z_te = (-1j * wd_z / mp.pi) * I_zte
-        zte_core_rows.append({
-            "kp_over_kcrit": float(kpr),
-            "Re_Z_TE": float(mp.re(Z_te)),
-            "Im_Z_TE": float(mp.im(Z_te)),
-        })
+
+        # k = K cosh(t), split at the known total-k threshold.
+        # The tail maps to a finite interval under y = exp(-t).
+        t_cut = mp.acosh(1 / kpr) if kpr < 1 else mp.mpf(0)
+        z_in = (-2j * wd_z / mp.pi) * mp.quad(ig_zte, [0, t_cut]) if t_cut else 0
+        z_out = (-2j * wd_z / mp.pi) * mp.quad(lambda y: ig_zte(-mp.log(y)) / y, [0, mp.exp(-t_cut)])
+        Z_te = z_in + z_out
+        unsplit = (-2j * wd_z / mp.pi) * mp.quad(ig_zte, [0, 2, 10, 40, mp.inf])
+        if abs(unsplit - Z_te) > mp.mpf("1e-32"):
+            raise ArithmeticError(f"impedance split at K/kcrit = {kpr}")
+        zte_core_rows.append(
+            {
+                "kp_over_kcrit": float(kpr),
+                "Re_Z_TE_inside": float(mp.re(z_in)),
+                "Re_Z_TE_outside": float(mp.re(z_out)),
+                "Re_Z_TE": float(mp.re(Z_te)),
+                "split_vs_unsplit_abs_error": float(abs(unsplit - Z_te)),
+                "Im_Z_TE": float(mp.im(Z_te)),
+            }
+        )
     out["core_electron_Z_TE_0p01eV"] = zte_core_rows
 
-    # Check Im[eps^Tr_KM(w, k)] < 0 EVEN WITH eps_c(w) for k = 2, 10, 50 k_crit
+    # At k > kcrit check low-frequency loss and compare with loss on the light line.
     core_checks = []
     for kr_str in ["2.0", "10.0", "50.0"]:
         kr = mp.mpf(kr_str)
@@ -840,14 +1260,16 @@ def verify_km_obstructions():
         im_low = mp.im(eps_Tr_KM(w_low, k_d, 1, gam_d, 1, eps_c_au(w_low)))
         w_light = c_over_v * k_d
         im_light = mp.im(eps_Tr_KM(w_light, k_d, 1, gam_d, 1, eps_c_au(w_light)))
-        core_checks.append({
-            "k_over_kcrit": float(kr),
-            "hbar_ck_eV": float(w_light * HW_P_AU_EV),
-            "Im_epsTr_at_0p01eV": float(im_low),
-            "Im_epsTr_at_lightline": float(im_light),
-            "Im_eps_c_at_lightline": float(mp.im(eps_c_au(w_light))),
-            "Im_Delta_epsTr_at_lightline": float(mp.im(eps_Tr_KM(w_light, k_d, 1, gam_d, 1, 1))),
-        })
+        core_checks.append(
+            {
+                "k_over_kcrit": float(kr),
+                "hbar_ck_eV": float(w_light * HW_P_AU_EV),
+                "Im_epsTr_at_0p01eV": float(im_low),
+                "Im_epsTr_at_lightline": float(im_light),
+                "Im_eps_c_at_lightline": float(mp.im(eps_c_au(w_light))),
+                "Im_Delta_epsTr_at_lightline": float(mp.im(eps_Tr_KM(w_light, k_d, 1, gam_d, 1, 1))),
+            }
+        )
     out["core_electron_passivity_check"] = core_checks
 
     # Uehling vacuum polarization correction at k = 10^6 m^-1
@@ -858,7 +1280,9 @@ def verify_km_obstructions():
     # Using radial integral: (1/(2 pi^2 r)) int_0^inf k^2 e^{-a k} sin(k r) dk
     r_ft = mp.mpf("2.0")
     a_ft = mp.mpf("0.5")
-    ft_num = (1 / (2 * mp.pi**2 * r_ft)) * mp.quad(lambda k: k**2 * mp.exp(-a_ft * k) * mp.sin(k * r_ft), [0, mp.inf])
+    ft_num = (1 / (2 * mp.pi**2 * r_ft)) * mp.quad(
+        lambda k: k**2 * mp.exp(-a_ft * k) * mp.sin(k * r_ft), [0, mp.inf]
+    )
     ft_ex = (3 * a_ft**2 - r_ft**2) / (mp.pi**2 * (r_ft**2 + a_ft**2) ** 3)
     out["FT_abs_k_check_err"] = float(abs(ft_num - ft_ex))
     out["FT_abs_k_a0_limit"] = float(-1 / (mp.pi**2 * r_ft**4))
@@ -867,227 +1291,325 @@ def verify_km_obstructions():
 
 
 # ==============================================================================
-# 6. Prediction of KM 3D ansatz on Dhital et al. (2026, arXiv:2611.25856) Cu exp
+# 6. Cu comparison using the extrapolated specular half-space
 # ==============================================================================
-def verify_dhital_2026():
+def local_slab_rTE(wd, K, model):
+    """Cu finite plate, arXiv:2611.25856v2, Eqs. (24)-(27)."""
+    kd = wd / C_LIGHT
+    q = mp.sqrt(K**2 - kd**2)
+    if model == "drude":
+        eps = 1 - WP_CU**2 / (wd * (wd + 1j * GAM_CU))
+    elif model == "plasma":
+        eps = 1 - WP_CU**2 / wd**2
+    else:
+        raise ValueError(model)
+    p = mp.sqrt(K**2 - eps * kd**2)
+    if mp.re(p) < 0:
+        p = -p
+    return (q**2 - p**2) / (q**2 + p**2 + 2 * p * q / mp.tanh(p * D_CU_PLATE))
+
+
+def cu_specular_rTE(wd):
+    """Unrestricted KM half-space coefficient for use in the field integral.
+
+    k_z = K sinh(t) gives the rational integrand k/(k^2 + b k + d),
+    k = K cosh(t). Partial fractions and y = tanh(t/2) evaluate it
+    without nested adaptive quadrature. The two factors have Re(K+lambda)
+    positive in these examples. This is a formal response of the extended
+    model, not an assertion of stable real-frequency dynamics.
     """
-    Evaluate Eq. (5) of arXiv:2611.25856:
-      B_x^(r)(w_d, x) = -(mu_0 m_0^e / (4 pi)) int_{k_d}^inf dk k^2 J_1(k x) R_s(w_d, k) exp(-2 h sqrt(k^2 - k_d^2))
-    Compare Drude (finite plate D=2.5 cm), Plasma (D=2.5 cm), and KM 3D ansatz (half-space specular impedance).
-    Check sign convention of R_s: in 2611.25856 Eq. (22), r_s = (q - p)/(q + p) where
-      q = sqrt(k^2 - w_d^2/c^2), p = sqrt(k^2 - eps(w_d) w_d^2/c^2) with Im p < 0 (Wait: Re p > 0 for decaying wave!).
-    Let's verify r_s sign for plasma model: eps = 1 - wp^2/w_d^2 < 0 => p = sqrt(k^2 + wp^2/c^2) > q => r_s < 0 => B_x^(r) > 0 (positive real, zero phase!).
-    And for Drude model: eps = 1 + i wp^2/(w_d gam) => -eps w_d^2/c^2 = -i mu_0 sigma w_d => p = sqrt(k^2 - i mu_0 sigma w_d) (Re p > 0, Im p < 0)!
-    Then q - p has Re < 0, Im > 0 => r_s has Re < 0, Im > 0 => -r_s has Re > 0, Im < 0!
-    CHECK 2611.25856 line 1504: "both the real and imaginary parts of the measured reflected field remain positive in contradiction with the negative sign of the imaginary part predicted using the Drude model." EXACT MATCH!!
-    And verify specular impedance formula at real frequency w_d:
-      From KM Eq. (4) & (6) continued from xi_l = -i w_d (i.e. i xi_l = w_d):
-      Z_TE(w_d, k_perp) = (-i w_d / (pi c)) int_{-inf}^inf dk_z / (k^2 - eps^Tr(w_d, k) w_d^2/c^2)
-      Check local limit eps^Tr = eps: int_{-inf}^inf dk_z / (k_z^2 + p^2) = pi / p => Z_TE = -i w_d / (c p)!
-      Then r_s = (c q Z_TE + i w_d) / (c q Z_TE - i w_d) = (-i w_d q/p + i w_d) / (-i w_d q/p - i w_d) = (p - q) / (-p - q) = (q - p) / (q + p)! EXACT SIGN!
-    """
-    out = {}
-    m0e = mp.mpf("2.98e-3")  # A m^2 (2611.25856 Eq. (9))
-    pref = -(MU_0 * m0e) / (4 * mp.pi)
+    kd = wd / C_LIGHT
+    b = (WP_CU / C_LIGHT) ** 2 * (1j * V_TR_CU) / (wd + 1j * GAM_CU)
+    d = (WP_CU / C_LIGHT) ** 2 * wd / (wd + 1j * GAM_CU) - kd**2
+    plus = (b + mp.sqrt(b**2 - 4 * d)) / 2
+    minus = d / plus  # stable also at wd = 0
 
-    def r_s_local(wd, kp, model):
-        kd = wd / C_LIGHT
-        q = mp.sqrt(kp**2 - kd**2)
-        if model == "drude":
-            eps = 1 - WP_CU**2 / (wd * (wd + 1j * GAM_CU))
-        else:  # plasma
-            eps = 1 - WP_CU**2 / wd**2
-        p = mp.sqrt(kp**2 - eps * kd**2)
-        if mp.re(p) < 0:
-            p = -p
-        return (q**2 - p**2) / (q**2 + p**2 + 2 * p * q / mp.tanh(p * D_CU_PLATE))
+    def r_TE(K):
+        def J(lam):
+            # integral_0^inf dt / (K cosh(t) + lam)
+            ratio = mp.sqrt((K - lam) / (K + lam))
+            value = mp.atan(ratio) / ratio if ratio else mp.mpf(1)
+            return 2 * value / (K + lam)
 
-    def r_s_KM_spec(wd, kp):
-        kd = wd / C_LIGHT
-        q = mp.sqrt(kp**2 - kd**2)
-        # -eps^Tr_KM(w_d, k) * kd^2 = -kd^2 + (wp^2 / c^2) * (wd / (wd + i gam)) * (1 + i vTr k / wd)
-        #                            = -kd^2 + (wp^2 / c^2) * (wd + i vTr k) / (wd + i gam)
-        # Since wd ~ 300 rad/s << gam = 1.93e13 rad/s and wd << vTr k ~ 2.4e7 rad/s:
-        # (wd + i vTr k) / (wd + i gam) = (vTr k / gam) * (1 - i wd/(vTr k)) * (1 + i wd/gam) ~ B_Cu * k - i mu_0 sigma wd!
-        # EXACT check: keep full expression without approximation!
-        def integrand(kz):
-            k = mp.sqrt(kp**2 + kz**2)
-            term = -kd**2 + (WP_CU**2 / C_LIGHT**2) * (wd + 1j * V_TR_CU * k) / (wd + 1j * GAM_CU)
-            return 1 / (k**2 + term)
-
-        # Integrate with change of variable kz = kp * sinh(t) for fast convergence!
-        I_kz = 2 * mp.quad(lambda t: kp * mp.cosh(t) * integrand(kp * mp.sinh(t)), [0, 5, 15, 30])
-        # Note: Z_TE / (-i wd / c) = (1/pi) I_kz, so r_s = (q * I_kz / pi - 1) / (q * I_kz / pi + 1)
-        # Check local limit: I_kz = pi / p => r_s = (q/p - 1)/(q/p + 1) = (q - p)/(q + p)! EXACT!
-        zeta = q * I_kz / mp.pi
+        q = mp.sqrt(K**2 - kd**2)
+        zeta = (2 * q / mp.pi) * (plus * J(plus) - minus * J(minus)) / (plus - minus)
         return (zeta - 1) / (zeta + 1)
 
-    # Check r_s_KM_spec at a typical point (f=50 Hz, k_perp=20 m^-1) vs closed-form zero-freq KM Eq. (18)!
-    B_Cu = WP_CU**2 * V_TR_CU / (GAM_CU * C_LIGHT**2)
-    wd_50 = 2 * mp.pi * 50
-    kp_test = mp.mpf("20.0")
-    rs_km_num = r_s_KM_spec(wd_50, kp_test)
-    rt = mp.sqrt(B_Cu**2 - kp_test**2)
-    lg = mp.log((B_Cu + rt) / kp_test)
-    rs_km_0 = (2 * kp_test * lg - mp.pi * rt) / (2 * kp_test * lg + mp.pi * rt)
-    out["Cu_50Hz_kp20_rs_KM_exact"] = [float(mp.re(rs_km_num)), float(mp.im(rs_km_num))]
-    out["Cu_50Hz_kp20_rs_KM_Eq18"] = float(rs_km_0)
-    out["Cu_50Hz_kp20_rs_KM_diff"] = float(abs(rs_km_num - rs_km_0))
-    out["Cu_50Hz_kp20_rs_Drude_halfspace"] = [
-        float(mp.re((kp_test - mp.sqrt(kp_test**2 - 1j * MU_0 * SIGMA_CU * wd_50)) / (kp_test + mp.sqrt(kp_test**2 - 1j * MU_0 * SIGMA_CU * wd_50)))),
-        float(mp.im((kp_test - mp.sqrt(kp_test**2 - 1j * MU_0 * SIGMA_CU * wd_50)) / (kp_test + mp.sqrt(kp_test**2 - 1j * MU_0 * SIGMA_CU * wd_50)))),
-    ]
+    return r_TE
 
-    # Compute B_x^(r) for representative cases (f_d = 50 Hz, x = 42 mm, h = 42 mm and h = 62 mm)
+
+def cu_specular_direct(wd, K, tmax=45):
+    """Direct specular integral without partial fractions, k_z = K sinh(t)."""
+    kd = wd / C_LIGHT
+    q = mp.sqrt(K**2 - kd**2)
+
+    def integrand(t):
+        k = K * mp.cosh(t)
+        eps = eps_Tr_KM(wd, k, WP_CU, GAM_CU, V_TR_CU)
+        return k / (k**2 - eps * kd**2)
+
+    I_kz = 2 * mp.quad(integrand, [0, min(5, tmax / 2), tmax])
+    zeta = q * I_kz / mp.pi
+    return (zeta - 1) / (zeta + 1)
+
+
+def cu_field(wd, h, distance, reflection, cutoff=40):
+    """Eq. (25) using reflection(K) and 2 h K_max = cutoff."""
+    kd = wd / C_LIGHT
+    kmax = cutoff / (2 * h)
+    pref = -MU_0 * mp.mpf("2.98e-3") / (4 * mp.pi)
+
+    def integrand(K):
+        q = mp.sqrt(K**2 - kd**2)
+        return K**2 * mp.besselj(1, K * distance) * reflection(K) * mp.exp(-2 * h * q)
+
+    return pref * mp.quad(integrand, [kd, kmax / 10, kmax / 3, kmax])
+
+
+def verify_dhital_2026():
+    """Conditional Cu comparison. See Sec. 3.6 and arXiv:2611.25856v2.
+
+    Drude and plasma use a local 2.5 cm slab. KM uses the specular
+    half-space with an extrapolation to all kz. Compare the frequency-
+    dependent field with the approximation using static r_TE.
+    """
+    out = {}
+    wd_50 = 100 * mp.pi
+    kp = mp.mpf(20)
+    response = cu_specular_rTE(wd_50)
+    static = cu_specular_rTE(mp.mpf(0))
+    rs_km = response(kp)
+    rs_static = static(kp)
+    out["Cu_50Hz_kp20_rs_KM"] = [float(mp.re(rs_km)), float(mp.im(rs_km))]
+    out["Cu_50Hz_kp20_rs_KM_static"] = float(mp.re(rs_static))
+    out["Cu_50Hz_kp20_rs_KM_diff"] = float(abs(rs_km - rs_static))
+    # Independent k_z integral near the lower end, in the main lobe and
+    # at larger K of the oscillatory field integral.
+    errors = []
+    for K in map(mp.mpf, ["1e-5", "20", "200"]):
+        direct = cu_specular_direct(wd_50, K, 85)
+        err = abs(response(K) - direct)
+        if err > mp.mpf("1e-29"):
+            raise ArithmeticError("Cu half-space partial fractions")
+        errors.append({"K_inv_m": float(K), "tmax": 85, "abs_error": float(err)})
+    out["Cu_specular_quadrature_vs_partial_fractions"] = errors
+
+    # Independent low-frequency Drude half-space benchmark.
+    p = mp.sqrt(kp**2 - 1j * MU_0 * SIGMA_CU * wd_50)
+    r = (kp - p) / (kp + p)
+    out["Cu_50Hz_kp20_rs_Drude_halfspace"] = [float(mp.re(r)), float(mp.im(r))]
+
     cases = []
     for fd, h_mm, x_mm in [(50, 42, 42), (50, 62, 42), (12, 42, 42)]:
         wd = 2 * mp.pi * fd
         h = mp.mpf(h_mm) * mp.mpf("1e-3")
         x = mp.mpf(x_mm) * mp.mpf("1e-3")
-        kd = wd / C_LIGHT
-        kmax = 40 / (2 * h)
-
-        def calc_B(r_func):
-            def ig(kp):
-                return kp**2 * mp.besselj(1, kp * x) * r_func(kp) * mp.exp(-2 * h * mp.sqrt(kp**2 - kd**2))
-            return pref * mp.quad(ig, [kd, kmax / 10, kmax / 3, kmax])
-
-        B_drude = calc_B(lambda kp: r_s_local(wd, kp, "drude"))
-        B_plasma = calc_B(lambda kp: r_s_local(wd, kp, "plasma"))
-        # For KM, use exact Eq. (18) + verify against full r_s_KM_spec at 1 point (diff < 1e-6!)
-        def r_km_fast(kp):
-            if kp < B_Cu:
-                rt = mp.sqrt(B_Cu**2 - kp**2)
-                lg = mp.log((B_Cu + rt) / kp)
-                return (2 * kp * lg - mp.pi * rt) / (2 * kp * lg + mp.pi * rt)
-            rt = mp.sqrt(kp**2 - B_Cu**2)
-            ac = mp.acos(B_Cu / kp)
-            return (2 * kp * ac - mp.pi * rt) / (2 * kp * ac + mp.pi * rt)
-
-        B_km = calc_B(r_km_fast)
-        cases.append({
-            "fd_Hz": fd,
-            "h_mm": h_mm,
-            "x_mm": x_mm,
-            "B_drude_nT": [float(mp.re(B_drude) * 1e9), float(mp.im(B_drude) * 1e9)],
-            "B_drude_abs_nT": float(abs(B_drude) * 1e9),
-            "B_drude_phase_deg": float(mp.arg(B_drude) * 180 / mp.pi),
-            "B_plasma_abs_nT": float(abs(B_plasma) * 1e9),
-            "B_plasma_phase_deg": float(mp.arg(B_plasma) * 180 / mp.pi),
-            "B_KM_abs_nT": float(abs(B_km) * 1e9),
-            "B_KM_phase_deg": float(mp.arg(B_km) * 180 / mp.pi),
-            "KM_vs_plasma_rel_diff": float(abs(B_km - B_plasma) / abs(B_plasma)),
-            "plasma_over_drude_mag": float(abs(B_plasma) / abs(B_drude)),
-        })
+        B_drude = cu_field(wd, h, x, lambda K: local_slab_rTE(wd, K, "drude"))
+        B_plasma = cu_field(wd, h, x, lambda K: local_slab_rTE(wd, K, "plasma"))
+        B_km = cu_field(wd, h, x, cu_specular_rTE(wd))
+        B_km_static = cu_field(wd, h, x, static)
+        cases.append(
+            {
+                "fd_Hz": fd,
+                "h_mm": h_mm,
+                "x_mm": x_mm,
+                "B_drude_nT": [float(mp.re(B_drude) * 1e9), float(mp.im(B_drude) * 1e9)],
+                "B_drude_abs_nT": float(abs(B_drude) * 1e9),
+                "B_drude_phase_deg": float(mp.arg(B_drude) * 180 / mp.pi),
+                "B_plasma_abs_nT": float(abs(B_plasma) * 1e9),
+                "B_plasma_phase_deg": float(mp.arg(B_plasma) * 180 / mp.pi),
+                "B_KM_abs_nT": float(abs(B_km) * 1e9),
+                "B_KM_phase_deg": float(mp.arg(B_km) * 180 / mp.pi),
+                "B_KM_static_abs_nT": float(abs(B_km_static) * 1e9),
+                "B_KM_static_rel_complex_error": float(abs(B_km_static / B_km - 1)),
+                "KM_vs_plasma_rel_diff": float(abs(B_km - B_plasma) / abs(B_plasma)),
+                "plasma_over_drude_mag": float(abs(B_plasma) / abs(B_drude)),
+            }
+        )
     out["dhital_2026_cases"] = cases
     return out
 
 
 # ==============================================================================
-# 7. Convergence checks (one refinement step beyond relied-upon setting)
+# 7. Precision, mesh, cutoff and surface-integral checks
 # ==============================================================================
 def verify_convergence():
     out = {}
     # 7a. Lindhard transverse f-sum rule vs working precision dps
-    z = mp.mpf("0.8")
     prec_rows = []
     for dps in [15, 25, 40, 60]:
         with mp.workdps(dps):
             zz = mp.mpf("0.8")
             IT = mp.quad(
-                lambda u: (3 * mp.pi * (1 - u**2 - zz**2) / 4) if u + zz < 1 else (3 * mp.pi * (1 - (zz - u) ** 2) ** 2 / (32 * zz * u)),
+                lambda u: (
+                    (3 * mp.pi * (1 - u**2 - zz**2) / 4)
+                    if u + zz < 1
+                    else (3 * mp.pi * (1 - (zz - u) ** 2) ** 2 / (32 * zz * u))
+                ),
                 [0, 1 - zz, 1 + zz],
             )
-            fT0 = mp.re(f_T_q(zz, mp.mpf("1e-25") if dps <= 25 else mp.mpf("1e-35")))
+            fT0 = f_T_static(zz)
             prec_rows.append({"dps": dps, "err": float(abs(2 * IT / mp.pi + fT0 - 1))})
     out["lindhard_fsum_dps_conv"] = prec_rows
 
-    # 7b. Dhital 2026 integral cutoff convergence for f_d=50 Hz, h=42 mm, x=42 mm (Drude)
-    wd = 2 * mp.pi * 50
+    # 7b. Complex-field cutoff convergence for the first Cu example.
+    wd = 100 * mp.pi
     h = mp.mpf("0.042")
     x = mp.mpf("0.042")
-    kd = wd / C_LIGHT
-    m0e = mp.mpf("2.98e-3")
-    pref = -(MU_0 * m0e) / (4 * mp.pi)
-
-    def r_dr(kp):
-        q = mp.sqrt(kp**2 - kd**2)
-        p = mp.sqrt(kp**2 - (1 - WP_CU**2 / (wd * (wd + 1j * GAM_CU))) * kd**2)
-        if mp.re(p) < 0:
-            p = -p
-        return (q**2 - p**2) / (q**2 + p**2 + 2 * p * q / mp.tanh(p * D_CU_PLATE))
-
-    def ig(kp):
-        return kp**2 * mp.besselj(1, kp * x) * r_dr(kp) * mp.exp(-2 * h * mp.sqrt(kp**2 - kd**2))
-
     cut_rows = []
     vals = []
     for mult in [15, 25, 40, 60]:
-        kmax = mult / (2 * h)
-        val = pref * mp.quad(ig, [kd, kmax / 10, kmax / 3, kmax])
+        val = cu_field(wd, h, x, lambda K: local_slab_rTE(wd, K, "drude"), mult)
         vals.append(val)
-        cut_rows.append({"kmax_times_2h": mult, "abs_B_nT": float(abs(val) * 1e9), "phase_deg": float(mp.arg(val) * 180 / mp.pi)})
+        cut_rows.append(
+            {
+                "kmax_times_2h": mult,
+                "abs_B_nT": float(abs(val) * 1e9),
+                "phase_deg": float(mp.arg(val) * 180 / mp.pi),
+            }
+        )
     for i, r in enumerate(cut_rows):
         r["rel_diff_from_60"] = float(abs(vals[i] - vals[-1]) / abs(vals[-1]))
     out["dhital_cutoff_conv"] = cut_rows
+    km_40 = cu_field(wd, h, x, cu_specular_rTE(wd), 40)
+    km_60 = cu_field(wd, h, x, cu_specular_rTE(wd), 60)
+    out["KM_field_40_vs_60_rel_diff"] = float(abs(km_40 / km_60 - 1))
+    out["KM_field_40_vs_60_phase_diff_deg"] = float(abs(mp.arg(km_40 / km_60)) * 180 / mp.pi)
 
-    # 7c. Specular impedance t-cutoff convergence for r_s_KM_spec at f=50 Hz, k_perp=20 m^-1
+    # 7c. Cutoff convergence for the direct k_z integral.
     kp = mp.mpf("20.0")
-    q = mp.sqrt(kp**2 - kd**2)
     t_rows = []
     tvals = []
     for tmax in [10, 20, 30, 45]:
-        def ig_z(t):
-            k = kp * mp.cosh(t)
-            term = -kd**2 + (WP_CU**2 / C_LIGHT**2) * (wd + 1j * V_TR_CU * k) / (wd + 1j * GAM_CU)
-            return k / (k**2 + term)
-        Ikz = 2 * mp.quad(ig_z, [0, min(5, tmax / 2), tmax])
-        zeta = q * Ikz / mp.pi
-        rs = (zeta - 1) / (zeta + 1)
+        rs = cu_specular_direct(wd, kp, tmax)
         tvals.append(rs)
         t_rows.append({"tmax": tmax, "re_rs": float(mp.re(rs)), "im_rs": float(mp.im(rs))})
     for i, r in enumerate(t_rows):
         r["diff_from_45"] = float(abs(tvals[i] - tvals[-1]))
     out["km_impedance_tmax_conv"] = t_rows
 
-    # 7d. Clean Lindhard specular r_TE(0, kp) and exact naive RS diffuse truncation integral (3 pi / 16)
-    def f_T_0_safe(z):
-        if z < mp.mpf("1e-3"):
-            return z**2 - z**4 / 5
-        if z > 50:
-            return 1 - mp.mpf(1) / (5 * z**2) - mp.mpf(3) / (35 * z**4)
-        if abs(z - 1) < mp.mpf("1e-12"):
-            return mp.mpf("0.75")
-        return mp.mpf("0.375") * (1 + z**2) - 3 * (1 - z**2) ** 2 / (16 * z) * mp.log(abs((1 + z) / (1 - z)))
+    # 7d. Clean specular and gauge-truncation checks. Split at z=1 where
+    # the logarithmic derivatives of the static Lindhard function change.
+    chi_L_abs = (ALPHA_QED / (3 * mp.pi)) * (VF_AU_STD / C_LIGHT)
+    zp = mp.mpf("1e-4")
+    edge = mp.sqrt(1 - zp**2)
 
-    chi_L_abs = abs((ALPHA_QED / (3 * mp.pi)) * (VF_AU_STD / C_LIGHT))
-    zp = mp.mpf("1e-4")  # kp = 2.4e6 m^-1 (~ 400 nm)
-    Ikz_spec = (2 / mp.pi) * mp.quad(lambda u: 1 / (zp**2 + u**2 + chi_L_abs * f_T_0_safe(mp.sqrt(zp**2 + u**2))), [0, 0.5, 0.99, 1.01, 5, 50, mp.inf])
-    r_spec = (zp * Ikz_spec - 1) / (zp * Ikz_spec + 1)
-    I_rs_trunc = (1 / mp.pi) * mp.quad(lambda u: f_T_0_safe(mp.sqrt(zp**2 + u**2)) / (zp**2 + u**2), [0, 0.5, 0.99, 1.01, 5, 50, mp.inf])
-    I_rs_zero = (1 / mp.pi) * mp.quad(lambda u: f_T_0_safe(u) / u**2, [0, 0.5, 0.99, 1.01, 5, 50, mp.inf])
+    def zn(u):
+        return mp.sqrt(zp**2 + u**2)
+
+    def spec_theta(theta):
+        z = zp / mp.cos(theta)
+        return 1 / (1 + chi_L_abs * f_T_static(z) / z**2)
+
+    norm = (2 / mp.pi) * mp.quad(spec_theta, [0, mp.acos(zp), mp.pi / 2])
+    r_spec = (norm - 1) / (norm + 1)
+    # Independent direct integration in u = k_z/(2 k_F).
+    norm2 = (2 * zp / mp.pi) * mp.quad(
+        lambda u: 1 / (zp**2 + u**2 + chi_L_abs * f_T_static(zn(u))), [0, zp, edge, mp.inf]
+    )
+    if abs(norm2 - norm) > mp.mpf("1e-30"):
+        raise ArithmeticError("specular Lindhard change of variables")
+    I_rs_trunc = mp.quad(lambda u: f_T_static(zn(u)) / (zp**2 + u**2), [0, edge, mp.inf]) / mp.pi
+    I_rs_zero = mp.quad(lambda u: f_T_static(u) / u**2, [0, 1, mp.inf]) / mp.pi
+    if abs(I_rs_zero - 3 * mp.pi / 16) > mp.mpf("1e-30"):
+        raise ArithmeticError("static kernel integral")
     out["lindhard_halfspace"] = {
         "zp": float(zp),
         "kp_inv_m": float(2 * KF_AU_STD * zp),
         "r_TE_spec_clean_lindhard": float(r_spec),
+        "spec_norm_two_integrals_abs_error": float(abs(norm - norm2)),
         "chi_L_over_2": float(-chi_L_abs / 2),
         "I_rs_trunc_at_zp": float(I_rs_trunc),
         "I_rs_trunc_at_0": float(I_rs_zero),
         "exact_3pi_over_16": float(3 * mp.pi / 16),
         "I_rs_zero_vs_3pi16_err": float(abs(I_rs_zero - 3 * mp.pi / 16)),
-        "rs_series_sum_err": float(abs(mp.nsum(lambda k: 1 / ((2 * k - 3) * (2 * k - 1) ** 2 * (2 * k + 1)), [2, mp.inf]) - (mp.mpf(1) / 3 - mp.pi**2 / 32))),
+        "rs_series_sum_err": float(
+            abs(
+                mp.nsum(lambda k: 1 / ((2 * k - 3) * (2 * k - 1) ** 2 * (2 * k + 1)), [2, mp.inf])
+                - (mp.mpf(1) / 3 - mp.pi**2 / 32)
+            )
+        ),
         "spurious_alpha_minus_kp_inv_m": float(2 * KF_AU_STD * chi_L_abs * I_rs_trunc),
     }
 
     return out
 
 
+def compare_data(new, saved, path=""):
+    """Check all fields. Allow rounding differences on different platforms."""
+    if isinstance(new, dict):
+        if new.keys() != saved.keys():
+            raise ValueError(f"{path}: different fields: {new.keys() ^ saved.keys()}")
+        for key, child in new.items():
+            compare_data(child, saved[key], path + "/" + key)
+    elif isinstance(new, list):
+        if len(new) != len(saved):
+            raise ValueError(f"{path}: different lengths")
+        for i, child in enumerate(new):
+            compare_data(child, saved[i], f"{path}/{i}")
+    elif isinstance(new, float):
+        # NumPy integration uses finite differences and double precision.
+        # Tiny roundoff residuals can vanish on another platform.
+        rtol, atol = (1e-7, 5e-11) if path.startswith("/graphene_2p1/") else (2e-10, 1e-28)
+        if not math.isclose(new, saved, rel_tol=rtol, abs_tol=atol):
+            raise ValueError(f"{path}: {new} differs from {saved}")
+    elif new != saved:
+        raise ValueError(f"{path}: {new} differs from {saved}")
+
+
+def print_domain_results(data):
+    """Display the main numerical comparisons after the short check."""
+    inside = data["inside_domain"]
+    bulk = data["km_obstructions"]
+    print(f"Au bulk inside the cutoff at w/gamma = {inside['w_over_gamma']:g}")
+    print("  k [1/m]     k/kcrit   dT kinetic    dT KM     S_L KM")
+    for row in inside["Au"]:
+        print(
+            f"  {row['k_inv_m']:.2e}  {row['k_over_kcrit']:.6f}   "
+            f"{row['dT_kinetic']:.4e}  {row['dT_KM']:7.3f}   {row['S_KM']:.6f}"
+        )
+    print(f"Au off-shell path at w/(vF k) = {inside['off_shell_path_Au']['w_over_vFk']:g}")
+    for row in inside["off_shell_path_Au"]["rows"]:
+        print(
+            f"  k/kcrit = {row['k_over_kcrit']:.0e}   "
+            f"dL Mermin = {row['dL_Mermin']:.5g}   dL KM = {row['dL_KM']:.6f}"
+        )
+    print("Au bare Maxwell modes and conduction weights (x > 1 extrapolates the law)")
+    for row in bulk["routh_hurwitz_instability_Au"]:
+        x = row["k_over_kcrit"]
+        if x in (0.5, 1.0, 2.0):
+            R = bulk[f"KM_Tr_double_pole_R_k{x}"]
+            W = bulk[f"KM_Tr_spectral_weight_k{x}"]
+            print(
+                f"  x = {x:.1f}   (R,W)/wp^2 = ({R:.1f},{W:+.1f})   "
+                f"max Im w = {row['max_Im_w_rad_s']:+.3e} 1/s   growing = {row['n_growing']}"
+            )
+    print("Fraction of the unrestricted static TE impedance integral above the cutoff")
+    for metal, rows in data["specular_domain"].items():
+        for row in rows:
+            print(f"  {metal}   K = {row['K_inv_m']:.5g} 1/m   fraction = {row['outside_fraction']:.2%}")
+
+
 def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument(
+        "--check",
+        action="store_true",
+        help="compare all checks with verification_data.json without rewriting it",
+    )
+    mode.add_argument(
+        "--check-domain",
+        action="store_true",
+        help="compare just the cutoff, bulk and impedance checks (mpmath only)",
+    )
+    args = parser.parse_args()
     t0 = time.time()
+
     def run_sec(name, fn):
         ts = time.time()
         res = fn()
-        print(f"[done] {name} ({time.time()-ts:.2f}s)", flush=True)
+        print(f"[done] {name} ({time.time() - ts:.2f}s)", flush=True)
         return res
 
     data = {
@@ -1096,23 +1618,44 @@ def main():
             "Au_hw_p_eV": float(HW_P_AU_EV),
             "Au_h_gam_eV": float(H_GAM_AU_EV),
             "Au_vF_KM_m_s": float(VF_AU_KM),
+            "Au_vTr_KM_m_s": float(V_TR_AU),
+            "Au_vL_KM_m_s": float(V_L_AU),
+            "Au_EF_std_eV": float(EF_AU_STD_EV),
             "Au_vF_std_m_s": float(VF_AU_STD),
             "Cu_wp_rad_s": float(WP_CU),
             "Cu_gam_rad_s": float(GAM_CU),
             "Cu_vF_KM_m_s": float(VF_CU_KM),
+            "Cu_vTr_KM_m_s": float(V_TR_CU),
         },
-        "boltzmann": run_sec("boltzmann", verify_boltzmann),
-        "lindhard": run_sec("lindhard", verify_lindhard),
-        "qed_3p1": run_sec("qed_3p1", verify_qed_3p1),
-        "graphene_2p1": run_sec("graphene_2p1", verify_graphene_2p1),
-        "km_obstructions": run_sec("km_obstructions", verify_km_obstructions),
-        "dhital_2026": run_sec("dhital_2026", verify_dhital_2026),
-        "convergence": run_sec("convergence", verify_convergence),
     }
-    data["elapsed_s"] = round(time.time() - t0, 2)
-    with open("submission/PC-001237/verification_data.json", "w") as f:
-        json.dump(data, f, indent=2)
-    print(json.dumps(data, indent=2))
+    tests = [
+        ("boltzmann", verify_boltzmann),
+        ("lindhard", verify_lindhard),
+        ("qed_3p1", verify_qed_3p1),
+        ("graphene_2p1", verify_graphene_2p1),
+        ("inside_domain", verify_inside_domain),
+        ("specular_domain", verify_specular_domain),
+        ("km_obstructions", verify_km_obstructions),
+        ("dhital_2026", verify_dhital_2026),
+        ("convergence", verify_convergence),
+    ]
+    domain_tests = {"inside_domain", "specular_domain", "km_obstructions"}
+    for name, fn in tests:
+        if not args.check_domain or name in domain_tests:
+            data[name] = run_sec(name, fn)
+    if args.check or args.check_domain:
+        saved = json.loads(DATA_PATH.read_text(encoding="utf-8"))
+        if args.check_domain:
+            saved = {key: saved[key] for key in data}
+        compare_data(data, saved)
+        if args.check_domain:
+            print_domain_results(data)
+        label = "Domain checks" if args.check_domain else "All checks"
+        print(f"{label} matched {DATA_PATH.name} within tolerances.")
+    else:
+        DATA_PATH.write_text(json.dumps(data, indent=2, allow_nan=False) + "\n", encoding="utf-8")
+        print(f"Wrote {DATA_PATH.name}.")
+    print(f"Elapsed {time.time() - t0:.2f} s")
 
 
 if __name__ == "__main__":

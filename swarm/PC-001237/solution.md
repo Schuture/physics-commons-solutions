@@ -1,247 +1,684 @@
-# First-Principles Derivation and Refutation of Off-Mass-Shell 3D Nonlocal Drude-Like Permittivities in Metals (PC-001237)
+# PC-001237 · Microscopic tests of the proposed 3D nonlocal permittivities
 
-## Verdict and Main Result
+## Result and scope
 
-**Verdict: `result` (Decisive negative answer / no-go theorem for the proposed 3D ansatz, together with the exact microscopic nonlocal response across kinetic theory, Lindhard/RPA, (3+1)D finite-$(T,\mu)$ QED, 3D Dirac/Weyl semimetals, and bounded half-spaces).**
+**Partial result.** The bulk electron-gas models studied here give a different low-frequency, long-wavelength response from the Klimchitskaya–Mostepanenko (KM) formulas **even within** $0<k<\gamma/v^{\rm Tr}$. Equations (4) and (7) give the transverse and longitudinal responses of a number-conserving gas with momentum relaxation. Along $\omega=\lambda v_F k$ with fixed $0<\lambda\ll1$ and $\gamma>0$, both approach Drude in relative terms as $k\to0$. The KM factors remain different from unity.
 
-Klimchitskaya and Mostepanenko (KM; Phys. Rev. A **105**, 012805 (2022), arXiv:2112.07283, Eq. (7)) proposed phenomenological 3D spatially nonlocal permittivities for metals (in SI relative-permittivity notation, with Gaussian static conductivity $\sigma_{\rm G} = \sigma_{\rm SI}/(4\pi\varepsilon_0)$ and $e^{-i\omega t}$ time dependence):
-$$\varepsilon_{\rm KM}^{\rm Tr}(\omega, k) = \varepsilon_c(\omega) - \frac{\omega_p^2}{\omega(\omega + i\gamma)}\left(1 + i\frac{v^{\rm Tr} k}{\omega}\right), \tag{1a}$$
-$$\varepsilon_{\rm KM}^{\rm L}(\omega, k) = \varepsilon_c(\omega) - \frac{\omega_p^2}{\omega(\omega + i\gamma)}\left(1 + i\frac{v^{\rm L} k}{\omega}\right)^{-1}, \tag{1b}$$
-where $k = |\mathbf{k}| = (k_x^2 + k_y^2 + k_z^2)^{1/2}$, $\varepsilon_c(\omega)$ is the core-electron interband response (modeled by Eq. (25) of arXiv:2112.07283 as gapped Lorentz oscillators), $\omega_p$ is the plasma frequency, $\gamma = 1/\tau$ is the relaxation rate, and $v^{\rm Tr} = v^{\rm L} = \frac{3}{2} v_F^{\rm KM}$ with $v_F^{\rm KM}$ defined in arXiv:2112.07283 Eq. (32) by $\frac{1}{2} m_e (v_F^{\rm KM})^2 = \hbar \omega_p$ (note: for Au, $\hbar\omega_p = 8.9\text{ eV}$ yields $v_F^{\rm KM} = 1.769\times 10^6\text{ m/s}$, which is $26.9\%$ higher than the actual free-electron Fermi velocity $v_F = 1.395\times 10^6\text{ m/s}$ corresponding to $E_F = 5.53\text{ eV}$).
+The comparison concerns the leading spatial corrections and the static limits. At $k=0$ and nonzero frequency both proposed conduction terms reduce to Drude. Agreement in the local limit and good fits over finite bands are compatible with the result. The calculation does not determine the response of every metal or resolve the experimental Casimir puzzle.
 
-**Main Theorem (Summary).**
-1. **Direct first-principles derivations do not produce Eqs. (1a)–(1b) in any regime of $(\omega, k, T, \mu, \gamma)$.** This is proved explicitly from scratch for: (i) semiclassical Boltzmann–BGK, particle-number-conserving Mermin, and momentum-conserving kinetic theories; (ii) 3D finite-$(T,\mu)$ quantum Lindhard/RPA; (iii) the exact (3+1)D finite-$(T,\mu)$ one-loop QED polarization tensor and its hard-thermal/dense-loop (HTL) limit; (iv) massless 3D Dirac/Weyl semimetals; and (v) bounded half-space nonlocal electrodynamics (specular and diffuse).
-2. **Exact structural no-go theorem.** Although Eqs. (1a)–(1b) are mathematically analytic in the upper half-plane (UHP) $\operatorname{Im}\omega > 0$ and satisfy the subtracted Kramers–Kronig (KK) relations (arXiv:2112.07283 Eqs. (26)–(29), verified here to $<10^{-40}$), **no stable, passive, equilibrium, non-superconducting 3D metal** with finite bulk magnetic permeability $\mu(0, k\to 0) = \mu_r$ and finite static compressibility $\partial n/\partial\mu$ can exhibit either $\varepsilon_{\rm KM}^{\rm Tr}$ or $\varepsilon_{\rm KM}^{\rm L}$. Specifically, we prove seven independent obstructions:
-   - **(O1) Asymptotic mismatch** in both on-shell ($v_F k \ll |\omega+i\gamma|$) and off-shell quasistatic ($|\omega| \ll v_F k$) diffusive and ballistic regimes for both $\varepsilon^{\rm Tr}$ and $\varepsilon^{\rm L}$.
-   - **(O2) Non-analyticity at $\mathbf{k}=\mathbf{0}$ and algebraic $r^{-4}$ real-space nonlocality:** $k = |\mathbf{k}|$ is non-analytic at $\mathbf{k}=\mathbf{0}$ and Fourier-transforms to $\mathcal{F}^{-1}[k](\mathbf{r}) = -\frac{1}{\pi^2 r^4}$ ($r > 0$), independent of $\ell = v_F\tau$ and $k_F^{-1}$, whereas microscopic linear response at any $\gamma > 0$ (or fixed $\omega > 0$ with $\gamma=0$) is analytic in $\mathbf{k}^2$.
-   - **(O3) Passivity and FDT violation for all $\omega > 0$ when $k > k_{\rm crit} \equiv \gamma/v^{\rm Tr}$:** $\operatorname{Im}\Delta\varepsilon_{\rm KM}^{\rm Tr}(\omega, k) = \omega_p^2(\gamma - v^{\rm Tr} k)/[\omega(\omega^2+\gamma^2)] < 0$ for **all** $\omega > 0$ whenever $k > k_{\rm crit}$ ($k_{\rm crit}^{-1} = 48.93\text{ nm}$ for Au; $125.16\text{ nm}$ for Cu). Even with realistic gapped core-electron absorption $\varepsilon_c(\omega)$, $\operatorname{Im}\varepsilon_{\rm KM}^{\rm Tr}(\omega,k) < 0$ persists for all sufficiently low $\omega$ and, at large $k$, even on the light line $\omega = ck$.
-   - **(O4) Exact Lehmann positivity bound violation & negative spectral weight:** For any non-relativistic equilibrium quantum system, the zero-frequency double-pole residue $R(k) \equiv -\lim_{\omega\to 0}\omega^2\varepsilon^{\rm Tr}(\omega,k) = \Pi_T(0,k)/\varepsilon_0 = \omega_p^2 - \chi_{j_T j_T}^R(0,k)/\varepsilon_0$ satisfies $R(k) \le \omega_p^2$ for all $\mathbf{k}$, so the finite-$\omega$ $f$-sum weight $\frac{2}{\pi}\int_0^\infty \omega\operatorname{Im}\Delta\varepsilon^{\rm Tr}(\omega,k)\,d\omega = \omega_p^2 - R(k)$ is strictly nonnegative. In KM's ansatz, $R_{\rm KM}(k) = \omega_p^2 v^{\rm Tr} k/\gamma$ grows unboundedly and exceeds $\omega_p^2$ for all $k > k_{\rm crit}$, forcing negative spectral weight.
-   - **(O5) Dynamic electromagnetic instability (Hopf bifurcation at $k = k_{\rm crit}$):** The bulk transverse dispersion equation $\varepsilon_{\rm KM}^{\rm Tr}(\omega,k)\omega^2 - c^2 k^2 = 0$ (for $\varepsilon_c = 1$) reduces under $s = -i\omega$ to the cubic $s^3 + \gamma s^2 + (\omega_p^2 + c^2 k^2) s + (\gamma c^2 k^2 + \omega_p^2 v^{\rm Tr} k) = 0$. Its Routh–Hurwitz discriminant is $a_2 a_1 - a_3 = \omega_p^2(\gamma - v^{\rm Tr} k)$, which vanishes identically at $k = k_{\rm crit}$ and is strictly negative for all $k > k_{\rm crit}$, producing exponentially growing UHP modes ($\operatorname{Im}\omega > 0$; for bare Au, $\operatorname{Im}\omega \approx 1.49\times 10^{13}\text{ rad/s}$ at $k = 2 k_{\rm crit}$, with global peak $\operatorname{Im}\omega^* \approx 1.930\times 10^{13}\text{ rad/s}$ at $k^* \approx 3.423 k_{\rm crit}$, $k^{*-1} \approx 14.30\text{ nm}$).
-   - **(O6) Static screening, compressibility sum rule, and super-diamagnetism:** $\varepsilon_{\rm KM}^{\rm L}(0,k) = \varepsilon_c(0) + \omega_p^2/(\gamma v^{\rm L} k) \propto k^{-1}$ (rather than 3D Thomas–Fermi $k_{\rm TF}^2/k^2$), giving $\lim_{k\to 0} k^2[\varepsilon_{\rm KM}^{\rm L}(0,k)-\varepsilon_c(0)] = 0$ (zero compressibility). In the transverse channel, KM yields $1/\mu_{\rm KM}(0,k) = 1 + B/k \to \infty$ as $k\to 0$ with $B = \omega_p^2 v^{\rm Tr}/(\gamma c^2)$ ($9.95\times 10^7\text{ m}^{-1}$ for Au; $\mu_{\rm KM}(0, k=(500\text{ nm})^{-1}) = 0.0197$), a divergent $\tau$-proportional diamagnetism that contradicts finite equilibrium orbital+spin susceptibility ($\chi_L + \chi_P \sim +7.2\times 10^{-6}$ for free-electron Au, $\mu_r \approx 110$ for Ni).
-   - **(O7) Contradiction with the classical Cu oscillating-dipole experiment (Dhital et al., Phys. Rev. A 114, 062805 (2026), arXiv:2611.25856):** Evaluating Eq. (5) of arXiv:2611.25856 with KM's specular half-space transverse impedance gives $|B_x^{(r)}|$ agreeing with the dissipationless plasma model to $2.3\times 10^{-6}$ relative ($+30.6\%$ to $+93.3\%$ above Drude) and zero phase ($\varphi^{(r)} = 0^\circ$, $\operatorname{Im} B_x^{(r)} = 0$), disagreeing even more strongly with Dhital et al.'s 2026 measurements (which report both $\operatorname{Re} B_x^{(r)} > 0$ and $\operatorname{Im} B_x^{(r)} > 0$ and note plasma deviates by up to $58\%$ with zero phase).
+### Model and known restriction
 
-3. **Resolution of the graphene "double-pole" analogy:** We verify directly that in clean $(2+1)$D Dirac graphene, the exact zero-frequency double pole of $\varepsilon_{\rm 2D}^{\rm Tr}(\omega,k)$ scales as $k^2/\omega^2$ at $T=\mu=0$ (arXiv:2305.16762, Eq. (16)), vanishes identically for $v_F k < 2\mu$ at $T=0, \mu>0$ (McClure vanishing theorem), and scales as $k^3/(T\omega^2)$ for $v_F k \ll k_B T$ at $T>0$ (arXiv:1102.1757). In all cases, graphene's thermal Casimir $r_{\rm TE}(0, k_\perp)$ is tiny ($\approx -3.82\times 10^{-5}$ at $T=0$, $\approx -4.13\times 10^{-7}$ at $T=300\text{ K}, k_\perp = (500\text{ nm})^{-1}$); its thermal Casimir force is governed by $r_{\rm TM}(0, k_\perp)\to 1$, **not** a $r_{\rm TE}\to -1$ double pole. The $k^1$ appearance in KM's 3D ansatz cannot arise from 3D bulk electrodynamics, where $\varepsilon^{\rm Tr}_{\rm 3D} - 1 = -\Pi_T/(\varepsilon_0\omega^2)$ lacks the 2D Coulomb sheet factor $1/(2k)$.
+Use SI relative permittivities, time dependence $e^{-i\omega t}$ and the full bulk wave number $k=|\mathbf k|$. With $\Delta\varepsilon=\varepsilon-\varepsilon_c$ and a core response regular at zero frequency, [KM, Phys. Rev. A **105**, 012805 (2022), arXiv:2112.07283v2, Eq. (8)](https://arxiv.org/pdf/2112.07283#page=5) propose
 
-**All numerical claims are reproduced in 7.4 s on 1 CPU core by:**
+$$
+\Delta\varepsilon_{\rm KM}^{\rm Tr}(\omega,k)
+=-\frac{\omega_p^2}{\omega(\omega+i\gamma)}
+ \left(1+i\frac{v^{\rm Tr}k}{\omega}\right),
+\tag{1a}
+$$
+
+$$
+\Delta\varepsilon_{\rm KM}^{\rm L}(\omega,k)
+=-\frac{\omega_p^2}{\omega(\omega+i\gamma)}
+ \left(1+i\frac{v^{\rm L}k}{\omega}\right)^{-1}
+=-\frac{\omega_p^2}{(\omega+i\gamma)(\omega+i v^{\rm L}k)} .
+\tag{1b}
+$$
+
+Here $\omega_p$ is the conduction plasma frequency, $\gamma=1/\tau$ and both velocities are positive. The known threshold is
+
+$$
+ k_{\rm crit}=\frac{\gamma}{v^{\rm Tr}}=\frac{1}{v^{\rm Tr}\tau},
+ \qquad x=\frac{k}{k_{\rm crit}} .
+$$
+
+- **Mostepanenko and Klimchitskaya**, Int. J. Mod. Phys. A **40**, 2543005 (2025), [arXiv:2506.14955, §5, pp. 7–8, after Eq. (9)](https://arxiv.org/pdf/2506.14955#page=7), explicitly limit their transverse example ($\varepsilon_c=1$, $v=v^{\rm Tr}$) to **$k<\gamma/v$**, ensuring $\operatorname{Im}\varepsilon^{\rm Tr}>0$ for $\omega>0$. The following paragraph describes the Drude-like example as illustrative and disclaims strict validity. Its cross-reference reads “(8)” although the metal example is Eq. (9). We compare the longitudinal partner (1b) over the same small-$k$ range. The loss restriction itself concerns (1a).
+- **Henkel**, Int. J. Mod. Phys. A **40**, 2543007 (2025), [arXiv:2411.12538v2, p. 12, after Eq. (35)](https://arxiv.org/pdf/2411.12538#page=12), already identifies the negative-damping threshold and points out disagreement with Lindhard even at small wave number. In wave-number units the threshold is the reciprocal of the length $v_T\tau$ printed there. We use the sign convention of (1a), which gives the factor $\gamma-v^{\rm Tr}k$ in [KM (2022), Eq. (28)](https://arxiv.org/pdf/2112.07283#page=7).
+
+### Which arguments apply
+
+Write $R(k)=\lim_{\xi\downarrow0}\xi^2\Delta\varepsilon^{\rm Tr}(i\xi,k)$ for the weight of the term $-R/\omega^2$. In the static tests the frequency tends to zero at fixed $k>0$ before $k$ tends to zero. Section 1.3 also considers a joint dynamical limit.
+
+| Bulk range | Conclusion |
+|---|---|
+| $0<x<1$ | **O1, O2, O6.** The kinetic and quantum comparisons in §§1–2 and the static sum rules in §3.4 test the formulas here. At fixed nonzero frequency the kinetic corrections start at $k^2$. The KM corrections start at $k$. Nonzero proper compressibility gives $\Delta\varepsilon^{\rm L}(0,k)\sim k_{\rm TF}^2/k^2$. For bounded static inverse permeability the transverse weight is $O(k^2)$, including zero in the purely kinetic model. KM gives $\Delta\varepsilon^{\rm L}(0,k)\propto1/k$ and $R=\omega_p^2 x$. The conduction loss is positive, the pole weight is below its bound and the modes for $\varepsilon_c=1$ decay. |
+| $x=1$ | **Boundary excluded by the strict inequality.** The conduction loss at positive frequency vanishes, the conduction bound $R\leq\omega_p^2$ is saturated and the transverse modes for $\varepsilon_c=1$ are neutral. |
+| $x>1$ | **O3–O5, extrapolation only.** Negative conduction loss, excess pole weight and, for $\varepsilon_c=1$, growing transverse Maxwell modes occur here (§§3.1–3.3). |
+| Surface observables | The specular impedances use **all** normal wave numbers. The unrestricted examples in §§3.5–3.6 depend on how (1) is extrapolated. They do not test the restricted bulk law in isolation. |
+
+**Contribution beyond the cited comparisons.** We take the threshold, loss sign, qualitative Lindhard mismatch and standard response functions as prior results. [Wang, Phys. Rev. B **111**, 245404 (2025)](https://arxiv.org/abs/2502.10656) also studied a semi-infinite lattice metal. What we claim as new relative to those discussions is the combined test of both KM channels using number conservation, equilibrium magnetism and compressibility, the explicit accounting of pole and continuum weights, the growing-mode calculation for the bare extrapolation, and the split of the specular integral at the stated cutoff.
+
+## 1. Kinetic response (O1)
+
+Consider a normal, isotropic, degenerate 3D gas with parabolic dispersion, electron charge $q_e=-e$ and a spatial Fourier mode $e^{i k z-i\omega t_{\rm lab}}$. In the Fermi-surface approximation, $N_F=3n/(2E_F)$ is the density of states including both spins and $\omega_p^2=ne^2/(\varepsilon_0m)=e^2 N_F v_F^2/(3\varepsilon_0)$. Put $\delta f=-f_0'(E)g(\hat{\mathbf p})$, $t=\hat{\mathbf p}\cdot\hat{\mathbf z}$, $g_0=\langle g\rangle$ and $\mathbf g_1=\langle\hat{\mathbf p}g\rangle$, where brackets denote the uniform angular average. The Lorentz term $(\mathbf v\times\mathbf B)\cdot\nabla_{\mathbf p}f_0$ vanishes at linear order. With a relaxation operator $-\gamma(1-\mathcal P)$ the linearized Boltzmann equation is
+
+$$
+ [\gamma-i(\omega-v_F k t)]g
+ = q_e v_F\mathbf E\cdot\hat{\mathbf p}+\gamma\mathcal P g .
+\tag{2}
+$$
+
+The rate in (2) is a model input. The three choices are $\mathcal P g=0$ (simple relaxation to the fixed background), $g_0$ (number conservation) and $g_0+3\hat{\mathbf p}\cdot\mathbf g_1$ (number and momentum conservation). In the last model $\gamma$ relaxes higher angular moments while preserving the current of a parabolic band. These specified collision models give $\mathbf j=q_e N_F v_F\mathbf g_1$ and $\Delta\varepsilon=i\sigma/(\varepsilon_0\omega)$ for $\mathbf j=\sigma\mathbf E$ in each channel.
+
+Define $u'=(\omega+i\gamma)/(v_F k)$ and $A_n(u')=\frac12\int_{-1}^1t^n/(u'-t)\,dt$. Logs are continued from $\operatorname{Im}u'>0$. Direct integration gives $A_0=\tfrac12\ln[(u'+1)/(u'-1)]$, $A_1=u'A_0-1$, $A_2=u'A_1$ and
+$$
+ \begin{aligned}
+ f_L(0,u')&=-A_1=1-u'A_0,\\
+ f_T(0,u')&=\frac{3u'}{4}\int_{-1}^1\frac{1-t^2}{u'-t}\,dt
+ =\frac{3}{2}u'^2+\frac{3}{2}u'(1-u'^2)A_0 .
+ \end{aligned}
+\tag{3}
+$$
+The first argument anticipates the quantum recoil variable in §2.
+
+### 1.1 Transverse field
+
+For $\mathbf E=E_x\hat{\mathbf x}$, the driven part is odd in $\hat p_x$ and $g_0=0$. Simple relaxation and the number-conserving (semiclassical Mermin) equation therefore give the same transverse result. The $\hat p_x^2$ angular average in (2) gives
+$$
+ \Delta\varepsilon^{\rm Tr}_{\rm kin}
+ =-\frac{\omega_p^2}{\omega(\omega+i\gamma)} f_T(0,u') .
+\tag{4}
+$$
+
+Equation (4) is the semiclassical result in [Henkel, Eqs. (28)–(30)](https://arxiv.org/pdf/2411.12538#page=10). If momentum is also conserved, the driving term $q_e v_F E_x$ is replaced by $q_e v_F E_x+3\gamma g_{1x}$. Specifically
+$g_{1x}=i f_T(0,u')(q_e v_F E_x+3\gamma g_{1x})/[3(\omega+i\gamma)]$.
+Solving for the current gives
+$$
+ \Delta\varepsilon^{\rm Tr}_{\rm mc}
+ =-\frac{\omega_p^2}{\omega}
+ \frac{f_T(0,u')}{\omega+i\gamma[1-f_T(0,u')]} .
+\tag{5}
+$$
+The sign in $1-f_T$ follows from this projection. At $k=0$, $f_T\to1$ and (5) reduces to the lossless $-\omega_p^2/\omega^2$, as required by uniform momentum conservation in a parabolic band.
+
+### 1.2 Longitudinal field
+
+For $\mathbf E=E_z\hat{\mathbf z}$ let $S=i q_e E_z/k$, $\eta=i\gamma/(v_F k)$ and $g_1=g_{1z}$. With $\mathcal P g=0$ the solution has $g_0=S A_1$, $g_1=S A_2$ and
+$$
+ \Delta\varepsilon^{\rm L}_{\rm fixed}
+ =\frac{3\omega_p^2}{v_F^2k^2}\left(1+\frac{i\gamma}{\omega}\right) f_L(0,u').
+\tag{6}
+$$
+It violates continuity since $\omega g_0-v_Fk g_1=-i\gamma g_0$. We do not use (6) as the static screening law.
+
+With $\mathcal P g=g_0$, averaging (2) gives $g_0=S A_1/(1-\eta A_0)$ and $g_1=S A_2+\eta A_1 g_0$. These satisfy $\omega g_0=v_F k g_1$ and yield
+$$
+ \Delta\varepsilon^{\rm L}_{\rm M}
+ =\frac{3\omega_p^2}{v_F^2k^2}
+ \frac{(\omega+i\gamma) f_L(0,u')}{\omega+i\gamma f_L(0,u')} .
+\tag{7}
+$$
+For the momentum-conserving projection the two equations become
+$$
+ \begin{pmatrix}1-\eta A_0&-3\eta A_1\\-\eta A_1&1-3\eta A_2\end{pmatrix}
+ \binom{g_0}{g_1}=S\binom{A_1}{A_2}.
+$$
+Here too $\omega g_0=v_F k g_1$. At $\omega=0$ the number-conserving equations both admit the equilibrium constant $g=-S$, giving the static response $k_{\rm TF}^2/k^2$ with $k_{\rm TF}^2=3\omega_p^2/v_F^2$. Equivalently, take $\omega\to0$ first in (7) at fixed $k>0$.
+
+### 1.3 Which limits test the restricted law
+
+**Fixed nonzero frequency and small $k$.** Put $\Omega=\omega+i\gamma$, $\ell=v_F/\gamma$ and $\Delta\varepsilon_D=-\omega_p^2/(\omega\Omega)$. Expanding $(u'-t)^{-1}$ for $v_F k<|\Omega|$ gives $f_T=1+1/(5u'^2)+O(u'^{-4})$ and $f_L=-1/(3u'^2)-1/(5u'^4)+O(u'^{-6})$. Consequently
+$$
+ \begin{aligned}
+ \frac{\Delta\varepsilon^{\rm Tr}_{\rm kin}}{\Delta\varepsilon_D}
+ &=1+\frac{v_F^2 k^2}{5\Omega^2}+O(k^4),\\
+ \frac{\Delta\varepsilon^{\rm L}_{\rm M}}{\Delta\varepsilon_D}
+ &=1+\frac{v_F^2 k^2}{\Omega^2}\left(\frac35+\frac{i\gamma}{3\omega}\right)+O(k^4).
+ \end{aligned}
+$$
+At the same $\omega$ the corresponding KM factors are $1+i v^{\rm Tr}k/\omega$ and $1-i v^{\rm L}k/\omega+O(k^2)$. The leading local terms coincide. On the light line $ck=\omega$ the KM corrections can be small because $v^{\rm Tr,L}\ll c$. At fixed positive $\omega$, sending $k$ to zero eventually leaves the off-shell range $ck>\omega$. We give a separate off-shell limit below. At nonzero temperature, finite velocity moments and $\gamma>0$ allow the first two derivatives of the kinetic average at $k=0$. Parity removes the linear term. This argument needs no assumption of a convergent Taylor series for unbounded velocities.
+
+**Low-frequency off-shell response inside the domain.** One may take $\omega\downarrow0$ at any fixed sufficiently small $k>0$ so $\omega\ll v_F k\ll\gamma$ and $x<1$. At low frequency (4) has a simple pole. To leading order in $\omega$ its singular part is
+$$
+ \frac{i\omega_p^2}{\gamma\omega}
+ \left[1-\frac{(k\ell)^2}{5}+O((k\ell)^4)\right].
+$$
+In (5) the hydrodynamic current denominator is $\omega+i\nu k^2$ to leading order with $\nu=v_F^2/(5\gamma)$. Only when $|\omega|\ll\nu k^2$ does this give the fixed-$k$ simple pole $i\omega_p^2/(\nu k^2\omega)$. In fact at $u'=i\gamma/(v_F k)$, the integral (3) gives $0<f_T<1$ for all $k>0$ by pairing $t$ and $-t$. Thus neither kinetic response has a finite-$k$ double pole. In contrast, (1a) gives
+$$
+ \Delta\varepsilon^{\rm Tr}_{\rm KM}
+ =-\frac{\omega_p^2 x}{\omega^2}
+  +\frac{i\omega_p^2(1-x)}{\gamma\omega}+O(1).
+$$
+The imaginary coefficient is **positive** for $x<1$.
+
+For $k\ell\ll1$ and $|\omega|\ll\gamma$, (7) reduces at leading order to diffusion,
+$$
+ \Delta\varepsilon^{\rm L}_{\rm M}\simeq
+ \frac{k_{\rm TF}^2}{k^2}\frac{Dk^2}{Dk^2-i\omega},
+ \qquad D=\frac{v_F^2}{3\gamma}.
+$$
+In particular $D k^2\ll|\omega|\ll\gamma$ gives a relative spatial correction $-iD k^2/\omega$. The opposite order $|\omega|\ll Dk^2$ gives static screening. In (1b) the corresponding relaxation scale is $v^{\rm L}k$ and the static response varies as $1/k$.
+
+**A comparison that stays off shell.** Choose $\omega=\lambda v_F k$ with fixed $0<\lambda\ll1$, and take $k\downarrow0$ with $\gamma>0$ fixed. Then $ck>\omega$, $k<k_{\rm crit}$ for all sufficiently small $k$, and $Dk^2/\omega\to0$. In (7), $f_L(0,u')=O(k^2)$ so $i\gamma f_L/\omega=O(k)$. Equations (4) and (7) therefore give
+$$
+ \left(\frac{\Delta\varepsilon^{\rm Tr}_{\rm kin}}{\Delta\varepsilon_D},
+       \frac{\Delta\varepsilon^{\rm L}_{\rm M}}{\Delta\varepsilon_D}\right)
+ \longrightarrow (1,1).
+$$
+Along the same path the two KM ratios are exactly
+$$
+ \left(1+\frac{i v^{\rm Tr}}{\lambda v_F},
+       \left[1+\frac{i v^{\rm L}}{\lambda v_F}\right]^{-1}\right).
+$$
+Thus the discrepancy persists at arbitrarily small positive frequencies inside the stated range, independently of the static limit and of O3–O5. This is a bulk comparison. By isotropy one can choose $\mathbf k$ parallel to an interface, in which case a vacuum wave with this parallel wave number is evanescent. Obtaining a reflection coefficient requires a boundary model (§3.5).
+
+**Ballistic comparison only.** For $\omega\ll\gamma\ll v_F k$, (3)–(5) give $\Delta\varepsilon^{\rm Tr}\sim i3\pi\omega_p^2/(4\omega v_F k)$, and (7) gives $\Delta\varepsilon^{\rm L}\simeq(k_{\rm TF}^2/k^2)[1+i\pi\omega/(2v_F k)]$ to leading order in $\gamma/(v_F k)$ and first order in frequency. With $v^{\rm Tr}\gtrsim v_F$, this regime has $x\gg1$. It supplies no in-domain objection.
+
+### 1.4 In-domain numerical check
+
+Use the Au parameters of §3.1 and the comparison gas with $m=m_e$, $E_F=5.53$ eV, $v_F=\sqrt{2E_F/m_e}=1.395\times10^6\ \mathrm{m/s}$, $k_F=m_e v_F/\hbar$ and $n=k_F^3/(3\pi^2)$. This gas has $\hbar\omega_p=9.024$ eV, distinct from the KM input of 8.9 eV. Normalize each response by its own plasma weight. At $\omega/\gamma=10^{-3}$ define $d_T=|\Delta\varepsilon^{\rm Tr}/\Delta\varepsilon_D-1|$. All three points have $\omega/(v_F k)<0.08$ and $ck/\omega>2700$.
+
+For the static columns define $S_L=(k v_F)^2\Delta\varepsilon^{\rm L}(0,k)/(3\omega_p^2)$ with the same comparison $v_F$ in both models. Equation (7) gives $S_L=1$. Equation (1b) gives $S_L=k v_F^2/(3\gamma v^{\rm L})$. The clean orbital result in §2.1 is a separate equilibrium comparison. Its $k$ values use the same Au reference scale, without assigning a collision rate to the clean gas.
+
+| $k$ ($\mathrm{m}^{-1}$) | $x=R_{\rm KM}/\omega_p^2$ | $d_T$ kinetic | $d_T$ KM | $S_L$ KM | $R_{\rm orb}/\omega_p^2$ |
+|---:|---:|---:|---:|---:|---:|
+| $2\times10^6$ | 0.097868 | $5.2841\times10^{-4}$ | 97.868 | 0.009009 | $6.8897\times10^{-9}$ |
+| $10^6$ | 0.048934 | $1.3221\times10^{-4}$ | 48.934 | 0.004504 | $1.7224\times10^{-9}$ |
+| $5\times10^5$ | 0.024467 | $3.3061\times10^{-5}$ | 24.467 | 0.002252 | $4.3060\times10^{-10}$ |
+
+Halving $k$ reduces the kinetic correction and the clean orbital weight by approximately four. It halves the KM correction and pole weight.
+
+For the **joint off-shell limit** in §1.3, take $\lambda=0.05$, so $ck/\omega\simeq4299$ throughout. Define $d_L$ like $d_T$ using the longitudinal permittivity. As $x$ decreases from $10^{-2}$ to $10^{-4}$, $d_T$ of the kinetic gas falls from $5.523\times10^{-6}$ to $5.523\times10^{-10}$ and $d_L$ of the Mermin gas falls from $0.03501$ to $0.0003503$. The corresponding KM values stay at $38.059$ and $0.999655$. Both checks use only the restricted bulk range.
+
+## 2. Quantum comparisons
+
+These clean calculations identify the equilibrium response omitted by the classical force term in (2). They are benchmarks for the proposed spatial dependence. They do not amount to putting $\gamma=0$ in the restricted KM law.
+
+### 2.1 Three-dimensional Lindhard response
+
+Consider a spin-degenerate parabolic band without a spin magnetic vertex. Let $E_{\mathbf p}=p^2/(2m)$, $\mathbf Q=\hbar k\hat{\mathbf z}$ and $f$ be the occupation per spin. The independent-particle density and transverse current bubbles use
+$$
+ L_h=2\int\frac{d^3p}{(2\pi\hbar)^3}\,h(\mathbf p)
+ \frac{f(E_{\mathbf p})-f(E_{\mathbf p+Q})}
+ {\hbar(\omega+i0^+)+E_{\mathbf p}-E_{\mathbf p+Q}} .
+$$
+For the response to the total field, $\Delta\varepsilon^{\rm L}=-e^2L_1/(\varepsilon_0 k^2)$ and $\Pi_T=ne^2/m+e^2 L_{v_x^2}$, including the diamagnetic contact term. At $T=0$, shift the second occupied sphere to the origin. Set $u=(\omega+i0^+)/(v_F k)$, $z=k/(2k_F)$ and $t=p_z/p_F$. The two denominators give the difference $H(t)=1/(u-z-t)-1/(u+z-t)$ in units of $1/(\hbar k v_F)$. The normalized slice area is $3(1-t^2)/4$ and the slice average of $v_x^2$ is $v_F^2(1-t^2)/4$. This gives the Lindhard/RPA functions
+
+$$
+ \Delta\varepsilon^{\rm L}=\frac{3\omega_p^2}{v_F^2k^2} f_L(z,u),
+ \qquad
+ \Delta\varepsilon^{\rm Tr}=-\frac{\omega_p^2}{\omega^2} f_T(z,u),
+\tag{8}
+$$
+
+$$
+ \begin{aligned}
+ f_L(z,u)&=-\frac{1}{8z}\int_{-1}^{1}(1-t^2)H(t)\,dt
+ =\frac12+\sum_{a=z\pm u}\frac{1-a^2}{8z}\ln\frac{a+1}{a-1},\\
+ f_T(z,u)&=1+\frac{3}{32z}\int_{-1}^{1}(1-t^2)^2H(t)\,dt
+ =\frac38(1+3u^2+z^2)-\sum_{a=z\pm u}\frac{3(1-a^2)^2}{32z}\ln\frac{a+1}{a-1}.
+ \end{aligned}
+\tag{9}
+$$
+
+Both terms in each sum are taken, with the retarded prescription above. These are [Henkel, Eqs. (6)–(10)](https://arxiv.org/pdf/2411.12538#page=5) in relative-permittivity notation. For real $u>0$ put $h_\pm=\max(0,1-(z\pm u)^2)$. The cuts give
+$$
+ \operatorname{Im} f_L=\frac{\pi}{8z}(h_--h_+),
+ \qquad
+ \operatorname{Im} f_T=-\frac{3\pi}{32z}(h_-^2-h_+^2).
+\tag{10}
+$$
+The square in the second formula comes directly from the current vertex. At fixed $0<z<1$ the low-frequency expansions are
+$$
+ \Delta\varepsilon^{\rm L}
+ =\frac{3\omega_p^2}{v_F^2 k^2}
+ \left[f_L(z,0)+\frac{i\pi\omega}{2v_F k}+O(u^2)\right],
+\tag{11a}
+$$
+$$
+ \Delta\varepsilon^{\rm Tr}
+ =-\frac{\omega_p^2}{\omega^2} f_T(z,0)
+  +\frac{3\pi i\omega_p^2(1-z^2)}{4\omega v_F k}+O(1).
+\tag{11b}
+$$
+
+Now $f_L(z,0)=1-z^2/3+O(z^4)$, while $f_T(z,0)=z^2-z^4/5+O(z^6)$. There **is** an orbital double pole. Its weight and the leading weak magnetic susceptibility are
+$$
+ R_{\rm orb}=\omega_p^2 f_T(z,0)=\frac{\omega_p^2 k^2}{4k_F^2}+O(k^4),
+ \qquad \chi_L\simeq-\frac{\omega_p^2}{4c^2 k_F^2}
+ =-\frac{\alpha}{3\pi}\frac{v_F}{c}.
+\tag{12}
+$$
+Here $\alpha=e^2/(4\pi\varepsilon_0\hbar c)$ and $\chi_L\simeq-3.602\times10^{-6}$ in the example gas. This is Landau diamagnetism. The coefficient of $-1/\omega^2$ is **positive**. The continuum accounts for the remaining transverse weight,
+$$
+ \frac{2}{\pi}\int_{0^+}^\infty\omega\operatorname{Im}\Delta\varepsilon^{\rm L}\,d\omega
+ =\omega_p^2,\qquad
+ \frac{2}{\pi}\int_{0^+}^\infty\omega\operatorname{Im}\Delta\varepsilon^{\rm Tr}\,d\omega
+ =\omega_p^2[1-f_T(z,0)].
+\tag{13}
+$$
+For example at $z=0.8$ the normalized transverse weights are 0.4517407 in the continuum and 0.5482593 in the pole.
+
+For this free gas at $T>0$ the occupations and contact term enter the response linearly. Decomposing the Fermi function into steps gives, for $j={\rm L},{\rm Tr}$,
+$$
+ \Delta\varepsilon^j(T,\mu)=\int_0^\infty
+ \frac{\Delta\varepsilon^j(0,\mu')\,d\mu'}
+ {4k_B T\cosh^2[(\mu'-\mu)/(2k_B T)]},
+\tag{14}
+$$
+at the same $\omega,k$. Here $\mu$ is measured from the band edge. The zero-temperature screening coefficient and the coefficient of $k^2$ in $R_{\rm orb}$ scale as $k_F\propto\sqrt{\mu'}$. Both $f_L(z,0)$ and $f_T(z,0)/z^2$ are bounded from (9), so this scaling gives an integrable bound when taking the small-$k$ limit inside (14). At fixed $\mu>0$ the Sommerfeld factor is $1-\pi^2(k_BT/\mu)^2/24+O((k_BT/\mu)^4)$. At $k_BT/\mu=0.05$ it is 0.9989719 compared with 0.9989603 from integration.
+
+### 2.2 One-loop comparison in 3+1 dimensions
+
+For a continuum Dirac gas, use $\hbar=c=k_B=\varepsilon_0=1$, metric $(+---)$, $q=(q_0,0,0,k)$ with $\operatorname{Im}q_0>0$, and $p=(E_p,\mathbf p)$ with $E_p=\sqrt{p^2+m^2}$. Here $\mu$ includes the rest energy and $p_F=\sqrt{\mu^2-m^2}$ at $T=0$ for $\mu>m$. Separate the medium part from the zero-density vacuum polarization, as in the bulk treatment of [Bordag et al.](https://arxiv.org/abs/2107.10369). Define $F(E)=n_F(E-\mu)+n_F(E+\mu)$ with $n_F(y)=(e^{y/T}+1)^{-1}$.
+
+Cutting either fermion line in the thermal part of the retarded bubble puts $p$ on shell. The Dirac trace divided by four is $2p^\mu p^\nu+p^\mu q^\nu+q^\mu p^\nu-g^{\mu\nu}p\cdot q$. Combining the two placements of the on-shell line and the particle and antiparticle weights, the phase-space factor is $4\,d^3p/[(2\pi)^3\,2E_p]$. After azimuthal averaging, with $t=\hat{\mathbf p}\cdot\hat{\mathbf z}$, this gives
+$$
+ \Pi^{\mu\nu}_{\rm mat}(q)=\frac{e^2}{2\pi^2}
+ \int_0^\infty\frac{p^2\,dp}{E_p}F(E_p)
+ \int_{-1}^1 dt\,\sum_{s=\pm1}
+ \frac{2p^\mu p^\nu+s(p^\mu q^\nu+q^\mu p^\nu-g^{\mu\nu}p\cdot q)}
+ {q^2+2s p\cdot q}.
+\tag{15}
+$$
+The two terms contract with $q_\mu$ to $s p^\nu$ and cancel (Ward identity). Our signs give $\Delta\varepsilon^{\rm L}=-\Pi^{00}_{\rm mat}/k^2$ and $\Delta\varepsilon^{\rm Tr}=-\Pi^{11}_{\rm mat}/q_0^2$ for the medium part.
+
+For the transverse angular integral $K_{11}$, put $A_s=q^2+2sE_pq_0$, $B_s=-2spk$, $a_s=-A_s/B_s$ and $L_s=\ln[(a_s-1)/(a_s+1)]$ with the retarded branch. Since $2\langle p_x^2\rangle_\phi=p^2(1-t^2)$, division by $B_s(t-a_s)$ yields
+$$
+ K_{11}=\sum_{s=\pm1}\left[
+ 1-\frac{q^2 L_s}{2B_s}
+ +\frac{p^2}{B_s}\left(-2a_s+(1-a_s^2)L_s\right)\right].
+\tag{16}
+$$
+
+**Massive gas.** In the static limit, with $a=k/(2p)$, this is
+$$
+ K_{11}(0,k)=1-\frac{1+a^2}{2a}\ln\left|\frac{1+a}{1-a}\right|
+ =-\frac{k^2}{3p^2}+O((k/p)^4)\qquad(p\gg k).
+$$
+For $m>0$, the interval $p<k$ of (15) contributes $O(k^3/m)$ after $p=k t$ since the singularity at $t=1/2$ is logarithmic. For $p\ge k$ one can bound $|p^2 K_{11}/k^2|$ uniformly. Thus
+$$
+ -\lim_{k\to0}\frac{\Pi_{\rm mat}^{11}(0,k)}{k^2}
+ =\frac{2\alpha}{3\pi}\int_0^\infty \frac{F(E_p)}{E_p}\,dp
+ \xrightarrow{\ T=0,\,\mu>m\ }
+ \frac{2\alpha}{3\pi}\operatorname{arsinh}(p_F/m).
+\tag{17}
+$$
+In SI the argument is $p_F/(mc)$. The left side is $1-\mu_r^{-1}$ for this contribution and equals the susceptibility to first order in the small magnetic response. For $p_F\ll mc$, (17) gives the Pauli plus Landau value $2\alpha v_F/(3\pi c)\simeq+7.20\times10^{-6}$ for the comparison gas. Thus the corresponding $R\simeq-c^2 k^2(\chi_P+\chi_L)$ has the opposite sign to the orbital-only weight (12). The wave-number power is unchanged.
+
+**Electric screening.** For the temporal component the static angular integral in (15) is
+$$
+ K_{00}(0,k)=-2-\frac{2E_p^2-k^2/2}{pk}\ln\left|\frac{2p+k}{2p-k}\right|
+ \longrightarrow -2(1+E_p^2/p^2) .
+$$
+The limit is at fixed $p>0$. The integral over $p<k$ is $O(k(m+k))$ by the same rescaling as above. For $p\ge k$, $p^2|K_{00}|/E_p$ is bounded by a constant times $E_p$. Thus
+$$
+ -\lim_{k\downarrow0}\Pi^{00}_{\rm mat}(0,k)
+ =\frac{e^2}{\pi^2}\int_0^\infty F(E_p)\left(\frac{p^2}{E_p}+E_p\right)dp
+ =e^2\frac{\partial n_{\rm net}}{\partial\mu}.
+$$
+Indeed $n_{\rm net}=\int_0^\infty p^2[n_F(E_p-\mu)-n_F(E_p+\mu)]\,dp/\pi^2$. Differentiating gives $-p E_p\,dF/dp$ in the integrand, and integration by parts gives the stated result. This is the 3D screening coefficient used in §3.4.
+
+For $m=0$ the coefficient is the Debye mass squared $m_D^2=e^2(\mu^2/\pi^2+T^2/3)$. To leading hard thermal or dense loop order for the massless gas, $|q_0|,k\ll\max(T,|\mu|)$ at fixed $q_0/k$ away from the light cone, the angular functions reduce to (3) with $u'=q_0/k$ and $\omega_p^2=m_D^2/3$. This approximation has $f_T(0,0)=0$. It omits the static magnetic term of higher order in $k$.
+
+**Point nodes.** For $m=T=0$, $\mu>0$ and $k\ll\mu$, (16) gives $3\int_0^\mu p K_{11}(0,k)\,dp/k^2=-\ln(2\mu/k)-5/6+O(k^2/\mu^2)$. The logarithm comes from $p\gg k$ where the integrand scales as $1/p$. In a linear three-dimensional Dirac band one must also include the filled bands. To logarithmic accuracy the vacuum term cuts off the matter logarithm at the band scale $\Lambda$, giving a diagonal static orbital kernel proportional to
+$k^2\ln[\Lambda/\max(|\mu|, k_BT,\hbar v_F k)]$
+with $\Lambda$ an energy. The infrared log can remain at a neutral, zero-temperature point node. At nonzero doping or temperature its growth stops. At exact neutrality and zero temperature the assumptions of finite metallic compressibility and bounded magnetic response in §3.4 need not hold. This comparison refers to isotropic Dirac or Weyl point nodes and does not include gyrotropic terms or line nodes. See [Koshino and Hizbullah](https://arxiv.org/abs/1510.02191) for the orbital susceptibility.
+
+### 2.3 What the graphene analogy establishes
+
+The sheet convention in [KM (2023), Eqs. (14) and (16)](https://arxiv.org/pdf/2305.16762#page=4) uses a two-dimensional wave number $K$ and sheet conductivity $\sigma_T$. If $P(K)=\lim_{\xi\downarrow0}\xi\sigma_T(i\xi,K)$, then
+$$
+ \varepsilon_{\rm 2D}^{\rm Tr}-1=\frac{iK\sigma_T}{2\varepsilon_0\omega},
+ \qquad R_{\rm 2D}=\frac{K P(K)}{2\varepsilon_0},
+ \qquad r_{\rm TE}(0,K)=-\frac{\mu_0 P(K)}{2K+\mu_0 P(K)} .
+$$
+At $T=\mu=0$, $\sigma_T(i\xi,K)=\pi\alpha\varepsilon_0 c\sqrt{v_F^2K^2+\xi^2}/\xi$ for ideal gapless graphene. Hence $P_0=\pi\alpha\varepsilon_0 c v_F K$ and $R_{\rm 2D}=\pi\alpha c v_F K^2/2$. Taking $v_F=c/300$ gives $r_{\rm TE}=-\pi\alpha v_F/(2c+\pi\alpha v_F)=-3.821\times10^{-5}$.
+
+At zero temperature with doping, [Koshino, Arimura and Ando, Eq. (7)](https://arxiv.org/pdf/0903.1690#page=2) give the static multiplier $P/P_0=F(y)$ with $y=2|\mu|/(\hbar v_F K)$,
+$$
+ F(y)=
+ \begin{cases}
+ 1-\dfrac{2}{\pi}\big(\arcsin y-y\sqrt{1-y^2}\big),&0\le y<1,\\
+ 0,& y\ge1 .
+ \end{cases}
+$$
+A thermal average over both signs of chemical potential as in (14) gives for $\hbar v_F K\ll k_B T$, using $\int_0^1 F(y)\,dy=8/(3\pi)$,
+$$
+ \frac{P}{P_0}\simeq
+ \frac{2\hbar v_F K}{3\pi k_B T}\operatorname{sech}^2\!\frac{\mu}{2k_B T}.
+$$
+Thus $R_{\rm 2D}$ scales as $K^3/T$ in this limit at neutrality. At 300 K and $K=2\times10^6\ \mathrm{m}^{-1}$ the leading TE amplitude is $-4.13\times10^{-7}$. The weak static TE contribution is consistent with the dominance of TM in the thermal limit discussed by [Fialkovsky, Marachevsky and Vassilevich](https://arxiv.org/abs/1102.1757). In a 3D bulk medium $R=\Pi_T/\varepsilon_0$. The sheet factor $K/2$ is absent. A double pole in the sheet convention therefore supplies no derivation of (1a).
+
+## 3. The cutoff, static tests and surface integrals
+
+### 3.1 The known loss threshold (O3)
+
+At each $k$, (1a) has the useful decomposition
+
+$$
+\Delta\varepsilon^{\rm Tr}_{\rm KM}
+=-\omega_p^2\left[\frac{x}{\omega^2}
+           +\frac{1-x}{\omega(\omega+i\gamma)}\right].
+\qquad
+\operatorname{Im}\Delta\varepsilon^{\rm Tr}_{\rm KM}
+=\frac{\omega_p^2(\gamma-v^{\rm Tr}k)}
+       {\omega(\omega^2+\gamma^2)}\quad(\omega>0).
+\tag{18}
+$$
+
+This reproduces the **known** sign criterion after Eq. (9) of [Mostepanenko and Klimchitskaya (2025)](https://arxiv.org/pdf/2506.14955#page=7) and the negative damping discussed after Eq. (35) of [Henkel (2025)](https://arxiv.org/pdf/2411.12538#page=12). With $e^{-i\omega t}$, $\operatorname{Re}\sigma_T=\varepsilon_0\omega\operatorname{Im}\Delta\varepsilon^{\rm Tr}$. It is positive for $x<1$, zero at $x=1$, and **only the extrapolation** $x>1$ has negative loss at every positive frequency. By contrast, the imaginary part of (1b) is $\omega_p^2\omega(\gamma+v^{\rm L}k)/[(\omega^2-\gamma v^{\rm L}k)^2+\omega^2(\gamma+v^{\rm L}k)^2]>0$.
+
+For reproducibility we use the Au parameters $\hbar\omega_p=8.9$ eV and $\hbar\gamma=35.7$ meV from [KM (2022), §IV](https://arxiv.org/pdf/2112.07283#page=8), and the Cu parameters $\omega_p=1.12\times10^{16}\ \mathrm{s}^{-1}$ and $\gamma=1.93\times10^{13}\ \mathrm{s}^{-1}$ from [Dhital et al. (2026), §VI](https://arxiv.org/pdf/2611.25856). We set $v^{\rm Tr}=v^{\rm L}=1.5\sqrt{2\hbar\omega_p/m_e}$, using the scale in KM Eq. (33) for Au and extending that convention to Cu as an illustration. This velocity prescription differs from using the Fermi energy of the comparison gas in §1. The resulting values are
+
+$$
+ k_{\rm crit}=\gamma/v^{\rm Tr}=
+ \begin{cases}
+ 2.0436\times10^7\ \mathrm{m}^{-1}\simeq(48.93\ \mathrm{nm})^{-1}
+ &\text{Au},\\
+ 7.9900\times10^6\ \mathrm{m}^{-1}\simeq(125.16\ \mathrm{nm})^{-1}
+ &\text{Cu}.
+ \end{cases}
+\tag{19}
+$$
+
+The two rational functions are analytic in the open upper half $\omega$-plane even at $x>1$. In particular, the dispersion relation for (1a) on the imaginary axis includes $R/\xi^2$ in addition to the integral of $2\omega\operatorname{Im}\Delta\varepsilon^{\rm Tr}/[\pi(\omega^2+\xi^2)]$. The subtracted Kramers–Kronig checks in §5 agree on both sides of the threshold. Analyticity of the constitutive function alone guarantees neither positive dissipation nor stability of solutions of Maxwell's equations coupled to it.
+
+For fixed $x>1$ the negative term in (18) grows in magnitude as $1/\omega$ at low frequency. A regular passive interband core with $\operatorname{Im}\varepsilon_c=O(\omega)$ cannot compensate it in this limit. The all-positive-frequency sign statement in (18) concerns **the conduction term**. Interband absorption can change the total sign at finite frequencies, as illustrated in §3.3.
+
+### 3.2 Pole and continuum weights (O4)
+
+Consider an equilibrium parabolic band with minimal coupling and diamagnetic weight $D_0=ne^2/m=\varepsilon_0\omega_p^2$. Define the transverse response by $j_T=-\Pi_T A_T$ and $\Pi_T=D_0-\chi_{jj}$. Thus $\Delta\varepsilon^{\rm Tr}=-\Pi_T/(\varepsilon_0\omega^2)$. For the paramagnetic current $J_T$ in volume $V$, let $p_n$ be the thermal probabilities. With this sign convention the static Lehmann sum is
+
+$$
+ \chi_{jj}(0,k)=\frac{1}{V}\sum_{n,m\, :\, E_m\ne E_n}
+ \frac{p_n-p_m}{E_m-E_n}
+ |\langle n|J_T(\mathbf k)|m\rangle|^2\ \ge 0 .
+\tag{20}
+$$
+
+The probabilities decrease with energy within each number sector. The retarded sum omits exactly degenerate transitions. In an isothermal susceptibility the corresponding limiting quotient is also nonnegative. In particular $R=\Pi_T(0,k)/\varepsilon_0\le\omega_p^2$. Equivalently, comparing the large-imaginary-frequency coefficient $\omega_p^2/\xi^2$ with the subtracted dispersion relation gives
+
+$$
+ W(k)+R(k)=\omega_p^2,\qquad
+ W(k)=\frac{2}{\pi}\int_{0^+}^\infty
+    \omega\operatorname{Im}\Delta\varepsilon^{\rm Tr}(\omega,k)\,d\omega .
+\tag{21}
+$$
+
+Here $W$ excludes the zero-frequency weight and includes any finite-frequency lines. The bound uses the oscillator strength of the specified sector. For a total multiband response one must use its corresponding total weight.
+
+Equation (18) gives $R/\omega_p^2=x$ from the low-frequency limit. Integrating the proposed law over positive frequencies gives $W/\omega_p^2=1-x$. Thus KM satisfies the **identity** (21) algebraically even where it violates **positivity**. For $x=0.5,1,2$ the pairs $(R,W)/\omega_p^2$ are $(0.5,0.5)$, $(1,0)$ and $(2,-1)$, respectively. Only $x>1$ violates the upper bound. O3 and O4 reflect the same sign problem. Neither supplies an objection at $x<1$.
+
+### 3.3 Bulk Maxwell modes of the extrapolation (O5)
+
+Take $\varepsilon_c=1$, no separate magnetic permeability, a real $k>0$ and $s=-i\omega$. Growth means $\operatorname{Re}s=\operatorname{Im}\omega>0$. We count the temporal roots for one transverse polarization. The other polarization has the same dispersion. On clearing $s+\gamma$ in the transverse dispersion equation $\omega^2\varepsilon^{\rm Tr}-c^2 k^2=0$, one obtains
+
+$$
+ P(s)=(s+\gamma)(s^2+\omega_p^2+c^2 k^2)+\omega_p^2\gamma(x-1)
+ =s^3+\gamma s^2+(\omega_p^2+c^2 k^2)s+\gamma c^2 k^2+\omega_p^2 v^{\rm Tr}k .
+\tag{22}
+$$
+
+For $x\ne1$ all coefficients are positive, and the first column of the Routh array is
+
+$$
+ 1,\qquad\gamma,\qquad
+ \frac{\gamma(\omega_p^2+c^2 k^2)-(\gamma c^2 k^2+\omega_p^2 v^{\rm Tr}k)}{\gamma}
+ =\omega_p^2(1-x),\qquad
+ \gamma c^2 k^2+\omega_p^2 v^{\rm Tr}k .
+\tag{23}
+$$
+
+- **$0<x<1$.** All three roots have negative real part.
+- **$x=1$.** The conduction term simplifies to $-\omega_p^2/\omega^2$. The factor $s+\gamma$ cancels. The physical frequencies are $\omega=\pm\sqrt{\omega_p^2+c^2k^2}$, with no growth.
+- **$x>1$.** Two sign changes give two roots in the open right half-plane. No positive real $s$ can solve a polynomial with these coefficients, so the two roots form a growing conjugate pair in $s$. These are poles of the coupled electromagnetic response. The permittivity itself remains analytic in the open upper half-plane.
+
+For the Au parameters in (19), direct roots give the following rates. Negative values indicate decay. This test requires the constitutive law at the mode frequencies as well as the stated $k$. For instance, at $x=2$ the extrapolated mode has $\hbar|\operatorname{Re}\omega|=12.01$ eV. A low-frequency fit alone cannot predict such a mode.
+
+| $x$ | $\max\operatorname{Im}\omega/\omega_p$ | $\max\operatorname{Im}\omega$ ($\mathrm{s}^{-1}$) | Growing roots |
+|---:|---:|---:|---:|
+| 0.50 | $-9.5385\times10^{-4}$ | $-1.290\times10^{13}$ | 0 |
+| 0.99 | $-1.6696\times10^{-5}$ | $-2.258\times10^{11}$ | 0 |
+| 1.00 | 0 | 0 | 0 |
+| 1.01 | $+1.6583\times10^{-5}$ | $+2.242\times10^{11}$ | 2 |
+| 2.00 | $+1.1013\times10^{-3}$ | $+1.489\times10^{13}$ | 2 |
+
+**Peak of the bare extrapolation.** To distinguish the numerical maximum from a first-order estimate, put $g=\gamma/\omega_p$ and $a=(c k_{\rm crit}/\omega_p)^2$. If the growing roots in units of $\omega_p$ are $y\pm i b$, the third root is $-g-2y$. Substitution into (22) gives
+
+$$
+ 2y\big[(g+2y)^2+1+a x^2\big]=g(x-1).
+$$
+
+For $x>1$ the left side increases strictly with $y>0$, and $y$ tends to zero at both endpoints $1$ and $\infty$. Setting $dy/dx=0$ gives $y=g/(4ax)$ and
+$$
+ a x(x-2)-1-g^2\left(1+\frac{1}{2ax}\right)^2=0 .
+$$
+The left side increases strictly from a negative value to positive infinity on $x>1$. The maximum lies at $x=3.42308046$ for Au, with $\operatorname{Im}\omega=1.930\times10^{13}\ \mathrm{s}^{-1}$. Dropping the $g^2$ term gives the nearby estimate $1+\sqrt{1+1/a}=3.42303308$.
+
+**Core dependence.** With a single illustrative oscillator
+$\varepsilon_c=1+4\omega_1^2/(\omega_1^2-\omega^2-i\gamma_1\omega)$,
+$\hbar\omega_1=3.5$ eV and $\hbar\gamma_1=1.0$ eV, the dispersion polynomial becomes
+$$
+ (s^2+\gamma_1 s+\omega_1^2)P(s)+4\omega_1^2 s^2(s+\gamma).
+$$
+At $x=1$ the same common factor must be removed. **Inside the domain** one can also check this core without root finding. Divide the original equation $s^2\varepsilon^{\rm Tr}(is,k)+c^2k^2=0$ by $s$ to obtain
+$$
+ s+\frac{c^2k^2+\omega_p^2 x}{s}
+ +\frac{\omega_p^2(1-x)}{s+\gamma}
+ +\frac{4\omega_1^2}{s+\gamma_1+\omega_1^2/s}=0 .
+$$
+If $\operatorname{Re}s>0$, then $\operatorname{Re}(1/s)>0$. For $0\le x\le1$ the real part of the left side is strictly positive, excluding growing modes.
+
+**Outside the domain**, the oscillator example gives $\max\operatorname{Im}\omega/\omega_p=-1.441\times10^{-4}$ at $x=15$ and $+3.857\times10^{-5}$ at $x=20$. It illustrates a change of stability between those points. At $x=2$ the total loss is already negative at $\hbar\omega=10$ meV by (18) with this core. A negative loss interval and the frequency of a growing Maxwell mode are distinct tests. The bare cubic does not locate the onset for a measured interband response.
+
+### 3.4 Small wave number and static sum rules inside the domain (O2, O6)
+
+These tests need only an arbitrarily small interval $0<k<k_{\rm crit}$ at **fixed** $\gamma>0$. They apply independently of any choice for $k\ge k_{\rm crit}$.
+
+**O2. Dependence on the vector $\mathbf k$.** At fixed $\omega\ne0$ the normalized KM conduction factors have opposite linear corrections $\pm i v^{\rm Tr,L}|\mathbf k|/\omega$. Along a signed Cartesian component the first derivative jumps at the origin. Section 1 obtains a zero derivative in the kinetic models by angular averaging. Isotropy alone allows $|\mathbf k|$. The regularity assertion is model dependent. For the *unrestricted* scalar multiplier, a radial Fourier integral with regulator $a>0$ gives
+
+$$
+ \int\frac{d^3k}{(2\pi)^3}\, k\,e^{-ak+i\mathbf k\cdot\mathbf r}
+ =\frac{3a^2-r^2}{\pi^2(r^2+a^2)^3}
+ \longrightarrow -\frac{1}{\pi^2 r^4}\quad(r>0,\ a\downarrow0).
+\tag{24}
+$$
+
+The cusp itself is an in-domain statement. Equation (24) illustrates it and does not specify the entire real-space kernel of a cutoff theory.
+
+**O6. Longitudinal screening.** Take a 3D metal with finite positive $\partial n/\partial\mu$ at fixed temperature and a neutralizing background. Its proper static number response to a shift of local chemical potential approaches this derivative. For electrostatic potential $\phi_{\rm tot}$ this gives $\rho_{\rm ind}/\phi_{\rm tot}\to-e^2(\partial n/\partial\mu)$ in the long-wavelength limit. Using $\rho_{\rm ind}=-\varepsilon_0 k^2\Delta\varepsilon^{\rm L}\phi_{\rm tot}$ gives the compressibility sum rule
+
+$$
+ \lim_{k\downarrow0}k^2\Delta\varepsilon^{\rm L}(0,k)
+ =\frac{e^2}{\varepsilon_0}\frac{\partial n}{\partial\mu}
+ =k_{\rm TF}^2>0.
+$$
+
+This uses the response to the **total** potential, before the Coulomb screening denominator relating it to the external potential. See [Shastry and Arciniaga, Eqs. (D.10)–(D.11), (E.1)–(E.3)](https://arxiv.org/pdf/2111.04891#page=34) for this distinction and the order of limits. They include the background dielectric constant in the Coulomb interaction. Here the relative permittivities are referred to vacuum and $\varepsilon_c$ is added separately. Equations (7) and (8) give the required limit. For (1b) at fixed $k>0$,
+
+$$
+ \Delta\varepsilon^{\rm L}_{\rm KM}(0,k)=\frac{\omega_p^2}{\gamma v^{\rm L} k},
+ \qquad k^2\Delta\varepsilon^{\rm L}_{\rm KM}(0,k)
+ =\frac{\omega_p^2 k}{\gamma v^{\rm L}}\longrightarrow0.
+$$
+
+Thus this formula cannot give the static response of a system with nonzero proper compressibility all the way down to $k=0$.
+
+**O6. Equilibrium magnetism.** Include the transverse magnetization current in the nonlocal electric response and use no separate magnetic factor for it. In an isotropic normal state with a static constitutive limit, write $\mathbf M=(1-\mu_r^{-1})\mathbf B/\mu_0$. For $\mathbf k\cdot\mathbf A_T=0$ one has $\mathbf B=i\mathbf k\times\mathbf A_T$ and
+$\mathbf j_M=i\mathbf k\times\mathbf M=(1-\mu_r^{-1})k^2\mathbf A_T/\mu_0$. Comparison with $\mathbf j_T=-\varepsilon_0 R\mathbf A_T$ gives
+
+$$
+ R(k)=c^2k^2[\mu_r^{-1}(0,k)-1].
+$$
+
+The same relation follows from [Henkel, Appendix A, Eq. (40)](https://arxiv.org/pdf/2411.12538#page=13) in relative units, since $\omega^2\varepsilon^{\rm L}\to0$ at fixed $k>0$ here. Bounded **inverse** static permeability, for example $\mu_r\to\mu_*\in(0,\infty)$, implies $R=O(k^2)$. By (18), KM requires
+$$
+ R_{\rm KM}=\omega_p^2 x,\qquad
+ \mu_{r,\rm KM}^{-1}(0,k)=1+\frac{B}{k},\qquad
+ B=\frac{\omega_p^2}{c^2 k_{\rm crit}}.
+$$
+Here $B$ denotes a wave number, distinct from the magnetic field $\mathbf B$. With (19), $B=9.954\times10^7\ \mathrm{m}^{-1}$ for Au and $1.747\times10^8\ \mathrm{m}^{-1}$ for Cu. At the bulk wave number $k=2\times10^6\ \mathrm{m}^{-1}$, the Au example has $x=0.09787$ and $\mu_{r,\rm KM}=0.01970$. As $k\downarrow0$ the inverse permeability diverges and $\mu_{r,\rm KM}\to0$. Merely assuming that $\mu_r$ is finite would not exclude this limit.
+
+The static contradiction uses an ordinary normal state, a regular core, and the equilibrium order of limits. It does not require a sign assumption on orbital or spin susceptibility. Sending $\gamma\to0$ first at fixed $k>0$ would leave the specified domain.
+
+### 3.5 What the Casimir impedances sample
+
+**The cutoff applies to the full three-dimensional wave number.** Let $K=k_\perp>0$ be the wave number parallel to a planar interface. For a vacuum evanescent component $K>\omega/c$ at positive real frequency. The real integration variable $k_z$ labels the bulk Fourier components in the specular construction and differs from the vacuum decay constant. The [2022 KM calculation, Eqs. (2), (5), (7), (8) and (10)](https://arxiv.org/pdf/2112.07283#page=4) integrates over $K$ in the Lifshitz formula and over $-\infty<k_z<\infty$ in **each** specular surface impedance. For example, in the nonmagnetic case, with $q=\sqrt{K^2+\xi^2/c^2}$ and $k=\sqrt{K^2+k_z^2}$, the dimensionless TE impedance and reflection amplitude are
+
+$$
+ Z_{\rm TE}(i\xi,K)=\frac{\xi}{\pi c}\int_{-\infty}^{\infty}
+ \frac{dk_z}{k^2+\xi^2\varepsilon^{\rm Tr}(i\xi,k)/c^2},
+ \qquad
+ r_{\rm TE}=\frac{cq Z_{\rm TE}-\xi}{cq Z_{\rm TE}+\xi}.
+$$
+
+For $0<K<k_{\rm crit}$, the exact in-domain segment is
+$|k_z|<\sqrt{k_{\rm crit}^2-K^2}$.
+Both tails use $k>k_{\rm crit}$. For $K\ge k_{\rm crit}$ the entire integral except possibly one point lies above the cutoff. The gap factor $e^{-2aq}$ at separation $a$ suppresses large $K$ but does not truncate $k_z$.
+
+In [§IV, p. 8, discussion of Fig. 1](https://arxiv.org/pdf/2112.07283#page=8), KM identify Eqs. (2), (5), (7) and (10) as the basis for their Au pressure calculation. Their [static TE expressions (17)–(21)](https://arxiv.org/pdf/2112.07283#page=6) integrate over the full range, and the nonzero-frequency [TM and TE integrals (23), (25)](https://arxiv.org/pdf/2112.07283#page=7) also extend to infinity. O3–O5 concern the transverse input, which enters TE directly and also contributes to TM at nonzero frequency. The static TM limit uses the longitudinal response. Restricting the transverse law as in the 2025 discussion leaves the TE integral undetermined.
+
+**Quantifying the extrapolation.** In the unrestricted model, $\xi^2\varepsilon^{\rm Tr}(i\xi,k)/c^2\to Bk$ with $B$ from §3.4. For a regular passive core the integrand without its prefactor is bounded by $1/k^2$, integrable in $k_z$ at fixed $K>0$. The impedance itself vanishes linearly with $\xi$. Set $k_z=K\tan\theta$ and use evenness to obtain the finite combination entering the static reflection amplitude,
+
+$$
+ \zeta(K)=\lim_{\xi\downarrow0}\frac{cq Z_{\rm TE}}{\xi}
+ =\frac{K}{\pi}\int_{-\infty}^{\infty}\frac{dk_z}{k^2+Bk}
+ =\frac{2}{\pi}\int_0^{\pi/2}\frac{K\,d\theta}{K+B\cos\theta},
+ \qquad r_{\rm TE}(0,K)=\frac{\zeta-1}{\zeta+1}.
+$$
+
+Split at $\theta_c=\arccos(K/k_{\rm crit})$ for $K<k_{\rm crit}$ and at zero otherwise. Let $\zeta_{<}$ and $\zeta_{>}$ denote the integrals below and above $\theta_c$. There is a simple check on the outside fraction for the tabulated $B>K$. Put $u=\tan(\theta/2)$ and $\rho=\sqrt{(B-K)/(B+K)}$. Then $d\zeta=4K\,du/[\pi(K+B)(1-\rho^2 u^2)]$. For $0<K<k_{\rm crit}$,
+
+$$
+ \frac{\zeta_{>}}{\zeta}
+ =1-\frac{\operatorname{artanh}\!\left(\rho\sqrt{\frac{k_{\rm crit}-K}{k_{\rm crit}+K}}\right)}
+          {\operatorname{artanh}\rho}.
+$$
+
+For $K\ge k_{\rm crit}$ the fraction is one. The following numbers are for Au. The last column uses the sum of the two pieces.
+
+| $K$ ($\mathrm{m}^{-1}$) | $K/k_{\rm crit}$ | $\zeta_{<}$ | $\zeta_{>}$ | $\zeta_{>}/\zeta$ | $r_{\rm TE}(0,K)$ |
+|---:|---:|---:|---:|---:|---:|
+| $2\times10^6$ | 0.09787 | 0.036193 | 0.022663 | 38.51% | $-0.888832$ |
+| $2\times10^7$ | 0.97868 | 0.022166 | 0.276547 | 92.58% | $-0.539987$ |
+| $k_{\rm crit}$ | 1 | 0 | 0.302564 | 100% | $-0.535433$ |
+
+These are **fractions of the static impedance integral**. They do not measure a force contribution or error. The integrand on the imaginary axis is positive on both sides. O3–O5 diagnose the real-frequency bulk law used to supply the tails. They do not imply a singular Matsubara integral, an instability of a specific plate geometry, or a sharp plate separation at $k_{\rm crit}^{-1}$. A large-$k$ completion would need a new evaluation. For example, imposing the same sharp cutoff on the vacuum integral ($B=0$) would replace $\zeta=1$ by $2\theta_c/\pi$ and introduce artificial reflection.
+
+**Real-frequency check.** Substitute $\xi=-i(\omega+i0^+)$ in the impedance expression as a formal test of the unrestricted law. The real part of the resulting integrand is proportional to $\operatorname{Im}\varepsilon^{\rm Tr}/|k^2-\omega^2\varepsilon^{\rm Tr}/c^2|^2$ with positive prefactor at $\omega>0$. For the illustrative core in §3.3 and $\hbar\omega=10$ meV, the Au split gives
+
+| $K/k_{\rm crit}$ | $\operatorname{Re} Z_{<}$ | $\operatorname{Re} Z_{>}$ | $\operatorname{Re} Z_{\rm TE}$ |
+|---:|---:|---:|---:|
+| 0.5 | $+4.602\times10^{-5}$ | $-4.448\times10^{-5}$ | $+1.541\times10^{-6}$ |
+| 0.7 | $+1.449\times10^{-5}$ | $-4.551\times10^{-5}$ | $-3.102\times10^{-5}$ |
+
+The negative total at $K=0.7k_{\rm crit}$ comes from the **outside** contribution. Neither row gives a negative in-domain resistance. The calculation makes no assumption that a medium with growing modes admits a stable steady state.
+
+**Microscopic comparison.** In the collisional kinetic model (4) with no separate magnetic response, $\xi^2\Delta\varepsilon^{\rm Tr}(i\xi,k)\to0$ and $\zeta=1$, so $r_{\rm TE}(0,K)=0$. For clean orbital Lindhard response replace $Bk$ by $\omega_p^2 f_T(k/(2k_F),0)/c^2$ in the static formula. With the gas parameters in §1, $K/(2k_F)=10^{-4}$ gives $r_{\rm TE}=-1.8010\times10^{-6}$, close to $\chi_L/2=-1.8011\times10^{-6}$. Neither bulk calculation determines a general microscopic surface kernel.
+
+[Wang, Fig. 2 and discussion around Eq. (44)](https://arxiv.org/pdf/2502.10656#page=5) tested a term linear in the in-plane wave number in a semi-infinite lattice model. The bulk calculation at $k_z=0$ and the first-layer response summed over source layers gave no numerical support for that term. Section 4 describes why simply truncating a bulk kernel can introduce a surface artifact.
+
+### 3.6 Cu dipole example with the same extrapolation (O7)
+
+This is a conditional illustration, separate from the in-domain tests. The oscillating-dipole geometry appears in [Dhital et al. (2025)](https://arxiv.org/abs/2508.10534). At emitter height $h$ and lateral displacement $d$, [Dhital et al. (2026), Eq. (5)](https://arxiv.org/pdf/2611.25856#page=4) give, with $\omega_d=2\pi f_d$ and $k_d=\omega_d/c$,
+
+$$
+ B_x^{(r)}=-\frac{\mu_0 m_0^e}{4\pi}
+ \int_{k_d}^\infty dK\, K^2 J_1(Kd) R_s(\omega_d,K)
+ e^{-2h\sqrt{K^2-k_d^2}} .
+\tag{25}
+$$
+
+Use the Cu parameters from §3.1 and $m_0^e=2.98\times10^{-3}\ \mathrm{A\,m^2}$. For local Drude and plasma we use the 2.5 cm plate and the finite-slab coefficient in [Dhital et al., Eq. (26)](https://arxiv.org/pdf/2611.25856#page=12). For KM we evaluate the unrestricted **specular half-space** expression at the drive frequency, with $\varepsilon_c=1$. The different boundary assumptions limit the comparison.
+
+For the frequency-dependent check, factor the denominator from §3.5 at $\xi=-i\omega_d$ as
+$$
+ k^2-\varepsilon^{\rm Tr}k_d^2
+ = k^2+\frac{\omega_p^2}{c^2}
+ \frac{\omega_d+i v^{\rm Tr}k}{\omega_d+i\gamma}-k_d^2
+ =(k+\lambda_+)(k+\lambda_-).
+$$
+With $k_z=K\sinh t$, the positive half of the $k_z$ integral is the integral of $k/[(k+\lambda_+)(k+\lambda_-)]$ over $t>0$, where $k=K\cosh t$. Partial fractions reduce it to integrals of $1/(K\cosh t+\lambda_\pm)$ evaluated by $y=\tanh(t/2)$. Section 5 compares this with direct quadrature.
+
+| $f_d$ (Hz) | $h$ (mm) | $d$ (mm) | Drude amplitude (nT) | Drude phase | Plasma amplitude (nT) | KM amplitude (nT) |
+|---:|---:|---:|---:|---:|---:|---:|
+| 50 | 42 | 42 | 307.14 | $-17.82^\circ$ | 431.71 | 431.71 |
+| 50 | 62 | 42 | 92.69 | $-14.08^\circ$ | 121.05 | 121.05 |
+| 12 | 42 | 42 | 223.36 | $-33.63^\circ$ | 431.71 | 431.71 |
+
+The KM field differs from plasma by at most $2.26\times10^{-6}$ relative in these cases. Using $r_s(0,K)$ sets the KM phase to zero by construction. Keeping the frequency dependence gives $-8.53\times10^{-11}$ degrees at 50 Hz and $-2.05\times10^{-11}$ degrees at 12 Hz. The relative change of the complex field from the static approximation is below $1.5\times10^{-12}$. For comparison, direct evaluation of the unrestricted frequency-dependent half-space integral at 50 Hz and $K=20\ \mathrm{m}^{-1}$ gives $r_s\simeq-0.999997569+1.49\times10^{-12}i$. Even at this small $K$, 18.77% of the **static** $\zeta$ integral comes from $k>k_{\rm crit}$ for Cu. The example therefore cannot be attributed to the restricted formula alone. The reported differences from the local models [in the experiment](https://arxiv.org/pdf/2611.25856#page=15) are not explained by this comparison.
+
+## 4. Interpretation and limits
+
+A zero-frequency double pole at finite $k$ can describe equilibrium magnetism. In the conventions of §3.4 its weight is $-c^2k^2\chi/(1+\chi)$ for $\chi=\mu_r-1$. The sign can differ between orbital diamagnetism and spin paramagnetism. An infinite conductivity of a clean system at precisely $k=0$ probes a different order of limits. Neither the existence of a pole nor its absence in a classical transport approximation decides the proposed $k/\gamma$ coefficient.
+
+**Boundary caveat.** A half-space kernel $\Pi_T(z,z')$ must satisfy $\int_0^\infty\Pi_T(z,z')\,dz'=0$ at $\omega=K=0$ for a constant tangential vector potential that is pure gauge. Restricting a translationally invariant bulk convolution to the half-space need not preserve this property. For example, take the clean orbital kernel $\Pi_b(k_z)=\varepsilon_0\omega_p^2 f_T(|k_z|/(2k_F),0)$. Weight both spatial arguments by $e^{-\delta z}$ on $z>0$. By the Fourier transform of a one-sided exponential, the resulting quadratic form for the truncated kernel is
+$$
+ \int_{-\infty}^{\infty}\frac{dk_z}{2\pi}
+ \frac{\Pi_b(k_z)}{k_z^2+\delta^2}
+ \xrightarrow{\delta\downarrow0}
+ \frac{\varepsilon_0\omega_p^2}{2k_F}I,
+ \qquad I=\frac1\pi\int_0^\infty\frac{f_T(t,0)}{t^2}\,dt .
+$$
+Equation (9) gives $f_T(1/t,0)=f_T(t,0)/t^2$ and, for $0<t<1$,
+$$
+ f_T(t,0)=t^2-3\sum_{j=2}^\infty
+ \frac{t^{2j}}{(2j-3)(2j-1)(2j+1)} .
+$$
+Hence
+$$
+ I=\frac{2}{\pi}\left(1-3\sum_{j=2}^\infty
+ \frac{1}{(2j-3)(2j-1)^2(2j+1)}\right)
+ =\frac{3\pi}{16}.
+$$
+The sum is $1/3-\pi^2/32$, by writing its summand as $[(2j-3)^{-1}-(2j+1)^{-1}]/16-1/[4(2j-1)^2]$. A nonzero boundary term obtained this way is not evidence for physical surface screening. The microscopic boundary conditions must be specified separately.
+
+**What remains open.** The result tests the proposed functional dependence in the models and limits above. It does not exclude useful interpolation over a finite band or address a singular magnetic response, strongly correlated surfaces or a general multiband interface. Establishing the actual evanescent response of a given metal and reconciling Casimir and dipole measurements with microscopic theory remain open. In particular, a fixed-$k$ ideal-lattice limit $\gamma(T)\to0$ exits $k<\gamma(T)/v^{\rm Tr}$. No Nernst-theorem conclusion for the restricted model follows here.
+
+## 5. Reproducing the checks
+
+The exclusions under the stated assumptions follow from the formulas above. For independent checks, run the following commands in this folder. [requirements.txt](requirements.txt) lists the package versions tested with Python 3.10.19.
+
+[domain_certificate.py](domain_certificate.py) uses SymPy to verify the angular moments and small-$k$ coefficients, the two static one-loop angular integrals in §2.2, the static tests in §3.4, the signs in §§3.1–3.3, the condition for the bare growth maximum, and the impedance split and primitive in §3.5. It needs no data file. The physical assumptions are stated at the top of the file.
+
 ```bash
-OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 NUMEXPR_NUM_THREADS=1 \
-TMPDIR=.tmp \
-python3 submission/PC-001237/verify_nonlocal.py
+python3 domain_certificate.py
 ```
-Outputs are stored in [verification_data.json](file://verification_data.json).
 
----
+For just the domain checks, run the following command from the folder containing [verify_nonlocal.py](verify_nonlocal.py). It requires Python 3 and mpmath, compares `inside_domain`, `specular_domain` and `km_obstructions` with the saved data, and prints the main comparisons.
 
-## 1. Semiclassical Boltzmann Kinetic Theory: BGK, Particle-Conserving Mermin, and Momentum-Conserving Operators
+```bash
+python3 verify_nonlocal.py --check-domain
+```
 
-Consider a 3D isotropic degenerate electron gas ($k_B T \ll E_F$, density of states $g(E_F) = 3n/(2E_F)$, plasma frequency $\omega_p^2 = e^2 n/(\varepsilon_0 m) = e^2 g(E_F) v_F^2/(3\varepsilon_0)$) perturbed by a monochromatic field $\mathbf{E} e^{i(\mathbf{k}\cdot\mathbf{r} - \omega t)}$ with $\mathbf{k} = k\hat{\mathbf{z}}$. Because $\mathbf{v}\times\mathbf{B}\cdot\nabla_{\mathbf{p}} f_0(\epsilon_{\mathbf{p}}) = 0$ for any isotropic equilibrium distribution $f_0$, the magnetic Lorentz force vanishes at linear order. Writing $\delta f_{\mathbf{p}} = (-\partial f_0/\partial\epsilon_{\mathbf{p}}) g(\hat{\mathbf{p}})$ gives the linearized Boltzmann equation:
-$$\left[-i(\omega - v_F k \mu) + \gamma\right] g(\hat{\mathbf{p}}) = e v_F \mathbf{E}\cdot\hat{\mathbf{p}} + \gamma\, \mathcal{P}[g](\hat{\mathbf{p}}), \qquad \mu \equiv \hat{\mathbf{p}}\cdot\hat{\mathbf{z}}, \tag{2}$$
-where $\gamma = 1/\tau > 0$ is the collision rate and $\mathcal{P}[g]$ projects onto conserved moments:
-- **Simple BGK (non-conserving):** $\mathcal{P}[g] = 0$.
-- **Particle-number-conserving Mermin (impurity/phonon scattering):** $\mathcal{P}[g] = g_0 \equiv \langle g \rangle$, where $\langle\cdot\rangle = \int\frac{d\Omega}{4\pi}(\cdot)$.
-- **Particle- and momentum-conserving (pure $ee$ scattering):** $\mathcal{P}[g] = g_0 + 3\hat{\mathbf{p}}\cdot\mathbf{g}_1$, where $\mathbf{g}_1 \equiv \langle \hat{\mathbf{p}} g\rangle$.
+The full numerical tests also require NumPy. The first command below compares all results with [verification_data.json](verification_data.json) without editing it. The second regenerates the file.
 
-Define the complex variable $u' \equiv (\omega + i\gamma)/(v_F k)$ (with $\operatorname{Im} u' > 0$ for real $\omega$ and $\gamma > 0$), the angular integrals $A_n(u') \equiv \frac{1}{2}\int_{-1}^1 \frac{\mu^n}{u' - \mu}\,d\mu$, and the semiclassical Lindhard functions (with principal branch $\operatorname{Im}\ln \in (-\pi, \pi]$):
-$$f_L(0, u') \equiv -A_1(u') = 1 - \frac{u'}{2}\ln\frac{u' + 1}{u' - 1}, \qquad f_T(0, u') \equiv \frac{3}{4} u'\int_{-1}^1 \frac{1-\mu^2}{u' - \mu}\,d\mu = \frac{3}{2}u'^2 - \frac{3}{4}u'(1-u'^2)\ln\frac{u'-1}{u'+1}. \tag{3}$$
-Notice $A_0(u') = \frac{1}{2}\ln\frac{u'+1}{u'-1}$ and $A_2(u') = u' A_1(u') = -u' f_L(0, u')$. All dielectric permittivities follow from $\varepsilon(\omega,k) = 1 + i\sigma(\omega,k)/(\varepsilon_0\omega)$, with $\mathbf{j} = e g(E_F) v_F \mathbf{g}_1$.
+```bash
+python3 verify_nonlocal.py --check
+python3 verify_nonlocal.py
+```
 
-### 1.1 Transverse Channel ($\mathbf{E} = E_x\hat{\mathbf{x}} \perp \mathbf{k}$)
-By azimuthal symmetry, $g_0 = \langle g\rangle = 0$ identically! Therefore **simple BGK and particle-number-conserving Mermin give the exact same transverse response** (recovering Warren & Ferrell 1960, cited in arXiv:2411.12538 Eq. (28)):
-$$\varepsilon_{\rm BGK}^{\rm Tr}(\omega, k) = \varepsilon_{\rm M}^{\rm Tr}(\omega, k) = 1 - \frac{\omega_p^2}{\omega(\omega + i\gamma)} f_T(0, u'). \tag{4}$$
-For **momentum-conserving** collisions ($\mathcal{P}[g] = 3\hat{\mathbf{x}} g_{1x}$), solving $g_{1x} = \frac{i e E_x}{3 k} \frac{f_T(0,u')}{u'} + \frac{i\gamma}{v_F k}\frac{f_T(0,u')}{u'} g_{1x}$ yields:
-$$\varepsilon_{\rm mc}^{\rm Tr}(\omega, k) = 1 - \frac{\omega_p^2}{\omega}\frac{f_T(0, u')}{\omega + i\gamma\,[1 - f_T(0, u')]} = 1 + \frac{i\omega_p^2\tau}{\omega}\frac{f_T(0, u')}{1 - f_T(0, u') - i\omega\tau}. \tag{5}$$
-*(Remark on arXiv:2411.12538 Eq. (33) and Eq. (35): Henkel's printed Eq. (33) has $f_T + 1 - i\omega\tau$ in the denominator, yielding $\sigma_0/2$ at $k=0$; Eq. (5) above has $1 - f_T - i\omega\tau$, which correctly reduces to the lossless plasma permittivity $1 - \omega_p^2/\omega^2$ as $k\to 0$ because $f_T(0, u'\to\infty) = 1 + \frac{1}{5u'^2} + \mathcal{O}(u'^{-4})$, and produces the exact hydrodynamic shear-viscosity pole $\omega = -i\nu k^2$ with $\nu = v_F^2/(5\gamma)$ at $k\ell \ll 1$. Also, Henkel's Eq. (35) [`eq:epsL-KM22a`, line 938] prints $1 + i\omega\tau$ instead of $1 - i\omega\tau$, giving the wrong plasma sign and an UHP pole in the $e^{-i\omega t}$ convention.)*
+The input constants and unit conversions are at the start of the script. The default working precision is 40 decimal digits except for the NumPy sheet quadrature, which uses double precision. Residuals are computed before conversion to JSON numbers. A zero numerical residual denotes cancellation at the working precision. The number of digits in the computation does not describe uncertainty in material parameters.
 
-### 1.2 Longitudinal Channel ($\mathbf{E} = E_z\hat{\mathbf{z}} \parallel \mathbf{k}$)
-- **Non-conserving BGK** ($\mathcal{P}[g] = 0$) gives $g_0 = S A_1$ and $g_1 = S A_2$ ($S = i e E_z/k$), yielding
-  $$\varepsilon_{\rm BGK}^{\rm L}(\omega, k) = 1 + \frac{3\omega_p^2}{v_F^2 k^2}\left(1 + \frac{i\gamma}{\omega}\right) f_L(0, u'). \tag{6}$$
-  This **violates charge continuity** ($\omega g_0 - v_F k g_1 = -i\gamma g_0 \neq 0$, relative error $0.944$ at test point $\omega=0.07, k=0.8, \gamma=0.2, v_F=0.5$) and spuriously diverges as $1/\omega$ at $\omega \to 0$.
-- **Particle-number-conserving Mermin** ($\mathcal{P}[g] = g_0$) enforces $g_0 = A_1 S/(1 - \alpha A_0)$ and $g_1 = S[A_2 + \alpha A_1^2/(1 - \alpha A_0)]$ ($\alpha = i\gamma/(v_F k)$), which satisfies continuity $\omega g_0 = v_F k g_1$ identically (numerical relative error $2.36\times 10^{-41}$) and yields the exact closed-form Mermin permittivity:
-  $$\varepsilon_{\rm M}^{\rm L}(\omega, k) = 1 + \frac{3\omega_p^2}{v_F^2 k^2}\frac{\left(1 + \frac{i\gamma}{\omega}\right) f_L(0, u')}{1 + \frac{i\gamma}{\omega} f_L(0, u')}. \tag{7}$$
-- **Particle- and momentum-conserving** ($\mathcal{P}[g] = g_0 + 3\mu g_1$) solves the $2\times 2$ system $(1-\alpha A_0) g_0 - 3\alpha A_1 g_1 = S A_1$, $-\alpha A_1 g_0 + (1-3\alpha A_2) g_1 = S A_2$; continuity $\omega g_0 = v_F k g_1$ holds to machine zero (`0.0` at 40 digits in `verification_data.json`).
+For $|u'|>8$ the logarithms in (3) involve cancellation. In this region the code uses the convergent angular series with $h=1/u'$,
+$$
+ f_T(0,u')=\sum_{j=0}^\infty\frac{3h^{2j}}{(2j+1)(2j+3)},
+ \qquad f_L(0,u')=-\sum_{j=1}^\infty\frac{h^{2j}}{2j+1}.
+$$
+The ratio of successive term magnitudes is less than $1/64$. The angular quadratures below use the original integrands.
 
-### 1.3 Exact Asymptotic Regimes (Verified Numerically in `verify_nonlocal.py`)
+- **Restricted bulk tests** (`inside_domain`). At the three fixed-frequency points in §1.4 the angular integral and (4) agree to better than $10^{-35}$ in the normalized factor. On the path $\omega=0.05 v_F k$ at $x=10^{-2},10^{-3},10^{-4}$, angular integration agrees with both complex kinetic ratios to within $10^{-35}$. A separate solution of (2) discretizes the polar cosine with Gauss–Legendre nodes and solves the number-conserving collision equation for the distribution. At $x=10^{-2}$ the maximum absolute differences from (4) and (7) in the two normalized ratios are $3.66\times10^{-16}$, $1.78\times10^{-26}$ and below $10^{-35}$ at 4, 6 and 10 nodes, respectively.
+- **Static limits** (`inside_domain`). Taking $\xi/\gamma=10^{-16}$ at each fixed $k$ in the table of §1.4 gives $S_L$ within $2\times10^{-12}$ of 1 for Mermin and within $5\times10^{-15}$ relative of the static KM expression. The pole weights in units of $\omega_p^2$ from $\xi^2\Delta\varepsilon^{\rm Tr}(i\xi,k)$ differ from the kinetic and KM limits by less than $2\times10^{-16}$.
+- **Extrapolated tails** (`specular_domain`). For $B>K$, each integral in §3.5 was also evaluated using the primitive
+  $4K\operatorname{artanh}[\sqrt{(B-K)/(B+K)}\tan(\theta/2)]/(\pi\sqrt{B^2-K^2})$.
+  The absolute differences from quadrature are below $10^{-30}$. Direct integration in $|k_z|/K$ with $\xi/\gamma=10^{-16}$ and $\varepsilon_c=1$ gives each piece within $2\times10^{-17}$ of its static limit and each outside fraction within $10^{-12}$ in absolute value. For the real-frequency core example (`km_obstructions`), use $k_z=K\sinh t$ and split at $t=\operatorname{arcosh}(k_{\rm crit}/K)$ for $K<k_{\rm crit}$. The split and unsplit complex impedances agree to $10^{-32}$ in absolute value.
+- **Causality, weights and modes** (`km_obstructions`). The real-axis subtracted dispersion checks for both channels and the transverse imaginary-axis check at $x=0.5,1,2$ have absolute residuals below $10^{-38}$ in test units $\omega_p=\gamma=v^{\rm Tr}=v^{\rm L}=1$, $\omega=0.7$, $\xi=0.8$. Each root is substituted back into the rational Maxwell equation after removing any spurious common factor. The absolute residual divided by $\omega_p^2+c^2k^2$ is below $10^{-30}$ for both the bare and illustrative core samples.
+- **Quantum tests** (`lindhard`, `qed_3p1`, `graphene_2p1`). Equation (13) is integrated on intervals separated by the particle-hole edges for $z=0.1,0.2,0.5,0.8,1,1.5,5$. The normalized residuals are below $10^{-38}$. The two Fermi-sphere integrals in (9) agree with the logarithms within $10^{-38}$ at $(z,u)=(0.2,0.25+0.1i)$ and $(1.3,1.7+0.2i)$. Equation (16) agrees with angular integration at $p=1.7$, $m=1$, $q_0=0.3+0.1i$, $k=0.5$ within $10^{-38}$. For $k/p_F=10^{-5}$ and $p_F/m=0.005,0.1,1,10$ the integral agrees with the limiting coefficient (17) within $3.4\times10^{-10}$ relative. This last difference includes the finite $k$. The graphene bubble per two-component species, in units $\hbar=v_F=e=k_B=1$, has $P/K^2=0.01326283$ at $T=1,\mu=0,K=0.02$ compared to $1/(24\pi)=0.01326291$ in the small-$K$ limit.
+- **Refinements** (`convergence`, `graphene_2p1`). The transverse sum rule at $z=0.8$ is repeated at 15, 25, 40 and 60 decimal digits. At $K=0.5,\mu=1,T=0.05$ the finite-temperature contribution to the sheet bubble changes by $1.3\times10^{-12}$ from the $160\times96$ to the $240\times144$ Gauss–Legendre mesh. At $K=2.5,\mu=1,T=0.01$ the absolute difference from the separate thermal average of §2.3 falls from $1.74\times10^{-6}$ to $8.88\times10^{-10}$ on changing the mesh from $256\times160$ to $400\times480$.
+- **Cu calculations** (`dhital_2026`, `convergence`). For (25) with $f_d=50$ Hz and $h=d=42$ mm, increasing $2hK_{\max}$ from 40 to 60 changes the complex Drude field by less than $4\times10^{-17}$ relative and the KM field by $9.89\times10^{-16}$ relative. The partial fractions and direct integration to $t=85$ agree on $r_s$ within $10^{-29}$ at 50 Hz and $K=10^{-5},20,200\ \mathrm{m}^{-1}$. At $K=20\ \mathrm{m}^{-1}$ increasing the upper limit of $t$ from 30 to 45 in the Cu impedance changes $r_s$ by $2.4\times10^{-13}$ in absolute value.
 
-| Regime | $\varepsilon_{\rm M}^{\rm Tr} = \varepsilon_{\rm BGK}^{\rm Tr}$ | $\varepsilon_{\rm mc}^{\rm Tr}$ | $\varepsilon_{\rm M}^{\rm L}$ | KM 3D ansatz (Eqs. 1a–1b) |
-|---|---|---|---|---|
-| **Diffusive quasistatic** ($\omega \ll v_F k \ll \gamma$) | $1 + \frac{i\omega_p^2}{\omega\gamma}\!\left(1 - \frac{k^2\ell^2}{5}\right)$ | $1 + \frac{i\omega_p^2}{\omega\nu k^2}$ ($\nu = \frac{v_F^2}{5\gamma}$) | $1 + \frac{k_{\rm TF}^2}{k^2}\frac{Dk^2}{Dk^2 - i\omega}$ ($D=\frac{v_F^2}{3\gamma}$) | $\varepsilon^{\rm Tr}\sim -\frac{\omega_p^2 v^{\rm Tr} k}{\gamma\omega^2} - \frac{i\omega_p^2}{\gamma\omega}(1-\frac{v^{\rm Tr} k}{\gamma})$; $\varepsilon^{\rm L}\sim \frac{\omega_p^2}{\gamma v^{\rm L} k}$ |
-| **Ballistic quasistatic** ($\omega \ll \gamma \ll v_F k$) | $1 + \frac{i 3\pi\omega_p^2}{4\omega v_F k}\!\left(1 - \frac{4\gamma}{\pi v_F k}\right)$ | $1 + \frac{i 3\pi\omega_p^2}{4\omega v_F k}$ | $1 + \frac{k_{\rm TF}^2}{k^2}\!\left(1 + \frac{i\pi\omega}{2 v_F k}\right)$ | Same $k/\omega^2$ double pole & **negative** $\operatorname{Im}\varepsilon^{\rm Tr}$! |
-| **High-$f$ / on-shell** ($v_F k \ll |\omega+i\gamma|$) | $1 - \frac{\omega_p^2}{\omega(\omega+i\gamma)}\!\left(1 + \frac{v_F^2 k^2}{5(\omega+i\gamma)^2}\right)$ | $1 - \frac{\omega_p^2}{\omega^2}\!\left(1 + \frac{v_F^2 k^2}{5\omega(\omega+i\gamma)}\right)$ | $1 - \frac{\omega_p^2}{\omega(\omega+i\gamma)}\!\left(1 + \frac{3 v_F^2 k^2(\omega+\frac{5}{9}i\gamma)}{5\omega(\omega+i\gamma)^2}\right)$ | Linear $\pm i v k/\omega$ correction (non-analytic in $\mathbf{k}$) |
+## References
 
-Here $k_{\rm TF}^2 = 3\omega_p^2/v_F^2$ and $\ell = v_F/\gamma$. Note the hydrodynamic crossover embedded in the Mermin high-frequency coefficient: at $\gamma=0$ it gives $\frac{3}{5} v_F^2 k^2/\omega^2$ (plasmon dispersion), while for $D k^2 \ll \omega \ll \gamma$ it gives $\frac{1}{3} v_F^2 k^2/(i\gamma\omega) = -D k^2/(\gamma\omega)$ (isothermal diffusion). All quadrature checks agree to $10^{-39}$–$10^{-41}$ and all asymptotic checks match (`verification_data.json["boltzmann"]`).
-
-At **finite temperature $T > 0$**, the same Boltzmann integral averages over $|\mathbf{v}|$ weighted by $v^4(-\partial f_0/\partial E)$. For any $\gamma > 0$ (and any $T$, from degenerate Sommerfeld to classical Maxwell–Boltzmann), $1/(\omega + i\gamma - \mathbf{k}\cdot\mathbf{v})$ is smooth in $\mathbf{k}$ near $\mathbf{k}=\mathbf{0}$, so $\varepsilon^{\rm Tr,L}$ are strictly even analytic functions of $k^2$, strictly passive ($\operatorname{Im}\varepsilon^{\rm Tr} > 0$, $\operatorname{Im}[-1/\varepsilon^{\rm L}] > 0$ for $\omega > 0$), and contain **no** $\omega=0$ double pole for any $k > 0$.
-
----
-
-## 2. Quantum 3D Lindhard/RPA, (3+1)D Finite-$(T,\mu)$ QED Polarization Tensor, and Comparison to $(2+1)$D Graphene
-
-### 2.1 3D Finite-$(T,\mu)$ Quantum Lindhard/RPA
-With $u = (\omega + i0^+)/(v_F k)$ and $z = k/(2k_F)$, the exact $T=0$ 3D free-electron-gas dielectric functions are (cf. arXiv:2411.12538 Eqs. (8)–(10)):
-$$\varepsilon_L(k,\omega) = 1 + \frac{3\omega_p^2}{v_F^2 k^2} f_L(z, u), \qquad \varepsilon_T(k,\omega) = 1 - \frac{\omega_p^2}{\omega^2} f_T(z, u), \tag{8}$$
-where
-$$f_L(z,u) = \frac{1}{2} + \frac{1-(z-u)^2}{8z}\ln\frac{z-u+1}{z-u-1} + \frac{1-(z+u)^2}{8z}\ln\frac{z+u+1}{z+u-1},$$
-$$f_T(z,u) = \frac{3}{8}(1 + 3u^2 + z^2) - \frac{3[1-(z-u)^2]^2}{32z}\ln\frac{z-u+1}{z-u-1} - \frac{3[1-(z+u)^2]^2}{32z}\ln\frac{z+u+1}{z+u-1}. \tag{9}$$
-For real $u > 0$, the exact imaginary parts are:
-$$\operatorname{Im} f_L(z,u) = \begin{cases} \frac{\pi u}{2}, & u+z < 1,\\ \frac{\pi[1-(z-u)^2]}{8z}, & |u-z| < 1 < u+z,\\ 0, & |u-z| > 1, \end{cases} \qquad \operatorname{Im} f_T(z,u) = \begin{cases} -\frac{3\pi u}{4}(1 - u^2 - z^2), & u+z < 1,\\ -\frac{3\pi[1-(z-u)^2]^2}{32z}, & |u-z| < 1 < u+z,\\ 0, & |u-z| > 1. \end{cases} \tag{10}$$
-*(Note on arXiv:2411.12538 Appendix B: the printed middle branch of $\operatorname{Im} f_T$ omits the exponent $2$ on $[1-(u-z)^2]^2$. With the square restored, Eq. (10) matches the complex-logarithm limit and satisfies the transverse $f$-sum rule to $10^{-40}$–$10^{-41}$ for all $z$!)*
-
-**Exact static limit ($\omega \to 0$, fixed $k > 0$) and double pole:**
-$$\varepsilon_L(k, \omega\to 0) = 1 + \frac{3\omega_p^2}{v_F^2 k^2} f_L(z,0) + \frac{3\pi i\omega_p^2\omega}{2 v_F^3 k^3}\Theta(1-z), \tag{11a}$$
-$$\varepsilon_T(k, \omega\to 0) = 1 - \frac{\omega_p^2}{\omega^2} f_T(z, 0) + \frac{3\pi i\omega_p^2}{4\omega v_F k}(1 - z^2)\Theta(1-z). \tag{11b}$$
-**Crucial observation:** Clean 3D Lindhard **does** have a zero-frequency double pole in $\varepsilon_T$, with residue $R_L(k) = \omega_p^2 f_T(z, 0)$! Its exact asymptotics are:
-- $z \ll 1$ ($k \ll 2k_F$): $f_T(z,0) = z^2 - \frac{z^4}{5} + \mathcal{O}(z^6) = \frac{k^2}{4k_F^2} + \mathcal{O}(k^4)$ (verified to $2.9\times 10^{-18}$ relative at $z = 10^{-4}$). By $\varepsilon_T - \varepsilon_L = \frac{c^2 k^2}{\omega^2}(1 - \mu_0/\mu)$, this gives **Landau orbital diamagnetism**:
-  $$\chi_L = -\frac{\omega_p^2}{4 c^2 k_F^2} = -\frac{\alpha}{3\pi}\frac{v_F}{c} \approx -3.602\times 10^{-6}\quad (\text{Au: } E_F = 5.53\text{ eV}). \tag{12}$$
-  Unlike KM's ansatz, $R_L(k) \propto k^2$ (not $k^1$) and is completely independent of $\tau$.
-- $z = 1$ ($k = 2k_F$): $f_T(1,0) = \frac{3}{4}$ exactly; spectral weight $= \frac{1}{4}$.
-- $z \gg 1$ ($k \gg 2k_F$): $f_T(z,0) = 1 - \frac{1}{5z^2} + \mathcal{O}(z^{-4})$ (verified to $1.4\times 10^{-5}$ of the subleading term at $z = 100$), so $0 < R_L(k) < \omega_p^2$ **for all $k > 0$**.
-
-**Exact $f$-sum rules (verified to $\le 3.2\times 10^{-40}$ across $z = 0.1, 0.2, 0.5, 0.8, 1.0, 1.5, 5.0$):**
-$$\frac{2}{\pi}\int_0^\infty \omega\operatorname{Im}\varepsilon_L(k,\omega)\,d\omega = \omega_p^2, \qquad \frac{2}{\pi}\int_0^\infty \omega\operatorname{Im}\varepsilon_T(k,\omega)\,d\omega + \omega_p^2 f_T(z,0) = \omega_p^2. \tag{13}$$
-(For instance at $z=0.8$, $\frac{2}{\pi}\int_0^\infty \omega\operatorname{Im}\varepsilon_T/\omega_p^2 = 0.4517407$ and $f_T(0.8,0) = 0.5482593$, sum $= 1.0$ to 40 digits.)
-
-**Exact finite-$(T,\mu)$ extension (Maldague identity):** Since the Fermi–Dirac factor enters $\varepsilon_{L,T} - 1$ linearly,
-$$\varepsilon_{L,T}(k,\omega; T, \mu) - 1 = \int_0^\infty d\mu'\,\frac{\varepsilon_{L,T}(k,\omega; 0, \mu') - 1}{4 k_B T \cosh^2\!\left(\frac{\mu'-\mu}{2k_B T}\right)}. \tag{14}$$
-Because both $k_{\rm TF}^2$ and $R_L(k)$ scale as $k_F \propto \mu'^{1/2}$ at small $z$, the leading finite-$T$ correction is $\chi_L(T,\mu)/\chi_L(0,\mu) = 1 - \frac{\pi^2}{24}(k_B T/\mu)^2 + \mathcal{O}((k_B T/\mu)^4)$ (at $k_B T/\mu = 0.05$: exact integral $0.9989603$ vs Sommerfeld $0.9989719$; for Au at $300\text{ K}$, $k_B T/E_F = 4.67\times 10^{-3}$, correction $= -8.99\times 10^{-6}$). No $k/\omega^2$ term appears at any $T$ or $\mu$.
-
-### 2.2 Exact (3+1)D Finite-$(T,\mu)$ One-Loop QED Polarization Tensor and HTL Limit
-In metric $g^{\mu\nu} = \mathrm{diag}(+1,-1,-1,-1)$ and natural units $\hbar = c = k_B = \varepsilon_0 = 1$ ($\alpha = e^2/(4\pi)$), for a single Dirac fermion of mass $m$, chemical potential $\mu$, and temperature $T$ with $q^\mu = (q_0, 0, 0, k)$ and $E_p = \sqrt{p^2 + m^2}$, the UV-finite matter part of the one-loop polarization tensor is:
-$$\Pi_{\rm mat}^{\mu\nu}(q_0, k; T, \mu) = \frac{e^2}{2\pi^2}\int_0^\infty \frac{p^2\,dp}{E_p}\left[n_F(E_p - \mu) + n_F(E_p + \mu)\right]\int_{-1}^{1} dx \left[t^{\mu\nu}(p, +q) + t^{\mu\nu}(p, -q)\right], \tag{15}$$
-where $t^{\mu\nu}(p, q) = [2p^\mu p^\nu + p^\mu q^\nu + q^\mu p^\nu - g^{\mu\nu}(p\cdot q)]/(q^2 + 2p\cdot q)$ (phi-averaged; $p\cdot q = E_p q_0 - p k x$). Note $q_\mu [t^{\mu\nu}(p,+q) + t^{\mu\nu}(p,-q)] = 0$ identically (verified numerically: $|q_0 T^{00} - k T^{03}| = |q_0 T^{03} - k T^{33}| = 0.0$ at 40 digits). With $\varepsilon^L = 1 - \Pi^{00}/k^2$ (note sign convention where $-\Pi_{\rm mat}^{00}(0,k) = m_D^2 > 0$) and $\varepsilon^T = 1 - \Pi_{\rm mat}^{11}/q_0^2$, the exact angular integral for the transverse component is:
-$$K_{11}(p,m;q_0,k) \equiv \int_{-1}^1 dx\,[t^{11}(+q)+t^{11}(-q)] = \sum_{s=\pm 1}\left[1 - \frac{q^2}{2B_s} L_s + \frac{p^2}{B_s}\bigl(-2a_s + (1-a_s^2) L_s\bigr)\right], \tag{16}$$
-with $A_s = q^2 + 2s E_p q_0$, $B_s = -2s p k$, $a_s = -A_s/B_s$, $L_s = \ln\frac{a_s-1}{a_s+1}$ (verified against direct quadrature to $1.03\times 10^{-40}$).
-
-**Exact limits of Eq. (15)–(16):**
-1. **Static magnetic limit ($q_0 = 0$, arbitrary $k > 0$):** From Eq. (16), both $s = \pm 1$ terms contribute identically at $q_0 = 0$, giving $K_{11}(p,m; 0, k) = 1 - \frac{1+a^2}{2a}\ln\left|\frac{1+a}{1-a}\right| = -\frac{k^2}{3p^2} + \mathcal{O}(k^4)$ with $a = k/(2p)$ (checking the small-$a$ expansion: $1 - \frac{1+a^2}{2a}(2a + \frac{2}{3}a^3) = -\frac{4}{3}a^2 = -\frac{k^2}{3p^2}$). Note carefully: each $s = \pm 1$ term contributes $\frac{1}{2} - \frac{1+a^2}{4a}\ln\left|\frac{1+a}{1-a}\right|$, summing to $K_{11}$ above. Thus:
-   - **Zero static magnetic mass:** $\Pi_{\rm mat}^{11}(0, k\to 0) = 0$ identically (Abelian QED has no Meissner screening).
-   - **Exact static susceptibility $\chi_{\rm QED}^{\rm mat}(T=0, p_F, m)$ for ALL $p_F/m$:** Using $1 - \frac{\mu_0}{\mu} = -\frac{\Pi_{\rm mat}^{11}(0,k)}{k^2}$,
-     $$\chi_{\rm QED}^{\rm mat}(T=0, p_F, m) = +\frac{2\alpha}{3\pi}\int_0^{p_F}\frac{dp}{\sqrt{p^2+m^2}} = +\frac{2\alpha}{3\pi}\operatorname{arsinh}\!\left(\frac{p_F}{mc}\right). \tag{17}$$
-     Verified numerically to $1.0\times 10^{-11}$–$3.4\times 10^{-10}$ relative at $p_F/mc = 0.005, 0.1, 1.0, 10.0$.
-- **Non-relativistic limit ($p_F \ll mc$):** Dirac fermions automatically carry $g=2$ spin, giving $\chi_{\rm QED}^{\rm mat} = +\frac{2\alpha}{3\pi}\frac{v_F}{c} = \chi_{\rm Pauli} + \chi_{\rm Landau} = (1 - \frac{1}{3})\frac{\alpha}{\pi}\frac{v_F}{c} > 0$ (**paramagnetic**! For Au: $\chi_P = +1.081\times 10^{-5}$, $\chi_L = -3.602\times 10^{-6}$, $\chi_{\rm QED}^{\rm mat} = +7.204\times 10^{-6}$). The double-pole residue is $R_{\rm QED}(k) \approx -c^2 k^2 \chi_{\rm QED}^{\rm mat} < 0$: **both the $k$-scaling ($k^2$, not $k^1$) and the sign (negative, not positive) are opposite to KM's ansatz!** (The renormalized vacuum polarization $\Pi_{\rm vac}^{\rm ren}(-k^2) = -\frac{\alpha k^2}{15\pi m_e^2}$ adds only $-2.31\times 10^{-17}$ at $k = 10^6\text{ m}^{-1}$ and vanishes as $k^2/m_e^2$.)
-2. **Ultra-relativistic Debye mass ($m = 0$):** $m_D^2 = -\Pi_{\rm mat}^{00}(0, k\to 0) = e^2\left(\frac{\mu^2}{\pi^2} + \frac{T^2}{3}\right)$ (verified to $5.1\times 10^{-17}$ relative at $T=1, \mu=2$), giving 3D Debye/TF screening $\varepsilon^L(0,k) = 1 + m_D^2/k^2 \propto k^{-2}$.
-3. **Hard Thermal/Dense Loop (HTL) limit ($|q_0|, k \ll \max(T, \mu)$):** Reduces exactly to the semiclassical functions $f_L(0, q_0/k)$ and $f_T(0, q_0/k)$ with $\omega_p^2 = m_D^2/3$ (verified: full 1-loop QED at $q_0=0.01, k=0.02, \mu=1$ agrees with HTL to $7.37\times 10^{-4}$, pure $\mathcal{O}(k^2/\mu^2)$). In HTL itself, $F_{\rm HTL}(0, k) = 0$ identically — **no double pole at all**! The double pole arises only at sub-HTL order $\mathcal{O}(k^2)$.
-4. **Massless 3D Dirac/Weyl semimetals ($m=0$, fermion velocity $v_F \ll c$, UV cutoff $\Lambda$):** From Eq. (16) at $T=0, k \ll 2\mu$, $\Pi_{\rm mat}^{11}(0, k) = -\frac{2\alpha}{3\pi}\frac{v_F}{c} k^2\left[\ln\frac{2\mu}{\hbar v_F k} + \frac{5}{6}\right]$ per 4-component Dirac node (verified: relative error $3.83\times 10^{-13}$, extracted constant $0.833333333328$ vs $\frac{5}{6}$). Adding the vacuum polarization $+\frac{2\alpha}{3\pi}\frac{v_F}{c} k^2\ln\frac{\Lambda}{\hbar v_F k}$ cancels $\ln k$ at $k \ll \mu/(\hbar v_F)$ and gives the known logarithmic **diamagnetism** $\chi_{\rm Dirac}(k) = -\frac{2\alpha}{3\pi}\frac{v_F}{c}\ln\frac{\Lambda}{\max(2\mu, k_B T, \hbar v_F k)}$ (note the SI factor $v_F/c$, arising from $(v_F/c)^2$ on the two magnetic vertices times $\alpha_{\rm eff} = \alpha c/v_F$). Thus $\Pi_T(0,k) \propto k^2\ln(\Lambda/k)$ — **still quadratic (up to a log), not $k^1$**, and magnitude $\sim 10^{-5}$ (matching Bordag, Fialkovsky, Khusnutdinov & Vassilevich, Phys. Rev. B **104**, 195431 (2021), arXiv:2107.10369, who concluded magnetic permeability corrections are negligible; note a minor typo $\pi v_F^2$ instead of $\pi^2 v_F^3$ in Eq. (35) [`\label{elmmu}`, line 242] of `cas4dirfinal.tex` in arXiv:2107.10369).
-
-### 2.3 Exact Comparison to $(2+1)$D Dirac Graphene (Why the Analogy Fails)
-| System (clean, $\gamma=0$) | $\Pi_T(0, k) \equiv \Pi_{\rm tr}-\Pi_{00}$ scaling | $\varepsilon^{\rm Tr}(\omega\to 0, k) - 1$ | $r_{\rm TE}(0, k_\perp)$ at Casimir scales |
-|---|---|---|---|
-| **2D graphene**, $T=0, \mu=0$ (arXiv:2305.16762 Eq. 16) | $\pi\alpha\hbar v_F k / c$ (note $\Pi = k^2\Pi_T \propto k^3$) | $-\frac{\pi\alpha c v_F k^2}{2\omega^2}$ ($\propto k^2$) | $-\frac{\pi\alpha v_F}{2c} \approx -3.82\times 10^{-5}$ |
-| **2D graphene**, $T=0, \mu>0, v_F k < 2\mu$ | **$0$** (exact cancellation) | **No double pole** | $0$ (turns on as $\propto \sqrt{k-2\mu/v_F}$ for $k > 2\mu/v_F$) |
-| **2D graphene**, $T>0, v_F k \ll k_B T$ (arXiv:1102.1757) | $\frac{2\alpha \hbar v_F^2 k^2}{3 c (k_B T/\hbar)}\operatorname{sech}^2\!\frac{\mu}{2k_B T}$ (SI, $N=4$) | $-\frac{\alpha c v_F^2 k^3}{3 \omega^2 (k_B T/\hbar)}\operatorname{sech}^2\!\frac{\mu}{2k_B T}$ ($\propto k^3$) | $-\frac{\alpha v_F^2 \hbar k_\perp}{3 c k_B T}\operatorname{sech}^2\!\frac{\mu}{2k_B T} \approx -4.13\times 10^{-7}$ |
-| **3D Lindhard** ($k \ll 2k_F$) | $\frac{\omega_p^2 k^2}{4 c^2 k_F^2}\mu_0^{-1}$ | $-\frac{\omega_p^2 k^2}{4 k_F^2\omega^2}$ ($\propto k^2$) | $\chi_L/2 \approx -1.80\times 10^{-6}$ (Au) |
-| **3D QED one-loop** (NR, $p_F \ll mc$) | $-\frac{2\alpha v_F}{3\pi c}\frac{k^2}{\mu_0}$ | $+\frac{2\alpha v_F}{3\pi c}\frac{c^2 k^2}{\omega^2}$ ($>0$!) | $+\chi_{\rm QED}^{\rm mat}/2 \approx +3.60\times 10^{-6}$ (Au) |
-| **3D Dirac/Weyl** ($m=0$, per Dirac node) | $+\frac{2\alpha v_F}{3\pi c}\frac{k^2}{\mu_0}\ln\!\frac{\Lambda}{\max(2\mu,T,v_Fk)}$ | $-\frac{2\alpha v_F}{3\pi c}\frac{c^2 k^2}{\omega^2}\ln(\cdots)$ | $\sim -10^{-5}$ |
-| **KM 3D ansatz** (Eq. 1a) | $\frac{\omega_p^2 v^{\rm Tr} k}{\gamma c^2 \mu_0}$ | $-\frac{\omega_p^2 v^{\rm Tr} k}{\gamma\omega^2}$ ($\propto \mathbf{k^1/\gamma}$!) | **$-0.889$** (Au, $k_\perp=(500\text{ nm})^{-1}$) |
-
-We verified the pristine $T=0,\mu=0$ graphene row directly from arXiv:2305.16762 Eq. (16): matching $\varepsilon_{\rm 2D}^{\rm Tr}(\omega,k)-1 = \frac{i\sigma_T k}{2\varepsilon_0\omega} = -\frac{\pi\alpha kc}{2\omega^2}\sqrt{v_F^2 k^2 - \omega^2}$ gives $\sigma_T(i\xi,k) = \pi\alpha\varepsilon_0 c\sqrt{v_F^2 k^2+\xi^2}/\xi$ (reproducing the universal optical conductivity $\sigma(\omega,0) = \pi\alpha\varepsilon_0 c = e^2/(4\hbar)$), and substituting into the 2D sheet Fresnel formula $r_{\rm TE}(i\xi,k_\perp) = -\mu_0\xi\sigma_T/(2q + \mu_0\xi\sigma_T)$ yields $r_{\rm TE}(0,k_\perp) = -\frac{\pi\alpha v_F}{2c + \pi\alpha v_F} \approx -\frac{\pi\alpha v_F}{2c} \approx -3.821\times 10^{-5}$.
-We verified the doped and finite-$T$ 2D graphene rows directly by 2D Gauss–Legendre quadrature of the one-loop Dirac bubble (`verification_data.json["graphene_2p1"]`):
-- Gauge invariance at $q=0$: $|\Delta\Pi_{xx}(0,0)| = 2.09\times 10^{-13}$.
-- **McClure vanishing at $T=0.05\mu, q=0.5\mu < 2\mu$:** $\Pi_T^{\rm tot}/(q/16) = 1.84\times 10^{-7}$ (mesh-converged to $1.3\times 10^{-12}$ from $N_p\times N_\theta = 48\times 32$ to $240\times 144$).
-- **Turn-on above $2\mu$ ($q=2.5\mu, T=0.01\mu$):** $\Pi_T^{\rm tot}/(q/16) = 0.71457$, converging to exact $1 - \frac{2}{\pi}[\arcsin(0.8) - 0.8\sqrt{1-0.8^2}] = 0.71524$.
-- **High-$T$ McClure coefficient ($\mu=0, T=1, q=0.02$):** $\Pi_T^{\rm tot}/q^2 = 0.01326283$ vs exact $\frac{1}{24\pi} = 0.01326291$ (relative error $6.1\times 10^{-6}$). For $N=4$ cones in SI, $r_{\rm TE}(0,k_\perp) \simeq -\frac{\alpha v_F^2\hbar k_\perp}{3 c k_B T}\operatorname{sech}^2(\mu/2k_B T) = -4.13\times 10^{-7}$ at $300\text{ K}, k_\perp = (500\text{ nm})^{-1}$. *(Note on arXiv:1102.1757: in the $m\to 0$ limit, Eq. (`Pitr_s`) on line 605 prints $\frac{1}{12m}$, which is $0.5\times$ the exact $\Pi_T$ [would give $r_{\rm TE} = -\alpha v_F^2 s/6$ for $N=4$], whereas Eq. (`k0rTE`) on line 610 prints $-\frac{1}{6m}$, which is $2\times$ the exact $r_{\rm TE}$ and $4\times$ what `Pitr_s` divided by $2Ts$ yields.)*
-
-**Why graphene's thermal Casimir works:** At $T=300\text{ K}$, $r_{\rm TE}(0, k_\perp) \sim -4\times 10^{-7}$ is utterly negligible; the large thermal Casimir effect comes from $r_{\rm TM}(0, k_\perp) \to +1$ (due to nonzero static screening $\Pi_{00}(0,0)$). Moreover, in 2D the sheet permittivity definition contains a $1/(2k)$ factor ($\varepsilon_{\rm 2D}^{\rm Tr} - 1 = -\frac{c^2}{2\hbar k\omega^2}\Pi$, arXiv:2305.16762 Eq. (14)), whereas in 3D bulk $\varepsilon_{\rm 3D}^{\rm Tr} - 1 = -\frac{\Pi_T}{\varepsilon_0\omega^2}$.
-
----
-
-## 3. Seven Exact Structural Obstructions Against the KM 3D Ansatz
-
-### 3.1 Exact Kramers–Kronig Relations vs Passivity (O3)
-Setting $\varepsilon_c = 1$ first, decomposing Eq. (1a) gives for all real $\omega \neq 0, k > 0$:
-$$\operatorname{Re}\Delta\varepsilon_{\rm KM}^{\rm Tr}(\omega,k) = -\frac{\omega_p^2}{\omega^2+\gamma^2}\left(1 + \frac{\gamma v^{\rm Tr} k}{\omega^2}\right), \qquad \operatorname{Im}\Delta\varepsilon_{\rm KM}^{\rm Tr}(\omega,k) = \frac{\omega_p^2(\gamma - v^{\rm Tr} k)}{\omega(\omega^2+\gamma^2)}. \tag{18}$$
-Eqs. (1a) and (1b) are indeed analytic in $\operatorname{Im}\omega > 0$ and satisfy the subtracted KK relations (arXiv:2112.07283 Eqs. (26)–(29)); numerically we confirm exact agreement at $k/k_{\rm crit} = 0.5$ and $2.0$ to $< 5\times 10^{-41}$ for both real-axis and imaginary-axis representations.
-
-**However, causality (KK) does not imply passivity.** Eq. (18) shows $\operatorname{Im}\Delta\varepsilon_{\rm KM}^{\rm Tr}(\omega, k) < 0$ **for ALL $\omega > 0$** whenever
-$$k > k_{\rm crit} \equiv \frac{\gamma}{v^{\rm Tr}} = \frac{1}{v^{\rm Tr}\tau} = \begin{cases} 2.0436\times 10^7\text{ m}^{-1} = (48.93\text{ nm})^{-1} & (\text{Au, } \hbar\gamma=35.7\text{ meV}, v^{\rm Tr}=2.654\times 10^6\text{ m/s}),\\ 7.9900\times 10^6\text{ m}^{-1} = (125.16\text{ nm})^{-1} & (\text{Cu, } \gamma=1.93\times 10^{13}\text{ s}^{-1}, v^{\rm Tr}=2.416\times 10^6\text{ m/s}). \end{cases} \tag{19}$$
-*(Note: arXiv:2112.07283 Eq. (27) explicitly prints $\operatorname{Re}\sigma_{n,0}^{\rm Tr}(k) = \omega_{p,n}^2(\gamma_n - v_n^{\rm Tr} k)/(4\pi\gamma_n^2)$ without remarking that it turns negative for $k > \gamma_n/v_n^{\rm Tr}$; and arXiv:2411.12538 line 952 contains a dimensional typo writing "$q > v_T\tau$" instead of "$q > (v_T\tau)^{-1}$".)*
-Even adding a realistic gapped core-electron oscillator $\varepsilon_c(\omega) = 1 + g_1/(\omega_1^2 - \omega^2 - i\gamma_1\omega)$ ($\hbar\omega_1 = 3.5\text{ eV}$, $\hbar\gamma_1 = 1.0\text{ eV}$, $\varepsilon_c(0) = 5.0$), $\operatorname{Im}\varepsilon_c(\omega) \propto \omega \to 0$ as $\omega\to 0$ and $\propto \omega^{-3}$ as $\omega\to\infty$, so $\operatorname{Im}\varepsilon_{\rm KM}^{\rm Tr}(\omega,k)$ **remains strictly negative**: at $k = 2 k_{\rm crit}$ and $\hbar\omega = 10\text{ meV}$, $\operatorname{Im}\varepsilon_{\rm KM}^{\rm Tr} = -2.06\times 10^5$; at $k = 50 k_{\rm crit}$ even on the light line $\omega = ck$ ($\hbar ck = 201.6\text{ eV}$), $\operatorname{Im}\varepsilon_{\rm KM}^{\rm Tr} = -1.09\times 10^{-5} < 0$. This directly violates the second law of thermodynamics (negative Joule dissipation) and invalidates the equilibrium fluctuation-dissipation theorem underlying the Lifshitz formula at $a \lesssim 50\text{ nm}$ (Au) or $\lesssim 125\text{ nm}$ (Cu).
-
-### 3.2 Exact Lehmann Positivity Bound and $f$-Sum Rule (O4)
-For any stable, equilibrium, non-relativistic quantum many-body system with $H_{\rm dia} = \frac{ne^2}{2m}\mathbf{A}^2$, the exact Lehmann representation gives $\Pi_T(\omega,\mathbf{k}) = \frac{ne^2}{m} - \chi_{j_T j_T}^R(\omega,\mathbf{k})$ with
-$$\chi_{j_T j_T}^R(0,\mathbf{k}) = \frac{1}{VZ}\sum_{n,m} e^{-\beta E_n}\frac{2|\langle n|j_T(\mathbf{k})|m\rangle|^2}{E_m - E_n} \ge 0. \tag{20}$$
-Hence the double-pole residue $R(k) = \Pi_T(0,\mathbf{k})/\varepsilon_0$ satisfies the universal bound $R(k) \le \omega_p^2$ for all $\mathbf{k}\in\mathbb{R}^3$. Equivalently, in the causal transverse $f$-sum rule with a double pole,
-$$\frac{2}{\pi}\int_0^\infty \omega\operatorname{Im}\Delta\varepsilon^{\rm Tr}(\omega,k)\,d\omega + R(k) = \omega_p^2. \tag{21}$$
-KM's ansatz satisfies Eq. (21) algebraically (`KM_Tr_fsum_total_err = 0.0`): $R_{\rm KM}(k) = \omega_p^2 v^{\rm Tr} k/\gamma$ and the continuum integral equals $\omega_p^2(1 - v^{\rm Tr} k/\gamma)$. Thus for every $k > k_{\rm crit}$, $R_{\rm KM}(k) > \omega_p^2$ violates Eq. (20) and forces negative continuum spectral weight (e.g., $-1.0\,\omega_p^2$ at $k = 2 k_{\rm crit}$). Note that $\varepsilon_{\rm KM}^{\rm L}(\omega,k)$ **is** passive ($\operatorname{Im}\Delta\varepsilon_{\rm KM}^{\rm L} = \frac{\omega_p^2\omega(\gamma+v^{\rm L}k)}{(\omega^2-\gamma v^{\rm L}k)^2+\omega^2(\gamma+v^{\rm L}k)^2} > 0$, $\operatorname{Im}[-1/\varepsilon_{\rm KM}^{\rm L}] > 0$, all zeros in LHP) and satisfies the longitudinal $f$-sum rule, yet still fails (O1), (O2), and (O6).
-
-### 3.3 Exact Dynamic Instability via Routh–Hurwitz (O5)
-Substituting Eq. (1a) (with $\varepsilon_c = 1$) into the bulk transverse Maxwell dispersion equation $\omega^2 \varepsilon_{\rm KM}^{\rm Tr}(\omega,k) - c^2 k^2 = 0$ and setting $s = -i\omega$ (so UHP instability $\operatorname{Im}\omega > 0 \iff \operatorname{Re} s > 0$) yields the real cubic:
-$$s^3 + \gamma s^2 + (\omega_p^2 + c^2 k^2) s + (\gamma c^2 k^2 + \omega_p^2 v^{\rm Tr} k) = 0. \tag{22}$$
-All coefficients are positive; the unique Routh–Hurwitz stability condition is $a_2 a_1 - a_3 > 0$. Computing it:
-$$a_2 a_1 - a_3 = \gamma(\omega_p^2 + c^2 k^2) - (\gamma c^2 k^2 + \omega_p^2 v^{\rm Tr} k) = \omega_p^2(\gamma - v^{\rm Tr} k). \tag{23}$$
-The $\gamma c^2 k^2$ terms cancel identically! Therefore **a Hopf bifurcation occurs at $k = k_{\rm crit}$**, and for **every** $k > k_{\rm crit}$ there is a complex-conjugate pair of exponentially growing transverse modes with $\operatorname{Im}\omega(k) > 0$, well approximated by $\operatorname{Im}\omega \approx \frac{\omega_p^2(v^{\rm Tr} k - \gamma)}{2(\omega_p^2 + c^2 k^2)}$. Maximizing $(u - 1)/(1 + a u^2)$ with $u = k/k_{\rm crit}$ and $a = (c k_{\rm crit}/\omega_p)^2 = 0.20529$ yields the global peak growth rate at $k^* = (1 + \sqrt{1 + 1/a}) k_{\rm crit} \approx 3.423 k_{\rm crit}$ ($k^{*-1} \approx 14.30\text{ nm}$), with exact $\operatorname{Im}\omega^* \approx 1.930\times 10^{13}\text{ rad/s}$ ($\operatorname{Im}\omega^*/\omega_p = 1.427\times 10^{-3}$). Verified numerically for Au parameters via `mpmath.polyroots` (40-digit precision):
-
-| $k / k_{\rm crit}$ | $k^{-1}$ (nm) | Exact $\max\operatorname{Im}\omega / \omega_p$ | Perturbative $\frac{\omega_p^2(v^{\rm Tr}k-\gamma)}{2(\omega_p^2+c^2k^2)\omega_p}$ | Growth rate ($\text{rad/s}$) |
-|---:|---:|---:|---:|---:|
-| $0.50$ | $97.87$ | $-9.5385\times 10^{-4}$ | $-9.5385\times 10^{-4}$ | $-1.29\times 10^{13}$ (stable) |
-| $0.99$ | $49.43$ | $-1.6696\times 10^{-5}$ | $-1.6697\times 10^{-5}$ | $-2.26\times 10^{11}$ (stable) |
-| $1.00$ | $48.93$ | **$0.0$** | **$0.0$** | **$0.0$ (Hopf point)** |
-| $1.01$ | $48.45$ | $+1.6583\times 10^{-5}$ | $+1.6583\times 10^{-5}$ | $+2.24\times 10^{11}$ (unstable) |
-| $2.00$ | $24.47$ | $+1.1013\times 10^{-3}$ | $+1.1013\times 10^{-3}$ | $+1.49\times 10^{13}$ (unstable) |
-| **$3.423$ ($k^*$)** | **$14.30$** | **$+1.4270\times 10^{-3}$** | **$+1.4270\times 10^{-3}$** | **$+1.93\times 10^{13}$ (global peak)** |
-| $10.0$ | $4.89$ | $+8.3842\times 10^{-4}$ | $+8.3842\times 10^{-4}$ | $+1.13\times 10^{13}$ (unstable) |
-| $100.0$ | $0.49$ | $+9.6671\times 10^{-5}$ | $+9.6671\times 10^{-5}$ | $+1.31\times 10^{12}$ (unstable) |
-
-**Effect of core electrons $\varepsilon_c(\omega)$:** Including the representative Lorentz core oscillator ($\hbar\omega_1 = 3.5\text{ eV}$, $\hbar\gamma_1 = 1.0\text{ eV}$, $\varepsilon_c(0) = 5.0$) turns $\omega^2\varepsilon_{\rm KM}^{\rm Tr}(\omega,k) - c^2 k^2 = 0$ into a degree-5 polynomial; exact root-finding (`max_poly_residual` $\le 1.2\times 10^{-35}$) shows that the Hopf instability threshold shifts upward from $k_{\rm crit}$ to $15 < k/k_{\rm crit} < 20$ ($\max\operatorname{Im}\omega/\omega_p = -7.751\times 10^{-4}$ at $10 k_{\rm crit}$, $-1.441\times 10^{-4}$ at $15 k_{\rm crit}$, $+3.857\times 10^{-5}$ at $20 k_{\rm crit}$, $+1.233\times 10^{-4}$ at $50 k_{\rm crit}$). Independently, even **with** $\varepsilon_c(\omega)$, the specular surface impedance exhibits active (negative-resistance) reflection $\operatorname{Re} Z_{\rm TE}(\omega, k_\perp) < 0$ already for $k_\perp > 0.5 k_{\rm crit}$ at $\hbar\omega = 0.01\text{ eV}$ ($\operatorname{Re} Z_{\rm TE} = +1.368\times 10^{-4}$ at $0.2 k_{\rm crit}$, $+1.541\times 10^{-6}$ at $0.5 k_{\rm crit}$, $-3.102\times 10^{-5}$ at $0.7 k_{\rm crit}$, $-4.899\times 10^{-5}$ at $1.0 k_{\rm crit}$), because the $k_z$-integral samples $k = \sqrt{k_\perp^2 + k_z^2} > k_{\rm crit}$.
-
-### 3.4 Non-Analyticity at $\mathbf{k}=0$, Screening, and Diamagnetism (O2, O6)
-- **Real-space kernel:** Because $k = |\mathbf{k}| = \sqrt{-\nabla^2}$ has a conical singularity at $\mathbf{k}=\mathbf{0}$, its regularized 3D inverse Fourier transform is
-  $$\int\frac{d^3k}{(2\pi)^3}\, k\, e^{-ak + i\mathbf{k}\cdot\mathbf{r}} = \frac{3a^2 - r^2}{\pi^2(r^2 + a^2)^3} \xrightarrow{a\to 0^+} -\frac{1}{\pi^2 r^4}\quad (r > 0) \tag{24}$$
-  (verified numerically at $r=2, a=0.5$ to $3.19\times 10^{-26}$). The ansatz enforces an unphysical, infinite-range $r^{-4}$ current response independent of $\ell$ and $k_F^{-1}$.
-- **Compressibility sum rule:** $\lim_{k\to 0} k^2[\varepsilon^{\rm L}(0,k) - \varepsilon_c(0)] = e^2(\partial n/\partial\mu)/\varepsilon_0 = k_{\rm TF}^2 > 0$. Mermin, Lindhard, and QED obey it identically; KM yields $\lim_{k\to 0} k^2\cdot \omega_p^2/(\gamma v^{\rm L} k) = 0$ (zero compressibility).
-- **Super-diamagnetism:** KM implies $\mu_0/\mu_{\rm KM}(0,k) = 1 + B/k$ with $B = \omega_p^2 v^{\rm Tr}/(\gamma c^2)$ ($9.954\times 10^7\text{ m}^{-1}$ for Au, $1.747\times 10^8\text{ m}^{-1}$ for Cu), giving $\mu_{\rm KM}(0,k)\to 0$ as $k\to 0$ (at $k = (500\text{ nm})^{-1}$, $\mu_{\rm KM}/\mu_0 = 0.0197$). This diverges as $1/k$ and scales as $\tau = 1/\gamma$, contradicting finite equilibrium magnetic susceptibility (Bohr–van Leeuwen in classical limit; Landau–Peierls/Pauli in quantum limit) and giving the wrong sign for paramagnetic metals (e.g., Al, Na, K) and ferromagnets (Ni: $\mu_r \approx 110$).
-
-### 3.5 Zero-Matsubara Reflection Coefficients, Bounded Half-Spaces, and Nernst Theorem
-In the specular-reflection surface-impedance formalism (arXiv:2112.07283 Eqs. (4), (6)):
-- **Boltzmann–BGK / Mermin** ($\gamma > 0$): $\xi_0^2[\varepsilon_T(i\xi_0, k) - 1] = \mathcal{O}(\xi_0) \to 0$, so $Z_{\rm TE}(i\xi_0, k_\perp) \to \xi_0\mu_r/(ck_\perp)$ and $r_{\rm TE}(0, k_\perp) = \frac{\mu_r - 1}{\mu_r + 1}$ ($0$ for nonmagnetic metals); $r_{\rm TM}(0, k_\perp) = 1$ (up to $\mathcal{O}(k_\perp\Lambda)$ Thomas–Fermi corrections, arXiv:2411.12538 Eq. (17)).
-- **Clean 3D Lindhard ($\gamma = 0$):** At $k_\perp = 2.41\times 10^6\text{ m}^{-1}$ ($z_\perp = 10^{-4}$, Au), exact specular integration gives $r_{\rm TE}(0, k_\perp) = -1.8010\times 10^{-6}$, matching $\chi_L/2 = -1.8011\times 10^{-6}$.
-- **Diffuse reflection caveat (gauge invariance):** For collisional Boltzmann–Fuchs–Sondheimer diffuse scattering ($\gamma > 0$), $\xi_0^2[\varepsilon_T(i\xi_0, k) - 1] = \mathcal{O}(\xi_0) \to 0$ uniformly, giving $r_{\rm TE}^{\rm diff}(0, k_\perp) = 0$ identically via Wiener–Hopf factorization. **Important subtlety for $\gamma = 0$:** naively truncating the clean nonlocal quantum kernel $\Pi_T(z-z')$ at $z'=0$ in the Wiener–Hopf formula yields $\alpha - k_\perp \simeq \frac{2 k_F |\chi_L|}{\pi}\int_0^\infty \frac{f_T(z,0)}{z^2}\,dz = \frac{3\pi}{8} k_F |\chi_L| \approx (19.6\ \mu\text{m})^{-1}$ for Au. Exact analytic evaluation uses the inversion identity $f_T(1/z, 0) = f_T(z, 0)/z^2$ and the power series $f_T(z, 0) = z^2 - 3\sum_{k=2}^\infty \frac{z^{2k}}{(2k-3)(2k-1)(2k+1)}$ ($|z|<1$):
-  $$\frac{1}{\pi}\int_0^\infty \frac{f_T(z,0)}{z^2}\,dz = \frac{2}{\pi}\int_0^1 \frac{f_T(z,0)}{z^2}\,dz = \frac{2}{\pi}\!\left[1 - 3\sum_{k=2}^\infty \frac{1}{(2k-3)(2k-1)^2(2k+1)}\right] = \frac{2}{\pi}\!\left[1 - 3\!\left(\frac{1}{3}-\frac{\pi^2}{32}\right)\right] = \frac{3\pi}{16},$$
-  since $\frac{1}{(2k-3)(2k-1)^2(2k+1)} = \frac{1}{16}\!\left(\frac{1}{2k-3} - \frac{1}{2k+1}\right) - \frac{1}{4(2k-1)^2}$ telescopes to $\frac{1}{12} + \frac{1}{4} - \frac{\pi^2}{32} = \frac{1}{3} - \frac{\pi^2}{32}$ (also verified numerically to $1.16\times 10^{-11}$). This is a **spurious, non-gauge-invariant** edge current because truncating $\Pi_T(z-z')$ violates $\int_0^\infty \Pi_T(z,z')\,dz' = 0$. In a gauge-invariant hard-wall quantum half-space ($\psi(0)=0$; Wang, Phys. Rev. B **111**, 245404 (2025), arXiv:2502.10656), the surface-layer column sum $\sum_{j'}\Pi(1, j')$ at $\omega=0, q_y=0$ vanishes at $q_x=0$ and scales quadratically as $q_x^2$ (for $q_y=0, q_x\neq 0$, the transverse components are $\Pi_{yy}, \Pi_{zz}$, while $\Pi_{xx}$ is longitudinal; slope $\sim 10^{-4}$, not $\mathcal{O}(1)$ linear $q_\perp$), yielding $r_s(0, k_\perp) = \mathcal{O}(10^{-6})$.
-- **KM 3D ansatz (Eqs. (13)–(19) of arXiv:2112.07283):** At Au $k_\perp = (500\text{ nm})^{-1}$, $r_{\rm TM}(0, k_\perp) = 0.9999718$ and $r_{\rm TE}(0, k_\perp) = -0.8888$ (plasma: $-0.9152$); at $k_\perp = (50\text{ nm})^{-1}$, $r_{\rm TE}(0, k_\perp) = -0.5400$ (plasma: $-0.4231$). Its compliance with the Nernst heat theorem for an ideal lattice ($\gamma(T)\to 0$) relies entirely on $B(T)\propto 1/\gamma(T)\to\infty$ forcing $r_{\rm TE}(0, k_\perp)\to -1$ smoothly (whereas a metal with residual impurity scattering $\gamma(0) > 0$ already satisfies Nernst in the local Drude model).
-
-### 3.6 Direct Test Against Dhital et al. (2026, arXiv:2611.25856) (O7)
-Evaluating Eq. (5) of arXiv:2611.25856,
-$$B_x^{(r)}(\omega_d, x) = -\frac{\mu_0 m_0^e}{4\pi}\int_{k_d}^\infty dk_\perp\, k_\perp^2 J_1(k_\perp x) R_s(\omega_d, k_\perp) e^{-2h\sqrt{k_\perp^2 - k_d^2}}, \tag{25}$$
-with the exact Cu parameters ($\omega_p = 1.12\times 10^{16}\text{ rad/s}$, $\gamma = 1.93\times 10^{13}\text{ rad/s}$, $D = 2.5\text{ cm}$, $m_0^e = 2.98\times 10^{-3}\text{ A\,m}^2$, $v^{\rm Tr} = \frac{3}{2}\sqrt{2\hbar\omega_p/m_e} = 2.416\times 10^6\text{ m/s}$), we verify first that at $f_d = 50\text{ Hz}, k_\perp = 20\text{ m}^{-1}$ the full real-frequency specular KM impedance gives $r_s = -0.999997569 + 1.49\times 10^{-12} i$, matching zero-frequency KM Eq. (18) to $1.51\times 10^{-12}$ (compared to Drude half-space $r_s = -0.8142 + 0.1539 i$). Integrating Eq. (25):
-
-| $(f_d, h, x)$ | Drude $|B_x^{(r)}|$ (nT), $\varphi$ | Plasma $|B_x^{(r)}|$ (nT), $\varphi$ | KM 3D $|B_x^{(r)}|$ (nT), $\varphi$ | KM vs Plasma rel. diff | Plasma/Drude |
-|---|---:|---:|---:|---:|---:|
-| $(50\text{ Hz}, 42\text{ mm}, 42\text{ mm})$ | $307.14$, $-17.82^\circ$ | $431.71$, $0.00^\circ$ | $431.71$, $0.00^\circ$ | $2.26\times 10^{-6}$ | $1.406$ |
-| $(50\text{ Hz}, 62\text{ mm}, 42\text{ mm})$ | $92.69$, $-14.08^\circ$ | $121.05$, $0.00^\circ$ | $121.05$, $0.00^\circ$ | $1.82\times 10^{-6}$ | $1.306$ |
-| $(12\text{ Hz}, 42\text{ mm}, 42\text{ mm})$ | $223.36$, $-33.63^\circ$ | $431.71$, $0.00^\circ$ | $431.71$, $0.00^\circ$ | $2.26\times 10^{-6}$ | $1.933$ |
-
-*(Checks arXiv:2508.10534: plasma lies 26%–93% above Drude — here $+30.6\%$ to $+93.3\%$! And matches arXiv:2611.25856 sign: Drude gives $\operatorname{Re} B_x^{(r)} > 0, \operatorname{Im} B_x^{(r)} < 0$.)* Because $k_\perp \sim 10\text{ m}^{-1} \ll B_{\rm Cu} = 1.75\times 10^8\text{ m}^{-1}$, KM's 3D ansatz produces essentially the plasma result with zero phase shift, contradicting Dhital et al. (2026) even more strongly than the Drude model!
-
----
-
-## 4. Audit of Subtle Loopholes and Exact Criterion for Double Poles
-
-1. **When is a zero-frequency double pole in $\varepsilon^{\rm Tr}(\omega,k)$ allowed?**
-   - *Equilibrium magnetism ($R(k) = \mathcal{O}(k^2)$):* Required whenever $\chi(0,k) \neq 0$, with $R(k) = -c^2 k^2\chi(0,k)/[1+\chi(0,k)]$. Positive for diamagnets ($\chi_L \sim -3.6\times 10^{-6}$ in Au), **negative** for paramagnets ($\chi_P+\chi_L \sim +7.2\times 10^{-6}$ in free-electron Au/Al/Na/K) and ferromagnets ($\mu_r \approx 110$ in Ni gives $R \approx -0.99 c^2 k^2 < 0$).
-   - *London / clean $k=0$ ($R(k) = \mathcal{O}(k^0)$):* Allowed only in a superconductor (Meissner effect, broken $U(1)$ symmetry) or a strictly translation-invariant momentum-conserving clean gas at exactly $k=0$ (infinite DC conductivity; destroyed at any $k > 0$ by shear viscosity $\nu k^2$).
-   - *KM form ($R(k) \propto k^1/\gamma$):* Forbidden in any stable, passive, normal 3D metal by (O3)–(O6).
-2. **Multiband / interband transitions:** Gapped interband contributions $\varepsilon_c(\omega,\mathbf{k})$ are analytic in $\mathbf{k}^2$ near $\mathbf{k}=\mathbf{0}$ and regular at $\omega=0$; they cannot supply a $k/\omega^2$ pole or cancel the passivity violation of Eq. (18) as $\omega\to 0$ or at $\omega \gg \omega_{\rm interband}$.
-3. **3D Weyl/Dirac semimetals & chiral magnetic effect:** Diagonal response gives $k^2\ln(\Lambda/k)$ (Sec. 2.2), not $k^1$. A broken-TR/chiral-imbalance Weyl term $\Pi_{\rm odd}^{ij} \propto i\varepsilon^{ijk}(b_0 k_k - b_k\omega)$ *is* linear in $k$, but it is antisymmetric (gyrotropic/Hall), not isotropic diagonal $\varepsilon^{\rm Tr}$, and vanishes identically in centrosymmetric TR-symmetric metals like Au and Cu. (A theoretical 3D *nodal-line* semimetal fine-tuned to $T=\mu=\gamma=0$ can exhibit anisotropic $\chi_{\rm orb}(k_\perp)\sim -L_0/k_\perp$, hence a $k_\perp/\omega^2$ pole in the plane normal to the line — irrelevant for Au, Cu, Ni and destroyed by finite $\mu, T$, or scattering.)
-4. **Impurity ladders / diffusons / Cooperons:** Charge conservation generates the diffusive pole $1/(Dk^2 - i\omega)$ in $\varepsilon^{\rm L}$; transverse current is not conserved, so impurity ladders leave a finite, positive $\sigma_T(0, k)$ with no $1/\omega^2$ double pole (weak localization is a small negative correction to $\sigma$).
-5. **What remains open:** Explaining the empirical anomalies in precision Casimir force measurements (reviewed in arXiv:2112.07283, arXiv:2611.25856) and in the classical Cu oscillating-dipole experiment (arXiv:2508.10534, arXiv:2611.25856), where *both* local Drude and plasma fail. Our theorem proves that bulk KM-form nonlocal permittivities and standard perturbative bulk/half-space electron-gas responses cannot be the explanation; any physical resolution must involve physics outside these assumptions (e.g., non-perturbative/strongly correlated surface electrodynamics, disorder/spin-orbit orbital magnetism beyond perturbative free-electron theory, or experimental/geometric/material systematics).
-
----
-
-## 5. Convergence Checks
-
-All numerical checks in [verify_nonlocal.py](file://verify_nonlocal.py) were run with one refinement step beyond the relied-upon setting:
-
-- **Lindhard transverse $f$-sum rule at $z=0.8$ vs precision (`dps`):** `dps=15`: `0.0`; `dps=25`: `0.0`; `dps=40` (relied-upon): `2.3e-41`; `dps=60` (extra): `0.0`.
-- **2D graphene McClure vanishing ($q=0.5\mu, T=0.05\mu$) vs GL mesh ($N_p\times N_\theta$):** `48x32`: `-0.031249993083`; `96x64`: `-0.031249994218`; `160x96` (relied-upon): `-0.031249994238`; `240x144` (extra): `-0.031249994239` (diff `1.3e-12`).
-- **Dhital et al. (2026) integral cutoff $k_{\max}\cdot 2h$ ($50\text{ Hz}, h=x=42\text{ mm}$, Drude):** `15`: `307.142756 nT` (`3.8e-6`); `25`: `307.14342449 nT` (`6.4e-11`); `40` (relied-upon): `307.14342448 nT` (`3.3e-17`); `60` (extra): `307.14342448 nT` (`0.0`).
-- **KM specular impedance $t_{\max}$ ($k_z = k_\perp\sinh t$, $50\text{ Hz}, k_\perp=20\text{ m}^{-1}$):** `10`: `diff = 9.7e-7`; `20`: `5.2e-9`; `30` (relied-upon): `2.4e-13`; `45` (extra): `0.0`.
-
-## Primary Sources Opened and Checked
-1. G. L. Klimchitskaya and V. M. Mostepanenko, Phys. Rev. A **105**, 012805 (2022), arXiv:2112.07283 (full `.tex`).
-2. G. L. Klimchitskaya and V. M. Mostepanenko, Phys. Rev. D **107**, 105007 (2023), arXiv:2305.16762 (full `.tex`).
-3. I. V. Fialkovsky, V. N. Marachevsky, and D. V. Vassilevich, Phys. Rev. B **84**, 035446 (2011), arXiv:1102.1757 (full `.tex`).
-4. M. Bordag, I. Fialkovsky, N. Khusnutdinov, and D. Vassilevich, Phys. Rev. B **104**, 195431 (2021), arXiv:2107.10369 (full `.tex`).
-5. C. Henkel, Int. J. Mod. Phys. A **40**, 2543007 (2025), arXiv:2411.12538 (full `.tex`).
-6. J.-S. Wang, Phys. Rev. B **111**, 245404 (2025), arXiv:2502.10656 (full `.tex`).
-7. M. Dhital, G. L. Klimchitskaya, V. M. Mostepanenko, and U. Mohideen, EPL **151**, 26002 (2025), arXiv:2508.10534 (full `.tex`).
-8. M. Dhital, G. L. Klimchitskaya, V. M. Mostepanenko, and U. Mohideen, Phys. Rev. A **114**, 062805 (2026), arXiv:2611.25856 (full `.tex`).
+1. G. L. Klimchitskaya and V. M. Mostepanenko, [Theory-experiment comparison for the Casimir force between metallic test bodies: A spatially nonlocal dielectric response](https://arxiv.org/abs/2112.07283), Phys. Rev. A **105**, 012805 (2022). Equation numbers here refer to arXiv:2112.07283v2.
+2. V. M. Mostepanenko and G. L. Klimchitskaya, [Recent solution to the Casimir puzzle awaits its experimental confirmation](https://arxiv.org/abs/2506.14955), Int. J. Mod. Phys. A **40**, 2543005 (2025). See the text following Eq. (9) in arXiv:2506.14955.
+3. C. Henkel, [Electromagnetic Response of the Electron Gas and the Thermal Casimir Pressure Anomaly](https://arxiv.org/abs/2411.12538), Int. J. Mod. Phys. A **40**, 2543007 (2025). See the text following Eq. (35) in arXiv:2411.12538v2.
+4. J.-S. Wang, [Beyond the Drude model: surface and non-local effects in near-field radiative heat transfer and the Casimir puzzle](https://arxiv.org/abs/2502.10656), Phys. Rev. B **111**, 245404 (2025).
+5. M. Bordag, I. Fialkovsky, N. Khusnutdinov and D. Vassilevich, [Bulk contributions to the Casimir interaction of Dirac materials](https://arxiv.org/abs/2107.10369), Phys. Rev. B **104**, 195431 (2021).
+6. M. Koshino and I. F. Hizbullah, [Magnetic susceptibility in three-dimensional nodal semimetals](https://arxiv.org/abs/1510.02191), Phys. Rev. B **93**, 045201 (2016).
+7. G. L. Klimchitskaya and V. M. Mostepanenko, [Quantum field theoretical framework for the electromagnetic response of graphene and dispersion relations with implications to the Casimir effect](https://arxiv.org/abs/2305.16762), Phys. Rev. D **107**, 105007 (2023).
+8. M. Koshino, Y. Arimura and T. Ando, [Magnetic field screening and mirroring in graphene](https://arxiv.org/abs/0903.1690), Phys. Rev. Lett. **102**, 177203 (2009).
+9. I. V. Fialkovsky, V. N. Marachevsky and D. V. Vassilevich, [Finite temperature Casimir effect for graphene](https://arxiv.org/abs/1102.1757), Phys. Rev. B **84**, 035446 (2011).
+10. M. Dhital, G. L. Klimchitskaya, V. M. Mostepanenko and U. Mohideen, [Measurement of the Unusual Dielectric Response to Low-Frequency s-Polarized Evanescent Waves in Metals with Implications for the Casimir Effect](https://arxiv.org/abs/2508.10534), EPL **151**, 26002 (2025).
+11. M. Dhital, G. L. Klimchitskaya, V. M. Mostepanenko and U. Mohideen, [Precise experimental investigation of the reflection properties caused by s-polarized evanescent waves and the Casimir puzzle](https://arxiv.org/abs/2611.25856), Phys. Rev. A **114**, 062805 (2026).
+12. B. S. Shastry and M. Arciniaga, [Dielectric response of electrons with strong local correlations and long-ranged Coulomb interactions](https://arxiv.org/abs/2111.04891), Ann. Phys. **442**, 168924 (2022), Appendix E.1.
