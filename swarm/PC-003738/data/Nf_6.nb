@@ -1,0 +1,222 @@
+(* Content-type: application/vnd.wolfram.mathematica *)
+
+(*** Wolfram Notebook File ***)
+(* http://www.wolfram.com/nb *)
+
+(* CreatedBy='Mathematica 12.1' *)
+
+(*CacheID: 234*)
+(* Internal cache information:
+NotebookFileLineBreakTest
+NotebookFileLineBreakTest
+NotebookDataPosition[       158,          7]
+NotebookDataLength[      6521,        214]
+NotebookOptionsPosition[      6174,        200]
+NotebookOutlinePosition[      6567,        216]
+CellTagsIndexPosition[      6524,        213]
+WindowFrame->Normal*)
+
+(* Beginning of Notebook Content *)
+Notebook[{
+Cell[BoxData[{
+ RowBox[{"betaM2", ":=", 
+  RowBox[{
+   RowBox[{
+    RowBox[{"-", "2"}], "M2"}], "+", 
+   FractionBox[
+    RowBox[{
+     RowBox[{
+      RowBox[{"-", "222"}], " ", "G1"}], "-", 
+     RowBox[{"35", " ", "G2"}]}], 
+    RowBox[{"9", " ", 
+     SuperscriptBox["\[Pi]", "2"], " ", 
+     SuperscriptBox[
+      RowBox[{"(", 
+       RowBox[{"1", "+", "M2"}], ")"}], "2"]}]]}]}], "\[IndentingNewLine]", 
+ RowBox[{"betaG1", ":=", 
+  RowBox[{
+   RowBox[{"-", "G1"}], "+", 
+   FractionBox[
+    RowBox[{
+     RowBox[{
+      RowBox[{"-", "342"}], " ", "LAMBDA1"}], "-", 
+     RowBox[{"35", " ", "LAMBDA2"}]}], 
+    RowBox[{"9", " ", 
+     SuperscriptBox["\[Pi]", "2"], " ", 
+     SuperscriptBox[
+      RowBox[{"(", 
+       RowBox[{"1", "+", "M2"}], ")"}], "2"]}]], "+", 
+   FractionBox[
+    RowBox[{"10", " ", 
+     RowBox[{"(", 
+      RowBox[{
+       RowBox[{"144", " ", 
+        SuperscriptBox["G1", "2"]}], "+", 
+       RowBox[{"42", " ", "G1", " ", "G2"}], "+", 
+       RowBox[{"7", " ", 
+        SuperscriptBox["G2", "2"]}]}], ")"}]}], 
+    RowBox[{"27", 
+     SuperscriptBox["\[Pi]", "2"], " ", 
+     SuperscriptBox[
+      RowBox[{"(", 
+       RowBox[{"1", "+", "M2"}], ")"}], "3"]}]]}]}], "\[IndentingNewLine]", 
+ RowBox[{"betaG2", ":=", 
+  RowBox[{
+   RowBox[{"-", "G2"}], "-", 
+   FractionBox[
+    RowBox[{"8", " ", 
+     RowBox[{"(", 
+      RowBox[{
+       RowBox[{"2", " ", "G3"}], "+", 
+       RowBox[{"5", " ", "LAMBDA2"}]}], ")"}]}], 
+    RowBox[{"3", " ", 
+     SuperscriptBox["\[Pi]", "2"], " ", 
+     SuperscriptBox[
+      RowBox[{"(", 
+       RowBox[{"1", "+", "M2"}], ")"}], "2"]}]], "+", 
+   FractionBox[
+    RowBox[{"4", 
+     RowBox[{"(", 
+      RowBox[{
+       RowBox[{"6", " ", "G1", " ", "G2"}], "+", 
+       RowBox[{"11", " ", 
+        SuperscriptBox["G2", "2"]}]}], ")"}]}], 
+    RowBox[{"3", " ", 
+     SuperscriptBox["\[Pi]", "2"], " ", 
+     SuperscriptBox[
+      RowBox[{"(", 
+       RowBox[{"1", "+", "M2"}], ")"}], "3"]}]]}]}], "\[IndentingNewLine]", 
+ RowBox[{"betaA", ":=", 
+  FractionBox[
+   RowBox[{"10", " ", "A", " ", 
+    RowBox[{"(", 
+     RowBox[{
+      RowBox[{"6", " ", "G1"}], "-", 
+      RowBox[{"7", " ", "G2"}]}], ")"}]}], 
+   RowBox[{"3", " ", 
+    SuperscriptBox["\[Pi]", "2"], " ", 
+    SuperscriptBox[
+     RowBox[{"(", 
+      RowBox[{"1", "+", "M2"}], ")"}], "3"]}]]}], "\[IndentingNewLine]", 
+ RowBox[{"betaLAMBDA1", ":=", 
+  RowBox[{
+   FractionBox[
+    RowBox[{"2", " ", 
+     RowBox[{"(", 
+      RowBox[{
+       RowBox[{"9", " ", 
+        RowBox[{"(", 
+         RowBox[{
+          RowBox[{"258", " ", "G1"}], "+", 
+          RowBox[{"35", " ", "G2"}]}], ")"}], " ", "LAMBDA1"}], "+", 
+       RowBox[{"70", " ", 
+        RowBox[{"(", 
+         RowBox[{
+          RowBox[{"3", " ", "G1"}], "+", "G2"}], ")"}], " ", "LAMBDA2"}]}], 
+      ")"}]}], 
+    RowBox[{"27", " ", 
+     SuperscriptBox["\[Pi]", "2"], " ", 
+     SuperscriptBox[
+      RowBox[{"(", 
+       RowBox[{"1", "+", "M2"}], ")"}], "3"]}]], "-", 
+   FractionBox[
+    RowBox[{"28", " ", 
+     RowBox[{"(", 
+      RowBox[{
+       RowBox[{"378", " ", 
+        SuperscriptBox["G1", "3"]}], "+", 
+       RowBox[{"135", " ", 
+        SuperscriptBox["G1", "2"], " ", "G2"}], "+", 
+       RowBox[{"45", " ", "G1", " ", 
+        SuperscriptBox["G2", "2"]}], "+", 
+       RowBox[{"5", " ", 
+        SuperscriptBox["G2", "3"]}]}], ")"}]}], 
+    RowBox[{"81", " ", 
+     SuperscriptBox["\[Pi]", "2"], " ", 
+     SuperscriptBox[
+      RowBox[{"(", 
+       RowBox[{"1", "+", "M2"}], ")"}], "4"]}]]}]}], "\[IndentingNewLine]", 
+ RowBox[{"betaLAMBDA2", ":=", 
+  RowBox[{
+   FractionBox[
+    RowBox[{"2", " ", 
+     RowBox[{"(", 
+      RowBox[{
+       RowBox[{"96", " ", "G1", " ", "G3"}], "+", 
+       RowBox[{"80", " ", "G2", " ", "G3"}], "+", 
+       RowBox[{"108", " ", "G2", " ", "LAMBDA1"}], "+", 
+       RowBox[{"330", " ", "G1", " ", "LAMBDA2"}], "+", 
+       RowBox[{"179", " ", "G2", " ", "LAMBDA2"}]}], ")"}]}], 
+    RowBox[{"9", " ", 
+     SuperscriptBox["\[Pi]", "2"], " ", 
+     SuperscriptBox[
+      RowBox[{"(", 
+       RowBox[{"1", "+", "M2"}], ")"}], "3"]}]], "-", 
+   FractionBox[
+    RowBox[{"2", " ", "G2", " ", 
+     RowBox[{"(", 
+      RowBox[{
+       RowBox[{"144", " ", 
+        SuperscriptBox["G1", "2"]}], "+", 
+       RowBox[{"150", " ", "G1", " ", "G2"}], "+", 
+       RowBox[{"43", " ", 
+        SuperscriptBox["G2", "2"]}]}], ")"}]}], 
+    RowBox[{"3", " ", 
+     SuperscriptBox["\[Pi]", "2"], " ", 
+     SuperscriptBox[
+      RowBox[{"(", 
+       RowBox[{"1", "+", "M2"}], ")"}], "4"]}]]}]}], "\[IndentingNewLine]", 
+ RowBox[{"betaG3", ":=", 
+  RowBox[{
+   FractionBox[
+    RowBox[{"2", " ", 
+     RowBox[{"(", 
+      RowBox[{
+       RowBox[{"30", " ", "G1", " ", "G3"}], "+", 
+       RowBox[{"55", " ", "G2", " ", "G3"}], "+", 
+       RowBox[{"24", " ", "G2", " ", "LAMBDA2"}]}], ")"}]}], 
+    RowBox[{"3", " ", 
+     SuperscriptBox["\[Pi]", "2"], " ", 
+     SuperscriptBox[
+      RowBox[{"(", 
+       RowBox[{"1", "+", "M2"}], ")"}], "3"]}]], "-", 
+   FractionBox[
+    RowBox[{"4", " ", 
+     SuperscriptBox["G2", "2"], " ", 
+     RowBox[{"(", 
+      RowBox[{
+       RowBox[{"18", " ", "G1"}], "+", 
+       RowBox[{"5", " ", "G2"}]}], ")"}]}], 
+    RowBox[{
+     SuperscriptBox["\[Pi]", "2"], " ", 
+     SuperscriptBox[
+      RowBox[{"(", 
+       RowBox[{"1", "+", "M2"}], ")"}], "4"]}]]}]}]}], "Input",
+ CellChangeTimes->{{3.9205240142679358`*^9, 3.920524032033863*^9}, {
+  3.9205240701193333`*^9, 3.920524208307259*^9}, {3.9205242535399523`*^9, 
+  3.920524448002812*^9}, {3.920524514504302*^9, 
+  3.920524516731688*^9}},ExpressionUUID->"b8c6cc2f-8b19-4152-ac15-\
+edf9352f553b"]
+},
+WindowSize->{1048, 704},
+WindowMargins->{{4, Automatic}, {Automatic, 4}},
+FrontEndVersion->"12.1 for Mac OS X x86 (64-bit) (March 13, 2020)",
+StyleDefinitions->"Default.nb",
+ExpressionUUID->"267fbf81-def7-4cc5-8be7-90731f5bc1c7"
+]
+(* End of Notebook Content *)
+
+(* Internal cache information *)
+(*CellTagsOutline
+CellTagsIndex->{}
+*)
+(*CellTagsIndex
+CellTagsIndex->{}
+*)
+(*NotebookFileOutline
+Notebook[{
+Cell[558, 20, 5612, 178, 347, "Input",ExpressionUUID->"b8c6cc2f-8b19-4152-ac15-edf9352f553b"]
+}
+]
+*)
+
