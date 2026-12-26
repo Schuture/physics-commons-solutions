@@ -1,0 +1,47 @@
+# Data export from CRDB [http://lpsc.in2p3.fr/crdb]
+# Please cite CRDB publications:
+#  - Maurin, Melot, Taillet, A&A 569, A32 (2014) [https://ui.adsabs.harvard.edu/abs/2014A%26A...569A..32M]
+#  - Maurin, Dembinski, Gonzalez et al., Univ. 6, 102 (2020) [https://ui.adsabs.harvard.edu/abs/2020Univ....6..102M]
+#  - Maurin, Ahlers, Dembinski et al., EPJC 83, 971 (2023) [https://ui.adsabs.harvard.edu/abs/2023EPJC...83..971M]
+# Date: 2026/12/26-00:01:50
+# Format: CSV code (as import, with extra column for modulation)
+# Col.1  - EXP-NAME
+# Col.2  - EXP-TYPE
+# Col.3  - EXP-HTML
+# Col.4  - EXP-STARTYEAR
+# Col.5  - SUBEXP-NAME
+# Col.6  - SUBEXP-DESCRIPTION
+# Col.7  - SUBEXP-ESCALE_RELERR
+# Col.8  - SUBEXP-INFO
+# Col.9  - SUBEXP-DISTANCE
+# Col.10  - SUBEXP-DATES
+# Col.11  - PUBLI-HTML
+# Col.12  - PUBLI-DATAORIGIN
+# Col.13  - DATA-QTY
+# Col.14  - DATA-EAXIS
+# Col.15  - DATA-E_MEAN
+# Col.16  - DATA-E_BIN_L
+# Col.17  - DATA-E_BIN_U
+# Col.18  - DATA-VAL
+# Col.19  - DATA-VAL_ERRSTAT_L
+# Col.20  - DATA-VAL_ERRSTAT_U
+# Col.21  - DATA-VAL_ERRSYST_L
+# Col.22  - DATA-VAL_ERRSYST_U
+# Col.23  - DATA-ISUPPERLIM
+# Col.24  - phi [MV]
+#
+"Cherenkov/scintillation/spark chambers 1973","balloon","","1973","Balloon (1973/08)","Lucite Cerenkov counter, several layers scintillator, spark chamber","0","1 flight Thompson (Canada)","1","1973/08/15-000000:1973/08/15-230000","1977ApJ...212..262H","Table 3","9Be/Be","EKN","0.25","0.161","0.416","0.27000001072883606","0.050000000745058","0.050000000745058","0","0","0","634.9"
+"Magnetic spectrometer 1970-1980","balloon","","1970","Balloon (1977/05)","Superconducting magnet, spark chambers hodoscope, scintillators","0","1 flight Aberdeen (South-Dakota)","1","1977/05/28-223600:1977/05/29-072500","1978ApJ...226..355B","Table 3","9Be/Be","EKN","0.299","0.21","0.425","0.25","0.059999998658895","0.059999998658895","0","0","0","571.2"
+"Magnetic spectrometer 1970-1980","balloon","","1970","Balloon (1977/05)","Superconducting magnet, spark chambers hodoscope, scintillators","0","1 flight Aberdeen (South-Dakota)","1","1977/05/28-223600:1977/05/29-072500","1978ApJ...226..355B","Table 3","9Be/Be","EKN","0.563","0.425","0.745","0.5","0.079999998211861","0.079999998211861","0","0","0","571.2"
+"Magnetic spectrometer 1970-1980","balloon","","1970","Balloon (1977/05)","Superconducting magnet, spark chambers hodoscope, scintillators","0","1 flight Aberdeen (South-Dakota)","1","1977/05/28-223600:1977/05/29-072500","1978ApJ...226..355B","Table 3","9Be/Be","EKN","0.992","0.745","1.32","0.49000000953674316","0.11999999731779","0.11999999731779","0","0","0","571.2"
+"Cherenkov/scintillation telescope 1970-1981","balloon","","1970","Balloon UNH (1972/07)","Lucite Cerenkov and total energy counters, dEdx","0","1 flight Fort Churchill (Canada)","1","1972/07/04-085600:1972/07/05-030200","1973Ap&SS..24...17W","Table I","9Be/Be","EKN","0.17783","0.127","0.249","0.3580000102519989","0.076999999582767","0.076999999582767","0","0","0","623.8"
+"Cherenkov/scintillation telescope 1970-1981","balloon","","1970","Balloon UNH (1974/07+1974/08)","Scintillation counters, UVT-Lucite and Freon-gas Cerenkov detectors","0","2 flights Fort Churchill (Canada)","1","1974/07/21-000000:1974/07/21-080000;1974/08/03-000000:1974/08/03-080000","1977ApL....18..125W","Table 1","9Be/Be","EKN","0.18848","0.145","0.245","0.20999999344348907","0.03999999910593","0.03999999910593","0","0","0","705.3"
+"Cherenkov/scintillation telescope 1970-1981","balloon","","1970","Balloon UNH (1974/07+1974/08)","Scintillation counters, UVT-Lucite and Freon-gas Cerenkov detectors","0","2 flights Fort Churchill (Canada)","1","1974/07/21-000000:1974/07/21-080000;1974/08/03-000000:1974/08/03-080000","1977ApL....18..125W","Table 1","9Be/Be","EKN","0.24536","0.2","0.301","0.3400000035762787","0.03999999910593","0.03999999910593","0","0","0","705.3"
+"Cherenkov/scintillation telescope 1970-1981","balloon","","1970","Balloon UNH (1977/09)","Scintillation counters, Cerenkov counters","0","1 flight Yorkton (Canada)","1","1977/09/01-000000:1977/09/03-020000","1979ICRC....1..389W","Tables 1 and 2, and Figs 4-6","9Be/Be","EKN","0.271474","0.213","0.346","0.4000000059604645","0.029999999329448","0.029999999329448","0","0","0","601.1"
+"IMP","space","https://imagine.gsfc.nasa.gov/science/toolbox/missions/imp.html","1963","IMP7&8 (1972/09-1975/09)","Sapphire Cerenkov radiator, plastic scintillator, Li-drifted Si detectors","0","2 years data 1973-75","1","1972/09/01-000000:1975/09/30-000000","1977ApJ...217..859G","Table 1","9Be/Be","EKN","0.08","0.031","0.151","0.3409999907016754","0.023000000044703","0.023000000044703","0","0","0","634.6"
+"IMP","space","https://imagine.gsfc.nasa.gov/science/toolbox/missions/imp.html","1963","IMP7&8 (1974/01-1980/05)","Sapphire Cerenkov radiator, plastic scintillator, Li-drifted Si detectors","0","6 years data 74-80","1","1974/01/01-000000:1980/05/23-000000","1981ICRC....2...72G","Abstract and main text","9Be/Be","EKN","0.08","0.031","0.151","0.37599998712539673","0.025000000372529","0.025000000372529","0","0","0","666"
+"ISEE","space","https://heasarc.gsfc.nasa.gov/docs/heasarc/missions/isee3.html","1978","ISEE3-HKH (1978/08-1979/08)","stopping in 9Si(Li) detectors, drift chamber hodoscope","0","1 year data 1978","1","1978/08/14-000000:1979/08/18-000000","1980ApJ...239L.139W","Table 1 and main text","9Be/Be","EKN","0.105","0.06","0.185","0.38999998569488525","0.028999999165535","0.028999999165535","0","0","0","740.9"
+"Ulysses","space","https://heasarc.gsfc.nasa.gov/docs/heasarc/missions/ulysses.html","1990","Ulysses-HET (1990/10-1997/12)","Position-sensitive silicon detectors, 6 Si detectors, Si detector and scintillator","0","7 years data","1","1990/10/07-000000:1997/12/01-000000","1998ApJ...501L..59C","Table 2","9Be/Be","EKN","0.0958123","0.068","0.135","0.3930000066757202","0.013000000268221","0.013000000268221","0","0","0","726.6"
+"Voyager","space","https://voyager.jpl.nasa.gov/","1977","Voyager1&2 (1977/01-1991/12)","2 thin surface barrier solid-state detectors, Li-drifted detectors","0","14 years data","30","1977/01/01-000000:1991/12/31-235959","1994ApJ...423..426L","Table 1","9Be/Be","EKN","0.0628888","0.035","0.113","0.43299999833106995","0.037000000476837","0.037000000476837","0","0","0","848.6"
+"Voyager","space","https://voyager.jpl.nasa.gov/","1977","Voyager1&2 (1977/01-1996/12)","2 thin surface barrier solid-state detectors, Li-drifted detectors","0","18 years data","30","1977/01/01-000000:1996/12/31-235959","1997ICRC....3..389L","Table 1","9Be/Be","EKN","0.062889","0.035","0.113","0.38100001215934753","0.041009999811649","0.041009999811649","0","0","0","804.1"
+"Voyager","space","https://voyager.jpl.nasa.gov/","1977","Voyager1&2 (1977/01-1998/12)","2 thin surface barrier solid-state detectors, Li-drifted detectors","0","21 years data","30","1977/01/01-000000:1998/12/31-235959","2002ApJ...568..210W","Table 1","9Be/Be","EKN","0.0628888","0.035","0.113","0.382999986410141","0.037000000476837","0.037000000476837","0","0","0","783.3"

@@ -1,0 +1,7 @@
+# PC-1000: Cosmic-ray halo models compared on AMS-02 nuclear ratios and 10Be/9Be, with a finite-Péclet correction to two-zone grammage
+
+In steady-state isotropic-diffusion models without reacceleration, with force-field modulation and fixed DRAGON2/Evoli2019 fragmentation cross-sections, fits to 416 CRDB v4.2 points give χ²/dof = 327.8/408 (broken-diffusion small halo), 421.4/408 (two-zone outflow, H2 = 14 kpc), 448.2/409 (self-generated turbulence) and 1020.9–1147.8/409 (pure-diffusion giant halo); profiling five cross-section nuisances narrows the small-halo versus two-zone total χ² gap from 93.6 to 8.7, with 3–4σ pulls. For u1 = 0 and γH = 1, the two-zone term u2 + D2/(H2−H1) in Schroer (2026) Eq. (2) is replaced by the exact u2/(1−exp(−Pe2)), Pe2 = u2(H2−H1)/D2, a 26.65% difference relative to Eq. (2) at 10 TV; for u1 = 9 km/s and γH = 2.7 the corrected term lowers the 10 TV error from 15.11% to 0.16%.
+
+Full text: [solution.md](solution.md). Problem: https://openrsi.foundation/openrsi-physics/#commons/p/PC-1000
+
+Limits: Model ranking and halo heights are limited by nuclear cross-sections, several best fits sit on parameter bounds, and the fits exclude AMS-02 10Be/9Be (absent from the CRDB v4.2 data used). The grammage correction does not improve the u1 = 9 km/s case at every rigidity (error 2.24% to 2.71% at 100 GV, 0.17% to 1.42% at 300 GV). The self-generated model's high-rigidity B/C shifts by 20.1% between box heights of 25 and 70 kpc, and the 10Be/9Be forecasts marginalize only an energy-independent cross-section uncertainty.

@@ -1,0 +1,120 @@
+{
+  "symbolic_checks": {
+    "powerlaw_ODE_alpha_1/2": 5.533900068148959e-17,
+    "powerlaw_ODE_alpha_4/3": 3.015417670677222e-16,
+    "powerlaw_ODE_alpha_3/2": 3.2505199498264655e-16,
+    "powerlaw_ODE_alpha_2_is_zero": true,
+    "powerlaw_ODE_alpha_1": 4.5857860944591155e-17,
+    "schroer_u_eff_formula": "gamma_H/3 + 2/3",
+    "schroer_u_eff_matches_2plusgH_over_3": true,
+    "schroer_u_eff_at_gH_1_is_1": true,
+    "jump_algebra_verified": true
+  },
+  "numerical_checks": {
+    "small_halo_max_rel_err": 9.43512504935567e-16,
+    "two_zone_zero_u_grammage_rel_err": 1.8856015844903594e-11,
+    "two_zone_zero_u_Gt_max_rel_err": 5.203155988957402e-11,
+    "two_zone_u2_inf_rel_err": 1.692560960236733e-10,
+    "schroer_grammage_check": [
+      {
+        "R_GV": 10.0,
+        "Pe2": 194.23189599715244,
+        "D1_kpc2_Myr": 0.21874937063383107,
+        "D2_kpc2_Myr": 0.017059955048766198,
+        "t_b_Myr": 0.5034148571021128,
+        "f0_exact_Myr_kpc": 11.015226541396247,
+        "chi_eq2_approx_Myr_kpc": 12.300460036868156,
+        "f0_u1_0_rel_diff_vs_exact_closed": 0.0,
+        "f0_u1_0_rel_diff_vs_eq2_approx": 0.0005443057078425792
+      },
+      {
+        "R_GV": 100.0,
+        "Pe2": 38.75435824480731,
+        "D1_kpc2_Myr": 1.0963439192567666,
+        "D2_kpc2_Myr": 0.08550231676696747,
+        "t_b_Myr": 2.523050995978765,
+        "f0_exact_Myr_kpc": 3.0718951692329126,
+        "chi_eq2_approx_Myr_kpc": 3.1407522075464516,
+        "f0_u1_0_rel_diff_vs_exact_closed": 0.0,
+        "f0_u1_0_rel_diff_vs_eq2_approx": 0.009478107569687724
+      },
+      {
+        "R_GV": 300.0,
+        "Pe2": 17.961213335374385,
+        "D1_kpc2_Myr": 2.365547594867271,
+        "D2_kpc2_Myr": 0.18448572225474225,
+        "t_b_Myr": 5.4439096258326805,
+        "f0_exact_Myr_kpc": 1.904516807655688,
+        "chi_eq2_approx_Myr_kpc": 1.9013007653608658,
+        "f0_u1_0_rel_diff_vs_exact_closed": 1.8389682031907348e-16,
+        "f0_u1_0_rel_diff_vs_eq2_approx": 0.030565204134997675
+      },
+      {
+        "R_GV": 1000.0,
+        "Pe2": 7.732511054666752,
+        "D1_kpc2_Myr": 5.494735759963803,
+        "D2_kpc2_Myr": 0.4285266960915916,
+        "t_b_Myr": 12.645209489751311,
+        "f0_exact_Myr_kpc": 1.320286932763401,
+        "chi_eq2_approx_Myr_kpc": 1.2624641620459536,
+        "f0_u1_0_rel_diff_vs_exact_closed": 0.0,
+        "f0_u1_0_rel_diff_vs_eq2_approx": 0.09346591372436658
+      },
+      {
+        "R_GV": 10000.0,
+        "Pe2": 1.542838790745684,
+        "D1_kpc2_Myr": 27.53891415049106,
+        "D2_kpc2_Myr": 2.1477210934957958,
+        "t_b_Myr": 63.376175628057894,
+        "f0_exact_Myr_kpc": 0.8338415639218791,
+        "chi_eq2_approx_Myr_kpc": 0.70788972926066,
+        "f0_u1_0_rel_diff_vs_exact_closed": 0.0,
+        "f0_u1_0_rel_diff_vs_eq2_approx": 0.2664664491484504
+      }
+    ],
+    "powerlaw_tail_slopes": {
+      "alpha_1.2000": {
+        "measured_slope": -1.1540964334571946,
+        "predicted_slope": -1.25,
+        "G_at_t": [
+          0.0003239562097893512,
+          0.00010573912466099382,
+          3.308651740364685e-05,
+          8.24515001702412e-06
+        ]
+      },
+      "alpha_1.3333": {
+        "measured_slope": -1.372899054173997,
+        "predicted_slope": -1.4999999999999998,
+        "G_at_t": [
+          0.00045747269541532103,
+          0.0001296484880531895,
+          3.34990946165392e-05,
+          6.414655457780594e-06
+        ]
+      },
+      "alpha_1.5000": {
+        "measured_slope": -1.8055394066415138,
+        "predicted_slope": -2.0,
+        "G_at_t": [
+          0.0005363001417897838,
+          0.00011874795955013835,
+          2.135080734222705e-05,
+          2.4284888970328136e-06
+        ]
+      },
+      "alpha_2.0000": {
+        "measured_slope": -22.8462443752127,
+        "predicted_slope": null,
+        "G_at_t": [
+          0.00029947766533191915,
+          5.496318474512509e-06,
+          7.991869887767205e-10,
+          9.053839918352701e-22
+        ]
+      }
+    },
+    "giant_halo_center_max_rel_err": 7.990036059476998e-05,
+    "giant_halo_center_integral": 0.999973790735091
+  }
+}

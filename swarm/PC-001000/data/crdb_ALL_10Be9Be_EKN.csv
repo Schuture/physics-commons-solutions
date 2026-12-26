@@ -1,0 +1,49 @@
+# Data export from CRDB [http://lpsc.in2p3.fr/crdb]
+# Please cite CRDB publications:
+#  - Maurin, Melot, Taillet, A&A 569, A32 (2014) [https://ui.adsabs.harvard.edu/abs/2014A%26A...569A..32M]
+#  - Maurin, Dembinski, Gonzalez et al., Univ. 6, 102 (2020) [https://ui.adsabs.harvard.edu/abs/2020Univ....6..102M]
+#  - Maurin, Ahlers, Dembinski et al., EPJC 83, 971 (2023) [https://ui.adsabs.harvard.edu/abs/2023EPJC...83..971M]
+# Date: 2026/12/26-00:01:47
+# Format: CSV code (as import, with extra column for modulation)
+# Col.1  - EXP-NAME
+# Col.2  - EXP-TYPE
+# Col.3  - EXP-HTML
+# Col.4  - EXP-STARTYEAR
+# Col.5  - SUBEXP-NAME
+# Col.6  - SUBEXP-DESCRIPTION
+# Col.7  - SUBEXP-ESCALE_RELERR
+# Col.8  - SUBEXP-INFO
+# Col.9  - SUBEXP-DISTANCE
+# Col.10  - SUBEXP-DATES
+# Col.11  - PUBLI-HTML
+# Col.12  - PUBLI-DATAORIGIN
+# Col.13  - DATA-QTY
+# Col.14  - DATA-EAXIS
+# Col.15  - DATA-E_MEAN
+# Col.16  - DATA-E_BIN_L
+# Col.17  - DATA-E_BIN_U
+# Col.18  - DATA-VAL
+# Col.19  - DATA-VAL_ERRSTAT_L
+# Col.20  - DATA-VAL_ERRSTAT_U
+# Col.21  - DATA-VAL_ERRSYST_L
+# Col.22  - DATA-VAL_ERRSYST_U
+# Col.23  - DATA-ISUPPERLIM
+# Col.24  - phi [MV]
+#
+"ACE","space","https://www.srl.caltech.edu/ACE/CRIS_SIS/index.html","1997","ACE-CRIS (1997/08-1999/07)","Thick Si detectors, scintillating optical fiber trajectory system","0","23 months data","1","1997/08/28-000000:1999/07/08-000000","2001ApJ...563..768Y","Table 2","10Be/9Be","EKN","0.0815475","0.07","0.095","0.12300000339746475","0.013000000268221","0.013000000268221","0","0","0","609.3"
+"ACE","space","https://www.srl.caltech.edu/ACE/CRIS_SIS/index.html","1997","ACE-CRIS (1997/08-1999/07)","Thick Si detectors, scintillating optical fiber trajectory system","0","23 months data","1","1997/08/28-000000:1999/07/08-000000","2001ApJ...563..768Y","Table 2","10Be/9Be","EKN","0.106771","0.095","0.12","0.11500000208616257","0.013000000268221","0.013000000268221","0","0","0","609.3"
+"ACE","space","https://www.srl.caltech.edu/ACE/CRIS_SIS/index.html","1997","ACE-CRIS (1997/08-1999/07)","Thick Si detectors, scintillating optical fiber trajectory system","0","23 months data","1","1997/08/28-000000:1999/07/08-000000","2001ApJ...563..768Y","Table 2","10Be/9Be","EKN","0.131909","0.12","0.145","0.12200000137090683","0.016000000759959","0.016000000759959","0","0","0","609.3"
+"ACE","space","https://www.srl.caltech.edu/ACE/CRIS_SIS/index.html","1997","ACE-SIS (1997/08-1999/07)","4 stacks of thin Si detectors, scintillating optical fiber trajectory system, dE/dx technique for identification","0","23 months data","1","1997/08/28-000000:1999/07/08-000000","2001ApJ...563..768Y","Table 2","10Be/9Be","EKN","0.0374166","0.02","0.07","0.1469999998807907","0.035999998450279","0.035999998450279","0","0","0","609.3"
+"Cherenkov/scintillation/spark chambers 1973","balloon","","1973","Balloon (1973/08)","Lucite Cerenkov counter, several layers scintillator, spark chamber","0","1 flight Thompson (Canada)","1","1973/08/15-000000:1973/08/15-230000","1977ApJ...212..262H","Table 3","10Be/9Be","EKN","0.25","0.161","0.416","0.3700000047683716","0.1630000025034","0.1630000025034","0","0","0","634.9"
+"Magnetic spectrometer 1970-1980","balloon","","1970","Balloon (1977/05)","Superconducting magnet, spark chambers hodoscope, scintillators","0","1 flight Aberdeen (South-Dakota)","1","1977/05/28-223600:1977/05/29-072500","1978ApJ...226..355B","Table 3","10Be/9Be","EKN","0.5","0.2","1.5","0.2199999988079071","0.10999999940395","0.10999999940395","0","0","0","571.2"
+"Cherenkov/scintillation telescope 1970-1981","balloon","","1970","Balloon UNH (1972/07)","Lucite Cerenkov and total energy counters, dEdx","0","1 flight Fort Churchill (Canada)","1","1972/07/04-085600:1972/07/05-030200","1973Ap&SS..24...17W","Table I","10Be/9Be","EKN","0.17783","0.127","0.249","0.2409999966621399","0.10199999809265","0.10199999809265","0","0","0","623.8"
+"Cherenkov/scintillation telescope 1970-1981","balloon","","1970","Balloon UNH (1977/09)","Scintillation counters, Cerenkov counters","0","1 flight Yorkton (Canada)","1","1977/09/01-000000:1977/09/03-020000","1979ICRC....1..389W","Tables 1 and 2, and Figs 4-6","10Be/9Be","EKN","0.254951","0.2","0.325","0.0625","0.037999998778105","0.037999998778105","0","0","0","601.1"
+"IMP","space","https://imagine.gsfc.nasa.gov/science/toolbox/missions/imp.html","1963","IMP7&8 (1974/01-1980/05)","Sapphire Cerenkov radiator, plastic scintillator, Li-drifted Si detectors","0","6 years data 74-80","1","1974/01/01-000000:1980/05/23-000000","1981ICRC....2...72G","Abstract and main text","10Be/9Be","EKN","0.08","0.031","0.151","0.10400000214576721","0.037999998778105","0.037999998778105","0","0","0","666"
+"ISEE","space","https://heasarc.gsfc.nasa.gov/docs/heasarc/missions/isee3.html","1978","ISEE3-HKH (1978/08-1979/08)","stopping in 9Si(Li) detectors, drift chamber hodoscope","0","1 year data 1978","1","1978/08/14-000000:1979/08/18-000000","1980ApJ...239L.139W","Table 1 and main text","10Be/9Be","EKN","0.105","0.06","0.185","0.164000004529953","0.03999999910593","0.03999999910593","0","0","0","740.9"
+"ISOMAX","balloon","https://asd.gsfc.nasa.gov/archive/isomax/","1998","ISOMAX (1998/08)","Superconducting magnet spectrometer, TOF scintillators, 2 silica-aerogel Cerenkov counters","0","1 flight Lynn Lake (Canada)","1","1998/08/04-000000:1998/08/05-050000","2004ApJ...611..892H","Table 2","10Be/9Be","EKN","0.51475","0.257","1.031","0.19499999284744263","0.035999998450279","0.035999998450279","0.039000000804663","0.039000000804663","0","597.4"
+"ISOMAX","balloon","https://asd.gsfc.nasa.gov/archive/isomax/","1998","ISOMAX (1998/08)","Superconducting magnet spectrometer, TOF scintillators, 2 silica-aerogel Cerenkov counters","0","1 flight Lynn Lake (Canada)","1","1998/08/04-000000:1998/08/05-050000","2004ApJ...611..892H","Table 2","10Be/9Be","EKN","1.51523","1.131","2.03","0.31700000166893005","0.1089999973774","0.1089999973774","0.041999999433756","0.041999999433756","0","597.4"
+"PAMELA","space","https://pamela.roma2.infn.it/index.php","2006","PAMELA-CALO (2006/07-2014/09)","TOF, magnetic spectrometer, Si tracker planes, electromagnetic imaging calorimeter, neutron detector","0","8 years data 06-14","1","2006/07/07-000000:2014/09/30-000000","2021Univ....7..183N","Table 1","10Be/9Be","EKN","0.32249","0.2","0.52","0.11999999731779099","0.019999999552965","0.019999999552965","0.070000000298023","0.070000000298023","0","573.8"
+"PAMELA","space","https://pamela.roma2.infn.it/index.php","2006","PAMELA-TOF (2006/07-2014/09)","TOF, magnetic spectrometer, Si tracker planes, electromagnetic imaging calorimeter, neutron detector","0","8 years data 06-14","1","2006/07/07-000000:2014/09/30-000000","2021Univ....7..183N","Table 1","10Be/9Be","EKN","0.33541","0.25","0.45","0.11500000208616257","0.0099999997764826","0.0099999997764826","0.070000000298023","0.070000000298023","0","573.8"
+"PAMELA","space","https://pamela.roma2.infn.it/index.php","2006","PAMELA-TOF (2006/07-2014/09)","TOF, magnetic spectrometer, Si tracker planes, electromagnetic imaging calorimeter, neutron detector","0","8 years data 06-14","1","2006/07/07-000000:2014/09/30-000000","2021Univ....7..183N","Table 1","10Be/9Be","EKN","0.540833","0.45","0.65","0.15000000596046448","0.019999999552965","0.019999999552965","0.070000000298023","0.070000000298023","0","573.8"
+"PAMELA","space","https://pamela.roma2.infn.it/index.php","2006","PAMELA-TOF (2006/07-2014/09)","TOF, magnetic spectrometer, Si tracker planes, electromagnetic imaging calorimeter, neutron detector","0","8 years data 06-14","1","2006/07/07-000000:2014/09/30-000000","2021Univ....7..183N","Table 1","10Be/9Be","EKN","0.743303","0.65","0.85","0.17000000178813934","0.029999999329448","0.029999999329448","0.070000000298023","0.070000000298023","0","573.8"
+"Ulysses","space","https://heasarc.gsfc.nasa.gov/docs/heasarc/missions/ulysses.html","1990","Ulysses-HET (1990/10-1997/12)","Position-sensitive silicon detectors, 6 Si detectors, Si detector and scintillator","0","7 years data","1","1990/10/07-000000:1997/12/01-000000","1998ApJ...501L..59C","Table 2","10Be/9Be","EKN","0.0958123","0.068","0.135","0.11699999868869781","0.017000000923872","0.017000000923872","0","0","0","726.6"

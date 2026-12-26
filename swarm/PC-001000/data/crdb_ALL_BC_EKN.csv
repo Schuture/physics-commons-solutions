@@ -1,0 +1,46 @@
+# Data export from CRDB [http://lpsc.in2p3.fr/crdb]
+# Please cite CRDB publications:
+#  - Maurin, Melot, Taillet, A&A 569, A32 (2014) [https://ui.adsabs.harvard.edu/abs/2014A%26A...569A..32M]
+#  - Maurin, Dembinski, Gonzalez et al., Univ. 6, 102 (2020) [https://ui.adsabs.harvard.edu/abs/2020Univ....6..102M]
+#  - Maurin, Ahlers, Dembinski et al., EPJC 83, 971 (2023) [https://ui.adsabs.harvard.edu/abs/2023EPJC...83..971M]
+# Date: 2026/12/26-00:01:51
+# Format: CSV code (as import, with extra column for modulation)
+# Col.1  - EXP-NAME
+# Col.2  - EXP-TYPE
+# Col.3  - EXP-HTML
+# Col.4  - EXP-STARTYEAR
+# Col.5  - SUBEXP-NAME
+# Col.6  - SUBEXP-DESCRIPTION
+# Col.7  - SUBEXP-ESCALE_RELERR
+# Col.8  - SUBEXP-INFO
+# Col.9  - SUBEXP-DISTANCE
+# Col.10  - SUBEXP-DATES
+# Col.11  - PUBLI-HTML
+# Col.12  - PUBLI-DATAORIGIN
+# Col.13  - DATA-QTY
+# Col.14  - DATA-EAXIS
+# Col.15  - DATA-E_MEAN
+# Col.16  - DATA-E_BIN_L
+# Col.17  - DATA-E_BIN_U
+# Col.18  - DATA-VAL
+# Col.19  - DATA-VAL_ERRSTAT_L
+# Col.20  - DATA-VAL_ERRSTAT_U
+# Col.21  - DATA-VAL_ERRSYST_L
+# Col.22  - DATA-VAL_ERRSYST_U
+# Col.23  - DATA-ISUPPERLIM
+# Col.24  - phi [MV]
+#
+"Voyager","space","https://voyager.jpl.nasa.gov/","1977","Voyager1&2 (1977/01-1993/12)","2 thin surface barrier solid-state detectors, Li-drifted detectors","0","17 years data","30","1977/01/01-000000:1993/12/31-235959","1996ApJ...457..435W","Table 1","B/C","EKN","0.0594643","0.0442","0.08","0.24899999797344208","0.0089999996125698","0.0089999996125698","0","0","0","838.3"
+"Voyager","space","https://voyager.jpl.nasa.gov/","1977","Voyager1&2 (1977/01-1993/12)","2 thin surface barrier solid-state detectors, Li-drifted detectors","0","17 years data","30","1977/01/01-000000:1993/12/31-235959","1996ApJ...457..435W","Table 1","B/C","EKN","0.0954987","0.08","0.114","0.24699999392032623","0.0089999996125698","0.0089999996125698","0","0","0","838.3"
+"Voyager","space","https://voyager.jpl.nasa.gov/","1977","Voyager1&2 (1977/01-1996/12)","2 thin surface barrier solid-state detectors, Li-drifted detectors","0","18 years data","30","1977/01/01-000000:1996/12/31-235959","1997ICRC....3..389L","Table 1","B/C","EKN","0.0708237","0.044","0.114","0.2370000034570694","0.0050699999555945","0.0050699999555945","0","0","0","804.1"
+"Voyager","space","https://voyager.jpl.nasa.gov/","1977","Voyager1&2 (1977/01-1998/12)","2 thin surface barrier solid-state detectors, Li-drifted detectors","0","21 years data","30","1977/01/01-000000:1998/12/31-235959","2002ApJ...568..210W","Table 1","B/C","EKN","0.0708237","0.044","0.114","0.24169999361038208","0.0044999998062849","0.0044999998062849","0","0","0","783.3"
+"Voyager","space","https://voyager.jpl.nasa.gov/","1977","Voyager1-HET-Aend (2012/12-2015/06)","2 thin surface barrier solid-state detectors, Li-drifted detectors","0","3 years outside Solar cavity (12-15)","127.25","2012/12/07-000000:2015/06/30-120000","2016ApJ...831...18C","Fig. 9 and Tables 2, 7, 8, 9, and 10","B/C","EKN","0.0242","0.0242","0.0242","0.1354999989271164","0.018999999389052","0.018999999389052","0","0","0","710.1"
+"Voyager","space","https://voyager.jpl.nasa.gov/","1977","Voyager1-HET-Aend (2012/12-2015/06)","2 thin surface barrier solid-state detectors, Li-drifted detectors","0","3 years outside Solar cavity (12-15)","127.25","2012/12/07-000000:2015/06/30-120000","2016ApJ...831...18C","Fig. 9 and Tables 2, 7, 8, 9, and 10","B/C","EKN","0.0398","0.0398","0.0398","0.1266999989748001","0.016000000759959","0.016000000759959","0","0","0","710.1"
+"Voyager","space","https://voyager.jpl.nasa.gov/","1977","Voyager1-HET-Aend (2012/12-2015/06)","2 thin surface barrier solid-state detectors, Li-drifted detectors","0","3 years outside Solar cavity (12-15)","127.25","2012/12/07-000000:2015/06/30-120000","2016ApJ...831...18C","Fig. 9 and Tables 2, 7, 8, 9, and 10","B/C","EKN","0.0525","0.0525","0.0525","0.15330000221729279","0.020999999716878","0.020999999716878","0","0","0","710.1"
+"Voyager","space","https://voyager.jpl.nasa.gov/","1977","Voyager1-HET-Aend (2012/12-2015/06)","2 thin surface barrier solid-state detectors, Li-drifted detectors","0","3 years outside Solar cavity (12-15)","127.25","2012/12/07-000000:2015/06/30-120000","2016ApJ...831...18C","Fig. 9 and Tables 2, 7, 8, 9, and 10","B/C","EKN","0.0664","0.0664","0.0664","0.14300000667572021","0.01799999922514","0.01799999922514","0","0","0","710.1"
+"Voyager","space","https://voyager.jpl.nasa.gov/","1977","Voyager1-HET-Aend (2012/12-2015/06)","2 thin surface barrier solid-state detectors, Li-drifted detectors","0","3 years outside Solar cavity (12-15)","127.25","2012/12/07-000000:2015/06/30-120000","2016ApJ...831...18C","Fig. 9 and Tables 2, 7, 8, 9, and 10","B/C","EKN","0.0848","0.0848","0.0848","0.14790000021457672","0.016000000759959","0.016000000759959","0","0","0","710.1"
+"Voyager","space","https://voyager.jpl.nasa.gov/","1977","Voyager1-HET-Bend (2012/12-2014/12)","2 thin surface barrier solid-state detectors, Li-drifted detectors","0","2 years outside Solar cavity (12-14)","127.25","2012/12/07-000000:2014/12/31-120000","2016ApJ...831...18C","Fig. 9 and Table 9","B/C","EKN","0.0585","0.0585","0.0585","0.15700000524520874","0.01799999922514","0.01799999922514","0","0","0","700.2"
+"Voyager","space","https://voyager.jpl.nasa.gov/","1977","Voyager1-HET-Bend (2012/12-2014/12)","2 thin surface barrier solid-state detectors, Li-drifted detectors","0","2 years outside Solar cavity (12-14)","127.25","2012/12/07-000000:2014/12/31-120000","2016ApJ...831...18C","Fig. 9 and Table 9","B/C","EKN","0.0804","0.0804","0.0804","0.12759999930858612","0.014999999664724","0.014999999664724","0","0","0","700.2"
+"Voyager","space","https://voyager.jpl.nasa.gov/","1977","Voyager1-HET-Bend (2012/12-2014/12)","2 thin surface barrier solid-state detectors, Li-drifted detectors","0","2 years outside Solar cavity (12-14)","127.25","2012/12/07-000000:2014/12/31-120000","2016ApJ...831...18C","Fig. 9 and Table 9","B/C","EKN","0.1066","0.1066","0.1066","0.15209999680519104","0.019999999552965","0.019999999552965","0","0","0","700.2"
+"Voyager","space","https://voyager.jpl.nasa.gov/","1977","Voyager1-LET (2012/12-2015/06)","2 thin surface barrier solid-state detectors, Li-drifted detectors","0","3 years outside Solar cavity (12-15)","127.25","2012/12/07-000000:2015/06/30-120000","2016ApJ...831...18C","Fig. 9 and Tables 2, 7, 8, 9, and 10","B/C","EKN","0.008875","0.008875","0.008875","0.14640000462532043","0.032000001519918","0.032000001519918","0","0","0","710.1"
+"Voyager","space","https://voyager.jpl.nasa.gov/","1977","Voyager2-HET (1986/01-1987/12)","2 thin surface barrier solid-state detectors, Li-drifted detectors","0","2 years data in 86-87","22","1986/01/01-000000:1987/12/31-235959","1991A%26A...247..163F","Table 1 (ratios) and Figs 5, 6, and 7 (fluxes)","B/C","EKN","0.0705819","0.0437","0.114","0.2037999927997589","0.016200000420213","0.016200000420213","0","0","0","602.8"

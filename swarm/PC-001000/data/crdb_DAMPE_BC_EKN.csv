@@ -1,0 +1,45 @@
+# Data export from CRDB [http://lpsc.in2p3.fr/crdb]
+# Please cite CRDB publications:
+#  - Maurin, Melot, Taillet, A&A 569, A32 (2014) [https://ui.adsabs.harvard.edu/abs/2014A%26A...569A..32M]
+#  - Maurin, Dembinski, Gonzalez et al., Univ. 6, 102 (2020) [https://ui.adsabs.harvard.edu/abs/2020Univ....6..102M]
+#  - Maurin, Ahlers, Dembinski et al., EPJC 83, 971 (2023) [https://ui.adsabs.harvard.edu/abs/2023EPJC...83..971M]
+# Date: 2026/12/26-00:01:52
+# Format: CSV code (as import, with extra column for modulation)
+# Col.1  - EXP-NAME
+# Col.2  - EXP-TYPE
+# Col.3  - EXP-HTML
+# Col.4  - EXP-STARTYEAR
+# Col.5  - SUBEXP-NAME
+# Col.6  - SUBEXP-DESCRIPTION
+# Col.7  - SUBEXP-ESCALE_RELERR
+# Col.8  - SUBEXP-INFO
+# Col.9  - SUBEXP-DISTANCE
+# Col.10  - SUBEXP-DATES
+# Col.11  - PUBLI-HTML
+# Col.12  - PUBLI-DATAORIGIN
+# Col.13  - DATA-QTY
+# Col.14  - DATA-EAXIS
+# Col.15  - DATA-E_MEAN
+# Col.16  - DATA-E_BIN_L
+# Col.17  - DATA-E_BIN_U
+# Col.18  - DATA-VAL
+# Col.19  - DATA-VAL_ERRSTAT_L
+# Col.20  - DATA-VAL_ERRSTAT_U
+# Col.21  - DATA-VAL_ERRSYST_L
+# Col.22  - DATA-VAL_ERRSYST_U
+# Col.23  - DATA-ISUPPERLIM
+# Col.24  - phi [MV]
+#
+"DAMPE","space","https://dpnc.unige.ch/dampe/","2015","DAMPE (2016/01-2021/12)","Plastic scintillator, silicon-tungsten tracker-converter, BGO imaging calorimeter, neutron detector details","0.0125","6 years of operation","1","2016/01/01-000000:2021/12/31-235959","2022SciBu..67.2162D","Table 1","B/C","EKN","12.5","10","15.8","0.19259999692440033","0.001700000022538","0.001700000022538","0.011099999770522","0.011099999770522","0","509.3"
+"DAMPE","space","https://dpnc.unige.ch/dampe/","2015","DAMPE (2016/01-2021/12)","Plastic scintillator, silicon-tungsten tracker-converter, BGO imaging calorimeter, neutron detector details","0.0125","6 years of operation","1","2016/01/01-000000:2021/12/31-235959","2022SciBu..67.2162D","Table 1","B/C","EKN","19.8","15.8","25.1","0.1615999937057495","0.00069999997504056","0.00069999997504056","0.0070000002160668","0.0070000002160668","0","509.3"
+"DAMPE","space","https://dpnc.unige.ch/dampe/","2015","DAMPE (2016/01-2021/12)","Plastic scintillator, silicon-tungsten tracker-converter, BGO imaging calorimeter, neutron detector details","0.0125","6 years of operation","1","2016/01/01-000000:2021/12/31-235959","2022SciBu..67.2162D","Table 1","B/C","EKN","31.3","25.1","39.8","0.13729999959468842","0.00060000002849847","0.00060000002849847","0.0060999998822808","0.0060999998822808","0","509.3"
+"DAMPE","space","https://dpnc.unige.ch/dampe/","2015","DAMPE (2016/01-2021/12)","Plastic scintillator, silicon-tungsten tracker-converter, BGO imaging calorimeter, neutron detector details","0.0125","6 years of operation","1","2016/01/01-000000:2021/12/31-235959","2022SciBu..67.2162D","Table 1","B/C","EKN","49.7","39.8","63.1","0.11760000139474869","0.00069999997504056","0.00069999997504056","0.0051000001840293","0.0051000001840293","0","509.3"
+"DAMPE","space","https://dpnc.unige.ch/dampe/","2015","DAMPE (2016/01-2021/12)","Plastic scintillator, silicon-tungsten tracker-converter, BGO imaging calorimeter, neutron detector details","0.0125","6 years of operation","1","2016/01/01-000000:2021/12/31-235959","2022SciBu..67.2162D","Table 1","B/C","EKN","78.7","63.1","100","0.1014999970793724","0.0010000000474975","0.0010000000474975","0.0043999999761581","0.0043999999761581","0","509.3"
+"DAMPE","space","https://dpnc.unige.ch/dampe/","2015","DAMPE (2016/01-2021/12)","Plastic scintillator, silicon-tungsten tracker-converter, BGO imaging calorimeter, neutron detector details","0.0125","6 years of operation","1","2016/01/01-000000:2021/12/31-235959","2022SciBu..67.2162D","Table 1","B/C","EKN","125","100","158","0.08839999884366989","0.001300000003539","0.001300000003539","0.003800000064075","0.003800000064075","0","509.3"
+"DAMPE","space","https://dpnc.unige.ch/dampe/","2015","DAMPE (2016/01-2021/12)","Plastic scintillator, silicon-tungsten tracker-converter, BGO imaging calorimeter, neutron detector details","0.0125","6 years of operation","1","2016/01/01-000000:2021/12/31-235959","2022SciBu..67.2162D","Table 1","B/C","EKN","198","158","251","0.07940000295639038","0.0017999999690801","0.0017999999690801","0.0035999999381602","0.0035999999381602","0","509.3"
+"DAMPE","space","https://dpnc.unige.ch/dampe/","2015","DAMPE (2016/01-2021/12)","Plastic scintillator, silicon-tungsten tracker-converter, BGO imaging calorimeter, neutron detector details","0.0125","6 years of operation","1","2016/01/01-000000:2021/12/31-235959","2022SciBu..67.2162D","Table 1","B/C","EKN","313","251","398","0.0729999989271164","0.0024999999441206","0.0024999999441206","0.0032999999821186","0.0032999999821186","0","509.3"
+"DAMPE","space","https://dpnc.unige.ch/dampe/","2015","DAMPE (2016/01-2021/12)","Plastic scintillator, silicon-tungsten tracker-converter, BGO imaging calorimeter, neutron detector details","0.0125","6 years of operation","1","2016/01/01-000000:2021/12/31-235959","2022SciBu..67.2162D","Table 1","B/C","EKN","497","398","631","0.06780000030994415","0.0035000001080334","0.0035000001080334","0.0031000000890344","0.0031000000890344","0","509.3"
+"DAMPE","space","https://dpnc.unige.ch/dampe/","2015","DAMPE (2016/01-2021/12)","Plastic scintillator, silicon-tungsten tracker-converter, BGO imaging calorimeter, neutron detector details","0.0125","6 years of operation","1","2016/01/01-000000:2021/12/31-235959","2022SciBu..67.2162D","Table 1","B/C","EKN","787","631","1000","0.06239999830722809","0.0048000002279878","0.0048000002279878","0.003400000045076","0.003400000045076","0","509.3"
+"DAMPE","space","https://dpnc.unige.ch/dampe/","2015","DAMPE (2016/01-2021/12)","Plastic scintillator, silicon-tungsten tracker-converter, BGO imaging calorimeter, neutron detector details","0.0125","6 years of operation","1","2016/01/01-000000:2021/12/31-235959","2022SciBu..67.2162D","Table 1","B/C","EKN","1315","1000","1778","0.05939999967813492","0.006699999794364","0.006699999794364","0.003400000045076","0.003400000045076","0","509.3"
+"DAMPE","space","https://dpnc.unige.ch/dampe/","2015","DAMPE (2016/01-2021/12)","Plastic scintillator, silicon-tungsten tracker-converter, BGO imaging calorimeter, neutron detector details","0.0125","6 years of operation","1","2016/01/01-000000:2021/12/31-235959","2022SciBu..67.2162D","Table 1","B/C","EKN","2339","1778","3162","0.053199999034404755","0.0087999999523163","0.0087999999523163","0.0035999999381602","0.0035999999381602","0","509.3"
+"DAMPE","space","https://dpnc.unige.ch/dampe/","2015","DAMPE (2016/01-2021/12)","Plastic scintillator, silicon-tungsten tracker-converter, BGO imaging calorimeter, neutron detector details","0.0125","6 years of operation","1","2016/01/01-000000:2021/12/31-235959","2022SciBu..67.2162D","Table 1","B/C","EKN","4160","3162","5623","0.04699999839067459","0.012500000186265","0.012500000186265","0.003800000064075","0.003800000064075","0","509.3"
