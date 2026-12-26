@@ -1,0 +1,30 @@
+# PC-007409 Literature Search Log (2026-12-25)
+
+## Web Searches (search_web)
+1. `"2306.08868" Brauns Marchetti traveling droplets size distribution nonreciprocal Cahn-Hilliard` -> returned arXiv:2306.08868 metadata/summary
+2. `"2509.21706" sharp interface non-reciprocal Cahn-Hilliard droplets transverse stability` -> returned arXiv:2509.21706 metadata/summary
+3. `"Brauns" "Marchetti" "nonreciprocal Cahn-Hilliard" droplet size distribution breakup coalescence population balance 2025 OR 2026` -> no later PBE paper found
+4. `"nonreciprocal Cahn-Hilliard" "traveling droplets" OR "travelling droplets" size selection OR "population balance" OR "fragmentation" 2024 2025 2026` -> no BM 2D droplet PBE paper found
+5. `site:arxiv.org "nonreciprocal Cahn-Hilliard" OR "non-reciprocal Cahn-Hilliard" droplet 2025 OR 2026` -> tool error (no summary returned)
+6. `site:arxiv.org "Brauns" "Marchetti" "droplet" OR "droplets" 2025 OR 2026` -> returned 2306.08868 and 2509.21706
+7. `site:github.com "nonreciprocal Cahn-Hilliard" OR "NRCH" OR "Brauns" "Marchetti"` -> returned navdeeprana/DedalusScripts, nikolas-claussen/triangulax
+8. `"2602.11111" "Nonreciprocal many-body physics" droplet Cahn-Hilliard` -> returned Fruchart & Vitelli 2026 review
+9. `"population balance" "nonreciprocal" OR "non-reciprocal" "Cahn-Hilliard" OR "droplet" 2024 2025 2026` -> no BM 2D droplet PBE paper found
+10. `"Gamma distribution" "traveling droplets" "Cahn-Hilliard" OR "Brauns" "Marchetti"` -> pointed back to Brauns & Marchetti (2024) only
+11. `site:zenodo.org "nonreciprocal Cahn-Hilliard" OR "Brauns" "Marchetti"` -> returned Ai & He (2026) curvature/topology NRCH dataset (no Brauns-Marchetti)
+
+## Direct API Queries
+- arXiv API: `all:"nonreciprocal Cahn-Hilliard" OR all:"non-reciprocal Cahn-Hilliard"` (latest 50, saved `arxiv_search_nrch.xml`)
+- arXiv API: `all:"Brauns" AND all:"Marchetti" AND all:"droplet"` (saved `arxiv_search_bm_droplet.xml`, 1 result: 2306.08868v4)
+- arXiv API: `(all:"nonreciprocal" OR all:"non-reciprocal") AND all:"Cahn-Hilliard" AND (all:"droplet" OR all:"droplets")` (saved `arxiv_search_nrch_drop.xml`, 2 results: 2608.05027v1, 2306.08868v4)
+- OpenAlex API: DOI `10.1103/PhysRevX.14.021014` -> W4394952249, cited_by_count=127 (citing query hit HTTP 429)
+- Semantic Scholar API: `arXiv:2306.08868/citations` (first 50 saved `s2_bm.json`, through Dec 2026; page 2 hit HTTP 429)
+- Semantic Scholar API: `arXiv:2509.21706/citations` (0 citations, saved `s2_gms.json`)
+- GitHub API: `nonreciprocal+cahn+hilliard` (saved `gh_nrch.json`: wentaogong111/Nonreciprocal_CahnHilliard, laya-laya/2D-nonreciprocal-Cahn-Hilliard-model, phynadia/2D-NRCHNS)
+
+## Primary Sources Opened & Read
+- `arXiv:2306.08868v4` (Brauns & Marchetti, PRX 14, 021014, 2024): HTML + LaTeX tar + Fig. 12 PNG (`droplet-coarsening.png`). Sec. V poses 2D droplet kinetic theory & IC-independence. Appendix E Fig. 12 gives one empirical fit Gamma(alpha=2, beta=14.0) for sqrt(A), mean~26-28, N~42, phi_bar=-0.5, t in [0.6,2]e5; exact L, D22, D_tilde omitted from caption/text. Note typo exp[+sqrt(A)/14.0] in caption (plot matches exp[-sqrt(A)/14.0]).
+- `arXiv:2509.21706v1` (Gomez, Mori, Strikwerda, 2025): HTML. Derives sharp-interface modified Mullins-Sekerka system (Eq. 1.12) & linear stability (Eq. 1.15); analyzes planar wave-trains & transverse instability (Sec. 3, 3.5). Droplet size distribution remains open.
+- `PMC11836640` (2025 motile active matter roadmap): HTML. Restates NRCH arrested coarsening / nonlinear pattern selection as open.
+- `arXiv:2602.11111v1` (Fruchart & Vitelli, Feb 2026): HTML. Sec. IV.4.3 covers qualitative breakup/coalescence phase-space loops (de Wit et al., Girotto et al.); no kinetic theory of 2D BM NRCH droplets.
+- Abstracts checked on arXiv: `2612.35708` (1D conserved-Hopf wave selection), `2605.23425` (nonreciprocal surface tension/defects), `2604.17539` (chemically active emulsions/AMB+), `2603.23856` (3-var lipid-protein), `2602.06928` (2D NRCHNS turbulence), `2508.02814` (Nonreciprocal Model B), `2503.07579` (state diagram/symmetry). (Saha & Golestanian 2025 Nat Commun 16 page returned HTTP 503.)
