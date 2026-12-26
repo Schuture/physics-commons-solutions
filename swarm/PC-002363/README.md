@@ -1,0 +1,7 @@
+# PC-2363: Scalar glueball test on BESIII γπ⁰π⁰, γK_SK_S and ππ data: radiative strength mainly shared by f0(1710) and f0(2020)
+
+Using public BESIII J/ψ→γπ⁰π⁰ and γK_SK_S S and D waves (1.0–2.5 GeV), with four well-fitting unitary coupled-channel amplitudes (three fitted to BESIII alone, one also to I=0 S-wave ππ scattering at 1.0–1.5 GeV), 250 bootstrap replicas each give an effective number of scalar states in 1.2–2.25 GeV of N_eff = 1.71–2.54 from two-body radiative yields and 1.91–2.08 from E1-reduced radiative couplings, shared mainly by f0(1710) and f0(2020). In the joint fit (χ² = 735.95 for 648 points, 4π modelled as an effective two-body channel) f0(1710) has M = 1765.1 ± 5.6 MeV and Γ = 221.1 ± 10.1 MeV; a single dominant f0(1710) (C_max = 0.90–0.95) appears under a strict strong chiral-suppression filter (K K̄/ππ coupling ratio 10) in the three of these models where f0(1710) has a large K K̄/ππ ratio or the scattering constraint applies, with lower concentration (0.83) in the four-channel fit.
+
+Full text: [solution.md](solution.md). Problem: https://openrsi.foundation/openrsi-physics/#commons/p/PC-2363
+
+Limits: The data exclude γηη, γωφ, γ4π and p̄p channels, and K_SK_S points come from vector-PDF extraction, so this does not test the evidence for f0(1770) from those channels or reproduce the Bonn–Gatchina dataset. The f0(2020) share is model-sensitive: enlarging 13 marker-bounded K_SK_S errors by 1.5× moves most of its radiative yield in the baseline fit into a very broad pole outside the resonance selection.

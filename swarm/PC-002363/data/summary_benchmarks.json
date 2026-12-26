@@ -1,0 +1,461 @@
+{
+  "bonn_gatchina_table3_concentration": {
+    "two_body_raw": {
+      "C_max": 0.28955223880597014,
+      "HHI": 0.20365337491646243,
+      "N_eff": 4.910304091008533,
+      "dominant": "f0(2020)",
+      "shares": [
+        0.1522,
+        0.0358,
+        0.0866,
+        0.2507,
+        0.2896,
+        0.1552,
+        0.0299
+      ]
+    },
+    "all_decays_raw": {
+      "C_max": 0.27633587786259545,
+      "HHI": 0.1817073597109726,
+      "N_eff": 5.503354413330424,
+      "dominant": "f0(1770)",
+      "shares": [
+        0.1053,
+        0.0718,
+        0.0855,
+        0.2763,
+        0.2214,
+        0.1649,
+        0.0748
+      ]
+    },
+    "two_body_E1": {
+      "C_max": 0.3241831453613603,
+      "HHI": 0.2215680649378636,
+      "N_eff": 4.513285794504904,
+      "dominant": "f0(2020)",
+      "shares": [
+        0.0757,
+        0.0202,
+        0.0657,
+        0.2107,
+        0.3242,
+        0.24,
+        0.0635
+      ]
+    }
+  },
+  "jpac_published_concentration": {
+    "inputstartcm3c3": {
+      "poles": [
+        {
+          "M_MeV": 1470.47662750645,
+          "Gamma_MeV": 100.61073918935129,
+          "BR_2body_1e5": 17.271507448521838
+        },
+        {
+          "M_MeV": 1772.0418681479923,
+          "Gamma_MeV": 153.49003033129372,
+          "BR_2body_1e5": 119.6092603440396
+        },
+        {
+          "M_MeV": 2005.879319752676,
+          "Gamma_MeV": 271.2666316839941,
+          "BR_2body_1e5": 73.33520294312028
+        }
+      ],
+      "two_body_raw": {
+        "C_max": 0.5689827462939633,
+        "HHI": 0.45219260031121966,
+        "N_eff": 2.2114470677135234,
+        "dominant": "1772.0",
+        "shares": [
+          0.0822,
+          0.569,
+          0.3489
+        ]
+      },
+      "two_body_E1": {
+        "C_max": 0.48820598316567443,
+        "HHI": 0.45728967598591186,
+        "N_eff": 2.1867976744587776,
+        "dominant": "1772.0",
+        "shares": [
+          0.0462,
+          0.4882,
+          0.4656
+        ]
+      }
+    },
+    "inputstartcm5newc3": {
+      "poles": [
+        {
+          "M_MeV": 1460.3791836887738,
+          "Gamma_MeV": 93.71261762066887,
+          "BR_2body_1e5": 13.329689161029444
+        },
+        {
+          "M_MeV": 1771.827280342478,
+          "Gamma_MeV": 158.25128696538903,
+          "BR_2body_1e5": 135.90337993520902
+        },
+        {
+          "M_MeV": 1969.2939964028976,
+          "Gamma_MeV": 335.0372561219588,
+          "BR_2body_1e5": 161.5878352140188
+        }
+      ],
+      "two_body_raw": {
+        "C_max": 0.5198744131209527,
+        "HHI": 0.46328751770651,
+        "N_eff": 2.158486818186831,
+        "dominant": "1969.3",
+        "shares": [
+          0.0429,
+          0.4372,
+          0.5199
+        ]
+      },
+      "two_body_E1": {
+        "C_max": 0.6168957332608013,
+        "HHI": 0.510852356785388,
+        "N_eff": 1.9575127465255207,
+        "dominant": "1969.3",
+        "shares": [
+          0.0229,
+          0.3602,
+          0.6169
+        ]
+      }
+    },
+    "inputstartcmnew2c3": {
+      "poles": [
+        {
+          "M_MeV": 1458.9113761594006,
+          "Gamma_MeV": 95.92627611875372,
+          "BR_2body_1e5": 12.846440182955245
+        },
+        {
+          "M_MeV": 1775.0563356614068,
+          "Gamma_MeV": 154.26024618137376,
+          "BR_2body_1e5": 134.4300953930513
+        },
+        {
+          "M_MeV": 1996.8643978044809,
+          "Gamma_MeV": 314.999269116083,
+          "BR_2body_1e5": 82.04429047913204
+        }
+      ],
+      "two_body_raw": {
+        "C_max": 0.5862097119811025,
+        "HHI": 0.4747799418559976,
+        "N_eff": 2.1062389369079613,
+        "dominant": "1775.1",
+        "shares": [
+          0.056,
+          0.5862,
+          0.3578
+        ]
+      },
+      "two_body_E1": {
+        "C_max": 0.5030276098142538,
+        "HHI": 0.4712187600783032,
+        "N_eff": 2.1221565962989852,
+        "dominant": "1775.1",
+        "shares": [
+          0.0309,
+          0.503,
+          0.4661
+        ]
+      }
+    }
+  },
+  "axis1_barrelet_reversal": {
+    "Sonly_NP3_rb_minus_bb": -31.770792834447718,
+    "Sonly_NP5_rb_minus_bb": -27.63104560694218,
+    "Full_NP3_rb_minus_bb": 35.61859546152186,
+    "Full_NP5_rb_minus_NP3_bb": 25.98452402902899,
+    "Full_NP5_rb_BIC_minus_NP3_bb": 77.23956391758338,
+    "total_swing_NP3": 67.38938829596958
+  },
+  "nested_monotonicity_audit": {
+    "A2_Kmatrix_NP3_to_NP6": {
+      "models": [
+        "A1_bb_full_NP3",
+        "A2_NP4",
+        "A2_NP5",
+        "A2_NP6"
+      ],
+      "chi2": [
+        683.47,
+        676.83,
+        649.25,
+        639.89
+      ],
+      "strictly_monotonic": true
+    },
+    "A2_CDD_NP3_to_NP4": {
+      "models": [
+        "A2_CDD_NP3",
+        "A2_CDD_NP4"
+      ],
+      "chi2": [
+        888.47,
+        809.39
+      ],
+      "strictly_monotonic": true
+    },
+    "A2_BG_hybrid_3BW_to_4BW": {
+      "models": [
+        "A2_BG_hybrid_3BW",
+        "A2_BG_hybrid_4BW"
+      ],
+      "chi2": [
+        663.1,
+        620.82
+      ],
+      "strictly_monotonic": true
+    },
+    "A3_channels_2_3_4": {
+      "models": [
+        "A3_2ch",
+        "A1_bb_full_NP3",
+        "A3_4ch"
+      ],
+      "chi2": [
+        1250.39,
+        683.47,
+        593.28
+      ],
+      "strictly_monotonic": true
+    },
+    "A3_bg_0_1_2": {
+      "models": [
+        "A3_bg0",
+        "A1_bb_full_NP3",
+        "A3_bg2"
+      ],
+      "chi2": [
+        1108.2,
+        683.47,
+        633.92
+      ],
+      "strictly_monotonic": true
+    },
+    "A4_4pi_NP4_to_NP6": {
+      "models": [
+        "A4_4pi_NP4_scat",
+        "A4_4pi_NP5_scat",
+        "A4_4pi_NP6_scat"
+      ],
+      "chi2": [
+        815.6,
+        795.65,
+        760.4
+      ],
+      "strictly_monotonic": true
+    }
+  },
+  "sensitivity_and_multistart_poles": {
+    "A1_bb_full_NP3_32starts": {
+      "chi2": 683.47,
+      "poles": [
+        {
+          "M_MeV": 1463.9,
+          "Gamma_MeV": 87.0,
+          "R_K_over_pi_phys": 0.68,
+          "BR_2body_1e5": 8.2
+        },
+        {
+          "M_MeV": 1772.4,
+          "Gamma_MeV": 150.2,
+          "R_K_over_pi_phys": 9.89,
+          "BR_2body_1e5": 135.6
+        },
+        {
+          "M_MeV": 2015.6,
+          "Gamma_MeV": 386.2,
+          "R_K_over_pi_phys": 2.28,
+          "BR_2body_1e5": 312.4
+        },
+        {
+          "M_MeV": 2450.7,
+          "Gamma_MeV": 271.7,
+          "R_K_over_pi_phys": 1.14,
+          "BR_2body_1e5": 20.0
+        }
+      ]
+    },
+    "Conv_NP3_64starts": {
+      "chi2": 685.3,
+      "poles": [
+        {
+          "M_MeV": 1463.2,
+          "Gamma_MeV": 86.1,
+          "R_K_over_pi_phys": 0.7,
+          "BR_2body_1e5": 8.2
+        },
+        {
+          "M_MeV": 1770.8,
+          "Gamma_MeV": 151.1,
+          "R_K_over_pi_phys": 9.98,
+          "BR_2body_1e5": 136.8
+        },
+        {
+          "M_MeV": 2034.7,
+          "Gamma_MeV": 365.1,
+          "R_K_over_pi_phys": 2.41,
+          "BR_2body_1e5": 254.5
+        },
+        {
+          "M_MeV": 2459.3,
+          "Gamma_MeV": 251.4,
+          "R_K_over_pi_phys": 0.87,
+          "BR_2body_1e5": 13.5
+        }
+      ]
+    },
+    "S_bounded_0p5": {
+      "chi2": 728.84,
+      "poles": [
+        {
+          "M_MeV": 1463.7,
+          "Gamma_MeV": 86.1,
+          "R_K_over_pi_phys": 0.7,
+          "BR_2body_1e5": 8.2
+        },
+        {
+          "M_MeV": 1771.3,
+          "Gamma_MeV": 152.8,
+          "R_K_over_pi_phys": 9.77,
+          "BR_2body_1e5": 137.6
+        },
+        {
+          "M_MeV": 2015.5,
+          "Gamma_MeV": 367.4,
+          "R_K_over_pi_phys": 2.29,
+          "BR_2body_1e5": 256.3
+        },
+        {
+          "M_MeV": 2444.5,
+          "Gamma_MeV": 267.7,
+          "R_K_over_pi_phys": 1.09,
+          "BR_2body_1e5": 19.5
+        }
+      ]
+    },
+    "S_bounded_1p5": {
+      "chi2": 641.51,
+      "poles": [
+        {
+          "M_MeV": 1443.8,
+          "Gamma_MeV": 123.0,
+          "R_K_over_pi_phys": 0.05,
+          "BR_2body_1e5": 31.1
+        },
+        {
+          "M_MeV": 1782.8,
+          "Gamma_MeV": 160.5,
+          "R_K_over_pi_phys": 5.28,
+          "BR_2body_1e5": 91.5
+        },
+        {
+          "M_MeV": 1983.4,
+          "Gamma_MeV": 240.7,
+          "R_K_over_pi_phys": 1.25,
+          "BR_2body_1e5": 19.8
+        },
+        {
+          "M_MeV": 2451.6,
+          "Gamma_MeV": 211.7,
+          "R_K_over_pi_phys": 1.93,
+          "BR_2body_1e5": 17.6
+        }
+      ]
+    }
+  },
+  "wide_box_causality_audit": {
+    "A1_bb_full_NP3": {
+      "S_winding_std_box": -9.276617820935258e-17,
+      "S_winding_wide_box": -1.7669748230352872e-16
+    },
+    "A2_NP5": {
+      "S_winding_std_box": 1.1043592643970544e-16,
+      "S_winding_wide_box": 2.1203697876423444e-16
+    },
+    "A2_CDD_NP3": {
+      "S_winding_std_box": 7.067899292141149e-17,
+      "S_winding_wide_box": 3.533949646070574e-17
+    },
+    "A3_4ch": {
+      "S_winding_std_box": 2.1203697876423444e-16,
+      "S_winding_wide_box": 2.1203697876423444e-16
+    },
+    "A4_4pi_CDD_NP4_scat": {
+      "S_winding_std_box": 7.067899292141149e-17,
+      "S_winding_wide_box": -7.067899292141149e-17
+    }
+  },
+  "cdd_subthreshold_real_zeros": {
+    "A2_CDD_NP3": {
+      "physical_bound_states_in_0_to_4mpi2": [],
+      "spacelike_zeros_in_m2_to_0": [
+        -1.050372
+      ]
+    },
+    "A2_CDD_NP4": {
+      "physical_bound_states_in_0_to_4mpi2": [],
+      "spacelike_zeros_in_m2_to_0": [
+        -0.918141
+      ]
+    },
+    "A4_4pi_CDD_NP4_scat": {
+      "physical_bound_states_in_0_to_4mpi2": [],
+      "spacelike_zeros_in_m2_to_0": [
+        -0.120237
+      ]
+    }
+  },
+  "single_bin_spike_and_broad_pole_audit": {
+    "A2_NP5_vs_A1_bb_full_NP3": {
+      "total_dchi2_besiii": 34.21,
+      "top_bin_index": 24,
+      "top_bin_mass_GeV": 1.3575,
+      "top_bin_dchi2": 25.62
+    },
+    "A2_NP6_vs_A2_NP5": {
+      "total_dchi2_besiii": 9.36,
+      "top_bin_index": 84,
+      "top_bin_mass_GeV": 2.2575,
+      "top_bin_dchi2": 8.86
+    },
+    "S_bounded_1p5_all_poles_including_broad": [
+      {
+        "M_MeV": 1443.8,
+        "Gamma_MeV": 123.0,
+        "BR_2body_1e5": 31.1
+      },
+      {
+        "M_MeV": 1733.1,
+        "Gamma_MeV": 664.0,
+        "BR_2body_1e5": 181.8
+      },
+      {
+        "M_MeV": 1782.8,
+        "Gamma_MeV": 160.5,
+        "BR_2body_1e5": 91.5
+      },
+      {
+        "M_MeV": 1983.4,
+        "Gamma_MeV": 240.7,
+        "BR_2body_1e5": 19.8
+      },
+      {
+        "M_MeV": 2451.6,
+        "Gamma_MeV": 211.7,
+        "BR_2body_1e5": 17.6
+      }
+    ]
+  }
+}
