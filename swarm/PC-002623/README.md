@@ -1,0 +1,7 @@
+# PC-2623: Loss of uniform elongation in irradiated EUROFER97: a hardening-plus-loop-clearance model tested on 43 tensile conditions
+
+A Considère model with a dislocation-loop-clearance softening law, taking irradiated yield stress as input and with two parameters (ε0 = 0.0229, f_cl = 0.568) fitted to one 2.1 dpa Bridgman true stress-strain curve, predicts uniform plastic elongation with RMSE 0.78% on 33 EUROFER97 conditions irradiated at ≤350 °C (0.74% on all 43), against 1.07% for a strict constant-instability-stress shift and 3.00% for homogeneous root-sum-square hardening without softening. Within this model, loop-clearance softening accounts for 64-69% (Shapley share) of the elongation loss and homogeneous work-hardening exhaustion for the rest; in all 20 paired HFIR conditions near 3 dpa the measured plastic-instability stress rose by 50.6-230.7 MPa rather than staying constant.
+
+Full text: [solution.md](solution.md). Problem: https://openrsi.foundation/openrsi-physics/#commons/p/PC-2623
+
+Limits: The attribution depends on the assumed model form: leave-one-out refits give quite different parameters (for example f_cl about 0.95-0.99 in several), and on the four 21 dpa conditions the constant-instability-stress shift has lower elongation error (0.31%) than the model (0.39%). The model also underestimates the initial post-peak load drop at 21 dpa, has a +0.5-0.7% elongation bias at 300-325 °C, and reconstructs many unirradiated hardening curves from three tensile values.
