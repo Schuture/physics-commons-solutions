@@ -1,0 +1,7 @@
+# PC-6687: Chiral EFT contributions to the three-neutron K-matrix threshold parameters c_A, c_B: N2LO, long-range N3LO and subtraction terms
+
+With Λ_EFT = M_π = 138.03 MeV, M_N = 938.918 MeV, F_π = 92.4 MeV, g_A = 1.29 and the on-shell subtraction and cutoff conventions of arXiv:2512.24508, the irreducible N2LO three-nucleon force gives c_A = 4g_A²M_N⁵c_1/F_π⁴ = −4.93×10⁴ (c_1 = −0.74 GeV⁻¹) and c_B = 0, while N2LO-type plus parameter-free long-range N3LO terms (c_1 = −1.07 GeV⁻¹) give (c_A, c_B) = (−5.98×10⁴, −661), excluding N3LO contact and relativistic terms. Separately, the tree-level (ν = 2) iterated one-pion-exchange subtraction residual is c_A = 0, c_B = −g_A⁴M_N⁶/(4F_π⁴M_π²) = −3.42×10⁵, larger in magnitude than the three-nucleon-force terms. The quadratic truncation reaches 10% mean relative error at p_rms/M_π = 0.129 for the N2LO c_1 term alone and 0.188 for the full N2LO two-pion-exchange force.
+
+Full text: [solution.md](solution.md). Problem: https://openrsi.foundation/openrsi-physics/#commons/p/PC-6687
+
+Limits: The contributions are not combined into a single matched (c_A, c_B). The strongly cutoff-dependent all-orders ¹S₀ value (c_B ≈ +1.19×10⁹ at a_nn = −18.9 fm) is a difference of exchange-ladder amplitudes at p_0 = 1 keV, not a fully inverted K matrix, and its quadratic expansion fails at momenta of a few MeV. N3LO short-range terms depend on C_T, C_S and a scheme parameter, and the N3LO truncation-error curve omits the ring diagrams.
