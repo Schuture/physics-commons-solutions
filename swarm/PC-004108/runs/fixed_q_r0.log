@@ -1,0 +1,21 @@
+=== FREE_ENERGY csp_rank0_id26_Z4 | N=48 P=8 T=50.00 K P_ext=0.000 GPa qH=0.060 rc=10.50 spin=0 kE=700.0 krot=0.0 ===
+  NPT: V/N=48.153+/-0.088 A^3 (a_fcc=5.775 A)  P_inst=0.0238+/-0.0048 GPa
+       U=-1244.79+/-2.79 K  K_tr(vir)=108.65+/-0.51 (prim=105.58+/-3.00)  K_rot=118.99+/-3.16  E=-1017.16  H=-1017.16 K
+       <L>=0.348 [0.120,0.572] f_free=0.23  sig_tr=0.116 A  w_link=0.278 rad  rot_spread=0.347 rad
+       acc: tr=73.2% cm=27.1% stg=65.9% rot=29.7% rcm=28.3% grot=5.2% rstg=25.6% vol=73.1%
+  Cell: det/N=48.152943  shape accepts=0/0  mean-cell correction=1.00001004
+  TI blocks completed: 4/12
+  TI blocks completed: 8/12
+  TI nodes (GL-10, replica-exchange):
+    g= 0 lam=0.0000 w=0.0000 <dU>/N= 31647.95 +/- 7242.29 K  tau=1.17  PT=34%
+    g= 1 lam=0.0003 w=0.0010 <dU>/N=  5158.97 +/- 287.85 K  tau=1.44  PT=2%
+    g= 2 lam=0.0041 w=0.0084 <dU>/N=   876.87 +/- 65.75 K  tau=1.00  PT=0%
+    g= 3 lam=0.0227 w=0.0324 <dU>/N=  -237.87 +/- 17.31 K  tau=1.70  PT=0%
+    g= 4 lam=0.0771 w=0.0803 <dU>/N=  -772.76 +/-  7.81 K  tau=1.00  PT=0%
+    g= 5 lam=0.1896 w=0.1463 <dU>/N= -1006.15 +/-  6.16 K  tau=2.04  PT=0%
+    g= 6 lam=0.3681 w=0.2075 <dU>/N= -1154.56 +/-  4.83 K  tau=1.00  PT=0%
+    g= 7 lam=0.5921 w=0.2317 <dU>/N= -1230.27 +/-  3.31 K  tau=1.32  PT=2%
+    g= 8 lam=0.8109 w=0.1949 <dU>/N= -1276.58 +/-  1.90 K  tau=1.21  PT=32%
+    g= 9 lam=0.9614 w=0.0974 <dU>/N= -1294.40 +/-  2.46 K  tau=2.14
+  SUMMARY csp_rank0_id26_Z4: F_ref=-179.12  TI_int=-1103.28+/-1.93  CM_corr=-11.44  => F/N = -1293.844 +/- 1.928 K  G/N = -1293.844 +/- 1.928 K  (max_tau=2.14)
+  TI blocks completed: 12/12

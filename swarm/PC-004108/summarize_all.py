@@ -82,11 +82,21 @@ def analyze(d, name):
     close(np.mean([b['U_pm'] for b in blocks]), d['U_pm'], .000051)
     h0 = np.array(d['input_cell'])
     start = np.array(d['input_centers'])
+    require(start.shape == (n, 3) and len(d['L_sites']) == n, 'wrong number of molecules')
+    # Drift subtraction fixes the mean fractional position in every block.
+    f0 = start.mean(axis=0) @ np.linalg.inv(h0)
+    fs = np.asarray([b['frac'] for b in blocks])
+    require(fs.shape == (len(blocks), n, 3), 'bad centroid record')
+    close(fs.mean(axis=1), np.tile(f0, (len(blocks), 1)))
+    counts = np.asarray([d['prod_shape_acc'], d['prod_shape_att']])
+    require(counts.shape == (2, 5) and (counts >= 0).all() and
+            (counts[0] <= counts[1]).all(), 'bad shape counts')
     change = log_shape_change(h0, h)
     if d['strain']:
         require(sum(d['prod_shape_att']) == d['npt_prod'], 'missing strain attempts')
         require(change > 1e-7, 'TI silently retained input shape')
     else:
+        require(not counts.any(), 'shape trials at fixed shape')
         close(change, 0.)
     stats = dict(input_shell=shell(h0, start), final_shell=shell(h, centers),
                  shell_115=shell(h, centers, 1.15), shell_125=shell(h, centers, 1.25),
@@ -138,6 +148,50 @@ def analyze(d, name):
                  TI_half_delta=float(ti[len(ti)//2:].mean()-ti[:len(ti)//2].mean()),
                  prob_neg=float(cnt[:20].sum()/cnt.sum()), L_site_max=max(d['L_sites']))
     return stats
+
+
+def check_suite(folder, smoke=False):
+    """Match the protocols in section 4 to each raw output, including controls."""
+    # name -> (seed, N, shape, NPT warm-up, NPT prod, TI warm-up, TI blocks)
+    expected = {
+        'fm3m': (2305, 32, 0, 1000, 1400, 160, 20),
+        'flex_fm3m': (2301, 32, 1, 1800, 1400, 160, 20),
+        'q_r5': (2302, 36, 1, 1800, 1400, 160, 20),
+        'repeat_q_r5': (4302, 36, 1, 1800, 1400, 160, 20),
+        'q_r0': (2303, 48, 1, 1400, 1400, 120, 12),
+        'st_r0': (2304, 72, 1, 1400, 1400, 120, 12),
+        'fixed_q_r5': (3302, 36, 0, 120, 200, 100, 12),
+        'fixed_q_r0': (3303, 48, 0, 120, 200, 100, 12),
+        'fixed_st_r0': (3304, 72, 0, 120, 200, 100, 12)
+    }
+    keys = ('seed','N','strain','npt_eq','npt_prod','ti_eq','ti_blocks')
+    p, nodes, size = (2, 4, 4) if smoke else (8, 10, 20)
+    for name, params in expected.items():
+        d = read(folder/(name+'.json'))
+        if smoke:
+            params = params[:3] + (12, 40, 4, 8)
+        require(tuple(d[k] for k in keys) == params, f'{name} protocol mismatch')
+        for k, target in dict(P=p, T=50, P_GPa=0, qH=.060, rc=10.5, kE=700, k_rot=0,
+                              spin_mode=0, fix_vol=0, dstr=.045, ti_bs=size, n_lam=nodes).items():
+            require(d[k] == target, f'{name} wrong {k}')
+        require(len(d['cell_blocks']) == 20, f'{name} cell block count')
+        if d['strain'] and not smoke:
+            require(min(d['prod_shape_acc']) > 0, f'{name} unsampled strain component')
+        if name.endswith('fm3m'):
+            close(d['input_cell'], np.eye(3)*2*np.cbrt(4*48.5))
+            require(shell(d['input_cell'], d['input_centers'])['fcc']==32,
+                    'bad FCC reference start')
+        attempts = np.array(d['swap_attempts'])
+        swaps = np.array(d['swap_accepts'])
+        # Both warm-up and production start their alternating schedule at even edges.
+        parity = np.arange(nodes-1) % 2
+        attempts_per_edge = sum((n//4 + 1 - parity)//2 for n in
+                                (d['ti_eq'], d['ti_blocks']*size))
+        require(attempts.shape == swaps.shape == (nodes-1,) and
+                np.all(attempts == attempts_per_edge) and np.all((0<=swaps) & (swaps<=attempts)),
+                f'{name} inconsistent swap counts')
+        require((folder/f'hist_50K_P{p}_{name}.dat').is_file(), f'missing histogram for {name}')
+    print('Checked all', len(expected), 'protocols for', p, 'beads')
 
 
 def report(folder):
@@ -227,7 +281,10 @@ if __name__ == '__main__':
     p.add_argument('directory', type=Path, nargs='?', default=HERE/'runs')
     p.add_argument('--write', type=Path)
     p.add_argument('--check', type=Path)
+    p.add_argument('--suite', choices=['smoke', 'production'], help='check the full set of protocols')
     args = p.parse_args()
+    if args.suite:
+        check_suite(args.directory, args.suite == 'smoke')
     out = report(args.directory)
     if args.check:
         compare(out, read(args.check))

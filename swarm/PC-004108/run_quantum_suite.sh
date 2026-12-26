@@ -10,15 +10,16 @@ mkdir -p "$out"
 if [[ ! -x build/free_energy || free_energy.cpp -nt build/free_energy || ch4_pimc.hpp -nt build/free_energy ]]; then
     bash build.sh free_energy
 fi
-if (( $# == 0 )); then set -- fm3m flex_fm3m q_r5 q_r0 st_r0 fixed_q_r5 fixed_q_r0 fixed_st_r0; fi
+if (( $# == 0 )); then set -- fm3m flex_fm3m q_r5 q_r0 st_r0 repeat_q_r5 fixed_q_r5 fixed_q_r0 fixed_st_r0; fi
 for name in "$@"; do
     eq=1800; prod=1400; strain=1; tieq=160; blocks=20; bs=20; ng=10; P=8
     case "$name" in
         fm3m)  seed=2305; opt=(--proto fm3m --rep 2 --vpm 48.5); eq=1000; strain=0;;
         flex_fm3m) seed=2301; opt=(--proto fm3m --rep 2 --vpm 48.5);;
         q_r5)  seed=2302; opt=(--json csp_opls06_50K_q.json --rank 5);;
-        q_r0)  seed=2303; opt=(--json csp_opls06_50K_q.json --rank 0); eq=1400; tieq=120; blocks=16;;
-        st_r0) seed=2304; opt=(--json csp_opls06_50K_st.json --rank 0); eq=1400; tieq=120; blocks=16;;
+        repeat_q_r5) seed=4302; opt=(--json csp_opls06_50K_q.json --rank 5);;
+        q_r0)  seed=2303; opt=(--json csp_opls06_50K_q.json --rank 0); eq=1400; tieq=120; blocks=12;;
+        st_r0) seed=2304; opt=(--json csp_opls06_50K_st.json --rank 0); eq=1400; tieq=120; blocks=12;;
         fixed_q_r5) seed=3302; opt=(--json csp_opls06_50K_q.json --rank 5);;
         fixed_q_r0) seed=3303; opt=(--json csp_opls06_50K_q.json --rank 0);;
         fixed_st_r0) seed=3304; opt=(--json csp_opls06_50K_st.json --rank 0);;

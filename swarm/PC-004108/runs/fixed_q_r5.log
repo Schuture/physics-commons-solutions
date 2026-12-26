@@ -5,3 +5,17 @@
        acc: tr=73.4% cm=29.9% stg=66.3% rot=29.7% rcm=31.4% grot=8.5% rstg=26.6% vol=70.9%
   Cell: det/N=49.689187  shape accepts=0/0  mean-cell correction=1.00002145
   TI blocks completed: 4/12
+  TI blocks completed: 8/12
+  TI nodes (GL-10, replica-exchange):
+    g= 0 lam=0.0000 w=0.0000 <dU>/N= 51027.66 +/- 21878.97 K  tau=1.54  PT=34%
+    g= 1 lam=0.0003 w=0.0010 <dU>/N=  4046.77 +/- 337.41 K  tau=1.48  PT=7%
+    g= 2 lam=0.0041 w=0.0084 <dU>/N=   596.03 +/- 58.65 K  tau=1.51  PT=0%
+    g= 3 lam=0.0227 w=0.0324 <dU>/N=  -462.50 +/- 21.20 K  tau=1.56  PT=0%
+    g= 4 lam=0.0771 w=0.0803 <dU>/N=  -842.58 +/- 12.77 K  tau=1.00  PT=0%
+    g= 5 lam=0.1896 w=0.1463 <dU>/N= -1051.02 +/-  5.33 K  tau=1.00  PT=0%
+    g= 6 lam=0.3681 w=0.2075 <dU>/N= -1155.74 +/-  3.39 K  tau=1.00  PT=9%
+    g= 7 lam=0.5921 w=0.2317 <dU>/N= -1215.03 +/-  3.90 K  tau=3.42  PT=7%
+    g= 8 lam=0.8109 w=0.1949 <dU>/N= -1253.71 +/-  2.40 K  tau=1.00  PT=27%
+    g= 9 lam=0.9614 w=0.0974 <dU>/N= -1284.14 +/-  7.11 K  tau=3.56
+  SUMMARY csp_rank5_id14_Z2: F_ref=-179.12  TI_int=-1117.17+/-2.15  CM_corr=-14.70  => F/N = -1310.986 +/- 2.154 K  G/N = -1310.986 +/- 2.154 K  (max_tau=3.56)
+  TI blocks completed: 12/12

@@ -1,9 +1,85 @@
 {
   "verdict": "partial",
-  "claim": "A rigid methane model supports a trial search over translational and orientational paths and subsequent finite-cell thermodynamic integration. The three saved search starts are not independently established competing phases. The previous 50 K ranking against them is withdrawn.",
-  "still_open": "Blind recovery of a rotating phase and a numerically resolved path-integral free-energy ranking against distinct, relaxed localized competitors.",
-  "closest_prior_result": "The problem record describes path-integral comparisons on preselected packings and Gaussian searches. The present trial couples a random-cell path-integral screen to a separate free-energy calculation.",
-  "searches": [],
-  "verification": "The six test groups in test_limits.cpp pass with the replacement ch4_pimc.hpp.",
-  "weakest_step": "Cell relaxation, basin identity and free-energy errors must be assessed separately."
+  "claim": "A trial search over translational and rotational paths finds close-packed motifs in a rigid five-site methane model. The free-energy calculation now uses the sampled cell shape and molecular sites at zero imposed pressure. I withdraw the previous 50 K ranking against q_r5, q_r0 and st_r0. These inputs do not establish three distinct localized phases. The q_r5 mean is plastic FCC-like with substantial drift, q_r0 shows rotationally disordered mixed close packing, and st_r0 is plastic HCP-like. The two q_r5 seeds give opposite signs for the difference from cubic FCC.",
+  "still_open": "A blind search that identifies the rotating phase and establishes its free-energy ordering against distinct, relaxed localized competitors with numerical errors smaller than the differences.",
+  "closest_prior_result": "The platform record includes free-energy comparisons of preselected molecular crystals and searches based on Gaussian distributions. Here a random-cell path-integral screen precedes a separate thermodynamic integration. The reference FCC start is supplied.",
+  "searches": [
+    "Submitted materials at github.com/Schuture/physics-commons-solutions, commit b51fb0e53bc0f27203f929589ed86ccab10f544e, swarm/PC-004108",
+    "Methane phase I rotational disorder, Maynard-Casely, Hester and Brand (2020), https://journals.iucr.org/m/issues/2020/05/00/zx5020/",
+    "Molecular crystal free energies, Kapil and Engel, https://arxiv.org/abs/2102.13598",
+    "Evolutionary structure search with SSCHA, Poletaev and Oganov, https://arxiv.org/abs/2512.24849"
+  ],
+  "verification": "Seven test groups pass with the reconstructed header. The independent analysis checks the charged skew-cell energy, input identities, full NPT-to-TI geometry, periodic site assignments, quadrature, finite-size terms and joint block errors. See verify.sh and solution.md section 5.",
+  "weakest_step": "The screen omits entropy. Finite trajectories can drift between structures and some replica pairs never swap. The block errors do not cover cell selection, time discretization, cutoff, size, quadrature or unvisited basins.",
+  "comparison": "50 K, zero external pressure, eight beads, spin mode 0, qH = 0.060 e, rc = 10.5 angstrom. Energies are in K per molecule. Differences use f_PFV of the row minus the indicated reference, with joint blocks grouped by four. They compare starts only.",
+  "finite_cell_estimates": {
+    "flex_fm3m": {
+      "N": 32,
+      "V_pm": 48.83,
+      "F_pm": -1326.09,
+      "f_PFV": -1311.89,
+      "se_groups4": 1.8,
+      "delta_vs_fm3m": 4.93,
+      "delta_se_groups4": 2.04
+    },
+    "fm3m": {
+      "N": 32,
+      "V_pm": 48.73,
+      "F_pm": -1331.02,
+      "f_PFV": -1316.82,
+      "se_groups4": 0.95,
+      "delta_vs_flex": -4.93,
+      "delta_flex_se_groups4": 2.04
+    },
+    "q_r0": {
+      "N": 48,
+      "V_pm": 49.08,
+      "F_pm": -1322.52,
+      "f_PFV": -1312.42,
+      "se_groups4": 3.12,
+      "delta_vs_fm3m": 4.4,
+      "delta_se_groups4": 3.26,
+      "delta_vs_flex": -0.53,
+      "delta_flex_se_groups4": 3.6,
+      "fixed_minus_flex": 28.66,
+      "fixed_minus_flex_se": 3.25
+    },
+    "q_r5": {
+      "N": 36,
+      "V_pm": 48.8,
+      "F_pm": -1323.89,
+      "f_PFV": -1311.02,
+      "se_groups4": 1.62,
+      "delta_vs_fm3m": 5.8,
+      "delta_se_groups4": 1.88,
+      "delta_vs_flex": 0.86,
+      "delta_flex_se_groups4": 2.42,
+      "fixed_minus_flex": 12.93,
+      "fixed_minus_flex_se": 7.08
+    },
+    "repeat_q_r5": {
+      "N": 36,
+      "V_pm": 48.92,
+      "F_pm": -1330.01,
+      "f_PFV": -1317.14,
+      "se_groups4": 1.25,
+      "delta_vs_fm3m": -0.32,
+      "delta_se_groups4": 1.57,
+      "delta_vs_flex": -5.26,
+      "delta_flex_se_groups4": 2.19
+    },
+    "st_r0": {
+      "N": 72,
+      "V_pm": 48.88,
+      "F_pm": -1323.13,
+      "f_PFV": -1315.97,
+      "se_groups4": 1.35,
+      "delta_vs_fm3m": 0.85,
+      "delta_se_groups4": 1.65,
+      "delta_vs_flex": -4.09,
+      "delta_flex_se_groups4": 2.25,
+      "fixed_minus_flex": 24.82,
+      "fixed_minus_flex_se": 2.34
+    }
+  }
 }

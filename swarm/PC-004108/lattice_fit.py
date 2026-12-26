@@ -12,8 +12,19 @@ import json
 from pathlib import Path
 import numpy as np
 from summarize_all import repeat_input
+from structure import neighbors, site_type
 
 HERE = Path(__file__).resolve().parent
+
+
+# Integer multiples of 1/12 of each direct vector represent all three bases.
+OFFSETS = {
+    'fcc': [(0,0,0)],  # plus integer translations with even coordinate sum
+    'hcp': [(0,0,0), (4,4,6)],
+    # Four layers A C A B, with the next A translated to C.
+    # Subtract the lateral part of k/4 of c from the registry in each layer.
+    'mixed': [(0,0,0), (6,6,3), (8,8,6), (10,10,9)],
+}
 
 
 def basis(kind, v):
@@ -21,15 +32,19 @@ def basis(kind, v):
     if kind == 'fcc':
         # Face-centered lattice in units of half the conventional cell edge
         return np.eye(3)*d/np.sqrt(2.)
-    if kind == 'hcp':
-        return d*np.array([[1, 0, 0], [.5, np.sqrt(.75), 0], [0, 0, np.sqrt(8/3)]])
+    if kind in ('hcp','mixed'):
+        c = len(OFFSETS[kind])*np.sqrt(2/3)
+        h = d*np.array([[1, 0, 0], [.5, np.sqrt(.75), 0], [0, 0, c]])
+        if kind == 'mixed':
+            h[2] += (2/3)*(h[0]+h[1])
+        return h
     raise ValueError(kind)
 
 
 def metric_candidates(h, n, kind, strain):
     """Try row lengths compatible with the chosen strain window, up to point symmetry."""
     a = basis(kind, np.linalg.det(h)/n)
-    det = 2*n if kind == 'fcc' else n//2
+    det = 2*n if kind == 'fcc' else n//len(OFFSETS[kind])
     lengths = np.linalg.norm(h, axis=1)
     limit = np.ceil(np.linalg.norm(np.linalg.inv(a), axis=0)*max(lengths)*np.exp(strain)).astype(int)
     rows = np.array(list(itertools.product(*(range(-k, k+1) for k in limit))))
@@ -59,54 +74,54 @@ def metric_candidates(h, n, kind, strain):
     if not mats:
         return []
     ms = np.concatenate(mats)
-    # Reflecting the z axis preserves both site lattices and fixes handedness.
+    # Choose right-handed period matrices. Actual assignments are tested below.
     ms[np.linalg.det(ms)<0,:,2] *= -1
     stretch = np.linalg.svd(np.linalg.inv(h) @ (ms @ a), compute_uv=False)
     errors = np.max(np.abs(np.log(stretch)), axis=1)
     return [(errors[i], ms[i]) for i in np.argsort(errors, kind='stable') if errors[i] <= strain]
 
 
-def multiplicity(m, s6):
-    # s6 is integer site index times six. Distinct indices are tested modulo
+def multiplicity(m, s12):
+    # s12 is integer site index times twelve. Distinct indices are tested modulo
     # the rows of M using its integer adjugate, including all PBC images.
     det = round(np.linalg.det(m))
     adj = np.rint(det*np.linalg.inv(m)).astype(int)
-    return len(np.unique((s6 @ adj) % (6*det), axis=0))
+    return len(np.unique((s12 @ adj) % (12*det), axis=0))
 
 
 def fit_matrix(h, x, m, kind):
     """Register to the first center and subtract the optimum common translation.
 
     Nearest-index rounding only proposes site assignments. Each assignment
-    must be a bijection. Use both possible origins for the HCP basis.
+    must be a bijection. Try each possible origin for the basis.
     """
     z = x @ np.linalg.solve(h, m)
-    offsets = np.array([[0,0,0]]) if kind=='fcc' else np.array([[0,0,0],[2,2,3]])
+    offsets = np.array(OFFSETS[kind])
     step = np.linalg.solve(m, h)
     best = None
     for origin in offsets:
-        t = z[0] - origin/6
+        t = z[0] - origin/12
         for _ in range(3):
             target = z - t
-            base = np.rint(target[:,None,:] - offsets[None,:,:]/6).astype(int)
-            s6 = 6*base + offsets[None,:,:]
-            dist = np.linalg.norm((target[:,None,:] - s6/6) @ step, axis=2)
+            base = np.rint(target[:,None,:] - offsets[None,:,:]/12).astype(int)
+            s12 = 12*base + offsets[None,:,:]
+            dist = np.linalg.norm((target[:,None,:] - s12/12) @ step, axis=2)
             if kind == 'fcc' and np.any(base.sum(axis=2)%2):
                 break
-            sites = s6[np.arange(len(z)), np.argmin(dist, axis=1)]
-            t = (z - sites/6).mean(axis=0)
-            residual = np.linalg.norm((z - t - sites/6) @ step, axis=1)
+            sites = s12[np.arange(len(z)), np.argmin(dist, axis=1)]
+            t = (z - sites/12).mean(axis=0)
+            residual = np.linalg.norm((z - t - sites/12) @ step, axis=1)
             rms = np.sqrt(np.mean(residual**2))
             if multiplicity(m, sites) != len(x):
                 continue
             if best is None or rms < best['rms_A']:
-                best = dict(lattice=kind, matrix=m.tolist(), sites_times_6=sites.tolist(),
+                best = dict(lattice=kind, matrix=m.tolist(), sites_times_12=sites.tolist(),
                             translation=t.tolist(), rms_A=float(rms), max_A=float(residual.max()))
     return best
 
 
 def find_fit(h, x, kind, strain=.12):
-    if kind == 'hcp' and len(x) % 2:
+    if len(x) % len(OFFSETS[kind]):
         return None
     best = None
     d = (np.sqrt(2.)*np.linalg.det(h)/len(x))**(1/3)
@@ -126,26 +141,36 @@ def find_fit(h, x, kind, strain=.12):
 def verify_fit(h, x, match):
     """Check periodicity, cardinality, registration and strain independently."""
     m = np.array(match['matrix'])
-    sites = np.array(match['sites_times_6'])
+    sites = np.array(match['sites_times_12'])
     t = np.array(match['translation'])
     n = len(x)
     kind = match['lattice']
     if m.dtype.kind != 'i' or sites.dtype.kind != 'i' or sites.shape != (n,3):
         raise ValueError('noninteger map or wrong size')
     if kind == 'fcc':
-        if (np.any(m.sum(axis=1)%2) or np.any(sites%6) or np.any((sites//6).sum(axis=1)%2)
+        if (np.any(m.sum(axis=1)%2) or np.any(sites%12) or np.any((sites//12).sum(axis=1)%2)
                 or round(np.linalg.det(m)) != 2*n):
             raise ValueError('invalid FCC sites')
-    elif kind == 'hcp':
-        if 2*round(np.linalg.det(m)) != n or not all(tuple(r%6) in ((0,0,0),(2,2,3)) for r in sites):
-            raise ValueError('invalid HCP sites')
+    elif kind in ('hcp', 'mixed'):
+        if (len(OFFSETS[kind])*round(np.linalg.det(m)) != n or
+                not all(tuple(r%12) in OFFSETS[kind] for r in sites)):
+            raise ValueError('invalid hexagonal sites')
     else:
         raise ValueError(kind)
     if multiplicity(m, sites) != n:
         raise ValueError('duplicated periodic site')
     rot = np.linalg.solve(m @ basis(kind, np.linalg.det(h)/n), h)
     e = np.abs(np.log(np.linalg.svd(rot, compute_uv=False))).max()
-    predicted = (sites/6+t) @ np.linalg.inv(m) @ h
+    predicted = (sites/12+t) @ np.linalg.inv(m) @ h
+    if kind == 'mixed':
+        # The layer index changes by multiples of four under any supercell shift.
+        tag = np.array(['hcp','hcp','fcc','fcc'])[(sites[:,2] % 12)//3]
+        ideal = (sites/12+t) @ basis(kind, np.linalg.det(h)/n)
+        for cell, centers in ((m @ basis(kind, np.linalg.det(h)/n), ideal), (h, x)):
+            cut = 1.2*(np.sqrt(2.)*np.linalg.det(cell)/n)**(1/3)
+            observed = [site_type(v, cut) for v in neighbors(cell, centers, cut)]
+            if not np.array_equal(observed, tag):
+                raise ValueError('mixed packing does not reproduce all layer labels')
     err = np.linalg.norm(x - predicted, axis=1)
     np.testing.assert_allclose([e, np.sqrt(np.mean(err**2)), err.max()],
                                [match['max_log_strain'], match['rms_A'], match['max_A']],
@@ -176,6 +201,20 @@ def assignments(d, name, field):
             fit = find_fit(h,x,k)
         if fit is not None:
             result.append(fit)
+    # Explicit post hoc hypothesis from the layer counts, not a search prior.
+    if name == 'q_r0' and field == 'ti':
+        m = np.array([[3,0,0],[-2,1,1],[2,-4,0]])
+        match = fit_matrix(h, x, m, 'mixed')
+        if match is not None:
+            a = basis('mixed', np.linalg.det(h)/len(x))
+            stretch = np.linalg.svd(np.linalg.solve(m @ a, h), compute_uv=False)
+            match['max_log_strain'] = float(np.abs(np.log(stretch)).max())
+            try:
+                verify_fit(h, x, match)
+            except ValueError:
+                pass  # An independent trajectory can adopt different stacking.
+            else:
+                result.append(match)
     return result
 
 
@@ -190,7 +229,7 @@ def check_examples():
         for v in itertools.product(range(-3,4),repeat=3):
             if kind=='fcc' and sum(v)%2:
                 continue
-            offsets = [[0,0,0]] if kind=='fcc' else [[0,0,0],[1/3,1/3,.5]]
+            offsets = np.array(OFFSETS[kind])/12
             for b in offsets:
                 f = (np.array(v)+b) @ np.linalg.inv(m)
                 if np.all(f>=-1e-8) and np.all(f<1.-1e-8):

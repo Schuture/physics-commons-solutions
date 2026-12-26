@@ -29,12 +29,14 @@ def stats(record):
 def svg(records):
     data = [(k, stats(d)) for k, d in records]
     all_rows = np.hstack([s for _, s in data])
+    repeat = data[3][1] if len(data) == 4 else None
+    violet = '#87488b'
     ymax = [max(20, 5*math.ceil(all_rows[0].max()/5)),
             max(.23, .05*math.ceil(all_rows[1].max()/.05))]
     w, height = 1160, 594
     text = ['<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1160 594" width="1160" height="594" role="img" aria-labelledby="title desc">',
             '<title id="title">Cell shape and bond order over the 50 K NPT production window</title>',
-            '<desc id="desc">Columns show three search starts. Top panels give deviatoric log stretch from the input. Lower panels give Q4 on each mean geometry. The vertical lines separate production halves.</desc>',
+            '<desc id="desc">Columns show three search starts. Dashes with squares show an independent repeat of q_r5. Top panels give deviatoric log stretch from the input. Lower panels give Q4 on each mean geometry. The vertical lines separate production halves.</desc>',
             '<rect width="100%" height="100%" fill="#fff"/>',
             '<g font-family="DejaVu Sans, Arial, sans-serif">']
 
@@ -52,13 +54,19 @@ def svg(records):
     label(22,180,'100 S',16,400,'start',LABEL)
     label(22,362,'Order',17,700)
     label(22,385,'Q₄',17,400,'start',LABEL)
-    for col, (name, s) in enumerate(data):
+    for col, (name, s) in enumerate(data[:3]):
         left=149+col*325
         right=left+295
         n=s.shape[1]
         x=np.linspace(left, right, n)
         color=COLORS[col]
-        label(.5*(left+right),84,name,19,700,'middle',color)
+        if col==0 and repeat is not None:
+            line(left+22,78,left+56,78,color,2.7)
+            label(left+63,84,name,18,700,'start',color)
+            line(left+151,78,left+185,78,violet,2.5,'6,4')
+            label(left+192,84,'repeat',18,700,'start',violet)
+        else:
+            label(.5*(left+right),84,name,19,700,'middle',color)
         for row, top in enumerate([104,319]):
             bottom=top+150
             def ypos(v):
@@ -80,6 +88,12 @@ def svg(records):
             text.append(f'<polyline fill="none" stroke="{color}" stroke-width="2.7" stroke-linejoin="round" points="{pts}"/>')
             for a,b in zip(x,y):
                 text.append(f'<circle cx="{a:.2f}" cy="{b:.2f}" r="3.0" fill="{color}"/>')
+            if col==0 and repeat is not None:
+                y2 = ypos(repeat[row])
+                pts2 = ' '.join(f'{a:.2f},{b:.2f}' for a,b in zip(x,y2))
+                text.append(f'<polyline fill="none" stroke="{violet}" stroke-width="2.3" stroke-dasharray="6,4" points="{pts2}"/>')
+                for a,b in zip(x,y2):
+                    text.append(f'<rect x="{a-2.5:.2f}" y="{b-2.5:.2f}" width="5" height="5" fill="{violet}"/>')
             if row==1:
                 for i in [1,5,10,15,20]:
                     label(x[i-1],bottom+24,i,14,400,'middle',LABEL)
@@ -96,10 +110,10 @@ if __name__ == '__main__':
     p.add_argument('--directory', type=Path, default=HERE/'runs')
     p.add_argument('--output', type=Path, default=HERE/'relaxation.svg')
     p.add_argument('--check', action='store_true')
-    p.add_argument('--names', nargs=3, default=['q_r5','q_r0','st_r0'])
+
     args = p.parse_args()
     rows = []
-    for name in args.names:
+    for name in ['q_r5','q_r0','st_r0','repeat_q_r5']:
         d = json.loads((args.directory/f'{name}.json').read_text())
         if (d['T'],d['P'],d['P_GPa'],d['npt_prod'],len(d['cell_blocks'])) != (50,8,0,1400,20):
             raise ValueError('unexpected plotting conditions')
