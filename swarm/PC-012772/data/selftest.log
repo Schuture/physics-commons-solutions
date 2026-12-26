@@ -1,0 +1,16 @@
+=== PC-012772 Regularized 3-Body Integrator Self-Tests ===
+Test 1 (e=0.90000): steps=170 |dE/E|=6.33e-12 |dL/L|=1.67e-12 rev_pos_err=9.04e-10
+Test 1 (e=0.99900): steps=136 |dE/E|=3.06e-10 |dL/L|=3.27e-13 rev_pos_err=1.31e-08
+Test 1 (e=0.99999): steps=244 |dE/E|=3.25e-09 |dL/L|=3.96e-12 rev_pos_err=3.08e-07
+Test 2 (yt=3.00000): steps=330 r_a=0.10589 j(s=1,2,5,15)=(5.00e-07,0.00e+00,0.00e+00,5.14e-07) c_j=1.3882
+Test 2 (yt=5.00000): steps=308 r_a=0.10607 j(s=1,2,5,15)=(1.06e-07,1.10e-07,0.00e+00,1.10e-07) c_j=1.3800
+Test 2 (yt=10.00000): steps=306 r_a=0.10583 j(s=1,2,5,15)=(1.31e-08,0.00e+00,0.00e+00,1.37e-08) c_j=1.3676
+  tidal_diff check err=5.2087e-18
+Test 3 (RD mu3=0.001): max_steps=838 s=3.267 s_end=119.9 pair=(0,1) a=0.1984 j=0.0001643
+Test 3 (RD mu3=1): steps=16817 pair=(1,2) a=0.132 j=0.8728 |dE/E|(post-RD)=0.0000e+00
+Test 3 (RD mu3=100): max_steps=200000 s=6.487 s_end=15 pair=(1,2) a=0.008428 j=0.272
+Test 4 (impulsive tide, mu3=0.01, b=5, v=100): dj_num=3.0927e-05 dj_exact_impulsive=3.1968e-05 ratio=0.967
+Test 5 (RD mu3=0.001 hop=1): max_steps=838 hops=0 s=3.267 pair=(0,1) a=0.198 j=0.000
+Test 5 (RD mu3=1.000 hop=1): steps=1146 hops=262 pair=(0,2) a=0.058 j=0.916 |dE/E|=1.348e-12
+Test 5 (RD mu3=100 hop=1): max_steps=5626 hops=742 s=763 pair=(1,2) a=0.00831 j=0.344
+Self-tests finished: ALL PASSED
