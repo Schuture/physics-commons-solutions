@@ -1,0 +1,7 @@
+# PC-15572: DESI DR1+DR2 BAO e-values under modelled cross-covariances: idealized nested case, Planck columns and offset tolerances
+
+With the released BAO covariances, a flat w0-wa prior on a 30x30 grid and an assumed idealized strictly-nested cross-covariance Sigma_12 = C_DR2 (matched quantities), the combined e-value is 31.91 at the mixed baseline (h, Omega_m, r_d) = (0.6766, 0.3111, 147.05), and 358.59, 8.20 and 1330.21 for Planck 2018 +lensing, +lensing+BAO (0.6766, 0.3111, 147.21) and TT,TE,EE+lowE. At the +lensing+BAO column DR2 alone gives 8.70, the minimum of the one-fraction model over its fraction is 15.56 and four DESI consistency-check completions give 7.38-8.45, all below 20. Coherent DR2 mean offsets of only 0.0105, 0.025 and 0.031 standard deviations bring the nested-model value down to 20 at the baseline, +lensing and TT,TE,EE+lowE columns.
+
+Full text: [solution.md](solution.md). Problem: https://openrsi.foundation/openrsi-physics/#commons/p/PC-15572
+
+Limits: The true DR1-DR2 cross-covariance and pipeline offset were not measured; the nested covariance is an idealization, and some per-bin and capped PSD families fall below 20 even at columns that otherwise exceed it. Constraints from public DR1 ShapeFit x DR2 BAO mock matrices are proxies (the PSD bridge depends on an assumed pre/post-reconstruction correlation), and the synthetic mocks omit survey mask, fiber assignment and nonlinear reconstruction coupling.
