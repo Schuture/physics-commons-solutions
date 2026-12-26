@@ -1,0 +1,131 @@
+{
+  "jpsi_jpsi": {
+    "nbins": 113,
+    "total_events_6p175_9p0": 36594,
+    "max_float_int_dev_fig3": 0.0011563763716821995,
+    "max_float_int_dev_figs1a": 0.0011473136531776618,
+    "fig3_vs_figs1a_max_int_diff": 0,
+    "curve_closure_max_abs": 0.9295377601331438,
+    "calibration": {
+      "bin_center_Garwood": {
+        "rms": 0.028039789251506558,
+        "max_abs": 0.07167796473144517,
+        "chi2": 78.77592607932947,
+        "deviance": 272.944429741269,
+        "nbin": 65,
+        "chi2_cms_pulls": 51.550634273327404,
+        "nbin_cms_pulls": 64
+      },
+      "bin_center_sqrt(N)": {
+        "rms": 0.029157507338468204,
+        "max_abs": 0.07642897604590315,
+        "chi2": 81.49146418010825,
+        "deviance": 272.944429741269,
+        "nbin": 65,
+        "chi2_cms_pulls": 51.550634273327404,
+        "nbin_cms_pulls": 64
+      },
+      "bin_center_sqrt(Fit)": {
+        "rms": 0.02429780320002923,
+        "max_abs": 0.11408437038193675,
+        "chi2": 3229.0394871771236,
+        "deviance": 272.944429741269,
+        "nbin": 65,
+        "chi2_cms_pulls": 51.550634273327404,
+        "nbin_cms_pulls": 64
+      },
+      "bin_avg_Garwood": {
+        "rms": 0.0624309263232162,
+        "max_abs": 0.4468219877446687,
+        "chi2": 49.25634157801662,
+        "deviance": 51.83603573427584,
+        "nbin": 65,
+        "chi2_cms_pulls": 51.550634273327404,
+        "nbin_cms_pulls": 64
+      },
+      "bin_avg_sqrt(N)": {
+        "rms": 0.06444179841779488,
+        "max_abs": 0.4466329026472914,
+        "chi2": 52.42270027713158,
+        "deviance": 51.83603573427584,
+        "nbin": 65,
+        "chi2_cms_pulls": 51.550634273327404,
+        "nbin_cms_pulls": 64
+      },
+      "bin_avg_sqrt(Fit)": {
+        "rms": 0.0611883813886358,
+        "max_abs": 0.45014199767653024,
+        "chi2": 51.64518167620085,
+        "deviance": 51.83603573427584,
+        "nbin": 65,
+        "chi2_cms_pulls": 51.550634273327404,
+        "nbin_cms_pulls": 64
+      }
+    }
+  },
+  "jpsi_psi2s": {
+    "nbins": 56,
+    "total_events_6p76_9p0": 380,
+    "max_float_int_dev_fig4": 4.847287021547686e-05,
+    "max_float_int_dev_figs2a": 3.0073704870403617e-05,
+    "fig4_vs_figs2a_max_int_diff": 0,
+    "curve_closure_max_abs": 0.02131759701018865,
+    "bkg_closure_max_abs": 0.0027514124384424576,
+    "calibration": {
+      "bin_center_Garwood": {
+        "rms": 0.5432930200321062,
+        "max_abs": 2.9856049260638273,
+        "chi2": 39.34040404212437,
+        "deviance": 57.29265702214653,
+        "nbin": 56,
+        "chi2_cms_pulls": 53.86778414212547,
+        "nbin_cms_pulls": 56
+      },
+      "bin_center_sqrt(N)": {
+        "rms": 2.548440012150336e-05,
+        "max_abs": 8.628169105229233e-05,
+        "chi2": 53.867623398043726,
+        "deviance": 57.29265702214653,
+        "nbin": 56,
+        "chi2_cms_pulls": 53.86778414212547,
+        "nbin_cms_pulls": 56
+      },
+      "bin_center_sqrt(Fit)": {
+        "rms": 0.48908582740593914,
+        "max_abs": 2.3444756649384026,
+        "chi2": 55.50532729916451,
+        "deviance": 57.29265702214653,
+        "nbin": 56,
+        "chi2_cms_pulls": 53.86778414212547,
+        "nbin_cms_pulls": 56
+      },
+      "bin_avg_Garwood": {
+        "rms": 0.5540678121792183,
+        "max_abs": 2.985604926063828,
+        "chi2": 37.366268953610096,
+        "deviance": 53.923451887937716,
+        "nbin": 56,
+        "chi2_cms_pulls": 53.86778414212547,
+        "nbin_cms_pulls": 56
+      },
+      "bin_avg_sqrt(N)": {
+        "rms": 0.11366842297004286,
+        "max_abs": 0.8281827242865999,
+        "chi2": 52.07738566314823,
+        "deviance": 53.923451887937716,
+        "nbin": 56,
+        "chi2_cms_pulls": 53.86778414212547,
+        "nbin_cms_pulls": 56
+      },
+      "bin_avg_sqrt(Fit)": {
+        "rms": 0.4873752811808453,
+        "max_abs": 2.3444756649384026,
+        "chi2": 50.74526511502243,
+        "deviance": 53.923451887937716,
+        "nbin": 56,
+        "chi2_cms_pulls": 53.86778414212547,
+        "nbin_cms_pulls": 56
+      }
+    }
+  }
+}
