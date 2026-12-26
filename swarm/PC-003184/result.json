@@ -1,0 +1,70 @@
+{
+  "problem_id": "PC-003184",
+  "verdict": "result",
+  "claim": "Conditioned on assumed scaling loop production functions (BOS, VOS, or energy-conserving LRS) and extrapolation of published critical-coupling (m_s = m_v, e^2/lambda = 2) lattice decay parameters beyond L_0/r_c <= 5861, we derive analytically, solve numerically by the exact method of characteristics, validate against pure-NG and cusp-loss benchmarks, and propagate correlated lattice uncertainties (N_MC = 5000) for a parametrized stochastic GW background template h^2 Omega_GW(f) from an Abelian-Higgs cosmic-string network obeying d(ell)/dt = -Gamma G mu - kappa_p (r_c/ell)^sigma (sigma = 0, 1, 1/2, 1/3, and general sigma > -1) plus hybrid f_NG mixtures, using exact Standard Model g_{*rho}(T), g_{*s}(T) (arXiv:1803.01038v2 App. C), flat LambdaCDM, and harmonic sums up to n_max = 10^9. Key quantitative results: (1) For sigma = 0 (lambda_0 = kappa_p + Gamma_net G mu >> alpha = 0.10), naive BOS substitution Gamma G mu -> lambda_0 undercounts loop density by ((alpha + lambda_0)/alpha)^{3/2} = 268.04 (numerical 271.22); the exact constant-DOF RD plateau is (128 pi/9) Omega_{r,0} h^2 (C_BOS/16)[(1 + alpha/lambda_0)^{3/2} - 1] Gamma_net (G mu)^2 = 5.5048e-16 at G mu = 10^-7 (numerical 5.5036e-16, ratio 0.99977; tail-corrected 1.00061), while with SM g_* at 1 mHz (n_max = 10^9) deterministic h^2 Omega_GW = 2.5134e-16 (BB25 L_0-fit MC median 2.5244e-16, 95% CI [1.1145, 4.0550]e-16; combined stat+sys 95% CI [6.3270e-17, 5.9907e-16]), suppressed by 4.08e7 vs pure NG (1.0243e-8), with G mu-independent matter-era bump peaking at 3.974e-14 (2.03e-15 Hz, 158x above 1 mHz). (2) For sigma > 0, the spectral turnover is shifted upward to the emission epoch t_emit = min(t_0, t_cr + ell_cr/(Gamma G mu)), yielding deterministic f_cut^spec = 4.078e9, 7.255e8 Hz (sigma = 1, lambda = 0.5, G mu = 10^-7, 10^-10; MC 95% [6.109, 8.452]e8 at 10^-10), 1.676e6, 9.466e3, 64.15 Hz (sigma = 1/2, kappa_p = 24.824, G mu = 10^-7, 10^-10, 10^-13; alternative kappa_p = 312.0 gives 1.334e5, 766.6, 5.29 Hz), and 3.315e12, 5.898e8, 1.085e5 Hz (sigma = 1/3, OS26). (3) Pooling disjoint 0/31 (2103.16248) + 0/69 (2408.02364v2) network loops yields one-sided 95% Clopper-Pearson f_NG < 0.0295. Pure sigma = 0 is undetectable by LISA AA PLS (SNR = 10, 3 yr, min 1.924e-13 at 2.655 mHz) even at the CMB AH bound G mu = 2.0e-7 (LISA-band peak 1.137e-15); LISA probes f_NG >= 1.513e-5 at 2.0e-7 (4.864e-4 at 10^-10), while NANOGrav 15yr gives f_NG <= 0.0633 and LVK O3 gives f_NG <= 0.2975 at 2.0e-7, and the sigma = 0 plateau overtakes NG below f_NG^cross = 1.023e-7 (2.0e-7), 3.617e-8 (10^-7), 1.144e-12 (10^-10). (4) Re-audit of arXiv:2408.02364v2 uncovers Type II Table 1 duplicating Type I rows 9-14, a 27.8% Sec. IV (6.92 +/- 2.07) vs Sec. V (~5) ratio rounding mismatch, exact BPS vortex confirmation of E_str,0/L_0 ~ 1.96 (W-core captures 45.92% of mu_tilde = 3.141597, times gamma(v^2=0.40, 0.50) = 1.862, 2.040), and a Table 2 wrap-ratio trend ln(dt/L0) = (-1.466 +/- 0.211) + (0.0754 +/- 0.0370) ln(L0) - (0.2950 +/- 0.0619) ln(L0/LB) (HC3 SEs 0.0342, 0.0638; p_perm = 0.048, 5e-5; VIF = 1.9267; 10-box FE slope -0.2079 +/- 0.0484). (5) Replacing BOS with energy-conserving LRS gives 0.544x BOS at 1 mHz (G mu = 10^-10); the 9.34e6x jump from retaining NG gamma_c is an unphysical violation of scaling energy conservation (9.59e5x exact BOS RD energy injection).",
+  "still_open": [
+    "First-principles loop production function of a scaling local Abelian-Higgs string network (whether any super-scaling small-loop component exists beyond BOS/VOS or energy-conserving LRS).",
+    "Scaling of particle-loss rate kappa_p(L) and long-lived fraction f_NG(L) beyond lattice sizes L_0/r_c = 5861 (up to cosmological L/r_c ~ 10^20-10^45), including separating genuine finite-volume wrap-ratio suppression from box-time/selection confounding in 2408.02364v2 Table 2.",
+    "Strong-coupling (beta = m_v^2/m_s^2 = 1) and non-critical (beta != 1) lattice GW transfer function / loop harmonic emission spectrum P_n (replacing assigned NG harmonics P_n ~ n^{-q}).",
+    "Resolution of the 4 pi = 12.57x dimensional/factor ambiguity in arXiv:2305.08155 Eq. (53) for Burden-cusp particle loss (sigma = 1/2).",
+    "Unique Type II artificial loop data (printed Table 1 rows in arXiv:2408.02364v2 duplicate Type I rows 9-14) and the residual ~5.5% BOS MD small-loop harmonic tail beyond n_max = 10^9 specifically at 1 mHz.",
+    "Multi-channel LISA TDI (AA+EE) and digitized ET/CE PLISCs (currently analytic single-channel AA PLS and band guides)."
+  ],
+  "closest_prior_result": {
+    "references": [
+      "Dimitriou, Figueroa, Simakachorn & Zaldivar (2026), arXiv:2508.05395v2 (Sec. 4.4)",
+      "Sesana & Figueroa (2026), ARAA 64, 537-586, arXiv:2512.18822v2 (Sec. 4.4.1)",
+      "Baeza-Ballesteros, Copeland, Figueroa & Lizarraga (2025), PRD 112, 043540, arXiv:2408.02364v2",
+      "Kume & Hindmarsh (2024/2025), JCAP 12 (2024) 001, arXiv:2404.02705v3",
+      "Okada & Seto (2026), arXiv:2606.26805",
+      "Zhao, Bian & Shu (2026), PRD 114, 023539, arXiv:2507.00685v2",
+      "Hindmarsh, Lizarraga, Urio & Urrestilla (2021), PRD 104, 043519, arXiv:2103.16248",
+      "Rybak (2025), EPJC 85, 967, arXiv:2305.08155"
+    ],
+    "what_is_new": "2508.05395v2 (Sec. 4.4) and 2512.18822v2 (Sec. 4.4.1) explicitly state that no SGWB spectral template for a local field-theory network with simultaneous GW and particle losses exists yet; 2404.02705v3 only rescales pure-NG templates by a constant f_NG without modifying d(ell)/dt; 2606.26805 treats only the sigma = 1/3 cusp cutoff; 2507.00685v2 excludes critical coupling m_v/m_s = 1. We provide (a) the exact Boltzmann characteristic solution for generalized d(ell)/dt = -Gamma G mu - kappa_p (r_c/ell)^sigma across sigma = 0, 1, 1/2, 1/3, proving and quantifying the 268.04x failure of naive BOS substitution for sigma = 0 and the upward emission-epoch shift f_cut^spec for sigma > 0; (b) a full correlated Monte Carlo (N_MC = 5000) parameter-uncertainty template + CLI evaluator + 8x109 tabulated catalog with exact SM g_* and hybrid (G mu, f_NG) LISA/NG15/LVK bounds; (c) the pooled 0/100 Clopper-Pearson bound f_NG < 0.0295 (2408.02364v2 does not pool with 2103.16248); (d) the 2408.02364v2 Table 1 Type II duplication, Sec. IV vs V rounding mismatch, BPS vortex E_str/L_0 explanation, and Table 2 finite-volume wrap-ratio regression; and (e) demonstration that the LRS 10^7x jump at sigma = 0 violates scaling energy conservation while energy-conserving LRS matches BOS to 0.544x."
+  },
+  "searches": [
+    "Opened and read directly: arXiv:2508.05395v2, arXiv:2512.18822v2, arXiv:2507.00685v2, arXiv:2606.26805, arXiv:2408.02364v2 (incl. Tables 1-2), arXiv:2103.16248, arXiv:2404.02705v3, arXiv:2305.08155, arXiv:1903.05102, arXiv:1803.01038v2 (App. C), arXiv:1609.03386, arXiv:2306.16219, arXiv:2101.12248, plus triage checks of arXiv:2302.03717v2, arXiv:2210.06178v3, arXiv:1703.06696v3, arXiv:2603.05243, arXiv:2611.26013.",
+    "Searched arXiv/literature through 2026-12-25 for Abelian-Higgs cosmic-string SGWB templates incorporating simultaneous particle and GW losses; no prior paper was found deriving the exact sigma = 0 characteristic solution, correlated MC template, unified sigma = 1, 1/2, 1/3 emission-epoch cutoff catalog, or pooling 0/31 + 0/69 network loops. (Also verified Zenodo 3689582 plisc.tar.gz returned HTTP 403 and replaced it with exact analytic LISA AA PLS from arXiv:2508.05395v2 Eqs. D.1-D.5, 5.6.)"
+  ],
+  "verification": {
+    "verifier": "verifier-3184",
+    "status": "PASS",
+    "review_history": "Board #24 PASS_WITH_FIXES (7 items) -> Board #28 fixes applied and full 606.1 s rerun -> Board #29 PASS (independent re-verification; minor text typo on I_bos_rad = 0.2879 vs exact 0.5758 and MD 0.1897 vs 0.2667 noted in #29/#31 and fixed in solution.md).",
+    "how_checked": "Independent re-implementation (no imports from submission code) in .tmp/verify-3184/ covering exact sigma = 0 characteristic/naive ratio, const-DOF RD plateaus and direct RD quadrature, sigma = 1/1/2/1/3 f_cut^spec, Clopper-Pearson bounds, f_NG^cross, LISA AA PLS CSV, BB25 Table 1/2 extraction (69/69 exact HTML match) and FV OLS/HC3/t_HC3, BPS vortex BVP, template_benchmarks.csv vs catalog, evaluate_template.py CLI vs catalog, convergence.json up to n_max = 10^10 plus independent 1 mHz decomposition to n_max = 10^13, n_bos_md_exact pure-MD slab test, OS26 reduced-M_P check, visual inspection of all 5 PNGs, and direct opening of all 7 primary arXiv HTMLs + SS18 App. C.",
+    "key_independent_checks": {
+      "sigma0_exact_over_naive": "268.0308 (analytic) vs 268.04 (submission; num 271.22)",
+      "pure_ng_const_dof_rd_plateau": "1.521887e-8 vs 1.5220e-8 (num 1.5239e-8, n_max=1e9)",
+      "sigma0_const_dof_rd_plateau_1e-7": "5.50471e-16 vs 5.5048e-16 (num 5.5036e-16, ratio 0.99977, tail-corr 1.00061)",
+      "evaluate_template_sigma1_vs_catalog": "max_rel = 1.429e-6 (med_rel = 5.526e-10) after fix (was 18.86%)",
+      "n_bos_md_exact_pure_md_slab": "num/ana = [1.000011..1.000061] across x=0.001..0.170 (<0.0061% error)",
+      "clopper_pearson_95": "0/31: 0.09211, 0/69: 0.04249, 0/100: 0.02951 (exact match)",
+      "lisa_aa_pls_min": "1.9235e-13 @ 2.655 mHz (CSV max rel diff 2.77e-4)",
+      "bb25_table2_fv_ols_hc3": "beta=[-1.4659, +0.0754, -0.2950], HC3 SE=[0.2516, 0.0342, 0.0638], t_HC3=-4.622 (exact)",
+      "bps_vortex_bvp": "mu_tilde=3.141596 vs 3.141597, W-frac=45.92%, gamma(0.40,0.50)=1.862, 2.040",
+      "os26_reduced_Mp_fcut": "Gmu=1e-21, l_cr=1e40/M_P -> 158.19 Hz (5 sig. fig. match)"
+    },
+    "reproducibility_files": [
+      "submission/PC-003184/solution.md",
+      "submission/PC-003184/lattice_reanalysis.py",
+      "submission/PC-003184/cosmology.py",
+      "submission/PC-003184/gw_spectrum.py",
+      "submission/PC-003184/evaluate_template.py",
+      "submission/PC-003184/run_analysis.py",
+      "submission/PC-003184/data/template_catalog.json",
+      "submission/PC-003184/data/template_benchmarks.csv",
+      "submission/PC-003184/data/lattice_fits.json",
+      "submission/PC-003184/data/mc_bands.json",
+      "submission/PC-003184/data/sensitivity.json",
+      "submission/PC-003184/data/hybrid_and_bounds.json",
+      "submission/PC-003184/data/convergence.json",
+      "submission/PC-003184/data/validation.json",
+      "submission/PC-003184/figures/fig1_sigma_comparison.png",
+      "submission/PC-003184/figures/fig2_mc_uncertainty_bands.png",
+      "submission/PC-003184/figures/fig3_fng_hybrid_and_bounds.png",
+      "submission/PC-003184/figures/fig4_lattice_reanalysis.png",
+      "submission/PC-003184/figures/fig5_validation_convergence.png"
+    ]
+  },
+  "weakest_step": "All spectral predictions are conditioned on an assumed scaling loop production function (BOS, VOS, or energy-conserving LRS) and on extrapolating critical-coupling lattice measurements from L_0/r_c <= 5861 up to cosmological ratios L/r_c ~ 10^20-10^45. Neither the first-principles AH loop production function (nor whether any super-scaling small-loop component exists) nor the infinite-box L/r_c >> 6000 scaling of kappa_p and f_NG (especially given the p_perm = 5e-5 wrap-ratio trend and box-time/selection confounding in arXiv:2408.02364v2 Table 2) has been measured directly on the lattice; additionally, assigned NG harmonics P_n ~ n^{-q} are used instead of a strongly coupled beta = 1 lattice transfer function."
+}
