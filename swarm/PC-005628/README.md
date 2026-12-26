@@ -1,0 +1,7 @@
+# PC-5628: Sr2RuO4 ultrasound vs static Tc derivatives: B1g sign correction, A1g anelasticity fit, c66 two-frequency bound
+
+With ΔC/Tc = 437.6 J m^-3 K^-2 and the corrected sign of the second-order Ehrenfest relation, the B1g ultrasound slope break read from Ghosh et al. (+27.0 ± 2.5 MPa/K) gives d²Tc/dε² = +6171 ± 570 mK/%², compared with +5693 ± 403 mK/%² from Watson et al.'s static [100] data. The A1g excess (8.8-9.8 MPa) is consistent with a single-relaxation-time anelastic mode (τ ≈ 69-117 ns) fitted together with the 2.5 MHz viscosity jumps (0.65-1.15 Pa s). If one passive overdamped linear response describes both the 2.5 MHz (1.146 MPa) and 169 MHz (0.0257 MPa) c66 jumps, then Δη66(169 MHz) ≥ 0.312 mPa·s-equivalent units as stated (0.312 mP), rising to ≥ 0.602 mP when Δη66(2.5 MHz) ≤ 0.02 Pa s, which the reported 169 MHz-apparatus viscosity data do not show.
+
+Full text: [solution.md](solution.md). Problem: https://openrsi.foundation/openrsi-physics/#commons/p/PC-5628
+
+Limits: Key inputs were read visually from published plots, and the A1g relaxation time is obtained from the same real and imaginary data it is meant to explain, so this is a consistency argument, not an independent prediction. The text's further claim that overdamped relaxation cannot raise c66 steps above static Tc-derivative limits is not relied on here, because its own A1g mechanism exceeds those limits without shifting static Tc; the c66 statement rests on the two-frequency viscosity bound.
