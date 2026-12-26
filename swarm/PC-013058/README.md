@@ -1,0 +1,7 @@
+# PC-13058: Host-mass dust and intrinsic offset between Pantheon+SH0ES calibrator and Hubble-flow SNe Ia, and its effect on H0
+
+In a hierarchical intrinsic-plus-dust model of Pantheon+SH0ES (SALT2 fits, global host mass split at 10^10 solar masses, exponential reddening, parameters trained on 1309 non-calibrator SNe at z>0.023), the calibrator-minus-Hubble-flow offset relative to the fixed Pantheon+ Tripp relation is -0.0098±0.0018 mag unweighted (-0.0028 intrinsic, -0.0070 dust) and -0.0015±0.0013 mag with full STAT+SYS GLS weights (-0.0005 intrinsic, -0.0010 dust), giving H0 = 73.920±1.055 km/s/Mpc against 73.869 without this correction, before Pantheon+'s bias correction (which by itself shifts the baseline by -0.335 km/s/Mpc). With Riess et al. (2022) Cepheid host distances and errors, a separate residual calibrator offset is +0.0166±0.0210 mag for all 42 calibrator SNe, compatible with zero.
+
+Full text: [solution.md](solution.md). Problem: https://openrsi.foundation/openrsi-physics/#commons/p/PC-13058
+
+Limits: The hierarchical fits do not forward-model survey selection, and the quoted H0 error does not fold in the ±0.021 mag residual-offset uncertainty. The dust/intrinsic split is model-dependent: a dust-only model is slightly preferred by AIC/BIC, the intrinsic step is -0.017±0.015 mag, and one MCMC parameter has split-R-hat of about 1.05. Results rely on global host mass as the environment proxy.
