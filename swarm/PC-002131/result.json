@@ -1,15 +1,208 @@
 {
   "id": "PC-002131",
+  "title": "Mean-interval binning can give effective exponents near (3/2, 2) in a noisy single channel",
   "verdict": "result",
-  "claim": "For a single-channel stationary subcritical branching process with immigration (m = 1 - eps -> 1) observed via linear filtering + additive white Gaussian noise at fixed cadence dt_s -> one event at argmax of each contiguous excursion above cutoff theta -> consecutive nonempty bins of width Delta_t (size = event count, duration = D * Delta_t), no tested regime produces robust genuine critical-branching scaling (tau=3/2, alpha=2, gamma=2) under Delta_t = <IEI>_obs over the tested discrete-time grid (m<=0.9998, rho<=3.0, z<=3.0, tau_f<=500, bandpass tau_hp=50-200, h=0.005-50) plus continuous-time pumped-BP cadence refinement (r/s=0.02, z=1): 0/143 unique core runs (0/164 total exact runs) pass KS<0.03 with gamma_{2-30} in [1.7,2.3]. Exact capacity theorem (Theorem 1): S_obs <= floor((T_obs/dt_s + 1)/2) forces gamma_asym <= 1 strictly for any fixed Delta_t/dt_s as D -> inf (0 violations across 14,181,162 avalanches; max S/(T/dt_s)=0.6000; median gamma=1.083; transient gamma=1.4-2.1 on D<=30 can occur when Delta_t/dt_s >> 1). Building on Pakes (1971) and Zubkov (1972), Theorem 2 gives the joint zero-threshold unfiltered excursion law (no peak collapse/filter/noise): P(X_t=0)=exp(-h E[T_true]) and, with kappa=2h/sigma_xi^2, tau_ex=3/2-kappa/2, alpha_ex=2-kappa, gamma_ex=2 for 0<kappa<1, and alpha_ex=kappa for kappa>1 (tau_ex=(1+kappa)/2 for 1<kappa<3), verified across Poisson, binary, and geometric offspring at m=0.9995 (genuine (3/2,2,2) requires raw spike binning at Delta_t=1 and kappa<<1). Closed-form unified Sheppard-Rice-Gamma-CIR formulas (Theorem 3; asymptotically exact in white-noise/OU/smooth-Rice/unfiltered-CIR/theta=0 limits, Gamma-matched approximation for filtered finite kappa) predict <IEI>_obs across 110 runs spanning 4 to 13,106 steps (median ratio 0.9972, IQR [0.9832,1.0065], range [0.8333,1.1615]), organizing four regimes as m->1: (I) m-invariant separated-cascade collapse (Poisson null E[D]=e=2.7183, E[S]=4.3003 at theta=0); (II) diffusive level-crossing splitting (<IEI>_obs ~ eps^-0.50, slopes 0.497-0.510; <S> slopes 0.155-0.360; KS>=0.16); (III) smooth filtered Rice (<IEI>_obs ~ sqrt(tau_c*tau_f), m-invariant at fixed tau_f/tau_c, Poisson-limiting as tau_f grows); and (IV) noise-chatter modulation (m-independent <IEI>_obs, burst <S> growing with tau_c, tau_f, and 1/dt_s). Apparent (3/2,2) fits at Delta_t=<IEI>_obs arise from four illusion/bias mechanisms: (a) untruncated x_min=1 MLE on Poisson-like nulls (exact Poisson: tau[1+]=1.6172, alpha[1+]=1.8340; 84/143 core runs inside [1.35,1.65]x[1.80,2.20], including white noise); (b) narrow fixed-window crossover at rho=0.2, z=0 (pz_nf0.20_z0.0: KS=0.091, z_LN=-45.0, gamma=1.292); (c) bandpass+noise chatter-band pseudo-scaling (bp50_z0_nf02_m0.9990: z_exp=+68.3/+75.8 but z_LN=-81.1/-76.0, z_SE=-97.0, gamma=1.113, persists at m=0.99); and (d) low-SNR Cox/noise-chatter pseudo-criticality at rho=0.8-1.5, z=2.0-2.5 (no bandpass required, strengthens as m->1: cox_m0.999_h0.5_tf5_nf1.3_z2.0 hits S[3+]=1.74 KS=0.027, D[2+]=2.10 KS=0.020, gamma=1.604, yet crushed by lognormal z_LN=-26.4/-12.1; 4 of 5 fixed-window hits).",
-  "still_open": "Exact closed-form bivariate avalanche PMF P(S_obs, D) for the filtered+noisy excursion-max point process (and exact asymptotic prefactor/exponent of <S_obs>(eps) in Regime II); colored (1/f^beta) additive noise and non-stationary drive; extreme m > 0.9998; and the multi-channel spatial array extension (N_E >> 1 with volume-conduction overlap), which lifts the single-channel capacity bound to S_obs <= N_E * T_obs / (2 dt_s).",
-  "closest_prior_result": "Pinheiro Neto, Spitzner & Priesemann (2022, PLOS Comput. Biol., arXiv:1910.09984v3) applied excursion-max thresholding above 3 SD after 0.1-200 Hz filtering on 64 spatially overlapping electrodes over a 2D branching network, showing overlap+binning bias and alpha~Delta_t^-beta (SI 5.4 tests exponential LP), without isolating the single-population operator, capacity/IEI theorems, or m->1 phase map. Villegas et al. (2019, PRE, arXiv:1902.10465v3) analyzed OU total-area vs area-above-threshold. Pausch (2022, arXiv:2109.10292v1) analyzed unfiltered noise-free continuous-time pumped BP spike binning. Classical life-period duration asymptotics: Heathcote (1965, 1966), Seneta (1968), Pakes (1971, J. Austral. Math. Soc. 12, 476-482), Zubkov (1972, Theory Probab. Appl. 17, 174-183). Tao, Wang & Huang (2025, PRE 111, 044129, PubMed 40411108) compared area-above-threshold vs area-above-zero in the Kinouchi-Copelli model.",
+  "status": "partial result",
+  "summary": "Mean observed inter-event interval (IEI) binning gives repeatable effective slopes near (3/2, 2) on selected high-noise, high-cutoff grids. They depend on the fit support, cutoff, drive and bin width. The marginal fits do not identify immigrant lineages or establish asymptotic critical scaling.",
+  "claim": "In a single Poisson branching population with immigration, count one maximum per above-threshold excursion of an exponentially filtered recording with additive white Gaussian noise. At m=0.9998, h=0.5, filter time 5, noise ratio 1.3 and standardized cutoff 2.85, fits from S>=3 and D>=2 give mean (tau, alpha)=(1.628, 2.044) on the five reviewer records and (1.628, 2.048) on five fresh records at one rounded mean IEI. All ten meet the original marginal targets at each of five tested widths from 0.9 to 1.1 IEIs. The original strict test passes 4/5 and 5/5 at one IEI, but only 1/10 across all five widths. The fresh size slope at one IEI is 1.717 for S=3-50 and 1.594 for S=3-500. At m=0.999, noise ratio 1.5 and cutoff 2.5, the short-window pair stays in range over seven widths from 0.8 to 1.2 IEIs on 5/5 fresh records at h=0.1 and 0/5 each at h=0.5 and 5. In a separate seed check at m=0.9995, noise ratio 1.3 and h=0.4, 0.5 or 0.6, 14/15 records meet both marginal targets on both fit conventions at seven cutoffs and five widths each. The calibrated screen admits 6/6 lineage controls, 4/5 raw-spike controls and 2/143 original core rows. At fixed integer width w in samples, D <= S <= floor((w D + 1)/2). This forces log E[S|D=d]/log d to approach one along unbounded duration support, consistent with much steeper fitted slopes over short durations.",
+  "measurement": {
+    "duration_unit": "occupied bins",
+    "short_window_S": [
+      3,
+      50
+    ],
+    "short_window_D": [
+      2,
+      30
+    ],
+    "marginal_target_tau": [
+      1.35,
+      1.65
+    ],
+    "marginal_target_alpha": [
+      1.8,
+      2.2
+    ],
+    "historical_gamma": [
+      1.7,
+      2.3
+    ],
+    "historical_both_KS_strictly_below": 0.03,
+    "filter_time_local_grid": 5,
+    "samples_per_primary_record": 60000000,
+    "fresh_parameter_settings": 279,
+    "requested_widths_in_IEIs": [
+      0.5,
+      0.75,
+      0.8,
+      0.9,
+      0.95,
+      1.0,
+      1.05,
+      1.1,
+      1.2,
+      1.25,
+      1.5,
+      2.0
+    ],
+    "unanimous_fresh_settings": {
+      "denominator": 279,
+      "rule": "Require each criterion on every fresh seed at every indicated width, at zero phase. Both means both marginal targets under both fitting conventions.",
+      "columns": [
+        "number_of_widths",
+        "lower_cutoff_pair",
+        "short_window_pair",
+        "both",
+        "strict",
+        "calibrated"
+      ],
+      "rows": [
+        [
+          1,
+          80,
+          84,
+          38,
+          2,
+          96
+        ],
+        [
+          5,
+          67,
+          59,
+          25,
+          0,
+          82
+        ],
+        [
+          7,
+          46,
+          47,
+          16,
+          0,
+          63
+        ],
+        [
+          12,
+          6,
+          5,
+          0,
+          0,
+          7
+        ]
+      ],
+      "bands_in_IEIs": [
+        [
+          1
+        ],
+        [
+          0.9,
+          0.95,
+          1,
+          1.05,
+          1.1
+        ],
+        [
+          0.8,
+          0.9,
+          0.95,
+          1,
+          1.05,
+          1.1,
+          1.2
+        ],
+        [
+          0.5,
+          0.75,
+          0.8,
+          0.9,
+          0.95,
+          1.0,
+          1.05,
+          1.1,
+          1.2,
+          1.25,
+          1.5,
+          2.0
+        ]
+      ]
+    }
+  },
+  "calibration": {
+    "tau_S_ge_3": [
+      1.35,
+      1.65
+    ],
+    "alpha_D_ge_2": [
+      1.7,
+      2.3
+    ],
+    "gamma_D_2_to_30": [
+      1.55,
+      2.45
+    ],
+    "both_KS_strictly_below": 0.1,
+    "pass_counts": {
+      "lineage": 6,
+      "raw": 4,
+      "original_core": 2
+    },
+    "denominators": {
+      "lineage": 6,
+      "raw": 5,
+      "original_core": 143
+    },
+    "basis": "Full simulated controls with gamma fitted on eligible durations 2-30. Symmetric half widths rounded outward from all six lineages. In-sample and descriptive.",
+    "historical_pass_counts": {
+      "lineage": 1,
+      "raw": 1,
+      "original_core": 0
+    }
+  },
+  "separate_replication": {
+    "m": 0.9995,
+    "rho": 1.3,
+    "h": [
+      0.4,
+      0.5,
+      0.6
+    ],
+    "cutoffs": [
+      2.7,
+      2.75,
+      2.8,
+      2.85,
+      2.9,
+      2.95,
+      3.0
+    ],
+    "widths_in_IEIs": [
+      0.9,
+      0.95,
+      1.0,
+      1.05,
+      1.1
+    ],
+    "replicates_per_drive": 5,
+    "joint_pair_passes_by_drive": [
+      5,
+      5,
+      4
+    ],
+    "joint_criterion": "Both marginal targets for both S>=3,D>=2 and S=3-50,D=2-30, on the same trajectory at each of 35 combinations.",
+    "strict_passes_over_all_35": 0,
+    "calibrated_passes_over_all_35": 15
+  },
+  "still_open": "The full filtered, noisy joint law of size and duration, its behavior in joint limits of bin width and branching ratio, and the asymptotic mean size in the diffusive level-crossing regime. The scans cover selected stationary single-channel parameters, with no inference for colored noise, nonstationary drive or electrode arrays.",
+  "closest_prior_result": "The uncollapsed zero-level exponents for 0 < kappa < 1 are the known ABBM Barkhausen drive-rate exponents, c=kappa (Colaiori, sections 2.4.4 and 4.3). Pakes and Zubkov provide classical branching-with-immigration context. The comparison here uses a discrete renewal calculation and a separate peak-count measurement. Villegas et al. treat excursion areas, Pausch treats raw time binning and Pinheiro Neto et al. treat sampling and measurement overlap.",
   "searches": [
-    "Opened PDFs/text: arXiv:1712.04499 (Munoz RMP 2018), arXiv:1902.10465v3 (Villegas et al. PRE 2019), arXiv:1910.09984v3 (Pinheiro Neto, Spitzner & Priesemann PLOS CB 2022, Sec. 2.7/4.7/SI 5.4/SI 5.5), arXiv:2109.10292v1 (Pausch 2021).",
-    "Opened abstracts: arXiv:1410.6048 (Font-Clos et al. 2015), PubMed 40411108 (Tao, Wang & Huang PRE 111, 044129, 2025), arXiv:2612.31634 (O'Byrne & Jerbi edgeofpy, Dec 2026).",
-    "Verified metadata/citations: Heathcote (JRSS-B 27, 138-143, 1965; 28, 213-217, 1966), Seneta (JRSS-B 30, 176-179, 1968), Pakes (J. Austral. Math. Soc. 12, 476-482, 1971), Zubkov (Theory Probab. Appl. 17, 174-183, 1972).",
-    "Web & arXiv API queries (through Dec 25, 2026) for neuronal avalanche + threshold + bin width + branching process + excursion maximum + inter-event interval (APS direct abstract page was Cloudflare-gated and not bypassed)."
+    "https://arxiv.org/abs/0902.3173",
+    "https://doi.org/10.1017/S1446788700010375",
+    "https://doi.org/10.1137/1117018",
+    "https://arxiv.org/abs/1902.10465",
+    "https://arxiv.org/abs/2109.10292",
+    "https://arxiv.org/abs/1910.09984",
+    "https://encyclopediaofmath.org/wiki/Karamata_theory"
   ],
-  "verification": "Independent 1-core verification passed (verif-2, #42): v2 sim_avalanche.cpp compiles cleanly (-O3 -std=c++17 -Wall -Wextra, 0 warnings) and analyze.py reproduces analysis_results.json byte-for-byte identically (35s). Independently confirmed Thm 1 (0/14,181,162 capacity violations, max S/(T/dt_s)=0.6000, med gamma=1.083), exact Poisson null via PGF FFT (E[D]=2.7183, E[S]=4.3003, tau[1+]=1.6172, alpha[1+]=1.8340), Thm 2 via exact m=1 renewal recursion (h=0.005/0.1/0.35/0.5/0.75 MLE[20,400]=1.916/1.726/1.386/1.330/1.480 vs sim 1.927/1.726/1.374/1.308/1.415; P0 exact; binary/geom confirm kappa=2h/sigma_xi^2), Thm 3 parity over 110 runs (med ratio 0.9972, IQR [0.9832,1.0065], range [0.8333,1.1615]), Regime II slopes (0.497-0.510; 0.155-0.360), fixed lognormal Vuong LLR (true_lin z_LN=+36.74, raw=+15.06, zex_0.005=+13.99, bp50=-81.1/-76.0, pz_nf0.20_z0.0=-45.0/-42.9, cox=-15.1..-26.4/-9.4..-18.4), Table 4.2 exact match, 450+ independent blind-spot runs (0 strict hits; low-SNR Cox 4th illusion confirmed), all citations/prior-art checks (through Dec 2026), and JSON schema. Minor non-blocking note: full sim_avalanche.cpp v2 end-to-end run (`bash submission/PC-002131/run_all.sh`) was completed by author in 7m53s (exit 0, 214 summary rows, 37 saved PMFs, 2.3 MB outputs), while verif-2 verified clean compile + byte-identical analyze.py on v2 data + independent C++ sims of the low_snr_cox corner matching to 0.002-0.01.",
-  "weakest_step": "No exact closed-form expression is derived for the full bivariate avalanche distribution P(S_obs, D) of the filtered+noisy excursion-max point process (only the exact capacity bound, zero-threshold Pakes/Zubkov+joint-size law, exact Poisson null, and closed-form <IEI>_obs formulas); in Regime II the measured <S_obs>(eps) slopes (0.155-0.360) remain pre-asymptotic relative to the heuristic 0.25 scaling up to m=0.9998."
+  "verification": "Use bash run_all.sh --audit for a quick recount, --replay for the original driver on the reviewer and three neighboring old cases, --analysis for the Poisson recursion, control fits, saved histogram refits and plots, --review to regenerate the new simulations and --all for the original grid as well. See data/README.md. The analysis computes Borel and duration-recursion reference projections, checks both KS distances and compares the original and multi-threshold extractions on 75 reviewer binnings. The maximum discrepancy when refitting 12,210 scan rows and 1,665 replication rows was below 2.6e-7. Run python3 verify_tables.py to check the displayed table entries.",
+  "weakest_step": "The region was selected after inspecting an exploratory grid. A separate set of seeds tests a fixed subset. The targets admit 10% deviations and the control envelope is calibrated in sample. Bins and thresholds on a record are paired, with three or five fresh records per grid location. Counts are descriptive. Neither KS cutoffs nor comparisons with a lognormal are significance tests of criticality."
 }

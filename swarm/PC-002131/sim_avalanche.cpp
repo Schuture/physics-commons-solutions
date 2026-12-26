@@ -8,9 +8,9 @@
 //   - exact single-immigrant lineage statistics (ground truth)
 //   - zero-threshold unfiltered excursions of X_t > 0 (Pakes / BESQ limit)
 //   - raw spike-count binning (comparison to 2109.10292 / standard spike avalanches)
-//   - Spitzner et al. (1910.09984 Sec. 4.7) above-mean excursion-max variant
+//   - Pinheiro Neto et al. (1910.09984 Sec. 4.7) above-mean excursion-max variant
 //   - Villegas et al. (1902.10465) excursion area above zero & above threshold
-//   - binary & geometric offspring distributions (universality check)
+//   - binary & geometric offspring distributions (offspring sensitivity)
 //   - Gaussian FIR & bandpass filter kernels (filter-kernel check)
 //   - exact continuous-time pumped BP (2109.10292) with varying sampling cadence dt_s
 //   - pure white Gaussian noise null (SNR = 0)
@@ -353,8 +353,25 @@ static void write_row(std::ofstream& out, const SummaryRow& r) {
 
 static const char* off_name(int t) { return t == 0 ? "poisson" : (t == 1 ? "binary" : "geom"); }
 
+// Preserve the original summary (including its caps and group-dependent
+// fitting ranges) for auditing. Also export lossless control histograms for
+// re-fitting all controls on the same supports as the observation runs.
+static void write_control(std::ostream& out, const char* label,
+                          const std::vector<uint64_t>& hS,
+                          const std::vector<uint64_t>& extraS,
+                          const std::vector<uint64_t>& hD,
+                          const std::vector<double>& sumS) {
+    for (size_t i = 1; i < hS.size(); ++i)
+        if (hS[i]) out << label << ",S," << i << "," << hS[i] << ",0\n";
+    for (auto s : extraS) out << label << ",S," << s << ",1,0\n";
+    for (size_t i = 1; i < hD.size(); ++i)
+        if (hD[i]) out << label << ",D," << i << "," << hD[i] << ","
+                        << static_cast<uint64_t>(sumS[i]) << "\n";
+}
+
 static void run_true_lineages(std::ofstream& out, const std::string& pmf_dir,
-                              double m, int off_type, int64_t n_lin, uint64_t seed) {
+                              double m, int off_type, int64_t n_lin, uint64_t seed, std::ostream& control) {
+    std::vector<uint64_t> extraS;
     RNG rng(seed);
     std::vector<uint64_t> hS(100001, 0), hD(20001, 0), cntD(20001, 0), hIEI(10, 0);
     std::vector<double> sumS(20001, 0.0);
@@ -369,7 +386,7 @@ static void run_true_lineages(std::ofstream& out, const std::string& pmf_dir,
             s += static_cast<uint64_t>(x);
             d++;
         }
-        if (s < hS.size()) hS[s]++; else ovS++;
+        if (s < hS.size()) hS[s]++; else { ovS++; extraS.push_back(s); }
         if (d < hD.size()) { hD[d]++; sumS[d] += s; cntD[d]++; } else ovD++;
         if (s > maxS) maxS = s;
         if (d > maxD) maxD = d;
@@ -391,6 +408,8 @@ static void run_true_lineages(std::ofstream& out, const std::string& pmf_dir,
     r.alp_w = mle_trunc(hD, 10, 300); r.ks_dw = ks_trunc(hD, 10, 300, r.alp_w);
     r.gam_2_10 = fit_gamma(sumS, cntD, 2, 10); r.gam_2_30 = fit_gamma(sumS, cntD, 5, 100);
     write_row(out, r);
+    if (ovD != 0) std::abort(); // increase hD before extending the grid
+    write_control(control, lbl, hS, extraS, hD, sumS);
 }
 
 static void run_zero_ex(std::ofstream& out, const std::string& pmf_dir, bool save_pmf,
@@ -445,7 +464,8 @@ static void run_zero_ex(std::ofstream& out, const std::string& pmf_dir, bool sav
 }
 
 static void run_raw_bin(std::ofstream& out, const std::string& pmf_dir, bool save_pmf,
-                        double m, double h, int64_t dt_bins, int64_t n_steps, uint64_t seed) {
+                        double m, double h, int64_t dt_bins, int64_t n_steps, uint64_t seed, std::ostream& control) {
+    std::vector<uint64_t> extraS;
     RNG rng(seed);
     double mu_th = h / (1.0 - m);
     int64_t x = static_cast<int64_t>(std::llround(mu_th));
@@ -467,7 +487,7 @@ static void run_raw_bin(std::ofstream& out, const std::string& pmf_dir, bool sav
             else if (b == prev_b + 1) { prev_b = b; curS += static_cast<uint64_t>(x); }
             else {
                 uint64_t d = static_cast<uint64_t>(prev_b - start_b + 1);
-                if (curS < hS.size()) hS[curS]++; else ovS++;
+                if (curS < hS.size()) hS[curS]++; else { ovS++; extraS.push_back(curS); }
                 if (d < hD.size()) { hD[d]++; sumS[d] += curS; cntD[d]++; } else ovD++;
                 if (curS > maxS) maxS = curS;
                 if (d > maxD) maxD = d;
@@ -492,6 +512,8 @@ static void run_raw_bin(std::ofstream& out, const std::string& pmf_dir, bool sav
     r.alp_w = mle_trunc(hD, 5, 200); r.ks_dw = ks_trunc(hD, 5, 200, r.alp_w);
     r.gam_2_10 = fit_gamma(sumS, cntD, 2, 10); r.gam_2_30 = fit_gamma(sumS, cntD, 5, 100);
     write_row(out, r);
+    if (ovD != 0) std::abort(); // increase hD before extending the grid
+    write_control(control, lbl, hS, extraS, hD, sumS);
 }
 
 struct ObsCfg {
@@ -894,17 +916,34 @@ int main(int argc, char** argv) {
     std::string pmf_dir = out_dir + "/pmf";
     mkdir(out_dir.c_str(), 0755);
     mkdir(pmf_dir.c_str(), 0755);
-    std::ofstream out(out_dir + "/summary.csv");
+    bool controls_only = (argc > 2 && std::string(argv[2]) == "--controls");
+    std::ofstream out(out_dir + (controls_only ? "/control_replay.csv" : "/summary.csv"));
+    std::ofstream control(out_dir + "/control_hist.csv");
+    if (!out || !control) return 1;
+    control << "label,kind,val,count,sumS\n";
     write_header(out);
 
-    fprintf(stderr, "[1/9] True lineages...\n");
+    fprintf(stderr, "[1/10] True lineages...\n");
     for (double m : {0.95, 0.99, 0.995, 0.999}) {
-        run_true_lineages(out, pmf_dir, m, 0, 1000000, 1001 + (uint64_t)(m * 10000));
+        run_true_lineages(out, pmf_dir, m, 0, 1000000, 1001 + (uint64_t)(m * 10000), control);
     }
-    run_true_lineages(out, pmf_dir, 0.995, 1, 1000000, 1995);
-    run_true_lineages(out, pmf_dir, 0.995, 2, 1000000, 2995);
+    run_true_lineages(out, pmf_dir, 0.995, 1, 1000000, 1995, control);
+    run_true_lineages(out, pmf_dir, 0.995, 2, 1000000, 2995, control);
 
-    fprintf(stderr, "[2/9] Zero-threshold excursions (Pakes law)...\n");
+    auto raw_controls = [&]() {
+        fprintf(stderr, "[3/10] Raw spike-count binning...\n");
+        run_raw_bin(out, pmf_dir, true, 0.990, 0.005, 1, 30000000, 3001, control);
+        run_raw_bin(out, pmf_dir, true, 0.995, 0.005, 1, 30000000, 3002, control);
+        run_raw_bin(out, pmf_dir, true, 0.999, 0.005, 1, 40000000, 3003, control);
+        run_raw_bin(out, pmf_dir, false, 0.990, 0.005, 2, 30000000, 3004, control);
+        run_raw_bin(out, pmf_dir, false, 0.999, 0.050, 1, 40000000, 3005, control);
+    };
+    if (controls_only) {
+        raw_controls();
+        return (!control || !out);
+    }
+
+    fprintf(stderr, "[2/10] Raw zero-threshold excursions...\n");
     for (double h : {0.005, 0.02, 0.05, 0.10, 0.20, 0.35, 0.50, 0.75}) {
         bool sp = (h == 0.005 || h == 0.10 || h == 0.35);
         run_zero_ex(out, pmf_dir, sp, 0.9995, h, 0, 50000000, 2000 + (uint64_t)(h * 1000));
@@ -912,14 +951,9 @@ int main(int argc, char** argv) {
     run_zero_ex(out, pmf_dir, false, 0.9995, 0.10, 1, 40000000, 2801);
     run_zero_ex(out, pmf_dir, false, 0.9995, 0.10, 2, 40000000, 2802);
 
-    fprintf(stderr, "[3/9] Raw spike-count binning...\n");
-    run_raw_bin(out, pmf_dir, true, 0.990, 0.005, 1, 30000000, 3001);
-    run_raw_bin(out, pmf_dir, true, 0.995, 0.005, 1, 30000000, 3002);
-    run_raw_bin(out, pmf_dir, true, 0.999, 0.005, 1, 40000000, 3003);
-    run_raw_bin(out, pmf_dir, false, 0.990, 0.005, 2, 30000000, 3004);
-    run_raw_bin(out, pmf_dir, false, 0.999, 0.050, 1, 40000000, 3005);
+    raw_controls();
 
-    fprintf(stderr, "[4/9] White-noise nulls...\n");
+    fprintf(stderr, "[4/10] White-noise nulls...\n");
     for (double z : {0.0, 1.0, 2.0, 3.0}) {
         ObsCfg c; c.group = "white_noise_null";
         char buf[64]; std::snprintf(buf, 64, "wn_z%.1f", z); c.label = buf;
@@ -928,7 +962,7 @@ int main(int argc, char** argv) {
         run_obs(out, pmf_dir, c);
     }
 
-    fprintf(stderr, "[5/9] Regime I (separated cascades, fixed theta)...\n");
+    fprintf(stderr, "[5/10] Regime I (separated cascades, fixed theta)...\n");
     for (double th : {0.0, 1.5, 4.5, 10.5, 25.5}) {
         for (double m : {0.99, 0.995, 0.999}) {
             ObsCfg c; c.group = "regime1_abs";
@@ -940,7 +974,7 @@ int main(int argc, char** argv) {
         }
     }
 
-    fprintf(stderr, "[6/9] Regime II (unfiltered, fixed z, m->1)...\n");
+    fprintf(stderr, "[6/10] Regime II (unfiltered, fixed z, m->1)...\n");
     for (double h : {0.05, 5.0}) {
         for (double z : {0.0, 1.0, 2.0}) {
             for (double m : {0.90, 0.95, 0.99, 0.995, 0.999, 0.9995, 0.9998}) {
@@ -960,7 +994,7 @@ int main(int argc, char** argv) {
         }
     }
 
-    fprintf(stderr, "[7/9] Regimes III & IV (filter, noise, bandpass, Spitzner)...\n");
+    fprintf(stderr, "[7/10] Regimes III & IV (filter, noise, bandpass, Spitzner)...\n");
     for (double nf : {0.0, 0.05, 0.1, 0.2, 0.5, 1.0}) {
         for (double z : {0.0, 1.0, 2.0, 3.0}) {
             ObsCfg c; c.group = "phase_nf_z";
@@ -1043,7 +1077,7 @@ int main(int argc, char** argv) {
         }
     }
 
-    fprintf(stderr, "[8/9] Convergence, multi-seed SE, and Villegas comparison...\n");
+    fprintf(stderr, "[8/10] Convergence, multi-seed SE, and Villegas comparison...\n");
     for (int64_t ns : {5000000LL, 20000000LL, 80000000LL}) {
         ObsCfg c; c.group = "len_conv";
         char buf[64]; std::snprintf(buf, 64, "len_r2_n%lldM", (long long)(ns / 1000000)); c.label = buf;
@@ -1082,9 +1116,8 @@ int main(int argc, char** argv) {
         run_ct_pumped(out, 0.02, 0.1, 2.0, 0.2, 1.0, dts, 1.0e6, 9900 + (uint64_t)(dts * 1000));
     }
 
-    fprintf(stderr, "[10/10] Low-SNR Cox/noise-chatter illusion sweep...\n");
+    fprintf(stderr, "[10/10] High noise and high cutoff sweep...\n");
     // Explores high-noise corner (rho=0.8..3.0, z=2.0..3.0, h=0.1..50, tau_f=0..50)
-    // identified during blind-spot verification.
     struct CoxPt { double m, h, tf, nf, z; bool save_pmf; const char* lbl; };
     std::vector<CoxPt> cox_pts = {
         {0.9900, 5.0,  5.0, 1.0, 2.0, true,  "cox_m0.990_h5_tf5_nf1.0_z2.0"},

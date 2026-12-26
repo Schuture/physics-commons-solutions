@@ -1,6 +1,10 @@
 #!/usr/bin/env python3
-"""analyze.py — Exact theoretical checks, CSN MLE/KS/LLR analysis, convergence
-tables, and figures for PC-002131."""
+"""Recompute diagnostics for the original grid. See calibrate.py and
+revision.py for common-window calibration, scan data and pass counts.
+All likelihood scores here are descriptive. The estimates and reference
+p-values do not adjust for dependence, model selection or approximate
+normalization of the alternatives. They do not enter any classification.
+"""
 
 import json
 import os
@@ -70,7 +74,9 @@ def discrete_pl_ks_untrunc(vals, counts, xmin, alpha):
         # compute exact model CDF at v via tail difference
         mcdf = np.array([1.0 - hurwitz_zeta(alpha, int(x) + 1) / Z for x in v])
         prev_ecdf = np.concatenate([[0.0], ecdf[:-1]])
-        return float(np.max(np.maximum(np.abs(ecdf - mcdf), np.abs(prev_ecdf - mcdf))))
+        # Both CDFs must be evaluated on the same side of the jump.
+        prev_mcdf = 1.0 - special.zeta(alpha, v.astype(float)) / Z
+        return float(np.max(np.maximum(np.abs(ecdf - mcdf), np.abs(prev_ecdf - prev_mcdf))))
     grid = np.arange(xmin, xmax + 1, dtype=np.float64)
     cnt_full = np.zeros(len(grid), dtype=np.float64)
     cnt_full[v - xmin] = c
@@ -280,13 +286,15 @@ def load_pmf(path):
     out = {}
     for k in ["S", "D", "IEI"]:
         sub = df[df["kind"] == k]
+        out[k+"_total"] = sub["count"].sum() + df.loc[df["kind"]==k+"_ov", "count"].sum()
         out[k] = (sub["val"].to_numpy(np.int64), sub["count"].to_numpy(np.float64), sub["sumS"].to_numpy(np.float64))
     return out
 
 
-def log_bin_slopes(vals, counts):
+def log_bin_slopes(vals, counts, total):
     edges = [1, 2, 3, 5, 9, 17, 33, 65, 129, 257, 513, 1025, 2049, 4097, 8193, 16385, 32769]
-    tot = counts.sum()
+    # Keep overflow in the denominator even where displayed bins are small.
+    tot = total
     xs, ys = [], []
     for i in range(len(edges) - 1):
         lo, hi = edges[i], edges[i + 1] - 1
@@ -316,12 +324,16 @@ def exact_poisson_null_at_iei():
         p_S += ((1.0 - q) ** (d - 1) * q) * conv
     d_arr = np.arange(1, Smax + 1)
     p_D = (1.0 - q) ** (d_arr - 1) * q
+    # The omitted tails have negligible mass at the precision quoted.
+    assert 0 <= 1.0-p_S.sum() < 1.e-10 and abs(1.0-p_D.sum()) < 1.e-12
     vals_s = np.arange(1, Smax + 1)
     t1, _, _ = discrete_pl_mle_untrunc(vals_s, p_S[1:] * 1e6, 1)
     t3, _, _ = discrete_pl_mle_untrunc(vals_s, p_S[1:] * 1e6, 3)
     a1, _, _ = discrete_pl_mle_untrunc(d_arr, p_D * 1e6, 1)
     a2, _, _ = discrete_pl_mle_untrunc(d_arr, p_D * 1e6, 2)
     return {
+        "numerical_support_max": Smax,
+        "omitted_mass_S": float(1.0-p_S.sum()), "omitted_mass_D": float((1.-q)**Smax),
         "E_D": float(1.0 / q),
         "E_S": float(1.0 / (q * (1.0 - q))),
         "tau_1": t1, "tau_3": t3, "alpha_1": a1, "alpha_2": a2,
@@ -336,11 +348,12 @@ def exact_ET_true_poisson(m):
     et = 0.0
     for _ in range(int(40 / (1.0 - m))):
         et += p
-        p = 1.0 - np.exp(-m * p)
+        p = -np.expm1(-m * p)
     return et
 
 
-def exact_iei_prediction(row):
+def iei_prediction(row):
+    """Exact for iid noise and raw zero cutoff. Approximate otherwise."""
     if row["op_mode"] == "white_noise":
         z = row["z_req"]
         p = stats.norm.cdf(z) * stats.norm.sf(z)
@@ -371,7 +384,7 @@ def exact_iei_prediction(row):
         var_y = var_x * var_fac
         RY1 = r + a * (a * m / (1.0 - r * m)) / var_fac
         th = mu + z * np.sqrt(var_y)
-        # Gamma-CIR Rice formula (exact Gaussian Rice as kappa->inf; effective-shape Gamma approx for finite kappa)
+        # Smooth-signal approximation, matching the gamma density to two moments
         kap_eff = mu * mu / var_y
         pdf = stats.gamma.pdf(th, a=kap_eff, scale=mu / kap_eff)
         sd_ydot = np.sqrt(max(0.0, var_y * 2.0 * (1.0 - RY1)))
@@ -392,15 +405,29 @@ def exact_iei_prediction(row):
     return np.nan
 
 
+def json_ready(item):
+    """Use JSON null for undefined estimates rather than nonstandard NaN."""
+    if isinstance(item, dict):
+        return {k: json_ready(v) for k, v in item.items()}
+    if isinstance(item, list):
+        return [json_ready(v) for v in item]
+    if isinstance(item, (float, np.floating)) and not np.isfinite(item):
+        return None
+    if isinstance(item, np.generic):
+        return item.item()
+    return item
+
+
 def main():
-    data_dir = sys.argv[1] if len(sys.argv) > 1 else "submission/PC-002131/data"
-    fig_dir = sys.argv[2] if len(sys.argv) > 2 else "submission/PC-002131/figures"
+    root = os.path.dirname(os.path.abspath(__file__))
+    data_dir = sys.argv[1] if len(sys.argv) > 1 else os.path.join(root, "data")
+    fig_dir = sys.argv[2] if len(sys.argv) > 2 else os.path.join(root, "figures")
     os.makedirs(fig_dir, exist_ok=True)
 
     df = pd.read_csv(os.path.join(data_dir, "summary.csv"))
     results = {}
 
-    # 1. Exact capacity bound assertion (Theorem 1)
+    # 1. Exact capacity bound assertion (Section 2.1)
     obs_df = df[df["op_mode"].isin(["exact", "spitzner", "white_noise"]) & (df["n_av"] > 0)]
     total_cap_viol = int(obs_df["cap_violations"].sum())
     max_s_over_d_ratio = float(obs_df["max_S_over_D_ratio"].max())
@@ -412,8 +439,8 @@ def main():
         "median_gamma_2_30_all_exact": float(df[df["op_mode"] == "exact"]["gam_2_30"].median()),
     }
     assert total_cap_viol == 0, f"Capacity bound violated {total_cap_viol} times!"
-    print(f"[Theorem 1] Checked {results['theorem1_capacity']['total_avalanches_checked']:,} avalanches: "
-          f"0 capacity violations, max S/(T/dt_s)={max_s_over_d_ratio:.4f} <= 0.5+, "
+    print(f"[Section 2.1] Checked {results['theorem1_capacity']['total_avalanches_checked']:,} avalanches: "
+          f"0 capacity violations, max S/(T/dt_s)={max_s_over_d_ratio:.4f}, "
           f"median gamma={results['theorem1_capacity']['median_gamma_2_30_all_exact']:.3f}")
 
     # 2. Exact Poisson null at dt=<IEI>
@@ -422,15 +449,15 @@ def main():
     print(f"[Poisson null dt=<IEI>] E[D]={pnull['E_D']:.4f}, E[S]={pnull['E_S']:.4f}, "
           f"tau[1+]={pnull['tau_1']:.4f} (KS={pnull['ks_s1']:.4f}), alpha[1+]={pnull['alpha_1']:.4f} (KS={pnull['ks_d1']:.4f})")
 
-    # 3. Theorem 2: Exact zero-threshold excursion check + true lineage check
+    # 3. Exact P0 and comparison to critical-limit scaling predictions
     zex = df[(df["group"] == "zero_excursion") & (df["offspring"] == "poisson")].copy()
     et_9995 = exact_ET_true_poisson(0.9995)
     zex_rows = []
     for _, r in zex.iterrows():
-        kap = 2.0 * r["h"] / r["m"]
+        kap = 2.0 * r["h"]  # variance at m=1 is one for Poisson
         p0_th = float(np.exp(-r["h"] * et_9995))
-        tau_th = 1.5 - 0.5 * kap if kap < 1.0 else np.nan
-        alp_th = 2.0 - kap if kap < 1.0 else kap
+        tau_th = 1.5 - 0.5 * kap if kap < 1.0 else (0.5 * (1. + kap) if 1 < kap < 3 else np.nan)
+        alp_th = 2.0 - kap if kap < 1.0 else (kap if kap > 1 else np.nan)
         zex_rows.append({
             "h": float(r["h"]), "kappa": float(kap),
             "p0_sim": float(r["p_zero"]), "p0_exact": p0_th,
@@ -438,34 +465,38 @@ def main():
             "alpha_sim": float(r["alp_w"]), "alpha_theory": float(alp_th),
             "gamma_sim": float(r["gam_2_30"]), "n_av": int(r["n_av"]),
         })
-    results["theorem2_zero_excursion"] = zex_rows
-    print("\n[Theorem 2] Zero-threshold unfiltered excursions (m=0.9995, Poisson):")
+    results["zero_excursion"] = zex_rows
+    print("\n[Section 2.2] Zero-threshold unfiltered excursions (m=0.9995, Poisson):")
     for zr in zex_rows:
         tth = f"{zr['tau_theory']:.3f}" if np.isfinite(zr["tau_theory"]) else "n/a  "
         print(f"  h={zr['h']:.3f} kap={zr['kappa']:.3f} P0={zr['p0_sim']:.5f} (ex={zr['p0_exact']:.5f}) "
               f"tau={zr['tau_sim']:.3f} (th={tth}) alp={zr['alpha_sim']:.3f} (th={zr['alpha_theory']:.3f}) gam={zr['gamma_sim']:.3f}")
 
-    # 4. Analytical <IEI>_obs validation (Theorem 3 — includes tauf_sweep, drive_sweep, r1_th0.0, low_snr_cox)
+    # 4. Analytical <IEI>_obs validation (Section 2.3 — includes tauf_sweep, drive_sweep, r1_th0.0, low_snr_cox)
     iei_checks = []
     iei_groups = ["white_noise_null", "regime1_abs", "regime2_m_conv", "phase_nf_z",
                   "regime3_scaled_tf", "tauf_sweep", "drive_sweep", "low_snr_cox"]
     for _, r in df[df["group"].isin(iei_groups)].iterrows():
         if abs(r["dt_mult"] - 1.0) > 0.15 or r["phase_shift"] != 0:
             continue
-        pred = exact_iei_prediction(r)
+        pred = iei_prediction(r)
         if np.isfinite(pred):
             iei_checks.append({
                 "label": r["label"], "group": r["group"],
                 "iei_sim": float(r["mean_iei"]), "iei_pred": float(pred),
                 "ratio": float(r["mean_iei"] / pred),
             })
-    results["theorem3_iei_validation"] = iei_checks
+    results["iei_validation"] = iei_checks
     ratios_all = [x["ratio"] for x in iei_checks]
-    print(f"\n[Theorem 3] Closed-form <IEI>_obs validation across {len(iei_checks)} runs: "
+    results["iei_ratio_summary"] = {
+        "definition": "simulated divided by predicted", "n": len(ratios_all),
+        "min_q25_median_q75_max": np.percentile(ratios_all,[0,25,50,75,100]).tolist()
+    }
+    print(f"\n[Section 2.3] Analytic <IEI>_obs validation across {len(iei_checks)} runs: "
           f"median ratio={np.median(ratios_all):.4f}, IQR=[{np.percentile(ratios_all,25):.4f}, {np.percentile(ratios_all,75):.4f}], "
           f"range=[{min(ratios_all):.4f}, {max(ratios_all):.4f}]")
 
-    # 5. Rigorous CSN + Vuong LLR suite on saved PMF files
+    # 5. Historical descriptive comparisons on saved (capped) PMFs
     pmf_dir = os.path.join(data_dir, "pmf")
     pmf_reports = {}
     print("\n[PMF CSN + Vuong LLR Analysis]")
@@ -531,7 +562,7 @@ def main():
               f"alp_w={d['alp_w']['mean']:.3f}±{d['alp_w']['se']:.3f}, "
               f"gam={d['gam_2_30']['mean']:.3f}±{d['gam_2_30']['se']:.3f}")
 
-    # 7. Check "false-positive (3/2, 2)" zones across ALL exact runs AND unique core runs at dt = 1x<IEI>
+    # 7. Original screens on the original mean-IEI rows. Calibration is in calibrate.py.
     ex1 = df[(df["op_mode"] == "exact") & (np.abs(df["dt_mult"] - 1.0) < 0.15) & (df["phase_shift"] == 0) & (df["n_av"] >= 200)].copy()
     ex1["hit_1plus_naive"] = (ex1["tau_1"].between(1.35, 1.65)) & (ex1["alp_1"].between(1.80, 2.20))
     ex1["hit_win_naive"] = (ex1["tau_w"].between(1.35, 1.65)) & (ex1["alp_w"].between(1.80, 2.20))
@@ -541,13 +572,13 @@ def main():
         & ex1["gam_2_30"].between(1.70, 2.30)
     )
     core1 = ex1[~ex1["group"].isin(["len_conv", "seed_err"])].copy()
-    results["illusion_counts"] = {
+    results["historical_screen"] = {
         "n_exact_runs_at_1x_iei": int(len(ex1)),
         "hit_1plus_naive_32_2": int(ex1["hit_1plus_naive"].sum()),
         "hit_win_naive_32_2": int(ex1["hit_win_naive"].sum()),
         "hit_win_labels": list(ex1[ex1["hit_win_naive"]]["label"]),
         "hit_strict_crackling_32_2": int(ex1["hit_strict_crack"].sum()),
-        "n_unique_core_runs": int(len(core1)),
+        "n_core_rows": int(len(core1)),
         "core_hit_1plus_naive_32_2": int(core1["hit_1plus_naive"].sum()),
         "core_hit_win_naive_32_2": int(core1["hit_win_naive"].sum()),
         "core_hit_win_labels": list(core1[core1["hit_win_naive"]]["label"]),
@@ -555,16 +586,17 @@ def main():
         "frac_tau1_near_15": float(ex1["tau_1"].between(1.35, 1.65).mean()),
         "frac_alp1_near_20": float(ex1["alp_1"].between(1.80, 2.20).mean()),
     }
-    print(f"\n[Illusion Map: {len(core1)} unique core / {len(ex1)} total exact runs at dt=<IEI>]")
-    print(f"  Naive xmin=1 in [1.35,1.65]x[1.80,2.20]: {results['illusion_counts']['core_hit_1plus_naive_32_2']}/{len(core1)} core ({results['illusion_counts']['hit_1plus_naive_32_2']}/{len(ex1)} total)")
-    print(f"  Fixed-window [3,50]x[2,30] in box:       {results['illusion_counts']['core_hit_win_naive_32_2']}/{len(core1)} core -> {results['illusion_counts']['core_hit_win_labels']}")
-    print(f"  Strict KS<0.03 + crackling gam in [1.7,2.3]: {results['illusion_counts']['core_hit_strict_crackling_32_2']}/{len(core1)} core ({results['illusion_counts']['hit_strict_crackling_32_2']}/{len(ex1)} total)")
+    print(f"\n[Original screens: {len(core1)} core / {len(ex1)} total exact runs at dt=<IEI>]")
+    print(f"  Naive xmin=1 in [1.35,1.65]x[1.80,2.20]: {results['historical_screen']['core_hit_1plus_naive_32_2']}/{len(core1)} core ({results['historical_screen']['hit_1plus_naive_32_2']}/{len(ex1)} total)")
+    print(f"  Fixed-window [3,50]x[2,30] in box:       {results['historical_screen']['core_hit_win_naive_32_2']}/{len(core1)} core -> {results['historical_screen']['core_hit_win_labels']}")
+    print(f"  Historical both KS<0.03 + gamma in [1.7,2.3]: {results['historical_screen']['core_hit_strict_crackling_32_2']}/{len(core1)} core ({results['historical_screen']['hit_strict_crackling_32_2']}/{len(ex1)} total)")
 
     # Save full JSON report
     with open(os.path.join(data_dir, "analysis_results.json"), "w") as f:
-        json.dump(results, f, indent=2)
+        json.dump(json_ready(results), f, indent=2, allow_nan=False)
+        f.write("\n")
 
-    # Generate 4 crisp diagnostic figures
+    # Figures for the original parameter grid
     make_figures(df, pmf_dir, fig_dir, pnull, zex_rows, iei_checks)
     print(f"\nSaved analysis_results.json and figures to {fig_dir}")
 
@@ -577,19 +609,19 @@ def make_figures(df, pmf_dir, fig_dir, pnull, zex_rows, iei_checks):
     curves = [
         ("true_lin_poisson_m0.9990", "True lineage ($m=0.999$)", "#111111", "-", 2.0),
         ("raw_m0.9990_h0.0050_dt1", r"Raw spikes ($\Delta t=1, h=0.005$)", "#2b8cbe", "--", 1.7),
-        ("r1_th0.0_m0.999", r"PC-002131: $\theta=0, h=0.005, \rho=0$", "#d95f02", "-", 1.8),
-        ("r2_h0.05_z1.0_m0.9990", r"PC-002131: $z=1, h=0.05, \tau_f=0$", "#7570b3", "-", 1.7),
-        ("pz_nf0.20_z1.0", r"PC-002131: $z=1, \tau_f=5, \rho=0.2$", "#e7298a", "-", 1.7),
-        ("bp50_z0_nf02_m0.9990", r"PC-002131: bandpass, $z=0, \rho=0.2$", "#1b9e77", "-", 1.7),
+        ("r1_th0.0_m0.999", r"$\theta=0, h=0.005, \rho=0$", "#d95f02", "-", 1.8),
+        ("r2_h0.05_z1.0_m0.9990", r"$z=1, h=0.05, \tau_f=0$", "#7570b3", "-", 1.7),
+        ("pz_nf0.20_z1.0", r"$z=1, \tau_f=5, \rho=0.2$", "#e7298a", "-", 1.7),
+        ("bp50_z0_nf02_m0.9990", r"bandpass, $z=0, \rho=0.2$", "#1b9e77", "-", 1.7),
     ]
     for key, lbl, col, ls, lw in curves:
         p = os.path.join(pmf_dir, key + ".csv")
         if not os.path.exists(p):
             continue
         pmf = load_pmf(p)
-        xs, ys = log_bin_slopes(*pmf["S"][:2])
+        xs, ys = log_bin_slopes(*pmf["S"][:2],pmf["S_total"])
         axes[0].loglog(xs, ys, color=col, ls=ls, lw=lw, label=lbl)
-        xd, yd = log_bin_slopes(*pmf["D"][:2])
+        xd, yd = log_bin_slopes(*pmf["D"][:2],pmf["D_total"])
         axes[1].loglog(xd, yd, color=col, ls=ls, lw=lw, label=lbl)
     # Exact Poisson null overlay
     sv = np.arange(1, len(pnull["p_S"]) + 1)
@@ -602,16 +634,16 @@ def make_figures(df, pmf_dir, fig_dir, pnull, zex_rows, iei_checks):
     axes[0].text(120, 0.0005, r"$S^{-3/2}$", fontsize=9, color="#444444")
     xd_ref = np.logspace(0.4, 2.3, 50)
     axes[1].loglog(xd_ref, 0.35 * xd_ref ** (-2.0), color="#666666", ls="-.", lw=1.0, alpha=0.8)
-    axes[1].text(28, 0.0008, r"$D^{-2}$", fontsize=9, color="#444444")
+    axes[1].text(115, 0.00031, r"$D^{-2}$", fontsize=9, color="#444444")
 
     axes[0].set_xlabel(r"Avalanche size $S$")
     axes[0].set_ylabel(r"$P(S)$")
-    axes[0].set_title(r"(a) Size distribution ($m=0.999$, $\Delta t=\langle\mathrm{IEI}\rangle_{\mathrm{obs}}$)")
+    axes[0].set_title(r"(a) Size distribution ($m=0.999$)")
     axes[0].set_xlim(0.9, 1e4)
     axes[0].set_ylim(1e-7, 1.0)
     axes[1].set_xlabel(r"Avalanche duration $D$ (bins)")
     axes[1].set_ylabel(r"$P(D)$")
-    axes[1].set_title(r"(b) Duration distribution ($m=0.999$, $\Delta t=\langle\mathrm{IEI}\rangle_{\mathrm{obs}}$)")
+    axes[1].set_title(r"(b) Duration distribution ($m=0.999$)")
     axes[1].set_xlim(0.9, 1e3)
     axes[1].set_ylim(1e-7, 1.0)
     axes[0].legend(fontsize=6.6, frameon=False, loc="lower left")
@@ -619,23 +651,23 @@ def make_figures(df, pmf_dir, fig_dir, pnull, zex_rows, iei_checks):
     fig.savefig(os.path.join(fig_dir, "fig1_pmf_comparison.png"), dpi=160)
     plt.close(fig)
 
-    # Figure 2: Theorem 2 (Pakes zero-threshold shift) + Theorem 3 (<IEI>_obs parity)
+    # Figure 2: Section 2.2 (ABBM indices and finite returns) + Section 2.3 (IEIs)
     fig, axes = plt.subplots(1, 2, figsize=(10.0, 4.0))
     ks = np.array([r["kappa"] for r in zex_rows])
     ts = np.array([r["tau_sim"] for r in zex_rows])
     al = np.array([r["alpha_sim"] for r in zex_rows])
-    kgrid = np.linspace(0, 1.0, 100)
+    kgrid = np.linspace(0, 0.995, 100)
     axes[0].plot(kgrid, 1.5 - 0.5 * kgrid, "-", color="#2b8cbe", lw=1.8, label=r"$\tau=3/2-\kappa/2$")
     axes[0].plot(kgrid, 2.0 - kgrid, "-", color="#d95f02", lw=1.8, label=r"$\alpha=2-\kappa$")
-    kg2 = np.linspace(1.0, 1.6, 40)
+    kg2 = np.linspace(1.005, 1.6, 40)
     axes[0].plot(kg2, kg2, "--", color="#d95f02", lw=1.4, label=r"$\kappa>1$ ($\alpha=\kappa$)")
-    axes[0].plot(kg2, 0.5 * (1.0 + kg2), "--", color="#2b8cbe", lw=1.4, label=r"$\kappa>1$ ($\tau=(1+\kappa)/2$)")
+    axes[0].plot(kg2, 0.5 * (1.0 + kg2), "--", color="#2b8cbe", lw=1.4, label=r"$1<\kappa<3$ ($\tau=(1+\kappa)/2$)")
     axes[0].scatter(ks, ts, color="#2b8cbe", s=38, zorder=4, label=r"Sim $\hat{\tau}$ ($m=0.9995$)")
     axes[0].scatter(ks, al, color="#d95f02", s=38, marker="s", zorder=4, label=r"Sim $\hat{\alpha}$ ($m=0.9995$)")
     axes[0].axvline(1.0, color="#888888", ls=":", lw=1.0)
-    axes[0].set_xlabel(r"Dimensionless drive $\kappa = 2h/\sigma_\xi^2$")
+    axes[0].set_xlabel(r"Poisson drive $\kappa = 2h$ at criticality")
     axes[0].set_ylabel("Exponent")
-    axes[0].set_title(r"(a) Zero-threshold excursions (Pakes/Zubkov; BESQ$^{2\kappa}$)")
+    axes[0].set_title(r"(a) Raw excursions and critical reference indices")
     axes[0].legend(fontsize=6.8, frameon=False)
     axes[0].set_ylim(0.9, 2.15)
 
@@ -643,9 +675,9 @@ def make_figures(df, pmf_dir, fig_dir, pnull, zex_rows, iei_checks):
               "phase_nf_z": "#e7298a", "regime3_scaled_tf": "#1b9e77",
               "tauf_sweep": "#66a61e", "drive_sweep": "#e6ab02", "low_snr_cox": "#2b8cbe"}
     g_lbls = {"white_noise_null": "White noise null", "regime1_abs": r"Regime I ($\theta=0$)",
-              "regime2_m_conv": "Regime II (CIR/OU)", "phase_nf_z": "Regime III/IV (exp+noise)",
-              "regime3_scaled_tf": r"Regime III ($\tau_f/\tau_c=0.02$)",
-              "tauf_sweep": r"$\tau_f$ sweep", "drive_sweep": r"$h$ sweep", "low_snr_cox": r"Low-SNR Cox ($\rho\geq 0.8$)"}
+              "regime2_m_conv": "Regime II (counts)", "phase_nf_z": "Regime III/IV (exp+noise)",
+              "regime3_scaled_tf": r"Regime III ($\varepsilon \tau_f=0.02$)",
+              "tauf_sweep": r"$\tau_f$ sweep", "drive_sweep": r"$h$ sweep", "low_snr_cox": r"High noise ($\rho\geq 0.8$)"}
     for g in g_cols:
         sub = [x for x in iei_checks if x["group"] == g]
         if not sub:
@@ -655,9 +687,9 @@ def make_figures(df, pmf_dir, fig_dir, pnull, zex_rows, iei_checks):
     mn = min(min(x["iei_pred"] for x in iei_checks), min(x["iei_sim"] for x in iei_checks)) * 0.8
     mx = max(max(x["iei_pred"] for x in iei_checks), max(x["iei_sim"] for x in iei_checks)) * 1.2
     axes[1].loglog([mn, mx], [mn, mx], "k--", lw=1.0)
-    axes[1].set_xlabel(r"Closed-form $\langle\mathrm{IEI}\rangle_{\mathrm{obs}}$ prediction")
+    axes[1].set_xlabel(r"Analytic $\langle\mathrm{IEI}\rangle_{\mathrm{obs}}$ prediction")
     axes[1].set_ylabel(r"Simulated $\langle\mathrm{IEI}\rangle_{\mathrm{obs}}$")
-    axes[1].set_title(r"(b) Zero-parameter $\langle\mathrm{IEI}\rangle_{\mathrm{obs}}$ theory vs simulation")
+    axes[1].set_title(r"(b) Predicted and measured inter-event intervals")
     axes[1].legend(fontsize=7.0, frameon=False, loc="upper left")
     fig.tight_layout()
     fig.savefig(os.path.join(fig_dir, "fig2_exact_theory.png"), dpi=160)
@@ -672,11 +704,11 @@ def make_figures(df, pmf_dir, fig_dir, pnull, zex_rows, iei_checks):
     r3 = df[df["group"] == "regime3_scaled_tf"]
     bp = df[(df["group"] == "bandpass_chatter") & (np.abs(df["dt_mult"] - 1.0) < 0.15)]
     for sub, lbl, col, mk in [
-        (r1, r"Regime I: $\theta=1.5, h=0.005$", "#d95f02", "o"),
-        (r2_05, r"Regime II: $z=1, h=0.05, \tau_f=0$", "#7570b3", "s"),
-        (r2_5, r"Regime II: $z=1, h=5.0, \tau_f=0$", "#2b8cbe", "^"),
-        (r3, r"Regime III: $\tau_f=0.02\tau_c, \rho=0$", "#1b9e77", "D"),
-        (bp, r"Regime IV (BP): $z=0, \rho=0.2$", "#e7298a", "v"),
+        (r1, r"I, $\theta=1.5, h=0.005$", "#d95f02", "o"),
+        (r2_05, r"II, $z=1, h=0.05, \tau_f=0$", "#7570b3", "s"),
+        (r2_5, r"II, $z=1, h=5.0, \tau_f=0$", "#2b8cbe", "^"),
+        (r3, r"III, $\varepsilon \tau_f=0.02,\ \rho=0$", "#1b9e77", "D"),
+        (bp, r"IV (bandpass), $z=0, \rho=0.2$", "#e7298a", "v"),
     ]:
         sub = sub.sort_values("m")
         tc = 1.0 / (1.0 - sub["m"])
@@ -687,11 +719,11 @@ def make_figures(df, pmf_dir, fig_dir, pnull, zex_rows, iei_checks):
     axes[0].loglog(tc_ref, 1.5 * tc_ref, "k--", lw=1.0, label=r"$\propto \varepsilon^{-1}$")
     axes[1].loglog(tc_ref, 1.8 * tc_ref ** 0.25, "k:", lw=1.0, label=r"$\propto \varepsilon^{-1/4}$")
     axes[1].axhline(pnull["E_S"], color="#444444", ls="--", lw=1.0, label=r"Poisson $e/(1-e^{-1})=4.30$")
-    axes[0].set_xlabel(r"Intrinsic timescale $(1-m)^{-1}$")
+    axes[0].set_xlabel(r"Inverse distance to criticality $(1-m)^{-1}$")
     axes[0].set_ylabel(r"$\langle\mathrm{IEI}\rangle_{\mathrm{obs}}$")
     axes[0].set_title(r"(a) Observed mean IEI scaling as $m\to 1$")
-    axes[1].set_xlabel(r"Intrinsic timescale $(1-m)^{-1}$")
-    axes[1].set_ylabel(r"$\langle S_{\mathrm{obs}}\rangle$ at $\Delta t = \langle\mathrm{IEI}\rangle_{\mathrm{obs}}$")
+    axes[1].set_xlabel(r"Inverse distance to criticality $(1-m)^{-1}$")
+    axes[1].set_ylabel(r"Mean peak count at one mean IEI")
     axes[1].set_title(r"(b) Mean avalanche size as $m\to 1$")
     axes[0].legend(fontsize=6.5, frameon=False, loc="upper left")
     axes[1].legend(fontsize=6.5, frameon=False, loc="upper left")
@@ -700,16 +732,17 @@ def make_figures(df, pmf_dir, fig_dir, pnull, zex_rows, iei_checks):
     plt.close(fig)
 
     # Figure 4: (noise_frac x z) heatmaps of tau_w, alpha_w, KS_S, gamma at m=0.999, tau_f=5
-    ph = df[df["group"] == "phase_nf_z"].copy()
+    ph = df[(df["group"] == "phase_nf_z") & (df["phase_shift"] == 0)
+            & (np.abs(df["dt_mult"]-1.)<.15)].copy()
     if len(ph) > 0:
         nfs = sorted(ph["noise_frac"].unique())
         zs = sorted(ph["z_req"].unique())
         fig, axes = plt.subplots(2, 2, figsize=(9.2, 7.0))
         panels = [
-            ("tau_w", r"Fitted $\hat{\tau}_{\mathrm{win}}$ on $[3,50]$ (target $1.5$)", 0.8, 2.6, "RdBu_r"),
-            ("alp_w", r"Fitted $\hat{\alpha}_{\mathrm{win}}$ on $[2,30]$ (target $2.0$)", 1.5, 4.5, "RdBu_r"),
+            ("tau_w", r"Fitted $\hat{\tau}_{\mathrm{win}}$ on $[3,50]$ (target $1.5$)", 0.5, 2.5, "RdBu_r"),
+            ("alp_w", r"Fitted $\hat{\alpha}_{\mathrm{win}}$ on $[2,30]$ (target $2.0$)", 1.3, 4.5, "RdBu_r"),
             ("ks_s3", r"KS distance ($S\geq 3$ untruncated PL)", 0.0, 0.30, "viridis"),
-            ("gam_2_30", r"$\hat{\gamma}$ from $\langle S\rangle(D)$ (target $2.0$, cap $\leq 1$ asym.)", 0.9, 1.5, "magma"),
+            ("gam_2_30", r"Conditional-mean slope $\hat{\gamma}$ over $D=2$–$30$", 0.9, 1.8, "magma"),
         ]
         for ax, (col, title, vmin, vmax, cmap) in zip(axes.ravel(), panels):
             mat = np.full((len(nfs), len(zs)), np.nan)
@@ -718,9 +751,11 @@ def make_figures(df, pmf_dir, fig_dir, pnull, zex_rows, iei_checks):
                     sel = ph[(ph["noise_frac"] == nf) & (ph["z_req"] == z)]
                     if len(sel):
                         mat[i, j] = sel[col].iloc[0]
-            im = ax.imshow(mat, origin="lower", aspect="auto", cmap=cmap, vmin=vmin, vmax=vmax)
+            norm = (matplotlib.colors.TwoSlopeNorm(vmin=vmin, vcenter=2., vmax=vmax)
+                    if col == 'alp_w' else matplotlib.colors.Normalize(vmin, vmax))
+            im = ax.imshow(mat, origin="lower", aspect="auto", cmap=cmap, norm=norm)
             ax.set_xticks(range(len(zs)))
-            ax.set_xticklabels([f"{z:.0f}" for z in zs])
+            ax.set_xticklabels([f"{z:g}" for z in zs])
             ax.set_yticks(range(len(nfs)))
             ax.set_yticklabels([f"{nf:.2f}" for nf in nfs])
             ax.set_xlabel(r"Cutoff $z = (\theta-\mu_Z)/\sigma_Z$")
@@ -729,10 +764,14 @@ def make_figures(df, pmf_dir, fig_dir, pnull, zex_rows, iei_checks):
             for i in range(len(nfs)):
                 for j in range(len(zs)):
                     if np.isfinite(mat[i, j]):
-                        ax.text(j, i, f"{mat[i,j]:.2f}", ha="center", va="center", fontsize=7.5,
-                                color="white" if (cmap in ("viridis", "magma") and mat[i, j] < (vmin + vmax) / 2) else "black")
+                        color = im.cmap(im.norm(mat[i,j]))[:3]
+                        dark = np.dot(color, [.299, .587, .114]) < .53
+                        ax.text(j, i, f"{mat[i,j]:.2f}", ha="center", va="center", fontsize=8,
+                                color="white" if dark else "black")
+                    else:
+                        ax.text(j, i, "–", ha="center", va="center", color="#666666")
             fig.colorbar(im, ax=ax, shrink=0.85)
-        fig.suptitle(r"PC-002131 Phase Map at $m=0.999, h=0.1, \tau_f=5, \Delta t=\langle\mathrm{IEI}\rangle_{\mathrm{obs}}$", fontsize=10.5)
+        fig.suptitle(r"Original cutoff and noise scan at one mean IEI ($m=0.999, h=0.1, \tau_f=5$)", fontsize=10.5)
         fig.tight_layout(rect=[0, 0, 1, 0.96])
         fig.savefig(os.path.join(fig_dir, "fig4_phase_map_nf_z.png"), dpi=160)
         plt.close(fig)

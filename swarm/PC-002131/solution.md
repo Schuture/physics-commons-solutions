@@ -1,211 +1,393 @@
-# PC-002131: Threshold and Bin-Width Bias in Measured Neuronal Avalanche Exponents
+# PC-002131 — Mean-interval binning can give effective exponents near (3/2, 2) in a noisy single channel
 
-## Summary & Direct Answer
+## Summary
 
-We analyze the exact single-channel observation operator specified in PC-002131 applied to a stationary subcritical branching process with immigration ($m = 1 - \varepsilon \to 1^-$):
-$$X_{t+1} = \sum_{j=1}^{X_t} \xi_{t,j} + I_{t+1} \;\xrightarrow{\;\text{filter } K\;}\; Y_t \;\xrightarrow{\;+\,\eta_t \sim \mathcal{N}(0,\sigma_\eta^2)\;}\; Z_t \;\xrightarrow{\;\arg\max \text{ of each run } Z_t > \theta\;}\; \{t_k^*\} \;\xrightarrow{\;\text{bins of width }\Delta t\;}\; (S_{\mathrm{obs}}, T_{\mathrm{obs}}),$$
-where $S_{\mathrm{obs}}$ is the event count and $T_{\mathrm{obs}} = D\,\Delta t$ is the duration of a maximal run of $D$ consecutive nonempty bins (fixed sampling cadence $\delta t = 1$).
+**Yes, mean-interval binning can give both effective exponents within 10% of 3/2 and 2.** Consider Poisson branching with immigration, filtering, additive white Gaussian noise and one event per excursion maximum. At $m=0.9998$, drive $h=0.5$, filter time $\tau_f=5$, noise ratio $\rho=1.3$ and cutoff $z=2.85$, bin at the rounded mean observed inter-event interval (IEI). Fitting $S\ge3$ and $D\ge2$ gives mean size and duration exponents **1.628 and 2.044** on five 60-million-sample records and **1.628 and 2.048** on five fresh records. All ten meet the marginal targets at each of five tested widths from 0.9 to 1.1 times their own mean IEI. At 0.8 IEIs the size slope is too large. Only one of ten meets the original additional KS and conditional-slope requirements at all five nearby widths.
 
-Our main findings combine three analytical results with single-core C++ simulations ($214$ parameter/control rows in [summary.csv](file://data/summary.csv), $14{,}181{,}162$ observed avalanches checked against exact bounds, $37$ full PMFs with discrete Clauset–Shalizi–Newman [CSN] MLE, KS, and Vuong log-likelihood ratio [LLR] tests against exponential, lognormal, stretched-exponential, and truncated power-law alternatives, $m$ up to $0.9998$, trajectory lengths up to $8\times 10^7$ steps, and exact continuous-time pumped branching cadence refinement):
+**The fit range matters.** On the fresh records at one IEI the size exponent is 1.717 when restricted to 3–50 peaks, 1.631 for 3–200 and 1.594 for 3–500. At $m=0.999,\rho=1.5,z=2.5,h=0.1$ the short-window pair (3–50 peaks, 2–30 bins) stays near target on all five records at seven widths from 0.8 to 1.2 IEIs. Removing the upper bounds gives a duration exponent of 2.233 at one IEI. At low drive and zero cutoff the measured slopes are much steeper than those of a single family, close to a binned Poisson reference.
 
-1. **No robust $(3/2, 2)$ regime over the tested single-channel grid with $\Delta t = \langle\mathrm{IEI}\rangle_{\mathrm{obs}}$.** Over the tested discrete-time grid ($m$ up to $0.9998$, $\rho = \sigma_\eta/\sigma_Y$ up to $3.0$, $z$ up to $3.0$, $\tau_f$ up to $500$, bandpass $\tau_{\mathrm{hp}}=50\text{--}200$, $h=0.005\text{--}50$, plus continuous-time pumped branching at $r/s=0.02, z=1$), **0/143 unique core runs** (**0/164 total** including length/seed checks) satisfy a strict scaling test ($\hat{\tau}_{S\ge 3}\in[1.35,1.65]$, $\hat{\alpha}_{D\ge 2}\in[1.80,2.20]$, $\mathrm{KS}<0.03$, and crackling exponent $\hat{\gamma}_{2\text{--}30}\in[1.70,2.30]$). By an exact capacity theorem (Theorem 1), for any fixed $\Delta t/\delta t_s$ as $D\to\infty$, single-channel excursion-max extraction enforces $S_{\mathrm{obs}} \le \lfloor (T_{\mathrm{obs}}/\delta t_s + 1)/2 \rfloor$ and therefore $\gamma_{\mathrm{asym}} \le 1$ strictly, forbidding the critical branching triple $(\tau=3/2,\alpha=2,\gamma=2)$ asymptotically for any $(m, h, \theta, \Delta t, K, \sigma_\eta)$ (while allowing *transient* $\hat{\gamma}\in[1.4,2.1]$ on $D\le 30$ when $\Delta t/\delta t_s \gg 1$).
-2. **Genuine $(3/2, 2, 2)$ recovery requires removing excursion-max collapse, thresholding, filtering, and noise** (and keeping $\kappa = 2h/\sigma_\xi^2 \ll 1$). Even at zero threshold, zero noise, and no filter, raw $X_t > 0$ excursions shift continuously with $\kappa$: $\tau_{\mathrm{ex}} = 3/2 - \kappa/2$, $\alpha_{\mathrm{ex}} = 2 - \kappa$, $\gamma_{\mathrm{ex}} = 2$ for $0 < \kappa < 1$, and $\alpha_{\mathrm{ex}} = \kappa$ for $\kappa > 1$ (with $\tau_{\mathrm{ex}} = (1+\kappa)/2$ for $1 < \kappa < 3$; Theorem 2, building on Pakes 1971 and Zubkov 1972).
-3. **Closed-form $\langle\mathrm{IEI}\rangle_{\mathrm{obs}}$ and 4-regime phase diagram.** A zero-parameter unified Sheppard–Rice–Gamma–CIR up-crossing formula (asymptotically exact in the white-noise/Sheppard, OU, smooth-Rice, unfiltered-CIR, and discrete $\theta=0$ limits; Gamma-matched approximation for filtered finite $\kappa$) predicts $\langle\mathrm{IEI}\rangle_{\mathrm{obs}}$ across **110 runs** spanning $3.5$ orders of magnitude ($4$ to $13{,}106$ steps) with median ratio **$0.9972$** and IQR **$[0.9832, 1.0065]$** (range $[0.8333, 1.1615]$; Theorem 3). It separates four asymptotic regimes as $\varepsilon = 1-m \to 0$: (I) $m$-invariant separated-cascade collapse, (II) diffusive level-crossing splitting ($\langle\mathrm{IEI}\rangle_{\mathrm{obs}} \propto \varepsilon^{-1/2}$), (III) smooth filtered Rice crossings ($\langle\mathrm{IEI}\rangle_{\mathrm{obs}} \propto \sqrt{\tau_c\tau_f}$), and (IV) noise-chatter modulation ($\langle\mathrm{IEI}\rangle_{\mathrm{obs}}$ nearly independent of $m$, diverging bursts with $\tau_c$, $\tau_f$, and $1/\delta t_s$).
-4. **Why naive pipelines falsely report $(3/2, 2)$:** Four distinct illusion/bias mechanisms occur at $\Delta t = \langle\mathrm{IEI}\rangle_{\mathrm{obs}}$:
-   - **(a) Poisson-null $x_{\min}=1$ MLE bias:** On a homogeneous Poisson process binned at $\Delta t = \langle\mathrm{IEI}\rangle$, $\mathbb{E}[D]=e=2.7183$ and $\mathbb{E}[S]=e/(1-e^{-1})=4.3003$, yet untruncated discrete CSN MLE from $x_{\min}=1$ gives $\hat{\tau}[1+]=1.6172$ ($\mathrm{KS}=0.2323$) and $\hat{\alpha}[1+]=1.8340$ ($\mathrm{KS}=0.1775$). This alone places **84/143** core runs (96/164 total) inside $[1.35,1.65]\times[1.80,2.20]$—including pure white Gaussian noise (`wn_z2.0`: $\hat{\tau}[1+]=1.612, \hat{\alpha}[1+]=1.814, z_{\mathrm{exp}}=-63.2$).
-   - **(b) Narrow fixed-window crossover at low/moderate $\rho, z=0$:** `pz_nf0.20_z0.0` ($m=0.999, h=0.1, \tau_f=5, \rho=0.2, z=0$) enters $[1.35,1.65]\times[1.80,2.20]$ on $[3,50]\times[2,30]$ ($\hat{\tau}_{\mathrm{win}}=1.441, \hat{\alpha}_{\mathrm{win}}=1.967$), yet fails $\mathrm{KS}$ ($\mathrm{KS}_{S\ge 3}=0.091$), loses strongly to lognormal ($z_{\mathrm{LN}}=-45.0/-42.9$) and stretched exponential ($z_{\mathrm{SE}}=-42.2$), and has $\hat{\gamma}_{2\text{--}30}=1.292$.
-   - **(c) Bandpass + noise chatter-band pseudo-scaling:** At $z=0$, bandpass filtering ($\tau_f=5,\tau_{\mathrm{hp}}=50$) with $\rho=0.2$ produces a curved distribution beating *untruncated* exponential (`bp50_z0_nf02_m0.9990`: $S[3+]=1.71, z_{\mathrm{exp}}=+68.3$; $D[2+]=1.79, z_{\mathrm{exp}}=+75.8$), **but** lognormal and stretched exponential crush power law ($z_{\mathrm{LN}}=-81.1/-76.0, z_{\mathrm{SE}}=-97.0$), $\hat{\gamma}_{2\text{--}30}=1.113$, larger $\Delta t$ exposes a bimodal hump, and the same shape persists far from criticality at $m=0.99$ ($z_{\mathrm{exp}}=+18.1$).
-   - **(d) Low-SNR Cox / noise-chatter pseudo-criticality ($\rho \approx 0.8\text{--}1.5, z \approx 2.0\text{--}2.5$):** Identified during blind-spot auditing, this mechanism requires *no* bandpass filter (persists for $\tau_f=0\text{--}50$ and $h=0.1\text{--}50$) and *strengthens* as $m\to 1$ (`cox_m0.990_h5_tf5_nf1.0_z2.0`: $z_{\mathrm{exp}}=-17.9$; `cox_m0.999_h5_tf5_nf1.0_z2.0`: $S[3+]=1.69, \mathrm{KS}=0.032, z_{\mathrm{exp}}=+50.6, D[2+]=2.02, \mathrm{KS}=0.039, \hat{\gamma}=1.585$; `cox_m0.999_h0.5_tf5_nf1.3_z2.0`: $S[3+]=1.74, \mathrm{KS}=0.027, D[2+]=2.10, \mathrm{KS}=0.020, \hat{\gamma}=1.604$; `cox_m0.999_h0.1_tf5_nf1.5_z2.5`: $S[3+]=1.60, \mathrm{KS}=0.051, D[2+]=2.21, \mathrm{KS}=0.036, \hat{\gamma}=1.907$, accounting for 4 of the 5 fixed-window hits!). Yet **every** case is decisively rejected in favor of lognormal on both $S$ and $D$ ($z_{\mathrm{LN}}=-15.1$ to $-26.4$ on $S[3+]$; $-9.4$ to $-18.4$ on $D[2+]$).
+**A separate replication supports a local regime.** At $m=0.9995,\rho=1.3,\tau_f=5$ with five new records at each of $h=0.4,0.5,0.6$, 14 of 15 meet the marginal targets **on both fit ranges** at all seven cutoffs tested from 2.70 to 3.00 and all five widths from 0.9 to 1.1 IEIs. The original strict screen admits none of these recordings across that set. It also admits only 1/6 true-lineage controls. Calibrating on the six lineages gives 6/6 lineage, 4/5 raw-spike and 2/143 original core passes.
 
----
+**Scope.** These are finite-range projections of distributions with visible curvature. For a fixed integer bin width $w$ in samples the recording rule gives $D\le S\le\lfloor(wD+1)/2\rfloor$. This allows the fitted slopes but precludes asymptotic quadratic growth of conditional mean size at fixed width. This is a **partial result**. Sections 1–3 define the measurement, analytic controls and calibration. Section 4 gives the paired scans and §5 puts them in the wider parameter grid.
 
-## 1. Exact Model & Relation to Prior Literature
+## 1. Population, measurement and fits
 
-### 1.1 Model Definition
-For discrete time steps of cadence $\delta t = 1$,
-$$X_{t+1} = \sum_{j=1}^{X_t} \xi_{t,j} + I_{t+1}, \qquad \mathbb{E}[\xi]=m\in(0,1), \quad \mathrm{Var}(\xi)=\sigma_\xi^2, \quad I_{t+1}\stackrel{\text{i.i.d.}}{\sim}\mathrm{Poisson}(h).$$
-The canonical case uses $\xi \sim \mathrm{Poisson}(m)$ ($\sigma_\xi^2 = m$, exact one-draw transition $X_{t+1}\sim\mathrm{Poisson}(mX_t+h)$); universality is checked with binary offspring $\xi\in\{0,2\}$ ($\sigma_\xi^2 = m(2-m)$) and geometric offspring $\xi\sim\mathrm{Geom}_0(\text{mean }m)$ ($\sigma_\xi^2 = m(1+m)$). Exact stationary moments and autocorrelation are:
-$$\mu_X = \frac{h}{1-m}, \qquad \sigma_X^2 = \frac{h(1-m+\sigma_\xi^2)}{(1-m)(1-m^2)}, \qquad \mathrm{Corr}(X_t, X_{t+k}) = m^k = e^{-k/\tau_c}, \quad \tau_c = \frac{1}{-\ln m} \sim \varepsilon^{-1}.$$
-For a causal exponential filter $Y_t = (1-a)Y_{t-1} + a X_t$ with $a = 1 - e^{-1/\tau_f}$ ($r_f = 1-a$, DC gain $=1$), the exact stationary variance and lag-1 autocorrelation are:
-$$\sigma_Y^2 = \sigma_X^2 \frac{a(1+r_f m)}{(2-a)(1-r_f m)}, \qquad R_Y(1) = r_f + \frac{a(2-a)m}{1+r_f m}.$$
-Measurement noise is added as $Z_t = Y_t + \eta_t$, $\eta_t \stackrel{\text{i.i.d.}}{\sim}\mathcal{N}(0,\sigma_\eta^2)$ with $\rho = \sigma_\eta/\sigma_Y = \mathrm{SNR}^{-1/2}$, $\sigma_Z = \sqrt{\sigma_Y^2+\sigma_\eta^2}$, and cutoff $\theta = \mu_Y + z\,\sigma_Z$ (or fixed absolute $\theta$). Each maximal contiguous run $\{t_1,\dots,t_2\}$ with $Z_t > \theta$ emits exactly one event at $t^* = \arg\max_{t\in[t_1,t_2]} Z_t$ (earliest tie-break). Events are binned into $b=\lfloor (t^*+\phi)/\Delta t\rfloor$; maximal contiguous nonempty bin runs give $S_{\mathrm{obs}}$ (event count) and $T_{\mathrm{obs}} = D\,\Delta t$ ($D$ bins).
+### 1.1 Three different avalanche definitions
 
-### 1.2 Distinction from Closest Prior Work
-- **Muñoz (2018), Rev. Mod. Phys. 90, 031001 ([arXiv:1712.04499](https://arxiv.org/abs/1712.04499)):** Opened PDF; flags thresholding and time binning (noting mean-IEI binning empirically seems to recover $3/2$) as open caveats.
-- **Villegas, di Santo, Burioni & Muñoz (2019), Phys. Rev. E ([arXiv:1902.10465v3](https://arxiv.org/abs/1902.10465)):** Opened PDF; analyzes an Ornstein–Uhlenbeck process and compares total excursion area above zero ($\Sigma = S_{\mathrm{area}} + \theta T$) versus area above threshold ($S_{\mathrm{area}}$). Large $\theta$ yields a transient $\tau \approx 3/2, \alpha=3/2, \gamma=1$ from the additive $\theta T$ rectangle before crossing over to RW scaling $\tau=4/3, \alpha=3/2, \gamma=3/2$. **Difference:** PC-002131 counts *discrete excursion maxima* binned in time, not continuous excursion area; Theorem 1 imposes a *hard linear capacity ceiling* on event counts.
-- **Pinheiro Neto, Spitzner & Priesemann (2022), PLOS Comput. Biol. ([arXiv:1910.09984v3](https://arxiv.org/abs/1910.09984)):** Opened PDF (Sec. 2.7, 4.7, SI 5.4, SI 5.5 Fig. S6); uses excursion-maximum detection above $3\sigma$ after $0.1\text{--}200\text{ Hz}$ bandpass filtering on an $8\times 8$ virtual electrode grid over a 2D branching network, showing measurement overlap plus $\Delta t$ produces $\alpha \sim \Delta t^{-\beta}$. **Difference:** $N_E=64$ channels lift Theorem 1's bound to $N_E T_{\mathrm{obs}}/(2\delta t_s)$; here we isolate the single-population operator, contrast literal excursions above $\theta$ with their above-mean variant (Sec. 4.4), and establish Theorems 1–3 and the $m\to 1$ phase map.
-- **Pausch (2022), [arXiv:2109.10292v1](https://arxiv.org/abs/2109.10292):** Opened preprint PDF; studies a continuous-time pumped branching process without filtering, noise, or excursion-max extraction, showing $\langle\mathrm{ISI}\rangle \neq 1/(sp_0)$ in general and proposing a bin-free moment-ratio map of raw spike ISIs. We cross-check our operator on that continuous-time process under cadence refinement $\delta t_s \in \{1, 0.5, 0.25, 0.125\}$ (Sec. 4.5).
-- **Classical branching-with-immigration theory (metadata/abstracts verified):** Heathcote (1965, *J. Roy. Statist. Soc. B* 27, 138–143; 1966, *ibid.* 28, 213–217), Seneta (1968, *ibid.* 30, 176–179), Pakes (1971, *J. Austral. Math. Soc.* 12, 476–482), and Zubkov (1972, *Theory Probab. Appl.* 17, 174–183) establish stationary distributions and zero-state life-period duration tails ($P(T_{\mathrm{ex}}>n)\sim C n^{\kappa-1}$ for $\kappa<1$ and $P(T_{\mathrm{ex}}=n)\sim C n^{-\kappa}$ for $\kappa>1$). Theorem 2 builds directly on those classical life-period results to obtain the joint Laplace–renewal $(S_{\mathrm{ex}}, T_{\mathrm{ex}})$ exponents and compare them directly against the PC-002131 operator.
-- **Additional checked prior work (abstracts opened):** Font-Clos et al. (2015, [arXiv:1410.6048](https://arxiv.org/abs/1410.6048), New J. Phys. 17, 043066) analyze threshold-induced spurious scaling in birth–death excursion areas; Tao, Wang & Huang (2025, Phys. Rev. E 111, 044129; PubMed `40411108`) compare area-above-threshold vs area-above-zero in the Kinouchi–Copelli model; O'Byrne & Jerbi (2026, [arXiv:2612.31634](https://arxiv.org/abs/2612.31634)) release `edgeofpy` and note DCC finite-sample bias and that mean-ISI binning on Neuropixels yields independent-spiking distributions.
+Time is in sampling steps unless stated otherwise. The stationary model is
+$$
+ X_{t+1}=\sum_{i=1}^{X_t}\xi_{t,i}+I_{t+1},\qquad
+ E\xi=m=1-\varepsilon<1,\quad \operatorname{Var}\xi=\sigma_\xi^2,\quad
+ I_t\sim\operatorname{Poisson}(h).
+$$
+All draws are independent. Our main case has Poisson offspring, hence $X_{t+1}\mid X_t\sim\operatorname{Poisson}(mX_t+h)$. The controls also include binary offspring ($0,2$ with probability of two equal to $m/2$) and geometric offspring on $0,1,\ldots$ of mean $m$.
 
----
+* A **true cascade** starts with one immigrant and includes all its descendants. Its size counts individuals and its duration $T$ counts occupied generations including the founder. Its distribution is independent of the other immigrants.
+* A **raw activity excursion** is a run of $X_t>0$. Its size sums all individuals in that run. Several lineages can overlap. Grouping unfiltered spikes in unit-width nonempty bins gives this same definition, apart from record edges.
+* An **observed avalanche** counts excursion maxima. For the local scans,
+$$
+ Y_t=r_fY_{t-1}+aX_t,\qquad r_f=e^{-1/\tau_f},\quad a=1-r_f,\qquad
+ Z_t=Y_t+\eta_t,\quad \eta_t\sim N(0,\rho^2\sigma_Y^2)
+$$
+with independent white noise. Use $\theta=\mu_Y+z\sigma_Y\sqrt{1+\rho^2}$ or a specified absolute level. Each maximal run $Z_t>\theta$ contributes one event at its earliest maximum. A threshold crossing inside a lineage can split its signal into several events. One long excursion can hide many lineages.
 
-## 2. Analytical Derivations
+For this normalization the stationary moments follow from conditional variance and summing the geometrically decaying covariances,
+$$
+ \mu_Y=\mu_X=\frac{h}{1-m},\quad
+ \sigma_X^2=\frac{h(1-m+\sigma_\xi^2)}{(1-m)(1-m^2)},\quad
+ \operatorname{Corr}(X_t,X_{t+j})=m^{|j|},
+$$
+$$
+ \sigma_Y^2=\sigma_X^2\frac{a(1+r_fm)}{(2-a)(1-r_fm)},\quad
+ R_Y(1)=r_f+\frac{a(2-a)m}{1+r_fm}.
+$$
+Use $r_f=0$ without filtering. Thus changing $m$ or $h$ at fixed $z,\rho$ changes both the absolute cutoff and the absolute noise scale. In the local scans $X$ starts at the rounded mean and $Y$ at the mean. We discard $\lfloor25/(1-m)\rfloor$ steps before drawing the measurement noise. This approximates initialization in stationarity. An excursion still open at the end is omitted. The first and last occupied-bin runs are retained.
 
-### Theorem 1 — Exact Single-Channel Capacity Bound
-**Statement.** For any scalar discrete-time signal $\{Z_t\}$ sampled at cadence $\delta t_s$, every avalanche formed by binning excursion maxima (one event per maximal contiguous run $Z_t > \theta$) into $D$ consecutive nonempty bins of width $\Delta t$ ($T_{\mathrm{obs}} = D\Delta t$, $M = D\Delta t/\delta t_s$ samples) satisfies
-$$D \;\le\; S_{\mathrm{obs}} \;\le\; \left\lfloor \frac{M + 1}{2} \right\rfloor = \left\lfloor \frac{T_{\mathrm{obs}}/\delta t_s + 1}{2} \right\rfloor.$$
+The earlier grid also contains Gaussian smoothing and a bandpass made by subtracting a slower exponential average from the filtered series. For these filters the simulator estimates the mean and variance on a separate calibration segment. A control that first finds above-mean excursions and then thresholds their maxima is kept separate from the specified observation rule.
 
-**Proof.** Between any two consecutive distinct excursions above $\theta$, there must exist at least one sample $s$ with $Z_s \le \theta$. Since each excursion contributes at most one timestamp $t_k^*$, consecutive timestamps satisfy $t_{k+1}^* - t_k^* \ge 2\delta t_s$. For $S_{\mathrm{obs}}$ events falling inside a contiguous window of $M$ sample indices, $2\delta t_s\,(S_{\mathrm{obs}}-1) \le t_{S_{\mathrm{obs}}}^* - t_1^* \le (M-1)\delta t_s$, yielding $S_{\mathrm{obs}} \le (M+1)/2$. Lower bound $S_{\mathrm{obs}} \ge D$ holds because every bin is nonempty. $\square$
+Let $t_1^*,\ldots,t_N^*$ be the peak indices. Set $L=(t_N^*-t_1^*)/(N-1)$, the observed mean IEI **in samples**, and $w=\max(1,\operatorname{round}(b L))$. Here $b$ is the requested width multiplier, normally 1. Bin indices are $\lfloor(t_k^*+\phi)/w\rfloor$ with $\phi=0$ unless specified. A maximal run of $D$ nonempty bins has size $S$ equal to its total count of peaks and physical duration $D w\delta t_s$, where $\delta t_s$ is the sampling cadence. We fit duration in bins, so a fixed $D$ window changes its physical extent as $w$ varies.
 
-**Consequences.**
-- For any **fixed $\Delta t/\delta t_s$ as $D\to\infty$**, $\gamma_{\mathrm{asym}} \le 1$ strictly, so the critical branching triple $(\tau=3/2,\alpha=2,\gamma=2)$ obeying $\gamma = (\alpha-1)/(\tau-1) = 2$ cannot hold asymptotically.
-- When $\Delta t/\delta t_s \gg 1$, $\langle S_{\mathrm{obs}}\mid D\rangle / D \in [1, \Delta t/(2\delta t_s)]$, so **transient** $\hat{\gamma} \in [1.4, 2.1]$ on finite $D\le 30$ can occur when mean occupancy per nonempty bin increases with $D$ (as seen in the low-SNR Cox regime, Sec. 4.2, and Fig. 4 at $\rho=1, z\ge 1$).
-- **Numerical check:** Across all **$14{,}181{,}162$** avalanches in exact/Spitzner/white-noise runs, there were **$0$ violations**. Maximum observed $S_{\mathrm{obs}}/(T_{\mathrm{obs}}/\delta t_s)$ was **$0.6000$** (attained at $M=5$: $\lfloor(5+1)/2\rfloor/5 = 3/5$, in `pz_nf1.00_z0.0`), and median $\hat{\gamma}_{2\text{--}30}$ across all exact runs was **$1.083$**.
+### 1.2 What the numbers estimate
 
-### Theorem 2 — True Lineages vs Zero-Threshold Unfiltered Excursions (Building on Pakes 1971 & Zubkov 1972)
-For Poisson($m$) offspring, a single immigrant's lineage has the exact Borel size PMF
-$$\mathbb{P}(S_{\mathrm{true}}=s) = \frac{(ms)^{s-1} e^{-ms}}{s!} \sim \frac{1}{\sqrt{2\pi}\,m}\,s^{-3/2} e^{-s/S_c}, \qquad S_c = \frac{1}{m - 1 - \ln m} \sim \frac{2}{\varepsilon^2},$$
-and survival probability $p_k = \mathbb{P}(T_{\mathrm{true}} \ge k)$ obeying $p_0=1$, $p_{k+1} = 1 - e^{-m p_k}$. At $m=1$, $1/p_k = k/2 + \frac{1}{6}\ln k + C + o(1)$, producing a slow discrete-time downward shift in finite-window duration fits (exact local slope is $1.591$ at $k=5$, $1.837$ at $k=20$, $1.955$ at $k=100$, $1.989$ at $k=500$).
+For observed counts $n_x$ and a specified integer support $J$, fit $x^{-p}/\sum_{j\in J}j^{-p}$ by maximizing the conditional discrete likelihood. This equates the sample and model means of $\log x$ on $J$. KS is the maximum absolute difference of the conditional CDFs on that same support. The normalizer for $x\ge x_{\min}$ is the Hurwitz zeta function. No lower cutoff is selected from the data in the screens.
 
-For **zero-threshold, unfiltered** excursions of $X_t > 0$ (no peak collapse), state $X_t=0$ is a renewal event with exact stationary probability $\mathbb{P}(X_t=0) = \exp(-h\,\mathbb{E}[T_{\mathrm{true}}])$ (Poisson immigration). The Laplace-weighted renewal function satisfies
-$$u_t(e^{-\lambda}) = \mathbb{E}\!\left[e^{-\lambda\sum_{j=1}^t X_j}\mathbf{1}_{X_t=0}\mid X_0=0\right] = \exp\!\left(-h\sum_{k=0}^{t-1}\left(1-\mathbb{E}\!\left[e^{-\lambda S_{\mathrm{lin}}}\mathbf{1}_{T_{\mathrm{lin}}\le k}\right]\right)\right).$$
-For $\varepsilon \ll 1$ and general offspring variance $\sigma_\xi^2$, $p_k \sim \frac{2}{\sigma_\xi^2 k}$ and $1-\mathbb{E}[e^{-\lambda S_{\mathrm{lin}}}\mathbf{1}_{T_{\mathrm{lin}}\le k}] \approx \sqrt{2\lambda/\sigma_\xi^2}\,\coth(k\sqrt{\lambda\sigma_\xi^2/2})$ for $1 \ll k \ll \varepsilon^{-1}$, yielding
-$$u_t(e^{-\lambda}) \sim A\left(\frac{\sqrt{\lambda\sigma_\xi^2/2}}{\sinh(t\sqrt{\lambda\sigma_\xi^2/2})}\right)^\kappa, \qquad \kappa = \frac{2h}{\sigma_\xi^2}.$$
-Recovering the classical life-period duration tails (Zubkov 1972) and extending them to the joint size law via $1 - F(z,w) = 1/U(z,w)$ and Karamata's Tauberian theorem (matching $\mathrm{BESQ}^{2\kappa}$):
-- For **$0 < \kappa < 1$** ($0 < h < \sigma_\xi^2/2$): $U(e^{-\lambda},1) \propto \lambda^{(\kappa-1)/2}$ and $U(z,1) \propto (1-z)^{\kappa-1}$, so
-  $$\tau_{\mathrm{ex}}(\kappa) = \frac{3-\kappa}{2} = \frac{3}{2} - \frac{h}{\sigma_\xi^2}, \qquad \alpha_{\mathrm{ex}}(\kappa) = 2-\kappa = 2 - \frac{2h}{\sigma_\xi^2}, \qquad \gamma_{\mathrm{ex}} = \frac{\alpha_{\mathrm{ex}}-1}{\tau_{\mathrm{ex}}-1} = 2,$$
-  truncated at $T_c \sim \varepsilon^{-1}$, $S_c \sim 2\sigma_\xi^2/\varepsilon^2$.
-- For **$\kappa > 1$**: $U(1,1) < \infty$ at $m=1$ (state $0$ becomes transient), $u_t \to u_\infty \sim C\varepsilon^\kappa$, and finite-duration returns obey $\alpha_{\mathrm{ex}} = \kappa$ for **all $\kappa > 1$** before cutoff. Moreover, for **$1 < \kappa < 3$**, expanding $U(e^{-\lambda},1) - U(1,1) \propto -\lambda^{(\kappa-1)/2}\int_0^\infty v^{-\kappa}[1-(v/\sinh v)^\kappa]\,dv$ gives $\tau_{\mathrm{ex}}(\kappa) = (1+\kappa)/2$ (preserving $\gamma_{\mathrm{ex}} = (\kappa-1)/[(\kappa-1)/2] = 2$).
+| Reported quantity | Support or rule |
+|---|---|
+| $\hat\tau,\hat\alpha$ | $S\ge3,\ D\ge2$, with no fitted upper cutoff. These are the original screen's marginal fits on a finite record. |
+| $\hat\tau_W,\hat\alpha_W$ | $3\le S\le50,\ 2\le D\le30$, with both likelihoods renormalized on the finite intervals. Other ranges are explicitly labeled. |
+| $\hat\gamma$ | Equal-weight regression of $\log\overline{S}_d$ on $\log d$, $2\le d\le30$. Include each $d$ with at least 25 avalanches, require at least three such $d$. |
+| Near-target **pair** | Only $\hat\tau\in[1.35,1.65]$ and $\hat\alpha\in[1.80,2.20]$. For a **window pair** use the same intervals on the two $W$ fits. |
 
-Thus even with zero threshold, zero noise, no filter, and $\Delta t = 1$, holding $h$ fixed as $m \to 1$ shifts $(\tau,\alpha)$ linearly away from $(3/2, 2)$; recovering $(3/2, 2)$ requires $\kappa \ll 1$ (and separated cascades require $\Lambda = h\,\mathbb{E}[T_{\mathrm{true}}] \sim \kappa\ln(1/\varepsilon) \ll 1$).
+The problem asks about two marginal exponents. We give those directly, then add the two KS distances and $\hat\gamma$ as diagnostics. An effective exponent is the likelihood projection just defined. Even reproducible projections near the benchmarks need not imply a power-law generating mechanism. We check width stability on the *same seed at every specified width*. A pass at each width on different seeds would be a weaker statement.
 
-### Theorem 3 — Closed-Form $\langle\mathrm{IEI}\rangle_{\mathrm{obs}}$ Formulas and the Homogeneous Poisson Null
-Because every excursion above $\theta$ yields one event, $r_{\mathrm{ev}} = 1/\langle\mathrm{IEI}\rangle_{\mathrm{obs}} = \mathbb{P}(Z_{t-1}\le \theta < Z_t)$. In the stationary Feller/CIR limit ($\varepsilon X_{s/\varepsilon} \to y(s)$ with $y \sim \mathrm{Gamma}(\kappa, \sigma_\xi^2/2)$, approaching OU as $\kappa\to\infty$):
+## 2. Analytic reference laws
 
-1. **White-noise limit ($\mathrm{SNR}=0$, exact):** $r_{\mathrm{ev}} = \Phi(z)[1-\Phi(z)]$ ($\langle\mathrm{IEI}\rangle = 4.000, 7.492, 44.979, 741.80$ for $z=0,1,2,3$).
-2. **Discrete zero-threshold Regime I ($\theta=0, \tau_f=0, \rho=0$, exact for Poisson offspring):** $r_{\mathrm{ev}} = \mathbb{P}(X_{t-1}=0)\,\mathbb{P}(I_t\ge 1) = e^{-h\mathbb{E}[T_{\mathrm{true}}]}(1-e^{-h})$. (At `r1_th0.0_m0.990/0.995/0.999`, simulated/exact ratios are `0.9991, 1.0013, 1.0011`.)
-3. **Unfiltered, noise-free ($\tau_f=0,\rho=0$, Regime II; asymptotically exact as $\varepsilon\to 0$):** Local step std is $\sigma_1(\theta) = \sqrt{m\theta + h}$, giving
-   $$r_{\mathrm{ev}} \simeq \frac{\sqrt{m\theta + h}}{\sqrt{2\pi}}\,f_{\Gamma(\kappa)}(\theta) \;\propto\; \varepsilon^{1/2} \;\implies\; \langle\mathrm{IEI}\rangle_{\mathrm{obs}} \propto \varepsilon^{-1/2} \ll \tau_c,$$
-   reducing to $\langle\mathrm{IEI}\rangle_{\mathrm{obs}} = \frac{2\pi}{\sqrt{1-m^2}} e^{z^2/2}$ for $\kappa\gg 1$. (Discrete half-integer threshold rounding accounts for the only two ratios outside $[0.90,1.15]$: `r2_h0.05_z0.0_m0.90` at `1.1615` and `m0.95` at `0.8333`, where $\theta = \mu_X \in [0.5, 1.0]$ jumps across the integer $1$.)
-4. **Smooth filtered, noise-free ($\tau_f > 0, \rho=0$, Regime III; exact Gaussian Rice as $\kappa\to\infty$, Gamma-matched approximation for finite $\kappa$):** With effective Gamma shape $\kappa_{\mathrm{eff}} = \mu_Y^2/\sigma_Y^2$ and $\sigma_{\dot{Y}} = \sigma_Y\sqrt{2(1-R_Y(1))}$,
-   $$r_{\mathrm{ev}} \simeq \frac{\sigma_{\dot{Y}}\sqrt{\theta/\mu_Y}}{\sqrt{2\pi}}\,f_{\Gamma(\kappa_{\mathrm{eff}})}(\theta) \;\xrightarrow{\;\kappa\gg 1,\; \delta t\ll\tau_f\ll\tau_c\;}\; \frac{1}{2\pi\sqrt{\tau_c\tau_f}}\,e^{-z^2/2}.$$
-   (For extreme filtering `tf500_nf0.0` at $\kappa=0.2$, the Gamma-matched approximation gives ratio `1.0946`.)
-5. **Noise-dominated filtered ($\rho > 0$, $\rho \gg \sqrt{\delta t^2/(2\tau_c\tau_f)}$, Regime IV; asymptotically exact for fixed $\rho$ as $\tau_f/\delta t\to\infty$, Gamma-CIR approximation for finite $\kappa$):** Using stationary shape $\kappa = 2h/m$ (as in `analyze.py`; at `tf500_nf0.2`, ratio is `0.9814` with $\kappa$ vs `1.1936` with $\kappa_{\mathrm{eff}}$),
-   $$r_{\mathrm{ev}} \simeq \mathbb{E}_{Y\sim\Gamma(\kappa,1)}\!\left[\Phi\!\left(\frac{\theta - Y}{\sigma_\eta}\right)\!\left(1-\Phi\!\left(\frac{\theta - Y}{\sigma_\eta}\right)\right)\right] \;\xrightarrow{\;\rho\ll 1,\;\kappa\gg 1\;}\; \frac{\rho}{\pi\sqrt{2}}\,e^{-z^2/2},$$
-   which is **independent of $m$**.
+### 2.1 Capacity of a single sampled channel
 
-**Exact Poisson Null at $\Delta t = \langle\mathrm{IEI}\rangle = 1/r_{\mathrm{ev}}$.** Empty-bin probability $q=e^{-1}$ yields $D\sim\mathrm{Geom}(q)$ ($\mathbb{E}[D]=e=2.7183$) and $\mathbb{E}[S]=e/(1-e^{-1})=4.3003$. Exact discrete CSN MLE (untruncated) gives:
-$$\hat{\tau}_{\mathrm{Pois}}[1+] = 1.6172\ (\mathrm{KS}=0.2323), \quad \hat{\tau}_{\mathrm{Pois}}[3+] = 2.3349, \qquad \hat{\alpha}_{\mathrm{Pois}}[1+] = 1.8340\ (\mathrm{KS}=0.1775), \quad \hat{\alpha}_{\mathrm{Pois}}[2+] = 2.3880.$$
+Between successive maxima there is at least one sample at or below the cutoff. The first and last of $S$ peaks in a span of $wD$ samples are separated by at least $2(S-1)$ and at most $wD-1$ sample intervals. Each occupied bin contributes at least one peak. Thus
+$$
+ \boxed{D\le S\le\left\lfloor\frac{wD+1}{2}\right\rfloor}.
+$$
+At fixed $w$, $\log E[S\mid D=d]/\log d\to1$ along unbounded duration support, if present. The same bounds force equal asymptotic survival indices if both marginals have power-law tails. This addresses **large $D$ at fixed width**. It does not rule out a fitted $\hat\gamma$ near 2 when the occupancy $\overline{S}_d/d$ is still increasing, or settle a joint limit with $w$ diverging as $m\to1$. [Derivation A](DERIVATIONS.md) includes the rounding detail for noninteger widths.
 
----
+The original observed, alternative peak-detection and white-noise rows have zero capacity violations in 14,181,162 avalanche instances, counting each rebinning separately. The largest $S/(wD)$ is 0.6000, possible for a span of five samples. The new scan checks the inequalities at emission and saves marginal counts and conditional sums.
 
-## 3. Verification of Exact Limiting Cases & Closed-Form Theory
+### 2.2 True lineages and raw zero-level excursions
 
-![PMF comparison](figures/fig1_pmf_comparison.png)
-*Figure 1: Log-binned size (a) and duration (b) distributions at $m=0.999$. Only raw spike-count binning without peak collapse, filtering, thresholding, or noise matches the true lineage $(S^{-3/2}, D^{-2})$ law across decades.*
+For one Poisson lineage, conditioning on the first generation gives $H_0(v)=0$, $H_{k+1}(v)=v\exp[m(H_k(v)-1)]$ for $H_k(v)=E[v^{S_{\rm true}}\mathbf1_{T\le k}]$. Taking the generating function limit and extracting coefficients gives the Borel law
+$$
+ \Pr(S_{\rm true}=s)=\frac{(ms)^{s-1}e^{-ms}}{s!}
+ \sim \frac{s^{-3/2}}{\sqrt{2\pi}\,m}\exp[-s(m-1-\log m)] .
+$$
+Its cutoff scale grows as $2/\varepsilon^2$. The survival sequence $p_k=\Pr(T>k)$ has $p_0=1$, $p_{k+1}=1-e^{-m p_k}$. At $m=1$, $p_k\sim2/k$ and $\Pr(T=k)=p_{k-1}-p_k\sim2/k^2$. At fixed $m<1$ the recursion eventually decays geometrically. The benchmark exponents describe a limit, with substantial short-duration deviations (§3).
 
-![Exact theory validation](figures/fig2_exact_theory.png)
-*Figure 2: (a) Theorem 2 zero-threshold unfiltered excursions at $m=0.9995$ (Poisson offspring, $5\times 10^7$ steps) vs $\tau=3/2-\kappa/2$, $\alpha=2-\kappa$ ($\kappa<1$) and $\alpha=\kappa$, $\tau=(1+\kappa)/2$ ($\kappa>1$). The small downward offset in $\hat{\alpha}$ matches the discrete-time Kolmogorov $\frac{1}{6}\ln k$ shift. (b) Zero-parameter parity plot of Theorem 3 $\langle\mathrm{IEI}\rangle_{\mathrm{obs}}$ across **110 runs** spanning 8 groups (median ratio $0.9972$, IQR $[0.9832, 1.0065]$).*
+For **raw** runs at nonzero drive, the exact stationary zero fraction is $\Pr(X_t=0)=\exp(-hE[T])$ by Poisson thinning of surviving families. For comparison at criticality start the process at zero. Put $R=\inf\{n\ge1:X_n=0\}$ and $A=\sum_{j=1}^R X_j$ for finite returns. A nonempty run has duration $R-1$ and area $A$. Multiplying contributions from the independent immigrant cohorts gives
+$$
+ u_n(\lambda)=E_0[e^{-\lambda\sum_{j=1}^n X_j}\mathbf1_{X_n=0}]
+ =\exp\left[-h\sum_{k=0}^{n-1}\left(1-H_k(e^{-\lambda})\right)\right].
+$$
+Decomposition at the first return gives $E_0[z^R e^{-\lambda A}\mathbf1_{R<\infty}]=1-1/\sum_{n\ge0}z^n u_n(\lambda)$. Here $z$ is a generating-function variable. With $\kappa=2h/\sigma_{\xi,c}^2$ evaluated at critical offspring variance and a finite third moment, the resulting **critical reference indices** are
 
-### 3.1 True Lineages, Zero-Threshold Excursions, and Raw Spike Binning
-| Case | Offspring | $m$ | $h$ | $\kappa$ | $P_0$ sim (exact) | $\hat{\tau}_{\mathrm{win}}$ (th.) | $\hat{\alpha}_{\mathrm{win}}$ (th.) | $\hat{\gamma}$ | $S_{\mathrm{opt}}$ (KS) | $D_{\mathrm{opt}}$ (KS) |
-|---|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| True lineage | Poisson | 0.999 | 0 | 0 | — | 1.499 (1.500) | 1.879 (2.000*) | 1.851 | 1.51 (0.008) | 1.99 (0.017) |
-| True lineage | binary | 0.995 | 0 | 0 | — | 1.470 (1.500) | 1.838 (2.000*) | 1.765 | 1.55 (0.023) | 1.73 (0.025) |
-| True lineage | geom | 0.995 | 0 | 0 | — | 1.509 (1.500) | 1.982 (2.000*) | 1.958 | 1.54 (0.007) | 2.00 (0.019) |
-| Raw spikes ($\Delta t=1$) | Poisson | 0.999 | 0.005 | 0.010 | — | 1.496 (1.495) | 1.807 (1.990*) | 1.847 | 1.51 (0.009) | 1.98 (0.015) |
-| Raw spikes ($\Delta t=2=\langle\mathrm{ISI}\rangle$) | Poisson | 0.990 | 0.005 | 0.010 | — | 1.496 (1.495) | 2.018 (1.990) | 1.931 | — | — |
-| Zero-excursion | Poisson | 0.9995 | 0.005 | 0.010 | 0.9316 (0.9323) | 1.497 (1.495) | 1.927 (1.990*) | 1.886 | 1.50 (0.009) | 1.98 (0.013) |
-| Zero-excursion | Poisson | 0.9995 | 0.050 | 0.100 | 0.4931 (0.4960) | 1.450 (1.450) | 1.827 (1.900*) | 1.928 | — | — |
-| Zero-excursion | Poisson | 0.9995 | 0.100 | 0.200 | 0.2457 (0.2460) | 1.402 (1.400) | 1.726 (1.800*) | 1.910 | 1.42 (0.014) | 1.78 (0.019) |
-| Zero-excursion | binary | 0.9995 | 0.100 | 0.200 | 0.2698 | 1.408 (1.400) | 1.703 (1.800*) | 1.858 | — | — |
-| Zero-excursion | geom | 0.9995 | 0.100 | 0.100 | 0.4399 | 1.456 (1.450) | 1.883 (1.900*) | 1.980 | — | — |
-| Zero-excursion | Poisson | 0.9995 | 0.200 | 0.400 | 0.0595 (0.0605) | 1.318 (1.300) | 1.554 (1.600*) | 1.883 | — | — |
-| Zero-excursion | Poisson | 0.9995 | 0.350 | 0.700 | 0.0074 (0.0074) | 1.232 (1.150) | 1.374 (1.300*) | 1.827 | 1.30 (0.028) | 1.39 (0.028) |
-| Zero-excursion | Poisson | 0.9995 | 0.500 | 1.001 | 0.00089 (0.00090) | 1.206 (n/a) | 1.308 (1.001) | 1.729 | — | — |
-| Zero-excursion | Poisson | 0.9995 | 0.750 | 1.501 | 0.00003 (0.00003) | 1.317 (1.251) | 1.415 (1.501) | n/a | — | — |
+| Drive | Size $\tau_{\rm ex}$ | Duration $\alpha_{\rm ex}$ |
+|---|---:|---:|
+| $0<\kappa<1$ | $(3-\kappa)/2$ | $2-\kappa$ |
+| $1<\kappa<3$ | $(1+\kappa)/2$ on finite returns | $\kappa$ on finite returns |
 
-*\*Discrete-time Kolmogorov shift lowers finite-window Poisson duration slopes relative to continuous-time asymptote $2.0$ (exact $m=1$ local slope is $1.84$ at $k=20$, $1.99$ at $k=500$). Note: the `S_ov` histogram overflow cap at $S=100{,}000$ drops $0.169\%$ (`true_lin_poisson_m0.9990`), $0.183\%$ (`raw_m0.9990_h0.0050_dt1`), and $0.227\%$ (`zex_poisson_m0.9995_h0.005`) of extreme tail counts during PMF loading, so `cutoff_tpl` $\approx 9.2\text{--}9.7\times 10^4$ in `analysis_results.json` reflects that histogram cap rather than the true Borel cutoff $S_c = 1.999\times 10^6$. On the saved PMFs, power law decisively beats exponential ($z_{\mathrm{exp}}=+113$ to $+256$), lognormal ($z_{\mathrm{LN}}=+14.0$ to $+36.7$, properly normalized with $-\frac{1}{2}\ln(2\pi)$), and stretched exponential ($z_{\mathrm{SE}}=+2.7$ to $+14.3$).*
+Each entry is one plus the corresponding survival index. This gives an exponent for probability per unit width over fixed-ratio intervals. [Derivation C](DERIVATIONS.md) gives the discrete calculation, including a finite-return duration mass index $\kappa$ for all $\kappa>1$, where there is also nonzero probability of never returning at criticality. We leave the marginal case $\kappa=1$ out of this table. The stationary simulations are subcritical. We do not infer a uniform cutoff law or a conditional-mean exponent from the ratio of two marginal indices.
 
----
+**Attribution.** The $0<\kappa<1$ exponents are the known ABBM drive-rate exponents for Barkhausen avalanches, $\tau=(3-c)/2,\ \alpha=2-c$. See [F. Colaiori, §§2.4.4 and 4.3, Eq. (64) and following discussion](https://arxiv.org/pdf/0902.3173). In the square-root diffusion approximation, normalizing activity by $\sigma_{\xi,c}^2/2$ gives $dV=(\kappa-kV)\,dt+\sqrt{2V}\,dB_t$ with a linear restoring rate $k$. On a positive excursion, changing time to accumulated area $du=V\,dt$ gives $dV=(\kappa/V-k)\,du+\sqrt{2}\,dB_u$, the normalized ABBM form in Colaiori §4.1, Eq. (34), with $c=\kappa$. The comparison of critical indices uses $k=0$. The calculation here connects the discrete branching renewal, including finite returns above unit drive, to the measurement comparison. See [Pakes (1971)](https://doi.org/10.1017/S1446788700010375) for critical branching with immigration and [Zubkov (1972)](https://doi.org/10.1137/1117018) for life-period tails and recurrence of zero. We claim no priority for the exponents.
 
-## 4. Phase Diagram of the Exact PC-002131 Operator as $m \to 1$
+### 2.3 Why the mean IEI changes
 
-![Scaling across regimes](figures/fig3_m_scaling_regimes.png)
-*Figure 3: Scaling of $\langle\mathrm{IEI}\rangle_{\mathrm{obs}}$ (a) and $\langle S_{\mathrm{obs}}\rangle$ at $\Delta t=\langle\mathrm{IEI}\rangle_{\mathrm{obs}}$ (b) versus $(1-m)^{-1}$ across all four regimes. (The small dip in the pink bandpass curve between $m=0.999$ and $m=0.9995$ is integer bin rounding of $\langle\mathrm{IEI}\rangle_{\mathrm{obs}}$ from $\Delta t=8$ to $\Delta t=7$.)*
+Each completed excursion generates one maximum and one upcrossing. Their intensities agree, although their event times differ. For a stationary ergodic record the long-run event rate per sample is
+$$
+ r_{\rm ev}=\Pr(Z_{t-1}\le\theta<Z_t).
+$$
+The long-run mean IEI is $1/r_{\rm ev}$ in samples. This identity gives two useful exact checks. Independent standard Gaussian samples give $r_{\rm ev}=\Phi(z)[1-\Phi(z)]$. At zero cutoff with unfiltered noise-free counts it gives $e^{-hE[T]}(1-e^{-h})$. In particular at fixed $h>0$ even this latter IEI will change as $m\to1$. Apparent constancy at low drive requires $hE[T]\ll1$ over the range considered.
 
-### 4.1 The Four Regimes
-1. **Regime I — Separated-Cascade Collapse ($h\mathbb{E}[T_{\mathrm{true}}] \ll 1$, fixed $\theta$, $\tau_f=0, \rho=0$):**
-   Each true cascade crossing $\theta$ emits a finite, $m$-invariant cluster of $O(\sqrt{\theta})$ excursion peaks (and **exactly 1** peak at $\theta=0$). At `h=0.005`, $m\in\{0.99,0.995,0.999\}$: $\theta=0$ gives $\langle\mathrm{IEI}\rangle=[208.6, 210.5, 213.8]$ (exact formula ratios `0.9991–1.0013`), $\langle S\rangle=[4.40, 4.30, 4.37]$, $\langle D\rangle=[2.83, 2.78, 2.81]$; $\theta=1.5$ gives $\langle\mathrm{IEI}\rangle=[355.6, 356.0, 356.7]$, $\langle S\rangle=[4.05, 4.01, 4.04]$, $\langle D\rangle=[2.12, 2.11, 2.13]$; $\theta=25.5$ approaches a finite constant ($[2160, 1640, 1342]$) as $\varepsilon\theta\to 0$. All reject power law vs exponential ($z_{\mathrm{exp}}=-18.0$ to $-35.9$, $\mathrm{KS}_{S\ge 3}=0.12\text{--}0.16$) with $\hat{\gamma}_{2\text{--}30}\in[0.93, 1.11]$.
+For the remaining original predictions let $g_p$ be a gamma density of shape $p$ and mean $\mu_X$, and let $\kappa_m=2h/m$ for the Poisson runs. The following are approximations in [analyze.py](analyze.py), with no fitted rate parameters.
 
-2. **Regime II — Diffusive Level-Crossing Splitting ($\tau_f=0, \rho=0$, fixed $z$ so $\theta \propto \varepsilon^{-1}$):**
-   Measured slopes $d\ln\langle\mathrm{IEI}\rangle_{\mathrm{obs}}/d\ln(1/\varepsilon)$ for $m\ge 0.99$ (up to $m=0.9998$ at $h=0.05$, $m=0.9995$ at $h=5.0$) are **`0.510, 0.510, 0.503`** ($h=0.05, z=0,1,2$) and **`0.498, 0.502, 0.497`** ($h=5.0, z=0,1,2$), confirming $\varepsilon^{-1/2}$ scaling. Intra-burst crossings yield bimodal IEIs ($\mathrm{CV}_{\mathrm{IEI}}$ grows to $6.54$ at $m=0.9998$). Binning at $\Delta t=\langle\mathrm{IEI}\rangle_{\mathrm{obs}}\propto\varepsilon^{-1/2}$ yields $\langle S_{\mathrm{obs}}\rangle$ slopes $0.155\text{--}0.360$ (bracketing the heuristic $1/4$), $\langle D\rangle\in[1.57, 2.53]$, $\hat{\gamma}_{2\text{--}30}\in[1.02, 1.20]$, and decisive rejection of power law ($\mathrm{KS}_{S\ge 3}=0.16\text{--}0.26$, $z_{\mathrm{exp}}=-26.5$ to $-39.5$ at $m=0.999$).
+* At a positive standardized level without filtering or noise, approximate the stationary density near the crossing by $g_{\kappa_m}$ and the local increment by a centered normal with variance $m\theta+h$. This gives $r_{\rm ev}\simeq g_{\kappa_m}(\theta)\sqrt{(m\theta+h)/(2\pi)}$, of order $\sqrt{\varepsilon}$ for $\theta$ of order $1/\varepsilon$. Integer thresholds at small population sizes can spoil the approximation.
+* For a smooth exponential filter without noise, the corresponding crossing estimate is $g_{\mu_Y^2/\sigma_Y^2}(\theta)\,\sigma_Y\sqrt{2(1-R_Y(1))}\sqrt{\theta/\mu_Y}/\sqrt{2\pi}$. In the slow, nearly Gaussian limit $1\ll\tau_f\ll\tau_c=1/(-\log m)$ it suggests an IEI proportional to $\sqrt{\tau_c\tau_f}$ at fixed $z$.
+* With independent Gaussian noise, write $p(y)=\Phi((\theta-y)/\sigma_\eta)$. The exact rate is $E[p(Y_{t-1})(1-p(Y_t))]$. When $Y$ is slow on the noise scale, replace the two values by one. The further approximation in the code uses $G\sim\operatorname{Gamma}(\kappa_m,1)$, $u=(\kappa_m+z\sqrt{\kappa_m(1+\rho^2)}-G)/(\rho\sqrt{\kappa_m})$ and $r_{\rm ev}\simeq E[\Phi(u)(1-\Phi(u))]$. This uses the unfiltered gamma shape in standardized units. It need not hold for arbitrary filters.
 
-3. **Regime III — Smooth Filtered Rice Regime ($\tau_f \gg \delta t_s, \rho=0$):**
-   Holding $\tau_f/\tau_c = 0.02$ fixed ($h=5.0, z=1.0, m=0.99\to 0.999$) gives $\langle\mathrm{IEI}\rangle_{\mathrm{obs}}=[157.1, 311.3, 1559.5]\propto\varepsilon^{-1}$ and an $m$-invariant non-power-law distribution ($\langle S\rangle=[4.99, 5.00, 5.04]$, $\langle D\rangle=[2.34, 2.33, 2.36]$, $\mathrm{KS}_{S\ge 3}=0.136$, $z_{\mathrm{exp}}=-16.5$). Sweeping $\tau_f=1\to 500$ at fixed $m=0.999, h=0.1, z=1$ increases $\langle\mathrm{IEI}\rangle$ ($624\to 13{,}106$) and drives the distribution monotonically to the Poisson null ($\mathrm{CV}_{\mathrm{IEI}}: 3.37\to 0.98$, $\langle S\rangle\to 4.15$, $\langle D\rangle\to 2.62$).
+Across the 110 original rows evaluated by these formulas the ratio **simulated IEI divided by predicted IEI** has median 0.9972, interquartile range 0.9832–1.0065 and range 0.8333–1.1615. The IEIs span 4 to about 13,106 samples. Rate agreement alone gives no distributional result for avalanches. In particular, when $Y_t$ wanders slowly, the conditional chance of repeated crossings can be high in some intervals and very small in others, even at the same overall mean rate.
 
-4. **Regime IV — Noise-Chatter Modulation ($\rho > 0$) and Low-SNR Cox Illusion:**
-   Noise pins $\langle\mathrm{IEI}\rangle_{\mathrm{obs}}$ nearly independent of $m$ and $\tau_f$ (`tf1..500_nf0.2`: $\langle\mathrm{IEI}\rangle\in[119.9, 124.4]$) while chatter bursts during slow crossings widen $\mathrm{CV}_{\mathrm{IEI}}$ ($6.7\to 10.8$) and $\langle S\rangle$ ($20.2\to 40.5$, $\mathrm{KS}_{S\ge 3}=0.23\to 0.34$). Bandpass filtering at $z=0, \rho=0.2$ creates a chatter-band plateau (`bp50_z0_nf02_m0.9990`, Table 4.2) even at $m=0.99$. At **high noise ($\rho=0.8\text{--}1.5, z=2.0\text{--}2.5$)**, the `[10/10]` sweep confirms the 4th illusion mechanism (no bandpass needed; strengthens as $m\to 1$):
-   - `cox_m0.990_h5_tf5_nf1.0_z2.0`: $S[3+]=1.78$ ($\mathrm{KS}=0.108, z_{\mathrm{exp}}=-17.9$), $D[2+]=2.43$ ($z_{\mathrm{exp}}=-42.8$).
-   - `cox_m0.999_h5_tf5_nf1.0_z2.0`: $S[3+]=1.69$ ($\mathrm{KS}=0.032, z_{\mathrm{exp}}=+50.6, z_{\mathrm{LN}}=-20.2$), $D[2+]=2.02$ ($\mathrm{KS}=0.039, z_{\mathrm{LN}}=-18.4$), $\hat{\gamma}=1.585$; virtually identical for $\tau_f=0$ ($S[3+]=1.70, D[2+]=2.02, \hat{\gamma}=1.582$), $\tau_f=50$ ($1.68, 1.98, 1.614$), and $h=50$ ($1.72, 2.04, 1.555$).
-   - `cox_m0.9995_h5_tf5_nf1.0_z2.0`: $S[3+]=1.74$ ($\mathrm{KS}=0.019$), $D[2+]=2.03$ ($\mathrm{KS}=0.016$), $\hat{\gamma}=1.542$ — closer to power law in KS, still curved!
-   - `cox_m0.999_h0.5_tf5_nf1.3_z2.0`: $S[3+]=1.74$ ($\mathrm{KS}=0.027, z_{\mathrm{LN}}=-26.4$), $D[2+]=2.10$ ($\mathrm{KS}=0.020, z_{\mathrm{LN}}=-12.1$), $\hat{\gamma}=1.604$.
-   - `cox_m0.999_h0.1_tf5_nf1.5_z2.5`: $S[3+]=1.60$ ($\mathrm{KS}=0.051, z_{\mathrm{LN}}=-15.1$), $D[2+]=2.21$ ($\mathrm{KS}=0.036, z_{\mathrm{LN}}=-9.4$), $\hat{\gamma}=1.907$ (transient $\hat{\gamma}>1$ from $\Delta t/\delta t_s = 125 \gg 1$!).
-   - Raising $\rho$ further ($\rho=2.0\text{--}3.0, z=2.5$) reverts smoothly toward the white-noise Poisson null (`cox_m0.999_h0.1_tf5_nf3.0_z2.5`: $\langle S\rangle=4.72, \langle D\rangle=2.00, S[3+]=2.25, D[2+]=2.70$).
+## 3. Calibrating the original screen
 
-![Phase map](figures/fig4_phase_map_nf_z.png)
-*Figure 4: Full $(\rho, z)$ phase map for the exact PC-002131 operator at $m=0.999, h=0.1, \tau_f=5, \Delta t=\langle\mathrm{IEI}\rangle_{\mathrm{obs}}$ (white cells in $\hat{\gamma}$ have $<3$ duration bins with $\ge 25$ avalanches).*
+### 3.1 Why the true lineage can fail
 
-### 4.2 Rigorous Illusion & LLR Summary (All Values Generated from `summary.csv` / `analysis_results.json`)
-All $z_{\mathrm{exp}}$ and $z_{\mathrm{LN}}$ values are computed at fixed $x_{\min}=3$ for $S$ (and $x_{\min}=2$ for $D$); $z_{\mathrm{SE}}$ and $\hat{\alpha}_{\mathrm{opt}}$ use optimal CSN $x_{\min}^{\mathrm{opt}}$ (shown in parentheses for $S$).
+The original strict rule combined the near-target pair with $1.70\le\hat\gamma\le2.30$ and **both** $\mathrm{KS}_S<0.03$ **and** $\mathrm{KS}_D<0.03$. Applying it to [the original table](data/summary.csv) gives **1/6** true-lineage, **1/5** raw-spike and **0/143** original core passes.
 
-| Configuration ($\Delta t\approx\langle\mathrm{IEI}\rangle_{\mathrm{obs}}$ except raw/Villegas) | $\hat{\tau}[1+]$ | $\hat{\tau}[3+]$ (KS) | $z_{\mathrm{exp}}$ | $z_{\mathrm{LN}}$ | $z_{\mathrm{SE}}$ ($x_{\min}^{\mathrm{opt}}$) | $\hat{\alpha}_{\mathrm{opt}}$ (KS) | $D[2+]\, z_{\mathrm{LN}}$ | $\hat{\gamma}_{2\text{--}30}$ | Verdict |
-|---|---:|---:|---:|---:|---:|---:|---:|---:|---|
-| `true_lin_poisson_m0.9990` | 1.495 | 1.51 (0.009) | +256.2 | +36.7 | +14.3 (2) | 1.99 (0.017) | −74.5 | 1.851 | True BP |
-| `raw_m0.9990_h0.0050_dt1` | 1.490 | 1.51 (0.009) | +112.7 | +15.1 | +2.7 (3) | 1.98 (0.015) | −33.2 | 1.847 | True BP |
-| `wn_z2.0` (white noise) | 1.612 | 2.32 (0.120) | −63.2 | −61.1 | −4.7 (15) | 6.03 (0.034) | −59.9 | 1.001 | Poisson null |
-| `r1_th0.0_m0.999` | 1.613 | 2.32 (0.117) | −35.9 | −35.7 | −1.4 (18) | 5.11 (0.041) | −35.3 | 0.994 | Poisson null |
-| `r1_th1.5_m0.999` | 1.642 | 2.38 (0.118) | −28.1 | −27.3 | −1.7 (15) | 5.94 (0.017) | −20.5 | 1.003 | Cluster-Poisson |
-| `r2_h0.05_z1.0_m0.9990` | 1.412 | 1.73 (0.191) | −26.5 | −25.1 | −2.7 (23) | 4.63 (0.044) | −7.6 | 1.129 | Curved/exp |
-| `r2_h5.00_z1.0_m0.9990` | 1.431 | 1.74 (0.187) | −39.5 | −37.6 | −4.7 (23) | 5.17 (0.043) | −19.1 | 1.087 | Curved/exp |
-| `r3_h5_tf002tc_m0.999` | 1.575 | 2.16 (0.136) | −16.5 | −15.8 | −2.2 (13) | 4.37 (0.051) | −10.6 | 1.059 | Curved/exp |
-| `pz_nf0.00_z1.0` | 1.531 | 2.07 (0.151) | −16.8 | −15.5 | −2.2 (13) | 4.68 (0.054) | −6.3 | 0.970 | Curved/exp |
-| `pz_nf0.20_z0.0` | 1.738 | 1.77 (0.091) | +25.6 | −45.0 | −42.2 (1) | 2.00 (0.042) | −42.9 | 1.292 | LN/SE crossover |
-| `pz_nf0.20_z1.0` | 1.355 | 1.51 (0.232) | −49.5 | −47.2 | −14.4 (25) | 4.66 (0.046) | −21.4 | 1.122 | Bimodal chatter |
-| `pz_nf0.50_z1.0` | 1.663 | 1.53 (0.133) | −1.7 | −36.0 | +16.4 (1) | 1.98 (0.036) | −31.1 | 1.404 | LN chatter |
-| `bp50_z0_nf02_m0.9990` | 1.589 | 1.71 (0.062) | +68.3 | −81.1 | −97.0 (1) | 1.72 (0.042) | −76.0 | 1.113 | BP LN/SE chatter |
-| `cox_m0.999_h5_tf5_nf1.0_z2.0` | 1.673 | 1.69 (0.032) | +50.6 | −20.2 | −9.6 (1) | 1.93 (0.025) | −18.4 | 1.585 | Low-SNR Cox LN |
-| `cox_m0.999_h0.1_tf5_nf1.5_z2.5` | 1.861 | 1.60 (0.051) | +30.5 | −15.1 | −10.2 (3) | 2.29 (0.013) | −9.4 | 1.907 | Low-SNR Cox LN |
-| `cox_m0.999_h0.5_tf5_nf1.3_z2.0` | 1.798 | 1.74 (0.027) | +63.5 | −26.4 | +18.5 (1) | 2.08 (0.007) | −12.1 | 1.604 | Low-SNR Cox LN |
-| `vil_h5_z1.0_area_above`† | 1.370 | 1.37 (0.099) | +57.2 | −39.8 | −30.8 (1) | 1.67 (0.088) | −95.9 | 1.629† | RW area ($4/3,3/2,3/2$) |
-| `vil_h5_z1.0_area_zero`† | 1.165 | 1.22 (0.314) | −1.0 | −164.5 | −82.9 (17) | 1.67 (0.088) | −95.9 | 1.036† | Villegas $\theta T$ bias |
+The discrete Poisson law itself explains part of the failure. [calibrate.py](calibrate.py) solves the population likelihood equation directly from the survival sequence $p_k$. For example, the conditional mean log duration is
+$$
+ E[\log T\mid T\ge2]=\log 2+\sum_{k\ge2}\frac{p_k}{p_1}\log(1+1/k).
+$$
+Differentiating $H_k$ gives the exact mean size at each duration. [Derivation B](DERIVATIONS.md) bounds numerical tail truncation. The columns with a plus sign have only a lower cutoff. The values below are from [lineage_reference.csv](data/lineage_reference.csv). The $m=1$ row is a one-founder reference, with no stationary drive.
 
-*†For `villegas_compare`, discrete area units are $0.5\sigma_Y$; `vil_h5_z1.0_area_above` gives `tau_3=1.45` at $x_{\min}=10$ in `summary.csv` and `1.37` at $x_{\min}=3$ in `analysis_results.json`, and `gam_2_30` fits $D\in[50,300]$. Full 37-PMF tables live in [analysis_results.json](file://data/analysis_results.json).*
+| $m$ | $\tau_{3+}$ | $\mathrm{KS}_S$ | $\alpha_{2+}$ | $\mathrm{KS}_D$ | $\alpha_{2:30}$ | $\gamma_{2:30}$ | $\gamma_{5:100}$ |
+|---:|---:|---:|---:|---:|---:|---:|---:|
+| 0.95 | 1.6359 | 0.0407 | 1.8767 | 0.0724 | 1.6247 | 1.6533 | 1.7322 |
+| 0.99 | 1.5349 | 0.0177 | 1.7756 | 0.0573 | 1.5899 | 1.6672 | 1.8446 |
+| 0.995 | 1.5185 | 0.0117 | 1.7592 | 0.0535 | 1.5888 | 1.6676 | 1.8490 |
+| 0.999 | 1.5023 | 0.0048 | 1.7432 | 0.0491 | 1.5884 | 1.6678 | 1.8504 |
+| 0.9995 | 1.4997 | 0.0035 | 1.7407 | 0.0483 | 1.5884 | 1.6678 | 1.8505 |
+| 0.9998 | 1.4979 | 0.0027 | 1.7390 | 0.0477 | 1.5884 | 1.6678 | 1.8505 |
+| 0.9999 | 1.4972 | 0.0024 | 1.7384 | 0.0475 | 1.5884 | 1.6678 | 1.8505 |
+| 1 | 1.4964 | 0.0021 | 1.7376 | 0.0472 | 1.5884 | 1.6678 | 1.8505 |
 
-### 4.3 Drive-Rate ($h$), Bin-Width ($\Delta t$), and Bin-Phase Sensitivity
-- **Drive rate $h$** (`m=0.995, tau_f=5, z=1`): Increasing $h=0.005\to 5.0$ ($\kappa=0.01\to 10$) lowers $\langle\mathrm{IEI}\rangle_{\mathrm{obs}}$ ($2995\to 347$ at $\rho=0$; $1023\to 44.6$ at $\rho=0.2$) and raises $\mathrm{CV}_{\mathrm{IEI}}$ ($1.30\to 1.57$ at $\rho=0$; $2.36\to 3.93$ at $\rho=0.2$), raising $\langle S\rangle$ from $3.94\to 4.85$ ($\rho=0$) and $5.29\to 10.56$ ($\rho=0.2$).
-- **Bin width $\Delta t$** (`r2_h0.05_z1.0_m0.9990`, $\Delta t/\langle\mathrm{IEI}\rangle=0.1\text{--}4.0$): $\langle S\rangle$ grows ($4.18\to 19.27$), $\hat{\tau}_{\mathrm{win}}$ drops ($2.03\to 0.77$), $\mathrm{KS}_{S\ge 3}$ worsens ($0.14\to 0.23$), $\hat{\gamma}_{2\text{--}30}\in[1.03,1.14]$. On `bp50_z0_nf02_m0.9990`, $\Delta t/\langle\mathrm{IEI}\rangle=0.5\to 4.0$ turns an exponential distribution ($\langle S\rangle=3.46$) into a bimodal hump ($\langle S\rangle=42.95, \hat{\gamma}=1.45$).
-- **Bin phase** (`r2_h0.05_z1.0_m0.9990`, 4 shifts $\phi\in\{0,139,278,417\}$): invariant ($\langle S\rangle\in[10.85,10.94]$, $\hat{\tau}_{\mathrm{win}}\in[1.198,1.206]$, $\hat{\alpha}_{\mathrm{win}}\in[3.081,3.144]$).
+For size we integrate the generating function to obtain the Borel log moment. At $m=0.9998$, the observed fresh means at point A (§4.1) exceed the **same-support lineage projections** by about 0.130 for size and 0.309 for duration. A recording can therefore look close to the benchmark pair while giving different slopes from its own lineage control.
 
-### 4.4 Robustness: Filter Kernel, Offspring Law, and Spitzner Variant
-- **Gaussian FIR vs exponential filter** (`m=0.999, h=0.1, tau_f=5, z=1`): At $\rho=0.2$, `gauss_tf5_nf0.2_z1` ($119.3, 20.62, \hat{\tau}_{\mathrm{win}}=0.672, \hat{\gamma}=1.153$) closely matches `tf5_nf0.2` ($120.4, 20.76, 0.666, 1.137$).
-- **Offspring law** (`m=0.995, h=0.1, tau_f=5, nf=0.2, z=1`): Poisson ($120.6, 9.38, \hat{\tau}_{\mathrm{win}}=1.339$) and binary ($120.2, 9.50, 1.324$) agree closely; geometric ($\sigma_\xi^2\approx 2m$) shifts to $176.2, 8.44, 1.465$ with the same non-power-law shape ($\mathrm{KS}_{S\ge 3}=0.171$).
-- **Spitzner (1910.09984) above-mean excursion variant:** Collapsing each above-mean excursion to at most one peak sends all $z\ge 1$ runs back to the Poisson null (`sp_z1.0..3.0_nf0.0`: $\langle S\rangle=4.47\text{--}4.49, \langle D\rangle=2.92\text{--}2.95, \hat{\tau}[1+]=1.60\text{--}1.61, \hat{\alpha}[1+]=1.78\text{--}1.79$).
+There were also two bookkeeping issues. The legacy column named `gam_2_30` used **5–100** for true and raw controls and **2–30** for observed avalanches. The control size fit also omitted counts above 100,000. We preserved the historical table and replayed all 11 controls, retaining their [full counts](data/control_hist.csv.gz). The [common fits](data/control_fits.csv) use 2–30 for $\gamma$ and restore the overflow. For the $m=0.999$ Poisson lineage, 1,693 of a million sizes exceeded the cap. Restoring them moves $\hat\tau$ from 1.5105 to 1.5020. Changing the regression support moves $\hat\gamma$ from 1.8506 to 1.6663. The strict counts are unchanged. For the original mean-IEI observation rows the largest observed size is 1,477 and the largest duration is 231, both below the histogram caps.
 
-### 4.5 Convergence, Multi-Seed Error Bars, and Continuous-Time Cadence Refinement
-- **Trajectory length ($N=5\times 10^6\to 2\times 10^7\to 8\times 10^7$):**
-  - `len_r2`: $\langle\mathrm{IEI}\rangle=[552.2, 563.0, 570.0]$, $\langle S\rangle=[11.18, 10.84, 10.98]$, $\hat{\tau}_{\mathrm{win}}=[1.192, 1.199, 1.198]$, $\hat{\alpha}_{\mathrm{win}}=[3.020, 3.118, 3.068]$.
-  - `len_bp`: $\langle\mathrm{IEI}\rangle=[7.315, 7.328, 7.302]$, $\langle S\rangle=[8.835, 8.846, 8.876]$, $\hat{\tau}_{\mathrm{win}}=[1.422, 1.423, 1.421]$, $\hat{\alpha}_{\mathrm{win}}=[1.497, 1.499, 1.499]$, $\hat{\gamma}=[1.083, 1.083, 1.084]$.
-- **5-seed SEs ($N=2.5\times 10^7$ each):** `se_r2`: $\langle\mathrm{IEI}\rangle=569.24\pm 3.49$, $\langle S\rangle=10.89\pm 0.04$, $\hat{\tau}_{\mathrm{win}}=1.206\pm 0.007$, $\hat{\gamma}=1.085\pm 0.006$; `se_bp`: $7.48\pm 0.04$, $9.30\pm 0.39$, $1.445\pm 0.010$, $1.096\pm 0.007$; `se_r4`: $121.33\pm 0.62$, $20.71\pm 0.20$, $0.678\pm 0.006$, $1.143\pm 0.003$.
-- **Continuous-time pumped BP (`2109.10292`, $r/s=0.02, \gamma/s=0.1, \tau_f=2, z=1$) vs $\delta t_s = 1.0, 0.5, 0.25, 0.125$:** Noise-free ($\rho=0$): $\langle\mathrm{IEI}\rangle=[208.38, 200.12, 192.50, 188.19]$, $\langle S\rangle=[4.19, 4.15, 4.27, 4.26]$ (converges to finite Rice limit). Noisy ($\rho=0.2$): $\langle\mathrm{IEI}\rangle=[103.68, 58.42, 28.82, 15.05]$ scales linearly with $\delta t_s$ while $\langle S\rangle=[5.02, 6.61, 10.06, 14.32]$ diverges as $\delta t_s\to 0$ (Nyquist noise chatter).
+The older likelihood comparison also favors a lognormal over the untruncated duration power law for this **true lineage**, $z_{\rm LN}=-74.5$ on $D\ge2$ (raw $h=0.005$ control, $-33.2$). This is evidence about the fitted shapes on a specified support. It cannot by itself disqualify an effective fit. We use the historical likelihood scores only descriptively. The alternatives use approximate normalization, and neither independence of observed avalanches nor a standard normal calibration is assumed.
 
----
+### 3.2 Control envelope and sensitivity
 
-## 5. Limitations & Open Extensions
+For the six lineages, the largest absolute deviations from $(1.5,2,2)$ on common supports are $(0.13485,0.27921,0.41778)$. Round each outward in increments of 0.05. The largest of the two KS distances is 0.08951 for the binary lineage, whose size has odd support. Round the common upper bound outward in steps of 0.02. The resulting **in-sample descriptive screen** is
+$$
+ 1.35\le\hat\tau\le1.65,\quad 1.70\le\hat\alpha\le2.30,\quad
+ 1.55\le\hat\gamma\le2.45,\quad
+ \max(\mathrm{KS}_S,\mathrm{KS}_D)<0.10 .
+$$
+It admits all six by construction. It also admits four of five raw-spike controls and zero of four white-noise controls. The raw $m=0.999,h=0.05$ run misses with $\hat\alpha=1.6793$. Raw controls can merge families. Only the six lineage controls determined the limits. The cutoffs are not significance levels. Applying the same rounding rule to only the four Poisson lineages gives half widths of 0.15, 0.30 and 0.35 with a KS ceiling of 0.08. That variant admits 5/6 lineages across all offspring laws, 4/5 raw controls and 1/143 core rows.
 
-- **Scope:** Strictly single-channel (population spike count), matching PC-002131. Multi-electrode arrays ($N_E\gg 1$) with spatial volume conduction lift Theorem 1's bound to $N_E T_{\mathrm{obs}}/(2\delta t_s)$ (`1910.09984`).
-- **Analytic gap (weakest step):** No exact closed-form bivariate avalanche PMF $P(S_{\mathrm{obs}}, D)$ is derived for the filtered+noisy excursion-max point process (nor the exact asymptotic exponent of $\langle S_{\mathrm{obs}}\rangle(\varepsilon)$ in Regime II, where measured slopes span $0.155\text{--}0.360$ around the heuristic $1/4$).
-- **Numerical ceiling:** Discrete-time runs reach $m=0.9998$ ($\tau_c=5000$, $N=6\times 10^7$); continuous-time cadence refinement tests $r/s=0.02, z=1$. Colored ($1/f^\beta$) noise and non-stationary drive are not tested.
+Each row below specifies symmetric half widths around $(1.5,2,2)$ and the strict KS ceiling on **each marginal**. All use common-window controls. [sensitivity.csv](data/sensitivity.csv) also includes the published-column variant, looser rules and passing labels.
 
----
+| Half widths $(\tau,\alpha,\gamma)$ | Both KS below | Lineage /6 | Raw /5 | Core /143 |
+|---|---:|---:|---:|---:|
+| (0.15, 0.20, 0.30) original | 0.03 | 1 | 1 | 0 |
+| (0.15, 0.30, 0.45) | 0.03 | 1 | 1 | 0 |
+| (0.15, 0.30, 0.45) | 0.06 | 4 | 4 | 1 |
+| (0.15, 0.30, 0.45) | 0.08 | 5 | 4 | 1 |
+| (0.15, 0.30, 0.45) | 0.09 | 6 | 4 | 2 |
+| **(0.15, 0.30, 0.45)** | **0.10** | **6** | **4** | **2** |
+| (0.15, 0.30, 0.45) | 0.15 | 6 | 4 | 3 |
+| (0.15, 0.35, 0.45) | 0.10 | 6 | 5 | 2 |
+| (0.20, 0.30, 0.45) | 0.10 | 6 | 4 | 6 |
+| (0.25, 0.30, 0.45) | 0.10 | 6 | 4 | 8 |
 
-## Reproduction
+The [two passing core rows](data/core_flags.csv) have $(m,h,\tau_f)=(0.999,0.1,5)$. At $(\rho,z)=(1,2)$ the estimates are $(1.5437,2.0230,1.6331)$ with KS $(0.0801,0.0646)$. At $(1.5,2.5)$ they are $(1.5976,2.2129,1.9067)$ with KS $(0.0510,0.0358)$. The second misses the narrower duration target. If one uses the legacy control $\gamma$ ranges and keeps the original $\gamma$ tolerance of 0.30 while widening the other limits as above, the counts are 6/6, 4/5 and 1/143. That mixes regression supports.
 
-All code, compact CSV data (`data/summary.csv`, `data/analysis_results.json`, `data/pmf/*.csv`), and figures (`2.3 MB` total) live in `submission/PC-002131/`. Deterministic single-core reproduction (~7.9 min, 0 compiler warnings under `-Wall -Wextra`):
+The denominator stays as in the posted analysis. From the 214 original rows select the exact observation rule, zero phase, at least 200 avalanches and the rounded one-IEI bin (164 rows). Removing length and seed checks leaves 143 labeled rows, including eight continuous-time checks. Three parameter settings were sampled twice under distinct labels, giving 140 distinct settings. All six rows at the three repeated settings fail the calibrated screen. Two missing $\gamma$ fits count as failures. The targeted scan in §4 is reported separately.
 
-```bash
-bash submission/PC-002131/run_all.sh
-```
+## 4. Is there a local regime near (3/2, 2)?
 
-Key files: [sim_avalanche.cpp](file://sim_avalanche.cpp), [analyze.py](file://analyze.py), [run_all.sh](file://run_all.sh), [summary.csv](file://data/summary.csv), [analysis_results.json](file://data/analysis_results.json).
+### 4.1 Replays and fresh records
+
+**The evidence supports a local regime for specified fits and widths.** We use the original marginal intervals of §1.2, which allow a 10% deviation from each benchmark. This is a weaker statement than constancy of either slope. We ask separately whether both KS distances and the conditional-size slope also meet the original or calibrated limits. All rows in this section have exponential filtering with $\tau_f=5$.
+
+| Point | $m$ | $h$ | $\rho$ | $z$ | Replayed seeds | Fresh seeds |
+|---|---:|---:|---:|---:|---|---|
+| A | 0.9998 | 0.5 | 1.3 | 2.85 | 777000–777004 | 810000–810004 |
+| B | 0.999 | 0.1 | 1.5 | 2.5 | 10105 | 810100–810104 |
+| C | 0.999 | 0.5 | 1.5 | 2.5 | 10113 | 810200–810204 |
+| D | 0.999 | 5 | 1.5 | 2.5 | 10111 | 810300–810304 |
+
+The specified old grid location has three drive values. [Replaying the original procedure](data/replay.csv) reproduces all three 30-million-step rows. Their short-window pairs at one IEI are respectively $(1.615,2.037)$, $(1.629,1.977)$ and $(1.610,2.009)$. The corresponding lower-cutoff pairs are $(1.598,2.213)$, $(1.691,2.167)$ and $(1.761,2.198)$. For A, the [original recording routine](replay.cpp) and the [multi-threshold routine](scan.cpp) agree at the original precision on 75 binnings of the five reviewer records.
+
+The next table uses **60 million samples per record**. Entries are arithmetic means of individual fits, with sample standard deviations across five seeds. $L$ is in samples. The last column gives counts out of five in the order **pair / window pair / original strict / calibrated**. No screen is applied to the average.
+
+| Records | $L$ | $\hat\tau$ | $\hat\alpha$ | $\hat\gamma$ | KS size, duration | $\hat\tau_W,\hat\alpha_W$ | Counts |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| A reviewer | 195.3 | 1.628 ± .004 | 2.044 ± .012 | 1.915 ± .026 | .0282, .0277 | 1.706, 1.904 | 5 / 0 / 4 / 5 |
+| A fresh | 194.1 | 1.628 ± .004 | 2.048 ± .009 | 1.898 ± .033 | .0277, .0249 | 1.717, 1.912 | 5 / 0 / 5 / 5 |
+| B fresh | 129.9 | 1.601 ± .003 | 2.233 ± .008 | 1.849 ± .029 | .0538, .0410 | 1.579, 2.065 | 0 / 5 / 0 / 5 |
+| C fresh | 112.4 | 1.693 ± .002 | 2.169 ± .008 | 1.810 ± .009 | .0327, .0454 | 1.645, 1.984 | 0 / 3 / 0 / 0 |
+| D fresh | 139.3 | 1.772 ± .003 | 2.207 ± .006 | 1.731 ± .015 | .0352, .0584 | 1.646, 2.023 | 0 / 3 / 0 / 0 |
+
+At A, **seed 777003 misses only on size KS**, 0.030346 (duration KS 0.025652). Seed 810001 has size KS 0.0299983, which would print as 0.0300 in the old table. We compare before rounding in the new scans. Even the smallest A record here has 4,376 avalanches with $S\ge3$ and 5,087 with $D\ge2$. These counts are not independent sample sizes. [Per-record values](data/centers.csv) and [summaries](data/widths.csv) include support counts and the number of eligible duration levels.
+
+### 4.2 Changing bin width on the same peaks
+
+Use $b=0.5,0.75,0.8,0.9,0.95,1,1.05,1.1,1.2,1.25,1.5,2$. Each recording and cutoff has its own $L$. The width changes while the peak list stays fixed. Table entries are fresh-seed means of the size and duration exponents, in that order, with [paired changes](data/paired_changes.csv) computed within each record.
+
+| Point | Fit | $b=0.8$ | $b=0.9$ | $b=1$ | $b=1.1$ | $b=1.2$ |
+|---|---|---:|---:|---:|---:|---:|
+| A | Lower cutoffs | 1.660, 2.059 | 1.641, 2.049 | 1.628, 2.048 | 1.616, 2.039 | 1.606, 2.037 |
+| B | Lower cutoffs | 1.612, 2.186 | 1.605, 2.210 | 1.601, 2.233 | 1.598, 2.254 | 1.595, 2.272 |
+| A | Short windows | 1.762, 1.963 | 1.728, 1.932 | 1.717, 1.912 | 1.689, 1.886 | 1.675, 1.877 |
+| B | Short windows | 1.591, 2.009 | 1.585, 2.037 | 1.579, 2.065 | 1.582, 2.091 | 1.581, 2.112 |
+| C | Short windows | 1.695, 2.007 | 1.668, 1.995 | 1.645, 1.984 | 1.622, 1.984 | 1.606, 1.978 |
+| D | Short windows | 1.715, 2.064 | 1.678, 2.041 | 1.646, 2.023 | 1.614, 2.007 | 1.586, 1.994 |
+
+* **A.** All ten seeds meet the lower-cutoff pair criterion at **all five** widths $b=0.9,0.95,1,1.05,1.1$. None meet it at 0.8. At 0.5 and 2 the fresh mean size slopes are 1.727 and 1.550. Even from 0.9 to 1.1, the paired change in size slope is $-0.0250\pm0.0019$, distinguishable from seed scatter. The paired duration change is $-0.0100\pm0.0102$. The original strict counts at 0.9, 1 and 1.1 are 3, 4 and 0 out of five for the reviewer records and 5, 5 and 1 for the fresh records. Only one of ten passes that full screen at all five widths. For example, the fresh mean duration KS rises from 0.0253 at 0.9 to 0.0315 at 1.1. All ten pass the calibrated screen throughout this five-width check.
+* **B.** All five fresh seeds meet the short-window pair criterion at every one of the seven widths from 0.8 through 1.2. Even here the duration estimate changes systematically, by $+0.0538\pm0.0049$ from 0.9 to 1.1. At $b=2$ its mean reaches 2.296. Removing the upper bounds already moves $\hat\alpha$ above 2.2 at $b=1$.
+* **C and D.** The short-window mean size slopes are just inside the target at one IEI. At each point the number of window pairs at $b=0.9,1,1.1$ is 0, 3 and 5 out of five. No seed at either point passes all five nearby widths. The paired shifts in $\hat\tau_W$ from 0.9 to 1.1 are $-0.0458\pm0.0046$ and $-0.0645\pm0.0031$. The lower-cutoff size slopes also move, from 1.707 to 1.681 and from 1.791 to 1.754, respectively.
+
+![Fresh-record slopes versus bin width for both fit conventions](figures/fig5_widths.png)
+
+*Figure 5. Points show seed means. Shading marks the target intervals, held fixed across the two fit conventions. The width axis uses the requested multiplier before integer rounding.*
+
+Changing the bin origin alone gives a further check. At $b=1$ use $\phi=j\lfloor w/4\rfloor$ for $j=0,1,2,3$. Across those origins, fresh A means range from 1.6284 to 1.6299 for size and 2.0416 to 2.0483 for duration. The original strict counts are 5, 4, 3 and 4 out of five ([phases.csv](data/phases.csv)). With **exact real** width $L$ and zero phase, the reviewer records give 3/5 strict passes and 5/5 marginal pairs. Binning by integer division of the rational times in [length.cpp](length.cpp) avoids floating-point edge decisions. Rounding $L$ moves the edges throughout the record, even when the relative width change is small.
+
+### 4.3 Finite windows, curvature and conditional size
+
+Here are the fresh-record means at $b=1$ for different finite upper limits, using the same lower limits throughout. Fit ranges beyond the original short windows are sensitivity checks. The final column counts records meeting the pair criterion **at every one of seven widths from 0.8 to 1.2**, for $S=3$–$500,D=2$–$30$.
+
+| Point | $\tau_{3:50}$ | $\tau_{3:100}$ | $\tau_{3:200}$ | $\tau_{3:500}$ | $\alpha_{2:30}$ | $\alpha_{2:60}$ | Seven widths |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| A | 1.717 | 1.670 | 1.631 | 1.594 | 1.912 | 1.936 | 5/5 |
+| B | 1.579 | 1.505 | 1.449 | 1.465 | 2.065 | 2.152 | 5/5 |
+| C | 1.645 | 1.615 | 1.589 | 1.601 | 1.984 | 2.075 | 5/5 |
+| D | 1.646 | 1.643 | 1.660 | 1.700 | 2.023 | 2.121 | 0/5 |
+
+All five reviewer records at A also meet that seven-width condition. At A the fresh mean pair on these bounded ranges goes from $(1.636,1.963)$ at 0.8 to $(1.564,1.877)$ at 1.2. At one IEI the mean size KS is 0.0370. Reducing the upper size limit to 50 reduces this KS to 0.0159 but moves the slope out of range. Moving *both* lower endpoints also matters. Using $S=10$–$500,D=5$–$50$ gives $(1.458,1.865)$ at A and $(1.371,2.415)$ at B. [All seven window choices](data/windows.csv) and [same-record width counts](data/window_stability.csv) show how far the conclusion depends on support.
+
+For a direct shape check, pool the five fresh histograms per point at $b=1$ and refit. At A the empirical fraction with $S\ge1000$ among $S\ge3$ is **0.0117** against **0.0233** from the fitted law. The fraction with $D\ge30$ among $D\ge2$ is 0.0320 against 0.0457. At B the corresponding duration fractions are 0.00335 and 0.02659. Thus even small absolute CDF discrepancies can coexist with substantial relative tail errors.
+
+![Survival functions and occupancy versus duration](figures/fig7_profiles.png)
+
+*Figure 7. Pooled measurements and conditional discrete power-law predictions at one IEI. Survival curves stop when fewer than ten observations remain in the tail. The right panel shows maxima per occupied bin at durations with at least 25 examples. See [profiles.csv](data/profiles.csv).*
+
+At A this occupancy rises from 1.48 at $d=2$ to 4.97 at 10 and 15.67 at 30, well below the capacity at $w\simeq194$. Individual fresh A records include only 17–21 of the 29 duration levels in the $\hat\gamma$ regression after the count cut. B, C and D include 20–23, 24–27 and 22–24. After pooling, all 29 qualify and the slopes are respectively 1.919, 1.742, 1.788 and 1.715 ([pooled fits](data/pooled_fits.csv)). The difference at B illustrates why $\hat\gamma$ can change as longer durations become well populated. The pooled diagnostics do not enter the per-seed counts.
+
+### 4.4 Varying $m$, drive and cutoff together
+
+The local scan has 279 fresh parameter settings at $\tau_f=5$. At each $(m,h,\rho)$ we apply nine cutoffs to the same recording and use all twelve widths at every cutoff. Where the same $(m,h)$ appears at both noise ratios, the population and standard-normal draws are shared. There are 92 fresh trajectories and five reviewer trajectories, each of 60 million steps. Each of the four central $(m,h)$ choices has five fresh seeds, each other choice three. Thus the 945 fresh seed–parameter combinations at one IEI are dependent. The settings were selected to explore neighborhoods, so counts describe these grids only.
+
+| $\rho$ | Population and drive | Standardized cutoffs |
+|---|---|---|
+| 1.3 | $m=0.9997,0.9998,0.9999$ crossed with $h=0.4,0.5,0.6$. Also $m=0.999,0.9995$ at $h=0.5$ and $h=0.25,1$ at $m=0.9998$. | 2.55, 2.70, 2.75, 2.80, 2.85, 2.90, 2.95, 3.00, 3.15 |
+| 1.5 | $m=0.998,0.999,0.9995,0.9998$ crossed with $h=0.1,0.5,5$. Also $h=0.05,0.2,0.25,1,2.5,10$ at $m=0.999$. | 2.20, 2.35, 2.40, 2.45, 2.50, 2.55, 2.60, 2.65, 2.80 |
+
+**Around A.** The table holds $h=0.5,\rho=1.3,z=2.85$ fixed and changes $m$. Means are at one IEI. The last column requires the lower-cutoff pair on each of the five widths 0.9 through 1.1.
+
+| $m$ | $\hat\tau,\hat\alpha$ | $\hat\tau_W,\hat\alpha_W$ | Strict at 1 | Calibrated at 1 | Pair over five widths |
+|---|---:|---:|---:|---:|---:|
+| 0.999 | 1.596, 2.239 | 1.446, 2.061 | 0/5 | 5/5 | 0/5 |
+| 0.9995 | 1.588, 2.092 | 1.534, 1.870 | 0/3 | 3/3 | 3/3 |
+| 0.9997 | 1.607, 2.064 | 1.630, 1.881 | 0/3 | 3/3 | 3/3 |
+| 0.9998 | 1.628, 2.048 | 1.717, 1.912 | 5/5 | 5/5 | 5/5 |
+| 0.9999 | 1.690, 2.073 | 1.837, 2.043 | 0/3 | 0/3 | 0/3 |
+
+At $m=0.9998$ the one-IEI pairs at $h=0.4$ and 0.6 are $(1.610,2.030)$ and $(1.642,2.057)$. Both have 1/3 strict passes. The pair survives the five-width check on 3/3 and 0/3 respectively. At $h=0.5$, raising $z$ from 2.70 to 3.00 lengthens the mean interval from 151 to 249 samples and moves the mean pair from $(1.664,2.058)$ to $(1.593,2.038)$. For $z=2.70,2.75,\ldots,3.00$ the strict counts at one IEI are **0, 2, 5, 5, 3, 0, 0** out of five. At $z=2.90,2.95,3.00$ all five seeds still satisfy the pair over all five nearby widths. The loss of strict passes goes with rising duration KS.
+
+**Around B–D.** The entries below are *short-window* means at $b=1$. Each column changes one parameter from $m=0.999,z=2.5$. The outer columns have three seeds, the middle three have five.
+
+| $h$ | $m=0.998$ | $z=2.40$ | Central | $z=2.60$ | $m=0.9995$ |
+|---|---:|---:|---:|---:|---:|
+| 0.1 | 1.435, 2.226 | 1.667, 2.112 | 1.579, 2.065 | 1.517, 2.041 | 1.725, 2.059 |
+| 0.5 | 1.526, 2.126 | 1.691, 1.990 | 1.645, 1.984 | 1.598, 2.004 | 1.782, 2.013 |
+| 5 | 1.566, 2.172 | 1.683, 1.997 | 1.646, 2.023 | 1.609, 2.074 | 1.762, 2.008 |
+
+Over the five nearby widths the window pair at $z=2.40$ holds for 0/5 at each drive. At $z=2.60$ the counts become 5/5, 5/5 and 4/5. Drive changes alone also matter. At $m=0.999,z=2.5$, $h=0.05$ gives $(1.637,2.312)$ on the short windows. At $h=0.2$ both the short-window $(1.601,1.985)$ and the lower-cutoff $(1.637,2.171)$ fits meet the targets on all three records across all five nearby widths.
+
+**Across the two grids.** Each entry counts settings out of 279 where **every fresh seed** passes at **every indicated width**, with zero phase. The "both" column requires the two marginal targets on each support. The strict and calibrated rules use the lower-cutoff fits and include both KS distances and $\hat\gamma$. A setting has three or five seeds. These counts describe the selected points, with no weighting by parameter volume.
+
+| Widths in IEIs | Lower-cutoff pair | Short-window pair | Both | Strict | Calibrated |
+|---|---:|---:|---:|---:|---:|
+| 1 alone | 80 | 84 | 38 | 2 | 96 |
+| Five from 0.90 to 1.10 | 67 | 59 | 25 | 0 | 82 |
+| Seven from 0.80 to 1.20 | 46 | 47 | 16 | 0 | 63 |
+| All twelve from 0.50 to 2.00 | 6 | 5 | 0 | 0 | 7 |
+
+The two unanimous strict settings at one IEI are A and the same point with $z=2.80$. Although neither keeps that distinction at all five nearby widths, 25 settings still give a pair near the targets on both supports. Figure 6 locates them.
+
+![Cutoff and drive locations with reproducible pairs across widths](figures/fig6_neighborhood.png)
+
+*Figure 6. A cell is colored only if every fresh seed meets the indicated marginal criterion at every tested width from 0.9 to 1.1 IEIs. Gray includes partial successes. Each column is a distinct cutoff, with no interpolation. The full [cell means and standard deviations](data/cells.csv) and [pass counts](data/stability.csv) include both KS screens.*
+
+### 4.5 A separate check after selecting a region
+
+The three fresh records at $m=0.9995,h=0.5,\rho=1.3$ suggested a particularly stable region. We fixed the seven cutoffs from 2.70 through 3.00 in increments of 0.05 and the five widths from 0.9 through 1.1 in increments of 0.05, then used [15 additional records](VALIDATION.md). The **joint** criterion asks each record to satisfy the two marginal targets on **both** the lower-cutoff and short-window fits at every specified width. The initial records are excluded.
+
+| $h$ | Lower-cutoff pair at $z=2.85,b=1$ | Short-window pair there | Joint counts by cutoff, low to high, out of five | Joint over all 35 | Strict over all 35 | Calibrated over all 35 |
+|---|---:|---:|---|---:|---:|---:|
+| 0.4 | 1.580, 2.089 | 1.543, 1.872 | 5, 5, 5, 5, 5, 5, 5 | 5/5 | 0/5 | 5/5 |
+| 0.5 | 1.592, 2.105 | 1.537, 1.890 | 5, 5, 5, 5, 5, 5, 5 | 5/5 | 0/5 | 5/5 |
+| 0.6 | 1.604, 2.118 | 1.559, 1.908 | 5, 5, 5, 5, 5, 5, 4 | 4/5 | 0/5 | 5/5 |
+
+Thus **14 of 15 additional records** meet the joint criterion over the entire tested set at their respective drives. There is [one miss](data/validation_misses.csv), seed 882203 at $z=3.00,b=1.10$, where $\hat\alpha=2.2022$. Over the 525 dependent measurements, the lower-cutoff slopes range from 1.550 to 1.642 and 2.049 to 2.202. The short-window slopes range from 1.440 to 1.648 and 1.829 to 2.012. The lower-cutoff duration KS ranges from 0.0396 to 0.0808. Thus every one of these measurements fails the original strict KS requirement. The [per-cutoff results](data/validation_summary.csv) and [per-seed intersections](data/validation_joint.csv) support a local regime under the stated 10% criterion, without implying constant slopes, coverage between grid points or asymptotic power laws.
+
+### 4.6 Length and edge checks
+
+To separate record length from new-seed variation, follow the same five fresh A trajectories and recompute the mean IEI on each prefix. Here $b=1$ with the original rounding. The second column gives the range across seeds of the number of durations with at least 25 observations.
+
+| Samples per path | Eligible $d$ | $\hat\tau$ | $\hat\alpha$ | $\hat\gamma$ | KS size, duration | Strict /5 |
+|---|---:|---:|---:|---:|---:|---:|
+| 15 million | 7–9 | 1.634 | 2.045 | 1.761 | .0320, .0294 | 1 |
+| 30 million | 12–13 | 1.630 | 2.041 | 1.834 | .0287, .0273 | 2 |
+| 60 million | 17–21 | 1.628 | 2.048 | 1.898 | .0277, .0249 | 5 |
+| 120 million | 27–29 | 1.629 | 2.049 | 1.932 | .0266, .0266 | 5 |
+| 240 million | 29 | 1.629 | 2.049 | 1.935 | .0262, .0264 | 5 |
+
+The marginal pair holds on all five paths at each length. The conditional-size slope moves much more than the marginal slopes as additional durations enter the regression. At 240 million the across-seed SDs are 0.0012, 0.0065 and 0.0122, respectively. At 60 million, using the literal mean IEI on the fresh A paths gives $(1.630,2.039,1.906)$ and 4/5 strict passes. At 240 million, 4/5 fresh A paths pass even the strict screen at all three widths $b=0.9,1,1.1$ under each edge convention. All five still meet the lower-cutoff pair criterion over those widths.
+
+At 120 million samples the short-window means at one rounded IEI for B, C and D are $(1.581,2.062)$, $(1.645,1.990)$ and $(1.645,2.022)$. At **all three widths together** the short-window pair holds on 5/5, 0/5 and 0/5 records, respectively, whether widths are rounded or literal. Thus the difference between these drives persists on longer records. See [individual fits](data/length.csv), [length summaries](data/length_summary.csv) and [paired differences](data/rounding_changes.csv). Prefixes are dependent and provide a stability check at fixed parameters, separate from a limit in $m$.
+
+## 5. Where the mean interval gives biased estimates
+
+### 5.1 Reference counts and low drive
+
+Consider homogeneous Poisson **event times** with bins of one mean IEI. This is a comparison process, distinct from Poisson offspring. Each bin has a Poisson(1) count, with empty probability $q=e^{-1}$. Given the start of a run, $P(D=d)=q(1-q)^{d-1}$. Given $D=d$, size is a sum of $d$ independent positive-conditioned Poisson(1) counts. With $H(v)=(e^v-1)/(e-1)$ this gives
+$$
+ E[v^S]=\frac{qH(v)}{1-(1-q)H(v)},\qquad E[D]=e,\qquad E[S]=\frac{e}{1-e^{-1}}\simeq4.3003 .
+$$
+Both distributions have exponentially decreasing tails. Fitting from **one** nonetheless gives $(1.6172,1.8340)$, with KS $(0.2323,0.1775)$. Starting at 3 and 2 gives $(2.3349,2.3880)$. The numerical projections use probabilities through 100, omitting less than $2\times10^{-12}$ mass in either marginal ([Poisson reference](data/analysis_results.json)). On the original core, 84/143 marginal pairs are near target when fitting from one, 5/143 with the lower cutoffs and 5/143 on the short windows. The latter two sets have no row in common.
+
+At $m=0.999$ with no filter or noise, compare a single family with all spikes and then with the peak recording. Here $h=0.005$ for the population. The peak rows use one mean IEI. The first two rows use the common fits of §3.
+
+| Observable | Width in samples | $\hat\tau$ | $\hat\alpha$ | $\hat\gamma$ |
+|---|---:|---:|---:|---:|
+| One Poisson lineage | 1 generation | 1.5020 | 1.7431 | 1.6663 |
+| Raw spikes | 1 | 1.4986 | 1.7361 | 1.6678 |
+| One peak per positive run, $\theta=0$ | 214 | 2.3218 | 2.3452 | 0.9938 |
+| Excursion peaks, $\theta=10.5$ | 867 | 2.1883 | 3.5316 | 0.9600 |
+
+At zero threshold (regime I) near-isolated runs contribute only one peak regardless of their area. The mean observed size and duration are 4.373 events and 2.807 bins, close to the Poisson comparison. The pure white-noise control at $z=2$ also gives 4.373 and 2.814. These similarities do not imply independent event times.
+
+![Distributions for lineages, spikes and peak recordings](figures/fig1_pmf_comparison.png)
+
+*Figure 1. Logarithmically grouped probabilities per unit width at $m=0.999$. The size unit is an individual for the first two curves and a marked maximum for the others. The dotted curves are the homogeneous Poisson comparison.*
+
+For **uncollapsed** Poisson excursions at $m=0.9995$, the original fits used 15–30,000 individuals and 20–400 generations. For duration we can benchmark this actual support. Set $f_n=\Pr(R=n)$ and iterate $f_n=u_n(0)-\sum_{j<n} f_j u_{n-j}(0)$ from §2.2. Fit the masses $f_{d+1}$ over 20–400. The [renewal calculation](data/renewal_reference.csv) makes the finite-window deviation from critical indices explicit.
+
+| $h$ | Simulated area slope | Simulated duration slope | Duration from renewal | Critical duration index |
+|---|---:|---:|---:|---:|
+| 0.005 | 1.497 | 1.927 | 1.917 | 1.990 |
+| 0.100 | 1.402 | 1.726 | 1.722 | 1.800 |
+| 0.350 | 1.232 | 1.374 | 1.369 | 1.300 |
+| 0.500 | 1.206 | 1.308 | 1.305 | — |
+| 0.750 | 1.317 | 1.415 | 1.445 | 1.500 on finite returns |
+
+At $h=0.75$ the 50-million-step record contains only 700 completed runs. At $h=0.1$ the binary and geometric controls yield $(1.408,1.703)$ and $(1.456,1.883)$ respectively. The critical offspring variances are 1 and 2. Their raw excursion indices differ even though each unforced critical lineage has the same benchmark indices.
+
+![Raw excursion indices and mean interval checks](figures/fig2_exact_theory.png)
+
+*Figure 2. Left, fixed-support fits at finite $m$ alongside the critical raw-excursion indices. Right, the rate comparisons of §2.3.*
+
+### 5.2 Positive levels, filtering and noise
+
+The following comparisons use the [original grid](data/summary.csv). Each varies the stated parameters while recomputing the mean IEI for that recording. The regimes describe examples, with no proposed sharp boundaries.
+
+* **II. Repeated level crossings.** Without filtering or noise at $h=0.05,z=1$, increasing $m$ from 0.99 to 0.9998 raises $L$ from 175 to 1,321 and mean size from 5.40 to 18.68. $\hat\tau$ falls from 2.118 to 1.560 while $\hat\alpha$ remains high (3.243 to 2.848). For $h=0.05,5$ and $z=0,1,2$, the [log–log slopes](data/slopes.csv) versus $1/(1-m)$ for $m\ge0.99$ range from 0.497 to 0.510 for $L$ and 0.155 to 0.360 for mean size. These are four- or five-point regressions. On the same $m=0.999,h=0.05,z=1$ trajectory at $b=0.1,1,4$, mean size is 4.18, 10.85, 19.27, and the fitted pairs are $(2.214,2.757)$, $(1.734,3.158)$ and $(1.560,2.918)$.
+* **III. Smoothing without noise.** At $h=5,z=1,\tau_f=0.02/(1-m)$ and $m=0.99,0.995,0.999$, the intervals are 157, 311 and 1,559. Mean sizes are 4.99–5.04 and the lower-cutoff pairs range from $(2.183,2.625)$ at the first point to $(2.159,2.619)$ at the last. A growing physical time per bin need not imply a growing count per avalanche.
+* **IV. Noise on slowly varying activity.** At $m=0.999,h=0.1,z=1,\rho=0.2$, raising $\tau_f$ from 1 to 500 gives nearly the same mean IEI at both ends (120.46 and 119.91), yet mean size doubles from 20.22 to 40.48 and the size KS grows from 0.226 to 0.342. At $m=0.995,\tau_f=5,z=1,\rho=0.2$, raising $h$ from 0.005 to 5 shortens $L$ from 1,023 to 44.6 and changes the fitted pair from $(2.176,3.884)$ to $(1.716,2.339)$. The high-noise, high-cutoff cases in §4 are another outcome in this regime.
+
+![Mean observed intervals and avalanche counts versus distance to criticality](figures/fig3_m_scaling_regimes.png)
+
+*Figure 3. The dotted and dashed trends are reference slopes or levels. In particular, the quarter-power guide does not specify an asymptotic mean-size exponent.*
+
+![Original two-dimensional cutoff and noise sweep](figures/fig4_phase_map_nf_z.png)
+
+*Figure 4. The earlier noise–cutoff grid at $m=0.999,h=0.1,\tau_f=5$ is coarse compared with §4. The top row uses short windows. The size KS below uses the lower-cutoff fit.*
+
+The fixed sampling cadence matters when noise is independent from sample to sample. In the ancillary continuous-time binary branching check (particle update rate 1, mean offspring 0.98, immigration rate 0.1, $\tau_f=2,z=1$), reducing sample spacing from 1 to 0.125 at $\rho=0.2$ reduces the physical IEI from 103.68 to 15.05 and raises mean size from 5.02 to 14.32. Without noise, the corresponding sizes are 4.19 and 4.26. Holding noise variance per sample fixed changes its time structure under cadence refinement.
+
+## 6. Relation to the open question and reproducibility
+
+[Villegas et al.](https://arxiv.org/abs/1902.10465) study threshold and area definitions. [Pausch](https://arxiv.org/abs/2109.10292) studies temporal binning in a continuously pumped branching process. [Pinheiro Neto, Spitzner and Priesemann](https://arxiv.org/abs/1910.09984) examine sampling, overlap and binning in neuronal avalanche recordings. The comparison here isolates **one marked maximum per above-cutoff excursion of one recorded population**. Replacing the peak count by area or by raw spikes changes both the relevant control and the capacity argument.
+
+Mean-IEI binning fixes an average count per bin near one. It cannot fix the clustering of those counts or recover the identity of an immigrant's descendants. There is evidence for repeatable effective exponents within the stated ranges on discrete sets of parameters. The full filtered, noisy joint size–duration law, the asymptotic mean size in regime II and the joint limit in which $m$ and bin width change together remain unresolved here. The local checks reach $m=0.9999$ at selected settings. They do not extrapolate to colored noise, varying drive or spatially overlapping channels.
+
+We independently refit the four marginal slopes, four KS distances and conditional-size slope from stored counts for all [12,210 scan rows](data/scan.csv) and [1,665 replication rows](data/validation.csv). The [largest absolute discrepancy](data/revision_results.json) from the simulation code was below $2.6\times10^{-7}$. The missing fits agreed. For each quantity entering the screens the maximum discrepancy was smaller than the closest finite estimate's distance to a decision boundary. The original recording code also agrees with the multi-cutoff implementation at the original output precision for all 75 binnings of the five reviewer trajectories.
+
+The [data guide](data/README.md) describes supports, files, seeds and reproduction options. Figures 1–4 retain the original numbering. Figures 5–7 show the new scans. From this folder, run
+
+~~~sh
+bash run_all.sh --audit
+bash run_all.sh --analysis
+~~~
+
+The first command recomputes counts and checks tables with the Python standard library. The second also refits the saved histograms and regenerates the figures. To compare 507 numerical entries in the tables with the data at their displayed precision, run `python3 verify_tables.py`. Use **--replay** for the eight original trajectories, **--review** for the new simulations with the posted grid retained, or **--all** to include regeneration of that grid. All simulation stages are serial.

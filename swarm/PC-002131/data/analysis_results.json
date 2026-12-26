@@ -7,6 +7,9 @@
     "median_gamma_2_30_all_exact": 1.083
   },
   "poisson_null": {
+    "numerical_support_max": 100,
+    "omitted_mass_S": 1.5115686480271506e-12,
+    "omitted_mass_D": 1.2022410072001318e-20,
     "E_D": 2.718281828459045,
     "E_S": 4.300258535328371,
     "tau_1": 1.6172307968268924,
@@ -16,105 +19,105 @@
     "ks_s1": 0.23225430384182663,
     "ks_d1": 0.17754114135003485
   },
-  "theorem2_zero_excursion": [
+  "zero_excursion": [
     {
       "h": 0.005,
-      "kappa": 0.010005002501250625,
+      "kappa": 0.01,
       "p0_sim": 0.931569,
-      "p0_exact": 0.9322776615694777,
+      "p0_exact": 0.9322776615860985,
       "tau_sim": 1.4972,
-      "tau_theory": 1.4949974987493746,
+      "tau_theory": 1.495,
       "alpha_sim": 1.9273,
-      "alpha_theory": 1.9899949974987494,
+      "alpha_theory": 1.99,
       "gamma_sim": 1.8861,
       "n_av": 232618
     },
     {
       "h": 0.02,
-      "kappa": 0.0400200100050025,
+      "kappa": 0.04,
       "p0_sim": 0.756455,
-      "p0_exact": 0.7554071873598034,
+      "p0_exact": 0.7554071874136736,
       "tau_sim": 1.4782,
-      "tau_theory": 1.4799899949974988,
+      "tau_theory": 1.48,
       "alpha_sim": 1.8758,
-      "alpha_theory": 1.9599799899949975,
+      "alpha_theory": 1.96,
       "gamma_sim": 1.9184,
       "n_av": 748265
     },
     {
       "h": 0.05,
-      "kappa": 0.10005002501250625,
+      "kappa": 0.1,
       "p0_sim": 0.493076,
-      "p0_exact": 0.4959670007233706,
+      "p0_exact": 0.4959670008117925,
       "tau_sim": 1.4499,
-      "tau_theory": 1.4499749874937469,
+      "tau_theory": 1.45,
       "alpha_sim": 1.8265,
-      "alpha_theory": 1.8999499749874937,
+      "alpha_theory": 1.9,
       "gamma_sim": 1.9276,
       "n_av": 1202387
     },
     {
       "h": 0.1,
-      "kappa": 0.2001000500250125,
+      "kappa": 0.2,
       "p0_sim": 0.245677,
-      "p0_exact": 0.24598326580653584,
+      "p0_exact": 0.2459832658942446,
       "tau_sim": 1.4024,
-      "tau_theory": 1.3999499749874937,
+      "tau_theory": 1.4,
       "alpha_sim": 1.726,
-      "alpha_theory": 1.7998999499749875,
+      "alpha_theory": 1.8,
       "gamma_sim": 1.9097,
       "n_av": 1168377
     },
     {
       "h": 0.2,
-      "kappa": 0.400200100050025,
+      "kappa": 0.4,
       "p0_sim": 0.059502,
-      "p0_exact": 0.06050776705684886,
+      "p0_exact": 0.06050776709999864,
       "tau_sim": 1.318,
-      "tau_theory": 1.2998999499749875,
+      "tau_theory": 1.3,
       "alpha_sim": 1.5539,
-      "alpha_theory": 1.599799899949975,
+      "alpha_theory": 1.6,
       "gamma_sim": 1.8831,
       "n_av": 539653
     },
     {
       "h": 0.35,
-      "kappa": 0.7003501750875437,
+      "kappa": 0.7,
       "p0_sim": 0.007438,
-      "p0_exact": 0.007381922323190902,
+      "p0_exact": 0.0073819223324033435,
       "tau_sim": 1.2321,
-      "tau_theory": 1.149824912456228,
+      "tau_theory": 1.15,
       "alpha_sim": 1.374,
-      "alpha_theory": 1.2996498249124562,
+      "alpha_theory": 1.3,
       "gamma_sim": 1.8269,
       "n_av": 109332
     },
     {
       "h": 0.5,
-      "kappa": 1.0005002501250624,
+      "kappa": 1.0,
       "p0_sim": 0.000887,
-      "p0_exact": 0.0009005914419949841,
+      "p0_exact": 0.0009005914436005758,
       "tau_sim": 1.2056,
-      "tau_theory": NaN,
+      "tau_theory": null,
       "alpha_sim": 1.308,
-      "alpha_theory": 1.0005002501250624,
+      "alpha_theory": null,
       "gamma_sim": 1.7294,
       "n_av": 17354
     },
     {
       "h": 0.75,
-      "kappa": 1.5007503751875937,
+      "kappa": 1.5,
       "p0_sim": 2.7e-05,
-      "p0_exact": 2.702661926184091e-05,
+      "p0_exact": 2.7026619334116278e-05,
       "tau_sim": 1.3168,
-      "tau_theory": NaN,
+      "tau_theory": 1.25,
       "alpha_sim": 1.4152,
-      "alpha_theory": 1.5007503751875937,
-      "gamma_sim": NaN,
+      "alpha_theory": 1.5,
+      "gamma_sim": null,
       "n_av": 700
     }
   ],
-  "theorem3_iei_validation": [
+  "iei_validation": [
     {
       "label": "wn_z0.0",
       "group": "white_noise_null",
@@ -147,22 +150,22 @@
       "label": "r1_th0.0_m0.990",
       "group": "regime1_abs",
       "iei_sim": 208.63597,
-      "iei_pred": 208.81981671086794,
-      "ratio": 0.9991195916471735
+      "iei_pred": 208.81981671086226,
+      "ratio": 0.9991195916472007
     },
     {
       "label": "r1_th0.0_m0.995",
       "group": "regime1_abs",
       "iei_sim": 210.49353,
-      "iei_pred": 210.22459282501828,
-      "ratio": 1.0012792850321064
+      "iei_pred": 210.22459282499221,
+      "ratio": 1.0012792850322305
     },
     {
       "label": "r1_th0.0_m0.999",
       "group": "regime1_abs",
       "iei_sim": 213.82423,
-      "iei_pred": 213.58720503550506,
-      "ratio": 1.0011097339115211
+      "iei_pred": 213.587205034644,
+      "ratio": 1.0011097339155572
     },
     {
       "label": "r2_h0.05_z0.0_m0.9000",
@@ -886,6 +889,17 @@
       "ratio": 1.0053100455506117
     }
   ],
+  "iei_ratio_summary": {
+    "definition": "simulated divided by predicted",
+    "n": 110,
+    "min_q25_median_q75_max": [
+      0.8333391825615367,
+      0.9832129984226009,
+      0.9971803084717894,
+      1.0065137777298137,
+      1.1614853083152363
+    ]
+  },
   "pmf_csn_llr": {
     "bp50_z0_nf02_m0.9900": {
       "S": {
@@ -7129,7 +7143,7 @@
       }
     }
   },
-  "illusion_counts": {
+  "historical_screen": {
     "n_exact_runs_at_1x_iei": 164,
     "hit_1plus_naive_32_2": 96,
     "hit_win_naive_32_2": 5,
@@ -7141,7 +7155,7 @@
       "cox_m0.999_h0.5_tf5_nf1.5_z2.5"
     ],
     "hit_strict_crackling_32_2": 0,
-    "n_unique_core_runs": 143,
+    "n_core_rows": 143,
     "core_hit_1plus_naive_32_2": 84,
     "core_hit_win_naive_32_2": 5,
     "core_hit_win_labels": [
