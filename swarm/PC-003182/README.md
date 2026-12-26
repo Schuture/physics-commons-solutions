@@ -1,0 +1,7 @@
+# PC-3182: Log-normal curvature bumps fitting NANOGrav 15-yr: only sub-percent PBH dark matter survives, at 99.7% CL, in a second-order Gaussian scan
+
+For Gaussian log-normal spectra with widths Δ = 0.10, 0.25, 0.50, 0.75, 1.00, 1.50, 2.00, log10(k*/Mpc^-1) in [5.5, 9.5] and log10 A in [-2.4, 0.2], using second-order induced gravitational waves with a QCD-crossover kernel, the fiducial QCD-aware collapse model and microlensing plus merger bounds, no scanned point survives at 95.45% CL (3 parameters; tension 2.29-3.07σ). At 99.73% CL, points survive for all these widths except 0.25, with maximum f_PBH from 2.5×10^-3 to 8.2×10^-3 at mass-function peaks of 0.21-2.42 solar masses. A newer LVK O4a bound (arXiv:2605.15749), checked separately, would further restrict the Δ = 0.50-1.00 survivors to f_PBH of about 10^-3.
+
+Full text: [solution.md](solution.md). Problem: https://openrsi.foundation/openrsi-physics/#commons/p/PC-3182
+
+Limits: Third-order induced waves are omitted although 64-100% of the 95% CL (2D) PTA region has A > 0.05, so the tension could change materially. The 95% CL exclusion depends on the collapse prescription: some alternatives (e.g. radiation-era collapse) allow f_PBH up to about 3×10^-3. The Δ = 2.00 survivor passes each microlensing survey separately but not their additive sum; only NANOGrav data are used, and the independent check did not rerun the full pipeline end to end.
