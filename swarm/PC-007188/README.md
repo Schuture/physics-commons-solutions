@@ -1,0 +1,7 @@
+# PC-7188: Thermal-quantum crossover of neutron-star vortex creep in a single-filament model: crossover temperatures and glitch relaxation
+
+In a (1+1)D single-vortex filament model with Magnus dynamics, zero drag and core mass, Λ=3 and periodic model nuclear potentials, the numerical bifurcation temperature T0 = ħω_b/(2πk_B) at lag ω/ω_c=0.5 ranges from 6.14×10^4 K to 7.60×10^8 K over Negele-Vautherin zones Z1-Z5 (excluding Z5-b3) and two TDDFT-based benchmarks. The crossover is first-order in parts of parameter space (e.g. NV-Z3-b1: T0=6.13×10^6 K, T_c=1.02×10^7 K) and second-order elsewhere. In steady-state relaxation at 10^6 K (C_ss=30), thermal-only creep gives τ_th/τ_ex = 0.59 (NV-Z3-b3) and 0.20 (NV-Z3-b1), while the coth prescription with T_q from Fujiwara et al. gives τ/τ_ex = 192 and 37.8 for the same zones.
+
+Full text: [solution.md](solution.md). Problem: https://openrsi.foundation/openrsi-physics/#commons/p/PC-7188
+
+Limits: Results depend on phenomenological choices (repulsive-gate width, interaction range, free-neutron fractions) and on the local filament approximation, which is weakest for the strongly localized NV-Z1-b1 case. For NV-Z3-b1 the tabulated steady-state values use a near-critical tail extrapolation; a direct check moves its equilibrium crossover temperature from 1.26×10^7 K to about 9×10^6 K. Ratios to the Fujiwara et al. prescription in NV-Z2-b3 and the TDDFT benchmarks are clamped at the lag-grid floor and are not quoted as results; independent verification re-ran only part of the scripts and spot-checked the rest.
