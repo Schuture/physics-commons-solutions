@@ -1,0 +1,7 @@
+# PC-4941: Semi-analytic estimate of how far PBH clustering can weaken microlensing bounds, 1e-10 to 100 solar masses
+
+For monochromatic PBHs, a semi-analytic model with scanned (not formation-derived) cluster mass and radius, step-function evaporation and a fiducial Ly-α limit f_PBH M_cl ≤ 860 M_⊙ gives a largest weakening factor of 126.56 at 1e-7 M_⊙ and 97.46 at 2e-6 M_⊙ (27.52 and 11.73 with linear evaporation, which peaks at 49.37 at 1e-9 M_⊙), falling to 1.15 at 5e-3, 1.03 at 1 and 1.01 at 30-100 M_⊙; this branch does not impose spectral-distortion limits. For single-field local non-Gaussian inflation under COBE/FIRAS limits, the broad-spectrum and linear two-scale models give 1.00, while a heuristic non-perturbative ceiling gives up to 62.01 at 2e-6 M_⊙ (10.87 with linear evaporation) and 1.00 at 5e-3 and 1 M_⊙.
+
+Full text: [solution.md](solution.md). Problem: https://openrsi.foundation/openrsi-physics/#commons/p/PC-4941
+
+Limits: These are model-dependent estimates, not a rigorous bound: untested collective CMB Bondi accretion at z~600 could strongly close the compact planetary-mass window, and the peak values depend strongly on the evaporation prescription and on external dynamical limits (adding Eridanus II and wide binaries gives 20.06 at 1e-7 and 7.84 at 2e-6 M_⊙). The lensing treatment switches sharply between compact and wide clusters at the local Einstein radius, and the reported grid-convergence tests cover only 1e-10, 1e-9, 2e-6 and 1e-4 M_⊙.
