@@ -1,0 +1,7 @@
+# PC-5496: Relaxation-time choice for PIB channel-flow pressure drop: single-time versus multimode mFENE-CR tests on 10 digitized curves
+
+In numerical tests against 10 digitized pressure-drop curves (2 PIB fluids) and rheometry from Hu et al., none of the constant times λ_z, λ_e, 0.33λ_z or λ_N1 in mFENE-CR reproduced both the rheology (including capillary-breakup onset) and all flow curves. A 3-mode mFENE-CR spectrum fitted to oscillatory-shear data (with Carreau viscosity matching and capillary-breakup extensibility, no tuning to pressure drop) gave pooled reduced χ² = 7.60 on converged runs (75 points), versus 29.21 for λ_z (60 points), 10.92 for 0.33λ_z (70) and 11.08 for λ_N1 (77); with unconverged runs included it gave 38.08, versus 326.61, 9.13 and 15.48.
+
+Full text: [solution.md](solution.md). Problem: https://openrsi.foundation/openrsi-physics/#commons/p/PC-5496
+
+Limits: Smooth channels use a one-pass ultra-dilute lubrication approximation that sits about 0.07–0.125 above the published 3D simulations, some high-Weissenberg runs did not converge, and experimental data were digitized from plots. Different models are scored on different converged point sets, so the χ² values are not a like-for-like ranking. The analytical first-moment values (0.33λ_z for the continuous Zimm form, about 0.46λ_z and 0.66λ_z for discrete Zimm and Rouse) apply to those spectra only, not to every linear multimode spectrum.
