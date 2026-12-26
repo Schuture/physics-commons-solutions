@@ -1,0 +1,7 @@
+# PC-1183: Interactive vs. prescribed INP shortwave cloud feedback in a 1D column model of one Arctic cold-air outbreak
+
+In a 1D Lagrangian mixed-phase column for the 12-13 March 2020 COMBLE cold-air outbreak (M > 4 K, overcast, fixed cosine solar zenith angle 0.25, Arctic amplification 2, central INP warming scaling, ice number calibrated with a linear secondary-ice multiplier of 80), the interactive-minus-prescribed shortwave feedback is +5.422, +3.038 and +0.467 W m^-2 K^-1 at global warming of 1, 2 and 4 K (low-to-high INP scalings at 2 K: +1.256 to +5.595). At 2 K, against a prescribed-INP feedback of -21.30 W m^-2 K^-1, the +3.038 splits into +3.167 from liquid water path loss (-14.49 g m^-2 K^-1), -0.524 from direct ice optical brightening (ice water path +4.12 g m^-2 K^-1) and +0.394 from their cross-term.
+
+Full text: [solution.md](solution.md). Problem: https://openrsi.foundation/openrsi-physics/#commons/p/PC-1183
+
+Limits: The value depends strongly on assumptions: it falls to +0.787 under an alternative INP species attribution, to +1.269 with secondary ice capped at 10 L^-1, to +0.066 with primary freezing only, and to +0.360 using the solar zenith angle along the trajectory. It is a single-case 1D column with prescribed warming INP scalings, modelled optical depth 4-5 times below MODIS and mean ice water path (116 g m^-2) below the 166-262 g m^-2 observational range. The illustrative annual regional scaling is only about +0.12 W m^-2 K^-1.
