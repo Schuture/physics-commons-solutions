@@ -1,163 +1,978 @@
 [
   {
-    "name": "Sigma5_310_STGB",
-    "type": "STGB",
-    "misorientation_deg": 36.87,
-    "n_atoms_small": 36,
-    "box_small_A": [
-      8.9714,
-      2.837,
-      17.9428
+    "label": "G0",
+    "gb": "Sigma5_310_STGB",
+    "pot": "pace",
+    "upper": "(310)",
+    "lower": "(310)",
+    "box_A": [
+      8.953439728813,
+      5.662652487218,
+      36.60825545391077
     ],
-    "area_small_A2": 25.4518,
-    "dmin_small_A": 2.4569,
-    "z_gb_small_A": 8.9714,
-    "n_voids_found": 20,
-    "max_void_radius_A": 2.1513,
-    "n_atoms_large": 1824,
-    "box_large_A": [
-      26.9141,
-      22.696,
-      35.8855
+    "z_cut_A": 18.304127726955386,
+    "n_fe": 80,
+    "n_fe_lower": 40,
+    "n_fe_upper": 40,
+    "repeats": [
+      1,
+      2,
+      1,
+      1,
+      2,
+      1
     ],
-    "note": "Matches Azocar Guzman & Janisch (2024) arXiv:2403.04741 Sigma5(310)[001] (40 Fe small cell w/ 2 GBs)"
+    "counts": [
+      4,
+      8,
+      12,
+      15
+    ],
+    "file": "cells/G0_pace.npz"
   },
   {
-    "name": "Sigma3_112_STGB",
-    "type": "STGB",
-    "misorientation_deg": 70.53,
-    "n_atoms_small": 96,
-    "box_small_A": [
-      8.0242,
-      4.9138,
-      27.7968
+    "label": "G0",
+    "gb": "Sigma5_310_STGB",
+    "pot": "nqc",
+    "upper": "(310)",
+    "lower": "(310)",
+    "box_A": [
+      8.953439728813,
+      5.662652487218,
+      36.60825545391077
     ],
-    "area_small_A2": 39.4298,
-    "dmin_small_A": 1.1582,
-    "z_gb_small_A": 13.8984,
-    "n_voids_found": 20,
-    "max_void_radius_A": 2.1065,
-    "n_atoms_large": 3456,
-    "box_large_A": [
-      48.1455,
-      19.6553,
-      41.6952
+    "z_cut_A": 18.304127726955386,
+    "n_fe": 80,
+    "n_fe_lower": 40,
+    "n_fe_upper": 40,
+    "repeats": [
+      1,
+      2,
+      1,
+      1,
+      2,
+      1
     ],
-    "note": "Matches arXiv:2403.04741 Sigma3(112)[1-10] (96 Fe small cell w/ 2 GBs); twin boundary!"
+    "counts": [
+      4,
+      8,
+      12,
+      15
+    ],
+    "file": "cells/G0_pace.npz"
   },
   {
-    "name": "Sigma5_210_STGB",
-    "type": "STGB",
-    "misorientation_deg": 53.13,
-    "n_atoms_small": 116,
-    "box_small_A": [
-      6.3437,
-      5.674,
-      38.0623
+    "label": "G0",
+    "gb": "Sigma5_310_STGB",
+    "pot": "wen",
+    "upper": "(310)",
+    "lower": "(310)",
+    "box_A": [
+      9.027910530273,
+      5.709751957576,
+      36.674742721562666
     ],
-    "area_small_A2": 35.9943,
-    "dmin_small_A": 1.9031,
-    "z_gb_small_A": 19.0312,
-    "n_voids_found": 20,
-    "max_void_radius_A": 2.2203,
-    "n_atoms_large": 3712,
-    "box_large_A": [
-      25.3749,
-      45.392,
-      38.0623
+    "z_cut_A": 18.337371360781333,
+    "n_fe": 80,
+    "n_fe_lower": 40,
+    "n_fe_upper": 40,
+    "repeats": [
+      1,
+      2,
+      1,
+      1,
+      2,
+      1
     ],
-    "note": "Cross-check STGB from Ito (2025/2026) arXiv:2512.22934"
+    "counts": [
+      4,
+      8,
+      12,
+      15
+    ],
+    "file": "cells/G0_wen.npz"
   },
   {
-    "name": "Sigma5_001_Twist",
-    "type": "Twist",
-    "misorientation_deg": 36.87,
-    "n_atoms_small": 120,
-    "box_small_A": [
-      6.3437,
-      6.3437,
-      34.044
+    "label": "G0",
+    "gb": "Sigma5_310_STGB",
+    "pot": "kumar",
+    "upper": "(310)",
+    "lower": "(310)",
+    "box_A": [
+      8.90170695526,
+      5.629933808397,
+      35.674352533488246
     ],
-    "area_small_A2": 40.2428,
-    "dmin_small_A": 1.6784,
-    "z_gb_small_A": 17.022,
-    "n_voids_found": 20,
-    "max_void_radius_A": 1.7907,
-    "n_atoms_large": 2560,
-    "box_large_A": [
-      25.3749,
-      25.3749,
-      45.392
+    "z_cut_A": 17.837176266744123,
+    "n_fe": 80,
+    "n_fe_lower": 40,
+    "n_fe_upper": 40,
+    "repeats": [
+      1,
+      2,
+      1,
+      1,
+      2,
+      1
     ],
-    "note": "Pure [001] 36.87 deg twist GB (zero mismatch; non-tilt geometry)"
+    "counts": [
+      4,
+      8,
+      12,
+      15
+    ],
+    "file": "cells/G0_kumar.npz"
   },
   {
-    "name": "Sigma5_Asym_100_430",
-    "type": "ATGB_general_like",
-    "misorientation_deg": 36.87,
-    "n_atoms_small": 110,
-    "box_small_A": [
-      14.185,
-      2.837,
-      31.207
+    "label": "G1",
+    "gb": "Sigma3_112_STGB",
+    "pot": "pace",
+    "upper": "(112)",
+    "lower": "(112)",
+    "box_A": [
+      8.008199946429,
+      4.904000906734,
+      45.95082381568278
     ],
-    "area_small_A2": 40.2428,
-    "dmin_small_A": 1.2687,
-    "z_gb_small_A": 14.185,
-    "n_voids_found": 20,
-    "max_void_radius_A": 1.8423,
-    "n_atoms_large": 2160,
-    "box_large_A": [
-      28.37,
-      17.022,
-      51.066
+    "z_cut_A": 22.97541190784139,
+    "n_fe": 96,
+    "n_fe_lower": 48,
+    "n_fe_upper": 48,
+    "repeats": [
+      2,
+      1,
+      2,
+      2,
+      1,
+      2
     ],
-    "note": "Zero-mismatch asymmetric tilt (100)/(430)[001] (36.87 deg, in 25.4-47.9 deg general-GB window)"
+    "counts": [
+      3,
+      6,
+      9,
+      12
+    ],
+    "file": "cells/G1_pace.npz"
   },
   {
-    "name": "Sigma29_Asym_100_21_20_0",
-    "type": "HighSigma_ATGB",
-    "misorientation_deg": 43.6,
-    "n_atoms_small": 419,
-    "box_small_A": [
-      82.273,
-      2.837,
-      52.0
+    "label": "G1",
+    "gb": "Sigma3_112_STGB",
+    "pot": "nqc",
+    "upper": "(112)",
+    "lower": "(112)",
+    "box_A": [
+      8.008199946429,
+      4.904000906734,
+      45.95082381568278
     ],
-    "area_small_A2": 233.4085,
-    "dmin_small_A": 1.1407,
-    "z_gb_small_A": 18.0,
-    "n_voids_found": 20,
-    "max_void_radius_A": 2.0165,
-    "n_atoms_large": 1383,
-    "box_large_A": [
-      82.273,
-      8.511,
-      56.0
+    "z_cut_A": 22.97541190784139,
+    "n_fe": 96,
+    "n_fe_lower": 48,
+    "n_fe_upper": 48,
+    "repeats": [
+      2,
+      1,
+      2,
+      2,
+      1,
+      2
     ],
-    "note": "Exact zero-mismatch high-Sigma (Sigma29^2) asymmetric tilt (100)/(21,20,0)[001] (43.60 deg)"
+    "counts": [
+      3,
+      6,
+      9,
+      12
+    ],
+    "file": "cells/G1_pace.npz"
   },
   {
-    "name": "Sigma17_410_STGB",
-    "type": "HighSigma_STGB",
-    "misorientation_deg": 28.07,
-    "n_atoms_small": 132,
-    "box_small_A": [
-      11.6973,
-      2.837,
-      46.789
+    "label": "G1",
+    "gb": "Sigma3_112_STGB",
+    "pot": "wen",
+    "upper": "(112)",
+    "lower": "(112)",
+    "box_A": [
+      8.074808656191,
+      4.944790244569,
+      45.99938647180735
     ],
-    "area_small_A2": 33.1851,
-    "dmin_small_A": 1.7202,
-    "z_gb_small_A": 23.3945,
-    "n_voids_found": 20,
-    "max_void_radius_A": 2.3397,
-    "n_atoms_large": 1584,
-    "box_large_A": [
-      23.3945,
-      17.022,
-      46.789
+    "z_cut_A": 22.999693235903674,
+    "n_fe": 96,
+    "n_fe_lower": 48,
+    "n_fe_upper": 48,
+    "repeats": [
+      2,
+      1,
+      2,
+      2,
+      1,
+      2
     ],
-    "note": "High-Sigma symmetric tilt Sigma17(410)[001] (28.07 deg, in 25.4-47.9 deg window)"
+    "counts": [
+      3,
+      6,
+      9,
+      12
+    ],
+    "file": "cells/G1_wen.npz"
+  },
+  {
+    "label": "G1",
+    "gb": "Sigma3_112_STGB",
+    "pot": "kumar",
+    "upper": "(112)",
+    "lower": "(112)",
+    "box_A": [
+      7.961928747097,
+      4.875665699696,
+      45.51046238516889
+    ],
+    "z_cut_A": 22.755231192584446,
+    "n_fe": 96,
+    "n_fe_lower": 48,
+    "n_fe_upper": 48,
+    "repeats": [
+      2,
+      1,
+      2,
+      2,
+      1,
+      2
+    ],
+    "counts": [
+      3,
+      6,
+      9,
+      12
+    ],
+    "file": "cells/G1_kumar.npz"
+  },
+  {
+    "label": "G2",
+    "gb": "Sigma5_210_STGB",
+    "pot": "pace",
+    "upper": "(210)",
+    "lower": "(210)",
+    "box_A": [
+      6.331037947188,
+      5.662652487218,
+      43.945055249762206
+    ],
+    "z_cut_A": 21.972527624881103,
+    "n_fe": 80,
+    "n_fe_lower": 40,
+    "n_fe_upper": 40,
+    "repeats": [
+      1,
+      2,
+      2,
+      1,
+      2,
+      2
+    ],
+    "counts": [
+      3,
+      6,
+      9,
+      11
+    ],
+    "file": "cells/G2_pace.npz"
+  },
+  {
+    "label": "G2",
+    "gb": "Sigma5_210_STGB",
+    "pot": "nqc",
+    "upper": "(210)",
+    "lower": "(210)",
+    "box_A": [
+      6.331037947188,
+      5.662652487218,
+      43.945055249762206
+    ],
+    "z_cut_A": 21.972527624881103,
+    "n_fe": 80,
+    "n_fe_lower": 40,
+    "n_fe_upper": 40,
+    "repeats": [
+      1,
+      2,
+      2,
+      1,
+      2,
+      2
+    ],
+    "counts": [
+      3,
+      6,
+      9,
+      11
+    ],
+    "file": "cells/G2_pace.npz"
+  },
+  {
+    "label": "G2",
+    "gb": "Sigma5_210_STGB",
+    "pot": "wen",
+    "upper": "(210)",
+    "lower": "(210)",
+    "box_A": [
+      6.383696755902,
+      5.709751957576,
+      44.2249070213132
+    ],
+    "z_cut_A": 22.1124535106566,
+    "n_fe": 80,
+    "n_fe_lower": 40,
+    "n_fe_upper": 40,
+    "repeats": [
+      1,
+      2,
+      2,
+      1,
+      2,
+      2
+    ],
+    "counts": [
+      3,
+      6,
+      9,
+      11
+    ],
+    "file": "cells/G2_wen.npz"
+  },
+  {
+    "label": "G2",
+    "gb": "Sigma5_210_STGB",
+    "pot": "kumar",
+    "upper": "(210)",
+    "lower": "(210)",
+    "box_A": [
+      6.294457352199,
+      5.629933808397,
+      43.696158809503146
+    ],
+    "z_cut_A": 21.848079404751573,
+    "n_fe": 80,
+    "n_fe_lower": 40,
+    "n_fe_upper": 40,
+    "repeats": [
+      1,
+      2,
+      2,
+      1,
+      2,
+      2
+    ],
+    "counts": [
+      3,
+      6,
+      9,
+      11
+    ],
+    "file": "cells/G2_kumar.npz"
+  },
+  {
+    "label": "G3",
+    "gb": "Sigma5_001_Twist",
+    "pot": "pace",
+    "upper": "(100)",
+    "lower": "(100)",
+    "box_A": [
+      6.331037947188,
+      6.331037947188,
+      47.031490594871705
+    ],
+    "z_cut_A": 23.515745297435853,
+    "n_fe": 100,
+    "n_fe_lower": 50,
+    "n_fe_upper": 50,
+    "repeats": [
+      1,
+      1,
+      5,
+      1,
+      1,
+      5
+    ],
+    "counts": [
+      3,
+      6,
+      10,
+      12
+    ],
+    "file": "cells/G3_pace.npz"
+  },
+  {
+    "label": "G3",
+    "gb": "Sigma5_001_Twist",
+    "pot": "nqc",
+    "upper": "(100)",
+    "lower": "(100)",
+    "box_A": [
+      6.331037947188,
+      6.331037947188,
+      47.031490594871705
+    ],
+    "z_cut_A": 23.515745297435853,
+    "n_fe": 100,
+    "n_fe_lower": 50,
+    "n_fe_upper": 50,
+    "repeats": [
+      1,
+      1,
+      5,
+      1,
+      1,
+      5
+    ],
+    "counts": [
+      3,
+      6,
+      10,
+      12
+    ],
+    "file": "cells/G3_pace.npz"
+  },
+  {
+    "label": "G3",
+    "gb": "Sigma5_001_Twist",
+    "pot": "wen",
+    "upper": "(100)",
+    "lower": "(100)",
+    "box_A": [
+      6.383696755902,
+      6.383696755902,
+      47.37318697718547
+    ],
+    "z_cut_A": 23.686593488592735,
+    "n_fe": 100,
+    "n_fe_lower": 50,
+    "n_fe_upper": 50,
+    "repeats": [
+      1,
+      1,
+      5,
+      1,
+      1,
+      5
+    ],
+    "counts": [
+      3,
+      6,
+      10,
+      12
+    ],
+    "file": "cells/G3_wen.npz"
+  },
+  {
+    "label": "G3",
+    "gb": "Sigma5_001_Twist",
+    "pot": "kumar",
+    "upper": "(100)",
+    "lower": "(100)",
+    "box_A": [
+      6.294457352199,
+      6.294457352199,
+      46.80058678587901
+    ],
+    "z_cut_A": 23.400293392939506,
+    "n_fe": 100,
+    "n_fe_lower": 50,
+    "n_fe_upper": 50,
+    "repeats": [
+      1,
+      1,
+      5,
+      1,
+      1,
+      5
+    ],
+    "counts": [
+      3,
+      6,
+      10,
+      12
+    ],
+    "file": "cells/G3_kumar.npz"
+  },
+  {
+    "label": "G4",
+    "gb": "Sigma5_Asym_100_430",
+    "pot": "pace",
+    "upper": "(100)",
+    "lower": "(430)",
+    "box_A": [
+      14.156631218044,
+      5.662652487218,
+      46.95576962743877
+    ],
+    "z_cut_A": 23.477884813719385,
+    "n_fe": 200,
+    "n_fe_lower": 100,
+    "n_fe_upper": 100,
+    "repeats": [
+      5,
+      2,
+      5,
+      1,
+      2,
+      1
+    ],
+    "counts": [
+      6,
+      13,
+      19,
+      24
+    ],
+    "file": "cells/G4_pace.npz"
+  },
+  {
+    "label": "G4",
+    "gb": "Sigma5_Asym_100_430",
+    "pot": "nqc",
+    "upper": "(100)",
+    "lower": "(430)",
+    "box_A": [
+      14.156631218044,
+      5.662652487218,
+      46.95576962743877
+    ],
+    "z_cut_A": 23.477884813719385,
+    "n_fe": 200,
+    "n_fe_lower": 100,
+    "n_fe_upper": 100,
+    "repeats": [
+      5,
+      2,
+      5,
+      1,
+      2,
+      1
+    ],
+    "counts": [
+      6,
+      13,
+      19,
+      24
+    ],
+    "file": "cells/G4_pace.npz"
+  },
+  {
+    "label": "G4",
+    "gb": "Sigma5_Asym_100_430",
+    "pot": "wen",
+    "upper": "(100)",
+    "lower": "(430)",
+    "box_A": [
+      14.274379893941,
+      5.709751957576,
+      47.22667888756488
+    ],
+    "z_cut_A": 23.61333944378244,
+    "n_fe": 200,
+    "n_fe_lower": 100,
+    "n_fe_upper": 100,
+    "repeats": [
+      5,
+      2,
+      5,
+      1,
+      2,
+      1
+    ],
+    "counts": [
+      6,
+      13,
+      19,
+      24
+    ],
+    "file": "cells/G4_wen.npz"
+  },
+  {
+    "label": "G4",
+    "gb": "Sigma5_Asym_100_430",
+    "pot": "kumar",
+    "upper": "(100)",
+    "lower": "(430)",
+    "box_A": [
+      14.074834520991,
+      5.629933808397,
+      46.68526787042279
+    ],
+    "z_cut_A": 23.342633935211396,
+    "n_fe": 200,
+    "n_fe_lower": 100,
+    "n_fe_upper": 100,
+    "repeats": [
+      5,
+      2,
+      5,
+      1,
+      2,
+      1
+    ],
+    "counts": [
+      6,
+      13,
+      19,
+      24
+    ],
+    "file": "cells/G4_kumar.npz"
+  },
+  {
+    "label": "G5",
+    "gb": "Sigma17_410_STGB",
+    "pot": "pace",
+    "upper": "(410)",
+    "lower": "(410)",
+    "box_A": [
+      11.673857162982,
+      5.662652487218,
+      41.91239283291798
+    ],
+    "z_cut_A": 20.95619641645899,
+    "n_fe": 136,
+    "n_fe_lower": 68,
+    "n_fe_upper": 68,
+    "repeats": [
+      1,
+      2,
+      1,
+      1,
+      2,
+      1
+    ],
+    "counts": [
+      5,
+      11,
+      16,
+      20
+    ],
+    "file": "cells/G5_pace.npz"
+  },
+  {
+    "label": "G5",
+    "gb": "Sigma17_410_STGB",
+    "pot": "nqc",
+    "upper": "(410)",
+    "lower": "(410)",
+    "box_A": [
+      11.673857162982,
+      5.662652487218,
+      41.91239283291798
+    ],
+    "z_cut_A": 20.95619641645899,
+    "n_fe": 136,
+    "n_fe_lower": 68,
+    "n_fe_upper": 68,
+    "repeats": [
+      1,
+      2,
+      1,
+      1,
+      2,
+      1
+    ],
+    "counts": [
+      5,
+      11,
+      16,
+      20
+    ],
+    "file": "cells/G5_pace.npz"
+  },
+  {
+    "label": "G5",
+    "gb": "Sigma17_410_STGB",
+    "pot": "wen",
+    "upper": "(410)",
+    "lower": "(410)",
+    "box_A": [
+      11.770955208582,
+      5.709751957576,
+      42.028755041033016
+    ],
+    "z_cut_A": 21.014377520516508,
+    "n_fe": 136,
+    "n_fe_lower": 68,
+    "n_fe_upper": 68,
+    "repeats": [
+      1,
+      2,
+      1,
+      1,
+      2,
+      1
+    ],
+    "counts": [
+      5,
+      11,
+      16,
+      20
+    ],
+    "file": "cells/G5_wen.npz"
+  },
+  {
+    "label": "G5",
+    "gb": "Sigma17_410_STGB",
+    "pot": "kumar",
+    "upper": "(410)",
+    "lower": "(410)",
+    "box_A": [
+      11.606405878627,
+      5.629933808397,
+      41.59208390045313
+    ],
+    "z_cut_A": 20.796041950226567,
+    "n_fe": 136,
+    "n_fe_lower": 68,
+    "n_fe_upper": 68,
+    "repeats": [
+      1,
+      2,
+      1,
+      1,
+      2,
+      1
+    ],
+    "counts": [
+      5,
+      11,
+      16,
+      20
+    ],
+    "file": "cells/G5_kumar.npz"
+  },
+  {
+    "label": "G6",
+    "gb": "Sigma29_Asym_100_21_20_0",
+    "pot": "pace",
+    "upper": "(100)",
+    "lower": "(21,20,0)",
+    "box_A": [
+      82.10846106465594,
+      2.8313262436088253,
+      46.7
+    ],
+    "z_cut_A": 23.35,
+    "n_fe": 626,
+    "n_fe_lower": 307,
+    "n_fe_upper": 319,
+    "repeats": [
+      29,
+      1,
+      6,
+      1,
+      1,
+      1
+    ],
+    "counts": [
+      12,
+      23,
+      35
+    ],
+    "file": "cells/G6_pace.npz"
+  },
+  {
+    "label": "G6",
+    "gb": "Sigma29_Asym_100_21_20_0",
+    "pot": "nqc",
+    "upper": "(100)",
+    "lower": "(21,20,0)",
+    "box_A": [
+      82.10846106465594,
+      2.8313262436088253,
+      46.7
+    ],
+    "z_cut_A": 23.35,
+    "n_fe": 626,
+    "n_fe_lower": 307,
+    "n_fe_upper": 319,
+    "repeats": [
+      29,
+      1,
+      6,
+      1,
+      1,
+      1
+    ],
+    "counts": [
+      12,
+      23,
+      35
+    ],
+    "file": "cells/G6_pace.npz"
+  },
+  {
+    "label": "G6",
+    "gb": "Sigma29_Asym_100_21_20_0",
+    "pot": "wen",
+    "upper": "(100)",
+    "lower": "(21,20,0)",
+    "box_A": [
+      82.7914033848567,
+      2.854875978788162,
+      46.7
+    ],
+    "z_cut_A": 23.35,
+    "n_fe": 624,
+    "n_fe_lower": 305,
+    "n_fe_upper": 319,
+    "repeats": [
+      29,
+      1,
+      6,
+      1,
+      1,
+      1
+    ],
+    "counts": [
+      12,
+      23,
+      35
+    ],
+    "file": "cells/G6_wen.npz"
+  },
+  {
+    "label": "G6",
+    "gb": "Sigma29_Asym_100_21_20_0",
+    "pot": "kumar",
+    "upper": "(100)",
+    "lower": "(21,20,0)",
+    "box_A": [
+      81.63404022175015,
+      2.814966904198281,
+      46.7
+    ],
+    "z_cut_A": 23.35,
+    "n_fe": 628,
+    "n_fe_lower": 309,
+    "n_fe_upper": 319,
+    "repeats": [
+      29,
+      1,
+      6,
+      1,
+      1,
+      1
+    ],
+    "counts": [
+      12,
+      23,
+      35
+    ],
+    "file": "cells/G6_kumar.npz"
+  },
+  {
+    "label": "B4",
+    "gb": "Sigma5_Asym_100_430",
+    "pot": "pace",
+    "upper": "(100)",
+    "lower": "(430)",
+    "box_A": [
+      28.31326243608825,
+      16.987957461652954,
+      48.34458867969708
+    ],
+    "z_cut_A": 22.756631218044127,
+    "n_fe": 1320,
+    "n_fe_lower": 600,
+    "n_fe_upper": 720,
+    "repeats": [
+      10,
+      6,
+      6,
+      2,
+      6,
+      1
+    ],
+    "counts": [
+      72
+    ],
+    "file": "cells/B4_pace.npz"
+  },
+  {
+    "label": "B4",
+    "gb": "Sigma5_Asym_100_430",
+    "pot": "nqc",
+    "upper": "(100)",
+    "lower": "(430)",
+    "box_A": [
+      28.31326243608825,
+      16.987957461652954,
+      48.34458867969708
+    ],
+    "z_cut_A": 22.756631218044127,
+    "n_fe": 1320,
+    "n_fe_lower": 600,
+    "n_fe_upper": 720,
+    "repeats": [
+      10,
+      6,
+      6,
+      2,
+      6,
+      1
+    ],
+    "counts": [
+      72
+    ],
+    "file": "cells/B4_pace.npz"
+  },
+  {
+    "label": "B5",
+    "gb": "Sigma17_410_STGB",
+    "pot": "pace",
+    "upper": "(410)",
+    "lower": "(410)",
+    "box_A": [
+      23.347714325964933,
+      16.987957461652954,
+      63.39542865192987
+    ],
+    "z_cut_A": 31.697714325964935,
+    "n_fe": 1632,
+    "n_fe_lower": 816,
+    "n_fe_upper": 816,
+    "repeats": [
+      2,
+      6,
+      2,
+      2,
+      6,
+      2
+    ],
+    "counts": [
+      59
+    ],
+    "file": "cells/B5_pace.npz"
+  },
+  {
+    "label": "B5",
+    "gb": "Sigma17_410_STGB",
+    "pot": "nqc",
+    "upper": "(410)",
+    "lower": "(410)",
+    "box_A": [
+      23.347714325964933,
+      16.987957461652954,
+      63.39542865192987
+    ],
+    "z_cut_A": 31.697714325964935,
+    "n_fe": 1632,
+    "n_fe_lower": 816,
+    "n_fe_upper": 816,
+    "repeats": [
+      2,
+      6,
+      2,
+      2,
+      6,
+      2
+    ],
+    "counts": [
+      59
+    ],
+    "file": "cells/B5_pace.npz"
   }
 ]

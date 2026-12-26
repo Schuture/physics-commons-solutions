@@ -1,0 +1,9 @@
+name: feh-pace
+channels:
+  - conda-forge
+dependencies:
+  - python=3.11.18
+  - lammps=2025.07.22=cpu_py311_h9b063fa_nompi_0
+  - numpy=2.4.6
+  - scipy=1.17.1
+  - curl

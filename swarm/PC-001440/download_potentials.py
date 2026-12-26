@@ -1,31 +1,23 @@
-"""Download and SHA256-verify open Fe-H potentials into ./.tmp/ (never redistributed inside submission/).
+"""Fetch the four weights to .tmp beside the submission and verify SHA-256.
 
-Sources:
-  - Fe-H_PACE (Ito 2026, IJHE 242, 155600, arXiv:2512.22934):
-      GitHub KazumaIto0810/Fe-H_PACE (commit d6efe913...) — license: None (do not redistribute)
-  - Fe-H_NQC-PACE (Ito 2026, arXiv:2608.16652):
-      GitHub KazumaIto0810/Fe-H_NQC-PACE (commit a0e58f9a...) — license: None (do not redistribute)
-  - FeH_Wen.eam.fs (Wen 2021, Comput. Mater. Sci. 197, 110640):
-      NIST IPR 2021--Wen-M--Fe-H
-  - Fe_H_Kumar2023.eam.fs (Kumar et al. 2023, Int. J. Plasticity 165, 103613):
-      NIST IPR 2023--Kumar-P-Ludhwani-M-M-Das-S-et-al--Fe-H
+The potential files are not included. The original GitHub revisions and
+NIST potential identifiers are specified in the URLs below.
 """
-
 from __future__ import annotations
 
 import hashlib
-import urllib.request
+import subprocess
 from pathlib import Path
 
 FILES = [
     (
         "pace_weights/output_potential.yace",
-        "https://raw.githubusercontent.com/KazumaIto0810/Fe-H_PACE/main/output_potential.yace",
+        "https://raw.githubusercontent.com/KazumaIto0810/Fe-H_PACE/d6efe913dc32528cc11510fb82cf45a9790c1eff/output_potential.yace",
         "7369cb30d8279d83ff97721745bc0d5e0d352043785760eace044793aa7fc83d",
     ),
     (
         "pace_weights/FeH_NQC_PACE.yace",
-        "https://raw.githubusercontent.com/KazumaIto0810/Fe-H_NQC-PACE/main/FeH_NQC_PACE.yace",
+        "https://raw.githubusercontent.com/KazumaIto0810/Fe-H_NQC-PACE/a0e58f9aa2df329c252e466c2f54f4edf776359c/FeH_NQC_PACE.yace",
         "22e89043b85571efd4ccd8691caaba809ea7d7c7ee70911e3686dd272dfb00b1",
     ),
     (
@@ -50,16 +42,22 @@ def sha256_file(path: Path) -> str:
 
 
 def main() -> None:
-    root = Path(__file__).resolve().parents[2] / ".tmp"
+    root = Path(__file__).resolve().parents[1] / ".tmp"
     for rel, url, expected in FILES:
         dest = root / rel
         dest.parent.mkdir(parents=True, exist_ok=True)
         if not dest.exists():
             print(f"Downloading {url} -> {dest}")
-            urllib.request.urlretrieve(url, dest)
+            temp = dest.with_suffix(dest.suffix + ".part")
+            subprocess.run(["curl", "-fsSL", "--retry", "3", "-o", str(temp), url],
+                           check=True)
+            if sha256_file(temp) != expected:
+                raise ValueError(f"Checksum mismatch for {rel}")
+            temp.replace(dest)
         got = sha256_file(dest)
-        ok = "OK" if got == expected else f"MISMATCH (got {got})"
-        print(f"{rel}: {ok}")
+        if got != expected:
+            raise ValueError(f"Checksum mismatch for {rel}, got {got}")
+        print(f"{rel} OK  {got}")
 
 
 if __name__ == "__main__":
