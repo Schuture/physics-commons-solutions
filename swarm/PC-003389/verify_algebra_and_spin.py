@@ -1,27 +1,9 @@
 #!/usr/bin/env python3
-"""
-Part 1 of numerical/symbolic verification for PC-003389:
-Coupled Npi + Npipi relativistic finite-volume formalism (I=1/2 and I=3/2).
+"""Isospin, self-energy and spin checks for PC-003389.
 
-Tests:
-  1. Exact SymPy isospin basis orthogonality and block-diagonalization of
-     F, G (keeping P_e, P_o, P_l symbolic and non-commuting), K_{2,L},
-     and outer-product operators X^{I;x}, Y^{I;x} for I = 5/2, 3/2, 1/2.
-  2. Exact 3-body identical-pion phase-space weight (1/3 sum |Y_i|^2 = 1/2).
-  3. Exact SymPy Dirac renormalization double-pole cancellation for n=1,2,3
-     self-energy insertions on a nucleon propagator, and exact positive/negative
-     energy partial-fraction decomposition (zero instantaneous term).
-  4. Numerical Dirac-spinor Wigner rotation identity to machine precision,
-     Wigner matrix D^(0)(p) vs 2D Gauss-Legendre and HRS 2509.24778 Table 2
-     (explicitly documenting the sign of I_4, I_5), and l_max convergence of
-     ||D^(0)(p) Dbar^(0)(p) - I|| for l_max = 1..6.
-  5. Exact P, T (PT), and Hermiticity checks of the spin-1/2 threshold
-     expansion operators for K_22, K_23^{I;S}, K_23^{I;A}, K_33^{I;x,y},
-     and exact verification of the s-channel nucleon pole structure.
-  6. Exact analytic-vs-numerical verification of the projection of
-     K_23^{(0),S} = ubar(k1) i gamma_5 u(p3) into the (l2,m2,ms; i,p,l,m,ms) basis.
-
-Single-core execution (<5 s, <100 MB RAM).
+Symbolic checks use exact Clebsch-Gordan coefficients, even/odd blocks,
+and Dirac algebra for one and two insertions. Numerical tests cover spin
+boosts, the displayed threshold structures and a pole-numerator example.
 """
 import json
 import os
@@ -30,6 +12,66 @@ import sympy as sp
 from scipy.special import sph_harm_y
 
 OUT = {}
+
+
+def test_cg_recoupling(C2, C10, vecs):
+    """Build the isospin sums from product states without spectator tables.
+
+    Columns of the intermediate five-dimensional matrices are (m1,m2,mN)
+    at fixed Iz=+1/2. The signs of the external two-body basis use pi,N
+    coupling order. The pion-spectator pair uses N,pi coupling order.
+    """
+    from sympy.physics.wigner import clebsch_gordan as cg
+    h = sp.Rational(1, 2)
+    states = [(1, 0, -h), (1, -1, h), (0, 1, -h), (0, 0, h), (-1, 1, h)]
+    other = [states.index((r, l, t)) for l, r, t in states]
+    two = sp.Matrix([[cg(1, h, I, h-t, t, h) for t in (h, -h)] for I in (3*h, h)])
+    assert two == C2
+    # Charge basis, HRS (A.3), separating N slots from pion slots.
+    e = sp.eye(5)
+    def unit(i):
+        return e[i, :]
+    root2 = sp.sqrt(2)
+    chargeN = sp.Matrix.vstack((unit(1)+unit(4))/root2, (unit(1)-unit(4))/root2,
+                               unit(3), (unit(0)+unit(2))/root2, (unit(0)-unit(2))/root2)
+    chargePi = e[[4, 1, 3, 2, 0], :]
+    reconstructed = sp.zeros(10)
+    results = {}
+    for I, ts, nr, pr in ((5*h, [2], [0], [1]),
+                           (3*h, [2, 1], [2, 3], [4, 5]),
+                           (h, [0, 1], [7, 6], [8, 9])):
+        vals = [3*h, h][:len(ts)]
+        N = sp.Matrix([[cg(1, 1, t, l, r, l+r)*cg(t, h, I, l+r, n, h)
+                        for l, r, n in states] for t in ts])
+        Pi1 = sp.Matrix([[cg(h, 1, a, n, r, n+r)*cg(a, 1, I, n+r, l, h)
+                          for l, r, n in states] for a in vals])
+        Pi2 = Pi1[:, other]
+        eta = sp.diag(*[(-1)**t for t in ts])
+        assert N[:, other] == eta*N
+        for rows, cols, rot in ((nr, [0, 1, 4, 6, 7], N*chargeN.T),
+                                (pr, [2, 3, 5, 8, 9], Pi1*chargePi.T)):
+            for i, ii in enumerate(rows):
+                for j, jj in enumerate(cols):
+                    reconstructed[ii, jj] = rot[i, j]
+        C = sp.simplify(N*Pi1.T)
+        assert sp.simplify(N*Pi2.T-eta*C) == sp.zeros(len(ts))
+        assert sp.simplify(Pi1*Pi2.T-C.T*eta*C) == sp.zeros(len(ts))
+        assert sp.simplify(C*C.T) == sp.eye(len(ts))
+        # Compare the independent charge recoupling to each of the X and Y
+        # weights, including both spectator choices and the antisymmetric sign.
+        for i, x in enumerate(['S', 'A'][:len(ts)]):
+            xvec, yvec, sign = vecs[str(I)+','+x]
+            assert sign == eta[i, i]
+            for j in range(len(ts)):
+                assert sp.simplify(xvec[len(ts)+j][1]-C[i,j]) == 0
+                assert sp.simplify(xvec[len(ts)+j][2]-sign*C[i,j]) == 0
+                assert sp.simplify(yvec[len(ts)+j][1]-C[i,j]) == 0
+        results[str(I)] = [[str(t) for t in row] for row in C.tolist()]
+    assert sp.simplify(reconstructed-C10) == sp.zeros(10)
+    # No 2-body state projects onto I=5/2 at this Iz.
+    assert all(cg(1, h, 5*h, h-t, t, h) == 0 for t in (h, -h))
+    OUT["test1_cg_recoupling"] = {"C2_C10_and_exchange_signs": "PASS",
+                                  "N_to_pi1_rows_S_A": results}
 
 
 def test_isospin_algebra():
@@ -84,44 +126,22 @@ def test_isospin_algebra():
     K2ch[0, 4] = K2ch[4, 0] = (kpp2 - kpp0)/(3*sq(2))
     K2ch[5, 8] = K2ch[8, 5] = sq(2)*(knp3 - knp1)/3
     K2ch[3, 9] = K2ch[9, 3] = sq(2)*(knp3 - knp1)/3
-    K2iso = sp.simplify(C10 * K2ch * C10.T)
+    K2iso = (C10 * K2ch * C10.T).applyfunc(sp.expand)
     expected_K2 = sp.diag(kpp2/2, knp3, kpp2/2, kpp1/2, knp3, knp1, kpp1/2, kpp0/2, knp3, knp1)
     assert K2iso == expected_K2
 
-    # Check F and G block-diagonalization with DISTINCT non-commuting parity operators
-    # Track parity sectors explicitly: (even, even), (even, odd), (odd, even), (odd, odd)
-    # represented by 2x2 block entries (row: e=0, o=1; col: e=0, o=1)!
-    FN, Fpi, Gnp, Gpn, Gpp_ee, Gpp_eo, Gpp_oe, Gpp_oo = sp.symbols(
-        "F_N F_pi G_Npi G_piN Gpp_ee Gpp_eo Gpp_oe Gpp_oo"
-    )
-    def M_block(m):
-        # 2x2 expansion of P_l G_pipi P_l: ee->+, eo->-, oe->-, oo->+
-        return m
-
-    # Build 20x20 matrix (10 charge flavors x 2 pair-parity blocks: 0=even, 1=odd)
-    def embed(flav_mat, parity_mat):
-        res = sp.zeros(20, 20)
-        for i in range(10):
-            for j in range(10):
-                for a in range(2):
-                    for b in range(2):
-                        res[2*i + a, 2*j + b] = flav_mat[i, j] * parity_mat[a, b]
-        return res
-
-    # Actually simpler: build directly by placing (even, odd) entries for each (i, j)
+    # Even/odd blocks. Allow all four entries of each switch to differ.
     def set_2x2(M, i, j, B):
-        for a in range(2):
-            for b in range(2):
-                M[2*i + a, 2*j + b] = B[a, b]
+        M[2*i:2*i+2, 2*j:2*j+2] = B
 
-    FN_b = sp.diag(FN, 0)      # used on even rows
-    FNo_b = sp.diag(0, FN)     # used on odd rows
-    Fpi_b = sp.diag(Fpi, Fpi)
-    Gnp_e = sp.Matrix([[Gnp, Gnp], [0, 0]])
-    Gnp_o = sp.Matrix([[0, 0], [Gnp, Gnp]])
-    Gpn_e = sp.Matrix([[Gpn, 0], [Gpn, 0]])
-    Gpn_o = sp.Matrix([[0, Gpn], [0, Gpn]])
-    Gpp_pl = sp.Matrix([[Gpp_ee, -Gpp_eo], [-Gpp_oe, Gpp_oo]])  # P_l G_pipi P_l
+    def arbitrary(name):
+        return sp.Matrix(2, 2, sp.symbols(name+"0:4"))
+    e, o = sp.diag(1,0), sp.diag(0,1)
+    Fpi_b, Gnp, Gpn, Gpp = [arbitrary(t) for t in ("Fpi","Gnp","Gpn","Gpp")]
+    FN_b, FNo_b = sp.Symbol("FN_e")*e, sp.Symbol("FN_o")*o
+    Gnp_e, Gnp_o = e*Gnp, o*Gnp
+    Gpn_e, Gpn_o = Gpn*e, Gpn*o
+    Gpp_pl = (e-o)*Gpp*(e-o)
 
     Cfg = sp.zeros(20, 20)
     for base in (0, 6):
@@ -146,28 +166,28 @@ def test_isospin_algebra():
     set_2x2(Cfg, 5, 5, Fpi_b + Gpp_pl)
 
     C10_2 = sp.kronecker_product(C10, sp.eye(2))
-    Cfg_iso = sp.simplify(C10_2 * Cfg * C10_2.T)
-
-    # Check exact block-diagonality between I=5/2 (0:4), I=3/2 (4:12), I=1/2 (12:20)
-    assert Cfg_iso[0:4, 4:20] == sp.zeros(4, 16)
-    assert Cfg_iso[4:12, 12:20] == sp.zeros(8, 8)
-    # Verify I=1/2 Gpp entries preserve exact P_l G_pipi P_l (including -Gpp_eo, -Gpp_oe!)
-    assert sp.simplify(Cfg_iso[16:18, 16:18] - (Fpi_b + sp.Rational(1, 3)*Gpp_pl)) == sp.zeros(2)
-    assert sp.simplify(Cfg_iso[16:18, 18:20] - (-2*sq(2)/3)*Gpp_pl) == sp.zeros(2)
-    assert sp.simplify(Cfg_iso[18:20, 18:20] - (Fpi_b - sp.Rational(1, 3)*Gpp_pl)) == sp.zeros(2)
-    # Verify row 0 of I=1/2 is odd-only, row 1 is even-only!
-    assert Cfg_iso[12:14, 12:14] == FNo_b
-    assert Cfg_iso[14:16, 14:16] == FN_b
-    assert Cfg_iso[12:14, 16:18] == sq(sp.Rational(2, 3))*Gnp_o
-    assert Cfg_iso[12:14, 18:20] == sq(sp.Rational(4, 3))*Gnp_o
-    assert Cfg_iso[14:16, 16:18] == sq(sp.Rational(4, 3))*Gnp_e
-    assert Cfg_iso[14:16, 18:20] == -sq(sp.Rational(2, 3))*Gnp_e
-    # Verify I=3/2 block too
-    assert Cfg_iso[4:6, 4:6] == FN_b
-    assert Cfg_iso[6:8, 6:8] == FNo_b
-    assert sp.simplify(Cfg_iso[8:10, 8:10] - (Fpi_b - sp.Rational(2, 3)*Gpp_pl)) == sp.zeros(2)
-    assert sp.simplify(Cfg_iso[8:10, 10:12] - (sq(5)/3)*Gpp_pl) == sp.zeros(2)
-    assert sp.simplify(Cfg_iso[10:12, 10:12] - (Fpi_b + sp.Rational(2, 3)*Gpp_pl)) == sp.zeros(2)
+    Cfg_iso = C10_2 * Cfg * C10_2.T
+    # Compare all 400 entries, including both mixed directions and every
+    # block between different isospins, with the prescription of Eq. (5.5).
+    expect = sp.zeros(20)
+    set_2x2(expect, 0, 0, FN_b)
+    set_2x2(expect, 0, 1, sq(2)*Gnp_e)
+    set_2x2(expect, 1, 0, sq(2)*Gpn_e)
+    set_2x2(expect, 1, 1, Fpi_b + Gpp_pl)
+    for base, orient, mixed, pp in [
+        (2, [e,o], sp.Matrix([[-1,-sq(5)],[-sq(5),1]])/sq(3),
+         sp.Matrix([[-2,sq(5)],[sq(5),2]])/3),
+        (6, [o,e], sp.Matrix([[sq(2),2],[2,-sq(2)]])/sq(3),
+         sp.Matrix([[1,-2*sq(2)],[-2*sq(2),-1]])/3)]:
+        for i in (0,1):
+            proj = orient[i]
+            set_2x2(expect,base+i,base+i,proj*(FN_b+FNo_b)*proj)
+            for j in (0,1):
+                set_2x2(expect,base+i,base+j+2,mixed[i,j]*proj*Gnp)
+                set_2x2(expect,base+j+2,base+i,mixed[i,j]*Gpn*proj)
+                set_2x2(expect,base+i+2,base+j+2,
+                        int(i==j)*Fpi_b+pp[i,j]*Gpp_pl)
+    assert (Cfg_iso-expect).applyfunc(sp.expand) == sp.zeros(20)
 
     # Check K_23 charge-basis -> isospin-basis block-diagonalization!
     # Underlying 2-body: 0: p(1)pi0(2), 1: n(1)pi+(2)
@@ -187,6 +207,7 @@ def test_isospin_algebra():
         "1/2,A": ([(sq(2), 0, 0), (0, 0, 0), (0, 1/sq(3), -1/sq(3)), (0, sq(sp.Rational(2, 3)), -sq(sp.Rational(2, 3)))],
                   [(1/sq(2), 0), (0, 0), (0, 1/sq(3)), (0, sq(sp.Rational(2, 3)))], -1),
     }
+    test_cg_recoupling(C2, C10, vecs)
     for I_lbl, pairs in [("5/2", ["5/2,S"]), ("3/2", ["3/2,S", "3/2,A"]), ("1/2", ["1/2,S", "1/2,A"])]:
         for kx in pairs:
             Xlist, _, _ = vecs[kx]
@@ -210,8 +231,8 @@ def test_isospin_algebra():
     K23_iso[0, 2:6] = (k23_32S * Y32S + k23_32A * Y32A).T
     K23_iso[1, 6:10] = (k23_12S * Y12S + k23_12A * Y12A).T
     # Check it satisfies K23_ch = C2^T K23_iso C10 => K23_{5/2} = 0!
-    K23_ch = sp.simplify(C2.T * K23_iso * C10)
-    assert sp.simplify(C2 * K23_ch * C10.T - K23_iso) == sp.zeros(2, 10)
+    K23_ch = (C2.T * K23_iso * C10).applyfunc(sp.expand)
+    assert (C2 * K23_ch * C10.T - K23_iso).applyfunc(sp.expand) == sp.zeros(2, 10)
 
     # Verify exact relation between Y_{132} on 2+1 vs charged-basis 3->2 coupling for (pi0 pi0 p)
     # In I=1/2, S: <p pi0 | pi0 pi0 p> = (-1/sqrt(3)) * (-1/sqrt(3)) = +1/3;
@@ -221,7 +242,7 @@ def test_isospin_algebra():
     assert K23_ch[0, 4].coeff(k23_12A) == 0 and K23_ch[0, 4].coeff(k23_32A) == 0
 
     print("  PASS: C2, C10, C12 orthogonal; F/G (with P_e, P_o, P_l) & K2_L block-diagonal;")
-    print("        X^{I;x} o Y^{I;y,dag} = 3 delta_{xy}; (1/3) sum |Y_i|^2 = 1/2; K23_{5/2}=0.")
+    print("        X^{I;x} o Y^{I;y} = 3 delta_{xy}; (1/3) sum |Y_i|^2 = 1/2; K23_{5/2}=0.")
     OUT["test1_isospin"] = "PASS"
 
 
@@ -244,54 +265,59 @@ def test_dirac_renorm():
     assert sp.simplify(sig_ren.subs(W, M)) == 0
     assert sp.simplify(sp.diff(sig_ren, W).subs(W, M)) == 0
     c2 = sp.simplify(sp.diff(sig_ren, W, 2).subs(W, M) / 2)
-    # Check exact factorization for n=1, 2, 3 insertions: S0 (Sig S0)^n = Sig^n / (W - M)^{n+1}
-    S0 = 1 / (W - M)
+    # Divide once in the polynomial ring rather than expanding powers of a
+    # large rational expression before taking the limit.
+    quotient, remainder = sp.div(sig_ren, (W-M)**2, W)
+    assert sp.expand(remainder) == 0 and sp.expand(quotient.subs(W,M)-c2) == 0
     for n in (1, 2, 3):
-        chain = sp.cancel(S0 * (sig_ren * S0)**n)
-        val_at_M = sp.limit(chain, W, M)
-        assert val_at_M == 0 if n >= 2 else sp.simplify(val_at_M - c2) == 0
-    # Check antiparticle pole cancellation too: S_full^{-1} = (1-A) pslash - (1+B) M
-    # Check (pslash+M) Sigma (pslash+M) / (p^2 - M^2)^2 has zero residue at BOTH W=+M and W=-M!
-    # Using exact 4x4 Dirac algebra on generic 4-momentum (p0, 0, 0, pz):
+        # S0 (Sigma S0)^n = (W-M)^(n-1) quotient^n in this eigenspace.
+        at_pole = ((W-M)**(n-1)*quotient**n).subs(W, M)
+        assert sp.expand(at_pole-(c2 if n == 1 else 0)) == 0
+
+    # With the spatial axis along p, exact division as a polynomial in p0
+    # tests BOTH energy poles. Independent insertions for the two-step chain.
     p0, pz = sp.symbols("p0 pz")
-    I2 = sp.eye(2); Z2 = sp.zeros(2)
-    g0 = sp.Matrix.vstack(sp.Matrix.hstack(I2, Z2), sp.Matrix.hstack(Z2, -I2))
-    sz = sp.Matrix([[1, 0], [0, -1]])
+    I2, Z2 = sp.eye(2), sp.zeros(2)
+    g0 = sp.diag(1, 1, -1, -1)
+    sz = sp.diag(1, -1)
     g3 = sp.Matrix.vstack(sp.Matrix.hstack(Z2, sz), sp.Matrix.hstack(-sz, Z2))
     psl = p0*g0 - pz*g3
     I4 = sp.eye(4)
-    p2 = p0**2 - pz**2
-    # Generic A(p2), B(p2) satisfying renorm conditions
-    A4 = a0 + a1*(p2 - M**2)
-    B4 = (-a0) + (-a1 - a0/(2*M**2))*(p2 - M**2)
-    Sig4 = A4*psl + B4*M*I4
-    num = sp.simplify((psl + M*I4) * Sig4 * (psl + M*I4))
-    # Factor out (p2 - M^2)^2 from every matrix entry!
-    for r in range(4):
-        for c in range(4):
-            q, rem = sp.div(sp.expand(num[r, c]), sp.expand((p2 - M**2)**2), p0)
-            assert sp.simplify(rem) == 0, f"Nonzero remainder at ({r},{c}): {rem}"
+    delta = p0**2 - pz**2 - M**2
+    pole = psl + M*I4
 
-    # Verify exact partial-fraction decomposition of free Dirac propagator (zero instantaneous term!)
+    def renormalized(a, b, c, d):
+        # 2 M Sigma, clearing coefficient denominators before division.
+        return (2*M*(a+b*delta+c*delta**2)*psl
+                + (-2*M**2*a-(2*M**2*b+a)*delta+2*M**2*d*delta**2)*I4)
+
+    def divisible(matrix, power):
+        divisor = sp.expand(delta**power)
+        for elem in set(matrix):
+            if elem != 0 and sp.expand(sp.rem(sp.expand(elem), divisor, p0)) != 0:
+                return False
+        return True
+
+    insert1 = renormalized(a0, a1, a2, b2)
+    insert2 = renormalized(*sp.symbols("c0 c1 c2 d2"))
+    num = (pole*insert1*pole).applyfunc(sp.expand)
+    assert divisible(num, 2)
+    assert divisible(num*insert2*pole, 3)
+    # Control: spoil the derivative subtraction but leave the mass unchanged.
+    assert not divisible(num+delta*pole*pole, 2)
+
+    # Partial fractions: multiply both sides by (p0-omega)(p0+omega).
     om = sp.sqrt(pz**2 + M**2)
-    apos = om*g0 - pz*g3
-    aneg = -om*g0 - pz*g3
-    pf = sp.simplify((apos + M*I4)/(2*om*(p0 - om)) + (aneg + M*I4)/(2*om*(-p0 - om)))
-    full = sp.simplify((psl + M*I4)/(p0**2 - om**2))
-    assert sp.simplify(pf - full) == sp.zeros(4)
-
-    # Also verify exact n=2 chain in 4x4 Dirac algebra has NO pole at p^2 = M^2!
-    num2 = sp.simplify((psl + M*I4) * Sig4 * (psl + M*I4) * Sig4 * (psl + M*I4))
-    for r in range(4):
-        for c in range(4):
-            _, rem = sp.div(sp.expand(num2[r, c]), sp.expand((p2 - M**2)**3), p0)
-            assert sp.simplify(rem) == 0, f"Nonzero n=2 remainder at ({r},{c}): {rem}"
+    apos, aneg = om*g0-pz*g3, -om*g0-pz*g3
+    pf = ((apos+M*I4)*(p0+om) - (aneg+M*I4)*(p0-om))/(2*om)
+    assert (pf - pole).applyfunc(sp.expand) == sp.zeros(4)
 
     print(f"  PASS: sigma_+(W) double zero at W=M (coeff c2 = {c2});")
     print("        4x4 (pslash+M) Sigma (pslash+M) divisible by (p^2-M^2)^2 (exact, rem=0);")
     print("        4x4 n=2 chain divisible by (p^2-M^2)^3 (exact, rem=0);")
     print("        Dirac propagator partial fraction exact with zero instantaneous term.")
-    OUT["test2_dirac_renorm"] = {"status": "PASS", "c2_at_M": str(c2)}
+    OUT["test2_dirac_renorm"] = {"status": "PASS", "c2_at_M": str(c2),
+                                 "independent_insertions": 2, "spoiled_derivative_detected": True}
 
 
 def test_wigner_and_bilinears():
@@ -461,36 +487,52 @@ def test_wigner_and_bilinears():
     p_test = np.array([0.12, -0.09, 0.15])
     assert np.allclose(T_mat @ spinor_u(p_test, M_N, 0).conj(), spinor_u(-p_test, M_N, 1))
     assert np.allclose(T_mat @ spinor_u(p_test, M_N, 1).conj(), -spinor_u(-p_test, M_N, 0))
-    k1 = np.array([np.sqrt(0.3**2 + M_N**2), 0.1, -0.15, 0.24])
-    k2 = np.array([np.sqrt(0.3**2 + M_pi**2), -0.1, 0.15, -0.24])
-    p3 = np.array([np.sqrt(0.18**2 + M_N**2), 0.08, 0.12, -0.10954451])
-    p1 = np.array([np.sqrt(0.15**2 + M_pi**2), -0.05, -0.10, 0.10])
-    p2 = k1 + k2 - p3 - p1
-    s_ms = [1.0, -1.0]
+    s_ms = np.array([1., -1.])
 
     def me(G, pf, pi):
         Uf = np.column_stack([spinor_u(pf[1:], M_N, m) for m in (0, 1)])
         Ui = np.column_stack([spinor_u(pi[1:], M_N, m) for m in (0, 1)])
         return Uf.conj().T @ g0 @ G @ Ui
 
-    def verify_K23_op(name, G_fn):
-        # G_fn(k1, k2, p1, p2, p3) returns 4x4 matrix; K23 = ubar(k1) G u(p3), K32 = K23^dag
-        M23 = me(G_fn(k1, k2, p1, p2, p3), k1, p3)
-        # Parity: flip all 3-momenta, must pick up -1 (one extra pion!)
-        k1P, k2P, p1P, p2P, p3P = [np.array([v[0], -v[1], -v[2], -v[3]]) for v in (k1, k2, p1, p2, p3)]
-        M23_P = me(G_fn(k1P, k2P, p1P, p2P, p3P), k1P, p3P)
-        assert np.allclose(M23_P, -M23), f"{name} failed parity!"
-        # PT: M23_{a,b} = s_a s_b M32_{-b,-a}(p,k) = s_a s_b M23_{-a,-b}^*
-        M23_PT = np.array([[s_ms[a]*s_ms[b]*M23[1-a, 1-b].conj() for b in range(2)] for a in range(2)])
-        assert np.allclose(M23_PT, M23), f"{name} failed PT!"
-
-    verify_K23_op("S: i gamma_5", lambda k1, k2, p1, p2, p3: 1j*g5)
-    verify_K23_op("S: i k2_slash gamma_5", lambda k1, k2, p1, p2, p3: 1j*slash(k2)@g5)
-    verify_K23_op("A: i (p1-p2)_slash gamma_5", lambda k1, k2, p1, p2, p3: 1j*slash(p1-p2)@g5)
-    verify_K23_op("S: i gamma_5 (k2.(p1+p2))", lambda k1, k2, p1, p2, p3: 1j*g5*float(np.dot(metric*k2, p1+p2)))
-    verify_K23_op("A: sigma(k2, p1-p2) gamma_5", lambda k1, k2, p1, p2, p3: 0.5j*(slash(k2)@slash(p1-p2)-slash(p1-p2)@slash(k2))@g5)
-    # Also check K23_A antisymmetry and K23_S symmetry under p1<->p2
-    assert np.allclose(me(1j*slash(p2-p1)@g5, k1, p3), -me(1j*slash(p1-p2)@g5, k1, p3))
+    # All five external legs are on shell with the same total momentum.
+    # Last two fields give pion interchange and Dirac-adjoint signs.
+    operators = [
+        ("i gamma_5", lambda k2,p1,p2: 1j*g5, 1, 1),
+        ("i k2_slash gamma_5", lambda k2,p1,p2: 1j*slash(k2)@g5, 1, -1),
+        ("i (p1-p2)_slash gamma_5", lambda k2,p1,p2: 1j*slash(p1-p2)@g5, -1, -1),
+        ("i gamma_5 k2.(p1+p2)", lambda k2,p1,p2: 1j*g5*np.dot(metric*k2, p1+p2), 1, 1),
+        ("sigma(k2,p1-p2) gamma_5", lambda k2,p1,p2:
+         .5j*(slash(k2)@slash(p1-p2)-slash(p1-p2)@slash(k2))@g5, -1, -1)]
+    sym_err = onshell = 0.
+    def unit_vector():
+        u = rng.standard_normal(3)
+        return u/np.linalg.norm(u)
+    for E in (1.24, 1.28, 1.32, 1.35):
+        k0 = (E*E+M_N**2-M_pi**2)/(2*E)
+        kvec = np.sqrt(k0*k0-M_N**2)*unit_vector()
+        k1, k2 = np.r_[k0,kvec], np.r_[E-k0,-kvec]
+        pmax = np.sqrt(((E*E+M_N**2-4*M_pi**2)/(2*E))**2-M_N**2)
+        p3vec = .61*pmax*unit_vector()
+        p3 = np.r_[np.sqrt(M_N**2+p3vec@p3vec),p3vec]
+        pair = k1+k2-p3
+        wp = .5*np.sqrt((metric*pair)@pair)
+        qvec = np.sqrt(wp*wp-M_pi**2)*unit_vector()
+        p1 = boost_4vec(np.r_[wp,qvec], pair[1:]/pair[0])
+        p2 = boost_4vec(np.r_[wp,-qvec], pair[1:]/pair[0])
+        onshell = max(onshell, np.max(np.abs(k1+k2-p3-p1-p2)),
+                      *(abs((metric*x)@x-m*m) for x,m in
+                        [(k1,M_N),(k2,M_pi),(p3,M_N),(p1,M_pi),(p2,M_pi)]))
+        for name, op, exchange, dirac_sign in operators:
+            G = op(k2,p1,p2)
+            amp = me(G, k1, p3)
+            assert np.max(np.abs(amp)) > 1.e-6, name
+            parity = me(op(metric*k2,metric*p1,metric*p2),metric*k1,metric*p3)
+            pt = np.outer(s_ms,s_ms)*amp[::-1,::-1].conj()
+            reverse = me(dirac_sign*G, p3, k1)
+            for diff in (parity+amp, pt-amp, reverse-amp.conj().T,
+                         op(k2,p2,p1)-exchange*G, g0@G.conj().T@g0-dirac_sign*G):
+                sym_err = max(sym_err, float(np.max(np.abs(diff))))
+    assert onshell < 1e-14 and sym_err < 1e-13
 
     # Check K_23^{(0),S} = ubar(k1, ms') i g5 u(p3, ms) exact projection into (l2,m2,ms'; i,p,l,m,ms)
     # Case 1: N spectator in final state (p3 = p'), l2 <= 1, l = 0!
@@ -538,72 +580,54 @@ def test_wigner_and_bilinears():
             M_s11_at_thr += (1/np.sqrt(4*np.pi)) * w * dphi * np.conj(sph_harm_y(0, 0, th, phi)) * me(1j*g5, np.array([wk1_cm, *kvec]), np.array([M_N, 0, 0, 0]))
     assert np.max(np.abs(M_s11_at_thr)) < 1e-14
 
-    # Verify s-channel nucleon pole in P_{11} from pseudovector NpiN vertex (k2_slash g5):
-    # ubar(k1) k2_slash g5 (P_slash + MN)/(E*^2 - MN^2) k2_slash' g5 u(k1')
-    # In CM frame P = (E*, 0): (P_slash + MN) = (E*+MN)(1+g0)/2 + (MN-E*)(1-g0)/2
-    # Project onto S11 (l=0) vs P11 (l=1): pole 1/(E*-MN) appears ONLY in P11 (1/2+), NOT S11 (1/2-)!
-    P_cm = np.array([1.30, 0, 0, 0])
-    E_s = P_cm[0]
-    def S_N_cm(Es):
-        return (Es*g0 + M_N*np.eye(4)) / (Es**2 - M_N**2)
-    # Compute residue at Es -> MN and Es -> -MN in l=0 and l=1
-    eps = 1e-5
-    def proj_pole(Es, lval):
-        kc = np.sqrt(((Es**2 - M_N**2 - M_pi**2)**2 - 4*M_N**2*M_pi**2)/(4*Es**2)) if Es > M_N+M_pi else 0.3
-        # keep fixed kc for algebraic residue test at Es = MN + eps
-        kc = 0.2
-        wk1c = np.sqrt(kc**2 + M_N**2); wk2c = np.sqrt(kc**2 + M_pi**2)
-        res = np.zeros((2, 2), dtype=complex)
-        for x, w in zip(xs[:16], ws[:16]):
-            th = np.arccos(x); st = np.sqrt(1-x**2)
-            # fix initial along +z, project final
-            kf = np.array([wk1c, kc*st, 0.0, kc*x])
-            k2f = np.array([wk2c, -kc*st, 0.0, -kc*x])
-            ki = np.array([wk1c, 0.0, 0.0, kc])
-            k2i = np.array([wk2c, 0.0, 0.0, -kc])
-            G_pole = (slash(k2f) @ g5) @ S_N_cm(Es) @ (slash(k2i) @ g5)
-            Mval = me(G_pole, kf, ki)
-            res += 0.5 * w * (1 if lval == 0 else x) * Mval[0, 0]
-        return abs(res)
-    # At Es = MN + eps: P11 scales as 1/eps while S11 is O(1)!
-    # Note: for k2f = (wk2c, -kf_vec), ubar(kf) k2f_slash g5 (1+g0)/2 = -wk2c ubar g0 g5 P+ + ...
-    # Check using exact operator g0 P+ = P+: g5 P+ = P- g5; for P+ u(0), it has parity +, so P11 couples!
-    s_near = proj_pole(M_N + eps, 0)
-    p_near = proj_pole(M_N + eps, 1)
-    # At Es = -MN + eps: S11 (1/2-) gets the antiparticle pole!
-    s_anti = proj_pole(-M_N + eps, 0)
-    p_anti = proj_pole(-M_N + eps, 1)
-    # Better: compute (Es - MN) * G_pole directly as matrix!
-    kc = 0.2; wk1c = np.sqrt(kc**2 + M_N**2); wk2c = np.sqrt(kc**2 + M_pi**2)
-    P_plus = 0.5 * (np.eye(4) + g0)
-    P_minus = 0.5 * (np.eye(4) - g0)
-    # For fixed initial along +z, verify trace of (kf, ki) projection onto S11 (l=0) vanishes at Es = MN!
-    s_res = 0.0 + 0j; p_res = 0.0 + 0j
+    # Spin projection of the positive-energy nucleon pole NUMERATOR.
+    # Fixed k tests the angular selection rule, not analytic continuation to
+    # a physical on-shell N-pi pair at E=M_N. The rest spinors divided by
+    # sqrt(2 M_N) sum to P_+=(1+gamma^0)/2 in the squared vertex.
+    kc = .2
+    wk = np.sqrt(kc**2+M_N**2)
+    wp = np.sqrt(kc**2+M_pi**2)
+    V = np.zeros((8,2), complex)
+    rest = np.array([M_N, 0., 0., 0.])
     for x, w in zip(xs, ws):
-        st = np.sqrt(1-x**2)
-        kf = np.array([wk1c, kc*st, 0.0, kc*x])
-        k2f = np.array([wk2c, -kc*st, 0.0, -kc*x])
-        ki = np.array([wk1c, 0.0, 0.0, kc])
-        k2i = np.array([wk2c, 0.0, 0.0, -kc])
-        G_res = (slash(k2f) @ g5) @ P_plus @ (slash(k2i) @ g5)
-        Mval = me(G_res, kf, ki)[0, 0]
-        s_res += 0.5 * w * Mval
-        p_res += 0.5 * w * x * Mval
-    assert abs(s_res) < 1e-13 and abs(p_res) > 1e-2, f"s_res={s_res}, p_res={p_res}"
+        st = np.sqrt(1-x*x)
+        for phi in phis:
+            k = kc*np.array([st*np.cos(phi), st*np.sin(phi), x])
+            vertex = me(slash(np.r_[wp,-k])@g5, np.r_[wk,k], rest)/np.sqrt(2*M_N)
+            for i, (l, m) in enumerate(lms[:4]):
+                Y = sph_harm_y(l,m,np.arccos(x),phi)
+                V[2*i:2*i+2] += (w*dphi/np.sqrt(4*np.pi))*Y.conj()*vertex
+    # l=1 spin-1/2 Clebsch-Gordan columns in the order (m,s).
+    v = np.zeros((8,2))
+    v[4,0], v[7,0] = np.sqrt(1/3), -np.sqrt(2/3)
+    v[2,1], v[5,1] = np.sqrt(2/3), -np.sqrt(1/3)
+    P11 = v@v.T
+    S11 = np.diag([1.,1.,0.,0.,0.,0.,0.,0.])
+    P13 = np.eye(8)-P11-S11
+    analytic = kc*np.sqrt(wk+M_N)*(1+wp/(wk+M_N))
+    assert np.max(abs(V-analytic*v)) < 1e-13
+    residue = V@V.conj().T
+    s_res = float(np.max(abs(S11@residue)))
+    p_res = float(np.max(abs(v.T@residue@v)))
+    p13_res = float(np.max(abs(P13@residue)))
+    assert s_res < 1e-13 and p13_res < 1e-13 and p_res > 1e-2
 
     print(f"  PASS: Spinor Wigner max err = {max_spinor_err:.2e}, bilinear = {max_bilin_err:.2e};")
     print(f"        HRS Table 2 (with I4,I5 -> -I4,-I5) max err = {err_tab:.2e};")
     print(f"        K23(i g5) proj max err = {err_k23_proj:.2e};")
-    print(f"        Nucleon-pole residue in S11 = {abs(s_res):.2e}, P11 = {abs(p_res):.4e}.")
+    print(f"        Nucleon-pole numerator in S11 = {abs(s_res):.2e}, P11 = {abs(p_res):.4e}.")
     OUT["test3_wigner_and_bilinears"] = {
         "status": "PASS",
+        "five_leg_kinematics_err": float(onshell),
+        "threshold_symmetries_err": sym_err,
+        "pole_positive_energy_P13_leakage": p13_res,
         "max_spinor_err": float(max_spinor_err),
         "max_bilin_err": float(max_bilin_err),
         "hrs_table2_err": err_tab,
         "k23_ig5_proj_err": err_k23_proj,
         "D0_unitarity_convergence": conv_D,
-        "nucleon_pole_S11_residue": float(abs(s_res)),
-        "nucleon_pole_P11_residue": float(abs(p_res)),
+        "pole_positive_energy_S11_leakage": float(abs(s_res)),
+        "pole_positive_energy_P11_component": float(abs(p_res)),
     }
 
 
@@ -613,5 +637,6 @@ if __name__ == "__main__":
     test_wigner_and_bilinears()
     out_path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "verify_part1_results.json")
     with open(out_path, "w") as f:
-        json.dump(OUT, f, indent=2)
+        json.dump(OUT, f, indent=2, allow_nan=False)
+        f.write("\n")
     print(f"\nSaved {out_path}")

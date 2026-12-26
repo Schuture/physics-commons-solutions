@@ -1,235 +1,144 @@
 #!/usr/bin/env python3
-"""
-Part 3 of numerical verification for PC-003389:
-Actual finite-volume coupled Npi + Npipi quantization condition implementation!
+"""Finite-volume checks for PC-003389. These are trial spectra.
 
-Tests:
-  1. Sum-integral convergence table for F_2^{(Npi)}, F_N, F_pi (varying UV cutoff
-     alpha in h(a*) and shell cutoff n_max, including one extra size beyond the
-     relied-on one) to confirm numerical precision < 1e-7.
-  2. Moving-frame P = (0, 0, 1) (2pi/L) spinful Npi QC2 check: verify that
-     det(1 + F_2^{(Npi)}(E, P, L) D_2(P) K_2^{Npi,*} Dbar_2(P)) = 0
-     converges with l_max = 1, 2, 3, 4 to the exact CMF-spin Luscher QC2
-     det(1 + F_2^{spinless}(E, P, L) K_2^{Npi,*}) = 0 (showing that lab-frame
-     spin + Wigner rotations reproduce the exact known moving-frame spectrum).
-  3. Benchmark comparison against HRS 2509.24778 Fig. 3 (I=5/2, G_{1g}, P=0,
-     M_pi=300 MeV, M_N=1100 MeV, M_Delta=1335 MeV, K_0=0) at M_pi L = 4, 6, 8, 10.
-  4. Full coupled I=1/2 Npi + Npipi QC2+3 in the Roper channel (G_{1g}, P=0)
-     with:
-       - 2-body Npi channel (I=1/2, S11 + P11 with nucleon pole + P13),
-       - 3-body Npipi channel (4-dim flavor basis {[(pipi)_1 N]_{1/2},
-         [(pipi)_0 N]_{1/2}, [(Npi)_{3/2} pi]_{1/2}, [(Npi)_{1/2} pi]_{1/2}}),
-       - exact nonzero G^H_{Npi}, G^H_{piN}, G^H_{pipi} with triple cutoff H_X H_Y H_Z,
-       - exact Wigner rotations D(p), Dbar(p) for moving spectator pions,
-       - K_23^{1/2;S} = c_23 * ubar(k1) i gamma_5 u(p3) (Dirac spin-1/2!),
-       - K_33^{1/2;SS} = c_33 * ubar(p3') u(p3),
-     demonstrating:
-       (a) reality of det(1 + F_hat K_hat) (Hermitian spectrum),
-       (b) exact decoupling to separate Npi and Npipi levels at c_23 = 0,
-       (c) genuine avoided level crossing / level repulsion between the P_{11} Npi
-           and threshold S-wave Npipi levels at c_23 != 0,
-       (d) convergence in l_max (1 vs 2 check on K_23 projection / D) and sum cutoff,
-       (e) exact reduction to Luscher QC2 below sqrt(M_N^2 + 2 M_pi^2) + M_pi (where H_3 = 0).
-
-Single-core execution (~15-30 s, <300 MB RAM).
+[1] A moving two-body sum-minus-integral at five regulator values.
+[2] A spin-basis convergence test for a moving Npi level.
+[3] A maximal-isospin finite-volume example with HRS-like pair parameters.
+[4] A reduced coupled determinant with both channels open, checked against
+    the determinant with the three-particle pole factored back in.
+[5] The vanishing of the three-sector cutoffs below E_min.
+[6] An independent subthreshold check of the PV and angular conventions.
+[7] Spinful S/A reprojection with the G and F prescriptions of Sec. 5.
 """
 import json
 import os
+from functools import lru_cache
+from math import gamma
+
 import numpy as np
+from scipy.integrate import quad
+from scipy.linalg import block_diag
 from scipy.optimize import brentq
-from scipy.special import sph_harm_y, erf, erfc
+from scipy.special import sph_harm_y, erf, erfi
+
+if __package__:
+    from .verify_cutoffs_and_unitarity import J_smooth, sigma_pi_min_mod, spectator_maps, switches
+else:
+    from verify_cutoffs_and_unitarity import J_smooth, sigma_pi_min_mod, spectator_maps, switches
 
 OUT = {}
 
 
-def J_smooth(x):
-    if x <= 0.0:
-        return 0.0
-    if x >= 1.0:
-        return 1.0
-    return float(np.exp(-np.exp(-1.0 / (1.0 - x)) / x))
+@lru_cache(maxsize=8)
+def legendre_rule(n):
+    return np.polynomial.legendre.leggauss(n)
 
 
-def boost_to_cmf(p4, P4):
-    """Boost four-vector p4 to rest frame of timelike P4 (velocity beta = -P/P0)."""
-    M = np.sqrt(P4[0]**2 - np.dot(P4[1:], P4[1:]))
-    beta = -P4[1:] / P4[0]
-    b2 = np.dot(beta, beta)
-    if b2 < 1e-30:
-        return p4.copy()
-    gam = P4[0] / M
-    bhat = beta / np.sqrt(b2)
-    bp = np.dot(bhat, p4[1:])
-    E_new = gam * (p4[0] + np.dot(beta, p4[1:]))
-    p_new = p4[1:] + (gam - 1.0) * bp * bhat + gam * beta * p4[0]
-    return np.array([E_new, *p_new])
+def q_squared(s, m1, m2):
+    return ((s-(m1+m2)**2)*(s-(m1-m2)**2))/(4*s)
 
 
-def Y_poly(l, m, vec):
-    """Harmonic polynomial Y_{lm}(vec) = sqrt(4pi) |vec|^l Y_{lm}(hat vec)."""
-    r2 = float(np.dot(vec, vec))
-    if l == 0:
-        return 1.0 + 0.0j
-    r = np.sqrt(r2)
-    if r < 1e-15:
-        return 0.0 + 0.0j
-    th = np.arccos(np.clip(vec[2] / r, -1.0, 1.0))
-    phi = np.arctan2(vec[1], vec[0])
-    return np.sqrt(4.0 * np.pi) * (r**l) * sph_harm_y(l, m, th, phi)
+def radial_pv(s, m1, m2, l, alpha, nodes=96):
+    """Diagonal of the covariant CM integral for the modified PV convention.
 
-
-def zeta_F2(E_tot, P_vec, L, m1, m2, lms, alpha=3.0, n_max=None, use_kss_boost=True):
+    With t=q*^2 and x=k^2, use 1+omega_q/omega_k =
+    2-(x-t)/(omega_k*(omega_k+omega_q)). Divide x^(l+1) by x-t
+    in the pole term. Only the smooth remainder needs numerical integration.
+    The real PV above threshold is analytically continued to t<0.
     """
-    Compute the relativistic two-particle F_2^{(12)}(E_tot, P_vec, L) matrix
-    with particle 1 as primary, defined as:
-      [F_2]_{l'm';lm} = [1/L^3 sum_a - PV int d^3a/(2pi)^3]
-        Y*_{l'm'}(a*)/q*^l' * h(a*) / (4 w1(a) w2(b) (E - w1(a) - w2(b))) * Y_{lm}(a*)/q*^l
-    Uses exact KSS/Rummukainen-Gottlieb exponential-cutoff method (Kim-Sachrajda-Sharpe 2005):
-    rewrite sum - PV int via 3D Gaussian-regulated zeta integral in the pair CMF!
-    (This matches the exact relativistic sum-integral difference up to O(e^{-mL}).)
+    e = np.sqrt(s)
+    t = q_squared(s, m1, m2)
+    if abs(t) < 1.e-14:
+        raise ValueError("take the threshold limit away from a free pole")
+    om_q = (s + m1*m1 - m2*m2)/(2*e)
+    assert om_q > 0
+    if t > 0:
+        J = -np.pi*erfi(np.sqrt(alpha*t))/(2*np.sqrt(t))
+    else:
+        J = -np.pi*erf(np.sqrt(-alpha*t))/(2*np.sqrt(-t))
+    # Integral of k^(2j) exp[-alpha (k^2-t)], k>=0.
+    moments = sum(gamma(j+0.5)/(2*alpha**(j+0.5)*t**j) for j in range(l+1))
+    pole = np.exp(alpha*t)*moments + t*J
+    u, w = legendre_rule(nodes)
+    kmax = np.sqrt(max(0., t)+60/alpha)
+    k = (u+1)*kmax/2
+    omega = np.sqrt(m1**2+k**2)
+    smooth = (k*k)*(k*k/t)**l*np.exp(-alpha*(k*k-t))/(omega*(omega+om_q))
+    return (np.dot(w, smooth)*kmax/2 - 2*pole)/(8*np.pi**2*e)
+
+
+def momentum_cube(E, P, L, mass, t, alpha, tail):
+    """A cube enclosing the CM sphere after the inverse boost to the lab."""
+    radius = np.sqrt(max(0., t)+tail/alpha)
+    # The maximum lab momentum is attained for a parallel boost.
+    bound = (E*radius+np.linalg.norm(P)*np.hypot(radius,mass))/np.sqrt(E**2-P@P)
+    return int(np.ceil(bound*L/(2*np.pi)))
+
+
+def zeta_F2(E_tot, P_vec, L, m1, m2, lms, alpha=3.0, tail=40.):
+    """Finite-volume two-particle cut in the Y* (row), Y (column) convention.
+
+    Use the on-pole-equivalent covariant denominator and Gaussian regulator
+    in both sum and subtraction. Smooth off-pole changes are omitted in the
+    sum-integral difference, as discussed in Sec. 9.3. No -i q term at finite L.
     """
     P_vec = np.asarray(P_vec, dtype=float)
-    s = E_tot**2 - np.dot(P_vec, P_vec)
-    E_cm = np.sqrt(s)
-    lam = (s - (m1 + m2)**2) * (s - (m1 - m2)**2)
-    q2 = lam / (4.0 * s)
-    # Use direct lab-frame sum - PV int with smooth Gaussian h(a*) = exp(-alpha*(a*^2 - q*^2))
-    # For PV integral, transform to pair CMF (exact Lorentz-invariant measure d^3a/(2w1) = d^3a*/(2w1*))!
-    # In CMF: (1/(4 w1* w2*(E_cm - w1* - w2*))) * (E_cm / E_tot)? Check Jacobian!
-    # d^3a / (2w1(a)) = d^3a* / (2w1*(a*)), and 1/(2w2(b)(E - w1 - w2)) = 1/((P-a)^2 - m2^2)
-    #   = 1/(2w2*(a*)(E_cm - w1* - w2*)) + smooth (antiparticle pole, which has ZERO sum-int diff!).
-    # Wait: check exact relativistic KSS identity:
-    # 1/(4 w1 w2 (E - w1 - w2)) = 1/(2 w1) * [ 1/(2 w2 (E - w1 - w2)) ]
-    # At the pole, 2 w2 (E - w1 - w2) = (P - a)^2 - m2^2 = s + m1^2 - m2^2 - 2 P.a = 2 w2*(a*)(E_cm - w1* - w2*)!
-    # So the CMF PV integral is:
-    #   PV int d^3a*/(2pi)^3 [ Y*_{l'm'}(a*) Y_{lm}(a*) / q*^{l'+l} * exp(-alpha*(a*^2 - q2))
-    #                          / (2 w1*(a*) * (s + m1^2 - m2^2 - 2 E_cm w1*(a*))) ]
-    # (which is strictly diagonal in l', m' and nonzero only for l'=l, m'=m)!
-    # Check: 1/(s + m1^2 - m2^2 - 2 E_cm w1*) = 1/(2 E_cm (w1_on* - w1*))!
-    # WAIT: careful with antiparticle pole at w1* = -w1_on*! None, since w1* >= m1 > 0!
-    # And the Jacobian for the sum-integral difference preserves EXACT O(e^{-mL}) accuracy!
-    # Let's include the exact smooth factor (1/(2 w1 w2 (E-w1-w2)) in lab frame for sum,
-    # and exact PV integral in CMF) -> compare directly against standard KSS zeta to confirm!
-    n_lm = len(lms)
-    S_mat = np.zeros((n_lm, n_lm), dtype=complex)
-    P4 = np.array([E_tot, *P_vec])
-    # Exact scale: 1/q*^l for l>0; avoid div by 0 below/at threshold using q2
-    # Wait: if q2 < 0 (subthreshold), q*^l = (i |q*|)^l, so Y*_{l'm'}(a*)/q*^l' * Y_{lm}(a*)/q*^l
-    # uses q* = i sqrt(-q2), which makes F_2 real symmetric for l'=l (and Hermitian if even/odd).
-    q_c = np.sqrt(complex(q2)) if abs(q2) > 1e-18 else 1e-9 + 0j
-    inv_q_l = [1.0 / (q_c**l) for l, m in lms]
-    # Note: for subthreshold, Y*_{l'm'}(a*)/(q*^l')* has (q*^*) = -q* for odd l';
-    # in RFT convention, denominator is (q*)^{l'} (NO complex conjugation on q*!), see HRS Eq. (A.11),
-    # and we actually keep q2^{l/2} real for even l'+l. For q2 < 0, F_2 is exponentially suppressed.
+    s = E_tot**2 - P_vec@P_vec
+    t = q_squared(s, m1, m2)
+    q = np.sqrt(complex(t))
+    gam = E_tot/np.sqrt(s)
+    n_max = momentum_cube(E_tot, P_vec, L, m1, t, alpha, tail)
+    ns = np.arange(-n_max, n_max+1)
+    k = np.stack(np.meshgrid(ns, ns, ns, indexing="ij"), axis=-1).reshape(-1, 3)*(2*np.pi/L)
+    wa = np.sqrt(np.sum(k*k, axis=1)+m1*m1)
+    beta = -P_vec/E_tot
+    # Boost the on-shell primary into the pair CM.
+    boosted = k+(gam**2/(gam+1)*(k@beta) + gam*wa)[:, None]*beta
+    r2 = np.sum(boosted**2, axis=1)
+    exp_arg = -alpha*(r2-t)
+    good = exp_arg > -tail
+    r, a, k, wa = np.sqrt(r2[good]), boosted[good], k[good], wa[good]
+    b = P_vec-k
+    den = 2*wa*((E_tot-wa)**2-np.sum(b*b, axis=1)-m2*m2)
+    if np.min(abs(den)) < 1e-14 or abs(t) < 1.e-14:
+        raise ValueError("requested evaluation on a free pole or threshold")
+    wt = np.exp(exp_arg[good])/(L**3*den)
+    theta = np.arccos(np.clip(a[:, 2]/np.maximum(r, 1e-20), -1., 1.))
+    phi = np.arctan2(a[:, 1], a[:, 0])
+    solid = np.array([np.sqrt(4*np.pi)*(r**l)*sph_harm_y(l, m, theta, phi)
+                      for l, m in lms])
+    # Only harmonics are conjugated. Continue both q factors on the same sheet.
+    qpow = np.array([q**l for l, _ in lms])
+    finite = ((solid.conj()*wt[None, :])@solid.T)/np.outer(qpow, qpow)
+    sub = {l: radial_pv(s, m1, m2, l, alpha) for l in set(l for l, _ in lms)}
+    return finite-np.diag([sub[l] for l, _ in lms])
 
-    # Lab-frame discrete sum (auto-size n_max so Gaussian tail < 1e-17!)
-    if n_max is None:
-        a_cut = np.sqrt(max(0.0, q2) + 40.0 / alpha)
-        gam_tmp = E_tot / E_cm
-        n_max = int(np.ceil((gam_tmp * a_cut + np.linalg.norm(P_vec)) * L / (2.0 * np.pi))) + 1
-    ns = np.arange(-n_max, n_max + 1)
-    gx, gy, gz = np.meshgrid(ns, ns, ns, indexing="ij")
-    nvecs = np.stack([gx.ravel(), gy.ravel(), gz.ravel()], axis=1)
-    # Center grid around P*L/(2pi) * m1/(m1+m2) so CMF ball is symmetric
-    avecs = (2.0 * np.pi / L) * nvecs
-    bvecs = P_vec[None, :] - avecs
-    w1 = np.sqrt(np.sum(avecs**2, axis=1) + m1**2)
-    w2 = np.sqrt(np.sum(bvecs**2, axis=1) + m2**2)
-    # Boost a4 = (w1, avecs) to CMF
-    gam = E_tot / E_cm
-    beta = -P_vec / E_tot
-    b2 = float(np.dot(beta, beta))
-    if b2 > 1e-30:
-        bhat = beta / np.sqrt(b2)
-        adotb = avecs @ bhat
-        a_star = avecs + (gam - 1.0) * adotb[:, None] * bhat[None, :] + gam * w1[:, None] * beta[None, :]
-    else:
-        a_star = avecs
-    as2 = np.sum(a_star**2, axis=1)
-    # Keep only significant Gaussian weight (exp(-alpha*(as2 - q2)) > 1e-18)
-    expo = -alpha * (as2 - q2)
-    keep = expo > -40.0
-    a_star_k = a_star[keep]
-    w1_k = w1[keep]; w2_k = w2[keep]; expo_k = expo[keep]
-    # Denominator: 4 w1 w2 (E - w1 - w2)
-    den_k = 4.0 * w1_k * w2_k * (E_tot - w1_k - w2_k)
-    # Also use the exact covariant denominator difference? No, standard RFT has 4 w1 w2 (E - w1 - w2)!
-    # Evaluate harmonics
-    r_k = np.sqrt(np.sum(a_star_k**2, axis=1))
-    th_k = np.arccos(np.clip(np.where(r_k > 1e-15, a_star_k[:, 2] / np.maximum(r_k, 1e-15), 1.0), -1.0, 1.0))
-    phi_k = np.arctan2(a_star_k[:, 1], a_star_k[:, 0])
-    Ys = np.zeros((n_lm, len(r_k)), dtype=complex)
-    for idx, (l, m) in enumerate(lms):
-        if l == 0:
-            Ys[idx] = 1.0
-        else:
-            Ys[idx] = np.sqrt(4.0 * np.pi) * (r_k**l) * sph_harm_y(l, m, th_k, phi_k) * inv_q_l[idx]
-    wt = np.exp(expo_k) / den_k / (L**3)
-    # For odd l', recall exact subthreshold convention; above threshold q_c is real!
-    # Wait: compute Y*_{l'm'} * Y_{lm}
-    S_mat = (Ys.conj() * wt[None, :]) @ Ys.T
 
-    # CMF PV integral: strictly diagonal in (l, m)
-    # Wait: in the lab-frame sum, the denominator is 4 w1(a) w2(b) (E - w1(a) - w2(b)).
-    # In the CMF integral, we must match the UV tail of 1/(4 w1 w2 (E - w1 - w2)) =
-    #   1/(2 w1*) * 1/(2 w2* (E_cm - w1* - w2*)) + (non-pole difference)!
-    # Because the non-pole difference is smooth in a, its sum - int is O(e^{-mL}) ONLY if we
-    # integrate the EXACT SAME integrand (4 w1 w2 (E-w1-w2))^{-1} OR subtract the exact non-pole part!
-    # So use the covariant form 1/(2 w1 ( (P-a)^2 - m2^2 )) for BOTH sum and integral (which differs
-    # from 1/(4 w1 w2 (E - w1 - w2)) by the smooth term -1/(4 w1 w2 (E - w1 + w2)) whose sum-int is O(e^{-mL})!).
-    # Verify: 1/(4 w1 w2 (E-w1-w2)) - 1/(4 w1 w2 (E-w1+w2)) = 1/(2 w1 ((E-w1)^2 - w2^2)) = 1/(2 w1 ((P-a)^2 - m2^2))!
-    # Actually + sign: 1/(E-w1-w2) - 1/(E-w1+w2) = 2 w2 / ((E-w1)^2 - w2^2)!
-    # So 1/(4 w1 w2 (E-w1-w2)) = 1/(2 w1 ((P-a)^2 - m2^2)) + 1/(4 w1 w2 (E-w1+w2))!
-    # The covariant term matches the CMF PV integral IDENTICALLY up to O(e^{-mL}) with NO UV mismatch!
-    den_cov = 2.0 * w1_k * ((E_tot - w1_k)**2 - w2_k**2)
-    wt_cov = np.exp(expo_k) / den_cov / (L**3)
-    S_cov = (Ys.conj() * wt_cov[None, :]) @ Ys.T
-
-    # Now compute the exact 1D CMF PV integral:
-    # I_l = PV int_0^inf a^2 da / (2 pi^2) * (a^2/q2)^l * exp(-alpha*(a^2 - q2)) / (2 w1*(a) * 2 E_cm * (w1_on* - w1*(a)))
-    # Note: w1_on* = (s + m1^2 - m2^2)/(2 E_cm).
-    # Subtract singularity using w1*(a)^2 - w1_on*^2 = a^2 - q2:
-    #   1/(w1_on* - w1*) = -(w1* + w1_on*)/(a^2 - q2)!
-    # So integrand = - (a^2 / (8 pi^2 E_cm)) * (a^2/q2)^l * (1 + w1_on*/w1*) * exp(-alpha*(a^2 - q2)) / (a^2 - q2)
-    # Wait: check sign! 2 w1* * 2 E_cm * (w1_on* - w1*) = -4 w1* E_cm (a^2 - q2)/(w1* + w1_on*).
-    # Multiply by a^2/(2 pi^2): - a^2 (1 + w1_on*/w1*) / (8 pi^2 E_cm (a^2 - q2))!
-    # Let u = a^2 => a da = du/2, a^2 da = sqrt(u)/2 du, and u_0 = q2!
-    # PV int_0^inf du f(u)/(u - u_0) = int_0^{2 u_0} du (f(u)-f(u_0))/(u-u_0) + int_{2 u_0}^inf du f(u)/(u-u_0)
-    # (for u_0 > 0; and regular integral int_0^inf du f(u)/(u - u_0) for u_0 <= 0)!
-    w1_on = (s + m1**2 - m2**2) / (2.0 * E_cm)
-
-    def f_u(u, l):
-        w = np.sqrt(u + m1**2)
-        pref = -np.sqrt(u) / (16.0 * np.pi**2 * E_cm) * (1.0 + w1_on / w) * np.exp(-alpha * (u - q2))
-        if l == 0:
-            return pref
-        return pref * ((u / q_c**2)**l)
-
-    I_mat = np.zeros((n_lm, n_lm), dtype=complex)
-    u_max = max(0.0, q2) + 42.0 / alpha
-    for idx, (l, m) in enumerate(lms):
-        if q2 > 1e-12:
-            # Split [0, 2 q2] (subtracted PV) + [2 q2, u_max]
-            f0 = f_u(q2, l)
-            # Gauss-Legendre on [0, 2 q2]
-            xs, ws = np.polynomial.legendre.leggauss(160)
-            u1 = q2 * (xs + 1.0); du1 = q2 * ws
-            # Handle u = q2 smoothly (use tiny guard if hit, even order 96 never hits 0 exactly)
-            g1 = (f_u(u1, l) - f0) / (u1 - q2)
-            val = np.sum(du1 * g1)
-            # Note: PV int_0^{2 q2} du/(u - q2) = 0 identically!
-            # Second region [2 q2, u_max]
-            u2 = 0.5 * (u_max - 2*q2) * (xs + 1.0) + 2*q2
-            du2 = 0.5 * (u_max - 2*q2) * ws
-            val += np.sum(du2 * f_u(u2, l) / (u2 - q2))
-        else:
-            # Subthreshold: strictly nonsingular!
-            xs, ws = np.polynomial.legendre.leggauss(160)
-            u1 = 0.5 * u_max * (xs + 1.0); du1 = 0.5 * u_max * ws
-            val = np.sum(du1 * f_u(u1, l) / (u1 - q2))
-        I_mat[idx, idx] = val
-
-    return S_cov - I_mat
+def test_closed_pair():
+    """Check the shift of the integral against direct integration at imaginary q."""
+    m1, m2 = 1.1, 0.3
+    s = 1.32**2
+    kappa = np.sqrt(-q_squared(s, m1, m2))
+    shift = kappa/(8*np.pi*np.sqrt(s))
+    err = 0.
+    for l in range(3):
+        for alpha in [1.5, 4.]:
+            def direct(k):
+                omega = np.sqrt(m1**2+k*k)
+                den = 2*omega*(s+m1*m1-m2*m2-2*np.sqrt(s)*omega)
+                return k*k*(-k*k/(kappa*kappa))**l*np.exp(-alpha*(k*k+kappa*kappa))/(2*np.pi**2*den)
+            ordinary = quad(direct, 0., np.inf, epsabs=1e-13, epsrel=1e-13)[0]
+            err = max(err, abs(ordinary-radial_pv(s, m1, m2, l, alpha)-shift))
+    L = 6/m2
+    P = np.array([0., 0., 2*np.pi/L])
+    F = zeta_F2(np.sqrt(s+P@P), P, L, m1, m2, [(0,0), (1,-1), (1,0), (1,1)])
+    par = np.diag([1, -1, -1, -1])
+    pseudo = np.max(np.abs(F.conj().T - par@F@par))
+    assert err < 1e-12 and pseudo < 1e-12
+    assert abs(F[0, 2].imag) > 1.e-8
+    OUT["test6_closed_pair"] = dict(shift=float(shift), err_integral=float(err),
+                                     err_pseudo=float(pseudo), Im_F00_10=float(F[0,2].imag))
+    print(f"[6] Closed-pair PV shift {shift:.6e}, residual {err:.2e}, parity {pseudo:.2e}")
 
 
 def test_F2_convergence():
@@ -240,71 +149,68 @@ def test_F2_convergence():
     P = np.array([0.0, 0.0, 2.0 * np.pi / L])
     lms = [(0, 0), (1, -1), (1, 0), (1, 1)]
     rows = []
-    # Also note: choose alpha in GeV^-2 with auto-sized n_max covering exp(-alpha(a*^2-q^2)) > 1e-16!
+    # Check the regulator, omitted tail and radial quadrature separately.
     for alpha in [12.0, 6.0, 3.0, 1.5, 0.8]:
         s = E**2 - np.dot(P, P)
         q2 = ((s - (M_N+M_pi)**2)*(s - (M_N-M_pi)**2)) / (4*s)
-        a_cut = np.sqrt(max(0.0, q2) + 40.0 / alpha)
-        gam = E / np.sqrt(s)
-        n_max = int(np.ceil((gam * a_cut + np.linalg.norm(P)) * L / (2.0 * np.pi))) + 1
-        F2 = zeta_F2(E, P, L, M_N, M_pi, lms, alpha=alpha, n_max=n_max)
+        n_max = momentum_cube(E,P,L,M_N,q2,alpha,40.)
+        F2 = zeta_F2(E, P, L, M_N, M_pi, lms, alpha=alpha)
+        larger = zeta_F2(E, P, L, M_N, M_pi, lms, alpha=alpha, tail=52.)
+        tail_change = float(np.max(abs(larger-F2)))
+        radial_change = max(float(abs(radial_pv(s,M_N,M_pi,l,alpha,96) -
+                                      radial_pv(s,M_N,M_pi,l,alpha,160))) for l in (0,1))
+        assert max(tail_change, radial_change) < 1e-11
         # Check Hermiticity
         assert np.max(np.abs(F2 - F2.conj().T)) < 1e-13
-        rows.append({"alpha_GeV2": alpha, "n_max": n_max,
+        rows.append({"alpha_GeV_m2": alpha, "n_max": n_max,
                      "F_00": float(np.real(F2[0, 0])),
                      "F_10": float(np.real(F2[2, 2])),
                      "F_11": float(np.real(F2[3, 3])),
-                     "F_00_10": float(np.real(F2[0, 2]))})
+                     "F_00_10": float(np.real(F2[0, 2])),
+                     "tail_change": tail_change, "radial_change": radial_change})
         print(f"  alpha={alpha:5.2f}, n_max={n_max:2d}: F_00={rows[-1]['F_00']:+.10f}, "
               f"F_10={rows[-1]['F_10']:+.10f}, F_11={rows[-1]['F_11']:+.10f}, F_00_10={rows[-1]['F_00_10']:+.10f}")
     ref = rows[-1]
     for r in rows:
         r["max_diff_vs_last"] = float(max(abs(r[k] - ref[k]) for k in ("F_00", "F_10", "F_11", "F_00_10")))
     print(f"  diff(alpha=1.5 vs 0.8) = {rows[-2]['max_diff_vs_last']:.3e}")
+    assert rows[-2]["max_diff_vs_last"] < 1e-8
     OUT["test1_F2_convergence"] = rows
 
 
+@lru_cache(maxsize=8)
+def angular_rule(lmax):
+    x, w = legendre_rule(24)
+    phi = np.arange(24)*2*np.pi/24
+    x, phi = np.repeat(x, 24), np.tile(phi, 24)
+    t, sin = np.arccos(x), np.sqrt(1-x*x)
+    unit = np.array([sin*np.cos(phi), sin*np.sin(phi), x]).T
+    Y = np.array([sph_harm_y(l, m, t, phi)
+                  for l in range(lmax+1) for m in range(-l, l+1)])
+    return unit, Y, np.repeat(w, 24)*2*np.pi/24
+
+
 def build_D_arbitrary(beta_pair, qstar, M_N, l_max):
-    """
-    Build D(p) (size 2*(l_max+1)^2) for arbitrary boost velocity beta_pair
-    using exact rotation to pair momentum axis -beta_pair and 2D quadrature.
-    """
-    lms = [(l, m) for l in range(l_max + 1) for m in range(-l, l + 1)]
-    dim = 2 * len(lms)
-    b = float(np.linalg.norm(beta_pair))
-    if b < 1e-15 or qstar <= 0.0:
-        return np.eye(dim, dtype=complex)
-    gb = 1.0 / np.sqrt(1.0 - b**2)
-    ga = np.sqrt(qstar**2 + M_N**2) / M_N
-    I2 = np.eye(2, dtype=complex)
-    sx = np.array([[0, 1], [1, 0]], dtype=complex)
-    sy = np.array([[0, -1j], [1j, 0]], dtype=complex)
-    sz = np.array([[1, 0], [0, -1]], dtype=complex)
-    sigs = [sx, sy, sz]
-    xs, ws = np.polynomial.legendre.leggauss(24)
-    nphi = 24
-    phis = np.linspace(0.0, 2.0 * np.pi, nphi, endpoint=False)
-    dphi = 2.0 * np.pi / nphi
-    D = np.zeros((dim, dim), dtype=complex)
-    for x, w in zip(xs, ws):
-        th = np.arccos(x); st = np.sqrt(1.0 - x**2)
-        for phi in phis:
-            a_s = qstar * np.array([st*np.cos(phi), st*np.sin(phi), x])
-            ba_s = a_s / np.sqrt(qstar**2 + M_N**2)
-            ga_lab = gb * ga * (1.0 - np.dot(beta_pair, ba_s))
-            c_val = np.clip((1+gb+ga+ga_lab)**2 / ((1+gb)*(1+ga)*(1+ga_lab)) - 1.0, -1.0, 1.0)
-            cbar = np.sqrt(0.5*(1.0 + c_val)); sbar = np.sqrt(0.5*(1.0 - c_val))
-            cr = np.cross(beta_pair, a_s)
-            cn = np.linalg.norm(cr)
-            if cn < 1e-15:
-                Di = I2
-            else:
-                nh = cr / cn
-                # D(a,p)^{-1} = cbar - i sbar (beta_pair x a*)/|...| . sigma
-                Di = cbar*I2 - 1j*sbar*sum(nh[i]*sigs[i] for i in range(3))
-            Ys = np.array([sph_harm_y(l, m, th, phi) for l, m in lms])
-            D += np.kron(np.outer(Ys.conj(), Ys) * (w * dphi), Di)
-    return D
+    """Angular projection of the inverse spin rotation, analytic in qstar."""
+    beta_pair = np.asarray(beta_pair)
+    if np.linalg.norm(beta_pair) < 1e-15 or abs(qstar) == 0:
+        return np.eye(2*(l_max+1)**2, dtype=complex)
+    unit, harmonics, weights = angular_rule(l_max)
+    gb = 1/np.sqrt(1-beta_pair@beta_pair)
+    a = qstar*unit
+    ga = np.sqrt(1+(qstar/M_N)**2)
+    glab = gb*(ga - (a@beta_pair)/M_N)
+    den = np.sqrt(2*(1+gb)*(1+ga)*(1+glab))
+    ch = (1+gb+ga+glab)/den
+    vx, vy, vz = (gb*np.cross(beta_pair, a)/(M_N*den[:, None])).T
+    assert np.max(np.abs(ch**2+vx**2+vy**2+vz**2-1)) < 1e-12
+    def project(f):
+        return (harmonics.conj()*(weights*f)[None, :]) @ harmonics.T
+    sx = np.array([[0, 1], [1, 0]])
+    sy = np.array([[0, -1j], [1j, 0]])
+    sz = np.diag([1, -1])
+    return (np.kron(project(ch), np.eye(2))
+            -1j*sum(np.kron(project(v), sigma) for v, sigma in zip([vx, vy, vz], [sx, sy, sz])))
 
 
 def test_moving_frame_Npi_QC2():
@@ -313,7 +219,6 @@ def test_moving_frame_Npi_QC2():
     L = 6.0 / M_pi
     P = np.array([0.0, 0.0, 2.0 * np.pi / L])
     # P-wave Delta resonance (j=3/2, l*=1) + S-wave (j=1/2, l*=0)
-    M_Delta = 1.335
     g_BW = 14.5
     s_Delta = (4.5 * M_pi)**2
     a0_Npi = 0.332 / M_pi
@@ -324,7 +229,7 @@ def test_moving_frame_Npi_QC2():
         q = np.sqrt(q2)
         k_s = 8*np.pi*E_star / (-1.0 / a0_Npi)
         k_p32 = 8*np.pi*(q**2)*E_star / ((6*np.pi*E_star/(g_BW**2)) * (s_Delta - s))
-        k_p12 = 8*np.pi*(q**2)*E_star / (-5.0 * M_pi**3)  # weak P11 background
+        k_p12 = 8*np.pi*(q**2)*E_star / (-5.0 * M_pi**3)  # weak j=1/2 p-wave background
         lms = [(l, m) for l in range(l_max + 1) for m in range(-l, l + 1)]
         dim = 2 * len(lms)
         K = np.zeros((dim, dim), dtype=complex)
@@ -337,16 +242,6 @@ def test_moving_frame_Npi_QC2():
         P32_1 = np.eye(8); P32_1[:2, :2] = 0.0; P32_1 -= P12_1
         K[:8, :8] += k_p12 * P12_1 + k_p32 * P32_1
         return K, q
-
-    # Find lowest level above threshold (E_cm in [1.405, 1.52]) in G_1 (mu = +1/2)
-    # Using CMF spin (exact standard Luscher QC2!)
-    def eig_cmf(E_tot):
-        E_s = np.sqrt(E_tot**2 - np.dot(P, P))
-        lms1 = [(0, 0), (1, -1), (1, 0), (1, 1)]
-        F2 = zeta_F2(E_tot, P, L, M_N, M_pi, lms1, alpha=0.5, n_max=10)
-        K, _ = K2_star_mat(E_s, 1)
-        M = np.eye(8, dtype=complex) + np.kron(F2, np.eye(2)) @ K
-        return np.sort(np.real(np.linalg.eigvals(M)))
 
     def scan_root(fn, lo, hi, n=40):
         Es = np.linspace(lo, hi, n)
@@ -394,16 +289,44 @@ def test_moving_frame_Npi_QC2():
 
         E_lab = brentq(det_lab, E_g2_cmf - 0.005, E_g2_cmf + 0.005, xtol=1e-11)
         diff = abs(E_lab - E_g2_cmf)
-        conv_l.append({"l_max": l_max, "E_lab_frame": float(E_lab), "E_cmf_ref": float(E_g2_cmf), "abs_diff": float(diff)})
-        print(f"  l_max={l_max}: E_lab(Wigner)={E_lab:.10f}, E_cmf={E_g2_cmf:.10f}, |diff|={diff:.3e}")
+        conv_l.append({"l_max": l_max, "E_lab_with_lab_spin": float(E_lab), "E_lab_with_CM_spin": float(E_g2_cmf), "abs_diff": float(diff)})
+        print(f"  l_max={l_max}: E_lab(Wigner)={E_lab:.10f}, E_ref(CM spin)={E_g2_cmf:.10f}, |diff|={diff:.3e}")
 
-    assert conv_l[-1]["abs_diff"] < 1e-6
+    assert conv_l[-1]["abs_diff"] < 1e-8
     OUT["test2_moving_frame_QC2"] = conv_l
 
 
-def build_G_H_block(E, P_vec, L, ps_N, ps_pi, M_N, M_pi, sig_N_min, sig_pi_min, lms_N, lms_pi):
+def boost_to_cmf(p4, P4):
+    """Boost four-vector p4 to rest frame of timelike P4 (velocity beta = -P/P0)."""
+    M = np.sqrt(P4[0]**2 - np.dot(P4[1:], P4[1:]))
+    beta = -P4[1:] / P4[0]
+    b2 = np.dot(beta, beta)
+    if b2 < 1e-30:
+        return p4.copy()
+    gam = P4[0] / M
+    bhat = beta / np.sqrt(b2)
+    bp = np.dot(bhat, p4[1:])
+    E_new = gam * (p4[0] + np.dot(beta, p4[1:]))
+    p_new = p4[1:] + (gam - 1.0) * bp * bhat + gam * beta * p4[0]
+    return np.array([E_new, *p_new])
+
+
+def Y_poly(l, m, vec):
+    """Harmonic polynomial Y_{lm}(vec) = sqrt(4pi) |vec|^l Y_{lm}(hat vec)."""
+    r2 = float(np.dot(vec, vec))
+    if l == 0:
+        return 1.0 + 0.0j
+    r = np.sqrt(r2)
+    if r < 1e-15:
+        return 0.0 + 0.0j
+    th = np.arccos(np.clip(vec[2] / r, -1.0, 1.0))
+    phi = np.arctan2(vec[1], vec[0])
+    return np.sqrt(4.0 * np.pi) * (r**l) * sph_harm_y(l, m, th, phi)
+
+
+def build_G_H_block(E, P_vec, L, ps_N, ps_pi, M_N, M_pi, sig_N_min, sig_pi_min, lms_N, lms_pi, only_np=False):
     """
-    Build exact G^H_{Npi}, G^H_{piN}, G^H_{pipi} with triple cutoff H_X(p) H_Y(r) H_Z(b)!
+    Build G^H_{Npi}, G^H_{piN}, G^H_{pipi} with triple cutoff H_X(p) H_Y(r) H_Z(b).
     Note: indices (p, l', m', ms'; r, l, m, ms) with delta_{ms', ms}.
     """
     P4 = np.array([E, *P_vec])
@@ -419,10 +342,10 @@ def build_G_H_block(E, P_vec, L, ps_N, ps_pi, M_N, M_pi, sig_N_min, sig_pi_min, 
         lam = (sig - (m1 + m2)**2) * (sig - (m1 - m2)**2)
         return np.sqrt(complex(lam / (4.0 * sig))), sig
 
-    def one_G(ps_L, ps_R, mL, mR, mEx, primL_is_R, primR_is_L, HL, HR, HEx, lmsL, lmsR, m1L, m2L, m1R, m2R):
-        # Here for G_{pi N}: L=pi(p), R=N(r), Ex=pi(b); prim in pi-pair is N (=R!), prim in N-pair is pi (=L!).
-        # For G_{pi pi}: L=pi(p), R=pi(r), Ex=N(b); prim in pi-pair is N (=Ex!), so boost b = P-p-r to pair CMF
-        #   and flip sign (-r* = b*!) — which is what P_l = (-1)^l implements!
+    def one_G(ps_L, ps_R, mL, mR, mEx, HL, HR, HEx, lmsL, lmsR, m1L, m2L, m1R, m2R):
+        # Each harmonic below uses the opposite spectator. In G_pi_pi
+        # this is the secondary particle. The two primary-direction
+        # reversals are applied with P_l after this function returns.
         nL = len(ps_L); nR = len(ps_R)
         dL = len(lmsL); dR = len(lmsR)
         mat = np.zeros((nL * dL * 2, nR * dR * 2), dtype=complex)
@@ -459,62 +382,54 @@ def build_G_H_block(E, P_vec, L, ps_N, ps_pi, M_N, M_pi, sig_N_min, sig_pi_min, 
                 mat[i*2*dL:(i+1)*2*dL, j*2*dR:(j+1)*2*dR] = np.kron(blk, np.eye(2))
         return mat
 
-    G_np = one_G(ps_N, ps_pi, M_N, M_pi, M_pi, True, True, H_N, H_pi, H_pi, lms_N, lms_pi, M_pi, M_pi, M_N, M_pi)
-    # Build G_pn directly (note below threshold q_R = i|q*|, so G_pn satisfies exact G_np^dag = P_l G_pn P_l!)
-    G_pn = one_G(ps_pi, ps_N, M_pi, M_N, M_pi, True, True, H_pi, H_N, H_pi, lms_pi, lms_N, M_N, M_pi, M_pi, M_pi)
-    G_pp = one_G(ps_pi, ps_pi, M_pi, M_pi, M_N, False, False, H_pi, H_pi, H_N, lms_pi, lms_pi, M_N, M_pi, M_N, M_pi)
-    # Apply P_l = (-1)^l on left and right of G_pp (matching HRS Eq. A.19!)
+    G_np = one_G(ps_N, ps_pi, M_N, M_pi, M_pi, H_N, H_pi, H_pi, lms_N, lms_pi, M_pi, M_pi, M_N, M_pi)
+    if only_np:
+        return G_np
+    # Build G_pn directly, since a continued q can be imaginary.
+    G_pn = one_G(ps_pi, ps_N, M_pi, M_N, M_pi, H_pi, H_N, H_pi, lms_pi, lms_N, M_N, M_pi, M_pi, M_pi)
+    G_pp = one_G(ps_pi, ps_pi, M_pi, M_pi, M_N, H_pi, H_pi, H_N, lms_pi, lms_pi, M_N, M_pi, M_N, M_pi)
+    # Apply P_l = (-1)^l on both pion-spectator legs of G_pp.
     Pl_one = np.diag([(-1)**l for l, m in lms_pi for _ in range(2)])
     Pl = np.kron(np.eye(len(ps_pi)), Pl_one)
     G_pp = Pl @ G_pp @ Pl
-    # Check exact Hermiticity in the q^l-scaled basis (or pseudo-Hermiticity below threshold: Pl G^dag Pl == G)!
-    # Note: for subthreshold q2 < 0, q*^l = (i|q*|)^l => dividing by q* gives (-1)^l under conj!
     return G_np, G_pn, G_pp
 
 
-def test_coupled_I12_QC23_and_HRS_benchmark():
-    print("\n=== [3] Finite-volume QC2+3: HRS I=5/2 benchmark & I=1/2 Roper avoided crossing ===")
-    # Use P = 0, M_pi = 0.300, M_N = 1.100 GeV (exact HRS Sec. 5 masses!)
-    M_N, M_pi = 1.100, 0.300
-    M_Delta = 1.335
-    B0 = -4.73
-    a0_Npi = 0.332 / M_pi
-    g_BW = 14.5
-    s_Delta = (4.5 * M_pi)**2
-    # Also I=0 pipi (attractive sigma-like), I=1 pipi (weak p-wave), I=1/2 Npi (with nucleon pole!)
-    sig_N_min_23 = 2.5 * M_pi**2
-    sig_pi_min_std = M_N**2 + 2.0 * M_pi**2
+def mom_shells(E, m_spec, sig_min, L):
+    om_max = (E**2 + m_spec**2 - sig_min) / (2.0 * E)
+    if om_max <= m_spec:
+        return []
+    p_max = np.sqrt(om_max**2 - m_spec**2)
+    nmax = int(np.floor(p_max * L / (2.0 * np.pi)))
+    ps = []
+    for nx in range(-nmax, nmax + 1):
+        for ny in range(-nmax, nmax + 1):
+            for nz in range(-nmax, nmax + 1):
+                p = (2.0 * np.pi / L) * np.array([nx, ny, nz], dtype=float)
+                if np.dot(p, p) <= p_max**2 + 1e-12:
+                    ps.append(p)
+    return ps
 
-    # First: HRS I=5/2 benchmark at M_pi L = 4.0 (G_{1g}, l_max=0 in pipi, l_max=1 in Npi -> P33 Delta + S11!)
-    L4 = 4.0 / M_pi  # 13.333 GeV^-1
-    def mom_shells(E, m_spec, sig_min, L):
-        om_max = (E**2 + m_spec**2 - sig_min) / (2.0 * E)
-        p_max = np.sqrt(max(0.0, om_max**2 - m_spec**2))
-        nmax = int(np.floor(p_max * L / (2.0 * np.pi)))
-        ps = []
-        for nx in range(-nmax, nmax + 1):
-            for ny in range(-nmax, nmax + 1):
-                for nz in range(-nmax, nmax + 1):
-                    p = (2.0 * np.pi / L) * np.array([nx, ny, nz], dtype=float)
-                    if np.dot(p, p) <= p_max**2 + 1e-12:
-                        ps.append(p)
-        return ps
-
-    def build_F3_system(E, L, isospin, l_max_pp=0, l_max_np=1, sig_N_min=2.5*M_pi**2, sig_pi_min=M_N**2+2*M_pi**2,
-                        include_G=True):
+def test_maximal_isospin():
+    """Only a comparison diagnostic. HRS model includes a stable Delta."""
+    M_N, M_pi = 1.1, 0.3
+    B0, a0_Npi, g_BW = -4.73, 0.332/M_pi, 14.5
+    s_Delta = (4.5*M_pi)**2
+    sig_pi_min_std = M_N**2+2*M_pi**2
+    L5 = 5/M_pi
+    def build_F3_system(E, L, alpha=6.):
+        sig_N_min, sig_pi_min = 0., sig_pi_min_std
+        l_max_np = 1
         P0 = np.zeros(3)
         ps_N = mom_shells(E, M_N, sig_N_min, L)
         ps_pi = mom_shells(E, M_pi, sig_pi_min, L)
         lms_e = [(0, 0)]
-        lms_o = [(1, -1), (1, 0), (1, 1)]
         lms_np = [(l, m) for l in range(l_max_np + 1) for m in range(-l, l + 1)]
         nN = len(ps_N); npi = len(ps_pi)
 
         def build_F_and_K2(spec_type):
             if spec_type == "N_e":
                 ps = ps_N; lms = lms_e; ms = M_N; m1 = m2 = M_pi; smin = sig_N_min; sth = 4*M_pi**2
-            elif spec_type == "N_o":
-                ps = ps_N; lms = lms_o; ms = M_N; m1 = m2 = M_pi; smin = sig_N_min; sth = 4*M_pi**2
             else:
                 ps = ps_pi; lms = lms_np; ms = M_pi; m1 = M_N; m2 = M_pi; smin = sig_pi_min; sth = (M_N+M_pi)**2
             d = 2 * len(lms)
@@ -525,7 +440,7 @@ def test_coupled_I12_QC23_and_HRS_benchmark():
                 H = J_smooth((sig - smin) / (sth - smin))
                 if H == 0.0:
                     continue
-                F2 = zeta_F2(E - wp, -p, L, m1, m2, lms, alpha=6.0)
+                F2 = zeta_F2(E - wp, -p, L, m1, m2, lms, alpha=alpha)
                 F[i*d:(i+1)*d, i*d:(i+1)*d] = (H / (2*wp*L**3)) * np.kron(F2, np.eye(2))
             return F
 
@@ -544,33 +459,7 @@ def test_coupled_I12_QC23_and_HRS_benchmark():
                     inv_k = (1.0 / (2*wp*L**3)) * (qcot + q_abs*(1.0 - H)) / (8*np.pi*np.sqrt(sig))
                     M[i*d:(i+1)*d, i*d:(i+1)*d] = inv_k * np.eye(d)
                 return M
-            if ch_name == "pipi0":
-                ps = ps_N; lms = lms_e; d = 2
-                M = np.zeros((len(ps)*d, len(ps)*d), dtype=complex)
-                for i, p in enumerate(ps):
-                    wp = np.sqrt(np.dot(p, p) + M_N**2)
-                    sig = (E - wp)**2 - np.dot(p, p)
-                    H = J_smooth((sig - sig_N_min) / (4*M_pi**2 - sig_N_min))
-                    q_abs = np.sqrt(abs(sig/4.0 - M_pi**2))
-                    # LO ChPT-like attractive I=0 pi-pi (weak sigma-like pole above 4Mpi^2)
-                    qcot = (0.5 * M_pi) * (1.0 - sig / (2.5 * M_pi)**2)
-                    inv_k = (1.0 / (2*wp*L**3)) * (qcot + q_abs*(1.0 - H)) / (8*np.pi*np.sqrt(sig))
-                    M[i*d:(i+1)*d, i*d:(i+1)*d] = inv_k * np.eye(d)
-                return M
-            if ch_name == "pipi1":
-                ps = ps_N; lms = lms_o; d = 6
-                M = np.zeros((len(ps)*d, len(ps)*d), dtype=complex)
-                for i, p in enumerate(ps):
-                    wp = np.sqrt(np.dot(p, p) + M_N**2)
-                    sig = (E - wp)**2 - np.dot(p, p)
-                    H = J_smooth((sig - sig_N_min) / (4*M_pi**2 - sig_N_min))
-                    q2 = sig/4.0 - M_pi**2
-                    q_abs = np.sqrt(abs(q2))
-                    q3cot = 6*np.pi*np.sqrt(sig) / (5.5**2) * ((0.77)**2 - sig)
-                    inv_k = (1.0 / (2*wp*L**3)) * (q3cot + (q_abs**3)*(1.0 - H)) / (8*np.pi*np.sqrt(sig)*q2 if abs(q2)>1e-12 else 1e-12)
-                    M[i*d:(i+1)*d, i*d:(i+1)*d] = inv_k * np.eye(d)
-                return M
-            # Npi channels: I=3/2 or I=1/2 with Wigner rotations D(p), Dbar(p)!
+            # Npi pair with I=3/2 and Wigner rotations D(p), Dbar(p).
             ps = ps_pi; lms = lms_np; d = 8
             M = np.zeros((len(ps)*d, len(ps)*d), dtype=complex)
             v1 = np.zeros(8); v1[4] = np.sqrt(1/3); v1[7] = -np.sqrt(2/3)
@@ -585,257 +474,327 @@ def test_coupled_I12_QC23_and_HRS_benchmark():
                 q2 = ((sig - (M_N+M_pi)**2)*(sig - (M_N-M_pi)**2)) / (4.0 * sig)
                 q_abs = np.sqrt(abs(q2))
                 q_c = np.sqrt(complex(q2))
-                if ch_name == "Npi32":
-                    qcot_s = -1.0 / a0_Npi
-                    q3cot_p32 = (6*np.pi*np.sqrt(sig)/(g_BW**2)) * (s_Delta - sig)
-                    q3cot_p12 = -20.0 * M_pi**3  # negligible P31
-                else:
-                    qcot_s = -1.0 / (0.15 / M_pi)  # weak repulsive S11
-                    # P11 with nucleon pole at sig = M_N^2!
-                    q3cot_p12 = -1.5 * M_pi**3 * (sig - M_N**2) / (M_pi**2)
-                    q3cot_p32 = -25.0 * M_pi**3
+                qcot_s = -1.0 / a0_Npi
+                q3cot_p32 = (6*np.pi*np.sqrt(sig)/(g_BW**2)) * (s_Delta - sig)
+                q3cot_p12 = -20.0 * M_pi**3  # small P31 background
                 ik_s = (1.0/(2*wp*L**3)) * (qcot_s + q_abs*(1.0 - H)) / (8*np.pi*np.sqrt(sig))
                 ik_p12 = (1.0/(2*wp*L**3)) * (q3cot_p12 + q_abs*q2*(1.0 - H)) / (8*np.pi*np.sqrt(sig)*(q2 if abs(q2)>1e-12 else 1e-12))
                 ik_p32 = (1.0/(2*wp*L**3)) * (q3cot_p32 + q_abs*q2*(1.0 - H)) / (8*np.pi*np.sqrt(sig)*(q2 if abs(q2)>1e-12 else 1e-12))
                 inv_star = ik_s * P12_0 + ik_p12 * P12_1 + ik_p32 * P32_1
-                if q2 > 0 and np.linalg.norm(p) > 1e-12:
-                    Dp = build_D_arbitrary(p / (E - wp), np.sqrt(q2), M_N, 1)
-                    inv_lab = Dp @ inv_star @ Dp.conj().T
-                else:
-                    inv_lab = inv_star
-                M[i*d:(i+1)*d, i*d:(i+1)*d] = inv_lab
+                Dp = build_D_arbitrary(p / (E-wp), q_c, M_N, 1)
+                # Analytic dual below threshold. Invert the projected K,
+                # avoiding the assumption that truncated D is unitary.
+                dual = Dp.conj().T
+                if q2 < 0:
+                    parity = np.diag([1., 1.] + [-1.]*6)
+                    dual = parity @ dual @ parity
+                M[i*d:(i+1)*d, i*d:(i+1)*d] = np.linalg.solve(
+                    dual, np.linalg.solve(Dp.T, inv_star.T).T)
             return M
-
-        # Assemble F, K2L_inv, G
-        if isospin == "5/2":
-            FN_e = build_F_and_K2("N_e")
-            Fpi = build_F_and_K2("pi")
-            F = np.block([[FN_e, np.zeros((FN_e.shape[0], Fpi.shape[1]))],
-                          [np.zeros((Fpi.shape[0], FN_e.shape[1])), Fpi]])
-            K2inv = np.block([[build_K2L_inv("pipi2"), np.zeros((FN_e.shape[0], Fpi.shape[1]))],
-                              [np.zeros((Fpi.shape[0], FN_e.shape[1])), build_K2L_inv("Npi32")]])
-            if include_G and nN > 0 and npi > 0:
-                Gnp, Gpn, Gpp = build_G_H_block(E, P0, L, ps_N, ps_pi, M_N, M_pi, sig_N_min, sig_pi_min, lms_e, lms_np)
-                G = np.block([[np.zeros_like(FN_e), np.sqrt(2)*Gnp],
-                              [np.sqrt(2)*Gpn, Gpp]])
-            else:
-                G = np.zeros_like(F)
-            return F, K2inv, G, ps_N, ps_pi
-
-        # I = 1/2: {[(pipi)_1 N], [(pipi)_0 N], [(Npi)_{3/2} pi], [(Npi)_{1/2} pi]}
-        FN_o = build_F_and_K2("N_o")
-        FN_e = build_F_and_K2("N_e")
+        FN = build_F_and_K2("N_e")
         Fpi = build_F_and_K2("pi")
-        # Build block diag F
-        blks_F = [FN_o, FN_e, Fpi, Fpi]
-        blks_K = [build_K2L_inv("pipi1"), build_K2L_inv("pipi0"), build_K2L_inv("Npi32"), build_K2L_inv("Npi12")]
-        dims = [b.shape[0] for b in blks_F]
-        tot = sum(dims)
-        F = np.zeros((tot, tot), dtype=complex)
-        K2inv = np.zeros((tot, tot), dtype=complex)
-        G = np.zeros((tot, tot), dtype=complex)
-        offs = [0]
-        for d in dims[:-1]:
-            offs.append(offs[-1] + d)
-        for i in range(4):
-            s_i = slice(offs[i], offs[i]+dims[i])
-            F[s_i, s_i] = blks_F[i]
-            K2inv[s_i, s_i] = blks_K[i]
-        if include_G and nN > 0 and npi > 0:
-            Gnp_o, Gpn_o, Gpp = build_G_H_block(E, P0, L, ps_N, ps_pi, M_N, M_pi, sig_N_min, sig_pi_min, lms_o, lms_np)
-            Gnp_e, Gpn_e, _ = build_G_H_block(E, P0, L, ps_N, ps_pi, M_N, M_pi, sig_N_min, sig_pi_min, lms_e, lms_np)
-            cG = np.array([
-                [0, 0, np.sqrt(2/3), np.sqrt(4/3)],
-                [0, 0, np.sqrt(4/3), -np.sqrt(2/3)],
-                [np.sqrt(2/3), np.sqrt(4/3), 1/3, -2*np.sqrt(2)/3],
-                [np.sqrt(4/3), -np.sqrt(2/3), -2*np.sqrt(2)/3, -1/3],
-            ])
-            G[offs[0]:offs[0]+dims[0], offs[2]:offs[2]+dims[2]] = cG[0,2]*Gnp_o
-            G[offs[0]:offs[0]+dims[0], offs[3]:offs[3]+dims[3]] = cG[0,3]*Gnp_o
-            G[offs[1]:offs[1]+dims[1], offs[2]:offs[2]+dims[2]] = cG[1,2]*Gnp_e
-            G[offs[1]:offs[1]+dims[1], offs[3]:offs[3]+dims[3]] = cG[1,3]*Gnp_e
-            G[offs[2]:offs[2]+dims[2], offs[0]:offs[0]+dims[0]] = cG[2,0]*Gpn_o
-            G[offs[3]:offs[3]+dims[3], offs[0]:offs[0]+dims[0]] = cG[3,0]*Gpn_o
-            G[offs[2]:offs[2]+dims[2], offs[1]:offs[1]+dims[1]] = cG[2,1]*Gpn_e
-            G[offs[3]:offs[3]+dims[3], offs[1]:offs[1]+dims[1]] = cG[3,1]*Gpn_e
-            G[offs[2]:offs[2]+dims[2], offs[2]:offs[2]+dims[2]] = cG[2,2]*Gpp
-            G[offs[2]:offs[2]+dims[2], offs[3]:offs[3]+dims[3]] = cG[2,3]*Gpp
-            G[offs[3]:offs[3]+dims[3], offs[2]:offs[2]+dims[2]] = cG[3,2]*Gpp
-            G[offs[3]:offs[3]+dims[3], offs[3]:offs[3]+dims[3]] = cG[3,3]*Gpp
-        return F, K2inv, G, ps_N, ps_pi
-
-    # (a) Quick HRS I=5/2 check at M_pi L = 5.0 (below 2nd shell, very fast!):
-    # Lowest noninteracting Npipi energy at rest: M_N + 2 M_pi = 1.700 GeV.
-    # Lowest Delta pi (p-wave) energy at rest: sqrt(M_Delta^2 + (2pi/L)^2) + sqrt(M_pi^2 + (2pi/L)^2).
-    # In HRS Fig. 3 (M_pi L = 5.0): lowest Npipi shifted UP from 1.700 to ~1.72-1.74 GeV!
-    L5 = 5.0 / M_pi
-    # Also check: in the unscaled harmonic-polynomial basis (without 1/q*^l), F and G are strictly Hermitian
-    # both above AND below threshold; in the 1/q*^l basis, subthreshold pairs satisfy F^dag = S_sub F S_sub
-    # where S_sub = (-1)^l on subthreshold rows, keeping det(K2inv + F + G) strictly real!
-    def F3_52_min_eig(E):
-        F, K2inv, G, ps_N, ps_pi = build_F3_system(E, L5, "5/2", sig_N_min=0.0, sig_pi_min=sig_pi_min_std)
-        M_mid = K2inv + F + G
-        # Check exact reality of det(M_mid)!
-        d = np.linalg.det(M_mid)
-        assert abs(np.imag(d)) < 1e-8 * max(1.0, abs(np.real(d)))
-        # Poles of F_3 = F/3 - F (K2inv + F + G)^-1 F correspond to smallest |eig(K2inv + F + G)|!
-        eigs = np.linalg.eigvals(M_mid)
-        return float(np.min(np.abs(eigs)))
-
-    # Scan E near 1.69-1.76 GeV for the lowest interacting I=5/2 level
-    Es_52 = np.linspace(1.69, 1.76, 15)
-    mins_52 = [F3_52_min_eig(e) for e in Es_52]
-    idx_min = int(np.argmin(mins_52))
-    Es_fine = np.linspace(max(1.69, Es_52[idx_min]-0.008), min(1.76, Es_52[idx_min]+0.008), 17)
-    vals_fine = [F3_52_min_eig(e) for e in Es_fine]
-    E_52_lo = float(Es_fine[int(np.argmin(vals_fine))])
-    print(f"  I=5/2 benchmark (M_pi L=5.0, K_0=0): lowest level E = {E_52_lo:.4f} GeV "
-          f"(nonint Npipi = {M_N+2*M_pi:.4f} GeV, shift = {(E_52_lo-(M_N+2*M_pi))*1000:+.1f} MeV)")
-    assert E_52_lo > M_N + 2*M_pi  # repulsive positive shift matching HRS Fig. 3!
-
-    # (b) Full coupled I=1/2 Roper-channel (G_{1g}, P=0) QC2+3 with spin-1/2 K_23!
-    p1 = 2.0 * np.pi / L5
-    E_Npi_free = np.sqrt(M_N**2 + p1**2) + np.sqrt(M_pi**2 + p1**2)
-    E_Npipi_free = M_N + 2.0 * M_pi
-    print(f"  I=1/2 G_1g test at M_pi L=5.0: free N(1)pi(-1) = {E_Npi_free:.4f} GeV, free N(0)pi(0)pi(0) = {E_Npipi_free:.4f} GeV")
-
-    # Cache expensive F_3 / F_2 evaluations per energy E across all c23 values!
-    _cache_I12 = {}
-    def get_cached_I12(E):
-        key = round(float(E), 10)
-        if key not in _cache_I12:
-            F, K2inv, G, ps_N, ps_pi = build_F3_system(E, L5, "1/2", sig_N_min=sig_N_min_23, sig_pi_min=sig_pi_min_std)
-            M_mid = K2inv + F + G
-            F3 = F / 3.0 - F @ np.linalg.solve(M_mid, F)
-            lms2 = [(0, 0), (1, -1), (1, 0), (1, 1)]
-            F2_mat = np.kron(zeta_F2(E, np.zeros(3), L5, M_N, M_pi, lms2, alpha=6.0), np.eye(2))
-            _cache_I12[key] = (F3, F2_mat, ps_N, ps_pi)
-        return _cache_I12[key]
-
-    def secular_I12(E, c23, c33=0.2, k_p11_shift=0.0):
-        F3, F2_mat, ps_N, ps_pi = get_cached_I12(E)
-        n3 = F3.shape[0]
-        v1 = np.zeros(8); v1[4] = np.sqrt(1/3); v1[7] = -np.sqrt(2/3)
-        v2 = np.zeros(8); v2[2] = np.sqrt(2/3); v2[5] = -np.sqrt(1/3)
-        P12_0 = np.diag([1, 1, 0, 0, 0, 0, 0, 0]).astype(complex)
-        P12_1 = np.outer(v1, v1) + np.outer(v2, v2)
-        P32_1 = np.eye(8) - P12_0 - P12_1
-        k_p11 = k_p11_shift + 15.0 / (E - M_N)
-        K22 = (-10.0) * P12_0 + k_p11 * P12_1 + (-5.0) * P32_1
-        nN_o = len(ps_N) * 6; nN_e = len(ps_N) * 2; npi_d = len(ps_pi) * 8
-        off_Ne = nN_o; off_p3 = nN_o + nN_e; off_p1 = off_p3 + npi_d
-        K23 = np.zeros((8, n3), dtype=complex)
-        k_cm = np.sqrt(max(0.0, ((E**2 - (M_N+M_pi)**2)*(E**2 - (M_N-M_pi)**2))/(4*E**2)))
-        wk1_cm = np.sqrt(k_cm**2 + M_N**2)
-        sx = np.array([[0, 1], [1, 0]], dtype=complex)
-        sy = np.array([[0, -1j], [1j, 0]], dtype=complex)
-        sz = np.array([[1, 0], [0, -1]], dtype=complex)
-        amp_0 = -1j * np.sqrt((wk1_cm + M_N) * 2.0 * M_N) * (k_cm / (wk1_cm + M_N)) / np.sqrt(3.0)
-        blk_p0 = np.zeros((8, 2), dtype=complex)
-        blk_p0[2:4, :] = amp_0 * (sx + 1j*sy) / np.sqrt(2.0)
-        blk_p0[4:6, :] = amp_0 * sz
-        blk_p0[6:8, :] = amp_0 * (-(sx - 1j*sy)) / np.sqrt(2.0)
-        y_vec = np.zeros((n3, 2), dtype=complex)
-        for i, p in enumerate(ps_N):
-            wp = np.sqrt(np.dot(p, p) + M_N**2)
-            sp_p = p[0]*sx + p[1]*sy + p[2]*sz
-            pref_p = 1j * np.sqrt((wk1_cm + M_N) * (wp + M_N))
-            blk_p = np.zeros((8, 2), dtype=complex)
-            blk_p[0:2, :] = pref_p * sp_p / (wp + M_N)
-            fac1 = -pref_p * (k_cm / (wk1_cm + M_N)) / np.sqrt(3.0)
-            blk_p[2:4, :] = fac1 * (sx + 1j*sy) / np.sqrt(2.0)
-            blk_p[4:6, :] = fac1 * sz
-            blk_p[6:8, :] = fac1 * (-(sx - 1j*sy)) / np.sqrt(2.0)
-            K23[:, off_Ne + 2*i:off_Ne + 2*(i+1)] = c23 * (1.0 / np.sqrt(2.0)) * blk_p
-            y_vec[off_Ne + 2*i:off_Ne + 2*(i+1), :] = (1.0 / np.sqrt(2.0)) * np.sqrt(wp + M_N) * np.eye(2)
+        F = block_diag(FN, Fpi)
+        K2inv = block_diag(build_K2L_inv("pipi2"), build_K2L_inv("Npi32"))
+        Gnp, Gpn, Gpp = build_G_H_block(E, P0, L, ps_N, ps_pi, M_N, M_pi,
+                                        sig_N_min, sig_pi_min, lms_e, lms_np)
+        G = np.block([[np.zeros_like(FN), np.sqrt(2)*Gnp],
+                      [np.sqrt(2)*Gpn, Gpp]])
+        # Rephase the closed p waves so that the continuation is Hermitian.
+        phases = np.ones(len(F), complex)
         for i, p in enumerate(ps_pi):
-            if np.linalg.norm(p) < 1e-12:
-                K23[:, off_p3 + 8*i:off_p3 + 8*i + 2] = c23 * np.sqrt(2.0/3.0) * blk_p0
-                K23[:, off_p1 + 8*i:off_p1 + 8*i + 2] = c23 * (-1.0/np.sqrt(3.0)) * blk_p0
-                y_vec[off_p3 + 8*i:off_p3 + 8*i + 2, :] = np.sqrt(2.0/3.0) * np.sqrt(2*M_N) * np.eye(2)
-                y_vec[off_p1 + 8*i:off_p1 + 8*i + 2, :] = (-1.0/np.sqrt(3.0)) * np.sqrt(2*M_N) * np.eye(2)
-        K33 = c33 * (y_vec @ y_vec.conj().T)
-        W3 = np.linalg.solve(np.eye(n3) + F3 @ K33, F3)
-        K_eff = K22 - K23 @ W3 @ K23.conj().T
-        f2_p11 = float(np.real(F2_mat[4, 4]))
-        keff_p11 = float(np.real(v1 @ K_eff @ v1))
-        k22_p11 = float(np.real(v1 @ K22 @ v1))
-        det_full = np.linalg.det(np.eye(8 + n3) + np.block([[F2_mat, np.zeros((8, n3))], [np.zeros((n3, 8)), F3]]) @
-                                 np.block([[K22, K23], [K23.conj().T, K33]]))
-        det_schur = np.linalg.det(np.eye(n3) + F3 @ K33) * np.linalg.det(np.eye(8) + F2_mat @ K_eff)
-        rel_schur = abs(det_full - det_schur) / max(1.0, abs(det_full), abs(det_schur))
-        if rel_schur >= 1e-6:
-            print(f"    DEBUG E={E:.5f} c23={c23}: det_full={det_full:.3e}, det_schur={det_schur:.3e}, rel={rel_schur:.3e}")
-        assert rel_schur < 1e-6 or abs(det_full - det_schur) < 1e-9
-        assert abs(np.imag(det_full)) < 1e-6 * max(1.0, abs(np.real(det_full)))
-        return f2_p11, k22_p11, keff_p11
+            s = E*E-2*E*np.sqrt(p@p+M_pi**2)+M_pi**2
+            if s < (M_N+M_pi)**2:
+                phases[len(FN)+8*i+2:len(FN)+8*(i+1)] = 1j
+        center = next(i for i, p in enumerate(ps_N) if p@p == 0)
+        J = (F+G+K2inv)*np.outer(phases, phases)
+        assert np.max(np.abs(J-J.conj().T)) < 1e-11*np.max(np.abs(J))
+        return 1e6*J, 2*center
 
-    # Pre-populate a grid centered on the interacting I=1/2 Npipi G_{1g} pole (~1.6557 GeV)
-    Es_grid = np.concatenate([np.linspace(1.630, 1.650, 6), np.linspace(1.651, 1.661, 21), np.linspace(1.662, 1.682, 6)])
-    for e in Es_grid:
-        get_cached_I12(e)
-    def e3_det_fn(E):
-        F, K2inv, G, _, _ = build_F3_system(E, L5, "1/2", sig_N_min=sig_N_min_23, sig_pi_min=sig_pi_min_std)
-        eigs = np.real(np.linalg.eigvals(K2inv + F + G))
-        return float(eigs[np.argmin(np.abs(eigs))])
-    E3_dec = float(brentq(e3_det_fn, 1.654, 1.658, xtol=1e-7))
-    # Tune P11 background shift so decoupled Npi P11 level sits exactly at E3_dec (crossing point!)
-    f2_t, _, _ = secular_I12(E3_dec, c23=0.0, c33=0.0)
-    k_shift = -1.0 / f2_t - 15.0 / (E3_dec - M_N)
-    print(f"  Decoupled I=1/2 Npipi pole E3_dec = {E3_dec:.5f} GeV; tuned P11 k_shift = {k_shift:.3f} (E2_dec = E3_dec)")
+    def inverse_element(E, alpha):
+        # Pole of the projected resolvent overlapping the N(0), pi-pi s-wave
+        # state of lab spin +1/2. This avoids minimizing a tiny determinant.
+        J, idx = build_F3_system(E, L5, alpha)
+        col = np.linalg.solve(J, np.eye(len(J))[:, idx])
+        return float((1/col[idx]).real)
+    def describe(E, alpha):
+        J, idx = build_F3_system(E, L5, alpha)
+        eigs, vecs = np.linalg.eigh(J)
+        ix = np.argsort(abs(eigs))[:2]
+        weights = np.sum(abs(vecs[idx, ix])**2)
+        return np.max(abs(eigs[ix]))/np.max(abs(eigs)), weights
 
-    avoided = []
-    # Check both branches explicitly below and above E3_dec (avoiding the pole at E3_dec itself!)
-    for c23 in [0.0, 1000.0, 2000.0, 4000.0, 6000.0]:
-        def g(E):
-            f2p, _, kep = secular_I12(E, c23=c23, c33=0.0, k_p11_shift=k_shift)
-            return 1.0 + f2p * kep
+    rows = []
+    for alpha in (6., 3.):
+        e = brentq(inverse_element, 1.722, 1.724, args=(alpha,), xtol=1e-13)
+        residual, overlap = describe(e, alpha)
+        assert residual < 1e-9 and overlap > 0.1 and e > M_N + 2*M_pi
+        rows.append(dict(alpha=alpha, E_GeV=float(e), shift_MeV=float(1e3*(e-M_N-2*M_pi)),
+                         relative_eigenvalue=float(residual), overlap=float(overlap)))
+    OUT["test3_HRS_like_I52"] = dict(M_pi_L=5., E_Npipi_free_GeV=M_N+2*M_pi,
+                                           pole_checks=rows)
+    print(f"[3] HRS-like I=5/2, rest-state overlap, pole {rows[0]['E_GeV']:.8f} GeV")
+
+
+def projected_mixed(k, wk, wN, MN):
+    """Independent angular/spin contraction of ubar i gamma_5 u, without flavor.
+
+    At zero spectator momentum the positive-parity pair contribution here
+    has l=0. For a pion spectator the nucleon in the pair is moving.
+    """
+    sx = np.array([[0., 1.], [1., 0.]])
+    sy = np.array([[0., -1j], [1j, 0.]])
+    sz = np.diag([1., -1.])
+    directions, y, dw = angular_rule(1)
+    sigma = np.einsum("ia,ajk->ijk", directions, np.array([sx, sy, sz]))
+    q = np.sqrt(max(0., wN*wN-MN*MN))
+    avg_sigma_q = q*np.einsum("i,ijk->jk", dw/(4*np.pi), sigma)
+    spinor = 1j*np.sqrt((wk+MN)*(wN+MN))*(avg_sigma_q/(wN+MN)-k*sigma/(wk+MN))
+    angular = np.einsum("li,i,ijk->ljk", y.conj(), dw/np.sqrt(4*np.pi), spinor).reshape(8, 2)
+    v = np.zeros((8, 2))
+    v[4, 0], v[7, 0] = np.sqrt(1/3), -np.sqrt(2/3)
+    v[2, 1], v[5, 1] = np.sqrt(2/3), -np.sqrt(1/3)
+    return v.T @ angular
+
+
+def test_coupled_I12_QC23():
+    """Rest-frame positive-parity example above breakup with weak s waves.
+
+    Only spectator momentum zero has support throughout the chosen interval.
+    The two spin projections give identical determinants. We solve one of
+    them, then check against both using angular integration of the vertex.
+    """
+    print("\n[4] Reduced I=1/2 coupled determinant, both channels open")
+    MN, mp, L = 1.1, 0.3, 5/0.3
+    lo, hi = 1.711, 1.729
+    assert MN+2*mp < lo < hi < MN+3*mp
+    # In the order N-even, pi-(Npi)3/2, pi-(Npi)1/2.
+    spec = np.array([MN, mp, mp])
+    first = np.array([mp, MN, MN])
+    qcot = np.array([-1.15, -0.90, -2.00])
+    yS = np.array([1/np.sqrt(2), np.sqrt(2/3), -1/np.sqrt(3)])
+    p_step = 2*np.pi/L
+    sig_low = np.array([2.5*mp**2, sigma_pi_min_mod(lo, MN, mp)])
+    # Lower bound for the first nonzero shell throughout this energy band.
+    # The smooth lower boundary increases with E.
+    assert sig_low[1] <= sigma_pi_min_mod(hi, MN, mp)
+    first_shell = np.sqrt(p_step**2+spec[:2]**2) + np.sqrt(p_step**2+sig_low)
+    assert np.min(first_shell) > hi
+    origin = np.zeros(3)
+
+    @lru_cache(maxsize=512)
+    def matrices(E, alpha):
+        sig = (E-spec)**2
+        assert np.all(sig > (first+mp)**2)
+        # At zero all three spectator factors and H_3 are one.
+        fn = zeta_F2(E-MN, origin, L, mp, mp, [(0, 0)], alpha)[0, 0].real
+        fp = zeta_F2(E-mp, origin, L, MN, mp, [(0, 0)], alpha)[0, 0].real
+        F = np.diag(np.array([fn, fp, fp])/(2*spec*L**3))
+        k2inv = np.diag(qcot/(8*np.pi*np.sqrt(sig)*2*spec*L**3))
+        gnp = 1/((2*MN*L**3)*(2*mp*L**3)*((E-MN-mp)**2-mp**2))
+        gpp = 1/((2*mp*L**3)**2*((E-2*mp)**2-MN**2))
+        G = np.array([[0, np.sqrt(4/3)*gnp, -np.sqrt(2/3)*gnp],
+                      [np.sqrt(4/3)*gnp, gpp/3, -2*np.sqrt(2)*gpp/3],
+                      [-np.sqrt(2/3)*gnp, -2*np.sqrt(2)*gpp/3, -gpp/3]])
+        mid = k2inv + F + G
+        # In this truncation cubic symmetry makes the l=1 cut a scalar.
+        p_cut = zeta_F2(E, origin, L, MN, mp, [(1,-1),(1,0),(1,1)], alpha)
+        f2 = p_cut[1,1].real
+        assert np.max(abs(p_cut - f2*np.eye(3))) < 1e-12
+        k = np.sqrt(q_squared(E*E, MN, mp))
+        wk = np.sqrt(k*k+MN*MN)
+        wN = (sig+MN**2-mp**2)/(2*np.sqrt(sig))
+        wN[0] = MN
+        B = -1j*k*np.sqrt((wN+MN)/(wk+MN))*yS[None, :]
+        return mid, F, f2, B, (k, wk, wN)
+
+    rows = []
+    alpha0 = 5.
+    def pole_free(E, coupling, alpha):
+        # Restore the pair determinant before locating zeros. The lower
+        # three rows are scaled uniformly to avoid tiny dimensionful values.
+        J, F, f2, b, _ = matrices(E, alpha)
+        B = coupling*b
+        a = 1+f2*(kshift+15/(E-MN))-f2*(B@F@B.conj().T)/3
+        mat = np.block([[a, f2*B@F], [-1e6*F@B.conj().T, 1e6*J]])
+        det = np.linalg.det(mat)
+        assert abs(det.imag) < 1e-10*max(1., abs(det.real))
+        return float(det.real)
+
+    e3 = brentq(lambda e: np.linalg.det(1e6*matrices(e,alpha0)[0]), lo, hi, xtol=1e-13)
+    kshift = -1/matrices(e3, alpha0)[2] - 15/(e3-MN)
+    e2 = brentq(lambda e: 1 + matrices(e,alpha0)[2]*(kshift+15/(e-MN)), lo, hi, xtol=1e-13)
+    assert abs(e3-e2) < 1e-11
+    rows.append(dict(c23_GeV_m2=0., levels_GeV=[e2, e3], splitting_MeV=1000*abs(e3-e2)))
+    worst_direct = worst_spin = worst_scale = 0.
+    for coupling in (1000., 2000., 4000., 6000.):
         roots = []
-        if c23 == 0.0:
-            roots = [E3_dec, E3_dec]
-        else:
-            # Search left of E3_dec and right of E3_dec separately (guarantees skipping the pole at E3_dec!)
-            eps_p = 2e-5
-            e_left = Es_grid[Es_grid < E3_dec - eps_p]
-            e_right = Es_grid[Es_grid > E3_dec + eps_p]
-            for arr in (np.append(e_left, E3_dec - eps_p), np.insert(e_right, 0, E3_dec + eps_p)):
-                gs = [g(e) for e in arr]
-                for i in range(len(arr) - 1):
-                    if gs[i] * gs[i+1] < 0:
-                        em = 0.5*(arr[i] + arr[i+1]); gm = g(em)
-                        if abs(gm) < max(abs(gs[i]), abs(gs[i+1])):
-                            roots.append(float(brentq(g, arr[i], arr[i+1], xtol=1e-7)))
-        split_MeV = (roots[-1] - roots[0]) * 1000.0 if len(roots) >= 2 else 0.0
-        avoided.append({"c23_GeV_m2": c23, "levels_GeV": roots, "splitting_MeV": split_MeV})
-        print(f"  c23={c23:6.1f} GeV^-2: G_1g coupled levels = {[round(r, 5) for r in roots]}"
-              + (f"  (splitting = {split_MeV:.2f} MeV)" if len(roots) >= 2 else ""))
+        for alpha in (alpha0, 3.):
+            pair = [brentq(pole_free, a, b, args=(coupling, alpha), xtol=1e-13)
+                    for a, b in ((lo, e3), (e3, hi))]
+            assert lo < pair[0] < e3 < pair[1] < hi
+            for E in pair:
+                J, F, f2, b, (k, wk, wN) = matrices(E, alpha)
+                F3 = F/3 - F@np.linalg.solve(J, F)
+                Bcheck = np.hstack([f*projected_mixed(k, wk, wn, MN) for f, wn in zip(yS, wN)])
+                worst_spin = max(worst_spin, float(np.max(abs(Bcheck - np.kron(b, np.eye(2))))))
+                # Both spin rows of the original 1+FK. Track the two smallest
+                # singular values *and* the residual on the explicit null vectors.
+                Fhat = block_diag(f2*np.eye(2), np.kron(F3, np.eye(2)))
+                Khat = np.block([[(kshift+15/(E-MN))*np.eye(2), coupling*Bcheck],
+                                 [coupling*Bcheck.conj().T, np.zeros((6,6))]])
+                qc = np.eye(8)+Fhat@Khat
+                nullvecs = np.vstack([np.eye(2), -qc[2:,:2]])
+                sv = np.linalg.svd(qc, compute_uv=False)
+                worst_direct = max(worst_direct, float(np.max(abs(qc@nullvecs))), float(sv[-2]))
+            roots.append(pair)
+        scale_diff = float(np.max(np.abs(np.array(roots[0])-np.array(roots[1]))))
+        worst_scale = max(worst_scale, scale_diff)
+        split = (roots[0][1]-roots[0][0])*1000
+        rows.append(dict(c23_GeV_m2=coupling, levels_GeV=roots[0],
+                         splitting_MeV=split, alternate_GeV=roots[1],
+                         max_alpha_change_GeV=scale_diff))
+        print(f"    c23={coupling:g}: {roots[0][0]:.8f}, {roots[0][1]:.8f} GeV, "
+              f"splitting {split:.5f} MeV")
+    assert worst_direct < 1e-8 and worst_spin < 1e-13
+    assert all(a["splitting_MeV"] < b["splitting_MeV"] for a, b in zip(rows, rows[1:]))
+    OUT["test4_I12_avoided_crossing"] = dict(
+        M_pi_L=L*mp, E3_dec_GeV=e3, E2_dec_GeV=e2, k_shift=float(kshift),
+        E_Npi_free_GeV=float(np.sqrt(p_step**2+MN**2)+np.sqrt(p_step**2+mp**2)),
+        E_Npipi_free_GeV=MN+2*mp, first_shell_GeV=first_shell.tolist(),
+        q_cot_delta_GeV=qcot.tolist(), angular_error=worst_spin,
+        max_QC_residual=worst_direct, max_alpha_change_GeV=worst_scale, scan=rows)
 
-    # Verify exact reduction to QC2 below E_min = sqrt(M_N^2 + 2 M_pi^2) + M_pi (where H_3 == 0!)
-    E_below = 1.48  # above M_N+M_pi (1.400), below sqrt(M_N^2+2M_pi^2)+M_pi (1.4795) -> pick 1.45!
-    E_below = 1.45
-    assert E_below < np.sqrt(M_N**2 + 2*M_pi**2) + M_pi
-    Fb, K2invb, Gb, psNb, pspib = build_F3_system(E_below, L5, "1/2", sig_N_min=sig_N_min_23, sig_pi_min=sig_pi_min_std)
-    assert np.max(np.abs(Fb)) == 0.0 and np.max(np.abs(Gb)) == 0.0
-    print(f"  PASS: Below E_min ({E_below:.2f} < {np.sqrt(M_N**2+2*M_pi**2)+M_pi:.4f} GeV), F=0 and G=0 identically (reduces to QC2)!")
+    E = 1.45
+    Emin = np.sqrt(MN**2+2*mp**2)+mp
+    assert MN+mp < E < Emin
+    sigma_max = (E-spec[:2])**2
+    low = np.array([2.5*mp**2, sigma_pi_min_mod(E, MN, mp)])
+    H = J_smooth((sigma_max-low)/((first[:2]+mp)**2-low))
+    # The maximal pair invariant is attained at zero momentum. With H identically
+    # zero the active spectator space is empty. No singular matrices are inverted.
+    assert np.all(sigma_max < low) and np.max(H) == 0
+    OUT["test5_below_Emin_QC2_exact"] = dict(
+        E_below=E, E_min=float(Emin), max_H_N=float(H[0]), max_H_pi=float(H[1]),
+        squared_mass_margins=(low-sigma_max).tolist())
 
-    # Verify we found two split levels forming an avoided crossing for c23 > 0
-    assert len(avoided[-1]["levels_GeV"]) >= 2, f"Expected avoided crossing, got {avoided}"
-    split_hi = avoided[-1]["levels_GeV"][1] - avoided[-1]["levels_GeV"][0]
-    split_lo = (avoided[1]["levels_GeV"][1] - avoided[1]["levels_GeV"][0]) if len(avoided[1]["levels_GeV"]) >= 2 else 0.0
-    assert split_hi > split_lo > 0.0
 
-    OUT["test3_HRS_I52_benchmark"] = {"M_pi_L": 5.0, "E_Npipi_free_GeV": M_N + 2*M_pi, "E_lowest_GeV": E_52_lo,
-                                       "shift_MeV": (E_52_lo - (M_N + 2*M_pi)) * 1000.0}
-    OUT["test4_I12_avoided_crossing"] = {"M_pi_L": 5.0, "E3_dec_GeV": E3_dec, "k_shift": k_shift,
-                                         "E_Npi_free": E_Npi_free, "E_Npipi_free": E_Npipi_free, "scan": avoided}
-    OUT["test5_below_Emin_QC2_exact"] = {"E_below": E_below, "E_min": float(np.sqrt(M_N**2+2*M_pi**2)+M_pi), "max_F": 0.0, "max_G": 0.0}
+def test_spinful_switch():
+    """Eq. (5.1d) on a mixed 32 leg, for the extensions used in this file.
+
+    Strip the weight 1/(2 M L^3) of the outside N(0) spectator. The right
+    N-pi pair has l=0, the pion spectator argument is k. Left pair waves
+    are (0,0), (1,0). Use a nontrivial spin matrix in each isospin/wave.
+    """
+    print("\n[7] Spin-dependent switch with distinct G and F regulators")
+    M, m, E = .93892, .13957, 1.32
+    w = E-M
+    q = np.sqrt(w*w/4-m*m)
+    low = sigma_pi_min_mod(E,M,m)
+    high = (M+m)**2
+    limit = np.sqrt(((E*E+m*m-low)/(2*E))**2-m*m)
+    alpha = 45.
+    lms = [(0,0),(1,0)]
+    rng = np.random.default_rng(338907)
+    U = (rng.standard_normal((2,2,2,2))+1j*rng.standard_normal((2,2,2,2)))/2
+
+    def h(k):
+        sigma = E*E+m*m-2*E*np.sqrt(k*k+m*m)
+        return J_smooth((sigma-low)/(high-low))**2
+
+    def z(k):
+        x = (k*k-q*q)/(m*m)
+        return 1+.6*x+.15*x*x
+
+    def value(v):
+        # [N-pi isospin, momentum sample, lab spin, external spin]
+        angular = np.array([np.ones(len(v)),np.sqrt(3)*v[:,2]/q]).T
+        return np.einsum("il,alsb,i->aisb",angular,U,z(np.linalg.norm(v,axis=1)))
+
+    # Each complete shell gives <v_0 v_1>=0, <v_1^2>=k^2/q^2.
+    # Count the shell multiplicities without storing a large 3D grid.
+    def shells(step,kmax):
+        n = int(np.ceil(kmax/step))
+        u = np.arange(-n,n+1)**2
+        count2 = np.bincount((u[:,None]+u).ravel())
+        count = np.zeros(3*n*n+1,dtype=int)
+        for i in range(n+1):
+            count[i*i:i*i+len(count2)] += (1 if i==0 else 2)*count2
+        k = step*np.sqrt(np.arange(len(count)))
+        keep = (k < kmax) & (count>0)
+        return k[keep],count[keep]
+
+    # Covariant version of the ordered integral. Factor out (k-q)^(-1)
+    # before using the Cauchy rule, independently of the radial_pv routine.
+    def pv(ell):
+        def regular(k):
+            om = np.sqrt(m*m+k*k)
+            residue = -(om+w/2)/(4*w*om*(k+q))
+            return k*k/(2*np.pi**2)*residue*(k/q)**(2*ell)*h(k)*z(k)
+        return quad(regular,0.,limit,weight="cauchy",wvar=q,
+                    epsabs=2.e-14,epsrel=2.e-13,limit=200)[0]
+    J = np.array([pv(l) for l in (0,1)])
+    sub = np.array([radial_pv(w*w,m,m,l,alpha) for l in (0,1)])
+    dirs, _, weights = angular_rule(1)
+    angular = np.array([np.ones(len(dirs)),np.sqrt(3)*dirs[:,2]])
+    both = np.concatenate([value(q*dirs),value(-q*dirs)],axis=0)
+    records = {}
+    for iso in ("1/2","3/2"):
+        # X contains the two actual pion evaluations. Project the even and
+        # odd functions with Y_312 / sqrt(2). The direct cut route instead
+        # uses the independent coefficients of (5.5) inside switches().
+        maps = spectator_maps(iso,1)[0][::2,4::2]
+        proj = np.einsum("xa,aisb,xi,i->xsb",maps,both,angular,weights)/(4*np.pi*np.sqrt(2))
+        cut = switches(iso,np.ones(1))[1]
+        order = [2,0] if iso=="1/2" else [0,2]
+        cg = cut[order,4:8:2]
+        coef = np.einsum("xa,axsb->xsb",cg,U)
+        assert np.max(abs(coef-proj)) < 1.e-13
+        integral = J[:,None,None]*coef
+        rows = []
+        max_direct = 0.
+        for mL in (6,14,20,40,80,160,240):
+            L = mL/m
+            k,count = shells(2*np.pi/L,np.sqrt(q*q+40/alpha))
+            om = np.sqrt(k*k+m*m)
+            wt = count/(L**3*2*om*(w*w-2*w*om))
+            a2 = np.array([np.ones(len(k)),(k/q)**2])
+            gl = a2@(wt*h(k)*z(k))
+            fl = a2@(wt*np.exp(-alpha*(k*k-q*q)))-sub
+            g = gl[:,None,None]*coef
+            f = fl[:,None,None]*proj
+            # At the first three volumes also build G and F directly, without
+            # any angular averaging or degeneracy grouping in the sums.
+            if mL <= 20:
+                zero = np.zeros(3)
+                ps = mom_shells(E,m,low,L)
+                G = build_G_H_block(E,zero,L,[zero],ps,M,m,2.5*m*m,low,
+                                    lms,[(0,0)],only_np=True)*(2*M*L**3)
+                direct = G@value(np.asarray(ps)).reshape(2,-1,2)
+                gd = np.einsum("xa,axsb->xsb",cg,direct.reshape(2,2,2,2))
+                F = zeta_F2(w,zero,L,m,m,lms,alpha)
+                fd = np.einsum("xy,ysb->xsb",F,proj)
+                max_direct = max(max_direct,float(np.max(abs(g-gd))),float(np.max(abs(f-fd))))
+                g, f = gd, fd
+            err = float(np.max(abs(g-f-integral)))
+            rows.append(dict(m_pi_L=mL, absolute_error=err,
+                             error_omit_PV=float(np.max(abs(g-f)))))
+        assert max_direct < 1.e-12 and rows[-1]["absolute_error"] < 1.e-8
+        assert rows[-1]["error_omit_PV"] > 1.e-3
+        records[iso] = dict(max_direct_shell_error=max_direct, scan=rows)
+        print(f"    I={iso} direct vs shells {max_direct:.3e}, "
+              f"largest L residual {rows[-1]['absolute_error']:.3e}")
+    OUT["test7_spinful_switch"] = dict(alpha_GeV_m2=alpha, PV=J.tolist(), results=records)
 
 
 if __name__ == "__main__":
     test_F2_convergence()
     test_moving_frame_Npi_QC2()
-    test_coupled_I12_QC23_and_HRS_benchmark()
+    test_maximal_isospin()
+    test_coupled_I12_QC23()
+    test_closed_pair()
+    test_spinful_switch()
     out_path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "verify_part3_results.json")
     with open(out_path, "w") as f:
-        json.dump(OUT, f, indent=2)
+        json.dump(OUT, f, indent=2, allow_nan=False)
+        f.write("\n")
     print(f"\nSaved {out_path}")

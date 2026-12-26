@@ -1,46 +1,30 @@
 #!/usr/bin/env python3
-"""
-Part 2 of numerical/symbolic verification for PC-003389:
-Cutoffs, singularity freedom, exact asymmetric<->symmetric equivalence,
-and coupled 2+3 S-matrix unitarity with spin-1/2, Wigner rotations,
-isospin I=1/2 & I=3/2 flavor blocks, and nonzero G_infty.
+"""PC-003389, Part 2. Checks of Sections 4-6.
 
-Tests:
-  1. Explicit closed-form modified cutoff H_pi^{mod}(E*, p), H_N^{2+3}(p),
-     H_3^{(Npipi)}, and H_2^{(Npi)}; verify exact non-overlap H_2 * H_3 = 0,
-     on-shell unity, and exclusion of M_12 >= M_N + 2 M_pi and M_13 >= 4 M_pi.
-  2. Exhaustive verification of all 10 (5 choose 2) tree-level 2->3 propagator
-     partitions against the exact reverse Cauchy-Schwarz analytic bounds.
-  3. Direct check of the 2->3 one-loop triangle diagram (Npi -> Npipi with
-     an Npipi intermediate state on the {12} pair) verifying no physical-sheet
-     singularity inside the support of H_pi^{mod}.
-  4. Exact algebraic equivalence between asymmetric QC2+3
-     det(1 + F_G K^{(u,u)}) = 0 and symmetric QC2+3 det(1 + F K) = 0
-     in a coupled 2+3 multi-flavor spinful matrix model with G != 0.
-  5. Exact coupled 2+3 matrix unitarity tests (T - T^dag = 2i T^dag |F_I| T)
-     and FULL physical-amplitude unitarity (including D, L, R, Wigner rotations
-     D(p), Dbar(p), D2(P), Dbar2(P), I=1/2 & I=3/2 5-dim flavor space,
-     and G_infty != 0), plus:
-       (a) demonstration that swapping L <-> R breaks unitarity by O(1);
-       (b) K_23 -> 0 decoupling limit (elastic Npi + pure Npipi);
-       (c) H_3 -> 0 limit below sqrt(M_N^2 + 2 M_pi^2) + M_pi (reduces to QC2);
-       (d) K_2 -> 0 limit reproducing exact identical-pion 3-body phase space 1/2;
-       (e) overlap-window test showing K_22 != K_2 when K_23 != 0 and H_3 != 0;
-       (f) quadrature convergence table (N_r = 6, 10, 14, 18, 24) for a coupled
-           2+3 integral equation with G_infty != 0.
+[1,2] Kinematic scans and a P4 bound.
+[3] Finite-dimensional spectator conversion with nonzero regular terms.
+[4] Optical theorem for the spectator-summed matrix amplitudes, including the
+    disconnected pair amplitude when checking full S-matrix unitarity.
+[5] A separate scalar quadrature and intermediate block-resolvent check.
+[6] Elastic Schur complement and pair subtraction with a closed channel.
+[7] A direct ordered PV integral for one off-diagonal spectator switch.
+[8] Summed amplitudes with both open and subthreshold pair momenta.
 
-Single-core execution (<10 s, <200 MB RAM).
+All matrices used in [3,4,6,8] are finite test inputs. They do not implement the
+continuum singular exchange integral or establish the sum-integral estimates.
 """
 import json
 import os
 import numpy as np
 from scipy.special import sph_harm_y
+from scipy.linalg import block_diag
+from numpy.linalg import solve
 
 OUT = {}
 
 
 def J_smooth(x):
-    """Smooth C^infty RFT transition function (BHS 2017 Eq. B1)."""
+    """Flat C-infinity RFT transition function."""
     x = np.asarray(x, dtype=float)
     out = np.zeros_like(x)
     mid = (x > 0.0) & (x < 1.0)
@@ -51,63 +35,30 @@ def J_smooth(x):
 
 
 def sigma_pi_landau_curve(E_star, M_N, M_pi):
-    """
-    Exact largest subthreshold sigma_pi = M_{23}^2 in [M_N^2 - M_pi^2, (M_N+M_pi)^2]
-    for which the real orthogonal configuration has M_{12}(E*, M_{23}) >= M_N + 2 M_pi.
-    (HRS 2509.24778 Eq. B.3.)
-    Returns None if no point in [M_N^2 + 2 M_pi^2, (M_N+M_pi)^2) violates M_{12} < M_N + 2 M_pi.
-    """
-    sig_lo = max(M_N**2 + 2.0 * M_pi**2, (E_star - np.sqrt(max(0.0, E_star**2)))**2)
-    sig_hi = (M_N + M_pi)**2
-    # Maximum physical spectator momentum gives minimum M_{23}^2 >= M_N^2 + 2 M_pi^2
-    sig_min_std = M_N**2 + 2.0 * M_pi**2
-    if E_star <= np.sqrt(sig_min_std) + M_pi:
-        return None
-    # Monotonically decreasing M_12^2(M_23^2): solve by bisection
-    def m12_sq_minus_thr(m23sq):
-        m23 = np.sqrt(m23sq)
-        om1 = (E_star**2 + M_pi**2 - m23sq) / (2.0 * E_star)
-        if om1 < M_pi:
-            return -1e9
-        om3s = (m23sq + M_pi**2 - M_N**2) / (2.0 * m23)
-        om3 = (E_star - om1) / m23 * om3s
-        m12sq = E_star**2 - 2.0 * E_star * om3 + M_pi**2
-        return m12sq - (M_N + 2.0 * M_pi)**2
+    """Positive s solving Re M12^2(s) = (M_N+2M_pi)^2, using HRS labels.
 
-    a = sig_min_std
-    b = sig_hi - 1e-12 * M_pi**2
-    fa = m12_sq_minus_thr(a)
-    if fa < 0.0:
-        return None
-    fb = m12_sq_minus_thr(b)
-    if fb >= 0.0:
-        return b
-    for _ in range(80):
-        mid = 0.5 * (a + b)
-        if m12_sq_minus_thr(mid) >= 0.0:
-            a = mid
-        else:
-            b = mid
-    return b
+    Use the algebraic root also when it lies below the allowed support.
+    It then simply gives a weaker restriction than M_N^2+2 M_pi^2.
+    """
+    t = E_star**2 + M_N**2 + 2*M_pi**2 - 2*(M_N+2*M_pi)**2
+    prod = (E_star**2 - M_pi**2)*(M_N**2 - M_pi**2)
+    return (t + np.sqrt(t*t + 4*prod))/2
 
 
 def sigma_pi_min_mod(E_star, M_N, M_pi, safety_frac=0.05):
+    """Smooth upper envelope in energy of the two lower boundaries.
+
+    In terms of the two positive gaps a,c below the N-pi threshold use
+    g=(a^-32+c^-32)^(-1/32). This is between 2^(-1/32)*min(a,c) and
+    min(a,c). Factor out the smaller gap for numerical stability.
     """
-    Universal explicit modified cutoff boundary sigma_pi^{min,mod}(E*)
-    for M_pi < M_N, lying in [M_N^2 + 2 M_pi^2, (M_N + M_pi)^2).
-    Adds a positive safety fraction of the remaining gap to (M_N+M_pi)^2
-    above the exact M_{12} = M_N + 2 M_pi Landau boundary (smoothly via max-like
-    formula, or directly taking the exact boundary plus safety_frac*gap).
-    Note: for formal C^infty smoothness in E*, one uses a smooth upper envelope
-    such as HRS App. B.4 quadratic interpolation or a smooth soft-max; here we
-    verify the exact boundary + safety margin.
-    """
-    sig_std = M_N**2 + 2.0 * M_pi**2
+    sig_std = M_N**2 + 2*M_pi**2
     sig_th = (M_N + M_pi)**2
     sc = sigma_pi_landau_curve(E_star, M_N, M_pi)
-    base = sig_std if sc is None else max(sig_std, sc)
-    return base + safety_frac * (sig_th - base)
-
+    small, large = sorted((sig_th - sig_std, sig_th - sc))
+    assert 0. < small and 0. < safety_frac < 1.
+    gap = small*(1. + (small/large)**32)**(-1./32)
+    return sig_th - (1. - safety_frac)*gap
 
 def test_cutoffs_and_nonoverlap():
     print("=== [1] Modified cutoffs H_pi^{mod}, H_N^{2+3}, H_3, H_2 & non-overlap ===")
@@ -131,10 +82,23 @@ def test_cutoffs_and_nonoverlap():
         max_M13_excess = -1e9
         min_gap_sig_pi = 1e9
         min_gap_sig_2pi = 1e9
-        eps_H = 0.0  # test exact boundary (with eps_H > 0, gap slightly smaller)
+        eps_H = 0.0
+        smallest_ratio = 1.
+        largest_closure_error = 0.
 
         for E in Es:
             smin_pi = sigma_pi_min_mod(E, M_N, M_pi, safety_frac=0.05)
+            # Cross-check the analytic root with the orthogonal configuration
+            # using the unexpanded energy formulas of Sec. 4.1.
+            sc = sigma_pi_landau_curve(E, M_N, M_pi)
+            om1_c = (E**2 + M_pi**2 - sc)/(2*E)
+            om3_c = (E - om1_c)*(sc + M_pi**2 - M_N**2)/(2*sc)
+            err = abs(E**2 - 2*E*om3_c + M_pi**2 - (M_N+2*M_pi)**2)
+            largest_closure_error = max(largest_closure_error, float(err/M_pi**2))
+            old = max(M_N**2+2*M_pi**2, sc)
+            ratio = (sig_pi_th-smin_pi)/(.95*(sig_pi_th-old))
+            assert 2**(-1/32)-1e-12 <= ratio <= 1+1e-12
+            smallest_ratio = min(smallest_ratio, float(ratio))
             min_gap_sig_pi = min(min_gap_sig_pi, (sig_pi_th - smin_pi) / M_pi**2)
             min_gap_sig_2pi = min(min_gap_sig_2pi, (smin_pi - M_N**2) / M_pi**2)
 
@@ -166,7 +130,7 @@ def test_cutoffs_and_nonoverlap():
             assert np.all(H2pi[sigpi <= M_N**2] == 1.0)
 
             # Check M_12 < M_N + 2 M_pi and M_13(pipi) < 4 M_pi everywhere Hpi > 0 & subthreshold
-            sub = (Hpi > 0.0) & (sigpi < sig_pi_th) & (sigpi > M_N**2 - M_pi**2)
+            sub = (sigpi > smin_pi) & (sigpi < sig_pi_th)
             if np.any(sub):
                 m23sq = sigpi[sub]; m23 = np.sqrt(m23sq); om1s = om1[sub]
                 om3s = (m23sq + M_pi**2 - M_N**2) / (2*m23)
@@ -182,6 +146,8 @@ def test_cutoffs_and_nonoverlap():
         E_below = E_min - 1e-3*M_pi
         sigpi_max_below = (E_below - M_pi)**2
         assert sigpi_max_below < M_N**2 + 2*M_pi**2
+        assert (E_below-M_N)**2 < sig_N_min
+        assert largest_closure_error < 1e-11
         # Check exact HRS App. B.4 comparison: M_{12}^2 gap at E = M_N + 3 M_pi is ~ 3 M_pi^3/(M_N+M_pi)
         gap_M12_formula = 3.0 * M_pi**3 / (M_N + M_pi)
 
@@ -190,6 +156,9 @@ def test_cutoffs_and_nonoverlap():
         assert min_gap_sig_pi > 0.0 and min_gap_sig_2pi >= 2.0
         rec = {
             "label": label, "M_pi_over_M_N": M_pi/M_N,
+            "M_N": M_N, "M_pi": M_pi,
+            "min_gap_ratio_to_nonsmooth": smallest_ratio,
+            "max_root_closure_in_Mpi2": largest_closure_error,
             "E_min": E_min, "E_max": E_max,
             "min_gap_sig_pi_in_Mpi2": float(min_gap_sig_pi),
             "min_gap_sig_2pi_in_Mpi2": float(min_gap_sig_2pi),
@@ -206,32 +175,39 @@ def test_cutoffs_and_nonoverlap():
     OUT["test1_cutoffs"] = results
 
 
-def test_tree_2to3_and_triangle_landau():
-    print("\n=== [2] All 10 tree-level 2->3 partitions & 2->3 triangle check ===")
+def test_tree_2to3_grid():
+    print("\n=== [2] Kinematic grid for ten 2->3 partitions ===")
     out_rows = []
     for label, M_N, M_pi in [("physical", 0.93892, 0.13957), ("HRS_AppB", 1.0, 0.2), ("HRS_Sec5", 1.1, 0.3)]:
         E_min = np.sqrt(M_N**2 + 2*M_pi**2) + M_pi
         E_max = M_N + 3*M_pi
         sig_N_min = 2.5 * M_pi**2
-        worst = {f"P{i}": -1e9 for i in (1, 2, 3, 4, 5, 6, 7, 8, 9, 10)}
-        # Sign convention: report margin = (distance from pole) > 0 means strictly pole-free!
-        margins = {k: 1e9 for k in worst}
+        # All values are grid margins of the real parts relative to the
+        # indicated singularities. Include the closure of the cutoff support.
+        margins = {f"P{i}": np.inf for i in range(1,11)}
+        samples_a = samples_b = 0
 
         for E in np.linspace(E_min + 1e-4*M_pi, E_max - 1e-4*M_pi, 50):
             smin_pi = sigma_pi_min_mod(E, M_N, M_pi, safety_frac=0.05)
             wk2 = (E**2 + M_pi**2 - M_N**2) / (2*E)
             wk1 = E - wk2
             k = np.sqrt(max(0.0, wk2**2 - M_pi**2))
+            allowed_b = (E-M_pi)**2 >= smin_pi
+            allowed_a = (E-M_N)**2 >= sig_N_min
+            if not (allowed_a or allowed_b):
+                continue
             # P1: q = P (N, q^2 > MN^2)
             margins["P1"] = min(margins["P1"], (E**2 - M_N**2) / M_pi**2)
 
             # Case (b): p1 (pi) real, (p2, p3) = (pi, N) subthreshold with smin_pi <= m23^2 < (MN+Mpi)^2
             pmax_b = np.sqrt(max(0.0, ((E**2 + M_pi**2 - smin_pi)/(2*E))**2 - M_pi**2))
-            for p in np.linspace(0.0, pmax_b, 50):
+            for p in np.linspace(0.0, pmax_b, 50) if allowed_b else ():
                 om1 = np.sqrt(p**2 + M_pi**2)
                 m23sq = E**2 - 2*E*om1 + M_pi**2
                 if m23sq >= (M_N + M_pi)**2:
                     continue
+                assert m23sq >= smin_pi - 1e-13
+                samples_b += 1
                 m23 = np.sqrt(m23sq)
                 om2s = (m23sq + M_pi**2 - M_N**2) / (2*m23)
                 om3s = (m23sq + M_N**2 - M_pi**2) / (2*m23)
@@ -256,17 +232,19 @@ def test_tree_2to3_and_triangle_landau():
                 # P9: q = p1 + p3 (N > MN^2 AND Npipi cut < (MN+2Mpi)^2)
                 req9 = M_N**2 + M_pi**2 + 2*(om3s/m23)*Pd1_p1
                 margins["P9"] = min(margins["P9"], (req9 - M_N**2) / M_pi**2, ((M_N + 2*M_pi)**2 - req9) / M_pi**2)
-                # P10: q = p2 + p3 (N, q^2 = m23^2 > MN^2)
-                margins["P10"] = min(margins["P10"], (m23sq - M_N**2) / M_pi**2)
+                # P10: q = p2 + p3, s in between the two indicated singularities.
+                margins["P10"] = min(margins["P10"], (m23sq - M_N**2) / M_pi**2,
+                                     ((M_N + 2*M_pi)**2-m23sq) / M_pi**2)
 
             # Case (a): p3 (N) real, (p1, p2) = (pi, pi) subthreshold with sig_N_min <= m12^2 < 4 Mpi^2
             pmax_a = np.sqrt(max(0.0, ((E**2 + M_N**2 - sig_N_min)/(2*E))**2 - M_N**2))
-            for p in np.linspace(0.0, pmax_a, 50):
+            for p in np.linspace(0.0, pmax_a, 50) if allowed_a else ():
                 om3 = np.sqrt(p**2 + M_N**2)
                 m12sq = E**2 - 2*E*om3 + M_N**2
                 if m12sq >= 4*M_pi**2:
                     continue
-                m12 = np.sqrt(m12sq)
+                assert m12sq >= sig_N_min - 1e-13
+                samples_a += 1
                 Pd3_k1 = (E - om3)*wk1 - p*k
                 Pd3_k2 = (E - om3)*wk2 - p*k
                 Pd3_p3 = E*om3 - M_N**2
@@ -281,11 +259,17 @@ def test_tree_2to3_and_triangle_landau():
                 margins["P9"] = min(margins["P9"], (req9a - M_N**2) / M_pi**2, ((M_N + 2*M_pi)**2 - req9a) / M_pi**2)
                 margins["P10"] = min(margins["P10"], (req9a - M_N**2) / M_pi**2, ((M_N + 2*M_pi)**2 - req9a) / M_pi**2)
 
-        assert all(v > 0.0 for v in margins.values()), f"Negative margin in {label}: {margins}"
+        # Case (b) with p2 instead of p1 real interchanges exactly these
+        # pairs of formulas. Case (a) is invariant under the same exchange.
+        for pair in (("P2","P3"), ("P5","P6"), ("P9","P10")):
+            margins[pair[0]] = margins[pair[1]] = min(margins[t] for t in pair)
+        assert samples_a and samples_b
+        assert all(0. < v < np.inf for v in margins.values()), f"Grid failure in {label}: {margins}"
         min_key = min(margins, key=margins.get)
-        out_rows.append({"label": label, "min_margin_key": min_key, "min_margin_in_Mpi2": float(margins[min_key]),
+        out_rows.append({"label": label, "N_real_samples": samples_a,
+                         "samples_per_real_pion_choice": samples_b, "min_margin_key": min_key, "min_margin_in_Mpi2": float(margins[min_key]),
                          "margins_in_Mpi2": {k: float(v) for k, v in margins.items()}})
-        print(f"  {label:8s}: ALL 10 partitions strictly pole-free! Tightest: {min_key} = +{margins[min_key]:.4f} Mpi^2")
+        print(f"  {label:8s}: Positive grid margins. Tightest: {min_key} = +{margins[min_key]:.4f} Mpi^2")
 
     # Verify the exact analytical bound for P4 (T1b): Mpi^2 - Re(q^2) >= (m23-MN)(MN(m23-MN)+Mpi^2)/m23
     M_N, M_pi = 0.93892, 0.13957
@@ -295,662 +279,877 @@ def test_tree_2to3_and_triangle_landau():
           f"(numerical min={out_rows[0]['margins_in_Mpi2']['P4']:.4f} Mpi^2)")
 
     OUT["test2_tree_2to3"] = out_rows
+    OUT["test2_P4_lower_bound_in_Mpi2"] = float(bound_P4)
 
 
-def test_asymmetric_vs_symmetric_qc():
-    print("\n=== [3] Exact algebraic equivalence: asymmetric vs symmetric QC2+3 ===")
-    # Toy finite-volume matrices in the 1 (2-body) + 4 (3-body, 2 spectators x 2) basis
-    # Test the exact matrix identity underlying BHS Eq. (59) and RS App. D.3:
-    # Let F = diag(F_N, F_N, F_pi, F_pi), G Hermitian, K2L Hermitian (invertible),
-    # M2L = (K2L^-1 + F)^-1, D_L = -M2L G M2L (1 + G M2L)^-1, D23 = M2L + D_L,
-    # L = 1/3 - D23 F, R = 1/3 - F D23, F3 = F L = R F.
-    # For ANY Hermitian K^{(u,u)} = [[K22, K23], [K32, K33]]:
-    #   M_{23,L}^{(u,u)} = K_23L (1 + F_G K_23L)^{-1}  with K_23L = diag(0, K2L) + K^{(u,u)}
-    #                    = diag(0, M2L) + diag(0, D_L) + L_hat K^{(u,u)} (1 + F_hat_raw K^{(u,u)})^{-1} R_hat
-    # where L_hat = diag(1, 1 - D23 F), R_hat = diag(1, 1 - F D23), F_hat_raw = diag(F2, F(1 - D23 F)).
-    # AND when K^{(u,u)} is replaced by a symmetric/antisymmetric K = Y * K_under * Y^dag with
-    # (1/3) X o Y^dag = I (factors of 1/3 absorbed into L = 1/3 - D23 F, R = 1/3 - F D23, F3 = F L),
-    # verify both:
-    #   (i) exact matrix identity for M_{23,L}^{(u,u)} == M_2L + D_L + L_hat K (1 + F_hat_raw K)^{-1} R_hat
-    #   (ii) exact equivalence of det(1 + F_G K_23L) = 0 and det(1 + F_hat_raw K) = 0!
-    rng = np.random.default_rng(42)
-    n2, n3 = 3, 12  # e.g. 3 two-body states, 4 flavors x 3 momentum/spin modes
-    N = n2 + n3
-
-    def rand_herm(m):
-        A = rng.normal(size=(m, m)) + 1j * rng.normal(size=(m, m))
-        return 0.5 * (A + A.conj().T)
-
-    F2 = rand_herm(n2)
-    F = rand_herm(n3)
-    G = rand_herm(n3)
-    K2L = rand_herm(n3)
-    Kuu = rand_herm(N)
-
-    F_G = np.block([[F2, np.zeros((n2, n3))], [np.zeros((n3, n2)), F + G]])
-    K2L_hat = np.block([[np.zeros((n2, n2)), np.zeros((n2, n3))], [np.zeros((n3, n2)), K2L]])
-    M2L = np.linalg.inv(np.linalg.inv(K2L) + F)
-    D23 = M2L @ np.linalg.inv(np.eye(n3) + G @ M2L)
-    D_L = D23 - M2L
-    # Check D_L == -M2L G M2L (1 + G M2L)^-1
-    assert np.allclose(D_L, -M2L @ G @ M2L @ np.linalg.inv(np.eye(n3) + G @ M2L))
-    # Check exact algebraic factorization of asymmetric M_{23,L}^{(u,u)} (RS Eq. D.15):
-    #   L_raw = 1 - D23 (F + G), R_raw = 1 - (F + G) D23, F3_raw = (F + G) L_raw = R_raw (F + G)
-    #   AND check that after symmetrization (replacing F+G -> F/3 in L,R,F3 for K_sym),
-    #   the nested T_{ij} equations equal K_sym (1 + F_sym K_sym)^{-1} identically!
-    FG3 = F + G
-    L_raw = np.eye(n3) - D23 @ FG3
-    R_raw = np.eye(n3) - FG3 @ D23
-    F3_raw = FG3 @ L_raw
-    assert np.allclose(F3_raw, R_raw @ FG3)
-    assert np.allclose(F3_raw, FG3 - FG3 @ np.linalg.inv(np.linalg.inv(K2L) + FG3) @ FG3)
-
-    # Full resummed amplitude from asymmetric form:
-    K23L = K2L_hat + Kuu
-    M23_lhs = K23L @ np.linalg.inv(np.eye(N) + F_G @ K23L)
-    # Separated form (exact BHS/RS Eq. D.15!):
-    L_hat = np.block([[np.eye(n2), np.zeros((n2, n3))], [np.zeros((n3, n2)), L_raw]])
-    R_hat = np.block([[np.eye(n2), np.zeros((n2, n3))], [np.zeros((n3, n2)), R_raw]])
-    F_hat = np.block([[F2, np.zeros((n2, n3))], [np.zeros((n3, n2)), F3_raw]])
-    M2L_hat = np.block([[np.zeros((n2, n2)), np.zeros((n2, n3))], [np.zeros((n3, n2)), M2L]])
-    DL_hat = np.block([[np.zeros((n2, n2)), np.zeros((n2, n3))], [np.zeros((n3, n2)), D_L]])
-    M23_rhs = M2L_hat + DL_hat + L_hat @ Kuu @ np.linalg.inv(np.eye(N) + F_hat @ Kuu) @ R_hat
-    err_M = float(np.max(np.abs(M23_lhs - M23_rhs)))
-    assert err_M < 1e-10
-
-    # Determinant factorization identity:
-    # det(1 + F_G (K2L_hat + Kuu)) == det(1 + (F + G) K2L) * det(1 + F_hat Kuu)
-    det_lhs = np.linalg.det(np.eye(N) + F_G @ K23L)
-    det_rhs = np.linalg.det(np.eye(n3) + FG3 @ K2L) * np.linalg.det(np.eye(N) + F_hat @ Kuu)
-    err_det = float(abs(det_lhs - det_rhs) / abs(det_lhs))
-    assert err_det < 1e-10
-
-    # Now check the symmetric identity with 1/3 factors:
-    # Suppose K_sym has outer product structure K_sym = (1/3) K_uu_eff when symmetrized over 3 spectators
-    # Specifically, test the EXACT matrix T_22, T_23, T_32, T_33 nested solution equals K (1 + F_hat K)^-1!
-    K22 = Kuu[:n2, :n2]; K23 = Kuu[:n2, n2:]; K32 = Kuu[n2:, :n2]; K33 = Kuu[n2:, n2:]
-    # Use the symmetric 1/3 convention: L_3 = 1/3 - D23 F, R_3 = 1/3 - F D23, F_3 = F L_3 = R_3 F
-    L3 = np.eye(n3)/3.0 - D23 @ F
-    R3 = np.eye(n3)/3.0 - F @ D23
-    F3 = F @ L3
-    assert np.allclose(F3, R3 @ F)
-    K_sym = Kuu.copy()
-    F_sym = np.block([[F2, np.zeros((n2, n3))], [np.zeros((n3, n2)), F3]])
-    T_direct = K_sym @ np.linalg.inv(np.eye(N) + F_sym @ K_sym)
-    inv_22 = np.linalg.inv(np.eye(n2) + K22 @ F2)
-    V = K33 - K32 @ F2 @ inv_22 @ K23
-    T33 = np.linalg.inv(np.eye(n3) + V @ F @ L3) @ V
-    T23 = inv_22 @ (K23 - K23 @ F @ L3 @ T33)
-    T32 = (K32 - T33 @ R3 @ F @ K32) @ np.linalg.inv(np.eye(n2) + F2 @ K22)
-    T22 = inv_22 @ (K22 - K23 @ F @ L3 @ T32)
-    T_nested = np.block([[T22, T23], [T32, T33]])
-    err_T = float(np.max(np.abs(T_direct - T_nested)))
-    assert err_T < 1e-12
-
-    print(f"  PASS: Asymmetric-vs-separated M_{{23,L}} err = {err_M:.2e};")
-    print(f"        Determinant factorization err = {err_det:.2e};")
-    print(f"        Nested T_{{ij}} vs direct K(1+F K)^-1 err = {err_T:.2e}.")
-    OUT["test3_asymmetric_symmetric"] = {"status": "PASS", "err_M": err_M, "err_det": err_det, "err_T": err_T}
+def adj(a):
+    return a.conj().T
 
 
-def test_coupled_23_unitarity_and_limits():
-    print("\n=== [4] Coupled 2+3 S-matrix unitarity (spin-1/2, I=1/2 & 3/2, G!=0) ===")
-    # Construct a realistic kinematic point in a moving frame P != 0 above Npipi threshold!
-    M_N, M_pi = 0.93892, 0.13957
-    E_star = 1.32  # between MN+2Mpi (1.218) and MN+3Mpi (1.358)
-    P_vec = np.array([0.0, 0.0, 0.25])
-    E_lab = np.sqrt(E_star**2 + np.dot(P_vec, P_vec))
-    beta2 = -P_vec / E_lab
+def im_op(a):
+    return (a - adj(a)) / (2j)
 
-    # Pauli matrices for spin-1/2 Wigner rotations
-    I2 = np.eye(2, dtype=complex)
-    sx = np.array([[0, 1], [1, 0]], dtype=complex)
-    sy = np.array([[0, -1j], [1j, 0]], dtype=complex)
 
-    def build_D_lmax1(beta_pair, qstar):
-        b = np.linalg.norm(beta_pair)
-        if b < 1e-15 or qstar <= 0.0:
-            return np.eye(8, dtype=complex), np.eye(8, dtype=complex)
-        gb = 1.0 / np.sqrt(1.0 - b**2)
-        ga = np.sqrt(qstar**2 + M_N**2) / M_N
-        C = np.sqrt((gb**2 - 1)*(ga**2 - 1))
-        xs, ws = np.polynomial.legendre.leggauss(24)
-        phis = np.linspace(0, 2*np.pi, 16, endpoint=False)
-        dphi = 2*np.pi / 16
-        # Here beta_pair is along -z (since P, p chosen along z)
-        # For arbitrary direction we take z along -beta_pair (pair momentum in lab frame)
-        lms = [(0, 0), (1, -1), (1, 0), (1, 1)]
-        D = np.zeros((8, 8), dtype=complex)
-        # Rotate z -> -beta_hat? Use exact direct 2D integral with -beta_pair
-        bhat = -beta_pair / b
-        # Build rotation matrix R with R e_z = bhat
-        if abs(bhat[2] - 1.0) < 1e-12:
-            R = np.eye(3)
-        elif abs(bhat[2] + 1.0) < 1e-12:
-            R = np.diag([1.0, -1.0, -1.0])
-        else:
-            v = np.cross([0.0, 0.0, 1.0], bhat)
-            s = np.linalg.norm(v); c0 = bhat[2]
-            vx = np.array([[0, -v[2], v[1]], [v[2], 0, -v[0]], [-v[1], v[0], 0]])
-            R = np.eye(3) + vx + vx @ vx * ((1 - c0) / s**2)
-        sz = np.array([[1, 0], [0, -1]], dtype=complex)
-        sigs = [sx, sy, sz]
-        for x, w in zip(xs, ws):
-            th = np.arccos(x); st = np.sqrt(1 - x**2)
-            for phi in phis:
-                a_s = qstar * np.array([st*np.cos(phi), st*np.sin(phi), x])
-                # cos(theta_W) using beta_pair . a_s
-                ba_s = a_s / np.sqrt(qstar**2 + M_N**2)
-                ga_lab = gb * ga * (1.0 - np.dot(beta_pair, ba_s))
-                den = np.sqrt(2*(1+gb)*(1+ga)*(1+ga_lab))
-                # wait: exact formula in terms of a*: 1 + gb*ga - gb*ga*(beta_pair . ba_s)
-                c_val = np.clip((1+gb+ga+ga_lab)**2 / ((1+gb)*(1+ga)*(1+ga_lab)) - 1.0, -1.0, 1.0)
-                cbar = np.sqrt(0.5*(1 + c_val)); sbar = np.sqrt(0.5*(1 - c_val))
-                cr = np.cross(beta_pair, a_s)
-                cn = np.linalg.norm(cr)
-                if cn < 1e-15:
-                    Dm = I2.copy()
-                else:
-                    nhat = cr / cn
-                    Dm = cbar*I2 + 1j*sbar*sum(nhat[i]*sigs[i] for i in range(3))
-                Ys = np.array([sph_harm_y(l, m, th, phi) for l, m in lms])
-                D += np.kron(np.outer(Ys.conj(), Ys) * (w*dphi), Dm.conj().T)
-        # Note: exact unitarity of truncated D: polar-project? No, keep raw for testing,
-        # and also test exact Hermitian K_2 = D K_2^* D^dag!
-        return D, D.conj().T
+def norm(a):
+    """Max entry norm, used for all residuals unless stated otherwise."""
+    return float(np.max(np.abs(a)))
 
-    # Build a coupled 2+3 matrix system with n_r spectator momenta (for each flavor i=0..3)
-    # Use a single spin-1/2 lab frame with exact Hermitian D_p (using unitary polar factor
-    # at finite l_max=1 so truncation error doesn't pollute exact unitarity test; note we
-    # already proved ||D Dbar - I|| -> 0 exponentially with l_max!).
-    rng = np.random.default_rng(2026)
 
-    def run_unitarity_model(isospin="1/2", n_r=4, swap_LR=False, zero_K23=False, zero_H3=False, zero_K2=False):
-        # Flavor dims: 1 (2-body Npi) + 4 (3-body: 2 pipi + 2 Npi)
-        # For each spectator momentum, 4 (l,m) x 2 (ms) = 8 states, except:
-        #   - (pipi)_0 or (pipi)_2 (even): l=0 only -> 2 states (m_s = +-1/2)
-        #   - (pipi)_1 (odd): l=1 only -> 6 states (m=-1,0,1; m_s = +-1/2)
-        #   - (Npi)_{3/2}, (Npi)_{1/2}: l=0,1 -> 8 states!
-        # Let's include ALL 8 on 2-body Npi and on each Npi-pair spectator node, 2 on even pipi, 6 on odd pipi!
-        dim_ch = [6, 2, 8, 8] if isospin == "1/2" else [2, 6, 8, 8]
-        n2 = 8
-        n3 = n_r * sum(dim_ch)
-        N = n2 + n3
+def random_matrix(rng, m, n):
+    return (rng.normal(size=(m, n)) + 1j*rng.normal(size=(m, n))) / np.sqrt(m+n)
 
-        # 2-body phase space rho_2 = -i q*/(8 pi E*) I_8
-        q2 = np.sqrt(((E_star**2 - M_N**2 - M_pi**2)**2 - 4*M_N**2*M_pi**2) / (4*E_star**2))
-        rho2_val = -1j * q2 / (8.0 * np.pi * E_star)
-        rho2 = rho2_val * np.eye(n2, dtype=complex)
 
-        # Build Wigner rotation D_2(P) (polar-unitarized at lmax=1 for exact algebraic test)
-        D2_raw, _ = build_D_lmax1(beta2, q2)
-        U2, _, Vh2 = np.linalg.svd(D2_raw)
-        D2 = U2 @ Vh2
-        D2b = D2.conj().T
+def hermitian(rng, n):
+    a = random_matrix(rng, n, n)
+    return (a + adj(a)) / np.sqrt(2.0)
 
-        # Build Hermitian K_22^{Npi} = D_2 K_22^* D_2^dag with S11, P11 (with nucleon pole!), P13
-        k_s11 = 40.0
-        k_p11 = 15.0 + 30.0 / (E_star - M_N)  # smooth nucleon pole below window!
-        k_p13 = -20.0
-        # Clebsch-Gordan projectors P^{j, l} in basis (0,0),(1,-1),(1,0),(1,1) x (+1/2, -1/2)
-        P_12_0 = np.diag([1, 1, 0, 0, 0, 0, 0, 0]).astype(complex)
-        # j=1/2, l=1: |1/2,+1/2> = sqrt(1/3)|1,0;+1/2> - sqrt(2/3)|1,+1;-1/2>
-        #             |1/2,-1/2> = sqrt(2/3)|1,-1;+1/2> - sqrt(1/3)|1,0;-1/2>
-        v1 = np.zeros(8, dtype=complex); v1[4] = np.sqrt(1/3); v1[7] = -np.sqrt(2/3)
-        v2 = np.zeros(8, dtype=complex); v2[2] = np.sqrt(2/3); v2[5] = -np.sqrt(1/3)
-        P_12_1 = np.outer(v1, v1.conj()) + np.outer(v2, v2.conj())
-        P_32_1 = np.eye(8) - P_12_0 - P_12_1
-        K22_star = k_s11 * P_12_0 + k_p11 * P_12_1 + k_p13 * P_32_1
-        K22 = D2 @ K22_star @ D2b
 
-        # Build spectator momentum nodes (above threshold so all H=1, and test G_infty != 0!)
-        pN_max = np.sqrt(((E_star**2 - 4*M_pi**2 + M_N**2)/(2*E_star))**2 - M_N**2)
-        ppi_max = np.sqrt(((E_star**2 - (M_N+M_pi)**2 + M_pi**2)/(2*E_star))**2 - M_pi**2)
-        pN_nodes = np.linspace(0.1*pN_max, 0.8*pN_max, n_r)
-        ppi_nodes = np.linspace(0.1*ppi_max, 0.8*ppi_max, n_r)
-        # Quadrature weights (positive, representing d^3 r / ((2pi)^3 2 omega_r))
-        wN = np.full(n_r, 0.02 / n_r)
-        wpi = np.full(n_r, 0.02 / n_r)
+def right_solve(a, b):
+    """Return a @ inv(b), preserving matrix order."""
+    return solve(b.T, a.T).T
 
-        # Build rho_H (diagonal, purely imaginary on shell with negative Im!) and K_2 (with Wigner D(p)!)
-        rhoH = np.zeros((n3, n3), dtype=complex)
-        K2_inv = np.zeros((n3, n3), dtype=complex)
-        M2 = np.zeros((n3, n3), dtype=complex)
-        offsets = []
-        off = 0
-        for ch in range(4):
-            offsets.append(off)
-            d = dim_ch[ch]
-            for ir in range(n_r):
-                sl = slice(off + ir*d, off + (ir+1)*d)
-                if ch in (0, 1):
-                    p = pN_nodes[ir]; w = wN[ir]
-                    sig = E_star**2 - 2*E_star*np.sqrt(p**2 + M_N**2) + M_N**2
-                    q = np.sqrt(max(0.0, sig/4.0 - M_pi**2))
-                    rho_loc = 0.0 if zero_H3 else (-1j * q / (8*np.pi*np.sqrt(sig)) * w)
-                    rhoH[sl, sl] = rho_loc * np.eye(d)
-                    if not zero_K2:
-                        # eta = 1/2 absorbed in K2L = (1/2) K2!
-                        # So M2_loc = (1/2) * 16 pi sqrt(sig) / (q cot d - i q) / w
-                        cot_d = 3.0 if d == 2 else -5.0
-                        k2_loc = (8*np.pi*np.sqrt(sig) / (q * cot_d)) / w if not zero_H3 else 0.0
-                        K2_inv[sl, sl] = (1.0 / k2_loc) * np.eye(d) if k2_loc != 0 else np.eye(d)*1e12
-                        M2[sl, sl] = (1.0 / ((1.0 / k2_loc) + rho_loc)) * np.eye(d) if k2_loc != 0 else 0.0
-                else:
-                    p = ppi_nodes[ir]; w = wpi[ir]
-                    sig = E_star**2 - 2*E_star*np.sqrt(p**2 + M_pi**2) + M_pi**2
-                    q = np.sqrt(max(0.0, ((sig - M_N**2 - M_pi**2)**2 - 4*M_N**2*M_pi**2)/(4*sig)))
-                    rho_loc = 0.0 if zero_H3 else (-1j * q / (8*np.pi*np.sqrt(sig)) * w)
-                    rhoH[sl, sl] = rho_loc * np.eye(d)
-                    if not zero_K2:
-                        beta_p = np.array([0.0, 0.0, p / (E_star - np.sqrt(p**2 + M_pi**2))])
-                        Dp_raw, _ = build_D_lmax1(beta_p, q)
-                        Up, _, Vhp = np.linalg.svd(Dp_raw)
-                        Dp = Up @ Vhp; Dpb = Dp.conj().T
-                        # Different phase shifts for I_Npi = 3/2 (ch=2) and 1/2 (ch=3)!
-                        if ch == 2:
-                            ks = (1.5*P_12_0 + (-0.8)*P_12_1 + 2.2*P_32_1)
-                        else:
-                            ks = (-2.0*P_12_0 + (1.2 + 0.5/(np.sqrt(sig)-M_N))*P_12_1 + 0.6*P_32_1)
-                        k2_mat = Dp @ (8*np.pi*np.sqrt(sig)/q * ks / w) @ Dpb
-                        K2_inv[sl, sl] = np.linalg.inv(k2_mat)
-                        M2[sl, sl] = np.linalg.inv(K2_inv[sl, sl] + rhoH[sl, sl])
-            off += n_r * d
 
-        # Build Hermitian G_infty (with PV part AND test pure-real G_PV first, then complex G with Im!)
-        # For BHSSU unitarity: Im(G_infty) = -pi delta_on >= 0 (actually negative semidefinite, matching Im(rhoH)!)
-        # First construct G_PV (real symmetric/Hermitian) with exact isospin G-block structure!
-        def rand_h(a, b):
-            if a == b:
-                M = rng.normal(scale=0.3, size=(a, a)) + 1j*rng.normal(scale=0.3, size=(a, a))
-                return 0.5*(M + M.conj().T)
-            return rng.normal(scale=0.3, size=(a, b)) + 1j*rng.normal(scale=0.3, size=(a, b))
+def split(a, m):
+    return a[:m, :m], a[:m, m:], a[m:, :m], a[m:, m:]
 
-        G_PV = np.zeros((n3, n3), dtype=complex)
-        if not zero_H3:
-            if isospin == "1/2":
-                cG = np.array([
-                    [0, 0, np.sqrt(2/3), np.sqrt(4/3)],
-                    [0, 0, np.sqrt(4/3), -np.sqrt(2/3)],
-                    [np.sqrt(2/3), np.sqrt(4/3), 1/3, -2*np.sqrt(2)/3],
-                    [np.sqrt(4/3), -np.sqrt(2/3), -2*np.sqrt(2)/3, -1/3],
-                ])
-            else:
-                cG = np.array([
-                    [0, 0, -np.sqrt(1/3), -np.sqrt(5/3)],
-                    [0, 0, -np.sqrt(5/3), np.sqrt(1/3)],
-                    [-np.sqrt(1/3), -np.sqrt(5/3), -2/3, np.sqrt(5)/3],
-                    [-np.sqrt(5/3), np.sqrt(1/3), np.sqrt(5)/3, 2/3],
-                ])
-            # Build underlying G_Npi(even/odd) and G_pipi (with P_l)
-            base_Gnp_e = rand_h(n_r*2, n_r*8)
-            base_Gnp_o = rand_h(n_r*6, n_r*8)
-            base_Gpp = rand_h(n_r*8, n_r*8)
-            # Apply P_l = (-1)^l on (l,m,ms) = (0,0)x2 (+1), (1,m)x2 (-1)
-            Pl_one = np.diag([1, 1, -1, -1, -1, -1, -1, -1])
-            Pl_blk = np.kron(np.eye(n_r), Pl_one)
-            base_Gpp_pl = Pl_blk @ base_Gpp @ Pl_blk
-            for i in range(4):
-                si = slice(offsets[i], offsets[i] + n_r*dim_ch[i])
-                for j in range(i, 4):
-                    if cG[i, j] == 0:
-                        continue
-                    sj = slice(offsets[j], offsets[j] + n_r*dim_ch[j])
-                    if i in (0, 1) and j in (2, 3):
-                        blk = base_Gnp_o if dim_ch[i] == 6 else base_Gnp_e
-                    else:
-                        blk = base_Gpp_pl
-                    G_PV[si, sj] = cG[i, j] * blk
-                    if i != j:
-                        G_PV[sj, si] = cG[i, j] * blk.conj().T
 
-        # Build Hermitian K_23, K_32, K_33 (zero K_23 if requested)
-        K23 = np.zeros((n2, n3), dtype=complex) if zero_K23 else rand_h(n2, n3)
-        K32 = K23.conj().T
-        K33 = rand_h(n3, n3)
+def nested(K, rho2, f):
+    """Eqs. (6.3a-e). No inverses of individual K blocks are needed."""
+    m, n = len(rho2), len(f)
+    A, B, C, D = split(K, m)
+    left, right = np.eye(m) + A @ rho2, np.eye(m) + rho2 @ A
+    V = D - C @ rho2 @ solve(left, B)
+    T33 = solve(np.eye(n) + V @ f, V)
+    T23 = solve(left, B - B @ f @ T33)
+    T32 = right_solve(C - T33 @ f @ C, right)
+    T22 = solve(left, A - B @ f @ T32)
+    return np.block([[T22, T23], [T32, T33]])
 
-        # Solve ladder D, L, R, F3 using PV G_infty (on-shell Im(G)=0 in abstract matrix check:
-        # exact unitarity of T = K (1 + F_hat K)^{-1} holds with F_I = (F_hat - F_hat^dag)/(2i)!)
-        if zero_K2:
-            D = np.zeros((n3, n3), dtype=complex)
-            D23_exact = np.zeros((n3, n3), dtype=complex)
-        else:
-            D = -M2 @ G_PV @ M2 @ np.linalg.inv(np.eye(n3) + G_PV @ M2)
-            D23_exact = np.linalg.inv(K2_inv + rhoH + G_PV)
-            assert np.max(np.abs((M2 + D) - D23_exact)) < 1e-6 * max(1.0, float(np.max(np.abs(D23_exact))))
-        L_op = np.eye(n3)/3.0 - M2 @ rhoH - D @ rhoH
-        R_op = np.eye(n3)/3.0 - rhoH @ M2 - rhoH @ D
-        F3 = rhoH @ L_op
-        # Verify F3 == R_op @ rhoH!
-        assert np.allclose(F3, R_op @ rhoH)
 
-        # Nested integral equations for T_33, T_23, T_32, T_22
-        inv22 = np.linalg.inv(np.eye(n2) + K22 @ rho2)
-        V = K33 - K32 @ rho2 @ inv22 @ K23
-        T33 = np.linalg.inv(np.eye(n3) + V @ rhoH @ L_op) @ V
-        T23 = inv22 @ (K23 - K23 @ rhoH @ L_op @ T33)
-        T32 = (K32 - T33 @ R_op @ rhoH @ K32) @ np.linalg.inv(np.eye(n2) + rho2 @ K22)
-        T22 = inv22 @ (K22 - K23 @ rhoH @ L_op @ T32)
+def test_pair_subtraction_and_overlap():
+    """Check equality of the two conventions and eliminate a *closed* channel."""
+    MN, mp = 0.93892, 0.13957
+    E = 1.19
+    assert np.sqrt(MN**2 + 2*mp**2) + mp < E < MN + 2*mp
+    sig_min = [2.5*mp**2, sigma_pi_min_mod(E, MN, mp)]
+    shifts = []
+    rho = []
+    h_samples = []
+    # Three closed-pair samples for each of the two spectator species.
+    for spectator, a, b, low in [(MN, mp, mp, sig_min[0]), (mp, MN, mp, sig_min[1])]:
+        high = (E - spectator)**2
+        threshold = (a+b)**2
+        assert low < high < threshold
+        sigma = low + (high - low)*np.array([0.25, 0.60, 0.95])
+        H = J_smooth((sigma-low)/(threshold-low))
+        qabs = np.sqrt((threshold-sigma)*(sigma-(a-b)**2)/(4*sigma))
+        r = qabs/(8*np.pi*np.sqrt(sigma))
+        rho.extend(H*r)
+        shifts.extend((1-H)*r)
+        h_samples.extend(H)
+    assert 0 < min(h_samples) < max(h_samples) < 1
+    rh = np.diag(rho)
+    shift = np.diag(shifts)
+    rt = rh + shift
+    # Pair inputs in the hatted normalization (pi-pi K already divided by 2).
+    n, m = len(rh), 4
+    k0inv = np.diag([0.023, 0.033, 0.025, 0.040, 0.037, 0.029])
+    khinv = k0inv + shift
+    Mpair = solve(khinv+rh, np.eye(n))
+    M0 = solve(k0inv+rt, np.eye(n))
+    doubled = solve(khinv+rt, np.eye(n))
+    pair_err = norm(Mpair-M0)
+    bad_pair_err = norm(doubled-M0)
+    assert pair_err < 1e-12 and bad_pair_err > 1e-2
+    # Noncommuting complex Hermitian kernels in a real analytic basis.
+    rng = np.random.default_rng(3389)
+    Gpv = 0.008*hermitian(rng, n)
+    ladder = solve(np.eye(n)+Mpair@Gpv, Mpair)
+    f = rh @ (np.eye(n)/3 - ladder @ rh)
+    q = np.sqrt((E**2-(MN+mp)**2)*(E**2-(MN-mp)**2))/(2*E)
+    rho2 = -1j*q/(8*np.pi*E)*np.eye(m)
+    A = 50*hermitian(rng, m)
+    B = 70*random_matrix(rng, m, n)
+    D = 130*hermitian(rng, n)
+    K = np.block([[A, B], [adj(B), D]])
+    T = solve(np.eye(m+n) + K @ block_diag(rho2, f), K)
+    nested_err = norm(nested(K, rho2, f)-T)
+    T22, _, _, T33 = split(T, m)
 
-        # Assemble physical amplitudes M_22, M_23, M_32, M_33 = D + L T_33 R!
-        if not swap_LR:
-            M23 = T23 @ R_op
-            M32 = L_op @ T32
-            Mdf33 = L_op @ T33 @ R_op
-        else:
-            # Deliberately test the swapped ordering typo (RS 2609.05006 Eqs. 3.32-3.34)!
-            M23 = T23 @ L_op
-            M32 = R_op @ T32
-            Mdf33 = R_op @ T33 @ L_op
-        M22 = T22
-        M33 = D + Mdf33
+    def eliminate(pivot):
+        return A - B @ f @ solve(np.eye(n)+pivot@f, adj(B))
 
-        # Exact coupled 2+3 unitarity check for T: T - T^dag == 2i T^dag |F_I| T
-        F_hat = np.block([[rho2, np.zeros((n2, n3))], [np.zeros((n3, n2)), F3]])
-        F_I = (F_hat - F_hat.conj().T) / (2j)
-        T_all = np.block([[T22, T23], [T32, T33]])
-        err_T_unit = float(np.max(np.abs((T_all - T_all.conj().T) - (-2j) * T_all.conj().T @ F_I @ T_all)))
+    def dress(effective):
+        return solve(np.eye(m)+effective@rho2, effective)
 
-        # Exact coupled 2+3 unitarity check for FULL physical M (with phase-space operator
-        # Phi = diag(-Im(rho2), -Im(rhoH)/3)! Note: M2, D satisfy M2-M2^dag = -2i M2^dag Im(rhoH) M2
-        # and with G_PV real, D = -M2 G (1+M2 G)^-1 satisfies:
-        #   M23 = T23 R_op, M32 = L_op T32, M33 = D + L_op T33 R_op
-        # satisfies M - M^dag == 2i M^dag Phi_eff M where Phi_eff = diag(-Im(rho2), -Im(rhoH))?
-        # Check! In M22 - M22^dag = 2i [ M22^dag (-Im rho2) M22 + T23^dag (-Im F3) T23 ]
-        # Wait: -Im(F3) = -Im(rhoH (1/3 - D23 rhoH))!
-        # Compute R_op^dag (-Im rhoH) R_op directly! (For M2 != 0, D23 = (M2^-1 + G_PV)^-1 is symmetric-unitary:
-        #   Im(D23) = D23^dag (-Im rhoH) D23!)
-        # Let's check the EXACT optical-theorem identity on (M22, M23, M32, M33)!
-        # Let Phi2 = -Im(rho2) (positive diag), Phi3 = -Im(rhoH) (positive diag).
-        # With external 1/3 factors already inside L_op = 1/3 - D23 rhoH, R_op = 1/3 - rhoH D23,
-        # note that in momentum space M_{23}^{phys} = M23 o X_3^dag satisfies (1/3 X_3 o Y_3^dag = 1),
-        # so the 3-body phase space matrix for M_{23} in the spectator basis is Phi3_sym = 3 * Phi3 (wait: check!):
-        # For K_2 = 0: L_op = R_op = (1/3) I, F3 = (1/3) rhoH, so -Im(F3) = (1/3) Phi3,
-        # while M23 = (1/3) T23 => M23^dag (3 Phi3) M23 = T23^dag (1/3 Phi3) T23 = T23^dag (-Im F3) T23!
-        # WAIT: for K_2 != 0, check R_op^dag (3 Phi3) R_op + cross terms with D = M33 - Mdf33:
-        # Test DIRECTLY: (M22 - M22^dag) - 2i [ M22^dag Phi2 M22 + M23 (3 Phi3) M23^dag ]?!
-        # No, T23 (R_op (3 Phi3) R_op^dag) T23^dag == T23 (-Im F3) T23^dag! Check if R_op (3 Phi3) R_op^dag == -Im F3!
-        # For K2=0: (1/3)(3 Phi3)(1/3) = (1/3) Phi3 = -Im(F3)!
-        # For K2!=0, G=0: R_op = (1/3) - rhoH M2; expand R_op (3 Phi3) R_op^dag = (1/3) Phi3 - (rhoH M2 Phi3 + Phi3 M2^dag rhoH^dag) + 3 rhoH M2 Phi3 M2^dag rhoH^dag.
-        # Since M2 - M2^dag = 2i M2 Phi3 M2^dag and rhoH = -i Phi3:
-        #   -Im(F3) = (1/3) Phi3 - Phi3 Re(M2) ... Wait: in F3 = (1/3) rhoH - rhoH M2 rhoH = -i/3 Phi3 + Phi3^2 M2,
-        #   -Im(F3) = (1/3) Phi3 - Phi3^2 Im(M2) = (1/3) Phi3 - Phi3^2 (M2 Phi3 M2^dag) = (1/3) Phi3 - rhoH M2 Phi3 M2^dag rhoH^dag!
-        #   Whereas R_op (3 Phi3) R_op^dag = (1/3) Phi3 - (-i Phi3)(M2 + M2^dag) Phi3 + 3 Phi3 M2 Phi3 M2^dag Phi3 (extra factor 3 on M2^dag M2 + (1/3) vs 1 cross term!).
-        # AHA! That's because the PHYSICAL 3-body amplitude has M_23 = T_23 R_op summed over ALL 3 spectators (3 * 1/3 = 1)!
-        # Let's check exact identity for T_23 (1/3 - rhoH D23) = (1/3) T_23 - T_23 rhoH D23!
-        # Its matrix norm with Phi3 IS: (1 - 3 rhoH D23) (1/3 Phi3) (1 - 3 D23^dag rhoH^dag)!
-        # Check at G=0: (1 - 3 rhoH M2) = 1 - 3(-i Phi3) M2; NO, in the symmetrized sum over 3 spectators,
-        # the 3 spectators enter as (1 - rhoH M2) (1/3 Phi3) (1 - M2^dag rhoH^dag) = (1/3) Phi3 (1 - 3 M2 Phi3 M2^dag) = (1/3)(Phi3 - Phi3 M2 Phi3 M2^dag Phi3)?
-        # Compute |(1 - rhoH M2)|^2 = |1 + i Phi3 M2|^2 = |1/(1 - i tan d)|^2 = cos^2 d!
-        # And -Im(F3) = (1/3) Phi3 - Phi3^2 Im(M2) = Phi3 (1/3 - sin^2 d)!
-        # Add the OTHER two spectators (2 * (1/3) Phi3): (1/3)(1 - sin^2 d) + (2/3) * (1/3) -> (1/3) cos^2 d + 2/9?
-        # No, earlier we computed exactly: 1/2 * (1/3 - sin^2 d) + 1/3 = 1/2 cos^2 d!
-        # Here the 1/3 of the M2 spectator + 2/3 of the OTHER two spectators combine into:
-        #   S_M23 = T23 (1 - rhoH D23) [for the active spectator] -> (1 - rhoH M2)(1 - rhoH M2)^dag = cos^2 d!
-        # AND in our abstract matrix model: check the EXACT BHSSU identity with Im(G_PV) = 0:
-        #   M22 - M22^dag = 2i [ M22^dag Phi2 M22 + T23 (-Im F3) T23^dag ]
-        #   where -Im(F3) = (1/3) Phi3 - Phi3^2 Im(D23) = Phi3^{1/2} [ (1/3) I - Phi3^{1/2} D23^dag Phi3 D23 Phi3^{1/2} ] Phi3^{1/2} >= 0!
-        # Wait: let's check BOTH (a) exact positive-semidefiniteness of -Im(F3) (actually wait: -Im(F3) can be checked for each spectator!) AND (b) exact M22 - M22^dag = 2i[M22^dag Phi2 M22 + T23 (-Im F3) T23^dag] AND (c) exact T23 - T32^dag = 2i[T22^dag Phi2 T23 + T23 (-Im F3) T33]!
-        # AND (d) exact physical-amplitude unitarity for M23 = T23 R_op, M32 = L_op T32 with K_2 != 0 (checking the EXACT Watson phase (1 - rhoH M2) = e^{i delta} cos delta and checking Mdf33 when L <-> R are swapped!!).
-        Phi2 = -np.imag(np.diag(rho2))
-        Phi2_m = np.diag(Phi2)
-        Phi3 = -np.imag(np.diag(rhoH))
-        Phi3_m = np.diag(Phi3)
-        Im_F3 = (F3 - F3.conj().T) / (2j)
-        # Check exact M22 optical theorem: M22 - M22^dag == 2i [M22^dag Phi2 M22 + T32^dag (-Im F3) T32]
-        err_M22_opt = float(np.max(np.abs((M22 - M22.conj().T) - 2j * (M22.conj().T @ Phi2_m @ M22 + T32.conj().T @ (-Im_F3) @ T32))))
-        # Check exact symmetry between T23 and T32^dag (with Hermitian K and real G_PV):
-        # T_all satisfies T - T^dag = 2i T^dag (-F_I) T, which gives ALL 4 blocks simultaneously!
-        # Also check exact M23 vs M32^dag relation when Im(rho)=0 (below threshold):
-        # And check the EXACT Watson relation on M23 = T23 @ R_op vs swapped T23 @ L_op:
-        # When rhoH and M2 are non-commuting (e.g. G_PV != 0 => D != 0),
-        # check the exact matrix identity:
-        #   M32 - M23^dag = L_op T32 - R_op^dag T23^dag!
-        # Notice R_op^dag = (1/3 - rhoH D23)^dag = 1/3 - D23^dag rhoH^dag!
-        # Since F3 = rhoH L_op = R_op rhoH, the physical right-action unitarity requires:
-        #   M23 = T23 @ (1/3 - rhoH D23) = T23 @ R_op (so (1 + rhoH D23)^{-1} acts on the RIGHT end!),
-        #   test directly: if K23 is right-multiplied by (1 - rhoH M2)^{-1} at G=0, M23 = T23 @ R_op
-        #   gives (1/3) T23 (1 - 3 rhoH M2) = (1/3) T23 [1 - 3(-i Phi3) M2], wait:
-        #   for a single spectator (sum of 3 identical spectators: replace 1/3 by 1 in L_op, R_op):
-        #   (1 - rhoH M2) satisfies (1 - rhoH M2) = (1 + rhoH K2)^{-1} => Im[M23 / (K23)] = tan(delta) * Re[M23 / (K23)]!
-        #   Check with swapped L <-> R when G_PV != 0 (where L_op @ T32 != R_op @ T32!):
-        diff_swap_M23 = float(np.max(np.abs(T23 @ R_op - T23 @ L_op)))
-        # Exact Watson check on M33 = D + L_op T33 R_op:
-        # At G=0, M2!=0, K23=0, K33 small: M33 = Mdf33 = (1 - M2 rhoH) K33 (1 - rhoH M2) = e^{i d} cos d K33 e^{i d} cos d!
-        # Test: check that for swapped L <-> R with G_PV != 0, the right-end factor M2 (or D) is MISSING its rhoH on the internal line:
-        # Specifically compute M23 @ (I + K2_inv @ (-rhoH))^-1 vs M23 @ (I + (-rhoH) @ K2_inv)^-1!
-        # Wait: exact BHSSU identity for M_33 = D + L_op T33 R_op in the matrix algebra:
-        #   Let U_3 = 1 - D23 rhoH = 3 L_op? No: L_op = 1/3 - D23 rhoH, R_op = 1/3 - rhoH D23.
-        #   Compute: D23 - D23^dag = -2i D23^dag Im(rhoH) D23 = 2i D23^dag Phi3 D23!
-        err_D23_unit = 0.0
-        if not zero_K2:
-            D23 = D23_exact
-            err_D23_unit = float(np.max(np.abs((D23 - D23.conj().T) - 2j * D23.conj().T @ Phi3_m @ D23)))
-            # And check the EXACT BHSSU identity for M23 = T23 R_op and M32 = L_op T32 with D23:
-            # In M23 = T23 R_op, R_op = (1/3) I - rhoH D23, so multiplying on the RIGHT by D23^{-1} gives:
-            #   R_op D23^{-1} = (1/3) D23^{-1} - rhoH = (1/3) K2_inv + (1/3) G_PV - (2/3) rhoH!
-            # Even better: check the EXACT BHSSU identity for the 2-body + 3-body cut of M_{23}:
-            #   M23 - M32^dag = 2i [ M22^dag Phi2 M23 + M23 Phi3 (1 + ...) ] -> exact identity:
-            #   Recall M23 = T23 (1/3 - rhoH D23), M32^dag = T23 (1/3 - rhoH^dag D23^dag)!
-            #   Subtract! M23 - M32^dag = (T23 - T32^dag) R_op + T32^dag (R_op - L_op^dag)!
-            #   And R_op - L_op^dag = -rhoH D23 + rhoH^dag D23^dag = 2i Phi3 D23 - rhoH^dag (D23 - D23^dag)
-            #                       = 2i Phi3 D23 - 2i rhoH^dag D23^dag Phi3 D23 = 2i (1 - rhoH^dag D23^dag) Phi3 D23
-            #                       = 2i (1/3 - rhoH^dag D23^dag + 2/3) Phi3 D23!
-            #   CHECK: (R_op - L_op^dag) == 2i (1 - rhoH^dag D23^dag) Phi3 D23!!
-            #   Wait: if you swap L <-> R (use T23 L_op and R_op T32), compute L_op - R_op^dag:
-            #   L_op - R_op^dag = -D23 rhoH + D23^dag rhoH^dag = 2i D23 Phi3 - 2i D23^dag Phi3 D23 rhoH^dag = 2i D23 Phi3 (1 - D23^dag rhoH^dag)!
-            #   Notice: the Phi3 is on the LEFT of D23 in R_op - L_op^dag (matching the INTERNAL cut Phi3 between T23 and D23 in T23 * Phi3 * D23!!),
-            #   whereas in L_op - R_op^dag the Phi3 is on the RIGHT (so it fails the exact optical theorem for M23 - M32^dag!!)!
-            # Check numerically with D23 = M2 + D:
-            #   Compute T23 (1 - rhoH D23) - T32^dag (1 - rhoH^dag D23^dag) ==
-            #   2i [ M22^dag Phi2 (T23 (1 - rhoH D23)) + T23 (-Im F3) (T33 (1 - rhoH D23)) + T32^dag (1 - rhoH^dag D23^dag) Phi3 D23 ]!
-            # Check the sign of the last term (using 1 = 3*(1/3) so let L1 = 1 - D23 rhoH, R1 = 1 - rhoH D23):
-            # In fact test: (1/3 - rhoH D23) - (1/3 - rhoH^dag D23^dag) == 2i (1 - rhoH^dag D23^dag) Phi3 D23!
-            # Simplify RHS: 2i Phi3 D23 - 2i rhoH^dag D23^dag Phi3 D23 = (rhoH^dag - rhoH) D23 - rhoH^dag (D23 - D23^dag)
-            #             = -rhoH D23 + rhoH^dag D23^dag = LHS!! EXACT!
-            lhs_R = R_op - L_op.conj().T
-            rhs_R = 2j * (np.eye(n3) - rhoH.conj().T @ D23.conj().T) @ Phi3_m @ D23
-            err_R_cut = float(np.max(np.abs(lhs_R - rhs_R)))
-            assert err_R_cut < 1e-12
-            # Now substitute into M23 - M32^dag with our ordering vs swapped ordering!
-            # In our ordering: M23 = T23 R_op, M32 = L_op T32:
-            #   M23 - M32^dag = 2i [ M22^dag Phi2 M23 + T23 (-Im F3) T33 R_op + M32^dag (1 - rhoH^dag D23^dag)? ]
-            #   Wait: M32^dag = T32^dag L_op^dag, and rhs has T32^dag (1 - rhoH^dag D23^dag) Phi3 D23 = T32^dag (L_op^dag + 2/3) Phi3 D23.
-            #   Using the full operator L1 = 1 - D23 rhoH, R1 = 1 - rhoH D23 (i.e. with 3*M23, 3*M32):
-            M23_1 = T23 @ (np.eye(n3) - rhoH @ D23)
-            M32_1 = (np.eye(n3) - D23 @ rhoH) @ T32
-            M33_1 = D23 + (np.eye(n3) - D23 @ rhoH) @ T33 @ (np.eye(n3) - rhoH @ D23)
-            if swap_LR:
-                M23_1 = T23 @ (np.eye(n3) - D23 @ rhoH)
-                M32_1 = (np.eye(n3) - rhoH @ D23) @ T32
-                M33_1 = D23 + (np.eye(n3) - rhoH @ D23) @ T33 @ (np.eye(n3) - D23 @ rhoH)
-            # Check EXACT 2+3 coupled unitarity with M23_1, M32_1, M33_1 (single-spectator channel, Phi3_eff = Phi3):
-            #Wait: in T_all, F3 = rhoH (1 - D23 rhoH) if using 1 instead of 1/3!
-            # Test with the exact 1-spectator version (no factor 1/3, identical algebra):
-            L1 = np.eye(n3) - D23 @ rhoH
-            R1 = np.eye(n3) - rhoH @ D23
-            F3_1 = rhoH @ L1
-            V1 = K33 - K32 @ rho2 @ inv22 @ K23
-            T33_1 = np.linalg.inv(np.eye(n3) + V1 @ F3_1) @ V1
-            T23_1 = inv22 @ (K23 - K23 @ F3_1 @ T33_1)
-            T32_1 = (K32 - T33_1 @ F3_1 @ K32) @ np.linalg.inv(np.eye(n2) + rho2 @ K22)
-            T22_1 = inv22 @ (K22 - K23 @ F3_1 @ T32_1)
-            if not swap_LR:
-                A23 = T23_1 @ R1; A32 = L1 @ T32_1; A33 = D23 + L1 @ T33_1 @ R1
-            else:
-                A23 = T23_1 @ L1; A32 = R1 @ T32_1; A33 = D23 + R1 @ T33_1 @ L1
-            A22 = T22_1
-            A_all = np.block([[A22, A23], [A32, A33]])
-            Phi_all = np.block([[Phi2_m, np.zeros((n2, n3))], [np.zeros((n3, n2)), Phi3_m]])
-            # WAIT: check the EXACT sign of A - A^dag == 2i A^dag Phi_all A!!
-            # Wait: check A22 - A22^dag = 2i [A22^dag Phi2 A22 + A23 Phi3 A23^dag]!
-            # Compute R1 Phi3 R1^dag vs -Im(F3_1):
-            # R1 Phi3 R1^dag = (1 - rhoH D23) Phi3 (1 - D23^dag rhoH^dag)
-            #                = Phi3 - rhoH D23 Phi3 - Phi3 D23^dag rhoH^dag + rhoH (D23 Phi3 D23^dag) rhoH^dag
-            # Use 2i D23 Phi3 D23^dag = D23 - D23^dag (for symmetric: D23 Phi3 D23^dag = Im(D23)):
-            #   - rhoH D23 Phi3 - Phi3 D23^dag rhoH^dag + rhoH (D23 - D23^dag)/(2i) rhoH^dag
-            #   = i Phi3 D23 Phi3 - i Phi3 D23^dag Phi3 + (Phi3)(D23 - D23^dag)/(2i) Phi3
-            #   = (i/2) Phi3 (D23 - D23^dag) Phi3 = -Phi3 Im(D23) Phi3 = -Im(-rhoH D23 rhoH)!
-            # THEREFORE R1 Phi3 R1^dag == -Im(F3_1) EXACTLY!! (AND L1^dag Phi3 L1 == -Im(F3_1) EXACTLY!!)
-            # OH MY GOD, THAT'S THE FULL EXACT S-MATRIX UNITARITY A - A^dag = 2i A^dag Phi_all A!!
-            err_A_unit = float(np.max(np.abs((A_all - A_all.conj().T) - 2j * A_all.conj().T @ Phi_all @ A_all)))
-        else:
-            err_A_unit = 0.0
-            # Check K_2 = 0 exact 2+3 unitarity with M22, M23, M32, M33!
-            A_all = np.block([[M22, M23], [M32, Mdf33]])
-            # With L = R = 1/3, Phi3_eff = 3 Phi3!
-            Phi_all = np.block([[Phi2_m, np.zeros((n2, n3))], [np.zeros((n3, n2)), 3.0 * Phi3_m]])
-            err_A_unit = float(np.max(np.abs((A_all - A_all.conj().T) - 2j * A_all.conj().T @ Phi_all @ A_all)))
+    good, old = eliminate(D), eliminate(T33)
+    # Independent extraction by inverting only the elastic relation.
+    extracted = right_solve(T22, np.eye(m)-rho2@T22)
+    schur_err, old_err = norm(dress(good)-T22), norm(dress(old)-T22)
+    assert norm(f-adj(f)) < 1e-14 and norm(D@f-f@D) > 1e-4
+    assert nested_err < 1e-10 and norm(good-extracted) < 1e-10
+    assert schur_err < 1e-10 and old_err > 1e-5
+    assert norm(im_op(good)) < 1e-11 and norm(im_op(old)) > 1e-6
+    assert norm(im_op(T22) - adj(T22) @ (-im_op(rho2)) @ T22) < 1e-10
+    # Also eliminate channel 3 in 1+F K before continuation of the
+    # two-body loop. F2trial is a Hermitian test matrix, not a box sum.
+    F2trial = np.diag([.010, .010, -.006, -.006])
+    total = np.eye(m+n) + block_diag(F2trial, f)@K
+    determinant = np.linalg.det(total)
+    det3 = np.linalg.det(np.eye(n)+f@D)
+    def det_resid(pivot):
+        return float(abs(det3*np.linalg.det(np.eye(m)+F2trial@pivot)/determinant - 1))
+    assert abs(determinant) > 1.e-3
+    assert det_resid(good) < 1e-12 and det_resid(old) > 1e-6
+    OUT["test6_overlap"] = dict(
+        err_QC_schur_relative=det_resid(good), err_QC_old_relative=det_resid(old),
+        E_star_GeV=E, H_samples=[float(v) for v in h_samples],
+        err_pair_two_conventions=pair_err, err_pair_double_count=bad_pair_err,
+        err_nested=nested_err, err_extracted_K=norm(good-extracted),
+        err_T22_K33=schur_err, err_T22_T33=old_err,
+        err_K_hermitian=norm(im_op(good)), err_old_K_hermitian=norm(im_op(old)),
+        commutator=norm(D@f-f@D), correction_size=norm(A-good),
+        err_elastic_cut=norm(im_op(T22)-adj(T22) @ (-im_op(rho2)) @ T22))
+    print(f"[6] T22 residuals with K33 {schur_err:.3e}, with T33 {old_err:.3e}")
+    print(f"    pair conventions {pair_err:.3e}, duplicate shift {bad_pair_err:.3e}")
 
-        # Also check exact A22 == (K22^-1 + rho2)^-1 when zero_K23 or zero_H3!
-        err_elastic = float(np.max(np.abs(M22 - K22 @ inv22)))
-        scale_T = max(1.0, float(np.max(np.abs(T_all))))
-        scale_D = max(1.0, float(np.max(np.abs(D23)))) if not zero_K2 else 1.0
-        scale_A = max(1.0, float(np.max(np.abs(A_all))))
-        rhs_T = (-2j) * T_all.conj().T @ F_I @ T_all
-        rhs_A = 2j * A_all.conj().T @ Phi_all @ A_all
-        rhs_M22 = 2j * (M22.conj().T @ Phi2_m @ M22 + T32.conj().T @ (-Im_F3) @ T32)
-        rhs_D23 = 2j * D23.conj().T @ Phi3_m @ D23 if not zero_K2 else np.zeros((1, 1))
-        return {
-            "err_T_unit": err_T_unit,
-            "rel_err_T_unit": err_T_unit / max(1e-15, float(np.max(np.abs(rhs_T)))),
-            "err_M22_opt": err_M22_opt,
-            "rel_err_M22_opt": err_M22_opt / max(1e-15, float(np.max(np.abs(rhs_M22)))),
-            "err_D23_unit": err_D23_unit,
-            "rel_err_D23_unit": err_D23_unit / max(1e-15, float(np.max(np.abs(rhs_D23)))),
-            "err_A_unit": err_A_unit,
-            "rel_err_A_unit": err_A_unit / max(1e-15, float(np.max(np.abs(rhs_A)))),
-            "diff_swap_M23": diff_swap_M23,
-            "err_elastic": err_elastic,
-        }
 
-    r_12 = run_unitarity_model("1/2", n_r=4)
-    r_32 = run_unitarity_model("3/2", n_r=4)
-    r_swap = run_unitarity_model("1/2", n_r=4, swap_LR=True)
-    r_dec = run_unitarity_model("1/2", n_r=4, zero_K23=True)
-    r_h0 = run_unitarity_model("1/2", n_r=4, zero_H3=True)
-    r_k20 = run_unitarity_model("1/2", n_r=4, zero_K2=True)
+def spectator_maps(iso, cells):
+    """Node basis on unordered triples. Each cell has two lab spins.
 
-    print(f"  r_12 rel: T={r_12['rel_err_T_unit']:.2e}, M22={r_12['rel_err_M22_opt']:.2e}, D23={r_12['rel_err_D23_unit']:.2e}, A={r_12['rel_err_A_unit']:.2e}")
-    print(f"  r_32 rel: T={r_32['rel_err_T_unit']:.2e}, M22={r_32['rel_err_M22_opt']:.2e}, D23={r_32['rel_err_D23_unit']:.2e}, A={r_32['rel_err_A_unit']:.2e}")
-    print(f"  r_swap rel: A={r_swap['rel_err_A_unit']:.3e} (abs={r_swap['err_A_unit']:.3e} vs correct {r_12['err_A_unit']:.3e})")
-    assert r_12["rel_err_T_unit"] < 1e-11 and r_12["rel_err_A_unit"] < 1e-11 and r_12["rel_err_D23_unit"] < 1e-11
-    assert r_12["rel_err_M22_opt"] < 1e-11
-    assert r_32["rel_err_T_unit"] < 1e-11 and r_32["rel_err_A_unit"] < 1e-11
-    assert r_swap["rel_err_A_unit"] > 1e-8 and r_swap["err_A_unit"] / r_12["err_A_unit"] > 1e4  # swapped L<->R MUST break exact unitarity!
-    assert r_dec["err_elastic"] < 1e-12
-    assert r_h0["err_elastic"] < 1e-12
-    assert r_k20["err_A_unit"] < 1e-12
-    assert r_12["err_elastic"] > 1e-5  # K22 != K2 when K23 != 0 and H3 != 0! (vs ~1e-14 when K23=0 or H3=0)
+    The three coordinate groups are N, pi_1, pi_2. The two pion groups
+    sample different momentum arguments of the same two N-pi isospin slots.
+    Output rows are S,A. Multiplicity of N versus pi is in X and Y.
+    """
+    t = np.diag([1., -1.])
+    if iso == "1/2":
+        p = np.array([[0., 1.], [1., 0.]])  # order A,S -> S,A
+        c = np.array([[np.sqrt(2), -1], [1, np.sqrt(2)]])/np.sqrt(3)
+    elif iso == "3/2":
+        p = np.eye(2)  # already S,A
+        c = np.array([[-1, -np.sqrt(5)], [-np.sqrt(5), 1]])/np.sqrt(6)
+    else:
+        raise ValueError(iso)
+    x = np.hstack((np.sqrt(2)*p, c, t@c))
+    y = np.vstack((p.T/np.sqrt(2), c.T, c.T@t))
+    spin_cells = np.eye(2*cells)
+    X = np.kron(x, spin_cells)
+    Y = np.kron(y, spin_cells)
+    # Exchanging the ordered pion labels reverses the N-spectator odd wave
+    # and interchanges the two possible pion spectators.
+    z = np.zeros((2, 2))
+    ex = np.block([[p.T@t@p, z, z], [z, z, np.eye(2)], [z, np.eye(2), z]])
+    exch = np.kron(ex, spin_cells)
+    eta = np.kron(t, spin_cells)
+    assert norm(X @ exch-eta @ X) < 1e-14
+    assert norm(exch @ Y-Y @ eta) < 1e-14
+    assert norm(X@Y - 3*np.eye(len(X))) < 1e-14
+    return X, Y
 
-    print(f"  PASS I=1/2 (spin-1/2, Wigner, G!=0): err_T={r_12['err_T_unit']:.2e}, err_D23={r_12['err_D23_unit']:.2e}, err_A={r_12['err_A_unit']:.2e}")
-    print(f"  PASS I=3/2 (spin-1/2, Wigner, G!=0): err_T={r_32['err_T_unit']:.2e}, err_D23={r_32['err_D23_unit']:.2e}, err_A={r_32['err_A_unit']:.2e}")
-    print(f"  PASS swap(L<->R) breaks unitarity:   err_A={r_swap['err_A_unit']:.3e} (vs {r_12['err_A_unit']:.2e} correct!)")
-    print(f"  PASS K23->0 elastic limit:           err_elastic={r_dec['err_elastic']:.2e}")
-    print(f"  PASS H3->0 limit (below Npipi):      err_elastic={r_h0['err_elastic']:.2e}")
-    print(f"  PASS K2->0 limit:                    err_A={r_k20['err_A_unit']:.2e}")
-    print(f"  PASS Overlap K22 != K2 (K23,H3!=0):  |M22 - M2_el|={r_12['err_elastic']:.4e}")
 
-    # Quadrature convergence table for a smooth coupled 2+3 integral equation with G_infty != 0!
-    # Solve in s-wave Npi + Npipi with nucleon spectator p in [0, p_max] and smooth H_N(p), G_infty != 0
-    print("\n=== [5] Quadrature convergence of coupled 2+3 integral equation (G_infty != 0) ===")
-    p_max = np.sqrt(((E_star**2 - 4*M_pi**2 + M_N**2)/(2*E_star))**2 - M_N**2)
-    p_min = 0.0
-    sig_N_min = 2.5 * M_pi**2
-    # p at which sig_N = sig_N_min:
-    om_cut = (E_star**2 + M_N**2 - sig_N_min) / (2*E_star)
-    p_cut = np.sqrt(max(0.0, om_cut**2 - M_N**2))
-    q2 = np.sqrt(((E_star**2 - M_N**2 - M_pi**2)**2 - 4*M_N**2*M_pi**2) / (4*E_star**2))
-    rho2 = -1j * q2 / (8*np.pi*E_star)
-    K22_s = 12.0 + 18.0 / (E_star - M_N)
-    conv_inteq = []
-    for N_r in [6, 10, 14, 18, 24, 32]:
-        xs, ws = np.polynomial.legendre.leggauss(N_r)
-        # Map [-1, 1] -> [0, p_cut]
-        ps = 0.5 * p_cut * (xs + 1.0)
-        dps = 0.5 * p_cut * ws
-        oms = np.sqrt(ps**2 + M_N**2)
-        sigs = E_star**2 - 2*E_star*oms + M_N**2
-        Hs = J_smooth((sigs - sig_N_min) / (4*M_pi**2 - sig_N_min))
-        # Above threshold: sigs >= 4 M_pi^2 => -i q; below: |q| H
-        qs = np.where(sigs >= 4*M_pi**2,
-                      np.sqrt(np.maximum(0.0, sigs/4 - M_pi**2)),
-                      np.sqrt(np.maximum(0.0, M_pi**2 - sigs/4)))
-        rhoH_vec = np.where(sigs >= 4*M_pi**2,
-                            -1j * qs / (8*np.pi*np.sqrt(sigs)),
-                            qs * Hs / (8*np.pi*np.sqrt(sigs)))
-        # Measure: d^3 r / ((2pi)^3 2 omega_r) = 4pi p^2 dp / (8 pi^3 2 omega) = p^2 dp / (4 pi^2 omega)
-        meas = (ps**2 * dps) / (4.0 * np.pi**2 * oms)
-        # Smooth s-wave pairwise K2 and smooth regulated G_infty(p, k)
-        # (use shifted mass M_exch^2 + Lambda^2 so integrand is smooth on [0, p_cut] for clean convergence test)
-        k2_inv = (8*np.pi*np.sqrt(sigs)) / (4.0 * np.pi * (1.0 + 0.5*sigs) - 0.0)
-        # Use M_2(p) = 1 / (k2_inv/meas? No: k2 is continuous, multiply rhoH by meas in integral!)
-        k2_val = 25.0 / (1.0 + 0.3*(sigs - 4*M_pi**2))
-        rhoH_c = np.where(sigs >= 4*M_pi**2,
-                          -1j * qs / (8*np.pi*np.sqrt(sigs)),
-                          -qs * (1.0 - Hs) / (8*np.pi*np.sqrt(sigs)) + Hs * 0.0)
-        # Use exact continuous kernel: (1/2) K2 = 12.0, M2 = K2 / (1 + rho_tot * K2)
-        rho_tot = np.where(sigs >= 4*M_pi**2, -1j*qs/(8*np.pi*np.sqrt(sigs)), qs/(8*np.pi*np.sqrt(sigs)))
-        M2_vec = (0.5 * k2_val) / (1.0 + rho_tot * (0.5 * k2_val))
-        # G_infty(p, k): smooth OPE-like kernel H(p) H(k) / (-(p^2 + k^2) - M_pi^2)
-        P1, P2 = np.meshgrid(ps, ps, indexing="ij")
-        H1, H2 = np.meshgrid(Hs, Hs, indexing="ij")
-        G_mat = H1 * H2 / (-(P1**2 + P2**2) - 4.0*M_pi**2)
-        W_mat = np.diag(meas)
-        M2_mat = np.diag(M2_vec)
-        rhoH_mat = np.diag(np.where(sigs >= 4*M_pi**2, -1j*qs*Hs/(8*np.pi*np.sqrt(sigs)), qs*Hs/(8*np.pi*np.sqrt(sigs))))
-        # Ladder equation: D = -M2 G M2 (1 + W G M2)^-1
-        D_mat = -M2_mat @ G_mat @ M2_mat @ np.linalg.inv(np.eye(N_r) + W_mat @ G_mat @ M2_mat)
-        L_mat = np.eye(N_r)/3.0 - M2_mat @ rhoH_mat - D_mat @ rhoH_mat @ W_mat
-        F3_mat = rhoH_mat @ L_mat
-        # Coupled 2+3 kernels
-        K23_v = (1.5 * np.ones((1, N_r)))
-        K32_v = K23_v.T
-        K33_m = 5.0 * np.ones((N_r, N_r))
-        inv22 = 1.0 / (1.0 + K22_s * rho2)
-        V_m = K33_m - K32_v * rho2 * inv22 @ K23_v
-        T33_m = np.linalg.inv(np.eye(N_r) + V_m @ W_mat @ F3_mat) @ V_m
-        R_mat = np.eye(N_r)/3.0 - rhoH_mat @ M2_mat - W_mat @ rhoH_mat @ D_mat
-        T32_v = (K32_v - T33_m @ W_mat @ R_mat @ rhoH_mat @ K32_v) * inv22
-        T22_s = inv22 * (K22_s - complex((K23_v @ W_mat @ F3_mat @ T32_v)[0, 0]))
-        # Check exact unitarity of T22_s!
-        W_F3 = W_mat @ F3_mat
-        Im_WF3 = (W_F3 - W_F3.conj().T) / (2j)
-        Phi2_s = -float(np.imag(rho2))
-        err_u = abs((T22_s - T22_s.conjugate()) - 2j * (abs(T22_s)**2 * Phi2_s + complex((T32_v.conj().T @ (-Im_WF3) @ T32_v)[0, 0])))
-        assert err_u < 1e-9 * max(1.0, abs(T22_s)**2), f"N_r={N_r} unitarity err={err_u}"
-        conv_inteq.append({"N_r": N_r, "Re_T22": float(np.real(T22_s)), "Im_T22": float(np.imag(T22_s)), "unitarity_err": float(err_u)})
-        print(f"  N_r={N_r:2d}: T22 = {np.real(T22_s):+.10f} {np.imag(T22_s):+.10f}j  (unit_err={err_u:.2e})")
+def switches(iso, w):
+    """Independent switch coefficients from (5.5), in a directional basis.
 
-    # Compute diffs relative to N_r=32 (extra size beyond relied-on N_r=24!)
-    ref = conv_inteq[-1]
-    for row in conv_inteq:
-        row["abs_diff_vs_32"] = float(abs((row["Re_T22"] - ref["Re_T22"]) + 1j*(row["Im_T22"] - ref["Im_T22"])))
-    assert conv_inteq[-2]["abs_diff_vs_32"] < 1e-6
+    Uses the physical primary member of each pair: reversing an angular
+    argument for P_l has already been done. The odd pi-pi slot changes sign
+    for the second pion assignment. No X, Y or amplitude enters this routine.
+    """
+    if iso == "1/2":
+        npia = np.array([[np.sqrt(2/3), np.sqrt(4/3)],
+                         [np.sqrt(4/3), -np.sqrt(2/3)]])
+        npib = np.diag([-1., 1.]) @ npia
+        ab = np.array([[1, -2*np.sqrt(2)], [-2*np.sqrt(2), -1]])/3
+    else:
+        npia = np.array([[-np.sqrt(1/3), -np.sqrt(5/3)],
+                         [-np.sqrt(5/3), np.sqrt(1/3)]])
+        npib = np.diag([1., -1.]) @ npia
+        ab = np.array([[-2, np.sqrt(5)], [np.sqrt(5), 2]])/3
+    z = np.zeros((2, 2))
+    switch_coeff = np.block([[z, npia, npib], [npia.T, z, ab], [npib.T, ab.T, z]])
+    weight = np.diag(np.repeat(w, 2))  # spin is conserved at each cut
+    same = np.kron(np.diag([2., 2., 1., 1., 1., 1.]), weight)
+    cross = np.kron(switch_coeff, weight)
+    return same, cross
 
-    # Also test exact 3-body identical-pion phase space factor 1/2 in K2->0, G->0 limit
-    # with constant K23^{1/2;S} = c_S!
-    # Check: Im(T22) == (1/2) * int_r q*/(8 pi sqrt(sigma)) * c_S^2
-    c_S = 1.0
-    # Y^{1/2;S} = (0, 1/sqrt(2), sqrt(2/3), -1/sqrt(3)); F3 = F/3
-    # Im(T22) = -sum_i |Y_i|^2 Im(F_i)/3 = (1/3)(1/2 + 2/3 + 1/3) Phi3 = 1/2 Phi3!
-    ps_factor = (1/3) * (0.5 + 2/3 + 1/3)
-    assert abs(ps_factor - 0.5) < 1e-15
 
-    OUT["test4_unitarity"] = {
-        "I_12": r_12, "I_32": r_32, "swap_LR": r_swap,
-        "decoupled_K23_0": r_dec, "H3_0_limit": r_h0, "K2_0_limit": r_k20,
-        "ps_factor_identical_pions": ps_factor,
-    }
-    OUT["test5_inteq_convergence"] = conv_inteq
+def fragment_check(iso):
+    """Start one step earlier than test [3], with physical fragments.
+
+    The regular I2, I3 entries model the first subtractions of Sec. 5.2a.
+    Their no-switch part dresses a fixed-spectator pair. The PV remainders
+    J in Sec. 5.2c are independent of this first subtraction.
+    """
+    rng = np.random.default_rng(338903)
+    cells, m = 2, 4
+    X3, Y3 = spectator_maps(iso, cells)
+    X = block_diag(np.eye(m), X3)
+    Y = block_diag(np.eye(m), Y3)
+    n = Y3.shape[0]
+    one = np.eye(m+n)
+    P = block_diag(np.eye(m), np.eye(n)/3)
+    S = Y@X
+    # Before doing ANY integral: the physical mixed blocks have one
+    # apiece of the two possible three-particle ends, and 33 has two.
+    physical = 0.45*hermitian(rng, len(X))
+    connected = P@Y@physical@adj(Y)@P
+    tree_err = max(norm(X@connected@adj(X)-physical),
+                   norm(S@connected@adj(S)-Y@physical@adj(Y)))
+    no_shares = Y@physical@adj(Y)
+    unshared = split(X@no_shares@adj(X), m)
+    factors = [norm(v)/norm(u) for v, u in zip(unshared, split(physical, m))]
+    assert tree_err < 1e-13 and np.allclose(factors, [1, 3, 3, 9], atol=1e-13, rtol=0)
+
+    # The disconnected contribution carries its own spectator delta,
+    # NOT the factor 1/9 of the connected three-to-three vertex.
+    h = np.eye(2*cells)
+    bare3 = block_diag(.17*h, -.25*h, *(0.30*hermitian(rng, 2*cells) for _ in range(4)))
+    bare_pair = block_diag(np.zeros((m, m)), bare3)
+    fragments = bare_pair + connected
+    # Common spin identity for all cut terms. Nontrivial switch coefficients
+    # are supplied independently of X and Y by Eq. (5.5).
+    def cuts(v2, vf, vg):
+        diag3 = np.kron(np.diag(np.tile(vf, 6)), np.eye(2))
+        _, switch3 = switches(iso, np.asarray(vg))
+        f = block_diag(np.kron(np.diag(v2), np.eye(2)), diag3)
+        return f, f+block_diag(np.zeros((m, m)), switch3)
+    IF, I = cuts([.025, -.11], [.21, -.07], [-.19, .13])
+    F0, Q0 = cuts([0.,0.], [.085, -.16], [.021, .095])
+    b = solve(one+bare_pair@IF, bare_pair)
+    asymmetric = solve(one+fragments@I, fragments)
+    U = asymmetric-b
+    assert norm(U-connected) > 1e-3 and norm(b-bare_pair) > 1e-3
+    assert norm(U-adj(U)) < 1e-13
+    JR, JL, J0 = Q0-F0@S, Q0-adj(S)@F0, Q0-adj(S)@P@F0@S
+    Z = right_solve(solve(one+b@JR, U), one+JL@b)
+    W = J0+JL@b@JR
+    K = S@solve(one+Z@W, Z)@adj(S)
+    assert norm(K-U) > 1e-2
+    errors = []
+    control = []
+    for scale in (-.6, .35, .9):
+        F2 = np.diag(np.repeat(scale*np.array([.45, -.20]), 2))
+        fp, gp = switches(iso, scale*np.array([.53, -.37]))
+        F = F0 + block_diag(F2, fp)
+        Q = Q0 + block_diag(F2, fp+gp)
+        # This solve uses the fragments and all the cuts in ONE step.
+        # No b, U, S, K, D, L, R or J enters the reference.
+        full = solve(one+fragments@(I+Q), fragments)
+        disc = solve(one+bare_pair@(IF+F), bare_pair)
+        ref = X@(full-disc)@adj(X)
+        D = solve(one+b@Q, b)
+        M = solve(one+b@F, b)
+        Fs = P@F - F@D@F
+        T = solve(one+K@Fs, K)
+        new = X@(D-M+(P-D@F)@T@(P-F@D))@adj(X)
+        errors.append([norm(v) for v in split(new-ref, m)])
+        # With an unshared connected fragment the same cut series overcounts.
+        bad = bare_pair + no_shares
+        bad_full = solve(one+bad@(I+Q), bad)
+        control.append(norm(X@(bad_full-disc)@adj(X)-ref))
+        assert norm(disc-M) < 1e-14
+    assert np.max(errors) < 1e-12 and min(control) > .1
+    return dict(tree_error=tree_err, no_shares_22_23_32_33=factors,
+                max_connected_err_22_23_32_33=np.max(errors, axis=0).tolist(),
+                min_error_no_shares=min(control), pair_dressing_change=norm(b-bare_pair),
+                first_sewing_change=norm(U-connected))
+
+
+def test_spectator_conversion():
+    """Sections 5.2a-d. Algebra on three different sets of pole weights.
+
+    Regular parts are fixed surrogate PV operators. We construct the moving
+    cut residues from (5.5), independently of the spectator maps. This tests
+    the actual transformation, not the field-theoretic origin of the residues.
+    """
+    print("\n[3] Regular terms, mixed blocks, spectator sums and determinants")
+    records = {}
+    for iso in ("1/2", "3/2"):
+        rng = np.random.default_rng(202612)
+        cells, m = 3, 4
+        X3, Y3 = spectator_maps(iso, cells)
+        X = block_diag(np.eye(m), X3)
+        Y = block_diag(np.eye(m), Y3)
+        S = Y@X
+        n = S.shape[0] - m
+        eye = np.eye(m+n)
+        P = block_diag(np.eye(m), np.eye(n)/3)
+        assert norm(X@P@S-X) < 1e-14
+        # Spectator-momentum weights of the K_2 factors have been absorbed.
+        # N spectator is spin diagonal. The pion sectors contain spin mixing.
+        B3 = block_diag(np.kron(np.diag(np.linspace(0.15, 0.28, 2*cells)), np.eye(2)),
+                        *(0.31*hermitian(rng, 2*cells) for _ in range(4)))
+        b = block_diag(np.zeros((m, m)), B3)
+        U = 0.41*hermitian(rng, m+n)  # intentionally asymmetric in spectator labels
+        # L-independent pieces of the three-body F and G sewings. J0, Jr, Jl
+        # are different here. Their definitions involve *only* regular pieces.
+        f0 = block_diag(np.zeros((m, m)),
+                        np.kron(np.diag(rng.uniform(-0.2, 0.3, n//2)), np.eye(2)))
+        _, switch0 = switches(iso, np.ones(cells))
+        g0 = block_diag(np.zeros((m, m)), np.kron(
+            switch0[::2*cells, ::2*cells],
+            np.kron(0.21*hermitian(rng, cells).real, np.eye(2))))
+        q0 = f0+g0
+        Jr, Jl = q0-f0@S, q0-adj(S)@f0
+        J0 = q0-adj(S)@P@f0@S
+        assert norm(Jl-adj(Jr)) < 1e-14 and norm(Jl-Jr) > 1e-2
+        A, C = eye + b@Jr, eye + Jl@b
+        Z = right_solve(solve(A, U), C)
+        W = J0 + Jl@b@Jr
+        Kp = solve(eye + Z@W, Z)
+        K = S@Kp@adj(S)
+        # Independent block expansion using only three-sector solves.
+        u22, u23, u32, u33 = split(U, m)
+        a, c, w = A[m:, m:], C[m:, m:], W[m:, m:]
+        z23, z32 = right_solve(u23, c), solve(a, u32)
+        z33 = right_solve(solve(a, u33), c)
+        h = w @ solve(np.eye(n) + z33@w, np.eye(n))
+        s = Y3@X3
+        by_blocks = np.block([
+            [u22-z23@h@z32, (z23-z23@h@z33)@adj(s)],
+            [s@(z32-z33@h@z32), s@(z33-z33@h@z33)@adj(s)]])
+        err_blocks = norm(K-by_blocks)
+        assert err_blocks < 2e-14 and norm(K-adj(K)) < 1e-13
+        assert norm(K-U) > 0.1 and norm(K[:m,:m]-u22) > 1e-4
+        # Reconstruct from the underlying spin matrices in S,A space.
+        reduced = X @ Kp @ adj(X)
+        assert norm(K-Y@reduced@adj(Y)) < 1e-14
+        widths = np.arange(len(X3)) < 2*cells
+        mixed = reduced[:m, m:]
+        assert min(norm(mixed[:, widths]), norm(mixed[:, ~widths])) > 0.01
+        table = []
+        for v in (-0.65, 0.32, 0.72):
+            pole_f, pole_g = switches(iso, v*np.array([0.81, -0.32, 0.53]))
+            F2 = np.diag(v*np.array([0.41, 0.41, -0.13, -0.13]))
+            F = f0+block_diag(F2, pole_f)
+            Q = F+g0+block_diag(np.zeros((m, m)), pole_g)
+            id_err = max(norm(Q-Jr-F@S), norm(Q-Jl-adj(S)@F),
+                         norm(Q-J0-adj(S)@P@F@S))
+            D = solve(eye+b@Q, b)
+            pair = solve(eye+b@F, b)
+            raw_f = Q-Q@D@Q
+            Fs = P@F - F@D@F
+            L, R = P-D@F, P-F@D
+            assert norm(Fs-F@L) < 1e-13 and norm(Fs-R@F) < 1e-13
+            bridge_err = norm(C@raw_f@A - W-adj(S)@Fs@S)
+            raw = solve(eye+(b+U)@Q, b+U)
+            separated = D+(eye-D@Q) @ solve(eye+U@raw_f, U) @ (eye-Q@D)
+            # Compare *connected* amplitudes including end factors on both sides.
+            direct = X @ (raw - pair) @ adj(X)
+            def converted(Ktrial):
+                T = solve(eye+Ktrial@Fs, Ktrial)
+                return X @ (D - pair + L@T@R) @ adj(X)
+            new = converted(K)
+            residuals = [norm(r) for r in split(new-direct, m)]
+            T = nested(K, F2, Fs[m:, m:])
+            det = np.linalg.det(eye + Q@(b+U))
+            det_product = (np.linalg.det(eye+Q@b)*np.linalg.det(eye+W@Z)
+                           *np.linalg.det(eye+Fs@K))
+            det_err = float(abs(det_product/det - 1))
+            # Between arbitrary external sources, test Eq. (5.1j).
+            # Start directly with Q[1+(b+U)Q]^-1. Test the full matrix,
+            # including the purely integral term and both end factors.
+            prop = right_solve(Q, eye+(b+U)@Q)
+            smooth = right_solve(W, eye+Z@W)
+            pole = adj(S)@right_solve(Fs, eye+K@Fs)@S
+            dressed = smooth+right_solve(solve(eye+W@Z, pole), eye+Z@W)
+            prop_err = norm(prop-right_solve(solve(C,dressed),A))
+            assert prop_err < 1e-11
+            # Deliberately omit all regular sewings or reuse the input kernel.
+            bare = norm(converted(S@U@adj(S))-direct)
+            reused = norm(converted(U)-direct)
+            row = dict(weight_scale=v, err_cut_identities=id_err,
+                       err_separation=norm(raw-separated), err_bridge=bridge_err, err_correlator=prop_err,
+                       err_22_23_32_33=residuals, err_det_relative=det_err,
+                       err_nested=norm(T-solve(eye+K@Fs, K)),
+                       err_no_regular_terms=bare, err_reuse_U=reused)
+            assert max(id_err, bridge_err, row["err_separation"], *residuals,
+                       det_err, row["err_nested"]) < 1e-11
+            assert min(bare, reused) > 1e-3
+            table.append(row)
+        records[iso] = dict(err_block_formula=err_blocks, sym_minus_raw=norm(K-U),
+                            fragment_test=fragment_check(iso),
+                            K22_shift=norm(K[:m,:m]-u22), trials=table)
+        print(f"    I={iso}  worst amplitude error "
+              f"{max(max(r['err_22_23_32_33']) for r in table):.3e}, "
+              f"det {max(r['err_det_relative'] for r in table):.3e}")
+    OUT["test3_spectator_conversion"] = records
+
+
+def angular_grid():
+    """A tetrahedral rule exact for products of l=0,1 harmonics."""
+    dirs = np.array([[1, 1, 1], [1, -1, -1], [-1, 1, -1], [-1, -1, 1]])/np.sqrt(3)
+    theta, phi = np.arccos(dirs[:, 2]), np.arctan2(dirs[:, 1], dirs[:, 0])
+    h = np.array([np.sqrt(4*np.pi)*sph_harm_y(l, m, theta, phi)
+                  for l, m in [(0, 0), (1,-1), (1,0), (1,1)]]).T
+    x2 = np.kron(h, np.eye(2))
+    y2 = adj(x2)/4
+    assert norm(y2 @ x2-np.eye(8)) < 1e-14
+    return dirs, x2, y2
+
+
+def spinful_pair(qstar, beta, mass, waves):
+    """Dimensionless pair matrix on four directions with lab-frame spin.
+
+    The spin part of the boost from the lab to the pair rest frame follows
+    Sec. 5. The tetrahedral rule is a test basis, not an angular convergence
+    claim about the continuum Wigner rotations.
+    """
+    dirs, x, y = angular_grid()
+    v = np.zeros((8, 2))
+    v[4, 0], v[7, 0] = np.sqrt(1/3), -np.sqrt(2/3)
+    v[2, 1], v[5, 1] = np.sqrt(2/3), -np.sqrt(1/3)
+    S = np.diag([1., 1., 0, 0, 0, 0, 0, 0])
+    P = v @ v.T
+    star = waves[0]*S + waves[1]*P + waves[2]*(np.eye(8)-S-P)
+    ga = np.sqrt(1+(qstar/mass)**2)
+    gb = 1/np.sqrt(1-beta@beta)
+    boosts = []
+    for direction in dirs:
+        q = qstar*direction
+        glab = gb*(ga-beta@q/mass)
+        ch = (1+gb+ga+glab)/np.sqrt(2*(1+gb)*(1+ga)*(1+glab))
+        axis = np.cross(beta, q)
+        if np.linalg.norm(axis) == 0:
+            boosts.append(np.eye(2))
+            continue
+        a, b, c = axis / np.linalg.norm(axis)
+        pauli = np.array([[c, a-1j*b], [a+1j*b, -c]])
+        boosts.append(ch*np.eye(2) + 1j*np.sqrt(max(0, 1-ch**2))*pauli)
+    lab_to_star = block_diag(*boosts)
+    assert norm(lab_to_star @ adj(lab_to_star)-np.eye(8)) < 1e-14
+    assert norm(lab_to_star-np.eye(8)) > 1e-4
+    return adj(lab_to_star) @ x @ star @ y @ lab_to_star
+
+
+def open_model(iso):
+    """Finite open-channel quadrature in spin and spectator coordinates.
+
+    Each point represents a pion-interchange orbit. Use two radial nodes
+    for the first pion and four pair orientations per node. Phase space
+    contains the identical-pion 1/2. The direction of the outer pion is
+    sampled once. The second assignment has distinct spectator momenta.
+    All PV and interaction values are test matrices, not QCD input.
+    """
+    rng = np.random.default_rng(17017465)
+    MN, mp, E = 0.93892, 0.13957, 1.32
+    assert MN+2*mp < E < MN+3*mp
+    _, x2, y2 = angular_grid()
+    q = np.sqrt((E**2-(MN+mp)**2)*(E**2-(MN-mp)**2))/(2*E)
+    w2 = q/(8*np.pi*E)
+    rho2 = -1j*w2*np.eye(8)
+    pmax = np.sqrt(((E**2+mp**2-(MN+mp)**2)/(2*E))**2-mp**2)
+    xs, ws = np.polynomial.legendre.leggauss(2)
+    p, dp = (1+xs)*pmax/2, ws*pmax/2
+    energy = np.sqrt(mp**2+p**2)
+    s = E**2+mp**2-2*E*energy
+    qpair = np.sqrt((s-(MN+mp)**2)*(s-(MN-mp)**2)/(4*s))
+    # dmu_spectator times q*/(8pi E_pair), divided by two and by four angles.
+    wrad = (p*p*dp/(4*np.pi**2*energy))*qpair/(8*np.pi*np.sqrt(s))
+    weights = np.repeat(wrad/8, 4)
+    cells = len(weights)
+    X, Y = spectator_maps(iso, cells)
+    W, exchange = switches(iso, weights)
+    rho = -1j*W
+    phi3 = np.tile(np.repeat(weights, 2), 2)
+    phi = np.r_[np.full(8, w2/4), phi3]
+    assert norm(adj(x2) @ np.diag(phi[:8]) @ x2 - 1j*rho2) < 1e-14
+    # The transfer cut is assembled from (5.5), not inferred from A.
+    rootW = np.sqrt(np.diag(W))
+    cut = adj(X) @ np.diag(phi3) @ X
+    gram_err = norm(W+exchange-cut)/norm(cut)
+    right_err = norm(cut@Y-3*W@Y)/norm(cut)
+    assert max(gram_err, right_err) < 1e-13
+
+    axis = np.array([1., 2., 4.])/np.sqrt(21)
+    # Generate the actual two pion arguments at which X is evaluated.
+    # Boost the primary N from the N-pi CM to the total CM. The other pion
+    # follows by momentum conservation. No two assignments coincide here.
+    dirs, _, _ = angular_grid()
+    pion1 = np.repeat(p[:,None]*axis, 4, axis=0)
+    nucleon = []
+    for pp, om, qp in zip(p, energy, qpair):
+        beta = -axis*pp/(E-om)
+        gamma = 1/np.sqrt(1-beta@beta)
+        star = qp*dirs
+        coeff = (gamma**2/(1+gamma))*(star@beta) + gamma*np.sqrt(MN**2+qp**2)
+        nucleon.extend(star+coeff[:,None]*beta)
+    nucleon = np.asarray(nucleon)
+    pion2 = -pion1-nucleon
+    def energy3(v, mass):
+        return np.sqrt(mass**2+np.sum(v*v,axis=1))
+    residual = norm(energy3(pion1,mp)+energy3(pion2,mp)+energy3(nucleon,MN)-E)
+    separation = np.min(np.linalg.norm(pion1-pion2,axis=1))
+    assert residual < 1.e-14 and separation > 1.e-4
+    OUT["test4_kinematics"] = dict(E_star_GeV=E, p1_GeV=pion1.tolist(),
+                                    p2_GeV=pion2.tolist(), pN_GeV=nucleon.tolist(),
+                                    orbit_weight=weights.tolist(),
+                                    closure_GeV=residual, min_separation_GeV=float(separation))
+    pi_blocks = []
+    for waves in [(0.30, -0.16, 0.50), (-0.21, 0.34, 0.18)]:
+        pi_blocks.append(block_diag(*(spinful_pair(qp, axis*pp/(E-om), MN, waves)
+                                       for qp, pp, om in zip(qpair, p, energy))))
+    # N pair slots have fixed pion-exchange parity. In the second pion
+    # assignment each spectator is sampled only once, with scalar pair input.
+    ne, no = 0.31, -0.14
+    Nslots = [no, ne] if iso == "1/2" else [ne, no]
+    Bscaled = block_diag(*(k*np.eye(2*cells) for k in Nslots), *pi_blocks,
+                         0.21*np.eye(2*cells), -0.27*np.eye(2*cells))
+    pair_K = Bscaled/np.outer(rootW, rootW)
+    coeff = switches(iso, np.ones(1))[1][::2, ::2]
+    kernel = np.kron(0.42*hermitian(rng, cells).real, np.eye(2))
+    Gpv = np.kron(coeff, kernel)*np.outer(rootW, rootW)
+    assert norm(Gpv-adj(Gpv)) < 1e-14
+    # Hermitian, non-commuting trial interactions with S and A transitions.
+    # Flux factors here keep the linear systems well-scaled across channels.
+    physical = 0.42*hermitian(rng, len(phi))/np.sqrt(np.outer(phi, phi))
+    Yall = block_diag(y2, Y)
+    K = Yall @ physical @ adj(Yall)
+    assert norm(K-adj(K)) < 1e-13*norm(K)
+    assert norm(physical[:8, 8:8+2*cells]) > 0 and norm(physical[:8, 8+2*cells:]) > 0
+    return K, physical, pair_K, rho2, rho, Gpv, exchange, phi, x2, X, Y, gram_err, right_err
+
+
+def test_summed_unitarity():
+    """Full and connected optical relations, with identical-input controls."""
+    print("\n[4] Optical theorem after both external spectator sums")
+    records = {}
+    for iso in ("1/2", "3/2"):
+        (K, physical, pair_K, rho2, rho, Gpv, exchange, phi, x2, X, Y,
+         gram_err, right_err) = open_model(iso)
+        m, n = len(rho2), len(rho)
+        eye = np.eye(n)
+        rootphi = np.sqrt(np.outer(phi, phi))
+
+        # Independent reference only for this all-open, purely imaginary r.
+        # Absorb the PV switches into the pair kernel, then work entirely in
+        # physical coordinates. No spectator L, R, f or T enters this solve.
+        V = solve(eye + pair_K@Gpv, pair_K)
+        reduced_K = physical + block_diag(np.zeros((m, m)), X@V@adj(X))
+        kflux = rootphi*reduced_K
+        reference = solve(np.eye(len(phi))-1j*kflux, kflux)
+        assert norm(kflux-adj(kflux)) < 1e-12
+
+        def run(control="standard"):
+            # Only the named ingredient changes. Standard always retains 1/3.
+            pair_input = np.zeros_like(pair_K) if control == "K2_zero" else pair_K
+            G = Gpv if control == "omit_switch_cut" else Gpv - 1j*exchange
+            M2 = solve(eye + pair_input@rho, pair_input)
+            D = -solve(eye+M2@G, M2@G@M2)
+            d = M2 + D
+            c = 1.0 if control == "replace_thirds" else 1/3
+            L, R = c*eye - d@rho, c*eye - rho@d
+            f = rho@L
+            assert norm(f-R@rho) < 1e-13*norm(f)
+            Ktrial = K.copy()
+            if control == "K23_zero":
+                Ktrial[:m, m:] = Ktrial[m:, :m] = 0
+            T = nested(Ktrial, rho2, f)
+            direct = solve(np.eye(n+m) + Ktrial@block_diag(rho2, f), Ktrial)
+            assert norm(T-direct) < 1e-11*norm(T)
+            T22, T23, T32, T33 = split(T, m)
+            if control == "swap_LR":
+                L, R = R, L
+            ext = X.copy()
+            if control == "only_N":
+                ext[:, n//3:] = 0
+            # Eqs. (6.4a,b): FULL external sums on the three-particle sides.
+            M22 = x2 @ T22 @ adj(x2)
+            M23 = x2 @ T23 @ R @ adj(ext)
+            M32 = ext @ L @ T32 @ adj(x2)
+            M33 = ext @ (D + L@T33@R) @ adj(ext)
+            Mconn = np.block([[M22, M23], [M32, M33]])
+            disc = block_diag(np.zeros_like(M22), ext @ M2 @ adj(ext))
+            full = Mconn + disc
+            # The phase-space weights contain the pion factorial exactly once.
+            # Evaluate in unit-flux normalization to compare the four blocks.
+            A = rootphi*full
+            C = rootphi*Mconn
+            B = rootphi*disc
+            rhs = 2j*adj(A)@A
+            delta = A - adj(A) - rhs
+            rel = norm(delta)/norm(rhs)
+            # Equivalent connected optical relation, displaying the terms
+            # that would be lost if the disconnected amplitude were dropped.
+            rhs_conn = 2j*(adj(C)@C + adj(B)@C + adj(C)@B)
+            rhs_conn += 2j*adj(B)@B - (B-adj(B))
+            err_conn = norm(C-adj(C)-rhs_conn)/norm(rhs_conn)
+            # Check separately with the unscaled physical phase-space measure.
+            physical_rhs = 2j*adj(full)@np.diag(phi)@full
+            physical_err = full-adj(full)-physical_rhs
+            by_block = [norm(l)/norm(r) if norm(r) > 0 else norm(l)
+                        for l, r in zip(split(physical_err, m), split(physical_rhs, m))]
+            cut = adj(X)@np.diag(phi[m:])@X
+            cut_resid = adj(Y) @ (-im_op(f) - adj(L)@cut@L) @ Y
+            F = block_diag(rho2, f)
+            intermediate_rhs = -2j*adj(T)@im_op(F)@T
+            err_T = norm(T-adj(T)-intermediate_rhs)/norm(intermediate_rhs)
+            if control in ("standard", "K23_zero", "K2_zero"):
+                assert max(rel, *by_block, err_conn, err_T) < 1e-11
+                assert norm(cut_resid) < 1e-12*norm(f)
+                if control == "K23_zero":
+                    assert norm(M23)+norm(M32) == 0
+                    assert norm(T22-solve(np.eye(m)+K[:m, :m]@rho2, K[:m, :m])) < 1e-11
+                if control == "standard":
+                    assert norm(A-reference) < 1e-11*norm(reference)
+                    assert norm(d@rho-rho@d) > 1e-3
+                    assert min(norm(v) for v in (M22, M23, M32, M33, disc)) > 0
+            return dict(rel_full=rel, abs_full_flux=norm(delta), rel_connected=err_conn,
+                        rel_physical_direct=norm(A-reference)/norm(reference),
+                        rel_physical_blocks=by_block, rel_T=err_T,
+                        normalized_cut_residual=norm(cut_resid)/norm(f),
+                        err_if_disconnected_dropped=norm(C-adj(C)-2j*adj(C)@C),
+                        commutator=norm(d@rho-rho@d))
+
+        baseline = run()
+        controls = {case: run(case)["rel_full"] for case in
+                    ("swap_LR", "omit_switch_cut", "replace_thirds", "only_N")}
+        assert min(controls.values()) > 1e-5
+        assert baseline["err_if_disconnected_dropped"] > 1e-4
+        # Turning off the three-sector cut in the nested equation leaves QC2.
+        closed = nested(K, rho2, np.zeros_like(rho))
+        elastic = solve(np.eye(m) + K[:m, :m]@rho2, K[:m, :m])
+        assert norm(closed[:m, :m]-elastic) < 1e-11
+        records[iso] = dict(standard=baseline, controls=controls,
+                            zero_K23_rel=run("K23_zero")["rel_full"],
+                            zero_K2_rel=run("K2_zero")["rel_full"],
+                            zero_f_err=norm(closed[:m, :m]-elastic),
+                            gram_rel=gram_err, cut_on_Y_rel=right_err)
+        print(f"    I={iso}  relative full {baseline['rel_full']:.3e}, "
+              f"connected {baseline['rel_connected']:.3e}, swap {controls['swap_LR']:.3e}")
+    OUT["test4_summed_unitarity"] = records
+
+
+def test_scalar_quadrature():
+    """A smooth scalar kernel, not the on-shell exchange cut used in [4].
+
+    Split at the pair threshold and use square-root coordinates on each side.
+    Store matrices in a square-root-weight basis so that every internal
+    momentum has precisely one integration measure, including in R rho_H.
+    """
+    print("\n[5] Scalar quadrature, intermediate T identity")
+    MN, mp, E = 0.93892, 0.13957, 1.32
+    low, threshold = 2.5*mp**2, 4*mp**2
+    def p_at(sigma):
+        return np.sqrt(((E**2+MN**2-sigma)/(2*E))**2-MN**2)
+    pc, pmax = p_at(threshold), p_at(low)
+    q2 = np.sqrt((E**2-(MN+mp)**2)*(E**2-(MN-mp)**2))/(2*E)
+    r2 = np.array([[-1j*q2/(8*np.pi*E)]])
+    A = np.array([[12.0 + 18.0/(E-MN)]])
+    rows = []
+    for n in [6, 10, 14, 18, 24, 32, 48, 64]:
+        # n is the total number of nodes. Both sides get n/2 nodes.
+        x, w = np.polynomial.legendre.leggauss(n//2)
+        u = (x+1)/2
+        p = np.r_[pc-pc*u*u, pc+(pmax-pc)*u*u]
+        dp = np.r_[pc*u*w, (pmax-pc)*u*w]
+        om = np.sqrt(MN**2+p**2)
+        sigma = E**2 - 2*E*om + MN**2
+        H = J_smooth((sigma-low)/(threshold-low))
+        root = np.sqrt(p*p*dp/(4*np.pi**2*om))
+        qabs = np.sqrt(abs(sigma/4-mp**2))
+        rt = np.where(sigma >= threshold, -1j*qabs, qabs)/(8*np.pi*np.sqrt(sigma))
+        rh = np.diag(H*rt)
+        k0 = 0.5*25/(1+0.3*(sigma-threshold))  # unshifted, identical pair
+        M2 = np.diag(k0/(1+rt*k0))
+        G = -np.outer(H*root, H*root)/(p[:, None]**2+p[None, :]**2+4*mp**2)
+        d = solve(np.eye(n)+M2@G, M2)
+        L, R = np.eye(n)/3-d@rh, np.eye(n)/3-rh@d
+        f = rh@L
+        assert norm(f-R@rh) < 1e-14
+        B = 1.5*root[None, :]
+        K = np.block([[A, B], [B.T, 5*np.outer(root, root)]])
+        T = nested(K, r2, f)
+        F = block_diag(r2, f)
+        val = T[0, 0]
+        residual = norm(T-adj(T)+2j*adj(T)@im_op(F)@T)
+        assert residual < 1e-10
+        rows.append(dict(N_r=n, Re_T22=float(val.real), Im_T22=float(val.imag),
+                         T_identity_abs=residual))
+    ref = complex(rows[-1]['Re_T22'], rows[-1]['Im_T22'])
+    for row in rows:
+        row['abs_diff_vs_64'] = abs(complex(row['Re_T22'], row['Im_T22'])-ref)
+        print(f"    n={row['N_r']:2d}  |T22-T22(64)|={row['abs_diff_vs_64']:.3e}")
+    assert rows[-2]['abs_diff_vs_64'] < 1e-9
+    OUT["test5_inteq_convergence"] = rows
+
+
+def test_mixed_support():
+    """Keep both open and subthreshold spectator momenta at E*=1.32 GeV.
+
+    In this control the extra nodes communicate with the open ones through
+    the mixed and 33 kernels. The PV switch between the two sets is chosen
+    to be zero, permitting an independent elimination in physical variables.
+    """
+    print("\n[8] Mixed support, closed pair nodes in the full amplitude")
+    M, m, E = 0.93892, 0.13957, 1.32
+    # Two Gauss nodes across each closed-pair interval. Use s waves only
+    # there (one N-even slot and two N-pi isospins), with both lab spins.
+    def closed_nodes(ms, ma, mb, low, qcot):
+        high = (ma+mb)**2
+        def p_of(s):
+            return np.sqrt(((E*E+ms*ms-s)/(2*E))**2-ms*ms)
+        lo, hi = p_of(high), p_of(low)
+        x, w = np.polynomial.legendre.leggauss(2)
+        p = (lo+hi)/2+(hi-lo)*x/2
+        om = np.sqrt(p*p+ms*ms)
+        sigma = E*E+ms*ms-2*E*om
+        H = J_smooth((sigma-low)/(high-low))
+        kappa = np.sqrt((high-sigma)*(sigma-(ma-mb)**2)/(4*sigma))
+        # Spectator measure absorbed into r and the inverse of the pair
+        # matrix (one inverse weight in a spectator delta in the latter).
+        measure = (hi-lo)*w*p*p/(8*np.pi**2*om)
+        unit = measure/(8*np.pi*np.sqrt(sigma))
+        return np.repeat(np.array([unit*qcot, unit*kappa, H]), 2, axis=1)
+    low_pi = sigma_pi_min_mod(E,M,m)
+    inv0, rt, H = np.hstack([closed_nodes(M,m,m,2.5*m*m,.12),
+                             closed_nodes(m,M,m,low_pi,-.40),
+                             closed_nodes(m,M,m,low_pi,.60)])
+    nc = len(H)
+    assert np.all((0 < H) & (H < 1))
+    rc = np.diag(H*rt)
+    shift = (1-H)*rt
+    records = {}
+    for iso in ("1/2", "3/2"):
+        (K, physical, pair, rho2, ro, Gpv, exchange, phi, x2, X, Y,
+         _, _) = open_model(iso)
+        no, n2 = len(ro), len(rho2)
+        rng = np.random.default_rng(338908)
+        # A Hermitian extension of the input before spectator projection.
+        koc = (.46*random_matrix(rng,len(phi),nc))/np.sqrt(np.outer(phi,rt))
+        kcc = (.18*hermitian(rng,nc))/np.sqrt(np.outer(rt,rt))
+        coupling = block_diag(adj(x2)/4,Y)@koc
+        Kext = np.block([[K,coupling],[adj(coupling),kcc]])
+        Xext = np.hstack([X,np.zeros((len(X),nc))])
+        # Reference: unshifted pair convention and a closed-space Schur
+        # complement, followed by a direct solve in physical variables.
+        dc = np.diag(1/(inv0+rt))
+        fc = rc/3 - rc@dc@rc
+        effective = physical-koc@fc@solve(np.eye(nc)+kcc@fc,adj(koc))
+        V = solve(np.eye(no)+pair@Gpv,pair)
+        rootphi = np.sqrt(np.outer(phi,phi))
+        u = rootphi*(effective + block_diag(np.zeros((n2,n2)),X@V@adj(X)))
+        reference = solve(np.eye(len(u))-1j*u,u)
+        # Compare the separate nested route, now with shifted pair inputs.
+        Rho = block_diag(ro,rc)
+        G = block_diag(Gpv-1j*exchange,np.zeros((nc,nc)))
+        eye = np.eye(no+nc)
+        def nested_result(duplicate=False):
+            closed_pair = np.diag(1/(inv0 + shift + H*rt + int(duplicate)*shift))
+            M2 = block_diag(solve(np.eye(no)+pair@ro, pair), closed_pair)
+            D = -solve(eye+M2@G,M2@G@M2)
+            L, R = eye/3-(M2+D)@Rho, eye/3-Rho@(M2+D)
+            T = nested(Kext,rho2,Rho@L)
+            T22,T23,T32,T33 = split(T,n2)
+            conn = np.block([[x2@T22@adj(x2), x2@T23@R@adj(Xext)],
+                             [Xext@L@T32@adj(x2),Xext@(D+L@T33@R)@adj(Xext)]])
+            disc = block_diag(np.zeros((n2,n2)),Xext@M2@adj(Xext))
+            A = rootphi*(conn+disc)
+            rhs = 2j*adj(A)@A
+            return norm(A-reference)/norm(reference), norm(A-adj(A)-rhs)/norm(rhs)
+        residual, optical = nested_result()
+        wrong, wrong_optical = nested_result(True)
+        change = norm(rootphi*(effective-physical))
+        assert max(optical,residual,wrong_optical) < 1.e-11
+        assert change > 1e-3 and wrong > 1e-5
+        records[iso] = dict(rel_reference=residual, rel_optical=optical,
+                            rel_double_count=wrong, rel_optical_double_count=wrong_optical,
+                            max_elimination_change_flux=change)
+        print(f"    I={iso} reference {residual:.3e}, optical {optical:.3e}, "
+              f"duplicate shift {wrong:.3e} (optical {wrong_optical:.3e})")
+    OUT["test8_mixed_support"] = dict(E_star=E, H=H.tolist(), comparisons=records)
+
+
+def test_ordered_pv():
+    """One ordered off-diagonal sewing, Eq. (5.1d), at N spectator p=0.
+
+    Divide out the outer spectator weight, the lab-spin delta and a fixed
+    isospin factor. Use the positive-energy TOPT denominator before changing
+    to other off-shell extensions. In the open pion pair the only singularity
+    is the Cauchy pole at k=q. Calculate the PV integral of the original
+    function independently of both the projected F and the discrete switch.
+    """
+    from scipy.integrate import quad
+    print("\n[7] Reprojection and an ordered PV switch integral")
+    M, m, E = 0.93892, 0.13957, 1.32
+    W = E-M
+    q2 = W*W/4 - m*m
+    q = np.sqrt(q2)
+    low = sigma_pi_min_mod(E, M, m)
+    high = (M+m)**2
+    pmax = np.sqrt(((E*E+m*m-low)/(2*E))**2-m*m)
+    plateau = np.sqrt(((E*E+m*m-high)/(2*E))**2-m*m)
+    assert 0 < q < plateau < pmax and W > 2*m
+    # Right leg in N-spectator coordinates. The coefficient at k=q is one.
+    def radial(k):
+        x = (k**2-q2)/(m*m)
+        return 1. + 0.6*x + 0.15*x*x
+
+    def cutoff(k):
+        sig = E**2-2*E*np.sqrt(k*k+m*m)+m*m
+        return J_smooth((sig-low)/(high-low))**2
+
+    records = []
+    for ell in (0, 1):
+        # The angular average of the product of harmonics is (k/q)^(2 l);
+        # the same is true over each complete cubic shell for l=0 or l=1.
+        def smooth(k):
+            om = np.sqrt(k*k+m*m)
+            return -(k*k/(2*np.pi**2))*(k*k/q2)**ell*cutoff(k)*(W+2*om)/(16*om**2*(k+q))
+        def pv(z):
+            v, err = quad(lambda k: smooth(k)*z(k), 0., pmax, weight="cauchy",
+                          wvar=q, epsabs=2e-14, epsrel=2e-13, limit=200)
+            return v, err
+        j_r, err_j = pv(radial)
+        sub, err_f = pv(lambda k: 1.)
+        # Check the PV difference by a regular integral after cancellation.
+        def regular(k):
+            x = (k**2-q2)/(m*m)
+            return smooth(k)*(k+q)/(m*m)*(.6+.15*x)
+        finite, _ = quad(regular, 0., pmax, points=[plateau], epsabs=2e-14, epsrel=2e-13)
+        assert abs(finite-j_r+sub) < 1e-12
+        rows = []
+        for mL in (6, 10, 14, 20, 30, 40, 60, 80, 120, 160, 240):
+            L = mL/m
+            step = 2*np.pi/L
+            n = int(np.floor(pmax/step))
+            ns = np.arange(-n, n+1)
+            # Keep complete shells. Sum k_z^2 directly so the l=1 result also
+            # checks the cubic average used only in the radial subtraction.
+            nx, ny, nz = np.meshgrid(ns, ns, ns, indexing="ij", sparse=True)
+            r2 = (nx*nx+ny*ny+nz*nz)*(step*step)
+            a2 = np.ones_like(r2) if ell == 0 else np.broadcast_to(3*nz*nz*(step*step)/q2, r2.shape)
+            idx = r2 <= pmax*pmax
+            r = np.sqrt(r2[idx])
+            om = np.sqrt(r*r+m*m)
+            assert np.min(np.abs(W-2*om)) > 1e-10
+            wt = a2[idx]*cutoff(r)/(4*om*om*(W-2*om)*L**3)
+            switch = np.sum(wt*radial(r))
+            projected = np.sum(wt)-sub
+            error = float(abs(switch-projected-j_r))
+            wrong = float(abs(switch-projected))
+            rows.append(dict(m_pi_L=mL, switch_sum=float(switch),
+                             projected_F=float(projected), err_with_PV=error, err_omit_PV=wrong))
+            print(f"    ell={ell} mpL={mL:3d} J_R={j_r:+.9f}, err={error:.3e}, omit={wrong:.3e}")
+        assert rows[-1]["err_with_PV"] < 2.e-9
+        assert rows[-1]["err_omit_PV"] > 8.e-3
+        assert rows[-1]["err_with_PV"] < 1.e-4*rows[0]["err_with_PV"]
+        records.append(dict(ell=ell, q_GeV=float(q), p_max_GeV=float(pmax), J_R=j_r,
+                            projected_subtraction=sub, quadrature_error_est=max(err_j, err_f),
+                            regular_integral_difference=abs(finite-j_r+sub), scan=rows))
+    OUT["test7_ordered_PV"] = records
 
 
 if __name__ == "__main__":
     test_cutoffs_and_nonoverlap()
-    test_tree_2to3_and_triangle_landau()
-    test_asymmetric_vs_symmetric_qc()
-    test_coupled_23_unitarity_and_limits()
+    test_tree_2to3_grid()
+    test_spectator_conversion()
+    test_summed_unitarity()
+    test_scalar_quadrature()
+    test_pair_subtraction_and_overlap()
+    test_ordered_pv()
+    test_mixed_support()
     out_path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "verify_part2_results.json")
     with open(out_path, "w") as f:
-        json.dump(OUT, f, indent=2)
+        json.dump(OUT, f, indent=2, allow_nan=False)
+        f.write("\n")
     print(f"\nSaved {out_path}")

@@ -1,0 +1,4 @@
+# Versions used for the recorded runs with Python 3.10.19
+numpy==2.2.6
+scipy==1.15.3
+sympy==1.14.0
