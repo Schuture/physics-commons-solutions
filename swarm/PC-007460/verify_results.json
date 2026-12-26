@@ -31,22 +31,22 @@
   "enhanced_currents_and_moding": {
     "zn_inv": {
       "2": [
-        "Psi_L*exp(i*-1*sqrt(2)*phi_L)",
-        "Psi_L**exp(i*-1*sqrt(2)*phi_L)",
-        "Psi_L*exp(i*1*sqrt(2)*phi_L)",
-        "Psi_L**exp(i*1*sqrt(2)*phi_L)"
+        "Psi_L * exp(i*-1*sqrt(2)*phi_L)",
+        "Psi_L_dagger * exp(i*-1*sqrt(2)*phi_L)",
+        "Psi_L * exp(i*1*sqrt(2)*phi_L)",
+        "Psi_L_dagger * exp(i*1*sqrt(2)*phi_L)"
       ],
       "3": [
-        "Psi_L*exp(i*-1*sqrt(2)*phi_L)",
-        "Psi_L**exp(i*1*sqrt(2)*phi_L)"
+        "Psi_L * exp(i*-1*sqrt(2)*phi_L)",
+        "Psi_L_dagger * exp(i*1*sqrt(2)*phi_L)"
       ],
       "4": [
-        "Psi_L*exp(i*-1*sqrt(2)*phi_L)",
-        "Psi_L**exp(i*1*sqrt(2)*phi_L)"
+        "Psi_L * exp(i*-1*sqrt(2)*phi_L)",
+        "Psi_L_dagger * exp(i*1*sqrt(2)*phi_L)"
       ],
       "6": [
-        "Psi_L*exp(i*-1*sqrt(2)*phi_L)",
-        "Psi_L**exp(i*1*sqrt(2)*phi_L)"
+        "Psi_L * exp(i*-1*sqrt(2)*phi_L)",
+        "Psi_L_dagger * exp(i*1*sqrt(2)*phi_L)"
       ]
     },
     "moding": {
@@ -55,16 +55,16 @@
           "NS",
           "NS"
         ],
-        "(R,R)": [
-          "R",
+        "(NS,R)": [
+          "NS",
           "R"
         ],
         "(R,NS)": [
           "R",
           "NS"
         ],
-        "(NS,R)": [
-          "NS",
+        "(R,R)": [
+          "R",
           "R"
         ]
       },
@@ -73,19 +73,34 @@
           "NS",
           "NS"
         ],
-        "(R,R)": [
+        "(NS,R)": [
           "R",
-          "R"
+          "NS"
         ],
         "(R,NS)": [
           "NS",
           "R"
         ],
-        "(NS,R)": [
+        "(R,R)": [
           "R",
-          "NS"
+          "R"
         ]
       }
+    },
+    "N3_r1_wminus1": {
+      "Q_u": [
+        "1/3",
+        "1/3"
+      ],
+      "h_u": [
+        "1/6",
+        "1/6"
+      ],
+      "h_v": [
+        "0",
+        "0"
+      ],
+      "h_boson_twist_per_side": "1/9"
     }
   },
   "gso_involution": {
@@ -93,35 +108,83 @@
     "orbifold_groups": {
       "G2_sg0": {
         "|H|": 8,
-        "|G1|": 4
+        "|G1|": 4,
+        "FL_squared": [
+          3,
+          3,
+          1,
+          1
+        ]
       },
       "G2_sg1": {
         "|H|": 8,
-        "|G1|": 4
+        "|G1|": 4,
+        "FL_squared": [
+          1,
+          1,
+          1,
+          1
+        ]
       },
       "G3_sg0": {
         "|H|": 9,
-        "|G1|": 3
+        "|G1|": 3,
+        "FL_squared": [
+          2,
+          2,
+          2,
+          1
+        ]
       },
       "G3_sg1": {
         "|H|": 9,
-        "|G1|": 3
+        "|G1|": 3,
+        "FL_squared": [
+          0,
+          0,
+          0,
+          0
+        ]
       },
       "G4_sg0": {
         "|H|": 8,
-        "|G1|": 2
+        "|G1|": 2,
+        "FL_squared": [
+          3,
+          3,
+          1,
+          1
+        ]
       },
       "G4_sg1": {
         "|H|": 8,
-        "|G1|": 2
+        "|G1|": 2,
+        "FL_squared": [
+          3,
+          3,
+          1,
+          3
+        ]
       },
       "G5_sg0": {
         "|H|": 6,
-        "|G1|": 1
+        "|G1|": 1,
+        "FL_squared": [
+          5,
+          2,
+          1,
+          1
+        ]
       },
       "G5_sg1": {
         "|H|": 6,
-        "|G1|": 1
+        "|G1|": 1,
+        "FL_squared": [
+          5,
+          2,
+          1,
+          5
+        ]
       }
     }
   },
@@ -133,6 +196,147 @@
     "G4_sg0": 2.6781583693581867e-15,
     "G5_sg1": 2.2232198742534223e-15,
     "G5_sg0": 4.095547739682991e-15
+  },
+  "glsm_mirror_comparisons": {
+    "G2 B1": {
+      "root_index": 0,
+      "root_order": 1,
+      "matched_ratio_error": 4.440892098500626e-16,
+      "ratio_power_error": 4.440892098500626e-16,
+      "mirror_power_formula_relative_error": 1.1102230246251565e-16
+    },
+    "G2 B2 eps=+1": {
+      "root_index": 0,
+      "root_order": 1,
+      "matched_ratio_error": 1.562202669783556e-15,
+      "ratio_power_error": 1.562202669783556e-15,
+      "mirror_power_formula_relative_error": 2.2357745960645883e-16
+    },
+    "G2 B2 eps=-1": {
+      "root_index": 0,
+      "root_order": 1,
+      "matched_ratio_error": 3.307230902592729e-16,
+      "ratio_power_error": 3.307230902592729e-16,
+      "mirror_power_formula_relative_error": 2.3188815696869424e-16
+    },
+    "G3 sg1 B1": {
+      "root_index": 1,
+      "root_order": 2,
+      "matched_ratio_error": 4.901060646286526e-16,
+      "ratio_power_error": 1.1832701766724072e-15,
+      "mirror_power_formula_relative_error": 2.240140664938971e-16
+    },
+    "G3 sg1 B2": {
+      "root_index": 1,
+      "root_order": 2,
+      "matched_ratio_error": 7.321099988188504e-16,
+      "ratio_power_error": 1.3895470031084808e-15,
+      "mirror_power_formula_relative_error": 4.453105560209727e-16
+    },
+    "G3 sg0 B1": {
+      "root_index": 0,
+      "root_order": 1,
+      "matched_ratio_error": 2.234536029887128e-15,
+      "ratio_power_error": 2.234536029887128e-15,
+      "mirror_power_formula_relative_error": 0.0
+    },
+    "G3 sg0 B2": {
+      "root_index": 0,
+      "root_order": 1,
+      "matched_ratio_error": 2.4773263652527102e-15,
+      "ratio_power_error": 2.4773263652527102e-15,
+      "mirror_power_formula_relative_error": 3.3827684590453293e-16
+    },
+    "G4 sg1 B1": {
+      "root_index": 1,
+      "root_order": 3,
+      "matched_ratio_error": 3.676916908127992e-16,
+      "ratio_power_error": 4.965068306494546e-16,
+      "mirror_power_formula_relative_error": 3.978606981002838e-16
+    },
+    "G4 sg1 B2": {
+      "root_index": 1,
+      "root_order": 3,
+      "matched_ratio_error": 6.413428914746069e-16,
+      "ratio_power_error": 2.4279387088187486e-15,
+      "mirror_power_formula_relative_error": 3.4567906167587834e-16
+    },
+    "G4 sg0 B1": {
+      "root_index": 0,
+      "root_order": 1,
+      "matched_ratio_error": 2.6781583693581867e-15,
+      "ratio_power_error": 2.6781583693581867e-15,
+      "mirror_power_formula_relative_error": 3.3306690738754696e-16
+    },
+    "G4 sg0 B2": {
+      "root_index": 0,
+      "root_order": 1,
+      "matched_ratio_error": 1.4175072224211004e-15,
+      "ratio_power_error": 1.4175072224211004e-15,
+      "mirror_power_formula_relative_error": 1.075862419192458e-16
+    },
+    "G5 sg1 B1": {
+      "root_index": 2,
+      "root_order": 5,
+      "matched_ratio_error": 1.2637991197895213e-16,
+      "ratio_power_error": 8.899114524108741e-16,
+      "mirror_power_formula_relative_error": 3.5073560762868856e-16
+    },
+    "G5 sg1 B2": {
+      "root_index": 2,
+      "root_order": 5,
+      "matched_ratio_error": 4.643047095762389e-16,
+      "ratio_power_error": 2.2232198742534223e-15,
+      "mirror_power_formula_relative_error": 9.336061963828636e-16
+    },
+    "G5 sg0 B1": {
+      "root_index": 0,
+      "root_order": 1,
+      "matched_ratio_error": 4.095547739682991e-15,
+      "ratio_power_error": 4.095547739682991e-15,
+      "mirror_power_formula_relative_error": 1.807244625306335e-15
+    },
+    "G5 sg0 B2": {
+      "root_index": 0,
+      "root_order": 1,
+      "matched_ratio_error": 3.5653900823105934e-15,
+      "ratio_power_error": 3.5653900823105934e-15,
+      "mirror_power_formula_relative_error": 6.664218104603787e-16
+    }
+  },
+  "linear_mirrors": {
+    "N2": {
+      "simple_points_at_a_mu_1": 9,
+      "a_zero_untouched_powers": [
+        4,
+        4
+      ],
+      "a_zero_untouched_c": "3"
+    },
+    "N3": {
+      "simple_points_at_a_mu_1": 8,
+      "a_zero_untouched_powers": [
+        3,
+        3
+      ],
+      "a_zero_untouched_c": "2"
+    },
+    "N4": {
+      "simple_points_at_a_mu_1": 9,
+      "a_zero_untouched_powers": [
+        4,
+        2
+      ],
+      "a_zero_untouched_c": "3/2"
+    },
+    "N6": {
+      "simple_points_at_a_mu_1": 10,
+      "a_zero_untouched_powers": [
+        3,
+        2
+      ],
+      "a_zero_untouched_c": "1"
+    }
   },
   "mirror_map_j_convergence": [
     {
@@ -199,6 +403,89 @@
       "rel_Z6": 6.350990164188173e-15
     }
   ],
+  "mirror_map_reference": {
+    "rho": [
+      0.25,
+      0.55
+    ],
+    "M_reference": 50,
+    "abs_j_reference": 12648.34992821484,
+    "DFT_symbolic": true
+  },
+  "one_loop_RK4": [
+    {
+      "lambda0": 0.05,
+      "t": 2.0,
+      "n_steps": 100,
+      "x": 0.03632712639721623,
+      "lambda": 0.061803398873724255,
+      "invariant_error": 6.533532395658348e-14,
+      "max_solution_error": 3.05181574455915e-12
+    },
+    {
+      "lambda0": 0.05,
+      "t": 2.0,
+      "n_steps": 200,
+      "x": 0.03632712640007708,
+      "lambda": 0.061803398874910265,
+      "invariant_error": 4.081804338973427e-15,
+      "max_solution_error": 1.9097223802333474e-13
+    },
+    {
+      "lambda0": 0.05,
+      "t": 2.0,
+      "n_steps": 400,
+      "x": 0.03632712640025609,
+      "lambda": 0.06180339887498456,
+      "invariant_error": 2.5934115965853266e-16,
+      "max_solution_error": 1.1955714196432154e-14
+    },
+    {
+      "lambda0": 0.05,
+      "t": 2.0,
+      "n_steps": 800,
+      "x": 0.03632712640026731,
+      "lambda": 0.06180339887498925,
+      "invariant_error": 2.42861286636753e-17,
+      "max_solution_error": 7.424616477180734e-16
+    },
+    {
+      "lambda0": -0.05,
+      "t": 2.0,
+      "n_steps": 100,
+      "x": 0.03632712639721623,
+      "lambda": -0.061803398873724255,
+      "invariant_error": 6.533532395658348e-14,
+      "max_solution_error": 3.05181574455915e-12
+    },
+    {
+      "lambda0": -0.05,
+      "t": 2.0,
+      "n_steps": 200,
+      "x": 0.03632712640007708,
+      "lambda": -0.061803398874910265,
+      "invariant_error": 4.081804338973427e-15,
+      "max_solution_error": 1.9097223802333474e-13
+    },
+    {
+      "lambda0": -0.05,
+      "t": 2.0,
+      "n_steps": 400,
+      "x": 0.03632712640025609,
+      "lambda": -0.06180339887498456,
+      "invariant_error": 2.5934115965853266e-16,
+      "max_solution_error": 1.1955714196432154e-14
+    },
+    {
+      "lambda0": -0.05,
+      "t": 2.0,
+      "n_steps": 800,
+      "x": 0.03632712640026731,
+      "lambda": -0.06180339887498925,
+      "invariant_error": 2.42861286636753e-17,
+      "max_solution_error": 7.424616477180734e-16
+    }
+  ],
   "family_b_extra_ops": {
     "G3_sg0": {
       "2": [
@@ -249,6 +536,383 @@
       "1": [
         "u1^1u2^0u3^0(1.000)"
       ]
+    }
+  },
+  "thresholds_and_staircase": {
+    "leading_k_crit": {
+      "N2_sg0": 4,
+      "N2_sg1": 4,
+      "N3_sg0": 6,
+      "N3_sg1": 12,
+      "N4_sg0": 8,
+      "N4_sg1": 24,
+      "N6_sg0": 12,
+      "N6_sg1": 60
+    },
+    "class_II": {
+      "N2_r1_grade-1": {
+        "scalar_w": 0,
+        "vector_w": -1,
+        "scalar_k_crit": "4",
+        "vector_k_crit": "4"
+      },
+      "N2_r1_grade+1": {
+        "scalar_w": -1,
+        "vector_w": 0,
+        "scalar_k_crit": "4",
+        "vector_k_crit": "4"
+      },
+      "N4_r1_grade-1": {
+        "scalar_w": 0,
+        "vector_w": -1,
+        "scalar_k_crit": "24",
+        "vector_k_crit": "8/9"
+      },
+      "N4_r1_grade+1": {
+        "scalar_w": -1,
+        "vector_w": 0,
+        "scalar_k_crit": "8/3",
+        "vector_k_crit": "8"
+      },
+      "N4_r2_k_crit": 4
+    },
+    "staircase": {
+      "G3_sg0": {
+        "2": {
+          "open_k_window": [
+            "3",
+            "6"
+          ],
+          "c_hat": "2/3",
+          "weights_in_enumeration_order": [
+            "1",
+            "2/3"
+          ]
+        },
+        "1": {
+          "open_k_window": [
+            "0",
+            "3"
+          ],
+          "c_hat": "0",
+          "weights_in_enumeration_order": [
+            "1"
+          ]
+        }
+      },
+      "G4_sg0": {
+        "3": {
+          "open_k_window": [
+            "4",
+            "8"
+          ],
+          "c_hat": "5/6",
+          "weights_in_enumeration_order": [
+            "1",
+            "3/4",
+            "5/6"
+          ]
+        },
+        "2": {
+          "open_k_window": [
+            "8/3",
+            "4"
+          ],
+          "c_hat": "1/2",
+          "weights_in_enumeration_order": [
+            "1",
+            "1/2"
+          ]
+        },
+        "1": {
+          "open_k_window": [
+            "0",
+            "8/3"
+          ],
+          "c_hat": "0",
+          "weights_in_enumeration_order": [
+            "1"
+          ]
+        }
+      },
+      "G5_sg0": {
+        "5": {
+          "open_k_window": [
+            "6",
+            "12"
+          ],
+          "c_hat": "14/15",
+          "weights_in_enumeration_order": [
+            "5/6",
+            "13/15",
+            "9/10",
+            "14/15",
+            "1"
+          ]
+        },
+        "4": {
+          "open_k_window": [
+            "4",
+            "6"
+          ],
+          "c_hat": "5/6",
+          "weights_in_enumeration_order": [
+            "2/3",
+            "3/4",
+            "5/6",
+            "1"
+          ]
+        },
+        "3": {
+          "open_k_window": [
+            "3",
+            "4"
+          ],
+          "c_hat": "2/3",
+          "weights_in_enumeration_order": [
+            "1/2",
+            "2/3",
+            "1"
+          ]
+        },
+        "2": {
+          "open_k_window": [
+            "12/5",
+            "3"
+          ],
+          "c_hat": "1/3",
+          "weights_in_enumeration_order": [
+            "1/3",
+            "1"
+          ]
+        },
+        "1": {
+          "open_k_window": [
+            "0",
+            "12/5"
+          ],
+          "c_hat": "0",
+          "weights_in_enumeration_order": [
+            "1"
+          ]
+        }
+      }
+    }
+  },
+  "family_b_representatives": {
+    "N3_elimination": {
+      "off_axis_polynomial": "a**3*(u3 - 1/6)**2/9 + 3*u3**2 + u3",
+      "a_equals_2_off_axis_triples": [
+        {
+          "b": "1/5",
+          "z": "-2/15",
+          "Hessian_det": "-9/25"
+        },
+        {
+          "b": "1/7",
+          "z": "-1/21",
+          "Hessian_det": "9/49"
+        }
+      ],
+      "discriminant": "1 - a**3/9",
+      "discriminant_at_a": {
+        "1": "8/9",
+        "2": "1/9"
+      }
+    },
+    "N3": {
+      "twisted_variable": "u3",
+      "UV_ratios_to_leading_class": {
+        "u3**2": "1",
+        "u1*u2": "-3/a"
+      },
+      "UV_relations": [
+        "a*u1*u2 + 3*u3**2"
+      ],
+      "translated_tuned_minus_alternative": "5*mu**3/216 - mu**2*u3/4",
+      "second_order_h_undressed": "k/9 + 1/6",
+      "second_order_h_dressing": "1/3 - k/9",
+      "tuned_origin_c_hat": "2/3",
+      "tuned_xyz_weight": "7/6",
+      "mu": 1,
+      "by_a": {
+        "1": {
+          "tuned": {
+            "total_multiplicity": 8,
+            "origin_multiplicity": 4,
+            "simple_points_away_from_origin": 4,
+            "simple_points_total": 4,
+            "gradient_and_Hessian_det_generate_unit_ideal": false
+          },
+          "alternative": {
+            "total_multiplicity": 8,
+            "origin_multiplicity": 1,
+            "simple_points_away_from_origin": 7,
+            "simple_points_total": 8,
+            "gradient_and_Hessian_det_generate_unit_ideal": true
+          },
+          "elimination": {
+            "nonzero_pairs_per_root": 3,
+            "delta": "1/27",
+            "alternative_reduced_equation": "z*(3*z - 2) + 1/27",
+            "gcd_with_derivative": "1"
+          }
+        },
+        "2": {
+          "tuned": {
+            "total_multiplicity": 8,
+            "origin_multiplicity": 4,
+            "simple_points_away_from_origin": 4,
+            "simple_points_total": 4,
+            "gradient_and_Hessian_det_generate_unit_ideal": false
+          },
+          "alternative": {
+            "total_multiplicity": 8,
+            "origin_multiplicity": 1,
+            "simple_points_away_from_origin": 7,
+            "simple_points_total": 8,
+            "gradient_and_Hessian_det_generate_unit_ideal": true
+          },
+          "elimination": {
+            "nonzero_pairs_per_root": 3,
+            "delta": "8/27",
+            "alternative_reduced_equation": "z*(3*z - 2) + 8/27",
+            "gcd_with_derivative": "1"
+          }
+        }
+      }
+    },
+    "N4": {
+      "twisted_variable": "u2",
+      "UV_ratios_to_leading_class": {
+        "u2**3": "1",
+        "u1*u3": "-4/a",
+        "u1**2*u2": "8/a**2"
+      },
+      "UV_relations": [
+        "a*u1*u3 + 4*u2**3",
+        "a*u1**2*u2 + 2*u1*u3"
+      ],
+      "translated_tuned_minus_alternative": "-7*mu**4/4096 + 5*mu**3*u2/128 - 9*mu**2*u2**2/32",
+      "second_order_h_undressed": "k/16 + 1/4",
+      "second_order_h_dressing": "1/4 - k/16",
+      "tuned_origin_c_hat": "5/6",
+      "tuned_xyz_weight": "13/12",
+      "mu": 1,
+      "by_a": {
+        "1": {
+          "tuned": {
+            "total_multiplicity": 9,
+            "origin_multiplicity": 6,
+            "simple_points_away_from_origin": 3,
+            "simple_points_total": 3,
+            "gradient_and_Hessian_det_generate_unit_ideal": false
+          },
+          "alternative": {
+            "total_multiplicity": 9,
+            "origin_multiplicity": 2,
+            "simple_points_away_from_origin": 7,
+            "simple_points_total": 7,
+            "gradient_and_Hessian_det_generate_unit_ideal": false
+          },
+          "elimination": {
+            "nonzero_pairs_per_root": 2,
+            "delta": "-1/64",
+            "alternative_reduced_equation": "z**2*(4*z - 3) - 1/64",
+            "gcd_with_derivative": "1"
+          }
+        },
+        "2": {
+          "tuned": {
+            "total_multiplicity": 9,
+            "origin_multiplicity": 6,
+            "simple_points_away_from_origin": 3,
+            "simple_points_total": 3,
+            "gradient_and_Hessian_det_generate_unit_ideal": false
+          },
+          "alternative": {
+            "total_multiplicity": 9,
+            "origin_multiplicity": 2,
+            "simple_points_away_from_origin": 7,
+            "simple_points_total": 7,
+            "gradient_and_Hessian_det_generate_unit_ideal": false
+          },
+          "elimination": {
+            "nonzero_pairs_per_root": 2,
+            "delta": "-1/4",
+            "alternative_reduced_equation": "z**2*(4*z - 3) - 1/4",
+            "gcd_with_derivative": "1"
+          }
+        }
+      }
+    },
+    "N6": {
+      "twisted_variable": "u1",
+      "UV_ratios_to_leading_class": {
+        "u2*u3": "-6/a",
+        "u1*u2**2": "12/a**2",
+        "u1**2*u3": "-36/a**3",
+        "u1**3*u2": "72/a**4",
+        "u1**5": "1"
+      },
+      "UV_relations": [
+        "a*u2*u3 + 6*u1**5",
+        "a*u1*u2**2 + 2*u2*u3",
+        "a*u1**2*u3 + 3*u1*u2**2",
+        "a*u1**3*u2 + 2*u1**2*u3"
+      ],
+      "translated_tuned_minus_alternative": "-11*mu**6/2985984 + mu**5*u1/4608 - 35*mu**4*u1**2/6912 + 25*mu**3*u1**3/432 - 5*mu**2*u1**4/16",
+      "second_order_h_undressed": "k/36 + 1/3",
+      "second_order_h_dressing": "1/6 - k/36",
+      "tuned_origin_c_hat": "14/15",
+      "tuned_xyz_weight": "31/30",
+      "mu": 1,
+      "by_a": {
+        "1": {
+          "tuned": {
+            "total_multiplicity": 10,
+            "origin_multiplicity": 8,
+            "simple_points_away_from_origin": 2,
+            "simple_points_total": 2,
+            "gradient_and_Hessian_det_generate_unit_ideal": false
+          },
+          "alternative": {
+            "total_multiplicity": 10,
+            "origin_multiplicity": 4,
+            "simple_points_away_from_origin": 6,
+            "simple_points_total": 6,
+            "gradient_and_Hessian_det_generate_unit_ideal": false
+          },
+          "elimination": {
+            "nonzero_pairs_per_root": 1,
+            "delta": "-1/432",
+            "alternative_reduced_equation": "z**4*(6*z - 5) - 1/432",
+            "gcd_with_derivative": "1"
+          }
+        },
+        "2": {
+          "tuned": {
+            "total_multiplicity": 10,
+            "origin_multiplicity": 8,
+            "simple_points_away_from_origin": 2,
+            "simple_points_total": 2,
+            "gradient_and_Hessian_det_generate_unit_ideal": false
+          },
+          "alternative": {
+            "total_multiplicity": 10,
+            "origin_multiplicity": 4,
+            "simple_points_away_from_origin": 6,
+            "simple_points_total": 6,
+            "gradient_and_Hessian_det_generate_unit_ideal": false
+          },
+          "elimination": {
+            "nonzero_pairs_per_root": 1,
+            "delta": "-4/27",
+            "alternative_reduced_equation": "z**4*(6*z - 5) - 4/27",
+            "gcd_with_derivative": "1"
+          }
+        }
+      }
     }
   }
 }
