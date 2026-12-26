@@ -218,7 +218,7 @@ def hofstadter_bloch(
 
     Optional scalar potential V(x) = pot_lambda * [cos(2*pi*m/q) + pot_asym * sin(4*pi*m/q)]
     is periodic on the magnetic unit cell, preserves the gap for small |pot_lambda|, and breaks
-    inversion symmetry when pot_asym != 0 (generating nonzero even harmonics n = 2, 4, ...).
+    inversion symmetry when pot_asym != 0 (allowing even harmonics).
     """
     aq, tq, phi = hofstadter_params(q, sgn_B)
     kx = np.asarray(kx, dtype=np.float64)
@@ -267,7 +267,7 @@ def propagate_hofstadter_current(
 ) -> tuple[np.ndarray, np.ndarray, float, float]:
     """Propagate the lowest n_occ filled Hofstadter bands under uniform A(t) (E = -dA/dt).
 
-    Uses Crank-Nicolson / exact eigendecomposition midpoint step in canonical K-space.
+    Uses a midpoint matrix exponential via eigendecomposition in canonical K-space.
     Returns (Jx, Jy, max_energy_per_e, initial_gap), normalized with electron charge -1
     and fixed carrier density n_nu = n_occ / (2*pi*ell_B^2) = n_occ / (2*pi).
     """
@@ -320,7 +320,7 @@ def propagate_hofstadter_current(
 
 
 def solve_kohn_ode(E_func, ts: np.ndarray, nu: int, sgn_B: int = 1) -> tuple[np.ndarray, np.ndarray]:
-    """Exact continuum Landau-level current via RK4 integration of dJ/dt = (|nu|/2pi) E + Omega_c J.
+    """Numerical continuum Landau-level current via RK4 integration of dJ/dt = (|nu|/2pi) E + Omega_c J.
 
     Units hbar = e = m* = w_c = ell_B = 1. Here nu is signed Chern number (with sgn_B = sign of B),
     so n_nu = |nu| / (2*pi) and dJ_x/dt = n_nu E_x - sgn_B J_y, dJ_y/dt = n_nu E_y + sgn_B J_x.
@@ -517,7 +517,7 @@ def make_H3_slice(M: float = 0.0, kz: float = 0.0, t0: float = 1.0, t1: float = 
 def make_smooth_pulse(E0: float, omega: float, eps: float, n_cyc: int, phi: float = 0.0, theta: float = 0.0):
     """Smooth sin^2-envelope monochromatic elliptical pulse E(t) = -dA/dt with exact zero A(0)=A(T)=0.
 
-    We define A(t) = -(E0/omega) * sin^2(pi*t/T) * [cos(w*t+phi) e_x + eps*sin(w*t+phi) e_y] rotated by theta,
+    We define A(t) = -(E0/omega)/sqrt(1+eps^2) * sin^2(pi*t/T) * [cos(w*t+phi) e_x + eps*sin(w*t+phi) e_y] rotated by theta,
     so A(0) = A(T) = 0, integral E(t) dt = 0 identically, and E(t) = -dA/dt analytically!
     """
     T = 2.0 * np.pi * n_cyc / omega

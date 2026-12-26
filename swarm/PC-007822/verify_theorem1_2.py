@@ -1,15 +1,10 @@
-"""Numerical verification of Theorems 1 and 2 (Kohn/Landau-level & Harper-Hofstadter no-go).
+"""Numerical diagnostics for the magnetic Bloch and Harper-Hofstadter examples.
 
-Reproduces:
-  1. Exact Kohn ODE vs analytic sigma_LL(Omega) (including static Hall sigma_yx(0) = nu/(2pi)).
-  2. Exact Harper-Hofstadter discrete Heisenberg identity, A^2+B^2 inequality, and FHS Chern numbers.
-  3. Strong-field harmonic scaling |J_nu^(q)(n*w)| = O(1/q) for n >= 2 vs O(1) at n = 1,
-     for q = 6, 8, 12, 16, 24, 32 and nu in {1, 2, 3, -2}, plus 2-parameter scan in (eps, E0).
-  4. Decoupled stack H_0 (+) H_LL^(q, nu) with H_0 = H_2 slice (C_0 = -2), total C in {-4,-2,-1,0,+1},
-     showing rich nonzero n = 3, 5, 7 harmonics converging to J[H_0](n*w) as O(1/q).
-  5. Periodic scalar potential perturbation V(x) = lambda*(cos + 0.5*sin) breaking inversion symmetry,
-     turning on nonzero n = 2, 3, 4, 5 harmonics scaling as O(|lambda|) while preserving gap and C = 2.
-  6. Time-step (dt) and k-grid (Nk) convergence checks.
+The finite-pulse convergence in Sec. 3 is to each filling's own Landau current.
+Raw windowed harmonics include that linear signal. See Sec. 1 and Eq. (8) for
+a sufficient condition on the difference between fillings.
+See verify_pulse_windows.py for the two-filling, two-parameter window tests.
+The stack and potential calculations also use raw finite-pulse amplitudes.
 """
 
 from __future__ import annotations
@@ -34,7 +29,7 @@ def main() -> None:
     t_start = time.time()
     out: dict = {"units": "hbar = e = m* = omega_c = ell_B = 1 (electron charge -e)"}
 
-    # 1. Verify exact discrete Hofstadter Heisenberg identity and operator inequalities
+    # 1. Test the discrete Hofstadter Heisenberg identity and operator inequalities
     heis_checks = []
     for q in [6, 10, 16, 24]:
         for sgn_B in [1, -1]:
@@ -54,8 +49,8 @@ def main() -> None:
             A = 2.0 * tq * (np.eye(q) - Cx)
             B = 2.0 * tq * (np.eye(q) - Cy)
             min_gap_v = float(np.min(np.linalg.eigvalsh(2.0 * H - vx @ vx - vy @ vy)))
-            min_gap_AB = float(np.min(np.linalg.eigvalsh(H @ H + H + 0.25 * np.eye(q) - A @ A - B @ B)))
-            # Wait: A^2 + B^2 <= H^2 + H + 1/4 holds in expectation value (check PSD too!)
+            min_gap_AB = float(np.min(np.linalg.eigvalsh(H @ H + 0.5 * H + 0.125 * np.eye(q) - A @ A - B @ B)))
+            # Positive semidefinite difference in Eq. (6), Delta=1.
             heis_checks.append({
                 "q": q,
                 "sgn_B": sgn_B,
@@ -67,7 +62,7 @@ def main() -> None:
             })
     out["hofstadter_operator_checks"] = heis_checks
     print("1. Heisenberg checks max err:", max(c["heis_x_err"] for c in heis_checks),
-          "min_eig(H2+H+1/4-A2-B2):", min(c["min_eig_H2_bound_minus_A2B2"] for c in heis_checks))
+          "min_eig(H2+H/2+1/8-A2-B2):", min(c["min_eig_H2_bound_minus_A2B2"] for c in heis_checks))
 
     # 2. Verify continuum Kohn ODE vs exact analytic sigma_LL(omega) for steady-state & pulse
     omega = 0.37
@@ -78,13 +73,11 @@ def main() -> None:
     Nt = 800
     ts = np.linspace(0.0, T, Nt, endpoint=False)
     Jx_k, Jy_k = hs.solve_kohn_ode(E_func, ts, nu=2, sgn_B=1)
-    # Cross-check exact frequency-domain sigma_LL(Omega) against ODE FFT (with zero-padding!)
-    dt = float(ts[1] - ts[0])
     # Static/adiabatic check: constant E_x -> steady J_y = (nu / 2pi) E_x (with damping)
     # Use analytic harmonic test: E(t) = (cos(w t), 0) on exact formula
     sig_xx_w = (2.0 / (2.0 * np.pi)) * (-1.0j * omega) / (1.0 - omega**2)
     sig_yx_w = (2.0 / (2.0 * np.pi)) * (1.0) / (1.0 - omega**2)
-    # Check pulse harmonic components of Kohn ODE (exponentially small linear tail for n >= 2)
+    # Check pulse harmonic components of Kohn ODE (including the free cyclotron motion)
     orders, spec_kx = hs.harmonic_spectrum(ts, Jx_k, omega, window="hann")
     _, spec_ky = hs.harmonic_spectrum(ts, Jy_k, omega, window="hann")
     target_ns = [1, 2, 3, 4, 5, 7]
@@ -103,7 +96,7 @@ def main() -> None:
     gamma = 0.05
     def run_damped_kohn_check():
         # dJ/dt = n_nu E + (Omega_c - gamma I) J with E = (cos wt, 0)
-        # Wait: exact analytic J(w) = n_nu * ((gamma - i w)I - Omega_c)^{-1} (1, 0)
+        # Exact analytic J(w) = n_nu * ((gamma - i w)I - Omega_c)^{-1} (1, 0)
         Mmat = np.array([[gamma - 1j * omega, 1.0], [-1.0, gamma - 1j * omega]])
         Jv = (2.0 / (2.0 * np.pi)) * np.linalg.solve(Mmat, np.array([1.0, 0.0]))
         T_ss = 200.0
@@ -125,7 +118,7 @@ def main() -> None:
             k3 = rhs_d(t + 0.5 * dt_ss, y + 0.5 * dt_ss * k2)
             k4 = rhs_d(t + dt_ss, y + dt_ss * k3)
             y = y + (dt_ss / 6.0) * (k1 + 2.0 * k2 + 2.0 * k3 + k4)
-        # Compare last 10 cycles against Re[Jv * e^{-i w t}] (check sign!)
+        # Compare the last 4000 time samples against Re[Jv * e^{-i w t}] (check sign!)
         sl = slice(N_ss - 4000, N_ss)
         Jx_an = np.real(Jv[0] * np.exp(-1j * omega * t_ss[sl]))
         Jy_an = np.real(Jv[1] * np.exp(-1j * omega * t_ss[sl]))
@@ -152,7 +145,9 @@ def main() -> None:
     # Strong-field elliptical drive: E0 = 1.0, omega = 0.37 (A0 = 2.70 >> 1), eps = 0.5, 10 cycles
     qs = [6, 8, 12, 16, 24, 32]
     hof_runs = []
-    Nk_hof = 6  # Magnetic BZ is already tiny & Hofstadter bands are exponentially flat in k!
+    fixed_currents = {}
+    gapless = []
+    Nk_hof = 6  # Coarse grid. See also the independent reduced-zone check.
     Nt_hof = 600
     ts_hof = np.linspace(0.0, T, Nt_hof, endpoint=False)
     for q in qs:
@@ -168,10 +163,18 @@ def main() -> None:
             sgn_B = 1 if nu > 0 else -1
             n_occ = abs(nu)
             H_chk = H_pos if sgn_B == 1 else H_neg
+            if q == 6 and nu == 3:
+                # A gapless subspace does not have a well-defined FHS Chern number.
+                eigs = np.linalg.eigvalsh(H_chk)
+                g = float(np.min(eigs[..., n_occ] - eigs[..., n_occ-1]))
+                assert g < 1e-12
+                gapless.append({"q": q, "nu": nu, "gap": g})
+                continue
             C_fhs, gap_fhs, bw_fhs = hs.fhs_chern_number(H_chk, n_occ, gluing_x=gx)
             Jx, Jy, max_E, init_gap = hs.propagate_hofstadter_current(
                 q, n_occ, A_func, ts_hof, Nk=Nk_hof, sgn_B=sgn_B
             )
+            fixed_currents[q, nu] = (Jx, Jy)
             Jxk, Jyk = hs.solve_kohn_ode(E_func, ts_hof, nu=nu, sgn_B=sgn_B)
             time_err = float(np.max(np.hypot(Jx - Jxk, Jy - Jyk)))
             ords, sx = hs.harmonic_spectrum(ts_hof, Jx, omega, window="hann")
@@ -202,13 +205,14 @@ def main() -> None:
                 print(f"   q={q:2d}, nu={nu:+d}: C={C_fhs:+.4f}, gap={gap_fhs:.3f}, err_t={time_err:.3e}, "
                       f"H1={harms['1']:.4f}, H3={harms['3']:.3e}, H5={harms['5']:.3e}, H7={harms['7']:.3e}")
     out["hofstadter_q_scaling"] = {
-        "drive": {"E0": E0, "omega": omega, "eps": eps, "n_cyc": n_cyc, "A0_peak": E0 / omega},
+        "drive": {"E0": E0, "omega": omega, "eps": eps, "n_cyc": n_cyc, "A0_scale": E0 / omega},
         "Nk": Nk_hof,
         "Nt": Nt_hof,
         "runs": hof_runs,
+        "excluded_gapless": gapless,
     }
 
-    # Compute log-log slope of time_err_vs_kohn and H3 vs q for nu = 2 (q >= 8)
+    # Finite-range slopes for a time error and two *raw* bins.
     slopes = {}
     for nu in [1, 2, 3, -2]:
         sub = [r for r in hof_runs if r["nu"] == nu and r["q"] >= 8]
@@ -224,7 +228,7 @@ def main() -> None:
     out["hofstadter_loglog_slopes"] = slopes
     print("3. Log-log slopes vs q (q>=8):", slopes)
 
-    # 3b. Two-parameter scan (eps, E0) at q = 8 vs q = 32 for nu = 2 (confirming collapse across drive manifold)
+    # 3b. Two-parameter scan (eps, E0) at q = 8 vs q = 32 for nu = 2
     scan_2d = []
     for eps_s, E0_s in [(0.0, 1.0), (0.0, 1.5), (1.0, 1.0), (1.0, 1.5), (0.5, 1.5)]:
         Af, Ef, Ts = hs.make_smooth_pulse(E0_s, omega, eps_s, n_cyc)
@@ -250,7 +254,10 @@ def main() -> None:
     conv = {}
     for Nk_c, Nt_c in [(4, 600), (6, 600), (10, 600), (6, 1200)]:
         ts_c = np.linspace(0.0, T, Nt_c, endpoint=False)
-        Jx, Jy, _, _ = hs.propagate_hofstadter_current(16, 2, A_func, ts_c, Nk=Nk_c, sgn_B=1)
+        if (Nk_c, Nt_c) == (Nk_hof, Nt_hof):
+            Jx, Jy = fixed_currents[16, 2]
+        else:
+            Jx, Jy, _, _ = hs.propagate_hofstadter_current(16, 2, A_func, ts_c, Nk=Nk_c, sgn_B=1)
         ords, sx = hs.harmonic_spectrum(ts_c, Jx, omega, window="hann")
         _, sy = hs.harmonic_spectrum(ts_c, Jy, omega, window="hann")
         conv[f"Nk{Nk_c}_Nt{Nt_c}"] = {
@@ -262,13 +269,19 @@ def main() -> None:
     print("3c. Convergence q=16, nu=2:", conv)
 
     # 4. Decoupled stack H_0 (+) H_LL^(q, nu) with H_0 = H_2 slice (C_0 = -2)
-    # Nonzero rich HHG spectrum whose n >= 2 harmonics converge to H_0 across C in {-4, -2, -1, 0, +1}!
+    # Each added block approaches its own linear signal in the window.
     H0_fn, V0_fn = hs.make_H2_slice(M0=2.0, kz=0.0)
     s_grid = np.linspace(-np.pi, np.pi, 40, endpoint=False)
     KX0, KY0 = np.meshgrid(s_grid, s_grid, indexing="ij")
     C0, gap0, bw0 = hs.fhs_chern_number(H0_fn(KX0, KY0), 1)
-    # Use pulse strong enough to generate huge H3, H5, H7 in H_0
-    Jx0, Jy0 = hs.propagate_2band_current(H0_fn, V0_fn, A_func, ts_hof, Nk=40)
+    # Express H0 in dimensionless momentum a0*k.  The current per area has
+    # prefactor a0/a0**2, and the vector potential is a0*A in these units.
+    # q=8 and 32 have a0/a_q=1 and 2, respectively, so the cells are compatible.
+    a0 = np.sqrt(np.pi)/2
+    def A_base(t):
+        ax, ay = A_func(t)
+        return a0*ax, a0*ay
+    Jx0, Jy0 = hs.propagate_2band_current(H0_fn, V0_fn, A_base, ts_hof, Nk=40, area_factor=1/a0)
     ords0, sx0 = hs.harmonic_spectrum(ts_hof, Jx0, omega, window="hann")
     _, sy0 = hs.harmonic_spectrum(ts_hof, Jy0, omega, window="hann")
     base_h = {
@@ -278,12 +291,11 @@ def main() -> None:
     }
     stack_rows = []
     for nu in [-2, 0, 1, 2, 3]:
-        for q in [8, 16, 32]:
+        for q in [8, 32]:
             if nu == 0:
                 Jx_s, Jy_s = Jx0, Jy0
             else:
-                sgn_B = 1 if nu > 0 else -1
-                Jxh, Jyh, _, _ = hs.propagate_hofstadter_current(q, abs(nu), A_func, ts_hof, Nk=6, sgn_B=sgn_B)
+                Jxh, Jyh = fixed_currents[q, nu]
                 Jx_s, Jy_s = Jx0 + Jxh, Jy0 + Jyh
             ords, sx = hs.harmonic_spectrum(ts_hof, Jx_s, omega, window="hann")
             _, sy = hs.harmonic_spectrum(ts_hof, Jy_s, omega, window="hann")
@@ -296,6 +308,7 @@ def main() -> None:
     out["decoupled_stack"] = {
         "H0": "H2_slice (arXiv:2612.36038 Eq. 18), M0=2, kz=0, t=txy=1",
         "C0": C0,
+        "a0": float(a0),
         "gap0": gap0,
         "bandwidth0": bw0,
         "H0_harmonics": base_h,
@@ -307,7 +320,7 @@ def main() -> None:
             print(f"   nu={r['nu']:+d}, C_tot={r['C_total']:+d}, q={r['q']:2d}: rel_diff={ {k: f'{v:.2e}' for k, v in r['rel_diff_vs_H0'].items()} }")
 
     # 5. Periodic scalar potential perturbation V(x) = lambda * (cos(2pi m/q) + 0.5 sin(4pi m/q))
-    # Breaks magnetic translation & inversion -> nonzero n=2,3,4,5 harmonics that vanish as O(lambda)!
+    # Probe a perturbation of the lattice block at fixed filling.
     pot_rows = []
     q_pot = 20
     aq, _, _ = hs.hofstadter_params(q_pot, 1)
@@ -322,7 +335,7 @@ def main() -> None:
         Jxp, Jyp, _, _ = hs.propagate_hofstadter_current(
             q_pot, 2, A_func, ts_hof, Nk=6, sgn_B=1, pot_lambda=lam, pot_asym=0.5
         )
-        # Difference vs lam=0 isolates the potential-induced anharmonic emission cleanly!
+        # Raw harmonics include both linear and nonlinear contributions.
         ords, sx = hs.harmonic_spectrum(ts_hof, Jxp, omega, window="hann")
         _, sy = hs.harmonic_spectrum(ts_hof, Jyp, omega, window="hann")
         harms = {
@@ -338,17 +351,14 @@ def main() -> None:
             "harmonics": harms,
         })
         print(f"5. q={q_pot}, lam={lam:.2f}: C={Cp:+.4f}, gap={gp:.3f}, H2={harms['2']:.3e}, H3={harms['3']:.3e}, H4={harms['4']:.3e}")
-    # Also compute difference vs lam=0
-    base_lam0 = pot_rows[0]["harmonics"]
     out["periodic_potential_perturbation"] = {
         "q": q_pot,
         "nu": 2,
         "pot_asym": 0.5,
         "rows": pot_rows,
-        "note": "Compare lam>0 against lam=0; for lam>=0.02, H2 and H4 scale linearly with lam.",
+        "note": "Raw harmonics at one filling. For complex differences at fixed filling see theorem1_2_supp.json.",
     }
     # Slope of H2 vs lam for lam in [0.01, 0.02, 0.05, 0.1, 0.2]
-    # Also test purely continuum-like subtraction ||J(lam) - J(0)||
     sub_pot = [r for r in pot_rows if r["lambda"] >= 0.02]
     out["periodic_potential_H2_slope"] = float(np.polyfit(
         np.log([r["lambda"] for r in sub_pot]),
@@ -356,11 +366,11 @@ def main() -> None:
         1,
     )[0])
 
-    out["elapsed_sec"] = round(time.time() - t_start, 2)
     out_path = os.path.join(HERE, "theorem1_2_data.json")
     with open(out_path, "w") as f:
-        json.dump(out, f, indent=2)
-    print(f"\nSaved {out_path} in {out['elapsed_sec']:.1f}s")
+        json.dump(out, f, indent=2, allow_nan=False)
+        f.write("\n")
+    print(f"\nSaved {out_path} in {time.time()-t_start:.1f}s")
 
 
 if __name__ == "__main__":

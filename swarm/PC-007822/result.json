@@ -1,0 +1,72 @@
+{
+  "problem_id": "PC-007822",
+  "title": "When higher harmonics fail to determine the Chern number",
+  "claim": "Ideal out-of-drive harmonics do not determine C on the stated magnetic Bloch class. On the perturbed Landau and Harper-Hofstadter classes the finite-pulse obstruction to uniformly epsilon-tolerant recovery holds for compared fillings with L12 < epsilon.",
+  "summary": "Raw windowed differences converge to the difference of the two Landau responses. O(1/q) and O(abs(lambda)) bound the errors about those responses. No general vanishing of cross-C differences for arbitrary finite pulses is claimed.",
+  "exact": {
+    "class": "Clean independent-electron magnetic Bloch insulators admitting filled Landau blocks and compatible decoupled stacks with a common gap.",
+    "measurement": "Prescribed uniform fields, ideal frequencies outside both signs of the input support. For nonresonant monochromatic forced response this includes all n >= 2 over intensity and ellipticity.",
+    "witness": "The filled block changes C by nu and contributes only a linear current. Fillings +1 and +2 have identical ideal out-of-drive data."
+  },
+  "finite_pulse": {
+    "measurement": "Raw windowed two-component complex current amplitudes for a fixed finite set of smooth finite pulses and recorded n >= 2.",
+    "noise": "Worst-case absolute error epsilon in the maximum over pulses and orders of the Euclidean norm in C^2.",
+    "sufficient_condition": "L12 < epsilon, where L12 is the norm of the difference between the two Landau current arrays including the actual preparation, windows, sampling and normalization.",
+    "conclusion": "No uniformly epsilon-tolerant recovery on a class allowing the compared models with the sum of approximation errors smaller than epsilon - L12.",
+    "corollary_1": "Arbitrarily weak gap-preserving periodic scalar potentials on Landau blocks. Error relative to the respective linear current is O(abs(lambda)).",
+    "theorem_2": "Harper-Hofstadter sequence with a positive minimum gap, lattice spacing tending to zero, band count and bandwidth unbounded. The raw distance converges to L12 with O(1/q) error.",
+    "linear_subtraction_used": false,
+    "check": "verify_pulse_windows.py",
+    "data": "pulse_windows.json",
+    "pair_scan": "lattice_windows.json"
+  },
+  "open": "Full recovery from continuous drive scans with all n >= 2 for fixed lattice spacing, bounded band count and bandwidth, and positive minimum gap. No general conclusion for raw finite-pulse sets with resolvable linear signals.",
+  "proof": "solution.md, Sections 1-3",
+  "review_reply": "RESPONSE.md",
+  "issue_text": "issue.md",
+  "claim_type": "negative result",
+  "reproduction": "README.md",
+  "certificates": [
+    "solution.md",
+    "verify_certificates.py",
+    "certificates.json"
+  ],
+  "review_example": {
+    "nu": [
+      1,
+      2
+    ],
+    "omega_over_omega_c0": 0.5,
+    "E0": 0.5,
+    "ellipticity": 0.5,
+    "cycles": 4,
+    "order": 2,
+    "samples": 600,
+    "RK4_norm_hann_over_weight_sum": 0.00508841913,
+    "RK4_norm_hann_over_Nt": 0.00253996922,
+    "continuous_norm_hann_over_weight_integral": 0.00509157997,
+    "exact_sampled_norm_hann_over_weight_sum": 0.00508841585,
+    "q1024_raw_norm": 0.00519217,
+    "q1024_vector_error": 0.00063992
+  },
+  "qualifying_example": {
+    "nu": [
+      1,
+      2
+    ],
+    "omega_over_omega_c0": 0.4,
+    "cycles": 10,
+    "ellipticity": [
+      0.0,
+      0.5,
+      1.0
+    ],
+    "E0": [
+      1.0,
+      1.5
+    ],
+    "window": "continuous Hann divided by its integral",
+    "orders": "all integer n >= 2",
+    "L12": 0
+  }
+}

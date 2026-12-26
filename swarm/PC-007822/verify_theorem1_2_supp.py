@@ -1,4 +1,4 @@
-"""Supplemental asymptotic checks for Theorems 1 & 2 (clean O(1/q) slope & O(|lambda|) slope)."""
+"""Finite-range diagnostics for Sec. 4. Raw harmonics retain the linear pulse contribution."""
 
 from __future__ import annotations
 
@@ -52,7 +52,7 @@ def main() -> None:
     out["kohn_damped_ss_err_T600"] = err_ss
     print(f"1. Kohn damped steady-state err (T=600): {err_ss:.3e}")
 
-    # 2. Clean asymptotic O(1/q) Hofstadter scaling: E0 = 0.5, omega = 0.5 (A0 = 1.0), eps = 0.5, 10 cycles
+    # 2. Hofstadter time error vs the corresponding Kohn current and raw bins: E0 = 0.5, omega = 0.5 (A0 = 1.0), eps = 0.5, 10 cycles
     #    (Here e E0 ell_B / (hbar omega_c) = 0.5, a_q A0 <= 0.89 rad for all q >= 8!)
     E0 = 0.5; eps = 0.5; n_cyc = 10
     A_fn, E_fn, T = hs.make_smooth_pulse(E0, omega, eps, n_cyc)
@@ -64,7 +64,7 @@ def main() -> None:
     kohn_h = {
         str(n): float(np.hypot(abs(hs.sample_harmonics(ords, sxk, [n])[n]),
                                abs(hs.sample_harmonics(ords, syk, [n])[n])))
-        for n in [1, 3, 5]
+        for n in [1, 2, 3, 5]
     }
     rows = []
     for q in [8, 12, 16, 24, 32, 48]:
@@ -76,7 +76,7 @@ def main() -> None:
         hs_dict = {
             str(n): float(np.hypot(abs(hs.sample_harmonics(ords, sx, [n])[n]),
                                    abs(hs.sample_harmonics(ords, sy, [n])[n])))
-            for n in [1, 3, 5]
+            for n in [1, 2, 3, 5]
         }
         rows.append({"q": q, "aq_A0": float(aq * E0 / omega), "gap": gap, "time_err": terr, "harmonics": hs_dict})
         print(f"2. q={q:2d}, aq*A0={aq*E0/omega:.3f}, gap={gap:.4f}, err_t={terr:.3e}, "
@@ -88,6 +88,7 @@ def main() -> None:
     out["asymptotic_hofstadter_nu2"] = {
         "drive": {"E0": E0, "omega": omega, "eps": eps, "n_cyc": n_cyc},
         "kohn_harmonics": kohn_h,
+        "Nk": 4, "Nt": Nt, "window": "symmetric Hann divided by weight sum",
         "rows": rows,
         "slopes_q_ge_12": {
             "time_err": float(np.polyfit(lq, lt, 1)[0]),
@@ -95,10 +96,10 @@ def main() -> None:
             "H5": float(np.polyfit(lq, l5, 1)[0]),
         },
     }
-    print("   Kohn H1,H3,H5:", {k: f"{v:.3e}" for k, v in kohn_h.items()})
+    print("   Kohn H1,H2,H3,H5:", {k: f"{v:.3e}" for k, v in kohn_h.items()})
     print("   Slopes (q>=12):", out["asymptotic_hofstadter_nu2"]["slopes_q_ge_12"])
 
-    # 3. Clean ||J(lam) - J(0)|| linear O(|lambda|) scaling at q = 20, nu = 2
+    # 3. Change ||J(lam) - J(0)|| at fixed filling at q = 20, nu = 2
     q_pot = 20
     E0p = 1.0; omegap = 0.37; epsp = 0.5
     Ap, _, Tp = hs.make_smooth_pulse(E0p, omegap, epsp, 10)
@@ -136,10 +137,10 @@ def main() -> None:
     print("   Slopes (lam<=0.05):", out["potential_diff_scaling"]["slope_dH2_small_lam"],
           out["potential_diff_scaling"]["slope_dH3_small_lam"])
 
-    out["elapsed_sec"] = round(time.time() - t0, 2)
     with open(os.path.join(HERE, "theorem1_2_supp.json"), "w") as f:
-        json.dump(out, f, indent=2)
-    print(f"Saved theorem1_2_supp.json in {out['elapsed_sec']:.1f}s")
+        json.dump(out, f, indent=2, allow_nan=False)
+        f.write("\n")
+    print(f"Saved theorem1_2_supp.json in {time.time()-t0:.1f}s")
 
 
 if __name__ == "__main__":

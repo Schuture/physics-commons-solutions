@@ -89,7 +89,12 @@
   "deformed_C": -6.184411880623505e-17,
   "deformed_gap": 2.0490285480725596,
   "deformed_bandwidth": 10.553701027640074,
-  "min_gap_along_path_0_to_1": 1.8841195841835514,
+  "sampled_min_gap_along_path_0_to_1": 1.8841195841835514,
+  "path_mesh": {
+    "Nk": 40,
+    "alpha_count": 21
+  },
+  "rodrigues_check_max_abs": 4.87890977618477e-17,
   "theta_l2_norm": 0.6121494605832146,
   "theta_linf_norm": 0.19234784260427076,
   "target_obs_l2_norm": 0.01573924817231046,
@@ -105,16 +110,16 @@
   "jacobian_rank": 32,
   "jacobian_sigma_max": 0.1728344120605219,
   "jacobian_sigma_min": 0.0009831214534748891,
-  "linear_n1_target_Jy": [
+  "fundamental_n1_target_Jy": [
     -0.06996005228374852,
     0.005950157431377849
   ],
-  "linear_n1_deformed_Jy": [
+  "fundamental_n1_deformed_Jy": [
     0.010501722678024161,
     -0.012254755216090566
   ],
-  "linear_n1_Jy_diff_abs": 0.08249555184675658,
-  "linear_n1_Jx_diff_abs": 0.09183161192891534,
+  "fundamental_n1_Jy_diff_abs": 0.08249555184675658,
+  "fundamental_n1_Jx_diff_abs": 0.09183161192891534,
   "theta_star": [
     0.05468993000928507,
     0.07949461944887186,
@@ -188,6 +193,5 @@
     0.07509075912049903,
     0.02195653315742628,
     0.005837526659742958
-  ],
-  "elapsed_sec": 139.23
+  ]
 }

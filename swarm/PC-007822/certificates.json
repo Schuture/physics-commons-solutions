@@ -1,0 +1,91 @@
+{
+  "pulse": {
+    "four_cycle": {
+      "cycles": 4,
+      "omega": "1/2",
+      "forced": [
+        -5,
+        -4,
+        -3,
+        3,
+        4,
+        5
+      ],
+      "cyclotron_abs": 8,
+      "possible_bins": [
+        -9,
+        -8,
+        -7,
+        -6,
+        -5,
+        -4,
+        -3,
+        -2,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9
+      ],
+      "possible_positive_higher_harmonic_bins": [
+        8
+      ],
+      "free_sum_times_sqrt5": "217/2145",
+      "four_cycle_n2_norm": 0.005091579965815238
+    },
+    "ten_cycle": {
+      "cycles": 10,
+      "omega": "2/5",
+      "forced": [
+        -11,
+        -10,
+        -9,
+        9,
+        10,
+        11
+      ],
+      "cyclotron_abs": 25,
+      "possible_bins": [
+        -26,
+        -25,
+        -24,
+        -12,
+        -11,
+        -10,
+        -9,
+        -8,
+        8,
+        9,
+        10,
+        11,
+        12,
+        24,
+        25,
+        26
+      ],
+      "possible_positive_higher_harmonic_bins": [],
+      "lambda": "1/100000000",
+      "gap_lower": "99999997/100000000",
+      "combined_error_strict_upper": 3.79e-06,
+      "epsilon": 1e-05,
+      "rhs_Eq3_pair": 3.7838789487705876e-06
+    }
+  },
+  "fit": {
+    "grid_per_angle": 64,
+    "angular_cover_radius": "1/16",
+    "dz_fitted_grid_min": "41441008959339542264507999/42436482500000000000000000",
+    "sum_derivative_bound": "57917215678566182951/10000000000000000000",
+    "dz_path_lower": "1669103409560850925771747993/2715934880000000000000000000",
+    "gap_path_lower_decimal": 1.229118873101148
+  },
+  "scalar": {
+    "scalar_shift_amp": 0.15,
+    "scalar_gap_lower": 0.335,
+    "broken_inversion_target_gap_lower": 0.175,
+    "old_amp_indirect_gap_upper": -0.6639320225002101
+  }
+}

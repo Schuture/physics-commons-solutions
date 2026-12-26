@@ -1,6 +1,6 @@
-"""Theorem 3a example: match to machine precision on the fitting grid (C=0 vs C=-2 on 2x2 (eps, E0) drive grid).
+"""Section 5.1 example: numerical match on the fitting grid (C=0 vs C=-2 on 2x2 (eps, E0) drive grid).
 
-Matches ALL complex harmonic amplitudes (J_x(n*w), J_y(n*w)) (yields, polarizations, phases)
+Fits the complex harmonic amplitudes (J_x(n*w), J_y(n*w))
 for n = 2, 3 across 4 drives (eps, E0) in {(0.0, 1.5), (0.0, 2.5), (0.6, 1.5), (0.6, 2.5)}
 (32 real equations) between C = -2 target H_2(M0=2.0, kz=0, is_break=0.35) and a smoothly
 deformed trivial C = 0 two-band periodic Bloch Hamiltonian (starting from M0=4.0, gap=1.88),
@@ -66,7 +66,6 @@ def main() -> None:
     print(f"Base:   C={C_bas:+.2f}, gap={gap_bas:.3f}, ||r0||={np.linalg.norm(y_bas - y_tgt):.4e}")
 
     # 12 low-order modes (1 <= |m1|+|m2| <= 3) -> 12 * 2 * 3 = 72 smooth real parameters for 32 equations!
-    # Also include (0,0) cos (3 params) -> 75 parameters!
     modes = []
     for m1 in range(-3, 4):
         for m2 in range(-3, 4):
@@ -150,9 +149,10 @@ def main() -> None:
         return np.array(vals, dtype=np.float64)
 
     n_p = len(modes) * 6
-    assert float(np.max(np.abs(eval_obs_fast(np.zeros(n_p)) - y_bas))) < 1e-12
+    rodrigues_error = float(np.max(np.abs(eval_obs_fast(np.zeros(n_p)) - y_bas)))
+    assert rodrigues_error < 1e-12
 
-    # Build a fast gap evaluator on a 20x20 grid to keep gap >= 0.80 safely during optimization
+    # Build a fast gap evaluator on the fitting grid to keep gap >= 0.80 safely during optimization
     ca_g = np.cos(KX_o[:, None] * m1_arr[None, :] + KY_o[:, None] * m2_arr[None, :])
     sa_g = np.sin(KX_o[:, None] * m1_arr[None, :] + KY_o[:, None] * m2_arr[None, :])
     base_dg = np.stack([
@@ -174,7 +174,7 @@ def main() -> None:
             J[:, j] = (eval_obs_fast(tp) - y_tgt - f0) / eps_fd
         return J
 
-    # Also include a soft step cap so bw stays modest and Nk=24, Nt=240 stays converged!
+    # Cap trial steps to limit the parameter excursions.
     x = np.zeros(n_p, dtype=np.float64)
     f = eval_obs_fast(x) - y_tgt
     lam = 1e-4
@@ -292,7 +292,7 @@ def main() -> None:
     path_gaps = [hs.fhs_chern_number(make_deformed(a * theta_star)[0](KX_c, KY_c), 1)[1] for a in np.linspace(0.0, 1.0, 21)]
     min_path_gap = float(min(path_gaps))
 
-    # Linear n=1 comparison
+    # Fundamental n=1 at finite field, not a linear-response calculation.
     Af1, _, T1 = hs.make_smooth_pulse(1.5, omega, 0.0, n_cyc)
     ts1 = np.linspace(0.0, T1, Nt, endpoint=False)
     Jxt, Jyt = hs.propagate_2band_current(H_tgt, V_tgt, Af1, ts1, Nk=Nk)
@@ -311,7 +311,9 @@ def main() -> None:
         "target_C": C_tgt, "target_gap": gap_tgt, "target_bandwidth": bw_tgt,
         "base_C": C_bas, "base_gap": gap_bas, "base_bandwidth": bw_bas,
         "deformed_C": C_def, "deformed_gap": gap_def, "deformed_bandwidth": bw_def,
-        "min_gap_along_path_0_to_1": min_path_gap,
+        "sampled_min_gap_along_path_0_to_1": min_path_gap,
+        "path_mesh": {"Nk": 40, "alpha_count": 21},
+        "rodrigues_check_max_abs": rodrigues_error,
         "theta_l2_norm": float(np.linalg.norm(theta_star)),
         "theta_linf_norm": float(np.max(np.abs(theta_star))),
         "target_obs_l2_norm": float(np.linalg.norm(y_tgt)),
@@ -327,19 +329,19 @@ def main() -> None:
         "jacobian_rank": rank,
         "jacobian_sigma_max": float(sv[0]),
         "jacobian_sigma_min": float(sv[-1]),
-        "linear_n1_target_Jy": [float(t1y.real), float(t1y.imag)],
-        "linear_n1_deformed_Jy": [float(d1y.real), float(d1y.imag)],
-        "linear_n1_Jy_diff_abs": float(abs(t1y - d1y)),
-        "linear_n1_Jx_diff_abs": float(abs(t1x - d1x)),
+        "fundamental_n1_target_Jy": [float(t1y.real), float(t1y.imag)],
+        "fundamental_n1_deformed_Jy": [float(d1y.real), float(d1y.imag)],
+        "fundamental_n1_Jy_diff_abs": float(abs(t1y - d1y)),
+        "fundamental_n1_Jx_diff_abs": float(abs(t1x - d1x)),
         "theta_star": [float(v) for v in theta_star],
-        "elapsed_sec": round(time.time() - t0, 2),
     }
     print(f"DONE: C_def={C_def:+.3f}, gap_def={gap_def:.3f}, bw_def={bw_def:.3f}, path_min_gap={min_path_gap:.3f}, "
           f"res_2x2={err_2x2:.3e} (rel={out['rel_residual_2x2']:.2e}), err_nt={err_nt:.3e}, err_nk={err_nk:.3e}, "
           f"fine_res={err_fine:.3e} (rel={out['fine_grid_rel_residual']:.2e}), "
           f"rank={rank}/{len(y_tgt)}, s_min={sv[-1]:.3e}, |dJ1y|={abs(t1y-d1y):.4f}")
     with open(os.path.join(HERE, "theorem3a_exact.json"), "w") as fp:
-        json.dump(out, fp, indent=2)
+        json.dump(out, fp, indent=2, allow_nan=False)
+        fp.write("\n")
 
 
 if __name__ == "__main__":

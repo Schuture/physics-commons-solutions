@@ -1,301 +1,548 @@
-# No-go results for reading the Chern number from harmonics of order two and higher (PC-007822)
+# When higher harmonics fail to determine the Chern number (PC-007822)
 
 ## Summary
 
-The question is whether harmonics with $n \ge 2$, recorded while at least two drive parameters are varied, can be converted into the Chern number $C$ of a gapped 2D insulator. The linear Hall response and pump–probe readout of the transverse current in time are excluded, and a proof that no such map exists for a stated class counts as an answer.
+**Exact result (Theorem 1).** Consider clean, independent-electron magnetic Bloch insulators allowing decoupled filled Landau levels. With a prescribed spatially uniform field, every filled Landau level adds one signed unit of Chern number but only a **linear** current. For ideal spectra measured outside the drive's frequency support, different integers therefore give identical complex harmonic data. This includes all $n\ge 2$ for monochromatic forced response away from cyclotron resonance, even when intensity and ellipticity are varied continuously. The ambiguity includes $C=1$ and $C=2$ and persists with a common, possibly nonlinear, emitting layer.
 
-**Result.** No such map exists for classes that contain Landau levels, and no noise-tolerant map exists for lattice models with unbounded band number and bandwidth (and lattice constant going to zero). The reason is that filled Landau levels carry any Chern number but, by Kohn's theorem, respond exactly linearly to a uniform field, so they add to $C$ without emitting harmonics.
+**Finite pulses (Corollary 1 and Theorem 2).** A linear current can contribute to a windowed $n\omega$ bin. Write $L_{12}$ for the largest difference of the two Landau-level signals over **all** pulses and recorded bins, with the actual window and normalization. For a fixed finite collection and absolute complex-current tolerance $\epsilon>0$, our sufficient condition is
+$$L_{12}<\epsilon.$$
+Under this condition a decoder guaranteed correct within $\epsilon$ cannot distinguish the two Chern numbers throughout either of two classes. One allows arbitrarily weak periodic potentials on the Landau sectors. The other contains a Harper–Hofstadter sequence with a positive gap, increasing band count and bandwidth, and decreasing lattice spacing. The errors **relative to each filling's own linear response** are $O(|\lambda|)$ and $O(1/q)$ respectively. The raw difference tends to the difference of the linear responses. Section 4.1 gives both a finite-pulse counterexample to an unconditional inference and a two-parameter family with $L_{12}=0$.
 
-**Not covered.** The class with fixed band number, lattice constant, gap and bandwidth, with all harmonics and a continuous range of drives, stays open. For that class we give only a numerical example and a restricted symmetry statement (items 3a–3c).
+**Scope.** These are obstructions for specified classes and measurements. The excluded weak-field Hall and time-domain pump–probe readouts are not inputs. For bounded band count and bandwidth at fixed lattice spacing and positive minimum gap, Section 5 gives numerical examples and a restriction to longitudinal detection. Recovery from full polarization-resolved data over a continuous drive range in that class remains open.
 
-1. **Theorem 1 (all harmonics, all uniform drives; classes that contain Landau levels).**
-   Let $\mathcal{C}_{\mathrm{MB}}(g_0)$ be the class of clean 2D gapped insulators admitting periodic magnetic Bloch bands on a magnetic Brillouin zone torus $T^2$ with direct gap $g \ge g_0 > 0$ and arbitrary integer Chern number $C \in \mathbb{Z}$. For any $C^2$ periodic 2D gapped Bloch insulator $H_0(\mathbf{k})$ (e.g., the $|C_0| = 2$ slice of $\mathcal{H}_2$ in `arXiv:2612.36038`) and any $\nu \in \mathbb{Z}$, form the decoupled stack $H_\nu = H_0 \oplus H_{\mathrm{LL}}^{(\nu)}$ carrying total Chern number $C(H_\nu) = C_0 + \nu \in \mathbb{Z}$ and uniform direct gap $\ge \min(g(H_0), \hbar\omega_c) \ge g_0$. By Kohn's theorem (exact Heisenberg equations for kinetic velocity, valid even with arbitrary translation-invariant two-body interactions in the Landau-level sector), for **every** spatially uniform classical driving field $\mathbf{E}(t)$ with spectral support in $S \subset \mathbb{R}$,
-   $$\mathbf{J}[H_\nu](\Omega) = \mathbf{J}[H_0](\Omega) \qquad \forall\, \Omega \notin S \cup (-S)$$
-   **identically** (yield, polarization, ellipticity, helicity, and phase). In particular, under any monochromatic drive of arbitrary intensity, ellipticity, polarization orientation, phase, and frequency, **all harmonics $n \ge 2$** are identically independent of $C = C_0 + \nu \in \mathbb{Z}$ (while the excluded $n = 1$ Hall response recovers $\sigma_{yx}(0) = \nu e^2/h$). Under any two-color/pump–probe drive with spectral support in $\{\pm\omega_1, \pm\omega_2\}$ (arbitrary helicities, intensities, ellipticities, delays), all generated harmonic and wave-mixing frequencies outside $\{\pm\omega_1, \pm\omega_2\}$ are likewise identically independent of $\nu$.
-   - **Corollary 1 (Noise-tolerant non-identifiability under generic non-parabolic periodic potentials):** Adding any smooth periodic scalar potential $\lambda V(\mathbf{r})$ ($|\lambda|\|V\|_\infty < \hbar\omega_c/2$) to $H_{\mathrm{LL}}^{(\nu)}$ preserves the direct gap $\ge \hbar\omega_c - 2|\lambda|\|V\|_\infty > 0$ and exact $C = \nu$, generates nonzero $n \ge 2$ harmonics for $\lambda \ne 0$, and obeys an exact uniform bound $\|\delta\mathbf{J}_{\nu,\lambda}(t)\| \le \frac{|\nu| e |\lambda|\|\nabla V\|_\infty}{2\pi \ell_B^2 m^*}(|\omega_c|^{-1} + t)$ on any finite pulse $[0, T]$. Thus no map tolerant to any fixed error $\epsilon > 0$ can distinguish any two Chern numbers $C_1, C_2 \in \mathbb{Z}$ even on strictly non-parabolic insulators with nonzero HHG.
+## 1. Current, harmonic data and resolution
 
-2. **Theorem 2 (lattice limit with unbounded band number and bandwidth: Harper–Hofstadter sequence).**
-   Within finite-band tight-binding periodic Bloch Hamiltonians $H^{(q)}(\mathbf{k}) \in \mathrm{Herm}(\mathbb{C}^q)$ with uniform Peierls coupling $H^{(q)}(\mathbf{k} + e\mathbf{A}(t)/\hbar)$ (flux $\Phi/\Phi_0 = \operatorname{sgn}(B)/q$, lattice constant $a_q = \ell_B\sqrt{2\pi/q}$, hopping $t_q = q\hbar|\omega_c|/(4\pi)$ at fixed physical $m^*, \omega_c, \ell_B$, giving direct gap $g_q \to \hbar|\omega_c|$ uniformly bounded below for $q \ge q_0(\nu_{\max})$ and exact Chern number $C = \nu$ for the lowest $|\nu|$ filled bands), we prove via the exact discrete Heisenberg equation and operator energy bounds that for any smooth finite driving field $\mathbf{E}(t)$ on $[0, T]$ and any $|\nu| \le \nu_{\max}$,
-   $$\big\|\mathbf{J}_\nu^{(q)}(t) - \mathbf{J}_{\mathrm{LL},\nu}(t)\big\| \le \frac{C(\mathbf{E}, T, \nu, \omega_c)}{q} \xrightarrow{q \to \infty} 0.$$
-   (Here the band count $d = q$ and bandwidth $W_q \le 8t_q \propto q$ grow unboundedly while the direct gap stays uniformly $\ge g_0 > 0$ and the carrier density $n_\nu = |\nu|/(2\pi\ell_B^2)$ and physical field $\mathbf{E}(t)$ stay fixed.) Thus within the class of all tight-binding models with uniform Peierls coupling and minimum gap $g_0 > 0$, with no bound on band number or bandwidth, no noise-tolerant map from any bounded-field collection of $n \ge 2$ harmonics can recover $C \in \mathbb{Z}$.
+We take electron charge $-e$ with $e>0$, $\mathbf E=-\dot{\mathbf A}$ and Peierls coupling $H(\mathbf K+e\mathbf A/\hbar)$ at conserved crystal momentum $\mathbf K$. The measured quantity is the spatially averaged sheet current. We prescribe the field, neglect back action and add currents of decoupled sectors coherently. For a cell of area $A_{\rm cell}$,
+$$
+ \mathbf J(t)=-\frac e{A_{\rm cell}}\left\langle
+ {\rm tr}\big[\rho(\mathbf K,t)\mathbf v(\mathbf K+e\mathbf A(t)/\hbar)\big]
+ \right\rangle_{\mathbf K},\qquad
+ \mathbf v=\hbar^{-1}\nabla_{\mathbf k}H ,
+$$
+where the average is uniform over the Brillouin zone (BZ). Initially all occupied bands are filled. With a local occupied frame $U$, $P=UU^\dagger$,
+$$
+ \mathcal A_j=i\,{\rm tr}(U^\dagger\partial_j U),\quad
+ \Omega=\partial_x\mathcal A_y-\partial_y\mathcal A_x
+ =i\,{\rm tr}\big(P[\partial_xP,\partial_yP]\big),\qquad
+ C=\frac{1}{2\pi}\int_{\rm BZ}\Omega\,d^2k.
+$$
+In this convention $\sigma_{yx}(0)=Ce^2/h$. Numerical Chern estimates use the Fukui–Hatsugai–Suzuki (FHS) sum of minus the argument of the oriented product of determinant links, including the orbital gluing in Section 3.
 
-3. **Fixed band number, lattice constant, gap and bandwidth: examples only.**
-   - **(a) One numerical example ($C = 0$ vs. $C = -2$).** A $C=0$ and a $|C|=2$ two-band model whose $n=2,3$ harmonics agree for four drives; it does not treat arbitrary finite drive sets. The 32 real observables (real and imaginary parts of $J_x(n\omega)$ and $J_y(n\omega)$ for $(\varepsilon, E_0) \in \{0.0, 0.6\} \times \{1.5, 2.5\}$, $\omega = 3.0$, $n_{\mathrm{cyc}} = 4$) agree to a relative residual of $1.26 \times 10^{-14}$ on the coarse grid used for the fit ($N_k = 24, N_t = 240$) and of $1.53 \times 10^{-3}$ for the same parameters on a finer grid ($N_k = 36, N_t = 480$). The $n = 1$ current still differs by $|\Delta J_y(1\omega)| = 0.0825$.
-   - **(b) Longitudinal currents alone are not enough:** For any 2D Bloch Hamiltonian satisfying $H^*(k_x, k_y) = H(k_x, -k_y)$ (e.g., $\mathcal{H}_1$ with $C=-1$, or $\mathcal{H}_2$ with $C=-2$), the stacks $H_+ = H \oplus H$ ($C = 2C_0$) and $H_- = H \oplus H^*$ ($C = 0$) produce identical longitudinal currents $J_x(n\omega)$ for all $n \ge 1$ under every real $x$-polarized drive $A_x(t)$ (arbitrary pulse shape, intensity, frequency, chirp, or delay), while $J_y$ differs.
-   - **(c) Proposed indicators change under gap-preserving deformations (numerical, $|C| = 0, 1, 2, 3$):** Using the exact 2D slices of $\mathcal{H}_1$ ($C = -1$), $\mathcal{H}_2$ ($C = -2$), and $\mathcal{H}_3$ ($C = -3$) from `arXiv:2612.36038` (up to $N_k = 64$–$128$), we find that gap-preserving energy scaling $(1 + \alpha\cos k_x)\mathcal{H}_2(\mathbf{k})$ (identical eigenstates and Berry curvature) and momentum diffeomorphisms $\mathbf{k} \mapsto \mathbf{k} + \beta\sin\mathbf{k}$ vary $I_{\mathrm{LP}}^{(5)}$ across a $58\times$–$73\times$ range at fixed $C = -2$ (straddling both $|C| = 1$ and $|C| = 3$), shrink $|\widetilde{\mathrm{CD}}_{\mathrm{tot}}^{(5)}|$ from $0.982$ to $0.632$ at $N_k = 64$ (below the values $0.826$ for one $|C| = 1$ model and $0.800$ for one $C = 0$ model), and reverse the signs of $\widetilde{\mathrm{CD}}_{\mathrm{tot}}^{(3)}$ and $\widetilde{\mathrm{CD}}_{\mathrm{tot}}^{(7)}$.
+### Finite-pulse measurement and the noise assumption
 
----
+For pulse $p$ starting in equilibrium, record both Cartesian components of the complex amplitude
+$$
+ F_{pn}[\mathbf J]=
+ \frac{\int_0^{T_p}w_p(t)\mathbf J(t)e^{-in\omega_p t}\,dt}
+ {\int_0^{T_p}w_p(t)\,dt},\qquad n\ge 2.
+$$
+The same definitions apply to sums over sample times. We use nonnegative windows with positive integral or sum, so $\|F_{pn}[\mathbf J]\|_2\le\sup_t\|\mathbf J(t)\|_2$. The exponent agrees with the code's FFT. We denote the whole array by $D(H)$ and its norm by $\|D\|_\infty=\max_{p,n}\|D_{pn}\|_{\mathbb C^2}$. We fix a finite set of pulses and recorded orders. For a fixed finite set of pulses, the same inequalities cover all orders in the continuous integral by replacing the maximum over orders with a supremum, since the projection bound is independent of $n$. It can sample, for example, intensity and ellipticity. A uniformly $\epsilon$-tolerant decoder must return $C(H)$ for **every** input $D(H)+\xi$ with $\|\xi\|_\infty\le\epsilon$ and every allowed $H$. It receives only the harmonic data and drive settings.
 
-## 1. Conventions and Sign Checks
+Let $D^{\rm L}_{\nu}$ be the same measurements on the linear Landau current (1), including the turn-on, free motion, envelope, window and any sampling. For two distinct fillings define
+$$
+ L_{12}=\|D^{\rm L}_{\nu_2}-D^{\rm L}_{\nu_1}\|_\infty .
+$$
+For instance, a signal below $\epsilon/2$ for each filling in every recorded channel suffices for $L_{12}<\epsilon$. For models with the same base contribution $D_0$ and data $D_i=D_0+D^{\rm L}_{\nu_i}+R_i$,
+$$
+ \left|\|D_2-D_1\|_\infty-L_{12}\right|
+ \le\|R_1\|_\infty+\|R_2\|_\infty. \tag{A}
+$$
+If $L_{12}<\epsilon$ and the right side is less than $\epsilon-L_{12}$, the noiseless array $D_1$ is also a permissible observation of model 2. A decoder would have to assign it two different integers. This sufficient criterion leaves a strict margin and does not require optimizing the overlap of the two error balls.
 
-We use natural units $\hbar = e = 1$ (restoring $\hbar, e, m^*$ in theorem statements for clarity), with electron charge $-e$ ($e > 0$). Under a spatially uniform electric field $\mathbf{E}(t) = -\dot{\mathbf{A}}(t)$, minimal coupling enters the Bloch Hamiltonian as $H(\mathbf{K} + e\mathbf{A}(t)/\hbar)$ with conserved canonical crystal momentum $\mathbf{K}$, velocity operator $\mathbf{v} = \partial_{\mathbf{k}} H/\hbar$, and electric current density
-$$\mathbf{J}(t) = -\frac{e}{A_{\mathrm{cell}}} \left\langle \operatorname{tr}\!\big(\rho(\mathbf{K}, t)\,\mathbf{v}(\mathbf{K} + e\mathbf{A}(t)/\hbar)\big) \right\rangle_{\mathbf{K}}.$$
+The argument covers any subsequent computation of yields, polarizations or phases **from these noisy amplitudes**. It gives no bound on separately measured phase errors or on relative errors at vanishing signal. It makes no use of a linear-response subtraction or prior knowledge of the actual filling by the decoder. The finite-pulse condition is a hypothesis on the pair used to exhibit ambiguity.
 
-We define the Berry connection, curvature, and Chern number via an occupied frame $U(\mathbf{k}) = (|u_1(\mathbf{k})\rangle, \dots, |u_r(\mathbf{k})\rangle)$ with projector $P = U U^\dagger$:
-$$\mathcal{A}_j = i \sum_{a=1}^r \langle u_a | \partial_j u_a \rangle, \qquad \Omega = \partial_x \mathcal{A}_y - \partial_y \mathcal{A}_x = i \operatorname{tr}\!\big(P[\partial_x P, \partial_y P]\big), \qquad C = \frac{1}{2\pi} \int_{\mathrm{BZ}} \Omega(\mathbf{k})\, d^2k.$$
-In our convention, for electron charge $-e$, the linear Kubo static Hall conductivity is $\sigma_{yx}(0) = +\frac{e^2}{h} C$ (and $\sigma_{xy}(0) = -\frac{e^2}{h} C$). Numerically, $C$ is computed via the gauge-invariant Fukui–Hatsugai–Suzuki (FHS) plaquette flux $-\operatorname{Im}\log(L_x(\mathbf{k}) L_y(\mathbf{k}+\Delta\mathbf{k}_x) L_x(\mathbf{k}+\Delta\mathbf{k}_y)^* L_y(\mathbf{k})^*)$, with the exact flat orbital-position gluing matrix $H(\mathbf{k} + \mathbf{b}_x) = D H(\mathbf{k}) D^\dagger$ for the Harper–Hofstadter model (`hhg_solver.py`).
+## 2. Theorem 1 and Corollary 1
 
----
+### Class and exact measurement
 
-## 2. Theorem 1: no-go for all harmonics and all uniform drives in $\mathcal{C}_{\mathrm{MB}}(g_0)$
+Fix $m^*>0$, $B_0>0$, $\omega_{c0}=eB_0/m^*$, $\ell_B=\sqrt{\hbar/(eB_0)}$ and $\Delta=\hbar\omega_{c0}\ge g_0>0$. Our class $\mathcal C_{\rm MB}(g_0)$ allows clean magnetic Bloch bands, including infinitely many unoccupied bands. For $\nu\ne0$ take $s=\operatorname{sgn}(\nu)$, $B=sB_0$, $\omega_c=s\omega_{c0}$ and
+$$
+ H_{\rm LL}^{(\nu)}=\frac{p_x^2+(p_y+eBx)^2}{2m^*}-|\nu|\Delta .
+$$
+At $\mu=0$ it has $|\nu|$ occupied levels. For $\nu=0$ use a trivial flat block $\operatorname{diag}(-\Delta/2,\Delta/2)$ with zero velocity. We may add a **common** gapped periodic $H_0$ by direct sum, $H_\nu=H_0\oplus H_{\rm LL}^{(\nu)}$. We require compatible magnetic cells (or a common supercell) and an empty spectral interval $(-g_0/2,g_0/2)$ in each sector. This ensures a gap of at least $g_0$ in the sum. The blocks alone already supply the counterexamples.
 
-### Definition of the class $\mathcal{C}_{\mathrm{MB}}(g_0)$
-
-Fix $g_0 > 0$, $m^* > 0$, and $B_0 = m^* \omega_{c0}/e > 0$ with $\hbar\omega_{c0} \ge g_0$ and magnetic length $\ell_B = \sqrt{\hbar/(e B_0)}$. For each integer $\nu \in \mathbb{Z}$, define the clean gapped 2D Hamiltonian $H_{\mathrm{LL}}^{(\nu)}$:
-- For $\nu \ne 0$: a single-particle 2D parabolic electron gas in uniform perpendicular magnetic field $B = \operatorname{sgn}(\nu) B_0$, with Landau gauge $\mathbf{A}_B(\mathbf{r}) = (0, B x)$,
-  $$\hat{H}_{\mathrm{LL}}^{(\nu)} = \frac{\hat{p}_x^2 + (\hat{p}_y + e B \hat{x})^2}{2 m^*} - |\nu|\hbar\omega_{c0},$$
-  with chemical potential $\mu = 0$ lying exactly at midgap between the $(|\nu|-1)$-th and $|\nu|$-th Landau levels (direct gap $g = \hbar\omega_{c0} \ge g_0$).
-- For $\nu = 0$: the trivial two-band flat insulator $H_{\mathrm{LL}}^{(0)} = \operatorname{diag}(-\hbar\omega_{c0}/2, +\hbar\omega_{c0}/2)$ with $\mu = 0$ (rank 1 occupied, direct gap $\hbar\omega_{c0} \ge g_0$, $C = 0$, $\mathbf{v} = \mathbf{0}$).
-
-Given any $C^2$ periodic 2D Bloch insulator $H_0(\mathbf{k})$ with direct gap $g(H_0) \ge g_0$, chemical potential $\mu = 0$, and Chern number $C_0 \in \mathbb{Z}$, define the decoupled direct sum
-$$H_\nu = H_0 \oplus H_{\mathrm{LL}}^{(\nu)}.$$
-(More generally, $\mathcal{C}_{\mathrm{MB}}(g_0)$ includes smooth periodic-potential deformations $H_{\mathrm{LL}}^{(\nu)} + \lambda V(\mathbf{r})$ with $|\lambda|\|V\|_\infty < \hbar\omega_{c0}/2$, and optional translation-invariant two-body interactions $V_{\mathrm{ee}}(\mathbf{r}_i - \mathbf{r}_j)$ within the Landau-level sector.)
+**Theorem 1.** For ideal, unwindowed response, the arrays of generated frequencies outside the drive support are identical for all $H_\nu$ with the same base, whereas $C(H_\nu)=C_0+\nu$. Here we use either localized drives with smooth Fourier transform and retarded response, or prescribed monochromatic or multitone forced response with no free cyclotron motion and no tone at $\pm\omega_{c0}$. Only frequencies outside **both** signs of the input support are used. For tones, one can select this solution by adiabatic switch-on. We assume the base observables exist and its preparation is identical in each experiment.
 
 ### Proof of Theorem 1
 
-**Step 1 (Magnetic Bloch bands, gap, and Chern number).**
-Choose any rectangle $\mathbf{a}_1 = (a_1, 0)$, $\mathbf{a}_2 = (0, a_2)$ enclosing one flux quantum, $a_1 a_2 = 2\pi\ell_B^2$. Define magnetic translations
-$$(T_1 f)(x, y) = e^{i \operatorname{sgn}(B)\frac{2\pi}{a_2} y} f(x + a_1, y), \qquad (T_2 f)(x, y) = f(x, y + a_2).$$
-Using $e^{i\operatorname{sgn}(B)\frac{2\pi}{a_2}y} \hat{p}_y e^{-i\operatorname{sgn}(B)\frac{2\pi}{a_2}y} = \hat{p}_y - e B a_1$ (since $2\pi\hbar/a_2 = e B_0 a_1$), we verify $[T_1, \hat{H}_{\mathrm{LL}}^{(\nu)}] = [T_2, \hat{H}_{\mathrm{LL}}^{(\nu)}] = 0$ and $T_1 T_2 = e^{2\pi i \operatorname{sgn}(B)} T_2 T_1 = T_2 T_1$. Thus the spectrum forms smooth, flat, periodic magnetic Bloch bands $E_m(\mathbf{k}) = (m + \frac{1}{2} - |\nu|)\hbar\omega_{c0}$ ($m \in \mathbb{Z}_{\ge 0}$) over the magnetic Brillouin zone $[0, 2\pi/a_1) \times [0, 2\pi/a_2)$ of area $2\pi/\ell_B^2$, with direct gap $\hbar\omega_{c0} \ge g_0$ at $\mu = 0$.
+**Magnetic bands.** Choose $a_1a_2=2\pi\ell_B^2$, $G_y=2\pi/a_2$. Magnetic translations
+$$
+ (T_1 f)(x,y)=e^{isG_y y}f(x+a_1,y),\qquad
+ (T_2 f)(x,y)=f(x,y+a_2)
+$$
+commute with one another and with $H_{\rm LL}^{(\nu)}$ since $eBa_1=\hbar sG_y$. For $0\le k_x<2\pi/a_1$, $0\le k_y<G_y$, a normalized eigenfunction in the magnetic cell is
+$$
+ \psi_{m,\mathbf k}(x,y)=\frac1{\sqrt{a_2}}\sum_{j\in\mathbb Z}
+ e^{ik_xj a_1} e^{i(k_y-jsG_y)y}
+ \phi_m\!\left(x+\frac{\hbar k_y}{eB}-j a_1\right),
+$$
+where $\phi_m$ is the real normalized oscillator wavefunction of frequency $\omega_{c0}$. Reindexing $j\mapsto j-1$ after $T_1$ gives the Bloch eigenvalue $e^{ik_xa_1}$ for **either** sign of $B$. The $T_2$ eigenvalue is $e^{ik_ya_2}$. The allowed $y$ Fourier components are linked by $T_1$, leaving one oscillator per fiber with energies $(m+1/2-|\nu|)\Delta$, $m\ge0$.
 
-Explicit orthonormal magnetic Bloch eigenstates are
-$$\psi_{m,\mathbf{k}}(x, y) = \frac{1}{\sqrt{a_2}} \sum_{s \in \mathbb{Z}} e^{i k_x s \operatorname{sgn}(B) a_1} e^{i (k_y - s \operatorname{sgn}(B)\frac{2\pi}{a_2}) y} \phi_m\!\left(x + \frac{\hbar k_y}{e B} - s\operatorname{sgn}(B) a_1\right),$$
-where $\phi_m$ is the real normalized $m$-th eigenfunction of $\frac{p^2}{2m^*} + \frac{1}{2}m^*\omega_{c0}^2 u^2$. (Check: $T_2\psi_{m,\mathbf{k}} = e^{ik_y a_2}\psi_{m,\mathbf{k}}$; for $T_1$, reindexing $s' = s - \operatorname{sgn}(B)$ yields $e^{i k_x a_1}\psi_{m,\mathbf{k}}$.) Writing $u_{m,\mathbf{k}} = e^{-i\mathbf{k}\cdot\mathbf{r}}\psi_{m,\mathbf{k}}$, the $y$-integral over $[0, a_2)$ enforces orthogonality across distinct $s$, yielding
-$$\mathcal{A}_x(\mathbf{k}) = i\langle u_{m,\mathbf{k}} | \partial_{k_x} u_{m,\mathbf{k}} \rangle_{\mathrm{cell}} = \int_{-\infty}^\infty \left(u - \frac{\hbar k_y}{e B}\right)|\phi_m(u)|^2\, du = -\frac{\hbar k_y}{e B},$$
-$$\mathcal{A}_y(\mathbf{k}) = i\langle u_{m,\mathbf{k}} | \partial_{k_y} u_{m,\mathbf{k}} \rangle_{\mathrm{cell}} = i\frac{\hbar}{eB}\int_{-\infty}^\infty \phi_m(u)\phi_m'(u)\, du = 0.$$
-Hence $\Omega_m(\mathbf{k}) = \partial_{k_x}\mathcal{A}_y - \partial_{k_y}\mathcal{A}_x = \frac{\hbar}{e B} = \operatorname{sgn}(B)\ell_B^2$, and
-$$C_m = \frac{1}{2\pi}\int_{\mathrm{MBZ}} \Omega_m(\mathbf{k})\, d^2k = \frac{1}{2\pi} \cdot \operatorname{sgn}(B)\ell_B^2 \cdot \frac{2\pi}{\ell_B^2} = \operatorname{sgn}(B).$$
-Filling the lowest $|\nu|$ Landau levels gives total Chern number $\sum_{m=0}^{|\nu|-1} \operatorname{sgn}(\nu) = \nu$. By additivity under direct sums, $C(H_\nu) = C_0 + \nu$ spans all of $\mathbb{Z}$, and the gap is $\min(g(H_0), \hbar\omega_{c0}) \ge g_0$.
+For $u=e^{-i\mathbf k\cdot\mathbf r}\psi$, $y$ integration removes the cross terms and the translated $x$ intervals tile the line. Thus
+$$
+ \mathcal A_x=\int_{\mathbb R}\left(v-\frac{\hbar k_y}{eB}\right)|\phi_m(v)|^2dv
+ =-\frac{\hbar k_y}{eB},\qquad
+ \mathcal A_y=\frac{i\hbar}{eB}\int_{\mathbb R}\phi_m\phi_m'\,dv=0 .
+$$
+Each band has curvature $\hbar/(eB)=s\ell_B^2$ on a BZ of area $2\pi/\ell_B^2$, hence Chern number $s$. The filled block has $C=\nu$ and density $n_\nu=|\nu|/(2\pi\ell_B^2)$. Chern numbers add under direct sum, by the trace formula.
 
-**Step 2 (Exact linearity via Kohn's theorem).**
-Under any spatially uniform classical electric field $\mathbf{E}(t) = -\dot{\mathbf{A}}(t)$, the minimally coupled kinetic momentum $\hat{\bm{\pi}}(t) = \hat{\mathbf{p}} + e\mathbf{A}_B(\hat{\mathbf{r}}) + e\mathbf{A}(t)$ commutes with $T_1, T_2$ (preserving magnetic crystal momentum $\mathbf{k}$) and obeys $[\hat{\pi}_x, \hat{\pi}_y] = -i\hbar e B$. (If translation-invariant two-body interactions $\sum_{i<j} V_{\mathrm{ee}}(\hat{\mathbf{r}}_i - \hat{\mathbf{r}}_j)$ are included, they commute with the total kinetic momentum $\sum_i \hat{\bm{\pi}}_i$.) The kinetic velocity $\hat{\mathbf{v}} = \hat{\bm{\pi}}/m^*$ satisfies the exact Heisenberg equations
-$$\frac{d\hat{v}_x}{dt} = -\frac{e}{m^*} E_x(t) - \omega_c \hat{v}_y, \qquad \frac{d\hat{v}_y}{dt} = -\frac{e}{m^*} E_y(t) + \omega_c \hat{v}_x, \qquad \omega_c = \frac{e B}{m^*}.$$
-For carrier density $n_\nu = |\nu|/(2\pi\ell_B^2) = |\nu| e B_0 / (2\pi\hbar)$, the current density $\mathbf{J}_{\mathrm{LL},\nu}(t) = -e n_\nu \langle\hat{\mathbf{v}}(t)\rangle$ satisfies
-$$\frac{d\mathbf{J}_{\mathrm{LL},\nu}}{dt} = \frac{n_\nu e^2}{m^*}\mathbf{E}(t) + \bm{\Omega}_c \mathbf{J}_{\mathrm{LL},\nu}(t), \qquad \bm{\Omega}_c = \begin{pmatrix} 0 & -\omega_c \\ \omega_c & 0 \end{pmatrix}. \tag{1}$$
-For $\nu = 0$, $\mathbf{J}_{\mathrm{LL},0}(t) \equiv \mathbf{0}$ satisfies (1) identically. Starting from equilibrium ($\mathbf{J}_{\mathrm{LL},\nu}(-\infty) = \mathbf{0}$, zero equilibrium current in a filled band), the unique causal solution is strictly linear in $\mathbf{E}(t)$:
-$$\mathbf{J}_{\mathrm{LL},\nu}(t) = \int_{-\infty}^t \frac{n_\nu e^2}{m^*} e^{\bm{\Omega}_c(t-s)} \mathbf{E}(s)\, ds,$$
-with Fourier-domain conductivity ($\mathbf{E}(t) = \int \mathbf{E}(\Omega) e^{-i\Omega t} d\Omega/(2\pi)$)
-$$\sigma_{xx}(\Omega) = \sigma_{yy}(\Omega) = \frac{|\nu| e^2}{h} \frac{-i\omega_{c0}(\Omega + i0^+)}{\omega_{c0}^2 - (\Omega + i0^+)^2}, \qquad \sigma_{xy}(\Omega) = -\sigma_{yx}(\Omega) = -\frac{\nu e^2}{h} \frac{\omega_{c0}^2}{\omega_{c0}^2 - (\Omega + i0^+)^2}. \tag{2}$$
-(Check: $\frac{n_\nu e^2}{m^*\omega_c} = \frac{\nu e^2}{2\pi\hbar} = \nu e^2/h$; at $\Omega = 0$, $\sigma_{yx}(0) = +\nu e^2/h$; and $\operatorname{Re}\sigma_{xx}(\Omega) = \frac{|\nu|e^2}{h}\frac{\pi\omega_{c0}}{2}[\delta(\Omega - \omega_{c0}) + \delta(\Omega + \omega_{c0})] \ge 0$.)
+**Current.** With $\boldsymbol\pi=\mathbf p+e(0,Bx)+e\mathbf A(t)$, $[\pi_x,\pi_y]=-i\hbar eB$. The Heisenberg equation for $\mathbf v=\boldsymbol\pi/m^*$ and $\mathbf J_{\rm LL,\nu}=-e n_\nu\langle\mathbf v\rangle$ gives Kohn's center-of-mass equation
+$$
+ \dot{\mathbf J}_{\rm LL,\nu}=\frac{n_\nu e^2}{m^*}\mathbf E(t)
+                  +\Omega_c\mathbf J_{\rm LL,\nu},\qquad
+ \Omega_c=\begin{pmatrix}0&-\omega_c\\\omega_c&0\end{pmatrix}. \tag{1}
+$$
+For the trivial block $\mathbf J_{\rm LL,0}=0$ and we use $n_0=0$ as the coefficient in (1). In (1) no small-field approximation has been made. For a pulse starting at $t_0$ with zero initial current,
+$$
+ \mathbf J_{\rm LL,\nu}(t)=\frac{n_\nu e^2}{m^*}\int_{t_0}^t
+ e^{\Omega_c(t-u)}\mathbf E(u)\,du.
+$$
+For retarded response on the whole line take $t_0\to-\infty$. For the conductivity we use the phasor convention with time dependence $e^{-i\Omega t}$, writing $z=\Omega+i0^+$, Fourier transformation gives
+$$
+ \sigma_{xx}=\sigma_{yy}=\frac{|\nu|e^2}{h}
+ \frac{-i\omega_{c0}z}{\omega_{c0}^2-z^2},\qquad
+ \sigma_{yx}=-\sigma_{xy}=\frac{\nu e^2}{h}
+ \frac{\omega_{c0}^2}{\omega_{c0}^2-z^2} . \tag{2}
+$$
+For real currents the FFT coefficient in Section 1 uses the conjugate phasor convention. In particular $\sigma_{yx}(0)=\nu e^2/h$ for this block. For smooth drive transforms the distributional product $\sigma\widehat{\mathbf E}$ vanishes on every open set disjoint from the support of $\widehat{\mathbf E}$. For nonresonant tones the forced solution has just those tones, by (1). A resonantly forced undamped orbit need not have a bounded steady amplitude.
 
-**Step 3 (Exact non-identifiability).**
-For any driving field $\mathbf{E}(t)$ whose Fourier transform $\mathbf{E}(\Omega)$ vanishes outside $S \cup (-S)$ (in particular, any monochromatic drive $S = \{\omega\}$ of arbitrary amplitude, ellipticity, orientation, and phase; any bichromatic/two-color drive $S = \{\omega_1, \omega_2\}$ with arbitrary helicities, intensities, ellipticities, and delay; or any band-limited multi-pulse sequence with $\operatorname{supp}\hat{\mathbf{E}} \subset (-1.5\omega, 1.5\omega)$), Eq. (2) gives $\mathbf{J}_{\mathrm{LL},\nu}(\Omega) = \mathbf{0}$ for all $\Omega \notin S \cup (-S)$. Since the two sectors of $H_\nu = H_0 \oplus H_{\mathrm{LL}}^{(\nu)}$ are decoupled, $\mathbf{J}[H_\nu](\Omega) = \mathbf{J}[H_0](\Omega)$ identically for every $\Omega \notin S \cup (-S)$ (including every harmonic $n \ge 2$ of a monochromatic drive, or every $n \ge 3$ of an $\omega + 2\omega$ drive), while $C(H_\nu) = C_0 + \nu$ takes every integer value in $\mathbb{Z}$. Moreover, deforming $H_0(\mathbf{k})$ without closing its gap preserves this exact equality identically. $\square$
+**Indistinguishability.** At every measured frequency outside the input support, the total complex current is exactly the base current, independent of $\nu$. For a single tone this holds simultaneously for all $n\ge2$, at arbitrary amplitudes, phases, orientations and ellipticities. For two tones it applies to generated frequencies excluding the incident tones themselves. Yields and all defined polarization and phase observables agree. The same reasoning holds after any common gap-preserving deformation of $H_0$, including changes in dispersion or Berry-curvature distribution. Thus the ambiguity persists even if one requires a deformation-invariant assignment. $\square$
 
-*(Remark on finite-duration pulses.)* For a smooth $C^\infty$ or multi-cycle $\sin^2$-envelope pulse of duration $T = 2\pi n_{\mathrm{cyc}}/\omega$, $\mathbf{J}_{\mathrm{LL},\nu}(n\omega)$ is strictly linear in $\mathbf{E}$ and suppressed by the envelope's spectral tail at $n\omega$ (numerically $1.49 \times 10^{-6}$ at $n=3$ and $3.46 \times 10^{-9}$ at $n=5$ for a 10-cycle $\sin^2$ pulse at $\omega = 0.37\omega_c$, $E_0 = 1.0$, $\nu = 2$; Table 1).
+A compact pulse generally has spectral tails, and reading a finite time interval mixes frequencies. In particular the homogeneous cyclotron term fixed by the initial condition can contribute to $F_{pn}$ even if the field's own coefficient there vanishes. Equation (2) does **not** imply that the raw finite-pulse bins are silent.
 
-### Proof of Corollary 1 (Periodic scalar potential perturbation)
+### Corollary 1. Periodic potentials and finite pulses
 
-Add any smooth magnetic-unit-cell-periodic potential $\lambda V(\mathbf{r})$ to $H_{\mathrm{LL}}^{(\nu)}$ ($\nu \ne 0$). Because $\|\lambda V\|_{\mathrm{op}} \le |\lambda|\|V\|_\infty$, Weyl's inequality guarantees a spectral gap $\ge \hbar\omega_{c0} - 2|\lambda|\|V\|_\infty > 0$ for all $|\lambda|\|V\|_\infty < \hbar\omega_{c0}/2$, so $C$ stays strictly equal to $\nu$ along the entire deformation from $\lambda = 0$. The exact Heisenberg equation becomes
-$$\frac{d\langle\hat{\mathbf{v}}\rangle}{dt} = -\frac{e}{m^*}\mathbf{E}(t) - \frac{e}{m^*}\langle\hat{\mathbf{v}}\rangle \times \mathbf{B} - \frac{\lambda}{m^*}\langle\nabla V(\hat{\mathbf{r}})\rangle.$$
-Letting $\delta\mathbf{v}(t) = \langle\hat{\mathbf{v}}(t)\rangle - \mathbf{v}_{\mathrm{cl}}(t)$, we have $\frac{d}{dt}\delta\mathbf{v} = \bm{\Omega}_c\delta\mathbf{v} - \frac{\lambda}{m^*}\langle\nabla V(\hat{\mathbf{r}}(t))\rangle$. In equilibrium ($t = 0$, $\mathbf{E} = \mathbf{0}$), stationarity gives $\bm{\Omega}_c\delta\mathbf{v}(0) = \frac{\lambda}{m^*}\langle\nabla V(\hat{\mathbf{r}}(0))\rangle$, so $\|\delta\mathbf{v}(0)\| \le \frac{|\lambda|\|\nabla V\|_\infty}{m^*\omega_{c0}}$. Because $e^{\bm{\Omega}_c(t-s)}$ is an orthogonal rotation ($\|e^{\bm{\Omega}_c(t-s)}\| = 1$) and $\|\nabla V(\hat{\mathbf{r}})\|_{\mathrm{op}} \le \|\nabla V\|_\infty$ for every state and every field strength $\mathbf{E}(t)$, Duhamel's formula gives
-$$\|\delta\mathbf{J}_{\nu,\lambda}(t)\| = e n_\nu \|\delta\mathbf{v}(t)\| \le \frac{|\nu| e |\lambda|\|\nabla V\|_\infty}{2\pi \ell_B^2 m^*}\left(\frac{1}{\omega_{c0}} + t\right) \qquad \forall\, t \ge 0. \tag{3}$$
-Thus for any fixed finite pulse set $[0, T]$, any finite maximum charge $\nu_{\max}$, and any noise/precision tolerance $\epsilon > 0$, choosing $\lambda \ne 0$ small enough makes $\|\mathbf{J}_{\nu,\lambda}(n\omega) - \mathbf{J}_{\mathrm{LL},\nu}(n\omega)\| < \epsilon$ simultaneously for all $|\nu| \le \nu_{\max}$ and all $n \ge 2$ (while generic inversion-breaking $V$ turns on nonzero $n = 2, 3, 4, \dots$ harmonics). $\square$
+Let $\Delta>g_0$ and perturb each nontrivial Landau block by a smooth magnetic-cell-periodic scalar $\lambda V(\mathbf r)$ with $2|\lambda|\|V\|_\infty<\Delta-g_0$. For any fixed pair $\nu_1\ne\nu_2$ and the finite measurements of Section 1 **satisfying $L_{12}<\epsilon$**, no uniformly $\epsilon$-tolerant map recovers $C$ throughout a class allowing these blocks for arbitrarily small nonzero $\lambda$.
 
----
+**Proof.** The spectral edges shift by at most $|\lambda|\|V\|_\infty$ by the bounded perturbation estimate. The gap remains at least $\Delta-2|\lambda|\|V\|_\infty$ throughout the path from zero, keeping the rank per cell, density and Chern number fixed. For the difference of mean velocities between the perturbed system and the unperturbed linear solution the extra force gives
+$$
+ \dot{\delta\mathbf v}=\Omega_c\delta\mathbf v-
+ (\lambda/m^*)\langle\nabla V\rangle_\lambda.
+$$
+Stationarity before the pulse bounds $\|\delta\mathbf v(0)\|\le|\lambda|\|\nabla V\|_\infty/(m^*\omega_{c0})$. Since $e^{\Omega_c t}$ is orthogonal, integration gives
+$$
+ \|\mathbf J_{\nu,\lambda}(t)-\mathbf J_{\rm LL,\nu}(t)\|_2
+ \le|\lambda|\,\frac{e n_\nu\|\nabla V\|_\infty}{m^*}
+ \big(\omega_{c0}^{-1}+t\big). \tag{3}
+$$
+For $\nu=0$ keep the trivial block and use zero error. Let $B_i$ be the coefficient of $|\lambda|$ on the right at $T_{\max}=\max_p T_p$ for filling $\nu_i$. Each projection has norm at most one. Consequently
+$$
+ D_2-D_1=D^{\rm L}_{\nu_2}-D^{\rm L}_{\nu_1}+R_2-R_1,\qquad
+ \|R_2-R_1\|_\infty\le|\lambda|(B_1+B_2).
+$$
+Choosing $|\lambda|(B_1+B_2)<\epsilon-L_{12}$ and respecting the gap bound proves the claim by (A). The estimate (3) holds on any fixed finite time interval. It is an upper bound and does not guarantee nonzero emission in any particular channel. $\square$
 
-## 3. Theorem 2: lattice limit (Harper–Hofstadter sequence)
+## 3. Theorem 2. The Harper–Hofstadter sequence
 
-Fix $m^* > 0$, $\omega_{c0} = e B_0 / m^* > 0$, $\ell_B = \sqrt{\hbar/(e B_0)}$, and $\nu_{\max} \in \mathbb{Z}_{\ge 1}$. For each integer $q \ge 4$ and sign $s = \operatorname{sgn}(B) \in \{\pm 1\}$, define the square-lattice Harper–Hofstadter Hamiltonian with lattice spacing $a_q = \ell_B\sqrt{2\pi/q}$, nearest-neighbor hopping $t_q = \frac{\hbar^2}{2m^* a_q^2} = \frac{q\hbar\omega_{c0}}{4\pi}$, and flux $\phi_q = s\frac{2\pi}{q}$ per plaquette. On a magnetic unit cell $q a_q \times a_q$ (area $q a_q^2 = 2\pi\ell_B^2$, independent of $q$), the $q$-band Bloch Hamiltonian with uniform Peierls coupling $\hat{\bm{\pi}}(t) = \hat{\mathbf{p}} + e\mathbf{A}_B + e\mathbf{A}(t)$ is
-$$\hat{H}^{(q)}(t) = -t_q\big(\hat{T}_x + \hat{T}_x^\dagger + \hat{T}_y + \hat{T}_y^\dagger - 4I\big) = \hat{A} + \hat{B},$$
-where $\hat{T}_x = e^{i a_q \hat{\pi}_x/\hbar}$, $\hat{T}_y = e^{i a_q \hat{\pi}_y/\hbar}$ satisfy $\hat{T}_x\hat{T}_y = e^{i\phi_q}\hat{T}_y\hat{T}_x$, $\hat{C}_\mu = \frac{1}{2}(\hat{T}_\mu + \hat{T}_\mu^\dagger)$, $\hat{A} = 2t_q(I - \hat{C}_x) = t_q\hat{D}_x^\dagger\hat{D}_x \ge 0$, $\hat{B} = 2t_q(I - \hat{C}_y) = t_q\hat{D}_y^\dagger\hat{D}_y \ge 0$ ($\hat{D}_\mu = \hat{T}_\mu - I$), and the exact Peierls velocity is $\hat{v}_\mu^{(q)} = -\frac{i t_q a_q}{\hbar}(\hat{T}_\mu - \hat{T}_\mu^\dagger) = \frac{2t_q a_q}{\hbar}\sin(a_q\hat{\pi}_\mu/\hbar)$.
+**Statement.** Take a class of finite-band tight-binding models with uniform Peierls coupling that includes the sequence below for two distinct fillings $\nu_1,\nu_2$ with $|\nu_i|\le\nu_{\max}<\infty$. The class allows $a_q\to0$ and unbounded band number and bandwidth. Choose $\Delta>g_0$. Each fixed smooth pulse on $[0,T]$ gives the estimate
+$$
+ \sup_{0\le t\le T}\|\mathbf J_\nu^{(q)}(t)-\mathbf J_{\rm LL,\nu}(t)\|_2
+ \le K_\nu(\mathbf E,T)/q
+$$
+for all sufficiently large $q$. For the fixed finite measurements of Section 1, **if $L_{12}<\epsilon$**, no uniformly $\epsilon$-tolerant map to $C$ exists on this class. The implication for raw spectra uses that extra hypothesis even with a common nonlinear emitting layer.
 
-In the Landau gauge ($\hat{T}_x|m\rangle = e^{ik_x a_q}|m+1\bmod q\rangle$, $\hat{T}_y|m\rangle = e^{i(k_y a_q - m\phi_q)}|m\rangle$), $H^{(q)}(\mathbf{k} + \mathbf{b}_x) = D H^{(q)}(\mathbf{k}) D^\dagger$ with $D_m = e^{2\pi i m/q}$. For all $q \ge q_0(\nu_{\max})$ (verified numerically below for $q \ge 8$, $\nu_{\max} = 3$), the lowest $\nu_{\max}$ bands are isolated by direct gaps $g_q \ge \frac{1}{2}\hbar\omega_{c0}$ (approaching $\hbar\omega_{c0}$ as $q \to \infty$) and each carries Chern number $s = \operatorname{sgn}(B)$, so filling $|\nu|$ bands yields exact Chern number $C = \nu = s|\nu|$ and exact carrier density $n_\nu = |\nu|/(2\pi\ell_B^2)$ independent of $q$.
+### Lattice Hamiltonian, gap and topology
 
-### Proof of the $O(1/q)$ convergence bound
+For integers $q\ge 4$ and $s=\operatorname{sgn}(\nu)=\pm1$, put $a=a_q=\ell_B\sqrt{2\pi/q}$, $t_q=\hbar^2/(2m^*a^2)=q\Delta/(4\pi)$, $\phi=s\,2\pi/q$, $L=qa$. On a magnetic cell of area $La=2\pi\ell_B^2$ take
+$$
+ T_x|m\rangle=e^{ik_x a}|m+1\bmod q\rangle,\qquad
+ T_y|m\rangle=e^{i(k_y a-m\phi)}|m\rangle,\qquad
+ T_xT_y=e^{i\phi}T_yT_x .
+$$
+At time $t$ use $\mathbf k=\mathbf K+e\mathbf A(t)/\hbar$. With $C_\mu=(T_\mu+T_\mu^\dagger)/2$ and $D_\mu=T_\mu-I$, define positive operators
+$$
+ A=2t_q(I-C_x)=t_qD_x^\dagger D_x,\quad B'=2t_q(I-C_y)=t_qD_y^\dagger D_y,\quad
+ H^{(q)}=A+B',\qquad v_\mu=-\frac{it_q a}{\hbar}(T_\mu-T_\mu^\dagger).
+$$
+Here $B'$ denotes the $y$ hopping energy. We work with this nonnegative Hamiltonian for energy estimates. A constant shift $-|\nu|\Delta I$ places the occupied bands below $\mu=0$ for large $q$ without affecting dynamics. The BZ has periods $2\pi/L,2\pi/a$, with gluing $G_{mm}=\exp(2\pi i m/q)$ in the $x$ direction and identity in $y$. Each filled band has density $1/(2\pi\ell_B^2)$. For $\nu=0$ one may use a dispersionless trivial insulator as before.
 
-Write $\omega_c = s\omega_{c0}$, and denote by $\langle\cdot\rangle = \frac{1}{|\nu|}\sum_{j=0}^{|\nu|-1} \langle\psi_{j,\mathbf{k}}(t)|\cdot|\psi_{j,\mathbf{k}}(t)\rangle_{\mathbf{k}}$ the normalized occupied-state expectation value (for $\nu = 0$, take $\mathbf{J}_0^{(q)} \equiv \mathbf{0}$).
+**Low-band lemma.** For fixed $j\ge0$ the $j$th energy (counted from zero, before the shift) tends uniformly in $\mathbf k$ to $E_j=(j+1/2)\Delta$. For all sufficiently large $q$ the band is simple and has Chern number $s$. We include the argument since finite meshes alone cannot certify a gap and a Chern number throughout this sequence.
 
-**Step 1 (Exact discrete Heisenberg equation).**
-From $\hat{T}_x\hat{T}_y - \hat{T}_y\hat{T}_x = (e^{i\phi_q} - 1)\hat{T}_y\hat{T}_x$ and $\frac{1}{2}(e^{i\phi_q}+1)\hat{T}_y\hat{T}_x = \cos(\phi_q/2)e^{i\phi_q/2}\hat{T}_y\hat{T}_x$,
-$$\frac{1}{i\hbar}[\hat{T}_x, \hat{H}^{(q)}] = -\frac{t_q}{\hbar}\tan(\phi_q/2)\big(\{\hat{T}_x, \hat{T}_y\} - \{\hat{T}_x, \hat{T}_y^\dagger\}\big).$$
-Together with $\left.\partial_t \hat{T}_\mu\right|_{\mathrm{exp}} = -\frac{i a_q e}{\hbar} E_\mu(t) \hat{T}_\mu$ and $\frac{2 t_q a_q^2}{\hbar^2} = \frac{1}{m^*}$, subtracting the adjoint and multiplying by $-\frac{i t_q a_q}{\hbar}$ yields the exact identity (numerical check: $1.10 \times 10^{-14}$ across $q = 6, 10, 16, 24$, $s = \pm 1$):
-$$\frac{d\hat{v}_x^{(q)}}{dt} = -\frac{e}{m^*} E_x(t)\hat{C}_x - \omega_c \tau_q \cdot \frac{1}{2}\{\hat{C}_x, \hat{v}_y^{(q)}\}, \qquad \frac{d\hat{v}_y^{(q)}}{dt} = -\frac{e}{m^*} E_y(t)\hat{C}_y + \omega_c \tau_q \cdot \frac{1}{2}\{\hat{C}_y, \hat{v}_x^{(q)}\}, \tag{4}$$
-where $\tau_q = \frac{\tan(\phi_q/2)}{\phi_q/2} = \frac{\tan(\pi/q)}{\pi/q}$ satisfies $0 \le \tau_q - 1 \le \frac{2\pi^2}{3q^2}$ for all $q \ge 4$.
+*Upper bound.* Put $x_m=ma-s\ell_B^2 k_y$. A periodized sample of the normalized real oscillator eigenfunction $\phi_j$ is
+$$
+ u_{j,m}(\mathbf k)=\sqrt a\sum_{r\in\mathbb Z}
+ e^{ik_x(ma+rL)}\phi_j(x_m+rL).
+$$
+This is periodic in the site index $m$. After extracting the phase $e^{ik_xma}$, the $x$ term is the centered negative second difference times $\hbar^2/(2m^*)$ (with the usual $1/a^2$ in the difference). The $y$ term multiplies by
+$$
+ U_a(x_m)=2t_q[1-\cos(a x_m/\ell_B^2)].
+$$
+It is periodic in $x$ with period $L$ and approaches $m^*\omega_{c0}^2x^2/2$ on compact intervals. Center the $q$ sites at $-L/2\le x_m<L/2$. Their Gram matrix for any fixed list of oscillator samples tends to the identity by Riemann summation, uniformly in the offset and twist. In fact
+$$
+ \|(H^{(q)}-E_j)u_j\|_2=O(a^2)
+$$
+uniformly. To see this, Taylor expansion of the second difference on each translated oscillator gives an error bounded by a constant times $a^2\sup_{|v-x|\le a}|\phi_j^{(4)}(v)|$. The potential error is at most a constant times $a^2 |x|^4|\phi_j(x)|$. These envelopes decay faster than any power, so their sampled norms with weight $a$ are bounded uniformly, and the translated tails $r\ne0$ sum to $o(1)$ in that norm. This also justifies the Gram limit. Min–max on the first $j+1$ samples gives the uniform upper bound $E_j+o(1)$.
 
-**Step 2 (Uniform-in-$q$ energy and velocity-moment bounds).**
-First, $\sin^2\theta \le 4\sin^2(\theta/2) = 2(1 - \cos\theta)$ gives $(\hat{v}_x^{(q)})^2 \le \frac{2}{m^*}\hat{A}$ and $(\hat{v}_y^{(q)})^2 \le \frac{2}{m^*}\hat{B}$, so $(\hat{v}_x^{(q)})^2 + (\hat{v}_y^{(q)})^2 \le \frac{2}{m^*}\hat{H}^{(q)}$. Since $\partial_t\hat{H}^{(q)}(t) = -e\mathbf{E}(t)\cdot\hat{\mathbf{v}}^{(q)}(t)$, setting $h(t) = \langle\hat{H}^{(q)}(t)\rangle \ge 0$ and $s_2(t) = \langle(\hat{H}^{(q)}(t))^2\rangle \ge 0$, Cauchy–Schwarz yields
-$$h'(t) \le e\|\mathbf{E}(t)\|\sqrt{\frac{2}{m^*}h(t)}, \qquad s_2'(t) \le 2 e\|\mathbf{E}(t)\|\sqrt{s_2(t)}\sqrt{\frac{2}{m^*}h(t)}.$$
-Integrating (via $\sqrt{h + \delta}$ and letting $\delta \to 0^+$) gives
-$$\sqrt{h(t)} \le \sqrt{h(0)} + \frac{e}{\sqrt{2m^*}} I_E(t), \qquad \sqrt{s_2(t)} \le \sqrt{s_2(0)} + e\sqrt{\frac{2}{m^*}}\int_0^t \|\mathbf{E}(u)\|\sqrt{h(u)}\,du, \tag{5}$$
-where $I_E(t) = \int_0^t \|\mathbf{E}(u)\|\,du$.
+*Lower bound.* Consider an arbitrary sequence of momenta with $q\to\infty$. Write a normalized vector as $e^{ik_xma}f_m$ on the centered sites, $f_{m+q}=e^{-ik_xL}f_m$. Its energy is
+$$
+ t_q\sum_m |f_{m+1}-f_m|^2+\sum_m U_a(x_m)|f_m|^2 .
+$$
+On the centered interval $U_a(x)\ge(2m^*\omega_{c0}^2/\pi^2)x^2$ by the elementary sine bound on $[-\pi/2,\pi/2]$. Thus bounded energy gives a uniform second spatial moment and a bound on $\sum_m|f_{m+1}-f_m|^2/a^2$. The piecewise constant functions with values $f_m/\sqrt a$ on cells of width $a$ (zero outside their union) have norm one and uniformly small tails outside large fixed intervals. On every compact interval the linear interpolants have bounded $H^1$ norm, since the integral of their squared derivative is bounded by that difference sum, and differ from the constant interpolants by $O(a)$ in $L^2$. Local compactness and the tail bound therefore give a subsequence converging strongly in $L^2(\mathbb R)$. Weak lower semicontinuity of the derivative norm and local convergence of the potential bound the oscillator energy of the limit by the liminf of the lattice energies, first on compact intervals and then on the line.
 
-To bound $h(0)$ and $s_2(0)$ uniformly in $q$, sample the first $|\nu|$ orthonormal continuous harmonic-oscillator eigenfunctions $\phi_0, \dots, \phi_{|\nu|-1}$ on the lattice period $L_q = q a_q = \ell_B\sqrt{2\pi q}$ as $\tilde{\phi}_j(m) = \sqrt{a_q}\sum_{r\in\mathbb{Z}} e^{-ik_x r L_q}\phi_j(x_m + r L_q)$ with $x_m = m a_q - k_y \ell_B^2$. By Poisson summation and Schwartz decay of $\phi_j$, their Gram matrix is $I + O(e^{-c_\nu q})$. Using $4\sin^2(\theta/2) \le \theta^2$ in both position (for $\hat{B}$) and momentum (for $\hat{A}$) together with $t_q a_q^2 = \hbar^2/(2m^*)$, every unit vector $v$ in their span satisfies $\langle v|\hat{H}^{(q)}(0)|v\rangle \le (|\nu| - \frac{1}{2})\hbar\omega_{c0} + C_\nu e^{-c_\nu q}$. By Courant–Fischer min-max, $0 \le E_{|\nu|-1}^{(q)}(\mathbf{k}) \le |\nu|\hbar\omega_{c0}$ for all sufficiently large $q$, so $h(0) \le |\nu|\hbar\omega_{c0}$ and $s_2(0) \le (|\nu|\hbar\omega_{c0})^2$ uniformly in $q$. Hence (5) provides $q$-independent bounds $h(t) \le H_*(t)$ and $s_2(t) \le S_*(t)$ on $[0, T]$.
+Apply this simultaneously to the lowest $j+1$ orthonormal eigenvectors along a subsequence attaining the liminf of the $j$th eigenvalue. The limits are orthonormal. Every normalized combination in their span has oscillator energy at most that liminf by applying the same bound to the corresponding combination. Oscillator min–max gives the lower bound $E_j$. The momentum sequence was arbitrary, proving uniform convergence. Applying it also to the adjacent levels gives isolation.
 
-**Step 3 (Non-commuting operator bound on $\langle\hat{A}^2\rangle + \langle\hat{B}^2\rangle$).**
-Expanding $(\hat{H}^{(q)})^2 = \hat{A}^2 + \hat{B}^2 + \hat{A}\hat{B} + \hat{B}\hat{A}$ and using
-$$\hat{D}_x^\dagger \hat{D}_x \hat{D}_y^\dagger \hat{D}_y = (\hat{D}_y\hat{D}_x)^\dagger(\hat{D}_y\hat{D}_x) + (\hat{D}_y\hat{D}_x)^\dagger[\hat{D}_x, \hat{D}_y] + \hat{D}_x^\dagger[\hat{D}_x, \hat{D}_y^\dagger]\hat{D}_y,$$
-we note $\|[\hat{D}_x, \hat{D}_y]\|_{\mathrm{op}} = \|[\hat{D}_x, \hat{D}_y^\dagger]\|_{\mathrm{op}} = |e^{i\phi_q} - 1| \le |\phi_q| = 2\pi/q$ and $t_q|\phi_q| = \hbar\omega_{c0}/2$. For any unit vector $|\psi\rangle$, Cauchy–Schwarz and AM–GM ($2ab \le 2a^2 + \frac{1}{2}b^2$ on the second term and $2ab \le a^2 + b^2$ on the third) give
-$$\langle\hat{A}\hat{B} + \hat{B}\hat{A}\rangle \ge 2t_q^2\|\hat{D}_y\hat{D}_x\psi\|^2 - \left(2t_q^2\|\hat{D}_y\hat{D}_x\psi\|^2 + \frac{1}{2}t_q^2\phi_q^2\right) - t_q|\phi_q|\big(t_q\|\hat{D}_x\psi\|^2 + t_q\|\hat{D}_y\psi\|^2\big) = -\frac{\hbar\omega_{c0}}{2}\langle\hat{H}^{(q)}\rangle - \frac{(\hbar\omega_{c0})^2}{8}.$$
-Hence (by convexity, also for the occupied density matrix)
-$$\langle\hat{A}^2\rangle + \langle\hat{B}^2\rangle \le \langle(\hat{H}^{(q)})^2\rangle + \frac{\hbar\omega_{c0}}{2}\langle\hat{H}^{(q)}\rangle + \frac{(\hbar\omega_{c0})^2}{8} \le M_*(t)^2 = O(1). \tag{6}$$
-Since $I - \hat{C}_x = \hat{A}/(2t_q)$ and $I - \hat{C}_y = \hat{B}/(2t_q)$ with $2t_q = q\hbar\omega_{c0}/(2\pi)$, this yields $\|(I - \hat{C}_\mu)\psi\| \le \frac{2\pi M_*(t)}{q\hbar\omega_{c0}} = O(1/q)$.
+*Topology.* Let $P_j$ be the isolated band projector. The residual estimate and the gap to all other energies imply $\|(I-P_j)u_j\|_2=o(1)$ uniformly. The normalized $P_j u_j$ thus gives a smooth frame on the BZ rectangle. In $x$ it glues by the constant $G$ above. In $y$, $k_y\mapsto k_y+2\pi/a$ translates $x_m$ by $-sL$, so reindexing $r$ gives the phase $\exp(is k_x L)$. The top-edge connection equals the bottom one minus $sL\,dk_x$. Stokes' formula gives flux $2\pi s$ with the convention in Section 1. This proves the lemma.
 
-**Step 4 (Duhamel bound on current error).**
-Rewriting (4) as $\frac{d}{dt}\langle\hat{\mathbf{v}}^{(q)}\rangle = -\frac{e}{m^*}\mathbf{E}(t) + \bm{\Omega}_c\langle\hat{\mathbf{v}}^{(q)}\rangle + \mathbf{r}^{(q)}(t)$, the remainder satisfies
-$$|r_x^{(q)}(t)| \le \frac{e|E_x(t)|}{2 m^* t_q}h(t) + \omega_{c0}(\tau_q - 1)\sqrt{\frac{2h(t)}{m^*}} + \frac{\omega_{c0}\tau_q}{2t_q}\sqrt{\langle\hat{A}^2\rangle}\sqrt{\frac{2h(t)}{m^*}} \le \frac{K(\mathbf{E}, t, \nu, \omega_{c0})}{q},$$
-and analogously for $|r_y^{(q)}(t)|$ (since $\langle I - \hat{C}_x\rangle \le h(t)/(2t_q)$ and $\frac{1}{2}|\langle\{I-\hat{C}_x, \hat{v}_y^{(q)}\}\rangle| \le \sqrt{\langle(I-\hat{C}_x)^2\rangle}\sqrt{\langle(\hat{v}_y^{(q)})^2\rangle}$ by Cauchy–Schwarz applied to the occupied-state trace). At $t = 0$, the filled bands obey $\langle\hat{\mathbf{v}}^{(q)}(0)\rangle = \frac{1}{|\nu|}\sum_{j=0}^{|\nu|-1}\langle\nabla_{\mathbf{k}} E_j^{(q)}(\mathbf{k})/\hbar\rangle_{\mathbf{k}} = \mathbf{0}$ by periodicity. Since $\|e^{\bm{\Omega}_c(t-s)}\| = 1$,
-$$\|\mathbf{J}_\nu^{(q)}(t) - \mathbf{J}_{\mathrm{LL},\nu}(t)\| = e n_\nu \left\|\int_0^t e^{\bm{\Omega}_c(t-s)}\mathbf{r}^{(q)}(s)\,ds\right\| \le \frac{e n_\nu}{q}\int_0^t \sqrt{2} K(\mathbf{E}, s, \nu, \omega_{c0})\,ds = O\!\left(\frac{1}{q}\right). \tag{7}$$
-Consequently, for any fixed Fourier window on $[0, T]$, $\|\mathbf{J}_\nu^{(q)}(n\omega) - \mathbf{J}_{\mathrm{LL},\nu}(n\omega)\| = O(1/q) \to 0$ uniformly over all $|\nu| \le \nu_{\max}$. Stacking $H_0 \oplus H_\nu^{(q)}$ yields rich nonzero $n \ge 2$ spectra whose differences across $C = C_0 + \nu$ vanish as $O(1/q)$. $\square$
+Consequently the first $|\nu|$ bands have total $C=\nu$ and a gap to the rest tending to $\Delta$, uniformly for fixed $\nu_{\max}$. After the stated shift they leave $(-g_0/2,g_0/2)$ empty for large enough $q$. The bandwidth grows on the scale of $q$ since $\|H^{(q)}\|\le8t_q$, the mean eigenvalue is $4t_q$, and the lowest eigenvalue stays bounded.
 
----
+### Proof of the current bound
 
-## 4. Numerical checks of Theorems 1 and 2
+Let $\langle\cdot\rangle$ denote the BZ average of the expectation in the evolved occupied states, divided by $|\nu|$, for $\nu\ne0$.
 
-Units: $\hbar = e = m^* = \omega_{c0} = \ell_B = 1$. Code and data: `hhg_solver.py`, `verify_theorem1_2.py` (`theorem1_2_data.json`), and `verify_theorem1_2_supp.py` (`theorem1_2_supp.json`).
+**Step 1. Discrete equation.** The magnetic translation relation gives
+$[T_x,T_y^{\pm1}]=\pm i\tan(\phi/2)\{T_x,T_y^{\pm1}\}$,
+where braces denote the anticommutator. Use this identity and its adjoint in $\dot v_\mu=[v_\mu,H^{(q)}]/(i\hbar)+\partial_t v_\mu$, with $\partial_t T_\mu=-iaeE_\mu T_\mu/\hbar$. The result is
+$$
+ \dot v_x=-\frac e{m^*}E_x C_x-\frac{\omega_c\tau_q}{2}\{C_x,v_y\},\qquad
+ \dot v_y=-\frac e{m^*}E_y C_y+\frac{\omega_c\tau_q}{2}\{C_y,v_x\},\qquad
+ \tau_q=\frac{\tan(\pi/q)}{\pi/q}=1+O(q^{-2}). \tag{4}
+$$
+These are full Heisenberg derivatives. The factors follow from $2t_q a^2/\hbar^2=1/m^*$ and $2t_q\phi/\hbar=\omega_c$.
 
-### 4.1 Exact operator and Kohn ODE checks
-- **Discrete Heisenberg identity (4):** Across $q \in \{6, 10, 16, 24\}$ and $s = \pm 1$, max error is $1.10 \times 10^{-14}$; $\min\lambda(2H - v_x^2 - v_y^2) \ge 0.0834 > 0$; $\min\lambda(H^2 + H + \frac{1}{4}I - A^2 - B^2) \ge 0.5828 > 0$ (stronger than the expectation-value bound (6)).
-- **Kohn ODE vs. analytic Eq. (2):** Exact linearity in $E_0$ and $\nu$ has error $0.0$; damped steady-state check ($\omega = 0.5, \gamma = 0.05, T = 600$) agrees with Eq. (2) to $1.68 \times 10^{-11}$; static limit $\sigma_{yx}(0) = 0.318310 = 2/(2\pi)$ (exact). For a 10-cycle $\sin^2$ pulse ($\omega = 0.37, E_0 = 1.0, \varepsilon = 0.5, \nu = 2$), the Hann-windowed spectrum has $|J_1| = 1.83 \times 10^{-1}$, $|J_2| = 1.73 \times 10^{-7}$, $|J_3| = 1.49 \times 10^{-6}$, $|J_4| = 1.89 \times 10^{-8}$, $|J_5| = 3.46 \times 10^{-9}$, $|J_7| = 5.10 \times 10^{-10}$.
+**Step 2. Energy control.** Write $H=H^{(q)}$, $h=\langle H\rangle$ and $s_2=\langle H^2\rangle$. From $\sin^2\theta\le2(1-\cos\theta)$ one has $v_x^2\le2A/m^*$ and $v_y^2\le2B'/m^*$. Thus $\partial_t H=-e\mathbf E\cdot\mathbf v$ and Cauchy–Schwarz give
+$$
+ |h'|\le e\|\mathbf E\|_2\sqrt{2h/m^*},\qquad
+ |s_2'|\le 2e\|\mathbf E\|_2\sqrt{s_2}\sqrt{2h/m^*}.
+$$
+Integrating, using positive regularizations of the square roots if necessary,
+$$
+ \sqrt{h(t)}\le\sqrt{h(0)}+\frac e{\sqrt{2m^*}}\int_0^t\|\mathbf E\|_2\,du,\qquad
+ \sqrt{s_2(t)}\le\sqrt{s_2(0)}+e\sqrt{\frac2{m^*}}\int_0^t\|\mathbf E\|_2\sqrt h\,du . \tag{5}
+$$
+By the lemma, $h(0)$ and $\sqrt{s_2(0)}$ are at most $|\nu|\Delta$ for sufficiently large $q$. Both moments stay bounded independently of $q$ on $[0,T]$.
 
-### 4.2 Harper–Hofstadter convergence to Kohn limit ($q \to \infty$)
+**Step 3. Noncommuting energies.** To bound the anticommutator errors in (4), we also need separate second moments. Use
+$$
+ D_x^\dagger D_xD_y^\dagger D_y=
+ (D_yD_x)^\dagger(D_yD_x)+(D_yD_x)^\dagger[D_x,D_y]+
+ D_x^\dagger[D_x,D_y^\dagger]D_y .
+$$
+Both commutator norms are bounded by $|\phi|$. For a unit vector $\psi$, take twice the real part of the expectation and multiply by $t_q^2$. The first two terms together are at least $-t_q^2\phi^2/2$ by $2u^2-2u|\phi|\ge-\phi^2/2$ with $u=\|D_yD_x\psi\|$. The last is at least $-t_q^2|\phi|(\|D_x\psi\|^2+\|D_y\psi\|^2)$. As $t_q|\phi|=\Delta/2$, averaging gives
+$$
+ \langle A^2+(B')^2\rangle
+ =s_2-\langle AB'+B'A\rangle
+ \le s_2+\tfrac{\Delta}{2}h+\tfrac{\Delta^2}{8}=O(1). \tag{6}
+$$
 
-**Strong-field pulse** ($\omega = 0.37, E_0 = 1.0, \varepsilon = 0.5, n_{\mathrm{cyc}} = 10$, peak $A_0 = E_0/\omega = 2.70$, $N_k = 6, N_t = 600$; Kohn $|J_1| = 0.183$ for $|\nu|=2$):
+**Step 4. Current error.** In $\frac d{dt}\langle\mathbf v\rangle=-e\mathbf E/m^*+\Omega_c\langle\mathbf v\rangle+\mathbf r$, equation (4) and $I-C_x=A/(2t_q)$ give
+$$
+ |r_x|\le\frac{e|E_x|h}{2m^* t_q}
+ +\omega_{c0}|\tau_q-1|\sqrt{2h/m^*}
+ +\frac{\omega_{c0}\tau_q}{2t_q}\sqrt{\langle A^2\rangle}\sqrt{2h/m^*}.
+$$
+The last term uses $|\langle\{A,v_y\}\rangle|/2\le\sqrt{\langle A^2\rangle\langle v_y^2\rangle}$. The $y$ estimate uses $B'$ instead of $A$. By (5)–(6) and $t_q=q\Delta/(4\pi)$, the time integral of $\|\mathbf r\|_2$ is $O(1/q)$ on the fixed interval. Initially the mean velocity vanishes by averaging the band-energy gradients over the BZ. Using (1) and orthogonality of the rotation,
+$$
+ \|\mathbf J_\nu^{(q)}(t)-\mathbf J_{\rm LL,\nu}(t)\|_2
+ =e n_\nu\left\|\int_0^t e^{\Omega_c(t-u)}\mathbf r(u)\,du\right\|_2
+ \le\frac{K_\nu(\mathbf E,T)}{q} . \tag{7}
+$$
 
-| $q$ | $\nu$ | $C_{\mathrm{FHS}}$ | Gap $g_q$ | $\max_t\|\mathbf{J}^{(q)} - \mathbf{J}_{\mathrm{LL}}\|$ | $H_1$ | $H_3$ | $H_5$ | $H_7$ |
-|---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| 8 | $+2$ | $+2.0000$ | 0.584 | $3.94 \times 10^{-1}$ | 0.0173 | $5.64 \times 10^{-3}$ | $7.06 \times 10^{-4}$ | $1.14 \times 10^{-4}$ |
-| 16 | $+1$ | $+1.0000$ | 0.905 | $1.07 \times 10^{-1}$ | 0.0749 | $5.69 \times 10^{-3}$ | $9.54 \times 10^{-4}$ | $2.01 \times 10^{-4}$ |
-| 16 | $+2$ | $+2.0000$ | 0.813 | $3.17 \times 10^{-1}$ | 0.0981 | $1.15 \times 10^{-2}$ | $1.76 \times 10^{-3}$ | $3.28 \times 10^{-4}$ |
-| 16 | $+3$ | $+3.0000$ | 0.724 | $5.49 \times 10^{-1}$ | 0.1011 | $1.67 \times 10^{-2}$ | $2.44 \times 10^{-3}$ | $3.14 \times 10^{-4}$ |
-| 16 | $-2$ | $-2.0000$ | 0.813 | $7.69 \times 10^{-2}$ | 0.1005 | $7.95 \times 10^{-3}$ | $6.87 \times 10^{-4}$ | $1.19 \times 10^{-4}$ |
-| 24 | $+2$ | $+2.0000$ | 0.873 | $8.67 \times 10^{-2}$ | 0.1960 | $8.86 \times 10^{-3}$ | $5.33 \times 10^{-4}$ | $1.81 \times 10^{-4}$ |
-| 24 | $-2$ | $-2.0000$ | 0.873 | $3.29 \times 10^{-2}$ | 0.1034 | $3.74 \times 10^{-3}$ | $6.08 \times 10^{-5}$ | $1.34 \times 10^{-6}$ |
-| 32 | $+1$ | $+1.0000$ | 0.952 | $1.60 \times 10^{-2}$ | 0.0955 | $2.18 \times 10^{-3}$ | $5.11 \times 10^{-5}$ | $2.71 \times 10^{-6}$ |
-| 32 | $+2$ | $+2.0000$ | 0.904 | $5.33 \times 10^{-2}$ | 0.1997 | $4.87 \times 10^{-3}$ | $1.90 \times 10^{-4}$ | $1.57 \times 10^{-5}$ |
-| 32 | $+3$ | $+3.0000$ | 0.858 | $1.37 \times 10^{-1}$ | 0.3110 | $1.02 \times 10^{-2}$ | $9.56 \times 10^{-4}$ | $1.77 \times 10^{-4}$ |
-| 32 | $-2$ | $-2.0000$ | 0.904 | $2.40 \times 10^{-2}$ | 0.1026 | $2.58 \times 10^{-3}$ | $4.23 \times 10^{-5}$ | $8.93 \times 10^{-7}$ |
+One explicit choice of constant illustrates the dependence on pulse duration. Put $I=\int_0^T\|\mathbf E(u)\|_2\,du$,
+$$
+ h_*=\left(\sqrt{|\nu|\Delta}+\frac{eI}{\sqrt{2m^*}}\right)^2,\quad
+ M_*=\sqrt{h_*^2+\tfrac{\Delta}2 h_*+\tfrac{\Delta^2}8},\quad
+ v_*=\sqrt{2h_*/m^*}.
+$$
+Inserting the first inequality of (5) under the second integral gives $h,\sqrt{s_2}\le h_*$. For $x=\pi/q\le\pi/4$, $\tau_q\le 2$ and $\tau_q-1=x^{-1}\int_0^x\tan^2 u\,du\le 2x^2/3$. Using these in the two component bounds above gives, for $q\ge4$ satisfying the initial energy bounds,
+$$
+ K_\nu=e n_\nu\left[
+ \frac{2\pi e h_* I}{m^*\Delta}
+ +\sqrt2\,\omega_{c0}T v_*
+ \left(\frac{\pi^2}{6}+\frac{4\pi M_*}{\Delta}\right)\right] .
+$$
+This is a sufficient upper bound. The numerical data below are not estimates of its optimal value.
 
-(Note: at $q = 6, \nu = +3$, half-filling hits a Dirac node $g_6 = 0$, which is why $q \ge q_0(\nu_{\max})$ is required; for all $q \ge 8$ and $|\nu| \le 3$, the gap stays $\ge 0.460$ and rises monotonically toward $1$.) Time-step and $k$-grid convergence at $q = 16, \nu = 2$: $(N_k, N_t) = (6, 600)$ vs. $(10, 600)$ gives $H_1 = 0.0981$ vs. $0.0984$, $H_3 = 1.15 \times 10^{-2}$ vs. $1.09 \times 10^{-2}$, $H_5 = 1.76 \times 10^{-3}$ vs. $1.54 \times 10^{-3}$; $(6, 600)$ vs. $(6, 1200)$ gives $H_1 = 0.0981$ vs. $0.0980$, $H_3 = 1.150 \times 10^{-2}$ vs. $1.152 \times 10^{-2}$, $H_5 = 1.758 \times 10^{-3}$ vs. $1.761 \times 10^{-3}$.
+### What follows for different Chern numbers
 
-**Asymptotic scaling check** ($\omega = 0.5, E_0 = 0.5, \varepsilon = 0.5, n_{\mathrm{cyc}} = 10, \nu = +2, N_k = 4, N_t = 600$; Kohn $H_1 = 0.1148, H_3 = 1.03 \times 10^{-8}, H_5 = 3.00 \times 10^{-10}$):
+Take $K_i$ to be the maximum of the constants in (7) over the fixed pulses for filling $\nu_i$. By Section 1, projection of the error costs at most a factor one. A common compatible base cancels, giving
+$$
+ \boxed{\displaystyle
+ D^{(q)}_2-D^{(q)}_1=
+ D^{\rm L}_{\nu_2}-D^{\rm L}_{\nu_1}+R^{(q)},\qquad
+ \|R^{(q)}\|_\infty\le(K_1+K_2)/q .} \tag{8}
+$$
+In particular the raw distance converges to $L_{12}$. When $L_{12}<\epsilon$, choose $q$ large enough for the spectral gap and for $(K_1+K_2)/q<\epsilon-L_{12}$. The indistinguishable observation in (A) proves the conditional noise claim. No conclusion about an arbitrary raw pulse set follows from field boundedness alone. The constants depend on duration, and no interchange with a long-time limit is used. The raw differences across $C$ vanish as $O(1/q)$ **only when the projected linear difference is zero**. $\square$
 
-| $q$ | $a_q A_0$ | Gap $g_q$ | $\max_t\|\mathbf{J}^{(q)} - \mathbf{J}_{\mathrm{LL}}\|$ | $H_1$ | $H_3$ | $H_5$ |
+## 4. Finite-pulse checks
+
+We use $\hbar=e=m^*=\omega_{c0}=\ell_B=1$. The common pulse convention in `hhg_solver.py`, with orientation and carrier phase zero, is
+$$
+ \mathbf A(t)=-\frac{E_0}{\omega\sqrt{1+\eta^2}}\sin^2(\pi t/T)
+        (\cos\omega t,\eta\sin\omega t),\quad
+ T=\frac{2\pi N}{\omega},\quad \mathbf E=-\dot{\mathbf A}
+$$
+on $[0,T]$ and zero outside. Here $\eta$ is ellipticity (`eps` in code) and $N$ is the number of cycles. $E_0/\omega$ is a vector potential scale before polarization normalization. Write $H_n=\|F_{pn}[\mathbf J]\|_2$. Unless specified otherwise, numerical spectra use $t_j=jT/N_t$, $0\le j<N_t$, the symmetric Hann $w_j=\sin^2(\pi j/(N_t-1))$, and the FFT bin $nN$ divided by $\sum_jw_j$. A norm of a **difference** is always taken after subtracting the two complex vectors.
+
+### 4.1 Linear signal at the recorded harmonics
+
+`verify_pulse_windows.py` writes `pulse_windows.json`. It compares the original RK4 current and FFT with an independent mode expansion of (1). In the following, the continuous Hann is $w(t)=\sin^2(\pi t/T)$ with normalization $T/2$. Its samples on the endpoint-excluded grid form the **periodic** Hann $\sin^2(\pi j/N_t)$, slightly different from the symmetric window in the original code.
+
+**Mode calculation.** Let $\kappa=2\pi/T$, $b=\omega_c/\kappa$, and write $-(A_x+iA_y)=\sum_m a_m e^{im\kappa t}$, where
+$$
+ m=\sigma N+r,\qquad
+ a_m=\frac{E_0(1+\sigma\eta)c_r}{2\omega\sqrt{1+\eta^2}},
+ \quad \sigma=\pm1,\quad c_0=\tfrac12,\quad c_{-1}=c_{+1}=-\tfrac14.
+$$
+For the examples $b$ differs from all six forcing indices $m$. The solution with zero initial current is
+$$
+ J_x+iJ_y=\frac{|\nu|}{2\pi}\sum_m\frac{m a_m}{m-b}
+ \left(e^{im\kappa t}-e^{ib\kappa t}\right). \tag{9}
+$$
+The second exponential enforces the initial condition. It is linear in the drive through its coefficient. Both real components are projected separately, as in Section 1.
+
+**Four-cycle example.** Take $\nu_1=1,\nu_2=2$, $N=4$, $\omega=0.5$, $E_0=\eta=0.5$. The free cyclotron mode is at $b=8=2N$, exactly the second harmonic. The forced indices $\pm3,\pm4,\pm5$ miss that bin even after the Hann shifts of $0,\pm1$. The sum $\sum_m m a_m/(m-8)=217/(2145\sqrt5)$. A circular phasor of modulus $u$ here contributes norm $u/\sqrt2$ in the two positive-frequency Cartesian projections. Thus
+$$
+ \|F_{p2}[\mathbf J_{\rm LL,2}-\mathbf J_{\rm LL,1}]\|_2
+ =\frac{217}{4290\pi\sqrt{10}}=0.00509157997\ldots .
+$$
+Dividing the Hann integral by $T$ instead gives $0.00254578998\ldots$. For the discrete symmetric Hann, changing the denominator from $\sum_j w_j$ to $N_t$ multiplies the answer by $(N_t-1)/(2N_t)$.
+
+| $N_t$ | RK4, divide by $\sum w_j$ | RK4, divide by $N_t$ | RK4 error vs (9), same symmetric window and $\sum w_j$ |
+|---:|---:|---:|---:|
+| 300 | 0.005085211 | 0.002534130 | $8.43\times10^{-7}$ |
+| 600 | 0.005088419 | 0.002539969 | $5.28\times10^{-8}$ |
+| 1200 | 0.005090003 | 0.002542880 | $3.31\times10^{-9}$ |
+| 2400 | 0.005090792 | 0.002544336 | $2.07\times10^{-10}$ |
+| 4800 | 0.005091186 | 0.002545063 | $1.29\times10^{-11}$ |
+
+The last column is a complex-vector error at fixed sampling. The remaining change with $N_t$ includes the changing window. This pulse violates the hypothesis at, for instance, $\epsilon=10^{-5}$. Increasing $q$ or decreasing $|\lambda|$ retains the linear contribution.
+
+**Two-parameter check.** For $N=10$, take all six combinations $(\eta,E_0)\in\{0,0.5,1\}\times\{1,1.5\}$ and orders $2,3,4,5,7$. The table uses (9) with the same pair $+1,+2$. The maxima include every recorded bin.
+
+| $\omega$ | Hann and normalization | $L_{12}$ | Largest individual Landau signal |
+|---:|---|---:|---:|
+| 0.37 | continuous, $T/2$ | $1.027\times10^{-6}$ | $2.053\times10^{-6}$ |
+| 0.37 | symmetric, $\sum w_j$, $N_t=600$ | $1.208\times10^{-6}$ | $2.415\times10^{-6}$ |
+| 0.40 | continuous, $T/2$ | $0$ | $0$ |
+| 0.40 | symmetric, $\sum w_j$, $N_t=600$ | $6.260\times10^{-8}$ | $1.252\times10^{-7}$ |
+
+All four rows satisfy the condition for $\epsilon=10^{-5}$. This checks the Landau term alone. For example, in the second row one must also make the sum of the two approximation errors less than $10^{-5}-L_{12}$ using (3) or (7). We make no assertion that a particular small $q$ in the tables below already suffices.
+
+**An exact zero for a finite window.** At $N=10,\omega=0.4$ the forced bins are $\pm9,\pm10,\pm11$ and the cyclotron bin has $|b|=25$ for either sign of $B$. Taking real and imaginary parts includes their reflections. Multiplication by the continuous Hann shifts these integer indices by at most one. None reaches $10n$ for **any** $n\ge2$. Fourier orthogonality gives the exact zero in the table for any amplitude and ellipticity, independently of $\nu$. This supplies pulse sets for which the two bounds give ambiguity at every positive tolerance, with the choice of $q$ or $\lambda$ depending on that tolerance. The periodic sampled Hann also gives zero up to roundoff on this grid (maximum individual amplitude below $2\times10^{-16}$). The symmetric sampled Hann need not.
+
+**A finite perturbation within the margin.** For the last continuous example use a square magnetic cell of side $\sqrt{2\pi}$ and $V(x)=\cos(Gx)+\tfrac12\sin(2Gx)$ with $G=\sqrt{2\pi}$. Then $\|V\|_\infty\le3/2$ and $\|\nabla V\|_\infty\le2G$. For $+1,+2$, $\lambda=10^{-8}$ and $T=50\pi$, (3) bounds the sum of the errors by
+$$
+ 10^{-8}\frac{3}{2\pi}\,2\sqrt{2\pi}\,(1+50\pi)<3.79\times10^{-6}.
+$$
+The perturbed gap is at least $1-3\times10^{-8}$. With $L_{12}=0$ this gives an explicit pair for $\epsilon=10^{-5}$ at the same two-parameter scan. The lattice result uses the large-$q$ bound (8) separately.
+
+### 4.2 Direct comparison of two lattice fillings
+
+For the four-cycle pulse of Section 4.1, let $d_q$ and $d_{\rm L}$ be the two-component complex differences at $n=2$ ($+2$ minus $+1$) on the lattice and in (9), respectively. With the original $N_t=600$ symmetric Hann, $\|d_{\rm L}\|_2=0.00508841585$ from exact current samples. The $q$ limit in this table holds the window and output times fixed.
+
+| $q$ | Raw $\|d_q\|_2$ | Error $\|d_q-d_{\rm L}\|_2$ | $q\|d_q-d_{\rm L}\|_2$ |
+|---:|---:|---:|---:|
+| 32 | 0.00697023 | 0.011842 | 0.379 |
+| 64 | 0.00724067 | 0.009857 | 0.631 |
+| 128 | 0.00610457 | 0.005204 | 0.666 |
+| 256 | 0.00554937 | 0.002595 | 0.664 |
+| 512 | 0.00530399 | 0.001287 | 0.659 |
+| 1024 | 0.00519217 | 0.000640 | 0.655 |
+
+Equation (8) concerns the third column. The raw norm in the second column is approaching a nonzero value. In particular, loss of relative phase information by subtracting two norms would give a different error estimate.
+
+For comparison, with $N=10,\omega=0.4,E_0=1,\eta=0.5$ and a **periodic** Hann on $N_t=1200$ samples, the linear term vanishes by Section 4.1. The raw **third**-harmonic differences at $q=64,128,256,512$ are $9.93\times10^{-4}$, $4.67\times10^{-4}$, $2.31\times10^{-4}$ and $1.15\times10^{-4}$. These two tests illustrate the distinction between a residual and the raw data.
+
+**Numerics and error checks.** `verify_lattice_windows.py` writes `lattice_windows.json`, including the complex components. For equal positive field, the lower occupied state cancels in the difference, so one can propagate just the initially second band. The $x$ hopping is diagonal in the site Fourier basis and the $y$ hopping in the site basis. We use symmetric half-$y$, full-$x$, half-$y$ steps at the midpoint field, composed with relative time increments $(c,1-2c,c)$, $c=1/(2-2^{1/3})$. We take two such composite steps per output interval in the four-cycle run and three in the ten-cycle run. The $2\times2$ momentum mesh uses the reduced $k_y$ period $2\pi/(qa)$ because shifting by this amount conjugates the Hamiltonian and velocities by a fixed cyclic site shift for the whole pulse.
+
+* For the four-cycle case at $q=16$ on a $3\times3$ mesh, separate full-zone runs of the original dense midpoint solver at $600,1200,2400$ times, sampled back at the same 600 output times, differ from the split calculation in $d_q$ by $1.41\times10^{-6}$, $3.52\times10^{-7}$ and $8.80\times10^{-8}$. The reduced and full grids here agree up to cyclic shifts since $3$ and $16$ are coprime.
+* At $q=32$ and $1024$ the largest changes across the five orders $2,3,4,5,7$ from increasing $2\times2$ to $3\times3$ were $1.86\times10^{-8}$ and below $10^{-14}$, respectively. Doubling the number of internal steps at fixed output times changed these orders by at most $2.39\times10^{-8}$ at the tested endpoints. These differences are numerical diagnostics. The estimates in Section 3 are for the exact evolution.
+
+### 4.3 Additional checks at fixed filling
+
+**Operator checks.** For $q=6,10,16,24$, both signs and $\mathbf k=(0.23,-0.41)$, the largest Frobenius error in the commutator part of (4) is below $1.2\times10^{-14}$. The smallest eigenvalues of $2H-v_x^2-v_y^2$ and $H^2+H/2+I/8-A^2-(B')^2$ exceed $0.083$ and $0.198$ respectively in these tests (`theorem1_2_data.json`). For the separate damped steady-state check of (2) with $\omega=0.5$, damping $0.05$ and final time 600, the largest component discrepancy over the last 4000 samples is $1.68\times10^{-11}$ (`theorem1_2_supp.json`). The finite pulses use zero damping.
+
+**Strong-field pulse.** The following data in `theorem1_2_data.json` use $\omega=0.37$, $E_0=1$, $\eta=0.5$, $N=10$, $N_k=6$ per direction, $N_t=600$ and an $8\times8$ FHS mesh. The time error $e_t=\max_j\|\mathbf J_\nu^{(q)}(t_j)-\mathbf J_{\rm LL,\nu}(t_j)\|_2$ compares each filling with its own RK4 Landau current. $H_n$ gives raw bins. The gaps are estimates on the FHS mesh.
+
+| $q$ | $\nu$ | $C_{\rm FHS}$ | Gap | $e_t$ | $H_1$ | $H_2$ | $H_3$ | $H_5$ | $H_7$ |
+|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| 8 | +2 | +2.000 | 0.584 | $3.94\times10^{-1}$ | 0.0173 | $4.23\times10^{-3}$ | $5.64\times10^{-3}$ | $7.06\times10^{-4}$ | $1.14\times10^{-4}$ |
+| 16 | +1 | +1.000 | 0.905 | $1.07\times10^{-1}$ | 0.0749 | $1.09\times10^{-3}$ | $5.69\times10^{-3}$ | $9.54\times10^{-4}$ | $2.01\times10^{-4}$ |
+| 16 | +2 | +2.000 | 0.813 | $3.17\times10^{-1}$ | 0.0981 | $1.72\times10^{-3}$ | $1.15\times10^{-2}$ | $1.76\times10^{-3}$ | $3.28\times10^{-4}$ |
+| 16 | +3 | +3.000 | 0.724 | $5.49\times10^{-1}$ | 0.1011 | $7.27\times10^{-3}$ | $1.67\times10^{-2}$ | $2.44\times10^{-3}$ | $3.14\times10^{-4}$ |
+| 16 | -2 | -2.000 | 0.813 | $7.69\times10^{-2}$ | 0.1005 | $1.02\times10^{-3}$ | $7.95\times10^{-3}$ | $6.87\times10^{-4}$ | $1.19\times10^{-4}$ |
+| 24 | +2 | +2.000 | 0.873 | $8.67\times10^{-2}$ | 0.1960 | $2.42\times10^{-3}$ | $8.86\times10^{-3}$ | $5.33\times10^{-4}$ | $1.81\times10^{-4}$ |
+| 24 | -2 | -2.000 | 0.873 | $3.29\times10^{-2}$ | 0.1034 | $2.90\times10^{-5}$ | $3.74\times10^{-3}$ | $6.08\times10^{-5}$ | $1.34\times10^{-6}$ |
+| 32 | +1 | +1.000 | 0.952 | $1.60\times10^{-2}$ | 0.0955 | $1.02\times10^{-5}$ | $2.18\times10^{-3}$ | $5.11\times10^{-5}$ | $2.71\times10^{-6}$ |
+| 32 | +2 | +2.000 | 0.904 | $5.33\times10^{-2}$ | 0.1997 | $3.41\times10^{-4}$ | $4.87\times10^{-3}$ | $1.90\times10^{-4}$ | $1.57\times10^{-5}$ |
+| 32 | +3 | +3.000 | 0.858 | $1.37\times10^{-1}$ | 0.3110 | $1.55\times10^{-3}$ | $1.02\times10^{-2}$ | $9.56\times10^{-4}$ | $1.77\times10^{-4}$ |
+| 32 | -2 | -2.000 | 0.904 | $2.40\times10^{-2}$ | 0.1026 | $1.94\times10^{-7}$ | $2.58\times10^{-3}$ | $4.23\times10^{-5}$ | $8.93\times10^{-7}$ |
+
+At $q=6,\nu=3$ the sampled gap is numerically zero, so we exclude that point from the gapped comparisons. At $q=16,\nu=2$, raising $N_k$ from 6 to 10 at $N_t=600$ changes $H_3$ from $1.15\times10^{-2}$ to $1.09\times10^{-2}$ and $H_5$ from $1.76\times10^{-3}$ to $1.54\times10^{-3}$. Raising $N_t$ from 600 to 1200 at $N_k=6$ gives $H_3=1.152\times10^{-2}$ and $H_5=1.761\times10^{-3}$. These are finite-grid diagnostics.
+
+**Second pulse.** The data in `theorem1_2_supp.json` use $\omega=0.5$, $E_0=0.5$, $\eta=0.5$, $N=10$, $\nu=+2$, $N_k=4$, $N_t=600$. The corresponding RK4 Landau bins are $H_1=0.1148$, **$H_2=1.543\times10^{-3}$**, $H_3=1.03\times10^{-8}$ and $H_5=2.99\times10^{-10}$. A small signal at the odd orders does not settle the condition at $n=2$.
+
+| $q$ | Gap | $e_t$ | $H_1$ | $H_2$ | $H_3$ | $H_5$ |
 |---:|---:|---:|---:|---:|---:|---:|
-| 8 | 0.886 | 0.5842 | $2.64 \times 10^{-1}$ | 0.0217 | $2.12 \times 10^{-3}$ | $5.89 \times 10^{-4}$ |
-| 12 | 0.724 | 0.7514 | $1.79 \times 10^{-1}$ | 0.0691 | $2.80 \times 10^{-3}$ | $6.14 \times 10^{-4}$ |
-| 16 | 0.627 | 0.8128 | $1.26 \times 10^{-1}$ | 0.1041 | $3.79 \times 10^{-3}$ | $6.27 \times 10^{-4}$ |
-| 24 | 0.512 | 0.8734 | $6.38 \times 10^{-2}$ | 0.1407 | $1.80 \times 10^{-3}$ | $9.59 \times 10^{-5}$ |
-| 32 | 0.443 | 0.9043 | $3.93 \times 10^{-2}$ | 0.1311 | $7.83 \times 10^{-4}$ | $1.24 \times 10^{-5}$ |
-| 48 | 0.362 | 0.9357 | $2.45 \times 10^{-2}$ | 0.1243 | $3.73 \times 10^{-4}$ | $2.30 \times 10^{-6}$ |
+| 8 | 0.5842 | $2.64\times10^{-1}$ | 0.0217 | $2.59\times10^{-3}$ | $2.12\times10^{-3}$ | $5.89\times10^{-4}$ |
+| 12 | 0.7514 | $1.79\times10^{-1}$ | 0.0691 | $1.28\times10^{-3}$ | $2.80\times10^{-3}$ | $6.14\times10^{-4}$ |
+| 16 | 0.8128 | $1.26\times10^{-1}$ | 0.1041 | $8.54\times10^{-4}$ | $3.79\times10^{-3}$ | $6.27\times10^{-4}$ |
+| 24 | 0.8734 | $6.38\times10^{-2}$ | 0.1407 | $1.48\times10^{-4}$ | $1.80\times10^{-3}$ | $9.59\times10^{-5}$ |
+| 32 | 0.9043 | $3.93\times10^{-2}$ | 0.1311 | $2.50\times10^{-4}$ | $7.83\times10^{-4}$ | $1.24\times10^{-5}$ |
+| 48 | 0.9357 | $2.45\times10^{-2}$ | 0.1243 | $1.37\times10^{-4}$ | $3.73\times10^{-4}$ | $2.30\times10^{-6}$ |
 
-Log–log slopes for $q \ge 12$: time error $-1.48$, $H_3$ slope $-1.63$, $H_5$ slope $-4.37$ — all strictly faster than the proved $O(q^{-1})$ upper bound (7). (Note why $H_1$ is suppressed at small $q$: at $q = 8, E_0 = 1.0, \omega = 0.37$, the Peierls angle is $a_q A_0 = 2.39$ rad, causing strong lattice Bloch oscillations before converging to the Kohn value as $q \to \infty$.)
+The fits over the five $q\ge12$ points give log–log slopes $-1.48$ for the time error, $-1.63$ for raw $H_3$ and $-4.37$ for raw $H_5$. These describe that finite range only. Equation (7) bounds the error relative to the exact linear current, so the last two fits cannot be extrapolated to claim zero raw signal.
 
-**Two-parameter scan** ($\varepsilon, E_0$) at $\nu = 2, \omega = 0.37$: across $(\varepsilon, E_0) \in \{(0, 1.0), (0, 1.5), (1, 1.0), (1, 1.5), (0.5, 1.5)\}$, $H_3$ at $q = 32$ lies in $[2.40 \times 10^{-3}, 2.24 \times 10^{-2}]$ while $H_1$ lies in $[0.158, 0.219]$ (at $E_0 = 1.5, q = 32$, $a_q A_0 = 1.80$ rad so larger $q$ is needed to enter the asymptotic $q^{-1}$ tail, whereas at $E_0 = 1.0, \varepsilon = 1.0$, time error drops $0.434 \to 0.297 \to 0.051$ across $q = 8, 16, 32$).
+**Two-parameter scan.** For $\nu=2,\omega=0.37,N=10$ and $(\eta,E_0)\in\{(0,1),(0,1.5),(1,1),(1,1.5),(0.5,1.5)\}$, the raw $H_3$ at $q=32$ ranges from $2.40\times10^{-3}$ to $2.24\times10^{-2}$. The Landau terms for these pulses are included in the six-pulse scan of Section 4.1.
 
-### 4.3 Decoupled stack with rich nonzero HHG ($H_0 = \mathcal{H}_2$ slice, $C_0 = -2$)
+### 4.4 Decoupled stack with nonzero harmonics
 
-Stacking $H_0 = \mathcal{H}_2(k_x, k_y; k_z = 0, M_0 = 2.0, t = t_{xy} = 1)$ (`arXiv:2612.36038` Eq. 18; $C_0 = -2, g_0 = 1.299$, base harmonics $H_1 = 0.1004, H_3 = 7.22 \times 10^{-3}, H_5 = 4.16 \times 10^{-3}, H_7 = 2.19 \times 10^{-3}$) with $H_\nu^{(q)}$ ($\nu \in \{-2, 0, +1, +2, +3\}$, total $C \in \{-4, -2, -1, 0, +1\}$) at $q = 32$ gives relative differences $\|\Delta\mathbf{J}(n\omega)\|/\|\mathbf{J}_0(n\omega)\|$:
+Here the common layer $H_0$ is the $\mathcal H_2$ model of Section 5 with $M_0=2$ and $C_0=-2$. We use the strong-field pulse of Section 4.3. For this stack take the base lattice spacing $a_0=\sqrt{\pi}/2=2a_{32}$ so the layers at $q=32$ have a common supercell of sides $32a_{32}$ and $2a_{32}$. Zone folding leaves each layer's Chern number unchanged since the curvature trace sums over the folded copies of its BZ. Energy offsets may be chosen to align the insulating gaps without affecting currents. This is a model of decoupled sectors with separately specified static hoppings, driven by the same uniform field.
 
-| $\nu$ | $C_{\mathrm{tot}}$ | $\Delta H_1/H_{0,1}$ | $\Delta H_3/H_{0,3}$ | $\Delta H_5/H_{0,5}$ | $\Delta H_7/H_{0,7}$ |
+In the dimensionless momentum of $\mathcal H_2$, the vector potential enters as $a_0\mathbf A$ and the current prefactor is $1/a_0$ (velocity factor $a_0$, density factor $1/a_0^2$). On a $40\times40$ base mesh with $N_t=600$ the base amplitudes $H_{0,n}$ for $n=1,3,5,7$ are $0.1022$, $0.007350$, $0.005214$ and $0.001541$. The table gives ratios $r_n=\|F_{pn}[\mathbf J_{\rm stack}-\mathbf J_0]\|_2/H_{0,n}$ from `theorem1_2_data.json`. The fundamental is shown only for comparison.
+
+| $\nu$ | $C_{\rm tot}$ | $r_1$ | $r_3$ | $r_5$ | $r_7$ |
 |---:|---:|---:|---:|---:|---:|
-| $-2$ | $-4$ | $1.02$ | $3.57 \times 10^{-1}$ | $1.02 \times 10^{-2}$ | $4.07 \times 10^{-4}$ |
-| $0$ | $-2$ | $0$ | $0$ | $0$ | $0$ |
-| $+1$ | $-1$ | $9.51 \times 10^{-1}$ | $3.02 \times 10^{-1}$ | $1.23 \times 10^{-2}$ | $1.24 \times 10^{-3}$ |
-| $+2$ | $0$ | $1.99$ | $6.75 \times 10^{-1}$ | $4.56 \times 10^{-2}$ | $7.18 \times 10^{-3}$ |
-| $+3$ | $+1$ | $3.10$ | $1.42$ | $2.30 \times 10^{-1}$ | $8.08 \times 10^{-2}$ |
+| $-2$ | $-4$ | 1.00 | 0.350 | 0.00811 | 0.000579 |
+| $0$  | $-2$ | 0 | 0 | 0 | 0 |
+| $+1$ | $-1$ | 0.934 | 0.296 | 0.00981 | 0.00176 |
+| $+2$ | $0$  | 1.95 | 0.663 | 0.0364 | 0.0102 |
+| $+3$ | $+1$ | 3.04 | 1.39 | 0.183 | 0.115 |
 
-At $q = 32$ the lattice stacks are not yet close for the third harmonic, which still differs by $30\%$–$142\%$; $H_5$ and $H_7$ agree for $C \in \{-4, -2, -1, 0\}$ to $\le 4.6\%$ and $\le 0.72\%$. The fundamental differs by $95\%$–$310\%$. That the $n \ge 2$ differences vanish as $q \to \infty$ rests on the proof of Theorem 2, not on this table.
+For nonzero $\nu$, the change in the third-harmonic vector at $q=32$ is about $30\%$ to $139\%$ of the base amplitude. For comparisons of two stacks, the common base cancels. Equation (8) leaves the **difference of the two windowed Landau currents** in the large-$q$ limit. This table does not establish vanishing differences or satisfaction of a specified noise threshold.
 
-### 4.4 Periodic inversion-breaking scalar potential (Corollary 1)
+### 4.5 Periodic scalar potential on a finite lattice
 
-At $q = 20, \nu = +2$ with $V_m = \lambda[\cos(2\pi m/q) + 0.5\sin(4\pi m/q)]$, subtracting $\mathbf{J}(\lambda = 0)$ isolates the potential-induced anharmonic emission (avoiding spectral leakage from the finite-pulse cyclotron transient at $\omega_c/0.37 = 2.70\omega$): for $\lambda = 0.005, 0.01, 0.02, 0.05, 0.10, 0.20$, the gap stays in $[0.800, 0.848]$, $C_{\mathrm{FHS}} = +2.0000$ at every value, and $\|\mathbf{J}_\lambda(2\omega) - \mathbf{J}_0(2\omega)\|$ grows roughly linearly for small $\lambda$: $4.65 \times 10^{-5}$ ($\Delta H_2/\lambda = 9.29 \times 10^{-3}$), $9.85 \times 10^{-5}$ ($9.85 \times 10^{-3}$), $2.18 \times 10^{-4}$ ($1.09 \times 10^{-2}$), $6.75 \times 10^{-4}$ ($1.35 \times 10^{-2}$), $1.71 \times 10^{-3}$ ($1.71 \times 10^{-2}$), $1.97 \times 10^{-3}$ ($9.84 \times 10^{-3}$). Small-$\lambda$ ($\le 0.05$) log–log slopes are $1.16$ ($\Delta H_2$) and $1.49$ ($\Delta H_3$), consistent with the exact $O(|\lambda|)$ bound (3).
+For $q=20,\nu=+2$ and the strong-field pulse of Section 4.3, take $V_m=\lambda[\cos(2\pi m/q)+0.5\sin(4\pi m/q)]$. In `theorem1_2_supp.json`, at $\lambda=0.005,0.01,0.02,0.05,0.10,0.20$ the sampled gaps range from $0.7997$ to $0.8478$ and $C_{\rm FHS}=2$ to numerical precision. The corresponding values of $\|F_{p2}[\mathbf J_\lambda-\mathbf J_{\lambda=0}]\|_2$ are $4.65\times10^{-5}$, $9.85\times10^{-5}$, $2.18\times10^{-4}$, $6.75\times10^{-4}$, $1.71\times10^{-3}$ and $1.97\times10^{-3}$. This comparison at **one filling** measures the change induced by the potential, including changes in linear response. It neither isolates the nonlinear current nor tests the continuum bound (3) directly.
 
 ---
 
-## 5. Fixed band number, lattice constant, gap and bandwidth: examples
+## 5. Examples with bounded band count and bandwidth
 
-The Hofstadter sequence in Theorem 2 keeps $g_q \ge g_0 > 0$ fixed but sends $d = q \to \infty$ and $W_q \propto q \to \infty$. Inside the uniformly bounded class $\mathcal{C}(d, g, W)$ (fixed $d$, fixed lattice constant $a = 1$, direct gap $\ge g$, bandwidth $\le W$), we have only the following examples (data in `theorem3_data.json` and `theorem3a_exact.json`).
+Section 3 lets $q$ grow without bound. Here we keep a fixed lattice spacing and a finite number of orbitals per model. Only the mirror argument in Section 5.2 gives exact equality of a measured channel for distinct integers, and it concerns a restricted measurement.
 
-### 5.1 Example (a): one $C = 0$ and one $C = -2$ model with matching $n=2,3$ harmonics for four drives
+In the dimensionless momenta used for the square lattice ($a=1$ here) write $x=k_x,\ y=k_y$. The first two models are the $k_z=0$ slices of Eqs. (17)–(18) of González et al. (Section 6), with unit hoppings,
+$$
+ \mathcal H_1=\sin x\,\sigma_x+\sin y\,\sigma_y+(M_0-1-\cos x-\cos y)\sigma_z,
+$$
+$$
+ \mathcal H_2=(\cos y-\cos x)\sigma_x+\sin x\sin y\,\sigma_y+
+ (M_0-1-\cos x-\cos y)\sigma_z .
+$$
+For $H=\mathbf d\cdot\boldsymbol\sigma$ the lower-band Chern number in Section 1 is the degree of $\mathbf d/\|\mathbf d\|_2$, by substituting $P=(I-\mathbf d\cdot\boldsymbol\sigma/\|\mathbf d\|_2)/2$. At $M_0=2$ the south pole occurs only at $(0,0)$ for both models. There $d_x+i d_y$ has leading term $x+iy$ for $\mathcal H_1$ and $(x+iy)^2/2$ for $\mathcal H_2$. The south-pole chart reverses orientation, giving $C=-1,-2$ respectively. For $M_0>3$ the image is in the northern hemisphere and $C=0$.
 
-Take the broken-inversion $|C| = 2$ target Hamiltonian $H_{\mathrm{tgt}}(\mathbf{k}) = \mathcal{H}_2(k_x, k_y; k_z = 0, M_0 = 2.0, t = t_{xy} = 1) + 0.35\sin(k_x)\sigma_z$ ($C = -2$, direct gap $1.011$, bandwidth $6.119$; breaking inversion makes even harmonics $n = 2$ strongly nonzero alongside $n = 3$). Start from the trivial base Hamiltonian $H_{\mathrm{base}}(\mathbf{k}) = \mathcal{H}_2(k_x, k_y; k_z = 0, M_0 = 4.0, t = t_{xy} = 1) + 0.35\sin(k_x)\sigma_z$ ($C = 0$, direct gap $1.884$, bandwidth $10.119$) and deform it smoothly by adding 72 real Fourier coefficients ($\cos$ and $\sin$ on the 12 low-order modes $1 \le |m_1| + |m_2| \le 3$ for $\sigma_x, \sigma_y, \sigma_z$; stored verbatim in `theorem3a_exact.json`).
+For later gap checks, at $M_0=2$ the squared length for $\mathcal H_2$ is
+$$
+ (1-uv)^2+(1-u-v)^2,\qquad u=\cos x,\quad v=\cos y.
+$$
+If $|1-u-v|<1/2$ then $uv\le(u+v)^2/4\le9/16$. Thus the length is always at least $7/16$.
 
-Drive both Hamiltonians across the $2 \times 2$ parameter grid $(\varepsilon, E_0) \in \{(0.0, 1.5), (0.0, 2.5), (0.6, 1.5), (0.6, 2.5)\}$ with smooth 4-cycle $\sin^2$ pulses at $\omega = 3.0$ (right inside the interband spectrum $[1.011, 6.119]$, peak $A_0 = E_0/\omega \in \{0.50, 0.83\}$), and record the real and imaginary parts of both $J_x(n\omega)$ and $J_y(n\omega)$ (all yields, polarizations, and phases) for $n = 2, 3$: $4 \times 2 \times 2 \times 2 = 32$ real equations (`run_3a_polish.py`, Numba Rodrigues Bloch-vector solver cross-checked to $4.8 \times 10^{-17}$ against the complex $2 \times 2$ propagator in `hhg_solver.py`).
+### 5.1 A numerical fit of orders 2 and 3 for four drives
 
-SVD-damped minimum-norm Gauss–Newton + central-difference Newton (`Nk = 24, Nt = 240`) converges in 8 iterations (`1.32e-4 -> 2.34e-6 -> 2.09e-10 -> 9.94e-17`):
-- **Residual on the fitting grid ($N_k = 24, N_t = 240$):** $\|\mathbf{y}_{\mathrm{def}} - \mathbf{y}_{\mathrm{tgt}}\|_2 = 1.98 \times 10^{-16}$ (relative $1.26 \times 10^{-14}$; max entry $8.28 \times 10^{-17}$; initial residual $1.68 \times 10^{-2}$ vs. $\|\mathbf{y}_{\mathrm{tgt}}\|_2 = 1.57 \times 10^{-2}$).
-- **Residual of the same parameters on finer grids:** $(N_k, N_t) = (24, 480)$ gives residual $2.77 \times 10^{-5}$; $(36, 240)$ gives $1.06 \times 10^{-5}$; $(36, 480)$ gives $2.41 \times 10^{-5}$ (relative $1.53 \times 10^{-3}$).
-- **Topology, gap, and deformation size:** $C_{\mathrm{def}} = 0.0000$ ($-6.2 \times 10^{-17}$), direct gap $2.049$, bandwidth $10.554$, minimum gap along the entire linear path $\alpha\theta^*$ ($\alpha \in [0, 1]$) is $1.884$, $\|\theta^*\|_2 = 0.612$, $\|\theta^*\|_\infty = 0.192$.
-- **Jacobian:** The $32 \times 72$ Jacobian at $\theta^*$ has numerical rank $32$ with $\sigma_{\max} = 0.173$ and $\sigma_{\min} = 9.83 \times 10^{-4}$ ($\kappa = 176$). This indicates a 40-parameter family of matching $C=0$ models on this grid and, since the residual shift under grid refinement ($2.4 \times 10^{-5}$) is much smaller than $\sigma_{\min}$, a matching model near $\theta^*$ in the continuum limit. It is not a proof: no bound on the second derivatives is given.
-- **The linear response still differs:** At $(\varepsilon = 0, E_0 = 1.5)$, $J_y(1\omega)$ is $-0.0700 + 0.0060i$ for $C = -2$ vs. $+0.0105 - 0.0123i$ for $C = 0$ ($|\Delta J_y(1\omega)| = 0.0825$, $|\Delta J_x(1\omega)| = 0.0918$).
+The target is $\mathcal H_2(M_0=2)+0.35\sin x\,\sigma_z$. Its gap is at least $2(7/16-0.35)=0.175$ along the turn-on of the extra term, so $C=-2$. The trivial starting model uses $M_0=4$ with the same inversion-breaking term. Deform its Pauli coefficients by the 72 real cosine and sine coefficients on the 12 modes $1\le |m_x|+|m_y|\le 3$ (one of each opposite pair). `theorem3a_exact.json` stores the modes and coefficients as `modes` and `theta_star`, ordered by Pauli coordinate, then cosine/sine, then mode.
 
-### 5.2 Statement (b): longitudinal currents alone do not determine $|C|$
+For $(\eta,E_0)\in\{0,0.6\}\times\{1.5,2.5\}$ at $\omega=3$, $N=4$, fit both complex components at $n=2,3$, giving 32 real entries of the observation vector $\mathbf y$. `run_3a_polish.py` uses damped Gauss–Newton steps on a $24\times24$ BZ grid at $N_t=240$. The Bloch-vector and complex two-component propagators agree to better than $10^{-12}$ per entry at the starting model. Using the latter for both final spectra gives the following residuals with **no refit** on the finer meshes.
 
-For any 2D Bloch Hamiltonian satisfying $H^*(k_x, k_y) = H(k_x, -k_y)$ (which holds for both $\mathcal{H}_1$ and $\mathcal{H}_2$ slices of `arXiv:2612.36038`, where $H^*$ is the entrywise complex conjugate of $H$), differentiating with respect to $\mathbf{k}$ gives
-$$v_x[H^*](k_x, k_y) = +v_x[H](k_x, -k_y), \qquad v_y[H^*](k_x, k_y) = -v_y[H](k_x, -k_y),$$
-while the occupied projector satisfies $P_{H^*}(k_x, k_y) = P_H(k_x, -k_y)$, so $C[H^*] = -C[H]$. Moreover, under **any** real $x$-polarized driving field $\mathbf{A}(t) = (A_x(t), 0)$ (no time-symmetry $A_x(-t) = A_x(t)$ is needed), the time-dependent Hamiltonian satisfies
-$$H^*(K_x + A_x(t), K_y) = H(K_x + A_x(t), -K_y)$$
-identically at every $t$ and every $\mathbf{K}$. Therefore the forward-propagated state satisfies $\rho_{H^*}(K_x, K_y, t) = \rho_H(K_x, -K_y, t)$ exactly for all $t$. Changing the integration variable $K_y \to -K_y$ gives
-$$J_x[H^*; A_x(t)\hat{x}](t) = +J_x[H; A_x(t)\hat{x}](t), \qquad J_y[H^*; A_x(t)\hat{x}](t) = -J_y[H; A_x(t)\hat{x}](t)$$
-for all $t$ and every $x$-polarized waveform $A_x(t)$ (arbitrary intensity, frequency, pulse shape, chirp, two-color delay). Consequently, the decoupled stacks $H_+ = H \oplus H$ ($C = 2C_0$) and $H_- = H \oplus H^*$ ($C = 0$) have identical longitudinal currents $J_x(t)$ and identical longitudinal harmonics $J_x(n\omega)$ for all $n \ge 1$ and all $x$-polarized drives, while $J_y[H_-](t) \equiv 0 \ne 2J_y[H](t) = J_y[H_+](t)$.
+| $N_k$ | $N_t$ | $\|\mathbf y_{\rm def}-\mathbf y_{\rm tgt}\|_2$ |
+|---:|---:|---:|
+| 24 | 240 | $1.98\times10^{-16}$ |
+| 24 | 480 | $2.77\times10^{-5}$ |
+| 36 | 240 | $1.06\times10^{-5}$ |
+| 36 | 480 | $2.41\times10^{-5}$ |
 
-*(Note: if instead $H$ only satisfies the weaker time-reversal-mirror form $U H^*(k_x, k_y) U^\dagger = H(k_x, -k_y)$ with unitary $U \ne I$, the same exact identity follows by conjugating $\rho$ by $U$.)*
+The initial residual is $1.68\times10^{-2}$. The fitted relative residual is $1.26\times10^{-14}$ on the optimization mesh. On the last mesh the relative residual is $1.53\times10^{-3}$. The $32\times72$ fitting Jacobian has numerical rank 32 with smallest singular value $9.83\times10^{-4}$. This rank gives no guarantee of an exact continuum match. At $(\eta,E_0)=(0,1.5)$ the finite-field fundamental still differs by $|\Delta J_y(\omega)|=0.0825$ on the fitting grid.
 
-- Numerical check ($N_k = 32, N_t = 400$, $\omega = 0.45, E_0 = 1.0, n_{\mathrm{cyc}} = 8$):
-  - $\mathcal{H}_1 \oplus \mathcal{H}_1$ ($C = -2$) vs. $\mathcal{H}_1 \oplus \mathcal{H}_1^*$ ($C = 0$): $\max_t |J_x^+ - J_x^-| = 3.05 \times 10^{-16}$ (all $n = 1, 3, 5, 7, 9$ diffs $\le 5.6 \times 10^{-18}$), while $\max_t |J_y^+ - J_y^-| = 0.308$ ($J_y^- = 0$ to $5.7 \times 10^{-18}$).
-  - $\mathcal{H}_2 \oplus \mathcal{H}_2$ ($C = -4$) vs. $\mathcal{H}_2 \oplus \mathcal{H}_2^*$ ($C = 0$): $\max_t |J_x^+ - J_x^-| = 1.67 \times 10^{-16}$ (all $n = 1, 3, 5, 7, 9$ diffs $\le 1.4 \times 10^{-17}$), while $\max_t |J_y^+ - J_y^-| = 0.478$ ($J_y^- = 0$ to $6.9 \times 10^{-18}$).
-- $J_y$ distinguishes the pair; the statement concerns longitudinal detection only.
+**Insulating path check.** On the $40\times40$ FHS mesh the target and the fitted model have gaps $1.011$ and $2.049$ and bandwidths $6.119$ and $10.554$. The minimum sampled gap over 21 values of the interpolation parameter $\alpha\in[0,1]$ for $\alpha\theta^*$ is $1.884$. A separate bound checks the entire path. At $\alpha=0$, $d_z\ge0.65$. At $\alpha=1$ evaluate $d_z$ on the product of two circular grids with rational coordinates
+$$
+ (\cos x,\sin x)=\pm\frac{(1-t^2,2t)}{1+t^2},\qquad t=j/16,\quad -16\le j\le16 .
+$$
+Each angle is within $1/16$ of a grid angle since $|(2\arctan t)'|\le2$. For the fitted $z$ coefficients $c_m,s_m$, the sum of the two derivative bounds is at most
+$$
+ 2.35+\sum_m (|m_x|+|m_y|)(|c_m|+|s_m|).
+$$
+`verify_certificates.py` uses the stored decimal coefficients as rationals, evaluates each mode by complex multiplication, and subtracts this bound divided by 16 from the grid minimum. The result exceeds $1/2$. Since $d_z$ is affine in $\alpha$, the gap exceeds 1 along the path and the deformed model stays at $C=0$. This certifies only the gap and topology of this fit.
 
-### 5.3 Observation (c): gap-preserving deformations on $|C| = 0, 1, 2, 3$ (`arXiv:2612.36038`)
+### 5.2 A restriction to longitudinal detection
 
-We test the fixed-$k_z = 0$ 2D slices of $\mathcal{H}_1$ (Eq. 17, $t = 1$), $\mathcal{H}_2$ (Eq. 18, $t = t_{xy} = 1$), and $\mathcal{H}_3$ (Eq. 19, $t_0 = 1, t_1 = 0.25, t_2 = 0.5$, primitive triangular BZ spanned by $\mathbf{b}_1 = (2\pi, 2\pi/\sqrt{3})$, $\mathbf{b}_2 = (0, 4\pi/\sqrt{3})$) under smooth 8-cycle pulses ($\omega = 0.35, E_0 = 0.8, N_t = 480$, fine grid $N_k = 64$ for $\mathcal{H}_1, \mathcal{H}_2$ and $N_k = 72$ for $\mathcal{H}_3$; `run_3c_fine.py`, `theorem3c_fine.json`). Here $\widetilde{\mathrm{CD}}_{\mathrm{tot}}^{(n)} = (I_{\mathrm{RCP}}^{(n)} - I_{\mathrm{LCP}}^{(n)})/(I_{\mathrm{RCP}}^{(n)} + I_{\mathrm{LCP}}^{(n)})$ uses the total circular intensity $I_{\mathrm{RCP/LCP}}^{(n)} = |J_+^{(n)}|^2 + |J_-^{(n)}|^2$ (distinct from Eq. 16 of `arXiv:2612.36038`, which restricts to the co-rotating channel).
+Assume $H^*(k_x,k_y)=H(k_x,-k_y)$, with entrywise conjugation, as for $\mathcal H_1$ and $\mathcal H_2$. The occupied projectors are related by the same reflection, hence $C[H^*]=-C[H]$. For any real $x$-polarized vector potential,
+$$
+ H^*(K_x+A_x(t),K_y)=H(K_x+A_x(t),-K_y).
+$$
+Identical initial projectors at the reflected momenta therefore evolve identically in forward time. Differentiation with respect to $k_x,k_y$ gives the velocity signs $+,-$. Changing the BZ variable $K_y\mapsto-K_y$ gives
+$$
+ J_x[H^*](t)=J_x[H](t),\qquad J_y[H^*](t)=-J_y[H](t).
+$$
+This also holds with a constant unitary change of basis in the reflection relation. There is no temporal symmetry requirement. Thus $H_+=H\oplus H$ and $H_-=H\oplus H^*$ have $C=2C(H)$ and $0$ respectively, yet equal longitudinal harmonics for every such drive and every window. Their transverse currents are $2J_y[H]$ and zero.
 
-- **Exact scalar-dispersion invariance:** Adding $h_0(\mathbf{k}) I = 1.5(\cos k_x + 0.5\sin 2k_y + 0.3\cos(k_x+k_y))I$ to $\mathcal{H}_2$ ($C = -2$) changes $\mathbf{J}(t)$ by at most $4.10 \times 10^{-16}$ (`theorem3_data.json`; exact, since $\operatorname{tr}\rho(\mathbf{K}, t) = 1$ is conserved and $\langle\nabla h_0(\mathbf{K}+\mathbf{A}(t))\rangle_{\mathbf{K}} = 0$ by periodicity).
+For $M_0=2$, $N_k=32$, $N_t=400$, $\omega=0.45$, $E_0=1$, $\eta=0$ and $N=8$, `theorem3_data.json` gives maximum time differences below $10^{-14}$ in $J_x$ for each pair. The corresponding differences in $J_y$ are $0.308$ for $\mathcal H_1$ and $0.478$ for $\mathcal H_2$. This argument leaves measurements of both polarizations unrestricted.
+
+### 5.3 Changes of dispersion and Berry curvature
+
+**A scalar shift.** Adding $h_0(\mathbf k)I$ changes a fixed-momentum state by a phase. With a filled lower band, $\operatorname{tr}\rho=1$ and the BZ average of $\nabla h_0(\mathbf K+\mathbf A)$ vanishes by periodicity. The current is therefore unchanged if the band stays filled. For $\mathcal H_2(M_0=2)$ take
+$$
+ h_0=0.15[\cos x+0.5\sin(2y)+0.3\cos(x+y)] .
+$$
+Its norm is at most $0.27$, leaving a spectral gap at least $2(7/16-0.27)=0.335$. The original amplitude $1.5$ allows energy ranges to overlap. At $(0,0)$ the lower energy is $0.95$, above the upper energy $\sqrt5-1.95$ at $(\pi,0)$. The smaller amplitude preserves an insulating state. The difference in the current trace for right-circular driving is below $10^{-13}$ on the $36\times36$ mesh (`theorem3_data.json`).
+
+**Deformations at fixed $C=-2$.** Multiplication of $\mathcal H_2(M_0=2)$ by $1+\alpha\cos x$ for $|\alpha|<1$ leaves the eigenstates and Berry curvature unchanged. Precomposition with $(x,y)\mapsto(x+\beta\sin x,y+\beta\sin y)$, $|\beta|<1$, is an orientation-preserving diffeomorphism of the BZ. This redistributes curvature and preserves its integral. Both paths keep a gap. The true gap is unchanged in the second case, although its sampled minimum can shift.
+
+**Finite-grid data.** For comparison with $|C|=0,1,3$, we also use $\mathcal H_1$ and the $k_z=0$ slice $\mathcal H_3$ of Eq. (19) of González et al. with $(t_0,t_1,t_2)=(1,0.25,0.5)$, implemented in `make_H3_slice`. Its reciprocal basis is $(2\pi,2\pi/\sqrt3)$ and $(0,4\pi/\sqrt3)$. At $\omega=0.35,E_0=0.8,N=8,N_t=480$, let $I_{\eta}^{(n)}=H_n^2$ for the driving ellipticity $\eta$. Here LP denotes $\eta=0$ and
+$$
+ \widetilde{\mathrm{CD}}_{\rm tot}^{(n)}
+ =\frac{I_{+1}^{(n)}-I_{-1}^{(n)}}{I_{+1}^{(n)}+I_{-1}^{(n)}}
+$$
+uses both emitted polarizations. `run_3c_fine.py` records these data in `theorem3c_fine.json`. The indicated $N_k$ is for propagation. The FHS number, gap and spectral diameter $W$ use separate meshes of size 48 per direction for $\mathcal H_1,\mathcal H_2$ and 60 for $\mathcal H_3$.
 
 | Model / deformation ($N_k$) | $C_{\mathrm{FHS}}$ | Gap $g$ | $W$ | $\widetilde{\mathrm{CD}}_{\mathrm{tot}}^{(3)}$ | $\widetilde{\mathrm{CD}}_{\mathrm{tot}}^{(5)}$ | $\widetilde{\mathrm{CD}}_{\mathrm{tot}}^{(7)}$ | $I_{\mathrm{LP}}^{(3)}$ | $I_{\mathrm{LP}}^{(5)}$ |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|
 | $\mathcal{H}_1$ trivial ($M_0 = 4.0$, 64) | $0$ | 2.000 | 10.00 | $+0.715$ | $-0.415$ | $+0.273$ | $9.53 \times 10^{-7}$ | $1.31 \times 10^{-7}$ |
-| $\mathcal{H}_1$ topo ($M_0 = 2.0$, 64) | $-1$ | 2.000 | 6.00 | $-0.223$ | $-0.826$ | $+0.796$ | $1.63 \times 10^{-5}$ | $1.03 \times 10^{-6}$ |
+| $\mathcal{H}_1$ topological ($M_0 = 2.0$, 64) | $-1$ | 2.000 | 6.00 | $-0.223$ | $-0.826$ | $+0.796$ | $1.63 \times 10^{-5}$ | $1.03 \times 10^{-6}$ |
 | $\mathcal{H}_2$ trivial ($M_0 = 4.5$, 64) | $0$ | 3.000 | 11.00 | $+0.681$ | $+0.425$ | $+0.638$ | $1.38 \times 10^{-9}$ | $3.84 \times 10^{-10}$ |
-| $\mathcal{H}_2$ topo ($\alpha = 0.0$, 64) | $-2$ | 1.299 | 6.00 | $-0.059$ | $-0.982$ | $-0.765$ | $6.12 \times 10^{-5}$ | $4.33 \times 10^{-5}$ |
+| $\mathcal{H}_2$ topological ($\alpha = 0.0$, 64) | $-2$ | 1.299 | 6.00 | $-0.059$ | $-0.982$ | $-0.765$ | $6.12 \times 10^{-5}$ | $4.33 \times 10^{-5}$ |
 | $\mathcal{H}_2$ scaled ($\alpha = +0.3$, 64) | $-2$ | 1.540 | 5.81 | $-0.183$ | $-0.864$ | $-0.975$ | $6.60 \times 10^{-6}$ | $2.50 \times 10^{-5}$ |
 | $\mathcal{H}_2$ scaled ($\alpha = +0.6$, 64) | $-2$ | 1.697 | 7.16 | $-0.617$ | $-0.632$ | $+0.521$ | $1.52 \times 10^{-5}$ | $2.57 \times 10^{-5}$ |
 | $\mathcal{H}_2$ scaled ($\alpha = -0.6$, 64) | $-2$ | 0.566 | 9.60 | $-0.846$ | $-0.912$ | $-0.750$ | $2.06 \times 10^{-4}$ | $3.40 \times 10^{-5}$ |
-| $\mathcal{H}_2$ diffeo ($\beta = +0.4$, 64) | $-2$ | 1.301 | 6.00 | $-0.404$ | $-0.982$ | $-0.335$ | $1.01 \times 10^{-4}$ | $2.91 \times 10^{-5}$ |
-| $\mathcal{H}_2$ diffeo ($\beta = -0.4$, 64) | $-2$ | 1.294 | 6.00 | $+0.266$ | $-0.653$ | $+0.923$ | $1.74 \times 10^{-5}$ | $5.96 \times 10^{-7}$ |
+| $\mathcal{H}_2$ warped ($\beta = +0.4$, 64) | $-2$ | 1.301 | 6.00 | $-0.404$ | $-0.982$ | $-0.335$ | $1.01 \times 10^{-4}$ | $2.91 \times 10^{-5}$ |
+| $\mathcal{H}_2$ warped ($\beta = -0.4$, 64) | $-2$ | 1.294 | 6.00 | $+0.266$ | $-0.653$ | $+0.923$ | $1.74 \times 10^{-5}$ | $5.96 \times 10^{-7}$ |
 | $\mathcal{H}_3$ trivial ($M = 2.5$, 72) | $0$ | 1.667 | 8.78 | $+0.999$ | $+0.575$ | $+0.980$ | $3.53 \times 10^{-6}$ | $3.21 \times 10^{-8}$ |
-| $\mathcal{H}_3$ topo ($M = 0.0$, 72) | $-3$ | 0.416$^\dagger$ | 3.78 | $-0.637$ | $-0.379$ | $+0.295$ | $2.25 \times 10^{-5}$ | $3.81 \times 10^{-6}$ |
+| $\mathcal{H}_3$ topological ($M = 0.0$, 72) | $-3$ | 0.416 | 3.78 | $-0.637$ | $-0.379$ | $+0.295$ | $2.25 \times 10^{-5}$ | $3.81 \times 10^{-6}$ |
 
-*($^\dagger$Value from the $60 \times 60$ FHS mesh in `run_3c_fine.py`; on a finer $200 \times 200$ mesh the direct gap is $0.383640$, with exact bandwidth $W = 3.777778$.)*
+At $N_k=64$ the displayed $C=-2$ models give a range of about $73$ in the ratio of largest to smallest $I_{\rm LP}^{(5)}$. They give both signs of the total dichroism at orders 3 and 7. In the same finite calculations $|\widetilde{\mathrm{CD}}_{\rm tot}^{(5)}|$ at $C=-2$ reaches $0.632$, below the $0.826$ at $C=-1$. These are examples of sensitivity of particular indicators.
 
-**Higher-$N_k$ convergence check** ($N_k = 96$–$128$; the table above is at $N_k=64$–$72$):
-- $\mathcal{H}_1$ trivial ($C = 0$): $\widetilde{\mathrm{CD}}_{\mathrm{tot}}^{(5)} = -0.8033$ ($N_k = 96$), $-0.8000$ ($N_k = 128$); $I_{\mathrm{LP}}^{(5)} = 1.131 \times 10^{-7}$ ($96$), $1.132 \times 10^{-7}$ ($128$). (Even the sign of $\widetilde{\mathrm{CD}}_{\mathrm{tot}}^{(5)}$ in this trivial model is negative, like that of the topological $\mathcal{H}_1$ model, $-0.826$.)
-- $\mathcal{H}_2$ topo ($\alpha = 0, C = -2$): $\widetilde{\mathrm{CD}}_{\mathrm{tot}}^{(5)} = -0.9737$, $I_{\mathrm{LP}}^{(5)} = 4.257 \times 10^{-5}$ ($N_k = 96$).
-- $\mathcal{H}_2$ diffeo ($\beta = -0.4, C = -2$): $\widetilde{\mathrm{CD}}_{\mathrm{tot}}^{(5)} = -0.6704$, $I_{\mathrm{LP}}^{(5)} = 7.284 \times 10^{-7}$ ($N_k = 96$).
-- $\mathcal{H}_3$ topo ($C = -3$): $\widetilde{\mathrm{CD}}_{\mathrm{tot}}^{(5)} = -0.3657$, $I_{\mathrm{LP}}^{(5)} = 3.939 \times 10^{-6}$ ($N_k = 108$).
+**Momentum-grid checks.** The `refinements` entries in `theorem3c_fine.json` use the same pulses and time steps.
 
-Across these gap-preserving deformations of $\mathcal{H}_2$ at fixed $C = -2$ (energy scaling $(1 + \alpha\cos k_x)\mathcal{H}_2(\mathbf{k})$ leaves eigenstates and Berry curvature strictly unchanged; diffeomorphism $(k_x + \beta\sin k_x, k_y + \beta\sin k_y)$ redistributes Berry curvature without changing $C$):
-- At $N_k = 64$, $I_{\mathrm{LP}}^{(5)}$ varies by $72.6\times$ ($5.96 \times 10^{-7}$ to $4.33 \times 10^{-5}$; $58.4\times$ at $N_k = 96$), falling below both $|C| = 1$ ($1.03 \times 10^{-6}$) and $|C| = 3$ ($3.94 \times 10^{-6}$), while rising $11\times$ above $|C| = 3$.
-- $I_{\mathrm{LP}}^{(3)}$ varies by $31.3\times$ ($6.60 \times 10^{-6}$ to $2.06 \times 10^{-4}$), also straddling $|C| = 1$ ($1.63 \times 10^{-5}$) and $|C| = 3$ ($2.25 \times 10^{-5}$).
-- $|\widetilde{\mathrm{CD}}_{\mathrm{tot}}^{(5)}|$ varies between $0.632$ and $0.982$, falling below both $|C| = 1$ ($0.826$) and the $N_k = 96$–$128$ trivial $\mathcal{H}_1$ value ($0.800$), while $\widetilde{\mathrm{CD}}_{\mathrm{tot}}^{(3)}$ and $\widetilde{\mathrm{CD}}_{\mathrm{tot}}^{(7)}$ change sign under the same gap-preserving deformations. (Note: `H1_triv` illustrates that $\widetilde{\mathrm{CD}}_{\mathrm{tot}}^{(5)}$ converges slowly in $N_k$ at $\omega = 0.35$ with zero dephasing, shifting from $+0.255$ at $N_k = 36$ to $-0.415$ at $N_k = 64$ and to about $-0.80$ at $N_k = 96$–$128$.)
+| Model | $N_k$ | $\widetilde{\mathrm{CD}}_{\rm tot}^{(5)}$ | $I_{\rm LP}^{(5)}$ |
+|---|---:|---:|---:|
+| $\mathcal H_1$, $M_0=4$ | 96 | $-0.8033$ | $1.131\times10^{-7}$ |
+| $\mathcal H_1$, $M_0=4$ | 128 | $-0.8000$ | $1.132\times10^{-7}$ |
+| $\mathcal H_2$, $\alpha=0$ | 96 | $-0.9737$ | $4.257\times10^{-5}$ |
+| $\mathcal H_2$, $\beta=-0.4$ | 96 | $-0.6704$ | $7.284\times10^{-7}$ |
+| $\mathcal H_3$, $M=0$ | 108 | $-0.3657$ | $3.939\times10^{-6}$ |
 
----
+The fifth-harmonic LP ratio for the two $\mathcal H_2$ rows here is about $58$. For the trivial $\mathcal H_1$, the fifth-order dichroism shifts from $-0.415$ at $N_k=64$ to about $-0.80$ at $N_k=128$. For $\mathcal H_3$ at $M=0$ the sampled gap drops from $0.416$ to $0.384$ on raising the FHS mesh to $200\times200$. The tabulated values describe the stated discretizations. No general impossibility claim about full two-polarization data follows from these variations.
 
 ## 6. Relation to earlier work and what remains open
 
-1. **W. Kohn, *Phys. Rev.* 123, 1242 (1961)** ([doi:10.1103/PhysRev.123.1242](https://doi.org/10.1103/PhysRev.123.1242)): the theorem used in Step 2 of Theorem 1.
-2. **D. Kaplan, T. Holder and B. Yan, *General nonlinear Hall current in magnetic insulators beyond the quantum anomalous Hall effect*, Nat. Commun. (2023)** ([arXiv:2209.09531](https://arxiv.org/abs/2209.09531)): already states that the second-order Hall response vanishes for Landau levels. Theorem 1 uses the same silence at all orders and for all uniform drives, as an obstruction to reading $C$ from $n \ge 2$ harmonics.
-3. **O. Neufeld, N. Tancogne-Dejean, H. Hübener, U. De Giovannini and A. Rubio, *Phys. Rev. X* 13, 031011 (2023)** ([arXiv:2303.17300](https://arxiv.org/abs/2303.17300)): ab initio calculations for BiH and Na$_3$Bi in which proposed harmonic signatures of topology are not universal.
-4. **D. Titov, Physics Commons solution to PC-005271** ([proof](https://raw.githubusercontent.com/DTitovAI/physics-commons-research/065f2a5978a3e4f91de2bf95cf13e93d7cbde537/pc-5271/proof.md)): recovers $C$ for bounded-band Bloch Hamiltonians from pump pulses and a weak-probe transverse-current readout in time, a route excluded by the present question.
-5. **J. González et al., [arXiv:2612.36038](https://arxiv.org/abs/2612.36038) (2026)**: source of the models $\mathcal{H}_1, \mathcal{H}_2, \mathcal{H}_3$ (Eqs. 17–19).
-6. **O. Sufyan and O. Neufeld, [arXiv:2604.21121](https://arxiv.org/abs/2604.21121) (2026)**: double circular dichroism gives the sign of $C$ in Haldane flakes, while its magnitude is not directly connected.
+The problem allows a negative result for a specified class. The construction compares **entire complex data arrays** for distinct Chern numbers in that class. The exclusions matter. A static Hall measurement would see the added sector by (2), and a transverse-current trace contains information absent from the selected harmonic bins.
+
+* [Kohn, Phys. Rev. **123**, 1242 (1961)](https://journals.aps.org/pr/abstract/10.1103/PhysRev.123.1242) is the center-of-mass precedent for (1). [Kaplan, Holder and Yan](https://arxiv.org/abs/2209.09531) discuss the vanishing second-order Hall response of Landau levels. The linear equation here follows directly from the parabolic Hamiltonian and the uniform force.
+* [Neufeld et al.](https://arxiv.org/abs/2303.17300) test proposed harmonic signatures in specific materials. [Parks and Moloney](https://journals.aps.org/prb/abstract/10.1103/1cw4-pzsd) analyze ellipticity and Berry curvature in an inversion-symmetric Chern insulator. Failure of a particular indicator alone would leave open a decoder using other harmonics.
+* The [Haldane-flake study of Sufyan and Neufeld](https://arxiv.org/html/2604.21121v2) relates double circular dichroism to the Chern sign in its examples. The [quantum-optical study of Granados et al.](https://arxiv.org/abs/2610.28046) uses photon statistics. Our data consist of current harmonics under classical uniform drives. We make no inference about photon correlations or edge-resolved measurements.
+* [Titov's PC-005271 solution](https://raw.githubusercontent.com/DTitovAI/physics-commons-research/065f2a5978a3e4f91de2bf95cf13e93d7cbde537/pc-5271/proof.md) uses a time-domain readout of transverse current, excluded here.
+* [González et al., Eqs. (17)–(19)](https://arxiv.org/html/2612.36038v1) supply the Hamiltonians used as two-dimensional slices in Section 5. The numerical Chern calculation follows [Fukui, Hatsugai and Suzuki](https://arxiv.org/abs/cond-mat/0503172), with the sign convention of Section 1.
 
 ### What remains open
-Theorems 1 and 2 answer the question negatively for classes that contain Landau levels and, for noise-tolerant maps, for lattice models with unbounded band number and bandwidth. These classes contain a part that emits no harmonics.
 
-It remains open whether, with the number of orbitals per cell, the lattice constant, the gap and the bandwidth all bounded, all harmonics $n \ge 2$ recorded over a continuous range of drive parameters determine $C$. Example (a) of Sec. 5 gives one numerical example: a $C=0$ and a $|C|=2$ two-band model whose $n=2,3$ harmonics agree for four drives; it does not treat arbitrary finite drive sets.
+Theorem 1 gives equal ideal out-of-drive spectra at different $C$ for the magnetic Bloch class of Section 2. For raw finite pulses the two approximation results exclude a uniformly $\epsilon$-tolerant decoder on the stated classes when $L_{12}<\epsilon$. They give no such conclusion for a general collection of raw bins with resolvable linear signal. The lattice estimate gives convergence at fixed filling and finite times.
 
----
+It remains open here whether all polarization-resolved harmonics $n\ge2$ over a continuous range of drives determine $C$ for fixed lattice spacing, bounded band count and bandwidth, and a positive gap bound. The two-band fit of Section 5.1 is numerical, for four drives and two orders. It does not give equality on refined grids or general finite sets.
 
 ## 7. Reproduction
 
-Run in this folder (needs numpy, scipy, numba):
+Run the scripts in this folder with Python 3.10, NumPy, SciPy and Numba. The first two checks require only NumPy and the standard library. Each script writes the indicated file. The later computations include the original finite-grid examples and can be run separately.
+
 ```bash
-export OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 NUMEXPR_NUM_THREADS=1
-python3 verify_theorem1_2.py              # theorem1_2_data.json
-python3 verify_theorem1_2_supp.py         # theorem1_2_supp.json
-python3 verify_theorem3_deformations.py   # theorem3_data.json
-python3 run_3a_polish.py                  # theorem3a_exact.json
-python3 run_3c_fine.py                    # theorem3c_fine.json
+export OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 NUMEXPR_NUM_THREADS=1 NUMBA_NUM_THREADS=1
+python3 verify_pulse_windows.py          # pulse_windows.json
+python3 verify_certificates.py           # certificates.json, reads the saved two-band fit
+python3 verify_lattice_windows.py        # lattice_windows.json
+python3 plot_windows.py                  # window_convergence.svg from that file
+python3 verify_theorem1_2.py             # theorem1_2_data.json
+python3 verify_theorem1_2_supp.py        # theorem1_2_supp.json
+python3 verify_theorem3_deformations.py  # theorem3_data.json
+python3 run_3a_polish.py                 # theorem3a_exact.json
+python3 run_3c_fine.py                   # theorem3c_fine.json, including the refinements
+python3 verify_certificates.py           # recheck if the fit has been regenerated
 ```
-The $N_k = 96$, $108$ and $128$ values in Sec. 5.3 come from additional runs of `hhg_solver.propagate_2band_current` (`omega=0.35, E0=0.8, n_cyc=8, Nt=480`); no separate script or data file for them is included. The label "theorem3" in file names refers to the examples of Sec. 5.
+
+`hhg_solver.py` contains the pulse, FFT, FHS and propagation conventions. The original file names containing `theorem3` refer to examples. The `3a_finite_set_matching` field in `theorem3_data.json` is an unsuccessful exploratory fit with four orders. Section 5.1 uses only `theorem3a_exact.json` with two orders. Values at machine precision can vary across numerical libraries.

@@ -1,16 +1,9 @@
-"""Numerical verification of Theorem 3 (fixed-d, fixed-a, fixed-g, fixed-W models).
+"""Supporting computations for the bounded lattice examples in Section 5.
 
-Reproduces:
-  3a. Exact finite-set matching: a gapped C = 0 two-band periodic Bloch Hamiltonian deformed smoothly
-      to match ALL complex harmonic components (J_x(n*w), J_y(n*w)) for n = 2, 3, 4, 5 across a 2x2
-      drive grid in (eps, E0) of a broken-inversion C = -2 model (H_2 slice, arXiv:2612.36038 Eq. 18),
-      plus Jacobian singular values (numerical rank only, not a proof of an exact match).
-  3b. Exact longitudinal all-drive indistinguishability: H_+ = H (+) H vs H_- = H (+) H* for
-      M_y T-symmetric models (QWZ: C=-2 vs 0; H_2 slice: C=-4 vs 0) under x-polarized time-symmetric
-      driving (J_x matches identically for all n >= 1, while J_y differs).
-  3c. Gap-preserving deformation invariance & proxy fragility on |C| = 0, 1, 2, 3 (H_1, H_2, H_3 slices
-      from arXiv:2612.36038): exact scalar-dispersion h0(k)I invariance, energy-scaling f(k)H(k)
-      (identical Berry curvature & C, varying CD_5 and yield), and k-space diffeomorphism.
+The older 64-component fit in this script is an exploratory, unsuccessful
+trial with four harmonic orders. The 32-component fit in Section 5.1 is
+generated separately by run_3a_polish.py. Section 5.2 uses the mirror test.
+The scalar-dispersion check in Section 5.3 keeps a common spectral gap.
 """
 
 from __future__ import annotations
@@ -21,7 +14,6 @@ import sys
 import time
 import numpy as np
 from numba import njit
-from scipy.optimize import least_squares
 
 os.environ.setdefault("OMP_NUM_THREADS", "1")
 os.environ.setdefault("OPENBLAS_NUM_THREADS", "1")
@@ -142,7 +134,7 @@ def run_3a_finite_set_matching() -> dict:
     y_tgt = eval_obs(H_tgt, V_tgt)
     y_bas = eval_obs(H_base, V_base)
 
-    # Construct 96 smooth real Fourier basis functions delta_d_a(k) * sigma_a (a in {x, y, z})
+    # Construct 72 smooth real Fourier basis functions delta_d_a(k) * sigma_a (a in {x, y, z})
     # Modes (m1, m2) with 1 <= |m1|+|m2| <= 3 (half-plane to avoid duplicates), cos and sin for each Pauli.
     modes = []
     for m1 in range(-3, 4):
@@ -150,8 +142,7 @@ def run_3a_finite_set_matching() -> dict:
             if 1 <= abs(m1) + abs(m2) <= 3:
                 if (m1 > 0) or (m1 == 0 and m2 > 0):
                     modes.append((m1, m2))
-    # Select first 16 modes * 2 (cos/sin) * 3 (x/y/z) = 96 parameters (or first 14 -> 84 params >= 64)
-    modes = modes[:14]  # 14 * 2 * 3 = 84 parameters
+    assert len(modes) == 12  # cos/sin * three Pauli matrices * 12 = 72 parameters
     m1_arr = np.array([m[0] for m in modes], dtype=np.float64)
     m2_arr = np.array([m[1] for m in modes], dtype=np.float64)
 
@@ -327,7 +318,7 @@ def run_3a_finite_set_matching() -> dict:
             break
         J = jac_fd(x, f)
         # Damped minimum-norm Gauss-Newton step: (J J^T + lam I) w = -f, dx = J^T w
-        # (Exact for underdetermined systems n_eq=64 < n_p=84, stays near x=0!)
+        # (Exact for underdetermined systems n_eq=64 < n_p=72, stays near x=0!)
         JJt = J @ J.T
         accepted = False
         for _ in range(10):
@@ -351,13 +342,13 @@ def run_3a_finite_set_matching() -> dict:
     r_final = f
     # Final Jacobian at theta_star for the numerical rank
     J = jac_fd(theta_star, r_final)
-    # Verify exact gap, bandwidth, Chern number via complex 2x2 FHS solver, AND cross-check with 2x2 propagator!
+    # Sample gap, bandwidth and Chern number on the FHS mesh. Check the 2x2 propagator.
     H_def, V_def = make_deformed(theta_star)
     C_def, gap_def, bw_def = hs.fhs_chern_number(H_def(KX_c, KY_c), 1)
     y_def_2x2 = eval_obs(H_def, V_def, Nk=Nk_opt, Nt=Nt_opt)
     err_2x2 = float(np.linalg.norm(y_def_2x2 - y_tgt))
     max_err_2x2 = float(np.max(np.abs(y_def_2x2 - y_tgt)))
-    # Also check k-grid convergence (Nk=28, Nt=240) of the matched pair!
+    # Also check k-grid convergence (Nk=28, Nt=240) of the fitted pair.
     y_tgt_fine = eval_obs(H_tgt, V_tgt, Nk=28, Nt=240)
     y_def_fine = eval_obs(H_def, V_def, Nk=28, Nt=240)
     err_fine = float(np.linalg.norm(y_def_fine - y_tgt_fine))
@@ -369,7 +360,7 @@ def run_3a_finite_set_matching() -> dict:
         hs.fhs_chern_number(make_deformed(alpha * theta_star)[0](KX_c, KY_c), 1)[1]
         for alpha in np.linspace(0.0, 1.0, 11)
     )
-    # Compare linear n=1 response (showing n=1 STILL differs strongly!)
+    # Compare fundamental amplitudes at finite field.
     def eval_n1(H_fn, V_fn):
         Af, _, T = hs.make_smooth_pulse(0.6, omega, 0.0, n_cyc)
         ts = np.linspace(0.0, T, Nt_opt, endpoint=False)
@@ -384,7 +375,8 @@ def run_3a_finite_set_matching() -> dict:
         "omega": omega,
         "n_cyc": n_cyc,
         "drives_eps_E0": drives,
-        "harmonics_matched": target_ns,
+        "orders_in_fit": target_ns,
+        "note": "Exploratory trial only. The residual is nonzero. For Section 5.1 see theorem3a_exact.json.",
         "n_real_equations": len(y_tgt),
         "n_parameters": n_p,
         "is_break": is_break,
@@ -397,7 +389,7 @@ def run_3a_finite_set_matching() -> dict:
         "deformed_C": C_def,
         "deformed_gap": gap_def,
         "deformed_bandwidth": bw_def,
-        "min_gap_along_path_0_to_1": float(min_gap_path),
+        "sampled_min_gap_along_path_0_to_1": float(min_gap_path),
         "theta_l2_norm": float(np.linalg.norm(theta_star)),
         "theta_linf_norm": float(np.max(np.abs(theta_star))),
         "target_obs_l2_norm": float(np.linalg.norm(y_tgt)),
@@ -410,11 +402,11 @@ def run_3a_finite_set_matching() -> dict:
         "jacobian_rank": rank,
         "jacobian_sigma_max": float(sv[0]),
         "jacobian_sigma_min": float(sv[-1]),
-        "linear_n1_target_Jy_abs": float(abs(t1y)),
-        "linear_n1_deformed_Jy_abs": float(abs(d1y)),
-        "linear_n1_Jy_diff_abs": float(abs(t1y - d1y)),
-        "linear_n1_Jx_diff_abs": float(abs(t1x - d1x)),
-        "theta_star": [round(float(x), 12) for x in theta_star],
+        "fundamental_n1_target_Jy_abs": float(abs(t1y)),
+        "fundamental_n1_deformed_Jy_abs": float(abs(d1y)),
+        "fundamental_n1_Jy_diff_abs": float(abs(t1y - d1y)),
+        "fundamental_n1_Jx_diff_abs": float(abs(t1x - d1x)),
+        "theta_star": [float(x) for x in theta_star],
         "modes": modes,
     }
     print(f"3a. DONE: C_tgt={C_tgt:+.3f}, C_def={C_def:+.3f}, gap_def={gap_def:.3f}, path_min_gap={min_gap_path:.3f}, "
@@ -430,7 +422,7 @@ def run_3b_longitudinal_stack() -> dict:
     n_cyc = 8
     Af, _, T = hs.make_smooth_pulse(E0, omega, eps=0.0, n_cyc=n_cyc, phi=0.0)
     Nt = 400
-    # Shift time so pulse is centered at t=0: A_x(-t) = A_x(t)
+    # Pulse symmetric about T/2. The argument itself does not require time symmetry.
     ts = np.linspace(0.0, T, Nt, endpoint=False)
     results = {}
     for label, (H_fn, V_fn) in [
@@ -512,7 +504,18 @@ def run_3c_deformations() -> dict:
 
     # 1. Exact scalar dispersion h0(k)*I invariance check on H2 (C=-2)
     H2_0, V2_0 = hs.make_H2_slice(M0=2.0, kz=0.0, h0_amp=0.0)
-    H2_h, V2_h = hs.make_H2_slice(M0=2.0, kz=0.0, h0_amp=1.5)
+    # A scalar shift can destroy the indirect gap despite preserving all
+    # direct gaps. Use a small shift and record the original diagnostic too.
+    scalar_scale = 0.15
+    H2_h, V2_h = hs.make_H2_slice(M0=2.0, kz=0.0, h0_amp=scalar_scale)
+    grid = np.linspace(-np.pi, np.pi, 128, endpoint=False)
+    kx, ky = np.meshgrid(grid, grid, indexing="ij")
+    scalar_gaps = {}
+    for amp in (0.0, scalar_scale, 1.5):
+        hh, _ = hs.make_H2_slice(M0=2.0, kz=0.0, h0_amp=amp)
+        ee = np.linalg.eigvalsh(hh(kx, ky))
+        scalar_gaps[str(amp)] = float(np.min(ee[..., 1]) - np.max(ee[..., 0]))
+    assert scalar_gaps["1.5"] < 0 < scalar_gaps[str(scalar_scale)]
     cd2_0, (Jxr0, Jyr0) = eval_cd5_and_yields(H2_0, V2_0, Nk=36)
     cd2_h, (Jxrh, Jyrh) = eval_cd5_and_yields(H2_h, V2_h, Nk=36)
     h0_diff = float(np.max(np.hypot(Jxrh - Jxr0, Jyrh - Jyr0)))
@@ -573,7 +576,9 @@ def run_3c_deformations() -> dict:
         print(f"3c. H2_diffeo (beta={beta:+.1f}): C={C:+.2f}, gap={g:.3f}, CD5={out_r['5']['CD_tot']:+.4f}, "
               f"I_LP3={out_r['3']['I_LP']:.3e}, I_LP5={out_r['5']['I_LP']:.3e}")
 
-    return {"scalar_h0_max_diff": h0_diff, "drive": {"E0": E0, "omega": omega, "n_cyc": n_cyc}, "rows": rows}
+    return {"scalar_h0_max_diff": h0_diff, "scalar_amplitude": scalar_scale,
+            "indirect_gap_Nk128_by_scalar_amplitude": scalar_gaps,
+            "drive": {"E0": E0, "omega": omega, "n_cyc": n_cyc, "Nt": Nt}, "rows": rows}
 
 
 def main() -> None:
@@ -583,11 +588,11 @@ def main() -> None:
         "3b_longitudinal_stack": run_3b_longitudinal_stack(),
         "3c_deformations_C0123": run_3c_deformations(),
     }
-    out["elapsed_sec"] = round(time.time() - t0, 2)
     out_path = os.path.join(HERE, "theorem3_data.json")
     with open(out_path, "w") as f:
-        json.dump(out, f, indent=2)
-    print(f"\nSaved {out_path} in {out['elapsed_sec']:.1f}s")
+        json.dump(out, f, indent=2, allow_nan=False)
+        f.write("\n")
+    print(f"\nSaved {out_path} in {time.time()-t0:.1f}s")
 
 
 if __name__ == "__main__":

@@ -1,4 +1,4 @@
-"""Fine-grid (Nk=64 / 72, Nt=480) verification for Theorem 3c table on |C|=0,1,2,3."""
+"""Section 5.3 table and momentum-grid refinements, including the H3 gap check."""
 
 from __future__ import annotations
 
@@ -67,7 +67,10 @@ def main() -> None:
         ("H3_triv (M=2.5)", "H3", 2.5, 0.0, 72),
         ("H3_topo (M=0.0)", "H3", 0.0, 0.0, 72),
     ]
-    for label, kind, Mv, param, Nk in specs:
+    # Repeat the previously reported higher-resolution checks in the same script.
+    refinements = [(*specs[j][:4], nk) for j, nk in
+                   [(0, 96), (0, 128), (3, 96), (8, 96), (10, 108)]]
+    for label, kind, Mv, param, Nk in specs + refinements:
         if kind == "H1":
             Hf, Vf = hs.make_H1_slice(M0=Mv, kz=0.0)
             C, g, W = hs.fhs_chern_number(Hf(KX, KY), 1)
@@ -92,19 +95,24 @@ def main() -> None:
             out_r = eval_row(Hf, Vf, Nk=Nk)
         else:
             Hf, Vf, bz3, ca3 = hs.make_H3_slice(M=Mv, kz=0.0, t0=1.0, t1=0.25, t2=0.5)
-            u = np.linspace(0.0, 1.0, 60, endpoint=False)
+            n_fhs = 60 if Nk == 72 else 200
+            u = np.linspace(0.0, 1.0, n_fhs, endpoint=False)
             U1, U2 = np.meshgrid(u, u, indexing="ij")
             KX3 = U1 * bz3[0, 0] + U2 * bz3[0, 1]
             KY3 = U1 * bz3[1, 0] + U2 * bz3[1, 1]
             C, g, W = hs.fhs_chern_number(Hf(KX3, KY3), 1)
             out_r = eval_row(Hf, Vf, Nk=Nk, bz_basis=bz3, area_factor=1.0 / ca3)
-        rows.append({"label": label, "Nk": Nk, "C": C, "gap": g, "W": W, "harmonics": out_r})
+        rows.append({"label": label, "Nk": Nk, "Nk_fhs": n_fhs if kind == "H3" else 48,
+                     "C": C, "gap": g, "W": W, "harmonics": out_r})
         print(f"{label:22s} (Nk={Nk}): C={C:+.2f}, g={g:.3f}, CD3={out_r['3']['CD_tot']:+.4f}, "
               f"CD5={out_r['5']['CD_tot']:+.4f}, CD7={out_r['7']['CD_tot']:+.4f}, "
               f"ILP3={out_r['3']['I_LP']:.3e}, ILP5={out_r['5']['I_LP']:.3e}")
 
     with open(os.path.join(HERE, "theorem3c_fine.json"), "w") as fp:
-        json.dump({"drive": {"E0": E0, "omega": omega, "n_cyc": n_cyc, "Nt": Nt}, "rows": rows, "elapsed_sec": round(time.time() - t0, 2)}, fp, indent=2)
+        json.dump({"drive": {"E0": E0, "omega": omega, "n_cyc": n_cyc, "Nt": Nt},
+                   "rows": rows[:len(specs)], "refinements": rows[len(specs):]},
+                  fp, indent=2, allow_nan=False)
+        fp.write("\n")
     print(f"Saved theorem3c_fine.json in {time.time()-t0:.1f}s")
 
 
