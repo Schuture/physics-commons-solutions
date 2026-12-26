@@ -1,0 +1,7 @@
+# PC-8508: Linearized Hydro+/Model H estimate of critical baryon correlations through freeze-out for three benchmark critical points
+
+Numerically, for linearized fluctuating Hydro+/Model H on Bjorken flow with a lattice-QCD plus mapped 3D Ising equation of state (D0=0.5 fm, freeze-out 6 MeV below crossover, rapidity acceptance y_max=1), the acceptance-integrated full baryon variance at freeze-out is 0.342, 0.490 and 0.230 of equilibrium for assumed critical points (T, μB) = (89.93, 600), (107.00, 635) and (115.98, 500) MeV. Model A on the same trajectories gives 0.582, 0.509 and 0.631 for Γ0=1 fm^-1, and 0.804, 0.651 and 0.802 for Γ0=8 fm^-1. Unequal-time correlators were also computed; for example, at Q=0.25 fm^-1 the critical-mode correlator between its peak time and freeze-out is 0.472, 0.296 and 0.394 of its equal-time peak value for the three points.
+
+Full text: [solution.md](solution.md). Problem: https://openrsi.foundation/openrsi-physics/#commons/p/PC-8508
+
+Limits: The dynamics are linearized, the radial-flow check (one critical point) uses ideal hydrodynamics, and the lattice-based equation of state is extrapolated beyond its calibrated μB/T range for the two higher-μB points. The ratios depend on the assumed mapping (for example, 0.230 to 0.357 as the mapping angle α2 goes from 0° to 90° at the 500 MeV point), and for two points the real-space negative tail reaches the edge of the 12 fm window.
