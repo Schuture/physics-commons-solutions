@@ -119,11 +119,11 @@ The FD4 Hamiltonian residual decreases by factors of $15.8$ and $15.9$ on doubli
 | 0.0250 | $1.79\times 10^{-14}$ | $1.53101\times 10^{-3}$ | 1.0000499 | $2.49\times 10^{-14}$ | $1.15\times 10^{-14}$ |
 | 0.0125 | $2.67\times 10^{-14}$ | $3.82738\times 10^{-4}$ | 1.0000125 | $2.84\times 10^{-14}$ | $8.42\times 10^{-12}$ |
 
-The deviation from unity decreases by a factor of about four on each halving of $\epsilon$, consistent with an $O(\epsilon^2)$ relative correction.
+The deviation from unity decreases by a factor of about four on each halving of $\epsilon$, consistent with an $O(\epsilon^2)$ relative correction. At the origin the component of the Cotton tensor computed in §2.1 is $\epsilon/2+\epsilon^3/4$. Its largest absolute error over these three tests is $1.51\times10^{-13}$.
 
 ### 2.4 Full 3D Non-Flat Conformal Metric + York TT Extrinsic Curvature + 3D Net Momentum (Test 3D-B)
 
-The function `make_3d_case_b_fields` in [run_3d_experiments.py](run_3d_experiments.py) specifies all six components of $H$ in $\bar\gamma=\exp(H)$ and the seed $M^{ij}$. The metric varies in all three coordinate directions. At $N=25$ the projected TT tensor has maximum absolute trace $1.18\times10^{-16}$ and maximum divergence component $5.65\times10^{-13}$. The maximum determinant error is $4.00\times10^{-15}$.
+The function `make_3d_case_b_fields` in [run_3d_experiments.py](run_3d_experiments.py) specifies all six components of $H$ in $\bar\gamma=\exp(H)$ and the seed $M^{ij}$. The metric varies in all three coordinate directions. As a numerical test of non-conformal flatness, $\bar D_x Q_{yy}-\bar D_y Q_{yx}$ at the origin is approximately $-0.04976754$ on both the $N=21$ and $25$ grids, using the definition of $Q$ in §2.1. At $N=25$ the projected TT tensor has maximum absolute trace $1.18\times10^{-16}$ and maximum divergence component $5.65\times10^{-13}$. The maximum determinant error is $4.00\times10^{-15}$.
 
 We prescribe the scalar field $\phi = 1 + 0.08\sin x + 0.06\sin y + 0.05\sin z$, $V(\phi) = \frac{1}{2}m^2\phi^2$ ($m=0.4$).
 We prescribe its normal momentum independently, $\Pi = -0.15 - 0.06\cos x + 0.05\cos y - 0.04\cos z + 0.02\sin(x+y)$, giving $\langle S \rangle = (+0.0024, -0.0015, +0.0010)$. For the fixed $\psi=1$ in Table 2.4a, this mean excludes a flat conformal metric by §4, Level 1.
@@ -138,7 +138,7 @@ We prescribe its normal momentum independently, $\Pi = -0.15 - 0.06\cos x + 0.05
 | 21 | $8.66\times 10^{-14}$ ($1.69\times 10^{-15}$) | $4.65\times 10^{-4}$ ($2.83\times 10^{-4}$) | $1.14\times 10^{-3}$ | $1.48\times 10^{-2}$ | $2.60\times 10^{-5}$ | $6.59\times 10^{-7}$ | 138.7928 |
 | 25 | $7.90\times 10^{-14}$ ($1.54\times 10^{-15}$) | $8.70\times 10^{-5}$ ($5.30\times 10^{-5}$) | $5.71\times 10^{-4}$ | $8.62\times 10^{-3}$ | $0$ | $0$ | 138.7928 |
 
-At $N=25$ we obtain $K \in [-5.053, -2.335] < 0$, $\langle W \rangle = (-12.60011457, +14.09291348, -6.06856913)$, ${}^{(3)}R \in [-0.638, +0.516]$, $P_{\rm rms} = 34.477841$.
+At $N=25$ we obtain $K \in [-5.053, -2.335]$, $\langle W \rangle = (-12.60011457, +14.09291348, -6.06856913)$, ${}^{(3)}R \in [-0.638, +0.516]$, $P_{\rm rms} = 34.477841$.
 
 **Table 2.4b — Non-CF CTT ($K \equiv -4.0$, solving for $\psi > 0$ and $W^i$)**
 
@@ -150,7 +150,7 @@ At $N=25$ we obtain $K \in [-5.053, -2.335] < 0$, $\langle W \rangle = (-12.6001
 | 21 | $2.24\times 10^{-4}$ ($5.44\times 10^{-6}$) | $3.09\times 10^{-4}$ ($8.90\times 10^{-5}$) | $1.70\times 10^{-1}$ | $4.05\times 10^{-2}$ | $3.23\times 10^{-9}$ | $2.62\times 10^{-12}$ | 325.5119 |
 | 25 | $1.61\times 10^{-5}$ ($3.91\times 10^{-7}$) | $2.69\times 10^{-5}$ ($7.75\times 10^{-6}$) | $8.73\times 10^{-2}$ | $2.15\times 10^{-2}$ | $0$ | $0$ | 325.5119 |
 
-At $N=25$ we obtain $\psi \in [0.6508, 0.7389]$, $\langle W \rangle = (-1.50446518, +1.64893325, -0.66273737)$, ${}^{(3)}R \in [-6.258, +4.599]$, $P_{\rm rms} = 108.577107$. The physical spectral momentum residual decreases rapidly in both tests. The CTT Hamiltonian residual also decreases rapidly, while the CTTK Hamiltonian is near roundoff throughout for $\psi=1$. The independent finite-difference residuals decrease more slowly. For instance, in CTT the last two FD4 Hamiltonian errors have ratio $0.170/0.0873\simeq1.95$ compared with $(25/21)^4\simeq2.01$. The conformal Newton residuals at the collocation nodes are below $10^{-11}$. Discrete derivatives of nonlinear products need not obey the continuum identities, so the residuals reconstructed from the physical fields can be substantially larger.
+At $N=25$ we obtain $\psi \in [0.6508, 0.7389]$, $\langle W \rangle = (-1.50446518, +1.64893325, -0.66273737)$, ${}^{(3)}R \in [-6.258, +4.599]$, $P_{\rm rms} = 108.577107$. The physical spectral momentum residual decreases rapidly in both tests. The CTT Hamiltonian residual also decreases rapidly, while the CTTK Hamiltonian is near roundoff throughout for $\psi=1$. The independent finite-difference residuals decrease more slowly. For instance, in CTT the last two FD4 Hamiltonian errors have ratio $0.170/0.0873\simeq1.95$ compared with $(25/21)^4\simeq2.01$. The largest conformal Newton residuals at the collocation nodes across the five grids are $2.91\times10^{-12}$ for CTTK and $9.02\times10^{-12}$ for CTT. Discrete derivatives of nonlinear products need not obey the continuum identities, so the residuals reconstructed from the physical fields can be substantially larger.
 
 ---
 
@@ -242,7 +242,7 @@ The integral of $-W P W$ is $\int[\tfrac43(W')^2+(f')^2W^2]\,dx$, positive for a
 
 **Locating the turn.** [fold_1d.py](fold_1d.py), called by [run_1d_analysis.py](run_1d_analysis.py), starts at $\lambda=0.05$ with Newton iteration from $\psi=1$. Pseudo-arclength continuation uses $\lVert (\delta\psi,\delta\lambda)\rVert^2=\langle(\delta\psi)^2\rangle+(\delta\lambda)^2$. At $N=128$, $\Delta s=0.02$, steps 10 and 11 bracket a Schur sign change, from $+0.717551$ to $-0.115759$. The largest sampled $\lambda$ is **step 11**, with $\lambda=0.154683762861$, $\psi_{\max}=0.885315$ and $\mu_1(\mathcal L_*)=52.1461$. This point is already on the strong side.
 
-Within the bracket use $m=\langle\psi\rangle$ as a local coordinate. For each trial $m$ we initialize from the secant and Newton-solve $F(\psi,\lambda)=0$, $\langle\psi\rangle=m$ for **both** $\psi$ and $\lambda$, recomputing $W$ from $P$ each time. In particular $P W_\psi[u]=48\pi\psi^5 S_xu$ and $P W_\lambda=8\pi\psi^6\partial_\lambda S_x$. Brent's method then zeros the real eigenvalue of $-F_\psi$ with least real part as a function of $m$ (absolute and relative tolerances $10^{-13}$ in $m$). The continuation samples supply only the bracket and initial guesses.
+Within the bracket use $m=\langle\psi\rangle$ as a local coordinate. For each trial $m$ we initialize from the secant and Newton-solve $F(\psi,\lambda)=0$, $\langle\psi\rangle=m$ for **both** $\psi$ and $\lambda$, recomputing $W$ from $P$ each time. In particular $P W_\psi[u]=48\pi\psi^5 S_xu$ and $P W_\lambda=8\pi\psi^6\partial_\lambda S_x$. Brent's method then zeros the real eigenvalue of $-F_\psi$ with least real part as a function of $m$ (absolute and relative tolerances $10^{-13}$ in $m$). The Newton corrector requires the maximum absolute update to be below $10^{-12}$ and the maximum absolute residual of its bordered system to be below $10^{-10}$. The continuation samples supply only the bracket and initial guesses.
 
 ![The parameter reaches a maximum at mean psi 0.800687. The Schur eigenvalue passes through zero there. The step-11 sample lies to the right at mean psi 0.803663.](data/fold.png)
 
@@ -257,7 +257,9 @@ Within the bracket use $m=\langle\psi\rangle$ as a local coordinate. For each tr
 | 96 | 0.154688270305 | 0.881573933 | 51.4035022 | $-6.30\times10^{-13}$ | $1.40\times10^{-12}$ | $1.76\times10^{-12}$ |
 | 128 | 0.154688270355 | 0.881573933 | 51.4035021 | $+4.34\times10^{-12}$ | $3.33\times10^{-12}$ | $4.39\times10^{-12}$ |
 
-**Continuation step at fixed $N=128$.** The last column is the refined value minus the largest sampled $\lambda$.
+**Between grid points.** We also evaluate (1)–(2) at $x_j=(j+1/2)2\pi/N$ using Fourier interpolation and differentiation of both $\psi$ and $W$, with the prescribed profiles evaluated directly at $x_j$. These points were excluded from the solve. The maximum absolute residuals $(H,M)$ decrease from $(3.38\times10^{-6},4.14\times10^{-8})$ at $N=32$ to $(2.03\times10^{-8},1.23\times10^{-8})$ at $N=128$ (see `midpoint_residuals`). The much smaller nodal residuals in the table measure how accurately the discrete equations were solved.
+
+**Continuation step at fixed $N=128$.** The last column is the refined value minus the largest sampled $\lambda$ on the traced arc. We used 44 steps for $\Delta s=0.02$ and 30, 60 and 120 steps for the three smaller step sizes, respectively. Each trace includes both sides of the turn.
 
 | $\Delta s$ | Sample step | Sampled maximum | $\mu_1(\mathcal S_*)$ there | Refined $\lambda_c$ | Difference |
 |---:|---:|---:|---:|---:|---:|
@@ -429,17 +431,17 @@ For the flat 1D tests `Wp` in [run_1d_analysis.py](run_1d_analysis.py) denotes t
 
 The computed $\Lambda^*$ is $11.9588620507$ at $N=32$ and $11.9588620261$ at $N=64,96,128,192$ to the precision shown. At $N=192$, $K$ ranges from about $-55.242$ to $-12.977$. Across these grids $H_{\rm spec}<10^{-12}$ and $M_{\rm spec}<10^{-12}$. From $N=32$ to $192$, the FD4 Hamiltonian residuals are $2.23\times10^{-5}$, $1.40\times10^{-6}$, $2.76\times10^{-7}$, $8.74\times10^{-8}$ and $1.72\times10^{-8}$. The FD4 momentum residual falls from $3.77\times10^{-2}$ to $4.70\times10^{-5}$.
 
-**3D-C, constant vector momentum.** Take $\mathbf S=(0.01,-0.007,0.005)$, $\nabla\phi=\mathbf S/\sqrt{|\mathbf S|}$, $\Pi=-\sqrt{|\mathbf S|}$ and $V=0$. We use the ansatz of Theorem 2 with $\Lambda=15$, $\delta=0.25$, solving the mean-zero momentum equations for $W$ inside a three-parameter Newton solve for $\mathbf a$.
+**3D-C, constant vector momentum.** Take $\mathbf S=(0.01,-0.007,0.005)$, $\nabla\phi=\mathbf S/\sqrt{|\mathbf S|}$, $\Pi=-\sqrt{|\mathbf S|}$ and $V=0$. We use the ansatz of Theorem 2 with $\Lambda=15$, $\delta=0.25$, solving the mean-zero momentum equations for $W$ inside a three-parameter Newton solve for $\mathbf a$. For this example we require the conformal momentum residual to have mean below $10^{-12}$ in each component and mean-zero part below $5\times10^{-12}$ in maximum norm. These tolerances apply before reconstructing the physical fields. The table reports the physical residuals.
 
 | $N$ | $\mathbf{a} = (a_1, a_2, a_3)$ | $H_{\rm spec}$ ($H_{\rm rel}$) | $M_{\rm spec}$ ($M_{\rm rel}$) | $H_{\rm FD4}$ | $M_{\rm FD4}$ | $C_{\rm rms}$ |
 |---:|---|---:|---:|---:|---:|---:|
 | 9 | $(-0.071233, 0.053366, -0.035574)$ | $2.63\times 10^{-5}$ ($7.87\times 10^{-10}$) | $1.58$ ($0.730$) | $2.13\times 10^{-2}$ | $3.69$ | $8.943\times 10^{7}$ |
 | 13 | $(-0.071420, 0.053411, -0.035572)$ | $5.65\times 10^{-8}$ ($1.68\times 10^{-12}$) | $3.09\times 10^{-1}$ ($0.318$) | $5.13\times 10^{-3}$ | $1.26$ | $8.980\times 10^{7}$ |
-| 17 | $(-0.071422, 0.053412, -0.035572)$ | $1.12\times 10^{-10}$ ($3.31\times 10^{-15}$) | $5.80\times 10^{-2}$ ($6.16\times 10^{-2}$) | $1.82\times 10^{-3}$ | $5.14\times 10^{-1}$ | $8.9804\times 10^{7}$ |
-| 21 | $(-0.071422, 0.053412, -0.035572)$ | $1.17\times 10^{-11}$ ($3.48\times 10^{-16}$) | $1.04\times 10^{-2}$ ($1.11\times 10^{-2}$) | $7.98\times 10^{-4}$ | $2.36\times 10^{-1}$ | $8.9804\times 10^{7}$ |
-| 25 | $(-0.071422, 0.053412, -0.035572)$ | $9.83\times 10^{-12}$ ($2.92\times 10^{-16}$) | $1.82\times 10^{-3}$ ($1.94\times 10^{-3}$) | $4.02\times 10^{-4}$ | $1.23\times 10^{-1}$ | $8.9804\times 10^{7}$ |
+| 17 | $(-0.071422, 0.053412, -0.035572)$ | $1.14\times 10^{-10}$ ($3.37\times 10^{-15}$) | $5.80\times 10^{-2}$ ($6.16\times 10^{-2}$) | $1.82\times 10^{-3}$ | $5.14\times 10^{-1}$ | $8.9804\times 10^{7}$ |
+| 21 | $(-0.071422, 0.053412, -0.035572)$ | $1.27\times 10^{-11}$ ($3.76\times 10^{-16}$) | $1.04\times 10^{-2}$ ($1.11\times 10^{-2}$) | $7.98\times 10^{-4}$ | $2.36\times 10^{-1}$ | $8.9804\times 10^{7}$ |
+| 25 | $(-0.071422, 0.053412, -0.035572)$ | $1.15\times 10^{-11}$ ($3.42\times 10^{-16}$) | $1.82\times 10^{-3}$ ($1.94\times 10^{-3}$) | $4.02\times 10^{-4}$ | $1.23\times 10^{-1}$ | $8.9804\times 10^{7}$ |
 
-At $N=25$ we find $\psi\in[0.8399,1.1601]$ and $K\in[-129.68,-17.67]$ to the shown precision. The initial approximation $-8\pi\mathbf S/(\Lambda\delta)\simeq(-0.0670,0.0469,-0.0335)$ can be compared with the converged coefficients in the table. The large $C_{\rm rms}$ illustrates the curvature cost in this example.
+At $N=25$ the maximum absolute mean component is $3.38\times10^{-17}$ and the maximum absolute mean-zero component is $1.97\times10^{-12}$ in the conformal momentum equation. We find $\psi\in[0.8399,1.1601]$ and $K\in[-129.68,-17.67]$ to the shown precision. The initial approximation $-8\pi\mathbf S/(\Lambda\delta)\simeq(-0.0670,0.0469,-0.0335)$ can be compared with the converged coefficients in the table. The large $C_{\rm rms}$ illustrates the curvature cost in this example.
 
 ### 4.2 Fixed-$K$ scan toward a flat conformal metric (Test 1C)
 
@@ -467,10 +469,13 @@ export OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1
 python3 verify_symbolic.py
 python3 run_1d_analysis.py
 python3 verify_fold_bvp.py
+python3 verify_revision.py
 python3 run_3d_experiments.py
 ```
 
-The four commands regenerate [symbolic identities](data/symbolic_checks.json), [1D results](data/results_1d.json), the [independent fold check](data/fold_bvp.json) and [3D results](data/results_3d.json), respectively. The first three commands reproduce the review corrections. After those, `python3 verify_revision.py` tests the analytic derivatives against centered differences, the fold bracket, the two solutions at equal $\lambda$, the independent boundary-value result and the integral balance. To regenerate Figure 1 after the 1D run, use `python3 plot_fold.py` with Matplotlib installed. Near-roundoff errors, iteration counts and timings can vary by machine. All $N$ values are numbers of grid points per coordinate direction. Differences labeled $L^2$ in the tables are grid RMS values after Fourier upsampling to the reference resolution (averaged over components as well for $W$). The 1D tail is the largest magnitude among the last four normalized real-FFT coefficients.
+The first three scripts regenerate the [symbolic identities](data/symbolic_checks.json), [1D results](data/results_1d.json) and [independent fold check](data/fold_bvp.json). The fourth, [verify_revision.py](verify_revision.py), tests the analytic derivatives against centered differences and checks the fold bracket, saved fields, eigenfunctions, two solutions at equal $\lambda$, independent boundary-value result and integral balance. The last script regenerates the [3D results](data/results_3d.json). To regenerate Figure 1 after the 1D run, use `python3 plot_fold.py` with Matplotlib installed.
+
+Near-roundoff errors, iteration counts and timings can vary by machine. All $N$ values are numbers of grid points per coordinate direction. Differences labeled $L^2$ in the tables are grid RMS values after Fourier upsampling to the reference resolution (averaged over components as well for $W$). The 1D tail is the largest magnitude among the last four normalized real-FFT coefficients.
 
 ---
 

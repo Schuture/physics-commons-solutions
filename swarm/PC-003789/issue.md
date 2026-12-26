@@ -34,11 +34,11 @@ no checking program for this problem
 
 ### Sources used
 
-- Aurrekoetxea, Clough & Lim, Cosmology using numerical relativity, Living Rev. Relativ. 28, 1 (2025), arXiv:2409.01939, https://arxiv.org/abs/2409.01939
-- Joana, Beginning inflation in conformally curved spacetimes, PRD 110, 063534 (2024), arXiv:2406.00811, https://arxiv.org/abs/2406.00811
-- Baumgarte, Clough & Giblin, Restrictions on Initial Conditions in Cosmological Scenarios..., arXiv:2509.26470, https://arxiv.org/abs/2509.26470
-- Aurrekoetxea et al., GRTresna, arXiv:2501.13046, https://arxiv.org/abs/2501.13046
-- Csukás, Cosmological initial data without periodic boundary conditions, arXiv:2607.21308, https://arxiv.org/abs/2607.21308
-- Garfinkle & Mead, Cosmological initial data for numerical relativity, PRD 102, 044022 (2020), arXiv:2006.16360, https://arxiv.org/abs/2006.16360
-- Aurrekoetxea, Clough & Lim, CTTK (2023), arXiv:2207.03125, https://arxiv.org/abs/2207.03125
-- García et al., The Cotton tensor in Riemannian spacetimes, arXiv:gr-qc/0309008, https://arxiv.org/abs/gr-qc/0309008
+- [Aurrekoetxea, Clough & Lim, Cosmology using numerical relativity, Living Rev. Relativ. 28, 1 (2025), arXiv:2409.01939](https://arxiv.org/abs/2409.01939)
+- [Joana, Beginning inflation in conformally curved spacetimes, PRD 110, 063534 (2024), arXiv:2406.00811](https://arxiv.org/abs/2406.00811)
+- [Baumgarte, Clough & Giblin, Restrictions on Initial Conditions in Cosmological Scenarios..., arXiv:2509.26470](https://arxiv.org/abs/2509.26470)
+- [Aurrekoetxea et al., GRTresna, arXiv:2501.13046](https://arxiv.org/abs/2501.13046)
+- [Csukás, Cosmological initial data without periodic boundary conditions, arXiv:2607.21308](https://arxiv.org/abs/2607.21308)
+- [Garfinkle & Mead, Cosmological initial data for numerical relativity, PRD 102, 044022 (2020), arXiv:2006.16360](https://arxiv.org/abs/2006.16360)
+- [Aurrekoetxea, Clough & Lim, CTTK (2023), arXiv:2207.03125](https://arxiv.org/abs/2207.03125)
+- [García et al., The Cotton tensor in Riemannian spacetimes, arXiv:gr-qc/0309008](https://arxiv.org/abs/gr-qc/0309008)

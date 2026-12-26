@@ -140,6 +140,32 @@ def inner(a, b):
     return float(np.mean(a[:-1]*b[:-1]) + a[-1]*b[-1])
 
 
+def midpoint_residuals(p, w, lam):
+    """Check the trigonometric interpolants halfway between collocation nodes.
+
+    Differentiate the interpolants and evaluate all prescribed coefficients
+    at the new points. Do not solve for W again or interpolate the residual.
+    """
+    n = len(p)
+    x = 2*np.pi*(np.arange(n) + 0.5)/n
+    k = np.arange(n//2 + 1)
+    phase = np.exp(1j*k*np.pi/n)
+
+    def shifted(y, order=0):
+        # irfft takes the real part of the shifted Nyquist coefficient.
+        return np.fft.irfft(np.fft.rfft(y)*phase*(1j*k)**order, n=n)
+
+    pm, wm = shifted(p), shifted(w)
+    fp2 = (0.4*np.cos(x))**2
+    dphi = 0.15*np.cos(x)
+    Pi = -np.sqrt(0.01 + 2*lam*np.exp(-0.5*((x-np.pi)/0.55)**2))
+    A2 = (8/3)*shifted(w, 1)**2 + 2*fp2*wm**2 + 2*0.15**2
+    H = (8*shifted(p, 2) + pm*(0.5*fp2 + 8*np.pi*dphi**2)
+         - pm**5*(24 - 16*np.pi*(0.5*Pi**2 + 0.2)) + pm**(-7)*A2)
+    M = (4/3)*shifted(w, 2) - fp2*wm + 8*np.pi*pm**6*Pi*dphi
+    return {"H_max": float(np.max(np.abs(H))), "M_max": float(np.max(np.abs(M)))}
+
+
 def refine(problem, states, samples, ds, *, save_fields=False):
     """Bracket the first sign change and root-find in m, not in lambda."""
     idx = next(i for i in range(1, len(samples))
@@ -200,6 +226,7 @@ def refine(problem, states, samples, ds, *, save_fields=False):
         "mu1_S_imag_at_fold": fold["mu1_S_imag"],
         "mu2_S_real_at_fold": fold["mu2_S_real"],
         "H_max_at_fold": fold["H_max"], "M_max_at_fold": fold["M_max"],
+        "midpoint_residuals": midpoint_residuals(z[:-1], fields["W"], z[-1]),
         "P_net_at_fold": fold["P_net"], "mean_psi_at_fold": float(m),
         "bracket": [{k: samples[j][k] for k in ("step", "lam", "psi_mean", "mu1_S")}
                     for j in (idx-1, idx)],

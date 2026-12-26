@@ -148,6 +148,10 @@ def verify_fold(study, bvp):
         require(abs(r["mu1_L_at_fold"] - bvp["mu1_L_at_fold"]) < 5e-6, "independent fixed-W mode")
     for r in rows:
         t = r["turning_check"]
+        between = r["midpoint_residuals"]
+        require(0 < between["H_max"] < 5e-6 and 0 < between["M_max"] < 1e-7,
+                "off-grid constraints")
+        print(f"N={r['N']} midpoint H {between['H_max']:.3e}, M {between['M_max']:.3e}")
         require(r["mu2_S_real_at_fold"] > 0 and abs(r["mu1_S_imag_at_fold"]) < 1e-8,
                 "non-real or non-isolated crossing")
         require(abs(t["lam"] - r["lam_crit"]) < 1e-9 and abs(t["dlam_dm_at_schur_zero"]) < 1e-8,
