@@ -1,0 +1,32 @@
+[
+  {
+    "label": "strict_tls",
+    "gid": 43,
+    "is_a_file": "is_g0043_i0023.bin",
+    "is_b_file": "is_g0043_i0025.bin",
+    "m0": 589,
+    "Eq_chord": 0.0001876399,
+    "V_b": 0.0662893864,
+    "dE": 0.0014478462
+  },
+  {
+    "label": "hiqs",
+    "gid": 24,
+    "is_a_file": "is_g0024_i0063.bin",
+    "is_b_file": "is_g0024_i0064.bin",
+    "m0": 192,
+    "Eq_chord": 0.0163214926,
+    "V_b": 0.0755353405,
+    "dE": 0.0149765747
+  },
+  {
+    "label": "facet2_outlier",
+    "gid": 22,
+    "is_a_file": "is_g0022_i0067.bin",
+    "is_b_file": "is_g0022_i0066.bin",
+    "m0": 178,
+    "Eq_chord": 0.0014767844,
+    "V_b": 0.0178199585,
+    "dE": 0.0013565836
+  }
+]

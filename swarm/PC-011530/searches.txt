@@ -1,0 +1,36 @@
+# PC-011530 Literature Searches & Opened Sources (2026-12-25)
+
+## Exact Search Queries Executed (`search_web`)
+1. `"2212.05582" "Finding defects in glasses through machine learning" github zenodo dataset`
+2. `"2612.13895" tunneling two-level systems soft modes glasses`
+3. `"s41467-025-60781-7" harmonic vibrational defects TLS glasses`
+4. `"physrevmaterials.5.055602" "Relationship between two-level systems and quasilocalized normal modes"`
+5. `"two-level systems" "inherent structure" "tunnel splitting" dataset zenodo OR github OR "Materials Cloud" 2023..2026`
+6. `predicting "two-level systems" TLS single inherent structure glass machine learning structural indicator 2024..2026`
+7. `site:zenodo.org "two-level systems" glass OR "tunneling" "inherent structure" OR "TLS"`
+8. `site:github.com "two-level systems" glass TLS tunneling inherent structure OR "double-well"`
+9. `"TLS_ML_exploration" OR "Ciarella" "Finding defects in glasses" data zenodo OR "data availability"`
+10. `"tunneling two-level systems" "quasilocalized" OR "soft modes" "inherent structure" arxiv 2024 OR 2025 OR 2026`
+11. `"Hu" "Tanaka" "Unveiling hidden particle-level defects in glasses" github OR zenodo OR "data availability"`
+12. `"Hu Cang" "Yuan Wang" "2612.13895" OR "without spatial geometry" github OR zenodo OR data`
+13. `"Microscopic observation of two-level systems in a metallic glass model" zenodo`
+14. `"Khomenko" "two-level systems" "PRL" 2020 OR "124, 225901" zenodo OR github OR data`
+15. `"Kumar" "Procaccia" "two-level systems" OR "quasilocalized" 2024 OR 2025 OR 2026 arxiv`
+16. `"single inherent structure" OR "single configuration" "two-level system" OR "TLS" glass predictor OR indicator 2023..2026`
+17. `"Unveiling hidden particle-level defects in glasses" arxiv OR PMC`
+18. `"SCiarella" "TLS_pairs_Khomenko_et_al_2020" OR github "two-level systems" "polydisperse" glass configurations`
+19. `"relaxed local stiffness" OR "local stiffness" OR "Schur complement" "two-level systems" OR "TLS" glass 2021..2026`
+
+## Sources Directly Opened & Read
+- `arXiv:2012.07998v1` (D. Khomenko, D. R. Reichman, F. Zamponi, *Phys. Rev. Materials* 5, 055602, 2021): PDF extracted and read in full.
+- `arXiv:2212.05582v4` (S. Ciarella et al., *Nat. Commun.* 14, 4229, 2023): HTML extracted; Introduction, Results, Discussion, and Methods read.
+- `PMC12174360` / `10.1038/s41467-025-60781-7` (Y.-C. Hu & H. Tanaka, *Nat. Commun.* 16, 5078, 2025): PMC XML extracted; TLS mentions verified qualitative only.
+- `arXiv:2612.13895v1` (H. Cang & Y. Wang, 8 Dec 2026): HTML extracted and read in full.
+- `github.com/SCiarella/TLS_ML_exploration` (HTTP 200): README and `TLS_pairs_Khomenko_et_al_2020/T0.062_Ar_units.pickle` inspected (14,202 DWs, 61 TLS `<0.0015`, top-3 mover descriptors; no full 1500-particle IS configs).
+
+## Blocked / Not Accessed (Anti-Bot Respected)
+- Zenodo records `8026630` (Ciarella et al. 2023) and `7117711` (Mocanu et al. 2023) returned HTTP 403 anti-bot challenge; NOT accessed or bypassed.
+- `arXiv:2612.13895` mentions `supplementary_code.zip`, not present in the 271 KB arXiv source tarball.
+
+## Note on Earlier Citations
+- Papers cited only via references inside opened papers (e.g. Ninarello, Berthier, Coslovich *PRX* 7, 021039, 2017; Khomenko et al. *PRL* 124, 225901, 2020; Bitzek et al. *PRL* 97, 170201, 2006; Henkelman et al. *JCP* 113, 9901, 2000; Razavy *Am. J. Phys.* 48, 285, 1980) are explicitly noted as standard references cited via the opened papers above.
