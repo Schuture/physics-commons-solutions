@@ -1,0 +1,662 @@
+{
+  "MW_disk_np0.1": {
+    "m_pert_Eq29_g": 2.041110638431251e+21,
+    "rows": [
+      {
+        "m_g": 1e+18,
+        "Gamma_cross_MC": 1.3951617275580057e-16,
+        "Gamma_cap_MC": 8.27586956268106e-25,
+        "Gamma_mrg_nopert_MC": 0.0,
+        "Gamma_mrg_pert_MC": 0.0,
+        "Gamma_plat_Eq28": 1.0689618430219858e-24,
+        "Gamma_pert_Eq30": 7.5216135795430205e-37,
+        "ratio_pert_MC_to_Eq30": 0.0
+      },
+      {
+        "m_g": 2.154434690031878e+18,
+        "Gamma_cross_MC": 6.475767095717169e-17,
+        "Gamma_cap_MC": 8.165231952242254e-25,
+        "Gamma_mrg_nopert_MC": 2.717744971258001e-25,
+        "Gamma_mrg_pert_MC": 0.0,
+        "Gamma_plat_Eq28": 1.0689618430219858e-24,
+        "Gamma_pert_Eq30": 1.1040218903389354e-35,
+        "ratio_pert_MC_to_Eq30": 0.0
+      },
+      {
+        "m_g": 4.641588833612792e+18,
+        "Gamma_cross_MC": 3.00578482405577e-17,
+        "Gamma_cap_MC": 8.181514498398532e-25,
+        "Gamma_mrg_nopert_MC": 6.200598761794732e-25,
+        "Gamma_mrg_pert_MC": 0.0,
+        "Gamma_plat_Eq28": 1.0689618430219858e-24,
+        "Gamma_pert_Eq30": 1.6204825220782532e-34,
+        "ratio_pert_MC_to_Eq30": 0.0
+      },
+      {
+        "m_g": 1e+19,
+        "Gamma_cross_MC": 1.3951617275580054e-17,
+        "Gamma_cap_MC": 8.196988369000244e-25,
+        "Gamma_mrg_nopert_MC": 7.361774527050655e-25,
+        "Gamma_mrg_pert_MC": 0.0,
+        "Gamma_plat_Eq28": 1.0689618430219858e-24,
+        "Gamma_pert_Eq30": 2.3785430591008012e-33,
+        "ratio_pert_MC_to_Eq30": 0.0
+      },
+      {
+        "m_g": 2.1544346900318777e+19,
+        "Gamma_cross_MC": 6.475767095717171e-18,
+        "Gamma_cap_MC": 8.211013663610463e-25,
+        "Gamma_mrg_nopert_MC": 7.8316525564372525e-25,
+        "Gamma_mrg_pert_MC": 0.0,
+        "Gamma_plat_Eq28": 1.0689618430219858e-24,
+        "Gamma_pert_Eq30": 3.4912237601556777e-32,
+        "ratio_pert_MC_to_Eq30": 0.0
+      },
+      {
+        "m_g": 4.641588833612792e+19,
+        "Gamma_cross_MC": 3.0057848240557707e-18,
+        "Gamma_cap_MC": 8.151103906079091e-25,
+        "Gamma_mrg_nopert_MC": 7.977929568680054e-25,
+        "Gamma_mrg_pert_MC": 0.0,
+        "Gamma_plat_Eq28": 1.0689618430219858e-24,
+        "Gamma_pert_Eq30": 5.124415678261373e-31,
+        "ratio_pert_MC_to_Eq30": 0.0
+      },
+      {
+        "m_g": 1e+20,
+        "Gamma_cross_MC": 1.3951617275580055e-18,
+        "Gamma_cap_MC": 8.181847742252987e-25,
+        "Gamma_mrg_nopert_MC": 8.104200229504194e-25,
+        "Gamma_mrg_pert_MC": 0.0,
+        "Gamma_plat_Eq28": 1.0689618430219858e-24,
+        "Gamma_pert_Eq30": 7.52161357954302e-30,
+        "ratio_pert_MC_to_Eq30": 0.0
+      },
+      {
+        "m_g": 2.1544346900318778e+20,
+        "Gamma_cross_MC": 6.475767095717171e-19,
+        "Gamma_cap_MC": 8.1845459169802215e-25,
+        "Gamma_mrg_nopert_MC": 8.147201075688659e-25,
+        "Gamma_mrg_pert_MC": 0.0,
+        "Gamma_plat_Eq28": 1.0689618430219858e-24,
+        "Gamma_pert_Eq30": 1.1040218903389351e-28,
+        "ratio_pert_MC_to_Eq30": 0.0
+      },
+      {
+        "m_g": 4.641588833612792e+20,
+        "Gamma_cross_MC": 3.0057848240557706e-19,
+        "Gamma_cap_MC": 8.234568810593164e-25,
+        "Gamma_mrg_nopert_MC": 8.216038236916676e-25,
+        "Gamma_mrg_pert_MC": 2.4845654063804753e-28,
+        "Gamma_plat_Eq28": 1.0689618430219858e-24,
+        "Gamma_pert_Eq30": 1.6204825220782532e-27,
+        "ratio_pert_MC_to_Eq30": 0.15332256735444724
+      },
+      {
+        "m_g": 1e+21,
+        "Gamma_cross_MC": 1.3951617275580055e-19,
+        "Gamma_cap_MC": 8.265136754035001e-25,
+        "Gamma_mrg_nopert_MC": 8.257553560220948e-25,
+        "Gamma_mrg_pert_MC": 3.7418891655122465e-27,
+        "Gamma_plat_Eq28": 1.0689618430219858e-24,
+        "Gamma_pert_Eq30": 2.378543059100801e-26,
+        "ratio_pert_MC_to_Eq30": 0.1573185379678118
+      },
+      {
+        "m_g": 2.154434690031878e+21,
+        "Gamma_cross_MC": 6.475767095717169e-20,
+        "Gamma_cap_MC": 8.216904227233249e-25,
+        "Gamma_mrg_nopert_MC": 8.213089025951625e-25,
+        "Gamma_mrg_pert_MC": 6.141796814137442e-26,
+        "Gamma_plat_Eq28": 1.0689618430219858e-24,
+        "Gamma_pert_Eq30": 3.49122376015568e-25,
+        "ratio_pert_MC_to_Eq30": 0.17592103044874924
+      },
+      {
+        "m_g": 4.641588833612792e+21,
+        "Gamma_cross_MC": 3.0057848240557706e-20,
+        "Gamma_cap_MC": 8.2049261399424965e-25,
+        "Gamma_mrg_nopert_MC": 8.203209919867375e-25,
+        "Gamma_mrg_pert_MC": 3.141736846897549e-25,
+        "Gamma_plat_Eq28": 1.0689618430219858e-24,
+        "Gamma_pert_Eq30": 5.124415678261374e-24,
+        "ratio_pert_MC_to_Eq30": 0.061309172482344104
+      },
+      {
+        "m_g": 1e+22,
+        "Gamma_cross_MC": 1.3951617275580054e-20,
+        "Gamma_cap_MC": 8.197780855113514e-25,
+        "Gamma_mrg_nopert_MC": 8.197301815072177e-25,
+        "Gamma_mrg_pert_MC": 5.556971585925713e-25,
+        "Gamma_plat_Eq28": 1.0689618430219858e-24,
+        "Gamma_pert_Eq30": 7.52161357954302e-23,
+        "ratio_pert_MC_to_Eq30": 0.007388004617838039
+      },
+      {
+        "m_g": 2.154434690031878e+22,
+        "Gamma_cross_MC": 6.47576709571717e-21,
+        "Gamma_cap_MC": 8.2214585521219735e-25,
+        "Gamma_mrg_nopert_MC": 8.221336564671228e-25,
+        "Gamma_mrg_pert_MC": 6.938195116076933e-25,
+        "Gamma_plat_Eq28": 1.0689618430219858e-24,
+        "Gamma_pert_Eq30": 1.1040218903389358e-21,
+        "ratio_pert_MC_to_Eq30": 0.0006284472415621125
+      },
+      {
+        "m_g": 4.641588833612754e+22,
+        "Gamma_cross_MC": 3.005784824055795e-21,
+        "Gamma_cap_MC": 8.17766990225357e-25,
+        "Gamma_mrg_nopert_MC": 8.177553837051672e-25,
+        "Gamma_mrg_pert_MC": 7.569155753904039e-25,
+        "Gamma_plat_Eq28": 1.0689618430219858e-24,
+        "Gamma_pert_Eq30": 1.6204825220782073e-20,
+        "ratio_pert_MC_to_Eq30": 4.670927116323899e-05
+      },
+      {
+        "m_g": 1.0000000000000001e+23,
+        "Gamma_cross_MC": 1.3951617275580051e-21,
+        "Gamma_cap_MC": 8.227630504935861e-25,
+        "Gamma_mrg_nopert_MC": 8.227274456368184e-25,
+        "Gamma_mrg_pert_MC": 7.941502132140433e-25,
+        "Gamma_plat_Eq28": 1.0689618430219858e-24,
+        "Gamma_pert_Eq30": 2.378543059100803e-19,
+        "ratio_pert_MC_to_Eq30": 3.3388094874947023e-06
+      }
+    ]
+  },
+  "MW_disk_np1.0": {
+    "m_pert_Eq29_g": 3.940767674018657e+21,
+    "rows": [
+      {
+        "m_g": 1e+18,
+        "Gamma_cross_MC": 1.3951617275580057e-16,
+        "Gamma_cap_MC": 8.27586956268106e-25,
+        "Gamma_mrg_nopert_MC": 0.0,
+        "Gamma_mrg_pert_MC": 0.0,
+        "Gamma_plat_Eq28": 1.0689618430219858e-24,
+        "Gamma_pert_Eq30": 7.52161357954302e-38,
+        "ratio_pert_MC_to_Eq30": 0.0
+      },
+      {
+        "m_g": 2.154434690031878e+18,
+        "Gamma_cross_MC": 6.475767095717169e-17,
+        "Gamma_cap_MC": 8.165231952242254e-25,
+        "Gamma_mrg_nopert_MC": 2.717744971258001e-25,
+        "Gamma_mrg_pert_MC": 0.0,
+        "Gamma_plat_Eq28": 1.0689618430219858e-24,
+        "Gamma_pert_Eq30": 1.1040218903389354e-36,
+        "ratio_pert_MC_to_Eq30": 0.0
+      },
+      {
+        "m_g": 4.641588833612792e+18,
+        "Gamma_cross_MC": 3.00578482405577e-17,
+        "Gamma_cap_MC": 8.181514498398532e-25,
+        "Gamma_mrg_nopert_MC": 6.200598761794732e-25,
+        "Gamma_mrg_pert_MC": 0.0,
+        "Gamma_plat_Eq28": 1.0689618430219858e-24,
+        "Gamma_pert_Eq30": 1.6204825220782532e-35,
+        "ratio_pert_MC_to_Eq30": 0.0
+      },
+      {
+        "m_g": 1e+19,
+        "Gamma_cross_MC": 1.3951617275580054e-17,
+        "Gamma_cap_MC": 8.196988369000244e-25,
+        "Gamma_mrg_nopert_MC": 7.361774527050655e-25,
+        "Gamma_mrg_pert_MC": 0.0,
+        "Gamma_plat_Eq28": 1.0689618430219858e-24,
+        "Gamma_pert_Eq30": 2.3785430591008013e-34,
+        "ratio_pert_MC_to_Eq30": 0.0
+      },
+      {
+        "m_g": 2.1544346900318777e+19,
+        "Gamma_cross_MC": 6.475767095717171e-18,
+        "Gamma_cap_MC": 8.211013663610463e-25,
+        "Gamma_mrg_nopert_MC": 7.8316525564372525e-25,
+        "Gamma_mrg_pert_MC": 0.0,
+        "Gamma_plat_Eq28": 1.0689618430219858e-24,
+        "Gamma_pert_Eq30": 3.4912237601556774e-33,
+        "ratio_pert_MC_to_Eq30": 0.0
+      },
+      {
+        "m_g": 4.641588833612792e+19,
+        "Gamma_cross_MC": 3.0057848240557707e-18,
+        "Gamma_cap_MC": 8.151103906079091e-25,
+        "Gamma_mrg_nopert_MC": 7.977929568680054e-25,
+        "Gamma_mrg_pert_MC": 0.0,
+        "Gamma_plat_Eq28": 1.0689618430219858e-24,
+        "Gamma_pert_Eq30": 5.124415678261373e-32,
+        "ratio_pert_MC_to_Eq30": 0.0
+      },
+      {
+        "m_g": 1e+20,
+        "Gamma_cross_MC": 1.3951617275580055e-18,
+        "Gamma_cap_MC": 8.181847742252987e-25,
+        "Gamma_mrg_nopert_MC": 8.104200229504194e-25,
+        "Gamma_mrg_pert_MC": 0.0,
+        "Gamma_plat_Eq28": 1.0689618430219858e-24,
+        "Gamma_pert_Eq30": 7.52161357954302e-31,
+        "ratio_pert_MC_to_Eq30": 0.0
+      },
+      {
+        "m_g": 2.1544346900318778e+20,
+        "Gamma_cross_MC": 6.475767095717171e-19,
+        "Gamma_cap_MC": 8.1845459169802215e-25,
+        "Gamma_mrg_nopert_MC": 8.147201075688659e-25,
+        "Gamma_mrg_pert_MC": 0.0,
+        "Gamma_plat_Eq28": 1.0689618430219858e-24,
+        "Gamma_pert_Eq30": 1.1040218903389351e-29,
+        "ratio_pert_MC_to_Eq30": 0.0
+      },
+      {
+        "m_g": 4.641588833612792e+20,
+        "Gamma_cross_MC": 3.0057848240557706e-19,
+        "Gamma_cap_MC": 8.234568810593164e-25,
+        "Gamma_mrg_nopert_MC": 8.216038236916676e-25,
+        "Gamma_mrg_pert_MC": 0.0,
+        "Gamma_plat_Eq28": 1.0689618430219858e-24,
+        "Gamma_pert_Eq30": 1.620482522078253e-28,
+        "ratio_pert_MC_to_Eq30": 0.0
+      },
+      {
+        "m_g": 1e+21,
+        "Gamma_cross_MC": 1.3951617275580055e-19,
+        "Gamma_cap_MC": 8.265136754035001e-25,
+        "Gamma_mrg_nopert_MC": 8.257553560220948e-25,
+        "Gamma_mrg_pert_MC": 2.847569533702619e-28,
+        "Gamma_plat_Eq28": 1.0689618430219858e-24,
+        "Gamma_pert_Eq30": 2.3785430591008014e-27,
+        "ratio_pert_MC_to_Eq30": 0.11971906595540598
+      },
+      {
+        "m_g": 2.154434690031878e+21,
+        "Gamma_cross_MC": 6.475767095717169e-20,
+        "Gamma_cap_MC": 8.216904227233249e-25,
+        "Gamma_mrg_nopert_MC": 8.213089025951625e-25,
+        "Gamma_mrg_pert_MC": 4.631181239217555e-27,
+        "Gamma_plat_Eq28": 1.0689618430219858e-24,
+        "Gamma_pert_Eq30": 3.49122376015568e-26,
+        "ratio_pert_MC_to_Eq30": 0.1326520887051663
+      },
+      {
+        "m_g": 4.641588833612792e+21,
+        "Gamma_cross_MC": 3.0057848240557706e-20,
+        "Gamma_cap_MC": 8.2049261399424965e-25,
+        "Gamma_mrg_nopert_MC": 8.203209919867375e-25,
+        "Gamma_mrg_pert_MC": 8.635941353745389e-26,
+        "Gamma_plat_Eq28": 1.0689618430219858e-24,
+        "Gamma_pert_Eq30": 5.124415678261374e-25,
+        "ratio_pert_MC_to_Eq30": 0.16852538700910805
+      },
+      {
+        "m_g": 1e+22,
+        "Gamma_cross_MC": 1.3951617275580054e-20,
+        "Gamma_cap_MC": 8.197780855113514e-25,
+        "Gamma_mrg_nopert_MC": 8.197301815072177e-25,
+        "Gamma_mrg_pert_MC": 3.5168794932328075e-25,
+        "Gamma_plat_Eq28": 1.0689618430219858e-24,
+        "Gamma_pert_Eq30": 7.52161357954302e-24,
+        "ratio_pert_MC_to_Eq30": 0.04675698181036412
+      },
+      {
+        "m_g": 2.154434690031878e+22,
+        "Gamma_cross_MC": 6.47576709571717e-21,
+        "Gamma_cap_MC": 8.2214585521219735e-25,
+        "Gamma_mrg_nopert_MC": 8.221336564671228e-25,
+        "Gamma_mrg_pert_MC": 5.833422201835596e-25,
+        "Gamma_plat_Eq28": 1.0689618430219858e-24,
+        "Gamma_pert_Eq30": 1.1040218903389358e-22,
+        "ratio_pert_MC_to_Eq30": 0.005283792153835582
+      },
+      {
+        "m_g": 4.641588833612754e+22,
+        "Gamma_cross_MC": 3.005784824055795e-21,
+        "Gamma_cap_MC": 8.17766990225357e-25,
+        "Gamma_mrg_nopert_MC": 8.177553837051672e-25,
+        "Gamma_mrg_pert_MC": 7.02392980162879e-25,
+        "Gamma_plat_Eq28": 1.0689618430219858e-24,
+        "Gamma_pert_Eq30": 1.6204825220782072e-21,
+        "ratio_pert_MC_to_Eq30": 0.00043344681018965065
+      },
+      {
+        "m_g": 1.0000000000000001e+23,
+        "Gamma_cross_MC": 1.3951617275580051e-21,
+        "Gamma_cap_MC": 8.227630504935861e-25,
+        "Gamma_mrg_nopert_MC": 8.227274456368184e-25,
+        "Gamma_mrg_pert_MC": 7.677304152574273e-25,
+        "Gamma_plat_Eq28": 1.0689618430219858e-24,
+        "Gamma_pert_Eq30": 2.3785430591008028e-20,
+        "ratio_pert_MC_to_Eq30": 3.2277339370415446e-05
+      }
+    ]
+  },
+  "Dwarf_np0.1": {
+    "m_pert_Eq29_g": 2.041110638431251e+21,
+    "rows": [
+      {
+        "m_g": 1e+18,
+        "Gamma_cross_MC": 2.3252695459300087e-15,
+        "Gamma_cap_MC": 3.8314177547850505e-21,
+        "Gamma_mrg_nopert_MC": 0.0,
+        "Gamma_mrg_pert_MC": 0.0,
+        "Gamma_plat_Eq28": 4.94889742139808e-21,
+        "Gamma_pert_Eq30": 3.482228509047692e-33,
+        "ratio_pert_MC_to_Eq30": 0.0
+      },
+      {
+        "m_g": 2.154434690031878e+18,
+        "Gamma_cross_MC": 1.0792945159528613e-15,
+        "Gamma_cap_MC": 3.780192882208887e-21,
+        "Gamma_mrg_nopert_MC": 1.2582141212422125e-21,
+        "Gamma_mrg_pert_MC": 0.0,
+        "Gamma_plat_Eq28": 4.94889742139808e-21,
+        "Gamma_pert_Eq30": 5.111212455272847e-32,
+        "ratio_pert_MC_to_Eq30": 0.0
+      },
+      {
+        "m_g": 4.641588833612792e+18,
+        "Gamma_cross_MC": 5.009641373426284e-16,
+        "Gamma_cap_MC": 3.787722914735118e-21,
+        "Gamma_mrg_nopert_MC": 2.870638253151097e-21,
+        "Gamma_mrg_pert_MC": 0.0,
+        "Gamma_plat_Eq28": 4.94889742139808e-21,
+        "Gamma_pert_Eq30": 7.502233898510428e-31,
+        "ratio_pert_MC_to_Eq30": 0.0
+      },
+      {
+        "m_g": 1e+19,
+        "Gamma_cross_MC": 2.325269545930009e-16,
+        "Gamma_cap_MC": 3.7948688244909416e-21,
+        "Gamma_mrg_nopert_MC": 3.408201677567031e-21,
+        "Gamma_mrg_pert_MC": 0.0,
+        "Gamma_plat_Eq28": 4.94889742139808e-21,
+        "Gamma_pert_Eq30": 1.1011773421762962e-29,
+        "ratio_pert_MC_to_Eq30": 0.0
+      },
+      {
+        "m_g": 2.1544346900318777e+19,
+        "Gamma_cross_MC": 1.0792945159528617e-16,
+        "Gamma_cap_MC": 3.801323949187996e-21,
+        "Gamma_mrg_nopert_MC": 3.625699778814635e-21,
+        "Gamma_mrg_pert_MC": 0.0,
+        "Gamma_plat_Eq28": 4.94889742139808e-21,
+        "Gamma_pert_Eq30": 1.6163072963683684e-28,
+        "ratio_pert_MC_to_Eq30": 0.0
+      },
+      {
+        "m_g": 4.641588833612792e+19,
+        "Gamma_cross_MC": 5.0096413734262837e-17,
+        "Gamma_cap_MC": 3.77350620495158e-21,
+        "Gamma_mrg_nopert_MC": 3.6933389407302685e-21,
+        "Gamma_mrg_pert_MC": 0.0,
+        "Gamma_plat_Eq28": 4.94889742139808e-21,
+        "Gamma_pert_Eq30": 2.3724146658617454e-27,
+        "ratio_pert_MC_to_Eq30": 0.0
+      },
+      {
+        "m_g": 1e+20,
+        "Gamma_cross_MC": 2.325269545930009e-17,
+        "Gamma_cap_MC": 3.7875609404147234e-21,
+        "Gamma_mrg_nopert_MC": 3.751618945609454e-21,
+        "Gamma_mrg_pert_MC": 0.0,
+        "Gamma_plat_Eq28": 4.94889742139808e-21,
+        "Gamma_pert_Eq30": 3.4822285090476924e-26,
+        "ratio_pert_MC_to_Eq30": 0.0
+      },
+      {
+        "m_g": 2.1544346900318778e+20,
+        "Gamma_cross_MC": 1.0792945159528617e-17,
+        "Gamma_cap_MC": 3.7884317011701336e-21,
+        "Gamma_mrg_nopert_MC": 3.7711484305168526e-21,
+        "Gamma_mrg_pert_MC": 0.0,
+        "Gamma_plat_Eq28": 4.94889742139808e-21,
+        "Gamma_pert_Eq30": 5.111212455272845e-25,
+        "ratio_pert_MC_to_Eq30": 0.0
+      },
+      {
+        "m_g": 4.641588833612792e+20,
+        "Gamma_cross_MC": 5.009641373426284e-18,
+        "Gamma_cap_MC": 3.810765406891977e-21,
+        "Gamma_mrg_nopert_MC": 3.802192997365487e-21,
+        "Gamma_mrg_pert_MC": 1.1500888800146379e-24,
+        "Gamma_plat_Eq28": 4.94889742139808e-21,
+        "Gamma_pert_Eq30": 7.502233898510426e-24,
+        "ratio_pert_MC_to_Eq30": 0.15329952325839757
+      },
+      {
+        "m_g": 1e+21,
+        "Gamma_cross_MC": 2.325269545930009e-18,
+        "Gamma_cap_MC": 3.82315713947581e-21,
+        "Gamma_mrg_nopert_MC": 3.819651773552582e-21,
+        "Gamma_mrg_pert_MC": 1.731841576228281e-23,
+        "Gamma_plat_Eq28": 4.94889742139808e-21,
+        "Gamma_pert_Eq30": 1.1011773421762962e-22,
+        "ratio_pert_MC_to_Eq30": 0.15727181353055997
+      },
+      {
+        "m_g": 2.154434690031878e+21,
+        "Gamma_cross_MC": 1.0792945159528615e-18,
+        "Gamma_cap_MC": 3.7969904254467075e-21,
+        "Gamma_mrg_nopert_MC": 3.795230593662522e-21,
+        "Gamma_mrg_pert_MC": 2.8413863685720373e-22,
+        "Gamma_plat_Eq28": 4.94889742139808e-21,
+        "Gamma_pert_Eq30": 1.6163072963683694e-21,
+        "ratio_pert_MC_to_Eq30": 0.17579493546532024
+      },
+      {
+        "m_g": 4.641588833612792e+21,
+        "Gamma_cross_MC": 5.009641373426283e-19,
+        "Gamma_cap_MC": 3.783308910025613e-21,
+        "Gamma_mrg_nopert_MC": 3.7825200095648775e-21,
+        "Gamma_mrg_pert_MC": 1.4511863865318346e-21,
+        "Gamma_plat_Eq28": 4.94889742139808e-21,
+        "Gamma_pert_Eq30": 2.3724146658617455e-20,
+        "ratio_pert_MC_to_Eq30": 0.06116917111556938
+      },
+      {
+        "m_g": 1e+22,
+        "Gamma_cross_MC": 2.3252695459300093e-19,
+        "Gamma_cap_MC": 3.762641328680201e-21,
+        "Gamma_mrg_nopert_MC": 3.7624234545318744e-21,
+        "Gamma_mrg_pert_MC": 2.555835900295823e-21,
+        "Gamma_plat_Eq28": 4.94889742139808e-21,
+        "Gamma_pert_Eq30": 3.4822285090476924e-19,
+        "ratio_pert_MC_to_Eq30": 0.007339655894652313
+      },
+      {
+        "m_g": 2.154434690031878e+22,
+        "Gamma_cross_MC": 1.0792945159528613e-19,
+        "Gamma_cap_MC": 3.7361467515888876e-21,
+        "Gamma_mrg_nopert_MC": 3.7360923154203466e-21,
+        "Gamma_mrg_pert_MC": 3.1600638908460942e-21,
+        "Gamma_plat_Eq28": 4.94889742139808e-21,
+        "Gamma_pert_Eq30": 5.111212455272848e-18,
+        "ratio_pert_MC_to_Eq30": 0.0006182611109397531
+      },
+      {
+        "m_g": 4.641588833612754e+22,
+        "Gamma_cross_MC": 5.009641373426325e-20,
+        "Gamma_cap_MC": 3.636830825518492e-21,
+        "Gamma_mrg_nopert_MC": 3.636781593690842e-21,
+        "Gamma_mrg_pert_MC": 3.3739971493570184e-21,
+        "Gamma_plat_Eq28": 4.94889742139808e-21,
+        "Gamma_pert_Eq30": 7.502233898510214e-17,
+        "ratio_pert_MC_to_Eq30": 4.497323323959579e-05
+      },
+      {
+        "m_g": 1.0000000000000001e+23,
+        "Gamma_cross_MC": 2.3252695459300084e-20,
+        "Gamma_cap_MC": 3.496896020176753e-21,
+        "Gamma_mrg_nopert_MC": 3.4967583656835785e-21,
+        "Gamma_mrg_pert_MC": 3.3833728408494582e-21,
+        "Gamma_plat_Eq28": 4.94889742139808e-21,
+        "Gamma_pert_Eq30": 1.1011773421762968e-15,
+        "ratio_pert_MC_to_Eq30": 3.0725049556166634e-06
+      }
+    ]
+  },
+  "Dwarf_np1.0": {
+    "m_pert_Eq29_g": 3.940767674018657e+21,
+    "rows": [
+      {
+        "m_g": 1e+18,
+        "Gamma_cross_MC": 2.3252695459300087e-15,
+        "Gamma_cap_MC": 3.8314177547850505e-21,
+        "Gamma_mrg_nopert_MC": 0.0,
+        "Gamma_mrg_pert_MC": 0.0,
+        "Gamma_plat_Eq28": 4.94889742139808e-21,
+        "Gamma_pert_Eq30": 3.482228509047693e-34,
+        "ratio_pert_MC_to_Eq30": 0.0
+      },
+      {
+        "m_g": 2.154434690031878e+18,
+        "Gamma_cross_MC": 1.0792945159528613e-15,
+        "Gamma_cap_MC": 3.780192882208887e-21,
+        "Gamma_mrg_nopert_MC": 1.2582141212422125e-21,
+        "Gamma_mrg_pert_MC": 0.0,
+        "Gamma_plat_Eq28": 4.94889742139808e-21,
+        "Gamma_pert_Eq30": 5.111212455272847e-33,
+        "ratio_pert_MC_to_Eq30": 0.0
+      },
+      {
+        "m_g": 4.641588833612792e+18,
+        "Gamma_cross_MC": 5.009641373426284e-16,
+        "Gamma_cap_MC": 3.787722914735118e-21,
+        "Gamma_mrg_nopert_MC": 2.870638253151097e-21,
+        "Gamma_mrg_pert_MC": 0.0,
+        "Gamma_plat_Eq28": 4.94889742139808e-21,
+        "Gamma_pert_Eq30": 7.502233898510429e-32,
+        "ratio_pert_MC_to_Eq30": 0.0
+      },
+      {
+        "m_g": 1e+19,
+        "Gamma_cross_MC": 2.325269545930009e-16,
+        "Gamma_cap_MC": 3.7948688244909416e-21,
+        "Gamma_mrg_nopert_MC": 3.408201677567031e-21,
+        "Gamma_mrg_pert_MC": 0.0,
+        "Gamma_plat_Eq28": 4.94889742139808e-21,
+        "Gamma_pert_Eq30": 1.1011773421762964e-30,
+        "ratio_pert_MC_to_Eq30": 0.0
+      },
+      {
+        "m_g": 2.1544346900318777e+19,
+        "Gamma_cross_MC": 1.0792945159528617e-16,
+        "Gamma_cap_MC": 3.801323949187996e-21,
+        "Gamma_mrg_nopert_MC": 3.625699778814635e-21,
+        "Gamma_mrg_pert_MC": 0.0,
+        "Gamma_plat_Eq28": 4.94889742139808e-21,
+        "Gamma_pert_Eq30": 1.6163072963683685e-29,
+        "ratio_pert_MC_to_Eq30": 0.0
+      },
+      {
+        "m_g": 4.641588833612792e+19,
+        "Gamma_cross_MC": 5.0096413734262837e-17,
+        "Gamma_cap_MC": 3.77350620495158e-21,
+        "Gamma_mrg_nopert_MC": 3.6933389407302685e-21,
+        "Gamma_mrg_pert_MC": 0.0,
+        "Gamma_plat_Eq28": 4.94889742139808e-21,
+        "Gamma_pert_Eq30": 2.372414665861746e-28,
+        "ratio_pert_MC_to_Eq30": 0.0
+      },
+      {
+        "m_g": 1e+20,
+        "Gamma_cross_MC": 2.325269545930009e-17,
+        "Gamma_cap_MC": 3.7875609404147234e-21,
+        "Gamma_mrg_nopert_MC": 3.751618945609454e-21,
+        "Gamma_mrg_pert_MC": 0.0,
+        "Gamma_plat_Eq28": 4.94889742139808e-21,
+        "Gamma_pert_Eq30": 3.482228509047693e-27,
+        "ratio_pert_MC_to_Eq30": 0.0
+      },
+      {
+        "m_g": 2.1544346900318778e+20,
+        "Gamma_cross_MC": 1.0792945159528617e-17,
+        "Gamma_cap_MC": 3.7884317011701336e-21,
+        "Gamma_mrg_nopert_MC": 3.7711484305168526e-21,
+        "Gamma_mrg_pert_MC": 0.0,
+        "Gamma_plat_Eq28": 4.94889742139808e-21,
+        "Gamma_pert_Eq30": 5.1112124552728455e-26,
+        "ratio_pert_MC_to_Eq30": 0.0
+      },
+      {
+        "m_g": 4.641588833612792e+20,
+        "Gamma_cross_MC": 5.009641373426284e-18,
+        "Gamma_cap_MC": 3.810765406891977e-21,
+        "Gamma_mrg_nopert_MC": 3.802192997365487e-21,
+        "Gamma_mrg_pert_MC": 0.0,
+        "Gamma_plat_Eq28": 4.94889742139808e-21,
+        "Gamma_pert_Eq30": 7.502233898510427e-25,
+        "ratio_pert_MC_to_Eq30": 0.0
+      },
+      {
+        "m_g": 1e+21,
+        "Gamma_cross_MC": 2.325269545930009e-18,
+        "Gamma_cap_MC": 3.82315713947581e-21,
+        "Gamma_mrg_nopert_MC": 3.819651773552582e-21,
+        "Gamma_mrg_pert_MC": 1.3176872425894974e-24,
+        "Gamma_plat_Eq28": 4.94889742139808e-21,
+        "Gamma_pert_Eq30": 1.1011773421762964e-23,
+        "ratio_pert_MC_to_Eq30": 0.11966167411193775
+      },
+      {
+        "m_g": 2.154434690031878e+21,
+        "Gamma_cross_MC": 1.0792945159528615e-18,
+        "Gamma_cap_MC": 3.7969904254467075e-21,
+        "Gamma_mrg_nopert_MC": 3.795230593662522e-21,
+        "Gamma_mrg_pert_MC": 2.1425336064145196e-23,
+        "Gamma_plat_Eq28": 4.94889742139808e-21,
+        "Gamma_pert_Eq30": 1.6163072963683697e-22,
+        "ratio_pert_MC_to_Eq30": 0.13255731822955397
+      },
+      {
+        "m_g": 4.641588833612792e+21,
+        "Gamma_cross_MC": 5.009641373426283e-19,
+        "Gamma_cap_MC": 3.783308910025613e-21,
+        "Gamma_mrg_nopert_MC": 3.7825200095648775e-21,
+        "Gamma_mrg_pert_MC": 3.9917058404235576e-22,
+        "Gamma_plat_Eq28": 4.94889742139808e-21,
+        "Gamma_pert_Eq30": 2.372414665861746e-21,
+        "ratio_pert_MC_to_Eq30": 0.16825498079500478
+      },
+      {
+        "m_g": 1e+22,
+        "Gamma_cross_MC": 2.3252695459300093e-19,
+        "Gamma_cap_MC": 3.762641328680201e-21,
+        "Gamma_mrg_nopert_MC": 3.7624234545318744e-21,
+        "Gamma_mrg_pert_MC": 1.6197298952770625e-21,
+        "Gamma_plat_Eq28": 4.94889742139808e-21,
+        "Gamma_pert_Eq30": 3.482228509047693e-20,
+        "ratio_pert_MC_to_Eq30": 0.046514175938442946
+      },
+      {
+        "m_g": 2.154434690031878e+22,
+        "Gamma_cross_MC": 1.0792945159528613e-19,
+        "Gamma_cap_MC": 3.7361467515888876e-21,
+        "Gamma_mrg_nopert_MC": 3.7360923154203466e-21,
+        "Gamma_mrg_pert_MC": 2.6617546146224708e-21,
+        "Gamma_plat_Eq28": 4.94889742139808e-21,
+        "Gamma_pert_Eq30": 5.111212455272849e-19,
+        "ratio_pert_MC_to_Eq30": 0.005207677508839495
+      },
+      {
+        "m_g": 4.641588833612754e+22,
+        "Gamma_cross_MC": 5.009641373426325e-20,
+        "Gamma_cap_MC": 3.636830825518492e-21,
+        "Gamma_mrg_nopert_MC": 3.636781593690842e-21,
+        "Gamma_mrg_pert_MC": 3.1375077307071056e-21,
+        "Gamma_plat_Eq28": 4.94889742139808e-21,
+        "Gamma_pert_Eq30": 7.502233898510215e-18,
+        "ratio_pert_MC_to_Eq30": 0.0004182097989946899
+      },
+      {
+        "m_g": 1.0000000000000001e+23,
+        "Gamma_cross_MC": 2.3252695459300084e-20,
+        "Gamma_cap_MC": 3.496896020176753e-21,
+        "Gamma_mrg_nopert_MC": 3.4967583656835785e-21,
+        "Gamma_mrg_pert_MC": 3.27798505595376e-21,
+        "Gamma_plat_Eq28": 4.94889742139808e-21,
+        "Gamma_pert_Eq30": 1.1011773421762971e-16,
+        "ratio_pert_MC_to_Eq30": 2.9768003121780165e-05
+      }
+    ]
+  }
+}

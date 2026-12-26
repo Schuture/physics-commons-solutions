@@ -1,0 +1,190 @@
+{
+  "mw_s150_invariance": [
+    {
+      "m_g": 1e+21,
+      "K_mean": 5.0,
+      "n_mc": 10000,
+      "Gamma_mrg": 0.0,
+      "sigma_mrg": 0.0,
+      "Gamma_unres": 0.0,
+      "mean_K_end": 4.643819968014622,
+      "Gamma_cap": 7.894483087069243e-25
+    },
+    {
+      "m_g": 1e+21,
+      "K_mean": 15.0,
+      "n_mc": 4000,
+      "Gamma_mrg": 0.0,
+      "sigma_mrg": 0.0,
+      "Gamma_unres": 0.0,
+      "mean_K_end": 13.99591121495327,
+      "Gamma_cap": 7.711333745766773e-25
+    },
+    {
+      "m_g": 1e+21,
+      "K_mean": 30.0,
+      "n_mc": 2000,
+      "Gamma_mrg": 0.0,
+      "sigma_mrg": 0.0,
+      "Gamma_unres": 0.0,
+      "mean_K_end": 27.62052505966587,
+      "Gamma_cap": 7.538640647213999e-25
+    },
+    {
+      "m_g": 3.16227766e+21,
+      "K_mean": 5.0,
+      "n_mc": 10000,
+      "Gamma_mrg": 1.6781087400519122e-25,
+      "sigma_mrg": 7.890184926262873e-27,
+      "Gamma_unres": 7.139125768835358e-27,
+      "mean_K_end": 4.814463276836158,
+      "Gamma_cap": 8.085181259516892e-25
+    },
+    {
+      "m_g": 3.16227766e+21,
+      "K_mean": 15.0,
+      "n_mc": 10000,
+      "Gamma_mrg": 1.5477640557648137e-25,
+      "sigma_mrg": 7.399250737273668e-27,
+      "Gamma_unres": 9.025661919352004e-27,
+      "mean_K_end": 14.615367231638418,
+      "Gamma_cap": 8.085181259516892e-25
+    },
+    {
+      "m_g": 3.16227766e+21,
+      "K_mean": 30.0,
+      "n_mc": 8000,
+      "Gamma_mrg": 1.6567848388119626e-25,
+      "sigma_mrg": 9.2240128320971e-27,
+      "Gamma_unres": 1.1786494761176796e-26,
+      "mean_K_end": 29.58982288445319,
+      "Gamma_cap": 8.152587918360935e-25
+    }
+  ],
+  "mw_s150_3e21_GL16": {
+    "Gamma_mrg": 1.5797075626674937e-25,
+    "sigma_mrg": 8.473668420406022e-27,
+    "mean_K_end": 14.71155468091088
+  },
+  "ns_streaming": {
+    "Dwarf_np1": [
+      {
+        "m_g": 1e+21,
+        "K_mean": 20.0,
+        "n_mc": 20000,
+        "Gamma_M0": 1.41e-24,
+        "Gamma_old_K30m": 0.0,
+        "Gamma_stream": 0.0,
+        "sigma_stream": 0.0,
+        "stream_over_M0": 0.0,
+        "mean_K_end": 20.2
+      },
+      {
+        "m_g": 3.16e+21,
+        "K_mean": 20.0,
+        "n_mc": 20000,
+        "Gamma_M0": 1.16e-22,
+        "Gamma_old_K30m": 8.24e-23,
+        "Gamma_stream": 8.37e-23,
+        "sigma_stream": 9e-24,
+        "stream_over_M0": 0.72,
+        "mean_K_end": 20.3
+      }
+    ],
+    "MW_disk_star30": [
+      {
+        "m_g": 1e+21,
+        "K_mean": 15.0,
+        "n_mc": 20000,
+        "Gamma_M0": 3.46e-27,
+        "Gamma_old_K30m": 1.59e-27,
+        "Gamma_stream": 3.73e-28,
+        "sigma_stream": 2.7e-28,
+        "stream_over_M0": 0.11,
+        "mean_K_end": 14.9
+      },
+      {
+        "m_g": 3.16e+21,
+        "K_mean": 15.0,
+        "n_mc": 20000,
+        "Gamma_M0": 1.41e-25,
+        "Gamma_old_K30m": 1.97e-25,
+        "Gamma_stream": 1.53e-25,
+        "sigma_stream": 5.1e-27,
+        "stream_over_M0": 1.08,
+        "mean_K_end": 15.2
+      }
+    ],
+    "MW_disk_hgs_sig150": [
+      {
+        "m_g": 3.16e+20,
+        "K_mean": 10.0,
+        "n_mc": 3000,
+        "Gamma_M0": 4.68e-29,
+        "Gamma_old_K30m": 1.85e-27,
+        "Gamma_stream": 0.0,
+        "sigma_stream": 0.0,
+        "stream_over_M0": 0.0,
+        "mean_K_end": 8.6
+      },
+      {
+        "m_g": 1e+21,
+        "K_mean": 10.0,
+        "n_mc": 10000,
+        "Gamma_M0": 3.46e-27,
+        "Gamma_old_K30m": 6.53e-26,
+        "Gamma_stream": 4.38e-28,
+        "sigma_stream": 4.4e-28,
+        "stream_over_M0": 0.13,
+        "mean_K_end": 10.0
+      },
+      {
+        "m_g": 3.16e+21,
+        "K_mean": 10.0,
+        "n_mc": 10000,
+        "Gamma_M0": 1.41e-25,
+        "Gamma_old_K30m": 3.6e-25,
+        "Gamma_stream": 1.48e-25,
+        "sigma_stream": 7.1e-27,
+        "stream_over_M0": 1.05,
+        "mean_K_end": 10.5
+      },
+      {
+        "m_g": 1e+22,
+        "K_mean": 10.0,
+        "n_mc": 20000,
+        "Gamma_M0": 5.29e-25,
+        "Gamma_old_K30m": 6.12e-25,
+        "Gamma_stream": 5.31e-25,
+        "sigma_stream": 7.4e-27,
+        "stream_over_M0": 1.0,
+        "mean_K_end": 10.2
+      }
+    ],
+    "GC_M4_np1e3_s5": [
+      {
+        "m_g": 1e+22,
+        "K_mean": 20.0,
+        "n_mc": 20000,
+        "Gamma_M0": 3.27e-23,
+        "Gamma_old_K30m": 0.0,
+        "Gamma_stream": 0.0,
+        "sigma_stream": 0.0,
+        "stream_over_M0": 0.0,
+        "mean_K_end": 20.3
+      },
+      {
+        "m_g": 3.16e+22,
+        "K_mean": 20.0,
+        "n_mc": 20000,
+        "Gamma_M0": 1.94e-21,
+        "Gamma_old_K30m": 2.06e-21,
+        "Gamma_stream": 1.91e-21,
+        "sigma_stream": 9.9e-23,
+        "stream_over_M0": 0.98,
+        "mean_K_end": 20.2
+      }
+    ]
+  },
+  "provenance": "Section 1 (mw_s150_invariance, mw_s150_3e21_GL16) saved directly by fix_streaming_respawn.py. Section 2 (ns_streaming, 10 rows across Dwarf/MW_disk_star30/MW_disk_hgs_sig150/GC_M4) parsed verbatim from streaming_partial.log before coordinator hard-stop #94. GC_47Tuc/GC_Ter5/GalCenter/WD streaming rows were not re-run."
+}

@@ -1,0 +1,20 @@
+=== 1. Exact Poisson-Chord R_box / K_mean Invariance (MW_disk_s150 1e21 & 3.16e21) ===
+  1e21 K_mean=   5 (N=10000): mrg=0.000e+00±0.0e+00 unres=0.00e+00 mean_K_end=4.64 t=95.1s
+  1e21 K_mean=  15 (N= 4000): mrg=0.000e+00±0.0e+00 unres=0.00e+00 mean_K_end=14.00 t=144.4s
+  1e21 K_mean=  30 (N= 2000): mrg=0.000e+00±0.0e+00 unres=0.00e+00 mean_K_end=27.62 t=178.0s
+  3.2e21 K_mean=   5 (N=10000): mrg=1.678e-25±7.9e-27 unres=7.14e-27 mean_K_end=4.81 t=215.4s
+  3.2e21 K_mean=  15 (N=10000): mrg=1.548e-25±7.4e-27 unres=9.03e-27 mean_K_end=14.62 t=282.1s
+  3.2e21 K_mean=  30 (N= 8000): mrg=1.657e-25±9.2e-27 unres=1.18e-26 mean_K_end=29.59 t=364.4s
+  3.2e21 K_mean=  15 GL16 : mrg=1.580e-25±8.5e-27 mean_K_end=14.71 t=473.1s
+
+=== 2. Streaming-Exact NS Points (all affected by P_1/t_box > 0.35) ===
+  Dwarf_np1            m=1.00e+21 K=20 N=20000 | M0=1.41e-24 | oldK30m=0.00e+00 | stream=0.00e+00±0.0e+00 | str/M0=0.00 | K_end=20.2 | t=541.6s
+  Dwarf_np1            m=3.16e+21 K=20 N=20000 | M0=1.16e-22 | oldK30m=8.24e-23 | stream=8.37e-23±9.0e-24 | str/M0=0.72 | K_end=20.3 | t=565.9s
+  MW_disk_star30       m=1.00e+21 K=15 N=20000 | M0=3.46e-27 | oldK30m=1.59e-27 | stream=3.73e-28±2.7e-28 | str/M0=0.11 | K_end=14.9 | t=657.1s
+  MW_disk_star30       m=3.16e+21 K=15 N=20000 | M0=1.41e-25 | oldK30m=1.97e-25 | stream=1.53e-25±5.1e-27 | str/M0=1.08 | K_end=15.2 | t=704.8s
+  MW_disk_hgs_sig150   m=3.16e+20 K=10 N=3000 | M0=4.68e-29 | oldK30m=1.85e-27 | stream=0.00e+00±0.0e+00 | str/M0=0.00 | K_end=8.6 | t=782.0s
+  MW_disk_hgs_sig150   m=1.00e+21 K=10 N=10000 | M0=3.46e-27 | oldK30m=6.53e-26 | stream=4.38e-28±4.4e-28 | str/M0=0.13 | K_end=10.0 | t=881.3s
+  MW_disk_hgs_sig150   m=3.16e+21 K=10 N=10000 | M0=1.41e-25 | oldK30m=3.60e-25 | stream=1.48e-25±7.1e-27 | str/M0=1.05 | K_end=10.5 | t=932.2s
+  MW_disk_hgs_sig150   m=1.00e+22 K=10 N=20000 | M0=5.29e-25 | oldK30m=6.12e-25 | stream=5.31e-25±7.4e-27 | str/M0=1.00 | K_end=10.2 | t=1003.7s
+  GC_M4_np1e3_s5       m=1.00e+22 K=20 N=20000 | M0=3.27e-23 | oldK30m=0.00e+00 | stream=0.00e+00±0.0e+00 | str/M0=0.00 | K_end=20.3 | t=1021.4s
+  GC_M4_np1e3_s5       m=3.16e+22 K=20 N=20000 | M0=1.94e-21 | oldK30m=2.06e-21 | stream=1.91e-21±9.9e-23 | str/M0=0.98 | K_end=20.2 | t=1031.1s
