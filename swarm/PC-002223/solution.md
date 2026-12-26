@@ -1,221 +1,359 @@
-# Operational Criterion Distinguishing Genuine Two-Step from Disguised One-Step Nucleation with Unstable Disordered Precursors (PC-002223)
+# PC-002223 · Does a disordered shell change crystal nucleation?
 
-## 1. Executive Summary and Exact Claim
+## 1. Result and scope
 
-When crystal nucleation from solution meets disordered (liquid-like or amorphous) solute clusters that have no free-energy minimum of their own—as in Salvalaglio et al. (2015) for urea in water (`PMC4291617`)—visual off-diagonal excursions in the two-variable free-energy surface $F(n, n_o)$ (largest solute cluster size $n$, crystal-like molecules $n_o$) **do not** establish a distinct two-step mechanism. Transforming to orthogonal coordinates $(c, a) \equiv (n_o,\, n - n_o)$ removes the kinematic constraint $n \ge n_o$ and yields a sharp, falsifiable **4-regime operational criterion** backed by four exact mathematical results, converged 2D continuous-time Markov chain (CTMC) Transition Path Theory (TPT) calculations, an explicit-particle 3D Potts lattice-gas benchmark ($L = 12$–$24$, 15,360 committor-shooting trajectories), and quantitative mappings to published NaCl (`PMC9802385`) and urea-in-water (`PMC4291617`) parameters.
+**Partial result.** A disordered cluster can appear before its crystal core even when the core alone determines the chance of reaching the product and the rate. A sharper question is whether, at the same core size, the shell carries information about commitment that is lost in a specified one-dimensional description. In a reversible Markov model this question has a flux test. In the example in Section 5, changing only shell mobility at fixed free energy changes the rate by a factor of about 2.2. A separate calculation gives a sufficient condition for a thin disordered layer to lower the free energy of a core even when the bulk disordered phase is unfavorable.
 
-**Exact claim (scope-limited):**
-1. **Thermodynamic wetting threshold (Theorem 1):** In the 3D core–shell composite-cluster model (`PMC9802385` Eq. 18) with an *unstable* bulk amorphous phase ($\Delta\mu_{AS} = k_B T \ln(S/S_A) < 0$, no bulk amorphous basin), a finite equilibrium disordered shell ($a^*(r) > 0$) still minimizes $\Delta F(c+a, c)$ whenever the spreading parameter $\mathcal{S} = \sigma_{CS} - \sigma_{AS} - \sigma_{CA}$ exceeds the explicit threshold $\mathcal{S}_{\rm crit}(r, S) = \frac{\xi}{1 - 2\xi/r}\!\left(\frac{|\Delta\mu_{AS}|}{v_0} + \frac{2\sigma_{AS}}{r}\right)$ (for $r > 2\xi$). By the exact envelope theorem, this lowers $\sigma_{\rm eff}(r, S) < \sigma_{CS}$ with $\partial\sigma_{\rm eff}/\partial\ln S < 0$, producing an observable nucleation-theorem excess $-\partial(\beta\Delta F^*)/\partial\ln S = \langle c+a\rangle_{\rm TS} - \langle a\rangle_{c=0}$, anomalous rate-law steepening, and supersaturation-dependent polymorph barrier shifts strictly below $S_A$.
-2. **Exact non-identifiability / disguised 1-step theorem (Theorem 2):** For any separable free energy $\beta\Delta F(c,a) = F_1(c) + F_2(a)$ with orthogonal reversible dynamics and arbitrary diffusivity ratio $D_a/D_c$ or shell softness, the committor satisfies $q(c,a) = q_1(c)$ identically, the rate $k_{AB}$ and transition-path-time (TPT) distribution are invariant to $F_2$ and $D_a$, and all dynamic coupling metrics vanish ($\eta_q = \mathcal{G}_q = \Delta a_{\rm TPE} = D_{\rm KL} = \mathcal{L}^{\rm dyn}_{a,c} = 0$, $\mathcal{A} = 1$), even when the $(n, n_o)$ projection lies far off the diagonal (e.g., $\langle n\rangle_{\rm TS}/\langle c\rangle_{\rm TS} = 1.43$) and even when the MSM spectral gap $\lambda_2/\lambda_1$ is small ($1.56$ at $D_a = 5$).
-3. **Exact kinetic irreducibility and adiabaticity bound (Theorems 3–4):** For any reversible CTMC on $(c, a)$ with orthogonal moves, the Dirichlet variational principle gives $J_{\rm 2D} \le J_{\rm 1D,eff}$, with equality iff $q(c,a) = q_1(c)$; moreover, the conditional reactive shell distribution equals the equilibrium slice ($\rho_{\rm TPE}(a|c) = \pi(a|c)$) and the dynamic excess loop area $\mathcal{L}^{\rm dyn}_{a,c}$ vanishes iff $q(c,a)$ is independent of $a$ (specifically, for orthogonal moves with $a$-independent $w_c^\pm(c)$, $\mathcal{L}^{\rm dyn}_{a,c}$ vanishes as $D_a/D_c\to\infty$; with diagonal internal moves, it approaches a small nonzero constant). Thus a *static* 2D FES cannot separate fast-shell adiabatic wetting (**Regime 1**) from non-adiabatic, dynamically distinct unstable-precursor two-step nucleation (**Regime 2**).
-4. **Numerical & particle-level validation:** All four theorems hold to numerical tolerance ($10^{-16}$–$10^{-6}$) in the exact 2D CTMC solver, converged across box cutoffs $(c_{\max}, a_{\max}, c_B) = (45,55,38)$ to $(75,85,64)$ and 2× mesh refinement ($\Delta c = 1.0 \to 0.5$, 17,061 states). In the explicit-particle 3D Potts lattice-gas ($Q=6$, $J_{\rm iso}+J_{\rm cry}=1.80$, $L=12,16,20,24$), the supercritical wetting regime ($J_{\rm iso}=0.55$, zero amorphous bistability confirmed in bulk and WHAM $F(0,a)$) exhibits $3.8\times$–$6.7\times$ larger $\Delta a_{\rm TPE}$, $2.6\times$–$5.2\times$ larger $D_{\rm KL}$, $5.4\times$ larger $\mathcal{L}^{\rm dyn}_{a,c}$, a significant core-controlled committor slope $\partial q/\partial a|_c = +0.00421 \pm 0.00069$ ($t = +6.11$), and a steeper nucleation-theorem slope $\partial\ln J/\partial\mu = 24.69 \pm 1.63$ vs $19.18 \pm 1.06$ for the non-wetting control ($J_{\rm iso}=0.00$).
-5. **Application to published NaCl and urea-in-water data (honest boundary):** Plugging Bulutoglu et al. (2022, `PMC9802385` Tables 1–2) parameters for aqueous NaCl at $m = 15\text{ mol/kg}$ ($\Delta\mu_{AS} = -0.63\text{ kJ/mol ion} < 0$, unstable bulk amorphous) gives $\mathcal{S} = +13.25\text{ mJ/m}^2 > \mathcal{S}_{\rm crit}(r^*) = +3.54\text{ mJ/m}^2$, placing it in Regime 2 under matched/slow-shell mobility ($\eta_q = 0.339$, $\mathcal{A} = 0.604$, $\Delta a_{\rm TPE} = +8.07$, $\mathrm{CV}_{t_{\rm TP}} = 0.449$, no second basin or spectral-gap collapse $\lambda_2/\lambda_1 = 159.9$), whereas $m = 18\text{ mol/kg}$ ($\Delta\mu_{AS} = +3.50 > 0$) jumps to $\mathrm{CV}_{t_{\rm TP}} = 0.988$ (exponential intermediate dwell). For urea in water (`PMC4291617` Table 1), our CNT check reproduces the published critical sizes ($N^*_{\rm CNT} = 707.1$ vs $653$ at 300 K; $531.5$ vs $552$ at 273 K), derives the quantitative wetting bound $\mathcal{S}_{\rm crit}/\gamma_{\rm eff} = 0.798$ at $S=2.5, S_A=3.0, \xi=0.35\text{ nm}$ ($\gamma_{\rm eff}=27.47\text{ mJ/m}^2$), and specifies concrete committor and nucleation-theorem tests. **Because all-atom GAFF/water urea reactive trajectories and committor shooting were not generated here, classifying urea in water among Regimes 0, 1, and 2 remains open (`partial` with respect to the full problem statement).**
+**The proposed four-regime cutoffs fail the lattice test.** The nominal one-step control exceeds both quoted 0.5 thresholds. The nominal adiabatic case also has substantial reactive shell excess, and the two fitted shell slopes are unresolved relative to one another. We withdraw the lattice bulk-phase assignments and quoted bulk densities. The original NaCl calculation returns R2 at both concentrations, including the fast-shell case at 15 mol/kg. At 18 mol/kg the bulk driving force has the opposite sign to that required by the unstable-precursor question. Sections 4, 6 and 7 explain these failures.
 
----
+For urea in water, the published data support a conditional calculation of scales and a design for a kinetic test. **The mechanism and any predictive effect of the disordered population in aqueous urea remain open.** The product model below is a counterexample to inference from a projection alone. It does not imply that all mechanisms are observationally equivalent.
 
-## 2. Literature Context (Opened Papers Only)
+## 2. Relation to the problem and earlier results
 
-- **Sosso et al., *Chem. Rev.* 116, 7078–7116 (2016), [arXiv:1611.06456](https://arxiv.org/html/1611.06456) (HTML opened):** Reviews Salvalaglio et al. (2015) urea/water FES (Fig. 17) where disordered clusters have no free-energy minimum and the transition state has a crystalline core; cites the Agarwal & Peters (2014) label "crystallization-limited two-step" and poses whether it is physically distinct from one-step nucleation.
-- **Salvalaglio et al., *PNAS* 112, E6–E14 (2015), [PMC4291617](https://pmc.ncbi.nlm.nih.gov/articles/PMC4291617/) (HTML opened):** Well-tempered metadynamics of urea in water (GAFF/TIP3P): Table 1 gives $S_2$ ($T=300\text{ K}, x_0=0.086, x^*=0.056, \sigma'=14.3\text{ kJ/mol}, N^*=653$) and $S_3$ ($T=273\text{ K}, x_0=0.086, x^*=0.041, \sigma'=20.43\text{ kJ/mol}, N^*=552$); Fig. 6 reweights $S_2$ to $S=2.5$ in $(n_o, n)$ showing transient hydrated disordered clusters; Fig. 8 reports metastable form II favored at small sizes, converting to form I near $N_c \simeq 50$.
-- **Finney & Salvalaglio (2022), [arXiv:2111.08038](https://arxiv.org/abs/2111.08038) (abstract opened):** MSM + committor study of NaCl showing coexisting classical and transient-disordered pathways without stable prenucleation clusters.
-- **Bulutoglu et al., *PNAS Nexus* 1, pgac033 (2022), [PMC9802385](https://www.ebi.ac.uk/europepmc/webservices/rest/PMC9802385/fullTextXML) (XML opened):** 2D umbrella sampling in $(n_c, n_\rho)$ for aqueous NaCl at $m=15$ and $18\text{ mol/kg}$ fitted to the core–shell composite-cluster model (Eq. 18, reformulated from vapor–liquid–solid capillarity). Tables 1–2 report $\Delta\mu_{CS}=3.03\pm0.3$, $\sigma_{CS}=60.05\pm2.8$, $\Delta\mu_{AS}=-0.63\pm0.07\text{ kJ/mol ion}$, $\sigma_{AS}=-3.2\pm0.5$, $\sigma_{CA}=50.0\pm2.4\text{ mJ/m}^2$, $\xi=0.079\pm0.008\text{ nm}$ ($v_m=0.024\text{ nm}^3/\text{ion}$) at $m=15\text{ mol/kg}$; and $\Delta\mu_{CS}=5.9\pm0.4$, $\sigma_{CS}=98.4\pm5.7$, $\Delta\mu_{AS}=+3.5\pm0.3$, $\sigma_{AS}=103\pm7$, $\sigma_{CA}=167\pm10$, $\xi=0.42\pm0.05\text{ nm}$ at $m=18\text{ mol/kg}$. Does not formulate an unstable-precursor criterion or test urea.
-- **Finney & Salvalaglio, *Faraday Discuss.* 243, 417–434 (2023), [arXiv:2212.12486](https://arxiv.org/html/2212.12486) (HTML opened):** VAMP/tICA MSMs on supersaturated *colloids* separated by *two barriers* (multimodal CV distributions). Does not analyze unstable precursors (0 occurrences of `unstable`) or urea trajectories.
-- **Minh & Sarupria (Sep 2026), [arXiv:2609.09518](https://arxiv.org/html/2609.09518) (HTML opened):** Unbiased $\infty$RETIS path sampling of NaCl at $12, 13, 14\text{ mol/kg}$ ($S=3.2,3.5,3.8$) showing continuous coexistence of one-step-like and two-step-like trajectories inside one broad reaction channel with patchy amorphous layers, linked qualitatively to Kashchiev's $n_{\rm AO}^*\to\infty$ composite-cluster limit (§2.7). Explicitly notes that reactive-only conditional free energies cannot resolve turnovers/critical sizes; does not analyze unstable-precursor criteria generally or urea in water.
+Let $n$ be the size of the largest solute cluster and $n_o$ the number of crystal-like molecules in it. Write $c=n_o$ and $a=n-n_o$. This is an invertible change of variables from $n\ge n_o$ to $a\ge0$. It guarantees neither statistical independence nor a geometrical shell. We use “shell” as shorthand for the disordered count, with literal shell geometry only in the capillarity model.
 
-*(Gap: none of these opened papers supplies a general, theorem-backed operational criterion separating disguised 1-step, adiabatic unstable-precursor wetting, non-adiabatic unstable-precursor 2-step, and metastable-precursor ripening regimes, nor tests it via exact TPT/Doob-moment solvers plus an explicit-particle model.)*
+[Salvalaglio et al., PNAS (2015), Fig. 6](https://pmc.ncbi.nlm.nih.gov/articles/PMC4291617/) give a reweighted urea–water free-energy surface at supersaturation 2.5. The question raised by [Sosso et al., Chem. Rev. (2016)](https://arxiv.org/abs/1611.06456) concerns disordered fluctuations without a separate minimum on the way to a nucleus with a crystalline core. The physical issue is what additional observable would distinguish that pathway from an effective one-step description.
 
----
+The platform record already includes [NaCl committors and competing paths](https://arxiv.org/abs/2111.08038), [slow-coordinate selection for colloids](https://arxiv.org/abs/2212.12486), [a composite-cluster fit to aqueous NaCl](https://doi.org/10.1093/pnasnexus/pgac033) and [NaCl path sampling across concentrations](https://arxiv.org/abs/2609.09518). Coexistence of different path shapes and a thermodynamic preference for composite clusters are distinct from a test of the kinetic sufficiency of $c$. Here the reference dynamics and the boundary sets are explicit. The calculation does not transfer a mechanism from NaCl or a lattice gas to urea.
 
-## 3. Theoretical Framework and Exact Proofs
+## 3. Model results and derivations
 
-Let $(c, a) \equiv (n_o,\, n - n_o) \in \mathbb{Z}_{\ge 0}^2$ with crystal core size $c$ and disordered shell size $a \ge 0$, reactant $A$ at $c=0$, and product $B = \{c \ge c_B\}$.
+### 3.1 When is an incipient shell favorable?
 
-### 3.1 Theorem 1 — Wetting Threshold and Nucleation-Theorem Signature ($\Delta\mu_{AS} < 0$)
+Use the spherical model of [Bulutoglu et al., Eq. 18](https://pmc.ncbi.nlm.nih.gov/articles/PMC9802385/), with equal molecular volumes $v_0$. Denote solution, amorphous and crystal by S, A and C. A positive $\Delta\mu_{iS}$ favors bulk phase $i$ over solution. For $c>0$ take
 
-Consider the 3D core–shell composite-cluster free energy (`PMC9802385`, Eq. 18):
-$$\Delta F(c, a) = -(c+a)\Delta\mu_{AS} - c\Delta\mu_{CA} + 4\pi R^2\sigma_{AS} + 4\pi r^2\sigma_{CA} + 4\pi R^2\mathcal{S}\,e^{-(R-r)/\xi},$$
-where $R = [3v_0(c+a)/(4\pi)]^{1/3}$, $r = [3v_0 c/(4\pi)]^{1/3}$, $\mathcal{S} = \sigma_{CS}-\sigma_{AS}-\sigma_{CA}$, $\Delta\mu_{AS} = k_B T\ln(S/S_A)$, and $\Delta\mu_{CS} = \Delta\mu_{AS}+\Delta\mu_{CA} = k_B T\ln S$.
+$$
+\Delta F(c,a)=-(c+a)\Delta\mu_{AS}-c\Delta\mu_{CA}
++4\pi R^2\sigma_{AS}+4\pi r^2\sigma_{CA}
++4\pi R^2\mathcal S\,e^{-(R-r)/\xi},
+$$
 
-*Proof.* At fixed $c > 0$ and $\Delta\mu_{AS} < 0$, $\sigma_{AS} \ge 0$, we have $\Delta F(c, a) \to +\infty$ as $a \to \infty$ (no bulk amorphous phase or interior saddle along $c=0$). Using $dR/da = v_0/(4\pi R^2)$ and $d(4\pi R^2)/dR = 8\pi R$, differentiating at $a = 0^+$ ($R = r$) yields:
-$$\left.\frac{\partial\Delta F}{\partial a}\right|_{a=0^+} = -\Delta\mu_{AS} + v_0\!\left[\frac{2(\sigma_{AS}+\mathcal{S})}{r} - \frac{\mathcal{S}}{\xi}\right].$$
-Setting $\partial_a\Delta F|_{0^+} < 0$ for $r > 2\xi$ gives the exact wetting threshold:
-$$\mathcal{S} > \mathcal{S}_{\rm crit}(r, S) \equiv \frac{\xi}{1 - 2\xi/r}\!\left(\frac{|\Delta\mu_{AS}|}{v_0} + \frac{2\sigma_{AS}}{r}\right).$$
-For $r \gg \xi$ and $\mathcal{S} > \mathcal{S}_{\rm crit}$, setting $\partial_a\Delta F = 0$ yields the optimal shell thickness $\Delta h^*(S) \simeq \xi\ln\!\left(\frac{v_0\mathcal{S}}{\xi|\Delta\mu_{AS}|}\right) > 0$, reducing the effective interfacial tension below $\sigma_{CS}$:
-$$\sigma_{\rm eff}(S) \simeq \sigma_{CA} + \sigma_{AS} + \frac{\xi|\Delta\mu_{AS}|}{v_0}\!\left(1 + \ln\frac{v_0\mathcal{S}}{\xi|\Delta\mu_{AS}|}\right) < \sigma_{CS}.$$
-Defining the reduced profile $\beta\Delta F_{\rm eff}(c; S) = -\ln\sum_a e^{-\beta\Delta F(c,a)} + \ln\sum_a e^{-\beta\Delta F(0,a)}$ and differentiating at its maximum $c^*(S)$ (envelope theorem; since $\partial(\beta\Delta F)/\partial\ln S = -(c+a)$):
-$$-\frac{\partial(\beta\Delta F_{\rm eff}^*)}{\partial\ln S} = \langle c + a\rangle_{\rm TS} - \langle a\rangle_{c=0}.$$
-Because $\partial\sigma_{\rm eff}/\partial\ln S = -(k_B T\xi/v_0)\ln[v_0\mathcal{S}/(\xi|\Delta\mu_{AS}|)] < 0$, the excess $\langle a\rangle_{\rm TS} \simeq A(r^*)\Delta h^*(S)/v_0$ grows monotonically as $S \uparrow S_A$ **even though no bulk amorphous basin exists**, bending $\ln k_{AB}$ vs $(\ln S)^{-2}$ steeply relative to bare CNT. $\square$
+where $r^3=3v_0c/(4\pi)$, $R^3=3v_0(c+a)/(4\pi)$, $\xi>0$, $\Delta\mu_{CS}=\Delta\mu_{AS}+\Delta\mu_{CA}$ and $\mathcal S=\sigma_{CS}-\sigma_{AS}-\sigma_{CA}$. At $a=0$ this is the bare crystal expression. **At $c=0$ the solver uses the pure droplet convention** $\Delta F(0,a)=-a\Delta\mu_{AS}+4\pi R^2\sigma_{AS}$, with no core interaction. This separate boundary prescription matters in Section 7.1.
 
-*Polymorph consequence:* For two crystal polymorphs $I$ (bulk-stable, $\mu_I < \mu_{II}$) and $II$ (metastable, larger spreading parameter $\mathcal{S}_{II} > \mathcal{S}_I$), differential wetting reduces $\sigma_{II,\rm eff}(S) - \sigma_{I,\rm eff}(S)$ selectively as $S \uparrow S_A$, shifting or inverting the barrier difference $\beta(\Delta F^*_{II} - \Delta F^*_I)$ relative to bare CNT without requiring a bulk amorphous basin.
+Treating $a$ as continuous at fixed $c$, $dR/da=v_0/(4\pi R^2)$ gives
 
-### 3.2 Theorem 2 — Exact 1D-Reducibility (Non-Identifiability of Disguised 1-Step Nucleation)
+$$
+\left.\partial_a\Delta F\right|_{0^+}
+=-\Delta\mu_{AS}+v_0\left[\frac{2(\sigma_{AS}+\mathcal S)}r-\frac{\mathcal S}{\xi}\right].
+$$
 
-Suppose a reversible Markov process on $(c, a)$ has separable free energy $\beta\Delta F(c,a) = F_1(c) + F_2(a)$, reactant $A = \{c=0,\ \forall a\}$, product $B = \{c \ge c_B,\ \forall a\}$, and orthogonal transitions $(c,a)\leftrightarrow(c\pm 1, a)$ with $a$-independent rates $w_c^\pm(c)$ and $(c,a)\leftrightarrow(c, a\pm 1)$ with $c$-independent rates $w_a^\pm(a)$.
+For $\Delta\mu_{AS}<0$ and $r>2\xi$, the derivative is negative exactly when
 
-*Proof.* Let $q_1(c)$ solve the 1D backward equation $L_c q_1 = 0$ with $q_1(0)=0, q_1(c_B)=1$. Since $L = L_c \otimes I_a + I_c \otimes L_a$ and $L_a \mathbf{1}_a = 0$, the function $q(c,a) = q_1(c)$ satisfies $Lq = 0$ on $I$ with exact boundary values on $A$ and $B$; by uniqueness of harmonic extensions for irreducible chains, $q(c,a) \equiv q_1(c)$ for *all* $F_2$ and $D_a$. Consequently: (i) $\partial_a q \equiv 0$ ($\eta_q = \mathcal{G}_q = 0$); (ii) the reactive flux $J_{\rm 2D} = \frac{1}{2}\sum_{x,y}\pi_x L_{xy}(q_y-q_x)^2 = J_{\rm 1D}(F_1, w_c)$ and $k_{AB}$ are strictly independent of $F_2$ and $D_a$; (iii) the Doob $h$-transformed generator decomposes as $L^h = L_c^h \otimes I_a + I_c \otimes L_a$, so the TPT distribution is strictly identical to 1D; (iv) $\rho_{\rm TPE}(a|c) = \pi(a|c)$, so $\Delta a_{\rm TPE}(c) = D_{\rm KL} = \mathcal{L}^{\rm dyn}_{a,c} = 0$. Yet in Salvalaglio's $(n_o, n) = (c, c+a)$ projection, $\langle n\rangle_{\rm TS}/\langle c\rangle_{\rm TS} = 1 + \langle a\rangle_{F_2}/c^*$ can be arbitrarily large. $\square$
+$$
+\mathcal S>\mathcal S_{\rm crit}
+=\frac{\xi}{1-2\xi/r}
+\left(\frac{|\Delta\mu_{AS}|}{v_0}+\frac{2\sigma_{AS}}r\right).
+$$
 
-### 3.3 Theorem 3 — Rayleigh–Ritz / Dirichlet Adiabaticity Bound
+The unfavorable volume term eventually dominates the surface terms as $a\to\infty$. Thus a negative derivative guarantees a lower minimum at some finite $a>0$. This is a sufficient test for wetting and an exact sign test for an infinitesimal shell. For a nonnegative derivative we draw no conclusion about larger thicknesses from this test alone. On an integer grid one must compare actual free energies. A positive thermal mean $\langle a\rangle_c$ need not locate the minimum.
 
-For any reversible CTMC on $(c, a)$ with orthogonal $c$-moves ($|c'-c| \le 1$) and $a$-moves ($c'=c$), $A = \{c=0\}$, $B = \{c \ge c_B\}$, the exact TPT flux obeys:
-$$J_{\rm 2D} = \inf_{\substack{q|_A=0,\,q|_B=1}} \frac{1}{2}\sum_{x,y} \pi_x L_{xy}(q_y-q_x)^2 \;\le\; \inf_{q=q(c)} \mathcal{E}(q) = \left(\sum_{c=0}^{c_B-1} \frac{1}{C_c}\right)^{-1} \equiv J_{\rm 1D,eff},$$
-where $C_c = \sum_a \pi(c,a)\,w_c^+(c,a)$ is the Boltzmann-averaged inter-slice conductance. Hence the **adiabaticity ratio** $\mathcal{A} \equiv J_{\rm 2D}/J_{\rm 1D,eff} \in (0, 1]$, with equality iff the exact committor $q(c,a)$ is independent of $a$ (fast-shell adiabatic limit or Theorem 2). Thus $1 - \mathcal{A}$ exactly measures non-adiabatic kinetic gating by slow precursor dynamics. *(In fact, the same variational bound $\inf_q \mathcal{E}(q) \le \inf_{q=q(c)} \mathcal{E}(q)$ holds for any reversible chain with $|c'-c|\le 1$, including internal diagonal moves $(c,a)\to(c+1,a-1)$ and $A=\{(0,0)\}$ when the slice conductance $C_c$ sums over all $c\to c+1$ edges; we verify $\mathcal{A}\le 1$ numerically across all models.)*
+For fixed positive $|\Delta\mu_{AS}|$, a thin shell of thickness $h\ll r$ at large $r$ has excess free energy per core area, relative to the bare core, approximately $h|\Delta\mu_{AS}|/v_0+\mathcal S(e^{-h/\xi}-1)$. Its interior optimum is $h\simeq \xi\ln[v_0\mathcal S/(\xi|\Delta\mu_{AS}|)]$ when the logarithm is positive. The approximation neglects curvature and is not uniform as $\Delta\mu_{AS}$ tends to zero.
 
-### 3.4 Theorem 4 — Exact TPT Conditional-Shell Equivalence & Dynamic Loop Area
+**Barrier response.** Write $F=\beta\Delta F$, $\beta=1/(k_BT)$, $Z_c=\sum_a e^{-F(c,a)}$, and $F_{\rm eff}(c)=-\ln Z_c+\ln Z_0$. For a fixed summation grid, assume $\beta\Delta\mu_{CS}=\ln S$, $\beta\Delta\mu_{AS}=\ln(S/S_A)$ with constant $S_A$, and fixed surface parameters and temperature. Then $\partial F/\partial\ln S=-(c+a)$. Differentiating at a smooth interior maximum $c^*$, or while a discrete maximizing index stays fixed, gives
 
-For any reversible CTMC, the reactive density is $\rho_R(c,a) = \pi(c,a)\,q(c,a)(1-q(c,a))$ (Metzner–Schütte–Vanden-Eijnden TPT). Therefore:
-$$\rho_{\rm TPE}(a|c) = \pi(a|c) \quad\Longleftrightarrow\quad q(c,a)\bigl(1-q(c,a)\bigr) \text{ is independent of } a.$$
-Provided $q(c,a)$ does not jump across $q = 1/2$ to $1 - q_1(c)$ at fixed $c$ (e.g., under continuity in $a$ in the continuum limit, or no crossing of $q=1/2$ at fixed $c$ on a discrete graph), this holds iff $q(c,a) = q_1(c)$. In particular, define the **pre-critical dynamic excess loop area**
-$$\mathcal{L}^{\rm dyn}_{a,c} \equiv \frac{1}{c^*}\,\mathbb{E}_{\rm TPE}\!\left[\int_0^{c^*}\bigl(a(t) - \langle a\rangle_{\rm eq}(c(t))\bigr)\,dc(t)\right] = \frac{1}{2 J_{\rm 2D}c^*}\sum_{\substack{(u,v)\\ \max(c_u,c_v)\le c^*}} \pi_u L_{uv}(q_v-q_u)\!\left(\frac{a_u+a_v}{2} - \frac{\bar a_{\rm eq}(c_u)+\bar a_{\rm eq}(c_v)}{2}\right)(c_v-c_u)$$
-(equivalently, summing over unordered edges $\{u,v\}$ without the factor $\frac{1}{2}$, which matches the net edge flux implemented in `verify_theorems_and_master_eq.py`; note also that the factor $\frac{1}{2}$ matches the symmetric Dirichlet sum $\frac{1}{2}\sum_{(u,v)}\pi_u L_{uv}(q_v-q_u)^2$, or equivalently $\frac{1}{J_{\rm 2D}c^*}\sum_{(u,v)} f^+_{uv}(\cdots)$ using the one-way effective flux $f^+_{uv} = \pi_u L_{uv}\max(q_v-q_u, 0)$).
-For **orthogonal** dynamics with $a$-independent $w_c^\pm(c)$, $\mathcal{L}^{\rm dyn}_{a,c}$ vanishes identically both in the decoupled 1-step limit (Theorem 2) and as $D_a/D_c \to \infty$ (verified: $D_a=600, D_{\rm ord}=0, D_{\rm dir}=0.2$ gives $\mathcal{L}^{\rm dyn}=-0.0016$, discretization offset). **Crucial qualification:** when *diagonal* internal moves $(c,a)\leftrightarrow(c+1,a-1)$ are present, $a_{\rm mid} = a - \frac{1}{2}$ correlates with $dc$ even when $q=q_1(c)$, so $\mathcal{L}^{\rm dyn}_{a,c}$ approaches a small nonzero constant as $D_a\to\infty$ (at fixed $D_{\rm ord}=0.5, D_{\rm dir}=0.2$: $D_a=60\to 0.3414$, $600\to 0.3181$, $6000\to 0.3158$; compare $D_a=0.2\to 2.8866$). Thus $\mathcal{L}^{\rm dyn}_{a,c}$ distinguishes slow-shell dynamic lag from the adiabatic limit cleanly once compared against its $D_a\to\infty$ baseline.
+$$
+-\frac{dF_{\rm eff}^*}{d\ln S}
+=c^*+\langle a\rangle_{{\rm eq},c^*}-\langle a\rangle_{{\rm eq},0}.
+$$
 
----
+These are equilibrium slice means. The reference term matters. The derivative concerns the marginal barrier. A prediction for $d\ln k/d\ln S$ also requires control of the kinetic factor and the reactant definition. In particular the identity alone does not guarantee a steeper rate law.
 
-## 4. Operational 4-Regime Classification Table
+### 3.2 A kinetic null model
 
-Evaluate all observables in orthogonal coordinates $(c, a = n-c)$:
-- **Thermodynamic enhancement** $\mathcal{E}_{\rm th} = k_{\rm 1D,eff}/k_{\rm bare}$ (normalized per reactant probability $\pi_{c=0}$ vs $\pi_{(0,0)}$!).
-- **Adiabaticity** $\mathcal{A} = J_{\rm 2D}/J_{\rm 1D,eff}$; **sequential flux fraction** $\mathcal{R}_{\rm seq}$ (fraction of net flux crossing $c^*-1\to c^*$ via internal ordering $(c^*-1,a+1)\to(c^*,a)$ vs direct attachment).
-- **Committor tilt** $\eta_q = \sum_{q\in[0.05,0.95]}\rho_R|\partial_a q|\,/\,\sum\rho_R\|\nabla q\|$ and **conditioned gain** $\mathcal{G}_q = q(c^*,a_{90})-q(c^*,a_{10})$ (or partial derivative $\partial q/\partial a|_c$).
-- **Reactive excess shell** $\Delta a_{\rm TPE}$ (averaged over $c\le c^*$), slice **KL divergence** $D_{\rm KL}(\rho_{\rm TPE}(a|c)\|\pi(a|c))$, and **dynamic loop area** $\mathcal{L}^{\rm dyn}_{a,c}$.
-- **Basin/timescale probes:** interior local minimum in $F(0,a)$ (depth $\ge 0.5\,k_B T$), Doob-exact TPT coefficient of variation $\mathrm{CV}_{t_{\rm TP}}$, and generator spectral gap $\lambda_2/\lambda_1$.
+Let $L$ be the generator of a finite, irreducible, reversible continuous-time Markov chain (CTMC) with equilibrium law $\pi$. The forward committor $q(x)=P_x(\tau_B<\tau_A)$ solves $Lq=0$ outside $A,B$, with values 0 and 1 on them. First use the whole slice $A=\{c=0\}$ and $B=\{c\ge c_B\}$. Define the equilibrium reactive flux $J$ and the corresponding rate convention by
 
-| Regime | Bulk $F(0,a)$ | $\mathcal{E}_{\rm th}$ | $\mathcal{A}$ | $\eta_q,\ \mathcal{G}_q$ | $\Delta a_{\rm TPE},\ \mathcal{L}^{\rm dyn}_{a,c}$ | $\mathrm{CV}_{t_{\rm TP}}$ | Observable signature |
-|---|---|---|---|---|---|---|---|
-| **R0: Disguised 1-step** | No basin ($\Delta\mu_{AS}<0$, $\mathcal{S}\le\mathcal{S}_{\rm crit}$) | $\approx 1$ | $\approx 1$ | $\approx 0$ | $\approx 0$ | $<0.5$ | Bare CNT linear; $(n_o,n)$ may still bend! |
-| **R1: Adiabatic wetting 2-step** | No basin ($\Delta\mu_{AS}<0$, $\mathcal{S}>\mathcal{S}_{\rm crit}$) | $\gg 1$ | $\approx 1$ | $\approx 0$ | $\approx 0$ | $<0.5$ | Steepened $\partial\ln J/\partial\ln S$; polymorph shift; 1D $F_{\rm eff}(c)$ exact |
-| **R2: Dynamic unstable 2-step** | No basin ($\Delta\mu_{AS}<0$) | $\gg 1$ | $<0.85$ | $>0.2$ | $>0.5$ | $<0.55$ | Non-adiabatic rate gating, tilted $q(c,a)$, S-curve overshoot in TPE |
-| **R3: Metastable ripening 2-step** | Interior basin ($\Delta\mu_{AS}>0$) | $\gg 1$ | varies | varies | large | $\to 1$ when basin dwell dominates | Bimodal $P(c,a)$; exponential dwell in precursor basin |
+$$
+\mathcal D(f)=\tfrac12\sum_{x,y}\pi_x L_{xy}(f_y-f_x)^2,\qquad
+J=\mathcal D(q),\qquad
+k_{AB}=\frac{J}{\sum_x\pi_x(1-q_x)} .
+$$
 
-*Key negative finding on spectral gaps:* Both R0a (separable, $\lambda_2/\lambda_1 = 1.56$ at $D_a = 5$) and R2a ($\lambda_2/\lambda_1 = 28.2$) show that **$\lambda_2/\lambda_1$ and VAMP/MSM multimodality alone neither detect R2 nor rule out R0a** when precursors are unstable.
+To see that $J$ counts successful departures per unit time, use stationarity and harmonicity to write
 
----
+$$
+\mathcal D(q)=-\langle q,Lq\rangle_\pi
+=-\sum_{x\in B}\pi_x(Lq)_x
+=\sum_{x\in A}\pi_x\sum_{y\notin A}L_{xy}q_y.
+$$
 
-## 5. Exact 2D Master-Equation Verification & Convergence
+The last sum weights each exit by its success probability. The rate denominator is the equilibrium probability of having visited $A$ more recently than $B$, by time reversal.
 
-Script: [`verify_theorems_and_master_eq.py`](file://verify_theorems_and_master_eq.py). Data: [`master_eq_results.json`](file://data/master_eq_results.json), [`master_eq_fields.npz`](file://data/master_eq_fields.npz). Elementary reversible moves: shell aggregation $(c,a)\leftrightarrow(c,a+1)$ ($D_a$), internal $n$-conserving ordering $(c,a)\leftrightarrow(c+1,a-1)$ ($D_{\rm ord}$), direct crystal attachment $(c,a)\leftrightarrow(c+1,a)$ ($D_{\rm dir}$).
+Suppose $F=F_1(c)+F_2(a)$ on a product grid and $L=L_c\otimes I+I\otimes L_a$. Each move changes only one coordinate with rates depending only on that coordinate. Then $\pi=\pi_c\pi_a$. The one-dimensional solution $q_1(c)$ is harmonic for $L$ because $L_a\mathbf 1=0$, and satisfies the full boundary conditions. Uniqueness gives $q(c,a)=q_1(c)$. Summing over $a$ in both $J$ and its normalization removes $\pi_a$. With $L_c$ fixed, varying $F_2$ or the shell mobility leaves the core first-passage process and the distribution of successful transition-path durations unchanged. This follows directly by projecting the two independent coordinate processes and using the core-only boundaries.
 
-### 5.1 Machine-Precision Theorem Checks
-- **Theorem 1** ($v_0=1, \xi=0.48, \sigma_{AS}=0.22, \sigma_{CA}=0.28, \sigma_{CS}=0.95, \mu_{CA}=1.02, S=2.0$): finite-diff $\partial_a\Delta F|_{0^+}$ relative error $= \mathbf{9.10\times 10^{-8}}$; envelope-theorem $-\partial(\beta\Delta F^*_{\rm eff})/\partial\ln S = 87.850901$ vs $\langle c+a\rangle_{\rm TS}-\langle a\rangle_{c=0} = 87.850900$ (abs err $= \mathbf{8.92\times 10^{-7}}$); at $c=1000$, $\Delta h^*=0.340$ (asymp $0.506$) and $\sigma_{\rm eff}=0.889$ (asymp $0.822$, bare $0.950$).
-- **Theorem 2** (separable $F_1(c)+0.08a$, orthogonal): at $D_a=5$ and $D_a=0.02$, $\mathcal{E}_{\rm th}=1.000000000000$, $\mathcal{A}=1.000000000000$, $\eta_q = 4.17\times 10^{-16}$, $\mathcal{G}_q = 2.22\times 10^{-16}$, $\Delta a_{\rm TPE} = -1.17\times 10^{-14}$, $\mathcal{L}^{\rm dyn}_{a,c} = -1.12\times 10^{-14}$, and $k_{AB}(D_a=0.02)/k_{AB}(D_a=5) = \mathbf{1.000000000000}$, despite $\langle n\rangle_{\rm TS}/\langle c\rangle_{\rm TS} = \mathbf{1.43}$ and $\lambda_2/\lambda_1 = \mathbf{1.56}$ ($D_a=5$).
-- **Theorem 3** (orthogonal versions of all 6 models): $\max \mathcal{A} = \mathbf{1.0000000000000000}$ (0 violations).
+At stationarity, even on the last departure from $A$, the shell has law $\pi_a$. The event selecting this departure depends only on the core history and its future success. Thus a disordered population can already be present before the first core increment, and $\langle n\rangle_c=c+\langle a\rangle_{\pi_a}$ can lie far above the diagonal. This null result requires the stated dynamics and boundaries. A separable free energy alone does not ensure it.
 
-### 5.2 Exact 4-Regime Table (All 3 Moves Active Except R0a)
+### 3.3 A test against a specified core-only reduction
 
-| Model $(D_a, D_{\rm ord}, D_{\rm dir})$ | $\Delta F^*$ | $c^*$ | $\bar a_{\rm eq}^*$ | $a_{\rm TS}$ | Basin | $\mathcal{E}_{\rm th}$ | $\mathcal{A}$ | $\mathcal{R}_{\rm seq}$ | $\eta_q$ | $\mathcal{G}_q^{\rm eq}$ | $\Delta a_{\rm TPE}$ | $D_{\rm KL}$ | $\mathcal{L}^{\rm dyn}$ | $\mathrm{CV}_{t_{\rm TP}}$ | $\lambda_2/\lambda_1$ | $p_{\rm edge}$ | Class |
-|---|---:|---:|---:|---:|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---|
-| `R0a_fake_2step_sep` $(1,0,1)$ | 10.2 | 28 | 9.3 | 9.3 | F | 1.00 | 1.000 | 0.000 | 0.000 | 0.000 | 0.00 | 0.00 | 0.00 | 0.492 | 20.9 | 3.9e-4 | R0 |
-| `R0b_nonwetting_1step` $(2,0.2,1)$ | 5.9 | 13 | 0.7 | 0.7 | F | 1.63 | 0.988 | 0.102 | 0.095 | 0.012 | 0.04 | 0.00 | 0.08 | 0.402 | 129.8 | 1.8e-18 | R0 |
-| `R1_thermo_adiab` $(60,0.5,0.2)$ | 15.0 | 32 | 6.2 | 5.8 | F | 24.1 | 0.991 | 0.700 | 0.010 | 0.006 | 0.03 | 0.00 | 0.34 | 0.470 | 34.0 | 1.1e-9 | R1 |
-| `R2a_dyn_slow` $(0.2,2.0,0.01)$† | 15.0 | 32 | 6.2 | 6.5 | F | 1.36e3 | **0.092** | 0.947 | **0.671** | **0.509** | **4.17** | **0.95** | **4.77** | 0.455 | 28.2 | 1.1e-9 | R2 |
-| `R2b_dyn_catalytic` $(1,1,0.05)$ | 10.4 | 26 | 4.6 | 5.1 | F | 1.29e3 | **0.103** | 0.570 | **0.668** | **0.412** | **4.44** | **0.68** | **5.10** | 0.452 | 75.5 | 1.5e-9 | R2 |
-| `R3_metastable_ripening` $(2,0.04,0.001)$‡ | 7.6 | 17 | 62.6 | 62.2 | T‡ | >1e7 | 0.956 | 0.973 | 0.023 | 0.018 | 22.23 | 0.36 | 5.00 | 0.437 | 222.3 | 0.12 | R3 |
-| `R3b_deep_ripening` $(2,0.02,0.001)$‡ | 19.8 | 41 | 57.0 | 54.4 | T‡ | 1.2e10 | 0.991 | 0.945 | 0.010 | 0.010 | 7.72 | 0.18 | 0.09 | 0.468 | **2.65** | 0.25 | R3 |
+Minimize $\mathcal D$ over functions with the same boundary values, and let $\hat q$ minimize over the subset of functions of $c$ alone. For any admissible $f$, expansion and reversibility give
 
-†`R2a` shares the **exact same 2D FES** as `R1`, with both slower shell diffusion ($D_a=0.2$ vs $60$) and higher internal-vs-direct ratio ($D_{\rm ord}=2.0, D_{\rm dir}=0.01$ vs $0.5, 0.2$), which raises $\mathcal{E}_{\rm th}$ from $24.1$ to $1358$. Pure $D_a$-only control holding $(D_{\rm ord}, D_{\rm dir})=(0.5,0.2)$ fixed ($\mathcal{E}_{\rm th}=24.07$ identical): $D_a=60$ gives $\mathcal{A}=0.9907, \eta_q=0.0103, \Delta a_{\rm TPE}=0.0317, \mathcal{L}^{\rm dyn}=0.3414$, whereas $D_a=0.2$ gives $\mathcal{A}=0.4553, \eta_q=0.5793, \Delta a_{\rm TPE}=2.9479, \mathcal{L}^{\rm dyn}=2.8866$.
-‡In `R3` and `R3b`, `amorphous_min` equals the reflecting boundary $a_{\max}$ ($70$ and $60$, respectively), because with $\Delta\mu_{AS}>0$ the bare-droplet free energy $F(0,a)$ decreases monotonically past the nucleation peak ($F(0,120)=-0.89$ in `R3`, $F(0,110)=-7.31$ in `R3b`). This reflecting-wall clipping explains why `R3`/`R3b` show $\mathrm{CV}_{t_{\rm TP}}=0.437/0.468$ rather than $\to 1$ (unlike `NaCl m=18`, where $\mathrm{CV}_{t_{\rm TP}}=0.988$).
+$$
+\mathcal D(f)-\mathcal D(q)=\mathcal D(f-q)-2\langle f-q,Lq\rangle_\pi=\mathcal D(f-q).
+$$
 
-![Exact 2D master-equation comparison](figures/fig1_master_eq_regimes.png)
+The cross term vanishes by harmonicity and the boundary values. The chain is connected, so the difference vanishes only for $f=q$. Thus
 
-*Supersaturation sweep ($S\in[1.90, 3.05] < S_A = 3.39$, `fig2_observables_and_polymorph.png`):* In `R0b`, $a_{\rm TS}$ stays microscopic ($0.48\to 0.98$), and the rate slope matches bare CNT ($\partial\ln k/\partial\ln S$ ratio $= 0.975$ at $S=2.48$). In `R1` (adiabatic wetting), $a_{\rm TS}$ surges from **$2.12\to 15.32$** as $S\uparrow S_A$, lifting the slope ratio to **$1.076$** (and quadratic curvature vs $1/(\ln S)^2$ from $3.336$ bare to $3.685$ wetting). In `R2a` (slow shell), non-adiabatic gating damps the shell growth ($5.77\to 7.47$, ratio $1.032$).
+$$
+J_{\rm 2D}\le J_{\rm 1D,eff}=\mathcal D(\hat q),\qquad
+\mathcal A=J_{\rm 2D}/J_{\rm 1D,eff}\le1,
+$$
 
-*Polymorph gap shift (`fig2`, right):* With $\mu_{II}-\mu_I = 0.08\,k_B T$, $\sigma_{I,S}=0.88$, $\sigma_{II,S}=0.98$, $\sigma_{I,A}=0.40$, $\sigma_{II,A}=0.20$, $\sigma_{AS}=0.22, \xi=0.45$: for $S \ge 1.75$ (where both bare and wetted $c^* < 180$; note bare CNT is capped at $c_{\max}=180$ for $S\le 1.60$), unstable-precursor wetting slashes $\beta(\Delta F^*_{II}-\Delta F^*_I)$ from **$+13.97 \to +4.96$** at $S=2.05$ and from **$+7.85 \to +0.72$** at $S=2.50$ ($\sim 1250\times$ relative boost for Form II without any bulk amorphous stability).
+with equality exactly when $q$ depends only on $c$. If core changes span one grid step, let $C_i$ sum $\pi_xL_{xy}$ over all edges from core index $i$ to $i+1$, including moves that also change $a$. The constrained energy is $\sum_{i<i_B} C_i(\hat q_{i+1}-\hat q_i)^2$. Minimizing with increments summing to one gives $J_{\rm 1D,eff}=(\sum_{i<i_B}1/C_i)^{-1}$.
 
-![Supersaturation and polymorph observables](figures/fig2_observables_and_polymorph.png)
+A deficit is a quantitative failure of this particular equilibrium-conductance approximation to the flux. It does not by itself identify two temporally separate stages, a bulk phase, or the cause of a missing coordinate. Equality establishes committor sufficiency. Other properties of the projected dynamics may still differ. Many numerical runs use $A=\{(0,0)\}$ instead of the full slice. The inequality still holds, but a core-only trial function must then set the entire $c=0$ slice to zero. The deficit can include that boundary restriction. We compare both choices in Section 5.
 
-### 5.3 Box-Size, Boundary, and Mesh-Refinement Convergence (`R2a_dynamic_slow_shell`)
+### 3.4 Reactive shell excess and a loop statistic
 
-| $(c_{\max}, a_{\max}, c_B, \Delta c)$ | States | $\ln k_{AB}$ | $\mathcal{A}$ | $\mathcal{R}_{\rm seq}$ | $\eta_q$ | $\Delta a_{\rm TPE}$ | $\mathcal{L}^{\rm dyn}$ | $\mathrm{CV}_{t_{\rm TP}}$ | Flux err | $p_{\rm edge}$ |
-|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| $(45, 55, 38, 1.0)$ | 2,576 | -19.3697 | 0.1166 | 0.9599 | 0.6672 | 4.164 | 4.598 | 0.4222 | 3.2e-14 | 2.1e-7 |
-| $(60, 70, 52, 1.0)$ | 4,331 | -19.9616 | 0.0920 | 0.9466 | 0.6710 | 4.166 | 4.766 | 0.4551 | 1.6e-13 | 1.1e-9 |
-| $(75, 85, 64, 1.0)$ | 6,536 | -20.0745 | 0.0862 | 0.9463 | 0.6712 | 4.232 | 4.767 | 0.4500 | 1.8e-13 | 4.2e-12 |
-| $(60, 70, 52, 0.5)$ | 17,061 | -19.0804 | 0.0915 | 0.9479 | 0.6709 | 3.959 | 4.255 | 0.4520 | 3.9e-14 | 5.5e-10 |
+At equilibrium, conditional independence of past and future given the present state and reversibility give the reactive occupation weight $\rho_R(x)=\pi_x(1-q_x)q_x$. For a core slice with positive reactive weight,
 
-Relative to `(60,70,52,1.0)`, all dimensionless operational indicators agree to **0.01%–6.3%** across the larger box `(75,85,64,1.0)` (`A`: $6.34\%$, all others $\le 1.6\%$) and **0.01%–10.7%** on the $2\times$ finer continuum mesh `dc=0.5` (17,061 states; `L_dyn`: $10.71\%$, `da_TPE`: $4.98\%$, `A`: $0.56\%$, `R_seq`: $0.14\%$, `eta_q`: $0.01\%$, `tptCV`: $0.68\%$). *(Note: the smaller box `(45,55,38,1.0)` deviates by $26.8\%$ on `A` and $7.2\%$ on `tptCV`, confirming `(60,70,52)` is needed for convergence; the $\approx 0.88$ shift in raw $\ln k_{AB}$ at $\Delta c=0.5$ reflects discrete cell-area normalization of the single-site reactant $A=\{(0,0)\}$.)*
+$$
+\rho_{\rm TPE}(a\mid c)=\pi(a\mid c)
+\quad\Longleftrightarrow\quad q(c,a)(1-q(c,a))\text{ is constant over the slice}.
+$$
 
----
+Here TPE denotes the transition-path ensemble sampled in proportion to time. The two roots $q$ and $1-q$ can have the same weight. Without a condition such as staying on one side of $1/2$ on that slice, even equality of the distributions need not imply a core-only committor. Equality of a single mean is a still weaker test.
 
-## 6. Explicit-Particle 3D Potts Lattice-Gas Validation
+Let $b_x=a_x-\langle a\rangle_{{\rm eq},c_x}$. The solver uses the signed midpoint sum
 
-Code: [`solute_lattice.cpp`](file://solute_lattice.cpp), [`run_lattice_suite.py`](file://run_lattice_suite.py), [`analyze_and_plot.py`](file://analyze_and_plot.py). Data: [`lattice_results.json`](file://data/lattice_results.json), [`lattice_analysis.json`](file://data/lattice_analysis.json), `committor_*.csv`.
+$$
+\mathcal L^{\rm dyn}=\frac{1}{J_{\rm 2D}c^*}
+\sum_{\{x,y\}:\,\max(c_x,c_y)\le c^*}
+\pi_xL_{xy}(q_y-q_x)\frac{b_x+b_y}{2}(c_y-c_x).
+$$
 
-On a 3D simple cubic lattice ($N=L^3$, PBC), each site holds solvent ($s_i=0$) or solute with orientation $s_i\in\{1,\dots,Q\}$ ($Q=6$), with grand-canonical Hamiltonian ($k_B T=1$):
-$$H = -\mu\sum_i n_i - J_{\rm iso}\sum_{\langle i,j\rangle} n_i n_j - J_{\rm cry}\sum_{\langle i,j\rangle} n_i n_j \delta_{s_i,s_j}, \qquad J_{\rm iso}+J_{\rm cry} = 1.80.$$
-Because the crystal-phase coupling $J_{\rm iso}+J_{\rm cry}=1.80$ is fixed, direct slab coexistence gives $\mu_{\rm coex,CS} \approx -5.4$ for all models, while bulk disordered-phase tests ($L=16$, orientations randomized) verify:
-- **$J_{\rm iso}=0.00$ (`R0`)**: dilute gas ($\rho=0.08$ at $\mu=-4.4$, $0.30$ at $\mu=-3.2$; zero bistability).
-- **$J_{\rm iso}=0.55$ (`R1`/`R2`)**: effective disordered coupling $J_{\rm eff} \approx 0.55 + 1.25/6 = 0.758 < J_c^{\rm LG} = 0.8866$ — **strictly supercritical, zero bistability** ($\rho$ varies smoothly $0.16\to 0.25\to 0.56\to 0.78$ across $\mu=-4.35\to -3.90$).
-- **$J_{\rm iso}=0.95$ (`R3`)**: $J_{\rm eff} \approx 1.092 > 0.8866$ — **genuine first-order bistability** at $\mu\in[-5.15, -4.95]$ ($\rho_{\rm empty}=0.06$–$0.11$ vs $\rho_{\rm dense}=0.90$–$0.94$).
+Each unordered edge is used once. A directed sum over both orientations needs a factor $1/2$. The net reactive current follows by subtracting the reverse current from $\pi_x(1-q_x)L_{xy}q_y$. In the product model the sum vanishes because the current on a core edge factors through $\pi_a$. More generally the current can favor particular $a$ even for a core-only committor. This statistic has no general equivalence to committor dependence.
 
-Order parameters (default $m_{\rm den}=3$ occupied NN, $m_{\rm cry}=4$ aligned NN; $c_B=25$): $n$ = largest 6-connected dense cluster, $c$ = crystal-like sites inside it, $a = n - c$.
+A six-state check shows why the **0.5 loop cutoff** is unsafe. Use $c=0,1,2$, $a=0,1$, $A$ and $B$ the end slices, and $F=F_1(c)+a\ln3$ with $F_1=(0,\ln2,0)$. Shell flips have rates 1 upward and 3 downward. From $c=1$ the rate to each end is $s_a$, where $(s_0,s_1)=(1,27)$. Reverse rates are $s_a/2$. These rates obey detailed balance. By left–right symmetry $q(1,a)=1/2$ for both shell sizes, so $\mathcal A=1$ and the reactive shell excess vanishes. But the current through the cut into $c^*=1$ weights $a=0,1$ in the ratio $3\cdot1:1\cdot27=1:9$. Hence $\mathcal L^{\rm dyn}=0.90-0.25=0.65$, enough to trigger the coded R2 test. The shell changes the speed of core motion in this example. The probability of commitment at fixed $c$ is unchanged.
 
-### 6.1 Production 4-Regime MFPT, TPE & Core-Controlled Committor ($L=16$, 100 paths, 48 cfgs $\times$ 80 shots each)
+## 4. What the four labels meant and where the cutoffs fail
 
-| Model (`J_iso`, $\mu$, `p_rot`) | Done | $\rho_{\rm sol}$ | $J_{\rm rate}$ | `tpt` | $\mathrm{CV}_{\rm tpt}$ | $a_{\max}$ | $\Delta a_{\rm TPE}$ | $D_{\rm KL}$ | $\mathcal{L}^{\rm dyn}$ | $\mathcal{R}_{\rm seq}$ | $\partial q/\partial c$ (HC1) | $\partial q/\partial a|_c$ (HC1, $t$) | $\Delta q$ ($c_0\in[7,10]$) |
-|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| `R0` (0.00, -4.45, 0.50) | 84/100 | 0.102 | 1.03e-7 | 59.4 | 0.53 | 26.7 | 0.91 | 0.052 | 1.82 | 0.450 | $+0.0297\pm0.0049$ | $+0.00351\pm0.00152$ ($+2.30$) | $+0.040$ |
-| `R1` (0.55, -4.65, 0.80) | 89/100 | 0.126 | 1.13e-7 | 45.8 | 0.54 | 72.3 | **3.45** | **0.134** | **9.76** | 0.447 | $+0.0060\pm0.0029$ | **$+0.00421\pm0.00069$ ($+6.11$)** | **$+0.128$** |
-| `R2` (0.55, -4.65, 0.10) | 97/100 | 0.126 | 1.83e-7 | 20.0 | 0.60 | 77.6 | 2.57 | 0.078 | 5.73 | 0.123 | $+0.0107\pm0.0019$ | $+0.00029\pm0.00030$ ($+0.96$) | $+0.015$ |
-| `R3` (0.95, -5.08, 0.50) | 98/100 | 0.094 | 1.67e-7 | 51.5 | 0.53 | 319.5 | **40.79** | **0.483** | **67.45** | 0.100 | $-0.0224\pm0.0063$ | **$+0.00624\pm0.00046$ ($+13.68$)** | **$+0.456$** |
+The original table suggested four descriptions. The cutoffs were heuristic and **are withdrawn as a decision rule**. We keep their values and the original code labels visible for audit. The operational comparison that survives is the specified test in Section 3.3, with the product model as a null and a controlled mobility change as a possible rate test.
 
-*Physical highlights:* (i) In `R1` (no bulk amorphous phase, WHAM $F(0,a)$ rises monotonically from $-1.35$ at $a=7$ to $+9.62$ at $a=55$; Fig. 3b), $\partial q/\partial a|_c$ is **$70\%$ as strong as $\partial q/\partial c$** ($t=+6.11$), jumping $q$ from $0.061\to 0.189$ across $a=16.6\to 39.9$ at matched $c_0\in[7,10]$. *(Note: `R0` exhibits a weaker positive $\partial q/\partial a|_c = +0.00351\pm 0.00152$, $t=+2.30$, from rare adjacent solute molecules feeding the core, and lattice $\mathcal{R}_{\rm seq}$ is a stride-averaged proxy evaluated every `fast_stride=256` single-particle moves at $L=16$, which explains why `R0=0.450` and `R1=0.447` coincide.)* (ii) In `R2` (`p_rot=0.10`), because lowering `p_rot` in the fixed-sweep MC split also increased grand-canonical insertion/deletion attempts by $4.5\times$, the unstable shell evaporates faster than it rotates into crystal, eliminating the committor boost ($\partial q/\partial a|_c = +0.00029\pm0.00030$, $t=+0.96$) and dropping $\mathcal{R}_{\rm seq}$ from $0.447\to 0.123$. (iii) In `R3` (bistable dense liquid; WHAM $F(0,a)$ peaks at $a=68$, $\beta\Delta F_A^* \approx 9.3$, then turns down to $+2.91$ at $a=117$), $a$ dominates $q$ entirely ($t=+13.68$, $\Delta q = +0.456$).
+| Original label | Intended interpretation | Relevant expectation in the original table |
+|---|---|---|
+| R0 | Core-controlled growth with a spectator disordered population | Reactive shell excess and loop area both near zero |
+| R1 | Equilibrium wetting with a rapidly relaxing shell | Both near zero despite a changed effective barrier |
+| R2 | Kinetic dependence on a bulk-unfavorable precursor | Shell excess and loop area each above 0.5, with other suggested indicators |
+| R3 | Ripening via an intermediate | Evidence of a distinct precursor basin |
 
-![3D Potts lattice-gas verification](figures/fig3_3d_lattice_gas.png)
+### 4.1 Quantities used in the finite chain
 
-### 6.2 Finite-Size Scaling ($L=12,16,20,24$), OP Sensitivity, and Supersaturation Slope
+* $\Delta a_{\rm TPE}$ is the reactive-occupation-weighted average of $\langle a\rangle_{{\rm TPE},c}-\langle a\rangle_{{\rm eq},c}$ through $c^*$. The reported $D_{\rm KL}$ averages the conditional relative entropy $D_{\rm KL}(\rho_{\rm TPE}(a\mid c)\Vert\pi(a\mid c))$ over **all** reactive core slices below $c_B$, in nats.
+* $\eta_q=\sum\rho_R|\partial_a q|/\sum\rho_R\|\nabla q\|$ uses finite differences in the range $0.05\le q\le0.95$ on the sampled interior, including a forward difference at $a=0$. $\mathcal G_q$ is the difference of $q$ at the equilibrium 90th and 10th percentiles of $a$ at $c^*$. A linear regression slope from shooting is a different quantity.
+* The field `E_th` is $(J_{\rm 1D,eff}/\pi_{c=0})/(J_{\rm bare}/\pi_{0,0})$, where $J_{\rm bare}$ uses the direct edges along $a=0$ with the same $\pi$. It depends on the available moves and their rates as well as the free energy. These normalizations differ from that of $k_{AB}$ in Section 3.2.
+* The transition-path time coefficient of variation (CV) is standard deviation divided by mean. A value near one alone identifies neither an exponential law nor the location of a dwell. The spectral ratio in the data uses the two slowest positive eigenvalues of $-L$. Neither quantity is a classification input.
 
-- **Finite-size invariance ($8\times$ volume range, $L=24$ beyond $L=16,20$):**
-  - `R0`: $J = 1.12, 0.91, 0.87, 1.33 \times 10^{-7}$; $\Delta a_{\rm TPE} = 0.63, 0.87, 0.65, 0.75$; $D_{\rm KL} = 0.051, 0.065, 0.051, 0.075$; $\mathcal{L}^{\rm dyn} = 1.37, 1.28, 2.07, 0.69$.
-  - `R1`: $J = 0.95, 1.27, 1.05, 0.69 \times 10^{-7}$; $\Delta a_{\rm TPE} = \mathbf{3.62, 5.85, 4.79, 4.76}$; $D_{\rm KL} = \mathbf{0.147, 0.157, 0.242, 0.267}$; $\mathcal{L}^{\rm dyn} = \mathbf{6.57, 7.15, 5.24, 6.54}$.
-- **OP cutoff sensitivity (`R0` vs `R1`, $L=16$, 40 paths each):** Across all five $(m_{\rm den}, m_{\rm cry})$ definitions, `R1` exceeds `R0` in $\Delta a_{\rm TPE}$, $D_{\rm KL}$, and $\mathcal{L}^{\rm dyn}$:
-  - `(2,4)`: $\Delta a = 1.03$ vs $6.43$, $D_{\rm KL} = 0.083$ vs $0.270$, $\mathcal{L}^{\rm dyn} = 3.39$ vs $11.11$.
-  - `(3,4)`: $0.72$ vs $5.09$, $0.054$ vs $0.205$, $1.61$ vs $7.98$.
-  - `(4,4)`: $0.17$ vs $2.61$, $0.021$ vs $0.137$, $0.56$ vs $4.60$.
-  - `(3,3)`: $-0.01$ vs $2.26$, $0.035$ vs $0.155$, $0.68$ vs $5.06$.
-  - `(3,5)`: $1.15$ vs $2.79$, $0.088$ vs $0.110$, $1.86$ vs $3.61$.
-- **Nucleation-theorem supersaturation slope** (weighted linear fit on well-sampled points $n_{\rm done}\ge 10$): `R0` gives $\partial\ln J/\partial\mu = \mathbf{19.18 \pm 1.06}$ (4 pts, $\mu\in[-4.50,-4.26]$); `R1` gives $\mathbf{24.69 \pm 1.63}$ (3 pts, $\mu\in[-4.65,-4.51]$, and $37.79$ including $\mu=-4.72$, $n_{\rm done}=1/40$), while $\Delta a_{\rm TPE}$ rises $4.47\to 8.12\to 10.17$ and $\mathcal{L}^{\rm dyn}$ rises $10.02\to 15.11\to 25.71$ toward the Widom line ($\mu\approx -4.05$).
+### 4.2 Literal code rule
 
----
+[`classify_regime`](verify_theorems_and_master_eq.py) retains the original decisions. The `class` field is a **raw algorithm output**. Tests are ordered as follows.
 
-## 7. Quantitative Application to Published NaCl and Urea-in-Water Data
+1. Return R3 if $\Delta\mu_{AS}>0$ and a peak at least $0.5\,k_BT$ above $F(0,0)$ is followed by a drop of at least $0.5\,k_BT$ to the first subsequent local minimum on $c=0$. The scan runs only for $N>8$ bins and tests peak indices $2,\ldots,N-4$ counting from zero. The old rule **accepts a descending right endpoint**. `legacy_basin_candidate` records this scan and its `at_wall` flag. `has_amorphous_basin` now requires a two-sided minimum under the same peak and depth tests.
+2. Otherwise return R2 if **any** of $\mathcal A<0.85$, $\eta_q>0.20$, $|\mathcal L^{\rm dyn}|>0.5$, or $D_{\rm KL}>0.15$ holds. `R2_conditions_met` lists the triggers. This fallback neglects the sign of $\Delta\mu_{AS}$. Shell excess was a diagnostic in the table only.
+3. Otherwise return R1 if `E_th` exceeds 5, and R0 in the remaining cases.
 
-### 7.1 Aqueous NaCl (`PMC9802385` Tables 1–2, $v_m = 0.024\text{ nm}^3/\text{ion}$, 298.15 K)
-- **$m = 15\text{ mol/kg}$** ($\Delta\mu_{AS} = -0.63\text{ kJ/mol ion} < 0$, *unstable bulk amorphous*; note $\sigma_{AS}=-3.2\text{ mJ/m}^2 < 0$ produces a negligible microscopic dimer-scale dip $F(0,1)=-0.059\,k_B T$ with no macroscopic basin, and $F(0,a)\to+\infty$ as $a\to\infty$; $N^*_{CS}=33$, $r^*=0.57\text{ nm}$): $\mathcal{S} = 60.05 - (-3.2) - 50.0 = \mathbf{+13.25\text{ mJ/m}^2} > \mathcal{S}_{\rm crit}(r^*) = \mathbf{+3.54\text{ mJ/m}^2}$. Exact 2D CTMC ($c_{\max}=55, a_{\max}=80, c_B=48, p_{\rm edge}=6.1\times 10^{-6}$) gives $\Delta F^* = 15.35$ (vs bare $20.05$), $\mathcal{E}_{\rm th} = 603$, $\lambda_2/\lambda_1 = 159.9$, $\mathrm{CV}_{t_{\rm TP}} = 0.449$, and classifies **R2** for matched/slow-shell mobility ($\mathcal{A} = 0.604/0.341$, $\eta_q = 0.339/0.503$, $\Delta a_{\rm TPE} = 8.07/11.29$, $\mathcal{L}^{\rm dyn} = 8.46/14.85$), transitioning toward **R1** at fast shell ($D_a/D_{\rm ord}=10$: $\mathcal{A}=0.898, \eta_q=0.084, \Delta a_{\rm TPE}=2.50$). This reconciles why `arXiv:2609.09518` observed broad pathway coexistence without a second barrier at $m=12$–$14\text{ mol/kg}$: no bulk amorphous basin or spectral-gap collapse is required.
-- **$m = 18\text{ mol/kg}$** ($\Delta\mu_{AS} = +3.50\text{ kJ/mol ion} > 0$, *supersaturated amorphous*): $\mathrm{CV}_{t_{\rm TP}}$ jumps to **0.988** (exponential intermediate-basin dwell; *caveat*: $\mathcal{S}=-171.6\text{ mJ/m}^2$ from the empirical fit of `PMC9802385` reflects high fitted $\sigma_{AS},\sigma_{CA}$ and finite $a_{\max}=80$ clipping, $p_{\rm edge}=7.2\times 10^{-3}$).
+The table and the program therefore pose different tests. Section 6 compares both with the lattice proxies where available. The R prefixes in lattice file names are input identifiers. The program above was applied only to the master equations.
 
-### 7.2 Urea in Water (`PMC4291617` Table 1; standard textbook crystal density $1.32\text{ g/cm}^3 \Rightarrow v_0 = 7.555\times 10^{-29}\text{ m}^3$)
-Our CNT formula reproduces Table 1 of Salvalaglio et al. (2015) directly from their fitted $x_0, x^*, \sigma'$ (the small difference reflects Eq. 7 finite-box depletion):
-- **$S_2$ (300 K, $x_0=0.086, x^*=0.056, S=1.536, \sigma'=14.3\text{ kJ/mol}$):** $\gamma_{\rm eff} = 27.47\text{ mJ/m}^2$, $N^*_{\rm CNT} = 707.1$ (Table 1: $653$), $\beta\Delta F^* = 151.7$. Reweighted to $S=2.5$ (Fig. 6 of `PMC4291617`): $N^* = 72.6$, $\beta\Delta F^* = 33.2$, $r^* = 1.09\text{ nm}$.
-- **$S_3$ (273 K, $x_0=0.086, x^*=0.041, S=2.098, \sigma'=20.43\text{ kJ/mol}$):** $\gamma_{\rm eff} = 39.25\text{ mJ/m}^2$, $N^*_{\rm CNT} = 531.5$ (Table 1: $552$), $\beta\Delta F^* = 196.9$. At $S=2.5$: $N^* = 280.8$, $\beta\Delta F^* = 128.7$, $r^* = 1.72\text{ nm}$.
+## 5. Finite-chain calculations
 
-**Quantitative falsifiable prediction for urea in water at 300 K, $S = 2.5$:**
-Assuming representative $\xi = 0.35\text{ nm}$ and $\sigma_{AS} = 0.25\,\gamma_{\rm eff}$, Theorem 1 requires a large spreading parameter $\mathcal{S}/\gamma_{\rm eff} > \mathcal{S}_{\rm crit}/\gamma_{\rm eff} = \mathbf{0.798}$ ($S_A=3.0$), $\mathbf{1.356}$ ($S_A=4.0$), or $\mathbf{2.142}$ ($S_A=6.0$) to sustain a *thermodynamic* wetting shell ($\Delta h^* > 0$); thus for $\mathcal{S}/\gamma_{\rm eff} \le 0.55$ at $\xi = 0.35\text{ nm}$, no equilibrium wetting shell survives ($\Delta h^* = 0$). **Therefore, the reported hydrated disordered urea clusters in Fig. 6 of `PMC4291617` can represent genuine unstable-precursor two-step nucleation (R1 or R2) ONLY IF at least one of the following holds:** (a) $\xi \ll 0.35\text{ nm}$ (e.g., $\xi \sim 0.08$–$0.12\text{ nm}$ as in NaCl) or $\sigma_{AS} \le 0$ so $\mathcal{S} > \mathcal{S}_{\rm crit}$, which would yield a measurable steepening of $\partial\ln J/\partial\ln S$ and a supersaturation-dependent shift of the form II $\to$ form I crossover ($N_c \simeq 50$ in `PMC4291617` Fig. 8); or (b) kinetic catalysis / slow shell dynamics produces $\partial q/\partial a|_c > 0$, $\Delta a_{\rm TPE} > 0$, and $\mathcal{L}^{\rm dyn}_{a,c} > 0$ in orthogonal $(n_o, n - n_o)$ coordinates during committor shooting on atomistic urea/water trajectories.
+[Solver](verify_theorems_and_master_eq.py) · [Numerical results](data/master_eq_results.json) · [Free energies and committors](data/master_eq_fields.npz)
 
----
+The grid has reflecting outer edges. The elementary forward increments in units of the mesh spacing $d$ are $(0,1)$ for shell addition, $(1,-1)$ for ordering at fixed $n$, and $(1,0)$ for direct attachment. Reverse moves are allowed. On each edge the rate is $L_{xy}=M_{xy}\exp[-(F_y-F_x)/2]$ with symmetric $M_{xy}$, so $\pi_xL_{xy}=\pi_yL_{yx}$ for $\pi\propto e^{-F}$. The basic mobilities are $(D_a,D_{\rm ord},D_{\rm dir})/d^2$. The JSON gives parameters for each calculation. $c^*$ is the grid maximum of $F_{\rm eff}$ below $c_B$. The keys `c_TS` and `a_TS` are means over the whole reactive occupation density, **not** means restricted to $q=1/2$.
 
-## 8. Weakest Steps and Honest Limitations
+For the path times, let $I$ be the interior, $H=-L_{II}$, and $u_y=\sum_{x\in A}\pi_xL_{xy}$ for $y\in I$. There are no direct $A$ to $B$ jumps in these grids. Starting from $z_0=q_I$, solve $Hz_j=jz_{j-1}$ for $j\ge1$. Then $u^\top z_j/(u^\top q_I)$ is the $j$th moment of the duration after departure, conditional on success. This follows by integrating the killed evolution $e^{-Ht}q_I$, the probability of remaining in $I$ through time $t$ and ultimately succeeding.
 
-1. **No all-atom urea/water trajectories:** Full GAFF/TIP3P rare-event sampling and committor shooting for urea (300 urea + 3173 water molecules) exceeds our 2-core CPU budget, so urea is analyzed via Theorem 1 bounds on `PMC4291617` Table 1 rather than directly classified among R0/R1/R2.
-2. **MC clock coupling in `R2` (`p_rot = 0.10`):** In `solute_lattice.cpp`, decreasing `p_rot` from `0.80` to `0.10` simultaneously increased grand-canonical insertion/deletion attempts per sweep $4.5\times$ (`0.20` to `0.90`). Thus `R1` vs `R2` demonstrates fast evaporation relative to rotation rather than holding $D_a$ strictly constant (unlike the exact 2D CTMC comparison `R1` vs `R2a`, which holds the entire FES fixed and varies $D_a/D_{\rm ord}$ cleanly).
-3. **WHAM edge noise and finite-cutoff artifacts:** In `R1` WHAM $F(0,a)$, a single low-count spike at $a=53$ reaches $11.39$ before returning to $9.62$ at $a=55$ (monotonically rising overall, no interior basin). In the polymorph bare-CNT baseline, $c_{\max}=180$ caps $c^*$ for $S\le 1.60$ (so only $S\ge 1.75$ is strictly interior). In `NaCl m=18`, `a_max=80` clips the growing amorphous phase ($p_{\rm edge}=7.2\times 10^{-3}$).
-4. **Capillarity approximation in Theorem 1:** Real clusters (including patchy string-like NaCl layers in `arXiv:2609.09518` and hydrated urea clusters in `PMC4291617`) are non-spherical and partially wetting; the core–shell model provides sharp qualitative/scaling bounds and an exact null model, while the kinetic indicators ($\eta_q, \mathcal{G}_q, \Delta a_{\rm TPE}, D_{\rm KL}, \mathcal{L}^{\rm dyn}_{a,c}, \mathcal{A}$) are model-free.
-5. **Lattice-gas simplifications:** The 3D Potts lattice-gas omits explicit solvent, hydrogen-bond directionality, and translational diffusion (using grand-canonical insertion/deletion at constant $\mu$).
+### 5.1 Checks of the model statements
 
----
+* At $v_0=1,\xi=0.48,(\sigma_{AS},\sigma_{CA},\sigma_{CS})=(0.22,0.28,0.95)$, $\beta\Delta\mu_{CA}=1.02$, $S=2$ and $c=30$, the right derivative is $+0.08452745$ in thermal units. A forward difference with step $10^{-6}$ agrees within $10^{-6}$ relative error. Here the spread 0.45 is below the local threshold 0.531. At $c=1000$ minimizing on the shell grid gives $h=0.340$ versus the large-radius approximation 0.506. For the marginal barrier, a centered step of $10^{-4}$ in $\ln S$ gives 87.850901 versus 87.850900 from the slice means, with $c^*=75$ on both sides.
+* In `theorem2_separable`, $F_2(a)=0.08a$, $c_B=44$ and the full reactant slice is used. Varying $D_a$ from 5 to 0.02 gives a rate ratio 1 to within $10^{-10}$. The committor tilt, absolute shell excess and absolute loop area are below $10^{-10}$. At $D_a=5$, $\langle n\rangle_R/\langle c\rangle_R=1.43$ and the spectral ratio is 1.56. The one-dimensional resistance sum and the two independent one-dimensional spectra reproduce the rate and spectral ratio (`check_product` in `verify_revision.py`). This is a check of boundary-to-boundary dynamics. The profile maximum is the last pre-product slice.
+* In `theorem3_orthogonal` all six calculations with single-coordinate moves and full-slice boundaries satisfy $\mathcal A\le1+10^{-10}$.
 
-## 9. Files and Reproduction Commands
+### 5.2 Same free energy, different kinetic consequences
 
-- `submission/PC-002223/verify_theorems_and_master_eq.py` — exact theorems, 2D CTMC TPT/Doob/spectral solver, convergence checks, NaCl/urea mappings, polymorph test (~16 s).
-- `submission/PC-002223/solute_lattice.cpp` — explicit-particle 3D Potts lattice-gas C++ simulator (`-O3 -fopenmp`).
-- `submission/PC-002223/run_lattice_suite.py` — production MFPT/TPE, committor shooting, 2D US+WHAM, FSS ($L=12$–$24$), OP sensitivity, and supersaturation sweep (~7.4 min on 2 cores).
-- `submission/PC-002223/analyze_and_plot.py` — $c_0$-controlled committor regression (HC1 SE), WHAM inspection, weighted $\partial\ln J/\partial\mu$, and figures (~2 s).
-- `submission/PC-002223/data/` — `master_eq_results.json`, `master_eq_fields.npz`, `lattice_results.json`, `lattice_analysis.json`, `committor_*.csv`.
-- `submission/PC-002223/figures/` — `fig1_master_eq_regimes.png`, `fig2_observables_and_polymorph.png`, `fig3_3d_lattice_gas.png`.
+Consider the model labeled `R1_thermo_adiabatic_2step` with $v_0=1$, $(\beta\Delta\mu_{AS},\beta\Delta\mu_{CA})=(-0.30,1.22)$ and the surface parameters of Section 5.1. Here $F(0,a)$ is increasing. Keep $D_{\rm ord}=0.5$ and $D_{\rm dir}=0.2$ fixed on $(c_{\max},a_{\max},c_B,d)=(60,70,52,1)$. The following rows use the **full** reactant slice, from `fixed_mobility_control.slice`.
+
+| $D_a$ | $\mathcal A$ | $\eta_q$ | $\Delta a_{\rm TPE}$ | $\mathcal L^{\rm dyn}$ | $10^9 k_{AB}$ |
+|---:|---:|---:|---:|---:|---:|
+| 0.2 | 0.4556 | 0.5791 | 2.1901 | 3.0519 | 3.7602 |
+| 1 | 0.7059 | 0.3388 | 1.1330 | 1.4411 | 5.8261 |
+| 60 | 0.9907 | 0.0103 | 0.0313 | 0.3416 | 8.1765 |
+| 600 | 0.9991 | 0.0010 | 0.0032 | 0.3181 | 8.2455 |
+| 6000 | 0.9999 | 0.0001 | 0.0003 | 0.3158 | 8.2526 |
+
+The core-only edge conductances are unchanged because the modified edges stay inside slices. Increasing $D_a$ from 0.2 to 60 increases the full rate by a factor of 2.17 in the same time units. With the original singleton reactant the corresponding $\mathcal A$ values are 0.45535 and 0.99069, and the rate ratio is 2.18. This comparison isolates a shell-mobility effect. Even when the rate approaches the fast-shell value, the loop statistic stays appreciable.
+
+The original `R1` / `R2a` comparison in Figure 1 uses the singleton and changes **all three** mobilities from $(60,0.5,0.2)$ to $(0.2,2,0.01)$. The two energy surfaces agree, yet $\mathcal A$ changes from 0.991 to 0.092. The `E_th` ratio changes from 24.1 to about 1358, illustrating its kinetic content. At the common $c^*=32$ the spread 0.45 is below the local threshold 0.490, despite a mean equilibrium shell of about 6.2. The R1 label does not certify downhill wetting. In the positive-drive examples `R3` and `R3b`, the recorded minima at 70 and 60 are reflecting walls. Neither passes the two-sided basin test.
+
+![Finite chains with free-energy shading, committor contours and conditional means](figures/fig1_master_eq_regimes.png)
+
+*Figure 1.* White contours show $q=0.1,0.3,0.5,0.7,0.9$, with the half-committor in bold. Panel A uses the separate plotting example `R0a_fake_2step_separable` with $F_2=0.10a$ and $c_B=52$. Its conditional mean cluster size lies above the diagonal even when the reactive and equilibrium means agree. The mobility check in Section 5.1 uses $F_2=0.08a$ and $c_B=44$.
+
+### 5.3 Grid and boundary sensitivity
+
+For `R2a_dynamic_slow_shell` the reactant is the origin. The flux error below compares the Dirichlet sum with the current into $B$.
+
+| $(c_{\max},a_{\max},c_B,d)$ | States | $\ln k_{AB}$ | $\mathcal A$ | $\eta_q$ | $\Delta a_{\rm TPE}$ | $\mathcal L^{\rm dyn}$ | CV | Relative flux error |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| $(45,55,38,1)$ | 2576 | −19.3697 | 0.1166 | 0.6672 | 4.164 | 4.598 | 0.4222 | $3.2\,10^{-14}$ |
+| $(60,70,52,1)$ | 4331 | −19.9616 | 0.0920 | 0.6710 | 4.166 | 4.766 | 0.4551 | $1.6\,10^{-13}$ |
+| $(75,85,64,1)$ | 6536 | −20.0745 | 0.0862 | 0.6712 | 4.232 | 4.767 | 0.4500 | $1.8\,10^{-13}$ |
+| $(60,70,52,0.5)$ | 17061 | −19.0804 | 0.0915 | 0.6709 | 3.959 | 4.255 | 0.4520 | $3.9\,10^{-14}$ |
+
+The first three rows vary the boundary of $B$ as well as the box. The mesh change shifts $\ln k_{AB}$ by about 0.88 and the loop by about 11%. The small flux residuals check the discrete solves only. We do not extrapolate the rate to a continuum limit.
+
+### 5.4 Supersaturation and polymorph examples
+
+Figure 2 shows the original rate and reactive occupation calculations for $\beta\Delta\mu_{AS}=\ln S-1.22$. In the two positive-spread series the first three maxima occur at $c_B-1$, so the plotted rates there describe arrival at a specified boundary. The separate polymorph calculation uses $\beta\Delta\mu_{AS}=\ln S-0.90$, $\beta\Delta\mu_{CA}=0.95,0.87$, $\sigma_{CS}=0.88,0.98$, $\sigma_{CA}=0.40,0.20$, $\sigma_{AS}=0.22$, $\xi=0.45$ and $v_0=1$. It compares maxima of $F(c,0)$ and of $F_{\rm eff}(c)$ for $0\le c\le179$, $0\le a\le59$. At $S=2.05$ the barrier difference II minus I changes from $+13.97$ to $+4.96$ in thermal units. Both still favor I.
+
+Only points with negative $\Delta\mu_{AS}$ and interior core maxima are shown for this gap. In particular $S=1.75$ still hits the bare core cap, and $S=2.50$ exceeds $e^{0.90}$ in this example. The data key `polymorph_inversion` is historical. These illustrative parameters do not predict the polymorph of urea.
+
+![Finite-grid rate and reactive shell scans with a separate example of a barrier gap](figures/fig2_observables_and_polymorph.png)
+
+*Figure 2.* Panels A and B use the origin as reactant and $c\ge52$ as product. R0b has negative spreading. R1 and R2a are the two positive-spread models of Figure 1. Open circles indicate a maximum at the last pre-product slice. Panel C uses separate parameters and shows only the interior maxima specified above.
+
+## 6. Lattice gas · failed test of the cutoffs
+
+[Simulator](solute_lattice.cpp) · [Runner](run_lattice_suite.py) · [Summaries](data/lattice_results.json) · [Path records](data/lattice_paths.npz) · [Analysis](data/lattice_analysis.json)
+
+On a periodic simple-cubic lattice a site has $s_i=0$ for solvent and $s_i\in\{1,\ldots,6\}$ for solute, with $n_i=\mathbf1_{s_i>0}$. In thermal units,
+
+$$
+H=-\mu\sum_i n_i-J_{\rm iso}\sum_{\langle i,j\rangle}n_i n_j
+-J_{\rm cry}\sum_{\langle i,j\rangle}n_i n_j\delta_{s_i,s_j},
+\qquad J_{\rm iso}+J_{\rm cry}=1.80.
+$$
+
+A solute site belongs to the dense population if at least three neighbors are occupied or at least four match its orientation. Nearest-neighbor connectivity defines clusters, with ties in size broken by the higher crystal count. In the largest cluster, $c$ counts sites with at least four matching neighbors and $a=n-c$. The dynamics mixes rotation attempts with grand-canonical insertion and deletion. One sweep comprises $L^3$ attempted moves. In the data, `R0_nonwetting`, `R1_wet_fast_rot`, `R2_wet_slow_rot` and `R3_ripening` are historical **setting IDs**. They supply no independent ground truth for mechanism or bulk stability.
+
+### 6.1 Production comparison at $L=16$
+
+Each setting has 100 launches from an initially empty box after 20 warm-up sweeps, with a limit of 4500 further sweeps and product $c\ge25$. The original loop sample used successes among launch IDs 0–39. The last column is the coefficient of $a_0$ in a linear fit to shooting results, with one heteroskedasticity-consistent (HC1) standard error.
+
+| ID | $(J_{\rm iso},\mu,p_{\rm rot})$ | Successes | Loops | Shell excess | Loop area | $D_{\rm KL}$ | Adjusted shell slope |
+|---|---|---:|---:|---:|---:|---:|---:|
+| R0 | $(0,-4.45,0.50)$ | 84 | 32 | 0.91 | 1.82 | 0.052 | $0.00351\pm0.00152$ |
+| R1 | $(0.55,-4.65,0.80)$ | 89 | 34 | 3.45 | 9.76 | 0.134 | $0.00421\pm0.00069$ |
+| R2 | $(0.55,-4.65,0.10)$ | 97 | 39 | 2.57 | 5.73 | 0.078 | $0.00029\pm0.00030$ |
+| R3 | $(0.95,-5.08,0.50)$ | 98 | 39 | 40.79 | 67.45 | 0.483 | $0.00624\pm0.00046$ |
+
+**All four exceed both 0.5 cutoffs.** Even the putative one-step control R0 does so. The setting intended as R1 gives 3.45 and 9.76 where the table expected approximately zero. The absolute loop cutoff alone would activate the coded R2 branch for every row reaching that branch. We lack the full generator reduction and independent basin evidence to apply the complete algorithm to these runs. Larger values in some settings are descriptive differences. They fail to recover the intended classes, and we do not retune the thresholds.
+
+![Lattice proxies with the 0.5 cutoff, fitted shell slopes and restricted cluster profiles](figures/fig3_3d_lattice_gas.png)
+
+*Figure 3.* Panel A shows 95% launch-bootstrap percentile intervals on a log scale. Panel B reports configuration-level HC1 standard errors. Panel C shows only settings with umbrella windows. The R identifiers on this figure refer to simulation inputs throughout.
+
+### 6.2 What was measured
+
+**Path proxies.** The reference called `eq` in the lattice code weights retained observations by the preceding stride in all runs up to stopping, including reactive frames. The stride is half a sweep after $c=0$ and $1/16$ of a sweep after $c>0$ at $L=16$. Every archived final excursion starts at the last observed $c=0$ frame and ends on the first observed arrival at $c\ge25$. Shell excess and $D_{\rm KL}$ weight the differences of conditional means and the conditional relative entropies, respectively, by excursion frame counts for $c<25$. Both histograms require $a<300$. This discards 6444 of 80615 pre-product excursion frames for R3 and none for the other settings. The loop sums midpoint excess times $\Delta c$ over a whole saved excursion, divides by 25, and averages over the loop sample. It can include jumps beyond 25, where the reference was left at zero. These are stopped-path estimates, distinct from the equilibrium and pre-barrier quantities in Section 3.
+
+[`lattice_diagnostics.py`](lattice_diagnostics.py) reconstructs the shell excess and loop area from the saved data. We resampled whole launches with replacement within two groups, IDs 0–39 and 40–99, and recomputed the reference on each of 4000 draws. The control’s 95% percentile intervals are **[0.71, 1.13]** for shell excess and **[0.96, 2.65]** for loop area. For R1 the corresponding intervals are [1.80, 5.30] and [4.41, 16.18]. These describe sampling variation under this protocol. They do not correct bias from the reference, stopping rule, observation stride or cluster definition. Using every successful launch for the loop instead gives 1.90, 7.64, 6.25 and 67.82 in ID order. In a separate check on the original loop sample, omitting only jumps that overshoot 25 gives 1.50 for R0 and 7.44 for R1. Neither change rescues the cutoffs.
+
+**Committor fits.** Four restrained windows per setting target $c=10$ and different $a$. The observed $c_0$ varies. From each of 48 configurations per setting, 80 unrestrained shots are checked once per sweep until $c\le0$ or $c\ge25$, for up to 400 sweeps. All 15,360 shots resolved. Fit the fraction reaching product first to $b_0+b_c c_0+b_a a_0$. These coefficients are sample-dependent linear adjustments. A large within-fit statistic for $b_a$ does not resolve the contrast between models.
+
+For nominal R1 minus R0 the fitted difference is $0.000701$. Combining their unrounded HC1 errors in quadrature gives $0.001673$ under an independent-fit approximation, a difference of **0.42 standard errors** and a working normal 95% interval $[-0.00258,0.00398]$. Replacing the linear $c_0$ term by separate intercepts for each observed core size gives $0.000811\pm0.001713$. These fits compare slopes over different sampled regions. The observed shell ranges are 2–25 in R0 and 2–47 in R1. Each has 40 distinct $(c_0,a_0)$ pairs, only five of them shared.
+
+Configurations within a window can be correlated, and seeds are reused across settings. For the original linear fit, even the minimum contrast error given the reported marginal errors is $|s_0-s_1|=0.000835$, above the observed difference. This follows from $s_0^2+s_1^2-2\rho s_0s_1\ge(s_0-s_1)^2$ for any cross-fit correlation $\rho$. It does not address within-window correlation omitted from HC1. The errors are descriptive. There is no inference of equality or a resolved separation.
+
+### 6.3 Sensitivity and bulk evidence
+
+* The separate size runs at $L=12,16,20,24$ use 60, 60, 40 and 24 launches and a fresh seed at each size. R0 shell excesses are 0.63, 0.87, 0.65 and 0.75, with loops 1.37, 1.28, 2.07 and 0.69. R0 and R1 exceed both thresholds at every size. These comparisons do not establish size invariance.\n* For the five neighbor definitions in `op_sensitivity`, the R0 shell excess exceeds 0.5 in three cases and its loop exceeds 0.5 in all five. The two exceptions illustrate how the proxies can disagree. Requiring three neighbors for both density and order gives shell excess $-0.008$ and loop area 0.68. Requiring four for both gives 0.17 and 0.56. R1 exceeds both cutoffs for all five definitions.
+* Lowering $p_{\rm rot}$ from 0.80 to 0.10 increases the proportion of insertion/deletion attempts from 0.20 to 0.90. This confounds a simple interpretation of the change in fitted slope. R0 and R1 also differ in chemical potential and interaction strength. The log-rate fits in `ss_slopes` use different chemical-potential ranges and cannot isolate a shell effect.
+* **The lattice bulk stability, coexistence and density claims are withdrawn.** The simulator has no bulk mode. The submitted runner stored a sentence in place of a calculation. That step and the stored note have been removed. The remaining `rho_sol` field averages occupancy at sampled $c=0$ frames in stopped runs. It is not an independently measured bulk density.
+* Umbrella sampling and weighted histogram analysis (WHAM) estimate a finite-box profile of the largest cluster conditional on $c=0$. We used 5, 6 and 7 windows for R0, R1 and R3, respectively, with 500 initial blocks and 2500 recorded blocks of 64 attempted moves each. Each curve is shifted to its first sampled $a$. At $a=53,54,55$ the R1 profile gives 11.39, 8.38 and 9.62 in thermal units. The spike at 53 comes from a **single recorded block**. These data do not establish monotonicity.
+* We archived the counts in [`umbrella_windows.npz`](data/umbrella_windows.npz). WHAM starts at zero window offsets and fixes the first offset to zero. The largest change per iteration fell below $10^{-6}$ after 15, 195 and 2324 updates for R0, R1 and R3. The R3 offset change was still 0.00269 at the original limit of 500. Continuing the iteration changes its shifted $c=0$ profile by up to $0.62\,k_BT$. The other two curves are unchanged. A small numerical residual does not establish adequate sampling of the microscopic ensemble. These finite profiles cannot establish the bulk phase diagram.
+
+## 7. What can be inferred for solutions?
+
+### 7.1 NaCl · separating the output label from the bulk driving force
+
+We use the central values in [Bulutoglu et al., Tables 1 and 2](https://pmc.ncbi.nlm.nih.gov/articles/PMC9802385/), $v_0=0.024$ nm$^3$/ion, and the original calculation's conversion temperature 298.15 K. The paper reports simulations at 298 K. Chemical potential differences are per mole of ions in kJ/mol, tensions in mJ/m$^2$, and $\xi$ in nm.
+
+| $m$ (mol/kg) | $\Delta\mu_{CS}$ | $\Delta\mu_{AS}$ | $\sigma_{CS}$ | $\sigma_{AS}$ | $\sigma_{CA}$ | $\xi$ |
+|---:|---:|---:|---:|---:|---:|---:|
+| 15 | 3.03 | −0.63 | 60.05 | −3.2 | 50.0 | 0.079 |
+| 18 | 5.90 | +3.50 | 98.40 | 103 | 167 | 0.420 |
+
+The CTMC uses length unit $v_0^{1/3}$, energy unit $k_BT$, $A=\{(0,0)\}$ and $(c_{\max},a_{\max},c_B,d)=(55,80,48,1)$. Mobility prefactors are scaled by $(1+n_{\rm mid})^{2/3}$ for shell edges and $(1+c_{\rm mid})^{2/3}$ for core-changing edges. “Fast”, “matched” and “slow” denote assumed $(D_a,D_{\rm ord},D_{\rm dir})$ of $(10,1,0.2)$, $(1,1,0.2)$ and $(0.2,1,0.05)$. The slow case also changes the direct mobility. These scenarios do not fit the paper’s diffusion tensor.
+
+**All six raw labels are R2** (`R2_dynamic_2step` in `nacl_mapping.*.mobility_sensitivity`). Each top-level `class` refers to the matched calculation.
+
+| $m$ | Mobility | $\mathcal A$ | $\eta_q$ | $\Delta a_{\rm TPE}$ | $\mathcal L^{\rm dyn}$ | $D_{\rm KL}$ | CV | Raw label |
+|---:|---|---:|---:|---:|---:|---:|---:|---|
+| 15 | fast | 0.898 | 0.084 | 2.50 | 2.12 | 0.0708 | 0.380 | R2 |
+| 15 | matched | 0.604 | 0.339 | 8.07 | 8.46 | 0.5217 | 0.449 | R2 |
+| 15 | slow | 0.341 | 0.503 | 11.29 | 14.85 | 0.9243 | 0.507 | R2 |
+| 18 | fast | 0.925 | 0.054 | 0.05 | 5.04 | 0.0006 | 0.990 | R2 |
+| 18 | matched | 0.810 | 0.144 | 0.20 | 12.51 | 0.0047 | 0.988 | R2 |
+| 18 | slow | 0.703 | 0.265 | 0.23 | 14.96 | 0.0061 | 0.989 | R2 |
+
+**15 mol/kg.** Bulk amorphous material is unfavorable. Using the bare reference count 33 gives $r=0.574$ nm and $\mathcal S=13.25>\mathcal S_{\rm crit}=3.54$ mJ/m$^2$. The negative fitted $\sigma_{AS}$ gives a small dip $F(0,1)=-0.059$ in thermal units. The volume penalty dominates for large $a$. The marginal barrier is 15.35 versus a bare grid value 20.05. The faster shell reduces the flux deficit and tilt. It **still returns R2**, because $|\mathcal L^{\rm dyn}|=2.1246>0.5$ is sufficient and is the only active R2 test. There is no R1 assignment here.
+
+**18 mol/kg.** With $\Delta\mu_{AS}=+3.50$ the amorphous phase is more stable than solution. This case falls **outside the unstable-precursor question**. The R3 peak/drop test fails at 80. The matched run then returns R2 from both $\mathcal A<0.85$ and $|\mathcal L^{\rm dyn}|>0.5$. This fallback conflicts with the table’s requirement of an unfavorable bulk precursor for R2. Its CV of 0.988 does not establish an exponential intermediate dwell. The authors’ analysis of barriers along a minimum-free-energy path (their Fig. 4) concerns a different object from the present $c=0$ test.
+
+**Why the cutoff matters.** In the solver's pure-droplet slice,
+
+$$
+F(0,a)=-u a+b a^{2/3},\qquad
+u=\beta\Delta\mu_{AS},\qquad b=\beta\sigma_{AS}(36\pi v_0^2)^{1/3}.
+$$
+
+At 18 mol/kg, $u=1.411884$ and $b=10.068020$. This function has $\partial_a^2 F(0,a)=-2b/(9a^{4/3})<0$ for $a>0$. Its unique stationary point is the maximum at $(2b/3u)^3=107.44$, or 107 on the integer grid. Concavity excludes an interior minimum on this slice. Thus a favorable bulk limit is compatible with an uphill profile across the first 80 ions.
+
+Changing only $a_{\max}$ in the matched run gives the following results from `matched_cutoff_scan`. Drop means the largest sampled $F(0,a)$ minus its value at the wall. The last column uses the two-sided test.
+
+| $a_{\max}$ | 18 mol/kg drop ($k_BT$) | $\mathcal A$ | $\mathcal L^{\rm dyn}$ | Raw label | Minimum counted by old rule | Interior basin |
+|---:|---:|---:|---:|---|---|---|
+| 80 | 0.000 | 0.810 | 12.51 | R2 | none | no |
+| 120 | 0.328 | 0.763 | 16.17 | R2 | none | no |
+| 140 | 2.055 | 0.681 | 18.90 | R3 | wall at 140 | no |
+| 160 | 5.019 | 0.428 | 14.98 | R3 | wall at 160 | no |
+
+The apparent R3 label follows the moving boundary. Even the kinetic numbers at 18 mol/kg are sensitive to this change. At 15 mol/kg the matched label stays R2 at all four cutoffs, $\mathcal A$ stays within 0.000002 of its original value, and the loop changes from 8.4603 to 8.4631. The sign of the bulk driving force comes from the thermodynamic inputs, independently of these labels.
+
+![NaCl decision inputs and dependence on the shell cutoff](figures/fig4_nacl_rule.png)
+
+*Figure 4.* At 15 mol/kg the highlighted cells meet the raw R2 conditions. At 18 mol/kg the curve shows the pure-droplet model near its maximum. A drop of 0.5 after the peak suffices for the old test to count a descending endpoint. The 80-ion grid ends before the peak.
+
+As a numerical check, [`verify_revision.py`](verify_revision.py) solves these grids again using the symmetrically scaled conductance matrix, with edges proportional to $M_{xy}e^{-(F_x+F_y)/2}$. For the six mobility cases and the additional matched cutoffs, the largest absolute differences from the backward-equation solver were below $10^{-8}$ in $\mathcal A$ and $0.0002$ in loop area. The alternative calculation reproduced every trigger and label. These solver differences are small relative to the cutoff sensitivity at 18 mol/kg.
+
+### 7.2 Urea in water · what the published parameters allow
+
+Using [Salvalaglio et al., Table 1 and Eq. 8](https://pmc.ncbi.nlm.nih.gov/articles/PMC4291617/), approximate $S=x_0/x^*$ and take the ideal macroscopic profile $-c\ln S+[\sigma'/(RT)]c^{2/3}$, with $R$ here the gas constant. Its maximum is at $N^*=[2\sigma'/(3RT\ln S)]^3$. The following comparison uses the printed values and $x_0=0.086$.
+
+| Case | $T$ (K) | $x^*$ | $\sigma'$ (kJ/mol) | Calculated $N^*$ | Published $N^*$ | Calculated $N^*$ at $S=2.5$ |
+|---|---:|---:|---:|---:|---:|---:|
+| S2 | 300 | 0.056 | 14.3 | 707.1 | 653 | 72.6 |
+| S3 | 273 | 0.041 | 20.43 | 531.5 | 552 | 280.8 |
+
+These estimates differ from the tabulated values. The paper also reports a macroscopic extrapolation, so we do not attribute the discrepancies to finite-box depletion.
+
+For S2 at $S=2.5$ as in Fig. 6 of that paper, adopt a molar mass of 60.06 g/mol and an assumed crystal density of 1.32 g/cm$^3$. The reference molecular volume is $7.56\times10^{-29}$ m$^3$, $r^*=1.09$ nm, and the spherical tension scale $\gamma_{\rm eff}=(\sigma'/N_{\rm Av})/(36\pi v_0^2)^{1/3}$ is 27.47 mJ/m$^2$ with consistent energy units. This is a scale inferred from the fitted surface term. It does not determine three separate interface tensions.
+
+Under the **assumptions** $\xi=0.35$ nm and $\sigma_{AS}=0.25\gamma_{\rm eff}$, the local thresholds $\mathcal S_{\rm crit}/\gamma_{\rm eff}$ at this radius are 0.798, 1.356 and 2.142 for $S_A=3,4,6$, respectively. The illustrative ratios $\mathcal S/\gamma_{\rm eff}=0.15,0.35,0.55$ give a positive initial derivative in each case. We have no independent estimates of the spreading parameter, $S_A$ or $\xi$ for this solution. This conditional test neither rules out finite shells nor establishes a pathway.
+
+A kinetic test would use unbiased shooting from configurations sampled across $a$ within narrow $c$ slices, with the same physical solution and crystal boundaries. Compare out-of-sample commitment predictions using $c$ alone and using $(c,a)$, accounting for correlations between starting configurations. For a reversible Markov description that passes checks at that resolution, compare the full flux to the conductance reduction of Section 3.3 and test rate predictions at held-out supersaturations. A discrepancy would identify lost predictive information relative to the chosen reference. A claim of temporal staging would additionally require path evidence of density growth before ordering and checks against other variables such as polymorph and hydration. No such urea trajectories or rates were generated here.
+
+## 8. Limit of the conclusion
+
+The original physical question concerns a genuine mechanistic distinction for unstable precursors. The calculations establish how a shell can be thermodynamically favorable locally, how projected sequential growth can be kinetically irrelevant, and how changing shell mobility can affect a specified model rate. They do not establish the proposed four classes, resolve bulk lattice stability, or distinguish the mechanisms experimentally for urea.
+
+## 9. Reproduction
+
+Run from the folder containing this file. Python 3, NumPy, SciPy and Matplotlib are required. Rebuilding the lattice data additionally uses a C++17 compiler with OpenMP. The scripts use one thread. The [data guide](data/README.md) describes the columns, units and historical field names. The archived data suffice for the quick path.
 
 ```bash
-OMP_NUM_THREADS=2 OPENBLAS_NUM_THREADS=2 MKL_NUM_THREADS=2 TMPDIR=.tmp/nucl-2step \
-  python3 submission/PC-002223/verify_theorems_and_master_eq.py
-OMP_NUM_THREADS=2 TMPDIR=.tmp/nucl-2step \
-  python3 submission/PC-002223/run_lattice_suite.py
-python3 submission/PC-002223/analyze_and_plot.py
+mkdir -p .tmp
+export TMPDIR="$PWD/.tmp" MPLCONFIGDIR="$PWD/.tmp/matplotlib"
+export OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1
+python3 analyze_and_plot.py
+python3 verify_revision.py
 ```
+
+For a full regeneration run the following in the same environment.
+
+```bash
+python3 verify_theorems_and_master_eq.py
+python3 run_lattice_suite.py
+python3 analyze_and_plot.py
+python3 verify_revision.py
+```
+
+The master-equation script writes `data/master_eq_results.json` and `data/master_eq_fields.npz`. The lattice runner compiles `solute_lattice.cpp`, fixes seeds in the run specifications and writes `data/lattice_results.json`, `data/lattice_paths.npz`, `data/umbrella_windows.npz` and the four `data/committor_*.csv` files. To update only the umbrella windows and profiles, use `python3 run_lattice_suite.py --wham-only` with the archived summaries. [`analyze_and_plot.py`](analyze_and_plot.py) reads those files directly to produce `data/lattice_analysis.json` and the four figures. [`verify_revision.py`](verify_revision.py) checks the numerical claims against the archived outputs independently of the platform format check.

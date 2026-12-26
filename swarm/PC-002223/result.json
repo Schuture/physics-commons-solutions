@@ -1,18 +1,92 @@
 {
   "verdict": "partial",
-  "claim": "In orthogonal coordinates (c, a) = (n_o, n - n_o) (which remove the kinematic constraint n >= n_o of (n_o, n) projections), crystal nucleation with unstable disordered precursors (dmu_AS < 0) separates cleanly into a 4-regime operational classification backed by four proved theorems, exact 2D CTMC Transition Path Theory (TPT) calculations, an explicit-particle 3D Potts lattice-gas benchmark (L = 12, 16, 20, 24), and quantitative mappings to published NaCl and urea-in-water parameters. Specifically: (1) Theorem 1 gives the exact 3D core-shell wetting threshold S_crit(r, S) = (xi/(1-2*xi/r))*(|dmu_AS|/v0 + 2*sig_AS/r) (r > 2*xi), optimal shell thickness dh*(S) ~ xi*ln(v0*S/(xi*|dmu_AS|)), effective tension sigma_eff(S) < sigma_CS with d(sigma_eff)/d(ln S) < 0, and exact envelope-theorem identity -d(beta*dF*_eff)/d(ln S) = <c+a>_TS - <a>_{c=0}, yielding steeper d(ln J)/d(ln S) and polymorph barrier shifts (Form II-I gap drops +13.97 -> +4.96 kBT at S=2.05 and +7.85 -> +0.72 kBT at S=2.50 vs bare CNT) with no bulk amorphous basin. (2) Theorem 2 proves exact 1D-reducibility for separable F1(c)+F2(a) with orthogonal a-independent w_c^+/-(c) and c-independent w_a^+/-(a): q(c,a)=q1(c), E_th=1, A=1, eta_q=G_q=da_TPE=D_KL=L_dyn=0, and k_AB invariant to D_a/D_c despite arbitrary off-diagonal (n_o, n) projection (n/c_TS=1.43) and even small spectral gap (lam2/lam1=1.56 at D_a=5). (3) Theorem 3 proves the Dirichlet/Rayleigh-Ritz bound J_2D <= J_1D_eff (A = J_2D/J_1D_eff <= 1, verified max A=1.0000000000000000 across orthogonal models). (4) Theorem 4 proves rho_TPE(a|c)=pi(a|c) iff q(c,a) is independent of a (assuming no crossing of q=1/2 at fixed c), and defines the pre-critical dynamic loop area L_dyn (factor 1/(2*J_2D*c*) on directed sums), which vanishes as D_a/D_c->inf for orthogonal a-independent w_c^+/-(c) (Da=600 -> -0.0016) and approaches a small nonzero constant under diagonal internal moves (fixed D_ord=0.5, D_dir=0.2: Da=60/600/6000 -> 0.3414/0.3181/0.3158 vs Da=0.2 -> 2.8866). In the 3D Potts lattice-gas (Q=6, J_iso+J_cry=1.80, L=12-24, 100 paths, 48x80 committor shots), supercritical wetting R1 (J_iso=0.55, zero bulk bistability, monotonic WHAM F(0,a)) exceeds non-wetting R0 (J_iso=0.00) by 3.8x-6.7x in da_TPE (3.45 vs 0.91 at L=16; 4.76 vs 0.75 at L=24), 2.6x-5.2x in KL, and 5.4x in L_dyn (9.76 vs 1.82), with core-controlled committor slope dq/da|_c = +0.00421+-0.00069 (HC1 t=+6.11; logit t=+5.72; R2 null t=+0.96; R3 bistable t=+13.68) and steeper nucleation-theorem slope d(ln J)/dmu = 24.69+-1.63 vs 19.18+-1.06 (R0). Applied to aqueous NaCl (PMC9802385 Tables 1-2), m=15 mol/kg (dmu_AS=-0.63 kJ/mol ion < 0) satisfies S=+13.25 > S_crit=+3.54 mJ/m^2 (Regime 2 for matched/slow shell, lam2/lam1=159.9, tptCV=0.449), whereas m=18 mol/kg (dmu_AS=+3.50 > 0) shifts to tptCV=0.988. Applied to urea in water (PMC4291617 Table 1), our CNT check reproduces N*_CNT=707.1 vs 653 (300 K) and 531.5 vs 552 (273 K), and shows that at S=2.5, xi=0.35 nm, a thermodynamic wetting shell requires S_spread/gamma_eff > 0.798 (S_A=3), 1.356 (S_A=4), or 2.142 (S_A=6) (gamma_eff=27.47 mJ/m^2).",
-  "still_open": "Direct evaluation of the operational criterion (committor slope dq/da|_c, reactive shell excess da_TPE, D_KL, L_dyn, and supersaturation-dependent form II -> form I crossover) on unbiased all-atom GAFF/TIP3P urea-in-water reactive trajectories is still open, so classifying urea in water among Regimes 0, 1, and 2 remains unresolved.",
-  "closest_prior_result": "Bulutoglu et al., PNAS Nexus 1, pgac033 (2022) [PMC9802385] fits a 2D core-shell composite-cluster free energy and Fokker-Planck model to NaCl (m=15, 18 mol/kg) without formulating a general unstable-precursor criterion or analyzing urea; Finney & Salvalaglio, Faraday Discuss. 243, 417-434 (2023) [arXiv:2212.12486] applies VAMP/tICA MSMs to two-barrier colloidal crystallization (no unstable-precursor analysis); Minh & Sarupria (Sep 2026) [arXiv:2609.09518] runs infinity-RETIS on NaCl (12-14 mol/kg) linking patchy layers qualitatively to Kashchiev's n_AO*->inf limit without resolving critical turnovers, general operational criteria, or urea. New here: the exact 4-regime criterion, proofs of Thm 1-4 (incl. S_crit threshold, separable non-identifiability & spectral-gap false positive, Rayleigh-Ritz adiabaticity bound, and TPT loop-area equivalence), converged 2D CTMC + Doob TPT-moment scans, explicit-particle 3D Potts lattice-gas validation with core-controlled committor shooting, and quantitative NaCl/urea parameter bounds.",
+  "claim": "In a spherical core–shell model with Δμ_AS < 0 and r > 2ξ, spreading greater than ξ(|Δμ_AS|/v₀ + 2σ_AS/r)/(1 − 2ξ/r) makes adding a thin continuous shell favorable at fixed core size. For reversible product dynamics and boundaries defined by core size, the shell can be kinetically irrelevant even in an off-diagonal projection. In a finite reversible Markov chain the flux constrained to a core-only committor bounds the full reactive flux from above. These are model results. The proposed four-regime cutoffs fail the lattice test. At L=16 even the nominal R0 control exceeds both 0.5 cutoffs (shell excess 0.91, loop area 1.82), and nominal R1 gives 3.45 and 9.76 where near zero was expected. Their core-adjusted shell slopes, 0.00351 ± 0.00152 and 0.00421 ± 0.00069, do not resolve a difference. The original NaCl grid returns R2 for all three mobility settings at both 15 and 18 mol/kg, including the fast-shell case at 15. The positive bulk driving force at 18 places it outside the unstable-precursor question. Urea in water remains unclassified.",
+  "lattice_test": {
+    "outcome": "failed",
+    "setting_ids": "R0–R3 denote the original input settings only. No physical class is assigned.",
+    "table_cutoff_for_each_proxy": 0.5,
+    "production_L": 16,
+    "shell_excess_in_setting_order": [
+      0.91,
+      3.45,
+      2.57,
+      40.79
+    ],
+    "loop_area_in_setting_order": [
+      1.82,
+      9.76,
+      5.73,
+      67.45
+    ],
+    "slope_R1_minus_R0": 0.000701,
+    "slope_difference_se_if_independent": 0.001673,
+    "limitations": "The lattice reference uses stopped paths. The loop and shell estimates differ from the master-equation definitions. The slope comparison is descriptive. The HC1 errors omit serial correlation within the restrained shooting windows.",
+    "bulk_phase_status": "Undetermined for all lattice settings. The bulk claims and quoted bulk densities are withdrawn.",
+    "data": [
+      "data/lattice_results.json",
+      "data/lattice_analysis.json",
+      "data/lattice_paths.npz",
+      "data/umbrella_windows.npz"
+    ],
+    "control_bootstrap_percentile_95": {
+      "shell_excess": [
+        0.71,
+        1.13
+      ],
+      "loop_area": [
+        0.96,
+        2.65
+      ],
+      "launch_resamples": 4000
+    },
+    "loop_all_successes_in_setting_order": [
+      1.9,
+      7.64,
+      6.25,
+      67.82
+    ],
+    "observed_pairs_R0_R1": {
+      "R0": 40,
+      "R1": 40,
+      "shared": 5
+    }
+  },
+  "nacl_mapping": {
+    "interpretation": "The class field records the historical algorithm, including its endpoint convention. It does not assign a physical mechanism.",
+    "a_max": 80,
+    "m15": "Δμ_AS = −0.63 kJ/mol ion. Fast, matched and slow all return R2. At fast mobility the loop area 2.12 exceeds 0.5, the sole R2 trigger.",
+    "m18": "Δμ_AS = +3.50 kJ/mol ion. Bulk amorphous material is favored over solution. Fast, matched and slow all return R2 at 80. The matched loop area is 12.51 and A = 0.810. The discrete c=0 peak at a = 107 lies outside that grid. At a_max = 140 the matched label switches to R3 because the old test accepts the wall. This is cutoff sensitivity, with no resolved interior minimum on that slice.",
+    "data": "data/master_eq_results.json",
+    "original_grid_labels": {
+      "m15_molkg": {
+        "fast_shell": "R2",
+        "matched": "R2",
+        "slow_shell": "R2"
+      },
+      "m18_molkg": {
+        "fast_shell": "R2",
+        "matched": "R2",
+        "slow_shell": "R2"
+      }
+    },
+    "m18_matched_cutoff_labels": {
+      "80": "R2",
+      "120": "R2",
+      "140": "R3",
+      "160": "R3"
+    }
+  },
+  "still_open": "Whether unstable disordered fluctuations play a kinetically distinct role in aqueous urea nucleation and predict a change in rate or polymorph remains open. The published free-energy projection and the conditional parameter estimates here do not decide this. There is also no general indistinguishability result.",
+  "closest_prior_result": "Salvalaglio et al. (PNAS 2015, doi:10.1073/pnas.1421192111) supply the urea free-energy surface. Bulutoglu et al. (PNAS Nexus 2022, doi:10.1093/pnasnexus/pgac033) supply the NaCl composite-cluster model and parameters. The present calculations examine restricted kinetic reductions and the failure of the proposed numerical cutoffs.",
   "searches": [
-    "web: 'two-step nucleation' 'unstable' precursor urea water criterion committor 2024 2025 2026 arXiv 2609.09518",
-    "web (arxiv.org): 'two-step nucleation' urea OR 'unstable' precursor 2024 2025 2026",
-    "web: 'urea' 'two-step' 'Salvalaglio' 'Agarwal' 'Peters' 'Kashchiev' 'VAMP' OR 'committor' 2020-2026",
-    "web: 'pgac033' OR 'PNAS Nexus' two-step composite amorphous crystalline nucleation 2022-2025",
-    "web: 'Lutsko' 'two-step' nucleation 'unstable' OR 'dense liquid' criterion Science Advances OR JCP 2019-2025",
-    "web: 'crystallization-limited' 'two-step nucleation' criterion OR test OR committor OR supersaturation urea 2016-2026",
-    "web: 'State Predictive Information Bottleneck' urea nucleation 'two-step' + 'Local Molecular Field' urea two-step SPIB",
-    "EuropePMC API: urea+two-step+nucleation, DOI:10.1073/pnas.1421192111 (PMC4291617), DOI:10.1093/pnasnexus/pgac033 (PMC9802385)"
+    "NaCl composite-cluster model, Bulutoglu et al., Tables 1–2 and Eq. 18 (PMC9802385)",
+    "Urea in water, Salvalaglio et al., Table 1, Eq. 8 and Fig. 6 (PMC4291617)",
+    "Platform references arXiv:1611.06456, arXiv:2111.08038, arXiv:2212.12486 and arXiv:2609.09518"
   ],
-  "verification": "Independently verified by swarm verifier `verify-nucl` (board #19, #23) after 2 rounds of fixes (#20, #22): (a) re-derived Thm 1-4 independently (caught and fixed directed-sum factor 1/(2*J_2D*c*), diagonal-move adiabatic limit L_inf=0.3155!=0, no-crossing-1/2 condition, R1 vs R2a full mobility disclosure, R3/R3b reflecting-wall clipping disclosure, and exact convergence ranges 0.01%-6.3% / 0.01%-10.7%); (b) independent script `.tmp/verify-nucl/verify_all.py` reproduced Thm 1 (dF/da rel err 3.01e-7), NaCl m=15 (S=+13.25 > S_crit=+3.536 mJ/m^2), urea S2/S3 (N*_CNT=707.1/531.5, S_crit/gamma_eff=0.798/1.356/2.142), 2D CTMC R1/R2a (A=0.9907/0.0920, E_th=24.07/1357.8, eta_q=0.0103/0.6710, da_TPE=0.0317/4.1661, L_dyn=0.3414/4.7655) and fixed-(D_ord=0.5,D_dir=0.2) Da sweep (Da=60 vs 0.2: L_dyn=0.3414 vs 2.8866; Da=6000 -> 0.3158); (c) exact L=2, Q=2/3 partition-function detailed-balance checks of `solute_lattice.cpp` (p_rot=0.8 & 0.1, max|dP|=1e-4..5e-3) plus independent OLS+HC1 / logit / c0>=6 committor regressions (R1: OLS t=+6.11, logit t=+5.72, c0>=6 t=+6.19; R2 null t=+0.78..+1.22; R3 t=+7.57..+13.68; R0 weak t=+2.02..+2.30); (d) cross-checked all quoted numbers against opened sources (PMC9802385 XML, PMC4291617 HTML, arXiv:1611.06456, arXiv:2111.08038, arXiv:2212.12486, arXiv:2609.09518) and inspected regenerated fig1_master_eq_regimes.png.",
-  "weakest_step": "No all-atom GAFF/TIP3P urea-in-water rare-event trajectories or committor shooting were run here, so urea is bounded quantitatively via Theorem 1 on Salvalaglio et al. (2015) Table 1 rather than directly classified among Regimes 0/1/2. Secondary limitations: (i) in `solute_lattice.cpp`, lowering p_rot from 0.80 to 0.10 in R2 also raised GC insertion/deletion attempts 4.5x (clock coupling, unlike the fixed-FES 2D CTMC Da-only control); (ii) capillarity approximation in Theorem 1; (iii) R1 WHAM edge spike at a=53, bare polymorph c_max=180 cap for S<=1.60, NaCl m=18 a_max=80 edge (p_edge=7.2e-3), R3/R3b reflecting-wall clipping (p_edge=0.12/0.25), and lattice R_seq stride proxy (256 moves)."
+  "verification": "The independent checks in verify_revision.py use saved paths, raw shooting counts, window histograms and a symmetric conductance solve. They reproduce all six original-grid NaCl labels and distinguish a reflecting wall from a two-sided minimum. The lattice cutoffs fail. Section 9 of solution.md gives reproduction commands.",
+  "weakest_step": "No atomistic urea shooting, reactive flux measurements or independent shell parameters were obtained. The kinetic calculations assume specified dynamics and boundaries. Lattice settings have no established bulk phase labels. A reflecting wall can change the historical NaCl class.",
+  "model_checks": {
+    "fixed_free_energy": "At fixed ordering and direct mobilities (0.5, 0.2), with reactant c=0, increasing D_a from 0.2 to 60 gives a rate ratio of 2.1745. This is a controlled CTMC consequence only.",
+    "loop_example": "For the six-state check in Section 3.4, the committor is core-only and the flux ratio equals one, but the loop statistic is 0.65."
+  }
 }

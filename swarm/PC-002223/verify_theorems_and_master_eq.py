@@ -1,15 +1,16 @@
 #!/usr/bin/env python3
+"""Numerical checks and finite-grid master equations for PC-002223.
+
+Historical class names are kept so that the failed cutoffs can be audited.
+They are not physical regime assignments. See solution.md, §§4, 6 and 7.
 """
-Exact analytic theorem verification + 2D composite-cluster master-equation solver
-for PC-002223 (operational criterion for unstable-precursor two-step nucleation).
-"""
-import json, math, os, time
+import json, math, os
+for key in ("OMP_NUM_THREADS", "OPENBLAS_NUM_THREADS", "MKL_NUM_THREADS"):
+    os.environ[key] = "1"
+
 import numpy as np
 import scipy.sparse as sp
 import scipy.sparse.linalg as spla
-
-os.environ.setdefault("OMP_NUM_THREADS", "2")
-os.environ.setdefault("OPENBLAS_NUM_THREADS", "2")
 
 OUT_DIR = os.path.dirname(os.path.abspath(__file__))
 DATA_DIR = os.path.join(OUT_DIR, "data")
@@ -30,6 +31,7 @@ def composite_dF(c, a, mu_AS, mu_CA, sig_AS, sig_CA, sig_CS, xi, v0=1.0, lam_a=0
     R = pref_R * (n ** (1.0 / 3.0))
     A_n = pref_A * (n ** (2.0 / 3.0))
     if c == 0:
+        # Pure disordered droplet. No core/shell interface term on this slice.
         return -n * mu_AS + sig_AS * A_n + lam_a * a
     r = pref_R * (c ** (1.0 / 3.0))
     A_c = pref_A * (c ** (2.0 / 3.0))
@@ -81,8 +83,11 @@ def build_generator(params, dc=1.0, orthogonal_only=False):
 
     def add_edge(u, v, mob, etype):
         dF = F_flat[v] - F_flat[u]
-        # Metropolis/Glauber-exp symmetric rate (exact detailed balance: pi_u w_uv = pi_v w_vu)
-        half = max(-35.0, min(35.0, 0.5 * dF))
+        # Symmetric mobility with Boltzmann detailed balance.
+        # Fail loudly instead of silently clipping a large free-energy step.
+        half = 0.5 * dF
+        if abs(half) > 35:
+            raise ValueError("energy step exceeds the range used in the submitted calculations")
         w_uv = mob * math.exp(-half)
         w_vu = mob * math.exp(+half)
         rows.extend([u, v])
@@ -136,6 +141,10 @@ def solve_tpt_masks(L, F, pi, nc, na, edge_type, dc, A_mask, B_mask, compute_eig
     q[I_idx] = np.clip(q_I, 0.0, 1.0)
     res_q = float(np.max(np.abs(L_II @ q_I - rhs)))
 
+    # Normalize each residual by the exit rate. This is the residual of
+    # the embedded jump chain, including any effect of clipping roundoff.
+    exit_rate = -L_II.diagonal()
+    scaled_res_q = float(np.max(abs(L_II @ q[I_idx] - rhs) / exit_rate))
     qm = 1.0 - q
     rho_R = pi * q * qm
     Z_R = float(rho_R.sum())
@@ -187,7 +196,7 @@ def solve_tpt_masks(L, F, pi, nc, na, edge_type, dc, A_mask, B_mask, compute_eig
                 f_direct += net
     R_seq = f_internal / (f_internal + f_direct) if (f_internal + f_direct) > 0 else 0.0
 
-    # Exact 1D Dirichlet upper bound (sum_a pi_a per c-slice, exact 1D rate)
+    # Restricted Dirichlet minimum, a flux bound. Every edge changing c counts.
     C_slice = np.zeros(i_B)
     for (u, v, etype) in edge_type:
         iu, ju = divmod(u, na)
@@ -201,7 +210,7 @@ def solve_tpt_masks(L, F, pi, nc, na, edge_type, dc, A_mask, B_mask, compute_eig
     k_1D_eff = J_1D_eff / pi_c0
     adiabaticity_A = J_2D / J_1D_eff if J_1D_eff > 0 else 1.0
 
-    # Properly normalized bare single-step (a=0) rate per unit pi_(0,0)!
+    # Bare direct-edge reference per unit pi_(0,0). E_th includes mobilities.
     # Uses total c-step conductance along a=0 (direct move).
     C_bare = np.zeros(i_B)
     for i in range(i_B):
@@ -296,7 +305,7 @@ def solve_tpt_masks(L, F, pi, nc, na, edge_type, dc, A_mask, B_mask, compute_eig
         mean_da_tpe = max_da_tpe = 0.0
     da_tpe_star = float(a_tpe_c[i_star] - a_eq_c[i_star])
 
-    # Exact dynamic excess loop area L_dyn = (1/c*) * E_TPE[ int_0^{c*} (a - a_eq(c)) dc ] (c_B-independent!)
+    # Signed midpoint loop sum over edges through c*. The committor depends on c_B.
     L_dyn_sum = 0.0
     c_star_val = max(dc, i_star * dc)
     for (u, v, etype) in edge_type:
@@ -313,7 +322,7 @@ def solve_tpt_masks(L, F, pi, nc, na, edge_type, dc, A_mask, B_mask, compute_eig
         L_dyn_sum += f_net * (a_mid - a_eq_mid) * dc_uv
     L_dyn = L_dyn_sum / (J_2D * c_star_val) if (J_2D > 0) else 0.0
 
-    # Exact TPT moments via Doob h-transform (scaled by pi to keep conditioning clean!)
+    # Transition-path time moments of successful excursions via killed-chain solves.
     tpt_mean = tpt_cv = tpt_skew = float("nan")
     if compute_tpt_time and J_2D > 0:
         A_idx = np.where(A_mask)[0]
@@ -334,7 +343,7 @@ def solve_tpt_masks(L, F, pi, nc, na, edge_type, dc, A_mask, B_mask, compute_eig
                 tpt_cv = math.sqrt(var) / m1
                 tpt_skew = (m3 - 3.0 * m1 * var - m1 ** 3) / (var ** 1.5) if var > 1e-24 * m1 * m1 else 0.0
 
-    # Exact spectral gap of symmetrized generator S = pi^{1/2} (-L) pi^{-1/2}
+    # Estimate slow eigenvalues of the symmetrized generator S = pi^{1/2} (-L) pi^{-1/2}
     eig_ratio = float("nan")
     lam1 = lam2 = float("nan")
     if compute_eigs:
@@ -343,10 +352,10 @@ def solve_tpt_masks(L, F, pi, nc, na, edge_type, dc, A_mask, B_mask, compute_eig
         S = sp.diags(sp_half) @ (-L) @ sp.diags(inv_half)
         S = 0.5 * (S + S.T)
         try:
-            evals = spla.eigsh(S, k=5, sigma=-1e-11, which="LM", return_eigenvectors=False)
+            v_start = np.random.default_rng(2026).standard_normal(ns)
+            evals = spla.eigsh(S, k=5, sigma=-1e-11, which="LM",
+                               return_eigenvectors=False, v0=v_start)
             evals = np.sort(np.real(evals))
-            pos = evals[evals > 1e-10 * max(1.0, float(evals[-1]))]
-            # Wait: smallest positive could be 1e-8! Use fixed threshold 1e-12 relative to maxdiag?
             pos = evals[evals > 1e-13]
             if len(pos) >= 2:
                 lam1, lam2 = float(pos[0]), float(pos[1])
@@ -354,36 +363,20 @@ def solve_tpt_masks(L, F, pi, nc, na, edge_type, dc, A_mask, B_mask, compute_eig
         except Exception:
             pass
 
-    # Check strictly interior amorphous basin along c=0: barrier height >= 0.5 and basin depth >= 0.5
     F_c0 = F[0, :] - F[0, 0]
-    has_amorphous_basin = False
-    amorphous_peak = None
-    amorphous_min = None
-    if na > 8:
-        for j in range(2, na - 3):
-            if F_c0[j] >= F_c0[j - 1] and F_c0[j] > F_c0[j + 1]:
-                # find following interior local minimum
-                for k in range(j + 1, na):
-                    is_min = (k == na - 1 and F_c0[k] < F_c0[k - 1]) or (k < na - 1 and F_c0[k] <= F_c0[k - 1] and F_c0[k] < F_c0[k + 1])
-                    if is_min:
-                        if F_c0[j] - F_c0[k] >= 0.5 and F_c0[j] >= 0.5:
-                            has_amorphous_basin = True
-                            amorphous_peak = float(j * dc)
-                            amorphous_min = float(k * dc)
-                        break
-                if has_amorphous_basin:
-                    break
+    candidate = peak_drop_candidate(F_c0, dc, include_wall=True)
+    interior = peak_drop_candidate(F_c0, dc, include_wall=False)
 
     c_grid, a_grid = np.meshgrid(np.arange(nc) * dc, np.arange(na) * dc, indexing="ij")
     c_TS = float(np.sum(rho2d * c_grid) / Z_R) if Z_R > 0 else 0.0
     a_TS = float(np.sum(rho2d * a_grid) / Z_R) if Z_R > 0 else 0.0
     a_eq_star = float(a_eq_c[i_star])
-    # Also compute a_TS from equilibrium slice at i_star vs reactive path
+    # Legacy *_TS keys are reactive occupation means, not q=1/2 observations.
     n_over_c_TS = (c_TS + a_TS) / c_TS if c_TS > 0 else 1.0
 
     dF_star_eff = float(F_eff[i_star])
     dF_star_bare = float(np.max(F[:i_B, 0]) - F[0, 0])
-    # Also record a_max boundary probability at i_star to prove zero box clipping!
+    # Marginal edge weight at just one c slice. It is not a truncation-error bound.
     p_edge_amax = float(p_eq_star[-1])
 
     # Conditional expectation curves for plotting
@@ -396,7 +389,7 @@ def solve_tpt_masks(L, F, pi, nc, na, edge_type, dc, A_mask, B_mask, compute_eig
     }
 
     return {
-        "res_q": res_q,
+        "res_q": res_q, "scaled_res_q": scaled_res_q,
         "J_2D": J_2D,
         "J_2D_bdry_rel_err": abs(J_2D - J_2D_bdry) / max(1e-300, J_2D),
         "J_1D_eff": J_1D_eff,
@@ -429,37 +422,140 @@ def solve_tpt_masks(L, F, pi, nc, na, edge_type, dc, A_mask, B_mask, compute_eig
         "n_over_c_TS": n_over_c_TS,
         "dF_star_eff": dF_star_eff,
         "dF_star_bare": dF_star_bare,
-        "has_amorphous_basin": has_amorphous_basin,
-        "amorphous_peak": amorphous_peak,
-        "amorphous_min": amorphous_min,
+        "has_amorphous_basin": interior is not None,
+        "amorphous_peak": interior["peak"] if interior else None,
+        "amorphous_min": interior["minimum"] if interior else None,
+        "legacy_basin_candidate": candidate,
         "p_edge_amax": p_edge_amax,
         "curves": curves,
     }
 
 
+def peak_drop_candidate(profile, dc, *, include_wall):
+    """Return the first qualifying peak/drop pair in the submitted scan.
+
+    The historical version accepted a descending right endpoint. Run with
+    include_wall=False to require a two-sided minimum on the same grid.
+    This is a profile heuristic, not a bulk free-energy test.
+    """
+    size = len(profile)
+    if size <= 8:
+        return None
+    for j in range(2, size - 3):
+        if not (profile[j] >= profile[j - 1] and profile[j] > profile[j + 1]):
+            continue
+        for k in range(j + 1, size):
+            at_wall = k == size - 1
+            if at_wall:
+                minimum = include_wall and profile[k] < profile[k - 1]
+            else:
+                minimum = profile[k] <= profile[k - 1] and profile[k] < profile[k + 1]
+            if minimum:
+                drop = float(profile[j] - profile[k])
+                if drop >= 0.5 and profile[j] >= 0.5:
+                    return {"peak": j * dc, "minimum": k * dc,
+                            "height": float(profile[j]), "drop": drop,
+                            "at_wall": at_wall}
+                break
+    return None
+
+
+def r2_triggers(res):
+    """Exact disjunction used in the original numerical rule."""
+    tests = (
+        ("A < 0.85", res["adiabaticity_A"] < 0.85),
+        ("eta_q > 0.20", res["eta_q"] > 0.20),
+        ("abs(L_dyn) > 0.5", abs(res["L_dyn"]) > 0.5),
+        ("mean_kl_tpe > 0.15", res["mean_kl_tpe"] > 0.15),
+    )
+    return [name for name, active in tests if active]
+
+
 def classify_regime(res, mu_AS):
-    if mu_AS > 0 and res["has_amorphous_basin"]:
+    """Historical label only. See §§4 and 7 of solution.md for failures.
+
+    R3 has priority and uses the original endpoint convention. The fallback
+    branches did not check mu_AS < 0. No lattice settings are classified here.
+    """
+    if mu_AS > 0 and res["legacy_basin_candidate"] is not None:
         return "R3_ripening"
-    # Dynamic non-adiabatic unstable-precursor 2-step:
-    if (res["adiabaticity_A"] < 0.85) or (res["eta_q"] > 0.20) or (abs(res["L_dyn"]) > 0.5) or (res["mean_kl_tpe"] > 0.15):
+    if r2_triggers(res):
         return "R2_dynamic_2step"
-    # Thermodynamic (adiabatic) unstable-precursor 2-step:
     if res["E_th"] > 5.0:
         return "R1_thermo_adiabatic_2step"
     return "R0_disguised_1step"
 
 
+def class_record(res, mu_AS):
+    return {
+        "class": classify_regime(res, mu_AS),
+        "negative_mu_AS": bool(mu_AS < 0),
+        "R3_test": bool(mu_AS > 0 and res["legacy_basin_candidate"] is not None),
+        "R2_conditions_met": r2_triggers(res),
+    }
+
+
+def solve_control(p, c_B, *, full_slice, eigs=False):
+    """Common unit-grid calculation for the controlled comparisons."""
+    L, F, pi, nc, na, edges = build_generator(p)
+    states = np.arange(nc * na)
+    A = (states < na) if full_slice else (states == 0)
+    B = states >= (c_B * na)
+    r = solve_tpt_masks(L, F, pi, nc, na, edges, 1.0, A, B, compute_eigs=eigs)
+    r.pop("curves")
+    return r, F[0] - F[0, 0]
+
+
+def lab_row(result, params):
+    """All inputs needed to replay the historical R0–R3 decision."""
+    return {
+        "D_a": params["D_a"], "D_ord": params["D_ord"], "D_dir": params["D_dir"],
+        "a_max": params["a_max"], "A": result["adiabaticity_A"],
+        "eta_q": result["eta_q"], "da_TPE": result["mean_da_tpe"],
+        "L_dyn": result["L_dyn"], "mean_kl_tpe": result["mean_kl_tpe"],
+        "E_th": result["E_th"], "R_seq": result["R_seq"],
+        "tpt_cv": result["tpt_cv"], "k_AB": result["k_AB"],
+        "p_edge_amax": result["p_edge_amax"],
+        "has_amorphous_basin": result["has_amorphous_basin"],
+        "legacy_basin_candidate": result["legacy_basin_candidate"],
+        "J_2D_bdry_rel_err": result["J_2D_bdry_rel_err"],
+        "scaled_res_q": result["scaled_res_q"],
+        **class_record(result, params["mu_AS"]),
+    }
+
+
+def nacl_cutoff_row(res, F_c0, params):
+    j = int(np.argmax(F_c0))
+    return {
+        **lab_row(res, params),
+        "c0_grid_argmax": j, "c0_max": float(F_c0[j]),
+        "c0_end": float(F_c0[-1]), "c0_peak_to_end": float(F_c0[j] - F_c0[-1]),
+        "c0_strict_interior_peaks": (1 + np.where(
+            (F_c0[1:-1] > F_c0[:-2]) & (F_c0[1:-1] > F_c0[2:]))[0]).tolist(),
+        "c0_strict_interior_minima": (1 + np.where(
+            (F_c0[1:-1] < F_c0[:-2]) & (F_c0[1:-1] < F_c0[2:]))[0]).tolist(),
+    }
+
+
 def run_all():
-    t0 = time.time()
-    out = {}
+    out = {
+        "interpretation": {
+            "class": "Original cutoffs only. These labels are not validated physical assignments.",
+            "R3_test": "mu_AS > 0 and legacy_basin_candidate present, even at the wall.",
+            "R2_conditions_met": "Logical OR, after R3. Neither shell excess nor time CV enters.",
+            "has_amorphous_basin": "Two-sided minimum after the specified peak/drop test. Excludes walls.",
+            "c_TS_a_TS": "Reactive occupation means, not transition-state estimates.",
+            "E_th": "Ratio of normalized restricted and direct-only fluxes, includes mobilities."
+        }
+    }
 
     # -----------------------------------------------------------------------
-    # 1. THEOREM 1: Exact wetting threshold, envelope identity, and dh* scaling
+    # 1. Thin-shell derivative, envelope identity, and large-radius approximation
     # -----------------------------------------------------------------------
     v0, xi, sig_AS, sig_CA, sig_CS, mu_CA = 1.0, 0.48, 0.22, 0.28, 0.95, 1.02
     S_val = 2.0
-    mu_AS = math.log(S_val) - mu_CA  # -0.40685 (< 0, unstable bulk amorphous!)
-    spread = sig_CS - sig_AS - sig_CA  # +0.55
+    mu_AS = math.log(S_val) - mu_CA  # negative, so the bulk amorphous term is unfavorable
+    spread = sig_CS - sig_AS - sig_CA  # +0.45
     pref_R = (3.0 * v0 / (4.0 * math.pi)) ** (1.0 / 3.0)
     c_test = 30.0
     r_test = pref_R * (c_test ** (1.0 / 3.0))
@@ -506,6 +602,9 @@ def run_all():
     sig_eff_num = (min(F_big) + c_big * (mu_AS + mu_CA)) / A_big
 
     out["theorem1"] = {
+        "mu_AS": mu_AS, "mu_CA": mu_CA, "v0": v0, "xi": xi, "sig_AS": sig_AS,
+        "sig_CA": sig_CA, "test_c": c_test, "test_S": S_val, "test_eps": eps,
+        "envelope_h": h, "envelope_c_minus": cm, "envelope_c_plus": cp,
         "dFda_num": dFda_num, "dFda_exact": dFda_exact,
         "dFda_rel_err": abs(dFda_num - dFda_exact) / abs(dFda_exact),
         "S_spread": spread, "S_crit_c30": S_crit,
@@ -519,7 +618,7 @@ def run_all():
     print(f"[Thm1] dF/da rel_err={out['theorem1']['dFda_rel_err']:.2e}, env abs_err={out['theorem1']['envelope_abs_err']:.2e}, dF*={F0:.2f}, c*={c0:.0f}, a*={a0:.2f}, dh_opt={dh_opt:.3f} (asymp {dh_asymp:.3f}), sig_eff={sig_eff_num:.3f} (asymp {sig_eff_asymp:.3f}, bare {sig_CS:.3f})")
 
     # -----------------------------------------------------------------------
-    # 2. THEOREM 2: Exact 1D-reducibility (separable fake 2-step)
+    # 2. Product-dynamics control, full reactant slice
     # -----------------------------------------------------------------------
     p_sep = dict(c_max=50, a_max=50, mu_AS=0.0, mu_CA=0.55, sig_AS=0.0, sig_CA=0.0, sig_CS=0.95,
                  xi=None, lam_a=0.08, D_a=5.0, D_ord=0.0, D_dir=1.0)
@@ -532,6 +631,7 @@ def run_all():
     Ls2, Fs2, pis2, ncs2, nas2, ets2 = build_generator(p_sep_slow, dc=1.0, orthogonal_only=True)
     res_sep_slow = solve_tpt_masks(Ls2, Fs2, pis2, ncs2, nas2, ets2, 1.0, A_full, B_full)
     out["theorem2_separable"] = {
+        "params_fast": p_sep, "c_B": 44, "A_set": "slice",
         "fast_Da5": {k: v for k, v in res_sep.items() if k != "curves"},
         "slow_Da002": {k: v for k, v in res_sep_slow.items() if k != "curves"},
         "k_ratio_slow_over_fast": res_sep_slow["k_AB"] / res_sep["k_AB"],
@@ -540,21 +640,20 @@ def run_all():
     print(f"[Thm2] Sep slow:  k_ratio={out['theorem2_separable']['k_ratio_slow_over_fast']:.12f} eta_q={res_sep_slow['eta_q']:.2e} L_dyn={res_sep_slow['L_dyn']:.2e}")
 
     # -----------------------------------------------------------------------
-    # 3. 4-REGIME EXACT SCAN (realistic barriers ~12-22 k_B T, ZERO clipping!)
+    # 3. Original parameter sets and raw labels
     # -----------------------------------------------------------------------
     regimes_spec = {
-        # All models have interior critical nucleus c* in [12, 32] << c_B = 52 (zero c_B clipping!)
-        # Regime 0a: Separable soft shell (lam_a=0.10), orthogonal moves -> exact 1D-reducible fake 2-step!
+        # Separable control on the production grid.
         "R0a_fake_2step_separable": dict(
             c_max=60, a_max=55, mu_AS=0.0, mu_CA=0.72, sig_AS=0.0, sig_CA=0.0, sig_CS=0.68,
             xi=None, lam_a=0.10, D_a=1.0, D_ord=0.0, D_dir=1.0, cat_alpha=0.0
         ),
-        # Regime 0b: Unstable amorphous (mu_AS=-0.45<0), non-wetting (spread=-0.12<0), c* ~ 24
+        # Negative spreading parameter.
         "R0b_nonwetting_1step": dict(
             c_max=60, a_max=55, mu_AS=-0.30, mu_CA=1.22, sig_AS=0.40, sig_CA=0.40, sig_CS=0.68,
             xi=0.45, D_a=2.0, D_ord=0.2, D_dir=1.0, cat_alpha=0.0
         ),
-        # Regime 1: Unstable amorphous (mu_AS=-0.30<0), WETTING (spread=+0.45>S_crit!), fast shell D_a=60
+        # Positive spreading parameter and fast shell.
         "R1_thermo_adiabatic_2step": dict(
             c_max=60, a_max=70, mu_AS=-0.30, mu_CA=1.22, sig_AS=0.22, sig_CA=0.28, sig_CS=0.95,
             xi=0.48, D_a=60.0, D_ord=0.5, D_dir=0.2, cat_alpha=0.0
@@ -569,15 +668,15 @@ def run_all():
             c_max=60, a_max=70, mu_AS=-0.20, mu_CA=1.02, sig_AS=0.20, sig_CA=0.36, sig_CS=0.78,
             xi=0.42, D_a=1.0, D_ord=1.0, D_dir=0.05, cat_alpha=40.0, cat_a0=6.0
         ),
-        # Regime 3: Metastable dense amorphous precursor basin (mu_AS=+0.38>0, peak at a~15, deep basin at a~50)
+        # Positive bulk drive. The historical R3 label comes from a wall.
         "R3_metastable_ripening": dict(
             c_max=60, a_max=70, mu_AS=+0.38, mu_CA=0.54, sig_AS=0.38, sig_CA=0.42, sig_CS=1.05,
             xi=0.45, D_a=2.0, D_ord=0.04, D_dir=0.001, cat_alpha=0.0
         ),
     }
 
-    print("\n=== 4-REGIME EXACT TPT + SPECTRAL SCAN ===")
-    print(f"{'Model':26s} {'dF*':>5s} {'c*':>3s} {'a_eq*':>5s} {'a_TS':>5s} {'Basin':>5s} {'E_th':>8s} {'A=J/J1':>7s} {'R_seq':>6s} {'eta_q':>6s} {'G_qEq':>6s} {'daTPE':>6s} {'KL':>5s} {'L_dyn':>6s} {'tptCV':>6s} {'l2/l1':>6s} {'pEdge':>7s} {'Class'}")
+    print("\n=== FINITE CTMC TPT AND SPECTRA (HISTORICAL LABELS) ===")
+    print(f"{'Model':26s} {'dF*':>5s} {'c*':>3s} {'a_eq*':>5s} {'a_TS':>5s} {'Int.':>5s} {'E_th':>8s} {'A=J/J1':>7s} {'R_seq':>6s} {'eta_q':>6s} {'G_qEq':>6s} {'daTPE':>6s} {'KL':>5s} {'L_dyn':>6s} {'tptCV':>6s} {'l2/l1':>6s} {'pEdge':>7s} {'Class'}")
     reg_results = {}
     reg_curves = {}
     for name, p in regimes_spec.items():
@@ -593,7 +692,9 @@ def run_all():
         r = solve_tpt_masks(L, F, pi, nc, na, et, 1.0, A_m, B_m)
         cls = classify_regime(r, p["mu_AS"])
         reg_curves[name] = r.pop("curves")
-        r["class"] = cls
+        r.update(class_record(r, p["mu_AS"]))
+        r["A_set"] = "slice" if A_m[1] else "origin"
+        r["c_B"] = 52
         r["params"] = p
         reg_results[name] = r
         eth_s = f"{r['E_th']:.2e}" if r["E_th"] < 1e7 else ">1e7"
@@ -602,8 +703,7 @@ def run_all():
     out["regimes"] = reg_results
     out["regime_curves"] = reg_curves
 
-    # Also test R3 with deeper ripening basin where a_min ~ 25..35 inside a_max=80
-    # Genuine metastable basin along c=0: barrier peak at a~15, deep minimum at a~35 (confined by weak saturation or reflecting wall + slow ordering!)
+    # A second positive-drive case. Its apparent minimum is also a wall.
     p_r3_deep = dict(c_max=50, a_max=60, mu_AS=+0.45, mu_CA=0.45, sig_AS=0.38, sig_CA=0.65, sig_CS=1.35,
                      xi=0.45, D_a=2.0, D_ord=0.02, D_dir=0.001, cat_alpha=0.0)
     Lr3, Fr3, pir3, ncr3, nar3, etr3 = build_generator(p_r3_deep, dc=1.0, orthogonal_only=False)
@@ -611,12 +711,45 @@ def run_all():
     Bm3 = np.zeros(ncr3 * nar3, dtype=bool)
     for i in range(42, ncr3): Bm3[i * nar3:(i + 1) * nar3] = True
     rr3 = solve_tpt_masks(Lr3, Fr3, pir3, ncr3, nar3, etr3, 1.0, Am3, Bm3)
-    rr3_curves = rr3.pop("curves")
+    reg_curves["R3b_deep_ripening_basin"] = rr3.pop("curves")
     rr3["params"] = p_r3_deep
-    rr3["class"] = classify_regime(rr3, p_r3_deep["mu_AS"])
+    rr3.update(class_record(rr3, p_r3_deep["mu_AS"]))
+    rr3.update(A_set="origin", c_B=42)
     out["regimes"]["R3b_deep_ripening_basin"] = rr3
     print(f"{'R3b_deep_ripening_basin':26s} {rr3['dF_star_eff']:5.1f} {rr3['c_star']:3.0f} {rr3['a_eq_star']:5.1f} {rr3['a_TS']:5.1f} {str(rr3['has_amorphous_basin']):>5s} {rr3['E_th']:8.2e} {rr3['adiabaticity_A']:7.3f} {rr3['R_seq']:6.3f} {rr3['eta_q']:6.3f} {rr3['G_q_eq']:6.3f} {rr3['mean_da_tpe']:6.2f} {rr3['mean_kl_tpe']:5.2f} {rr3['L_dyn']:6.2f} {rr3['tpt_cv']:6.3f} {rr3['eig_ratio']:6.2f} {rr3['p_edge_amax']:7.1e} {rr3['class']}")
-    print(f"  (R3b amorphous peak={rr3['amorphous_peak']}, min={rr3['amorphous_min']}, F(0,a) min={min(Fr3[0, 5:])-Fr3[0,0]:.2f}, max_c0={max(Fr3[0, :30])-Fr3[0,0]:.2f}, p_a0={float(pir3[0]):.2e})")
+    print("  R3b legacy peak/drop pair:", rr3["legacy_basin_candidate"])
+
+    # Same energy and identical ordering and direct mobilities. With A a
+    # full slice, even the constrained minimization uses the same boundaries.
+    base = regimes_spec["R1_thermo_adiabatic_2step"]
+    fixed = {}
+    for full_slice, A_name in ((False, "origin"), (True, "slice")):
+        rows = []
+        for da in (0.2, 1.0, 60.0, 600.0, 6000.0):
+            p = dict(base, D_a=da)
+            rr, _ = solve_control(p, 52, full_slice=full_slice)
+            rows.append({**lab_row(rr, p), "J_2D": rr["J_2D"],
+                         "J_1D_eff": rr["J_1D_eff"], "dF_star_eff": rr["dF_star_eff"],
+                         "c_star": rr["c_star"]})
+        fixed[A_name] = rows
+        print(f"\n[Fixed F, D_ord and D_dir, A={A_name}]")
+        for row in rows:
+            print(f"  D_a={row['D_a']:7g} A={row['A']:.6f} k_AB={row['k_AB']:.6g} "
+                  f"eta={row['eta_q']:.5f} da={row['da_TPE']:.5f} L={row['L_dyn']:.5f}")
+    out["fixed_mobility_control"] = fixed
+
+    # At the barrier of the marginal profile, a mean shell need not imply
+    # a downhill change of the free energy at a=0 in a fixed-c slice.
+    c_ref = reg_results["R1_thermo_adiabatic_2step"]["c_star"]
+    r_ref = (3 * c_ref / (4 * math.pi)) ** (1/3)
+    spread_ref = base["sig_CS"] - base["sig_AS"] - base["sig_CA"]
+    out["R1_thin_shell_check"] = {
+        "c_ref": c_ref, "r_ref": r_ref, "spread": spread_ref,
+        "threshold": (base["xi"] / (1 - 2 * base["xi"] / r_ref)
+                      * (abs(base["mu_AS"]) + 2 * base["sig_AS"] / r_ref)),
+        "derivative": (-base["mu_AS"] + 2 * (base["sig_AS"] + spread_ref) / r_ref
+                       - spread_ref / base["xi"]),
+    }
 
     # Theorem 3 exact Rayleigh-Ritz inequality check (orthogonal-only)
     thm3 = {}
@@ -631,7 +764,7 @@ def run_all():
     print(f"\n[Thm3] Orthogonal Rayleigh-Ritz max A = {max(v['A'] for v in thm3.values()):.16f}, violated={any(v['violated'] for v in thm3.values())}")
 
     # -----------------------------------------------------------------------
-    # 4. SUPERSATURATION SWEEP (S < S_A = exp(0.90) = 2.46)
+    # 4. SUPERSATURATION SWEEP (S < S_A = exp(1.22))
     # -----------------------------------------------------------------------
     print("\n=== SUPERSATURATION SWEEP (S in [1.90, 3.05], S_A = 3.39) ===")
     S_grid = np.linspace(1.90, 3.05, 9)
@@ -653,7 +786,8 @@ def run_all():
                 "S": float(S), "lnS": math.log(S), "inv_lnS2": 1.0 / (math.log(S) ** 2),
                 "mu_AS": p["mu_AS"], "ln_kAB": math.log(max(r["k_AB"], 1e-300)),
                 "ln_k_bare": math.log(max(r["k_bare"], 1e-300)),
-                "dF_star_eff": r["dF_star_eff"], "c_TS": r["c_TS"], "a_TS": r["a_TS"],
+                "dF_star_eff": r["dF_star_eff"], "c_star": r["c_star"], "c_B": 52,
+                "at_last_slice": r["c_star"] == 51., "c_TS": r["c_TS"], "a_TS": r["a_TS"],
                 "a_eq_star": r["a_eq_star"], "E_th": r["E_th"], "A": r["adiabaticity_A"],
                 "eta_q": r["eta_q"], "L_dyn": r["L_dyn"], "p_edge_amax": r["p_edge_amax"],
             })
@@ -708,13 +842,13 @@ def run_all():
     out["convergence"] = conv
 
     # -----------------------------------------------------------------------
-    # 6. EXACT MAPPING TO PUBLISHED PARAMETERS
+    # 6. Model calculations with published central fit values
     #    (a) Bulutoglu et al. 2022 (PMC9802385) Table 1 + Table 2 — NaCl 15 vs 18 mol/kg
     #    (b) Salvalaglio et al. 2015 (PMC4291617) Table 1 — Urea in water S2 (300 K) & S3 (273 K)
     # -----------------------------------------------------------------------
     kBT_298 = 1.380649e-23 * 298.15
     NA = 6.02214076e23
-    v0_ion = 0.024e-27  # Exact JC NaCl crystal volume per ion from PMC9802385 Methods (0.024 nm^3/ion)!
+    v0_ion = 0.024e-27  # JC NaCl volume, 0.024 nm^3 per ion
     nacl_out = {}
     for label, dmu_CS_kJ, sig_CS_mJ, dmu_AS_kJ, sig_AS_mJ, sig_CA_mJ, xi_nm in [
         ("m15_molkg", 3.03, 60.05, -0.63, -3.2, 50.0, 0.079),
@@ -736,38 +870,60 @@ def run_all():
         S_crit_mJ = None
         if dmu_as_vol < 0 and r_ref > 2.0 * xi_m:
             S_crit_mJ = 1e3 * (xi_m / (1.0 - 2.0 * xi_m / r_ref)) * (abs(dmu_as_vol) + 2.0 * sig_AS_mJ * 1e-3 / r_ref)
-        # Solve exact 2D master equation using PMC9802385 parameters (with isotropic test D_a/D_ord = 1, 10, 0.2)!
+        # The kinetic coefficients are scenarios, not fitted NaCl mobilities.
         p_nacl = dict(c_max=55, a_max=80, mu_AS=mu_as, mu_CA=mu_ca,
                       sig_AS=s_as, sig_CA=s_ca, sig_CS=s_cs, xi=xi_r,
                       v0=1.0, D_a=1.0, D_ord=1.0, D_dir=0.2, size_scaled_D=True)
-        # Note: m=18 has negative spread=-171.6 mJ/m^2, wait -> at a=0, sig_AS+sig_CA+spread=sig_CS, so increasing a gives exp(-dh/xi)*(-171.6) rising sharply!
-        Ln, Fn, pin, ncn, nan, etn = build_generator(p_nacl, dc=1.0, orthogonal_only=False)
-        Amn = np.zeros(ncn * nan, dtype=bool); Amn[0] = True
-        Bmn = np.zeros(ncn * nan, dtype=bool)
-        for i in range(48, ncn): Bmn[i * nan:(i + 1) * nan] = True
-        rn = solve_tpt_masks(Ln, Fn, pin, ncn, nan, etn, 1.0, Amn, Bmn, compute_eigs=True, compute_tpt_time=True)
-        rn.pop("curves")
-        # Also test slow-shell / fast-shell sensitivity for m=15
+        rn, profile = solve_control(p_nacl, 48, full_slice=False, eigs=True)
         sens = {}
-        if label in ("m15_molkg", "m18_molkg"):
-            for tag, da, do, dd in [("fast_shell", 10.0, 1.0, 0.2), ("matched", 1.0, 1.0, 0.2), ("slow_shell", 0.2, 1.0, 0.05)]:
-                ps = dict(p_nacl, D_a=da, D_ord=do, D_dir=dd)
-                Ls, Fs, pis, ncs, nas, ets = build_generator(ps, dc=1.0, orthogonal_only=False)
-                rs = solve_tpt_masks(Ls, Fs, pis, ncs, nas, ets, 1.0, Amn, Bmn, compute_eigs=False, compute_tpt_time=True)
-                sens[tag] = {"A": rs["adiabaticity_A"], "eta_q": rs["eta_q"], "da_TPE": rs["mean_da_tpe"], "L_dyn": rs["L_dyn"], "R_seq": rs["R_seq"], "tpt_cv": rs["tpt_cv"], "class": classify_regime(rs, mu_as)}
+        for tag, da, dd in [("fast_shell", 10.0, 0.2), ("matched", 1.0, 0.2),
+                            ("slow_shell", 0.2, 0.05)]:
+            ps = dict(p_nacl, D_a=da, D_dir=dd)
+            rs = rn if tag == "matched" else solve_control(ps, 48, full_slice=False)[0]
+            sens[tag] = lab_row(rs, ps)
+
+        # Hold all other parameters, masks and grid spacing fixed. Record
+        # endpoints separately from interior extrema on the c=0 slice.
+        cutoffs = [nacl_cutoff_row(rn, profile, p_nacl)]
+        for a_max in (120, 140, 160):
+            pc = dict(p_nacl, a_max=a_max)
+            rc, prof = solve_control(pc, 48, full_slice=False)
+            cutoffs.append(nacl_cutoff_row(rc, prof, pc))
+
+        # The solver switches off the core/shell interaction at c=0.
+        # In the reduced length unit v0^(1/3), F(0,a) = -mu_as*a + b*a^(2/3).
+        b = (36.0 * math.pi) ** (1.0 / 3.0) * s_as
+        stationary = (2.0 * b / (3.0 * mu_as)) ** 3
         nacl_out[label] = {
+            "inputs": {"T_K": 298.15, "v0_nm3_per_ion": 0.024,
+                       "dmu_CS_kJ_mol_ion": dmu_CS_kJ, "dmu_AS_kJ_mol_ion": dmu_AS_kJ,
+                       "sig_CS_mJ_m2": sig_CS_mJ, "sig_AS_mJ_m2": sig_AS_mJ,
+                       "sig_CA_mJ_m2": sig_CA_mJ, "xi_nm": xi_nm, "c_ref": c_ref},
             "mu_AS": mu_as, "mu_CA": mu_ca, "mu_CS": mu_cs,
             "spread_mJ_m2": spread_mJ, "S_crit_mJ_m2_at_Nstar": S_crit_mJ,
             "r_star_nm": 1e9 * r_ref,
             "bulk_amorphous_unstable": bool(dmu_AS_kJ < 0),
+            "params_matched": p_nacl, "c_B": 48, "A_set": "origin",
+            "c0_coefficient_b": b, "c0_stationary_a": stationary,
+            "c0_stationary_type": "maximum" if b > 0 else "minimum",
+            "c0_F_at_1": float(profile[1]),
             "master_eq_matched": rn,
-            "class": classify_regime(rn, mu_as),
+            **class_record(rn, mu_as),
             "mobility_sensitivity": sens,
+            "matched_cutoff_scan": cutoffs,
         }
-        print(f"\n[NaCl {label}] spread={spread_mJ:.2f} vs S_crit={S_crit_mJ} mJ/m2 | dF*={rn['dF_star_eff']:.2f} (bare {rn['dF_star_bare']:.2f}) E_th={rn['E_th']:.2e} A={rn['adiabaticity_A']:.3f} eta_q={rn['eta_q']:.3f} a_eq*={rn['a_eq_star']:.1f} a_TS={rn['a_TS']:.1f} da_TPE={rn['mean_da_tpe']:.2f} L_dyn={rn['L_dyn']:.2f} l2/l1={rn['eig_ratio']:.2f} tptCV={rn['tpt_cv']:.3f} pEdge={rn['p_edge_amax']:.1e} => {nacl_out[label]['class']}")
+        print(f"\n[NaCl {label}] spread={spread_mJ:.2f} S_crit={S_crit_mJ} mJ/m2, "
+              f"c=0 stationary a={stationary:.4f}, negative mu_AS={mu_as < 0}")
+        for tag, row in sens.items():
+            print(f"  {tag:12s} A={row['A']:.4f} eta={row['eta_q']:.4f} "
+                  f"da={row['da_TPE']:.3f} L={row['L_dyn']:.4f} KL={row['mean_kl_tpe']:.4f} "
+                  f"raw={row['class']} {row['R2_conditions_met']}")
+        for row in cutoffs:
+            print(f"  a_max={row['a_max']:3d} drop={row['c0_peak_to_end']:.4f} "
+                  f"historical={row['class']} two-sided basin={row['has_amorphous_basin']}")
     out["nacl_mapping"] = nacl_out
 
-    # (b) Urea in water (Salvalaglio et al. 2015, PMC4291617 Table 1): EXACT x_0 / x*!
+    # (b) Urea in water (PMC4291617 Table 1), ideal-solution approximation
     R_gas = 8.314462618e-3
     v0_urea = (60.06 / 1.32) * 1e-6 / NA
     alpha_3 = (36.0 * math.pi * v0_urea * v0_urea) ** (1.0 / 3.0)
@@ -787,7 +943,7 @@ def run_all():
         N_star_25 = (2.0 * sig_eff_dim / (3.0 * math.log(2.5))) ** 3
         dF_star_25 = (4.0 / 27.0) * (sig_eff_dim ** 3) / (math.log(2.5) ** 2)
         r_star_25_nm = 1e9 * (3.0 * v0_urea * N_star_25 / (4.0 * math.pi)) ** (1.0 / 3.0)
-        # Exact wetting-shell prediction map at S = 2.5 over (S_A, spread/gamma_eff) with xi = 0.35 nm, sig_AS = 0.25*gamma_eff
+        # Local thin-shell test at a reference radius with assumed parameters.
         preds = []
         for S_A in [3.0, 4.0, 6.0]:
             for spread_ratio in [0.15, 0.35, 0.55]:
@@ -798,17 +954,16 @@ def run_all():
                 dmu_as_vol = (dmu_as_u * 1e3 / NA) / v0_urea
                 r_m = r_star_25_nm * 1e-9
                 S_crit_ratio = (xi_u / (1.0 - 2.0 * xi_u / r_m)) * (abs(dmu_as_vol) + 2.0 * sig_as_u / r_m) / (gamma_mJ * 1e-3)
-                arg = (spread_u / xi_u) / max(1e-30, abs(dmu_as_vol) + 2.0 * sig_as_u / r_m)
-                dh_nm = 1e9 * xi_u * math.log(arg) if (spread_ratio > S_crit_ratio and arg > 1.0) else 0.0
-                a_exc = (4.0 * math.pi * r_m * r_m * (dh_nm * 1e-9)) / v0_urea if dh_nm > 0 else 0.0
+                dFda = v0_urea * (-dmu_as_vol + 2.0 * (sig_as_u + spread_u) / r_m
+                                  - spread_u / xi_u) / (1.380649e-23 * T)
                 preds.append({
-                    "S_A": S_A, "spread_over_gamma": spread_ratio, "S_crit_over_gamma": S_crit_ratio,
-                    "dh_star_nm": dh_nm, "a_excess_molecules": a_exc,
-                    "pct_slope_shift_at_S2p5": 100.0 * a_exc / N_star_25,
+                    "S_A": S_A, "spread_over_gamma": spread_ratio,
+                    "S_crit_over_gamma": S_crit_ratio, "xi_nm": xi_u * 1e9,
+                    "sig_AS_over_gamma": 0.25, "dFda_at_zero_kBT": dFda,
+                    "downhill_at_zero": bool(dFda < 0),
                 })
-        # Also Form II -> Form I polymorph crossover shift formula (PMC4291617 reports crossover near N_c ~ 50)
         urea_out[label] = {
-            "T_K": T, "x0": x0, "x_star": xstar, "S_actual": S_act,
+            "T_K": T, "v0_m3": v0_urea, "x0": x0, "x_star": xstar, "S_actual": S_act,
             "sigma_prime_kJ_mol": sp_kJ, "sigma_prime_kBT": sig_eff_dim,
             "gamma_eff_mJ_m2": gamma_mJ, "N_star_paper_Table1": Nstar_paper,
             "N_star_CNT_macroscopic": N_star_cnt, "dF_star_CNT_macroscopic": dF_star_cnt,
@@ -819,10 +974,8 @@ def run_all():
     out["urea_mapping"] = urea_out
 
     # -----------------------------------------------------------------------
-    # 7. Polymorph-selectivity test (Form I vs Form II with differential wetting)
-    # -----------------------------------------------------------------------
-    # Suppose mu_II - mu_I = 0.08 kBT (metastable bulk II), sig_I_S = 1.15, sig_II_S = 1.25 (so bare CNT ALWAYS favors I!)
-    # Yet Form II wets the amorphous shell better (sig_II_A = 0.25 vs sig_I_A = 0.45, sig_AS = 0.22, xi = 0.45).
+    # 7. Illustrative barrier gaps. Record original grids and mark points
+    # outside the intended range or at a truncated c maximum.
     poly_rows = []
     for S in np.linspace(1.45, 2.50, 8):
         mu_as_p = math.log(S) - 0.90
@@ -835,20 +988,23 @@ def run_all():
                 m = vals.min()
                 fe.append(m - math.log(np.sum(np.exp(-(vals - m)))))
             fe = np.array(fe); fe -= fe[0]
-            return float(np.max(fe))
-        F_I = dF_star_poly(0.95, 0.40, 0.88)
-        F_II = dF_star_poly(0.87, 0.20, 0.98)
+            return float(np.max(fe)), int(np.argmax(fe))
+        F_I, ic_I = dF_star_poly(0.95, 0.40, 0.88)
+        F_II, ic_II = dF_star_poly(0.87, 0.20, 0.98)
         # Bare CNT barriers (a=0)
-        F_I_b = float(np.max([composite_dF(cc, 0.0, mu_as_p, 0.95, 0.22, 0.40, 0.88, 0.45) for cc in range(180)]))
-        F_II_b = float(np.max([composite_dF(cc, 0.0, mu_as_p, 0.87, 0.22, 0.20, 0.98, 0.45) for cc in range(180)]))
-        poly_rows.append({"S": float(S), "dF_I": F_I, "dF_II": F_II, "dF_II_minus_I": F_II - F_I,
+        bare_I = [composite_dF(cc, 0.0, mu_as_p, 0.95, 0.22, 0.40, 0.88, 0.45) for cc in range(180)]
+        bare_II = [composite_dF(cc, 0.0, mu_as_p, 0.87, 0.22, 0.20, 0.98, 0.45) for cc in range(180)]
+        F_I_b, F_II_b = float(max(bare_I)), float(max(bare_II))
+        peaks = [ic_I, ic_II, int(np.argmax(bare_I)), int(np.argmax(bare_II))]
+        poly_rows.append({"S": float(S), "mu_AS": mu_as_p, "peak_indices": peaks,
+                          "unstable_interior": bool(mu_as_p < 0 and min(peaks) > 0 and max(peaks) < 179),
+                          "dF_I": F_I, "dF_II": F_II, "dF_II_minus_I": F_II - F_I,
                           "bare_dF_I": F_I_b, "bare_dF_II": F_II_b, "bare_II_minus_I": F_II_b - F_I_b})
     out["polymorph_inversion"] = poly_rows
     print("\n[Polymorph] II-I barrier diff (wetting vs bare CNT):")
     for pr in poly_rows:
         print(f"  S={pr['S']:.2f}: wetting(II-I)={pr['dF_II_minus_I']:+.2f} kBT | bare(II-I)={pr['bare_II_minus_I']:+.2f} kBT")
 
-    out["runtime_sec"] = time.time() - t0
     # Save 2D FES & committor fields for R0a, R0b, R1, R2a (compact float32)
     npz_d = {}
     for kname in ["R0a_fake_2step_separable", "R0b_nonwetting_1step", "R1_thermo_adiabatic_2step", "R2a_dynamic_slow_shell", "R3_metastable_ripening"]:
@@ -867,8 +1023,9 @@ def run_all():
         npz_d[kname + "_q"] = qk.reshape(nck, nak).astype(np.float32)
     np.savez_compressed(os.path.join(DATA_DIR, "master_eq_fields.npz"), **npz_d)
     with open(os.path.join(DATA_DIR, "master_eq_results.json"), "w") as f:
-        json.dump(out, f, indent=2)
-    print(f"\nSaved {DATA_DIR}/master_eq_results.json in {out['runtime_sec']:.2f} s")
+        json.dump(out, f, indent=2, allow_nan=False)
+        f.write("\n")
+    print(f"\nSaved {DATA_DIR}/master_eq_results.json")
 
 
 if __name__ == "__main__":

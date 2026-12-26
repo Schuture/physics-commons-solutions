@@ -1,243 +1,333 @@
 #!/usr/bin/env python3
-"""
-Post-analysis & figure generation for PC-002223:
-  - Matched-c0 and regression-controlled committor partial derivative dq/da|_c
-  - Exact WHAM c=0 free-energy profile inspection (amorphous basin check)
-  - Supersaturation slope d ln J / d mu (with error bars) for R0 vs R1
-  - Clean matplotlib figures in submission/PC-002223/figures/
-"""
-import csv, json, math, os
+"""Refit the archived shooting data, check lattice proxies and plot PC-002223."""
+import csv
+import json
+import math
+import os
+from pathlib import Path
+
+for key in ("OMP_NUM_THREADS", "OPENBLAS_NUM_THREADS", "MKL_NUM_THREADS"):
+    os.environ[key] = "1"
+os.environ.setdefault("MPLCONFIGDIR", str(Path(".tmp/matplotlib").resolve()))
+
 import numpy as np
 import matplotlib
 matplotlib.use("Agg")
-import matplotlib.pyplot as plt
+from matplotlib import pyplot as plt, ticker
+from matplotlib.lines import Line2D
+from lattice_diagnostics import fit_hc1, cutoff_audit
 
-OUT_DIR = os.path.dirname(os.path.abspath(__file__))
-DATA_DIR = os.path.join(OUT_DIR, "data")
-FIG_DIR = os.path.join(OUT_DIR, "figures")
-WORK_DIR = os.path.abspath(".tmp/nucl-2step")
-os.makedirs(FIG_DIR, exist_ok=True)
+ROOT = Path(__file__).resolve().parent
+DATA = ROOT / "data"
+FIG = ROOT / "figures"
+SETTINGS = ("R0_nonwetting", "R1_wet_fast_rot", "R2_wet_slow_rot", "R3_ripening")
+BLUE, ORANGE, GREEN, PURPLE = "#145D89", "#C34E12", "#007D70", "#80529E"
+COLORS = (BLUE, ORANGE, GREEN, PURPLE)
+INK = "#162C3E"
 
-with open(os.path.join(DATA_DIR, "master_eq_results.json")) as f:
-    me = json.load(f)
-with open(os.path.join(DATA_DIR, "lattice_results.json")) as f:
-    lat = json.load(f)
-fields = np.load(os.path.join(DATA_DIR, "master_eq_fields.npz"))
 
-# 1. Exact c0-controlled committor regression (OLS + HC1 SE) and matched c0 in [7, 10]
-print("=== c0-CONTROLLED COMMITTOR ANALYSIS ===")
-comm_ctrl = {}
-for name in ["R0_nonwetting", "R1_wet_fast_rot", "R2_wet_slow_rot", "R3_ripening"]:
-    src = os.path.join(WORK_DIR, f"shoot_{name}_committor.csv")
-    rows = []
-    with open(src) as f:
-        for r in csv.DictReader(f):
-            rows.append({k: float(v) for k, v in r.items()})
-    # Copy compact CSV into submission data/
-    dst = os.path.join(DATA_DIR, f"committor_{name}.csv")
-    with open(src) as fs, open(dst, "w") as fd:
-        fd.write(fs.read())
-    c0 = np.array([r["c0"] for r in rows])
-    a0 = np.array([r["a0"] for r in rows])
-    q = np.array([r["q_hat"] for r in rows])
-    X = np.column_stack([np.ones_like(c0), c0, a0])
-    beta, *_ = np.linalg.lstsq(X, q, rcond=None)
-    resid = q - X @ beta
-    n, k = X.shape
-    XtX_inv = np.linalg.inv(X.T @ X)
-    # HC1 robust covariance
-    S = (n / (n - k)) * (X.T * (resid ** 2)) @ X
-    cov = XtX_inv @ S @ XtX_inv
-    se = np.sqrt(np.diag(cov))
-    # Matched c0 slice [7, 10]
-    m_lo = (c0 >= 7) & (c0 <= 10)
-    a_med = float(np.median(a0[m_lo])) if np.any(m_lo) else 0.0
-    low_a = m_lo & (a0 <= a_med)
-    hi_a = m_lo & (a0 > a_med)
-    q_low = float(np.mean(q[low_a])) if np.any(low_a) else float("nan")
-    q_hi = float(np.mean(q[hi_a])) if np.any(hi_a) else float("nan")
-    c_low = float(np.mean(c0[low_a])) if np.any(low_a) else float("nan")
-    c_hi = float(np.mean(c0[hi_a])) if np.any(hi_a) else float("nan")
-    al_m = float(np.mean(a0[low_a])) if np.any(low_a) else float("nan")
-    ah_m = float(np.mean(a0[hi_a])) if np.any(hi_a) else float("nan")
-    # Logistic-like check: Spearman rank correlation of q with a0 inside c0 in [7,10]
-    comm_ctrl[name] = {
-        "n_cfg": int(n),
+def shooting_fit(path):
+    """Original linear adjustment plus a separate intercept for each c0."""
+    with path.open() as f:
+        rows = list(csv.DictReader(f))
+    def column(key):
+        return np.array([float(r[key]) for r in rows])
+
+    c0, a0 = column("c0"), column("a0")
+    total = column("toA") + column("toB")
+    if np.any(total == 0):
+        raise ValueError("configuration has no decided shots")
+    q = column("toB") / total
+    np.testing.assert_allclose(column("q_hat"), q, atol=1e-6)
+    beta, se = fit_hc1(np.column_stack([np.ones_like(c0), c0, a0]), q)
+    # Controls exactly for discrete core size, still imposes a common shell slope.
+    design = np.column_stack([c0[:, None] == np.unique(c0), a0])
+    b_cat, se_cat = fit_hc1(design, q)
+
+    # Keep the original descriptive split. The core means need not agree.
+    selected = (c0 >= 7) & (c0 <= 10)
+    med = np.median(a0[selected])
+    lo, hi = selected & (a0 <= med), selected & (a0 > med)
+    pairs = set(zip(c0.astype(int).tolist(), a0.astype(int).tolist()))
+    return {
+        "n_cfg": len(rows), "n_shots": int(np.sum(total + column("undec"))),
+        "undecided": int(np.sum(column("undec"))),
+        "distinct_c0_a0_pairs": len(pairs),
+        "c0_range": [int(c0.min()), int(c0.max())],
+        "a0_range": [int(a0.min()), int(a0.max())],
         "ols_intercept": float(beta[0]),
         "ols_dq_dc": float(beta[1]), "ols_dq_dc_se": float(se[1]),
         "ols_dq_da": float(beta[2]), "ols_dq_da_se": float(se[2]),
-        "t_dq_da": float(beta[2] / se[2]) if se[2] > 0 else 0.0,
+        "t_dq_da": float(beta[2] / se[2]),
+        "categorical_c_dq_da": float(b_cat[-1]),
+        "categorical_c_dq_da_se": float(se_cat[-1]),
         "matched_c7_10": {
-            "n_low": int(np.sum(low_a)), "n_hi": int(np.sum(hi_a)),
-            "c_low": c_low, "a_low": al_m, "q_low": q_low,
-            "c_hi": c_hi, "a_hi": ah_m, "q_hi": q_hi,
-            "delta_q": q_hi - q_low,
+            "n_low": int(lo.sum()), "n_hi": int(hi.sum()),
+            "c_low": float(c0[lo].mean()), "a_low": float(a0[lo].mean()),
+            "q_low": float(q[lo].mean()), "c_hi": float(c0[hi].mean()),
+            "a_hi": float(a0[hi].mean()), "q_hi": float(q[hi].mean()),
+            "delta_q": float(q[hi].mean() - q[lo].mean()),
         },
-    }
-    print(f"  {name:18s}: dq/dc={beta[1]:+.4f}+-{se[1]:.4f}, dq/da={beta[2]:+.5f}+-{se[2]:.5f} (t={beta[2]/se[2]:+.2f}) | c0 in [7,10]: (<c>={c_low:.1f},<a>={al_m:.1f},q={q_low:.3f}) -> (<c>={c_hi:.1f},<a>={ah_m:.1f},q={q_hi:.3f}), dq={q_hi-q_low:+.3f}")
+    }, pairs
 
-# 2. WHAM c=0 profile inspection
-print("\n=== WHAM F(c=0, a) PROFILES ===")
-for name in ["R0_nonwetting", "R1_wet_fast_rot", "R3_ripening"]:
-    prof = lat["us_wham_c0"][name]["F_c0_profile"]
-    # sample every ~6th point
-    step = max(1, len(prof) // 10)
-    pts = [(a, round(F, 2)) for a, F in prof[::step]] + [(prof[-1][0], round(prof[-1][1], 2))]
-    # Check any drop > 0.5 kBT after a peak
-    vals = [F for _, F in prof]
-    as_ = [a for a, _ in prof]
-    pk_i = int(np.argmax(vals))
-    drop = vals[pk_i] - min(vals[pk_i:]) if pk_i < len(vals) - 1 else 0.0
-    print(f"  {name:18s}: max={vals[pk_i]:.2f} at a={as_[pk_i]}, drop_after_max={drop:.2f} | pts={pts}")
 
-# 3. Supersaturation slope d ln J / d mu in 3D lattice-gas (with Poisson SE = 1/sqrt(n_done))
-print("\n=== 3D LATTICE-GAS SUPERSATURATION SLOPE d ln J / d mu ===")
-ss_slopes = {}
-for name in ["R0", "R1"]:
-    rows = lat["supersaturation_sweep"][name]
-    # Keep well-sampled points (n_done >= 10) for reliable slope, report all!
-    mus = np.array([r["mu"] for r in rows if r["n_done"] >= 10])
-    lnJ = np.array([math.log(r["J_rate"]) for r in rows if r["n_done"] >= 10])
-    se_lnJ = np.array([1.0 / math.sqrt(r["n_done"]) for r in rows if r["n_done"] >= 10])
-    w = 1.0 / (se_lnJ ** 2)
-    # Weighted linear regression
-    xb = np.sum(w * mus) / np.sum(w)
-    yb = np.sum(w * lnJ) / np.sum(w)
-    slope = float(np.sum(w * (mus - xb) * (lnJ - yb)) / np.sum(w * (mus - xb) ** 2))
-    slope_se = float(1.0 / math.sqrt(np.sum(w * (mus - xb) ** 2)))
-    # Also all-points including n_done=1 for R1
-    mus_all = np.array([r["mu"] for r in rows])
-    lnJ_all = np.array([math.log(r["J_rate"]) for r in rows])
-    slope_all = float(np.polyfit(mus_all, lnJ_all, 1)[0])
-    ss_slopes[name] = {"slope_n10": slope, "slope_n10_se": slope_se, "slope_all": slope_all, "n_pts_used": int(len(mus))}
-    print(f"  {name}: d(ln J)/dmu (n_done>=10) = {slope:.2f} +- {slope_se:.2f} ({len(mus)} pts) | all-pts = {slope_all:.2f}")
+def log_rate_slope(rows):
+    """Descriptive legacy fit with weights equal to the number of completions."""
+    mu = np.array([r["mu"] for r in rows])
+    logs = np.log([r["J_rate"] for r in rows])
+    counts = np.array([r["n_done"] for r in rows])
+    use = counts >= 10
+    x, y, w = mu[use], logs[use], counts[use]
+    dx, dy = x - np.average(x, weights=w), y - np.average(y, weights=w)
+    den = np.sum(w * dx**2)
+    return {"slope_n10": float(np.sum(w * dx * dy) / den),
+            "slope_n10_se": float(1.0 / math.sqrt(den)),
+            "slope_all": float(np.polyfit(mu, logs, 1)[0]),
+            "n_pts_used": int(use.sum()), "used_mu": x.tolist()}
 
-# Save analysis summary JSON
-with open(os.path.join(DATA_DIR, "lattice_analysis.json"), "w") as f:
-    json.dump({"committor_controlled": comm_ctrl, "ss_slopes": ss_slopes}, f, indent=2)
 
-# ---------------------------------------------------------------------------
-# FIGURE 1: Disguised 1-step (R0a) vs Adiabatic Wetting (R1) vs Dynamic 2-step (R2a)
-#           in (n, c) vs orthogonal (c, a) with exact committor q(c, a) contours!
-# ---------------------------------------------------------------------------
-fig, axes = plt.subplots(2, 3, figsize=(13.5, 7.8))
-panels = [
-    ("R0a_fake_2step_separable", "R0a: Separable 'fake 2-step'\n(E_th=1.00, A=1.000, η_q=0.000)"),
-    ("R1_thermo_adiabatic_2step", "R1: (D_a,D_ord,D_dir)=(60, 0.5, 0.2)\n(E_th=24.1, A=0.991, η_q=0.010)"),
-    ("R2a_dynamic_slow_shell", "R2a: same FES, (0.2, 2.0, 0.01)\n(E_th=1358, A=0.092, η_q=0.671)"),
-]
-for col, (key, title) in enumerate(panels):
-    F = fields[key + "_F"]
-    q = fields[key + "_q"]
-    nc, na = F.shape
-    c_arr, a_arr = np.meshgrid(np.arange(nc), np.arange(na), indexing="ij")
-    # Row 0: orthogonal (c, a) with exact committor contours
-    ax = axes[0, col]
-    im = ax.contourf(c_arr, a_arr, np.clip(F, 0, 28), levels=15, cmap="viridis_r")
-    cs = ax.contour(c_arr, a_arr, q, levels=[0.1, 0.3, 0.5, 0.7, 0.9], colors="white", linewidths=[0.9, 1.0, 2.0, 1.0, 0.9])
-    ax.clabel(cs, fmt="q=%.1f", fontsize=7)
-    ax.set_xlim(0, 52); ax.set_ylim(0, 40)
-    ax.set_xlabel("Crystal core size c"); ax.set_ylabel("Amorphous shell a = n − c")
-    ax.set_title(title, fontsize=9.5)
-    # Overlay mean eq vs TPE curve
-    crv = me["regime_curves"][key]
-    ax.plot(crv["c"], crv["a_eq"], "k--", lw=1.5, label="⟨a⟩_eq(c)")
-    ax.plot(crv["c"], crv["a_tpe"], "r-", lw=1.8, label="⟨a⟩_TPE(c)")
-    if col == 0:
-        ax.legend(loc="upper right", fontsize=7.5, framealpha=0.85)
-    # Row 1: projected (n_o = c, n = c + a) showing why naive projection misleads!
-    ax2 = axes[1, col]
-    ax2.plot(crv["c"], np.array(crv["c"]) + np.array(crv["a_eq"]), "k--", lw=1.6, label="⟨n⟩_eq = c + ⟨a⟩_eq")
-    ax2.plot(crv["c"], np.array(crv["c"]) + np.array(crv["a_tpe"]), "r-", lw=1.9, label="⟨n⟩_TPE = c + ⟨a⟩_TPE")
-    ax2.plot([0, 52], [0, 52], "gray", ls=":", lw=1.2, label="Bare CNT (n = c)")
-    ax2.set_xlim(0, 52); ax2.set_ylim(0, 68)
-    ax2.set_xlabel("Crystal-like molecules c (= n_o)")
-    ax2.set_ylabel("Largest cluster size n (= c + a)")
-    ax2.set_title(f"Projection onto (n_o, n) [Salvalaglio axes]", fontsize=9)
-    ax2.grid(alpha=0.25)
-    if col == 0:
-        ax2.legend(loc="upper left", fontsize=7.5)
-plt.tight_layout()
-plt.savefig(os.path.join(FIG_DIR, "fig1_master_eq_regimes.png"), dpi=140)
-plt.close()
+def analyze(lat):
+    fits, pairs = {}, {}
+    for name in SETTINGS:
+        fits[name], pairs[name] = shooting_fit(DATA / f"committor_{name}.csv")
+    slopes = {name: log_rate_slope(rows) for name, rows in lat["supersaturation_sweep"].items()}
+    checks = cutoff_audit(lat, fits, DATA / "lattice_paths.npz")
+    shared = sorted(pairs[SETTINGS[0]] & pairs[SETTINGS[1]])
+    checks["R0_R1_shared_c0_a0_pairs"] = shared
+    print("Observed (c0, a0) pairs shared by R0 and R1:", shared)
+    for name in SETTINGS:
+        m = checks["production"][name]
+        c = fits[name]
+        print(f"{name:18s} shell={m['mean_da_tpe']['estimate']:.4f} "
+              f"loop={m['L_dyn']['estimate']:.4f} (n={m['n_loop']}) "
+              f"all-path loop={m['L_dyn_all_successes']['estimate']:.4f} "
+              f"shell slope={c['ols_dq_da']:.6f} +/- {c['ols_dq_da_se']:.6f}")
+    print("R1 minus R0, independent-fit approximation:", checks["slope_contrast"])
+    print("Categorical c0 check:", checks["slope_contrast_categorical_c"])
+    result = {"committor_controlled": fits, "ss_slopes": slopes, "cutoff_audit": checks}
+    (DATA / "lattice_analysis.json").write_text(json.dumps(result, indent=2, allow_nan=False) + "\n")
+    return result
 
-# ---------------------------------------------------------------------------
-# FIGURE 2: Supersaturation sweep & Polymorph inversion (exact master eq!)
-# ---------------------------------------------------------------------------
-fig, (ax1, ax2, ax3) = plt.subplots(1, 3, figsize=(13.5, 4.1))
-for key, lbl, col in [
-    ("R0b_nonwetting", "R0b non-wetting", "C0"),
-    ("R1_wetting_adiabatic", "R1 wetting (D_a=60)", "C1"),
-    ("R2a_wetting_slow_shell", "R2a wetting (D_a=0.2)", "C3"),
-]:
-    rows = me["supersaturation_sweep"][key]["rows"]
-    ax1.plot([r["inv_lnS2"] for r in rows], [r["ln_kAB"] for r in rows], "o-", color=col, label=lbl, ms=4)
-ax1.set_xlabel(r"$1 / (\ln S)^2$"); ax1.set_ylabel(r"$\ln k_{AB}$")
-ax1.set_title(r"Rate vs $1/(\ln S)^2$ ($S < S_A = 3.39$)")
-ax1.legend(fontsize=8); ax1.grid(alpha=0.25)
 
-for key, lbl, col in [
-    ("R0b_nonwetting", "R0b non-wetting", "C0"),
-    ("R1_wetting_adiabatic", "R1 wetting (D_a=60)", "C1"),
-    ("R2a_wetting_slow_shell", "R2a wetting (D_a=0.2)", "C3"),
-]:
-    rows = me["supersaturation_sweep"][key]["rows"]
-    ax2.plot([r["S"] for r in rows], [r["a_TS"] for r in rows], "s-", color=col, label=lbl, ms=4)
-ax2.set_xlabel(r"Supersaturation $S$ ($S_A = 3.39$)"); ax2.set_ylabel(r"$\langle a \rangle_{\mathrm{TS}}$")
-ax2.set_title("TS amorphous shell vs S (< S_A)")
-ax2.legend(fontsize=8); ax2.grid(alpha=0.25)
+def polish(ax):
+    ax.set_axisbelow(True)
+    ax.grid(axis="y", color="#DBE2E7", linewidth=0.7)
+    ax.tick_params(length=3, color="#94A7B5")
 
-pr = me["polymorph_inversion"]
-ax3.plot([r["S"] for r in pr], [r["bare_II_minus_I"] for r in pr], "k--o", ms=4, label="Bare CNT (a = 0)")
-ax3.plot([r["S"] for r in pr], [r["dF_II_minus_I"] for r in pr], "r-s", ms=4, label="Wetting shell (S < S_A)")
-ax3.axhline(0, color="gray", ls=":", lw=1)
-ax3.set_xlabel(r"Supersaturation $S$"); ax3.set_ylabel(r"$\beta(\Delta F^*_{II} - \Delta F^*_I)$")
-ax3.set_title("Polymorph gap via unstable wetting")
-ax3.legend(fontsize=8); ax3.grid(alpha=0.25)
-plt.tight_layout()
-plt.savefig(os.path.join(FIG_DIR, "fig2_observables_and_polymorph.png"), dpi=140)
-plt.close()
 
-# ---------------------------------------------------------------------------
-# FIGURE 3: Explicit-particle 3D Potts Lattice-Gas verification
-# ---------------------------------------------------------------------------
-fig, (ax1, ax2, ax3) = plt.subplots(1, 3, figsize=(13.5, 4.1))
-for key, lbl, col in [
-    ("R0_nonwetting", "R0 (J_iso=0.00)", "C0"),
-    ("R1_wet_fast_rot", "R1 (J_iso=0.55, p_rot=0.8)", "C1"),
-    ("R2_wet_slow_rot", "R2 (J_iso=0.55, p_rot=0.1)", "C2"),
-    ("R3_ripening", "R3 (J_iso=0.95, bistable)", "C3"),
-]:
-    prof = lat["production_4regimes"][key]["profile"]
-    cs = [r["c"] for r in prof if r["tpe_n"] >= 20 and r["c"] <= 20]
-    das = [r["da_tpe"] for r in prof if r["tpe_n"] >= 20 and r["c"] <= 20]
-    ax1.plot(cs, das, "o-", color=col, ms=3.5, label=lbl)
-ax1.axhline(0, color="gray", ls=":", lw=1)
-ax1.set_xlabel("Crystal-like core c"); ax1.set_ylabel(r"$\Delta a_{\mathrm{TPE}}(c) = \langle a\rangle_{\mathrm{TPE}} - \langle a\rangle_{\mathrm{eq}}$")
-ax1.set_title("3D lattice-gas: reactive shell excess")
-ax1.legend(fontsize=7.5); ax1.grid(alpha=0.25)
+def save(fig, name):
+    fig.savefig(FIG / name, dpi=160, bbox_inches="tight", pad_inches=0.10)
+    plt.close(fig)
 
-for key, lbl, col in [
-    ("R0_nonwetting", "R0 (J_iso=0.00)", "C0"),
-    ("R1_wet_fast_rot", "R1 (J_iso=0.55, p_rot=0.8)", "C1"),
-    ("R3_ripening", "R3 (J_iso=0.95, bistable)", "C3"),
-]:
-    pr_c0 = lat["us_wham_c0"][key]["F_c0_profile"]
-    ax2.plot([x[0] for x in pr_c0], [x[1] for x in pr_c0], "-", color=col, lw=1.8, label=lbl)
-ax2.set_xlabel("Amorphous cluster size a (at c = 0)"); ax2.set_ylabel(r"$\beta \Delta F(0, a)$")
-ax2.set_title("2D US+WHAM: c=0 amorphous profile")
-ax2.legend(fontsize=7.5); ax2.grid(alpha=0.25)
 
-# FSS panel: R0 vs R1 L_dyn & da_TPE vs L
-for key, lbl, col in [("R0_nonwetting", "R0 (non-wetting)", "C0"), ("R1_wet_fast_rot", "R1 (unstable wetting)", "C1")]:
-    rows = lat["finite_size_scaling"][key]
-    Ls = [int(r["L"]) for r in rows]
-    ax3.plot(Ls, [r["mean_da_tpe"] for r in rows], "o-", color=col, label=lbl + " Δa_TPE")
-    ax3.plot(Ls, [r["L_dyn"] for r in rows], "s--", color=col, alpha=0.65, label=lbl + " L_dyn")
-ax3.set_xlabel("Box size L (N = L³)"); ax3.set_ylabel("Kinetic two-step signature")
-ax3.set_title("Finite-size invariance (L=12..24)")
-ax3.legend(fontsize=7.2); ax3.grid(alpha=0.25)
-plt.tight_layout()
-plt.savefig(os.path.join(FIG_DIR, "fig3_3d_lattice_gas.png"), dpi=140)
-plt.close()
-print("\nGenerated 3 figures in", FIG_DIR)
+def plot_fields(me):
+    panels = [
+        ("R0a_fake_2step_separable", "A   Separable control"),
+        ("R1_thermo_adiabatic_2step", "B   Fast shell"),
+        ("R2a_dynamic_slow_shell", "C   Same energy as B, new rates"),
+    ]
+    fig, axes = plt.subplots(2, 3, figsize=(12.8, 7.0), layout="constrained",
+                             gridspec_kw={"height_ratios": [1.15, 1]})
+    with np.load(DATA / "master_eq_fields.npz") as fields:
+        for col, (key, title) in enumerate(panels):
+            F, q = fields[key + "_F"], fields[key + "_q"]
+            c, a = np.indices(F.shape)
+            ax = axes[0, col]
+            im = ax.contourf(c, a, np.clip(F, 0, 28), levels=np.arange(0, 29, 2),
+                             cmap="viridis_r")
+            cs = ax.contour(c, a, q, levels=[0.1, 0.3, 0.5, 0.7, 0.9], colors="white",
+                            linewidths=[0.7, 0.9, 2.0, 0.9, 0.7])
+            # Place all levels in the visible region even when the grid
+            # extends well above it.
+            labels = [(int(np.argmin(np.abs(q[:53, ia] - level))), ia)
+                      for level, ia in zip(cs.levels, (8, 24, 13, 27, 16))]
+            ax.clabel(cs, manual=labels, fmt="%.1f", fontsize=8)
+            ax.set(xlim=(0, 52), ylim=(0, 40), xlabel="Crystal count c")
+            if col == 0:
+                ax.set_ylabel("Disordered count a")
+            r = me["regimes"][key]
+            subtitle = (rf"$\mathcal{{A}}={r['adiabaticity_A']:.3f}$"
+                        + "     " + rf"$\eta_q={r['eta_q']:.3f}$")
+            ax.set_title(title + "\n" + subtitle, loc="left", pad=9)
+            curve = me["regime_curves"][key]
+            cx = np.array(curve["c"])
+            ax2 = axes[1, col]
+            polish(ax2)
+            ax2.plot([0, 52], [0, 52], ":", color="#687C8A", lw=1.2, label="n = c")
+            ax2.plot(cx, cx + curve["a_eq"], "--", lw=1.9, color=BLUE,
+                     label="Equilibrium mean", zorder=3)
+            # Draw only slices with positive reactive occupation.
+            sel = (cx < r["c_B"]) & ((cx > 0) | (r["A_set"] == "origin"))
+            ax2.plot(cx[sel], (cx + curve["a_tpe"])[sel], lw=2.0, color=ORANGE,
+                     label="Reactive mean")
+            ax2.set(xlim=(0, 52), ylim=(0, 68), xlabel="Crystal count c")
+            if col == 0:
+                ax2.set_ylabel("Cluster size n = c + a")
+                ax2.legend(loc="upper left", fontsize=8.5)
+    bar = fig.colorbar(im, ax=axes[0, :], pad=0.015, shrink=0.86, ticks=[0, 7, 14, 21, 28])
+    bar.set_label(r"$\beta\Delta F$ (clipped to 0–28)")
+    save(fig, "fig1_master_eq_regimes.png")
+
+
+def plot_sweeps(me):
+    fig, axes = plt.subplots(1, 3, figsize=(13.1, 3.85), layout="constrained")
+    for ax in axes:
+        polish(ax)
+    for key, lbl, col in [
+        ("R0b_nonwetting", "R0b", BLUE),
+        ("R1_wetting_adiabatic", "R1", ORANGE),
+        ("R2a_wetting_slow_shell", "R2a", PURPLE),
+    ]:
+        rows = me["supersaturation_sweep"][key]["rows"]
+        for ax, x, y in [(axes[0], "inv_lnS2", "ln_kAB"), (axes[1], "S", "a_TS")]:
+            ax.plot([r[x] for r in rows], [r[y] for r in rows], "o-", color=col,
+                    label=lbl, ms=4.6, lw=1.7)
+            edge = [r for r in rows if r["at_last_slice"]]
+            if edge:
+                ax.scatter([r[x] for r in edge], [r[y] for r in edge], s=25,
+                           facecolor="white", edgecolor=col, linewidth=1.2, zorder=4)
+    axes[0].set(xlabel=r"$1/(\ln S)^2$", ylabel=r"$\ln k_{AB}$")
+    axes[0].set_title("A   Rate to the fixed product set", loc="left")
+    axes[0].legend(loc="lower left", fontsize=9)
+    axes[1].set(xlabel="Supersaturation S", ylabel=r"Mean disordered count $\langle a\rangle_R$")
+    axes[1].set_title("B   Reactive occupation", loc="left")
+    axes[1].legend(handles=[Line2D([], [], marker="o", ls="none", color=INK, mfc="white",
+                                  label=r"Maximum at $c_B-1$")], loc="upper left", fontsize=8.5)
+    rows = [r for r in me["polymorph_inversion"] if r["unstable_interior"]]
+    for key, label, col, marker in [("bare_II_minus_I", "Bare core", INK, "o"),
+                                   ("dF_II_minus_I", "Shell summed out", GREEN, "s")]:
+        axes[2].plot([r["S"] for r in rows], [r[key] for r in rows],
+                     color=col, marker=marker, label=label, ms=5)
+    axes[2].set_xticks([round(r["S"], 2) for r in rows])
+    axes[2].set(xlabel="Supersaturation S", ylabel=r"$\beta(\Delta F^*_{\rm II}-\Delta F^*_{\rm I})$",
+                ylim=(0, None))
+    axes[2].set_title("C   Polymorph barrier gap", loc="left")
+    axes[2].legend(fontsize=8.5)
+    save(fig, "fig2_observables_and_polymorph.png")
+
+
+def plot_lattice(lat, analysis):
+    fig, axes = plt.subplots(1, 3, figsize=(13.6, 4.0), layout="constrained")
+    a, b, c = axes
+    for ax in axes:
+        polish(ax)
+    x = np.arange(len(SETTINGS))
+    ticks = [s[:2] for s in SETTINGS]
+    prod = analysis["cutoff_audit"]["production"]
+    for metric, label, shift, color, marker in [
+        ("mean_da_tpe", "Shell excess", -0.12, BLUE, "o"),
+        ("L_dyn", "Loop area", 0.12, ORANGE, "s")
+    ]:
+        vals = [prod[s][metric] for s in SETTINGS]
+        y = np.array([v["estimate"] for v in vals])
+        low, high = np.array([v["bootstrap_percentile_95"] for v in vals]).T
+        a.errorbar(x + shift, y, yerr=[y - low, high - y], fmt=marker, ms=5.5,
+                   lw=1.5, color=color, capsize=3.0, label=label)
+    a.axhline(0.5, ls="--", color="#9D3642", lw=1.4)
+    a.set(yscale="log", ylim=(0.35, 130), xlim=(-0.45, 3.5),
+          xlabel="Lattice setting", ylabel="Proxy value (log scale)")
+    a.set_xticks(x, ticks)
+    a.set_yticks([0.5, 1, 2, 5, 10, 20, 50, 100])
+    a.yaxis.set_major_formatter(ticker.FuncFormatter(lambda val, pos: f"{val:g}"))
+    a.yaxis.set_minor_locator(ticker.NullLocator())
+    a.legend(loc="upper left", fontsize=8.5)
+    a.set_title("A   Both proxies exceed 0.5", loc="left")
+    fits = analysis["committor_controlled"]
+    b.axhline(0, ls="--", color="#8194A4", lw=1)
+    for i, (name, col) in enumerate(zip(SETTINGS, COLORS)):
+        r = fits[name]
+        b.errorbar(i, 1000 * r["ols_dq_da"], 1000 * r["ols_dq_da_se"],
+                   fmt="o", color=col, capsize=4, lw=1.8, ms=6)
+    b.set_xticks(x, ticks)
+    b.set(xlim=(-0.45, 3.5), ylim=(-0.7, 7.5), xlabel="Lattice setting",
+          ylabel=r"Adjusted slope per site ($\times10^{-3}$)")
+    b.set_title("B   Committor slope ± 1 HC1 SE", loc="left")
+    for name, col in zip(SETTINGS, COLORS):
+        if name not in lat["us_wham_c0"]:
+            continue
+        prof = lat["us_wham_c0"][name]["F_c0_profile"]
+        c.plot(*zip(*prof), lw=1.4, color=col, label=name[:2])
+    c.set(xlabel="Disordered count a at c = 0",
+          ylabel=r"$\beta\Delta F$ from first sampled bin")
+    c.set_title("C   Finite cluster profiles", loc="left")
+    c.legend(ncol=3, fontsize=8.5, loc="lower right")
+    save(fig, "fig3_3d_lattice_gas.png")
+
+
+def plot_nacl(me):
+    """Show why the raw label persists at 15 and changes with the wall at 18."""
+    cases = me["nacl_mapping"]
+    fig, (ax, prof) = plt.subplots(1, 2, figsize=(12.2, 3.85), layout="constrained",
+                                   gridspec_kw={"width_ratios": [1, 1.08]})
+    tests = ["A < 0.85", "eta_q > 0.20", "abs(L_dyn) > 0.5", "mean_kl_tpe > 0.15"]
+    metrics = ["A", "eta_q", "L_dyn", "mean_kl_tpe"]
+    headers = [r"$\mathcal{A}<0.85$", r"$\eta_q>0.20$",
+               r"$|\mathcal{L}|>0.5$", r"$D_{\rm KL}>0.15$"]
+    ax.set_title("A   15 mol/kg   ·   R2 triggers at the original cutoff", loc="left")
+    ax.set(xlim=(-1.0, 4.05), ylim=(-0.55, 3.4))
+    ax.axis("off")
+    for j, label in enumerate(headers):
+        ax.text(j + 0.5, 2.92, label, ha="center", va="bottom", fontsize=10)
+    for i, tag in enumerate(("fast_shell", "matched", "slow_shell")):
+        row = cases["m15_molkg"]["mobility_sensitivity"][tag]
+        y = 2.02 - 0.92*i
+        ax.text(-0.10, y + 0.41, ["Fast", "Matched", "Slow"][i], ha="right", va="center")
+        for j, metric in enumerate(metrics):
+            triggered = tests[j] in row["R2_conditions_met"]
+            fill = GREEN if triggered else "#E9EFF2"
+            ax.add_patch(plt.Rectangle((j + 0.02, y), 0.96, 0.82, facecolor=fill, edgecolor="none"))
+            text = f"{row[metric]:.2f}" if metric == "L_dyn" else f"{row[metric]:.3f}"
+            ax.text(j + 0.5, y + 0.41, text, ha="center", va="center",
+                    color="white" if triggered else INK,
+                    weight="bold" if triggered else "normal")
+    ax.text(-0.94, -0.25, "Green cells satisfy a trigger. One is sufficient for R2.",
+            ha="left", va="center", color=GREEN, fontsize=9.5)
+    d = cases["m18_molkg"]
+    x = np.arange(75, 164)
+    y = d["c0_coefficient_b"] * x**(2/3) - d["mu_AS"] * x
+    j = np.argmax(y)
+    y -= y[j]
+    polish(prof)
+    prof.plot(x, y, lw=2.0, color=INK)
+    prof.hlines(-0.5, x[j], 164, linestyles="--", color="#9D3642", lw=1.3)
+    prof.text(162, -0.38, "0.5 below peak", color="#9D3642", fontsize=8, ha="right")
+    prof.annotate("Peak at 107", (x[j], 0), xytext=(0, 9), textcoords="offset points",
+                  ha="center", fontsize=9, color=INK)
+    for row in d["matched_cutoff_scan"]:
+        amax = row["a_max"]
+        name = row["class"][:2]
+        col = ORANGE if name == "R3" else BLUE
+        h = y[x == amax][0]
+        marker = "s" if name == "R3" else "o"
+        prof.scatter(amax, h, s=58, marker=marker, edgecolor="white", zorder=4, c=col)
+        off = {80: (8, -15), 120: (5, 10), 140: (8, 7), 160: (-8, -11)}[amax]
+        prof.annotate(f"{amax} · {name}", (amax, h), xytext=off,
+                      color=col, weight="bold", fontsize=9, textcoords="offset points",
+                      ha="left" if amax < 150 else "right")
+    prof.set(xlim=(75, 164), ylim=(-5.7, 0.85),
+             xlabel="Disordered count a   ·   markers show tested walls",
+             ylabel=r"$\Delta F(0,a)-\Delta F(0,107)$  ($k_BT$ units)")
+    prof.set_title("B   18 mol/kg   ·   the endpoint changes the label", loc="left")
+    save(fig, "fig4_nacl_rule.png")
+
+
+def main():
+    me = json.loads((DATA / "master_eq_results.json").read_text())
+    lat = json.loads((DATA / "lattice_results.json").read_text())
+    analysis = analyze(lat)
+    plt.rcParams.update({
+        "font.size": 10, "axes.titlesize": 11.5, "axes.titleweight": "bold",
+        "axes.titlepad": 12, "axes.titlecolor": INK, "axes.labelcolor": INK,
+        "axes.spines.top": False, "axes.spines.right": False,
+        "axes.edgecolor": "#A0AFB9", "text.color": INK, "axes.labelpad": 6,
+        "legend.frameon": False, "xtick.color": INK, "ytick.color": INK,
+    })
+    FIG.mkdir(exist_ok=True)
+    plot_fields(me)
+    plot_sweeps(me)
+    plot_lattice(lat, analysis)
+    plot_nacl(me)
+
+
+if __name__ == "__main__":
+    main()

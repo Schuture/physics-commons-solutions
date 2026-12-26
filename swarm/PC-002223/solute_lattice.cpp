@@ -1,11 +1,11 @@
 // Explicit-particle 3D Potts Lattice-Gas model of solution crystallization
-// with tunable precursor stability, wetting, and rotational ordering rate.
+// with variable pair couplings and rotational attempt probability.
 //
 // Hamiltonian (units k_B T = 1):
 //   H = -mu * sum_i n_i - J_iso * sum_<i,j> n_i n_j - J_cry * sum_<i,j> n_i n_j delta(s_i, s_j)
 // where s_i in {0 (solvent), 1..Q (solute orientation)}, n_i = 1[s_i > 0].
 //
-// Order parameters (exact lattice analog of Salvalaglio et al. 2015 / Bulutoglu et al. 2022):
+// Order parameters for the lattice simulations:
 //   A solute site is "dense" iff it has >= m_den occupied NN (default m_den = 2; eliminates tenuous gas chains).
 //   A solute site is "crystal-like" iff it has >= m_cry NN of the exact same orientation (default m_cry = 4).
 //   n = size of largest 6-connected cluster of dense (or crystalline) solute sites.
@@ -55,7 +55,8 @@ struct Params {
     int c_B = 25;
     int c_A = 0;
     uint64_t seed = 42;
-    int n_threads = 2;
+    int n_threads = 1;
+    bool audit = false;
     // US parameters
     int n_blocks = 3000;
     int eq_blocks = 600;
@@ -279,6 +280,7 @@ Params parse_args(int argc, char **argv) {
         else if (k == "--cA") p.c_A = std::stoi(v);
         else if (k == "--seed") p.seed = std::stoull(v);
         else if (k == "--threads") p.n_threads = std::stoi(v);
+        else if (k == "--audit") p.audit = std::stoi(v) != 0;
         else if (k == "--nblocks") p.n_blocks = std::stoi(v);
         else if (k == "--eqblocks") p.eq_blocks = std::stoi(v);
         else if (k == "--submoves") p.sub_moves = std::stoi(v);
@@ -307,8 +309,12 @@ int main(int argc, char **argv) {
         std::vector<long long> cross_rot_tot(MAXC, 0), cross_ins_tot(MAXC, 0);
         std::vector<double> rho_sum(p.n_paths, 0.0);
         std::vector<long long> rho_cnt(p.n_paths, 0);
-        // Save first 40 full transition paths for L_dyn calculation in Python
-        std::vector<std::vector<std::pair<int, int>>> saved_paths(std::min(40, p.n_paths));
+        // Preserve the original loop sample (successes among launch IDs 0..39).
+        // In audit mode also retain all other successful paths and per-launch
+        // sufficient statistics for the stopped-path reference.
+        const int loop_launches = std::min(40, p.n_paths);
+        std::vector<std::vector<std::pair<int, int>>> saved_paths(p.audit ? p.n_paths : loop_launches);
+        std::vector<long long> ref_w(p.audit ? p.n_paths * MAXC : 0), ref_a(ref_w.size());
         // Store 2D (c, a) equilibrium and TPE histograms for KL divergence!
         std::vector<long long> eq_hist2d(MAXC * MAXA, 0), tpe_hist2d(MAXC * MAXA, 0);
 
@@ -353,6 +359,10 @@ int main(int argc, char **argv) {
                         eq_w_loc[c_cur] += stride;
                         eq_a_loc[c_cur] += (double)stride * a_cur;
                         eq_h_loc[c_cur * MAXA + a_cur] += stride;
+                        if (p.audit) {
+                            ref_w[ip * MAXC + c_cur] += stride;
+                            ref_a[ip * MAXC + c_cur] += (long long)stride * a_cur;
+                        }
                     }
                     if (c_cur <= p.c_A) {
                         in_tp = false;
@@ -453,7 +463,7 @@ int main(int argc, char **argv) {
         double mfpt_mle = (n_done > 0) ? sum_t_all / n_done : 0.0;
         double J_rate = (mfpt_mle > 0) ? 1.0 / (mfpt_mle * N) : 0.0;
 
-        // Compute exact conditional mean eq_a(c), tpe_a(c), KL(tpe||eq) per c, and L_dyn across saved paths!
+        // "eq" is the observed stopped-path reference, including reactive frames.
         std::vector<double> eq_a_c(MAXC, 0.0), tpe_a_c(MAXC, 0.0), kl_c(MAXC, 0.0);
         double w_tpe_sum = 0.0, mean_da = 0.0, mean_kl = 0.0, r_seq_tot = 0.0, r_rot_sum = 0.0, r_all_sum = 0.0;
         for (int c = 0; c <= std::min(MAXC - 1, p.c_B); ++c) {
@@ -488,7 +498,8 @@ int main(int argc, char **argv) {
 
         // L_dyn across saved paths
         double Ldyn_m = 0.0; int n_sp = 0;
-        for (const auto &path : saved_paths) {
+        for (int ip = 0; ip < loop_launches; ++ip) {
+            const auto &path = saved_paths[ip];
             if (path.size() < 2) continue;
             double acc = 0.0;
             for (size_t k = 1; k < path.size(); ++k) {
@@ -505,6 +516,17 @@ int main(int argc, char **argv) {
         }
         if (n_sp > 0) Ldyn_m /= n_sp;
 
+        if (p.audit) {
+            std::ofstream paths(p.out_prefix + "_paths.txt");
+            std::ofstream ref(p.out_prefix + "_reference.txt");
+            for (int ip = 0; ip < p.n_paths; ++ip) {
+                for (const auto &state : saved_paths[ip])
+                    paths << ip << " " << state.first << " " << state.second << "\n";
+                for (int c = 0; c <= std::min(MAXC - 1, p.c_B); ++c)
+                    ref << ip << " " << c << " " << ref_w[ip * MAXC + c] << " "
+                        << ref_a[ip * MAXC + c] << "\n";
+            }
+        }
         std::ofstream fs(p.out_prefix + "_summary.txt");
         fs << "L=" << p.L << " Q=" << p.Q << " mcry=" << p.m_cry << " mden=" << p.m_den
            << " Jiso=" << p.J_iso << " Jcry=" << p.J_cry << " mu=" << p.mu << " prot=" << p.p_rot
@@ -513,7 +535,7 @@ int main(int argc, char **argv) {
            << " mfpt_se=" << mfpt_se << " fpt_cv=" << fpt_cv << " J_rate=" << J_rate
            << " tpt_mean=" << tpt_m << " tpt_cv=" << tpt_cv << " amax_tpe=" << amax_m
            << " mean_da_tpe=" << mean_da << " mean_kl_tpe=" << mean_kl
-           << " L_dyn=" << Ldyn_m << " R_seq=" << r_seq_tot << "\n";
+           << " L_dyn=" << Ldyn_m << " n_loop=" << n_sp << " R_seq=" << r_seq_tot << "\n";
         fs << "# c eq_w eq_a_mean tpe_n tpe_a_mean da_tpe kl_c cross_rot cross_ins\n";
         for (int c = 0; c <= std::min(MAXC - 1, p.c_B); ++c) {
             if (eq_w_tot[c] > 0 || tpe_n_tot[c] > 0)
@@ -529,7 +551,7 @@ int main(int argc, char **argv) {
     }
 
     if (p.mode == "shoot") {
-        // Direct committor shooting across specified a_grid at fixed c = c_shoot!
+        // Shooting at observed c0,a0 sampled with harmonic restraints near the targets.
         auto a_vals = parse_ints(p.a_grid_str);
         int per_a = std::max(1, p.n_shoot_configs / (int)a_vals.size());
         struct Row { int a_tgt, c0, a0, toB, toA, undec; double qh, qse; };
