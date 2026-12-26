@@ -93,9 +93,12 @@ def main():
     ap.add_argument("--rerun", action="store_true", help="solve and save profiles (slow)")
     ap.add_argument("--jit", action="store_true", help="optional Numba assembly of Godunov matrices with --rerun")
     ap.add_argument("--replay", action="store_true", help="check the final iterate using the reference PDE solver")
+    ap.add_argument("--table", action="store_true", help="print the Markdown table in section 5.3 from saved profiles")
     ap.add_argument("--dir", type=Path, help="profile directory (read saved data or write to checks/profiles)")
     ap.add_argument("--case", choices=[label for label, _ in cases()], help="limit to one run")
     args = ap.parse_args()
+    if args.table and (args.rerun or args.replay):
+        ap.error("--table uses saved profiles alone")
     if args.dir is None:
         args.dir = (DATA.parent / "checks" if args.rerun else DATA) / "profiles"
     godunov_step = None
@@ -103,6 +106,10 @@ def main():
         if not args.rerun:
             ap.error("--jit only applies with --rerun")
         from godunov_jit import godunov as godunov_step
+    if args.table:
+        print(r"| $J$ | $B$ | $n$ | $p_{[4,0.3B]}$ | $p_{[10,0.3B]}$ | $p_{[4,90]}$ | "
+              r"$p_{\rm rhs}$ | $P_B$ | $R_C$ | $E_Q$ | $E_\lambda$ |")
+        print("|---:" * 11 + "|")
     for label, params in cases():
         if args.case and label != args.case:
             continue
@@ -117,11 +124,18 @@ def main():
         if saved["parameters"] != params:
             raise ValueError(f"Unexpected settings in {path}")
         run = saved["result"]
+        if any(run[name] != params[name] for name in ("J", "h", "alpha", "beta")):
+            raise ValueError(f"Result does not match the parameters in {path}")
         if run["n_iter"] != params["max_iter"] or len(run["profile"]["y"]) != params["k_levels"] + 1:
             raise ValueError(f"Unexpected iteration count or resolution in {path}")
         n, p, p10, p90, c = check(run)
         p_rhs = fit(run, 4, 0.30 * run["beta"], rhs=True)[1]
         ratio = comparison(run)["ratio"]
+        if args.table:
+            print(f"| {run['J']:.2f} | {run['beta']} | {n} | {p:.4f} | {p10:.4f} | {p90:.4f} | "
+                  f"{p_rhs:.4f} | {run['P0']:.5f} | {ratio:.3f} | {run['max_q_err']:.3e} | "
+                  f"{run['max_lam_int']:.3e} |")
+            continue
         print(f"{label} n={n} p={p:.4f} p[10,0.3B]={p10:.4f} p[4,90]={p90:.4f} "
               f"p_rhs={p_rhs:.4f} P_B={run['P0']:.5f} C_num={c:.5f} ratio={ratio:.3f} "
               f"max_q_err={run['max_q_err']:.3e} max_lam_int={run['max_lam_int']:.3e} "

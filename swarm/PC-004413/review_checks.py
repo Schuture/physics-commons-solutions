@@ -56,7 +56,8 @@ def archive():
         peak = -s_peak / (6 * r["C_num"] * r["beta"] ** 0.4)
         if not (math.isclose(peak, r["m_pk_pred"]) and math.isclose(-shift, r["m_m"])):
             raise ValueError("Inconsistent lower endpoint or peak substitution")
-        rows.append(dict(comparison(r), m_min=-shift, m_peak_proxy=peak,
+        rows.append(dict(comparison(r), Lambda_quad=quad, C_pred_stored=r["C_pred"],
+                         m_min=-shift, m_peak_proxy=peak,
                          below_support=peak < -shift))
     rows.sort(key=lambda r: (r["alpha"], r["J"], r["B"]))
     index = {(r["alpha"], r["J"], r["B"]): r for r in rows}
@@ -84,6 +85,9 @@ def print_table(report):
         print("| {alpha:.0f} | {J:.2f} | {B:d} | {P_B:.4f} | {Lambda_B:.4f} | "
               "{p_fit:.3f} | {C_num:.4f} | {C_pred_pastur:.4f} | {ratio:.2f} |".format(**r))
     print(f"p target = {report['p_target']:.3f}, I = {report['I_used']:.5f}")
+    zeros = [r for r in report["rows"] if r["Lambda_quad"] <= 0 and r["C_pred_stored"] == 0]
+    print(f"{len(zeros)} of {len(report['rows'])} runs have nonpositive Lam_quad "
+          "and a stored C_pred of zero.")
     for t in report["alpha0_B300_to_B1000"]:
         print("J={J:.2f} B=300 -> 1000   log-slope(P_B)={log_slope_P_B:.3f}   "
               "ratio growth factor={ratio_growth:.3f}   farther from 1: {farther_from_one}".format(**t))

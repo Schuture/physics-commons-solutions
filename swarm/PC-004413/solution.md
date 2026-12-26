@@ -2,7 +2,7 @@
 
 ## Result and scope
 
-**Partial result.** For the diagonal-controlled full replica-symmetry-broken (fRSB) phase with shifted stiffnesses of both signs, **we assume $\Lambda>0$**. Here $\Lambda=1-J^2\int_0^\infty p_a(a)a^{-2}\,da$ is the difference between marginality and the regular contribution of the local curvatures. We also assume that the double-well layer carries this entire difference in the limit (§2). The definition alone gives no strict lower bound.
+**Partial result.** For the diagonal-controlled full replica-symmetry-broken (fRSB) phase with shifted stiffnesses of both signs, **we assume $\Lambda>0$**. Here $\Lambda=1-J^2\int_0^\infty p_a(a)a^{-2}\,da$ is the difference between marginality and the regular contribution of the local curvatures. We also assume that the double-well layer carries this entire difference in the limit (§2). The definition alone gives no strict lower bound. A [separate calculation](marginality_bound.md) gives sufficient conditions for strict positivity using additional regularity of the forward diffusion and a lower bound on one scaled region.
 
 Write $B=1/T$ for inverse temperature and $b=\beta_{\rm exp}$ for the decay exponent of the Parisi diffusion coefficient $D_P$. For
 $$
@@ -257,7 +257,7 @@ Since $\mu(s,0;m)=0$, the integrable Lipschitz bound also controls drift growth.
 
 **The balance.** With the inner matching of Step 2a, $P_0$ is finite and positive. The power $1-5\alpha_s/2=(5b-13)/2$ then determines what happens to $\Delta_R$ at fixed $R$.
 
-* For $5/2<b<13/5$, every fixed $\Delta_R(y)$ tends to zero. Exhaustion would give $\Lambda=0$, contradicting the **assumed $\Lambda>0$**. If the regular part could saturate marginality, this inference would fail.
+* For $5/2<b<13/5$, $\Delta_R(y)$ tends to zero for each fixed $R$. Exhaustion would give $\Lambda=0$, contradicting the **assumed $\Lambda>0$**. If the regular part could saturate marginality, this inference would fail.
 * For $13/5<b<3$, choose a fixed $R$ with $\mathcal I_R>0$. Its contribution would diverge, contradicting $0\le\Delta_R(y)\le\Delta(y)=1$. This step needs neither a positive remainder nor the large-$R$ exhaustion.
 * At $b=13/5$ the exponent vanishes. Taking $y\to\infty$ first and then $R\to\infty$ gives
 $$
@@ -267,6 +267,12 @@ C=\left(\frac{J^2P_m(0)P_0\,\mathcal I(2/5)}{6\Lambda}\right)^{2/5}.
 $$
 
 This selects the only candidate **within the stated interval and hypotheses**. Existence of a self-consistent solution with this balance remains open.
+
+**An alternative bound from marginality.** Under extra regularity and terminal convergence hypotheses on the forward diffusion, [the marginality estimate](marginality_bound.md) gives, without assuming positivity,
+$$
+\Delta_R(y)\le \Lambda+O_R\big(y^{(1-b)/6}\big).
+$$
+It compares the finite-$y$ slope with the conditional mean of the terminal inverse curvature. A bound on the conditional variance controls how much regular weight can be lost. If one fixed box has the nonzero leading coefficient of Step 2a, its power exceeds the error power by $4(2b-5)/3$. Thus for $5/2<b<13/5$ the upper bound with $\Lambda=0$ would be violated for all sufficiently large $y$. Part 4 of the note gives a sufficient lower bound on the box contribution under further finite-time positivity and regularity assumptions. This is an alternative route to strict positivity of $\Lambda$ under the extra hypotheses. Identifying the limit with the scaled layer still requires exhaustion. We have not justified those inputs for the interacting ground state.
 
 **Why the endpoint is left open.** At $b=5/2$ the double-well scale $|m|\asymp y^{-1/2}$ coincides with the near-critical scale $\sigma^{2/3}$ and $|u|\asymp y^{-3/4}$ is of order $|m|^{3/2}$. The frozen-well reduction in Step 2a loses its separation of scales. For example, at the critical scaling $\mu=O(y^{-1/4})$ with a smooth scaled profile, $dm\,du\,\mu_u^2$ scales as $y^{-1/2-3/4+1}=y^{-1/4}$, the same power as the formal double-well expression before weighting by the field density. Also the integral used for $K$ becomes logarithmic. We do not extrapolate this balance to $b=5/2$ or below.
 
@@ -321,7 +327,7 @@ $$
  C_{\rm num}=\frac{J^2}{2}\operatorname{median}_i\big[\bar y_i^{1.6}r_i\big],\qquad
  C_{\rm pred}=\left[\frac{J^2P_m(0)P_B\,(0.01143)}{6\Lambda_B}\right]^{2/5}.
 $$
-Here $P_m(0)$ is evaluated with the run's susceptibility, $\Lambda_B$ is its finite-temperature Pastur estimate (`Lam_pastur`), and $0.01143$ is the rounded finest $\mathcal I$ from Step 2d, kept for comparison with the posted table. These are finite-$B$ substitutions into the asymptotic formula. The stored field `C_pred` in `data/all_runs_summary.json` used `Lam_quad`, a separate direct quadrature which is even nonpositive for some runs. Dividing by that stored field would give a different or undefined ratio. `review_checks.py` recomputes the displayed predictions and ratios from unrounded run summaries, then rounds the results.
+Here $P_m(0)$ is evaluated with the run's susceptibility, $\Lambda_B$ is its finite-temperature Pastur estimate (`Lam_pastur`), and $0.01143$ is the rounded finest $\mathcal I$ from Step 2d, kept for comparison with the posted table. These are finite-$B$ substitutions into the asymptotic formula. The stored field `C_pred` in `data/all_runs_summary.json` used `Lam_quad`, a separate direct quadrature estimate. It is nonpositive in seven of the ten summaries, including both $B=300$ rows at $\alpha=0$. Those seven entries store zero for `C_pred`. Dividing by that stored field would give a different or undefined ratio. `review_checks.py` recomputes the displayed predictions and ratios from unrounded run summaries, then rounds the results.
 
 The fitted power is free in the regression. The proposed value $1.6$ already enters the amplitude statistic and the solver’s default initial rate $0.25(\bar y_i/0.8)^{-1.6}$. The fit window changes with $B$. Thus agreement of amplitudes would have limited force as an independent exponent test. Likewise, a smooth finite-temperature density inserted in the zero-temperature curvature formula can give a quartic edge at fixed $B$. This order of limits does not test the ground-state exponent.
 
@@ -350,7 +356,9 @@ The increases in $R_C$ are factors of $1.426$ and $1.275$ using unrounded number
 
 For a reproducible check of window sensitivity, `finite_checks.py` solves the finite-$B$ equations at $\alpha=0$ with the same $h,\kappa_m,\kappa_M$ as above. The four cases use 36 positive $y$ levels from $0.4$ to $B$, a stretched 401-point field grid with $|u|\le7$, and 80 iterations with early stopping disabled. The starting $(\chi,Q(0))$ is $(1.55,0.92)$ for $J=0.40$ and $(1,1.60)$ for $J=0.55$. The iteration count is held fixed across both couplings and temperatures. The historical solver schedules are not specified in full in the archive.
 
-The solver uses a finite quadrature of the local partition function, an implicit Godunov step for the backward equation and Scharfetter–Gummel fluxes for the forward equation. It updates overlap increments from marginality residuals. An uncached pass at the final iterate evaluates $Q_{\rm rhs}$, $\chi_{\rm rhs}$ and $\lambda_i=1-J^2\langle\mu_u^2\rangle_{y_i}$ at the same iterate as the saved $Q$ and $\chi$.
+The solver uses a finite quadrature of the local partition function, an implicit Godunov step for the backward equation and Scharfetter–Gummel fluxes for the forward equation. It updates overlap increments from marginality residuals. During iteration the solver can reuse terminal free energies with $m$ rounded to four decimal places for the cache key. An uncached pass at the final iterate evaluates $Q_{\rm rhs}$, $\chi_{\rm rhs}$ and $\lambda_i=1-J^2\langle\mu_u^2\rangle_{y_i}$ at the same iterate as the saved $Q$ and $\chi$.
+
+For these runs the Pastur estimate uses the zero-temperature curvature mapping of §3.1 with the finite-$B$ field density. The code interpolates the field density in $m,u$ and integrates over $t=\sqrt{1-\xi}$ on 321 points. It uses 280 logarithmically spaced curvature nodes from $10^{-5}$ to $5$, neglects the upper tail and continues $p_a(a)$ as $a^{3/2}$ below the first node. After normalization it uses trapezoidal integration of $p_a/a^2$ on the grid and integrates the continuation analytically. The assumed small-$a$ power makes this procedure unsuitable as an independent test of that power.
 
 For the diagnostic $E_Q=\max_i|Q_{{\rm rhs},i}-Q_i|$ we use all nodes. For $E_\lambda$ we take the largest $|\lambda_i|$ on interior nodes with incoming $\Delta Q_i>10^{-8}$. These residuals measure equation mismatch at a fixed discretization. They do not quantify uncertainty in the fitted exponent.
 
@@ -360,12 +368,16 @@ The saved profiles allow refitting the default interval, moving its lower limit 
 |---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
 | 0.40 | 300 | 17 | 1.5649 | 1.6640 | 1.5649 | 1.5294 | 0.31121 | 0.975 | 5.055e-03 | 4.148e-02 |
 | 0.40 | 1000 | 20 | 1.5180 | 1.5512 | 1.4752 | 1.3521 | 0.21210 | 1.294 | 5.684e-03 | 3.832e-02 |
+| 0.55 | 300 | 17 | 1.4861 | 1.5743 | 1.4861 | 1.3266 | 0.11131 | 1.314 | 9.790e-03 | 8.550e-02 |
+| 0.55 | 1000 | 20 | 1.5245 | 1.5875 | 1.4247 | 1.2089 | 0.07843 | 1.653 | 1.245e-02 | 9.535e-02 |
 
-At $J=0.40$, $B=300$, changing the lower limit gives $1.5649$ versus $1.6640$, on opposite sides of $1.600$. At $B=1000$ the same run settings give $1.5180$ on the default window and $1.4752$ with a fixed upper limit of $90$. On the default midpoints the right-hand side gives $1.3521$ instead of $1.5180$. Small absolute residuals in $Q$ can matter for a fit to its much smaller increments. The window and residual checks are reasons to avoid inferring an asymptotic exponent from these finite-$B$ estimates.
+At $J=0.40$, $B=300$, changing the lower limit gives $1.5649$ versus $1.6640$, on opposite sides of $1.600$. At $J=0.55$ even the direction of the change with $B$ depends on the window. The default fit increases from $1.4861$ to $1.5245$, whereas the fit on $[4,90]$ decreases from $1.4861$ to $1.4247$. The points inside a fixed interval also change with the grid.
+
+At $B=1000$ fitting the recomputed overlap gives $1.3521$ and $1.2089$ for $J=0.40$ and $0.55$, compared with $1.5180$ and $1.5245$ for the saved iterates. Small absolute residuals in $Q$ can matter for its much smaller increments. These checks do not separate iteration and discretization effects. Both additional series again have declining $P_B$ and increasing $R_C$, but the window and residual checks preclude a precise inference about the limiting exponent from these runs.
 
 ### 5.4 Checks with prescribed input
 
-As a test of the spectral step alone, `pastur_exact.py` uses $p_a(a)=(5/2)a^{3/2}$ on $[0,1]$ and $J=1/4$. This gives $\Lambda=0.6875$ and $2A_d/\Lambda^{5/2}=12.758166$ analytically. The grid calculation gives $D(10^{-3})/(10^{-3})^4=12.757461$. It also tests synthetic densities $(5/2+\alpha)a^{3/2+\alpha}$ with $J$ chosen to give $\Lambda=1/2$. For $\alpha=2$, changing the relative imaginary part of the spectral parameter from $10^{-9}$ to $10^{-14}$ changes the sampled slope from $5.4630$ to $8.0020$ (limiting value 8). This illustrates sensitivity to broadening at very low densities. In these tests the curvature law is supplied in advance.
+As a test of the spectral step alone, `pastur_exact.py` uses $p_a(a)=(5/2)a^{3/2}$ on $[0,1]$ and $J=1/4$. This gives $\Lambda=0.6875$ and $2A_d/\Lambda^{5/2}=12.758166$ analytically. The grid calculation gives $D(10^{-3})/(10^{-3})^4=12.757461$. It also tests synthetic densities $(5/2+\alpha)a^{3/2+\alpha}$ with $J$ chosen to give $\Lambda=1/2$. For $\alpha=2$, changing the relative imaginary part of the spectral parameter from $10^{-9}$ to $10^{-14}$ changes the sampled slope from $5.4630$ to $8.0020$ (limiting value 8). The code estimates the boundary density with $\operatorname{Im}w/(\pi J^2)$ as in the original calculation. At finite $\eta=\operatorname{Im}z$ this proxy includes an extra $\eta/(\pi J^2)$ relative to $-\operatorname{Im}g(z)/\pi$. This illustrates sensitivity to broadening at very low densities. In these tests the curvature law is supplied in advance.
 
 ## 6. What remains open
 
@@ -375,7 +387,7 @@ As a test of the spectral step alone, `pastur_exact.py` uses $p_a(a)=(5/2)a^{3/2
 
 ## 7. Reproduction
 
-Run from the directory containing this file. The first two commands use the Python standard library. Solver calculations also use NumPy and SciPy. The shell driver sets thread counts to one. It writes new results to `checks/` by default, or to the directory specified by `OUT_DIR`, leaving the archived inputs intact.
+Run from the directory containing this file. The first two commands use the Python standard library. Solver calculations also use NumPy and SciPy. The solver checks used Python 3.10.19, NumPy 2.2.6 and SciPy 1.15.3, with Numba 0.61.2 for the optional compiled step. The shell driver sets thread counts to one. It writes new results to `checks/` by default, or to the directory specified by `OUT_DIR`, leaving the archived inputs intact.
 
 ```bash
 python3 review_checks.py
@@ -387,7 +399,7 @@ bash run_all.sh --profiles
 ```
 
 * `review_checks.py` reads `data/all_runs_summary.json` and the reduced-equation normalization, and prints §5.2. Its `--out` option writes the unrounded comparisons in the format of `data/review_comparison.json`.
-* `finite_checks.py` refits the increments in `data/profiles/` and checks the stored fit, amplitude statistic and final residuals.
+* `finite_checks.py` refits the increments in `data/profiles/` and checks the stored fit, amplitude statistic and final residuals. Add `--table` to print the table in §5.3.
 * `bash run_all.sh --replay` re-evaluates each saved $(Q,\chi)$ with the reference solver, including the field-density and Pastur calculations, without repeating the iterations.
 * `bash run_all.sh --profiles` regenerates the four profiles from the model serially and is the slowest command. For a single case use `bash run_all.sh --profiles --case J0.40_B300`. Adding `--jit` to this command optionally uses Numba for the same Godunov matrix assembly. Both versions use the tridiagonal LAPACK solve.
 * The default driver runs both quick comparisons, the prescribed-density test and the original reduced-equation grid sequence. The `--smoke` variant uses smaller reduced grids and adds one small coupled solve. A successful execution tests the implementation, with no implication for the open asymptotics.

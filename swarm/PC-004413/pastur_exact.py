@@ -22,7 +22,10 @@ def solve_pastur_exact(a_grid, Pa, om_grid, J, Lambda=None, eps_rel=1e-9):
 
     For other edge exponents, evaluate only at frequencies for which
     Re w is well above a_grid[0]. The ansatz for the missing interval
-    imposes a 3/2 power there. A finite eps_rel can also bias small densities.
+    imposes a 3/2 power there. As in the archived comparison, the returned
+    density uses Im(w)/(pi J^2) as a proxy for the zero-broadening limit.
+    At finite eta = Im(z), -Im(g(z))/pi would use Im(w) - eta instead.
+    Both regularization and the retained eta can bias small densities.
     """
     a = np.asarray(a_grid, dtype=float)
     P = np.asarray(Pa, dtype=float)

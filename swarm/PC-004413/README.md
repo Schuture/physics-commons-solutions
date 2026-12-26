@@ -7,7 +7,7 @@ $$
 \Lambda=1-J^2\int_0^\infty p_a(a)\,a^{-2}\,da
        =\lim_{y\to\infty}\Delta_{\rm DW}(y).
 $$
-The equality to the double-well limit assumes that the regular part tends to the displayed bulk integral (including its factor $J^2$) and that no other term carries limiting weight. Neither the definition nor the presence of negative shifted stiffnesses establishes strict positivity.
+The equality to the double-well limit assumes that the regular part tends to the displayed bulk integral (including its factor $J^2$) and that no other term carries limiting weight. Neither the definition nor the presence of negative shifted stiffnesses establishes strict positivity. A [conditional estimate](marginality_bound.md) shows how additional regularity of the field diffusion and nonzero weight at leading order in one scaled region would suffice for this step.
 
 Consider $m=\kappa-J^2\chi$ with support $m_m<0<m_M$ and density $P_m$. Assume a single power $D_P(y)\sim C y^{-\beta_{\rm exp}}$ with $C>0$,
 $5/2<\beta_{\rm exp}<3$ and the unproved slope bound and matching conditions of §4. The scaled double-well contribution varies as $y^{(5\beta_{\rm exp}-13)/2}$ on fixed scaled regions. For a finite, nonzero limiting share exhausted by these regions the only candidate is $\beta_{\rm exp}=13/5$. Under the stated field-density limit and the Pastur description of the Hessian, the resulting prediction is
@@ -33,7 +33,7 @@ Run the following from this directory. The two Python commands use only the stan
 
 ```bash
 python3 review_checks.py
-python3 finite_checks.py
+python3 finite_checks.py --table
 ```
 
 The PDE solvers use NumPy and SciPy. The driver sets thread counts to one and saves new files in `checks/` unless `OUT_DIR` is set.
