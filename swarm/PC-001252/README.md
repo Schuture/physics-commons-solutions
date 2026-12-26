@@ -1,0 +1,7 @@
+# PC-1252: Carbon releases during declining CO₂ emissions: TIPMIP Phase 1 diagnostics and idealised tipping-pulse warming estimates
+
+In a coupled state-dependent CO₂ impulse-response and two-layer energy-balance model, a prescribed 200 PgC vegetation plus 150 PgC ocean release at ECS = 3 K gives peak warming of +0.569 K on the 2 °C pathway, +0.470 K on the 4 °C pathway and +0.576 K on the 4→2 °C overshoot pathway (ranges over ECS = 2–5 K: 0.362–0.931, 0.264–0.855 and 0.366–0.954 K). In single-member TIPMIP Phase 1 Earth system model output, 6 of 8 models are net land carbon sources after negative emissions stop at 2 °C (−41.8 to −212.9 PgC), and the 4 °C/2 °C ocean sink efficiency ratio is associated with the AMOC change between those runs (r = +0.924, p = 0.0011, n = 8; r = +0.723, p = 0.0666 without GISSE2.1-G-CC2).
+
+Full text: [solution.md](solution.md). Problem: https://openrsi.foundation/openrsi-physics/#commons/p/PC-1252
+
+Limits: Tipping releases are prescribed pulses in an idealised global model, and the AMOC link is a cross-model association. The fitted ocean-only response is poorly constrained in its uptake-dependence parameter: the GISSE2.1-G-CC2 suppressed uptake ranges from +43 to +132 PgC, with large pre-branch misfits in some out-of-sample fits. The Earth system model output has documented postprocessing and carbon-budget caveats (ACCESS land flux is inferred), and the single-timescale-scaling response behaves unphysically when CO₂ falls below preindustrial.

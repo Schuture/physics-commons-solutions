@@ -1,0 +1,10 @@
+model,amoc_piC_sv,amoc_4C_frac_end,amoc_4C_class,damoc_frac_4C_minus_2C,eta_2C_270,eta_4C_270,eta_ratio_4C_over_2C,gwl4p0_dVeg_pgc,gwl4p0_dSoil_pgc,gwl4p0_cum_Fland_pgc,gwl4p0_Fland_dCO2_ppm,gwl4p0_Fland_dT_K,oos_4C_ocn_suppression_270_pgc,oos_4C_dCO2_ppm,oos_4C_dT_CO2_K,r4to2_minus_2C_dcLand_pgc,r4to2_cum_Fland_pgc,r4to2_CO2_rebound_ppm,r4to2_dT_change_K,budget_resid_4C_pgcyr
+ACCESS-ESM1-5,18.52,-0.122,resilient_or_recovering,-0.065,0.00387,0.00212,0.547,-36.4,-41.4,-117.3,34.16,0.173,-5.5,-2.47,-0.006,,22.5,24.2,-0.27,nan
+CESM2,18.02,-0.508,severe_weakening_or_collapse,-0.358,0.00340,0.00175,0.515,8.9,22.3,29.0,-5.58,-0.045,-0.4,-0.83,0.000,-80.3,-115.5,42.7,0.67,-0.0356
+EC-Earth3-ESM-1,17.20,-0.298,moderate_persistent_weakening,-0.132,0.00401,0.00256,0.640,-48.3,17.6,-12.1,6.45,0.025,-11.8,-5.40,-0.020,-1.9,-75.5,15.3,-0.14,0.2762
+GFDL-ESM2M,23.31,-0.092,resilient_or_recovering,-0.168,0.00471,0.00266,0.564,-24.9,-146.8,-173.5,48.97,0.187,-61.7,-22.08,-0.064,-219.1,-41.8,38.2,0.18,-0.0129
+GISSE2.1-G-CC2,24.00,-0.766,severe_weakening_or_collapse,-0.696,0.00420,0.00119,0.283,,1.9,-11.7,6.05,0.013,131.8,39.54,0.151,,,,,0.0020
+IPSL-CM6-ESMCO2,11.02,-0.018,resilient_or_recovering,0.039,0.00367,0.00249,0.679,-9.0,34.6,13.8,-0.91,-0.019,-7.8,-2.58,-0.012,19.0,-119.7,17.0,-0.20,-0.0704
+MIROC-ES2L,,,no_amoc_data,,0.00361,0.00188,0.520,-57.8,32.6,-23.0,9.84,0.026,-5.3,-3.37,-0.002,-53.9,-116.6,1.8,-0.03,0.0266
+NorESM2-LM,20.55,-0.448,severe_weakening_or_collapse,-0.294,0.00367,0.00203,0.552,29.2,-85.2,-61.2,28.55,0.074,-5.1,-3.96,-0.003,-12.6,-212.9,13.4,1.16,-0.0345
+UKESM1-2,13.99,-0.316,moderate_persistent_weakening,-0.203,0.00360,0.00221,0.614,-10.3,13.7,5.1,-1.26,-0.007,-12.5,-3.63,-0.022,-94.8,4.4,20.7,-0.41,0.0106
