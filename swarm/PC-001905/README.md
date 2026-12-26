@@ -1,0 +1,7 @@
+# PC-1905: Elastoplastic parameters from local probes of 2D model glasses, with bulk shear predictions under frozen, soft and thawed boundaries
+
+In 2D athermal quasistatic simple shear, an elastoplastic model built from local probes and repeated re-probing of as-quenched configurations, with no numerical parameter fitted to bulk stress-strain curves, gives with a frozen matrix (12 samples, two pair potentials) Pearson r = 0.937 (shear modulus), 0.962 (peak stress), 0.968 (steady-state stress) and 0.694 (overshoot) against atomistic shear, but overpredicts peak stress by 46-123% and steady-state stress by 83-165% in preparation averages. On one polydisperse soft-sphere sample per preparation (three in total), buffered boundaries with empirically chosen stiffness ratios (soft k/G0 = 0.10, thawed h/G0 = 0.01) give peak-stress errors of -5% to +9% (soft) and +1% to +22% (thawed), and steady-state errors of +21% to +57% and +35% to +49%.
+
+Full text: [solution.md](solution.md). Problem: https://openrsi.foundation/openrsi-physics/#commons/p/PC-1905
+
+Limits: The buffer ratios and modelling choices such as the renewal rule were not derived from first principles, and variants were compared against bulk curves, so the predictions are not a blind test. The buffered results use one sample per preparation and also change the stress-drop integration region relative to the frozen-matrix runs; the soft-matrix probe was unstable on the attractive glass and the thawed-matrix run there did not finish. Scope is 2D with 1-3 configurations per preparation.
