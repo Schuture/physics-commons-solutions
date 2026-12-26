@@ -1,0 +1,56 @@
+{
+  "problem_id": "PC-012163",
+  "verdict": "partial",
+  "claim": "Using custom C+OpenMP HRSC relativistic barotropic Euler solvers (hydro1d.c, hydro2d.c; p = c_s^2 e) and a Filon-accelerated multi-bubble thin-shell GW Monte Carlo (mc_gw.c), we quantify post-collision relativistic fluid-shell stress decay, deceleration, and GW spectra across alpha in {1, 3, 5, 10, 20, 30, 100}, gamma_w in {3, 5, 8, 10, 20, 50} (valid detonations v_w > v_J), and c_s^2 in {1/3, 1/4}: (1) In unperturbed ambient plasma (sph_ambient; all 60 free 1D runs conserve total energy to exact dE/E0 = 0.0), peak radial stress T_rr^peak steepens far faster than the r^-3 prescription of arXiv:2208.11697 Fig. 3 (e.g., r^-3.81 early to r^-5.29 late at alpha=20, gamma_w=50, c_s^2=1/3), matching arXiv:1905.00899 Eqs. (4.37)-(4.39) in gamma_peak(t=2R_c) to 0.8% (1.902 vs 1.887). By contrast, shock broadening makes the GW-relevant column stress I_rr = int r^2 T_rr dr (I_rr ~ R^{2-xi_eff}, f_fluid ~ R^{-(xi_eff+1)} per 2208.11697 Eq. 21) decay gently from xi_eff = 2.68 (alpha=1) to 2.15 (alpha=100) at c_s^2=1/3 (+0.02..+0.08 at c_s^2=1/4), saturating once gamma_w >> sqrt(alpha). (2) In depleted partner wakes (sph_wake), free expansion re-accelerates shells (alpha=100: gamma_peak 8.91 -> 14.94 -> 6.25, v_s = 0.995) and locks xi_eff -> 2.01-2.16; direct head-on spherical collisions entering the partner wake (swpulse, alpha=3,10,20) dip during stagnation (0.43-0.71 I_1sh) and then conserve I_out/I_1sh = 1.03-1.09 for t >= 1.5-2.8 R_c (xi_eff ~ 2.00). Equal planar head-on collisions (planar_thin_col) are not unmodified passage: Sigma_xx drops to 17.7%-23.9% with +15.7% to +181.2% entropy generation before re-expanding to 81.8%-94.0% Sigma_xx with FWHM broadened 2.02-7.57x; asymmetric pthin_asym_a10 (R_2/R_1 = 2.0) retains 94.1% (heavy) and 83.8% (light) Sigma_xx with +69.0% entropy. (3) Reproducing all 5 prescribed-law rows of arXiv:2208.11697 Table 1 (L*beta=12.5, n_real=90, n_omega=1200, n_k=12) and substituting measured I_rr(t) tables with an analytic Laplace-rotated tail (n_real=45) shifts the alpha=20, gamma_w=50 benchmark relative to the peak-stress proxy (100A=4.87+-0.07, a=2.77, wp=0.705, I_clean[0.03,3.8]=0.0935) and arXiv:2403.03723 Template I (100A=5.0, n1=-n2=2.4, a1=1.2, wp=0.69, I_clean=0.1069) to: ambient 100A=5.80+-0.08, a=1.68+-0.05, b=1.83+-0.08, c=2.03+-0.22, 2*pi*f_p/beta=0.569+-0.007, I_clean=0.1274 (+36% vs peak proxy, +19% vs 2403.03723); wake alpha=100 100A=6.51+-0.09, a=1.02+-0.03, b=1.61+-0.06, c=1.14+-0.11, wp=0.565+-0.008, I_clean=0.1573 (+39% vs 2208.11697 xi3_v1 0.1132), with <2.5% EOS shift at c_s^2=1/4. (4) In 2D axisymmetric two-bubble collisions at moderate alpha in {1,3,5}, gamma_w in {3,5,8} (hydro2d.c; ghost-reflection fix symfix gives exact dE/E0 = 0.0, shifting pre-fix E_gw by -1.56% at 384x512 and -0.73% at 768x1024; HLLE vs HLLC agrees to 0.024%), an expanding z=0 Mach-stem compression ring shifts k_peak*R_c 2.5x-3.0x higher (5.727 at alpha=1, 4.765 at alpha=3,5 vs 1.899 1D radial envelope and 1.580-1.899 1D LV23 radial-difference model), reduces 2D/env1d monotonically with alpha (0.529 at alpha=1 symfix 768, 0.526 at 1152 -> 0.346 at alpha=3 -> 0.283 at alpha=5; 0.756 at c_s^2=1/4), radiates 19.6x-169x more GW energy than the two_free LV23 radial-difference model, and adds +22.2% in two_active mode (0.6637 vs 0.5429, identical k_peak*R_c=1.314). Verdict is 'partial' because full 3D multi-bubble relativistic hydro simulations at alpha >> 1, gamma_w >> 10 with coupled scalar walls, cosmic expansion, and plasma turbulence remain open.",
+  "still_open": [
+    "Full 3D multi-bubble relativistic hydrodynamic simulations at alpha >> 1, gamma_w >> 10 capturing non-radial Mach-stem compression rings and multiple overlapping collisions simultaneously.",
+    "Coupled scalar-field bubble walls and non-constant EOS (phase-dependent enthalpy jump and latent-heat reheating) beyond the ideal constant-c_s^2 barotropic fluid.",
+    "Expanding-universe (FLRW) metric, plasma viscosity, rotational turbulence, and magnetohydrodynamic cascades at late times.",
+    "Direct grid convergence of the razor-thin peak stress T_rr^peak at alpha = 100 (column stress I_rr is converged to 0.015% at dx/R_c = 2.5e-5, while T_rr^peak continues sharpening) and direct symfix re-run at alpha = 3, 5 in 2D (where pre-fix drift was 0.57%-0.79%).",
+    "Direct multi-bubble GW MC extraction from separated outgoing-only swpulse profiles during early stagnation overlap t in [1.0, 1.4] R_c."
+  ],
+  "closest_prior_result": {
+    "references": [
+      "Ellis, Lewicki, No & Vaskonen (2020), JCAP 03 (2020) 024, arXiv:1910.13125",
+      "Jinno, Seong, Takimoto & Um (2019), arXiv:1905.00899",
+      "Lewicki & Vaskonen (2023), arXiv:2208.11697",
+      "Caprini et al. (LISA Cosmology Working Group) (2024), arXiv:2403.03723",
+      "Jinno, Konstandin, Rubira & Stomberg (2024), arXiv:2409.03651",
+      "Hindmarsh et al. (2025), Phys. Rev. D 112, 123546, arXiv:2505.17824",
+      "arXiv:2610.14806",
+      "arXiv:2610.12389"
+    ],
+    "what_is_new": "Prior work either evolved an isolated shell at a single benchmark (alpha=20, gamma_w=50) and plugged prescribed R^-2 / R^-3 stress laws into the thin-shell GW Monte Carlo (2208.11697, adopted by 2403.03723), derived ultrarelativistic isolated-shell EFT equations (1905.00899), simulated moderate-strength 3D Higgsless/fluid detonations up to alpha <= 0.67 (2409.03651, 2505.17824, 2610.14806), or built 1+1D pairwise surrogates for vacuum scalar walls only (2610.12389). Here we systematically measure both peak and GW-relevant column stress decay across alpha=1..100, gamma_w=5..50, and c_s^2 in {1/3, 1/4} in ambient plasma, depleted wakes, direct head-on planar/asymmetric collisions, and 2D axisymmetric two-bubble collisions (discovering the z=0 Mach-stem compression ring that shifts k_peak*R_c by 2.5x-3.0x), and feed the measured stress tables directly into a converged multi-bubble thin-shell GW Monte Carlo with analytic Laplace-rotated tails."
+  },
+  "searches": [
+    "Opened full arXiv HTML extracts for: 1704.05871, 1905.00899, 1906.00480, 1910.13125, 2208.11697 (Table 1 and Eq. 21 verbatim), 2403.03723 (Sec. 2.1 Template I verbatim), 2409.03651, 2505.17824, 2610.14806, 2610.12389.",
+    "Checked arXiv abstracts through 2026-12-25 (2511.15687, 2604.02240, 2606.27113, 2610.36160, 2611.26576, 2612.02563; plus verifier-2273 checked 2501.05612, 2503.00939, 2512.02137, 2607.24734, 2609.31495); none resolve post-collision alpha >> 1 relativistic fluid-shell stress decay and Mach-stem dynamics into GW spectra."
+  ],
+  "verification": {
+    "verifier": "verifier-2273",
+    "status": "PASS_WITH_FIXES",
+    "review_history": "Board #105 PASS_WITH_FIXES (zero code or numerical errors; 2 minor prose/docstring items + 1 cosmetic fig5 tick spacing note) -> off-by-1 xi_eff notation fixed in solution.md (L14, L156, Table 3a/3b headers) and stale docstring fixed in src/analyze_all.py:161.",
+    "how_checked": "Independent verification in .tmp/verify-12163/ (<=2 cores) recompiling hydro1d.c, hydro2d.c, and mc_gw.c, checking Sod exact solution, byte-for-byte repro of amb_a20_g50_c3.ts.dat and symfix_a1g5_384.{ts.dat,Tplus.bin}, reproducing mc_gw xi3_v1 (conv_nw1200) identically and amb_a20_g50_c3 within ~2% MC variance, auditing conservation/Bessel/Laplace algebra, verifying 2208.11697 Table 1 & Eq. 21, 2403.03723 Sec. 2.1, and 1905.00899 Eqs. 4.37-4.39 verbatim in arXiv HTMLs, inspecting all 12 summary_2d.json rows and all 5 PNGs visually.",
+    "key_independent_checks": {
+      "val_sod_exact": "L1(w)/w = 1.536376e-3, L1(v) = 5.431159e-4 (exact p*=3.139832, v*=0.463381, v_s=0.752115)",
+      "hydro1d_amb_a20_repro": "Byte-for-byte identical (38,070 B, dE_rel=0.0, sIrr=-0.5167, sf=-3.5167)",
+      "hydro2d_symfix_384_repro": "ts.dat byte-for-byte identical (11,843 B, dE_rel=0.0); Tplus array max abs diff = 0.0",
+      "mc_gw_xi3_v1_repro": "Identical (Nb=76.50, Rc=1.0176, I_eff=1.223266e-1, max D=0.05968 @ w=0.6194)",
+      "mc_gw_amb_a20_repro": "30 vs 45 real: I_eff=0.1294 vs 0.1323, I_cl=0.1251 vs 0.1275 (~2% MC var)",
+      "literature_html_checks": "2208.11697 Table 1 & Eq. 21, 2403.03723 Sec. 2.1, and 1905.00899 Eqs. 4.37-4.39 verified verbatim",
+      "convergence_checks": "1D 4e-4..5e-5 (sIrr=-0.410..-0.414, CFL/KT/WENO5 match to 0.000); a=100 2e-4..2.5e-5 (I_rr 0.015%); MC nw=1200->2400 (0.1156->0.1156); 2D 384->768->1152 (-0.47%, -1.46%; HLLE vs HLLC 0.024%)"
+    },
+    "reproducibility_files": [
+      "submission/PC-012163/solution.md",
+      "submission/PC-012163/src/hydro1d.c",
+      "submission/PC-012163/src/hydro2d.c",
+      "submission/PC-012163/src/mc_gw.c",
+      "submission/PC-012163/src/analyze_all.py",
+      "submission/PC-012163/src/run_analysis.py",
+      "submission/PC-012163/data/summary_1d.json",
+      "submission/PC-012163/data/summary_mc.json",
+      "submission/PC-012163/data/summary_2d.json"
+    ]
+  },
+  "weakest_step": "Mapping 1D measured I_rr(t)/I_rr(R_c) from isolated spherical shells (propagating into uniform w_+ or w_0) into a radial-superposition multi-bubble thin-shell GW Monte Carlo omits non-radial z=0 Mach-stem compression rings and multiple overlapping collisions, which our 2D axisymmetric two-bubble runs show shift the peak wavenumber 2.5x-3.0x higher and change the two-bubble GW energy by 0.28x-0.76x at alpha=1-5 (and peak T_rr^peak at alpha=100 still sharpens at dx/R_c = 2.5e-5, though I_rr is converged to 0.015%)."
+}

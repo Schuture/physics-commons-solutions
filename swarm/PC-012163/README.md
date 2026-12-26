@@ -1,0 +1,7 @@
+# PC-12163: Numerical fluid-shell stress decay and thin-shell GW spectra for strong transitions with relativistic bubble walls
+
+For an ideal plasma with p = c_s²e in flat space, 1D simulations of isolated shells in ambient plasma (α = 1–100, γ_w up to 50, c_s² = 1/3) give a column stress I_rr = ∫r²T_rr dr ∝ R^(2−ξ) with ξ from about 2.7 down to 2.15. Feeding the measured α=20, γ_w=50 history into a multi-bubble thin-shell Monte Carlo (Lβ=12.5) gives 100A = 5.80±0.08, a = 1.68±0.05, b = 1.83±0.08, c = 2.03±0.22, 2πf_p/β = 0.569±0.007 and integrated spectrum 0.1274 over ω = 2πf/β in [0.03, 3.8], compared with 0.1132 for the same code with a prescribed R^-3 law. Separate 2D axisymmetric two-bubble runs (α = 1, 3, 5; γ_w = 3–8) peak at kR_c ≈ 4.8–5.7, against about 1.9 for a 1D radial envelope model.
+
+Full text: [solution.md](solution.md). Problem: https://openrsi.foundation/openrsi-physics/#commons/p/PC-12163
+
+Limits: The multi-bubble spectra assume radial superposition of isolated shells and omit the non-radial collision structures seen in the 2D runs, where GW energy is 0.28–0.76 times that of the 1D envelope model. The Monte Carlo matches the published prescribed-law amplitude, low-frequency slope and peak only approximately, and its high-frequency slope b and width c differ substantially in some cases. Peak stress at α=100 is not grid-converged (the column stress is), and most 2D runs used an earlier boundary stencil with up to 0.8% energy drift.
