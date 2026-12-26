@@ -1,0 +1,68 @@
+PC-005196 SUMMARY TABLES (UKESM1.2 TerraFIRMA + SOFIA cross-check)
+piControl (2100-2899, 800 yr): T0=13.845 C (sd=0.147, trend=+0.018 C/cen)
+  glo_aabw_80_60_z1500    : mean= -3.62 sd=1.23 trend=+0.04 Sv/cen  blk100=[-3.99, -3.14]
+  glo_aabw_50_30_z2000    : mean=-12.30 sd=1.90 trend=-0.06 Sv/cen  blk100=[-12.89, -11.21]
+  glo_aabw_30S_z2000      : mean=-10.86 sd=1.63 trend=-0.08 Sv/cen  blk100=[-11.25, -9.70]
+  atl_aabw_30S_z2500      : mean= -2.76 sd=0.63 trend=-0.03 Sv/cen  blk100=[-2.99, -2.53]
+  ip_aabw_30S_z2500       : mean= -8.70 sd=1.29 trend=-0.05 Sv/cen  blk100=[-9.05, -7.81]
+  amoc_26p5N_z500         : mean= 13.67 sd=0.93 trend=-0.02 Sv/cen  blk100=[13.28, 13.98]
+  glo_deacon_65_40_up     : mean= 31.95 sd=1.96 trend=+0.03 Sv/cen  blk100=[31.73, 32.26]
+
+BRANCH SUMMARY (first 10 yr -> last 10 yr):
+exp                                yrs          dT0   dTe   30Si   30Se   %chg    80e  AMOCe  frive  abTe   abSe
+esm-hist                           1850-2014 -0.04 +0.94  -9.72  -8.26 -23.9%  -4.01  15.75      -     -      -
+esm-up2p0                          1850-2139 -0.05 +5.87  -9.49  -2.87 -73.5%  -1.67   7.85   79.8  1.05 34.701
+esm-up2p0-gwl2p0                   1944-2444 +1.93 +2.02  -7.57  -3.10 -71.4%  -1.05  12.78   24.3  1.51 34.714
+esm-up2p0-gwl3p0                   1992-2411 +2.98 +3.71  -5.28  -2.72 -74.9%  -1.44  10.82   52.8  1.50 34.720
+esm-up2p0-gwl4p0                   2044-2544 +3.95 +5.02  -3.64  -2.86 -73.6%  -1.06   9.23   88.1  1.69 34.727
+esm-up2p0-gwl5p0                   2082-2394 +5.05 +5.63  -2.92  -2.58 -76.2%  -1.09   7.97      -     -      -
+esm-up2p0-gwl6p0                   2137-2639 +6.00 +7.00  -2.73  -2.86 -73.6%  -1.21   6.78  150.9  1.82 34.730
+esm-up2p0-gwl2p0-50y-dn1p0         1994-2053 +1.87 +1.29  -5.41  -4.38 -59.6%  -1.65  10.83      -     -      -
+esm-up2p0-gwl2p0-50y-dn2p0         1994-2127 +1.88 -0.82  -5.48  -6.85 -36.9%  -7.61  15.31    6.8  0.93 34.688
+esm-up2p0-gwl3p0-50y-dn2p0         2044-2126 +2.95 +1.53  -3.83  -3.16 -70.9%  -1.53  10.88   17.0  1.03 34.699
+esm-up2p0-gwl4p0-50y-dn1p0         2096-2406 +4.30 +1.57  -3.04  -2.72 -75.0%  -1.50  14.20   22.6  1.50 34.721
+esm-up2p0-gwl4p0-50y-dn2p0         2095-2342 +4.23 -0.84  -3.33  -3.28 -69.8%  -2.93  19.02    7.5  1.39 34.716
+esm-up2p0-gwl4p0-50y-dn2p0-gwl2p0  2233-2394 +1.86 +1.50  -3.31  -2.99 -72.4%  -1.36  15.27   14.9  1.49 34.720
+
+ZERO-EMISSION STABILIZATION EXPONENTIAL FITS (30S AABW):
+  esm-up2p0-gwl2p0    : A_inf= -2.94+/-0.06 Sv (-72.9%), tau= 68.9+/-5.5 yr, R2=0.590, last100=-2.96 [-3.11,-2.83]
+  esm-up2p0-gwl3p0    : A_inf= -2.54+/-0.06 Sv (-76.6%), tau= 64.9+/-8.4 yr, R2=0.408, last100=-2.59 [-2.69,-2.48]
+  esm-up2p0-gwl4p0    : A_inf= -2.64+/-0.05 Sv (-75.7%), tau= 76.6+/-20.1 yr, R2=0.123, last100=-2.74 [-2.80,-2.68]
+  esm-up2p0-gwl5p0    : A_inf= -1.87+/-2.47 Sv (-82.8%), tau=466.0+/-1244.0 yr, R2=0.058, last100=-2.61 [-2.67,-2.54]
+  esm-up2p0-gwl6p0    : A_inf= -2.71+/-0.04 Sv (-75.0%), tau= 65.3+/-43.1 yr, R2=0.020, last100=-2.72 [-2.77,-2.66]
+
+DENSITY-COLLAPSE VS GMST PREDICTOR COMPARISON (80-60S sinking, n=3153 yr across 10 runs):
+  dT            : RMS_gap(noncool-cool)= 0.84 Sv (w=348) | r=+0.360 rho=+0.226 | sigmoid_R2=0.381
+  ds0_rs        : RMS_gap(noncool-cool)= 0.24 Sv (w=423) | r=-0.535 rho=-0.358 | sigmoid_R2=0.707
+  ds2_rs        : RMS_gap(noncool-cool)= 0.13 Sv (w=421) | r=-0.423 rho=-0.279 | sigmoid_R2=0.712
+  ds0_rc        : RMS_gap(noncool-cool)= 0.25 Sv (w=406) | r=-0.561 rho=-0.389 | sigmoid_R2=0.708
+  ds0_fs        : RMS_gap(noncool-cool)= 0.74 Sv (w=456) | r=-0.358 rho=-0.149 | sigmoid_R2=0.578
+  S_ross_shelf  : RMS_gap(noncool-cool)= 0.40 Sv (w=463) | r=-0.315 rho=-0.127 | sigmoid_R2=0.678
+  friv          : RMS_gap(noncool-cool)= 0.14 Sv (w=395) | r=+0.290 rho=+0.224 | sigmoid_R2=0.235
+  brine         : RMS_gap(noncool-cool)= 0.25 Sv (w=350) | r=+0.275 rho=+0.227 | sigmoid_R2=0.127
+
+MATCHED-dT HYSTERESIS GAPS (30S AABW [Sv], block-bootstrap L=10 yr 95% CI):
+  dT=-0.5C: 2dn2= -5.54[-6.03,-5.09](n=23) 4dn2= -2.65[-2.85,-2.44](n=21)
+  dT=+0.0C: up2p0= -9.61[-9.79,-9.44](n=13) 2dn2= -4.54[-4.89,-4.19](n=22) 4dn2= -2.76[-2.86,-2.66](n=18) | 4dn2-up=+6.85[+6.64,+7.05]
+  dT=+0.5C: up2p0=-11.25[-11.91,-10.62](n=19) 2dn2= -4.20[-4.63,-3.82](n=25) 4dn2= -2.87[-3.15,-2.60](n=20) | 4dn2-up=+8.38[+7.70,+9.10]
+  dT=+1.0C: up2p0=-11.59[-12.11,-11.08](n=32) 2dn2= -4.36[-4.54,-4.17](n=20) 4dn2= -2.95[-3.16,-2.77](n=21) | 4dn2-up=+8.64[+8.10,+9.19]
+  dT=+1.5C: up2p0= -9.53[-10.39,-8.68](n=21) 2dn2= -4.89[-5.10,-4.69](n=26) 4dn2= -3.06[-3.43,-2.70](n=20) | 4dn2-up=+6.47[+5.52,+7.41]
+  dT=+2.0C: up2p0= -7.39[-7.78,-6.96](n=29) 2dn2= -5.53[-5.75,-5.31](n=9) 4dn2= -2.90[-3.37,-2.42](n=20) | 4dn2-up=+4.50[+3.84,+5.15]
+
+KEY CROSSINGS (5-yr running mean):
+  esm-up2p0                    a80_5_-2.5    : yr=1891 dT=+0.87 C ds0_rs=+0.008 ds2_rs=+0.088 S_rs=34.595 friv=18.5
+  esm-up2p0                    ross_cav_m1p9 : yr=1984 dT=+2.88 C S_cav=34.219
+  esm-up2p0                    fris_cav_m1p9 : yr=2092 dT=+5.19 C S_cav=33.717
+  esm-up2p0-gwl2p0             ross_cav_m1p9 : yr=2292 dT=+2.04 C S_cav=34.159
+  esm-up2p0-gwl2p0-50y-dn2p0   a80_5_-2.5    : yr=2071 dT=+0.34 C ds0_rs=-0.007 ds2_rs=+0.091 S_rs=34.573 friv=11.5
+  esm-up2p0-gwl3p0             ross_cav_m1p9 : yr=1995 dT=+3.18 C S_cav=34.232
+  esm-up2p0-gwl4p0             fris_cav_m1p9 : yr=2143 dT=+4.34 C S_cav=33.618
+  esm-up2p0-gwl4p0-50y-dn2p0   a80_5_-2.5    : yr=2330 dT=-0.52 C ds0_rs=-0.018 ds2_rs=+0.097 S_rs=34.550 friv=7.0
+  esm-up2p0-gwl4p0-50y-dn2p0   ross_cav_m1p9 : yr=2269 dT=+0.95 C S_cav=34.141
+
+SOFIA MULTI-MODEL CROSS-CHECK:
+  EC-Earth3 antwater r2 (0.10 Sv pure surface, 100 yr): 30S -6.05 -> -3.30 Sv (-45.4%), 50-30S -7.84 -> -4.63 Sv, AMOC 19.09 -> 16.87 Sv
+  CanESM5-1 sofia-hist-antwater-70-05  (1970-2020): 30S -9.25 -> -7.68 Sv (-17.0%), AMOC 12.52 -> 11.44 Sv
+  CanESM5-1 sofia-hist-antwater-92-11  (1992-2020): 30S -8.04 -> -7.18 Sv (-10.7%), AMOC 13.24 -> 11.73 Sv
+  CanESM5-1 sofia-ssp126-ismip6-water  (2015-2100): 30S -7.48 -> -5.06 Sv (-32.4%), AMOC 11.54 -> 9.75 Sv
+  CanESM5-1 sofia-ssp585-ismip6-water  (2015-2100): 30S -7.52 -> -3.47 Sv (-53.9%), AMOC 11.73 -> 6.38 Sv
