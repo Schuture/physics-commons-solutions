@@ -15,11 +15,12 @@ Tree-level zero-T relations:
     g_0 = 2 M_W / v_0, g'_0 = 2 sqrt(M_Z^2 - M_W^2) / v_0, y_t0 = sqrt(2) M_t / v_0,
     lambda_0 = M_h^2 / (2 v_0^2), mu_h^2 = M_h^2 / 2, mu_S^2 = M_S^2 - (1/2) a_2 v_0^2.
 
-All matching relations are strictly independent of the 4D covariant gauge-fixing parameter xi
-(see Kajantie et al. hep-ph/9508379; Wu thesis 2607.24026 Sec. 2 / Eq. 1931; 2506.01585 App. C).
-Two-loop masses use exact 1-loop RG-invariant leading-log structure at 3D scale Lambda_3 = T
-(verified numerically across mu_4D in [0.5*pi*T, 4*pi*exp(-gamma_E)*T]!), including the
-temporal gluon effect of 2506.01585 App. C.
+Partial matching prescription for the benchmark, without a gauge-fixing parameter.
+The default adds all hard mass terms proportional to c + log(3T/Lambda_3)
+from Schicho, Tenkanen & Oesterman, arXiv:2102.11145, (4.40), (4.41), (4.43).
+The base terms (including the use of Lb for the thermal running subtraction)
+are held fixed to isolate the change. This is NOT full two-loop matching.
+See solution.md for limitations, input interpretation and scale convention.
 """
 
 from __future__ import annotations
@@ -30,6 +31,7 @@ os.environ.setdefault("OPENBLAS_NUM_THREADS", "1")
 os.environ.setdefault("MKL_NUM_THREADS", "1")
 
 from dataclasses import dataclass
+from functools import lru_cache
 import numpy as np
 from scipy.integrate import solve_ivp
 
@@ -49,6 +51,8 @@ YT_0 = np.sqrt(2.0) * MT_POLE / V0_EW
 LAM_0 = MH_POLE**2 / (2.0 * V0_EW**2)
 MUH2_0 = 0.5 * MH_POLE**2
 
+# 1/2 [log(8*pi/9) + zeta'(2)/zeta(2) - 2 gamma_E], arXiv:2103.07467 (27)
+C_3D = -0.3487227363522909
 GAMMA_E = 0.5772156649015329
 C_B = np.log(4.0 * np.pi) - GAMMA_E
 C_F = np.log(np.pi) - GAMMA_E
@@ -57,12 +61,14 @@ C_B_OPT = 4.0 * np.pi * np.exp(-GAMMA_E)  # ≈ 7.05551
 
 @dataclass(frozen=True)
 class XSM4D:
-    M_S: float   # Physical singlet pole mass [GeV] (at tree level in EW vacuum <S>=0)
+    M_S: float   # tree mass input [GeV], no pole-to-MS conversion
     a2: float    # Higgs-singlet portal coupling in (1/2) a2 (phi^dag phi) S^2
     b4: float    # Singlet quartic coupling in (1/4) b4 S^4
     mu_4d_factor: float = C_B_OPT  # mu_4D = mu_4d_factor * T (default 4*pi*e^{-gamma_E}*T)
     include_temporal_gluon: bool = True
-    loop_order_mass: int = 2  # 1 or 2
+    loop_order_mass: int = 2  # 1 or 2 (only selected corrections at order 2)
+    mass_logs: str = "matched"  # "leading" for strict g^4 coefficients, "off" for control
+    lambda3_over_T: float = 1.0
 
     @property
     def mu_S2_0(self) -> float:
@@ -103,18 +109,53 @@ def _beta_xsm(t: float, y: np.ndarray) -> np.ndarray:
     return np.array([dg2, dgp2, dgs2, dyt2, dlam, da2, db4, dmuh2, dmuS2])
 
 
+@lru_cache(maxsize=64)
+def _running_curve(M_S, a2, b4, direction):
+    """Dense one-loop integration, reused for temperature quadrature."""
+    inputs = XSM4D(M_S, a2, b4)
+    y0 = [G_0**2, GP_0**2, G_S0**2, YT_0**2, LAM_0, a2, b4, MUH2_0, inputs.mu_S2_0]
+    # Stay within the integration interval, and do not require the solution
+    # above the largest useful scale if a coupling approaches a pole.
+    log_end = np.log(1800.0 if direction > 0 else 20.0)
+    sol = solve_ivp(_beta_xsm, (np.log(MZ_POLE), log_end), y0,
+                    method="DOP853", dense_output=True, rtol=2e-12, atol=1e-13)
+    return sol
+
+
 def run_xsm_params(model: XSM4D, mu_target: float) -> np.ndarray:
-    """Run 4D MS-bar parameters from mu_0 = M_Z to mu_target."""
-    y0 = np.array([G_0**2, GP_0**2, G_S0**2, YT_0**2, LAM_0, model.a2, model.b4, MUH2_0, model.mu_S2_0])
-    if abs(mu_target - MZ_POLE) < 1e-6:
-        return y0
-    sol = solve_ivp(
-        _beta_xsm, (np.log(MZ_POLE), np.log(mu_target)), y0,
-        method="RK45", rtol=1e-10, atol=1e-12,
-    )
-    if not sol.success:
-        raise RuntimeError(f"RGE failed at mu={mu_target}: {sol.message}")
-    return sol.y[:, -1]
+    """Run 4D MS-bar parameters from M_Z to mu_target (GeV)."""
+    sol = _running_curve(model.M_S, model.a2, model.b4,
+                         1 if mu_target >= MZ_POLE else -1)
+    t = np.log(mu_target)
+    if sol.sol.t_min <= t <= sol.sol.t_max:
+        return sol.sol(t)
+    raise ValueError(f"mu={mu_target} outside the RGE table")
+
+
+def mass_log_terms(T, Lambda_3, G, Gp, L, A, B, h, hp, hpp):
+    """Return additive mass-squared terms (GeV^2) at fixed T.
+
+    G and Gp are squared gauge couplings, L the Higgs quartic BEFORE
+    temporal reduction, A the portal, B the singlet quartic. All the
+    coupling arguments are dimensionful hard-matched 3D couplings.
+    The soft logarithms below enter as a DIFFERENCE relative to Lambda_3=T
+    so that at T we are adding precisely the requested hard terms.
+    """
+    if Lambda_3 <= 0 or T <= 0:
+        raise ValueError("positive scales required")
+    factor = 1.0 / (4.0 * np.pi)**2
+    ell = C_3D + np.log(3.0 * T / Lambda_3)
+    # arXiv:2102.11145 (4.43), identifying lambda_{2,3} with lambda_{h,3}.
+    sm = (39.0/16 * G**2 + 12*G*h - 6*h**2 + 9*G*L - 12*L**2
+          - 5.0/16 * Gp**2 - 9.0/8 * G*Gp - 2*hp**2 - 3*hpp**2 + 3*Gp*L)
+    # (4.40), (4.41); also arXiv:2103.07467 (29)-(31)
+    portal = -0.5 * A**2
+    singlet = (3*G + Gp)*A - 2*A**2 - 6*B**2
+    # Coefficient of log(Lambda_3/T) in (4.68).
+    soft = -0.75*G**2 + 12*G*h - 6*h**2 - 2*hp**2 - 3*hpp**2
+    return dict(ell=float(ell), higgs_SM=float(ell*factor*sm),
+                higgs_portal=float(ell*factor*portal), singlet=float(ell*factor*singlet),
+                soft_running=float(np.log(Lambda_3/T)*factor*soft))
 
 
 def match_xsm_3d(model: XSM4D, T: float, Lambda_3: float | None = None) -> dict:
@@ -124,7 +165,7 @@ def match_xsm_3d(model: XSM4D, T: float, Lambda_3: float | None = None) -> dict:
     """
     mu_4d = model.mu_4d_factor * T
     if Lambda_3 is None:
-        Lambda_3 = T
+        Lambda_3 = model.lambda3_over_T * T
     g2, gp2, gs2, yt2, lam, a2, b4, muh2, muS2 = run_xsm_params(model, mu_4d)
     fac = 1.0 / (16.0 * np.pi**2)
 
@@ -173,6 +214,7 @@ def match_xsm_3d(model: XSM4D, T: float, Lambda_3: float | None = None) -> dict:
     m3_sq = -muh2 + T**2 * (3.0 * g2 / 16.0 + gp2 / 16.0 + 0.5 * lam + 0.25 * yt2 + a2 / 24.0)
     muS3_sq = muS2 + T**2 * (a2 / 6.0 + 0.25 * b4)
 
+    logs = dict(ell=0., higgs_SM=0., higgs_portal=0., singlet=0., soft_running=0.)
     if model.loop_order_mass >= 2:
         # 1) Soft temporal gauge boson 1-loop shift to Higgs mass
         m3_sq -= (3.0 / (4.0 * np.pi)) * h3 * np.sqrt(mD_sq) + (1.0 / (4.0 * np.pi)) * hp3 * np.sqrt(mDp_sq)
@@ -180,10 +222,7 @@ def match_xsm_3d(model: XSM4D, T: float, Lambda_3: float | None = None) -> dict:
             # 2506.01585 App. C: -(8/(4*pi)) * omega_3 * m_D''  (since omega_3 < 0, shifts m3_sq UP!)
             m3_sq -= (2.0 / np.pi) * omega3 * np.sqrt(mDs_sq)
 
-        # 2) Exact 2-loop hard-scale running cancellation for mu_h^2, mu_S^2 (and thermal T^2 log terms!)
-        #    Note: for T^2 terms, exact 2-loop hard matching (Kajantie et al. hep-ph/9508379 &
-        #    Schicho-Tenkanen 2102.11145) replaces bare couplings by running ones and adds
-        #    the exact MS-bar finite + ln(Lambda_3/T) pieces cancelling both 4D mu_4D AND 3D Lambda_3!
+        # 2) 4D running subtractions for zero-temperature mass terms.
         beta_mh2_b = fac * (-muh2 * (12.0 * lam - 4.5 * g2 - 1.5 * gp2) + a2 * muS2)
         beta_mh2_f = fac * (-muh2 * (6.0 * yt2))
         beta_mS2_b = fac * (6.0 * b4 * muS2 - 4.0 * a2 * muh2)
@@ -192,16 +231,9 @@ def match_xsm_3d(model: XSM4D, T: float, Lambda_3: float | None = None) -> dict:
         m3_sq -= 0.5 * beta_mh2_b * Lb + 0.5 * beta_mh2_f * Lf
         muS3_sq -= 0.5 * beta_mS2_b * Lb
 
-        # 2-loop O(T^2) RG-cancellation + dominant 2-loop scalar/gauge-Yukawa log terms
-        # (from exact 1-loop running of the T^2 thermal mass coefficients:
-        #   d(m3_T2)/dln(mu) = T^2 * (3/16 d(g2) + 1/16 d(gp2) + 1/2 d(lam) + 1/4 d(yt2) + 1/24 d(a2))
-        #  cancelled by -0.5 * Lb/Lf * T^2 * (...)! Plus 3D beta_y / beta_yS running with Lambda_3!)
-        # Exact 2-loop SM T^2 coefficient of ln(Lambda_3/T) (2205.07238 Eq. B.1):
-        #   beta_{m3^2}^{3D,SM} = 1/(16*pi^2) * [ -(51/16) g3^4 - 9 g3^2 lam3 + 12 lam3^2 ]
-        # plus singlet 3D 2-loop beta (derived above):
-        #   beta_{m3^2}^{3D,S} = 1/(16*pi^2) * [ (1/2) a2_3^2 ]
-        #   beta_{muS3^2}^{3D} = 1/(16*pi^2) * [ 6 b4_3^2 + 2 a2_3^2 ]
-        # Exact 4D scale-cancelling part of T^2 thermal mass at 2-loop:
+        # Original approximation: use Lb times the total beta function
+        # for the thermal coefficients. This fixes the 4D scale logarithm
+        # but leaves out finite terms, including those from Lf-Lb.
         dm3_T2_dln = T**2 * fac * (
             # gauge
             (3.0 / 16.0) * (-19.0 / 3.0) * g2**2
@@ -222,22 +254,20 @@ def match_xsm_3d(model: XSM4D, T: float, Lambda_3: float | None = None) -> dict:
         m3_sq -= 0.5 * dm3_T2_dln * Lb
         muS3_sq -= 0.5 * dmuS_T2_dln * Lb
 
-        # Finite 2-loop 3D soft logarithm anchored at Lambda_3 vs mu_4D (Kajantie et al. 1995 Eq. 172):
-        # In MS-bar 3D, m_3^2(Lambda_3) carries c_3D * ln(mu_4D / Lambda_3) with exact 3D 2-loop betas:
-        # Note: beta_m3_3d below is inactive at our fixed Lambda_3 = T (ln(Lambda_3/T) = 0);
-        # verify sign of the +0.5*a2_3^2 term against 2506.04939 eq:mass3 (-0.25*a2_3^2) before setting Lambda_3 != T.
-        beta_m3_3d = fac * (-(51.0 / 16.0) * g3_sq**2 - 9.0 * g3_sq * lam3 + 12.0 * lam3**2 + 0.5 * a2_3**2)
-        beta_muS_3d = fac * (6.0 * b4_3**2 + 2.0 * a2_3**2)
-        # Note: in the 4D -> 3D matching, the ln(mu_4D / Lambda_3) matches 3D running!
-        # Setting Lambda_3 = T shifts relative to mu_4D by ln(T / Lambda_3) = 0; include exact finite
-        # SM+singlet 2-loop matching term using gamma_E-free 12-const piece from Kajantie 95:
-        #   In the xSM two-step benchmark, pure-scalar O(a2^2, b4^2) 2-loop hard finite terms are tiny
-        #   compared to the O(T^2) 1-loop mass & 2-loop log cancellation; we track mu_4D variation explicitly!
-        m3_sq += beta_m3_3d * np.log(Lambda_3 / T)
-        muS3_sq += beta_muS_3d * np.log(Lambda_3 / T)
-
-        # Also subtract the soft A_0 2-loop log (tiny, O(g^4), keeps matching exact at Lambda_3=T)
-        # Note: 3D running of m3_sq below Lambda_3 is handled consistently if Lambda_3 is varied.
+        # 3) Finite c + ln(3T/Lambda_3) terms, with no old 3D beta
+        # term added a second time. The base prescription has h3 and hp3
+        # at the order used above and no mixed hpp3; use LO for the latter.
+        hpp3 = 0.5 * np.sqrt(g2 * gp2) * T
+        if model.mass_logs == "matched":
+            logs = mass_log_terms(T, Lambda_3, g3_sq, gp3_sq, lam3_hard,
+                                  a2_3, b4_3, h3, hp3, hpp3)
+        elif model.mass_logs == "leading":
+            logs = mass_log_terms(T, Lambda_3, g2*T, gp2*T, lam*T,
+                                  a2*T, b4*T, g2*T/4, gp2*T/4, hpp3)
+        elif model.mass_logs != "off" or Lambda_3 != T:
+            raise ValueError("use matched, leading, or off (off only at Lambda_3=T)")
+        m3_sq += logs["higgs_SM"] + logs["higgs_portal"] + logs["soft_running"]
+        muS3_sq += logs["singlet"]
 
     params = EFTParams(
         x=float(lam3 / g3_sq),
@@ -250,6 +280,10 @@ def match_xsm_3d(model: XSM4D, T: float, Lambda_3: float | None = None) -> dict:
     return {
         "T": float(T),
         "params": params,
+        "mass_log_terms": logs,
+        "gp3_sq": float(gp3_sq),
+        "lam3_hard": float(lam3_hard),
+        "h3": float(h3), "hp3": float(hp3),
         "g3_sq": float(g3_sq),
         "g3_sq_over_T": float(g3_sq / T),
         "m3_sq": float(m3_sq),

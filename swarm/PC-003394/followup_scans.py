@@ -1,20 +1,7 @@
-"""
-followup_scans.py — Fast, targeted precision follow-ups for PC-003394:
-  1) Fine nucleating window for 4D->3D matched Z2 xSM F2 (b4=1.0, a2=2.0, M_S in [211, 217] GeV)
-     and F4 (b4=2.5, a2=2.55, mu_4D=2*T, checking perturbative running & singlet core!)
-     with exact thresholds (W=0.01, 0.1, 1, 10, 100), RG scale variation, and q=0 vs q=Q_GAUGE_LO.
-  2) Fixed Study 3 (Z2 1-loop singlet Gelfand-Yaglom determinant) with matched R_max = 45.0
-     confirming exact O(1/m_S^3) decoupling of dS1_rem -> 0 as m_S -> inf!
-     Also computes dS1_GY for a sub-critical two-step point (y_S < 0, omega0_S^2 > 0) approaching bifurcation!
-  3) Study 4 real-triplet (SigmaSM, Y=0, J=1) exact lowest eigenvalue omega0_Sig_sq on the s=0
-     background, proving why the adjoint gauge barrier (8/3)(1-f)^2 s^2 strongly suppresses
-     triplet shell condensation relative to the real singlet!
-  4) Study 2 clean completion of xS=0.25 at y_S=100, 300 (confirming smooth decoupling to 0.02575)
-     and weak-BNPC shift (W = 100 at eta_y = 5.75, T_bar = 140 GeV).
-  5) Gate 1 HTM rho1=10.0 check (with continuation) & zero-mode convention audit & exact
-     profile export for plotting / verifier inspection.
-"""
+"""Ancillary checks on the one-step determinant, triplet and zero modes.
 
+For the corrected F2 data and W=1 searches run run_revision.py.
+"""
 from __future__ import annotations
 
 import os
@@ -39,119 +26,8 @@ from sphaleron_3d import (
     solve_real_triplet_3d,
 )
 from bounce_3d import solve_bounce_2field, find_yn_minimal_lo
-from dr_xsm import XSM4D, match_xsm_3d, C_B_OPT
-from physics_scans import analyze_4d_twostep_point, N_RHO, hubble
 
 DATA_DIR = Path(__file__).resolve().parent / "data"
-
-
-def followup_1b_fine() -> dict:
-    print("=== FOLLOWUP 1B: Fine Nucleating Window for F2 (b4=1.0, a2=2.0) ===")
-    rows = []
-    # Also note: at M_S = 214.7, Tc = 131.4, Tn = 120.0, vc/Tc = 0.595, vn/Tn = 1.006!
-    # So scan M_S from 212.0 to 217.5 GeV (0.5 GeV steps) + one point at 218.5
-    for MS in [212.5, 213.0, 213.5, 214.0, 214.5, 215.0, 215.5, 216.0, 216.5, 217.0, 217.5]:
-        m = XSM4D(M_S=MS, a2=2.0, b4=1.0, mu_4d_factor=np.pi)
-        try:
-            r = analyze_4d_twostep_point(m, compute_scale_var=False, compute_q_var=(MS in (213.5, 215.0)))
-        except Exception as e:
-            print(f"  M_S={MS:5.1f}: error {e}")
-            continue
-        if r is None:
-            print(f"  M_S={MS:5.1f}: no tree-level two-step transition")
-            continue
-        rows.append(r)
-        if r["status"] == "ok":
-            print(
-                f"  M_S={MS:5.1f} | Tc={r['T_c']:5.1f} Tn={r['T_n']:5.1f} Tp={r['T_p']:5.1f} "
-                f"| vc/Tc={r['vc_over_Tc']:.3f} vn/Tn={r['vn_over_Tn']:.3f} vp/Tp={r['vp_over_Tp']:.3f} alpha={r['alpha_n']:.4f} "
-                f"| S3D={r['S3D_Tn']:.2f} xTc={r['x_Tc']:.3f} "
-                f"| W_LO={r['W_LO']:.2e} (const_eta={r['W_const_eta_LO']:.2e}) "
-                f"W_k1={r['W_NLO_k1']:.2e} W_k1e2={r['W_NLO_k1e2']:.2e} W_k1e4={r['W_NLO_k1e4']:.2e} W_htl={r['W_NLO_htl_k1']:.2e}"
-            )
-        else:
-            print(f"  M_S={MS:5.1f} | {r['status']} Tc={r['T_c']:.1f} vc/Tc={r['vc_over_Tc']:.3f}")
-
-    ok = [r for r in rows if r["status"] == "ok"]
-    thresholds = {}
-    for key in ["W_LO", "W_NLO_k1", "W_NLO_k1e2", "W_NLO_k1e4", "W_NLO_htl_k1"]:
-        for W_tgt in [0.1, 1.0, 10.0, 100.0]:
-            vals = np.array([np.log10(max(r[key], 1e-30)) for r in ok])
-            tgt = np.log10(W_tgt)
-            for i in range(len(ok) - 1):
-                if (vals[i] - tgt) * (vals[i + 1] - tgt) <= 0 and vals[i] != vals[i + 1]:
-                    fr = (tgt - vals[i]) / (vals[i + 1] - vals[i])
-                    thresholds[f"{key}_W{W_tgt:g}"] = {
-                        kk: float(ok[i][kk] + fr * (ok[i + 1][kk] - ok[i][kk]))
-                        for kk in ["M_S", "T_c", "T_n", "vc_over_Tc", "vn_over_Tn", "vp_over_Tp", "alpha_n", "S3D_Tn", "x_Tc"]
-                    }
-                    break
-
-    # Scale variation on M_S = 214.0 (right in the middle of the washout window!)
-    print("  -- RG scale variation at M_S=214.0, b4=1.0, a2=2.0 --")
-    sv = []
-    for fac_mu in [0.5 * np.pi, np.pi, 2.0 * np.pi, C_B_OPT]:
-        m_sv = XSM4D(M_S=214.0, a2=2.0, b4=1.0, mu_4d_factor=fac_mu)
-        try:
-            rs = analyze_4d_twostep_point(m_sv, compute_scale_var=False, compute_q_var=True)
-            if rs and rs["status"] == "ok":
-                sv.append(rs)
-                print(f"    mu/T={fac_mu:.2f} | Tc={rs['T_c']:.2f} Tn={rs['T_n']:.2f} | vc/Tc={rs['vc_over_Tc']:.3f} vn/Tn={rs['vn_over_Tn']:.3f} | S3D={rs['S3D_Tn']:.2f} (qLO={rs['S3D_Tn_with_qLO']:.2f}) | W_LO={rs['W_LO']:.2e} W_k1={rs['W_NLO_k1']:.2e}")
-            else:
-                print(f"    mu/T={fac_mu:.2f} | {rs['status'] if rs else 'None'}")
-        except Exception as e:
-            print(f"    mu/T={fac_mu:.2f} | err {e}")
-
-    # Also test a singlet-cored 4D point with F2-like parameters (higher b4 = 2.0, a2 = 2.4, M_S scan near transition)
-    print("  -- F4_b4_2.0_a2_2.4 (mu_4D = pi*T, searching nucleating window) --")
-    f4_rows = []
-    for MS in [218.0, 222.0, 226.0, 230.0, 234.0]:
-        m = XSM4D(M_S=MS, a2=2.4, b4=2.0, mu_4d_factor=np.pi)
-        try:
-            r = analyze_4d_twostep_point(m, compute_scale_var=False, compute_q_var=False)
-        except Exception as e:
-            print(f"    M_S={MS:5.1f}: err {e}")
-            continue
-        if r is None:
-            print(f"    M_S={MS:5.1f}: no tree-level two-step")
-            continue
-        f4_rows.append(r)
-        if r["status"] == "ok":
-            print(
-                f"    M_S={MS:5.1f} | Tc={r['T_c']:5.1f} Tn={r['T_n']:5.1f} | vc/Tc={r['vc_over_Tc']:.3f} vn/Tn={r['vn_over_Tn']:.3f} "
-                f"alpha={r['alpha_n']:.4f} | x_S_Tc={r['x_S_Tc']:.2f} s0={r['s0_core_Tn']:.3f} S3D={r['S3D_Tn']:.2f} | W_LO={r['W_LO']:.2e} W_k1={r['W_NLO_k1']:.2e}"
-            )
-        else:
-            print(f"    M_S={MS:5.1f} | {r['status']} Tc={r['T_c']:.1f} vc/Tc={r['vc_over_Tc']:.3f}")
-
-    # Also test a STRONGER-transition F1 point near boundary (b4=0.5, a2=1.5, M_S in [188, 194])
-    print("  -- F1_fine (b4=0.5, a2=1.5, M_S in [188, 193]) --")
-    f1_rows = []
-    for MS in [188.0, 189.0, 190.0, 191.0, 192.0]:
-        m = XSM4D(M_S=MS, a2=1.5, b4=0.5, mu_4d_factor=np.pi)
-        try:
-            r = analyze_4d_twostep_point(m, compute_scale_var=False, compute_q_var=False)
-        except Exception as e:
-            print(f"    M_S={MS:5.1f}: err {e}")
-            continue
-        if r is None:
-            continue
-        f1_rows.append(r)
-        if r["status"] == "ok":
-            print(
-                f"    M_S={MS:5.1f} | Tc={r['T_c']:5.1f} Tn={r['T_n']:5.1f} | vc/Tc={r['vc_over_Tc']:.3f} vn/Tn={r['vn_over_Tn']:.3f} "
-                f"alpha={r['alpha_n']:.4f} | S3D={r['S3D_Tn']:.2f} | W_LO={r['W_LO']:.2e} W_k1={r['W_NLO_k1']:.2e} W_k1e2={r['W_NLO_k1e2']:.2e}"
-            )
-        else:
-            print(f"    M_S={MS:5.1f} | {r['status']} Tc={r['T_c']:.1f} vc/Tc={r['vc_over_Tc']:.3f}")
-
-    # Print key exact thresholds
-    print("  -- Key F2 Thresholds --")
-    for k, v in thresholds.items():
-        if "W1" in k or "W10" in k:
-            print(f"    {k:18s}: M_S={v['M_S']:.2f} vc/Tc={v['vc_over_Tc']:.3f} vn/Tn={v['vn_over_Tn']:.3f} vp/Tp={v['vp_over_Tp']:.3f} alpha={v['alpha_n']:.5f} S3D={v['S3D_Tn']:.2f} xTc={v['x_Tc']:.3f}")
-
-    return {"F2_fine": rows, "F2_thresholds": thresholds, "F2_scale_var_214": sv, "F4_rows": f4_rows, "F1_fine": f1_rows}
 
 
 def followup_3_gy_matched() -> dict:
@@ -293,7 +169,6 @@ def followup_htm_and_zm() -> dict:
 
 def main():
     out = {}
-    out["followup_1b_fine"] = followup_1b_fine()
     out["followup_3_gy_matched"] = followup_3_gy_matched()
     out["followup_4_triplet_eigenvalue"] = followup_4_triplet_eigenvalue()
     out["followup_htm_and_zm"] = followup_htm_and_zm()

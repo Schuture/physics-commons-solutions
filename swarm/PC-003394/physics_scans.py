@@ -1,28 +1,9 @@
-"""
-physics_scans.py — Complete production scans for PC-003394:
-  Study 1 (Flagship): Z2-symmetric xSM two-step regime (y_S < 0):
-    1a) Dimensionless 3D EFT bifurcation scan (x_S, x_HS) at x=0.30 (and x=0.20, 0.45):
-        exact pitchfork boundary omega_{0,S}^2 = 0, singlet-cored sphaleron energy drop dE/E,
-        negative mode count (n_neg_rad: 1 -> 0, plus mu_d2E < 0), zero-mode normalizations.
-    1b) Full 4D -> 3D matched Z2 xSM two-step scan (via gauge-independent DR in dr_xsm.py):
-        exact T_c, 2-field nucleation bounce T_n (S3/Tn + 4 ln beta_tilde = 137), transition
-        strength alpha, exact integrated washout W = 2 N_rho int_{T_floor}^{T_n} (Gamma/T^3) dT/(T H),
-        comparison vs constant-eta_y factorization, prefactor uncertainty band (LO, NLO v3^6
-        with kappa=1, 1e-2, 1e-4, and HTL color-conductivity sigma_el), RG scale mu_4D band,
-        gauge-cubic NLO check (q=0 vs q=1/(8*pi)), and exact washout bounds on
-        (v_c/T_c, v_n/T_n, alpha, x(T_c)).
-  Study 2: Non-Z2 cubic-portal xSM heavy-to-light decoupling scan (y_S > 0, a1 != 0):
-    Exact shift of strong-BNPC bound x_bar_eff(y_S) and weak-BNPC bound x_hat_eff(y_S)
-    relative to minimal SU(2)+Higgs EFT (2506.01585 / 2506.04939 x_bar ≈ 0.025),
-    for BOTH x_S = 0.0 (pure dynamical gradient lag at identical V_eff) and x_S = 0.25.
-    Also tracks intermediate hierarchy m_{h,3} << m_{S,3} <= m_{W,3}!
-  Study 3: Z2 xSM one-step (y_S > 0, a2 > 0) exact 1-loop singlet fluctuation determinant
-    via Gelfand-Yaglom vs local CW/DE2 vs heavy-singlet integrated-out minimal EFT (2506.04939 eq:lam3).
-  Study 4 (Bonus): Real SU(2) triplet (SigmaSM, Y=0, J=1) 3-field sphaleron shell check.
+"""Ancillary dimensionless scans for PC-003394 (studies 1A, 2, 3 and 4).
 
-Outputs JSON files in submission/PC-003394/data/.
+The matched study 1B has moved to run_revision.py and two_step.py.
+These supplemental scans predate the revision. In particular the fixed-action
+intersection in study 2 is a proxy, separate from the integrated W=1 tests.
 """
-
 from __future__ import annotations
 
 import os
@@ -219,346 +200,39 @@ def EFTParams_clone_res(r_ref, p_new):
 
 
 # ==============================================================================
-# STUDY 1B: Full 4D -> 3D matched Z2 xSM two-step benchmarks + exact washout
+# Matched thermal history. There is one production quadrature, in washout.py.
 # ==============================================================================
-def analyze_4d_twostep_point(model: XSM4D, compute_scale_var: bool = False, compute_q_var: bool = False) -> dict | None:
-    viab = model.check_t0_viability()
-    if not viab["two_step_tree_allowed"]:
+def analyze_4d_twostep_point(model: XSM4D, compute_scale_var=False,
+                             compute_q_var=False) -> dict | None:
+    """Convenience entry point for a single benchmark, e.g. M_S=218 GeV.
+    See run_revision.py for the list of scales and threshold searches.
+    """
+    from two_step import critical, action_scan, matched
+    from washout import fixed_point
+    if not model.check_t0_viability()["two_step_tree_allowed"]:
         return None
-
-    # Locate T_c where V_3(0, s0) = V_3(v_phi, 0) (and both minima exist!)
-    def delta_V(T: float) -> float:
-        m = match_xsm_3d(model, T)
-        p = m["params"]
-        if p.y >= 0.0 or p.y_S >= 0.0 or p.x <= 0.0 or p.x_S <= 0.0:
-            return np.nan
-        # EW min: -y^2/(4x); SYM min: -y_S^2/(4x_S)
-        return (-p.y_S**2 / (4.0 * p.x_S)) - (-p.y**2 / (4.0 * p.x))
-
-    # Find bracket for T_c in [40, 400] GeV
-    Ts = np.linspace(45.0, 320.0, 56)
-    dVs = np.array([delta_V(t) for t in Ts])
-    # Wait: at T > T_c, SYM is lower => delta_V < 0; at T < T_c, EW is lower => delta_V > 0!
-    idx_pos = np.where((dVs[:-1] < 0) & (dVs[1:] > 0))[0]
-    idx_neg = np.where((dVs[:-1] > 0) & (dVs[1:] < 0))[0]
-    if len(idx_neg) > 0:
-        # Normal: as T drops, dV goes from - (high T) to + (low T)
-        i = int(idx_neg[0])
-        T_lo, T_hi = float(Ts[i]), float(Ts[i + 1])
-    elif len(idx_pos) > 0:
-        return None  # inverted transition
-    else:
-        return None
-
-    T_c = brentq(delta_V, T_lo, T_hi, xtol=1e-4)
-    mc = match_xsm_3d(model, T_c)
-    pc = mc["params"]
-    # Check barrier at T_c (both minima locally stable!)
-    vp2_c = -pc.y / pc.x
-    s02_c = -pc.y_S / pc.x_S
-    if pc.y_S + 0.5 * pc.x_HS * vp2_c <= 0 or pc.y + 0.5 * pc.x_HS * s02_c <= 0:
-        return None  # not a first-order two-step transition!
-
-    # Gauge-invariant condensate-like v_c/T_c = sqrt(2*phi^dag*phi)/T_c = varphi_3 * sqrt(g3^2/T)
-    vc_over_Tc = float(np.sqrt(vp2_c * mc["g3_sq"] / T_c))
-
-    # Find lower temperature T_0 where the barrier disappears (SYM min loses stability: y + 0.5*x_HS*s0^2 = 0)
-    def sym_mass_h(T: float) -> float:
-        m = match_xsm_3d(model, T)
-        p = m["params"]
-        if p.y_S >= 0 or p.x_S <= 0:
-            return -1.0
-        return float(p.y + 0.5 * p.x_HS * (-p.y_S / p.x_S))
-
-    T_0 = 25.0
-    if sym_mass_h(T_0) < 0:
-        try:
-            T_0 = brentq(sym_mass_h, 25.0, T_c - 0.1, xtol=1e-3)
-        except ValueError:
-            return None
-
-    # Find T_n via exact 2-field bounce: S_3(T_n)/T_n + 4 ln(-dS3/dlnT) ≈ 137
-    # First bracket using S_3(T)/T_n - 137 (fast!) then refine with + 4 ln(beta/H)!
-    def bounce_at(T: float):
-        m = match_xsm_3d(model, T)
-        b = solve_bounce_2field(m["params"], max_deform=12, refine_bvp=True, tol_bvp=1e-6, compute_neg_modes=False)
-        return b, m
-
-    # Scan downward from T_c to bracket S3 = 137
-    T_scan = np.linspace(T_c - max(0.5, 0.02 * (T_c - T_0)), T_0 + max(0.3, 0.02 * (T_c - T_0)), 18)
-    s_prev, T_prev = np.inf, T_c
-    T_a, T_b = None, None
-    for T_try in T_scan:
-        try:
-            b, _ = bounce_at(float(T_try))
-        except Exception:
-            continue
-        if b.S3 > 1e-2 and b.S3 < 130.0:
-            T_a, T_b = float(T_try), float(T_prev)
-            break
-        if b.S3 > 1e-2:
-            s_prev, T_prev = b.S3, float(T_try)
-    if T_a is None:
-        # Never nucleates before T_0! (supercooled / trapped in singlet vacuum)
-        return {"model": model.__dict__, "status": "no_nucleation", "T_c": float(T_c), "T_0": float(T_0), "vc_over_Tc": vc_over_Tc}
-
-    # Refine T_n using S_3(T_n) + 4 ln(beta/H) = 137 (approx 137 -> exact 140 - 4 ln(beta/H)!)
-    # Actually matching 2205.07238 Eq. (percolation): S_3 + 4 ln(beta/H) ≈ 140 (or 137 with S3_tilde)
-    # Using exact 4D percolation condition at T ~ 100 GeV: S_3/T - 4 ln(T/beta) - ... -> S_3/T + 4 ln(beta/H) ≈ 140
-    # Wait: S_3/T = 4 ln(T/H) - 4 ln(beta/H) ≈ 4*37 - 4*6.5 ≈ 122..140!
-    # Standard benchmark: S_3(T_n)/T_n = 140 (and also check 137 - 4 ln(beta_tilde) per 2205.07238!)
-    # Let's compute exact T_n for S_3 + 4 ln(beta_tilde) = 137 AND exact T_n(S3=140)!
-    def f_s140(T: float) -> float:
-        return bounce_at(T)[0].S3 - 140.0
-
-    # Ensure bracket covers 140
-    if f_s140(T_b) < 0:
-        T_b = min(T_c - 0.05, T_b + 0.5 * (T_c - T_b))
-    T_n = brentq(f_s140, T_a, T_b, xtol=0.02)
-    b_n, m_n = bounce_at(T_n)
-    b_n = solve_bounce_2field(m_n["params"], refine_bvp=True, tol_bvp=1e-9, compute_neg_modes=True)
-
-    # Compute beta/H and transition strength alpha at T_n
-    dT = max(0.05, 0.002 * T_n)
-    b_p, m_p = bounce_at(min(T_n + dT, T_c - 0.02))
-    b_m, m_m = bounce_at(max(T_n - dT, T_0 + 0.02))
-    beta_over_H = float(T_n * (b_p.S3 - b_m.S3) / ((min(T_n + dT, T_c - 0.02) - max(T_n - dT, T_0 + 0.02))))
-
-    # Also compute exact 4D percolation temperature T_p where S_3 + 4 ln(beta/H) = 4 ln(T_p / H(T_p)) ≈ 147.8
-    # (exact: -ln(Gamma/H^4) + 4 ln(beta/H) - ln(8pi v_w^3 / 3) = 0 with Gamma ~ T^4 (S3/2pi)^{3/2} e^{-S3}, v_w=1)
-    # Wait: S_3 - 1.5 ln(S_3/(2*pi)) + 4 ln(beta/H) + ln(8pi/3) = 4 ln(T/H)
-    def delta_f_dim(T: float) -> float:
-        m = match_xsm_3d(model, T)
-        p = m["params"]
-        dv_hat = (-p.y_S**2 / (4.0 * p.x_S)) - (-p.y**2 / (4.0 * p.x))  # > 0 below T_c
-        return float(dv_hat * (m["g3_sq"] ** 3) * T)  # Delta f = T * Delta V_3
-
-    df_n = delta_f_dim(T_n)
-    df_p = delta_f_dim(min(T_n + dT, T_c))
-    df_m = delta_f_dim(max(T_n - dT, T_0))
-    dT_eff = min(T_n + dT, T_c) - max(T_n - dT, T_0)
-    ddf_dT = (df_p - df_m) / dT_eff
-    # Trace anomaly theta = (1/4)(Delta p - T/4 d(Delta p)/dT); here Delta p = Delta f = -Delta V_eff > 0!
-    # So latent heat L = -T d(Delta f)/dT, alpha = (Delta f - (T/4) d(Delta f)/dT) / rho_rad
-    rho_rad = (np.pi**2 / 30.0) * G_STAR_XSM * T_n**4
-    alpha_n = float((df_n - 0.25 * T_n * ddf_dT) / rho_rad)
-    # Note: d(Delta f)/dT < 0 as T rises (EW becomes less deep!), so -T d(Delta f)/dT > 0!
-
-    pn = m_n["params"]
-    vn_over_Tn = float(np.sqrt((-pn.y / pn.x) * m_n["g3_sq"] / T_n))
-
-    # Also compute exact 4D percolation temperature T_p (typically 0.5-3 GeV below T_n)
-    ln_T_over_H = np.log(T_n / hubble(T_n))
-    S3_perc_target = 4.0 * ln_T_over_H - 4.0 * np.log(max(beta_over_H, 1.0)) + 1.5 * np.log(130.0 / (2.0 * np.pi)) + np.log(8.0 * np.pi / 3.0)
+    c = critical(model)
     try:
-        T_p = brentq(lambda T: bounce_at(T)[0].S3 - S3_perc_target, max(T_0 + 0.05, T_n - 15.0), min(T_c - 0.02, T_n + 5.0), xtol=0.05)
-        mp = match_xsm_3d(model, T_p)
-        vp_over_Tp = float(np.sqrt((-mp["params"].y / mp["params"].x) * mp["g3_sq"] / T_p))
-    except Exception:
-        T_p, vp_over_Tp = float(T_n), vn_over_Tn
-
-    # ------------------------------------------------------------------
-    # Integrate sphaleron washout W from T_n down to T_floor = max(20 GeV, 0.25 * T_n)!
-    # Evaluate 5 prefactor prescriptions to quantify prefactor uncertainty honestly!
-    # ------------------------------------------------------------------
-    T_floor = max(20.0, 0.30 * T_n)
-    T_grid = np.linspace(T_n, T_floor, 28)  # descending from T_n to T_floor
-    S3D_arr = np.empty_like(T_grid)
-    S3D_s0_arr = np.empty_like(T_grid)
-    s0_core_arr = np.empty_like(T_grid)
-    g3_sq_arr = np.empty_like(T_grid)
-    v3_arr = np.empty_like(T_grid)
-    zm_arr = np.empty_like(T_grid)
-    sigma_el_arr = np.empty_like(T_grid)
-    H_arr = np.empty_like(T_grid)
-    y_arr = np.empty_like(T_grid)
-    x_arr = np.empty_like(T_grid)
-
-    for k, T_k in enumerate(T_grid):
-        mk = match_xsm_3d(model, float(T_k))
-        pk = mk["params"]
-        vp2_k = -pk.y / pk.x
-        s0_amp = 0.0
-        if pk.y_S < 0:
-            s0_k = np.sqrt(-pk.y_S / pk.x_S)
-            # Check quickly if s=0 is unstable before seeding singlet core
-            r0_k = solve_sphaleron_cheb(pk, v_phi=np.sqrt(vp2_k), s_vac=0.0, N=50, R_max=30.0, s_init_amp=0.0)
-            r_dyn_k = solve_sphaleron_cheb(pk, v_phi=np.sqrt(vp2_k), s_vac=0.0, N=50, R_max=30.0, s_init_amp=0.7 * s0_k / np.sqrt(vp2_k))
-            if r_dyn_k.E_tot > r0_k.E_tot:
-                r_dyn_k = r0_k
-        else:
-            r0_k = solve_sphaleron_cheb(pk, v_phi=np.sqrt(vp2_k), s_vac=0.0, N=50, R_max=30.0, s_init_amp=0.0)
-            r_dyn_k = r0_k
-        r_dyn_k = analyze_stability_and_zero_modes(r_dyn_k, n_fd=140, R_fd=20.0)
-        S3D_arr[k] = r_dyn_k.S_3D
-        S3D_s0_arr[k] = r0_k.S_3D
-        s0_core_arr[k] = abs(r_dyn_k.s[0])
-        g3_sq_arr[k] = mk["g3_sq"]
-        v3_arr[k] = r_dyn_k.v_phi / np.sqrt(2.0)
-        zm_arr[k] = np.exp(r_dyn_k.ln_zm_prefactor)
-        sigma_el_arr[k] = sigma_el_sm(float(T_k), g2=mk["g2_4d"])
-        H_arr[k] = hubble(float(T_k))
-        y_arr[k] = pk.y
-        x_arr[k] = pk.x
-
-    # Helper to integrate W = 2*N_rho * int_{T_floor}^{T_n} (Gamma/T^3) / (T*H) dT (ascending T!)
-    Ta = T_grid[::-1]
-    def integrate_W(Gamma_desc: np.ndarray) -> Tuple[float, float]:
-        Ga = Gamma_desc[::-1]
-        Ha = H_arr[::-1]
-        integrand = 2.0 * N_RHO * (Ga / (Ta**3)) / (Ta * Ha)
-        # Log-safe integration (note integrand drops exponentially fast as T falls)
-        W = float(simpson(integrand, x=Ta))
-        # Freeze-out temperature T_* where 2*N_rho*Gamma/T^3 = H
-        rate_over_H = 2.0 * N_RHO * (Ga / (Ta**3)) / Ha
-        if rate_over_H[-1] < 1.0:
-            T_star = float(Ta[-1])  # already decoupled at T_n! (actually T_* > T_n)
-            # Estimate T_* > T_n by linear log extrapolation? Just flag decoupled=True
-        elif rate_over_H[0] > 1.0:
-            T_star = float(Ta[0])
-        else:
-            log_r = np.log(np.maximum(rate_over_H, 1e-300))
-            T_star = float(np.interp(0.0, log_r, Ta))
-        return W, T_star
-
-    G_LO = (T_grid**4) * np.exp(-S3D_arr)
-    G_LO_s0 = (T_grid**4) * np.exp(-S3D_s0_arr)
-    G_NLO_k1 = T_grid * (g3_sq_arr**3) * (v3_arr**6) * zm_arr * np.exp(-S3D_arr)
-    G_NLO_k1e2 = 1e-2 * G_NLO_k1
-    G_NLO_k1e4 = 1e-4 * G_NLO_k1
-    # HTL dynamical prefactor proxy: A_dyn ~ g_3^4 / sigma_el (units of T: matching 2506.04939 (g3^2)^5/sigma_el vs g3^6)
-    A_dyn_htl = (g3_sq_arr**2) / sigma_el_arr
-    G_NLO_htl_k1 = A_dyn_htl * (g3_sq_arr**3) * (v3_arr**6) * zm_arr * np.exp(-S3D_arr)
-
-    W_LO, Tstar_LO = integrate_W(G_LO)
-    W_LO_s0, _ = integrate_W(G_LO_s0)
-    W_k1, Tstar_k1 = integrate_W(G_NLO_k1)
-    W_k1e2, Tstar_k1e2 = integrate_W(G_NLO_k1e2)
-    W_k1e4, Tstar_k1e4 = integrate_W(G_NLO_k1e4)
-    W_htl, Tstar_htl = integrate_W(G_NLO_htl_k1)
-
-    # Compare vs factorized constant-eta_y approximation (2506.01585 Eq. eq:S-washout)
-    # eta_y(T_n) = T * dy/dT
-    eta_y_n = float(T_grid[0] * (y_arr[0] - y_arr[1]) / (T_grid[0] - T_grid[1]))
-    W_const_eta_LO = abs(float(2.0 * N_RHO * (T_n / (H_arr[0] * eta_y_n)) * simpson(np.exp(-S3D_arr[::-1]), x=y_arr[::-1])))
-
-    # Check gauge-invariant LO rate at T_n and naive E_sph/T >= 45
-    res_dict = {
-        "M_S": model.M_S, "a2": model.a2, "b4": model.b4,
-        "mu_4d_factor": model.mu_4d_factor,
-        "status": "ok",
-        "T_c": float(T_c), "T_0": float(T_0), "T_n": float(T_n), "T_p": float(T_p),
-        "x_Tc": float(pc.x), "y_Tc": float(pc.y), "yS_Tc": float(pc.y_S),
-        "x_S_Tc": float(pc.x_S), "x_HS_Tc": float(pc.x_HS),
-        "mS_ew_over_2mW_Tn": float(np.sqrt((pn.y_S + 0.5 * pn.x_HS * (-pn.y / pn.x)) / (-pn.y / pn.x))),
-        "vc_over_Tc": vc_over_Tc, "vn_over_Tn": vn_over_Tn, "vp_over_Tp": vp_over_Tp,
-        "alpha_n": alpha_n, "beta_over_H": beta_over_H,
-        "S3_bounce_Tn": float(b_n.S3), "bounce_derrick": float(b_n.derrick_rel), "bounce_n_neg": b_n.n_neg,
-        "S3D_Tn": float(S3D_arr[0]), "S3D_s0_Tn": float(S3D_s0_arr[0]),
-        "s0_core_Tn": float(s0_core_arr[0]), "s0_core_max": float(np.max(s0_core_arr)),
-        "ln_ZM_Tn": float(np.log(zm_arr[0])),
-        "W_LO": W_LO, "W_LO_s0": W_LO_s0, "W_NLO_k1": W_k1,
-        "W_NLO_k1e2": W_k1e2, "W_NLO_k1e4": W_k1e4, "W_NLO_htl_k1": W_htl,
-        "W_const_eta_LO": W_const_eta_LO, "eta_y_Tn": eta_y_n,
-        "Tstar_LO": Tstar_LO, "Tstar_k1": Tstar_k1, "Tstar_k1e2": Tstar_k1e2,
-        "decoupled_at_Tn_LO": bool(2.0 * N_RHO * G_LO[0] / (T_n**3 * H_arr[0]) < 1.0),
-        "decoupled_at_Tn_k1": bool(2.0 * N_RHO * G_NLO_k1[0] / (T_n**3 * H_arr[0]) < 1.0),
-        "decoupled_at_Tn_k1e2": bool(2.0 * N_RHO * G_NLO_k1e2[0] / (T_n**3 * H_arr[0]) < 1.0),
-        "decoupled_at_Tn_k1e4": bool(2.0 * N_RHO * G_NLO_k1e4[0] / (T_n**3 * H_arr[0]) < 1.0),
-        "decoupled_at_Tn_htl_k1": bool(2.0 * N_RHO * G_NLO_htl_k1[0] / (T_n**3 * H_arr[0]) < 1.0),
-    }
-    if compute_q_var:
-        pq = EFTParams(x=pn.x, y=pn.y, y_S=pn.y_S, x_S=pn.x_S, x_HS=pn.x_HS, q=Q_GAUGE_LO)
-        rq = solve_sphaleron_cheb(pq, N=60, R_max=30.0, s_init_amp=s0_core_arr[0])
-        res_dict["S3D_Tn_with_qLO"] = float(rq.S_3D)
-        res_dict["dS3D_qLO_rel"] = float((rq.S_3D - S3D_arr[0]) / S3D_arr[0])
-        res_dict["b4_4d_Tn"] = float(m_n["b4_4d"])
-        res_dict["a2_4d_Tn"] = float(m_n["a2_4d"])
-        res_dict["lam_4d_Tn"] = float(m_n["lam_4d"])
+        row = fixed_point(model)
+    except ValueError as err:
+        if "left high-temperature branch" not in str(err):
+            raise
+        scan = action_scan(model,c["T_c"])
+        if scan["B_min"] <= 140.:
+            raise
+        return dict(status="no_crossing_resolved", model=model.__dict__,
+                    **c, action_scan=scan)
     if compute_scale_var:
-        sv = []
-        for fac_mu in [0.5 * np.pi, np.pi, 2.0 * np.pi, C_B_OPT]:
-            m_sv = XSM4D(M_S=model.M_S, a2=model.a2, b4=model.b4, mu_4d_factor=fac_mu)
-            try:
-                r_sv = analyze_4d_twostep_point(m_sv, compute_scale_var=False, compute_q_var=False)
-            except Exception:
-                continue
-            if r_sv and r_sv.get("status") == "ok":
-                sv.append({
-                    "mu_4d_over_T": float(fac_mu), "T_c": r_sv["T_c"], "T_n": r_sv["T_n"],
-                    "vc_over_Tc": r_sv["vc_over_Tc"], "vn_over_Tn": r_sv["vn_over_Tn"],
-                    "S3D_Tn": r_sv["S3D_Tn"], "W_LO": r_sv["W_LO"], "W_NLO_k1": r_sv["W_NLO_k1"],
-                })
-        res_dict["scale_var"] = sv
-    return res_dict
-
-
-def run_study1b_4d_matched() -> dict:
-    print("\n=== STUDY 1B: 4D->3D Matched Z2 xSM Two-Step Benchmarks & Exact Washout ===")
-    # Scan two clean physical families:
-    #   Family I:   b4 = 1.0, a2 = 2.0  (typical xSM two-step, s=0 classically at LO -> check GY det too!)
-    #   Family II:  b4 = 2.0, a2 = 2.4  (stronger b4 -> singlet-cored sphaleron active!)
-    #   Family III: b4 = 3.0, a2 = 2.8  (deep singlet-cored sphaleron active!)
-    families = [
-        ("F1_b4_0.5_a2_1.5", 0.5, 1.5, np.pi, np.linspace(172.0, 212.0, 9)),
-        ("F2_b4_1.0_a2_2.0", 1.0, 2.0, np.pi, np.linspace(200.0, 244.0, 10)),
-        ("F3_b4_1.8_a2_2.1", 1.8, 2.1, np.pi, np.linspace(202.0, 248.0, 10)),
-    ]
-    all_fams = {}
-    for name, b4, a2, mu_fac, MS_list in families:
-        print(f"  -- {name} (mu_4D = {mu_fac:.2f}*T) --")
-        rows = []
-        for MS in MS_list:
-            m = XSM4D(M_S=float(MS), a2=a2, b4=b4, mu_4d_factor=mu_fac)
-            try:
-                r = analyze_4d_twostep_point(m, compute_scale_var=False, compute_q_var=(MS == MS_list[len(MS_list)//2]))
-            except Exception as e:
-                print(f"    M_S={MS:5.1f}: error {e}")
-                continue
-            if r is None:
-                continue
-            rows.append(r)
-            if r["status"] == "ok":
-                print(
-                    f"    M_S={MS:5.1f} | Tc={r['T_c']:5.1f} Tn={r['T_n']:5.1f} | vc/Tc={r['vc_over_Tc']:.3f} vn/Tn={r['vn_over_Tn']:.3f} "
-                    f"alpha={r['alpha_n']:.4f} | x_Tc={r['x_Tc']:.3f} | s0={r['s0_core_Tn']:.3f} S3D={r['S3D_Tn']:.2f} "
-                    f"| W_LO={r['W_LO']:.2e} W_k1={r['W_NLO_k1']:.2e} W_k1e2={r['W_NLO_k1e2']:.2e} W_k1e4={r['W_NLO_k1e4']:.2e}"
-                )
-            else:
-                print(f"    M_S={MS:5.1f} | {r['status']} Tc={r['T_c']:.1f} vc/Tc={r['vc_over_Tc']:.3f}")
-
-        # Extract exact threshold M_S, vc/Tc, vn/Tn, vp/Tp, alpha where W = 1 (and decoupled_at_Tn, and W = 10)
-        ok = [r for r in rows if r["status"] == "ok"]
-        # Run RG scale variation on the point closest to W_NLO_k1 ~ 1!
-        thresholds = {}
-        for key in ["W_LO", "W_NLO_k1", "W_NLO_k1e2", "W_NLO_k1e4", "W_NLO_htl_k1"]:
-            for W_tgt in [1.0, 10.0]:
-                # Sort by M_S ascending (as M_S decreases, transition strengthens, W decreases!)
-                vals = np.array([np.log10(max(r[key], 1e-30)) for r in ok])
-                tgt = np.log10(W_tgt)
-                if len(ok) >= 2 and np.min(vals) < tgt < np.max(vals):
-                    # Find crossing
-                    for i in range(len(ok) - 1):
-                        if (vals[i] - tgt) * (vals[i + 1] - tgt) <= 0 and vals[i] != vals[i + 1]:
-                            frac = (tgt - vals[i]) / (vals[i + 1] - vals[i])
-                            thresholds[f"{key}_W{int(W_tgt)}"] = {
-                                "M_S": float(ok[i]["M_S"] + frac * (ok[i + 1]["M_S"] - ok[i]["M_S"])),
-                                "vc_over_Tc": float(ok[i]["vc_over_Tc"] + frac * (ok[i + 1]["vc_over_Tc"] - ok[i]["vc_over_Tc"])),
-                                "vn_over_Tn": float(ok[i]["vn_over_Tn"] + frac * (ok[i + 1]["vn_over_Tn"] - ok[i]["vn_over_Tn"])),
-                                "vp_over_Tp": float(ok[i]["vp_over_Tp"] + frac * (ok[i + 1]["vp_over_Tp"] - ok[i]["vp_over_Tp"])),
-                                "alpha_n": float(ok[i]["alpha_n"] + frac * (ok[i + 1]["alpha_n"] - ok[i]["alpha_n"])),
-                                "S3D_Tn": float(ok[i]["S3D_Tn"] + frac * (ok[i + 1]["S3D_Tn"] - ok[i]["S3D_Tn"])),
-                                "x_Tc": float(ok[i]["x_Tc"] + frac * (ok[i + 1]["x_Tc"] - ok[i]["x_Tc"])),
-                            }
-                            break
-        # Scale variation on benchmark closest to W_NLO_k1 = 1
-        scale_bm = None
-        if ok:
-            bm_r = min(ok, key=lambda r: abs(np.log10(max(r["W_NLO_k1"], 1e-30))))
-            scale_bm = analyze_4d_twostep_point(XSM4D(M_S=bm_r["M_S"], a2=a2, b4=b4, mu_4d_factor=mu_fac), compute_scale_var=True, compute_q_var=True)
-        all_fams[name] = {"rows": rows, "thresholds": thresholds, "scale_var_benchmark": scale_bm}
-        print(f"    THRESHOLDS ({name}):", json.dumps({k: {kk: round(vv, 4) for kk, vv in v.items()} for k, v in thresholds.items()}))
-    return all_fams
+        from dataclasses import replace
+        row["scale_var"] = [
+            analyze_4d_twostep_point(replace(model,mu_4d_factor=mu))
+            for mu in (.5*np.pi,np.pi,2*np.pi,C_B_OPT)]
+    if compute_q_var:
+        from dataclasses import replace
+        pq = replace(matched(model,row["T_n"]),q=Q_GAUGE_LO)
+        row["S3D_Tn_with_qLO"] = solve_sphaleron_cheb(pq).S_3D
+    return dict(status="ok", model=model.__dict__, W_LO=row["W"]["LO"],
+                W_const_eta_LO=row["W_const_eta"], **row)
 
 
 # ==============================================================================
@@ -790,23 +464,14 @@ def run_study4_triplet_bonus() -> dict:
 
 def main():
     out_path = DATA_DIR / "physics_scans.json"
-    results = {}
-    results["study1a_bifurcation"] = run_study1a_bifurcation()
-    with open(out_path, "w") as f:
-        json.dump(results, f, indent=2)
-    results["study1b_4d_matched"] = run_study1b_4d_matched()
-    with open(out_path, "w") as f:
-        json.dump(results, f, indent=2)
-    results["study2_cubic_decoupling"] = run_study2_cubic_decoupling()
-    with open(out_path, "w") as f:
-        json.dump(results, f, indent=2)
-    results["study3_z2_1loop_gy"] = run_study3_z2_1loop_gy()
-    with open(out_path, "w") as f:
-        json.dump(results, f, indent=2)
-    results["study4_triplet_bonus"] = run_study4_triplet_bonus()
-    with open(out_path, "w") as f:
-        json.dump(results, f, indent=2)
-    print(f"\nALL SCANS COMPLETE! Saved to {out_path}")
+    results = {
+        "study1a_bifurcation": run_study1a_bifurcation(),
+        "study2_cubic_decoupling": run_study2_cubic_decoupling(),
+        "study3_z2_1loop_gy": run_study3_z2_1loop_gy(),
+        "study4_triplet_bonus": run_study4_triplet_bonus(),
+    }
+    # Failed or unattempted ancillary solves are encoded as JSON null.
+    out_path.write_text(json.dumps(results, indent=2).replace("NaN", "null")+"\n")
 
 
 if __name__ == "__main__":

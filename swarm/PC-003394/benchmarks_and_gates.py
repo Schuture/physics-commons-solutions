@@ -3,7 +3,7 @@ benchmarks_and_gates.py — Gate all solvers against published benchmarks, conve
 Derrick virial identities, negative-mode counts, zero-mode normalizations, and decoupling limits.
 
 Outputs:
-  submission/PC-003394/data/benchmarks.json
+  data/benchmarks.json
   Formatted summary printed to stdout.
 """
 

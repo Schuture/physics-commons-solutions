@@ -684,14 +684,11 @@ def solve_sphaleron_bvp(
 
 def analyze_stability_and_zero_modes(res: SphaleronResult, n_fd: int = 240, R_fd: float = 25.0) -> SphaleronResult:
     """
-    1) Compute the lowest radial eigenvalues of the exact symmetric Hessian of the 3-field
-       sphaleron functional on (delta f, delta h, delta s) at fixed mu = pi/2.
-       - A true broken-phase sphaleron has n_neg_rad = 0 (and 1 negative mode in the mu direction!).
-       - An unstable s=0 saddle in the two-step regime has n_neg_rad >= 1 (bifurcation diagnostic).
-    2) Compute lowest eigenvalue omega0_S_sq of the singlet fluctuation operator
-       O_S = -nabla^2 + d^2 V_tilde / ds^2 on the given background.
-    3) Compute translational and rotational zero-mode normalizations N_tr, N_rot
-       (extending Wu thesis 2607.24026 Eqs. 2388 & 2406 to include (d_i s)^2 in N_tr!).
+    Test the radial Hessian at fixed angle, including the singlet block.
+    A zero negative count and negative curvature in the angle direction
+    are restricted tests, not an enumeration of the full spectrum.
+    The normalization fields here reproduce the archived ancillary scans.
+    For the revised washout examples see washout.example_Z.
     """
     p = res.params
     vp = res.v_phi
@@ -791,7 +788,6 @@ def analyze_stability_and_zero_modes(res: SphaleronResult, n_fd: int = 240, R_fd
 
     # Zero-mode normalizations in xi = g3^2 v_phi r coordinates
     # N_tr^2 = (1 / (6*pi)) * 4*pi * (4*E_YM + 2*E_COD + 2*E_Skin) = (2/3) * (4 E_YM + 2 E_COD + 2 E_Skin)
-    # Wait: check 2607.24026 Eq. 2388 carefully!
     # In S_3D = 4*pi*v_phi * (E_YM + E_COD + E_Skin + E_V):
     #   int d^3xi F^2 = 4 * (4*pi*E_YM) = 16*pi*E_YM
     #   int d^3xi 2 |D phi|^2 = 2 * (4*pi*E_COD) = 8*pi*E_COD
@@ -800,15 +796,10 @@ def analyze_stability_and_zero_modes(res: SphaleronResult, n_fd: int = 240, R_fd
     N_tr_sq = (16.0 * res.E_YM + 8.0 * res.E_COD + 8.0 * res.E_Skin) / 6.0
     N_tr_vphi = float(np.sqrt(N_tr_sq))
 
-    # Rotational zero mode: solve coupled (P, Q) ODEs from Wu thesis 2607.24026 Eqs. (2426)-(2442)
-    # Note: in xi = g3^2 v_phi r (= 2 m_W r), m_W^2 = (1/4) h^2 (so 2607.24026's h^2/4 = h^2/4! Wait:
-    # check 2607.24026 Eq. 2431: in xi' = g3^2 v_3 r, m_W'^2 = (1/2) h^2; in xi = sqrt(2)*xi' = g3^2 v_phi r,
-    # m_W^2 = (1/4) h^2! Matches Carson 1990 Eq. (2.15) EXACTLY!)
-    N_rot_vphi = _solve_N_rot(res.xi, res.f, res.h, N_c=60, R_max=min(30.0, float(res.xi[-1])))
-
-    # Convert to v_3 units (2607.24026): note N_tr'^3 * N_rot'^3 = N_tr^3 * N_rot^3 (scale-invariant!),
-    # while the missing-zero-mode determinant factor scales as kappa_v3 = (v_phi/v_3)^3 * kappa_vphi = 8 * kappa_vphi
-    # so that v_3^6 * (8 * ZM_vphi) * kappa_vphi = v_phi^6 * ZM_vphi * kappa_vphi is strictly invariant.
+    # Archived normalization for the dimensionless ancillary scans.
+    N_rot_vphi = _solve_N_rot(res.xi, res.f, res.h, N_c=60,
+                              R_max=min(30.0, float(res.xi[-1])), regular_origin=False)
+    # Scaling a factor proportional to v_phi^6 gives (v_phi/v_3)^6 = 8.
     zm_vphi = (N_tr_vphi**3) * (8.0 * np.pi**2) * (N_rot_vphi**3)
     ln_zm_v3 = float(np.log(8.0 * zm_vphi))
 
@@ -842,10 +833,12 @@ def analyze_stability_and_zero_modes(res: SphaleronResult, n_fd: int = 240, R_fd
     )
 
 
-def _solve_N_rot(xi_src: np.ndarray, f_src: np.ndarray, h_src: np.ndarray, N_c: int = 60, R_max: float = 30.0) -> float:
-    """
-    Solve the coupled linear ODEs for (P(xi), Q(xi)) entering the rotational zero-mode normalization
-    N_rot^2 (Carson et al. 1990 Eq. 2.13-2.16; Wu thesis 2607.24026 Eqs. 2406-2442) in xi = g v r units.
+def _solve_N_rot(xi_src, f_src, h_src, N_c=60, R_max=30.0, *, regular_origin=True):
+    """Rotational example, in xi = 2 m_W r units.
+
+    The differential equations are those of Wu, arXiv:2607.24026
+    (6.47)-(6.50), with the integrand convention of the posted example.
+    Set regular_origin=False only to replay the archived discretization.
     """
     u, D = cheb_diff_matrix(N_c)
     w_cc = clenshaw_curtis_weights(N_c)
@@ -859,60 +852,34 @@ def _solve_N_rot(xi_src: np.ndarray, f_src: np.ndarray, h_src: np.ndarray, N_c: 
     h = np.interp(xi, xi_src, h_src)
     fp = D1 @ f
 
-    # Linear system on interior points 1 .. N_c-1 with P(0)=Q(0)=0, P(R)=Q(R)=0
-    # (check regularity: at xi->0, f ~ c xi^2, f'/xi ~ 2c, 2f(1-f)/xi^2 ~ 2c; P ~ Q ~ xi^2 -> 0!)
-    m = N_c - 1
-    ri = xi[1:N_c]
-    fi = f[1:N_c]
-    hi = h[1:N_c]
-    fpi = fp[1:N_c]
-
-    D1i = D1[1:N_c, 1:N_c]
-    D2i = D2[1:N_c, 1:N_c]
-    Lap = -D2i - (2.0 / ri)[:, None] * D1i
-
-    A = np.zeros((2 * m, 2 * m))
-    A[:m, :m] = Lap + np.diag((2.0 + 4.0 * fi * (fi - 1.0)) / ri**2 + 0.25 * hi**2)
-    A[:m, m:] = np.diag(2.0 * (2.0 * fi - 1.0) / ri**2)
-    A[m:, :m] = np.diag(4.0 * (2.0 * fi - 1.0) / ri**2)
-    A[m:, m:] = Lap + np.diag((4.0 + 8.0 * fi * (fi - 1.0)) / ri**2 + 0.25 * hi**2)
-
-    rhs = np.concatenate([fpi / ri, 2.0 * fi * (1.0 - fi) / ri**2])
-    sol = np.linalg.solve(A, rhs)
-    P = np.zeros(N_c + 1)
-    Q = np.zeros(N_c + 1)
-    P[1:N_c] = sol[:m]
-    Q[1:N_c] = sol[m:]
-
-    # Evaluate N_rot^2 = (1/(6*pi)) * 4*pi * int dxi { ... } (singlet term vanishes identically!)
-    # From Carson 1990 / 2607.24026 Eq. (2406):
-    #   (xi^2 delta_ik - xi_i xi_k)[F_ij F_kj + 2 (D_i phi)^dag (D_k phi)]
-    # In spherical symmetry, angular integral over 4*pi gives:
-    #   Yang-Mills: (16*pi) * xi^2 * [f'^2 + 2 f^2(1-f)^2 / xi^2]  * (2/3)? Wait: compute explicitly!
-    #   For r_i r_k/r^2 projection: F_{ri} F_{ri} = 2*(4 f'^2 / xi^2) (purely transverse to r!);
-    #   F_{theta phi}^2 = 8 f^2(1-f)^2 / xi^4.
-    #   Sum (xi^2 delta_ik - xi_i xi_k) F_{ij} F_{kj} = xi^2 * (F_{theta j}^2 + F_{phi j}^2)
-    #     = xi^2 * [ (F_{theta r}^2 + F_{theta phi}^2) + (F_{phi r}^2 + F_{phi theta}^2) ]
-    #     = xi^2 * [ 4 f'^2 / xi^2 + 16 f^2(1-f)^2 / xi^4 ] = 4 f'^2 + 16 f^2(1-f)^2 / xi^2.
-    #   Check: d^3xi * (1/4) F^2 = 4*pi dxi * [4 f'^2 + 8 f^2(1-f)^2 / xi^2], so F^2 = (16 f'^2 + 32 f^2(1-f)^2/xi^2)/xi^2.
-    #   Radial part F_{rj}^2 = 8 f'^2 / xi^2. So angular F_{aj}^2 = F^2 - F_{rj}^2 = (8 f'^2 + 32 f^2(1-f)^2 / xi^2)/xi^2!
-    #   Wait: in xi=gvr units, (1/4) F^2 = [2 f'^2 / xi^2 + 4 f^2(1-f)^2 / xi^4] / (1/2) -> multiply by 4*pi*xi^2:
-    #     F^2 = 16 f'^2 / xi^2 + 32 f^2(1-f)^2 / xi^4 (since 4 f'^2 + 8 f^2(1-f)^2/xi^2 = xi^2 * (1/4) F^2).
-    #     F_{rj}^2 = (1/2) * 16 f'^2 / xi^2 = 8 f'^2 / xi^2 (since E_{YM,rad} = 2 f'^2 and E_{YM,ang} = 2 f'^2 + 8 f^2(1-f)^2/xi^2)!
-    #     Indeed F_{ij}^2 = 2(F_{r theta}^2 + F_{r phi}^2 + F_{theta phi}^2): F_{r theta}^2 + F_{r phi}^2 = 4 f'^2/xi^2, F_{theta phi}^2 = 8 f^2(1-f)^2/xi^4.
-    #     So F_{theta j}^2 + F_{phi j}^2 = F_{theta r}^2 + F_{phi r}^2 + 2 F_{theta phi}^2 = 4 f'^2/xi^2 + 16 f^2(1-f)^2/xi^4?
-    #     No, factor of 2: F_{r theta}^2 + F_{r phi}^2 contributes 4 f'^2/xi^2 to F_{rj}^2 AND 4 f'^2/xi^2 to F_{aj}^2; F_{theta phi}^2 contributes 16 f^2(1-f)^2/xi^4 to F_{aj}^2!
-    #     Wait: check sum: F_{rj}^2 + F_{aj}^2 = (4 + 4) f'^2/xi^2 + 16 f^2(1-f)^2/xi^4 = (8 f'^2 + 16 f^2(1-f)^2/xi^2)/xi^2!
-    #     And with (1/4) F^2 * 4 = F^2: E_{YM} = 4 f'^2 + 8 f^2(1-f)^2/xi^2 => xi^2 F^2 = 16 f'^2 + 32 f^2(1-f)^2/xi^2!
-    #     So F_{rj}^2 = 8 f'^2/xi^2, F_{aj}^2 = (8 f'^2 + 32 f^2(1-f)^2/xi^2)/xi^2!
-    #   Higgs term: 2 |D phi|^2 = 2 * [ (1-f)^2 h^2 / xi^2 + (1/2) h'^2 ]. Only angular components enter (xi^2 delta - xi_i xi_k),
-    #     so 2 xi^2 (|D_theta phi|^2 + |D_phi phi|^2) = 2 (1-f)^2 h^2!
-    #   Gauge-compensation term: int d^3xi eps_{jkl} Lambda_j^a F_{kl}^a = 4*pi int dxi [ -16 xi f' P - 32 f(1-f) Q ]!
-    #     (Check sign: subtracting the gauge transformation MUST decrease N_rot^2 relative to the naive moment of inertia!)
-    hp = D1 @ h
-    inv_xi2 = np.zeros_like(xi)
-    inv_xi2[xi > 0] = 1.0 / (xi[xi > 0] ** 2)
-    # Using Carson 1990 Eq. (2.13) / (A.5) exact radial integrand:
+    # For Lambda_ia proportional to delta_ia P + n_i n_a (Q-P), smoothness
+    # allows a common constant at zero. The 1/xi^2 matrix has eigenvalues
+    # 0 and 6. Its regular l=0 and l=2 channels obey (2P+Q)'=0 and P=Q
+    # there. Both P and Q vanish at the outer boundary. Nodes descend.
+    n = N_c+1
+    J = np.arange(1, N_c)
+    lap = -D2[J] - (2/xi[J,None])*D1[J]
+    diag = (2+4*f[J]*(f[J]-1))/xi[J]**2
+    off = 2*(2*f[J]-1)/xi[J]**2
+    A = np.zeros((2*n,2*n))
+    b = np.zeros(2*n)
+    A[J,:n] = lap
+    A[n+J,n:] = lap
+    A[J,J] += diag + .25*h[J]**2
+    A[J+n,J+n] += 2*diag + .25*h[J]**2
+    A[J,J+n] = off
+    A[J+n,J] = 2*off
+    b[J] = fp[J]/xi[J]
+    b[n+J] = 2*f[J]*(1-f[J])/xi[J]**2
+    A[0,0] = A[n,n] = 1.
+    A[N_c,N_c] = 1.
+    if regular_origin:
+        A[N_c,-1] = -1.
+        A[-1,:n] = 2*D1[-1]
+        A[-1,n:] = D1[-1]
+    else:
+        A[-1,-1] = 1.
+    P, Q = np.linalg.solve(A,b).reshape(2,-1)
     integrand_raw = (
         8.0 * (xi**2) * (fp**2)
         + 32.0 * (f**2) * ((1.0 - f) ** 2)
@@ -920,7 +887,7 @@ def _solve_N_rot(xi_src: np.ndarray, f_src: np.ndarray, h_src: np.ndarray, N_c: 
         - 16.0 * xi * fp * P
         - 32.0 * f * (1.0 - f) * Q
     )
-    # Wait: verify the factor 2/3 from (1/(6*pi)) * 4*pi = 2/3
+    # The angular integral gives 4*pi/(6*pi).
     N_rot_sq = (2.0 / 3.0) * float(np.dot(qw, integrand_raw))
     return float(np.sqrt(max(N_rot_sq, 0.0)))
 
@@ -930,19 +897,18 @@ def compute_singlet_det_gelfand_yaglom(
     h_src: np.ndarray,
     mS_inf_ratio: float,   # m_S(inf) / (2 m_W)  in xi = 2 m_W r units
     mS_0_sq_ratio: float,  # m_S^2(0) / (2 m_W)^2
-    alpha_h_ratio: float,  # (m_S^2(inf) - m_S^2(0)) / (2 m_W)^2  (= x_HS / 4)
+    alpha_h_ratio: float,  # (m_S^2(inf) - m_S^2(0)) / (2 m_W)^2  (= x_HS / 2)
     l_max: int = 80,
     R_max: float = 25.0,
     n_pts: int = 600,
 ) -> Dict[str, float]:
     """
-    Compute the exact 1-loop fluctuation determinant of a real dynamical singlet S
+    Estimate the 1-loop fluctuation determinant of a real dynamical singlet S
     around a fixed radial sphaleron background h(xi) in 3D EFT using the Gelfand-Yaglom theorem:
         ln kappa_S = -(1/2) * sum_{l=0}^{inf} (2l + 1) * ln[ psi_l(R_max) / psi_l^{(0)}(R_max) ]
-    Note: In 3D, a real scalar 1-loop determinant has NO logarithmic UV divergence (only a linear
-    divergence proportional to int d^3x m_S^2(x), which is cancelled by the 3D MS-bar mass
-    counterterm automatically — equivalently, subtracting the 1st-order Born term cancels the
-    O(1/l) tail so the sum over l converges as 1/l^2!).
+    Subtract the first Born term in each partial wave and add back the
+    dimensionally regularized tadpole. The revised F2 estimates use
+    singlet_loop.py, which also refines the profile interpolation.
 
     Let u_l(xi) = xi * psi_l(xi) satisfy:
         u_l'' = [ l(l+1)/xi^2 + M^2(xi) ] u_l,    with M^2(xi) = mS_0_sq_ratio + alpha_h_ratio * h(xi)^2,

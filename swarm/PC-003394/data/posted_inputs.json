@@ -1,0 +1,93 @@
+{
+  "note": "Archived inputs for the fixed-T_n quadrature test only. From original followup_1b_fine and study1b_4d_matched (unique histories with W). These T_n values are not used in the revised mass or temperature solves.",
+  "points": [
+    {
+      "sample": "F2_fine",
+      "M_S": 214.5,
+      "a2": 2.0,
+      "b4": 1.0,
+      "mu_4d_factor": 3.141592653589793,
+      "T_n": 117.35430553664293
+    },
+    {
+      "sample": "F2_fine",
+      "M_S": 215.0,
+      "a2": 2.0,
+      "b4": 1.0,
+      "mu_4d_factor": 3.141592653589793,
+      "T_n": 124.1976746464932
+    },
+    {
+      "sample": "F2_fine",
+      "M_S": 215.5,
+      "a2": 2.0,
+      "b4": 1.0,
+      "mu_4d_factor": 3.141592653589793,
+      "T_n": 129.05609124999975
+    },
+    {
+      "sample": "F1_fine",
+      "M_S": 189.0,
+      "a2": 1.5,
+      "b4": 0.5,
+      "mu_4d_factor": 3.141592653589793,
+      "T_n": 114.6800722718363
+    },
+    {
+      "sample": "F1_fine",
+      "M_S": 190.0,
+      "a2": 1.5,
+      "b4": 0.5,
+      "mu_4d_factor": 3.141592653589793,
+      "T_n": 130.930547437707
+    },
+    {
+      "sample": "F2_scale_var_214",
+      "M_S": 214.0,
+      "a2": 2.0,
+      "b4": 1.0,
+      "mu_4d_factor": 6.283185307179586,
+      "T_n": 114.83328201385353
+    },
+    {
+      "sample": "F2_scale_var_214",
+      "M_S": 214.0,
+      "a2": 2.0,
+      "b4": 1.0,
+      "mu_4d_factor": 7.055507955448182,
+      "T_n": 115.8689339797569
+    },
+    {
+      "sample": "F2_coarse",
+      "M_S": 214.66666666666666,
+      "a2": 2.0,
+      "b4": 1.0,
+      "mu_4d_factor": 1.5707963267948966,
+      "T_n": 116.48415735354186
+    },
+    {
+      "sample": "F2_coarse",
+      "M_S": 214.66666666666666,
+      "a2": 2.0,
+      "b4": 1.0,
+      "mu_4d_factor": 3.141592653589793,
+      "T_n": 119.98520823889866
+    },
+    {
+      "sample": "F2_coarse",
+      "M_S": 214.66666666666666,
+      "a2": 2.0,
+      "b4": 1.0,
+      "mu_4d_factor": 6.283185307179586,
+      "T_n": 124.4013137622256
+    },
+    {
+      "sample": "F2_coarse",
+      "M_S": 214.66666666666666,
+      "a2": 2.0,
+      "b4": 1.0,
+      "mu_4d_factor": 7.055507955448182,
+      "T_n": 124.93185628339508
+    }
+  ]
+}
