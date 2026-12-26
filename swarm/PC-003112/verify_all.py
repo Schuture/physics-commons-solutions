@@ -1,21 +1,11 @@
-"""
-Standalone zero-trust end-to-end verifier for PC-003112.
+"""Check PC-003112 without importing a search routine or conic solver.
 
-Proves rigorously (zero SDP solver imports, zero reliance on generator logs!) that:
-  rho_95 = (19/20) * rho_2O + (1/20) * (I_8 / 8) = (I_8 - (19/40) * sigma . tau) / 8
-on C^2 x C^4 is:
-  1. PSD (exact eigenvalues {(1/160)^3, (1/8)^2, (39/160)^3} > 0), unit trace, marginals I_2/2, I_4/4.
-  2. PPT (exact: (sigma_y x I_4) rho_95^{T_B} (sigma_y x I_4) = (I_8 + (19/40) sigma . tau)/8 > 0).
-  3. Entangled (exact witness W_2O = I_8 + S_tau/sqrt(2): Tr(W_2O rho_95) = 1 - 57*sqrt(2)/80 < 0).
-  4. 48-fold O_h symmetric (exact SymPy generators R_z(90), C_3(111), and complex conjugation).
-  5. A->B POVM-unsteerable after EVERY nonzero local filter F_A : C^2 -> C^{d_A}, and hence
-     Bell-local for ALL finite collections of local POVMs after EVERY pair of local filters
-     (F_A, F_B) with nonzero success probability (including identity and dimension-increasing filters).
-
-Usage (single core, < 1 GB RAM):
-  OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 RAYON_NUM_THREADS=1 \
-      python3 -u submission/PC-003112/verify_all.py
+Run python3 -u verify_all.py from this folder. Add --also-iv to repeat
+the original four-height interval calculation as well as the integer proof.
+The analytic implications are in solution.md.
 """
+import argparse
+from pathlib import Path
 import os, sys, json, time
 os.environ["OMP_NUM_THREADS"] = "1"
 os.environ["OPENBLAS_NUM_THREADS"] = "1"
@@ -34,7 +24,8 @@ import rho95_exact
 import polyhedra as ph
 import geometry as geo
 import cert_core as cc
-import lemma4_iv
+import lemma4_exact
+import rational_checks
 
 def verify_elementary_identities():
     """Numerical sanity checks of the analytic lemmas (AsymP2, triangle+slice, 2^{m-1}-flip)."""
@@ -118,8 +109,18 @@ def verify_elementary_identities():
     print(f"[OK] Analytic identity sanity checks passed (eta>=1/2 err={max_err_half:.1e}, AsymP2 err={max_err_asym:.1e}, tri+slice min_ev={min_rem_ev:.1e}, flip m=6 OK)")
 
 def main():
+    if not __debug__:
+        raise RuntimeError("Assertions are required. Use python3 without -O.")
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--also-iv", action="store_true",
+                        help="also repeat the original mpmath.iv calculation")
+    args = parser.parse_args()
     t_start = time.time()
-    print("=== PC-003112 STANDALONE ZERO-TRUST VERIFIER ===\n", flush=True)
+    print("=== PC-003112 certificate verification ===", flush=True)
+    cert_dir = Path(HERE) / "certs"
+    slices = json.loads((cert_dir / "schedule.json").read_text())
+    rational_checks.inventory(cert_dir, slices)
+    print("[OK] 61 archives present, exact adjacent endpoints from 0 to 1", flush=True)
 
     # 1. Exact SymPy proof of rho_95, PPT, entanglement, and 48-fold O_h symmetry
     rho95_exact.verify_rho95_exact()
@@ -134,37 +135,25 @@ def main():
     # 2. Analytic identity checks
     verify_elementary_identities()
 
-    # 3. Load schedule
-    cert_dir = os.path.join(HERE, "certs")
-    with open(os.path.join(cert_dir, "schedule.json")) as f:
-        slices = json.load(f)
-    assert len(slices) > 0
+    # 3. Check the cases appearing in the actual schedule, including p=0.
+    counts = lemma4_exact.run(slices)
+    assert len(counts) == 11
+    if args.also_iv:
+        import lemma4_iv
+        needed_specs = [s for s in lemma4_exact.used_specs(slices) if s[0] != "0"]
+        assert len(needed_specs) == 10
+        assert all(spec in lemma4_iv.CERT_SPECS for spec in needed_specs)
+        lemma4_iv.verify_all_lemma4(needed_specs)
 
-    # Collect exact (p_max, eta) pairs and spheroids actually used
-    used_lemma4 = set()
+    # 4. Exact inequalities after choosing rational data from the proposals.
+    print("Checking the integer geometry and vertex bounds...", flush=True)
+    rational_checks.run(cert_dir, verbose=False)
+
+    # 5. Cross-check the original numerical geometry and padded residuals.
     used_spheroids = {"Dp": set(), "D46": set()}
     for sl in slices:
         used_spheroids[sl["poly"]].add((sl["axy"], sl["bz"]))
-        if sl["kind"] == "geom":
-            p_s, e_s = sl["p_xi"], sl["eta_p"]
-            if p_s == "0":
-                # Verify Hirsch et al. (2017) Lemma 2: eta_p < sqrt(2/3) exactly!
-                with mp.workdps(40):
-                    e_mp = mp.mpf(e_s)
-                    assert 3 * e_mp * e_mp < 2, f"p=0 eta={e_s} >= sqrt(2/3)!"
-            else:
-                used_lemma4.add((p_s, e_s))
-        else:
-            assert sl["p_xi"] == "0" and sl["eta_p"] == "1"
-
-    # 4. Exact mpmath.iv verification of ALL used Lemma 4 pairs
-    spec_map = {(p, e): (p, e, eps) for (p, e, eps) in lemma4_iv.CERT_SPECS}
-    needed_specs = [spec_map[k] for k in sorted(used_lemma4, key=lambda kv: -float(kv[0]))]
-    print(f"\nVerifying {len(needed_specs)} used Lemma 4 pairs in exact {lemma4_iv.iv.dps}-dps mpmath.iv...", flush=True)
-    lemma4_iv.verify_all_lemma4(needed_specs)
-
-    # 5. Exact mpmath 40-dps polyhedra + spheroid verification
-    print("\nVerifying exact Dp and D46 polyhedra and inscribed spheroids (40 dps)...", flush=True)
+    print("Cross-checking the 35-40 digit polyhedra and spheroids...", flush=True)
     axes_p, pts_p, tris_p = ph.build_dp_exact(dps=40)
     ae_p, mg_p = ph.verify_polyhedron_spheroids("Dp", axes_p, pts_p, tris_p, sorted(used_spheroids["Dp"]), dps=35)
     print(f"[OK] Dp (83 axes, 166 verts, 328 tris): |area-4pi|={mp.nstr(ae_p, 4)}, min_spheroid_margin={mp.nstr(min(mg_p.values()), 5)}")
@@ -177,8 +166,8 @@ def main():
         "D46": np.array([[float(x) for x in v] for v in axes_46], dtype=np.float64),
     }
 
-    # 6. Exact r-interval coverage check + exact domain mesh check + zero-trust cert check for EVERY vertex!
-    print(f"\nVerifying {len(slices)} slices (exact interval coverage, exact tangent-pentagon meshes, every vertex cert)...", flush=True)
+    # 6. Recompute the original high-precision meshes and float64 diagnostics.
+    print(f"\nVerifying {len(slices)} slices (high-precision meshes and float64 residuals)...", flush=True)
     with mp.workdps(40):
         assert mp.mpf(slices[0]["r_lo"]) == 0, "First slice must start at r=0!"
         for i in range(len(slices) - 1):
@@ -205,7 +194,7 @@ def main():
 
         cert_path = os.path.join(cert_dir, f"slice_{idx:02d}.npz")
         assert os.path.exists(cert_path), f"Missing certificate file: {cert_path}"
-        data = np.load(cert_path)
+        data = np.load(cert_path, allow_pickle=False)
         V = len(verts_mp)
         dirs = dirs_map[sl["poly"]]
         m = len(dirs)
@@ -218,7 +207,7 @@ def main():
         ec = float(sl["ec"]) if kind == "asym" else None
 
         for vi in range(V):
-            # Recompute M_raw, A0_raw strictly from exact mpmath vertex coords & h_v!
+            # Original targets evaluated from high-precision coordinates.
             xv = float(verts_mp[vi][0]); yv = float(verts_mp[vi][1]); hvv = float(hv_mp[vi])
             M_raw, A0_raw = cc.make_M_raw(xv, yv, hvv, kind, r_hi, r_min=r_lo, mu=mu, ec=ec)
             U_align = data[f"U_{vi}"]
@@ -243,6 +232,9 @@ def main():
             g_max_K = max(g_max_K, diag["K"])
             g_max_dabs = max(g_max_dabs, d_abs)
 
+        data.close()
+
+    assert tot_verts == 1044
     print(f"[OK] ALL {len(slices)} slices / {tot_verts} vertex certificates verified!")
     print(f"     min(lmin_A0)  = {g_lmin_A0:.6f}")
     print(f"     min(min_ev)   = {g_min_ev:.3e}  (lifted strictly PSD with +1e-13 Weyl pad)")

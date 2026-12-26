@@ -1,13 +1,8 @@
-"""
-Parallel production certificate generator for PC-003112.
+"""Original Clarabel search for the candidate vertex data.
 
-Builds the exact slice schedule covering r in [0, 1] with exact rational endpoints,
-uses 8 single-threaded worker processes (OMP/OPENBLAS/MKL/RAYON=1, clarabel max_threads=1)
-with per-slice active-set warm starting, embeds explicit absorption margins
-(delta_abs, delta_1) into every target matrix, verifies every vertex with cert_core.verify_vertex_cert
-before saving, and writes:
-  - submission/PC-003112/certs/schedule.json
-  - submission/PC-003112/certs/slice_XX.npz
+Defaults to one worker. The alternative restore_slices.py reproduces the
+replacement archives using the retained 51 archives without Clarabel.
+Running this generator writes certs/schedule.json and skips existing slices.
 """
 import os, sys, json, time, warnings
 warnings.filterwarnings("ignore")
@@ -102,7 +97,7 @@ def build_schedule():
     assert cur == "1.000"
     # Fast-convergence override:
     #   slices 39..40 use (Dp, 0.9339, 0.9970, p=0.96, eta=0.750)
-    #   slices 41..44 use (D46, 0.9716, 0.9716, p=0.96, eta=0.750) (~3s/vertex!)
+    #   slices 41..43 use (D46, 0.9716, 0.9716, p=0.96, eta=0.750) 
     # Eliminates unused (0.91, 0.760) Lemma 4 pair and finishes [0.355, 0.4725] cleanly.
     for sl in slices:
         if 39 <= sl["idx"] <= 40:
@@ -354,7 +349,7 @@ def _run_band(band_slices):
     return results
 
 def main():
-    n_workers = int(os.environ.get("GEN_WORKERS", "10"))
+    n_workers = int(os.environ.get("GEN_WORKERS", "1"))
     out_dir = os.path.join(HERE, "certs")
     os.makedirs(out_dir, exist_ok=True)
     slices = build_schedule()
@@ -367,6 +362,8 @@ def main():
     else:
         todo = [s for s in slices if not os.path.exists(os.path.join(out_dir, f"slice_{s['idx']:02d}.npz"))]
     print(f"Total slices in schedule: {len(slices)}, to generate: {len(todo)}, workers: {n_workers}", flush=True)
+    if not todo:
+        return
     # Group todo into n_workers contiguous bands (weighted by poly cost * approx V)!
     weights = [(2.0 if s["poly"] == "Dp" else 1.0) * (1.0 if float(s["r_lo"]) > 0.7 else 2.0 if float(s["r_lo"]) > 0.4 else 3.0) for s in todo]
     tot_w = sum(weights); nb = min(n_workers, max(1, len(todo)))

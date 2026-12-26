@@ -1,0 +1,15 @@
+2026-12-26T18:24:34Z
+$ python3 test_revision.py
+test_cap_too_small (__main__.CertificateTests) ... ok
+test_damaged_witness (__main__.CertificateTests) ... ok
+test_endpoint_gap (__main__.CertificateTests) ... ok
+test_integer_lemma_counts (__main__.CertificateTests) ... ok
+test_integer_targets_vs_matrix_products (__main__.CertificateTests) ... ok
+test_missing_archive (__main__.CertificateTests) ... ok
+test_schur_pivots_vs_exact_minors (__main__.CertificateTests) ... ok
+
+----------------------------------------------------------------------
+Ran 7 tests in 5.956s
+
+OK
+2026-12-26T18:24:47Z

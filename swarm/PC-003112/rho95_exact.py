@@ -55,6 +55,13 @@ def verify_rho95_exact():
     assert sp.simplify(sum((sp.Matrix([[rho_95[4*a+b, 4*c+b] for c in range(2)] for a in range(2)]) for b in range(4)), sp.zeros(2)) - I2/2) == sp.zeros(2)
     assert sp.simplify(sum((rho_95[4*a:4*a+4, 4*a:4*a+4] for a in range(2)), sp.zeros(4)) - I4/4) == sp.zeros(4)
 
+    # Blocks used after exact integer rescaling in rational_checks.target().
+    c320 = sp.Matrix([[0, 0, 0, 19], [-19*s3, 0, 0, 0],
+                      [0, -19, 0, 0], [0, 0, -19*s3, 0]])
+    assert 320*rho_95[:4, :4] == sp.diag(21, 21, 59, 59)
+    assert 320*rho_95[4:, 4:] == sp.diag(59, 59, 21, 21)
+    assert 320*rho_95[:4, 4:] == c320 and 320*rho_95[4:, :4] == c320.H
+
     # Exact spectrum of Stau via minimal polynomial and traces -> eigs {-2^3, 0^2, +2^3}
     assert sp.simplify(Stau**3 - 4 * Stau) == sp.zeros(8)
     assert Stau.trace() == 0

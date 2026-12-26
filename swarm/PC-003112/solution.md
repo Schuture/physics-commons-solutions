@@ -1,244 +1,563 @@
-# PPT Bound Entanglement Without Hidden Nonlocality Under Arbitrary Single-Copy Local Filtering
+# A PPT entangled state that stays Bell local under single-copy filtering
 
-## Main Result
+## Main result
 
-**Theorem.** Define the $2\times 4$ operator on $\mathbb{C}^2\otimes\mathbb{C}^4 = \mathbb{C}^2\otimes(\mathbb{C}^2\otimes\mathbb{C}^2)$ by
-$$\tau_x := \frac{\sqrt{3}}{2}(\mathbb{I}_2\otimes\sigma_x) + \frac{1}{2}(\sigma_y\otimes\sigma_y), \qquad \tau_y := \frac{\sqrt{3}}{2}(\mathbb{I}_2\otimes\sigma_y) + \frac{1}{2}(\sigma_y\otimes\sigma_x), \qquad \tau_z := \sigma_z\otimes\mathbb{I}_2,$$
-$$S_\tau := \sigma_x\otimes\tau_x + \sigma_y\otimes\tau_y + \sigma_z\otimes\tau_z, \qquad \rho_{2O} := \frac{1}{8}\!\left(\mathbb{I}_8 - \frac{1}{2}S_\tau\right),$$
-$$\rho_{95} := \frac{19}{20}\rho_{2O} + \frac{1}{20}\frac{\mathbb{I}_8}{8} = \frac{1}{8}\!\left(\mathbb{I}_8 - \frac{19}{40}S_\tau\right).$$
-Then $\rho_{95}$ is a valid finite-dimensional bipartite density matrix satisfying:
-1. **Strict positivity & marginals:** $\rho_{95} = \rho_{95}^\dagger$, $\mathrm{Tr}\,\rho_{95} = 1$, exact eigenvalues $\{(1/160)^3, (1/8)^2, (39/160)^3\} > 0$, purity $\mathrm{Tr}\,\rho_{95}^2 = 2683/12800$, and maximally mixed marginals $\mathrm{Tr}_B\,\rho_{95} = \mathbb{I}_2/2$, $\mathrm{Tr}_A\,\rho_{95} = \mathbb{I}_4/4$.
-2. **Positive partial transpose (PPT):** $\rho_{95}^{T_B} > 0$, with the exact same spectrum $\{(1/160)^3, (1/8)^2, (39/160)^3\}$.
-3. **Entanglement (hence PPT bound entanglement):** The operator $W_{2O} := \mathbb{I}_8 + \frac{1}{\sqrt{2}}S_\tau$ is an entanglement witness ($\bra{a,b}W_{2O}\ket{a,b} \ge 0$ for all product vectors $\ket{a}\otimes\ket{b}$) satisfying $\mathrm{Tr}(W_{2O}\rho_{95}) = 1 - \frac{57\sqrt{2}}{80} \approx -0.007627 < 0$.
-4. **No hidden nonlocality (for all single-copy local filters and all finite collections of local POVMs):** For *every* pair of linear filters $F_A:\mathbb{C}^2\to\mathbb{C}^{d_A}$ and $F_B:\mathbb{C}^4\to\mathbb{C}^{d_B}$ (including identity and dimension-increasing filters) with nonzero success probability $p_{\mathrm{succ}} = \mathrm{Tr}\!\big((F_A\otimes F_B)\rho_{95}(F_A^\dagger\otimes F_B^\dagger)\big) > 0$, the normalized post-filter state
-$$\rho' = \frac{(F_A\otimes F_B)\rho_{95}(F_A^\dagger\otimes F_B^\dagger)}{p_{\mathrm{succ}}}$$
-is Bell-local for all finite collections of local POVMs on Alice's and Bob's systems (in fact, it is unsteerable from Alice to Bob for all POVMs).
+**Yes for the existence question in PC-003112.** Let $\sigma_x,\sigma_y,\sigma_z$ be the Pauli matrices, with $\langle0|\sigma_y|1\rangle=-i$. On Bob's $\mathbb C^4=\mathbb C^2\otimes\mathbb C^2$ set
 
-This answers PC-003112 in the **affirmative** with a completely rigorous, computer-verified, zero-trust proof. Every algebraic claim about $\rho_{95}$ and its $48$-fold symmetry group is verified exactly in SymPy (`rho95_exact.py`); the biased qubit POVM simulation theorem (Lemma 4) is verified in $28$-digit outward-rounded interval arithmetic (`mpmath.iv`, `lemma4_iv.py`; and all 12 pairs also passed at $35$-digit precision); both polyhedra $D_p$ and $D_{46}$ and all inscribed spheroids are verified in $35$–$40$-digit `mpmath` (`polyhedra.py`); the covering of the entire filter space is verified in $40$-digit `mpmath` (`geometry.py`); and every vertex local hidden state (LHS) certificate is verified directly against exact residuals using exact $2^{m-1}$-flip absorption and Gurvits–Barnum Theorem 1 (`cert_core.py`, `verify_all.py`).
+$$
+\begin{array}{rl}
+\tau_x &= (\sqrt3\, I_2\otimes \sigma_x+\sigma_y\otimes\sigma_y)/2,\\
+\tau_y &= (\sqrt3\, I_2\otimes \sigma_y+\sigma_y\otimes\sigma_x)/2,\\
+\tau_z &= \sigma_z\otimes I_2 .
+\end{array}
+$$
 
-*(Context: We also checked the $2\times 4$ state of Tendick, Kampermann, and Bruß, arXiv:1904.07899, noting Eq. (A2) omits a $1/8$ prefactor on the sum; the newly constructed $2O$-symmetric state $\rho_{95}$ has substantially cleaner exact structure and stronger symmetry than the TKB $2\times 4$ state.)*
+On $\mathbb C^2\otimes\mathbb C^4$ define
 
----
+$$
+S_\tau=\sum_{j=x,y,z}\sigma_j\otimes\tau_j,\qquad
+\boxed{\displaystyle \rho_{95}=\frac{I_8-(19/40)S_\tau}{8}} .
+$$
 
-## 1. Properties and Exact 48-Fold $O_h$ Symmetry of $\rho_{95}$
+**Theorem (computer-assisted).** Both $\rho_{95}$ and $\rho_{95}^{T_B}$ are positive definite. The state is entangled. For each pair of single-copy success operators $F_A:\mathbb C^2\to\mathbb C^{d_A}$ and $F_B:\mathbb C^4\to\mathbb C^{d_B}$ with joint success probability $p_{\rm succ}>0$, the state
 
-All identities below are checked symbolically in `submission/PC-003112/rho95_exact.py`.
+$$
+\rho'=(F_A\otimes F_B)\rho_{95}(F_A\otimes F_B)^\dagger/p_{\rm succ}
+$$
 
-1. **Spin-$3/2$ origin and algebra of $\tau_j$.** In terms of the standard $4$-dimensional spin-$3/2$ generators $(J_x, J_y, J_z)$, $\tau_j = \frac{13}{6}J_j - \frac{2}{3}J_j^3$ for $j\in\{x,y,z\}$. Each $\tau_j$ is Hermitian, traceless, and satisfies $\tau_j^2 = \mathbb{I}_4$. Their anticommutators are
-$$A_{xy} := \{\tau_x,\tau_y\} = \sqrt{3}(\sigma_y\otimes\mathbb{I}_2), \qquad A_{yz} := \{\tau_y,\tau_z\} = \sqrt{3}(\sigma_z\otimes\sigma_y), \qquad A_{zx} := \{\tau_z,\tau_x\} = \sqrt{3}(\sigma_z\otimes\sigma_x),$$
-which satisfy $A_{ij}^2 = 3\mathbb{I}_4$ and $\{A_{ij}, A_{jk}\} = 0$ for distinct pairs. Consequently, for any unit vector $\vec r = (r_x, r_y, r_z)\in S^2$,
-$$(\vec r\cdot\vec\tau)^2 = \mathbb{I}_4 + (r_x r_y A_{xy} + r_y r_z A_{yz} + r_z r_x A_{zx}),$$
-where the parenthesized operator squares to $3(r_x^2 r_y^2 + r_y^2 r_z^2 + r_z^2 r_x^2)\mathbb{I}_4 \le \mathbb{I}_4$ (since $(r_x^2+r_y^2+r_z^2)^2 \ge 3(r_x^2r_y^2+r_y^2r_z^2+r_z^2r_x^2)$). Therefore
-$$\|\vec r\cdot\vec\tau\|_{\mathrm{op}} \le \sqrt{2} \qquad \forall\,\vec r\in S^2.$$
+is unsteerable from Alice to Bob for every finite collection of Alice POVMs. It is therefore Bell local for every finite collection of local POVMs. Success is decided before the settings are chosen. The model can depend on the fixed filters. The statement includes identity filters, rank-deficient filters and changes of output dimension.
 
-2. **Exact spectrum and marginals.** SymPy verifies $S_\tau^3 = 4S_\tau$, $\mathrm{Tr}\,S_\tau = 0$, and $\mathrm{Tr}\,S_\tau^2 = 24$. Hence the eigenvalues of $S_\tau$ lie in $\{-2, 0, +2\}$ with multiplicities $m(-2) + m(0) + m(2) = 8$, $2m(2) - 2m(-2) = 0$, and $4(m(2)+m(-2)) = 24$, yielding $\{-2^3, 0^2, +2^3\}$. Thus $\rho_{2O}$ has eigenvalues $\{0^3, (1/8)^2, (1/4)^3\} \ge 0$, and $\rho_{95}$ has eigenvalues $\{(1/160)^3, (1/8)^2, (39/160)^3\} > 0$. Both are real symmetric with unit trace and maximally mixed marginals ($\mathbb{I}_2/2$, $\mathbb{I}_4/4$) since $\mathrm{Tr}\,\sigma_j = \mathrm{Tr}\,\tau_j = 0$.
+The argument concerns this example on one copy. It makes no assertion about the specific candidate of Tendick, Kampermann and Bruß [7], about activation on several copies, or about PPT states in general.
 
-3. **Exact PPT proof.** Since $\tau_x^T = \tau_x$, $\tau_y^T = -\tau_y$, $\tau_z^T = \tau_z$, and $\sigma_y\sigma_j\sigma_y = -\sigma_j$ for $j\in\{x,z\}$ while $\sigma_y(-\sigma_y)\sigma_y = -\sigma_y$, we obtain
-$$(\sigma_y\otimes\mathbb{I}_4)\rho_{95}^{T_B}(\sigma_y\otimes\mathbb{I}_4) = \frac{1}{8}\!\left(\mathbb{I}_8 + \frac{19}{40}S_\tau\right) > 0,$$
-with the exact same positive spectrum $\{(1/160)^3, (1/8)^2, (39/160)^3\}$.
+**How to check the result.** Run `python3 -u verify_all.py` from the folder containing this file. The continuous filter problem reduces to 61 closed intervals and 1,044 vertices. Sections 1–3 give the reduction. Section 4 checks the measurement simulation with two scalar variables. Sections 5–6 describe the certificates, including the ten replacement archives and the exact inequalities tested on them. Section 7 gives commands and records. The algebraic and integer tests supply the computational part of the proof. The numerical fits and diagnostics help reproduce and cross-check it.
 
-4. **Exact entanglement proof.** For any unit product vector $\ket{a}\otimes\ket{b}\in\mathbb{C}^2\otimes\mathbb{C}^4$, writing $\ket{a}\bra{a} = \frac{1}{2}(\mathbb{I}_2 + \vec r\cdot\vec\sigma)$ with $\vec r\in S^2$,
-$$\bra{a,b}W_{2O}\ket{a,b} = 1 + \frac{1}{\sqrt{2}}\bra{b}\vec r\cdot\vec\tau\ket{b} \ge 1 - \frac{1}{\sqrt{2}}\|\vec r\cdot\vec\tau\|_{\mathrm{op}} \ge 0.$$
-Hence $\mathrm{Tr}(W_{2O}\sigma) \ge 0$ for every separable state $\sigma$. Yet
-$$\mathrm{Tr}(W_{2O}\rho_{95}) = 1 - \frac{19}{320\sqrt{2}}\mathrm{Tr}(S_\tau^2) = 1 - \frac{57\sqrt{2}}{80} < 0,$$
-since $(57)^2\cdot 2 = 6498 > 6400 = 80^2$. Thus $\rho_{95}$ is entangled and PPT (hence bound entangled).
+## 1. State, witness and symmetries
 
-5. **Exact $48$-fold $O_h$ symmetry.** Let $V:\mathbb{C}^4\to(\mathbb{C}^2)^{\otimes 3}$ be the $\mathrm{Sym}^3(\mathbb{C}^2)$ isometry satisfying $V^\dagger(\frac{1}{2}\sum_{\ell=1}^3 \sigma_j^{(\ell)})V = J_j$. For any $U\in SU(2)$, letting $U_B := V^\dagger U^{\otimes 3} V\in U(4)$ gives $U_B J_j U_B^\dagger = \sum_k R(U)_{jk} J_k$, and since $\tau_j$ is a rotation-covariant polynomial in $J_j$, $(U\otimes U_B)S_\tau(U^\dagger\otimes U_B^\dagger)$ preserves $S_\tau$ whenever $R(U)$ is a signed permutation (i.e., lies in the chiral octahedral group $O$ of order $24$). In particular, SymPy explicitly verifies invariance of $S_\tau$ (and hence $\rho_{95}$) under:
-   - $U_z^A = \mathrm{diag}\!\left(\frac{1-i}{\sqrt{2}}, \frac{1+i}{\sqrt{2}}\right)$ (acting on the Pauli basis as $\sigma_x\mapsto\sigma_y, \sigma_y\mapsto -\sigma_x, \sigma_z\mapsto\sigma_z$, i.e., Bloch vector $(r_x,r_y,r_z)\mapsto(-r_y,r_x,r_z)$) paired with $U_z^B = V^\dagger (U_z^A)^{\otimes 3} V$,
-   - $U_c^A = \frac{1}{2}(\mathbb{I}_2 - i(\sigma_x+\sigma_y+\sigma_z))$ (acting as $\sigma_x\mapsto\sigma_y\mapsto\sigma_z\mapsto\sigma_x$, i.e., $(r_x,r_y,r_z)\mapsto(r_z,r_x,r_y)$) paired with $U_c^B = V^\dagger (U_c^A)^{\otimes 3} V$,
-   - Complex conjugation $M\mapsto M^*$ (since $S_\tau^* = S_\tau$, flipping $y\mapsto -y$ on Alice's Bloch vector: $\sigma_x^*=\sigma_x, \sigma_y^*=-\sigma_y, \sigma_z^*=\sigma_z$).
-   Direct group closure in `rho95_exact.py` confirms these three generators yield all $48$ signed permutation matrices ($O_h$).
+### 1.1 Spectrum and PPT
 
----
+Each $\tau_j$ is a traceless Hermitian involution. Direct multiplication gives
 
-## 2. Reduction to A→B POVM-Unsteerability on the Cholesky Wedge
+$$
+S_\tau^3=4S_\tau,\qquad \operatorname{Tr} S_\tau=0,\qquad
+\operatorname{Tr} S_\tau^2=24.
+$$
 
-**Lemma 1 (Reduction to normalized qubit filters; cf. Hirsch et al., arXiv:1606.02215 Thm. 1; Bowles et al., arXiv:1510.06721 Lemma 1).** *If for every nonzero $F_A:\mathbb{C}^2\to\mathbb{C}^2$ of the form*
-$$F_A(z, r) = \begin{pmatrix} 1 & z \\ 0 & r \end{pmatrix}, \qquad z = x - iy, \quad r\in[0,1], \quad 0\le y\le x, \quad (x+1)^2 + y^2 \le 2 - r^2,$$
-*the unnormalized operator $M(z, r) := (F_A(z,r)\otimes\mathbb{I}_4)\rho_{95}(F_A(z,r)^\dagger\otimes\mathbb{I}_4)$ admits an Alice-to-Bob LHS model for all finite qubit POVMs (i.e., $\mathrm{Tr}_A[(E_a\otimes\mathbb{I}_4)M(z,r)] = \int p(a|E,\lambda)\sigma_\lambda\,d\lambda$ with $\sigma_\lambda\ge 0$), then $\rho_{95}$ has no hidden nonlocality under arbitrary linear filters $F_A:\mathbb{C}^2\to\mathbb{C}^{d_A}$, $F_B:\mathbb{C}^4\to\mathbb{C}^{d_B}$ with nonzero success probability and arbitrary finite collections of local POVMs.*
+Thus the eigenvalues $-2,0,2$ have multiplicities $3,2,3$. The state has trace one, eigenvalues $1/160,1/8,39/160$ with the same multiplicities, purity $2683/12800$ and marginals $I_2/2,I_4/4$. The name $\rho_{95}$ comes from mixing $(I_8-S_\tau/2)/8$ with $I_8/8$ in proportions $19/20,1/20$.
 
-*Proof.* Take any $F_A:\mathbb{C}^2\to\mathbb{C}^{d_A}$ and $F_B:\mathbb{C}^4\to\mathbb{C}^{d_B}$ with $p_{\mathrm{succ}} > 0$ (hence $F_A\ne 0, F_B\ne 0$).
-1. **Bob's filter:** If $\tilde\rho := (F_A\otimes\mathbb{I}_4)\rho_{95}(F_A^\dagger\otimes\mathbb{I}_4)$ admits an A→B POVM-LHS decomposition $\mathrm{Tr}_A[(M_{a|x}\otimes\mathbb{I}_4)\tilde\rho] = \int p_A(a|x,\lambda)\sigma_\lambda\,d\lambda$ with $\sigma_\lambda\ge 0$, then for any local POVMs $\{M_{a|x}\}$ on $\mathbb{C}^{d_A}$ and $\{N_{b|y}\}$ on $\mathbb{C}^{d_B}$,
-$$\mathrm{Tr}\!\big[(M_{a|x}\otimes N_{b|y})\rho'\big] = \frac{1}{p_{\mathrm{succ}}}\int p_A(a|x,\lambda)\,\mathrm{Tr}(N_{b|y} F_B\sigma_\lambda F_B^\dagger)\,d\lambda.$$
-Setting $\tilde\sigma_\lambda := F_B\sigma_\lambda F_B^\dagger \ge 0$, $\pi(\lambda) := \mathrm{Tr}(\tilde\sigma_\lambda)/p_{\mathrm{succ}} \ge 0$ (which integrates to $1$ since $\sum_a p_A(a|x,\lambda)=1$ and $\sum_b N_{b|y}=\mathbb{I}_{d_B}$), and $p_B(b|y,\lambda) := \mathrm{Tr}(N_{b|y}\tilde\sigma_\lambda)/\mathrm{Tr}(\tilde\sigma_\lambda)$ for $\mathrm{Tr}(\tilde\sigma_\lambda) > 0$ yields an exact LHV model for $\rho'$ (the same argument as Lemma 1 of arXiv:1510.06721 / Theorem 1 of arXiv:1606.02215).
-2. **Dimension-increasing / unitary reduction on Alice:** By singular value decomposition, $F_A = U_A D V_A^\dagger$ where $U_A:\mathbb{C}^2\to\mathbb{C}^{d_A}$ is an isometry ($U_A^\dagger U_A = \mathbb{I}_2$; if $d_A = 1$ or $\mathrm{rank}(F_A)=1$, then $(F_A\otimes\mathbb{I}_4)\rho_{95}(F_A^\dagger\otimes\mathbb{I}_4)$ is a product state, hence trivially A→B POVM-LHS). Pulling back any POVM $\{M_{a|x}\}$ on $\mathbb{C}^{d_A}$ to $\{U_A^\dagger M_{a|x} U_A\}$ on $\mathbb{C}^2$ gives a valid qubit POVM, so we may assume $F_A:\mathbb{C}^2\to\mathbb{C}^2$ is full rank (and scalar factors cancel upon normalization).
-3. **$O_h$ symmetry reduction:** Write the positive operator $F_A^\dagger F_A = c(\mathbb{I}_2 + \vec w\cdot\vec\sigma)$ with $c > 0$ and $\|\vec w\| \le 1$. Since A→B POVM-unsteerability is invariant under local unitaries $(U_A\otimes U_B)(\cdot)(U_A^\dagger\otimes U_B^\dagger)$ and under complex conjugation $M\mapsto M^*$ (conjugating Alice's POVM effects $E_a\mapsto E_a^*$ and Bob's hidden states $\sigma_\lambda\mapsto\sigma_\lambda^*$ preserves positivity and POVM validity), the $48$-fold $O_h$ symmetry of $\rho_{95}$ lets us map $\vec w$ into the fundamental chamber
-$$\mathcal{C}_T := \big\{\vec w = (w_x, w_y, w_z)\in\mathbb{R}^3 : 0 \le w_y \le w_x \le w_z, \;\|\vec w\| \le 1\big\}.$$
-4. **Exact Cholesky parameterization:** Since $w_z \ge 0$, we have $1 + w_z \ge 1 > 0$. Define
-$$z := x - iy := \frac{w_x - i w_y}{1 + w_z}, \qquad r := \frac{\sqrt{1 - \|\vec w\|^2}}{1 + w_z}.$$
-A direct check shows
-$$F_A(z,r)^\dagger F_A(z,r) = \begin{pmatrix} 1 & z \\ \bar z & |z|^2 + r^2 \end{pmatrix} = \frac{1}{1+w_z}\begin{pmatrix} 1+w_z & w_x-iw_y \\ w_x+iw_y & 1-w_z \end{pmatrix} = \frac{1}{c(1+w_z)} F_A^\dagger F_A.$$
-Thus $F_A = \sqrt{c(1+w_z)}\,W F_A(z,r)$ for some unitary $W\in U(2)$, which cancels on Alice's POVMs. For the domain bounds: $0 \le w_y \le w_x$ gives $0 \le y \le x$; $0 \le w_z \le \|\vec w\| \le 1$ gives $r^2 \le \frac{1-w_z^2}{(1+w_z)^2} = \frac{1-w_z}{1+w_z} \le 1$, so $r\in[0,1]$; and $w_x \le w_z$ gives $x(1+w_z) \le w_z \implies w_z(1-x) \ge x$. Since $w_x \le w_z \le 1$, we have $x \le \frac{1}{2} < 1$, so $w_z \ge \frac{x}{1-x}$, and therefore
-$$x^2 + y^2 + r^2 = |z|^2 + r^2 = \frac{1-w_z}{1+w_z} = \frac{2}{1+w_z} - 1 \le 2(1-x) - 1 = 1 - 2x \iff (x+1)^2 + y^2 \le 2 - r^2.$$
-Note that $r = 0$ gives the rank-$1$ product state $|0\rangle\langle 0|\otimes A(z)$, which is trivially A→B POVM-LHS (and is also included in the $r\in[0, 0.080]$ slice below). $\square$
+Under transposition $\tau_x,\tau_z$ are unchanged and $\tau_y$ changes sign. Hence
 
----
+$$
+(\sigma_y\otimes I_4)\rho_{95}^{T_B}(\sigma_y\otimes I_4)
+=\frac{I_8+(19/40)S_\tau}{8},
+$$
 
-## 3. Analytic Reduction Lemmas
+which has the same positive spectrum. For use below, write $\rho_{95}=\begin{pmatrix}A&C\\ C^\dagger&B\end{pmatrix}$. In the displayed tensor ordering,
 
-Write $\rho_{95}$ in $4\times 4$ block form $\rho_{95} = \begin{pmatrix} A & C \\ C^\dagger & B \end{pmatrix}$ and let $A(z) := A + z C^\dagger + \bar z C + |z|^2 B$. Then
-$$M(z, r) = (F_A(z,r)\otimes\mathbb{I}_4)\rho_{95}(F_A(z,r)^\dagger\otimes\mathbb{I}_4) = \begin{pmatrix} A(z) & r(C + zB) \\ r(C^\dagger + \bar z B) & r^2 B \end{pmatrix}.$$
+$$
+\begin{array}{rl}
+320A&=\operatorname{diag}(21,21,59,59),\quad
+320B=\operatorname{diag}(59,59,21,21),\\
+320C&=19\begin{pmatrix}
+0&0&0&1\\ -\sqrt3&0&0&0\\ 0&-1&0&0\\ 0&0&-\sqrt3&0
+\end{pmatrix}.
+\end{array}
+$$
 
-### Lemma 2 (Triangle Operator-Convexity and Geometric Slice Decomposition)
-Let $\Delta = \mathrm{conv}\{z_1, z_2, z_3\}\subset\mathbb{C}$ be a triangle with diameter $h := \max_{k<\ell}|z_k - z_\ell|$, and let $0 < r_{\min} \le r_0 \le 1$ with $\alpha := r_0/r_{\min}$. Suppose each vertex $v\in\{1,2,3\}$ has $h_v \ge h$ and $A_0(z_v, h_v) := A(z_v) - \frac{h_v^2}{3}B \ge 0$, and define
-$$M_{\mathrm{geom}}(z_v, r_0, h_v, \alpha) := \begin{pmatrix} A(z_v) - \frac{h_v^2}{3}B & r_0(C + z_v B) \\ r_0(C^\dagger + \bar z_v B) & \frac{r_0^2}{\alpha}B \end{pmatrix}.$$
-If $M_{\mathrm{geom}}(z_v, r_0, h_v, \alpha)$ is A→B POVM-LHS for each $v\in\{1,2,3\}$, then $M(z, r)$ is A→B POVM-LHS for **every** $z\in\Delta$ and **every** $r\in[r_{\min}, r_0]$.
+These identities are checked symbolically in `rho95_exact.py`.
 
-*Proof.* Write $z = \sum_{v=1}^3 \lambda_v z_v$ with $\lambda_v \ge 0, \sum_v \lambda_v = 1$. Since $B \ge 0$ and
-$$V(\lambda) := \sum_{v=1}^3 \lambda_v |z_v|^2 - |z|^2 = \sum_{1\le u<v\le 3}\lambda_u\lambda_v |z_u - z_v|^2 \le \frac{h^2}{2}\!\left(1 - \sum_{v=1}^3 \lambda_v^2\right) \le \frac{h^2}{3}$$
-(by Cauchy–Schwarz $(\sum_v \lambda_v)^2 \le 3\sum_v \lambda_v^2$), we have
-$$A(z) = \sum_{v=1}^3 \lambda_v A_0(z_v, h_v) + \sum_{v=1}^3 \lambda_v \frac{h_v^2 - h^2}{3}B + \left(\frac{h^2}{3} - V(\lambda)\right)B.$$
-Setting $s := r/r_0 \in [1/\alpha, 1]$, we obtain the exact identity
-$$M(z, r) = s \sum_{v=1}^3 \lambda_v M_{\mathrm{geom}}(z_v, r_0, h_v, \alpha) + \begin{pmatrix} (1-s)\sum_v\lambda_v A_0(z_v, h_v) + \big(\sum_v\lambda_v\frac{h_v^2}{3} - V(\lambda)\big)B & 0 \\ 0 & s(s - \frac{1}{\alpha})r_0^2 B \end{pmatrix}.$$
-Since $1 - s \ge 0$, $s(s - 1/\alpha) \ge 0$, $A_0(z_v, h_v)\ge 0$, and $B \ge 0$, the remainder is block-diagonal PSD (hence separable, hence A→B POVM-LHS). By convexity of the A→B POVM-LHS cone, $M(z, r)$ is A→B POVM-LHS. $\square$
+### 1.2 Entanglement
 
-### Lemma 3 (Asymmetric Protocol 2 for $r \in [0, r_{\mathrm{hi}}]$; cf. Hirsch et al., arXiv:1307.4404 Protocol 2)
-Let $\mu > 0$, $0 < \eta_{\mathrm{cap}} \le 1$, and $r_{\mathrm{hi}} \le \eta_{\mathrm{cap}}\mu$. For any triangle $\Delta = \mathrm{conv}\{z_1, z_2, z_3\}$ with diameter $h \le h_v$ ($v=1,2,3$), define
-$$A_0^{\mathrm{asym}}(z_v, h_v) := \frac{A(z_v) - \frac{h_v^2}{3}B - \mu^2 B}{1 + \eta_{\mathrm{cap}}^2}, \qquad M_{\mathrm{asym}}(z_v, h_v, \mu, \eta_{\mathrm{cap}}) := \begin{pmatrix} A_0^{\mathrm{asym}}(z_v, h_v) & \mu(C + z_v B) \\ \mu(C^\dagger + \bar z_v B) & \mu^2 B \end{pmatrix}.$$
-If $A_0^{\mathrm{asym}}(z_v, h_v) \ge 0$ and $M_{\mathrm{asym}}(z_v, h_v, \mu, \eta_{\mathrm{cap}})$ admits an A→B **projective** LHS model for each $v\in\{1,2,3\}$, then $M(z, r)$ is A→B **POVM**-LHS for **every** $z\in\Delta$ and **every** $r\in[0, r_{\mathrm{hi}}]$.
+Put $A_{ij}=\tau_i\tau_j+\tau_j\tau_i$. In cyclic order the three anticommutators are
 
-*Proof.* By the same triangle identity as Lemma 2, it suffices to show $N(z_v, r) := \begin{pmatrix} A(z_v) - \frac{h_v^2}{3}B & r(C+z_v B) \\ r(C^\dagger+\bar z_v B) & r^2 B \end{pmatrix}$ is A→B POVM-LHS for each $v$ and every $r\in[0, \eta_{\mathrm{cap}}\mu]$. Set $t := r/\mu \in [0, \eta_{\mathrm{cap}}]$, $D := \mathrm{diag}(1, t^2)$, and $D^{1/2} := \mathrm{diag}(1, t)$. Given any finite qubit POVM $\{E_\ell\}$ (by splitting any rank-$2$ element into two rank-$1$ terms and coarse-graining classically at the end, assume each $E_\ell$ is rank-$1$ or $0$), define $q_k := \mathrm{Tr}(D E_k)/(1 + t^2) \ge 0$ (summing to $\mathrm{Tr}(D)/(1+t^2)=1$), rank-$1$ projectors $\tilde P_k := D^{1/2} E_k D^{1/2}/\mathrm{Tr}(D E_k)$ (for $q_k > 0$), and $w_\ell := \bra{0}E_\ell\ket{0} \ge 0$ ($\sum_\ell w_\ell = 1$). Alice samples $k$ with probability $q_k$, simulates $\{\tilde P_k, \mathbb{I}_2-\tilde P_k\}$ on $M_{\mathrm{asym}}$ via its projective LHS model, outputs $k$ on outcome $+$, and outputs $\ell$ with probability $w_\ell$ on outcome $-$. Since $q_\ell \tilde P_\ell = D^{1/2}E_\ell D^{1/2}/(1+t^2)$ and $\sum_k q_k(\mathbb{I}_2 - \tilde P_k) = \frac{1}{1+t^2}\mathrm{diag}(t^2, 1)$, multiplying the resulting assemblage by $(1 + t^2)$ reproduces
-$$\mathrm{Tr}_A\!\left[(E_\ell\otimes\mathbb{I}_4)\left(\begin{pmatrix} A_0^{\mathrm{asym}} & r(C+z_v B) \\ r(C^\dagger+\bar z_v B) & r^2 B \end{pmatrix} + |0\rangle\langle 0|\otimes(t^2 A_0^{\mathrm{asym}} + \mu^2 B)\right)\right].$$
-Adding the trivially separable (hence A→B POVM-LHS) operator $|0\rangle\langle 0|\otimes(\eta_{\mathrm{cap}}^2 - t^2)A_0^{\mathrm{asym}} \ge 0$ yields an exact A→B POVM-LHS model for $N(z_v, r)$, because $(1+\eta_{\mathrm{cap}}^2)A_0^{\mathrm{asym}} + \mu^2 B = A(z_v) - \frac{h_v^2}{3}B$. $\square$
+$$
+A_{xy}=\sqrt3\,\sigma_y\otimes I_2,\qquad
+A_{yz}=\sqrt3\,\sigma_z\otimes\sigma_y,\qquad
+A_{zx}=\sqrt3\,\sigma_z\otimes\sigma_x .
+$$
 
-*(Remark: Our proof also admits a 2-line proof that every qubit POVM satisfies $\eta(\xi)\ge 1/2$ for any qubit state $\xi$ — sample $k$ with $a_k = \frac{1}{2}\mathrm{Tr} E_k$, measure $\{E_k/(2a_k), \mathbb{I}_2 - E_k/(2a_k)\}$, output $k$ on $+$ and sample $\ell$ with $\mathrm{Tr}(\xi E_\ell)$ on $-$ — though our final slice schedule uses only Lemma 3 for $[0, 0.080]$ and Lemma 4 plus Hirsch et al. (2017) Lemma 2 for $[0.080, 1]$.)*
+They square to $3I_4$ and anticommute pairwise. For a real unit vector $u$,
 
----
+$$
+((u\cdot\tau)^2-I_4)^2
+=3(u_x^2u_y^2+u_y^2u_z^2+u_z^2u_x^2)I_4\ \le I_4 .
+$$
 
-## 4. Certified Biased Qubit POVM Simulation (Lemma 4)
+The inequality follows by summing the squares of the pairwise differences of $u_i^2$. Thus $\|u\cdot\tau\|_{\rm op}\le\sqrt2$. Taking $u$ to be the Bloch vector of a pure qubit shows that $W=I_8+S_\tau/\sqrt2$ is nonnegative on every product vector, hence on every separable state. But
 
-For a qubit state $\xi = \frac{1}{2}(\mathbb{I}_2 + \vec r_\xi\cdot\vec\sigma)$ and $\eta\in(0, 1]$, define the biased depolarizing channel on POVM effects by
-$$\mathcal{N}_{\eta,\xi}(E) := \eta E + (1 - \eta)\,\mathrm{Tr}(\xi E)\,\mathbb{I}_2.$$
-A qubit POVM $M = \{M_k\}$ is *projective-simulable* if it lies in the convex hull of classically post-processed dichotomic projective measurements (and trivial 1-outcome measurements $c_k \mathbb{I}_2$, which are themselves post-processed from any projective measurement ignoring the outcome).
+$$
+\operatorname{Tr}(W\rho_{95})=1-\frac{19}{320\sqrt2}\operatorname{Tr}S_\tau^2
+=1-\frac{57\sqrt2}{80}<0,\qquad 2\cdot57^2>80^2.
+$$
 
-**Lemma 4 (Biased Qubit POVM Simulation).** *For every pair $(p_{\max}, \eta)$ listed in Table 1, every finite-outcome qubit POVM $M = \{M_k\}_{k=1}^m$, and every qubit state $\xi$ with $\|\vec r_\xi\| \le p_{\max}$, the noisy POVM $\mathcal{N}_{\eta,\xi}(M)$ is projective-simulable. Moreover, for $p_{\max} = 0$ ($\xi = \mathbb{I}_2/2$), this holds for every $\eta < \sqrt{2/3}$ (in particular $\eta = 0.816$).*
+This also explains the choice of coefficient. For $(I_8-tS_\tau)/8$, the witness and strict PPT conditions hold together for $\sqrt2/3<t<1/2$. The value $19/40$ lies in this interval.
 
-| $p_{\max}$ | $\eta$ | $\varepsilon_{\mathrm{strict}}$ | $a = (1-\eta_{\mathrm{cert}})p_{\max}$ | `mpmath.iv` leaves | Max depth | Status |
-|---:|---:|---:|---:|---:|---:|:---:|
-| `0.998` | `0.750` | `0.00001` | `0.24949002` | `13,038` | `35` | PASS (`54.9s` at 28 dps; `137.9s` at 35 dps) |
-| `0.995` | `0.750` | `0.00005` | `0.24870025` | `7,741`  | `31` | PASS (`32.1s` at 28 dps; `80.5s` at 35 dps) |
-| `0.99`  | `0.750` | `0.0001`  | `0.247401`   | `5,631`  | `29` | PASS (`21.5s` at 28 dps; `59.7s` at 35 dps) |
-| `0.98`  | `0.750` | `0.0001`  | `0.244902`   | `4,177`  | `26` | PASS (`12.0s` at 28 dps; `45.4s` at 35 dps) |
-| `0.96`  | `0.750` | `0.0001`  | `0.239904`   | `2,777`  | `23` | PASS (`8.5s` at 28 dps; `31.4s` at 35 dps) |
-| `0.91`  | `0.760` | `0.0001`  | `0.218309`   | `2,817`  | `22` | PASS (unused in final schedule; `8.9s` / `33.2s`) |
-| `0.88`  | `0.775` | `0.0001`  | `0.197912`   | `4,613`  | `26` | PASS (`15.1s` at 28 dps; `55.3s` at 35 dps) |
-| `0.83`  | `0.785` | `0.0001`  | `0.178367`   | `6,251`  | `27` | PASS (`20.6s` at 28 dps; `75.5s` at 35 dps) |
-| `0.73`  | `0.795` | `0.0001`  | `0.149577`   | `9,189`  | `30` | PASS (`30.1s` at 28 dps; `147.7s` at 35 dps) |
-| `0.60`  | `0.802` | `0.0001`  | `0.11874`    | `12,291` | `30` | PASS (`39.7s` at 28 dps; `192.3s` at 35 dps) |
-| `0.31`  | `0.811` | `0.0001`  | `0.058559`   | `35,856` | `37` | PASS (`112.6s` at 28 dps; `651.1s` at 35 dps) |
-| `0`     | `0.816` | analytic  | `0`          | — | — | Hirsch et al. (2017) Lemma 2 ($3\cdot 0.816^2 = 1.997568 < 2$) |
+The entanglement is bound. Tensor products and local Kraus branches preserve PPT, as seen by conjugating Bob's Kraus matrices entrywise after partial transpose. A normalized PPT output on two qubits has fidelity at most $1/2$ with a maximally entangled pair, since the partial transpose of the pair's projector is unitarily equivalent to the swap divided by two. This precludes singlet distillation.
 
-*Proof.* The case $p_{\max} = 0$ follows directly from Lemma 2 of Hirsch, Quintino, Vértesi, Navascués, and Brunner (arXiv:1609.06114), since $0.816 < \sqrt{2/3}$. For each $(p_{\max}, \eta, \varepsilon_{\mathrm{strict}})$ in Table 1, set $\eta_{\mathrm{cert}} := \eta + \varepsilon_{\mathrm{strict}} > \eta$ and $a := (1 - \eta_{\mathrm{cert}})p_{\max}$, noting $0 < a < 1 - \eta_{\mathrm{cert}}$.
+### 1.3 Signed permutations
 
-1. **Reduction to $\xi = \frac{1}{2}(\mathbb{I}_2 + p_{\max}\sigma_z)$ and $\eta_{\mathrm{cert}}$.** By $SU(2)$ rotation covariance of $\mathcal{N}_{\eta,\xi}$ and convexity in $\xi$ (every state with $\|\vec r_\xi\| \le p_{\max}$ is a convex combination of states with $\|\vec r_\xi\| = p_{\max}$), it suffices to prove the statement for $\xi = \frac{1}{2}(\mathbb{I}_2 + p_{\max}\sigma_z)$. Moreover, $\mathcal{N}_{\eta,\xi}(M) = \frac{\eta}{\eta_{\mathrm{cert}}}\mathcal{N}_{\eta_{\mathrm{cert}},\xi}(M) + (1 - \frac{\eta}{\eta_{\mathrm{cert}}})\mathrm{Tr}(\xi M)\mathbb{I}_2$, so proving it for $\eta_{\mathrm{cert}}$ implies it for $\eta$.
+Let $J_j$ denote the spin-$3/2$ generators in descending order of $J_z$ and $V$ the isometry into the symmetric subspace of three qubits, using normalized equal sums of strings of each Hamming weight. Then
 
-2. **Reduction to 4-outcome rank-$1$ POVMs $\mathcal{R}_4$.** Given any finite-outcome POVM $M = \{M_k\}_{k=1}^m$, split each rank-$2$ effect into two rank-$1$ effects carrying the same label $k$, yielding a finite labeled collection of nonzero rank-$1$ effects $\{a_r(\mathbb{I}_2 + \vec u_r\cdot\vec\sigma)\}_{r=1}^{m'}$ summing to $\mathbb{I}_2$ ($\|\vec u_r\| = 1$). Whenever $m' \ge 5$, the $m'$ Hermitian matrices lie in a $4$-dimensional real vector space and are therefore $\mathbb{R}$-linearly dependent: $\sum_r \delta_r a_r(\mathbb{I}_2 + \vec u_r\cdot\vec\sigma) = 0$ with not all $\delta_r = 0$. Moving along $\pm t\delta_r$ until the first coefficient hits $0$ expresses the collection as a convex combination of two labeled rank-$1$ POVMs with strictly fewer nonzero effects. By induction and linearity of $\mathcal{N}_{\eta_{\mathrm{cert}},\xi}$, it suffices to prove $\mathcal{N}_{\eta_{\mathrm{cert}},\xi}(M)\in\mathcal{K}_4$ for all $M\in\mathcal{R}_4 := \{(a_k, \vec u_k)_{k=0}^3 : a_k\ge 0, \sum a_k = 1, \|\vec u_k\|=1, \sum a_k\vec u_k = 0\}$, where $\mathcal{K}_4$ is the set of $4$-outcome projective-simulable POVMs.
+$$
+J_j=V^\dagger\Big(\frac12\sum_{\ell=1}^3\sigma_j^{(\ell)}\Big)V,\qquad
+\tau_j=\frac{13}{6}J_j-\frac{2}{3}J_j^3 .
+$$
 
-3. **Hahn–Banach peeling argument (no infinite series needed).** Note $\mathcal{R}_4$ is compact, and $\mathcal{K}_4$ is the convex hull of the $16$ continuous images of $S^2$ given by deterministic post-processings $\{q_k P_+(\vec b) + q'_k P_-(\vec b)\}_{k=0}^3$ ($q_k, q'_k\in\{0,1\}, \sum q_k = \sum q'_k = 1$), hence compact and convex by Carathéodory's theorem. Suppose for contradiction that $\mathcal{N}_{\eta_{\mathrm{cert}},\xi}(\mathcal{R}_4)\not\subseteq\mathcal{K}_4$. Then there exists a linear functional $L$ on $\mathrm{Herm}(\mathbb{C}^2)^4$ such that
-$$L_{\mathcal{K}} := \max_{P\in\mathcal{K}_4} L(P) < L_{\max} := \max_{M\in\mathcal{R}_4} L(\mathcal{N}_{\eta_{\mathrm{cert}},\xi}(M)).$$
-Let $M^* = \{a_k(\mathbb{I}_2 + \vec u_k\cdot\vec\sigma)\}_{k=0}^3\in\mathcal{R}_4$ attain $L_{\max}$. If at most $2$ weights $a_k$ are nonzero, then $M^*$ is either trivial ($a_0=1, \vec u_0=0$, impossible since $\|\vec u_0\|=1$) or projective ($a_0=a_1=\frac{1}{2}, \vec u_1=-\vec u_0$), so $\mathcal{N}_{\eta_{\mathrm{cert}},\xi}(M^*)\in\mathcal{K}_4$, contradiction. Thus at least $3$ weights are positive; if exactly $3$ are positive (say $a_3 = 0$), pad by setting $\vec u_3 := \vec u_2$. In all cases, $0\in\mathrm{conv}\{\vec u_0, \vec u_1, \vec u_2, \vec u_3\}\subset S^2$.
+The odd polynomial takes value $+1$ at both positive spin eigenvalues. Whenever $U\in SU(2)$ sends Pauli axes to signed Pauli axes, $V^\dagger U^{\otimes3}V$ acts on the $J_j$ by the same signed permutation, hence also on the $\tau_j$. The joint action fixes $S_\tau$. This step only uses axis permutations with signs.
 
-   Suppose there exist distinct $i, j\in\{0,1,2,3\}$ and $\vec b\in S^2$ such that
-   $$(\vec u_i + a\hat z)\cdot\vec b > \eta_{\mathrm{cert}} \qquad \text{and} \qquad -(\vec u_j + a\hat z)\cdot\vec b > \eta_{\mathrm{cert}}. \tag{$\star$}$$
-   Note $(i,j)$ cannot be a duplicate pair with $\vec u_i = \vec u_j$ (since $\eta_{\mathrm{cert}} > 0$), so both $a_i > 0$ and $a_j > 0$ (if index $3$ was selected in the $3$-outcome case, relabel it to $2$ since $\vec u_3 = \vec u_2$). Let $P\in\mathcal{K}_4$ be the projective measurement $\{P_+(\vec b), P_-(\vec b)\}$ outputting $i$ on $+$ and $j$ on $-$. For small $q\in(0, 1)$, define $M'_k = c_k(\mathbb{I}_2 + \vec u'_k\cdot\vec\sigma)$ by setting $c_k = a_k/(1-q), \vec u'_k = \vec u_k$ for $k\notin\{i,j\}$, and
-   $$(1-q)c_i = a_i - \frac{q}{2}\!\left(1 - \frac{a}{\eta_{\mathrm{cert}}}b_z\right), \qquad (1-q)c_i\vec u'_i = a_i\vec u_i - \frac{q}{2\eta_{\mathrm{cert}}}\vec b,$$
-   $$(1-q)c_j = a_j - \frac{q}{2}\!\left(1 + \frac{a}{\eta_{\mathrm{cert}}}b_z\right), \qquad (1-q)c_j\vec u'_j = a_j\vec u_j + \frac{q}{2\eta_{\mathrm{cert}}}\vec b.$$
-   Direct substitution verifies $\sum_k c_k = 1$, $\sum_k c_k\vec u'_k = 0$, and the exact identity
-   $$\mathcal{N}_{\eta_{\mathrm{cert}},\xi}(M^*) = q P + (1 - q)\mathcal{N}_{\eta_{\mathrm{cert}},\xi}(M').$$
-   Moreover, $f_i(q) := \|(1-q)c_i\vec u'_i\|^2 - ((1-q)c_i)^2$ satisfies $f_i(0)=0$ and $f_i'(0) = -\frac{a_i}{\eta_{\mathrm{cert}}}\big((\vec u_i + a\hat z)\cdot\vec b - \eta_{\mathrm{cert}}\big) < 0$ by $(\star)$, and similarly $f_j(0)=0, f_j'(0)<0$. Hence for sufficiently small $q > 0$, we have $c_i, c_j > 0$ and $\|\vec u'_i\|, \|\vec u'_j\| < 1$. Decomposing each $M'_k$ as $c_k(1-\|\vec u'_k\|)\mathbb{I}_2 + c_k\|\vec u'_k\|(\mathbb{I}_2 + \hat u'_k\cdot\vec\sigma)$ and setting $r := \sum_k c_k(1 - \|\vec u'_k\|) \in (0, 1]$ gives $\mathcal{N}_{\eta_{\mathrm{cert}},\xi}(M') = r T + (1-r)\mathcal{N}_{\eta_{\mathrm{cert}},\xi}(M'')$, where $T\in\mathcal{K}_4$ is a trivial $1$-outcome mixture ($T_k = \frac{c_k(1-\|\vec u'_k\|)}{r}\mathbb{I}_2$) and (if $r < 1$) $M''\in\mathcal{R}_4$ is strictly rank-$1$ ($\sum c_k\|\vec u'_k\| = 1-r, \sum c_k\|\vec u'_k\|\hat u'_k = 0$). Applying $L$ yields
-   $$L_{\max} = L(\mathcal{N}_{\eta_{\mathrm{cert}},\xi}(M^*)) \le q L_{\mathcal{K}} + (1-q)r L_{\mathcal{K}} + (1-q)(1-r)L_{\max} < L_{\max},$$
-   a contradiction!
+The rotations generated on Alice by
 
-4. **Certified interval-arithmetic proof of $(\star)$.** Write $\vec u_k = (r_k\cos\phi_k, r_k\sin\phi_k, z_k)$ with $r_k = \sqrt{1-z_k^2}$. (If both poles $\pm\hat z$ appear, then $\vec b = -\hat z$ satisfies $(\star)$ immediately since $1 \pm a > \eta_{\mathrm{cert}}$; otherwise any pole vector has arbitrary $\phi_k$ and may be placed inside the largest azimuthal gap so that all cyclic gaps satisfy $g_k \le \pi$.) Reorder $(\vec u_0, \vec u_1, \vec u_2, \vec u_3)$ in cyclic azimuthal order; cyclically shift so $z_0 = \min_k z_k$ (hence $z_0 \le 0$ and $\max(z_1, z_2, z_3) \ge 0$ since $0\in\mathrm{conv}\{\vec u_k\}$), and reflect $\phi\mapsto -\phi$ if needed so $z_1 \le z_3$. If $(\star)$ fails for pair $(i, j)$, then the open spherical caps $C_i = \{\vec b : (\vec u_i + a\hat z)\cdot\vec b > \eta_{\mathrm{cert}}\}$ and $C_j = \{\vec b : -(\vec u_j + a\hat z)\cdot\vec b > \eta_{\mathrm{cert}}\}$ are disjoint, which (since $c := 1 + a^2 - \eta_{\mathrm{cert}}^2$ satisfies $c + 2az \ge (1-a)^2 - \eta_{\mathrm{cert}}^2 > 0$) rearranges to
-   $$r_i r_j \cos(\Delta\phi_{ij}) \ge N(z_i, z_j) := \sqrt{c + 2az_i}\sqrt{c + 2az_j} - (z_i + a)(z_j + a) - \eta_{\mathrm{cert}}^2,$$
-   forcing the shorter azimuthal arc distance $\Delta\phi_{ij} \le \Phi(z_i, z_j) := \arccos(N(z_i, z_j)/(r_i r_j))$ (and impossibility whenever $N > r_i r_j$). `submission/PC-003112/lemma4_iv.py` recursively partitions $[-1,0]\times[-1,1]^3$ using exact dyadic midpoints ($2\,\mathrm{mid} = \ell + h$ checked at every split in 45-dps `mpmath`) and proves in 28-digit outward-rounded interval arithmetic (`mpmath.iv`, using $\arccos(x) = 2\operatorname{atan2}(\sqrt{(1-x)/(1+x)}, 1)$; also independently passed at 35 digits) that every box in the canonical region violates $0\in\mathrm{conv}\{\vec u_0,\vec u_1,\vec u_2,\vec u_3\}$ under the pairwise bounds $\Phi$ (via (C0) unconditional cap overlap, (C1) cyclic gap sum $< 2\pi$, (C2)–(C4) 2-vs-2, 3-vs-1, and 1-vs-3 horizontal/vertical convex-hull balance, (C5)–(C6) Farkas separation along $\hat r_i$ and pair bisectors, and (C7) 4-branch cyclic gap propagation with radial/orthogonal Farkas separation). $\square$
+$$
+U_z=\operatorname{diag}(1-i,1+i)/\sqrt2,\qquad
+U_c=(I_2-i(\sigma_x+\sigma_y+\sigma_z))/2
+$$
 
-*(Check on (C1)/(C3) strictness: Since $N(z_i, z_j)$ is strictly decreasing in $\eta$ whenever $c + 2az_i > 0$, if $(\star)$ fails at $\eta_{\mathrm{cert}}$ then $\Delta\phi_{ij} \le \Phi_{\eta_{\mathrm{cert}}}(z_i, z_j)$, and `lemma4_iv.py` enforces strict `< tp_lo` on all cyclic gap checks.)*
+give the proper octahedral rotations. Since $S_\tau$ is real, simultaneous complex conjugation also preserves the state and reverses the qubit's $y$ coordinate. `rho95_exact.py` verifies the generators, their paired invariances and closure on all 48 signed permutation matrices.
 
----
+## 2. From filters to a qubit wedge
 
-## 5. Exact Polyhedra, Continuous-PVM Embedding, and Residual Absorption
+For a Hermitian operator $M$ define its Bob assemblage by
 
-### 5.1 Inscribed spheroids verified in 35–40-digit `mpmath` (`polyhedra.py`)
-We use only two centrally symmetric unit-vertex polyhedra:
-- **$D_p$ ($m = 83$ axes, $166$ vertices, $328$ faces):** north/south poles plus $7$ staggered latitude rings at $\theta\in\{2.5^\circ, 6^\circ, 13^\circ, 25^\circ, 42^\circ, 62^\circ, 81^\circ\}$ (counts $6,8,10,12,14,16,16$) and their antipodes.
-- **$D_{46}$ ($m = 46$ axes, $92$ vertices, $180$ faces):** $k=3$ geodesic subdivision of the regular icosahedron projected onto $S^2$.
+$$
+\mathcal A_M(E)=\operatorname{Tr}_A[(E\otimes I_4)M].
+$$
 
-For each polyhedron, `polyhedra.py` verifies in $35$–$40$-digit `mpmath` (zero reliance on `ConvexHull`): (i) unit norms to $<10^{-30}$ and exact antipodal pairing; (ii) closed oriented $2$-manifold with Euler characteristic $V - E + F = 2$; (iii) convexity across *every* vertex–facet pair ($\vec v_k\cdot\vec f \le d_f$); (iv) Oosterom–Strackee spherical triangle area sum matching $4\pi$ to $<10^{-26}$ (actual: $8.4\times 10^{-35}$ for $D_p$, $2.0\times 10^{-34}$ for $D_{46}$); and (v) strict ellipsoid inclusion $a_{xy}^2(f_x^2 + f_y^2) + b_z^2 f_z^2 < d_f^2$ on every facet plane for every used $(a_{xy}, b_z)$:
-- $D_p$: $(0.8971, 0.9993)$ (margin $1.84\times 10^{-6}$), $(0.9084, 0.9990)$ ($8.89\times 10^{-7}$), $(0.9252, 0.9980)$ ($4.67\times 10^{-6}$), $(0.9339, 0.9970)$ ($9.10\times 10^{-6}$), $(0.9467, 0.9950)$ ($3.01\times 10^{-6}$).
-- $D_{46}$: $(0.9716, 0.9716)$ (margin $4.70\times 10^{-5}$).
+An Alice-to-Bob local hidden state (LHS) representation for a family of measurements means that
 
-### 5.2 Exact continuous-PVM LHS embedding and $2^{m-1}$-flip residual absorption (`cert_core.py`)
-Fix a vertex $v$ with normalized aligned matrix $M = (U_{\mathrm{ex}}^\dagger\otimes\mathbb{I}_4)(M_{\mathrm{raw}}/\mathrm{Tr}\,M_{\mathrm{raw}})(U_{\mathrm{ex}}\otimes\mathbb{I}_4)$ (where $U_{\mathrm{ex}}$ is polar-projected to exact unitarity, $\|U_{\mathrm{ex}}^\dagger U_{\mathrm{ex}} - \mathbb{I}_2\|_F < 10^{-13}$), Pauli decomposition $M = \frac{1}{2}(\mathbb{I}_2\otimes M_B + \sigma_x\otimes M_x + \sigma_y\otimes M_y + \sigma_z\otimes M_z)$, and certificate data $(\{\vec s_k\}_{k=1}^K \subset \{\pm 1\}^m, \{\sigma_k\}_{k=1}^K, R_0, R_1, \chi_x, \chi_y, \chi_z, \delta_{\mathrm{abs}}, \delta_1)$.
+$$
+\mathcal A_M(E_{a|s})=\sum_\lambda p_A(a|s,\lambda)H_\lambda,\qquad
+H_\lambda\ge0,\qquad \sum_a p_A(a|s,\lambda)=1.
+$$
 
-1. **Strict positivity lift:** Lift every Hermitian $4\times 4$ matrix $\sigma_k, R_0, R_1$ by $\varepsilon_{\mathrm{psd}} := \max(0, -\lambda_{\min}) + 10^{-13}$ (requiring $\lambda_{\min} \ge -10^{-8}$), yielding strictly PSD $\tilde\sigma_k, \tilde R_0, \tilde R_1 > 0$. Set $\chi_B := \sum_{k=1}^K \tilde\sigma_k \ge 0$ and define the Hermitian sign-moment residuals
-   $$E_x := \sum_{k=1}^K s_{k,x}\tilde\sigma_k - \vec d_x\cdot\vec\chi \qquad (x = 1, \dots, m).$$
-2. **Exact $2^{m-1}$-flip cancellation:** Writing each Hermitian $E_x = E_x^+ - E_x^-$ with $E_x^\pm \ge 0$ and $|E_x| = E_x^+ + E_x^-$, augment the nonnegative measure $\mu(\vec s) := \sum_{k:\vec s_k=\vec s}\tilde\sigma_k$ by
-   $$\mu_{\mathrm{fix}}(\vec s) := \sum_{x=1}^m 2^{-(m-1)}\!\left(\mathbf{1}[s_x = +1]\,E_x^- + \mathbf{1}[s_x = -1]\,E_x^+\right) \ge 0.$$
-   Setting $\Delta_E := \sum_{x=1}^m |E_x| \ge 0$, the combined measure $\tilde\mu := \mu + \mu_{\mathrm{fix}} \ge 0$ satisfies *exact* moment equations:
-   $$\sum_{\vec s\in\{\pm 1\}^m}\tilde\mu(\vec s) = \chi_B + \Delta_E, \qquad \sum_{\vec s\in\{\pm 1\}^m} s_x\,\tilde\mu(\vec s) = \vec d_x\cdot\vec\chi \quad \forall\,x = 1, \dots, m.$$
-3. **Spheroid embedding + Lemma 4:** For any projective measurement direction $\vec u\in S^2$, the point $\tilde u = (a_{xy} u_x, a_{xy} u_y, b_z u_z)$ lies inside the verified spheroid $\subseteq \mathrm{conv}\{\pm\vec d_x\}_{x=1}^m$, so $\tilde u = \sum_{x=1}^m (q_x^+ - q_x^-)\vec d_x$ with $q_x^\pm \ge 0, \sum_x (q_x^+ + q_x^-) = 1$. Using the response $p(a|\vec u, \vec s) = \sum_x (q_x^+\mathbf{1}[s_x=a] + q_x^-\mathbf{1}[s_x=-a])$ on Bob's hidden states $\tilde\mu(\vec s)$ yields an exact A→B projective-LHS model for the operator with Pauli blocks $(\chi_B + \Delta_E, a_{xy}\chi_x, a_{xy}\chi_y, b_z\chi_z)$. Composing with $\mathcal{N}_{\eta_p, \xi}$ (where $\xi = \frac{1}{2}(\mathbb{I}_2 + p_\xi\sigma_z)$ and $\eta_p$ is certified by Lemma 4 for $p_{\max} = p_\xi$) and adding the separable boundary term $|0\rangle\langle 0|\otimes\tilde R_0 + |1\rangle\langle 1|\otimes\tilde R_1$ yields an exact A→B POVM-LHS model (projective-LHS when $\eta_p = 1, p_\xi = 0$) for $\widehat{M}$ with Pauli blocks:
-   $$\widehat{M}_B = \chi_B + \Delta_E + \tilde R_0 + \tilde R_1, \quad \widehat{M}_x = \eta_p a_{xy}\chi_x, \quad \widehat{M}_y = \eta_p a_{xy}\chi_y, \quad \widehat{M}_z = (1-\eta_p)p_\xi(\chi_B + \Delta_E) + \eta_p b_z\chi_z + \tilde R_0 - \tilde R_1.$$
-4. **Exact absorption of $M - \widehat{M}$:** Letting $\xi' := \frac{1}{2}(\mathbb{I}_2 + (1-\eta_p)p_\xi\sigma_z) \ge 0$ and defining the target Pauli blocks $t_B = M_B - \frac{\delta_{\mathrm{abs}}+\delta_1}{4}\mathbb{I}_4$, $t_x = M_x$, $t_y = M_y$, $t_z = M_z - \frac{\delta_{\mathrm{abs}}}{4}(1-\eta_p)p_\xi\mathbb{I}_4$, with $\delta M$ the operator assembled from $t_j - \widehat{M}_{j,\mathrm{no}\,\Delta}$, we have the exact identity
-   $$M - \widehat{M} = \underbrace{\xi' \otimes \left(\frac{\delta_{\mathrm{abs}}}{4}\mathbb{I}_4 - \Delta_E\right)}_{\text{Term I}} + \underbrace{\frac{\delta_1}{8}\!\left(\mathbb{I}_8 + \frac{8}{\delta_1}\delta M\right)}_{\text{Term II}}.$$
-   - **Term I** is manifestly separable (a positive product operator) whenever $\sum_{x=1}^m \|E_x\|_F < \delta_{\mathrm{abs}}/4$, since $\|\Delta_E\|_{\mathrm{op}} \le \sum_x \|E_x\|_{\mathrm{op}} \le \sum_x \|E_x\|_F$.
-   - **Term II** is exact-separable by **Gurvits & Barnum, Theorem 1** (quant-ph/0204159; *Phys. Rev. A* 66, 062311 (2002)): $\mathbb{I}_8 + \Delta$ is separable for every Hermitian $\Delta$ with $\|\Delta\|_F \le 1$, which holds whenever $\|\delta M\|_F \le \delta_1/8$.
+The same $H_\lambda$ serve all settings $s$ in the family. We use unnormalized operators, so the sum of the $H_\lambda$ is $\operatorname{Tr}_A M$. Positive sums of such models are models, by taking the disjoint union of their hidden labels. Separable positive operators have models by the local Born rule. For auxiliary Hermitian matrices we use only this assemblage identity. The input and actual postselected states are positive by construction.
 
-   Both inequalities are verified in `cert_core.py` with explicit conservative floating-point and `mpmath`-rounding pads (`pad_E`, `pad_M`). Since separable operators are trivially A→B POVM-LHS, every certified vertex $M_{\mathrm{raw}}$ is **strictly, exactly** A→B POVM-LHS (projective-LHS for the Asymmetric Protocol 2 slice).
+**Lemma 1.** It suffices to give a POVM-LHS representation for
 
----
+$$
+M(z,r)=(F(z,r)\otimes I_4)\rho_{95}(F(z,r)^\dagger\otimes I_4),
+\quad F(z,r)=\begin{pmatrix}1&z\\0&r\end{pmatrix},\quad z=x-iy,
+$$
 
-## 6. Domain Covering of $\mathcal{D}(r_{\min})$ and Slice Schedule (`geometry.py`, `certs/`)
+throughout
 
-For every slice $[r_{\min}, r_0]\subseteq[0, 1]$, we have $\mathcal{D}(r) \subseteq \mathcal{D}(r_{\min}) = \{(x,y) : 0\le y\le x, (x+1)^2+y^2 \le R^2\}$ where $R = \sqrt{2 - r_{\min}^2}$ and $\theta_{\max} = \arccos(1/(\sqrt{2}R)) - \pi/4 \in (0, \pi/12]$. By Cauchy–Schwarz, $\mathcal{D}(r_{\min})$ is contained in the convex pentagon $\mathrm{conv}\{O, p_0, t_0, t_1, p_2\}$ bounded by $y=0$, $y=x$, and the tangent lines to the circle $(x+1)^2+y^2=R^2$ at polar angles $0, \theta_{\max}/2, \theta_{\max}$ (or the single-tangent quad $\mathrm{conv}\{O, p_0, q, p_2\}$ when $|p_0 - p_2| \le 0.95\,h_{\mathrm{target}}$). For every slice in `certs/schedule.json`, `geometry.py` independently verifies in $40$-digit `mpmath`: (i) all outer boundary edges support the circle $(x+1)^2 + y^2 \le R^2$; (ii) the triangulation is a strictly CCW partition with no interior unmatched edges and exact polygon area; and (iii) every triangle's diameter is $\le h_v$ for all three of its vertices.
+$$
+0\le r\le1,\qquad (x,y)\in\mathcal D(r)
+:=\{0\le y\le x,\ (1+x)^2+y^2\le2-r^2\}.
+$$
 
-### Complete Certified Schedule Summary (`30 MB` total, 100% verified)
-- **Total slices:** `61` (zero gaps covering $r\in[0, 1.000]$):
-  - Slice `0`: Asymmetric Protocol 2 on $[0, 0.080]$ ($\mu = 0.20, \eta_{\mathrm{cap}} = 0.40, D_p (0.8971, 0.9993), p_\xi = 0, \eta_p = 1$, $V = 18$).
-  - Slices `1–6`: $[0.080, 0.100]$, $D_p(0.8971, 0.9993)$, $p_{\max} = 0.998, \eta_p = 0.750$.
-  - Slices `7–17`: $[0.100, 0.148]$, $D_p(0.9084, 0.9990)$, $p_{\max} = 0.995, \eta_p = 0.750$.
-  - Slices `18–25`: $[0.148, 0.195]$, $D_p(0.9252, 0.9980)$, $p_{\max} = 0.99, \eta_p = 0.750$.
-  - Slices `26–32`: $[0.195, 0.265]$, $D_p(0.9339, 0.9970)$, $p_{\max} = 0.98, \eta_p = 0.750$.
-  - Slices `33–40`: $[0.265, 0.3913]$, $D_p(0.9339, 0.9970)$, $p_{\max} = 0.96, \eta_p = 0.750$.
-  - Slices `41–43`: $[0.3913, 0.450]$, $D_{46}(0.9716, 0.9716)$, $p_{\max} = 0.96, \eta_p = 0.750$.
-  - Slice `44`: $[0.450, 0.4725]$, $D_{46}(0.9716, 0.9716)$, $p_{\max} = 0.88, \eta_p = 0.775$.
-  - Slice `45`: $[0.4725, 0.480]$, $D_p(0.9467, 0.9950)$, $p_{\max} = 0.88, \eta_p = 0.775$.
-  - Slices `46–50`: $[0.480, 0.600]$, $D_{46}(0.9716, 0.9716)$, $p_{\max} = 0.83, \eta_p = 0.785$.
-  - Slices `51–54`: $[0.600, 0.720]$, $D_{46}(0.9716, 0.9716)$, $p_{\max} = 0.73, \eta_p = 0.795$.
-  - Slices `55–57`: $[0.720, 0.840]$, $D_{46}(0.9716, 0.9716)$, $p_{\max} = 0.60, \eta_p = 0.802$.
-  - Slices `58–59`: $[0.840, 0.930]$, $D_{46}(0.9716, 0.9716)$, $p_{\max} = 0.31, \eta_p = 0.811$.
-  - Slice `60`: $[0.930, 1.000]$, $D_{46}(0.9716, 0.9716)$, $p_{\max} = 0, \eta_p = 0.816$ (Hirsch et al. 2017 Lemma 2).
-- **Total certified vertices:** `1,044` (exact `mpmath` `40`-dps tangent-pentagon/quad coverings, `0` failures).
-- **Global worst-case verified margins (all `61` slices / `1,044` vertices, `16.4s` excluding Lemma 4):**
-  - $\min \lambda_{\min}(A_0) = +0.034099 > 0$
-  - $\min \lambda_{\min}(\sigma_k, R_0, R_1) = +4.230\times 10^{-8} > 0$ (strictly positive even before the $+10^{-13}$ Weyl pad)
-  - $\max \sum_x \|E_x\|_F = 3.496\times 10^{-5}$ | $\min\mathrm{margin}_E = +5.906\times 10^{-6}$ | $\max\delta_{\mathrm{abs}} = 2.0\times 10^{-4}$
-  - $\max \|\delta M\|_F = 5.593\times 10^{-11}$ | $\min\mathrm{margin}_M = +2.487\times 10^{-7}$ | $\max\delta_1 = 2.0\times 10^{-6}$
-  - $\max K = 386$
-- **Exact `mpmath.iv` Lemma 4 runtime:** `347.2s` for the `10` used pairs at `28 dps` (total `356.1s` incl. `(0.91, 0.760)`; all `12` pairs incl. `(0.51, 0.806)` also passed at `35 dps`, `122,342` leaves, `0` failures). Thus full `verify_all.py` completes in ~`6 min` on 1 core (<`1 GB` RAM).
+*Proof.* First suppose we have a model after Alice's filter alone. Bob may replace each $H_\lambda$ by $H'_\lambda=F_BH_\lambda F_B^\dagger$. The hidden distribution and his responses can then be taken to be
 
----
+$$
+\pi_\lambda=\frac{\operatorname{Tr}H'_\lambda}{p_{\rm succ}},\qquad
+p_B(b|t,\lambda)=\frac{\operatorname{Tr}(N_{b|t}H'_\lambda)}{\operatorname{Tr}H'_\lambda},
+$$
 
-## 7. Reproduction and Standalone Verification
+discarding zero-weight labels. Their normalization follows by summing over outcomes. For the normalized state this gives $\sum_\lambda\pi_\lambda p_A(a|s,\lambda)p_B(b|t,\lambda)$, with $\pi_\lambda$ independent of $s,t$. This is the filtering argument used in the proof of [1, Theorem 1] and in [2, Lemma 1].
 
-Every artifact in `submission/PC-003112/` is verified independently (zero SDP solver imports, single core, $<1$ GB RAM) by:
+If Alice's filter has rank one, the output is product. Otherwise its range is two-dimensional. An isometry from $\mathbb C^2$ onto that range pulls output POVMs back to qubit POVMs, so scalar factors and left isometries can be removed. Write
+
+$$
+F_A^\dagger F_A=c(I_2+w\cdot\sigma),\qquad c>0,\qquad \|w\|\le1.
+$$
+
+Right multiplication of $F_A$ by the inverse of an Alice symmetry only induces the paired unitary on Bob's output. Conjugation pulls back the POVM by entrywise conjugation and conjugates the hidden states. Section 1.3 thus allows $0\le w_y\le w_x\le w_z$.
+
+Set $z=(w_x-iw_y)/(1+w_z)$ and $r=\sqrt{1-\|w\|^2}/(1+w_z)$. Direct multiplication gives
+
+$$
+F(z,r)^\dagger F(z,r)=\frac{F_A^\dagger F_A}{c(1+w_z)},\qquad
+2-r^2-(1+x)^2-y^2=\frac{2(w_z-w_x)}{1+w_z}.
+$$
+
+The Gram matrix fixes the filter up to the left isometry, and the ordered coordinates imply all the stated constraints. The identity gives $r=1,z=0$. At $r=0$ the state has support on a fixed vector on Alice's side. $\square$
+
+## 3. Reduction of each closed slice to vertices
+
+Using the blocks in Section 1, set $A(z)=A+zC^\dagger+\bar z C+|z|^2B$ and $L(z)=C+zB$. Then
+
+$$
+M(z,r)=\begin{pmatrix}A(z)&rL(z)\\rL(z)^\dagger&r^2B\end{pmatrix}.
+$$
+
+Let $z=\sum_{v=1}^3\lambda_v z_v$ in a triangle of diameter $h$, with $\lambda_v\ge0$ and $\sum_v\lambda_v=1$. Choose $h_v\ge h$ for each vertex. We will use
+
+$$
+V_\lambda=\sum_v\lambda_v|z_v|^2-|z|^2
+=\sum_{u<v}\lambda_u\lambda_v|z_u-z_v|^2
+\le\frac{h^2}{2}\Big(1-\sum_v\lambda_v^2\Big)\le h^2/3 .
+$$
+
+Writing $G_v=A(z_v)-h_v^2B/3$, this gives $A(z)=\sum_v\lambda_v G_v+R$ with $R=(\sum_v\lambda_v h_v^2/3-V_\lambda)B\ge0$.
+
+### Lemma 2. Geometric slices
+
+Let $0<r_{\min}\le r\le r_0$, $\alpha=r_0/r_{\min}$ and $s=r/r_0$. Suppose $G_v\ge0$ and each
+
+$$
+M_{{\rm geom},v}=\begin{pmatrix}
+G_v&r_0 L(z_v)\\r_0 L(z_v)^\dagger&r_0r_{\min}B
+\end{pmatrix}
+$$
+
+has a POVM-LHS model. Then so does $M(z,r)$ throughout the triangle and slice. Indeed,
+
+$$
+M(z,r)-s\sum_v\lambda_v M_{{\rm geom},v}
+=\begin{pmatrix}
+(1-s)\sum_v\lambda_v G_v+R&0\\
+0&s(s-1/\alpha)r_0^2 B
+\end{pmatrix}.
+$$
+
+This is separable because both diagonal blocks are positive and $1/\alpha\le s\le1$. $\square$
+
+### Lemma 3. Slice touching zero
+
+Take $\mu>0$ and $0<\eta_{\rm cap}\le1$. Suppose that for each vertex
+
+$$
+A_{0,v}=\frac{G_v-\mu^2 B}{1+\eta_{\rm cap}^2}\ge0,\qquad
+M_{{\rm asym},v}=\begin{pmatrix}
+A_{0,v}&\mu L(z_v)\\ \mu L(z_v)^\dagger&\mu^2 B
+\end{pmatrix}
+$$
+
+has a projective LHS model. Then $M(z,r)$ has a POVM-LHS model for $0\le r\le\eta_{\rm cap}\mu$.
+
+*Proof.* Fix $v$, suppress its subscript and put $t=r/\mu$, $D_t=\operatorname{diag}(1,t^2)$. Refine each qubit POVM into rank-one effects $E_k$, keeping labels for coarse-graining. The following is an asymmetric version of [3, Protocol 2]. Draw $k$ with probability $q_k=\operatorname{Tr}(D_t E_k)/(1+t^2)$. For $q_k>0$ simulate the binary projective measurement with plus projector
+
+$$
+P_k=D_t^{1/2} E_k D_t^{1/2}/\operatorname{Tr}(D_t E_k)
+$$
+
+on $M_{\rm asym}$. On plus return $k$. On minus sample $\ell$ with probability $\langle0|E_\ell|0\rangle$. Both distributions sum to one and a zero $q_k$ needs no projector. This also handles $t=0$.
+
+Since $(1+t^2)\sum_k q_k(I_2-P_k)=\operatorname{diag}(t^2,1)$, multiplying the resulting hidden weights by $1+t^2$ gives the assemblage of
+
+$$
+\begin{pmatrix}A_0&rL(z_v)\\rL(z_v)^\dagger&r^2B\end{pmatrix}
++|0\rangle\langle0|\otimes(t^2A_0+\mu^2 B).
+$$
+
+Add the separable term $|0\rangle\langle0|\otimes(\eta_{\rm cap}^2-t^2)A_0$. The upper-left block is now $G_v$. Average over the vertices and add $|0\rangle\langle0|\otimes R$ to obtain $M(z,r)$. The projective model is common to all settings, so the randomization and coarse-graining leave the hidden ensemble independent of the setting. $\square$
+
+## 4. Biased qubit POVM simulation
+
+For a qubit state $\xi=(I_2+v\cdot\sigma)/2$ let
+
+$$
+\mathcal N_{\eta,\xi}(E)=\eta E+(1-\eta)\operatorname{Tr}(\xi E)I_2.
+$$
+
+Call a POVM projective-simulable if it is a convex mixture of post-processings of two-outcome projective measurements, including the possibility of ignoring the result [4,5].
+
+**Lemma 4.** For each row in the table, every finite qubit POVM becomes projective-simulable after applying $\mathcal N_{\eta,\xi}$ to all effects, whenever $\|v\|\le p$. The last four columns report the integer checks in `lemma4_exact.py`.
+
+| $p$ | $\eta$ | $\varepsilon$ | Variance test | Extreme pair test | Total boxes | Max depth |
+|---:|---:|---:|---:|---:|---:|---:|
+| 0.998 | 0.750 | 0.00001 | 683 | 1,100 | 1,783 | 14 |
+| 0.995 | 0.750 | 0.00005 | 84 | 76 | 160 | 9 |
+| 0.99 | 0.750 | 0.0001 | 41 | 32 | 73 | 8 |
+| 0.98 | 0.750 | 0.0001 | 24 | 13 | 37 | 6 |
+| 0.96 | 0.750 | 0.0001 | 18 | 4 | 22 | 5 |
+| 0.88 | 0.775 | 0.0001 | 17 | 5 | 22 | 5 |
+| 0.83 | 0.785 | 0.0001 | 20 | 11 | 31 | 5 |
+| 0.73 | 0.795 | 0.0001 | 18 | 10 | 28 | 5 |
+| 0.60 | 0.802 | 0.0001 | 11 | 5 | 16 | 4 |
+| 0.31 | 0.811 | 0.0001 | 1 | 0 | 1 | 0 |
+| 0 | 0.816 | 0 | 1 | 0 | 1 | 0 |
+
+### 4.1 Reducing simulation to a pair of directions
+
+Fix one row. Set $e=\eta+\varepsilon$ and $a=(1-e)p$. It suffices to treat visibility $e$ and $v=p\hat z$. Unitary rotations give all directions of that length, convexity gives the whole ball, and mixing with the trivial POVM of effects $\operatorname{Tr}(\xi E_k)I_2$ in proportion $1-\eta/e$ gives visibility $\eta$.
+
+For a fixed number of outcomes, the simulable set is compact and convex. It is the convex hull of the compact family of binary projectors followed by deterministic relabelings. If simulation fails, a real linear functional $L$ strictly separates some noisy POVM from this set. Maximize $L(\mathcal N_{e,\xi}(M))$ over **all** POVMs $M$ with those labels. Compactness gives a maximizer whose value is strictly larger than the simulable maximum.
+
+We can choose a maximizer obtained by merging at most four nonzero rank-one pieces
+
+$$
+E_i=\lambda_i(I_2+u_i\cdot\sigma),\qquad \lambda_i>0,\quad
+\|u_i\|=1,\quad \sum_i\lambda_i=1,\quad\sum_i\lambda_i u_i=0 .
+$$
+
+Indeed, split effects into spectral pieces retaining the output labels. If there are more than four, some real linear dependence $\sum_i b_i E_i=0$ has coefficients of both signs, by taking traces. Replace $E_i$ by $(1+t b_i)E_i$ at each endpoint of the allowed interval of $t$. The original POVM is a convex mixture of these two, each with fewer pieces. Linearity preserves the maximum and iteration gives the claim.
+
+We show below that there are distinct pieces $i,j$ and a unit vector $b$ such that
+
+$$
+(u_i+a\hat z)\cdot b>e,\qquad -(u_j+a\hat z)\cdot b>e. \tag{1}
+$$
+
+For $P_\pm=(I_2\pm b\cdot\sigma)/2$ the inverse images under the noise are
+
+$$
+D_\pm=\tfrac12\big[(1\mp a b_z/e)I_2 \ \pm\ b\cdot\sigma/e\big].
+$$
+
+Subtract $qD_+$ from $E_i$ and $qD_-$ from $E_j$. At $q=0$ both determinants vanish. The first determinant has derivative $\lambda_i((u_i+a\hat z)\cdot b-e)/e>0$ and the second has derivative $\lambda_j(-(u_j+a\hat z)\cdot b-e)/e>0$. Their traces stay positive for small enough $q>0$. The modified pieces are positive, and their sum is $(1-q)I_2$ since $D_++D_-=I_2$. Divide by $1-q$ and merge according to the original labels to get a valid POVM $M'$.
+
+Thus the maximizing noisy POVM equals $qP+(1-q)\mathcal N_{e,\xi}(M')$, where $P$ outputs the labels of $i,j$ on plus and minus. Even if those labels coincide, $P$ is simulable. Applying $L$ contradicts maximality. It remains to establish (1).
+
+### 4.2 A two-variable test for (1)
+
+Write $w_i=u_i+a\hat z$, $z_i=u_i\cdot\hat z$, $c=1+a^2-e^2$ and
+
+$$
+d_i=\sqrt{\|w_i\|^2-e^2}=\sqrt{c+2az_i}>0
+$$
+
+because $1-a>e$. Suppose (1) fails for all pairs. The segment from $w_i$ to $-w_j$ must meet the closed ball of radius $e$ about zero. Otherwise its nearest point $v_*$ has norm $>e$, and projection onto $v_*/\|v_*\|$ is at least $\|v_*\|$ along the whole segment, giving (1). Now
+
+$$
+\|t w_i-(1-t)w_j\|^2-e^2
+=(t d_i-(1-t)d_j)^2+2t(1-t)(d_i d_j-w_i\cdot w_j-e^2).
+$$
+
+The endpoints are outside this ball, so for every $i\ne j$ we need
+
+$$
+w_i\cdot w_j\ge d_i d_j-e^2,\qquad
+\|u_i-u_j\|^2\le4e^2+(d_i-d_j)^2 . \tag{2}
+$$
+
+Average the distance bound over ordered distinct pairs with weights $\lambda_i\lambda_j$. The left side sums to $2$ since the mean of $u_i$ vanishes. On the right the constant contributes $4e^2(1-\sum_i\lambda_i^2)\le3e^2$ and the squared differences contribute twice the weighted variance. Hence
+
+$$
+\operatorname{Var}_\lambda(d_i)\ge1-\tfrac32 e^2. \tag{3}
+$$
+
+Only the two extreme heights are now needed. Put $x=-\min_i z_i$, $y=\max_i z_i$, both in $[0,1]$. Define $d=\sqrt{c-2ax}$ and $g=\sqrt{c+2ay}$. We have $d\le d_i\le g$ and $\sum_i\lambda_i d_i^2=c$. Averaging $(d_i-d)(g-d_i)\ge0$ gives $\sum_i\lambda_i d_i\ge(c+dg)/(d+g)$. Thus
+
+$$
+\operatorname{Var}_\lambda(d_i)
+\le c-\frac{(c+dg)^2}{(d+g)^2}
+=\frac{(c-d^2)(g^2-c)}{(d+g)^2}
+=\frac{4a^2xy}{(d+g)^2} . \tag{4}
+$$
+
+This upper bound is nondecreasing in each of $x,y$. For example the derivatives with respect to $g,d$ are $2(c-d^2)(c+dg)/(d+g)^3\ge0$ and $2(c-g^2)(c+dg)/(d+g)^3\le0$, respectively.
+
+For the extreme pair, (2) and Cauchy–Schwarz in the horizontal plane also require
+
+$$
+dg+(x-a)(y+a)-e^2\le\sqrt{(1-x^2)(1-y^2)} . \tag{5}
+$$
+
+If all heights coincide then they vanish and (3)–(4) already contradict one another. These inequalities also cover poles. No azimuthal coordinate or division by a horizontal length is used.
+
+### 4.3 Integer certificate for the square
+
+`lemma4_exact.py` checks that (3)–(5) cannot hold together anywhere in the closed unit square for any table row. For a box $[x_0,x_1]\times[y_0,y_1]$ there are two ways to finish.
+
+1. **Variance.** Evaluate the right side of (4) at $(x_1,y_1)$. If it is strictly less than (3), the entire box is excluded.
+2. **Extreme pair.** Bound $dg$ below by $\sqrt{(c-2ax_1)(c+2ay_0)}$. Bound $(x-a)(y+a)$ below by $(x_0-a)(y_*+a)$, using $y_*=y_0$ if $x_0\ge a$ and $y_*=y_1$ otherwise. If the resulting lower bound on the left of (5) strictly exceeds its right side at $(x_0,y_0)$, the box is excluded.
+
+The code clears denominators with $Q=10^8\,2^{20}$, so the input decimals, $a,e$ and every dyadic split through depth 20 are exact. It uses `math.isqrt`, rounding each square root down in the denominator of (4) and on the left of (5). In the latter test an integer lower bound in units $Q^{-2}$ must **strictly** exceed the floor of the scaled right side. This puts it above the actual right side. Any undecided box is split into its four closed children or raises an error at the depth limit. The table accounts for 2,174 terminal boxes with no undecided box. This proves (1) and Lemma 4. $\square$
+
+The unbiased row also follows from $3(0.816)^2<2$ and [4, Lemma 2]. The original four-height interval calculation for the ten biased rows is retained separately in `lemma4_iv.py`.
+
+## 5. Verifying a vertex model
+
+For each vertex take $M_{\rm raw}=M_{{\rm geom},v}$ or $M_{{\rm asym},v}$ as appropriate. We work in a convenient qubit basis with
+
+$$
+M=(U^\dagger\otimes I_4)\frac{M_{\rm raw}}{\operatorname{Tr}M_{\rm raw}}(U\otimes I_4)
+=\tfrac12\left(I_2\otimes M_B+\sum_{j=x,y,z}\sigma_j\otimes M_j\right).
+$$
+
+A positive rescaling and a unitary change of qubit basis preserve existence of the model. No accuracy of an eigensolver is needed to choose that basis.
+
+### 5.1 Spheroids and finite sets of directions
+
+Each slice specifies $m$ vectors $d_\ell$ and an ellipsoid of semiaxes $(a_{xy},a_{xy},b_z)$, also called a spheroid here. The required inclusion is
+
+$$
+\{\,(a_{xy}u_x,a_{xy}u_y,b_z u_z):\|u\|\le1\,\}
+\ \subseteq\ \operatorname{conv}\{\pm d_\ell:1\le\ell\le m\}. \tag{6}
+$$
+
+The proposals in `polyhedra.py` use two sets. $D_p$ has the north pole and seven staggered rings at polar angles $2.5,6,13,25,42,62,81$ degrees, with $6,8,10,12,14,16,16$ directions respectively. $D_{46}$ comes from a threefold subdivision of the icosahedron followed by radial projection.
+
+| Set | $m$ | Signed points | Triangles | $(a_{xy},b_z)$ used |
+|---|---:|---:|---:|---|
+| $D_p$ | 83 | 166 | 328 | $(0.8971,0.9993)$, $(0.9084,0.9990)$, $(0.9252,0.9980)$, $(0.9339,0.9970)$, $(0.9467,0.9950)$ |
+| $D_{46}$ | 46 | 92 | 180 | $(0.9716,0.9716)$ |
+
+For the proof, `rational_checks.py` uses a grid denominator $D=10^{15}$. It takes integer proposals by rounding $(D-20)$ times the point coordinates, and divides by $D$. It checks the exact antipodal pairing, nonzero norms at most one, and the following conditions on the triangles. For an oriented triangle $A,B,C$ define $n=(B-A)\times(C-A)$ and $h=n\cdot A$. All triangles have $h>0$, each directed edge occurs once with a reverse edge, and for every used spheroid on that set,
+
+$$
+a_{xy}^2(n_x^2+n_y^2)+b_z^2 n_z^2<h^2. \tag{7}
+$$
+
+Here is why this suffices even if rounding changes coplanarity. Project the triangles radially onto the sphere. Each projects injectively, with positive orientation because $h>0$. The number of covering triangle interiors at a generic point is constant across each open edge arc. The two faces sharing it have opposite boundary orientations, hence their changes in count cancel. A path avoiding vertices and isolated arc crossings and crossing edges transversely connects generic points. Coincident arcs contribute paired cancellations too. Thus the count is constant and positive, since there is at least one triangle. Closure covers the remaining directions. Each ray therefore meets a triangle, and (7) puts the spheroid's support strictly behind its plane. The ray up to that triangle is in the convex hull by central symmetry. This proves (6). The vectors need no exact unit-length assumption.
+
+### 5.2 Sign moments and continuous projective measurements
+
+The data at a vertex specify $K$ sign strings $s_k\in\{-1,1\}^m$, positive Bob matrices $H_k,R_0,R_1$, and three Hermitian matrices $\chi_x,\chi_y,\chi_z$. Put
+
+$$
+\chi_B=\sum_k H_k,\qquad
+E_\ell=\sum_k s_{k,\ell}H_k-d_\ell\cdot\chi .
+$$
+
+The signed moments can be made exact. Write $E_\ell=E_\ell^+-E_\ell^-$ for its positive and negative parts. For each string $s$ put
+
+$$
+H(s)=\sum_{k:s_k=s} H_k+
+2^{-(m-1)}\sum_{\ell=1}^m
+\left(\mathbf 1_{s_\ell=1} E_\ell^-+\mathbf 1_{s_\ell=-1} E_\ell^+\right).
+$$
+
+Every $H(s)$ is positive semidefinite. Summing over strings gives
+
+$$
+\sum_s H(s)=\chi_B+\Delta_E,\qquad
+\Delta_E=\sum_\ell |E_\ell|,\qquad
+\sum_s s_\ell H(s)=d_\ell\cdot\chi .
+$$
+
+Indeed, for a fixed $\ell$ there are $2^{m-1}$ choices for the remaining signs, and each different sign has mean zero among them. This argument avoids storing the exponentially large correction.
+
+For a unit measurement direction $u$, write its scaled vector in (6) as $\sum_\ell (q_\ell^+-q_\ell^-)d_\ell$ where all $q_\ell^\pm\ge0$ and $\sum_\ell(q_\ell^++q_\ell^-)=1$. Alice outputs $s_\ell$ with probability $q_\ell^+$ and $-s_\ell$ with probability $q_\ell^-$. The sum and difference of the two assemblage elements give exactly the projective model for the blocks
+
+$$
+(\chi_B+\Delta_E,\ a_{xy}\chi_x,\ a_{xy}\chi_y,\ b_z\chi_z).
+$$
+
+The hidden ensemble is independent of $u$.
+
+For geometric slices use the scheduled $\xi=(I_2+p_\xi\sigma_z)/2$, $\eta_p$ and Lemma 4. Measuring a simulated $\mathcal N_{\eta_p,\xi}(E)$ on these blocks gives the desired model for effect $E$ with the transformed blocks below. In slice 00 take $\eta_p=1,p_\xi=0$ and keep the projective model, as required by Lemma 3. In both cases add $|0\rangle\langle0|\otimes R_0+|1\rangle\langle1|\otimes R_1$. Writing $\beta=(1-\eta_p)p_\xi$, the modeled operator $\widehat M$ now has blocks
+
+$$
+\begin{array}{rl}
+\widehat M_B&=\chi_B+\Delta_E+R_0+R_1,\\
+\widehat M_x&=\eta_p a_{xy}\chi_x,\qquad
+\widehat M_y=\eta_p a_{xy}\chi_y,\\
+\widehat M_z&=\beta(\chi_B+\Delta_E)+\eta_p b_z\chi_z+R_0-R_1.
+\end{array}
+$$
+
+### 5.3 Absorbing both residuals
+
+Let $\widehat M_0$ denote these formulas with $\Delta_E$ set to zero and put $\xi'=(I_2+\beta\sigma_z)/2$. The two positive scalar reserves are $\delta_{\rm abs},\delta_1$. Compute
+
+$$
+\delta M=M-\widehat M_0-\xi'\otimes(\delta_{\rm abs}I_4/4)-\delta_1 I_8/8.
+$$
+
+Then
+
+$$
+M-\widehat M=\xi'\otimes\big(\delta_{\rm abs} I_4/4-\Delta_E\big)
++\frac{\delta_1}{8}\left(I_8+\frac{8}{\delta_1}\delta M\right). \tag{8}
+$$
+
+The first term is a positive product if $\sum_\ell\|E_\ell\|_F<\delta_{\rm abs}/4$, since $\|\Delta_E\|_{\rm op}\le\sum_\ell\|E_\ell\|_F$. The second is separable if $\|\delta M\|_F\le\delta_1/8$, by the unnormalized Frobenius ball of Gurvits and Barnum [6, Theorem 1]. Thus satisfying the two norm tests gives exact assemblages for $M$. The residuals are paid for by (8) even when they are nonzero.
+
+### 5.4 What the integer checks certify
+
+The fields for vertex $v$ in a slice archive are `U_v`, `S_v`, `sig_v`, `R0_v`, `R1_v`, `chi_v` and `d_v`, where the suffix is the decimal vertex index. `V` is the vertex count and `m` the number of directions. `S_v` stores bits in big-endian order within each byte, with one representing $+1$. `d_v` stores the reserves. The stored real vectors have the four diagonals followed by the six real and six imaginary upper-triangular components in lexicographic order, the latter twelve scaled by $\sqrt2$.
+
+The verifier treats these data as proposals for witnesses. All proof inequalities use the resulting rational data. In particular, the grid rounding need not approximate any particular optimizer to a specified error.
+
+* **Positive matrices.** Undo the off-diagonal scaling, multiply by $D$ and round to integers. Divide the resulting Hermitian matrices by $D$ to define the witnesses. `positive4` tests strict positivity by replacing a Hermitian block $\begin{pmatrix}a&v^\dagger\\v&B\end{pmatrix}$ with $aB-vv^\dagger$ after checking $a>0$. This is a positively scaled Schur complement. For all $H_k,R_0,R_1$ it succeeds even after subtracting $4\cdot10^{-8}I_4$. For the raw upper-left blocks $G_v$ or $A_{0,v}$ it succeeds after subtracting $0.034 I_4$.
+* **Basis and exact target.** Remove an approximate global phase from the proposed qubit unitary and choose Gaussian integers $a,b$ by rounding its scaled first column. Use exactly $U=\begin{pmatrix}a&-\bar b\\ b&\bar a\end{pmatrix}/\sqrt{|a|^2+|b|^2}$ with nonzero denominator. The square root cancels in conjugation. The coordinates and $h_v^2$ of Section 6 are rational. The only remaining irrational input is $\sqrt3$ in $C$. Evaluate the target at both ends of $[k/D,(k+1)/D]$ for $k=\lfloor\sqrt{3D^2}\rfloor$. The trace is positive and identical at the two ends because $C$ has zero trace. The normalized target is therefore affine in this input. Positivity of the shifted upper-left block and the Frobenius bound on $\delta M$ follow throughout by convexity.
+* **Norm bounds.** The sign sums use signed 64-bit integers only after checking that $K D<2^{63}$ and every summed entry has magnitude at most $D$. Larger products use Python integers. For a Hermitian block the squared Frobenius norm counts each off-diagonal component twice. For a Pauli expansion with factor $1/2$ it equals half the sum of the four squared block norms. `check_vertex` upper-bounds each norm by taking an integer square root after clearing denominators and adding one unit, in units of $D^{-2}$ for $E_\ell$ and $D^{-1}$ for $\delta M$. It checks the strict inequalities before converting anything to decimal for display.
+
+These tests use no eigenvalue tolerance or floating-point residual pad. Section 6 reports the original padded numerical calculation separately.
+
+## 6. Filter coverage and certificate results
+
+### 6.1 Why the meshes cover a continuum
+
+The decimal strings in `certs/schedule.json` specify exact rationals. `inventory` checks consecutively numbered slices, strict increase within each slice, equality of adjacent endpoints, initial endpoint zero, final endpoint one and the presence of precisely the scheduled archives. Slice 00 uses $\mu=0.20$ and $\eta_{\rm cap}=0.40$, so $\mu\eta_{\rm cap}=0.080$ exactly. Slices 01–60 use Lemma 2. In each slice $\mathcal D(r)\subseteq\mathcal D(r_{\min})$.
+
+`geometry.py` proposes a polygon and triangulation of the wedge by intersecting tangents to the circle with center $(-1,0)$ and radius $\sqrt{2-r_{\min}^2}$, and subdividing radially. For the proof, `rational_checks.mesh` rounds the proposed coordinates after expanding about zero by $1+10^{-10}$, with the grid denominator $D$ of Section 5.4. The small expansion provides room for rounding. The checks on the resulting coordinates are exact.
+
+1. Each vertex has $0\le y\le x$. All triangles are strictly counterclockwise. After canceling oppositely directed edges, the remaining edges form a single cycle from the origin out along $y=0$, then in strictly increasing polar angle, then back along $y=x$.
+2. For each edge $A\to B$ of the intervening chain, take $n=(B_y-A_y,A_x-B_x)$. It satisfies
+
+   $$
+   n\cdot(A+(1,0))>0,\qquad
+   (n\cdot(A+(1,0)))^2\ge (2-r_{\min}^2)\|n\|^2 .
+   $$
+
+   Thus the whole disk is on the inward side. Every ray of the wedge meets this angular chain, and the part of the disk on that ray is covered up to the intersection. This proves enclosure. The signed triangle boundaries sum to the cycle, so the sum of triangle winding numbers equals one at every interior point away from their edges. The closed triangles cover the whole enclosed region by continuity.
+3. For each vertex set $h_v^2$ to the maximum squared diameter of its incident triangles, computed from the rounded points. This gives the hypotheses on every $h_v$ used in Section 3.
+
+Consequently the models of Section 5 imply the hypotheses of Lemmas 2 and 3 for the full wedge. Lemma 1 now gives the theorem, including the success-conditioned shared distribution for each filter pair.
+
+### 6.2 The ten replacement archives
+
+The original 51 archives account for 864 vertices. They and the schedule are unchanged. The ten files below were fitted anew. The seed column identifies an original archive used to initialize the search. Every stored solution is tested against the mesh and target **of its own row**. Here $K_{\max}$ counts stored sign strings before the analytic correction.
+
+| Archive in `certs/` | Closed $r$ interval | Vertices | Seed | $K_{\max}$ |
+|---|---|---:|---:|---:|
+| [slice_02.npz](certs/slice_02.npz) | [0.0832, 0.0865] | 23 | 01 | 351 |
+| [slice_05.npz](certs/slice_05.npz) | [0.0934, 0.0971] | 23 | 04 | 323 |
+| [slice_13.npz](certs/slice_13.npz) | [0.1262, 0.1312] | 23 | 12 | 291 |
+| [slice_14.npz](certs/slice_14.npz) | [0.1312, 0.1364] | 23 | 15 | 251 |
+| [slice_21.npz](certs/slice_21.npz) | [0.1664, 0.1730] | 18 | 20 | 283 |
+| [slice_26.npz](certs/slice_26.npz) | [0.195, 0.2047] | 18 | 27 | 277 |
+| [slice_28.npz](certs/slice_28.npz) | [0.2149, 0.2256] | 18 | 27 | 289 |
+| [slice_45.npz](certs/slice_45.npz) | [0.4725, 0.480] | 13 | 40 | 500 |
+| [slice_53.npz](certs/slice_53.npz) | [0.6741, 0.7145] | 13 | 52 | 500 |
+| [slice_54.npz](certs/slice_54.npz) | [0.7145, 0.720] | 8 | 55 | 248 |
+| **Total** | | **180** | | **500** |
+
+`restore_slices.py` eliminates $\chi_B,\chi_x,\chi_y,\chi_z$ using the four target blocks, leaving affine moment constraints and positive matrices. It uses relaxed Douglas–Rachford iterations, projecting onto the affine equations and positive cones, and searches for additional sign strings when needed. In slices 45 and 53 it also uses the preceding fit within a slice and selects columns by pivoted QR to retain the span. This is a way to *find* certificates. Neither convergence nor optimality of the search is assumed.
+
+### 6.3 Margins
+
+Let $E^+$ and $M^+$ be the vertex-wise upper bounds computed in Section 5.4 for $\sum_\ell\|E_\ell\|_F$ and $\|\delta M\|_F$. The following are conservative bounds, rounded outward. Each slack is formed using the reserve of that vertex **before** taking the minimum.
+
+| Certified quantity | 180 replacements | All 1,044 vertices |
+|---|---:|---:|
+| $\max E^+$ | $<3.124\cdot10^{-12}$ | $<3.496\cdot10^{-5}$ |
+| $\min(\delta_{\rm abs}/4-E^+)$ | $>1.9999\cdot10^{-5}$ | $>5.9068\cdot10^{-6}$ |
+| $\max M^+$ | $<1.932\cdot10^{-11}$ | $<2.035\cdot10^{-11}$ |
+| $\min(\delta_1/8-M^+)$ | $>2.4998\cdot10^{-7}$ | $>2.4997\cdot10^{-7}$ |
+
+All 61 intervals and 1,044 vertices pass. The smallest raw upper-left block eigenvalue exceeds $0.034$ and all hidden and boundary matrices exceed $4\cdot10^{-8} I_4$. See [per-slice integer results](trace/rational-checks.txt).
+
+For comparison, the original float64 diagnostic in `cert_core.py` uses the original high-precision mesh, a numerical polar factor, a diagonal lift and explicit residual pads. On the same archives its displayed minimum upper-left eigenvalue is $0.034099$, minimum pre-lift hidden or boundary eigenvalue $4.931\cdot10^{-8}$, maximum moment sum $3.496\cdot10^{-5}$ and maximum matrix residual $7.236\cdot10^{-11}$. The minimum padded slacks are $5.906\cdot10^{-6}$ and $2.482\cdot10^{-7}$. The two sets of diagnostics concern slightly different realizations of the stored proposals. In particular the integer check uses no lift. The maximum $K$ is now 500.
+
+## 7. Reproduction and records
+
+The checked environment used Python 3.10.19 with the packages in `requirements.txt`. Run with Python assertions enabled from the folder containing this file. The verifier needs no optimization solver, network access or saved solver state.
+
 ```bash
-OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 RAYON_NUM_THREADS=1 \
-    python3 -u submission/PC-003112/verify_all.py
+python3 -u verify_all.py
 ```
-`verify_all.py` runs:
-1. `rho95_exact.py` (exact SymPy verification of $\rho_{95}$, PPT, $W_{2O}$, and $O_h$ order $48$);
-2. numerical sanity checks of the analytic lemmas (`eta(xi) >= 1/2`, Asymmetric Protocol 2, Cholesky triangle+slice decomposition, and exact $2^{m-1}$-flip cancellation);
-3. `lemma4_iv.py` (28-digit outward-rounded `mpmath.iv` tag-guided dyadic tree verification of every used `(p_max, eta)` pair);
-4. `polyhedra.py` (35–40-digit `mpmath` manifold, Euler, convexity, Girard-area, and spheroid checks for $D_p$ and $D_{46}$);
-5. exact 40-digit `mpmath` interval coverage of $[0, 1]$ and `geometry.py` verification of every slice's triangular covering;
-6. `cert_core.py` zero-trust verification of every vertex certificate in `certs/slice_XX.npz`.
+
+The verifier checks the inventory, symbolic identities, the integer Lemma 4 partition, both radial covers, all slice meshes, all vertex inequalities and the original padded numerical diagnostics. Its last lines should report **61 slices / 1044 vertex certificates verified** and **ALL CHECKS PASSED**. The [verification log](trace/verify-all.txt) gives the output from a clean copy. The following commands are optional.
+
+```bash
+sha256sum -c certs/SHA256SUMS
+python3 lemma4_exact.py
+python3 rational_checks.py
+python3 test_revision.py
+python3 -u verify_all.py --also-iv
+```
+
+The manifest covers the schedule and all 61 archives. The two stand-alone proof scripts give the box counts and the per-slice bounds. [Regression tests](trace/tests.txt) compare the Schur pivots to exact principal minors, compare the integer targets to direct matrix products and test rejection of missing archives, endpoint gaps and damaged witnesses. The last command additionally repeats the slower, original `mpmath.iv` calculation for the ten biased parameter pairs. The integer test of Section 4 is sufficient on its own.
+
+To reproduce the ten replacements without touching any existing archive, choose a fresh directory name, for example `rebuild`, and run
+
+```bash
+python3 -u restore_slices.py --fresh rebuild
+python3 -u rebuild/verify_all.py
+```
+
+The first command copies the verification code, schedule and 51 input archives into the new directory, then fits the other 180 vertices. In the [repeat run](trace/rebuild-check.txt) the schedule and all 61 archives matched the manifest byte for byte. Platform-dependent floating-point iterations can produce different valid witnesses. Verify the resulting files directly. The original `generate_certs.py` remains available for the broader search with Clarabel, which is unnecessary for either command above.
+
+**Provenance.** [The revision record](trace/README.md) includes tool outputs, the new searches and a symbolic re-derivation guided by the posted example. The original discovery team's conversation or tool export is still needed for the separate provenance request.
 
 ## References
-1. F. Hirsch, M. T. Quintino, J. Bowles, T. Vértesi, and N. Brunner, *Entanglement without hidden nonlocality*, arXiv:1606.02215 (2016).
-2. J. Bowles, F. Hirsch, M. T. Quintino, and N. Brunner, *Sufficient criterion for guaranteeing that a two-qubit state is unsteerable*, arXiv:1510.06721 (2016).
-3. F. Hirsch, M. T. Quintino, J. Bowles, and N. Brunner, *Genuine hidden quantum nonlocality*, arXiv:1307.4404 (2013).
-4. F. Hirsch, M. T. Quintino, T. Vértesi, M. Navascués, and N. Brunner, *Better local hidden variable models for two-qubit Werner states and an upper bound on the Grothendieck constant $K_G(3)$*, arXiv:1609.06114 (2017).
-5. M. Oszmaniec, L. Guerini, P. Wittek, and A. Acín, *Simulating positive-operator-valued measures with projective measurements*, arXiv:1609.06139 (2017).
-6. L. Gurvits and H. Barnum, *Largest separable balls around the maximally mixed bipartite quantum state*, *Phys. Rev. A* **66**, 062311 (2002), quant-ph/0204159.
-7. L. Tendick, H. Kampermann, and D. Bruß, *Activation of nonlocality in bound entanglement*, arXiv:1904.07899 (2020).
+
+1. F. Hirsch, M. T. Quintino, J. Bowles, T. Vértesi and N. Brunner, [Entanglement without hidden nonlocality](https://arxiv.org/abs/1606.02215).
+2. J. Bowles, F. Hirsch, M. T. Quintino and N. Brunner, [Sufficient criterion for guaranteeing that a two-qubit state is unsteerable](https://arxiv.org/abs/1510.06721).
+3. F. Hirsch, M. T. Quintino, J. Bowles and N. Brunner, [Genuine hidden quantum nonlocality](https://arxiv.org/abs/1307.4404).
+4. F. Hirsch, M. T. Quintino, T. Vértesi, M. Navascués and N. Brunner, [Better local hidden variable models for two-qubit Werner states and an upper bound on the Grothendieck constant $K_G(3)$](https://arxiv.org/abs/1609.06114).
+5. M. Oszmaniec, L. Guerini, P. Wittek and A. Acín, [Simulating positive-operator-valued measures with projective measurements](https://arxiv.org/abs/1609.06139).
+6. L. Gurvits and H. Barnum, [Largest separable balls around the maximally mixed bipartite quantum state](https://arxiv.org/abs/quant-ph/0204159), *Phys. Rev. A* **66**, 062311 (2002).
+7. L. Tendick, H. Kampermann and D. Bruß, [Activation of nonlocality in bound entanglement](https://arxiv.org/abs/1904.07899).

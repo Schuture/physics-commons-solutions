@@ -1,0 +1,43 @@
+2026-12-26T18:11:34Z
+$ python3 -u verify_all.py
+=== PC-003112 certificate verification ===
+[OK] 61 archives present, exact adjacent endpoints from 0 to 1
+[OK] rho_95 exact SymPy checks passed: Tr(W_2O rho_95) = 1 - 57*sqrt(2)/80 (~-0.007627), |O_h| = 48
+[OK] Analytic identity sanity checks passed (eta>=1/2 err=8.8e-16, AsymP2 err=4.4e-17, tri+slice min_ev=8.5e-06, flip m=6 OK)
+[OK] p=0.998 eta=0.750 eps=0.00001 variance=683 pair=1100 leaves=1783 depth=14
+[OK] p=0.995 eta=0.750 eps=0.00005 variance=84 pair=76 leaves=160 depth=9
+[OK] p=0.99 eta=0.750 eps=0.0001 variance=41 pair=32 leaves=73 depth=8
+[OK] p=0.98 eta=0.750 eps=0.0001 variance=24 pair=13 leaves=37 depth=6
+[OK] p=0.96 eta=0.750 eps=0.0001 variance=18 pair=4 leaves=22 depth=5
+[OK] p=0.88 eta=0.775 eps=0.0001 variance=17 pair=5 leaves=22 depth=5
+[OK] p=0.83 eta=0.785 eps=0.0001 variance=20 pair=11 leaves=31 depth=5
+[OK] p=0.73 eta=0.795 eps=0.0001 variance=18 pair=10 leaves=28 depth=5
+[OK] p=0.60 eta=0.802 eps=0.0001 variance=11 pair=5 leaves=16 depth=4
+[OK] p=0.31 eta=0.811 eps=0.0001 variance=1 pair=0 leaves=1 depth=0
+[OK] p=0 eta=0.816 eps=0 variance=1 pair=0 leaves=1 depth=0
+[OK] Lemma 4 integer boxes: 2174
+Checking the integer geometry and vertex bounds...
+[OK] Dp integer radial cover, 5 spheroids
+[OK] D46 integer radial cover, 1 spheroids
+[OK] exact bounds on restored vertices: V=180 K_max=500 E_upper=3.123921088e-12 E_slack=1.999999749e-05 M_upper=1.931600000e-11 M_slack=2.499806840e-07
+[OK] exact bounds on all vertices:      V=1044 K_max=500 E_upper=3.495676527e-05 E_slack=5.906867900e-06 M_upper=2.034400000e-11 M_slack=2.499796560e-07
+[OK] A0 > 0.034 I and all hidden/boundary matrices > 4e-8 I
+Cross-checking the 35-40 digit polyhedra and spheroids...
+[OK] Dp (83 axes, 166 verts, 328 tris): |area-4pi|=8.426e-35, min_spheroid_margin=8.893e-7
+[OK] D46 (46 axes, 92 verts, 180 tris): |area-4pi|=2.046e-34, min_spheroid_margin=4.7015e-5
+
+Verifying 61 slices (high-precision meshes and float64 residuals)...
+[OK] ALL 61 slices / 1044 vertex certificates verified!
+     min(lmin_A0)  = 0.034099
+     min(min_ev)   = 4.931e-08  (lifted strictly PSD with +1e-13 Weyl pad)
+     max(sum_E_F)  = 3.496e-05  | min(margin_E) = 5.906e-06 | max(delta_abs) = 2.0e-04
+     max(||dM||_F) = 7.236e-11  | min(margin_M) = 2.482e-07
+     max(K)        = 500
+
+ALL CHECKS PASSED in 250.0s!
+
+real	4m18.188s
+user	0m38.040s
+sys	0m0.191s
+Exit status 0
+2026-12-26T18:15:52Z

@@ -1,5 +1,6 @@
 """
-Core shared definitions and zero-trust single-vertex certificate verifier for PC-003112.
+State definitions and the original numerical vertex test for PC-003112.
+The proof also checks a rational realization in rational_checks.py.
 """
 import numpy as np
 import scipy.linalg as la
@@ -113,7 +114,7 @@ def align_unitary(M_raw):
 def verify_vertex_cert(M_raw, A0_raw, U_align, p_xi, eta_p, dirs_f64, axy, bz,
                        S_pm, sigs_p, R0_p, R1_p, chi_p, delta_abs, delta_1):
     """
-    Zero-trust verification of a single vertex A->B POVM-LHS certificate:
+    Numerical cross-check of a single vertex A->B POVM-LHS certificate:
       1. A0_raw > 0 strictly (min eig > 1e-12), M_raw Hermitian, Tr(M_raw) > 0.
       2. U_align is unitary (polar projection U_ex satisfies ||U_ex^dag U_ex - I_2||_F < 1e-14).
       3. S_pm entries strictly in {-1, +1} with shape (K, m).
@@ -129,7 +130,7 @@ def verify_vertex_cert(M_raw, A0_raw, U_align, p_xi, eta_p, dirs_f64, axy, bz,
     assert tr > 1e-12, f"Tr(M_raw) too small: {tr}"
     Mn = M_raw / tr
 
-    # Exact polar projection U_ex (any exact unitary works; just verify U_ex is unitary!)
+    # Numeric polar factor. The rational check constructs its own unitary.
     G = U_align.conj().T @ U_align
     U_ex = U_align @ la.inv(la.sqrtm(G))
     u_err = float(la.norm(U_ex.conj().T @ U_ex - I2))
@@ -161,8 +162,8 @@ def verify_vertex_cert(M_raw, A0_raw, U_align, p_xi, eta_p, dirs_f64, axy, bz,
     R0 = R0 + eps_psd * I4
     R1 = R1 + eps_psd * I4
 
-    # Compute exact residuals in HS-packed coords (exact isometry with Frobenius norm!)
-    # Note: adding eps_psd * I4 adds 2 * eps_psd to HS[0:4] (actually eps_psd to each of 0..3!)
+    # Compute residuals in HS-packed coordinates (Frobenius isometry).
+    # Add eps_psd to each diagonal entry.
     sigs_lifted_p = sigs_p.copy()
     sigs_lifted_p[:, :4] += eps_psd
     R0_lp = R0_p.copy(); R0_lp[:4] += eps_psd

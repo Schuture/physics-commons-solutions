@@ -1,0 +1,78 @@
+2026-12-26T18:15:57Z
+$ python3 -u restore_slices.py --fresh rebuild
+Fresh reproduction starts with 51 archives
+[OK] slice_02.npz 23 vertices
+[OK] slice_05.npz 23 vertices
+[OK] slice_13.npz 23 vertices
+[OK] slice_14.npz 23 vertices
+[OK] slice_21.npz 18 vertices
+[OK] slice_26.npz 18 vertices
+[OK] slice_28.npz 18 vertices
+[OK] slice_45.npz 13 vertices
+[OK] slice_53.npz 13 vertices
+[OK] slice_54.npz 8 vertices
+Exit status 0
+2026-12-26T18:23:27Z
+$ (cd rebuild && sha256sum -c ../certs/SHA256SUMS)
+certs/schedule.json: OK
+certs/slice_00.npz: OK
+certs/slice_01.npz: OK
+certs/slice_02.npz: OK
+certs/slice_03.npz: OK
+certs/slice_04.npz: OK
+certs/slice_05.npz: OK
+certs/slice_06.npz: OK
+certs/slice_07.npz: OK
+certs/slice_08.npz: OK
+certs/slice_09.npz: OK
+certs/slice_10.npz: OK
+certs/slice_11.npz: OK
+certs/slice_12.npz: OK
+certs/slice_13.npz: OK
+certs/slice_14.npz: OK
+certs/slice_15.npz: OK
+certs/slice_16.npz: OK
+certs/slice_17.npz: OK
+certs/slice_18.npz: OK
+certs/slice_19.npz: OK
+certs/slice_20.npz: OK
+certs/slice_21.npz: OK
+certs/slice_22.npz: OK
+certs/slice_23.npz: OK
+certs/slice_24.npz: OK
+certs/slice_25.npz: OK
+certs/slice_26.npz: OK
+certs/slice_27.npz: OK
+certs/slice_28.npz: OK
+certs/slice_29.npz: OK
+certs/slice_30.npz: OK
+certs/slice_31.npz: OK
+certs/slice_32.npz: OK
+certs/slice_33.npz: OK
+certs/slice_34.npz: OK
+certs/slice_35.npz: OK
+certs/slice_36.npz: OK
+certs/slice_37.npz: OK
+certs/slice_38.npz: OK
+certs/slice_39.npz: OK
+certs/slice_40.npz: OK
+certs/slice_41.npz: OK
+certs/slice_42.npz: OK
+certs/slice_43.npz: OK
+certs/slice_44.npz: OK
+certs/slice_45.npz: OK
+certs/slice_46.npz: OK
+certs/slice_47.npz: OK
+certs/slice_48.npz: OK
+certs/slice_49.npz: OK
+certs/slice_50.npz: OK
+certs/slice_51.npz: OK
+certs/slice_52.npz: OK
+certs/slice_53.npz: OK
+certs/slice_54.npz: OK
+certs/slice_55.npz: OK
+certs/slice_56.npz: OK
+certs/slice_57.npz: OK
+certs/slice_58.npz: OK
+certs/slice_59.npz: OK
+certs/slice_60.npz: OK

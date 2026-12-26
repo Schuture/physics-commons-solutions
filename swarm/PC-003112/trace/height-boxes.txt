@@ -1,0 +1,14 @@
+2026-12-26T18:07:04Z
+$ python3 lemma4_exact.py
+[OK] p=0.998 eta=0.750 eps=0.00001 variance=683 pair=1100 leaves=1783 depth=14
+[OK] p=0.995 eta=0.750 eps=0.00005 variance=84 pair=76 leaves=160 depth=9
+[OK] p=0.99 eta=0.750 eps=0.0001 variance=41 pair=32 leaves=73 depth=8
+[OK] p=0.98 eta=0.750 eps=0.0001 variance=24 pair=13 leaves=37 depth=6
+[OK] p=0.96 eta=0.750 eps=0.0001 variance=18 pair=4 leaves=22 depth=5
+[OK] p=0.88 eta=0.775 eps=0.0001 variance=17 pair=5 leaves=22 depth=5
+[OK] p=0.83 eta=0.785 eps=0.0001 variance=20 pair=11 leaves=31 depth=5
+[OK] p=0.73 eta=0.795 eps=0.0001 variance=18 pair=10 leaves=28 depth=5
+[OK] p=0.60 eta=0.802 eps=0.0001 variance=11 pair=5 leaves=16 depth=4
+[OK] p=0.31 eta=0.811 eps=0.0001 variance=1 pair=0 leaves=1 depth=0
+[OK] p=0 eta=0.816 eps=0 variance=1 pair=0 leaves=1 depth=0
+[OK] Lemma 4 integer boxes: 2174

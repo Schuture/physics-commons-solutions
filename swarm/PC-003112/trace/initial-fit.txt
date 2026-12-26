@@ -1,0 +1,11 @@
+Solving slice_02.npz [0.0832, 0.0865] V=23 seed=1
+  02:22 K=267 E_slack=1.37453e-05 M_slack=2.49211e-07 elapsed=38.1s
+  02:21 K=246 E_slack=1.61745e-05 M_slack=2.49272e-07 elapsed=51.2s
+  02:20 K=246 E_slack=1.26701e-05 M_slack=2.49270e-07 elapsed=64.0s
+  02:19 K=276 E_slack=1.67071e-05 M_slack=2.49180e-07 elapsed=82.6s
+  02:18 K=276 E_slack=1.25816e-05 M_slack=2.49180e-07 elapsed=97.2s
+  02:17 K=276 E_slack=1.95953e-05 M_slack=2.49181e-07 elapsed=113.2s
+  02:16 K=276 E_slack=1.40847e-05 M_slack=2.49180e-07 elapsed=132.4s
+  02:15 K=276 E_slack=1.80319e-05 M_slack=2.49179e-07 elapsed=153.8s
+  02:14 K=276 E_slack=1.79068e-05 M_slack=2.49178e-07 elapsed=175.7s
+  02:13 K=306 E_slack=1.69428e-05 M_slack=2.49090e-07 elapsed=208.3s
