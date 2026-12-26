@@ -1,0 +1,18 @@
+=== LANE 1 START Fri Dec 25 05:39:18 PM EST 2026 ===
+EQCHECK local N=216 T=0.700 rho=0.3212 mu=0.00 p=0.00 seed=101 | U=-14.71179+-0.01888 P=2.46482+-0.04598 Q=-0.0018+-0.0005 | accL=0.377 acc121=0.0000 accK180=0.0000 | eb_diff=5.5e-14 gerr=2.8e-15
+EQCHECK knsf N=216 T=0.700 rho=0.3212 mu=0.00 p=0.50 seed=102 | U=-14.76100+-0.01490 P=2.30074+-0.04271 Q=-0.0009+-0.0009 | accL=0.380 acc121=0.0203 accK180=0.0205 | eb_diff=2.5e-14 gerr=2.0e-15
+EQCHECK local N=108 T=0.700 rho=0.3212 mu=1.00 p=0.00 seed=103 | U=-14.83846+-0.02279 P=2.35141+-0.05663 Q=-0.0063+-0.0011 | accL=0.379 acc121=0.0000 accK180=0.0000 | eb_diff=5.7e-14 gerr=1.3e-15
+EQCHECK knsf N=108 T=0.700 rho=0.3212 mu=1.00 p=0.50 seed=104 | U=-14.87970+-0.00784 P=2.32956+-0.02189 Q=-0.0002+-0.0013 | accL=0.379 acc121=0.0185 accK180=0.0184 | eb_diff=6.4e-14 gerr=1.6e-15
+DUAL local isotropic N=108 T=0.420 mu=0.00 p=0.00 60000sw | end U=-15.6242 Q=-0.0135 P1uz=-0.0231 P2uz=-0.0017 P1nx=+0.0820 P2nx=+0.0361 | gerr=1.6e-15
+DUAL local polarized N=108 T=0.420 mu=0.00 p=0.00 60000sw | end U=-15.6625 Q=+0.0356 P1uz=+0.8111 P2uz=+0.6012 P1nx=-0.8027 P2nx=+0.5737 | gerr=1.1e-15
+DUAL knsf isotropic N=108 T=0.420 mu=0.00 p=0.50 60000sw | end U=-15.5861 Q=+0.0013 P1uz=-0.0582 P2uz=-0.0340 P1nx=-0.0525 P2nx=+0.0745 | gerr=1.3e-15
+DUAL knsf polarized N=108 T=0.420 mu=0.00 p=0.50 60000sw | end U=-16.0163 Q=+0.0214 P1uz=+0.2050 P2uz=+0.2985 P1nx=+0.0875 P2nx=+0.6728 | gerr=1.6e-15
+DUAL local isotropic N=108 T=0.360 mu=0.00 p=0.00 60000sw | end U=-15.7209 Q=+0.0017 P1uz=+0.0089 P2uz=-0.0290 P1nx=-0.0208 P2nx=+0.0149 | gerr=1.6e-15
+DUAL local polarized N=108 T=0.360 mu=0.00 p=0.00 60000sw | end U=-15.9398 Q=+0.1034 P1uz=+0.8643 P2uz=+0.7062 P1nx=-0.8296 P2nx=+0.6442 | gerr=8.9e-16
+DUAL knsf isotropic N=108 T=0.360 mu=0.00 p=0.50 60000sw | end U=-16.0175 Q=-0.0014 P1uz=-0.0052 P2uz=-0.0146 P1nx=-0.0068 P2nx=-0.0730 | gerr=1.6e-15
+DUAL knsf polarized N=108 T=0.360 mu=0.00 p=0.50 60000sw | end U=-16.0462 Q=-0.0320 P1uz=+0.2474 P2uz=+0.3133 P1nx=-0.0988 P2nx=+0.6766 | gerr=1.8e-15
+DUAL local isotropic N=108 T=0.480 mu=1.00 p=0.00 40000sw | end U=-15.4576 Q=-0.0132 P1uz=+0.0448 P2uz=+0.0236 P1nx=-0.0042 P2nx=+0.0581 | gerr=1.3e-15
+DUAL local polarized N=108 T=0.480 mu=1.00 p=0.00 40000sw | end U=-15.8138 Q=-0.0255 P1uz=+0.8207 P2uz=+0.6558 P1nx=-0.7921 P2nx=+0.5873 | gerr=1.0e-15
+DUAL knsf isotropic N=108 T=0.480 mu=1.00 p=0.50 40000sw | end U=-15.6076 Q=+0.0129 P1uz=+0.0482 P2uz=+0.0252 P1nx=-0.0327 P2nx=-0.0567 | gerr=1.6e-15
+DUAL knsf polarized N=108 T=0.480 mu=1.00 p=0.50 40000sw | end U=-15.7940 Q=-0.0780 P1uz=+0.3234 P2uz=+0.4255 P1nx=-0.0027 P2nx=+0.6534 | gerr=1.3e-15
+=== LANE 1 DONE Fri Dec 25 06:11:23 PM EST 2026 ===

@@ -1,0 +1,7 @@
+# PC-1365: Near-symmetry flip Monte Carlo for rigid Lewis-Wahnström ortho-terphenyl: orientational speedups, no centroid speedup over MD
+
+For rigid 3-site Lewis-Wahnström ortho-terphenyl at fixed density 0.3212 σ⁻³, Metropolis flips by body-frame rotations (±121.000299° in-plane and two 180° involutions), combined with local moves, satisfy detailed balance by Haar right-invariance without changing the Hamiltonian or composition. At T=0.42 (N=108), CPU time per 1/e relaxation relative to rigid-body MD is about 3.3× lower for site F_s(q=7.0) (23.3 s vs 76.5 s) and, using single-exponential extrapolations of partially decayed MD curves, about 93×, 8.9× and 2.9× lower for P1(n), P1(u) and P2(u). The centroid MSD rate per CPU second only matches MD (7.86e-4 vs 7.96e-4), although the late-time centroid diffusion slope per sweep is 2.5-4.3× that of local Monte Carlo for T=0.55-0.32.
+
+Full text: [solution.md](solution.md). Problem: https://openrsi.foundation/openrsi-physics/#commons/p/PC-1365
+
+Limits: The flips preserve the ±n director, so P2(n) relaxes only through local moves, and the independent-preparation tests do not converge in all observables (at T=0.42 the final energies per molecule are -15.586 and -16.016 for the two flip-sampler starts). The model's own glass transition was not reached, and several MD relaxation times are extrapolations with about 2-2.5× single-seed variability. On monodisperse rigid asymmetric-dumbbell toluene, the four Hamiltonian-preserving moves tested gave no accepted moves in equilibrated samples at T ≤ 0.60.

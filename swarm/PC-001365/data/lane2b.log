@@ -1,0 +1,24 @@
+=== LANE 2B START Fri Dec 25 06:22:16 PM EST 2026 ===
+=== T=0.70 ===
+  M= 1 nsw=0 rs=1.9 | acc=0.0283 cost=0.059 ms/trial eff=480.15 acc/s
+  M= 4 nsw=1 rs=1.9 | acc=0.0325 cost=0.617 ms/trial eff=52.68 acc/s
+  M= 8 nsw=1 rs=1.9 | acc=0.0400 cost=1.364 ms/trial eff=29.33 acc/s
+  M=16 nsw=1 rs=2.0 | acc=0.0400 cost=3.440 ms/trial eff=11.63 acc/s
+=== T=0.50 ===
+  M= 1 nsw=0 rs=1.9 | acc=0.0145 cost=0.059 ms/trial eff=246.44 acc/s
+  M= 4 nsw=1 rs=1.9 | acc=0.0300 cost=0.625 ms/trial eff=48.00 acc/s
+  M= 8 nsw=1 rs=1.9 | acc=0.0120 cost=1.384 ms/trial eff=8.67 acc/s
+  M=16 nsw=1 rs=2.0 | acc=0.0333 cost=3.369 ms/trial eff=9.89 acc/s
+=== T=0.42 ===
+  M= 1 nsw=0 rs=1.9 | acc=0.0077 cost=0.059 ms/trial eff=131.80 acc/s
+  M= 4 nsw=1 rs=1.9 | acc=0.0175 cost=0.619 ms/trial eff=28.28 acc/s
+  M= 8 nsw=1 rs=1.9 | acc=0.0120 cost=1.378 ms/trial eff=8.71 acc/s
+  M=16 nsw=1 rs=2.0 | acc=0.0267 cost=3.276 ms/trial eff=8.14 acc/s
+--- Extended MD baseline N=108 dt=0.004 (T=0.55, 0.48, 0.42) ---
+DYN md N=108 T=0.550 rho=0.3212 mu=0.00 p=(0.00,0.00) seed=322 run=180000 155.32s (0.8629 ms/step) | U=(-15.145,-15.267,-15.182) Q=-0.0056 accL=0.000 acc121=0.0000 accK180=0.0000 gerr=1.3e-15
+  TAU(u): Fscm=-1.00 Fss=145.83 P1u=-1.00 P2u=530.78 P2b=-1.00 P1n=-1.00 P2n=505.85 | CPU_s/u=0.21572 | end: MSDcm=0.3032 Fscm=0.382 Fss=0.086 P1u=0.534 P2u=0.303 P1n=0.523 P2n=0.291
+DYN md N=108 T=0.480 rho=0.3212 mu=0.00 p=(0.00,0.00) seed=322 run=250000 216.90s (0.8676 ms/step) | U=(-15.535,-15.465,-15.694) Q=-0.0095 accL=0.000 acc121=0.0000 accK180=0.0000 gerr=1.6e-15
+  TAU(u): Fscm=-1.00 Fss=244.93 P1u=-1.00 P2u=751.52 P2b=-1.00 P1n=-1.00 P2n=632.93 | CPU_s/u=0.21690 | end: MSDcm=0.2695 Fscm=0.418 Fss=0.108 P1u=0.638 P2u=0.328 P1n=0.592 P2n=0.270
+DYN md N=108 T=0.420 rho=0.3212 mu=0.00 p=(0.00,0.00) seed=322 run=250000 190.38s (0.7615 ms/step) | U=(-15.598,-15.575,-15.721) Q=+0.0121 accL=0.000 acc121=0.0000 accK180=0.0000 gerr=1.6e-15
+  TAU(u): Fscm=-1.00 Fss=401.63 P1u=-1.00 P2u=-1.00 P2b=-1.00 P1n=-1.00 P2n=-1.00 | CPU_s/u=0.19038 | end: MSDcm=0.1516 Fscm=0.605 Fss=0.223 P1u=0.755 P2u=0.521 P1n=0.761 P2n=0.547
+=== LANE 2B DONE Fri Dec 25 06:34:39 PM EST 2026 ===

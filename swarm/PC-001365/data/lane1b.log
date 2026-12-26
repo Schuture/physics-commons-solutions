@@ -1,0 +1,10 @@
+=== LANE 1B START Fri Dec 25 06:11:34 PM EST 2026 ===
+# Monodisperse rigid ASD toluene control (N=128, rho=0.932, L=5.1594)
+T=0.90 U=-3.948 | raw180=0.0000 mtm180(K16)=0.0005 pivA_OBMC(>60d,K16)=0.0055 alch_NCMC(M8)=0.0000
+T=0.60 U=-4.861 | raw180=0.0000 mtm180(K16)=0.0000 pivA_OBMC(>60d,K16)=0.0000 alch_NCMC(M8)=0.0000
+T=0.45 U=-5.088 | raw180=0.0000 mtm180(K16)=0.0000 pivA_OBMC(>60d,K16)=0.0000 alch_NCMC(M8)=0.0000
+T=0.35 U=-5.466 | raw180=0.0000 mtm180(K16)=0.0000 pivA_OBMC(>60d,K16)=0.0000 alch_NCMC(M8)=0.0000
+--- Extended eqcheck N=216 T=0.70 mu=0.0 (prod=80k) ---
+EQCHECK local N=216 T=0.700 rho=0.3212 mu=0.00 p=0.00 seed=111 | U=-14.78434+-0.00995 P=2.29935+-0.03172 Q=+0.0023+-0.0007 | accL=0.381 acc121=0.0000 accK180=0.0000 | eb_diff=5.3e-14 gerr=2.7e-15
+EQCHECK knsf N=216 T=0.700 rho=0.3212 mu=0.00 p=0.50 seed=112 | U=-14.76097+-0.00669 P=2.36584+-0.01358 Q=-0.0010+-0.0004 | accL=0.381 acc121=0.0214 accK180=0.0213 | eb_diff=4.3e-14 gerr=1.8e-15
+=== LANE 1B DONE Fri Dec 25 06:28:16 PM EST 2026 ===
