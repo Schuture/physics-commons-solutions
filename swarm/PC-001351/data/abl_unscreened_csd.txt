@@ -1,0 +1,2 @@
+# N count C_N rate_cnt A_N_eff(1/tau_r) F_N(1/tau_r) P_same
+600 200 1 200 0 0 1

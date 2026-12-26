@@ -1,0 +1,2 @@
+# bin_lo bin_hi cnt N_avg Rv ROm Rv_det ROm_det Rv_int ROm_int ROm_disk m1 m2 Phi_b w_b eta_b eta_p
+101 1000000 200 600 0.428426 0.294862 0.434753 0.334816 0.434753 0.327475 0.24038 0.831331 0.468767 0.873333 0.787126 1 1
