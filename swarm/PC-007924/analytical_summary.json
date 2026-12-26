@@ -1,0 +1,194 @@
+{
+  "rheology_and_laminar": [
+    {
+      "phi": 0.39,
+      "eta0_Pas": 0.0926,
+      "tc_WC_Pa": 5.525,
+      "Qc0_WC_mLs": 6.403,
+      "Qlam_WC_mLs": 4.342,
+      "tc_BGP_Pa": 6.229,
+      "Qc0_BGP_mLs": 7.22,
+      "Qlam_BGP_mLs": 5.738,
+      "Uc0_BGP_cms": 8.665,
+      "C_D_km1": 3.1409e-06,
+      "C_D_WC_km1": 3.1409e-06
+    },
+    {
+      "phi": 0.405,
+      "eta0_Pas": 0.175,
+      "tc_WC_Pa": 3.954,
+      "Qc0_WC_mLs": 2.424,
+      "Qlam_WC_mLs": 1.865,
+      "tc_BGP_Pa": 3.584,
+      "Qc0_BGP_mLs": 2.197,
+      "Qlam_BGP_mLs": 2.242,
+      "Uc0_BGP_cms": 2.637,
+      "C_D_km1": 5.9384e-06,
+      "C_D_WC_km1": 5.9384e-06
+    },
+    {
+      "phi": 0.415,
+      "eta0_Pas": 0.3111,
+      "tc_WC_Pa": 3.225,
+      "Qc0_WC_mLs": 1.112,
+      "Qlam_WC_mLs": 0.908,
+      "tc_BGP_Pa": 2.205,
+      "Qc0_BGP_mLs": 0.76,
+      "Qlam_BGP_mLs": 1.031,
+      "Uc0_BGP_cms": 0.912,
+      "C_D_km1": 1.0557e-05,
+      "C_D_WC_km1": 1.0557e-05
+    },
+    {
+      "phi": 0.425,
+      "eta0_Pas": 0.7,
+      "tc_WC_Pa": 2.612,
+      "Qc0_WC_mLs": 0.4,
+      "Qlam_WC_mLs": 0.343,
+      "tc_BGP_Pa": 1.037,
+      "Qc0_BGP_mLs": 0.159,
+      "Qlam_BGP_mLs": 0.369,
+      "Uc0_BGP_cms": 0.191,
+      "C_D_km1": 2.3753e-05,
+      "C_D_WC_km1": 2.3753e-05
+    }
+  ],
+  "darcy_regimes": [
+    {
+      "name": "Cornstarch L=0.2m, tw=11.6Pa (R=5.15mm)",
+      "kap_ratio_to_k0": 1.0,
+      "C_D": 5.938e-06,
+      "L_cap": 0.00059,
+      "delta_eff_over_R": 0.145,
+      "tw_FS_at_3R_Pa": 133.7,
+      "dP_drop_kPa": 0.78,
+      "bubble_R_ratio_avg": 1.0
+    },
+    {
+      "name": "Cornstarch L=2.0m, tw=11.6Pa (R=5.15mm)",
+      "kap_ratio_to_k0": 1.0,
+      "C_D": 5.938e-06,
+      "L_cap": 0.00481,
+      "delta_eff_over_R": 0.416,
+      "tw_FS_at_3R_Pa": 1070.9,
+      "dP_drop_kPa": 6.4,
+      "bubble_R_ratio_avg": 1.02
+    },
+    {
+      "name": "Cornstarch L=2.0m, tw=31.0Pa (R=5.15mm)",
+      "kap_ratio_to_k0": 1.0,
+      "C_D": 5.938e-06,
+      "L_cap": 0.01579,
+      "delta_eff_over_R": 0.754,
+      "tw_FS_at_3R_Pa": 3505.6,
+      "dP_drop_kPa": 21.01,
+      "bubble_R_ratio_avg": 1.08
+    },
+    {
+      "name": "Cornstarch L=2.0m, tw=103Pa  (R=5.15mm, air)",
+      "kap_ratio_to_k0": 1.0,
+      "C_D": 5.938e-06,
+      "L_cap": 0.05783,
+      "delta_eff_over_R": 1.443,
+      "tw_FS_at_3R_Pa": 12826.0,
+      "dP_drop_kPa": 76.93,
+      "bubble_R_ratio_avg": 1.61
+    },
+    {
+      "name": "Cornstarch L=2.0m, tw=20.5Pa (phi=0.39, Fig 3D)",
+      "kap_ratio_to_k0": 1.0,
+      "C_D": 3.142e-06,
+      "L_cap": 0.0033,
+      "delta_eff_over_R": 0.338,
+      "tw_FS_at_3R_Pa": 1943.4,
+      "dP_drop_kPa": 11.63,
+      "bubble_R_ratio_avg": 1.04
+    },
+    {
+      "name": "Cornstarch L=2.0m, R=3mm, tw=3*tc",
+      "kap_ratio_to_k0": 1.0,
+      "C_D": 1.75e-05,
+      "L_cap": 0.02333,
+      "delta_eff_over_R": 0.917,
+      "tw_FS_at_3R_Pa": 1759.5,
+      "dP_drop_kPa": 10.53,
+      "bubble_R_ratio_avg": 1.04
+    },
+    {
+      "name": "Cornstarch L=2.0m, R=17mm, tw=25*tc",
+      "kap_ratio_to_k0": 1.0,
+      "C_D": 5.45e-07,
+      "L_cap": 0.00154,
+      "delta_eff_over_R": 0.235,
+      "tw_FS_at_3R_Pa": 3721.6,
+      "dP_drop_kPa": 22.31,
+      "bubble_R_ratio_avg": 1.09
+    },
+    {
+      "name": "Cornstarch CK(phi=0.405) L=0.2m, tw=2*tc",
+      "kap_ratio_to_k0": 7.13,
+      "C_D": 4.237e-05,
+      "L_cap": 0.00263,
+      "delta_eff_over_R": 0.308,
+      "tw_FS_at_3R_Pa": 85.8,
+      "dP_drop_kPa": 0.49,
+      "bubble_R_ratio_avg": 1.0
+    },
+    {
+      "name": "Potato starch CK(d=50um) L=0.2m, tw=2*tc",
+      "kap_ratio_to_k0": 68.28,
+      "C_D": 0.0004054,
+      "L_cap": 0.02519,
+      "delta_eff_over_R": 0.97,
+      "tw_FS_at_3R_Pa": 104.2,
+      "dP_drop_kPa": 0.6,
+      "bubble_R_ratio_avg": 1.0
+    },
+    {
+      "name": "Polystyrene (d=10.1um, 1e-3 d^2) L=0.2m",
+      "kap_ratio_to_k0": 0.45,
+      "C_D": 7.692e-06,
+      "L_cap": 0.00074,
+      "delta_eff_over_R": 0.197,
+      "tw_FS_at_3R_Pa": 1315.1,
+      "dP_drop_kPa": 7.65,
+      "bubble_R_ratio_avg": 1.03
+    },
+    {
+      "name": "Model baseline km=100, L=0.2m, tw=2*tc",
+      "kap_ratio_to_k0": 100.0,
+      "C_D": 0.0005938,
+      "L_cap": 0.03897,
+      "delta_eff_over_R": 1.185,
+      "tw_FS_at_3R_Pa": 82.0,
+      "dP_drop_kPa": 0.47,
+      "bubble_R_ratio_avg": 1.0
+    }
+  ],
+  "depletion_slip": [
+    {
+      "state": "Laminar (0.405)",
+      "eta_eff_Pas": 0.17,
+      "b_over_R": 0.0005,
+      "Uw_50um_over_U": 0.041
+    },
+    {
+      "state": "Soliton (L=0.2m, 80 Pa)",
+      "eta_eff_Pas": 3.96,
+      "b_over_R": 0.0152,
+      "Uw_50um_over_U": 0.094
+    },
+    {
+      "state": "Soliton (L=2m, 500 Pa)",
+      "eta_eff_Pas": 22.2,
+      "b_over_R": 0.086,
+      "Uw_50um_over_U": 0.285
+    },
+    {
+      "state": "Soliton (L=2m, 2000 Pa)",
+      "eta_eff_Pas": 88.79,
+      "b_over_R": 0.3446,
+      "Uw_50um_over_U": 0.596
+    }
+  ]
+}
