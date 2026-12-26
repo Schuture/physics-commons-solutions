@@ -1,0 +1,256 @@
+{
+  "power_law_and_nascent": {
+    "power_law_ratio": [
+      {
+        "alpha": -0.99,
+        "ratio_num": 0.995,
+        "ratio_exact": 0.995,
+        "abs_err": 0.0,
+        "ratio_m1e12": 0.995
+      },
+      {
+        "alpha": -0.9,
+        "ratio_num": 0.95,
+        "ratio_exact": 0.95,
+        "abs_err": 0.0,
+        "ratio_m1e12": 0.95
+      },
+      {
+        "alpha": -0.5,
+        "ratio_num": 0.75,
+        "ratio_exact": 0.75,
+        "abs_err": 0.0,
+        "ratio_m1e12": 0.75
+      },
+      {
+        "alpha": 0.0,
+        "ratio_num": 0.5,
+        "ratio_exact": 0.5,
+        "abs_err": 0.0,
+        "ratio_m1e12": 0.5000000000015915
+      },
+      {
+        "alpha": 0.5,
+        "ratio_num": 0.25,
+        "ratio_exact": 0.25,
+        "abs_err": 0.0,
+        "ratio_m1e12": 0.2500005032931343
+      },
+      {
+        "alpha": 0.9,
+        "ratio_num": 0.05,
+        "ratio_exact": 0.04999999999999999,
+        "abs_err": 1.3877787807814457e-17,
+        "ratio_m1e12": 0.053984547715713295
+      }
+    ],
+    "nascent_delta": [
+      {
+        "m": 0.1,
+        "gamma": 0.03,
+        "4I0": 0.9968976798701121,
+        "8I1": 1.970014502098364,
+        "Delta_target": 2.0,
+        "4I0_minus_halfDelta": -0.0031023201298879003,
+        "8I1_minus_Delta": -0.029985497901636005
+      },
+      {
+        "m": 0.01,
+        "gamma": 0.0003,
+        "4I0": 0.9999996620859632,
+        "8I1": 1.9997000730756376,
+        "Delta_target": 2.0,
+        "4I0_minus_halfDelta": -3.379140368019959e-07,
+        "8I1_minus_Delta": -0.0002999269243624965
+      },
+      {
+        "m": 0.0001,
+        "gamma": 3e-08,
+        "4I0": 1.0,
+        "8I1": 1.99999997,
+        "Delta_target": 2.0,
+        "4I0_minus_halfDelta": 0.0,
+        "8I1_minus_Delta": -3e-08
+      },
+      {
+        "m": 1e-08,
+        "gamma": 3e-16,
+        "4I0": 1.0,
+        "8I1": 1.9999999999999998,
+        "Delta_target": 2.0,
+        "4I0_minus_halfDelta": 0.0,
+        "8I1_minus_Delta": -3e-16
+      },
+      {
+        "m": 1e-16,
+        "gamma": 3e-32,
+        "4I0": 1.0,
+        "8I1": 2.0,
+        "Delta_target": 2.0,
+        "4I0_minus_halfDelta": 0.0,
+        "8I1_minus_Delta": -3e-32
+      }
+    ],
+    "nascent_unit_I0_1e2": 0.9999996620859632,
+    "nascent_unit_I1_1e2": 0.9998500365378188
+  },
+  "model_d_matrix": [
+    {
+      "case": "1. Nascent delta (matching chi_t)",
+      "chi_pi_phys": 4.0,
+      "chi_pi_rev": 4.0,
+      "chi_pi_comm": true,
+      "chi_delta_phys": 2.0,
+      "chi_delta_rev": 2.0,
+      "chi_delta_comm": true,
+      "Delta_phys": 2.0,
+      "Delta_rev": 2.0,
+      "Delta_comm": true
+    },
+    {
+      "case": "2. Shifted peak xi=1 (Eq. 54, matching chi_t)",
+      "chi_pi_phys": 5.0,
+      "chi_pi_rev": 4.0,
+      "chi_pi_comm": false,
+      "chi_delta_phys": 3.0,
+      "chi_delta_rev": 2.0,
+      "chi_delta_comm": false,
+      "Delta_phys": 2.0,
+      "Delta_rev": 2.0,
+      "Delta_comm": true
+    },
+    {
+      "case": "3. Escaping peak xi(m)->inf (Eq. 56, Delta_rev=2)",
+      "chi_pi_phys": 3.0,
+      "chi_pi_rev": 4.0,
+      "chi_pi_comm": false,
+      "chi_delta_phys": 3.0,
+      "chi_delta_rev": 2.0,
+      "chi_delta_comm": false,
+      "Delta_phys": 0.0,
+      "Delta_rev": 2.0,
+      "Delta_comm": false
+    },
+    {
+      "case": "4. Trivial AFT regime (rho(0)=0, chi_t=0)",
+      "chi_pi_phys": 3.0,
+      "chi_pi_rev": 3.0,
+      "chi_pi_comm": true,
+      "chi_delta_phys": 3.0,
+      "chi_delta_rev": 3.0,
+      "chi_delta_comm": true,
+      "Delta_phys": 0.0,
+      "Delta_rev": 0.0,
+      "Delta_comm": true
+    },
+    {
+      "case": "5. Linear mass peak rho~c0*m (alpha=0, Delta_rev=2)",
+      "chi_pi_phys": 5.0,
+      "chi_pi_rev": 4.0,
+      "chi_pi_comm": false,
+      "chi_delta_phys": 3.0,
+      "chi_delta_rev": 2.0,
+      "chi_delta_comm": false,
+      "Delta_phys": 2.0,
+      "Delta_rev": 2.0,
+      "Delta_comm": true
+    },
+    {
+      "case": "6. Only chi_pi commutes (A_diff=Delta_rev/2, D_p!=D_r)",
+      "chi_pi_phys": 5.0,
+      "chi_pi_rev": 5.0,
+      "chi_pi_comm": true,
+      "chi_delta_phys": 3.0,
+      "chi_delta_rev": 1.0,
+      "chi_delta_comm": false,
+      "Delta_phys": 2.0,
+      "Delta_rev": 4.0,
+      "Delta_comm": false
+    },
+    {
+      "case": "7. Only chi_delta commutes (A_diff=D_p-D_r/2, D_p!=D_r)",
+      "chi_pi_phys": 3.0,
+      "chi_pi_rev": 5.0,
+      "chi_pi_comm": false,
+      "chi_delta_phys": 1.0,
+      "chi_delta_rev": 1.0,
+      "chi_delta_comm": true,
+      "Delta_phys": 2.0,
+      "Delta_rev": 4.0,
+      "Delta_comm": false
+    },
+    {
+      "case": "8. Gapped bulk + |Q|=1 weight (A_diff=0, D_p=0, D_r=2)",
+      "chi_pi_phys": 3.0,
+      "chi_pi_rev": 4.0,
+      "chi_pi_comm": false,
+      "chi_delta_phys": 3.0,
+      "chi_delta_rev": 2.0,
+      "chi_delta_comm": false,
+      "Delta_phys": 0.0,
+      "Delta_rev": 2.0,
+      "Delta_comm": false
+    }
+  ],
+  "exact_theta_quad": {
+    "m": 0.01,
+    "V": 1.7,
+    "chi_pi_num": 6.8002399964,
+    "chi_pi_series": 6.8002399964,
+    "chi_delta_num": 3.599920002,
+    "chi_delta_series": 3.599920002,
+    "Delta_num": 3.2003199944,
+    "Delta_series": 3.2003199944,
+    "chi_t_num": 8.000799949999993e-05,
+    "chi_t_Qsum": 8.00079995e-05,
+    "chi_t_series": 8.00079995e-05,
+    "zm_Delta_at_m001": 3.1997024152741855,
+    "Delta_rev_exact": 3.2000000009344,
+    "Delta_Q0_m01_num_full6": 0.061239238194711554,
+    "Delta_Q0_m01_num_3term": 0.061108687167648945,
+    "Delta_Q0_m01_Ding44": 0.021759496924308133,
+    "Delta_Q0_m01_Om4": 0.0611072,
+    "Delta_Q0_m01_Om4_minus_4V3fA4m6": 0.0611066969088,
+    "Q0_m4_coeff_num_at_m001": -5.247597416671579,
+    "Q0_m4_coeff_exact": -5.248,
+    "b2_series_m001": -0.08339583508354895
+  },
+  "aoki_fukaya_ideal_gas": [
+    {
+      "V": 10.0,
+      "x": 0.05000000000000001,
+      "E_O": 0.005000000000000001,
+      "E_O2": 0.0005750000000000001,
+      "E_O3": 8.937500000000002e-05,
+      "E_O2_over_EO2": 22.999999999999993,
+      "E_O3_over_EO3": 714.9999999999998
+    },
+    {
+      "V": 100.0,
+      "x": 0.5000000000000001,
+      "E_O": 0.005000000000000001,
+      "E_O2": 0.00012500000000000006,
+      "E_O3": 6.125000000000003e-06,
+      "E_O2_over_EO2": 5.0,
+      "E_O3_over_EO3": 49.0
+    },
+    {
+      "V": 1000.0,
+      "x": 5.000000000000001,
+      "E_O": 0.005000000000000001,
+      "E_O2": 8.000000000000003e-05,
+      "E_O3": 2.2550000000000013e-06,
+      "E_O2_over_EO2": 3.1999999999999997,
+      "E_O3_over_EO3": 18.04
+    },
+    {
+      "V": 10000.0,
+      "x": 50.00000000000001,
+      "E_O": 0.005000000000000001,
+      "E_O2": 7.550000000000003e-05,
+      "E_O3": 1.912550000000001e-06,
+      "E_O2_over_EO2": 3.02,
+      "E_O3_over_EO3": 15.300399999999998
+    }
+  ]
+}
