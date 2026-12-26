@@ -1,4 +1,5 @@
 {
+  "grid_note": "Section 4 uses finite_band, sampled on [pi/L, 2.9e6] per m. Outside finite_band and coarse_band, the legacy survey uses 400 log-spaced k from 1 to 1e7 per m, filtered at pi/L for box flags. The stability flags are sample tests, and max_Q_sound_box is zero for an empty selection. The v_c_static fields refer to a hypothetical lossless static dispersion.",
   "limiting_case_tests": {
     "ideal_bose_gas_rel_err": 0.0,
     "lossless_instant_GP_rel_err": 1.8391973929898464e-15,
@@ -46,7 +47,11 @@
       "missing_factor_inv_D": 11309523.809523808
     },
     "glass3d_to_dirichlet_slab_rel_err": 3.4773393516927367e-10,
-    "glass3d_patch_rel_jump": 0.009894241519282605,
+    "glass3d_patch_frequencies_s_inv": [
+      18.247662967501586,
+      18.247662967538083
+    ],
+    "glass3d_patch_rel_jump": 1.3317382396389034e-09,
     "matrix_vs_det_max_rel_res": 9.970959664822321e-11
   },
   "parameter_sets": {
@@ -92,7 +97,31 @@
       "has_retarded_sound_bulk": false,
       "dT_ss_2d_K": 0.0012805634355614551,
       "l_mfp_um": 2.13164606286707,
-      "l_mfp_over_xi": 0.009580557485564238
+      "l_mfp_over_xi": 0.009580557485564238,
+      "finite_band": {
+        "n_k": 257,
+        "k_min_m_inv": 39269.90816987241,
+        "k_max_m_inv": 2900000.0,
+        "n_modes_T": 1,
+        "n_eigenvalues": 1028,
+        "max_Re_over_eps": 1.0034493863009977,
+        "k_at_max_Re_over_eps_m_inv": 39269.90816987241,
+        "modes_Re_above_1p25_eps": 0,
+        "max_Im_s_inv": -151.5180279595871,
+        "k_at_max_Im_m_inv": 39269.90816987241
+      },
+      "coarse_band": {
+        "n_k": 129,
+        "k_min_m_inv": 39269.90816987241,
+        "k_max_m_inv": 2900000.0,
+        "n_modes_T": 1,
+        "n_eigenvalues": 516,
+        "max_Re_over_eps": 1.0034493863009977,
+        "k_at_max_Re_over_eps_m_inv": 39269.90816987241,
+        "modes_Re_above_1p25_eps": 0,
+        "max_Im_s_inv": -151.5180279595871,
+        "k_at_max_Im_m_inv": 39269.90816987241
+      }
     },
     "busley2022_box_dirichlet": {
       "name": "Busley 2022 box (g=1e-6, Dirichlet tau=2.22us, n0=10 um^-2)",
@@ -137,6 +166,30 @@
       "dT_ss_2d_K": 2.8441604440224966e-08,
       "l_mfp_um": 2.13164606286707,
       "l_mfp_over_xi": 0.009580557485564238,
+      "finite_band": {
+        "n_k": 257,
+        "k_min_m_inv": 39269.90816987241,
+        "k_max_m_inv": 2900000.0,
+        "n_modes_T": 25,
+        "n_eigenvalues": 7196,
+        "max_Re_over_eps": 1.0034493887116473,
+        "k_at_max_Re_over_eps_m_inv": 39269.90816987241,
+        "modes_Re_above_1p25_eps": 0,
+        "max_Im_s_inv": -452786.72168315825,
+        "k_at_max_Im_m_inv": 117069.1889256675
+      },
+      "coarse_band": {
+        "n_k": 129,
+        "k_min_m_inv": 39269.90816987241,
+        "k_max_m_inv": 2900000.0,
+        "n_modes_T": 15,
+        "n_eigenvalues": 2322,
+        "max_Re_over_eps": 1.0034493887055758,
+        "k_at_max_Re_over_eps_m_inv": 39269.90816987241,
+        "modes_Re_above_1p25_eps": 0,
+        "max_Im_s_inv": -452787.05672682676,
+        "k_at_max_Im_m_inv": 119053.12655143572
+      },
       "tau_dirichlet_exact_G0_over_D_s": 1.855047312529134e-06
     },
     "busley2022_high_n": {
@@ -182,6 +235,30 @@
       "dT_ss_2d_K": 0.18961069626816643,
       "l_mfp_um": 21.316460628670693,
       "l_mfp_over_xi": 0.9580557485564235,
+      "finite_band": {
+        "n_k": 257,
+        "k_min_m_inv": 39269.90816987241,
+        "k_max_m_inv": 2900000.0,
+        "n_modes_T": 25,
+        "n_eigenvalues": 7196,
+        "max_Re_over_eps": 1.0161645222171358,
+        "k_at_max_Re_over_eps_m_inv": 39269.90816987241,
+        "modes_Re_above_1p25_eps": 0,
+        "max_Im_s_inv": -475667.6734138986,
+        "k_at_max_Im_m_inv": 373265.72800231323
+      },
+      "coarse_band": {
+        "n_k": 129,
+        "k_min_m_inv": 39269.90816987241,
+        "k_max_m_inv": 2900000.0,
+        "n_modes_T": 15,
+        "n_eigenvalues": 2322,
+        "max_Re_over_eps": 1.0161645216292403,
+        "k_at_max_Re_over_eps_m_inv": 39269.90816987241,
+        "modes_Re_above_1p25_eps": 0,
+        "max_Im_s_inv": -475667.675645525,
+        "k_at_max_Im_m_inv": 373265.72800231323
+      },
       "tau_dirichlet_exact_G0_over_D_s": 1.855047312529134e-06
     },
     "stein2019_harmonic": {
@@ -226,7 +303,31 @@
       "has_retarded_sound_bulk": false,
       "dT_ss_2d_K": 0.05040489371649593,
       "l_mfp_um": 67.07738496020413,
-      "l_mfp_over_xi": 9.486649050804745
+      "l_mfp_over_xi": 9.486649050804745,
+      "finite_band": {
+        "n_k": 257,
+        "k_min_m_inv": 78539.81633974482,
+        "k_max_m_inv": 2900000.0,
+        "n_modes_T": 1,
+        "n_eigenvalues": 1028,
+        "max_Re_over_eps": 1.000532262249497,
+        "k_at_max_Re_over_eps_m_inv": 78539.81633974482,
+        "modes_Re_above_1p25_eps": 0,
+        "max_Im_s_inv": -639.8383873171994,
+        "k_at_max_Im_m_inv": 78539.81633974482
+      },
+      "coarse_band": {
+        "n_k": 129,
+        "k_min_m_inv": 78539.81633974482,
+        "k_max_m_inv": 2900000.0,
+        "n_modes_T": 1,
+        "n_eigenvalues": 516,
+        "max_Re_over_eps": 1.000532262249497,
+        "k_at_max_Re_over_eps_m_inv": 78539.81633974482,
+        "modes_Re_above_1p25_eps": 0,
+        "max_Im_s_inv": -639.8383873171994,
+        "k_at_max_Im_m_inv": 78539.81633974482
+      }
     },
     "klaers2010_upper": {
       "name": "Klaers 2010 upper (g=7e-4, tau=0.1s, n0=500 um^-2)",
@@ -270,7 +371,31 @@
       "has_retarded_sound_bulk": false,
       "dT_ss_2d_K": 0.2520244685824797,
       "l_mfp_um": 396.81815518123426,
-      "l_mfp_over_xi": 332.0042596767239
+      "l_mfp_over_xi": 332.0042596767239,
+      "finite_band": {
+        "n_k": 257,
+        "k_min_m_inv": 78539.81633974482,
+        "k_max_m_inv": 2900000.0,
+        "n_modes_T": 1,
+        "n_eigenvalues": 1028,
+        "max_Re_over_eps": 1.0018276448070793,
+        "k_at_max_Re_over_eps_m_inv": 78539.81633974482,
+        "modes_Re_above_1p25_eps": 0,
+        "max_Im_s_inv": -2273.1726392382,
+        "k_at_max_Im_m_inv": 111724.21570256366
+      },
+      "coarse_band": {
+        "n_k": 129,
+        "k_min_m_inv": 78539.81633974482,
+        "k_max_m_inv": 2900000.0,
+        "n_modes_T": 1,
+        "n_eigenvalues": 516,
+        "max_Re_over_eps": 1.0018276448070793,
+        "k_at_max_Re_over_eps_m_inv": 78539.81633974482,
+        "modes_Re_above_1p25_eps": 0,
+        "max_Im_s_inv": -2273.3544833799506,
+        "k_at_max_Im_m_inv": 110160.27649258808
+      }
     },
     "erglis2025_pulsed": {
       "name": "Erglis 2025 (570nm, pulsed, n0=80 um^-2)",
@@ -314,7 +439,31 @@
       "has_retarded_sound_bulk": false,
       "dT_ss_2d_K": 2.2725887642137907,
       "l_mfp_um": 2.6682030695884,
-      "l_mfp_over_xi": 1.6278126668481308
+      "l_mfp_over_xi": 1.6278126668481308,
+      "finite_band": {
+        "n_k": 257,
+        "k_min_m_inv": 78539.81633974482,
+        "k_max_m_inv": 2900000.0,
+        "n_modes_T": 1,
+        "n_eigenvalues": 1028,
+        "max_Re_over_eps": 1.0000149674432817,
+        "k_at_max_Re_over_eps_m_inv": 78539.81633974482,
+        "modes_Re_above_1p25_eps": 0,
+        "max_Im_s_inv": -1661.3315625875764,
+        "k_at_max_Im_m_inv": 94336.49724326422
+      },
+      "coarse_band": {
+        "n_k": 129,
+        "k_min_m_inv": 78539.81633974482,
+        "k_max_m_inv": 2900000.0,
+        "n_modes_T": 1,
+        "n_eigenvalues": 516,
+        "max_Re_over_eps": 1.0000149674432817,
+        "k_at_max_Re_over_eps_m_inv": 78539.81633974482,
+        "modes_Re_above_1p25_eps": 0,
+        "max_Im_s_inv": -1661.4048609915715,
+        "k_at_max_Im_m_inv": 95675.78715490876
+      }
     },
     "erglis2025_cw_dirichlet": {
       "name": "Erglis 2025 hypothetical CW + Dirichlet (570nm, n0=80 um^-2)",
@@ -359,6 +508,30 @@
       "dT_ss_2d_K": 1.6082930946022895,
       "l_mfp_um": 2.244612804619175,
       "l_mfp_over_xi": 1.1519921954837586,
+      "finite_band": {
+        "n_k": 257,
+        "k_min_m_inv": 78539.81633974482,
+        "k_max_m_inv": 2900000.0,
+        "n_modes_T": 25,
+        "n_eigenvalues": 7196,
+        "max_Re_over_eps": 1.0000168512578391,
+        "k_at_max_Re_over_eps_m_inv": 78539.81633974482,
+        "modes_Re_above_1p25_eps": 0,
+        "max_Im_s_inv": -768540.0806388749,
+        "k_at_max_Im_m_inv": 1280279.3855597386
+      },
+      "coarse_band": {
+        "n_k": 129,
+        "k_min_m_inv": 78539.81633974482,
+        "k_max_m_inv": 2900000.0,
+        "n_modes_T": 15,
+        "n_eigenvalues": 2322,
+        "max_Re_over_eps": 1.0000168495287236,
+        "k_at_max_Re_over_eps_m_inv": 78539.81633974482,
+        "modes_Re_above_1p25_eps": 0,
+        "max_Im_s_inv": -768540.1138396899,
+        "k_at_max_Im_m_inv": 1280279.3855597386
+      },
       "tau_dirichlet_exact_G0_over_D_s": 1.7732402985701682e-06
     },
     "alaeian2017_cw_dirichlet": {
@@ -404,6 +577,30 @@
       "dT_ss_2d_K": 0.030537752161421503,
       "l_mfp_um": null,
       "l_mfp_over_xi": null,
+      "finite_band": {
+        "n_k": 257,
+        "k_min_m_inv": 78539.81633974482,
+        "k_max_m_inv": 2900000.0,
+        "n_modes_T": 25,
+        "n_eigenvalues": 6939,
+        "max_Re_over_eps": 1.0000000027899185,
+        "k_at_max_Re_over_eps_m_inv": 78539.81633974482,
+        "modes_Re_above_1p25_eps": 0,
+        "max_Im_s_inv": 281516.9911859855,
+        "k_at_max_Im_m_inv": 78539.81633974482
+      },
+      "coarse_band": {
+        "n_k": 129,
+        "k_min_m_inv": 78539.81633974482,
+        "k_max_m_inv": 2900000.0,
+        "n_modes_T": 15,
+        "n_eigenvalues": 2193,
+        "max_Re_over_eps": 1.0000000027771283,
+        "k_at_max_Re_over_eps_m_inv": 78539.81633974482,
+        "modes_Re_above_1p25_eps": 0,
+        "max_Im_s_inv": 281401.91699162626,
+        "k_at_max_Im_m_inv": 78539.81633974482
+      },
       "tau_dirichlet_exact_G0_over_D_s": 3.8052083790638663e-06
     },
     "kerr_only_busley": {
@@ -448,7 +645,31 @@
       "has_retarded_sound_bulk": false,
       "dT_ss_2d_K": 0.0,
       "l_mfp_um": 0.6707403134247536,
-      "l_mfp_over_xi": 0.0009485700480756671
+      "l_mfp_over_xi": 0.0009485700480756671,
+      "finite_band": {
+        "n_k": 257,
+        "k_min_m_inv": 39269.90816987241,
+        "k_max_m_inv": 2900000.0,
+        "n_modes_T": 0,
+        "n_eigenvalues": 771,
+        "max_Re_over_eps": 1.0046119354428542,
+        "k_at_max_Re_over_eps_m_inv": 39269.90816987241,
+        "modes_Re_above_1p25_eps": 0,
+        "max_Im_s_inv": -4155195.0758032394,
+        "k_at_max_Im_m_inv": 39935.40392578939
+      },
+      "coarse_band": {
+        "n_k": 129,
+        "k_min_m_inv": 39269.90816987241,
+        "k_max_m_inv": 2900000.0,
+        "n_modes_T": 0,
+        "n_eigenvalues": 387,
+        "max_Re_over_eps": 1.0046119354428542,
+        "k_at_max_Re_over_eps_m_inv": 39269.90816987241,
+        "modes_Re_above_1p25_eps": 0,
+        "max_Im_s_inv": -4156245.1128593683,
+        "k_at_max_Im_m_inv": 40612.17764546487
+      }
     }
   },
   "glass3d_checks": {
@@ -500,15 +721,15 @@
   },
   "muR_sensitivity": {
     "muR_ratio_0.0": {
-      "max_Im_omega_box": -452811.8379064233,
+      "max_Im_omega_box": -452786.793887071,
       "stable": true
     },
     "muR_ratio_0.1": {
-      "max_Im_omega_box": -452814.4534865962,
+      "max_Im_omega_box": -452789.3580561014,
       "stable": true
     },
     "muR_ratio_1.0": {
-      "max_Im_omega_box": -452838.4845283798,
+      "max_Im_omega_box": -452812.9167205378,
       "stable": true
     }
   }

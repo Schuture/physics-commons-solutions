@@ -1,0 +1,5 @@
+# Versions used for the archived run under Python 3.10.19
+numpy==2.2.6
+scipy==1.15.3
+matplotlib==3.10.8
+sympy==1.14.0

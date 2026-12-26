@@ -1,26 +1,71 @@
 {
-  "verdict": "result",
-  "claim": "Within homogeneous mean-field theory coupling a 2D photon BEC to a retarded nonlocal thermo-optic solvent temperature field (2D Yukawa, 3D Dirichlet, and 3D semi-infinite fused-silica substrate kernels), dynamic dye-molecule reservoir exchange (Erglis et al. 2025 parameters), cavity mirror loss kappa, and Kennard-Stepanov thermalization damping eta_KS, all four candidate superfluid signatures—propagating Bogoliubov sound, Landau-suppressed moving-defect drag, static-flow Rayleigh backscattering suppression under realistic non-boiling/stable/mean-free-path constraints, and interaction-stabilized quantized vortices/persistent currents—are absent across realistic dye-microcavity parameters (g_tilde <= 1e-6 box-trap bound, and also cumulative g_tilde = 1e-4 to 7e-4, Kerr baseline g_K = 1e-8, pulsed and hypothetical CW Erglis 570 nm, and corrected Alaeian 2017 Table 1). We prove via Routh-Hurwitz that lossless retarded defocusing thermo-optics is unconditionally unstable for all k > 0, mu_T > 0, and mu_K >= 0; with fast-reservoir damping Gamma_eff it stabilizes iff mu_T < Gamma_eff * sqrt(1 + Gamma_eff * tau_th). At Bonn cavity parameters (kappa = 3.33 GHz, Gamma_eff = 1.54 GHz borrowed from Erglis 2025, eta_KS = 2.55e-4, trap cutoff k_0 = 2.9 um^-1), stable retarded Bogoliubov sound inside an 80 um box requires both g_tilde_T * n0 >= (1.4-1.6)e-3 um^-2 (mu_T/kappa >= 5.7-6.4, insensitive to Q_min in [0.5, 5]; both Gamma_eff = 0.18 and 1.54 GHz hit 1.413e-5 at n0 = 100 um^-2 on the finer 10^-4.85 grid) and tau_th <= 9.50 fs (omega_th/kappa >= 3.16e4, stabilized at the boundary by eta_KS)—8 to 13 orders of magnitude faster than real thermal relaxation (2.1 us to 0.1 s)—because 2*m*D_th/hbar = 1.37e-8 cannot suppress the retarded lag pole at eps_k ~ 1/tau_th. For a moving defect (Protocol I, dynamically stable sets), thermal lag produces giant negative anti-drag (thrust) at v ~ v_th (F/F_ideal = -4.45e6 for Busley tau=0.1 s, -1.31e3 for Dirichlet, -1.10e7 for Stein 2019 at v = 1e-5 m/s) and zero subsonic drag suppression at v = 0.5 c_s (F/F_g0 = 1.000 in box, 1.092-1.472 in bulk). For static flow past a stationary defect (Protocol II, omega_lab = 0), realistic pulsed parameters give R_bs,ring = 0.951-1.017 (0.978-1.000 under glass3d at fixed heating rate B_2d, computed from microscopic alpha_in and sigma; 0.952-0.979 at fixed g_tilde(0)), while extreme hypothetical CW glass3d cases boil (erglis2025 CW: g_glass(0)=0.350, dT=342 K at L_sub=1 mm) and/or are Doppler-unstable with short reabsorption mean free paths (l_mfp = 1.12-10.7 um). Finally, restoring the missing thermal diffusivity D_th = 8.842e-8 m^2/s in arXiv:1710.01706 Eq. (18) (\\label{delayed, non-local dispersion}) suppresses the dynamic kernel at k = 1e5 m^-1 by 3.62e-6 and removes the predicted linear sound branch.",
-  "still_open": "Whether engineered non-thermal near-instantaneous Kerr media (tau_nl <= 10 fs, g_tilde_K * n0 >= 1.6e-3 um^-2), extreme Protocol II static-flow cavities with isothermal metal-backed mirrors (n0 >= 1e3 um^-2, coherent momentum-injecting drive defeating dye reabsorption l_mfp ~ 11 um and bulk Doppler instability), or full stochastic/beyond-mean-field dynamics in inhomogeneous harmonic traps alter the boundary remains outside the present homogeneous mean-field proof.",
-  "closest_prior_result": "Alaeian et al., arXiv:1710.01706 (New J. Phys. 19, 115009, 2017) derived a retarded 3D Dirichlet Bogoliubov spectrum without reservoir/loss/KS damping and omitted D_th in Eq. (18), leading to an apparent linear sound branch; Stein et al., arXiv:1906.06214 (New J. Phys. 21, 103044, 2019) treated harmonically trapped collective modes rather than bulk superfluidity; Keijsers et al., Phys. Rev. Res. 6, 023266 (2024) / arXiv:2012.13463 demonstrated static-flow backscattering suppression in a coherently driven oil cavity rather than a thermalized dye BEC; Busley et al., arXiv:2112.12787 (Science 375, 1403, 2022) bounded g_tilde <= 1e-6 via EOS measurements; Erglis et al., Phys. Rev. Lett. 135, 033603 (2025) / arXiv:2502.14986 measured k=0 photon-molecule relaxation oscillations; Krauss et al., arXiv:2608.28862 (2026) analyzed trap-regularized single vortices. What is new here: (1) full 4-field model unifying retarded thermo-optics (3 thermal geometries), dye-reservoir exchange, cavity loss, and KS damping; (2) exact Routh-Hurwitz stability theorem and 2*m*D_th/hbar barrier showing tau_th <= 9.50 fs is needed for sound; (3) discovery and PDE verification of giant negative retarded thermal-wake anti-drag; (4) correction of the missing D_th factor in arXiv:1710.01706 Eq. (18); (5) exact phase diagrams separating Protocol I vs Protocol II (with fixed-B_2d/fixed-g(0)/fixed-g(k_box) glass3d comparisons) and vortices/persistent currents.",
-  "searches": [
-    "web: \"1710.01706\" OR \"1906.06214\" photon Bose-Einstein condensate thermo-optic superfluidity",
-    "web: \"2112.12787\" OR \"2012.13463\" photon condensate superfluidity thermo-optic microcavity",
-    "web: \"photon Bose-Einstein condensate\" OR \"photon BEC\" superfluidity \"dye\" microcavity 2023..2026",
-    "web: \"photon condensate\" \"thermo-optic\" \"Bogoliubov\" OR \"Landau criterion\" OR \"drag force\" OR \"vortex\" OR \"persistent current\" arXiv",
-    "web: \"Busley\" \"photon\" \"Compressibility\" OR \"equation of state\" \"2112.12787\" \"g\" interaction strength",
-    "web: \"Regularization of Vortex Core Size in Photon BECs\" arXiv (found 2608.28862)",
-    "web: \"Pelster\" \"photon\" \"BEC\" OR \"condensate\" \"thermo-optic\" OR \"superfluid\" site:arxiv.org (found 2109.11211, 2203.16955, 2204.08818, 2510.05917)",
-    "web: \"Karkihalli Umesh\" \"photon\" OR \"Busley\" \"photon\" site:arxiv.org",
-    "web: \"Gladilin\" \"Wouters\" \"photon\" \"vortex\" OR \"superfluid\" OR \"Bogoliubov\" OR \"BKT\" site:arxiv.org",
-    "web: \"Time-Periodic Driving of a Bath-Coupled Open Quantum Gas of Light\" arxiv (found 2502.14986)",
-    "web: \"Time-Periodic Driving of a Bath-Coupled Open Quantum Gas of Light\" \"033603\" OR \"135\" (confirmed PRL 135, 033603, 2025)",
-    "web: \"Krauss\" OR \"Krauß\" \"Pelster\" \"photon\" \"PRR\" OR \"Phys. Rev. Research\" 2025 OR 2026",
-    "web: \"Julian Schmitt\" \"photon\" \"superfluid\" OR \"sound\" OR \"collective\" OR \"vortex\" OR \"BKT\" 2023..2026",
-    "web: \"Alaeian\" \"thermo-optical\" \"diffusivity\" OR \"instability\" OR \"drag\" OR \"delay\" \"photon\" \"BEC\"",
-    "web: \"photon Bose-Einstein condensate\" \"thermo-optic\" \"heating instability\" OR \"modulational instability\" OR \"retarded\" \"Routh-Hurwitz\"",
-    "arXiv e-prints downloaded and read: 1710.01706, 1906.06214, 2012.13463, 2112.12787, 2109.11211, 2203.16955, 2311.10485, 2502.14986, 2608.28862"
-  ],
-  "verification": "Independently verified by ver-2 (audit scripts + unpacked arXiv e-prints 1710.01706, 1906.06214, 2012.13463, 2112.12787, 2109.11211, 2203.16955, 2502.14986, 2608.28862; no author files edited). Verified from scratch: 4x4 BdG matrix, chi_nn (rel_err=5.99e-18), u_response_static_flow (1.33e-17), and full-parameter det residual (<=6.7e-14); exact Routh-Hurwitz cubic, unconditional lossless instability (mu_K>=0), and stabilization bound mu_T < Gamma_eff*sqrt(1+Gamma_eff*tau_th) across 12 (Gamma_eff, gamma_0) pairs; 2*m*D_th/hbar=1.366e-8 and eta_KS stabilization at tau_th=9.50 fs; 1D Dirichlet BVP q=9, L=2 um (1.6823026518e-7 m, rel_err=4.72e-16); 2D ideal-gas Gaussian drag Bessel formula (0.0e0 vs quad) and negative thermal-wake anti-drag sign/magnitude vs independent v->0 analytic integral (-4.459e6 vs -4.450e6 bulk; -1.925e4 box); verbatim confirmation of omitted D_th in arXiv:1710.01706 (ThermoOptic-NJP_Revised.tex) Eq. (18) (\\label{delayed, non-local dispersion}) and Eq. (15) typos, Stein 2019 n0^2 typo, and all cited paper parameters/titles (incl. PRR 6, 023266 & PRL 135, 033603). Targeted re-verification after #28 confirmed: glass3d fixed-B_2d (tau_g/tau_d=249.1/254.8, busley2022_high_n g_g0=3.088e-3, dT=39.45 K, R_bs=5.586e-8; erglis2025_cw_dirichlet g_g0=0.3503, dT=342.2 K, R_bs=9.949e-6; busley2022_box_dirichlet R_bs=0.99982) and fixed-g(k_box)=1e-6 (R_bs=0.28258); dirichlet3d b_R sensitivity (0..1.0 exact match: -8.031e5, -8.026e5, -6.768e5, +2.677e8, +4.715e8); busley2022_high_n running dirichlet3d; fig2(a) green curve photonic-branch tracking fix; causal_stable=false exclusion of unstable Alaeian Protocol I; and full disclosure of 1D lossless PDE ramp ringing and 2D t_end=35 mode-(1,0) transient (decaying to 0.64% at t=100). Author self-checks also include 12 limiting-case tests, 4 drag benchmarks, 1D/2D nonlinear split-step PDE verification, and convergence tables (+finer runs).",
-  "weakest_step": "The homogeneous mean-field model treats the cavity box via a sharp momentum cutoff k >= pi/L_box, omits thermal/quantum Langevin fluctuations and explicit multi-layer Bragg mirror thermal resistance (bracketed instead by ideal Dirichlet and semi-infinite fused-silica substrates with L_sub_eff = 1 mm cutoff at k -> 0), borrows 570 nm reservoir rates for 583 nm sets (sensitivity checked down to Gamma_eff = 0.18 GHz), and assumes direct absorption heating (b_R = 0; physical spontaneous-decay b_R = 1.15e-4 checked). The exact fs-scale thermal threshold tau_th <= 9.50 fs depends on the UV momentum cutoff k_0 = 2.9 um^-1 (Busley 2022 SI), on eta_KS = 2.55e-4 stabilizing the remaining lag pole, and on neglecting molecular-timescale thermalization memory (~50 ps). The Alaeian 2017 Eq. (18) check was performed against arXiv:1710.01706 (ThermoOptic-NJP_Revised.tex); verify whether the final journal typesetting retained the same omission."
+  "verdict": "partial result",
+  "claim": "Homogeneous mean-field calculation with retarded nonlocal thermo-optics, finite dye-reservoir exchange, loss and Kennard–Stepanov (KS) damping. The tested dye-cavity spectra have no sampled interaction-shifted mode passing the in-box acoustic test. At v = 0.5 c_s the moving-obstacle F/F_g0 ratios (bulk, box) are (0.995454, 0.999676) for Busley with 0.1 s heating, (0.991548, 0.978881) for Busley with Dirichlet mirrors and (0.999612, 0.999340) for Stein. All use identical radial limits and dissipative parameters within each pair. The largest reduction is about 2.11%, with no evidence here for a Landau cutoff. At much lower speeds these three examples show negative linear-response drag. In the separate static-flow calculation the Klaers backward-ring ratio is 1.002272, a formal value for a dynamically unstable flow. For the 80 um Yukawa box with g_tilde_T = 1.47e-5, n0 = 100 um^-2, g_tilde_K = 0 and k from pi/L to 2.9 um^-1, the full model gives growth between 13.03 fs and 0.4544 us for eta_KS = 2.55e-4 (13.01 fs to 0.4548 us for the unrounded model rate). Stability returns at longer times without implying sound. The 0.106 us crossing from mu_T = Gamma_eff sqrt(1 + Gamma_eff tau_th) is for the adiabatic, zero-KS, spatially local, zero-Kerr bulk limit only.",
+  "still_open": "The calculations do not settle superfluidity of an experimental thermalized photon condensate. They do not determine vortex or persistent-current lifetimes, exclude all signatures or parameter ranges, or treat fluctuations, trap inhomogeneity and the thermal cloud explicitly. The static-flow calculation presupposes a sustained flow.",
+  "closest_prior_result": "The comparison in arXiv:2012.13463 concerns a coherently driven oil-filled cavity. This work concerns a thermalized dye reservoir. It uses the thermo-optic models of arXiv:1710.01706 and arXiv:1906.06214, box scales from arXiv:2112.12787 and reservoir rates informed by arXiv:2502.14986. The parameter combinations here are model scenarios.",
+  "verification": "See solution.md sections 3 to 5, drag_results.json (convergence_0p5_cs), stability_window.json and CERTIFICATE.md. Force ratios use the same speed and k nodes for both runs, with 0 or pi/L through 6/sigma_D. Split real-angle quadrature is checked by resolvent integration, separate radial and angular refinements and a larger cutoff. Static-flow integration resolves the true backward half-annulus. Finite-reservoir stability uses direct four-mode eigenvalues and independent quartic Hurwitz root isolation. The script verify_results.py recomputes the spectra in real density and phase variables, checks the projected drag by a second angular method, and tests the printed results against the data.",
+  "weakest_step": "Numerical acoustic criteria and a sharp momentum cutoff represent a finite trap only approximately. Transfer of reservoir rates from 570 nm to 583 nm and a single effective thermal kernel are model assumptions. Femtosecond points are hypothetical and lie far outside the physical heat-relaxation regime.",
+  "moving_defect_half_static_sound_speed": {
+    "reference": "Same speed, obstacle and damping. Zero mu_T, mu_K and mu_R, same k nodes in each pair.",
+    "k_max_m_inv": 3000000.0,
+    "F_over_g0": {
+      "busley2022_box_stein": {
+        "bulk": 0.995454,
+        "box": 0.999676
+      },
+      "busley2022_box_dirichlet": {
+        "bulk": 0.991548,
+        "box": 0.978881
+      },
+      "stein2019_harmonic": {
+        "bulk": 0.999612,
+        "box": 0.99934
+      }
+    }
+  },
+  "static_flow_half_static_sound_speed": {
+    "klaers2010_upper_R_bs_rayleigh_ring": 1.002272,
+    "interpretation": "Formal bulk ratio. A sampled mode of the imposed flow grows."
+  },
+  "stationary_box_stability": {
+    "model": "yukawa2d, stationary, no Kerr, mu_R=b_R=D_M=0",
+    "n0_um_minus2": 100.0,
+    "g_tilde_T": 1.47e-05,
+    "L_box_um": 80.0,
+    "k_band_m_inv": [
+      39269.90816987241,
+      2900000.0
+    ],
+    "tau_interval_s": [
+      1e-15,
+      0.1
+    ],
+    "adiabatic_bulk_eta0_D0_tau_s": 1.059766934927725e-07,
+    "rounded_eta": {
+      "eta_KS": 0.000255,
+      "unstable_window_s": [
+        1.3030297040313811e-14,
+        4.543796239653593e-07
+      ],
+      "max_Im_omega_s_inv_at_0p5_1_2_10_us": [
+        -380297.6971484849,
+        -1046415.8593292888,
+        -532820.968907892,
+        -114677.9835151812
+      ]
+    },
+    "as_in_code": {
+      "eta_KS": 0.00025460775258592154,
+      "unstable_window_s": [
+        1.3010151144641385e-14,
+        4.5482236204450087e-07
+      ],
+      "max_Im_omega_s_inv_at_0p5_1_2_10_us": [
+        -376240.371670504,
+        -1046415.8593526144,
+        -532820.968906893,
+        -114677.9835159187
+      ]
+    }
+  }
 }

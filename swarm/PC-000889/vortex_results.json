@@ -1,4 +1,5 @@
 {
+  "scope": "Illustrative scales only. D_exp uses the model density. D_c_BKT uses the equilibrium local-gas estimate and g_tilde_T alone. vortex_core_fits_box denotes xi < L_box/4. The current speed is for one quantum of winding. No metastability or decay rate of a winding is inferred.",
   "erglis2025_schawlow_townes": {
     "gamma_ST_s_inv": 116500000.0,
     "tau_ST_ns": 8.583690987124465,

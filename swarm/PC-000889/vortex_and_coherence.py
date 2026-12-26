@@ -1,15 +1,9 @@
 #!/usr/bin/env python3
 """
-Quantitative assessment of quantized vortices and persistent currents in a realistic
-thermalized 2D dye-microcavity photon BEC:
-  - Healing length xi = 1 / sqrt(2 g_tilde n0) vs box size L_box and harmonic
-    oscillator length l_osc (comparing to Krauss et al. 2026, arXiv:2608.28862).
-  - Vortex energy E_v = (pi hbar^2 n0 / m) ln(1.464 R / xi) vs thermal energy k_B T
-    (equivalently Berezinskii-Kosterlitz-Thouless critical phase-space density
-     D_{c,BKT} = ln(380 / g_tilde) vs experimental D_c = 6.3(8) in Busley et al. 2022).
-  - Persistent current Landau velocity & barrier vs cavity photon lifetime tau_cav,
-    Schawlow-Townes coherence time tau_ST = 2 N0 / (B_em * M_e), and dye reabsorption
-    time tau_abs = Gamma_abs^-1.
+Static scales for a vortex or ring current in the model scenarios.
+These estimates use static healing lengths, model condensate densities
+and single-photon rates. There is no vortex or phase-slip simulation.
+The equilibrium BKT comparison is illustrative only.
 """
 
 from __future__ import annotations
@@ -25,11 +19,9 @@ def main():
     out_dir = Path(__file__).resolve().parent
     psets = make_parameter_sets()
 
-    # Exact BKT threshold from Prokof'ev, Ruebenacker, Svistunov (2001) as cited in Busley 2022:
-    # D_{c,BKT} = ln(380 / g_tilde)
-    # Experimental Busley 2022: lam_th = 1.47 um, L_box = 40-80 um, N_c ~ 3500 (40 um),
-    # D_c = N_c * (lam_th/L_box)^2 = 6.3(8).
-    lam_th_box = 1.47e-6
+    # Keep the legacy equilibrium BKT scale ln(380/g) as a comparison.
+    # It uses the thermal amplitude alone and assumes a local equilibrium gas.
+    # D_exp is a legacy label for n0*lambda_th^2 in the scenario.
 
     # Erglis 2025 Schawlow-Townes phase-diffusion rate: B_em * M_e / (2 * N0)
     B_em = 23.3e3
@@ -55,17 +47,17 @@ def main():
         gt = p.g_tilde_T
         D_bkt = math.log(380.0 / gt) if gt > 0 else math.inf
         # Effective BKT density at T = 300 K
-        lam_th = math.sqrt(2.0 * math.pi * HBAR ** 2 / (p.m_eff * K_B * T_ROOM))
-        n_bkt = D_bkt / (lam_th ** 2)
-        D_exp = p.n0_2d * lam_th ** 2
-        # Check vortex energy (static, ignoring retardation!) E_v / k_B T = (D / 2) * ln(...)
+        lam_th = math.sqrt(2.0 * math.pi * HBAR**2 / (p.m_eff * K_B * T_ROOM))
+        n_bkt = D_bkt / (lam_th**2)
+        D_exp = p.n0_2d * lam_th**2
+        # Use the half-width for the available radius.
         R_sys = 0.5 * p.L_box
         xi = p.xi
         v_persist = HBAR / (p.m_eff * R_ring)
         # Note: for a persistent current at radius R_ring in a stationary dye bath,
         # its kinetic energy is 0.5 * m * v_persist^2 and its interaction energy (static) is mu_T
-        E_kin_v1 = 0.5 * p.m_eff * v_persist ** 2
-        # Energy barrier to phase slip requires xi << R_ring AND stable retardation!
+        E_kin_v1 = 0.5 * p.m_eff * v_persist**2
+        # A geometric indicator for xi < L_box/4, with no lifetime inference.
         vortex_fits_box = bool(xi < 0.5 * R_sys)
         # Photon lifetime vs transit time around ring T_ring = 2 pi R_ring / v_persist
         T_ring = 2.0 * math.pi * R_ring / v_persist
@@ -73,12 +65,10 @@ def main():
         # Thermalization/reabsorption rate estimate from eta_KS
         Gamma_abs = 2.0 * K_B * T_ROOM * p.eta_KS / HBAR
         tau_abs = 1.0 / Gamma_abs if Gamma_abs > 0 else math.inf
-        # For vortex core to be interaction-stabilized (not trap-regularized as in Krauss 2026),
-        # need xi < l_osc (in harmonic trap, l_osc ~ 6-7.5 um) or xi < L_box / 4.
         # Retarded vortex-core time scale: a free vortex moving at speed v_v ~ (hbar/m)/L_box
         v_vortex = p.hbar_over_m / p.L_box
         tau_vortex_cross = xi / v_vortex if math.isfinite(xi) else math.inf
-        # Compare thermal relaxation time tau_th with vortex dynamical time and cavity lifetime!
+        # Compare characteristic times.
         rows[key] = {
             "g_tilde_T": gt,
             "lam_th_um": lam_th * 1e6,
@@ -105,9 +95,14 @@ def main():
     # Check the ideal-gas / harmonic-trap regularization note (Krauss et al. 2026)
     # In Bonn harmonic trap: omega_trap = 2pi * 40 GHz, m = 7.86e-36 kg -> l_osc = sqrt(hbar/(m*omega))
     l_osc_bonn = math.sqrt(HBAR / (psets["busley2022_box_stein"].m_eff * 2.0 * math.pi * 40e9))
-    # Core size in Krauss 2026: l_v ~ 0.77 * l_osc (~5.8 um for l_osc = 7.5 um) EVEN as g -> 0!
 
     out = {
+        "scope": (
+            "Illustrative scales only. D_exp uses the model density. D_c_BKT uses "
+            "the equilibrium local-gas estimate and g_tilde_T alone. vortex_core_fits_box "
+            "denotes xi < L_box/4. The current speed is for one quantum of winding. "
+            "No metastability or decay rate of a winding is inferred."
+        ),
         "erglis2025_schawlow_townes": {
             "gamma_ST_s_inv": gamma_ST_erg,
             "tau_ST_ns": tau_ST_erg * 1e9,
@@ -117,7 +112,7 @@ def main():
         "ring_radius_um": R_ring * 1e6,
         "cases": rows,
     }
-    (out_dir / "vortex_results.json").write_text(json.dumps(out, indent=2))
+    (out_dir / "vortex_results.json").write_text(json.dumps(out, indent=2, allow_nan=False) + "\n")
     print(json.dumps(out, indent=2))
 
 
