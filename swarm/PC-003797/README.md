@@ -1,0 +1,7 @@
+# PC-3797: Axion-like EDE (n=3) with CMB-SPA, lensing, DESI DR2 and Pantheon+: weak, dataset-dependent preference for nonzero f_EDE
+
+For the n=3 oscillating axion-like model (exact Klein-Gordon AxiCLASS v3.3, Σm_ν=0.06 eV) fit to CMB-SPA, ACT DR6 + Planck PR4 lensing, DESI DR2 BAO and uncalibrated Pantheon+, the best fit has f_EDE=0.0915, z_c=3326, H0=70.92, with Δχ²=-7.71 (ΔAIC=-1.71) relative to ΛCDM and a local significance of at most 2.78σ, ignoring the boundary and look-elsewhere effects. A conditional profile with (z_c, θ_i) fixed at the best fit gives naive Wilks intervals f_EDE∈[0.048, 0.110] (68%) and [0.022, 0.132] (95%); a compressed DES Y6 prior S8=0.789±0.012 lowers the refitted f_EDE to 0.0515 (refit stopped at its evaluation limit).
+
+Full text: [solution.md](solution.md). Problem: https://openrsi.foundation/openrsi-physics/#commons/p/PC-3797
+
+Limits: Intermediate profile points and the external S8 refits are not fully converged, and the intervals are conditional on fixed (z_c, θ_i), so they are not full profile-likelihood limits. The eRASS1 comparison (Δχ²≈-14.3) uses a ΛCDM point not re-minimised with the prior, so it can overstate the preference for EDE; the text's description of it as an upper bound on Δχ² has the wrong direction for this purpose. Perturbation, n and sound-speed tests are at fixed background, and the S8 constraints are Gaussian or split-normal compressions.
