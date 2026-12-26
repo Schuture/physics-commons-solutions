@@ -1,0 +1,7 @@
+# PC-2027: Model estimate of isomer-shift/EFG correlation in 229Th:CaF2 and bounds on a monopole contribution to the crossing width
+
+In a model with embedded-cluster relativistic DFT, lattice statics and a Poissonian 1/r^3 elastic plus electric-dipole defect bath (Δ⟨r²⟩ = 0.0097 fm², unscaled Buckingham defect strengths, D211 site with internal F-sublattice shear), the predicted monopole width is Γu = 0.64–2.32 kHz per 10^18 cm^-3 across five bath defect types (before basis and Δ⟨r²⟩ scaling), with ρ(u,|vz|) = +0.20 to +0.32 and ρ(u,vy) = -0.08 to +0.03; the vacancy-bath case fits the 12 Table 1 widths of arXiv:2610.04205 with χ² = 18.91 for 9 degrees of freedom. Refitting those widths with a common linear crossing gives a crossing width g0 = 4.96 kHz (95% interval 0–13.1 kHz), and subtracting an assumed 1 kHz homogeneous width linearly leaves an independent monopole residual of 3.96 kHz (95% interval 0–12.1 kHz).
+
+Full text: [solution.md](solution.md). Problem: https://openrsi.foundation/openrsi-physics/#commons/p/PC-2027
+
+Limits: The single-shell cluster model underestimates |Vzz| by about 1.6–1.9 times and gives a volume-strain isomer shift about 1.8 times the thermal-expansion value, and the Table 1 fit depends strongly on the site model and internal-shear choice (χ² ≈ 41–42 with no internal shear, about 387 at twice the Buckingham value). The residual-width bound is model-dependent (a free quadrature fit with an independent u term prefers 14.65 kHz, with only Δχ² = -1.25 relative to zero), and the bath omits uncompensated-charge defects.
