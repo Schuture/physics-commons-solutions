@@ -1,0 +1,7 @@
+# PC-4039: Semi-analytic model of collisional very massive star growth: wind caps, wind-boost scaling and collapse fates in dense clusters
+
+A 3-parameter growth, ejecta and wind model with Monte Carlo collision chains, calibrated to BIFROST data (leave-one-out RMSE 0.139 dex on 23 points), finds that with collisional loss C=0.3 and matched Z=0.50 Z_sun, replacing a 1.5e-4 M_sun/yr wind cap with uncapped Vink (2018) winds lowers the final mass from 13,789 to 1,214 M_sun (Sigma_h=3.15e6 M_sun/pc^2, M_cl=2.5e5 M_sun). On a 273-cell grid (Sigma_h=3.16e4 to 1e7 M_sun/pc^2, Z=0.001 to 1 Z_sun, He-core fraction 1), the modelled fates are all direct-collapse IMBHs for uncapped Vink and both Gieles (2018) variants, 268 IMBH plus 5 GR-unstable supermassive stars for the 1.5e-4 cap, and 263 IMBH plus 10 pair-instability disruptions for an illustrative Sabhahit-type wind kink.
+
+Full text: [solution.md](solution.md). Problem: https://openrsi.foundation/openrsi-physics/#commons/p/PC-4039
+
+Limits: No direct N-body, gas accretion or stellar evolution was run; collisional loss is held constant, fit residuals reach 0.303 dex with a systematic tilt in density and metallicity, and the wind-kink law and delayed-delivery window are illustrative. The reading that Vergara et al. used absolute Z=0.01 (about 0.50 Z_sun), not 0.01 Z_sun as in the BIFROST comparison, should be checked against both papers. The predicted wind-boost slopes of -0.45 to -0.52 in the densest BIFROST models are untested.

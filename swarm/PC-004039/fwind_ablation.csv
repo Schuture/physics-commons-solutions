@@ -1,0 +1,16 @@
+step,slope,inter_log10,M_f0125,M_f1,M_f8
+A0_steady_state_const_C0,-0.4762,3.1281,3615.1,1343.0,498.9
+A1_steady_focusing_analytic,-2.4155,nan,nan,nan,nan
+A2_finite_life_decay_C0_uniform,-0.3997,2.9575,1778.9,1023.8,349.6
+A3_plus_ejecta_C03_uniform,-0.3626,2.8768,1358.9,860.6,307.8
+A4_plus_600Msun_cliff_ODE,-0.2265,2.9355,1346.6,860.6,600.0
+A5_full_MC_cliff_mean,-0.2501,2.9602,1463.3,930.2,588.1
+A5_full_MC_cliff_max10,-0.2879,3.0476,1915.3,1150.6,643.4
+A6_full_MC_uniform_mean,-0.3622,2.9115,1475.3,929.7,333.4
+A6_full_MC_uniform_max10,-0.3486,3.0217,1921.4,1151.2,461.2
+A7_HD9Z1_prediction_600cliff,-0.4469,3.7161,11552.8,5682.7,1890.9
+A7_HD9Z2_prediction_600cliff,-0.5179,3.3663,6787.6,2303.3,801.1
+A8_delayed_Fig2_ODE_cliff,-0.164,3.0877,1544.1,1352.9,759.0
+A8_delayed_Fig2_MC_mean,-0.1972,3.1435,1865.2,1548.2,809.1
+A8_delayed_Fig2_MC_max10,-0.2259,3.2592,2592.6,2003.7,1017.1
+A8_delayed_Fig2_MC_t25_40_mean,-0.1506,3.0481,1391.1,1208.6,735.9

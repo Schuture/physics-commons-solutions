@@ -1,0 +1,12 @@
+case,Z_rel,Sigma_h,M_cl,t_life,wind_law,mdot_cap,ej_mode,radius_mode,m_final_base,m_max_base,m_gain_base,m_wind_base,m_final_radBoost025,m_hit_1p5e4_cap,vink18_at_50kMsun
+V1_Vergara_like_Z050_cap_sec_lateR_t467,0.5,5421203.0,586000.0,4.67,vink18_capped,0.00015,secondary_only,vergara_late,35687.1,35687.1,36313.9,694.9,40383.9,429.3,3.274
+V2_drop_lateR_to_bifrostZAMS,0.5,5421203.0,586000.0,4.67,vink18_capped,0.00015,secondary_only,bifrost,35687.1,35687.1,36313.9,694.9,35687.1,429.3,3.274
+V3_drop_tlife_467_to_400,0.5,5421203.0,586000.0,4.0,vink18_capped,0.00015,secondary_only,bifrost,34042.3,34042.3,34568.1,594.4,34042.3,429.3,3.274
+V4_drop_cluster_to_HD9_scale,0.5,3150000.0,250000.0,4.0,vink18_capped,0.00015,secondary_only,bifrost,19733.0,19733.0,20251.2,593.1,19733.0,429.3,3.274
+V5_add_primary_ejecta_C03_both,0.5,3150000.0,250000.0,4.0,vink18_capped,0.00015,both,bifrost,13789.3,13789.3,20251.2,592.4,13789.3,429.3,3.274
+V6_remove_wind_cap_MATCHED_Z050,0.5,3150000.0,250000.0,4.0,vink18,inf,both,bifrost,1213.5,2866.6,20251.2,13237.4,1213.5,429.3,3.274
+V6b_remove_wind_cap_GENEC_Z071,0.714,3150000.0,250000.0,4.0,vink18,inf,both,bifrost,1063.4,2608.0,20251.2,13400.3,1063.4,378.7,4.2616
+V7_BIFROST_HD9Z1_mismatched_Z001_cap,0.01,3150000.0,250000.0,4.0,vink18_capped,0.00015,both,bifrost,13800.1,13800.1,20251.2,581.3,13800.1,1704.0,0.1811
+V8_BIFROST_HD9Z1_mismatched_Z001_uncap,0.01,3150000.0,250000.0,4.0,vink18,inf,both,bifrost,5553.9,7080.1,20251.2,8834.5,5553.9,1704.0,0.1811
+V9_Vergara_with_Gieles18_Z050,0.5,5421203.0,586000.0,4.67,gieles18,inf,secondary_only,vergara_late,2673.4,9560.2,36313.9,33671.0,5385.3,429.3,3.274
+V10_Vergara_with_uncapped_Vink18_Z050,0.5,5421203.0,586000.0,4.67,vink18,inf,secondary_only,vergara_late,1661.6,4803.1,36313.9,34619.5,2883.2,429.3,3.274
