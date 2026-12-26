@@ -1,0 +1,7 @@
+# PC-1480: U 5f symmetry in URu2Si2: a J=4 singlet-splitting identity and model hybridization effects on U O4,5 NIXS dichroism
+
+Within pure 5f² J=4 and any D4h one-electron crystal field, E(Γ2) − E(Γ1⁽¹⁾) = cos²θ·[E(Γ1⁽²⁾) − E(Γ1⁽¹⁾)] ≥ 0, where Γ1⁽¹⁾ = cosθ|0⟩ + sinθ(|+4⟩+|−4⟩)/√2 is the lower Γ1 state. In a finite-bath 5f²/5f³/5f¹ Anderson impurity model with chosen crystal-field parameters and isotropic j=5/2 hybridization (V = 0.40 eV), coherent O4,5 NIXS dichroism for two Γ1/Γ2 parameter sets falls from 38.1% and 41.3% at n_f = 2.00 to 19.0% and 21.5% at n_f = 2.61, while two Γ5 sets stay at or below 8.6%. At n_f ≈ 2.42, raising the Γ7/Γ6 hybridization ratio from 1.00 to 1.25 in one Γ1/Γ2 set changes the ground state to Γ5 and lowers the dichroism from 26.2% to 7.3%.
+
+Full text: [solution.md](solution.md). Problem: https://openrsi.foundation/openrsi-physics/#commons/p/PC-1480
+
+Limits: Crystal-field sets, including the roughly 3 meV splitting case, are chosen inputs, and the inferred limits on n_f (about 2.35) and Γ7/Γ6 (about 1.1) are model-dependent: the ratio scan at n_f ≈ 2.42 gives at most 28.1% dichroism, below the roughly 35% observed. Thermodynamic results use only 2–3 bath shells, with the singlet gap still shifting with bath size (25.0, 14.1, 10.3 meV for 1, 2, 3 shells in one test), so they are qualitative and do not capture continuum Kondo scaling. The basal-plane susceptibility discriminator between Γ5 and singlets was established earlier by Flint, Chandra and Coleman; this work only extends it.
