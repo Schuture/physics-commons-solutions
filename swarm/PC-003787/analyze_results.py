@@ -1,0 +1,372 @@
+#!/usr/bin/env python3
+"""Reproducible quantitative audit and independent proper-time cross-check for PC-003787.
+
+Reads CSV outputs in submission/PC-003787/ and prints/saves analysis_summary.json.
+Uses 1 CPU core and <200 MB RAM.
+Usage: OMP_NUM_THREADS=1 python3 submission/PC-003787/analyze_results.py
+"""
+import csv
+import json
+import math
+from pathlib import Path
+
+import numpy as np
+from scipy.integrate import solve_ivp
+
+ROOT = Path(__file__).resolve().parent
+LAM = -0.3
+LAM_FAC = 1.0 + LAM * LAM + (1.0 + LAM) ** 2
+
+
+def read_csv(name):
+    with open(ROOT / name, newline="") as f:
+        return list(csv.DictReader(f))
+
+
+def fval(row, key, default=None):
+    v = row.get(key, "")
+    if v in ("", "null", "None"):
+        return default
+    return float(v)
+
+
+def ekpx_V_dV(phi, c=4.0, cm=math.sqrt(3.0), V0=0.1, phib=0.0, D=0.5, fm=0.51):
+    V1 = fm * V0 * math.exp((cm - c) * phib)
+    th = math.tanh((phi - phib) / D)
+    s = 0.5 * (1.0 + th)
+    oms = 0.5 * (1.0 - th)
+    ds = 0.5 * (1.0 - th * th) / D
+    ec = math.exp(-c * phi)
+    em = math.exp(-cm * phi)
+    V = -V0 * ec * s + V1 * em * oms
+    dV = V0 * c * ec * s - V0 * ec * ds - V1 * cm * em * oms - V1 * em * ds
+    return V, dV
+
+
+def ode_proper_time_bianchi(model="ekpx", sig_r=0.0, c=4.0, cm=math.sqrt(3.0),
+                            V0=0.1, phib=0.0, D=0.5, fm=0.51, phi0=0.8, r0=30.0,
+                            tau_max=1000.0):
+    """Independent DOP853 integration in proper cosmic time tau (d tau = a^3 dt_harm).
+
+    State y = [N, phi, phidot, t_harm]. Exact analytic integrals:
+      E_chi = -E_chi0_abs * exp(-6 N)
+      sigma^2 = sig_r * E_chi0_abs * exp(-6 N)
+      H = -sqrt((rho_phi + (sig_r - 1)*E_chi0_abs*exp(-6N))/3)  [or + after bounce]
+      dH/dtau = -(0.5*phidot^2 - E_chi0_abs*exp(-6N) + 3*sigma^2)
+    """
+    if model == "xue":
+        V, _ = V0 * math.exp(-c * phi0), -c * V0 * math.exp(-c * phi0)
+        pd0 = -math.sqrt(2.0 * c * c * V / (6.0 - c * c))
+    else:
+        V, _ = ekpx_V_dV(phi0, c, cm, V0, phib, D, fm)
+        Vek = V0 * math.exp(-c * phi0)
+        pd0 = -math.sqrt(2.0 * Vek * c * c / (c * c - 6.0))
+    rhop0 = 0.5 * pd0 * pd0 + V
+    Ec0 = rhop0 / r0
+    H0 = -math.sqrt((rhop0 + (sig_r - 1.0) * Ec0) / 3.0)
+    sig0 = sig_r * Ec0
+
+    def rhs(_tau, y):
+        N, phi, pd, H, _th = y
+        a_m6 = math.exp(-6.0 * max(N, -25.0))
+        if model == "xue":
+            dV = -c * V0 * math.exp(-c * phi)
+        else:
+            _, dV = ekpx_V_dV(phi, c, cm, V0, phib, D, fm)
+        dN = H
+        dphi = pd
+        dpd = -3.0 * H * pd - dV
+        dH = -(0.5 * pd * pd + (sig0 - Ec0) * a_m6)
+        dt_h = math.exp(-3.0 * max(N, -25.0))
+        return [dN, dphi, dpd, dH, dt_h]
+
+    def ev_bounce(_tau, y):
+        return y[3]
+    ev_bounce.terminal = False
+    ev_bounce.direction = 1.0
+
+    def ev_crunch(_tau, y):
+        return y[3] + 500.0
+    ev_crunch.terminal = True
+    ev_crunch.direction = -1.0
+
+    def ev_expand(_tau, y):
+        return y[0] - (-2.0 if sig_r > 0.0 else 0.07)
+    ev_expand.terminal = False
+
+    sol = solve_ivp(rhs, (0.0, tau_max), [0.0, phi0, pd0, H0, 0.0],
+                    method="DOP853", rtol=1e-12, atol=1e-14,
+                    events=[ev_bounce, ev_crunch], max_step=0.5)
+    bounced = len(sol.t_events[0]) > 0
+    tb_harm = float(sol.y_events[0][0, 4]) if bounced else -1.0
+    N_min = float(sol.y_events[0][0, 0]) if bounced else float(np.min(sol.y[0]))
+    # Check Friedmann constraint along trajectory
+    max_rel_fried = 0.0
+    for k in range(sol.y.shape[1]):
+        N, phi, pd, H, _ = sol.y[:, k]
+        a_m6 = math.exp(-6.0 * max(N, -25.0))
+        V = V0 * math.exp(-c * phi) if model == "xue" else ekpx_V_dV(phi, c, cm, V0, phib, D, fm)[0]
+        rho_eff = 0.5 * pd * pd + V + (sig0 - Ec0) * a_m6
+        res = abs(3.0 * H * H - rho_eff)
+        denom = max(3.0 * H * H + abs(0.5 * pd * pd + V) + (sig0 + Ec0) * a_m6, 1e-30)
+        max_rel_fried = max(max_rel_fried, res / denom)
+    return {"bounced": bounced, "tb_harm": tb_harm, "N_min": N_min,
+            "max_rel_fried": max_rel_fried, "status": sol.status}
+
+
+def analyze_worldline(csv_name):
+    rows = read_csv(csv_name)
+    out = {"file": csv_name, "n_pts": len(rows)}
+    b_expand, b_turn, never = [], [], []
+    for r in rows:
+        b_end = int(r["bounced_end"])
+        tb = float(r["t_bounce"])
+        if b_end == 1:
+            b_expand.append(r)
+        elif tb > 0.0:
+            b_turn.append(r)
+        else:
+            never.append(r)
+    out["n_bounced_expanding"] = len(b_expand)
+    out["n_bounced_then_turnaround"] = len(b_turn)
+    out["n_never_bounced"] = len(never)
+    if b_turn:
+        out["turnaround_indices"] = [int(r["i"]) for r in b_turn]
+        out["turnaround_tb_range"] = [min(float(r["t_bounce"]) for r in b_turn),
+                                      max(float(r["t_bounce"]) for r in b_turn)]
+        out["turnaround_s1_sig_range"] = [min(float(r["sig_s1"]) for r in b_turn if int(r["has_s1"])),
+                                          max(float(r["sig_s1"]) for r in b_turn if int(r["has_s1"]))]
+    for sl, has_k in [("s1", "has_s1"), ("s2", "has_s2"), ("pk", None)]:
+        sl_d = {}
+        for var in ["sig", "gphi", "gchi", "R3", "wphi", "H"]:
+            k = f"{var}_{sl}"
+            if k not in rows[0]:
+                continue
+            bv = [float(r[k]) for r in b_expand if (has_k is None or int(r[has_k]) == 1)]
+            tv = [float(r[k]) for r in b_turn if (has_k is None or int(r[has_k]) == 1)]
+            nv = [float(r[k]) for r in never if (has_k is None or int(r[has_k]) == 1)]
+            sl_d[var] = {
+                "bounce_expand_min": min(bv) if bv else None,
+                "bounce_expand_max": max(bv) if bv else None,
+                "turnaround_min": min(tv) if tv else None,
+                "turnaround_max": max(tv) if tv else None,
+                "never_bounce_min": min(nv) if nv else None,
+                "never_bounce_max": max(nv) if nv else None,
+                "n_b": len(bv), "n_t": len(tv), "n_n": len(nv),
+            }
+        # Clean separation check on sig
+        if "sig" in sl_d and sl_d["sig"]["bounce_expand_max"] is not None and sl_d["sig"]["never_bounce_min"] is not None:
+            sl_d["sig_gap_never_minus_bounce"] = sl_d["sig"]["never_bounce_min"] - sl_d["sig"]["bounce_expand_max"]
+        out[sl] = sl_d
+    # Also report t_bounce and N_ekp_loc ranges
+    out["N_ekp_loc_range"] = [min(float(r["N_ekp_loc"]) for r in rows),
+                              max(float(r["N_ekp_loc"]) for r in rows)]
+    tb_b = [float(r["t_bounce"]) for r in b_expand if float(r["t_bounce"]) > 0]
+    out["tb_expand_range"] = [min(tb_b), max(tb_b)] if tb_b else None
+    return out
+
+
+def main():
+    summary = {}
+
+    # 1. Benchmarks + independent proper-time DOP853 cross-check
+    brows = read_csv("benchmarks.csv")
+    b1 = sorted([r for r in brows if r["bench"] == "B1_FLRW_ODE"], key=lambda r: -float(r["dt_max"]))
+    b1_orders = []
+    for i in range(len(b1) - 1):
+        r1, r2 = b1[i], b1[i + 1]
+        b1_orders.append({
+            "dt_pair": [float(r1["dt_max"]), float(r2["dt_max"])],
+            "p_dN": math.log2(float(r1["max_dN_ode"]) / float(r2["max_dN_ode"])),
+            "p_dH": math.log2(float(r1["max_dH_ode"]) / float(r2["max_dH_ode"])),
+            "p_dphi": math.log2(float(r1["max_dphi_ode"]) / float(r2["max_dphi_ode"])),
+            "p_Hnorm": math.log2(float(r1["max_H_adm_norm"]) / float(r2["max_H_adm_norm"])),
+            "p_H0norm": math.log2(float(r1["max_H0_norm"]) / float(r2["max_H0_norm"])),
+        })
+    summary["B1_rk4_orders"] = b1_orders
+
+    b2_cmp = []
+    for r in brows:
+        if r["bench"] == "B2_BianchiI" and int(r["shear_sgn"]) == 1:
+            sr = float(r["sig_r_target"])
+            ode = ode_proper_time_bianchi("ekpx", sig_r=sr, tau_max=1000.0 if sr < 0.99 else 400.0)
+            b2_cmp.append({
+                "sig_r": sr,
+                "pde_outcome": r["outcome"],
+                "ode_bounced": ode["bounced"],
+                "pde_tb": fval(r, "first_tb"),
+                "ode_tb_harm": ode["tb_harm"],
+                "dt_rel": (abs(float(r["first_tb"]) - ode["tb_harm"]) / ode["tb_harm"]) if ode["bounced"] and fval(r, "first_tb", -1) > 0 else None,
+                "pde_Nmin": fval(r, "N_min_glob"),
+                "ode_Nmin": ode["N_min"],
+                "dNmin": abs(float(r["N_min_glob"]) - ode["N_min"]),
+                "ode_fried_rel": ode["max_rel_fried"],
+            })
+    summary["B2_independent_proper_time_check"] = b2_cmp
+    xue_ode = ode_proper_time_bianchi("xue", sig_r=0.0, c=math.sqrt(3.0), V0=0.1, phi0=0.0, r0=1000.0, tau_max=1000.0)
+    summary["B3_xue_bg_proper_time"] = xue_ode
+
+    print("=== B1 RK4 CONVERGENCE ORDERS ===")
+    for o in b1_orders:
+        print(f"  dt {o['dt_pair'][0]:.4f}->{o['dt_pair'][1]:.4f}: "
+              f"p_dN={o['p_dN']:.3f}, p_dH={o['p_dH']:.3f}, p_dphi={o['p_dphi']:.3f}, "
+              f"p_Hnorm={o['p_Hnorm']:.3f}, p_H0norm={o['p_H0norm']:.3f}")
+
+    print("\n=== B2 INDEPENDENT PROPER-TIME DOP853 VS PDE (s_shear >= 0) ===")
+    for x in b2_cmp:
+        print(f"  sig_r={x['sig_r']:.2f}: PDE={x['pde_outcome']:15s} ODE_b={str(x['ode_bounced']):5s} "
+              f"tb={x['pde_tb']} vs {x['ode_tb_harm']:.3f} "
+              f"Nmin={x['pde_Nmin']:.6f} vs {x['ode_Nmin']:.6f} (|d|={x['dNmin']:.2e}, fried={x['ode_fried_rel']:.2e})")
+    print(f"  Xue r0=1000 bg ODE: bounced={xue_ode['bounced']}, tb_harm={xue_ode['tb_harm']:.4f}, Nmin={xue_ode['N_min']:.6f}, fried={xue_ode['max_rel_fried']:.2e}")
+
+    # 2. Probe F summary
+    if (ROOT / "probe_F_exact_thresholds.csv").exists():
+        frows = read_csv("probe_F_exact_thresholds.csv")
+        print("\n=== PROBE F: F1 SHEAR ON SMOOTHED INHOMOG (k1=0.80, f1=0.03) ===")
+        for r in [x for x in frows if x["suite"] == "F1_shear_smoothed"]:
+            print(f"  {r['tag']:18s} {r['outcome']:15s} bf={float(r['bounced_frac']):.3f} "
+                  f"s_i={fval(r,'init_sig_Echi_max',-1):.4f} b_s1={fval(r,'b_s1_sig_max')} c_s1={fval(r,'c_s1_sig_min')} "
+                  f"b_pk={fval(r,'b_pk_sig_max')} c_pk={fval(r,'c_pk_sig_min')} "
+                  f"gp={fval(r,'init_gphi_Echi_max',-1):.2f}->{fval(r,'b_pk_gphi_max')} "
+                  f"R3={fval(r,'init_R3_Echi_max',-1):.2f}->{fval(r,'b_pk_R3_max')} "
+                  f"Hn={fval(r,'max_H_adm_norm',-1):.2e} H0n={fval(r,'max_H0_norm',-1):.2e} stop={r['stop_reason']}")
+
+        print("\n=== PROBE F: F2 MATCHED k/H0 EKPX VS XUE (f1=0.03) ===")
+        f2_out = []
+        for kr in sorted(set(float(x["k_over_H0"]) for x in frows if x["suite"] == "F2_ekpx_vs_xue")):
+            re = [x for x in frows if x["suite"] == "F2_ekpx_vs_xue" and x["series"] == "ekpx" and float(x["k_over_H0"]) == kr][0]
+            rx = [x for x in frows if x["suite"] == "F2_ekpx_vs_xue" and x["series"] == "xue" and float(x["k_over_H0"]) == kr][0]
+            gp_sup_e = (fval(re, "init_gphi_Echi_max") / fval(re, "b_pk_gphi_max")) if fval(re, "b_pk_gphi_max", 0) else None
+            R3_sup_e = (fval(re, "init_R3_Echi_max") / fval(re, "b_pk_R3_max")) if fval(re, "b_pk_R3_max", 0) else None
+            gp_sup_x = (fval(rx, "init_gphi_Echi_max") / fval(rx, "b_pk_gphi_max")) if fval(rx, "b_pk_gphi_max", 0) else None
+            R3_sup_x = (fval(rx, "init_R3_Echi_max") / fval(rx, "b_pk_R3_max")) if fval(rx, "b_pk_R3_max", 0) else None
+            print(f"  k/H0={kr:4.1f} | ekpx: {re['outcome']:15s} Nekp={fval(re,'N_ekp_glob'):.2f} "
+                  f"gp={fval(re,'init_gphi_Echi_max'):.2f}->{fval(re,'b_pk_gphi_max')} ({f'{gp_sup_e:.1f}x' if gp_sup_e else '-'}) "
+                  f"R3={fval(re,'init_R3_Echi_max'):.2f}->{fval(re,'b_pk_R3_max')} ({f'{R3_sup_e:.1f}x' if R3_sup_e else '-'}) Hn={fval(re,'max_H_adm_norm'):.1e} "
+                  f"| xue: {rx['outcome']:15s} gp_s={f'{gp_sup_x:.1f}x' if gp_sup_x else '-'} R3_s={f'{R3_sup_x:.1f}x' if R3_sup_x else '-'} Hn={fval(rx,'max_H_adm_norm'):.1e}")
+            f2_out.append({"k_over_H0": kr, "ekpx_outcome": re["outcome"], "ekpx_gp_sup": gp_sup_e,
+                           "ekpx_R3_sup": R3_sup_e, "ekpx_Hn": fval(re, "max_H_adm_norm"),
+                           "xue_outcome": rx["outcome"], "xue_gp_sup": gp_sup_x, "xue_R3_sup": R3_sup_x})
+        summary["F2_table"] = f2_out
+
+        print("\n=== PROBE F: F3 GHOST GRADIENT f3 (k1=0.0316) ===")
+        for r in [x for x in frows if x["suite"] == "F3_ghost_grad_k03"]:
+            print(f"  f3={float(r['f3_val']):.2f} {r['outcome']:15s} s_i={fval(r,'init_sig_Echi_max'):.4f} "
+                  f"gc={fval(r,'init_gchi_Echi_max'):.3f}->{fval(r,'b_pk_gchi_max')} "
+                  f"R3={fval(r,'init_R3_Echi_max'):.3f}->{fval(r,'b_pk_R3_max')} "
+                  f"Hn={fval(r,'max_H_adm_norm'):.2e} tb=[{fval(r,'first_tb')},{fval(r,'last_tb')}]")
+
+        print("\n=== PROBE F: F4 N_ekp & r0 SWEEPS (k/H0=15.8, f1=0.03) ===")
+        for r in [x for x in frows if x["suite"] in ("F4_Nekp_sweep", "F4_r0_sweep")]:
+            gp_s = (fval(r, "init_gphi_Echi_max") / fval(r, "b_pk_gphi_max")) if fval(r, "b_pk_gphi_max", 0) else None
+            R3_s = (fval(r, "init_R3_Echi_max") / fval(r, "b_pk_R3_max")) if fval(r, "b_pk_R3_max", 0) else None
+            print(f"  {r['tag']:15s} {r['outcome']:15s} Nekp={fval(r,'N_ekp_glob'):.3f} "
+                  f"s_i={fval(r,'init_sig_Echi_max'):.3f} "
+                  f"gp={fval(r,'init_gphi_Echi_max'):.2f}->{fval(r,'b_pk_gphi_max')} ({f'{gp_s:.1f}x' if gp_s else '-'}) "
+                  f"R3={fval(r,'init_R3_Echi_max'):.2f}->{fval(r,'b_pk_R3_max')} ({f'{R3_s:.1f}x' if R3_s else '-'}) "
+                  f"Hn={fval(r,'max_H_adm_norm'):.2e}")
+
+        print("\n=== PROBE F: F5 TWO-MODE & EQ69 PRE-TURNAROUND ===")
+        for r in [x for x in frows if x["suite"] in ("F5_twomode", "F5_Eq69_pre_turn", "F3_flagship_phoenix")]:
+            print(f"  {r['tag']:22s} {r['outcome']:15s} bf={float(r['bounced_frac']):.3f} "
+                  f"ne={r['n_ever_bounced']}/{r['N']} s_i={fval(r,'init_sig_Echi_max'):.3f} "
+                  f"b_s1={fval(r,'b_s1_sig_max')} c_s1={fval(r,'c_s1_sig_min')} "
+                  f"Hn={fval(r,'max_H_adm_norm'):.2e} H0n={fval(r,'max_H0_norm'):.2e} "
+                  f"H_l2={fval(r,'max_H_adm_l2'):.2e} M_l2={fval(r,'max_M1_l2'):.2e} t_end={fval(r,'t_end'):.2f}")
+
+    # 3. Convergence & bisections
+    if (ROOT / "convergence.csv").exists():
+        crows = read_csv("convergence.csv")
+        print("\n=== CONVERGENCE: C1 (global) & C2 (mixed) 4-RESOLUTION ===")
+        conv_out = {}
+        for suite in ["C1_res_global", "C2_res_mixed"]:
+            sub = sorted([r for r in crows if r["suite"] == suite], key=lambda r: int(r["N_res"]))
+            arr = []
+            for r in sub:
+                print(f"  {r['tag']:14s} {r['outcome']:14s} bf={float(r['bounced_frac']):.4f} "
+                      f"tb=[{fval(r,'first_tb'):.4f},{fval(r,'last_tb'):.4f}] "
+                      f"Nmin={fval(r,'N_min_glob'):.6f} H_l2={fval(r,'max_H_adm_l2'):.3e} "
+                      f"M_l2={fval(r,'max_M1_l2'):.3e} H0_l2={fval(r,'max_H0_l2'):.3e} "
+                      f"Hn={fval(r,'max_H_adm_norm'):.3e} H0n={fval(r,'max_H0_norm'):.3e} w={r['wall_s']}s")
+                arr.append({k: r[k] for k in ["tag", "N_res", "outcome", "bounced_frac", "first_tb", "last_tb",
+                                              "N_min_glob", "max_H_adm_l2", "max_M1_l2", "max_H0_l2", "max_H1_l2",
+                                              "max_H_adm_norm", "max_H0_norm", "max_H1_norm", "wall_s"]})
+            orders = []
+            for i in range(len(sub) - 1):
+                r1, r2 = sub[i], sub[i + 1]
+                od = {"N_pair": [int(r1["N_res"]), int(r2["N_res"])]}
+                for m in ["max_H_adm_l2", "max_M1_l2", "max_H0_l2", "max_H1_l2", "max_H_adm_norm", "max_H0_norm"]:
+                    v1, v2 = fval(r1, m), fval(r2, m)
+                    if v1 and v2 and v1 > 0 and v2 > 0:
+                        od[f"p_{m}"] = math.log2(v1 / v2)
+                orders.append(od)
+            print(f"  Orders ({suite}): " + " | ".join(
+                f"{o['N_pair'][0]}->{o['N_pair'][1]}: H={o.get('p_max_H_adm_l2',0):.2f}, M={o.get('p_max_M1_l2',0):.2f}, H0={o.get('p_max_H0_l2',0):.2f}, Hn={o.get('p_max_H_adm_norm',0):.2f}"
+                for o in orders))
+            conv_out[suite] = {"rows": arr, "orders": orders}
+
+        print("\n=== CONVERGENCE: C3 dt/CFL, C4 KO, C5 DOMAIN ===")
+        for suite in ["C3_dt_halving", "C4_ko_global", "C4_ko_mixed", "C5_domain_size"]:
+            for r in [x for x in crows if x["suite"] == suite]:
+                print(f"  {r['tag']:15s} {r['outcome']:14s} bf={float(r['bounced_frac']):.4f} "
+                      f"tb=[{fval(r,'first_tb'):.4f},{fval(r,'last_tb'):.4f}] Nmin={fval(r,'N_min_glob'):.6f} "
+                      f"H_l2={fval(r,'max_H_adm_l2'):.3e} Hn={fval(r,'max_H_adm_norm'):.3e} H0n={fval(r,'max_H0_norm'):.3e}")
+
+        print("\n=== CONVERGENCE: C6-C8 BISECTIONS ===")
+        for suite in ["C6_bisect_shear", "C7_bisect_f3", "C8_bisect_k1hi"]:
+            sub = sorted([x for x in crows if x["suite"] == suite], key=lambda r: int(r["N_res"]))
+            for r in sub:
+                print(f"  {r['tag']:16s} N={int(r['N_res']):4d}: [{float(r['val_lo']):.6f}, {float(r['val_hi']):.6f}] mid={float(r['val_mid']):.6f}")
+            conv_out[suite] = [{"N": int(r["N_res"]), "lo": float(r["val_lo"]), "hi": float(r["val_hi"]), "mid": float(r["val_mid"])} for r in sub]
+        summary["convergence"] = conv_out
+
+    # 4. Worldline slice analysis (separating never_bounced vs bounced_then_turnaround!)
+    wl_out = {}
+    print("\n=== FLAGSHIP WORLDLINE SLICE ANALYSIS ===")
+    for fn in ["flagship_ekpx_grad_wl.csv", "flagship_ekpx_phoenix_wl.csv", "flagship_ekpx_shear_wl.csv"]:
+        if (ROOT / fn).exists():
+            a = analyze_worldline(fn)
+            wl_out[fn] = a
+            print(f"  {fn}: expand={a['n_bounced_expanding']}, turnaround={a['n_bounced_then_turnaround']}, never={a['n_never_bounced']}, N_ekp={a['N_ekp_loc_range']}")
+            for sl in ["s1", "s2", "pk"]:
+                sd = a[sl]
+                sig = sd.get("sig", {})
+                gp = sd.get("gphi", {})
+                r3 = sd.get("R3", {})
+                print(f"    [{sl}] sig: b_max={sig.get('bounce_expand_max')} t_rng=[{sig.get('turnaround_min')},{sig.get('turnaround_max')}] n_min={sig.get('never_bounce_min')} | "
+                      f"gphi: b_max={gp.get('bounce_expand_max')} n_min={gp.get('never_bounce_min')} | "
+                      f"R3: b_max={r3.get('bounce_expand_max')} n_min={r3.get('never_bounce_min')}")
+    summary["worldlines"] = wl_out
+
+    # 5. Analytic momentum-constraint shear verification on F3
+    if (ROOT / "probe_F_exact_thresholds.csv").exists():
+        frows = read_csv("probe_F_exact_thresholds.csv")
+        V1 = 0.51 * 0.1
+        th0 = math.tanh(0.8 / 0.5)
+        s0 = 0.5 * (1.0 + th0)
+        V0p = -0.1 * math.exp(-4.0 * 0.8) * s0 + V1 * math.exp(-math.sqrt(3.0) * 0.8) * (1.0 - s0)
+        pd0 = -math.sqrt(2.0 * 0.1 * math.exp(-4.0 * 0.8) * 16.0 / 10.0)
+        rhop0 = 0.5 * pd0 * pd0 + V0p
+        Ec0 = rhop0 / 30.0
+        cd0 = math.sqrt(2.0 * rhop0 / 30.0)
+        # Note A11(x) = cd0 * f3 * cos(kx), so max_x sig^2 / |E_chi| = 0.5 * LAM_FAC * (cd0*f3)^2 / Ec0
+        # Wait: A^ij A_ij = Psi^{-12} LAM_FAC A11^2, and E_chi = -0.5 Psi^{-12} Q_chi^2, so Psi^{-12} cancels!
+        # Since Q_chi = cd0 (constant for f2=0), ratio = 0.5 * LAM_FAC * (cd0*f3)^2 / (0.5*cd0^2) = LAM_FAC * f3^2 !!
+        print("\n=== ANALYTIC EXACT MOMENTUM-SHEAR RATIO FOR GHOST GRADIENT (f2=0): sig^2/|Echi| = LAM_FAC * f3^2 ===")
+        for r in [x for x in frows if x["suite"] == "F3_ghost_grad_k03"]:
+            f3 = float(r["f3_val"])
+            pred = LAM_FAC * f3 * f3
+            got = fval(r, "init_sig_Echi_max")
+            rel = abs(got - pred) / pred
+            print(f"  f3={f3:.2f}: analytic={pred:.6f}, PDE_init={got:.6f}, rel_err={rel:.2e}, outcome={r['outcome']}")
+        summary["f3_analytic_formula"] = {"LAM_FAC": LAM_FAC, "f3_crit_analytic": 1.0 / math.sqrt(LAM_FAC)}
+        print(f"  Exact analytic critical f3 (where max_x sig^2/|Echi| = 1): 1/sqrt(LAM_FAC) = {1.0/math.sqrt(LAM_FAC):.6f}")
+
+    out_path = ROOT / "analysis_summary.json"
+    with open(out_path, "w") as f:
+        json.dump(summary, f, indent=2)
+    print(f"\nWrote {out_path}")
+
+
+if __name__ == "__main__":
+    main()

@@ -1,0 +1,7 @@
+# PC-3787: Ekpyrosis-to-ghost-bounce evolution in 1+1D planar GR: shear and gradient thresholds for one scalar plus ghost model
+
+Numerically, in 1+1D planar GR (8πG=1, periodic, harmonic gauge) with a canonical scalar (c=4 ekpyrotic potential turning over to w=0, about 1.2-2.5 e-folds) and a classical massless ghost χ, homogeneous Bianchi-I data bounce at σ²/|E_χ|=0.98 and collapse at 1.02, where σ² is the shear and |E_χ| the ghost energy density magnitude. For pure ghost-gradient data (k1=0.0316, initial peak σ²/|E_χ|=1.58 f3²), every worldline bounces up to a threshold f3 in [0.520056, 0.520117] (N=512 and 1024), and tested f3 from 0.55 to 4 give mixed bouncing/non-bouncing outcomes without global collapse. For k1=0.80, f1=0.03 and positive shear sign, global bounce (at the chosen stopping criterion 0.8) persists up to a background shear parameter in [0.515918, 0.516235] (identical for N=128 to 1024).
+
+Full text: [solution.md](solution.md). Problem: https://openrsi.foundation/openrsi-physics/#commons/p/PC-3787
+
+Limits: Planar symmetry excludes transverse BKL dynamics, gravitational waves and spherical black-hole formation; the ghost field is a classical proxy, and the thresholds are specific to the chosen initial-data families and stopping criteria. Some runs develop post-bounce focusing spikes where the solver aborts or constraint errors are large. The high-wavenumber collapse cutoff (k1 in [1.940234, 1.940430] at N=1024) still shifts upward with resolution.
