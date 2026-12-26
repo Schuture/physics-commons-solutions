@@ -1,0 +1,7 @@
+# PC-8682: Extra warming from climate-sensitive natural methane to year 3000 with a responsive OH sink: a global-mean emulator estimate
+
+In a coupled global-mean CH4-CO2-climate emulator with OH-lifetime responses to CH4, temperature, humidity, NOx/CO/VOC, biogenic VOC and lightning NOx, a natural-emission sensitivity m ~ N(30, 13²) Tg CH4/yr/K (truncated at zero) active after 2015 gives median extra peak / year-3000 warming from ECS = 2 K to ECS = 5 K of 0.018→0.078 / 0.005→0.141 K (SSP1-2.6), 0.024→0.104 / 0.018→0.197 K (SSP4-3.4) and 0.066→0.553 / 0.071→0.572 K (SSP2-4.5). For SSP2-4.5 at ECS = 5 K the 5–95% range in year 3000 is 0.147–1.063 K, and a uniform prior m ~ U[5, 75] gives a median of 0.750 K (0.157–1.609 K).
+
+Full text: [solution.md](solution.md). Problem: https://openrsi.foundation/openrsi-physics/#commons/p/PC-8682
+
+Limits: This is a single 0D emulator that extrapolates a linear, reversible sensitivity m, which dominates the uncertainty; for SSP2-4.5 at ECS = 5 K with constant lifetime and m = 50, year-3000 baseline temperature is 6.79–8.58 °C against 5.3 °C in CLIMBER-X. A responsive lifetime does not always raise the extra warming: at m = 52.6 and ECS = 5 K the change from a constant lifetime ranges from negative to strongly positive depending on the chemistry scheme. Structural choices matter: for SSP2-4.5 at ECS = 5 K, saturating emissions lower the year-3000 value by 26% and adding slow permafrost CO2 raises it from 1.038 to 1.532 K.
