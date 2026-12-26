@@ -1,0 +1,4 @@
+=== ROUTE B3 BULK-MATCHED SLAB INTERFACE ENERGY (N=176, 352, 704) ===
+SLAB_MATCHED N=176 L=12.1614 wall_w=2.6 T_ann=0.12 n_valid=20 gamma_int=0.159869 err_int=0.0636897 gamma_ctrl=0.242694 err_ctrl=0.0323471 gamma_strain=0.120436 err_strain=0.00975265 gamma_raw=0.536377 q_mob=0.180777
+SLAB_MATCHED N=352 L=17.1988 wall_w=2.6 T_ann=0.12 n_valid=15 gamma_int=0.270204 err_int=0.0535066 gamma_ctrl=0.325439 err_ctrl=0.0209751 gamma_strain=0.178314 err_strain=0.0134176 gamma_raw=0.603074 q_mob=0.131394
+SLAB_MATCHED N=704 L=24.3228 wall_w=2.6 T_ann=0.12 n_valid=10 gamma_int=0.271944 err_int=0.0168652 gamma_ctrl=0.301368 err_ctrl=0.0401991 gamma_strain=0.155455 err_strain=0.0107102 gamma_raw=0.556696 q_mob=0.110571

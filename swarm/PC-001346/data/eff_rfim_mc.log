@@ -1,0 +1,62 @@
+=== EXACT 0D BOLTZMANN BENCHMARK CHECK (L=6, L=14) ===
+L=6 N=36 geom=tri J=1.5323 sigJ=0.3831 H=0 sigH=0.3449 J4=0 Jaf=0 m=0.0613267 q01=0.530663 chi_con=13.5255 chi_dis=22.3391 chi_tot=35.8646
+L=14 N=196 geom=tri J=7.7143 sigJ=1.9286 H=0 sigH=0.2125 J4=0 Jaf=0 m=-0.0230933 q01=0.488453 chi_con=50.8733 chi_dis=145.022 chi_tot=195.895
+=== MODEL A: ERGODIC MICROSCOPIC T-DEPENDENT 2D RFIM+RBIM (J=0.062/T, sigJ=0.25*J) ===
+T=0.0441 L=6 N=36 geom=tri J=1.4059 sigJ=0.3515 H=0.09214 sigH=0.2911 J4=0 Jaf=0 m=0.891415 q01=0.945708 chi_con=4.83114 chi_dis=2.56239 chi_tot=7.39354
+T=0.0661 L=6 N=36 geom=tri J=0.938 sigJ=0.2345 H=0.04274 sigH=0.3238 J4=0 Jaf=0 m=0.458914 q01=0.729457 chi_con=8.57212 chi_dis=19.842 chi_tot=28.4141
+T=0.0793 L=6 N=36 geom=tri J=0.7818 sigJ=0.1955 H=0.01639 sigH=0.3374 J4=0 Jaf=0 m=0.305593 q01=0.652797 chi_con=11.9634 chi_dis=20.6555 chi_tot=32.6189
+T=0.0881 L=6 N=36 geom=tri J=0.7037 sigJ=0.1759 H=0 sigH=0.3449 J4=0 Jaf=0 m=0.148556 q01=0.574278 chi_con=10.289 chi_dis=24.8605 chi_tot=35.1495
+T=0.0969 L=6 N=36 geom=tri J=0.6398 sigJ=0.16 H=-0.01552 sigH=0.3515 J4=0 Jaf=0 m=-0.24283 q01=0.378585 chi_con=12.6214 chi_dis=21.1422 chi_tot=33.7636
+T=0.1145 L=6 N=36 geom=tri J=0.5415 sigJ=0.1354 H=-0.04424 sigH=0.3623 J4=0 Jaf=0 m=-0.423428 q01=0.288286 chi_con=11.6004 chi_dis=17.6068 chi_tot=29.2073
+T=0.1498 L=6 N=36 geom=tri J=0.4139 sigJ=0.1035 H=-0.09398 sigH=0.3779 J4=0 Jaf=0 m=-0.789865 q01=0.105068 chi_con=4.16804 chi_dis=7.74386 chi_tot=11.9119
+T=0.0320 L=7 N=49 geom=tri J=1.9375 sigJ=0.4844 H=0.07574 sigH=0.2638 J4=0 Jaf=0 m=0.945361 q01=0.972681 chi_con=2.99701 chi_dis=2.21131 chi_tot=5.20833
+T=0.0481 L=7 N=49 geom=tri J=1.289 sigJ=0.3222 H=0.03559 sigH=0.2983 J4=0 Jaf=0 m=0.548027 q01=0.774013 chi_con=13.3224 chi_dis=20.9612 chi_tot=34.2836
+T=0.0577 L=7 N=49 geom=tri J=1.0745 sigJ=0.2686 H=0.01373 sigH=0.3131 J4=0 Jaf=0 m=0.198139 q01=0.599069 chi_con=13.8657 chi_dis=33.2084 chi_tot=47.0741
+T=0.0641 L=7 N=49 geom=tri J=0.9672 sigJ=0.2418 H=-7e-05 sigH=0.3214 J4=0 Jaf=0 m=-0.0976678 q01=0.451166 chi_con=15.2758 chi_dis=33.2531 chi_tot=48.5289
+T=0.0705 L=7 N=49 geom=tri J=0.8794 sigJ=0.2199 H=-0.01329 sigH=0.3287 J4=0 Jaf=0 m=-0.334409 q01=0.332795 chi_con=16.7947 chi_dis=26.7129 chi_tot=43.5076
+T=0.0833 L=7 N=49 geom=tri J=0.7443 sigJ=0.1861 H=-0.03817 sigH=0.341 J4=0 Jaf=0 m=-0.524468 q01=0.237766 chi_con=14.1099 chi_dis=21.367 chi_tot=35.477
+T=0.1089 L=7 N=49 geom=tri J=0.5693 sigJ=0.1423 H=-0.08241 sigH=0.3591 J4=0 Jaf=0 m=-0.761038 q01=0.119481 chi_con=4.92985 chi_dis=15.376 chi_tot=20.3058
+T=0.0246 L=8 N=64 geom=tri J=2.5203 sigJ=0.6301 H=0.06291 sigH=0.2412 J4=0 Jaf=0 m=0.981 q01=0.9905 chi_con=2.26335 chi_dis=0.145548 chi_tot=2.4089
+T=0.0369 L=8 N=64 geom=tri J=1.6802 sigJ=0.4201 H=0.03009 sigH=0.276 J4=0 Jaf=0 m=0.52275 q01=0.761375 chi_con=16.156 chi_dis=30.3549 chi_tot=46.5109
+T=0.0443 L=8 N=64 geom=tri J=1.3995 sigJ=0.3499 H=0.01173 sigH=0.2915 J4=0 Jaf=0 m=0.0979444 q01=0.548972 chi_con=22.7976 chi_dis=40.5884 chi_tot=63.386
+T=0.0492 L=8 N=64 geom=tri J=1.2602 sigJ=0.315 H=9e-05 sigH=0.3002 J4=0 Jaf=0 m=0.145697 q01=0.572849 chi_con=21.8237 chi_dis=40.8174 chi_tot=62.6411
+T=0.0542 L=8 N=64 geom=tri J=1.1439 sigJ=0.286 H=-0.01139 sigH=0.3081 J4=0 Jaf=0 m=-0.0986385 q01=0.450681 chi_con=20.0142 chi_dis=43.3623 chi_tot=63.3766
+T=0.0640 L=8 N=64 geom=tri J=0.9688 sigJ=0.2422 H=-0.03278 sigH=0.3213 J4=0 Jaf=0 m=-0.537952 q01=0.231024 chi_con=13.4046 chi_dis=32.0696 chi_tot=45.4741
+T=0.0837 L=8 N=64 geom=tri J=0.7407 sigJ=0.1852 H=-0.07184 sigH=0.3413 J4=0 Jaf=0 m=-0.944822 q01=0.0275888 chi_con=4.15479 chi_dis=2.65236 chi_tot=6.80715
+T=0.0197 L=9 N=81 geom=tri J=3.1472 sigJ=0.7868 H=0.05283 sigH=0.2223 J4=0 Jaf=0 m=0.952 q01=0.976 chi_con=3.79497 chi_dis=3.79441 chi_tot=7.58938
+T=0.0295 L=9 N=81 geom=tri J=2.1017 sigJ=0.5254 H=0.02545 sigH=0.2568 J4=0 Jaf=0 m=0.609917 q01=0.804958 chi_con=20.0634 chi_dis=30.8048 chi_tot=50.8681
+T=0.0354 L=9 N=81 geom=tri J=1.7514 sigJ=0.4379 H=0.00991 sigH=0.2724 J4=0 Jaf=0 m=0.434556 q01=0.717278 chi_con=16.5976 chi_dis=49.1065 chi_tot=65.7041
+T=0.0393 L=9 N=81 geom=tri J=1.5776 sigJ=0.3944 H=1e-05 sigH=0.2813 J4=0 Jaf=0 m=-0.00633333 q01=0.496833 chi_con=21.9879 chi_dis=59.0089 chi_tot=80.9968
+T=0.0432 L=9 N=81 geom=tri J=1.4352 sigJ=0.3588 H=-0.00963 sigH=0.2893 J4=0 Jaf=0 m=-0.342639 q01=0.328681 chi_con=15.523 chi_dis=55.9674 chi_tot=71.4905
+T=0.0511 L=9 N=81 geom=tri J=1.2133 sigJ=0.3033 H=-0.02835 sigH=0.3033 J4=0 Jaf=0 m=-0.658332 q01=0.170834 chi_con=11.6446 chi_dis=34.2497 chi_tot=45.8943
+T=0.0668 L=9 N=81 geom=tri J=0.9281 sigJ=0.232 H=-0.06267 sigH=0.3246 J4=0 Jaf=0 m=-0.936271 q01=0.0318647 chi_con=5.10442 chi_dis=4.87996 chi_tot=9.98438
+T=0.0087 L=14 N=196 geom=tri J=7.1264 sigJ=1.7816 H=0.02675 sigH=0.1591 J4=0 Jaf=0 m=0.973042 q01=0.986521 chi_con=6.3365 chi_dis=4.08872 chi_tot=10.4252
+T=0.0131 L=14 N=196 geom=tri J=4.7328 sigJ=1.1832 H=0.01307 sigH=0.1893 J4=0 Jaf=0 m=0.557208 q01=0.778604 chi_con=47.2103 chi_dis=87.9354 chi_tot=135.146
+T=0.0157 L=14 N=196 geom=tri J=3.949 sigJ=0.9873 H=0.00521 sigH=0.2037 J4=0 Jaf=0 m=0.248458 q01=0.624229 chi_con=58.8251 chi_dis=125.076 chi_tot=183.901
+T=0.0175 L=14 N=196 geom=tri J=3.5429 sigJ=0.8857 H=-0.00014 sigH=0.2125 J4=0 Jaf=0 m=-0.0553333 q01=0.472333 chi_con=43.4935 chi_dis=151.906 chi_tot=195.4
+T=0.0192 L=14 N=196 geom=tri J=3.2292 sigJ=0.8073 H=-0.00512 sigH=0.2202 J4=0 Jaf=0 m=-0.278208 q01=0.360896 chi_con=53.3987 chi_dis=127.431 chi_tot=180.83
+T=0.0227 L=14 N=196 geom=tri J=2.7313 sigJ=0.6828 H=-0.01517 sigH=0.2343 J4=0 Jaf=0 m=-0.710375 q01=0.144813 chi_con=28.1955 chi_dis=68.8965 chi_tot=97.092
+T=0.0297 L=14 N=196 geom=tri J=2.0875 sigJ=0.5219 H=-0.03449 sigH=0.2573 J4=0 Jaf=0 m=-0.986417 q01=0.00679167 chi_con=4.90177 chi_dis=0.386734 chi_tot=5.2885
+# --- MODEL SENSITIVITY AT COEXISTENCE (H=0, T=0.05) + CONSTANT-R CONTROL (r_h=2.20, xi_IM=34.6) ---
+TAG=micro_slab_T0.05 L=8 N=64 geom=tri J=1.24 sigJ=0.31 H=0 sigH=0.3 J4=0 Jaf=0 m=0.0458667 q01=0.522933 chi_con=20.0675 chi_dis=43.7976 chi_tot=63.8651
+TAG=micro_BCTT_J4 L=8 N=64 geom=tri J=1.24 sigJ=0.31 H=0 sigH=0.3 J4=0.05 Jaf=0 m=-0.212067 q01=0.393966 chi_con=18.4346 chi_dis=42.6871 chi_tot=61.1217
+TAG=micro_BCTT_Jaf L=8 N=64 geom=tri J=1.24 sigJ=0.31 H=0 sigH=0.3 J4=0 Jaf=0.15 m=-0.00670312 q01=0.496648 chi_con=17.6933 chi_dis=46.3033 chi_tot=63.9966
+TAG=micro_BCTT_both L=8 N=64 geom=tri J=1.24 sigJ=0.31 H=0 sigH=0.3 J4=0.05 Jaf=0.15 m=-0.130601 q01=0.4347 chi_con=21.4597 chi_dis=41.4487 chi_tot=62.9083
+TAG=micro_minJ_T0.05 L=8 N=64 geom=tri J=0.79 sigJ=0.2 H=0 sigH=0.3 J4=0 Jaf=0 m=-0.0397589 q01=0.480121 chi_con=18.4202 chi_dis=45.4484 chi_tot=63.8686
+TAG=constR_ctrl_2.20 L=8 N=64 geom=tri J=1.24 sigJ=0 H=0 sigH=2.728 J4=0 Jaf=0 m=0.0501911 q01=0.525096 chi_con=1.30863 chi_dis=56.0184 chi_tot=57.327
+TAG=micro_slab_T0.05 L=14 N=196 geom=tri J=1.24 sigJ=0.31 H=0 sigH=0.3 J4=0 Jaf=0 m=0.166965 q01=0.583483 chi_con=21.4482 chi_dis=169.087 chi_tot=190.535
+TAG=micro_BCTT_J4 L=14 N=196 geom=tri J=1.24 sigJ=0.31 H=0 sigH=0.3 J4=0.05 Jaf=0 m=0.225766 q01=0.612883 chi_con=35.5638 chi_dis=150.445 chi_tot=186.009
+TAG=micro_BCTT_Jaf L=14 N=196 geom=tri J=1.24 sigJ=0.31 H=0 sigH=0.3 J4=0 Jaf=0.15 m=-0.1068 q01=0.4466 chi_con=32.2827 chi_dis=161.481 chi_tot=193.763
+TAG=micro_BCTT_both L=14 N=196 geom=tri J=1.24 sigJ=0.31 H=0 sigH=0.3 J4=0.05 Jaf=0.15 m=0.0253002 q01=0.51265 chi_con=31.8319 chi_dis=164.041 chi_tot=195.873
+TAG=micro_minJ_T0.05 L=14 N=196 geom=tri J=0.79 sigJ=0.2 H=0 sigH=0.3 J4=0 Jaf=0 m=0.114914 q01=0.557457 chi_con=37.0949 chi_dis=156.199 chi_tot=193.294
+TAG=constR_ctrl_2.20 L=14 N=196 geom=tri J=1.24 sigJ=0 H=0 sigH=2.728 J4=0 Jaf=0 m=-0.106845 q01=0.446577 chi_con=3.94407 chi_dis=122.34 chi_tot=126.284
+TAG=micro_slab_T0.05 L=24 N=576 geom=tri J=1.24 sigJ=0.31 H=0 sigH=0.3 J4=0 Jaf=0 m=0.040935 q01=0.520467 chi_con=51.7741 chi_dis=523.257 chi_tot=575.031
+TAG=micro_BCTT_J4 L=24 N=576 geom=tri J=1.24 sigJ=0.31 H=0 sigH=0.3 J4=0.05 Jaf=0 m=-0.0722664 q01=0.463867 chi_con=87.3605 chi_dis=485.628 chi_tot=572.988
+TAG=micro_BCTT_Jaf L=24 N=576 geom=tri J=1.24 sigJ=0.31 H=0 sigH=0.3 J4=0 Jaf=0.15 m=-0.566866 q01=0.216567 chi_con=76.8405 chi_dis=314.067 chi_tot=390.907
+TAG=micro_BCTT_both L=24 N=576 geom=tri J=1.24 sigJ=0.31 H=0 sigH=0.3 J4=0.05 Jaf=0.15 m=0.139532 q01=0.569766 chi_con=101.216 chi_dis=463.566 chi_tot=564.782
+TAG=micro_minJ_T0.05 L=24 N=576 geom=tri J=0.79 sigJ=0.2 H=0 sigH=0.3 J4=0 Jaf=0 m=0.205809 q01=0.602904 chi_con=30.5949 chi_dis=520.664 chi_tot=551.259
+TAG=constR_ctrl_2.20 L=24 N=576 geom=tri J=1.24 sigJ=0 H=0 sigH=2.728 J4=0 Jaf=0 m=0.00768032 q01=0.50384 chi_con=3.83231 chi_dis=165.943 chi_tot=169.775
+TAG=micro_slab_T0.05 L=48 N=2304 geom=tri J=1.24 sigJ=0.31 H=0 sigH=0.3 J4=0 Jaf=0 m=0.165389 q01=0.582695 chi_con=375.73 chi_dis=1748.84 chi_tot=2124.57
+TAG=micro_BCTT_both L=48 N=2304 geom=tri J=1.24 sigJ=0.31 H=0 sigH=0.3 J4=0.05 Jaf=0.15 m=0.0944977 q01=0.547249 chi_con=286.03 chi_dis=1946.56 chi_tot=2232.59
+TAG=micro_minJ_T0.05 L=48 N=2304 geom=tri J=0.79 sigJ=0.2 H=0 sigH=0.3 J4=0 Jaf=0 m=0.286548 q01=0.643274 chi_con=82.7889 chi_dis=1897.78 chi_tot=1980.57
+TAG=constR_ctrl_2.20 L=48 N=2304 geom=tri J=1.24 sigJ=0 H=0 sigH=2.728 J4=0 Jaf=0 m=0.00839663 q01=0.504198 chi_con=12.1815 chi_dis=73.4563 chi_tot=85.6378

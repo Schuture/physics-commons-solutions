@@ -1,0 +1,7 @@
+=== ROUTE B2 WHAM EPS_PT ===
+EPS_PT N=44 T=0.229 L=6.08069 n_refs=12 eps_star=0.6 mean_eps_ref=0.641667 chi_con=1.18738 chi_dis=0.813119 Delta_RF=0.576737 Delta_h_coex=0.0119403 mean_DQ=0.613333 barrier=5.4033 beta_Upsilon=0.4443 nb_ok=12/12
+EPS_PT N=44 T=0.183 L=6.08069 n_refs=12 eps_star=0.6 mean_eps_ref=0.558 chi_con=1.70005 chi_dis=0.180282 Delta_RF=0.0623776 Delta_h_coex=0.000998719 mean_DQ=0.648333 barrier=5.33043 beta_Upsilon=0.438308 nb_ok=12/12
+EPS_PT N=44 T=0.148 L=6.08069 n_refs=16 eps_star=0.4 mean_eps_ref=0.419063 chi_con=3.24828 chi_dis=0.694801 Delta_RF=0.0658496 Delta_h_coex=0.00680894 mean_DQ=0.68875 barrier=5.83624 beta_Upsilon=0.4799 nb_ok=16/16
+EPS_PT N=44 T=0.122 L=6.08069 n_refs=16 eps_star=0.311111 mean_eps_ref=0.326375 chi_con=4.08481 chi_dis=0.645634 Delta_RF=0.0386939 Delta_h_coex=0.00379448 mean_DQ=0.74125 barrier=6.21501 beta_Upsilon=0.511045 nb_ok=16/16
+EPS_PT N=44 T=0.111 L=6.08069 n_refs=16 eps_star=0.266667 mean_eps_ref=0.273938 chi_con=4.62552 chi_dis=0.646188 Delta_RF=0.0302022 Delta_h_coex=0.00721454 mean_DQ=0.74625 barrier=5.71422 beta_Upsilon=0.469866 nb_ok=16/16
+EPS_PT N=44 T=0.088 L=6.08069 n_refs=12 eps_star=0.2 mean_eps_ref=0.20775 chi_con=5.26846 chi_dis=0.270547 Delta_RF=0.00974712 Delta_h_coex=0.00266092 mean_DQ=0.775 barrier=6.05004 beta_Upsilon=0.49748 nb_ok=12/12

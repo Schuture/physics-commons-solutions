@@ -1,0 +1,2 @@
+EPS_PT N=77 T=0.148 L=8.044 n_refs=12 eps_star=0.35 mean_eps_ref=0.35475 chi_con=2.42237 chi_dis=4.37198 Delta_RF=0.74507 Delta_h_coex=0.0664291 mean_DQ=0.641667 barrier=4.96187 beta_Upsilon=0.308421 nb_ok=12/12
+EPS_PT N=77 T=0.12 L=8.044 n_refs=12 eps_star=0.272222 mean_eps_ref=0.281167 chi_con=3.41161 chi_dis=4.41842 Delta_RF=0.379619 Delta_h_coex=0.0320459 mean_DQ=0.658333 barrier=5.26278 beta_Upsilon=0.327125 nb_ok=12/12

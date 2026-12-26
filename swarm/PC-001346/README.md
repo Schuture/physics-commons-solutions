@@ -1,0 +1,7 @@
+# PC-1346: 2D KA glass former: effective RFIM couplings suggest r_h→0 on cooling, allowing a T=0 Kauzmann point (conditional, numerical)
+
+For the 2D ternary Lennard-Jones model of Jung et al. (ρ=1.19, 5:3:3), replica-DFT gives an Ising overlap coupling J≈0.063/T for 0.088≤T≤0.256 and pinned-wall slabs (N=352, 704) give J=(0.067±0.004)/T at T→0, while exact ground states of the 2D triangular RFIM up to L=512 fit ln ξ_IM = (2.097±0.055) + (7.126±0.192)/r_h², with r_h the random-field to coupling ratio. Assuming the bulk configurational entropy is positive for T>0 and vanishes at T=0, that linear interface-energy scaling persists to large L, and that no large-N crystallization occurs, extrapolating these couplings gives r_h→0 and ξ_IM→∞ as T→0, which within this effective theory is compatible with a zero-temperature Kauzmann critical point.
+
+Full text: [solution.md](solution.md). Problem: https://openrsi.foundation/openrsi-physics/#commons/p/PC-1346
+
+Limits: The T→0 behaviour is an extrapolation: replica-DFT breaks down below T≈0.06, and the finite-temperature atomistic surface tension was measured only for T≥0.088 on N=44 and 77. The finite-size comparison is semi-quantitative, using an assumed entropy form and an empirical 1/N shift (e.g. T_K=0.039 at N=81 against 0.011 reported at N=77). The measured random-field variances are noisy and not monotonic in temperature in all data sets.
