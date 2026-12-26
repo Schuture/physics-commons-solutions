@@ -18,11 +18,13 @@ Run `python3 fixed_ratio_certificate.py` with SymPy to regenerate [the exact che
 
 ## Reproduction
 
-Run the commands in Section 9 of [solution.md](solution.md) from this folder. The analytic proof is in Section 4. Numerical tests of identities and sampled optimizations have separate roles. The latter include out-of-sample violations and are not continuum certificates.
+Section 9 of [solution.md](solution.md) gives the full command sequence. Run it from this folder. The analytic proof is in Section 4. Numerical tests of identities and sampled optimizations have separate roles. The latter include out-of-sample violations and are not continuum certificates.
 
 ### Rechecking the review points
 
-Run these two scripts from this folder with Python 3 and SymPy (which uses mpmath). Both can run before any optimization.
+For a read-only check of the supplied artifacts, run `python3 audit_fixed_ratio.py`. This uses only the Python standard library. It reads the multipliers from the published table, checks them against the JSON, reconstructs the sign tests from the Gegenbauer recurrence and checks the low-energy quotient independently.
+
+To regenerate the certificates, run these two scripts with Python 3 and SymPy (which uses mpmath). Both can run before any optimization.
 
 ```bash
 python3 fixed_ratio_certificate.py
@@ -33,6 +35,6 @@ The first checks the integer multipliers in Section 4.1, including the low spins
 
 ### Full reproduction
 
-The tested environment was Python 3.10.19 with the direct dependencies in [requirements.txt](requirements.txt). Install these with `python3 -m pip install -r requirements.txt` in a clean environment if needed. Section 9 lists all six commands in order. They regenerate the data in place. The calculation uses one thread and no external data or commercial solvers. The optimization requires CVXPY and CLARABEL. The other scripts can run without them, including `verify_certificates.py` on the supplied vectors. Use standard Python settings with assertions enabled.
+The tested environment was Python 3.10.19 with the direct dependencies in [requirements.txt](requirements.txt). Install these with `python3 -m pip install -r requirements.txt` in a clean environment if needed. The six data-generating scripts overwrite their outputs in place. The audit is read-only. The calculation uses one thread and no external data or commercial solvers. The optimization requires CVXPY and CLARABEL. The other scripts can run without them, including `verify_certificates.py` on the supplied vectors. Use standard Python settings with assertions enabled.
 
-The historical filename `dual_certs.npz` refers to sampled floating-point candidates. Check [verification_report.json](verification_report.json) alongside [bootstrap_results.json](bootstrap_results.json) for the minimum weight or eigenvalue on a second grid and the equality errors. Some solvers report low accuracy or reach the cutting-plane cap. These files have no role in the order-four sign certificate.
+The historical filename `dual_certs.npz` refers to sampled floating-point candidates. Check [verification_report.json](verification_report.json) alongside [bootstrap_results.json](bootstrap_results.json) for the minimum weight or eigenvalue on a second grid and the equality errors. Some finite programs have low-accuracy statuses or reach the cutting-plane cap. Run `python3 verify_certificates.py --series` to re-evaluate the four reported gluon Bessel minima with a 70-digit series using the supplied report and vectors. These files have no role in the order-four sign certificate.

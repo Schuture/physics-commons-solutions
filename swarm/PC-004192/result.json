@@ -5,13 +5,28 @@
   "still_open": "With X_0 the inequality 2h_K+h_X>=0 does not imply h_K>=0. The sign of c_G and the upper-bound question remain open for the full physical crossing system. Its pole and matrix entries have not been derived here. Also open are bounds from the full spinning and crossing system, a covariant SO(9) singlet projection, and existence of a g_YM=0, G>0 primal amplitude for SO(32) or E8 in D=10. Higher-point and anomaly constraints lie outside the analysis.",
   "closest_prior_result": "Boisvert, Knop and Rastelli (arXiv:2606.09980) discuss mixed signs in the four-gluon color channels. Chiang, Huang and Weng (arXiv:2610.12318) use six-gluon input and a parity assumption in four dimensions. Here the question is what a restricted coupled four-point dual including gluon and graviton pairs can establish.",
   "searches": "The sources and scope of comparison are given in Section 7. No priority claim is made.",
-  "verification": "Section 4 gives the analytic argument. prove_nogo.py checks the color identities and samples the Green-Bessel integral. heterotic_and_sumrules.py checks normalizations and finite sets of residues. Section 6 and verification_report.json describe sampled floating-point tests. See Section 9 for commands.",
+  "verification": "Section 4 gives the analytic argument. prove_nogo.py checks color and crossing identities and samples the Green–Bessel identity. fixed_ratio_certificate.py and audit_fixed_ratio.py check the conditional bound with independent rational calculations. heterotic_and_sumrules.py and crosschecks.py check normalizations and finite sets of residues. Section 6 and verification_report.json describe sampled tests. See Section 9 for commands.",
   "weakest_step": "The diagonal sign and mixed-transform hypotheses specify a reduced system. They have not been derived here for the full ten-dimensional spinning problem. The numerical singlet uses a fixed polarization and fails a heterotic check in D=10. Sampled optimizations have inter-grid violations and do not certify continuum bounds.",
   "excluded_normalization_check": {
     "assumptions": "SO(32), D=10, M=1, g^(1)/Y and g^(2)/H fixed to heterotic values through degree four, standard forward four-gluon sum rules with k>=2 and k+r<=4.",
     "inequality": "0 <= A + B*x^2, A=1092*zeta(3)^2+2466*zeta(5), B=21017-9254*zeta(3)-19182*zeta(5)<0. Here c_G=0.",
     "conclusion": "x^2 <= A/(-B), with 0.41361044 < A/(-B) < 0.41361045. No optimality claim.",
-    "verification": "Section 4.1, fixed_ratio_certificate.py, fixed_ratio_certificate.json"
+    "verification": "Section 4.1, fixed_ratio_certificate.py, fixed_ratio_certificate.json, audit_fixed_ratio.py (independent, standard library only)"
   },
-  "conditional_crossing_check": "Section 4.2 proves c_G>=0 for exactly the shifts W_gh^o=2h_K+h_X and S_12=-h_X if X_0 adds no pole and the gg and hh diagonals are unchanged. The proof uses the combined transform and the color identity h_D=(n_V/2)W_1+W_adj+W_other_odd. See prove_nogo.py and nogo_certificates.json."
+  "conditional_crossing_check": "Section 4.2 proves c_G>=0 for exactly the shifts W_gh^o=2h_K+h_X and S_12=-h_X if X_0 adds no pole and the gg and hh diagonals are unchanged. The proof uses the combined transform and the color identity h_D=(n_V/2)W_1+W_adj+W_other_odd. See prove_nogo.py and nogo_certificates.json.",
+  "numerical_diagnostics": {
+    "scope": "Section 6. The scalar scans omit X_0 and the fixed heterotic ratios. Floating-point lower objectives on Wilson coefficients do not give bounds on x^2.",
+    "direct_upper_search": "All 16 restricted c_G=-1 searches reported infeasible at iteration zero.",
+    "SO32_coupled_M1zero_k6_n5": {
+      "objective_g02_M2_over_H": -3.6959,
+      "second_grid_min": -0.000264,
+      "scaled_equality_residual": 4.29e-07
+    },
+    "SO32_free_k6_n4": "Pure gluon run reached its cap. The coupled run and affine retry failed and the previous coupled objective is withdrawn.",
+    "data": [
+      "bootstrap_results.json",
+      "dual_certs.npz",
+      "verification_report.json"
+    ]
+  }
 }

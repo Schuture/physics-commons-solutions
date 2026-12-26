@@ -177,7 +177,7 @@ def reduced_double_trace(N):
 
 
 def solve_cutting_plane(ny, Aeq, beq, c_obj, eval_pt_fn, eval_bessel_fn,
-                        mono_cons_fn=None, has_psd=False, D=10,
+                        mono_cons_fn=None, eliminate_equalities=False, D=10,
                         tol_oos=5e-7, max_iter=30, tol_sol=1e-8):
     import cvxpy as cp  # Only the solve needs the optimization package.
 
@@ -224,9 +224,24 @@ def solve_cutting_plane(ny, Aeq, beq, c_obj, eval_pt_fn, eval_bessel_fn,
     ]
     oos_b = list(np.concatenate([np.linspace(0.0, 20.0, 60), np.linspace(21.0, 200.0, 60), np.linspace(220.0, 5000.0, 60)]))
 
+    # If a g0 scan fails, retry with the linear equalities in Aeq
+    # enforced by an affine parameterization of the search space.
+    # Keep the original row scaling for checking candidate vectors.
+    if eliminate_equalities:
+        left, sv, vt = np.linalg.svd(Aeq_s, full_matrices=True)
+        rank = np.count_nonzero(sv > 1e-12 * sv[0])
+        base = vt[:rank].T @ ((left[:, :rank].T @ beq_s) / sv[:rank])
+        directions = vt[rank:].T
+        if (np.max(abs(Aeq_s @ base - beq_s)) > 1e-11 or
+                np.max(abs(Aeq_s @ directions)) > 1e-11):
+            raise ValueError("Inconsistent equality parameterization")
     for it in range(max_iter):
-        y = cp.Variable(ny)
-        cons = [Aeq_s @ y == beq_s, np.array(scalar_cons) @ y >= 0]
+        if eliminate_equalities:
+            y = base + directions @ cp.Variable(directions.shape[1])
+            cons = [np.array(scalar_cons) @ y >= 0]
+        else:
+            y = cp.Variable(ny)
+            cons = [Aeq_s @ y == beq_s, np.array(scalar_cons) @ y >= 0]
         if mono_cons_fn is not None:
             cons.extend(mono_cons_fn(y))
         if psd_cons:
@@ -747,7 +762,15 @@ def run_coupled(N, k_max, n_max, include_cpld=False, M1_zero=True, mode="min_g02
         return cs
 
     res = solve_cutting_plane(ny, Aeq, beq, c_obj, eval_pt, eval_bessel,
-                              mono_cons_fn=mono_fn, has_psd=include_cpld, D=D, max_iter=20)
+                              mono_cons_fn=mono_fn, D=D, max_iter=20)
+    # If a g0 scan produced no candidate and no definite infeasibility
+    # report, repeat in affine coordinates. Keep both solver statuses.
+    retry = None
+    if mode == "min_g02" and res["y"] is None and res["status"] != "infeasible":
+        retry = {"status": res["status"], "it": res["it"]}
+        res = solve_cutting_plane(ny, Aeq, beq, c_obj, eval_pt, eval_bessel,
+                                  mono_cons_fn=mono_fn, eliminate_equalities=True,
+                                  D=D, max_iter=20)
     val = (float(res["val"]) if mode == "bound_G_over_Y" else (-float(res["val"]) if mode == "min_g02" else 1.0)) if res["val"] is not None else None
     tag = f"N={N} k={k_max} n={n_max} cpld={include_cpld} M1=0:{M1_zero} [{mode}]"
     if val is not None:
@@ -758,6 +781,7 @@ def run_coupled(N, k_max, n_max, include_cpld=False, M1_zero=True, mode="min_g02
         "meta": {"system": "coupled" if include_cpld else "gggg", "N": N, "D": D, "k_max": k_max, "n_max": n_max,
                  "M1_zero": M1_zero, "mode": mode, "n_H": n_H, "status": res["status"],
                  "C_pole_weight": 1 if include_cpld else None,
+                 "affine_equalities": retry is not None, "before_retry": retry,
                  "bound": val, "it": res["it"], "oos_min": res["oos_min"], "eq_res": res.get("eq_res")},
         "cert": {"y": res["y"], "T": T, "lhs_G1": lhs_G1, "lhs_c0": lhs_c0, "one_k": one_k,
                  "uk1": np.array(uk1, dtype=int) if uk1 else np.zeros((0, 2), dtype=int),

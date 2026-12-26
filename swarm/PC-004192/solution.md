@@ -13,7 +13,7 @@ The ratio in the problem is $x^2/(8\pi)$. We use gap units $M=1$ below, with the
 * **Amplitudes and kernels.** We use a gap $M>0$ above the massless multiplets, spin-1 Regge behavior $s\mathcal M^{(1)}\to0$ and spin-2 behavior $\mathcal M\to0$ for the other reduced amplitudes at fixed negative transfer. We specify the allowed leading kernels, including the hypothesis on the $gggh$ entry, in Section 4. Pole smearings are finite signed measures with $\int p^{-2}d|\mu|<\infty$. The argument applies to any finite number of the stated rows.
 * **Channels.** The central example is $SO(32)$ in $D=10$. The color argument also covers the stated $SO(N)$ systems for $N\ge4$, the $E_8$ basis and its factorwise use for $E_8\times E_8$. The Bessel argument works for real $D\ge4$. The pure and mixed pole constraints are combined with positive semidefinite (PSD) blocks on $(gg_{\bf1},hh)$ and $(gg_{\rm adj},gh)$ and $g_{\rm YM}\kappa=\sqrt{YH}$.
 
-The argument gives $c_Y=0$ and $c_G\ge0$ for the **pole** coefficients. When $c_G=0$, the adjoint block kills the mixed term under the stated kernel hypothesis. Each resulting inequality that is consistent with some $x$ allows every sufficiently large $x$. This conclusion does not give a family of primal amplitudes at arbitrarily large ratios.
+The argument gives $c_Y=0$ and $c_G\ge0$ for the **pole** coefficients. When $c_G=0$, the adjoint block kills the mixed term under the stated kernel hypothesis. Each resulting inequality that is consistent with some $x$ allows every sufficiently large $x$. This is a statement about one functional at a time. It leaves open the existence of primal amplitudes at arbitrarily large ratios.
 
 For unconstrained EFT data and decoupled gravity allowed, the planar Type I amplitude attains the lower endpoint $x^2=0$ for $SO(32)$ (Section 5). This example need not satisfy prescribed EFT data.
 
@@ -249,14 +249,14 @@ Equality holds if and only if all three measures vanish. This application requir
 ### Corollary (upper bounds from one functional)
 
 In the reduced system above, **without $X_0$**, assume the input data are consistent for some $x\ge0$. For each fixed functional assume
-$$a=\frac{c_{\rm EFT}}{g_{\rm YM}^2}\quad\text{is independent of }x\qquad (M=1).$$
+$$a_0=\frac{c_{\rm EFT}}{g_{\rm YM}^2}\quad\text{is independent of }x\qquad (M=1).$$
 This includes coefficients fixed in absolute units at fixed $M,Y$, or as ratios to $Y$, as well as free EFT coefficients eliminated by the functional. No such functional yields a finite upper bound on $x^2$.
 
 **Proof.** Divide the inequality by $Y>0$ and use $g_{\rm YM}\kappa/Y=x$ in gap units. Theorem 1 gives $c_Y=0$, so
-$$0\le c_G x^2 + c_{\rm mix}x + a.$$
+$$0\le c_G x^2 + c_{\rm mix}x + a_0.$$
 Theorems 2 and 3 give $c_G\ge0$. If $c_G>0$, the inequality holds for every sufficiently large $x$. If $c_G=0$, the separate nonnegative pole integrals vanish. In particular $\mu_K=0$ and $W_{gh}^o(b)=2h_K(b)=0$ in the impact-parameter limit. The PSD adjoint block obeys
 $$|W_{\rm mix}(b)|^2\le W_a(b) W^o_{gh}(b)=0.$$
-By the mixed-kernel assumption above, this gives $c_{\rm mix}=0$. The remaining condition $a\ge0$ is independent of $x$. A negative constant would exclude all the data, contrary to the hypothesis. $\square$
+By the mixed-kernel assumption above, this gives $c_{\rm mix}=0$. The remaining condition $a_0\ge0$ is independent of $x$. A negative constant would exclude all the data, contrary to the hypothesis. $\square$
 
 A finite list of such inequalities also admits a common tail, by taking the largest of finitely many thresholds. The proof does not interchange the large-$x$ limit with optimization over an infinite family, and makes no assertion of primal unboundedness.
 
@@ -322,12 +322,19 @@ Positivity follows from $a_R>0$, $d_R\ge0$, and either $b_R\ge0$ or $\Delta_R=4a
 For example, in the adjoint $R=5$, $a_5=17/5$ and at $J=1$ one has $b_5=89$, $d_5=0$. At $L=30+\lambda$,
 $$d_5=\frac{11}{15}+\frac{2186}{75}\lambda+\frac{397}{300}\lambda^2,\qquad
 \Delta_5=\frac{128}{15}+\frac{144958}{375}\lambda+\frac{1781}{1500}\lambda^2.$$
-[fixed_ratio_certificate.py](fixed_ratio_certificate.py) constructs and checks all six polynomials with rational arithmetic. [fixed_ratio_certificate.json](fixed_ratio_certificate.json) lists every coefficient and the low-spin values. The same script encloses the zeta values by rounded partial sums with integral tail bounds.
+[fixed_ratio_certificate.py](fixed_ratio_certificate.py) constructs and checks all six polynomials with rational arithmetic. [fixed_ratio_certificate.json](fixed_ratio_certificate.json) lists every coefficient and the low-spin values. For the zeta values the script uses only rational enclosures. With $N_*=10^4$, $Q_*=10^{20}$ and $s_j=Q_*^{-1}\sum_{n=1}^{N_*}\lfloor Q_*/n^j\rfloor$, the integral test gives
+$$
+ s_j+\frac{(N_*+1)^{1-j}}{j-1}
+ \le Z_j \le s_j+\frac{N_*}{Q_*}+\frac{N_*^{1-j}}{j-1}\qquad(j=3,5).
+$$
+Both $A$ and $-B$ increase in each positive $Z_j$. Use the lower estimate of $A$ and upper estimate of $-B$ for the lower endpoint of the quotient, and reverse them for the upper endpoint.
 
 Thus $0\le A+B x^2$ and
 $$\boxed{\displaystyle x^2\le\frac{A}{-B}<0.41361045},\qquad
 0.41361044<\frac{A}{-B}.$$
 This is one conditional upper bound, consistent with the heterotic $x^2=1/4$ and the approximate $0.41$ in the review. We do not claim optimality. If the same double-trace coefficients were instead fixed in units of $Y$, their contribution to this functional would be constant and the inference would disappear.
+
+**Independent arithmetic check.** [audit_fixed_ratio.py](audit_fixed_ratio.py) reads the multipliers from this table. It uses the three-term Gegenbauer recurrence through $y^2$, solves the transposed color system and reconstructs $z^4 W_R$ from $z=1,2,3$. From $k+r\le4$ the degrees in $L$ of $a_R,b_R,d_R$ are at most $0,1,2$, respectively. Thus three successive allowed spins on each tail suffice to verify the polynomial coefficients of $d_R$ and $\Delta_R$ (or $b_R$) by interpolation. The script also checks the IR coefficients by evaluating homogeneous polynomials and independently encloses the quotient. It requires only the Python standard library.
 
 **Independent normalization check.** [crosschecks.py](crosschecks.py) sums the two heavy residues of each contour directly from $R_n(u)$ at the heterotic point. This bypasses the color inversion. The maximum absolute difference over the twenty moments divided by $Y$ falls from $2.82\times10^{-4}$ at 256 levels to $2.35\times10^{-6}$ at 4096 and $1.96\times10^{-7}$ at 16384. The weighted sum at 16384 levels is $1635.642649$ against $A+B/4=1635.643501$. These are finite partial sums. The bound above uses the algebraic sign check and the prescribed low-energy data, with no truncation of the heavy spectrum.
 
@@ -408,13 +415,15 @@ With $\mathcal M^{(1)}$ free the full six-channel matrix of Section 2.1 is used.
 
 ### 6.2 Interpretation of the grids
 
-[coupled_bootstrap_numerics.py](coupled_bootstrap_numerics.py) uses QR-orthogonalized $p^{k+1/2}$ smearings through $k_{\max}$, a derivative cutoff $n_{\max}$, sampled finite-mass and impact-parameter rows, leading monomial sign checks and iterative cutting planes. CLARABEL solves the finite programs. The kernels use 150 quadrature points. The gluon programs include an explicit cancellation of the forward subtraction in the improved $D$ row. When $\mathcal M^{(1)}$ is free they **impose** zero weights on $\mathcal U^{(1)}_{-1}$ from Theorem 1.
+[coupled_bootstrap_numerics.py](coupled_bootstrap_numerics.py) uses QR-orthogonalized $p^{k+1/2}$ smearings through $k_{\max}$, a derivative cutoff $n_{\max}$, sampled finite-mass and impact-parameter rows, leading monomial sign checks and iterative cutting planes. CLARABEL solves the finite programs. The kernels use 150 quadrature points. The cut grid samples 50 squared masses up to $10^4$, 60 spins through $401$ and 180 values of $b$ through $5000$. The code adds at most ten scalar and five matrix constraints per round, using a threshold of $-5\times10^{-7}$ on the rescaled rows. The gluon programs include an explicit cancellation of the forward subtraction in the improved $D$ row. When $\mathcal M^{(1)}$ is free they **impose** zero weights on $\mathcal U^{(1)}_{-1}$ from Theorem 1.
 
-[verify_certificates.py](verify_certificates.py) evaluates the saved candidate vectors on a separate grid using 180 quadrature points and the stored basis transformations. The gravity grid uses 65 masses, the common-function ansatz 55 and the other systems 41, extending to $m^2=10^5$. The largest test spins are 1000 or 1001 according to parity. The respective impact-parameter grids have 350, 280 and 280 points, reaching $b=5000$. The two scripts share some numerical kernel utilities. The verifier also reconstructs the equality residuals from low-energy polynomials and computes the higher $hh$ weights by a separate series expansion.
+For the gluon and coupled $g_0$ scans, if the direct solve gives neither a candidate nor the status `infeasible`, the code retries with the same linear equalities parameterized by a particular solution plus the null space from a singular value decomposition. The fields `before_retry` and `affine_equalities` record this. Solver status refers to the final finite program at the stated cutoff.
+
+[verify_certificates.py](verify_certificates.py) evaluates the saved candidate vectors on a separate grid using 180 quadrature points and the stored basis transformations. The gravity grid uses 65 masses, the common-function ansatz 55 and the other systems 41, extending to $m^2=10^5$. The largest test spins are 1000 or 1001 according to parity. The respective impact-parameter grids have 350, 280 and 280 points, reaching $b=5000$. The two scripts share some numerical kernel utilities. The verifier also checks the analytic pole and constant integrals in the saved basis, reconstructs equality residuals from low-energy polynomials and computes the higher $hh$ weights by a separate series expansion. It reports the forward subtraction residual with both the original quadrature (`ev0_err`) and integrated powers (`ev0_analytic_err`).
 
 ### 6.3 Objective and residual checks
 
-The table shows a selection from [bootstrap_results.json](bootstrap_results.json). The full scan and the second-grid checks of [dual_certs.npz](dual_certs.npz) are supplied in that file and [verification_report.json](verification_report.json). The gravity objective is the proposed lower endpoint for $g_0^{hh}M^2/H$. The other rows test a lower endpoint for $g_0^{(2)}M^2/H$.
+The table pairs the scan in [bootstrap_results.json](bootstrap_results.json) with the second-grid checks in [verification_report.json](verification_report.json) for every vector saved in [dual_certs.npz](dual_certs.npz). The gravity objective is the proposed lower endpoint for $g_0^{hh}M^2/H$. The other rows test a lower endpoint for $g_0^{(2)}M^2/H$.
 
 Here “zero” or “free” refers to the single-trace function.
 
@@ -427,14 +436,24 @@ Here “zero” or “free” refers to the single-trace function.
 | Gravity | $(7,8)$ | `optimal` | -7.0841 | -5.17e-10 | -6.09e-4 | 1.11e-16 |
 | Common $F$ | $(7,5)$ | `optimal` | -3.7234 | -6.87e-8 | -4.11e-6 | 6.18e-12 |
 | Common $F$ | $(8,6)$ | `optimal` | -3.6694 | -2.89e-7 | -1.03e-4 | 2.66e-10 |
-| Gluons $N=4$, zero | $(6,5)$ | `optimal` | -3.7102 | -1.88e-7 | -2.66e-4 | 1.12e-7 |
-| Gluons $N=32$, zero | $(6,5)$ | `optimal` | -3.7056 | -4.64e-7 | -2.69e-4 | 3.07e-8 |
-| Coupled $N=32$, zero | $(6,4)$ | `optimal` | -3.8283 | -2.18e-7 | -5.84e-4 | 1.34e-10 |
-| Coupled $N=32$, zero | $(6,5)$ | `optimal` | -3.7062 | -2.22e-7 | -2.69e-4 | 3.02e-8 |
+| Gluons $N=4$, zero | $(6,5)$ | `optimal` | -3.7681 | -2.33e-7 | -4.65e-4 | 1.76e-7 |
+| Gluons $N=32$, zero | $(6,5)$ | `optimal_inaccurate` | -3.7190 | -2.52e-7 | -3.04e-4 | 2.21e-13 |
+| Coupled $N=32$, zero | $(6,4)$ | `optimal` | -3.9431 | -3.30e-7 | -6.00e-4 | 9.43e-8 |
+| Coupled $N=32$, zero | $(6,5)$ | `optimal` | -3.6959 | -4.99e-7 | -2.64e-4 | 4.29e-7 |
 | Gluons $N=32$, free | $(6,4)$ | `MAX_ITER(optimal)` | -66.5509 | -7.58e-7 | -7.58e-7 | 7.24e-6 |
-| Coupled $N=32$, free | $(6,4)$ | `MAX_ITER(optimal_inaccurate)` | -125.3444 | -1.78e-6 | -1.78e-6 | 5.40e-6 |
 
-A minimum is the smallest tested scalar value or matrix eigenvalue after rescaling each row or block by its largest absolute coefficient. The equality residual is the maximum absolute violation after scaling the constraint rows by $\max(1,\|\mathrm{row}\|_\infty)$. The cut grid is the grid used to select additional constraints. The second test grid is not used to select cuts. Negative dips, finite spin and mass sampling, quadrature for rapidly oscillating kernels, and any solver inaccuracies limit what can be inferred. In particular a small residual is not an error bar on an objective. Rows marked `MAX_ITER` reached the cutting-plane cap.
+A minimum is the smallest tested scalar value or matrix eigenvalue after rescaling each row or block by its largest absolute coefficient. The equality residual is the maximum absolute violation after scaling the constraint rows by $\max(1,\|\mathrm{row}\|_\infty)$. The solver selects additional constraints on the cut grid. It never uses the second grid to choose cuts. Negative dips, finite spin and mass sampling, quadrature for rapidly oscillating kernels, and any solver inaccuracies limit what can be inferred. A small residual gives no error estimate for the objective. Rows marked `MAX_ITER` reached the cutting-plane cap.
+
+**Quadrature check.** For all four saved gluon or coupled vectors with $\mathcal M^{(1)}=0$ the test minimum occurs on the gluon Bessel row near $b=25.62626$. Re-evaluating that row with 70-digit arithmetic and the same stored vectors tests the quadrature separately. For the monomial with index $k$ use
+$$
+ \int_0^1 p^{k+1/2} g_3(bp)\,dp =
+ \sum_{j=0}^\infty \frac{(-b^2/4)^j}{j!\,(4)_j\,(k+3/2+2j)} .
+$$
+The 90- and 120-term evaluations agree to the displayed digits. Each rescaled minimum differs from the test quadrature by less than $2.6\times10^{-12}$. In particular the coupled $(6,5)$ value remains negative at $-0.00026400126$. This check is local to those four dips. It does not control quadrature at arbitrarily large $b$.
+
+The corrected $SO(32)$ scans with $\mathcal M^{(1)}=0$ illustrate why these objectives should be treated cautiously. At $(6,4)$ the pure and coupled objectives are $-3.9392$ and $-3.9431$, respectively. On a common exact constraint set a pure functional extends to the coupled problem by setting all extra weights to zero, so the best lower objective cannot decrease. The reversed ordering in these runs reflects the limitations of the separately generated cuts and numerical tolerances. At $(6,5)$ the corresponding objectives are $-3.7190$ and $-3.6959$. The pure solve there needed the affine retry and returned `optimal_inaccurate`. The $(3,2)$ pure runs at both $N=4$ and $32$ returned `infeasible` on retry and supply no candidate. These low-cutoff failures concern the $g_0^{(2)}$ objective.
+
+With $\mathcal M^{(1)}$ free at $(6,4)$, the pure gluon run stopped at the 20-round cap with a scaled equality residual of $7.24\times10^{-6}$. The coupled solve failed at iteration 17, and the affine retry failed at iteration zero. No coupled objective or vector is reported for this case. The separate common-$F$ run at $(4,3)$ reached its 30-round cap with `optimal_inaccurate` status.
 
 ### 6.4 Direct tests for an upper bound
 
@@ -452,10 +471,10 @@ For $SO(32)$ the code also searches for $c_G=-1$ with the free EFT data eliminat
 
 ## 8. Limitations and open questions
 
-1. **Numerical accuracy.** The second grid in [verification_report.json](verification_report.json) shows negative values down to $-6.09\times10^{-4}$ for the pure $hhhh$ candidate at $(7,8)$ and $-5.84\times10^{-4}$ for the coupled candidate with $\mathcal M^{(1)}=0$ at $(6,4)$. These are residuals on rescaled rows. They do not bound the error in an optimized objective. The sampled tests in Section 6 are diagnostics.
-2. **Incomplete convergence.** Both runs with $\mathcal M^{(1)}$ free at $(6,4)$ stop at the iteration cap. The reported objectives are preliminary. The analytic argument in Section 4 uses no solver status or numerical tolerances.
+1. **Numerical accuracy.** The second grid in [verification_report.json](verification_report.json) shows negative values down to $-6.09\times10^{-4}$ for the pure $hhhh$ candidate at $(7,8)$ and $-6.00\times10^{-4}$ for the coupled candidate with $\mathcal M^{(1)}=0$ at $(6,4)$. These are residuals on rescaled rows. They do not bound the error in an optimized objective. The sampled tests in Section 6 are diagnostics.
+2. **Incomplete convergence.** With $\mathcal M^{(1)}$ free at $(6,4)$, the pure gluon run reached the cutting-plane cap and the coupled solver failed. The earlier coupled objective is withdrawn. The analytic argument in Section 4 uses no solver status or numerical tolerances.
 3. **Primal question.** We have no construction here of a $Y=0,H>0$ amplitude for $SO(32)$ or $E_8$ in $D=10$. Tests of the small-$n_V$ candidate cover only finitely many levels. Even an isolated point at $Y=0$ would require a further argument about access from $Y>0$ in the presence of the nonlinear mixed pole relation.
-4. **Additional mixed crossing rule.** With $ghgh(+-)\leftrightarrow gghh(+-)$ crossing, $2h_K+h_X\ge0$ alone does **not** imply $h_K\ge0$. For example, $h_K=-1$ and $h_X=2$ saturate just that inequality. That inequality gives no separate sign proof for $h_K$. Even at $c_G=0$ the old inference $h_C\equiv0$ would require excluding cancellations first. In Section 4.2 we prove $c_G\ge0$ for precisely the proposed shifts $W_{gh}^o=2h_K+h_X$, $S_{12}=-h_X$ with no added pole and the stated $gg$ and $hh$ diagonals unchanged. The proof uses the gluon color identity and singlet PSD to test the **sum** of the three transforms. **The full physical crossing case remains open.** We have not established that its kernel and pole content satisfy those hypotheses, or that $c_G\ge0$ for a more general extension.
+4. **Additional mixed crossing rule.** With $ghgh(+-)\leftrightarrow gghh(+-)$ crossing, $2h_K+h_X\ge0$ alone does **not** imply $h_K\ge0$. For example, $h_K=-1$ and $h_X=2$ saturate just that inequality. Even at $c_G=0$ the old inference $h_C\equiv0$ would require excluding cancellations first. In Section 4.2 we prove $c_G\ge0$ for precisely the proposed shifts $W_{gh}^o=2h_K+h_X$, $S_{12}=-h_X$ with no added pole and the stated $gg$ and $hh$ diagonals unchanged. The proof uses the gluon color identity and singlet PSD to test the **sum** of the three transforms. **The full physical crossing case remains open.** We have not established that its kernel and pole content satisfy those hypotheses, or that $c_G\ge0$ for a more general extension.
 5. **Color scope.** The six-channel calculation excludes $SO(3)$. The factorwise $E_8$ calculation assumes the leading color rows in Section 4.
 6. **Polarizations.** The fixed-$e^i$ singlet model fails the $SO(32)$ heterotic check at $(n,J)=(2,0),(3,0)$ in $D=10$. A covariant $SO(9)$ projection and the full $SO(8)$ external-graviton matrices, including the high-energy behavior of the $gggh$ kernels, remain to be treated.
 
@@ -465,7 +484,7 @@ The open problem is whether the full coupled four-point amplitudes bound $G M^2/
 
 ## 9. Files and reproduction
 
-Run the following from the folder containing this document. Each script writes its outputs beside the script.
+Run the following from the folder containing this document. The scripts write their outputs beside the source. The read-only audit uses this document and the certificate JSON.
 
 ```bash
 export OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1
@@ -473,16 +492,19 @@ export BLIS_NUM_THREADS=1 NUMEXPR_NUM_THREADS=1 RAYON_NUM_THREADS=1
 python3 heterotic_and_sumrules.py
 python3 prove_nogo.py
 python3 fixed_ratio_certificate.py
+python3 audit_fixed_ratio.py
 python3 crosschecks.py
 python3 coupled_bootstrap_numerics.py
 python3 verify_certificates.py
+python3 verify_certificates.py --series
 ```
 
 * [heterotic_and_sumrules.py](heterotic_and_sumrules.py) produces [heterotic_summary.json](heterotic_summary.json) for Sections 2, 3 and 5.
 * [prove_nogo.py](prove_nogo.py) produces [nogo_certificates.json](nogo_certificates.json) for Section 4.
 * [fixed_ratio_certificate.py](fixed_ratio_certificate.py) produces [fixed_ratio_certificate.json](fixed_ratio_certificate.json) for the excluded normalization in Section 4.1. It can be run on its own with SymPy.
+* [audit_fixed_ratio.py](audit_fixed_ratio.py) checks the table, sign tests and quotient in Section 4.1 using rational arithmetic independently of SymPy.
 * [crosschecks.py](crosschecks.py) produces [crosschecks.json](crosschecks.json) with the heterotic moment sums and numerical kernel comparisons.
 * [coupled_bootstrap_numerics.py](coupled_bootstrap_numerics.py) produces [bootstrap_results.json](bootstrap_results.json) and [dual_certs.npz](dual_certs.npz).
-* [verify_certificates.py](verify_certificates.py) reads those last two files and produces [verification_report.json](verification_report.json). It can also be run on the supplied arrays without solving the programs again.
+* [verify_certificates.py](verify_certificates.py) reads those last two files and produces [verification_report.json](verification_report.json). It can also be run on the supplied arrays without solving the programs again. The optional `--series` command reads that report and checks the four Bessel dips of Section 6.3.
 
 The floating-point optimizations can vary with solver and linear algebra versions. See [README.md](README.md) for the environment and scope.

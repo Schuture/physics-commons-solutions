@@ -4,6 +4,8 @@ This evaluator shares kernel utilities with the optimizing code. It checks
 sampled finite-mass and Bessel rows and reconstructs equality residuals.
 Heterotic four-gluon states are sampled only for N=32 with M1 free.
 There is no claim of interval certification for these floating-point data.
+Use --series after the resampling run for a higher-precision check of the
+reported small-b gluon dips. It reads the stored results without editing them.
 """
 
 from functools import cache
@@ -43,6 +45,23 @@ def grid_polynomial(m2, J, D):
     return PJ_vec(J, 1.0-2.0*(ps**2)/m2, D)
 
 
+def check_basis_and_objective(tag, certs, meta, value):
+    """Reconstruct the two analytic IR moments from the saved basis."""
+    K = meta["k_max"]
+    T = certs[f"{tag}__T"]
+    if T.shape != (K, K):
+        raise ValueError(f"{tag}: wrong basis dimensions")
+    k = np.arange(1, K+1, dtype=float)
+    gravity = meta["system"] == "hhhh"
+    key = "lhs_G" if gravity else "lhs_G1"
+    pole = (2 if gravity else 1) * (T @ (1 / (k-0.5)))
+    constant = T @ (1 / (k+1.5))
+    np.testing.assert_allclose(certs[f"{tag}__{key}"], pole, atol=1e-9, rtol=1e-10)
+    np.testing.assert_allclose(certs[f"{tag}__lhs_c0"], constant, atol=1e-9, rtol=1e-10)
+    if not math.isclose(value, meta["bound"], rel_tol=1e-8, abs_tol=1e-8):
+        raise ValueError(f"{tag}: inconsistent objective")
+
+
 def verify_hhhh_cert(tag, certs, meta):
     k_max = meta["k_max"]; n_max = meta["n_max"]; D = meta["D"]
     y = certs[f"{tag}__y"]; T = certs[f"{tag}__T"]
@@ -53,6 +72,7 @@ def verify_hhhh_cert(tag, certs, meta):
 
     eq_res = abs(float(lhs_c0 @ y[:K] - 1.0))
     bound = -float(lhs_G @ y[:K])
+    check_basis_and_objective(tag, certs, meta, bound)
     y_mono0 = float((T.T @ y[:K])[0])
 
     def x_nl(m2, J):
@@ -116,6 +136,7 @@ def verify_fstu_cert(tag, certs, meta):
     ps, wt_mat = resampled_basis(T)
     K = k_max; o_h = K; o_k = K + len(hk_pairs)
     bound = -float(lhs_G1 @ y[:K])
+    check_basis_and_objective(tag, certs, meta, bound)
     y_mono0 = float((T.T @ y[:K])[0])
 
     Bh = [(a, b) for d in range(n_max + 1) for b in range(d // 2 + 1) for a in [d - 2 * b]]
@@ -310,6 +331,9 @@ def verify_coupled_cert(tag, certs, meta):
     y_u1m_norm = float(np.linalg.norm(y[sl_u1m])) if not M1_zero else 0.0
     ev0_err = abs(float(y[sl_u2.start + uk2.index((0, 0))] - one_k @ y[sl_v2m]))
 
+    # one_k is the quadrature subtraction used by the optimizer.
+    # lhs_c0 evaluates the same constant smearing by integrating powers.
+    ev0_analytic = abs(float(y[sl_u2.start + uk2.index((0, 0))] - lhs_c0 @ y[sl_v2m]))
     groups = check_coupled_equalities(
         y, n_max, lhs_G1, lhs_c0, one_k, {
             "Y": sl_u1m, "D": sl_v2m, "K": sl_k0gh, "C": sl_c0hh,
@@ -322,8 +346,7 @@ def verify_coupled_cert(tag, certs, meta):
     mono = {"D": y_mono0}
     if include_cpld:
         mono.update(K=float((T.T @ y[sl_k0gh])[0]), C=float((T.T @ y[sl_c0hh])[0]))
-    if abs(bound-meta["bound"]) > 1e-8*max(1.0, abs(bound)):
-        raise ValueError(f"{tag} inconsistent objective")
+    check_basis_and_objective(tag, certs, meta, bound)
 
     m2_grid = list(np.linspace(1.0, 2.0, 25)) + list(np.geomspace(2.1, 1e5, 16))
     J_e = list(range(0, 42, 2)) + [80, 160, 300, 600, 1000]
@@ -465,7 +488,7 @@ def verify_coupled_cert(tag, certs, meta):
     return {"tag": tag, "bound": bound, "y_mono0": y_mono0, "y_u1m_norm": y_u1m_norm,
             "eq_res": eq_res, "eq_groups": groups, "leading_powers": mono,
             "eq_delta_from_run": eq_res - meta["eq_res"],
-            "ev0_err": ev0_err, "oos_min": worst, "worst_at": worst_at,
+            "ev0_err": ev0_err, "ev0_analytic_err": ev0_analytic, "oos_min": worst, "worst_at": worst_at,
             "het_state_min": het_min if het_min < 1e8 else None, "objective_below_1": bool(bound <= 1.0)}
 
 
@@ -500,10 +523,64 @@ def main():
                 report.append(r)
                 print(f"  [VER] {tag:28s}: bound={r['bound']:+9.4f}  eq_res={r['eq_res']:.2e} ev0={r['ev0_err']:.2e}  y_m0={r['y_mono0']:.2e}  y_u1m={r['y_u1m_norm']:.2e}  OOS={r['oos_min']:.2e} at {r['worst_at']}")
 
+    saved = {name[:-3] for name in certs.files if name.endswith("__y")}
+    if not saved or saved != {v["tag"] for v in report}:
+        raise ValueError("Unrecognized or missing vectors")
     with open(HERE / "verification_report.json", "w") as f:
-        json.dump(report, f, indent=2)
+        json.dump(report, f, indent=2, allow_nan=False)
+        f.write("\n")
     print(f"\nResampled {len(report)} dual candidates -> verification_report.json")
 
 
+def check_bessel_dips():
+    """Recompute the gluon Bessel dips using integrated powers, without quadrature.
+
+    In D=10 the normalized Bessel function has Taylor coefficient
+    (-b^2/4)^j / [j! (4)_j] on p^(2j). For zero single trace the
+    corresponding row uses just the first K coefficients of the vector.
+    Restrict the Taylor calculation to modest b to control cancellation.
+    """
+    from decimal import Decimal, localcontext
+
+    def integral(b, k, terms):
+        z = -Decimal(b)**2/4
+        term, total = Decimal(1), Decimal(0)
+        for j in range(terms):
+            total += term / (Decimal(k) + Decimal("1.5") + 2*j)
+            term *= z / ((j+1)*(j+4))
+        return total
+
+    def dot(x, y):
+        return sum(Decimal(float(a))*b for a, b in zip(x, y))
+
+    def evaluate(T, y, b, terms):
+        raw = [integral(b, k, terms) for k in range(1, len(T)+1)]
+        row = [dot(t, raw) for t in T]
+        return dot(y, row) / max(map(abs, row))
+
+    report = json.loads((HERE / "verification_report.json").read_text())
+    with np.load(HERE / "dual_certs.npz") as vectors, localcontext() as ctx:
+        ctx.prec = 70
+        for item in report:
+            tag, at = item["tag"], item["worst_at"]
+            if "_M1z_" not in tag or at[0] != "b" or at[1] > 40:
+                continue
+            T = vectors[tag+"__T"]
+            y = vectors[tag+"__y"][:len(T)]
+            value = evaluate(T, y, at[1], 120)
+            delta = value - evaluate(T, y, at[1], 90)
+            diff = value - Decimal(item["oos_min"])
+            print(f"{tag} b={at[1]:.9f} series={float(value):.12g} "
+                  f"change_90_to_120={float(delta):.3g} "
+                  f"series_minus_grid={float(diff):.5g}")
+
+
 if __name__ == "__main__":
-    main()
+    import argparse
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--series", action="store_true",
+                        help="check saved small-b gluon dips without quadrature")
+    if parser.parse_args().series:
+        check_bessel_dips()
+    else:
+        main()
