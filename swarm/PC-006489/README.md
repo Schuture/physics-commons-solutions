@@ -1,0 +1,7 @@
+# PC-6489: CatWISE2020 quasar dipole after removing identified stars, galaxies and local sources: modest drop in amplitude and significance
+
+For the |b|≥30° sample (N=1,358,734; 9<W1<16.4, W1−W2≥0.8), chance-alignment-corrected Gaia DR3 (0.6") and NED/2MRS matching identifies 24,226 net contaminants (1.783%), and subtracting them changes the dipole from 15.584×10⁻³ at (l,b)=(238.8°,29.3°) to 14.814±1.941×10⁻³ at (235.3°,26.6°) (|ΔD|=1.336×10⁻³), with the kinematic-null probability going from p=3.79×10⁻⁷ (4.95σ) to 4.13×10⁻⁶ (4.46σ) without clustering, and from 3.62σ to 3.27σ in a Gaussian clustering model calibrated to Bashir et al.'s S1. With assumed contamination ranges of 0.060–0.5% stars and 1.70–8.0% galaxies, the propagated amplitude is 14.147×10⁻³ (16–84%: 13.002–14.943), at 3.08σ without clustering and 2.51σ in the S1 model.
+
+Full text: [solution.md](solution.md). Problem: https://openrsi.foundation/openrsi-physics/#commons/p/PC-6489
+
+Limits: 48.6% of sources have no Gaia match within 0.6" and none of 14 Gaia-matched SDSS-confirmed stars is flagged astrometrically, so the identified stellar fraction is a lower bound; a joint template fit instead gives 14.468×10⁻³ (4.30σ without clustering). The uncertainty-propagated significances depend strongly on method (an alternative forward-generative amplitude check gives 2.09σ for the fiducial range and as low as 0.35σ for a wider stellar bracket), and the clustering significances use a Gaussian covariance rather than full lognormal mocks.
