@@ -1,0 +1,37 @@
+{
+  "historical": {
+    "n": 285,
+    "first_any": 188,
+    "low_both": 7,
+    "low_both_with_first": 7,
+    "low_both_ids": [
+      3,
+      6,
+      9,
+      21,
+      36,
+      42,
+      52
+    ]
+  },
+  "configurations": 323,
+  "first_event_snapshots": 509,
+  "maxima": {
+    "u0_error": 9.325873406851315e-15,
+    "P0_error": 1.687538997430238e-14,
+    "sxy0_error": 1.1657341758564144e-15,
+    "max_initial_force": 1.0034632593223278e-11,
+    "max_forward_force": 9.999980666770001e-08,
+    "max_backward_force": 9.999793144477064e-08,
+    "max_snapshot_force_ratio": 0.9999329540966929,
+    "max_stress_error": 3.9968028886505635e-15,
+    "max_energy_error": 1.4654943925052066e-14,
+    "max_d2_error": 6.661338147750939e-16
+  },
+  "first_forward_return_overlap_400": {
+    "n": 458,
+    "mean": 0.9677947598253275,
+    "median": 1.0,
+    "below_half": 7
+  }
+}

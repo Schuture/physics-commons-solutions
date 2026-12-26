@@ -1,0 +1,10 @@
+{
+  "signs": 20,
+  "with_event": 16,
+  "with_event_half": 16,
+  "total_drops": 46,
+  "total_drops_half": 52,
+  "event_both_grids": 16,
+  "first_within_one_step": 15,
+  "median_top5_overlap": 1.0
+}

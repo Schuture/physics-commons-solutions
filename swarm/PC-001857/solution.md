@@ -1,108 +1,202 @@
-# Predicting Local Plastic Weakness Across 2D Glass Formers from Unloaded Geometry (PC-001857)
+# Locating early shear rearrangements from unloaded geometry in 2D glass models
 
-## Summary
+**PC-001857 · Partial result.** We ask a local ranking question. Given only an unloaded configuration, which particles will lie in neighborhoods that retain the largest nonaffine displacement after the first detected rearrangement? We measure this conditional on observing an event under each shear sign. A second analysis retains the posted cumulative displacement target, which can include reversible motion. Neither score estimates the probability that a whole sample will yield.
 
-We test whether purely **static, unloaded (`t=0`) geometric descriptors**—using zero vibrational modes, zero Hessian, zero forces, zero stresses, and zero energies—trained on **one** 2D glass former transfer **zero-shot** to predict early irreversible plastic rearrangements under athermal quasistatic shear (AQS) in **distinct** 2D glass formers.
+**223 of 285 new 400-particle samples** showed an event in both directions. We require a stress drop and a failure to return to the preceding configuration when that increment is reversed. Using 72 features of the unloaded positions and box, logistic regression ranked the top 5% of the two-sign first-event residual with mean held-out **ROC-AUC 0.630 within an ensemble and 0.582 across ensembles**. Eleven of 12 directed transfers among four ensembles exceeded 0.5. Removing radial shells gave 0.578 in transfer. A single angular mismatch using particle diameters gave 0.613. The fifth ensemble, `PIPL_lo`, had no sample with confirmed events in both directions. We withdraw the earlier claim of a plastic signal there.
 
-We generate **323 independent equilibrated 2D configurations (152,912 particles)** across five genuinely distinct glass-forming ensembles at $N=400$ (`KA2D`, `KAWCA2D`, `PIPL_hi`, `PIPL_lo`, `HARM2D`) plus three $N=1024$ size-convergence controls (`PIPL_lo_1024`, `HARM_1024`, `KAWCA_1024`), using a verified double-precision C++ Lees-Edwards AQS engine (`glass2d.hpp`, `gen_aqs.cpp`).
+## 1. Samples and protocol
 
-Key findings (scoped strictly to these 2D models and AQS protocol):
-1. **Zero-shot cross-glass transfer succeeds cleanly without leakage:** With strict configuration-level 70/30 splits and primary target `y_cum3_iso` (top 5% of symmetrized $\pm\gamma_{xy}$ early nonaffine squared displacement $D^2_{\rm min}$ normalized per config):
-   - A 72-feature **100% species-blind** (`r1`-scaled) L2 logistic regression predictor achieves mean within-glass held-out **AUC = 0.677** (`0.636–0.746`, Spearman $\rho = 0.258$, precision@5% = 0.147, 2.9× lift) and mean zero-shot cross-glass (20 off-diagonal pairs) **AUC = 0.601** ($\rho = 0.150$, precision@5% = 0.097, 1.9× lift; 19/20 pairs $>0.50$).
-   - **Removing the 22 radial-shell features** (`rad_*`, `cg_rad_d6`) to leave **50 intrinsically scale-free species-blind features** (`vor + boo + topo + cg`: Voronoi morphology, bond-orientational angular gaps/fabric, Delaunay $\alpha$-complex void persistence, and coarse-grained averages) **eliminates the only failure mode** (`KAWCA2D -> HARM2D`: `0.457 -> 0.546`), raising mean off-diagonal transfer to **AUC = 0.613** ($\rho = 0.168$, **20/20 pairs $> 0.50$**, min = `0.546`), with virtually zero within-glass loss (`0.677 -> 0.675`).
-   - Adding true particle diameters in a **single coarse-grained steric-mismatch scalar** $\bar{\Theta}_i$ (Tong–Tanaka-like angular discrepancy, `motif_theta`, 1 feature!) achieves **diag AUC = 0.675, zero-shot xfer AUC = 0.675 (`xfer_gap = 0.000`), $\rho = +0.281$, precision@5% = 0.145 (2.9× lift)** with the same positive sign across all 5 $N=400$ glasses (`KA2D +0.160, KAWCA2D +0.220, PIPL_hi +0.329, PIPL_lo +0.444, HARM2D +0.287`) and all 3 $N=1024$ glasses (`+0.149, +0.212, +0.448`).
-2. **What fails to transfer:** Classic single-feature local packing motifs fail cross-glass transfer completely: hexatic order $|\psi_6|$ (`xfer AUC = 0.485`, $\rho = -0.020$), Voronoi free area $\ln(A_i/\langle A\rangle)$ (`0.498`, $\rho = -0.003$), and coordination number $z_i$ (`0.521`, $\rho = +0.010$). Among feature families, radial symmetry functions `rad` transfer worst (`0.563`, $\rho = 0.081$), whereas `topo` (`0.607`, gap `0.027`), `cg` (`0.602`, $\rho = 0.157$), `vor` (`0.599`, gap `0.030`), and `boo` (`0.599`, gap `0.032`) transfer robustly. Among classifiers, regularized `logreg` (`0.601`, $\rho = 0.150$) and shallow `gbm` (`0.602`, $\rho = 0.139$) substantially outperform `mlp` (`0.544`, $\rho = 0.077$).
-3. **Zero-shot cross-size transfer ($N=400 \to N=1024$, 2.56× larger boxes, 15 pairs):** Mean zero-shot AUC reaches **0.628** (`iso_all`), **0.639** (`no_rad`), and **0.685** (`motif_theta`, with `0.780` on `PIPL_lo_1024`, `0.689` on `HARM_1024`, `0.587` on `KAWCA_1024`).
+The posted folder included summary tables and the generator, but omitted its required header and unloaded snapshots. This revision supplies a replacement `glass2d.hpp` and **new realizations** with the posted model families, sizes and sample counts. Only one full generation example had been specified. The initial conditions, preparation details and minimizer here are explicit choices. Changes in AUC from the earlier submission cannot be attributed solely to the detector. [The file inventory](posted_record.json) identifies the input record. The historical measurements are used only to check the review.
 
-## 1. Glass Formers & AQS Protocol
+There are 285 configurations of 400 particles and 38 of 1,024, totaling 152,912 particles. The five small ensembles represent four interaction models, with two preparations of the polydisperse model. The initial states are finite Monte Carlo preparations quenched to force balance at zero applied strain. They can carry residual shear stress. We make no assumption of thermal equilibration.
 
-All configurations are generated with `glass2d.hpp` + `gen_aqs.cpp` (verified earlier against central finite differences at $\gamma=0.07$ Lees-Edwards strain: force err $\le 3.4\times 10^{-7}$, $\sigma_{xy}$ err $\le 3.6\times 10^{-10}$, Hessian err $\le 7.7\times 10^{-7}$, cell-vs-brute err $\le 2.5\times 10^{-12}$), equilibrated via NVT (or Swap MC for `PIPL_lo`), minimized to $f_{\rm max} \le 10^{-11}$, saved strictly as unloaded `t=0` positions/box (`c*.cfg`), and then sheared independently in **both** $+\gamma_{xy}$ and $-\gamma_{xy}$ directions under AQS (`dgamma=1e-3, gamma_max=0.05, gamma_fixed=0.03, ftol=1e-7` for `KA2D/KAWCA2D/PIPL_hi/PIPL_lo/HARM_1024/KAWCA_1024/PIPL_lo_1024`; `dgamma=5e-4, gamma_max=0.06, gamma_fixed=0.03, ftol=1e-8` for `HARM2D`).
+| Ensemble | $N$ | Samples | Density | Final $T_p$ | Final sweeps | Swap fraction |
+|---|---:|---:|---:|---:|---:|---:|
+| KA2D | 400 | 38 | 1.2 | 0.45 | 500 | 0 |
+| KAWCA2D | 400 | 55 | 1.2 | 0.45 | 500 | 0 |
+| PIPL_hi | 400 | 50 | 1 | 0.50 | 500 | 0 |
+| PIPL_lo | 400 | 55 | 1 | 0.06 | 2,400 | 0.25 |
+| HARM2D | 400 | 87 | 0.88 | 0.005 | 500 | 0 |
+| PIPL_lo_1024 | 1,024 | 12 | 1 | 0.06 | 2,400 | 0.25 |
+| HARM_1024 | 1,024 | 20 | 0.88 | 0.005 | 500 | 0 |
+| KAWCA_1024 | 1,024 | 6 | 1.2 | 0.45 | 500 | 0 |
 
-| Ensemble | Potential / Composition | $N$ | $n_{\rm cfg}$ | $r_1$ | $G_{\rm init}$ | $u_0$ | $P_0$ | Yield frac ($+$/$-$) | Mean drops ($+$/$-$) |
-|---|---|---:|---:|---:|---:|---:|---:|---:|---:|
-| `KA2D` | Binary 65:35 non-add LJ ($C^2$, $r_c=2.5\sigma$, $T_p=0.45$) | 400 | 38 | 0.871 | 22.29 | $-2.894$ | 6.438 | 1.00 / 1.00 | 9.90 / 7.37 |
-| `KAWCA2D` | Binary 65:35 repulsive WCA ($r_c=2^{1/6}\sigma$, $T_p=0.45$) | 400 | 55 | 0.869 | 22.17 | 0.340 | 8.807 | 1.00 / 1.00 | 8.67 / 9.26 |
-| `PIPL_hi` | Polydisperse $r^{-12}$ ($C^2$, $T_p=0.50$, no swap) | 400 | 50 | 0.998 | 5.98 | 0.258 | 3.117 | 1.00 / 1.00 | 6.64 / 6.98 |
-| `PIPL_lo` | Polydisperse $r^{-12}$ ($C^2$, $T_p=0.06$, 25% swap MC) | 400 | 55 | 1.027 | 7.03 | 0.170 | 2.325 | 0.40 / 0.44 | 1.53 / 1.26 |
-| `HARM2D` | Binary 50:50 harmonic 1:1.4 ($\rho=0.88$, $T_p=0.005$) | 400 | 87 | 1.122 | 0.110 | 0.008 | 0.073 | 1.00 / 1.00 | 4.93 / 5.94 |
-| `PIPL_lo_1024` | Same as `PIPL_lo` | 1024 | 12 | 1.023 | — | — | — | — | — |
-| `HARM_1024` | Same as `HARM2D` | 1024 | 20 | 1.120 | — | — | — | — | — |
-| `KAWCA_1024` | Same as `KAWCA2D` | 1024 | 6 | 0.869 | — | — | — | — | — |
+We use reduced units for each model and write $q=r/d_{ij}$. Potentials are zero outside their cutoffs.
 
-Stress-drop thresholds: `dsig_th=4e-3, du_th=1e-5` (hard potentials) and `4e-4, 5e-7` (`HARM2D`). Falk–Langer $D^2_{\rm min}$ cutoff: `2.5` (`2.8` for `HARM2D`). Note honestly that ultra-stable `PIPL_lo` yields within $\gamma \le 0.05$ in only 40% ($+$) / 44% ($-$) of configs (unyielded configs contribute their $0\to 0.05$ elastic nonaffine displacement field to `y_cum3_iso`); on the 7/55 configs yielding in *both* directions, $\bar{\Theta}_i$ still gives `rho(y_drop1_iso) = +0.415, AUC = 0.719`, confirming the signal is genuinely plastic rather than purely elastic.
+- **KA2D and KAWCA2D** use a nominal 65:35 binary mixture with $d_{AA},d_{AB},d_{BB}=(1,0.8,0.88)$ and $\epsilon_{AA},\epsilon_{AB},\epsilon_{BB}=(1,1.5,0.5)$. KA2D uses $4\epsilon_{ij}(q^{-12}-q^{-6})$ smoothed at 2.5. KAWCA2D uses the same pair energy shifted by $+\epsilon_{ij}$ up to $2^{1/6}$.
+- **PIPL** uses $q^{-12}$ smoothed at 1.25 with $d_{ij}=(d_i+d_j)(1-0.2|d_i-d_j|)/2$. Diameters are the equally spaced mid-quantiles of $p(d)\propto d^{-3}$, with endpoint ratio 0.449 and continuum mean one, following the model in [Ozawa et al.](https://journals.aps.org/prresearch/abstract/10.1103/PhysRevResearch.2.023203). For both smoothed potentials we subtract the second-order Taylor polynomial in $q^2$ about the cutoff, making the potential and its first two radial derivatives vanish there.
+- **HARM** uses equal counts of diameters 1 and 1.4, $d_{ij}=(d_i+d_j)/2$, and $(1-q)^2/2$ up to 1.
 
-## 2. Static Unloaded Geometric Features & Zero-Leakage Protocol
+After minimizing with a stopping criterion of $\max_i|\mathbf f_i|\le10^{-11}$, we save the unloaded geometry. Independent copies of that minimum are sheared at zero temperature in the two directions $s=\pm1$. Every step applies $x\gets x+s\,\delta\gamma\,y$ with the corresponding Lees–Edwards boundary shift, then minimizes at fixed box strain. The maximum force tolerance is $10^{-7}$, except $10^{-8}$ for HARM2D at 400. Both branches run to the full stated limit, including any steps after the third event. The previous stopping rule truncated the count window once both the third event and strain 0.03 had been reached.
 
-Features read **only** `c*.cfg` (positions $x, y$, box $L$; particle diameters $\sigma_i$ enter *exclusively* in `aware_*`/`motif_theta`). Distances are scaled by the config's first $g(r)$ peak $r_1$ (primary) or left unscaled (`raw` ablation), or unsupervised z-standardized per glass (`r1_z` ablation, zero labels used):
-- **`vor` (12 features):** normalized Voronoi area, $\ln A_i$, circularity $4\pi A/P^2$, $z_i$, edge-length CV/min/max, centroid-to-particle offset $|c_i-r_i|/\sqrt{A_i}$, min/max/CV vertex circumradii, polygon shape anisotropy.
-- **`boo` (13 features):** Voronoi-edge-weighted $|\psi_k|$ ($k=4,5,6,7,8,10,12$), neighbor hexatic coherence, $|\psi_6|-\langle|\psi_6|\rangle_{\rm nbr}$, max/std angular gap, angular entropy, bond-fabric magnitude $\|Q\|$.
-- **`topo` (12 features):** Exact Delaunay $\alpha$-complex void circumradii and birth–death persistence gaps (2D analog of persistent-homology voids in Minamitani et al., Nat. Commun. 16, 8226, 2025), triangle min/max angle & obtuse fraction, bond-length CV/skew, neighbor area/$z$ mismatches.
-- **`rad` (21 features):** Gaussian radial symmetry functions $G_m^R$ ($\mu_m \in [0.75, 2.45]\,r_1$, $w=0.08$), ranked NN distances $d_1,d_3,d_5,d_6,d_7,d_{12}$, gaps, local counts.
-- **`cg` (14 features):** Gaussian coarse-grained ($\ell_{\rm cg}=1.2\,r_1$) averages of 14 core isotropic scalars (13 non-radial + `rad_d6`).
-- **`motif_theta` (1 feature, radius-aware):** Coarse-grained Tong–Tanaka-like angular discrepancy $\bar{\Theta}_i$ (computed with additive contact-angle approximation $0.5(\sigma_i+\sigma_j)$, so it is conservative on non-additive `KA2D`/`KAWCA2D`/`PIPL`!).
-- **`ori_*` (6 features):** Shear-aligned components (`vor_inertia_xy`, `Q_xy`, `sin4`, `cos4`, `sin2`, `cos2`) tested separately against $+\gamma_{xy}$ vs $-\gamma_{xy}$.
+| Runs | $\delta\gamma$ | $\max\lvert\gamma\rvert$ | Stress threshold $\tau$ | Neighborhood cutoff $R$ |
+|---|---:|---:|---:|---:|
+| KA, WCA and PIPL at either size | 0.001 | 0.05 | 0.004 | 2.5 |
+| HARM2D | 0.0005 | 0.06 | 0.0004 | 2.8 |
+| HARM_1024 | 0.001 | 0.05 | 0.0004 | 2.8 |
 
-Splits are **strictly grouped by `cfg_id`** (70% train / 30% test inside each glass); 95% confidence intervals use configuration-level bootstrap (200–400 resamples).
+## 2. Detecting and checking events
 
-## 3. Main Results: Cross-Glass Transfer Matrices (`N=400`, `logreg`, `y_cum3_iso` top 5%)
+For energy per particle $u=U/N$, density $\rho=N/L^2$ and shear stress $\sigma_{xy}=L^{-2}\partial U/\partial\gamma$, the leading elastic change is $\Delta u\simeq s\sigma_{xy}\delta\gamma/\rho$. A step that unloads residual stress can lower energy while the signed stress **rises**. In the posted metadata 188/285 samples have a first-step flag in at least one direction. This includes all seven `PIPL_lo` samples reported to yield in both directions. The historical record contains no reversal data. See `historical_first.csv` and `audit.py`.
 
-**Species-blind scale-free (`no_rad`: 50 features `vor+boo+topo+cg`, zero radii/types) — 20/20 off-diagonal $> 0.50$, mean xfer AUC = 0.613, $\rho = 0.168$, min = 0.546:**
+For positions $A,B$ we use the [Falk–Langer](https://journals.aps.org/pre/abstract/10.1103/PhysRevE.57.7192) least-squares residual per neighbor
 
-| Train $\backslash$ Test | `HARM2D` | `KA2D` | `KAWCA2D` | `PIPL_hi` | `PIPL_lo` |
-|---|---:|---:|---:|---:|---:|
-| `HARM2D` | **0.659** | 0.549 | 0.616 | 0.605 | 0.695 |
-| `KA2D` | 0.566 | **0.672** | 0.675 | 0.609 | 0.618 |
-| `KAWCA2D` | 0.546 | 0.647 | **0.658** | 0.606 | 0.593 |
-| `PIPL_hi` | 0.577 | 0.610 | 0.639 | **0.639** | 0.692 |
-| `PIPL_lo` | 0.593 | 0.566 | 0.598 | 0.653 | **0.748** |
+$$
+D_i^2(A,B)=\min_F\frac{1}{|\mathcal N_i(A)|}
+\sum_{j\in\mathcal N_i(A)}
+\|\mathbf r_{ij}(B)-F\mathbf r_{ij}(A)\|^2 .
+$$
 
-**All 72 species-blind `r1`-scaled features (`iso_all`, incl. `rad`) — 95% bootstrap CIs for representative rows:**
-- `KA2D -> KA2D` `0.671 [0.625, 0.723]`, `-> KAWCA2D` `0.673 [0.624, 0.721]`, `-> PIPL_hi` `0.622 [0.548, 0.691]`, `-> PIPL_lo` `0.583 [0.542, 0.625]`, `-> HARM2D` `0.585 [0.551, 0.620]`.
-- `PIPL_hi -> KA2D` `0.611 [0.551, 0.676]`, `-> KAWCA2D` `0.638 [0.588, 0.682]`, `-> PIPL_hi` `0.636 [0.574, 0.692]`, `-> PIPL_lo` `0.692 [0.626, 0.748]`, `-> HARM2D` `0.587 [0.545, 0.624]`.
-- `HARM2D -> KA2D` `0.556 [0.500, 0.609]`, `-> KAWCA2D` `0.616 [0.574, 0.664]`, `-> PIPL_hi` `0.603 [0.553, 0.652]`, `-> PIPL_lo` `0.691 [0.633, 0.744]`, `-> HARM2D` `0.668 [0.628, 0.705]`.
-- **Single failure mode when `rad` is included:** `KAWCA2D -> HARM2D` drops to `0.457` (`rho=-0.011`) because radial peak shifts conflict across `r_c=2^{1/6}` WCA vs soft harmonic cores; removing `rad` restores it to `0.546`.
+Here $\mathcal N_i(A)$ contains all neighbors within $R$ in the reference state. Relative vectors use the sheared periodic images appropriate to their own state. $F$ is an unrestricted local $2\times2$ matrix.
 
-**Scaling ablation (all 72 `iso_all` features, 20 off-diagonal pairs):**
-- `raw`: diag `0.679`, xfer `0.603`, $\rho = 0.149$, min `0.504` (20/20 $>0.50$).
-- `r1`: diag `0.677`, xfer `0.602`, $\rho = 0.150$, min `0.457` (19/20 $>0.50$).
-- `r1_z`: diag `0.677`, xfer `0.586`, $\rho = 0.135$, min `0.511` (20/20 $>0.50$).
-*Honest interpretation:* `raw` and `r1` perform almost identically because 50/72 features are already intrinsically dimensionless and $r_1$ spans only $\pm 13\%$ (`0.869–1.122`) across these 5 glasses; `r1_z` slightly degrades transfer because unsupervised standardization amplifies noisy glass-specific radial features.
+For each step from minimum $A$ to minimum $B$, record the signed stress change $d=s[\sigma_{xy}(B)-\sigma_{xy}(A)]$. If $d<-\tau$, reverse the affine increment **on a copy** of $B$ and minimize again at the strain of $A$, obtaining $C$. The step counts once if
 
-**Top universally consistent single features (identical Spearman sign across all 5 $N=400$ glasses):**
-1. `aware_cg_aware_theta` (radius-aware steric mismatch $\bar{\Theta}_i$): `KA2D +0.160`, `KAWCA2D +0.220`, `PIPL_hi +0.329`, `PIPL_lo +0.444`, `HARM2D +0.287`.
-2. `cg_topo_bond_cv` (species-blind): `+0.231, +0.213, +0.222, +0.255, +0.137`.
-3. `cg_boo_max_dth` (species-blind max angular gap): `+0.137, +0.162, +0.234, +0.308, +0.172`.
-4. `cg_boo_Q_mag` (species-blind bond-fabric anisotropy): `+0.110, +0.122, +0.225, +0.321, +0.146`.
-5. `cg_vor_circ` (species-blind Voronoi circularity): `-0.166, -0.207, -0.202, -0.177, -0.094`.
-6. `cg_topo_alpha_pers_max` (species-blind Delaunay void persistence): `+0.186, +0.145, +0.094, +0.136, +0.095`.
+$$
+d<-\tau \quad\text{and}\quad \max_i D_i^2(A,C)>10^{-5}.
+$$
 
-**Feature-group ablation (`N=400`, `logreg`, mean diag / off-diag xfer AUC / xfer $\rho$ / p@5% / gap):**
-`motif_theta` (`0.675 / 0.675 / 0.281 / 0.145 / 0.000`), `aware_all` (`0.704 / 0.639 / 0.209 / 0.120 / 0.065`), `topo` (`0.634 / 0.607 / 0.126 / 0.089 / 0.027`), `cg` (`0.662 / 0.602 / 0.157 / 0.094 / 0.059`), `iso_all` (`0.677 / 0.601 / 0.150 / 0.097 / 0.076`), `vor` (`0.629 / 0.599 / 0.109 / 0.095 / 0.030`), `boo` (`0.630 / 0.599 / 0.113 / 0.092 / 0.032`), `iso_nocg` (`0.663 / 0.586 / 0.110 / 0.091 / 0.077`), `rad` (`0.615 / 0.563 / 0.081 / 0.080 / 0.053`), `motif_z` (`0.521 / 0.521 / 0.010 / 0.054 / 0.000`), `motif_area` (`0.531 / 0.498 / -0.003 / 0.039 / 0.033`), `motif_psi6` (`0.538 / 0.485 / -0.020 / 0.031 / 0.053`).
+Energy is logged only. The forward run continues from $B$. To test the reported first-step problem, we also reverse the first increment of each sign regardless of the stress change. The event count is the number of strain increments meeting the test. The reported “yield fraction” is the fraction with at least one such increment in that sign. Bulk yielding would require a separate definition. Multiple rearrangements during an increment can merge. Small or stress-compensated events may be missed, and failing to return on this short cycle does not imply permanence on a longer unloading path.
 
-**Target sensitivity (`N=400`, mean xfer / diag AUC):** `y_fixed_iso` (`0.609 / 0.698`), `y_cum3_iso` (`0.601 / 0.677`), `y_drop1_p` (`0.587 / 0.653`), `y_drop1_iso` (`0.580 / 0.650`).
+For example, the first positive step of `PIPL_hi` configuration 0 gives $\Delta u=-4.046\times10^{-5}$, $d=+0.006045$ and $\max D_i^2(A,C)=2.07\times10^{-14}$. The old energy rule fires. The first accepted event is step 5, with $d=-0.04006$ and residual 0.1768. In `PIPL_lo` configuration 43, positive step 50 instead has $\Delta u=+3.586\times10^{-4}$, $d=-0.01577$ and residual 0.004433. A net energy loss is unnecessary for this test.
 
-**Training sample-count convergence (`src=KA2D`, `iso_all` AUC):**
-`n_train_cfg = 5 -> 10 -> 20 -> 26`: `KA2D` (`0.608 -> 0.649 -> 0.664 -> 0.671`), `KAWCA2D` (`0.633 -> 0.659 -> 0.661 -> 0.673`), `PIPL_hi` (`0.539 -> 0.562 -> 0.611 -> 0.622`), `PIPL_lo` (`0.492 -> 0.504 -> 0.565 -> 0.583`), `HARM2D` (`0.505 -> 0.545 -> 0.583 -> 0.585`).
+### Revised yield fractions and counts
 
-**Orientation test (honest negative):** Adding low-order 1-particle orientation terms (`ori_plus_iso`) trained on $+\gamma_{xy}$ `drop1` yields only `+0.00` to `+0.02` AUC change over `iso_all` (e.g., `PIPL_lo`: `0.732 -> 0.753` on `+`, `0.752 -> 0.751` on `-`), far weaker than the orientation-resolved CNN representation of Fan & Ma (Nat. Commun. 12, 1506, 2021).
+The two directional columns count configurations with a confirmed event. “Both” requires at least one per sign, and “Both ≥3” requires at least three per sign. The mean numbers of accepted increments include zeros. The last column counts configurations flagged at the first step in either sign by each rule **on these same new trajectories**. The posted rule accepted $d<-\tau$ or $\Delta u<-u_*$ with $u_*=10^{-5}$ for KA, WCA and PIPL and $5\times10^{-7}$ for HARM.
 
-**Figures:** `transfer_heatmaps.png`, `train_convergence.png`.
+| Ensemble | $n$ | Positive | Negative | Both | Both ≥3 | Drops + / − | Mean + / − | First, old → new |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| KA2D | 38 | 38 (100%) | 37 (97.4%) | 37 | 13 | 108 / 115 | 2.84 / 3.03 | 37 → 4 |
+| KAWCA2D | 55 | 55 (100%) | 55 (100%) | 55 | 50 | 270 / 275 | 4.91 / 5.00 | 48 → 7 |
+| PIPL_hi | 50 | 50 (100%) | 49 (98.0%) | 49 | 15 | 146 / 131 | 2.92 / 2.62 | 45 → 3 |
+| PIPL_lo | 55 | 4 (7.3%) | 1 (1.8%) | 0 | 0 | 5 / 1 | 0.09 / 0.02 | 32 → 0 |
+| HARM2D | 87 | 86 (98.9%) | 83 (95.4%) | 82 | 17 | 205 / 199 | 2.36 / 2.29 | 30 → 1 |
+| **All 400** | **285** | **233 (81.8%)** | **225 (78.9%)** | **223** | **95** | **734 / 721** | **2.58 / 2.53** | **192 → 15** |
+| PIPL_lo_1024 | 12 | 4 (33.3%) | 2 (16.7%) | 1 | 0 | 5 / 3 | 0.42 / 0.25 | 5 → 0 |
+| HARM_1024 | 20 | 17 (85.0%) | 16 (80.0%) | 14 | 0 | 32 / 32 | 1.60 / 1.60 | 13 → 0 |
+| KAWCA_1024 | 6 | 6 (100%) | 6 (100%) | 6 | 6 | 41 / 31 | 6.83 / 5.17 | 6 → 0 |
 
-## 4. Limitations & Open Directions
+Across 40,680 forward increments at $N=400$, the earlier rule would count 3,277 flags with its early stop or 4,192 over the full window. In that full window 1,530 steps pass the stress test and **1,455** also fail to return. The other 75 stress drops reverse below threshold. Of 570 first increments (two per sample), 204 would pass the old rule, including 189 on energy alone. **180 of those 189 return below threshold.** All 180 have a negative leading elastic work term ($s\sigma_{xy}(0)<0$) and 178 have $d>0$. These observations are consistent with the elastic work term above.
 
-- **2D only:** 3D glass formers (metallic glasses, network silica, covalent amorphous silicon) remain to be tested with the 3D equivalents of $\bar{\Theta}_i$, bond-length irregularity, angular gaps, and Delaunay $\alpha$-complex void persistence.
-- **Moderate AUC (~0.61–0.68 vs ~0.75–0.85 for Hessian/vibrational indicators in Richard et al., PRM 2020):** Purely static scalar geometry omits long-range elastic coupling and orientation-resolved shear susceptibility; higher-order equivariant GNNs/CNNs could raise transfer AUC further.
-- **Additive contact-angle approximation in $\bar{\Theta}_i$:** Using exact non-additive $\sigma_{ij}$ (which requires pair potential info) was deliberately avoided to keep `motif_theta` potential-blind; on `KA2D`/`KAWCA2D`, $\bar{\Theta}_i$ may be even stronger with exact $\sigma_{ij}$.
-- **Ultra-stable `PIPL_lo` yield fraction:** Only 40%–44% yielded within $\gamma \le 0.05$ (`7/55` in both directions), though the yielded-only subset retains strong signal ($\rho=0.415, {\rm AUC}=0.719$).
-- **Finite sample size on `KAWCA_1024`:** 6 configs (6,144 particles) in the $N=1024$ cross-size control (`HARM_1024`: 20 cfgs, `PIPL_lo_1024`: 12 cfgs).
+Among all first increments outside the stress screen, 14 have a large return residual, including nine of the energy-only flags. The stress screen misses these motions. See [event_summary.csv](event_summary.csv), [first_steps.csv](first_steps.csv) and [events.csv](events.csv).
 
-## 5. Reproducibility
+![First-step stress changes and residuals for the same 285 samples, with old and corrected flag counts](first_steps.png)
+
+### Checks on the detector
+
+**Numerics.** Independent NumPy calculations from the saved positions reproduce the forward, cumulative-to-first and returned fields for all 509 first events across both sizes, with largest absolute discrepancy $6.67\times10^{-16}$ or less. The maximum stress discrepancy for those snapshots is below $4.0\times10^{-15}$. Recomputing forces at zero strain across all 323 samples gives a maximum of $1.0035\times10^{-11}$, about $3.5\times10^{-14}$ above the solver’s nominal tolerance. The four-model finite-difference checks at strain 0.071 give maximum force and stress derivative errors below $4.69\times10^{-8}$ and $2.72\times10^{-9}$ respectively. Affine shear alone gives maximum $D_i^2<2.10\times10^{-29}$. See [audit.json](audit.json) and [engine_checks.json](engine_checks.json).
+
+**Thresholds.** At $N=400$ the largest residual after reversing rejected stress candidates is $1.49\times10^{-12}$ and the smallest accepted one is $1.19\times10^{-5}$. Using return cutoffs $10^{-6}$ and $10^{-4}$ at the same stress screen gives 1,455 and 1,449 accepted steps. All six steps lost at the higher cutoff occur after the first event in their direction. The smallest value of $\max_i D_i^2(A,C)$ among first events is $1.092\times10^{-4}$, so the same trajectories give identical first-event labels throughout this return-cutoff range. Doubling the stress thresholds at the primary return cutoff gives 1,183 accepted steps. This last comparison concerns counts only. We did not reverse every subthreshold step after the first increment.
+
+**Location.** For each of 458 first events at $N=400$ we compared the 20 particles with the largest $D_i^2(A,B)$ to the 20 with the largest $D_i^2(A,C)$. The mean overlap is 96.8% and the median is 100%. Seven events have less than half in common. Reversal can itself produce motion, so the locations need not coincide.
+
+**Resolution.** We re-sheared the same unloaded configurations 0 and 1 of each small ensemble at half the strain increment (`step_refinement.csv`). Both grids detected events on the same 16 of 20 sign branches. The total count changed from 46 to 52, and 15 of those 16 first strains agreed within one original increment. For each branch with events on both grids we compared the two sets of 20 highest return residuals at its first event. The median overlap over all 16 was 20/20, but it fell to 1/20 on the negative branch of KA2D 0 and 0/20 on the positive branch of KAWCA2D 1. In the latter case the first strain shifted from 0.030 to 0.001. The coarse first step had residual 0.00205 but $d=-0.000608$, short of the 0.004 stress threshold. We report results at the stated resolution without assuming convergence.
+
+## 3. Targets and unloaded predictors
+
+For each direction divide the selected field by its own particle median, floored at $10^{-18}$. For two signs take the logarithm of one plus their arithmetic mean, as in the posted evaluation. For one sign use its normalized field alone inside the same transformation. The positive class is the top 5% **within each configuration**, using the 95th percentile. This selects 20 particles at 400 and 52 at 1,024. A single rearrangement can place several neighborhoods in this class.
+
+| Target | Field per sign | Eligibility |
+|---|---|---|
+| `y_cycle1_iso` | $D_i^2(A,C)$ at the first confirmed step, comparing equal strains | First event in each sign |
+| `y_drop1_iso` | $D_i^2(A,B)$ across the same forward step, including any elastic contribution | First event in each sign |
+| `y_drop1_p` and `y_drop1_m` | Forward step for just that sign | Event in that sign |
+| `y_cum3_iso` | Zero strain to just after the third confirmed step, or to the limit if fewer than three | All configurations, mixed displacement |
+| `y_fixed_iso` | Zero strain to absolute strain 0.03 | All configurations, mixed displacement |
+
+A missing first event has a missing field. **No end-of-run displacement substitutes for a first event.** `y_cycle1_later` excludes configurations with an accepted first step in either sign. `y_cum3_both1` uses the same eligible samples as the first-event analysis and `y_cum3_both3` requires at least three events per sign. Even there the accumulated displacement contains elastic deformation. The suffix `iso` denotes averaging over two signs of one shear plane only.
+
+The inputs use unloaded particle centers and the box. There are no forces, stresses, energies, Hessians, modes or deformed coordinates in the predictor. The primary length scale $r_1$ comes from each unloaded sample's smoothed pair-distance histogram, choosing the largest peak between 0.55 and 1.35 times $L/\sqrt N$. All Voronoi neighborhoods are periodic and unweighted by particle size.
+
+| Set | What is measured |
+|---|---|
+| `iso_all` | 72 columns. 12 Voronoi cell descriptors, 13 bond-angle and fabric descriptors, 12 local Delaunay and bond statistics, 21 radial descriptors and 14 neighborhood averages. |
+| `no_rad` | 50 columns after removing the 21 radial columns and their one averaged version. Some remaining lengths still use $r_1$. |
+| `motif_theta` | One smoothed steric mismatch score using **diameters**. Consecutive neighbors $j,k$ around $i$ define an observed angle. Compare it to the law-of-cosines angle for additive contact distances $(d_i+d_j)/2$, $(d_i+d_k)/2$ and $(d_j+d_k)/2$. Average the absolute difference around the cell, then smooth over particles. This [Tong–Tanaka-like construction](https://pmc.ncbi.nlm.nih.gov/articles/PMC6898187/) approximates contact in the nonadditive models. |
+
+Smoothing includes the central particle and up to 39 neighbors inside $2.6r_1$ with Gaussian width $1.2r_1$. The original descriptor names are retained. Two circumradius extrema duplicate Voronoi vertex distances. The `topo_alpha_pers_*` columns subtract a half-bond statistic from a local circumradius statistic. They involve no persistence pairing.
+
+## 4. Held-out ranking and transfer
+
+Within each ensemble we permute the configuration IDs using NumPy's default generator with seed 101 and take the first $\lfloor0.7 n\rfloor$ for training. We apply outcome eligibility **after** splitting, with a minimum of two eligible training and two eligible test configurations per reported pair. Empty or undersized comparisons remain explicit in the tables. All particles in a sample stay together.
+
+The main model is L2 logistic regression with $C=0.3$ and balanced class weights. We standardize each input using only source training particles and clip standardized values to $[-8,8]$. A fitted source model and scaler are applied unchanged to the destination's held-out configurations. ROC-AUC is computed over the pooled test particles of that destination. We average AUCs equally across within-ensemble fits or across directed transfers. As a check, `auc_cfg` restricts all positive-negative comparisons to the same configuration before averaging.
+
+The 95% intervals use 2,000 bootstrap resamples of whole eligible test configurations separately in each destination. Every source tested on that destination shares its resample. This preserves dependence between transfer cells. The intervals condition on the fitted models, split and ensemble choices. They omit training and preparation uncertainty. The number of transfer cells above 0.5 is descriptive.
+
+### Results at $N=400$
+
+The 223 samples with events in both signs split into **154 training and 69 test configurations**. The train/test counts are 25/12 for KA2D, 38/17 for KAWCA2D, 35/14 for PIPL_hi and 56/26 for HARM2D. We use each training ensemble separately. The unrestricted cumulative comparison uses all 285 samples, with 197 training and 88 test configurations across five ensembles. [The ensemble table](ensemble_summary.csv) gives every denominator.
+
+The first block ranks the residual on reversal, the second ranks motion during the forward increment, and the third repeats the submitted cumulative analysis with corrected event times. “Pairs” counts directed transfers above 0.5. The last column averages transfer AUCs computed within individual test configurations. The full scores are in [mean_scores.csv](mean_scores.csv) and [n400_targets.csv](n400_targets.csv).
+
+| Response | Inputs | Within AUC [95%] | Transfer AUC [95%] | Pairs | Per-configuration AUC |
+|---|---|---:|---:|---:|---:|
+| **First residual** | 72 | **0.630 [0.599, 0.660]** | **0.582 [0.559, 0.604]** | 11/12 | 0.583 |
+| First residual | 50 | 0.628 [0.595, 0.658] | 0.578 [0.555, 0.602] | 11/12 | 0.585 |
+| First residual | Angle | 0.613 [0.580, 0.645] | 0.613 [0.580, 0.645] | 12/12 | 0.614 |
+| First forward | 72 | 0.632 [0.601, 0.662] | 0.588 [0.565, 0.611] | 11/12 | 0.590 |
+| First forward | 50 | 0.630 [0.597, 0.660] | 0.588 [0.564, 0.613] | 11/12 | 0.594 |
+| First forward | Angle | 0.621 [0.590, 0.651] | 0.621 [0.590, 0.651] | 12/12 | 0.622 |
+| **Third or end** | 72 | **0.679 [0.657, 0.701]** | **0.607 [0.594, 0.621]** | 20/20 | 0.608 |
+| Third or end | 50 | 0.673 [0.649, 0.696] | 0.624 [0.609, 0.639] | 20/20 | 0.626 |
+| Third or end | Angle | 0.660 [0.639, 0.683] | 0.660 [0.639, 0.683] | 20/20 | 0.664 |
+
+![Held-out AUC matrices for first residual and cumulative targets](transfer_heatmaps.png)
+
+**How strong is the ranking?** With the 72 geometric inputs the first-residual transfer AUC ranges from 0.489 to 0.620. Selecting the highest-scored 5% of pooled test particles gives mean precision 0.086 against prevalence 0.050. For the diameter-aware angle it gives 0.074, despite a higher mean AUC. AUC sums comparisons across the whole ranking. It does not guarantee better selection at a fixed budget. With one scalar, a positive fitted slope preserves the ordering apart from clipping ties, so multiple sources can give almost identical results on one destination.
+
+**Same samples, different responses.** With the 223 eligible configurations held fixed, training and scoring the 72-input model on the cumulative field gives transfer AUC 0.617, compared with 0.582 for the first residual. The paired difference is +0.035 [0.010, 0.061]. Across the same configurations, the forward first-event field differs from the residual by +0.006 [−0.002, 0.017]. Each target has its own fit and shares the same test resamples. See [n400_matched_targets.csv](n400_matched_targets.csv).
+
+**Choice of events.** After excluding even confirmed first-step events, 208 samples remain and the first-residual AUC is 0.624 within and 0.583 [0.560, 0.606] across ensembles. Conversely, only 95 of the 285 samples reach a third confirmed step under both signs. Restricting the cumulative endpoint to that group gives 0.627 in transfer, with only two test configurations apiece in KA2D and PIPL_hi. This selection favors samples with several events.
+
+### Which features transfer?
+
+For the first residual, the 12 local triangle, bond and neighbor descriptors (`topo`) give mean transfer AUC 0.580 [0.560, 0.599]. The 12 Voronoi cell descriptors give 0.573 [0.554, 0.593]. All 12 directed comparisons for each of these two groups have point estimates above 0.5. Three single-feature fits using hexatic order, log relative cell area and coordination give means of 0.509, 0.500 and 0.508. This comparison suggests useful information in the variation of distances and shapes around a particle beyond those individual packing statistics. It does not isolate a unique predictor.
+
+For example, the coefficient of variation of distances to Voronoi neighbors, averaged in space (`cg_topo_bond_cv`), correlates positively with the continuous first-residual field in the four eligible ensembles. Its Spearman correlations are 0.125, 0.162, 0.163 and 0.073 in KA2D, KAWCA2D, PIPL_hi and HARM2D respectively. The corresponding values for the smoothed largest angular gap are 0.047, 0.111, 0.157 and 0.094. These are descriptive correlations over all eligible configurations in [n400_single_features.csv](n400_single_features.csv). The held-out comparisons use the feature sets in [n400_ablation.csv](n400_ablation.csv).
+
+The weakest 72-input first-residual transfer is KAWCA2D to PIPL_hi at 0.489 [0.443, 0.532]. Dropping radial shells gives 0.497 on that pair. The improvement in mean transfer from removing the shells on the cumulative target does not carry over to the primary target. The diameter-aware mismatch gives a higher mean first-residual AUC than either geometry-only set, but uses additional physical information.
+
+**Splits and sample count.** Refitting on five grouped splits (seeds 101 to 105) gives first-residual mean transfer AUCs from 0.575 to 0.589 for 72 inputs, 0.578 to 0.590 for 50, and 0.602 to 0.630 for the diameter-aware angle. These ranges describe overlapping data, with no claim of five independent replications. See [split_check.csv](split_check.csv) and the [training sample curves](train_convergence.png) for the primary split.
+
+### Transfer to larger samples
+
+Applying the 400-particle fits unchanged to the 1,024-particle test configurations gives the following mean AUCs. This includes transfer to larger samples from the same family. For the residual target only four HARM and two KAWCA test configurations qualify in the scored destinations. Just one PIPL_lo_1024 configuration out of 12 has events in both signs. It is held out and is insufficient for a scored destination. These size comparisons are exploratory. In addition to changing size, the HARM runs change the strain increment, end strain and force tolerance. They do not establish convergence in size.
+
+| Target | Source × destination | 72 inputs | 50 inputs | Angle |
+|---|---:|---:|---:|---:|
+| First residual | 4 × 2 | 0.567 | 0.572 | 0.621 |
+| Third or end | 5 × 3 | 0.614 | 0.626 | 0.651 |
+
+Seven of eight first-residual transfers with 72 inputs exceed 0.5. The KAWCA2D to KAWCA_1024 score is 0.475. See [xsize_400_to_1024.csv](xsize_400_to_1024.csv) for every source, test count and score.
+
+## 5. Interpretation and scope
+
+We withdraw the earlier inference that the seven selected `PIPL_lo` configurations established plasticity. The historical IDs are 3, 6, 9, 21, 36, 42 and 52. An ID in the new runs labels a new sample. The posted first-step flags cannot distinguish the energy released by unloading residual stress from a jump to a different minimum. In the fresh sample at $N=400$, 4/55 have an accepted positive event (IDs 26, 36, 43, 44) and 1/55 a negative event (ID 52). **Zero have events in both directions.** Six of eight candidate steps failed to reverse. Applying the old rule to the same first increments would flag 32 configurations, all through energy alone, and all 32 return below the residual threshold.
+
+There is consequently no two-sign first-event AUC or correlation for this 400-particle sample. We also repeated the descriptive angle-score check using the raw, positively oriented smoothed mismatch with no fitting (`pipl_lo_check.csv`). Its AUC for **cumulative displacement** is 0.770 (Spearman $\rho=0.451$) across all 55 samples and **0.776** [0.752, 0.800] ($\rho=0.455$) on the 50 with no detected event. These estimates pool all specified samples, separately from the held-out tests in section 4. A high score can arise from reversible nonaffine response or undetected events. The small one-sign subsets are insufficient to settle the interpretation.
+
+[Richard et al.](https://arxiv.org/abs/2003.11629) benchmarked structural and response-based indicators. [Fan and Ma](https://www.nature.com/articles/s41467-021-21806-z) learned orientation-dependent susceptibility from static structure. Here the comparison is transfer of a fixed neighborhood ranking between specific ensembles with a stress-drop and reversal check on the labels. The transfer of elastic signatures in amorphous silicon to plastic rearrangements remains open after [Minamitani et al.](https://www.nature.com/articles/s41467-025-63424-z). The topological defects studied by [Wu et al.](https://www.nature.com/articles/s41467-025-66923-1) require vibrational modes, outside our input set. These labels identify high-residual neighborhoods along two deterministic shear paths. Outcomes are used to define the evaluation sample, so these scores alone cannot predict whether an unseen sample will have a detectable event. Calibration of local probabilities, transfer to other materials and three dimensions, and directional susceptibility remain open.
+
+## 6. Reproduction
+
+For a quick offline check, run `make verify` from this folder. It verifies the data archive, historical flags, counts, pair means and numerical record using the Python standard library. For the full analysis, install the packages in `requirements.txt` and run the following commands. [DATA.md](DATA.md) specifies the preparation stages, binary layouts, complete output map and alternative entry points.
 
 ```bash
-g++ -O3 -std=c++17 -Isubmission/PC-001857 work/PC-001857/gen_aqs.cpp -o work/PC-001857/gen_aqs
-./work/PC-001857/gen_aqs --model PIPL2D --N 400 --seed_start 0 --n_cfg 50 --Tp 0.50 --sweeps 500 --swap 0.0 --dgamma 1e-3 --gamma_max 0.05 --gamma_fixed 0.03 --dsig_th 4e-3 --du_th 1e-5 --d2_rcut 2.5 --ftol 1e-7 --outdir work/PC-001857/data/pipl_hi_400
-OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 python3 submission/PC-001857/extract_and_eval.py \
-  --specs KA2D:work/PC-001857/data/ka_400 KAWCA2D:work/PC-001857/data/kawca_400 PIPL_hi:work/PC-001857/data/pipl_hi_400 PIPL_lo:work/PC-001857/data/pipl_lo_400 HARM2D:work/PC-001857/data/harm_400 \
-  --outprefix work/PC-001857/results/n400 --tgt y_cum3_iso
-OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 python3 submission/PC-001857/summarize_and_plot.py --prefix work/PC-001857/results/n400 --outdir work/PC-001857/summary_n400
+python3 pack_data.py --data data
+make results DATA=data OUT=results
+make refinement DATA=data OUT=results
+make splits DATA=data OUT=results
 ```
+
+To regenerate from seeds, compile the generator and use the eight manifest rows. The full invocations are also listed in [generation_commands.sh](generation_commands.sh). To re-shear the archived unloaded snapshots instead, add `--replay data` to the generation command.
+
+```bash
+make gen_aqs
+python3 generate.py --show --out regenerated
+python3 generate.py --out regenerated
+make results DATA=regenerated OUT=regenerated_results
+```
+
+The archive and [data_index.csv](data_index.csv) cover all 1,292 files. Rebuilding from seed and replaying from the archived minimum each reproduced all four files for configuration 0 of every ensemble byte for byte. [Validation](validation.json) checks 223 aggregate rows, 2,544 per-configuration scores and all 231 available primary AUCs across both sizes and size transfer. Reconstructing the top sets by sorting and refitting the geometry models reproduces 154 AUCs within $6\times10^{-17}$. The remaining 77 angle-score AUCs agree with direct scalar rankings using the fitted slope sign.
+

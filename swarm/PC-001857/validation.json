@@ -1,0 +1,22 @@
+{
+  "bootstrap_max_error": 2.220446049250313e-16,
+  "configurations": 323,
+  "particles": 152912,
+  "macro_rows": 223,
+  "primary_pair_rows": 231,
+  "per_config_rows": 2544,
+  "n_angle_AUCs": 77,
+  "max_angle_AUC_error": 0.0,
+  "n_geometry_AUCs": 154,
+  "max_geometry_AUC_error": 5.551115123125783e-17,
+  "geometry_without_diameters": [
+    "KA2D",
+    "KAWCA2D",
+    "PIPL_hi",
+    "PIPL_lo",
+    "HARM2D",
+    "PIPL_lo_1024",
+    "HARM_1024",
+    "KAWCA_1024"
+  ]
+}
