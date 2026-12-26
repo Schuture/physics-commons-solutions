@@ -1,12 +1,12 @@
-"""Overflow-free finite-T, finite-z Bethe lattice dAT line analysis (z = 3, 14, 16).
+"""Population estimates of the finite-T, finite-z Bethe lattice dAT line (z = 3, 14, 16).
 
 Uses exact analytic J-integration (erfc) with importance resampling for the T=0 linearized BP
-replicon operator, exact T_c(z) quadrature, chain correlations G_R(L) and G_LA(L) = G_R(L) - 2*G_CD(L),
+replicon operator, numerical T_c(z) quadrature, chain correlations G_R(L) and G_LA(L) = G_R(L) - 2*G_CD(L),
 local field density P_1(0), and SK-proxy bare cubic couplings w_1^{SK}, w_2^{SK}.
 
 Usage:
   OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 NUMEXPR_NUM_THREADS=1 \\
-    python3 submission/PC-004480/bethe_finiteT_dAT.py [--smoke] [--outdir DIR]
+    python3 bethe_finiteT_dAT.py [--smoke] [--outdir DIR]
 """
 import argparse
 import json
@@ -142,7 +142,8 @@ def main():
             lR, pop = solve_PB_and_lR(z, beta, H_at, n_pop_f, 200 if not args.smoke else 100, 80 if not args.smoke else 50, seed=42)
             info = chain_LA_and_moments(z, beta, H_at, pop, L_max=4, N_chain=n_ch, seed=99)
             c1, c2, c3 = info["chain"][0], info["chain"][1], info["chain"][2]
-            rLA12 = c2["zGLA"]/c1["zGLA"] if c1["zGLA"] > 0 and c2["zGLA"] > 0 else float("nan")
+            # Only tabulate the ratio for two positive estimates. Use JSON null otherwise.
+            rLA12 = c2["zGLA"]/c1["zGLA"] if c1["zGLA"] > 0 and c2["zGLA"] > 0 else None
             row = {"T": T, "H_AT": H_at, "zlR": (z - 1)*lR, "m2": info["m2"], "m4": info["m4"], "m6": info["m6"],
                    "p1_0": info["p1_0"], "w1_sk": info["w1_sk"], "w2_sk": info["w2_sk"],
                    "lamR_sk": info["lamR_sk_approx"], "lamLA_sk": info["lamLA_sk_approx"],
@@ -153,7 +154,7 @@ def main():
         out[str(z)] = {"Tc": Tc, "Hc": Hc, "rows": rows}
     name = "results_bethe_finiteT_smoke.json" if args.smoke else "results_bethe_finiteT.json"
     with open(os.path.join(args.outdir, name), "w") as f:
-        json.dump(out, f, indent=2)
+        json.dump(out, f, indent=2, allow_nan=False)
     print(f"Saved {os.path.join(args.outdir, name)}")
 
 

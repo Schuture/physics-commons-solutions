@@ -1,4 +1,4 @@
-"""Exact deterministic 2-loop (O(1/M^2), O(eps^2)) Bethe M-layer calculations in D = 8 - eps.
+"""Symbolic and numerical 2-loop (O(1/M^2), O(eps^2)) Bethe M-layer calculations in D = 8 - eps.
 
 Self-contained script reproducing:
   1. Exact SymPy 1-loop check against Angelini-Palazzi-Parisi-Rizzo (arXiv:2502.21089v2),
@@ -7,15 +7,15 @@ Self-contained script reproducing:
      exact MS-bar scheme-shift invariance of b_3, and exponent formulas in terms of (a1, p1, g1, t1).
   2. Exhaustive brute-force enumeration of all connected 1PI bridgeless loopless cubic diagrams at
      2 loops for 2-point (degs=[2,2,3,3], I=5) and 3-point (degs=[2,2,2,3,3], I=6) functions.
-  3. Exact Gauss-Legendre evaluation of G_{2,a} (nested bubble) at (40,40,80) and (60,60,160),
+  3. Gauss-Legendre evaluation of G_{2,a} (nested bubble) at (40,40,80) and (60,60,160),
      with finite-eps checks (eps = 0.05, 0.02, 0.01, 0.005, 0.001) and Richardson 1/eps poles.
-  4. Direct MC unit test of G_4 ([S66]) against exact_C3_from_E, and exact Gauss-Legendre evaluation
+  4. Direct MC unit test of G_4 ([S66]) against exact_C3_from_E, and Gauss-Legendre evaluation
      of G_{3,a} (triangle with bubble on edge) at (16,16,60), (24,24,100), and (28,28,140),
      plus finite-eps checks and Richardson 1/eps poles.
 
 Usage:
   OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 NUMEXPR_NUM_THREADS=1 \\
-    python3 submission/PC-004480/mlayer_2loop_exact.py [--outdir DIR]
+    python3 mlayer_2loop_exact.py [--outdir DIR]
 """
 import argparse
 import itertools
@@ -231,7 +231,7 @@ def G2a_amp_smooth(LA, La, Lb, LB):
 
 
 def compute_G2a(nu, nv, nw, eps):
-    """Exact Gauss-Legendre integration of G_{2,a} with w->0 and w->oo smooth Beta subtractions."""
+    """Gauss-Legendre integration of G_{2,a} with w->0 and w->oo smooth Beta subtractions."""
     ug, wu = gl01(nu); vg, wv = gl01(nv)
     U, V = np.meshgrid(ug, vg, indexing='ij'); Wuv = np.outer(wu, wv)
     yg, wy = gl01(nw); w_y = yg / (1.0 - yg)
@@ -277,7 +277,7 @@ def G3a_amp_smooth(LA, La, Lb, LB, LC):
 
 
 def compute_G3a(nr, nt, eps):
-    """Exact Gauss-Legendre integration of G_{3,a} (3 edges * 1/2 symm * 1/2 norm = 0.75)."""
+    """Gauss-Legendre integration of G_{3,a} (3 edges * 1/2 symm * 1/2 norm = 0.75)."""
     ug, wu = gl01(nr); v1g, wv1 = gl01(nr); v2g, wv2 = gl01(nr)
     U, V1, V2 = np.meshgrid(ug, v1g, v2g, indexing='ij')
     W = wu[:, None, None] * wv1[None, :, None] * wv2[None, None, :]
@@ -364,7 +364,7 @@ def main():
     ut = unit_test_G4_and_Pbub()
     print(f"  G4 MC = {ut['G4_mc']:+.5f} vs exact [S66] = {ut['G4_exact']:+.5f}")
 
-    print("\n=== 4. EXACT G_{2,a} GL CONVERGENCE & FINITE-eps CHECK ===")
+    print("\n=== 4. G_{2,a} GL CONVERGENCE & FINITE-eps CHECK ===")
     g2a_out = {}
     for cfg in [(40, 40, 80), (60, 60, 160)]:
         S1, Sp1, Pi1 = compute_G2a(*cfg, 0.002)
@@ -381,7 +381,7 @@ def main():
         g2a_eps.append({"eps": e, "dS_res": e*(-(1-e)*S + 1/(60*e**2)),
                         "mSp_res": e*(-Sp + 1/(900*e**2)), "Pi_res": e*(Pi - 1/(60*e**2))})
 
-    print("\n=== 5. EXACT G_{3,a} GL CONVERGENCE & FINITE-eps CHECK ===")
+    print("\n=== 5. G_{3,a} GL CONVERGENCE & FINITE-eps CHECK ===")
     g3a_out = {}
     for nr, nt in [(16, 60), (24, 100), (28, 140)]:
         v1 = compute_G3a(nr, nt, 0.002)
@@ -398,7 +398,7 @@ def main():
     with open(out_path, "w") as f:
         json.dump({"algebra": alg, "census": census, "unit_tests": ut,
                    "G2a": g2a_out, "G2a_finite_eps": g2a_eps,
-                   "G3a": g3a_out, "G3a_finite_eps": g3a_eps}, f, indent=2)
+                   "G3a": g3a_out, "G3a_finite_eps": g3a_eps}, f, indent=2, allow_nan=False)
     print(f"\nSaved {out_path}")
 
 

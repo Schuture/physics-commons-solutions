@@ -1,13 +1,14 @@
 """RG flow competition in 6 < D < 8 (especially D = 7):
-  1. 1-loop Bray-Roberts (1980) / Moore-Read (2018) Gaussian basin boundary & fixed points U, Z at D=7.
-  2. Full 2-loop minimal-subtraction RG (Charbonneau et al. 2019, arXiv:1808.02767 Eqs. 1-2,
-     incl. all O(g^5) terms) at D = 6.005, 6.02, 6.05, 6.5, 7.0, 7.5 + wedge scan verifying d_col ~ 6.01.
-  3. Exact 1-loop unreduced-to-BR Moore-Read MCP scaling r(0)_M, h(0)_M^2 and D=8 crossover in y(l).
-  4. M-layer non-commutativity crossover T_cross(D, M) ~ M^{-theta/(8-D)}.
+  1. 1-loop Bray-Roberts (1980) / Moore-Read (2018) ray scan and roots U, Z at D=7.
+     Z in the output names the BR saddle, distinct from the T=0 fixed point.
+  2. Truncated 2-loop minimal-subtraction RG (Charbonneau et al. 2019, arXiv:1808.02767 Eqs. 1-2,
+     incl. all O(g^5) terms) at D = 6.005, 6.02, 6.05, 6.5, 7.0, 7.5 and angular scan.
+  3. Illustrative bare r(0)_M using the leading Moore-Read criterion near six.
+  4. Heuristic M-layer scale comparison T_cross(D, M) ~ M^{-theta/(8-D)}.
 
 Usage:
   OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 NUMEXPR_NUM_THREADS=1 \\
-    python3 submission/PC-004480/rg_flow_competition.py [--outdir DIR]
+    python3 rg_flow_competition.py [--outdir DIR]
 """
 import argparse
 import json
@@ -40,6 +41,7 @@ def cy2_rhs(g1, g2, d=7.0, two_loop=True):
 
 
 def flows_to_G(rhs, x0, tol=1e-4, blow=2.5, lmax=80.0):
+    """Finite-time classifier only (see Section 4.2)."""
     def safe_rhs(t, y):
         if not np.all(np.isfinite(y)) or np.hypot(y[0], y[1]) > 10.0:
             return np.array([0.0, 0.0])
@@ -49,6 +51,8 @@ def flows_to_G(rhs, x0, tol=1e-4, blow=2.5, lmax=80.0):
     def hit_inf(t, y): return np.hypot(y[0], y[1]) - blow
     hit_inf.terminal = True; hit_inf.direction = 1
     sol = solve_ivp(safe_rhs, (0.0, lmax), x0, events=[hit_G, hit_inf], rtol=1e-6, atol=1e-8, method="RK45")
+    if not sol.success:
+        raise RuntimeError(sol.message)
     if sol.t_events[0].size > 0:
         return True
     if sol.t_events[1].size > 0:
@@ -57,15 +61,16 @@ def flows_to_G(rhs, x0, tol=1e-4, blow=2.5, lmax=80.0):
 
 
 def radial_boundary(rhs, angles, r_lo=1e-3, r_hi=2.0, n_bis=22, lmax=80.0):
+    """Bisect a single crossing when bracketed. An inward outer test gives no bound."""
     out = []
     for th in angles:
         d = np.array([np.cos(th), np.sin(th)])
         if flows_to_G(rhs, r_hi*d, lmax=lmax):
-            out.append({"theta": float(th), "r": None, "unbounded": True})
+            out.append({"theta": float(th), "r": None, "inward_at_cap": True})
             continue
         a, b = r_lo, r_hi
         if not flows_to_G(rhs, a*d, lmax=lmax):
-            out.append({"theta": float(th), "r": 0.0, "unbounded": False})
+            out.append({"theta": float(th), "r": 0.0, "inward_at_cap": False})
             continue
         for _ in range(n_bis):
             m = 0.5*(a + b)
@@ -74,7 +79,7 @@ def radial_boundary(rhs, angles, r_lo=1e-3, r_hi=2.0, n_bis=22, lmax=80.0):
             else:
                 b = m
         r = 0.5*(a + b)
-        out.append({"theta": float(th), "r": float(r), "w1": float(r*d[0]), "w2": float(r*d[1]), "unbounded": False})
+        out.append({"theta": float(th), "r": float(r), "w1": float(r*d[0]), "w2": float(r*d[1]), "inward_at_cap": False})
     return out
 
 
@@ -97,7 +102,7 @@ def main():
 
     rays_br = [0.0, 0.1, 0.25, float(np.arctan(0.5)), 0.75, 1.0, float(np.pi/2), 2.0, 2.5, float(np.pi)]
     b_br = radial_boundary(lambda x, y: br1_rhs(x, y, 1.0), rays_br, r_lo=1e-3, r_hi=2.0, n_bis=26, lmax=80.0)
-    print("1-loop BR D=7 boundary:", [(round(r["theta"], 3), "inf" if r["unbounded"] else round(r["r"], 5)) for r in b_br])
+    print("1-loop BR D=7 ray scan:", [(round(r["theta"], 3), "cap" if r["inward_at_cap"] else round(r["r"], 5)) for r in b_br])
 
     cy2_out = {}
     for d in [6.005, 6.02, 6.05, 6.5, 7.0, 7.5]:
@@ -116,7 +121,7 @@ def main():
                     J = np.column_stack([(rhs(pt[0]+h, pt[1]) - rhs(pt[0]-h, pt[1]))/(2*h),
                                          (rhs(pt[0], pt[1]+h) - rhs(pt[0], pt[1]-h))/(2*h)])
                     fps.append((pt, [float(np.real(e)) for e in np.linalg.eigvals(J)]))
-        print(f"2-loop CY D={d}: rays={[(round(r['theta'],2),'inf' if r['unbounded'] else round(r['r'],4)) for r in b]}, FPs={[(np.round(p,5).tolist(), [round(e,4) for e in ev]) for p, ev in fps]}")
+        print(f"2-loop CY D={d}: rays={[(round(r['theta'],2),'cap' if r['inward_at_cap'] else round(r['r'],4)) for r in b]}, FPs={[(np.round(p,5).tolist(), [round(e,4) for e in ev]) for p, ev in fps]}")
         cy2_out[str(d)] = {"lmax": lmax_d, "rays": b, "fps": [{"pt": p.tolist(), "eigs": sorted(ev)} for p, ev in fps]}
 
     wedge = {}
@@ -124,10 +129,10 @@ def main():
     for d in [6.005, 6.02, 6.05]:
         rhs = lambda x, y, dd=d: cy2_rhs(x, y, dd, two_loop=True)
         bw = radial_boundary(rhs, angs, r_lo=1e-3, r_hi=2.0, n_bis=18, lmax=max(40.0, 14.0/(d-6.0)))
-        infs = [round(float(r["theta"]), 2) for r in bw if r["unbounded"]]
-        rmax = max((r["r"] for r in bw if not r["unbounded"]), default=0.0)
-        wedge[str(d)] = {"unbounded_angles": infs, "max_finite_r": float(rmax)}
-        print(f"  Wedge D={d}: unbounded={infs}, max_r={rmax:.4f}")
+        at_cap = [round(float(r["theta"]), 2) for r in bw if r["inward_at_cap"]]
+        rmax = max((r["r"] for r in bw if not r["inward_at_cap"]), default=0.0)
+        wedge[str(d)] = {"angles_inward_at_cap": at_cap, "max_finite_r": float(rmax)}
+        print(f"  Wedge D={d}: inward_at_cap={at_cap}, max_r={rmax:.4f}")
 
     mcp = []
     c_p = 1.0/24.0; exp_m = 2*c_p / (1 + 2*c_p); w0 = 1.0
@@ -149,7 +154,7 @@ def main():
         json.dump({"K7": float(K7), "K7_lat": float(K7_lat),
                    "U_D7": u_sol.tolist(), "Z_D7": z_sol.tolist(), "Z_D7_eigs": z_eigs,
                    "br1_D7_rays": b_br, "cy2": cy2_out, "cy2_wedge": wedge,
-                   "mcp_1loop": mcp, "mlayer_Tcross": tcross}, f, indent=2)
+                   "mcp_1loop": mcp, "mlayer_Tcross": tcross}, f, indent=2, allow_nan=False)
     print(f"Saved {out_path}")
 
 

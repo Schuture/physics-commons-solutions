@@ -1,116 +1,154 @@
-# PC-004480: RG Flow Competition Between Gaussian and Zero-Temperature Fixed Points for Spin Glasses in a Field in $6 < D < 8$
+# PC-004480 — RG flow competition on the spin-glass critical line in a field for $6<D<8$
 
-**Verdict:** `partial`
-
----
-
-## 1. Summary of Main Results
-
-We investigate the renormalization-group (RG) flow competition between the fully connected (FC) Gaussian fixed point $G^*$ (locally attracting for $D > 6$ in replica field theory) and the zero-temperature non-Gaussian fixed point $Z^*$ (found at first order in $\epsilon = 8 - D$ in the Bethe-lattice $M$-layer expansion, Angelini–Palazzi–Parisi–Rizzo, *Proc. Natl. Acad. Sci. U.S.A.* **122** (37), e2511882122 (2025), [`arXiv:2502.21089`](https://arxiv.org/abs/2502.21089), v2 revised Mar 2026) along a continuous finite-temperature de Almeida–Thouless (dAT) critical line $\mathcal{C} = \{(T, H_{\mathrm{dAT}}(T)) : 0 \le T \le T_c\}$ for $6 < D < 8$ (especially $D = 7$).
-
-Our results split sharply into four layers of rigor:
-
-1. **Exact / Rigorous (conditional on stated assumptions) — Basin switching and boundary existence on $\mathcal{C}$ (Sec. 4):**
-   - **Low-field endpoint ($H \to 0^+$, $T \to T_c^-$):** Under the one-loop unreduced-to-Bray–Roberts (BR) matching (Moore–Bray 2011; Moore–Read 2018), we show that $D = 8$ is the exact crossover dimension in the quartic coupling flow $y(l)$ where the induced term $A w^4/(8-D)$ matches the decaying bare term $y(0) e^{-(D-4)l}$ ($2(D-6) = D-4 \iff D=8$). Consequently, for **every** $6 < D < 8$, the matched couplings satisfy $w_1(l^*) \sim |r_0|^{(D-6)/4} \to 0$ and $w_2(l^*) = 3 y(l^*) Q(l^*) \sim |r_0|^{3(D-6)/4} \to 0$ with $w_2/w_1 \sim |r_0|^{(D-6)/2} \to 0$. Thus the low-field segment $[0, H_1(D))$ enters strictly inside the open basin $\mathcal{B}(G^*)$ tangentially along the $w_1$-axis. The same open basin $\mathcal{B}(G^*)$ persists in the full two-loop minimal-subtraction RG of Charbonneau et al. (2019, `arXiv:1808.02767`, including all $\mathcal{O}(g^5)$ terms) throughout $D \in (6, 8)$ with **no** strong-coupling finite-$T$ fixed point.
-   - **High-field endpoint ($T \to 0^+$, $H \to H_c^-$):** Conditioned on (i) the problem's assumption that $T$ is locally irrelevant at $Z^*$ ($y_T = -\theta < 0$) and (ii) the additional assumption (not proven here for $M=1$) that the $T=0$ short-range transition $(0, H_c)$ lies in $\mathcal{B}(Z^*)$, $\mathcal{B}(Z^*)$ contains an open segment $(H_2(D), H_c(D)]$ near $(0, H_c)$.
-   - **Basin-switching theorem:** Because $G^*$ and $Z^*$ have distinct critical scaling exponents (Sec. 3.3), their basins $\mathcal{B}(G^*)$ and $\mathcal{B}(Z^*)$ are disjoint open subsets of the connected critical line $\mathcal{C}$. Therefore, **varying the field $H$ necessarily changes the basin of attraction**, and there is at least one basin boundary point on $\mathcal{C}$ in $[H_1(D), H_2(D)]$. We explicitly do **not** prove uniqueness of the boundary or rule out an intermediate third regime (e.g., strong-coupling, runaway, or first-order segment) between $\partial\mathcal{B}(G^*)$ and $\partial\mathcal{B}(Z^*)$.
-
-2. **Exact + Perturbative ($\mathcal{O}(1/M^2)$, $\mathcal{O}(\epsilon^2)$) — Second-order $M$-layer expansion in $D = 8 - \epsilon$ (Secs. 2–3):**
-   - We perform the **complete** two-loop $\overline{\mathrm{MS}}$ ($\bar{u} = u_{\mathrm{eff}} e^{-\gamma_E \epsilon/2}$) Bethe $M$-layer expansion at $T = 0$ in $D = 8 - \epsilon$, solving the problem's entry point.
-   - By brute-force graph enumeration, there are **exact** complete sets of 1PI bridgeless loopless cubic graphs: $\{G_{2,a}, G_{2,b}\}$ (2-point, weights $1/2, 1/2$) and $\{G_{3,a}, G_{3,b}, G_{3,c} = K_{2,3}\}$ (3-point, weights $3/2, 3, 1/2$).
-   - All four zero-free-parameter $1/\epsilon^2$ RG pole cancellations hold exactly: $a_2 = -1/120$ ($\chi_2 m^2$), $p_2 = +7/120$ ($1 + \Pi_d/2$), $g_2 = +47/480$ ($\Gamma_3$), $t_2 = -2/75$ ($\partial t/\partial m^2$), and $b_3$ is exactly invariant under $\overline{\mathrm{MS}}$ coupling rescalings $\bar{u} \to \bar{u}(1 + \alpha\epsilon)$.
-   - Nested bubble $G_{2,a}$ and bubble-on-triangle $G_{3,a}$ are evaluated by exact Gauss–Legendre quadrature (converged to 7–8 digits). Kite $G_{2,b}$, triangle-at-vertex $G_{3,b}$, and $K_{2,3}$ are evaluated by **zero-split, first-principles Möbius inversion** over all connected edge subsets (16, 20, and 21 masks respectively) with exact Tab. S1 / `box3_conv` minimization and arcsine ($\mathrm{Beta}(1/2,1/2)$ / $\mathrm{Dir}(1/2)$) importance sampling, verified against independent resolutions ($n_t=12$ vs $24$, $n_s=12$ vs $24$, $\mathrm{Dir}(1.0)$ vs $\mathrm{Dir}(0.5)$ vs $\mathrm{Dir}(0.35)$), $K_{2,3}$ Class 1 analytic check ($1.2\sigma$), and 4-cycle UV-finiteness checks.
-   - Resulting $\mathcal{O}(\epsilon^2)$ series ($\epsilon \equiv 8 - D$, statistical MC SEs propagated conservatively):
-     $$\begin{aligned}
-     \beta(\lambda) &= -\tfrac{\epsilon}{2}\lambda + \tfrac{4}{15}\lambda^2 + (-0.1530 \pm 0.0072)\lambda^3 + \mathcal{O}(\lambda^4), \\
-     \lambda_c &= 1.8750\,\epsilon + (+2.0169 \pm 0.0953)\epsilon^2 + \mathcal{O}(\epsilon^3), \\
-     \omega &= -1.0000\,\epsilon + (+1.0757 \pm 0.0508)\epsilon^2 + \mathcal{O}(\epsilon^3), \\
-     \eta &= -0.0625\,\epsilon + (-0.0415 \pm 0.0035)\epsilon^2 + \mathcal{O}(\epsilon^3), \\
-     \overline{\eta} &= +0.1875\,\epsilon + (-0.0031 \pm 0.0099)\epsilon^2 + \mathcal{O}(\epsilon^3), \\
-     \theta &= 2 - 0.2500\,\epsilon + (-0.0384 \pm 0.0128)\epsilon^2 + \mathcal{O}(\epsilon^3), \\
-     \nu &= \tfrac{1}{2} + 0.0625\,\epsilon + (+0.0150 \pm 0.0035)\epsilon^2 + \mathcal{O}(\epsilon^3), \\
-     \gamma &= 1 + 0.15625\,\epsilon + (+0.0547 \pm 0.0084)\epsilon^2 + \mathcal{O}(\epsilon^3), \\
-     D_f &= 4 - 0.34375\,\epsilon + (+0.0399 \pm 0.0080)\epsilon^2 + \mathcal{O}(\epsilon^3).
-     \end{aligned}$$
-   - **Scheme- and $\lambda_{c,2}$-independent $\mathcal{O}(\epsilon^2)$ invariants** (vanishing identically at $G^*$ and at $\mathcal{O}(\epsilon)$ at $Z^*$; nonzero at $12.7\sigma$–$18.8\sigma$):
-     $$\overline{\eta} + 3\eta = (-0.1275 \pm 0.0068)\epsilon^2, \qquad \nu + \eta - \tfrac{1}{2} = (-0.0264 \pm 0.0021)\epsilon^2, \qquad \theta - 2 - 4\eta = (+0.1275 \pm 0.0068)\epsilon^2.$$
-   - **Critical caveat on $D = 7$ ($\epsilon = 1$):** At $\mathcal{O}(\epsilon^2)$, $\nu, \eta, \overline{\eta}, \theta, \gamma$ shift modestly and move *further* from $G^*$ ($\nu = 0.5775 \pm 0.0035$, $\eta = -0.1040 \pm 0.0035$, $\theta = 1.7116 \pm 0.0128$, $\gamma = 1.2110 \pm 0.0084$; Padé $[1/1]$ gives $\nu = 0.582$, $\theta = 1.705$, $\eta = -0.186$). However, because $b_3 = -0.1530 \pm 0.0072 < 0$, the **truncated** two-loop $\beta(\lambda)=0$ loses its real root for $\epsilon > \epsilon_{\max} = 0.2324$ ($D < 7.77$; discriminant $-0.2349$ at $D=7$), and truncated $\omega$ flips sign to $+0.0757 \pm 0.0508$, whereas Padé $[1/1]$ gives $\omega(D=7) = -0.4818 \pm 0.0118 < 0$. This is standard asymptotic behavior of low-order $\epsilon$-expansions (and does **not** prove disappearance of $Z^*$ at $D=7$).
-
-3. **Quantitative Scaling — $M$-layer non-commutativity of limits (Sec. 5):**
-   - Balancing the $T=0$ Ginzburg length $\xi_G^{(8)}(M) \sim M^{1/(8-D)}$ against the thermal crossover length $\xi_T(T) \sim T^{-1/\theta}$ yields $T_{\mathrm{cross}}(D, M) \sim M^{-\theta/(8-D)}$ (at $D=7$, $\theta_1 = 7/4$, so $T_{\mathrm{cross}} \sim M^{-1.75}$; as $D \to 8^-$, the exponent diverges as $-2/(8-D)$). This quantitatively reconciles $D_{\mathrm{uc}}(T>0, M=\infty) = 6$ with $D_{\mathrm{uc}}(T=0, M<\infty) = 8$.
-
-4. **Mean-field numerics — Finite-$z$ Bethe lattice dAT line (Sec. 6):**
-   - Exact finite-$z$ dAT trajectories for $z = 3, 14\,(D=7), 16\,(D=8)$ confirm $T_c(z)$, $H_c(0)$ (via exact analytic `erfc` $T=0$ linearized BP with importance resampling), $P_1(0)$ staying strictly positive as $T \to 0$, bare SK-proxy cubic couplings diverging as $w_1^{\mathrm{SK}} \simeq \frac{16}{15} P_1(0)/T^2$ and $w_2^{\mathrm{SK}} \simeq \frac{8}{15} P_1(0)/T^2$ ($w_2/w_1 \to 1/2$), and thermal $G_{\mathrm{LA}}/G_R \to 0$ as $T \to 0$.
+**Result (partial).** For fixed $6<D<8$, [Moore and Bray, arXiv:1102.1675, Sec. IV, discussion after Eq. (25)](https://arxiv.org/pdf/1102.1675#page=4) estimated the low-field Bray–Roberts couplings $w_1\sim |r_0|^{(D-6)/4}$ and $w_2\sim |r_0|^{3(D-6)/4}$. These estimates place a small positive-field segment of the de Almeida–Thouless (AT or dAT) line in the perturbative Gaussian basin. The change in the shape of the AT line at $D=8$ is due to [Green, Moore and Bray (1983)](https://doi.org/10.1088/0022-3719/16/22/008) and [Fisher and Sompolinsky (1985)](https://doi.org/10.1103/PhysRevLett.54.1063). Section 4.1 recovers the estimates from the one-loop quartic flow and uses them as the low-field input to a conditional argument. Suppose the critical initial data vary continuously along the physical line through its zero-temperature endpoint. If the low-field matching applies to the lattice and that endpoint lies in the open critical basin of a distinct zero-temperature fixed point, the line must cross at least one basin boundary at positive field and temperature. The endpoint assignment and the location and number of boundaries remain open, including at $D=7$.
 
 ---
 
-## 2. Literature Triage (Opened Primary Sources through Dec 2026)
+## 1. Summary of main results
 
-Searches up to Dec 25, 2026 confirm that PC-004480 remains **open**. The primary sources opened and cited verbatim in this work are:
-- **Angelini, Palazzi, Parisi, Rizzo** (2025), *"Critical exponents of the spin-glass transition in a field at zero temperature"*, *Proc. Natl. Acad. Sci. U.S.A.* **122** (37), e2511882122, `arXiv:2502.21089v2` (revised Mar 25, 2026): derives the 1-loop $T=0$ $M$-layer expansion in $D=8-\epsilon$ and leaves the finite-$T$ vs $T=0$ competition for $6 < D < 8$ open in Conclusions.
-- **Angelini, Palazzi, Parisi, Rizzo** (2026), *"Long-range spin glass in a field at zero temperature"*, `arXiv:2602.03488v2` (Feb 20, 2026): explicitly notes (Sec. Conclusions) that whether the $T=0$ fixed point is attractive on the finite-$T$ critical line remains a crucial open question.
-- **Angelini, Lucibello, Parisi, Perrupato, Ricci-Tersenghi, Rizzo** (2022), *"Unexpected upper critical dimension for spin glass models in a field predicted by the loop expansion around the Bethe solution at zero temperature"*, `arXiv:2103.17080v2` (PRL 128, 075702): proves the $T \to 0$ limit of the $T > 0$ one-loop result misses the $T=0$ degeneracy $\lambda_{L/A} \to \lambda_R$ (both at $z \to \infty$ and finite $z$).
-- **Angelini, Parisi, Ricci-Tersenghi** (2018), *"One-loop topological expansion for spin glasses in the large connectivity limit"*, `arXiv:1708.09581v2` (EPL 121, 27001).
-- **Moore & Bray** (2011), *"Disappearance of the de Almeida-Thouless line in six dimensions"*, `arXiv:1102.1675` (PRB 83, 224408).
-- **Moore & Read** (2018), *"Multicritical point on the de Almeida-Thouless line in spin glasses in $d > 6$ dimensions"*, `arXiv:1801.09779` (PRL 120, 130602): proves existence of a multicritical point $M$ on the dAT line for $d = 6 + \epsilon_6$ separating mean-field behavior (low $h$) from runaway flow (high $h$), noting that the fate of $M$ as $d$ increases from $6^+$ to $\infty$ is unknown.
-- **Charbonneau, Hu, Raju, Sethna, Yaida** (2019), *"Morphology of renormalization-group flow for the de Almeida-Thouless-Gardner universality class"*, `arXiv:1808.02767` (PRE 99, 022132): gives the minimal two-loop RG Eqs. (1)–(2) (finding a Gaussian basin collision at $d_{\mathrm{col}} \approx 6.01$ and no strong-coupling FP above $d=6$ in minimal subtraction), while also discussing a non-minimal coordinate-transformed scenario.
+We consider the short-range Edwards–Anderson Ising spin glass in a uniform field. Write $G^*$ for the Gaussian fixed point of the finite-temperature replicon theory and $Z^*$ for the candidate non-Gaussian fixed point of the $T=0$ Bethe $M$-layer expansion. The problem assumes a continuous finite-temperature dAT line and local irrelevance of temperature at $Z^*$.
+
+**Low field.** Put $|r_0|\propto T_c(0)-T$. For $H\to0^+$ on the line at fixed $6<D<8$, the matching estimates of [Moore and Bray (2011), arXiv:1102.1675, discussion after Eq. (25)](https://arxiv.org/pdf/1102.1675#page=4) are
+$$
+ w_1(l^*)\sim |r_0|^{(D-6)/4},\qquad
+ w_2(l^*)\sim |r_0|^{3(D-6)/4}.
+$$
+Powers of $|r_0|$ here suppress dimension-dependent matching amplitudes. [Green, Moore and Bray (1983)](https://doi.org/10.1088/0022-3719/16/22/008) and [Fisher and Sompolinsky (1985)](https://doi.org/10.1103/PhysRevLett.54.1063) identified the change at $D=8$ from $H_{\rm AT}^2\propto |r_0|^3$ above eight dimensions to $H_{\rm AT}^2\propto |r_0|^{D/2-1}$ for $6<D<8$. Section 4.1 spells out the fixed-$D$ matching in the one-loop equations of Moore and Read. The ratio $w_2/w_1$ tends to zero, so the matched path approaches the origin along the $w_1$-axis. Local stability then suffices to put an initial segment with $H>0$ in the Gaussian basin.
+
+**Near zero temperature.** Local irrelevance describes trajectories already close to $Z^*$. Whether the $M=1$ lattice transition at $(0,H_c)$ flows there is an additional physical question. If it does, and the critical trajectory varies continuously into a region attracted to $Z^*$, a segment with small positive $T$ flows there as well. Section 4.3 gives the resulting boundary argument, with the assumptions needed to translate it into field intervals. It allows more than one boundary or an intervening critical regime.
+
+**Distinguishing critical behavior.** At $G^*$ the correlation-length and anomalous-dimension exponents are $\nu_R=1/2$, $\eta_R=0$. Near eight dimensions, the one-loop $T=0$ calculation of [Angelini, Palazzi, Parisi and Rizzo](https://arxiv.org/abs/2502.21089) gives $\nu=1/2+\epsilon/16+O(\epsilon^2)$ and $\eta=-\epsilon/16+O(\epsilon^2)$ with $\epsilon=8-D$. Section 3 estimates the next terms under the leading large-length Bethe Ansatz, using quadrature and Monte Carlo integration,
+$$
+\begin{aligned}
+\nu &= \tfrac12+\tfrac{\epsilon}{16}+(0.0150\pm0.0035)\epsilon^2+O(\epsilon^3),\\
+\eta &= -\tfrac{\epsilon}{16}-(0.0415\pm0.0035)\epsilon^2+O(\epsilon^3),\\
+\theta &= 2-\tfrac{\epsilon}{4}-(0.0384\pm0.0128)\epsilon^2+O(\epsilon^3).
+\end{aligned}
+$$
+The quoted uncertainties estimate sampling error only. In particular, these series do not establish $Z^*$ at $D=7$. With the central coefficients the two-loop beta polynomial has a negative discriminant for its nonzero roots there (Section 3.3). The length-scale estimate in Section 5 and the finite-connectivity Bethe calculations in Section 6 provide context for the small-$T$ limit. Neither assigns a physical point on the $D=7$ lattice line to $Z^*$.
 
 ---
 
-## 3. Complete Two-Loop ($O(1/M^2)$, $O(\epsilon^2)$) Bethe $M$-Layer Expansion in $D = 8 - \epsilon$
+## 2. Prior work and scope
 
-### 3.1 One-loop Baseline, Normalization, and $\overline{\mathrm{MS}}$ Counterterms
+- J. E. Green, M. A. Moore and A. J. Bray, [*Upper critical dimension for the de Almeida-Thouless instability in spin glasses*](https://doi.org/10.1088/0022-3719/16/22/008), J. Phys. C **16**, L815 (1983), and D. S. Fisher and H. Sompolinsky, [*Scaling in Spin-Glasses*](https://doi.org/10.1103/PhysRevLett.54.1063), Phys. Rev. Lett. **54**, 1063 (1985), give the $D=8$ crossover in the weak-field AT-line shape. This concerns the locus of critical points. It is distinct from the stability question along that locus.
+- M. A. Moore and A. J. Bray, [*Disappearance of the de Almeida-Thouless line in six dimensions*](https://arxiv.org/pdf/1102.1675), Phys. Rev. B **83**, 224408 (2011), review this crossover in Eqs. (1)–(2). Section IV, immediately after Eq. (25), estimates both initial cubic couplings of the reduced theory, including the fluctuation-generated quartic term in $w_2$. They also discuss the Gaussian basin (Fig. 1) and note that $w_2$ is negligible compared with $w_1$ as $|r|\to0$.
+- M. A. Moore and N. Read, [*Multicritical point on the de Almeida-Thouless line in spin glasses in $d>6$ dimensions*](https://arxiv.org/pdf/1801.09779), Phys. Rev. Lett. **120**, 130602 (2018), Eqs. (3)–(21), give the one-loop matching to the reduced theory of [A. J. Bray and S. A. Roberts, J. Phys. C **13**, 5405 (1980)](https://doi.org/10.1088/0022-3719/13/29/019), denoted by BR below. They find low-field Gaussian behavior and a perturbative multicritical point just above six dimensions. The runaway flow beyond it does not determine a high-field universality class.
+- P. Charbonneau, Y. Hu, A. Raju, J. P. Sethna and S. Yaida, [Phys. Rev. E **99**, 022132 (2019)](https://arxiv.org/abs/1808.02767), Eqs. (1)–(2), give the minimal-subtraction two-loop replicon flow used in Section 4.2. They discuss sensitivity to the choice of scheme at large couplings.
+- M. C. Angelini, S. Palazzi, G. Parisi and T. Rizzo, [PNAS **122**, e2511882122 (2025)](https://arxiv.org/abs/2502.21089), develop the one-loop $T=0$ expansion about eight dimensions. Their [long-range study](https://arxiv.org/abs/2602.03488) also discusses the open question of attraction on the finite-temperature line.
+- M. C. Angelini et al., [Phys. Rev. Lett. **128**, 075702 (2022)](https://arxiv.org/abs/2103.17080), discuss the distinction between the strictly zero-temperature theory and the small-temperature limit. See also M. C. Angelini, G. Parisi and F. Ricci-Tersenghi, [EPL **121**, 27001 (2018)](https://arxiv.org/abs/1708.09581), on the large-connectivity expansion.
 
-From `arXiv:2502.21089v2` Eqs. (18)–(20) and SI Eqs. `[S51]`–`[S68]`, `[S100]`–`[S108]`, with $\epsilon \equiv 8 - D$, $u \equiv g m^{-\epsilon}$, and $u_{\mathrm{eff}} \equiv u/(4\pi)^{D/2}$:
-$$\chi_2 m^2 = 1 + \tfrac{u_{\mathrm{eff}}}{2} I_4 + \mathcal{O}(u^2), \qquad 1 + \tfrac{\Pi_d}{2} = \frac{\chi_2^{\mathrm{dis}}}{(\chi_2 m^2)^2} = 1 - u_{\mathrm{eff}} I_2 + \mathcal{O}(u^2), \qquad \Gamma_3 = \frac{\chi_3}{\chi_2^3} = 1 - u_{\mathrm{eff}} I_3 + \mathcal{O}(u^2),$$
-$$\frac{\partial t}{\partial m^2} = 1 - \frac{u_{\mathrm{eff}}}{2} \frac{D - 16}{60} \Gamma\!\left(\frac{\epsilon}{2}\right) + \mathcal{O}(u^2) = 1 + u_{\mathrm{eff}} \frac{8 + \epsilon}{120} \Gamma\!\left(\frac{\epsilon}{2}\right) + \mathcal{O}(u^2),$$
-where $I_1 = \tfrac{1}{6}\Gamma(\tfrac{\epsilon}{2}-1)$, $I_2 = \tfrac{1}{12}\Gamma(\tfrac{\epsilon}{2})$, $I_3 = \tfrac{1}{8}\Gamma(\tfrac{\epsilon}{2})$, $I_4 = \tfrac{1}{30}\Gamma(\tfrac{\epsilon}{2})$. Note that $\partial t/\partial m^2$ follows from SI `[S103]`, $\tau = a_l^2 C^{-2/D} m^2 [1 - \frac{u_{\mathrm{eff}}}{2}(I_4 + I_1)]$, since $-\frac{1}{2}(1-\frac{\epsilon}{2})(I_4 + I_1) = (\frac{1}{12}-\frac{1}{60}+\frac{\epsilon}{120})\Gamma(\frac{\epsilon}{2}) = \frac{8+\epsilon}{120}\Gamma(\frac{\epsilon}{2})$. (In SI `[S103]` PDF text extraction drops parentheses around $I_4+I_1$ after $1/2$; the main text formula matches exact differentiation of $\frac{1}{2}(I_4+I_1)$.)
+---
 
-Define the $\overline{\mathrm{MS}}$ coupling $\bar{u} \equiv u_{\mathrm{eff}} e^{-\gamma_E \epsilon/2}$. Then $\Gamma(\epsilon/2) e^{\gamma_E\epsilon/2} = \frac{2}{\epsilon} + \mathcal{O}(\epsilon)$, $\Gamma(\epsilon) e^{\gamma_E\epsilon} = \frac{1}{\epsilon} + \mathcal{O}(\epsilon)$, and (verified in SymPy by `mlayer_2loop_exact.py`):
-$$I_1 e^{\gamma_E\epsilon/2} = -\frac{1}{3\epsilon} - \frac{1}{6} + \mathcal{O}(\epsilon), \quad I_2 e^{\gamma_E\epsilon/2} = \frac{1}{6\epsilon}, \quad I_3 e^{\gamma_E\epsilon/2} = \frac{1}{4\epsilon}, \quad I_4 e^{\gamma_E\epsilon/2} = \frac{1}{15\epsilon},$$
-$$\left.\frac{\partial t}{\partial m^2}\right|_{1\text{-loop}} = 1 + \bar{u}\left(\frac{2}{15\epsilon} + \frac{1}{60}\right) + \mathcal{O}(\epsilon).$$
-Note the essential finite $\mathcal{O}(\epsilon^0)$ term $f_t = +1/60$ in $\partial t/\partial m^2$, which contributes $-1/450$ to the $\lambda^2$ term of $c_2(\lambda)$ and $+5/256$ to $\nu_2$.
+## 3. Two-loop estimates from the $T=0$ Bethe $M$-layer expansion in $D=8-\epsilon$
 
-In units $a = 1$, $\rho = 1$, $P_{b3}(0) = 1/4$ (so $4a P_{b3}(0)/\rho = 1$), the non-trivial edge measure of the `arXiv:2502.21089` Ansatz is
-$$P_L^{\mathrm{nt}}(J) = -2L\,\delta(J) + L^2 e^{-L|J|}, \qquad \int_{-\infty}^\infty P_L^{\mathrm{nt}}(J)\,dJ = 0,$$
-with tree-level normalizations $C_2^{\mathrm{tree}} = 1$, $D_2^{\mathrm{tree}}(L) = -L/2$, $C_3^{\mathrm{tree}} = 1$.
+### 3.1 One-loop normalization and pole conditions
 
-Expanding the bare series at fixed $\tau$ with $s_1 = I_1/2$, $s_1' = -I_4/2$, $p_1^{(1)} = -I_2$, $g_1^{(1)} = -I_3$, and inverting $m^2/\tau = (1 + u s_1 + u^2 s_2)/(1 + u s_1' + u^2 s_2')$ to obtain $\tau/m^2 = 1 + c_1 \bar{u}_m + c_2 \bar{u}_m^2$ with $c_1 = -s_1 + s_1'$ and $c_2 = s_1^2 - s_1 s_1' - \frac{\epsilon}{2}(s_1 - s_1')^2 - s_2 + s_2'$ yields the exact $\overline{\mathrm{MS}}$ counterterms (from shifting $\bar{u}_\tau = \bar{u}_m(1 - \frac{\epsilon}{2} c_1 \bar{u}_m)$):
-$$\begin{aligned}
+This calculation extrapolates the leading large-length Bethe distribution of [Angelini et al., arXiv:2502.21089v2, Supplementary Information (SI), Eq. (S3)](https://arxiv.org/pdf/2502.21089#page=11) to two loops. We assume that the leading singular terms are captured by that distribution, the cubic diagrams below, and the indicated subtractions. The expansion is through relative order $1/M^2$. The pole tests check this prescription internally. They do not establish that corrections to the distribution leave the simple poles unchanged.
+
+Set $m=\xi^{-1}$, $\epsilon=8-D$, $u=g m^{-\epsilon}$ and $u_{\rm eff}=u/(4\pi)^{D/2}$. Here $g$ is the microscopic loop parameter of order $1/M$. The $u$ in the finite-temperature matching in Section 4.1 is a different coupling. Use susceptibilities with constant tree amplitudes divided out, including the sign of $\chi_2^{\rm dis}$, so that their tree values are $m^{-2}$, $m^{-4}$ and $m^{-6}$ for $\chi_2,\chi_2^{\rm dis},\chi_3$, respectively. Then [Eqs. (28)–(33), (42) of the same work](https://arxiv.org/pdf/2502.21089#page=7) give
+$$
+\begin{aligned}
+\chi_2m^2 &= 1+\tfrac12 u_{\rm eff}I_4+O(u^2),\\
+1+\tfrac12\Pi_d &= \frac{m^4\chi_2^{\rm dis}}{(\chi_2m^2)^2}
+                 =1-u_{\rm eff}I_2+O(u^2),\\
+\Gamma_3 &= \chi_3/\chi_2^3=1-u_{\rm eff}I_3+O(u^2),\\
+\frac{\partial t}{\partial m^2} &= 1+u_{\rm eff}\frac{8+\epsilon}{120}\Gamma(\epsilon/2)+O(u^2).
+\end{aligned}
+$$
+Here $t$ is the reduced distance from the zero-temperature transition with tree slope set to one. The integrals are
+$$
+ I_1=\tfrac16\Gamma(\epsilon/2-1),\quad I_2=\tfrac1{12}\Gamma(\epsilon/2),\quad
+ I_3=\tfrac18\Gamma(\epsilon/2),\quad I_4=\tfrac1{30}\Gamma(\epsilon/2).
+$$
+In particular, differentiating the term $-m^2u_{\rm eff}(I_4+I_1)/2$ in the mass relation gives the stated coefficient since
+$-(1-\epsilon/2)(I_4+I_1)/2=(8+\epsilon)\Gamma(\epsilon/2)/120$.
+
+Use $\bar u=u_{\rm eff}e^{-\gamma_E\epsilon/2}$ and the corresponding rescaling of the renormalized coupling. In this convention, through finite order, `mlayer_2loop_exact.py` gives
+$$
+ e^{\gamma_E\epsilon/2}(I_1,I_2,I_3,I_4)=
+ \left(-\frac1{3\epsilon}-\frac16,\frac1{6\epsilon},\frac1{4\epsilon},\frac1{15\epsilon}\right)+O(\epsilon).
+$$
+The first three observables have zero one-loop finite parts. The slope has $2/(15\epsilon)+1/60+O(\epsilon)$ multiplying $\bar u$. Its finite term $f_t=1/60$ contributes $-1/450$ to the coefficient of $\lambda^2$ in the logarithmic derivative of the slope. Including this term and expanding the reciprocal for $\nu$ gives the constant $5/256$ in the second-order formula below.
+
+In units $a=\rho=1$ and $P_{b3}(0)=1/4$, the nontrivial part of the edge measure, after taking out common decay and field factors, is
+$$
+ P_L^{\rm nt}(J)=-2L\delta(J)+L^2e^{-L|J|},\qquad
+ \int_{\mathbb R}P_L^{\rm nt}(J)\,dJ=0.
+$$
+The tree normalizations used for the graph amplitudes are $C_2^{\rm tree}=1$, $D_2^{\rm tree}(L)=-L/2$ and $C_3^{\rm tree}=1$.
+
+**Mass inversion.** Write $s_1=I_1/2$ and $s_1'=-I_4/2$ with the common exponential factor above understood, and denote the corresponding two-loop self-energy coefficients by $s_2,s_2'$. With $\tau$ the bare mass parameter, the ratio
+$$
+ \frac{m^2}{\tau}=\frac{1+\bar u_\tau s_1+\bar u_\tau^2 s_2}{1+\bar u_\tau s_1'+\bar u_\tau^2s_2'}
+$$
+is used through second order. Expand $\tau/m^2=1+c_1\bar u_m+c_2\bar u_m^2$ and substitute $\bar u_\tau=\bar u_m(1-\epsilon c_1\bar u_m/2)+O(\bar u_m^3)$. This gives
+$$
+ c_1=-s_1+s_1',\qquad
+ c_2=s_1^2-s_1s_1'-\tfrac\epsilon2(s_1-s_1')^2-s_2+s_2'.
+$$
+Keeping one-loop terms through finite order and two-loop terms through simple poles gives the following counterterms.
+$$
+\begin{aligned}
 \chi_2 m^2 &= 1 + \frac{\bar{u}_m}{30\epsilon} + \bar{u}_m^2\left(\underbrace{\frac{1}{900\epsilon^2} - \frac{1}{450\epsilon}}_{\mathrm{CT}_{\chi_2}} - s_2'\right), \\
 1 + \frac{\Pi_d}{2} &= 1 - \frac{\bar{u}_m}{6\epsilon} + \bar{u}_m^2\left(\underbrace{+\frac{1}{90\epsilon}}_{\mathrm{CT}_{\Pi}} + p_2^{\mathrm{bare}}\right), \\
 \Gamma_3 &= 1 - \frac{\bar{u}_m}{4\epsilon} + \bar{u}_m^2\left(\underbrace{+\frac{1}{60\epsilon}}_{\mathrm{CT}_{\Gamma_3}} + g_2^{\mathrm{bare}}\right), \\
 \frac{\partial t}{\partial m^2} &= 1 + \bar{u}_m\left(\frac{2}{15\epsilon} + \frac{1}{60}\right) + \bar{u}_m^2\left(\underbrace{\frac{1}{45\epsilon^2} - \frac{11}{1800\epsilon}}_{\mathrm{CT}_t} + (1-\epsilon)(-s_2 + s_2')\right).
-\end{aligned}$$
+\end{aligned}
+$$
 
-Writing the $\bar{u}_m^2$ coefficients as $a_2/\epsilon^2 + a_1/\epsilon$, $p_2/\epsilon^2 + p_1/\epsilon$, $g_2/\epsilon^2 + g_1/\epsilon$, $t_2/\epsilon^2 + t_1/\epsilon$ (with pure $\overline{\mathrm{MS}}$ finite 1-loop terms $f_4 = f_2 = f_3 = 0$; only $\partial t/\partial m^2$ carries the finite term $f_t = +1/60$), transforming $\bar{\lambda} = \bar{u}_m (\chi_2 m^2)^4 (1+\Pi_d/2)\Gamma_3^2$, inverting $\bar{u}_m(\bar{\lambda})$, and forming $\beta(\bar{\lambda}) = -\frac{\epsilon}{2} \bar{u}_m \partial_{\bar{u}_m}\bar{\lambda}$, $Q(\bar{\lambda}) = -1 + \eta/2$, $Q^{\mathrm{dis}}(\bar{\lambda}) = -2 + \overline{\eta}/2$, and $c_2(\bar{\lambda}) = 1/(2\nu)-1$, SymPy verifies:
-- **Exact $1/\epsilon$ pole cancellation conditions:**
-  $$a_2 = -\frac{1}{120}, \qquad p_2 = +\frac{7}{120}, \qquad g_2 = +\frac{47}{480}, \qquad t_2 = -\frac{2}{75}.$$
-- **Exact finite beta coefficient** (identically invariant under $\bar{u}_m \to \bar{u}_m(1+\alpha\epsilon)$, $\partial_\alpha b_3 = 0$):
-  $$b_3 = -4a_1 - p_1 - 2g_1, \qquad \lambda_c = \frac{15}{8}\epsilon + \lambda_{c,2}\epsilon^2, \qquad \lambda_{c,2} = \frac{3375}{256}(4a_1 + p_1 + 2g_1), \qquad \omega = -\epsilon + \frac{225}{32}(4a_1 + p_1 + 2g_1)\epsilon^2.$$
-- **Exact $\mathcal{O}(\epsilon^2)$ exponent formulas** (with $\theta = 2 + \eta - \overline{\eta}$):
-  $$\begin{aligned}
+Denote the double- and simple-pole coefficients at order $\bar u_m^2$ by $(a_2,a_1)$, $(p_2,p_1)$, $(g_2,g_1)$ and $(t_2,t_1)$ in the order displayed. Use
+$$
+ \lambda=\bar u_m(\chi_2m^2)^4(1+\Pi_d/2)\Gamma_3^2,\qquad
+ \beta(\lambda)=-\frac{\epsilon}{2}\bar u_m\partial_{\bar u_m}\lambda .
+$$
+We suppress the bar on this rescaled $\lambda$. Inverting the series, the logarithmic derivatives with respect to $m^2$ at fixed $g$ of $\chi_2,\chi_2^{\rm dis},\partial t/\partial m^2$ at $\lambda_c$ are $-1+\eta/2,-2+\overline\eta/2,1/(2\nu)-1$, respectively. Finiteness of these three derivatives and the beta function imposes
+$$
+ a_2=-\frac{1}{120},\qquad p_2=\frac{7}{120},\qquad g_2=\frac{47}{480},\qquad t_2=-\frac{2}{75}.
+$$
+One way to check these numbers is to put $L=4/30-1/6-2/4=-8/15$, the pole residue in $(\lambda-\bar u_m)/\bar u_m^2$ at leading order. For a factor $1+\bar u_m R/\epsilon+\bar u_m^2 R_2/\epsilon^2+\cdots$, the logarithmic derivative in the renormalized coupling has a $\lambda^2/\epsilon$ coefficient $(R^2+LR-2R_2)/2$. Setting this to zero for $R=1/30,-1/6,-1/4,2/15$ recovers the four targets. For the vertex factor $\Gamma_3$, the condition follows from finiteness of the beta function once the other factors in $\lambda$ are finite under logarithmic differentiation.
+
+In the beta polynomial $\beta=-\epsilon\lambda/2+(4/15)\lambda^2+b_3\lambda^3$ the cubic coefficient is invariant under the tested rescaling $\bar u_m\mapsto \bar u_m(1+\alpha\epsilon)$. For $\omega=-2\beta'(\lambda_c)$ the resulting formulas, through second order, are
+$$
+ b_3=-4a_1-p_1-2g_1,\qquad
+ \lambda_c=\frac{15}{8}\epsilon-\frac{3375}{256}b_3\epsilon^2,\qquad
+ \omega=-\epsilon-\frac{225}{32}b_3\epsilon^2 .
+$$
+With $\theta=2+\eta-\overline{\eta}$, the exponents at the perturbative zero are
+$$
+\begin{aligned}
   \eta &= -\frac{\epsilon}{16} + \left(-\frac{1125}{128}a_1 - \frac{225}{512}p_1 - \frac{225}{256}g_1\right)\epsilon^2, \\
   \overline{\eta} &= +\frac{3\epsilon}{16} + \left(-\frac{1125}{128}a_1 - \frac{2925}{512}p_1 + \frac{675}{256}g_1\right)\epsilon^2, \\
   \theta &= 2 - \frac{\epsilon}{4} + \left(\frac{675}{128}p_1 - \frac{225}{64}g_1\right)\epsilon^2, \\
   \nu &= \frac{1}{2} + \frac{\epsilon}{16} + \left(\frac{5}{256} + \frac{225}{128}a_1 + \frac{225}{512}p_1 + \frac{225}{256}g_1 + \frac{225}{128}t_1\right)\epsilon^2.
-  \end{aligned}$$
-  Eliminating $\lambda_{c,2}$ (i.e., $g_1$) yields exact $\lambda_{c,2}$-independent combinations:
-  $$\overline{\eta} + 3\eta = \frac{225}{32}(-5a_1 - p_1)\epsilon^2, \qquad \nu + \eta - \frac{1}{2} = \frac{5}{256}(-360a_1 + 90t_1 + 1)\epsilon^2.$$
+\end{aligned}
+$$
+Two combinations eliminate the second-order shift in $\lambda_c$ (and hence $g_1$) at this order.
+$$
+\overline{\eta} + 3\eta = \frac{225}{32}(-5a_1 - p_1)\epsilon^2, \qquad \nu + \eta - \frac{1}{2} = \frac{5}{256}(-360a_1 + 90t_1 + 1)\epsilon^2.
+$$
 
-### 3.2 Exhaustive 2-Loop Diagram Census and Numerical Results
+### 3.2 Diagram census and numerical estimates
 
-Brute-force enumeration (`mlayer_2loop_exact.py:graph_census_2loop`) of all connected, bridgeless, loopless cubic multigraphs with external degree 2 and internal degree 3 gives **exactly**:
-- **2-point, $L=2$ ($V_{\mathrm{int}}=2$, $I=5$):** (i) $G_{2,a}$ nested bubble, edges $\{(0,1),(0,2),(1,3),(2,3),(2,3)\}$, weight $1/2$; (ii) $G_{2,b}$ kite, edges $\{(0,2),(0,3),(1,2),(1,3),(2,3)\}$, weight $1/2$.
-- **3-point, $L=2$ ($V_{\mathrm{int}}=2$, $I=6$):** (i) $G_{3,a}$ bubble on triangle edge, 3 placements, `aut×par = 2`, weight $3/2$; (ii) $G_{3,b}$ triangle at triangle vertex, 3 placements, `aut×par = 1`, weight $3$; (iii) $G_{3,c} = K_{2,3}$, 1 placement, `aut×par = 2`, weight $1/2$.
+For a connected two-loop graph with $n$ external vertices of degree two and internal vertices of degree three, the degree sum and $I-V+1=2$ give two internal vertices and $I=n+3$ edges. We enumerate loopless multigraphs without bridges. A triple edge would saturate and isolate its two internal endpoints, so multiplicities through two suffice. The enumeration in `graph_census_2loop` identifies graphs up to external and internal permutations, then counts placements with the external labels distinguished. The denominator counts internal automorphisms fixing those labels times factorials of parallel-edge multiplicities.
 
-All tadpole-dressed diagrams vanish identically by $\int P_L^{\mathrm{nt}}(J)\,dJ = 0$ (SI `[S109]`), and contracted 4-degree vertex diagrams are suppressed by $\tau \sim m^2 \to 0$ in $6 < D < 8$ (SI Sec. S2.3.1).
+| Function | Topology | Placements | Denominator | Weight |
+| :--- | :--- | ---: | ---: | ---: |
+| Two-point | $G_{2,a}$, nested bubble | 1 | 2 | $1/2$ |
+| Two-point | $G_{2,b}$, kite | 1 | 2 | $1/2$ |
+| Three-point | $G_{3,a}$, bubble on an edge of a triangle | 3 | 2 | $3/2$ |
+| Three-point | $G_{3,b}$, triangle at a vertex | 3 | 1 | $3$ |
+| Three-point | $G_{3,c}=K_{2,3}$ | 1 | 2 | $1/2$ |
 
-#### A. Exact Gauss–Legendre diagrams: $G_{2,a}$ and $G_{3,a}$
+The canonical edges for each graph are in `results_exact.json`. In this prescription an independent tadpole gives zero upon integration over $J$ because the loop energy is proportional to $\sigma^2=1$ and the nontrivial measure has zero integral. We follow [SI Section S2.3.1, Eq. (S109)](https://arxiv.org/pdf/2502.21089#page=27) in neglecting contracted lines, which cost a propagator in the leading infrared power counting. Applying that argument at two loops forms part of the Ansatz.
 
-Using the exact `[S51]` bubble replacement $P^{\mathrm{bub}}_{L_A; L_a, L_b}(J)$ in parallel with $P^{\mathrm{nt}}_{L_B}(J)$ (for $G_{2,a}$, with zero-$(L_a-L_b)$-cancellation divided-difference form verified to $<10^{-12}$) and on edge $L_A$ of triangle $(L_A, L_B, L_C)$ (for $G_{3,a}$, with `[S66]` triangle formula verified directly by exact `box3_conv` MC: $-1.1306$ vs exact $-1.1314$ at $(r,b,c)=(1.2,0.8,1.5)$), we subtract both the $w \to 0$ Taylor orders ($w^{-2}, w^{-1}$) and enforce $w \to \infty$ integrability via $f_0 = (1+w)^{-2}$, $f_1 = w(1+w)^{-2}$ with exact Beta functions. Richardson extrapolation from $\epsilon = 0.002, 0.001$ yields:
+#### A. Gauss–Legendre quadrature for $G_{2,a}$ and $G_{3,a}$
 
-**Table 3.1: Gauss–Legendre convergence of $G_{2,a}$ and $G_{3,a}$ ($\overline{\mathrm{MS}}$ $1/\epsilon$ poles)**
+We insert the bubble of SI Eq. (S51) in parallel with the other line of $G_{2,a}$ or on an edge of the triangle in $G_{3,a}$. The code evaluates expressions regular at equal bubble lengths. It checks the bubble normalization and the two-point expression at a test point to $10^{-12}$. An independent triangle sample at lengths $(1.2,0.8,1.5)$ gives $-1.1306$ compared with $-1.1314$ from SI Eq. (S66).
+
+For the inner to outer length ratio $w$, write the smooth numerator as $a_0+a_1w+\cdots$ near the singular endpoint. Subtract $a_0/(1+w)^2+(a_1+2a_0)w/(1+w)^2$ to remove the first two terms and integrate these subtractions analytically with beta functions. The remainder uses $w=y/(1-y)$ and Gauss–Legendre quadrature. For each double-pole value $p$ listed in the headings, define $R(e)=e[f(e)-p/e^2]$. The estimates use $2R(0.001)-R(0.002)$. The changes with grid and with $e$ are separate numerical checks, neither of which bounds higher-loop errors.
+
+**Table 3.1.** Gauss–Legendre estimates of the simple poles of $G_{2,a}$ and $G_{3,a}$. The poles in the column headings denote the double-pole coefficients. For $G_{3,a}$ the stored grid label $(n,n,m)$ denotes $n$ nodes for each of three fraction variables and $m$ nodes for the length ratio.
 
 | Diagram / Grid | $d(-S_{2a})/dm^2$ (pole $-1/60$) | $-S_{2a}'$ (pole $-1/900$) | $\Pi_{2a}/2$ (pole $+1/60$) | $(1-\epsilon)S_{2a}'$ (pole $+1/900$) |
 | :--- | :---: | :---: | :---: | :---: |
@@ -123,7 +161,7 @@ Using the exact `[S51]` bubble replacement $P^{\mathrm{bub}}_{L_A; L_a, L_b}(J)$
 | $G_{3,a}$ $(24,24,100)$ | $-0.03213741$ | $-0.01547075$ |
 | $G_{3,a}$ $(28,28,140)$ | $-0.03213741$ | $-0.01547075$ |
 
-**Table 3.2: Finite-$\epsilon$ verification of $\epsilon(f(\epsilon) - p_2/\epsilon^2)$ (highest GL grids)**
+**Table 3.2.** Residuals $R(\epsilon)$ and the scaled $G_{3,a}$ at the highest grids.
 
 | $\epsilon$ | $G_{2,a}$: $d(-S_{2a})/dm^2$ | $G_{2,a}$: $-S_{2a}'$ | $G_{2,a}$: $\Pi_{2a}/2$ | $G_{3,a}$: $\epsilon^2 G_{3,a}$ (lim $1/240=0.004167$) | $G_{3,a}$: res |
 | :---: | :---: | :---: | :---: | :---: | :---: |
@@ -133,16 +171,29 @@ Using the exact `[S51]` bubble replacement $P^{\mathrm{bub}}_{L_A; L_a, L_b}(J)$
 | $0.005$ | $+0.01651254$ | $+0.00404248$ | $-0.01746497$ | $0.00400609$ | $-0.03211463$ |
 | $0.001$ | $+0.01653721$ | $+0.00404520$ | $-0.01749291$ | $0.00413453$ | $-0.03213278$ |
 
-#### B. Zero-split first-principles MC diagrams: $G_{2,b}$, $G_{3,b}$, and $K_{2,3}$
+#### B. Monte Carlo integration of $G_{2,b}$, $G_{3,b}$ and $K_{2,3}$
 
-To eliminate any risk of manual pattern-decomposition or cancellation errors, all three remaining diagrams are evaluated directly by **exact Möbius inversion over all connected edge subsets** using exact ground-state minimization over internal spins $(\sigma_a, \sigma_b)$, uniform field sampling $(h_a, h_b) \in [-B_a, B_a] \times [-B_b, B_b]$ (with scale-invariant zero-coupling tolerance $10^{-11}(\sum |J_e| + 1)$ for $D_2$), and arcsine / $\mathrm{Dir}(1/2)$ importance sampling on edge-length ratios so $1/L_e$ spikes remain square-integrable:
-- **Kite $G_{2,b}$ (16 connected masks, `norm = 1/256`, Half-$L$ $s = x_1+x_2+x_5 = t/(1+a)$):** exact $1/\epsilon^2$ poles verified by GL $n=16, 24$ ($-1/120, +1/24, -1/24$), exact $\ln s_{\max}$ integrals $(+0.00209309, -0.01046543, +0.01046543)$, plus $D_2 = -2 D_2^{\mathrm{lc}}$ verified against first-principles box-invariant 2D integration ($s = 0.100, 0.020, 0.005, 0.001$ all match $G_4 \cdot v(1-v)$ and $-0.5 G_4 \cdot v(1-v)$). Note $B_c$ corresponds to $-S_{2b}'$ (pole $-1/120$), $B_d$ to $\Pi_{2b}/2$ (pole $+1/24$), and $B_m$ to $d(-S_{2b})/dm^2$ (pole $-1/24$).
-- **3-point normalization (`div_6 = 1024`) & 4-cycle checks:** Both $G_{3,b}$ (3 placements, $S=1$, prefactor $3/1024$) and $K_{2,3}$ (1 placement, $S=1/2$, prefactor $1/2048$) share $(V_{\mathrm{int}}=2, E=6, L=2)$. On $G_{3,b}$ as $s = x_1+x_2+x_3 \to 0$, `raw_g / 1024` equals $+0.01534 \pm 0.00152$ at $s=0.005$ (exact $1/64 = 0.015625$, locking `div_6 = 1024` and $1/\epsilon^2 = 3 \cdot 2 / 64 = +3/32$ with zero free parameters). Shrinking the 4-cycles gives strictly $O(r)$ vanishing (zero subdivergences):
-  - $K_{2,3}$ 4-cycle ($r = 0.10, 0.03, 0.01, 0.003$): $r\cdot\mathrm{integrand} = +0.000681(51), +0.000130(9), +0.000056(6), +0.000013(1)$.
-  - $G_{3,b}$ 4-cycle ($r = 0.10, 0.03, 0.01, 0.003$): $r\cdot\mathrm{integrand} = +0.003185(288), +0.000898(82), +0.000221(19), +0.000069(8)$.
-- **$K_{2,3}$ Class 1 check:** On the 6 disjoint delta-pair masks `[27,30,39,45,54,57]`, direct `exact_C3_from_E_vec` gives $+0.12279 \pm 0.00181$ vs exact analytic $3\,\mathbb{E}[x_i x_j / U^4] = +0.12514 \pm 0.00049$ ($1.2\sigma$).
+For each edge of length $L$, the signed measure is $2L$ times the difference between a normalized symmetric exponential law of rate $L$ and a point mass at zero. Expanding the product therefore amounts to a sum over subsets of retained edges with sign $(-1)^{E-|S|}$ for subset $S$ of $E$ edges. We use the same couplings and fields in all subsets of a sample. The code keeps the masks connecting all external vertices (16, 20 and 21, respectively). It minimizes over the four internal spin configurations at each external configuration. Internal fields are uniform on $[-B_v,B_v]$, with $B_v=1+\sum_{e\ni v}|J_e|$, and the result is multiplied by the sampled area.
 
-**Table 3.3: Monte Carlo convergence of $G_{2,b}$, $K_{2,3}$, and $G_{3,b}$ ($\overline{\mathrm{MS}}$ $1/\epsilon$ poles)**
+For the kite we compute $J_{\rm eff}=-(E_{++}-E_{+-}-E_{-+}+E_{--})/4$ from the minimized energies, use $2|J_{\rm eff}|$ for the connected amplitude, and count zero effective couplings for the disconnected part with tolerance $10^{-11}(1+\sum_e|J_e|)$. The constant for disconnected masks cancels in the signed sum. For the three-point amplitude, `exact_C3_from_E_vec` sums over four antipodal pairs of outer spin configurations. For each pair, optimizing against single-spin flips bounds each of the three signed outer fields in an interval. Equal energy of the pair fixes their sum. Inclusion–exclusion for the cross section of this box gives the field integral used in the estimator.
+
+As a check on these kernels, `verify_kernels.py` enumerates all subsets, including disconnected ones, and all spin configurations on small test cases. For three external spins it clips the degeneracy plane by the inequalities for all competing configurations and evaluates the polygon area directly. This checks the box calculation independently of the length sampling.
+
+Lengths are rescaled to sum to one. We use arcsine and Dirichlet importance sampling, with the inverse proposal density included. Here are the endpoint subtractions and normalization checks used in `mlayer_2loop_mc.py` and `mlayer_2loop_checks.py`.
+
+- **Kite.** The length-sector variable is $s=t/(1+a)$, where $s=x_1+x_2+x_5$ and $a=(x_1+x_2)/s$. The split fractions in $x_1+x_2$ and $x_3+x_4$ are $u,v$. For $y=(au,a(1-u),1-a)$ put $P(y)=\sum_{i<j} y_i y_j$ and $f=v(1-v)$. The leading coefficients subtracted before integration in $dt/t$ for $(B_c,B_d,B_m)$ are $aP(y)(-f^2,f,-f)$, respectively. Integrating and multiplying by two gives $(-1/120,1/24,-1/24)$, since $\int_{\rm simplex}P=1/8$, $\int_0^1 f\,dv=1/6$ and $\int_0^1 f^2\,dv=1/30$. Gauss–Legendre orders 16 and 24 give the same finite $\log[1/(1+a)]$ terms to the displayed precision, $(0.00209309,-0.01046543,0.01046543)$.
+- **Three-point diagrams.** We use a factor $2^6\prod_i x_i/1024$ times the graph weight and $U^{-4}$ at $D=8$. Here $U=ab+bc+ca$ for the three path lengths between the two internal vertices. For $G_{3,b}$ the singular corner is a triangle of total length $s$. Its subtraction in $ds/s$ uses $3P(y)P(z)$ with $y,z$ the normalized length triples and the simplex Jacobians understood. The integrated coefficient per placement is $(1/8)^2=1/64$. The two-loop double pole assigned to the three placements is $2\cdot3/64=3/32$. At $s=0.005$ the directly sampled coefficient per placement is $0.01459\pm0.00151$, consistent with $1/64=0.015625$.
+- **Four-edge cycles.** For a cycle of total length $r$ the auxiliary calculation integrates over the two normalized groups of lengths with Jacobian $r^3(1-r)$. For $r=0.10,0.03,0.01,0.003$, the values of $r$ times the resulting density are $0.000567(23),0.000135(6),0.000043(2),0.0000122(6)$ for $K_{2,3}$ and $0.00302(29),0.000819(73),0.000281(31),0.000074(7)$ for $G_{3,b}$. Parentheses denote estimated sampling errors in the last digits. The decrease supports the assumed absence of an additional logarithmic subdivergence in this sector. Finite samples alone do not establish the limiting power.
+
+**Tree check for $K_{2,3}$.** The six masks `27,30,39,45,54,57` each omit two edges $i,j$ with disjoint endpoints. The remaining graph is a chain through all five spins. Along either of its two-edge sections, integrating $2|J_{\rm eff}|$ over the middle field gives $4|J_1J_2|$ (the effective coupling is the half-overlap of two intervals of lengths $2|J_1|,2|J_2|$). Thus the field integral for the chain is $16\prod_{\rm retained}|J_e|$. Averaging over the exponential magnitudes and including the weight $1/2$ gives $x_i x_j/(2U^4)$ per mask. At fixed pair sums $a,b,c$ the two lengths in each pair split uniformly in the simplex measure. Averaging the six numerators gives $U/4$ and the Jacobian is $abc$. With $c=1-a-b$ and $(p,q)=(a/c,b/c)$ the reference integral is
+$$
+ \frac14\int_{a,b>0,\,a+b<1}\frac{abc}{U^3}\,da\,db
+ =\frac14\int_0^\infty\!\int_0^\infty \frac{pq}{(p+q+pq)^3}\,dq\,dp
+ =\frac18\int_0^\infty\frac{dp}{(1+p)^2}=\frac18.
+$$
+The spin minimization on these masks gives $0.12632\pm0.00208$ with $200\,000$ samples. This subset check is separate from the signed sum over all 21 masks.
+
+**Table 3.3.** Convergence of the simple-pole estimates. Agreement is the absolute difference divided by the quadrature sum of the two estimated standard errors. For $K_{2,3}$ the two $\mathrm{Dir}(0.5)$ runs are compared with one another, and each alternative proposal is compared with their combined value. Only the two $\mathrm{Dir}(0.5)$ estimates enter the combination.
 
 | Diagram | Run / Resolution | Value $\pm$ 1 SE | Agreement |
 | :--- | :--- | :---: | :---: |
@@ -156,7 +207,7 @@ To eliminate any risk of manual pattern-decomposition or cancellation errors, al
 | $G_{2,b}$ ($B_m$) | $n_t = 24$ | $-0.043812 \pm 0.001249$ | |
 | **$G_{2,b}$ ($B_m$)** | **Combined (inv.-var.)** | **$-0.043235 \pm 0.000812$** | |
 | $K_{2,3}$ | $\mathrm{Dir}(1.0)$, $N=8\times 10^5$ | $+0.021021 \pm 0.000440$ | $0.22\sigma$ |
-| $K_{2,3}$ | $\mathrm{Dir}(0.35)$, $N=4\times 10^5$ | $+0.021351 \pm 0.000728$ | $0.58\sigma$ |
+| $K_{2,3}$ | $\mathrm{Dir}(0.35)$, $N=4\times 10^5$ | $+0.021946 \pm 0.000857$ | $1.17\sigma$ |
 | $K_{2,3}$ | $\mathrm{Dir}(0.5)$, $N=8\times 10^5$ | $+0.020897 \pm 0.000281$ | $0.09\sigma$ |
 | $K_{2,3}$ | $\mathrm{Dir}(0.5)$, $N=1.6\times 10^6$ | $+0.020933 \pm 0.000269$ | |
 | **$K_{2,3}$** | **Combined $\mathrm{Dir}(0.5)$ ($N=2.4\times 10^6$)** | **$+0.020916 \pm 0.000194$** | |
@@ -164,119 +215,173 @@ To eliminate any risk of manual pattern-decomposition or cancellation errors, al
 | $G_{3,b}$ | $n_s = 24$ (`N_base=100k`, seed 202) | $+0.056995 \pm 0.006040$ | |
 | **$G_{3,b}$** | **Combined (inv.-var.)** | **$+0.060150 \pm 0.003586$** | |
 
-*(Note: A 23-second `--smoke` run of `mlayer_2loop_mc.py` yields $B_c=-0.00578(69)$, $B_d=+0.04190(156)$, $B_m=-0.04417(325)$, $K_{2,3}=+0.02071(60)$, $G_{3,b}=+0.0590(105)$, agreeing with every full result within $0.6\sigma$. The auxiliary `Dir(0.35)`, Class 1 analytic check, 4-cycle $O(r)$ checks, and $G_{3,b}$ $s \to 0$ calibration values quoted above and in Table 3.3 are archived in `results_2loop.json["extra_checks"]` from standalone diagnostic runs rather than the default entrypoint of `mlayer_2loop_mc.py`; `v-p2951` also independently reproduced $K_{2,3}$ at `Dir(0.35)` as $+0.0225 \pm 0.0009$.)*
+The two grids for each subtracted integral are combined with inverse-variance weights. `results_2loop.json` records the samples per quadrature node and the seeds. `results_2loop_checks.json` contains the independent checks, including the $\mathrm{Dir}(0.35)$ sample. They do not enter the exponent estimates.
 
-#### C. Combined $\overline{\mathrm{MS}}$ $1/\epsilon$ Pole Budget and $1/\epsilon^2$ Verification
+#### C. Combining the poles
 
-All four $1/\epsilon^2$ poles match their SymPy RG-consistency targets identically:
-- $a_2 = (-1/900 + 1/900) + (-1/120) = -1/120$ exact.
-- $p_2 = 1/60 + 1/24 = +7/120$ exact.
-- $g_2 = 1/240 + 3/32 + 0 = +47/480$ exact.
-- $t_2 = 1/45 - 1/60 + 1/900 - 1/24 + 1/120 = -2/75$ exact.
+Given the subtractions in Parts A and B, the assigned double-pole contributions and counterterms sum to the consistency targets of Section 3.1.
+$$
+\begin{aligned}
+a_2 &= (-1/900+1/900)-1/120=-1/120,\\
+p_2 &= 1/60+1/24=7/120,\\
+g_2 &= 1/240+3/32+0=47/480,\\
+t_2 &= 1/45-1/60+1/900-1/24+1/120=-2/75 .
+\end{aligned}
+$$
+The rational arithmetic is exact under those assignments. Some leading coefficients are inputs to the numerical subtractions, so the residuals are consistency checks. For the simple poles, $t_{1,2b}=B_m-B_c-1/120$ includes the product of $-\epsilon$ with the double pole of $S'_{2b}$. Using the unrounded entries of Tables 3.1 and 3.3 gives
+$$
+\begin{aligned}
+a_1 &= 0.001824+B_c=-0.003664\pm0.000173,\\
+p_1 &= -0.006389+B_d=0.036447\pm0.000425,\\
+g_1 &= -0.015471+G_{3,b}+K_{2,3}=0.065595\pm0.003591,\\
+t_1 &= 0.011386+t_{1,2b}-11/1800=-0.040806\pm0.000831 .
+\end{aligned}
+$$
+Here the deterministic terms are rounded for display. The error estimates propagate the sampling variances of $B_c,B_d,B_m,G_{3,b},K_{2,3}$, reusing each variable wherever it occurs but neglecting covariances between the three kite observables from shared draws. They are approximate standard errors. They omit quadrature and endpoint bias, numerical tolerances, the large-length approximation, and series truncation.
 
-And the $1/\epsilon$ poles (using $(1-\epsilon)S_{2b}' = +1/(120\epsilon^2) + (-1/120 - B_c)/\epsilon$ for $t_{1,2b} = B_m - B_c - 1/120 = -0.046081$):
-- $a_1 = (+0.001824) + (-0.005487 \pm 0.000173) = -0.003664 \pm 0.000173$,
-- $p_1 = (-0.006389) + (+0.042836 \pm 0.000425) = +0.036447 \pm 0.000425$,
-- $g_1 = (-0.015471) + (+0.060150 \pm 0.003586) + (+0.020916 \pm 0.000194) = +0.065595 \pm 0.003591$,
-- $t_1 = (+0.011386) + (-0.046081) + (-0.006111) = -0.040806 \pm 0.000831$.
+### 3.3 Scaling diagnostics and the limits of extrapolation
 
-*(Uncertainty propagation treats $B_c, B_d, B_m, G_{3,b}, K_{2,3}$ as independent; this is conservative for $t_1$ because $B_m$ and $B_c$ share CRN samples and are positively correlated.)*
+To compare candidate basins, approach a point of the line transversely from the disordered side. For thermal distance $t_\perp$ normal to that line, test $\xi\propto |t_\perp|^{-\nu}$ and replicon susceptibility $\chi_R\propto \xi^{2-\eta}$. The finite-temperature Gaussian prediction is $(\nu_R,\eta_R,\gamma_R)=(1/2,0,1)$. At $Z^*$, the zero-temperature connected susceptibility gives $\nu>1/2$ and $\eta<0$ to first order near $D=8$. Using those exponents for measurements at $T>0$ assumes the observables probe the same scaling fields, as discussed in [Angelini et al., Conclusions](https://arxiv.org/pdf/2502.21089#page=8).
 
-### 3.3 Comparison with Gaussian Fixed Point Values ($D = 7$, $D = 7.5$, and Padé $[1/1]$)
+For the $T=0$ cluster observables, Eqs. (18)–(20) of that paper give $X_3=D-\theta$ and $X_d=\theta$ at the interacting fixed point, where $\chi_3^2/\chi_2^3\propto\xi^{X_3}$ and $|\chi_2^{\rm dis}|/\chi_2\propto\xi^{X_d}$. The zero-temperature tree theory instead gives $X_3=6$ and $X_d=2$ from $\chi_q\propto\xi^{4q-6}$ and $|\chi_2^{\rm dis}|\propto\xi^4$. In particular, the disconnected cluster observable has no established thermal counterpart here. Table 3.4 leaves the corresponding finite-temperature Gaussian entries blank. In the BR theory the linear eigenvalue for a cubic coupling is $(6-D)/2$, or $6-D$ for its square. The $T=0$ exponent $\omega$ refers to the rescaled coupling of Section 3.1.
 
-**Table 3.4: Distinguishing observables at $G^*$ vs $Z^*$ (1-loop, 2-loop $\overline{\mathrm{MS}}$, and Padé $[1/1]$)**
+**Table 3.4.** Low-order series evaluated formally at $D=7,7.5$. The quoted uncertainties propagate the estimated Monte Carlo errors only. The Padé column uses $f_0+f_1\epsilon/[1-(f_2/f_1)\epsilon]$ for a series $f_0+f_1\epsilon+f_2\epsilon^2$, with $X_3$ and $X_d$ obtained from the approximant for $\theta$.
 
-| Observable | Gaussian $G^*$ ($D=7$) | $Z^*$ 1-loop ($D=7$) | $Z^*$ 2-loop ($D=7$) | $Z^*$ Padé $[1/1]$ ($D=7$) | $Z^*$ 1-loop ($D=7.5$) | $Z^*$ 2-loop ($D=7.5$) |
+| Observable | Thermal $G^*$ ($D=7$) | $Z^*$ 1-loop ($D=7$) | $Z^*$ 2-loop ($D=7$) | $Z^*$ Padé $[1/1]$ ($D=7$) | $Z^*$ 1-loop ($D=7.5$) | $Z^*$ 2-loop ($D=7.5$) |
 | :--- | :---: | :---: | :---: | :---: | :---: | :---: |
 | $\nu$ | $0.5000$ | $0.5625$ | $0.5775 \pm 0.0035$ | $0.582$ | $0.5313$ | $0.5350 \pm 0.0009$ |
 | $\eta$ | $0.0000$ | $-0.0625$ | $-0.1040 \pm 0.0035$ | $-0.186$ | $-0.0313$ | $-0.0416 \pm 0.0009$ |
-| $\overline{\eta}$ | $0.0000$ | $+0.1875$ | $+0.1844 \pm 0.0099$ | $+0.184$ | $+0.0938$ | $+0.0930 \pm 0.0025$ |
-| $\theta$ | $2.0000$ | $1.7500$ | $1.7116 \pm 0.0128$ | $1.705$ | $1.8750$ | $1.8654 \pm 0.0032$ |
+| $\overline{\eta}$ | — | $+0.1875$ | $+0.1844 \pm 0.0099$ | $+0.184$ | $+0.0938$ | $+0.0930 \pm 0.0025$ |
+| $\theta$ | — | $1.7500$ | $1.7116 \pm 0.0128$ | $1.705$ | $1.8750$ | $1.8654 \pm 0.0032$ |
 | $\gamma = (2-\eta)\nu$ | $1.0000$ | $1.1563$ | $1.2110 \pm 0.0084$ | — | $1.0781$ | $1.0918 \pm 0.0021$ |
-| $D_f = \frac{D-\theta+2-\eta}{2}$ | $4.0000$ | $3.6563$ | $3.6962 \pm 0.0080$ | — | $3.8281$ | $3.8381 \pm 0.0020$ |
-| $\chi_3^2/\chi_2^3 \sim \xi^{X_3}$ | $X_3 = 6$ | $5.250$ | $5.288 \pm 0.013$ | $5.295$ | $5.625$ | $5.635 \pm 0.003$ |
-| $\chi_2^{\mathrm{dis}}/\chi_2 \sim \xi^{X_d}$ | $X_d = 2$ | $1.750$ | $1.712 \pm 0.013$ | $1.705$ | $1.875$ | $1.865 \pm 0.003$ |
-| $\omega$ | $6 - D = -1.000$ | $-1.0000$ | $+0.0757 \pm 0.0508^*$ | $-0.4818 \pm 0.0118$ | $-0.5000$ | $-0.2311 \pm 0.0127$ |
-| $\lambda_c$ | $0.0000$ | $1.8750$ | $3.8919 \pm 0.0953^*$ | — | $0.9375$ | $1.4417 \pm 0.0238$ |
-| $\overline{\eta} + 3\eta$ | $0$ | $0$ | $-0.1275 \pm 0.0068$ | — | $0$ | $-0.0319 \pm 0.0017$ |
+| $D_f = \frac{D-\theta+2-\eta}{2}$ | — | $3.6563$ | $3.6962 \pm 0.0080$ | — | $3.8281$ | $3.8381 \pm 0.0020$ |
+| $X_3$ | — | $5.250$ | $5.288 \pm 0.013$ | $5.295$ | $5.625$ | $5.635 \pm 0.003$ |
+| $X_d$ | — | $1.750$ | $1.712 \pm 0.013$ | $1.705$ | $1.875$ | $1.865 \pm 0.003$ |
+| $\omega$ | — | $-1.0000$ | $+0.0757 \pm 0.0508$ | $-0.4818 \pm 0.0118$ | $-0.5000$ | $-0.2311 \pm 0.0127$ |
+| $\lambda_c$ | — | $1.8750$ | $3.8919 \pm 0.0953$ | — | $0.9375$ | $1.4417 \pm 0.0238$ |
+| $\overline{\eta} + 3\eta$ | — | $0$ | $-0.1275 \pm 0.0068$ | — | $0$ | $-0.0319 \pm 0.0017$ |
 | $\nu + \eta - 1/2$ | $0$ | $0$ | $-0.0264 \pm 0.0021$ | — | $0$ | $-0.0066 \pm 0.0005$ |
 
-$^*$Truncated $\beta(\lambda) = -\frac{\epsilon}{2}\lambda + \frac{4}{15}\lambda^2 + (-0.1530 \pm 0.0072)\lambda^3$ loses its real root above $\epsilon_{\max} = (4/15)^2/(-2b_3) = 0.2324$ ($D < 7.77$; discriminant $-0.2349$ at $D=7$). Note also that at $D=6.5$ ($\epsilon = 1.5$), $\eta_{\mathrm{P11}}$ hits a spurious pole ($1 - 0.6635\epsilon \approx 0$), and extrapolating the 2-loop series to $D=4$ ($\epsilon = 4$) gives $\nu_{2\ell} = 0.9905$, $\eta_{2\ell} = -0.9135$, $\theta_{2\ell} = 0.3855$ (confirming that $\epsilon=4$ is beyond the quantitative reach of 2-loop truncation, even though the signs of $\nu_2 > 0$ and $\eta_2 < 0$ move toward the numerical $D=4$ estimates $\nu \approx 1.46, \eta \approx -0.3$ quoted in `arXiv:2502.21089`).
-
-*(Subtlety note: For $G^*$ we compare the $D \ge 8$ mean-field values of `arXiv:2502.21089` Eqs. after `(eq:def_K-point_susceptibility)`—where hyperscaling fails so $X_3 = 6$, $X_d = 2$, $D_f = 4$, $\nu = 1/2$, $\eta = \overline{\eta} = 0$, $\theta = 2$—while the finite-$T$ replicon Gaussian fixed point in $D > 6$ has $\nu_R = 1/2$, $\eta_R = 0$, $\gamma_R = 1$, and leading cubic-coupling irrelevant exponent $\omega_G = 6 - D = -1$ at $D=7$.)*
+**Check on the extrapolation.** The central estimate is $b_3=-0.1530\pm0.0072$. Factoring out the Gaussian root, the discriminant of
+$$
+ \beta(\lambda)/\lambda=-\epsilon/2+(4/15)\lambda+b_3\lambda^2
+$$
+is $(4/15)^2+2b_3\epsilon$. It changes sign at $\epsilon_{\rm max}\simeq0.2324$ for the central coefficient and equals $-0.2349$ at $D=7$. Thus **both** dimensions in the table lie outside the range of real nonzero roots of this polynomial. The entries for $\lambda_c$ are evaluations of its small-$\epsilon$ series. At $D=7$, even the sign of $\omega$ differs between direct truncation and Padé. This is a limitation of the extrapolation and leaves the existence and stability of a physical $Z^*$ at $D=7$ open.
 
 ---
 
-## 4. RG Flow Competition Along the dAT Line in $6 < D < 8$
+## 4. RG flow competition along the dAT line in $6<D<8$
 
-### 4.1 Low-Field Portion ($H \to 0^+$, $T \to T_c^-$): Exact $D=8$ Crossover and Entry into $\mathcal{B}(G^*)$
+### 4.1 Low-field matching and entry into the Gaussian basin
 
-Following Moore & Bray (`arXiv:1102.1675`) and Moore & Read (`arXiv:1801.09779`), the unreduced replica field theory (with $\epsilon_6 \equiv D - 6 > 0$) obeys at one loop:
-$$\frac{dw}{dl} = \tfrac{1}{2}(-\epsilon_6 - 3\eta)w - 2w^3, \quad \frac{dr}{dl} = (2 - \eta - 4w^2)r, \quad \frac{dh^2}{dl} = \tfrac{1}{2}(D + 2 - \eta)h^2, \quad \frac{dy}{dl} = (4 - D - 2\eta - Bw^2)y + Aw^4,$$
-with $\eta = -\frac{2}{3}w^2$ and $A > 0$. Integrating from $l = 0$ to the matching scale $l^*$ where the longitudinal/anomalous mass reaches $r(l^*) = 1$ (on the dAT line $Q = r/(2w)$, $h^2 = 2yQ^3$):
-1. $w(l) = w_0 e^{-\epsilon_6 l/2} [1 + \frac{2w_0^2}{\epsilon_6}(1 - e^{-\epsilon_6 l})]^{-1/2} \sim C_w e^{-\frac{D-6}{2}l}$ as $l \to \infty$ (for fixed $D > 6$, $w_0 > 0$).
-2. $r(l^*) = r(0) e^{2l^* - \frac{10}{3}\Delta(l^*)} = 1$, with $\Delta(\infty) = \frac{1}{2}\ln(1 + \frac{2w_0^2}{\epsilon_6}) < \infty$. Hence $e^{-l^*} \sim |r(0)|^{1/2}$ as $H \to 0^+$ ($r(0) \to 0^+$).
-3. In the exact solution for $y(l)$,
-   $$y(l) = e^{(4-D)l + (\frac{4}{3}-B)\Delta(l)}\left[y(0) + A\int_0^l w(l')^4 e^{-(4-D)l' - (\frac{4}{3}-B)\Delta(l')}\,dl'\right],$$
-   the homogeneous bare term decays as $e^{-(D-4)l}$ while the inhomogeneous integrand behaves as $w(l')^4 e^{(D-4)l'} \sim e^{[D-4 - 2(D-6)]l'} = e^{(8-D)l'}$. Thus **$D = 8$ is the exact crossover dimension**:
-   - For $6 < D < 8$: the induced term dominates strictly at large $l$, giving
-     $$y(l) \simeq \frac{A}{8 - D}\, w(l)^4 \quad (l \to \infty).$$
-     (As $D \to 6^+$, $\frac{1}{8-D} \to \frac{1}{2}$, reproducing Moore–Read's $y = \frac{1}{2} A w^4$ verbatim.)
-   - For $D > 8$: the bare term $y(0) e^{-(D-4)l}$ dominates.
-4. Matching to the Bray–Roberts reduced action at $r(l^*) = 1$ gives $w_1(l^*) = w(l^*) - 3u(l^*)Q(l^*)$ and $w_2(l^*) = 3y(l^*)Q(l^*) = \frac{3y(l^*)}{2w(l^*)}$ (`arXiv:1801.09779` Eqs. following `FBR`). Here $u(l)$ is another quartic coupling obeying the same flow equation as $y(l)$ with $(A, B)$ replaced by $(A', B')$ (`arXiv:1801.09779`), so $u(l^*)Q(l^*) \sim w(l^*)^3 \ll w(l^*)$ for $6 < D < 8$ (and $u(l^*)Q(l^*) \sim |r(0)|^{(D-2)/4} \ll |r(0)|^{(D-6)/4}$ for $D > 8$). Hence
-   $$w_1(l^*) \sim w(l^*) \sim |r(0)|^{\frac{D-6}{4}} \to 0, \qquad w_2(l^*) \sim \begin{cases} \dfrac{3A}{2(8-D)} |r(0)|^{\frac{3(D-6)}{4}} \to 0, & 6 < D < 8, \\[6pt] |r(0)|^{\frac{D-2}{4}} \to 0, & D > 8, \end{cases}$$
-   with ratio $w_2(l^*)/w_1(l^*) \sim |r(0)|^{(D-6)/2} \to 0$.
+**Prior results and the role of this section.** [Moore and Bray, arXiv:1102.1675, Sec. IV, discussion after Eq. (25)](https://arxiv.org/pdf/1102.1675#page=4) already estimated $w_1\sim |r_0|^{(D-6)/4}$ and $w_2\sim |r_0|^{3(D-6)/4}$ for $6<D<8$. They identify the box diagram with four cubic vertices as the source of the dominant quartic in $w_2$. Their near-six-dimensional estimates also display factors $(D-6)^{1/2}$ and $(D-6)^{3/2}$, respectively. At fixed $D$ these factors are part of the amplitudes. The change in the small-field AT line at $D=8$ was identified by [Green, Moore and Bray, J. Phys. C **16**, L815 (1983)](https://doi.org/10.1088/0022-3719/16/22/008) and [Fisher and Sompolinsky, Phys. Rev. Lett. **54**, 1063 (1985)](https://doi.org/10.1103/PhysRevLett.54.1063). Here we work through the fixed-$D$ limit of [Moore and Read's one-loop matching, Eqs. (3)–(21)](https://arxiv.org/pdf/1801.09779#page=2), retain the $8-D$ dependence of the induced quartic, and isolate the local basin statement needed in Section 4.3. We claim no new low-field exponents or crossover dimension.
 
-Therefore, at **every** $D \in (6, 8)$ (including $D=7$), as $H \to 0^+$ along the dAT line the matched coupling $(w_1(l^*), w_2(l^*))$ approaches the origin $(0,0)$ tangentially along the positive $w_1$-axis. Since $G^* = (0,0)$ is strictly locally attracting in the BR RG ($\partial w_i/\partial l = -\frac{D-6}{2} w_i + \mathcal{O}(w^3)$), there exists a non-empty low-field segment $[0, H_1(D))$ that lies strictly inside $\mathcal{B}(G^*)$.
+**Matching scale.** Write $\delta=D-6>0$ (Moore and Bray's $\epsilon$ in this calculation), $r_0=r(0)$ and $w_0=w(0)>0$. The positive thermal distance $|r_0|$ below $T_c(0)$ incorporates the shift of $T_c$. We use [Moore and Read, Eqs. (3)–(6)](https://arxiv.org/pdf/1801.09779#page=2), which neglect mass corrections in the loop denominators except to first order in the equation for $r$. With $l$ increasing towards the infrared and $\eta=-2w^2/3$, the unreduced equations become
+$$
+\begin{aligned}
+ \dot w&=-\tfrac{\delta}{2}w-w^3, &
+ \dot r&=(2-\tfrac{10}{3}w^2)r,\\
+ \frac{d(h^2)}{dl}&=\big(\tfrac{D+2}{2}+\tfrac13 w^2\big)h^2, &
+ \dot y&=\big[4-D+(\tfrac43-B)w^2\big]y+Aw^4 .
+\end{aligned}
+$$
+Here $A>0$ and $B$ are constants, and $h(0)$ is proportional to the uniform field $H$ to leading order. Define
+$$
+ \Delta(l)=\int_0^l w(s)^2\,ds
+ =\tfrac12\log\!\left[1+\tfrac{2w_0^2}{\delta}(1-e^{-\delta l})\right].
+$$
+Then $w(l)=w_0e^{-\delta l/2-\Delta(l)}$ and $|r(l)|=|r_0|e^{2l-10\Delta(l)/3}$. Match when the longitudinal and anomalous mass squared reaches unity, $|r(l^*)|=1$, while the replicon is critical. As $|r_0|\to0$ at fixed $\delta>0$, $\Delta(l^*)$ tends to a finite limit, giving
+$$
+ e^{-l^*}=|r_0|^{1/2}e^{-5\Delta(l^*)/3},\qquad
+ w_* \equiv w(l^*)=C_w |r_0|^{\delta/4}[1+o(1)]
+$$
+with $C_w=w_0\exp[-(1+5\delta/6)\Delta(\infty)]$. The star on a running coupling in this section denotes the matching scale.
 
-### 4.2 Shape of $\mathcal{B}(G^*)$: 1-Loop BR and Full 2-Loop Minimal-Subtraction RG
+**Quartic crossover.** The bare quartic decays as $e^{-(D-4)l}$ and the source $w^4$ as $e^{-2(D-6)l}$. The rates coincide when $2(D-6)=D-4$, i.e. at $D=8$. Set $Y=y/w^4$. Dividing the quartic equation by $w^4$ and subtracting $4Y\dot w/w$ gives
+$$
+\begin{aligned}
+ \dot Y &= A+\left[D-8+(\tfrac{16}{3}-B)w^2\right]Y,\\
+ Y(l) &= e^{F(l)}\left[Y(0)+A\int_0^l e^{-F(s)}\,ds\right],\\
+ F(l) &= (D-8)l+(\tfrac{16}{3}-B)\Delta(l).
+\end{aligned}
+$$
+For $6<D<8$, the homogeneous term decays and the integral times $e^{F(l)}$ tends to $1/(8-D)$ since $F'(l)\to D-8$. Consequently $y(l)/w(l)^4\to A/(8-D)$ in these equations. The coefficient tends to $A/2$ as $D\downarrow6$, in agreement with the leading Moore–Read expression near six. The Moore–Read limit holds $\delta l$ fixed as $\delta\downarrow0$, whereas here $l^*\to\infty$ first at fixed $D$. At $D=8$, $Y(l)\sim Al$. For $D>8$ the integral converges, so the generic leading $y(l)\propto e^{-(D-4)l}$ includes both the bare term and a finite renormalization.
 
-Running `rg_flow_competition.py` computes the radial boundary of $\mathcal{B}(G^*)$ in both the 1-loop BR equations (`arXiv:1801.09779`, $\epsilon_6 = 1$ for $D=7$) and the **full 2-loop minimal-subtraction equations** of Charbonneau et al. (`arXiv:1808.02767` Eqs. (1)–(2), including all $\mathcal{O}(g^5)$ terms):
+The leading projected AT conditions are $Q_*\simeq1/(2w_*)$ and $h_*^2\simeq2y_*Q_*^3=y_* /(4w_*^3)$. Undoing the field rescaling gives $h(0)^2=h_*^2 e^{-(D+2)l^*/2-\Delta(l^*)/3}$. Thus for $6<D<8$ the power is $e^{-(D-2)l^*}\propto |r_0|^{D/2-1}$, recovering the Green–Moore–Bray and Fisher–Sompolinsky AT-line law. The same equations give $|r_0|^3$ for $D>8$ and a factor $l^*$ multiplying that cubic power at $D=8$. This appearance of $D=8$ concerns the shape of the AT line close to zero field. The $T=0$ expansion about eight dimensions in Section 3 concerns a different limit. The line shape alone does not locate a change of basin.
 
-- **1-loop BR at $D = 7$** (units of $\sqrt{D-6} = 1$): Fixed points $U = (0.204124, 0)$, $Z = (0.009837, 0.141449)$ (IR eigenvalues $[-0.25624, +1.00000]$, saddle on $\partial\mathcal{B}(G^*)$). Radial boundary $r(\theta)$ in the $(w_1, w_2)$ plane: $\theta=0$: $0.20412$; $0.1$: $0.42521$; $0.25$: $1.11032$; $0.464 = \arctan(1/2)$: **unbounded**; $0.75$: $1.06080$; $1.0$: $0.31115$; $\pi/2$: $0.13420$; $2.0$: $0.11084$; $2.5$: $0.11492$; $\pi$: $0.20412$. Notice the basin opens into a semi-infinite wedge centered near the $T \to 0$ SK ray $w_2/w_1 = 1/2$ ($\theta = 0.464$), while at large coupling along $\theta = \pi/2$ or $\theta = 0$ the flow runs away.
-- **Full 2-loop minimal-subtraction CHRSY (`O(g^5)`):**
+**Reduced couplings.** At leading order in the projection of Moore and Read, Eqs. (18)–(19), $w_1(l^*)=w_*-3u_*Q_*$ and $w_2(l^*)=3y_*Q_*$. The other quartic $u$ obeys the same form of flow with different constants, so $u_*Q_*=O(w_*^3)$ for $6<D<8$. Also $y_*/w_*^2=O(w_*^2)$, the size of the relative correction in the leading AT conditions. Within this matching,
+$$
+ w_1(l^*)=w_*+O(w_*^3),\qquad
+ w_2(l^*)=\frac{3A}{2(8-D)}\,w_*^3[1+o(1)] .
+$$
+This recovers the two Moore–Bray powers. The amplitudes depend on the flow truncation and the projection of the massive modes. As anticipated by Moore and Bray, $w_2/w_1\propto |r_0|^{(D-6)/2}\to0$. At $D=7$ the powers of $|r_0|$ are $1/4,3/4,1/2$ and $5/2$ for $w_1,w_2,w_2/w_1$ and $H_{\rm AT}^2$, respectively. The function `projected_point` in `verify_results.py` checks the matching by integrating the original quartic expression (Moore and Read, Eq. (14)) without imposing the asymptotic form of $y$.
 
-**Table 4.1: Full 2-loop minimal-subtraction Gaussian basin boundary and FPs (`results_rg_flow.json`)**
+**Local conclusion.** With the replicon mass tuned, the BR flow is $\dot{\mathbf w}=-(\delta/2)\mathbf w+O(\|\mathbf w\|^3)$. Hence $d\|\mathbf w\|^2/dl=-\delta\|\mathbf w\|^2+O(\|\mathbf w\|^4)$ is at most $-\delta\|\mathbf w\|^2/2$ in a sufficiently small ball. The vanishing of both couplings puts the matched points inside this ball for sufficiently small $|r_0|$. The vanishing ratio specifies the tangent along the positive $w_1$-axis. This gives a low-field interval $0<H<H_1(D)$ flowing to $G^*$ in the perturbative theory. It requires neither a global basin map nor control of large couplings. The same local reasoning applies to analytic higher-order corrections that preserve the linear term and to regular changes of coupling coordinates. Applying it to the physical lattice assumes the matching remains valid there. At exactly $H=0$ the other modes are soft too, so we use the one-sided limit.
 
-| $D$ | Boundary $r(\theta)$ for $\theta = [0, 0.2, 0.464, 0.8, \pi/2, 2.2, \pi]$ | Unbounded wedge ($\theta \in [0.5, 1.3]$) | Saddle FP $Z$ (IR eigs) | Unstable FP $U$ (IR eigs) |
+### 4.2 Numerical checks in the two reduced flows
+
+The local argument in Section 4.1 uses only the linearization. To illustrate its range, `rg_flow_competition.py` also scans rays in two **truncated** systems, [Moore and Read, Eqs. (26)–(27)](https://arxiv.org/pdf/1801.09779#page=3) for one-loop BR and [Charbonneau et al., Eqs. (1)–(2)](https://arxiv.org/pdf/1808.02767#page=2) for two-loop minimal subtraction through $O(g^5)$. Radii and angles refer to the coupling coordinates of the particular equations. Neither radius is a physical field. The saddle labeled $Z$ in the BR literature and the data files is denoted by $S$ here to distinguish it from the candidate $T=0$ fixed point $Z^*$.
+
+The numerical classifier stops at radius $10^{-4}$ (inward) or $2.5$ (outward). If neither event occurs before the time limit, it labels the trajectory inward if its radius has fallen below half its initial value. The limit is $l=80$ for BR and $l=\max(40,14/(D-6))$ for the two-loop scan. The code bisects between initial radii $0.001$ and $2$ when their classifications differ. A star $\star$ means that the outer test at radius $2$ was classified inward, so the search did not bracket a boundary. These are finite-time estimates assuming a single crossing per bracketed ray. The scan cannot establish unboundedness or resolve every possible crossing.
+
+**One loop at $D=7$.** In the $(w_1,w_2)$ plane, the code recovers $U=(0.204124,0)$ and $S=(0.009837,0.141449)$, with infrared eigenvalues $(-0.25624,1.00000)$ at $S$. On the $w_1$-axis $\dot w_1=-\delta w_1/2+12w_1^3$, giving $w_{1,U}=\sqrt{\delta/24}$ analytically. For angles $0,0.1,0.25,\arctan(1/2),0.75,1,\pi/2,2,2.5,\pi$ in radians, the estimated radii are
+$$
+ (0.20412,\ 0.42521,\ 1.11032,\ \star,\ 1.06080,\ 0.31115,\ 0.13420,\ 0.11084,\ 0.11492,\ 0.20412).
+$$
+
+**Table 4.1. Two-loop minimal-subtraction scan** from `results_rg_flow.json`. The seven rays use angles $0,0.2,\arctan(1/2),0.8,\pi/2,2.2,\pi$. The additional angular scan covers $0.50$ to $1.30$ in steps of $0.05$ radians. Intervals in column three refer only to the sampled angles, and a dash means no additional scan. The last columns give roots found and eigenvalues of the infrared flow.
+
+| $D$ | Estimated radii | Angles with $\star$ in additional scan | Saddle $S$ (eigenvalues) | Unstable $U$ (eigenvalues) |
 | :---: | :--- | :--- | :--- | :--- |
 | $6.005$ | $[0.0268, 0.0322, 0.0480, 0.1801, 0.0407, 0.0230, 0.0268]$ | none ($\max r = 0.715$) | $(0.02824, 0.00196)$ ($[+0.0050, -0.0013]$) | $(0, 0.04075)$ ($[+0.0021, +0.0050]$) |
 | $6.020$ | $[0.0533, 0.0640, 0.0956, 0.3600, 0.0811, 0.0458, 0.0533]$ | $[0.95, 1.30]$ | $(0.05617, 0.00390)$ ($[+0.0203, -0.0051]$) | $(0, 0.08106)$ ($[+0.0084, +0.0203]$) |
 | $6.050$ | $[0.0834, 0.1001, 0.1495, 0.5688, 0.1268, 0.0717, 0.0834]$ | $[0.90, 1.30]$ | $(0.08790, 0.00610)$ ($[+0.0517, -0.0129]$) | $(0, 0.12684)$ ($[+0.0213, +0.0517]$) |
-| $6.500$ | $[0.2366, 0.2841, 0.4242, \infty, 0.3596, 0.2034, 0.2366]$ | — | $(0.24924, 0.01719)$ ($[+0.6116, -0.1332]$) | $(0, 0.35958)$ ($[+0.2378, +0.6121]$) |
-| $7.000$ | $[0.3105, 0.3728, 0.5567, \infty, 0.4718, 0.2669, 0.3105]$ | — | $(0.32703, 0.02247)$ ($[+1.3310, -0.2713]$) | $(0, 0.47180)$ ($[+0.5041, +1.3322]$) |
-| $7.500$ | $[0.3602, 0.4325, 0.6459, \infty, 0.5473, 0.3096, 0.3602]$ | — | $(0.37936, 0.02600)$ ($[+2.0995, -0.4117]$) | $(0, 0.54728)$ ($[+0.7832, +2.1015]$) |
+| $6.500$ | $[0.2366, 0.2841, 0.4242, \star, 0.3596, 0.2034, 0.2366]$ | — | $(0.24924, 0.01719)$ ($[+0.6116, -0.1332]$) | $(0, 0.35958)$ ($[+0.2378, +0.6121]$) |
+| $7.000$ | $[0.3105, 0.3728, 0.5567, \star, 0.4718, 0.2669, 0.3105]$ | — | $(0.32703, 0.02247)$ ($[+1.3310, -0.2713]$) | $(0, 0.47180)$ ($[+0.5041, +1.3322]$) |
+| $7.500$ | $[0.3602, 0.4325, 0.6459, \star, 0.5473, 0.3096, 0.3602]$ | — | $(0.37936, 0.02600)$ ($[+2.0995, -0.4117]$) | $(0, 0.54728)$ ($[+0.7832, +2.1015]$) |
 
-This reproduces CHRSY's basin collision at $d_{\mathrm{col}} \approx 6.01$ (`arXiv:1808.02767` Fig. 2(c)–(d)) and confirms that in minimal subtraction there is **no** strong-coupling finite-$T$ fixed point anywhere in $6 < D < 8$. *(Caveat: CHRSY Sec. III also displays a non-minimal coordinate-transformed scheme in which a strong-coupling fixed point persists above $d=6$; we do not claim absence of a finite-$T$ strong-coupling FP non-perturbatively.)*
+The change in the finite scan between $D=6.005$ and $6.020$ is consistent with the basin collision near $d_{\rm col}\simeq 6.01$ reported by [Charbonneau et al., Fig. 2](https://arxiv.org/pdf/1808.02767#page=3). That number comes from their analysis. Our limited search for roots and ray crossings cannot exclude a strong-coupling fixed point. The large-coupling behavior is also sensitive to the renormalization scheme (their Section III).
 
-For $D = 6 + \epsilon_6$ near $6^+$, the Moore–Read boundary $w(l_M^*) = \sqrt{\epsilon_6/24}$ gives (at $w_0 = 1$) $r(0)_M \sim \epsilon_6^{-5/3}(1/13)^{2/\epsilon_6}$: $1.95\times 10^{-20}$ ($D=6.1$), $8.96\times 10^{-10}$ ($D=6.2$), $1.09\times 10^{-3}$ ($D=6.5$), $7.27\times 10^{-2}$ ($D=7.0$), $2.48\times 10^{-1}$ ($D=7.5$), $3.94\times 10^{-1}$ ($D=7.9$).
+**Near six dimensions.** Moore and Read's leading small-$\delta$ matching criterion is $w(l_M^*)=\sqrt{\delta/24}$. It yields the dependence $|r_{0,M}|\propto\delta^{-5/3}(1/13)^{2/\delta}$ as $\delta\downarrow0$. For comparison, solving that criterion using the unexpanded one-loop $w(l)$ and $r(l)$ at $w_0=1$ gives $|r_{0,M}|$ of $1.95\times10^{-20},8.96\times10^{-10},1.09\times10^{-3},7.27\times10^{-2},2.48\times10^{-1},3.94\times10^{-1}$ at $D=6.1,6.2,6.5,7,7.5,7.9$, respectively (field `r0_M` in `mcp_1loop`). These are illustrative bare thermal parameters. Continuing the criterion to $D=7$ does not yield a controlled prediction of a lattice boundary field.
 
-### 4.3 Topological Basin-Switching Theorem on $\mathcal{C}$
+### 4.3 Conditional basin change on the critical line
 
-**Proposition (Conditional basin switching).** Assume that for a given $D \in (6, 8)$:
-1. *(PC-004480)* The model possesses a continuous critical dAT line $\mathcal{C} = \{(T(s), H(s)) : s \in [0,1]\}$ connecting $(T_c, 0)$ ($s=0$) to $(0, H_c)$ ($s=1$).
-2. *(PC-004480)* The temperature perturbation $T$ is locally irrelevant at $Z^*$ (i.e., $y_T = -\theta < 0$ in the $T=0$ critical manifold, so $\mathcal{B}(Z^*) \cap \mathcal{C}$ contains a neighborhood of $(0, H_c)$ in $\mathcal{C}$ if $(0, H_c) \in \mathcal{B}(Z^*)$).
-3. *(Explicitly added assumption)* The $T=0$ critical point $(0, H_c)$ of the $M=1$ short-range model lies in the basin $\mathcal{B}(Z^*)$ (and the low-field matching in Sec. 4.1 remains valid beyond 1-loop / 2-loop perturbation theory).
+**Hypotheses.** Fix $6<D<8$. Use the continuous line of the problem and suppose it extends to the endpoint $(0,H_c)$. Parameterize it by $s$ increasing from $0$ at $(T_c,0)$ to $1$ at $(0,H_c)$, with $T,H>0$ in the interior. Work on $I=(0,1]$ to avoid assigning the zero-field critical theory to the reduced replicon problem. We assume the following for the physical short-range model.
 
-Then:
-- $\mathcal{B}(G^*) \cap \mathcal{C}$ is a non-empty open subset of $\mathcal{C}$ containing $[0, s_1)$ for some $s_1 > 0$ (Sec. 4.1–4.2).
-- $\mathcal{B}(Z^*) \cap \mathcal{C}$ is a non-empty open subset of $\mathcal{C}$ containing $(s_2, 1]$ for some $s_2 < 1$ (Assumptions 2–3).
-- $\mathcal{B}(G^*) \cap \mathcal{B}(Z^*) = \emptyset$ because their universal critical exponents differ (Table 3.4: e.g. $\nu = 1/2$ vs $\approx 0.578$, $\eta = 0$ vs $\approx -0.104$, $X_3 = 6$ vs $\approx 5.29$, $X_d = 2$ vs $\approx 1.71$ at $D=7$).
-- By connectedness of $[0, 1]$, $[0, 1] \neq (\mathcal{B}(G^*) \cap \mathcal{C}) \cup (\mathcal{B}(Z^*) \cap \mathcal{C})$. Hence **varying the field necessarily switches the basin of attraction**, and both $H_G^*(D) \equiv \sup\{H : [0, H) \subset \mathcal{B}(G^*)\}$ and $H_Z^*(D) \equiv \inf\{H : (H, H_c] \subset \mathcal{B}(Z^*)\}$ satisfy $0 < H_1(D) \le H_G^*(D) \le H_Z^*(D) \le H_2(D) < H_c(D)$.
+1. The low-field matching in Section 4.1 describes the tuned lattice theory sufficiently close to $s=0$ that its trajectory enters the Gaussian basin.
+2. A distinct $Z^*$ persists at this $D$ and the critical $M=1$ endpoint $(0,H_c)$ flows to it.
+3. Both fixed points are attracting on the relevant part of the **critical surface**, with continuous dependence of the critical initial data and finite-scale RG flow on $s$, including from $T>0$ at the cold endpoint. This uses the stipulated local irrelevance of temperature at $Z^*$ and presumes no further untuned instability along the line.
 
-**What remains open:** (i) Whether $H_G^*(D) = H_Z^*(D)$ (a single multicritical separatrix $H^*(D)$ directly separating $\mathcal{B}(G^*)$ and $\mathcal{B}(Z^*)$) or $H_G^*(D) < H_Z^*(D)$ (an intermediate non-perturbative, strong-coupling, or first-order segment—note the Moore–Read MCP $M$ marks $H_G^*(D)$ for $D \to 6^+$, and it is unknown whether the runaway flow beyond $M$ flows directly into $Z^*$ or to another phase/FP). (ii) The exact numerical value of $H_G^*(7)$ and $H_Z^*(7)$ for the $M=1$ hypercubic lattice. (iii) Proof (not assumption) that $(0, H_c) \in \mathcal{B}(Z^*)$ and $y_T < 0$ at $D=7$, given that the perturbative $Z^*$ exists in $D = 8 - \epsilon$ and the truncated 2-loop $\beta(\lambda)$ loses its root at $\epsilon_{\max} = 0.232$.
+These requirements distinguish local attraction from the microscopic basin assignment in item 2. In particular, a negative temperature eigenvalue by itself says nothing about which neighborhood the short-range critical trajectory reaches.
+
+**Argument.** Let $I_G,I_Z\subset I$ be the parameters whose flows tend to $G^*,Z^*$, respectively. They are relatively open under item 3. A trajectory in either basin enters a local attracting neighborhood after a finite flow time, and so do nearby critical trajectories by continuity. They are disjoint because a single flow cannot converge to two distinct fixed points. The scaling tests in Sections 1 and 3.3 are ways to distinguish the candidate limits. The argument does not depend on extrapolated exponents at $D=7$.
+
+Thus $(0,s_1)\subset I_G$ and $(s_2,1]\subset I_Z$ for some $0<s_1\le s_2<1$. Define the ends of the two intervals adjoining the endpoints by
+$$
+ s_G=\sup\{a\in I:(0,a)\subset I_G\},\qquad
+ s_Z=\inf\{a\in I:(a,1]\subset I_Z\}.
+$$
+Disjointness gives $0<s_1\le s_G\le s_Z\le s_2<1$. The point $s_G$ is approached from within $I_G$ and cannot itself lie in $I_G$, since openness would extend the interval. It cannot lie in the other open basin either. The same reasoning from the right applies at $s_Z$. Hence at least one basin boundary occurs at **positive temperature and positive field**.
+
+If $H$ increases strictly along this branch, put $H_G^*=H(s_G)$ and $H_Z^*=H(s_Z)$. The conditional assignments are
+$$
+ 0<H<H_G^*\ \longrightarrow\ G^*,\qquad
+ H_Z^*<H\le H_c\ \longrightarrow\ Z^*,\qquad
+ 0<H_G^*\le H_Z^*<H_c .
+$$
+If the field is not a one-to-one coordinate, the interval statements apply in $s$ along the branch. Equality of the two boundaries would give a direct change. A strict gap leaves the intervening flows undetermined, including the possibility of other critical behavior or reentry. Perturbative runaway gives no identification with $Z^*$. A first-order segment would violate the assumed continuous critical line.
 
 ---
 
-## 5. Non-Commutativity of $(M \to \infty, T \to 0, \xi \to \infty)$ on the $M$-Layer Lattice
+## 5. Length scales in the $M$-layer argument
 
-At fixed $6 < D < 8$, the $M$-layer framework exposes why taking $M \to \infty$ first gives $D_{\mathrm{uc}} = 6$ while taking $T \to 0$ first gives $D_{\mathrm{uc}} = 8$:
-- The $T=0$ loop expansion parameter is $u = g m^{D-8}$ with $g \propto 1/M$, so non-Gaussian $T=0$ fluctuations become $\mathcal{O}(1)$ at the Ginzburg length $\xi_G^{(8)}(M) \sim M^{1/(8-D)}$.
-- At small $T > 0$, soft clusters of size $\xi$ have typical excitation gap $\Delta E(\xi) \sim \xi^{-\theta}$ (`arXiv:2502.21089` Eq. (14)), so thermal energy becomes comparable to the gap at $\xi_T(T) \sim T^{-1/\theta}$ (consistent with $T \chi_{\mathrm{th}}/\chi_{\mathrm{dis}} \sim T \xi^{-\theta}$ for $y_T = -\theta < 0$).
-- Balancing $\xi_G^{(8)}(M) \sim \xi_T(T)$ defines the crossover temperature scale
-  $$T_{\mathrm{cross}}(D, M) \sim M^{-\theta/(8-D)} \qquad (\theta = 2 - \tfrac{8-D}{4} + \mathcal{O}((8-D)^2) \text{ at } Z^*; \; \theta = 2 \text{ at } G^*).$$
+At $T=0$ the growing loop parameter is $u=g m^{D-8}$ with $g\propto1/M$. Setting $u$ of order one suggests a Ginzburg length $\xi_G^{(8)}\sim M^{1/(8-D)}$. Independently, the cluster scaling in [Angelini et al., Eqs. (14)–(17)](https://arxiv.org/pdf/2502.21089#page=4) involves $\Delta E\,\xi^\theta$. If one uses the thermal window $\Delta E\sim T$ as a cutoff for that **excitation-energy** scaling, it gives a length $\xi_T\sim T^{-1/\theta}$. Equating the two scales yields the heuristic estimate
+$$
+ T_{\rm cross}(D,M)\sim M^{-\theta/(8-D)}.
+$$
+Replacing an excitation-energy argument by a temperature window is an extra hypothesis. It is distinct from the RG temperature scaling field near $Z^*$, which would vary as $T b^{y_T}$ with $y_T<0$ under coarse graining by $b$. The latter decreases with $b$, whereas the window variable $T b^\theta$ grows. Local temperature irrelevance alone therefore does not derive this crossover estimate.
 
-**Table 5.1: Scaling factor $M^{-\theta_1/(8-D)}$ of $T_{\mathrm{cross}}(D, M)$ (1-loop $\theta_1 = 2 - (8-D)/4$)**
+**Table 5.1.** Dimensionless factor $M^{-\theta_1/(8-D)}$ with $\theta_1=2-(8-D)/4$ and unit prefactor.
 
 | $D$ | $\epsilon = 8-D$ | $\theta_1$ | $-\theta_1/\epsilon$ | $M = 1$ | $M = 10$ | $M = 100$ | $M = 1000$ |
 | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
@@ -285,15 +390,23 @@ At fixed $6 < D < 8$, the $M$-layer framework exposes why taking $M \to \infty$ 
 | $7.5$ | $0.5$ | $1.875$ | $-3.750$ | $1.00\times 10^{0}$ | $1.78\times 10^{-4}$ | $3.16\times 10^{-8}$ | $5.62\times 10^{-12}$ |
 | $7.9$ | $0.1$ | $1.975$ | $-19.750$ | $1.00\times 10^{0}$ | $1.78\times 10^{-20}$ | $3.16\times 10^{-40}$ | $5.62\times 10^{-60}$ |
 
-Thus at any fixed $T > 0$, taking $M \to \infty$ forces $T \gg T_{\mathrm{cross}}$ (thermal crossover occurs before $u$ reaches $\mathcal{O}(1)$), recovering the FC $D_{\mathrm{uc}} = 6$ Gaussian regime (`arXiv:2103.17080`). Conversely, at fixed finite $M$ (including $M=1$), taking $T \to 0$ drives the bare state into $T \ll T_{\mathrm{cross}}$, reaching the $T=0$ strong-coupling region before thermal fluctuations turn on. Note that as $D \to 8^-$, $T_{\mathrm{cross}}(D, M)$ vanishes super-fast for any $M > 1$ because the exponent diverges as $-2/(8-D)$.
+For example, the comparison gives $M^{-1.75}$ at $D=7$ with the first-order $\theta_1$. It illustrates how the two scales could be widely separated at large $M$. It neither fixes the prefactor nor controls the limit $M=1$. In particular $M$ counts layers, while $z$ is the coordination number. Taking $M\to\infty$ at fixed $z$ gives a locally tree-like problem. It does not take the fully connected limit $z\to\infty$.
 
 ---
 
-## 6. Finite-$z$ Bethe Lattice dAT Line Numerics ($z = 3, 14, 16$)
+## 6. Finite-connectivity Bethe estimates
 
-To quantify the bare microscopic inputs along the physical dAT line (contrasting finite $z = 2D = 14$ against SK $z \to \infty$), `bethe_finiteT_dAT.py` solves the finite-$T$ BP cavity equations and linearized replicon operator $(z-1)\lambda_R = 1$ (using exact analytic `erfc` $J$-integration with importance resampling at $T=0$ to eliminate Bernoulli weight collapse), together with the local total-field density $P_1(0)$, SK-proxy bare cubic couplings $w_1^{\mathrm{SK}} = \beta^3 \mathbb{E}[(1-m^2)^3]$ and $w_2^{\mathrm{SK}} = \beta^3 \mathbb{E}[2m^2(1-m^2)^2]$, and exact transfer-chain ratios $G_{\mathrm{LA}}(L)/G_R(L)$ where $G_{\mathrm{LA}} = G_R - 2 G_{\mathrm{CD}}$.
+The calculation in `bethe_finiteT_dAT.py` concerns the Bethe lattice with $z=3,14,16$ and Gaussian bonds of variance $1/(z-1)$. The choice $z=14$ matches the coordination of a seven-dimensional hypercubic lattice, without its short loops. The zero-field $T_c$ follows by quadrature from $(z-1)\mathbb E[\tanh^2(J/T_c)]=1$. At nonzero field, population dynamics estimates the cavity distribution and the leading eigenvalue of the squared-response transfer operator. The instability is at $(z-1)\lambda_R=1$. At $T=0$ the bond integral for transmitting a perturbation at cavity field $h$ is $\Pr(|J|>|h|)=\operatorname{erfc}(|h|\sqrt{(z-1)/2})$. The remaining average is sampled.
 
-**Table 6.1: Selected dAT line points for $z = 3$, $z = 14$ ($D=7$), and $z = 16$ ($D=8$) (`results_bethe_finiteT.json`; $H_c(0)$ carries $\sim 0.5$–$1\%$ finite-population MC uncertainty, e.g. $z=14$ gives $1.246$ at $N_{\mathrm{pop}}=15\mathrm{k}$ vs $1.257$ at full $N_{\mathrm{pop}}=60\mathrm{k}$)**
+At positive temperature write $\beta=1/T$, $m=\tanh(\beta h_{\rm tot})$, $m_k=\mathbb E[m^k]$. We estimate the total-field density $P_1(0)$ in a window of half-width $\max(0.02,0.25/\sqrt z)$, and form the Sherrington–Kirkpatrick (SK) proxies
+$$
+ w_1^{\rm SK}=\beta^3\mathbb E[(1-m^2)^3],\quad
+ w_2^{\rm SK}=\beta^3\mathbb E[2m^2(1-m^2)^2],\quad
+ \lambda_{\rm LA}^{\rm SK}=\beta^2(1-4m_2+3m_4).
+$$
+For a chain of length $L$, with connected spin covariance $C_{0L}$ and endpoint magnetizations $m_0,m_L$, the sampled correlations are $G_R=\mathbb E[C_{0L}^2]$ and $G_{\rm LA}=G_R-2\mathbb E[C_{0L}m_0m_L]$.
+
+**Table 6.1.** Selected Bethe estimates from `results_bethe_finiteT.json`. The field search uses populations of $60\,000$ at $T=0$ and $40\,000$ at $T>0$. The positive-temperature check of $(z-1)\lambda_R$ uses $80\,000$, and the moments and chain observables use $400\,000$ samples. Departures from unity show residual numerical error. The digits of the fitted fields identify the runs, with no comparable precision implied for the physical fields.
 
 | $z$ | $T_c$ | $H_c(0)$ | $T$ | $H_{\mathrm{dAT}}(T)$ | $(z-1)\lambda_R$ | $m_2$ | $P_1(0)$ | $w_1^{\mathrm{SK}}$ | $w_2^{\mathrm{SK}}$ | $\lambda_{\mathrm{LA}}^{\mathrm{SK}}$ | $G_{\mathrm{LA}}/G_R\,(L=1,2)$ |
 | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
@@ -308,37 +421,49 @@ To quantify the bare microscopic inputs along the physical dAT line (contrasting
 | $16$ | | | $0.5140$ | $0.3959$ | $0.9939$ | $0.5691$ | $0.475$ | $1.85$ | $0.83$ | $0.239$ | $(0.046, 0.010)$ |
 | $16$ | | | $0.0935$ | $1.1665$ | $0.9843$ | $0.9622$ | $0.202$ | $24.62$ | $12.33$ | $-0.003$ | $(0.015, -0.088)$ |
 
-Key observations:
-- Unlike the SK model (where $P_1(0) \sim T \to 0$ and $w_1^{\mathrm{SK}} \sim 1/T$), at finite $z$ the local-field density $P_1(0)$ remains strictly positive as $T \to 0$, so the bare SK-proxy cubic couplings diverge as $w_1^{\mathrm{SK}} \simeq \frac{16}{15} P_1(0)/T^2$ and $w_2^{\mathrm{SK}} \simeq \frac{8}{15} P_1(0)/T^2$ with $w_2^{\mathrm{SK}}/w_1^{\mathrm{SK}} \to 1/2$. At the lowest $T$ tabulated: $w_1^{\mathrm{SK}} / [\frac{16}{15}P_1(0)/T^2] = 1.0117$ ($z=3$), $0.9896$ ($z=14$), $0.9988$ ($z=16$), and $w_2^{\mathrm{SK}}/w_1^{\mathrm{SK}} = 0.4965, 0.5081, 0.5007$. *(Note: these are **bare** lattice couplings $w_0$, not the RG-matched couplings $w_1(l^*), w_2(l^*)$ at $r(l^*) = 1$, which still flow to $0$ as $H \to 0^+$ per Sec. 4.1.)*
-- Note the crucial distinction between the thermal L/A correlation $G_{\mathrm{LA}}/G_R$ (which vanishes as $T \to 0$ because $\int \mathrm{sech}^2(x)(1-3\tanh^2 x)\,dx = 0$ and $m_4^{(1,2)}/m_2^{(1,2)} = 4/3$ per `arXiv:2103.17080`) and the direct $T=0$ cavity-field Jacobian mode, where $\lambda_{L/A} = \lambda_R$ strictly. Thus the low-$T$ region of the finite-$z$ Bethe dAT line simultaneously drives bare replica cubic couplings to $\infty$ (far outside the perturbative Gaussian basins of Table 4.1) and pushes the model into the $T=0$ cavity-degeneracy regime.
+**Small-temperature check.** If the field density is smooth on a scale $T$ around zero with a nonzero finite limit there, set $x=h_{\rm tot}/T$ and $v=\tanh x$. The leading prefactors of $P_1(0)/T^2$ in the two proxies are
+$$
+ \int_{-1}^1 (1-v^2)^2\,dv=\frac{16}{15},\qquad
+ \int_{-1}^1 2v^2(1-v^2)\,dv=\frac8{15}.
+$$
+At the lowest tabulated temperatures for $z=3,14,16$, the ratios $w_1^{\rm SK}/[(16/15)P_1(0)/T^2]$ are $1.0117,0.9896,0.9988$ and $w_2^{\rm SK}/w_1^{\rm SK}$ are $0.4965,0.5081,0.5007$. These are consistent with the predicted ratio $1/2$ over the sampled range. The fixed density window and finite populations limit the inference as $T\to0$.
+
+For the longitudinal/anomalous proxy the analogous leading integral $\int_{-1}^1(1-3v^2)\,dv$ vanishes. The small and sometimes negative estimates of $G_{\rm LA}/G_R$ at short distances in Table 6.1 do not determine the asymptotic spectrum. [Angelini et al.](https://arxiv.org/pdf/2103.17080#page=13) explain the importance of the mode degeneracy in the direct $T=0$ problem. Neither these short-chain measurements nor the SK proxies supply the matched couplings of Section 4.1. In particular, comparing the proxy magnitudes with the radii in Section 4.2 would not establish that the physical line has left the Gaussian basin.
 
 ---
 
-## 7. Explicit Caveats and Open Questions
+## 7. What remains open
 
-1. **Unproved assumptions in the topological theorem (Sec. 4.3):** PC-004480 assumes a continuous dAT line and local irrelevance of $T$ at $Z^*$. Our conclusion that $\mathcal{B}(Z^*) \cap \mathcal{C}$ is non-empty additionally assumes that the $M=1$ short-range $T=0$ transition $(0, H_c)$ lies in $\mathcal{B}(Z^*)$ (not proven non-perturbatively at $D=7$). Note also that $y_T = -\theta < 0$ is motivated in `arXiv:2502.21089` by RFIM folklore rather than a direct finite-$T$ RG eigenvalue calculation in the $M$-layer expansion.
-2. **Ansatz approximation at 2 loops:** Our $\mathcal{O}(\epsilon^2)$ calculation assumes that the leading large-$L$ semi-analytical Ansatz `arXiv:2502.21089` SI `[S3]` captures all universal $1/\epsilon$ poles at $\mathcal{O}(1/M^2)$ (no unmodeled $\mathcal{O}(1/M)$ renormalization of the Bethe tree distribution shape beyond the 2-loop diagrams $\{G_{2,a}, G_{2,b}, G_{3,a}, G_{3,b}, K_{2,3}\}$). Subleading powers of $L$ and contracted 4-degree vertices are suppressed by $m^2$ ($m^{D-6} \to 0$ for $D > 6$).
-3. **Asymptotic 2-loop $\beta(\lambda)$ at $D = 7$ ($\epsilon = 1$):** Because $b_3 = -0.1530 \pm 0.0072 < 0$, the truncated 2-loop $\beta$-function loses its real root for $\epsilon > 0.2324$ ($D < 7.77$). Higher orders (3-loop) or Borel resummation are required to determine whether $Z^*$ stays real and stable down to $D = 7$.
-4. **Boundary structure and exact location:** Whether $\partial\mathcal{B}(G^*)$ meets $\partial\mathcal{B}(Z^*)$ directly at a single multicritical point $H^*(D)$ or encloses an intermediate regime (strong-coupling FP, runaway/first-order transition) remains open, as do the exact values of $H_G^*(7)$ and $H_Z^*(7)$.
+- **The physical endpoints.** At low field the Gaussian assignment is perturbative. At high field, even assuming local temperature irrelevance, attraction of the $M=1$ critical endpoint to $Z^*$ and continuity into its basin from $T>0$ require physical input. Identifying the temperature eigenvalue specifically with $-\theta$ would require a finite-temperature analysis.
+- **The extent of the basins.** Section 4.3 locates the possible boundaries only as ends of intervals on the critical line. It gives neither a numerical field for the hypercubic model at $D=7$ nor a decision between a common boundary and an intermediate regime. The perturbative multicritical point near $D=6^+$ does not settle this at $D=7$.
+- **The zero-temperature expansion.** The second-order estimates use the leading large-length Ansatz and the diagram rules of Section 3. The graph census and pole checks do not control corrections to that Ansatz or all possible contributions from subleading terms. The disagreement between extrapolations at $\epsilon=1$ leaves the fate of $Z^*$ at $D=7$ unresolved. The conditional boundary argument is independent of the second-order estimates.
 
 ---
 
-## 8. Files and Reproduction Commands
+## 8. Reproduction
 
-All scripts and precomputed data JSONs reside in `submission/PC-004480/` (total ~139 KB; zero external scratch dependencies):
-- `mlayer_2loop_exact.py` + `results_exact.json`: SymPy $\overline{\mathrm{MS}}$ algebra, brute-force 2-loop graph census, `[S51]`/`[S66]` unit tests, exact GL $G_{2,a}$ and $G_{3,a}$ (~10 s).
-- `mlayer_2loop_mc.py` + `results_2loop.json`: zero-split Möbius-inversion arcsine MC for $G_{2,b}$, $K_{2,3}$, $G_{3,b}$ and full combination (~7 min full; ~23 s with `--smoke`).
-- `rg_flow_competition.py` + `results_rg_flow.json`: 1-loop BR, full 2-loop CHRSY ($\mathcal{O}(g^5)$) basin boundaries and wedge scan, Moore–Read MCP scaling, $M$-layer $T_{\mathrm{cross}}(D,M)$ (~15 s).
-- `bethe_finiteT_dAT.py` + `results_bethe_finiteT.json`: overflow-free finite-$z$ Bethe lattice dAT line for $z = 3, 14, 16$ (~8 min full; ~30 s with `--smoke`).
+Run `python3 verify_results.py` from the directory containing this file for a quick check using only the Python standard library and the supplied data. It tests the Section 4.1 powers against direct quadrature at $l=40,60$, reconstructs the estimates from the stored nodes, checks the discriminant of the central polynomial with rational arithmetic, and prints the derived series and low-temperature ratios. At $D=7$ it prints the log slopes for $w_1,w_2,H_{\rm AT}^2$ on three Simpson grids. At $D=8$ it checks the linear growth of $y/w^4$ with $l$. The flow constants are illustrative and are specified in the code.
 
-Reproduce (always single-threaded):
+With NumPy and SciPy installed, `python3 verify_kernels.py` runs the small spin-enumeration and polygon checks of Section 3.2.
+
+For a full rerun the numerical scripts use Python, NumPy, SciPy and SymPy. The reference versions are Python 3.10.19, NumPy 2.2.6, SciPy 1.15.3 and SymPy 1.14.0. Random streams use the seeds specified in each script. The following commands use one thread and write into a separate directory.
+
 ```bash
-OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 NUMEXPR_NUM_THREADS=1 \
-  python3 submission/PC-004480/mlayer_2loop_exact.py
-OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 NUMEXPR_NUM_THREADS=1 \
-  python3 submission/PC-004480/rg_flow_competition.py
-OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 NUMEXPR_NUM_THREADS=1 \
-  python3 submission/PC-004480/mlayer_2loop_mc.py           # add --smoke for ~23 s check
-OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 NUMEXPR_NUM_THREADS=1 \
-  python3 submission/PC-004480/bethe_finiteT_dAT.py         # add --smoke for ~30 s check
+export OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 NUMEXPR_NUM_THREADS=1
+python3 mlayer_2loop_exact.py --outdir reproduced
+python3 mlayer_2loop_mc.py --outdir reproduced
+python3 mlayer_2loop_checks.py --outdir reproduced
+python3 rg_flow_competition.py --outdir reproduced
+python3 bethe_finiteT_dAT.py --outdir reproduced
+python3 verify_results.py --data reproduced
 ```
+
+| Output | Contents |
+| :--- | :--- |
+| `results_exact.json` | Symbolic pole relations, graph census, unit tests and Tables 3.1–3.2 |
+| `results_2loop.json` | Main samples, node estimates and combined coefficients for Sections 1 and 3 |
+| `results_2loop_checks.json` | Auxiliary checks for Section 3.2, including the alternative Dirichlet sample in Table 3.3 |
+| `results_rg_flow.json` | BR and two-loop scans in Section 4.2 and scale factors in Section 5 |
+| `results_bethe_finiteT.json` | Population dynamics results and chain estimates for Table 6.1. A `null` value for `rLA12` means that at least one of the two longitudinal/anomalous estimates is nonpositive. |
+
+The second command reads `results_exact.json` from the same output directory, falling back to the supplied copy beside the script if needed. For a short functional test use `--smoke` with `mlayer_2loop_mc.py` and `bethe_finiteT_dAT.py`. Those runs use smaller samples and write files ending in `_smoke.json`. They do not reproduce the full tables. Running without `--outdir` writes beside the scripts.

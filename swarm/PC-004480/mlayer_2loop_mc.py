@@ -1,18 +1,15 @@
-"""Zero-split first-principles vectorized MC for 2-loop M-layer diagrams G_{2,b}, K_{2,3}, G_{3,b}.
+"""Monte Carlo estimates for two-loop M-layer diagrams G_{2,b}, K_{2,3} and G_{3,b}.
 
-Reproduces:
-  - G_{2,b} (kite): 16-mask Mobius inversion, exact Tab S1 minimization, arcsine Beta(0.5,0.5)
-    importance sampling, GL n=16/24 ln(smax), convergence across nt=12 and nt=24.
-  - G_{3,c} = K_{2,3}: 21-mask Mobius inversion, exact 4-antipodal-pair box3_conv, Dir(1.0)/Dir(0.5)/
-    Dir(0.35) convergence, Class 1 MC vs analytic verification, 4-cycle subdivergence check.
-  - G_{3,b}: 20-mask Mobius inversion, exact s->0 calibration locking div_6=1024 (+3/(32*eps^2)),
-    4-cycle corner check, convergence across ns=12 and ns=24.
-  - Combines with results_exact.json into results_2loop.json (full O(eps^2) series, lc2-independent
-    invariants, D=7/7.5 vs Gaussian comparison, Pade [1/1] table, direct beta(lam)=0 discriminant).
+For a fresh calculation use after mlayer_2loop_exact.py in the same output
+directory. If needed, use the copy of results_exact.json next to this script.
+The combination uses
+the leading large-length Ansatz and the normalization and subtraction assumptions
+in Section 3.2. Sampling errors are propagated without covariance between the three
+kite observables. Auxiliary samples in mlayer_2loop_checks.py do not enter this fit.
 
 Usage:
   OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 NUMEXPR_NUM_THREADS=1 \\
-    python3 submission/PC-004480/mlayer_2loop_mc.py [--smoke] [--outdir DIR]
+    python3 mlayer_2loop_mc.py [--smoke] [--outdir DIR]
 """
 import argparse
 import json
@@ -272,7 +269,8 @@ def inv_var_combine(a, sa, b, sb):
 
 
 def combine_with_exact(exact_path, g2b_comb, k23_val, k23_se, g3b_val, g3b_se):
-    ex = json.load(open(exact_path))
+    with open(exact_path) as source:
+        ex = json.load(source)
     g2a = ex["G2a"]["(60, 60, 160)"]
     g3a = ex["G3a"]["(28, 28, 140)"]
     a1_2a = g2a["mSp_pole"] - 1.0/450.0
@@ -321,14 +319,24 @@ def main():
     os.makedirs(args.outdir, exist_ok=True)
     t0 = time.time()
 
+    ex_path = os.path.join(args.outdir, "results_exact.json")
+    if not os.path.isfile(ex_path):
+        ex_path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "results_exact.json")
+        if os.path.isfile(ex_path):
+            print("Using the supplied results_exact.json beside the script.")
+    if not os.path.isfile(ex_path):
+        ap.error("First run mlayer_2loop_exact.py with the same --outdir.")
     if args.smoke:
         g2b_12 = run_G2b_grid(12, 20000, 2026); g2b_24 = run_G2b_grid(12, 20000, 9999)
-        k_runs = [run_K23(100000, 20000, 1.0, 10), run_K23(100000, 20000, 0.5, 11), run_K23(100000, 20000, 0.5, 12)]
-        g3b_12 = run_G3b_grid(12, 10000, 201); g3b_24 = run_G3b_grid(12, 10000, 202)
+        k_specs = [(1.0, 100000, 10), (0.5, 100000, 11), (0.5, 100000, 12)]
+        grid12, grid24 = (12, 10000, 201), (12, 10000, 202)
     else:
         g2b_12 = run_G2b_grid(12, 400000, 2026); g2b_24 = run_G2b_grid(24, 200000, 9999)
-        k_runs = [run_K23(800000, 20000, 1.0, 10), run_K23(800000, 20000, 0.5, 11), run_K23(1600000, 20000, 0.5, 12)]
-        g3b_12 = run_G3b_grid(12, 200000, 201); g3b_24 = run_G3b_grid(24, 100000, 202)
+        k_specs = [(1.0, 800000, 10), (0.5, 800000, 11), (0.5, 1600000, 12)]
+        grid12, grid24 = (12, 200000, 201), (24, 100000, 202)
+    k_runs = [run_K23(n, 20000, alpha, seed) for alpha, n, seed in k_specs]
+    g3b_12 = run_G3b_grid(*grid12)
+    g3b_24 = run_G3b_grid(*grid24)
 
     Bc, Bc_se = inv_var_combine(g2b_12["Bc"], g2b_12["Bc_se"], g2b_24["Bc"], g2b_24["Bc_se"])
     Bd, Bd_se = inv_var_combine(g2b_12["Bd"], g2b_12["Bd_se"], g2b_24["Bd"], g2b_24["Bd_se"])
@@ -341,22 +349,21 @@ def main():
     print(f"K23: {k23_c:+.6f}+-{k23_se:.6f}  (Dir1.0: {k_runs[0][0]:+.6f}+-{k_runs[0][1]:.6f})")
     print(f"G3b: {g3b_c:+.6f}+-{g3b_se:.6f}")
 
-    ex_path = os.path.join(args.outdir, "results_exact.json")
-    comb = combine_with_exact(ex_path, g2b_c, k23_c, k23_se, g3b_c, g3b_se) if os.path.exists(ex_path) else None
-    if comb:
-        for k, (v, e) in comb["series"].items():
-            print(f"  {k:28s}: {v:+.5f} +- {e:.5f}")
-        print(f"  beta_disc(D=7)={comb['beta_disc_D7']:+.5f}, eps_max={comb['beta_eps_max']:.4f}, Pade[1/1] omega(D=7)={comb['pade11_omega_D7'][0]:+.4f}+-{comb['pade11_omega_D7'][1]:.4f}")
+    comb = combine_with_exact(ex_path, g2b_c, k23_c, k23_se, g3b_c, g3b_se)
+    for k, (v, e) in comb["series"].items():
+        print(f"  {k:28s}: {v:+.5f} +- {e:.5f}")
+    print(f"  beta_disc(D=7)={comb['beta_disc_D7']:+.5f}, eps_max={comb['beta_eps_max']:.4f}, Pade[1/1] omega(D=7)={comb['pade11_omega_D7'][0]:+.4f}+-{comb['pade11_omega_D7'][1]:.4f}")
 
     out_name = "results_2loop_smoke.json" if args.smoke else "results_2loop.json"
     out_path = os.path.join(args.outdir, out_name)
     with open(out_path, "w") as f:
-        json.dump({"smoke": args.smoke, "elapsed_s": time.time() - t0,
+        json.dump({"smoke": args.smoke,
                    "G2b_r12": g2b_12, "G2b_r24": g2b_24, "G2b_combined": g2b_c,
-                   "K23_runs": [{"alpha": a, "K23": v, "K23_se": s} for a, (v, s) in zip([1.0, 0.5, 0.5], k_runs)],
+                   "K23_runs": [{"alpha": a, "N": n, "seed": seed, "K23": v, "K23_se": se}
+                                for (a, n, seed), (v, se) in zip(k_specs, k_runs)],
                    "K23": k23_c, "K23_se": k23_se,
                    "G3b_r12": g3b_12, "G3b_r24": g3b_24, "G3b": g3b_c, "G3b_se": g3b_se,
-                   "combined": comb}, f, indent=2)
+                   "combined": comb}, f, indent=2, allow_nan=False)
     print(f"Saved {out_path} ({time.time()-t0:.1f}s)")
 
 
