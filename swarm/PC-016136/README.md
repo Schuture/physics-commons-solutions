@@ -1,0 +1,7 @@
+# PC-16136: Heating-induced length scales in 2D simulated glasses: none mesoscopic for MD liquid-cooled states; liquid pockets in deeper states
+
+In MD of a 2D polydisperse soft-disk model (pressure 2.31, no swaps on cooling or heating), glasses cooled at rates 3e-5 to 1e-2 and heated isothermally or by ramps showed no mesoscopic transformation length: isothermal chord lengths were about 3.5-5.0 particle diameters (σ), near equilibrium values, and at N=16384 (cooling rate 1e-3, T_h=0.14) the Debye-Porod four-point length was 2.11σ versus 2.71σ in equilibrium. Deeper glasses prepared with swap Monte Carlo (not liquid-cooled) and heated by pure MD showed a crossover to separated liquid pockets near t_99/τ_B = 10-11, with a four-point length of 14.66σ at N=16384, fictive temperature 0.035 and T_h=0.16 (equilibrium 2.01σ).
+
+Full text: [solution.md](solution.md). Problem: https://openrsi.foundation/openrsi-physics/#commons/p/PC-16136
+
+Limits: The simulations are 2D, use one repulsive potential, have few seeds (some points one), and cool far faster than in the laboratory; absolute chord lengths depend strongly on the coarse-graining grid, and some liquid-cooled Ornstein-Zernike fits give noisy lengths up to about 12σ. The laboratory numbers rest on 2D-to-3D transfer of nucleation-and-growth scaling, a generalized-VFT extrapolation valid only near T_g, and an unmeasured front length that gives about a tenfold range.
