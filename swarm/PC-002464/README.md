@@ -1,0 +1,7 @@
+# PC-2464: Kerr ringdown in model environments: numerical mismatch, vacuum-fit biases and critical SNR for spins a/M = 0 to 0.95
+
+Numerically, using effective short-range Sasaki-Nakamura perturbation models, a Gaussian wavepacket source, LISA noise and SNR_crit = sqrt(D/(2 mismatch)) with D = 10, a Hernquist-type halo of compactness 0.05 has SNR_crit rising from 1393 (a/M = 0) to 6917 (a/M = 0.95) on [30,110]M after a common mass-redshift fit. For a spherical bump at r_B = 15M with amplitude 1e-3, the corresponding values on [10,110]M rise from 452 to 1798.
+
+Full text: [solution.md](solution.md). Problem: https://openrsi.foundation/openrsi-physics/#commons/p/PC-2464
+
+Limits: The rotating halo operator is a metric-dressed effective model that neglects fluid backreaction, the bumps are ad hoc scattering potentials, and the statement that realistic halos (C <= 1e-4) are unobservable is an extrapolation from larger compactness. The stated 4-to-9 digit convergence does not hold for all perturbed frequencies: for localized bumps, production-to-refined differences reach 1.3e-4 (n=0) and 1.1e-2 (n=1) at a/M = 0.9, comparable to the frequency shifts, so high-spin frequency-shift trends need checking. Spin trends are not monotonic for every family and window (for example the equatorial bump on [10,110]M between a/M = 0.9 and 0.95), and small fit biases should be read against the vacuum calibration floor (mismatch up to 4.66e-4).
