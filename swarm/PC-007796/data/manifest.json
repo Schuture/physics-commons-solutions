@@ -1,0 +1,2609 @@
+{
+  "caida_as": {
+    "family_id": "caida_as",
+    "domain": "Technological",
+    "growth_type": "longitudinal_snapshots",
+    "description": "CAIDA Internet Autonomous System (AS) relationship graphs, 1998-2026 (serial-1)",
+    "coverage_note": "CAVEAT: Measurement monitor coverage increased over 1998-2026 alongside physical AS growth.",
+    "snapshots": [
+      {
+        "idx": 0,
+        "label": "1998",
+        "N": 3233,
+        "E": 5773,
+        "kmean": 3.5712960098979276,
+        "kmax": 646
+      },
+      {
+        "idx": 1,
+        "label": "2000",
+        "N": 6518,
+        "E": 12741,
+        "kmean": 3.90948143602332,
+        "kmax": 1472
+      },
+      {
+        "idx": 2,
+        "label": "2002",
+        "N": 12581,
+        "E": 27898,
+        "kmean": 4.434941578570861,
+        "kmax": 2584
+      },
+      {
+        "idx": 3,
+        "label": "2004",
+        "N": 16565,
+        "E": 38943,
+        "kmean": 4.701841231512224,
+        "kmax": 2385
+      },
+      {
+        "idx": 4,
+        "label": "2006",
+        "N": 21492,
+        "E": 55902,
+        "kmean": 5.202121719709659,
+        "kmax": 2423
+      },
+      {
+        "idx": 5,
+        "label": "2008",
+        "N": 27320,
+        "E": 75094,
+        "kmean": 5.497364568081991,
+        "kmax": 2753
+      },
+      {
+        "idx": 6,
+        "label": "2010",
+        "N": 33486,
+        "E": 94797,
+        "kmean": 5.66188855043899,
+        "kmax": 2633
+      },
+      {
+        "idx": 7,
+        "label": "2012",
+        "N": 40109,
+        "E": 123723,
+        "kmean": 6.1693385524445885,
+        "kmax": 3413
+      },
+      {
+        "idx": 8,
+        "label": "2014",
+        "N": 46185,
+        "E": 165364,
+        "kmean": 7.160939699036484,
+        "kmax": 4202
+      },
+      {
+        "idx": 9,
+        "label": "2016",
+        "N": 52838,
+        "E": 210412,
+        "kmean": 7.964419546538476,
+        "kmax": 4770
+      },
+      {
+        "idx": 10,
+        "label": "2018",
+        "N": 60006,
+        "E": 261340,
+        "kmean": 8.710462287104622,
+        "kmax": 6850
+      },
+      {
+        "idx": 11,
+        "label": "2020",
+        "N": 67306,
+        "E": 360035,
+        "kmean": 10.698451846789292,
+        "kmax": 8092
+      },
+      {
+        "idx": 12,
+        "label": "2022",
+        "N": 73303,
+        "E": 379981,
+        "kmean": 10.36740651815069,
+        "kmax": 9417
+      },
+      {
+        "idx": 13,
+        "label": "2024",
+        "N": 76351,
+        "E": 499651,
+        "kmean": 13.088263415017485,
+        "kmax": 9696
+      },
+      {
+        "idx": 14,
+        "label": "2026",
+        "N": 78667,
+        "E": 498243,
+        "kmean": 12.667141240926945,
+        "kmax": 9777
+      }
+    ],
+    "saved_edge_indices": [
+      0,
+      5,
+      10,
+      14
+    ],
+    "sources": [
+      {
+        "label": "1998",
+        "url": "https://publicdata.caida.org/datasets/as-relationships/serial-1/19980101.as-rel.txt.bz2",
+        "sha256": "4fe2703b729bbfdb9784bb58686c219670b37894b178627cdce2b1166123e393",
+        "bytes": 18669
+      },
+      {
+        "label": "2000",
+        "url": "https://publicdata.caida.org/datasets/as-relationships/serial-1/20000101.as-rel.txt.bz2",
+        "sha256": "028a3fe583029577992df477b592c06b4ef732b38208a52017c1ef2ddefee36f",
+        "bytes": 41597
+      },
+      {
+        "label": "2002",
+        "url": "https://publicdata.caida.org/datasets/as-relationships/serial-1/20020101.as-rel.txt.bz2",
+        "sha256": "70e99c6413ec96fcdc78c05d318270ebbe41ac66e7455ae7a6a8064907c53db9",
+        "bytes": 93789
+      },
+      {
+        "label": "2004",
+        "url": "https://publicdata.caida.org/datasets/as-relationships/serial-1/20040101.as-rel.txt.bz2",
+        "sha256": "83a115416bbc2ff5543f2f0898e6acb57366cfeb0f2846fd7c749c87e46b0924",
+        "bytes": 133217
+      },
+      {
+        "label": "2006",
+        "url": "https://publicdata.caida.org/datasets/as-relationships/serial-1/20060101.as-rel.txt.bz2",
+        "sha256": "89bac4bc3e12bf353a729e3ccb5cc3dc546550da000af1f7f92358e995044604",
+        "bytes": 193270
+      },
+      {
+        "label": "2008",
+        "url": "https://publicdata.caida.org/datasets/as-relationships/serial-1/20080101.as-rel.txt.bz2",
+        "sha256": "bae90bf4d99945dd693172316a2a042939038b2b0a6551fdf360c23ed23dc804",
+        "bytes": 257856
+      },
+      {
+        "label": "2010",
+        "url": "https://publicdata.caida.org/datasets/as-relationships/serial-1/20100101.as-rel.txt.bz2",
+        "sha256": "a091c1fb5170921c81c4690a1d8d51c0197e514a5df0016a70b55c5320d744f8",
+        "bytes": 325411
+      },
+      {
+        "label": "2012",
+        "url": "https://publicdata.caida.org/datasets/as-relationships/serial-1/20120101.as-rel.txt.bz2",
+        "sha256": "d63ea301e749d8ea56878988ae7b878e4d487130b0fefd2ced7ca59b6180dbad",
+        "bytes": 422027
+      },
+      {
+        "label": "2014",
+        "url": "https://publicdata.caida.org/datasets/as-relationships/serial-1/20140101.as-rel.txt.bz2",
+        "sha256": "55f9c801b9a3e5d4fe406c67d680db3790c39cf47d7acab949b37e439d0c45fa",
+        "bytes": 553206
+      },
+      {
+        "label": "2016",
+        "url": "https://publicdata.caida.org/datasets/as-relationships/serial-1/20160101.as-rel.txt.bz2",
+        "sha256": "9de7912f2b6b1e30d6648fc6ff47a9b77e9bdb98c1b92f4118e94c710113d024",
+        "bytes": 695302
+      },
+      {
+        "label": "2018",
+        "url": "https://publicdata.caida.org/datasets/as-relationships/serial-1/20180101.as-rel.txt.bz2",
+        "sha256": "b49a38db8d371a29cc6635647533f014e226681c2437d042ca75ca2b7f90c0a2",
+        "bytes": 851063
+      },
+      {
+        "label": "2020",
+        "url": "https://publicdata.caida.org/datasets/as-relationships/serial-1/20200101.as-rel.txt.bz2",
+        "sha256": "1f5928ea377d4eaa7841bac7550468ea1e56dcde14454469fc94850b793a4233",
+        "bytes": 1155597
+      },
+      {
+        "label": "2022",
+        "url": "https://publicdata.caida.org/datasets/as-relationships/serial-1/20220101.as-rel.txt.bz2",
+        "sha256": "5d140ba40d8db8118a05bd9c8eff2df22e08624769e807aab752b289abd5d497",
+        "bytes": 1239053
+      },
+      {
+        "label": "2024",
+        "url": "https://publicdata.caida.org/datasets/as-relationships/serial-1/20240101.as-rel.txt.bz2",
+        "sha256": "f58bf0e3fae1deeea4a6de940753d451b4e9927efabd633c910fadfd35e85da6",
+        "bytes": 1614184
+      },
+      {
+        "label": "2026",
+        "url": "https://publicdata.caida.org/datasets/as-relationships/serial-1/20260101.as-rel.txt.bz2",
+        "sha256": "8bafba2c1b4d6d29665beae6dc2a9688ebc1c7455b0fa4d31b7c9a30cc965dc2",
+        "bytes": 1623241
+      }
+    ]
+  },
+  "debian_deps": {
+    "family_id": "debian_deps",
+    "domain": "Technological",
+    "growth_type": "longitudinal_complete_census",
+    "description": "Debian Linux official release package dependency graphs (0.93r6 to trixie, undirected simple)",
+    "coverage_note": "Complete software repository census per official release (no sampling coverage drift).",
+    "snapshots": [
+      {
+        "idx": 0,
+        "label": "0.93r6",
+        "N": 218,
+        "E": 326,
+        "kmean": 2.9908256880733943,
+        "kmax": 17
+      },
+      {
+        "idx": 1,
+        "label": "buzz",
+        "N": 591,
+        "E": 1147,
+        "kmean": 3.8815566835871405,
+        "kmax": 296
+      },
+      {
+        "idx": 2,
+        "label": "rex",
+        "N": 875,
+        "E": 1792,
+        "kmean": 4.096,
+        "kmax": 483
+      },
+      {
+        "idx": 3,
+        "label": "bo",
+        "N": 1297,
+        "E": 2808,
+        "kmean": 4.329992289899769,
+        "kmax": 742
+      },
+      {
+        "idx": 4,
+        "label": "hamm",
+        "N": 2255,
+        "E": 5563,
+        "kmean": 4.933924611973392,
+        "kmax": 1167
+      },
+      {
+        "idx": 5,
+        "label": "slink",
+        "N": 3203,
+        "E": 8861,
+        "kmean": 5.532937870746175,
+        "kmax": 1657
+      },
+      {
+        "idx": 6,
+        "label": "potato",
+        "N": 5357,
+        "E": 16598,
+        "kmean": 6.1967519133843565,
+        "kmax": 2568
+      },
+      {
+        "idx": 7,
+        "label": "woody",
+        "N": 10762,
+        "E": 40134,
+        "kmean": 7.458464969336554,
+        "kmax": 4861
+      },
+      {
+        "idx": 8,
+        "label": "sarge",
+        "N": 19483,
+        "E": 87600,
+        "kmean": 8.992454960735,
+        "kmax": 7782
+      },
+      {
+        "idx": 9,
+        "label": "etch",
+        "N": 24182,
+        "E": 114156,
+        "kmean": 9.44140269622033,
+        "kmax": 9058
+      },
+      {
+        "idx": 10,
+        "label": "lenny",
+        "N": 29596,
+        "E": 130607,
+        "kmean": 8.825989998648467,
+        "kmax": 10631
+      },
+      {
+        "idx": 11,
+        "label": "squeeze",
+        "N": 37019,
+        "E": 165808,
+        "kmean": 8.957994543342608,
+        "kmax": 12579
+      },
+      {
+        "idx": 12,
+        "label": "wheezy",
+        "N": 46575,
+        "E": 202274,
+        "kmean": 8.685947396672034,
+        "kmax": 14571
+      },
+      {
+        "idx": 13,
+        "label": "jessie",
+        "N": 54573,
+        "E": 246406,
+        "kmean": 9.030326351858978,
+        "kmax": 16694
+      },
+      {
+        "idx": 14,
+        "label": "stretch",
+        "N": 65197,
+        "E": 297161,
+        "kmean": 9.11578753623633,
+        "kmax": 18919
+      },
+      {
+        "idx": 15,
+        "label": "buster",
+        "N": 80189,
+        "E": 349986,
+        "kmean": 8.729027672124605,
+        "kmax": 20188
+      },
+      {
+        "idx": 16,
+        "label": "bullseye",
+        "N": 86094,
+        "E": 343278,
+        "kmean": 7.974492996027598,
+        "kmax": 20637
+      },
+      {
+        "idx": 17,
+        "label": "bookworm",
+        "N": 106039,
+        "E": 385998,
+        "kmean": 7.280302530201152,
+        "kmax": 21580
+      },
+      {
+        "idx": 18,
+        "label": "trixie",
+        "N": 141086,
+        "E": 441133,
+        "kmean": 6.2533915484172775,
+        "kmax": 21905
+      }
+    ],
+    "saved_edge_indices": [
+      4,
+      10,
+      18
+    ],
+    "sources": [
+      {
+        "label": "0.93r6",
+        "url": "https://networks.skewed.de/net/debian_dependencies/files/0.93r6.csv.zip",
+        "sha256": "4335d62e0893cf8842d2e2343bff3c3cc7d4240a70b7a5af8a004409fe293e83",
+        "bytes": 17899
+      },
+      {
+        "label": "buzz",
+        "url": "https://networks.skewed.de/net/debian_dependencies/files/buzz.csv.zip",
+        "sha256": "ce8f76a40d6eb2e5731eda5fd2ce773c5ef51fd28fbefa7df0923b0edd6e4bd8",
+        "bytes": 37903
+      },
+      {
+        "label": "rex",
+        "url": "https://networks.skewed.de/net/debian_dependencies/files/rex.csv.zip",
+        "sha256": "fc62880177b494f02c62f5940a07eb11f85a2130834cf35a839384cc75476480",
+        "bytes": 57474
+      },
+      {
+        "label": "bo",
+        "url": "https://networks.skewed.de/net/debian_dependencies/files/bo.csv.zip",
+        "sha256": "7bf80cee150fb9b0588066dde937cedcf900690faff5d457e180ea6c63ec83de",
+        "bytes": 86528
+      },
+      {
+        "label": "hamm",
+        "url": "https://networks.skewed.de/net/debian_dependencies/files/hamm.csv.zip",
+        "sha256": "8e797136e259b535feea63964fa5efe164902d9f4053879975be8d3ffb8c8d17",
+        "bytes": 150682
+      },
+      {
+        "label": "slink",
+        "url": "https://networks.skewed.de/net/debian_dependencies/files/slink.csv.zip",
+        "sha256": "9b4db33b8d66ec0fd2b3def0a0f30214da925d29bb4a739b61079713154023d4",
+        "bytes": 218244
+      },
+      {
+        "label": "potato",
+        "url": "https://networks.skewed.de/net/debian_dependencies/files/potato.csv.zip",
+        "sha256": "813b1ae42c8a906848996e136154cffebdfd193974f05fc95c203faff21ce135",
+        "bytes": 371336
+      },
+      {
+        "label": "woody",
+        "url": "https://networks.skewed.de/net/debian_dependencies/files/woody.csv.zip",
+        "sha256": "f8523d0e7934503e801725238db8bd6ea32b995221222845c02820a87e643b6b",
+        "bytes": 780367
+      },
+      {
+        "label": "sarge",
+        "url": "https://networks.skewed.de/net/debian_dependencies/files/sarge.csv.zip",
+        "sha256": "2ecdbce44e4921834c10eb576c7f6e7caa0b5e858daab73d91a7ce569d7cbfa7",
+        "bytes": 1477457
+      },
+      {
+        "label": "etch",
+        "url": "https://networks.skewed.de/net/debian_dependencies/files/etch.csv.zip",
+        "sha256": "8d75df3451e8c7dfe8d0f7bc128cab8b2cb0f0b98eb150b1db590b57ff0271e7",
+        "bytes": 1797761
+      },
+      {
+        "label": "lenny",
+        "url": "https://networks.skewed.de/net/debian_dependencies/files/lenny.csv.zip",
+        "sha256": "ef2b7e9849ef27db55d4bcd0770c8b15d537be958090512771c21347e353fadd",
+        "bytes": 2158788
+      },
+      {
+        "label": "squeeze",
+        "url": "https://networks.skewed.de/net/debian_dependencies/files/squeeze.csv.zip",
+        "sha256": "c9c869aa081bfe7cc997165321dc97c96a927b3cd407b14576642c0b2af1ee0b",
+        "bytes": 2701521
+      },
+      {
+        "label": "wheezy",
+        "url": "https://networks.skewed.de/net/debian_dependencies/files/wheezy.csv.zip",
+        "sha256": "a1980eb020f6f7f540026fa2439f23b6ae642d5a2f89c05edc8d3ab383417aba",
+        "bytes": 3332098
+      },
+      {
+        "label": "jessie",
+        "url": "https://networks.skewed.de/net/debian_dependencies/files/jessie.csv.zip",
+        "sha256": "500d68baf3e2a894e3dfb5f105e197407b8582e95f90f1e858a68ed673a21570",
+        "bytes": 3946489
+      },
+      {
+        "label": "stretch",
+        "url": "https://networks.skewed.de/net/debian_dependencies/files/stretch.csv.zip",
+        "sha256": "8504ca65f010fe6e07077e1b713791f9d6ab140dd87ef55c54ab3424fadad9f1",
+        "bytes": 4674112
+      },
+      {
+        "label": "buster",
+        "url": "https://networks.skewed.de/net/debian_dependencies/files/buster.csv.zip",
+        "sha256": "18dd3d49a77d21334a42a45825f1a5208ebf77e38c369a03a965a5104b48f912",
+        "bytes": 5452111
+      },
+      {
+        "label": "bullseye",
+        "url": "https://networks.skewed.de/net/debian_dependencies/files/bullseye.csv.zip",
+        "sha256": "fd27448310bfee6e943af226bca7d604d58cfb35c059817b3964df40d8e3a0af",
+        "bytes": 5633986
+      },
+      {
+        "label": "bookworm",
+        "url": "https://networks.skewed.de/net/debian_dependencies/files/bookworm.csv.zip",
+        "sha256": "a122bb88935da4166164fb08e45afb4ca46e0a7530924b69e91ae113ca867c7c",
+        "bytes": 6420231
+      },
+      {
+        "label": "trixie",
+        "url": "https://networks.skewed.de/net/debian_dependencies/files/trixie.csv.zip",
+        "sha256": "1c6ced127543a1537fc859e12fed4a95014ccce839a5b4020db95dd633a62803",
+        "bytes": 7575421
+      }
+    ]
+  },
+  "gnutella_p2p": {
+    "family_id": "gnutella_p2p",
+    "domain": "Technological",
+    "growth_type": "longitudinal_snapshots",
+    "description": "Gnutella peer-to-peer file-sharing overlay topology snapshots (Aug 2002)",
+    "coverage_note": "Overlay crawl snapshots of varying active peer population sizes.",
+    "snapshots": [
+      {
+        "idx": 0,
+        "label": "Gnutella08",
+        "N": 6301,
+        "E": 20777,
+        "kmean": 6.594826218060625,
+        "kmax": 97
+      },
+      {
+        "idx": 1,
+        "label": "Gnutella09",
+        "N": 8114,
+        "E": 26013,
+        "kmean": 6.411880700024649,
+        "kmax": 102
+      },
+      {
+        "idx": 2,
+        "label": "Gnutella06",
+        "N": 8717,
+        "E": 31525,
+        "kmean": 7.232993002179649,
+        "kmax": 115
+      },
+      {
+        "idx": 3,
+        "label": "Gnutella05",
+        "N": 8846,
+        "E": 31839,
+        "kmean": 7.198507800135655,
+        "kmax": 88
+      },
+      {
+        "idx": 4,
+        "label": "Gnutella04",
+        "N": 10876,
+        "E": 39994,
+        "kmean": 7.354542111070247,
+        "kmax": 103
+      },
+      {
+        "idx": 5,
+        "label": "Gnutella25",
+        "N": 22687,
+        "E": 54705,
+        "kmean": 4.822585621721691,
+        "kmax": 66
+      },
+      {
+        "idx": 6,
+        "label": "Gnutella24",
+        "N": 26518,
+        "E": 65369,
+        "kmean": 4.930160645599216,
+        "kmax": 355
+      },
+      {
+        "idx": 7,
+        "label": "Gnutella30",
+        "N": 36682,
+        "E": 88328,
+        "kmean": 4.815876996892209,
+        "kmax": 55
+      },
+      {
+        "idx": 8,
+        "label": "Gnutella31",
+        "N": 62586,
+        "E": 147892,
+        "kmean": 4.726040967628543,
+        "kmax": 95
+      }
+    ],
+    "saved_edge_indices": [
+      0,
+      4,
+      8
+    ],
+    "sources": [
+      {
+        "label": "Gnutella04",
+        "url": "https://snap.stanford.edu/data/p2p-Gnutella04.txt.gz",
+        "sha256": "44b7bf7b2238dc1fae8f50146b769b803ed7455e1fd7a598daebce319803397e",
+        "bytes": 130102
+      },
+      {
+        "label": "Gnutella05",
+        "url": "https://snap.stanford.edu/data/p2p-Gnutella05.txt.gz",
+        "sha256": "98054ae9961ae37286e58cec60676ca6ce3de8d159273cb73521c6a79b4231eb",
+        "bytes": 101587
+      },
+      {
+        "label": "Gnutella06",
+        "url": "https://snap.stanford.edu/data/p2p-Gnutella06.txt.gz",
+        "sha256": "6a434703d41d94a66cad5caa5747ac0c5676e99dec3127f178fb523f62c055b8",
+        "bytes": 100161
+      },
+      {
+        "label": "Gnutella08",
+        "url": "https://snap.stanford.edu/data/p2p-Gnutella08.txt.gz",
+        "sha256": "cb3019062be21e55b03f19a73e88edf34693bafb68ae581621cc7a037fa604a9",
+        "bytes": 63491
+      },
+      {
+        "label": "Gnutella09",
+        "url": "https://snap.stanford.edu/data/p2p-Gnutella09.txt.gz",
+        "sha256": "5064ba72062edf2f122ca12c24bf9b379215d4f410901820748bb3178a4fe400",
+        "bytes": 80846
+      },
+      {
+        "label": "Gnutella24",
+        "url": "https://snap.stanford.edu/data/p2p-Gnutella24.txt.gz",
+        "sha256": "6f0a91d504b0df4321b60a31bb66b4783db321f2a51a88b7f872375f91dee22e",
+        "bytes": 220535
+      },
+      {
+        "label": "Gnutella25",
+        "url": "https://snap.stanford.edu/data/p2p-Gnutella25.txt.gz",
+        "sha256": "9fdf733d3edc66aab475518f23e2d74532a839f2a53e8a2c7200f3bd7bcbd1b2",
+        "bytes": 181680
+      },
+      {
+        "label": "Gnutella30",
+        "url": "https://snap.stanford.edu/data/p2p-Gnutella30.txt.gz",
+        "sha256": "856c5e663d78a2edca9ae41fd4045a69ec518f49de420cb443aabdc480582cab",
+        "bytes": 296950
+      },
+      {
+        "label": "Gnutella31",
+        "url": "https://snap.stanford.edu/data/p2p-Gnutella31.txt.gz",
+        "sha256": "20cf3b0642718e7628c7aa15a41b21e663aea872946878d5b9abc80ee360f869",
+        "bytes": 511295
+      }
+    ]
+  },
+  "arxiv_hepph": {
+    "family_id": "arxiv_hepph",
+    "domain": "Informational",
+    "growth_type": "longitudinal_cumulative",
+    "description": "arXiv hep-ph paper citation network (cumulative simple undirected snapshots 1993-2003)",
+    "coverage_note": "Complete archive slice of arXiv hep-ph papers with publication timestamps.",
+    "snapshots": [
+      {
+        "idx": 0,
+        "label": "<=1993",
+        "N": 1503,
+        "E": 2856,
+        "kmean": 3.8003992015968064,
+        "kmax": 54
+      },
+      {
+        "idx": 1,
+        "label": "<=1994",
+        "N": 3849,
+        "E": 11368,
+        "kmean": 5.906988828267083,
+        "kmax": 93
+      },
+      {
+        "idx": 2,
+        "label": "<=1995",
+        "N": 6827,
+        "E": 29791,
+        "kmean": 8.727405888384355,
+        "kmax": 148
+      },
+      {
+        "idx": 3,
+        "label": "<=1996",
+        "N": 10123,
+        "E": 58895,
+        "kmean": 11.635878692087326,
+        "kmax": 194
+      },
+      {
+        "idx": 4,
+        "label": "<=1997",
+        "N": 13744,
+        "E": 98256,
+        "kmean": 14.29802095459837,
+        "kmax": 257
+      },
+      {
+        "idx": 5,
+        "label": "<=1998",
+        "N": 17511,
+        "E": 142834,
+        "kmean": 16.31363143167152,
+        "kmax": 317
+      },
+      {
+        "idx": 6,
+        "label": "<=1999",
+        "N": 21550,
+        "E": 201074,
+        "kmean": 18.661160092807425,
+        "kmax": 371
+      },
+      {
+        "idx": 7,
+        "label": "<=2000",
+        "N": 25636,
+        "E": 263082,
+        "kmean": 20.524418786082073,
+        "kmax": 448
+      },
+      {
+        "idx": 8,
+        "label": "<=2001",
+        "N": 29799,
+        "E": 333402,
+        "kmean": 22.376724051142656,
+        "kmax": 620
+      },
+      {
+        "idx": 9,
+        "label": "<=2002",
+        "N": 34003,
+        "E": 410833,
+        "kmean": 24.164514895744492,
+        "kmax": 820
+      },
+      {
+        "idx": 10,
+        "label": "<=2003",
+        "N": 34546,
+        "E": 420877,
+        "kmean": 24.36617842876165,
+        "kmax": 846
+      }
+    ],
+    "saved_edge_indices": [
+      1,
+      5,
+      10
+    ],
+    "sources": [
+      {
+        "label": "edges",
+        "url": "https://snap.stanford.edu/data/cit-HepPh.txt.gz",
+        "sha256": "917e77b3344aed33fd2d849443c9512b7c528b9dc87251d4245fb3777bbe4128",
+        "bytes": 1664504
+      },
+      {
+        "label": "dates",
+        "url": "https://snap.stanford.edu/data/cit-HepPh-dates.txt.gz",
+        "sha256": "889927d82a95134b44266ba07fd73333fdb741d01bcda557284d0cb05890228f",
+        "bytes": 96569
+      }
+    ]
+  },
+  "arxiv_hepth": {
+    "family_id": "arxiv_hepth",
+    "domain": "Informational",
+    "growth_type": "longitudinal_cumulative",
+    "description": "arXiv hep-th paper citation network (cumulative simple undirected snapshots 1993-2003)",
+    "coverage_note": "Complete archive slice of arXiv hep-th papers with publication timestamps.",
+    "snapshots": [
+      {
+        "idx": 0,
+        "label": "<=1993",
+        "N": 2169,
+        "E": 4675,
+        "kmean": 4.310742277547257,
+        "kmax": 78
+      },
+      {
+        "idx": 1,
+        "label": "<=1994",
+        "N": 4322,
+        "E": 12848,
+        "kmean": 5.945395650161962,
+        "kmax": 80
+      },
+      {
+        "idx": 2,
+        "label": "<=1995",
+        "N": 6566,
+        "E": 28091,
+        "kmean": 8.556503198294243,
+        "kmax": 219
+      },
+      {
+        "idx": 3,
+        "label": "<=1996",
+        "N": 9167,
+        "E": 53036,
+        "kmean": 11.571070142903894,
+        "kmax": 430
+      },
+      {
+        "idx": 4,
+        "label": "<=1997",
+        "N": 11821,
+        "E": 87644,
+        "kmean": 14.82852550545639,
+        "kmax": 673
+      },
+      {
+        "idx": 5,
+        "label": "<=1998",
+        "N": 14521,
+        "E": 125064,
+        "kmean": 17.22525996832174,
+        "kmax": 840
+      },
+      {
+        "idx": 6,
+        "label": "<=1999",
+        "N": 17286,
+        "E": 166924,
+        "kmean": 19.31320143468703,
+        "kmax": 1103
+      },
+      {
+        "idx": 7,
+        "label": "<=2000",
+        "N": 20392,
+        "E": 217668,
+        "kmean": 21.34837191055316,
+        "kmax": 1597
+      },
+      {
+        "idx": 8,
+        "label": "<=2001",
+        "N": 23499,
+        "E": 271445,
+        "kmean": 23.102685220647686,
+        "kmax": 1960
+      },
+      {
+        "idx": 9,
+        "label": "<=2002",
+        "N": 26762,
+        "E": 333460,
+        "kmean": 24.920409535909126,
+        "kmax": 2370
+      },
+      {
+        "idx": 10,
+        "label": "<=2003",
+        "N": 27769,
+        "E": 352285,
+        "kmean": 25.37253772192013,
+        "kmax": 2468
+      }
+    ],
+    "saved_edge_indices": [
+      1,
+      5,
+      10
+    ],
+    "sources": [
+      {
+        "label": "edges",
+        "url": "https://snap.stanford.edu/data/cit-HepTh.txt.gz",
+        "sha256": "7df944b502bd7b687b0e7e94ba9b0a87f202693254558ae5f8ea45657697eb32",
+        "bytes": 1317497
+      },
+      {
+        "label": "dates",
+        "url": "https://snap.stanford.edu/data/cit-HepTh-dates.txt.gz",
+        "sha256": "4b5f2259b0feb848a2a93ab3345d344a4b1c3c9c773ddebcab95f2f6e0bf6225",
+        "bytes": 96569
+      }
+    ]
+  },
+  "sx_mathoverflow": {
+    "family_id": "sx_mathoverflow",
+    "domain": "Informational",
+    "growth_type": "longitudinal_cumulative",
+    "description": "StackExchange MathOverflow temporal user-interaction Q&A graph (2009-2016)",
+    "coverage_note": "Complete platform log of Q&A interactions since site launch.",
+    "snapshots": [
+      {
+        "idx": 0,
+        "label": "t4_e8280",
+        "N": 849,
+        "E": 4643,
+        "kmean": 10.937573616018845,
+        "kmax": 208
+      },
+      {
+        "idx": 1,
+        "label": "t5_e13404",
+        "N": 1157,
+        "E": 7221,
+        "kmean": 12.482281763180639,
+        "kmax": 292
+      },
+      {
+        "idx": 2,
+        "label": "t6_e21698",
+        "N": 1620,
+        "E": 11028,
+        "kmean": 13.614814814814816,
+        "kmax": 418
+      },
+      {
+        "idx": 3,
+        "label": "t7_e35124",
+        "N": 2296,
+        "E": 17398,
+        "kmean": 15.155052264808363,
+        "kmax": 567
+      },
+      {
+        "idx": 4,
+        "label": "t8_e56859",
+        "N": 3302,
+        "E": 28301,
+        "kmean": 17.141732283464567,
+        "kmax": 740
+      },
+      {
+        "idx": 5,
+        "label": "t9_e92042",
+        "N": 5007,
+        "E": 45806,
+        "kmean": 18.296784501697623,
+        "kmax": 937
+      },
+      {
+        "idx": 6,
+        "label": "t10_e148997",
+        "N": 8059,
+        "E": 73996,
+        "kmean": 18.36356868097779,
+        "kmax": 1267
+      },
+      {
+        "idx": 7,
+        "label": "t11_e241194",
+        "N": 13906,
+        "E": 118820,
+        "kmean": 17.089026319574284,
+        "kmax": 1557
+      },
+      {
+        "idx": 8,
+        "label": "t12_e390441",
+        "N": 24759,
+        "E": 187986,
+        "kmean": 15.185265963891919,
+        "kmax": 2172
+      }
+    ],
+    "saved_edge_indices": [
+      2,
+      4,
+      8
+    ],
+    "sources": [
+      {
+        "label": "sx-mathoverflow",
+        "url": "https://snap.stanford.edu/data/sx-mathoverflow.txt.gz",
+        "sha256": "cdc635fda76dab06ab02ca242563fa333bb83d096571342ef0326d85ff0c04da",
+        "bytes": 3616495
+      }
+    ]
+  },
+  "sx_askubuntu": {
+    "family_id": "sx_askubuntu",
+    "domain": "Informational",
+    "growth_type": "longitudinal_cumulative",
+    "description": "StackExchange AskUbuntu temporal user-interaction Q&A graph (2010-2016)",
+    "coverage_note": "Complete platform log of Q&A interactions since site launch.",
+    "snapshots": [
+      {
+        "idx": 0,
+        "label": "t4_e15410",
+        "N": 2051,
+        "E": 9453,
+        "kmean": 9.217942467089225,
+        "kmax": 330
+      },
+      {
+        "idx": 1,
+        "label": "t5_e24946",
+        "N": 3027,
+        "E": 14927,
+        "kmean": 9.862570201519656,
+        "kmax": 450
+      },
+      {
+        "idx": 2,
+        "label": "t6_e40383",
+        "N": 4990,
+        "E": 24014,
+        "kmean": 9.624849699398798,
+        "kmax": 632
+      },
+      {
+        "idx": 3,
+        "label": "t7_e65372",
+        "N": 9024,
+        "E": 38931,
+        "kmean": 8.628324468085106,
+        "kmax": 810
+      },
+      {
+        "idx": 4,
+        "label": "t8_e105823",
+        "N": 17945,
+        "E": 64771,
+        "kmean": 7.218835330175536,
+        "kmax": 1254
+      },
+      {
+        "idx": 5,
+        "label": "t9_e171304",
+        "N": 32488,
+        "E": 106927,
+        "kmean": 6.582553558236888,
+        "kmax": 1893
+      },
+      {
+        "idx": 6,
+        "label": "t10_e277303",
+        "N": 58625,
+        "E": 176783,
+        "kmean": 6.0309765458422175,
+        "kmax": 2610
+      },
+      {
+        "idx": 7,
+        "label": "t11_e448894",
+        "N": 99355,
+        "E": 287075,
+        "kmean": 5.778773086407328,
+        "kmax": 3242
+      },
+      {
+        "idx": 8,
+        "label": "t12_e726661",
+        "N": 157222,
+        "E": 455691,
+        "kmean": 5.796784165065958,
+        "kmax": 5401
+      }
+    ],
+    "saved_edge_indices": [
+      2,
+      4,
+      8
+    ],
+    "sources": [
+      {
+        "label": "sx-askubuntu",
+        "url": "https://snap.stanford.edu/data/sx-askubuntu.txt.gz",
+        "sha256": "54af4be03bf77030e8894e445679c4e20614f0b82d68fc8cb49431f70e07a0f6",
+        "bytes": 7385842
+      }
+    ]
+  },
+  "fb_orgs": {
+    "family_id": "fb_orgs",
+    "domain": "Social",
+    "growth_type": "multi_size_independent",
+    "description": "Facebook internal friendship networks across 6 independent companies (N=165..5,793)",
+    "coverage_note": "Complete single-snapshot organizational friendship censuses (no temporal sampling drift).",
+    "snapshots": [
+      {
+        "idx": 0,
+        "label": "S2",
+        "N": 165,
+        "E": 726,
+        "kmean": 8.8,
+        "kmax": 63
+      },
+      {
+        "idx": 1,
+        "label": "S1",
+        "N": 320,
+        "E": 2369,
+        "kmean": 14.80625,
+        "kmax": 113
+      },
+      {
+        "idx": 2,
+        "label": "M1",
+        "N": 1429,
+        "E": 19357,
+        "kmean": 27.091672498250524,
+        "kmax": 339
+      },
+      {
+        "idx": 3,
+        "label": "M2",
+        "N": 3862,
+        "E": 87324,
+        "kmean": 45.22216468151217,
+        "kmax": 328
+      },
+      {
+        "idx": 4,
+        "label": "L2",
+        "N": 5524,
+        "E": 94218,
+        "kmean": 34.11223750905141,
+        "kmax": 417
+      },
+      {
+        "idx": 5,
+        "label": "L1",
+        "N": 5793,
+        "E": 30753,
+        "kmean": 10.61729673744174,
+        "kmax": 320
+      }
+    ],
+    "saved_edge_indices": [
+      1,
+      3,
+      5
+    ],
+    "sources": [
+      {
+        "label": "S2",
+        "url": "https://networks.skewed.de/net/facebook_organizations/files/S2.csv.zip",
+        "sha256": "f596453927d52e43e388b207cc400f3bd4f20d40c39f719f4ab335be403540bd",
+        "bytes": 5855
+      },
+      {
+        "label": "S1",
+        "url": "https://networks.skewed.de/net/facebook_organizations/files/S1.csv.zip",
+        "sha256": "0d2151600938d7e833bcc57322033e155ee3af5c4a6954326edab7994a463af9",
+        "bytes": 12556
+      },
+      {
+        "label": "M1",
+        "url": "https://networks.skewed.de/net/facebook_organizations/files/M1.csv.zip",
+        "sha256": "b13c9d1290ed81633b75ee1a610eee7e43f6ea8c89ca4158d9e896e17878146c",
+        "bytes": 109453
+      },
+      {
+        "label": "M2",
+        "url": "https://networks.skewed.de/net/facebook_organizations/files/M2.csv.zip",
+        "sha256": "70b187f06db40492369be6e4687ac66f0631fd691079c8d46edc057d08803607",
+        "bytes": 320039
+      },
+      {
+        "label": "L2",
+        "url": "https://networks.skewed.de/net/facebook_organizations/files/L2.csv.zip",
+        "sha256": "f1e1b6a37d5db564482764bec2c132dc77587fdf0f55b0ff721725ebd25eb7fb",
+        "bytes": 375737
+      },
+      {
+        "label": "L1",
+        "url": "https://networks.skewed.de/net/facebook_organizations/files/L1.csv.zip",
+        "sha256": "f0c6fdfb0ee6dbefd9ba7260109b2eec38118356ddf6dec2af2561bfbc003bd1",
+        "bytes": 225239
+      }
+    ]
+  },
+  "arxiv_coauthor": {
+    "family_id": "arxiv_coauthor",
+    "domain": "Social",
+    "growth_type": "multi_size_independent",
+    "description": "arXiv scientific co-authorship networks across 5 physics subfields (GrQc to AstroPh, N~26k..133k)",
+    "coverage_note": "Complete bibliographic collaboration graphs across disciplines of differing community sizes.",
+    "snapshots": [
+      {
+        "idx": 0,
+        "label": "GrQc",
+        "N": 5241,
+        "E": 14484,
+        "kmean": 5.527189467658844,
+        "kmax": 81
+      },
+      {
+        "idx": 1,
+        "label": "HepTh",
+        "N": 9875,
+        "E": 25973,
+        "kmean": 5.2603544303797465,
+        "kmax": 65
+      },
+      {
+        "idx": 2,
+        "label": "HepPh",
+        "N": 12006,
+        "E": 118489,
+        "kmean": 19.738297517907714,
+        "kmax": 491
+      },
+      {
+        "idx": 3,
+        "label": "AstroPh",
+        "N": 18771,
+        "E": 198050,
+        "kmean": 21.101699429971767,
+        "kmax": 504
+      },
+      {
+        "idx": 4,
+        "label": "CondMat",
+        "N": 23133,
+        "E": 93439,
+        "kmean": 8.078416115505988,
+        "kmax": 279
+      }
+    ],
+    "saved_edge_indices": [
+      0,
+      2,
+      4
+    ],
+    "sources": [
+      {
+        "label": "GrQc",
+        "url": "https://networks.skewed.de/net/arxiv_authors/files/GrQc.csv.zip",
+        "sha256": "293ca39ab554af4df571f0e6b22496d488db00c5b2f9f79a0f98814edcdbae30",
+        "bytes": 522347
+      },
+      {
+        "label": "HepTh",
+        "url": "https://networks.skewed.de/net/arxiv_authors/files/HepTh.csv.zip",
+        "sha256": "3e8162c110ffa06bae86b3b61a66c125ebe0b446ac8d36e438cd96d610a3fa59",
+        "bytes": 1305482
+      },
+      {
+        "label": "HepPh",
+        "url": "https://networks.skewed.de/net/arxiv_authors/files/HepPh.csv.zip",
+        "sha256": "d9bfb2ea3e4264a8b0c1c67b10bd577ce363261c9e5ba7c354424bd03ae13cec",
+        "bytes": 2303090
+      },
+      {
+        "label": "CondMat",
+        "url": "https://networks.skewed.de/net/arxiv_authors/files/CondMat.csv.zip",
+        "sha256": "094506c475de4701caaab8ae753ef7a103ee01329d9e06fe60e7e7e47f624055",
+        "bytes": 2535895
+      },
+      {
+        "label": "AstroPh",
+        "url": "https://networks.skewed.de/net/arxiv_authors/files/AstroPh.csv.zip",
+        "sha256": "9e368e4bd74d17f8e81005f9a19e3afd2f2cbfc33ea69b01b63977aace3ba485",
+        "bytes": 3720569
+      }
+    ]
+  },
+  "bitcoin_otc": {
+    "family_id": "bitcoin_otc",
+    "domain": "Social",
+    "growth_type": "longitudinal_cumulative",
+    "description": "Bitcoin OTC who-trusts-whom social network (cumulative snapshots 2010-2016)",
+    "coverage_note": "Complete platform ledger of signed trust ratings.",
+    "snapshots": [
+      {
+        "idx": 0,
+        "label": "t2_e736",
+        "N": 200,
+        "E": 428,
+        "kmean": 4.28,
+        "kmax": 61
+      },
+      {
+        "idx": 1,
+        "label": "t3_e1085",
+        "N": 286,
+        "E": 631,
+        "kmean": 4.4125874125874125,
+        "kmax": 81
+      },
+      {
+        "idx": 2,
+        "label": "t4_e1600",
+        "N": 404,
+        "E": 930,
+        "kmean": 4.603960396039604,
+        "kmax": 105
+      },
+      {
+        "idx": 3,
+        "label": "t5_e2358",
+        "N": 564,
+        "E": 1365,
+        "kmean": 4.840425531914893,
+        "kmax": 128
+      },
+      {
+        "idx": 4,
+        "label": "t6_e3475",
+        "N": 798,
+        "E": 1965,
+        "kmean": 4.924812030075188,
+        "kmax": 150
+      },
+      {
+        "idx": 5,
+        "label": "t7_e5121",
+        "N": 1142,
+        "E": 2893,
+        "kmean": 5.066549912434326,
+        "kmax": 169
+      },
+      {
+        "idx": 6,
+        "label": "t8_e7546",
+        "N": 1575,
+        "E": 4240,
+        "kmean": 5.3841269841269845,
+        "kmax": 191
+      },
+      {
+        "idx": 7,
+        "label": "t9_e11121",
+        "N": 2167,
+        "E": 6318,
+        "kmean": 5.8311029072450395,
+        "kmax": 229
+      },
+      {
+        "idx": 8,
+        "label": "t10_e16389",
+        "N": 3007,
+        "E": 9594,
+        "kmean": 6.381110741602926,
+        "kmax": 369
+      },
+      {
+        "idx": 9,
+        "label": "t11_e24152",
+        "N": 4350,
+        "E": 14219,
+        "kmean": 6.537471264367816,
+        "kmax": 569
+      },
+      {
+        "idx": 10,
+        "label": "t12_e35592",
+        "N": 5881,
+        "E": 21492,
+        "kmean": 7.30896106104404,
+        "kmax": 795
+      }
+    ],
+    "saved_edge_indices": [
+      2,
+      5,
+      10
+    ],
+    "sources": [
+      {
+        "label": "bitcoin_otc",
+        "url": "https://snap.stanford.edu/data/soc-sign-bitcoinotc.csv.gz",
+        "sha256": "6424ac981dad3a019f697fc1b9fcd85c19d8d9f039797758e9ffb6fea100c373",
+        "bytes": 397258
+      }
+    ]
+  },
+  "collegemsg": {
+    "family_id": "collegemsg",
+    "domain": "Social",
+    "growth_type": "longitudinal_cumulative",
+    "description": "UC Irvine online student social messaging network (cumulative snapshots over 193 days)",
+    "coverage_note": "Complete server log of private messages from platform launch.",
+    "snapshots": [
+      {
+        "idx": 0,
+        "label": "t2_e850",
+        "N": 219,
+        "E": 431,
+        "kmean": 3.9360730593607305,
+        "kmax": 39
+      },
+      {
+        "idx": 1,
+        "label": "t3_e1447",
+        "N": 284,
+        "E": 620,
+        "kmean": 4.366197183098592,
+        "kmax": 52
+      },
+      {
+        "idx": 2,
+        "label": "t4_e2463",
+        "N": 360,
+        "E": 930,
+        "kmean": 5.166666666666667,
+        "kmax": 60
+      },
+      {
+        "idx": 3,
+        "label": "t5_e4192",
+        "N": 477,
+        "E": 1444,
+        "kmean": 6.054507337526205,
+        "kmax": 72
+      },
+      {
+        "idx": 4,
+        "label": "t6_e7135",
+        "N": 603,
+        "E": 2211,
+        "kmean": 7.333333333333333,
+        "kmax": 94
+      },
+      {
+        "idx": 5,
+        "label": "t7_e12142",
+        "N": 793,
+        "E": 3504,
+        "kmean": 8.837326607818412,
+        "kmax": 126
+      },
+      {
+        "idx": 6,
+        "label": "t8_e20662",
+        "N": 1039,
+        "E": 5465,
+        "kmean": 10.519730510105871,
+        "kmax": 212
+      },
+      {
+        "idx": 7,
+        "label": "t9_e35161",
+        "N": 1380,
+        "E": 8664,
+        "kmean": 12.556521739130435,
+        "kmax": 218
+      },
+      {
+        "idx": 8,
+        "label": "t10_e59835",
+        "N": 1899,
+        "E": 13838,
+        "kmean": 14.573986308583464,
+        "kmax": 255
+      }
+    ],
+    "saved_edge_indices": [
+      1,
+      4,
+      8
+    ],
+    "sources": [
+      {
+        "label": "collegemsg",
+        "url": "https://snap.stanford.edu/data/CollegeMsg.txt.gz",
+        "sha256": "50ae2d98ed3bad9ddb18dbd495a89e5e10cfb8f7e86932827db29fc41b41f9fa",
+        "bytes": 345339
+      }
+    ]
+  },
+  "bioplex_ppi": {
+    "family_id": "bioplex_ppi",
+    "domain": "Biological",
+    "growth_type": "longitudinal_experimental_expansion",
+    "description": "BioPlex human protein-protein interaction network releases (293T/HCT116, 2016-2021)",
+    "coverage_note": "CAVEAT: Growth reflects expanding AP-MS experimental bait coverage of the fixed human proteome.",
+    "snapshots": [
+      {
+        "idx": 0,
+        "label": "293T_2016-12",
+        "N": 2272,
+        "E": 2755,
+        "kmean": 2.425176056338028,
+        "kmax": 97
+      },
+      {
+        "idx": 1,
+        "label": "293T_2017-04",
+        "N": 2689,
+        "E": 3596,
+        "kmean": 2.6746002231312755,
+        "kmax": 93
+      },
+      {
+        "idx": 2,
+        "label": "293T_2017-10",
+        "N": 2804,
+        "E": 4034,
+        "kmean": 2.877318116975749,
+        "kmax": 81
+      },
+      {
+        "idx": 3,
+        "label": "HCT116_2021-08",
+        "N": 2833,
+        "E": 4579,
+        "kmean": 3.23261560183551,
+        "kmax": 156
+      },
+      {
+        "idx": 4,
+        "label": "HCT116_2021-11",
+        "N": 2835,
+        "E": 4255,
+        "kmean": 3.001763668430335,
+        "kmax": 185
+      },
+      {
+        "idx": 5,
+        "label": "HCT116_2019-08",
+        "N": 3030,
+        "E": 5043,
+        "kmean": 3.3287128712871286,
+        "kmax": 371
+      },
+      {
+        "idx": 6,
+        "label": "293T_2016-05",
+        "N": 3187,
+        "E": 4512,
+        "kmean": 2.8315029808597427,
+        "kmax": 94
+      },
+      {
+        "idx": 7,
+        "label": "HCT116_2019-05",
+        "N": 3212,
+        "E": 5114,
+        "kmean": 3.1843088418430883,
+        "kmax": 231
+      },
+      {
+        "idx": 8,
+        "label": "U2OS_0.1",
+        "N": 7613,
+        "E": 38476,
+        "kmean": 10.107973203730461,
+        "kmax": 341
+      },
+      {
+        "idx": 9,
+        "label": "3.0_HCT116",
+        "N": 10115,
+        "E": 70966,
+        "kmean": 14.031833910034601,
+        "kmax": 370
+      },
+      {
+        "idx": 10,
+        "label": "2.0_293T",
+        "N": 10961,
+        "E": 56553,
+        "kmean": 10.318949001003558,
+        "kmax": 165
+      },
+      {
+        "idx": 11,
+        "label": "3.0_293T_directed",
+        "N": 13957,
+        "E": 118162,
+        "kmean": 16.932292039836643,
+        "kmax": 387
+      }
+    ],
+    "saved_edge_indices": [
+      1,
+      6,
+      11
+    ],
+    "sources": [
+      {
+        "label": "293T_2016-12",
+        "url": "https://networks.skewed.de/net/bioplex/files/293T_2016-12.csv.zip",
+        "sha256": "04b0d65ed398989877b39ff12650e421ba74e44bcb77878131aa7903538fd98a",
+        "bytes": 185333
+      },
+      {
+        "label": "293T_2017-04",
+        "url": "https://networks.skewed.de/net/bioplex/files/293T_2017-04.csv.zip",
+        "sha256": "ee74bb4880562c14ba9cd6966f83c3a0a621fcb6a918b50a04069d91f29b5254",
+        "bytes": 231742
+      },
+      {
+        "label": "293T_2017-10",
+        "url": "https://networks.skewed.de/net/bioplex/files/293T_2017-10.csv.zip",
+        "sha256": "042375f0bcb98203432d69475cf62a555bd73f1fe0e836c602d1170525db05c8",
+        "bytes": 250360
+      },
+      {
+        "label": "HCT116_2021-11",
+        "url": "https://networks.skewed.de/net/bioplex/files/HCT116_2021-11.csv.zip",
+        "sha256": "165464ea122f5caf2f32ca2b22709cda8efd6b3461842fea694a9e1a9de13844",
+        "bytes": 271203
+      },
+      {
+        "label": "HCT116_2021-08",
+        "url": "https://networks.skewed.de/net/bioplex/files/HCT116_2021-08.csv.zip",
+        "sha256": "d98a0376024f3d2d277c2a864bdb45c78ce2bb32f7245ab70a32ed936a52e5dc",
+        "bytes": 283846
+      },
+      {
+        "label": "HCT116_2019-08",
+        "url": "https://networks.skewed.de/net/bioplex/files/HCT116_2019-08.csv.zip",
+        "sha256": "9135aa998d81f170cfbae2989b7f5d8406a8f8e5739ad941f833a0461597aea1",
+        "bytes": 303174
+      },
+      {
+        "label": "293T_2016-05",
+        "url": "https://networks.skewed.de/net/bioplex/files/293T_2016-05.csv.zip",
+        "sha256": "57ec5cf360d4d4790c16cde3f2c0465ed2d1c744992bd8779ea5af5426050413",
+        "bytes": 279303
+      },
+      {
+        "label": "HCT116_2019-05",
+        "url": "https://networks.skewed.de/net/bioplex/files/HCT116_2019-05.csv.zip",
+        "sha256": "03c422905563d091f128f0070e395048a83578abcc54793aae0baa9a8e671bf2",
+        "bytes": 313458
+      },
+      {
+        "label": "U2OS_0.1",
+        "url": "https://networks.skewed.de/net/bioplex/files/U2OS_0.1.csv.zip",
+        "sha256": "bdbccfd187a75ad12bb8e5d3f8917d34eba09e17f9f87d77a845ce2dc19d66e6",
+        "bytes": 1476058
+      },
+      {
+        "label": "3.0_HCT116",
+        "url": "https://networks.skewed.de/net/bioplex/files/3.0_HCT116.csv.zip",
+        "sha256": "6ea070176ea57595d4b682292e1730420e03a3781e4fb226d3f67cec18ed1d2c",
+        "bytes": 2394699
+      },
+      {
+        "label": "2.0_293T",
+        "url": "https://networks.skewed.de/net/bioplex/files/2.0_293T.csv.zip",
+        "sha256": "11041161d2f442b58adae18e7b93d93bf7e659eb1b06cf24cb8daf0c6c5d1d30",
+        "bytes": 2011883
+      },
+      {
+        "label": "3.0_293T_directed",
+        "url": "https://networks.skewed.de/net/bioplex/files/3.0_293T_directed.csv.zip",
+        "sha256": "8185a8294cbcb5b7dbb14679d13111eec89bb7e57e4aed2e33eeaa13d5738a69",
+        "bytes": 735113
+      }
+    ]
+  },
+  "biogrid_species": {
+    "family_id": "biogrid_species",
+    "domain": "Biological",
+    "growth_type": "multi_size_species",
+    "description": "BioGRID curated protein-protein/genetic interaction networks across species (N~200..20.9k)",
+    "coverage_note": "CAVEAT: Cross-species size variation combines proteome size and literature curation depth.",
+    "snapshots": [
+      {
+        "idx": 0,
+        "label": "human_papillomavirus_16_v3.5.188",
+        "N": 234,
+        "E": 255,
+        "kmean": 2.1794871794871793,
+        "kmax": 128
+      },
+      {
+        "idx": 1,
+        "label": "human_herpesvirus_1",
+        "N": 329,
+        "E": 400,
+        "kmean": 2.43161094224924,
+        "kmax": 166
+      },
+      {
+        "idx": 2,
+        "label": "hepatitus_c_virus_v3.5.188",
+        "N": 486,
+        "E": 484,
+        "kmean": 1.991769547325103,
+        "kmax": 483
+      },
+      {
+        "idx": 3,
+        "label": "human_herpesvirus_4",
+        "N": 505,
+        "E": 543,
+        "kmean": 2.1504950495049506,
+        "kmax": 204
+      },
+      {
+        "idx": 4,
+        "label": "human_papillomavirus_8",
+        "N": 561,
+        "E": 583,
+        "kmean": 2.0784313725490198,
+        "kmax": 257
+      },
+      {
+        "idx": 5,
+        "label": "xenopus_laevis_v3.5.188",
+        "N": 959,
+        "E": 1037,
+        "kmean": 2.16266944734098,
+        "kmax": 637
+      },
+      {
+        "idx": 6,
+        "label": "plasmodium_falciparum_3d7_v3.5.188",
+        "N": 1217,
+        "E": 2438,
+        "kmean": 4.006573541495481,
+        "kmax": 51
+      },
+      {
+        "idx": 7,
+        "label": "xenopus_laevis",
+        "N": 1383,
+        "E": 1818,
+        "kmean": 2.629067245119306,
+        "kmax": 639
+      },
+      {
+        "idx": 8,
+        "label": "fission_yeast_v2.0.63",
+        "N": 1656,
+        "E": 11882,
+        "kmean": 14.35024154589372,
+        "kmax": 160
+      },
+      {
+        "idx": 9,
+        "label": "ecoli_v3.5.188",
+        "N": 4062,
+        "E": 181619,
+        "kmean": 89.42343673067454,
+        "kmax": 1187
+      },
+      {
+        "idx": 10,
+        "label": "yeast_v2.0.63",
+        "N": 5813,
+        "E": 154310,
+        "kmean": 53.091346980904866,
+        "kmax": 2555
+      },
+      {
+        "idx": 11,
+        "label": "severe_acute_respiratory_syndrome_coronavirus_2",
+        "N": 8763,
+        "E": 36640,
+        "kmean": 8.362432956749972,
+        "kmax": 3246
+      },
+      {
+        "idx": 12,
+        "label": "arabidopsis_v3.5.188",
+        "N": 10317,
+        "E": 47768,
+        "kmean": 9.260056217892798,
+        "kmax": 1341
+      },
+      {
+        "idx": 13,
+        "label": "human",
+        "N": 20886,
+        "E": 1001597,
+        "kmean": 95.91084937278559,
+        "kmax": 5336
+      }
+    ],
+    "saved_edge_indices": [
+      2,
+      7,
+      13
+    ],
+    "sources": [
+      {
+        "label": "human_papillomavirus_16_v3.5.188",
+        "url": "https://networks.skewed.de/net/biogrid/files/human_papillomavirus_16_v3.5.188.csv.zip",
+        "sha256": "8bf3a735d3502117bbdd242f1fe606ab4ceed53e61abc0bd125b3bc50febfbc0",
+        "bytes": 10274
+      },
+      {
+        "label": "human_herpesvirus_1",
+        "url": "https://networks.skewed.de/net/biogrid/files/human_herpesvirus_1.csv.zip",
+        "sha256": "53ef6670eabea91b1e4803dce1d63e567b140eeafbe23af8839f8906a2dd857e",
+        "bytes": 13692
+      },
+      {
+        "label": "hepatitus_c_virus_v3.5.188",
+        "url": "https://networks.skewed.de/net/biogrid/files/hepatitus_c_virus_v3.5.188.csv.zip",
+        "sha256": "1e61fb9f1dd2ba0b41f389513662c5936d1bea4494cee40df7b63c0de19b307c",
+        "bytes": 15535
+      },
+      {
+        "label": "human_herpesvirus_4",
+        "url": "https://networks.skewed.de/net/biogrid/files/human_herpesvirus_4.csv.zip",
+        "sha256": "1d0ef673797215f9407fc88da8ada981c102fc318ccebb3d955cc6462635b5a2",
+        "bytes": 17355
+      },
+      {
+        "label": "human_papillomavirus_8",
+        "url": "https://networks.skewed.de/net/biogrid/files/human_papillomavirus_8.csv.zip",
+        "sha256": "f786231c233e0f3a7e7ca3825ecccb21b9e88c38adfd8490574101c57f089944",
+        "bytes": 16542
+      },
+      {
+        "label": "xenopus_laevis_v3.5.188",
+        "url": "https://networks.skewed.de/net/biogrid/files/xenopus_laevis_v3.5.188.csv.zip",
+        "sha256": "1e74f84205acb0e7189ef68d7c7fc335dbe37180bccf8b15cc0b207f23657d64",
+        "bytes": 26826
+      },
+      {
+        "label": "plasmodium_falciparum_3d7_v3.5.188",
+        "url": "https://networks.skewed.de/net/biogrid/files/plasmodium_falciparum_3d7_v3.5.188.csv.zip",
+        "sha256": "bb6e213f42b387691a1f301129429f035797b67b04c26b2c5e052835e00a61b1",
+        "bytes": 36957
+      },
+      {
+        "label": "xenopus_laevis",
+        "url": "https://networks.skewed.de/net/biogrid/files/xenopus_laevis.csv.zip",
+        "sha256": "d399a99d5c8d5d5252ff10c964fbf1ed5ec6b454d0d0bf43d0032c71084d5149",
+        "bytes": 39431
+      },
+      {
+        "label": "fission_yeast_v2.0.63",
+        "url": "https://networks.skewed.de/net/biogrid/files/fission_yeast_v2.0.63.csv.zip",
+        "sha256": "8b74f645b27a600ff45e16cf3746d0665a1603cc39560e2920f1a1566a167d80",
+        "bytes": 114355
+      },
+      {
+        "label": "ecoli_v3.5.188",
+        "url": "https://networks.skewed.de/net/biogrid/files/ecoli_v3.5.188.csv.zip",
+        "sha256": "98bca051abb0595f473fcdd0862c5632b0ccb4da747fcc6b5818d979fb3c904b",
+        "bytes": 2256155
+      },
+      {
+        "label": "yeast_v2.0.63",
+        "url": "https://networks.skewed.de/net/biogrid/files/yeast_v2.0.63.csv.zip",
+        "sha256": "f463536088fd2452f7191f65d834cd90dcd2a07db3e16754e4705f745b2c0d1f",
+        "bytes": 1408456
+      },
+      {
+        "label": "severe_acute_respiratory_syndrome_coronavirus_2",
+        "url": "https://networks.skewed.de/net/biogrid/files/severe_acute_respiratory_syndrome_coronavirus_2.csv.zip",
+        "sha256": "a1217beab17ccace328110ce819a01f369fb9f52336a6869c39fbefac8787aaa",
+        "bytes": 627646
+      },
+      {
+        "label": "arabidopsis_v3.5.188",
+        "url": "https://networks.skewed.de/net/biogrid/files/arabidopsis_v3.5.188.csv.zip",
+        "sha256": "e78ad0cd79de91d54e06fccb26dcfca34bc6c75e53b0e5039c628aa272c69eee",
+        "bytes": 700854
+      },
+      {
+        "label": "human",
+        "url": "https://networks.skewed.de/net/biogrid/files/human.csv.zip",
+        "sha256": "3c1872542b0b50e304a33774dd794719fa8196da3e1134ef5a852f246d8813ec",
+        "bytes": 14676854
+      }
+    ]
+  },
+  "kegg_metabolic": {
+    "family_id": "kegg_metabolic",
+    "domain": "Biological",
+    "growth_type": "multi_size_species",
+    "description": "KEGG organismal metabolic reaction networks across 20 species (N=321..1917)",
+    "coverage_note": "Independent species metabolic graphs (same benchmark family used in Broido & Clauset 2019 and Serafino et al. 2021).",
+    "snapshots": [
+      {
+        "idx": 0,
+        "label": "uur",
+        "N": 321,
+        "E": 730,
+        "kmean": 4.548286604361371,
+        "kmax": 70
+      },
+      {
+        "idx": 1,
+        "label": "tpa",
+        "N": 524,
+        "E": 1255,
+        "kmean": 4.790076335877862,
+        "kmax": 100
+      },
+      {
+        "idx": 2,
+        "label": "cpj",
+        "N": 660,
+        "E": 1525,
+        "kmean": 4.621212121212121,
+        "kmax": 119
+      },
+      {
+        "idx": 3,
+        "label": "tac",
+        "N": 768,
+        "E": 1899,
+        "kmean": 4.9453125,
+        "kmax": 173
+      },
+      {
+        "idx": 4,
+        "label": "ape",
+        "N": 805,
+        "E": 1886,
+        "kmean": 4.685714285714286,
+        "kmax": 160
+      },
+      {
+        "idx": 5,
+        "label": "spy",
+        "N": 825,
+        "E": 1968,
+        "kmean": 4.7709090909090905,
+        "kmax": 175
+      },
+      {
+        "idx": 6,
+        "label": "sag",
+        "N": 875,
+        "E": 2137,
+        "kmean": 4.884571428571428,
+        "kmax": 183
+      },
+      {
+        "idx": 7,
+        "label": "smu",
+        "N": 911,
+        "E": 2275,
+        "kmean": 4.994511525795828,
+        "kmax": 207
+      },
+      {
+        "idx": 8,
+        "label": "sto",
+        "N": 973,
+        "E": 2280,
+        "kmean": 4.686536485097636,
+        "kmax": 229
+      },
+      {
+        "idx": 9,
+        "label": "mma",
+        "N": 1008,
+        "E": 2381,
+        "kmean": 4.724206349206349,
+        "kmax": 207
+      },
+      {
+        "idx": 10,
+        "label": "cpe",
+        "N": 1068,
+        "E": 2725,
+        "kmean": 5.102996254681648,
+        "kmax": 263
+      },
+      {
+        "idx": 11,
+        "label": "xfa",
+        "N": 1092,
+        "E": 2797,
+        "kmean": 5.122710622710622,
+        "kmax": 286
+      },
+      {
+        "idx": 12,
+        "label": "lil",
+        "N": 1234,
+        "E": 3112,
+        "kmean": 5.043760129659644,
+        "kmax": 302
+      },
+      {
+        "idx": 13,
+        "label": "ana",
+        "N": 1362,
+        "E": 3584,
+        "kmean": 5.262848751835536,
+        "kmax": 358
+      },
+      {
+        "idx": 14,
+        "label": "son",
+        "N": 1417,
+        "E": 3849,
+        "kmean": 5.432604093154552,
+        "kmax": 390
+      },
+      {
+        "idx": 15,
+        "label": "xcc",
+        "N": 1454,
+        "E": 3905,
+        "kmean": 5.371389270976616,
+        "kmax": 419
+      },
+      {
+        "idx": 16,
+        "label": "sty",
+        "N": 1547,
+        "E": 4257,
+        "kmean": 5.503555268261151,
+        "kmax": 411
+      },
+      {
+        "idx": 17,
+        "label": "atc",
+        "N": 1589,
+        "E": 4348,
+        "kmean": 5.472624292007552,
+        "kmax": 456
+      },
+      {
+        "idx": 18,
+        "label": "rso",
+        "N": 1642,
+        "E": 4541,
+        "kmean": 5.531059683313033,
+        "kmax": 433
+      },
+      {
+        "idx": 19,
+        "label": "hsa",
+        "N": 1917,
+        "E": 5803,
+        "kmean": 6.054251434533125,
+        "kmax": 565
+      }
+    ],
+    "saved_edge_indices": [
+      2,
+      10,
+      19
+    ],
+    "sources": [
+      {
+        "label": "uur",
+        "url": "https://networks.skewed.de/net/kegg_metabolic/files/uur.csv.zip",
+        "sha256": "11df28662d841a26df75e27053ede2fa2bb03b19063e73ffcc04fc1fd85e7cab",
+        "bytes": 7561
+      },
+      {
+        "label": "tpa",
+        "url": "https://networks.skewed.de/net/kegg_metabolic/files/tpa.csv.zip",
+        "sha256": "f1f2675bb74149ac422bb22e4a449af2e119bd2e760e19092e33cea2ce70e37b",
+        "bytes": 12024
+      },
+      {
+        "label": "cpj",
+        "url": "https://networks.skewed.de/net/kegg_metabolic/files/cpj.csv.zip",
+        "sha256": "20206f6cc66d2f71af8436f1eec2bd2195254d8dbfa27cb3be49c2471b3efe79",
+        "bytes": 14993
+      },
+      {
+        "label": "tac",
+        "url": "https://networks.skewed.de/net/kegg_metabolic/files/tac.csv.zip",
+        "sha256": "01cb8c0783faf8b2b8d8b290a85087b4d1783fa4398e3e0757d7f8c4ee066295",
+        "bytes": 17596
+      },
+      {
+        "label": "ape",
+        "url": "https://networks.skewed.de/net/kegg_metabolic/files/ape.csv.zip",
+        "sha256": "e88fdcc8bf1e0f9727d3ce49536a3c2a1e1c2acd47b39ca646a1c94fbdbf9b41",
+        "bytes": 17965
+      },
+      {
+        "label": "spy",
+        "url": "https://networks.skewed.de/net/kegg_metabolic/files/spy.csv.zip",
+        "sha256": "a6682c7211ca7ad7f492b7907aba1908ff5e671e4687f7e89d31807db45091fb",
+        "bytes": 18599
+      },
+      {
+        "label": "sag",
+        "url": "https://networks.skewed.de/net/kegg_metabolic/files/sag.csv.zip",
+        "sha256": "27b513a0d6935740a965aef1a50a2842ef99cd2200f57765ba67c6f34466fef6",
+        "bytes": 20056
+      },
+      {
+        "label": "smu",
+        "url": "https://networks.skewed.de/net/kegg_metabolic/files/smu.csv.zip",
+        "sha256": "47ce64966231e8a0be9d6599231779744a7b21a2fd2eaf430b7d4329ab67eff0",
+        "bytes": 20746
+      },
+      {
+        "label": "sto",
+        "url": "https://networks.skewed.de/net/kegg_metabolic/files/sto.csv.zip",
+        "sha256": "63c92a674368597967556f4bd0945b8ab36662848e4acd5286435ec83a699ad6",
+        "bytes": 21923
+      },
+      {
+        "label": "mma",
+        "url": "https://networks.skewed.de/net/kegg_metabolic/files/mma.csv.zip",
+        "sha256": "d1308dbccd521504a6a4518b605dc3957f93b04af1222fba7e857cf64b4dc646",
+        "bytes": 22671
+      },
+      {
+        "label": "cpe",
+        "url": "https://networks.skewed.de/net/kegg_metabolic/files/cpe.csv.zip",
+        "sha256": "eee7e4333701623d4af736912d186e160dbbbdc31d9cf3c5f745bf2bbfc9c89c",
+        "bytes": 24672
+      },
+      {
+        "label": "xfa",
+        "url": "https://networks.skewed.de/net/kegg_metabolic/files/xfa.csv.zip",
+        "sha256": "06fdb58fe4aedbfd1761a6f3ccb9c7645788d9abfcdbd07bfb97183c49beb260",
+        "bytes": 25267
+      },
+      {
+        "label": "lil",
+        "url": "https://networks.skewed.de/net/kegg_metabolic/files/lil.csv.zip",
+        "sha256": "37f8b877abc4faae0e60203888e808341a5a579308e22fe53083d50cefd844ef",
+        "bytes": 28313
+      },
+      {
+        "label": "ana",
+        "url": "https://networks.skewed.de/net/kegg_metabolic/files/ana.csv.zip",
+        "sha256": "484b14a8a1b2325f881c9bd1e8c077b99ba4ce8ce1e3eac2a67bc6ba5ddde193",
+        "bytes": 31885
+      },
+      {
+        "label": "son",
+        "url": "https://networks.skewed.de/net/kegg_metabolic/files/son.csv.zip",
+        "sha256": "e9c6162b7410231a13692f0553e6e27d999db5a2f574fcb80d5c97de6d28dffc",
+        "bytes": 33239
+      },
+      {
+        "label": "xcc",
+        "url": "https://networks.skewed.de/net/kegg_metabolic/files/xcc.csv.zip",
+        "sha256": "06e6d833cc6776f07df0d877302869a359e76a6ab2dbfee9fd4c77e58aa389df",
+        "bytes": 34125
+      },
+      {
+        "label": "sty",
+        "url": "https://networks.skewed.de/net/kegg_metabolic/files/sty.csv.zip",
+        "sha256": "da8801a5dcf4517d7534c5666738425f4b7cd2d80f1ac382b2627da7fa6ea114",
+        "bytes": 36464
+      },
+      {
+        "label": "atc",
+        "url": "https://networks.skewed.de/net/kegg_metabolic/files/atc.csv.zip",
+        "sha256": "5da80abd3cc149f1b11f5c66be145cde31eb8b25730bd0c672bc56f6cae06d0e",
+        "bytes": 37320
+      },
+      {
+        "label": "rso",
+        "url": "https://networks.skewed.de/net/kegg_metabolic/files/rso.csv.zip",
+        "sha256": "8dc58c00cc1ae2f0f95e47c000e94a9d460a929e60e066a30399f037a9cbc848",
+        "bytes": 38711
+      },
+      {
+        "label": "hsa",
+        "url": "https://networks.skewed.de/net/kegg_metabolic/files/hsa.csv.zip",
+        "sha256": "557cc36b3ee5de3eebdcbc4b0732b31312e923ea25b2b601b3af41ca2bd4729f",
+        "bytes": 46773
+      }
+    ]
+  },
+  "china_transit": {
+    "family_id": "china_transit",
+    "domain": "Transportation",
+    "growth_type": "multi_size_independent",
+    "description": "CPTond Chinese municipal bus stop-to-stop transit networks across 18 cities (N~200..17.1k)",
+    "coverage_note": "Independent complete urban transit maps of cities across 2 orders of magnitude in size.",
+    "snapshots": [
+      {
+        "idx": 0,
+        "label": "aleitai_bus",
+        "N": 208,
+        "E": 266,
+        "kmean": 2.5576923076923075,
+        "kmax": 9
+      },
+      {
+        "idx": 1,
+        "label": "haidong_bus",
+        "N": 382,
+        "E": 477,
+        "kmean": 2.4973821989528795,
+        "kmax": 11
+      },
+      {
+        "idx": 2,
+        "label": "beihai_bus",
+        "N": 534,
+        "E": 698,
+        "kmean": 2.614232209737828,
+        "kmax": 14
+      },
+      {
+        "idx": 3,
+        "label": "guangyuan_bus",
+        "N": 740,
+        "E": 1059,
+        "kmean": 2.862162162162162,
+        "kmax": 11
+      },
+      {
+        "idx": 4,
+        "label": "hechi_bus",
+        "N": 848,
+        "E": 1189,
+        "kmean": 2.8042452830188678,
+        "kmax": 14
+      },
+      {
+        "idx": 5,
+        "label": "tieling_bus",
+        "N": 1030,
+        "E": 1310,
+        "kmean": 2.5436893203883497,
+        "kmax": 10
+      },
+      {
+        "idx": 6,
+        "label": "ankang_bus",
+        "N": 1182,
+        "E": 1511,
+        "kmean": 2.55668358714044,
+        "kmax": 9
+      },
+      {
+        "idx": 7,
+        "label": "dandong_bus",
+        "N": 1354,
+        "E": 1929,
+        "kmean": 2.8493353028064994,
+        "kmax": 20
+      },
+      {
+        "idx": 8,
+        "label": "mudanjiang_bus",
+        "N": 1528,
+        "E": 2211,
+        "kmean": 2.893979057591623,
+        "kmax": 21
+      },
+      {
+        "idx": 9,
+        "label": "qiannanbuyizumiaozu_bus",
+        "N": 1707,
+        "E": 2343,
+        "kmean": 2.7451669595782073,
+        "kmax": 19
+      },
+      {
+        "idx": 10,
+        "label": "shaoyang_bus",
+        "N": 2024,
+        "E": 2839,
+        "kmean": 2.8053359683794468,
+        "kmax": 13
+      },
+      {
+        "idx": 11,
+        "label": "yinchuan_bus",
+        "N": 2503,
+        "E": 3738,
+        "kmean": 2.9868158210147824,
+        "kmax": 19
+      },
+      {
+        "idx": 12,
+        "label": "bozhou_bus",
+        "N": 2931,
+        "E": 3969,
+        "kmean": 2.708290685772774,
+        "kmax": 16
+      },
+      {
+        "idx": 13,
+        "label": "jinzhong_bus",
+        "N": 3625,
+        "E": 5377,
+        "kmean": 2.9666206896551723,
+        "kmax": 18
+      },
+      {
+        "idx": 14,
+        "label": "yueyang_bus",
+        "N": 4259,
+        "E": 5916,
+        "kmean": 2.778116928856539,
+        "kmax": 24
+      },
+      {
+        "idx": 15,
+        "label": "taizhou_jiangsu_bus",
+        "N": 5695,
+        "E": 7634,
+        "kmean": 2.6809482001755924,
+        "kmax": 16
+      },
+      {
+        "idx": 16,
+        "label": "nantong_bus",
+        "N": 7769,
+        "E": 10409,
+        "kmean": 2.6796241472518987,
+        "kmax": 24
+      },
+      {
+        "idx": 17,
+        "label": "shanghai_bus",
+        "N": 17058,
+        "E": 26730,
+        "kmean": 3.1340133661625043,
+        "kmax": 27
+      }
+    ],
+    "saved_edge_indices": [
+      2,
+      9,
+      17
+    ],
+    "sources": [
+      {
+        "label": "aleitai_bus",
+        "url": "https://networks.skewed.de/net/cptond_china_transit/files/aleitai_bus.csv.zip",
+        "sha256": "9284b4753040153d2bb6903c4ecc71770c5c3ef11b8faea6605f2e174bc2b9eb",
+        "bytes": 17246
+      },
+      {
+        "label": "haidong_bus",
+        "url": "https://networks.skewed.de/net/cptond_china_transit/files/haidong_bus.csv.zip",
+        "sha256": "ad8b19b03178a909e214fad499467cd00fed9e3318849029a02ecd2ba7f2bfdb",
+        "bytes": 27956
+      },
+      {
+        "label": "beihai_bus",
+        "url": "https://networks.skewed.de/net/cptond_china_transit/files/beihai_bus.csv.zip",
+        "sha256": "d9c9ab696f6f74fde7fbdb5a0fe76916fc2b6cc04634874c6a4e9dffa7c3fe3b",
+        "bytes": 41354
+      },
+      {
+        "label": "guangyuan_bus",
+        "url": "https://networks.skewed.de/net/cptond_china_transit/files/guangyuan_bus.csv.zip",
+        "sha256": "2d2307070384747c2461e23d4f5e789cb4facd846091cf13412437822bcbf4c0",
+        "bytes": 54483
+      },
+      {
+        "label": "hechi_bus",
+        "url": "https://networks.skewed.de/net/cptond_china_transit/files/hechi_bus.csv.zip",
+        "sha256": "f1fecaca4d8b3c2b7db1b4604901755173a0b2bb74e5f187ae6d9074227add82",
+        "bytes": 61381
+      },
+      {
+        "label": "tieling_bus",
+        "url": "https://networks.skewed.de/net/cptond_china_transit/files/tieling_bus.csv.zip",
+        "sha256": "36e10a9beee317a3e6598c2c66da0b603b604a5f6c5abf4257aefc08367a7794",
+        "bytes": 73219
+      },
+      {
+        "label": "ankang_bus",
+        "url": "https://networks.skewed.de/net/cptond_china_transit/files/ankang_bus.csv.zip",
+        "sha256": "6cd1018d4792ee74c56d9c7229aa90b58a6157a6241777ec09612140f061576a",
+        "bytes": 84866
+      },
+      {
+        "label": "dandong_bus",
+        "url": "https://networks.skewed.de/net/cptond_china_transit/files/dandong_bus.csv.zip",
+        "sha256": "181debce0e4978b95207b3620fba66148881dd2c39aa880106ec85daa8603b1f",
+        "bytes": 94910
+      },
+      {
+        "label": "mudanjiang_bus",
+        "url": "https://networks.skewed.de/net/cptond_china_transit/files/mudanjiang_bus.csv.zip",
+        "sha256": "c4a75c37bf756f6b8f87ca622a2e7cf4d2ead31d3aa6d3efff7d7ce14b3b2ebe",
+        "bytes": 108750
+      },
+      {
+        "label": "qiannanbuyizumiaozu_bus",
+        "url": "https://networks.skewed.de/net/cptond_china_transit/files/qiannanbuyizumiaozu_bus.csv.zip",
+        "sha256": "92be68e5d81ef716c6872f8fa102c14acc28511e73dcbd21403a7df9d4a7155e",
+        "bytes": 120789
+      },
+      {
+        "label": "shaoyang_bus",
+        "url": "https://networks.skewed.de/net/cptond_china_transit/files/shaoyang_bus.csv.zip",
+        "sha256": "f93ee1e81c9ef42650fcf93ee67314894c3d0e691743127203dcc8b61082e216",
+        "bytes": 142792
+      },
+      {
+        "label": "yinchuan_bus",
+        "url": "https://networks.skewed.de/net/cptond_china_transit/files/yinchuan_bus.csv.zip",
+        "sha256": "a7c0fcfda6726407e4ceaccc744bf9e62c33604fac8674d8c805901c0cb4fb0c",
+        "bytes": 187383
+      },
+      {
+        "label": "bozhou_bus",
+        "url": "https://networks.skewed.de/net/cptond_china_transit/files/bozhou_bus.csv.zip",
+        "sha256": "11d015460ceee6f1b3f8b3d02ca7ad7441c4f56f721e1693c94bc84b061fd537",
+        "bytes": 206792
+      },
+      {
+        "label": "jinzhong_bus",
+        "url": "https://networks.skewed.de/net/cptond_china_transit/files/jinzhong_bus.csv.zip",
+        "sha256": "44b6449697b06529974301aa430064871c40acda5e001f30455633819b1292ff",
+        "bytes": 255005
+      },
+      {
+        "label": "yueyang_bus",
+        "url": "https://networks.skewed.de/net/cptond_china_transit/files/yueyang_bus.csv.zip",
+        "sha256": "218f1c7a0130d9bb3904c7c2351e7d0b08a3be224dd80d255f9a39cdba097799",
+        "bytes": 299454
+      },
+      {
+        "label": "taizhou_jiangsu_bus",
+        "url": "https://networks.skewed.de/net/cptond_china_transit/files/taizhou_jiangsu_bus.csv.zip",
+        "sha256": "502feafbc8ce8525c33ff5b8580431851ddb56639e6047d256a1e15cf0bf89de",
+        "bytes": 405143
+      },
+      {
+        "label": "nantong_bus",
+        "url": "https://networks.skewed.de/net/cptond_china_transit/files/nantong_bus.csv.zip",
+        "sha256": "cd51de508edd4bb5d46e67957cb7c7b5e1dbc06efeb6a40e635f2bc555d8d9fb",
+        "bytes": 561932
+      },
+      {
+        "label": "shanghai_bus",
+        "url": "https://networks.skewed.de/net/cptond_china_transit/files/shanghai_bus.csv.zip",
+        "sha256": "0159753acdfd2d97186dc351c0a7151e62e079c447662c92c861a2e4b77dc3fe",
+        "bytes": 1298215
+      }
+    ]
+  },
+  "road_networks": {
+    "family_id": "road_networks",
+    "domain": "Transportation",
+    "growth_type": "multi_size_independent",
+    "description": "Planar spatial road intersection networks (Euroroad, Luxembourg, PA, TX, CA; N=1.2k..1.97M)",
+    "coverage_note": "Complete spatial road graphs across 3+ orders of magnitude in system size.",
+    "snapshots": [
+      {
+        "idx": 0,
+        "label": "euroroad",
+        "N": 1174,
+        "E": 1417,
+        "kmean": 2.41396933560477,
+        "kmax": 10
+      },
+      {
+        "idx": 1,
+        "label": "luxembourg",
+        "N": 114599,
+        "E": 119666,
+        "kmean": 2.0884300910130107,
+        "kmax": 6
+      },
+      {
+        "idx": 2,
+        "label": "roadNet-PA",
+        "N": 1088092,
+        "E": 1541898,
+        "kmean": 2.8341316726894417,
+        "kmax": 9
+      },
+      {
+        "idx": 3,
+        "label": "roadNet-TX",
+        "N": 1379917,
+        "E": 1921660,
+        "kmean": 2.785182007323629,
+        "kmax": 12
+      },
+      {
+        "idx": 4,
+        "label": "roadNet-CA",
+        "N": 1965206,
+        "E": 2766607,
+        "kmean": 2.8155898160294646,
+        "kmax": 12
+      }
+    ],
+    "saved_edge_indices": [
+      0,
+      1,
+      2
+    ],
+    "sources": [
+      {
+        "label": "euroroad",
+        "url": "https://networks.skewed.de/net/euroroad/files/euroroad.csv.zip",
+        "sha256": "fee3a0004385d7da4106ba8db4257862ce1b76398e5169241890d3ea9cc1a8e7",
+        "bytes": 34698
+      },
+      {
+        "label": "luxembourg",
+        "url": "https://networks.skewed.de/net/dimacs10_roads/files/luxembourg.csv.zip",
+        "sha256": "40fe0991fe85cdd91c01b951ada7fb45d341ced82b8c5623853f3ac5b424fc5d",
+        "bytes": 3397430
+      },
+      {
+        "label": "roadNet-PA",
+        "url": "https://snap.stanford.edu/data/roadNet-PA.txt.gz",
+        "sha256": "450b8733635d887466a2b96b26411f6e62caf7006f8a264f59cf9b5d75cdf549",
+        "bytes": 9945340
+      },
+      {
+        "label": "roadNet-TX",
+        "url": "https://snap.stanford.edu/data/roadNet-TX.txt.gz",
+        "sha256": "1bc0ce058546ae66101d57af7c16de37225e37778ad2e3781b4f7bf3a28cb41f",
+        "bytes": 12442024
+      },
+      {
+        "label": "roadNet-CA",
+        "url": "https://snap.stanford.edu/data/roadNet-CA.txt.gz",
+        "sha256": "383f7b14424530a9e25c392969a9c19dace32ebcfd141f0967a1433498c2acdd",
+        "bytes": 17892860
+      }
+    ]
+  },
+  "air_transport": {
+    "family_id": "air_transport",
+    "domain": "Transportation",
+    "growth_type": "multi_size_regional_to_global",
+    "description": "Commercial airport route networks across scales (Brazil, Europe, US top-500, US, US BTS 2010, Global OpenFlights)",
+    "coverage_note": "Regional-to-global airport route expansion spanning N~131..3,425.",
+    "snapshots": [
+      {
+        "idx": 0,
+        "label": "air_brazil",
+        "N": 131,
+        "E": 1003,
+        "kmean": 15.312977099236642,
+        "kmax": 79
+      },
+      {
+        "idx": 1,
+        "label": "air_europe",
+        "N": 399,
+        "E": 5993,
+        "kmean": 30.040100250626566,
+        "kmax": 202
+      },
+      {
+        "idx": 2,
+        "label": "us_top500_2002",
+        "N": 500,
+        "E": 2980,
+        "kmean": 11.92,
+        "kmax": 145
+      },
+      {
+        "idx": 3,
+        "label": "air_usa",
+        "N": 1190,
+        "E": 13599,
+        "kmean": 22.85546218487395,
+        "kmax": 238
+      },
+      {
+        "idx": 4,
+        "label": "us_bts_2010",
+        "N": 1574,
+        "E": 17215,
+        "kmean": 21.874205844980942,
+        "kmax": 314
+      },
+      {
+        "idx": 5,
+        "label": "openflights_global",
+        "N": 3425,
+        "E": 19256,
+        "kmean": 11.244379562043795,
+        "kmax": 248
+      }
+    ],
+    "saved_edge_indices": [
+      1,
+      3,
+      5
+    ],
+    "sources": [
+      {
+        "label": "air_brazil",
+        "url": "https://networks.skewed.de/net/airports_struc2vec/files/brazil.csv.zip",
+        "sha256": "e1b97b712dff3a3396e3c1e40636d863525d7da510fb921df2b077c075008815",
+        "bytes": 6050
+      },
+      {
+        "label": "air_europe",
+        "url": "https://networks.skewed.de/net/airports_struc2vec/files/europe.csv.zip",
+        "sha256": "966431d2ca3cb0fdb985db0919d1ec985cb81a724a47e8364a5edf3ae9d4da28",
+        "bytes": 21823
+      },
+      {
+        "label": "us_top500_2002",
+        "url": "https://networks.skewed.de/net/us_airports/files/top500_2002.csv.zip",
+        "sha256": "30fa5f37063337489a7a3d1c27243f8f94556f38cfedc65a7986cee3a1a05b04",
+        "bytes": 25657
+      },
+      {
+        "label": "air_usa",
+        "url": "https://networks.skewed.de/net/airports_struc2vec/files/usa.csv.zip",
+        "sha256": "a5b0c872845ccfddbdad1e2eacb4d8e3de702e339c7164421ba5b81d416c99dc",
+        "bytes": 58827
+      },
+      {
+        "label": "us_bts_2010",
+        "url": "https://networks.skewed.de/net/us_airports/files/bts_2010.csv.zip",
+        "sha256": "06e3063446a823d246fc3fb9a40b9bd4da4fb0cb4800f7640763bea359405b3e",
+        "bytes": 163458
+      },
+      {
+        "label": "openflights_global",
+        "url": "https://raw.githubusercontent.com/jpatokal/openflights/master/data/routes.dat",
+        "sha256": "bd373706238134f619c624c606dccc74c05c2582a977c489c81de501735f2390",
+        "bytes": 2377148
+      }
+    ]
+  }
+}
