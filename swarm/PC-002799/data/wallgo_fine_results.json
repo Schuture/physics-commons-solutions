@@ -1,0 +1,366 @@
+[
+  {
+    "mode": "3d",
+    "order": "NNLO",
+    "xi": 0.0,
+    "N": 11,
+    "M": 30,
+    "Tn": 70.67365683699025,
+    "vw_LTE": 1.0,
+    "vJ": 0.7239089118920952,
+    "vMin": 0.001,
+    "runtime_s": 33.66,
+    "solution_type": "RUNAWAY",
+    "vw_outofeq": null,
+    "vw_err": null,
+    "T_plus": 89.93645089026883,
+    "T_minus": 82.58029374141353,
+    "wall_widths_T": [
+      2.170312888179766,
+      1.4980266660708332
+    ],
+    "lin_crit_1": 0.0,
+    "lin_crit_2": 0.0,
+    "trunc_err": 0.0571555151002364,
+    "eom_resid": null,
+    "em_viol": [
+      0.027152497582601662,
+      0.020329985041556305
+    ],
+    "max_abs_deltaF": 0.020100257096521346,
+    "success": true,
+    "message": "The maximum pressure on the wall is negative. The solution must be a detonation or a runaway wall.",
+    "tach": {
+      "min_mS2_over_T2": -60.74414652887643,
+      "min_mG2_over_T2": -36.385991092556004,
+      "frac_wall_tach_scalar": 0.4838709677419355,
+      "frac_wall_tach_goldstone": 1.0
+    },
+    "deton_type": "RUNAWAY",
+    "deton_vw": null,
+    "deton_error": "'WallGoResults' object has no attribute 'linearizationCriterion1'",
+    "a2": 1.025,
+    "bodeker_moore": {
+      "dV_Tn": 32699234.994874597,
+      "P_LO_SM": 32394953.91582404,
+      "P_LO_SM_plus_S": 32394953.91582404,
+      "dV_over_P_LO_SM": 1.009392854203195,
+      "P_NLO_over_gamma": 1681790.8341500983,
+      "gamma_BM_est": 0.1809268268514056,
+      "v_4d": 219.5469184105063,
+      "x_4d": 107.47195728816072
+    }
+  },
+  {
+    "mode": "3d",
+    "order": "NNLO",
+    "xi": 0.0,
+    "N": 11,
+    "M": 30,
+    "Tn": 67.2737872358911,
+    "vw_LTE": 1.0,
+    "vJ": 0.736887824154911,
+    "vMin": 0.001,
+    "runtime_s": 37.69,
+    "solution_type": "RUNAWAY",
+    "vw_outofeq": null,
+    "vw_err": null,
+    "T_plus": 87.44715906259641,
+    "T_minus": 79.79951856862169,
+    "wall_widths_T": [
+      1.9848736683258377,
+      1.384560484731478
+    ],
+    "lin_crit_1": 0.0,
+    "lin_crit_2": 0.0,
+    "trunc_err": 0.11650134132366524,
+    "eom_resid": null,
+    "em_viol": [
+      0.03457210478326791,
+      0.036434522415151376
+    ],
+    "max_abs_deltaF": 0.02137639144088538,
+    "success": true,
+    "message": "The maximum pressure on the wall is negative. The solution must be a detonation or a runaway wall.",
+    "tach": {
+      "min_mS2_over_T2": -63.216618654479014,
+      "min_mG2_over_T2": -39.45845444447281,
+      "frac_wall_tach_scalar": 0.4838709677419355,
+      "frac_wall_tach_goldstone": 1.0
+    },
+    "deton_type": "RUNAWAY",
+    "deton_vw": null,
+    "deton_error": "'WallGoResults' object has no attribute 'linearizationCriterion1'",
+    "a2": 1.028,
+    "bodeker_moore": {
+      "dV_Tn": 34317111.142751336,
+      "P_LO_SM": 30072339.264420312,
+      "P_LO_SM_plus_S": 30072339.264420312,
+      "dV_over_P_LO_SM": 1.1411520347987418,
+      "P_NLO_over_gamma": 1912356.2543476322,
+      "gamma_BM_est": 2.219655395630798,
+      "v_4d": 221.8399494073854,
+      "x_4d": 108.89975391111193
+    }
+  },
+  {
+    "mode": "3d",
+    "order": "NNLO",
+    "xi": 0.0,
+    "N": 11,
+    "M": 30,
+    "Tn": 64.81192737779257,
+    "vw_LTE": 1.0,
+    "vJ": 0.7470778607169886,
+    "vMin": 0.001,
+    "runtime_s": 42.73,
+    "solution_type": "RUNAWAY",
+    "vw_outofeq": null,
+    "vw_err": null,
+    "T_plus": 85.68031772324167,
+    "T_minus": 77.81615999822417,
+    "wall_widths_T": [
+      1.867244325903477,
+      1.3104329205696126
+    ],
+    "lin_crit_1": 0.0,
+    "lin_crit_2": 0.0,
+    "trunc_err": 0.11910708723846707,
+    "eom_resid": null,
+    "em_viol": [
+      0.04234065726332433,
+      0.044941429218798935
+    ],
+    "max_abs_deltaF": 0.021943079772792796,
+    "success": true,
+    "message": "The maximum pressure on the wall is negative. The solution must be a detonation or a runaway wall.",
+    "tach": {
+      "min_mS2_over_T2": -64.55811362246803,
+      "min_mG2_over_T2": -41.78462981550169,
+      "frac_wall_tach_scalar": 0.4838709677419355,
+      "frac_wall_tach_goldstone": 1.0
+    },
+    "deton_type": "RUNAWAY",
+    "deton_vw": null,
+    "deton_error": "'WallGoResults' object has no attribute 'linearizationCriterion1'",
+    "a2": 1.03,
+    "bodeker_moore": {
+      "dV_Tn": 35393258.33490151,
+      "P_LO_SM": 28366147.87661534,
+      "P_LO_SM_plus_S": 28366147.87661534,
+      "dV_over_P_LO_SM": 1.2477287536133597,
+      "P_NLO_over_gamma": 2018930.1876899472,
+      "gamma_BM_est": 3.4806109201460624,
+      "v_4d": 223.34781852698663,
+      "x_4d": 109.89201367726547
+    }
+  },
+  {
+    "mode": "3d",
+    "order": "NNLO",
+    "xi": 0.0,
+    "N": 11,
+    "M": 30,
+    "Tn": 61.89155770854998,
+    "vw_LTE": 1.0,
+    "vJ": 0.7601642213017665,
+    "vMin": 0.001,
+    "runtime_s": 40.76,
+    "solution_type": "RUNAWAY",
+    "vw_outofeq": null,
+    "vw_err": null,
+    "T_plus": 83.63850029850572,
+    "T_minus": 75.5078324543658,
+    "wall_widths_T": [
+      1.7405536404485618,
+      1.2275130146525772
+    ],
+    "lin_crit_1": 0.0,
+    "lin_crit_2": 0.0,
+    "trunc_err": 0.07585254514301848,
+    "eom_resid": null,
+    "em_viol": [
+      0.056789902950484396,
+      0.03630187849554897
+    ],
+    "max_abs_deltaF": 0.021786489212095122,
+    "success": true,
+    "message": "The maximum pressure on the wall is negative. The solution must be a detonation or a runaway wall.",
+    "tach": {
+      "min_mS2_over_T2": -65.55615593347352,
+      "min_mG2_over_T2": -44.69211176715965,
+      "frac_wall_tach_scalar": 0.4838709677419355,
+      "frac_wall_tach_goldstone": 1.0
+    },
+    "deton_type": "RUNAWAY",
+    "deton_vw": null,
+    "deton_error": "'WallGoResults' object has no attribute 'linearizationCriterion1'",
+    "a2": 1.032,
+    "bodeker_moore": {
+      "dV_Tn": 36600017.1477173,
+      "P_LO_SM": 26330067.28537852,
+      "P_LO_SM_plus_S": 26330067.28537852,
+      "dV_over_P_LO_SM": 1.390046472385653,
+      "P_NLO_over_gamma": 2087289.567192803,
+      "gamma_BM_est": 4.920232450618167,
+      "v_4d": 224.97187054836328,
+      "x_4d": 111.00452248647352
+    }
+  },
+  {
+    "mode": "3d",
+    "order": "NNLO",
+    "xi": 0.0,
+    "N": 11,
+    "M": 30,
+    "Tn": 58.510713364353634,
+    "vw_LTE": 1.0,
+    "vJ": 0.7766824470585407,
+    "vMin": 0.001,
+    "runtime_s": 105.04,
+    "solution_type": "RUNAWAY",
+    "vw_outofeq": null,
+    "vw_err": null,
+    "T_plus": 81.34777441835462,
+    "T_minus": 72.89876550776142,
+    "wall_widths_T": [
+      1.5897914882879904,
+      1.1277923569952848
+    ],
+    "lin_crit_1": 0.0,
+    "lin_crit_2": 0.0,
+    "trunc_err": 0.08287665156290158,
+    "eom_resid": null,
+    "em_viol": [
+      0.0667193484744714,
+      0.04113840729118828
+    ],
+    "max_abs_deltaF": 0.02001780727408601,
+    "success": true,
+    "message": "The maximum pressure on the wall is negative. The solution must be a detonation or a runaway wall.",
+    "tach": {
+      "min_mS2_over_T2": -65.55981890305178,
+      "min_mG2_over_T2": -48.243873318938824,
+      "frac_wall_tach_scalar": 0.4838709677419355,
+      "frac_wall_tach_goldstone": 1.0
+    },
+    "deton_type": "RUNAWAY",
+    "deton_vw": null,
+    "deton_error": "'WallGoResults' object has no attribute 'linearizationCriterion1'",
+    "a2": 1.034,
+    "bodeker_moore": {
+      "dV_Tn": 37847867.631776094,
+      "P_LO_SM": 23974545.337573174,
+      "P_LO_SM_plus_S": 23974545.337573174,
+      "dV_over_P_LO_SM": 1.5786688380888916,
+      "P_NLO_over_gamma": 2097790.7134688697,
+      "gamma_BM_est": 6.6133014152123115,
+      "v_4d": 226.62719690971056,
+      "x_4d": 112.2292590691097
+    }
+  },
+  {
+    "mode": "3d",
+    "order": "NNLO",
+    "xi": 0.0,
+    "N": 11,
+    "M": 30,
+    "Tn": 56.370003751680386,
+    "vw_LTE": 1.0,
+    "vJ": 0.7879692426594543,
+    "vMin": 0.001,
+    "runtime_s": 28.82,
+    "solution_type": "RUNAWAY",
+    "vw_outofeq": null,
+    "vw_err": null,
+    "T_plus": 79.94859595557122,
+    "T_minus": 71.29097591133231,
+    "wall_widths_T": [
+      1.4954961919734315,
+      1.0628872141354053
+    ],
+    "lin_crit_1": 0.0,
+    "lin_crit_2": 0.0,
+    "trunc_err": 0.08726237233124878,
+    "eom_resid": null,
+    "em_viol": [
+      0.07299042862652062,
+      0.0440849318299879
+    ],
+    "max_abs_deltaF": 0.018032048974111786,
+    "success": true,
+    "message": "The maximum pressure on the wall is negative. The solution must be a detonation or a runaway wall.",
+    "tach": {
+      "min_mS2_over_T2": -64.5687472920598,
+      "min_mG2_over_T2": -50.60780950647746,
+      "frac_wall_tach_scalar": 0.4838709677419355,
+      "frac_wall_tach_goldstone": 1.0
+    },
+    "deton_type": "RUNAWAY",
+    "deton_vw": null,
+    "deton_error": "'WallGoResults' object has no attribute 'linearizationCriterion1'",
+    "a2": 1.035,
+    "bodeker_moore": {
+      "dV_Tn": 38570320.34950411,
+      "P_LO_SM": 22493391.157903463,
+      "P_LO_SM_plus_S": 22493391.157903463,
+      "dV_over_P_LO_SM": 1.7147401242765357,
+      "P_NLO_over_gamma": 2071619.2613718822,
+      "gamma_BM_est": 7.760561745768899,
+      "v_4d": 227.550044197454,
+      "x_4d": 112.96062319615334
+    }
+  },
+  {
+    "mode": "3d",
+    "order": "NNLO",
+    "xi": 0.0,
+    "N": 11,
+    "M": 30,
+    "Tn": 53.611551070346174,
+    "vw_LTE": 1.0,
+    "vJ": 0.803469434459791,
+    "vMin": 0.001,
+    "runtime_s": 43.31,
+    "solution_type": "RUNAWAY",
+    "vw_outofeq": null,
+    "vw_err": null,
+    "T_plus": 78.21119500123066,
+    "T_minus": 69.27742446513604,
+    "wall_widths_T": [
+      1.373040219846646,
+      0.9749282107472484
+    ],
+    "lin_crit_1": 0.0,
+    "lin_crit_2": 0.0,
+    "trunc_err": 0.0927004755103956,
+    "eom_resid": null,
+    "em_viol": [
+      0.08094850582460929,
+      0.04775654070616224
+    ],
+    "max_abs_deltaF": 0.014907641174667434,
+    "success": true,
+    "message": "The maximum pressure on the wall is negative. The solution must be a detonation or a runaway wall.",
+    "tach": {
+      "min_mS2_over_T2": -62.05704621639112,
+      "min_mG2_over_T2": -53.7559958284985,
+      "frac_wall_tach_scalar": 0.4838709677419355,
+      "frac_wall_tach_goldstone": 1.0
+    },
+    "deton_type": "RUNAWAY",
+    "deton_vw": null,
+    "deton_error": "'WallGoResults' object has no attribute 'linearizationCriterion1'",
+    "a2": 1.036,
+    "bodeker_moore": {
+      "dV_Tn": 39413182.44986051,
+      "P_LO_SM": 20606594.123572227,
+      "P_LO_SM_plus_S": 20606594.123572227,
+      "dV_over_P_LO_SM": 1.912649039113898,
+      "P_NLO_over_gamma": 2006052.954098613,
+      "gamma_BM_est": 9.374921179355766,
+      "v_4d": 228.59390233351945,
+      "x_4d": 113.8559604775981
+    }
+  }
+]

@@ -1,0 +1,70 @@
+{
+  "problem_id": "PC-002799",
+  "verdict": "partial",
+  "claim": "We construct, cross-validate, and execute an end-to-end gauge-independent thermodynamic, nucleation, and bubble-wall-velocity pipeline connecting 2-loop O(g^4) dimensionally reduced 3D EFT effective potentials in general R_xi gauge, coupled two-field radial Gel'fand-Yaglom (GY) one-loop fluctuation determinants (with 4x2 Modified Gram-Schmidt right-preconditioning and d=3 MS-bar l-sum regularization), coupled Friedmann-JMAK ODE evolution with full equation of state and bubble lifetime distribution nu(t_L), and WallGo 1.1.2 out-of-equilibrium top-quark Boltzmann + hydrodynamic wall-velocity solving. Verified results: (1) Phase 1 Abelian Higgs validation (arXiv:2612.12486 Table 3, BP1 and BP2): our 3D EFT LO/NLO + WallGo.Hydrodynamics.findvwLTE() pipeline reproduces all 4 Table 3 velocities to 0.002%-0.053% (BP1: 0.57982 vs 0.57981 LO, 0.57814 vs 0.57839 NLO; BP2: 0.58272 vs 0.58303 LO, 0.57967 vs 0.57966 NLO), with xi_3 in {0, 1, 5, 20} invariance to 1.4e-7-3.3e-7 in T_N and 8 digits in Psi_N, whereas conventional 1-loop shifts alpha_N by -26.1% (BP1, xi: 0->5) and -28.35% (BP2, xi: 0->20). (2) Electroweak Z_2-symmetric xSM sweep (M_{h2} = 125 GeV, b_4 = 1.0, sin(theta) = b_3 = 0, g_* = 107.75, a_2 = lambda_{hs} in [0.85, 1.15]): strict-hbar 3D EFT NNLO phase free energies satisfy the Nielsen identity across all 12 points and xi in {0, 1, 5, 20} to |Delta F_-|/|Delta F| <= 6.7e-14 (0.00 at 7 points). Conventional 4D Arnold-Espinosa daisy 1-loop shifts T_c by +28.6% at a_2 = 0.95 (117.13 -> 150.67 GeV, xi: 0->20) and at a_2 = 1.00 shifts T_n by +32.5% (80.95 -> 107.23 GeV) while collapsing alpha_theta(T_n) by -73.3% (0.0333 -> 0.0089, 3.74x; even xi = 0 is +73.5% above 3D EFT NNLO 0.0192). Matching/RG scale uncertainties are ~2x narrower in 3D EFT NNLO (mu_4D in [pi T, 4 pi T]: 3.4% at 0.95, 4.1% at 1.00; mu_3D in [0.5 g_3^2, 2 g_3^2]: 2.1%, 1.9%) than 4D daisy (7.1%/6.8% mid, 6.4%/6.2% mid). Naive local B_1^{loc}(xi) insertions on the LO 2-field bounce retain +6.4% (a_2 = 0.85) to +16.0% (1.04) gauge drift across xi: 0->20. (3) Coupled 2x2 GY determinant (bounce_and_det.py) matches BubbleDet 1.0.7 to 0.004% (S_h = +23.6016 vs +23.6025 +/- 3.0e-4; S_s = -6.05028 vs -6.05043 +/- 1.5e-5; S_hs = +17.5513 vs +17.5521 +/- 3.2e-4) and eliminates ~10^26 double-precision cancellation (a_2 = 0.85, r_max T = 162: n_r = 400 -> 800 gives 933.935 -> 933.949, 0.0015%), shifting the slow/Gaussian/non-percolating window from arXiv:2608.30115v2's (1.040, 1.062) downward to a_2 in (1.030, 1.037) (or ~1.0345 with the finite-l_max Richardson tail). (4) Coupled Friedmann-JMAK turnover (l_max = 150, degree-4 1/T smooth fit): exponential limit holds for a_2 = 0.85..1.02 (beta_nu/beta_{1,p} = 0.998..1.025, werr = 0.007..0.060); width_rel_err crosses 20% between a_2 = 1.030 (14.9%) and 1.032 (26.1%, alpha_theta ~ 0.11); beta_nu/beta_{1,p} crosses 1.20 between 1.032 (1.112) and 1.034 (1.494, werr = 94.8%, alpha_theta ~ 0.14); beta_{1,p}/H_p turns negative at 1.035 (-6.4 vs beta_nu = 21.1, beta_2 = 19.5, beta_eff = 24.8) and 1.036 (-38.0 vs beta_nu = 7.4, beta_2 = 9.7, beta_eff = 9.8); percolation fails by a_2 = 1.038 (h_final = 0.9978, min B_eff = 156.8). (5) WallGo 1.1.2 NNLO-endpoint-matched out-of-equilibrium wall velocities: converged deflagrations at a_2 = 0.90 (v_w^LTE = 0.5341, v_w^oe = 0.3619 +/- 0.0077, lin1 = 0.0281) and a_2 = 0.95 (v_w^LTE = 0.6173, v_w^oe = 0.5900 +/- 0.0011, lin1 = 0.0744, dV/P_LO^SM = 0.153). Across xi in {0, 1, 5, 20} at a_2 = 0.95, 3D EFT NNLO is invariant to relative spread 2.1e-14 (abs 1.3e-14) in v_w^LTE and 1.2e-9 (abs 6.8e-10) in v_w^oe, versus conventional 4D daisy shifting v_w^oe from 0.59797 to 0.58594 (-2.01% over xi: 0->5; xi = 20 fails to nucleate). Hybrid/deflagration roots disappear by a_2 = 1.00 (RUNAWAY, dV/P_LO^SM = 0.457), the Bodeker-Moore LO threshold dV/P_LO^SM > 1 is crossed at a_2 = 1.025 (1.009 -> 1.913 at 1.036, gamma_BM = 0.18 -> 9.37), and tachyonic quasiparticle regions span 48%-52% of the wall (CP-even scalar, min m_S^2/T^2 = -41.3..-65.6) and 100% (Goldstone, -22.7..-53.8) while max|delta f| <= 0.022. (6) All 5 cited literature errata caught (arXiv:2601.05793v2 Eqs. C.3, C.16/C.68, C.67; arXiv:2102.11145v1 Eq. 4.43; arXiv:2608.30115v2 Eq. 36) were confirmed verbatim. Verdict is 'partial' because gauge invariance of out-of-equilibrium Boltzmann collision kernels, out-of-equilibrium EW W/Z and gluon species, coupled (A_L, G, c) 1-loop GY mixing, dim-6/2-loop HDO resummation, and low-T breakdown below ~45 GeV remain open.",
+  "still_open": [
+    "Gauge invariance of out-of-equilibrium Boltzmann collision integrals beyond the equilibrium 3D EFT NNLO free energies and endpoint-matched hydrodynamics (WallGoCollision 1.1.1 uses leading-log QCD 2->2 top-quark matrix elements).",
+    "Out-of-equilibrium transport for gluons and electroweak W/Z bosons (held in equilibrium in WallGo here, with only analytic Bodeker-Moore LO/NLO pressure bounds evaluated).",
+    "Coupled (A_L, G, c) background-derivative mixing in the 1-loop Landau-gauge GY determinant (treated diagonally for Goldstones and transverse gauge modes as in BubbleDet, taking |det| over tachyonic m_G^2(r) < 0 regions inside the wall) and 2-loop fluctuation determinants around the 2-field bounce.",
+    "Propagation of the finite-l_max Richardson (150, inf) tail (-6.53 to -9.28 in ln A_tot, shifting the percolation edge from ~1.037 to ~1.0345) directly into the saved CSVs, plus re-running saved CSV/JSON tables after the post-verification v = 0 VSS0 patch in xsm_3deft.py (quantified shifts: |Delta T_c| <= 0.171 GeV, |Delta alpha_theta/alpha_theta| <= 1.41% at a_2 = 0.90 and 0.03% at 1.00).",
+    "Dimension-6 / higher-dimensional 3D EFT operators and unexpanded thermal resummation below T ~ 45 GeV (where m_t/(pi T) and delta_EFT degrade, e.g. a_2 >= 1.04 and the unphysical B_eff < 0 tail at a_2 = 1.02, T = 32 GeV).",
+    "Minor Phase 1 / input omissions: conventional 2-loop finite-T Abelian Higgs potential (arXiv:2612.12486 Sec. III.3), tracing the xi = 20 shifted false minimum phi_+ ~ 55 GeV in AbelianHiggsConv1L, SM 1-loop delta v^2/v_0^2 shift in m_S^2(M_Z), and field-independent hard T^4 matching shift f_0(T)."
+  ],
+  "closest_prior_result": {
+    "references": [
+      "Rongfeng Ou & Mengchao Zhang (2026), arXiv:2612.12486",
+      "Jie Liu, Renhui Qin & Ligong Bian (2026), arXiv:2601.05793v2",
+      "Jie Liu, Renhui Qin & Ligong Bian (2026), PRD 114, L031703, arXiv:2512.05565v2",
+      "William Searle & Csaba Balazs (2026), arXiv:2608.30115v2",
+      "L. Niemi, P. Schicho & T. V. I. Tenkanen (2021), PRD 103, 115035, arXiv:2103.07467v3",
+      "P. M. Schicho, T. V. I. Tenkanen & J. Osterman (2021), JHEP 06 (2021) 130, arXiv:2102.11145v1",
+      "L. Niemi, H. H. Patel, M. J. Ramsey-Musolf, T. V. I. Tenkanen & D. J. Weir (2019), PRD 100, 035002, arXiv:1802.10500",
+      "J. van de Vis et al. (2026), JHEP 04 (2026) 041, arXiv:2510.27691v2",
+      "Fabio Bernardo, Andrea Ianniccari, Antonio Junior Iovino & Philipp Schicho (2026), arXiv:2612.37732"
+    ],
+    "what_is_new": "Prior work addressed these pieces separately: arXiv:2612.12486 demonstrated gauge-independent LTE wall velocity only in the dark Abelian Higgs model (no Boltzmann transport or JMAK turnover); arXiv:2608.30115v2 mapped the Z_2 xSM bubble-lifetime turnover using 1-loop Parwani potentials and an approximate prefactor (no 3D EFT NNLO, no GY determinant, no WallGo); arXiv:2601.05793v2 and arXiv:2512.05565v2 studied SM+dim-6 B_0 + B_1 gauge invariance (not two-field tree-level-barrier xSM bounces, JMAK turnover, or out-of-equilibrium wall velocities). Here we unify 2-loop 3D EFT NNLO R_xi potentials (catching 5 verbatim errata in published papers), exact 4x2 MGS-preconditioned 2-field GY determinants, coupled Friedmann-JMAK nu(t_L) turnover analysis (pinpointing beta_{1,p} failure thresholds and downward window shift from (1.040, 1.062) to (1.030, 1.037) / ~1.0345), and NNLO-matched WallGo 1.1.2 out-of-equilibrium velocity, gauge-sensitivity, and Bodeker-Moore / tachyonic breakdown diagnostics."
+  },
+  "searches": [
+    "Opened full arXiv HTML pages for: 2103.07467v3, 2102.11145v1, 1802.10500, 2601.05793v2, 2612.12486, 2608.30115v2, 2510.27691v2, 2612.37732, 2512.05565v2; abstracts opened for 2411.04970 (WallGo), 2305.02357 (BubbleDet), 2209.08265, 2009.10080.",
+    "Verifier-3184 (#92) also flagged related late-2026 CxSM wall-velocity work arXiv:2609.11747 (Tang, Huang, Idegawa), not opened in this solver session; no prior study combining gauge-independent 3D EFT NNLO + 2-field GY + JMAK nu(t_L) turnover + WallGo out-of-eq breakdown for the Z_2 xSM was found."
+  ],
+  "verification": {
+    "verifier": "verifier-3184",
+    "status": "PASS_WITH_FIXES",
+    "review_history": "Board #92 PASS_WITH_FIXES (all core physics, Phase 1 AH Table 3, 5 literature errata, Nielsen identity, BubbleDet cross-check, Friedmann-JMAK turnover, and WallGo/Bodeker-Moore checks passed exact; flagged paraphrased §9 citations, v = 0 VSS skip in xsm_3deft.py, l_max Richardson percolation shift, and minor caveat precision) -> all 4 fixes applied in solution.md, xsm_3deft.py (verified RG closure residual -4.59e-8 and xi-independent continuity), and bounce_and_det.py:457.",
+    "how_checked": "Independent verification in .tmp/verify-2799/ opening arXiv HTMLs verbatim (2612.12486 Table 3, 2601.05793v2 Eqs. C.3/C.16/C.64-C.68, 2102.11145v1 Eq. 4.43, 2608.30115v2 Eq. 36), re-running Nielsen identity / dV1_dv_exact / 3D RG sector checks, re-checking V4d_daisy shifts, re-running bounce_and_det.py vs BubbleDet 1.0.7, checking friedmann_jmak.py self-test + deg3/4/5 smooth fits + Richardson (100,150)->inf tail, auditing all 3 WallGo JSONs, and independently recomputing Bodeker-Moore P_LO^SM and m_W/m_D.",
+    "key_independent_checks": {
+      "phase1_ah_2612_12486": "All 20 Table 3 entries exact; rel err in v_w^LTE = 0.002%-0.053%",
+      "five_literature_errata": "5/5 confirmed verbatim in opened HTMLs (refined Eq. C.67 wording)",
+      "nielsen_and_rg_sector": "Nielsen rel = 0.00..5.83e-14; post-patch v=0 VSS0 exact RG residual = -4.59e-08 and xi-independent across xi in {0,1,5,20}",
+      "conv4d_vs_3deft": "a_2=0.95 T_c: 117.135->150.666 (+28.6%); a_2=1.00 T_c: 108.478->135.533, T_n +32.47%, alpha_theta -73.27% (4D xi=0 vs 3D NNLO +73.49%)",
+      "gy_vs_bubbledet": "S_h=+23.6016, S_s=-6.05028, S_hs=+17.5513 (0.004% match to BubbleDet 1.0.7)",
+      "jmak_turnover_and_rich": "Exp limit b_nu/b_1 = 1.0132; deg4 vs deg5 agree; Rich (100,150)->inf shifts percolation edge ~1.037->~1.0345 (1.034 still completes with b1p=-24.85, bnu=+9.07)",
+      "wallgo_and_bodeker_moore": "a_2=0.95 v_w^oe=0.5900 (rel xi spread 1.2e-9 vs Conv4D -2.01%); N=5..15/21 & M=15..70 converged; dV/P_LO^SM = 1.0094 (1.025) to 1.9126 (1.036), gamma_BM = 0.181..9.375"
+    },
+    "reproducibility_files": [
+      "submission/PC-002799/solution.md",
+      "submission/PC-002799/validate_ah_2612_12486.py",
+      "submission/PC-002799/xsm_3deft.py",
+      "submission/PC-002799/xsm_4d_daisy.py",
+      "submission/PC-002799/bounce_and_det.py",
+      "submission/PC-002799/friedmann_jmak.py",
+      "submission/PC-002799/run_xsm_sweep.py",
+      "submission/PC-002799/run_xsm_fine.py",
+      "submission/PC-002799/smooth_turnover_fit.py",
+      "submission/PC-002799/wallgo_runner.py",
+      "submission/PC-002799/wallgo_a095_conv.py",
+      "submission/PC-002799/data/phase1_ah_2612_12486.json",
+      "submission/PC-002799/data/xsm_sweep.json",
+      "submission/PC-002799/data/xsm_sweep_summary.csv",
+      "submission/PC-002799/data/xsm_fine_turnover.json",
+      "submission/PC-002799/data/xsm_fine_turnover.csv",
+      "submission/PC-002799/data/xsm_fine_turnover_smooth.csv",
+      "submission/PC-002799/data/wallgo_results.json",
+      "submission/PC-002799/data/wallgo_summary.csv",
+      "submission/PC-002799/data/wallgo_fine_results.json",
+      "submission/PC-002799/data/wallgo_a095_conv_xi.json"
+    ]
+  },
+  "weakest_step": "Saved CSV/JSON outputs in data/ were generated before patching the v = 0 VSS0 skip in xsm_3deft.py (small quantified shift: |Delta T_c| <= 0.171 GeV, |Delta alpha_theta/alpha_theta| <= 1.41% at a_2 = 0.90 and 0.03% at 1.00) and without propagating the finite-l_max Richardson (150, inf) tail (-6.53 to -9.28 in ln A_tot, shifting the percolation edge from ~1.037 to ~1.0345 while keeping the turnover at a_2 = 1.034 intact). On the transport/EFT side, gauge invariance of out-of-equilibrium WallGoCollision QCD kernels is not established, EW W/Z bosons stay in equilibrium, the 1-loop GY determinant treats Goldstone and transverse gauge modes diagonally, and the high-T 3D EFT degrades below T ~ 45 GeV."
+}
