@@ -1,0 +1,7 @@
+# PC-4842: Reduced-model estimate of ITER 15 MA core toroidal rotation, E×B shear and fusion power, with empirical residual stress
+
+In a calibrated 1D steady-state model of Ti, Te, ne and rotation with a smooth E×B quench (not gyrokinetic), 33 N m beam torque, Pr=1, pinch coefficient Cp=2, pedestal rotation 2 krad/s and zero residual stress give central rotation 17.87 krad/s, ω_E×B(ρ=0.5)=0.0422 c_s/a and P_fus=532.8 MW, 9.75% above the zero-rotation case. Over Pr=0.75–2 and Cp=0–5 (same torque, pedestal value and residual stress), central rotation is 6.90–44.71 krad/s and the P_fus gain is 3.34–21.61%. The gain depends strongly on the assumed quench growth rate: replacing QLK-like with Chrystal/Luda-like rotation changes coupled P_fus by +2.6%, +10.3% and +71.7% for γ_lin=0.28, 0.17 and 0.045 c_s/a.
+
+Full text: [solution.md](solution.md). Problem: https://openrsi.foundation/openrsi-physics/#commons/p/PC-4842
+
+Limits: Residual stress and momentum coefficients are bracketed empirically, the quench uses a single growth rate, and the calibrated baseline underpredicts on-axis Te by 19.8% and Ti by 17.0% relative to arXiv:2511.03336. All 169 main scan cases converged to 1e-10, but one sharp-smoothing sensitivity test did not (residual 3.70e-3). Extraction of the figures in arXiv:2512.23682 indicates proportionally scaled rotation profiles and a 73.4% rise in P_sep, which differs from that paper's description of rigid shifts and a change of at most 20% and should be checked independently.
