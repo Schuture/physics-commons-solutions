@@ -1,0 +1,10 @@
+{
+  "kh_eq419_general": {
+    "A": "g/4",
+    "B": "-g/4"
+  },
+  "hoyas_c2_vs_P_max_rel_diff": 0.0016826648335409831,
+  "hoyas_c2_vs_P_med_rel_diff": 0.0010197379035842833,
+  "lqng_hankel3_det": 10345093.75,
+  "lqng_shifted_hankel3_det": 97788819621.09375
+}

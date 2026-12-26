@@ -1,0 +1,15 @@
+Case				       6
+Bulk Reynolds number			2.083e+06
+Friction Reynolds number		3.769e+04
+Bulk velocity [m/s]			10.50
+Friction velocity [m/s]			0.3801
+Kinematic viscosity [m^2/s]		6.524e-07
+Pipe radius [mm]			   64.68
+Sensor length [um]			60
+Maximum velocity [m/s]			   12.15
+Gauge pressure [atm]			22.51
+Temperature [C]				   21.33
+Roughnes rms [um]			    0.15
+Friction factor				2.620e-03
+
+Spatial filtering correction applied to variances, following Smits et al. (2011)
