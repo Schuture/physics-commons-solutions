@@ -1,0 +1,60 @@
+Exact web search queries executed for PC-001074 (2026-12-25 / 2026-12-26):
+1. "10.1103/physrevx.9.041057" rogue waves hydrodynamic instantons
+2. "10.1175/jpo-d-22-0059.1" rogue waves southern north sea modulational instability
+3. "Toffoli" 2024 PRL rogue waves Southern Ocean stereo imaging
+4. "s41598-025-07156-6" rogue waves North Sea bound wave
+5. "arXiv:2510.15159" OR "2510.15159" rogue waves large deviation
+6. "os.copernicus.org/articles/22/367/2026" rogue waves buoy crest-trough correlation
+7. "rogue waves" "directional" "HOS" OR "higher-order spectral" 2025 2026
+8. "rogue wave" "bound" "dynamical" OR "free-wave" OR "quasi-resonant" 2025 2026
+9. "Ekofisk" OR "Draupner" OR "FOWD" OR "CDIP" "directional spectrum" rogue wave dataset zenodo github
+10. "Toffoli" "S.A. Agulhas" OR "Southern Ocean" rogue wave dataset zenodo figshare github
+11. "Knobler" "Fedele" "s41598-025-07156-6" data availability OR zenodo OR github
+12. site:arxiv.org "rogue waves" "deep water" ("directional" OR "3D" OR "crossing" OR "HOS") 2025 2026
+13. "rogue waves" "nonlinear focusing" "observed" directional spectrum 2025 2026
+14. "Azevedo" "os.copernicus.org" "367" 2026 "code and data availability" OR zenodo
+15. "Maestrini" "Dematteis" "Benetazzo" "Onorato" 2026 rogue wave sparse coherent structure
+16. "s41598-025-07156-6" "Data availability" OR "Ekofisk" OR "North Sea"
+17. "ndbc.noaa.gov/data/realtime2" ".data_spec" ".swdir" ".swr1" deep water buoy
+18. "thredds.cdip.ucsd.edu" historic directional spectrum wave_drog OR waveEnergyDensity netcdf
+19. "HOS-ocean" OR "Ducrozet" "rogue wave" directional "second-order" "bound" "kurtosis"
+20. "Revealing wave-wave resonant interactions in ocean wind waves" arxiv OR doi OR nature
+21. "Effects of bound-wave asymmetry on North Sea rogue waves" PMC OR arxiv OR repository OR pdf
+22. "Rogue Wave Statistics from a Sparse Coherent Structure Decomposition" arxiv
+23. "Rogue Waves in the Southern North Sea" "Teutsch" hereon pdf OR repository
+24. "Experimental Evidence of Hydrodynamic Instantons" arxiv.org
+25. site:arxiv.org "rogue wave" "directional" "kurtosis" OR "modulational instability" 2024 2025 2026
+26. "ndbc.noaa.gov/data/historical/swdir" OR "ndbc.noaa.gov/data/historical/swr1"
+27. "Draupner" OR "Ekofisk" "directional spectrum" dataset csv OR mat OR nc OR txt github OR zenodo
+28. "Fedele" "rogue wave" "directional" 2025 2026
+29. "Toffoli" "rogue" 2025 2026 "directional" OR "kurtosis" OR "wind"
+30. "Benetazzo" OR "Gramstad" OR "Trulsen" "rogue wave" 2025 2026 deep water directional
+31. "Longuet-Higgins" 1963 OR "Sharma" "Dean" 1981 "deep water" second-order kernel "K+" "K-" "G+" "G-"
+32. "Fedele" 2015 "On the kurtosis of deep-water gravity waves" JFM 782 "dynamic" "bound"
+33. "On the kurtosis of deep-water gravity waves" Fedele 2015 "C4d" "R =" "2*pi" "J_R" OR "alpha"
+34. "Mori, Onorato, and Janssen" 2011 "7.1" "1 + 7.1" OR "sqrt(1 + 7.1" kurtosis
+35. "Lygre" "Krogstad" 1986 "maximum entropy" directional wave spectrum c1 c2
+36. "Gramstad" "Trulsen" 2007 "Influence of crest and group length" JFM 582 kurtosis
+37. "Sharma" "Dean" 1981 deep water "eta" second order "(k1 + k2)" "k1 . k2"
+38. "On the kurtosis of deep-water gravity waves" Fedele arxiv.org
+39. "Janssen" 2009 "canonical transformation" "JFM 637" bound kurtosis "24"
+40. "Mori" "Janssen" 2006 "Eq. (19)" OR "B_40" OR "kappa_40" "1 + " "h^4" "exp(-2"
+41. "arXiv:1412.8231" "C_4^d" "J(" OR "alpha" "R"
+42. "Dommermuth" 2000 "initialization of nonlinear waves" "Wave Motion" Ta "n" relaxation
+43. "West" 1987 "new numerical method for surface hydrodynamics" "JGR" HOS equations
+44. "Mori" "Onorato" "Janssen" 2011 "7.1" "BFI" kurtosis "directional"
+
+Direct URLs fetched and opened locally in .tmp/PC-001074/:
+- https://iris.unito.it/retrieve/handle/2318/2048870/1497590/2024_Toffoli_et_al_PRL-AAM.pdf (Toffoli et al. 2024, PRL 132, 154101; HTTP 200, read full text & pp. 3-4 images)
+- https://arxiv.org/abs/2310.01841 (Toffoli et al. 2024 arXiv abstract)
+- https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi?db=pmc&id=12216022&retmode=xml (Knobler et al. 2025, Sci. Rep. 15, 20609 / PMC12216022; HTTP 200, read Table 1, Results, Conclusions, Data availability)
+- https://arxiv.org/pdf/2510.15159 (Berti, Grande, Maspero, Staffilani 2025/2026 v4; HTTP 200, read pp. 1-5)
+- https://os.copernicus.org/articles/22/367/2026/os-22-367-2026.pdf (Azevedo et al. 2026, Ocean Sci. 22, 367-386; HTTP 200, read Intro, Discussion, Conclusions, Data availability)
+- https://arxiv.org/abs/1907.01320 (Dematteis et al. 2019, PRX 9, 041057; HTTP 200, read abstract)
+- https://arxiv.org/pdf/2507.12274 (Maestrini, Dematteis, Benetazzo, Onorato 2026 v2 / Commun. Phys. 9, 193; HTTP 200, read full text)
+- https://arxiv.org/pdf/2612.25003 (Abid, Kharif, Francius 2026 v1; HTTP 200, read pp. 1-8 & 20-29)
+- https://arxiv.org/abs/2608.09584 (He, Chabchoub, Wang 2026; HTTP 200, read abstract)
+- https://arxiv.org/pdf/1412.8231 (Fedele 2015 v3, JFM 782, 25-36; HTTP 200, read pp. 1-7)
+- https://www.ndbc.noaa.gov/data/historical/{swden,swdir,swdir2,swr1,swr2,stdmet}/46001{w,d,i,j,k,h}2024.txt.gz (all HTTP 200; SHA-256 recorded in obs_spectra_46001_2024.json)
+- https://www.ndbc.noaa.gov/data/historical/{swden,swdir,swr1}/{46001*2025,46005*2024,46006*2024,41049*2024,41046*2024}.txt.gz (all HTTP 200; 84,725-spectrum scan SHA-256 recorded in ndbc_84725_scan_summary.json)
+- https://www.ndbc.noaa.gov/station_page.php?station=46001 (depth 4123 m, anemometer 4.1 m, 56.296N 148.027W; 46005: 2811 m, 46006: 4335 m, 41049: 5480 m, 41046: 5553 m)

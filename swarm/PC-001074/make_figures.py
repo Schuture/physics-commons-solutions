@@ -1,0 +1,397 @@
+"""Generate publication-quality figures and summary Markdown tables for PC-001074."""
+from __future__ import annotations
+import json
+import math
+import pathlib
+import numpy as np
+from scipy.integrate import quad
+import matplotlib
+matplotlib.use("Agg")
+import matplotlib.pyplot as plt
+
+DIR = pathlib.Path(__file__).parent
+FIG_DIR = DIR / "figures"
+FIG_DIR.mkdir(exist_ok=True)
+
+plt.rcParams.update({
+    "font.size": 10,
+    "axes.titlesize": 11,
+    "axes.labelsize": 10,
+    "legend.fontsize": 8.5,
+    "figure.dpi": 150,
+    "axes.grid": True,
+    "grid.alpha": 0.25,
+})
+
+
+def fedele_J(tau: float, R: float) -> float:
+    """Exact Fedele (2015, JFM 782, Eq. 2.10) dynamic excess kurtosis kernel J(tau; R)."""
+    if tau <= 0:
+        return 0.0
+    def integrand(a: float) -> float:
+        z1 = np.sqrt(1.0 - 2.0j * a + 3.0 * a * a)
+        z2 = np.sqrt(1.0 + 2.0j * R * a + 3.0 * R * R * a * a)
+        return float(np.imag(1.0 / (z1 * z2)))
+    val, _ = quad(integrand, 0.0, tau, epsabs=1e-9, epsrel=1e-9, limit=200)
+    return 2.0 * val
+
+
+def load_json(name: str):
+    p = DIR / name
+    return json.loads(p.read_text()) if p.exists() else None
+
+
+def fig_obs_spectra():
+    """Figure 1: Observed NDBC 46001 polar directional spectra (Obs-S1 & Obs-S5)."""
+    from spectra import mem_directional_dist
+    data = load_json("obs_spectra_46001_2024.json")
+    f = np.array(data["freqs_Hz"])
+    th = np.linspace(0, 2 * np.pi, 181)
+    fig, axes = plt.subplots(1, 2, figsize=(10.5, 4.4), subplot_kw={"projection": "polar"})
+    for ax, nm, title in [
+        (axes[0], "Obs-S1", "Obs-S1: 2024-02-01 06:10 UTC\nHs=3.70 m, Tp=7.14 s, Qp=4.80, r1p=0.96"),
+        (axes[1], "Obs-S5", "Obs-S5 (Crossing): 2024-01-09 10:10 UTC\nHs=4.88 m, swell 239° + wind-sea 293°"),
+    ]:
+        ev = data["events"][nm]
+        Ef = np.array(ev["E_f"])
+        Z = np.zeros((len(f), len(th)))
+        for j in range(len(f)):
+            D = mem_directional_dist(ev["alpha1_deg"][j], ev["alpha2_deg"][j], ev["r1"][j], ev["r2"][j], th)
+            Z[j] = Ef[j] * D
+        sel = f <= 0.25
+        TH, FF = np.meshgrid(th, f[sel])
+        pcm = ax.pcolormesh(TH, FF, Z[sel], shading="auto", cmap="inferno")
+        ax.set_theta_zero_location("N")
+        ax.set_theta_direction(-1)
+        ax.set_title(title, pad=14)
+        ax.set_rlabel_position(135)
+        ax.tick_params(axis="y", colors="white", labelsize=8)
+        ax.set_yticks([0.05, 0.10, 0.15, 0.20])
+        ax.set_ylim(0.0, 0.25)
+        plt.colorbar(pcm, ax=ax, shrink=0.75, pad=0.08, label=r"$E(f,\theta)$ [m$^2$ s / rad]")
+    fig.suptitle("Observed Deep-Water Directional Spectra (NDBC 46001, 4123 m depth, MEM)", y=1.02)
+    fig.tight_layout()
+    fig.savefig(FIG_DIR / "fig1_obs_polar_spectra.png", bbox_inches="tight")
+    plt.close(fig)
+
+
+def fig_obs_comparison(obs_data):
+    """Figure 2: Observed storms Obs-S1..S6 paired comparison (M1, O2, M3)."""
+    names = ["Obs-S1_2D", "Obs-S2_2D", "Obs-S3_2D", "Obs-S4_2D", "Obs-S5_2D_crossing", "Obs-S6_2D", "Obs-S1_2p5h_avg"]
+    labels = ["S1\n(max Qp·ε)", "S2\n(max BFI₂D)", "S3\n(Hs=6.9m)", "S4\n(Hs=11.3m)", "S5\n(crossing)", "S6\n(Hs=10.2m)", "S1\n(2.5h avg)"]
+    cases = {c["name"]: c for c in obs_data["cases"]}
+    present = [(n, l) for n, l in zip(names, labels) if n in cases]
+    x = np.arange(len(present))
+    w = 0.24
+    colors = {"M1": "#4c72b0", "O2": "#dd8452", "M3": "#55a868", "M2": "#c44e52"}
+
+    fig, axes = plt.subplots(2, 2, figsize=(12.2, 8.2))
+    # (a) Skewness lam3
+    ax = axes[0, 0]
+    for k, m in enumerate(["M1", "O2", "M3"]):
+        vals, err_lo, err_hi = [], [], []
+        for n, _ in present:
+            v = cases[n]["models"][m]["lam3"]
+            vals.append(v[0]); err_lo.append(v[0] - v[1]); err_hi.append(v[2] - v[0])
+        ax.bar(x + (k - 1) * w, vals, w, yerr=[err_lo, err_hi], capsize=2.5, label=m, color=colors[m])
+    ax.axhline(0, color="k", lw=0.7)
+    ax.set_xticks(x); ax.set_xticklabels([l for _, l in present], fontsize=8)
+    ax.set_ylabel(r"Skewness $\lambda_3$")
+    ax.set_title("(a) Surface Elevation Skewness")
+    ax.legend()
+
+    # (b) Excess kurtosis lam40
+    ax = axes[0, 1]
+    for k, m in enumerate(["M1", "O2", "M3"]):
+        vals, err_lo, err_hi = [], [], []
+        for n, _ in present:
+            v = cases[n]["models"][m]["lam40"]
+            vals.append(v[0]); err_lo.append(v[0] - v[1]); err_hi.append(v[2] - v[0])
+        ax.bar(x + (k - 1) * w, vals, w, yerr=[err_lo, err_hi], capsize=2.5, label=m, color=colors[m])
+    ax.axhline(0, color="k", lw=0.7)
+    ax.set_xticks(x); ax.set_xticklabels([l for _, l in present], fontsize=8)
+    ax.set_ylabel(r"Excess kurtosis $\lambda_{40} = \kappa - 3$")
+    ax.set_title("(b) Total Excess Kurtosis (Bound + Dynamic)")
+    ax.legend()
+
+    # (c) P(H/Hs > 2) spatial zero-downcrossing
+    ax = axes[1, 0]
+    for k, m in enumerate(["M1", "O2", "M3"]):
+        vals, err_lo, err_hi = [], [], []
+        for n, _ in present:
+            p = cases[n]["models"][m]["spatial_H_exc"]["2.00"]
+            vals.append(p["P"] * 1e4)
+            err_lo.append((p["P"] - p["ci95_boot"][0]) * 1e4)
+            err_hi.append((p["ci95_boot"][1] - p["P"]) * 1e4)
+        ax.bar(x + (k - 1) * w, vals, w, yerr=[err_lo, err_hi], capsize=2.5, label=m, color=colors[m])
+    ax.set_xticks(x); ax.set_xticklabels([l for _, l in present], fontsize=8)
+    ax.set_ylabel(r"$P(H/H_s > 2)$ $[\times 10^{-4}]$")
+    ax.set_ylim(0, 1.05)
+    ax.text(0.99, 0.94, r"Note: Rayleigh = $3.35\times 10^{-4}$; buoy $M_1/M_3$ = $2.01/1.64\times 10^{-4}$",
+            transform=ax.transAxes, ha="right", va="top", fontsize=7.5,
+            bbox=dict(boxstyle="round,pad=0.25", fc="white", ec="0.7", alpha=0.9))
+    ax.set_title("(c) Rogue-Wave Height Exceedance (Spatial x-Transects)")
+    ax.legend(loc="upper left")
+
+    # (d) P(eta_c / Hs > 1.25) spatial crest exceedance
+    ax = axes[1, 1]
+    for k, m in enumerate(["M1", "O2", "M3"]):
+        vals, err_lo, err_hi = [], [], []
+        for n, _ in present:
+            p = cases[n]["models"][m]["spatial_C_exc"]["1.25"]
+            vals.append(p["P"] * 1e4)
+            err_lo.append((p["P"] - p["ci95_boot"][0]) * 1e4)
+            err_hi.append((p["ci95_boot"][1] - p["P"]) * 1e4)
+        ax.bar(x + (k - 1) * w, vals, w, yerr=[err_lo, err_hi], capsize=2.5, label=m, color=colors[m])
+    ax.axhline(math.exp(-0.5 * 5.0 ** 2) * 1e4, color="k", ls="--", lw=1.0, label=r"Gaussian ($3.73\times 10^{-6}$)")
+    ax.set_xticks(x); ax.set_xticklabels([l for _, l in present], fontsize=8)
+    ax.set_ylabel(r"$P(\eta_c/H_s > 1.25)$ $[\times 10^{-4}]$")
+    ax.set_title("(d) Rogue Crest Exceedance (Bound Asymmetry Dominates)")
+    ax.legend()
+
+    fig.suptitle("Observed Deep-Water Storms (NDBC 46001): Linear (M1) vs Exact 2nd-Order (O2) vs Cubic HOS (M3)", y=1.01)
+    fig.tight_layout()
+    fig.savefig(FIG_DIR / "fig2_obs_storms_comparison.png", bbox_inches="tight")
+    plt.close(fig)
+
+
+def fig_spread_sweep(obs_data, jon_data):
+    """Figure 3: Causal directional-spreading sweep crossing R = 1."""
+    obs_c = {c["name"]: c for c in obs_data["cases"]}
+    jon_c = {c["name"]: c for c in jon_data["cases"]} if jon_data else {}
+
+    fig, axes = plt.subplots(1, 2, figsize=(11.8, 4.6))
+    for grp, mapping, marker, color in [
+        ("JONSWAP γ=3.3, ε=0.12", [
+            (jon_c, "JON3p3_1D_L128"), (jon_c, "JON3p3_cos400"), (jon_c, "JON3p3_cos90"),
+            (jon_c, "JON3p3_cos24"), (jon_c, "JON3p3_cos4"),
+        ], "o-", "#1f77b4"),
+        ("Obs-S1 (1D L=160λp vs 2D obs)", [
+            (jon_c, "Obs-S1_1D_L160"), (obs_c, "Obs-S1_2D"),
+        ], "s", "#d62728"),
+    ]:
+        Rs, dls, lo_l, hi_l, prats, plo, phi = [], [], [], [], [], [], []
+        for src, nm in mapping:
+            if nm not in src:
+                continue
+            c = src[nm]
+            if "M3_minus_O2" not in c["diffs"]:
+                continue
+            Rs.append(c["spectrum_meta"]["R_fedele"])
+            dv = c["diffs"]["M3_minus_O2"]
+            dls.append(dv["d_lam40"][0]); lo_l.append(dv["d_lam40"][0] - dv["d_lam40"][1]); hi_l.append(dv["d_lam40"][2] - dv["d_lam40"][0])
+            p3 = c["models"]["M3"]["spatial_H_exc"]["2.00"]
+            p2 = c["models"]["O2"]["spatial_H_exc"]["2.00"]
+            if p2["P"] > 0:
+                prats.append(p3["P"] / p2["P"])
+                # approx ratio error bar from M3 CI / p2
+                plo.append((p3["P"] - p3["ci95_boot"][0]) / p2["P"])
+                phi.append((p3["ci95_boot"][1] - p3["P"]) / p2["P"])
+            else:
+                prats.append(np.nan); plo.append(0); phi.append(0)
+        if not Rs:
+            continue
+        axes[0].errorbar(Rs, dls, yerr=[lo_l, hi_l], fmt=marker, color=color, capsize=3, label=grp)
+        axes[1].errorbar(Rs, prats, yerr=[plo, phi], fmt=marker, color=color, capsize=3, label=grp)
+
+    axes[0].axvline(1.0, color="k", ls=":", lw=1.1, label="Fedele R = 1")
+    axes[0].axhline(0.0, color="k", lw=0.7)
+    axes[0].set_xlabel(r"Short-crestedness $R = \sigma_\theta^2 / (2\nu^2)$")
+    axes[0].set_ylabel(r"$\Delta \lambda_{40}^{\mathrm{dyn}} = \lambda_{40}(M3) - \lambda_{40}(O2)$")
+    axes[0].set_title("(a) Dynamic Excess Kurtosis vs Directional Spread")
+    axes[0].legend()
+
+    axes[1].axvline(1.0, color="k", ls=":", lw=1.1, label="Fedele R = 1")
+    axes[1].axhline(1.0, color="k", lw=0.7)
+    # Mark JON3p3_1D M3/M1 = 10.6x (since O2 had 0/201,721 counts)
+    if "JON3p3_1D_L128" in jon_c:
+        j1 = jon_c["JON3p3_1D_L128"]["diffs"]["M3_minus_M1"]["ratio_spatial_P_Hgt2"]
+        if j1:
+            axes[1].plot([0.0], [j1], "o", mfc="none", mec="#1f77b4", ms=8, mew=1.8, label=f"JON3.3 1D M3/M1 ({j1:.1f}×; O2=0)")
+    axes[1].set_xlabel(r"Short-crestedness $R = \sigma_\theta^2 / (2\nu^2)$")
+    axes[1].set_ylabel(r"$P_{M3}(H/H_s > 2) \,/\, P_{O2}(H/H_s > 2)$")
+    axes[1].set_title("(b) Rogue-Wave Probability Ratio (M3 / Exact 2nd-Order)")
+    axes[1].legend(fontsize=7.5)
+
+    fig.suptitle("Suppression of Dynamical Nonlinear Focusing by Directional Spreading", y=1.02)
+    fig.tight_layout()
+    fig.savefig(FIG_DIR / "fig3_directional_spread_collapse.png", bbox_inches="tight")
+    plt.close(fig)
+
+
+def fig_transients_fedele(obs_data, jon_data):
+    """Figure 4: Transient excess kurtosis lam40(t) vs Fedele (2015) analytical J(tau; R)."""
+    fig, axes = plt.subplots(1, 2, figsize=(11.8, 4.5))
+    jon_c = {c["name"]: c for c in (jon_data["cases"] if jon_data else [])}
+    obs_c = {c["name"]: c for c in obs_data["cases"]}
+
+    # Panel (a): Ta = 0 focusing (cos90, R<1) vs defocusing (cos4, R>1) vs Fedele (2015)
+    ax = axes[0]
+    for nm, lbl, col in [
+        ("JON3p3_cos90_Ta0", "JON3.3 cos⁹⁰ (Ta=0, focusing)", "#1f77b4"),
+        ("JON3p3_cos4_Ta0", "JON3.3 cos⁴ (Ta=0, defocusing)", "#d62728"),
+    ]:
+        if nm not in jon_c:
+            continue
+        c = jon_c[nm]
+        m = c["spectrum_meta"]
+        t_tp = np.array(c["models"]["M3"]["trans_t_tp"])
+        l4_m3 = np.array(c["models"]["M3"]["trans_l40"])
+        l4_o2 = np.array(c["models"]["O2"]["trans_l40"]) if "O2" in c["models"] else np.zeros_like(l4_m3)
+        se = np.array(c["models"]["M3"]["trans_l40_se"])
+        dyn = l4_m3 - l4_o2
+        ax.plot(t_tp, dyn, "-", color=col, lw=1.8, label=f"{lbl}, R={m['R_fedele']:.2f}")
+        ax.fill_between(t_tp, dyn - 1.96 * se, dyn + 1.96 * se, color=col, alpha=0.18)
+        # Fedele (2015): lam40^d = 3 * C4^d = 3 * BFI^2 * J(tau; R), BFI = sqrt(2)*mu/nu
+        bfi_f = math.sqrt(2.0) * m["mu_km_sigma"] / m["nu_LH"]
+        taus = (m["nu_LH"] ** 2) * (2.0 * math.pi * t_tp)
+        J_vals = np.array([fedele_J(float(tau), m["R_fedele"]) for tau in taus])
+        ax.plot(t_tp, 3.0 * (bfi_f ** 2) * J_vals, "--", color=col, lw=1.2, alpha=0.85, label=f"Fedele 2015 NB (R={m['R_fedele']:.2f})")
+    ax.axhline(0, color="k", lw=0.7)
+    ax.set_xlabel(r"$t / T_p$")
+    ax.set_ylabel(r"$\Delta \lambda_{40}^{\mathrm{dyn}}(t) = \lambda_{40}(M3) - \lambda_{40}(O2)$")
+    ax.set_title("(a) Initially Gaussian (Ta=0): Focusing vs Defocusing")
+    ax.legend(fontsize=7.5)
+
+    # Panel (b): Long-time evolution for Ta=4 Tp (1D vs Obs-S1 2D vs Obs-S2 2D)
+    ax = axes[1]
+    conv_data = load_json("results_conv.json")
+    conv_c = {c["name"]: c for c in (conv_data["cases"] if conv_data else [])}
+    for src, nm, lbl, col in [
+        (jon_c, "Obs-S1_1D_L160", "Obs-S1 collapsed 1D (160λp)", "#9467bd"),
+        (jon_c, "JON3p3_1D_L128", "JON3.3 1D (128λp)", "#1f77b4"),
+        (obs_c, "Obs-S1_2D", "Obs-S1 2D (observed, 45 Tp)", "#2ca02c"),
+        (obs_c, "Obs-S2_2D", "Obs-S2 2D (max BFI₂D, 45 Tp)", "#ff7f0e"),
+        (conv_c, "Conv_Tend_80Tp", "Obs-S1 2D (long, 80 Tp)", "#17becf"),
+    ]:
+        if nm not in src:
+            continue
+        c = src[nm]
+        t_tp = np.array(c["models"]["M3"]["trans_t_tp"])
+        l4_m3 = np.array(c["models"]["M3"]["trans_l40"])
+        se = np.array(c["models"]["M3"]["trans_l40_se"])
+        ax.plot(t_tp, l4_m3, "-", color=col, lw=1.8, label=lbl)
+        ax.fill_between(t_tp, l4_m3 - 1.96 * se, l4_m3 + 1.96 * se, color=col, alpha=0.16)
+    ax.axhline(0, color="k", lw=0.7)
+    ax.set_xlabel(r"$t / T_p$")
+    ax.set_ylabel(r"Total excess kurtosis $\lambda_{40}(M3)$")
+    ax.set_title("(b) Total Kurtosis Evolution (1D vs Observed 2D)")
+    ax.legend(fontsize=8)
+
+    fig.tight_layout()
+    fig.savefig(FIG_DIR / "fig4_transient_kurtosis_fedele.png", bbox_inches="tight")
+    plt.close(fig)
+
+
+def fig_convergence(obs_data, conv_data):
+    """Figure 5: Tight convergence & sensitivity summary (all executed checks)."""
+    if not conv_data:
+        return
+    obs_c = {c["name"]: c for c in obs_data["cases"]}
+    cc = {c["name"]: c for c in conv_data["cases"]}
+
+    def pt(label, tup):
+        return (label, tup[0], tup[0] - tup[1], tup[2] - tup[0])
+
+    fig, axes = plt.subplots(2, 2, figsize=(11.8, 7.2))
+
+    # (a) HOS Order M (Obs-S1_2D + M4 from Conv_Order_M134_ObsS1)
+    ax = axes[0, 0]
+    items = [
+        pt("M=1\n(n=72)", obs_c["Obs-S1_2D"]["models"]["M1"]["lam40"]),
+        pt("O2\n(n=72)", obs_c["Obs-S1_2D"]["models"]["O2"]["lam40"]),
+        pt("M=2\n(n=72)", obs_c["Obs-S1_2D"]["models"]["M2"]["lam40"]),
+        pt("M=3\n(n=72)", obs_c["Obs-S1_2D"]["models"]["M3"]["lam40"]),
+        pt("M=3\n(n=12)", cc["Conv_Order_M134_ObsS1"]["models"]["M3"]["lam40"]),
+        pt("M=4\n(n=12)", cc["Conv_Order_M134_ObsS1"]["models"]["M4"]["lam40"]),
+    ]
+    xp = np.arange(len(items))
+    ax.errorbar(xp, [z[1] for z in items], yerr=[[z[2] for z in items], [z[3] for z in items]],
+                fmt="o", color="#2c7fb8", capsize=3.5, ms=6)
+    ax.plot([0, 1, 2, 3], [z[1] for z in items[:4]], "-", color="#2c7fb8", alpha=0.5)
+    ax.plot([4, 5], [z[1] for z in items[4:]], "-", color="#d62728", alpha=0.8)
+    ax.axhline(0, color="k", lw=0.7)
+    ax.text(0.98, 0.94, "CRN M4−M3 = +0.0002\n[+0.0001, +0.0003]", transform=ax.transAxes,
+            ha="right", va="top", fontsize=7.8, bbox=dict(boxstyle="round,pad=0.25", fc="white", ec="0.7"))
+    ax.set_xticks(xp); ax.set_xticklabels([z[0] for z in items], fontsize=8)
+    ax.set_ylabel(r"Excess kurtosis $\lambda_{40}$")
+    ax.set_title("(a) HOS Order M (Obs-S1_2D)")
+
+    # (b) Grid / kc & time step dt (Obs-S1_2D M3)
+    ax = axes[0, 1]
+    items = [
+        pt("Tp/12\n128×64, kc=2.5\n(n=6)", cc["Conv_dt_Tp12"]["models"]["M3"]["lam40"]),
+        pt("Tp/20 (prod)\n128×64, kc=2.5\n(n=72)", obs_c["Obs-S1_2D"]["models"]["M3"]["lam40"]),
+        pt("Tp/20\n160×80, kc=3.0\n(n=6)", cc["Conv_Grid_160x80_kc3p0"]["models"]["M3"]["lam40"]),
+    ]
+    xp = np.arange(len(items))
+    ax.errorbar(xp, [z[1] for z in items], yerr=[[z[2] for z in items], [z[3] for z in items]],
+                fmt="s-", color="#2ca02c", capsize=3.5, ms=6)
+    ax.axhline(0, color="k", lw=0.7)
+    ax.text(0.03, 0.94, "Max |ΔH/H|:\nTp/12: 5.6e-3\nTp/20: 5.3e-4\n160×80: 8.2e-4",
+            transform=ax.transAxes, ha="left", va="top", fontsize=7.6,
+            bbox=dict(boxstyle="round,pad=0.25", fc="white", ec="0.7"))
+    ax.set_xticks(xp); ax.set_xticklabels([z[0] for z in items], fontsize=8)
+    ax.set_ylabel(r"Excess kurtosis $\lambda_{40}(M3)$")
+    ax.set_title("(b) Time Step & Grid / Cutoff Resolution")
+
+    # (c) Obs-S5 hyper-filter check & O2 mode-retention check (paired diffs)
+    ax = axes[1, 0]
+    items = [
+        pt("Obs-S5 filt\nM3−M1 (n=60)", obs_c["Obs-S5_2D_crossing"]["diffs"]["M3_minus_M1"]["d_lam40"]),
+        pt("Obs-S5 no-filt\nM3−M1 (n=6)", cc["Conv_ObsS5_nofilter"]["diffs"]["M3_minus_M1"]["d_lam40"]),
+        pt("O2 98% modes\nO2−M1 (n=72)", obs_c["Obs-S1_2D"]["diffs"]["O2_minus_M1"]["d_lam40"]),
+        pt("O2 99.5% modes\nO2−M1 (n=6)", cc["Conv_O2_keep0p995"]["diffs"]["O2_minus_M1"]["d_lam40"]),
+    ]
+    xp = np.arange(len(items))
+    ax.errorbar(xp, [z[1] for z in items], yerr=[[z[2] for z in items], [z[3] for z in items]],
+                fmt="D", color="#9467bd", capsize=3.5, ms=6)
+    ax.axhline(0, color="k", lw=0.7)
+    ax.axvline(1.5, color="0.5", ls=":", lw=1.0)
+    ax.text(0.24, 0.94, "S5 |ΔH/H|:\nfilt 4.3e-2 →\nno-filt 3.2e-4", transform=ax.transAxes,
+            ha="center", va="top", fontsize=7.5, bbox=dict(boxstyle="round,pad=0.22", fc="white", ec="0.7"))
+    ax.set_xticks(xp); ax.set_xticklabels([z[0] for z in items], fontsize=7.8)
+    ax.set_ylabel(r"Paired $\Delta \lambda_{40}$")
+    ax.set_title("(c) Filter Invariance (Obs-S5) & O2 Mode Retention")
+
+    # (d) Obs-S1_2D M3−M1 across independent seeds & T_end=80 Tp
+    ax = axes[1, 1]
+    items = [
+        pt("15–45 Tp\nprod (n=72)", obs_c["Obs-S1_2D"]["diffs"]["M3_minus_M1"]["d_lam40"]),
+        pt("15–45 Tp\nOrder134 (n=12)", cc["Conv_Order_M134_ObsS1"]["diffs"]["M3_minus_M1"]["d_lam40"]),
+        pt("15–80 Tp\nTend80 (n=12)", cc["Conv_Tend_80Tp"]["diffs"]["M3_minus_M1"]["d_lam40"]),
+    ]
+    xp = np.arange(len(items))
+    ax.errorbar(xp, [z[1] for z in items], yerr=[[z[2] for z in items], [z[3] for z in items]],
+                fmt="o-", color="#ff7f0e", capsize=3.5, ms=6)
+    ax.axhline(obs_c["Obs-S1_2D"]["diffs"]["O2_minus_M1"]["d_lam40"][0], color="#dd8452", ls="--", lw=1.1,
+               label=r"Bound O2−M1 (+0.0315)")
+    ax.axhline(0, color="k", lw=0.7)
+    ax.text(0.98, 0.14, "80 Tp P(H>2):\nM3/M1 = 0.419", transform=ax.transAxes,
+            ha="right", va="bottom", fontsize=7.8, bbox=dict(boxstyle="round,pad=0.25", fc="white", ec="0.7"))
+    ax.set_xticks(xp); ax.set_xticklabels([z[0] for z in items], fontsize=8)
+    ax.set_ylabel(r"Paired $\lambda_{40}(M3) - \lambda_{40}(M1)$")
+    ax.set_title("(d) Obs-S1_2D Independent Seeds & 80 Tp Extension")
+    ax.legend(loc="upper left", fontsize=7.8)
+
+    fig.suptitle("Convergence & Sensitivity Checks (95% Realization-Level Cluster Bootstrap CIs)", y=1.01)
+    fig.tight_layout()
+    fig.savefig(FIG_DIR / "fig5_convergence_suite.png", bbox_inches="tight")
+    plt.close(fig)
+
+
+def main():
+    fig_obs_spectra()
+    obs_data = load_json("results_obs.json")
+    jon_data = load_json("results_jonswap.json")
+    conv_data = load_json("results_conv.json")
+    if obs_data:
+        fig_obs_comparison(obs_data)
+        fig_spread_sweep(obs_data, jon_data)
+        fig_transients_fedele(obs_data, jon_data)
+        fig_convergence(obs_data, conv_data)
+    print("Generated figures in", FIG_DIR)
+
+
+if __name__ == "__main__":
+    main()
