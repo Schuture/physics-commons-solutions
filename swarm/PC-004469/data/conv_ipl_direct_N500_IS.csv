@@ -1,0 +1,3 @@
+model,N,Tg,T,dIS,frac_same_IS,frac_loc_IS,frac_ext_IS,PAB_diff,sameIS_chi_qT,sameIS_chi_qT_se,sameIS_chi_d,sameIS_chi_d_se,sameIS_pairs,ismask_chi_qT,ismask_chi_qT_se,ismask_Nkept,vib_dAB,vib_chi_qT,vib_chi_qT_se,vib_chi_d,vib_chi_d_se
+IPL12,500,0.07,0.001,1.282017e-03,0.35000,0.64583,0.00417,5.26734,2.88796,0.39289,2.84535,0.37644,84.00000,7.71063,1.59054,170.96848,2.324625e-04,2.90733,0.24109,2.92486,0.24621
+IPL12,500,0.07000,0.00010,1.291198e-03,0.36250,0.63750,0.00000,5.39437,5.70363,2.55273,5.66501,2.63785,87.00000,73.94966,9.57272,169.93980,2.392793e-05,4.48529,0.91012,4.39038,0.91030

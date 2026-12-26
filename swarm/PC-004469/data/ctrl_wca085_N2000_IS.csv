@@ -1,0 +1,2 @@
+model,N,Tg,T,dIS,frac_same_IS,frac_loc_IS,frac_ext_IS,PAB_diff,sameIS_chi_qT,sameIS_chi_qT_se,sameIS_chi_d,sameIS_chi_d_se,sameIS_pairs,ismask_chi_qT,ismask_chi_qT_se,ismask_Nkept,vib_dAB,vib_chi_qT,vib_chi_qT_se,vib_chi_d,vib_chi_d_se
+WCA,2000,0.0353,0.001,4.057771e-03,0.00000,0.45833,0.54167,130.88304,0.00000,0.00000,0.00000,0.00000,0.00000,60.75496,60.61934,192.75000,2.019808e-03,16.67469,3.93706,9.04692,2.23243
