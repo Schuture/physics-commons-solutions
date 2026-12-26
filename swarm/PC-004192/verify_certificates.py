@@ -1,25 +1,46 @@
-"""Independent out-of-sample certificate verifier for dual_certs.npz.
+"""Second-grid diagnostics for the floating-point vectors in dual_certs.npz.
 
-Tests every saved dual functional y from coupled_bootstrap_numerics.py on:
-  1. Exact equality residual C_eq @ y == b_eq.
-  2. Dense finite-(m^2, J) grid (m^2 in [1, 2] (40 pts) + [2.1, 1e5] (25 pts),
-     J in [0..60] + [80, 120, 200, 400, 600, 1000]).
-  3. Exact Bessel m -> inf, fixed b in [0, 5000] (350 pts) + leading b -> inf monomial sign.
-  4. Explicit evaluation on the SO(32) heterotic string spectrum (for gggg/coupled,
-     confirming g_0^{(2)} / (8*pi*G) = +1 >= bound) and Type II (for hhhh, g_0 = 0 >= bound).
+This evaluator shares kernel utilities with the optimizing code. It checks
+sampled finite-mass and Bessel rows and reconstructs equality residuals.
+Heterotic four-gluon states are sampled only for N=32 with M1 free.
+There is no claim of interval certification for these floating-point data.
 """
 
+from functools import cache
 import json
 import math
 import numpy as np
+import sympy as sp
 from numpy.polynomial.legendre import leggauss
 
-import sys
-sys.path.insert(0, "submission/PC-004192")
+from pathlib import Path
 from coupled_bootstrap_numerics import (
-    PJ_vec, build_fwd, build_wp_basis, bessel_g, invert_so_n, nrm, pow_inv_1_plus_u, series_mul
+    PJ_vec, build_fwd, bessel_g, invert_so_n, nrm, pow_inv_1_plus_u, series_mul
 )
 from heterotic_and_sumrules import R_VS
+
+HERE = Path(__file__).resolve().parent
+
+
+@cache
+def quadrature(order=180):
+    nodes, weights = leggauss(order)
+    y = (1+nodes)/2
+    return 1-y**2, weights*y
+
+
+def resampled_basis(T, order=180):
+    """Use the saved QR coefficients, with fresh quadrature weights."""
+    ps, ws = quadrature(order)
+    powers = np.arange(1, T.shape[0]+1)
+    raw = ps[None, :]**(powers[:, None]+0.5)
+    return ps, (T @ raw)*ws[None, :]
+
+
+@cache
+def grid_polynomial(m2, J, D):
+    ps, _ = quadrature()
+    return PJ_vec(J, 1.0-2.0*(ps**2)/m2, D)
 
 
 def verify_hhhh_cert(tag, certs, meta):
@@ -27,8 +48,8 @@ def verify_hhhh_cert(tag, certs, meta):
     y = certs[f"{tag}__y"]; T = certs[f"{tag}__T"]
     lhs_G = certs[f"{tag}__lhs_G"]; lhs_c0 = certs[f"{tag}__lhs_c0"]
     nulls = [tuple(int(v) for v in row) for row in certs[f"{tag}__nulls"]]
-    ps, ws, k_list, wt_mat, _, _, _, _ = build_wp_basis(k_max, n_gl=180)
-    K = len(k_list)
+    ps, wt_mat = resampled_basis(T)
+    K = k_max
 
     eq_res = abs(float(lhs_c0 @ y[:K] - 1.0))
     bound = -float(lhs_G @ y[:K])
@@ -63,7 +84,7 @@ def verify_hhhh_cert(tag, certs, meta):
     for m2 in m2_grid:
         uv = -(ps ** 2)
         for J in J_grid:
-            pj = PJ_vec(J, 1.0 + 2.0 * uv / m2, D)
+            pj = grid_polynomial(m2, J, D)
             w = np.zeros(len(y))
             w[:K] = wt_mat @ (((2 * m2 + uv) / (m2 + uv)) * pj - 2.0 * (uv * uv) / (m2 * m2 - uv * uv))
             w[K:] = x_nl(m2, J)
@@ -80,7 +101,7 @@ def verify_hhhh_cert(tag, certs, meta):
             v = float(nw @ y)
             if v < worst:
                 worst = v; worst_at = ("b", float(b))
-    # Type II has g0 = 0, Heterotic has g0/(8piG) = +3 (here 8piG=2, g0=6 => +3)
+    # Type II has g0 = 0, in the pure-hhhh normalization as well.
     assert bound <= 0.0, f"{tag}: bound {bound} rules out Type II!"
     return {"tag": tag, "bound": bound, "eq_res": eq_res, "y_mono0": y_mono0,
             "oos_min": worst, "worst_at": worst_at, "passes_TypeII_g0_0": bool(bound <= 0.0)}
@@ -92,8 +113,8 @@ def verify_fstu_cert(tag, certs, meta):
     lhs_G1 = certs[f"{tag}__lhs_G1"]; lhs_c0 = certs[f"{tag}__lhs_c0"]
     hk_pairs = [tuple(int(v) for v in row) for row in certs[f"{tag}__hk_pairs"]]
     kk_pairs = [tuple(int(v) for v in row) for row in certs[f"{tag}__kk_pairs"]]
-    ps, ws, k_list, wt_mat, _, _, _, _ = build_wp_basis(k_max, n_gl=180)
-    K = len(k_list); o_h = K; o_k = K + len(hk_pairs)
+    ps, wt_mat = resampled_basis(T)
+    K = k_max; o_h = K; o_k = K + len(hk_pairs)
     bound = -float(lhs_G1 @ y[:K])
     y_mono0 = float((T.T @ y[:K])[0])
 
@@ -122,7 +143,7 @@ def verify_fstu_cert(tag, certs, meta):
     for m2 in m2_grid:
         uv = -(ps ** 2)
         for J in J_e:
-            pj = PJ_vec(J, 1.0 + 2.0 * uv / m2, D)
+            pj = grid_polynomial(m2, J, D)
             fs, ft, fst = build_fwd(m2, J, n_max, n_max, D)
             rs = np.zeros(len(y)); rt = np.zeros(len(y))
             rs[:K] = wt_mat @ (-uv / (m2 - uv))
@@ -138,7 +159,7 @@ def verify_fstu_cert(tag, certs, meta):
                     if v < worst:
                         worst = v; worst_at = (nm, float(m2), J)
         for J in J_o:
-            pj = PJ_vec(J, 1.0 + 2.0 * uv / m2, D)
+            pj = grid_polynomial(m2, J, D)
             _, ft, fst = build_fwd(m2, J, n_max, n_max, D)
             rt = np.zeros(len(y))
             rt[:K] = wt_mat @ (((2 * m2 + uv) * pj - uv) / (m2 + uv))
@@ -161,6 +182,94 @@ def verify_fstu_cert(tag, certs, meta):
     return {"tag": tag, "bound": bound, "eq_res": eq_res, "y_mono0": y_mono0, "oos_min": worst, "worst_at": worst_at}
 
 
+def hh_moment_direct(m2, J, D, k, r):
+    """Expand (2+y) P(1+2y)/(1+y)^(1+k/2) in y = u/m^2."""
+    a = k // 2
+    result = 0.0
+    pj = 1.0
+    for i in range(min(r, J)+1):
+        d = r-i
+        # Coefficient of y^d in (2+y)/(1+y)^(a+1).
+        factor = 2 * math.comb(a+d, d)
+        if d:
+            factor -= math.comb(a+d-1, d-1)
+        result += (-1)**d * pj * factor
+        pj *= (J-i) * (J+D-3+i) / ((i+1)*((D-2)/2+i))
+    return result / m2**(k+r)
+
+
+def check_coupled_equalities(y, n_max, lhs_G1, lhs_c0, one_k, layout):
+    """Reconstruct the fitting equalities from polynomial coefficients.
+
+    Compare the same row-scaled residuals as the optimizer. In particular
+    compute the hh contour as minus the residue at infinity, independently
+    of the optimizer's expansion around 0 and -u.
+    """
+    s, u = sp.symbols("s u")
+    t = -s-u
+    groups = {}
+    def test(group, row, target=0.0):
+        residual = abs(float(row @ y - target)) / max(1.0, float(max(abs(row))))
+        groups[group] = max(groups.get(group, 0.0), residual)
+
+    def pair(row, key, poly):
+        seg, coords = layout[key]
+        p = sp.Poly(poly, s, u)
+        row[seg] = [int(p.coeff_monomial(ind)) for ind in coords]
+
+    for trace in ("1", "2"):
+        if layout["u"+trace][0] is None:
+            continue
+        for n in range(n_max+1):
+            for i in range(n//2+1):
+                j = n-i
+                reg = s**i * u**j
+                if i != j:
+                    reg += s**j * u**i
+                row = np.zeros(len(y))
+                pair(row, "u"+trace, reg)
+                pair(row, "v"+trace, reg.subs(u, t))
+                test("trace_"+trace, row, float(trace == "2" and n == 0))
+
+    if layout["Y"] is not None:
+        row = np.zeros(len(y))
+        row[layout["Y"]] = lhs_G1
+        test("Y", row)
+    for r in range(n_max+1):
+        row = np.zeros(len(y))
+        seg, pairs = layout["u2"]
+        row[seg.start+pairs.index((0, r))] = 1
+        if r == 0:
+            row[layout["D"]] = -one_k
+        test("D_subtractions", row)
+
+    if layout["K"] is not None:
+        for n in range(n_max+1):
+            for b in range(n//2+1):
+                a = n-2*b
+                row = np.zeros(len(y))
+                if n == 0:
+                    row[layout["K"]] = lhs_c0
+                pair(row, "gh_H", s**a * (t*u)**b)
+                pair(row, "gh_K", u**a * (s*t)**b)
+                test("mixed", row)
+        for q in range(n_max//3+1):
+            for p in range((n_max-3*q)//2+1):
+                row = np.zeros(len(y))
+                if p == q == 0:
+                    row[layout["C"]] = lhs_c0
+                sym = sp.Poly((s**2+t**2+u**2)**p * (s*t*u)**q, s, u)
+                seg, pairs = layout["hh"]
+                for i, (k, r) in enumerate(pairs):
+                    # Extract 1/s at infinity in sym/(s [s(s+u)]^(k/2)).
+                    for (a, b), coeff in sym.terms():
+                        if a >= k and a+b == k+r:
+                            j = a-k
+                            row[seg.start+i] += int(coeff) * (-1)**j * math.comb(k//2+j-1, j)
+                test("hh", row)
+    return groups
+
+
 def verify_coupled_cert(tag, certs, meta):
     N = meta["N"]; D = meta["D"]; k_max = meta["k_max"]; n_max = meta["n_max"]
     M1_zero = meta["M1_zero"]; include_cpld = (meta["system"] == "coupled"); n_H = meta["n_H"]
@@ -174,8 +283,8 @@ def verify_coupled_cert(tag, certs, meta):
     hkgh = [tuple(int(v) for v in r) for r in certs[f"{tag}__hkgh"]]
     kkgh = [tuple(int(v) for v in r) for r in certs[f"{tag}__kkgh"]]
     ckhh = [tuple(int(v) for v in r) for r in certs[f"{tag}__ckhh"]]
-    ps, ws, k_list, wt_mat, _, _, _, _ = build_wp_basis(k_max, n_gl=180)
-    K = len(k_list)
+    ps, wt_mat = resampled_basis(T)
+    K = k_max
 
     idx = 0
     def alloc(n):
@@ -192,11 +301,29 @@ def verify_coupled_cert(tag, certs, meta):
 
     G_row = np.zeros(len(y)); G_row[sl_v2m] += lhs_G1
     if include_cpld:
-        G_row[sl_k0gh] += lhs_G1; G_row[sl_c0hh] += 2.0 * lhs_G1
+        if meta["C_pole_weight"] != 1:
+            raise ValueError("Expected the cyclic scalar pole normalization")
+        G_row[sl_k0gh] += lhs_G1
+        G_row[sl_c0hh] += lhs_G1
     bound = -float(G_row @ y)
     y_mono0 = float((T.T @ y[sl_v2m])[0])
     y_u1m_norm = float(np.linalg.norm(y[sl_u1m])) if not M1_zero else 0.0
     ev0_err = abs(float(y[sl_u2.start + uk2.index((0, 0))] - one_k @ y[sl_v2m]))
+
+    groups = check_coupled_equalities(
+        y, n_max, lhs_G1, lhs_c0, one_k, {
+            "Y": sl_u1m, "D": sl_v2m, "K": sl_k0gh, "C": sl_c0hh,
+            "u1": (sl_u1, uk1), "v1": (sl_v1, vk1),
+            "u2": (sl_u2, uk2), "v2": (sl_v2, vk2),
+            "gh_H": (sl_hgh, hkgh), "gh_K": (sl_kgh, kkgh),
+            "hh": (sl_chh, ckhh),
+        })
+    eq_res = max(groups.values())
+    mono = {"D": y_mono0}
+    if include_cpld:
+        mono.update(K=float((T.T @ y[sl_k0gh])[0]), C=float((T.T @ y[sl_c0hh])[0]))
+    if abs(bound-meta["bound"]) > 1e-8*max(1.0, abs(bound)):
+        raise ValueError(f"{tag} inconsistent objective")
 
     m2_grid = list(np.linspace(1.0, 2.0, 25)) + list(np.geomspace(2.1, 1e5, 16))
     J_e = list(range(0, 42, 2)) + [80, 160, 300, 600, 1000]
@@ -204,7 +331,7 @@ def verify_coupled_cert(tag, certs, meta):
     worst = 1e9; worst_at = None
 
     def eval_pt(m2, J):
-        uv = -(ps ** 2); pj = PJ_vec(J, 1.0 + 2.0 * uv / m2, D)
+        uv = -(ps ** 2); pj = grid_polynomial(m2, J, D)
         fs, ft, fst = build_fwd(m2, J, n_max, n_max, D)
         par = 1.0 if (J % 2 == 0) else -1.0
         if M1_zero:
@@ -219,7 +346,7 @@ def verify_coupled_cert(tag, certs, meta):
             else:
                 wo = np.zeros(len(y))
                 wo[sl_v2m] = wt_mat @ (0.5 * ((2 * m2 + uv) / (m2 + uv)) * pj + 0.5 * m2 / (m2 + uv))
-                for ii, (k, rr) in enumerate(uk2): wo[sl_u2.start + ii] = 0.5 * fs[k, rr]
+                for ii, (k, rr) in enumerate(uk2): wo[sl_u2.start + ii] = -0.5 * fs[k, rr]
                 for ii, (k, rr) in enumerate(vk2): wo[sl_v2.start + ii] = 0.5 * fst[k, rr]
                 wR = {4: wo}
         else:
@@ -243,10 +370,7 @@ def verify_coupled_cert(tag, certs, meta):
             for ii, (k, rr) in enumerate(hkgh): w12[sl_hgh.start + ii] = fac12 * fs[k, rr]
             whh = np.zeros(len(y)); whh[sl_c0hh] = wt_mat @ (((2 * m2 + uv) / (m2 + uv)) * pj - 2.0 * (uv * uv) / (m2 * m2 - uv * uv))
             for ii, (k, rr) in enumerate(ckhh):
-                m = k // 2; pref = (1.0 / m2) ** m; pm = pow_inv_1_plus_u(m, rr); pm1 = pow_inv_1_plus_u(m + 1, rr)
-                stv = pref * series_mul(np.array([pm[q] / (m2 ** q) for q in range(rr + 1)]), fs[0, :rr + 1], rr)
-                ttv = pref * series_mul(np.array([pm1[q] / (m2 ** q) for q in range(rr + 1)]), fs[0, :rr + 1], rr)
-                whh[sl_chh.start + ii] = (pref / m2) * (stv[rr] + ttv[rr])
+                whh[sl_chh.start + ii] = hh_moment_direct(m2, J, D, k, rr)
             wgh = np.zeros(len(y)); wgh[sl_k0gh] = wt_mat @ (((2 * m2 + uv) * pj + uv) / (m2 + uv))
             for ii, (k, rr) in enumerate(hkgh): wgh[sl_hgh.start + ii] = ft[k, rr]
             for ii, (k, rr) in enumerate(kkgh): wgh[sl_kgh.start + ii] = fst[k, rr]
@@ -265,7 +389,10 @@ def verify_coupled_cert(tag, certs, meta):
                 nw = nrm(w)
                 if nw is not None:
                     v = float(nw @ y)
-                    if v < worst: worst = v; worst_at = ("R", R, float(m2), J)
+                    if v < worst:
+                        label = {0: "singlet", 1: "even", 4: "odd"}[R] if M1_zero else R+1
+                        worst = v
+                        worst_at = ("R", label, float(m2), J)
             if include_cpld:
                 if J % 2 == 0:
                     mx = max(np.max(np.abs(wR[0])), np.max(np.abs(w12)), np.max(np.abs(whh)))
@@ -301,7 +428,7 @@ def verify_coupled_cert(tag, certs, meta):
                     nw = nrm(w)
                     if nw is not None:
                         v = float(nw @ y)
-                        if v < worst: worst = v; worst_at = ("bR", R, float(b), par)
+                        if v < worst: worst = v; worst_at = ("bR", R+1, float(b), par)
             if include_cpld:
                 for tg, vec in ([("bhh", (sl_c0hh, 2.0)), ("bgh", (sl_k0gh, 2.0))] if par == 0 else [("bgh", (sl_k0gh, 2.0))]):
                     w = np.zeros(len(y)); w[vec[0]] = vec[1] * gk
@@ -336,14 +463,16 @@ def verify_coupled_cert(tag, certs, meta):
                         if nw is not None:
                             het_min = min(het_min, float(nw @ y))
     return {"tag": tag, "bound": bound, "y_mono0": y_mono0, "y_u1m_norm": y_u1m_norm,
+            "eq_res": eq_res, "eq_groups": groups, "leading_powers": mono,
+            "eq_delta_from_run": eq_res - meta["eq_res"],
             "ev0_err": ev0_err, "oos_min": worst, "worst_at": worst_at,
-            "het_state_min": het_min if het_min < 1e8 else None, "passes_Het_g02_1": bool(bound <= 1.0)}
+            "het_state_min": het_min if het_min < 1e8 else None, "objective_below_1": bool(bound <= 1.0)}
 
 
 def main():
-    with open("submission/PC-004192/bootstrap_results.json") as f:
+    with open(HERE / "bootstrap_results.json") as f:
         res = json.load(f)
-    certs = np.load("submission/PC-004192/dual_certs.npz")
+    certs = np.load(HERE / "dual_certs.npz")
     report = []
 
     for m in res["hhhh"]:
@@ -369,11 +498,11 @@ def main():
             if f"{tag}__y" in certs:
                 r = verify_coupled_cert(tag, certs, m)
                 report.append(r)
-                print(f"  [VER] {tag:28s}: bound={r['bound']:+9.4f}  ev0={r['ev0_err']:.2e}  y_m0={r['y_mono0']:.2e}  y_u1m={r['y_u1m_norm']:.2e}  OOS={r['oos_min']:.2e} at {r['worst_at']}")
+                print(f"  [VER] {tag:28s}: bound={r['bound']:+9.4f}  eq_res={r['eq_res']:.2e} ev0={r['ev0_err']:.2e}  y_m0={r['y_mono0']:.2e}  y_u1m={r['y_u1m_norm']:.2e}  OOS={r['oos_min']:.2e} at {r['worst_at']}")
 
-    with open("submission/PC-004192/verification_report.json", "w") as f:
+    with open(HERE / "verification_report.json", "w") as f:
         json.dump(report, f, indent=2)
-    print(f"\nVerified {len(report)} dual certificates -> submission/PC-004192/verification_report.json")
+    print(f"\nResampled {len(report)} dual candidates -> verification_report.json")
 
 
 if __name__ == "__main__":

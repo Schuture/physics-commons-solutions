@@ -1,322 +1,488 @@
-# PC-004192: Coupled Gluon, Graviton, and Mixed Gluon–Graviton Bootstrap Bounds on $G M^2 / g_{\mathrm{YM}}^2$ in 10D $\mathcal{N}=(1,0)$ Theories
+# PC-004192 · Coupled gluon and graviton bounds in 10D $\mathcal N=(1,0)$ theories
 
-## 1. Executive Summary & Scope
+## 1. Result and scope
 
-**Answer.** In the linearized tree-level four-point dispersive S-matrix bootstrap for 10D $\mathcal{N}=(1,0)$ (and more generally $D \ge 4$) supergluon, supergraviton, and mixed gluon–graviton scattering with mass gap $M > 0$:
+Let $Y=g_{\rm YM}^2>0$, $H=8\pi G=\kappa^2\ge 0$ and
+$$x=\sqrt{H M^2/Y}.$$
+The ratio in the problem is $x^2/(8\pi)$. We use gap units $M=1$ below, with the corresponding powers of $M$ absorbed in the couplings.
 
-1. **Exact lower bound:**
-   $$\inf \frac{8\pi G M^2}{g_{\mathrm{YM}}^2} = 0\,,$$
-   achieved identically by the planar Type I open superstring amplitude ($\mathcal{M}^{(1)} = \mathcal{M}^{(1)}_{\mathrm{Type\,I}}$, $\mathcal{M}^{(2)} = \mathcal{M}_{gghh} = \mathcal{M}_{gggh} = \mathcal{M}_{ghgh} = \mathcal{M}_{hhhh} = 0$) for any $SO(N)$, $E_8$, or $E_8 \times E_8$ gauge group and any $D \le 10$ (and approached continuously as $g_s \to 0^+$ in weakly coupled Type I open+closed string theory, where $g_{\mathrm{YM}}^2 \sim g_s$ and $8\pi G \sim g_s^2$).
+**Partial result.** In the reduced linearized four-point bootstrap defined in Section 4, no single valid dual functional at finite truncation yields a finite upper bound on $x^2$ for nonempty data under the following restrictions.
 
-2. **Exact all-orders dual no-go theorem (no finite upper bound):**
-   **No valid dual functional** of the coupled tree-level four-point dispersive bootstrap can produce **any finite upper bound** on $8\pi G M^2 / g_{\mathrm{YM}}^2$ — for **any** finite truncation $(k_{\max}, n_{\max})$, **any** spacetime dimension $D \ge 4$, **any** gauge group $SO(N)$ with $N \ge 4$ (including $SO(32)$), $E_8$, or $E_8 \times E_8$, **any** finite signed Borel smearing measure $\mu$ on $(0, M]$ with $\int_{(0,M]} p^{-2}\,d|\mu|(p) < \infty$ (covering all $L^1$ wavepackets, power-law kernels, delta functions, and finite fixed-$u_j < 0$ evaluations), **any** fixed EFT Wilson coefficients $g_k^{(i)}$, and **even after adding the $2\times 2$ singlet block $(|gg;\mathbf{1}\rangle, |hh;\mathbf{1}\rangle)$, the $2\times 2$ adjoint block $(|gg;\mathrm{adj}\rangle, |gh;\mathrm{adj}\rangle)$, and the nonlinear factorization relation $g_{\mathrm{YM}}\kappa = \sqrt{g_{\mathrm{YM}}^2 \cdot 8\pi G}$**.
+* **EFT normalization.** After eliminating free coefficients and inserting fixed data, $c_{\rm EFT}/g_{\rm YM}^2$ must be independent of $x$. Coefficients may be fixed in absolute units at fixed $M,g_{\rm YM}^2$, or in units of $g_{\rm YM}^2$. **Fixing double-trace ratios $g^{(2)}/(8\pi G)$ is excluded.** This can contribute a term proportional to $x^2$ even if only pole-free sum rules are used. Section 4.1 gives a check with $x^2<0.41361045$ for those additional heterotic inputs.
+* **Crossing.** The basic Corollary excludes the extra $k=0$ rule $X_0$ relating $ghgh(+-)$ to $gghh(+-)$. Section 4.2 proves a combined sign for the two proposed shifts if $X_0$ carries no additional pole and the displayed leading entries are exact. Derivation of the full physical crossing rule and the sign in that system remain open (Section 8, item 4).
+* **Amplitudes and kernels.** We use a gap $M>0$ above the massless multiplets, spin-1 Regge behavior $s\mathcal M^{(1)}\to0$ and spin-2 behavior $\mathcal M\to0$ for the other reduced amplitudes at fixed negative transfer. We specify the allowed leading kernels, including the hypothesis on the $gggh$ entry, in Section 4. Pole smearings are finite signed measures with $\int p^{-2}d|\mu|<\infty$. The argument applies to any finite number of the stated rows.
+* **Channels.** The central example is $SO(32)$ in $D=10$. The color argument also covers the stated $SO(N)$ systems for $N\ge4$, the $E_8$ basis and its factorwise use for $E_8\times E_8$. The Bessel argument works for real $D\ge4$. The pure and mixed pole constraints are combined with positive semidefinite (PSD) blocks on $(gg_{\bf1},hh)$ and $(gg_{\rm adj},gh)$ and $g_{\rm YM}\kappa=\sqrt{YH}$.
 
-   This is proved analytically via **Theorems 1–3 and the Corollary** (Section 4), verified symbolically in SymPy and to $\le 2.94 \times 10^{-39}$ in 40-digit `mpmath`, and confirmed numerically by **16/16** direct upper-bound / feasibility LP–SDPs returning `infeasible` at iteration 0 (Section 6).
+The argument gives $c_Y=0$ and $c_G\ge0$ for the **pole** coefficients. When $c_G=0$, the adjoint block kills the mixed term under the stated kernel hypothesis. Each resulting inequality that is consistent with some $x$ allows every sufficiently large $x$. This conclusion does not give a family of primal amplitudes at arbitrarily large ratios.
 
-3. **Recommended verdict:** `partial` — the exact lower bound `0` and the exact all-orders dual no-go Theorems 1–3 + Corollary are completely proved for the stated linearized 4-pt bootstrap, while no explicit primal $g_{\mathrm{YM}}=0, G>0$ amplitude is constructed for $SO(32)$ ($n_V=496$) or $E_8$ ($n_V=248$), and full 10D $SO(8)$ spinning external-graviton matrices, an $SO(9)$-covariant $D=10$ singlet projection, $SO(3)$, and $ghgh(+-)\!\leftrightarrow\!gghh(+-)$ crossing remain outside scope (see Sections 7–8).
+For unconstrained EFT data and decoupled gravity allowed, the planar Type I amplitude attains the lower endpoint $x^2=0$ for $SO(32)$ (Section 5). This example need not satisfy prescribed EFT data.
 
-**Explicit scope.**
-- Tree-level, weakly coupled four-point amplitudes with mass gap $M > 0$ (set $M = 1$ below), spin-1 Regge behavior for $\mathcal{M}^{(1)}$ ($\lim_{|s|\to\infty} s\mathcal{M}^{(1)} = 0$) and spin-2 Regge behavior for $\mathcal{M}^{(2)}, \mathcal{M}_{gghh}, \mathcal{M}_{ghgh}, \mathcal{M}_{gggh}, \mathcal{M}_{hhhh}$ ($\lim_{|s|\to\infty} \mathcal{M} = 0$). (If $\mathcal{M}^{(1)}$ only has spin-2 Regge behavior, the $k=-1$ sum rule disappears and the no-go theorem is even stronger.)
-- Gauge groups covered by Theorems 1–3: $SO(N)$ for all $N \ge 4$ (with $SO(3)$ excluded because irreps $R = 2, 4, 6$ are absent), $E_8$, and $E_8 \times E_8$.
-- Spacetime dimensions covered by Theorems 1–3: all real $D \ge 4$ (numerical bootstrap runs are in $D = 10$).
-- External states in the coupled numerical SDP: supergluons $g^a$, singlet supergraviton $h$ with internal polarization $e^i$ ($\Phi_V^i$ dilaton/moduli sector, $n_H = 1$ singlet direction), yielding the $2\times 2$ singlet block $(|gg;\mathbf{1}\rangle, |hh;\mathbf{1}\rangle)$ and scalar $gh$ channel. The $2\times 2$ adjoint block $(|gg;5\rangle, |gh;5\rangle)$ is verified analytically and on the 4D heterotic spectrum and is covered by Theorems 1–3 and the Corollary.
-- **Not** included in Theorems 1–3: five- and higher-point nonlinear factorization (cf. [arXiv:2610.12318](https://arxiv.org/abs/2610.12318)), Green–Schwarz anomaly cancellation, modular/UV-completion constraints, full 10D $SO(8)$ spinning external-graviton helicity matrices beyond the scalar/vector/tensor sector tested here, and an explicit check for potential $O(1)$ $s \leftrightarrow t$ crossing sum rules between $ghgh(+-)$ and $gghh(+-)$.
+**Physics still open.** The numerical system uses a scalar polarization model for the singlet and a scalar $gh$ channel. The adjoint example in Section 3 uses four-dimensional helicities. Neither supplies the full ten-dimensional $SO(8)$ external-state and $SO(9)$ massive partial-wave analysis. We leave the corresponding bound, higher-point constraints, anomaly cancellation and UV completion open.
 
 ---
 
-## 2. Exact Coupled 10D $\mathcal{N}=(1,0)$ Setup, Heterotic Normalization, and `2606.09980` Errata
+## 2. Conventions and amplitude checks
 
-### 2.1 Conventions and heterotic tree amplitudes
+### 2.1 Normalization and channel order
 
-Set $\alpha' = 4$ so the first massive closed-string level lies at $M^2 = 1$, with $s + t + u = 0$ and the Virasoro–Shapiro kernel
-$$\mathcal{M}_{\mathrm{VS}}(s, u) = -\frac{\Gamma(-s)\Gamma(-t)\Gamma(-u)}{\Gamma(1+s)\Gamma(1+t)\Gamma(1+u)} = \frac{1}{stu} + 2\zeta(3) + \cdots,$$
-whose residue at $s = n \in \mathbb{N}$ is $-\operatorname{Res}_{s=n}\mathcal{M}_{\mathrm{VS}}(s, u) = R_{\mathrm{VS}}(n, u) = \left[\frac{1}{n!}\prod_{k=1}^{n-1}(u+k)\right]^2$.
+Set $s+t+u=0$. After stripping the supersymmetric kinematic factor, use the single- and double-trace basis of [Boisvert, Knop and Rastelli (BKR), Section 3.1](https://arxiv.org/html/2606.09980v1#S3.SS1). With $\operatorname{Tr}(T^aT^b)=\delta^{ab}$ the three single traces have orderings $abcd,acdb,adbc$, and the double traces have pairings $(ac)(bd),(ad)(bc),(ab)(cd)$. In each triple the arguments are $(s,t),(s,u),(t,u)$. The two functions are symmetric in their arguments, with
+$$
+ \mathcal M^{(1)}(s,u)=-\frac{Y}{su}+g^{(1)}_0+g^{(1)}_1(s+u)+\cdots,\qquad
+ \mathcal M^{(2)}(s,u)=-\frac{H}{t}+g^{(2)}_0+g^{(2)}_1(s+u)+\cdots.
+$$
+Write $\mathbf m=(m_{1,st},m_{1,su},m_{1,tu},m_{2,st},m_{2,su},m_{2,tu})^T$ for the associated spectral coefficients in one partial wave. For $SO(N)$, $n_V=N(N-1)/2$ and the six channel densities are $a=P\mathbf m$, with
+$$
+ P=\begin{pmatrix}
+ (N-1)/2&(N-1)/2&1/2&1&1&n_V\\
+ (N-2)/4&(N-2)/4&1/2&1&1&0\\
+ 0&0&1/2&1&1&0\\
+ 0&0&-1&1&1&0\\
+ -(N-2)/4&(N-2)/4&0&1&-1&0\\
+ 0&0&0&1&-1&0
+ \end{pmatrix}.
+$$
+Rows 1–4 have even spin and rows 5–6 odd spin. The singlet and adjoint are rows 1 and 5. When a color representation splits, we use only the combined channels of this trace system. The signs agree with the explicit $SO(4)$ adjoint projection in [heterotic_and_sumrules.py](heterotic_and_sumrules.py), which gives row 5 as $(-1/2,1/2,0,1,-1,0)$.
 
-Decompose the color-dressed 4-gluon reduced amplitude (after stripping the super-Ward factor $\mathcal{K}_{gggg}$) as in [arXiv:2606.09980](https://arxiv.org/abs/2606.09980) Sec. 3.1:
-$$\mathcal{M}^{abcd}(s,u) = \operatorname{Tr}(T^a T^b T^c T^d)\,\mathcal{M}^{(1)}(s,t) + \operatorname{Tr}(T^a T^c T^d T^b)\,\mathcal{M}^{(1)}(s,u) + \operatorname{Tr}(T^a T^d T^b T^c)\,\mathcal{M}^{(1)}(t,u)$$
-$$\quad + \delta^{ac}\delta^{bd}\,\mathcal{M}^{(2)}(s,t) + \delta^{ad}\delta^{bc}\,\mathcal{M}^{(2)}(s,u) + \delta^{ab}\delta^{cd}\,\mathcal{M}^{(2)}(t,u).$$
-Both $\mathcal{M}^{(1)}(s,u)$ and $\mathcal{M}^{(2)}(s,u)$ are $s \leftrightarrow u$ symmetric, with low-energy expansions
-$$\mathcal{M}^{(1)}_{\mathrm{IR}}(s,u) = -\frac{g_{\mathrm{YM}}^2}{su} + g_0^{(1)} + g_1^{(1)}(s+u) + \cdots, \qquad \mathcal{M}^{(2)}_{\mathrm{IR}}(s,u) = -\frac{8\pi G}{t} + g_0^{(2)} + g_1^{(2)}(s+u) + \cdots.$$
+For the closed-string example take $\alpha'=4$, so $M^2=1$. Use
+$$
+ \mathcal M_{\rm VS}=-\prod_{w=s,t,u}\frac{\Gamma(-w)}{\Gamma(1+w)}
+ =\frac{1}{stu}+2\zeta(3)+\cdots,\qquad
+ R_n(u)=-\operatorname{Res}_{s=n}\mathcal M_{\rm VS}
+ =\left[\frac{1}{n!}\prod_{j=1}^{n-1}(u+j)\right]^2 .
+$$
+The $SO(32)$ heterotic functions with the IR signs above are
+$$
+ \mathcal M^{(1)}_{\rm Het}=-8t\mathcal M_{\rm VS},\qquad
+ \mathcal M^{(2)}_{\rm Het}=-\frac{2su}{1+t}\mathcal M_{\rm VS}.
+$$
+Consequently $Y=8$, $H=2$, $g_{\rm YM}\kappa=4$ and $x^2=1/4$. The regular coefficients start with
+$(g^{(1)}_0,g^{(1)}_1)=(0,16\zeta(3))$ and $(g^{(2)}_0,g^{(2)}_1)=(2,2)$. These amplitudes fix both pole strengths separately. Section 4.1 only prescribes ratios of regular coefficients to the corresponding pole strengths.
 
-With $\alpha' = 4$ ($M^2 = 1$), the 10D $SO(32)$ heterotic string tree amplitudes are:
-- **Pure gluon ($gggg$):**
-  $$\mathcal{M}^{(1)}_{\mathrm{Het}}(s,u) = -8t\,\mathcal{M}_{\mathrm{VS}}(s,u), \qquad \mathcal{M}^{(2)}_{\mathrm{Het}}(s,u) = -\frac{2su}{1+t}\,\mathcal{M}_{\mathrm{VS}}(s,u),$$
-  giving $g_{\mathrm{YM}}^2 = 8$, $g_0^{(1)} = 0$, $g_1^{(1)} = 16\zeta(3) \approx 19.23291$, $8\pi G = 2$, $g_0^{(2)} = 2$, $g_1^{(2)} = 2$, and $g_{\mathrm{YM}}\kappa = \sqrt{g_{\mathrm{YM}}^2 \cdot 8\pi G} = 4$. Hence the dimensionless heterotic ratio is
-  $$\left.\frac{8\pi G M^2}{g_{\mathrm{YM}}^2}\right|_{\mathrm{Het}} = \frac{1}{4}\,.$$
-  (This matches [arXiv:2606.09980](https://arxiv.org/abs/2606.09980) Eq. (57) and [arXiv:2610.12318](https://arxiv.org/abs/2610.12318) Eq. (82), where $xr = g^2/(\kappa^2 M^2) = 4$.)
-- **Pure graviton ($hhhh$, reduced):**
-  $$\mathcal{M}_{hhhh}^{\mathrm{Het}}(s,u) = -2\left(\frac{tu}{1+s} + \frac{su}{1+t} + \frac{st}{1+u}\right)\mathcal{M}_{\mathrm{VS}}(s,u) = -2\left(\frac{1}{s}+\frac{1}{t}+\frac{1}{u}\right) + 6 + \cdots$$
-  ($8\pi G = 2$, $g_0^{hh} = 6$, so $g_0^{hh}/(8\pi G M^2) = +3$; Type II has $g_0^{hh} = 0$).
-- **Two-gluon two-graviton ($gghh$):** In the 4D polarization basis ($g_1^- g_2^- h_3 h_4$ after stripping $\langle 12\rangle^2$), Koba–Nielsen ratios $L(a,b)/\mathcal{M}_{\mathrm{VS}}$ verified symbolically in [heterotic_and_sumrules.py](file://heterotic_and_sumrules.py) give:
-  - Internal polarization ($e_3^i e_4^j$): $\delta^{ab}\delta^{ij}\left(-\frac{2tu}{1+s}\right)\mathcal{M}_{\mathrm{VS}}(s,u)$ (note identical $s$-channel residue to the double-trace $s$-channel term in $\mathcal{M}^{(2)}_{\mathrm{Het}}(t,u)$!).
-  - Opposite helicity ($h_3^+ h_4^-$): $\mathcal{M}_{gghh}^{+-} = -([23]\langle 14\rangle)^2 \mathcal{M}_{\mathrm{VS}}$ (equivalently in our script's label convention, $-(\langle 41\rangle [13])^2 \mathcal{M}_{\mathrm{VS}}$, verified to `max_gghh_pm_formula_err = 1.08e-15`).
-  - Same helicity ($h_3^+ h_4^+$): $[34]^2\left(-\frac{tu}{1+s}\right)\mathcal{M}_{\mathrm{VS}}$ (`max_gghh_pp_formula_err = 5.49e-15`).
-- **Three-gluon one-graviton ($gggh(+)$):** Verified to `max_gggh_formula_err = 3.08e-15` and gauge/reference-spinor invariance `max_gauge_and_ref_err = 6.83e-14` across 4 random complex 4D spinor-helicity seeds (7, 19, 31, 53):
-  $$\mathcal{M}_{gggh}^{abc}(1^-,2^-,3^+,4^+) \propto g_{\mathrm{YM}}\kappa\, f^{abc}\,[14][24]\langle 12\rangle\,\mathcal{M}_{\mathrm{VS}}(s,u),$$
-  totally antisymmetric in $(1,2,3)$ and coupling the adjoint gluon pair $|gg;5\rangle$ to $|gh;5\rangle$ (channel $R = 5$ of $SO(N)$).
-- **Fixed-$t$ $k=0$ sum rules verified on heterotic** (`t = -0.3`, `n < 120`, [heterotic_summary.json](file://heterotic_summary.json)):
-  - $ghgh(+-)$: $\mathrm{LHS} = 6.666667$, $\mathrm{RHS}_{n<120} = 6.442161$.
-  - $gggh(+)$: $\mathrm{LHS} - \mathrm{Res}_{-t} = 3.333333$ ($\mathrm{Res}_{-t} = -3.333333$, $\mathrm{Res}_{s=1} = 1.0$, $\mathrm{Res}_{u=1} = 0.7$), $\mathrm{RHS}_{n<120} = 3.22108$.
-- **Sum-rule & `C_1` checks** (`n < 35`, $SO(32)$ heterotic; `n < 40`, Type I):
-  - Heterotic $C_1 M^6 / g_{\mathrm{YM}}^2 = 38.973$ (`2606.09980` Eq. (77): `38.9`).
-  - Heterotic $g_1^{(1)} = 19.226191$ (exact $16\zeta(3) = 19.23291$), $g_1^{(2)} = 2.0$, $g_0^{(2)} = 2.0$.
-  - Type I $C_1 M^6 / g_{\mathrm{YM}}^2 = 50.627$ (`2606.09980` Eq. (77): `50.6`).
+### 2.2 Mixed amplitudes and checks on the spectrum
 
-### 2.2 Explicit $SO(4)$ check of projectors
+For the internal-polarization model define
+$$
+ f(s;t,u)=-\frac{2tu}{1+s}\mathcal M_{\rm VS}.
+$$
+The $gghh$ entry is $\delta^{ab}\delta^{ij} f(s;t,u)$. The $gh$ amplitude is obtained by permuting the labels. The scalar $hhhh$ entry for one direction is the cyclic sum of $f$, whose expansion is $-2(1/s+1/t+1/u)+6+\cdots$. In this convention $g_0^{hh}/H=3$ in gap units. This is a particular projection.
 
-Using explicit normalized $SO(4)$ generators in [heterotic_and_sumrules.py](file://heterotic_and_sumrules.py) (`P5^{abdc} = (1/(N-2)) f^{abi} f^{cdi}`), we confirm exact agreement with `2606.09980` Eqs. (48)–(49):
-$$P_5\text{ coeffs: } (m_{1,st}, m_{1,su}, m_{1,tu}, m_{2,st}, m_{2,su}, m_{2,tu}) = (-1/2,\,+1/2,\,0,\,+1,\,-1,\,0).$$
+The four-dimensional spinor-helicity tests also include non-internal polarizations. In the labels of the script, after removing the common factors, the tested $gghh$ kinematic factors multiplying $\mathcal M_{\rm VS}$ are $-(\langle41\rangle[13])^2$ for opposite helicities and $-[34]^2tu/(1+s)$ for equal positive helicities. The $gggh$ factor is proportional to $g_{\rm YM}\kappa f^{abc}[14][24]\langle12\rangle$. The four seeds $7,19,31,53$ give maximum absolute discrepancies $1.08\times10^{-15}$, $5.49\times10^{-15}$ and $3.08\times10^{-15}$, respectively. Gauge and reference-spinor differences are at most $6.84\times10^{-14}$. See [heterotic_summary.json](heterotic_summary.json).
 
-### 2.3 Four verified discrepancies / typos in `arXiv:2606.09980`
+At $t=-0.3$, the residues of $-s\mathcal M_{\rm VS}$ at $s=n$ and $s=-n-t$ add to $(2n+t)R_n(-n-t)$. Both residues are positive at $n=1$, giving $1$ and $0.7$. Let $b_n=n^2 R_n(-n-t)$. Then $b_1=1$, $b_{n+1}=(1+t/n)^2 b_n$ and
+$$
+ b_n-b_{n+1}=-t(2n+t)R_n(-n-t).
+$$
+Thus $b_n\to0$ for this $t$ and the tail from $n=120$ on is $-b_{120}/t$. The $ghgh$ test has twice this normalization.
 
-1. **Eqs. (18)–(19):** At $\alpha' = 4$, Eq. (18) equals $-\left(\frac{tu}{1+s}+\frac{su}{1+t}+\frac{st}{1+u}\right)\mathcal{M}_{\mathrm{VS}} = \frac{1}{2}\mathcal{M}_{hhhh}^{\mathrm{Het}}$, expanding as $-\left(\frac{1}{s}+\frac{1}{t}+\frac{1}{u}\right) + 3 + 2(1+\zeta(3))(s^2+su+u^2)+\cdots$ ($8\pi G = 4/\alpha' = 1$, $g_0 = 3$). Multiplying by 2 gives $8\pi G = 8/\alpha' = 2$ and $g_0 = 6$ (matching Eq. (57)'s $8\pi G = 8/\alpha'$ and Eq. (19)'s $g_0 = 6$), whereas Eq. (19) prints $8\pi G = 1/\alpha'$.
-2. **Eqs. (30) & (34):** Omit the factor of $2$ on $8\pi G / p^2$ relative to Eq. (29) ($-\frac{2}{u}8\pi G + g_0 = \langle\cdots\rangle$). Using the exact Eq. (29) factor of $2$, our pure-$hhhh$ SDP reproduces Eq. (37)'s $-7.08$ as $-7.0841$ at $(k_{\max}, n_{\max}) = (7, 8)$.
-3. **Eq. (56):** Both $\mathcal{M}_{\mathrm{Het}}^{(1)} = 2\alpha' t\,\mathcal{M}_{\mathrm{VS}}$ and $\mathcal{M}_{\mathrm{Het}}^{(2)} = \frac{\alpha'^2 su}{8(1+\alpha't/4)}\mathcal{M}_{\mathrm{VS}}$ carry the opposite overall sign relative to Eqs. (17), (55), and (57). Including the overall minus sign reproduces $g_{\mathrm{YM}}^2 = 128/\alpha'^2$, $g_0^{(1)} = 0$, $g_1^{(1)} = 4\zeta(3)\alpha'$, $8\pi G = 8/\alpha'$, $g_0^{(2)} = 2$, $g_1^{(2)} = \alpha'/2$ and positive spectral residues identically.
-4. **Eq. (80), $\mathcal{Y}_{1,0}^{(1)}$ entry $R=3$:** Printed as $20 - \mathcal{J}^2$; the exact entry is $-\mathcal{J}^2 - 20$. At $D=10, J=4$ ($\mathcal{J}^2 = 44$), our SymPy evaluation gives $\{1\!:\!0,\, 2\!:\!-22,\, 3\!:\!32,\, 4\!:\!-10,\, 5\!:\!20,\, 6\!:\!-20\} = -\frac{1}{2}[0, 44, -64, 20, -40, 40]$. On the $SO(32)$ heterotic spectrum (`n < 35`), the corrected sum evaluates to `0.0`, while the paper's `20 - J^2` gives `17.014141`. (Separately, in Eq. (79) for $g_1^{(2)}$, the coefficient `308/155` is exact — giving `g_1^{(2)} = 2.00000000` on $SO(32)$ heterotic — whereas `312/155` in Eq. (80) gives `2.00182948`.)
+| Fixed-transfer check | Pole side | Sum for $1\le n<120$ | Tail |
+|---|---:|---:|---:|
+| $gggh(+)$ | 3.333333 | 3.221080 | 0.112253 |
+| $ghgh(+-)$ | 6.666667 | 6.442161 | 0.224506 |
+
+These are separate residue checks. They do not determine the extra crossing row $X_0$.
+
+The four-gluon moments on the heterotic spectrum through $n=34$ give $C_1M^6/Y=38.973$ in BKR's notation, $g_1^{(1)}=19.226191$ (full expansion $16\zeta(3)\simeq19.232910$), $g_1^{(2)}=2.00000000$ and $g_0^{(2)}=2.00000000$. For Type I through $n=39$, the same $C_1$ ratio is $50.627$.
+
+### 2.3 Matching the reference conventions
+
+The following comparisons use [BKR v1](https://arxiv.org/html/2606.09980v1). They specify the choices needed to reproduce the calculations.
+
+1. The pole structure in Eq. (15) is $H(s/(tu)+t/(us)+u/(st))=-2H(1/s+1/t+1/u)$. For a cyclic scalar amplitude with $f\sim-H/s$, the pole is instead $-H(1/s+1/t+1/u)$. Denote the coefficient multiplying $-H\sum 1/s$ by $\omega$. We use $\omega=1$ in the coupled scalar model and $\omega=2$ in the separate Eq. (15) benchmark. At $\alpha'=4$ the numerator of Eq. (18) times $\mathcal M_{\rm VS}$ gives half the cyclic expression of Section 2.2, hence $-\sum 1/s+3+\cdots$. In the convention of Eq. (15) this corresponds to $H=1/2$ and $g_0=3$. Eq. (19) lists $H=1/4$ and $g_0=6$. We use the explicit expansion.
+2. The improved gravity row in Eq. (29) has $2H/p^2$ for $u=-p^2$. Eqs. (30) and (34) use a factor of one. For the standalone Eq. (37) comparison we follow Eq. (29).
+3. With the sign of Eq. (17), the two positive prefactors in Eq. (56) reverse the massless residues relative to Eqs. (55) and (57). The signs in Section 2.1 give $Y=8$ and $H=2$ as in Eq. (57).
+4. For $\mathcal Y_{1,0}^{(1)}$ in Eq. (80), write $L=J(J+7)$ at $D=10$. The residue in Eq. (71) gives $(0,L,-L-20,20,4-L,L-4)$ in the normalization of Eq. (80). The printed third entry is $20-L$. For $J=4$ the two entries are $-64$ and $-24$. On the heterotic spectrum through $n=34$ the corrected null evaluates to zero to the displayed precision, compared with $17.014141$ for the printed one. The $308/155$ in Eq. (79) and $312/155$ in Eq. (80) belong to different rows.
 
 ---
 
-## 3. Positivity & Saturation of the $2\times 2$ Singlet and Adjoint PSD Blocks on Heterotic
+## 3. Tests of the two matrix blocks
 
-All numerical checks below are recorded in [heterotic_summary.json](file://heterotic_summary.json).
+### 3.1 Singlet
 
-### 3.1 $2\times 2$ singlet block $(|gg;\mathbf{1}\rangle, |\Phi_V^i \Phi_V^i;\mathbf{1}\rangle)$: $D=4$ vs. $D=10$
+Use $a_s$ for the partial-wave coefficient of the $s$-channel residue of $f(s;t,u)$, $a_{tu}$ for those of its two crossed terms added together and $a_{\rm tr}$ for the single-trace contribution to the gluon singlet. The scalar model with $n_H$ internal directions tests
+$$
+ \rho_{\bf1}(n,J)=
+ \begin{pmatrix}
+ n_V a_s+a_{tu}+a_{\rm tr}&\sqrt{n_V n_H}\,a_s\\
+ \sqrt{n_V n_H}\,a_s& n_H a_s+a_{tu}
+ \end{pmatrix}\succeq0.
+$$
+At $(n,J)=(1,0)$, $a_s=-(D-2)/(4(D-1))$, $a_{tu}=4$ and $a_{\rm tr}=4(N-2)$. This gives
+$$\det\rho_{\bf1}(1,0)=(N-1)\left[16-\frac{D-2}{D-1}\left(\frac N2+n_H\right)\right].$$
 
-With $n_V = N(N-1)/2$ gauge bosons and $n_H$ internal-scalar directions ($i = 1,\dots,n_H$), the singlet partial-wave matrix is
-$$M_{\mathbf{1}}(n,J) = \begin{pmatrix} n_V a_s + a_{tu} + a_1 & \sqrt{n_V n_H}\, a_s \\ \sqrt{n_V n_H}\, a_s & n_H a_s + a_{tu} \end{pmatrix} \succeq 0.$$
-At $(n=1, J=0)$, we find the exact closed-form determinant:
-$$\det M_{\mathbf{1}}(1,0) = (N-1)\left[16 - \frac{D-2}{D-1}\left(\frac{N}{2} + n_H\right)\right].$$
-- **In $D = 4$** ($S^2$, where internal polarizations $e^i \in \mathbb{R}^6$ remain strictly orthogonal to $p_1,\dots,p_4$): $SO(32)$ heterotic satisfies $M_{\mathbf{1}}(n,J) \succeq 0$ for all $n=1,\dots,8$ and $n_H = 1, 6, 8$, with **exact rank-1 saturation** $\det M_{\mathbf{1}}(1,0) = 0$ at $n_H = 8$, where $N/2 + n_H = 16 + 8 = 24 = c_L^{\mathrm{transverse}}$.
-- **In $D = 10$** ($S^8$, naive Gegenbauer projection with fixed $e^i$ breaks $SO(9)$ transversality): $SO(32)$ heterotic passes pure $4g$ ($R=1,\dots,6$, $n=1,\dots,6$; $SO(33)$ fails at $(3,0)$ with $-0.00466$), **but fails** the naive $n_H = 1$ singlet block at $(n=2, J=0)$ ($\det = -124/2673 \approx -0.04639$) and $(n=3, J=0)$ ($\det \approx -0.001004$). By contrast, $E_8$ heterotic ($n_V = 248$) passes both pure $4g$ ($n=1,\dots,6$) and $n_H = 1$ singlet ($n=1,\dots,6$) in both $D = 4$ and $D = 10$. (In our $D=10$ numerical SDP runs below, the $n_H = 1$ singlet block is retained only as an extra positivity constraint; because our No-Go theorem holds with or without it, it strengthens the dual test without affecting the obstruction.)
-- Note also $D=6, 8, 9$ for $SO(32), n_H = 1$: `violations = []` across $n=1,\dots,8$ (while $n_H=6$ fails in $D=6,8,9,10$).
+* In $D=4$, the $SO(32)$ checks through $n=8$ found no violations for $n_H=1,6,8$. The last value is a formal multiplicity test, with zero determinant at $(1,0)$. Six internal directions are available for the four-dimensional kinematics.
+* In $D=10$, exact polynomial projections for $SO(32)$ give nonnegative pure-gluon residues in all six channels through $n=6$. The **naive fixed-polarization** singlet with $n_H=1$ fails already at $(2,0)$ and $(3,0)$, with determinants $-124/2673$ and $-31/30888$. At $(2,0)$ both diagonals equal $62/297$ and $a_s=-4/297$. The fixed internal direction does not define a covariant ten-dimensional projection. A negative determinant in this test is not an exclusion of the heterotic string.
+* Other finite checks include a negative gluon singlet at $(3,0)$ for $SO(33)$ in $D=10$ (about $-0.00466$). The $E_8$ model has no observed negative gluon coefficient through $n=6$ in $D=10$ or negative $n_H=1$ singlet determinant through that level in $D=4,10$. For $SO(32)$ and $n_H=1$ the $D=6,8,9$ tests through $n=8$ found no violations.
 
-### 3.2 $2\times 2$ adjoint block $(|gg;5\rangle, |gh;5\rangle)$ in $D = 4$
+The output under `psd_blocks.SO32_D10_exact` in [heterotic_summary.json](heterotic_summary.json) uses rational polynomial decomposition. The other scans described above use quadrature at the cutoffs indicated.
 
-Projecting onto Wigner functions $d^J_{00}(x), d^J_{01}(x), d^J_{11}(x)$ for $SO(32)$ heterotic across $n=1,\dots,6$ and all $J \le 2n-1$: every matrix is PSD ($a_{gg} \ge 0$, $a_{gh} \ge 0$, $a_{gg}a_{gh} \ge a_{\mathrm{mix}}^2$), and the Cauchy–Schwarz ratio $a_{\mathrm{mix}}^2/(a_{gg}a_{gh})$ equals **exactly `1.0`** on the entire leading Regge trajectory $(n, J=2n-1)$ for all $n=1,\dots,6$ (while strictly $<1$ on subleading trajectories, e.g. `0.15` at $(2,1)$, `0.25974026` at $(3,3)$, `0.45023444` at $(6,9)$).
+### 3.2 Adjoint
+
+For the $D=4$ helicity test of $SO(32)$, project onto $d^J_{00},d^J_{01},d^J_{11}$ for $(gg_{\rm adj},gh)$. For $n=1,\dots,6$ the computed matrices satisfy the PSD inequalities within the tolerances in [heterotic_and_sumrules.py](heterotic_and_sumrules.py). The ratio $a_{\rm mix}^2/(a_{gg}a_{gh})$ at $(n,J)=(2,1),(3,3),(6,9)$ is $0.15,0.25974026,0.45023444$, respectively.
+
+On the leading spins $J=2n-1$ in this test the ratio is one. To see the equality, let $c$ be the coefficient of the top power of the scattering cosine in $R_n$ and let $l=2^{-J}\binom{2J}{J}$, $m=2^{1-J}\binom{2J}{J-1}$ be the leading coefficients of the Legendre polynomial and the two degree-$J-1$ Jacobi polynomials used in the script. Comparing top powers, with the elementary angular factors of $d^J_{01},d^J_{11}$ removed, gives
+$$
+ a_{gg}=2(N-2)n^3 c/l,\qquad
+ a_{gh}=2n^4 c/m,\qquad
+ a_{\rm mix}=\sqrt{8(N-2)}\,n^{7/2}\sqrt{J/(J+1)}\,c/m.
+$$
+The ratio is $2Jl/[(J+1)m]=1$. This four-dimensional check does not fix the ten-dimensional mixed dispersive kernels.
 
 ---
 
-## 4. Exact All-Orders Dual No-Go Theorems (Theorems 1–3 & Corollary)
+## 4. Dual obstruction in the reduced system
 
-Full symbolic and 40-digit `mpmath` proofs are implemented in [prove_nogo.py](file://prove_nogo.py) with exact outputs saved in [nogo_certificates.json](file://nogo_certificates.json).
+### Setup and assumptions on the rows
 
-### Setup of a general dual functional
+The statement concerns the following class of linear combinations of sum rules. We list the large-mass inputs explicitly since additional rows of the same order could change the argument. In particular **the extra $ghgh(+-)\leftrightarrow gghh(+-)$ crossing rule $X_0$ is absent**.
 
-Consider any finite-truncation dual functional $L$ of the coupled tree-level four-point dispersive bootstrap:
-- Finite signed Borel smearing measures $\mu_\alpha$ on $(0, M]$ satisfying $\int_{(0,M]} p^{-2}\,d|\mu_\alpha|(p) < \infty$ (encompassing all $L^1$ wavepackets, power laws $p^{k+1/2}$, $f_\infty = \delta(p-M)$, and finite sums of fixed-$u_j = -p_j^2 < 0$ evaluations) paired with the $k=-1$ sum rule $\mathcal{U}_{-1}^{(1)}$ (if spin-1 Regge is assumed) and the $k=0$ sum rules $\mathcal{U}_0^{(1)}, \mathcal{V}_0^{(1)}, \mathcal{U}_0^{(2)}, \mathcal{V}_0^{(2)}, \mathcal{K}_0^{gh}, \mathcal{C}_0^{hh}$ (plus optionally $\mathcal{M}_{gggh}$ $k=0$ smeared by $\mu_{\mathrm{mix}}$).
-- Arbitrary finite linear combinations of $k \ge 1$ dispersive sum rules and null constraints (all of which decay at least as $O(m^{-2})$ at fixed $b = 2J/m$ as $m \to \infty$, and vanish on the massless poles).
-- Optional linear equalities fixing arbitrary EFT couplings $g_k^{(i)}$ to prescribed values.
+For each allowed mass and partial wave, tree-level factorization gives a Gram matrix $\rho_{ij}=\sum_\alpha v_{i\alpha}v_{j\alpha}^*$ of on-shell couplings to the heavy states $\alpha$. Here $i,j$ label external pairs with the same conserved quantum numbers. Use the two blocks
+$$
+ \rho_{\bf1}=\begin{pmatrix}\rho_{gg,gg}^{1}&\rho_{gg,hh}\\
+ \rho_{hh,gg}&\rho_{hh,hh}\end{pmatrix},\qquad
+ \rho_{\rm adj}=\begin{pmatrix}\rho_{gg,gg}^{\rm adj}&\rho_{gg,gh}\\
+ \rho_{gh,gg}&\rho_{gh,gh}\end{pmatrix}
+$$
+and nonnegative scalar densities for the remaining channels. A sum rule equates an IR linear form to a positive-measure sum/integral of $\operatorname{tr}(W\rho)$ and scalar pairings. For example, the off-diagonal terms of a real symmetric block contribute $2W_{12}\rho_{12}$. A valid dual combination has $W\succeq0$ on each block and nonnegative weights on all scalar channels at **every** allowed $(m,J)$, including the diagonal entries for both spin parities where present. This yields
+$$0\le c_Y Y+c_G H+c_{\rm mix}\sqrt{YH}+c_{\rm EFT}.$$
+Here $c_Y$ and $c_G$ denote the coefficients from the gauge and gravity **poles only**, before any EFT substitution. Free Wilson coefficients must be eliminated. We permit fixed inputs in the Corollary only when $c_{\rm EFT}/Y$ is independent of $x$.
 
-Validity requires that for every heavy state $(m^2 \ge M^2, J)$:
-- Every pure scalar channel $R$ satisfies $W_R(m^2, J) \ge 0$ (even $J$ for symmetric irreps, odd $J$ for antisymmetric irreps).
-- Every $2\times 2$ PSD block yields a PSD dual matrix $\begin{pmatrix} W_{11} & W_{12} \\ W_{12} & W_{22} \end{pmatrix} \succeq 0$; **in particular its diagonal entries satisfy $W_{11}(m^2, J) \ge 0$ and $W_{22}(m^2, J) \ge 0$ individually**.
-- Evaluating on the massless poles yields the low-energy inequality
-  $$0 \le c_Y\, g_{\mathrm{YM}}^2 + c_G\,(8\pi G) + c_{\mathrm{mix}}\,(g_{\mathrm{YM}}\kappa) + c_{\mathrm{EFT}},$$
-  where $c_{\mathrm{EFT}}$ collects any fixed higher-derivative couplings (absent when testing homogeneous bounds on $8\pi G M^2 / g_{\mathrm{YM}}^2$).
+Take any finite truncation with the following properties.
 
-Let $\nu = (D-4)/2 \ge 0$ and define the normalized Bessel kernel
-$$g_\nu(x) \equiv \Gamma(\nu+1)\frac{J_\nu(x)}{(x/2)^\nu}, \qquad g_\nu(0) = 1,\quad |g_\nu(x)| \le 1,\quad \lim_{x\to\infty} g_\nu(x) = 0.$$
-In the impact-parameter limit $m \to \infty$ with $b = 2J/m \ge 0$ fixed, $\mathcal{P}_J^{(D)}(1 - 2p^2/m^2) \to g_\nu(bp)$, and the normalized Bessel transform of a measure $\mu$ is $h_\mu(b) = \int_{(0,M]} g_\nu(bp)\,d\mu(p)$.
+* Pole rows can be paired with finite signed Borel measures on $(0,1]$ satisfying $\int p^{-2}d|\mu|(p)<\infty$, with $u=-p^2$. This includes integrable densities with this weighted moment, for example $p^{k+1/2}dp$ for integers $k\ge1$, and point evaluations at positive $p$ wherever the row is defined. We require well-defined pairings, using removable endpoint limits when appropriate.
+* The $gggg$ rows are the $\mathcal U_k^{(i)},\mathcal V_k^{(i)}$ fixed-transfer contours of [Boisvert, Knop and Rastelli, Section 3.2](https://arxiv.org/html/2606.09980v1#S3.SS2). The unique growing diagonal row is $\mathcal U^{(1)}_{-1}$, the only source of $c_Y$. The remaining leading rows are the four $k=0$ rows, including the improved graviton row $\mathcal V_0^{(2)}$. The latter is denoted by $D$ as a subscript. We allow regular forward Taylor coefficients for the pole-free rows. Higher rows and nulls are included when their leading parts have the displayed channel structure and the remainder is $o(1)$ at fixed $b=2J/m$. In particular fixed finite forward moments with $k\ge1$ are $O(m^{-2k})$ there.
+* Use $K=\mathcal K_0^{gh}$ and $C=\mathcal C_0^{hh}$ for the other pole rows. In the reduced system the $gh$ diagonal has limit $2h_K$ in both parities and the $hh$ diagonal has limit $2h_C$. No other row changes these limits. The coefficients of $H/p^2$ in $(D,K,C)$ are $(1,1,\omega)$, with $\omega=1$ in the cyclic scalar model and $\omega=2$ for the gravity convention of Eq. (15) of the reference. See Sections 2.3 and 6. Both are positive. No assumption on the sign of the singlet off-diagonal entry is needed.
+* **Mixed-kernel hypothesis.** If a $gggh$ pole row is used, we require that after cancellation of growing terms the adjoint off-diagonal has a finite limit $W_{\rm mix}(b)$ that detects this pole, in the sense $W_{\rm mix}\equiv0\Rightarrow c_{\rm mix}=0$. One sufficient kernel form is given below. Without this row $c_{\rm mix}=0$ directly. PSD bounds the size of the off-diagonal once the diagonals are bounded. The detection property is a separate hypothesis for a spinning extension. We do not infer it for general ten-dimensional helicities from the four-dimensional residue tests.
+
+For $\nu=(D-4)/2\ge0$ write
+$$g_\nu(z)=\Gamma(\nu+1)\frac{J_\nu(z)}{(z/2)^\nu},\qquad
+h_\mu(b)=\int_{(0,1]}g_\nu(bp)\,d\mu(p),\qquad
+h_i=h_{\mu_i}\quad\text{for each smeared row }i.$$
+In particular $h_K$ is the transform **before** the diagonal factor of two. The kernel is the Fourier transform of a probability density proportional to $(1-t^2)^{\nu-1/2}$ on $-1<t<1$, as follows by expanding the exponential and integrating its even powers. Thus $g_\nu(0)=1$, $|g_\nu|\le1$ and $g_\nu(z)\to0$ as $z\to+\infty$. At fixed $b=2J/m$, the normalized Gegenbauer polynomial $\mathcal P_J^{(D)}(1-2p^2/m^2)$ tends to $g_\nu(bp)$. Indeed its $u^r$ coefficient is
+$$\frac{\prod_{j=0}^{r-1}(J-j)(J+D-3+j)}{m^{2r}r!(\nu+1)_r}
+\longrightarrow \frac{(b/2)^{2r}}{r!(\nu+1)_r}.$$
+The series at $u=-p^2$ is dominated for bounded $J/m$ and $p\le1$ by a summable series since $(J-j)(J+D-3+j)\le J(J+D-3)$ for $0\le j<J$. Either parity can approach any $b$, including $b=0$ by fixed spin. These limits commute with finite smearings of the displayed kernels.
+
+We will also use injectivity. Vanishing of $h_\mu$ on $b\ge0$ sets all moments $\int p^{2r}d\mu$ to zero by its Taylor series at zero. Polynomials in $p^2$ are dense on $[0,1]$ because $p\mapsto p^2$ is a homeomorphism there. Extending the measure by zero at zero proves $\mu=0$.
+
+In particular the mixed-kernel hypothesis holds if the only surviving mixed pole row has
+$$
+ W_{\rm mix}(b)=b^q\int_{(0,1]} g_{\nu+q}(bp)\,w(p)\,d\mu_{\rm mix}(p)
+$$
+with $q\ge0$, $w$ nonzero on the support, $w\mu_{\rm mix}$ finite and $c_{\rm mix}$ linear in this same smearing measure. If the left side vanishes for $b>0$, divide by $b^q$ and use continuity and injectivity for $\nu+q$. This forces $w\mu_{\rm mix}=0$ and hence $\mu_{\rm mix}=0$. With more independent leading kernels one must check this implication anew.
+
+[prove_nogo.py](prove_nogo.py) checks the color algebra symbolically and the integral identity at sample points. The limiting and measure arguments are given here.
 
 ### Theorem 1 (Exact vanishing of $c_Y$)
 
-*For any valid dual functional $L$ in any $D \ge 4$, any $SO(N)$ with $N > 2$, and $E_8$ (or $E_8 \times E_8$), the $k=-1$ smearing measure vanishes identically: $\mu_{\mathcal{U}_{-1}^{(1)}} \equiv 0$, and hence $c_Y = \int_{(0,M]} p^{-2}\,d\mu_{\mathcal{U}_{-1}^{(1)}}(p) = 0$.*
+*In the stated dual class for $D\ge4$ and either $SO(N)$ ($N\ge4$) or the factorwise $E_8$ system below, the $k=-1$ measure vanishes, $\mu_{\mathcal{U}_{-1}^{(1)}} \equiv 0$, and hence $c_Y = \int_{(0,1]} p^{-2}\,d\mu_{\mathcal{U}_{-1}^{(1)}}(p) = 0$.*
 
-**Proof.** Inverting the $6\times 6$ $SO(N)$ crossing matrix for $(m_{1,st}, m_{1,su}, m_{1,tu}, m_{2,st}, m_{2,su}, m_{2,tu})$ in terms of channel densities $(a_1,\dots,a_6)$ (with parity $\eta_R = (+,+,+,+,-,-)$), the unique $O(m^2)$ sum rule at fixed $b = 2J/m$ is $\mathcal{U}_{-1}^{(1)}$ with coefficient vector $u^{(-1)} = \operatorname{coeff}(m_{1,su} - \eta_R m_{1,tu})$:
+**Proof.** In the $SO(N)$ system take $\eta_R=(+,+,+,+,-,-)$ and invert $P$ of Section 2.1. At fixed $b=2J/m$, the unique growing diagonal row $\mathcal U_{-1}^{(1)}$ has the channel coefficients of $m_{1,su}-\eta_R m_{1,tu}$,
 $$u^{(-1)}_{SO(N)} = \left(0,\;\frac{2}{N-2},\;-\frac{2(N+1)}{3(N-2)},\;\frac{2}{3},\;\frac{2}{N-2},\;-\frac{2}{N-2}\right).$$
 Both $R = 2$ (even $J$, $u_2 = \frac{2}{N-2} > 0$) and $R = 6$ (odd $J$, $u_6 = -\frac{2}{N-2} < 0$) are **pure scalar channels**, untouched by either the singlet ($R=1$) or adjoint ($R=5$) $2\times 2$ blocks. Taking $m \to \infty$ with fixed $b = 2J/m$ and dividing $W_2, W_6 \ge 0$ by $m^2$ yields
 $$+\frac{2}{N-2}\,h_{\mathcal{U}_{-1}^{(1)}}(b) \ge 0 \quad \text{and} \quad -\frac{2}{N-2}\,h_{\mathcal{U}_{-1}^{(1)}}(b) \ge 0 \qquad \forall\, b \ge 0.$$
-Thus $h_{\mathcal{U}_{-1}^{(1)}}(b) \equiv 0$ for all $b \ge 0$. By injectivity of the Hankel transform on finite signed Borel measures on $(0, M]$, $\mu_{\mathcal{U}_{-1}^{(1)}} \equiv 0$, so $c_Y = 0$.
+Thus $h_{\mathcal{U}_{-1}^{(1)}}(b) \equiv 0$ for all $b \ge 0$. By injectivity on $(0,1]$ as shown above, $\mu_{\mathcal{U}_{-1}^{(1)}} \equiv 0$, so $c_Y = 0$.
 
-For $E_8$ ($\mathbf{248}\otimes\mathbf{248} = (\mathbf{1}\oplus\mathbf{3875}\oplus\mathbf{27000})_S \oplus (\mathbf{248}\oplus\mathbf{30380})_A$, with $T_1\!\cdot\!T_2 / C_2(\mathrm{adj}) = (-1, -1/5, +1/30, -1/2, 0)$), [prove_nogo.py](file://prove_nogo.py) works in the exact 5-dimensional crossing basis spanning $c_s = f^{12e}f^{34e}$, $c_t = f^{14e}f^{23e}$, and $d_{13}, d_{14}, d_{12}$ (absorbing the totally symmetric piece $S_1 = \frac{1}{100}(M_1(s,t)+M_1(s,u)+M_1(t,u))$ into $M_2$). The exact coefficient vector of $m_{1,su} - \eta_R m_{1,tu}$ is
-$$u^{(-1)}_{E_8} = \left(0,\;\frac{15}{7},\;-\frac{15}{7},\;\frac{1}{3},\;-\frac{1}{3}\right).$$
-Both $\mathbf{3875}$ ($+\frac{15}{7} > 0$) and $\mathbf{27000}$ ($-\frac{15}{7} < 0$) are pure scalar even-spin channels, again forcing $h_{\mathcal{U}_{-1}^{(1)}}(b) \equiv 0$ and $\mu_{\mathcal{U}_{-1}^{(1)}} \equiv 0$. For $E_8 \times E_8$, each $E_8$ factor independently contains the same pure scalar pair. $\square$
+For the $E_8$ check we specify the five-column color system explicitly. Use the order $(\mathbf1,\mathbf{3875},\mathbf{27000},\mathbf{248},\mathbf{30380})$ with parities $(+,+,+,-,-)$. Set $t_R=(-1,-1/5,1/30,-1/2,0)_R$, $u_R=-\eta_R t_R$, $s_R=t_R+u_R$. The color matrix has rows
+$$
+ P^{E_8}_{R\cdot}=(u_R+s_R,-t_R-s_R,1,\eta_R,248\delta_{R1}).
+$$
+The first two columns are the independent structure-constant tensors in this basis. The three remaining columns are the double traces, with any symmetric trace ambiguity absorbed in this sector. Normalize the growing single-trace row by taking the second row of the inverse. In the $k=0$ limit the two single-trace vectors lie in the span of the first two inverse rows, and $v_{u_2}^{(0)},v_{2m_{2,st}}$ are obtained from the last three rows as for $SO(N)$. These are the color assumptions of this extension. Direct inversion in [prove_nogo.py](prove_nogo.py) gives
+$$u^{(-1)}_{E_8}=\left(0,\frac{15}{7},-\frac{15}{7},\frac13,-\frac13\right).$$
+The opposite signs on the two nonsinglet even channels imply $\mu_{\mathcal U_{-1}^{(1)}}=0$ by the same argument. For $E_8\times E_8$ this applies factor by factor when only these leading rows are used. No independent mixed-factor row is inferred here. $\square$
 
-*(Remark: $u_1^{(-1)} = 0$ and $v_{1}^{(2m_{2,st})} = 0$ as well, so the singlet channel never participates in either Theorem 1 or Theorem 2.)*
+The singlet coefficient in the growing row is zero. Section 4.2 will use the singlet at order one instead.
 
-### Theorem 2 (Pointwise nonnegativity of the $O(1)$ graviton-pole Bessel transforms)
+### Theorem 2 (signs of the three transforms without $X_0$)
 
-*For any valid dual functional $L$ in any $D \ge 4$, define the three $O(1)$ graviton-pole Bessel transforms $h_D(b) \equiv 2 h_{\mathcal{V}_0^{(2)}}(b)$, $h_K(b) \equiv 2 h_{\mathcal{K}_0^{gh}}(b)$, and $h_C(b) \equiv 2 h_{\mathcal{C}_0^{hh}}(b)$. Then for all $b \ge 0$:*
-$$h_D(b) \ge 0, \qquad h_K(b) \ge 0, \qquad h_C(b) \ge 0,$$
-*for all $SO(N)$ with $N \ge 4$, for $E_8$, and for $E_8 \times E_8$.*
+In the reduced system $h_D(b),h_K(b),h_C(b)\ge0$ for every $b\ge0$.
 
-**Proof.** By Theorem 1, $\mu_{\mathcal{U}_{-1}^{(1)}} \equiv 0$. Every remaining $k \ge 1$ sum rule and null constraint is $O(m^{-2})$ at fixed $b = 2J/m$. In the $O(1)$ limit, for each channel $R$:
-$$W_R(m^2, J) \longrightarrow \sum_{r=0}^{n_{\max}} \frac{(b/2)^{2r}}{r!\,(\nu+1)_r}\left[ v_{u_1,R}^{(0)}\,c_{u_1,r} + v_{v_1,R}^{(0)}\,c_{v_1,r} \right] + v_{u_2,R}^{(0)}\,h_{\mathcal{U}_0^{(2)}}(b) + v_{2m_{2,st},R}\,h_{\mathcal{V}_0^{(2)}}(b),$$
-where $v_{u_1,R}^{(0)}, v_{v_1,R}^{(0)}, v_{u_2,R}^{(0)}$ are the coefficients of $m_{1,su}+\eta_R m_{1,tu}$, $2m_{1,st}$, and $m_{2,su}+\eta_R m_{2,tu}$ respectively (all verified symbolically in [prove_nogo.py](file://prove_nogo.py)):
+**Proof.** With $\mu_{\mathcal U_{-1}^{(1)}}=0$ by Theorem 1, the leading $gg$ diagonals have the form
+$$W_R(b)=v_{u_1,R}^{(0)} F_1(b)+v_{v_1,R}^{(0)} F_2(b)+v_{u_2,R}^{(0)} F_3(b)+v_{2m_{2,st},R}h_D(b).$$
+Here $F_i$ are scalar functions common to all channels, from $\mathcal U^{(1)}_0,\mathcal V^{(1)}_0,\mathcal U^{(2)}_0$, respectively. They may include finite polynomials in $b^2$ from forward Taylor coefficients. The improved $D$ row subtracts a forward term $-v_{u_2}^{(0)}\int d\mu_D$ at this order, absorbed into $F_3$. To see this, with $z=m^2$ and $P=\mathcal P_J^{(D)}(1+2u/z)$ its heavy kernel is
+$$m_{2,st}\frac{2z+u}{z+u}P-m_{2,su}\frac{z}{z+u}-\eta_Rm_{2,tu}\frac{z}{z-u},$$
+where each $m_{i,ab}$ denotes the inverse color coefficient in channel $R$. The $O(1)$ coefficients of the other rows are those of $m_{1,su}+\eta_R m_{1,tu}$, $2m_{1,st}$ and $m_{2,su}+\eta_R m_{2,tu}$. For $SO(N)$ the vectors are
 - $v_{u_1}^{(0)} = \left(0,\;\frac{2}{N-2},\;\frac{2(N-5)}{3(N-2)},\;-\frac{2}{3},\;\frac{2}{N-2},\;-\frac{2}{N-2}\right)$,
 - $v_{v_1}^{(0)} = \left(0,\;\frac{4}{N-2},\;-\frac{4}{N-2},\;0,\;-\frac{4}{N-2},\;\frac{4}{N-2}\right)$,
 - $v_{u_2}^{(0)} = \left(\frac{2}{N(N-1)},\;-\frac{4}{N(N-2)},\;\frac{N^2-3N+8}{3(N-2)(N-1)},\;\frac{1}{6},\;0,\;-\frac{1}{2}\right)$,
 - $v_{2m_{2,st}} = \left(0,\;0,\;\frac{2}{3},\;\frac{1}{3},\;0,\;1\right)$.
 
-Notice that the $r \ge 1$ moments of $\mathcal{U}_0^{(1)}$ and $\mathcal{V}_0^{(1)}$ carry the exact same channel vectors $v_{u_1}^{(0)}$ and $v_{v_1}^{(0)}$ as $r = 0$. Therefore any vector $\lambda \in \mathbb{R}_{\ge 0}^6$ with $\lambda \cdot v_{u_1}^{(0)} = \lambda \cdot v_{v_1}^{(0)} = \lambda \cdot v_{u_2}^{(0)} = 0$ annihilates **all** $r \ge 0$ terms of $\mathcal{U}_0^{(1)}, \mathcal{V}_0^{(1)}$ and all of $\mathcal{U}_0^{(2)}$ simultaneously, giving $0 \le \sum_R \lambda_R W_R(b) = c_D\,h_{\mathcal{V}_0^{(2)}}(b)$ with $c_D = \lambda \cdot v_{2m_{2,st}}$. Explicit exact nonnegative solutions (all with $\lambda_1 = 0$, never touching the singlet block):
+Only three rows of these vectors are needed. Denote the two odd representations by $a,a'$ (the first is the adjoint) and their gluon diagonals by $W_a,W_{a'}$. At every impact parameter $b$,
+$$
+ W_1=F_3/n_V,\qquad W_a+W_{a'}=h_D-F_3/2.
+$$
+For $SO(N)$ the last two components of each single-trace vector sum to zero and the corresponding sums for the other two vectors are $-1/2$ and $1$. In the $E_8$ basis the same identities follow by contracting the inverse columns with $(124,0,0,1,1)$, with $n_V=248$. Thus in either case
+$$
+ h_D=\frac{n_V}{2}W_1+W_a+W_{a'}\ge0.
+$$
+The first two terms use **diagonal** positivity of the singlet and adjoint blocks. The even singlet and odd channels are evaluated on sequences approaching the same $b$. Their finite spins need not coincide. The color identity holds for arbitrary $F_i$, so it is unaffected by any finite number of regular forward moments.
 
-1. **$SO(N)$, $N \ge 7$** ($\lambda_1 = \lambda_5 = 0$, never touching **either** the singlet $R=1$ **or** adjoint $R=5$ block!):
-   $$\lambda = \frac{1}{3(N-2)(N^2-N-8)}\Big(0,\;2N(N-3),\;(N-1)(N^2-8),\;(N+2)(N^2-9N+16),\;0,\;(N-2)(N^2-N-4)\Big),$$
-   with $c_D = \frac{2(N-3)(N+2)}{3(N^2-N-8)} > 0$. Since $N^2-N-8 = (N-7)(N+6)+34 > 0$ and $N^2-9N+16 = (N-7)(N-2)+2 > 0$, every entry is strictly positive (for $R \in \{2,3,4,6\}$) for all $N \ge 7$.
-   At $N = 32$: $\lambda = \left(0,\;\frac{116}{5535},\;\frac{3937}{11070},\;\frac{1598}{5535},\;0,\;\frac{247}{738}\right)$, $c_D = \frac{493}{738} > 0$.
+Without $X_0$ the $gh$ diagonal has limit $2h_K$ and the $hh$ diagonal has limit $2h_C$. Positivity therefore gives the other two signs. $\square$
 
-2. **$SO(N)$, $N \in \{4, 5, 6\}$** ($\lambda_1 = \lambda_4 = 0$, using the diagonal positivity $W_{gg}^5(b) \ge 0$ of the adjoint block):
-   - $N = 4$: $\lambda = \left(0,\;\frac{1}{4},\;\frac{3}{8},\;0,\;\frac{1}{8},\;\frac{1}{4}\right)$, $c_D = \frac{1}{2}$.
-   - $N = 5$: $\lambda = \left(0,\;\frac{15}{74},\;\frac{15}{37},\;0,\;\frac{7}{74},\;\frac{11}{37}\right)$, $c_D = \frac{21}{37}$.
-   - $N = 6$: $\lambda = \left(0,\;\frac{15}{98},\;\frac{45}{98},\;0,\;\frac{2}{49},\;\frac{17}{49}\right)$, $c_D = \frac{32}{49}$.
+For a check that avoids the singlet, at $N=32$ one can also contract with
+$$
+ \lambda=\left(0,\frac{116}{5535},\frac{3937}{11070},\frac{1598}{5535},0,\frac{247}{738}\right).
+$$
+This gives $\lambda\cdot W=(493/738)h_D$. The other nonnegative weights with $\lambda_1=0$ for $N\ge7$, $N=4,5,6$ and $E_8$ are retained in [nogo_certificates.json](nogo_certificates.json). The identity using $W_1$ will be essential to the separate calculation in Section 4.2.
 
-3. **$E_8$ (hence $E_8 \times E_8$)** ($\lambda_{\mathbf{1}} = 0$, ordered $(\mathbf{1}, \mathbf{3875}, \mathbf{27000}, \mathbf{248}, \mathbf{30380})$):
-   $$\lambda_{E_8} = \left(0,\;\frac{62}{247},\;\frac{62}{247},\;\frac{123}{494},\;\frac{123}{494}\right), \qquad c_D = \frac{1}{2} > 0.$$
-
-(Here we also note $v_{2m_{2,st}, E_8} = (0, \frac{1}{7}, \frac{6}{7}, 0, 1)$, so dividing by $c_D > 0$ gives $h_D(b) = 2 h_{\mathcal{V}_0^{(2)}}(b) \ge 0$.)
-
-For the $gh$ channel, the even- and odd-spin $O(1)$ Bessel limits are both $2 h_{\mathcal{K}_0^{gh}}(b)$, giving $h_K(b) \ge 0$ (even if $W_{gh}^o$ sits in the $(2,2)$ slot of the adjoint $2\times 2$ block, diagonal positivity gives $W_{gh}^o(b) \ge 0$). For the singlet $hh$ channel, the $(2,2)$ diagonal entry has $O(1)$ Bessel limit $2 h_{\mathcal{C}_0^{hh}}(b)$, giving $h_C(b) \ge 0$. $\square$
-
-### Theorem 3 (Unconditional nonnegativity of $c_G$ for all $D \ge 4$)
+### Theorem 3 (Green–Bessel sign lemma for $D \ge 4$)
 
 *Let $\mu$ be any finite signed Borel measure on $(0, M]$ with $\int_{(0,M]} p^{-2}\,d|\mu|(p) < \infty$. If its normalized Bessel transform $h_\mu(b) = \int_{(0,M]} g_\nu(bp)\,d\mu(p)$ ($\nu = (D-4)/2 \ge 0$) satisfies $h_\mu(b) \ge 0$ for all $b \ge 0$, then*
 $$\int_{(0,M]} \frac{d\mu(p)}{p^2} \ge 0.$$
 *Moreover, if $\int_{(0,M]} p^{-2}\,d\mu(p) = 0$, then $h_\mu(b) \equiv 0$ for all $b \ge 0$ and hence $\mu \equiv 0$.*
 
-**Proof.** Define the nonnegative radial Green's-function kernel on $[0, B]$ ($B > 0$):
-$$K_{D,B}(b) \equiv \begin{cases} b \ln(B/b), & D = 4, \\[4pt] \dfrac{b}{D-4}\left(1 - (b/B)^{D-4}\right), & D \ge 5. \end{cases}$$
-Clearly $K_{D,B}(b) > 0$ for all $b \in (0, B)$ and $K_{D,B}(B) = 0$. Note that $g_\nu(bp)$ satisfies the radial Bessel equation $\left[\partial_b^2 + \frac{D-3}{b}\partial_b + p^2\right]g_\nu(bp) = 0$ with $g_\nu(0) = 1$, $g_\nu'(0) = 0$. Writing $\frac{1}{b^{D-3}}\partial_b\bigl(b^{D-3}\partial_b g_\nu(bp)\bigr) = -p^2 g_\nu(bp)$ and integrating twice with $K_{D,B}(b)$ (integrating by parts twice, where boundary terms vanish at $b=0$ and yield $-g_\nu(Bp)$ at $b=B$) gives the exact identity for all $D \ge 4$, $B > 0$, $p > 0$:
+**Proof.** For $B>0$ use the radial Green function with weight
+$$K_{D,B}(b) \equiv \begin{cases} b \ln(B/b), & D = 4, \\[4pt] \dfrac{b}{D-4}\left(1 - (b/B)^{D-4}\right), & D > 4. \end{cases}$$
+Set $K_{D,B}(0)=0$ by continuity. Then $K_{D,B}(b) > 0$ for all $b \in (0, B)$ and $K_{D,B}(B) = 0$. Note that $g_\nu(bp)$ satisfies the radial Bessel equation $\left[\partial_b^2 + \frac{D-3}{b}\partial_b + p^2\right]g_\nu(bp) = 0$ with $g_\nu(0) = 1$, $g_\nu'(0) = 0$. Writing $\frac{1}{b^{D-3}}\partial_b\bigl(b^{D-3}\partial_b g_\nu(bp)\bigr) = -p^2 g_\nu(bp)$ and integrating first from $0$ to $t$ and then over $0<t<B$ (the weight after reversing the integrations is $b^{D-3}\int_b^B t^{3-D}\,dt=K_{D,B}(b)$) gives, for all $D\ge4$, $B,p>0$,
 $$\int_0^B K_{D,B}(b)\,g_\nu(bp)\,db = \frac{1 - g_\nu(Bp)}{p^2}.$$
-*(Numerically verified to $\le 2.94 \times 10^{-39}$ across all $D = 4, 5, 6, 7, 8, 9, 10$ at 3 $(p, B)$ points each in [nogo_certificates.json](file://nogo_certificates.json); for $f_1(p) = p^{3/2}$ at $B=80$, LHS and RHS agree to `< 1e-20`.)*
+As a numerical check, [nogo_certificates.json](nogo_certificates.json) reports maximum absolute discrepancy $2.94\times10^{-39}$ at 40 digits over three $(p,B)$ pairs for each integer $D=4,\ldots,10$. For $p^{3/2}dp$ and $B=80$ the integrated identity agrees within $10^{-20}$ in $D=4,10$.
 
 Since $h_\mu(b) \ge 0$, $K_{D,B}(b) > 0$, and $\int_0^B \int_{(0,M]} K_{D,B}(b)|g_\nu(bp)|\,d|\mu|(p)\,db \le \int_0^B K_{D,B}(b)\,db \cdot |\mu|((0,M]) < \infty$, Fubini's theorem yields
 $$0 \le I(B) \equiv \int_0^B K_{D,B}(b)\,h_\mu(b)\,db = \int_{(0,M]} \frac{1 - g_\nu(Bp)}{p^2}\,d\mu(p).$$
 Because $|1 - g_\nu(Bp)| \le 2$, $\int_{(0,M]} p^{-2}\,d|\mu|(p) < \infty$, and $\lim_{B\to\infty} g_\nu(Bp) = 0$ for every $p \in (0, M]$, the Dominated Convergence Theorem gives
 $$0 \le \lim_{B\to\infty} I(B) = \int_{(0,M]} \frac{d\mu(p)}{p^2}.$$
-Finally, note $\partial_B K_{4,B}(b) = b/B > 0$ and $\partial_B K_{D,B}(b) = (b/B)^{D-3} > 0$ ($D \ge 5$) for all $b \in (0, B)$. Thus $I(B)$ is nondecreasing in $B$. If $\lim_{B\to\infty} I(B) = 0$, then $I(B) = 0$ for every $B > 0$; since $K_{D,B} > 0$ and $h_\mu \ge 0$ is continuous, $h_\mu(b) \equiv 0$ for all $b \ge 0$, and by Hankel injectivity $\mu \equiv 0$. $\square$
+Finally, note $\partial_B K_{4,B}(b) = b/B > 0$ and $\partial_B K_{D,B}(b) = (b/B)^{D-3} > 0$ ($D > 4$) for all $b \in (0, B)$. Thus $I(B)$ is nondecreasing in $B$. If $\lim_{B\to\infty} I(B) = 0$, then $I(B) = 0$ for every $B > 0$. Since $K_{D,B} > 0$ and $h_\mu \ge 0$ is continuous, $h_\mu(b) \equiv 0$ for all $b \ge 0$, and by the moment argument above (rescaled to $[0,M]$) we have $\mu \equiv 0$. $\square$
 
-*(Remark: compactly supported distributions on $(0, M]$ strictly bounded away from $p = 0$ — such as finite linear combinations of derivatives $\partial_u^r|_{u=-p_0^2}$ at fixed $p_0 > 0$ — lie outside finite signed Borel measures, though the same Green–Bessel identity extends to them by linearity and integration by parts; at $p = 0$, the $1/p^2$ graviton pole forbids evaluating $\partial_u^r|_{u=0}$.)*
+**Application without $X_0$.** Apply the lemma separately to the three measures using the hypotheses and Theorem 2. With pole weights $1,1,\omega$, this gives
+$$c_G=\int_{(0,1]}\frac{d\mu_D(p)+d\mu_K(p)+\omega\,d\mu_C(p)}{p^2}\ge0.$$
+Equality holds if and only if all three measures vanish. This application requires the three signs. The lemma by itself says nothing about a measure whose transform is allowed to be negative.
 
-Applying Theorem 3 to $h_D, h_K, h_C$ (where $8\pi G$ enters $\mathcal{V}_0^{(2)}, \mathcal{K}_0^{gh}, \mathcal{C}_0^{hh}$ with relative weights $1 : 1 : 2$ as verified in Section 6) yields
-$$c_G = \int_{(0,M]} \frac{d\mu_D(p) + d\mu_K(p) + 2\,d\mu_C(p)}{p^2} \ge 0,$$
-with equality $c_G = 0$ if and only if $\mu_D = \mu_K = \mu_C \equiv 0$.
+### Corollary (upper bounds from one functional)
 
-### Corollary (No finite upper bound on $8\pi G M^2 / g_{\mathrm{YM}}^2$)
+In the reduced system above, **without $X_0$**, assume the input data are consistent for some $x\ge0$. For each fixed functional assume
+$$a=\frac{c_{\rm EFT}}{g_{\rm YM}^2}\quad\text{is independent of }x\qquad (M=1).$$
+This includes coefficients fixed in absolute units at fixed $M,Y$, or as ratios to $Y$, as well as free EFT coefficients eliminated by the functional. No such functional yields a finite upper bound on $x^2$.
 
-*No valid dual functional $L$ of the coupled tree-level four-point bootstrap (under the stated assumptions, including arbitrary fixed EFT couplings $g_k^{(i)}$, the $2\times 2$ singlet and adjoint PSD blocks, and the nonlinear relation $g_{\mathrm{YM}}\kappa = \sqrt{g_{\mathrm{YM}}^2 \cdot 8\pi G}$) can imply any finite upper bound $8\pi G M^2 / g_{\mathrm{YM}}^2 \le B < \infty$.*
+**Proof.** Divide the inequality by $Y>0$ and use $g_{\rm YM}\kappa/Y=x$ in gap units. Theorem 1 gives $c_Y=0$, so
+$$0\le c_G x^2 + c_{\rm mix}x + a.$$
+Theorems 2 and 3 give $c_G\ge0$. If $c_G>0$, the inequality holds for every sufficiently large $x$. If $c_G=0$, the separate nonnegative pole integrals vanish. In particular $\mu_K=0$ and $W_{gh}^o(b)=2h_K(b)=0$ in the impact-parameter limit. The PSD adjoint block obeys
+$$|W_{\rm mix}(b)|^2\le W_a(b) W^o_{gh}(b)=0.$$
+By the mixed-kernel assumption above, this gives $c_{\rm mix}=0$. The remaining condition $a\ge0$ is independent of $x$. A negative constant would exclude all the data, contrary to the hypothesis. $\square$
 
-**Proof.** Set $x \equiv \sqrt{8\pi G M^2 / g_{\mathrm{YM}}^2} \ge 0$. By Theorem 1, $c_Y = 0$, so dividing the dual inequality by $g_{\mathrm{YM}}^2 M^{-2} > 0$ yields
-$$0 \le c_G x^2 + c_{\mathrm{mix}} x + c_{\mathrm{EFT}}.$$
-By Theorem 3, $c_G \ge 0$.
-- If $c_G > 0$, the quadratic tends to $+\infty$ as $x \to +\infty$, yielding no upper bound on $x$.
-- If $c_G = 0$, the strict-positivity clause of Theorem 3 forces $\mu_D = \mu_K = \mu_C \equiv 0$. In particular $W_{gh}^o(b) = h_K(b) \equiv 0$, so the $2\times 2$ adjoint PSD condition $W_{\mathrm{mix}}(b)^2 \le W_{gg}^5(b) W_{gh}^o(b) = 0$ forces the $O(1)$ Bessel transform of any $gggh$ sum rule to vanish identically ($W_{\mathrm{mix}} \equiv 0$), giving $c_{\mathrm{mix}} = 0$ (assuming no $O(m^2)$ $gggh$ contribution, which is already ruled out at $O(m^2)$ by $W_{gg}^5 = O(1)$ and $W_{gh}^o = O(1)$). Thus $0 \le c_{\mathrm{EFT}}$, which is completely independent of $x$.
+A finite list of such inequalities also admits a common tail, by taking the largest of finitely many thresholds. The proof does not interchange the large-$x$ limit with optimization over an infinite family, and makes no assertion of primal unboundedness.
 
-*(In the homogeneous case $c_{\mathrm{EFT}} = 0$, note also that any purported proof of $c_G < 0$ is impossible, and the direct numerical LP/SDP confirms `infeasible` at `it = 0` in all 16/16 tests below.)* $\square$
+**Excluded normalization.** Suppose instead that the double-trace input is $g^{(2)}_j=H\,d_j$ and the single-trace input is $g^{(1)}_i=Y\,a_i$, with $d_j,a_i$ fixed in gap units. For dual weights $\ell_i,q_j$, one then has
+$$\frac{c_{\rm EFT}}{Y}=\sum_i\ell_i a_i+\frac{H}{Y}\sum_j q_jd_j=A+B x^2,\qquad
+0\le(c_G+B)x^2+c_{\rm mix}x+A.$$
+The positivity argument controls only the explicit pole coefficient $c_G$. It imposes no sign on $B$ by itself. A negative total quadratic coefficient can give a finite upper bound even for $c_G=c_{\rm mix}=0$. In particular the Corollary **excludes fixing $g^{(2)}/(8\pi G)$**, including the heterotic prescription through order four.
 
----
+### 4.1 Check of the excluded heterotic ratios
 
-## 5. Lower-Bound & Pure-Gravity ($g_{\mathrm{YM}} = 0$) Witnesses
+To test the normalization restriction, take $SO(32)$, $D=10$, $M=1$ and impose the heterotic **ratios** $g^{(1)}/Y$ and $g^{(2)}/H$ through total degree four. Allow $H/Y$ to vary. Take $H>0$ when forming the ratios. The substitutions $g_i^{(2)}=H d_i$ also make sense at $H=0$. Assume the usual pole-free four-gluon forward moments through that degree, including convergence of the indicated Taylor coefficients of the spectral integrals. This check uses a subset with $k\ge2$ of the $k\ge1$ sum rules. It is independent of the modeling of external gravitons.
 
-1. **Exact lower bound $0$:** Planar Type I open superstring ($\mathcal{M}^{(1)}_{\mathrm{Type\,I}} = -\frac{\Gamma(-\alpha' s/2)\Gamma(-\alpha' u/2)}{\Gamma(1+\alpha' t/2)}$, $\mathcal{M}^{(2)} = \mathcal{M}_{gghh} = \mathcal{M}_{gggh} = \mathcal{M}_{ghgh} = \mathcal{M}_{hhhh} = 0$) satisfies every four-point unitarity, crossing, Regge, and coupled PSD constraint for any $SO(N)$, $E_8$, or $E_8 \times E_8$ and any $D \le 10$, giving $8\pi G M^2 / g_{\mathrm{YM}}^2 = 0$.
-   - *Caution on naive superposition:* Combining $\mathcal{M}_{\mathrm{Type\,I}} + \epsilon\,\mathcal{M}_{\mathrm{Het}}$ does **not** satisfy the $2\times 2$ adjoint block at $(n=1, J=1)$ because $\mathcal{M}_{\mathrm{Type\,I}}$ vanishes at $s = 1, J = 1$ while $g_{\mathrm{YM}}^2 = g_{\mathrm{I}}^2 + \epsilon g_{\mathrm{H}}^2$ increases. (Physically, weakly coupled Type I open+closed string theory realizes $G M^2 / g_{\mathrm{YM}}^2 \sim g_s \to 0^+$.)
-2. **Closed-form $g_{\mathrm{YM}} = 0, 8\pi G = 2$ (i.e. $G M^2 / g_{\mathrm{YM}}^2 = +\infty$) witness for small $n_V$:** Setting $\mathcal{M}^{(1)} = 0$ and $\mathcal{M}^{(2)} = \mathcal{M}_{\mathrm{Het}}^{(2)}$ (with $\mathcal{M}_{gghh} = \mathcal{M}_{gghh}^{\mathrm{Het}}$, $\mathcal{M}_{hhhh} = \mathcal{M}_{hhhh}^{\mathrm{Het}}$, $\mathcal{M}_{gggh} = 0$) satisfies pure-$4g$ unitarity ([heterotic_summary.json](file://heterotic_summary.json)):
-   - **$D = 10$:** passes for all $n_V \le 16$ (`n = 1..15`; e.g., $SO(4), SO(5), SO(6)$ have $n_V = 6, 10, 15$); first fails at $n_V = 17$ at $(n=2, J=0)$ with $-0.006734$ (and $n_V = 19$ fails at $(1,0)$ with $-0.222222$). At $n_V = 15$ it also passes the $2\times 2$ singlet block ($n_H = 1$, $n=1,\dots,8$) in **both** $D=4$ and $D=10$.
-   - **$D = 4$:** passes for all $n_V \le 24$; first fails at $n_V = 25$ at $(n=1, J=0)$ with $-0.166667$.
-   - *Honest gap:* We do **not** have an explicit closed-form $g_{\mathrm{YM}} = 0, G > 0$ primal amplitude for $SO(32)$ ($n_V = 496$) or $E_8$ ($n_V = 248$).
+Write $Z_j=\zeta(j)$, $Q=s^2+su+u^2$ and $t=-s-u$. The prescribed regular parts of $\mathcal M^{(1)}/Y$ and $\mathcal M^{(2)}/H$ are, through degree four,
+$$
+ P_1=-2t(Z_3+Z_5 Q+Z_3^2stu),\qquad
+ P_2=\sum_{j=0}^{4}(-t)^j-2su\,[Z_3(1-t+t^2)+Z_5 Q].
+$$
+Indeed $\log(stu\mathcal M_{\rm VS})=2Z_3stu+2Z_5stu Q+O(\text{degree }7)$ from the gamma functions in Section 2.1. Expanding the exponential and subtracting the two massless poles gives these polynomials.
 
----
+Take $U^{(i)}_{k,r}$ and $V^{(i)}_{k,r}$ to be the $u^r$ coefficients of the $s^{-k-1}ds$ sum rules for $\mathcal M^{(i)}(s,u)$ and $\mathcal M^{(i)}(s,-s-u)$, respectively. The pole terms make zero contribution for the listed $k$ after summing the IR residues at $0,-u$. Thus after dividing by $Y$, each single-trace IR entry is $[s^ku^r]P_1(s,u)$ or $[s^ku^r]P_1(s,-s-u)$, and each double-trace entry is $x^2$ times the corresponding coefficient of $P_2$.
 
-## 6. Numerical Coupled Cutting-Plane SDP Results (`D = 10`, `CLARABEL`)
+Use the following multipliers. A row combines the single- and double-trace moments of the indicated type.
 
-All runs in [coupled_bootstrap_numerics.py](file://coupled_bootstrap_numerics.py) use QR-orthogonalized wavepacket bases on $p \in [0, 1]$, exact $m \to \infty$ fixed-$b$ Bessel rows, leading $b \to \infty$ monomial sign constraints, and iterative out-of-sample cutting planes (`CLARABEL`, 1 core, $< 2$ GB RAM). Full outputs are in [bootstrap_results.json](file://bootstrap_results.json) and independent denser-grid checks (`m^2` 65 pts up to $10^5$, `J` up to $1000$, `b` 350 pts up to $5000$, `n_gl = 180`) are in [verification_report.json](file://verification_report.json).
+| Type | $k$ | $r$ | Single | Double |
+|:---:|---:|---:|---:|---:|
+| U | 2 | 0 | 605 | 8917 |
+| V | 2 | 0 | 277 | 4462 |
+| U | 2 | 1 | −460 | −8867 |
+| V | 2 | 1 | −107 | 900 |
+| U | 3 | 0 | 2046 | −30742 |
+| U | 2 | 2 | 636 | 7345 |
+| V | 2 | 2 | −79 | 4233 |
+| U | 3 | 1 | −1897 | 6599 |
+| U | 4 | 0 | 3970 | −1023 |
+| V | 4 | 0 | 730 | −4113 |
 
-### 6.1 Pure $hhhh$ benchmark (`g_0^{hh} M^2 / (8\pi G) >= val`; `2606.09980` Eq. (37): `-7.08`)
+The IR combination is $A+B x^2$ with
+$$A=1092Z_3^2+2466Z_5,\qquad B=21017-9254Z_3-19182Z_5<0.$$
+Here $c_G=0$ and the entire coefficient $B$ comes from the fixed double-trace ratios.
 
-| $(k_{\max}, n_{\max})$ | Nulls | Status | Bound | It | Run `oos_min` | Verify `oos_min` (worst pt) |
-|---:|---:|---|---:|---:|---:|---|
-| $(3, 4)$ | 1 | `optimal` | `-11.5459` | 2 | `-2.86e-9` | `-1.05e-8` at `(1.0, 2)` |
-| $(4, 5)$ | 2 | `optimal` | `-8.0466` | 1 | `-6.92e-10` | `-2.38e-5` at `b=44.09` |
-| $(5, 7)$ | 5 | `optimal` | `-7.1874` | 3 | `-5.50e-10` | `-8.69e-5` at `(1.82, 4)` |
-| $(6, 7)$ | 5 | `optimal` | `-7.0901` | 2 | `-8.37e-11` | `-1.51e-5` at `b=590.70` |
-| $(7, 8)$ | 7 | `optimal` | **`-7.0841`** | 5 | `-5.17e-10` | `-6.09e-4` at `(12.64, 18)` |
+**Heavy-state check.** Let $z=m^2\ge1$, $L=J(J+7)$, and $(p_0,p_1,p_2)=(1,L/4,L(L-8)/40)$ be the first coefficients of $\mathcal P_J^{(10)}(1+2y)$. Define
+$$T_{k,r}=[y^r]\,(-1)^k(1+y)^{-k-1}\mathcal P_J^{(10)}(1+2y).$$
+For trace $i$ and channel $R$ let $(s_t,s_u,t_u)$ denote the three inverse color entries $(m_{i,st},m_{i,su},m_{i,tu})$ from [Eqs. (48)–(49)](https://arxiv.org/html/2606.09980v1#S3.E48) in the ordering of Theorem 1. With the positive spectral measure of Eq. (64) the two kernels are
+$$
+ U:\ z^{-k-r}\big(s_u p_r+\eta_R t_u T_{k,r}\big),\qquad
+ V:\ z^{-k-r}s_t\big(p_r+T_{k,r}\big).
+$$
+The crossed term follows from the pole at $s=-z-u$ and expansion in $y=u/z$. The $t_u$ entries vanish for the odd channels here.
 
-### 6.2 Universal sufficient ansatz $f(s;t,u) = f(s;u,t)$ (`g_0^{(2)} M^2 / (8\pi G) >= val`, `M1 = 0`)
+For each $R$ the weighted sum $W_R$ has
+$$z^4W_R=a_R v^2+b_R(L)v+d_R(L),\qquad v=z-1\ge0.$$
+Positivity follows from $a_R>0$, $d_R\ge0$, and either $b_R\ge0$ or $\Delta_R=4a_R d_R-b_R^2\ge0$. For each channel check the low spins separately. For all larger allowed spins set $L=J_0(J_0+7)+\lambda$ and check that the indicated polynomials have nonnegative coefficients in $\lambda$.
 
-| $(k_{\max}, n_{\max})$ | Status | Bound | It | Run `oos_min` | Verify `oos_min` (worst pt) |
-|---:|---|---:|---:|---:|---|
-| $(4, 3)$ | `MAX_ITER(optimal_inaccurate)` | `-27.6668` | 30 | `-2.26e-6` | — |
-| $(5, 4)$ | `optimal` | `-4.3442` | 5 | `-2.43e-7` | — |
-| $(6, 4)$ | `optimal` | `-3.9991` | 5 | `-2.70e-7` | — |
-| $(6, 5)$ | `optimal` | `-3.7896` | 7 | `-4.18e-7` | — |
-| $(7, 5)$ | `optimal` | `-3.7234` | 10 | `-6.87e-8` | `-4.11e-6` at `b=1121.8` |
-| $(8, 5)$ | `optimal` | `-3.7233` | 9 | `-2.96e-7` | — |
-| $(8, 6)$ | `optimal` | **`-3.6694`** | 15 | `-2.89e-7` | `-1.03e-4` at `('te', 1.82, 4)` |
+| $R$ | Low $J$ checked separately | $J_0$ | Polynomials checked on the tail |
+|---:|:---:|---:|:---|
+| 1 | 0, 2 | 4 | $d_1,\Delta_1$ |
+| 2 | 0 | 2 | $d_2,\Delta_2$ |
+| 3 | 0 | 2 | $d_3,\Delta_3$ |
+| 4 | 0 | 2 | $d_4,\Delta_4$ |
+| 5 | 1 | 3 | $d_5,\Delta_5$ |
+| 6 | 1, 3 | 5 | $d_6,b_6$ |
 
-### 6.3 Pure $gggg$ (`M1 = 0`, 3-channel reduction $a_1, a_e, a_o$) and Coupled $gggg + gghh(ij) + hhhh$ ($2\times 2$ singlet, $n_H = 1$)
+For example, in the adjoint $R=5$, $a_5=17/5$ and at $J=1$ one has $b_5=89$, $d_5=0$. At $L=30+\lambda$,
+$$d_5=\frac{11}{15}+\frac{2186}{75}\lambda+\frac{397}{300}\lambda^2,\qquad
+\Delta_5=\frac{128}{15}+\frac{144958}{375}\lambda+\frac{1781}{1500}\lambda^2.$$
+[fixed_ratio_certificate.py](fixed_ratio_certificate.py) constructs and checks all six polynomials with rational arithmetic. [fixed_ratio_certificate.json](fixed_ratio_certificate.json) lists every coefficient and the low-spin values. The same script encloses the zeta values by rounded partial sums with integral tail bounds.
 
-All entries below bound $g_0^{(2)} M^2 / (8\pi G) \ge \text{val}$ (Heterotic value: $+1.0$):
+Thus $0\le A+B x^2$ and
+$$\boxed{\displaystyle x^2\le\frac{A}{-B}<0.41361045},\qquad
+0.41361044<\frac{A}{-B}.$$
+This is one conditional upper bound, consistent with the heterotic $x^2=1/4$ and the approximate $0.41$ in the review. We do not claim optimality. If the same double-trace coefficients were instead fixed in units of $Y$, their contribution to this functional would be constant and the inference would disappear.
 
-| System | $N$ | $M_1=0$? | $(k_{\max}, n_{\max})$ | Status | Bound | It | Verify `oos_min` (worst pt) |
-|---|---:|:---:|---:|---|---:|---:|---|
-| `gggg` | 4 | Yes | $(3,2)$ | `optimal_inaccurate` | `-29.2232` | 13 | — |
-| `gggg` | 4 | Yes | $(4,3)$ | `optimal` | `-8.2859` | 13 | — |
-| `gggg` | 4 | Yes | $(5,4)$ | `optimal` | `-3.8589` | 4 | — |
-| `gggg` | 4 | Yes | $(6,4)$ | `optimal` | `-3.8283` | 2 | — |
-| `gggg` | 4 | Yes | $(6,5)$ | `optimal` | `-3.7102` | 9 | `-2.66e-4` at `b=25.63` |
-| `gggg` | 32 | Yes | $(3,2)$ | `optimal_inaccurate` | `-26.1726` | 16 | — |
-| `gggg` | 32 | Yes | $(4,3)$ | `optimal` | `-8.2126` | 10 | — |
-| `gggg` | 32 | Yes | $(5,4)$ | `optimal` | `-3.8589` | 3 | — |
-| `gggg` | 32 | Yes | $(6,4)$ | `optimal` | `-3.8283` | 2 | — |
-| `gggg` | 32 | Yes | $(6,5)$ | `optimal` | `-3.7056` | 10 | `-2.69e-4` at `b=25.63` |
-| `coupled` | 32 | Yes | $(4,3)$ | `optimal` | `-8.2590` | 5 | — |
-| `coupled` | 32 | Yes | $(5,4)$ | `optimal` | `-3.8589` | 2 | — |
-| `coupled` | 32 | Yes | $(6,4)$ | `optimal` | `-3.8283` | 2 | `-5.84e-4` at `b=25.63` |
-| `coupled` | 32 | Yes | $(6,5)$ | `optimal` | **`-3.7062`** | 3 | `-2.69e-4` at `b=25.63` |
-| `gggg` | 32 | No | $(6,4)$ | `MAX_ITER(optimal)` | `-66.5509` | 20 | `-7.58e-7` at `(R=3, 1.0, 12)` |
-| `coupled` | 32 | No | $(6,4)$ | `MAX_ITER(optimal_inaccurate)` | `-125.3444` | 20 | `-1.78e-6` at `(R=5, 1.0, 13)` |
+**Independent normalization check.** [crosschecks.py](crosschecks.py) sums the two heavy residues of each contour directly from $R_n(u)$ at the heterotic point. This bypasses the color inversion. The maximum absolute difference over the twenty moments divided by $Y$ falls from $2.82\times10^{-4}$ at 256 levels to $2.35\times10^{-6}$ at 4096 and $1.96\times10^{-7}$ at 16384. The weighted sum at 16384 levels is $1635.642649$ against $A+B/4=1635.643501$. These are finite partial sums. The bound above uses the algebraic sign check and the prescribed low-energy data, with no truncation of the heavy spectrum.
 
-*(Note: `gggg` `-3.7056` vs `coupled` `-3.7062` at `(6,5)` differ by `5.6e-4`, purely reflecting finite cutting-plane / solver tolerance and the `~2.7e-4` inter-grid ripple at `b=25.63`; adding constraints cannot relax an exact bound. Note also `gggg_N32_M1free_k6_n4` passes the $SO(32)$ heterotic spectrum up to solver noise `-6.14e-7` with `y_u1m_norm = 1.15e-7`, and `cpld_N32_M1free_k6_n4` stops at `MAX_ITER(optimal_inaccurate)` with `het_state_min = -5.15e-6`, `ev0_err = 1.59e-6`, and `y_u1m_norm = 1.30e-7`, confirming Theorem 1 numerically; all `M1=0` runs satisfy `ev0_err <= 4.80e-9`.)*
+### 4.2 What follows for the two proposed crossing shifts
 
-Because every $g_0^{(2)} / (8\pi G M^2)$ lower bound is strictly negative (below Heterotic $+1.0$), positivity of $g_0^{(2)}$ cannot produce an upper bound on $8\pi G M^2 / g_0^{(2)}$ either.
+A separate argument handles the precise algebraic shifts discussed in Section 8, item 4. It is useful because an argument starting from $c_G=0$ cannot prove $c_G\ge0$.
 
-### 6.4 Direct upper-bound / `feas_G8` infeasibility checks (`N = 32, D = 10`)
+**Hypotheses for this check only.** Assume $X_0$ is a crossing null with no extra IR pole. Keep the $gg$ diagonals of Theorem 2, take $S$ to be the limiting singlet dual block, and suppose the relevant entries are exactly
+$$
+ S=\begin{pmatrix}W_1&-\alpha h_X\\-\alpha h_X&2h_C\end{pmatrix}\succeq0,
+ \qquad W_{gh}^o=2h_K+h_X\ge0.
+$$
+In particular the entire leading singlet off-diagonal is displayed. We do **not** use an unshifted even-spin $gh$ diagonal in this test. The shifts considered in Section 8 use $\alpha=1$. We keep $\alpha$ visible to track the off-diagonal normalization. For a Hermitian block the argument uses the real part of the off-diagonal. No sign on $h_X$ or $h_K$ is assumed. The pole weights remain $(1,1,\omega)$ as in the setup.
 
-**16 / 16** tests across `system in {gggg, coupled}`, `(M1_zero, mode) in {(False, bound_G_over_Y), (True, feas_G8)}`, and `(k_max, n_max) in {(3,2), (4,3), (5,4), (6,4)}` returned **`infeasible` at iteration `0`**, numerically confirming Theorems 1–3.
+The color identity in Theorem 2 is unchanged because it only involves $gg$ entries. Thus $h_D=(n_V/2)S_{11}+W_a+W_{a'}$ with $a$ the adjoint.
 
----
+**Combined sign.** Define
+$$T=\begin{pmatrix}n_V/2 & 1/(4\alpha)\\1/(4\alpha)&\omega/2\end{pmatrix}.$$
+For $\alpha=1$, $\det T=n_V\omega/4-1/16>0$. At $SO(32)$ this is $1983/16$ for $\omega=1$ and $3967/16$ for $\omega=2$. The argument also works if the shift $-h_X$ is in the scalar sum rule before conversion to a matrix entry, so that $\alpha=1/(2\sqrt{n_V})$ for one $hh$ direction. Then $\det T=n_V(\omega-1)/4\ge0$ for $\omega=1,2$. In both normalizations $T\succeq0$. Direct substitution gives
+$$
+ \boxed{\ h_D+h_K+\omega h_C
+   =W_a+W_{a'}+\tfrac12 W_{gh}^o+\operatorname{tr}(TS)\ \ge0.\ }
+$$
+The trace contains $-h_X/2$, canceling $+h_X/2$ from the shifted diagonal. All four terms on the right are nonnegative by scalar or matrix positivity. In particular $\operatorname{tr}(TS)=\operatorname{tr}(T^{1/2}ST^{1/2})\ge0$.
 
-## 7. Closest Prior Results & Literature Searches
+Apply Theorem 3 **once** to $\mu_D+\mu_K+\omega\mu_C$. Its transform is the left side above and its inverse-square moment is $c_G$ by the no-extra-pole hypothesis. This proves $c_G\ge0$ for these shifts without assigning a sign to $h_K$. If $c_G=0$, the combined transform vanishes identically, so in particular $W_{gh}^o=W_a=0$. Adjoint PSD and the same mixed-kernel hypothesis as in the Corollary imply $c_{\rm mix}=0$. The Corollary's argument now applies under its unchanged EFT restriction. Separate vanishing of all pole measures is unnecessary.
 
-- **Closest prior results:**
-  1. **Boisvert, Knop, Rastelli (2026),** *"Where is tree-level heterotic string theory?"*, [arXiv:2606.09980](https://arxiv.org/abs/2606.09980): poses the 10D $\mathcal{N}=(1,0)$ $SO(32)$ gluon bootstrap, obtains the pure-$hhhh$ bound $g_0 M^2/(8\pi G) \ge -7.08$ (Eq. (37)), and notes in §3.3 that mixed signs in the diagonalized $SO(32)$ channels prevent bounding $G/g_{\mathrm{YM}}^2$ in the purely gluonic bootstrap. We extend this to an **exact all-orders dual no-go theorem** covering the **coupled** gluon + graviton + mixed gluon–graviton system (singlet and adjoint $2\times 2$ blocks, $gggh$, all $D \ge 4$, $SO(N)$ for $N \ge 4$, $E_8$, $E_8 \times E_8$, and arbitrary truncations/measures), identify 4 discrepancies/typos in Eqs. (18)–(19), (30)/(34), (56), (80), and compute the first quantitative $g_0^{(2)}/(8\pi G M^2)$ lower bounds.
-  2. **Chiang, Huang, Weng (2026),** *"Cornering the Heterotic String: Higher-Point Consistency of Gauge Theory and Gravity"*, [arXiv:2610.12318](https://arxiv.org/abs/2610.12318): derives rigorous bounds on $b_{0,0} g^2/\kappa^2$ (4D $\mathcal{N}=4$ Einstein–Yang–Mills) using **six-gluon** nonlinear factorization and peculiar scalar parity, explicitly leaving external-graviton and mixed gluon–graviton amplitudes outside its scope.
-  3. **Albert, Knop, Rastelli (2025),** *"Where is tree-level string theory?"*, *JHEP* **02** (2025) 157, [arXiv:2406.12959](https://arxiv.org/abs/2406.12959): open-string / Type I pure-gluon bootstrap baseline.
-- **Web searches executed (2026-12-25):**
-  - `"2606.09980" OR "2610.12318" OR "heterotic" "S-matrix bootstrap" "gluon" "graviton" 2026` — returned only `2606.09980` and `2610.12318`.
-  - `"Einstein-Yang-Mills" bootstrap "heterotic" 2025 OR 2026 "supergluon" OR "supergraviton"` — returned Albert–Knop–Rastelli (2025); no newer paper solving the coupled 10D gluon+graviton $G/g_{\mathrm{YM}}^2$ bootstrap was found.
-
----
-
-## 8. Weakest Step & Open Questions
-
-### Weakest steps (explicitly disclosed)
-1. **Numerical inter-grid ripples (does NOT affect exact Theorems 1–3!):** The independent denser-grid checker [verification_report.json](file://verification_report.json) finds small negative out-of-sample dips between the discrete cutting-plane grid points, up to `-6.09e-4` (`hhhh_k7_n8` at `(12.64, 18)`), `-5.84e-4` (`cpld_N32_M1z_k6_n4` at `b=25.63`), `-2.69e-4` (`gggg_N32_M1z_k6_n5` and `cpld_N32_M1z_k6_n5` at `b=25.63`), and `-1.03e-4` (`fstu_k8_n6` at `('te', 1.82, 4)`). Because our SDP bounds are floating-point `CLARABEL` solutions without interval/rational rounding, the numerical values in Section 6 should be read as accurate to $\sim 10^{-3}$ rather than strictly certified rational bounds. By contrast, **Theorems 1–3 and the Corollary are 100% exact symbolic + 40-digit `mpmath` results**, completely independent of floating-point SDP solving.
-2. **Incomplete cutting-plane convergence on `M1free` `(6,4)`:** Both `gggg_N32_M1free_k6_n4` (`MAX_ITER(optimal)`, `-66.5509`, `OOS=-7.58e-7`) and `cpld_N32_M1free_k6_n4` (`MAX_ITER(optimal_inaccurate)`, `-125.3444`, `OOS=-1.78e-6`, `het_state_min=-5.15e-6`) hit `max_iter=20` before reaching `tol_oos=5e-7`, so these `M1free` numbers are preliminary rather than converged bounds.
-3. **Primal gap at $N = 32$:** While Theorems 1–3 rigorously rule out *any* dual upper bound on $8\pi G M^2 / g_{\mathrm{YM}}^2$ in the linearized 4-pt system, we have an explicit closed-form $g_{\mathrm{YM}} = 0, G > 0$ primal amplitude only for $n_V \le 16$ in $D=10$ ($n_V \le 15$ with $n_H = 1$) and $n_V \le 24$ in $D=4$ — not for $SO(32)$ ($n_V = 496$) or $E_8$ ($n_V = 248$).
-4. **External polarization & crossing scope:** We did not include the full 10D $SO(8)$ spinning external-graviton helicity matrix. Regarding a possible $k=0$ $s \leftrightarrow t$ crossing sum rule $X_0$ coupling $ghgh(+-)$ to $gghh(+-)$ (shifting $W_{gh}^o = 2 h_K + h_X$ and $W_{12}^{\mathrm{singlet}} = -h_X$): even adding such a constraint still fails to evade Theorem 3, because $c_G = 0 \implies h_C \equiv 0 \implies W_{22}^{\mathrm{singlet}} \equiv 0 \implies W_{12}^{\mathrm{singlet}} = -h_X \equiv 0 \implies h_K \equiv 0$ (and $h_D \ge 0, h_C \ge 0$ rely only on $gggg$ and $hhhh$ and are unaffected).
-5. **$SO(3)$ excluded:** Theorems 1–2 assume $N \ge 4$ (for $SO(3)$, irreps $R = 2, 4, 6$ do not exist).
-6. **Subtlety in `D = 10` singlet projection:** The naive fixed-$e^i$ Gegenbauer projection of the $n_H = 1$ singlet block fails $SO(32)$ heterotic at $(2,0)$ and $(3,0)$ in $D=10$ (though passing in $D=4, 6, 8, 9$); a proper $SO(9)$-covariant partial-wave decomposition for 10D graviton-dilaton states was not constructed.
-
-### Still open
-- Does a primal $g_{\mathrm{YM}} = 0, G > 0$ tree-level 4-pt amplitude exist for $SO(32)$ ($n_V = 496$) and $E_8$ ($n_V = 248$) in $D=10$ (which would upgrade the dual no-go theorem to an exact primal supremum $+\infty$)?
-- Does adding 5- and 6-point nonlinear factorization (extending [arXiv:2610.12318](https://arxiv.org/abs/2610.12318) to external gravitons and 10D $\mathcal{N}=(1,0)$), Green–Schwarz anomaly cancellation, or the full $SO(8)$ external-graviton matrix yield a finite upper bound on $G M^2 / g_{\mathrm{YM}}^2$?
-- Check whether $ghgh(+-)\leftrightarrow gghh(+-)$ crossing yields any extra $k=0$ sum rules restricting $h_K(b)$ (and verify $O(m^2)$ / $O(1)$ scaling of $gggh$ in full 10D spinning kinematics).
-- Push `M1free` `(6,4)` past `max_iter=20` (with higher-precision solving) and refine the cutting-plane grid / add rational rounding for the numerical $g_0^{(2)}/(8\pi G M^2)$ bounds.
+[prove_nogo.py](prove_nogo.py) checks the color contractions, trace identity and determinants symbolically (keys `singlet_plus_odd` and `two_shift_check` in [nogo_certificates.json](nogo_certificates.json)). This calculation does not derive the physical $ghgh(+-)\leftrightarrow gghh(+-)$ crossing kernel. If that kernel changes the pole combination or the assumed matrix entries, the sign requires a new check.
 
 ---
 
-## 9. Artifacts & Exact Reproduction Command
+## 5. Lower endpoint and finite tests at $Y=0$
 
-All files live in `submission/PC-004192/` (zero `.tmp/` dependencies):
-- [heterotic_and_sumrules.py](file://heterotic_and_sumrules.py) (`34K`) $\to$ [heterotic_summary.json](file://heterotic_summary.json) (`9.2K`)
-- [prove_nogo.py](file://prove_nogo.py) (`11K`) $\to$ [nogo_certificates.json](file://nogo_certificates.json) (`3.1K`)
-- [coupled_bootstrap_numerics.py](file://coupled_bootstrap_numerics.py) (`34K`) $\to$ [bootstrap_results.json](file://bootstrap_results.json) (`13K`), [dual_certs.npz](file://dual_certs.npz) (`33K`)
-- [verify_certificates.py](file://verify_certificates.py) (`19K`) $\to$ [verification_report.json](file://verification_report.json) (`3.9K`)
+**Free EFT data and $H=0$ allowed.** For $SO(32)$ in $D=10$ the lower endpoint $x^2=0$ follows from $H\ge0$ and is attained in the reduced problem. Use the [planar Type I disk amplitude, BKR Eq. (58)](https://arxiv.org/html/2606.09980v1#S3.E58) with $\alpha'=2$ for the open-string gap,
+$$
+ \mathcal M^{(1)}_{\rm I}(s,u)=-\frac{\Gamma(-s)\Gamma(-u)}{\Gamma(1+t)}.
+$$
+Set the double trace and all amplitudes involving $h$ to zero. The disk gives $Y=1$ in these units. At an $s$-channel pole $\mathcal M^{(1)}(t,u)$ has no residue. The other two orderings give the usual even and odd open-string residues in the gluon block with positive color factors from Section 2.1. We use tree-level open-string unitarity as in [BKR, Section 3.1.4](https://arxiv.org/html/2606.09980v1#S3.SS1.SSS4). Both matrix extensions then have zero second row and column and the mixed pole is zero. This is a decoupled endpoint. We draw no conclusion here about attainment with gravity required to interact or with fixed Wilson coefficients.
 
-**Exact reproduction command** (exit code `0`, `~5.5–6.5 min`, 1 CPU core, `< 2 GB` RAM; the rerun of `coupled_bootstrap_numerics.py && verify_certificates.py` after the two singlet-block fixes completed in `5m32s`):
+**Candidate at $Y=0$.** Retain the heterotic double-trace function, the mixed internal-polarization function $f$ and its cyclic sum, but set the single trace and $gggh$ to zero. The following tests in [heterotic_summary.json](heterotic_summary.json) concern only the specified channels.
+
+* For the four-gluon singlet through level 15 in $D=10$, no negative projection was detected at $n_V=6,10,15,16$. For $n_V=17$ the first negative value is about $-0.006734$ at $(2,0)$. At $n_V=19$ the $(1,0)$ value is $-0.222222$.
+* In $D=4$ the corresponding singlet test through level 15 found no negative projection at $n_V=16,24$. At $n_V=25$ the $(1,0)$ value is $-0.166667$.
+* With $n_V=15,n_H=1$, the scalar two-by-two singlet passed the tests through level 8 in $D=4,10$.
+
+These are finite checks. They do not establish an all-level solution, a sharp threshold in $n_V$, or an example for $n_V=496$ or $248$. The ratio $H/Y$ itself is undefined at $Y=0$.
+
+---
+
+## 6. Numerical diagnostics in $D=10$
+
+The results here are **sampled optimizations**. They are separate from the analytic statements in Section 4. In particular the scans of $g_0^{(2)} M^2/H$ have a different objective from $x^2$. Their negative objective values do not exclude other inequalities.
+
+### 6.1 Rows in the scalar model
+
+Write $z=m^2$, $u=-p^2$, $P=\mathcal P_J^{(10)}(1+2u/z)$ and $\eta=(-1)^J$. There is one $hh$ direction in the numerical coupled runs. The scalar mixed amplitude $F(s;t,u)=F(s;u,t)$ has pole $-H/s$ and regular expansion $\sum f_{ab}s^a(tu)^b$. Here $F$ is a variable amplitude. The $f$ in Section 2.2 is an example.
+
+* The two mixed contours use $F(s;t,u)$ and $F(u;s,t)$, called $\mathcal H$ and $\mathcal K$ in the code. In each $k\ge1$ row of $\mathcal H$, the singlet off-diagonal uses $z^{-k}P/(2\sqrt{n_V})$ and the $gh$ diagonal uses $\eta(-1)^k zP/(z+u)^{k+1}$. For $\mathcal K$, the $gh$ weight is $[z^{-k}+(-1)^k z/(z+u)^{k+1}]P$. Taylor coefficients are taken at $u=0$. The factor $1/(2\sqrt{n_V})$ follows from the two off-diagonal terms in the trace pairing and the normalization of the singlet.
+* The improved $K$ row subtracts $\sum_{k\ge1}u^k\mathcal H_k(0)$ from $\mathcal K_0$. Its IR side is $H/p^2+f_{00}$. The $gh$ weight is $[(2z+u)P+\eta u]/(z+u)$ and the singlet off-diagonal is $-u/[2\sqrt{n_V}(z-u)]$. In the impact-parameter limit these approach $2g_\nu(bp)$ and zero. The numerical systems do not include the $gggh$ row or $X_0$.
+* The improved $C$ row has IR side $\omega H/p^2+g_0^{hh}$ and $hh$ weight
+  $$(2z+u)P/(z+u)-2u^2/(z^2-u^2).$$
+  The limit is $2g_\nu(bp)$. The code uses $\omega=1$ in the coupled scalar convention of Section 2.2 and $\omega=2$ for the standalone gravity comparison. For $k=2a\ge2$, the $hh$ weight before Taylor expansion is
+  $$\frac{(2z+u)P}{(z+u)[z(z+u)]^a}
+    =z^{-k}P\left[(1+u/z)^{-a}+(1+u/z)^{-a-1}\right].$$
+  This follows from the $ds/[s(s(s+u))^a]$ contour with heavy measure $dz/z$, as in [BKR Eq. (24)](https://arxiv.org/html/2606.09980v1#S2.E24). The revision removes an extra factor $1/z$ from these higher $hh$ weights in both numerical scripts. At $k=2,u=0,z=2$ the weight is $1/2$. In [crosschecks.json](crosschecks.json) the largest scaled discrepancy of either evaluator from direct series expansion is below $4.2\times10^{-15}$.
+
+When $\mathcal M^{(1)}=0$, Section 2.1 gives one singlet and one common nonsinglet density per parity. Denote them by $a_1,a_e,a_o$. The double-trace entries obey
+$$
+ (m_{2,st},m_{2,su},m_{2,tu})=
+ \begin{cases}
+ (a_e/2,a_e/2,(a_1-a_e)/n_V) & J\text{ even},\\
+ (a_o/2,-a_o/2,0) & J\text{ odd}.
+ \end{cases}
+$$
+In particular the $\mathcal U_k^{(2)}$ weight on $a_o$ has a **minus** sign. The earlier reduction used a plus sign here. The solver now uses these triples in the same formulas as the full color system. [crosschecks.py](crosschecks.py) checks them by summing the inverse columns for the equal densities in the $N=4,32$ runs. The verifier implements the three-channel weights directly.
+
+With $\mathcal M^{(1)}$ free the full six-channel matrix of Section 2.1 is used. The separate `f_stu` ansatz identifies $F(s;t,u)$ with $\mathcal M^{(2)}(t,u)$ and takes $hhhh$ to be its cyclic sum. This ansatz and the numerical singlet projection impose additional restrictions. They are not assumptions of the four-gluon certificate in Section 4.1.
+
+### 6.2 Interpretation of the grids
+
+[coupled_bootstrap_numerics.py](coupled_bootstrap_numerics.py) uses QR-orthogonalized $p^{k+1/2}$ smearings through $k_{\max}$, a derivative cutoff $n_{\max}$, sampled finite-mass and impact-parameter rows, leading monomial sign checks and iterative cutting planes. CLARABEL solves the finite programs. The kernels use 150 quadrature points. The gluon programs include an explicit cancellation of the forward subtraction in the improved $D$ row. When $\mathcal M^{(1)}$ is free they **impose** zero weights on $\mathcal U^{(1)}_{-1}$ from Theorem 1.
+
+[verify_certificates.py](verify_certificates.py) evaluates the saved candidate vectors on a separate grid using 180 quadrature points and the stored basis transformations. The gravity grid uses 65 masses, the common-function ansatz 55 and the other systems 41, extending to $m^2=10^5$. The largest test spins are 1000 or 1001 according to parity. The respective impact-parameter grids have 350, 280 and 280 points, reaching $b=5000$. The two scripts share some numerical kernel utilities. The verifier also reconstructs the equality residuals from low-energy polynomials and computes the higher $hh$ weights by a separate series expansion.
+
+### 6.3 Objective and residual checks
+
+The table shows a selection from [bootstrap_results.json](bootstrap_results.json). The full scan and the second-grid checks of [dual_certs.npz](dual_certs.npz) are supplied in that file and [verification_report.json](verification_report.json). The gravity objective is the proposed lower endpoint for $g_0^{hh}M^2/H$. The other rows test a lower endpoint for $g_0^{(2)}M^2/H$.
+
+Here “zero” or “free” refers to the single-trace function.
+
+| System | $(k_{\max},n_{\max})$ | Status | Objective | Cut grid min | Test grid min | Equality residual |
+|:---|:---:|:---|---:|---:|---:|---:|
+| Gravity | $(3,4)$ | `optimal` | -11.5459 | -2.86e-9 | -1.05e-8 | 2.22e-16 |
+| Gravity | $(4,5)$ | `optimal` | -8.0466 | -6.92e-10 | -2.38e-5 | 1.11e-16 |
+| Gravity | $(5,7)$ | `optimal` | -7.1874 | -5.50e-10 | -8.69e-5 | 2.22e-16 |
+| Gravity | $(6,7)$ | `optimal` | -7.0901 | -8.37e-11 | -1.51e-5 | 2.22e-16 |
+| Gravity | $(7,8)$ | `optimal` | -7.0841 | -5.17e-10 | -6.09e-4 | 1.11e-16 |
+| Common $F$ | $(7,5)$ | `optimal` | -3.7234 | -6.87e-8 | -4.11e-6 | 6.18e-12 |
+| Common $F$ | $(8,6)$ | `optimal` | -3.6694 | -2.89e-7 | -1.03e-4 | 2.66e-10 |
+| Gluons $N=4$, zero | $(6,5)$ | `optimal` | -3.7102 | -1.88e-7 | -2.66e-4 | 1.12e-7 |
+| Gluons $N=32$, zero | $(6,5)$ | `optimal` | -3.7056 | -4.64e-7 | -2.69e-4 | 3.07e-8 |
+| Coupled $N=32$, zero | $(6,4)$ | `optimal` | -3.8283 | -2.18e-7 | -5.84e-4 | 1.34e-10 |
+| Coupled $N=32$, zero | $(6,5)$ | `optimal` | -3.7062 | -2.22e-7 | -2.69e-4 | 3.02e-8 |
+| Gluons $N=32$, free | $(6,4)$ | `MAX_ITER(optimal)` | -66.5509 | -7.58e-7 | -7.58e-7 | 7.24e-6 |
+| Coupled $N=32$, free | $(6,4)$ | `MAX_ITER(optimal_inaccurate)` | -125.3444 | -1.78e-6 | -1.78e-6 | 5.40e-6 |
+
+A minimum is the smallest tested scalar value or matrix eigenvalue after rescaling each row or block by its largest absolute coefficient. The equality residual is the maximum absolute violation after scaling the constraint rows by $\max(1,\|\mathrm{row}\|_\infty)$. The cut grid is the grid used to select additional constraints. The second test grid is not used to select cuts. Negative dips, finite spin and mass sampling, quadrature for rapidly oscillating kernels, and any solver inaccuracies limit what can be inferred. In particular a small residual is not an error bar on an objective. Rows marked `MAX_ITER` reached the cutting-plane cap.
+
+### 6.4 Direct tests for an upper bound
+
+For $SO(32)$ the code also searches for $c_G=-1$ with the free EFT data eliminated. The modes are `bound_G_over_Y` with single trace free and `feas_G8` with single trace zero. Each is tested on both the pure gluon and coupled scalar systems at $(k_{\max},n_{\max})=(3,2),(4,3),(5,4),(6,4)$. All 16 programs return `infeasible` at iteration zero. These are solver reports in a restricted ansatz that uses Theorem 1 when applicable. They do not independently prove the dual obstruction or test the heterotic ratios. Section 4.1 instead has $c_G=0$ and a negative contribution to $x^2$ from EFT data.
+
+---
+
+## 7. Relation to earlier work
+
+1. Boisvert, Knop and Rastelli, [*Where is tree-level heterotic string theory?*](https://arxiv.org/abs/2606.09980), distinguish trace data from representation-channel positivity in their four-gluon analysis (Sections 3.1–3.3). Section 4 here uses the fixed-impact-parameter limit and the diagonals of two coupled PSD blocks to obtain a restricted dual obstruction. The result depends on the selected rows and on how EFT data are normalized.
+2. Chiang, Huang and Weng, [*Cornering the Heterotic String*](https://arxiv.org/abs/2610.12318), impose six-point factorization and a scalar parity condition in four-dimensional $\mathcal N=4$ Einstein–Yang–Mills theory. Their bounds along a heterotic trajectory use relations among Wilson coefficients. The present analysis concerns four-point data with external gluon and gravity channels in a reduced model. It does not cover the additional higher-point conditions.
+3. Albert, Knop and Rastelli, [*Where is tree-level string theory?*](https://arxiv.org/abs/2406.12959), study the planar supergluon bootstrap used for comparison in Section 5.
+
+---
+
+## 8. Limitations and open questions
+
+1. **Numerical accuracy.** The second grid in [verification_report.json](verification_report.json) shows negative values down to $-6.09\times10^{-4}$ for the pure $hhhh$ candidate at $(7,8)$ and $-5.84\times10^{-4}$ for the coupled candidate with $\mathcal M^{(1)}=0$ at $(6,4)$. These are residuals on rescaled rows. They do not bound the error in an optimized objective. The sampled tests in Section 6 are diagnostics.
+2. **Incomplete convergence.** Both runs with $\mathcal M^{(1)}$ free at $(6,4)$ stop at the iteration cap. The reported objectives are preliminary. The analytic argument in Section 4 uses no solver status or numerical tolerances.
+3. **Primal question.** We have no construction here of a $Y=0,H>0$ amplitude for $SO(32)$ or $E_8$ in $D=10$. Tests of the small-$n_V$ candidate cover only finitely many levels. Even an isolated point at $Y=0$ would require a further argument about access from $Y>0$ in the presence of the nonlinear mixed pole relation.
+4. **Additional mixed crossing rule.** With $ghgh(+-)\leftrightarrow gghh(+-)$ crossing, $2h_K+h_X\ge0$ alone does **not** imply $h_K\ge0$. For example, $h_K=-1$ and $h_X=2$ saturate just that inequality. That inequality gives no separate sign proof for $h_K$. Even at $c_G=0$ the old inference $h_C\equiv0$ would require excluding cancellations first. In Section 4.2 we prove $c_G\ge0$ for precisely the proposed shifts $W_{gh}^o=2h_K+h_X$, $S_{12}=-h_X$ with no added pole and the stated $gg$ and $hh$ diagonals unchanged. The proof uses the gluon color identity and singlet PSD to test the **sum** of the three transforms. **The full physical crossing case remains open.** We have not established that its kernel and pole content satisfy those hypotheses, or that $c_G\ge0$ for a more general extension.
+5. **Color scope.** The six-channel calculation excludes $SO(3)$. The factorwise $E_8$ calculation assumes the leading color rows in Section 4.
+6. **Polarizations.** The fixed-$e^i$ singlet model fails the $SO(32)$ heterotic check at $(n,J)=(2,0),(3,0)$ in $D=10$. A covariant $SO(9)$ projection and the full $SO(8)$ external-graviton matrices, including the high-energy behavior of the $gggh$ kernels, remain to be treated.
+
+The open problem is whether the full coupled four-point amplitudes bound $G M^2/g_{\rm YM}^2$ without extra EFT input. Higher-point factorization, the Green–Schwarz anomaly constraint and other UV conditions are separate questions.
+
+---
+
+## 9. Files and reproduction
+
+Run the following from the folder containing this document. Each script writes its outputs beside the script.
+
 ```bash
-OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 python3 submission/PC-004192/heterotic_and_sumrules.py && \
-OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 python3 submission/PC-004192/prove_nogo.py && \
-OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 python3 submission/PC-004192/coupled_bootstrap_numerics.py && \
-OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 python3 submission/PC-004192/verify_certificates.py
+export OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1
+export BLIS_NUM_THREADS=1 NUMEXPR_NUM_THREADS=1 RAYON_NUM_THREADS=1
+python3 heterotic_and_sumrules.py
+python3 prove_nogo.py
+python3 fixed_ratio_certificate.py
+python3 crosschecks.py
+python3 coupled_bootstrap_numerics.py
+python3 verify_certificates.py
 ```
+
+* [heterotic_and_sumrules.py](heterotic_and_sumrules.py) produces [heterotic_summary.json](heterotic_summary.json) for Sections 2, 3 and 5.
+* [prove_nogo.py](prove_nogo.py) produces [nogo_certificates.json](nogo_certificates.json) for Section 4.
+* [fixed_ratio_certificate.py](fixed_ratio_certificate.py) produces [fixed_ratio_certificate.json](fixed_ratio_certificate.json) for the excluded normalization in Section 4.1. It can be run on its own with SymPy.
+* [crosschecks.py](crosschecks.py) produces [crosschecks.json](crosschecks.json) with the heterotic moment sums and numerical kernel comparisons.
+* [coupled_bootstrap_numerics.py](coupled_bootstrap_numerics.py) produces [bootstrap_results.json](bootstrap_results.json) and [dual_certs.npz](dual_certs.npz).
+* [verify_certificates.py](verify_certificates.py) reads those last two files and produces [verification_report.json](verification_report.json). It can also be run on the supplied arrays without solving the programs again.
+
+The floating-point optimizations can vary with solver and linear algebra versions. See [README.md](README.md) for the environment and scope.

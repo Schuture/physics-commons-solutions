@@ -1,23 +1,67 @@
-"""Exact symbolic and high-precision (mpmath 40-digit) verification of the
-all-orders dual No-Go Theorems 1, 2, 3 and Corollary for the coupled
-4-point linearized tree-level bootstrap of 10D N=(1,0) gauge + gravity theories.
+"""Color and integral checks for the restricted dual argument in Section 4.
 
-Covers:
-  - SO(N) for all N >= 4 (including SO(32)), and E_8 (hence E_8 x E_8).
-  - All spacetime dimensions D >= 4 (including D = 4 and D = 10).
-  - Arbitrary finite truncation (k_max, n_max) and arbitrary finite signed Borel
-    smearing measure mu on (0, M] with int_{(0,M]} p^{-2} d|mu|(p) < inf.
-  - Coupled gggg + gghh(ij) + gghh(+-) + hhhh + ghgh(+-) + gggh(+) system,
-    including the 2x2 singlet block and 2x2 adjoint block (and even the
-    nonlinear g_YM * kappa = sqrt(g_YM^2 * 8*pi*G) relation!).
+The SO(N) and E8 color computations use exact rationals. The Green-Bessel
+identity is sampled at 40 digits. The proof for all impact parameters is in
+solution.md. A separate check treats the two specified X_0 shifts only.
+The basic corollary without X_0 requires
+c_EFT/g_YM^2 independent of x and excludes double-trace data fixed relative
+to 8*pi*G.
 """
 
 import json
-import os
+from pathlib import Path
 import sympy as sp
 from mpmath import mp
 
 mp.dps = 40
+
+HERE = Path(__file__).resolve().parent
+
+
+def verify_singlet_identity(nv, vectors):
+    """Return the contraction with (nV/2, 0, ..., 0, 1, 1).
+
+    The last two entries label the odd gluon representations. The first
+    three columns must cancel and the coefficient of h_D must be one.
+    """
+    nv = sp.sympify(nv)
+    weights = [nv/2] + [0]*(len(vectors[0])-3) + [1, 1]
+    products = [sp.factor(sum(w*u for w, u in zip(weights, col))) for col in vectors]
+    assert products == [0, 0, 0, 1]
+    return {"weights": list(map(str, weights)), "contractions": list(map(str, products))}
+
+
+def verify_shifted_diagonal():
+    """Section 4.2, with exactly the specified shifts and a pole-free X_0.
+
+    These identities do not derive a physical crossing kernel.
+    """
+    n, omega, a = sp.symbols("n_V omega alpha", positive=True)
+    W1, Wa, Wb, K, C, X = sp.symbols("W1 Wadj Wother h_K h_C h_X", real=True)
+    # h_D is reconstructed by the color identity checked above.
+    D = n*W1/2 + Wa + Wb
+    S = sp.Matrix([[W1, -a*X], [-a*X, 2*C]])
+    T = sp.Matrix([[n/2, 1/(4*a)], [1/(4*a), omega/2]])
+    gh = 2*K + X
+    residual = sp.simplify(Wa + Wb + gh/2 + sp.trace(T*S) - (D + K + omega*C))
+    assert residual == 0
+    determinant = sp.factor(T.det())
+    assert sp.simplify(determinant - (n*omega/4 - 1/(16*a**2))) == 0
+    # For alpha=1, put n_V=1+t, omega=1+w, t,w>=0.
+    t, w = sp.symbols("t w", nonnegative=True)
+    unit_det = sp.expand(determinant.subs({n: 1+t, omega: 1+w, a: 1}))
+    assert sp.expand(unit_det - (sp.Rational(3, 16) + (t+w+t*w)/4)) == 0
+    paired_det = sp.factor(determinant.subs(a, 1/(2*sp.sqrt(n))))
+    assert sp.simplify(paired_det - n*(omega-1)/4) == 0
+    return {
+        "scope": "X_0 adds no pole and only shifts W_gh^o and S_12 as specified in Section 4.2",
+        "trace_identity_residual": str(residual),
+        "det_T": str(determinant),
+        "det_T_alpha_1_n_1_plus_t_omega_1_plus_w": str(unit_det),
+        "det_T_alpha_1_over_2sqrt_n": str(paired_det),
+        "det_T_SO32_alpha_1": {str(g): str(determinant.subs({a: 1, n: 496, omega: g}))
+                              for g in [1, 2]},
+    }
 
 
 def verify_so_n_theorems():
@@ -43,7 +87,7 @@ def verify_so_n_theorems():
     v_u20 = [sp.factor(sp.expand(sol[m2su] + par[i] * sol[m2tu]).coeff(As[i])) for i in range(6)]
     v_2m2st = [sp.factor(sp.expand(2 * sol[m2st]).coeff(As[i])) for i in range(6)]
 
-    # Theorem 1: u_2 = 2/(N-2) > 0 and u_6 = -2/(N-2) < 0 for ALL N > 2 (both pure scalar channels!)
+    # Theorem 1: u_2 = 2/(N-2) > 0 and u_6 = -2/(N-2) < 0 for N >= 4 in this color basis
     assert sp.simplify(u_m1[1] - 2 / (N - 2)) == 0
     assert sp.simplify(u_m1[5] + 2 / (N - 2)) == 0
     assert sp.simplify(u_m1[0]) == 0
@@ -71,13 +115,15 @@ def verify_so_n_theorems():
     #   cd     = 2*(N-3)*(N+2) / (3*(N^2-N-8)) > 0
     assert sp.expand((N - 7) * (N + 6) + 34 - (N**2 - N - 8)) == 0
     assert sp.expand((N - 7) * (N - 2) + 2 - (N**2 - 9 * N + 16)) == 0
-    for Nv in [7, 8, 10, 16, 32, 48, 100]:
-        vals = [float(x.subs(N, Nv)) for x in lam_ge7]
-        assert min(vals) >= 0 and abs(sum(vals) - 1.0) < 1e-14
-        assert float(cd_ge7.subs(N, Nv)) > 0
-        # Exact annihilation checks
-        for vec in [v_u10, v_v10, v_u20]:
-            assert abs(sum(vals[i] * float(vec[i].subs(N, Nv)) for i in range(6))) < 1e-14
+    # Check the symbolic identity for the whole branch, not a grid of N.
+    expected = [0, 2*N*(N-3), (N-1)*(N**2-8),
+                (N+2)*(N**2-9*N+16), 0, (N-2)*(N**2-N-4)]
+    denom = 3*(N-2)*(N**2-N-8)
+    assert all(sp.cancel(x*denom-t) == 0 for x, t in zip(lam_ge7, expected))
+    assert sp.cancel(sum(lam_ge7)-1) == 0
+    assert sp.cancel(cd_ge7-2*(N-3)*(N+2)/(3*(N**2-N-8))) == 0
+    for vec in [v_u10, v_v10, v_u20]:
+        assert sp.cancel(sum(x*v for x, v in zip(lam_ge7, vec))) == 0
 
     # Branch B: N in {4, 5, 6}, lambda_1 = lambda_4 = 0
     sl_456 = sp.solve([
@@ -98,9 +144,8 @@ def verify_so_n_theorems():
     lam_32 = [str(sp.simplify(x.subs(N, 32))) for x in lam_ge7]
     cd_32 = str(sp.simplify(cd_ge7.subs(N, 32)))
 
-    # Also check N = 3 (SO(3) = SU(2)): only 3 irreps (1, 3, 5) exist (R=2, 4, 6 absent)
-    # Note: explicitly reported as scope boundary (N >= 4 for SO(N)).
     return {
+        "singlet_plus_odd": verify_singlet_identity(nV, [v_u10, v_v10, v_u20, v_2m2st]),
         "u_m1_formula": [str(x) for x in u_m1],
         "v_u10_formula": [str(x) for x in v_u10],
         "v_v10_formula": [str(x) for x in v_v10],
@@ -159,19 +204,21 @@ def verify_e8_theorems():
 
     return {
         "irreps": ["1", "3875", "27000", "248", "30380"],
+        "singlet_plus_odd": verify_singlet_identity(248, [v_m1a, v_m1b, v_m2su, v_2m2st]),
+        "v_m1a": [str(x) for x in v_m1a],
         "v_m1_su_minus_tu": [str(x) for x in v_m1b],
         "v_2m2st": [str(x) for x in v_2m2st],
         "v_m2su_plus_par_m2tu": [str(x) for x in v_m2su],
         "lambda_E8": [str(x) for x in lam_e8],
         "cd_E8": str(cd_e8),
-        "extends_to_E8xE8": True,
+        "E8xE8_scope": "factorwise color rows only",
     }
 
 
 def verify_green_bessel_identity():
     # Exact identity for ALL real D >= 4 (nu = (D-4)/2 >= 0), ALL B > 0, ALL p > 0:
     #   int_0^B K_{D, B}(b) g_nu(bp) db = (1 - g_nu(Bp)) / p^2
-    # where K_{4, B}(b) = b * ln(B/b) >= 0, K_{D, B}(b) = [b/(D-4)]*(1 - (b/B)^{D-4}) >= 0 (D >= 5).
+    # where K_{4, B}(b) = b * ln(B/b) >= 0, K_{D, B}(b) = [b/(D-4)]*(1 - (b/B)^{D-4}) >= 0 (D > 4).
     # Notice: 0 <= K_{D, B}(b), |g_nu(x)| <= 1, and g_nu(Bp) -> 0 as B -> inf for every p > 0!
     results = {}
     for D in [4, 5, 6, 7, 8, 9, 10]:
@@ -192,8 +239,7 @@ def verify_green_bessel_identity():
         assert max_diff < mp.mpf("1e-32"), (D, max_diff)
         results[str(D)] = float(max_diff)
 
-    # Also verify numerical convergence of Theorem 3 on a sign-changing test function f(p)
-    # whose Bessel transform h(b) is NOT everywhere positive vs everywhere positive (f(p) = p^{3/2}):
+    # Integrated identity for f(p) = p^(3/2). No test of global sign is implied.
     p_power_check = {}
     for D in [4, 10]:
         nu = mp.mpf(D - 4) / 2
@@ -217,18 +263,19 @@ def verify_green_bessel_identity():
 
 
 def main():
-    os.makedirs("submission/PC-004192", exist_ok=True)
     out = {
         "SO_N": verify_so_n_theorems(),
         "E8": verify_e8_theorems(),
+        "two_shift_check": verify_shifted_diagonal(),
         "green_bessel_identity": verify_green_bessel_identity(),
     }
-    with open("submission/PC-004192/nogo_certificates.json", "w") as f:
+    with open(HERE / "nogo_certificates.json", "w") as f:
         json.dump(out, f, indent=2)
-    print("Wrote submission/PC-004192/nogo_certificates.json")
+    print("Wrote nogo_certificates.json")
     print("  SO(32) lambda (l1=l5=0):", out["SO_N"]["lambda_SO32"], "cd =", out["SO_N"]["cd_SO32"])
     print("  SO(4,5,6) cd:", out["SO_N"]["cd_N_4_5_6_exact"])
     print("  E_8 lambda:", out["E8"]["lambda_E8"], "cd =", out["E8"]["cd_E8"])
+    print("  Two-shift trace identity residual:", out["two_shift_check"]["trace_identity_residual"])
     print("  Green-Bessel max err (D=4..10):", out["green_bessel_identity"]["max_identity_err_D4_to_D10"])
 
 

@@ -1,0 +1,54 @@
+{
+  "heterotic_moments": {
+    "normalization": "SO(32) heterotic, Y=8, H=2, both sides divided by Y",
+    "moments": 20,
+    "combined_IR": 1635.643500823327,
+    "partial_sums": [
+      {
+        "levels": 16,
+        "max_abs_moment_error": 0.020069766843488508,
+        "combined_UV": 1541.0123283542803,
+        "abs_combined_error": 94.63117246904677
+      },
+      {
+        "levels": 64,
+        "max_abs_moment_error": 0.0026579366428676433,
+        "combined_UV": 1623.6117607167455,
+        "abs_combined_error": 12.031740106581362
+      },
+      {
+        "levels": 256,
+        "max_abs_moment_error": 0.0002824276377568392,
+        "combined_UV": 1634.3891528731615,
+        "abs_combined_error": 1.2543479501654362
+      },
+      {
+        "levels": 1024,
+        "max_abs_moment_error": 2.6704642924266025e-05,
+        "combined_UV": 1635.5261780424617,
+        "abs_combined_error": 0.11732278086536997
+      },
+      {
+        "levels": 4096,
+        "max_abs_moment_error": 2.3478007796468936e-06,
+        "combined_UV": 1635.6332575860733,
+        "abs_combined_error": 0.010243237253714127
+      },
+      {
+        "levels": 16384,
+        "max_abs_moment_error": 1.9627767024936547e-07,
+        "combined_UV": 1635.6426485903607,
+        "abs_combined_error": 0.0008522329662692457
+      }
+    ]
+  },
+  "four_gluon_weights": {
+    "evaluations": 180,
+    "max_error_scaled_by_abs_terms": 4.475414804493422e-16
+  },
+  "gravity_weights": {
+    "evaluations": 384,
+    "max_error_scaled_by_max_1_abs_ref": 4.123685520036296e-15,
+    "k2_r0_m2_2": 0.5
+  }
+}

@@ -1,5 +1,6 @@
-"""Exact coupled 10D N=(1,0) 4-pt tree-level amplitudes, PSD blocks, sum rules,
-and verification against SO(32) and E_8 heterotic strings and Type I open string.
+"""Algebraic identities and finite residue tests for the reduced bootstrap.
+The scalar polarization and D=4 helicity tests are separate from a fully
+covariant D=10 spinning decomposition.
 
 Conventions: alpha' = 4 (first massive level M^2 = 1), s + t + u = 0,
 M_VS(s, u) = -Gamma(-s) Gamma(-t) Gamma(-u) / (Gamma(1+s) Gamma(1+t) Gamma(1+u))
@@ -12,7 +13,7 @@ SO(32) heterotic tree normalization:
 
 import json
 import math
-import os
+from pathlib import Path
 import numpy as np
 from numpy.polynomial.legendre import leggauss
 import sympy as sp
@@ -21,6 +22,8 @@ import sympy as sp
 # ---------------------------------------------------------------------------
 # Special polynomials & exact Virasoro-Shapiro residue
 # ---------------------------------------------------------------------------
+HERE = Path(__file__).resolve().parent
+
 
 def gegenbauer_P(J, x, D=10):
     x = np.asarray(x, dtype=float)
@@ -262,6 +265,58 @@ def check_so4_projectors():
 # 3. 2x2 Singlet (|gg;1>, |hh;1>) and 2x2 Adjoint (|gg;5>, |gh;5>) checks
 # ---------------------------------------------------------------------------
 
+def exact_so32_levels():
+    """Finite-level rational checks in D=10, with P_J(1)=1."""
+    x = sp.Symbol("x")
+    half = sp.Rational(1, 2)
+    N, D, nV = 32, 10, 496
+    # Build a triangular coefficient matrix once.
+    basis = [sp.Poly(1, x, domain=sp.QQ), sp.Poly(x, x, domain=sp.QQ)]
+    for j in range(1, 12):
+        num = (2*j + D-3)*x*basis[-1].as_expr() - j*basis[-2].as_expr()
+        basis.append(sp.Poly(num/(j+D-3), x, domain=sp.QQ))
+
+    def decompose(f):
+        f = sp.Poly(sp.cancel(f), x, domain=sp.QQ)
+        coeffs = [sp.Integer(0)]*len(basis)
+        for j in range(len(basis)-1, -1, -1):
+            coeffs[j] = f.nth(j)/basis[j].LC()
+            f = f - basis[j].mul_ground(coeffs[j])
+        assert f.is_zero
+        return coeffs
+
+    dets, counts = {}, [0]*6
+    for n in range(1, 7):
+        t, u = -half*n*(1+x), -half*n*(1-x)
+        rv = (sp.prod(u+j for j in range(1, n))/sp.factorial(n))**2
+        st, su, tu = -8*u, -8*t, -8*n
+        ds, du, dt = -2*n*t/(1+u), -2*n*u/(1+t), -2*t*u/(1+n)
+        channels = [
+            half*(N-1)*(st+su) + half*tu + nV*dt + ds+du,
+            (N-2)*half**2*(st+su) + half*tu + ds+du,
+            half*tu + ds+du, -tu + ds+du,
+            (N-2)*half**2*(su-st) + ds-du, ds-du,
+        ]
+        for i, expr in enumerate(channels):
+            cs = decompose(rv*expr)
+            for j, c in enumerate(cs):
+                if j % 2 == int(i >= 4) and j <= 2*n:
+                    assert c >= 0, (n, j, i+1, c)
+                    counts[i] += 1
+                else:
+                    assert c == 0, (n, j, i+1, c)
+            if i == 0:
+                m11 = cs[0]
+        # n_H=1 scalar singlet at J=0, in the same convention.
+        m22 = decompose(rv*(dt+ds+du))[0]
+        mixed = decompose(rv*dt)[0]
+        dets[str(n)] = str(m11*m22 - nV*mixed**2)
+    assert dets["2"] == "-124/2673"
+    return {"levels": [1, 2, 3, 4, 5, 6], "checked_spins_per_R": counts,
+            "all_gluon_coeffs_nonnegative": True,
+            "naive_singlet_determinant_J0_nH1": dets}
+
+
 def check_singlet_and_adjoint_blocks():
     N = 32
     nV = N * (N - 1) // 2
@@ -305,12 +360,10 @@ def check_singlet_and_adjoint_blocks():
         det = m11 * m22 - (Nv * (Nv - 1) / 2) * nH * a_s * a_s
         assert abs(det - exact) < 1e-11, (D, Nv, nH, det, exact)
 
-    # Check exact analytic formula at n=2, J=0, n_H=1 for (b + 17a)/b = (46 - 5D)/(12(D+1))
-    D_sym = sp.Symbol("D")
-    # For N=32, n=2, J=0: check ratio det / (m11*m22) at D=9, 10!
+    # Cross-check the quadrature against the exact calculation.
     assert abs(singlet_so32["10"]["nH=1"]["violations"][0]["det"] - (-124.0 / 2673.0)) < 1e-6
 
-    # 3b. Pure 4g critical N in D=10 for SO(N) heterotic (n=1..6)
+    # 3b. Singlet component of pure 4g at several N in D=10 (n=1..6)
     so_n_crit_d10 = {}
     for Nv in [32, 33, 34, 36, 37]:
         nVv = Nv * (Nv - 1) // 2
@@ -352,7 +405,7 @@ def check_singlet_and_adjoint_blocks():
                 adj_so32.append({"n": n, "J": J, "a_gg": round(a_gg, 4), "a_gh": round(a_gh, 4),
                                  "a_mix": round(a_mix, 4), "ratio": round(ratio, 8)})
 
-    # 3d. Pure M_Het^(2) (M^(1)=0, g_YM=0, 8*pi*G=2) exact critical n_V in D=4 and D=10
+    # 3d. Finite checks of the singlet for pure M_Het^(2), n=1..15.
     pure_m2_crit = {}
     for D in [4, 10]:
         pure_m2_crit[str(D)] = {}
@@ -371,7 +424,7 @@ def check_singlet_and_adjoint_blocks():
                     break
             pure_m2_crit[str(D)][f"nV={nVv}"] = first_bad
 
-    # 3e. Check M_Het^(2) + 2x2 singlet (n_H=1) for n_V=6, 15 in D=4 and D=10
+    # 3e. Check M_Het^(2) + 2x2 singlet (n_H=1) for n_V=15 in D=4 and D=10
     # Note: for n_V=15, M1=0, m11=15 a_s + a_tu, m22=a_s+a_tu, m12=sqrt(15)*a_s => det = a_tu*(16 a_s + a_tu)
     pure_m2_singlet = {}
     for D in [4, 10]:
@@ -430,6 +483,7 @@ def check_singlet_and_adjoint_blocks():
         e8_singlet_viols[str(D)] = bad
 
     return {
+        "SO32_D10_exact": exact_so32_levels(),
         "singlet_SO32": singlet_so32,
         "SO_N_pure_4g_D10_violations": so_n_crit_d10,
         "adjoint_SO32_D4_lead_checks": adj_so32,
@@ -441,13 +495,13 @@ def check_singlet_and_adjoint_blocks():
 
 
 # ---------------------------------------------------------------------------
-# 4. Verify 2606.09980 sum rules (Eqs. 65, 67, 68, 78, 80, 94-96) + Heterotic
+# 4. Four-gluon moments and mixed residue sums
 # ---------------------------------------------------------------------------
 
 def check_sum_rules_and_errata():
     # Verify 2606.09980 Eq. (80) Y_{1,0}^{(1)} R=3 entry typo: -J^2 - 20 vs 20 - J^2
     # Exact Y_{1,0}^{(1)} = Res_{u=0} (1/u) [ (M1(t,u)/(m^4) - M1(s,t)/(u m^2)) - (m^2->-m^2-u, s<->t) ] m^2 P_J(1+2u/m^2)
-    m2, u = sp.symbols("m2 u")
+    u = sp.Symbol("u")
     N = 32; nV = N * (N - 1) // 2
     a1, a2, a3, a4, a5, a6 = sp.symbols("a1:7")
     m1st, m1su, m1tu, m2st, m2su, m2tu = sp.symbols("m1st m1su m1tu m2st m2su m2tu")
@@ -463,41 +517,20 @@ def check_sum_rules_and_errata():
     c_u1m = [sp.expand(sol[m1su] - par[i] * sol[m1tu]).coeff(As[i]) for i in range(6)]
     assert [15 * x for x in c_u1m] == [0, 1, -11, 10, 1, -1]
 
-    # Check Y_{1,0}^{(1)} for R=3 at m^2=1, J=4 (D=10 => J^2_Cas = 4*(4+7) = 44)!
-    # P_4(1 + 2u) expansion to O(u^2) in D=10:
-    D = 10; J = 4; J2 = J * (J + D - 3)
-    nu = sp.Rational(D - 2, 2)
-    pj_u = 1 + (J * (J + D - 3) / nu) * u + (J * (J - 1) * (J + D - 3) * (J + D - 2) / (2 * nu * (nu + 1))) * u**2
-    # For R=3 (even J): m1_st = -1/15, m1_su = 1/15, m1_tu = 2/3!
-    m1_st3 = sp.expand(sol[m1st]).coeff(a3)
-    m1_su3 = sp.expand(sol[m1su]).coeff(a3)
-    m1_tu3 = sp.expand(sol[m1tu]).coeff(a3)
-    # Y_{1,0}^{(1)} = Res_{u=0} (1/u) [ (m1_tu/m^4 - m1_st/(u m^2)) - (m1_su/(-m^2-u)^2 - m1_st/(u(-m^2-u))) ] m^2 P_J
-    # (Using 2606.09980 Eq. (71) with n=1, l=0; multiply by 15 to compare with Eq. (80)!)
-    expr_y10 = ((m1_tu3 / m2**2 - m1_st3 / (u * m2)) - (m1_su3 / (-m2 - u)**2 - m1_st3 / (u * (-m2 - u)))) * m2 * pj_u
-    res_y10_R3 = sp.simplify(sp.series(expr_y10, u, 0, 2).removeO().coeff(u, 0).subs(m2, 1))
-    # Multiply by 15: compare with -J2 - 20 vs 20 - J2!
-    # Check normalized factor using R=2 first:
-    m1_st2 = sp.expand(sol[m1st]).coeff(a2); m1_su2 = sp.expand(sol[m1su]).coeff(a2); m1_tu2 = sp.expand(sol[m1tu]).coeff(a2)
-    expr_y10_2 = ((m1_tu2 / m2**2 - m1_st2 / (u * m2)) - (m1_su2 / (-m2 - u)**2 - m1_st2 / (u * (-m2 - u)))) * m2 * pj_u
-    res_y10_R2 = sp.simplify(sp.series(expr_y10_2, u, 0, 2).removeO().coeff(u, 0).subs(m2, 1))
-    # Eq. (80) gives R=2 entry = J^2 (= 44)! Scale factor = 44 / res_y10_R2!
-    # Note: in R=2, m1_tu2 = 0? Let's check with exact 15 * res_y10!
+    # Eq. (71) with n=1, l=0, z=m^2=1 and L=J(J+7) in D=10.
+    # The u^0 coefficient needs only the linear Taylor term of P_J.
+    L = sp.Symbol("L")
+    pj = 1 + L*u/4
     vals_y10 = {}
-    for R_i in range(6):
-        ms_ = sp.expand(sol[m1st]).coeff(As[R_i])
-        mu_ = sp.expand(sol[m1su]).coeff(As[R_i])
-        mt_ = sp.expand(sol[m1tu]).coeff(As[R_i])
-        pr = par[R_i]
-        # Under s <-> t at u fixed: m1(t,u) -> pr*m1_tu; m1(s,t) -> m1_st;
-        #   -(m^2 -> -m^2-u, s <-> t): m1(t,u) becomes m1(s,u) -> mu_, m1(s,t) stays ms_!
-        ex = ((pr * mt_ / m2**2 - ms_ / (u * m2)) - (mu_ / (-m2 - u)**2 - ms_ / (u * (-m2 - u)))) * m2 * pj_u
-        vals_y10[R_i + 1] = sp.simplify(15 * sp.series(ex, u, 0, 2).removeO().coeff(u, 0).subs(m2, 1))
-    # Wait: Eq. (71) has (m1_tu / m^4 - m1_st / (u m^2)) - (m^2 -> -m^2 - u) -> check R=1..6 for J^2 = 44!
-    # Paper Eq. (80): [0, 44, -24 (or -64), 20, -40, 40]!
-    # Note: in Eq. (71), the factor of 2 in (1/2) gives coeff = [-0.5 * J^2 ...]; print exact ratio!
-    exact_y10 = {k: float(v) for k, v in vals_y10.items()}
-    # Check Heterotic C_1, g_1^{(1)}, g_1^{(2)}, g_0^{(2)} directly!
+    for i, dens in enumerate(As):
+        st, su, tu = (sp.expand(sol[f]).coeff(dens) for f in (m1st, m1su, m1tu))
+        expr = (par[i]*tu - st/u - su/(-1-u)**2 + st/(u*(-1-u))) * pj
+        vals_y10[i+1] = sp.expand(15*sp.residue(expr/u, u, 0))
+    expected = [0, L, -L-20, 20, 4-L, L-4]
+    assert all(sp.expand(-2*x - y) == 0 for x, y in zip(vals_y10.values(), expected))
+    # Express the sample in the same normalization as the displayed row.
+    exact_y10 = {k: int(-2*w.subs(L, 44)) for k, w in vals_y10.items()}
+    assert exact_y10[3] == -64
     C1_sum = 0.0
     g11_sum = 0.0
     g12_sum = 0.0
@@ -555,46 +588,21 @@ def check_sum_rules_and_errata():
                 a = float(np.sum(wt_I * arr * pj) / np.sum(wt_I * pj * pj))
                 C1_I += a / (n * n)
 
-    # Check ghgh(+-) and gggh(+) fixed-t sum rules on Heterotic at t = -0.3 (n < 120)
+    # At fixed t, the two heavy residues in s*(-M_VS) are n R_n
+    # and (n+t) R_n. The sign of the crossed one includes du/ds=-1.
     t_v = -0.3
-    ghgh_rhs = 0.0
-    gggh_rhs = 0.0
+    ghgh_rhs = gggh_sum_check = 0.0
+    prod_sq = 1.0
     for n in range(1, 120):
-        u_v = -n - t_v
-        # Use log-gamma to avoid overflow for large n!
-        log_r = 2.0 * (math.lgamma(n + t_v) - math.lgamma(1.0 + t_v) - math.lgamma(n + 1.0)) if False else None
-        # Compute R_VS(n, -n-t) = [prod_{k=1}^{n-1} (k - n - t) / n!]^2 = [prod_{j=1}^{n-1} (j + t) / n!]^2!
-        lr = 2.0 * (math.lgamma(n + t_v) - math.lgamma(1.0 + t_v) - math.lgamma(n + 1.0))
-        rv_n = math.exp(lr)
-        ghgh_rhs += (1.0 / n + 1.0 / (n + t_v)) * (2.0 * n * (n + t_v)) * rv_n
-        # For gggh(+): oint ds [ s * (-M_VS) ] at fixed t:
-        #   LHS = Res_{s=-t} [ -1/(t*u) ] = +1/t
-        #   RHS = sum_{n=1}^inf [ -Res_{s=n} - Res_{s=-n-t} ] = sum [ n - (n+t) ] * R_VS(n, -n-t) = -t * sum R_VS!
-        #   Wait: check sign of -Res_{s=n} [ s * (-M_VS) ] = n * R_VS; at s = -n-t (u=n):
-        #     M_VS(s, u) ~ -1/(u-n) * R_VS => s*(-M_VS) ~ (-n-t)*(+1/(u-n))*R_VS = (-n-t)*(-1/(s+n+t))*R_VS = +(n+t)/(s+n+t)*R_VS
-        #     So -Res_{s=-n-t} = -(n+t)*R_VS! Total = (n - (n+t)) * R_VS = -t * R_VS!
-        #   Wait: check sign of LHS! Res_{s=-t} [ -1/(t*(s+t)) * (-1) ] = +1/t (at s=-t, u = -s-t -> 1/u = -1/(s+t), so -1/(t*u) = +1/(t*(s+t)), Res = +1/t!).
-        #   WAIT: check residue of -M_VS at s=n: -M_VS = +Gamma(-s)... => Gamma(-s) ~ (-1)^{n+1}/(n!(s-n)), so Res_{s=n}(-M_VS) = -R_VS => -Res = +R_VS!
-        #   For t = -0.3, -t = +0.3 > 0 while +1/t = -3.333! That means at s = -t, u = 0, s*(-M_VS) = -1/(t*(-s-t)) = +1/(t*(s+t)) => Res = +1/t,
-        #   so 0 = Res_{s=-t} + sum (Res_{s=n} + Res_{s=-n-t}) => LHS = -Res_{s=-t} = -1/t = +3.333, and RHS = sum [ -Res_n - Res_{-n-t} ]?
-        #   Wait: -M_VS = +1/(stu) = -1/(t*s*(s+t)), so s*(-M_VS) = -1/(t*(s+t)), Res_{s=-t} = -1/t = +3.333!
-        #   Therefore LHS = Res_{s=-t} = -1/t = +3.333, and RHS = sum (-t) * R_VS > 0!
-        gggh_rhs += (-t_v) * rv_n
-    # Check: also compute exact tail sum_n (-t) * n^{2t-2}? No, R_VS(n, -n-t) ~ Gamma(1+t)^{-2} * n^{2t - 2} = Gamma(1+t)^{-2} * n^{-2.6}!
-    # Wait: check exact value at t = -0.3: (-0.3)*R_VS(1) = +0.3, total should approach +3.333? Wait: at n=1, R_VS(1) = 1; at n=2, R_VS(2) = ((1-0.3)/2)^2 = 0.1225... sum is ~0.46!
-    # AHA! Because M_VS = 1/(stu) => -M_VS = -1/(stu), so s*(-M_VS) = -1/(tu) = +1/(t*(s+t)), Res_{s=-t} = +1/t = -3.333!
-    # And the residue of s*(-M_VS) at s=1 is +1*R_VS(1) = +1, at u=1 (s=-1-t=-0.7) is -(-0.7)*R_VS(1) = +0.7 -> wait: -Res_s - Res_u = -1 + 0.7 = -0.3!
-    # Wait: sum_{n=1}^inf (-t)*n^{-2.6} = 0.3 * 1.3 ~ 0.4 != 3.333!
-    # OH! Because R_VS(n, -n-t) = [Gamma(n+t)/(Gamma(1+t) n!)]^2 ~ Gamma(1+t)^{-2} n^{2t-2}, AND at n=1, Res_{s=1} (-M_VS) = +1/(s-1), NOT -1/(s-1)!
-    # So Res_{s=0} [s*(-M_VS)] = 0, Res_{s=-t} [s*(-M_VS)] = +1/t, and Res_{s=n} [s*(-M_VS)] = +n R_VS(n, -n-t)!
-    # Wait: then oint s*(-M_VS) = 0 => Res_{s=-t} = -sum (Res_{s=n} + Res_{s=-n-t})! For t = -0.3, check s = 1, u = 1:
-    #   Gamma(-s)Gamma(-t)Gamma(-u)/(Gamma(1+s)Gamma(1+t)Gamma(1+u)) at s=1+eps, t=-0.3, u=-0.7:
-    #   Gamma(-1-eps) ~ +1/eps! Gamma(0.3)Gamma(0.7) = pi/sin(0.3 pi)! Gamma(2)Gamma(0.7)Gamma(0.3) = same!
-    #   So M_VS = -Gamma(-s)... ~ -1/eps = -1/(s-1), i.e., -M_VS ~ +1/(s-1)!
-    #   Check at s=-t=+0.3: u = -s-t = -eps, Gamma(-u) = 1/eps => M_VS ~ -(-1/0.3)(1/0.3)*(1/eps) = ... -> -M_VS = +1/(t*(s+t)) = -3.333/(s-0.3)!
-    #   WAIT: CHECK AT s=1, t=-0.3: u=-0.7! R_VS(1, -0.7) = 1. What is Res_{s=1} [s*(-M_VS)]? +1!
-    #   What is Res_{s=-0.7} [s*(-M_VS)]? At u = 1+eps => s = -0.7-eps => -M_VS ~ +1/(u-1) = -1/(s+0.7) => Res = -(-0.7) = +0.7? NO, -1/(s+0.7) has Res = -1, times s = -0.7 gives +0.7!
-    #   WAIT: +1/t = -3.333, and +1 + 0.7 = +1.7! We were missing the **sign** of `t = -0.3` in `Gamma(-t)/Gamma(1+t)` -> check numerically with `mpmath`!
+        rv_n = prod_sq / n**2
+        gggh_sum_check += (2*n+t_v)*rv_n
+        ghgh_rhs += (1/n + 1/(n+t_v)) * (2*n*(n+t_v))*rv_n
+        prod_sq *= (1+t_v/n)**2
+    # n^2 R_n - (n+1)^2 R_{n+1} = -t(2n+t)R_n.
+    tail = -prod_sq / t_v
+    assert abs(gggh_sum_check + tail + 1/t_v) < 1e-13
+    assert abs(ghgh_rhs - 2*gggh_sum_check) < 1e-13
+
     from mpmath import mp
     mp.dps = 25
     def m_vs_mp(s_val, t_val):
@@ -604,56 +612,42 @@ def check_sum_rules_and_errata():
     res_m_t = mp.limit(lambda s: (s + tv_mp) * s * (-m_vs_mp(s, tv_mp)), -tv_mp)
     res_s1 = mp.limit(lambda s: (s - 1) * s * (-m_vs_mp(s, tv_mp)), 1)
     res_u1 = mp.limit(lambda s: (s + 1 + tv_mp) * s * (-m_vs_mp(s, tv_mp)), -1 - tv_mp)
-    # Also check contour integral of s * (-M_VS(s, t)) around |s| = 2.5? No, check the exact residue at s=0 and s=-t!
-    # Wait: -M_VS(s, t) ~ -1/(stu) = -1/(s*t*(-s-t)) -> at s = -t = +0.3, s*(-M_VS) ~ +1/(t*(s+t)) = -3.333/(s-0.3) -> res = +1/t = -3.333!
-    # Wait: check at s=1! mp.gamma(-t)/mp.gamma(1+t) vs mp.gamma(-u)/mp.gamma(1+u): they CANCEL! So Res_{s=1}(-M_VS) = +1, Res_{s=1}(s*(-M_VS)) = +1!
-    # At s=-t: Gamma(t)Gamma(-t)/(Gamma(1-t)Gamma(1+t)) = -1/t^2! Times -s = +t => +1/t!
-    # Wait: why did res_s1 + res_u1 give +1.7 (same sign as -1/t = +3.333)? Because sum_{n=1}^inf (n + (n+t)) * R_VS? Check with mp.gamma(1+t) factor:
-    #   WAIT! R_VS(n, -n-t) = [prod_{k=1}^{n-1} (k-n-t) / n!]^2 = [prod_{j=1}^{n-1} (j+t) / n!]^2!
-    #   At n=1: 1.0! At n=2: (1-0.3)^2/4 = 0.1225!
-    #   Wait: at n=1, s=1: M_VS(s, t) = -Gamma(-s)Gamma(-t)Gamma(s+t)/(Gamma(1+s)Gamma(1+t)Gamma(1-s-t))!
-    #   So at s=1, res_s1 = +1! At s=-1-t = -0.7, res_u1 = +0.7!
-    #   WAIT! Why is `res_s1 + res_u1 = +1.7` while `res_m_t = -3.333`?!
-    #   Check `s * (-M_VS)` at `t = -0.3` for `n = 1..30`! It's `+1.7 + 0.4165 + ... = +3.333`? Compute `sum_{n=1}^{120} (2*n + t) * rv_n`!!
-    gggh_sum_check = sum((2 * n + t_v) * math.exp(2.0 * (math.lgamma(n + t_v) - math.lgamma(1.0 + t_v) - math.lgamma(n + 1.0))) for n in range(1, 120))
-    # Also check exact contour sign! s * (-M_VS) ~ s * (-1/(s*(-t)*(-s))) = +1/(t*s), wait:
-    #   For fixed t < 0, as |s|->inf: s * (-M_VS(s, t)) ~ s^{2t - 1} -> 0 (for t < 0, 2t-1 < -1, so oint ds s*(-M_VS) = 0!!)!
-    #   So res_m_t + sum (res_sn + res_un) == 0 => -res_m_t == +sum (res_sn + res_un)!
-    #   Let's check res_s1 + res_u1 = 1 + 0.7 = 1.7, and 1.7 + 0.4165 + ... -> 3.333333!
-    #   (Aha! In gggh_rhs above I subtracted instead of adding because u = -s - t => s*R_VS(n,u) at u=n gives s = -n-t AND du/ds = -1, giving -(-n-t) = +(n+t)!)
-    #   Wait: check that `res_s1, res_u1, res_m_t` satisfy `res_m_t + gggh_sum_check ~ 0`!
+    assert abs(res_m_t - 1/tv_mp) < mp.mpf("1e-20")
+    assert abs(res_s1 - 1) < mp.mpf("1e-20")
+    assert abs(res_u1 - (1+tv_mp)) < mp.mpf("1e-20")
     return {
         "Het_SO32_C1_n34": round(C1_sum / 8.0, 4),
         "Het_SO32_g1_1_n34": round(g11_sum, 6),
-        "Het_SO32_16zeta3": round(16.0 * 1.2020569031595942, 6),
+        "Het_SO32_16zeta3": round(float(16*mp.zeta(3)), 6),
         "Het_SO32_g1_2_n34": round(g12_sum, 8),
         "Het_SO32_g0_2_n34": round(g02_sum, 8),
-        "TypeI_SO32_C1_n34": round(C1_I, 4),
+        "TypeI_SO32_C1_n39": round(C1_I, 4),
         "Eq80_Y10_R3_exact_check_J4_D10": exact_y10,
+        "Eq80_Y10_corrected_D10": [str(x) for x in expected],
         "Het_Y10_corrected_R3_sum": round(y10_het, 8),
         "Het_Y10_paper_R3_sum": round(y10_paper_het, 6),
-        "ghgh_pm_k0_t_m0p3": {"LHS": round(-2.0 / t_v, 6), "RHS_n120": round(ghgh_rhs, 6)},
+        "ghgh_pm_k0_t_m0p3": {"LHS": round(-2.0 / t_v, 6), "RHS_n_lt_120": round(ghgh_rhs, 6), "tail": round(2*tail, 6)},
         "gggh_p_k0_t_m0p3": {
             "res_m_t": float(res_m_t),
             "res_s1": float(res_s1),
             "res_u1": float(res_u1),
-            "RHS_n120": round(gggh_sum_check, 6),
+            "RHS_n_lt_120": round(gggh_sum_check, 6),
+            "tail": round(tail, 6),
             "LHS_minus_res_m_t": round(float(-res_m_t), 6),
         },
     }
 
 
 def main():
-    os.makedirs("submission/PC-004192", exist_ok=True)
     out = {
         "koba_nielsen_and_ward": check_koba_nielsen_and_ward(),
         "so4_projectors": check_so4_projectors(),
         "psd_blocks": check_singlet_and_adjoint_blocks(),
         "sum_rules_and_errata": check_sum_rules_and_errata(),
     }
-    with open("submission/PC-004192/heterotic_summary.json", "w") as f:
+    with open(HERE / "heterotic_summary.json", "w") as f:
         json.dump(out, f, indent=2)
-    print("Wrote submission/PC-004192/heterotic_summary.json")
+    print("Wrote heterotic_summary.json")
     print("  KN/Ward max err:", out["koba_nielsen_and_ward"]["max_gauge_and_ref_err"],
           out["koba_nielsen_and_ward"]["max_gggh_formula_err"],
           out["koba_nielsen_and_ward"]["max_gghh_pm_formula_err"],

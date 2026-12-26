@@ -1,24 +1,24 @@
 """Reproducible numerical cutting-plane SDP/LP suite for the coupled 10D N=(1,0)
 tree-level dispersive bootstrap (CLARABEL, 1 core, <2 GB RAM).
 
-Runs four systems in D = 10 (with exact m -> inf, fixed b = 2J/m Bessel rows
-and leading asymptotic sign checks):
+Runs four systems in D=10 with sampled impact-parameter rows and
+leading asymptotic sign checks. All objectives are floating-point diagnostics.
   1. Pure hhhh benchmark (reproducing arXiv:2606.09980 Eq. (37): g0*M^2/(8piG) >= -7.08).
-  2. Universal sufficient ansatz f(s;t,u)=f(s;u,t) (M1=0, M2(t,u)=Mgghh=f, Mhhhh=f+cyc).
+  2. Common-function ansatz f(s;t,u)=f(s;u,t) (M1=0, M2(t,u)=Mgghh=f, Mhhhh=f+cyc).
   3. Pure gggg with M1=0 (exact 3-channel reduction a_1, a_e, a_o) at N=4 and N=32.
   4. Coupled gggg + gghh(ij) + hhhh (2x2 singlet PSD block, n_H=1, + gh channel) at N=32,
-     both M1=0 and M1 free (Y=0), plus direct bound_G_over_Y / feas_G8 infeasibility checks
-     confirming No-Go Theorems 1-3 numerically.
+     both M1=0 and M1 free (Y coefficient eliminated), plus direct bound_G_over_Y / feas_G8 infeasibility checks
+     within the reduced system. No X_0 or fixed heterotic ratios are imposed.
 
 Outputs:
-  submission/PC-004192/bootstrap_results.json
-  submission/PC-004192/dual_certs.npz
+  bootstrap_results.json
+  dual_certs.npz
 """
 
+from functools import cache, lru_cache
 import json
 import math
-import os
-import cvxpy as cp
+from pathlib import Path
 import numpy as np
 from numpy.polynomial.legendre import leggauss
 from scipy.special import gamma, jv
@@ -28,6 +28,8 @@ import sympy as sp
 # ---------------------------------------------------------------------------
 # Shared kernels
 # ---------------------------------------------------------------------------
+HERE = Path(__file__).resolve().parent
+
 
 def PJ_vec(J, xs, D=10):
     xs = np.asarray(xs, dtype=float)
@@ -61,6 +63,7 @@ def pow_inv_1_plus_u(k, deg):
     return out
 
 
+@lru_cache(maxsize=24000)
 def build_fwd(m2, J, max_k, max_r, D=10):
     inv_m2 = 1.0 / m2
     pj_u = np.zeros(max_r + 1)
@@ -82,11 +85,33 @@ def build_fwd(m2, J, max_k, max_r, D=10):
     return F_su, F_tu, F_su + F_tu
 
 
+def hh_moment(m2, k, r, pj_u):
+    """Coefficient of u^r in Eq. (24) of arXiv:2606.09980.
+
+    With z=m^2 and a=k/2, the kernel relative to the dm^2/m^2
+    measure is z^(-k) P [(1+u/z)^(-a) + (1+u/z)^(-a-1)].
+    In particular k=2, r=0 gives 2/z^2.
+    """
+    if k < 2 or k % 2:
+        raise ValueError("k must be even and positive")
+    a = k // 2
+    pm = pow_inv_1_plus_u(a, r) + pow_inv_1_plus_u(a + 1, r)
+    return sum(pm[i] * pj_u[r-i] / m2**i for i in range(r+1)) / m2**k
+
+
+@cache
 def make_quad_full(p_max=1.0, n_gl=150):
     x, w = leggauss(n_gl)
     y = 0.5 * (x + 1.0)
     dy = 0.5 * w
     return p_max * (1.0 - y ** 2), 2.0 * p_max * y * dy
+
+
+@lru_cache(maxsize=4000)
+def grid_PJ(m2, J, D, order):
+    # Shared 150-point grid. These samples and build_fwd outputs are read-only.
+    ps, _ = make_quad_full(1.0, order)
+    return PJ_vec(J, 1.0 - 2.0 * ps**2 / m2, D)
 
 
 def bessel_g(bp, D=10):
@@ -117,6 +142,7 @@ def nrm(v):
     return v / mx if mx > 1e-14 else None
 
 
+@cache
 def invert_so_n(N):
     a1, a2, a3, a4, a5, a6 = sp.symbols("a1:7")
     m1st, m1su, m1tu, m2st, m2su, m2tu = sp.symbols("m1st m1su m1tu m2st m2su m2tu")
@@ -139,9 +165,26 @@ def invert_so_n(N):
     }
 
 
+def reduced_double_trace(N):
+    """Return (m2_st, m2_su, m2_tu) per unit channel density when M1=0.
+
+    The color labels are zero-based as in invert_so_n. At even spin
+    a_1 = 2 m2_st + nV m2_tu, a_e = 2 m2_st. At odd spin
+    a_o = m2_st - m2_su with m2_st = -m2_su.
+    """
+    nV = N * (N-1) // 2
+    return {0: (0., 0., 1/nV), 1: (.5, .5, -1/nV), 4: (.5, -.5, 0.)}
+
+
 def solve_cutting_plane(ny, Aeq, beq, c_obj, eval_pt_fn, eval_bessel_fn,
                         mono_cons_fn=None, has_psd=False, D=10,
                         tol_oos=5e-7, max_iter=30, tol_sol=1e-8):
+    import cvxpy as cp  # Only the solve needs the optimization package.
+
+    # Reuse the same mass/spin and Bessel rows at successive cuts.
+    # The cache belongs to this optimization and is released on return.
+    eval_pt_fn = cache(eval_pt_fn)
+    eval_bessel_fn = cache(eval_bessel_fn)
     rs = np.maximum(np.max(np.abs(Aeq), axis=1), 1.0)
     Aeq_s = Aeq / rs[:, None]
     beq_s = beq / rs
@@ -310,7 +353,7 @@ def run_hhhh_benchmark(k_max, n_max, D=10):
         if J % 2 != 0:
             return [], None
         uv = -(ps ** 2)
-        pj = PJ_vec(J, 1.0 + 2.0 * uv / m2, D)
+        pj = grid_PJ(m2, J, D, len(ps))
         w = np.zeros(ny)
         w[:K] = wt_mat @ (((2 * m2 + uv) / (m2 + uv)) * pj - 2.0 * (uv * uv) / (m2 * m2 - uv * uv))
         w[K:] = x_nl_vec(m2, J)
@@ -326,7 +369,7 @@ def run_hhhh_benchmark(k_max, n_max, D=10):
     res = solve_cutting_plane(ny, Aeq, beq, c_obj, eval_pt, eval_bessel,
                               mono_cons_fn=lambda y: [(T.T @ y[:K])[0] >= 0], D=D)
     val = -res["val"] if res["val"] is not None else None
-    print(f"  [hhhh] k={k_max} n={n_max} nulls={len(nulls)}: {res['status']} g0/(8piG) >= {val:+.4f} it={res['it']} OOS={res['oos_min']:.2e}")
+    print(f"  [hhhh] k={k_max} n={n_max} nulls={len(nulls)}: {res['status']} objective={val:+.4f} it={res['it']} OOS={res['oos_min']:.2e}")
     return {
         "meta": {"system": "hhhh", "D": D, "k_max": k_max, "n_max": n_max, "n_nulls": len(nulls),
                  "status": res["status"], "bound": val, "it": res["it"], "oos_min": res["oos_min"], "eq_res": res.get("eq_res")},
@@ -335,7 +378,7 @@ def run_hhhh_benchmark(k_max, n_max, D=10):
 
 
 # ---------------------------------------------------------------------------
-# System 2: Universal sufficient ansatz f(s;t,u) = f(s;u,t)
+# System 2: Common-function ansatz f(s;t,u) = f(s;u,t)
 # ---------------------------------------------------------------------------
 
 def run_f_stu(k_max, n_max, D=10):
@@ -369,7 +412,7 @@ def run_f_stu(k_max, n_max, D=10):
 
     def eval_pt(m2, J):
         uv = -(ps ** 2)
-        pj = PJ_vec(J, 1.0 + 2.0 * uv / m2, D)
+        pj = grid_PJ(m2, J, D, len(ps))
         fs, ft, fst = build_fwd(m2, J, n_max, n_max, D)
         if J % 2 == 0:
             rs = np.zeros(ny)
@@ -399,7 +442,7 @@ def run_f_stu(k_max, n_max, D=10):
     res = solve_cutting_plane(ny, Aeq, beq, c_obj, eval_pt, eval_bessel,
                               mono_cons_fn=lambda y: [(T.T @ y[:K])[0] >= 0], D=D)
     val = -res["val"] if res["val"] is not None else None
-    print(f"  [f_stu] k={k_max} n={n_max}: {res['status']} c0/G8 >= {val:+.4f} it={res['it']} OOS={res['oos_min']:.2e}" if val is not None else f"  [f_stu] k={k_max} n={n_max}: {res['status']}")
+    print(f"  [f_stu] k={k_max} n={n_max}: {res['status']} objective={val:+.4f} it={res['it']} OOS={res['oos_min']:.2e}" if val is not None else f"  [f_stu] k={k_max} n={n_max}: {res['status']}")
     return {
         "meta": {"system": "f_stu", "D": D, "k_max": k_max, "n_max": n_max,
                  "status": res["status"], "bound": val, "it": res["it"], "oos_min": res["oos_min"], "eq_res": res.get("eq_res")},
@@ -414,9 +457,12 @@ def run_f_stu(k_max, n_max, D=10):
 
 def run_coupled(N, k_max, n_max, include_cpld=False, M1_zero=True, mode="min_g02", D=10, n_H=1):
     invN = invert_so_n(N)
+    reduced = reduced_double_trace(N)
     nV = N * (N - 1) // 2
     ps, ws, k_list, wt_mat, T, lhs_G1, lhs_c0, one_k = build_wp_basis(k_max)
-    lhs_G2 = 2.0 * lhs_G1
+    # Scalar hhhh = f(s;t,u) + cyclic with f ~ -H/s. Its pole row
+    # has H/p^2. The separate Eq. (15) pure-hhhh benchmark has 2H/p^2.
+    lhs_G_hh = lhs_G1
     K = len(k_list)
 
     idx = 0
@@ -550,7 +596,7 @@ def run_coupled(N, k_max, n_max, include_cpld=False, M1_zero=True, mode="min_g02
                     eq_rows.append(row)
                     eq_rhs.append(0.0)
 
-    # Exact b -> inf conditions on M^(2) (from R=1,2,5,6 at b -> inf)
+    # Restrict the numerical ansatz to cancel the forward subtraction in D.
     for r in range(1, n_max + 1):
         ev = np.zeros(ny)
         ev[sl_u2.start + uk2.index((0, r))] = 1.0
@@ -566,7 +612,7 @@ def run_coupled(N, k_max, n_max, include_cpld=False, M1_zero=True, mode="min_g02
     G_row[sl_v2m] += lhs_G1
     if include_cpld:
         G_row[sl_k0gh] += lhs_G1
-        G_row[sl_c0hh] += lhs_G2
+        G_row[sl_c0hh] += lhs_G_hh
 
     if mode == "min_g02":
         if not M1_zero:
@@ -594,34 +640,19 @@ def run_coupled(N, k_max, n_max, include_cpld=False, M1_zero=True, mode="min_g02
 
     def eval_pt(m2, J):
         uv = -(ps ** 2)
-        pj = PJ_vec(J, 1.0 + 2.0 * uv / m2, D)
+        pj = grid_PJ(m2, J, D, len(ps))
         fs, ft, fst = build_fwd(m2, J, n_max, n_max, D)
         par = 1.0 if (J % 2 == 0) else -1.0
         if M1_zero:
-            if J % 2 == 0:
-                w1 = np.zeros(ny)
-                we = np.zeros(ny)
-                w1[sl_v2m] = wt_mat @ (-(1.0 / nV) * m2 / (m2 - uv))
-                we[sl_v2m] = wt_mat @ (0.5 * ((2 * m2 + uv) / (m2 + uv)) * pj - 0.5 * m2 / (m2 + uv) + (1.0 / nV) * m2 / (m2 - uv))
-                for ii, (k, rr) in enumerate(uk2):
-                    w1[sl_u2.start + ii] = (1.0 / nV) * ft[k, rr]
-                    we[sl_u2.start + ii] = 0.5 * fs[k, rr] - (1.0 / nV) * ft[k, rr]
-                for ii, (k, rr) in enumerate(vk2):
-                    we[sl_v2.start + ii] = 0.5 * fst[k, rr]
-                wR = {0: w1, 1: we}
-            else:
-                wo = np.zeros(ny)
-                wo[sl_v2m] = wt_mat @ (0.5 * ((2 * m2 + uv) / (m2 + uv)) * pj + 0.5 * m2 / (m2 + uv))
-                for ii, (k, rr) in enumerate(uk2):
-                    wo[sl_u2.start + ii] = 0.5 * fs[k, rr]
-                for ii, (k, rr) in enumerate(vk2):
-                    wo[sl_v2.start + ii] = 0.5 * fst[k, rr]
-                wR = {4: wo}
+            Rs = (0, 1) if J % 2 == 0 else (4,)
         else:
-            Rs = range(4) if (J % 2 == 0) else range(4, 6)
-            wR = {}
-            for R in Rs:
-                w = np.zeros(ny)
+            Rs = range(4) if J % 2 == 0 else range(4, 6)
+        wR = {}
+        for R in Rs:
+            w = np.zeros(ny)
+            if M1_zero:
+                m2st, m2su, m2tu = reduced[R]
+            else:
                 m1st, m1su, m1tu = invN["m1_st"][R], invN["m1_su"][R], invN["m1_tu"][R]
                 w[sl_u1m] = wt_mat @ ((m1su - par * m1tu) * m2 * pj)
                 for ii, (k, rr) in enumerate(uk1):
@@ -629,12 +660,12 @@ def run_coupled(N, k_max, n_max, include_cpld=False, M1_zero=True, mode="min_g02
                 for ii, (k, rr) in enumerate(vk1):
                     w[sl_v1.start + ii] = m1st * fst[k, rr]
                 m2st, m2su, m2tu = invN["m2_st"][R], invN["m2_su"][R], invN["m2_tu"][R]
-                w[sl_v2m] = wt_mat @ (m2st * ((2 * m2 + uv) / (m2 + uv)) * pj - m2su * m2 / (m2 + uv) - par * m2tu * m2 / (m2 - uv))
-                for ii, (k, rr) in enumerate(uk2):
-                    w[sl_u2.start + ii] = m2su * fs[k, rr] + par * m2tu * ft[k, rr]
-                for ii, (k, rr) in enumerate(vk2):
-                    w[sl_v2.start + ii] = m2st * fst[k, rr]
-                wR[R] = w
+            w[sl_v2m] = wt_mat @ (m2st * ((2 * m2 + uv) / (m2 + uv)) * pj - m2su * m2 / (m2 + uv) - par * m2tu * m2 / (m2 - uv))
+            for ii, (k, rr) in enumerate(uk2):
+                w[sl_u2.start + ii] = m2su * fs[k, rr] + par * m2tu * ft[k, rr]
+            for ii, (k, rr) in enumerate(vk2):
+                w[sl_v2.start + ii] = m2st * fst[k, rr]
+            wR[R] = w
         if not include_cpld:
             return list(wR.values()), None
         sc_out = [w for R, w in wR.items() if R != 0]
@@ -647,13 +678,7 @@ def run_coupled(N, k_max, n_max, include_cpld=False, M1_zero=True, mode="min_g02
             whh = np.zeros(ny)
             whh[sl_c0hh] = wt_mat @ (((2 * m2 + uv) / (m2 + uv)) * pj - 2.0 * (uv * uv) / (m2 * m2 - uv * uv))
             for ii, (k, rr) in enumerate(ckhh):
-                m = k // 2
-                pref = (1.0 / m2) ** m
-                pm = pow_inv_1_plus_u(m, rr)
-                pm1 = pow_inv_1_plus_u(m + 1, rr)
-                stv = pref * series_mul(np.array([pm[q] / (m2 ** q) for q in range(rr + 1)]), fs[0, :rr + 1], rr)
-                ttv = pref * series_mul(np.array([pm1[q] / (m2 ** q) for q in range(rr + 1)]), fs[0, :rr + 1], rr)
-                whh[sl_chh.start + ii] = (pref / m2) * (stv[rr] + ttv[rr])
+                whh[sl_chh.start + ii] = hh_moment(m2, k, rr, fs[0])
             wgh = np.zeros(ny)
             wgh[sl_k0gh] = wt_mat @ (((2 * m2 + uv) * pj + uv) / (m2 + uv))
             for ii, (k, rr) in enumerate(hkgh):
@@ -714,7 +739,7 @@ def run_coupled(N, k_max, n_max, include_cpld=False, M1_zero=True, mode="min_g02
     def mono_fn(y):
         cs = [(T.T @ y[sl_v2m])[0] >= 0]
         if not M1_zero:
-            # By Theorem 1, y_{U_{-1}^{(1)}} == 0 identically!
+            # Theorem 1 is imposed here, not inferred from the solver status.
             cs.append(y[sl_u1m] == 0)
         if include_cpld:
             cs.append((T.T @ y[sl_k0gh])[0] >= 0)
@@ -732,6 +757,7 @@ def run_coupled(N, k_max, n_max, include_cpld=False, M1_zero=True, mode="min_g02
     return {
         "meta": {"system": "coupled" if include_cpld else "gggg", "N": N, "D": D, "k_max": k_max, "n_max": n_max,
                  "M1_zero": M1_zero, "mode": mode, "n_H": n_H, "status": res["status"],
+                 "C_pole_weight": 1 if include_cpld else None,
                  "bound": val, "it": res["it"], "oos_min": res["oos_min"], "eq_res": res.get("eq_res")},
         "cert": {"y": res["y"], "T": T, "lhs_G1": lhs_G1, "lhs_c0": lhs_c0, "one_k": one_k,
                  "uk1": np.array(uk1, dtype=int) if uk1 else np.zeros((0, 2), dtype=int),
@@ -744,7 +770,6 @@ def run_coupled(N, k_max, n_max, include_cpld=False, M1_zero=True, mode="min_g02
 
 
 def main():
-    os.makedirs("submission/PC-004192", exist_ok=True)
     results = {"hhhh": [], "f_stu": [], "gggg_M1zero": [], "coupled_M1zero": [], "coupled_M1free": [], "infeas_checks": []}
     certs = {}
 
@@ -756,7 +781,7 @@ def main():
             for key, arr in r["cert"].items():
                 certs[f"hhhh_k{km}_n{nm}__{key}"] = arr
 
-    print("\n=== 2. Universal sufficient ansatz f(s;t,u) = f(s;u,t) (c0/G8 >= val) ===")
+    print("\n=== 2. Common-function ansatz f(s;t,u) = f(s;u,t) (lower objective on c0/H) ===")
     for km, nm in [(4, 3), (5, 4), (6, 4), (6, 5), (7, 5), (8, 5), (8, 6)]:
         r = run_f_stu(km, nm)
         results["f_stu"].append(r["meta"])
@@ -781,7 +806,7 @@ def main():
             for key, arr in r["cert"].items():
                 certs[f"cpld_N32_M1z_k{km}_n{nm}__{key}"] = arr
 
-    print("\n=== 4b. Coupled gggg + gghh(ij) + hhhh (M1 free, Y=0, N=32) ===")
+    print("\n=== 4b. Coupled gggg + gghh(ij) + hhhh (M1 free, Y coefficient eliminated, N=32) ===")
     for cpld in [False, True]:
         for km, nm in [(6, 4)]:
             r = run_coupled(32, km, nm, include_cpld=cpld, M1_zero=False, mode="min_g02")
@@ -791,17 +816,17 @@ def main():
                 for key, arr in r["cert"].items():
                     certs[f"{tag}_N32_M1free_k{km}_n{nm}__{key}"] = arr
 
-    print("\n=== 5. Direct upper-bound / feas_G8 infeasibility checks (confirming Theorems 1-3) ===")
+    print("\n=== 5. Direct upper-bound / feas_G8 checks (reduced system, with Theorem 1 imposed when M1 is free) ===")
     for cpld in [False, True]:
         for m1z, mode in [(False, "bound_G_over_Y"), (True, "feas_G8")]:
             for km, nm in [(3, 2), (4, 3), (5, 4), (6, 4)]:
                 r = run_coupled(32, km, nm, include_cpld=cpld, M1_zero=m1z, mode=mode)
                 results["infeas_checks"].append(r["meta"])
 
-    with open("submission/PC-004192/bootstrap_results.json", "w") as f:
+    with open(HERE / "bootstrap_results.json", "w") as f:
         json.dump(results, f, indent=2)
-    np.savez_compressed("submission/PC-004192/dual_certs.npz", **certs)
-    print("\nWrote submission/PC-004192/bootstrap_results.json and dual_certs.npz")
+    np.savez_compressed(HERE / "dual_certs.npz", **certs)
+    print("\nWrote bootstrap_results.json and dual_certs.npz")
 
 
 if __name__ == "__main__":
