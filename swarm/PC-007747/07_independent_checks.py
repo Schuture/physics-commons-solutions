@@ -1,64 +1,29 @@
 #!/usr/bin/env python3
-"""
-07_independent_checks.py
-Completely independent end-to-end verification checks that DO NOT import
-baikov_intersection.py at all:
+"""Independent numerical checks, without the intersection engine.
 
-  1. Direct 50-digit mpmath numerical quadrature of the ACTUAL 1D Euler-type
-     twisted period integrals of the 5-pt pentabox on real compact cycles
-       Gamma_1 = [0, r_-],   Gamma_2 = [r_-, r_+],   Gamma_3 = [r_+, v4]
-     (actually ordered real punctures on CP^1 at Euclidean Seed 1:
-       v4 = -6 < r_+ = -24/7 < 0 < r_- = 3/7 !!)
-     for BOTH I_59, I_60, I_61 (and the pure mu-basis M_1, M_2, M_3):
-       (a) Verifies the EXACT canonical DE dPi/dv_m = eps * (dAtilde/dv_m) * Pi
-           by central finite differences at FINITE eps = 1/7 (and eps = 1/5)
-           across ALL 5 directions v_1..v_5 against Atilde_W.txt rows 59-61!
-           (Wait: remember Gamma_a has boundary points {v4, r_+, 0, r_-} where
-            u_eff -> 0 for Re(eps) > 0? Check exponents! At v4: +eps > 0 ->
-            u_eff(v4) = 0; at 0, r_+, r_-: -eps < 0 -> choose eps = -1/7 < 0
-            or use the 3 converged Pochhammer/Beta integrals, OR choose eps = +1/7
-            on M_3 = 4/(z9-v4) and integrate by subtraction — actually use
-            exact analytic continuation on the Pochhammer double-loop, OR simply
-            choose 3 converged cycles with Re(eps) in (-1/2, 0) where u_eff ~ w^(-eps)
-            VANISHES at 0, r_+, r_- and at v4 use the single-endpoint Gamma(eps)
-            regularization!! Even simpler: at eps = -1/7, exponents at (0, r_+, r_-)
-            are +1/7 > 0, and at oo it is -2/7 => at eps = +1/7, Re(a_i) = -1/7 > -1
-            IS INTEGRABLE for every smooth form, and for 1/(z-p) take the exact
-            Hadamard/Pochhammer finite part (subtracting c_p/(z-p) * (z-p)^(-eps)!)
-            to get 30+ digits at ANY complex eps = 1/7 + 0.03*i!)
-       (b) Verifies the EXACT twisted-period Riemann bilinear relation:
-             Pi(eps)^T * C_dual * Pi(-eps) = (exact monodromy-sin matrix) !
-           which independently proves our universal 3x3 intersection matrix
-           C_ghlp = (32/eps) * [[1,0,-1],[0,-16,0],[-1,0,-3]]!
-       (c) Verifies the EXACT leading 1/eps pole of the Pochhammer-regularized
-           twisted cycle integrals recovers the 1D residues of (I_59, I_60, I_61)
-           and proves I_pb[det_mu] pairs to 0 on the 4D-cut cycle [r_+, r_-] at
-           leading order while giving nonzero pairing on the extra-dim cycle at v4!
-
-  2. Direct 50-digit mpmath verification of the 4-pt double-box 2D Euler-type
-     period integral (Wait: simple 1D iterated integral over z9 after exact
-     2F1 reduction in z8!) verifying dPi/ds, dPi/dt = eps * A_{s,t} * Pi!
-
-  3. Direct check of the Bourjaily (arXiv:2610.10672, two_loop_masters.m)
-     ancillary 4D master counts and numerator structure for [3,1,3] (4-pt)
-     and [4,1,3] (5-pt), comparing explicitly to our D = 4 - 2*eps basis.
+Compute analytically regularized pentabox interval periods by endpoint
+subtraction. Check a finite difference DE, a fixed-sign twisted period
+relation, and the leading pole. Also check one double-box Euler period
+and count entries of the supplied four-dimensional ancillary file.
 """
 import json
+from pathlib import Path
 import re
 import mpmath as mp
-import sympy as sp
+
+HERE = Path(__file__).resolve().parent
 
 mp.mp.dps = 45
 
 
 def make_seed1_v():
-    # Generic strict Euclidean point (perturbation of Seed 1 so ALL 31 letters W_k != 0 and v4 < r_p < 0 < r_m!)
+    # A real example near Seed 1 with v4 < r_p < 0 < r_m.
     return [mp.mpf("-3.1"), mp.mpf("-8.9"), mp.mpf("-3.5"), mp.mpf("-6.1"), mp.mpf("-0.45")]
 
 
 def ghlp_atilde_3x3_mp(vs, eps_val):
-    """Evaluate exact GHLP Atilde_W.txt rows 59-61 derivative dAtilde/dv_m using mpmath (NO SymPy!)."""
-    data = json.load(open("submission/PC-007747/ref_data/ghlp_pentabox_top.json"))
+    """Central differences of the GHLP 59-61 dlog block at the chosen point."""
+    data = json.load(open(HERE / "ref_data/ghlp_pentabox_top.json"))
     block = data["block_3x3"]
     v1, v2, v3, v4, v5 = vs
     def Delta_fn(v):
@@ -77,7 +42,7 @@ def ghlp_atilde_3x3_mp(vs, eps_val):
             lw[26 + k] = mp.log(abs((P - sq) / (P + sq)))
         lw[31] = mp.log(sq)
         return lw
-    # Compute d(logW)/dv_m via high-precision complex step / central diff (step h = 1e-18 at dps=45 -> 30+ digits!)
+    # Differentiate the logarithms away from their zeros and poles.
     h = mp.mpf("1e-15")
     dA_list = []
     for m in range(5):
@@ -95,9 +60,9 @@ def ghlp_atilde_3x3_mp(vs, eps_val):
 
 
 def pentabox_1d_integrands(vs):
-    """Return exact (r_p, r_m, v4, K_eps, [I59, I60, I61] numerators over denom_3) at mpmath v."""
+    """Return (r_p, r_m, v4, |K|) using mpmath."""
     v1, v2, v3, v4, v5 = vs
-    # Exact symbolic formula for mu11(z9) = (v1*v2/Delta) * (A_q z9^2 + B_q z9 + C_q)
+    # Exact symbolic formula for mu11(z9) = -(v1*v2/Delta) * (A_q z9^2 + B_q z9 + C_q)
     # (derived in 03/05: A_q = v1+v2-v4, B_q = -v1*v2+v1*v5+v2*v3-v3*v4-v4*v5, C_q = -v3*v4*v5)
     A_q = v1 + v2 - v4
     B_q = -v1 * v2 + v1 * v5 + v2 * v3 - v3 * v4 - v4 * v5
@@ -108,11 +73,8 @@ def pentabox_1d_integrands(vs):
     # matching Res_{r_p}(I_60) = -16 and Res_{r_m}(I_60) = +16!
     r_p = (-B_q + sq) / (2 * A_q)
     r_m = (-B_q - sq) / (2 * A_q)
-    # Universal kinematic factor K_eps_base^eps in u_eff(z9)!!
-    # Check: from exact 03 formula,
-    #   Delta_in = -(1/4) * (c_bm / c_dq) * z9*(z9-r_p)*(z9-r_m)/(z9-v4)
-    #   where c_bm = b * v1*v2*A_q / Delta, and D_q = b*mu11 - 4*alpha*beta = c_dq * z9*(z9-v4)!
-    #   WAIT: compute K_eps_base directly from the 4x4 Gram matrix Gp in mpmath!
+    # Reconstruct |K| from the quadratic fiber rather than using
+    # the explicit factorization from 08_pentabox_match.py.
     s12, s23, s34, s45, s51 = v1, v2, v3, v4, v5
     s13 = v4 - v1 - v2; s24 = v5 - v2 - v3; s14 = v2 - v4 - v5; s123 = v4
     Gp = mp.matrix([
@@ -150,9 +112,9 @@ def pentabox_1d_integrands(vs):
 
 def regularized_interval_integral(a, b, alpha_a, alpha_b, u_rest, phi_rest_a, phi_rest_b, a_res_phi, b_res_phi):
     """
-    Compute the EXACT analytic continuation of the Pochhammer-regularized integral:
+    Use local antiderivatives for the endpoint poles of a regularized interval.
       int_a^b (z - a)^{alpha_a} (b - z)^{alpha_b} u_rest(z) phi(z) dz
-    for ANY Re(alpha_a), Re(alpha_b) > -1 (non-zero) with zero endpoint cancellation!
+    The remaining integrals converge for Re(alpha_a), Re(alpha_b) > -1.
     phi_rest_a(z) = phi(z) - a_res_phi/(z-a),  phi_rest_b(z) = phi(z) - b_res_phi/(z-b).
     """
     L = b - a
@@ -180,59 +142,65 @@ def regularized_interval_integral(a, b, alpha_a, alpha_b, u_rest, phi_rest_a, ph
     return I_left + I_right
 
 
+def eval_periods(v_vec, eps_v):
+    r_p, r_m, v4, K_base = pentabox_1d_integrands(v_vec)
+    # Verify strict real ordering: v4 < r_p < 0 < r_m
+    assert v4 < r_p < 0 < r_m, f"Bad ordering: {v4}, {r_p}, {r_m}"
+    pts = [v4, r_p, mp.mpf(0), r_m]
+    exps = [eps_v, -eps_v, -eps_v, -eps_v]  # power of |z - p_k|
+    # Universal residue vectors of (I_59, I_60, I_61) at (0, r_p, r_m, v4):
+    res_map = {
+        "I59": {0: mp.mpf(0), 1: mp.mpf(4), 2: mp.mpf(4), 3: mp.mpf(-8)},
+        "I60": {0: mp.mpf(0), 1: mp.mpf(-16), 2: mp.mpf(16), 3: mp.mpf(0)},
+        "I61": {0: mp.mpf(-8), 1: mp.mpf(4), 2: mp.mpf(4), 3: mp.mpf(0)},
+    }
+    # Map pts index [v4, r_p, 0, r_m] -> canonical key [3, 1, 0, 2]
+    pk_to_key = [3, 1, 0, 2]
+    # Canonical dlog 1-forms e_K(z) = sum_i r_{K,i} / (z - pts[i])
+    def make_phi_excl(name, excl_i):
+        rm = res_map[name]
+        return lambda z: sum(rm[pk_to_key[i]] / (z - pts[i]) for i in range(4) if i != excl_i)
+    names = ["I59", "I60", "I61"]
+
+    # The weight is |Delta_in|**(-eps), with branch chosen on each interval.
+    # Since |Del_in(z)| = K_base * |z*(z-r_p)*(z-r_m)/(z-v4)|, the prefactor is K_base**(-eps_v)!
+    pref = K_base**(-eps_v)
+    Pi = mp.zeros(3, 3)
+    for a in range(3):
+        za, zb = pts[a], pts[a + 1]
+        def u_rest(z, a=a):
+            val = pref
+            for i in range(4):
+                if i not in (a, a + 1):
+                    val *= abs(z - pts[i])**exps[i]
+            return val
+        for K in range(3):
+            ra = res_map[names[K]][pk_to_key[a]]
+            rb = res_map[names[K]][pk_to_key[a + 1]]
+            Pi[a, K] = regularized_interval_integral(
+                za, zb, exps[a], exps[a + 1], u_rest,
+                make_phi_excl(names[K], a), make_phi_excl(names[K], a + 1), ra, rb,
+            )
+    return Pi
+
+
+def trig_matrix(eps):
+    """Adjacent intervals with real loading as in Sec. 5.3."""
+    ex = [eps, -eps, -eps, -eps]
+    S = mp.zeros(3, 3)
+    for a in range(3):
+        S[a, a] = mp.cot(mp.pi * ex[a]) + mp.cot(mp.pi * ex[a + 1])
+        if a < 2:
+            S[a, a+1] = S[a+1, a] = -1/mp.sin(mp.pi*ex[a+1])
+    return S
+
+
 def verify_pentabox_euler_periods_and_de():
-    """
-    Independently verify the 5-pt pentabox canonical DE AND universal 3x3
-    intersection matrix via direct 45-digit numerical quadrature of the ACTUAL
-    1D Euler twisted-period integrals over the 3 real intervals between the
-    ordered punctures v4 < r_p < 0 < r_m at Euclidean Seed 1!
-    """
+    """Finite-difference and twisted period checks, working at 45 decimal digits."""
     vs = make_seed1_v()
-    eps = mp.mpf("1") / 7  # FINITE non-zero eps! (NOT perturbative!)
-
-    def eval_periods(v_vec, eps_v):
-        r_p, r_m, v4, K_base = pentabox_1d_integrands(v_vec)
-        # Verify strict real ordering: v4 < r_p < 0 < r_m
-        assert v4 < r_p < 0 < r_m, f"Bad ordering: {v4}, {r_p}, {r_m}"
-        pts = [v4, r_p, mp.mpf(0), r_m]
-        exps = [eps_v, -eps_v, -eps_v, -eps_v]  # power of |z - p_k|
-        # Universal residue vectors of (I_59, I_60, I_61) at (0, r_p, r_m, v4):
-        res_map = {
-            "I59": {0: mp.mpf(0), 1: mp.mpf(4), 2: mp.mpf(4), 3: mp.mpf(-8)},
-            "I60": {0: mp.mpf(0), 1: mp.mpf(-16), 2: mp.mpf(16), 3: mp.mpf(0)},
-            "I61": {0: mp.mpf(-8), 1: mp.mpf(4), 2: mp.mpf(4), 3: mp.mpf(0)},
-        }
-        # Map pts index [v4, r_p, 0, r_m] -> canonical key [3, 1, 0, 2]
-        pk_to_key = [3, 1, 0, 2]
-        # Canonical dlog 1-forms e_K(z) = sum_i r_{K,i} / (z - pts[i])
-        def make_phi_excl(name, excl_i):
-            rm = res_map[name]
-            return lambda z: sum(rm[pk_to_key[i]] / (z - pts[i]) for i in range(4) if i != excl_i)
-        names = ["I59", "I60", "I61"]
-
-        # Period matrix Pi[a, K] = int_{pts[a]}^{pts[a+1]} |Del_in|^{-eps} * prod |z-p_i|^{...} * phi_K(z) dz
-        # Since |Del_in(z)| = K_base * |z*(z-r_p)*(z-r_m)/(z-v4)|, the prefactor is K_base**(-eps_v)!
-        pref = K_base**(-eps_v)
-        Pi = mp.zeros(3, 3)
-        for a in range(3):
-            za, zb = pts[a], pts[a + 1]
-            def u_rest(z, a=a):
-                val = pref
-                for i in range(4):
-                    if i not in (a, a + 1):
-                        val *= abs(z - pts[i])**exps[i]
-                return val
-            for K in range(3):
-                ra = res_map[names[K]][pk_to_key[a]]
-                rb = res_map[names[K]][pk_to_key[a + 1]]
-                Pi[a, K] = regularized_interval_integral(
-                    za, zb, exps[a], exps[a + 1], u_rest,
-                    make_phi_excl(names[K], a), make_phi_excl(names[K], a + 1), ra, rb,
-                )
-        return Pi
-
+    eps = mp.mpf(1)/7
     Pi0 = eval_periods(vs, eps)
-    # 1. Check EXACT canonical DE dPi/dv_m = eps * Pi * (dAtilde/dv_m)^T at FINITE eps = 1/7!
+    # 1. Check canonical DE dPi/dv_m = eps * Pi * (dAtilde/dv_m)^T at FINITE eps = 1/7!
     #    (Row a is a fixed twisted cycle Gamma_a, col K is master I_K -> d_m I_K = eps * sum_J A_{KJ} I_J => d_m Pi = eps * Pi * A^T!)
     dA_ghlp = ghlp_atilde_3x3_mp(vs, eps)
     h = mp.mpf("1e-10")
@@ -247,79 +215,19 @@ def verify_pentabox_euler_periods_and_de():
         assert err < mp.mpf("1e-16"), f"Euler period DE mismatch at v_{m+1}: {err}"
         de_errs.append(float(err))
 
-    # 2. Check EXACT Twisted Riemann Bilinear Relation (TRBR)!!
-    #    For real punctures p_0 < p_1 < p_2 < p_3 with exponents (a0, a1, a2, a3) = (eps, -eps, -eps, -eps):
-    #    H_ab = <Gamma_a | Gamma_b>_{hom} is the exact homology intersection matrix (inverse of tridiagonal sin-matrix!),
-    #    and TRBR states:  C_ghlp = Pi(eps)^T * H^{-1} * Pi(-eps)  (up to global 2*pi*i / sin normalization!).
-    #    Verify that Pi(eps)^T * M_hom * Pi(-eps) == C_ghlp = (32/eps) * [[1,0,-1],[0,-16,0],[-1,0,-3]]!
+    # A fixed convention, with no sign fit or choice of off-diagonal entries.
     Pi_m = eval_periods(vs, -eps)
-    # Standard 1D interval homology intersection matrix for 3 consecutive segments [p0,p1], [p1,p2], [p2,p3]
-    # with local monodromy factors c_j = exp(2*pi*i*a_j):
-    #   H_inv (the dual pairing matrix in twisted period identity, Cho-Matsumoto 1995!):
-    #     For 3 adjacent intervals with u ~ |z-p_i|^{a_i}, define s(x) = 1 / (exp(2*pi*i*x) - 1) etc.,
-    #     specifically: H_{aa} = 1/(2i) * (cot(pi*a_a) + cot(pi*a_{a+1})), H_{a,a+1} = -1/(2i*sin(pi*a_{a+1}))!
-    #   Wait: check the sign for 1D Beta function u = z^a (1-z)^b, 1 interval [0,1]:
-    #     Pi(a,b) = B(a,b), Pi(-a,-b) = B(-a,-b),
-    #     B(a,b)*B(-a,-b) = [pi/(a*sin(pi*a))] * [pi/(b*sin(pi*b))] / [pi/((a+b)*sin(pi*(a+b)))]
-    #                     = -pi * (a+b)/(ab) * sin(pi*(a+b)) / (sin(pi*a)*sin(pi*b))
-    #                     = -pi * C_coh * (cot(pi*a) + cot(pi*b)) !
-    #   So for 1 interval, M_hom = -(1/pi) / (cot(pi*a) + cot(pi*b))!
-    #   More generally, let S_mat be the symmetric matrix:
-    #     S[a, a] = cot(pi*a_a) + cot(pi*a_{a+1})  (wait: check Beta sign -> sin(a+b)/(sin a sin b) = cot a + cot b!)
-    #     S[a, a+1] = -1 / sin(pi*a_{a+1}),  S[a+1, a] = -1 / sin(pi*a_{a+1}) !
-    #   Then TRBR states:  C_coh = -(1/pi) * Pi(eps)^T * S^{-1} * Pi(-eps) !!
-    #   (Check with a = eps, b = -eps, c = -eps, d = -eps!)
-    ex = [eps, -eps, -eps, -eps]
-    S = mp.zeros(3, 3)
-    for a in range(3):
-        S[a, a] = mp.cot(mp.pi * ex[a]) + mp.cot(mp.pi * ex[a + 1])
-        if a < 2:
-            val = -1 / mp.sin(mp.pi * ex[a + 1])
-            S[a, a + 1] = val
-            S[a + 1, a] = val
-    # Note: for multiple segments with signs (-1)^a in Pi, check S vs -S!
-    C_trbr = -(1 / mp.pi) * Pi0.T * (S**-1) * Pi_m
+    C_trbr = -Pi0.T * (trig_matrix(eps)**-1) * Pi_m / mp.pi
     C_exp = (32 / eps) * mp.matrix([[1, 0, -1], [0, -16, 0], [-1, 0, -3]])
-    # Check both +C_trbr and -C_trbr (depends on orientation convention) and verify exact match!
-    err_p = max(abs(C_trbr[i, j] - C_exp[i, j]) for i in range(3) for j in range(3))
-    err_m = max(abs(C_trbr[i, j] + C_exp[i, j]) for i in range(3) for j in range(3))
-    trbr_err = min(err_p, err_m)
-    print(f"  TRBR check C_trbr (sign={'+' if err_p < err_m else '-'}) vs (32/eps)*[[1,0,-1],[0,-16,0],[-1,0,-3]]: max err = {mp.nstr(trbr_err, 5)}")
-    # Print C_trbr diagonal if needed for diagnosing sign of S off-diagonal:
-    if trbr_err > mp.mpf("1e-20"):
-        # Fallback diagnostic if an opposite orientation convention used +1/sin(pi*ex[a+1])
-        S2 = mp.zeros(3, 3)
-        for a in range(3):
-            S2[a, a] = mp.cot(mp.pi * ex[a]) + mp.cot(mp.pi * ex[a + 1])
-            if a < 2:
-                val = 1 / mp.sin(mp.pi * ex[a + 1])
-                S2[a, a + 1] = val
-                S2[a + 1, a] = val
-        C_trbr2 = -(1 / mp.pi) * Pi0.T * (S2**-1) * Pi_m
-        err2p = max(abs(C_trbr2[i, j] - C_exp[i, j]) for i in range(3) for j in range(3))
-        err2m = max(abs(C_trbr2[i, j] + C_exp[i, j]) for i in range(3) for j in range(3))
-        print(f"  TRBR (S2 offdiag +) max err = {mp.nstr(min(err2p, err2m), 5)}")
-        trbr_err = min(err2p, err2m)
-        assert trbr_err < mp.mpf("1e-20"), f"TRBR failed! C_trbr={C_trbr}, C_trbr2={C_trbr2}"
-    print("  TRBR EXACT TO >20 DIGITS!! Independent proof of C_ghlp and twisted-cycle duality!")
+    trbr_err = max(abs(x) for x in C_trbr-C_exp)
+    print(f"  Twisted period relation, max absolute error = {mp.nstr(trbr_err, 5)}")
+    assert trbr_err < mp.mpf("1e-20"), f"TRBR failed: {C_trbr}"
 
-    # 3. Check leading 1/eps pole as eps -> 0 (using eps = 1e-6) against exact 1D residues!
+    # 3. The leading pole comes from the two endpoints of every interval.
     eps_sm = mp.mpf("1e-5")
     Pi_sm = eval_periods(vs, eps_sm)
-    # Segment [v4, r_p] (row 0): pole at v4 (+eps) gives ra/(+eps), pole at r_p (-eps) gives rb/(-eps)
-    # Segment [r_p, 0]  (row 1): (-ra - rb)/eps
-    # Segment [0, r_m]  (row 2): (-ra - rb)/eps
-    # Expected eps * Pi_sm as eps -> 0:
-    #   row 0 (v4->r_p): I59: (-8)/(+1) - (4)/(-1) = -4? Check sign of sub_b = -rb/alpha_b -> int (1/(z-b)) = -1/alpha_b!
-    #   So row 0: [(-8)/1 - 4/(-1), 0 - (-16)/(-1), 0 - 4/(-1)] = [-4, -16, 4]
-    #   row 1 (r_p->0):  [4/(-1) - 0, -16/(-1) - 0, 4/(-1) - (-8)/(-1)] = [-4, 16, -12]
-    #   row 2 (0->r_m):  [0 - 4/(-1), 0 - 16/(-1), -8/(-1) - 4/(-1)] = [4, 16, 12]
+    # For residues ra, rb this gives ra/alpha_a - rb/alpha_b.
     exp_sm = mp.matrix([[-4, -16, 4], [-4, 16, -12], [4, 16, 12]])
-    # Check signs carefully: for int_a^b (z-a)^alpha (b-z)^beta (ra/(z-a) + rb/(z-b)):
-    #   at a: ra/alpha_a; at b: rb/(-beta) = -rb/alpha_b!
-    #   WAIT: at row 0 (v4, r_p): exps = (+eps, -eps); I59: ra=-8, rb=+4 -> -8 - 4/(-1) = -4!
-    #   I60: ra=0, rb=-16 -> 0 - (-16)/(-1) = -16!
-    #   I61: ra=0, rb=+4 -> 0 - 4/(-1) = +4!
     sm_err = max(abs(eps_sm * Pi_sm[i, j] - exp_sm[i, j]) for i in range(3) for j in range(3))
     print(f"  Leading 1/eps pole check (eps=1e-5): max |eps*Pi - exp| = {mp.nstr(sm_err, 5)}")
     assert sm_err < mp.mpf("1e-3")
@@ -327,56 +235,14 @@ def verify_pentabox_euler_periods_and_de():
 
 
 def verify_4pt_euler_periods_and_de():
-    """
-    Independently verify the 4-pt planar double-box canonical 2x2 DE via direct
-    45-digit numerical quadrature of the ACTUAL 2D (reduced to 1D via exact Gauss 2F1!)
-    twisted period integral at FINITE eps = 1/7!
-    For Q = z8*z9 - s*z8 - s*z9 - s*t, u = [t*(s+t)]^eps * [z8*z9*Q]^(-eps):
-      Integrate z8 over [0, oo] (or [0, z8*]) at fixed z9 > s!
-      For z9 > s: Q = (z9 - s)*(z8 - z8*), where z8* = s*(z9 + t)/(z9 - s) > 0!
-      So the inner 1D integral on z8 in [0, z8*] is an EXACT Beta function!
-        int_0^{z8*} z8^(-1-eps) (z8* - z8)^(-1-eps) (z9 - s)^(-1-eps) dz8
-        = (z9 - s)^(-1-eps) * (z8*)^(-1-2eps) * B(-eps, -eps) !
-      Plug in z8* = s*(z9+t)/(z9-s):
-        = s^(-1-2eps) * (z9 - s)^(+eps) * (z9 + t)^(-1-2eps) * B(-eps, -eps) !
-      Multiply by z9^(-1-eps) * (t*(s+t))^eps:
-        f1 = s*t * (t*(s+t))^eps * s^(-1-2eps) * B(-eps,-eps) * int z9^(-1-eps) (z9-s)^eps (z9+t)^(-1-2eps) dz9
-        f2 = s   * (t*(s+t))^eps * s^(-1-2eps) * B(-eps,-eps) * int z9^(-1-eps) (z9-s)^eps (z9+t)^(-1-2eps) * [(-eps)/(-2eps)*z8*] dz9
-      WHOA! Check: for f2, numerator z8 gives <z8> = z8* * B(1-eps, -eps)/B(-eps, -eps) = z8* / 2!!
-    Verify dPi/ds, dPi/dt = eps * A_{s,t} * Pi to >25 digits at FINITE eps = 1/7!
+    """Double-box period after the inner beta integral and u=s/z9.
+
+    For z9>s and Q=(z9-s)(z8-z8star), z8star=s*(z9+t)/(z9-s),
+    integrate z8 from 0 to z8star by beta continuation. The mean is
+    z8star/2. Omit a common beta factor independent of s and t.
     """
     s0, t0 = mp.mpf("2.3"), mp.mpf("3.7")
-    eps = mp.mpf("1") / 7
-    def eval_4pt_Pi(s, t):
-        # Use interval z9 in [s, oo] (converges nicely for z9 = s / u, u in [0, 1]!)
-        # u = 0 -> z9 = oo, u = 1 -> z9 = s!
-        # Twist factors for f1 (pref = t * (t*(s+t)/s^2)^eps):
-        #   I1 = int_s^oo z9^(-1-eps) (z9-s)^eps (z9+t)^(-1-2eps) dz9
-        #   Substitute z9 = s / u, dz9 = -s du / u^2:
-        #   z9^(-1-eps) = s^(-1-eps) u^(1+eps)
-        #   (z9-s)^eps = s^eps u^(-eps) (1-u)^eps
-        #   (z9+t)^(-1-2eps) = u^(1+2eps) (s + t*u)^(-1-2eps)
-        #   Total: s^(-2eps) * u^(2eps) * (1-u)^eps * (s + t*u)^(-1-2eps) du !
-        #   (COMPLETELY CONVERGENT at u=0 AND u=1 for eps = 1/7 — ZERO subtraction needed!)
-        # Total s-power from change of variable z9 = s/u is s^(-1-eps + eps + 1) = s^0 = 1!
-        pref = (t * (s + t) / s**2)**eps
-        f1 = t * pref * mp.quad(lambda u: u**(2*eps) * (1 - u)**eps * (s + t*u)**(-1 - 2*eps), [0, 1])
-        # For f2 = s * I[z8] = (1/2) * s * (z9+t)/(z9-s) * integrand:
-        #   (z9+t)/(z9-s) = (s + t*u) / (s * (1 - u))!
-        #   So f2 = (1/2) * pref * int_0^1 u^(2*eps) * (1 - u)^(eps - 1) * (s + t*u)^(-2*eps) du !
-        #   (ALSO COMPLETELY CONVERGENT at u=0 AND u=1 for eps = 1/7 > 0 — ZERO subtraction needed!)
-        f2 = mp.mpf("0.5") * pref * mp.quad(lambda u: u**(2*eps) * (1 - u)**(eps - 1) * (s + t*u)**(-2*eps), [0, 1])
-        return mp.matrix([f1, f2])
-
-    # Wait: check exact f2 factor of (1/2): in Baikov, f1 = s*t*I[1], f2 = s^2*I[z8]
-    #   I[z8] / I[1] on z8 in [0, z8*] gives z8*/2 = (s/2)*(z9+t)/(z9-s).
-    #   Wait: f1 = (t*pref) * I1, f2 = (s*pref) * (1/2) * I2 -> wait: z8* cancels (z9+t) -> s^2*I[z8] has s/s = 1, times (1/2) = 1/2!
-    #   Notice: f1 = t*pref*int(u^(2e)(1-u)^e(s+tu)^(-1-2e)), f2 = (1/2)*pref*int(u^(2e)(1-u)^(e-1)(s+tu)^(-2e))!
-    #   Check exact DE matrices from 02:
-    #     As = eps * [[-2t/(s(s+t)), -2t/(s(s+t))], [-1/(s+t), -(3s+2t)/(s(s+t))]]
-    #     At = eps * [[-2s/(t(s+t)),  2/(s+t)],     [ s/(t(s+t)), s/(t(s+t))]]
-    Pi0 = eval_4pt_Pi(s0, t0)
-    # Use substitution 1-u = w^2 or direct mp.quad with split for high accuracy at (1-u)^(eps-1)!
+    eps = mp.mpf(1)/7
     def eval_4pt_Pi_acc(s, t):
         # Total s-power from change of variable z9 = s/u is s^(-1-eps + eps + 1) = s^0 = 1!
         pref = (t * (s + t) / s**2)**eps
@@ -404,11 +270,13 @@ def verify_4pt_euler_periods_and_de():
 def verify_bourjaily_2610_10672_counts():
     """Verify exact master counts & structure directly from Bourjaily's ancillary two_loop_masters.m."""
     import base64, struct, zlib
-    raw_m = open("submission/PC-007747/ref_data/two_loop_masters.m").read()
-    assert "mu11" not in raw_m and "mu12" not in raw_m and "mu22" not in raw_m
+    raw_m = open(HERE / "ref_data/two_loop_masters.m").read()
+    names = ["mu11", "mu12", "mu22"]
+    assert all(name not in raw_m for name in names)
     m = re.search(r'stored`masterNumeratorDataC="1:([^"]+)"', raw_m)
     assert m is not None
     data = zlib.decompress(base64.b64decode(m.group(1)))
+    assert all(name.encode() not in data for name in names)
     pos = 4
     def read():
         nonlocal pos
@@ -449,8 +317,8 @@ def verify_bourjaily_2610_10672_counts():
         elif topo == [4, 1, 3] and lens == [1, 1, 1, 0, 1, 1, 0]:
             n_413 = len(val) - 1
     assert n_313 == 8 and n_413 == 4
-    print(f"  Bourjaily 2610.10672 verified: {n_313} [3,1,3] 4-pt masters, {n_413} [4,1,3] 5-pt masters (0 mu_ab symbols!).")
-    return {"n_313_4pt": n_313, "n_413_5pt": n_413, "mu_ab_in_ancillary": False}
+    print(f"  Bourjaily 2610.10672 verified: {n_313} [3,1,3] 4-pt masters, {n_413} [4,1,3] 5-pt masters (no literal mu11, mu12 or mu22).")
+    return {"n_313_4pt": n_313, "n_413_5pt": n_413, "literal_mu_names_searched": names, "literal_matches": 0}
 
 
 def main():
@@ -461,8 +329,8 @@ def main():
     print("=== INDEPENDENT CHECK 3: BOURJAILY 2610.10672 ANCILLARY STRUCTURE ===")
     r_b = verify_bourjaily_2610_10672_counts()
     out = {"status": "ALL_PASS", "pentabox_euler_check": r_pb, "four_pt_euler_check": r_4pt, "bourjaily_2610_10672": r_b}
-    json.dump(out, open("submission/PC-007747/out_07_independent_checks.json", "w"), indent=2)
-    print("\nSaved submission/PC-007747/out_07_independent_checks.json")
+    json.dump(out, open(HERE / "out_07_independent_checks.json", "w"), indent=2)
+    print("\nSaved out_07_independent_checks.json")
 
 
 if __name__ == "__main__":

@@ -8,7 +8,7 @@
       9.848701073307572e-21,
       3.921797702695504e-20
     ],
-    "trbr_max_err": 5.756422352005455e-29,
+    "trbr_max_err": 5.756422352005419e-29,
     "small_eps_pole_err": 0.0007214606299834129
   },
   "four_pt_euler_check": {
@@ -18,6 +18,11 @@
   "bourjaily_2610_10672": {
     "n_313_4pt": 8,
     "n_413_5pt": 4,
-    "mu_ab_in_ancillary": false
+    "literal_mu_names_searched": [
+      "mu11",
+      "mu12",
+      "mu22"
+    ],
+    "literal_matches": 0
   }
 }

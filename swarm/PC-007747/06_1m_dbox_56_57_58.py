@@ -1,37 +1,19 @@
 #!/usr/bin/env python3
-"""
-06_1m_dbox_56_57_58.py
-Exact D = 4 - 2*eps prescriptive basis, dual twisted-cohomology cocycles,
-and canonical 3x3 eps-form DE verification (vs Gehrmann-Henn-Lo Presti
-arXiv:1807.09812, Atilde_W.txt rows 56-58) for the 5-point 1-mass planar
-two-loop double-box sector (1,1,1,0,1,1,1,1) (7 propagators, 4 ISPs: z4, z9, z10, z11).
+"""One-mass sector 56-58 at two rational five-point configurations.
 
-After exact Schur-complement integration of the quadratic 2D inner fiber (z10, z11),
-the entire sector reduces (all orders in eps, zero approximation!) to a 2D twisted
-cohomology on a 4-LINE HYPERPLANE ARRANGEMENT in (z4, z9) with twist:
-  u_eff(z4, z9) = [L0 * L1 * L2]^(-1 - eps) * L3^(+eps)
-(100% Q-rational, NO square roots, NO curved divisors, dim H^2 = 1 - 4 + 6 = 3
-for generic kinematics; note Seed 1 is non-generic since L1 = 7*z9 - 3 || L0 = z9).
-
-Including the exact Baikov prefactor K_true = 1 / (|det G_p| * sqrt(|c_A * c_Delta|)),
-where det_A = c_A * L0*L1*L2*L3 and Delta_in = c_Delta * L0*L1*L2/L3 (invariant under
-arbitrary rescalings L_i -> lam_i * L_i), eliminates the leaked rational factor from
-clearing denominators in L1, L2 and yields (via exact Matsumoto 1998 4-line formula,
-cross-checked 9/9 against recursive fibration in baikov_intersection.py!):
-  - Genuinely kinematic-independent block-diagonal intersection matrix:
-      C_true = (64/eps)^2 * [[3, -1, 0], [-1, 0, 0], [0, 0, -1/16]]
-             = [[12288/eps^2, -4096/eps^2, 0], [-4096/eps^2, 0, 0], [0, 0, -256/eps^2]]
-  - Universal +-64 (= 64 * +-1) dlog 2-form decompositions for I_56, I_57 (while I_58
-    coeffs depend on kinematics) and exact dual cocycles (Omega_56 = -+(eps^2/64) dlog L1 ^ dlog L2, ...)
-  - Exact 5/5 (45/45 entries) DE verification against Atilde_W.txt rows 56-58 at TWO
-    independent generic rational points (Seed 3 and Seed 4) to 50-digit precision via
-    Mizera's 3-critical-point localization formula!
+After the quadratic fiber integral in z10,z11, compute the four-line
+pairing and logarithmic cocycles exactly at each point. Also compare
+critical-point sums to the pairing and GHLP dlog block numerically.
+Only the derivative of the twist enters that localization test.
 """
 import json
+from pathlib import Path
 import re
 import mpmath as mp
 import sympy as sp
 from baikov_intersection import intersection_matrix_multivar
+
+HERE = Path(__file__).resolve().parent
 
 mp.mp.dps = 50
 
@@ -77,7 +59,7 @@ def matsumoto_4line(a_vec, cL, cR):
 
 
 def parse_ghlp_56_58(vs_vals, tr5_pos):
-    s = open("submission/PC-007747/ref_data/Atilde_W.txt").read().strip()
+    s = open(HERE / "ref_data/Atilde_W.txt").read().strip()
     body = s[1:-1]
     rows, buf, depth = [], [], 0
     for ch in body:
@@ -139,7 +121,7 @@ def parse_ghlp_56_58(vs_vals, tr5_pos):
 
 
 def make_seed4():
-    # Fresh generic rational 4D 5-pt seed (independent of Seed 3; from verify-011333)
+    # Fresh generic rational 4D 5-pt seed (independent of seed 3)
     vs = [sp.Integer(1), sp.Integer(7), sp.Integer(17), sp.Integer(2), sp.Rational(12, 5)]
     v1, v2, v3, v4, v5 = vs
     Delta = (
@@ -221,7 +203,7 @@ def analyze_seed(label, vs, tr5_pos):
     assert c_prod > 0
     K_true = sp.simplify(sp.Integer(1) / (abs(Gp.det()) * sp.sqrt(c_prod)))
     assert K_true.is_rational, f"K_true not rational: {K_true}"
-    # Verify exact rescaling invariance: 64 / K_true is the exact factor leaked if K_true is omitted!
+    # The value of K_true refers to the stored normalization of the lines.
     raw_leak = sp.cancel(sp.Integer(64) / K_true)
     print(f"\n=== [{label}] v={[str(x) for x in vs]}, |tr5|={tr5_pos} ===")
     print(f"  Lines: L0={L0}, L1={L1}, L2={L2}, L3={L3}")
@@ -247,7 +229,7 @@ def analyze_seed(label, vs, tr5_pos):
         print("  Cross-check: Matsumoto 4-line formula == recursive fibration 9/9 EXACTLY!")
 
     # Express GHLP [I_56, I_57, I_58] (WITH exact Baikov prefactor K_true!) as exact dlog(L_i) ^ dlog(L_j) 2-forms!
-    sub_data = json.load(open("submission/PC-007747/ref_data/ghlp_subsectors_top.json"))["1m_dbox_11101111"]
+    sub_data = json.load(open(HERE / "ref_data/ghlp_subsectors_top.json"))["1m_dbox_11101111"]
     v1s, v2s, v3s, v4s, v5s, SQ = sp.symbols("v1 v2 v3 v4 v5 SQ")
     sv0 = {v1s: v1, v2s: v2, v3s: v3, v4s: v4, v5s: v5, SQ: tr5_pos}
     tc_p = {
@@ -328,7 +310,7 @@ def analyze_seed(label, vs, tr5_pos):
     print(f"  Cross-check: max |C_loc - C_Matsumoto| (50-digit) = {mp.nstr(max_c_err, 5)}")
     assert max_c_err < mp.mpf("1e-35")
 
-    # Verify 5/5 DE match against Atilde_W.txt rows 56-58 (45/45 entries to <1e-35)!
+    # Compare the localized twist derivative with the GHLP block at the point.
     h = sp.Symbol("h_d")
     trunc1 = lambda e: sp.expand(e).subs(h, 0) + h * sp.expand(e).coeff(h, 1)
     dA_ghlp = parse_ghlp_56_58(vs, tr5_pos)
@@ -386,17 +368,17 @@ def analyze_seed(label, vs, tr5_pos):
 def main():
     r3 = analyze_seed("seed_3", *make_seed3())
     r4 = analyze_seed("seed_4", *make_seed4())
-    # Verify exact kinematic-independence of C_true across Seed 3 and Seed 4!
+    # Compare exact values at the two kinematic points.
     assert r3["C_true_exact"] == r4["C_true_exact"]
     out = {
         "status": "ALL_PASS",
-        "kinematic_independent_C_true": r3["C_true_exact"],
+        "C_true_both_seeds": r3["C_true_exact"],
         "note_non_generic": "Generic kinematics required (4 lines in general position); Seed 1 makes L1 = 7*z9 - 3 parallel to L0 = z9.",
         "seed_3": r3,
         "seed_4": r4,
     }
-    json.dump(out, open("submission/PC-007747/out_06_1m_dbox_56_58.json", "w"), indent=2)
-    print("\nSaved submission/PC-007747/out_06_1m_dbox_56_58.json (Seed 3 & Seed 4 EXACT match!)")
+    json.dump(out, open(HERE / "out_06_1m_dbox_56_58.json", "w"), indent=2)
+    print("\nSaved out_06_1m_dbox_56_58.json (two exact pairings and numerical localization checks)")
 
 
 if __name__ == "__main__":

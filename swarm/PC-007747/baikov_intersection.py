@@ -3,7 +3,7 @@
 baikov_intersection.py
 Exact symbolic and rational-arithmetic engine for univariate and recursive
 multivariate twisted intersection numbers (Mastrolia-Mizera 1810.03818;
-Frellesvig-Gasparotto-Laporta-Mandal-Mastrolia-Mizera 1901.11510, 1907.02000,
+Frellesvig et al. 1901.11510, 1907.02000,
 2008.04823), plus exact critical-point localization cross-checks (Mizera
 1711.00469) for dlog forms.
 
@@ -11,13 +11,13 @@ Conventions:
   - Twist function u(z) = prod_I B_I(z)^{gamma_I}, with omega = d log u = sum_i omega_i dz_i.
   - Left forms  phi_L in H^r(X, nabla_{+omega}),  nabla_{+omega} = d + omega wedge.
   - Right forms phi_R in H^r(X, nabla_{-omega}),  nabla_{-omega} = d - omega wedge.
-  - Pairing <phi_L | phi_R>_omega is exact in all parameters (kinematics, eps).
+  - Pairing <phi_L | phi_R>_omega uses symbolic rational arithmetic for generic, nonresonant inputs.
   - Satisfies:
       (1) Left IBP:  <nabla_{+omega} xi | phi_R>_omega = 0
       (2) Right IBP: <phi_L | nabla_{-omega} eta>_omega = 0
       (3) Symmetry:  <phi_R | phi_L>_{-omega} = (-1)^r <phi_L | phi_R>_omega
       (4) Critical-point localization for dlog forms (d = 0 on boundary):
-          <phi_L | phi_R>_omega = sum_{z* : omega(z*)=0} (phi_L_hat * phi_R_hat / det(Hess(log u)))|_{z*}
+          <phi_L | phi_R>_omega = (-1)^r sum_{z* : omega(z*)=0} (phi_L_hat * phi_R_hat / det(Hess(log u)))|_{z*}
 """
 import sympy as sp
 

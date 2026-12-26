@@ -1,6 +1,6 @@
 {
   "status": "ALL_PASS",
-  "kinematic_independent_C_true": [
+  "C_true_both_seeds": [
     [
       "12288/eps**2",
       "-4096/eps**2",

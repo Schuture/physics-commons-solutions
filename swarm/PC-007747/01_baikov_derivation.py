@@ -23,18 +23,18 @@ Verifies:
          * exp(-a mu11 - b mu22 - 2c mu12)
      with C_{2,d_perp} = pi^{d_perp - 1/2} / (Gamma(d_perp/2) Gamma((d_perp-1)/2))
      and alpha = (d_perp - 3)/2 -> -3/2 - eps for d_perp = -2*eps.
-  4. Exact dimension-shift identity for det(mu) = mu11*mu22 - mu12^2 insertions:
-       I^{D}[(det mu)^k] = [prod_{j=0}^{k-1} (d_perp + 2j)(d_perp - 1 + 2j) / 4]
-                           * (const)^k * I^{D + 2k}[1]
-     i.e., for d_perp = -2*eps and k=1:
-       (mu11*mu22 - mu12^2) insertion <-> eps*(1 + 2*eps) * I^{D=6-2*eps}[1]
-     (with exact sign and factor of pi verified explicitly!).
+  4. With the loop measure normalized by i*pi^(D/2) for each loop:
+       I^D[det(mu)] = d_perp*(d_perp-1)/4 * I^{D+2}[1].
+     At d_perp=-2*eps the coefficient is eps*(1+2*eps)/2.
   5. Exact Minkowski (+,-,-,-) Gram factorization G(l1, l2, p1..pE) = G(p1..pE) * det(-mu_ab)
      and Jacobian between Baikov variables (z_1..z_N) and (l_par, mu_ab).
 """
 import json
+from pathlib import Path
 import mpmath as mp
 import sympy as sp
+
+HERE = Path(__file__).resolve().parent
 
 mp.mp.dps = 50
 
@@ -54,7 +54,6 @@ def verify_symbolic_exponents():
         ("1L_5pt_pentagon", 1, 4, 4 - 2 * eps),
         ("2L_4pt_doublebox", 2, 3, 4 - 2 * eps),
         ("2L_5pt_pentabox", 2, 4, 4 - 2 * eps),
-        ("2L_6pt_doublepentagon", 2, 5, 4 - 2 * eps),
     ]
     out = {}
     for name, Lv, Ev, Dv in cases:
@@ -312,7 +311,7 @@ def verify_gram_factorization_and_4pt_split():
     # For L=2: |det(G_p)|^(-1) * (2^(-2E)) * prod_{a,i} d(2 l_a . p_i)
     # Combined with C_{2, d_perp} * (det mu)^((d_perp-3)/2) dmu11 dmu22 dmu12:
     # Since mu_ab = l_a^par . l_b^par - l_a . l_b, |d(l_a . l_b) / dmu_ab| = 1 for a!=b (factor 1/2 if 2 l1.l2 used)
-    # Wait: for Baikov variables s_{ab} = 2 l_a . l_b (a!=b), s_{aa} = l_a^2:
+    # For Baikov variables s_{ab} = 2 l_a . l_b (a!=b), s_{aa} = l_a^2:
     #   dmu11 dmu22 dmu12 = (1/2) ds11 ds22 ds12  (since d(l1.l2) = (1/2) d(2 l1.l2))
     #   and det(mu) = G(p, l) / G(p) -> factor |G(p)|^(-(d_perp-3)/2) = |G(p)|^(-(D-E-3)/2)
     # Total power of |G(p)| = -L/2 - (d_perp - L - 1)/2 = -(D - E - 1)/2 !
@@ -330,67 +329,29 @@ def verify_gram_factorization_and_4pt_split():
 
 
 def verify_det_mu_in_baikov_measure():
-    """
-    Verify that inserting (det mu) = mu11*mu22 - mu12^2 into the L=2 Baikov integral
-    simply shifts gamma -> gamma + 1 (i.e. D -> D + 2, eps -> eps - 1) and multiplies by
-    the exact ratio of normalization prefactors:
-        B_norm(D, L=2, E) / B_norm(D+2, L=2, E) * G(p)^(-1)
-    where B_norm(D, 2, E) = C_{2, D-E} * |G(p)|^(-(D-E-1)/2) / (2^(2E+1) * ...).
-    Wait: since G(p, l) = G(p) * det(mu) for L=2, inserting det(mu) = G(p,l)/G(p)
-    shifts G(p,l)^gamma -> G(p,l)^(gamma+1) / G(p)!
-    Check the exact factor against Gaussian dim-shift!
+    """Use normalized Gaussian measures before analytical continuation.
+
+    Keep the angular measure in det(M) coordinates. The parallel Jacobian
+    is unchanged when D increases by two, while the exponent on det(M)
+    increases by one. This avoids any external-Gram sign conventions.
     """
     D, E, eps = sp.symbols("D E eps")
-    # Standard Baikov prefactor (up to constant powers of 2 and signs, for L=2):
-    # I^D[N] = (1/(i pi^(D/2))^2) * C_{2, D-E} * |G(p)|^(-(D-E-1)/2) * J_z * int N * [G(p,l)]^((D-E-3)/2) dz
-    # Note: the loop normalization (1/(i pi^(D/2))^2) = -pi^(-D)!
-    absGp = sp.Symbol("absGp", positive=True)
-    def prefactor_L2(Dv):
-        dp = Dv - E
-        C = sp.pi**(dp - sp.Rational(1, 2)) / (sp.gamma(dp / 2) * sp.gamma((dp - 1) / 2))
-        loop_norm = -sp.pi**(-Dv)  # 1/(i pi^(D/2))^2
-        ext_G = absGp**(-(dp - 1) / 2)
-        return loop_norm * C * ext_G
+    def normalized_angular(Dv):
+        d = Dv-E
+        C = sp.pi**(d-sp.Rational(1,2))/(sp.gamma(d/2)*sp.gamma((d-1)/2))
+        return C/sp.pi**Dv
 
-    # In I^D[det(mu)]: det(mu) = G(p,l) / G(p) = (sign) * G(p,l) / absGp
-    # With G(p) < 0 in 5-pt Euclidean/Minkowski (since det(+,-,-,-) = -1): G(p) = -absGp!
-    # Check ratio: [prefactor_L2(D) / G(p)] / prefactor_L2(D+2)
-    ratio = sp.combsimp(sp.powsimp((prefactor_L2(D) / (-absGp)) / prefactor_L2(D + 2)))
-    # Should equal -(D - E)(D - E - 1) / 4 !
-    # Notice ALL factors of pi AND absGp cancel identically!
-    expected = -(D - E) * (D - E - 1) / 4
-    assert sp.simplify(sp.combsimp(ratio / expected)) == 1
-
-    # At 5-pt (E=4, D=4-2*eps): -( -2eps )( -2eps - 1 ) / 4 = -eps*(1 + 2*eps)/2
-    ratio_5pt = sp.factor(expected.subs({D: 4 - 2 * eps, E: 4}))
-    assert sp.simplify(ratio_5pt + eps * (1 + 2 * eps) / 2) == 0
-
-    # At 4-pt (E=3, D=4-2*eps): +(1 - 2*eps)*(-2*eps) / 4 = -eps*(1 - 2*eps)/2
-    ratio_4pt_abs = sp.factor((-expected).subs({D: 4 - 2 * eps, E: 3}))
-    assert sp.simplify(ratio_4pt_abs + eps * (1 - 2 * eps) / 2) == 0
-
-    # Sanity check against Tarasov's famous dimension-shift formula for 1/G(p):
-    # I^{D}[G(l1,l2,p1..pE)] = (D-E)(D-E-1)/4 * (2^2? check factor of 2!) * I^{D+2}[1]
-    # Note: in standard convention (i pi^{D/2})^{-2}, d^D l = pi^{D/2} ...,
-    #   I^{D=4-2eps}[mu11*mu22 - mu12^2] = -eps*(1+2*eps)/2 * I^{D=6-2eps}[1]  (if G(p)<0, i.e. G = -absGp)
-    # Wait: careful with det(mu) sign! In Minkowski (+,-,-,-), mu_ab = -(l_a^perp . l_b^perp) > 0,
-    # so det(mu) > 0, and G(p,l) = G(p) * det(mu).
-    # In D=4-2eps with Euclideanized loop momenta (l^0 = i l_E^0), d^D l / (i pi^{D/2}) = d^D l_E / pi^{D/2},
-    # and G_E(p,l) = abs(G(p)) * det(mu) > 0! So det(mu) = +G_E(p,l)/|G(p)|!
-    # Therefore I^D[mu11*mu22 - mu12^2] = +((D-E)(D-E-1)/4) * I^{D+2}[1] !
-    # At D=4-2eps, E=4: +eps*(1+2*eps)/2 * I^{6-2eps}[1] !
-    # At D=4-2eps, E=3: -eps*(1-2*eps)/2 * I^{6-2eps}[1] ! (for G_tilde = det(mu_tilde))
-    # Cross-check with Schwinger/Feynman parameters:
-    #   I^D[mu11*mu22 - mu12^2] = (D-E)(D-E-1)/4 * I^{D+2}[1] — check L=2, E=4 at d_perp=2!
-    #   Using exp_det_mu = d_perp*(d_perp-1)/(4*(ab-c^2)), and
-    #   (1/pi^D) * (pi^d_perp / (ab-c^2)^(d_perp/2)) * d_perp*(d_perp-1)/(4*(ab-c^2))
-    #   = (d_perp*(d_perp-1)/4) * (1/pi^(D+2)) * (pi^(d_perp+2) / (ab-c^2)^((d_perp+2)/2))!
-    #   YES! Notice the factor of pi^2 cancels against (pi^(D/2))^2 = pi^D -> pi^(D+2), leaving EXACTLY
-    #     + d_perp * (d_perp - 1) / 4 !!
+    ratio = sp.combsimp(sp.powsimp(normalized_angular(D)/normalized_angular(D+2)))
+    expected = (D-E)*(D-E-1)/4
+    assert sp.simplify(sp.combsimp(ratio/expected)) == 1
+    five = sp.factor(expected.subs({D:4-2*eps,E:4}))
+    four = sp.factor(expected.subs({D:4-2*eps,E:3}))
+    assert sp.simplify(five-eps*(1+2*eps)/2)==0
+    assert sp.simplify(four-eps*(2*eps-1)/2)==0
     return {
         "dim_shift_det_mu_general": "((D-E)*(D-E-1)/4) * I^{D+2}[1]",
-        "dim_shift_5pt_eps": str(sp.factor(((D - E) * (D - E - 1) / 4).subs({D: 4 - 2 * eps, E: 4}))),
-        "dim_shift_4pt_eps": str(sp.factor(((D - E) * (D - E - 1) / 4).subs({D: 4 - 2 * eps, E: 3}))),
+        "dim_shift_5pt_eps": str(five),
+        "dim_shift_4pt_eps": str(four),
         "tarasov_pi_cancellation": "EXACT",
         "check_vs_gaussian_moment": "EXACT: (d_perp*(d_perp-1)/4)",
     }
@@ -431,7 +392,7 @@ def main():
         "det_mu_dim_shift": r5,
     }
     print(json.dumps(summary, indent=2))
-    with open("submission/PC-007747/out_01_baikov.json", "w") as f:
+    with open(HERE / "out_01_baikov.json", "w") as f:
         json.dump(summary, f, indent=2)
 
 

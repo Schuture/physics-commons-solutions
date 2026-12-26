@@ -1,0 +1,87 @@
+{
+  "status": "PASS",
+  "moving_puncture_DE": {
+    "GHLP_block_matches": 9,
+    "distance_and_scale_identities": 6,
+    "dA_in_Li_eq_dlogWi": [
+      [
+        "-L1 - L16/2 - L18/2 - L19/2 - L2 + 2*L31 - 5*L4/2",
+        "-L27/8 - L28/8 + L30/4",
+        "L16/2 - L3/2 + L4/2 - L5/2"
+      ],
+      [
+        "2*L27 + 2*L28 - 2*L30",
+        "-L1 + L16 + L18/2 + L19/2 - L2 - L3/2 - L4 - L5/2",
+        "2*L30"
+      ],
+      [
+        "-L16/2 + L18/2 + L19/2 - L4/2",
+        "L27/8 + L28/8 + L30/4",
+        "-L1 + L16/2 - L2 - 3*L3/2 + 2*L31 - 3*L4/2 - 3*L5/2"
+      ]
+    ]
+  },
+  "method": "Symbolic rational identities in v1,...,v5,z,eps modulo SQ**2-Delta",
+  "arXiv:1901.11510v2": {
+    "equations": [
+      "15.2-15.8",
+      "B.16-B.19"
+    ],
+    "their_legs_in_our_labels": [
+      4,
+      5,
+      1,
+      2,
+      3
+    ],
+    "their_D1_to_D11_as_negative_z_indices": [
+      6,
+      7,
+      5,
+      8,
+      1,
+      2,
+      3,
+      4,
+      9,
+      10,
+      11
+    ],
+    "their_z": "-z9",
+    "their_a_plus_z": "v4-z9",
+    "their_quadratic": "-q(z9)/2",
+    "alpha": "-1-eps",
+    "beta": "eps",
+    "connection_difference": "0",
+    "their_B17_polynomial": "det(doubled six-vector Gram)/4 = Delta*det(mu)",
+    "printed_RHS_B23_B24": [
+      "-y_star",
+      "-x_star"
+    ],
+    "stationary_D10_D11_from_B17": [
+      "-x_star",
+      "-y_star"
+    ]
+  },
+  "stationary_z10_z11": [
+    "(v4*v5 + z*(-v2 + v4))/(-2*v4 + 2*z)",
+    "(v3*v4 + z*(-v1 + v4))/(-2*v4 + 2*z)"
+  ],
+  "mu11": "-v1*v2*q(z9)/Delta",
+  "r_plus_minus": "(-B +/- SQ)/(2*A)",
+  "det_A_in": "v4*z9*(z9-v4)*mu11/(4*Delta)",
+  "Delta_in": "v4*z9*mu11/(4*(z9-v4))",
+  "rational_measure_factor": "16/(SQ*v4*z9*mu11)",
+  "GHLP_reduced_form_differences": [
+    "0",
+    "0",
+    "0"
+  ],
+  "insertion_cohomology_differences": {
+    "mu11": "0",
+    "mu12": "0",
+    "det_mu": "0",
+    "shifted_scalar": "0"
+  },
+  "normalization": "eps^4*(2*eps-1)*SQ*I_D[det_mu]=(2*eps+1)*M3; eps^5*(2*eps-1)*SQ*I_(D+2)[1]=2*M3"
+}

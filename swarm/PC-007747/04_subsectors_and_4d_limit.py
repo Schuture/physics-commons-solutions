@@ -1,39 +1,17 @@
 #!/usr/bin/env python3
-"""
-04_subsectors_and_4d_limit.py
-Extends the D = 4 - 2*eps prescriptive basis and dual twisted-cohomology
-construction to key 5-point planar two-loop subsectors (matching Gehrmann-Henn-
-Lo Presti arXiv:1807.09812, Atilde_W.txt), AND checks the exact 4D limit
-(mu_ab -> 0) vs Bourjaily (arXiv:2610.10672, two_loop_masters.m):
+"""Five-point cut blocks at seed 3.
 
-  1. Pentagon-bubble sector (1,1,1,1,0,0,1,1): masters [I_37, I_38] (2 masters,
-     one parity-odd with 2*Log[W[31]], one parity-even).
-     Exact 1-variable Baikov twist after integrating out the 1-loop bubble:
-       u_pbub(z9) = [z9 * (z9 - r_+)(z9 - r_-)]^(-1 - eps).
-     Verifies dim H^1 = 2, exact constant C_2x2 = const/eps, dual cocycles,
-     exact mu_11 decomposition, and exact 2x2 canonical DE vs Atilde_W.txt rows 37-38!
-
-  2. One-mass double-box sector (1,1,0,1,1,1,1,1): masters [I_52, I_53] (2 masters,
-     no sqrt(Delta), massive external leg p_{23} on top edge of left loop).
-     Exact 2-variable 7-cut Baikov polynomial, dim H^2 = 2, exact constant C_2x2,
-     explicit dual cocycles, extra-dim mu_tilde decomposition, and exact 2x2 DE
-     vs Atilde_W.txt rows 52-53!
-
-  3. One-mass double-box sector (1,1,1,0,1,1,1,1): masters [I_56, I_57, I_58] (3 masters,
-     one parity-odd with 2*Log[W[31]], massive leg p_{34} adjacent to central rung).
-     Exact Schur-complement 1D reduction on the 7-cut (integrating out z4 + (z10,z11)!),
-     verifies dim = 3, exact constant C_3x3, explicit dual cocycles, and exact 3x3 DE
-     vs Atilde_W.txt rows 56-58!
-
-  4. Check of 4D limit (mu_ab -> 0) comparing against the exact 4D prescriptive basis
-     of Bourjaily (arXiv:2610.10672): [3,1,3] (4-pt double-box) and [4,1,3] (5-pt pentabox),
-     using explicit momentum-twistor evaluation of the 4-pt and 5-pt master numerators
-     from two_loop_masters.m!
+Compute logarithmic intersection duals and homogeneous DEs for the
+pentagon-bubble and the 52-53 one-mass box. Also compute the quadratic
+fiber for 56-58. Its reduced two-form pairing is checked in 06.
 """
 import json
+from pathlib import Path
 import re
 import sympy as sp
 from baikov_intersection import intersection_matrix_1d, intersection_matrix_multivar
+
+HERE = Path(__file__).resolve().parent
 
 
 def make_5pt_point(seed=1):
@@ -73,7 +51,7 @@ def make_5pt_point(seed=1):
 
 def parse_ghlp_atilde_subblock(idxs_1based, vs_vals, tr5_pos):
     """Parse exact subblock (1-based master indices) of Atilde_W.txt and differentiate wrt v_1..v_5."""
-    s = open("submission/PC-007747/ref_data/Atilde_W.txt").read().strip()
+    s = open(HERE / "ref_data/Atilde_W.txt").read().strip()
     body = s[1:-1]
     rows, buf, depth = [], [], 0
     for ch in body:
@@ -177,7 +155,10 @@ def solve_pentagon_bubble_37_38(vs_vals, tr5_val):
         return Gp.det(), Gp_inv, mu11
 
     detG0, G0_inv, mu11_0 = pent_data(vs_vals)
-    r_p, r_m = sp.solve(mu11_0, z9)
+    A = v1+v2-v4
+    B = -v1*v2+v1*v5+v2*v3-v3*v4-v4*v5
+    r_p, r_m = (-B+SQ_val)/(2*A),(-B-SQ_val)/(2*A)
+    assert sp.cancel(mu11_0 + v1*v2*A*(z9-r_p)*(z9-r_m)/SQ_val**2)==0
     # Effective twist u_pbub = [z9 * mu11_0]^(-1-eps)
     # Write each integrand as psi(z9) = N(z9) / (z9 * (z9 - r_+)(z9 - r_-)) with twist omega_1D = -eps * dlog(z9*(z9-r_+)*(z9-r_-))
     # Overall kinematic factor (up to const): |detG0|^(-1/2) * |c11|^(-1) * |c11|^(-eps)
@@ -186,7 +167,7 @@ def solve_pentagon_bubble_37_38(vs_vals, tr5_val):
     denom_3 = z9 * (z9 - r_p) * (z9 - r_m)
     K_0 = sp.cancel(1 / (SQ_val * c11))  # since |detG0|^(1/2) = SQ_val / 4!
 
-    sub_data = json.load(open("submission/PC-007747/ref_data/ghlp_subsectors_top.json"))["pent_bub_11110011"]
+    sub_data = json.load(open(HERE / "ref_data/ghlp_subsectors_top.json"))["pent_bub_11110011"]
     v1s, v2s, v3s, v4s, v5s, SQ = sp.symbols("v1 v2 v3 v4 v5 SQ")
     sv0 = {v1s: v1, v2s: v2, v3s: v3, v4s: v4, v5s: v5, SQ: SQ_val}
 
@@ -274,6 +255,11 @@ def solve_pentagon_bubble_37_38(vs_vals, tr5_val):
         matches.append(diff == sp.zeros(2, 2))
         if diff != sp.zeros(2, 2):
             print(f"  [37,38] v_{m+1} DIFF = {diff.tolist()}")
+    assert all(matches)
+    assert res_tbl == {"0":["1","0"], "r_+":["-1/2","-1"],
+                       "r_-":["-1/2","1"], "oo":["0","0"]}
+    assert sp.cancel(mu11_co[0,0]*SQ_val - sp.Rational(2,3))==0
+    assert mu11_co[0,1]==0
     print(f"[37,38] pent-bub DE exact matches: {sum(matches)}/5, C={C.tolist()}, res={res_tbl}")
     print(f"  tr5*I[mu11] = {sp.factor(mu11_co[0,0]*SQ_val)} * (I37/e^3) + {sp.factor(mu11_co[0,1]*SQ_val)} * (I38/e^3)")
     return {
@@ -294,7 +280,6 @@ def solve_1m_dbox_52_53(vs_vals, tr5_val):
     loop k2 has 3 props z5,z6,z7 -> 1-mass triangle; shared rung z8!).
     EVEN BETTER: this is a 4-pt 1-mass double-box with external momenta (p1, p2+p3, p4, p5),
     mandels: S = (p1+p23)^2 = v4, T = (p23+p4)^2 = v5, M^2 = p23^2 = v2!
-    Wait: check in 1807.09812!
       p1^2 = 0, p23^2 = v2, p4^2 = 0, p5^2 = 0, S = v4, T = v5, U = v2 - v4 - v5 (= s14 = W_19!)!
       And look at Atilde_W rows 52-53: ONLY W_4 = v4, W_5 = v5, W_14 = v4 - v2, W_19 = v2 - v4 - v5!!
     So in the 3-momentum frame E=3 (p1, p23, p4) with D = 4 - 2*eps:
@@ -338,7 +323,7 @@ def solve_1m_dbox_52_53(vs_vals, tr5_val):
     # Check factorization of B0: B0 = (S / 16) * z9 * z10 * Q(z9, z10)!
     Q = sp.cancel(16 * B0 / (S * z9 * z10))
     print(f"[52,53] 1m-dbox B0 = (S/16) * z9 * z10 * ({Q})")
-    assert z9 in Q.free_symbols and z10 in Q.free_symbols
+    assert sp.cancel(Q-(z9*z10+(M2-S)*z9-S*z10-S*T)) == 0
     # Check exact U_1m = |G3|^eps * (S * z9 * z10 * Q)^(-1-eps) = (|G3|/S)^eps * (1/S) * (z9*z10*Q)^(-1-eps)!
     # With I_52 = v4^2 * v5 * I[1] -> psi_52 = S * T / (z9 * z10 * Q)
     #      I_53 = v4^2 * I[z10]     -> psi_53 = S / (z9 * Q)
@@ -387,6 +372,7 @@ def solve_1m_dbox_52_53(vs_vals, tr5_val):
         matches.append(diff == sp.zeros(2, 2))
         if diff != sp.zeros(2, 2):
             print(f"  [52,53] v_{m+1} DIFF = {diff.tolist()}")
+    assert all(matches)
     print(f"[52,53] 1m-dbox DE exact matches: {sum(matches)}/5")
     return {
         "B0_over_S_z9_z10": str(Q),
@@ -397,22 +383,7 @@ def solve_1m_dbox_52_53(vs_vals, tr5_val):
 
 
 def solve_1m_dbox_56_57_58(vs_vals, tr5_val):
-    """
-    Sector (1,1,1,0,1,1,1,1): masters [I_56, I_57, I_58] (3 masters, ONE parity-odd sqrt(Delta)!).
-    Massive leg p_{34} (mass^2 = v3) adjacent to central rung!
-    Propagators cut: z1=z2=z3=z5=z6=z7=z8=0 (7 propagators, 4 ISPs: z4, z9, z10, z11!).
-    Using the 4 independent external momenta (p1, p2, p3, p4), d_perp = -2*eps, gamma = -3/2 - eps!
-    Notice: z4 = -(k1+p123)^2 and z9 = -(k1+p1234)^2 = -(k1-p5)^2 are the two left-loop ISPs,
-    while z10, z11 are the two right-loop ISPs!
-    Wait: in the inner 2D fiber (z10, z11) at fixed (z4, z9), det(mu) is STILL pure quadratic!
-    Integrating out (z10, z11) gives a 2-variable effective twist in (z4, z9) — and remember
-    z4 only enters as a linear shift of k1.p3, k1.p4!
-    Even simpler: the 3-ISP 1m-dbox (E=3, momenta p1, p2, p3+p4) has:
-      gamma = -1 - eps, 2 ISPs? No, I_58 explicitly depends on v1,v2,v3,v4,v5 AND sqrt(Delta_5),
-      so it lives in 4-momentum kinematics (p1, p2, p3, p4) with gamma = -3/2 - eps!
-    Check exact I_56, I_57, I_58 using the 2D effective cohomology on (z4, z9) after
-    exact Schur-complement integration of (z10, z11)!
-    """
+    """Keep z4,z9 and complete the square in z10,z11 on cut 11101111."""
     eps, z4, z9, z10, z11 = sp.symbols("eps z4 z9 z10 z11")
     v1, v2, v3, v4, v5 = vs_vals
     sign_tr5 = 1 if tr5_val > 0 else -1
@@ -449,12 +420,6 @@ def solve_1m_dbox_56_57_58(vs_vals, tr5_val):
     det_A = sp.factor(A_in.det())
     print("[56,57,58] det_A(z4, z9) =", det_A)
     print("[56,57,58] Delta_in(z4, z9) =", Delta_in)
-    # Check effective 2D twist u_eff(z4, z9) = (-det_A)^(-1/2) * Delta_in^(-1/2 - eps)!
-    # Notice: let's check if z4 enters ONLY through mu11(z4, z9) — and what D_q(z4, z9) is!
-    # Wait: in (z4, z9), I_56 = v1*v4*v5, I_57 = v1*v4*z9, I_58 = v1*v4/SQ*(... z9*z10 + z9 + 1)!
-    # Notice: for p1, p2, p34, p5 (3 independent momenta!), the 4th variable z4 is the EXTRA
-    # 4th component k1 . p3 — integrating out z4 gives the exact 3-vector 1m double-box!
-    # CHECK: mu11(z4, z9) is quadratic in z4, and D_q(z4, z9) = ?
     p_mu11 = sp.Poly(mu11, z4)
     a4 = p_mu11.coeff_monomial(z4**2)
     b4 = p_mu11.coeff_monomial(z4)
@@ -476,16 +441,15 @@ def main():
     r37 = solve_pentagon_bubble_37_38(vs, tr5)
     r52 = solve_1m_dbox_52_53(vs, tr5)
     r56 = solve_1m_dbox_56_57_58(vs, tr5)
-    # Also check [52,53] with non-degenerate S,T,M2
     out = {
         "seed_3": {"v": [str(x) for x in vs], "Delta": str(Delta), "tr5": str(tr5)},
         "pent_bub_37_38": r37,
         "1m_dbox_52_53": r52,
         "1m_dbox_56_57_58_structure": r56,
     }
-    with open("submission/PC-007747/out_04_5pt_subsectors.json", "w") as f:
+    with open(HERE / "out_04_5pt_subsectors.json", "w") as f:
         json.dump(out, f, indent=2)
-    print("Saved submission/PC-007747/out_04_5pt_subsectors.json")
+    print("Saved out_04_5pt_subsectors.json")
 
 
 if __name__ == "__main__":

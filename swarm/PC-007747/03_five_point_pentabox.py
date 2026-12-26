@@ -1,48 +1,19 @@
 #!/usr/bin/env python3
-"""
-03_five_point_pentabox.py
-EXACT D = 4 - 2*eps prescriptive basis, dual twisted-cohomology contours,
-exact Schur-complement 1D reduction, canonical eps-form DE verification against
-Gehrmann-Henn-Lo Presti (arXiv:1807.09812, Atilde_W.txt rows 59-61),
-extra-dimensional mu-insertion decomposition, and rigorous obstruction theorem
-on local multi-variable residue contours for the 5-point planar two-loop
-massless pentabox (L=2, E=4, P=8, r=3 ISPs).
+"""Three rational checks of the planar pentabox eight cut.
 
-Key theorem proved and verified here (both symbolically and at exact rational
-4D spinor-helicity points with rational tr5 = sqrt(Delta_5)):
-
-  1. Exact 3-variable maximal-cut Baikov factorization:
-       mu11 = mu11(z9) = (v1*v2 / Delta_5) * (v1+v2-v4) * (z9 - r_+)(z9 - r_-)
-       mu22 = mu22(z10, z11) = b * x1 * x2  (factors into 2 lines over Q(v, tr5)!)
-       mu12 = alpha(z9)*x1 + beta(z9)*x2 + (1/2)*z9
-     with disc(mu11(z9)) = Delta_5 = 16*G(p1,p2,p3,p4) IDENTICALLY!
-
-  2. Exact Schur-complement fiber theorem (verified directly against 2D/3D
-     recursive twisted intersection numbers):
-     On the inner 2D fiber (x1, x2) at fixed z9, det(mu) = Delta_in(z9) + (x-x*)^T A_in (x-x*),
-     dim H^2(F_{z9}, nabla_{w_in}) = 1, and integrating out (x1, x2) yields the EXACT
-     (all-orders in eps, zero-approximation) 1D twisted cohomology on
-         X_1D = CP^1 \ {0, r_+, r_-, v4, oo}
-     with twist function:
-         u_eff(z9) = [z9 (z9 - r_+)(z9 - r_-)]^(-1 - eps) * (z9 - v4)^(+eps) * K(v)^eps,
-     where K(v) is computed exactly from G(p1..p4)^(1/2+eps) * (-det A_in)^(-1/2) * Delta_in^(-1/2-eps)!
-     Every half-integer exponent cancels! Hence dim H^3(X_pb, nabla_w) = dim H^1(X_1D) = 5 - 2 = 3,
-     matching I_59, I_60, I_61 of Gehrmann-Henn-Lo Presti (1807.09812).
-
-  3. Exact 3x3 canonical basis, dual D-dim cocycles <Omega_J|, and entry-by-entry
-     DE check against Atilde_W.txt rows 59-61!
-
-  4. Exact decomposition of I_pb[mu11*mu22 - mu12^2] (D=6-2*eps scalar pentabox!),
-     I_pb[mu12], I_pb[mu11], I_pb[mu22] into (I_59, I_60, I_61) on the 8-cut,
-     showing exact eps-factors for uniform transcendentality!
-
-  5. Rigorous theorem on local multi-variable residue contours vs twisted cycles,
-     plus exact mu_ab -> 0 (4D) limit comparison against Bourjaily (2610.10672, [4,1,3]).
+Use the one-variable reduction of Frellesvig et al., arXiv:1901.11510,
+Sec. 15.1 and App. B.2. At each point, recompute the fiber in linear
+coordinates, evaluate the GHLP 59-61 forms, their intersection duals,
+the insertion coefficients, the homogeneous DE and the untwisted 4D
+zeros. See 08 for the symbolic convention check and 09 for reduced paths.
 """
 import json
+from pathlib import Path
 import re
 import sympy as sp
-from baikov_intersection import intersection_matrix_1d, intersection_matrix_multivar
+from baikov_intersection import intersection_matrix_1d
+
+HERE = Path(__file__).resolve().parent
 
 
 # --- 1. Exact 5-pt rational spinor-helicity kinematic generator ---
@@ -95,7 +66,7 @@ def build_pentabox_1d_model(vs_vals, tr5_val, eps_sym=None):
     """
     Given numeric/rational 5-pt invariants vs_vals = [v1,v2,v3,v4,v5] and tr5_val (sqrt(Delta_5)),
     derive the EXACT Baikov quantities on the 8-cut and the EXACT 1D effective twist
-    u_eff(z9) (including full kinematic prefactor K(v)^eps and overall kinematic Jacobian!).
+    u_eff(z9) (including the kinematic prefactor K(v)^(-eps) and the signed Jacobian).
     """
     eps = eps_sym if eps_sym is not None else sp.Symbol("eps")
     v1, v2, v3, v4, v5 = vs_vals
@@ -172,17 +143,21 @@ def build_pentabox_1d_model(vs_vals, tr5_val, eps_sym=None):
     Delta_in = sp.factor(mu11 * b_coeff * x_star[0] * x_star[1] - (alpha * x_star[0] + beta * x_star[1] + gamma_lin)**2)
     det_A = sp.factor(A_in.det())
 
-    # Exact z9-roots of mu11(z9) = 0
-    r_roots = sp.solve(mu11, z9)
-    assert len(r_roots) == 2
-    r_p, r_m = r_roots[0], r_roots[1]
+    # Algebraic root order. The signed spinor trace can have either sign.
+    A_q = v1+v2-v4
+    B_q = -v1*v2+v1*v5+v2*v3-v3*v4-v4*v5
+    C_q = -v3*v4*v5
+    SQ = abs(tr5_val)
+    r_p, r_m = (-B_q+SQ)/(2*A_q), (-B_q-SQ)/(2*A_q)
+    assert sp.cancel(mu11 + v1*v2*(A_q*z9**2+B_q*z9+C_q)/Delta) == 0
+    assert sp.cancel(mu11 + v1*v2*A_q*(z9-r_p)*(z9-r_m)/Delta) == 0
 
     # Exact Schur-complement factor:
     # Full Baikov integral on 8-cut (up to pure eps-dependent & pi constants):
     #   I_pb[N] = |Gp|^(1/2+eps) * int dz9 dz10 dz11 (|Gp| * det_mu)^(-3/2-eps) * N
     #           = |Gp|^(-1) * J_xy * int dz9 [ (-det_A)^(-1/2) * Delta_in^(-1/2-eps) ] * R_N(z9)
     # Check Delta_in and (-det_A):
-    #   mu11 = (v1*v2*(v1+v2-v4)/Delta) * (z9 - r_+)(z9 - r_-)
+    #   mu11 = -(v1*v2*(v1+v2-v4)/Delta) * (z9 - r_+)(z9 - r_-)
     #   D_q = b*mu11 - 4*alpha*beta  -> proportional to z9*(z9 - v4)!!
     D_q = sp.factor(b_coeff * mu11 - 4 * alpha * beta)
     assert sp.simplify(D_q.subs(z9, 0)) == 0 and sp.simplify(D_q.subs(z9, v4)) == 0, f"D_q={D_q}"
@@ -200,43 +175,9 @@ def build_pentabox_1d_model(vs_vals, tr5_val, eps_sym=None):
     c_dq = sp.cancel(D_q / (z9 * (z9 - v4)))
     assert z9 not in c_bm.free_symbols and z9 not in c_dq.free_symbols
 
-    # Check the FULL effective prefactor P_eff(z9; eps) = |Gp|^(-1) * J_xy * c_bm^(-1-eps) * c_dq^eps * [z9*(z9-r_+)*(z9-r_-)]^(-1-eps) * (z9-v4)^eps!
-    # Wait: CAREFUL about the sign of Gp, b_coeff, c_bm, c_dq in Euclidean!
-    # Take absolute values for the kinematic-scaling prefactor (since signs are constant in a chamber and drop out of dlog!).
+    # Work with the chamber sign fixed by S>0 and the h(z) of Sec. 5.1.
     Gp_val = Gp.det()
-    # Notice: in 1D integral, overall kinematic factor (independent of z9) is:
-    #   K_0 = |Gp_val|^(-1) * J_xy * |c_bm|^(-1)
-    #   K_eps = (|c_dq| / |c_bm|)^eps   <-- WAIT: check scaling of K_eps with Delta and v_i!
-    # In exact 1D reduction:
-    #   u_eff = |c_dq/c_bm|^eps * (z9*(z9-r_+)*(z9-r_-))^(-1-eps) * (z9-v4)^eps
-    # Wait: ALSO check the factor of 4^(-1-eps) -> constant independent of kinematics (drops out of dlog!).
-    # Wait: remember in Baikov representation, G(p, l) = G(p) * det(mu), so:
-    #   |Gp|^(1/2+eps) * (|Gp| * det_mu)^(-3/2-eps) = |Gp|^(-1) * det_mu^(-3/2-eps)
-    #   NO extra |Gp|^eps survives! The factor (|c_dq| / |c_bm|)^eps is pure kinematics!
-    # Check its mass dimension!
-    #   z9 has dim 2; mu11 has dim 2; mu22 has dim 2; x1, x2 have dim 2 => b has dim -2;
-    #   c_bm has dim -2; D_q = b*mu11 - 4*alpha*beta has dim 0 => c_dq has dim -4!
-    #   So (c_dq / c_bm) has dim -2!
-    #   And [z9(z9-r_+)(z9-r_-)]^(-1-eps) * (z9-v4)^eps * dz9 has dim (-6-6eps) + 2eps + 2 = -4 - 4eps!
-    #   Wait: add dim of (c_dq/c_bm)^eps = -2eps -> -4 - 6eps? Wait:
-    #   Check K_0: |Gp| has dim 8 -> |Gp|^(-1) has dim -8; J_xy has dim 0; |c_bm|^(-1) has dim +2!
-    #   Wait: check dim of alpha: mu12 = alpha*x1 + ... has dim 2, x1 has dim 2 => alpha has dim 0,
-    #   so b*mu11 has dim (-2)+2 = 0, D_q has dim 0, c_dq = D_q/(z9(z9-v4)) has dim -4!
-    #   WAIT: check dim of mu22 = b*x1*x2: x1, x2 are z10, z11 (dim 2) => b has dim -2.
-    #   And c_bm = b*mu11/((z9-r_+)(z9-r_-)) has dim (-2 + 2 - 4) = -4!!
-    #   SO c_dq / c_bm has dim (-4) - (-4) = 0 (DIMENSIONLESS!!)!!
-    #   And K_0 = |Gp|^(-1) * J_xy * |c_bm|^(-1) has dim -8 + 0 + 4 = -4!
-    #   Times dz9 / (z9(z9-r_+)(z9-r_-)) * (z9(z9-r_+)(z9-r_-)/(z9-v4))^(-eps) [dim -4 - 4eps]
-    #   = total dim -8 - 4eps = dim of I_pb^{D=4-2eps}[1] = 2(4-2eps) - 16 = -8 - 4eps!! EXACT!!
-    # Wait: ALSO check the scaling of (|c_dq|/|c_bm|)^eps with Delta and v_i!
-    #   In fact, Delta_in = -z9^2 b mu11 / (4 D_q) = -(1/4) (c_bm / c_dq) * z9(z9-r_+)(z9-r_-)/(z9-v4)!
-    #   And (-det_A) = (1/4) c_bm c_dq * z9(z9-v4)(z9-r_+)(z9-r_-)!
-    #   So (-det_A)^(-1/2) * Delta_in^(-1/2-eps) = 2^(2+2eps) * c_bm^(-1-eps) * c_dq^(+eps) * [...]!
-    #   WAIT: what about |c_bm|^(-1-eps) * |c_dq|^eps = |c_bm|^(-1) * |c_dq/c_bm|^eps?
-    #   Check mass dim of |c_bm|^(-1) * |c_dq/c_bm|^eps: +4 + 0 = +4!
-    #   WAIT: let's check what happens to |Gp| * |c_bm| = |Delta/16| * |c_bm|!
-    #   We'll verify the EXACT symbolic factor |Gp|^(-1) * J_xy * |c_bm|^(-1) and |c_dq/c_bm| below!
-    #   Even better: we check it DIRECTLY against the exact GHLP Atilde_W.txt matrix!
+    assert sp.cancel(Delta_in - v4*z9*mu11/(4*(z9-v4))) == 0
 
     # Reduction map: any polynomial P(z9, z10, z11) -> 1D numerator R_P(z9) multiplying u_eff(z9) dz9!
     def reduce_num_to_1d(P_z):
@@ -283,15 +224,14 @@ def build_pentabox_1d_model(vs_vals, tr5_val, eps_sym=None):
     # So each numerator N maps to the 1-form:
     #   phi_1D(N) = K_0 * R_N(z9) / (z9 * (z9 - r_+) * (z9 - r_-))
     # with omega_1D = -eps * d_z9 log[ z9*(z9-r_+)*(z9-r_-)/(z9-v4) ]
-    # WAIT: careful! We can keep omega_eff directly (with R_N(z9)) OR shift into phi_1D with omega_1D!
     # Shifting into omega_1D makes pure integrands MANIFESTLY dlog 1-forms!
     denom_3 = z9 * (z9 - r_p) * (z9 - r_m)
     omega_1D = sp.cancel(-eps * (1 / z9 + 1 / (z9 - r_p) + 1 / (z9 - r_m) - 1 / (z9 - v4)))
     K_0 = sp.cancel(1 / (abs(Gp_val) * abs(c_bm)) * J_xy)
-    # Exact sign of K_0 comes from sqrt(-det_A) etc.; keep track of K_0 = sign * ...!
-    # Check: v1*v2*v4 * I_60 should have constant (v_i-independent!) factor!
-    K_0_signed = sp.cancel(1 / (Gp_val * c_bm) * J_xy)
-    # Note: c_bm is proportional to v1*v2/(Delta * v_4?) — let's inspect!
+    K_0_signed = sp.cancel(-16*SQ/(v1*v2*v4*A_q))
+    assert sp.cancel(K_0_signed**2 - K_0**2) == 0
+    assert sp.cancel(K_0_signed/denom_3 - 16/(v4*SQ*z9*mu11)) == 0
+    assert sp.cancel(R_mu12 + v4*mu11/(2*(z9-v4))) == 0
     return {
         "vs": vs_vals,
         "tr5": tr5_val,
@@ -301,7 +241,7 @@ def build_pentabox_1d_model(vs_vals, tr5_val, eps_sym=None):
         "mu11": mu11, "mu22": mu22, "mu12": mu12, "det_mu_z": det_mu_z,
         "b_coeff": b_coeff, "c_bm": c_bm, "c_dq": c_dq, "J_xy": J_xy, "Gp_val": Gp_val,
         "K_0": K_0, "K_0_signed": K_0_signed,
-        "K_eps_base": sp.cancel(abs(c_dq) / abs(c_bm)),
+        "K": sp.cancel(-c_bm/(4*c_dq)),
         "denom_3": denom_3, "omega_eff": omega_eff, "omega_1D": omega_1D,
         "Delta_in": Delta_in, "det_A": det_A, "A_in_inv": A_in_inv, "x_star": x_star,
         "sol_xy": sol_xy,
@@ -316,7 +256,7 @@ def eval_ghlp_block_3x3(vs_vals, tr5_val):
     from ref_data/ghlp_pentabox_top.json along all 5 directions v_1..v_5
     (i.e. d Atilde / d v_i) at a rational 5-pt point (vs_vals, tr5_val)!
     """
-    data = json.load(open("submission/PC-007747/ref_data/ghlp_pentabox_top.json"))
+    data = json.load(open(HERE / "ref_data/ghlp_pentabox_top.json"))
     block = data["block_3x3"]
     v1, v2, v3, v4, v5 = sp.symbols("v1 v2 v3 v4 v5")
     vs_sym = [v1, v2, v3, v4, v5]
@@ -384,14 +324,13 @@ def compute_symbolic_1d_de(vs_vals, tr5_val, sign_tr5=1, eps_sym=None):
     for ALL eps simultaneously!
     """
     eps = eps_sym if eps_sym is not None else sp.Symbol("eps")
-    t_par = sp.Symbol("t_par")
     m_base = build_pentabox_1d_model(vs_vals, tr5_val, eps_sym=eps)
     z9 = m_base["z9"]
     denom_3 = m_base["denom_3"]
     omega_1D = m_base["omega_1D"]
 
     # Build GHLP I_59, I_60, I_61 exact top-sector coefficients at vs_vals, SQ = sign_tr5 * tr5_val
-    data = json.load(open("submission/PC-007747/ref_data/ghlp_pentabox_top.json"))
+    data = json.load(open(HERE / "ref_data/ghlp_pentabox_top.json"))
     tc = data["top_coeffs"]
     v1, v2, v3, v4, v5 = sp.symbols("v1 v2 v3 v4 v5")
     SQ = sp.Symbol("SQ")
@@ -472,14 +411,20 @@ def compute_symbolic_1d_de(vs_vals, tr5_val, sign_tr5=1, eps_sym=None):
         print(f"  {label} = {vals[0]} * (I59/e^4) + {vals[1]} * (I60/e^4) + {vals[2]} * (I61/e^4)")
         mu_decomp[label] = [str(x) for x in vals]
 
-    # NOW: compute exact d[I59, I60, I61] / d v_m along ALL 5 directions m=0..4
-    # using symbolic 1st-order Taylor expansion in t_par around t_par = 0!
-    # Wait: even cleaner — perturb ONLY v_m by a finite rational symbolic t_par,
-    # keeping r_+(t_par), r_-(t_par), c_bm(t_par), c_dq(t_par), tr5(t_par) exact to O(t_par^1)!
-    # Remember: u_eff(z9; t) = [K_eps_base(t)]^eps * [z9*(z9-r_+(t))*(z9-r_-(t))/(z9-v4(t))]^(-eps)!
-    # So d/dt log u_eff = eps * [ d/dt log(K_eps_base) - d/dt log(z9*(z9-r_+)*(z9-r_-)/(z9-v4)) ]!
-    # And we can compute d/dt of ANY function f(t) at t=0 via dual-number arithmetic (a + b*dt, dt^2 = 0)!!
-    # OH, dual numbers in SymPy/Python take 0.01 SECONDS instead of symbolic rational functions!!
+    # These are independent of the order returned by a polynomial root solver.
+    assert res_table == {"0":["0","0","-8"], "r_+":["4","-16","4"],
+                         "r_-":["4","16","4"], "v4":["-8","0","0"], "oo":["0","0","0"]}
+    expected = {
+        "I_pb[mu11]": [-1,0,-1],
+        "I_pb[mu12]": [1,0,-1],
+        "tr5*I_pb[det_mu]": [-3,0,1],
+    }
+    for name, terms in expected.items():
+        factor = ((2*eps+1)/(4*(2*eps-1)) if name.startswith("tr5")
+                  else 1/(vs_vals[3]*abs(tr5_val)))
+        for value, term in zip(mu_decomp[name],terms):
+            assert sp.cancel(sp.sympify(value) - factor*term) == 0
+    # Differentiate the unshifted measure and GHLP polynomials at the point.
     dA_baikov = compute_de_via_dual_numbers(vs_vals, tr5_val, sign_tr5, eps, Omega_ghlp, m_base, tc)
     return {
         "C_ghlp": [[str(sp.factor(C_ghlp[i, j])) for j in range(3)] for i in range(3)],
@@ -489,14 +434,6 @@ def compute_symbolic_1d_de(vs_vals, tr5_val, sign_tr5=1, eps_sym=None):
         "dA_baikov": dA_baikov,
         "m_base": m_base,
     }
-
-
-def _dual_series(expr_fn, v_idx, vs_vals, tr5_val):
-    """
-    Compute f(v0) and df/dv_idx|_{v0} exactly using a SymPy symbol dt with dt^2 -> 0
-    (truncated Taylor series via Poly mod dt^2!).
-    """
-    pass
 
 
 def compute_de_via_dual_numbers(vs_vals, tr5_val, sign_tr5, eps, Omega_ghlp, m_base, tc):
@@ -558,13 +495,7 @@ def compute_de_via_dual_numbers(vs_vals, tr5_val, sign_tr5, eps, Omega_ghlp, m_b
         mu22_h = trunc1((u2.T * Gp_inv_h * u2)[0, 0])
         mu12_h = trunc1((u1.T * Gp_inv_h * u2)[0, 0])
 
-        # Factor mu22 at h=0 to get linear coords (x1, x2) — keep the SAME FIXED linear map
-        # from m_base so J_xy is constant (independent of h!)!
-        sol_xy = m_base["sol_xy"]
-        mu22_xy = trunc1(mu22_h.subs(sol_xy))
-        # WAIT: mu22_xy = b(h)*x1*x2 + O(h)*(x1^2, x2^2, ...) because the two lines rotate with h!
-        # Instead of fixing the map, just compute the EXACT O(h^1) quadratic matrix A_in(z9; h)
-        # directly in (z10, z11) coordinates! (Even simpler: NO line factorization needed at all!)
+        # Differentiate in the original coordinates to avoid moving linear factors.
         det_mu_h = trunc1(mu11_h * mu22_h - mu12_h**2)
         # Extract 2x2 quadratic matrix A(z9; h), linear vector g(z9; h), constant c(z9; h) in (z10, z11):
         p_in = sp.Poly(sp.expand(det_mu_h), z10, z11)
@@ -653,13 +584,9 @@ def compute_de_via_dual_numbers(vs_vals, tr5_val, sign_tr5, eps, Omega_ghlp, m_b
 
 def test_obstruction_and_4d_limit(m_base, sign_tr5=1):
     """
-    Rigorous verification of:
-      (A) Exact 4D cut solutions (mu11 = mu22 = mu12 = 0): 4 discrete points.
-          Check that EVERY local 4D residue evaluates to 0 on det(mu) AND on mu11, mu22, mu12!
-      (B) Non-closedness of local 3-torus T^3 around smooth points of {det(mu) = 0}
-          and at infinity under the twist u = det(mu)^(-3/2 - eps): monodromy = -exp(-2*pi*i*eps) != 1!
-      (C) Exact rank of the 4D maximal-cut evaluation matrix of [I_59, I_60, I_61] at the 4
-          4D cut points (comparing to Bourjaily 2610.10672 [4,1,3]!).
+    Find the transverse zeros and simple-pole evaluations after stripping
+    the twist. Record smooth meridian and reduced puncture monodromies
+    separately. The chain-boundary arguments are in Secs. 5.2 and 7.
     """
     z9, z10, z11, eps = m_base["z9"], m_base["z10"], m_base["z11"], m_base["eps"]
     mu11, mu22, mu12, det_mu = m_base["mu11"], m_base["mu22"], m_base["mu12"], m_base["det_mu_z"]
@@ -671,7 +598,7 @@ def test_obstruction_and_4d_limit(m_base, sign_tr5=1):
     J_mu = sp.Matrix([mu11, mu22, mu12]).jacobian([z9, z10, z11]).det()
 
     # Load GHLP top-sector expressions
-    data = json.load(open("submission/PC-007747/ref_data/ghlp_pentabox_top.json"))
+    data = json.load(open(HERE / "ref_data/ghlp_pentabox_top.json"))
     tc = data["top_coeffs"]
     v1s, v2s, v3s, v4s, v5s, SQ = sp.symbols("v1 v2 v3 v4 v5 SQ")
     sv = dict(zip([v1s, v2s, v3s, v4s, v5s], m_base["vs"]))
@@ -713,15 +640,13 @@ def test_obstruction_and_4d_limit(m_base, sign_tr5=1):
     # ALSO check 1D residue limit as eps -> 0!
     M_4x3 = sp.Matrix([[sp.sympify(x) for x in row["I59_I60_I61_over_J"]] for row in cut_evals])
     rank_4x3 = M_4x3.rank()
+    assert rank_4x3 == 3
+    assert sorted(sol[z9] for sol in sols_4d) == sorted([m_base["r_p"],m_base["r_m"]]*2)
     print(f"=== 4D maximal-cut evaluation matrix (4 solutions x 3 GHLP masters), rank = {rank_4x3} ===")
     for k, row in enumerate(cut_evals, 1):
         print(f"  sol {k} {row['sol']} | J_mu={row['J_mu']} | [I59,I60,I61]/J = {row['I59_I60_I61_over_J']}")
-    # Notice: what is the 4D residue of det(mu), mu11, mu22, mu12 at all 4 solutions?
-    # ZERO identically! Wait: even MORE dramatically, what is the 1D effective residue of
-    #   I_pb[det_mu] at z9 = 0, r_+, r_- (the 4D cut loci!)?
-    #   Recall R_det_mu = (2eps+1)/(2eps-1) * Delta_in, and Delta_in = const * z9*(z9-r_+)*(z9-r_-)/(z9-v4),
-    #   so phi_1D(det_mu) = const * (2eps+1)/(2eps-1) * 1/(z9 - v4) !!
-    #   Its residues at z9 = 0, r_+, r_- are ALL ZERO! Its ONLY finite pole is at z9 = v4 (and oo)!
+    # The reduced determinant representative has only one finite pole.
+    # The 4D solutions project to r_+ and r_- only.
     R_det_mu_form = sp.cancel(m_base["K_0_signed"] * m_base["R"]["det_mu"] / m_base["denom_3"])
     res_det_at_4d = {
         lab: str(sp.cancel(sp.residue(R_det_mu_form, z9, pt)))
@@ -758,7 +683,7 @@ def main():
     for seed in [1, 0, 2]:
         vs, Delta, tr5 = make_5pt_point(seed)
         print(f"\n================ 5-PT PENTABOX SEED {seed}: v={vs}, tr5={tr5} ================")
-        # Test which sign of sqrt(Delta) matches GHLP Atilde_W.txt (remember sqrt(Delta) > 0 for positive root!)
+        # The GHLP square root is positive at the real seeds.
         sq_pos = abs(tr5)
         res = compute_symbolic_1d_de(vs, tr5, sign_tr5=1 if tr5 > 0 else -1)
         dA_ghlp = eval_ghlp_block_3x3(vs, sq_pos)
@@ -772,13 +697,13 @@ def main():
             diff = (dA_baikov[m] - eps * dA_ghlp[m]).applyfunc(sp.cancel)
             ok = (diff == sp.zeros(3, 3))
             if not ok:
-                # Check if opposite sign of tr5 matches (convention choice for W_31 = sqrt(Delta))!
+                # The branch convention is fixed independently of the DE.
                 print(f"  v_{m+1}: DIFF = {diff.tolist()}")
                 print(f"    Baikov/eps = {dA_baikov[m].applyfunc(lambda e: sp.cancel(e/eps)).tolist()}")
                 print(f"    GHLP       = {dA_ghlp[m].tolist()}")
                 max_mismatch += 1
             else:
-                print(f"  v_{m+1}: EXACT ZERO DIFF across all 9 entries AND all eps!! (3x3 canonical eps-form)")
+                print(f"  v_{m+1}: EXACT ZERO DIFF across all 9 entries AND symbolic eps (3x3 canonical eps-form)")
             de_checks.append({
                 "var": f"v{m+1}",
                 "exact_match": ok,
@@ -786,11 +711,15 @@ def main():
                 "dA_ghlp": [[str(dA_ghlp[m][i, j]) for j in range(3)] for i in range(3)],
             })
 
+        assert max_mismatch == 0
         obs = test_obstruction_and_4d_limit(res["m_base"], sign_tr5=1 if tr5 > 0 else -1)
         all_out[f"seed_{seed}"] = {
             "v": [str(x) for x in vs],
             "Delta": str(Delta),
             "tr5_pos": str(sq_pos),
+            "r_plus": str(res["m_base"]["r_p"]),
+            "r_minus": str(res["m_base"]["r_m"]),
+            "K0_signed": str(res["m_base"]["K_0_signed"]),
             "C_ghlp": res["C_ghlp"],
             "Omega_ghlp": res["Omega_ghlp"],
             "res_table": res["res_table"],
@@ -800,9 +729,9 @@ def main():
             "obstruction_and_4d_limit": obs,
         }
 
-    with open("submission/PC-007747/out_03_5pt_pentabox.json", "w") as f:
+    with open(HERE / "out_03_5pt_pentabox.json", "w") as f:
         json.dump(all_out, f, indent=2)
-    print("\nSaved submission/PC-007747/out_03_5pt_pentabox.json")
+    print("\nSaved out_03_5pt_pentabox.json")
 
 
 if __name__ == "__main__":

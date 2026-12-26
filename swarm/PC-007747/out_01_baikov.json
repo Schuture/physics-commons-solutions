@@ -28,13 +28,6 @@
       "d_perp": "-2*eps",
       "gamma_baikov": "-eps - 3/2",
       "ext_gram_exp": "eps + 1/2"
-    },
-    "2L_6pt_doublepentagon": {
-      "L": 2,
-      "E": 5,
-      "d_perp": "-2*eps - 1",
-      "gamma_baikov": "-eps - 2",
-      "ext_gram_exp": "eps + 1"
     }
   },
   "gaussian_analytic": {

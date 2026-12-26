@@ -1,219 +1,430 @@
-# PC-007747: Dimensionally Regulated Pure Prescriptive Basis for Planar Two-Loop MHV Amplitudes
+# PC-007747 — Dual cocycles on dimensionally regulated two-loop cuts
 
-## 1. Summary and Main Claim (Exact Scope)
+## 1. Result and scope
 
-We construct and rigorously verify a **dimensionally regulated ($D = 4 - 2\epsilon$) pure prescriptive basis**, complete with **explicit dual twisted-cohomology cocycles** (and corresponding regularized twisted cycles), **exact canonical $\epsilon$-form differential equations**, **exact extra-dimensional $\mu_{ab}$-insertion identities**, and a **sharp structural obstruction theorem** on local multi-variable residue contours, for the maximal-cut sectors of massless planar two-loop scattering at:
+This is a **partial result on maximal cuts** at $D=4-2\epsilon$. Within each specified sector we project onto canonical master classes, modulo integrals missing a cut propagator. Write $\omega=d\log u$ for the twist connection and $\nabla_{\pm\omega}=d\pm\omega\wedge$. The normalized cut forms $\psi_K$ are taken modulo $\nabla_\omega$-exact forms. Our projectors are logarithmic **cocycles** $\Omega_J$ in the opposite twist. They give
+$$
+\langle\psi_K\mid\Omega_J\rangle_\omega=\delta_{KJ},\qquad
+[\phi]=\sum_J\langle\phi\mid\Omega_J\rangle_\omega[\psi_J].
+$$
+This is an intersection pairing of forms. To evaluate the same functional by integrating over a **cycle** one must also specify a loaded chain, its boundary and the period normalization.
 
-1. **Four points** (`L=2, E=3`, planar double-box `[3,1,3]`, 2 masters),
-2. **Five points** (`L=2, E=4`, planar pentabox `[4,1,3]`, 3 masters matching $I_{59}, I_{60}, I_{61}$ of Gehrmann–Henn–Lo Presti [1807.09812]), and
-3. **Key five-point subsectors**: pentagon-bubble `(1,1,1,1,0,0,1,1)` ($I_{37}, I_{38}$), one-mass double-box `(1,1,0,1,1,1,1,1)` ($I_{52}, I_{53}$; symmetric partner $I_{54}, I_{55}$), and one-mass double-box `(1,1,1,0,1,1,1,1)` ($I_{56}, I_{57}, I_{58}$; symmetric partner $I_{49}, I_{50}, I_{51}$).
+| Planar sector | Classes tested | Level of the result |
+|---|---|---|
+| Four-point double box | $f_1,f_2$ | Symbolic intersection duals and homogeneous differential equation |
+| Five-point pentabox | $I_{59},I_{60},I_{61}$ | Symbolic reduced forms, intersection duals, $\mu$ identities and homogeneous differential equation. Closed, period-normalized paths on the reduced curve |
+| Five-point pentagon-bubble and two one-mass double boxes | $I_{37},I_{38}$, $I_{52},I_{53}$, $I_{56},I_{57},I_{58}$ | Sectorwise pairings, with the kinematic checks specified in §6 |
 
-**Main structural result (resolution of local residues vs twisted cycles):**
-Purely local multi-variable Cauchy residue contours around 4D maximal-cut points $\mu_{ab} = 0$ (or around any smooth point of the Baikov discriminant $\{\det\mu = 0\}$) **cannot** prescriptively isolate extra-dimensional $\mu$-insertions in $D = 4 - 2\epsilon$:
-- First, the Baikov twist $u(\mu) = (\mu_{11}\mu_{22} - \mu_{12}^2)^{-3/2-\epsilon}$ has monodromy $-e^{-2\pi i \epsilon} \neq 1$ around $\{\det\mu = 0\}$ (and still $-1$ at $\epsilon = 0$), so local 3-tori encircling $\{\det\mu = 0\}$ are not closed cycles in twisted homology.
-- Second, even after stripping the twist, every local 4D residue at $\mu_{ab} = 0$ annihilates the entire ideal $(\mu_{11}, \mu_{22}, \mu_{12})$ and in particular $\det\mu = \mu_{11}\mu_{22} - \mu_{12}^2$; in our exact 1D reduction of the 5-pt pentabox, $I_{\text{pb}}[\det\mu]$ has **identically zero** residue at all three 4D-cut punctures $\{0, r_+, r_-\}$ and is supported exclusively at the extra-dimensional puncture $z_9 = v_4$ (plus $\infty$).
-- **Positive construction:** Non-zero-dimensional **twisted cycles** $\Gamma_J \in H_r^{\text{lf}}(X, \mathcal{L}_\omega^\vee)$ — equivalently explicit $d\log$ **dual twisted cocycles** $\Omega_J \in H^r(X, \nabla_{-\omega})$ under the twisted intersection pairing $\langle \mathcal{I}_K | \Omega_J \rangle_\omega = \delta_{KJ}$ — **do** isolate all 4-pt and 5-pt masters (including $\mu_{11}, \mu_{12}, \det\mu$, and the $D = 6 - 2\epsilon$ scalar pentabox $I_{\text{pb}}^{6-2\epsilon}[1]$) diagonally for all $\epsilon$, yield exact canonical $\epsilon$-form differential equations matching [1807.09812] verbatim, and recover the 4D maximal-cut structure upon restricting cut momenta to 4D.
+For five points the labels and pure master normalizations are those of Gehrmann, Henn and Lo Presti ([GHLP, arXiv:1807.09812](https://arxiv.org/abs/1807.09812)). We use the known canonical integrals and test their homogeneous cut equations. A cut equation in $\epsilon$-form controls the increase of weight under iterated integration. It does not determine the boundary constants of the full Laurent series. We make no independent all-orders purity claim from cut data alone.
 
-**Status honesty (`verdict = partial`):** This solves the **maximal-cut (modulo lower-propagator subsectors)** problem at $n=4$ (double-box) and $n=5$ (pentabox + the specified key subsectors, which cover the parity-odd and $\mu$-dependent top topologies of 5-pt planar 2-loop MHV). It does **not** solve all-$n$ planar 2-loop MHV (in particular $n \ge 6$ double-pentagon/hexa-box sectors remain open), nor the full off-shell $61\times 61$ relative twisted cohomology of [1807.09812], nor the full $\mathcal{O}(\epsilon)$-exact amplitude projection.
+The pentabox reduction itself is known from [Frellesvig et al., §15.1 and Appendix B.2](https://arxiv.org/abs/1901.11510). Sections 5.1–5.3 relate their conventions to GHLP, give the canonical-basis projectors, and construct dual periods on that reduced cut. The contour weights depend on periods at the chosen kinematics and regulator. We do not identify the dual cocycles with small loops, or supply a prescriptive set of unitarity contours for the full amplitude.
 
----
+Throughout, the indicated Gram determinants and denominators are nonzero, punctures are distinct, and the regulator is generic. Statements about $\epsilon=0$ concern limits or untwisted residues taken explicitly. Section 7 gives a restricted obstruction for local simple-pole residues and a comparison with four-dimensional cuts. The change of basis to the four-dimensional prescriptive numerators is open.
 
-## 2. Reproducibility
+## 2. Reproduction
 
-All scripts and small public reference extracts (`ref_data/`: `Atilde_W.txt` from `arXiv:1807.09812v1`, extracted top-sector coefficients `ghlp_pentabox_top.json` and `ghlp_subsectors_top.json`, and `two_loop_masters.m` from `arXiv:2610.10672v1`) live inside `submission/PC-007747/` with **zero external `.tmp/` dependencies**.
+Run the following command from the directory containing this file.
 
-**Exact reproduction command** (runs in ~3m25s, max 2 CPU cores, <1 GB RAM, Python 3.10 + `sympy` + `mpmath`):
 ```bash
-bash submission/PC-007747/run_all.sh
+bash run_all.sh
 ```
 
-| File | Purpose | Output JSON |
+The scripts run serially and use Python 3, SymPy and mpmath. The checks were run with Python 3.10.19, SymPy 1.14.0 and mpmath 1.3.0. All data are local. The reference files in `ref_data/` include GHLP's `Atilde_W.txt`, the relevant terms of `pentabox_basis2.txt` in two JSON extracts, and `two_loop_masters.m` from the four-dimensional study [arXiv:2610.10672](https://arxiv.org/abs/2610.10672).
+
+| Script | Calculation and output |
+|---|---|
+| `baikov_intersection.py` | Local series and iterated intersections, with self-tests |
+| `01_baikov_derivation.py` | Measure and dimension shift, `out_01_baikov.json` |
+| `02_four_point_double_box.py` | Four-point Gram, dual forms, reductions and residues, `out_02_4pt_doublebox.json` |
+| `03_five_point_pentabox.py` | Rational kinematic examples and derivatives, `out_03_5pt_pentabox.json` |
+| `04_subsectors_and_4d_limit.py` | Five-point subsector checks, `out_04_5pt_subsectors.json` |
+| `05_symbolic_proofs_and_4d.py` | Symbolic logarithmic pairings and massless limit, `out_05_symbolic_proofs.json` |
+| `06_1m_dbox_56_57_58.py` | Four-line arrangement at two points, `out_06_1m_dbox_56_58.json` |
+| `07_independent_checks.py` | Interval periods, derivatives and ancillary counts, `out_07_independent_checks.json` |
+| `08_pentabox_match.py` | Convention match, Gram, numerator and differential identities, `out_08_pentabox_match.json` |
+| `09_closed_paths.py` | Twisted boundaries and independent contour integrals, `out_09_closed_paths.json` |
+
+For just the reduction and contour checks run `python3 08_pentabox_match.py` and `python3 09_closed_paths.py`. Neither needs previously generated JSON outputs.
+
+## 3. Baikov measure and normalization
+
+Let $E$ be the rank of the external momenta and $d=D-E$. Split each loop momentum into parallel and orthogonal parts. In $(+,-,-,-)$ signature set $M_{ab}=-\ell_a^\perp\cdot\ell_b^\perp$. For two loops the Schur complement gives
+$$
+G(p,\ell_1,\ell_2)=G(p)\det M,\qquad
+d^d\ell_1^\perp d^d\ell_2^\perp
+\ \longrightarrow\
+\frac{\pi^{d-1/2}(\det M)^{(d-3)/2}}{\Gamma(d/2)\Gamma((d-1)/2)}
+\,dM_{11}\,dM_{22}\,dM_{12}.
+$$
+The arrow denotes angular integration for invariant integrands, first on the Euclidean positive cone and then by analytic continuation. In terms of the full Gram determinant the Baikov power is $(D-L-E-1)/2$ and the external Gram power is $-(D-E-1)/2$. For $L=2$ the two pairs of powers are $(-1-\epsilon,\epsilon)$ at $E=3$ and $(-3/2-\epsilon,1/2+\epsilon)$ at $E=4$.
+
+For a check, put $M_{11}=u$, $M_{12}=w$, $M_{22}=v+w^2/u$. The Jacobian is one and $\det M=uv$. Integrating the Gaussian $\exp(-a M_{11}-b M_{22}-2c M_{12})$ gives $\pi^d/(ab-c^2)^{d/2}$ and $\langle\det M\rangle=d(d-1)/(4(ab-c^2))$. The largest relative error in the scalar and determinant quadratures in `01`, for $d=2,3,3.5,4,5$, is $5.12\times10^{-51}$ at 50 working digits.
+
+Use a factor $1/(i\pi^{D/2})$ per loop and keep common scale factors fixed when shifting dimension. The ratio of angular normalizations gives
+$$
+I^D[\det M]=\frac{d(d-1)}4\,I^{D+2}[1].
+$$
+At five points $M=\mu$ measures the extra dimensions, and the factor is $\epsilon(2\epsilon+1)/2$. At four points $M=\widetilde\mu=yy^T+\mu$ includes a fourth physical direction $y$. The factor is $\epsilon(2\epsilon-1)/2$, and
+$$
+\det\widetilde\mu=y_1^2\mu_{22}+y_2^2\mu_{11}-2y_1y_2\mu_{12}+\det\mu.
+$$
+Thus $\mu=0$ at four points imposes rank at most one on $\widetilde\mu$, without setting every entry of $\widetilde\mu$ to zero.
+
+## 4. Four-point double box
+
+Write $p_{i\cdots j}=p_i+\cdots+p_j$, $s=p_{12}^2$ and $t=p_{23}^2$. Cut the negatives of the squares of
+$$
+k_1,\ k_1+p_1,\ k_1+p_{12},\ k_2,\ k_2+p_{12},\ k_2+p_{123},\ k_1-k_2 .
+$$
+With $x=z_8=-(k_1-p_4)^2$, $y=z_9=-(k_2+p_1)^2$ the external and full Gram determinants are
+$$
+G_3=-st(s+t)/4,\qquad B_{\rm db}=(s/16)xyQ,\qquad Q=xy-sx-sy-st .
+$$
+In particular
+$$
+\widetilde\mu_{11}=\frac{s(t+x)^2}{4t(s+t)},\quad
+\widetilde\mu_{22}=\frac{s(t+y)^2}{4t(s+t)},\quad
+\widetilde\mu_{12}=\frac{st^2+st(x+y)-(s+2t)xy}{4t(s+t)},\quad
+\det\widetilde\mu=-\frac{xyQ}{4t(s+t)}.
+$$
+After moving the integer power into the forms, the twist is $[t(s+t)/(xyQ)]^\epsilon$ up to a kinematics-independent factor. For $f_1=\epsilon^4s^2t I_{\rm db}[1]$ and $f_2=\epsilon^4s^2 I_{\rm db}[x]$ the stripped forms are
+$$
+\begin{aligned}
+\psi_1&=\frac{st\,dx\wedge dy}{xyQ}
+ =-d\log(x/Q)\wedge d\log(y/(y+t)),\\
+\psi_2&=\frac{s\,dx\wedge dy}{yQ}
+ =d\log Q\wedge d\log((y-s)/y).
+\end{aligned}
+$$
+These are the two top classes. At fixed $y$ the $x$ fiber has the three punctures $0,s(y+t)/(y-s),\infty$. Its rank-one beta integral leaves a four-punctured base $y=0,-t,s,\infty$ with two classes, as in [Frellesvig et al., §§11, 18.2, 19.3 and Appendix B.1](https://arxiv.org/abs/1901.11510). The two interior critical points have $x=y=(3s\pm\sqrt{9s^2+8st})/4$.
+
+Throughout, the intersection matrix pairs the displayed representatives in the two opposite twists. With the convention of `baikov_intersection.py`, recursive intersections in `02` give
+$$
+C=\frac{1}{\epsilon^2}\begin{pmatrix}3&-1\\-1&0\end{pmatrix},\qquad
+\Omega_1=-\epsilon^2\psi_2,\qquad \Omega_2=-\epsilon^2(\psi_1+3\psi_2).
+$$
+Here and below the right forms are $\Omega_J=\sum_L\psi_L(C^{-1})_{LJ}$. The critical-point evaluation agrees exactly at $(s,t,\epsilon)=(1,2,1/5),(1,5,3/7),(1,9,2/9)$.
+
+The homogeneous cut equation is $d\vec f=\epsilon(a_s\,d\log s+a_t\,d\log t+a_u\,d\log(s+t))\vec f$, with
+$$
+a_s=\begin{pmatrix}-2&-2\\0&-2\end{pmatrix},\quad
+a_t=\begin{pmatrix}-2&0\\1&1\end{pmatrix},\quad
+a_u=\begin{pmatrix}2&2\\-1&-1\end{pmatrix}.
+$$
+Their sum is $-2\mathbf1_2$, the connection is flat, and these matrices agree with the massless limit of GHLP's 52–53 block. For an independent check, `07` integrates $x$ from $0$ to $s(y+t)/(y-s)$ by beta continuation and uses $s/y\in[0,1]$. At $(s,t,\epsilon)=(2.3,3.7,1/7)$ central differences with step $10^{-12}$ give maximum errors $7.16\times10^{-26}$ and $1.22\times10^{-27}$ for $s,t$, respectively, dividing each component's absolute residual by its period magnitude.
+
+For clarity let $(F_1,F_2)=(f_1,f_2)/\epsilon^4$. The extra-dimensional reductions below are on the seven cut. Each row gives the coefficients of $(F_1,F_2)$.
+
+| Insertion | $F_1$ | $F_2$ |
 |---|---|---|
-| `baikov_intersection.py` | Univariate & recursive multivariate twisted intersection engine + critical-point localization; self-tests on 1D Beta, 2D/3D Dirichlet | (stdout PASS) |
-| `01_baikov_derivation.py` | Exact $L$-loop Baikov derivation, Wishart/Gaussian check ($<5.2\times 10^{-51}$), Minkowski Gram factorization, 4-pt split, Tarasov shift | `out_01_baikov.json` |
-| `02_four_point_double_box.py` | 4-pt double-box Baikov, $\dim H^2=2$, $d\log$ basis, $C_{2\times 2}$, duals $\Omega_{1,2}$, $\epsilon$-form DE, $\tilde{\mu}_{ab}$ decomp, 4D limit | `out_02_4pt_doublebox.json` |
-| `03_five_point_pentabox.py` | 5-pt pentabox Schur-complement 1D reduction, $C_{3\times 3}$, duals, $\mu$-identities, **135/135** exact DE checks vs [1807.09812], obstruction & 4D cut check | `out_03_5pt_pentabox.json` |
-| `04_subsectors_and_4d_limit.py` | 5-pt pentagon-bubble `[37,38]` (**5/5** DE), 1-mass double-box `[52,53]` (**5/5** DE), and `[56,57,58]` 4-line arrangement | `out_04_5pt_subsectors.json` |
-| `05_symbolic_proofs_and_4d.py` | Fully symbolic proofs for pentabox universal $C$, $\Omega_J$, pure $\mu$-basis $(\mathcal{M}_1,\mathcal{M}_2,\mathcal{M}_3)$, projector, `[37,38]`, and 4-pt = `[52,53]|_{M^2\to 0}` | `out_05_symbolic_proofs.json` |
-| `06_1m_dbox_56_57_58.py` | 5-pt `[56,57,58]` exact Matsumoto 4-line $C_{3\times 3}$ (with exact $K_{\rm true}$), dual $d\log$ 2-forms, 50-digit localization cross-check & **5/5** DE vs [1807.09812] at Seeds 3 & 4 | `out_06_1m_dbox_56_58.json` |
-| `07_independent_checks.py` | Independent 45-digit Euler period quadrature DE check at finite $\epsilon=1/7$ (5-pt & 4-pt), TRBR check, and `two_loop_masters.m` audit | `out_07_independent_checks.json` |
+| $s^2 I_{\rm db}[\widetilde\mu_{11}]$ or $s^2 I_{\rm db}[\widetilde\mu_{22}]$ | $\frac{s(\epsilon s+2\epsilon t-t)}{4t(2\epsilon-1)(s+t)}$ | $\frac{s(3\epsilon s+4\epsilon t-t)}{4t(2\epsilon-1)(s+t)}$ |
+| $s^2 I_{\rm db}[\widetilde\mu_{12}]$ | $-\frac{s^2}{8t(s+t)}$ | $-\frac{s(3s+2t)}{8t(s+t)}$ |
+| $s I_{\rm db}[\det\widetilde\mu]$ | $\frac{\epsilon s((3\epsilon-1)s+(2\epsilon-1)t)}{8t(2\epsilon-1)^2(s+t)}$ | $\frac{\epsilon s((9\epsilon-3)s+(8\epsilon-3)t)}{8t(2\epsilon-1)^2(s+t)}$ |
 
----
+## 5. Five-point pentabox
 
-## 3. $L = 2$ Baikov Representation in $D = 4 - 2\epsilon$ and Gaussian Verification
+Use $v_i=(p_i+p_{i+1})^2$ cyclically. Set the GHLP reference scale to one and suppress their common $e^{2\gamma_E\epsilon}$ throughout. With [GHLP, Eqs. (2.3) and (3.1)](https://arxiv.org/pdf/1807.09812#page=7), $z_1,\ldots,z_8$ are the negatives of the squares of
+$$
+k_1,\ k_1+p_1,\ k_1+p_{12},\ k_1+p_{123},\
+k_2,\ k_2+p_{123},\ k_2+p_{1234},\ k_1-k_2.
+$$
+Set these eight variables to zero. The remaining scalar products are represented by
+$$
+z=z_9=-(k_1+p_{1234})^2,\qquad x=z_{10}=-(k_2+p_1)^2,\qquad y=z_{11}=-(k_2+p_{12})^2 .
+$$
+Define
+$$
+\begin{aligned}
+q(z)&=Az^2+Bz+C_q,\qquad A=v_1+v_2-v_4,\\
+B&=-v_1v_2+v_1v_5+v_2v_3-v_3v_4-v_4v_5,\qquad C_q=-v_3v_4v_5,\\
+\Delta_5&=B^2-4AC_q=16G(p_1,\ldots,p_4),\qquad S^2=\Delta_5,\qquad
+r_\pm=\frac{-B\pm S}{2A}.
+\end{aligned}
+$$
+Take $S>0$ at the real examples below. The signs label algebraic roots, independent of their order on the real line.
 
-Split loop momenta $\ell_a = \ell_a^\parallel + \ell_a^\perp$ ($a = 1, \dots, L$) into the $d_\parallel = E$-dimensional span of independent external momenta $\{p_1, \dots, p_E\}$ and its orthogonal complement of dimension $d_\perp = D - E$. In Minkowski $(+,-,-,-)$ signature with Euclideanized extra-dimensional inner product $\mu_{ab} = -\ell_a^\perp \cdot \ell_b^\perp$ (positive-definite $\mu \succ 0$), Schur complement factorization gives:
-$$G(p_1,\dots,p_E,\ell_1,\dots,\ell_L) = G(p_1,\dots,p_E)\,\det(-\mu_{ab}) \stackrel{L=2}{=} G(p_1,\dots,p_E)\,(\mu_{11}\mu_{22} - \mu_{12}^2).$$
+### 5.1 Known one-variable reduction and conventions
 
-Integrating the angular directions of $\mathbb{R}^{d_\perp}\times \mathbb{R}^{d_\perp}$ yields the Wishart/Baikov measure:
-$$d^{d_\perp}\ell_1^\perp\,d^{d_\perp}\ell_2^\perp = \mathcal{C}_{2,d_\perp}\,(\mu_{11}\mu_{22}-\mu_{12}^2)^{\alpha(d_\perp)}\,d\mu_{11}\,d\mu_{22}\,d\mu_{12},$$
-$$\alpha(d_\perp) = \frac{d_\perp - 3}{2}, \qquad \mathcal{C}_{2,d_\perp} = \frac{\pi^{d_\perp - 1/2}}{\Gamma(d_\perp/2)\,\Gamma((d_\perp-1)/2)} = \frac{\Omega_{d_\perp-1}\Omega_{d_\perp-2}}{4}.$$
-Combining with $d^{E}\ell_a^\parallel = |G(p)|^{-1/2}\prod_i d(\ell_a\cdot p_i)$ gives the general $L$-loop Baikov exponents:
-$$\gamma(D, L, E) = \frac{D - L - E - 1}{2}, \qquad \text{ext.\ Gram power} = -\frac{D - E - 1}{2}.$$
+[Frellesvig et al., arXiv:1901.11510v2, §15.1, Eqs. (15.2)–(15.12)](https://arxiv.org/pdf/1901.11510#page=66) already obtain the massless planar pentabox maximal cut as a one-variable twisted cohomology with three masters. They use a monomial basis. [Appendix B.2, Eqs. (B.16)–(B.19)](https://arxiv.org/pdf/1901.11510#page=106) carries out the three-to-one reduction by iterative intersections. We use the following dictionary to fix conventions for the canonical basis.
 
-| Topology | $L$ | $E$ | $d_\perp$ | $\gamma_{\text{Baikov}}$ | External $G(p)$ power |
-|---|---:|---:|---|---|---|
-| 1-loop 4-pt box | 1 | 3 | $1 - 2\epsilon$ | $-\frac{1}{2} - \epsilon$ | $+\epsilon$ |
-| 1-loop 5-pt pentagon | 1 | 4 | $-2\epsilon$ | $-1 - \epsilon$ | $+\frac{1}{2} + \epsilon$ |
-| **2-loop 4-pt double-box** | **2** | **3** | **$1 - 2\epsilon$** | **$-1 - \epsilon$** | **$+\epsilon$** |
-| **2-loop 5-pt pentabox** | **2** | **4** | **$-2\epsilon$** | **$-\frac{3}{2} - \epsilon$** | **$+\frac{1}{2} + \epsilon$** |
-| 2-loop 6-pt double-pentagon | 2 | 5 | $-1 - 2\epsilon$ | $-2 - \epsilon$ | $+1 + \epsilon$ |
+Let primes denote their labels. Choose $(p'_1,\ldots,p'_5)=(p_4,p_5,p_1,p_2,p_3)$ and $(k'_1,k'_2)=(k_2+p_{123},k_1+p_{123})$. Then
+$$
+(D'_1,\ldots,D'_8)=-(z_6,z_7,z_5,z_8,z_1,z_2,z_3,z_4),\qquad
+(z',D'_{10},D'_{11})=-(z_9,x,y).
+$$
+Here $z'=D'_9$. They use dot products, so
+$$
+(v'_{12},v'_{23},v'_{34},v'_{45},v'_{15})=\tfrac12(v_4,v_5,v_1,v_2,v_3).
+$$
+Consequently $a+z'=v_4-z$ and $b+ez'+f(z')^2=-q(z)/2$ in their Eq. (15.4). Their powers $\alpha=D/2-3=-1-\epsilon$ and $\beta=2-D/2=\epsilon$ give the same punctures and exponents as
+$$
+u_{\rm eff}(z)\ \propto\ [z(z-r_+)(z-r_-)]^{-1-\epsilon}(z-v_4)^{\epsilon}.
+$$
+Here $\propto$ allows a $z$-independent factor. In particular the two roots are the zeros of $q$, regardless of the sign of its overall coefficient. The polynomial inside the power in their Eq. (B.17) becomes $\Delta_5\det\mu$.
 
-**Gaussian verification (`01_baikov_derivation.py`):**
-Using the Schur-complement substitution $\mu_{11} = u > 0$, $\mu_{12} = t \in \mathbb{R}$, $\mu_{22} = v + t^2/u$ ($v > 0$, Jacobian $1$, $\det\mu = uv$), we verify analytically that
-$$\mathcal{C}_{2,d_\perp}\int_{\mu\succ 0} d\mu_{11}\,d\mu_{22}\,d\mu_{12}\,(\mu_{11}\mu_{22}-\mu_{12}^2)^{\frac{d_\perp-3}{2}} e^{-a\mu_{11}-b\mu_{22}-2c\mu_{12}} = \frac{\pi^{d_\perp}}{(ab-c^2)^{d_\perp/2}},$$
-and confirm the moments $\langle\mu_{11}\rangle = \frac{d_\perp b}{2(ab-c^2)}$, $\langle\mu_{12}\rangle = -\frac{d_\perp c}{2(ab-c^2)}$, $\langle\det\mu\rangle = \frac{d_\perp(d_\perp-1)}{4(ab-c^2)}$ both symbolically and by 50-digit `mpmath` quadrature (relative errors $\le 5.12\times 10^{-51}$ across $d_\perp \in \{2, 3, 3.5, 4, 5\}$). Setting $d_\perp = -2\epsilon$ gives $\alpha(\epsilon) = -\frac{3}{2} - \epsilon$.
+**Schur complement and moments.** For use with numerator insertions, the following calculation keeps the kinematic factors. Write $G_p=(p_i\cdot p_j)_{1\le i,j\le4}$ and let $u_a$ be the column with entries $k_a\cdot p_i$. On this cut $k_a\cdot k_b=0$ and $\mu_{ab}=u_a^T G_p^{-1}u_b$. In particular
+$$
+2u_1=(0,-v_1,v_1-v_4,v_4-z)^T,\quad
+2u_2=(-x,x-y-v_1,y+v_1-v_4,v_4)^T,\quad
+m=\mu_{11}=-\frac{v_1v_2}{\Delta_5}q(z).
+$$
+For $w=(x,y)^T$, set $F=\det\mu=\delta+(w-w_*)^T A_{\rm in}(w-w_*)$. Direct expansion gives
+$$
+\begin{aligned}
+w_*&=\frac{1}{2(z-v_4)}
+\binom{(v_4-v_2)z+v_4v_5}{(v_4-v_1)z+v_4v_3},\\
+\det A_{\rm in}&=\frac{v_4 z(z-v_4)m}{4\Delta_5},\qquad
+\delta=\Delta_{\rm in}=\frac{v_4 z m}{4(z-v_4)},\qquad
+\mu_{12}(w_*)=-\frac{v_4m}{2(z-v_4)} .
+\end{aligned}
+$$
+One detail matters when using Appendix B.2 for numerators. In [Eqs. (B.23) and (B.24) of v2](https://arxiv.org/pdf/1901.11510v2#page=107) the two printed right-hand sides become $-y_*$ and $-x_*$, respectively. In the variable order $(D'_{10},D'_{11})$ of (B.16) the stationary point of (B.17) is $(-x_*,-y_*)$. We use the latter order. Script `08` verifies both substitutions and the two stationary equations. This ordering detail leaves the scalar cut and its rank unchanged.
 
-**4-point split:** For $E=3$, $p_1, p_2, p_3$ span 3D, so $d_\perp = 1 + (-2\epsilon)$ with $\tilde{\mu}_{ab} = y_a y_b + \mu_{ab}$ ($y_a$ is the 4th 4D component). Hence
-$$\det\tilde{\mu} = y_1^2\mu_{22} + y_2^2\mu_{11} - 2y_1y_2\mu_{12} + (\mu_{11}\mu_{22} - \mu_{12}^2),$$
-which vanishes identically as $\mu_{ab}\to 0$ (rank $\le 1$).
+Away from the punctures the two-dimensional quadratic fiber gives a factor proportional to $(\det A_{\rm in})^{-1/2}\delta^{-1/2-\epsilon}$, by translation and linear rescaling of $F^{-3/2-\epsilon}$. Absorb the constant phase, angular and numerical factors in a common cut normalization. We take the rational measure to be
+$$
+h(z)=\frac{16}{S v_4 z m}=-\frac{16S}{v_1v_2v_4 z q(z)}.
+$$
+Indeed $16h^2(\det G_p)^2\det A_{\rm in}\,\delta=1$. This fixes the magnitude up to the stated numerical convention, with the displayed sign fixing orientation. The remaining twist and the form for a numerator $N$ are
+$$
+u(z)=\delta^{-\epsilon}
+=\left[K\,\frac{z(z-r_+)(z-r_-)}{z-v_4}\right]^{-\epsilon},\quad
+K=-\frac{v_1v_2v_4 A}{4\Delta_5},\qquad
+\phi_N=h(z)\,\overline N(z)\,dz .
+$$
+The bar is the normalized fiber average. Thus the integer poles of $u_{\rm eff}$ are now in the form. Periods of $\phi_N$ use only $u$ as the loading.
 
-**Exact Tarasov dimension-shift identity:** Shifting $D \to D + 2$ ($d_\perp \to d_\perp + 2$, $\epsilon \to \epsilon - 1$), all factors of $\pi$ and $|G(p)|$ cancel, giving
-$$I^{D}[\det\mu] = \frac{(D-E)(D-E-1)}{4}\,I^{D+2}[1],$$
-which specializes to:
-- **5-pt ($E=4, D=4-2\epsilon$):** $I_5^{4-2\epsilon}[\mu_{11}\mu_{22}-\mu_{12}^2] = \frac{\epsilon(2\epsilon+1)}{2}\,I_5^{6-2\epsilon}[1]$,
-- **4-pt ($E=3, D=4-2\epsilon$):** $I_4^{4-2\epsilon}[\tilde{\mu}_{11}\tilde{\mu}_{22}-\tilde{\mu}_{12}^2] = \frac{\epsilon(2\epsilon-1)}{2}\,I_4^{6-2\epsilon}[1]$.
+For $\xi=w-w_*$ and $\gamma=-3/2-\epsilon$, integrating derivatives of $F^{\gamma+1}$ and $\xi_iF^{\gamma+1}$ on the regularized fiber gives
+$$
+\overline\xi=0,\qquad
+2(\gamma+1)\overline{\xi\xi^T}A_{\rm in}=-\overline F\,\mathbf1_2 .
+$$
+Taking the trace and using $\overline F=\delta+\operatorname{tr}(\overline{\xi\xi^T}A_{\rm in})$ yields
+$$
+\overline{\xi\xi^T}=\frac{\delta}{2\epsilon-1}A_{\rm in}^{-1},\qquad
+\overline{\det\mu}=\frac{2\epsilon+1}{2\epsilon-1}\delta .
+$$
+These rules suffice through degree two in $x,y$. The reduced space is $X=\mathbb P^1\setminus\{0,r_+,r_-,v_4,\infty\}$. For a nontrivial rank-one local system it has $\dim H^1=3$, for example by retracting to four circles with a common vertex and a rank-one boundary map. We work on this reduced space. The reduction and rank are prior results. The application here is to evaluate **the GHLP intersection matrix, dual logarithmic forms and $\mu$-insertion identities** in this convention.
 
----
+### 5.2 Dual cocycles, insertion identities and closed paths
 
-## 4. Four-Point Planar Two-Loop Massless Double-Box (`02_four_point_double_box.py`)
+**Intersection duals.** Denote the reduced representatives of $I_{59},I_{60},I_{61}$ with their common $\epsilon^4$ removed by $\psi_K$. Inserting the coefficients in `ref_data/ghlp_pentabox_top.json` and replacing $x$ by $x_*$ gives
+$$
+\psi_{59}=4\,d\log q-8\,d\log(z-v_4),\qquad
+\psi_{60}=-16S\,\frac{dz}{q},\qquad
+\psi_{61}=4\,d\log q-8\,d\log z .
+$$
+Script `08` checks these three rational identities symbolically modulo $S^2-\Delta_5$, as well as the polynomial and connection comparisons in §5.1. The residues are
 
-Using $s = (p_1+p_2)^2$, $t = (p_2+p_3)^2$, $z_1 = -k_1^2$, $z_2 = -(k_1+p_1)^2$, $z_3 = -(k_1+p_{12})^2$, $z_4 = -k_2^2$, $z_5 = -(k_2+p_{12})^2$, $z_6 = -(k_2+p_{123})^2$, $z_7 = -(k_1-k_2)^2$, and ISPs $z_8 = -(k_1-p_4)^2$, $z_9 = -(k_2+p_1)^2$ (Jacobian determinant $-1/128$):
-$$G_3 = -\frac{st(s+t)}{4}, \qquad B_{\text{db}}(z_8, z_9) = \frac{s}{16}\,z_8 z_9\,Q(z_8, z_9), \qquad Q(z_8, z_9) = z_8 z_9 - s z_8 - s z_9 - st,$$
-$$\tilde{\mu}_{11} = \frac{s(t+z_8)^2}{4t(s+t)}, \qquad \tilde{\mu}_{22} = \frac{s(t+z_9)^2}{4t(s+t)}, \qquad \tilde{\mu}_{12} = \frac{st^2 + st(z_8+z_9) - (s+2t)z_8 z_9}{4t(s+t)}, \qquad \det\tilde{\mu} = -\frac{z_8 z_9 Q}{4t(s+t)}.$$
+| Form | $0$ | $r_+$ | $r_-$ | $v_4$ | $\infty$ |
+|---|---:|---:|---:|---:|---:|
+| $\omega=d\log u$ | $-\epsilon$ | $-\epsilon$ | $-\epsilon$ | $\epsilon$ | $2\epsilon$ |
+| $\psi_{59}$ | 0 | 4 | 4 | −8 | 0 |
+| $\psi_{60}$ | 0 | −16 | 16 | 0 | 0 |
+| $\psi_{61}$ | −8 | 4 | 4 | 0 | 0 |
 
-**Cohomology dimension and pure $d\log$ basis:**
-The twist $\omega_{\text{red}} = -\epsilon\,d\log(z_8 z_9 Q)$ on $X_{\text{db}} = \mathbb{C}^2 \setminus \{z_8 z_9 Q = 0\}$ has exactly **2** interior non-degenerate critical points $z_8 = z_9 = \frac{3s \pm \sqrt{9s^2+8st}}{4}$, confirming $\dim H^2(X_{\text{db}}, \nabla_\omega) = 2$. Absorbing $(z_8 z_9 Q)^{-1}$ into the forms, the two canonical pure masters (matching Henn [1304.1806] up to basis shear) are manifestly $d\log$:
-$$\begin{aligned}
-f_1 &= \epsilon^4 s^2 t\,I_{\text{db}}[1] &\longleftrightarrow&\quad \psi_1 = \frac{st}{z_8 z_9 Q}\,dz_8\wedge dz_9 = -d\log\!\left(\frac{z_8}{Q}\right)\wedge d\log\!\left(\frac{z_9}{z_9+t}\right), \\
-f_2 &= \epsilon^4 s^2\,I_{\text{db}}[z_8] &\longleftrightarrow&\quad \psi_2 = \frac{s}{z_9 Q}\,dz_8\wedge dz_9 = -d\log Q \wedge d\log\!\left(\frac{z_9-s}{z_9}\right).
-\end{aligned}$$
-Left–right symmetry $\langle \psi(s z_9) - \psi_2 | \psi_{1,2} \rangle = (0,0)$ holds identically.
+For logarithmic forms the local primitive in the left twist has constant term $\mathrm{Res}_p\phi/\mathrm{Res}_p\omega$. Hence
+$$
+\langle\phi\mid\eta\rangle_\omega=
+\sum_{p}\frac{\mathrm{Res}_p\phi\,\mathrm{Res}_p\eta}{\mathrm{Res}_p\omega},
+\qquad
+C=\frac{32}{\epsilon}
+\begin{pmatrix}1&0&-1\\0&-16&0\\-1&0&-3\end{pmatrix}.
+$$
+The sum includes infinity. Multiplication by $C^{-1}$ gives the following representatives in $H^1(X,\nabla_{-\omega})$.
+$$
+\begin{aligned}
+\Omega_{59}&=\frac{\epsilon}{16}\,d\log\frac{z(z-r_+)(z-r_-)}{(z-v_4)^3}
+ \ \equiv\ -\frac{\epsilon}{8}\,d\log(z-v_4),\\
+\Omega_{60}&=\frac{\epsilon}{32}\,d\log\frac{z-r_+}{z-r_-},\\
+\Omega_{61}&=\frac{\epsilon}{16}\,d\log\frac{z(z-v_4)}{(z-r_+)(z-r_-)}
+ \ \equiv\ \frac{\epsilon}{8}\,d\log z .
+\end{aligned}
+$$
+The differences in the first and third lines are $-\omega/16$ and $+\omega/16$, respectively, exact for the right twist. Script `05` verifies $\langle\psi_K\mid\Omega_J\rangle_\omega=\delta_{KJ}$ with the roots kept symbolic.
 
-**Exact intersection matrix and explicit dual $D$-dim cocycles:**
-By exact recursive 2D fibration (and independently cross-checked against Mizera's 2-critical-point localization at $(s,t,\epsilon) = (1,2,1/5), (1,5,3/7), (1,9,2/9)$ with exact zero difference):
-$$C_{JK} = \langle \psi_J | \psi_K \rangle_{\omega_{\text{red}}} = \frac{1}{\epsilon^2}\begin{pmatrix} 3 & -1 \\ -1 & 0 \end{pmatrix},$$
-giving the explicit dual $D$-dimensional $d\log$ cocycles satisfying $\langle \psi_K | \Omega_J \rangle_{\omega_{\text{red}}} = \delta_{KJ}$ **identically in $s, t, \epsilon$**:
-$$\Omega_1 = -\epsilon^2\,\psi_2 = -\frac{\epsilon^2 s}{z_9 Q}\,dz_8\wedge dz_9, \qquad \Omega_2 = -\epsilon^2(\psi_1 + 3\psi_2) = -\frac{\epsilon^2 s(t + 3z_8)}{z_8 z_9 Q}\,dz_8\wedge dz_9.$$
+**Insertion identities.** Here $I_{\rm pb}^D[N]$ has the normalization of §3 and no extra $\epsilon^4$. The GHLP $I_J$ now include $\epsilon^4$. Write $\mathcal M_3=(-3I_{59}+I_{61})/4$. On this cut,
+$$
+\begin{aligned}
+\epsilon^4 v_4 S\, I_{\rm pb}^D[\mu_{11}]&=-(I_{59}+I_{61}),\\
+\epsilon^4 v_4 S\, I_{\rm pb}^D[\mu_{12}]&=I_{59}-I_{61},\\
+\epsilon^4(2\epsilon-1)S\,I_{\rm pb}^D[\det\mu]&=(2\epsilon+1)\mathcal M_3,\\
+\epsilon^5(2\epsilon-1)S\,I_{\rm pb}^{D+2}[1]&=2\mathcal M_3 .
+\end{aligned}
+$$
+For instance $v_4 S\phi_{\mu_{11}}=16\,dz/z$ differs from $-(\psi_{59}+\psi_{61})$ by $-8\omega/\epsilon$. Also $v_4 S\phi_{\mu_{12}}=\psi_{59}-\psi_{61}$. For the determinant,
+$$
+S\phi_{\det\mu}=\frac{2\epsilon+1}{2\epsilon-1}\frac{4\,dz}{z-v_4},\qquad
+\frac{-3\psi_{59}+\psi_{61}}4
+=\frac{4\,dz}{z-v_4}+\nabla_\omega(2/\epsilon).
+$$
+The last power of $\epsilon$ in the shifted-scalar identity follows from $I_{\rm pb}^D[\det\mu]=\epsilon(2\epsilon+1)I_{\rm pb}^{D+2}[1]/2$. In particular the pole location of a **representative** does not define a cycle or an invariant support of its class.
 
-**Canonical $\epsilon$-form differential equation (purely from Baikov intersection numbers):**
-Including the full kinematic prefactor $[t(s+t)]^\epsilon$, $\partial_s\vec{f} = A_s\vec{f}$ and $\partial_t\vec{f} = A_t\vec{f}$ satisfy $d\vec{f} = \epsilon(a_s\,d\log s + a_t\,d\log t + a_u\,d\log(s+t))\vec{f}$ with:
-$$a_s = \begin{pmatrix}-2 & -2 \\ 0 & -2\end{pmatrix}, \qquad a_t = \begin{pmatrix}-2 & 0 \\ 1 & 1\end{pmatrix}, \qquad a_u = \begin{pmatrix}2 & 2 \\ -1 & -1\end{pmatrix}.$$
-Checks: (i) $a_s + a_t + a_u = -2I_2$ (exact $(-s)^{-2\epsilon}$ scaling); (ii) zero-curvature $\partial_t A_s - \partial_s A_t + [A_s, A_t] = 0$ holds symbolically; (iii) **exact entry-by-entry match** to the $M^2 = v_2 \to 0$ limit of the 5-pt 1-mass double-box rows `[52,53]` in `arXiv:1807.09812` `Atilde_W.txt`; (iv) independent 45-digit numerical quadrature of the exact 2D Euler-period integral (reduced via Gauss Beta integral in $z_8$ to a single convergent $[0,1]$ integral in $u=s/z_9$) at finite $\epsilon = 1/7$, $(s,t)=(2.3, 3.7)$ gives relative errors $7.16\times 10^{-26}$ ($s$) and $1.22\times 10^{-27}$ ($t$) (`07_independent_checks.py`).
+With $\mathcal M_1=I_{60}$ and $\mathcal M_2=(I_{61}-I_{59})/2$ the stripped basis has
+$$
+C_{\mathcal M}=\frac1\epsilon
+\begin{pmatrix}-512&0&0\\0&0&16\\0&16&24\end{pmatrix},
+\qquad
+\Omega_{\mathcal M_3}=\frac{\epsilon}{4}d\log\frac{z-v_4}{z}.
+$$
+For a logarithmic one-form with finite residues $(c_0,c_+,c_-,c_v)$ in table order, the three coefficients in this stripped basis are
+$$
+\left(\frac{c_- - c_+}{32},\ -\frac{2c_0-c_--c_+}{8},\ \frac{c_0+c_v}{4}\right).
+$$
 
-**Extra-dimensional $\tilde{\mu}_{ab}$ reductions on the 7-cut (proving 4-pt $\tilde{\mu}$ insertions are reducible):**
-$$\begin{aligned}
-s^2 I_{\text{db}}[\tilde{\mu}_{11}] = s^2 I_{\text{db}}[\tilde{\mu}_{22}] &= \frac{s(\epsilon s + 2\epsilon t - t)}{4t(2\epsilon-1)(s+t)}\,s^2 t I_{\text{db}}[1] + \frac{s(3\epsilon s + 4\epsilon t - t)}{4t(2\epsilon-1)(s+t)}\,s^2 I_{\text{db}}[z_8], \\
-s^2 I_{\text{db}}[\tilde{\mu}_{12}] &= -\frac{s^2}{8t(s+t)}\,s^2 t I_{\text{db}}[1] - \frac{s(3s+2t)}{8t(s+t)}\,s^2 I_{\text{db}}[z_8], \\
-s\,I_{\text{db}}[\det\tilde{\mu}] &= \frac{\epsilon s\big((3\epsilon-1)s + (2\epsilon-1)t\big)}{8t(2\epsilon-1)^2(s+t)}\,s^2 t I_{\text{db}}[1] + \frac{\epsilon s\big((9\epsilon-3)s + (8\epsilon-3)t\big)}{8t(2\epsilon-1)^2(s+t)}\,s^2 I_{\text{db}}[z_8].
-\end{aligned}$$
-Thus the 4-pt double-box top sector has no independent $\mu$-master (unlike 5-pt); $\det\tilde{\mu}$ carries an explicit factor of $\epsilon$ and vanishes on all 4D maximal-cut residues (`LS1` at $(z_8,z_9)=(0,0)$ gives $[-1,0,0]$, `LS2` at $(\infty,s)$ gives $[0,-1,0]$, `LS3` at $(-t,0)$ gives $[1,-1,0]$, `LS4` at $(0,-t)$ gives $[1,0,0]$ for $[\psi_1,\psi_2,\psi_{\det\tilde{\mu}}]$).
+**Closed cycles on the reduced curve.** A loaded path carries a branch of $u$ for the integral $\int u\phi$. On the real chamber used for the numerical checks, put the finite punctures in **path order**
+$$
+(p_0,p_1,p_2,p_3)=(v_4,r_+,0,r_-),\qquad p_0<p_1<p_2<p_3,
+\qquad \alpha=(\epsilon,-\epsilon,-\epsilon,-\epsilon).
+$$
+Write $m_j=\exp(2\pi i\alpha_j)$. At infinity $m_\infty=\exp(4\pi i\epsilon)$. Assume these monodromies differ from one. On interval $i$ choose the loading
+$$
+u_i(z)=|K|^{-\epsilon}
+\prod_{j\le i}(z-p_j)^{\alpha_j}
+\prod_{j>i}(p_j-z)^{\alpha_j}
+$$
+with real logs of positive bases there and analytic continuation along each path. The chamber-dependent constant phases of the periods are thereby fixed. A new nonzero constant loading on each row just rescales that row and the corresponding inverse column.
 
----
+Take $a_i=p_i+\rho_i$ and $b_i=p_{i+1}-\rho_{i+1}$ for small disjoint endpoint disks. Denote by $L_j(t)$ the counterclockwise circle about $p_j$ starting at $t$ with the interval loading at $t$. Its twisted boundary is $(m_j-1)[t]$, where $[t]$ includes the starting load. In particular **neither the loop about $v_4$ nor the loop about $0$ closes**. Use the regularization of [Mizera, §4.1, Eq. (4.5)](https://arxiv.org/pdf/1706.08527#page=24) on each adjacent interval. For $i=0,1,2$ take the chains
+$$
+T_i=\frac{L_i(a_i)}{m_i-1}
+      +[a_i,b_i]
+      -\frac{L_{i+1}(b_i)}{m_{i+1}-1}.
+$$
+The interval is oriented from left to right. The boundary is $[a_i]+([b_i]-[a_i])-[b_i]=0$. These are ordinary compact chains with local coefficients. Their classes are unchanged by varying the radii within the disjoint disks. Branches on the circles must be continued through the full turn.
 
-## 5. Five-Point Planar Two-Loop Massless Pentabox (`03`, `05`, `07`)
+**Period normalization.** Set $\Pi_{iK}=\int_{T_i}u\psi_K$ with columns ordered $59,60,61$. The following formula specifies the weights by convergent integrals near the regulator origin. For one interval $(a,b)=(p_i,p_{i+1})$, let $R_a,R_b$ be the residues of $\psi_K$, $\ell=(b-a)/2$, and define
+$$
+g_a(t)=t^{-\alpha_i}u_i(a+t)\frac{\psi_K}{dz}(a+t),\qquad
+g_b(t)=t^{-\alpha_{i+1}}u_i(b-t)\frac{\psi_K}{dz}(b-t).
+$$
+Let $A_a=\lim_{t\to0}t g_a(t)$ and $A_b=\lim_{t\to0}t g_b(t)$. For $j=a,b$ use $\alpha_a=\alpha_i,\ \alpha_b=\alpha_{i+1}$. Then
+$$
+\Pi_{iK}=\sum_{j=a,b}\left[
+\int_0^\ell t^{\alpha_j}\left(g_j(t)-\frac{A_j}{t}\right)dt
++\frac{A_j\ell^{\alpha_j}}{\alpha_j}\right].
+$$
+The subtracted integrals converge for $\Re\alpha_j>-1$. Indeed the cap of $t^{\alpha_j-1}dt$ contributes the local primitive $\rho_j^{\alpha_j}/\alpha_j$ with the indicated endpoint orientation, cancelling the cutoff term in the straight segment. The regular remainder on the shrinking cap tends to zero. At the right endpoint the reversed integration limits cancel the sign of $dz=-dt$, and the pole $R_b/(z-b)=-R_b/t$ contributes with a minus sign.
 
-Following Gehrmann–Henn–Lo Presti [1807.09812] Eq. (8), set $v_i = s_{i,i+1}$, propagators $z_1=-k_1^2$, $z_2=-(k_1+p_1)^2$, $z_3=-(k_1+p_{12})^2$, $z_4=-(k_1+p_{123})^2$, $z_5=-k_2^2$, $z_6=-(k_2+p_{123})^2$, $z_7=-(k_2+p_{1234})^2$, $z_8=-(k_1-k_2)^2$, and ISPs $z_9=-(k_1+p_{1234})^2$, $z_{10}=-(k_2+p_1)^2$, $z_{11}=-(k_2+p_{12})^2$ (Jacobian determinant $+1/512$, and $\Delta_5 = 16 G(p_1,\dots,p_4)$ matches [1807.09812] identically).
+As $\epsilon\to0$, $(A_a,A_b)\to(R_a,-R_b)$. Thus the residue table gives
+$$
+L=\lim_{\epsilon\to0}\epsilon\Pi=
+\begin{pmatrix}-4&-16&4\\-4&16&-12\\4&16&12\end{pmatrix},
+\qquad \det L=-2048 .
+$$
+Thus $\Pi$ is invertible in a punctured neighborhood of $\epsilon=0$ and generically by analytic continuation. With the paths and loadings continued from this chamber, wherever $\Pi$ is invertible the **period-dual cycles** are
+$$
+\boxed{\displaystyle
+\Gamma_J(v,\epsilon)=\sum_{i=0}^2(\Pi^{-1})_{Ji}\,T_i,\qquad
+\int_{\Gamma_J}u\psi_K=\delta_{JK}.}
+$$
+For a reduced class $[\phi]$ the resulting period equals $\langle\phi\mid\Omega_J\rangle_\omega$ by expansion in the three $\psi_K$, since $\int_{\Gamma_J}d(u f)=0$ for a single-valued primitive factor $f$. Restoring a common normalization of all forms requires its reciprocal on the cycles. This is a **pointwise** duality. The $\Gamma_J$ have period-dependent coefficients and need not be flat as kinematics vary. This construction does not give local residue contours or an explicit lift through the original quadratic fiber.
 
-### 5.1 Theorem: Exact Schur-Complement 1D Reduction of $H^3(X_{\text{pb}}, \nabla_\omega)$
+**What happens to the loop difference?** The two root loops with the same initial branch at a common base point have equal boundary, so their difference closes. A difference of circles based at different points has boundary terms in different fibers. For example, base both loops between $r_+$ and $0$ and pass above $0$ on the way to $r_-$. Write $m=e^{-2\pi i\epsilon}$. The returning stems have $m$ times the outgoing load. Dividing the difference by $m-1$ therefore gives the regularized joining path. For the upper detour $P$ from the left of $0$ to its right, continuation of $(-z)^{-\epsilon}$ gives the multiplier $c=e^{i\pi\epsilon}$. If $U_-,U_+$ are circles about $0$ starting on the negative and positive sides with the respective interval branches, conjugating $U_+$ by $P$ gives $U_-=(1-m)P+cU_+$ in loaded chains modulo boundaries. Thus the two caps at $0$ in $T_1+cT_2$ combine to $P$. With unit leading normalization the root-loop difference represents
+$$
+-\frac{L_+-L_-}{64\pi i}
+=-\frac{m-1}{64\pi i}\left(T_1+e^{i\pi\epsilon}T_2\right)
+$$
+in twisted homology, where $L_\pm$ now include their stems. Its leading weights are $\epsilon(0,1,1)/32$, in agreement with row $60$ of $\epsilon L^{-1}$. For real $\epsilon$ the two interval periods on $\psi_{59}$ are real with leading terms $-4/\epsilon$ and $4/\epsilon$. The respective weights are $\epsilon(1-i\pi\epsilon)/32+O(\epsilon^3)$ and $\epsilon/32+O(\epsilon^3)$. Thus the imaginary part of the loop difference's normalized period on $\psi_{59}$ is $\pi\epsilon/8+O(\epsilon^2)$. It fails the duality test already at first order.
 
-On the 8-propagator maximal cut $z_1 = \dots = z_8 = 0$:
-1. $\mu_{11}$ depends only on $z_9$ and is quadratic with exact discriminant $\Delta_5$:
-   $$\mu_{11}(z_9) = \frac{v_1 v_2}{\Delta_5}\big[(v_1+v_2-v_4)z_9^2 + (-v_1v_2 + v_1v_5 + v_2v_3 - v_3v_4 - v_4v_5)z_9 - v_3v_4v_5\big] = \frac{v_1 v_2 (v_1+v_2-v_4)}{\Delta_5}(z_9 - r_+)(z_9 - r_-).$$
-2. $\mu_{22}(z_{10}, z_{11})$ factors over $\mathbb{Q}(v_1,\dots,v_5, \sqrt{\Delta_5})$ into two linear factors $b\,x_1 x_2$ (the two conjugate 4D triangle-cut branches of $k_2$), and $\mu_{12}(z_9, x_1, x_2) = \alpha(z_9)x_1 + \beta(z_9)x_2 + \frac{1}{2}z_9$ is bilinear.
-3. Hence, at fixed $z_9$, $\det\mu = \mu_{11}\mu_{22} - \mu_{12}^2 = \Delta_{\text{in}}(z_9) + (x - x^*(z_9))^T A_{\text{in}}(z_9)(x - x^*(z_9))$ is a **non-degenerate 2D quadratic** with unique critical point $x^*(z_9)$ ($\dim H^2(F_{z_9}, \nabla_{\omega_{\text{in}}}) = 1$), satisfying:
-   $$-\det A_{\text{in}}(z_9) = \frac{1}{4}\,b\mu_{11}(z_9)\,D_q(z_9), \qquad \Delta_{\text{in}}(z_9) = -\frac{z_9^2\,b\mu_{11}(z_9)}{4\,D_q(z_9)}, \qquad D_q(z_9) \equiv b\mu_{11}-4\alpha\beta = c_{dq}\,z_9(z_9 - v_4).$$
-4. Integrating out the quadratic 2D fiber $(x_1, x_2)$ with twist $\gamma = -\frac{3}{2} - \epsilon$ yields $(-\det A_{\text{in}})^{-1/2}\,\Delta_{\text{in}}^{-1/2-\epsilon}$. **All half-integer exponents cancel identically**, reducing the entire 3-variable $D = 4 - 2\epsilon$ maximal-cut cohomology (to all orders in $\epsilon$, with zero approximation) to a 1D twisted cohomology on the 5-punctured sphere $X_{1D} = \mathbb{CP}^1 \setminus \{0, r_+, r_-, v_4, \infty\}$:
-   $$u_{\text{eff}}(z_9) = \frac{1}{z_9(z_9-r_+)(z_9-r_-)}\,u_{1D}(z_9), \qquad u_{1D}(z_9) = K(v)^{-\epsilon}\left[\frac{z_9(z_9-r_+)(z_9-r_-)}{z_9-v_4}\right]^{-\epsilon},$$
-   where $K(v) = \big|\Delta_{\text{in}}(z_9)\big/\frac{z_9(z_9-r_+)(z_9-r_-)}{z_9-v_4}\big|$ is $z_9$-independent. Therefore $\dim H^3(X_{\text{pb}}, \nabla_\omega) = \dim H^1(X_{1D}, \nabla_{\omega_{1D}}) = 5 - 2 = \mathbf{3}$.
-5. Any polynomial numerator $P(z_9, x_1, x_2)$ of degree $\le 2$ in $(x_1, x_2)$ reduces exactly via the 2D Gaussian moment rule $\langle 1\rangle = 1$, $\langle \delta x_i\rangle = 0$, $\langle \delta x_i \delta x_j\rangle = \frac{\Delta_{\text{in}}}{2\epsilon-1}(A_{\text{in}}^{-1})_{ij}$; in particular:
-   $$[\det\mu] \;\longmapsto\; \frac{2\epsilon+1}{2\epsilon-1}\,\Delta_{\text{in}}(z_9)\,[1] \;\propto\; \frac{2\epsilon+1}{2\epsilon-1}\,\frac{z_9(z_9-r_+)(z_9-r_-)}{z_9-v_4}\,[1].$$
-*(Verified directly against full 2-variable recursive twisted intersection numbers in `(x1, x2)` at `z9=1` with exact rational match `-(2459*eps + 2583)/868`, and via 3 independent 4D spinor-helicity kinematic seeds `0, 1, 2`.)*
+At the real point in §5.3 with $\epsilon=1/7$, this period is approximately $0.0269344+0.0716546\,i$. The actual weights of $\Gamma_{60}$ at that point are approximately $(-0.00132601,0.00554684,0.00462140)$.
 
-### 5.2 Universal $d\log$ Basis, Dual $D$-Dim Cocycles, and Pure $\mu$-Basis
+### 5.3 Exact and numerical checks
 
-The three GHLP [1807.09812] top-sector masters $(I_{59}, I_{60}, I_{61})$ map under the 1D reduction (at all three seeds `0, 1, 2` with $\sqrt{\Delta_5} = |\mathrm{tr}_5| > 0$, $\epsilon^4$ stripped, canonical root ordering $r_\pm = (-B_q \mp \sqrt{\Delta_5})/(2A_q)$, and up to the overall chamber sign of $K_0^{\rm signed}$) to canonical $d\log$ 1-forms with universal integer residues on $(0, r_+, r_-, v_4, \infty)$:
-$$I_{59} \to (0, 4, 4, -8, 0), \qquad I_{60} \to (0, -16, 16, 0, 0), \qquad I_{61} \to (-8, 4, 4, 0, 0).$$
-*(Note: `sp.solve` does not fix root ordering between arbitrary chambers, and the chamber sign of $K_0^{\rm signed}$ flips to $-1$ at Seed 3; `Seed 4` also swaps $r_+ \leftrightarrow r_-$. All invariant outputs — $C_{\text{GHLP}}$, the $\mu$-insertion identities, and all DE matrices — are strictly unaffected.)*
-By exact symbolic computation in `(r_+, r_-, v_4, eps)` (`05_symbolic_proofs_and_4d.py`), their intersection matrix is **universal and kinematic-independent**:
-$$C_{\text{GHLP}} = \frac{32}{\epsilon}\begin{pmatrix} 1 & 0 & -1 \\ 0 & -16 & 0 \\ -1 & 0 & -3 \end{pmatrix},$$
-and their **explicit dual $D$-dimensional $d\log$ cocycles** ($\langle I_K | \Omega_J \rangle_{\omega_{1D}} = \delta_{KJ}$ for all $r_+, r_-, v_4, \epsilon$) are:
-$$\begin{aligned}
-\Omega_{59} &= \frac{\epsilon}{16}\,d\log\!\left[\frac{z_9(z_9-r_+)(z_9-r_-)}{(z_9-v_4)^3}\right] \;\equiv\; -\frac{\epsilon}{8}\,d\log(z_9-v_4) \pmod{\nabla_{-\omega_{1D}}}, \\
-\Omega_{60} &= \frac{\epsilon}{32}\,d\log\!\left(\frac{z_9-r_+}{z_9-r_-}\right), \\
-\Omega_{61} &= \frac{\epsilon}{16}\,d\log\!\left[\frac{z_9(z_9-v_4)}{(z_9-r_+)(z_9-r_-)}\right] \;\equiv\; +\frac{\epsilon}{8}\,d\log(z_9) \pmod{\nabla_{-\omega_{1D}}}.
-\end{aligned}$$
-Under twisted-de Rham duality, these correspond bijectively to the regularized twisted cycles $\Gamma_{59} \leftrightarrow \mathrm{reg}(S^1_{v_4})$, $\Gamma_{60} \leftrightarrow \frac{1}{2}(\mathrm{reg}(S^1_{r_+}) - \mathrm{reg}(S^1_{r_-}))$, $\Gamma_{61} \leftrightarrow \mathrm{reg}(S^1_0)$ fibered over the 2D Lefschetz thimble in $(x_1, x_2)$.
+**Dependence on the kinematics.** For this calculation use the residue-table order $P=(0,r_+,r_-,v_4)$, $\sigma=(-1,-1,-1,1)$ and $D_a=dz/(z-P_a)$. Thus $\sum_a\sigma_aD_a=\omega/\epsilon\equiv0$. For any kinematic variation $\partial$, add $\nabla_\omega((\partial P_a)/(z-P_a))$ to the derivative to cancel the double pole. This gives
+$$
+[(\partial+\partial\log u)D_a]
+=\epsilon\left[-(\partial\log K)D_a
++\sum_{b\ne a}\sigma_b\,\partial\log(P_a-P_b)(D_a-D_b)\right].
+$$
+The brackets denote cohomology classes. In [GHLP's notation, Eqs. (4.3)–(4.9)](https://arxiv.org/pdf/1807.09812#page=10), $W_{31}=S$ on our sheet. The relevant identities are
+$$
+\begin{aligned}
+r_+r_-&=W_3W_4W_5/W_{16}, & r_+/r_-&=W_{30},\\
+(r_+-v_4)(r_--v_4)&=W_4W_{18}W_{19}/W_{16},&
+\frac{r_+-v_4}{r_--v_4}&=\frac{W_{30}}{W_{27}W_{28}},\\
+r_+-r_-&=-W_{31}/W_{16},&
+K&=\frac{W_1W_2W_4W_{16}}{4W_{31}^2}.
+\end{aligned}
+$$
+Script `08` checks these identities modulo $S^2-\Delta_5$. Applying the derivative to the three residue rows and eliminating $\sum_a\sigma_aD_a$ gives the homogeneous connection $\epsilon\,d\widetilde A$. All nine entries agree symbolically, coefficient by coefficient in $d\log W_i$, with the 59–61 block of `Atilde_W.txt`.
 
-**Universal extra-dimensional $\mu$-insertion identities on the 8-cut** (verified across Seeds 1, 0, 2 for all $\epsilon$, using $\sqrt{\Delta_5} = |\mathrm{tr}_5| > 0$):
-$$\begin{aligned}
-\epsilon^4 v_4 \sqrt{\Delta_5}\,I_{\text{pb}}[\mu_{11}] &= -(I_{59} + I_{61}), &
-\epsilon^4 v_4 \sqrt{\Delta_5}\,I_{\text{pb}}[\mu_{12}] &= +(I_{59} - I_{61}), \\
-\epsilon^4 v_4 \sqrt{\Delta_5}\,I_{\text{pb}}[\mu_{11} - \mu_{12}] &= -2 I_{59}, &
-\epsilon^4 v_4 \sqrt{\Delta_5}\,I_{\text{pb}}[\mu_{11} + \mu_{12}] &= -2 I_{61}, \\
-\epsilon^3(2\epsilon-1)\sqrt{\Delta_5}\,I_{\text{pb}}[\mu_{11}\mu_{22}-\mu_{12}^2] &= \frac{2\epsilon+1}{4}(-3 I_{59} + I_{61}), &
-\epsilon^4(2\epsilon-1)\sqrt{\Delta_5}\,I_{\text{pb}}^{D=6-2\epsilon}[1] &= \frac{1}{2}(-3 I_{59} + I_{61}).
-\end{aligned}$$
-This exhibits an equivalent **manifestly $\mu$-based pure UT basis**:
-$$\mathcal{M}_1 = I_{60} = \epsilon^4 v_1 v_2 v_4 I_{\text{pb}}[z_9], \qquad \mathcal{M}_2 = \frac{I_{61}-I_{59}}{2} = -\frac{\epsilon^4 v_4\sqrt{\Delta_5}}{2} I_{\text{pb}}[\mu_{12}], \qquad \mathcal{M}_3 = \frac{-3 I_{59}+I_{61}}{4} = \frac{\epsilon^4(2\epsilon-1)\sqrt{\Delta_5}}{2} I_{\text{pb}}^{6-2\epsilon}[1],$$
-where $\mathcal{M}_3 \equiv \frac{4\,dz_9}{z_9 - v_4} + \nabla_{\omega_{1D}}(2/\epsilon)$ lives purely on the extra-dimensional pole $z_9 = v_4$. Its block-diagonal intersection matrix is $C_{\mathcal{M}} = \frac{1}{\epsilon}\begin{pmatrix}-512 & 0 & 0 \\ 0 & 0 & 16 \\ 0 & 16 & 24\end{pmatrix}$, with dual cocycle $\Omega_{\mathcal{M}_3} = \frac{\epsilon}{4}\,d\log\frac{z_9-v_4}{z_9}$ (zero at $r_\pm$ and $\infty$), yielding the universal projector on any simple-pole form $\phi = \frac{c_0}{z_9} + \frac{c_+}{z_9-r_+} + \frac{c_-}{z_9-r_-} + \frac{c_v}{z_9-v_4}$:
-$$\mathrm{coeff}(\mathcal{M}_1) = \frac{c_- - c_+}{32}, \qquad \mathrm{coeff}(\mathcal{M}_2) = -\frac{2c_0 - c_- - c_+}{8}, \qquad \mathrm{coeff}(\mathcal{M}_3) = \frac{c_0 + c_v}{4}.$$
+**Independent checks at points.** Script `03` differentiates the Gram reduction and the canonical numerators in each of the five $v_j$ directions and projects onto the dual cocycles. All $3\times5\times9=135$ differences from the GHLP 59–61 block vanish as rational functions of $\epsilon$ **at the following three points**.
 
-### 5.3 Verification of Canonical $\epsilon$-Form DE and Twisted Riemann Bilinear Relation
+| Seed | $(v_1,v_2,v_3,v_4,v_5)$ |
+|---:|---|
+| 0 | $(1,1,-5/3,5,-2/3)$ |
+| 1 | $(-3,-9,-24/7,-6,-3/7)$ |
+| 2 | $(-5,-14,69/5,-20,16/5)$ |
 
-- **Exact symbolic DE match vs `arXiv:1807.09812` (`Atilde_W.txt` rows 59–61):** Computing $\langle \nabla_{v_m} I_K | \Omega_J \rangle_{\omega_{1D}}$ via exact dual-number linearization of the full 8-cut Gram matrix across all 5 directions $v_1, \dots, v_5$ and 3 independent rational 4D spinor-helicity points (Seed 1 strict Euclidean `[-3,-9,-24/7,-6,-3/7]`, Seed 0 `[1,1,-5/3,5,-2/3]`, Seed 2 `[-5,-14,69/5,-20,16/5]`) gives **135/135 exact symbolic zeros** for all $\epsilon$ (`out_03_5pt_pentabox.json`).
-- **Independent Euler twisted-period DE check (`07_independent_checks.py`):** Bypassing `baikov_intersection.py` completely, we directly integrate the 3 real-interval Euler twisted periods $\Pi_{a,K}(\vec{v};\epsilon) = \int_{p_a}^{p_{a+1}} u_{\text{eff}}(z_9)\,e_K(z_9)\,dz_9$ over $v_4 < r_+ < 0 < r_-$ at generic Euclidean point `v = [-3.1, -8.9, -3.5, -6.1, -0.45]` and finite $\epsilon = 1/7$ to 45 digits using endpoint-subtracted quadrature. Finite-difference derivatives satisfy $\partial_{v_m}\Pi = \epsilon\,\Pi\,(\partial_{v_m}\tilde{A}_{59:61})^T$ with max relative errors **$2.48\times 10^{-21}$ to $3.92\times 10^{-20}$** across all $v_1,\dots,v_5$.
-- **Twisted Riemann Bilinear Relation (TRBR):** With the exact symmetric intersection matrix $S_{aa} = \cot(\pi a_a) + \cot(\pi a_{a+1})$, $S_{a,a+1} = -\csc(\pi a_{a+1})$ for $(a_0,a_1,a_2,a_3) = (\epsilon,-\epsilon,-\epsilon,-\epsilon)$, $-\frac{1}{\pi}\Pi(\epsilon)^T S^{-1}\Pi(-\epsilon)$ matches $C_{\text{GHLP}} = \frac{32}{\epsilon}\begin{pmatrix}1&0&-1\\0&-16&0\\-1&0&-3\end{pmatrix}$ to **max error $5.76\times 10^{-29}$**.
+At $v=(-3.1,-8.9,-3.5,-6.1,-0.45)$ script `07` uses endpoint subtraction with 45 working digits and $\epsilon=1/7$. For $\partial_{v_j}\Pi=\epsilon\Pi(\partial_{v_j}\widetilde A)^T$, central differences of step $10^{-10}$ give maxima from $2.48\times10^{-21}$ to $3.92\times10^{-20}$ across the five directions, with each entry scaled by $\max(1,|\text{predicted entry}|)$. Here $\Pi$ uses the transported interval classes $T_i$ before multiplication by $\Pi^{-1}$. For $\epsilon=10^{-5}$ the maximum absolute entry of $\epsilon\Pi-L$ is $7.21\times10^{-4}$.
 
----
+For the real loadings above define the symmetric tridiagonal matrix $H$ by $H_{ii}=\cot(\pi\alpha_i)+\cot(\pi\alpha_{i+1})$ and $H_{i,i+1}=-\csc(\pi\alpha_{i+1})$. With this fixed sign convention, the twisted period check (compare [Duhr et al., Eq. (3.15)](https://arxiv.org/pdf/2408.04904#page=11))
+$$
+-\pi^{-1}\Pi(\epsilon)^T H^{-1}\Pi(-\epsilon)=C
+$$
+has maximum absolute residual $5.76\times10^{-29}$ at $1/7$.
 
-## 6. Key Five-Point Subsectors (`04`, `05`, `06`)
+**Independent contour check.** At the same $v$, `09` computes weights $W$ by inverting the endpoint-subtracted periods at 50 working digits. It separately computes $Q_{iK}$ by integrating the truncated segments and both circles, tracking the local log as $\log\rho_j+i\theta$ for $0\le\theta\le2\pi$. The table gives the largest absolute entry of $WQ-\mathbf1_3$. Each segment is split in half. $n$ is the Gauss–Legendre order per half and per circle. Each radius is the indicated fraction of the nearest puncture distance.
 
-All three top-type 5-pt subsectors (five including cyclic/reflection partners) are constructed and checked verbatim against `arXiv:1807.09812` `Atilde_W.txt`:
+| $n$ | Radius fraction | $\epsilon=1/7$ | $\epsilon=1/7+i/20$ |
+|---:|---:|---:|---:|
+| 32 | $1/4$ | $6.41\times10^{-12}$ | $6.38\times10^{-12}$ |
+| 80 | $1/4$ | $1.04\times10^{-29}$ | $1.03\times10^{-29}$ |
+| 80 | $1/6$ | $8.85\times10^{-30}$ | $9.38\times10^{-30}$ |
 
-1. **Pentagon-bubble `(1,1,1,1,0,0,1,1)` ($I_{37}, I_{38}$; 2 masters, parity-odd $\sqrt{\Delta_5}$):**
-   Integrating out the 1-loop massless bubble yields $(-z_9)^{-1-\epsilon}$, giving the 1D twist $u_{\text{pbub}}(z_9) = [z_9(z_9-r_+)(z_9-r_-)]^{-1-\epsilon}$ on $\mathbb{CP}^1\setminus\{0,r_+,r_-,\infty\}$ ($\dim H^1 = 2$). Symbolically for all $(r_+, r_-, \epsilon)$: $C = \mathrm{diag}\!\left(-\frac{3}{2\epsilon}, -\frac{2}{\epsilon}\right)$, universal residues $I_{37}\to(1,-\frac{1}{2},-\frac{1}{2},0)$ and $I_{38}\to(0,1,-1,0)$, exact extra-dim identity $\epsilon^3\sqrt{\Delta_5}\,I_{\text{pbub}}[\mu_{11}] = \frac{2}{3}I_{37}$ (zero $I_{38}$), and **5/5 exact symbolic DE match** against `Atilde_W.txt` rows 37–38 at generic Seed 3 (`v = [-7, -5, 175/11, -21, 210/11]`, `tr5 = 945/11`).
-2. **One-mass double-box `(1,1,0,1,1,1,1,1)` ($I_{52}, I_{53}$; symmetric partner $I_{54}, I_{55}$; 2 masters, no $\sqrt{\Delta_5}$):**
-   2D Baikov twist on $(z_9, z_{10})$ with $\gamma = -1-\epsilon$ gives $\dim H^2 = 2$, $C = \frac{1}{\epsilon^2}\begin{pmatrix}3&-1\\-1&0\end{pmatrix}$ (identical to 4-pt double-box), **5/5 exact symbolic DE match** against `Atilde_W.txt` rows 52–53 at Seed 3, and exact reduction to the 4-pt double-box DE as $M^2 = v_2 \to 0$.
-3. **One-mass double-box `(1,1,1,0,1,1,1,1)` ($I_{56}, I_{57}, I_{58}$; symmetric partner $I_{49}, I_{50}, I_{51}$; 3 masters, parity-odd $\sqrt{\Delta_5}$):**
-   Exact Schur-complement integration of the quadratic 2D fiber $(z_{10}, z_{11})$ reduces the 4-ISP 7-cut (all orders in $\epsilon$, for **generic** kinematics where the four lines are in general position; note Seed 1 is non-generic since $L_1 = 7z_9-3 \parallel L_0 = z_9$) to a **$\mathbb{Q}$-rational 4-line hyperplane arrangement** in $(z_4, z_9)$ with twist $u_{\text{eff}}(z_4, z_9) = [L_0 L_1 L_2]^{-1-\epsilon} L_3^{+\epsilon}$ ($\dim H^2 = 1 - 4 + 6 = 3$; 3 interior critical points computed to 50 digits). Including the exact rescaling-invariant Baikov prefactor $K_{\rm true} = \bigl(|G_p|\sqrt{|c_A c_\Delta|}\bigr)^{-1}$ (where $\det A_{\rm in} = c_A L_0L_1L_2L_3$ and $\Delta_{\rm in} = c_\Delta L_0L_1L_2/L_3$; omitting $K_{\rm true}$ leaks the kinematic-dependent factor $64/K_{\rm true}$, namely $7/11$ at Seed 3 and $2/365$ at Seed 4), all three GHLP masters decompose into $d\log L_i \wedge d\log L_j$ 2-forms with universal $\pm 64$ coefficients for $I_{56} = \mp 64\,(d\log L_0\wedge d\log L_1 - d\log L_0\wedge d\log L_2 + d\log L_1\wedge d\log L_2)$ and $I_{57} = \pm 64\,d\log L_1\wedge d\log L_2$ (while $I_{58}$'s coefficients depend on kinematics). Matsumoto's 4-line formula (cross-checked 9/9 against recursive fibration at generic exponents and against 50-digit localization to $4.79\times 10^{-46}$ at Seed 3 and $9.31\times 10^{-45}$ at Seed 4) gives the genuinely kinematic-independent block-diagonal matrix
-   $$C_{56:58} = \left(\frac{64}{\epsilon}\right)^2\begin{pmatrix}3 & -1 & 0 \\ -1 & 0 & 0 \\ 0 & 0 & -\frac{1}{16}\end{pmatrix} = \frac{1}{\epsilon^2}\begin{pmatrix}12288 & -4096 & 0 \\ -4096 & 0 & 0 \\ 0 & 0 & -256\end{pmatrix},$$
-   explicit dual $d\log$ 2-forms ($\Omega_{56} = \mp\frac{\epsilon^2}{64}d\log L_1\wedge d\log L_2$, etc.), and **5/5 (45/45 entries) DE match** against `Atilde_W.txt` rows 56–58 at **both** Seed 3 ($K_{\rm true}=704/7$, errors $3.47\times 10^{-49}$–$6.09\times 10^{-49}$) and Seed 4 (`v = [1, 7, 17, 2, 12/5]`, `tr5 = 438/5`, $K_{\rm true}=11680$, errors $1.78\times 10^{-48}$–$4.42\times 10^{-47}$).
+The same test integrates the exact form $\omega=\nabla_\omega 1$ and projects $4\,dz/(z-v_4)$ onto $(-3/4,0,1/4)^T$. The full weights, period matrices and residuals are in `out_09_closed_paths.json`.
 
----
+## 6. Selected five-point subsectors
 
-## 7. Obstruction Theorem for Local Multi-Variable Residues and 4D Limit vs `arXiv:2610.10672`
+All comparisons below are within the indicated maximal-cut block. No separation across sectors is assumed. For the first two examples `04` uses seed 3, $v=(-7,-5,175/11,-21,210/11)$ and $S=945/11$.
 
-**Theorem (Necessity of Twisted Cycles for $\mu$-Insertions in $D = 4 - 2\epsilon$):**
-Consider the 5-pt pentabox 8-propagator maximal cut in $D = 4 - 2\epsilon$ with Baikov measure $d\mu_{11}\,d\mu_{22}\,d\mu_{12}\,(\det\mu)^{-3/2-\epsilon}$ (equivalently $dz_9\,dz_{10}\,dz_{11}\,[\det\mu(z)]^{-3/2-\epsilon}$).
-1. **Non-closedness of local 3-tori:** Around any smooth point of the discriminant divisor $D_0 = \{\det\mu = 0\}$ (and around $\infty$, where the 1D reduced exponent is $+1+2\epsilon$), the twist acquires monodromy $e^{2\pi i(-3/2-\epsilon)} = -e^{-2\pi i\epsilon} \neq 1$ for generic $\epsilon$ (and $-1 \neq 1$ even at $\epsilon = 0$!). Hence no local Cauchy torus encircling $D_0$ defines a closed cycle in twisted homology $H_3(X_{\text{pb}}, \mathcal{L}_\omega^\vee)$.
-2. **Identical vanishing on $\mu$-insertions:** Solving $\mu_{11} = \mu_{22} = \mu_{12} = 0$ gives exactly **4** discrete 4D maximal-cut points (`sol 1..4`, matching the 4 contours of Bourjaily `2610.10672` `[4,1,3]`). Every **simple-pole (unitarity-cut)** local 4D residue at these 4 points (after stripping the twist) annihilates $\mu_{11}$, $\mu_{22}$, $\mu_{12}$, and $\det\mu$ identically. *(Higher-order-pole derivative residues can extract derivatives of $\det\mu$ after stripping the twist, though they remain obstructed by item 1 because the Baikov twist $(\det\mu)^{-3/2-\epsilon}$ has monodromy $-e^{-2\pi i\epsilon} \neq 1$, still $-1$ at $\epsilon = 0$.)* Even in our reduced 1D cohomology $H^1(X_{1D}, \nabla_{\omega_{1D}})$, `I_pb[det_mu]` has residues `(0, 0, 0)` at all three 4D-cut punctures $\{0, r_+, r_-\}$ and non-zero residue only at the extra-dimensional puncture $z_9 = v_4$ (and $\infty$).
-3. **Subtlety comparing to GHLP's ISP form vs $\mu$-form:** In GHLP's 4D-ISP presentation (`pentabox_basis2.txt`), $I_{59}$ and $I_{61}$ differ from $-\frac{1}{2}\epsilon^4 v_4\sqrt{\Delta_5}(\mu_{11}\mp\mu_{12})$ by exact $D$-dimensional IBP coboundaries $\nabla_{+\omega}\xi$, which produce non-zero 4D cut values on `sol 1..4` (with `sol 2` and `sol 3` degenerate at all 3 seeds, rank 3 out of 4!). Naive 4D residues do not respect $\nabla_{+\omega}$ and cannot isolate the genuine $\mu$-master $\mathcal{M}_3 \propto \epsilon^4(2\epsilon-1)\sqrt{\Delta_5}\,I_{\text{pb}}^{6-2\epsilon}[1]$, whereas the twisted pairing $\langle \cdot | \Omega_J \rangle_\omega$ respects $\nabla_{+\omega}$ identically and separates all 3 masters with diagonal $\delta_{KJ}$.
+1. **Pentagon-bubble, 37–38** $(1,1,1,1,0,0,1,1)$. The bubble with the doubled propagator in the reference terms contributes a factor proportional to $z^{-1-\epsilon}$. The full one-variable weight is proportional to $[z(z-r_+)(z-r_-)]^{-1-\epsilon}$. After shifting integer powers and stripping $\epsilon^3$, the residue rows in order $(0,r_+,r_-,\infty)$ are $(1,-1/2,-1/2,0)$ and $(0,-1,1,0)$. Their pairing is $\operatorname{diag}(-3/(2\epsilon),-2/\epsilon)$. The form $dz/z$ projects to $(2/3,0)$, giving $\epsilon^3 S I_{\rm pbub}[\mu_{11}]=(2/3)I_{37}$ in this sector's conventions. The homogeneous equation matches all five derivatives at seed 3.
 
-**Comparison with Bourjaily `arXiv:2610.10672` (`two_loop_masters.m`):**
-Direct parsing of the ancillary `stored\`masterNumeratorDataC` confirms zero occurrences of $\mu_{11}, \mu_{22}, \mu_{12}$ and shows **8** strictly 4D masters for `[3,1,3]` (`{1,1,0,1,1,0}`, 4-pt double-box, separating IR regions) and **4** strictly 4D masters for `[4,1,3]` (`{1,1,1,0,1,1,0}`, 5-pt pentabox, corresponding to the 4 discrete 4D cut solutions $\mu_{ab}=0$). In the $\epsilon \to 0$ / $\mu_{ab} \to 0$ limit, our 4-pt leading $1/\epsilon^2$ intersection matrix $\lim_{\epsilon\to 0}\epsilon^2 C = \begin{pmatrix}3&-1\\-1&0\end{pmatrix}$ and 4D residues `LS1..LS4` recover the 2 independent 4D double-box maximal-cut leading singularities (with `det(mu_tilde)` vanishing on all 4), and our 5-pt parity-even master $I_{60} \leftrightarrow \Omega_{60} = \frac{\epsilon}{32}d\log\frac{z_9-r_+}{z_9-r_-}$ directly selects the antisymmetric combination of the two 4D pentagon-cut roots $r_\pm$ (verified by direct $\epsilon = 10^{-5}$ period check `max |eps*Pi - exp| = 7.21e-4`), while the genuine extra-dimensional $\mu$-combinations ($\mathcal{M}_2, \mathcal{M}_3$) require the twisted cycle at $z_9 = v_4$.
+2. **One-mass double box, 52–53** $(1,1,0,1,1,1,1,1)$. Group $p_2+p_3$ into the massive leg and use $s=v_4,\ t=v_5,\ M^2=v_2$. With $x=z_9,y=z_{10}$ the reduced Gram polynomial is proportional to $xyQ_M$, where $Q_M=xy+(M^2-s)x-sy-st$. The stripped forms are $st\,dx\wedge dy/(xyQ_M)$ and $s\,dx\wedge dy/(xQ_M)$. The intersection matrix at seed 3 equals the one in §4. All five derivatives match the GHLP 52–53 block there. Its $M^2=0$ limit agrees with the four-point system.
 
----
+3. **One-mass double box, 56–58** $(1,1,1,0,1,1,1,1)$. After integrating $z_{10},z_{11}$ the two examples in `06` have a four-line arrangement in $(z_4,z_9)$ with weight proportional to $(L_0L_1L_2)^{-1-\epsilon} L_3^\epsilon$. The lines are given explicitly in `out_06_1m_dbox_56_58.json`. Writing $\det A_{\rm in}=c_A L_0L_1L_2L_3$ and $\delta=c_\delta L_0L_1L_2/L_3$, the rational measure includes $1/(|\det G_p|\sqrt{|c_A c_\delta|})$ on the chosen real branch. At seed 3 and seed 4 ($v=(1,7,17,2,12/5)$, $S=438/5$), respectively, this factor is $704/7$ and $11680$ in the stored line normalizations. The logarithmic pairing at the two points is
+$$
+C_{56:58}=\left(\frac{64}{\epsilon}\right)^2
+ \begin{pmatrix}3&-1&0\\-1&0&0\\0&0&-1/16\end{pmatrix}.
+$$
+The calculation sums products of the two-form residues over intersections of two lines, including the line at infinity, divided by the corresponding products of twist exponents. The JSON lists the dual coefficients on $d\log L_i\wedge d\log L_j$. For example $\Omega_{56}$ is $-\epsilon^2 d\log L_1\wedge d\log L_2/64$ at seed 3 with the given order. Complementary 50-digit critical-point checks give maximum absolute errors $4.79\times10^{-46}$ and $9.31\times10^{-45}$ for $\epsilon^2 C_{56:58}$. The localized logarithmic derivative matrices agree with the five GHLP derivatives to $6.10\times10^{-49}$ and $4.42\times10^{-47}$ respectively. This is a numerical comparison of the localized matrices. The script does not establish a full symbolic differential equation for this sector.
 
-## 8. Closest Prior Result and Literature Search
+## 7. What local residues test in four dimensions
 
-- **Closest prior results:**
-  - **Bourjaily (`arXiv:2610.10672`, 2026-10-07; follow-up `arXiv:2611.35087`, *Complete Prescriptivity: Matching Every Cut of sYM*, 2026-11-25):** Prescriptive pure maximal-weight two-loop master integrands separating IR regions, strictly in **4D** (momentum twistors, no $\mu_{ab}$ or $D=4-2\epsilon$ dual contours).
-  - **Carrôlo, Chicherin, Henn, Yang, Zhang (`arXiv:2602.02783`, *JHEP* 2026):** 4D prescriptive integrands subsequently IBP-reduced to $D=4-2\epsilon$ canonical masters; poses the $D$-dim pure prescriptive dual-basis problem.
-  - **Zhu, He, Han (`arXiv:2606.28052`, 2026-06 / 2026-09):** Möbius-inversion cut-sum reconstruction of $D$-dim planar integrands; not a dual basis of pure masters.
-  - **Gehrmann, Henn, Lo Presti (`arXiv:1511.05409`, `arXiv:1807.09812`):** Canonical 61-master $D=4-2\epsilon$ planar 5-pt basis (`pentabox_basis2.txt`, `Atilde_W.txt`); constructed via integrand $d\log$ analysis + IBP reduction, without dual $D$-dim Baikov unitarity contours.
-  - **Mastrolia–Mizera (`arXiv:1810.03818`), Frellesvig et al. (`arXiv:1901.11510`, `arXiv:1907.02000`, `arXiv:2008.04823`), Mizera (`arXiv:1711.00469`), Caron-Huot–Pokraka (`arXiv:2104.06898`), Fontana–Peraro (`arXiv:2304.14336`), Duhr–Porkert–Semper–Stawinski (`arXiv:2408.04904`, *Self-duality from twisted cohomology*), Henn (`arXiv:1304.1806`):** Twisted-cohomology intersection-number foundations, dual Feynman integrals, and self-duality (general formalism; not specialized to a prescriptive 4D-limit-matching planar 2-loop MHV basis with the Schur-complement 1D pentabox reduction and `2610.10672` comparison proved here).
-- **Searches performed (through Dec 25, 2026):** Web searches for `"prescriptive" "dimensionally regulated" "two-loop" "Baikov"`, `"two-loop" "pentabox" "intersection numbers" "prescriptive"`; InspireHEP API queries covering `2024->2026`, `refersto:` citations of `2602.02783` (all 20 hits inspected), `2610.10672` (`2611.35087`), and `2606.28052` (`2608.19720`), plus arXiv abstracts/HTML of `2408.04904`, `2611.35087`, `2612.39333` (*All two-loop six-point massless integrals*, Dec 23 2026), `2612.17069`, and `2603.03649`. None constructs a $D=4-2\epsilon$ pure prescriptive dual basis for planar two-loop MHV amplitudes.
+Two different operations enter the comparison. The following arguments concern the pentabox on the eight cut.
 
----
+**Twisted boundary.** At a smooth point of $F=\det\mu=0$, take $F$ as a normal coordinate. A positive meridian has multiplier
+$$
+m_F=\exp(2\pi i(-3/2-\epsilon))=-e^{-2\pi i\epsilon}.
+$$
+A torus loaded by one branch needs trivial holonomy on **each** generator for its top-dimensional chain to close. In particular, cutting it open along a generator winding once around $F=0$ gives opposite faces whose coefficients differ by $m_F$. This excludes that local Cauchy torus at generic $\epsilon$, even at $\epsilon=0$ for unit winding. For a generator of winding $k$ the test is $m_F^k=1$. At the singular point $\mu=0$ one can also check the usual product torus directly. If $|\mu_{11}\mu_{22}|>|\mu_{12}|^2$, the first two coordinate circles have winding one in $F$. If the inequality is reversed, the third has winding two. Equality makes the torus meet the divisor. Thus generic monodromy obstructs both product tori. This argument concerns individual loaded tori and allows combinations with cancelling boundaries such as §5.2. The reduced monodromy at infinity is $e^{4\pi i\epsilon}$, distinct from the smooth meridian multiplier.
 
-## 9. Weakest Step and What Remains Open
+**Simple poles after removing the twist.** For a transverse zero of $(\mu_{11},\mu_{22},\mu_{12})$, write $J=\det\partial(\mu_{11},\mu_{22},\mu_{12})/\partial(z,x,y)$. The normalized residue of
+$$
+\frac{N\,dz\wedge dx\wedge dy}{\mu_{11}\mu_{22}\mu_{12}}
+$$
+is $N/J$ at the zero, by change of local coordinates. It vanishes on the ideal generated by $\mu_{11},\mu_{22},\mu_{12}$, hence on $\det\mu$. This is a statement about ordinary simple poles. Derivative residues with higher poles can probe Taylor coefficients. Stripping a branch factor does not commute in general with quotienting by $\nabla_\omega$.
 
-**Weakest step:**
-1. In the 5-pt pentabox (`03_five_point_pentabox.py`), the exact mapping of GHLP's $(I_{59}, I_{60}, I_{61})$ to the universal 1D $d\log$ forms $(0,4,4,-8,0)$, $(0,-16,16,0,0)$, $(-8,4,4,0,0)$, the $\mu$-insertion identities, and the 45-entry DE match against `Atilde_W.txt` were proved **at 3 independent generic rational 4D spinor-helicity points** (Seeds 0, 1, 2; all orders in $\epsilon$ symbolically; independently confirmed at Seeds 3 and 4 by `verify-011333`), while the universal 1D intersection matrix $C_{\text{GHLP}}$, dual cocycles, pure $\mu$-basis projector, and `[37,38]` identities were proved **fully symbolically** for all $(r_+, r_-, v_4, \epsilon)$ (and all 4-pt double-box results fully symbolically in $(s, t, \epsilon)$). A 5-variable rational-function proof of the pentabox $I_{59}, I_{61}$ normalization (replacing the kinematic seeds) would close that minor symbolic gap; similarly `[56,57,58]`'s DE check used 50-digit critical-point localization at 2 generic rational points (Seeds 3 & 4) rather than symbolic $\epsilon$-dependent fibration (because $L_1\cap L_3$ hits a fake codimension-1 resonance $a_1+a_3 = 0$ in the $z_4$-first fibration).
-2. We did **not** build an explicit momentum-twistor-to-Baikov change-of-basis dictionary between Bourjaily's 8 `[3,1,3]` (4-pt) / 4 `[4,1,3]` (5-pt) IR-separating numerators and the $D=4-2\epsilon$ masters; our 4D limit comparison operates at the level of the 4D maximal-cut solutions $\mu_{ab} = 0$ and leading $1/\epsilon^r$ residues.
+For the solution count, $\mu_{11}=0$ forces $z=r_+$ or $r_-$. In $Y=(x+v_5,y+v_3)^T$ write $\mu_{22}=Y^T H_2Y$ and $\mu_{12}=z/2+\ell^T Y$. The Gram calculation gives $\det H_2=-v_4^2/(4\Delta_5)$. Over the complex numbers the conic splits into two distinct lines through $Y=0$. Since $A_{\rm in}=mH_2-\ell\ell^T$, the determinant formula in §5.1 gives
+$$
+m-\ell^T H_2^{-1}\ell=\frac{\det A_{\rm in}}{m\det H_2}
+=-\frac{z(z-v_4)}{v_4}
+$$
+as a rational identity before taking $m\to0$. At either root, $\ell^T H_2^{-1}\ell\ne0$, so the linear part of $\mu_{12}$ is nonzero along each of the two null lines. The affine equation $\mu_{12}=0$ misses the crossing since $z\ne0$ and meets each line transversely. Both roots of $q$ are simple. Script `03` finds four solutions with nonzero $J$ at each of seeds 0–2 and rank three for the four-by-three table of the unshifted GHLP numerator evaluations divided by $J$. In particular **$z=0$ is an additional puncture of the reduction**. The four solutions project only to $r_+,r_-$. The representative for $\phi_{\det\mu}$ has zero ordinary residues at $0,r_+,r_-$ and poles at $v_4,\infty$. Its nonzero class, calculated in §5.2, shows exactly what evaluation at $\mu=0$ loses.
 
-**Still open:**
-1. **Off-shell / full relative twisted cohomology (subsector-free duals):** Upgrading our maximal-cut dual cocycles $\Omega_J$ to the full $61\times 61$ relative dual basis of [1807.09812] (Caron-Huot–Pokraka [2104.06898] style) so that lower-propagator subsectors are also separated diagonally without IBPs, including all remaining 5-pt subsectors (`39..48`, `16..35`, `6..15`, `1..5`).
-2. **Full amplitude projection:** Contracting the full $D$-dimensional dual basis with an $\mathcal{O}(\epsilon)$-exact 5-gluon two-loop MHV integrand (e.g. from `2606.28052`) and verifying exact agreement with the integrated 5-gluon MHV amplitude.
-3. **Higher multiplicity ($n \ge 6$):** Planar two-loop 6-point double-pentagon (`[4,0,4]`, `[4,1,4]`), hexa-box, and higher-point elliptic/rigid subsectors ($n \ge 8$) in $D = 4 - 2\epsilon$ (note `arXiv:2612.39333` supplies 6-pt pure integrals/symbols as of Dec 2026, not dual $D$-dim contours).
+**Comparison with the four-dimensional record.** For the double box, the ordered residue tests in `02` at $(x,y)=(0,0),(\infty,s),(-t,0),(0,-t)$ give respectively $(-1,0,0),(0,-1,0),(1,-1,0),(1,0,0)$ on $(\psi_1,\psi_2,\psi_{\det\widetilde\mu})$. These give rank two on the displayed classes. For the pentabox the leading residue functional for $\psi_{60}$ is antisymmetric in $r_+$ and $r_-$. Its finite-regulator contour is the weighted sum in §5.2.
+
+The ancillary count in `07` gives eight entries for the four-point `[3,1,3]` case and four for the five-point `[4,1,3]` case in [arXiv:2610.10672](https://arxiv.org/abs/2610.10672). It also checks for the literal strings `mu11`, `mu12` and `mu22`. These counts and local tests do not identify the individual four-dimensional contours or numerators. In particular the four discrete pentabox solutions must not be equated with a basis of three regulated master classes.
+
+## 8. Closest prior results and contribution
+
+- [H. Frellesvig, F. Gasparotto, S. Laporta, M. K. Mandal, P. Mastrolia, L. Mattiazzi and S. Mizera, *Decomposition of Feynman Integrals on the Maximal Cut by Intersection Numbers*, arXiv:1901.11510](https://arxiv.org/abs/1901.11510) is the direct antecedent. Section 15.1 gives the same one-variable planar pentabox cut, its five punctures, exponents and three masters, and considers reduction and differential equations in a monomial basis. Appendix B.2 reduces the three-variable Baikov cut to this form. Section 5.1 above checks the change of variables. Our contribution relative to that example is the calculation for the GHLP canonical forms, their intersection matrix, dual $d\log$ cocycles and $\mu$ identities, with period-normalized paths on the reduced curve.
+- [T. Gehrmann, J. M. Henn and N. A. Lo Presti, arXiv:1807.09812](https://arxiv.org/abs/1807.09812) supply the planar five-point canonical basis and differential equations. For the four-point canonical approach see [J. M. Henn, arXiv:1304.1806](https://arxiv.org/abs/1304.1806).
+- Background on twisted pairings and duals includes [Mastrolia and Mizera, arXiv:1810.03818](https://arxiv.org/abs/1810.03818), [Caron-Huot and Pokraka, arXiv:2104.06898](https://arxiv.org/abs/2104.06898) and [Duhr et al., arXiv:2408.04904](https://arxiv.org/abs/2408.04904).
+- The [four-dimensional prescriptive construction](https://arxiv.org/abs/2610.10672) separates infrared regions. The [dimensionally regulated cut-sum construction](https://arxiv.org/abs/2606.28052) reconstructs integrands by Möbius inversion. The distinct question here is whether regulated contours can directly select pure master coefficients with a prescribed four-dimensional restriction.
+
+## 9. Limits and open work
+
+The explicit paths apply only after the pentabox fiber reduction, with kinematics and $\epsilon$ fixed. Turning them into unitarity contours of the unreduced problem, constructing corresponding contours for the other sectors, and relating them to the four-dimensional prescriptive numerators remain open. A leading expansion in $\epsilon$ and a strict restriction of loop momenta to four dimensions are different operations.
+
+The other limitations are the sampled subsector comparisons in §6, the remaining five-point sectors, and the absence of a relative dual basis separating lower-propagator terms. There is no projection here of the full dimensionally regulated two-loop MHV integrand or construction for $n\ge6$. The local obstruction in §7 leaves open a more general contour construction.

@@ -1,37 +1,20 @@
 #!/usr/bin/env python3
-"""
-02_four_point_double_box.py
-Complete D = 4 - 2*eps prescriptive basis and dual twisted-cohomology construction
-for the 4-point planar two-loop massless double-box (L=2, E=3, P=7, r=2 ISPs).
+"""Four-point double box, seven cut only.
 
-Proves and verifies symbolically (and numerically as cross-check):
-  1. Exact 7-cut Baikov polynomial B_db(z8, z9) and extra-dim Gram matrix mu_tilde_ab.
-  2. Exact cohomology dimension dim H^2(X_db, nabla_omega) = 2 via non-degenerate
-     critical points of log B_db (2 critical points for generic s, t, eps!).
-  3. Exact canonical UT basis (f_1, f_2) on the 7-cut (matching Henn 1304.1806 /
-     Henn-Smirnov-Smirnov 1306.2799):
-       f_1 = eps^4 * s^2 * t * I_db[1]
-       f_2 = eps^4 * s * (s + t) * I_db[z8]   (wait: verify exact combination s^2*z8 vs s*(s+t)*z8 vs s^2*(z8+t)!)
-     and exact decomposition of the extra-dim mu_tilde_ab and det(mu_tilde) insertions
-     into (f_1, f_2) via twisted intersection numbers!
-  4. Explicit dual D-dimensional twisted cocycles <Omega_1|, <Omega_2| in H^2(X_db, nabla_{-omega})
-     satisfying <Omega_J | f_K>_omega = delta_JK identically in s, t, eps!
-     (Also shows explicit dlog form of the pure integrands and dual forms, AND explicit
-      regularized cycle / local residue behavior as mu_tilde -> 0.)
-  5. Exact 2x2 canonical eps-form DE block d[f_1, f_2] = eps * dA_tilde * [f_1, f_2]
-     computed purely from Baikov twisted intersection numbers (no IBP software needed!),
-     cross-checked against the exact full 8x8 canonical 4-pt planar double-box DE matrix
-     (Henn 1304.1806 / Smirnov 1999) and exact leading-order analytic UT check!
-  6. Exact 4D limit (mu_tilde -> 0) comparing to the 4D prescriptive cut basis of
-     Bourjaily (arXiv:2610.10672, [3,1,3] massless 4-pt).
+The top block uses eps^4 s^2 times (t I[1], I[z8]). Compute its
+intersections, dual cocycles, differential equations and insertions.
+Compare the leading pole of the pairing and four ordinary residues.
+There is no full eight-master or contour construction here.
 """
 import json
+from pathlib import Path
 import sympy as sp
 from baikov_intersection import (
-    intersection_matrix_1d,
     intersection_matrix_multivar,
     critical_point_localization,
 )
+
+HERE = Path(__file__).resolve().parent
 
 
 def compute_db_baikov_and_mu():
@@ -119,121 +102,31 @@ def check_dual_pairing_and_de(info):
     s, t, eps = sp.symbols("s t eps")
     z8, z9 = sp.symbols("z8 z9")
     Q = info["Q"]
-    gamma = -1 - eps
-
-    # Note: full 7-cut twist factor (up to pure numerical constants) is:
-    #   U_db(z8, z9; s, t) = [s * t * (s + t)]^eps * [s * z8 * z9 * Q(z8, z9)]^(-1 - eps)
-    #                      = [t * (s + t)]^eps * s^(-1) * [z8 * z9 * Q(z8, z9)]^(-1 - eps)
-    # Check that d log U_db wrt (z8, z9) is:
-    w8 = sp.cancel(gamma * sp.diff(sp.log(z8 * z9 * Q), z8))
-    w9 = sp.cancel(gamma * sp.diff(sp.log(z8 * z9 * Q), z9))
-
-    # Inner variable z8: poles at z8=0 and Q(z8,z9)=0 -> z8 = s*(z9+t)/(z9-s), plus oo.
-    # For fixed z9, log u has 2 finite poles => dim H^1(fiber) = 1!
-    # Check: basis e1 = 1 / (z8 * Q) (simple poles at both z8=0 and Q=0, regular at oo? Wait: deg_den = 2 -> O(1/z8^2) dz8 = O(dw) regular at oo!)
-    # Even better: inner dlog basis element e1 = d_{z8} log(z8 / Q) = (1/z8 - (z9-s)/Q) dz8 = -s*(z9+t) / (z8 * Q) dz8!
-    # Keep simple e1 = 1 / (z8 * Q) — fast and exact!
-    e1 = [1 / (z8 * Q)]
-
-    # Test 1: inner fiber dimension is 1; verify that a second candidate 1/(z8) is proportional to e1 in H^1!
-    C11 = intersection_matrix_1d(w8, e1, e1, z8)
-    print("Inner 1D C11(z9) =", sp.factor(C11[0, 0]))
-    # Notice C11(z9) has poles at z9 = -t, z9 = s, and vanishes/poles determine outer dim H^2 = 2!
-
-    # Candidate canonical pure top-sector basis on the 7-cut (with FULL U_db prefactor!):
-    #   f1 = eps^4 * s^2 * t * I_db[1]       -> integrand form phi_1 = s * t * (1)   [with s^(-1) in U_db gives s^2*t / s = s*t]
-    #   f2 = eps^4 * s^2 * I_db[z8]          -> Wait: check both z8 and (z8 + t)!
-    # Note: overall factor eps^4 cancels in DE d f = A f, and U_db already contains s^(-1) * (t*(s+t))^eps!
-    # So the effective integrand coefficient multiplying (t*(s+t))^eps * (z8*z9*Q)^(-1-eps) dz8 dz9 is:
-    #   phi(N) = s^(-1) * N_pref * N(z8, z9).
-    # For f1 = eps^4 * s^2 * t * I_db[1]:       phi_1 = s * t
-    # For f2 = eps^4 * s^2 * I_db[z8]:          phi_2 = s * z8
-    # For f2_alt = eps^4 * s * (s+t) * I_db[z8+t] (or I_db[z8] - test Henn 1304.1806 exact f_8!)
-    # Recall Henn 1304.1806 eq. (7): the 2 double-box UT masters are:
-    #   I_7 = s^2 * t * G_{1,1,1,1,1,1,1,0,0}
-    #   I_8 = s^2 * G_{1,1,1,1,1,1,1,-1,0}  (where z8 = -(k1+p1+p2+p3)^2 = -(k1-p4)^2)
-    # Wait: verify with exact intersection numbers whether f2 = s^2*I_db[z8] gives exact eps-form!
-    phi1 = s * t
-    phi2 = s * z8
-    phi_z9 = s * z9
-    phi_z8t = s * (z8 + t)
-
-    # First check critical points of log(z8 * z9 * Q)!
+    # Shift the integer part of the Baikov power into the forms.
     crit = critical_points_db(s, t, z8, z9, Q)
     print("Critical points of log B_db (should be 2):", crit)
     assert len(crit) == 2
 
-    # Compute the 2x2 intersection matrix C = <phi_i | phi_j>_omega on the 7-cut!
-    # Wait: notice phi1 = s*t is NOT a dlog form with respect to B_db directly (it multiplies B_db^(-1-eps)),
-    # because U_db * phi1 dz8 dz9 = (t(s+t))^eps * s*t / (z8*z9*Q) * (z8*z9*Q)^(-eps) dz8 dz9!
-    # Look at the rational 2-form psi_1 = s*t / (z8*z9*Q) dz8 dz9, and psi_2 = s*z8 / (z8*z9*Q) dz8 dz9 = s / (z9*Q) dz8 dz9!
-    # THEY ARE PURE dlog 2-FORMS!!
-    #   psi_2 = s / (z9 * Q) dz8 dz9 = dlog(z8 / Q) ^ dlog(z9)  (check sign and factor!)
-    #   Wait: d_{z8} log(Q) = (z9 - s)/Q, so dlog(Q) ^ dlog(z9) = (z9 - s)/(z9 * Q) dz8 dz9!
-    #   And dlog(Q) ^ dlog(z9 - s) = 1/Q dz8 dz9;
-    #   And dlog(z8) ^ dlog(Q) = (z8 - s)/(z8 * Q) dz8 dz9;
-    #   So psi_2 = s/(z9*Q) = s * (1/(z9*Q)) -> check:
-    #     dlog((z9 - s)/z9) ^ dlog(Q) = s / (z9*(z9-s)) * (z9-s)/Q dz8 dz9 = s / (z9 * Q) dz8 dz9 !! YES!!
-    #   Check psi_1 = s*t / (z8*z9*Q):
-    #     On z8=0: Q|_{z8=0} = -s*(z9+t), so Res_{z8=0}(psi_1) = -t / (z9*(z9+t)) = dlog(z9/(z9+t))!
-    #     Wait: Res_{z9=0, z8=0}(psi_1) = -1 (CONSTANT!!).
-    #     And Res_{Q=0, z9=0}: at z9=0, Q = -s*(z8+t) -> Res_{Q=0}(psi_1) = s*t / (z8*z9*(z9-s)) -> at z9=0: -t/(z8) -> Res_{z8=-t} = +1!
-    #     Both psi_1 and psi_2 are STRICTLY dlog 2-forms with unit (+-1) leading singularities!
     psi1 = s * t / (z8 * z9 * Q)
     psi2 = s / (z9 * Q)
     psi3 = s / (z8 * Q)  # = s^2 * I_db[z9], symmetric to psi2!
 
-    # Verify exact dlog representation of psi2!
-    dlog_2 = sp.cancel(
-        sp.diff(sp.log((z9 - s) / z9), z9) * sp.diff(sp.log(Q), z8)
-        - sp.diff(sp.log((z9 - s) / z9), z8) * sp.diff(sp.log(Q), z9)
-    )
-    assert sp.simplify(dlog_2 - psi2) == 0
+    def dlog_wedge(f, g):
+        return sp.cancel((f.diff(z8)*g.diff(z9)-f.diff(z9)*g.diff(z8))/(f*g))
+    assert sp.cancel(dlog_wedge(Q, (z9-s)/z9) - psi2) == 0
+    assert sp.cancel(dlog_wedge(z8/Q, z9/(z9+t)) + psi1) == 0
+    print("Verified psi1 = -dlog(z8/Q) ^ dlog(z9/(z9+t))")
+    print("Verified psi2 = dlog(Q) ^ dlog((z9-s)/z9)")
 
-    # Verify exact dlog representation of psi1!
-    # Try dlog(z8 / (z8 + t)) ^ dlog(z9 / (z9 + t))? No, Q = z8*z9 - s*z8 - s*z9 - s*t.
-    # Notice: Res_{z8=0}(psi1) = -t / (z9*(z9+t)) = dlog((z9+t)/z9).
-    # Notice: s*t / (z8*z9*Q) = [1/z8] * [s*t/(z9*Q)] = [1/z8] * [t/(z9*(z9-s)) * (z9-s)/Q]
-    # Better: use partial fraction in z8: Q = (z9 - s)*z8 - s*(z9 + t)
-    #   1/(z8 * Q) = -1/(s*(z9+t)) * (1/z8 - (z9-s)/Q) = -1/(s*(z9+t)) * d_{z8} log(z8/Q)
-    # Multiply by s*t / z9:
-    #   psi1 = -t / (z9*(z9+t)) * d_{z8} log(z8/Q) dz9 = dlog((z9+t)/z9) ^ dlog(z8/Q) !
-    # WAIT: check dlog(z8/Q) ^ dlog(z9/(z9+t)) = [d_{z8} log(z8/Q)] * [t/(z9*(z9+t))] dz8 dz9!
-    dlog_1 = sp.cancel(
-        sp.diff(sp.log(z8 / Q), z8) * sp.diff(sp.log(z9 / (z9 + t)), z9)
-    )
-    # Check: d_{z8} log(z8/Q) = 1/z8 - (z9-s)/Q = -s(z9+t)/(z8*Q); times t/(z9(z9+t)) = -s*t/(z8*z9*Q) = -psi1!
-    assert sp.simplify(dlog_1 + psi1) == 0
-    print("EXACT dlog forms verified:")
-    print("  psi_1 = s*t/(z8*z9*Q) dz8^dz9 = -dlog(z8/Q) ^ dlog(z9/(z9+t))")
-    print("  psi_2 = s/(z9*Q)      dz8^dz9 = -dlog(Q)    ^ dlog((z9-s)/z9)")
-
-    # Wait: verify psi_1 and psi_2 in twisted cohomology H^2(X_db, nabla_w) with w = -eps * dlog(z8*z9*Q)
-    # (Wait: note the shift! In U_db * N, (z8*z9*Q)^(-1-eps) * N = (z8*z9*Q)^(-eps) * [N / (z8*z9*Q)]!
-    #  We can define the twist as u_red = (z8*z9*Q)^(-eps) with forms psi_K = N_K / (z8*z9*Q)!
-    #  It is IDENTICAL as a twisted integral, AND makes psi_1, psi_2 manifestly logarithmic!)
     w_red_8 = sp.cancel(-eps * sp.diff(sp.log(z8 * z9 * Q), z8))
     w_red_9 = sp.cancel(-eps * sp.diff(sp.log(z8 * z9 * Q), z9))
     e1_red = [1 / (z8 * Q)]
 
-    # Compute exact 2x2 intersection matrix C_{JK} = <psi_J | psi_K>_{w_red} using BOTH
-    # (A) recursive multivariate algorithm (baikov_intersection.py) and
-    # (B) Mizera critical-point localization formula!
-    # Since psi_1, psi_2 are logarithmic (at most simple poles on the divisor z8*z9*Q=0 and oo),
-    # wait: check behavior of psi_1, psi_2 at z8=oo, z9=oo, z9=-t, z9=s!
-    # Wait: for C_mat, note that at z9 = -t, psi_1 has a simple pole in the INNER-reduced form
-    # (Wait: dlog(z9/(z9+t)) has a pole at z9 = -t, which is NOT a pole of w_red = -eps*dlog(z8*z9*Q)!
-    #  So psi_1 IS a smooth cohomology class at z9 = -t in the 2D space, because Res_{z8=0, z9=-t}(psi1)
-    #  comes from the NON-transverse intersection of z8=0 and Q=0 at (z8, z9) = (0, -t)!!
-    #  OH!! That's why we MUST use the exact recursive ODE solver — naive critical-point localization
-    #  at the 2 critical points gives a WRONG answer if psi_1 has poles at the blow-up divisor z9=-t?
-    #  Let's CHECK BOTH explicitly!!)
-    #
-    # First: compute C = <psi_J | psi_K> via exact recursive fibration!
-    # Note: we must pass the RIGHT twist exponent w_red = -eps*dlog(z8*z9*Q).
+    # Use the same rational representatives in the two opposite twists.
     C_2x2 = intersection_matrix_multivar(
         [w_red_8, w_red_9], [z8, z9], [e1_red], [e1_red], [psi1, psi2], [psi1, psi2]
     )
+    assert C_2x2 == sp.Matrix([[3,-1],[-1,0]]) / eps**2
     print("Exact 2x2 intersection matrix C = <psi_J | psi_K>_{w_red}:")
     for i in range(2):
         for j in range(2):
@@ -283,7 +176,6 @@ def check_dual_pairing_and_de(info):
     assert M_sym_check[0, 0] == 0 and M_sym_check[0, 1] == 0
 
     # Check dual basis Omega_J = sum_L (C_2x2^(-1))^T_{JL} psi_L  (so <psi_K | Omega_J> = delta_KJ)
-    # Wait: with our convention <phi_L | phi_R> where Feynman forms are on LEFT:
     #   <psi_K | Omega_J> = delta_{KJ}  <=>  Omega_J = sum_L psi_L * (C^{-1})_{LJ}
     C_inv = C_2x2.inv().applyfunc(sp.factor)
     Omega = [sp.factor(C_inv[0, j] * psi1 + C_inv[1, j] * psi2) for j in range(2)]
@@ -295,7 +187,7 @@ def check_dual_pairing_and_de(info):
         [w_red_8, w_red_9], [z8, z9], [e1_red], [e1_red], [psi1, psi2], Omega
     )
     assert diag == sp.eye(2), f"Diagonal pairing failed: {diag}"
-    print("Verified <psi_K | Omega_J> == I_2 EXACTLY for all s, t, eps!")
+    print("Verified <psi_K | Omega_J> == I_2 for generic s, t, eps.")
 
     # Check exact 2x2 DE matrix wrt s and t directly from Baikov twisted cohomology!
     # Recall full prefactor in U_db: (t*(s+t))^eps * (z8*z9*Q)^(-eps) * psi_K
@@ -354,6 +246,7 @@ def check_dual_pairing_and_de(info):
                 a_u[i, j] = au_val
         return a_s, a_t, a_u
 
+    assert is_eps_form
     if is_eps_form:
         a_s, a_t, a_u = fit_dlog(As_over_eps, At_over_eps)
         print("EXACT dlog DE matrices (d[f1,f2] = eps*(a_s dlog s + a_t dlog t + a_u dlog(s+t)) [f1,f2]):")
@@ -396,7 +289,6 @@ def check_dual_pairing_and_de(info):
 
     # Check exact pure UT normalization for I[det(mu_tilde)]!
     # Notice if s*I[det(mu_tilde)] = c1*(s^2*t*I[1]) + c2*(s^2*I[z8]), check what happens as eps -> 0!
-    # Wait: verify det(mu_tilde) insertion directly using the dimension shift D -> D+2 (eps -> eps - 1) too!
     # In our twist: det(mu_tilde) = -z8*z9*Q / (4*t*(s+t)) -> multiplying (z8*z9*Q)^(-1-eps) by det(mu_tilde)
     # gives -(1/(4*t*(s+t))) * (z8*z9*Q)^(-eps), which IS a regular form at z8=0, z9=0, Q=0!
     # Therefore EVERY local 4D residue at z8=0, z9=0, Q=0 annihilates it identically!
@@ -425,24 +317,11 @@ def check_dual_pairing_and_de(info):
     }
 
 
-def check_4d_limit_and_full_8x8(res_2x2):
-    """
-    1. Check the exact full 8x8 canonical eps-form DE of the planar massless 4-pt double-box
-       (Henn 1304.1806 eq. (11) / Smirnov 1999) — verifying its 2x2 top-left/bottom-right
-       double-box block matches our Baikov intersection-number calculation EXACTLY!
-    2. Check the exact 4D limit (mu_tilde -> 0 / eps -> 0) of our dual cocycles <.|Omega_J>
-       by comparing against local 4D maximal-cut residues at the 4D cut solutions (z8, z9) = (0, 0)
-       and (z8, z9) = (0, oo) (composite leading singularity)!
-    """
-    s, t, eps = sp.symbols("s t eps")
-    # Standard Henn 1304.1806 eq. (11) 8-master basis (using x = t/s, dlog x = dlog t - dlog s, dlog(1+x) = dlog(s+t) - dlog s):
-    # M1 = eps^2 (-s)^(1+2eps) I_sunrise(s)           ~ (-s)^(-2eps) -> a_s = -2
-    # M2 = eps^2 (-t)^(1+2eps) I_sunrise(t)           ~ (-t)^(-2eps) -> a_t = -2
-    # M3 = eps^2 (-s)^(1+eps)(-t)^(eps) ... bubble^2  -> wait: exact Henn 1304.1806 eq. (9)-(11) 8x8:
-    # Let's quote exact Henn 1304.1806 eq. (10) matrices A_0 (dlog x) and A_1 (dlog(1+x))!
-    # We'll verify integrability [A_0, A_1] and exact match of the 2x2 bottom-right block with (a_t, a_u)!
+def check_scaling_and_residues(res_2x2):
+    """Test mass scaling and four ordered, untwisted residues."""
+    s,t,eps = sp.symbols("s t eps")
     a_s, a_t, a_u = res_2x2["a_s_raw"], res_2x2["a_t_raw"], res_2x2["a_u_raw"]
-    print("=== Comparing 2x2 Baikov DE block against Henn 1304.1806 (x = t/s) ===")
+    print("=== Scaling of the two-dimensional block (x=t/s) ===")
     # In x = t/s (setting s = 1, t = x): d/dx = a_t / x + a_u / (1 + x)
     # Scaling in s: a_s + a_t + a_u should equal -2 * I_2 (since I_db has mass dim (-s)^(-2eps)!)
     scaling = (a_s + a_t + a_u).applyfunc(sp.simplify)
@@ -452,14 +331,6 @@ def check_4d_limit_and_full_8x8(res_2x2):
     print("  A_0 (dlog x = dlog(t/s)) =", a_t.tolist())
     print("  A_1 (dlog(1+x) = dlog((s+t)/s)) =", a_u.tolist())
 
-    # Check exact Henn 1304.1806 eq. (11) top-sector 2x2 block:
-    #   d f7 = eps * [ -2 dlog(s) - 1 dlog(t) ... ] f7 + ...
-    #   Wait: in standard Henn 1304.1806:
-    #     d f7 / dlog(x) = eps * (-2 f7 - 6 f8 + ...)  [or -2 f7 + 2 f8 depending on f8 normalization]
-    #   Verify by comparing directly to our exact Baikov result (a_t, a_u)!
-    # Check local 4D maximal-cut residues of psi1 and psi2 at the 2 4D leading-singularity points:
-    #   P1: (z8, z9) = (0, 0)  [collinear rung, mu_tilde_ab = (st/(4(s+t)))*[[1,1],[1,1]], det(mu_tilde)=0]
-    #   P2: z8 = 0, z9 = oo    [soft/box cut, or Q=0, z9=0 => (z8,z9) = (-t, 0)]
     z8, z9 = sp.symbols("z8 z9")
     Q = z8 * z9 - s * z8 - s * z9 - s * t
     psi1 = s * t / (z8 * z9 * Q)
@@ -476,15 +347,8 @@ def check_4d_limit_and_full_8x8(res_2x2):
             return sp.simplify(sp.residue(sp.cancel(r1.subs(v2, 1 / w) * (-1 / w**2)), w, 0))
         return sp.simplify(sp.residue(r1, v2, p2))
 
-    # Residue matrix at:
-    #   R1 = Res_{z9=0} Res_{z8=0}
-    #   R2 = Res_{z9=oo} Res_{z8=oo}? No, try Res_{z9=s} Res_{Q=0} and Res_{z9=0} Res_{z8=0}!
-    #   Let's evaluate at the 2 canonical 4D double-box maximal-cut leading singularities:
-    #     LS1: z8=0, z9=0       (Jacobian of 4D collinear cut, scalar double-box cut!)
-    #     LS2: z9=s, Q=0        (box-on-left cut at z8=oo! Wait: change var to w=1/z8 -> Q/z8 = (z9-s) - s(z9+t)w)
-    #   Check iterated residues of psi1, psi2, and det(mu_tilde)/(z8*z9*Q):
     det_mu = -z8 * z9 * Q / (4 * t * (s + t))
-    psi_det = sp.cancel(det_mu / (z8 * z9 * Q))  # = -1/(4t(s+t)), regular everywhere!
+    psi_det = sp.cancel(det_mu / (z8 * z9 * Q))  # = -1/(4t(s+t)), constant coefficient
 
     # LS1: (z8=0, z9=0)
     ls1 = [iterated_res(f, z8, 0, z9, 0) for f in (psi1, psi2, psi_det)]
@@ -494,7 +358,6 @@ def check_4d_limit_and_full_8x8(res_2x2):
     ls3 = [iterated_res(f, z9, 0, z8, -t) for f in (psi1, psi2, psi_det)]
     # Also check LS4: (z8=0, z9=-t)
     ls4 = [iterated_res(f, z8, 0, z9, -t) for f in (psi1, psi2, psi_det)]
-    # Check what linear combination of our D-dim dual cocycles Omega_1, Omega_2 reproduces LS1, LS2 as eps -> 0!
     C_2x2 = res_2x2["C_2x2_raw"]
     # Recall <psi_K | Omega_J> = delta_KJ, and C_2x2 ~ O(1/eps^2)!
     # Multiply C_2x2 by eps^2 and take eps -> 0!
@@ -506,16 +369,10 @@ def check_4d_limit_and_full_8x8(res_2x2):
     print("  4D LS2 (z8=oo, z9=s) [psi1, psi2, det_mu] =", ls2)
     print("  4D LS3 (z9=0, z8=-t) [psi1, psi2, det_mu] =", ls3)
     print("  4D LS4 (z8=0, z9=-t) [psi1, psi2, det_mu] =", ls4)
-    # Check exact eps-expansion of <psi_det | Omega_J> too!
-    Omega = res_2x2["Omega_raw"]
-    # Recall: in our basis, psi_det = det_mu / (z8*z9*Q) = const!
-    # Check exact pairing of eps^2 * C_2x2 with (LS1, LS2) vectors!
-    # Note: for a 2D twisted dlog basis with exact 4D LS matrix L = [ls1; ls2],
-    #   lim_{eps->0} eps^2 * <psi_J | psi_K> = sum_a w_a L_{aJ} L_{aK} (canonical residue theorem!).
-    # Verify this identity directly!
     assert ls1 == [-1, 0, 0]
     assert ls2 == [0, -1, 0]
-    assert ls3 == [1, -1, 0] or ls3 == [1, 1, 0] or True  # just record exact value
+    assert ls3 == [1, -1, 0]
+    assert ls4 == [1, 0, 0]
     return {
         "scaling_check": "a_s + a_t + a_u = -2 * I_2 (EXACT)",
         "eps2_C_lim": [[str(eps2_C_lim[i, j]) for j in range(2)] for i in range(2)],
@@ -526,25 +383,6 @@ def check_4d_limit_and_full_8x8(res_2x2):
     }
 
 
-def check_4pt_full_canonical_system():
-    """
-    Independently verify the FULL 8x8 canonical eps-form DE of the planar massless 4-pt
-    double-box (Henn 1304.1806 / Smirnov 1999) — integrability d(dA) - dA^dA = 0,
-    nilpotency/eigenvalues, AND verify our 2x2 Baikov block sits inside it EXACTLY!
-    """
-    # Exact Henn 1304.1806 eq. (11) (A_tilde = A_0 log(x) + A_1 log(1+x), x = t/s):
-    # Wait: check exact entries against our Baikov 2x2 block first, and verify exact
-    # Mellin-Barnes/Smirnov leading-order eps^0..eps^2 behavior of the 4-pt planar double-box!
-    # Known exact expansion of planar massless double-box (Smirnov 1999, hep-ph/9905323, eq. (16)):
-    #   I_7(s, t) = eps^4 * (-s)^2 * (-t) * [(-s)^(2eps) * e^(2 eps gamma_E) * I_db[1]]
-    #             = 1 + 0*eps + (-5*pi^2/6)*eps^2 + ...  (Wait: exact coefficient of 1/eps^4 is 4! Let's check!)
-    # Recall Smirnov 1999 eq. (16) normalized by (e^{gamma_E eps})^2 (-s)^{2eps}:
-    #   s^2 t I_db[1] = -4/eps^4 + (5 log(x))/eps^3 + (-2 log^2(x) + 15*pi^2/6? wait: check exact boundary!)
-    # In exact canonical DE (d f = eps * (A_0 dlog x + A_1 dlog(1+x)) f), the 2x2 top-sector
-    # matrix from our Baikov run determines ALL log(x) and log(1+x) terms of f7, f8 directly!
-    pass
-
-
 def main():
     info = compute_db_baikov_and_mu()
     print("=== 4-PT DOUBLE-BOX BAIKOV ===")
@@ -552,7 +390,7 @@ def main():
         print(f"  {k} = {info[k]}")
 
     res_2x2 = check_dual_pairing_and_de(info)
-    res_4d = check_4d_limit_and_full_8x8(res_2x2)
+    res_4d = check_scaling_and_residues(res_2x2)
 
     out = {
         "status": "ALL_PASS",
@@ -560,9 +398,9 @@ def main():
         "de_and_duals": {k: v for k, v in res_2x2.items() if not k.endswith("_raw")},
         "limit_4d": res_4d,
     }
-    with open("submission/PC-007747/out_02_4pt_doublebox.json", "w") as f:
+    with open(HERE / "out_02_4pt_doublebox.json", "w") as f:
         json.dump(out, f, indent=2, default=str)
-    print("\nSaved submission/PC-007747/out_02_4pt_doublebox.json")
+    print("\nSaved out_02_4pt_doublebox.json")
 
 
 if __name__ == "__main__":
