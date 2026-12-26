@@ -1,0 +1,14 @@
+SELFTEST surface partition, zero hits, empty reference and merge OK
+SELFTEST Y12 addition_theorem max_rel_err=4.46e-15
+SELFTEST mW: force_max_rel=7.28e-09 virial_rel=3.23e-09
+CRYST mW Ih(N=144): U=-12.2716 rho=0.928 Ic=0 Ih=144 Q12=144(>=12:144) I0_ring=0 I0_Q12=0 iso5=0 qtet=1.000
+CRYST mW Ic(N=216): U=-12.2772 rho=0.930 Ic=216 Ih=0 Q12=216(>=12:216) I0_ring=0 I0_Q12=0 iso5=0 qtet=1.000
+CRYST mW Ice0(N=216): U=-12.1719 rho=1.001 Ic=0 Ih=0 Q12=216(>=12:216) I0_ring=216(4a=72,8i=144) I0_qt08=216 I0_Q12=216 iso5=0 maxC0=216 qtet=0.984
+SELFTEST ML-mW: force_max_rel=4.77e-08 virial_rel=1.15e-08
+CRYST ML-mW Ih(N=144): U=-12.1301 rho=0.928 Ic=0 Ih=144 Q12=144(>=12:144) I0_ring=0 I0_Q12=0 iso5=0 qtet=1.000
+CRYST ML-mW Ic(N=216): U=-12.1319 rho=0.930 Ic=216 Ih=0 Q12=216(>=12:216) I0_ring=0 I0_Q12=0 iso5=0 qtet=1.000
+CRYST ML-mW Ice0(N=216): U=-11.6915 rho=1.001 Ic=0 Ih=0 Q12=216(>=12:216) I0_ring=216(4a=72,8i=144) I0_qt08=216 I0_Q12=216 iso5=0 maxC0=216 qtet=0.984
+SELFTEST ML-BOP: force_max_rel=2.41e-08 virial_rel=1.48e-08
+CRYST ML-BOP Ih(N=144): U=-10.6816 rho=0.928 Ic=0 Ih=144 Q12=144(>=12:144) I0_ring=0 I0_Q12=0 iso5=0 qtet=1.000
+CRYST ML-BOP Ic(N=216): U=-10.6846 rho=0.930 Ic=216 Ih=0 Q12=216(>=12:216) I0_ring=0 I0_Q12=0 iso5=0 qtet=1.000
+CRYST ML-BOP Ice0(N=216): U=-10.3171 rho=1.001 Ic=0 Ih=0 Q12=216(>=12:216) I0_ring=216(4a=72,8i=144) I0_qt08=216 I0_Q12=216 iso5=0 maxC0=216 qtet=0.984

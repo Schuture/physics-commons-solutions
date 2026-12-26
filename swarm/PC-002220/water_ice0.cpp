@@ -1,4 +1,5 @@
-// Fast C++17 MD + 3-tier Ice-0/Ice-I/Q12 analysis + FFS + Committor engine for mW & ML-BOP.
+// C++17 MD + ring/Ice-I/Q12 observables + staged sampling + shooting.
+// The structural labels and Q12 boundaries have limited finite-seed sensitivity.
 //
 // Units (metal):
 //   distance: A, energy: eV, mass: amu (H2O = 18.0153), time: ps
@@ -7,9 +8,10 @@
 //
 // Potentials:
 //   mW    : Molinero & Moore, JPCB 113, 4008 (2009) Stillinger-Weber potential.
+//   ML-mW : Chan et al., Nat. Commun. 10, 379 (2019), Table 3, Stillinger-Weber.
 //   ML-BOP: Chan et al., Nat. Commun. 10, 379 (2019), PMC6342926 Table 3 Tersoff potential.
 //
-// Compile: g++ -O3 -std=c++17 -fopenmp submission/PC-002220/water_ice0.cpp -o .tmp/ice0/water_ice0
+// Compile: g++ -O3 -std=c++17 -fopenmp water_ice0.cpp -o water_ice0
 
 #include <algorithm>
 #include <array>
@@ -19,6 +21,10 @@
 #include <cstdio>
 #include <cstdlib>
 #include <fstream>
+#include <iomanip>
+#include <limits>
+#include <stdexcept>
+#include <filesystem>
 #include <iostream>
 #include <numeric>
 #include <omp.h>
@@ -724,7 +730,8 @@ struct StructStats {
     int n_Q12 = 0, n_Q12_max = 0, n_Q12_12 = 0;
     // Ring topology on 4-NN graph
     int n_I0_ring = 0, n_555566 = 0, n_555766 = 0, n_666666 = 0;
-    int n_iso_5ring = 0;
+    int n_iso_5ring = 0;   // sum of the mixed iso5_flag, no neighbor veto
+    int n_iso5_core = 0, n_I0_ring_core = 0, n_I0_qt08_core = 0, n_I0_Q12_core = 0;
     int n_I0_qt08 = 0;         // I0_ring with q_tet >= 0.80
     int n_I0_Q12 = 0;          // I0_ring AND Q12-crystalline (>12/16)
     int n_I0_Q12_nonI1 = 0;    // I0_Q12 AND NOT CHILL+ Ice I
@@ -738,10 +745,11 @@ struct StructStats {
     // Interfacial shell around max_Q12
     int n_shell_Q12 = 0, n_I0_ring_int_Q12 = 0, n_I0_Q12_in_maxQ12 = 0;
     double qtet_mean = 0.0;
+    std::vector<int> ic_flag, ih_flag, in_max_Q12;
     std::vector<int> ice1_flag, q12_flag, i0_ring_flag, i0_4a_flag, i0_qt08_flag, i0_q12_flag, iso5_flag, in_max_I1;
 };
 
-// Fast helper: get k closest neighbors of every atom (using adaptive radius up to 6.5 A for 16 NN)
+// Search at most 6.2 A for the 16 neighbors used by Q12.
 StructStats analyze_ice_structures(SimBox &box, double r_hb = 3.5, int ring_max = 8,
                                    double qtet_min = 0.0, bool compute_q12 = true, int q12_nconn_min = 13) {
     int N = box.N;
@@ -834,7 +842,9 @@ StructStats analyze_ice_structures(SimBox &box, double r_hb = 3.5, int ring_max 
         for (int m = 0; m < 7; ++m) n2 += std::norm(q3[i][m]);
         q3n[i] = std::sqrt(n2);
     }
-    std::vector<int> is_ic(N, 0), is_ih(N, 0);
+    st.ic_flag.assign(N, 0); st.ih_flag.assign(N, 0);
+    auto &is_ic = st.ic_flag;
+    auto &is_ih = st.ih_flag;
     for (int i = 0; i < N; ++i) {
         if (adj4[i].size() < 4 || q3n[i] < 1e-12) continue;
         int n_stag = 0, n_ecl = 0;
@@ -941,7 +951,10 @@ StructStats analyze_ice_structures(SimBox &box, double r_hb = 3.5, int ring_max 
         } else if (n5 == 3 && n6 == 2 && n7 == 1) {
             st.i0_ring_flag[i] = 1; ++st.n_555766; ++st.n_I0_ring;
         } else if (has5) {
+            // Identical definition in the whole box, core, shell and outside.
+            // A neighbor with an exact ring signature is allowed.
             st.iso5_flag[i] = 1;
+            ++st.n_iso_5ring;
         }
         if (st.i0_ring_flag[i]) {
             if (qtet[i] >= 0.80) { st.i0_qt08_flag[i] = 1; ++st.n_I0_qt08; }
@@ -951,14 +964,6 @@ StructStats analyze_ice_structures(SimBox &box, double r_hb = 3.5, int ring_max 
             }
         }
         if (st.q12_flag[i] && (st.ice1_flag[i] || is_666666[i])) ++st.n_I1_Q12;
-    }
-
-    // Isolated 5-ring (participates in >=1 5-ring, not I0_ring, not bonded to I0_ring)
-    for (int i = 0; i < N; ++i) {
-        if (!st.iso5_flag[i]) continue;
-        bool adj0 = false;
-        for (int j : adjF[i]) if (st.i0_ring_flag[j]) { adj0 = true; break; }
-        if (!adj0) ++st.n_iso_5ring;
     }
 
     // Helper lambda for largest connected component on adjF
@@ -1004,7 +1009,14 @@ StructStats analyze_ice_structures(SimBox &box, double r_hb = 3.5, int ring_max 
     std::vector<int> touch_I1(N, 0);
     if (st.n_I1_max > 0) {
         for (int i = 0; i < N; ++i) {
-            if (st.in_max_I1[i]) { touch_I1[i] = 1; continue; }
+            if (st.in_max_I1[i]) {
+                touch_I1[i] = 1;
+                st.n_iso5_core += st.iso5_flag[i];
+                st.n_I0_ring_core += st.i0_ring_flag[i];
+                st.n_I0_qt08_core += st.i0_qt08_flag[i];
+                st.n_I0_Q12_core += st.i0_q12_flag[i];
+                continue;
+            }
             bool nb = false;
             for (int j : adjF[i]) if (st.in_max_I1[j]) { nb = true; break; }
             if (nb) {
@@ -1026,9 +1038,10 @@ StructStats analyze_ice_structures(SimBox &box, double r_hb = 3.5, int ring_max 
     st.n_c0_ring_max_nonI1 = largest_cc(st.i0_ring_flag, dummy, &touch_I1);
 
     if (compute_q12) {
+        st.in_max_Q12.assign(N, 0);
         st.n_Q12_max = largest_cc(st.q12_flag, root_Q12, nullptr);
         if (root_Q12 >= 0) {
-            std::vector<int> in_max_Q(N, 0);
+            auto &in_max_Q = st.in_max_Q12;
             std::fill(vis.begin(), vis.end(), 0);
             int qh = 0, qt = 0;
             qbuf[qt++] = root_Q12; vis[root_Q12] = 1; in_max_Q[root_Q12] = 1;
@@ -1051,6 +1064,73 @@ StructStats analyze_ice_structures(SimBox &box, double r_hb = 3.5, int ring_max 
     return st;
 }
 
+// The outside region excludes both the largest Ice-I component and its shell.
+struct Partition {
+    int n, core, shell;
+    int outside() const { return n - core - shell; }
+    double enrichment(const Partition &sites) const {
+        if (core < 0 || shell < 0 || outside() < 0 ||
+            core > sites.core || shell > sites.shell || outside() > sites.outside())
+            throw std::logic_error("motif counts violate core/shell/outside partition");
+        if (!sites.shell || sites.outside() <= 0 || !outside())
+            return std::numeric_limits<double>::quiet_NaN();
+        return (double(shell) / sites.shell) / (double(outside()) / sites.outside());
+    }
+};
+
+struct SurfaceFrame {
+    Partition sites, iso5, ring, qt08, q12;
+    int nQ, c0;
+    SurfaceFrame(const StructStats &st, int N) :
+        sites{N, st.n_I1_max, st.n_shell_I1},
+        iso5{st.n_iso_5ring, st.n_iso5_core, st.n_iso5_int},
+        ring{st.n_I0_ring, st.n_I0_ring_core, st.n_I0_ring_int},
+        qt08{st.n_I0_qt08, st.n_I0_qt08_core, st.n_I0_qt08_int},
+        q12{st.n_I0_Q12, st.n_I0_Q12_core, st.n_I0_Q12_int},
+        nQ(st.n_Q12_max), c0(st.n_c0_Q12_max) {}
+    bool eligible(int limit) const {
+        return sites.core >= 5 && sites.core < limit && sites.shell > 0 && sites.outside() > 20;
+    }
+    static void header(std::ostream &o) {
+        for (const char *key : {"N", "iso5", "ring", "qt08", "q12"})
+            for (const char *region : {"", "_core", "_shell", "_outside"})
+                o << "," << key << region;
+        o << ",Qmax,c0";
+    }
+    void write(std::ostream &o) const {
+        for (const Partition &p : {sites, iso5, ring, qt08, q12})
+            o << "," << p.n << "," << p.core << "," << p.shell << "," << p.outside();
+        o << "," << nQ << "," << c0;
+    }
+};
+
+// Each motif has its own number of valid denominators. Zero shell hits with
+// positive outside count are real zeroes. An undefined ratio is never a zero.
+struct Mean {
+    double sum = 0;
+    int n = 0;
+    void add(double x) { if (std::isfinite(x)) { sum += x; ++n; } }
+    void merge(const Mean &other) { sum += other.sum; n += other.n; }
+    double value() const { return n ? sum / n : std::numeric_limits<double>::quiet_NaN(); }
+};
+
+struct SurfaceMeans {
+    Mean ring, qt08, q12, iso5;
+    void add(const SurfaceFrame &f) {
+        ring.add(f.ring.enrichment(f.sites));
+        qt08.add(f.qt08.enrichment(f.sites));
+        q12.add(f.q12.enrichment(f.sites));
+        iso5.add(f.iso5.enrichment(f.sites));
+    }
+    void merge(const SurfaceMeans &o) {
+        ring.merge(o.ring); qt08.merge(o.qt08); q12.merge(o.q12); iso5.merge(o.iso5);
+    }
+    void add_segment(const SurfaceMeans &o) {
+        ring.add(o.ring.value()); qt08.add(o.qt08.value());
+        q12.add(o.q12.value()); iso5.add(o.iso5.value());
+    }
+};
+
 // Track per-segment / per-trajectory Ice-0 statistics (shared between nucleate, liquid_bg, and ffs!)
 struct SegStats {
     int max_c0_ring = 0, max_c0_qt08 = 0, max_c0_4a = 0, max_c0_q12 = 0, max_c0_ring_nonI1 = 0;
@@ -1058,13 +1138,16 @@ struct SegStats {
     int max_c0_q12_i1eq0 = 0;
     int max_i0_ring_int = 0, max_i0_qt08_int = 0, max_i0_4a_int = 0, max_i0_q12_int = 0;
     int max_i0_q12_in_maxq = 0, max_q12 = 0, max_i1 = 0;
-    double esurf_ring_sum = 0.0, esurf_qt08_sum = 0.0, esurf_q12_sum = 0.0, esurf_iso5_sum = 0.0;
+    SurfaceMeans esurf;
+    std::vector<SurfaceFrame> frames; // populated only with --audit 1
     double i0_ring_frac_sum = 0.0, i0_qt08_frac_sum = 0.0, i0_q12_frac_sum = 0.0, iso5_frac_sum = 0.0, q12_frac_sum = 0.0;
     int n_esurf_obs = 0, n_obs = 0;
     double t_c0_q12_ge1 = -1.0, t_c0_q12_ge2 = -1.0, t_c0_q12_ge4 = -1.0;
     double t_c0_qt08_ge4 = -1.0, t_c0_qt08_ge6 = -1.0, t_c0_4a_ge2 = -1.0, t_i1_ge10 = -1.0;
 
-    void update(const StructStats &st, int N, double t_ps, int i1_B) {
+    void update(const StructStats &st, int N, double t_ps, int i1_B, bool audit = false) {
+        SurfaceFrame f(st, N);
+        if (audit) frames.push_back(f);
         if (st.n_I1_max > max_i1) max_i1 = st.n_I1_max;
         if (st.n_Q12_max > max_q12) max_q12 = st.n_Q12_max;
         if (st.n_c0_ring_max > max_c0_ring) max_c0_ring = st.n_c0_ring_max;
@@ -1086,16 +1169,8 @@ struct SegStats {
             if (st.n_I0_qt08_int > max_i0_qt08_int) max_i0_qt08_int = st.n_I0_qt08_int;
             if (st.n_I0_4a_int > max_i0_4a_int) max_i0_4a_int = st.n_I0_4a_int;
             if (st.n_I0_Q12_int > max_i0_q12_int) max_i0_q12_int = st.n_I0_Q12_int;
-            int nb = N - st.n_I1_max - st.n_shell_I1;
-            if (nb > 20) {
-                double c_ring = (double)(st.n_I0_ring - st.n_I0_ring_int) / nb;
-                double c_qt08 = (double)(st.n_I0_qt08 - st.n_I0_qt08_int) / nb;
-                double c_q12  = (double)(st.n_I0_Q12 - st.n_I0_Q12_int) / nb;
-                double c_iso5 = (double)(st.n_iso_5ring - st.n_iso5_int) / nb;
-                if (c_ring > 1e-6) esurf_ring_sum += ((double)st.n_I0_ring_int / st.n_shell_I1) / c_ring;
-                if (c_qt08 > 1e-6) esurf_qt08_sum += ((double)st.n_I0_qt08_int / st.n_shell_I1) / c_qt08;
-                if (c_q12  > 1e-6) esurf_q12_sum  += ((double)st.n_I0_Q12_int / st.n_shell_I1) / c_q12;
-                if (c_iso5 > 1e-6) esurf_iso5_sum += ((double)st.n_iso5_int / st.n_shell_I1) / c_iso5;
+            if (f.eligible(i1_B)) {
+                esurf.add(f);
                 ++n_esurf_obs;
             }
         }
@@ -1138,10 +1213,7 @@ struct SegStats {
         max_i0_q12_in_maxq = std::max(max_i0_q12_in_maxq, o.max_i0_q12_in_maxq);
         max_q12 = std::max(max_q12, o.max_q12);
         max_i1  = std::max(max_i1,  o.max_i1);
-        esurf_ring_sum += o.esurf_ring_sum;
-        esurf_qt08_sum += o.esurf_qt08_sum;
-        esurf_q12_sum  += o.esurf_q12_sum;
-        esurf_iso5_sum += o.esurf_iso5_sum;
+        esurf.merge(o.esurf);
         i0_ring_frac_sum += o.i0_ring_frac_sum;
         i0_qt08_frac_sum += o.i0_qt08_frac_sum;
         i0_q12_frac_sum  += o.i0_q12_frac_sum;
@@ -1160,6 +1232,7 @@ struct SegStats {
     }
 };
 
+#ifndef ICE0_LIBRARY
 static std::vector<int> parse_int_list(const std::string &s) {
     std::vector<int> out;
     std::stringstream ss(s);
@@ -1175,10 +1248,12 @@ int main(int argc, char **argv) {
     int N_box = 1000, n_steps = 20000, eq_steps = 5000, stride = 250;
     int n_runs = 20, threads = 2, i1_B = 100, i1_A = 0, n_shots = 40;
     int ffs_M0 = 40, ffs_n0_max_steps = 200000, ffs_max_seg = 120000, q12_min = 13, use_npt = 1;
+    bool audit = false;
     uint64_t seed = 42;
     for (int i = 1; i + 1 < argc; i += 2) {
         std::string k = argv[i], v = argv[i + 1];
         if (k == "--mode") mode = v;
+        else if (k == "--audit") audit = std::stoi(v) != 0;
         else if (k == "--model") model = v;
         else if (k == "--rc") rc_name = v;
         else if (k == "--lams") lam_str = v;
@@ -1212,6 +1287,29 @@ int main(int argc, char **argv) {
     bool npt = (use_npt != 0);
 
     if (mode == "selftest") {
+        // Synthetic reference-region regression: 12 core + 10 shell + 100
+        // outside, with 6 + 8 + 75 mixed sites. A second observation has
+        // zero outside hits. A third has no eligible core.
+        {
+            StructStats s;
+            s.n_I1_max=12; s.n_shell_I1=10;
+            s.n_iso5_core=6; s.n_iso5_int=8; s.n_iso_5ring=89;
+            s.n_I0_ring=11; s.n_I0_ring_core=1;
+            SegStats a,b;
+            a.update(s,122,0.,85,true);
+            s.n_iso_5ring=14;
+            b.update(s,122,.5,85,true);
+            s.n_I1_max=1;
+            b.update(s,122,1.,85,true);
+            if (b.esurf.iso5.n || !std::isnan(b.esurf.iso5.value()))
+                throw std::logic_error("zero reference counted as an observation");
+            a.merge_from(b);
+            if (a.n_esurf_obs!=2 || a.esurf.iso5.n!=1 ||
+                std::abs(a.esurf.iso5.value()-16./15.)>1e-12 ||
+                a.esurf.ring.n!=2 || a.esurf.ring.value()!=0 || a.esurf.q12.n!=0)
+                throw std::logic_error("core, shell or valid-denominator regression");
+            std::printf("SELFTEST surface partition, zero hits, empty reference and merge OK\n");
+        }
         // Verify Y12 addition theorem: sum_{m=-12}^{12} |Y12,m(u)|^2 = 25/(4*pi)
         double max_y12_err = 0.0, target = 25.0 / (4.0 * PI);
         XorShift64 r0(123);
@@ -1288,7 +1386,8 @@ int main(int argc, char **argv) {
         std::string hdr; std::getline(fs, hdr);
         std::ofstream fo(out_pref);
         fo << "path,n_I1_max,n_Ic,n_Ih,n_I1_surf,n_shell_I1,n_Q12_max,n_I0_ring,n_I0_qt08,n_I0_4a,n_I0_Q12,"
-              "n_I0_ring_int,n_I0_qt08_int,n_I0_4a_int,n_I0_Q12_int,n_I0_Q12_in_maxQ12,n_c0_ring_max,n_c0_qt08_max,n_c0_Q12_max,n_iso5\n";
+              "n_I0_ring_int,n_I0_qt08_int,n_I0_4a_int,n_I0_Q12_int,n_I0_Q12_in_maxQ12,n_c0_ring_max,n_c0_qt08_max,n_c0_Q12_max,n_iso5,"
+              "n_iso5_core,n_iso5_int,n_iso5_outside,n_I0_ring_core,n_I0_qt08_core,n_I0_Q12_core,N\n";
         std::string ln;
         while (std::getline(fs, ln)) {
             if (ln.empty()) continue;
@@ -1300,7 +1399,9 @@ int main(int argc, char **argv) {
                << st.n_I0_ring << "," << st.n_I0_qt08 << "," << st.n_555566 << "," << st.n_I0_Q12 << ","
                << st.n_I0_ring_int << "," << st.n_I0_qt08_int << "," << st.n_I0_4a_int << "," << st.n_I0_Q12_int << ","
                << st.n_I0_Q12_in_maxQ12 << "," << st.n_c0_ring_max << "," << st.n_c0_qt08_max << "," << st.n_c0_Q12_max << ","
-               << st.n_iso_5ring << "\n";
+               << st.n_iso_5ring << "," << st.n_iso5_core << "," << st.n_iso5_int << ","
+               << SurfaceFrame(st, b.N).iso5.outside() << "," << st.n_I0_ring_core << ","
+               << st.n_I0_qt08_core << "," << st.n_I0_Q12_core << "," << b.N << "\n";
         }
         std::printf("ANALYZE done -> %s\n", out_pref.c_str());
         return 0;
@@ -1448,17 +1549,17 @@ int main(int argc, char **argv) {
         }
         int n_nuc = 0, n_eval = 0;
         double t_tot = 0, v_tot = 0, f_q12_1 = 0, f_q12_2 = 0, f_qt8_6 = 0, f_4a_2 = 0;
-        double f_q12_1p = 0, er = 0, eq = 0, e12 = 0, ei5 = 0; int ne = 0;
+        double f_q12_1p = 0; SurfaceMeans totals;
         for (int ir = 0; ir < n_runs; ++ir) {
             const auto &rc = recs[ir]; const auto &sg = rc.seg;
-            double no = std::max(1, sg.n_obs), noe = std::max(1, sg.n_esurf_obs);
+            double no = std::max(1, sg.n_obs);
             auto dt_rel = [](double t1, double t2) { return (t1 >= 0 && t2 >= 0) ? (t1 - t2) : 1e9; };
             fo << rc.run_id << "," << rc.nucleated << "," << rc.t_nucl_ps << "," << rc.t_end_ps << "," << rc.vol_avg << ","
                << sg.max_c0_ring << "," << sg.max_c0_qt08 << "," << sg.max_c0_4a << "," << sg.max_c0_q12 << ","
                << sg.max_c0_ring_pre << "," << sg.max_c0_qt08_pre << "," << sg.max_c0_4a_pre << "," << sg.max_c0_q12_pre << ","
                << sg.max_i0_ring_int << "," << sg.max_i0_qt08_int << "," << sg.max_i0_4a_int << "," << sg.max_i0_q12_int << ","
                << sg.max_i0_q12_in_maxq << "," << sg.max_q12 << "," << sg.max_i1 << ","
-               << sg.esurf_ring_sum / noe << "," << sg.esurf_qt08_sum / noe << "," << sg.esurf_q12_sum / noe << "," << sg.esurf_iso5_sum / noe << ","
+               << sg.esurf.ring.value() << "," << sg.esurf.qt08.value() << "," << sg.esurf.q12.value() << "," << sg.esurf.iso5.value() << ","
                << sg.i0_ring_frac_sum / no << "," << sg.i0_qt08_frac_sum / no << "," << sg.i0_q12_frac_sum / no << ","
                << sg.iso5_frac_sum / no << "," << sg.q12_frac_sum / no << ","
                << dt_rel(sg.t_c0_q12_ge1, sg.t_i1_ge10) << "," << dt_rel(sg.t_c0_q12_ge2, sg.t_i1_ge10) << ","
@@ -1473,10 +1574,7 @@ int main(int argc, char **argv) {
                 if (sg.max_c0_q12_pre >= 1) f_q12_1p += 1;
                 if (sg.max_c0_qt08 >= 6) f_qt8_6 += 1;
                 if (sg.max_c0_4a >= 2) f_4a_2 += 1;
-                if (sg.n_esurf_obs > 0) {
-                    er += sg.esurf_ring_sum / noe; eq += sg.esurf_qt08_sum / noe;
-                    e12 += sg.esurf_q12_sum / noe; ei5 += sg.esurf_iso5_sum / noe; ++ne;
-                }
+                totals.add_segment(sg.esurf);
             }
         }
         double V_m3 = (v_tot / n_runs) * 1e-30, t_s = t_tot * 1e-12;
@@ -1485,12 +1583,12 @@ int main(int argc, char **argv) {
                     is_bg ? "BG" : "NUCL", model.c_str(), N_box, T, n_nuc, n_runs, J, n_eval,
                     n_eval ? f_q12_1 / n_eval : 0, n_eval ? f_q12_2 / n_eval : 0, n_eval ? f_q12_1p / n_eval : 0,
                     n_eval ? f_qt8_6 / n_eval : 0, n_eval ? f_4a_2 / n_eval : 0,
-                    ne ? er / ne : 0, ne ? eq / ne : 0, ne ? e12 / ne : 0, ne ? ei5 / ne : 0);
+                    totals.ring.value(), totals.qt08.value(), totals.q12.value(), totals.iso5.value());
         return 0;
     }
 
     if (mode == "ffs") {
-        // Exact Forward Flux Sampling (Allen, Frenkel, ten Wolde 2006) in bulk water!
+        // Discrete, velocity-refreshed forward-flux trials up to a user-chosen last milestone.
         // Interfaces: lams[0] = basin A ceiling, lams[1]..lams[K] = progressive milestones (lams[K] = basin B).
         auto lams = parse_int_list(lam_str);
         auto fshots = parse_int_list(shots_str);
@@ -1499,7 +1597,7 @@ int main(int argc, char **argv) {
             std::fprintf(stderr, "FATAL: need >=3 lambdas and K-1 fshots\n"); return 1;
         }
         std::string ffs_dir = out_pref + "_snaps";
-        int mkdir_rc = std::system(("mkdir -p " + ffs_dir).c_str()); (void)mkdir_rc;
+        std::filesystem::create_directories(ffs_dir);
         int lamA = lams[0], lam1 = lams[1], lamB = lams[K];
         auto get_op = [&](const StructStats &st) { return (rc_name == "q12") ? st.n_Q12_max : st.n_I1_max; };
 
@@ -1515,9 +1613,9 @@ int main(int argc, char **argv) {
             int n_i0_ring_int = 0, n_i0_qt08_int = 0, n_i0_4a_int = 0, n_i0_q12_int = 0, n_c0_q12_max = 0, n_c0_ring_max = 0;
         };
 
-        // Stage 0: Run n_runs parallel unbiased A-basin trajectories to collect M0 forward crossings A -> lam1!
+        // Stage 0 collects forward crossings after re-entry into the low-Q12 (or I1) basin.
         std::vector<PoolItem> pool1;
-        std::vector<SegStats> bg_segs; // equal-length non-crossing A-basin segments for exact null control!
+        std::vector<SegStats> bg_segs; // intervals ending at a return to A after at least 10 ps
         double tot_A_ps = 0.0, vol_sum = 0.0;
         int vol_cnt = 0;
 
@@ -1544,17 +1642,20 @@ int main(int argc, char **argv) {
             for (int s = 1; s <= per_worker_steps; ++s) {
                 b.step_md(dt, T, P, npt, rng, tau_T, tau_P);
                 if (s % stride != 0) continue;
+                if (audit && s % 10000 == 0)
+                    std::fprintf(stderr, "source %d: %d steps, %zu crossings, %zu backgrounds\n",
+                                 iw, s, w_hits[iw].size(), w_bgs[iw].size());
                 w_vsum[iw] += b.Lx * b.Ly * b.Lz; ++w_vcnt[iw];
                 auto st = analyze_ice_structures(b, r_hb, 8, qtet_min, true, q12_min);
                 int op = get_op(st);
                 double t_ps = s * dt;
                 if (!armed) {
-                    if (op <= lamA) { armed = true; in_A = true; cur_seg = SegStats{}; seg_t0 = t_ps; cur_seg.update(st, b.N, 0.0, lamB); }
+                    if (op <= lamA) { armed = true; in_A = true; cur_seg = SegStats{}; seg_t0 = t_ps; cur_seg.update(st, b.N, 0.0, lamB, audit); }
                     continue;
                 }
                 // Accumulate exact h_A dwell time (all steps from arming in A until crossing lam1)
                 if (armed) w_tA[iw] += stride * dt;
-                cur_seg.update(st, b.N, t_ps - seg_t0, lamB);
+                cur_seg.update(st, b.N, t_ps - seg_t0, lamB, audit);
                 if (op >= lam1) {
                     // Forward crossing from A -> lam1! Save snapshot & crossing stats!
                     PoolItem it;
@@ -1596,13 +1697,39 @@ int main(int argc, char **argv) {
             }
             for (auto &bg : w_bgs[iw]) bg_segs.push_back(bg);
         }
-        // Trim pool1 only if way larger than ffs_M0 (keep flux exact using total N0 = pool1.size()!)
+        // Keep the total number of first crossings separate from the size of the pool.
         int N0_tot = (int)pool1.size();
         double V_avg_A3 = (vol_cnt > 0) ? (vol_sum / vol_cnt) : (30.0 * 30.0 * 30.0);
         double Phi0 = (N0_tot > 0 && tot_A_ps > 0) ? (N0_tot / (V_avg_A3 * 1e-30 * tot_A_ps * 1e-12)) : 0.0;
         std::printf("FFS_S0 %s rc=%s N=%d T=%.1f lamA=%d lam1=%d: N0=%d tA=%.1f ps V=%.1f A^3 Phi0=%.3e m^-3 s^-1 bg_segs=%zu\n",
                     model.c_str(), rc_name.c_str(), N_box, T, lamA, lam1, N0_tot, tot_A_ps, V_avg_A3, Phi0, bg_segs.size());
         std::fflush(stdout);
+        // Save Stage-0 background segments CSV
+        {
+            std::ofstream fbg(out_pref + "_bg_segs.csv");
+            fbg << "n_obs,max_c0_ring,max_c0_qt08,max_c0_4a,max_c0_q12,max_q12,max_i1,f_i0_ring,f_i0_qt08,f_i0_q12,f_iso5,f_q12\n";
+            std::ofstream fab;
+            if (audit) {
+                fab.open(out_pref + "_bg_frames.csv");
+                fab << "segment,obs";
+                SurfaceFrame::header(fab);
+                fab << "\n";
+            }
+            for (size_t k = 0; k < bg_segs.size(); ++k) {
+                const auto &bg = bg_segs[k];
+                if (audit) {
+                    for (size_t i = 0; i < bg.frames.size(); ++i) {
+                        fab << k << "," << i;
+                        bg.frames[i].write(fab);
+                        fab << "\n";
+                    }
+                }
+                double no = std::max(1, bg.n_obs);
+                fbg << bg.n_obs << "," << bg.max_c0_ring << "," << bg.max_c0_qt08 << "," << bg.max_c0_4a << "," << bg.max_c0_q12 << ","
+                    << bg.max_q12 << "," << bg.max_i1 << "," << bg.i0_ring_frac_sum / no << "," << bg.i0_qt08_frac_sum / no << ","
+                    << bg.i0_q12_frac_sum / no << "," << bg.iso5_frac_sum / no << "," << bg.q12_frac_sum / no << "\n";
+            }
+        }
         if (N0_tot == 0) {
             std::printf("FFS ABORT: zero A->lam1 crossings; increase n0steps or lower lam1.\n");
             return 0;
@@ -1620,41 +1747,48 @@ int main(int argc, char **argv) {
         std::vector<std::vector<PoolItem>> pools(K + 1);
         pools[1] = std::move(pool1);
 
-        // Save Stage-0 background segments CSV
-        {
-            std::ofstream fbg(out_pref + "_bg_segs.csv");
-            fbg << "n_obs,max_c0_ring,max_c0_qt08,max_c0_4a,max_c0_q12,max_q12,max_i1,f_i0_ring,f_i0_qt08,f_i0_q12,f_iso5,f_q12\n";
-            for (const auto &bg : bg_segs) {
-                double no = std::max(1, bg.n_obs);
-                fbg << bg.n_obs << "," << bg.max_c0_ring << "," << bg.max_c0_qt08 << "," << bg.max_c0_4a << "," << bg.max_c0_q12 << ","
-                    << bg.max_q12 << "," << bg.max_i1 << "," << bg.i0_ring_frac_sum / no << "," << bg.i0_qt08_frac_sum / no << ","
-                    << bg.i0_q12_frac_sum / no << "," << bg.iso5_frac_sum / no << "," << bg.q12_frac_sum / no << "\n";
-            }
+        // Save stage-1 crossing segments and the subsequent trials, including failures.
+        std::ofstream fa;
+        if (audit) {
+            fa.open(out_pref + "_frames.csv");
+            if (!fa) throw std::runtime_error("cannot write frames");
+            fa << "stage,trial,root,obs";
+            SurfaceFrame::header(fa);
+            fa << "\n";
         }
-        // Save Stage-1 crossing CSV (compares A->lam1 reactive crossings vs bg_segs!)
         std::ofstream fs1(out_pref + "_stage_stats.csv");
+        fs1 << std::setprecision(15);
         fs1 << "stage,succ,parent,root,t_ps,n_obs,max_c0_ring,max_c0_ring_nonI1,max_c0_qt08,max_c0_4a,max_c0_q12,"
                "max_c0_ring_pre,max_c0_qt08_pre,max_c0_4a_pre,max_c0_q12_pre,max_c0_q12_i1eq0,"
                "max_i0_ring_int,max_i0_qt08_int,max_i0_4a_int,max_i0_q12_int,max_i0_q12_in_maxq,"
-               "esurf_ring,esurf_qt08,esurf_q12,esurf_iso5,n_esurf_obs\n";
+               "esurf_ring,esurf_qt08,esurf_q12,esurf_iso5,n_esurf_obs,"
+               "n_esurf_ring,n_esurf_qt08,n_esurf_q12,n_esurf_iso5\n";
         std::ofstream fsnap(out_pref + "_snaps.csv");
         fsnap << "path,stage,n_I1_max,n_Ic_max,n_Ih_max,n_I1_surf,n_shell_I1,n_Q12_max,"
                  "n_i0_ring_int,n_i0_qt08_int,n_i0_4a_int,n_i0_q12_int,n_c0_q12_max,n_c0_ring_max\n";
 
-        auto write_seg = [&](int stg, int succ, int par, int rt, double tps, const SegStats &sg) {
-            double noe = std::max(1, sg.n_esurf_obs);
+        auto write_seg = [&](int stg, int trial, int succ, int par, int rt, double tps, const SegStats &sg) {
             fs1 << stg << "," << succ << "," << par << "," << rt << "," << tps << "," << sg.n_obs << ","
                 << sg.max_c0_ring << "," << sg.max_c0_ring_nonI1 << "," << sg.max_c0_qt08 << "," << sg.max_c0_4a << "," << sg.max_c0_q12 << ","
                 << sg.max_c0_ring_pre << "," << sg.max_c0_qt08_pre << "," << sg.max_c0_4a_pre << "," << sg.max_c0_q12_pre << "," << sg.max_c0_q12_i1eq0 << ","
                 << sg.max_i0_ring_int << "," << sg.max_i0_qt08_int << "," << sg.max_i0_4a_int << "," << sg.max_i0_q12_int << ","
                 << sg.max_i0_q12_in_maxq << ","
-                << sg.esurf_ring_sum / noe << "," << sg.esurf_qt08_sum / noe << "," << sg.esurf_q12_sum / noe << "," << sg.esurf_iso5_sum / noe << ","
-                << sg.n_esurf_obs << "\n";
+                << sg.esurf.ring.value() << "," << sg.esurf.qt08.value() << "," << sg.esurf.q12.value() << "," << sg.esurf.iso5.value() << ","
+                << sg.n_esurf_obs << "," << sg.esurf.ring.n << "," << sg.esurf.qt08.n
+                << "," << sg.esurf.q12.n << "," << sg.esurf.iso5.n << "\n";
+            if (audit) {
+                for (size_t i = 0; i < sg.frames.size(); ++i) {
+                    fa << stg << "," << trial << "," << rt << "," << i;
+                    sg.frames[i].write(fa);
+                    fa << "\n";
+                }
+            }
         };
         for (size_t i = 0; i < pools[1].size(); ++i) {
-            write_seg(1, 1, -1, pools[1][i].root_idx, pools[1][i].t_cum_ps, pools[1][i].seg_self);
+            write_seg(1, int(i), 1, -1, pools[1][i].root_idx, pools[1][i].t_cum_ps, pools[1][i].seg_self);
         }
 
+        fs1.flush(); fa.flush();
         double J_cum = Phi0;
         double rel_var = (N0_tot > 0) ? (1.0 / N0_tot) : 0.0;
         for (int k = 1; k < K; ++k) {
@@ -1681,7 +1815,7 @@ int main(int argc, char **argv) {
                     if (s % stride != 0) continue;
                     t_ps = s * dt;
                     auto st = analyze_ice_structures(b, r_hb, 8, qtet_min, true, q12_min);
-                    sg.update(st, b.N, t_ps, lamB);
+                    sg.update(st, b.N, t_ps, lamB, audit);
                     int op = get_op(st);
                     if (op >= lam_next) {
                         succ = 1;
@@ -1705,7 +1839,7 @@ int main(int argc, char **argv) {
             }
             int nsuc = 0, nfail = 0;
             for (int sh = 0; sh < nsh; ++sh) {
-                write_seg(k + 1, outs[sh].succ, outs[sh].par, outs[sh].rt, outs[sh].t_ps, outs[sh].seg);
+                write_seg(k + 1, sh, outs[sh].succ, outs[sh].par, outs[sh].rt, outs[sh].t_ps, outs[sh].seg);
                 if (outs[sh].succ) {
                     // Save up to 40 snapshots per intermediate stage (for committor shooting!)
                     if (nsuc < 40 && lams[k + 1] >= 10 && lams[k + 1] <= 60) {
@@ -1728,11 +1862,11 @@ int main(int argc, char **argv) {
             if (nsuc > 0) rel_var += (1.0 - pk) / (nsh * pk);
             std::printf("FFS_S%d %s lam=%d->%d: succ=%d/%d P=%.4f (cum J=%.3e m^-3 s^-1)\n",
                         k, model.c_str(), lams[k], lam_next, nsuc, nsh, pk, J_cum);
-            std::fflush(stdout); fs1.flush(); fsnap.flush();
+            std::fflush(stdout); fs1.flush(); fsnap.flush(); fa.flush();
             if (nsuc == 0) break;
         }
 
-        // Reconstruct complete reactive paths A -> B from pools[K] by parent-pointer backtracking!
+        // Trace lineages to the last requested Q12 or I1 milestone only.
         std::ofstream fpath(out_pref + "_paths.csv");
         fpath << "path_id,root_id,t_tot_ps,"
                  "max_c0_ring,max_c0_ring_nonI1,max_c0_qt08,max_c0_4a,max_c0_q12,"
@@ -1741,7 +1875,7 @@ int main(int argc, char **argv) {
                  "esurf_ring,esurf_qt08,esurf_q12,esurf_iso5,dt_q12_1_i10,n_Ic_end,n_Ih_end\n";
         int np = (int)pools[K].size();
         int c_q12_1 = 0, c_q12_2 = 0, c_q12_1p = 0, c_qt8_6 = 0, c_4a_2 = 0;
-        double esr = 0, esq = 0, es12 = 0, esi5 = 0; int nes = 0;
+        SurfaceMeans totals;
         for (int p = 0; p < np; ++p) {
             SegStats full;
             std::vector<std::pair<int, int>> chain;
@@ -1756,32 +1890,28 @@ int main(int argc, char **argv) {
                 full.merge_from(pi.seg_self, t_off);
                 t_off = pi.t_cum_ps;
             }
-            double noe = std::max(1, full.n_esurf_obs);
             double dt_rel = (full.t_c0_q12_ge1 >= 0 && full.t_i1_ge10 >= 0) ? (full.t_c0_q12_ge1 - full.t_i1_ge10) : 1e9;
             fpath << p << "," << pools[K][p].root_idx << "," << pools[K][p].t_cum_ps << ","
                   << full.max_c0_ring << "," << full.max_c0_ring_nonI1 << "," << full.max_c0_qt08 << "," << full.max_c0_4a << "," << full.max_c0_q12 << ","
                   << full.max_c0_ring_pre << "," << full.max_c0_qt08_pre << "," << full.max_c0_4a_pre << "," << full.max_c0_q12_pre << "," << full.max_c0_q12_i1eq0 << ","
                   << full.max_i0_ring_int << "," << full.max_i0_qt08_int << "," << full.max_i0_4a_int << "," << full.max_i0_q12_int << ","
                   << full.max_i0_q12_in_maxq << ","
-                  << full.esurf_ring_sum / noe << "," << full.esurf_qt08_sum / noe << ","
-                  << full.esurf_q12_sum / noe << "," << full.esurf_iso5_sum / noe << ","
+                  << full.esurf.ring.value() << "," << full.esurf.qt08.value() << ","
+                  << full.esurf.q12.value() << "," << full.esurf.iso5.value() << ","
                   << dt_rel << "," << pools[K][p].n_Ic_max << "," << pools[K][p].n_Ih_max << "\n";
             if (full.max_c0_q12 >= 1) ++c_q12_1;
             if (full.max_c0_q12 >= 2) ++c_q12_2;
             if (full.max_c0_q12_pre >= 1) ++c_q12_1p;
             if (full.max_c0_qt08 >= 6) ++c_qt8_6;
             if (full.max_c0_4a >= 2) ++c_4a_2;
-            if (full.n_esurf_obs > 0) {
-                esr += full.esurf_ring_sum / noe; esq += full.esurf_qt08_sum / noe;
-                es12 += full.esurf_q12_sum / noe; esi5 += full.esurf_iso5_sum / noe; ++nes;
-            }
+            totals.add_segment(full.esurf);
         }
         std::printf("FFS_DONE %s N=%d T=%.1f J=%.3e m^-3 s^-1 (rel_se=%.2f) | paths=%d | "
                     "I0_Q12>=1:%.2f >=2:%.2f pre>=1:%.2f | qt08>=6:%.2f 4a>=2:%.2f | Esurf(ring=%.2f qt08=%.2f Q12=%.2f iso5=%.2f)\n",
                     model.c_str(), N_box, T, J_cum, std::sqrt(rel_var), np,
                     np ? (double)c_q12_1 / np : 0, np ? (double)c_q12_2 / np : 0, np ? (double)c_q12_1p / np : 0,
                     np ? (double)c_qt8_6 / np : 0, np ? (double)c_4a_2 / np : 0,
-                    nes ? esr / nes : 0, nes ? esq / nes : 0, nes ? es12 / nes : 0, nes ? esi5 / nes : 0);
+                    totals.ring.value(), totals.qt08.value(), totals.q12.value(), totals.iso5.value());
         return 0;
     }
 
@@ -1824,7 +1954,7 @@ int main(int argc, char **argv) {
                     if (s % stride != 0) continue;
                     t_ps = s * dt;
                     auto st = analyze_ice_structures(b, r_hb, 8, qtet_min, true, q12_min);
-                    sg.update(st, b.N, t_ps, lamB);
+                    sg.update(st, b.N, t_ps, lamB, audit);
                     int op = get_op(st);
                     if (op >= lam_next) { succ = 1; outs[sh].nIc = st.n_Ic; outs[sh].nIh = st.n_Ih; outs[sh].box = std::move(b); break; }
                     if (op <= lamA) { succ = 0; break; }
@@ -1834,11 +1964,11 @@ int main(int argc, char **argv) {
             std::vector<SimBox> next_pool;
             int nsuc = 0;
             for (int sh = 0; sh < nsh; ++sh) {
-                const auto &sg = outs[sh].seg; double noe = std::max(1, sg.n_esurf_obs);
+                const auto &sg = outs[sh].seg;
                 fo << (k + 1) << "," << outs[sh].succ << "," << outs[sh].t_ps << ","
                    << sg.max_c0_ring << "," << sg.max_c0_qt08 << "," << sg.max_c0_4a << "," << sg.max_c0_q12 << ","
                    << sg.max_i0_ring_int << "," << sg.max_i0_qt08_int << "," << sg.max_i0_q12_int << "," << sg.max_i0_q12_in_maxq << ","
-                   << sg.esurf_ring_sum / noe << "," << sg.esurf_qt08_sum / noe << "," << sg.esurf_iso5_sum / noe << ","
+                   << sg.esurf.ring.value() << "," << sg.esurf.qt08.value() << "," << sg.esurf.iso5.value() << ","
                    << sg.n_esurf_obs << "," << outs[sh].nIc << "," << outs[sh].nIh << "\n";
                 if (outs[sh].succ) { next_pool.push_back(std::move(outs[sh].box)); ++nsuc; }
             }
@@ -1919,3 +2049,5 @@ int main(int argc, char **argv) {
 
     return 1;
 }
+
+#endif // ICE0_LIBRARY

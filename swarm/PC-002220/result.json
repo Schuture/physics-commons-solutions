@@ -1,15 +1,245 @@
 {
+  "title": "Ice-0 labels in mW and ML-mW snapshots — the counts do not exclude small ice-0 nuclei",
   "verdict": "partial",
-  "claim": "Across three published monatomic coarse-grained water models at P = 1 bar — Stillinger-Weber mW (Molinero & Moore 2009; T_m ~ 273 K, theta_0 = 109.47 deg), ML-mW (Chan et al. 2019, PMC6342926 Table 3; T_m = 289 K, theta_0 = 106.24 deg), and Tersoff ML-BOP (Chan et al. 2019, PMC6342926 Table 3; T_m = 273 K) — evaluated with one common verified 3-tier ice-0 order parameter (exact Russo-2014 P4_2/ncm cell from genice-dev/genice2): (1) False-positive hierarchy in bulk non-nucleating supercooled liquid (N=512): a relaxed >=5/6-ring rule (PMC11282091) flags 52.1% (mW 200 K) and 52.8% (ML-mW 206 K) of liquid molecules (3.62x-3.73x exact 6/6); exact 6/6-ring (5,5,5,5,6,6)/(5,5,5,7,6,6) topology (I0_ring) flags 10-16% (percolating to max_c0 = 20-31 in 10 ps A-basin segments); adding q_tet >= 0.80 (I0_qt08) reduces this only to 7-13%; requiring both exact 6/6 rings and coarse-grained Q_12 crystallinity (S_ij > 0.75 for >=13/16 neighbors, arXiv:1907.05465) gives I0_Q12 with 216/216 (100.0%) recall on thermal ice 0 (1 bar: dH = +0.173/+0.180/+0.175 kcal/mol above Ih, -3.7%/-3.6%/-3.3% density), 0/192 (0.0%) on thermal Ih, and 0/512 (0.00%) across all 27 liquid EOS runs (150-298 K; A-basin avg 2e-5 to 4e-5). (2) Polymorph-neutral Q_12 FFS (100% recall on Ic, Ih, and ice 0): in mW 200 K (N=1000, s1-s6, lam=1..30, P(30|22)=0.68, 160 snaps), nascent nuclei are stacking-disordered Ic/Ih (f_Ic = 0.46-0.49), with embedded I0_Q12 in 5-30% (>=2: 0-7%; >=4: 0% at s3-s5, 3% [1/40, s6_17, c0_Q12=4] at s6; >=6 or >=12 [1 unit cell]: 0/160 = 0.0%); in ML-mW 206 K (N=1000, s1-s8, lam=1..25, P(25|20)=0.31, 182 snaps), the 106.24 deg angle (1.76 deg from a planar pentagon) produces 6-7x more embedded I0_Q12 at matched Q_12 ~ 22-24 (s7: 56.25% >=1, mean 0.72 vs mW s5: 7.5%, mean 0.10; smaller I_1 core 5.9 vs 17.9, f_Ic=0.36-0.41), yet >=4, >=6, and >=12 are all 0/182 = 0.0%; ML-BOP (150-273 K) shows weaker pre-ordering (I1<=2.0/512, I0_Q12=0/512) and stalls in small-box FFS (195 K: 3->5 0/120), consistent with PMC6342926 reporting nucleation in a 2-million-molecule ML-BOP_dih box cooled to 210 K over 130.4 ns and held 100 ns. (3) Interfacial enrichment vs bulk liquid: exact I0_ring nodes are depleted at the growing max_I1 interface at every nucleating stage (mW S1-S6: E_surf = 0.21-0.27; ML-mW s1001 S2-S8: 0.43-0.77, s901: 0.11-0.29), while mixed/isolated 5-ring motifs (iso_5ring) are ~2x enriched (mW: 1.98-2.03; ML-mW: 1.88-2.20). (4) Committor shooting (no promotion from ice 0): in mW 200 K comm16 (matched Q_12=31.0/31.0, I_1=21.1/21.0, [12,40]), inQ12>=1 gives 4/119 (0.034; s6_17 inQ12=5 gives 0/16) vs inQ12=0 12/114 (0.105; d_pool=-0.072, Fisher p=0.0382; d_snap=-0.089, MWU p=0.483, Welch p=0.311; HC1 beta=-0.0185+-0.0235, CLUST[G=6] SE=0.0168, p=0.321; paired 3-root diff -0.0446+-0.0389, p=0.185); in ML-mW 206 K s8 comm20 (640/640 decided, [16,33], 18/20 snaps from root=18), inQ12>=2 gives 0/96 (0.000), inQ12>=1 11/320 (0.034) vs inQ12=0 31/320 (0.097; 22/288=0.076 excl. s8_31 at Q_12=39; d_pool=-0.062, Fisher p=0.0021; MWU p=0.229, Welch p=0.125; HC1 beta=-0.0344+-0.0134 p=0.0205, CLUST[G=3] SE=0.0097 p=0.0707); ML-mW comm16 replication gives 0/128 vs 3/127 (Fisher p=0.122, CLUST[G=4] beta=-0.0107+-0.0057 p=0.157); disordered interfacial I0_qt08_int slopes are null (ML-mW s8: +0.0058+-0.0168; mW: -0.0273+-0.0235). (5) Sensitivity & convergence: r_hb=3.3/3.5/3.7 A is invariant (mW s5 identical 0.05/0.10/0.07/0.03/0.00/max=2; ML-mW s7 max=3/3/3), q12_min=11..13 caps max_c0_Q12<=3, dt=2.5 vs 5.0 fs pooled committor matches within 0.6 sigma (11/59=0.186 vs 13/56=0.232; s6_17: 0/16 vs 0/16, s6_29: 0.643 vs 0.636), and N=1000/2000/4000 bg_segs agree to <0.01 (mW f_i0_ring=0.156/0.150/0.151, f_iso5=0.400/0.413/0.409; ML-mW N=1000/2000 f_i0_ring=0.146-0.151/0.150).",
-  "still_open": "Direct application of the same 3-tier ice-0 order parameter and matched-core committor shooting to unbiased/path-sampled atomistic TIP4P/Ice (and ab initio MLIP) homogeneous ice nucleation trajectories — and full A->B post-critical FFS path completion above Q_12=30 with N_roots >= 30 independent roots centered at p_B ~ 0.5 — remains open.",
-  "closest_prior_result": "Sosso et al., Chem. Rev. 116, 7078 (2016) [arXiv:1611.06456] poses the ice-0 vs direct-ice-I question citing Russo et al. (2014); Leoni, Shi, Tanaka & Russo, J. Chem. Phys. (2019) [arXiv:1907.05465] defines the Q_12 (>12/16, >0.75) criterion and analyzes energies/coherent ice-0-Ic grain boundaries in mW; Piaggi et al., PNAS (2022) [arXiv:2203.01376] reports stacking-disordered Ic/Ih critical clusters in ab initio SCAN-ML water (T_m=312 K); Chan et al., Nat. Commun. 10, 379 (2019) [PMC6342926] publishes ML-mW and ML-BOP parameters; Nat. Commun. 15, 6083 (2024) [PMC11282091] uses >=5/6 (5,5,5,5,6,6)/(5,5,5,7,6,6) rings for ice-0-like molecules near free surfaces. New here: unified 3-tier false-positive calibration (exposing the 52% >=5/6 and 10-16% 6/6 liquid background vs 0% I0_Q12), polymorph-neutral Q_12 FFS across mW/ML-mW/ML-BOP isolating the tetrahedral-angle effect (106.24 vs 109.47 deg -> 6-7x embedded I0_Q12, still 0% unit-cell clusters), interfacial depletion E_surf(I0_ring)<1 vs iso5 ~2x enrichment, and matched-(Q_12,I_1) committor shooting with root-clustered uncertainty.",
+  "claim": "The counts do not exclude small ice-0 nuclei. At a target pressure of 1 bar, a connected group of at least four joint ring and Q12 labels occurred in 1/160 mW configurations at 200 K and 0/182 ML-mW configurations at 206 K. Finite ice-0 inserts can evade the detector and the sampling coordinate. These observations describe selected snapshots only.",
+  "systems": {
+    "mW": {
+      "temperature_K": 200,
+      "N": 1000,
+      "pressure_target_bar": 1,
+      "archive": {
+        "n": 160,
+        "n_inQ_ge1": 25,
+        "c0_ge4": 1,
+        "c0_ge6": 0,
+        "c0_max": 4,
+        "n_shell_eligible": 158,
+        "ring_E_lower": 0.24248422954125948,
+        "ring_E_upper": 0.2773150701229046
+      },
+      "held_20_30_40_sites": {
+        "I0": {
+          "inserts": 9,
+          "sites": 270,
+          "Q_hits": 22,
+          "phase_label": "hit_I0Q",
+          "phase_hits": 8,
+          "joint_hits": 8,
+          "joint_seed_component_max": 2,
+          "first_Q": 4,
+          "target_Q_ge_first": 2,
+          "box_Q_ge_first": 2
+        },
+        "Ic": {
+          "inserts": 9,
+          "sites": 270,
+          "Q_hits": 113,
+          "phase_label": "hit_Ic",
+          "phase_hits": 27,
+          "joint_hits": 0,
+          "joint_seed_component_max": 0,
+          "first_Q": 4,
+          "target_Q_ge_first": 8,
+          "box_Q_ge_first": 8
+        },
+        "Ih": {
+          "inserts": 9,
+          "sites": 270,
+          "Q_hits": 120,
+          "phase_label": "hit_Ih",
+          "phase_hits": 32,
+          "joint_hits": 7,
+          "joint_seed_component_max": 2,
+          "first_Q": 4,
+          "target_Q_ge_first": 9,
+          "box_Q_ge_first": 9
+        },
+        "I0_on_Ic": {
+          "inserts": 9,
+          "sites": 270,
+          "Q_hits": 33,
+          "phase_label": "hit_I0Q",
+          "phase_hits": 1,
+          "joint_hits": 1,
+          "joint_seed_component_max": 1,
+          "first_Q": 4,
+          "target_Q_ge_first": 5,
+          "box_Q_ge_first": 9
+        }
+      },
+      "coverage": {
+        "sampling": "All retained segments descending from the indicated early crossings only. No extrapolation to other roots.",
+        "archived_segments": 546,
+        "replayed_segments": 78,
+        "eligible_trials": 525,
+        "scope_eligible": 69,
+        "scope_roots": [
+          1,
+          2,
+          5,
+          7,
+          8,
+          9
+        ],
+        "sampled_trials": 69,
+        "frames": 489,
+        "sampled_eligible_frames": 446,
+        "largest_core_replayed": 24,
+        "background_segments": 7,
+        "background_fraction_iso5": 0.8036102040816326,
+        "design": {
+          "model": "mW",
+          "depth": null,
+          "through_root": 9,
+          "rng_offset": 20261226,
+          "core_limit": 85
+        }
+      },
+      "corrected_stage_example": {
+        "stage": 5,
+        "eligible": 100,
+        "in_scope": 13,
+        "sampled": 13,
+        "sampled_successes": 1,
+        "roots": 3,
+        "valid_frames": 161,
+        "iso5_E": 1.0404246997332751,
+        "iso5_design_se": null,
+        "ring_E": 0.45209410780250386
+      }
+    },
+    "ML-mW": {
+      "temperature_K": 206,
+      "N": 1000,
+      "pressure_target_bar": 1,
+      "archive": {
+        "n": 182,
+        "n_inQ_ge1": 70,
+        "c0_ge4": 0,
+        "c0_ge6": 0,
+        "c0_max": 3,
+        "n_shell_eligible": 87,
+        "ring_E_lower": 0.471697888890632,
+        "ring_E_upper": 0.4970837702305269
+      },
+      "held_20_30_40_sites": {
+        "I0": {
+          "inserts": 9,
+          "sites": 270,
+          "Q_hits": 20,
+          "phase_label": "hit_I0Q",
+          "phase_hits": 9,
+          "joint_hits": 9,
+          "joint_seed_component_max": 3,
+          "first_Q": 3,
+          "target_Q_ge_first": 3,
+          "box_Q_ge_first": 3
+        },
+        "Ic": {
+          "inserts": 9,
+          "sites": 270,
+          "Q_hits": 122,
+          "phase_label": "hit_Ic",
+          "phase_hits": 19,
+          "joint_hits": 0,
+          "joint_seed_component_max": 0,
+          "first_Q": 3,
+          "target_Q_ge_first": 9,
+          "box_Q_ge_first": 9
+        },
+        "Ih": {
+          "inserts": 9,
+          "sites": 270,
+          "Q_hits": 109,
+          "phase_label": "hit_Ih",
+          "phase_hits": 28,
+          "joint_hits": 5,
+          "joint_seed_component_max": 1,
+          "first_Q": 3,
+          "target_Q_ge_first": 9,
+          "box_Q_ge_first": 9
+        },
+        "I0_on_Ic": {
+          "inserts": 9,
+          "sites": 270,
+          "Q_hits": 49,
+          "phase_label": "hit_I0Q",
+          "phase_hits": 4,
+          "joint_hits": 4,
+          "joint_seed_component_max": 2,
+          "first_Q": 3,
+          "target_Q_ge_first": 5,
+          "box_Q_ge_first": 9
+        }
+      },
+      "coverage": {
+        "sampling": "All eligible retained S1 trials and simple random samples within later stages.",
+        "archived_segments": 952,
+        "replayed_segments": 201,
+        "eligible_trials": 535,
+        "scope_eligible": 535,
+        "scope_roots": [
+          0,
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7,
+          8,
+          9,
+          10,
+          11,
+          12,
+          13,
+          14,
+          15,
+          16,
+          17,
+          18,
+          19,
+          20,
+          21
+        ],
+        "sampled_trials": 107,
+        "frames": 1158,
+        "sampled_eligible_frames": 296,
+        "largest_core_replayed": 23,
+        "background_segments": 20,
+        "background_fraction_iso5": 0.8055027380952381,
+        "design": {
+          "model": "ML-mW",
+          "depth": 10,
+          "through_root": null,
+          "rng_offset": 20261226,
+          "core_limit": 85
+        }
+      },
+      "corrected_stage_example": {
+        "stage": 7,
+        "eligible": 148,
+        "in_scope": 148,
+        "sampled": 10,
+        "sampled_successes": 2,
+        "roots": 4,
+        "valid_frames": 42,
+        "iso5_E": 1.0821492671113386,
+        "iso5_design_se": 0.026067742443897823,
+        "ring_E": 0.611420754087038
+      }
+    }
+  },
+  "correction": "One mixed five-ring mask is used in the core, shell and outside. The corrected ratio compares the shell fraction with the fraction outside both core and shell. The earlier mixed-motif enrichment claim is withdrawn. In the replay sample the trial-mean ratios are 1.040 at mW S5 (13 trials from early crossings) and 1.082 at ML-mW S7 (10 sampled trials).",
+  "shooting": "The short-window outcomes concern a Q12 milestone. They do not establish the sign or size of an effect of ice 0 on freezing.",
+  "still_open": "The fraction of reactive paths reaching ice I that visit an extended ice-0 nucleus or form an ordered ice-0 layer, and the effect on commitment, remain open even in these two coarse-grained models. No inference for atomistic or ab initio water.",
+  "closest_prior_result": "Leoni et al. (https://arxiv.org/abs/1907.05465) studied mW cluster energetics and grain boundaries. Piaggi et al. (https://arxiv.org/abs/2203.01376) estimated nucleation rates from seeded simulations in another model.",
   "searches": [
-    "web: 'ice 0' 'homogeneous ice nucleation' TIP4P/Ice mW fraction pathway 2023 2024 2025 2026",
-    "web: 'P42/ncm' 'ice 0' OR 'T12' atomic coordinates Wyckoff 4b 8i x z; 'ice 0' 'Russo' 'Romano' 'Tanaka' CIF",
-    "web: site:github.com 'ice0' OR 'ice_0' 'genice' -> fetched https://raw.githubusercontent.com/genice-dev/genice2/main/genice2/lattices/ice0.py",
-    "web: 'mW' homogeneous nucleation rate 200 205 210 215 K; 'Moore' 'Molinero' 2011 mW 202 K 205 K",
-    "PMC/arXiv direct fetch: arXiv:1611.06456, arXiv:1907.05465, arXiv:2203.01376, PMC6342926, PMC11282091 (zenodo.org returned HTTP 403)"
+    "Prior record and peer review for PC-002220",
+    "Leoni et al. Q12 criterion",
+    "Chan et al. mW and ML-mW parameters and melting points",
+    "GenIce2 ice0.py coordinates"
   ],
-  "verification": "Independently verified by swarm verifier `verify-nucl` (board #85, #93) after #91 fixes: (a) confirmed mW, ML-mW (p=4.011214), and ML-BOP parameters verbatim vs Molinero & Moore 2009 and PMC6342926 Table 3, plus SW/Tersoff selftest (Y_12 vs scipy.special.sph_harm_y err 1.89e-15; force FD 7.28e-9/4.77e-8/2.41e-8; virial FD 3.23e-9/1.15e-8/1.48e-8); (b) confirmed exact Ice0(216) recall (I0_ring=216 [4a=72, 8i=144], I0_qt08=216, I0_Q12=216, iso5=0) and Ih(144)/Ic(216) (I0_ring=0, I0_Q12=0), and corroborated ML-BOP dH_vap=9.05 vs 10.01 kcal/mol with PC-007424's independent Tersoff run (9.02 kcal/mol); (c) verified PMC6342926, PMC11282091, arXiv:1907.05465, arXiv:1611.06456, arXiv:2203.01376, and genice2 quotes verbatim, plus bg_segs, E_surf, sens_mw_*, dt_check, and regenerated snaps_mlmw_206t_all.csv (182 rows incl. s7), summary_pc002220.json, and fig2_ffs_and_pathway_contrast.png (visually verified all 5 ML-mW points s4-s8); (d) independently computed root-clustered committor OLS and unflushed-tail mapping added to solution.md §4/§7.",
-  "weakest_step": "No atomistic TIP4P/Ice (or ab initio MLIP) reactive paths were run (CG models mW, ML-mW, and liquid/early-stage ML-BOP only; Zenodo returned HTTP 403 and TIP4P/Ice is ~105-110x slower on CPU). Secondary limitations: (i) FFS was halted past the barrier crest (Q_12=30 in mW, 25 in ML-mW) rather than B=85-96, with mW N=1000 Phi0 buffered on halt and unflushed-tail snapshots s6_32..39 / s8_38..39; (ii) N=2000/4000 validate bg_segs and Phi0 scale only, exhibiting a 10x P_S2 gap vs long N=1000 runs (mW: 0.500 at rho=0.9734 vs 0.050 at rho=0.9856 and 0/30 at N=4000; ML-mW: 0.275/0.400 at rho=0.931/0.933 vs 0/40 at N=2000) tied to slow liquid-density relaxation; (iii) strong root-ancestor correlation in FFS-harvested committor snapshots (comm20_mlmw_s8 has 18/20 snaps from root=18; CLUST G=3..6 p=0.071-0.321 vs pooled Fisher p=0.0021-0.0382); (iv) subcritical committor windows (p_B ~ 0.03-0.10, though s6_29 reaches 0.636); and (v) ML-BOP dH_vap offset (9.05 vs 10.01 kcal/mol, corroborated as 9.02 in PC-007424) with no full ML-BOP reactive paths in N=1000 small-box FFS."
+  "verification": "analyze_ice0.py checks the archive, observed counts, frame partitions and sampled trial averages. controls.py remeasures seeds from saved coordinates. reference.py independently rebuilds local labels on representative coordinates. See README.md and AUDIT.md.",
+  "weakest_step": "Limited finite-seed recall and possible coordinate-dependent selection. The retrospective sample covers part of the retained trials. Stage records end early, ancestry is shared, and the shooting boundaries have no demonstrated equivalence to liquid and product basins."
 }
