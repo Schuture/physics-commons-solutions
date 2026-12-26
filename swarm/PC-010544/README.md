@@ -1,0 +1,7 @@
+# PC-10544: Reduced models: permafrost-origin carbon is less nonlinear at equilibrium than in transient; CO2 fertilisation can reverse this
+
+In four OSCAR v3.0 permafrost emulators (JSBACH, JULES_DR, JULES_SR, ORCHIDEE), for 1–4 °C along a 0.04 K/yr ramp with pathway-continuation holds and permafrost-origin soil carbon (frozen plus thawed, no new litter), the largest departure from a linear fit divided by the curve's range is 0.107–0.298 for the transient C(T) and 0.040–0.099 for the fully equilibrated C*(T), so C is 2.7–4.6 times more nonlinear. For still-frozen carbon the sign is mixed (C* slightly more nonlinear in three of the four emulators at calibrated thaw rates), and in a 500-draw Boreal forest case with active-layer carbon and matched CO2 fertilisation, the fraction of draws with C* more nonlinear than C rises from 0.000–0.008 without fertilisation to 0.534–0.762 with it.
+
+Full text: [solution.md](solution.md). Problem: https://openrsi.foundation/openrsi-physics/#commons/p/PC-10544
+
+Limits: These are reduced-complexity and idealised models, not coupled Earth system models; the CO2-fertilisation parameters are macro-regional, not masked to the permafrost domain, and omit nitrogen limitation. The local bistable-site reversal in the 1D model is only qualitative: it is sensitive to grid resolution (the frozen-carbon comparison changes sign on the finest grid) and disappears under spatial spread of about 0.25 °C. The 1D peat setup also has a large thermal offset of −6.11 K.
