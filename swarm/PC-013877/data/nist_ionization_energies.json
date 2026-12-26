@@ -1,0 +1,802 @@
+{
+  "20": {
+    "0": {
+      "species": "Ca I",
+      "ie_eV": 6.113154921,
+      "estimated": false,
+      "raw": "6.1131549210"
+    },
+    "1": {
+      "species": "Ca II",
+      "ie_eV": 11.871719,
+      "estimated": false,
+      "raw": "11.871719"
+    },
+    "2": {
+      "species": "Ca III",
+      "ie_eV": 50.91316,
+      "estimated": false,
+      "raw": "50.91316"
+    },
+    "3": {
+      "species": "Ca IV",
+      "ie_eV": 67.2732,
+      "estimated": true,
+      "raw": "67.2732"
+    },
+    "4": {
+      "species": "Ca V",
+      "ie_eV": 84.34,
+      "estimated": true,
+      "raw": "84.34"
+    }
+  },
+  "38": {
+    "0": {
+      "species": "Sr I",
+      "ie_eV": 5.69486745,
+      "estimated": false,
+      "raw": "5.69486745"
+    },
+    "1": {
+      "species": "Sr II",
+      "ie_eV": 11.0302765,
+      "estimated": false,
+      "raw": "11.0302765"
+    },
+    "2": {
+      "species": "Sr III",
+      "ie_eV": 42.88353,
+      "estimated": false,
+      "raw": "42.88353"
+    },
+    "3": {
+      "species": "Sr IV",
+      "ie_eV": 56.28,
+      "estimated": true,
+      "raw": "56.280"
+    },
+    "4": {
+      "species": "Sr V",
+      "ie_eV": 70.7,
+      "estimated": true,
+      "raw": "70.7"
+    }
+  },
+  "39": {
+    "0": {
+      "species": "Y I",
+      "ie_eV": 6.21726,
+      "estimated": false,
+      "raw": "6.21726"
+    },
+    "1": {
+      "species": "Y II",
+      "ie_eV": 12.2236,
+      "estimated": false,
+      "raw": "12.2236"
+    },
+    "2": {
+      "species": "Y III",
+      "ie_eV": 20.52441,
+      "estimated": false,
+      "raw": "20.52441"
+    },
+    "3": {
+      "species": "Y IV",
+      "ie_eV": 60.6072,
+      "estimated": true,
+      "raw": "60.6072"
+    },
+    "4": {
+      "species": "Y V",
+      "ie_eV": 75.35,
+      "estimated": false,
+      "raw": "75.35"
+    }
+  },
+  "40": {
+    "0": {
+      "species": "Zr I",
+      "ie_eV": 6.634126,
+      "estimated": false,
+      "raw": "6.634126"
+    },
+    "1": {
+      "species": "Zr II",
+      "ie_eV": 13.13,
+      "estimated": false,
+      "raw": "13.13"
+    },
+    "2": {
+      "species": "Zr III",
+      "ie_eV": 23.17,
+      "estimated": true,
+      "raw": "23.170"
+    },
+    "3": {
+      "species": "Zr IV",
+      "ie_eV": 34.41836,
+      "estimated": false,
+      "raw": "34.41836"
+    },
+    "4": {
+      "species": "Zr V",
+      "ie_eV": 80.348,
+      "estimated": true,
+      "raw": "80.348"
+    }
+  },
+  "56": {
+    "0": {
+      "species": "Ba I",
+      "ie_eV": 5.2116646,
+      "estimated": false,
+      "raw": "5.2116646"
+    },
+    "1": {
+      "species": "Ba II",
+      "ie_eV": 10.003826,
+      "estimated": false,
+      "raw": "10.003826"
+    },
+    "2": {
+      "species": "Ba III",
+      "ie_eV": 35.8438,
+      "estimated": false,
+      "raw": "35.8438"
+    },
+    "3": {
+      "species": "Ba IV",
+      "ie_eV": 47.0,
+      "estimated": true,
+      "raw": "47.0"
+    },
+    "4": {
+      "species": "Ba V",
+      "ie_eV": 58.0,
+      "estimated": true,
+      "raw": "58.0"
+    }
+  },
+  "57": {
+    "0": {
+      "species": "La I",
+      "ie_eV": 5.5769,
+      "estimated": false,
+      "raw": "5.5769"
+    },
+    "1": {
+      "species": "La II",
+      "ie_eV": 11.18496,
+      "estimated": false,
+      "raw": "11.18496"
+    },
+    "2": {
+      "species": "La III",
+      "ie_eV": 19.1773,
+      "estimated": false,
+      "raw": "19.1773"
+    },
+    "3": {
+      "species": "La IV",
+      "ie_eV": 49.95,
+      "estimated": true,
+      "raw": "49.95"
+    },
+    "4": {
+      "species": "La V",
+      "ie_eV": 61.6,
+      "estimated": true,
+      "raw": "61.6"
+    }
+  },
+  "58": {
+    "0": {
+      "species": "Ce I",
+      "ie_eV": 5.5386,
+      "estimated": false,
+      "raw": "5.5386"
+    },
+    "1": {
+      "species": "Ce II",
+      "ie_eV": 10.956,
+      "estimated": true,
+      "raw": "10.956"
+    },
+    "2": {
+      "species": "Ce III",
+      "ie_eV": 20.1974,
+      "estimated": true,
+      "raw": "20.1974"
+    },
+    "3": {
+      "species": "Ce IV",
+      "ie_eV": 36.906,
+      "estimated": true,
+      "raw": "36.906"
+    },
+    "4": {
+      "species": "Ce V",
+      "ie_eV": 65.55,
+      "estimated": true,
+      "raw": "65.55"
+    }
+  },
+  "59": {
+    "0": {
+      "species": "Pr I",
+      "ie_eV": 5.4702,
+      "estimated": true,
+      "raw": "5.4702"
+    },
+    "1": {
+      "species": "Pr II",
+      "ie_eV": 10.631,
+      "estimated": true,
+      "raw": "10.631"
+    },
+    "2": {
+      "species": "Pr III",
+      "ie_eV": 21.6237,
+      "estimated": false,
+      "raw": "21.6237"
+    },
+    "3": {
+      "species": "Pr IV",
+      "ie_eV": 38.981,
+      "estimated": true,
+      "raw": "38.981"
+    },
+    "4": {
+      "species": "Pr V",
+      "ie_eV": 57.53,
+      "estimated": true,
+      "raw": "57.53"
+    }
+  },
+  "60": {
+    "0": {
+      "species": "Nd I",
+      "ie_eV": 5.52475,
+      "estimated": false,
+      "raw": "5.52475"
+    },
+    "1": {
+      "species": "Nd II",
+      "ie_eV": 10.783,
+      "estimated": true,
+      "raw": "10.783"
+    },
+    "2": {
+      "species": "Nd III",
+      "ie_eV": 22.09,
+      "estimated": true,
+      "raw": "22.09"
+    },
+    "3": {
+      "species": "Nd IV",
+      "ie_eV": 40.6,
+      "estimated": true,
+      "raw": "40.60"
+    },
+    "4": {
+      "species": "Nd V",
+      "ie_eV": 60.0,
+      "estimated": true,
+      "raw": "60.0"
+    }
+  },
+  "61": {
+    "0": {
+      "species": "Pm I",
+      "ie_eV": 5.58187,
+      "estimated": false,
+      "raw": "5.58187"
+    },
+    "1": {
+      "species": "Pm II",
+      "ie_eV": 10.938,
+      "estimated": true,
+      "raw": "10.938"
+    },
+    "2": {
+      "species": "Pm III",
+      "ie_eV": 22.44,
+      "estimated": true,
+      "raw": "22.44"
+    },
+    "3": {
+      "species": "Pm IV",
+      "ie_eV": 41.17,
+      "estimated": true,
+      "raw": "41.17"
+    },
+    "4": {
+      "species": "Pm V",
+      "ie_eV": 61.7,
+      "estimated": true,
+      "raw": "61.7"
+    }
+  },
+  "62": {
+    "0": {
+      "species": "Sm I",
+      "ie_eV": 5.643722,
+      "estimated": false,
+      "raw": "5.643722"
+    },
+    "1": {
+      "species": "Sm II",
+      "ie_eV": 11.078,
+      "estimated": true,
+      "raw": "11.078"
+    },
+    "2": {
+      "species": "Sm III",
+      "ie_eV": 23.55,
+      "estimated": true,
+      "raw": "23.55"
+    },
+    "3": {
+      "species": "Sm IV",
+      "ie_eV": 41.64,
+      "estimated": true,
+      "raw": "41.64"
+    },
+    "4": {
+      "species": "Sm V",
+      "ie_eV": 62.7,
+      "estimated": true,
+      "raw": "62.7"
+    }
+  },
+  "63": {
+    "0": {
+      "species": "Eu I",
+      "ie_eV": 5.670385,
+      "estimated": false,
+      "raw": "5.670385"
+    },
+    "1": {
+      "species": "Eu II",
+      "ie_eV": 11.24,
+      "estimated": true,
+      "raw": "11.240"
+    },
+    "2": {
+      "species": "Eu III",
+      "ie_eV": 24.84,
+      "estimated": true,
+      "raw": "24.84"
+    },
+    "3": {
+      "species": "Eu IV",
+      "ie_eV": 42.94,
+      "estimated": true,
+      "raw": "42.94"
+    },
+    "4": {
+      "species": "Eu V",
+      "ie_eV": 63.2,
+      "estimated": true,
+      "raw": "63.2"
+    }
+  },
+  "64": {
+    "0": {
+      "species": "Gd I",
+      "ie_eV": 6.1498,
+      "estimated": false,
+      "raw": "6.14980"
+    },
+    "1": {
+      "species": "Gd II",
+      "ie_eV": 12.076,
+      "estimated": true,
+      "raw": "12.076"
+    },
+    "2": {
+      "species": "Gd III",
+      "ie_eV": 20.54,
+      "estimated": true,
+      "raw": "20.54"
+    },
+    "3": {
+      "species": "Gd IV",
+      "ie_eV": 44.44,
+      "estimated": true,
+      "raw": "44.44"
+    },
+    "4": {
+      "species": "Gd V",
+      "ie_eV": 64.8,
+      "estimated": true,
+      "raw": "64.8"
+    }
+  },
+  "65": {
+    "0": {
+      "species": "Tb I",
+      "ie_eV": 5.8638,
+      "estimated": false,
+      "raw": "5.8638"
+    },
+    "1": {
+      "species": "Tb II",
+      "ie_eV": 11.513,
+      "estimated": true,
+      "raw": "11.513"
+    },
+    "2": {
+      "species": "Tb III",
+      "ie_eV": 21.82,
+      "estimated": true,
+      "raw": "21.82"
+    },
+    "3": {
+      "species": "Tb IV",
+      "ie_eV": 39.33,
+      "estimated": true,
+      "raw": "39.33"
+    },
+    "4": {
+      "species": "Tb V",
+      "ie_eV": 66.5,
+      "estimated": true,
+      "raw": "66.5"
+    }
+  },
+  "66": {
+    "0": {
+      "species": "Dy I",
+      "ie_eV": 5.939061,
+      "estimated": false,
+      "raw": "5.939061"
+    },
+    "1": {
+      "species": "Dy II",
+      "ie_eV": 11.647,
+      "estimated": true,
+      "raw": "11.647"
+    },
+    "2": {
+      "species": "Dy III",
+      "ie_eV": 22.89,
+      "estimated": true,
+      "raw": "22.89"
+    },
+    "3": {
+      "species": "Dy IV",
+      "ie_eV": 41.23,
+      "estimated": true,
+      "raw": "41.23"
+    },
+    "4": {
+      "species": "Dy V",
+      "ie_eV": 62.1,
+      "estimated": true,
+      "raw": "62.1"
+    }
+  },
+  "67": {
+    "0": {
+      "species": "Ho I",
+      "ie_eV": 6.0215,
+      "estimated": false,
+      "raw": "6.0215"
+    },
+    "1": {
+      "species": "Ho II",
+      "ie_eV": 11.781,
+      "estimated": true,
+      "raw": "11.781"
+    },
+    "2": {
+      "species": "Ho III",
+      "ie_eV": 22.79,
+      "estimated": true,
+      "raw": "22.79"
+    },
+    "3": {
+      "species": "Ho IV",
+      "ie_eV": 42.52,
+      "estimated": true,
+      "raw": "42.52"
+    },
+    "4": {
+      "species": "Ho V",
+      "ie_eV": 63.9,
+      "estimated": true,
+      "raw": "63.9"
+    }
+  },
+  "68": {
+    "0": {
+      "species": "Er I",
+      "ie_eV": 6.1077,
+      "estimated": false,
+      "raw": "6.1077"
+    },
+    "1": {
+      "species": "Er II",
+      "ie_eV": 11.916,
+      "estimated": true,
+      "raw": "11.916"
+    },
+    "2": {
+      "species": "Er III",
+      "ie_eV": 22.7,
+      "estimated": true,
+      "raw": "22.70"
+    },
+    "3": {
+      "species": "Er IV",
+      "ie_eV": 42.42,
+      "estimated": true,
+      "raw": "42.42"
+    },
+    "4": {
+      "species": "Er V",
+      "ie_eV": 65.1,
+      "estimated": true,
+      "raw": "65.1"
+    }
+  },
+  "69": {
+    "0": {
+      "species": "Tm I",
+      "ie_eV": 6.184402,
+      "estimated": false,
+      "raw": "6.184402"
+    },
+    "1": {
+      "species": "Tm II",
+      "ie_eV": 12.065,
+      "estimated": true,
+      "raw": "12.065"
+    },
+    "2": {
+      "species": "Tm III",
+      "ie_eV": 23.66,
+      "estimated": true,
+      "raw": "23.66"
+    },
+    "3": {
+      "species": "Tm IV",
+      "ie_eV": 42.41,
+      "estimated": true,
+      "raw": "42.41"
+    },
+    "4": {
+      "species": "Tm V",
+      "ie_eV": 65.4,
+      "estimated": true,
+      "raw": "65.4"
+    }
+  },
+  "70": {
+    "0": {
+      "species": "Yb I",
+      "ie_eV": 6.25416,
+      "estimated": false,
+      "raw": "6.254160"
+    },
+    "1": {
+      "species": "Yb II",
+      "ie_eV": 12.179185,
+      "estimated": false,
+      "raw": "12.179185"
+    },
+    "2": {
+      "species": "Yb III",
+      "ie_eV": 25.053,
+      "estimated": true,
+      "raw": "25.053"
+    },
+    "3": {
+      "species": "Yb IV",
+      "ie_eV": 43.61,
+      "estimated": true,
+      "raw": "43.61"
+    },
+    "4": {
+      "species": "Yb V",
+      "ie_eV": 65.6,
+      "estimated": true,
+      "raw": "65.6"
+    }
+  },
+  "71": {
+    "0": {
+      "species": "Lu I",
+      "ie_eV": 5.425871,
+      "estimated": false,
+      "raw": "5.425871"
+    },
+    "1": {
+      "species": "Lu II",
+      "ie_eV": 14.13,
+      "estimated": true,
+      "raw": "14.13"
+    },
+    "2": {
+      "species": "Lu III",
+      "ie_eV": 20.9594,
+      "estimated": false,
+      "raw": "20.9594"
+    },
+    "3": {
+      "species": "Lu IV",
+      "ie_eV": 45.249,
+      "estimated": true,
+      "raw": "45.249"
+    },
+    "4": {
+      "species": "Lu V",
+      "ie_eV": 66.8,
+      "estimated": true,
+      "raw": "66.8"
+    }
+  },
+  "88": {
+    "0": {
+      "species": "Ra I",
+      "ie_eV": 5.2784239,
+      "estimated": false,
+      "raw": "5.2784239"
+    },
+    "1": {
+      "species": "Ra II",
+      "ie_eV": 10.14718,
+      "estimated": false,
+      "raw": "10.14718"
+    },
+    "2": {
+      "species": "Ra III",
+      "ie_eV": 31.0,
+      "estimated": true,
+      "raw": "31.0"
+    },
+    "3": {
+      "species": "Ra IV",
+      "ie_eV": 41.0,
+      "estimated": true,
+      "raw": "41.0"
+    },
+    "4": {
+      "species": "Ra V",
+      "ie_eV": 52.9,
+      "estimated": true,
+      "raw": "52.9"
+    }
+  },
+  "89": {
+    "0": {
+      "species": "Ac I",
+      "ie_eV": 5.380235,
+      "estimated": false,
+      "raw": "5.380235"
+    },
+    "1": {
+      "species": "Ac II",
+      "ie_eV": 11.75,
+      "estimated": true,
+      "raw": "11.75"
+    },
+    "2": {
+      "species": "Ac III",
+      "ie_eV": 17.436,
+      "estimated": true,
+      "raw": "17.436"
+    },
+    "3": {
+      "species": "Ac IV",
+      "ie_eV": 44.8,
+      "estimated": true,
+      "raw": "44.8"
+    },
+    "4": {
+      "species": "Ac V",
+      "ie_eV": 55.0,
+      "estimated": true,
+      "raw": "55.0"
+    }
+  },
+  "90": {
+    "0": {
+      "species": "Th I",
+      "ie_eV": 6.3067,
+      "estimated": false,
+      "raw": "6.30670"
+    },
+    "1": {
+      "species": "Th II",
+      "ie_eV": 12.1,
+      "estimated": false,
+      "raw": "12.10"
+    },
+    "2": {
+      "species": "Th III",
+      "ie_eV": 18.32,
+      "estimated": true,
+      "raw": "18.32"
+    },
+    "3": {
+      "species": "Th IV",
+      "ie_eV": 28.648,
+      "estimated": false,
+      "raw": "28.648"
+    },
+    "4": {
+      "species": "Th V",
+      "ie_eV": 58.0,
+      "estimated": true,
+      "raw": "58.0"
+    }
+  },
+  "91": {
+    "0": {
+      "species": "Pa I",
+      "ie_eV": 5.89,
+      "estimated": true,
+      "raw": "5.89"
+    },
+    "1": {
+      "species": "Pa II",
+      "ie_eV": 11.9,
+      "estimated": true,
+      "raw": "11.9"
+    },
+    "2": {
+      "species": "Pa III",
+      "ie_eV": 18.6,
+      "estimated": true,
+      "raw": "18.6"
+    },
+    "3": {
+      "species": "Pa IV",
+      "ie_eV": 30.9,
+      "estimated": true,
+      "raw": "30.9"
+    },
+    "4": {
+      "species": "Pa V",
+      "ie_eV": 44.3,
+      "estimated": true,
+      "raw": "44.3"
+    }
+  },
+  "92": {
+    "0": {
+      "species": "U I",
+      "ie_eV": 6.19405,
+      "estimated": false,
+      "raw": "6.19405"
+    },
+    "1": {
+      "species": "U II",
+      "ie_eV": 11.6,
+      "estimated": false,
+      "raw": "11.6"
+    },
+    "2": {
+      "species": "U III",
+      "ie_eV": 19.8,
+      "estimated": false,
+      "raw": "19.8"
+    },
+    "3": {
+      "species": "U IV",
+      "ie_eV": 36.7,
+      "estimated": false,
+      "raw": "36.7"
+    },
+    "4": {
+      "species": "U V",
+      "ie_eV": 46.0,
+      "estimated": true,
+      "raw": "46.0"
+    }
+  }
+}

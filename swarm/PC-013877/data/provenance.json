@@ -1,0 +1,123 @@
+{
+  "problem_id": "PC-013877",
+  "created_utc": "2026-12-26",
+  "offline_reproducibility": "run_all.sh runs 100% offline using bundled compact files below; zenodo.org subsequently began returning an anti-bot HTTP 403 gate so no further Zenodo requests were made.",
+  "sources": [
+    {
+      "name": "GSI Database for Kilonova Radiative Transfer (calibrated lanthanides)",
+      "url": "https://zenodo.org/api/records/19335084",
+      "doi": "10.1103/jxqw-7ynk",
+      "paper": "Flors et al. (2025/2026), arXiv:2507.07785",
+      "note": "27 ions present (La-Yb II-III except Pm III absent; Lu II/III Z=71 outside Z=57-70). 28,539,678 total E1 transitions; 66,722 both-xmatch (58,689 in 2000-60000 A). Raw 873.46 MB transitions zip deleted after verified extraction.",
+      "transitions_zip_sha256": "683ec5dd7d9e8fbb1569fc636134f82ea425773018df6fee6f837314a074b3dc"
+    },
+    {
+      "name": "Mons/Brussels HFR Atomic Database and Opacity Tables v1",
+      "url": "https://zenodo.org/api/records/14017953",
+      "doi": "10.5281/zenodo.14017953",
+      "paper": "Deprince et al. (2025), A&A 696, A32, arXiv:2412.16688",
+      "note": "Compacted exp-opacity-table.tar for Ra, Ac-Lr, and ref lanthanides (La, Ce, Nd, Gd, Sm, Yb). Units verified: Angstrom and cm^2/g."
+    },
+    {
+      "name": "Domoto+2024 Th III NIR log(gf) Table 2",
+      "url": "https://arxiv.org/html/2411.16998",
+      "paper": "Domoto et al. (2024/2025), arXiv:2411.16998v1",
+      "note": "All 88 lines parsed and cross-verified 88/88 against NIST ASD Th III levels & intensities (std=0.0004 dex, max=0.0010 dex at T_cal=6000 K; Ritz max |dlambda|=0.1004 A; Morton vac-to-air max |dlambda|=0.1000 A)."
+    },
+    {
+      "name": "NIST Atomic Spectra Database (ASD) live TSV API",
+      "url": "https://physics.nist.gov/cgi-bin/ASD/{energy1.pl,lines1.pl,ie.pl}",
+      "note": "Th I-IV, Ac II-III, Ra I-II, La III, Ce III, Gd III levels; Ac III (10) and Ra II (6) lines with Aki; Th II NIR positions (409 lines, no Aki); IEs for Ca, Sr, Y, Zr, Ba, La-Lu, Ra-U."
+    },
+    {
+      "name": "ENGRAVE v1.0 AT2017gfo VLT/X-Shooter + HST Spectra",
+      "url": "https://sid.erda.dk/share_redirect/df1fMhon6Z/AT2017gfo.zip",
+      "papers": "Pian et al. (2017, Nature 551, 67); Smartt et al. (2017, Nature 551, 75); Tanvir et al. (2017, ApJ 848, L27)",
+      "note": "Dereddened, rest-frame (z=0.009787) X-Shooter +1.43/+2.42/+3.41/+4.40 d binned to 50 A with unsmoothed NIR MAD errors and T_tell=f_ntc/f_tc mask; HST G102/G141 +4.9 d (0.89-1.63 um) and +9.4 d (1.11-1.66 um)."
+    }
+  ],
+  "raw_archive_hashes": {
+    "GSI_lanthanides_calibrated_levels.zip": {
+      "bytes": 1798943,
+      "sha256": "f20e212a56604f2a2f7a917f37ba9cbcf927a3e575365564f77326bc3b90a01e"
+    },
+    "exp-opacity-table.tar": {
+      "bytes": 31379317,
+      "sha256": "78bdbc941cd83badfe42634bc7160f4b5deab3c16dd4d8a7c602d952ea8cf14f"
+    },
+    "table_planck_opacity.txt": {
+      "bytes": 730470,
+      "sha256": "9c571f561315cd6ff5b32c31eba297cd51969b7ea7e449ec194e67831355fe77"
+    },
+    "AT2017gfo.zip": {
+      "bytes": 44131359,
+      "sha256": "55bb6550e4400d96a8a0e8f9952de829639c849986044ac5ddd8f86af6da2b83"
+    }
+  },
+  "bundled_files": {
+    "ac3_ra2_nist_lines.json": {
+      "bytes": 5425,
+      "sha256": "79dc221058db71d13c623d033f788e1bf414ef390a978745c7c7de17be71ac84"
+    },
+    "at2017gfo_hst_4.9d.npz": {
+      "bytes": 4281,
+      "sha256": "02e02d2b04c27004739d2141220ed2fded82c59f9b7cb87705888e00094bb3fa"
+    },
+    "at2017gfo_hst_9.4d.npz": {
+      "bytes": 2876,
+      "sha256": "d2288f887931caf26c8765aea2eac2d77e4dc491cda8947da90164a2fc0198cf"
+    },
+    "at2017gfo_xshooter_1.43d_50A.npz": {
+      "bytes": 13639,
+      "sha256": "0747fe718c27d7eaf758e2351189c6760414242c5fef0ff277bac2c7c4b14e77"
+    },
+    "at2017gfo_xshooter_2.42d_50A.npz": {
+      "bytes": 14008,
+      "sha256": "c5b3589cb3725cf293c2e31925ac38e40f727a9d1bfd1f1665957b373de18266"
+    },
+    "at2017gfo_xshooter_3.41d_50A.npz": {
+      "bytes": 13993,
+      "sha256": "186fc676547372f7be16593e6a6e1213008d1b119df41043e22ce0cf0a2c8383"
+    },
+    "at2017gfo_xshooter_4.40d_50A.npz": {
+      "bytes": 13920,
+      "sha256": "075590092b1f914b904ee30e85504380e03d81e36be976dfb85d99f8c5ec9191"
+    },
+    "deprince2025_exp_opacity_compact.npz": {
+      "bytes": 11336716,
+      "sha256": "bc58602ce2062c259c208a52bb35368f68effe792275a81ae9038829662b3a3f"
+    },
+    "gsi_background_hist.npz": {
+      "bytes": 137574,
+      "sha256": "c8c3a9c595fd88894f2f82257349b499e95865abbed3f3e426192af94c6dea42"
+    },
+    "gsi_manifest.json": {
+      "bytes": 10674,
+      "sha256": "dd64a95294e349ad90e143df9a9bbe102ba951c4570915f69c478240584072f1"
+    },
+    "gsi_partition_functions.npz": {
+      "bytes": 31240,
+      "sha256": "28dac37cb8b82393a487836ea58acbd0f028b0c756ef3c67ecef7377047cb944"
+    },
+    "gsi_xmatch_lines.npz": {
+      "bytes": 472705,
+      "sha256": "d03e5691e2b8478c98103935830204511a573e6d3125a9c880691c3296505139"
+    },
+    "nist_ionization_energies.json": {
+      "bytes": 14558,
+      "sha256": "a7e43a202a3d398e668e641ef19f11061bd3848888ff281422c6826a8a108946"
+    },
+    "nist_levels_actinides_ref.json": {
+      "bytes": 268047,
+      "sha256": "db6624283d99f78f209c5415d5635eaaee9ca4cfbd3d7f17fdea4ed923acbaed"
+    },
+    "th2_nist_nir_positions.json": {
+      "bytes": 68155,
+      "sha256": "d8dda50f2c6c9277c0ff037cc55db36da95e368980b5ef9d9c880e47ec6b6476"
+    },
+    "th3_domoto2024_table2.json": {
+      "bytes": 32380,
+      "sha256": "511d7e94360c67a0e74ce47ae7e788029934f1f745f1702df2549babab5ae073"
+    }
+  }
+}
