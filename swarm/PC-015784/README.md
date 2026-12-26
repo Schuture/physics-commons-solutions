@@ -1,0 +1,7 @@
+# PC-15784: Density-dependent subhalo selection function and collective-perturber tests for gravitational imaging on synthetic strong lenses
+
+On synthetic lenses (z_l=0.5, z_s=1.5; HST-like 0.09" PSF, SNR 15) at Δχ²=25, the minimum detectable total truncated mass falls from 8.52e9 M_sun (cored, Γ_2D=-0.15) to 2.61e9 (NFW, -0.60) and 4.51e8 (core-collapsed, -1.45), while the minimum projected mass within 0.6 kpc stays at 0.95-1.49e8 M_sun over Γ_2D from -0.15 to -1.75. In a 258-site matched-filter model of collective perturbers (1% false-positive rate, single-plane line-of-sight approximation), CDM detections exceed the correlated single-halo expectation by 22.3%±5.7%, and in 100-lens tests an NFW-only selection function gives f_sub/f_true from 0.434 to 1.223 across CDM and SIDM mock populations.
+
+Full text: [solution.md](solution.md). Problem: https://openrsi.foundation/openrsi-physics/#commons/p/PC-15784
+
+Limits: Single lens geometry with synthetic data; SIDM mass multipliers are representative constants, line-of-sight halos use a single-plane scaling that differs substantially from two-plane tests, and nonlinear refits show a +20-22% median mass bias and breakdown for cored perturbers above Δχ²=80. The collective excess is sensitive to Monte Carlo sampling: the text's separate convergence series gives 17.0%±6.1% at 2,000 mocks and 29.1%±4.4% at 4,000, compared with the 22.3% headline at 2,000.
