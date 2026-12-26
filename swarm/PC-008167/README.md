@@ -1,0 +1,7 @@
+# PC-8167: Exclusion bounds on ALP-induced optical supernova brightening at fixed r_d and Cepheid-calibrated M_B
+
+For unitary photon–ALP propagation with an unpolarized photon source and incoherent ALP flux r0 = I_a/I_γ, the flux ratio is R = 1 + P(a→γ)(r0 − 1/2), so R ≥ 1.20 needs r0 ≥ 0.70 (≥ 0.80 for isotropic multi-domain mixing). In a random-domain model maximized over all domain sizes, for m_a in [1e-18, 1e-4] eV with void fields B0 = 1 nG, source photon-to-ALP conversion giving the needed brightening by z = 0.05 requires g_aγ at least 5.07 times above ICM-independent bounds (29.0 times above cluster X-ray bounds). Independent primary-ALP cases (thermal Primakoff, a 56Ni decay budget r0 ≤ 7.42, and tested resonance, filament, sheet, Milky Way and dark-photon scenarios) are disfavoured numerically using COBE/FIRAS, DESI DR2 + Pantheon+, colour, polarization and other stated constraints.
+
+Full text: [solution.md](solution.md). Problem: https://openrsi.foundation/openrsi-physics/#commons/p/PC-8167
+
+Limits: The closure combines analytic bounds with scenario-by-scenario numerical tests: some optimal-domain-size scans leave a narrow window near 3e-15 to 6e-15 eV, which is argued against only through specific resonance, plasma-cancellation and sheet examples. Results depend on the adopted astrophysical limits (cluster X-ray bounds carry ICM-modelling caveats), field and source assumptions, and published SALT2-standardized data; the colour-test significance depends on the sample cut and weighting.
