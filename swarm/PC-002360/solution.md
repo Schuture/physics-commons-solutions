@@ -1,282 +1,557 @@
-# Microscopic Ultraviolet Protection of a Chiral Nelson–Barr Model on $M_4 \times (S^1/\mathbb{Z}_2)$
+# PC-002360 · An orbifold Nelson–Barr model with a conditional bare-angle result
 
-**Problem:** PC-002360 — *Microscopic ultraviolet protection of the Nelson–Barr strong CP mechanism*  
-**Verdict proposed:** `partial` (explicit 5D field-theory + gravity orbifold UV realization below the 5D Planck scale $M_* = 3.05 \times 10^{17}\,\mathrm{GeV}$, **not** a UV-complete string/quantum-gravity embedding; explicit refinement/counterexample to an unconditional reading of arXiv:2507.10680 Eq. (9)).  
-**Reproduction command (<15 s, 1 CPU core):**
+**Partial result.** A five-dimensional effective theory gives a candidate gauge origin of CP and a spin-bundle argument for a vanishing **bare** QCD angle modulo $2\pi$. The leading triangular quark fit has an order-one weak phase and zero determinant phase on a chosen sign branch. Allowed higher-dimensional operators can spoil that result already at tree level. The benchmark needs finely adjusted scalar masses. The revised calculation does **not** establish protection of $|\bar\theta|<10^{-10}$ against generic ultraviolet corrections.
+
+## 1. Scope and reproduction
+
+The construction combines the higher-dimensional symmetry idea of [Benabou et al.](https://arxiv.org/abs/2510.18951), the global gauge group of [Vecchi](https://arxiv.org/abs/2507.10680) and chiral selection rules in the spirit of [Asadi et al.](https://arxiv.org/abs/2212.03882). Sections 2–4 specify which assumptions about CP and the gauge group are doing the work. Section 5 gives the matching, including the mass cancellations. Section 6 tests the phase and Section 7 derives the scales used in the test.
+
+We separate the breaking, compactification and Wilson scales. We take $M_G=10^{16}$ GeV for the large bidoublet entries and common high-scale matching, and $M_c=1/R=3\times10^{16}$ GeV for compactification. We **choose** $\Lambda=8.7729\times10^{16}$ GeV for the Wilson expansion. This is the lower of the two strong-coupling estimates obtained by adding the missing thresholds to the old running. A separate correction to the old Dirac count changes the physical running substantially (§7). The chosen $\Lambda$ lies below both the revised color estimate and the circle gravity scale $M_{\rm grav}=3.04775\times10^{17}$ GeV. The five-dimensional theory does not predict this choice.
+
+At this $\Lambda$ a single unit Wilson coefficient gives $3.48\times10^{-10}$ in the determinant. With a specified coefficient distribution and fixed matched scalar potential, 4,617 of 100,000 draws satisfy the bound for the **terms computed**. These fractions characterize the specified coefficient draws only.
+
+From this folder, run the following with Python 3, NumPy and SciPy. The second command also uses mpmath. The optional third command repeats just the rational determinant bounds with the standard library.
+
 ```bash
-OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 NUMEXPR_NUM_THREADS=1 \
-  TMPDIR=./.tmp/PC-002360 python3 submission/PC-002360/verify_nb_uv.py
+OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 python3 verify_nb_uv.py
+OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 python3 audit.py
+python3 determinant_bound.py
 ```
-Outputs are saved to [results_data.json](file://results_data.json).
 
----
+[The input matrices](fit_input.json) are the real matrices from the submitted fit. Holding them fixed avoids selecting another solution of an underdetermined fit on a different numerical library. The program evaluates the fit, checks the algebra, and regenerates [the numerical tables](results_data.json). The calculations are split between [the driver](verify_nb_uv.py), [the spectrum, vacuum and running](benchmark.py), [the phase tests](quality.py) and [the loop integrals](thresholds.py). The [independent audit](audit.py) generates [a second data file](audit_data.json). The [numerical certificate](CERTIFICATE.md) describes its checks. All masses and field values below are in GeV unless indicated otherwise.
 
-## 1. Summary of Result and Scope
+## 2. Candidate gauge origin of CP
 
-Existing Nelson–Barr (NB) field-theory completions achieve high quality or radiative stability by assuming (i) an exact UV $\mathrm{CP}$ symmetry, (ii) the CP-preserving bare value $\theta_{\rm UV}=0$ rather than $\pi$, and (iii) discrete or chiral symmetries forbidding dangerous operators (e.g., [1506.05433](https://arxiv.org/abs/1506.05433), [2106.09108](https://arxiv.org/abs/2106.09108), [2212.03882](https://arxiv.org/abs/2212.03882), [2507.15935](https://arxiv.org/abs/2507.15935), [2604.00166](https://arxiv.org/abs/2604.00166), [2610.30773](https://arxiv.org/abs/2610.30773)). Conversely, [2510.18951](https://arxiv.org/abs/2510.18951) explains how gauged $P/\mathrm{CP}$ can emerge from higher-dimensional Lorentz and gauge symmetries without constructing an NB model, and [2507.10680](https://arxiv.org/abs/2507.10680) shows how enlarged $\theta$-periodicity in $[\mathrm{SU}(6)\times\mathrm{USp}(4)_L\times\mathrm{USp}(4)_R]/\mathbb{Z}_2$ excludes bare $\theta_1 = \pi$ without constructing an NB realization or checking the sign of the fermion mass determinant after breaking.
+On $M_4\times S^1/\mathbb Z_2$, take the bulk group
+$$
+ G_5=G_4\rtimes\mathbb Z_2^J,\qquad
+ G_4=\frac{SU(6)\times USp(4)_L\times USp(4)_R}
+              {\langle(-I_6,-I_4,-I_4)\rangle}\times U(1)_X .
+$$
+The order-two transformation $J$ acts on Hermitian gauge fields by
+$(A_6,A_L,A_R,A_X)\mapsto(-A_6^T,A_L,A_R,-A_X)$.
+This specifies the disconnected gauge factor as an **input**. We assume the gravitational theory gauges the requisite spacetime transformations, that the orbifold allows their stated combination with $J$, and that the measure respects it. The following checks concern the fields and action. A global anomaly test on general twisted backgrounds remains open.
 
-Here we construct and explicitly verify an anomaly-free, 5D orbifold UV realization on $M_4 \times (S^1/\mathbb{Z}_2)$ that combines these three ingredients into a single concrete model below the 5D gravity cutoff $M_* = (M_{\rm Pl}^2 M_c / 2\pi)^{1/3} = 3.048 \times 10^{17}\,\mathrm{GeV}$ (with $M_c = 1/R = 3.0\times 10^{16}\,\mathrm{GeV}$):
+### 2.1 Spinors and projection
 
-1. **Exact gauged 4D $\mathcal{CP}$ without an external charge-conjugation postulate.** The 5D gauge group is
-   $$G_5 = \left(\frac{\mathrm{SU}(6) \times \mathrm{USp}(4)_L \times \mathrm{USp}(4)_R}{\mathbb{Z}_2} \times \mathrm{U}(1)_X\right) \rtimes \mathbb{Z}_2^J,$$
-   where $\mathbb{Z}_2 = \langle (-\mathbb{I}_6, -\mathbb{I}_4, -\mathbb{I}_4) \rangle$ is the diagonal center subgroup and $J \in \mathbb{Z}_2^J$ acts as the outer automorphism $(A_6, A_L, A_R, A_X) \mapsto (-A_6^T, A_L, A_R, -A_X)$. All 4D chiral fermions arise from 5D symplectic-Majorana-Weyl (SMW) pairs on $S^1/\mathbb{Z}_2$. Because the fields satisfy the SMW reality condition $\Psi^* = R\Psi$, the combination $\mathcal{CP} = \Lambda_5 \circ J \in \mathrm{SO}^+(4,1) \times G_5$ (with $\Lambda_5 = \mathrm{diag}(+1,-1,-1,-1,-1)$ a proper orthochronous 5D Lorentz rotation) acts directly as exact 4D $\mathrm{CP}$ on the zero modes with no external $C_5$ added by hand, commutes with the orbifold projection $P_{\rm orb}$, satisfies $\mathcal{CP}^2 = +1$, and forbids all 5D Chern–Simons terms (with $\mathrm{CS}_5(A_{L,R}) \equiv 0$).
-2. **Enlarged $4\pi$ periodicity of $\theta_1^{(f)}$ and a sharp caveat to [2507.10680](https://arxiv.org/abs/2507.10680) Eq. (9).** The 4D zero-mode gauge group $G_4 = [\mathrm{SU}(6)\times\mathrm{USp}(4)_L\times\mathrm{USp}(4)_R]/\mathbb{Z}_2 \times \mathrm{U}(1)_X$ has spin-manifold fractional instanton charge vector $\vec{q} = (1/2, 0, 0, 0) \pmod 1$ (confirmed by explicit Abelian $T^4$ bundles with $Q_1 = 3/2, 1/2$ and $Q_2 = Q_3 = 0$). Exact $\mathcal{CP}$ forces each orbifold fixed-point angle to satisfy $\theta_1^{(f)} \in \{0, 2\pi\} \pmod{4\pi}$, so $\theta_{\rm QCD}^{\rm bare} = \theta_1^{(0)} + \theta_1^{(\pi R)} \equiv 0 \pmod{2\pi}$. However, we also exhibit an explicit counterexample showing that with a complex bidoublet $\Phi \sim (\mathbf{1},\mathbf{4}_L,\mathbf{4}_R)$ and real Yukawas yielding $\det(\mathcal{M}_u \mathcal{M}_d \mathcal{M}_{\rm VLQ}) < 0$, bare $\theta_a = 0$ remains strictly CP-invariant on $T^4$ fractional-instanton backgrounds while yielding $\bar{\theta}_{\rm QCD} = \pi$ (compensated in the broken phase by $\Delta\theta_{\mathrm{SU}(2)_L} = \Delta\theta_{\mathrm{SU}(2)_R} = \pi$). We remove the complex $m_{12}^2$ Higgs-portal problem in our model by using a single **quaternionic real** scalar $\Phi_R \sim (\mathbf{1},\mathbf{4}_L,\mathbf{4}_R; 0)$, for which $\det\langle\Phi_R\rangle \ge 0$ identically and $\mathrm{Tr}(\Phi_R^\dagger \Phi_R)$ is the unique quadratic invariant. The discrete sign $\mathrm{sgn}\det(m_u m_d) = +1$ once $m_u \neq m_d$ is turned on (via the real dim-5 operator $\Phi_R T_{R1}/M_*$) remains a branch choice.
-3. **Complete anomaly-free chiral $\mathrm{U}(1)_X$ protection and dim-6/1-loop stability.** A single vector-like NB pair $(\mathcal{D},\mathcal{D}^c)$ in $\mathbf{4}_R$ plus its left-handed anomaly partner $(\mathcal{E},\mathcal{E}^c)$ in $\mathbf{4}_L$ cancels all 4D gauge, gravitational, and Witten anomalies, ensures $\mathbb{Z}_2$-center neutrality of all 17 multiplets, forbids **all** unwanted dim-4 and dim-5 fermion bilinears (even including $\Sigma_{15}, \Delta_R$), and forbids all four SMEFT dim-6 proton-decay operator classes.
-4. **Explicit matching and quantitative $|\bar{\theta}| < 10^{-10}$ stability.** A concrete strictly real potential $V(\eta_1,\eta_2,\rho)$ achieves spontaneous CP breaking ($\delta_{12} = +1.5157\,\mathrm{rad}$) with no tachyons, one eaten $\mathrm{U}(1)_X$ Goldstone mode, and one heavy pseudo-Goldstone ($m_a = 98.5\,\mathrm{TeV}$) lifted by the dim-5 operator $\eta_a \rho^4 / M_*$. Matching the full $4\times 4$ quark mass matrices $\mathbb{M}_u, \mathbb{M}_d$ reproduces all six running quark masses at $\mu = M_D = 1.964\times 10^4\,\mathrm{GeV}$, $|V_{\rm CKM}|$, $J_{\rm CKM} = 3.0800\times 10^{-5}$, and $\gamma_{\rm CKM} = 1.1235\,\mathrm{rad}$ with $|\arg\det(\mathbb{M}_u \mathbb{M}_d)| = 5.55\times 10^{-17}\,\mathrm{rad}$. Including all symmetry-allowed dim-6 operators and the 1-loop BBP/Alves–Nishi threshold (with analytic Goldstone/pNGB projection and $\gamma_r$) yields median $|\bar{\theta}_{\rm dim\text{-}6}| = 4.43\times 10^{-12}$ ($P(<10^{-10}) = 1.0000$ for $|c_i|\le 1$) and median $|\bar{\theta}_{\rm dim\text{-}6+1\text{-}loop}| = 4.38\times 10^{-11}$ ($P(<10^{-10}) = 0.9024$ for $|c_i|, |\gamma_{ij}|, |\gamma_r|\le 1$, converged over $N = 10^3$–$3\times 10^4$). All four gauge couplings stay perturbative up to $M_c = 3.0\times 10^{16}\,\mathrm{GeV}$, with collective 5D NDA loop factor $< 1$ on $S^1/\mathbb{Z}_2$ ($\pi R$ volume: $\mathrm{SU}(6)=0.749$ at $M_*^{(\pi R)}=3.840\times 10^{17}\,\mathrm{GeV}$; conservative $2\pi R$ volume: $\mathrm{SU}(6)=1.189$ at $M_*=3.048\times 10^{17}\,\mathrm{GeV}$, i.e., $\Lambda_{\mathrm{SU}(6)}\simeq 2.56\times 10^{17}\,\mathrm{GeV}$, dropping below $1$ for $M_c \gtrsim 4.5\times 10^{16}\,\mathrm{GeV}$).
+Use signature $(+----)$, $\Gamma^\mu=\gamma^\mu$ and
+$\Gamma^5=-i\gamma^5$, where $\gamma^5=\mathrm{diag}(-1,-1,1,1)$.
+With $C_5=i\gamma^2\gamma^0\gamma^5$ and $B_5=C_5(\gamma^0)^T$,
+$$
+ C_5^{-1}\Gamma^A C_5=(\Gamma^A)^T,\quad
+ B_5^{-1}(\Gamma^A)^*B_5=\Gamma^A,\qquad B_5^*B_5=-I_4 .
+$$
+For each fermion in §4 take a doubled representation $r\oplus\bar r$ with opposite $X$ charges and one symplectic fundamental. Suppressing the six-dimensional color identity, put
+$$
+ \Omega=I_2\otimes i\sigma_2,\quad
+ \Psi^*=\mathcal R\Psi,\quad \mathcal R=B_5\otimes\sigma_1\otimes\Omega,\qquad
+ P_{\rm orb}=(-\gamma^5)\otimes\sigma_3\otimes I_4 .
+$$
+This is a five-dimensional symplectic reality condition. Chirality comes from the four-dimensional projection. The two minus signs from $B_5^*B_5$ and $\Omega^*\Omega$ give $\mathcal R^*\mathcal R=1$. Gauge covariance follows from the conjugate pair of $SU(6)$ generators, $q\sigma_3$ for $X$, and $\Omega(-t^*)\Omega^{-1}=t$ for symplectic generators. The even modes are one left-handed Weyl field and its conjugate. Take $A_\mu$ even and $A_5$ odd.
 
-**What this does *not* solve (why verdict is `partial`):** This is a 5D EFT+gravity construction, not a UV-complete string/quantum-gravity theory; $\mathbb{Z}_2^J$ is an outer-automorphism gauge factor (not embedded in a connected 6D/10D group—we note a $18 \equiv 2 \pmod 4$ 6D $\mathrm{USp}(8)$ $\mathrm{Tr}(F^4)$ obstruction for minimal $N_g=3$ SMW $(\mathbf{12},\mathbf{8})$ multiplets); the $\mathrm{sgn}\det(m_u m_d)=+1$ branch sign is chosen; the mixed twisted-bordism anomaly $\Omega_5^{\mathrm{Spin}\text{-}G_4\rtimes\mathbb{Z}_2^J}$ and radius stabilization are uncomputed; and the EW hierarchy, mild $y_D\sim 10^{-4}$, $f\sim 10^{-5}$, $\lambda_{\rho\eta}\sim 0.002$, and $\sim 1/80$ $m_b/m_t$ cancellations are not dynamically explained.
+The rotation $\Lambda_5=\mathrm{diag}(1,-1,-1,-1,-1)$ lies in $SO^+(4,1)$. Its lift in this convention is $\Gamma^1\Gamma^2\Gamma^3\Gamma^5=-\gamma^0$. On the doubled fermions set
+$$
+ {\cal CP}=\Lambda_5\circ J=(-\gamma^0)\otimes\sigma_1\otimes I_4 .
+$$
+Both factors separately anticommute with $P_{\rm orb}$. Their product commutes with it, preserves the reality condition and squares to $+1$. On a left-handed zero mode it sends
+$\psi_L(x)\mapsto(i\sigma_2\otimes\Omega)\psi_L^*(x_P)$
+with $x_P=(x^0,-\mathbf x)$. Thus the action of charge conjugation on this mode follows from the representation of $J$ and the reality constraint. `verify_5d_cp_algebra` checks these matrix identities and the kinetic term. The bilinear $\bar\Psi\sigma_3\Psi$ is odd under the two transformations $P_{\rm orb}$ and ${\cal CP}$. A kink profile odd in $y$ compensates this sign.
 
----
+To make the phase convention explicit, contract two left-handed spinors with the antisymmetric matrix $A=\sigma_2$. For $S=i\sigma_2$ one has $S^T A S=-A^*$, where the minus sign implements reversal of the two Grassmann fields in the Hermitian conjugate. With the real symplectic tensors and scalar rules in Section 4, the mass operators thus map to their conjugates for real couplings. Using $i\sigma_2$ instead as the contraction changes the common mass convention by a factor of $i$ or $-i$. The product over the 20 colored Dirac species is unchanged since $i^{20}=1$.
 
-## 2. 5D Orbifold Realization of Exact Gauged $\mathcal{CP}$
+### 2.2 Topological terms
 
-We work on $M_5 = M_4 \times (S^1/\mathbb{Z}_2)$ with 5D gravity (signature $\eta_{AB} = \mathrm{diag}(+1,-1,-1,-1,-1)$) and 5D gauge group
-$$G_5 = \left(\frac{\mathrm{SU}(6) \times \mathrm{USp}(4)_L \times \mathrm{USp}(4)_R}{\mathbb{Z}_2} \times \mathrm{U}(1)_X\right) \rtimes \mathbb{Z}_2^J.$$
-Here $J \in \mathbb{Z}_2^J$ commutes with $\mathbb{Z}_2 = \langle(-\mathbb{I}_6, -\mathbb{I}_4, -\mathbb{I}_4)\rangle$, satisfies $J^2 = \mathrm{id}$, and acts on the gauge fields as
-$$J: (A_6, A_L, A_R, A_X) \longmapsto (-A_6^T, A_L, A_R, -A_X).$$
-Note that $G_5$ is a well-defined compact Lie group with $\pi_0(G_5) = \mathbb{Z}_2$.
+$\mathrm{Tr}(F\wedge F)$ is a four-form. A bulk Lorentz scalar action in five dimensions would need an additional one-form. For constant coefficients the ordinary $SU(6)$ Chern–Simons polynomial is odd under $J$ because its exterior derivative contains $\mathrm{Tr}F_6^3$. The symplectic factors lack the cubic invariant. Terms $A_X F_X^2$, $A_X\mathrm{Tr}F_i^2$ and $A_X\mathrm{Tr}{\cal R}_{\rm curv}^2$ are odd in $A_X$. The rotation preserves bulk orientation. These parities exclude the listed constant terms. They do not analyze possible localized inflow, additional background fields or global anomalies.
 
-### 2.1 Clifford Algebra and 5D Symplectic-Majorana-Weyl Fermions
+## 3. The bare angle and the determinant branch
 
-In the Weyl basis $\Gamma^\mu = \gamma^\mu$ ($\mu=0,1,2,3$), $\Gamma^5 = -i\gamma^5$ (with $\gamma^5 = i\gamma^0\gamma^1\gamma^2\gamma^3 = \mathrm{diag}(-1,-1,+1,+1)$), we define $C_4 = i\gamma^2\gamma^0$, $C_5 = C_4 \gamma^5$, and $B_5 = C_5 (\gamma^0)^T$. These satisfy:
-$$C_5^{-1} \Gamma^A C_5 = +(\Gamma^A)^T, \qquad B_5^{-1} (\Gamma^A)^* B_5 = +\Gamma^A \quad (A=0,1,2,3,5), \qquad B_5^* B_5 = -\mathbb{I}_4.$$
-The proper orthochronous 5D Lorentz rotation $\Lambda_5 = \mathrm{diag}(+1,-1,-1,-1,-1) = R_{12}(\pi) R_{35}(\pi) \in \mathrm{SO}^+(4,1)$ is represented on spinors by $S(\Lambda_5) = \Gamma^1\Gamma^2\Gamma^3\Gamma^5 = -\gamma^0$, satisfying $S(\Lambda_5)^{-1}\Gamma^A S(\Lambda_5) = \Lambda_5{}^A{}_B \Gamma^B$.
+Assume all spin $G_4$ bundles allowed by the quotient are summed over, without an extra CP-transforming topological sector. Let $w$ be the common obstruction to lifting to the covering non-Abelian group. On an oriented spin four-manifold $m=\tfrac12\int {\cal P}(w)$ is defined modulo two. Using the charge normalization of [Vecchi, §II](https://arxiv.org/html/2507.10680v1#S2), the fractional parts for $SU(N)/\mathbb Z_k$ and $USp(2r)/\mathbb Z_2$ are $-N(N-1)m/k^2$ and $rm/2$ modulo one. Here
+$$
+ (Q_6,Q_L,Q_R,Q_X)=(n_6+m/2,n_L,n_R,n_X).
+$$
+The $X$ factor is outside the quotient. Integer instantons and a sector with half-integral $Q_6$ give period $4\pi$ for its angle, with no compensating $2\pi$ shift in the other angles.
 
-Each 4D chiral fermion multiplet in a representation $(\mathbf{6}, \mathbf{r}_L, \mathbf{r}_R; q)$ (with exactly one of $\mathbf{r}_L, \mathbf{r}_R$ equal to $\mathbf{4}$ and the other $\mathbf{1}$) is lifted to a 5D Dirac fermion arranged in the reducible $(\mathbf{6}\oplus\overline{\mathbf{6}})$ SMW multiplet $\Psi = (\Psi_{\mathbf{6}}, \Psi_{\overline{\mathbf{6}}})^T$ subject to
-$$\Psi^* = R\Psi, \qquad R = B_5 \otimes \sigma_1 \otimes \Omega_4,$$
-where $\Omega_4 = \mathbb{I}_2 \otimes (i\sigma_2)$ is the real antisymmetric symplectic form ($\Omega_4^T = -\Omega_4$, $\Omega_4^2 = -\mathbb{I}_4$). Since $B_5^* B_5 = -\mathbb{I}_4$, $\Omega_4^* \Omega_4 = -\mathbb{I}_4$, and $\sigma_1^2 = +\mathbb{I}_2$, we have $R^* R = +\mathbb{I}_{32}$, so the SMW condition is self-consistent. Moreover, all gauge generators commute with the SMW constraint:
-- $\mathrm{SU}(6)$: $T_6 = \mathrm{diag}(t_6, -t_6^T)$ satisfies $(\sigma_1\otimes\mathbb{I}_6)(-T_6^*)(\sigma_1\otimes\mathbb{I}_6) = +T_6$;
-- $\mathrm{U}(1)_X$: $Q_X = q\,\sigma_3$ satisfies $\sigma_1(-Q_X^*)\sigma_1 = +Q_X$;
-- $\mathrm{USp}(4)_{L,R}$: Hermitian $T_4 \in \mathfrak{usp}(4)$ satisfies $T_4^T\Omega_4 + \Omega_4 T_4 = 0$, hence $\Omega_4(-T_4^*)\Omega_4^{-1} = +T_4$.
+For smooth bundles on the interval the two restrictions have the same characteristic numbers. Write the boundary coefficients in a common four-dimensional orientation and set $\Theta_6=\theta_6^{(0)}+\theta_6^{(\pi R)}$. CP reverses the four-dimensional orientation. Invariance of the path-integral weight requires $2\Theta_6\in4\pi\mathbb Z$. Since $SU(3)_c\subset SU(4)_C\subset SU(6)$ has index one,
+$$
+ \theta_{\rm QCD}^{\rm bare}=\Theta_6=0\pmod{2\pi}.
+$$
+This argument constrains the sum. Separately quantizing each boundary coupling would require a separate locality or bundle assumption.
 
-### 2.2 Orbifold Projection and Exact Gauged $\mathcal{CP}$
+### 3.1 Explicit flux check
 
-On $S^1/\mathbb{Z}_2$ ($y \sim -y$), we impose the orbifold parity
-$$P_{\rm orb} = (-\gamma^5) \otimes \sigma_3 \otimes \mathbb{I}_4,$$
-while all 5D gauge vectors $A_\mu$ are even ($+$) and $A_5$ are odd ($-$), leaving **no** $A_5$ zero modes and **no** extra $\mathrm{U}(1)_6$ factor. The $P_{\rm orb} = +1$ zero modes of $\Psi$ are the 4D left-handed Weyl spinor $\psi_L$ in $(\mathbf{6}, \mathbf{r}_L, \mathbf{r}_R; q)_L$ ($\gamma^5 = -1, \sigma_3 = +1$) and its Hermitian conjugate $\psi_R^{\rm SMW} = B_5\Omega_4 \psi_L^*$ in $(\overline{\mathbf{6}}, \mathbf{r}_L, \mathbf{r}_R; -q)_R$ ($\gamma^5 = +1, \sigma_3 = -1$).
+On $T^2_{12}\times T^2_{34}$, give the two symplectic factors identical Cartan fluxes. In units of $1/2$, take
+$$
+ c_{12}=(1,1,1,-1,-1,-1),\quad
+ p_{12}=(1,-1,1,-1),\quad p_{34}=(1,-1,-1,1).
+$$
+For $c_{34}$ choose first $c_{12}$, then $(-1,1,1,1,-1,-1)$ in the same units. The weights $\pm c^i+p^a$ have integer flux. Restoring the factors of $1/2$, the dot products give $Q_6=3/2,1/2$ and $Q_L=Q_R=0$. For each symplectic component $a$, summing $(c_{12}^i+p_{12}^a)(c_{34}^i+p_{34}^a)$ over $i$ gives respectively $(3,3,0,0)$ and $(2,2,-1,-1)$. `verify_global_theta_structure` uses rational arithmetic.
 
-Define $\mathcal{CP} \equiv \Lambda_5 \circ J = (-\gamma^0) \otimes \sigma_1 \otimes \mathbb{I}_4 \in \mathrm{SO}^+(4,1) \times G_5$. Direct $32\times 32$ matrix verification (`verify_nb_uv.py`, Section 1) confirms:
-1. $P_{\rm orb}^2 = \mathbb{I}_{32}$, $P_{\rm orb}^* R = R P_{\rm orb}$, and $\mathcal{CP}^* R = R\mathcal{CP}$;
-2. $[\mathcal{CP}, P_{\rm orb}] = 0$ and $\mathcal{CP}^2 = +\mathbb{I}_{32}$;
-3. $\{\Lambda_5, P_{\rm orb}\} = 0$ and $\{J, P_{\rm orb}\} = 0$ (neither $\Lambda_5$ nor $J$ survives individually at the boundaries; only the diagonal $\mathcal{CP} = \Lambda_5 \circ J$ survives);
-4. On the 4D LH zero mode $\psi_L$, $\mathcal{CP}(\psi_L) = (-\gamma^0 B_5)|_{LL} \otimes \Omega_4\, \psi_L^* = (i\sigma^2 \otimes \Omega_4)\,\psi_L^*$;
-5. All 5D kinetic terms $i\bar{\Psi}\Gamma^A D_A \Psi$ ($A=0,1,2,3,5$) and the kink localization mass $M\epsilon(y)\bar{\Psi}\sigma_3\Psi$ (which localizes zero modes at $y=0$) are strictly $P_{\rm orb}$-even and $\mathcal{CP}$-even.
+### 3.2 What survives mass splitting
 
-Because $\mathcal{CP}$ lives strictly inside $\mathrm{SO}^+(4,1) \times G_5$ and commutes with $P_{\rm orb}$, no external charge-conjugation operator $C_5$ is postulated, and $\mathcal{CP}$ descends to an exact gauged discrete symmetry of the 4D orbifold effective theory.
+Applying the matching idea of [Vecchi, Eq. (9)](https://arxiv.org/html/2507.10680v1#S2) to split fermion masses requires following their determinant. For example, take a complex bidoublet with real diagonal entries $(2,1,M,M)$, $M>0$, coupled with $Y_0=I_3$ and $\widetilde Y_0=\mathrm{diag}(0,0,-3/2)$ to the bidoublet and its symplectic conjugate. The mass matrices are
+$$
+ \mathrm{diag}(2,2,1/2),\quad \mathrm{diag}(1,1,-2),\quad
+ M\,\mathrm{diag}(1,1,-1/2),\quad M\,\mathrm{diag}(1,1,-1/2).
+$$
+Their determinant product is $-M^6$. The index-weighted signs on the two flux examples are $-1,+1$, both real. The index calculation gives only signs. It does not give the functional determinant magnitudes. This illustrates the distinction between invariance under CP and choosing the low-energy sign. It does not establish a general matching theorem. In the model below a real bidoublet removes one possible complex scalar coupling, but the real up–down splitting still permits a choice of sign.
 
-### 2.3 Absence of 5D Bulk $\theta$-Terms and Chern–Simons Terms
+## 4. Fields and leading operators
 
-In 5D there is no bulk $\mathrm{Tr}(F\wedge F)$ term. Every possible 5D Chern–Simons 5-form is even under $\Lambda_5$ ($\det\Lambda_5 = +1$), and its parity under $J$ is:
+### 4.1 Matter and breaking pattern
 
-| 5D Chern–Simons term | $J$-parity | Status |
-|---|---|---|
-| $\mathrm{CS}_5(A_6) \sim \mathrm{Tr}(A_6 F_6^2 + \dots)$ | $-1$ | Forbidden |
-| $\mathrm{CS}_5(A_L),\, \mathrm{CS}_5(A_R)$ | $0$ ($d_{abc}\equiv 0$) | Identically zero |
-| $A_X \wedge F_X \wedge F_X$ | $-1$ | Forbidden |
-| $A_X \wedge \mathrm{Tr}(F_6 \wedge F_6)$ | $-1$ | Forbidden |
-| $A_X \wedge \mathrm{Tr}(F_L \wedge F_L)$, $A_X \wedge \mathrm{Tr}(F_R \wedge F_R)$ | $-1$ | Forbidden |
-| $A_X \wedge \mathrm{Tr}(R \wedge R)$ | $-1$ | Forbidden |
+All fermions below are left-handed Weyl zero modes. A bar denotes the conjugate $SU(6)$ representation. The scalar and Yukawa couplings below refer to canonically normalized four-dimensional fields. For example, the interactions can be localized on an orbifold boundary and their zero-mode overlaps included in the matched couplings. We use four-dimensional operator dimensions throughout. The construction does not determine these overlaps or the sizes of the Wilson coefficients.
 
----
+| Field | $SU(6)$ | $USp(4)_L$ | $USp(4)_R$ | $X$ | Copies |
+|---|---:|---:|---:|---:|---:|
+| $\psi_L$ | $6$ | 4 | 1 | $-1$ | 3 |
+| $\psi_R^c$ | $\bar6$ | 1 | 4 | $1$ | 3 |
+| ${\cal D},{\cal D}^c$ | $6,\bar6$ | 1 | 4 | $11,-14$ | one pair |
+| ${\cal E},{\cal E}^c$ | $6,\bar6$ | 4 | 1 | $-11,14$ | one pair |
+| $\eta_a$ | 1 | 1 | 1 | $-12$ | 2 complex |
+| $\rho$ | 1 | 1 | 1 | $3$ | 1 complex |
+| $\Phi_R$ | 1 | 4 | 4 | 0 | 1 real |
+| $\Sigma_{15}$ | $\overline{15}$ | 1 | 1 | 2 | 1 complex |
+| $\Delta_R$ | $21$ | 1 | 10 | $-2$ | 1 complex |
+| $\Sigma_{35}$ | $35$ | 1 | 1 | 0 | 1 real |
+| $S_L,S_R$ | 1 | $5,1$ | $1,5$ | 0 | 1 each, real |
+| $T_L,T_R$ | 1 | $10,1$ | $1,10$ | 0 | 2 and 3, real |
 
-## 3. Global Gauge Structure, Enlarged $\theta_1$-Periodicity, and Refinement of [2507.10680](https://arxiv.org/abs/2507.10680)
+The $21$ in $\psi_R^c\psi_R^c\Delta_R$ contracts the symmetric product of two $\bar6$'s. The center acts trivially on each row. With $T(\mathbf{fund})=1/2$, the $SU(6)^3,SU(6)^2X,\mathrm{grav}^2 X,X^3$ sums vanish by conjugate representations and opposite charges in the spectrum. The two $USp(4)^2 X$ sums are $3[-3-11+14]$ and $3[3+11-14]$. Each symplectic factor sees 30 Weyl fundamentals, even for the usual Witten test. These are zero-mode tests.
 
-At each orbifold fixed point $y_f \in \{0, \pi R\}$, the unbroken 4D gauge group is
-$$G_4 = \frac{\mathrm{SU}(6) \times \mathrm{USp}(4)_L \times \mathrm{USp}(4)_R}{\mathbb{Z}_2} \times \mathrm{U}(1)_X.$$
-Following [2507.10680](https://arxiv.org/abs/2507.10680), on spin 4-manifolds (with $m = \frac{1}{2}\int_{M_4}\mathcal{P}(w_2)\in\mathbb{Z}$), the minimal fractional instanton charges are $q(\mathrm{SU}(N)/\mathbb{Z}_k) = -N(N-1)/k^2 \bmod 1$ and $q(\mathrm{USp}(2r)/\mathbb{Z}_2) = r/2 \bmod 1$, giving for $G_4$:
-$$\vec{Q} = \left(n_1 + \tfrac{1}{2}m,\; n_2,\; n_3,\; n_X\right), \qquad \vec{q} = \left(\tfrac{1}{2},\; 0,\; 0,\; 0\right) \pmod 1.$$
-Because $\vec{k}\cdot\vec{q} = \frac{1}{2} \notin \mathbb{Z}$ for all $\vec{k} = (1, k_2, k_3, k_X) \in \mathbb{Z}^4$, the period lattice of $(\theta_1^{(f)}, \theta_2^{(f)}, \theta_3^{(f)}, \theta_X^{(f)})$ in units of $2\pi$ is $\Lambda = 2\mathbb{Z}\times\mathbb{Z}\times\mathbb{Z}\times\mathbb{Z}$, i.e., $\theta_1^{(f)}$ has period $4\pi$. Since $\mathcal{CP} = \Lambda_5 \circ J$ maps $y_f \mapsto y_f$ and $\theta_a^{(f)} \mapsto -\theta_a^{(f)}$, invariance requires $2\theta_1^{(f)} \in 4\pi\mathbb{Z}$, forcing
-$$\theta_1^{(f)} \in \{0, 2\pi\} \pmod{4\pi} \quad \Longrightarrow \quad \theta_{\rm QCD}^{\rm bare} = \theta_1^{(0)} + \theta_1^{(\pi R)} \in \{0, 2\pi, 4\pi\} \equiv 0 \pmod{2\pi}.$$
-(Note that $\mathrm{SU}(3)_c \subset \mathrm{SU}(4)_C \subset \mathrm{SU}(6)$ has embedding index $1$, and $\mathrm{U}(1)_X$ is outside the $\mathbb{Z}_2$ quotient, so $\theta_X^{(f)} \in \{0, \pi\}$ cannot compensate $\theta_1^{(f)} = \pi$.)
+Choose the scalar CP action to be complex conjugation with $\Omega$ on each symplectic fundamental index and the dual action on a dual index. Thus the singlets and $\Sigma_{15}$ are conjugated, while the two-index tensors $S$ and $\Delta_R$ transform on their symplectic indices as $A\mapsto\Omega A^*\Omega^T$. For the bidoublet use $\Phi_R\mapsto\Omega\Phi_R^*\Omega^\dagger$.
 
-### 3.1 Explicit $T^4$ Fractional-Instanton Verification
+Assume real high-scale expectation values. A $56$ entry of $\Sigma_{15}$ pairs the extra colorless $5,6$ components of $\psi$ through the antisymmetric contraction. The adjoint $\Sigma_{35}$ points along $\mathrm{diag}(1,1,1,-3,0,0)$ and transforms as $+\Sigma_{35}^T$ under CP. Take $\Delta_R$ along $44$ with $T_{3R}=+1$. For
+$$
+ H_6=\mathrm{diag}(1,1,1,1,-2,-2),\quad
+ B-L=\mathrm{diag}(1/3,1/3,1/3,-1,0,0)
+$$
+the combinations $Y_{\rm hyp}=T_{3R}+(B-L)/2$ and
+$X'=X-H_6/2-3(B-L)/2$ annihilate these large VEVs. In particular the two charged VEVs have $(X,H_6,B-L)=(2,4,0),(-2,2,-2)$. The surviving Abelian symmetry acting on the singlets therefore has their original $X$ charges. The shifts in $X'$ cancel in a same-color $6\,\bar6$ mass.
 
-We construct two explicit Abelian $T^4 = T^2_{12}\times T^2_{34}$ bundles with $c_{12} = (\frac{1}{2},\frac{1}{2},\frac{1}{2},-\frac{1}{2},-\frac{1}{2},-\frac{1}{2})$, $p_{L,12} = p_{R,12} = (\frac{1}{2},-\frac{1}{2},\frac{1}{2},-\frac{1}{2})$, and $p_{L,34} = p_{R,34} = (\frac{1}{2},-\frac{1}{2},-\frac{1}{2},\frac{1}{2})$ (giving $Q_2 = Q_3 = 0$):
-- **Bundle 1:** $c_{34} = (\frac{1}{2},\frac{1}{2},\frac{1}{2},-\frac{1}{2},-\frac{1}{2},-\frac{1}{2}) \implies Q_1 = \frac{3}{2}$, $Q_2 = Q_3 = 0$. All fluxes on $(\mathbf{6},\mathbf{4}_L,\mathbf{1})$ and $(\overline{\mathbf{6}},\mathbf{1},\mathbf{4}_R)$ are strictly integral. Component Atiyah–Singer indices per generation are $\mathrm{idx}(u, d, M_3, M_4) = (3, 3, 0, 0)$ (total $6 = 4Q_1 + 6Q_2$).
-- **Bundle 2:** $c_{34} = (-\frac{1}{2},\frac{1}{2},\frac{1}{2},\frac{1}{2},-\frac{1}{2},-\frac{1}{2}) \implies Q_1 = \frac{1}{2}$, $Q_2 = Q_3 = 0$, with integral fluxes and $\mathrm{idx}(u, d, M_3, M_4) = (2, 2, -1, -1)$ (total $2 = 4Q_1 + 6Q_2$).
+The real bidoublet obeys $\Phi_R=\Omega\Phi_R^*\Omega^T$. Its symplectic conjugate supplies no independent Yukawa matrix and the quadratic norm is $\mathrm{Tr}\Phi_R^\dagger\Phi_R$. Complex eigenvalues occur in conjugate pairs and real eigenvalues have even algebraic multiplicity by the commuting anti-linear map squaring to $-1$. The ordinary complex determinant is nonnegative. This fact alone gives no sign guarantee for the split quark masses.
 
-### 3.2 Caveat / Counterexample to an Unconditional Reading of [2507.10680](https://arxiv.org/abs/2507.10680) Eq. (9)
+For the matching choose
+$$
+ \langle\Phi_R\rangle=\mathrm{diag}(v_\phi,v_\phi,M_G,M_G),\quad
+ v_\phi=174.10/\sqrt{2},\qquad
+ \langle T_{R1}\rangle=v_T\,\mathrm{diag}(1,-1,0,0).
+$$
+The last two entries of $T_{R1}$ vanish. One can use $S_{L,R}$ along $\mathrm{diag}(i\sigma_2,-i\sigma_2)$ and two lower-block adjoints per side along $\sigma_1,\sigma_3$ to break the extra continuous symplectic generators. For the adjoint CP rule $T\mapsto+\Omega T^*\Omega^{-1}$, compose CP with $\Omega$ on each symplectic factor. The net intertwiner is $-I_4$ and the indicated real VEVs are invariant. This gauge-equivalent CP squares on the Weyl fields to the common symplectic center, a gauge transformation. The high-scale potential selecting the alignments is assumed. The colorless $SU(2)'$ acting on indices $5,6$ of $SU(6)$ remains a spectator here.
 
-In [2507.10680](https://arxiv.org/abs/2507.10680), Eq. (9) concludes that in $[\mathrm{SU}(6)\times\mathrm{USp}(4)_L\times\mathrm{USp}(4)_R]/\mathbb{Z}_2$, *"regardless of how CP is spontaneously broken, $\bar{\theta} \approx \bar{\theta}_1 \in \{0, 2\pi\}$."* Strictly, this holds for the bare UV angle $\theta_1$ (and unbroken $\mathrm{USp}(4)_{L,R}$-symmetric fermion masses), **not** automatically for the low-energy $\bar{\theta}_{\rm QCD} = \theta_1 + \arg\det(\mathcal{M}_u\mathcal{M}_d)$ once $\mathrm{USp}(4)_{L,R}$ is broken to split $u$ and $d$:
+The calculation keeps only the common real colored Yukawa $Y$ and the real splitting $-C_T\psi_L\Phi_R T_{R1}\psi_R^c/\Lambda$. The sign defines $C_T$ so its contribution adds in the up sector, where the right conjugate has $T_{3R}=-1/2$. Other allowed real insertions are set to zero or absorbed in matched parameters when they have the same action. An independent splitting of the lower block is not fitted.
 
-Consider $N_g = 3$ generations of $(\mathbf{6},\mathbf{4}_L,\mathbf{1}) \oplus (\overline{\mathbf{6}},\mathbf{1},\mathbf{4}_R)$ with a **complex** scalar $\Phi \sim (\mathbf{1},\mathbf{4}_L,\mathbf{4}_R)$, bare $\theta_1 = \theta_2 = \theta_3 = 0$, strictly real Yukawa matrices $Y = \mathbb{I}_3$, $\tilde{Y} = \mathrm{diag}(0,0,-3/2)$ (coupling to $\Phi$ and $\tilde{\Phi} = \Omega_4 \Phi^*\Omega_4^T$), and CP-invariant real VEV $\langle\Phi\rangle = \mathrm{diag}(2, 1, M, M)$ (note $\det\langle\Phi\rangle = +2M^2 > 0$!). Then:
-$$m_u = \mathrm{diag}(2, 2, \tfrac{1}{2}), \quad m_d = \mathrm{diag}(1, 1, -2), \quad M_3 = M_4 = M\,\mathrm{diag}(1, 1, -\tfrac{1}{2}).$$
-Thus $\det(m_u m_d M_3 M_4) = -M^6 < 0$, giving $\bar{\theta}_{\rm QCD} = \pi$! Yet on both explicit $T^4$ bundles, the fermion path integral is strictly real ($Z_F(\text{B1}) = -64.0$, $Z_F(\text{B2}) = +64.0$ at $M=1$, or $+64/M^6$ for general $M$), and $e^{i\theta_1 Q_1} = 1$, so exact CP is preserved everywhere. The shift $\Delta\bar{\theta}_1 = \pi$ is compensated in the broken phase by the discrete shift $\Delta\theta_{\mathrm{SU}(2)_L} = \Delta\theta_{\mathrm{SU}(2)_R} = \pi$ (allowed because $\mathrm{SU}(6)\times\mathrm{SU}(2)_L\times\mathrm{SU}(2)_R/\mathbb{Z}_2$ has $\vec{q} = (1/2, 1/2, 1/2)$).
+### 4.2 Selection rules relevant to the determinant
 
-In our construction below, we eliminate the complex $\Phi^\dagger\tilde{\Phi}$ portal by using a **quaternionic real** scalar $\Phi_R$ ($\Phi_R^* = \Omega_4 \Phi_R \Omega_4^T$), for which $\tilde{\Phi}_R \equiv \Phi_R$, $\mathrm{Tr}(\Phi_R^\dagger\Phi_R) > 0$ is the unique quadratic invariant, and the Moore determinant satisfies $\det(\Phi_R) \ge 0$ identically (verified over 500 random trials: $\min\det = 0.1111$, $\max|\mathrm{Im}\det| = 6.3\times 10^{-15}$). Still, splitting $m_u \neq m_d$ via the real dim-5 operator $Y_T \psi_L (\Phi_R T_{R1}) \psi_R^c / M_*$ permits either sign of $\det(m_u m_d)$, so $\mathrm{sgn}\det(m_u m_d) = +1$ remains an explicit discrete branch condition.
+The charged-singlet couplings at dimension four are $\eta_a{\cal D}\psi_R^c$, $\rho{\cal D}{\cal D}^c$ and $\rho^*{\cal E}{\cal E}^c$, in addition to $\psi_L\Phi_R\psi_R^c$. The following charge check is restricted to colored masses in the specified vacuum. For the nine pairs of a $6$ and a $\bar6$ the charges are
+$$
+\begin{array}{c|rrr}
+ &\psi_R^c &{\cal D}^c&{\cal E}^c\\ \hline
+ \psi_L &0&-15&13\\
+ {\cal D}&12&-3&25\\
+ {\cal E}&-10&-25&3
+\end{array}
+$$
+Opposite symplectic factors need a bidoublet. All singlet insertions have charges in $3\mathbb Z$. `enumerate_operators` adds up to dimension seven using the minimal bidoublet and the four letters $\eta,\eta^*,\rho,\rho^*$. In this list no dimension-five charged-singlet dressing fills a forbidden block or gives a diagonal phase. For example the upper-right charge $-15$ needs both $\eta^*\rho$ and $\Phi_R$. The statement excludes extra neutral spurions. The one-tensor terms involving $\Sigma_{15}$ or $\Delta_R$ on the specified VEVs select noncolored indices.
 
----
+At dimension six the following terms give first-order sensitivities. The operators below use left-handed fields. In the mass convention $-\bar q_L{\cal M}q_R+\mathrm{h.c.}$ their Hermitian conjugates supply the entries of ${\cal M}$, so we use $e_a=\langle\eta_a^*\rangle$, $r=\langle\rho^*\rangle>0$. This fixes which of two CP-conjugate solutions gives positive $J$. All the $c$'s are real, with independent ordered $a,b$ for a fermion operator plus its Hermitian conjugate.
+$$
+\begin{array}{ll}
+ (a)&c^{ij}_{ab}(\eta_a^*\eta_b)\psi_{L,i}\Phi_R\psi^c_{R,j}/\Lambda^2,\\
+ (b)&c^{\prime i}_a(\eta_a^*\rho)\psi_{L,i}\Phi_R{\cal D}^c/\Lambda^2,\\
+ (c)&c^D_{ab}(\eta_a^*\eta_b)\rho{\cal D}{\cal D}^c/\Lambda^2,\\
+ (d)&c^E_{ab}(\eta_a^*\eta_b)\rho^*{\cal E}{\cal E}^c/\Lambda^2,\\
+ (e)&c_F i(\eta_2^*\eta_1-\eta_1^*\eta_2)\mathrm{Tr}(F_6\widetilde F_6)/\Lambda^2 .
+\end{array}
+$$
+The last line multiplies two CP-odd factors. Insertions of $|\rho|^2$ in real diagonal couplings have zero imaginary trace at this order. Corrections solely to the lower-left mixing row leave a triangular determinant unchanged. The dimension-five $\eta_a\rho^4/\Lambda+\mathrm{h.c.}$ fixes the common singlet phase. The enumeration is not a basis of all five-dimensional or symmetry-breaking operators.
 
-## 4. Field Content, Anomaly Cancellation, and Operator Classification
+Neutral insertions matter even for the determinant sign. For instance $c_{DT}\rho{\cal D}^T\Omega T_{R1}{\cal D}^c/\Lambda$ changes the two upper vector-like Yukawas by $\pm c_{DT}v_T/\Lambda$. Holding the rest of the fit fixed, the full determinant is multiplied by
+$$
+ 1-\left(\frac{c_{DT}v_T}{y_D\Lambda}\right)^2.
+$$
+At the working point $v_T/\Lambda=0.171$ and $y_D=10^{-4}$. The determinant vanishes at $|c_{DT}|=5.85\times10^{-4}$ to the displayed precision and reverses sign above that value. `real_splitting_test` in `benchmark.py` checks this deformation by direct determinants. It changes the spectrum and would require a refit. The small real couplings and flavor hierarchies are held fixed in the phase samples.
 
-### 4.1 Complete 4D Zero-Mode Spectrum
+## 5. Scalar tuning, spontaneous CP breaking and quark matching
 
-| Field | Type | $\mathrm{SU}(6)$ | $\mathrm{USp}(4)_L$ | $\mathrm{USp}(4)_R$ | $\mathrm{U}(1)_X$ | Mult. | $\mathbb{Z}_2$ |
-|---|---|---:|---:|---:|---:|---:|---:|
-| $\psi_{L,i}$ | LH Weyl (5D SMW) | $\mathbf{6}$ | $\mathbf{4}$ | $\mathbf{1}$ | $-1$ | 3 | $+1$ |
-| $\psi_{R,i}^c$ | LH Weyl (5D SMW) | $\overline{\mathbf{6}}$ | $\mathbf{1}$ | $\mathbf{4}$ | $+1$ | 3 | $+1$ |
-| $\mathcal{D}$ | LH Weyl (5D SMW) | $\mathbf{6}$ | $\mathbf{1}$ | $\mathbf{4}$ | $+11$ | 1 | $+1$ |
-| $\mathcal{D}^c$ | LH Weyl (5D SMW) | $\overline{\mathbf{6}}$ | $\mathbf{1}$ | $\mathbf{4}$ | $-14$ | 1 | $+1$ |
-| $\mathcal{E}$ | LH Weyl (5D SMW) | $\mathbf{6}$ | $\mathbf{4}$ | $\mathbf{1}$ | $-11$ | 1 | $+1$ |
-| $\mathcal{E}^c$ | LH Weyl (5D SMW) | $\overline{\mathbf{6}}$ | $\mathbf{4}$ | $\mathbf{1}$ | $+14$ | 1 | $+1$ |
-| $\eta_{1,2}$ | Complex scalar | $\mathbf{1}$ | $\mathbf{1}$ | $\mathbf{1}$ | $-12$ | 2 | $+1$ |
-| $\rho$ | Complex scalar | $\mathbf{1}$ | $\mathbf{1}$ | $\mathbf{1}$ | $+3$ | 1 | $+1$ |
-| $\Phi_R$ | Quat. real scalar | $\mathbf{1}$ | $\mathbf{4}$ | $\mathbf{4}$ | $0$ | 1 | $+1$ |
-| $\Sigma_{15}$ | Complex scalar | $\overline{\mathbf{15}}$ | $\mathbf{1}$ | $\mathbf{1}$ | $+2$ | 1 | $+1$ |
-| $\Delta_R$ | Complex scalar | $\overline{\mathbf{21}}$ | $\mathbf{1}$ | $\mathbf{10}$ | $-2$ | 1 | $+1$ |
-| $\Sigma_{35}$ | Real scalar | $\mathbf{35}$ | $\mathbf{1}$ | $\mathbf{1}$ | $0$ | 1 | $+1$ |
-| $S_L, S_R$ | Real scalars | $\mathbf{1}$ | $\mathbf{5},\mathbf{1}$ | $\mathbf{1},\mathbf{5}$ | $0$ | $1,1$ | $+1$ |
-| $T_{L1,2}, T_{R1,2,3}$ | Real scalars | $\mathbf{1}$ | $\mathbf{10},\mathbf{1}$ | $\mathbf{1},\mathbf{10}$ | $0$ | $2,3$ | $+1$ |
+### 5.1 The tuned mass parameters
 
-All 17 multiplets are $\mathbb{Z}_2$-center neutral. All 4D anomalies vanish identically:
-- $\mathrm{SU}(6)^3 = 3(4-4) + (4-4) + (4-4) = 0$;
-- $\mathrm{SU}(6)^2\mathrm{U}(1)_X = 2[3(-1+1)+(11-14)+(-11+14)] = 0$;
-- $\mathrm{USp}(4)_L^2\mathrm{U}(1)_X = 3[3(-1)+(-11+14)] = 0$;
-- $\mathrm{USp}(4)_R^2\mathrm{U}(1)_X = 3[3(+1)+(11-14)] = 0$;
-- $\mathrm{grav}^2\mathrm{U}(1)_X = 24[3(-1+1)+(11-14)+(-11+14)] = 0$;
-- $\mathrm{U}(1)_X^3 = 24[3(-1+1)+(11^3-14^3)+((-11)^3-(-14)^3)] = 0$;
-- Witten anomalies: $n(\mathbf{4}_L) = 30$ (even), $n(\mathbf{4}_R) = 30$ (even).
+Write the potential portal as
+$$
+ V_{\rm portal}=(\eta^\dagger\gamma\eta+\gamma_r|\rho|^2)
+                          \mathrm{Tr}(\Phi_R^\dagger\Phi_R),
+ \qquad \gamma=\gamma^T\in\mathbb R^{2\times2}.
+$$
+The trace at the VEV is $S_\Phi=2M_G^2+2v_\phi^2\simeq 2.00\times10^{32}\ {\rm GeV}^2$.
+If $V$ contains $-\eta^\dagger m^2_{\rm in}\eta$, the retained parameter is
+$m^2_{\rm eff}=m^2_{\rm in}-S_\Phi\gamma$, and likewise for $\rho$.
+For a unit entry, the shift is $2.22\times10^{13}$ times $v_0^2$ with $v_0=3.0\times10^9$, or $1.17\times10^{13}$ and $1.41\times10^{13}$ times the two actual squared singlet VEVs. The off-diagonal convention includes both conjugate terms.
 
-Symmetry-breaking chain: $\Sigma_{15}$ ($\langle\Sigma_{15}\rangle^{56}=v_{15}\sim M_{\rm GUT}$) breaks $\mathrm{SU}(6)\to\mathrm{SU}(4)_C\times\mathrm{SU}(2)'$ and gives $M\sim v_{15}$ to all colorless $(\mathbf{1},\mathbf{2}')$ exotics in $\psi_L,\psi_R^c$ via $\Sigma_{15}\psi_L\psi_L + \Sigma_{15}^*\psi_R^c\psi_R^c$ (zero mass to $\mathbf{4}_C$); $\Sigma_{35}$ (transforming as $\mathcal{CP}(\Sigma_{35})=+\Sigma_{35}^T$, covariant with $D_\mu\Sigma_{35}$ under $J: A_6\mapsto -A_6^T$, preserving $\langle\Sigma_{35}\rangle\propto\mathrm{diag}(1,1,1,-3,0,0)$ and forbidding $\mathrm{Tr}(\Sigma_{35}F_6\tilde{F}_6)$) breaks $\mathrm{SU}(4)_C\to\mathrm{SU}(3)_c\times\mathrm{U}(1)_{B-L}$ and splits $m_d\neq m_e$ via the real dim-5 operator $\Sigma_{35}\Phi_R\psi_L\psi_R^c/M_*$; $S_{L,R}$ and $T_{L1,2}, T_{R2,3}$ break $\mathrm{USp}(4)_{L,R}\to\mathrm{SU}(2)_{L,R}$ (leaving $\mathbb{Z}_2$ broken by $\langle\Phi_R\rangle_{33,44}=M_{3,4}\sim M_{\rm GUT}$, which also lifts the $X^{(1,2)}$ exotics in $\psi_{L,R}$); $T_{R1}$ along $T_{3R}=\mathrm{diag}(+1,-1,0,0)$ breaks $\mathrm{SU}(2)_R\to\mathrm{U}(1)_R$ and splits $m_u\neq m_d$ via the real dim-5 operator $Y_T\psi_L(\Phi_R T_{R1})\psi_R^c/M_*$. Note that plain $\mathcal{CP}(T_R)=+\Omega_4 T_R^*\Omega_4^{-1}$ flips $\mathrm{diag}(1,-1,0,0)\mapsto -\mathrm{diag}(1,-1,0,0)$, breaking plain $\mathcal{CP}$; instead, the gauge-equivalent transformation $\mathcal{CP}' = (U_{{\rm Weyl},L}, U_{{\rm Weyl},R})\circ\mathcal{CP}$ with $U_{\rm Weyl}=\mathrm{diag}(i\sigma_2,\mathbb{I}_2)\in\mathrm{USp}(4)$ (so $\Omega_{\rm eff}=U_{\rm Weyl}\Omega_4=\mathrm{diag}(-\mathbb{I}_2,i\sigma_2)$) preserves $\langle\Phi_R\rangle$, $\langle T_{R1}\rangle$, and $\langle S_R\rangle=\mathrm{diag}(i\sigma_2,-i\sigma_2)$, acts diagonally as $-\mathbb{I}_2$ on $(u,d)$, and leaves real $Y_T\psi_L^T\Omega_4(\Phi_R T_{R1})\psi_R^c/M_*$ strictly $\mathcal{CP}'$-invariant (verified in `verify_nb_uv.py` Section 1), with $\mathrm{Tr}(\Phi_R^\dagger\Phi_R T_{R1})\equiv 0$. Generating $m_t=138\,\mathrm{GeV}$ and $m_b=2.38\,\mathrm{GeV}$ at $v_\phi=174.10/\sqrt{2}=123.1\,\mathrm{GeV}$ requires $Y_{33}=0.570$ and $c_{T,33}(v_{T_{R1}}/M_*)=0.551$, i.e., $c_{T,33}=11.19$ at $v_{T_{R1}}=1.5\times 10^{16}\,\mathrm{GeV}$ ($0.049\,M_*$) or $c_{T,33}=5.60$ at $v_{T_{R1}}=3.0\times 10^{16}\,\mathrm{GeV}=M_c$ (both below $4\pi$). $\Delta_R$ along $(4,4; T_{3R}=+1)$ breaks $\mathrm{U}(1)_{B-L}\times\mathrm{U}(1)_R\to\mathrm{U}(1)_Y$ and generates $M_{\nu_R}$ via $\Delta_R\psi_R^c\psi_R^c$; $\eta_{1,2},\rho$ break $\mathrm{U}(1)_X$ and $\mathcal{CP}'$ at $v_\eta \sim 4\times 10^9\,\mathrm{GeV}$, $v_\rho \sim 2\times 10^8\,\mathrm{GeV}$; finally $\langle\Phi_R\rangle_{11,22} = v_\phi = 123.1\,\mathrm{GeV}$ breaks $\mathrm{SU}(2)_L\times\mathrm{U}(1)_Y\to\mathrm{U}(1)_{\rm em}$.
-
-### 4.2 Exact Operator Enumeration (Dimensions 4–7)
-
-Running `enumerate_operators()` in `verify_nb_uv.py` exhaustively checks every $\mathrm{U}(1)_X$-invariant fermion bilinear times products of $\{\eta, \eta^*, \rho, \rho^*\}$ (plus $\Sigma_{15}, \Delta_R$):
-
-- **Dimension 4 (allowed):** $\eta_a \psi_{R,j}^c \mathcal{D}$, $\rho \mathcal{D}\mathcal{D}^c$, $\rho^*\mathcal{E}\mathcal{E}^c$, $\psi_{L,i}\Phi_R\psi_{R,j}^c$, $\Sigma_{15}\psi_L\psi_L$, $\Sigma_{15}^*\psi_R^c\psi_R^c$, $\Delta_R\psi_R^c\psi_R^c$. (All couplings real by $\mathcal{CP}$.) This is **strictly** the Nelson–Barr texture.
-- **Dimension 5 (allowed, excluding insertions of real $q_X=0$ fields $\Sigma_{35}, S_{L,R}, T_{L,R}$):** **EMPTY ($\emptyset$)**. Zero dangerous dim-5 NB operators exist—even including $\Sigma_{15}$ and $\Delta_R$! (Attaching real $\Sigma_{35}, T_{R1}$ to $\psi_L\Phi_R\psi_R^c$ yields the real $m_d\neq m_e$ and $m_u\neq m_d$ splittings; attaching them to $\rho\mathcal{D}\mathcal{D}^c$ gives only real splittings of $M_U, M_D, M_{D^{(1,2)}}$.)
-- **Dimension 6 (allowed $\mathrm{SU}(6)\times\mathrm{USp}(4)^2$-singlet bilinears):**
-  - Dangerous for $\bar{\theta}$: (a) $\frac{c^{ij}_{ab}}{M_*^2}(\eta_a^*\eta_b)\psi_{L,i}\Phi_R\psi_{R,j}^c$, (b) $\frac{c'_{a,j}}{M_*^2}(\eta_a^*\rho)\psi_{L,j}\Phi_R\mathcal{D}^c$, (c) $\frac{c''_{ab}}{M_*^2}(\eta_a^*\eta_b)\rho\mathcal{D}\mathcal{D}^c$, (d) $\frac{c^E_{ab}}{M_*^2}(\eta_a^*\eta_b)\rho^*\mathcal{E}\mathcal{E}^c$.
-  - Harmless (affect only real $M_{D,E}$ magnitudes or $B$-block): $|\rho|^2\rho\mathcal{D}\mathcal{D}^c$, $|\rho|^2\rho^*\mathcal{E}\mathcal{E}^c$, $|\rho|^2\psi_L\Phi_R\psi_R^c$, $(\eta_a^*\eta_b^*)\eta_c^*\psi_R^c\mathcal{D}$, $|\rho|^2\eta_a\psi_R^c\mathcal{D}$.
-  - $\Sigma_{15}/\Delta_R$ dim-6 operators: $\psi_L\psi_L\Sigma_{15}(|\eta|^2,|\rho|^2)$, $\psi_R^c\psi_R^c\Sigma_{15}^*(|\eta|^2,|\rho|^2)$, $\psi_R^c\psi_R^c\Delta_R(|\eta|^2,|\rho|^2)$, $\psi_R^c\mathcal{D}^c\Sigma_{15}^*(\eta^*\rho)$, $\mathcal{D}\mathcal{D}\Sigma_{15}(\eta^2)$, $\psi_R^c\mathcal{D}^c\Delta_R(\eta^*\rho)$. None couples to colored quarks because $\langle\Sigma_{15}\rangle$ lies in $(\mathbf{1},\mathbf{2}')$ and $\langle\Delta_R\rangle$ lies in $(4,4; T_{3R}=+1)$.
-- **Dimension 7 (nontrivial, excluding $|\eta|^2,|\rho|^2$ multiples of dim 5):** $\psi_R^c\mathcal{D}(\rho^*)^4$, $\mathcal{D}\mathcal{D}^c(\eta^*\rho^{*3})$, $\mathcal{E}\mathcal{E}^c(\eta\rho^3)$ — all suppressed by $(v_\rho/M_*)^3 \sim 10^{-28}$.
-- **Phase-fixing pure-$(\eta,\rho)$ scalar operators ($\dim\le 6$):** The unique non-Hermitian operator is the dim-5 term $\frac{c_a}{M_*}\eta_a\rho^4 + \mathrm{h.c.}$ (which lifts the orthogonal global $\mathrm{U}(1)$ pseudo-Goldstone boson to $98.5\,\mathrm{TeV}$).
-- **Dim-6 CP-odd gauge operator:** $\frac{c_F}{M_*^2} i(\eta_1^*\eta_2 - \eta_2^*\eta_1)\,\mathrm{Tr}(F_6\tilde{F}_6)$ is gauge- and $\mathcal{CP}$-invariant (real $c_F$), contributing $\delta\bar{\theta}_F = \frac{16\pi^2}{g_6^2}\frac{-2 c_F\mathrm{Im}(\eta_1^*\eta_2)}{M_*^2}$ in canonical normalization (or $\frac{8\pi^2}{g_6^2}\frac{|\mathrm{Im}(\eta_1^*\eta_2)|}{M_*^2} = 5.74\times 10^{-15}$ at the benchmark, $3.68\times 10^{-14}$ at $v_\eta=10^{10}\,\mathrm{GeV}$); both are $\ll 10^{-10}$.
-- **SMEFT dim-6 proton decay:** All four classes ($QQQL \subset \psi_L^4$, $u^c u^c d^c e^c \subset (\psi_R^c)^4$, $QQ u^{c*} e^{c*}$ and $QL u^{c*} d^{c*} \subset \psi_L^2(\psi_R^{c*})^2$) carry $q_X = \pm 4 \neq 0$ and are strictly forbidden.
-
----
-
-## 5. Explicit CP-Breaking Potential and Nelson–Barr CKM Matching
-
-### 5.1 Strictly Real Scalar Potential $V(\eta_1,\eta_2,\rho)$
-
-For the benchmark parameters $v_{\eta,0} = 3.0\times 10^9\,\mathrm{GeV}$, $v_{\rho,0} = 3.0\times 10^8\,\mathrm{GeV}$, $M_c = 3.0\times 10^{16}\,\mathrm{GeV}$, $M_* = 3.048\times 10^{17}\,\mathrm{GeV}$, with strictly real couplings ($m_1 = 1.2 v_{\eta,0}$, $m_2 = 1.0 v_{\eta,0}$, $m_{12}^2 = 0.15 v_{\eta,0}^2$, $m_{r,\rm eff}^2 = 0.004 v_{\eta,0}^2 + (0.8 v_{\rho,0})^2$, $\lambda_1=\lambda_2=0.5$, $\lambda_{12}=0.4$, $\lambda'_{12}=0.35$, $\lambda'_1=0.05$, $\lambda'_2=-0.05$, $\lambda_r=0.4$, $\lambda_{r1}=\lambda_{r2}=0.002$, $\lambda_{r12}=0$, $c_1=1.0$, $c_2=-0.7$):
-- Global minimum (in $\mathrm{U}(1)_X$ gauge $\langle\rho\rangle \in \mathbb{R}_{>0}$):
-  $$|\langle\eta_1\rangle| = 4.140\times 10^9\,\mathrm{GeV},\; \delta_1 = -2.5487\,\mathrm{rad}; \qquad |\langle\eta_2\rangle| = 3.772\times 10^9\,\mathrm{GeV},\; \delta_2 = -1.0330\,\mathrm{rad},$$
-  $$\delta_{12} \equiv \delta_2 - \delta_1 = +1.5157\,\mathrm{rad}, \qquad \langle\rho\rangle = 1.964\times 10^8\,\mathrm{GeV}\;(\mathrm{Im}/\mathrm{Re} = 0.0).$$
-- Strictly lower than CP-even minima: $V_{\rm CP\text{-}break}/v_{\eta,0}^4 = -2.176243 < V_{\rm CP\text{-}even}/v_{\eta,0}^4 = -1.052797$, with degenerate CP-conjugate vacuum $(\eta_1^*,\eta_2^*,\rho^*)$.
-- Mass-squared spectrum ($6\times 6$ canonical Hessian): four heavy radial/relative-phase modes at $6.17\times 10^{16}$, $2.15\times 10^{19}$, $3.90\times 10^{19}$, and $4.62\times 10^{19}\,\mathrm{GeV}^2$ (all strictly positive); one exact eaten $\mathrm{U}(1)_X$ Goldstone mode ($-4.94\times 10^{13}\,\mathrm{GeV}^2$, zero within the $\mathcal{O}(10^{-6} v_\eta^2)$ finite-difference Hessian floor); and one heavy pseudo-Goldstone mode lifted by $\frac{c_a}{M_*}\eta_a\rho^4 + \mathrm{h.c.}$ to $m_a = 9.846\times 10^4\,\mathrm{GeV}$ ($98.5\,\mathrm{TeV}$), independently confirmed by isolated 1D curvature $m_{a,\rm num} = 9.845\times 10^4\,\mathrm{GeV}$ (while $V_{\rm dim\le 4}$ is flat along $a$ to $<10^{-13} v_{\eta,0}^4$).
-
-### 5.2 Exact $4\times 4$ Nelson–Barr Mass Matrix Matching
-
-Setting $y_D = 1.0\times 10^{-4}$ and $y_E = 1.0$ gives $M_U = M_D = y_D\langle\rho\rangle = 1.964\times 10^4\,\mathrm{GeV}$ and $M_E = y_E\langle\rho\rangle = 1.964\times 10^8\,\mathrm{GeV}$. Taking real couplings $f_1 = (1.2, 1.8, 0.4)\times 10^{-5}$, $f_2 = (0.3, 0.9, 1.9)\times 10^{-5}$ gives $B_u = -B_d = f_1\langle\eta_1\rangle + f_2\langle\eta_2\rangle$ with $|B| = 1.232\times 10^5\,\mathrm{GeV}$ ($|B|/M_D = 6.27$, inside the perturbative $d$-mediation window $2 \lesssim |\xi/m_\psi| \ll 10^3$ of [2105.09122](https://arxiv.org/abs/2105.09122)). Fitting real $3\times 3$ matrices $m_u, m_d$ (with $\det m_u > 0, \det m_d > 0$) via exact SVD of the $4\times 4$ block-triangular matrices
-$$\mathbb{M}_u = \begin{pmatrix} m_u & 0 \\ B_u & M_U \end{pmatrix}, \qquad \mathbb{M}_d = \begin{pmatrix} m_d & 0 \\ B_d & M_D \end{pmatrix}$$
-reproduces (fit residual cost $1.41\times 10^{-18}$):
-- Light quark masses at $\mu = M_D$: $(m_u, m_c, m_t) = (1.10\times 10^{-3}, 0.520, 138.0)\,\mathrm{GeV}$, $(m_d, m_s, m_b) = (0.00240, 0.0470, 2.38)\,\mathrm{GeV}$, heavy $(U, D) = 1.248\times 10^5\,\mathrm{GeV}$.
-- CKM moduli:
-  $$|V_{\rm CKM}| = \begin{pmatrix} 0.97435 & 0.22500 & 0.00373 \\ 0.22487 & 0.97349 & 0.04180 \\ 0.00849 & 0.04110 & 0.99912 \end{pmatrix}.$$
-- Weak CP violation: $J_{\rm CKM} = 3.0800\times 10^{-5}$, $\gamma_{\rm CKM} = 1.1235\,\mathrm{rad}$ (target $1.14\,\mathrm{rad}$).
-- Tree-level strong CP phase: $|\arg\det(\mathbb{M}_u\mathbb{M}_d)| = 5.55\times 10^{-17}\,\mathrm{rad}$ (machine zero), and $\det(M_{\mathcal{E}}) = (y_E v_\rho)^4 > 0$.
-- CKM unitarity deviation: $\max|V^\dagger V - \mathbb{I}_3| = 6.59\times 10^{-7}$.
-
----
-
-## 6. Complete Quantitative $|\bar{\theta}|$ Budget, Convergence, and Stability
-
-All dim-6 contributions are evaluated both via $\delta\bar{\theta} = \mathrm{Im}\,\mathrm{Tr}(\mathbb{M}^{-1}\delta\mathbb{M})$ and by exact nonlinear $4\times 4$ complex determinant evaluation ($\arg\det(\mathbb{M}_u+\delta\mathbb{M}_u) + \arg\det(\mathbb{M}_d+\delta\mathbb{M}_d) + 4\,\mathrm{Im}(\delta M_E/M_E)$) for random real Wilson coefficients $c_i \in [-1, 1]$. Note that the 1-loop BBP/Alves–Nishi contribution ([2506.03257](https://arxiv.org/abs/2506.03257) Eqs. (64), (94), (114)) is evaluated by explicitly projecting out the exact analytic $\mathrm{U}(1)_X$ Goldstone $g_X$ and the orthogonal pNGB $u_{\rm pNGB}$ (both strictly orthogonal to $\gamma'$ to $<10^{-12}$, avoiding float64 eigenvector roundoff in `eigh(M2_6)`), diagonalizing $M_6^2$ on the exact 4D massive complement via SVD, including the $|\rho|^2\mathrm{Tr}(\Phi_R^\dagger\Phi_R)$ portal coupling $\gamma_r$, and multiplying by $2$ for $u+d$ in $\mathbf{4}_R$. The underlying 1-loop Euclidean integral is independently verified against partial fractions to relative error $4.87\times 10^{-12}$. Evaluating the 1-loop logarithm with the physical VLQ mass $M_{\rm VLQ} = \sqrt{M_D^2 + |B|^2} = 1.248\times 10^5\,\mathrm{GeV}$ instead of bare $M_D = 1.964\times 10^4\,\mathrm{GeV}$ lowers the 1-loop threshold by 15% ($1.22\times 10^{-11}$ vs $1.44\times 10^{-11}$, ratio $0.848$).
-
-| Contribution (benchmark: $M_c=3\times 10^{16}$, $M_*=3.05\times 10^{17}$, $|\eta_1|=4.14\times 10^9$, $|\eta_2|=3.77\times 10^9$, $\rho=1.96\times 10^8$, $M_D=M_U=1.96\times 10^4$, $M_{\rm VLQ}=1.25\times 10^5$, $M_E=1.96\times 10^8\,\mathrm{GeV}$) | Median $|\delta\bar{\theta}|$ | 95th percentile |
+| Entry | Retained mass parameter in ${\rm GeV}^2$ | Retained fraction of a unit shift |
 |---|---:|---:|
-| (a) Dim-6 $(\eta_a^*\eta_b)\psi_{L,i}\Phi_R\psi_{R,j}^c / M_*^2$ | $3.93\times 10^{-12}$ | $1.06\times 10^{-11}$ |
-| (b) Dim-6 $(\eta_a^*\rho)\psi_{L,j}\Phi_R\mathcal{D}^c / M_*^2$ | $5.58\times 10^{-13}$ | $1.18\times 10^{-12}$ |
-| (c) Dim-6 $(\eta_a^*\eta_b)\rho\mathcal{D}\mathcal{D}^c / M_*^2$ | $1.98\times 10^{-12}$ | $5.24\times 10^{-12}$ |
-| (d) Dim-6 $(\eta_a^*\eta_b)\rho^*\mathcal{E}\mathcal{E}^c / M_*^2$ | $3.93\times 10^{-16}$ | $1.04\times 10^{-15}$ |
-| (e) Dim-6 $i(\eta_1^*\eta_2-\eta_2^*\eta_1)\mathrm{Tr}(F_6\tilde{F}_6)/M_*^2$ | $5.74\times 10^{-15}$ (2$\times$ $2.30\times 10^{-14}$ canon.) | $3.68\times 10^{-14}$ at $v_\eta=10^{10}$ |
-| **Total dim-6 (exact $4\times 4$ det $+\mathcal{E}$)** | **$4.43\times 10^{-12}$** | **$1.22\times 10^{-11}$** (max $1.96\times 10^{-11}$) |
-| 1-loop BBP/Alves–Nishi, $\gamma=(1.0, 0.8, 0.5)$, $\gamma_r=0$ | $1.44\times 10^{-11}$ | ($\gamma_r=+1$: $1.44\times 10^{-11}$; $-1$: $1.45\times 10^{-11}$; $\gamma_r$-only: $4.42\times 10^{-14}$) |
-| 1-loop BBP/Alves–Nishi, $\gamma=(1.0, 0.8, 0.5)$ with $M_{\rm VLQ}$ | $1.22\times 10^{-11}$ | (ratio $0.848$ vs bare $M_D$) |
-| 1-loop BBP/Alves–Nishi, $\gamma=(0.5, 0.4, 0.25)$, $\gamma_r=0$ | $7.21\times 10^{-12}$ | — |
-| 1-loop BBP heavy $(3,4)$ block ($M_{\rm GUT}=10^{16}$) | $4.53\times 10^{-24}$ | — |
-| 2-loop Dine–Draper estimate ($\gamma_{\eta^4}=1$, $g_6^2(M_c)=2.31$, [1506.05433](https://arxiv.org/abs/1506.05433) Eq. (12)) | $\sim 1.15\times 10^{-13}$ | — |
-| 3-loop irreducible Valenti–Vecchi estimate ([2105.09122](https://arxiv.org/abs/2105.09122)) | $\sim 1.09\times 10^{-13}$ | — |
-| **Combined dim-6 + 1-loop** ($N=10^4$, $c_i, \gamma_{ij}, \gamma_r\in[-1,1]$) | **$4.45\times 10^{-11}$** | **$1.14\times 10^{-10}$** ($P(<10^{-10}) = 0.8970$) |
+| $11$ | $1.296\times10^{19}$ | $6.48\times10^{-14}$ |
+| $22$ | $9.00\times10^{18}$ | $4.50\times10^{-14}$ |
+| $12$ | $1.35\times10^{18}$ | $6.75\times10^{-15}$ |
+| $\rho$ | $9.36\times10^{16}$ | $4.68\times10^{-16}$ |
 
-### 6.1 Monte Carlo Convergence Check (dim-6 + 1-loop, $c_i, \gamma_{ij}, \gamma_r \in [-1,1]$)
+These fractions also give the portal magnitudes at which each direct shift equals the retained entry. No symmetry enforcing such small portals is supplied. **Every portal draw in Section 6 holds the matched potential fixed** by adjusting input parameters. Even a draw that passes the phase test can require this cancellation. Matching of quartics, stability of the full scalar potential and loop corrections to its mass parameters are additional issues. The ensemble does not weight the cost of these adjustments.
 
-| Sample size $N$ | Median $|\bar{\theta}|$ | 95th percentile | $P(|\bar{\theta}| < 10^{-10})$ |
+### 5.2 A local CP-breaking minimum of the matched singlet potential
+
+Use $p=(x,y,z,t)=(|\eta_1|^2,|\eta_2|^2,|\rho|^2,\mathrm{Re}(\eta_1^*\eta_2))/v_0^2$,
+$D=\sqrt{x+0.49y-1.4t}$ and $\varphi=\arg[(\eta_1-0.7\eta_2)\rho^4]$. The actual real potential used is
+$$
+ \frac{V}{v_0^4}=\tfrac12 p^T Kp-b^Tp+2\frac{v_0}{\Lambda}z^2 D\cos\varphi,\qquad
+ b=(1.44,1,0.0104,0.30)^T,
+$$
+$$
+ K=\begin{pmatrix}
+  1&-0.3&0.002&0.1\\
+  -0.3&1&0.002&-0.1\\
+  0.002&0.002&0.8&0\\
+  0.1&-0.1&0&2.8
+ \end{pmatrix}.
+$$
+The last term is precisely $(\eta_1-0.7\eta_2)\rho^4/\Lambda+\mathrm{h.c.}$ in $V$. With $r>0$ choose $\varphi=\pi$, solve for $p$ starting at $K^{-1}b$, and take the solution with positive relative phase. At the working scale,
+$$
+ p=(1.90472,1.58097,0.00428578,0.0955801),\quad
+ e_1=4.14035\times10^9 e^{-2.55825 i},\quad e_2=3.77209\times10^9 e^{-1.04256 i},
+ \quad r=1.96398\times10^8 .
+$$
+The relative phase $\arg(e_1^*e_2)$ is $1.51569$ rad in the mass convention. Complex conjugation gives the other sign. Since $xy>t^2$, $z>0$, and the reduced Hessian has smallest eigenvalue $0.69992$, this is an interior minimum in the four invariants. The phase curvature is positive. This tests a local minimum within the matched singlet EFT.
+
+For $q=\sqrt2(\mathrm{Re}\,\eta_1^*,\mathrm{Im}\,\eta_1^*,\mathrm{Re}\,\eta_2^*,\mathrm{Im}\,\eta_2^*,\mathrm{Re}\,\rho^*,\mathrm{Im}\,\rho^*)/v_0$ and $J_p=\partial p/\partial q$, the canonical Hessian divided by $v_0^2$ is
+$$
+ J_p^T H_p J_p + 2(v_0/\Lambda)z^2D\,(\nabla_q\varphi)(\nabla_q\varphi)^T .
+$$
+Here $H_p$ is the Hessian at $\varphi=\pi$. Projecting out the $X'$ direction leaves five squared masses
+$(3.3674\times10^{10},6.1714\times10^{16},2.1460\times10^{19},3.8961\times10^{19},4.6241\times10^{19})\ {\rm GeV}^2$.
+The lightest is the pseudo-Goldstone of the common phase. The curvature along the normalized phase direction perpendicular to the gauge orbit gives
+$$
+ m_{a,\mathrm{axis}}^2=\frac{|e_1-0.7e_2|r^2}{\Lambda}
+          \left(16+\frac{r^2}{|e_1|^2+|e_2|^2}\right).
+$$
+It agrees at the quoted precision with the projected eigenvalue. Using the same $\Lambda$ as the quark operators gives $m_a=183.5$ TeV, compared with $98.45$ TeV for the gravity-scale comparison.
+
+### 5.3 Four colored sectors
+
+With $y_D=10^{-4}$, $y_E=1$, let $M_D=y_D r=1.96398\times10^4$, $M_E=y_E r=1.96398\times10^8$.
+The common row $B=f_1e_1+f_2e_2$ uses
+$f_1=10^{-5}(1.2,1.8,0.4)$ and $f_2=10^{-5}(0.3,0.9,1.9)$.
+Its norm is $1.23230\times10^5$, giving $\|B\|/M_D=6.2745$.
+Define
+$$
+ {\cal M}_s=\begin{pmatrix}m_s&0\\ \sigma_s B&M_D\end{pmatrix},
+ \qquad s=u,d,3,4,\qquad \sigma_s=(+,-,+,-)_s .
+$$
+The signs are a convention for the vector-like pair. We use $\Phi_R\to g_L\Phi_R g_R^\dagger$. Both right fields couple to $\psi_L^T\Omega\Phi_R$ and to ${\cal D}^T\Omega$. Multiplying each right quartet by $\Omega^T$ pairs the components, since $\Omega\langle\Phi_R\rangle\Omega^T=\langle\Phi_R\rangle$. Rephasing both vector-like fields by $\sigma_s$ then flips both off-diagonal entries together. In this convention operator (b) has the same sign factor as $B$. The Schur complement is invariant. `contraction_check` in `quality.py` builds the $20\times20$ colored matrix with explicit $\Omega$ tensors, including ${\cal E}$, and checks the determinant phases before and after the basis change for (a)–(d) separately and together.
+
+The unperturbed real matrices obey
+$$
+ Y=\frac{m_u+m_d}{2v_\phi},\qquad
+ T=\frac{m_u-m_d}{2v_\phi}=\frac{v_T}{\Lambda}C_T,\qquad
+ m_3=m_4=M_GY .
+$$
+A direct SVD of the two light-sector $4\times4$ matrices gives light masses
+$(0.00110,0.520,138.0)$ and $(0.00240,0.0470,2.38)$, and two heavy masses near $1.24785\times10^5$. These use the original approximate targets near $M_D$, without running the flavor matrices between that scale and $M_G$. For left singular vectors $U_u,U_d$ ordered by ascending mass, project onto the weak doublets before retaining the three light columns,
+$$
+ V=[U_u^\dagger\,\mathrm{diag}(1,1,1,0)\,U_d]_{1:3,1:3},\qquad
+ |V|=\begin{pmatrix}
+ .97435&.22500&.00373\\
+ .22487&.97349&.04180\\
+ .00849&.04110&.99912
+ \end{pmatrix}.
+$$
+This gives $J=\mathrm{Im}(V_{us}V_{cb}V_{ub}^*V_{cs}^*)=3.0800\times10^{-5}$,
+$\arg[-V_{ud}V_{ub}^*/(V_{cd}V_{cb}^*)]=1.12347$ rad and
+$\max|V^\dagger V-I|=6.71\times10^{-7}$.
+The original fit used the unprojected overlap $U_u^\dagger U_d$. The projector here removes the weak singlet $\mathcal D$ from the left-handed charged current. With the fitted real matrices held fixed, all ten relative residuals are below $4\times10^{-6}$. The targets are the six masses above, $(|V_{us}|,|V_{cb}|,|V_{ub}|)=(0.225,0.0418,0.00373)$ and $J=3.08\times10^{-5}$. The angle is an output of the fit.
+
+The original least-squares search (seed 42) varied six positive singular values and three real rotations in $m_u=D_u O_u$ and $m_d=O_L D_d O_R^T$. Thus 15 real parameters were used for ten targets. The singular values of $Y$ and the inverse matrices in the phase calculation refer to this particular fit. We do not average over possible fits.
+
+Each color fundamental contributes once to the QCD determinant phase. Including all four ${\cal E}$ copies gives
+$$
+ \det_{\mathrm{colored}}=
+ M_D^4 M_E^4\,\det m_u\,\det m_d\, (M_G^3\det Y)^2 .
+$$
+The fit has $\det m_u,\det m_d>0$ and $\det Y=4.75458\times10^{-8}$. The analytic product is positive, with a numerical phase below $10^{-14}$ rad. With the bare-angle assumption of Section 3 this yields $\bar\theta_{\rm tree}=0$ in the leading texture, before the perturbations in Section 6. Selecting this real sign branch is necessary. The construction does not explain that selection.
+
+### 5.4 Coefficient size and the missing triplets
+
+The physical top and bottom masses are singular values **after** mixing. Replacing the fitted $33$ entries by them gives $T_{33}\simeq0.551$, the source of the earlier $5.60$–$11.19$ estimate. In the supplied fit $Y_{33}=0.686930$, $T_{33}=0.705143$, and $|(Y-T)_{33}/(Y+T)_{33}|=0.01308$. The largest entry of $C_T$ is its $33$ entry.
+
+| Suppression scale | $v_T$ | Top/bottom shortcut | Fitted $\max_{ij}\lvert C_T^{ij}\rvert$ |
+|---|---:|---:|---:|
+| $M_{\rm grav}$ | $3.0\times10^{16}$ | 5.596 | 7.164 |
+| $M_{\rm grav}$ | $1.5\times10^{16}$ | 11.192 | 14.327 |
+| $\Lambda$ | $3.0\times10^{16}$ | 1.611 | 2.062 |
+| $\Lambda$ | $1.5\times10^{16}$ | 3.222 | 4.124 |
+
+We use the last row. The range $[-5.6,5.6]$ for unknown dimension-six coefficients accommodates this fitted dimension-five size. No symmetry relating coefficients of different dimensions is assumed. In each cutoff comparison the real matrices $Y,T$ stay fixed and $C_T=\Lambda T/v_T$ adjusts to keep the fit. In particular, at $M_{\rm grav}$ with the smaller $v_T$, the fitted coefficient exceeds $4\pi$. That row is a sensitivity test without a claim of weak coupling.
+
+The lower two components of $\psi_L,\psi_R^c$ contain **two Dirac triplets per singular value**. Before the tiny mixing with ${\cal D}$, the three masses are
+$$
+ M_G\,s_i(Y)=(1.49604\times10^{11},\ 4.61193\times10^{13},\ 6.89109\times10^{15}).
+$$
+Diagonalizing either lower $4\times4$ block also gives one state at $1.96398\times10^4$ and leaves the three displayed masses unchanged to the precision shown. The large VEV is not their common mass. Both their determinant phases and their running matter even though all three exceed the CP-breaking scale.
+
+## 6. Phase budget and its limits
+
+### 6.1 Correlated mass perturbations
+
+Work in the convention $\bar\theta=\theta_{\rm bare}+\arg\det_{\rm colored}$.
+Let $z_{ab}=e_a^* e_b/\Lambda^2$ and define
+$$
+ \delta Y_{ij}=\sum_{ab}c^{ij}_{ab}z_{ab},\quad
+ A_i=\sum_a c^{\prime i}_a e_a^*r/\Lambda^2,\quad
+ \delta D=r\sum_{ab}c^D_{ab}z_{ab},\quad
+ \delta E=r\sum_{ab}c^E_{ab}z_{ab}.
+$$
+For $V_s=(v_\phi,v_\phi,M_G,M_G)_s$,
+$$
+ \delta{\cal M}_s=\begin{pmatrix}
+ V_s\delta Y&\sigma_s V_s A\\0&\delta D
+ \end{pmatrix},\qquad
+ K_m=v_\phi(m_u^{-1}+m_d^{-1})+2Y^{-1}.
+$$
+Summing $\mathrm{Im\,Tr}({\cal M}_s^{-1}\delta{\cal M}_s)$, including ${\cal E}$, gives
+$$
+ \delta\bar\theta^{(6)}=\mathrm{Im}\left[
+ \mathrm{Tr}(K_m\delta Y)-B K_m A/M_D
+       +4\delta D/M_D+4\delta E/M_E\right]
+ -\frac{32\pi^2}{g_6^2}\,c_F\,\mathrm{Im}\,z_{12}.
+$$
+The last term uses $g_6^2\theta\,\mathrm{Tr}(F\widetilde F)/(16\pi^2)$, with $g_6^2(M_c)=0.59203$ from the recounted spectrum. The same Wilson matrix acts in all four sectors. For the two extra triplets in each family the $M_G$ cancels, leaving $2\,\mathrm{Im\,Tr}(Y^{-1}\delta Y)$. The largest singular value of $Y^{-1}$ is $6.6843\times10^4$.
+
+One can check the gauge choice $r>0$ by restoring complex $r$. Under $X'$ the charges of $e_a,r$ are $12,-3$, so $B,A,M_D$ have charges $12,-15,-3$. The product $B K_m A/M_D$ is invariant. For $M_E$ and $\delta E$ the prefactor is then $r^*$, so both fractional mass shifts are invariant and the four unperturbed $D$ phases cancel the four $E$ phases.
+
+The inverse-Yukawa term is present even when the extra triplets are integrated out **before** CP breaking. With the singlets treated as backgrounds, the exact Schur factorization for either lower sector is
+$$
+ \det({\cal M}_s+\delta{\cal M}_s)=
+ M_G^3\det(Y+\delta Y)
+ \big[M_D+\delta D-B(Y+\delta Y)^{-1}A\big] .
+$$
+The first determinant supplies a field-dependent anomalous phase on decoupling. The bracket is the remaining vector-like mass. Substituting the singlet VEVs and expanding reproduces the lower-sector terms in the trace formula. This is an accounting identity for the mass contribution and omits running between thresholds.
+
+**One-coefficient check.** Take just $c^{11}_{12}=1$, all other coefficients in (a)–(e) zero. The rank-one determinant identity gives the phase
+$$
+ \arg\left[(1+z_{12}v_\phi(m_u^{-1})_{11})
+           (1+z_{12}v_\phi(m_d^{-1})_{11})
+           (1+z_{12}(Y^{-1})_{11})^2\right].
+$$
+At the working cutoff this is $3.48149\times10^{-10}$. The lower blocks alone give $2.70070\times10^{-10}$ at first order. Recomputing the quark fit observables with this perturbation at 60-digit precision gives a maximum relative change of $1.28\times10^{-11}$ in the ten observables, leaving all relative residuals below $4\times10^{-6}$. Thus a violation in the computed mass terms does not require a large coefficient or a loop. Even at $M_{\rm grav}$, changing this one coefficient from 1 to 5.6 raises the phase from $2.88464\times10^{-11}$ to $1.61540\times10^{-10}$.
+
+### 6.2 Radiative terms retained
+
+We distinguish the submitted loop estimate, used for comparing the changes one by one, from a neutral-scalar calculation using the split mass matrices. Both use the **matched** vacuum. They do not bound other matching corrections.
+
+For the comparison, use the log-plus-one prescription in the original code. In canonical singlet coordinates let $u=v_0q$, $\Gamma=\mathrm{diag}(\gamma\otimes I_2,\gamma_r I_2)$, and $F_i=(f_1,if_1,f_2,if_2,0,0)_i/\sqrt2$. If $U_a$ are the four modes projected perpendicular to the two common phase directions and $s_a$ their squared masses, this estimate is
+$$
+ \theta_{\rm ref}=\frac{2}{16\pi^2}\sum_a
+ \frac{U_a^T(2\Gamma u)}{s_a}\bigg[1+\log\frac{s_a}{M_D^2}\bigg]\,
+ \mathrm{Im}[(U_a^T F)B^\dagger].
+$$
+It retains the old portal normalization. The leading log of [Alves and Nishi, Eqs. (113)–(114)](https://arxiv.org/html/2506.03257v1#S7) motivates the comparison. The added constant and use of the bare $M_D$ are choices in the original estimate, not a derivation of all finite terms. At $(\gamma_{11},\gamma_{22},\gamma_{12},\gamma_r)=(1,0.8,0.5,0)$, this gives $1.4424\times10^{-11}$, or $1.2232\times10^{-11}$ using the physical heavy $U$ mass inside the log.
+
+**Neutral scalar calculation.** Use a canonical light doublet with upper bidoublet $(\widetilde H,H)/\sqrt2$, consistent with $v_\phi=174.10/\sqrt2$ and kinetic term $\mathrm{Tr}|D_\mu\Phi_R|^2$. The upper trace is $H^\dagger H$. A canonically normalized real radial fluctuation takes $V_s\to V_s+h/2$. To first order in the portal mixing, the radial Yukawa is $m_s/(2V_s)$ in the upper $3\times3$ block and the mixing mass squared is $2V_s U_a^T\Gamma u$. Their product fixes the normalization without the extra factor two in the reference portal. Use $h_s=(125,125,M_G,M_G)_s^2$ for the radial **squared** masses, taking one unmixed radial direction per bidoublet block. The large radial mass is an assumption independent of the triplet masses.
+
+Now $U_a,s_a$ refer to **all five** physical singlet modes. Write
+$$
+ \widehat F_a=U_a^TF,\quad d_a=y_D(U_{5a}+iU_{6a})/\sqrt2,\quad
+ d^E_a=y_E(U_{5a}-iU_{6a})/\sqrt2,\quad
+ {\cal M}_s=L_s\,\mathrm{diag}(\sqrt{t_j})\,R_s^\dagger .
+$$
+For a function of the squared fermion mass put
+$K_s[f]=R_s\,\mathrm{diag}(f(t_j))\,R_s^\dagger{\cal M}_s^\dagger e_4$,
+where $e_4$ is the fourth unit vector. At zero external momentum use the kernels
+$$
+ W(a,b,t)=\int_0^\infty\frac{x\,dx}{(x+a)(x+b)(x+t)},\qquad
+ B_0(a,t)=1-\frac{a\log(a/v_0^2)-t\log(t/v_0^2)}{a-t}
+$$
+with continuous limits at equal arguments. For example $W(a,0,t)=\log(a/t)/(a-t)$, which reduces to the leading log divided by $a$ when $a\gg t$.
+
+In the mass convention of Section 4, a real scalar of squared mass $a$ with vertex $-iY_s$ contributes the chirality-changing self-energy
+$$
+ 16\pi^2\delta{\cal M}_s=-Y_s{\cal M}_s^\dagger
+           B_0(a,{\cal M}_s{\cal M}_s^\dagger)Y_s
+$$
+up to the common subtraction. This follows by taking the mass numerator of the internal fermion propagator in its mass basis and rotating back. Hermitian kinetic renormalizations have real traces. For an off-diagonal squared mass insertion, the scalar divided difference is
+$(B_0(a,t)-B_0(b,t))/(a-b)=-W(a,b,t)$. The mixed term therefore has the opposite sign and a sum of the two vertex orderings.
+
+Put $P=\mathrm{diag}(1,1,1,0)$ and $H_s=P{\cal M}_s/(2V_s)$. Two radial vertices give a real trace, since cycling the inverse mass to the end leaves the trace of $P[{\cal M}_s{\cal M}_s^\dagger f({\cal M}_s{\cal M}_s^\dagger)]P/(4V_s^2)$ for a real kernel $f$. With a singlet vertex $G_{sa}=e_4(\sigma_s \widehat F_a,d_a)$ one has
+$H_s{\cal M}_s^{-1}G_{sa}=0$ and
+$G_{sa}{\cal M}_s^{-1}H_s=e_4(\sigma_s(\widehat F_a-d_a B/M_D),0)/(2V_s)$.
+Consequently the mixed exchange contributes
+$$
+ 16\pi^2\theta_{\rm mix}
+ = \sum_{s,a} (U_a^T\Gamma u)\,
+  \mathrm{Im}\left\{\sigma_s(\widehat F_a-d_a B/M_D)
+     \big[K_s[W(s_a,h_s,\cdot)]\big]_{1:3}\right\}.
+$$
+For two singlet vertices $G_{sa}{\cal M}_s^{-1}G_{sa}=(d_a/M_D)G_{sa}$, giving
+$$
+ 16\pi^2\theta_{\rm sing}=-\mathrm{Im}\left[
+ \sum_{s,a}\frac{d_a}{M_D}(\sigma_s\widehat F_a,d_a)K_s[B_0(s_a,\cdot)]
+ +4\sum_a(d_a^E)^2 B_0(s_a,M_E^2)\right].
+$$
+A real constant in $B_0$ cancels in the imaginary sum, checked in `neutral_thresholds`. The gauge direction has imaginary couplings proportional to the corresponding mass rows with real charge factors and makes no imaginary trace. The mixed integral is evaluated by divided differences and checked against direct quadrature at light and heavy masses, with relative differences below $10^{-11}$.
+
+For the same portal example, $\theta_{\rm mix}=5.892\times10^{-12}$, including $4.06\times10^{-24}$ from the two lower sectors. Taking their radial mass from $M_G/2$ to $2M_G$ changes that part from $1.57\times10^{-23}$ to $1.02\times10^{-24}$. The pure singlet sum is approximately $1.4\times10^{-15}$. These estimates distinguish suppression by a heavy **scalar propagator** from the inverse-Yukawa enhancement of a local mass correction.
+
+Even the scalar curvatures need matching. As a check, [Section 2.1 of the certificate](CERTIFICATE.md) diagonalizes both radials together with the five singlet modes. Merely switching on the example mixing between unchanged diagonal blocks gives a negative curvature. Adjusting the diagonal blocks to preserve the matched singlet Hessian and light radial mass at zero momentum gives a positive matrix. For this choice the unexpanded neutral loop gives $5.893\times10^{-12}$, agreeing with $\theta_{\rm mix}+\theta_{\rm sing}$. This checks the mixing expansion in one tuned example.
+
+For orientation only, retaining the previous dimensional estimates with the revised $g_6$ gives
+$4g_6^2\langle f_1^2+f_2^2\rangle/(16\pi^2)^2\simeq3.0\times10^{-14}$ for a unit scalar quartic and
+$0.06\,y_b^2y_t^2 J/(4\pi)^3\simeq1.1\times10^{-13}$ with $y_{b,t}=m_{b,t}/174.10$. These are not two- and three-loop calculations for this spectrum. See [Dine and Draper](https://arxiv.org/abs/1506.05433) and [Valenti and Vecchi](https://arxiv.org/abs/2105.09122) for the underlying radiative issues. They are excluded from the draw totals, as are unknown GUT and Kaluza–Klein thresholds, running of the effective operators, and feedback of the varied portals on the matched potential.
+
+### 6.3 Distributions and cutoff checks
+
+For each draw, take the real entries of (a)–(e) independently uniform in $[-C,C]$ in the supplied flavor basis and the four independent portal entries uniformly in $[-G,G]$. The two half-widths describe different interactions. We use $C=5.6$ to cover the fitted higher-dimensional couplings at the working scale, and $G=1$ for the renormalizable portals unless indicated. We also test $G=C$, $G=0$ and values of $C$ equal to the fitted size. The singlet dimension-five term is recomputed at each cutoff. We form the **signed** sum before taking an absolute value. The distribution is conditional on the fit, the singlet tuning and the omitted operators. No naturalness or vacuum-stability weights enter.
+
+The following controlled comparisons keep $\theta_{\rm ref}$ fixed in form. The first column of fractions uses the old mass prescription, including its original signs for (b) and no sampled gauge term. The second adds only the missing (a) term with the same Wilson draw. The third uses all the terms of §6.1. Each fraction is for an absolute phase below $10^{-10}$.
+
+| Scale | $C$ | Old prescription | Add (a) on 3,4 | All selected terms |
+|---|---:|---:|---:|---:|
+| $M_{\rm grav}$ | 1 | 0.90403 | 0.87745 | 0.87647 |
+| $M_{\rm grav}$ | 5.6 | 0.84767 | 0.48565 | 0.47991 |
+| $\Lambda$ | 1 | 0.69578 | 0.25588 | 0.25044 |
+| $\Lambda$ | 5.6 | 0.17853 | 0.04886 | 0.04571 |
+
+The samples have 100,000 rows each. The first 30,000 draws of the first historical comparison give a median of $4.381\times10^{-11}$ and a fraction of 0.9024. We use NumPy `default_rng` with seed 777, drawing the 36, 6, 4, 4, 4 entries of $c,c',c^D,c^E,\gamma$ in row-major order, and seed 778 for $c_F$. All comparisons reuse these draws.
+
+For the revised loop treatment the working sum is $\delta\bar\theta^{(6)}+\theta_{\rm mix}+\theta_{\rm sing}$. Each cell below gives the median and 95th percentile of an absolute contribution, both in units of $10^{-11}$ rad. Correlated terms cannot be combined by adding these medians.
+
+| Term | $M_{\rm grav},\, C=1$ | $\Lambda,\, C=5.6$ |
+|---|---:|---:|
+| (a) $u,d$ | 0.394, 1.053 | 26.60, 71.16 |
+| (a) $3,4$ | 1.311, 3.485 | 88.62, 235.56 |
+| (b) $u,d$ | 0.0252, 0.0555 | 1.70, 3.75 |
+| (b) $3,4$ | 0.132, 0.256 | 8.93, 17.30 |
+| (c) each of the two pairs | 0.197, 0.521 | 13.31, 35.21 |
+| (d) four ${\cal E}$ | 0.0000394, 0.000104 | 0.00266, 0.00705 |
+| (e) gauge | 0.00447, 0.00851 | 0.302, 0.575 |
+| Dimension six combined | 1.742, 4.651 | 117.75, 314.33 |
+| Neutral scalar loops | 1.751, 4.551 | 1.731, 4.499 |
+| **Signed sum, then absolute value** | **2.380, 6.644** | **117.71, 314.41** |
+
+There is a direct distribution check on the missing (a) term. Its leading entry is proportional to $c^{11}_{12}-c^{11}_{21}$, a difference of two uniforms. Integrating this triangular density with the other eight pairs included gives a population median of $1.314\times10^{-11}$ at $M_{\rm grav},C=1$ and $8.881\times10^{-10}$ at the working point. [Section 3.1 of the certificate](CERTIFICATE.md) gives the derivation. The small differences from the table reflect finite sampling.
+
+To separate coefficient and cutoff effects, the next table gives pass fractions with the corrected mass terms throughout. The intermediate cutoff $2\Lambda$ is the other review comparison in Section 7. Values of $C$ shown to three decimals are the fitted maxima before rounding. The smaller and larger fitted values correspond to $v_T=3.0\times10^{16}$ and $1.5\times10^{16}$ respectively. Rows with $C$ below the relevant fitted size are diagnostics only.
+
+| Cutoff | $C$ | $G$ | Dimension six | With reference loop | With neutral loops |
+|---|---:|---:|---:|---:|---:|
+| $M_{\rm grav}$ | 1 | 1 | 1.00000 | 0.87647 | 0.99873 |
+| $M_{\rm grav}$ | 5.6 | 1 | 0.51028 | 0.47991 | 0.50593 |
+| $M_{\rm grav}$ | 7.164 | 1 | 0.41306 | 0.39587 | 0.40968 |
+| $M_{\rm grav}$ | 11.2 | 1 | 0.27250 | 0.26711 | 0.27206 |
+| $M_{\rm grav}$ | 14.327 | 1 | 0.21572 | 0.21388 | 0.21465 |
+| $2\Lambda$ | 4.124 | 1 | 0.24703 | 0.24375 | 0.24619 |
+| $2\Lambda$ | 5.6 | 1 | 0.18313 | 0.18225 | 0.18314 |
+| $2\Lambda$ | 8.248 | 1 | 0.12641 | 0.12505 | 0.12609 |
+| $\Lambda$ | 1 | 1 | 0.25399 | 0.25044 | 0.25360 |
+| $\Lambda$ | 2.062 | 1 | 0.12641 | 0.12505 | 0.12606 |
+| $\Lambda$ | 4.124 | 1 | 0.06262 | 0.06259 | 0.06330 |
+| **$\Lambda$** | **5.6** | **1** | **0.04613** | **0.04571** | **0.04617** |
+| $\Lambda$ | 5.6 | 5.6 | 0.04613 | 0.04442 | 0.04606 |
+| $\Lambda$ | 5.6 | 0 | 0.04613 | 0.04613 | 0.04612 |
+| $\Lambda$ | 11.2 | 1 | 0.02383 | 0.02301 | 0.02340 |
+
+The unit-coefficient gravity comparison is sensitive to the loop prescription. Even at that higher scale, using half-widths equal to the actual fitted maxima gives neutral-loop pass fractions of 0.40968 and 0.21465. At the working scale, setting $C$ to the fitted dimension-five size of 4.124 gives 0.06330, compared with 0.04617 for the main test.
+
+The mass operators dominate at the working point. For example, cap each $|\gamma_j|$ at its own retained mass fraction $g_j$ from Section 5.1 to keep each direct shift at or below the retained entry. Writing $\theta_{\rm mix}=\ell\cdot\gamma$, this gives $|\theta_{\rm mix}|\le\sum_j|\ell_j|g_j=3.09\times10^{-24}$ at the benchmark. This limit has effectively the $G=0$ phase budget. The pure singlet loop and the dimension-six problem persist.
+
+### 6.4 Numerical checks and the former stability window
+
+| Prefix size | Median absolute sum | 95th percentile | Fraction below $10^{-10}$ |
 |---:|---:|---:|---:|
-| 1,000 | $4.2994\times 10^{-11}$ | $1.1496\times 10^{-10}$ | 0.9010 |
-| 3,000 | $4.3704\times 10^{-11}$ | $1.1495\times 10^{-10}$ | 0.8963 |
-| 10,000 | $4.3808\times 10^{-11}$ | $1.1364\times 10^{-10}$ | 0.9012 |
-| 30,000 | $4.3808\times 10^{-11}$ | $1.1308\times 10^{-10}$ | 0.9024 |
+| 1,000 | $1.1855\times10^{-9}$ | $2.9960\times10^{-9}$ | 0.04200 |
+| 3,000 | $1.1692\times10^{-9}$ | $3.1606\times10^{-9}$ | 0.04200 |
+| 10,000 | $1.1643\times10^{-9}$ | $3.1711\times10^{-9}$ | 0.04690 |
+| 30,000 | $1.1773\times10^{-9}$ | $3.1555\times10^{-9}$ | 0.04577 |
+| 100,000 | $1.1771\times10^{-9}$ | $3.1441\times10^{-9}$ | 0.04617 |
 
-### 6.2 Parametric Stability Window ($M_*=3.05\times 10^{17}\,\mathrm{GeV}$, $v_\rho=0.1 v_\eta$, $y_d=1.38\times 10^{-5}$, $\gamma=1$)
+These are nested prefixes at the working point. The binomial standard error at 100,000 is 0.00066. This quantifies sampling alone. As an independent check, [Fourier inversion of the uniform distributions](CERTIFICATE.md) gives $P=0.04666$ for the same affine test, within one sampling standard error.
 
-| $v_\eta$ (GeV) | $M_D$ (GeV) | $y_D$ | $\delta\bar{\theta}_{\rm dim6}^{m_d}$ | $\delta\bar{\theta}_{\rm dim6}^{M_D}$ | $\delta\bar{\theta}_{\rm 1\text{-}loop}$ | $\max$ | Safe ($<10^{-10}$)? |
-|---:|---:|---:|---:|---:|---:|---:|---|
-| $1.0\times 10^9$ | $1.0\times 10^4$ | $1.0\times 10^{-4}$ | $7.80\times 10^{-13}$ | $1.08\times 10^{-13}$ | $2.92\times 10^{-11}$ | $2.92\times 10^{-11}$ | **YES** |
-| $3.0\times 10^9$ | $1.0\times 10^4$ | $3.3\times 10^{-5}$ | $7.02\times 10^{-12}$ | $2.91\times 10^{-12}$ | $3.55\times 10^{-12}$ | $7.02\times 10^{-12}$ | **YES** |
-| $3.0\times 10^9$ | $3.0\times 10^4$ | $1.0\times 10^{-4}$ | $7.02\times 10^{-12}$ | $9.69\times 10^{-13}$ | $2.92\times 10^{-11}$ | $2.92\times 10^{-11}$ | **YES** |
-| $1.0\times 10^{10}$ | $3.0\times 10^4$ | $3.0\times 10^{-5}$ | $7.80\times 10^{-11}$ | $3.59\times 10^{-11}$ | $2.90\times 10^{-12}$ | $7.80\times 10^{-11}$ | **YES** |
-| $1.0\times 10^{10}$ | $1.0\times 10^5$ | $1.0\times 10^{-4}$ | $7.80\times 10^{-11}$ | $1.08\times 10^{-11}$ | $2.92\times 10^{-11}$ | $7.80\times 10^{-11}$ | **YES** |
-| $1.0\times 10^9$ | $3.0\times 10^4$ | $3.0\times 10^{-4}$ | $7.80\times 10^{-13}$ | $3.59\times 10^{-14}$ | $2.37\times 10^{-10}$ | $2.37\times 10^{-10}$ | no |
-| $3.0\times 10^9$ | $1.0\times 10^5$ | $3.3\times 10^{-4}$ | $7.02\times 10^{-12}$ | $2.91\times 10^{-13}$ | $2.90\times 10^{-10}$ | $2.90\times 10^{-10}$ | no |
+For every working draw we also use the arguments of $\det(I+{\cal M}_s^{-1}\delta{\cal M}_s)$ and $4\arg(1+\delta E/M_E)$. The largest difference from the linear result was below $6\times10^{-18}$ rad, with zero pass/fail changes. A separate [rational bound](determinant_bound.py) on the log-determinant remainder gives less than $1.84\times10^{-17}$ rad throughout the working coefficient box, conditional on the loose input intervals in [Section 2.2 of the certificate](CERTIFICATE.md). The nearest draw to the pass boundary is $4.80\times10^{-15}$ rad away. This checks the selected mass perturbations only. It supplies no error bar on higher-dimensional physics.
 
-Note that even with $\mathcal{O}(1)$ Higgs-portal couplings ($\gamma \sim 1$) and generic $\mathcal{O}(1)$ 5D-Planck-suppressed Wilson coefficients, a stable window spans $v_\eta \sim 10^9$–$10^{10}\,\mathrm{GeV}$ and $M_D \sim 10^4$–$10^5\,\mathrm{GeV}$ (safe from LHC VLQ bounds $m_B > 1.49\,\mathrm{TeV}$ cited in [2506.03257](https://arxiv.org/abs/2506.03257)).
+The low pass fraction has a simple cause. For independent $c^{11}_{12},c^{11}_{21}$, their linear phase is a scaled difference of uniforms. Its triangular density puts the most probability in an interval centered on zero. Even the best shift from the other terms puts **less than 5.11%** within the phase bound at $C=5.6$, allowing for the nonlinear remainder. This [conditional bound](CERTIFICATE.md) assumes the remaining contributions are independent of those two draws apart from the bounded determinant remainder.
 
----
+**Worst cases at fixed parameters.** The diagnostic is affine in the coefficients, $\theta_{\rm sing}+w\cdot c+\ell\cdot\gamma$. The maximum absolute value over the box is
+$$
+ |\theta_{\rm sing}|+C\sum_i|w_i|+G\sum_j|\ell_j|.
+$$
+The triangle inequality gives the upper bound and choosing each sign to align with the constant attains it. `corner` evaluates the corresponding nonlinear mass determinants too. At $M_{\rm grav}$ with $C=G=1$ the linear maximum is $1.495\times10^{-10}$ despite the high sample pass fraction. At the working benchmark $\sum_i|w_i|=1.02078\times10^{-9}$ and $\sum_j|\ell_j|=6.43577\times10^{-11}$. Requiring this **linear test alone** to pass everywhere gives a strict upper limit on $C$ of about 0.0349 for $G=1$ or 0.0980 for $G=0$. These numbers are far below the common coefficient range used for the fit.
 
-## 7. Perturbativity, 1-Loop RG Running, and 5D NDA Check
+**Check at the original scale pairs.** The old window used the maximum of three estimates. `former_window` in `quality.py` reproduces its five selected pairs out of 30. First keep $r=0.1v_\eta$ as in that test, interpret $v_\eta$ as $\sqrt{|e_1|^2+|e_2|^2}$ and use the fitted complex direction $e/\|e\|$. Take just $c^{11}_{12}=-c^{11}_{21}=5.6$ at the working cutoff. In the determinant of Section 6.1 replace $z_{12}$ by $11.2i\,\mathrm{Im}\,z_{12}$. The resulting phases at $v_\eta=10^9,3\times10^9,10^{10}$ are $1.243\times10^{-10},1.119\times10^{-9},1.243\times10^{-8}$ rad. They are independent of the positive $M_D$ and $r$ and cover all five pairs. Reversing both coefficients reverses these phases. This tests the original scale assignments without solving a new potential.
 
-Using SM inputs $\alpha_3^{-1}(M_Z)=1/0.1180$, $\alpha_2^{-1}(M_Z)=1/0.03381$, $\alpha_Y^{-1}(M_Z)=1/0.01017$ and thresholds $M_D = 1.964\times 10^4$, $M_E = 1.964\times 10^8$, $M_{Z_X} = 1.0\times 10^8$, $M_{\rm GUT} = 1.0\times 10^{16}$, $M_c = 3.0\times 10^{16}$, $M_* = 3.048\times 10^{17}\,\mathrm{GeV}$ ($M_*/M_c = 10.16$):
+**Scale scan with a matched vacuum.** We now scan $v_0=(10^8,3\times10^8,10^9,3\times10^9,10^{10},3\times10^{10})$ and $M_D=(10^4,3\times10^4,10^5,3\times10^5,10^6)$ at the working cutoff and half-widths. At each $v_0$ solve the potential, so $r\simeq0.06547v_0$ and $\|e\|\simeq1.867v_0$. Set $y_D=M_D/r$ and rescale both $f_a$ by $(M_D/M_{D,\rm bench})(3\times10^9/v_0)$ to keep $\|B\|/M_D$ approximately fixed. Use the resulting physical masses in the color running and loops. The table uses the same five numerical labels with the first coordinate now denoting $v_0$.
 
-- At $M_D$: $(\alpha_3^{-1}, \alpha_2^{-1}, \alpha_Y^{-1}) = (14.46, 32.28, 92.49)$.
-- At $M_E$: $(\alpha_3^{-1}, \alpha_2^{-1}, \alpha_Y^{-1}) = (16.90, 36.93, 74.00)$ ($\mathcal{D}$ adds 4 Dirac triplets, 0 doublets, $\sum Y^2 = 13/3$).
-- At $M_{\rm GUT}$: $(\alpha_6^{-1}, \alpha_L^{-1}, \alpha_R^{-1}) = (6.55, 30.81, 29.00)$ with $\alpha_Y^{-1} = 33.36$ ($\mathcal{E}$ adds 4 Dirac triplets, 4 Dirac doublets, $\sum Y^2 = 4/3$; matched via $\alpha_R^{-1} = \alpha_Y^{-1} - \frac{2}{3}\alpha_3^{-1}$).
-- Above $M_{\rm GUT}$ (computed directly from Table 4.1 via $b = \frac{11}{3}C_2 - \frac{2}{3}\sum_{\rm Weyl} T - \frac{1}{3}\sum_{\rm cplx} T - \frac{1}{6}\sum_{\rm real} T$):
-  - $b_6 = 22 - \frac{2}{3}(20) - \frac{1}{3}(2 + 40) - \frac{1}{6}(6) = -\frac{19}{3}$ (since $\sum_{\rm Weyl} T_6 = (3\cdot 4 + 3\cdot 4 + 4 + 4 + 4 + 4)\cdot\frac{1}{2} = 20$);
-  - $b_L = 11 - \frac{2}{3}(15) - \frac{1}{6}(4\cdot\frac{1}{2} + 1 + 6) = -\frac{1}{2}$;
-  - $b_R = 11 - \frac{2}{3}(15) - \frac{1}{3}(21\cdot 3) - \frac{1}{6}(4\cdot\frac{1}{2} + 1 + 3\cdot 3) = -22$ (corrected from $-43/2$, adding the 3rd real $T_R$ in $\mathbf{10}_R$).
-  At $M_c$, $(\alpha_6^{-1}, \alpha_L^{-1}, \alpha_R^{-1}) = (5.44, 30.72, 25.15)$.
-- $\mathrm{U}(1)_X$ (normalized by $q_{\max} = 14$): taking $\tilde{g}_X(M_{Z_X}) = 0.12$ ($\tilde{\alpha}_X^{-1} = 872.7$), we get $\tilde{\alpha}_X^{-1}(M_c) = 711.4$. Note that `bX_low` and `bX_mid` conservatively retain the $M_{\rm GUT}$-lifted $(\mathbf{1},\mathbf{2}')$ and $(\mathbf{4}_C,\mathbf{2}'_{L,R})$ exotics (and include $\eta_{1,2}$ from $M_E$ rather than $v_\eta \sim 4\times 10^9\,\mathrm{GeV}$), so true $\mathrm{U}(1)_X$ running below $M_{\rm GUT}$ is slower.
-- 5D NDA loop factors:
-  - Simple estimate $g_4^2(M_*/M_c)/(8\pi)$ at $M_* = 3.048\times 10^{17}\,\mathrm{GeV}$: $\mathrm{SU}(6): 0.934$, $\mathrm{USp}(4)_L: 0.165$, $\mathrm{USp}(4)_R: 0.202$, $\mathrm{U}(1)_X$ (collective): $0.388$.
-  - Non-Abelian collective 5D NDA factor $C_2(G) g_5^2 E / (24\pi^3)$:
-    - Circle-volume normalization $L = 2\pi R$ ($M_* = 3.048\times 10^{17}\,\mathrm{GeV}$): $\mathrm{SU}(6): 1.189$, $\mathrm{USp}(4)_L: 0.105$, $\mathrm{USp}(4)_R: 0.129$, $\mathrm{U}(1)_X: 0.082$. Thus under the conservative $2\pi R$ norm, $\mathrm{SU}(6)$ reaches strong coupling slightly below $M_*$ at $\Lambda_{\mathrm{SU}(6)} \simeq M_*/1.189 = 2.56\times 10^{17}\,\mathrm{GeV}$ ($8.5\,M_c$), or stays $< 1$ all the way to $M_*$ if $M_c \gtrsim 4.5\times 10^{16}\,\mathrm{GeV}$ ($M_* = 3.49\times 10^{17}\,\mathrm{GeV}$, factor $0.981$).
-    - Orbifold fundamental-domain volume $L = \pi R$ ($M_*^{(\pi R)} = (M_{\rm Pl}^2 M_c / \pi)^{1/3} = 3.840\times 10^{17}\,\mathrm{GeV}$): $\mathrm{SU}(6): 0.749$, $\mathrm{USp}(4)_L: 0.066$, $\mathrm{USp}(4)_R: 0.081$, $\mathrm{U}(1)_X: 0.052$ — all strictly $< 1$ at $M_*^{(\pi R)}$.
-All four couplings remain perturbative from $M_Z$ to $M_c$ with no Landau poles.
+| $v_0$ | $M_D$ | Median | 95th percentile | Pass fraction | Largest linear absolute sum |
+|---:|---:|---:|---:|---:|---:|
+| $10^9$ | $10^4$ | $1.34\times10^{-10}$ | $3.60\times10^{-10}$ | 0.38738 | $7.46\times10^{-10}$ |
+| $3\times10^9$ | $10^4$ | $1.25\times10^{-9}$ | $3.39\times10^{-9}$ | 0.04326 | $6.61\times10^{-9}$ |
+| $3\times10^9$ | $3\times10^4$ | $1.16\times10^{-9}$ | $3.10\times10^{-9}$ | 0.04838 | $5.55\times10^{-9}$ |
+| $10^{10}$ | $3\times10^4$ | $1.41\times10^{-8}$ | $3.85\times10^{-8}$ | 0.00387 | $7.55\times10^{-8}$ |
+| $10^{10}$ | $10^5$ | $1.29\times10^{-8}$ | $3.44\times10^{-8}$ | 0.00414 | $6.02\times10^{-8}$ |
 
----
+The smallest linear maximum over all 30 grid points is $7.46\times10^{-10}$. The minimum over the nonlinear evaluations at these same corners agrees to the displayed precision. Thus each tested cell has an allowed violating choice. An [independent two-point check](CERTIFICATE.md) uses just $c^{11}_{12}=\pm5.6$ at the 20 larger-$v_0$ points or $\gamma_{22}=\pm1$ at the other ten. In each case the two answers differ by more than $2\times10^{-10}$. The conclusion is limited to this grid and the specified contributions. We withdraw the earlier generic stability window.
 
-## 8. Origin of Protection in Prior Completions and Open Questions
+## 7. Colored thresholds, running and the cutoff
 
-| Prior completion | Assumed UV input | Accounted for here? |
-|---|---|---|
-| [1506.05433](https://arxiv.org/abs/1506.05433) (Dine–Draper, BBP) | Exact CP, $\theta=0$, $\mathbb{Z}_N$ quality, suppressed $\gamma$ | Gauged $\mathcal{CP}=\Lambda_5\circ J$; $\theta_1^{(f)}\in\{0,2\pi\}$; anomaly-free $\mathrm{U}(1)_X$ kills all dim-5 ops; $\gamma\sim\mathcal{O}(1)$ allowed via $M_D/v_\eta\sim 10^{-5}$. |
-| [2106.09108](https://arxiv.org/abs/2106.09108) (Valenti–Vecchi) | Exact CP, $\theta_{\rm QCD}=0$, $\theta_{\rm dark}=0$, real dim-6 UV ops | Gauged $\mathcal{CP}$ + $4\pi$ periodicity accounts for $\theta_1^{\rm bare}=0$ without needing an exotic confining sector. (EW hierarchy stays tuned here, unlike super-soft compositeness.) |
-| [2212.03882](https://arxiv.org/abs/2212.03882) (Asadi–Homiller–Lu–Reece) | Exact CP, $\theta_{\rm UV}=0$, chiral $\mathrm{U}(1)_X$ | Lifted to 5D SMW + $G_4$ with $4\pi$ periodicity and exact $\mathcal{CP}$; no separate spectator $B$ pairs (uses $L\leftrightarrow R$-paired $\mathcal{D},\mathcal{E}$). |
-| [2507.10680](https://arxiv.org/abs/2507.10680) (Vecchi) | Enlarged $4\pi$ periodicity in $G_4$ (no NB sector) | Embedded into explicit 5D gauged-$\mathcal{CP}$ chiral NB model; explicit $T^4$ caveat refined (complex $\Phi$ allows $\bar{\theta}_{\rm QCD}=\pi$ at $\theta_a=0$). |
-| [2510.18951](https://arxiv.org/abs/2510.18951) (Benabou et al.) | Gauged $P/\mathrm{CP}$ in higher-D/string theory (no NB sector) | Realized explicitly for a chiral NB quark sector via 5D SMW fermions on $S^1/\mathbb{Z}_2$ with $\mathcal{CP}=\Lambda_5\circ J$. |
-| [2507.15935](https://arxiv.org/abs/2507.15935), [2604.00166](https://arxiv.org/abs/2604.00166), [2610.30773](https://arxiv.org/abs/2610.30773) | Exact CP, $\theta_{\rm UV}=0$ (or $\pi$), extra $\mathbb{Z}_2$/$\mathrm{U}(1)$ | UV origin of exact CP and $\theta_1^{\rm bare}=0\bmod 2\pi$ made explicit. |
+### 7.1 Counting check
 
-**Note on 6D connected-group embedding:** If one attempts to replace the disconnected $\mathbb{Z}_2^J$ outer automorphism by an inner automorphism of $[\mathrm{SO}(12)\times\mathrm{USp}(8)]/\mathbb{Z}_2$ on $T^2/\mathbb{Z}_2$ (with $P_{12}=\mathrm{diag}(i\mathbb{I}_6,-i\mathbb{I}_6)$, $P_8=\mathrm{diag}(\mathbb{I}_4,-\mathbb{I}_4)$), one 6D SMW fermion in $(\mathbf{12},\mathbf{8})$ cleanly produces one chiral 4D generation $(\mathbf{6},\mathbf{4}_L,\mathbf{1})\oplus(\overline{\mathbf{6}},\mathbf{1},\mathbf{4}_R)$ with inner $\mathcal{CP}$, **but** for $N_g=3$ generations the irreducible 6D $\mathrm{USp}(8)$ box anomaly is $A_{\mathrm{USp}(8)} = 3\times\frac{1}{2}\times 12 = 18 \equiv 2 \pmod 4$, which cannot be canceled by any small $\mathbb{Z}_2$-even representation (since $\mathbf{8}$ is $\mathbb{Z}_2$-odd, $\mathbf{27}$ has $A=0$, $\mathbf{36}$ has $A=16$, $\mathbf{42}$ has $A=-16$, and $\mathbf{12}\otimes\mathbf{48}$ gives $-60$). Finding a fully anomaly-free 6D or 10D string completion (with moduli stabilization) remains open.
+Use $a_i=1/\alpha_i$, $a_3(M_Z)=1/0.1180$, $M_Z=91.1876$, and $d a_i/d\log\mu=b_i/(2\pi)$. As in the original estimate we start with six active SM flavors and match $a_6(M_G)=a_3(M_G)$. For $T(\mathbf3)=1/2$ each Dirac triplet contributes $-4T/3=-2/3$, equivalently two Weyl fields times $-2T/3$. This is the same convention in which $b_3=11-2n_f/3=7$ for six flavors. Equivalently, [the Particle Data Group, Eq. (9.3)](https://pdg.lbl.gov/2024/reviews/rpp2024-rev-qcd.pdf#page=2) gives $d\alpha_3^{-1}/d\log\mu^2=(33-2n_f)/(12\pi)$ at one loop. Multiplying by two converts to $d/d\log\mu$. For scale sensitivity, delaying the sixth SM flavor to $2M_Z$ would add $\log(2)/(3\pi)=0.07355$ to all tabulated inverse couplings. This optional change is excluded from the comparisons.
 
----
+Just adding the two triplets at each of the three $M_i=M_Gs_i(Y)$ shifts the inverse coupling above those thresholds by
+$$
+ \Delta a_6=-\frac{4/3}{2\pi}\sum_i\log(M_G/M_i)
+ = -2.35764-1.14148-0.07902=-3.57814 .
+$$
+Applied to the old 5.43980, this gives **1.86167**, as in the review. There is a second error in that baseline. The old code used $7-16/3$ above $M_D$ and $7-32/3$ above $M_E$, before the additional triplets. This corresponds to **eight** Dirac triplets per vector-like pair. In fact $6\to3+1+1+1$ under color. Each of ${\cal D},{\cal D}^c$ supplies four Weyl triplets or antitriplets. The five-dimensional reality constraint relates each Weyl zero mode to its conjugate. Together the two multiplets make four Dirac triplets. The same count applies to ${\cal E},{\cal E}^c$. Each pair shifts $b_3$ by $-8/3$.
 
-## References (All Opened Directly)
+At common thresholds $M_D=1.964\times10^4,\ M_E=1.964\times10^8$, undoing this double count adds
+$$
+ \frac{8/3}{2\pi}\left[\log(M_G/M_D)+\log(M_G/M_E)\right]=18.97201
+$$
+to $a_6$. Keeping the three new thresholds gives $a_6(M_c)=20.83367$. Resolving the two mixed heavy eigenvalues near $1.248\times10^5$ raises this to **21.22604**. The table shows the actual multiplicities. Nearby masses are grouped for display.
 
-- M. Dine, P. Draper, *Challenges for the Nelson–Barr Mechanism*, JHEP 08 (2015) 132, [arXiv:1506.05433](https://arxiv.org/abs/1506.05433).
-- A. Valenti, L. Vecchi, *The CKM Phase and $\bar{\theta}$ in Nelson–Barr Models*, JHEP 07 (2021) 203, [arXiv:2105.09122](https://arxiv.org/abs/2105.09122).
-- A. Valenti, L. Vecchi, *Super-Soft CP Violation*, JHEP 07 (2021) 152, [arXiv:2106.09108](https://arxiv.org/abs/2106.09108).
-- P. Asadi, S. Homiller, Q. Lu, M. Reece, *Chiral Nelson–Barr Models: Quality and Cosmology*, PRD 107 (2023) 115012, [arXiv:2212.03882](https://arxiv.org/abs/2212.03882).
-- F. Feruglio, A. Marrone, A. Strumia, A. Titov, *Solving the strong CP problem in string-inspired theories with modular invariance*, [arXiv:2505.20395](https://arxiv.org/abs/2505.20395).
-- G. H. S. Alves, C. C. Nishi, *Effective description of Nelson–Barr models and the theta parameter*, JHEP 09 (2025) 162, [arXiv:2506.03257](https://arxiv.org/abs/2506.03257).
-- L. Vecchi, *When CP requires $\bar{\theta}=0$, not $\bar{\theta}=\pi$*, [arXiv:2507.10680](https://arxiv.org/abs/2507.10680).
-- C. Csáki, S. Homiller, T. Youn, *Strong CP from a Hidden Chiral Condensate*, JHEP 03 (2026) 220, [arXiv:2507.15935](https://arxiv.org/abs/2507.15935).
-- J. N. Benabou, A. Hook, C. A. Manzari, H. Murayama, B. R. Safdi, *Clearing up the Strong CP problem*, [arXiv:2510.18951](https://arxiv.org/abs/2510.18951).
-- C. Murgui, *A Pati–Salam realization of the Nelson–Barr mechanism*, PRD 114 (2026) 055012, [arXiv:2604.00166](https://arxiv.org/abs/2604.00166).
-- G. H. S. Alves, C. C. Nishi, L. Vecchi, *Nelson–Barr Models with Vector-Like Quark Doublets*, PRD 114 (2026), [arXiv:2604.02506](https://arxiv.org/abs/2604.02506).
-- X.-G. Liu, M. Ratz, A. Stewart, *Strong $\mathcal{CP}$ and Quark Mass Hierarchies from Modular Invariance*, [arXiv:2608.13796](https://arxiv.org/abs/2608.13796).
-- W.-Y. Ai, *Status of the strong CP problem*, [arXiv:2609.00620](https://arxiv.org/abs/2609.00620).
-- N. Yokozaki, *Safety of dynamical SUSY breaking and gaugino condensation in models of spontaneous CP violation*, [arXiv:2610.08002](https://arxiv.org/abs/2610.08002).
-- C. Arzate, J. Iascau, *A Chiral Nelson–Barr Relaxion*, [arXiv:2610.30773](https://arxiv.org/abs/2610.30773).
+| Threshold | Added Dirac triplets | $b_3$ above threshold |
+|---|---:|---:|
+| $M_Z$ baseline | 6 | 7 |
+| $1.9640\times10^4$ from ${\cal D}_{3,4}$ | 2 | $17/3$ |
+| $1.24785\times10^5$ from $U,D$ | 2 | $13/3$ |
+| $1.96398\times10^8$ from ${\cal E}$ | 4 | $5/3$ |
+| $1.49604\times10^{11}$ | 2 | $1/3$ |
+| $4.61193\times10^{13}$ | 2 | $-1$ |
+| $6.89109\times10^{15}$ | 2 | $-7/3$ |
+
+The cross-check above the last threshold is $6+4+4+6=20$ Dirac triplets. Their summed Weyl index equals the full $SU(6)$ fermion index $(3\cdot4+3\cdot4+4+4+4+4)/2=20$. Above $M_G$, the complex and real scalar index sums are $2+10\cdot4=42$ and $6$. Thus
+$$
+ b_6=22-\tfrac23(20)-\tfrac13(42)-\tfrac16(6)=-19/3.
+$$
+The code checks stepwise running against the sum of the threshold logs plus $b_6\log(M_c/M_G)/(2\pi)$. No additional triplets are counted above $M_G$.
+
+### 7.2 Naive dimensional analysis
+
+For length $L=2\pi/M_c$ or $\pi/M_c$ take $g_5^2=g_6^2(M_c)L$, $g_6^2=4\pi/a_6$, $M_{\rm grav}(L)=(M_{\rm Pl}^2/L)^{1/3}$, $M_{\rm Pl}=2.435\times10^{18}$. The respective gravity scales are $3.04775\times10^{17}$ and $3.83993\times10^{17}$. For comparison with the original calculation we use the collective color estimate of [Serone, Eq. (3.1)](https://arxiv.org/pdf/1205.6207#page=6), with $C_2(SU(6))=6$,
+$$
+ \epsilon_6(E)=\frac{6g_5^2 E}{24\pi^3},\qquad
+ E_1=\frac{24\pi^3}{6g_6^2(M_c)L}.
+$$
+This is naive dimensional analysis (NDA). The two factors in the table are evaluated at their respective gravity scales. $E_1$ is the extrapolated unit-factor crossing with the four-dimensional coupling held fixed.
+
+| Calculation | $a_6(M_G)$ | $a_6(M_c)$ | $\epsilon_6$, $2\pi R$ | $\epsilon_6$, $\pi R$ | $E_1(2\pi R)$ | $E_1(\pi R)$ |
+|---|---:|---:|---:|---:|---:|---:|
+| Old counting, no split thresholds | 6.5472 | 5.4398 | 1.189 | 0.749 | $2.563\times10^{17}$ | $5.127\times10^{17}$ |
+| Old counting plus split thresholds | 2.9690 | 1.8617 | 3.474 | 2.189 | $8.773\times10^{16}$ | $1.755\times10^{17}$ |
+| Four per pair, common $D,E$ thresholds | 21.9411 | 20.8337 | 0.310 | 0.196 | $9.818\times10^{17}$ | $1.964\times10^{18}$ |
+| Four per pair, physical thresholds | 22.3334 | 21.2260 | 0.305 | 0.192 | $1.000\times10^{18}$ | $2.001\times10^{18}$ |
+
+Both last rows include all six split triplets. The two smaller crossings in the review use the original multiplicity. We retain the lower review value as an **imposed working cutoff** for Sections 4–6, $\Lambda/M_c=2.924$. At this energy the physical circle estimate is $0.0877$. The extrapolated crossings above $M_{\rm grav}$ do not extend the validity of the gravitational EFT. Even for a pure gauge tower the NDA prefactor can differ substantially from the propagator correction, as illustrated by [Serone, Eq. (3.8)](https://arxiv.org/pdf/1205.6207#page=7). The color calculation omits two-loop running, nondegenerate high-scale matching, brane kinetic terms and a calculation of tower thresholds. We make no all-coupling perturbativity claim. In particular a full electroweak and Abelian calculation would have to match the surviving $X'$, its mixing and the colorless thresholds as well.
+
+## 8. Relation to the open problem
+
+The orbifold specifies how a gauge transformation and a spacetime rotation can supply the CP action on chiral quarks. The center quotient restricts the sum of bare angles on the stated spin bundles. The charge assignments explain the absence of some low-dimension terms that would fill the triangular zero. These steps address UV inputs often imposed separately in Nelson–Barr effective theories, including [chiral models](https://arxiv.org/abs/2212.03882). They leave the existence of the disconnected gauge symmetry and its nonperturbative consistency as hypotheses.
+
+The [super-soft CP analysis](https://arxiv.org/abs/2106.09108) and the [gauged-CP argument](https://arxiv.org/abs/2510.18951) motivate distinct parts of the problem, radiative regeneration and the CP symmetry of the ultraviolet theory. The other mechanisms in the platform record include [chiral protection in a relaxion sector](https://arxiv.org/abs/2610.30773) and [control of condensate and supersymmetry-breaking phases](https://arxiv.org/abs/2610.08002). Neither of those sectors is used here. Our numerical test concerns the specified orbifold field content.
+
+The leading fit illustrates spontaneous CP breaking, weak mixing and a vanishing tree-level phase conditional on the sign choice. The inverse Yukawa of the lighter extra triplets increases sensitivity to ultraviolet operators. The portal tuning in Section 5.1, the electroweak hierarchy, small $f_a,y_D$, flavor splittings and the other real spurions remain unexplained. In particular there is no control here of generic changes of the matched scalar potential, of the full radiative matching to low-energy QCD or of the sign branch. A microscopic theory establishing the required symmetry and its global consistency, radius stabilization and a robust low-energy bound remain open. No conclusion about other realizations follows from this finite test.
