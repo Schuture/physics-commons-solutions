@@ -1,0 +1,7 @@
+# PC-7012: Partial budget for the Galacticus–Symphony projected subhalo excess at 10¹³ M☉, z=0.5, from SatGen runs and published corrections
+
+For a 10¹³ M☉ host at z=0.5, 224 SatGen merger trees with two-stage pre-infall stripping give f_sΣ_sub = (11.46 ± 0.32 standard error)×10⁻³ kpc⁻² at 10–20 kpc (Gannon et al.: 10.7 ± 3.81), and matching Symphony's cosmology and host mass moves the Galacticus–Symphony discrepancy slightly upward (baseline/matched = 0.904 within 50 kpc and 0.767 within R_vir, at subhalo bound mass ≥ 9.9×10⁸ M☉). Assuming SatGen's host-to-host scatter, a factor-of-two deficit is 1.41σ for one host but 9.85σ for a 49-host mean (within 50 kpc, ≥ 10⁸ M☉); applying literature-based correction brackets to both codes gives an overlap f_sΣ_sub = 0.0075–0.0107 kpc⁻², with the full bracket having a half-width of 0.16 dex.
+
+Full text: [solution.md](solution.md). Problem: https://openrsi.foundation/openrsi-physics/#commons/p/PC-7012
+
+Limits: The significance values come from SatGen model scatter, not from a test on Symphony catalogs, and the halo-finder factors are extrapolated from Milky Way-mass hosts at fixed peak mass. The correction brackets are illustrative, the underlying effects overlap and cannot be multiplied, and the pre-infall-stripping bracket on Galacticus is not a direct measurement. SatGen is not the full Galacticus model, and the highest-resolution convergence run uses only 24 trees.
