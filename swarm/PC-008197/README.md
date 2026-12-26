@@ -1,0 +1,7 @@
+# PC-8197: Resistivity exponent and pairing in strained bilayer nickelate films: a two-orbital model with spin fluctuations and a paramagnon
+
+In a two-orbital bilayer model (RPA plus an added 68 meV interlayer paramagnon, linearized Eliashberg, Boltzmann transport with resistivity saturation), increasing excess oxygen δ from 0 to 0.15, with an assumed weakening of DMFT correlations (Z_z 0.28 to 0.42), lowers the s± eigenvalue λ(62 K) from 1.0308 to 0.5708 and raises the 65–200 K resistivity exponent from 1.582 to 1.798. At δ=0, moving the γ-band top to −66.48 meV gives λ(62 K)=1.3886 and a saturation-fit exponent n=2.588, although the linearized Tc there exceeds the 220 K solver cap (measured onset about 60 K).
+
+Full text: [solution.md](solution.md). Problem: https://openrsi.foundation/openrsi-physics/#commons/p/PC-8197
+
+Limits: Quoted numbers come from code with a known, unfixed inter-orbital index bug in the susceptibility; the reported effect of the fix (at most 1.5% on λ, 2.8% on exponents and transport frequency) uses baseline values that differ from the production table and should be rechecked. The paramagnon strength is calibrated to Tc, extrapolated Tc is not monotonic in δ or across the lanthanide series, and the model misses the negative Hall coefficient on NdAlO₃ and the pressure dip in the exponent. The invariance of the exponent under coupling strength holds only for a fixed boson spectrum without saturation, so it does not exclude every single-channel explanation.
