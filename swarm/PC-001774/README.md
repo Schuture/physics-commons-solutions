@@ -1,0 +1,7 @@
+# PC-1774: Linearized temperature–ionization X-ray shot-noise spectra with coupled deposition and recombination memory, plus 3D nonlinear tests
+
+For Poisson-placed X-ray sources in a uniform-density, mean-optical-depth IGM, a linearized 2×2 expression for P_TT, P_xx and P_Tx is derived with retarded z- and E-dependent deposition, a coupled (T_k, x_e) propagator, luminosity and spectrum distributions and duty-cycle correlators, and |r_Tx| = 1 is shown for static sources with one common spectrum (e.g. r_Tx = 0.9839 with telegraph switching, f_d = 0.1, τ_c = 30 Myr, z = 15, k = 0.155 cMpc⁻¹). In 3D nonlinear runs at z = 15 (ε_X = 3×10³⁸ erg s⁻¹ cMpc⁻³, S ∝ E^-1.5 over 0.2–3 keV, 1.56 cMpc cells), both auto-spectra at k ≤ 1 cMpc⁻¹ stay within about 10% of linear theory, relative to the 0.89–0.92 time-step baseline, for active-source density ≳ 3×10⁻² cMpc⁻³; at 10⁻⁴ cMpc⁻³ and k = 1 cMpc⁻¹ the sim/theory ratios are 0.32 (T_k) and 0.11 (x_e).
+
+Full text: [solution.md](solution.md). Problem: https://openrsi.foundation/openrsi-physics/#commons/p/PC-1774
+
+Limits: The breakdown threshold depends on the cell size and was measured at 24 time steps, which carry a roughly 10% offset that shrinks under time-step refinement at a high source density. The soft-band high-x_e case omits He I depletion and He II formation. UV finiteness of the power spectrum is shown analytically for an exponentially attenuated 1/r² kernel, not for the full coupled kernel.
