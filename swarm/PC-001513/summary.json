@@ -1,0 +1,139 @@
+{
+  "problem_id": "PC-001513",
+  "scope": "partial \u2014 1D steady-state Burrows-Goshy (1993) accretion-shock + gain-layer hydrodynamics coupled to multi-angle, multi-energy FFC subgrid prescriptions with genuine ELN-XLN crossings of parameterized depth A/B. No 2D/3D fluid evolution, convection/SASI, or self-consistent 1D ELN crossing generation.",
+  "analytic_eindep_bif_check": {
+    "lx_ana": 0.6001042176274117,
+    "lx_bgk": 0.6001042176274118,
+    "lx_box": 0.6001042176274117,
+    "rel_err": 1.8500503612765202e-16
+  },
+  "unmixed_lum_recovery_err": 2.220446049250313e-16,
+  "base_bg93_Mdot_exponent": 0.7284431780238759,
+  "fornax_snapshots_count": 33,
+  "fornax_sign_flips_vs_akaho_bgk": {
+    "gt26_edep_2f": 0,
+    "gt26_edep_3f": 0,
+    "gt26_fd_2f": 2,
+    "swap_tail_3f": 6,
+    "gt26_fd_unscaled": 3
+  },
+  "bc_check_Mdot035": {
+    "rho_1e11_R40": {
+      "Lcrit_none": 7.370152254202525,
+      "dL_akaho_pct": -1.3396877754632275
+    },
+    "tau_23_R40": {
+      "Lcrit_none": 7.279520779386934,
+      "dL_akaho_pct": 2.026791658767424
+    },
+    "rho_1e11_R30": {
+      "Lcrit_none": 10.27526790757572,
+      "dL_akaho_pct": -1.3397850867609251
+    }
+  },
+  "extra_ablations": {
+    "akaho_bgk_3f": {
+      "dQ_pct_fwd_sep": 14.522437425568091,
+      "dQ_pct_oblique_sep": 14.05009309244818,
+      "dQ_pct_fwd_nonsep": 13.916359244898736
+    },
+    "gt26_fd_2f": {
+      "dQ_pct_fwd_sep": 11.592913036056473,
+      "dQ_pct_oblique_sep": 11.226362430208114,
+      "dQ_pct_fwd_nonsep": 10.793464541743703
+    },
+    "swap_tail_3f": {
+      "dQ_pct_fwd_sep": 21.490802000498597,
+      "dQ_pct_oblique_sep": 21.029003254428204,
+      "dQ_pct_fwd_nonsep": 20.714985016919908
+    }
+  },
+  "smooth_rffc_check": {
+    "sharp_Q_gain_51": 2.704037603933701,
+    "smooth_5km_Q_gain_51": 2.701880774990948,
+    "sharp_tau": 0.43794205426225835,
+    "smooth_5km_tau": 0.438527131865109
+  },
+  "conservation_audit": {
+    "none": {
+      "rel_N_err": 0.0,
+      "rel_ELN_err": 0.0,
+      "rel_U_err": 0.0,
+      "min_f": 2.1337394643761395e+48
+    },
+    "akaho_bgk_3f": {
+      "rel_N_err": 1.1750718219763775e-16,
+      "rel_ELN_err": 1.468839777470472e-17,
+      "rel_U_err": 0.0,
+      "min_f": 5.8677011391604245e+50
+    },
+    "ect_box_2f": {
+      "rel_N_err": 3.166560385303804e-16,
+      "rel_ELN_err": 0.0,
+      "rel_U_err": 0.0,
+      "min_f": 4.410568548157282e+50
+    },
+    "ect_power_2f": {
+      "rel_N_err": 3.166560385303804e-16,
+      "rel_ELN_err": 7.91640096325951e-17,
+      "rel_U_err": 0.0,
+      "min_f": 1.6633455526054095e+50
+    },
+    "gt26_edep_2f": {
+      "rel_N_err": 0.0,
+      "rel_ELN_err": 1.9791002408148776e-17,
+      "rel_U_err": 0.0,
+      "min_f": 5.361507637020984e+50
+    },
+    "gt26_edep_3f": {
+      "rel_N_err": 1.1750718219763775e-16,
+      "rel_ELN_err": 2.937679554940944e-17,
+      "rel_U_err": 0.0,
+      "min_f": 5.867701139160428e+50
+    },
+    "swap_tail_3f": {
+      "rel_N_err": 1.1750718219763775e-16,
+      "rel_ELN_err": 0.0,
+      "rel_U_err": 0.0,
+      "min_f": 7.133797886985079e+50
+    },
+    "gt26_fd_2f": {
+      "rel_N_err": 0.0,
+      "rel_ELN_err": 1.1874601444889264e-16,
+      "rel_U_err": 0.0,
+      "min_f": -1.5856886534223925e+53
+    }
+  },
+  "runtime_sec": 1762.34,
+  "bc_check_all_mdot_tau23": {
+    "Mdot_0.20_gt26_fd_2f": {
+      "L_crit_52": 4.627704146856229,
+      "dL_crit_pct": -7.668906986026903
+    },
+    "Mdot_0.20_swap_tail_3f": {
+      "L_crit_52": 4.306404882612334,
+      "dL_crit_pct": -14.07941018822001
+    },
+    "Mdot_0.35_gt26_fd_2f": {
+      "L_crit_52": 7.417945360647504,
+      "dL_crit_pct": 1.9015617298949072
+    },
+    "Mdot_0.35_swap_tail_3f": {
+      "L_crit_52": 7.188142920564847,
+      "dL_crit_pct": -1.25527299930015
+    },
+    "Mdot_0.55_gt26_fd_2f": {
+      "L_crit_52": 11.0524000073978,
+      "dL_crit_pct": 12.41427467218319
+    },
+    "Mdot_0.55_swap_tail_3f": {
+      "L_crit_52": 10.82286690870012,
+      "dL_crit_pct": 10.079687000176452
+    }
+  },
+  "r1_fallbacks": {
+    "bifurcation": 0,
+    "fornax": 0
+  },
+  "r1_rerun_sec": 798.01
+}
