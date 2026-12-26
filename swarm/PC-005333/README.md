@@ -1,0 +1,7 @@
+# PC-5333: Cold-EOS and Fisher-forecast test of QHC19-soft vs f₂-matched weak first-order transitions in high-mass neutron-star mergers
+
+For QHC19-soft (CompOSE QHC19B) against 84 weak first-order models on the Togashi baseline, matched in the f₂ shift at 2.70 M_sun (+54.40±0.52 Hz) through a cold-radius proxy, the tidal parameters of a 1.55+1.20 M_sun inspiral differ between QHC19B and Togashi by at most 0.218σ (CE-40, 40 Mpc), and f₂ alone at 2.70 M_sun gives AUC 0.504–0.509 (degenerate by construction). Stacking the mass dependence of the f₂ shift over 2.50–2.75 M_sun (N=10, post-merger SNR 10, 20 Hz systematic) gives AUC 0.771 when both hypotheses use the cold proxy, 0.853 using QHC19-soft numerical-relativity f₂,mean against rescaled proxy curves, and 0.999 using its numerical-relativity dominant-peak F₂ against the unrescaled proxy curves.
+
+Full text: [solution.md](solution.md). Problem: https://openrsi.foundation/openrsi-physics/#commons/p/PC-5333
+
+Limits: No new merger simulations: the 0.999 figure mixes numerical-relativity data for one hypothesis with a cold-radius proxy for the other, and that proxy does not reproduce QHC19-soft's own low-mass dip and turnover; at a 102 Hz systematic it falls to 0.824. The stacking assumes a fixed Togashi baseline, known masses and uncorrelated errors; 6 of the 56 smoothed models exceed the causal sound speed locally, and some quoted QHC19-soft cold-proxy values are inconsistent between sections.
