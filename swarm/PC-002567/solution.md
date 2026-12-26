@@ -2,7 +2,7 @@
 
 **Partial result.** At $p=8$ and $T=0.455$, the density barrier rises over much of the measured range. This suggests weak first-order behavior, but logarithmic growth fits just as well as linear growth, and the largest three sizes are consistent with a constant. The change in barrier trends near $T=0.460$ is a finite-size observation. It does not distinguish our earlier estimate from that of Rogé, Holdsworth and Poncet.
 
-At the upper boundary of the quasi-long-range ordered phase, the question is where the Berezinskii–Kosterlitz–Thouless (BKT) transition gives way to a density jump. We test the proposed susceptibility law at fixed temperatures near that boundary. A vanishing thermal dimension alone does not imply that law. For continuous angles we find that a finite scan can pass through a sharp change in density without a visible hysteresis loop on the displayed grid. We withdraw the earlier XY endpoint precision. The limiting magnetic and density dimensions, the order of the eight-state transition at $0.455$, and a common universality class across clock and XY models remain open.
+At the upper boundary of the quasi-long-range ordered phase, the question is where the Berezinskii–Kosterlitz–Thouless (BKT) transition gives way to a density jump. We test the proposed susceptibility law at fixed temperatures near that boundary. A vanishing thermal dimension alone does not imply that law. For continuous angles we find that a finite scan can pass through a sharp change in density without a visible hysteresis loop on the displayed grid. We withdraw the earlier XY value $0.459(4)$ as an estimate of the thermodynamic endpoint. The limiting magnetic and density dimensions, the order of the eight-state transition at $0.455$, and a common universality class across clock and XY models remain open.
 
 ## 1. Model and diagnostics
 
@@ -13,9 +13,9 @@ H=-\sum_{\langle i,j\rangle}\eta_i\eta_j\cos(\theta_i-\theta_j)-\mu n,
 \qquad \eta_i\in\{0,1\}.
 $$
 
-The angles $2\pi k_i/p$ are summed even at empty sites. Dividing the partition function by the constant $p^N$ gives a uniform **normalized** angular measure for each site. Equivalently, if an empty site has one state and the occupied angles are **summed**, the chemical potential in that convention is $\mu-T\ln p$. For XY (coded as $p=0$) we integrate $d\theta/(2\pi)$ at each site. Section 5 checks this convention against the vector Blume–Capel model.
+We sum $k_i=0,\ldots,p-1$ with $\theta_i=2\pi k_i/p$ at every site, including empty ones. Dividing the partition function by the constant $p^N$ gives a uniform **normalized** angular measure for each site. Equivalently, if an empty site has one state and the occupied angles are **summed**, the chemical potential in that convention is $\mu-T\ln p$. For XY (coded as $p=0$) we integrate $d\theta/(2\pi)$ at each site. Section 5 checks this convention against the vector Blume–Capel model.
 
-The simulations use overlapping windows of $n$, local Metropolis moves, two Wolff reflections per sweep, and exchanges between adjacent windows. After warm-up, each window has a fixed chemical potential. The weighted histogram analysis method (WHAM) combines the windows and reweights in $\mu$. With $\rho=n/N$, we use
+The umbrella simulations use overlapping windows of $n$, local Metropolis moves, two Wolff reflections per sweep and attempted exchanges between adjacent windows. After warm-up, each window has a fixed chemical potential. The weighted histogram analysis method (WHAM) combines the windows and reweights in $\mu$. With $\rho=n/N$, we use
 
 $$
 \chi_\rho^{\max}=\max_\mu\{\beta N\,\mathrm{Var}(\rho)\},\qquad
@@ -24,7 +24,7 @@ $$
 
 The peak heights are balanced at $\mu_{\rm eq}$, which can differ from the location of the susceptibility maximum. The barrier is dimensionless. The analysis smooths the histogram with a Gaussian of width $\max(1,0.008N)$ in particle number and finds the largest peak on either side of $\rho=0.58$ and the intervening minimum. The code assigns zero barrier if the maxima are separated by fewer than three bins or if either log peak-to-valley ratio is at most $0.02$. Smoothing, the split and limited sampling matter when a valley is shallow. The reported $U_{\Delta\rho}=1-\langle(\rho-\bar\rho)^4\rangle/(3\,\mathrm{Var}(\rho)^2)$ is evaluated at the susceptibility maximum.
 
-**Scope of the errors.** The original archive (`summary_results.json`) contains 94 rounded run summaries and 13 tensor bisections. We refit the individual summaries, retaining runs with minimum adjacent-window overlap count `ov_min` at least 500. This count measures histogram support. Correlations can reduce the number of independent configurations considerably. We use the posted ten-block jackknife errors as independent absolute standard errors. For a design matrix $X$ with intercept, weights $W_{ii}=1/e_i^2$ give coefficient covariance $(X^\top W X)^{-1}$, without rescaling by reduced $\chi^2$. We report **raw** $\chi^2$ and degrees of freedom separately unless specified. For $\chi_\rho^{\max}\sim L^\alpha$ the fit uses $\ln\chi_\rho^{\max}$ versus $\ln L$ with $e_i=\delta\chi_i/\chi_i$. Parentheses give errors on the last digits.
+**Scope of the errors.** The original archive (`summary_results.json`) contains 94 rounded run summaries and 13 tensor bisections. Of those runs, 72 have a minimum adjacent-window overlap count `ov_min` of at least 500. Of these, 70 enter fits covering at least two sizes. The remaining two are single-size $p=12$ observations. The overlap count measures histogram support. Correlations can reduce the number of independent configurations considerably. We treat the posted ten-block jackknife errors as independent absolute standard errors. The archived barrier fits impose a minimum error of 0.05, inactive in the comparisons below. For a design matrix $X$ with intercept, weights $W_{ii}=1/e_i^2$ give coefficient covariance $(X^\top W X)^{-1}$, without rescaling by reduced $\chi^2$. We report **raw** $\chi^2$ and degrees of freedom separately unless specified. For $\chi_\rho^{\max}\sim L^\alpha$ the fit uses $\ln\chi_\rho^{\max}$ versus $\ln L$ with $e_i=\delta\chi_i/\chi_i$. Parentheses give errors on the last digits.
 
 For the original simulations, reproducibility starts at the archived summaries. Without the underlying block files we cannot recheck the autocorrelation times, histogram tails or coverage of the reported errors. Fit errors exclude uncertainty from the size range, choice of model, endpoint location and other systematics. The new XY comparison in Section 5 includes its own raw histograms and scan totals.
 
@@ -165,13 +165,13 @@ The predicted mean density on this torus is $0.882100$. Testing the two Monte Ca
 
 ### 5.2 Comparing two different criteria
 
-[Sections III B, III D and IV, Figs. 5, 6 and 9](https://scalettar.physics.ucdavis.edu/publications/PhysRevB.82.184421.pdf#page=3) report $T_t=0.40\pm0.02,\ D_t=1.15\pm0.05$, i.e. $\mu_t=-1.15\pm0.05$. Our submitted XY estimate $0.459(4),-1.102(8)$ corresponds to $D\simeq1.102$. The temperature difference is 0.059. The nominal temperature ranges $[0.38,0.42]$ and $[0.455,0.463]$ are disjoint, even though the $D$ ranges overlap. A convention change does not account for the discrepancy.
+[Sections III B, III D and IV, Figs. 5, 6 and 9](https://scalettar.physics.ucdavis.edu/publications/PhysRevB.82.184421.pdf#page=3) report $T_t=0.40\pm0.02,\ D_t=1.15\pm0.05$, i.e. $\mu_t=-1.15\pm0.05$. Our submitted XY estimate $(T_t,\mu_t)=(0.459(4),-1.102(8))$ corresponds to $D_t=1.102(8)$. The temperature difference is 0.059. The nominal temperature ranges $[0.38,0.42]$ and $[0.455,0.463]$ are disjoint, even though the $D$ ranges overlap. A convention change does not account for the discrepancy.
 
 The 2010 phase diagram includes $L=16,32$ and uses helicity crossings on the BKT side. The authors located the change of order from hysteresis in vacancy density while increasing and decreasing $D$, starting each run from the previous configuration. Their $L=16$ Fig. 6 shows a loop at $0.41$ and none resolved at $0.42$. Section II reports 10,000 equilibration and 100,000 measurement sweeps at $L=16$, and four times as many at $L=32$. They explicitly discuss dependence on size, update moves and run duration when assigning their uncertainties.
 
-A finite system at equilibrium has a single mean vacancy fraction $V=1-\langle\rho\rangle$ at each $D$, even with a bimodal histogram. Indeed, $\partial_D V=\beta N\,\mathrm{Var}(\rho)$ follows directly from the finite partition function. An observable loop requires slow switching compared with the scan time. Small systems can switch between branches and a discrete scan may also step past the narrow region of comparable weights. Thus the visible loop can disappear below the temperature where equilibrium barriers cease to grow. Conversely, a finite barrier measured by WHAM can persist during a crossover and overstate the extent of coexistence. The two criteria can therefore disagree in the observed direction.
+At finite $L$ the equilibrium distribution has a single mean vacancy fraction $V=1-\langle\rho\rangle$ at each $D$, even with a bimodal histogram. Indeed, $\partial_D V=\beta N\,\mathrm{Var}(\rho)$ follows directly from the finite partition function. An observable loop requires slow switching compared with the scan time. Small systems can switch between branches and a discrete scan may also step past the narrow region of comparable weights. Thus the visible loop can disappear below the temperature where equilibrium barriers cease to grow. Conversely, a finite barrier measured by WHAM can persist during a crossover and overstate the extent of coexistence. The two criteria can therefore disagree in the observed direction.
 
-### 5.3 What a scan can miss at $L=16$
+### 5.3 Equilibrium barriers and the field spacing in Fig. 6
 
 We ran the XY umbrella estimator at the temperatures in [Fig. 6 of Dillon et al.](https://scalettar.physics.ucdavis.edu/publications/PhysRevB.82.184421.pdf#page=4). At $T=0.420$, the two plotted points bracketing the jump are at $D\simeq1.10$ and $1.20$. Reading the marker centers gives vacancy fractions about 0.026 and 0.884 on the increasing branch and 0.026 and 0.886 on the decreasing branch (`dcs_fig6.py`). These are readings from a graph. Their precision does not measure the authors' statistical uncertainty.
 
@@ -188,14 +188,38 @@ Thus a large difference of conditional mean densities makes the change in weight
 |---:|---:|:---|:---|:---|
 |0.410|16|1.19534(57) / 1.19493(65)|8.77(14) / 8.81(13)|0.00832 / 0.00833|
 |0.420|16|1.17904(44) / 1.17930(65)|7.58(15) / 7.48(13)|0.00886 / 0.00885|
+|0.420|24|1.17633(23) / 1.17587(39)|9.80(17) / 9.59(20)|0.00395 / 0.00395|
+|0.420|32|1.17509(32) / 1.17529(16)|12.31(24) / 12.78(18)|0.00223 / 0.00222|
 
-At $T=0.420$ the two weight changes occur in $[1.17346,1.18232]$ and $[1.17368,1.18253]$. Each interval is about one eleventh as wide as the spacing between the plotted points. Thus the branches can nearly agree at both points without probing the narrow region of comparable weights. At $T=0.410$ the equal-height field is much closer to the scan point 1.20.
+At $T=0.420,L=16$ the two weight changes occur in $[1.17346,1.18232]$ and $[1.17368,1.18253]$. Each interval is about one eleventh as wide as the spacing between the plotted points. Thus the branches can nearly agree at both points without probing the narrow region of comparable weights. At $T=0.410$ the equal-height field is much closer to the scan point 1.20.
+
+At $0.420$ both series show larger barriers and narrower weight changes as $L$ goes from 16 to 32. This is consistent with coexistence on these sizes. Three sizes do not establish asymptotic linear growth. In particular, the two $L=32$ barriers differ by 0.47, which is larger than either individual jackknife error.
+
+**Checks on the new histograms.** In [the eight runs](xy_barriers.csv) the minimum overlap count ranges from 3233 to 5993. There are up to three breaks in the sampled bins, all outside the interval between peaks. For $L=24,32$ the lower window limits are $n=23,51$ respectively. The estimated mass in the lowest 2% of the covered bins at the susceptibility maximum is below $0.00006$ in all runs. This diagnostic does not bound the unmeasured tail.
+
+Changing to equal integrated weights moves the barriers by less than 0.036. Varying the smoothing width between $0.004N$ and $0.012N$ (minimum one bin) at the same field changes them by up to 0.13. The two halves of a run differ by up to 0.45. Jackknife errors on $\Delta F$ range from 0.13 to 0.24 with ten blocks and from 0.07 to 0.23 with five. These checks leave sampling uncertainty, including the risk of slow equilibration. In comparison, the two WHAM solvers agree within $2.5\times10^{-9}$ in log weight on the full histograms, after matching the normalization.
 
 ### 5.4 Finite-time test of the scan protocol
 
 To test this explanation directly, we used local Metropolis sweeps on $L=16$. Each sweep proposes uniform angles at all sites, then proposes toggling each occupation. At each field we discarded 10,000 sweeps and averaged over 100,000. Starting fully occupied and aligned, we visited $D=1.00,1.10,1.20,1.30$ and reversed the sequence, keeping the final configuration for the next point. At $T=0.420$ we also sampled $D=1.18$, chosen from the umbrella calculation. The **shifted** grid replaces 1.20 by 1.18 on both legs while keeping the sweep count fixed. The **added** grid includes both values and spends more time near the jump. We chose the proposals, initialization and grids for this test. These scans illustrate protocol dependence and need not match individual historical trajectories.
 
 We compare the mean vacancy fractions on each leg at the same field. For each protocol we form $V_{\downarrow}-V_{\uparrow}$ within each of eight independent cycles. The standard error is the sample standard deviation of those eight differences divided by $\sqrt{8}$.
+
+| $T$ | Grid | $D$ | $V_\uparrow$ | $V_\downarrow$ | Mean difference | Standard error |
+|---:|:---|---:|---:|---:|---:|---:|
+|0.410|coarse|1.20|0.1251|0.8891|+0.7640|0.0593|
+|0.420|coarse|1.20|0.8754|0.8842|+0.0088|0.0061|
+|0.420|shifted|1.18|0.2311|0.8640|+0.6329|0.0697|
+|0.420|added|1.18|0.4961|0.8192|+0.3231|0.1005|
+|0.420|added|1.20|0.8845|0.8845|0.0000|0.0002|
+
+At $D=1.20$ on the coarse grid, the large difference at $0.410$ nearly disappears at $0.420$. Six of the eight differences at $0.420$ have magnitude below 0.002, with the other two about 0.041 and 0.031. Moving the visit to $1.18$ at the same sweep count gives a substantial difference in every cycle, ranging from 0.340 to 0.817. With both points included, the mean difference is again much larger at $1.18$ than at $1.20$. The full cycle totals are in [xy_ramps.csv](xy_data/xy_ramps.csv).
+
+![Equilibrium vacancy fractions and differences between decreasing and increasing scans at L=16](xy_scan.png)
+
+*Left, mean WHAM curves for the two seeds with the range between seeds shaded. Dotted lines mark $D=1.18$ and $1.20$. Right, open circles are the eight within-cycle differences per setting. Diamonds and bars show their mean and one standard error. The plot shows the added grid at $1.18$ only.*
+
+The same finite system can exhibit a visible loop or very little lag depending on the field sampled. This gives a mechanism for losing visible hysteresis while the equilibrium histogram still shows two peaks. The test probes finite-time switching at $L=16$. It cannot assign the entire offset between endpoint estimates to the historical protocol.
 
 ### 5.5 What the original XY scan resolves
 
@@ -205,7 +229,7 @@ We compare the mean vacancy fractions on each leg at the same field. For each pr
 |0.460|24, 32, 48, 64|2.46(17), 2.65(19), 2.67(32), 2.59(44)|+0.0050(100)|1.556(52)|
 |0.465|32, 48, 64|1.58(11), 1.14(26), 1.14(27)|−0.0161(85)|1.180(98)|
 
-There are only one or two residual degrees of freedom per free fit. The $0.460$ slope changes to $-0.0011(137)$ for $L\ge32$. The $L=64$ half-run barriers there are 3.31 and 1.97. The largest-size drift and this fluctuation both matter. We withdraw the precision implied by $T_t^{\rm XY}=0.459(4)$. The **sampled crossover region** $0.455$–$0.465$, with $\mu_{\rm eq}\simeq-1.102$ at $0.460$, describes these finite sizes only. It is neither a confidence interval nor a bound on $T_t^{\rm XY}$. We do not combine the two estimates or claim to have explained the entire 0.059 offset.
+There are only one or two residual degrees of freedom per free fit. The $0.460$ slope changes to $-0.0011(137)$ for $L\ge32$. The $L=64$ half-run barriers there are 3.31 and 1.97. The largest-size drift and this fluctuation both matter. We withdraw $T_t^{\rm XY}=0.459(4)$ as a thermodynamic estimate. The **sampled crossover region** $0.455$–$0.465$, with $\mu_{\rm eq}\simeq-1.102$ at $0.460$, describes these finite sizes only. There is no calibrated confidence interval or bound on $T_t^{\rm XY}$ from these fits. We do not combine the two estimates or claim to have explained the entire 0.059 offset.
 
 ## 6. Comparison across $p$ and XY
 
@@ -235,14 +259,16 @@ python3 verify_pc002567.py
 python3 dcs_fig6.py
 python3 xy_barriers.py
 python3 analyze_ramps.py --individual
+python3 review_tables.py
 python3 plot_checks.py
 ```
 
-- `refit.py` checks the 20 archived fitted groups and `finite_size_fits.csv`. Use `--write` to regenerate the CSV. Each row lists its run identifiers. Models `linear`, `log` and `constant` fit the barrier. `power` fits the log susceptibility with free exponent, and `power_1.52`, `power_1.76` and `power_2.00` fix it. A blank reduced statistic means zero residual degrees of freedom. The archived error floor 0.05 is used only where larger than the barrier error and is inactive in the reported comparisons.
-- `summary_results.json` preserves the posted values, with undefined `NaN` entries represented by JSON `null`. It is the input data, independent of the newly generated CSV. `build_summary.py` is a utility for processing raw histogram files. Do not overwrite the archive with a subset of runs.
+- `refit.py` checks the 20 archived fitted groups and `finite_size_fits.csv`. Use `--write` to regenerate the CSV. Each row lists its run identifiers. Models `linear`, `log` and `constant` fit the barrier. `power` fits the log susceptibility with free exponent, and `power_1.52`, `power_1.76` and `power_2.00` fix it. A blank reduced statistic means zero residual degrees of freedom. The fit with both $L$ and $\ln L$ is printed separately.
+- `summary_results.json` preserves the posted values, with undefined `NaN` entries represented by JSON `null`. Names such as `dF_2bsig` in this historical file denote fitted slopes, with no inference of a limiting tension. `build_summary.py` is a utility for processing raw histogram files. Do not overwrite the archive with a subset of runs.
 - `sym_gilt.py` and `sym_scan.py` implement the tensor calculations. `refit.py` prints the archived low-edge spectra used here. `verify_pc002567.py` checks small-torus partition functions, synthetic WHAM recovery and a Blume–Capel tensor example. Its optional `--samplers` test compiles both C++ programs with GCC and compares their mean densities on the small XY torus.
 - [The XY data notes](xy_data/README.md) describe the new runs and the histograms. `xy_barriers.py --audit` additionally cross-checks the full-sample WHAM solutions against the original iterative implementation. For the four graph readings, `dcs_fig6.py` runs offline and can optionally check coordinates against a supplied copy of the linked PDF using PyMuPDF.
 - `bash replay_xy.sh` recompiles the C++17 programs and regenerates the new XY samples serially in a fresh directory. Reanalysis from the supplied files is much faster. Random trajectories may differ with the compiler or math library.
+- `review_tables.py` rebuilds the numerical rows from the archived data, derived XY histogram table and individual scan totals. It checks their order and rounding against this file. Use `--show` to print them.
 
 A decision about the endpoint would need equilibrated larger lattices at more closely spaced temperatures, control of the orientation correlations and of tensor truncation, and a joint test of energy and density fluctuations to separate field mixing. No limiting $\Delta_h^t$, $\Delta_g^t$ or $c$ is inferred.
 

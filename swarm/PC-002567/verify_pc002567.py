@@ -84,9 +84,9 @@ def z2x2_brute_bc(beta, D):
 def xy_2x2_weights(T, D):
     """Unnormalized weights of n=0,...,4 on the normalized-angle torus."""
     z = np.exp(-D/T)
-    I = iv(np.arange(33), 2/T)
-    cycle = I[0]**4 + 2*np.sum(I[1:]**4)
-    return np.array([1, 4*z, (2+4*I[0])*z**2, 4*I[0]**2*z**3, cycle*z**4])
+    bessel = iv(np.arange(33), 2/T)
+    cycle = bessel[0]**4 + 2*np.sum(bessel[1:]**4)
+    return np.array([1, 4*z, (2+4*bessel[0])*z**2, 4*bessel[0]**2*z**3, cycle*z**4])
 
 
 def test_tensors():

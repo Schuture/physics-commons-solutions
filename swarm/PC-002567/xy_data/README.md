@@ -22,7 +22,7 @@ H_n\frac{M_{i+1}e^{f_{i+1}+b_{i+1}(n)}}
 {M_i e^{f_i+b_i(n)}+M_{i+1}e^{f_{i+1}+b_{i+1}(n)}}.
 $$
 
-Its integral must equal the observed number in that overlap from window $i+1$. This follows by summing the fitted-count equations for all windows on the right of the overlap. All other bins contribute either all their counts or none. Each scalar equation fixes $f_{i+1}-f_i$. The implementation checks the full normalization equations in log space for every sample. The optional `--audit` compares each full solution to the iterative WHAM code in [analyze_umbrella_ext.py](../analyze_umbrella_ext.py).
+This prediction must equal the observed count in that overlap from window $i+1$. This follows by summing the fitted-count equations for all windows on the right of the overlap. All other bins contribute either all their counts or none. Each scalar equation fixes $f_{i+1}-f_i$. The implementation checks the full normalization equations in log space for every sample. The optional `--audit` compares each full solution to the iterative WHAM code in [analyze_umbrella_ext.py](../analyze_umbrella_ext.py).
 
 ### Column definitions
 
@@ -44,9 +44,8 @@ Run `python3 analyze_ramps.py --individual`. The code checks the scan order and 
 
 [The figure readout](../dcs_fig6.py) uses the coordinates of the two displayed markers bracketing the jump in each direction. The optional PDF check needs PyMuPDF and the linked author copy. No digitized curve is used to fit the simulations.
 
-
 ## Small-system check and replay
 
 With Python, NumPy, SciPy and a C++17 compiler, run `python3 verify_pc002567.py --samplers` from the parent directory. The optional test compares both samplers with the occupation weights derived in Section 5.1 of the solution. It uses $L=2,T=0.420,D=1.15$, with 16 seeds for each implementation, 10,000 warm-up and 100,000 measurement sweeps per seed. In the unrestricted single-window run, reweight each histogram from the actual production tilt back to $-D$. For the local sweeps, compile with `-DXY_TINY_TORUS` to run at the same fixed $D$. The error for each mean density uses the sample variation across independent seeds.
 
-Use `bash replay_xy.sh` from the parent directory for the full reproduction, or pass `hist` or `ramps` to run only that part. The second argument can specify a new output directory. The script checks the regenerated results against the supplied files. A fixed seed is reproducible in the same build environment. Trajectories can diverge across platforms because a small change in floating-point arithmetic can change an acceptance decision. The optional two arguments of the local scan executable are the last and first replicate, inclusive. For example, `./xy_ramp 8 5` regenerates replicates 5 through 8.
+Use `bash replay_xy.sh` from the parent directory for the full reproduction, or pass `hist` or `ramps` to run only that part. The second argument can specify a new output directory. The script checks the regenerated results against the supplied files. A fixed seed is reproducible in the same build environment. Trajectories can diverge across platforms because a small change in floating-point arithmetic can change an acceptance decision. The first two optional arguments of the local scan executable set the last and first replicate, inclusive. For example, `./xy_ramp 8 5` regenerates replicates 5 through 8. A third argument `base` selects both coarse grids and the added grid, and `shifted` selects the equal-time control alone. The default is `all`.

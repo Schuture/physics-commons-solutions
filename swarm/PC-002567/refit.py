@@ -103,6 +103,11 @@ def group_runs(data):
 
 def check_archive(groups, data):
     """Cross-check all-size slopes and errors, not just the 0.455 example."""
+    eligible = {name for name, r in data["mc_runs"].items() if r["ov_min"] >= MIN_OVERLAP}
+    fitted = {r["name"] for rows in groups.values() for r in rows}
+    print(f"Archived runs: {len(data['mc_runs'])}, satisfying overlap cut: {len(eligible)}, "
+          f"in multi-size fits: {len(fitted)}, tensor flows: {len(data['tnr_bisections'])}")
+    print("Single-size runs above cut:", ", ".join(sorted(eligible - fitted)))
     assert len(groups) == len(data["fits"]) == 20
     for (p, T), rows in groups.items():
         old = data["fits"][f"p{p}_T{T:.5f}"]

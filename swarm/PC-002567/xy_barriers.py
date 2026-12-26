@@ -79,8 +79,8 @@ def profile(log_z, n, N, beta, mu_ref):
     cut = round(o["rho_min"] * N)
 
     def prob(D):
-        l = log_z - beta*(D + mu_ref)*n
-        p = np.exp(l - l.max())
+        log_p = log_z - beta*(D + mu_ref)*n
+        p = np.exp(log_p - log_p.max())
         return p/p.sum()
 
     def boundary(target):
