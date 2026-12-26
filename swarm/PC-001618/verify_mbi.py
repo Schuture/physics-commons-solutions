@@ -1,23 +1,31 @@
 #!/usr/bin/env python3
-"""Self-contained numerical & symbolic verification for PC-001618
-(Open-neighborhood stability of finite-time blow-up in source-free MBI).
+"""Numerical checks for PC-001618. Requires Python 3, NumPy and SciPy.
 
-Reproduce:
-  OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 NUMEXPR_NUM_THREADS=1 \
-  TMPDIR=./.tmp/PC-001618 python3 submission/PC-001618/verify_mbi.py
+Run from this folder:
+  OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 NUMEXPR_NUM_THREADS=1 \\
+  python3 -B verify_mbi.py
 
-Outputs:
-  submission/PC-001618/verification_data.json
-  submission/PC-001618/verification_output.txt
+Default outputs beside this file: verification_data.json, verification_output.txt.
+Use --review-only for contact/sign checks and the comparisons in Section 8.4.
+Use --refine-ratio for the fixed-grid, half-time-step endpoint comparison.
+Both options require the saved solution data and write only to stdout.
 """
+import argparse
+from functools import lru_cache
 import json
 import os
-import time
+
 import numpy as np
+from numpy.polynomial import Polynomial
 from scipy.integrate import solve_ivp
-from scipy.special import jv, gamma
+from scipy.optimize import brentq
+from scipy.special import jv, jvp, gamma
 
 OUT_DIR = os.path.dirname(os.path.abspath(__file__))
+PROFILES = {"sym_pol": (0.6*np.pi, 0.6*np.pi),
+            "asym_pol": (0.5*np.pi, 0.8*np.pi)}
+RADIUS, SHIFT, LENGTH = 1.5, 1.8, 8.0
+DD1_GRIDS = [(10, 512), (20, 512), (40, 1024), (80, 2048)]
 
 
 def mbi_fields(B, D):
@@ -85,64 +93,93 @@ def apply_A_vec(C0, C1, C2, bet, del_, V):
     return out
 
 
-def bump(s, A, r0=1.5):
-    r = s / r0
-    out = np.zeros_like(s)
-    mk = np.abs(r) < 1.0
-    out[mk] = A * (1.0 - r[mk]**2)**5
-    return out
+def bump(s, A, r0=RADIUS):
+    """C^4 cut-off polynomial used in the numerical examples."""
+    r = np.asarray(s) / r0
+    return A * np.maximum(1.0 - r**2, 0.0)**5
 
 
-def pol_bg(m, t, A1, A2, shift=1.8):
-    tp = bump(m + t - shift, A1)
-    tm = bump(m - t + shift, A2)
-    Ph = 0.5 * (tp + tm)
-    Ps = 0.5 * (tp - tm)
-    U0 = np.zeros((10, len(m)))
-    U0[0] = np.cos(Ph) * np.cos(Ps)
-    U0[1] = -np.sin(Ph) * np.sin(Ps)
-    U0[5] = np.sin(Ph) * np.cos(Ps)
-    U0[9] = np.cos(Ph) * np.sin(Ps)
-    return U0, Ph, Ps
+def bump_prime(s, A, r0=RADIUS):
+    r = np.asarray(s) / r0
+    return (-10.0*A/r0)*r*np.maximum(1.0-r**2, 0.0)**4
 
 
-def unpol_bg(m, t, A1, A2, phi_rot=0.8, shift=1.8):
-    """Exact 1+1D unpolarized colliding wave on two S^2(1/2) curves:
-    gamma_+(s) = 0.5*(cos tp, sin tp, 0)
-    gamma_-(s) = 0.5*(cos tm, sin tm * cos phi_rot, sin tm * sin phi_rot).
+def angles(m, t, A1, A2):
+    return bump(m+t-SHIFT, A1), bump(m-t+SHIFT, A2)
+
+
+def phi_psi(m, t, A1, A2):
+    p, q = angles(m, t, A1, A2)
+    return 0.5*(p+q), 0.5*(p-q)
+
+
+@lru_cache(maxsize=None)
+def first_contact(A1, A2):
+    """First Phi=pi/2 on the two profiles used here. Rotation leaves X_m unchanged.
+
+    With d=SHIFT-t, Phi is maximal in [-d,d] by radial monotonicity
+    of the bumps. Phi(lambda*d,SHIFT-d) is nonincreasing as a function
+    of d for fixed lambda in [-1,1]. On 0 <= d <= 0.5 both bumps are
+    polynomial throughout that interval, so all stationary points can
+    be checked instead of tracking a single local maximum.
     """
-    tp = bump(m + t - shift, A1)
-    tm = bump(m - t + shift, A2)
-    fp = 0.5 * np.cos(tp); up = 0.5 * np.sin(tp); vp = np.zeros_like(tp)
-    fm = 0.5 * np.cos(tm); um = 0.5 * np.sin(tm) * np.cos(phi_rot); vm = 0.5 * np.sin(tm) * np.sin(phi_rot)
-    U0 = np.zeros((10, len(m)))
-    U0[0] = fp + fm
-    U0[1] = fp - fm
-    U0[5] = up + um          # b2
-    U0[6] = vp + vm          # b3
-    U0[8] = -vp + vm         # d2
-    U0[9] = up - um          # d3
-    return U0
+    def peak(d):
+        x = Polynomial([0., 1.])
+        poly = (A1*(1-((x-d)/RADIUS)**2)**5
+                + A2*(1-((x+d)/RADIUS)**2)**5)/2
+        points = [-d, d]
+        points += [z.real for z in poly.deriv().roots()
+                   if abs(z.imag) < 1e-9 and -d < z.real < d]
+        m = max(points, key=poly)
+        return float(poly(m)), float(m)
+
+    d = brentq(lambda d: peak(d)[0]-np.pi/2, 0., 0.5,
+               xtol=1e-14, rtol=1e-14)
+    t, m = SHIFT-d, peak(d)[1]
+    phi, psi = phi_psi(m, t, A1, A2)
+    dp, dm = bump_prime(m-d, A1), bump_prime(m+d, A2)
+    a = (dp-dm)/2
+    if abs(phi-np.pi/2) > 1e-12 or abs(dp+dm) > 1e-11 or a <= 0.:
+        raise ArithmeticError("first-contact residual")
+    return dict(t=float(t), m=float(m), psi=float(psi), a=float(a),
+                v1=float(-np.sin(psi)), A=float(a*np.cos(psi)),
+                phi_residual=float(phi-np.pi/2), phi_m=float((dp+dm)/2))
 
 
-def find_tstar_pol(A1, A2, L=8.0, N=1024, shift=1.8):
-    m = np.linspace(-L/2, L/2, N, endpoint=False)
-    ts = np.linspace(0.0, 2.5, 5001)
-    for t in ts:
-        _, Ph, _ = pol_bg(m, t, A1, A2, shift)
-        if np.max(Ph) >= 0.5 * np.pi:
+def sign_check(A1, A2, M=10):
+    """Cross-check (6.5) and the endpoint expansions (6.6)."""
+    contact = first_contact(A1, A2)
+    t, m, v, A = (contact[k] for k in ('t','m','v1','A'))
+    samples = []
+    x, w = np.polynomial.legendre.leggauss(16)
+    for s in (1e-3, 5e-4, 2.5e-4, 1.25e-4):
+        ml, mr = m-M*s, m+M*s
+        phi, psi = phi_psi(np.array([ml,mr]), t-s, A1, A2)
+        tau = np.cos(phi)*np.cos(psi)
+        velocity = -np.sin(phi)*np.sin(psi)
+        left, right = velocity[0]-tau[0], velocity[1]+tau[1]
+        assert abs(left+np.cos(angles(ml,t-s,A1,A2)[1])) < 1e-13
+        assert abs(right-np.cos(angles(mr,t-s,A1,A2)[0])) < 1e-13
+        theta, eta = phi_psi(m+M*s*x, t-s, A1, A2)
+        dx = M*s*np.dot(w,np.cos(theta)*np.cos(eta))
+        margin = A*(M-2)*s
+        assert left-v > margin and right-v < -margin
+        samples.append(dict(s=s, Wminus_left=float(left), Wplus_right=float(right),
+                            relative_left=float((left-v)/(A*s)),
+                            relative_right=float((right-v)/(A*s)),
+                            dx_over_2AMs2=float(dx/(2*A*M*s*s)),
+                            Tc_over_s=float(dx/(margin*s))))
+    return dict(contact=contact, M=M, samples=samples)
+
+
+def posted_tstar(A1, A2):
+    """Original threshold and grid, for the old dd1 comparison only."""
+    m = np.linspace(-LENGTH/2, LENGTH/2, 1024, endpoint=False)
+    for t in np.linspace(0., 2.5, 5001):
+        phi, _ = phi_psi(m, t, A1, A2)
+        if np.max(phi) >= np.pi/2:
             return float(t)
-    raise RuntimeError("No blow-up found")
-
-
-def find_tstar_unpol(A1, A2, phi_rot=0.8, L=8.0, N=1024, shift=1.8):
-    m = np.linspace(-L/2, L/2, N, endpoint=False)
-    ts = np.linspace(0.0, 2.5, 5001)
-    for t in ts:
-        U0 = unpol_bg(m, t, A1, A2, phi_rot, shift)
-        if np.min(U0[0]) <= 0.0:
-            return float(t)
-    raise RuntimeError("No blow-up found")
+    raise ArithmeticError("threshold not reached")
 
 
 def check_algebra():
@@ -198,7 +235,7 @@ def check_algebra():
     res10 = float(np.max(np.abs(dtU + sum(U0[1+j]*dU[j] + S[j] @ dU[j] for j in range(3)))))
     symS = float(max(np.max(np.abs(S[j] - S[j].T)) for j in range(3)))
 
-    # Characteristic crossing identity + universal constant C0 = 2
+    # Characteristic crossing identity + universal constant C0 = sqrt(2)
     tau, b, d = U0[0], U0[4:7], U0[7:10]
     sig = np.sqrt(tau**2 + b[0]**2 + d[0]**2)
     lp_errs = []
@@ -217,7 +254,7 @@ def check_algebra():
                                 - b[0]*(dU[1,9] - dU[2,8])))
         lp_errs.append(float(abs(LHS - RHS)))
 
-    # Test sharp constant C0 = 2 and optical speed bound <= 1 on 10,000 random states
+    # Sample the bound with C0 = sqrt(2) and optical speed bound <= 1 on 10,000 random states
     max_speed = 0.0
     max_ratio_C0 = 0.0
     for _ in range(10000):
@@ -376,7 +413,7 @@ def check_algebra():
 
 
 def check_bessel_and_ode():
-    # 1. Exact Bessel J_{-1/4}(K s^2/2) even entire solution for u'' + K^2 s^2 u = 0
+    # 1. Even entire extension of sqrt(s)*J_{-1/4}(K*s**2/2) from s > 0.
     # Choose K_n = 2*(2*pi*n + pi/8) so cos(K_n/2 - pi/8) = 1
     exact_ratio = float(np.sqrt(np.pi) / (np.sqrt(2.0) * gamma(0.75)))
     bessel_rows = []
@@ -384,14 +421,13 @@ def check_bessel_and_ode():
         K = 2.0 * (2.0*np.pi*n + np.pi/8.0)
         u0 = float((K/4.0)**(-0.25) / gamma(0.75))
         u1 = float(jv(-0.25, 0.5*K))
-        # Numerical derivative at s=1
-        h = 1e-6
-        up1 = float((np.sqrt(1+h)*jv(-0.25, 0.5*K*(1+h)**2) - np.sqrt(1-h)*jv(-0.25, 0.5*K*(1-h)**2))/(2*h))
+        # Chain rule for sqrt(s)*J_{-1/4}(K*s**2/2) at s=1.
+        up1 = float(0.5*u1+K*jvp(-0.25,0.5*K))
         ratio = u0 / (abs(u1) + abs(up1)/K)
         bessel_rows.append({"n": n, "K": round(K, 4), "ratio_over_K14": round(ratio / K**0.25, 6),
                             "asymp": round(exact_ratio, 6)})
 
-    # 2. Propagator sup_{0 < s <= s' <= 1} sqrt(s s') |K S(s,s')[0,1]| and recovery |u(-1)|
+    # 2. Sample the weighted propagator and the model endpoint energies.
     prop_rows = []
     for km in (0.0, 5.0):
         for K in (10.0, 40.0, 160.0, 640.0):
@@ -401,9 +437,10 @@ def check_bessel_and_ode():
                 sol = solve_ivp(lambda s, y: [y[1], -(km*km + K*K*s*s)*y[0]],
                                 [sp, float(s_eval[-1])], [0.0, 1.0], t_eval=s_eval,
                                 rtol=1e-9, atol=1e-11, method="DOP853")
+                assert sol.success
                 vals = np.sqrt(sol.t * sp) * np.abs(K * sol.y[0])
                 mx_ss = max(mx_ss, float(np.max(vals)))
-            # Recovery from s=1 to s=-1
+            # Compare sqrt(E(-1)/E(1)) for the two normalized initial vectors.
             om1 = np.sqrt(km*km + K*K)
             s_ic1 = solve_ivp(lambda s, y: [y[1], -(km*km + K*K*s*s)*y[0]],
                               [1.0, -1.0], [1.0/om1, 0.0], rtol=1e-9, atol=1e-11, method="DOP853")
@@ -416,294 +453,488 @@ def check_bessel_and_ode():
                              [1.0, 0.0], [1.0/om1, 0.0], rtol=1e-9, atol=1e-11, method="DOP853")
             s0_2 = solve_ivp(lambda s, y: [y[1], -(km*km + K*K*s*s)*y[0]],
                              [1.0, 0.0], [0.0, 1.0], rtol=1e-9, atol=1e-11, method="DOP853")
+            assert all(s.success for s in [s_ic1,s_ic2,s0_1,s0_2])
             ku0 = max(K*abs(s0_1.y[0,-1]), K*abs(s0_2.y[0,-1]))
-            prop_rows.append({"km": km, "K": int(K), "sup_sqrt_ss_KS": round(mx_ss, 5),
+            prop_rows.append({"km": km, "K": int(K), "sample_max_sqrt_ss_KS": round(mx_ss, 5),
                               "Ku0_over_K14": round(float(ku0 / K**0.25), 5),
-                              "E_m1_over_E1": round(float(max(e_m1_1, e_m1_2)), 5)})
+                              "sqrt_E_m1_over_E1": round(float(max(e_m1_1, e_m1_2)), 5)})
     return {"exact_bessel_const": exact_ratio, "bessel_rows": bessel_rows, "prop_rows": prop_rows}
 
 
-def run_beta1_wave(K, N, A1, A2, T=2.40, L=8.0, ic="beta"):
-    m = np.linspace(-L/2, L/2, N, endpoint=False)
-    dm = L / N
-    km = 2.0*np.pi*np.fft.fftfreq(N, d=dm)
-    filt = np.abs(km) < (2.0/3.0)*(np.pi/dm)
-    dmm = lambda f: np.fft.ifft(-(km**2) * np.fft.fft(f)).real
-    tstar = find_tstar_pol(A1, A2, L=L, N=1024)
+def plane(m, t, A1, A2, rotation=0.):
+    """U_0, U_{0,m} and U_{0,t} from (3.8)-(3.10).
 
-    def c2_fn(t):
-        tp = bump(m + t - 1.8, A1)
-        tm = bump(m - t + 1.8, A2)
-        return np.cos(0.5*(tp + tm))**2
+    The unpolarized test rotates the second sphere curve by rotation
+    in the (u_-,v_-) plane. In particular its tau is unchanged.
+    """
+    p, q = angles(m, t, A1, A2)
+    pp = bump_prime(m+t-SHIFT, A1)
+    qp = bump_prime(m-t+SHIFT, A2)
+    cp, sp = 0.5*np.cos(p), 0.5*np.sin(p)
+    cq, sq = 0.5*np.cos(q), 0.5*np.sin(q)
+    cr, sr = np.cos(rotation), np.sin(rotation)
 
-    g = np.exp(-(m/0.12)**2)
-    y = np.zeros((2, N))
-    if ic == "beta":
-        y[0] = g
-        n0 = float(np.sqrt(dm * np.sum(y[0]**2)))
+    def assemble(fp, up, fm, um):
+        u = np.zeros((10, len(m)))
+        u[0] = fp+fm
+        u[1] = fp-fm
+        u[5] = up+cr*um
+        u[6] = sr*um
+        u[8] = sr*um
+        u[9] = up-cr*um
+        return u
+
+    U = assemble(cp, sp, cq, sq)
+    Um = assemble(-sp*pp, cp*pp, -sq*qp, cq*qp)
+    Ut = assemble(-sp*pp, cp*pp, sq*qp, -cq*qp)
+    return U, Um, Ut
+
+
+class Grid:
+    def __init__(self, N):
+        self.N, self.dm = N, LENGTH/N
+        self.m = np.linspace(-LENGTH/2, LENGTH/2, N, endpoint=False)
+        self.k = 2*np.pi*np.fft.fftfreq(N, d=self.dm)
+        self.keep = np.abs(self.k) < (2./3.)*(np.pi/self.dm)
+
+    def dm1(self, x):
+        return np.fft.ifft(1j*self.k*np.fft.fft(x))
+
+    def dm2(self, x):
+        return np.fft.ifft(-self.k**2*np.fft.fft(x))
+
+    def filter(self, x):
+        return np.fft.ifft(self.keep*np.fft.fft(x))
+
+    def norm(self, x):
+        return float(np.sqrt(self.dm*np.sum(np.abs(x)**2)))
+
+    def timestep(self, K, ky=0):
+        dt = min(0.3*self.dm, 0.2/max(abs(K), abs(ky), 1))
+        return 2.4/int(np.ceil(2.4/dt))
+
+
+def rk4_step(rhs, t, state, dt):
+    k1 = rhs(t, state)
+    k2 = rhs(t+dt/2, state+dt/2*k1)
+    k3 = rhs(t+dt/2, state+dt/2*k2)
+    k4 = rhs(t+dt, state+dt*k3)
+    return state + (dt/6)*(k1+2*k2+2*k3+k4)
+
+
+def snapshots(rhs, state, dt, targets):
+    """An independent fractional last step to each off-grid target.
+
+    Every regular step starts at j*dt. The diagnostic steps do not
+    alter the main trajectory or the time steps used in comparisons.
+    """
+    j = 0
+    for key, target in sorted(targets.items(), key=lambda pair: pair[1]):
+        n = int(np.floor(target/dt+1.e-11))
+        while j < n:
+            state = rk4_step(rhs, j*dt, state, dt)
+            j += 1
+        h = target-j*dt
+        yield key, target, (state if h < 1.e-14 else rk4_step(rhs, j*dt, state, h))
+
+
+def scalar_rhs(grid, K, A1, A2):
+    def rhs(t, y):
+        phi, _ = phi_psi(grid.m, t, A1, A2)
+        u, ut = y
+        utt = grid.dm2(u)-K**2*np.cos(phi)**2*u
+        return grid.filter(np.stack((ut, utt)))
+    return rhs
+
+
+def run_beta1_wave(K, N, label, dt_factor=1., dt_fixed=None):
+    A1, A2 = PROFILES[label]
+    grid = Grid(N)
+    g = np.exp(-(grid.m/0.12)**2)
+    y = np.stack((g, np.zeros_like(g))).astype(complex)
+    dt = grid.timestep(K)*dt_factor if dt_fixed is None else dt_fixed
+    tstar = first_contact(A1, A2)['t']
+    targets = {"tstar": tstar, "1.80": 1.80, "2.40": 2.40}
+    out = {k: grid.norm(state[0])/grid.norm(g)
+           for k, _, state in snapshots(scalar_rhs(grid,K,A1,A2), y, dt, targets)}
+    return dict(K=K, N=N, label=label, tstar=tstar, dt=dt, L2=out)
+
+
+def initial_state(grid, K, ky, mode, U, posted=False):
+    """Prescribe divergence-free linearized fluxes, with delta X(0)=0.
+
+    'posted' is solely for replay of the original nearest-step dd1 data.
+    That initialization used the vacuum relation throughout the grid.
+    """
+    g = np.exp(-(grid.m/0.12)**2)
+    h, dh = g/K, grid.dm1(g/K)
+    b = np.zeros((3,grid.N), dtype=complex)
+    d = np.zeros_like(b)
+    if mode in ('full3d','db1','pol2_zero_velocity'):
+        b[0], b[2] = -1j*K*h, dh
+        if mode != 'pol2_zero_velocity':
+            d[0], d[1] = 1j*ky*h, -dh
+    elif mode == 'dd1' and ky == 0:
+        d[0], d[2] = -1j*g, grid.dm1(g)/K
     else:
-        y[1] = g
-        n0 = float(np.sqrt(dm * np.sum(y[1]**2)))
+        raise ValueError((mode,ky))
+    y = np.zeros((14,grid.N), dtype=complex)
+    y[12], y[13] = b[0], d[0]
+    if posted:
+        assert mode == 'dd1'
+        y[4:7], y[7:10] = b, d
+        return y
 
-    def rhs(t, y_):
-        u, ut = y_
-        utt = dmm(u) - K*K*c2_fn(t)*u
-        return np.fft.ifft(filt * np.fft.fft(np.vstack([ut, utt]), axis=-1), axis=-1).real
+    tau = U[0]
+    B, D = U[4:7]/tau, U[7:10]/tau
+    # b,d are variations of (B_1, X_m B_perp),(D_1, X_m D_perp).
+    dB, dD = b.copy(), d.copy()
+    dB[1:] /= tau
+    dD[1:] /= tau
+    _, _, E, H = mbi_fields(B, D)
+    dP = np.cross(dD,B,axis=0)+np.cross(D,dB,axis=0)
+    dw = np.sum(E*dD+H*dB, axis=0)
+    y[11] = tau*dw
+    y[1:4], y[4:7], y[7:10] = tau*dP, tau*dB, tau*dD
+    y[:10] -= U*y[11]
+    return y
 
-    dt = min(0.3*dm, 0.2/K)
-    nsteps = int(np.ceil(T/dt))
-    dt = T / nsteps
-    targets = [tstar, 1.80, 2.40]
+
+def residuals(grid, K, ky, U, y, norm0):
+    """Max pointwise residuals normalized by ||delta U(0)||_2."""
+    tau, v, b, d = U[0], U[1:4], U[4:7], U[7:10]
+    du, X, r, db1, dd1 = y[:10], y[10], y[11], y[12], y[13]
+    db, dd = du[4:7], du[7:10]
+    terms = {
+        "unit": np.sum(U*du, axis=0),
+        "momentum": tau*du[1:4]+v*du[0]-np.cross(dd,b,axis=0)-np.cross(d,db,axis=0),
+        "Xm": grid.dm1(X)-r*tau-du[0],
+        "beta1": db[0]-tau*db1-1j*(ky*b[1]+K*b[2])*X,
+        "delta1": dd[0]-tau*dd1-1j*(ky*d[1]+K*d[2])*X,
+        "div_beta": grid.dm1(db1)+1j*ky*(db[1]+r*b[1])+1j*K*(db[2]+r*b[2]),
+        "div_delta": grid.dm1(dd1)+1j*ky*(dd[1]+r*d[1])+1j*K*(dd[2]+r*d[2]),
+    }
+    return {k: float(np.max(np.abs(entry))/norm0) for k,entry in terms.items()}
+
+
+def linear_rhs(grid, K, ky, A1, A2, rotation=0., posted=False):
+    @lru_cache(maxsize=2)
+    def background(t):
+        if not posted:
+            return plane(grid.m,t,A1,A2,rotation)
+
+        # Replay the original polarized formulas and derivative choices.
+        def old_u(time):
+            phi, psi = phi_psi(grid.m, time, A1, A2)
+            u = np.zeros((10, grid.N))
+            u[0] = np.cos(phi)*np.cos(psi)
+            u[1] = -np.sin(phi)*np.sin(psi)
+            u[5] = np.sin(phi)*np.cos(psi)
+            u[9] = np.cos(phi)*np.sin(psi)
+            return u
+        u = old_u(t)
+        return u, grid.dm1(u), (old_u(t+1.e-6)-old_u(t-1.e-6))/2.e-6
+
+    def rhs(t, y):
+        U, Um, Ut = background(t)
+        du, X, r, db1, dd1 = y[:10], y[10], y[11], y[12], y[13]
+        res = apply_A_vec(1.,0.,0.,0.,0.,grid.dm1(du))
+        res += apply_A_vec(0.,-1j*ky*X,-1j*K*X,db1,dd1,Um)
+        if ky:
+            res += apply_A_vec(0.,U[0],0.,U[5],U[8],1j*ky*du)
+        res += apply_A_vec(0.,0.,U[0],U[6],U[9],1j*K*du)
+        out = np.empty_like(y)
+        out[:10] = -res-r[None]*Ut
+        out[10] = du[1]
+        out[11] = -1j*(ky*du[2]+K*du[3])
+        out[12] = 1j*(K*du[8]-ky*du[9])
+        out[13] = 1j*(ky*du[6]-K*du[5])
+        return grid.filter(out)
+    return rhs
+
+
+def run_pl_14var(K, ky, N, mode, label, unpol=False, posted=False,
+                 dt_fixed=None, contact_only=False):
+    A1, A2 = PROFILES[label]
+    rotation = 0.8 if unpol else 0.
+    grid = Grid(N)
+    U = plane(grid.m, 0., A1, A2, rotation)[0]
+    y = initial_state(grid, K, ky, mode, U, posted)
+    norm0 = grid.norm(y[:10])
+    dt = grid.timestep(K,ky) if dt_fixed is None else dt_fixed
+    tstar = first_contact(A1,A2)["t"]
+    targets = {"tstar":tstar}
+    if posted:
+        # The old code evaluated the first t_n >= grid_threshold - dt/2.
+        old = posted_tstar(A1,A2)
+        targets["posted"] = float(np.ceil(old/dt-0.5)*dt)
+    elif not contact_only:
+        targets.update({"1.80":1.8, "2.40":2.4})
+    rhs = linear_rhs(grid,K,ky,A1,A2,rotation,posted)
+    initial_err = residuals(grid,K,ky,U,y,norm0)
     out = {}
-    for s in range(nsteps):
-        t = s*dt
-        k1 = rhs(t, y); k2 = rhs(t+0.5*dt, y+0.5*dt*k1)
-        k3 = rhs(t+0.5*dt, y+0.5*dt*k2); k4 = rhs(t+dt, y+dt*k3)
-        y = y + (dt/6.0)*(k1 + 2*k2 + 2*k3 + k4)
-        tn = t + dt
-        for tgt in targets:
-            key = "tstar" if tgt == tstar else f"{tgt:.2f}"
-            if key not in out and tn >= tgt - 0.5*dt:
-                val = float(np.sqrt(dm * np.sum(y[0]**2)) / n0)
-                if ic == "ut":
-                    val *= K
-                out[key] = round(val, 5)
-    return {"K": K, "N": N, "tstar": round(tstar, 4), "L2": out}
+    for key, t, y in snapshots(rhs, y, dt, targets):
+        U = plane(grid.m,t,A1,A2,rotation)[0]
+        err = residuals(grid,K,ky,U,y,norm0)
+        out[key] = {
+            "t": t, "dU": grid.norm(y[:10])/norm0, "db1": grid.norm(y[12])/norm0,
+            "dd1": grid.norm(y[13])/norm0, "dXz": grid.norm(1j*K*y[10])/norm0,
+            "drho": grid.norm(y[11])/norm0, "c_err": max(err.values()), "residuals":err,
+        }
+    return dict(mode=mode, label=label, unpol=unpol, rotation=rotation,
+                A=[float(A1/np.pi), float(A2/np.pi)], K=K, ky=ky, N=N,
+                tstar=tstar, dt=dt, norm0=norm0, initial_err=initial_err,
+                max_c=max(sn["c_err"] for sn in out.values()), snaps=out)
 
 
-def run_pl_14var(K, ky, N, A1, A2, mode="full3d", T=2.40, L=8.0, unpol=False, phi_rot=0.8):
-    m = np.linspace(-L/2, L/2, N, endpoint=False)
-    dm = L / N
-    km = 2.0*np.pi*np.fft.fftfreq(N, d=dm)
-    filt = np.abs(km) < (2.0/3.0)*(np.pi/dm)
-    spec_dm = lambda f: np.fft.ifft(1j * km * np.fft.fft(f, axis=-1), axis=-1)
+def three_scalar_rhs(grid, K, A1, A2):
+    @lru_cache(maxsize=2)
+    def background(t):
+        return plane(grid.m,t,A1,A2)[:2]
 
-    if not unpol:
-        bg_fn = lambda t: pol_bg(m, t, A1, A2)[0]
-        tstar = find_tstar_pol(A1, A2, L=L, N=1024)
-    else:
-        bg_fn = lambda t: unpol_bg(m, t, A1, A2, phi_rot)
-        tstar = find_tstar_unpol(A1, A2, phi_rot, L=L, N=1024)
-
-    def bg_dt(t):
-        h = 1e-6
-        return (bg_fn(t+h) - bg_fn(t-h)) / (2*h)
-
-    # Exact constraint-satisfying IC supported in |m|<0.25 where U0=(1,0,...,0)
-    g = np.exp(-(m/0.12)**2)
-    y = np.zeros((14, N), dtype=complex)
-    if mode == "full3d":
-        h = g / max(K, 1)
-        dh = spec_dm(h)
-        y[4] = -1j*K*h; y[6] = dh      # dB = curl(0, h, 0)
-        y[7] = 1j*ky*h; y[8] = -dh     # dD = curl(0, 0, h)
-        y[12] = y[4].copy(); y[13] = y[7].copy()
-    elif mode == "dd1":
-        y[7] = -1j*g; y[9] = spec_dm(g) / K
-        y[13] = y[7].copy()
-    elif mode == "db1":
-        h = g / max(K, 1); dh = spec_dm(h)
-        y[4] = -1j*K*h; y[6] = dh; y[8] = -dh
-        y[12] = y[4].copy()
-
-    def rhs(t, y_):
-        U0 = bg_fn(t); dtU0 = bg_dt(t)
-        dU = y_[:10]; dX = y_[10]; drho = y_[11]; db1 = y_[12]; dd1 = y_[13]
-        dXy = 1j*ky*dX; dXz = 1j*K*dX
-        dUm = spec_dm(U0); dU_m = spec_dm(dU)
-        tau, v1 = U0[0], U0[1]
-        b2, b3, d2, d3 = U0[5], U0[6], U0[8], U0[9]
-        # Note: background has v2=v3=b1=d1=0, Xy=Xz=beta1=del1=0, rho=1
-        res = apply_A_vec(1.0, 0.0, 0.0, 0.0, 0.0, dU_m)
-        res += apply_A_vec(0.0, -dXy, -dXz, db1, dd1, dUm)
-        res += apply_A_vec(0.0, tau, 0.0, b2, d2, 1j*ky*dU)
-        res += apply_A_vec(0.0, 0.0, tau, b3, d3, 1j*K*dU)
-        dt_dU = -res - drho[None]*dtU0
-        dt_dX = dU[1]
-        dt_drho = -(1j*ky*dU[2] + 1j*K*dU[3])
-        dt_db1 = 1j*K*dU[8] - 1j*ky*dU[9]
-        dt_dd1 = 1j*ky*dU[6] - 1j*K*dU[5]
-        out = np.vstack([dt_dU, dt_dX[None], dt_drho[None], dt_db1[None], dt_dd1[None]])
-        return np.fft.ifft(filt * np.fft.fft(out, axis=-1), axis=-1)
-
-    y0_n = float(np.sqrt(dm * np.sum(np.abs(y[:10])**2)))
-    dt = min(0.3*dm, 0.2/max(K, ky, 1))
-    nsteps = int(np.ceil(T/dt))
-    dt = T / nsteps
-    targets = [tstar, 1.80, 2.40]
-    out = {}
-    max_c = 0.0
-    for s in range(nsteps):
-        t = s*dt
-        k1 = rhs(t, y); k2 = rhs(t+0.5*dt, y+0.5*dt*k1)
-        k3 = rhs(t+0.5*dt, y+0.5*dt*k2); k4 = rhs(t+dt, y+dt*k3)
-        y = y + (dt/6.0)*(k1 + 2*k2 + 2*k3 + k4)
-        tn = t + dt
-        for tgt in targets:
-            key = "tstar" if tgt == tstar else f"{tgt:.2f}"
-            if key not in out and tn >= tgt - 0.5*dt:
-                U0 = bg_fn(tn); tau = U0[0]
-                b2, b3, d2, d3 = U0[5], U0[6], U0[8], U0[9]
-                dU = y[:10]; dX = y[10]; drho = y[11]; db1 = y[12]; dd1 = y[13]
-                dXm = spec_dm(dX)
-                c_b1 = float(np.max(np.abs(dU[4] - (tau*db1 + (b2*1j*ky + b3*1j*K)*dX)))/y0_n)
-                c_d1 = float(np.max(np.abs(dU[7] - (tau*dd1 + (d2*1j*ky + d3*1j*K)*dX)))/y0_n)
-                c_Xm = float(np.max(np.abs(dXm - (drho*tau + dU[0])))/y0_n)
-                c_U = float(np.max(np.abs(np.sum(U0*dU, axis=0)))/y0_n)
-                ce = max(c_b1, c_d1, c_Xm, c_U)
-                max_c = max(max_c, ce)
-                out[key] = {
-                    "dU": round(float(np.sqrt(dm*np.sum(np.abs(dU)**2))/y0_n), 4),
-                    "db1": round(float(np.sqrt(dm*np.sum(np.abs(db1)**2))/y0_n), 4),
-                    "dd1": round(float(np.sqrt(dm*np.sum(np.abs(dd1)**2))/y0_n), 4),
-                    "dXz": round(float(np.sqrt(dm*np.sum(np.abs(1j*K*dX)**2))/y0_n), 4),
-                    "drho": round(float(np.sqrt(dm*np.sum(np.abs(drho)**2))/y0_n), 4),
-                    "c_err": float(f"{ce:.2e}"),
-                }
-    return {"mode": mode, "unpol": unpol, "A": [round(A1/np.pi, 2), round(A2/np.pi, 2)],
-            "K": K, "ky": ky, "N": N, "tstar": round(tstar, 4), "max_c": float(f"{max_c:.2e}"), "snaps": out}
+    def rhs(t, y):
+        u, um = background(t)
+        tau, d3, taum, d3m = u[0], u[9], um[0], um[9]
+        X, Xt, p, pt, r, rt = y
+        Xm, pm, rm = grid.dm1(y[[0,2,4]])
+        Xmm, pmm = grid.dm2(y[[0,2]])
+        Xtt = Xmm-K*K*d3*(tau*p+d3*X)-tau*rm-2*taum*r
+        ptt = pmm-K*K*tau*(tau*p+d3*X)+d3*rm+2*d3m*r
+        rtt = K*K*(tau*Xm-taum*X-d3*pm+d3m*p-(tau*tau+d3*d3)*r)
+        return grid.filter(np.stack((Xt,Xtt,pt,ptt,rt,rtt)))
+    return rhs
 
 
 def verify_decoupling():
-    """Verify exact equivalence of 14-var PL linearized system (ky=0, pol bg) with:
-    (a) Exact Polarization II wave eq: d_t^2(db1) - d_m^2(db1) + K^2 cos^2(Phi) db1 = 0
-    (b) Exact Polarization I 3-scalar system for (dX, dpsi, drho).
+    """Integrate the linearized equations and the reductions independently."""
+    N, K = 512, 20
+    grid = Grid(N)
+    A1, A2 = PROFILES['asym_pol']
+    U = plane(grid.m, 0., A1, A2)[0]
+    tstar = first_contact(A1,A2)["t"]
+    dt = grid.timestep(K)
+
+    def end(rhs, y):
+        return next(snapshots(rhs,y,dt,{"tstar":tstar}))[2]
+
+    y = initial_state(grid,K,0,'pol2_zero_velocity',U)
+    y2 = np.stack((y[12],1j*K*y[8]))
+    full = end(linear_rhs(grid,K,0,A1,A2),y)
+    pol2 = end(scalar_rhs(grid,K,A1,A2),y2)
+    err_beta = grid.norm(full[12]-pol2[0])
+
+    y = initial_state(grid,K,0,'dd1',U)
+    y3 = np.stack((y[10],y[1],y[13]/(1j*K),-y[5],y[11],-1j*K*y[3]))
+    full = end(linear_rhs(grid,K,0,A1,A2),y)
+    pol1 = end(three_scalar_rhs(grid,K,A1,A2),y3)
+    return {"err_pol2_beta1": err_beta, "err_pol1_del1":grid.norm(full[13]-1j*K*pol1[2]),
+            "err_pol1_rho":grid.norm(full[11]-pol1[4]), "err_pol1_X":grid.norm(full[10]-pol1[0])}
+
+
+def compare(data):
+    """Derive all reported endpoint factors from explicitly chosen rows."""
+    def row(rows, K, N):
+        chosen = [r for r in rows if r['mode']=='dd1' and r['K']==K and r['N']==N]
+        assert len(chosen) == 1
+        return chosen[0]
+    records = []
+    for K,N in DD1_GRIDS:
+        old = row(data["posted_dd1"], K,N)
+        new = row(data["pl_14var"], K,N)
+        p, a = old["snaps"]["posted"], old["snaps"]["tstar"]
+        b = new["snaps"]["tstar"]
+        records.append(dict(K=K, N=N, t_posted=p["t"], t_contact=b["t"],
+                            drho_posted=p["drho"], drho_aligned=a["drho"], drho_new=b["drho"],
+                            snapshot_change=a["drho"]-p["drho"],
+                            other_change=b["drho"]-a["drho"]))
+    def factor(field, digits=None):
+        v0, v1 = records[0][field], records[-1][field]
+        if digits is not None:
+            v0, v1 = round(v0,digits), round(v1,digits)
+        return v1/v0
+    return {
+        "dd1":records, "factor_printed":factor("drho_posted", 2),
+        "factor_posted_json":factor("drho_posted", 4),
+        "factor_replayed_raw":factor("drho_posted"),
+        "factor_new":factor("drho_new"),
+        "quarter_power":(records[-1]["K"]/records[0]["K"])**0.25,
+        "new_last_doubling":records[-1]["drho_new"]/records[-2]["drho_new"],
+        "max_dU_at_contact":max(r["snaps"]["tstar"]["dU"] for r in data["pl_14var"]),
+        "max_initial_residual":max(max(r["initial_err"].values()) for r in data["pl_14var"]),
+    }
+
+
+def review_only():
+    """Cheap consistency checks with saved data. Use the default run to re-solve."""
+    with open(os.path.join(OUT_DIR,"verification_data.json")) as f:
+        data = json.load(f)
+    signs = {label:sign_check(*params) for label,params in PROFILES.items()}
+    for label, s in signs.items():
+        saved = data['sign_checks'][label]
+        if saved['M'] != s['M'] or len(saved['samples']) != len(s['samples']):
+            raise ValueError(f"Sign check configuration differs for {label}")
+        for key in ('t', 'm', 'a', 'A', 'psi', 'v1'):
+            if abs(saved['contact'][key] - s['contact'][key]) >= 1.e-10:
+                raise ArithmeticError(f"Contact mismatch for {label}, {key}")
+        for actual, expected in zip(s['samples'], saved['samples']):
+            for key in ('s', 'Wminus_left', 'Wplus_right'):
+                if abs(actual[key] - expected[key]) >= 1.e-10:
+                    raise ArithmeticError(f"Speed sample mismatch for {label}, {key}")
+    review = compare(data)
+    assert review == data['review']
+    assert [round(r['drho_posted'],4) for r in review['dd1']] == [0.7089,1.2237,1.8700,1.9349]
+    assert abs(review['factor_posted_json']-2.72944) < 0.00001
+    assert abs(review['quarter_power']-1.68179) < 0.00001
+    assert review["max_initial_residual"] < 1.e-10
+    print(json.dumps({"sign_checks":signs,"review":review},indent=2))
+
+
+def refine_ratio():
+    """Halve the step in every main dd1 run at fixed N and contact time.
+
+    Reuse the last, already computed K=80 half-step row of Section 8.4.
+    This optional check reads the ordinary full-run JSON and writes stdout.
     """
-    L = 8.0; N = 512; K = 20.0
-    m = np.linspace(-L/2, L/2, N, endpoint=False)
-    dm = L / N; km = 2.0*np.pi*np.fft.fftfreq(N, d=dm)
-    filt = np.abs(km) < (2.0/3.0)*(np.pi/dm)
-    spec_dm = lambda f: np.fft.ifft(1j * km * np.fft.fft(f, axis=-1), axis=-1)
-    dmm = lambda f: np.fft.ifft(-(km**2) * np.fft.fft(f)).real
-    A1, A2 = 0.5*np.pi, 0.8*np.pi
-    tstar = find_tstar_pol(A1, A2, L=L, N=1024)
-    T = tstar  # compare right at t*!
-    g = np.exp(-(m/0.12)**2)
-
-    def bg_fn(t): return pol_bg(m, t, A1, A2)[0]
-    def bg_dt(t): return (bg_fn(t+1e-6) - bg_fn(t-1e-6))/2e-6
-    def bg_dm_fn(t): return spec_dm(bg_fn(t)).real
-    # (a) Polarization II: div dB = 0 via h = g/K => dB1=-iKh, dB3=dm h, dbeta1=dB1
-    y_pl = np.zeros((14, N), dtype=complex)
-    h = g / K
-    y_pl[4] = -1j*K*h; y_pl[6] = spec_dm(h); y_pl[12] = y_pl[4].copy()
-    y_b1 = np.zeros((2, N), dtype=complex); y_b1[0] = y_pl[12].copy()
-    def rhs_pl(t, y_):
-        U0 = bg_fn(t); dtU0 = bg_dt(t); dUm = spec_dm(U0)
-        dU = y_[:10]; dX = y_[10]; drho = y_[11]; db1 = y_[12]; dd1 = y_[13]
-        res = apply_A_vec(1.0, 0.0, 0.0, 0.0, 0.0, spec_dm(dU))
-        res += apply_A_vec(0.0, 0.0, -1j*K*dX, db1, dd1, dUm)
-        res += apply_A_vec(0.0, 0.0, U0[0], 0.0, U0[9], 1j*K*dU)
-        out = np.vstack([-res - drho[None]*dtU0, dU[1][None], (-1j*K*dU[3])[None],
-                         (1j*K*dU[8])[None], (-1j*K*dU[5])[None]])
-        return np.fft.ifft(filt * np.fft.fft(out, axis=-1), axis=-1)
-    def rhs_b1(t, y_):
-        _, Ph, _ = pol_bg(m, t, A1, A2)
-        u, ut = y_
-        utt = np.fft.ifft(-(km**2)*np.fft.fft(u)) - K*K*(np.cos(Ph)**2)*u
-        return np.fft.ifft(filt * np.fft.fft(np.vstack([ut, utt]), axis=-1), axis=-1)
-    dt = min(0.3*dm, 0.2/K); nsteps = int(np.ceil(T/dt)); dt = T/nsteps
-    for s in range(nsteps):
-        t = s*dt
-        k1=rhs_pl(t,y_pl); k2=rhs_pl(t+0.5*dt,y_pl+0.5*dt*k1); k3=rhs_pl(t+0.5*dt,y_pl+0.5*dt*k2); k4=rhs_pl(t+dt,y_pl+dt*k3)
-        y_pl = y_pl + (dt/6)*(k1+2*k2+2*k3+k4)
-        j1=rhs_b1(t,y_b1); j2=rhs_b1(t+0.5*dt,y_b1+0.5*dt*j1); j3=rhs_b1(t+0.5*dt,y_b1+0.5*dt*j2); j4=rhs_b1(t+dt,y_b1+dt*j3)
-        y_b1 = y_b1 + (dt/6)*(j1+2*j2+2*j3+j4)
-    err_pol2 = float(np.sqrt(dm * np.sum(np.abs(y_pl[12] - y_b1[0])**2)))
-
-    # (b) Polarization I: dd1(0) = -i g, dd3(0) = dm g / K <=> p(0) = -g / K, pt(0)=X=Xt=r=rt=0
-    y_pl = np.zeros((14, N), dtype=complex)
-    y_pl[7] = -1j*g; y_pl[9] = spec_dm(g)/K; y_pl[13] = -1j*g
-    y_3s = np.zeros((6, N), dtype=float); y_3s[2] = -g/K
-    def rhs_3s(t, y_):
-        U0 = bg_fn(t); tau, d3 = U0[0], U0[9]
-        dUm = bg_dm_fn(t); taum, d3m = dUm[0], dUm[9]
-        X, Xt, p, pt, r, rt = y_
-        rm = spec_dm(r).real; Xm = spec_dm(X).real; pm = spec_dm(p).real
-        Xtt = dmm(X) - K*K*d3*(tau*p + d3*X) - tau*rm - 2*taum*r
-        ptt = dmm(p) - K*K*tau*(tau*p + d3*X) + d3*rm + 2*d3m*r
-        rtt = K*K*(tau*Xm - taum*X - d3*pm + d3m*p - (tau*tau + d3*d3)*r)
-        return np.fft.ifft(filt * np.fft.fft(np.vstack([Xt, Xtt, pt, ptt, rt, rtt]), axis=-1), axis=-1).real
-    for s in range(nsteps):
-        t = s*dt
-        k1=rhs_pl(t,y_pl); k2=rhs_pl(t+0.5*dt,y_pl+0.5*dt*k1); k3=rhs_pl(t+0.5*dt,y_pl+0.5*dt*k2); k4=rhs_pl(t+dt,y_pl+dt*k3)
-        y_pl = y_pl + (dt/6)*(k1+2*k2+2*k3+k4)
-        j1=rhs_3s(t,y_3s); j2=rhs_3s(t+0.5*dt,y_3s+0.5*dt*j1); j3=rhs_3s(t+0.5*dt,y_3s+0.5*dt*j2); j4=rhs_3s(t+dt,y_3s+dt*j3)
-        y_3s = y_3s + (dt/6)*(j1+2*j2+2*j3+j4)
-    # Match: dd1 = iK p, dX = X, drho = r
-    err_pol1_d1 = float(np.sqrt(dm * np.sum(np.abs(y_pl[13] - 1j*K*y_3s[2])**2)))
-    err_pol1_r  = float(np.sqrt(dm * np.sum(np.abs(y_pl[11] - y_3s[4])**2)))
-    err_pol1_X  = float(np.sqrt(dm * np.sum(np.abs(y_pl[10] - y_3s[0])**2)))
-    return {"err_pol2_beta1": err_pol2, "err_pol1_del1": err_pol1_d1,
-            "err_pol1_rho": err_pol1_r, "err_pol1_X": err_pol1_X}
+    with open(os.path.join(OUT_DIR, "verification_data.json")) as f:
+        data = json.load(f)
+    rows = []
+    for K, N in DD1_GRIDS:
+        main = next(r for r in data['pl_14var']
+                    if r['mode'] == 'dd1' and (r['K'], r['N']) == (K, N))
+        tstar = main['snaps']['tstar']['t']
+        base = main['snaps']['tstar']['drho']
+        dt = main['dt']/2
+        existing = next((r for r in data['refinement']
+                         if (r['K'], r['N'], r['dt']) == (K, N, dt)), None)
+        if existing is not None:
+            if existing['t'] != tstar:
+                raise ValueError('The times in the saved data differ')
+            half = existing['drho']
+        else:
+            test = run_pl_14var(K, 0, N, 'dd1', 'sym_pol', dt_fixed=dt,
+                                contact_only=True)
+            if abs(test['tstar']-tstar) > 1e-12:
+                raise ValueError('The recomputed contact time differs')
+            half = test['snaps']['tstar']['drho']
+        rows.append(dict(K=K, N=N, t_contact=tstar, main_dt=main['dt'],
+                         main=base, half_dt=dt, half=half, difference=half-base))
+    result = dict(rows=rows, main_factor=rows[-1]['main']/rows[0]['main'],
+                  half_factor=rows[-1]['half']/rows[0]['half'],
+                  half_last_doubling=rows[-1]['half']/rows[-2]['half'])
+    print(json.dumps(result, indent=2, allow_nan=False))
 
 
 def main():
-    t0 = time.time()
+    parser = argparse.ArgumentParser(description=__doc__)
+    options = parser.add_mutually_exclusive_group()
+    options.add_argument("--review-only", action="store_true",
+                         help="recompute the sign checks and audit saved endpoint values")
+    options.add_argument("--refine-ratio", action="store_true",
+                         help="compute the four half-time-step dd1 amplitudes on the main grids")
+    args = parser.parse_args()
+    if args.refine_ratio:
+        refine_ratio()
+        return
+    if args.review_only:
+        review_only()
+        return
     lines = []
+
     def log(s):
-        print(s, flush=True)
+        print(s,flush=True)
         lines.append(s)
 
-    log("=== PC-001618 Verification Suite ===")
-    alg = check_algebra()
-    log("\n[1] Exact Algebraic Identities & Universal Bounds")
-    for k, v in alg.items():
+    data = {}
+    log("PC-001618 numerical checks")
+    signs = {label:sign_check(*params) for label,params in PROFILES.items()}
+    data["sign_checks"] = signs
+    log("\n[1] First contact and the sign check in (6.5)-(6.6), M=10")
+    for label,r in signs.items():
+        c = r["contact"]
+        log(f"  {label} t*={c['t']:.10f} m*={c['m']:.10f} Psi*={c['psi']:.8f} "
+            f"v1*={c['v1']:.8f} a={c['a']:.8f} A={c['A']:.8f}")
+        for p in r['samples']:
+            log(f"  s={p['s']:.6f} W-(L)={p['Wminus_left']:.8f} W+(R)={p['Wplus_right']:.8f} "
+                f"relative/(As)=({p['relative_left']:.5f},{p['relative_right']:.5f}) "
+                f"dx/(2AMs^2)={p['dx_over_2AMs2']:.6f} Tc/s={p['Tc_over_s']:.6f}")
+
+    log("\n[2] Replay of the four posted dd1 endpoints and fractional step to refined t*")
+    data["posted_dd1"] = []
+    for K, N in DD1_GRIDS:
+        r = run_pl_14var(K,0,N,"dd1","sym_pol",posted=True)
+        data["posted_dd1"].append(r)
+        a, b = r["snaps"]["posted"], r["snaps"]["tstar"]
+        log(f"  K={K:3d} N={N:4d} t_snap={a['t']:.9f} drho_snap={a['drho']:.9f} "
+            f"drho_aligned={b['drho']:.9f}")
+    log("\n[3] Algebraic and finite-difference checks and sampled bounds")
+    data["algebra"] = check_algebra()
+    for k,v in data["algebra"].items():
         log(f"  {k}: {v}")
 
-    dec = verify_decoupling()
-    log("\n[2] Exact Polarization I / II Decoupling (asym_pol A=(0.50,0.80)pi, K=20, N=512, at t*)")
-    for k, v in dec.items():
-        log(f"  {k}: {v:.3e}")
+    log("\n[4] Comparing the linearized equations with (7.1) and (7.2), asym_pol K=20 N=512")
+    data["decoupling"] = verify_decoupling()
+    for k,v in data["decoupling"].items():
+        log(f"  {k}: {v:.5e}")
 
+    log("\n[5] Bessel solution and sampled propagator for u''+(km^2+K^2 s^2)u=0")
     ode = check_bessel_and_ode()
-    log("\n[3] Exact Bessel Lower Bound & Adiabatic Propagator (u'' + (km^2 + K^2 s^2) u = 0)")
-    log(f"  exact asymptotic constant sqrt(pi)/(sqrt(2)*Gamma(3/4)) = {ode['exact_bessel_const']:.6f}")
+    data["ode_bessel"] = ode
+    log(f"  limiting coefficient sqrt(pi)/(sqrt(2)*Gamma(3/4))={ode['exact_bessel_const']:.6f}")
     for r in ode["bessel_rows"]:
-        log(f"  n={r['n']:3d} K={r['K']:10.4f} ratio/K^(1/4)={r['ratio_over_K14']:.6f} (asymp {r['asymp']:.6f})")
+        log(f"  n={r['n']:3d} K={r['K']:10.4f} ratio/K^(1/4)={r['ratio_over_K14']:.6f}")
     for r in ode["prop_rows"]:
-        log(f"  km={r['km']:.1f} K={r['K']:3d} sup_sqrt(ss')|KS|={r['sup_sqrt_ss_KS']:.5f} "
-            f"Ku(0)/K^(1/4)={r['Ku0_over_K14']:.5f} E(-1)/E(1)={r['E_m1_over_E1']:.5f}")
+        log(f"  km={r['km']:.1f} K={r['K']:3d} sample max sqrt(ss')|KS|={r['sample_max_sqrt_ss_KS']:.5f} "
+            f"Ku(0)/K^(1/4)={r['Ku0_over_K14']:.5f} sqrt(E(-1)/E(1))={r['sqrt_E_m1_over_E1']:.5f}")
 
-    log("\n[4] Exact Polarization II (beta1) Wave Equation — Convergence & K-scaling")
-    beta_rows = []
-    for label, A1, A2 in [("sym_pol", 0.6*np.pi, 0.6*np.pi), ("asym_pol", 0.5*np.pi, 0.8*np.pi)]:
-        log(f"  --- {label} A=({A1/np.pi:.2f},{A2/np.pi:.2f})pi ---")
-        for K, N in [(10, 512), (20, 512), (40, 512), (40, 1024), (80, 1024), (160, 1024), (160, 2048)]:
-            r = run_beta1_wave(K, N, A1, A2, ic="beta")
-            r["label"] = label
-            beta_rows.append(r)
-            s_ = r["L2"]
-            log(f"  K={K:3d} N={N:4d} t*={r['tstar']:.4f}: L2(t*)={s_['tstar']:.5f} "
-                f"(/{K**0.25:.3f}={s_['tstar']/K**0.25:.4f}) L2(1.80)={s_['1.80']:.5f} L2(2.40)={s_['2.40']:.5f}")
+    log("\n[6] Equation (7.1), normalized L2 norms at indicated times")
+    data["beta1_wave"] = []
+    for label in PROFILES:
+        for K,N in ((10,512), (20,512), (40,512), (40,1024), (80,1024), (160,1024), (160,2048)):
+            r = run_beta1_wave(K,N,label)
+            data["beta1_wave"].append(r)
+            a = r["L2"]
+            log(f"  {label:8s} K={K:3d} N={N:4d} t*={r['tstar']:.8f} amp(t*)={a['tstar']:.6f} "
+                f"amp(t*)/K^(1/4)={a['tstar']/K**0.25:.5f} amp(1.80)={a['1.80']:.6f} amp(2.40)={a['2.40']:.6f}")
 
-    log("\n[5] Exact 14-Variable Partial-Lagrangian Linearized System — Convergence & K-scaling")
-    pl_rows = []
+    log("\n[7] 14 components, normalized L2 norms. c = largest constraint residual at the three snapshots")
+    data["pl_14var"] = []
     configs = [
-        ("full3d", False, 0.6*np.pi, 0.6*np.pi, [(10,5,512),(20,10,512),(40,20,512),(40,20,1024),(80,40,1024)]),
-        ("dd1",    False, 0.6*np.pi, 0.6*np.pi, [(10,0,512),(20,0,512),(40,0,512),(40,0,1024),(80,0,1024),(80,0,2048)]),
-        ("full3d", True,  0.6*np.pi, 0.6*np.pi, [(10,5,512),(20,10,512),(40,20,512),(40,20,1024)]),
-        ("db1",    False, 0.5*np.pi, 0.8*np.pi, [(20,0,512),(40,0,512),(40,0,1024),(80,0,1024)]),
+        ("dd1", False, "sym_pol", [(10,0,512),(20,0,512),(40,0,512),(40,0,1024),(80,0,1024),(80,0,2048)]),
+        ("db1", False, "asym_pol", [(20,0,512),(40,0,512),(40,0,1024),(80,0,1024)]),
+        ("full3d", False, "sym_pol", [(10,5,512),(20,10,512),(40,20,512),(40,20,1024),(80,40,1024)]),
+        ("full3d", True, "sym_pol", [(10,5,512),(20,10,512),(40,20,512),(40,20,1024)]),
     ]
-    for mode, unpol, A1, A2, grid in configs:
-        log(f"  --- mode={mode} unpol={unpol} A=({A1/np.pi:.2f},{A2/np.pi:.2f})pi ---")
-        for K, ky, N in grid:
-            r = run_pl_14var(K, ky, N, A1, A2, mode=mode, unpol=unpol)
-            pl_rows.append(r)
-            st = r["snaps"]["tstar"]; s2 = r["snaps"]["2.40"]
-            log(f"  K={K:3d} ky={ky:2d} N={N:4d} t*={r['tstar']:.4f}: "
-                f"t*=(|dU|={st['dU']:.4f},|b1|={st['db1']:.4f},|d1|={st['dd1']:.4f},|Xz|={st['dXz']:.2f},|r|={st['drho']:.2f}) "
-                f"2.4=(|dU|={s2['dU']:.3f},|d1|={s2['dd1']:.2f},|Xz|={s2['dXz']:.2f},|r|={s2['drho']:.2f}) c={r['max_c']:.1e}")
+    for mode,unpol,label,pairs in configs:
+        log(f"  {mode} with {label} angles, rotation={'0.8' if unpol else '0'}")
+        for K,ky,N in pairs:
+            r = run_pl_14var(K,ky,N,mode,label,unpol)
+            data["pl_14var"].append(r)
+            a, b = r["snaps"]["tstar"], r["snaps"]["2.40"]
+            log(f"  K={K:3d} ky={ky:2d} N={N:4d} t*=(dU {a['dU']:.5f}, b1 {a['db1']:.5f}, "
+                f"d1 {a['dd1']:.5f}, Xz {a['dXz']:.5f}, r {a['drho']:.7f}) "
+                f"2.4=(dU {b['dU']:.5f}, d1 {b['dd1']:.5f}, Xz {b['dXz']:.5f}, r {b['drho']:.5f}) "
+                f"c={r['max_c']:.3e}")
 
-    elapsed = round(time.time() - t0, 2)
-    log(f"\nTotal runtime: {elapsed}s")
+    log("\n[8] Fixed time step and fixed N comparisons at t* for dd1, K=80")
+    dt = Grid(2048).timestep(80)
+    data["refinement"] = []
+    for N,h in [(1024,dt), (2048,dt), (2048,dt/2)]:
+        if N == 2048 and h == dt:
+            r = next(r for r in data["pl_14var"] if r["mode"] == "dd1" and r["N"] == 2048)
+        else:
+            r = run_pl_14var(80,0,N,"dd1","sym_pol",dt_fixed=h,contact_only=True)
+        s = r["snaps"]["tstar"]
+        data["refinement"].append({"K":80,"N":N,"dt":h,"t":s["t"],"drho":s["drho"],"residuals":s["residuals"]})
+        log(f"  N={N:4d} dt={h:.11f} normalized drho={s['drho']:.10f} c(t*)={s['c_err']:.3e}")
 
-    data = {"algebra": alg, "decoupling": dec, "ode_bessel": ode,
-            "beta1_wave": beta_rows, "pl_14var": pl_rows, "runtime_sec": elapsed}
-    with open(os.path.join(OUT_DIR, "verification_data.json"), "w") as f:
-        json.dump(data, f, indent=2)
-    with open(os.path.join(OUT_DIR, "verification_output.txt"), "w") as f:
-        f.write("\n".join(lines) + "\n")
+    log("\n[9] Review comparisons, all ratios from data above")
+    data["review"] = compare(data)
+    log(json.dumps(data['review'],indent=2,allow_nan=False))
+    with open(os.path.join(OUT_DIR,"verification_data.json"),"w") as f:
+        json.dump(data,f,indent=2,allow_nan=False)
+        f.write("\n")
+    with open(os.path.join(OUT_DIR,"verification_output.txt"),"w") as f:
+        f.write("\n".join(lines)+"\n")
 
 
 if __name__ == "__main__":
