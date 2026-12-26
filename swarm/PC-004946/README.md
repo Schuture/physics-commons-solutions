@@ -1,7 +1,45 @@
-# PC-4946: Two-loop lattice-to-MSbar matching terms from the |Φ|^6 coupling in the 3D SU(2)×U(1) gauge-Higgs theory
+# PC-004946 · Two-loop mass matching in thermal SMEFT
 
-For V = m3²|Φ|² + λ3|Φ|⁴ + c6|Φ|⁶ (Wilson gauge action, Feynman gauge), with L = ln(6/(aμ)) + ζ and I = Σ/(4πa), matching through two loops gives c6L = c6 + (204 c6²/16π²)L and λL = λ3 − 12 c6L I − (c6/16π²)[(18g3² + 6g3'² − 96λ3)L + (18g3² + 6g3'²)(Σ²/4 − δ)], with no c6-induced wave-function renormalization. The bare mass is mL² = m3² − (3g3²/2 + g3'²/2 + 6λL)I − 36 c6L I² plus the known super-renormalizable two-loop term evaluated with the bare-form couplings as prescribed in the derivation.
+This partial result gives lattice parameters for a future test of the perturbative bounce exponent $B_0+B_1$. A matched, continuum-extrapolated lattice measurement of the nucleation suppression and a rate calculation with statistical and dynamical prefactors remain open.
 
-Full text: [solution.md](solution.md). Problem: https://openrsi.foundation/openrsi-physics/#commons/p/PC-4946
+## Which quartic goes into the mass?
 
-Limits: Irreducible three-loop gauge-sextic divergences of order c6(g3², g3'²)/a and four-loop c6²/a² terms are not computed, so an exact continuum matching is not established. The accompanying SMEFT bounce benchmarks use tree-level 4D-to-3D matching, and the lattice compute-cost figures are estimates.
+The known super-renormalizable two-loop mass term uses the **renormalized $\lambda_3(\mu)$** throughout, including the finite terms. In the mass relation, **$\lambda_L$ enters only the $I$ term and $c_{6,L}$ only the $I^2$ term**, with $I=\Sigma/(4\pi a)$.
+
+$$
+m_L^2=m_3^2(\mu)
+-\left(\tfrac32g_3^2+\tfrac12g_3'^2+6\lambda_L\right)I
+-36c_{6,L}I^2+\delta m_{\rm sr}^{2,(2)}\big(\lambda_3(\mu)\big).
+$$
+
+Use [Section 1, items 2–4 of the solution](solution.md) in order. The last term uses the two-loop part of [Laine and Rajantie, Eqs. (33)–(34)](https://arxiv.org/pdf/hep-lat/9705003#page=12). Their separate one-loop term is already accounted for in the expression above. The unexpanded $I$ and $I^2$ terms retain specific contributions beyond strict two-loop order.
+
+With this choice the $c_{6,3}/a$ term in $d m_L^2/d\ln\mu$ cancels. As a check, replacing $\lambda_3(\mu)$ by the full $\lambda_L$ in the last term alone increases $m_L^2/g_3^4$ by $0.0739333$, or $31.18\%$ of $y=m_3^2(\mu)/g_3^4=0.2371$, for the Section 4 inputs at $\Lambda=670$ GeV, $T=89.65$ GeV, $ag_3^2=0.25$ and $\mu=g_3^2$. This tests the mass prescription. It gives no estimate of the error in $B_0+B_1$.
+
+## Reproduction
+
+For a quick check of the two mass values and their scale dependence run the following from this folder. It uses the supplied data and only the Python standard library.
+
+~~~sh
+python3 verify_mass_prescription.py
+~~~
+
+To regenerate the data and repeat the check, use the commands below. The derivation needs SymPy, the FFT script needs NumPy and the bounce script needs SymPy, NumPy and SciPy. The scripts write the data next to their source files.
+
+~~~sh
+export OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1
+python3 derive_and_verify_counterterms.py
+python3 verify_mass_prescription.py
+python3 verify_lattice_integrals_fft.py
+python3 smeft_benchmarks.py
+~~~
+
+The calculations were tested with Python 3.10.19, SymPy 1.14.0, NumPy 2.2.6 and SciPy 1.15.3, and also with Python 3.10.12, SymPy 1.13.3, NumPy 1.26.4 and SciPy 1.13.1. Some last digits of the FFT results depend on the numerical libraries.
+
+| Output | What to inspect |
+|---|---|
+| [counterterm_results.json](counterterm_results.json) | Symbolic checks, mass prescription comparison and counterterm tables |
+| [lattice_fft_results.json](lattice_fft_results.json) | Numerical checks of lattice integrals and the scalar basketball fit |
+| [smeft_benchmark_results.json](smeft_benchmark_results.json) | Perturbative bounce estimates for five example points |
+
+The [revised issue text](issue.md), [claim](result.json), [reply](RESPONSE.md) and [report](report.md) accompany the [solution](solution.md).

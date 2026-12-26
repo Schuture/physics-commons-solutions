@@ -1,20 +1,21 @@
 #!/usr/bin/env python3
 """
-smeft_benchmarks.py — Reproduces matched 3D SMEFT parameters from 2601.05793
-App. A.2 (with tree-level 4D matching from PDG central inputs) and gauge-invariant
-bounce actions B_0 + B_1 from 2512.05565 Eqs. (eq:B0), (eq:B1), (znlo), plus:
-  - SymPy check of 2601.05793 L1490 Z_NLO in the xi -> 0 limit,
-  - Explicit Nielsen identity check |B(xi=1) - B(xi=0)|,
-  - Hypercharge U(1)_Y importance (g3' -> 0 shift on Tc and B_0 + B_1),
-  - Lattice scale requirements and measured su2higgs_v6.cpp wall-clock projections.
+smeft_benchmarks.py — Illustrative perturbative 3D SMEFT benchmarks using
+2601.05793 App. A.2 (tree-level 4D input matching) and the B_0 + B_1
+prescription of 2512.05565. Includes a check of the xi -> 0 limit of Z_NLO,
+a numerical comparison of xi=0 and xi=1, and a test with g3' set to zero
+after matching. Box sizes and sweep times are planning estimates only.
 """
 import json
 import math
+from pathlib import Path
+
 import numpy as np
 import sympy as sp
+from scipy.integrate import trapezoid
 from scipy.optimize import brentq
 
-# PDG central values (2601.05793 commented tab:parameters)
+# Fixed 4D inputs (masses in GeV, GF in GeV^-2).
 GF = 1.1663787e-5
 Mh = 125.10
 MW = 80.379
@@ -180,7 +181,8 @@ def find_Tc(Lambda, scale="us", use_u1=True):
     return Tc, v0, p
 
 
-def solve_bounce_1d(p, xi=0.0):
+def solve_bounce_1d(p, xi=0.0, shoot_step=0.02, profile_step=0.005):
+    """Keep the original steps as defaults to reproduce the benchmark table."""
     g2 = p["g2"]
     g = math.sqrt(g2)
     V_LO, dV_LO, V_NLO, Z_NLO = make_potentials(p, xi=xi)
@@ -200,7 +202,7 @@ def solve_bounce_1d(p, xi=0.0):
     phi_esc = brentq(V_LO, phi_bar, phi_min)
     meff = math.sqrt(-p["m2"])
 
-    def rk4(u0, xmax=60.0, dx=0.02):
+    def rk4(u0, xmax=60.0, dx=shoot_step):
         phi0 = u0 * phi_min
         eps = 1e-4
         a0 = dV_LO(phi0) / (meff**2 * phi_min)
@@ -249,16 +251,16 @@ def solve_bounce_1d(p, xi=0.0):
         else:
             hi = mid
     u0 = 0.5 * (lo + hi)
-    _, xs, us, dus = rk4(u0, xmax=60.0, dx=0.005)
+    _, xs, us, dus = rk4(u0, xmax=60.0, dx=profile_step)
     xs, us, dus = np.array(xs), np.array(us), np.array(dus)
     keep = us > 0
     xs, us, dus = xs[keep], us[keep], dus[keep]
     rs = xs / meff
     phis_b = us * phi_min
     dphis_b = dus * phi_min * meff
-    B0 = float(np.trapezoid(4 * math.pi * rs**2 * (np.array([V_LO(ph) for ph in phis_b]) + 0.5 * dphis_b**2), rs))
-    B1_V = float(np.trapezoid(4 * math.pi * rs**2 * (np.array([V_NLO(ph) for ph in phis_b])), rs))
-    B1_Z = float(np.trapezoid(4 * math.pi * rs**2 * (0.5 * np.array([Z_NLO(ph) for ph in phis_b]) * dphis_b**2), rs))
+    B0 = float(trapezoid(4 * math.pi * rs**2 * (np.array([V_LO(ph) for ph in phis_b]) + 0.5 * dphis_b**2), rs))
+    B1_V = float(trapezoid(4 * math.pi * rs**2 * np.array([V_NLO(ph) for ph in phis_b]), rs))
+    B1_Z = float(trapezoid(4 * math.pi * rs**2 * (0.5 * np.array([Z_NLO(ph) for ph in phis_b]) * dphis_b**2), rs))
     Rb = float(np.interp(0.5 * phis_b[0], phis_b[::-1], rs[::-1]))
     phi_m_g = phi_min / g
     mW_g2 = 0.5 * phi_m_g
@@ -358,8 +360,18 @@ def main():
               f"Rb*g2={r['Rb_g2']:.2f} mW/g2={r['mW_g2']:.2f} mh/g2={r['mh_g2']:.2f} ag2<={ag2_max:.3f} Ns>={Ns_min:.0f}")
     out["bounce_benchmarks"] = brows
 
-    print("\n=== 5. Measured su2higgs_v6.cpp runtime projection (1.30e-3 ms/site/sweep) ===")
-    rate = 1.30e-3  # ms/(site*sweep) from .tmp/PC-015641/*.log (L=16: 5.32ms, L=20: 9.8ms, L=24: 19.0ms)
+    # Sensitivity to the original shooting/profile step mismatch at the
+    # point used for the mass check. No lattice parameter enters this test.
+    p = smeft_3d_params(89.65, 670.0)["us"]
+    step_test = []
+    for step in (0.02, 0.01, 0.005):
+        r = solve_bounce_1d(p, shoot_step=step, profile_step=step)
+        step_test.append(dict(step=step, B0=r["B0"], B1_V=r["B1_V"], B1_Z=r["B1_Z"], B=r["B"]))
+        print(f"  Lam=670 T=89.65, common step {step}: B={r['B']:.6f}")
+    out["common_step_check"] = dict(Lambda=670.0, T=89.65, rows=step_test)
+
+    print("\n=== 5. Illustrative sweep times assuming 1.30e-3 ms/site/sweep ===")
+    rate = 1.30e-3  # Assumed ms/(site*sweep). No simulation timings are measured here.
     proj = []
     for L in [16, 20, 24, 32, 40, 48, 64, 72]:
         ms = rate * L**3
@@ -368,8 +380,7 @@ def main():
         print(f"  L={L:2d}: {ms:6.2f} ms/sweep  |  30k sweeps (1 core) = {min_30k:6.1f} min")
     out["runtime_projection"] = proj
 
-    with open("smeft_benchmark_results.json", "w") as f:
-        json.dump(out, f, indent=2)
+    Path(__file__).with_name("smeft_benchmark_results.json").write_text(json.dumps(out, indent=2) + "\n")
     print("\nWrote smeft_benchmark_results.json")
 
 

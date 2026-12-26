@@ -1,17 +1,19 @@
 #!/usr/bin/env python3
 """
-verify_lattice_integrals_fft.py — Direct 3D lattice FFT verification of:
-  1. Laine & Rajantie (hep-lat/9705003) constants Sigma, alpha, xi_I, zeta, delta, kappa_1.
-  2. Explicit 3D lattice (vs) seagull and (vss) sunset extraction of the finite
-     coefficient (Sigma^2/4 - delta) multiplying m_a^2 in SU(2)xU(1) with distinct
-     gauge boson masses (m_W, m_Z, m_gamma=0) and scalar masses m_1(v), m_2(v)
-     including c_{6,3} != 0, confirming -18 g_3^2 c_{6,3} and -6 g_3'^2 c_{6,3}.
-  3. 3-loop scalar basketball B_3 = a^4 sum_x G(x)^4 convergence across
-     N = 32, 48, 64, 80, 96 (both massless finite-volume and small-mass
-     exponentially finite-volume-suppressed extrapolation to m*a -> 0).
+verify_lattice_integrals_fft.py — 3D lattice integrals in lattice units.
+  1. Numerical checks of Sigma, alpha, xi_I, zeta, delta and kappa_1.
+  2. Test seagull and sunset identities at unequal auxiliary masses and
+     estimate the combination Sigma^2/4 - delta. The group and Higgs factors
+     are checked separately by derive_and_verify_counterterms.py.
+  3. Estimate the dimensionless scalar basketball B_3 = a^4 sum_x G(x)^4
+     in periodic boxes. The dimensionful integral is B_3/a.
+
+The finite-volume fits are diagnostics. The matching uses tabulated constants.
 """
 import json
 import math
+from pathlib import Path
+
 import numpy as np
 
 SIGMA_EXACT = 3.175911535625
@@ -151,7 +153,7 @@ def main():
     )
 
     print("\n=== 3. Direct 3D lattice verification of (vs) & (vss) finite (Sigma^2/4 - delta) in SU(2)xU(1) ===")
-    # Check exact algebraic identities for both (vs) and (vss) with m_a != m_b != m_T (nonzero c6!)
+    # Check exact algebraic identities for both (vs) and (vss) at unequal masses.
     N = 48
     J_dir, J_id, _, _, _, _ = eval_vss_J(N, 0.17, 0.23, 0.29)
     K_dir, K_id, _, _ = eval_vs_seagull(N, 0.17, 0.29)
@@ -165,16 +167,13 @@ def main():
     #     V_vs(a,T)  = (1/2) T_{ab}^2 K(m_a, m_T) -> m_a^2 term is +(1/4) T_{ab}^2 m_a^2 Ia(0)^2 = +(Sigma^2/4)/(16pi^2) T_{ab}^2 m_a^2
     #     V_vss(a,b,T) = -(1/4) T_{ab}^2 J(m_a, m_b, m_T) -> m_a^2 term is +(1/2) T_{ab}^2 m_a^2 (H_a - H_c) + (1/4) T_{ab}^2 [I_6(m_a,m_b,m_T) - alpha*Ia(m_T)]_{m_a^2}
     #   Sum over (a,b) gives C2 * sum_a m_a^2 * (ln(6/a mu) + zeta + Sigma^2/4 - delta) / (16pi^2)!
-    # Test directly with SU(2)xU(1) masses at x=0.1561, x'=0.3097, c6=0.01465, v*sqrt(a)=0.90, m3^2*a^2=0.01:
-    #   Actually test the dimensionless m_a^2 coefficient across small ma, mb, mT using N=64!
+    # Extract the dimensionless m_a^2 coefficient at generic small masses.
     N = 64
-    _, s2_64, p2_64 = lattice_p2_and_s2(N)
-    al_64 = 1.0 - SIGMA_EXACT / (2.0 * math.pi)
     # Extract d[I_6(ma,mb,mT) - alpha*Ia(mT)] / d(ma^2) directly via finite difference at small mass
     pts_i6 = []
     for m0 in [0.10, 0.14, 0.18, 0.22]:
-        mT = 1.35 * m0  # distinct m_Z / m_W ratio!
-        mb = 0.85 * m0  # distinct m_2 / m_1 ratio (from c6 != 0)!
+        mT = 1.35 * m0
+        mb = 0.85 * m0
         eps2 = 0.005
         ma_p = math.sqrt(m0**2 + eps2)
         ma_m = math.sqrt(m0**2 - eps2)
@@ -204,7 +203,7 @@ def main():
           f"delta={d_ex:.4f} (exact {DELTA_EXACT:.4f}), "
           f"Sigma^2/4 - delta = {c_ex:.4f} (exact {exact_comb:.4f})")
     # Verify (vs)+(vss) for nonzero c6 directly gives -18 g3^2 c6 and -6 gp3^2 c6 times (L + Sigma^2/4 - delta)/(16pi^2)
-    print(f"  -> For 3D SU(2)xU(1) with m1^2+3m2^2 = 4 m3^2 + 6 lam v^2 + 6 c6 v^4:")
+    print("  -> For 3D SU(2)xU(1) with m1^2+3m2^2 = 4 m3^2 + 6 lam v^2 + 6 c6 v^4:")
     print(f"     c6*g3^2  finite coeff in dlam_L = -18*(Sigma^2/4-delta)/(16pi^2) = {-18*exact_comb/(16*math.pi**2):.6f} (FFT: {-18*c_ex/(16*math.pi**2):.6f})")
     print(f"     c6*gp3^2 finite coeff in dlam_L = - 6*(Sigma^2/4-delta)/(16pi^2) = {-6*exact_comb/(16*math.pi**2):.6f} (FFT: {-6*c_ex/(16*math.pi**2):.6f})")
     out["vs_vss_check"] = dict(
@@ -226,7 +225,7 @@ def main():
         print(f"      N={Nv:2d}: B_3 = {b3:.7f}, G(0)^4 = {g04:.7f}, B_3 - G(0)^4 = {b3 - g04:.7f}")
         b3_ml.append(dict(N=Nv, B3=b3, G0_4=g04, rest=b3 - g04))
 
-    print("  (b) Small-mass infinite-volume extrapolation (N=96, ma*N >= 7.7 => FV < 5e-4):")
+    print("  (b) Small-mass fit at fixed N=96 (minimum ma*N = 7.68):")
     N = 96
     _, _, p96 = lattice_p2_and_s2(N)
     mas_b = np.array([0.08, 0.10, 0.13, 0.16, 0.20, 0.25])
@@ -250,8 +249,7 @@ def main():
                          malnma_slope_analytic=slope_an),
     )
 
-    with open("lattice_fft_results.json", "w") as f:
-        json.dump(out, f, indent=2)
+    Path(__file__).with_name("lattice_fft_results.json").write_text(json.dumps(out, indent=2) + "\n")
     print("\nWrote lattice_fft_results.json")
 
 

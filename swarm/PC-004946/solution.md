@@ -1,80 +1,141 @@
-# PC-004946 — Partial Solution: Two-Loop Lattice-to-$\overline{\mathrm{MS}}$ Counterterms with $c_{6,3}$, Three-Loop Obstruction Analysis, and SMEFT Nucleation Benchmarks
+# PC-004946 — Two-loop lattice matching for the sextic Higgs interaction in thermal SMEFT
 
-> **Status / Scope (`partial` — NO `result.json` written yet):** This package solves the **missing theoretical matching prerequisite** flagged in `2510.26878` (`sec:conclusions`) for lattice bubble-nucleation simulations of 3D thermal SMEFT ($\mathrm{SU}(2)\times\mathrm{U}(1)$+Higgs+$c_{6,3}|\Phi|^6$), quantifies the resulting non-super-renormalizable 3-loop divergences, identifies a sign typo in `2510.26878` Appendix B (`app:g1`), and maps matched SMEFT benchmarks from `2601.05793`/`2512.05565` onto measured `PC-015641` (`su2higgs_v6.cpp`) lattice compute costs.
->
-> **Explicitly still open:**
-> 1. Uncomputed **irreducible** 3-loop gauge–sextic linear divergences $\mathcal{O}(c_{6,3}(g_3^2, g_3'^2)/a)$ (and 4-loop $\mathcal{O}(c_{6,3}^2/a^2)$) — absent in super-renormalizable theories, present here because $c_{6,3}$ is marginal in 3D.
-> 2. The **continuum-extrapolated 3D $\mathrm{SU}(2)\times\mathrm{U}(1)$+Higgs+$c_{6,3}$ lattice bubble-nucleation simulation** itself (including real-time dynamical prefactor $A_{\rm dyn}$) and direct numerical comparison against $\mathcal{B}_0 + \mathcal{B}_1$.
+**Partial result.** The calculation below relates the three-dimensional $\overline{\mathrm{MS}}$ couplings to parameters of the lattice action. It addresses a prerequisite for testing $B_0+B_1$ using the same theory at the same temperature. The perturbative benchmarks in Section 5 contain no lattice measurement of nucleation suppression. The continuum-extrapolated comparison remains open, as do the statistical and dynamical prefactors needed for a physical rate per unit time and volume.
 
----
-
-## 1. Exact 1- and 2-Loop Lattice-to-$\overline{\mathrm{MS}}$ Counterterms with $c_{6,3}$
+## 1. Matching through two loops
 
 ### Conventions
-Following `2510.26878` (`eq:lagrangian3d`) and Laine & Rajantie (`hep-lat/9705003` Eq. (`eq:su2u1lL`)), the 3D EFT potential below the soft scale (after integrating out $W_0, B_0$) is
-$$V_0(\Phi) = m_3^2\,|\Phi|^2 + \lambda_3\,|\Phi|^4 + c_{6,3}\,|\Phi|^6, \qquad |\Phi|^2 = \tfrac{1}{2}(\phi_0^2 + \phi_1^2 + \phi_2^2 + \phi_3^2),$$
-with covariant derivative $D_i = \partial_i + i g_3 \frac{\sigma^a}{2} A_i^a + i g_3' \frac{1}{2} B_i$ and standard Wilson plaquette action for $\mathrm{SU}(2)$ and parameter-$\gamma$ plaquette for $\mathrm{U}(1)_Y$ ($\gamma=1$ compact, $\gamma\to\infty$ non-compact).
-*(Sign mapping to `2601.05793`/`2512.05565`: $m_{3,\text{2510}}^2 = -m_{3,\text{2601}}^2$, while $\lambda_3 = -x g_3^2 < 0$, $c_{6,3} > 0$, and $x' \equiv g_3'^2/g_3^2$ match. Note also that `2510.26878` `sec:conclusions` writes $\Sigma_{2510} = 0.252731/a = \Sigma_{\text{Laine}}/(4\pi a) = I_a(0)$.)*
 
-Because $|\Phi|^6$ is a pure non-derivative scalar operator, shifting $\phi_0 \to \varphi + \phi_0$ introduces **no** new gauge, ghost, or momentum-dependent vertices, and the scalar mass spectrum is
-$$m_1^2(\varphi) = m_3^2 + 3\lambda_3\varphi^2 + \tfrac{15}{4}c_{6,3}\varphi^4, \qquad m_2^2(\varphi) = m_3^2 + \lambda_3\varphi^2 + \tfrac{3}{4}c_{6,3}\varphi^4,$$
-with $\sum_{a=0}^3 m_a^2 = m_1^2 + 3m_2^2 = 4m_3^2 + 6\lambda_3\varphi^2 + 6c_{6,3}\varphi^4$. Every 1- and 2-loop lattice-minus-$\overline{\mathrm{MS}}$ difference (Feynman gauge $\xi=1$) reduces **exactly** to the known lattice constants of `hep-lat/9504001` and `hep-lat/9705003` (`contlatt.tex` L1195–1246, cross-checked by 3D FFT in [`verify_lattice_integrals_fft.py`](verify_lattice_integrals_fft.py)):
-$$\Sigma = 3.175911535625,\quad I_a(0) = \frac{\Sigma}{4\pi a} = \frac{0.25273101}{a},\quad \zeta = 0.08849(1),\quad \delta = 1.942130(1),$$
-$$\rho = -0.313964(1),\quad \kappa_1 = 0.958382(1),\quad \kappa_4 = 1.204295(1),\quad \kappa_2+\kappa_3 = 2(\delta+\rho)-\kappa_4 = 2.052037,$$
-with $\frac{\Sigma^2}{4}-\delta = 0.579474$ and $\zeta + \frac{\Sigma^2}{4}-\delta = 0.66796(1)$. **No new 2-loop lattice integral arises.**
+After integrating out the temporal gauge fields, take a single Higgs doublet with
+$$
+V_0=m_3^2|\Phi|^2+\lambda_3|\Phi|^4+c_{6,3}|\Phi|^6,\qquad
+|\Phi|^2=\tfrac12\sum_{i=0}^3\phi_i^2,\qquad
+D_i=\partial_i+i g_3\tfrac{\sigma^a}{2}A_i^a+i\tfrac{g_3'}{2}B_i .
+$$
+Use the Wilson $\mathrm{SU}(2)$ gauge action, the $\mathrm{U}(1)$ plaquette with parameter $\gamma$ and the nearest-neighbour scalar action of [Laine and Rajantie, Sec. 5.2](https://arxiv.org/pdf/hep-lat/9705003#page=11), adding the local sextic. Here $\gamma=1$ gives the compact choice used for the numerical mass check and $\gamma\to\infty$ the non-compact limit. The matching calculation uses Feynman gauge. The mass sign agrees with [Chala, Dashko and Guedes](https://arxiv.org/pdf/2510.26878) and is opposite to the sign in the benchmark script's potential $-m^2|\Phi|^2+\cdots$.
 
-### Closed-form bare-to-$\overline{\mathrm{MS}}$ relations (RG-improved bare form)
-Writing $L \equiv \ln\frac{6}{a\mu} + \zeta$, the bare lattice couplings $(m_L^2, \lambda_L, c_{6,L})$ matched to $\overline{\mathrm{MS}}$ couplings $(m_3^2(\mu), \lambda_3(\mu), c_{6,3}(\mu))$ through 2 loops are:
+Write $\lambda=\lambda_3(\mu)$, $c=c_{6,3}(\mu)$ and define
+$$
+I=I_a(0)=\frac{\Sigma}{4\pi a},\quad L=\ln\frac{6}{a\mu}+\zeta,\quad
+D=\frac{\Sigma^2}{4}-\delta,\quad F=16\pi^2,\quad
+A=9g_3^2+3g_3'^2 .
+$$
+We use $\Sigma=3.175911535625$, $\zeta=0.08849(1)$, $\delta=1.942130(1)$, $\rho=-0.313964(1)$, $\kappa_1=0.958382(1)$ and $\kappa_4=1.204295(1)$ from [Laine and Rajantie, Appendix D](https://arxiv.org/pdf/hep-lat/9705003). Thus $I\simeq0.25273101/a$ and $D\simeq0.579474$.
 
-1. **Wave-function renormalization:**
-   $$\delta Z_\Phi^L(\hbar) = 0, \qquad \delta Z_\Phi^L(\hbar^2)\big|_{c_{6,3}} = 0.$$
+### Matching prescription
 
-2. **Sextic coupling (2-loop pure scalar sunset `(sss)`):**
-   $$c_{6,L} = c_{6,3}(\mu) + \frac{204\,c_{6,3}^2}{16\pi^2}\left(\ln\frac{6}{a\mu} + \zeta\right).$$
+The following order of evaluation keeps the bare couplings in the indicated tadpoles. It retains selected higher-order terms when used without re-expansion. Only contributions that survive as $a\to0$ at the stated loop orders are included.
 
-3. **Quartic coupling (1-loop tadpole + 2-loop `(sss)` and `(vs)+(vss)`):**
-   $$\lambda_L = \lambda_3(\mu) - 12\,c_{6,L}\,I_a(0) - \frac{c_{6,3}}{16\pi^2}\left[\left(18 g_3^2 + 6 g_3'^2 - 96\lambda_3\right)\left(\ln\frac{6}{a\mu} + \zeta\right) + \left(18 g_3^2 + 6 g_3'^2\right)\left(\frac{\Sigma^2}{4} - \delta\right)\right].$$
+1. **Field normalization.** The sextic gives no wave-function counterterm through two loops. For a connected two-point graph at zero background the loop count is $\frac12\sum_v(n_v-2)$, where $n_v$ is the valence of vertex $v$. A sextic alone uses two loops and gives a momentum-independent double tadpole.
 
-4. **Mass parameter (1-loop + 2-loop sextic + 2-loop super-renormalizable from `hep-lat/9705003` Sec. 5.2):**
-   $$m_L^2 = m_3^2(\mu) - \left(\tfrac{3}{2}g_3^2 + \tfrac{1}{2}g_3'^2 + 6\lambda_L\right)I_a(0) - 36\,c_{6,L}\,I_a(0)^2 + \delta m_L^2(\hbar^2)_{\text{sr}},$$
-   $$\delta m_L^2(\hbar^2)_{\text{sr}} = -\frac{1}{16\pi^2}\Bigg[\left(\tfrac{51}{16}g_3^4 - \tfrac{9}{8}g_3^2 g_3'^2 - \tfrac{5}{16}g_3'^4 + 9\lambda_3 g_3^2 + 3\lambda_3 g_3'^2 - 12\lambda_3^2\right)L$$
-   $$\qquad\qquad + 4.9941\,g_3^4 - 0.88600\,g_3^2 g_3'^2 + \left(0.00932 + \frac{1.66290}{\gamma^2}\right)g_3'^4 + 5.2153\,\lambda_3 g_3^2 + 1.7384\,\lambda_3 g_3'^2\Bigg].$$
+2. **Sextic coupling.**
+   $$
+   c_{6,L}=c+\frac{204c^2}{F}L .
+   $$
 
-*(When expanded in renormalized $\lambda_3(\mu)$ instead of bare $\lambda_L$, $(-6)(-12) - 36 = \mathbf{+36\,c_{6,3}\,I_a(0)^2 = +2.299427\,c_{6,3}/a^2}$, matching an independent $N=4$ normal-ordering derivation and the 4D thermal mass $\frac{1}{4}c_6 T^4 = 36 c_6 (T^2/12)^2$ in `2601.05793` App. A.2.)*
+3. **Quartic coupling.**
+   $$
+   \lambda_L=\lambda-12c_{6,L}I+\delta\lambda^{(2)},\qquad
+   \delta\lambda^{(2)}=-\frac{c}{F}\left[(2A-96\lambda)L+2AD\right].
+   $$
 
-### Verification summary (all assertions pass, exit code 0)
-- **SymPy diagram & normal-ordering checks** ([`derive_and_verify_counterterms.py`](derive_and_verify_counterterms.py), [`counterterm_results.json`](counterterm_results.json)):
-  - Reproduces `hep-lat/9705003` Eq. (`pdpnum`) (`0.667964` vs `0.66796(1)`) and Eq. (`y`) (`4.99412`, `5.21526`, `1.73842`).
-  - All $I_a(0)\cdot dI(m_i)$ terms (both $-m_i/(4\pi)$ and $-\xi_I a m_i^2/(4\pi)$) cancel identically between `(ss)` and `(s_m + s_lam)`.
-  - `(sss)` reproduces `+12\lambda_3^2`, `+96 c_{6,3}\lambda_3`, and `+204 c_{6,3}^2` (`2510.26878` `eq:counterterms`).
-  - Explicit $4\times 4$ real $\mathrm{SU}(2)\times\mathrm{U}(1)$ mass-eigenstate basis ($W^\pm, Z, \gamma$) gives $C_W + C_Z + C_\gamma = (\frac{3}{4}g_3^2 + \frac{1}{4}g_3'^2)\mathbf{1}_4$ — **zero** $g_3^2 g_3'^2$ cross term in $\delta\lambda_L$.
-  - **All 6 SymPy RG-invariance checks equal 0 identically** ($\mu\frac{dc_{6,L}}{d\mu}\big|_{c_6^2}=0$, $\mu\frac{d\lambda_L}{d\mu}\big|_{I_a^0 c_6, I_a c_6^2}=0$, $\beta_{m_3^2}+\mu\frac{dm_L^2}{d\mu}\big|_{I_a^0}=0$, $\mu\frac{dm_L^2}{d\mu}\big|_{I_a c_6, I_a^2 c_6^2}=0$), with $\mu\frac{dm_L^2}{d\mu}\big|_{I_a c_6^2}$ purely 4-loop order.
-- **Direct 3D lattice FFT verification of the finite $(\frac{\Sigma^2}{4}-\delta)$ term in $\delta\lambda_L$** ([`verify_lattice_integrals_fft.py`](verify_lattice_integrals_fft.py), [`lattice_fft_results.json`](lattice_fft_results.json)):
-  - Exact lattice trigonometric identities for both `(vss)` ($J$) and `(vs)` ($K$) with distinct $m_a=0.17, m_b=0.23, m_T=0.29$ hold to machine precision ($|J-J_{\rm id}|=2.78\times 10^{-17}$, $|K-K_{\rm id}|=1.39\times 10^{-17}$).
-  - Direct $N=64$ small-mass finite-difference extraction with distinct $(m_a, m_b=0.85 m_a, m_T=1.35 m_a)$ extrapolates as $ma\to 0$ to $\frac{\Sigma^2}{4}=2.5263$ (exact `2.5216`), $\delta=1.9466$ (exact `1.9421`), and $\frac{\Sigma^2}{4}-\delta = 0.5797$ (exact `0.5795`).
-  - Resulting finite coefficients in $\delta\lambda_L$:
-    - $c_{6,3} g_3^2$: $-18(\frac{\Sigma^2}{4}-\delta)/(16\pi^2) = \mathbf{-0.066052}$ (FFT: `-0.066079`, **0.04%** agreement).
-    - $c_{6,3} g_3'^2$: $-6(\frac{\Sigma^2}{4}-\delta)/(16\pi^2) = \mathbf{-0.022017}$ (FFT: `-0.022026`, **0.04%** agreement).
+4. **Mass parameter.** Evaluate the known super-renormalizable two-loop mass term $R$ with the **renormalized quartic $\lambda_3(\mu)$** in both its logarithmic and finite parts. In this mass relation, **$\lambda_L$ enters only the $I$ term and $c_{6,L}$ only the $I^2$ term**. Item 3 already accounts for the dependence of $\lambda_L$ on $c_{6,L}$.
+   $$
+   m_L^2=m_3^2(\mu)-\left(\tfrac32g_3^2+\tfrac12g_3'^2+6\lambda_L\right)I
+         -36c_{6,L}I^2+R\big(\lambda_3(\mu)\big).
+   $$
+   Here $R(t)=\delta m_{\rm sr}^{2,(2)}(t)$ is **only the two-loop part** of [Laine and Rajantie, Eqs. (33)–(34)](https://arxiv.org/pdf/hep-lat/9705003#page=12),
+   $$
+   \begin{aligned}
+   R(t)&=-\frac{(P+A t-12t^2)L+K+A tD}{F},\\
+   P&=\tfrac{51}{16}g_3^4-\tfrac98g_3^2g_3'^2-\tfrac5{16}g_3'^4,\\
+   K&\simeq4.9941g_3^4-0.88600g_3^2g_3'^2+
+     (0.00932+1.66290/\gamma^2)g_3'^4 .
+   \end{aligned}
+   $$
+   The cited theory has $c=0$. The choice of quartic when $c\ne0$ is part of the prescription here. The script evaluates $K$ from the lattice constants in Eq. (33), and $A t D\simeq(5.2153g_3^2+1.7384g_3'^2)t$.
 
----
+At **strict two-loop order**, inserting only the one-loop quartic shift in the mass tadpole yields
+$$
+m_L^2=m_3^2(\mu)-\left(A/6+6\lambda\right)I
+       +36c I^2+R(\lambda)+O(\hbar^3).
+$$
+The coefficient is $(-6)(-12)-36=+36$, or $+2.299427\,c/a^2$ for the whole sextic term. For $c=0$ the expression reduces to Eq. (33) of Laine and Rajantie. Since $R$ starts at two loops and $\lambda_L-\lambda$ at one, inserting $\lambda_L$ into $R$ would first change the result at **three** loops.
 
-## 2. Sign Typo Confirmed in `2510.26878` Appendix B (`app:g1`)
+### Scale check for the mass
 
-Source TeX lines `2510.26878/main.tex` L610–644 state the same convention $I_2^{-1} = 64\pi^2\epsilon$ and Lagrangian as `eq:counterterms` (L222–243), confirmed verbatim by exact same-sign $3:1$ matches for super-renormalizable $\delta m_3^2$ (`-9 g_3^2\lambda_3` vs `-3 g_3'^2\lambda`, matching `hep-lat/9705003` Sec. 5.2), `c_{\phi^4 D^2}^{(1)}\lambda` (`-42` vs `-14`), and `c_{\phi^2 W^2/B^2}\lambda` (`-72` vs `-24`). No sign convention difference in $g_3'$, $D_i\Phi$, or $I_2$ can flip the sign of $g_3'^2 > 0$.
+Keep $a,g_3^2,g_3'^2$ fixed and let a dot denote the total derivative with respect to $\ln\mu$. Use the running at the orders considered here,
+$$
+\dot L=-1,\quad
+\beta_c=204c^2/F,\quad
+\beta_\lambda=-c(2A-96\lambda)/F,\quad
+\beta_{m_3^2}=-(P+A\lambda-12\lambda^2)/F .
+$$
+The explicit $L$ in $R(\lambda)$ cancels $\beta_{m_3^2}$ at $c=0$. To isolate the $c/a$ contribution, collect terms proportional to $cI$. The running of $c$ starts at $c^2$, and $R(\lambda)$ contains no $I$. The only candidate is therefore
+$$
+\left.\dot m_L^2\right|_{cI}
+=-6I\left[\beta_\lambda+\frac{c}{F}(2A-96\lambda)\right]=0 .
+$$
+The second term in brackets comes from differentiating $\delta\lambda^{(2)}$ in item 3.
 
-Yet in the pure Abelian-type `(vss)` gauge-insertion terms (where $(C_2)_{aa} = \frac{3}{4}g_3^2 + \frac{1}{4}g_3'^2$ strictly enforces a positive $3:1$ ratio):
-- L639 prints $I_2^{-1}\delta\lambda \supset \mathbf{+6\,c_{\phi^6} g_3'^2}$ vs L232 $-18\,c_{\phi^6} g_3^2$ $\longrightarrow$ **should be $-6\,c_{\phi^6} g_3'^2$**.
-- L644 prints $I_2^{-1}\delta c_{\phi^6} \supset \mathbf{+10\,c_{\phi^8} g_3'^2}$ vs L243 $-30\,c_{\phi^8} g_3^2$ $\longrightarrow$ **should be $-10\,c_{\phi^8} g_3'^2$**.
+For a control, **change only** the argument of $R$ in item 4. The difference, control minus prescribed mass, is
+$$
+\Delta=R(\lambda_L)-R(\lambda)
+=-\frac{\lambda_L-\lambda}{F}
+ \left\{\left[A-12(\lambda_L+\lambda)\right]L+AD\right\}.
+$$
+To order $cI$, $\lambda_L-\lambda$ contributes $-12cI$. Consequently
+$$
+\left.\Delta\right|_{cI}=\frac{12cI}{F}\big[(A-24\lambda)L+AD\big],
+\qquad
+\left.\dot\Delta\right|_{cI}=-\frac{12cI}{F}(A-24\lambda).
+$$
+The latter is the uncancelled scale dependence in the control. At this order the derivative tests the coefficient of $L$ alone. The numerical comparison in Section 4 also tests the finite part. Neither check fixes the remaining higher-loop mass terms.
 
-*(Additional pattern verified in `#94`: `app:g1` also flips sign relative to the $3:1$ ratio with `eq:counterterms` in `c_{\phi^4 D^2}^{(1)} g_3'^2` at L625 [`-5/3` vs `+5`], L633 [`+3` vs `-9`], and L643 [`+33` vs `-99`] — unambiguous since $|\phi|^2\square|\phi|^2$ is a gauge singlet; `eq:counterterms` L241/243 has `g_2^2` for `g_3^2`, `app:g1` L640 writes `15/6` for `5/2`, and `app:rgb` L580 prints `-84` vs L354 `-114`.)*
+### Origin of the sextic terms
 
----
+Write $\phi_0=v+h$ and denote derivatives of $V_0$ at this background by $V_{i_1\cdots i_n}$. The radial and three transverse eigenvalues of the **potential** Hessian are
+$$
+M_h^2=m_3^2+3\lambda v^2+\tfrac{15}{4}c v^4,\qquad
+M_G^2=m_3^2+\lambda v^2+\tfrac34 c v^4 .
+$$
+Their sum $4m_3^2+6\lambda v^2+6cv^4$ multiplies $I/2$ in the one-loop scalar potential difference. Cancelling the $v^2$ and $v^4$ pieces gives $-6\lambda I$ and $-12cI$ in the mass and quartic.
 
-## 3. Three-Loop Non-Super-Renormalizable Divergences & Basketball $B_3$
+At two loops the scalar figure-eight contributes $\sum_{ij}V_{iijj}I^2/8=(6\lambda+18cv^2)I^2$. The one-loop scalar counterterm insertion contributes $-(12\lambda+36cv^2)I^2$. The terms with one factor $I$ and one mass-dependent tadpole remainder cancel for each scalar. Cancelling the net $-18cv^2 I^2$ gives the $+36cI^2$ mass term in the strict expansion. The scalar sunset difference is
+$$
+-\frac{L}{12F}\sum_{ijk} V_{ijk}^2
+=-\frac{L}{F}\left(6\lambda^2v^2+24c\lambda v^4+\tfrac{51}{2}c^2v^6\right).
+$$
+The opposite coefficients in the potential, with the $1/2,1/4,1/8$ normalizations, account for the $12\lambda^2,96c\lambda,204c^2$ terms multiplying $L/F$.
 
-Because $c_{6,3}$ is marginal in 3D, divergences do **not** end at 2 loops:
-- **Naive expansion in $\lambda_3(\mu)$ fails badly:** Dropping $-6\,\delta\lambda_L(\hbar^2)\,I_a(0)$ leaves a factorizable 3-loop $\frac{\ln(6/a\mu)}{a}$ mass shift of $+64.05\times 10^{-3}g_3^4$ (**$+27.0\%$ of $y$**) at $\Lambda=670, T=89.65, ag_3^2=0.25$, diverging to **$+65.5\%$ of $y$** at $ag_3^2=0.125$. Using **bare $\lambda_L$ and $c_{6,L}$** in Section 1 eliminates both $\frac{\ln(a\mu)}{a}$ divergences identically.
-- **Irreducible pure-scalar 3-loop basketball** ($B_3 = a^4\sum_x G(x)^4$, SymPy-verified symmetry factors $\delta m_L^2 = +72 c_{6,3}\lambda_3 B_3/a$ and $\delta\lambda_L = +324 c_{6,3}^2 B_3/a$, zero $\delta m_L^2(c_{6,3}^2)$ at 3 loops):
+The sextic creates no gauge vertex. At order $c g_3^2$ or $c g_3'^2$ the local gauge contribution comes from the scalar mass dependence of the gauge–scalar seagull and sunset. The scalar-mass coefficient of the seagull is $\Sigma^2/4$ and the sunset gives $L-\delta$, in units of $1/F$ times the quadratic gauge generator. See [Laine, Eqs. (57), (63) and (68)](https://arxiv.org/pdf/hep-lat/9504001#page=12) for the $\mathrm{SU}(2)$ reduction. With the couplings included in the real antisymmetric generators $T_b$, the contraction $-\sum_b T_b^2=C\,\mathbf 1_4$ gives
+$$
+C=\tfrac34g_3^2+\tfrac14g_3'^2=A/12,\qquad
+\left.\Delta V_{\rm gauge}\right|_{\lambda,c}
+=\frac{C}{F}(6\lambda v^2+6cv^4)(L+D).
+$$
+This reproduces $-A\lambda(L+D)/F$ in the mass and gives $-2Ac(L+D)/F$ in the quartic.
+
+[The symbolic calculation](derive_and_verify_counterterms.py) checks these contractions, the $O(4)$ normal-ordering coefficient, the loop expansion and the scale derivatives. [The FFT calculation](verify_lattice_integrals_fft.py) tests the lattice integrals separately. With generic unequal dimensionless masses $0.17,0.23,0.29$ at $N=48$ the seagull and sunset trigonometric identities agree to within $10^{-13}$. The $N=64$ finite-difference check fits a quadratic to four masses with $m_b/m_a=0.85$ and $m_T/m_a=1.35$. The extrapolated $\Sigma^2/4$ and $\delta$ are $2.5263$ and $1.9466$, giving $D_{\rm fit}=0.5797$ versus $0.5795$ from the tabulated constants. The fitted combination benefits from cancellation. These fixed-volume fits are numerical checks, and the matching uses the published constants. The raw results are in [lattice_fft_results.json](lattice_fft_results.json).
+
+## 2. Hypercharge sign in the quartic
+
+The gauge contraction above fixes the relative sign of the two gauge terms in $\beta_\lambda$. The $\mathrm{SU}(2)$ sextic contribution in [Chala, Dashko and Guedes, Eq. (6)](https://arxiv.org/pdf/2510.26878#page=4) is $-18c g_3^2$ in their pole normalization. [Equation (B2)](https://arxiv.org/pdf/2510.26878#page=11) prints $+6c g_3'^2$. The same scalar mass insertion is weighted by $3g_3^2/4$ and $g_3'^2/4$ for the two groups. This yields **$-6c g_3'^2$** for the hypercharge term, the sign used in Section 1. The known mass terms $-9\lambda g_3^2$ and $-3\lambda g_3'^2$ check the relative sign and normalization. For the analogous insertion of $c_8|\Phi|^8$, the script obtains $-(30g_3^2+10g_3'^2)c_8$ in the sextic counterterm, also differing in the Abelian sign from Eq. (B2). The matching and benchmarks set $c_8=0$.
+
+## 3. Higher-order terms and limitations
+
+Since $c$ is dimensionless in three dimensions, the two-loop matching leaves higher-loop sensitivity to the cutoff. In particular, inserting $\delta\lambda^{(2)}$ from item 3 in the $I$ term of item 4 generates the factorizable contribution
+$$
+-6 I\delta\lambda^{(2)}=\frac{6cI}{F}\left[(2A-96\lambda)L+2AD\right].
+$$
+The $L$ term supplies the scale cancellation in Section 1. It is **already included** when using $\lambda_L$ in that tadpole. The $I^2$ term likewise uses $c_{6,L}$ from item 2. The prescription keeps $R$ evaluated at $\lambda_3(\mu)$ throughout.
+
+A separate three-loop scalar diagram has four propagators between two vertices (the basketball). Write $B_3=a^4\sum_x G(x)^4$ for its **dimensionless** lattice sum, with $G$ the scalar propagator of mass dimension one. The dimensionful integral is $B_3/a$. Contracting the two fourth derivatives of the interaction with factors $-1/24$ for unlike vertices and $-1/48$ for identical ones gives the counterterm contributions
+$$
+\delta m^2_{\rm bsk}=72c\lambda B_3/a,\qquad
+\delta\lambda_{\rm bsk}=324c^2 B_3/a .
+$$
+The following sums use periodic boxes in lattice units with the massless zero mode omitted.
 
 | Lattice $N$ (massless periodic) | $B_3$ | $G(0)^4$ | $B_3 - G(0)^4$ |
 |---:|---:|---:|---:|
@@ -84,49 +145,69 @@ Because $c_{6,3}$ is marginal in 3D, divergences do **not** end at 2 loops:
 | 80 | 0.0044312 | 0.0039006 | 0.0005306 |
 | 96 | 0.0044852 | 0.0039300 | 0.0005552 |
 
-  Small-mass infinite-volume extrapolation ($N=96$, $ma \in [0.08, 0.25]$, $ma\,N \ge 7.7$) gives **$B_3(0) = 0.004824/a$** ($G_\infty(0)^4 = 0.004080$, non-local $= 0.000744$), with fitted $ma\ln(ma)$ slope `+0.001967` vs analytic $+4/(64\pi^3) = +0.002016$ (2.4% match; independently cross-checked in `#94` at $N=128$: $0.004820/a$, slope `0.001938`, and 4-param $N=96$: $0.004817/a$).
-  At $\Lambda=670, T=89.65, ag_3^2=0.25$ (note `derive_and_verify_counterterms.py` uses `B3 = 0.004826` from the earlier $N=80$ fit vs `0.004824` at $N=96$, a $0.04\%$ difference): $\delta y_{\text{bsk}} = -0.00318$ (**$-1.34\%$** of $y=0.2371$) and $\delta(\lambda/g_3^2)_{\text{bsk}} = +0.001342$ (**$+0.86\%$** of $x=0.1561$).
-- **Remaining uncomputed irreducible 3-loop terms:** $\mathcal{O}(c_{6,3}(g_3^2, g_3'^2)/a)$ (same parametric size as the finite factorizable term $+0.00648 g_3^4$, i.e. **few-% of $y$** at $ag_3^2=0.25$), which grow as $1/a$ as $a\to 0$.
+A separate fit on $N=96$ uses six nonzero masses $z=ma$ from $0.08$ to $0.25$ and the basis $1,z\ln z,z$. The intercept is $0.00482361$ and the $z\ln z$ coefficient is $0.001967$ (long-distance estimate $4/(64\pi^3)=0.002016$). Section 4 uses the rounded intercept $B_3=0.004824$. This is a finite-box estimate without a controlled infinite-volume error.
 
----
+The scalar diagram is displayed separately from the prescription in Section 1. Other contributions, including three-loop gauge–sextic terms of order $c g_3^2/a$ and $c g_3'^2/a$ and four-loop terms of order $c^2/a^2$, are outside the calculation. The scale cancellation alone gives no bound on their coefficients.
 
-## 4. Counterterm Hierarchy at Matched SMEFT Benchmarks
+## 4. Mass prescription at the benchmark
 
-Representative table at $\Lambda = 670\text{ GeV}, T = 89.65\text{ GeV}$ (ultrasoft, $\mu=g_3^2$, $x=0.1561, y=0.2371, x'=0.3097, c_{6,3}=0.01465$; full 4-benchmark tables in [`counterterm_results.json`](counterterm_results.json)):
+Use the original counterterm table's fixed inputs for $\Lambda=670$ GeV, $T=89.65$ GeV, with $\mu=g_3^2$,
+$$
+x=-\lambda_3(\mu)/g_3^2=0.1561,\qquad
+y=m_3^2(\mu)/g_3^4=0.2371,\qquad
+x'=g_3'^2/g_3^2=0.3097,\qquad c=0.01465.
+$$
+These are illustrative 3D inputs. Section 5 reports the separate dimensional-reduction calculation at $\bar\mu_3=g^2 T$, which gives $y=0.23704193$ for this temperature. The percentage below uses the original table's $0.2371$.
 
-| $ag_3^2$ | $\delta\lambda_L^{(1)}/g_3^2$ | $\delta\lambda_L^{(2,\text{log})}/g_3^2$ | $\delta\lambda_L^{(2,\text{fin})}/g_3^2$ | $\delta c_{6,L}^{(2)}/c_{6,3}$ | $\delta m_L^{2(2,c_6)}/g_3^4$ | $\delta m_L^{2(3,\text{fac,log})}/g_3^4$ (% $y$) | $\delta m_L^{2(3,\text{bsk})}/g_3^4$ (% $y$) |
+At $ag_3^2=0.25$, the inputs give $I/g_3^2=1.01092404$, $L=3.26654383$ and $c_{6,L}=0.01555568$. To reproduce the substitution test, use the **full** item 3 expression for $\lambda_L$ in both calculations. In particular it includes $-12(c_{6,L}-c)I/g_3^2=-0.01098687$ in addition to the strict one- and two-loop quartic shifts. This gives $\lambda_L/g_3^2=-0.35643409$.
+
+With $\gamma=1$, varying just the argument of $R$ gives the following values. The digits shown allow the calculation at fixed inputs to be checked.
+
+| Argument of the known two-loop term | $R/g_3^4$ | $m_L^2/g_3^4$ | $cI$ part of $(d m_L^2/d\ln\mu)/g_3^4$ |
+|---|---:|---:|---:|
+| $\lambda_3(\mu)$ (prescription) | $-0.04521449$ | $0.10861835$ | $0$ |
+| $\lambda_L$ (control only) | $+0.02871885$ | $0.18255169$ | $-0.01539079$ |
+
+Thus $\Delta/g_3^4=+0.07393334$, or **$+31.18\%$ of $y$**, for the full substitution of item 3 into $R$. The $L$ and finite parts contribute $+0.06663408$ and $+0.00729926$, respectively. The pure gauge polynomial $K$ cancels. The term proportional to $cI$ alone gives $+0.05675001$, or $+23.94\%$ of $y$. The larger figure includes higher powers from the unexpanded expressions. These are shifts in a bare mass parameter, with the renormalized $y$ fixed. Neither percentage measures an error in the bounce exponent.
+
+Run [derive_and_verify_counterterms.py](derive_and_verify_counterterms.py) to reproduce the symbolic projections and the numerical test (see `mass_rg_check` and `mass_prescription_check` in [counterterm_results.json](counterterm_results.json)). The script checks the mass subtraction against the factored difference in Section 1.
+
+[An independent numerical check](verify_mass_prescription.py) evaluates Eq. (33) directly in decimal arithmetic. It extracts the $cI$ contribution to the scale derivative by symmetric differences in $\ln\mu$ and in two auxiliary multipliers of $c$ and $I$. The latter vary the explicit powers while keeping $a$ fixed in $L$.
+
+### Counterterm hierarchy
+
+The entries below are individual contributions in units of $g_3^2$ for the quartic and $g_3^4$ for the mass. Split $\delta\lambda^{(2)}$ into the pieces proportional to $L$ and $D$ in item 3. The three-loop $L$ contribution to the mass comes from $-6 I\delta\lambda^{(2)}$ in the **prescribed** tadpole. Its $27.0\%$ entry and the $31.18\%$ substitution test compare different quantities. The last column estimates the separate basketball diagram in Section 3. Mass percentages in parentheses are relative to $y$.
+
+| $ag_3^2$ | $-12cI$ | $\delta\lambda^{(2)}$ from $L$ | $\delta\lambda^{(2)}$ from $D$ | $(c_{6,L}-c)/c$ | $36c I^2$ | Mass from $L$ at three loops | $\delta m^2_{\rm bsk}$ |
 |---:|---:|---:|---:|---:|---:|---:|---:|
-| 0.125 | $-0.35544$ | $-0.012800$ | $-0.001068$ | $+7.494\%$ | $+2.1559$ | $+0.15528$ ($+65.5\%$) | $-0.00636$ ($-2.68\%$) |
+| 0.125 | $-0.35544$ | $-0.012800$ | $-0.001068$ | $+7.494\%$ | $+2.1559$ | $+0.15528$ ($+65.5\%$) | $-0.00635$ ($-2.68\%$) |
 | 0.250 | $-0.17772$ | $-0.010559$ | $-0.001068$ | $+6.182\%$ | $+0.5390$ | $+0.06405$ ($+27.0\%$) | $-0.00318$ ($-1.34\%$) |
 | 0.350 | $-0.12694$ | $-0.009472$ | $-0.001068$ | $+5.545\%$ | $+0.2750$ | $+0.04104$ ($+17.3\%$) | $-0.00227$ ($-0.96\%$) |
 | 0.500 | $-0.08886$ | $-0.008319$ | $-0.001068$ | $+4.870\%$ | $+0.1347$ | $+0.02523$ ($+10.6\%$) | $-0.00159$ ($-0.67\%$) |
 
----
+## 5. Perturbative benchmarks and the open test
 
-## 5. Matched SMEFT Bounce Benchmarks & Compute Feasibility
+[The benchmark script](smeft_benchmarks.py) uses tree-level four-dimensional input matching, the dimensional-reduction expressions of [Liu, Qin and Bian, Appendix A.2](https://arxiv.org/pdf/2601.05793#page=31), and the perturbative bounce prescription of [Liu, Qin and Bian](https://arxiv.org/pdf/2512.05565). The four-dimensional scale is $\bar\mu=T$ and the three-dimensional scale is $\bar\mu_3=g^2 T$, where $g$ is the input four-dimensional gauge coupling. The examples assume that the temporal gauge fields can be integrated out. They omit one-loop pole matching of the four-dimensional inputs.
 
-Computed in [`smeft_benchmarks.py`](smeft_benchmarks.py) ([`smeft_benchmark_results.json`](smeft_benchmark_results.json)) from `2601.05793` App. A.2 (tree-level 4D matching from PDG central inputs, $\bar\mu=T, \bar\mu_3=g^2 T$; 1-loop 4D pole matching in `2601.05793` shifts $T_c$ upward by $\sim 4$–$9$ GeV) and `2512.05565` Eqs. (`eq:B0`), (`eq:B1`), (`znlo`). Verified: `2601.05793` L1490 $\xi\to 0$ equals `2512.05565` $Z_{\rm NLO} = -\frac{11(2g+\sqrt{g^2+g'^2})}{48\pi\phi}$ identically, and $|\mathcal{B}(\xi=1)-\mathcal{B}(\xi=0)| = 3.54\times 10^{-5}$ at $(\Lambda=570, T=75)$. *(Note: `smeft_benchmarks.py`'s `dx=0.02` shooting step leaves a benign $\sim 0.06\%$ [$-0.024$ to $-0.044$] tail-cutoff offset in $\mathcal{B}_{1,Z}$ relative to `solve_ivp` `rtol=1e-12` in `#94`, e.g. at $(\Lambda=670, T=89.65)$: exact $\mathcal{B}=44.827$ vs `44.853`, `noU1`: `51.837` vs `51.863`.)*
+For the radial leading-order profile $\phi_b$, with $\phi_b'(0)=0$ and $\phi_b(\infty)=0$, the script integrates
+$$
+\begin{aligned}
+B_0 &=4\pi\int_0^\infty r^2 dr\left[\tfrac12(\phi_b')^2+V_{\rm LO}(\phi_b)-V_{\rm LO}(0)\right],\\
+B_1 &=4\pi\int_0^\infty r^2 dr\left[\tfrac12 Z_{\rm NLO}(\phi_b)(\phi_b')^2+V_{\rm NLO}(\phi_b)-V_{\rm NLO}(0)\right].
+\end{aligned}
+$$
+The wave-function term in $B_1$ is a continuum correction distinct from lattice field matching in Section 1. The table gives the original numerical estimates. $\Lambda$ and $T$ are in GeV. The last column is a sensitivity check with $g_3'$ set to zero **after** matching and all other 3D parameters held fixed.
 
-| Benchmark (ultrasoft) | $x$ | $y$ | $c_{6,3}$ | $\mathcal{B}_0$ | $\mathcal{B}_1$ | $\mathcal{B}_0+\mathcal{B}_1$ | $g_3'=0$: $\mathcal{B}_0,\mathcal{B}_1,\mathcal{B}$ (shift) | $R_b g_3^2$ | $m_W/g_3^2$ | $m_h/g_3^2$ | $ag_3^2\le$ ($am\le 0.5$) | $N_s\ge$ |
-|---|---:|---:|---:|---:|---:|---:|---|---:|---:|---:|---:|---:|
-| $\Lambda=570, T=58.88$ ($T_c=82.88$) | 0.3439 | 2.4207 | 0.00712 | 205.4 | $-40.2$ | 165.2 | $211.1, -39.5, 171.6$ ($+3.9\%$) | 1.25 | 3.82 | 5.76 | 0.087 | 86 |
-| $\Lambda=600, T=71.19$ ($T_c=87.19$) | 0.2765 | 1.1498 | 0.01031 | 171.9 | $-44.1$ | 127.7 | $179.8, -43.9, 136.0$ ($+6.4\%$) | 1.84 | 2.86 | 3.94 | 0.127 | 87 |
-| $\Lambda=670, T=93.65$ ($T_c=97.65$) | 0.1520 | 0.3487 | 0.01610 | 238.8 | $-79.9$ | 158.9 | $290.2, -87.8, 202.4$ ($+27.3\%$) | 5.16 | 1.72 | 1.84 | 0.271 | 114 |
-| $\Lambda=670, T=89.65$ ($T_c=97.65$) | 0.1561 | 0.2370 | 0.01465 | 80.4 | $-35.6$ | **44.9** | $87.1, -35.2, \mathbf{51.9}$ ($+15.6\%$) | 2.86 | 1.90 | 2.20 | 0.227 | 76 |
-| $\Lambda=700, T=96.84$ ($T_c=101.84$) | 0.1145 | 0.1416 | 0.01618 | 73.9 | $-37.2$ | **36.7** | $83.2, -36.9, \mathbf{46.3}$ ($+26.4\%$) | 3.80 | 1.59 | 1.69 | 0.296 | 77 |
+| $\Lambda$ | $T$ | $x$ | $y$ | $c_{6,3}$ | $B_0$ | $B_1$ | $B_0+B_1$ | $B_0+B_1$ at $g_3'=0$ |
+|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| 570 | 58.88 | 0.3439 | 2.4207 | 0.00712 | 205.4 | $-40.2$ | 165.2 | 171.6 |
+| 600 | 71.19 | 0.2765 | 1.1498 | 0.01031 | 171.9 | $-44.1$ | 127.7 | 136.0 |
+| 670 | 93.65 | 0.1520 | 0.3487 | 0.01610 | 238.8 | $-79.9$ | 158.9 | 202.4 |
+| 670 | 89.65 | 0.1561 | 0.2370 | 0.01465 | 80.4 | $-35.6$ | 44.9 | 51.9 |
+| 700 | 96.84 | 0.1145 | 0.1416 | 0.01618 | 73.9 | $-37.2$ | 36.7 | 46.3 |
 
-*(Measured `submission/PC-015641/su2higgs_v6.cpp` throughput from `.tmp/PC-015641/*.log`: $\approx 1.30\times 10^{-3}\text{ ms/(site}\cdot\text{sweep)}$ uncontended — `L=16`: 5.3 ms/sw [2.7 min/30k], `L=24`: 18.0 ms/sw [9.0 min/30k], proj. `L=32`: 42.6 ms/sw [21.3 min/30k], `L=48`: 143.8 ms/sw [71.9 min/30k], `L=64`: 340.8 ms/sw [170.4 min/30k], `L=72`: 485.2 ms/sw [242.6 min/30k].)*
+Each column is rounded separately. The original numerical shooting and profile steps are $0.02$ and $0.005$ in the dimensionless radial coordinate. At $(670,89.65)$ they give $B_0+B_1=44.853$. Using a common step of $0.02$, $0.01$ or $0.005$ gives about $44.829$ in each case, with most of the change in the wave-function integral. This illustrates sensitivity to the numerical tail treatment. It does not provide an error bound. The [benchmark data](smeft_benchmark_results.json) also contain scale estimates and illustrative sweep times based on an assumed cost per site. These do not establish a total computational cost.
 
-- **Full continuum $\mathrm{SU}(2)\times\mathrm{U}(1)$+sextic at $T_n$ ($\mathcal{B}\sim 140$, incl. $A_{\rm dyn}$):** **150–400+ core-hours** (infeasible in 8–18 core-hours).
-- **Continuum reduced-barrier ($\mathcal{B}\sim 45$–$52$, $L=36, 52, 72$):** **40–100 core-hours** (infeasible in 8–18 core-hours).
-- **Optional coarse 2-spacing pilot (deferred until `PC-015641` and `PC-015639` finish):** Pure $\mathrm{SU}(2)$+Higgs+sextic ($g_3'=0$, no $A_{\rm dyn}$) at $\Lambda=670, T=89.65$ ($\mathcal{B}_0+\mathcal{B}_1|_{g_3'=0}=51.9$ vs $\mathcal{B}_0=87.1$, `L=32, 48`, $ag_3^2=0.50, 0.35$) fits ~75–90 min on 8–12 cores, with $am_W=0.95, 0.66$ and $am_h=1.10, 0.77$ coarse. Lattice dictionary for extending `su2higgs_v6.cpp`: $\beta_G = \frac{4}{a g_3^2}$, $\beta_R = -\frac{x_L \beta_H^2}{\beta_G} < 0$, $\beta_6 = \frac{c_{6,L}\beta_H^3}{8} > 0$, $\frac{2}{\beta_H} = 6 + a^2 m_L^2 + \frac{4\beta_R}{\beta_H}$ ($|\Phi_c|^2 = \frac{\beta_H}{2a}R^2$). *(Note: `su2higgs_v6.cpp:468` enforces `beta_R > 0`, so any future sextic pilot must replace the local Higgs radial proposal/overrelaxation solver to handle $\beta_R < 0, \beta_6 > 0$.)*
+A test of the perturbative prediction requires lattice measurements of the same $\mathrm{SU}(2)\times\mathrm{U}(1)$ theory with the sextic interaction, at matched parameters and temperatures in the first-order regime. The lattice suppression must be extrapolated to the continuum with volume effects and matching uncertainties controlled. A rate comparison also requires a consistent separation of the exponential and the statistical and real-time dynamical prefactors. The mass check in Section 4 and the perturbative estimates above leave this accuracy question open.
 
----
-
-## Files in `submission/PC-004946/`
-- [`solution.md`](solution.md) — this document.
-- [`derive_and_verify_counterterms.py`](derive_and_verify_counterterms.py) $\to$ [`counterterm_results.json`](counterterm_results.json).
-- [`verify_lattice_integrals_fft.py`](verify_lattice_integrals_fft.py) $\to$ [`lattice_fft_results.json`](lattice_fft_results.json).
-- [`smeft_benchmarks.py`](smeft_benchmarks.py) $\to$ [`smeft_benchmark_results.json`](smeft_benchmark_results.json).
-
-All scripts are standalone (zero `.tmp/` imports), run on **1 CPU core** (`OMP_NUM_THREADS=1`), and exit with code 0.
+See [README.md](README.md) for reproduction commands.
