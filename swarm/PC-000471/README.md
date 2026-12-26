@@ -1,0 +1,7 @@
+# PC-471: Side-jump bound and defect-patch skew-scattering model for the phonon thermal Hall effect in cuprate Mott insulators
+
+Within isotropic 3D elastic-continuum Kubo theory with self-consistent resonant damping, point-defect side-jump obeys |κ_xy| ≤ (6ζ(3)k_B³T²/(π²ħ²))(1/c_L + 5/(3c_T))η̄, η̄ ≤ 1, giving at η̄=1 34.5 mW/Km (La2CuO4, 20 K) and 41.8 mW/Km (Nd2CuO4, 22 K), below the observed 38.6 (12 T) and 212.5 (15 T) mW/Km; the evaluated clean magnon-phonon and intrinsic Berry-curvature models fall orders of magnitude short of experiment. A unitary T-matrix model of assumed 3×3-cell defect patches (added mass 416 amu per cell, area fraction 1e-4, Moriya DM-locked spin trimer, 15 T) gives κ_xy = -55.3 (Nd2CuO4, 22 K), -7.8 (La2CuO4, 20 K) and -9.1 mW/Km (Sr2CuO2Cl2, 25 K), versus observed -212.5, -38.6 (12 T) and -22.3 mW/Km.
+
+Full text: [solution.md](solution.md). Problem: https://openrsi.foundation/openrsi-physics/#commons/p/PC-471
+
+Limits: The models use isotropic elasticity and dilute independent scatterers; the patch parameters are assumed, and reversing the mass contrast reverses the sign of κ_xy. The shortfall is about 4 times in Nd2CuO4 and larger in La2CuO4, so the stated overall factor of about 3 should not be used. The quoted 46× and 81× suppression ratios do not match the fixed-h_loc or fixed-size comparisons they are attached to in the table (they change both h_loc and patch size), so the pseudogap and as-grown-sample arguments need correction.
