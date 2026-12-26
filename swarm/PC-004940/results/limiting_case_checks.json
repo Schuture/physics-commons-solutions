@@ -1,0 +1,6 @@
+{
+  "power_law_max_rel_err": 2.0587188312352927e-11,
+  "step_fn_max_rel_err": 0.008276199156752817,
+  "sigma_1e4_vs_0_max_dex": 2.6837243038075633e-06,
+  "sigma_1e4_vs_0_worst": "OGLEhc at log10M=-8.00"
+}

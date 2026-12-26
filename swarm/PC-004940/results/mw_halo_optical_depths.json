@@ -1,0 +1,70 @@
+{
+  "Alcock_ModelS_flat": {
+    "tau_LMC": 4.4956715273184416e-07,
+    "mean_Dl_kpc": 15.617253736389642,
+    "M_DM_50kpc_1e11Msun": 3.8510737454475037,
+    "M_DM_200kpc_1e11Msun": 17.36337026439023,
+    "v_DM_50kpc_kms": 182.00631627583365,
+    "rho_sun_GeV_cm3": 0.2998102466793169,
+    "tau_ratio_vs_Cautun2020_NFW_rs20": 1.035562838867011
+  },
+  "Cautun2020_NFW_rs20": {
+    "tau_LMC": 4.34128317334858e-07,
+    "mean_Dl_kpc": 15.103293332821108,
+    "M_DM_50kpc_1e11Msun": 3.50833426544771,
+    "M_DM_200kpc_1e11Msun": 9.699998614503473,
+    "v_DM_50kpc_kms": 173.7184816494884,
+    "rho_sun_GeV_cm3": 0.3063290786536372,
+    "tau_ratio_vs_Cautun2020_NFW_rs20": 1.0
+  },
+  "Cautun2020_NFW_rs15": {
+    "tau_LMC": 5.079938559839855e-07,
+    "mean_Dl_kpc": 14.523383429938132,
+    "M_DM_50kpc_1e11Msun": 3.903310990987716,
+    "M_DM_200kpc_1e11Msun": 9.699997480724416,
+    "v_DM_50kpc_kms": 183.23655559774022,
+    "rho_sun_GeV_cm3": 0.3894309916660239,
+    "tau_ratio_vs_Cautun2020_NFW_rs20": 1.1701467877115062
+  },
+  "Jiao2023_B2_Einasto": {
+    "tau_LMC": 4.1797198033269306e-07,
+    "mean_Dl_kpc": 9.031188363706459,
+    "M_DM_50kpc_1e11Msun": 1.4381081861639382,
+    "M_DM_200kpc_1e11Msun": 1.4381081861640788,
+    "v_DM_50kpc_kms": 111.22215907690088,
+    "rho_sun_GeV_cm3": 0.480497552218356,
+    "tau_ratio_vs_Cautun2020_NFW_rs20": 0.962784420280737
+  },
+  "Jiao2023_EdJ_Einasto": {
+    "tau_LMC": 3.9748233568080436e-07,
+    "mean_Dl_kpc": 9.31139870229239,
+    "M_DM_50kpc_1e11Msun": 1.3662362912373691,
+    "M_DM_200kpc_1e11Msun": 1.3662362912373793,
+    "v_DM_50kpc_kms": 108.4072807582894,
+    "rho_sun_GeV_cm3": 0.4236022414395459,
+    "tau_ratio_vs_Cautun2020_NFW_rs20": 0.9155872119123081
+  },
+  "Ou2024_Einasto": {
+    "tau_LMC": 4.028648341734907e-07,
+    "mean_Dl_kpc": 10.474902264865428,
+    "M_DM_50kpc_1e11Msun": 1.8061879395730518,
+    "M_DM_200kpc_1e11Msun": 1.8123002994422999,
+    "v_DM_50kpc_kms": 124.6456168764804,
+    "rho_sun_GeV_cm3": 0.4525516421216944,
+    "tau_ratio_vs_Cautun2020_NFW_rs20": 0.9279856164341092
+  },
+  "published_mroz2024": {
+    "Cautun2020": {
+      "tau_LMC": 4.4e-07,
+      "mean_Dl_kpc": 12.5
+    },
+    "Jiao2023_B2": {
+      "tau_LMC": 4.2e-07,
+      "mean_Dl_kpc": 7.6
+    },
+    "Ou2024": {
+      "tau_LMC": 4.1e-07,
+      "mean_Dl_kpc": 8.5
+    }
+  }
+}

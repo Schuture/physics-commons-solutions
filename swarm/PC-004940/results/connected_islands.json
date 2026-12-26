@@ -1,0 +1,76 @@
+{
+  "fmax_A0_pre2026": {
+    "n_islands": 1,
+    "total_area_dex_sig": 9.2925,
+    "islands": [
+      {
+        "id": 1,
+        "mono_lo_Msun": 4.168693834703022e-17,
+        "mono_hi_Msun": 4.5708818961470315e-11,
+        "mono_lo_g": 8.289322629491918e+16,
+        "mono_hi_g": 9.089061524031487e+22,
+        "max_sigma": 2.4000000000000004,
+        "Mc_at_max_sigma_Msun": 5.754399373369942e-13,
+        "area_dex_sig": 9.2925
+      }
+    ]
+  },
+  "fmax_A0": {
+    "n_islands": 1,
+    "total_area_dex_sig": 9.0355,
+    "islands": [
+      {
+        "id": 1,
+        "mono_lo_Msun": 5.4954087385757763e-17,
+        "mono_hi_Msun": 4.5708818961470315e-11,
+        "mono_lo_g": 1.0927455414395774e+17,
+        "mono_hi_g": 9.089061524031487e+22,
+        "max_sigma": 2.4000000000000004,
+        "Mc_at_max_sigma_Msun": 5.754399373369942e-13,
+        "area_dex_sig": 9.0355
+      }
+    ]
+  },
+  "fmax_A1": {
+    "n_islands": 1,
+    "total_area_dex_sig": 8.0235,
+    "islands": [
+      {
+        "id": 1,
+        "mono_lo_Msun": 5.4954087385757763e-17,
+        "mono_hi_Msun": 4.5708818961470315e-11,
+        "mono_lo_g": 1.0927455414395774e+17,
+        "mono_hi_g": 9.089061524031487e+22,
+        "max_sigma": 2.4000000000000004,
+        "Mc_at_max_sigma_Msun": 5.754399373369942e-13,
+        "area_dex_sig": 8.0235
+      }
+    ]
+  },
+  "fmax_A2": {
+    "n_islands": 2,
+    "total_area_dex_sig": 6.5375000000000005,
+    "islands": [
+      {
+        "id": 1,
+        "mono_lo_Msun": 5.4954087385757763e-17,
+        "mono_hi_Msun": 5.011872336272059e-16,
+        "mono_lo_g": 1.0927455414395774e+17,
+        "mono_hi_g": 9.9659577845069e+17,
+        "max_sigma": 1.125,
+        "Mc_at_max_sigma_Msun": 5.623413251902732e-16,
+        "area_dex_sig": 0.726
+      },
+      {
+        "id": 2,
+        "mono_lo_Msun": 3.8018939632047575e-14,
+        "mono_hi_Msun": 4.5708818961470315e-11,
+        "mono_lo_g": 7.559952089013764e+19,
+        "mono_hi_g": 9.089061524031487e+22,
+        "max_sigma": 2.4000000000000004,
+        "Mc_at_max_sigma_Msun": 5.754399373369942e-13,
+        "area_dex_sig": 5.8115000000000006
+      }
+    ]
+  }
+}
