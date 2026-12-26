@@ -1,13 +1,9 @@
-// Exact Overlapping-Window Replica-Exchange Umbrella Sampling + Wolff cluster MC
-// for 2D annealed site-diluted p-state clock (p>0) & continuous XY (p==0).
-// W overlapping density windows [lo_w, hi_w] span [rmin, rmax].
-// Within each window w: exact canonical ensemble at (T, mu_ref) restricted to N_occ in [lo_w, hi_w]
-//   plus an optional gentle linear tilt beta_w * N_occ (auto-tuned during warmup from window slope!)
-//   so the density distribution inside each narrow window is nearly flat!
-// Between adjacent windows (w, w+1): exact Metropolis swap whenever BOTH N_w and N_{w+1} lie in overlap!
-// Output: exact per-window histograms h[w][N] + observable sums (E_bond, m, m2, m4, beta*Upsilon, cos_p^2,4)
-//         + 10 block histograms for exact jackknife error bars + 1st-half/2nd-half consistency check!
-// In Python, exact MBAR/WHAM stitches h[w][N] into ln Z(N) across ALL [nmin, nmax] with ZERO barriers!
+// Replica-exchange umbrella sampling of the annealed diluted clock or XY model.
+// Each window restricts the occupied-site count to [lo_w, hi_w]. Warm-up
+// adapts the chemical potentials, which stay fixed during measurement.
+// Data files contain the window histograms, observable sums and ten time
+// blocks of counts for jackknife analysis. Sampling and reweighting errors
+// are possible even when adjacent windows overlap.
 
 #include <cmath>
 #include <cstdint>
@@ -54,7 +50,7 @@ struct WinRep {
             if (p > 0) k[i] = 0; else theta[i] = 0.0;
         }
         N_occ = 0;
-        // Fill as a compact block (less metastable interface than random at high density!)
+        // Start with a compact occupied block.
         for (int i = 0; i < target && i < N; ++i) { eta[i] = 1; N_occ++; }
         // Randomize positions if low density
         if (target < N / 2) {
@@ -96,6 +92,8 @@ struct WinRep {
             if (rng.uniform() < 0.5) {
                 if (eta[i] == 0) {
                     if (N_occ + 1 <= hi) {
+                        // A uniform insertion angle implements the normalized
+                        // angular measure (the empty angle integrates to one).
                         int kn = (p > 0) ? rng.randint(p) : 0;
                         double tn = (p > 0) ? 0.0 : 2.0 * PI * rng.uniform();
                         double cx = (p > 0) ? ctab[kn] : std::cos(tn);
@@ -245,7 +243,7 @@ int main(int argc, char **argv) {
     int nmin = std::max(0, (int)std::floor(rmin * N));
     int nmax = std::min(N, (int)std::ceil(rmax * N));
     int span = nmax - nmin;
-    // Overlapping windows: step = span / (W + 0.6), width = 1.65 * step (so overlap ~ 40% of width!)
+    // Nominal width 1.65 times the step gives about 39% overlap.
     double step_d = (double)span / (W + 0.65);
     double wid_d = 1.65 * step_d;
     std::vector<WinRep> reps;
@@ -258,7 +256,7 @@ int main(int argc, char **argv) {
         reps.back().init_mid(rng);
     }
 
-    // Warmup with gentle auto-tilt so every window fills its full [lo, hi] evenly!
+    // Tune the tilts during warm-up to improve overlap.
     // Auto-tilt: in 5 short rounds, adjust mu_eff of each window to center <N_occ> at (lo+hi)/2.
     for (int r = 0; r < 5; ++r) {
         std::vector<double> sumN(W, 0.0);
@@ -303,7 +301,7 @@ int main(int argc, char **argv) {
         }
     }
 
-    // Production (FIXED mu_eff for EVERY window => 100% exact canonical inside each window!)
+    // Production at fixed chemical potentials, with restricted n in each window.
     const int NBLK = 10;
     int blk_sz = std::max(1, n_meas / NBLK);
     int nbins = nmax - nmin + 1;

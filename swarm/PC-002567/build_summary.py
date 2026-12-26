@@ -1,6 +1,5 @@
-"""Fast parallel aggregator for all PC-002567 umbrella-sampling MC and symmetric Gilt-TNR results."""
+"""Aggregate raw PC-002567 runs in one process. For the posted summaries use refit.py."""
 import os, sys, json, glob
-from concurrent.futures import ProcessPoolExecutor
 import numpy as np
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -61,13 +60,14 @@ def process_one(pref):
 
 
 def main(data_dir, out_json):
+    if os.path.realpath(out_json) == os.path.realpath(os.path.join(os.path.dirname(__file__), "summary_results.json")):
+        raise ValueError("Choose a distinct output name to preserve the posted archive.")
     prefixes = sorted(
-        f[:-4] for f in glob.glob(os.path.join(data_dir, "u_*.umb"))
+        f[:-4] for f in glob.glob(os.path.join(data_dir, "*.umb"))
         if os.path.exists(f[:-4] + ".ublk")
     )
-    print(f"Processing {len(prefixes)} umbrella prefixes on 4 workers...", flush=True)
-    with ProcessPoolExecutor(max_workers=4) as ex:
-        out_pairs = list(ex.map(process_one, prefixes))
+    print(f"Processing {len(prefixes)} umbrella prefixes serially...", flush=True)
+    out_pairs = list(map(process_one, prefixes))
     rows = {k: v for k, v in out_pairs}
     for name, r in sorted(rows.items()):
         h = r["hdr"]
@@ -91,7 +91,7 @@ def main(data_dir, out_json):
     print("\n=== WEIGHTED FITS (ov_min >= 500) ===")
     for (p, T), items in sorted(groups.items()):
         items.sort(key=lambda x: (x[0], x[1]))
-        if len(items) < 2:
+        if len({item[0] for item in items}) < 2:
             continue
         Ls = [x[0] for x in items]
         chis = [x[2]["chi_max"] for x in items]
@@ -118,24 +118,36 @@ def main(data_dir, out_json):
         # Magnetic susceptibility chi_m_eq slope
         cms = [x[2].get("chi_m_eq", np.nan) for x in items]
         cm_slope = float(np.polyfit(np.log(Ls), np.log(cms), 1)[0]) if np.all(np.isfinite(cms)) else np.nan
-        dof = max(1, len(items) - 2)
+        dof = len(items) - 2
+        c_dof = chi2_c / dof if dof else np.nan
+        f_dof = chi2_f / dof if dof else np.nan
         fits[f"p{p}_T{T:.5f}"] = {
             "p": p, "T": T, "Ls": Ls, "names": [x[1] for x in items],
-            "chi_alpha_all": alpha, "chi_alpha_all_err": salpha, "chi_chi2_dof": chi2_c / dof,
+            "chi_alpha_all": alpha, "chi_alpha_all_err": salpha, "chi_chi2_dof": c_dof,
             "chi_alpha_ge32": alpha32, "chi_alpha_ge32_err": salpha32,
             "chi_local_slopes": loc_chi, "chi_m_slope_ols": cm_slope,
             "dF_intercept": a_f, "dF_intercept_err": sa_f,
-            "dF_slope_2bsig": s_f, "dF_slope_err": ss_f, "dF_chi2_dof": chi2_f / dof,
+            "dF_slope_2bsig": s_f, "dF_slope_err": ss_f, "dF_chi2_dof": f_dof,
         }
-        print(f"p={p:2d} T={T:.5f} Ls={Ls}: alpha_all={alpha:.3f}±{salpha:.3f} (c2/d={chi2_c/dof:.2f}) "
+        print(f"p={p:2d} T={T:.5f} Ls={Ls}: alpha_all={alpha:.3f}±{salpha:.3f} (c2/d={c_dof:.2f}) "
               f"a>=32={alpha32:.3f}±{salpha32:.3f} chi_m={cm_slope:.2f} | "
-              f"dF={a_f:.2f}±{sa_f:.2f}+({s_f:+.4f}±{ss_f:.4f})*L (c2/d={chi2_f/dof:.2f}) | loc={ {k:round(v,2) for k,v in loc_chi.items()} }")
+              f"dF={a_f:.2f}±{sa_f:.2f}+({s_f:+.4f}±{ss_f:.4f})*L (c2/d={f_dof:.2f}) | loc={ {k:round(v,2) for k,v in loc_chi.items()} }")
 
     tnr = {}
     for jf in sorted(glob.glob(os.path.join(data_dir, "bis_*.json"))):
         tnr[os.path.basename(jf)[:-5]] = json.load(open(jf))
+    def clean(obj):
+        if isinstance(obj, float) and not np.isfinite(obj):
+            return None
+        if isinstance(obj, list):
+            return [clean(x) for x in obj]
+        if isinstance(obj, dict):
+            return {k: clean(v) for k, v in obj.items()}
+        return obj
+
     with open(out_json, "w") as fp:
-        json.dump({"mc_runs": rows, "fits": fits, "tnr_bisections": tnr}, fp, indent=2)
+        json.dump(clean({"mc_runs": rows, "fits": fits, "tnr_bisections": tnr}),
+                  fp, indent=2, allow_nan=False)
     print(f"\nWrote {out_json} ({os.path.getsize(out_json)} bytes)")
 
 

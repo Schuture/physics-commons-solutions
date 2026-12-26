@@ -1,5 +1,13 @@
-"""Self-contained exact verification checks for PC-002567 code & analytical claims (runs in <5s on 1 core)."""
-import os, sys, itertools
+"""Small-lattice, normalization, WHAM and scaling checks for PC-002567."""
+import argparse
+import csv
+import itertools
+import json
+import os
+import subprocess
+import sys
+import tempfile
+from pathlib import Path
 import numpy as np
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -7,48 +15,30 @@ from sym_gilt import (
     build_diluted_clock_sym, build_diluted_xy_sym, build_blume_capel_sym,
     sym_gilttnr_step, sym_extract_cft,
 )
-from analyze_umbrella_ext import solve_wham
+from analyze_umbrella_ext import load_umb, solve_wham
+from xy_barriers import chain_wham
+from refit import trend_with_log
+from scipy.special import iv
 
 
 def z2x2_from_tensor(T):
-    # Factorized O(d^5) contraction for 2x2 periodic torus:
-    # row transfer matrix M[(r1,r2),(l1,l2)] = sum_{p,q} T[p,r1,q,l1] T[q,r2,p,l2], Z = Tr(M^2).
-    # For d=33, do it via block-diagonal SymTensor directly in z2x2_from_sym if passed!
-    d = T.shape[0]
-    if d <= 10:
-        return float(np.einsum("aebf,cfde,bgah,dhcg->", T, T, T, T).real)
-    T2 = np.einsum("prql,qstp->rstl", T, T)  # (r1,r2,l1,l2) — wait check indices below
-    raise ValueError("Use z2x2_from_sym for large tensors")
+    """Direct contraction for the small discrete cases in this test."""
+    if T.shape[0] > 10:
+        raise ValueError("Use z2x2_from_sym for large tensors")
+    return float(np.einsum("aebf,cfde,bgah,dhcg->", T, T, T, T).real)
 
 
 def z2x2_from_sym(A):
-    """Exact O(d^3) block-symmetric 2x2 torus partition function using sym_gilt contractions."""
-    from sym_gilt import _contract_two
-    from collections import defaultdict
-    T2 = _contract_two(A, A, [0, 2], [2, 0]).transpose((0, 2, 1, 3))
-    p = A.p
-    groups = defaultdict(dict)
-    for qs, arr in T2.blocks.items():
-        qr = (qs[0], qs[1])
-        Q = (qs[0] + qs[1]) % p if p > 0 else qs[0] + qs[1]
-        groups[Q][qr] = arr.shape[0] * arr.shape[1]
-    Z = 0.0
-    for Q, g in groups.items():
-        keys = sorted(g.keys())
-        off, pos = {}, 0
-        for k in keys:
-            off[k] = (pos, pos + g[k])
-            pos += g[k]
-        M = np.zeros((pos, pos), dtype=np.complex128)
-        for qs, arr in T2.blocks.items():
-            qQ = (qs[0] + qs[1]) % p if p > 0 else qs[0] + qs[1]
-            if qQ != Q:
-                continue
-            r0, r1 = off[(qs[0], qs[1])]
-            c0, c1 = off[(qs[2], qs[3])]
-            M[r0:r1, c0:c1] = arr.reshape(r1 - r0, c1 - c0)
-        Z += np.trace(M @ M).real
-    return float(Z)
+    """Trace of a two-site transfer matrix squared on the small torus.
+
+    A dense row contraction fits in memory for these checks (leg size <= 33).
+    Contract the two vertical bonds first. With K[r,l,s,t] equal to
+    sum_{p,q} T[p,r,q,l] T[q,s,p,t], glue right legs to left legs across
+    the two rows. This avoids enumerating a large dictionary of pair blocks.
+    """
+    T = A.to_dense()
+    K = np.tensordot(T, T, axes=([0, 2], [2, 0]))
+    return float(np.einsum("abcd,badc->", K, K).real)
 
 
 def z2x2_brute_clock(beta, mu, p, phantom=True):
@@ -91,6 +81,14 @@ def z2x2_brute_bc(beta, D):
     return float(Z)
 
 
+def xy_2x2_weights(T, D):
+    """Unnormalized weights of n=0,...,4 on the normalized-angle torus."""
+    z = np.exp(-D/T)
+    I = iv(np.arange(33), 2/T)
+    cycle = I[0]**4 + 2*np.sum(I[1:]**4)
+    return np.array([1, 4*z, (2+4*I[0])*z**2, 4*I[0]**2*z**3, cycle*z**4])
+
+
 def test_tensors():
     print("[1] Exact 2x2 torus partition functions (brute force vs sym_gilt tensors):")
     for p, beta, mu in [(2, 1.4, -0.8), (5, 1.8, -0.9)]:
@@ -100,6 +98,8 @@ def test_tensors():
         rel = abs(Zt - Zb) / Zb
         print(f"  p={p} beta={beta} mu={mu}: brute={Zb:.12e} tnr={Zt:.12e} rel_err={rel:.2e}")
         assert rel < 1e-12, f"Mismatch p={p}: {rel}"
+        row = z2x2_from_sym(build_diluted_clock_sym(beta, mu, p, phantom=True))
+        assert abs(row/Zb - 1) < 1e-12
 
     # Exact Blume-Capel equivalence: Z_clock(p=2, beta, mu) = 2^4 * Z_BC(beta, D = -mu + ln(2)/beta)
     beta, D = 1.0 / 0.60858, 1.96582
@@ -120,7 +120,7 @@ def test_tensors():
     print(f"  p=8 phantom shift: rel_err={rel_ph:.2e}")
     assert rel_ph < 1e-12
 
-    # Exact U(1) XY tensor vs p=32 clock / 32^4 (fast block-symmetric 2x2 torus!)
+    # Cutoff U(1) tensor vs the normalized p=32 angular quadrature.
     beta, mu = 1.5, -0.5
     Zxy = z2x2_from_sym(build_diluted_xy_sym(beta, mu, n_max=10))
     Zp32 = z2x2_from_sym(build_diluted_clock_sym(beta, mu, 32, phantom=True)) / (32.0 ** 4)
@@ -128,8 +128,18 @@ def test_tensors():
     print(f"  U(1) XY vs p=32/32^4: xy={Zxy:.12e} p32={Zp32:.12e} rel_err={rel_xy:.2e}")
     assert rel_xy < 1e-12
 
-    # Verify exact lower-BKT stiffness thresholds beta*Upsilon(T_1) = p^2 / (8 pi)
-    print("[2] Exact lower-BKT locking thresholds (Delta_p = p^2 * Delta_h = 2 => beta*Upsilon = p^2/(8*pi)):")
+    # For normalized angle integrals, there are 4 adjacent and 2 diagonal
+    # occupied pairs on a 2x2 torus. An occupied triple forms a two-edge
+    # path. All four occupied sites form one cycle, so the Fourier index
+    # on every edge is identical. Each edge is doubled by the periodicity.
+    print("[2] Vector Blume-Capel weight from occupied sites only vs XY tensor:")
+    T, D = 0.420, 1.15
+    Z_vector = xy_2x2_weights(T, D).sum()
+    xy = z2x2_from_sym(build_diluted_xy_sym(1/T, -D, n_max=10))
+    err = abs(xy/Z_vector - 1)
+    print(f"  T={T} D={D}, vector Z={Z_vector:.12g} XY Z(mu=-D)={xy:.12g} rel_err={err:.3g}")
+    assert err < 1e-9
+    print("  Gaussian lower locking thresholds for reference:")
     for p in (5, 6, 7, 8, 12):
         dh_1 = 2.0 / (p * p)
         bups_1 = (p * p) / (8.0 * np.pi)
@@ -155,6 +165,9 @@ def test_wham_exact():
         pr /= pr.sum()
         C[w] = rng.multinomial(2000000, pr)
     rec_lZ, _, err, ov = solve_wham(C, wins, n_occ, beta, mu_ref)
+    chain_lZ, chain_ov, residual = chain_wham(C, wins, n_occ, beta, mu_ref)
+    assert chain_ov == min(ov) and residual < 1e-9
+    np.testing.assert_allclose(rec_lZ, chain_lZ, rtol=0, atol=1e-8)
     rec_lZ -= rec_lZ[25]
     ref = true_lZ - true_lZ[25]
     mask = (n_occ >= 15) & (n_occ <= 85)
@@ -173,6 +186,8 @@ def test_fss_algebra():
     # arXiv:2609.13110 proposal: Delta_t=0 => y_t=2, Delta_g=0.24 => y_g=1.76
     yt_p, yg_p = d - 0.0, d - 0.24
     print(f"  2609.13110 (Delta_t=0, Delta_g=0.24): bulk b^2*L^{2*yt_p-d:.2f}, cross 2b*L^{yt_p+yg_p-d:.2f}, pure-g L^{2*yg_p-d:.2f}")
+    np.testing.assert_allclose([2*yt_p-d, yt_p+yg_p-d, 2*yg_p-d], [2, 1.76, 1.52])
+    np.testing.assert_allclose([2*yt_bc-d, yt_bc+yg_bc-d, 2*yg_bc-d], [1.6, 0.6, -0.4])
     print(f"  If pure-g = 1.76 => Delta_g = {(d-1.76)/2:.3f}; if Delta_g = 0.21 => pure-g 2-2*Delta_g = {d-2*0.21:.3f}")
 
 
@@ -191,9 +206,109 @@ def test_bc_tnr_smoke():
     assert abs(c - 0.7) < 0.02 and abs(dt - 0.2) < 0.01 and abs(dh - 0.075) < 0.005
 
 
+
+def test_barrier_refits():
+    """Independent weighted-design-matrix check of the barrier fits."""
+    root = Path(__file__).resolve().parent
+    data = json.loads((root / "summary_results.json").read_text())
+    rows = sorted((r for r in data["mc_runs"].values()
+                   if (r["p"], r["T"]) == (8, 0.455) and r["ov_min"] >= 500),
+                  key=lambda r: r["L"])
+    L, F, E = np.array([(r["L"], r["dF"], r["dF_err"]) for r in rows]).T
+    assert L.tolist() == [16, 24, 32, 48, 64, 96]
+    with (root / "finite_size_fits.csv").open() as src:
+        saved = {(int(r["Lmin"]), r["model"]): r for r in csv.DictReader(src)
+                 if int(r["p"]) == 8 and float(r["T"]) == 0.455}
+    claims = json.loads((root / "result.json").read_text())["barrier_test"]["rows"]
+    assert len(claims) == len(L)-1
+    print("[6] Weighted-design check of p=8, T=0.455 cutoff table:")
+    for cut in L[:-1]:
+        use = L >= cut
+        n = int(use.sum())
+        stats = [cut, n, n-2]
+        for key, z in [("linear", L), ("log", np.log(L))]:
+            X = np.column_stack((np.ones(n), z[use])) / E[use, None]
+            y = F[use]/E[use]
+            ab, _, rank, _ = np.linalg.lstsq(X, y, rcond=None)
+            assert rank == 2
+            se = np.sqrt(np.diag(np.linalg.inv(X.T @ X)))
+            chi2 = np.linalg.norm(y-X@ab)**2
+            expected = saved[int(cut), key]
+            assert int(expected["dof"]) == n-2
+            fields = ["intercept", "se_intercept", "slope", "se_slope", "chi2"]
+            np.testing.assert_allclose([ab[0], se[0], ab[1], se[1], chi2],
+                                       [float(expected[k]) for k in fields], atol=1e-8, rtol=1e-8)
+            stats.extend((ab[1], se[1], chi2))
+        row = claims[len(L)-n]
+        np.testing.assert_allclose(stats[:3], row[:3], rtol=0, atol=0)
+        np.testing.assert_allclose(np.r_[stats[3:5],stats[6:8]],
+                                   np.r_[row[3:5],row[6:8]], rtol=0, atol=5.01e-6)
+        np.testing.assert_allclose([stats[5],stats[8]], [row[5],row[8]],
+                                   rtol=0, atol=5.01e-5)
+        print(f"  Lmin={cut:.0f}, s={stats[3]:+.6f}, q={stats[6]:+.6f}, dof={n-2}")
+    y = F/E
+    X = np.column_stack((np.ones_like(L), L, np.log(L))) / E[:, None]
+    coeff, _, rank, _ = np.linalg.lstsq(X, y, rcond=None)
+    assert rank == 3
+    cov = np.linalg.inv(X.T @ X)
+    se = np.sqrt(np.diag(cov))
+    corr = cov[1, 2]/(se[1]*se[2])
+    chi2 = np.linalg.norm(y-X@coeff)**2
+    joint = trend_with_log(rows)
+    np.testing.assert_allclose(
+        [*coeff, se[1], se[2], corr, chi2, len(L)-rank],
+        [joint[k] for k in ("intercept", "s", "q", "se_s", "se_q", "corr", "chi2", "dof")],
+        rtol=1e-10, atol=1e-12)
+    print(f"  Both terms, s={coeff[1]:+.6f} +/- {se[1]:.6f}, corr(s,q)={corr:.4f}")
+
+
+def test_xy_samplers():
+    """Optional direct test of both C++ samplers against the exact 2x2 density."""
+    print("[7] XY equilibrium density on a 2x2 torus, T=0.420 and D=1.15:")
+    root = Path(__file__).resolve().parent
+    T, D, R = 0.42, 1.15, 16
+    n = np.arange(5)
+    exact = xy_2x2_weights(T, D)
+    target = np.average(n/4, weights=exact)
+    print(f"  Normalized-angle prediction {target:.9f}")
+    with tempfile.TemporaryDirectory(dir=Path.cwd()) as work:
+        env = dict(os.environ, TMPDIR=work)
+        def run(cmd):
+            return subprocess.check_output(cmd, cwd=work, env=env, text=True)
+
+        for program, flags in [("mc_umbrella", []), ("xy_ramp", ["-DXY_TINY_TORUS"])]:
+            run(["g++", "-O3", "-std=c++17", *flags, str(root / (program+".cpp")),
+                 "-o", program])
+        vacancies = np.array(run(["./xy_ramp", str(R)]).splitlines(), dtype=float)
+        ramp = 1 - vacancies / (4*100000)
+        umbrella = []
+        prefix = str(Path(work) / "torus")
+        for rep in range(1, R+1):
+            # One unrestricted window. Warm-up tunes its chemical potential.
+            run(["./mc_umbrella", "0", "2", str(T), str(-D), "0", "1", "1",
+                 "10000", "100000", "1", str(4211000 + rep), prefix])
+            hdr, windows, C, _, _ = load_umb(prefix)
+            assert hdr["L"] == 2 and C.shape == (1, 5) and C.sum() == 100000
+            # Reweight the actual production field back to the reference.
+            weights = C[0] * np.exp((-D - windows[0]["mu"]) * n / T)
+            umbrella.append(np.average(n/4, weights=weights))
+        for name, values in [("umbrella", umbrella), ("local", ramp)]:
+            assert len(values) == R
+            est, se = np.mean(values), np.std(values, ddof=1)/np.sqrt(R)
+            print(f"  {name:8s}  {est:.7f} +/- {se:.7f}  ({R} independent runs)")
+            assert abs(est-target) < 5*se and abs(est-target) < 0.02
+
+
 if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--samplers", action="store_true",
+                        help="compile and test both Monte Carlo codes on the 2x2 torus")
+    args = parser.parse_args()
     test_tensors()
     test_wham_exact()
     test_fss_algebra()
     test_bc_tnr_smoke()
-    print("ALL PC-002567 VERIFICATION CHECKS PASSED.")
+    test_barrier_refits()
+    if args.samplers:
+        test_xy_samplers()
+    print("Small-system and implementation checks passed.")

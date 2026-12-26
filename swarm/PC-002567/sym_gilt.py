@@ -6,9 +6,8 @@ Convention for 4-leg tensor A (legs 0=N/u, 1=E/r, 2=S/d, 3=W/l):
   Each leg i has charge_dims[i]: dict {q: d_q}.
   Note: A is stored with blocks[(q0,q1,q2,q3)] -> 4D float64 (or complex128) ndarray.
 
-Wait: let's keep a clean, minimal, bug-proof representation for both 2-leg, 3-leg,
-4-leg symmetric tensors so we can test EVERY operation (Gilt, TRG, CFT spectrum,
-free energy, impurity density) against dense Gilt-TNR2D to ~1e-13!
+The block structure preserves charge conservation. The bond dimension and
+environment filters still introduce numerical truncation errors.
 """
 import numpy as np
 import scipy.special as sp
@@ -176,7 +175,7 @@ class SymTensor:
         if eps > 0.0 and tot_sq > 0.0:
             # find smallest k with sqrt(sum_{i>=k} s_i^2 / tot_sq) < eps
             svals = np.array([x[0] for x in all_s[:keep_n]])
-            # wait: tail includes discarded beyond keep_n
+            # Include the singular values beyond the bond dimension in the tail.
             full_svals = np.array([x[0] for x in all_s])
             tail_sq = np.cumsum((full_svals ** 2)[::-1])[::-1]
             # tail_sq[k] is sum_{i>=k} s_i^2
@@ -307,45 +306,9 @@ def sym_trg(A1, A2, log_fact, chi, cg_eps=0.0):
     B1, B2, err1, k1 = A1.svd_split([0, 1], [2, 3], chi=chi, eps=cg_eps, absorb_sqrt=True)
     # A2 split([2,1], [0,3]) -> C1(2,1,n:-1), C2(n:+1,0,3)
     C1, C2, err2, k2 = A2.svd_split([2, 1], [0, 3], chi=chi, eps=cg_eps, absorb_sqrt=True)
-    # Verify exact dir contractions matching GiltTNR2D:
-    # A' = ncon((B2, C2, B1, C1), ([-1,11,1], [-2,11,2], [10,2,-3], [10,1,-4]))
-    # B2 dirs: (+1, -1, -1) -> legs (m, d, l)
-    # C2 dirs: (+1, +1, -1) -> legs (n, u, l)
-    # B1 dirs: (+1, +1, -1) -> legs (u, r, m)
-    # C1 dirs: (-1, +1, -1) -> legs (d, r, n)
-    # Contractions:
-    #   11: B2[1](-1) with C2[1](+1)  -> OK!
-    #   10: B1[0](+1) with C1[0](-1)  -> OK!
-    #   1:  B2[2](-1) with C1[2](-1)  -> WAIT! Check leg dirs in original GiltTNR2D!
-    # In dense GiltTNR2D, A has (u:+1, r:+1, d:-1, l:-1):
-    #   B2[2] = l(-1) connects to C1[2] = n(-1)?? NO, C1 leg 2 is (-1), wait:
-    #   Original lattice: u connects to d, r connects to l!
-    #   In A1(u,r,d,l): d(-1) connects to u(+1) of neighbor!
-    #   For C1 from A2(u,r,d,l): leg 0 of C1 is d(-1), leg 1 of C1 is r(+1), leg 2 of C1 is n(-1).
-    #   Ah! In symmetric GiltTNR2D, B2[2](l) connects to C1[2](n), so the split of A2
-    #   must put the arrow opposite on C1/C2, i.e., flip C1's internal? No,
-    #   WAIT: A1 leg 3 (l) has dir -1; in the square lattice, l(-1) of A1 connects to r(+1) of neighbor A2!
-    #   Let's check the ACTUAL arrows of the four legs in the plaquette!
-    #     L = B2(m:+1, d:-1, l:-1) contracted on d(-1) with C2(n:+1, u:+1, l:-1) on u(+1)
-    #       => L has (-1=m:+1, 1=l_B2:-1, -2=n:+1, 2=l_C2:-1)
-    #     R = B1(u:+1, r:+1, m:-1) contracted on u(+1) with C1(d:-1, r:+1, n:-1) on d(-1)
-    #       => R has (-3=m_B1:-1, 2=r_B1:+1, -4=n_C1:-1, 1=r_C1:+1)
-    #   Look at those arrows!!
-    #     l_B2(-1) <-> r_C1(+1)  OPPOSITE!
-    #     l_C2(-1) <-> r_B1(+1)  OPPOSITE!
-    #     Output A' dirs: (-1=m:+1, -2=n:+1, -3=m:-1, -4=n:-1) = (+1, +1, -1, -1)!!
-    #   OH, B1[1] IS leg 2 (r) and C1[1] IS leg 1 (r)! So I just read index 1 vs 2 backwards!
-    #   Check exact index order:
-    #     B2[0]=m(+1), B2[1]=d(-1), B2[2]=l(-1)
-    #     C2[0]=n(+1), C2[1]=u(+1), C2[2]=l(-1)
-    #     B1[0]=u(+1), B1[1]=r(+1), B1[2]=m(-1)
-    #     C1[0]=d(-1), C1[1]=r(+1), C1[2]=n(-1)
-    #   Contraction:
-    #     L = contract B2[1](-1) with C2[1](+1) -> legs (B2[0]=m:+1, B2[2]=l:-1, C2[0]=n:+1, C2[2]=l:-1)
-    #     R = contract B1[0](+1) with C1[0](-1) -> legs (B1[1]=r:+1, B1[2]=m:-1, C1[1]=r:+1, C1[2]=n:-1)
-    #     A' = contract L[1](l:-1), L[3](l:-1) with R[2](r:+1), R[0](r:+1)
-    #        -> legs (L[0]=m:+1, L[2]=n:+1, R[1]=m:-1, R[3]=n:-1)!
-    #   EXACT MATCH with ncon((B2,C2,B1,C1), ([-1,11,1], [-2,11,2], [10,2,-3], [10,1,-4]))!
+    # The two halves carry legs (m, l, n, l) and (r, m, r, n).
+    # Connect each left leg to its neighboring right leg. The new tensor
+    # again has directions (+1,+1,-1,-1).
     L = _contract_two(B2, C2, [1], [1])
     R = _contract_two(B1, C1, [0], [0])
     A_raw = _contract_two(L, R, [1, 3], [2, 0])
@@ -354,27 +317,8 @@ def sym_trg(A1, A2, log_fact, chi, cg_eps=0.0):
 
 
 def _sym_envspec(A1, A2, where):
-    """Exact symmetric environment spectrum E for a plaquette leg.
-    A1, A2 have dirs (+1, +1, -1, -1) = (u, r, d, l).
-    Let's verify arrows of SW, NW, NE, SE directly!
-      SW = ncon((A1, A1*), ([1,-1,-11,2], [1,-2,-12,2]))
-        legs: (-1=r:+1, -2=r*:-1, -11=d:-1, -12=d*:+1)
-      NW = ncon((A2, A2*), ([1,2,-1,-11], [1,2,-2,-12]))
-        legs: (-1=d:-1, -2=d*:+1, -11=l:-1, -12=l*:+1)
-      NE = ncon((A1, A1*), ([-11,1,2,-1], [-12,1,2,-2]))
-        legs: (-1=l:-1, -2=l*:+1, -11=u:+1, -12=u*:-1)
-      SE = ncon((A2, A2*), ([-1,-11,1,2], [-2,-12,1,2]))
-        legs: (-1=u:+1, -2=u*:-1, -11=r:+1, -12=r*:-1)
-    Wait: check ALL 4 contractions in E = ncon((n0,n1,n2,n3), ([1,2,-1,-11],[3,4,1,2],[5,6,3,4],[-2,-12,5,6])):
-      for where == "S": (SW, NW, NE, SE)
-        1: SW[0](r:+1) <-> NW[2](l:-1)  OPPOSITE!
-        2: SW[1](r*:-1) <-> NW[3](l*:+1) OPPOSITE!
-        3: NW[0](d:-1) <-> NE[2](u:+1)  OPPOSITE!
-        4: NW[1](d*:+1) <-> NE[3](u*:-1) OPPOSITE!
-        5: NE[0](l:-1) <-> SE[2](r:+1)  OPPOSITE!
-        6: NE[1](l*:+1) <-> SE[3](r*:-1) OPPOSITE!
-      And output E legs: (-1=SW[2]=d:-1, -2=SE[0]=u:+1, -11=SW[3]=d*:+1, -12=SE[1]=u*:-1)!
-    EVERY SINGLE ARROW MATCHES PERFECTLY!
+    """Plaquette environment. Pair each site tensor with its conjugate.
+    Rotate the four corners so the open bond lies at the requested leg.
     """
     A1c = A1.conj()
     A2c = A2.conj()
@@ -405,18 +349,8 @@ def _sym_envspec(A1, A2, where):
         Q = _canon(d0 * qs[0] + d1 * qs[1], p)
         groups[Q][q01] = arr.shape[0] * arr.shape[1]
 
-    # WAIT! In Gilt, t = ncon(U, [1, 1, -1]) is ONLY nonzero for Q == 0!
-    # Wait: check! Does recursive Gilt need Q != 0 blocks of U?
-    # Look at optimize_Rp:
-    #   t = ncon(U, [1, 1, -1])  -> ONLY Q==0 blocks of U contribute to t!
-    #   tp = t * weight          -> ONLY Q==0!
-    #   Rp = ncon((U*, tp), ([-1,-2,1], [1])) -> ONLY Q==0 blocks of U contribute to Rp!
-    #   And in recursion: Uuvs = ncon((U, us, vs), ([1,2,-3],[1,-1],[-2,2]))
-    #   Since Rp is strictly Q==0 (q(-1) == q(-2)), us and vs are block-diagonal in q!
-    #   So Uuvs ALSO stays strictly in Q==0!!
-    #   WAIT: Only the normalization S /= S.sum() depends on ALL Q blocks of E!
-    #   So we compute eigenvalues for ALL Q (to get exact S.sum()!),
-    #   and ONLY need eigenvectors U for Q == 0! HUGE speedup (10x+)!
+    # Only the zero-charge eigenvectors enter the trace and the
+    # block-diagonal filter. The normalization uses all eigenvalues.
     S_sum = 0.0
     U0_blocks = {}
     S0 = None
@@ -530,7 +464,7 @@ def _sym_optimize_rp(U0_dict, S0, gilt_eps, depth=0, max_depth=30):
 
 def _apply_rp_dict(A1, A2, Rp1, Rp2, where):
     """Apply block-diagonal matrices Rp1[q] and Rp2[q] to A1 and A2.
-    Wait: check exact index convention from dense apply_rp:
+    Equivalent dense contractions for each orientation:
       S: A1 = einsum("abce,cd->abde", A1, Rp1) [leg 2 of A1], A2 = einsum("abcd,ea->ebcd", A2, Rp2) [leg 0 of A2]
       W: A2 = einsum("abcd,de->abce", A2, Rp1) [leg 3 of A2], A1 = einsum("abcd,eb->aecd", A1, Rp2) [leg 1 of A1]
       N: A1 = einsum("abcd,ae->ebcd", A1, Rp1) [leg 0 of A1], A2 = einsum("abcd,ec->abed", A2, Rp2) [leg 2 of A2]
@@ -622,44 +556,10 @@ def sym_gilttnr_step(A, log_fact, chi, gilt_eps=6e-5, cg_eps=0.0):
         A1, A2 = A, A
     A, log_fact, e1, k1 = sym_trg(A1, A2, log_fact, chi, cg_eps)
     A, log_fact, e2, k2 = sym_trg(A, A, log_fact, chi, cg_eps)
-    # Rotate back by 90 deg: transpose((3,0,1,2)) AND flip dirs!
-    # Wait! Original A has dirs (+1, +1, -1, -1). After transpose((3,0,1,2)), dirs are (-1, +1, +1, -1)!
-    # Negate ALL charges? Wait: q' = -q flips all dirs while keeping sum d_i q_i == 0!
-    # Let's check exact leg directions of A' after 2 TRGs:
-    #   After 1st TRG: dirs are (+1, +1, -1, -1) with legs (u', r', d', l') rotated 45 deg.
-    #   After 2nd TRG: dirs are (+1, +1, -1, -1) rotated 90 deg.
-    #   In dense GiltTNR2D, A = A.transpose((3, 0, 1, 2)).
-    #   With dirs (-1, +1, +1, -1), to restore (+1, +1, -1, -1) we simply flip legs 0 and 2?
-    #   NO! Flipping leg 0 means reversing arrow direction AND replacing q_0 -> -q_0 mod p!
-    #   Then -(-q0) = +q0, so check: original (u:+1, r:+1, d:-1, l:-1) rotated 90 deg gives
-    #   new (l:-1, u:+1, r:+1, d:-1) -> flip arrow on legs 0 and 3 (q -> -q)!
-    #   WAIT: check exact charge flow on the torus after transpose((3,0,1,2))!
-    #   A_rot[a,b,c,d] = A[d,a,b,c] satisfies -q_a + q_b + q_c - q_d == 0
-    #   Multiply by -1: +q_a - q_b - q_c + q_d == 0, OR simply relabel q_a -> -q_a and q_c -> -q_c:
-    #   Wait: on the lattice, if horizontal leg (r,l) connects A[r] to A[l] with SAME charge q,
-    #   and we rotate the whole lattice by 90 deg, then new u connects to new d with q_a = -(-q_a) = q_a,
-    #   and new r connects to new l with q_b = q_b! So negate q_a (leg 0) and q_c (leg 2) on BOTH sides of
-    #   every bond keeps EVERY contraction valid!! Wait: verify!
-    #   Before rot: A[u, r, d, l] has u+r-d-l = 0.
-    #   After rot: B[a, b, c, d] = A[d, a, b, c] has a + b - c - d = l + u - r - d = 0? No!
-    #   d + a - b - c = 0  =>  (-a) + b + c + (-d) = 0  =>  a + (-b) + (-c) + d = 0!
-    #   So negating b and c gives: a + b' - (-c') - d = 0 -> no,
-    #   rewrite d + a - b - c = 0 as a + (-c) - b - (-d) = 0, OR (-a) + b + c - d = 0.
-    #   Wait: with B[a, b, c, d] = A[d, a, b, c]:
-    #     dirs(B) = (-1, +1, +1, -1).
-    #   Flip dirs on legs 0 and 2 (replacing q0 -> -q0, q2 -> -q2):
-    #     new dirs = (+1, +1, -1, -1), block key = (-q0, q1, -q2, q3)!
-    #     Check charge sum: (+1)(-q0) + (+1)(q1) + (-1)(-q2) + (-1)(q3) = -q0 + q1 + q2 - q3 = 0! YES!
-    #   AND check bond gluing: in B, leg 0 (l of A) connects to leg 2 (r of A) on neighbor!
-    #     After flipping BOTH leg 0 and leg 2, they carry -q_l and -q_r, still EQUAL!
-    #   Leg 1 and leg 3 are untouched!
-    #   So flipping (q0, q2) -> (-q0, -q2) keeps the ENTIRE lattice invariant AND restores (+1,+1,-1,-1)!
-    #   WAIT: check C_4! In the original lattice, u->d has +q -> -q, and r->l has +q -> -q.
-    #   When we rotate by 90 deg (CCW), old r(+1) becomes new u(+1), old l(-1) becomes new d(-1),
-    #   old d(-1) becomes new r(+1, flipped!), old u(+1) becomes new l(-1, flipped!).
-    #   So rotating CW = (3,0,1,2) puts old l(-1) at new u (flip!), old r(+1) at new d (flip!),
-    #   old u(+1) at new r (same), old d(-1) at new l (same)!
-    #   EXACTLY flipping legs 0 and 2!!
+    # Restore orientation after two 45-degree rotations. Under the
+    # permutation (3,0,1,2), the arrows become (-,+,+,-). Reverse both
+    # vertical legs and their charges to return to (+,+,-,-) without
+    # changing charge conservation or the bond match.
     p = A.p
     At = A.transpose((3, 0, 1, 2))
     new_blocks = {(_canon(-k[0], p), k[1], _canon(-k[2], p), k[3]): v for k, v in At.blocks.items()}
@@ -668,12 +568,9 @@ def sym_gilttnr_step(A, log_fact, chi, gilt_eps=6e-5, cg_eps=0.0):
 
 
 def sym_extract_cft(A, log_fact, beta, n_sites):
-    """Extract free energy, chi_inv, central charge c, and CHARGE- & SPIN-resolved scaling dimensions!
-    Uses 2-site transfer matrix T2 (Lx=2, Ly=1):
-      T2[(r1,r2), (l1,l2)] = sum_{p,q} A[p, r1, q, l1] A[q, r2, p, l2].
-    Total charge Q = canon(r1 + r2, p) = canon(l1 + l2, p).
-    1-site translation P swaps (r1, r2) <-> (r2, r1) (and (l1, l2) <-> (l2, l1)):
-      eigenvalue +1 => even conformal spin (s in 2Z), -1 => odd conformal spin (s in 2Z+1).
+    """Return the two-site transfer spectrum by charge and translation parity.
+    P swaps the two sites. Gap and central charge estimates are effective,
+    since their conformal interpretation requires a scale-invariant regime.
     """
     p = A.p
     Z1 = sym_trace_1x1(A)
@@ -683,7 +580,7 @@ def sym_extract_cft(A, log_fact, beta, n_sites):
     chi_inv = (Z1 ** 2) / trM2 if trM2 != 0 else np.nan
 
     # Contract A(p, r1, q, l1) * A(q, r2, p, l2) -> T2(r1, l1, r2, l2) -> (r1, r2, l1, l2)
-    # Use dirs: A has (+1, +1, -1, -1). Wait: A1[0](+1) contracts with A2[2](-1), A1[2](-1) with A2[0](+1)!
+    # Each contracted leg is paired with one of opposite direction.
     T2 = _contract_two(A, A, [0, 2], [2, 0]).transpose((0, 2, 1, 3))
     # T2 has dirs (+1, +1, -1, -1) = (r1, r2, l1, l2)
     # Group by Q = canon(r1 + r2, p)
@@ -697,8 +594,7 @@ def sym_extract_cft(A, log_fact, beta, n_sites):
     all_eigs = []
     Z22 = 0.0
     for Q in sorted(groups.keys()):
-        # Split into P = +1 and P = -1 subspaces!
-        # Wait: simpler & 100% bug-proof: build M_Q and exact permutation matrix P_Q!
+        # Project onto the symmetric and antisymmetric swap subspaces.
         keys = sorted(groups[Q].keys())
         off = {}
         pos = 0
@@ -828,14 +724,9 @@ def build_diluted_clock_sym(beta, mu, p, phantom=True):
 
 
 def build_diluted_xy_sym(beta, mu, n_max=10):
-    """Exact U(1)-symmetric initial tensor for continuous-angle diluted XY model:
-      H = -sum eta_i eta_j cos(theta_i - theta_j) - mu sum eta_i, eta_i in {0, 1}, theta_i in [0, 2pi).
-    With phantom-spin convention: empty site integral dtheta/(2pi) = 1, occupied site integral = 1.
-    Exact Fourier weights: I_n(beta) = exp(beta) * ive(n, beta)!
-    Factor out exp(2 * beta) per site? Careful: 4 half-bonds per site = 2 full bonds per site!
-    Wait: simply store log_fact_per_site = 2 * beta (or divide W by exp(beta) so I_n(beta)*exp(-beta) = ive(n, beta)!)
-    Wait: for W_{0,0}=W_{0,1}=W_{1,0}=1, we MUST NOT divide W0's 1s without multiplying the empty site too!
-    For beta <= 10, exp(beta) <= 22026, totally safe in float64!
+    """U(1) tensor with Fourier modes |q| <= n_max and normalized angles.
+    The empty-site integral is one. For an occupied site, take the
+    weight exp(beta*mu) and use Bessel coefficients on the bonds.
     """
     c0 = float(sp.i0(beta))
     W0 = np.array([[1.0, 1.0], [1.0, c0]])
@@ -867,27 +758,15 @@ def build_diluted_xy_sym(beta, mu, n_max=10):
 
 def build_blume_capel_sym(beta, D):
     """Z_2-symmetric Blume-Capel tensor: H = -sum s_i s_j + D sum s_i^2, s in {-1, 0, +1}."""
-    # Even/odd basis: |+,0> = (|1> + |-1>)/sqrt(2), |0> = |0> (charge 0); |-> = (|1> - |-1>)/sqrt(2) (charge 1)
-    # In this basis, W = exp(beta s s'):
-    #   on |+,0>: <+|W|+> = cosh(beta)*2? Wait:
-    #     <1|W|1> = e^b, <1|W|-1> = e^-b, <1|W|0> = 1, <0|W|0> = 1.
-    #     <+|W|+> = e^b + e^-b = 2 cosh(b); <+|W|0> = sqrt(2); <0|W|0> = 1.
-    #     <-|W|-> = e^b - e^-b = 2 sinh(b).
+    # Even and odd combinations of the two occupied states have
+    # charges zero and one. The empty state has charge zero.
     W0 = np.array([[1.0, np.sqrt(2.0)], [np.sqrt(2.0), 2.0 * np.cosh(beta)]])
     ev, evec = np.linalg.eigh(W0)
     M0 = evec * np.sqrt(np.maximum(ev, 0.0))[None, :]
     m_occ = {0: M0[1, :], 1: np.array([np.sqrt(2.0 * np.sinh(beta))])}
     m_emp = {0: M0[0, :]}
-    # Site weights: s=0 has weight 1; s=+-1 has weight exp(-beta D), and |+> = (|+1>+|-1>)/sqrt(2):
-    #   sum_{s=+-1} exp(-beta D) (M0[1,a] + s * sqrt(2 sinh))^4 -> factor 2 for even # of charge-1 legs!
-    # Check: (1/sqrt(2))^4 * 2 = 1/2!
-    # Check directly: for 2x2 matrix W = R W_blk R^T with R orthogonal:
-    #   sum_{s=+-1} u_a u_b u_c u_d where u = [M0[1,0], M0[1,1], s*sqrt(sinh)]!
-    #   Since R has (1/sqrt(2), 0, 1/sqrt(2)) on s=+1, each leg carries M0[1,a]/sqrt(2) or s*sqrt(2 sinh)/sqrt(2) = s*sqrt(sinh)!
-    #   Verify on 4 legs: sum_{s=+-1} = 2 * (if even # of charge-1) * (1/sqrt(2))^4 * (M0[1,..] or sqrt(2 sinh))^4
-    #   = (1/2) * (M0[1,..] or sqrt(2 sinh))^4!
-    # Check W0[0,1]=sqrt(2), W0[1,1]=2 cosh(b), so M0[1]^2 * (1/2) = cosh(b) -> matches W = e^b + e^-b = 2 cosh(b)!
-    # Exact match: compare directly to dense blume_capel_tensor!
+    # Each occupied spin contributes 1/sqrt(2) on each of four legs.
+    # Summing the two allowed signs gives a factor of 1/2 on even blocks.
     w_occ = 0.5 * np.exp(-beta * D)
     blocks = {}
     for q0 in (0, 1):
@@ -927,38 +806,7 @@ def run_sym_tnr(A0, beta, chi, gilt_eps=6e-5, max_iter=12, label="", verbose=Tru
 
 
 if __name__ == "__main__":
-    print("=== Unit test: sym_gilt vs dense gilt_proto on Blume-Capel tricritical (chi=16) ===")
-    import sys, os
-    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-    from gilt_proto import blume_capel_tensor, diluted_clock_tensor_fourier
-    from probe_p8 import step_fast
-
-    beta_bc = 1.0 / 0.60858
-    D_bc = 1.96582
-    As = build_blume_capel_sym(beta_bc, D_bc)
-    Ad = blume_capel_tensor(beta_bc, D_bc)
-    # Check 2x2 torus Z
-    def z22_dense(T):
-        return np.einsum("aebf,cfde,bgah,dhcg->", T, T, T, T)
-    print(f"BC Z2x2 sym={z22_dense(As.to_dense()):.12e}, dense={z22_dense(Ad):.12e}")
-    # Compare 6 steps of sym vs dense!
-    ls, ld = 0.0, 0.0
-    for it in range(1, 7):
-        As, ls, e, k = sym_gilttnr_step(As, ls, chi=24, gilt_eps=6e-5)
-        Ad, ld = step_fast(Ad, ld, chi=24, gilt_eps=6e-5)
-        fs, cs, chis, spec, qlow = sym_extract_cft(As, ls, beta_bc, 4 ** it)
-        Z1 = np.einsum("ijij->", Ad)
-        fd = -(np.log(abs(Z1)) + ld) / (beta_bc * 4 ** it)
-        print(f"  it={it}: f_sym={fs:.10f} f_den={fd:.10f} diff={abs(fs-fd):.2e} c={cs:.5f} chi={chis:.4f} q0+={np.round(qlow[(0,1)][:3],4)} q1+={np.round(qlow[(1,1)][:2],4)}")
-
-    print("\n=== Unit test: exact U(1) XY tensor vs p=32 clock on 2x2 torus ===")
-    b, m = 1.5, -0.5
-    Axy = build_diluted_xy_sym(b, m, n_max=10)
-    Ap32 = build_diluted_clock_sym(b, m, 32, phantom=True)
-    Zxy = z22_dense(Axy.to_dense())
-    Zp32 = z22_dense(Ap32.to_dense()) / (32.0 ** 4)
-    print(f"XY Z2x2={Zxy:.12e}, p=32/32^4={Zp32:.12e}, rel_err={abs(Zxy-Zp32)/abs(Zxy):.3e}")
-    print("Sym test Z_8 clock 2x2:")
-    Ap8_s = build_diluted_clock_sym(2.0, -0.7, 8, phantom=True)
-    Ap8_d, _ = diluted_clock_tensor_fourier(2.0, -0.7, 8, phantom=True)
-    print(f"p=8 Z2x2 sym={z22_dense(Ap8_s.to_dense()):.12e}, dense={z22_dense(Ap8_d):.12e}")
+    # A stand-alone example using only the shipped implementation.
+    beta = 1.0 / 0.60858
+    run_sym_tnr(build_blume_capel_sym(beta, 1.96582), beta, chi=24,
+                max_iter=3, label="Blume-Capel")

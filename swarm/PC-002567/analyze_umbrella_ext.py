@@ -1,4 +1,4 @@
-"""Extended exact WHAM/MBAR + jackknife + Clausius-Clapeyron + P(rho) analysis for .umb/.ublk files."""
+"""WHAM + jackknife + Clausius-Clapeyron + P(rho) analysis for .umb/.ublk files."""
 import sys, re, json
 import numpy as np
 
@@ -139,7 +139,7 @@ def extract_obs(log_Z, n_occ, N, beta, mu_ref, obs=None, cnt_tot=None, sig_frac=
     m4 = np.sum(pr_s * dr ** 4)
     U_drho = float(1.0 - m4 / (3.0 * m2 * m2)) if m2 > 0 else 0.0
 
-    # Auto-detect split between peaks from mu_star distribution if bimodal
+    # Locate maxima on opposite sides of the chosen split, then the intervening valley.
     def barrier_at(mu, sigma_b):
         pr = probs(mu)
         prs = smooth_prob(pr, sigma_b)
@@ -202,7 +202,7 @@ def extract_obs(log_Z, n_occ, N, beta, mu_ref, obs=None, cnt_tot=None, sig_frac=
         bs = barrier_at(mu_eq, max(1.0, sf * N))
         dF_s[f"{sf:.3f}"] = float(bs["dF"]) if (bs and bs["true_bimodal"]) else 0.0
 
-    # Largest interior gap in valid bins
+    # Number of breaks in the sampled occupancy range.
     vi = np.where(valid)[0]
     int_gaps = int(np.sum(np.diff(vi) > 1)) if len(vi) > 1 else 0
 
@@ -263,7 +263,10 @@ def extract_obs(log_Z, n_occ, N, beta, mu_ref, obs=None, cnt_tot=None, sig_frac=
                 res["e_lo"] = avg(0, pr_lo)
                 res["rho_hi_mean"] = float(np.sum(pr_hi * rho_v))
                 res["rho_lo_mean"] = float(np.sum(pr_lo * rho_v))
-                res["U_phi_hi"] = float(1.0 - avg(6, pr_hi) / (2.0 * max(avg(5, pr_hi) ** 2, 1e-30)))
+                # The p-fold statistic is undefined for continuous XY spins.
+                cp2 = avg(5, pr_hi)
+                if cp2 > 0:
+                    res["U_phi_hi"] = float(1.0 - avg(6, pr_hi) / (2.0 * cp2**2))
                 res["dmu_dT_cc2"] = float(res["mu_eq"] * beta - beta * (res["e_hi"] - res["e_lo"]) / max(res["rho_hi_mean"] - res["rho_lo_mean"], 1e-12))
         else:
             res["bups_hi"] = avg(4, pr_s)
