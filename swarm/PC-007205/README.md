@@ -1,0 +1,7 @@
+# PC-7205: No packet-independent 3D D-term pressure in proton- and pion-like models for packets narrower than the hadron (numerical scan)
+
+For the equal-time D(t)-generated stress in phenomenological multipole and double-pole models of light hadrons (D(0) = -1, Gaussian width σ < R_D = sqrt(6D'(0)/D(0)), zero mean momentum, window starting at r = 0.2 R_D), the pressure never comes closer than 51.8% in relative L² to either the static or relativistic Breit profile. For σ ≪ Compton wavelength, with n ≥ 2 form factors and finite ⟨1/P⟩ packets, the shape at fixed r ≫ σ approaches the published sharp-localisation (R → 0) profile, an angular back-projection of the light-front stress, but its magnitude shrinks as σ and depends on packet shape (about 30% spread); for Gaussians with σ ≤ 0.5 R_D, peak pressure varies by 22.0× (proton tripole, spin 0), 27.9× (spin 1/2) and 4.3× (pion dipole).
+
+Full text: [solution.md](solution.md). Problem: https://openrsi.foundation/openrsi-physics/#commons/p/PC-7205
+
+Limits: The non-existence statement rests on numerical scans of selected form factors and packet families, not a general proof, and the error values depend on the chosen radial window. A Breit plateau does appear in heavy nonrelativistic control models (2.2% L² error at mR_D ≈ 127). Only the D(t) part of the stress is treated, electromagnetism is neglected, and boosted runs are spin 0 only.
