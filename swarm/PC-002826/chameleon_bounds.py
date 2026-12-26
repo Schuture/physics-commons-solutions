@@ -17,6 +17,7 @@ import json
 import os
 import numpy as np
 from scipy import interpolate
+from scipy.special import roots_legendre
 
 # ---------------------------------------------------------------------------
 # Physical constants (natural units, base = eV)
@@ -323,7 +324,8 @@ def primakoff_mfp_and_tau(grid, beta_gamma, w_eV=3000.0, m_eV=0.0):
     T = grid["T"]
     wp2 = grid["wp"] ** 2
     k2 = grid["kappa"] ** 2
-    x_gl, w_gl = np.polynomial.legendre.leggauss(64)
+    # Resolve the small forward-angle region in the fixed-energy test.
+    x_gl, w_gl = roots_legendre(256)
     mask = (w_eV * w_eV > wp2) & (w_eV * w_eV > m_eV**2) & (T > 0.0)
     Gamma_back = np.zeros_like(r)
     if np.any(mask):
@@ -454,7 +456,8 @@ def hb_tau(beta_gamma, rho_g_cm3=1.0e4, T_keV=8.6, m_eV=0.0, R_hb_cm=3.0e9):
     wp2 = 4.0 * PI * ALPHA * n_e / M_E
     if w**2 <= wp2 or w**2 <= m_eV**2:
         return 0.0
-    x_gl, w_gl = np.polynomial.legendre.leggauss(64)
+    # Resolve the small forward-angle region in the fixed-energy test.
+    x_gl, w_gl = roots_legendre(512)
     kg = np.sqrt(w**2 - wp2)
     kp = np.sqrt(w**2 - m_eV**2)
     u = np.array([kg / (2.0 * kp) + kp / (2.0 * kg)])
@@ -494,11 +497,33 @@ def magnetic_shell_per_bg2(grid, z1, z2, w_eV, Bt_T=10., ms2=0.):
     return spec
 
 
+def cast_calibration(grid, z1, z2, n_w=300):
+    """Match the 10 T reference shell to CAST's bolometric luminosity.
+
+    The local damping formula is a shape proxy only. Its absolute luminosity
+    at beta_gamma=6.46e10 differs from the 0.10 L_sun reference of arXiv:
+    1808.00066, p.5. Only the REFERENCE gets this normalization. Never
+    apply it to the tested solar source or the 30 T symmetron comparison.
+    """
+    w = np.geomspace(10., 30000., n_w)
+    spec = magnetic_shell_per_bg2(grid, z1, z2, w)
+    beta0 = 6.46e10
+    lfrac = np.trapezoid(w*spec, w)*beta0**2/L_SUN_EV2
+    return dict(beta_ref=beta0, target_L_over_Lsun=.10, unscaled_L_over_Lsun=lfrac,
+                reference_multiplier=.10/lfrac, N_w=n_w)
+
+
+def cast_reference_spectrum(grid, z1, z2, w):
+    """Bolometrically normalized spectral proxy for both CAST comparisons."""
+    norm = cast_calibration(grid, z1, z2)["reference_multiplier"]
+    return norm*magnetic_shell_per_bg2(grid, z1, z2, w)
+
+
 def cast_recast_bound(grid, z1, z2, beta_m, Lam, n, lam_neg4=4.0,
                       L_cast_m=9.26, rho_cast_vac_g_cm3=1e-12,
                       bg_tach_pub=5.7e10, b_profile="mid", N_w=120):
     """
-    Flux-and-coherence-reweighted recast of CAST 2018 GridPix limit (beta_gamma < 5.7e10
+    Flat-response sensitivity proxy using CAST 2018 GridPix (beta_gamma < 5.7e10
     for tachocline-only flux, 0.2-10 keV, 1 < beta_m < 1e6, n=1, Lambda=2.4 meV).
     Anchors the detector integrated signal (flux * P_{phi->gamma}) over [0.2, 10] keV
     to the tachocline benchmark used by CAST (R_t=0.7 R_sun, dr=0.01 R_sun, B_t=10 T,
@@ -533,7 +558,7 @@ def cast_recast_bound(grid, z1, z2, beta_m, Lam, n, lam_neg4=4.0,
     L_ev = L_cast_m * 100.0 / HBARC_CM
     x_coh = m_vac**2 * L_ev / (4.0 * w_eV)
     form_new = np.sinc(x_coh / PI)**2
-    dN_tach_ref = magnetic_shell_per_bg2(grid, z1, z2, w_eV)
+    dN_tach_ref = cast_reference_spectrum(grid, z1, z2, w_eV)
     # Compare integrated rate [0.2, 10] keV (scaled against CAST published beta_gamma < 5.7e10)
     sig_new = float(np.trapezoid(dN_full * form_new, w_eV))
     sig_ref = float(np.trapezoid(dN_tach_ref, w_eV))
@@ -731,7 +756,12 @@ def main():
     g = M_PL_GEV * 1e-10
     eps, wp, kappa = hb_primakoff_eps_per_bg2()
     eps_rg, _, _ = hb_primakoff_eps_per_bg2(rho_g_cm3=1e6, use_degeneracy=True)
+    # Observed 95% upper limits, CAST 1808.00066 Table 3, original source model.
+    published_cast = {2: 5.69e10, 4: 5.67e10, 6: 5.67e10}
     validation = {
+        "CAST_table3_published": {str(i): {"beta_gamma_95": bg, "Mg_GeV": M_PL_GEV/bg}
+                                  for i,bg in published_cast.items()},
+        "cast_calibration": cast_calibration(grid, z1, z2),
         "axion_benchmark_g_1e-10": {
             "L_over_Lsun": np.trapezoid(w*p0, w)*g*g/L_SUN_EV2,
             "Phi_cm2_s": np.trapezoid(p0, w)*g*g/(4.*PI*AU_CM**2*HBAR),
@@ -761,6 +791,16 @@ def main():
         row = solar_point(gr, z1, z2, m2, ww, mode="standard_gl128" if ngl == 128 else "standard")
         row.update(N_r=len(gr["r"]), N_w=nw, N_GL=ngl, wmax_keV=cut)
         conv.append(row)
+    # Fixed energy mesh isolates radial undersampling of a magnetic resonance.
+    resonant = []
+    for nr in (200, 400, 800, None):
+        gr = build_solar_grid(solar, N_r=nr)
+        _, m2r = chameleon_phi_m2(gr["rho"], 100., LAMBDA_UEV, 3.)
+        trial = solar_point(gr,z1,z2,m2r,w)
+        resonant.append(dict(N_r=len(gr["r"]), N_w=len(w),
+                             sampled_total_GeV=trial["Mg_sol_GeV"],
+                             primakoff_only_GeV=trial["Mg_primakoff_only_GeV"]))
+    validation["n3_1ueV_resonance_diagnostic"] = resonant
     sens = {}
     _, mr = chameleon_phi_m2(grid["rho"], 100., LAMBDA_DE, 2.)
     for field in ("zero", "low", "mid", "high"):
@@ -796,8 +836,8 @@ def main():
     irad = int(np.argmin(abs(grid["rFrac"] - .3)))
     br = 2.*grid["rho"][irad]/(3000.*TESLA_TO_EV2)**2
     out = {
-        "scope": ("Transparent, transverse photon benchmarks. CAST is a flat-response recast. "
-                  "Hydrogen, g-2, afterglow and polarization proxies are diagnostics only. "
+        "scope": ("Transparent, transverse photon benchmarks. CAST values are sensitivity proxies only, normalized to the reference solar luminosity. "
+                  "Resonance-sensitive samples (including n=3 at 1 micro-eV), hydrogen, g-2, afterglow and polarization proxies are diagnostics only. "
                   "Null is no estimate under the stated cuts. No detector exclusions."),
         "validation": validation, "convergence": conv, "solar_sensitivity_n2_bm100": sens,
         "benchmarks": benchmarks, "neg4_lambda_scan": quartic, "curves": curves,

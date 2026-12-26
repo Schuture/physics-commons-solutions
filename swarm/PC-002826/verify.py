@@ -6,6 +6,7 @@ The production cross-check uses one-dimensional moments with the angle
 integrated analytically. The opacity check uses g, cm and GeV with explicit
 cross-section and rest-mass conversions. Neither calls the production code.
 """
+import hashlib
 import json
 from math import isclose, pi, sqrt
 from pathlib import Path
@@ -47,6 +48,54 @@ def reject(word):
 
 def read(path):
     return json.loads(path.read_text(), parse_constant=reject)
+
+
+def check_inputs():
+    folder = HERE/"data"
+    saved = (folder/"SHA256SUMS").read_text().splitlines()
+    for line in saved:
+        digest, name = line.split()
+        require(hashlib.sha256((folder/name).read_bytes()).hexdigest() == digest,
+                f"Input checksum mismatch for {name}")
+    print("Original inputs checked", len(saved))
+
+
+def check_vertex():
+    """Contract on-shell field strengths with explicit transverse four-vectors.
+
+    Set M_gamma=1. Each F has k_mu e_nu-k_nu e_mu (overall phase omitted).
+    Both factorials from differentiating phi^2 F^2 cancel the 1/4 in L.
+    """
+    metric = np.diag([-1., 1., 1., 1.])
+    def field(k, e):
+        return np.outer(k,e) - np.outer(e,k)
+    def polsum(p,q,z,m):
+        E,F = np.hypot(p,m),np.hypot(q,m)
+        sn = sqrt(1.-z*z)
+        k1, k2 = [E,0.,0.,p], [F,q*sn,0.,q*z]
+        perp = [0.,0.,1.,0.]
+        eps1, eps2 = (perp,[0.,1.,0.,0.]), (perp,[0.,z,0.,-sn])
+        sums = 0.
+        for e1 in eps1:
+            for e2 in eps2:
+                amp = np.sum(field(k1,e1) * (metric @ field(k2,e2) @ metric))
+                sums += amp**2
+        return sums
+    for m in (0.,.3):
+        for z in (-1.,-.6,.2,.85,1.):
+            p, q = .7, 3.2
+            a, b = np.hypot(p,m)*np.hypot(q,m), p*q
+            test = polsum(p,q,z,m)
+            close(test, 4.*((a-b*z)**2 + (a*z-b)**2), "fluid projectors", 1.e-13, 1.e-13)
+            if not m:
+                close(test, 2.*(2.*b*(1.-z))**2, "zero mass polarization sum", 1.e-13, 1.e-13)
+    # Massless COM at unit photon momentum. Integrate d sigma/d cos(theta).
+    s = 4.
+    fusion = polsum(1.,1.,-1.,0.) / (4.*2.) * 2./(32.*pi*s)
+    crossing = quad(lambda z: polsum(1.,1.,z,0.)/2./(32.*pi*s), -1., 1.)[0]
+    close(fusion, s/(64.*pi), "fusion cross section")
+    close(crossing, s/(48.*pi), "crossed cross section")
+    print("Polarization sums and both cross sections checked")
 
 
 def moment(x, n, k, bose=True):
@@ -258,8 +307,10 @@ def check_recoil(cham):
     # Substitute into the final electron mass shell, with no endpoint formula.
     np.testing.assert_allclose(deposited**2+2*m*deposited, (2*energies-deposited)**2, rtol=1.e-12)
     require(rec["ER_max_keV"] < centers[0], "recoil scale test")
-    require(read(HERE/"result.json")["detector"]["electron_scale_lower_limit"] is None,
-            "electron limit inherited")
+    detector = read(HERE/"result.json")["detector"]
+    require(detector["electron_scale_lower_limit"] is None and detector["xenon_exclusion"] is None,
+            "detector limit inherited")
+    close(detector["free_electron_ER_max_keV_at_3keV"], deposited[0], "reported endpoint", 2.e-7)
     print(f"Recoil maximum at {k:g} keV {deposited[0]:.8f} keV    first center needs {energies[1]:.6f} keV")
     # Homogeneity of relative detection rates, Fig. data model
     for exponent in (2, 4):
@@ -295,10 +346,32 @@ def check_chameleons(cham, sym, raw):
                       "additive solar channels")
                 close(r["Mg_cast_GeV"], MPL/5.7e10*r["cast_ratio"]**.25, "CAST weighting")
             count += 1
+    resonance = cham["validation"]["n3_1ueV_resonance_diagnostic"]
+    require([q["N_r"] for q in resonance] == [200,400,800,1968], "radial resonance test")
+    for q, level in zip(resonance,[7.17,8.61,10.03,30.08],strict=True):
+        require(abs(q["sampled_total_GeV"]/1.e9-level)<.005, "sampled resonance")
+        require(2.4132e9 < q["primakoff_only_GeV"] < 2.4135e9, "resonance baseline")
     p = cham["benchmarks"]["2.4meV"]["2.0"]
-    for tag, value in [("Mg_sol_GeV",2.425e9), ("Mg_hb_GeV",1.515e10), ("Mg_cast_GeV",3.177e9)]:
+    for tag, value in [("Mg_sol_GeV",2.425e9), ("Mg_hb_GeV",1.515e10), ("Mg_cast_GeV",1.53110e8)]:
         close(p[tag], value, "light chameleon comparison", 4.e-4)
     ref = sym["reference_1meV_bm1e15"]
+    # Recover the raw 10 T massless shell using the 30 T
+    # single-symmetron level at 3% solar luminosity.
+    cal = cham["validation"]["cast_calibration"]
+    beta10 = 10.**ref["log10_bg_tach"] * ref["mu_eV"]/(MPL*1.e9) * 3.*sqrt(.10/.03)
+    close(cal["unscaled_L_over_Lsun"], .10*(6.46e10/beta10)**2, "raw shell luminosity", 1.e-7)
+    close(cal["reference_multiplier"]*cal["unscaled_L_over_Lsun"],.10,"CAST luminosity calibration")
+    close(p["Mg_cast_GeV"]*cal["reference_multiplier"]**.25,3.17655848e9,"unmatched scale diagnostic")
+    reported = read(HERE/"result.json")["CAST_reference_check"]
+    require(reported["original_recast_exclusion"] is None, "CAST proxy used as limit")
+    close(cal["reference_multiplier"], reported["reference_flux_multiplier"], "reported calibration", 1.e-6)
+    close(cal["unscaled_L_over_Lsun"], reported["unscaled_shell_L_over_Lsun"], "reported luminosity", 1.e-6)
+    for power, beta in [(2,5.69e10),(4,5.67e10),(6,5.67e10)]:
+        cas = cham["validation"]["CAST_table3_published"][str(power)]
+        close(cas["Mg_GeV"],MPL/beta,"CAST Table 3")
+        close(reported["published_nonresonant_limits"]["beta_gamma_95_upper_by_n"][str(power)],
+              beta, "reported CAST Table 3 coupling")
+    print("CAST reference luminosity correction",cal["reference_multiplier"])
     # At fixed g, the light symmetron source approaches the chameleon one.
     # CAST also has a distinct vacuum phase in the bore. Retain its effect
     # explicitly by weighting a common massless source, without a CAST fit.
@@ -324,16 +397,108 @@ def check_chameleons(cham, sym, raw):
     print("Chameleon benchmarks checked", count)
 
 
+def inverse_primakoff(T, wp, kappa, energy):
+    """Inverse Primakoff opacity per inverse eV at M_gamma = 1 GeV.
+
+    Evaluate the angular integral in momentum transfer with
+    z = 1-2t^2. This is equivalent to obtaining the net attenuation
+    by dividing the emission spectrum by the outgoing equilibrium
+    scalar number density per unit energy and speed.
+    """
+    k = np.sqrt(energy**2 - wp**2)[...,None]
+    t, weights = np.polynomial.legendre.leggauss(96)
+    t = (1.+t)/2.
+    q2 = (energy-k)**2 + 4.*energy*k*t**2
+    form = 4.*k*energy**3 / (q2*(q2+kappa[...,None]**2))
+    ang = (weights*2.*t*4.*t**2*(1.-t**2)*form).sum(axis=-1)
+    return T * kappa**2 * ang * 1.e-18/(32.*pi)
+
+
+def check_transparent(cham,sym,raw):
+    """Re-evaluate the two worked slices and their opacity envelopes."""
+    data = read(RES/"transparent_benchmarks.json")
+    c, s = data["chameleon"], data["symmetron"]
+    c0 = cham["benchmarks"]["2.4meV"]["4.0"]
+    s0 = sym["benchmarks"]["1meV"]["core_broken"]
+    summary = read(HERE/"result.json")["worked_symmetron_example"]
+    close(c["beta_m"],c0["beta_m"],"chameleon matter coupling")
+    close(c["n"],c0["n"],"chameleon index")
+    close(c["Lambda_eV"],c0["Lambda_eV"],"chameleon scale")
+    for key in ("beta_m","mu_eV","lambda"):
+        close(s[key],summary[key],"reported symmetron " + key)
+        if key != "lambda":
+            close(s[key],s0[key],"symmetron " + key)
+    for star,ctag,stag in [("sun","sol","full"), ("hb","hb","hb")]:
+        close(c["edges_GeV"][star],c0["Mg_"+ctag+"_GeV"],"example chameleon " + star)
+        gam = s["linear_edges_GeV"][star]
+        d = 2.*(MPL/gam)**2/sqrt(s["lambda"])
+        close(np.log10(d),s0["log10_bg_"+stag],"symmetron " + star, 1.e-12)
+        close(gam,summary["linear_production_edges_GeV"][star],"summary " + star)
+    close(c["cast_proxy_GeV"],c0["Mg_cast_GeV"],"example CAST proxy")
+    close(s["cast_proxy_GeV"],MPL*sqrt(2./(10.**s0["log10_bg_cast"]*sqrt(s["lambda"]))),
+          "symmetron CAST proxy")
+    require("cast" not in summary["linear_production_edges_GeV"], "proxy used as exclusion")
+    np.testing.assert_allclose(s["sn_pair_window_GeV"],summary["SN_pair_window_GeV"])
+    np.testing.assert_allclose(s["sn_pair_window_GeV"],s0["pair_prod"]["sn"]["window_GeV"])
+    require(not s["sn_core_broken"] and s["rho_star_g_cm3"] < 3.e14, "SN phase")
+    p = {}
+    for key, w in [("sun",3000.), ("cast",10000.)]:
+        q = inverse_primakoff(raw["T"],raw["wp"],raw["kappa"],w)
+        p[key] = np.trapezoid(q,raw["r"]) + q[0]*raw["r"][0]
+    # Independently derive the plasma frequency and screening momentum for He.
+    ne = 1.e4/RHO_FACTOR/(2.*931.49410242e6)
+    plasma = 4.*pi / 137.035999084 * ne
+    T = 8600.
+    p["hb"] = inverse_primakoff(T,np.sqrt(plasma/510998.95),np.sqrt(3.*plasma/T),
+                                 3.*T)*3.e9/(HBARC*1.e9)
+    mg = s["test_start_GeV"]
+    gmax = 2.*s["mu_eV"]*1.e-9/(sqrt(s["lambda"])*mg**2)
+    for star, level2 in p.items():
+        # The 10 keV end of the solar interval gives the largest sampled inverse
+        # conversion depth. The integration here uses a different angular rule.
+        close(c["inverse_primakoff_depth"][star], level2/c["test_start_GeV"]**2,
+              "inverse Primakoff " + star, 3.e-5)
+        close(s["inverse_primakoff_depth_envelope"][star], level2*gmax**2,
+              "symmetron inverse Primakoff " + star, 3.e-5)
+        target = "sun" if star=="cast" else star
+        op = sym["opacities"][target]
+        t = s0["pair_prod"][target]["tau_N"]
+        fact = (10000./op["E_phi_typ_eV"]) if star=="cast" else 1.
+        close(s["photon_plus_nucleon_depth"][star],t+fact*(op["Mg_tauGamma1_GeV"]/mg)**4,
+              "two-opacity estimate for worked " + star)
+    close(s["max_phi_over_Mgamma"], gmax*mg/2., "kinetic function test")
+    require(c["max_magnetic_to_matter_source"] < .0372, "chameleon magnetic correction")
+    require(s["max_solar_magnetic_to_density_mass_squared"] < 2.20e-5,
+            "symmetron magnetic correction")
+    require(c["cast_max_phase_with_magnetic_source"] < 1.e-3, "bore magnetic phase")
+    require(s["cast_magnetic_to_density_mass_squared"] < 1.e-9, "bore magnetic correction")
+    thermal_integral = quad(lambda x: x/np.expm1(x),0.,80.)[0]/(2.*pi**2)
+    expected = (36.*s["lambda"]**2/(64.*pi*2.7))*thermal_integral*.03*1.e6/HBARC
+    close(s["sn_quartic_thermal_reference"],expected,"quartic thermal check")
+    conv = data["cast_convergence"]
+    for row in conv:
+        close(row["Mg_n2_GeV"],MPL/5.7e10*row["signal_ratio"]**.25,"CAST ratio")
+    close(conv[0]["Mg_n2_GeV"],cham["benchmarks"]["2.4meV"]["2.0"]["Mg_cast_GeV"],"CAST mesh")
+    close(conv[0]["log10_D_ref"],sym["reference_1meV_bm1e15"]["log10_bg_cast"],"CAST ref mesh")
+    close(conv[0]["log10_D_near"],sym["benchmarks"]["1meV"]["near_tach_cut"]["log10_bg_cast"],
+          "CAST near mesh")
+    print("Inverse Primakoff scales (GeV)", {k: round(sqrt(v),5) for k,v in p.items()})
+    print("Worked examples and CAST convergence checked")
+
+
 def main():
+    check_inputs()
+    check_vertex()
     cham = read(RES/"chameleon_results.json")
     sym = read(RES/"symmetron_results.json")
     with np.load(HERE/"data"/"agss09.npz") as bundle:
-        raw = {k: bundle[k] for k in ("r","T","rho","wp")}
+        raw = {k: bundle[k] for k in ("r","T","rho","wp","kappa","rFrac","ne","nbar")}
     levels = check_normalization(sym, raw)
     columns = check_columns(sym, raw)
     check_windows(sym, columns, levels)
     check_recoil(cham)
     check_chameleons(cham, sym, raw)
+    check_transparent(cham,sym,raw)
     check_tables()
     print("All numerical and reporting checks passed.")
 

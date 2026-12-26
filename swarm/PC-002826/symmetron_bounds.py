@@ -171,7 +171,7 @@ def sym_cast_recast_bdv(grid, z1, z2, mu_eV, beta_m, b_profile="mid", N_w=120):
     form_new = np.sinc(x_coh / PI)**2
     # One power of the squared local vertex is in the full solar source.
     # A second factor (sqrt(lambda) phi_bore/M_PL)^2 weights reconversion.
-    dN_tach_ref = cb.magnetic_shell_per_bg2(grid, z1, z2, w_eV)
+    dN_tach_ref = cb.cast_reference_spectrum(grid, z1, z2, w_eV)
     sig_ref = float(np.trapezoid(dN_tach_ref, w_eV))
     sig_new = float(np.trapezoid(dN_full * form_new, w_eV)) * ((sphi_vac / M_PL) ** 2)
     if sig_new <= 0.0:
@@ -305,7 +305,7 @@ def main():
             "pair_prod": ("Conditional open intervals only in the light, two-opacity model. "
                           "Null = no exclusion. See status for the reason. No thick-regime inference."),
             "linear": ("All log10_bg values are log10 D for single-channel levels, D = "
-                       "2 M_Pl^2/(sqrt(lambda) M_gamma^2). A level alone is not a joint exclusion. "
+                       "2 M_Pl^2/(sqrt(lambda) M_gamma^2). CAST is a sensitivity proxy only. A level alone is not a joint exclusion. "
                        "Apply transparency, background and coherence conditions in solution.md."),
             "detector": "Only density phases and masses are evaluated. No recoil or electron-scale limits.",
         },

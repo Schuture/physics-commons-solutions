@@ -57,12 +57,12 @@ def chameleon_landscape(cham):
     fig, axes = plt.subplots(2, 2, figsize=(10.6, 7.3))
     fig.subplots_adjust(left=.09, right=.98, bottom=.12, top=.79, hspace=.52, wspace=.23)
     header(fig, "Chameleon photon scales across matter couplings",
-           "Separate weak-coupling edges for transparent scalars. Gaps indicate omitted mass regimes.")
+           "Cooling edges assume transparency. The CAST curve gives a sensitivity estimate only.")
     panels = [("2.4meV", "0.5", "1/2", 7), ("2.4meV", "2.0", "2", 9),
               ("2.4meV", "4.0", "4", 10), ("1ueV", "4.0", "4", 5)]
     lines = [
         ("Mg_hb_GeV", RED, "-", "HB calibration", "o"),
-        ("Mg_cast_GeV", ORANGE, "--", "CAST recast", "s"),
+        ("Mg_cast_GeV", ORANGE, "--", "CAST proxy", "s"),
         ("Mg_sol_GeV", BLUE, "-", "Solar P + B", "D"),
         ("Mg_primakoff_only_GeV", GREEN, ":", "Solar Primakoff only", None),
     ]
@@ -73,8 +73,8 @@ def chameleon_landscape(cham):
         ax.set_title(rf"$n={n}$     $\Lambda={unit}$", loc="left", weight="bold")
         axis_log(ax, 0, last, 1 if last < 8 else 2)
         ax.set_yscale("log")
-        ax.set_ylim(.58, 23.)
-        ax.set_yticks([1., 2., 4., 8., 16.])
+        ax.set_ylim(.085, 27.)
+        ax.set_yticks([.1, .2, .5, 1., 2., 5., 10., 20.])
         ax.yaxis.set_major_formatter(FuncFormatter(lambda t, _: f"{t:g}"))
         ax.yaxis.set_minor_locator(NullLocator())
         ax.set_ylabel(r"$M_\gamma$  [$10^9$ GeV]")
@@ -108,7 +108,7 @@ def symmetron_landscape(sym):
         ("log10_bg_tach", GRAY, ":", "Magnetic shell"),
         ("log10_bg_full", BLUE, "-", "Full Sun"),
         ("log10_bg_hb", RED, "-", "HB"),
-        ("log10_bg_cast", ORANGE, "--", "CAST recast"),
+        ("log10_bg_cast", ORANGE, "--", "CAST proxy"),
     ]
     for j, (name, mu, left, right, floor) in enumerate([
         ("1meV", r"1\,\mathrm{meV}", 22, 31, 38.), ("1eV", r"1\,\mathrm{eV}", 25, 35, 35.)]):
@@ -159,20 +159,67 @@ def symmetron_landscape(sym):
     save(fig, "symmetron_bounds_vs_betam")
 
 
-def relative_rate(model, power, recoil):
+def worked_intervals(fig, model, example):
+    """Separate photon tests within the transparent example ranges of §6.4."""
+    ax = fig.add_axes([.105, .134, .84, .182])
+    if model == "chameleon":
+        factor = 1.e9
+        description = r"$n=4,\ \Lambda=2.4\ \mathrm{meV},\ \beta_m=100$"
+        unit = r"$10^9$ GeV"
+        edges = example["edges_GeV"]
+        ticks, xmax = [1,2,3,5,10,20], 21.
+        value = lambda x: f"{x:.4g}"
+    else:
+        factor = 1.
+        description = r"$\mu=1\ \mathrm{meV},\ \beta_m=9.143\times10^{23},\ \lambda=10^{-16}$"
+        unit = "GeV"
+        edges = example["linear_edges_GeV"]
+        ticks, xmax = [100,200,400,700,1000,2000,4000], 4400.
+        value = lambda x: f"{x:.0f}"
+    start = example["test_start_GeV"]/factor
+    rows = [(label,col,start,edges[key]/factor) for key,label,col in
+            [("sun","Sun",BLUE), ("hb","HB",RED)]]
+    if model == "symmetron":
+        rows.append(("SN pairs",PURPLE,*example["sn_pair_window_GeV"]))
+    ax.set_xscale("log")
+    ax.set_xlim(start/1.08, xmax)
+    ax.set_ylim(len(rows)-.42,-.58)
+    ax.set_yticks(range(len(rows)),[r[0] for r in rows])
+    ax.tick_params(axis="y",length=0)
+    ax.grid(axis="y",visible=False)
+    ax.set_xticks(ticks, [str(x) for x in ticks])
+    ax.xaxis.set_minor_locator(NullLocator())
+    ax.set_xlabel(r"Photon scale  $M_\gamma$  ["+unit+"]")
+    ax.spines["left"].set_visible(False)
+    for y,(name,col,lo,hi) in enumerate(rows):
+        ax.plot([lo,hi],[y,y],color=col,lw=5.,solid_capstyle="butt")
+        ax.scatter(hi,y,fc="white",ec=col,lw=1.5,s=38,zorder=3)
+        ax.annotate(value(hi), (hi,y), xytext=(8,0),textcoords="offset points",
+                    va="center",color=col, fontsize=9.5,weight="bold")
+        if name == "SN pairs":
+            ax.scatter(lo,y,fc="white",ec=col,lw=1.5,s=38,zorder=3)
+            ax.annotate(value(lo), (lo,y), xytext=(-8,0),textcoords="offset points",
+                        va="center",ha="right",color=col, fontsize=9.5,weight="bold")
+    ax.set_title("Photon-only exclusions in the tested range",loc="left")
+    ax.set_title(description,loc="right",fontsize=10)
+    fig.text(.088,.035, "Each bar shows a separate test assuming negligible electron opacity. "
+             "Flat ends denote the chosen test scale.", color=GRAY,fontsize=9.3)
+
+
+def relative_rate(model, power, recoil, example):
     """Show the scaling and recoil check without fitting or shading data limits."""
-    fig, (ax, k) = plt.subplots(1, 2, figsize=(10.8, 4.9))
-    fig.subplots_adjust(left=.09, right=.97, top=.76, bottom=.19, wspace=.27)
+    fig, (ax, k) = plt.subplots(1, 2, figsize=(10.8, 7.9))
+    fig.subplots_adjust(left=.09, right=.97, top=.84, bottom=.493, wspace=.27)
     fig.text(.085, .97, model.capitalize()+" photon and electron scales", va="top",
              fontsize=16, weight="bold")
-    fig.text(.085, .895, "Fixed scalar background and optically thin disformal detection. "
-             "The normalization is arbitrary. No detector fit.", va="top", color=GRAY)
+    fig.text(.085, .917, "Fixed scalar background and optically thin disformal detection. "
+             "Rate normalization is arbitrary. No detector fit.", va="top", color=GRAY)
     x = np.geomspace(.18, 5.5, 300)
     ax.set_title("Equal-rate directions", loc="left")
     for val, color, ls in [(1.e-4, ORANGE, "--"), (1., BLUE, "-"), (1.e4, GREEN, ":")]:
         y = (val*x**8)**(-1./power)
         lv = int(np.log10(val))
-        label = r"$R/R_0=1$" if lv == 0 else r"$10^{%d}$" % lv
+        label = r"$R/R_0=1$" if lv == 0 else r"$R/R_0=10^{%d}$" % lv
         ax.plot(x, y, ls=ls, lw=2.15, color=color, label=label)
     ax.set(xscale="log", yscale="log", xlim=(.18, 5.5), ylim=(.006, 160))
     ax.xaxis.set_major_locator(FixedLocator([.2, .5, 1., 2., 5.]))
@@ -210,8 +257,9 @@ def relative_rate(model, power, recoil):
     k.annotate(f"{x2:.2f} keV", (x2, center), xytext=(0, 10), ha="center",
                textcoords="offset points", color=RED, fontsize=9)
     k.legend(loc="upper left", frameon=True, framealpha=.9, edgecolor="none", fontsize=8.7)
-    fig.text(.09, .03, "The free-electron endpoint checks the recoil assumption. "
+    fig.text(.09, .388, "The free-electron endpoint checks the recoil assumption. "
              "Bound xenon requires a differential ionization response.", color=GRAY, fontsize=9.5)
+    worked_intervals(fig, model, example)
     save(fig, model+"_degeneracy_Mgamma_Me")
 
 
@@ -219,10 +267,11 @@ def main():
     FIG.mkdir(exist_ok=True)
     cham = json.loads((RES/"chameleon_results.json").read_text())
     sym = json.loads((RES/"symmetron_results.json").read_text())
+    worked = json.loads((RES/"transparent_benchmarks.json").read_text())
     chameleon_landscape(cham)
     symmetron_landscape(sym)
     for model, power in (("chameleon", 2), ("symmetron", 4)):
-        relative_rate(model, power, cham["validation"]["recoil_kinematics"])
+        relative_rate(model, power, cham["validation"]["recoil_kinematics"], worked[model])
 
 
 if __name__ == "__main__":

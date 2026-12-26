@@ -1,5 +1,77 @@
 {
-  "scope": "Worked transparent portions for weak electron interactions. The minimum tested photon scales define example domains only.",
+  "scope": "CAST fields are luminosity-matched sensitivity proxies only. Worked transparent portions for weak electron interactions. The minimum tested photon scales define example domains only.",
+  "cast_convergence": [
+    {
+      "N_r": 400,
+      "N_w": 120,
+      "Mg_n2_GeV": 153110094.49357468,
+      "signal_ratio": 164.91571663575428,
+      "reference_multiplier": 185272.99527740764,
+      "Mg_n2_unscaled_reference_diagnostic_GeV": 3176558481.168494,
+      "log10_D_ref": 40.58812701524637,
+      "log10_D_near": 41.52392104784507
+    },
+    {
+      "N_r": 400,
+      "N_w": 240,
+      "Mg_n2_GeV": 153186836.4013333,
+      "signal_ratio": 165.24660180865897,
+      "reference_multiplier": 185272.99527740764,
+      "Mg_n2_unscaled_reference_diagnostic_GeV": 3178150637.1837983,
+      "log10_D_ref": 40.587909379047915,
+      "log10_D_near": 41.52353189928495
+    },
+    {
+      "N_r": 400,
+      "N_w": 480,
+      "Mg_n2_GeV": 153020126.71896648,
+      "signal_ratio": 164.5284390304809,
+      "reference_multiplier": 185272.99527740764,
+      "Mg_n2_unscaled_reference_diagnostic_GeV": 3174691929.5318513,
+      "log10_D_ref": 40.58838226565232,
+      "log10_D_near": 41.52396247178147
+    },
+    {
+      "N_r": 400,
+      "N_w": 960,
+      "Mg_n2_GeV": 152987039.62672904,
+      "signal_ratio": 164.3861831750125,
+      "reference_multiplier": 185272.99527740764,
+      "Mg_n2_unscaled_reference_diagnostic_GeV": 3174005475.227113,
+      "log10_D_ref": 40.58847618128418,
+      "log10_D_near": 41.52404625694863
+    },
+    {
+      "N_r": 1968,
+      "N_w": 120,
+      "Mg_n2_GeV": 153111480.28256786,
+      "signal_ratio": 164.92168728030055,
+      "reference_multiplier": 185126.41491704038,
+      "Mg_n2_unscaled_reference_diagnostic_GeV": 3175958749.2556133,
+      "log10_D_ref": 40.588123084645815,
+      "log10_D_near": 41.52378724561985
+    },
+    {
+      "N_r": 1968,
+      "N_w": 480,
+      "Mg_n2_GeV": 153021603.67583185,
+      "signal_ratio": 164.53479126481747,
+      "reference_multiplier": 185126.41491704038,
+      "Mg_n2_unscaled_reference_diagnostic_GeV": 3174094457.9889503,
+      "log10_D_ref": 40.58837807399703,
+      "log10_D_near": 41.523829475883765
+    },
+    {
+      "N_r": 1968,
+      "N_w": 960,
+      "Mg_n2_GeV": 152988456.6440003,
+      "signal_ratio": 164.39227365947772,
+      "reference_multiplier": 185126.41491704038,
+      "Mg_n2_unscaled_reference_diagnostic_GeV": 3173406896.183898,
+      "log10_D_ref": 40.58847215879114,
+      "log10_D_near": 41.523913148456145
+    }
+  ],
   "chameleon": {
     "n": 4.0,
     "Lambda_eV": 0.0024,
@@ -7,15 +79,16 @@
     "test_start_GeV": 1000000000.0,
     "edges_GeV": {
       "sun": 2425160408.591582,
-      "hb": 15151514958.975456,
-      "cast": 3176558473.055327
+      "hb": 15151514958.975456
     },
+    "cast_proxy_GeV": 153110094.10251656,
     "inverse_primakoff_depth": {
-      "sun": 3.6504647528876957e-13,
-      "hb": 1.824398786932856e-11,
-      "cast": 1.6806456918718362e-12
+      "sun": 3.6809347995555245e-13,
+      "hb": 1.830060297472103e-11,
+      "cast": 1.6940710662360437e-12
     },
-    "max_magnetic_to_matter_source": 0.037122989362686695
+    "max_magnetic_to_matter_source": 0.037122989362686695,
+    "cast_max_phase_with_magnetic_source": 2.3198912125795813e-05
   },
   "symmetron": {
     "mu_eV": 0.001,
@@ -23,15 +96,15 @@
     "lambda": 1e-16,
     "test_start_GeV": 100.0,
     "rho_star_g_cm3": 1504999.9990447683,
+    "cast_proxy_GeV": 174.9896673387747,
     "linear_edges_GeV": {
       "sun": 696.4340782147358,
-      "hb": 1737.8776709640767,
-      "cast": 797.05615694461
+      "hb": 1737.8776709640767
     },
     "inverse_primakoff_depth_envelope": {
-      "sun": 1.4601859011550784e-10,
-      "hb": 7.297595147731422e-09,
-      "cast": 6.722582767487344e-10
+      "sun": 1.4723739198222096e-10,
+      "hb": 7.320241189888411e-09,
+      "cast": 6.776284264944176e-10
     },
     "photon_plus_nucleon_depth": {
       "sun": 4.1423049484069594e-16,
@@ -39,6 +112,7 @@
       "cast": 1.1483224675325374e-15
     },
     "max_solar_magnetic_to_density_mass_squared": 2.1981979137610606e-05,
+    "cast_magnetic_to_density_mass_squared": 3.091179124329612e-10,
     "max_phi_over_Mgamma": 1e-06,
     "sn_core_broken": false,
     "sn_pair_window_GeV": [

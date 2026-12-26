@@ -1,18 +1,19 @@
-# Public Input Data Provenance (`submission/PC-002826/data/`)
+# Inputs and use in the revised calculation
 
-All data files in this directory are unmodified public datasets obtained over HTTPS without authentication:
+The ten numerical and archival inputs are unchanged from the submitted data bundle. Their SHA-256 digests are listed in `SHA256SUMS`. No downloads are needed. From this directory the input check is `sha256sum -c SHA256SUMS`. The following links identify the public sources recorded with the bundle.
 
-1. **`agss09.npz`** (1.52 MB compressed):
-   - Packed from AGSS09 standard solar model tables and Chluba et al. (2019) free-free Gaunt factor tables (`r`, `rFrac`, `T`, `rho`, `ne`, `nH`, `nHe3`, `nHe4`, `nbar`, `nbar2`, `wp`, `kappa`, `Z1`, `Z2`).
-   - Source repositories:
-     - `https://github.com/yuanguanwen/Chameleon_Detection/tree/main/AGSS09` (accompanying arXiv:2511.01655)
-     - `https://github.com/tomasoshea/chameleon/tree/main/data` (`rFrac.dat`, `kappa.dat`, accompanying arXiv:2406.01691)
-   - Verified internally: `wp = sqrt(4 pi alpha ne / me)`, `kappa = sqrt(4 pi alpha nbar / T)`, and `nbar / (ne + nH + 4 nHe4 + 4 nHe3) = 1.032` (3.2% heavier elements C, N, O, Fe).
+## Solar profiles
 
-2. **XENONnT electron-recoil dataset** (PRL 129, 161805, 2022; 1.16 tonne·yr exposure; originally archived at Zenodo record 7311940):
-   - `data_bin30.txt`, `data_bin30_wo_bkg.txt`, `bkg_model.txt`, `efficiency.txt`, `xenon_cross_sec.csv`, `readme.txt`
-   - Mirror fetched: `https://github.com/yuanguanwen/Chameleon_Detection/tree/main/XENONnT`
-   - Verified internally: `data_bin30[1:] - interp(bkg_model) == data_bin30_wo_bkg` to `3.4e-10`, and histogram of `data_unbinned_1to30kev.txt` (433 events) / 1.16 matches `data_bin30` to `3.4e-10`.
+`agss09.npz` packages the AGSS09 solar model and free-free Gaunt factor tables. The sources are the [AGSS09 tables accompanying Yuan et al.](https://github.com/yuanguanwen/Chameleon_Detection/tree/main/AGSS09) and the [solar data accompanying O’Shea et al.](https://github.com/tomasoshea/chameleon/tree/main/data), including the fractional radius and screening data. The corresponding papers are [arXiv:2511.01655](https://arxiv.org/abs/2511.01655) and [arXiv:2406.01691](https://arxiv.org/abs/2406.01691).
 
-3. **Laboratory fifth-force exclusion CSVs** (reference curves from `https://github.com/tomasoshea/chameleon/tree/main/data`, accompanying Fig. 6 of arXiv:2406.01691):
-   - `AI_n.csv` (atom interferometry), `LFS_n.csv` (levitated force sensors), `TP_n.csv` (torsion balance).
+The radial arrays are `r` in inverse eV, `rFrac` in solar radii, `T`, `wp` and `kappa` in eV, `rho` in eV to the fourth power, and `ne`, `nH`, `nHe3`, `nHe4`, `nbar` and `nbar2` in natural number-density units. `Z1` and `Z2` are the Gaunt factor tables for charges one and two. The calculation uses the tabulated plasma frequency and screening momentum. The file `chameleon_results.json` records the fractional check of the latter against the number density in `nbar`.
+
+## Electron-recoil data
+
+The source is the [XENON Collaboration electronic recoil analysis](https://doi.org/10.1103/PhysRevLett.129.161805), with the [public release](https://zenodo.org/records/7311940) and [analysis tables](https://github.com/yuanguanwen/Chameleon_Detection/tree/main/XENONnT). Only the first column of `data_bin30_wo_bkg.txt` is used. It gives the 29 bin centers for the free-electron kinematics comparison. Neither rates nor uncertainties enter any limit.
+
+`data_bin30.txt`, `bkg_model.txt`, `efficiency.txt`, `xenon_cross_sec.csv` and the original release notes in `readme.txt` are retained for provenance. Those notes describe the broader public release. Some files mentioned there are outside this bundle.
+
+## Fifth-force reference curves
+
+`AI_n.csv`, `LFS_n.csv` and `TP_n.csv` are the atom-interferometry, levitated-sensor and torsion-balance curves in the [O’Shea et al. data repository](https://github.com/tomasoshea/chameleon/tree/main/data). Section 2 of the solution interpolates the atom and torsion curves at power 4 as a benchmark check. There is no combined fifth-force likelihood.

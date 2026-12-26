@@ -1,7 +1,7 @@
 {
   "verdict": "result",
   "status": "partial",
-  "claim": "For the specified potentials and transparent fixed backgrounds we obtain complementary estimates of excluded photon scales. With -phi F^2/(4 M_gamma), beta_m=100 and Lambda=2.4 meV, the chameleon solar 3 percent, calibrated horizontal-branch (HB) and flux-reweighted CAST upper edges of the excluded M_gamma region are about 2.425e9, 1.515e10 and 3.177e9 GeV for the tabulated powers including n=1/2, 2/3, 2, 3, 4, 6, 10, 50, 200 and the quartic n=-4 (V=phi^4). Mass cuts and the magnetic profile matter at Lambda=1 micro-eV. For -phi^2 F^2/(4 M_gamma^2) and V=-mu^2 phi^2/2+lambda phi^4/4, mu=1 meV and beta_m=1e15, the single-particle solar luminosity level in log10[2 M_Pl^2/(sqrt(lambda) M_gamma^2)] changes from 43.092 (tachocline) to 39.388 (full Sun). It is a production comparison, subject to transparency. The contact pair cooling windows depend on beta_m through the mass and nucleon opacity. At mu=1 meV, beta_m=9.143e23, in the light two-opacity estimate with negligible other interactions the Sun, HB and SN1987A windows in GeV are approximately (0.0143,30.92), (0.114,364.69) and (413,2586). The SN estimate refines Olive and Pospelov. No XENONnT exclusion or lower bound on M_e is inferred. The photon-electron degeneracy is illustrated by relative rates only.",
+  "claim": "For the specified potentials and transparent fixed backgrounds we obtain complementary estimates of excluded photon scales. With -phi F^2/(4 M_gamma), beta_m=100 and Lambda=2.4 meV, the chameleon solar 3 percent and calibrated horizontal-branch (HB) upper edges of the excluded M_gamma region are about 2.425e9 and 1.515e10 GeV for the tabulated powers including n=1/2, 2/3, 2, 3, 4, 6, 10, 50, 200 and the quartic n=-4 (V=phi^4). CAST Table 3 in arXiv:1808.00066 gives about 4.3e7 GeV for n=2,4,6 in its own nonresonant tachocline model. The luminosity-matched CAST recast is a sensitivity comparison only. Mass cuts and the magnetic profile matter at Lambda=1 micro-eV. For -phi^2 F^2/(4 M_gamma^2) and V=-mu^2 phi^2/2+lambda phi^4/4, mu=1 meV and beta_m=1e15, the single-particle solar luminosity level in log10[2 M_Pl^2/(sqrt(lambda) M_gamma^2)] changes from 43.092 (tachocline) to 39.388 (full Sun). It is a production comparison, subject to transparency. The contact pair cooling windows depend on beta_m through the mass and nucleon opacity. At mu=1 meV, beta_m=9.143e23, in the light two-opacity estimate with negligible other interactions the Sun, HB and SN1987A windows in GeV are approximately (0.0143,30.92), (0.114,364.69) and (413,2586). The SN estimate refines Olive and Pospelov. No XENONnT exclusion or lower bound on M_e is inferred. The photon-electron degeneracy is illustrated by relative rates only.",
   "conventions": {
     "M_Pl_GeV": 2.43536e+18,
     "problem_literal_scale_over_reported_scale": {
@@ -11,7 +11,7 @@
     "symmetron_matter_term": "-beta_m rho phi^2/(2 M_Pl^2)",
     "pair_coefficient": "For Q = A T^9/M_gamma^4 and M_gamma = sqrt(2) M_*/sqrt(xi_F), A = 6 zeta(4) zeta(5)/pi^5 = 0.02200429 in the massless Bose gas. Olive and Pospelov Eq. (3.10) gives 0.23977 in the same convention. At omega_p/T = 0.3 we use A = 0.02152270 in the CM transverse approximation."
   },
-  "scope": "Transverse photons, static AGSS09, one-zone HB and SN estimates, flat-response CAST recast. The matter-column cut uses incoherent free nucleons. Pair windows require tau_N+tau_gamma < 1 and max(m_core,m_vac) <= 0.01 T_core, negligible additional opacities and the validity of the contact approximation. No inference in the opaque regime. See solution.md sections 4-7 and the status and window_GeV fields of each stellar record.",
+  "scope": "Transverse photons, static AGSS09, one-zone HB and SN estimates, flat-response CAST sensitivity estimate only. The matter-column cut uses incoherent free nucleons. Pair windows require tau_N+tau_gamma < 1 and max(m_core,m_vac) <= 0.01 T_core, negligible additional opacities and the validity of the contact approximation. No inference in the opaque regime. See solution.md sections 4-7 and the status and window_GeV fields of each stellar record.",
   "beta_m_tau_N_equals_one": {
     "sun": 1.198986e+33,
     "hb": 2.681355e+32,
@@ -32,15 +32,32 @@
     "mu_eV": 0.001,
     "beta_m": 9.143225159260783e+23,
     "lambda": 1e-16,
-    "scope": "M_gamma >= 100 GeV is the tested portion of parameter space for this example. Negligible electron opacity. Within this portion the separate solar, HB and CAST linear tests disfavor scales below the corresponding edge. The SN pair test disfavors only the open interval.",
+    "scope": "M_gamma >= 100 GeV is the tested portion of parameter space for this example. Negligible electron opacity. Within this portion the separate solar and HB linear tests disfavor scales below the corresponding edge. The SN pair test disfavors only the open interval.",
     "linear_production_edges_GeV": {
       "sun": 696.4340782147358,
-      "hb": 1737.8776709640767,
-      "cast": 797.05615694461
+      "hb": 1737.8776709640767
     },
     "SN_pair_window_GeV": [
       412.67710346398724,
       2586.2052465952765
     ]
+  },
+  "CAST_reference_check": {
+    "original_recast_exclusion": null,
+    "source": "https://arxiv.org/pdf/1808.00066#page=5",
+    "reference_beta_gamma": 64600000000.0,
+    "reference_L_over_Lsun": 0.1,
+    "unscaled_shell_L_over_Lsun": 5.39744e-07,
+    "reference_flux_multiplier": 185273.0,
+    "interpretation": "Only a sensitivity proxy after matching the reference bolometric luminosity. The CAST columns do not give recast exclusions.",
+    "published_nonresonant_limits": {
+      "source": "https://arxiv.org/pdf/1808.00066#page=17",
+      "model": "CAST tachocline model with 1 < beta_m < 1e6",
+      "beta_gamma_95_upper_by_n": {
+        "2": 56900000000.0,
+        "4": 56700000000.0,
+        "6": 56700000000.0
+      }
+    }
   }
 }

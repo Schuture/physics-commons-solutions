@@ -40,7 +40,7 @@ def escape_table(s):
 
 
 def chameleon_table(c):
-    lines = [r"| $\Lambda$ | $n$ | $m_{\odot,c}$ (eV) | $m_{\rm HB}$ (eV) | Solar | HB | CAST |",
+    lines = [r"| $\Lambda$ | $n$ | $m_{\odot,c}$ (eV) | $m_{\rm HB}$ (eV) | Solar | HB | CAST proxy |",
              "|---|---:|---:|---:|---:|---:|---:|"]
     for tag, table in c["benchmarks"].items():
         for r in table.values():
@@ -62,7 +62,7 @@ def chameleon_table(c):
 
 
 def linear_table(s):
-    lines = [r"| $\mu$ | $\beta_m$ | Shell | Full Sun | HB | CAST |",
+    lines = [r"| $\mu$ | $\beta_m$ | Shell | Full Sun | HB | CAST proxy |",
              "|---|---:|---:|---:|---:|---:|"]
     for name, table in s["benchmarks"].items():
         rows = list(table.values())
@@ -117,12 +117,85 @@ def radial_table(s):
     return "\n".join(lines)
 
 
+def coefficient_table(s):
+    n = s["normalization"]
+    lines = [r"| Massless gas | $A_C$ | $A_\gamma$ |", "|---|---:|---:|"]
+    for label, key, law in [
+        ("OP Eq. (3.10)", "OP_eq3.10", r"\pi\zeta(3)/63"),
+        ("This integral, Maxwell–Boltzmann", "MB", r"3/(2\pi^5)"),
+        ("This integral, Bose–Einstein", "BE", r"3\zeta(4)\zeta(5)/(2\pi^5)")]:
+        ac = n["coefficient_C_"+key]
+        ag = n["coefficient_Mgamma_"+key]
+        lines.append(f"| {label} | \u0024{law}={ac:.6g}\u0024 | {ag:#.6g} |")
+    return "\n".join(lines)
+
+
+def sn_levels(s):
+    n = s["normalization"]
+    lines = [r"| Inputs held at the same specific loss cut | $M_{\rm hi}$ (TeV) |", "|---|---:|"]
+    for label, key in [("OP (3.10) coefficient inserted into our unit conversion", "OP_coefficient_same_cgs"),
+                       ("Two independent, massless Boltzmann photons", "MB_massless"),
+                       ("Massless Bose photons", "BE_massless")]:
+        lines.append(f"| {label} | {n['Mg_SN_'+key+'_GeV']*1.e-3:.3f} |")
+    row = n["quadrature"][1]
+    for label, key in [(r"Bose photons, $\omega_p=9$ MeV, CM transverse", "cm"),
+                       ("Same mass, fluid-frame transverse", "fluid")]:
+        a = row["BE_SN_"+key]
+        level = row["Mg_SN_"+key+"_GeV"]*1.e-3
+        lines.append(rf"| {label}, $A_\gamma={a:.7f}$ | {level:.3f} |")
+    return "\n".join(lines)
+
+
+def column_table(s):
+    lines = [r"| Source | Core $T$ | Core $\rho$ ($\rm g\,cm^{-3}$) | Path | Column ($\rm g\,cm^{-2}$) | $\beta_N$ | $G$ (GeV) |",
+             "|---|---:|---:|---|---:|---:|---:|"]
+    for key,label in [("sun","Sun"),("hb","HB"),("sn","SN1987A")]:
+        op = s["opacities"][key]
+        m = s["meta"]
+        if key == "sun":
+            T = f"{op['E_phi_typ_eV']/2.7/1.e3:.3f} keV"
+            rho = fmt(m["rho_core_g_cm3"],4)
+            path = r"center to $0.985 R_\odot$"
+            column = fmt(op["column_g_cm2"],5)
+        else:
+            env = m[key.upper()]
+            T = f"{env['T_eV']/1.e3:g} keV" if key == "hb" else f"{env['T_eV']/1.e6:g} MeV"
+            rho = fmt(env["rho_g_cm3"],1).replace(r"1\times10", "10")
+            path = fmt(env["R_cm"],1)+" cm" if key=="hb" else f"{env['R_cm']/1.e5:g} km"
+            column = fmt(op["column_g_cm2"],1)
+        precision = 4 if key=="sun" else 5
+        fields = [label,T,rho,path,column,fmt(op["beta_m_tauN1"],5),
+                  f"{op['Mg_tauGamma1_GeV']:.{precision}g}"]
+        lines.append("| " + " | ".join(fields) + " |")
+    return "\n".join(lines)
+
+
+def worked_table(t):
+    c, s = t["chameleon"], t["symmetron"]
+    probes = ("sun","hb")
+    lines = [r"| Parameters | Tested $M_\gamma$ (GeV) | Sun edge (GeV) | HB edge (GeV) | SN pair (GeV) |",
+             "|---|---:|---:|---:|---:|"]
+    nc = r"$n=%g,\ \Lambda=%g$ meV, $\beta_m=%g$" % (c["n"], c["Lambda_eV"]*1e3,c["beta_m"])
+    ns = r"$\mu=%g$ meV, $\beta_m=%s$, $\lambda=10^{%d}$" % (
+        s["mu_eV"]*1e3, fmt(s["beta_m"],4).strip("$"), int(f"{s['lambda']:e}".split("e")[1]))
+    if c["test_start_GeV"] != 1.e9 or s["test_start_GeV"] != 100. or s["lambda"] != 1.e-16:
+        raise ValueError("Check the example domain and parameter labels")
+    lo, hi = s["sn_pair_window_GeV"]
+    cm = [fmt(c["edges_GeV"][k],4) for k in probes]
+    sm = [f"{s['linear_edges_GeV'][k]:.0f}" for k in probes]
+    lines.append("| " + " | ".join([nc, r"$\ge10^9$", *cm, "—"]) + " |")
+    lines.append("| " + " | ".join([ns, r"$\ge100$", *sm, f"$({lo:.0f},{hi:.0f})$"]) + " |")
+    return "\n".join(lines)
+
+
 def check_tables(write=False):
     s = json.loads((HERE/"results"/"symmetron_results.json").read_text())
     path = HERE/"solution.md"
     text = path.read_text()
     c = json.loads((HERE/"results"/"chameleon_results.json").read_text())
-    tables = {"chameleon-table": chameleon_table(c), "linear-table": linear_table(s),
+    worked = json.loads((HERE/"results"/"transparent_benchmarks.json").read_text())
+    tables = {"column-table":column_table(s), "coefficient-table": coefficient_table(s), "sn-levels": sn_levels(s),
+              "worked-table": worked_table(worked), "chameleon-table": chameleon_table(c), "linear-table": linear_table(s),
               "escape-table": escape_table(s), "linear-convergence": linear_convergence_table(c,s),
               "pair-convergence": pair_convergence_table(s), "radial-table": radial_table(s)}
     for tag, table in tables.items():
