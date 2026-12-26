@@ -1,0 +1,106 @@
+{
+  "id": "PC-008990",
+  "verdict": "partial",
+  "verification": "pending",
+  "summary": "Derived and numerically verified the exact local 1D WKB + SPAW (Ding+2026 transverse-only dB_perp^2) wave-action partition f_work(M_A, alpha) = (0.5*alpha*M_A)/[alpha*(1.5*M_A+1)-(3*M_A+1)] with asymptotics (WKB f_work=1; sub-Alfvenic f_heat->1; M_A=1 floor f_work->1/5; super-Alfvenic floor f_work->1/3, f_heat->2/3), propagated Monte Carlo uncertainties across PSP/SolO streams (Rivera+2024 fast stream f_work=0.399 [0.256, 0.656], f_heat=0.601 [0.344, 0.744]; Badman+2026 power_Ld f_work=0.398 [0.328, 0.521] vs exp_Ld f_work=0.669 [0.566, 0.727]; Kolmogorov C=0.5 f_work=0.409/0.437/0.498 across E_w0/(rho0 u0^2)=0.20/0.1421/0.07105), and simulated 1D compressible resistive+viscous expanding-box MHD parametric decay (Derby 1978 benchmarked to 3.04-4.04% at mu_v=eta_res=5e-5), mapping how expansion, beta_p, polarization, cross-helicity, and diffusivity control f_work, f_heat, and the compressive channel f_comp_path.",
+  "key_numbers": {
+    "spaw_wkb_flux_tube_rel_err": 3.041709196777019e-06,
+    "f_work_analytic_max_abs_err": 7.505307214938917e-06,
+    "asymptotic_sub_alf_MA0.01_alpha4": 0.0066006600660066025,
+    "asymptotic_alf_pt_MA1_alpha1000": 0.20032051282051283,
+    "asymptotic_sup_alf_MA100_alpha1000": 0.331787204958228,
+    "rivera2024_f_work_median_p16_p84_27": [0.3985659061851004, 0.25593039625481273, 0.6555629236039752],
+    "rivera2024_f_heat_median_p16_p84_27": [0.6014340938148997, 0.3444370763960248, 0.7440696037451873],
+    "rivera2024_f_work_median_29": 0.38836626884059167,
+    "rivera2024_accept_frac_27": 0.77187,
+    "badman2026_power_Ld_f_work_median_p16_p84": [0.39820411654231513, 0.3284507739524612, 0.5210695225356701],
+    "badman2026_exp_Ld_f_work_median_p16_p84": [0.6693774520730387, 0.5662129103596653, 0.7266784163453041],
+    "badman2026_exp_Ld_du_kms_median_p16_p84": [63.42140112271096, 53.776612461180385, 71.64033201517593],
+    "badman2026_kolmogorov_C0.5_f_work": 0.4090641741735039,
+    "badman2026_kolm05_Ew0_sensitivity_f_work": {
+      "Ew0_0.20": 0.4090641741735039,
+      "Ew0_0.1421_badman_printed_UW_UKp_0.45": 0.437040,
+      "Ew0_0.07105_exact_Fw_UKp_0.45": 0.498207
+    },
+    "badman2026_gosling_shift_f_work": [0.3894583799398106, 0.39334936606168736],
+    "badman2026_gosling_shift_pp_sensitivity": {
+      "Ew0_0.20": 0.389,
+      "Ew0_0.1421": 0.279,
+      "Ew0_0.07105": 0.141
+    },
+    "rivera2025_alfvenic_slow_dWw_over_dWk_median": 0.15264961920349993,
+    "ding2026_naive_over_spaw_pct_16_44_86_120deg": [0.3422654984656503, 2.52357108610244, 11.15892075002687, 24.99375014169036],
+    "derby1978_mhd_rel_err_pct": [3.0925784377232233, 4.035596580753147, 3.035758774544634],
+    "ebm_base_eta0.6_beta0.2_tau80_mv4e-3": {
+      "f_work": 0.48088765720849574,
+      "f_heat": 0.4798148485274817,
+      "f_heat_perp": 0.43258341846938885,
+      "f_heat_par": 0.04723143005809285,
+      "f_comp_path": 0.08671492704746804,
+      "peak_rho_rms": 0.27188113468630437,
+      "max_E_tot_err_rel": 0.00011691708917530292
+    },
+    "ebm_noexp_eta0.6_beta0.2_mv4e-3": {
+      "f_work": 0.0,
+      "f_heat": 0.9063,
+      "f_comp_path": 0.3528,
+      "max_E_tot_err_rel": 0.001002121661469626
+    },
+    "ebm_tau30_eta0.6_beta0.2_mv4e-3": {
+      "f_work": 0.6935,
+      "f_heat": 0.3032,
+      "f_comp_path": 0.0043,
+      "max_E_tot_err_rel": 1.0040456483657894e-09
+    },
+    "ebm_linear_mv8e-3_vs_circular_diss8e-3": {
+      "linear_f_work": 0.1590,
+      "linear_f_heat": 0.7961,
+      "linear_f_comp_path": 0.2003,
+      "circ_diss8e-3_f_work": 0.3655059926409967,
+      "circ_diss8e-3_f_comp_path": 0.0019473886318561286
+    },
+    "ebm_arc_sb_mv8e-3": {
+      "f_work": 0.3738,
+      "f_heat": 0.6261,
+      "f_comp_path": 0.0005,
+      "peak_rho_rms": 0.0222,
+      "sigma_c_final": 0.751
+    },
+    "ebm_convergence_N512_to_N1024": {
+      "f_work": [0.48088765720849574, 0.4808775638836633],
+      "f_heat": [0.4798148485274817, 0.4797188188036069],
+      "f_comp_path": [0.08671492704746804, 0.08668204100463589],
+      "max_E_tot_err_rel": [0.00011691708917530292, 3.911721862330492e-06]
+    },
+    "ebm_diffusivity_sweep_8e-3_4e-3_2e-3": {
+      "f_work": [0.3655059926409967, 0.48088765720849574, 0.5361120809111172],
+      "f_heat": [0.6333581251419901, 0.4798148485274817, 0.38279814705358195],
+      "f_comp_path": [0.0019473886318561286, 0.08671492704746804, 0.18873264398300144]
+    },
+    "spaw_ode_convergence_N200_to_N3200": {
+      "f_work": [0.5533668572348622, 0.5529434167372915, 0.5528075079106654, 0.5527555835480996, 0.552731734246313],
+      "budget_rel_err": [0.000700529630318543, 0.0002512403869896604, 0.0001088343688651336, 5.526812084742645e-05, 3.100208578492068e-05]
+    }
+  },
+  "weakest_step": "Finite-Reynolds-number diffusivity in 1D EBM (mu_v=eta_res=2e-3 to 8e-3 shifts direct damping vs compressive PDI: f_comp_path=0.0019->0.1887), constant comoving nu0=eta_res implying S~a^-1 during expansion (and pol_arc_sb k=0 DC component J0(1.6)=0.455 driving expansion magnetic imbalance sigma_c=0.751 without PDI), 1D constant-B_x geometry lacking >90 deg reversals, 3D anisotropic turbulence/reconnection, and kinetic species heating partition; prescribed smooth u(r) and damping law in Part 1 dominate Badman+2026 spread (f_work 0.398 vs 0.669).",
+  "files": [
+    "spaw_wkb_budget.py",
+    "ebm_pdi_mhd.py",
+    "make_figures.py",
+    "solution.md",
+    "draft_result.json",
+    "data/spaw_wkb_results.json",
+    "data/ebm_pdi_results.json",
+    "fig1_spaw_wkb_regime_and_obs.png",
+    "fig2_ebm_derby_and_timeseries.png",
+    "fig3_ebm_partition_sweeps.png",
+    "fig4_convergence_PC008990.png"
+  ],
+  "references": [
+    "Rivera et al. (2024), Science 385, 962-966, arXiv:2409.00267",
+    "Rivera et al. (2025), arXiv:2501.02163",
+    "Ding et al. (2026), ApJL 1011, L66, arXiv:2608.05091",
+    "Badman et al. (2026), arXiv:2609.00318",
+    "Mallet et al. (2026), ISSI review, arXiv:2607.02709"
+  ]
+}

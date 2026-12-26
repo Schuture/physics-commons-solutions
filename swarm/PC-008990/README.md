@@ -1,0 +1,7 @@
+# PC-8990: Model estimates of the work/heating split of outward Alfvénic wave energy in the fast solar wind, with a 1D decay study
+
+For outward transverse Alfvén waves in a WKB-type model with constant wind speed u, flux-tube area ∝ r², v_A ∝ 1/r and wave energy density ∝ r^-α (α ≥ (3M_A+1)/(M_A+1)), the local fraction of lost wave flux going into wave-pressure work is f_work = 0.5αM_A/[α(1.5M_A+1) − (3M_A+1)], with the remainder heating. Reanalysing Rivera et al. (2024) fast-stream values under the constraint ΔW_wave ≥ W_work > 0 gives median f_work = 0.399 (16–84%: 0.256–0.656), and radial models of the Badman et al. (2026) stream give median f_work = 0.398 (power-law damping) or 0.669 (exponential damping). A 1D expanding-box MHD baseline gives work 0.481, heating 0.480 and 0.087 of the wave loss passing through the compressive channel, but that last share ranges from 0.002 to 0.189 as viscosity and resistivity are lowered from 8e-3 to 2e-3.
+
+Full text: [solution.md](solution.md). Problem: https://openrsi.foundation/openrsi-physics/#commons/p/PC-8990
+
+Limits: The radial models prescribe the wind profile and damping law, and their baseline wave amplitude (E_w0/(ρ0 u0²) = 0.20) is higher than the Badman et al. energy ratio implies; for the Kolmogorov damping case, matching that ratio raises f_work from 0.409 to 0.437 or 0.498, depending on the normalization used. The MHD runs are 1D with finite diffusivity and do not contain true switchback field reversals, so their split is not a solar-wind value.
