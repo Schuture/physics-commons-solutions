@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Consolidated verification script for PC-003630 theorems and constructions.
+"""Finite checks for the constructions of PC-003630. See solution.md for proofs.
 
 Verifies:
   1. Square torus height rules, period identities, and boundary frozenness (<=12).
@@ -7,10 +7,10 @@ Verifies:
   3. Triangular torus exact 2x4 butterfly-only pattern across three orientations:
      zero homology-0 cycles <= 6, nonzero length-8 cycles, exact translate counts
      and Z_2 x Z_2 winding sectors matching exact dimer_enum runs.
-  4. Cubic torus ell=4 area-law lower bounds for ALL even L >= 4:
+  4. Cubic torus ell=4 constructions on the following even sizes:
      - Exact density-1/3 X-line family (6 | L) on L=6, 12, 18.
-     - Patched density-1/3 X-line family (L = 6k+4, k>=1) on L=10, 16, 22, 28.
-     - Patched density-1/3 X-line family (L = 6k+14, k>=0) on L=14, 20, 26, 32.
+     - Patched X-line family with limiting density 1/3 (L = 6k+4, k>=1) on L=10, 16, 22, 28.
+     - Patched X-line family with limiting density 1/3 (L = 6k+14, k>=0) on L=14, 20, 26, 32.
      - Exact density-1/4 X-line family (4 | L, background periods 2x4x4) on L=4, 8, 12.
      Tests signed cuts at zero and nonzero winding. See also verify_flux.py.
   5. Cubic torus ell=4,6,8,10 stacked staggered layers:

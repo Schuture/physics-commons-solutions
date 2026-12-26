@@ -341,7 +341,7 @@ void unite_alt_cycles(const Lattice& L, int32_t cur_id, const Key128& cur_key,
 
 int main(int argc, char** argv) {
     if (argc < 4) {
-        std::cerr << "Usage: dimer_enum <square|honeycomb|triangular|cubic> Lx Ly [Lz] [--count] [--ells 4,6,8,10] [--limit N]\n";
+        std::cerr << "Usage: dimer_enum <square|honeycomb|triangular|cubic> Lx Ly [Lz] [--count] [--ells 4,6,8,10] [--limit N] [--rescan]\n";
         return 1;
     }
     std::string type = argv[1];
@@ -357,12 +357,13 @@ int main(int argc, char** argv) {
         std::cerr << "Unsupported dimensions for this lattice.\n";
         return 1;
     }
-    bool count_only = false;
+    bool count_only = false, rescan = false;
     uint64_t limit = 0;
     std::vector<int> ells = {4, 6, 8, 10};
     while (argi < argc) {
         std::string a = argv[argi++];
         if (a == "--count") count_only = true;
+        else if (a == "--rescan") rescan = true;
         else if (a == "--limit" && argi < argc) limit = std::stoull(argv[argi++]);
         else if (a == "--ells" && argi < argc) {
             ells.clear();
@@ -421,17 +422,34 @@ int main(int argc, char** argv) {
     }
     std::cout << "Winding sectors: " << by_wind.size() << "\n";
 
-    // IMPORTANT: Run DSU for each ell strictly within same winding sector!
+    // Flips are reversible and increasing the cutoff preserves existing edges.
+    // In each sector we can omit one old component as a source. Every new
+    // edge between distinct old components is encountered from at least one
+    // endpoint. Freeze the omission list before starting the next search.
+    const int32_t states = static_cast<int32_t>(matchings.size());
+    DSU dsu(states);
+    std::vector<uint8_t> omit(states, 0);
+    int previous = 0;
     for (int ell : ells) {
-        DSU dsu((int32_t)matchings.size());
-        for (int32_t i = 0; i < (int32_t)matchings.size(); i++) {
+        if (previous && (rescan || ell < previous)) {
+            dsu = DSU(states);
+            std::fill(omit.begin(), omit.end(), 0);
+        }
+        for (int32_t i = 0; i < states; i++) {
+            if (omit[i]) continue;
             decode_key(L, matchings[i], partner, peid);
             unite_alt_cycles(L, i, matchings[i], partner, peid, ell, fm, winds, dsu);
         }
+        previous = ell;
         std::cout << "\n=== ell = " << ell << " ===\n";
         for (const auto& [w, ids] : by_wind) {
             std::unordered_map<int32_t, int32_t> comp_sz;
             for (int32_t id : ids) comp_sz[dsu.find(id)]++;
+            if (!rescan) {
+                auto largest = std::max_element(comp_sz.begin(), comp_sz.end(),
+                    [](const auto& a, const auto& b) { return a.second < b.second; });
+                for (int32_t id : ids) omit[id] = dsu.find(id) == largest->first;
+            }
             std::vector<int32_t> sizes;
             for (const auto& [r, s] : comp_sz) sizes.push_back(s);
             std::sort(sizes.begin(), sizes.end(), std::greater<int32_t>());

@@ -1,9 +1,10 @@
 #!/usr/bin/env python3
-"""Exhaustive checks of the two finite filling statements in Section 5.3.
+"""Exhaustive checks of the two finite filling statements in tri8_cut.md (Section 5.3).
 
 These checks deal only with existence on a rectangle and a band. Connectivity
 on the cut-open graph uses Xu v4, Theorem 3.2, as explained in the proof.
 """
+
 from functools import lru_cache
 
 
@@ -31,7 +32,7 @@ def matching_parities(width, height, cylinder):
     @lru_cache(maxsize=500000)
     def possible(mask):
         if mask == 0:
-            return 1                      # empty matching has parity 0
+            return 1  # empty matching has parity 0
         first = mask & -mask
         others = mask ^ first
         result = 0
@@ -63,29 +64,31 @@ def retained_subsets(n, optional):
 def check_half():
     # A is column 0. B,C,D may only lose their end-row sites.
     possible = matching_parities(4, 8, cylinder=False)
-    optional = list(range(8)) + [8*x+y for x in (1, 2, 3) for y in (0, 7)]
+    optional = list(range(8)) + [8 * x + y for x in (1, 2, 3) for y in (0, 7)]
     even = odd = skipped = 0
     for mask in retained_subsets(32, optional):
         if mask & 1 and not mask & ((1 << 1) | (1 << 8)):
-            skipped += 1                  # A0 present, both A1 and B0 absent
+            skipped += 1  # A0 present, both A1 and B0 absent
             continue
         if bin(mask).count("1") % 2 == 0:
             assert possible(mask) == 1, hex(mask)
             even += 1
         else:
-            for j in (3, 4):              # left and half-turned right halves
-                target = 1 << (24+j)
+            for j in (3, 4):  # left and half-turned right halves
+                target = 1 << (24 + j)
                 assert mask & target and possible(mask ^ target) == 1, (hex(mask), j)
             odd += 1
     assert (even, odd, skipped) == (7168, 7168, 2048)
-    print(f"4x8 planar halves: {even} even filled, {odd} odd filled with either "
-          f"D3 or D4 removed, {skipped} violate corner condition")
+    print(
+        f"4x8 planar halves: {even} even filled, {odd} odd filled with either "
+        f"D3 or D4 removed, {skipped} violate corner condition"
+    )
     possible.cache_clear()
 
 
 def check_band():
     possible = matching_parities(8, 4, cylinder=True)
-    optional = [4*x+y for x in range(8) for y in (0, 3)]
+    optional = [4 * x + y for x in range(8) for y in (0, 3)]
     even = 0
     for mask in retained_subsets(32, optional):
         if bin(mask).count("1") % 2 == 0:

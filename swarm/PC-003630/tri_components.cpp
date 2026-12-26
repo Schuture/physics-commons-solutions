@@ -1,7 +1,7 @@
 // Components of the triangular lozenge flip graph by vertex deletion.
 // This is independent of dimer_enum.cpp. See solution.md, Section 5.3.
 // g++ -std=c++17 -O3 -o tri_components tri_components.cpp
-// ./tri_components [--include-8x8]
+// ./tri_components [--include-8x8 | --self-test]
 #include <algorithm>
 #include <array>
 #include <cstdint>
@@ -9,7 +9,9 @@
 #include <iostream>
 #include <limits>
 #include <map>
+#include <queue>
 #include <stdexcept>
+#include <unordered_set>
 #include <string>
 #include <unordered_map>
 #include <utility>
@@ -202,6 +204,8 @@ public:
         memo[0].groups.push_back({1,Matching{}});
     }
 
+    void self_test();
+
     void run(bool transposed) {
         const Mask full = n == 64 ? ~Mask(0) : bit(n)-1;
         auto& groups = solve(full).groups;
@@ -226,9 +230,102 @@ public:
     }
 };
 
+// Exhaustive regression test on 4x4, including every even induced subgraph.
+// Construct a separate graph with one bit per edge. Enumerate its matchings
+// by choosing the largest remaining vertex, then traverse the flip graph by
+// breadth first search. Only the final comparison uses the recursive labels.
+void Torus::self_test() {
+    require(w == 4 && h == 4);
+    constexpr int N = 16;
+    Mask id[N][N]{};
+    std::vector<std::pair<int,int>> edges;
+    auto index = [](int x, int y) { return 4*((x+4)%4) + (y+4)%4; };
+    const int steps[3][2] = {{1,0}, {0,1}, {1,-1}};
+    for (int u = 0; u < N; ++u) {
+        for (const auto& step : steps) {
+            int v = index(u/4+step[0], u%4+step[1]);
+            require(!id[u][v]);
+            id[u][v] = id[v][u] = bit(int(edges.size()));
+            edges.emplace_back(u,v);
+        }
+    }
+    // Translate each positive edge along each other positive axis once.
+    std::vector<std::pair<Mask,Mask>> flips;
+    for (int a = 0; a < N; ++a) {
+        for (int i = 0; i < 3; ++i) for (int j = i+1; j < 3; ++j) {
+            int b = index(a/4+steps[i][0], a%4+steps[i][1]);
+            int d = index(a/4+steps[j][0], a%4+steps[j][1]);
+            int c = index(b/4+steps[j][0], b%4+steps[j][1]);
+            flips.emplace_back(id[a][b] | id[c][d], id[b][c] | id[d][a]);
+        }
+    }
+    auto decode = [&](Mask m) {
+        Matching rep;
+        while (m) {
+            auto [u,v] = edges.at(first(m));
+            m &= m-1;
+            int d = 0;
+            while (d < 6 && edge[u][d].other != v) ++d;
+            require(d < 6);
+            rep.set(u,d);
+            rep.set(v,(d+3)%6);
+        }
+        return rep;
+    };
+    std::unordered_set<Mask> pending;
+    auto enumerate = [&](auto&& rec, Mask g, Mask m) -> void {
+        if (!g) {
+            require(pending.insert(m).second);
+            return;
+        }
+        int u = 63 - __builtin_clzll(g);
+        Mask rest = g ^ bit(u);
+        for (int v = 0; v < u; ++v)
+            if ((rest & bit(v)) && id[u][v]) rec(rec, rest ^ bit(v), m | id[u][v]);
+    };
+    std::size_t tested = 0, total = 0;
+    for (Mask g = 0; g < bit(N); ++g) {
+        if (__builtin_popcountll(g) % 2) continue;
+        ++tested;
+        const auto& groups = solve(g).groups;
+        enumerate(enumerate, g, 0);
+        total += pending.size();
+        std::vector<bool> seen(groups.size(),false);
+        while (!pending.empty()) {
+            std::queue<Mask> bfs;
+            bfs.push(*pending.begin());
+            pending.erase(bfs.front());
+            auto label = locate(g,decode(bfs.front()));
+            require(label < groups.size() && !seen[label]);
+            seen[label] = true;
+            Count size = 0;
+            while (!bfs.empty()) {
+                Mask m = bfs.front();
+                bfs.pop();
+                ++size;
+                require(locate(g,decode(m)) == label);
+                for (auto [r,s] : flips) {
+                    if ((m & r) == r || (m & s) == s) {
+                        Mask next = m ^ r ^ s;
+                        if (pending.erase(next)) bfs.push(next);
+                    }
+                }
+            }
+            require(size == groups[label].size);
+        }
+        for (bool found : seen) require(found);
+    }
+    std::cout << "4x4: " << tested << " even vertex sets, " << total
+              << " matchings. All component labels and sizes agree with BFS.\n";
+}
+
 int main(int argc, char** argv) {
+    if (argc == 2 && std::string(argv[1]) == "--self-test") {
+        Torus(4,4).self_test();
+        return 0;
+    }
     if (argc > 2 || (argc == 2 && std::string(argv[1]) != "--include-8x8")) {
-        std::cerr << "Usage: ./tri_components [--include-8x8]\n";
+        std::cerr << "Usage: ./tri_components [--include-8x8 | --self-test]\n";
         return 1;
     }
     // Put the smaller width in the inner index to reduce the memo table.

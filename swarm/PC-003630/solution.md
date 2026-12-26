@@ -1,6 +1,6 @@
 # PC-003630. Disconnected sectors of quantum dimer models with longer loop flips
 
-**Partial result.** The square and honeycomb counts are exact in the sectors below. On triangular tori, [Xu's connectivity results](https://arxiv.org/abs/2612.02204) and the sector and cycle checks in Section 5 give bounded counts at cutoffs 4 and 6 on large tori. On $L\times L$ triangular tori with even $L\ge4$, each parity sector is connected from cutoff 8. On cubic tori we construct isolated states. At zero winding their number is at least $\exp[(\ln 2)L^2/3-O(L)]$ for plaquette moves on all even sizes, and at least $\binom{L/2}{L/4}^2$ through cutoff 10 for $4\mid L$. The cubic growth law is still undetermined.
+**Partial result.** The square and honeycomb counts are exact in the sectors below. On triangular tori, [Xu's connectivity results](https://arxiv.org/abs/2612.02204) and the sector and cycle checks in Section 5 give bounded counts at cutoffs 4 and 6 on large tori. On $L\times L$ triangular tori with even $L\ge4$, each parity sector is connected from cutoff 8. On cubic tori we construct isolated states. At zero winding their number is at least $\exp[(\ln 2)L^2/3-O(L)]$ for plaquette moves on all even sizes $L\ge4$, and at least $\binom{L/2}{L/4}^2$ through cutoff 10 for $4\mid L$. These bounds leave the cubic growth law undetermined.
 
 ## 1. Definitions and winding conventions
 
@@ -10,14 +10,14 @@ On bipartite lattices orient dimers from black to white and count positive minus
 
 - **Square.** On $T_{L_x,L_y}$ both sides are even and at least 4. Black sites have $x+y$ even. The two fluxes obey $|W_x|/L_y+|W_y|/L_x\le1/2$ by summing signed dimers over all cuts. On $L\times L$ write $w_i=W_i/L$.
 - **Honeycomb.** On $H_{L,L}$, $L\ge2$, the $L^2$ cells have a black site $A(x,y)$ and white site $B(x,y)$. The neighbors of $A(x,y)$ are $B(x,y),B(x-1,y),B(x,y-1)$ by edges $e_0,e_1,e_2$. The respective dimer counts are $k_iL$. Indeed $k_1=-W_x$, $k_2=-W_y$ by summing over cuts, and $k_0=L-k_1-k_2$. The densities are $p_i=k_i/L$.
-- **Triangular.** Use even sides $L_x,L_y\ge4$ and bond vectors $(1,0),(0,1),(1,-1)$. On this non-bipartite lattice use the two parities $s=(w_x,w_y)\in\mathbb Z_2^2$ of dimer crossings at $x=L_x-1\to0$ and $y=L_y-1\to0$, counting diagonal edges at each cut they cross. The change on a flip is the cycle homology mod 2. There is no continuous winding density in this convention.
+- **Triangular.** Use even sides $L_x,L_y\ge4$ and bond vectors $(1,0),(0,1),(1,-1)$ in a unit basis with angle $60^\circ$. On this non-bipartite lattice use the two parities $s=(w_x,w_y)\in\mathbb Z_2^2$ of dimer crossings at $x=L_x-1\to0$ and $y=L_y-1\to0$, counting diagonal edges at each cut they cross. The change on a flip is the cycle homology mod 2. There is no continuous winding density in this convention.
 - **Cubic.** On $\mathbb T_L^3$ take even $L\ge4$ and black sites with $x+y+z$ even. Each cut has area $L^2$, and $\sum_i|W_i|\le L^2/2$. Distinguish the question's $W_i/L$ from the area density $w_i=W_i/L^2$. Fixed $W_i/L$ gives $w_i=O(1/L)$. Section 6 treats both normalizations in the stated sectors.
 
 We use $H_2(p)=-p\ln p-(1-p)\ln(1-p)$ in nats. Fixed densities are understood along sizes satisfying the indicated integrality conditions.
 
 ## 2. Summary of results
 
-The square and honeycomb rows refer to equal sides $L$. The triangular vectors list sectors in the order $(0,0),(0,1),(1,0),(1,1)$.
+The square and honeycomb rows refer to equal sides $L$. The triangular vectors list sectors in the order $(0,0),(0,1),(1,0),(1,1)$. On triangular tori with both sides even and at least 32, [Xu's Theorem 11.1(a)](https://arxiv.org/pdf/2612.02204v4#page=46) and Section 5.1 give one non-frozen component per sector at 4 and 6, plus 12, 4 or 0 isolated states **in total** according as both, one or neither side is divisible by 4.
 
 | Lattice and sector | Cutoff $\ell$ | $N_\ell$ or lower bound | Basis |
 |---|---|---|---|
@@ -51,11 +51,11 @@ $$
  \Delta_E h_M=-4W_y,\qquad \Delta_N h_M=4W_x .
 $$
 
-For clarity, the integer windings in the strict interior occur. Put $a=-4W_y/L_x$, $b=4W_x/L_y$ and consider
+Every integer winding pair in the strict interior occurs. Put $a=-4W_y/L_x$, $b=4W_x/L_y$ and consider
 $$
  F(x,y)=ax+by+(|a|-1)((x+y)\bmod 2).
 $$
-Round $F$ down at each face to the largest integer in the residue class mod 4 of any fixed reference height there. This preserves the desired periods, which are multiples of 4. From an even face, horizontal differences of $F$ lie in $[-1,3]$ and vertical differences in $[-3,1]$, since $|a|+|b|<2$. Rounding changes each difference by strictly less than 4. Its prescribed residue leaves only the two endpoints of the respective interval as possibilities. These are precisely the edge rules above, and zero curl gives exactly one dimer incident on each vertex.
+Take the integer height of a horizontal columnar matching as reference. At each face round $F$ down to the largest integer congruent mod 4 to the reference height there. This preserves the desired periods, which are multiples of 4. From an even face, horizontal differences of $F$ lie in $[-1,3]$ and vertical differences in $[-3,1]$, since $|a|+|b|<2$. Rounding changes each difference by strictly less than 4. Its prescribed residue leaves only the two endpoints of the respective interval as possibilities. These are precisely the edge rules above, and zero curl gives exactly one dimer incident on each vertex.
 
 For two different matchings $M_1,M_2$ in the same sector the difference $d=h_{M_1}-h_{M_2}$ is periodic. Normalize it to have minimum zero. All values are multiples of 4, since each difference of increments is $0$ or $\pm4$. Let $m=\max d\ge4$ and $T=\{f:d(f)=m\}$. Across a step from $T$ to its complement the pair of height increments must be $(-1,3)$ or $(-3,1)$, according to the side of the black vertex. In either case the first height decreases.
 
@@ -129,7 +129,7 @@ Write $f_s$ for the number of these frozen matchings in sector $s$. Below we com
 $$
  N_4^\triangle(s)=N_6^\triangle(s)=1+f_s .
 $$
-Indeed the lozenge component remains connected when further moves are allowed, and none can join a frozen state to it or to another frozen state. The check of the full six-edge move set matters here. Xu's v4 Proposition 11.2 treats the side-two triangle move specifically.
+The lozenge component stays connected when six-cycles are added. Such cycles cannot join a frozen state to that component or to another frozen state. We check this directly for the full six-edge move set below.
 
 For even $L\times L$ with $L\ge32$ this gives the following **component counts**, in the displayed sector order.
 
@@ -139,7 +139,7 @@ For even $L\times L$ with $L\ge32$ this gives the following **component counts**
 | $4$ | 1 | 5 | 5 | 5 | 1 |
 | $2,6$ | 1 | 1 | 1 | 1 | 1 |
 
-The counts at 4 and 6 are bounded and can oscillate with $L$. At cutoff 8, Proposition 3.9 applies for even $L\ge10$. Sections 5.2–5.3 deal with the smaller even square sizes.
+Thus at 4 and 6 the counts are $O(1)$ and can oscillate with $L$. At cutoff 8, Proposition 3.9 applies for even $L\ge10$. Sections 5.2–5.3 deal with the smaller even square sizes.
 
 #### Locating the frozen states
 
@@ -173,13 +173,15 @@ For a polygon of $n=4$ or $6$ unit edges, the triangulation by elementary triang
 - A four-edge polygon is a unit lozenge. In the base pattern, upward dimers start only at residue 0 and dimers along $(1,-1)$ only at residue 2. Shifting a dimer by either nonparallel bond direction changes the residue. No two opposite sides of a lozenge are occupied.
 - A six-edge polygon consists of four triangles whose adjacency graph is a tree. If it is a path, the middle shared edge divides the polygon into two lozenges. One three-edge boundary arc is occupied, empty, occupied. The shared edge is empty, so this would give an active lozenge. If the tree is a star, the polygon is a triangle of side two. An alternating boundary then uses one dimer along each of the three axes, whereas the template uses just two.
 
-Rotation and translation preserve this argument. For a finite cross-check start at each residue, follow the forced dimer and choose any of five empty edges, repeating for two or three pairs of steps. Even allowing repeated vertices, `verify_theorems.py` finds zero returns among $4\cdot5^2=100$ four-step walks and $4\cdot5^3=500$ six-step walks in the plane.
+Rotation and translation preserve this argument. There is also a direct connection to [Xu v4, Proposition 11.2](https://arxiv.org/pdf/2612.02204v4#page=47), which realizes the side-two triangle flip by lozenge flips whenever both sides exceed 20. In the path case, flipping the active half occupies the shared edge and activates the other half. Flipping that half completes the six-cycle move. Thus Xu's repair result and the polygon decomposition give $N_4=N_6$ for even sides above 20, independently of the classification at 32.
+
+For a finite cross-check start at each residue, follow the forced dimer and choose any of five empty edges, repeating for two or three pairs of steps. Even allowing repeated vertices, `verify_theorems.py` finds zero returns among $4\cdot5^2=100$ four-step walks and $4\cdot5^3=500$ six-step walks in the plane.
 
 For an explicit same-sector state outside this list, toggle the following alternating 8-cycle of the base pattern, written in cyclic order starting with a dimer.
 $$
  (0,0),(0,1),(0,2),(1,1),(2,1),(2,0),(2,-1),(1,0).
 $$
-The new dimer from $(0,1)$ to $(0,2)$ is opposite the unchanged dimer from $(-1,2)$ to $(-1,3)$ on a lozenge. The cycle projects injectively because each of $x,y,x+y$ spans at most 3, also covering its rotations. The unchanged edge stays disjoint too. Its $x$ differs by 1 to 3 from every cycle vertex, which suffices for $r=0,2$. For $r=1$ the coordinates are $(-y,x+y)$. The only possible collision modulo the first period is between $(-1,3)$ and $(2,-1)$ at period 4, and their second coordinates differ by 1. The toggle has zero displacement and the resulting state is non-frozen. Consequently the original lower bounds hold even below Xu's size threshold for **all** $4\mid L$, $L\ge4$. There are at least 5 components at cutoffs 4 and 6 in each nonzero sector if $L\equiv4\pmod8$, and at least 13 in $(0,0)$ if $8\mid L$.
+The new dimer from $(0,1)$ to $(0,2)$ is opposite the unchanged dimer from $(-1,2)$ to $(-1,3)$ on a lozenge. The cycle projects injectively because each of $x,y,x+y$ spans at most 3, also covering its rotations. The unchanged edge stays disjoint too. Its $x$ differs by 1 to 3 from every cycle vertex, which suffices for $r=0,2$. For $r=1$ the coordinates are $(-y,x+y)$. If two first coordinates agree modulo $L_x$ with equal $y$, the second coordinates differ by 1 to 3. For unequal $y$, the only possible agreement is between $(-1,3)$ and $(2,-1)$ at $L_x=4$, and their second coordinates differ by 1. The toggle has zero displacement and the resulting state is non-frozen. Consequently the original lower bounds hold even below Xu's size threshold for **all** $4\mid L$, $L\ge4$. There are at least 5 components at cutoffs 4 and 6 in each nonzero sector if $L\equiv4\pmod8$, and at least 13 in $(0,0)$ if $8\mid L$.
 
 ### 5.2 Exact enumeration on small triangular tori
 
@@ -194,9 +196,9 @@ The columns are ordered by $(0,0),(0,1),(1,0),(1,1)$. The counts include all sim
 
 For example, on $4\times8$ the four translates of $r=0$ lie in $(0,0)$ and the eight from $r=1,2$ lie in $(0,1)$. The non-singleton components there have sizes 520,252 and 389,176, respectively. In all four runs the template counts account for every singleton at 4 and 6.
 
-### 5.3 The remaining equal side at cutoff 8
+### 5.3 Components on the triangular $8\times8$ torus
 
-For even $L\ge4$, only $L=8$ lies between the two equal-side runs in Section 5.2 and Xu's Proposition 3.9. At this size `tri_components.cpp` computes the lozenge components recursively. It also reproduces every cutoff-4 component size in Section 5.2.
+The direct runs cover equal sides $L=4,6$. Xu's Proposition 3.9 covers every even $L\ge10$. For $L=8$, `tri_components.cpp` computes the lozenge components recursively. It also reproduces every cutoff-4 component size in Section 5.2.
 
 **Recurrence.** For the graph induced by any remaining vertex set $G$, store the size of each lozenge component and a representative matching. There is one matching on the empty set. Otherwise choose the least vertex $a$.
 
@@ -210,6 +212,8 @@ For even $L\ge4$, only $L=8$ lies between the two equal-side runs in Section 5.2
 
 By induction these are exactly the components. The code uses all unit lozenges, made from two nonparallel bond vectors. Each is stored at its least vertex. On the full torus all such flips preserve parity, and by Section 5.1 all sector-preserving four-cycles are lozenges. Hence we can assign sector labels from the final representatives.
 
+**Check of the recurrence.** The `--self-test` option compares the recursive labels and component sizes with breadth-first search on all 32,768 induced subgraphs with an even number of retained vertices on $4\times4$. It uses an explicit list of perfect matchings for each subgraph and builds the lozenges by translating edges along a second axis. The two methods agree on all 269,921 matchings across those subgraphs.
+
 **Result.** The $8\times8$ computation used 14,239,215 distinct vertex subsets including the empty set and counted 1,635,885,514,752 matchings. `tri_components.txt` gives the sizes. The separate recursion in `verify_counts.py` counts matchings by parity at the $0\to1$ cuts without generating flips and gives the same populations.
 
 | Sector | Matchings | Size of non-singleton at 4 | Singletons at 4 | $N_4=N_6$ | $N_8$ |
@@ -219,11 +223,11 @@ By induction these are exactly the components. The code uses all unit lozenges, 
 
 The twelve distinct templates of Section 5.1 account for all the singletons. No six-cycle can move them, and for each of them the displayed eight-cycle or its image joins it to a matching with an active lozenge, hence to the unique non-singleton in its sector. This gives the last two columns without computing all longer moves on $8\times8$.
 
-It follows from Sections 5.2–5.3 at $L=4,6,8$ and Proposition 3.9 for even $L\ge10$ that **$N_\ell^\triangle=1$ in every sector for every even $L\ge4$ on $L\times L$ when $\ell\ge8$**. A [separate check of $N_8$ on $8\times8$](tri8_cut.md) adapts Xu's cylinder proof to width eight, using only small filling checks.
+It follows from Sections 5.2–5.3 at $L=4,6,8$ and Proposition 3.9 for even $L\ge10$ that **$N_\ell^\triangle=1$ in every sector for every even $L\ge4$ on $L\times L$ when $\ell\ge8$**. A [separate argument for $N_8$ on $8\times8$](tri8_cut.md) adapts Xu's cylinder proof to width eight. It uses Xu's planar connectivity theorem and small filling lemmas.
 
-**Attribution and scope.** The large-torus classification, the period-four census and the sufficient move set at 8 are Xu's results. [Xu v1, Appendix D.1](https://arxiv.org/pdf/2612.02204v1#page=110) mentions assignment by cut intersections. [Xu v4, Table 4](https://arxiv.org/pdf/2612.02204v4#page=125) gives butterfly flips activating lozenges. [Xu v1, Appendix J.1, Certificate C1](https://arxiv.org/pdf/2612.02204v1#page=145) reports component enumerations on $4\times4,4\times6,6\times6$ and a Kenyon–Rémila connectivity check on $4\times8$. See also [v4, Table 10](https://arxiv.org/pdf/2612.02204v4#page=169) for matching counts. Our overlapping runs are independent checks.
+**Attribution and scope.** The large-torus classification, the period-four census and the sufficient move set at 8 are Xu's results. [Xu v1, Appendix D.1](https://arxiv.org/pdf/2612.02204v1#page=110) mentions assignment by cut intersections. [Xu v4, Table 4](https://arxiv.org/pdf/2612.02204v4#page=125) gives butterfly flips activating lozenges. [Xu v1, Appendix J.1, Certificate C1](https://arxiv.org/pdf/2612.02204v1#page=145) reports component enumerations on $4\times4,4\times6,6\times6$ and a Kenyon–Rémila connectivity check on $4\times8$. Both Certificate C1 and [v4, Table 10](https://arxiv.org/pdf/2612.02204v4#page=169) also report a frozen-state census through $16\times16$. Counting frozen states alone does not count non-singleton components. Our overlapping runs are independent checks.
 
-Relative to those statements, we give the explicit sector formulas, a short argument covering **all** six-cycles, the small-size projection of a witness, the $4\times8$ component sizes at 4 and 6, and the $8\times8$ component calculation with a separate connectivity argument. We make no priority claim for the patterns, the butterfly mechanism or the large-size classification.
+Relative to those statements, we give the explicit sector formulas, a short argument covering **all sector-preserving** six-cycles, the small-size projection of a witness, the $4\times8$ component sizes at 4 and 6, and the $8\times8$ component calculation with a separate connectivity argument. We make no priority claim for the patterns, the butterfly mechanism or the large-size classification.
 
 ---
 
@@ -393,6 +397,8 @@ It has zero displacement and fits for every even $L\ge4$. Translating by $2j$ in
 
 The full output of `dimer_enum.cpp` is in `enum_results.txt`, including the four triangular cases tabulated in Section 5.2. The enumerator branches on an unmatched vertex with the fewest available neighbors, trying every possible mate. This visits each matching once. Each matching is stored as an occupied-edge bit set. The cycle search starts at the least vertex of a cycle, takes the matched edge first, then alternates free choices of empty edge with forced dimer steps. It avoids vertex repetitions until closure. This fixes a unique starting point and orientation for each simple alternating cycle. The toggled matching must be in the lookup table or the program stops. A disjoint-set union joins the endpoints only when their winding labels agree.
 
+For increasing cutoffs, the program keeps all earlier unions. In each sector it marks the largest previous component before any new unions, then searches from every unmarked matching. Any flip joining distinct previous components has an unmarked endpoint. Reversibility ensures that the search sees it from that endpoint. Thus the optimization gives the same partition as searching from every matching at every cutoff. The option `--rescan` runs the latter check.
+
 | Lattice | Vertices | Edges | Matchings | Sectors | Cutoffs checked |
 |---|---:|---:|---:|---:|---|
 | Square $4\times4$ | 16 | 32 | 272 | 13 | 4, 6, 8 |
@@ -410,14 +416,14 @@ The full output of `dimer_enum.cpp` is in `enum_results.txt`, including the four
 
 At all tested cutoffs, the square and honeycomb component counts agree with Sections 3 and 4. For example the $4\times4$ square has 12 singletons and 5 non-singleton components across its 13 sectors. On the $4\times6$ square there are four corner sectors and 11 interior sectors, each connected.
 
-The last run is a separate check of the enumerator. Its cubic graph builder uses a single edge on an axis of length two, making that axis open. The two periodic odd sides make this example non-bipartite. With crossing parities the two sectors have 19 and 14 components at 4 and one each at 6 and 8. This example gives no evidence for the periodic even cubic bounds, which use Section 6's constructions.
+The cubic row is a separate check of the enumerator. Its cubic graph builder uses a single edge on an axis of length two, making that axis open. The two periodic odd sides make this example non-bipartite. With crossing parities the two sectors have 19 and 14 components at 4 and one each at 6 and 8. This example gives no evidence for the periodic even cubic bounds, which use Section 6's constructions.
 
 ## 8. What remains open here
 
 1. **Periodic cubic growth.** At zero winding the plaquette construction gives $\ln N_4\ge(\ln 2)L^2/3-O(L)$. We have no corresponding upper bound that distinguishes area growth of $\ln N_4$ from volume growth or intermediate behavior. For cutoffs 6, 8 and 10 the linear lower bound on $\ln N_\ell$ at zero winding is on $4\mid L$. Matching upper bounds, the zero-winding behavior on $L\equiv2\pmod4$ at these cutoffs, and general prescribed windings are unresolved by this argument.
 2. **Periodic cubic cutoffs from 12 on.** The 12-cycle in Section 6.2 ends the isolation argument for the indicated layers. It gives no global connectivity result and does not determine the growth at larger fixed cutoffs.
 3. **Open boxes.** Our torus constructions leave the separate open-box question about flips and trits in [Klivans and Saldanha, Question 4.3](https://arxiv.org/pdf/2507.22625#page=9) untouched.
-4. **Scope of the triangular result.** The large-$L$ questions about boundedness of $N_4,N_6$ and connectivity at 8 are answered by [Xu v4, Theorem 11.1(a) and Proposition 3.9](https://arxiv.org/pdf/2612.02204v4) with Section 5.1. For even square sides $L\ge4$, Sections 5.2–5.3 cover the remaining sizes for connectivity at 8. We give no general exact count at 4 and 6 for $10\le L<32$. The template lower bounds still apply whenever $4\mid L$. These are limits of the evidence used here, without a claim that each small instance is an open problem in the literature.
+4. **Scope of the triangular result.** The large-$L$ questions about boundedness of $N_4,N_6$ and connectivity at 8 are answered by [Xu v4, Theorem 11.1(a) and Proposition 3.9](https://arxiv.org/pdf/2612.02204v4) with Section 5.1. For even square sides $L\ge4$, Sections 5.2–5.3 cover the remaining sizes for connectivity at 8. We give no general exact count at 4 and 6 for $10\le L<32$, though Section 5.1 already gives equality of the two counts for $L>20$. The template lower bounds still apply whenever $4\mid L$. These are limits of the evidence used here, without a claim that each small instance is an open problem in the literature.
 
 ## 9. Relation to earlier work
 
@@ -431,14 +437,19 @@ The last run is a separate check of the enumerator. Its cubic graph builder uses
 
 ## 10. Reproduction
 
-Run the following in the directory containing this file with Python 3.9 or later (standard library, assertions enabled), Bash and a C++17 compiler supporting `unsigned __int128`. The numerical checks supplement the proofs and do not reprove Xu's theorems.
+Run the following from the directory containing this file using Bash, Python 3.9 or later (standard library, assertions enabled) and a C++17 compiler supporting `unsigned __int128`. The numerical checks supplement the proofs and do not reprove Xu's theorems.
 
 ```bash
-python3 -B verify_theorems.py
-python3 -B verify_flux.py
-python3 -B verify_tri8.py
-python3 -B verify_counts.py
+set -e
+{
+  python3 -B verify_theorems.py
+  python3 -B verify_flux.py
+  python3 -B verify_tri8.py
+  python3 -B verify_counts.py
+} > checks.txt
+diff -u verification.txt checks.txt
 g++ -O3 -std=c++17 -o tri_components tri_components.cpp
+./tri_components --self-test
 ./tri_components --include-8x8 > components.txt
 diff -u tri_components.txt components.txt
 g++ -O3 -std=c++17 -o dimer_enum dimer_enum.cpp
@@ -451,6 +462,6 @@ diff -u enum_results.txt rerun.txt
 - `verify_tri8.py` checks all allowed boundary deletions for the two filling steps in `tri8_cut.md`.
 - `verify_counts.py` recomputes sector populations, compares the two component archives and checks the triangular data in `result.json`. Saved output of the four Python checks, in command order, is in `verification.txt`.
 - `tri_components.cpp` implements Section 5.3. Omit `--include-8x8` to reproduce only the four smaller cases. Including $8\times8$ takes several GB of memory.
-- `enumerate.sh` regenerates Section 7 in sequence. The large triangular runs dominate the time. To run just one case use, for example, `./dimer_enum triangular 4 6 --ells 4,6,8`. The enumerator uses at most 128 vertices and 128 edges. No large-torus result relies on enumerating the full flip graph at those sizes.
+- `enumerate.sh` regenerates Section 7 in sequence. The large triangular runs dominate the time. To run just one case use, for example, `./dimer_enum triangular 4 6 --ells 4,6,8`. The enumerator uses at most 128 vertices and 128 edges. For a direct comparison on the same example, add `--rescan`. No large-torus result requires enumerating its full flip graph.
 
-The remaining exploratory programs are retained for continuity. No result requires a stochastic search.
+The other programs are exploratory and are excluded from the evidence. In particular, the older `check_tri_butterflies_and_cubic_sa.py` uses a motif endpoint $(-1,0)$ that coincides with $(-1,4)$ on the unrotated four-row quotient. For the plane and arbitrary sizes use $(-1,4)$ as in Section 5 and `verify_theorems.py`. No result requires a stochastic search.
