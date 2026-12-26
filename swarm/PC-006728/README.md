@@ -1,0 +1,7 @@
+# PC-6728: Varying urban scaling slope in Brazilian 2010 AIDS deaths, with zero counts, size-dependent dispersion and spatial correlation modelled
+
+For 2010 AIDS deaths in all 5,565 Brazilian municipalities (3,753 zeros; 12,105 deaths), a negative binomial model with size-dependent dispersion and a 400-knot low-rank spatial Gaussian process gives quadratic-in-log-population curvature β2 = −0.0327 ± 0.0044 (likelihood-ratio statistic 42.98 against a constant power law), so within these models the local slope β(x) is not constant. A logistic transition in the per-capita rate (slope peaking at about 1.36 near 30,000–50,000 residents and tending to 1 at both extremes by construction) fits about as well as the quadratic in 2010 and ranks first in all four spatial block cross-validations, but the same shape does not hold across the other indicators and countries tested.
+
+Full text: [solution.md](solution.md). Problem: https://openrsi.foundation/openrsi-physics/#commons/p/PC-6728
+
+Limits: The analysis is cross-sectional with administrative boundaries and no commuting or socioeconomic covariates, so rural under-diagnosis could contribute to the rural-to-urban step. Out-of-sample gains over a power law have standard errors comparable to their size (about 8–11 log-likelihood units). The US county COVID-19 spatial Gaussian process fits retain residual spatial autocorrelation (Moran's I 0.082–0.158).

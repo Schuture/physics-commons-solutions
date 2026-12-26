@@ -1,0 +1,54 @@
+{
+  "raw_sha256": {
+    "population-1996-2012.dat": "57cdc0765131d737215c16e3c4be9f4a6ab40cac38b01d28fbf78e3e5f7950c4",
+    "aids-1996-2012.dat": "4bd27b179f7d30d66f2b2c69e527623ad8026aa6fe6c107dd999a8bdc8f79bcd",
+    "externalCauses-1996-2012.dat": "144d6073af8b37580eec1ed7afef15baadada9cc949f14cd3443ccc30736337a",
+    "gdp-2000-2012.dat": "bf33122b93e7858e4331a0f8b5a7ba4c41a0a6dcacb1f06f5043f65975cc7727",
+    "municipios_ibge.csv": "22bd03d004361329f69ddfa3f6c99cd53012aa53972a172e10b141288ad0b1fe",
+    "jhu_us_deaths.csv": "5eab93b48daea1c31051cbcb0701b73d66105babb5f0e98f44c89173d86a37d6",
+    "miles-location.csv": "b1a88d5d0be6a9158c4fc468732a4327cc4a0ddfde09c785024b538365d865ba",
+    "USmetro_gdp_pop_2013": "f3c8445d3ba6497747e871b2409ee8feb2369dd164ff1c7d8fc61a6d25c8bd1e",
+    "USA-locations.csv": "c262f0da84b474e25f900685630cf8622e088c502acdb665e9238621b687cda1"
+  },
+  "counts": {
+    "brazil_2010": {
+      "n": 5565,
+      "pop_total": 190755799,
+      "aids_total_mun": 12105,
+      "aids_ignored_mun": 46,
+      "aids_zeros": 3753,
+      "aids_in_dat": 4372,
+      "ext_total_mun": 141215,
+      "ext_ignored_mun": 2041,
+      "ext_zeros": 279,
+      "gdp_total_kBRL": 3770084875.7999997
+    },
+    "us_covid_counties": {
+      "n_all_50_dc": 3148,
+      "n_contig_48_dc": 3112,
+      "zeros_contig": {
+        "deaths_2020_05_01": 1652,
+        "deaths_2020_07_01": 1161,
+        "deaths_2020_10_01": 475,
+        "deaths_2020_12_31": 90,
+        "deaths_2021_12_31": 46,
+        "deaths_2022_12_31": 34
+      },
+      "sum_contig": {
+        "deaths_2020_05_01": 62397,
+        "deaths_2020_07_01": 127446,
+        "deaths_2020_10_01": 204779,
+        "deaths_2020_12_31": 344853,
+        "deaths_2021_12_31": 783804,
+        "deaths_2022_12_31": 1069170
+      }
+    },
+    "usa_roads_2013": {
+      "n": 338
+    },
+    "usa_gdp_2013": {
+      "n": 381,
+      "gdp_us_rows": 381
+    }
+  }
+}
