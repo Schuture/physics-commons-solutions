@@ -1,305 +1,343 @@
-# PC-005269: Three-Dimensional Maxwell Propagation and Phase-Matching Constraints for Far-Field Chiral Signals from Locally Chiral Light
+# PC-005269 · Chiral high harmonics from crossing beams in an absorbing gas
 
-## 1. Executive Summary & Claim
+## 1. Result and scope
 
-We solve the coupled microscopic strong-field + three-dimensional (3D) forward angular-spectrum Maxwell propagation problem for nonperturbative high-order harmonic generation (HHG) in a gas of randomly oriented chiral molecules driven by two phase-locked crossing two-color ($\omega + 2\omega$) Gaussian beams creating locally chiral light (the geometry posed as open in Neufeld *et al.*, `arXiv:2503.19433` Sec. 4.2.3.2.3, and left open by perturbative THG Maxwell studies `arXiv:2610.05271`, thin-powder THG `arXiv:2609.12944`, thin-jet SFG `arXiv:2610.17111`, and thin-jet vector-beam HHG `arXiv:2612.09919`).
+**Two incident colours suffice for coherent interference over the emitting layer in the example below.** In the central H22 angular window the forward 3D calculation gives an enantiomer contrast of **+0.225%** for a 1.2 mm gas slab. The absorption scenario gives a **5.44 µm intensity attenuation length**, hence a **10.88 µm field weighting length**. The estimated chiral mismatch and chiral–achiral slip accumulate only 0.109 and 0.0058 rad in that field length. Moving to a different angle, density or harmonic can change this ordering.
 
-Our main results (within the exact scope stated in Section 9) are:
+This is a partial result for a prescribed, phase-locked continuous-wave field and a randomly oriented model molecule. I use a nonperturbative two-colour strong-field approximation (SFA) for the local dipole, a carvone-based **dispersion model**, and a **limonene-based absorption scale** with a sensitivity sweep. The contrast is conditional on those choices. The real carrier constraints have a different status from the yield calculation. At equal angles under normal dispersion the two colours cannot exactly match both real source wave vectors in the same plane wave. A third frequency provides one way to meet that stronger requirement. Even with both mismatches zero, absorption limits the contributing depth.
 
-1. **Exact multi-channel phase mismatch and dual coherence lengths.** Decomposing the nonlinear dipole into net photon channels $(n_{1,+}, n_{1,-}, n_{2,+}, n_{2,-})$ with $N_1 + 2N_2 = q$ and diffraction order $m = \Delta n_1 + 2\Delta n_2 \equiv q \pmod 2$, the far-field enantiomer-dependent signal $\Delta I(\mathbf{k}_q, L) = I_R - I_S = 4\operatorname{Re}[E_{\mathrm{ach}}^*(\mathbf{k}_q, L) E_{\mathrm{ch}}(\mathbf{k}_q, L)]$ is governed by **two** distinct coherence lengths:
-   - the **individual buildup length** $L_{c,\mathrm{ch}} = \pi / |\Delta k_z^{\mathrm{ch}}|$, where
-     $$\Delta k_z^{\mathrm{ch}}(q,m) = (q k_1 + N_2^{\mathrm{ch}}\Delta k_{21})\cos\alpha - \sqrt{k_q^2 - (m k_1 + \Delta n_2^{\mathrm{ch}}\Delta k_{21})^2\sin^2\alpha} + \Delta k_{\mathrm{Gouy}}^{\mathrm{ch}} + \partial_z\Phi_{\mathrm{dip}}^{\mathrm{ch}}$$
-     (small-angle geometric term $\Delta k_{\mathrm{geom}} \approx -\frac{k_1\alpha^2}{2q}(q^2 - m^2)$), and
-   - the **inter-pathway chiral–achiral phase-slip length**
-     $$L_{c,\mathrm{slip}} = \frac{\pi}{|\Delta N_2|\,|\Delta k_{21}\cos\alpha + \Delta k_{\mathrm{Gouy},21} + \partial_z(\Phi_{\mathrm{dip}}^{\mathrm{ach}}-\Phi_{\mathrm{dip}}^{\mathrm{ch}})|}, \qquad \Delta k_{21} = k_2 - 2k_1.$$
-   For plateau harmonic H22 ($\lambda_0 = 1770\;\mathrm{nm}$, $m=0$, fenchone-matched $I_p = 8.59\;\mathrm{eV}$), the crossing-angle geometric term alone clamps $L_{c,\mathrm{geom}}$ to **$2.65\;\mu\mathrm{m}$ at $\alpha = 10^\circ$**, **$1.27\;\mu\mathrm{m}$ at $\alpha = 14.48^\circ$**, **$10.57\;\mu\mathrm{m}$ at $\alpha = 5^\circ$**, **$66.0\;\mu\mathrm{m}$ at $\alpha = 2^\circ$**, **$264.1\;\mu\mathrm{m}$ at $\alpha = 1^\circ$**, and **$1.06\;\mathrm{mm}$ at $\alpha = 0.5^\circ$**; compensating $\alpha=10^\circ$ with carvone pressure requires $p_{\mathrm{comp}}(\eta=0) = 53.54\;\mathrm{bar}$ (exact plane-wave; $53.69\;\mathrm{bar}$ at $w_0=60\;\mu\mathrm{m}$; small-angle estimate $52.73\;\mathrm{bar}$), collapsing $L_{c,\mathrm{slip}}$ at $\eta = 0.5\%$ to $82.5\;\mu\mathrm{m}$ ($81.8\;\mu\mathrm{m}$ at $w_0=60\;\mu\mathrm{m}$; small-angle $83.8\;\mu\mathrm{m}$). Nonperturbative dipole phases match tightly between chiral and achiral pathways inside a single trajectory class ($\alpha_s^{\mathrm{ach}} = +10.17$, $\alpha_s^{\mathrm{ch}} = +10.11\;\mathrm{rad}/(10^{14}\;\mathrm{W\,cm^{-2}})$, $0.59\%$ difference; $\alpha_l^{\mathrm{ach}} = +244.46$, $\alpha_l^{\mathrm{ch}} = +244.61$, $0.06\%$ difference; $\max|\Delta\phi_{\mathrm{ch}-\mathrm{ach}}| \le 0.0031\;\mathrm{rad}$). In addition, 3D finite-waist crossing introduces a **beam-tilt walk-off phase shift** (absent in 2D focal-plane models) that breaks $|E_{1,+}| = |E_{1,-}|$ off focus and shifts the integrated H22 $m=0$ source slope at $w_0 = 350\;\mu\mathrm{m}, \alpha = 0.5^\circ$ from Gouy $-101.2\;\mathrm{m}^{-1}$ to $-364.0\;\mathrm{m}^{-1}$.
+The open part concerns crossing beams and high orders. [Löhr et al.](https://arxiv.org/abs/2610.05271) treated third-harmonic sensing in free space and a capillary. [Li et al.](https://arxiv.org/abs/2609.12944) treated third-harmonic topological charge in thin powder films. I use the former as a dispersion reference and a separate low-order check. The propagated high-order two-colour source here is calculated throughout the gas. The alternative three-colour source in Section 6 is illustrative only.
 
-2. **Exact conditions for 2 vs. 3 carrier frequencies and capillary tuning.**
-   - **Free-space 2-color no-go & non-minimal unequal-angle exception (Proposition 1):** Under normal neutral dispersion ($n_0(2\omega) > n_0(\omega)$), nonnegative plasma density ($\omega_p^2 \ge 0$), and $w_{0,2} \ge w_{0,1}/2$, two incident frequencies $(\omega, 2\omega)$ in homogeneous free space **cannot** simultaneously achieve $\Delta k_{\mathrm{ch}} = 0$ and $\Delta k_{\mathrm{ach}} = 0$ (a) at **equal** crossing angles $\alpha_1 = \alpha_2 = \alpha$ across **all** photon channels $\mathbf{n} \in \mathbb{Z}^4$, or (b) at unequal crossing angles $\alpha_1 \ne \alpha_2$ for minimal $|\Delta\mathbf{n}_1| \le 2$ pathways. However, allowing **non-minimal** $|\Delta n_{1,+} - \Delta n_{1,-}| = 4$ cross-beam difference mixing ($\mathbf{k}_{2,+} + \mathbf{k}_{1,-} - 3\mathbf{k}_{1,+} = \mathbf{0}$) gives an **exact unequal-angle 2-color exception** at $\sin\alpha_1 = \sqrt{(k_2^2-4k_1^2)/(12k_1^2)}$, $\sin\alpha_2 = (4k_1/k_2)\sin\alpha_1 \approx 2\alpha_1$ (e.g., $0.5\;\mathrm{bar}$ carvone: $\eta=0.901\%$, $\alpha_1=0.441^\circ$, $\alpha_2=0.881^\circ$, $|\Delta k_{A,B}| \le 1.5\times 10^{-8}\;\mathrm{m}^{-1}$; $1.0\;\mathrm{bar}$ Ar: $\eta=0.586\%$, $\alpha_1=0.601^\circ$, $\alpha_2=1.202^\circ$), at the cost of higher-order amplitude suppression and transverse $\omega/2\omega$ fringe walk-off. For equal-angle $(\omega, 2\omega)$ at exact $\Delta k_{\mathrm{ch}} = 0$ ($0.5\;\mathrm{bar}$ carvone, $\alpha = 0.5^\circ$, $w_0 = 300\;\mu\mathrm{m}$, $\eta = 0.820\%$), our 3D Maxwell simulation confirms $\Delta I(L)$ beats and reverses sign around $L_{c,\mathrm{slip}} = 5.37\;\mathrm{mm}$ ($\Delta I / \max|\Delta I| = [-0.080, +0.977, +0.767, +0.679]$ at $L = 5, 10, 15, 20\;\mathrm{mm}$). For equal-angle driving (or minimal channels), two colors suffice for unbounded coherent buildup over $L \gg L_{c,\mathrm{slip}}$ only via: (i) pure chiral-field / homodyne $|E_{\mathrm{ch}}|^2$ detection; (ii) **hollow-capillary waveguide dispersion** with $u_2 > 2 u_1$; (iii) anomalous dispersion between $\omega$ and $2\omega$; or (iv) $w_{0,2} < w_{0,1}/2$ (limited to $z \lesssim z_{R,2}$).
-   - **Two-color capillary solution (Proposition 2):** In a hollow circular capillary of radius $a$, $\Delta k_{\mathrm{ch}}$ and $\Delta k_{21}$ depend on $(p, a)$ strictly through $p a^2$. Using `arXiv:2610.05271`'s 0-indexed naming of $J_1$ roots ($u = 3.8317, 7.0156, 10.1735$, standard $\mathrm{TM}_{01}/\mathrm{TE}_{02}/\mathrm{TE}_{03}$), the pair $\mathrm{TM}_0(\omega)+\mathrm{TE}_1(2\omega)\to\mathrm{TM}_0(q\omega)$ has $u_{\mathrm{TE1}} = 7.0156 < 2 u_{\mathrm{TM0}} = 7.6634$ and therefore **cannot** simultaneously zero both mismatches at high $q$. Raising the $2\omega$ mode to $\mathrm{TE}_2$ ($\mathrm{TE}_{03}$, $u_2 = 10.1735 > 2 u_1$) achieves **exact simultaneous** $\Delta k_{\mathrm{ch}} = \Delta k_{21} = 0$ with only two colors at $\eta_* = 0.556\%$, $(p a^2)_* = 3.96\times 10^{-9}\;\mathrm{bar\,m^2}$ for carvone ($a = 89.0\;\mu\mathrm{m}$ at $0.5\;\mathrm{bar}$; Stratton power loss $0.287/0.240\;\mathrm{dB\,cm^{-1}}$) and $\eta_* = 0.368\%$, $(p a^2)_* = 4.26\times 10^{-9}\;\mathrm{bar\,m^2}$ for Argon ($a = 92.3\;\mu\mathrm{m}$ at $0.5\;\mathrm{bar}$; $0.258/0.215\;\mathrm{dB\,cm^{-1}}$), subject to the radial-overlap suppression caveat of the two-node $\mathrm{TE}_{03}$ profile (Section 7.2).
-   - **Free-space 3-color exact phase matching (Proposition 3):** Simply adding $4\omega$ as in the spectator scheme of `arXiv:2309.02392` removes the crossing-angle slip and halves the plasma slip coefficient ($\frac{3}{8}$ vs. $\frac{3}{4}$), but leaves collinear $k_4 - 2k_2 > 0$ nonzero ($L_{c,\mathrm{slip}} = 5.44\;\mathrm{mm}$ vs. $3.14\;\mathrm{mm}$ in $1\;\mathrm{bar}$ Ar at $\eta = 0.5\%$). By contrast, injecting $(\omega, 3\omega, 4\omega)$ with collinear $\omega$ ($\hat{\mathbf{x}}$-pol.), collinear $4\omega$ ($\hat{\mathbf{y}}$-pol.), and counter-rotating circular $3\omega$ beams crossing in the $yz$-plane at $\pm\alpha_{3\omega}$ reverses the sign of normal dispersion ($2k_1 + k_4 - 2k_3 > 0$ at low $\eta$, $<0$ at plasma-dominated $\eta$), permitting **exact simultaneous vector phase matching** $\mathbf{K}_A = \mathbf{K}_B = k_q\hat{\mathbf{z}}$ in free space at $(q-4)k_1 + k_4 = k_q$ and $\cos\alpha_{3\omega} = (2k_1+k_4)/(2k_3)$. For H21 in $0.5\;\mathrm{bar}$ carvone ($\eta = 1.413\%$, $\alpha_{3\omega} = 9.35\;\mathrm{mrad}$), 3D angular-spectrum Maxwell propagation (with full $(|E_{3+}|^2+|E_{3-}|^2)\,2\sin\alpha_{3\omega}$ scaling of Pathway B) confirms $\Delta k_A = \Delta k_B < 3\times 10^{-8}\;\mathrm{m}^{-1}$ and **monotonic $\sim L^2$ buildup** $\Delta I(5,10,15,20\;\mathrm{mm})/\Delta I(5\;\mathrm{mm}) = [1.00,\,4.30,\,9.89,\,16.79]$ (illustrative $\mathrm{CD}_{\mathrm{end}} = +0.65\%$, omitting the bounded parasitic pure-$\omega$ channel $\Delta k_0 = 4k_1 - k_4 = -2651.1\;\mathrm{m}^{-1}$, $L_{c,0} = 1.19\;\mathrm{mm}$, and versus oscillating collinear $\alpha_{3\omega}=0$ with $\Delta k_A = +930.3\;\mathrm{m}^{-1}$).
+## 2. Gas density, dispersion and absorption
 
----
+### 2.1 Vapour constraint
 
-## 2. Literature Triage & Prior Work
+For carvone (CAS 99-49-0), the [NIST Chemistry WebBook, SI Antoine table](https://webbook.nist.gov/cgi/cbook.cgi?ID=C99490&Mask=4&Units=SI) gives, from [Stull (1947)](https://doi.org/10.1021/ie50448a022),
 
-We opened and inspected the following primary sources prior to solving:
+$$
+\log_{10}(p_{\rm sat}/{\rm bar})=5.02972-\frac{2348.261}{T/{\rm K}-33.473},
+\qquad 330.6\le T/{\rm K}\le500.7 .
+$$
 
-- **Neufeld, Even Tzur, Kfir, Fleischer, and Cohen (`arXiv:2503.19433`, 2025):** Sec. 4.2.3.2.3 explicitly notes that Ayuso *et al.* (*Nat. Photonics* **13**, 866 (2019), cited there as ref. [242]) analyzed only the 2D transverse structure of crossing $\omega + 2\omega$ beams without 3D Maxwell propagation, leaving full 3D propagation, phase matching, and whether a third carrier frequency is required (citing `arXiv:2309.02392` as ref. [560]) explicitly open.
-- **Löhr *et al.* (`arXiv:2610.05271`, Oct 2026):** Couples TDSE response of carvone to 3D free-space Richards–Wolf and hollow-capillary modal Maxwell propagation for **perturbative third-harmonic generation** ($q = 3$, $\lambda_0 = 800\;\mathrm{nm}$, $50\;\mathrm{mbar}$ carvone at $404\;\mathrm{K}$, $70\;\mu\mathrm{m}$ silica capillary), reporting Table I coherence lengths ($4.69, 38.82, 8.40\;\mathrm{mm}$) and Table II susceptibilities; leaves noncollinear nonperturbative high-order harmonics open.
-- **Li *et al.* (`arXiv:2609.12944`, Sep 2026):** Demonstrates THG ($3\omega$) chiral topological charge from tightly focused counter-rotating two-color fields in thin chiral hybrid perovskite powder films (no extended gas HHG propagation).
-- **Rodriguez *et al.* (`arXiv:2610.17111`, Oct 2026):** Studies perturbative $3\omega$ SFG in a thin $3\;\mu\mathrm{m}$ liquid carvone jet driven by collinear radially/azimuthally polarized vector beams.
-- **Mayer *et al.* (`arXiv:2612.09919`, Dec 2026):** Simulates nonperturbative chiral HHG in fenchone ($I_p = 8.59\;\mathrm{eV}$, $\lambda_0 = 1770\;\mathrm{nm}$) driven by collinear radially ($\omega$) and azimuthally ($2\omega$) polarized vector beams, explicitly working in the thin gas jet approximation without propagation.
-- **Ordóñez, Vindel-Zandbergen, and Ayuso (`arXiv:2309.02392`, 2023/v2 2025):** Studies perturbative 3-color $(\omega, 2\omega, 4\omega)$ coherent control of electronic population transfer in carvone, showing $\Delta\mathbf{k} = 2\mathbf{k}_2 - \mathbf{k}_3$ removes crossing-angle mismatch ($\Lambda = 33\lambda$ in water).
-- **Ye, Sun, Fu, and Zhang (`arXiv:2210.07023`, *Opt. Lett.* **48**, 5511 (2023)):** Constructs phase-matched 4-color locally chiral light for resonant electronic state transfer in methyloxirane (no HHG or Maxwell propagation).
-- **Gas dispersion databases (via `refractiveindex.info`, opened directly):** Peck & Fisher, *J. Opt. Soc. Am.* **54**, 1362 (1964) (`Peck-0C.yml`, Ar $0.4679\text{--}2.0587\;\mu\mathrm{m}$); Bideau-Mehu *et al.*, *JQSRT* **25**, 395 (1981) (`Bideau-Mehu.yml`, Ar $0.1404\text{--}0.5677\;\mu\mathrm{m}$); Börzsönyi *et al.*, *Appl. Opt.* **47**, 4856 (2008) (`Borzsonyi.yml`, Ar/He/Ne $0.4\text{--}1.0\;\mu\mathrm{m}$).
+The implied saturation temperature at 0.50 bar is 473.99 K. I use the total pre-ionization molecular density $N=10^5 p_{\rm bar}/(k_B T)$, the singly ionized fraction $\eta$, $N_n=(1-\eta)N$ for both emitters and absorbers, and $N_e=\eta N$ for the plasma. The pressure is the carvone partial pressure before ionization. All components of the vapour path are assumed to be at the stated temperature. The check concerns equilibrium saturation only.
 
-None of these papers solves 3D Maxwell propagation and phase matching for nonperturbative chiral HHG in crossing $\omega + 2\omega$ beams or resolves the 2- vs. 3-carrier-frequency constraint at high $q$.
+| Case | $p$ (bar) | $T$ (K) | $p_{\rm sat}$ (bar) | $N$ (m$^{-3}$) |
+|---|---:|---:|---:|---:|
+| Main | 0.500 | 490 | 0.7691 | $7.391\times10^{24}$ |
+| Dilute | 0.020 | 404 | 0.0492 | $3.586\times10^{23}$ |
+| **Old, formal density only** | 0.500 | 404 | 0.0492 | $8.964\times10^{24}$ |
 
----
+The old point exceeds saturation. Throughout this revision the 0.50 bar operating point uses **490 K** unless explicitly marked formal.
 
-## 3. Exact Analytical Theory
+### 2.2 Real part of the wave number
 
-### 3.1 Crossing Two-Color Field Geometry & Local Chirality
+Write $k_0=\omega/c$, $\lambda=1770$ nm, $\omega=2\pi c/\lambda$ and $\omega_p^2=N_e e^2/(\epsilon_0m_e)$. For $j\omega$ I use
 
-Two phase-locked beams ($s_\pm = \pm 1$) cross in the $xz$-plane at half-angle $\alpha$ with propagation unit vectors $\hat{\mathbf{k}}_\pm = (\pm\sin\alpha, 0, \cos\alpha)$. Each beam carries an in-plane ($p$-polarized) fundamental $\omega$ along $\hat{\mathbf{e}}_{1,\pm} = (\cos\alpha, 0, \mp\sin\alpha)$ and an out-of-plane ($s$-polarized) second harmonic $2\omega$ along $\hat{\mathbf{e}}_{2,\pm} = \hat{\mathbf{y}}$. For plane-wave amplitudes $E_{j,+}=E_{j,-}=E_j/2$ with phase differences $\Delta\phi_j = \phi_{j,-} - \phi_{j,+}$, setting $\psi_j(x) = k_j x \sin\alpha - \Delta\phi_j/2$:
-$$\mathbf{E}_1(\mathbf{r}) = E_1 e^{i(k_{1z}z+\bar\phi_1)}\big[\cos\alpha\cos\psi_1(x)\,\hat{\mathbf{x}} - i\sin\alpha\sin\psi_1(x)\,\hat{\mathbf{z}}\big], \qquad \mathbf{E}_2(\mathbf{r}) = E_2 e^{i(k_{2z}z+\bar\phi_2)}\cos\psi_2(x)\,\hat{\mathbf{y}}.$$
-The fifth-order chiral correlation function $h^{(5)}(\mathbf{r}) = [\mathbf{E}_2^*\cdot(\mathbf{E}_1^*\times\mathbf{E}_1)](\mathbf{E}_1\cdot\mathbf{E}_1)$ equals
-$$h^{(5)}(\mathbf{r}) = \frac{i}{4}|E_1|^2 E_1^2 E_2^*\,e^{i[(2k_{1z}-k_{2z})z + (2\bar\phi_1-\bar\phi_2)]}\sin(2\alpha)\sin(2\psi_1(x))\cos(\psi_2(x))[\cos(2\alpha)+\cos(2\psi_1(x))].$$
-Writing $k_2 = 2k_1 + \Delta k_{21}$, the relative fringe phase drifts both transversely and longitudinally:
-$$2\psi_1(x) - \psi_2(x) = -\Delta k_{21} x\sin\alpha + \tfrac{1}{2}\Delta\phi_2 - \Delta\phi_1, \qquad (2k_{1z} - k_{2z})z = -\Delta k_{21} z\cos\alpha.$$
-Setting $\Delta\phi_2 - 2\Delta\phi_1 = \pm\pi$ yields a nonvanishing transverse average $\langle \sin(2\psi_1)\cos(\psi_2)\cos(2\alpha) \rangle_x = \pm\frac{1}{2}\cos(2\alpha)\cos(\Delta k_{21} x\sin\alpha)$ (globally chiral at $x=0$ when $|\Delta k_{21}| w_0 \tan\alpha \ll \pi$).
+$$
+k_j=j k_0\left[1+(1-\eta)(n_{j,0}-1)-\frac{\omega_p^2}{2j^2\omega^2}\right].
+$$
 
-### 3.2 Photon-Channel Decomposition, Selection Rules, and Phase Mismatch
+At the pump wavelengths, $n_{j,0}-1=\chi_j/2$ for the neutral gas at density $N$. I fit $1/\chi$ linearly in inverse wavelength squared to the three reference susceptibilities $(2.92,3.52,4.37)\times10^{-5}$ at $(800,400,800/3)$ nm in [Löhr et al., Table II](https://arxiv.org/pdf/2610.05271). Their 50 mbar, 404 K values set a **density normalization**. The fitted model is
 
-Label a multiphoton pathway by net absorbed photon counts $\mathbf{n} = (n_{1,+}, n_{1,-}, n_{2,+}, n_{2,-}) \in \mathbb{Z}^4$, with $N_1 = n_{1,+}+n_{1,-}$, $N_2 = n_{2,+}+n_{2,-}$, $\Delta n_j = n_{j,+}-n_{j,-}$, and energy conservation $N_1 + 2N_2 = q$. Under spatial inversion in an isotropic molecular ensemble:
-- **Achiral channels** require $N_1 + N_2$ odd; **chiral channels** require $N_1 + N_2$ even.
-- Under mirror reflection $\sigma_y: y \to -y$ (which flips enantiomer $R\leftrightarrow S$ and leaves $\mathbf{E}_1$ even, $\mathbf{E}_2$ odd), **both** achiral and chiral pathways at **even $q$** ($N_2^{\mathrm{ch}}$ even, $N_2^{\mathrm{ach}}$ odd) are polarized along $\hat{\mathbf{y}}$, while **both** at **odd $q$** ($N_2^{\mathrm{ach}}$ even, $N_2^{\mathrm{ch}}$ odd) are polarized in the $(x,z)$-plane. Thus chiral and achiral pathways are strictly co-polarized and interfere in every harmonic order.
+$$
+\chi_j=\frac{p_{\rm bar}}{0.050}\frac{404\ {\rm K}}{T}
+ \frac{2.85784\times10^{-5}}{1-(159.346\ {\rm nm}/(\lambda/j))^2}.
+$$
 
-Defining the diffraction order $m \equiv \Delta n_1 + 2\Delta n_2 \equiv N_1 \equiv q \pmod 2$, each channel generates a polarization wave with:
-$$K_x(\mathbf{n}) = (m k_1 + \Delta n_2\Delta k_{21})\sin\alpha, \qquad K_z(\mathbf{n}) = (q k_1 + N_2\Delta k_{21})\cos\alpha.$$
-Emitting into a far-field mode at angle $\sin\theta_m \approx \frac{m k_1}{k_q}\sin\alpha \approx \frac{m}{q}\alpha$ with $k_{qz} = \sqrt{k_q^2 - K_x^2}$ yields the longitudinal phase mismatch (including Gouy phase and dipole phase):
-$$\Delta k_z(\mathbf{n}) = (q k_1 + N_2\Delta k_{21})\cos\alpha - \sqrt{k_q^2 - (m k_1 + \Delta n_2\Delta k_{21})^2\sin^2\alpha} + \Delta k_{\mathrm{Gouy}}(\mathbf{n}) + \partial_z\Phi_{\mathrm{dip}}(\mathbf{n}),$$
-where for small $\alpha$,
-$$q k_1(\cos\alpha - \cos\theta_m) \approx -\frac{k_1\alpha^2}{2q}(q^2 - m^2) < 0 \quad (|m| < q),$$
-and for a free-electron plasma $\omega_p^2 = \eta N e^2/(\epsilon_0 m_e)$ and neutral index $n_j = 1 + (1-\eta)(n_{j,0}-1)$:
-$$\Delta k_{21} = k_2 - 2k_1 = \frac{2\omega}{c}(1-\eta)[n_0(2\omega)-n_0(\omega)] + \frac{3\omega_p^2}{4c\omega}, \qquad \Delta k_{\mathrm{Gouy},21} = \frac{2}{z_{R,1}} - \frac{1}{z_{R,2}}.$$
-For minimal-$|N_2|$ pathways (even $q$: $N_2^{\mathrm{ch}}=0, N_2^{\mathrm{ach}}=\pm 1$; odd $q$: $N_2^{\mathrm{ach}}=0, N_2^{\mathrm{ch}}=\pm 1$), the enantiomer-dependent intensity $\Delta I = 4\operatorname{Re}(E_{\mathrm{ach}}^* E_{\mathrm{ch}})$ obeys two coherence lengths:
-$$L_{c,\mathrm{ch}} = \frac{\pi}{|\Delta k_z^{\mathrm{ch}}|}, \qquad L_{c,\mathrm{slip}} = \frac{\pi}{|\Delta k_z^{\mathrm{ach}} - \Delta k_z^{\mathrm{ch}}|} = \frac{\pi}{|\Delta k_{21}\cos\alpha + \Delta k_{\mathrm{Gouy},21} + \partial_z(\Phi_{\mathrm{dip}}^{\mathrm{ach}}-\Phi_{\mathrm{dip}}^{\mathrm{ch}})|}.$$
-Note that at $|m|=q$, chiral channels still exist via cross-beam absorption/emission loops (e.g., $\mathbf{n}_{\mathrm{ch}}=(q,2,0,-1)$ for odd $q$, differing from pure-beam $\mathbf{n}_{\mathrm{ach}}=(q,0,0,0)$ by $2\mathbf{k}_{1,-}-\mathbf{k}_{2,-}=-\Delta k_{21}\hat{\mathbf{k}}_-$), so the slip mismatch remains nonzero even at $m=\pm q$.
+The fit residuals are $+1.91,-3.50,+1.72$ percent. Both the extension to 1770 nm and temperature scaling at fixed molecular polarizability are assumptions. At high orders the reference **real neutral** index is one, with the plasma term retained. This separates the absorption test from uncertain real dispersion. The two parts of a measured spectrum would be linked by causality. Section 4 shows the sensitivity to a real-index shift.
 
-### 3.3 Proposition 1 (Free-Space Two-Color No-Go Theorem & Non-Minimal Exception)
+### 2.3 Cross section and units
 
-> **Proposition 1.** In a homogeneous, non-resonant gas with normal neutral dispersion ($n_0(2\omega) > n_0(\omega)$), nonnegative plasma density ($\omega_p^2 \ge 0$), and driving waists satisfying $w_{0,2} \ge w_{0,1}/2$ (i.e., $z_{R,2} \ge z_{R,1}/2$), two incident frequencies $(\omega, 2\omega)$ in free space **cannot** simultaneously satisfy $\Delta k_{\mathrm{ch}} = 0$ and $\Delta k_{\mathrm{ach}} = 0$ for any harmonic order $q$ and any far-field mode $\mathbf{k}_q$ (neglecting the tiny single-trajectory dipole-phase difference $|\Delta\alpha_q/\alpha_q| \le 0.6\%$) whenever:
-> - **(a) equal crossing angles** $\alpha_1 = \alpha_2 = \alpha \in [0,\pi/2)$ are used (for **all** photon channels $\mathbf{n} \in \mathbb{Z}^4$, minimal or non-minimal), **or**
-> - **(b) unequal crossing angles** $\alpha_1 \ne \alpha_2$ are used, restricted to **minimal** $|\Delta\mathbf{n}_1| \le 2$ pathways ($\mathbf{n}_1 \in \{(-2,0),(0,-2),(-1,-1)\}$).
->
-> **(c) Non-minimal unequal-angle exception ($\alpha_2 \approx 2\alpha_1$):** Relaxing to non-minimal $|\Delta n_{1,+} - \Delta n_{1,-}| = 4$ cross-beam difference mixing, the vector identity $\mathbf{k}_{2,+} + \mathbf{k}_{1,-} - 3\mathbf{k}_{1,+} = \mathbf{0}$ admits an **exact real solution** for any $0 < k_2 - 2k_1 < 2k_1$:
-> $$\sin\alpha_1 = \sqrt{\frac{k_2^2 - 4k_1^2}{12 k_1^2}}, \qquad \sin\alpha_2 = \frac{4k_1}{k_2}\sin\alpha_1 \approx 2\alpha_1.$$
+H21 and H22 correspond to 14.71 and 15.41 eV. I use the gas-phase **limonene** spectrum of [M. A. Śmiałek et al., *Phys. Chem. Chem. Phys.* 14, 2056–2064 (2012), Fig. 11 and §§3.3, 5.4](https://doi.org/10.1039/C2CP22847E). Limonene ($\mathrm{C}_{10}\mathrm{H}_{16}$) shares the cyclic, unsaturated ten-carbon framework of carvone ($\mathrm{C}_{10}\mathrm{H}_{14}\mathrm O$). The carbonyl and differing electronic structure make the transfer uncertain. At these energies the authors inferred **total photoabsorption** from electron energy loss extrapolated to the optical limit, normalized to photon absorption at 9 eV. The reported electron-impact uncertainty is about 10% for limonene. It does not cover transferring the scale to carvone.
 
-*Proof.* For **(a)**, equal crossing angles give $\Delta K_z = \Delta N_2(k_2 - 2k_1)\cos\alpha$ for every pair of channels with odd $\Delta N_2 = N_2^{\mathrm{ach}} - N_2^{\mathrm{ch}}$, where every term in $\Delta k_{21,\mathrm{eff}}$ is nonnegative and their sum is strictly positive:
-$$\Delta k_{21}^{\mathrm{neut}}\cos\alpha > 0, \qquad \Delta k_{21}^{\mathrm{pl}}\cos\alpha = \frac{3\omega_p^2}{4c\omega}\cos\alpha \ge 0, \qquad \Delta k_{\mathrm{Gouy},21} = \frac{2}{z_{R,1}} - \frac{1}{z_{R,2}} \ge 0.$$
-For **(b)**, the triangle inequality gives $|\mathbf{k}_2 - (\mathbf{k}_{1,a} + \mathbf{k}_{1,b})| \ge k_2 - 2k_1 = \Delta k_{21} > 0$ for all minimal $|\Delta\mathbf{n}_1| \le 2$ pairs. For **(c)**, imposing $k_2\sin\alpha_2 = 4k_1\sin\alpha_1$ and $k_2\cos\alpha_2 = 2k_1\cos\alpha_1$ and summing squares yields $k_2^2 = k_1^2(4 + 12\sin^2\alpha_1)$, giving the exact solution above (and Gouy slip $2/z_{R,1}-1/z_{R,2}$ is absorbable by slightly increasing $\alpha_1$). $\square$
+To make the coarse estimate reproducible I approximate the broad rise in [Fig. 11, p. 2062](https://scispace.com/pdf/limonene-electronic-state-spectroscopy-by-high-resolution-svogjo9h1h.pdf#page=7) by a line from about 100 Mb near 10 eV to about 325 Mb near the 17–19 eV maximum (use 18 eV), then hold 325 Mb to 19 eV. Rounding the rising branch to tens of Mb gives **230 Mb at H21 and 250 Mb at H22**. These are scenario inputs from that interpolation, without pointwise or molecule-specific accuracy. I also propagate **20 and 100 Mb** as the independent lower-loss cases suggested in review. None is a measured carvone cross section. The code uses $1\ {\rm Mb}=10^{-18}\ {\rm cm}^2=10^{-22}\ {\rm m}^2$ and
 
-*Numerical verification of exception (c):* For H22 ($m=+2$, chiral $(12,10,0,0)$ vs. achiral $(9,11,1,0)$, both $\hat{\mathbf{y}}$-polarized): in $0.5\;\mathrm{bar}$ carvone ($\eta = 0.901\%$, $\alpha_1 = 0.441^\circ$, $\alpha_2 = 0.881^\circ$), $|\mathbf{k}_{2+}+\mathbf{k}_{1-}-3\mathbf{k}_{1+}| = 0.00\;\mathrm{m}^{-1}$ and $\Delta k_A = \Delta k_B = 1.49\times 10^{-8}\;\mathrm{m}^{-1}$; in $1.0\;\mathrm{bar}$ Ar ($\eta = 0.586\%$, $\alpha_1 = 0.601^\circ$, $\alpha_2 = 1.202^\circ$), $\Delta k_A = 4.47\times 10^{-8}\;\mathrm{m}^{-1}$ and $\Delta k_B = 2.98\times 10^{-8}\;\mathrm{m}^{-1}$ (and as confirmed independently by `ver-2` via `CanonicalSFATable`, the symmetric-beam $m=+2$ interference $\Delta I$ is nonzero and constant across $z = 0\text{--}20\;\mathrm{mm}$, with $\mathrm{CD}\sim 0.05\%$). Practical tradeoffs: higher-order $|\Delta\mathbf{n}_1|=4$ amplitude suppression and transverse $\omega/2\omega$ fringe walk-off since $\alpha_2 \approx 2\alpha_1$.
+$$
+\mu_q=N_n\sigma_q,\qquad
+\ell_{\rm abs}=1/\mu_q\quad\text{(intensity)},\qquad
+\ell_F=2/\mu_q\quad\text{(field)} .
+$$
 
-**Exact conditions where 2 colors suffice:** For equal-angle driving (or minimal channels), two incident colors $(\omega, 2\omega)$ yield sustained coherent buildup over $L \gg L_{c,\mathrm{slip}}$ only if at least one hypothesis of Proposition 1(a–b) is broken:
-1. **Homodyne / pure-chiral detection** of $|E_{\mathrm{ch}}|^2$ (needs only $\Delta k_{\mathrm{ch}} = 0$, achievable for $\eta < \eta_{\mathrm{crit}}(q)$; $\Delta k_{\mathrm{ach}} \ne 0$ actually suppresses the achiral background).
-2. **Hollow-capillary waveguide dispersion** with $u_2 > 2 u_1$ (Proposition 2).
-3. **Anomalous dispersion** ($n_0(2\omega) < n_0(\omega)$) exceeding plasma + Gouy terms.
-4. **Tight $2\omega$ focus** $w_{0,2} < w_{0,1}/2$ (gives $\Delta k_{\mathrm{Gouy},21} < 0$ only within $|z| \lesssim z_{R,2}$, trading off rapid spatial walk-off).
-5. **Non-minimal unequal-angle mixing** $\alpha_2 \approx 2\alpha_1$ (Proposition 1(c), weaker signal and fringe walk-off).
+For the old density and **all neutral** gas, 20, 100 and 250 Mb give 55.78, 11.16 and 4.46 µm. Conversely, to have $\ell_{\rm abs}=0.353,\ 1,\ 5.27,\ 20$ mm would take $3.16,\ 1.12,\ 0.212,\ 0.0558$ Mb respectively. I withdraw the previous sub-mm to mm absorption estimate. The following H22 comparison includes the 0.5% ionized fraction.
 
-### 3.4 Proposition 2 (Two-Color Capillary Simultaneous Phase Matching)
+| Case | $\ell_{\rm abs}$ at 20 Mb (µm) | 100 Mb (µm) | 250 Mb (µm) | $\ell_F$ at 250 Mb (µm) |
+|---|---:|---:|---:|---:|
+| Main | 67.99 | 13.60 | 5.44 | 10.88 |
+| Dilute | 1401 | 280.3 | 112.1 | 224.2 |
+| Old, formal | 56.06 | 11.21 | 4.48 | 8.97 |
 
-In a hollow circular capillary of inner radius $a$ (Marcatili–Schmeltzer regime $k_0 a \gg 1$, verified to $<10^{-7}$ against the exact Stratton characteristic equations Eqs. (17)–(18) of `arXiv:2610.05271`), the phase mismatches factor into gas+plasma and waveguide terms:
-$$\Delta k_{\mathrm{ch}} = p A_q(\eta) + \frac{B_q}{a^2}, \qquad \Delta k_{21} = p A_{21}(\eta) + \frac{B_{21}}{a^2},$$
-with $B_{21} = \frac{c}{2\omega}(2u_1^2 - u_2^2/2)$ and $B_q = \frac{c}{2\omega}(u_q^2/q - N_1^{\mathrm{ch}} u_1^2 - N_2^{\mathrm{ch}} u_2^2/2)$. Notice $(p, a)$ enter strictly via the single product $p a^2$. Thus simultaneous $\Delta k_{\mathrm{ch}} = \Delta k_{21} = 0$ exists **if and only if** $u_2 > 2 u_1$ (so $B_{21} < 0$) and $B_q/B_{21} \in (0, A_q(0)/A_{21}(0))$, fixing a unique ionization fraction $\eta_* \in (0, \eta_{\mathrm{crit}}(q))$ via $A_q(\eta_*)/A_{21}(\eta_*) = B_q/B_{21}$ and a unique scaling line $(p a^2)_* = -B_{21}/A_{21}(\eta_*)$.
+## 3. How the signal propagates
 
-### 3.5 Proposition 3 (Free-Space Three-Color Exact Vector Phase Matching)
+### 3.1 Crossing geometry and detector
 
-For three colors $(\omega_1, \omega_2, \omega_3)$ with $\Delta n_1\omega_1 + \Delta n_2\omega_2 + \Delta n_3\omega_3 = 0$ and $\Delta n_1+\Delta n_2+\Delta n_3$ odd:
-- **Spectator $(\omega, 2\omega, 4\omega)$** (cf. `arXiv:2309.02392`): $\Delta\mathbf{k}_{\mathrm{slip}} = \mathbf{k}_4 - 2\mathbf{k}_2$, eliminating the crossing angle and halving the plasma term ($\frac{3}{8}\omega_p^2/(c\omega)$ vs. $\frac{3}{4}$), but normal + plasma dispersion remain strictly positive so $\Delta k_{\mathrm{slip}} > 0$ persists.
-- **Exact vector-matched $(\omega, 3\omega, 4\omega)$**: Using $2\omega + 4\omega = 2(3\omega)$ ($\Delta\mathbf{n} = (+2, -2, +1)$, odd sum $+1$), Cauchy normal dispersion $n = 1 + A + B\omega^2$ yields $2k_1 + k_4 - 2k_3 = +12 B\omega^3/c > 0$, while plasma dispersion yields $-\frac{19\omega_p^2}{24c\omega} < 0$. These have **opposite signs** (canceling collinearly at $\eta_{\mathrm{slip}}$), and at any $\eta$ a real small crossing angle solves $\Delta\mathbf{k}_{\mathrm{slip}} = \mathbf{0}$ exactly. For odd $q$ (verified explicitly in `.tmp/pc5269/verify_3c_tensor.py` / Section 7):
-  - Take collinear $\omega$ ($\hat{\mathbf{e}}_1 = \hat{\mathbf{x}}$), collinear $4\omega$ ($\hat{\mathbf{e}}_4 = \hat{\mathbf{y}}$), and two counter-rotating circular $3\omega$ beams crossing in the $yz$-plane at $\pm\alpha_{3\omega}$: $\hat{\mathbf{e}}_{3,\pm} = (\hat{\mathbf{x}} \pm i\cos\alpha_{3\omega}\hat{\mathbf{y}} - i\sin\alpha_{3\omega}\hat{\mathbf{z}})/\sqrt{2}$ (exact transversality $\hat{\mathbf{e}}_{3,\pm}\cdot\hat{\mathbf{k}}_{3,\pm}=0$, exact mirror pair under $\sigma_y$).
-  - On-axis ($k_x = k_y = 0$), Pathway A (achiral, $(q-6)\omega + 3\omega_+ + 3\omega_-$) carries $\mathbf{d}_A \propto (\hat{\mathbf{e}}_{3,+}\cdot\hat{\mathbf{e}}_{3,-})\hat{\mathbf{x}} = \cos^2\alpha_{3\omega}\,\hat{\mathbf{x}}$ with $\mathbf{K}_A = [(q-6)k_1 + 2k_3\cos\alpha_{3\omega}]\hat{\mathbf{z}}$. Pathway B (chiral, $(q-4)\omega + 4\omega + (3\omega_\pm - 3\omega_\pm)$) carries $\mathbf{d}_B \propto [(\mathbf{s}_+ + \mathbf{s}_-)\cdot\hat{\mathbf{y}}]\hat{\mathbf{x}} = +2\sin\alpha_{3\omega}\,\hat{\mathbf{x}}$ (with spin vector $\mathbf{s}_\pm = i(\hat{\mathbf{e}}_{3,\pm}\times\hat{\mathbf{e}}_{3,\pm}^*)$, real!) and $\mathbf{K}_B = [(q-4)k_1 + k_4]\hat{\mathbf{z}}$.
-  - Setting $(q-4)k_1 + k_4 = k_q$ fixes $\eta = \eta_{3c}$, and setting $\cos\alpha_{3\omega} = (2k_1 + k_4)/(2k_3) < 1$ fixes $\alpha_{3\omega}$, giving **$\mathbf{K}_A = \mathbf{K}_B = k_q\hat{\mathbf{z}}$ identically** (with both dipoles strictly $\hat{\mathbf{x}}$-polarized and transverse). Caveat: the pure-$\omega$ achiral channel $q\omega$ has mismatch $\Delta k_0 = 4k_1 - k_4 \ne 0$, remaining bounded at $O(L_{c,0})$.
+The two beams propagate along $(\pm\sin\alpha,0,\cos\alpha)$. Their fundamental polarizations are $(\cos\alpha,0,\mp\sin\alpha)$ and both second harmonics are along $y$. The beams are balanced. The fundamental phases at the common focus are equal and the $2\omega$ phases are $0,\pi$. For equal plane-wave amplitudes at the focus, with $\psi_j=k_jx\sin\alpha$, this gives
 
----
+$$
+\mathbf E_1\propto\cos\alpha\cos\psi_1\,\hat x-i\sin\alpha\sin\psi_1\,\hat z,
+\qquad \mathbf E_2\propto i\sin\psi_2\,\hat y .
+$$
 
-## 4. Coupled Microscopic Chiral SFA + 3D Maxwell Model
+The pseudoscalar $[\mathbf E_2^*\cdot(\mathbf E_1^*\times\mathbf E_1)](\mathbf E_1\cdot\mathbf E_1)$ is generically nonzero. The numerical fields include the local Gaussian envelopes, curvatures and Gouy phases in tilted coordinates $x_\pm=x\cos\alpha\mp z\sin\alpha$, $z_\pm=z\cos\alpha\pm x\sin\alpha$.
 
-### 4.1 Orientationally Averaged Chiral Strong-Field Model (`chiral_sfa.py`)
+At a common angular sample write $\mathbf E_{R,S}=\mathbf E_a\pm\mathbf E_c$. I report
 
-We construct an explicit $C_1$ chiral 4-center fenchone-matched model molecule ($I_p = 8.59\;\mathrm{eV} = 0.31568\;\mathrm{a.u.}$, $\mathbf{R}_a \in \{(0,0,0),(1.6,0,0),(0,2.1,0),(0,0,2.7)\}\;\mathrm{bohr}$, $c_a = (1.0,-0.70,0.55,-0.45)$, $\beta = 0.50\;\mathrm{bohr}^2$, scattering potential $V(\mathbf{r}) = -\sum_a Z_a e^{-\gamma|\mathbf{r}-\mathbf{R}_a|^2}$ with $Z_a=(6.0,2.0,1.5,1.0)$, $\gamma=0.80\;\mathrm{bohr}^{-2}$). Notably, single-step plane-wave SFA yields zero $\mathrm{SO}(3)$-averaged chirality for any pairwise-coplanar s-Gaussian LCAO ($|R-S|/2 = 2.5\times 10^{-17}$ in our check) and even for variable-width p-LCAO ($1.7\times 10^{-16}$ at $10\times 20\times 20$); we therefore include the **first-Born continuum scattering recombination dipole** $\mathbf{d}^*(\mathbf{k}) = \mathbf{d}_{\mathrm{PW}}^*(\mathbf{k}) + \mathbf{d}_{1\mathrm{B}}^*(\mathbf{k})$ (exact on-shell unitarity/K-matrix term in the production solver, plus full Cauchy-subtracted principal-value check in Section 8).
+$$
+\Delta I=I_R-I_S=4\,{\rm Re}(\mathbf E_a^\dagger\mathbf E_c),
+\qquad C=\frac{2\Delta I}{I_R+I_S}=\frac{\Delta I}{I_a+I_c},
+\qquad I_j=\|\mathbf E_j\|^2 .
+$$
 
-Using exact $\mathrm{SO}(3)$ rotational invariance, the Euler-averaged matrix element compresses losslessly to three complex functions:
-$$\mathbf{M}_{R/S}(\mathbf{k}_r, \mathbf{k}_i) = A(k_r, k_i, u)\mathbf{k}_r + B(k_r, k_i, u)\mathbf{k}_i \pm C(k_r, k_i, u)(\mathbf{k}_r\times\mathbf{k}_i), \qquad u = \hat{\mathbf{k}}_r\cdot\hat{\mathbf{k}}_i.$$
-Unit tests verify: (i) chiral signal $|R-S|/2 = 1.982\times 10^{-3}$ vs. achiral $0.2579$ (on-shell) and $9.337\times 10^{-3}$ vs. $0.4039$ (with PV); (ii) planar achiral control $|R-S|/2 = 2.38\times 10^{-17}$; (iii) exact dynamical symmetry $\mathbf{d}_R(q, \phi_{2\omega}+\pi) = \sigma_y \mathbf{d}_S(q, \phi_{2\omega})$ to `0.00e+00`, pure $\hat{\mathbf{y}}$ polarization for even $q$ (`pol_y = 1.000`), and pure $(x,z)$ polarization for odd $q$ (`pol_y = 0.000`).
+For an aperture, integrate the intensities and cross term over the same $dk_x\,dk_y$ before taking the ratio. The two-colour detector uses $k_f=k_1\sin\alpha$ and $\lvert k_x-mk_f\rvert<0.8 k_f$, integrating over resolved $k_y$, with $m=0$ for even orders and $m=+1$ for odd orders. I also evaluate the **single outgoing direction** $k_x=(m+0.4)k_f,\ k_y=0$. For the focused H22 case that is 0.3173 mrad in the medium. The exact $k_x=0$ H22 ray is dark by symmetry for these phases. The central window contains the lobes on either side of it. [The symmetry argument](proof.md#3-absorption-bound-and-the-axial-node) also explains why the direction and aperture must be specified.
 
-We solve the full 3D two-color Lewenstein saddle-point equations (both half-cycles, short and/or long orbits via homotopy continuation). For 3D grid evaluation, each voxel's $(\mathbf{E}_1, \mathbf{E}_2)$ is mapped to canonical $(\gamma_1, \theta_{xz}, F_1, \varepsilon_1, r_2, \tilde{\phi}_{21})$ (decomposition error $2.17\times 10^{-18}$; gauge identity error $3.64\times 10^{-13}$ achiral, $1.05\times 10^{-14}$ chiral), demodulated by the monochromatic action phase $e^{-i\operatorname{Re}S_{\mathrm{ref}}(F_1)}$, Fourier-expanded up to $|n_2| \le 3$ ($n_\phi = 8$), and reflected across $\varepsilon_1 = 0$ by exact $\sigma_z$ symmetry (error `0.0`) before cubic spline interpolation.
+### 3.2 Absorbing angular spectrum
 
-### 4.2 3D Angular-Spectrum Maxwell Propagator (`maxwell_3d.py`)
+With time dependence $e^{-iq\omega t}$ the outgoing wave numbers and projector are
 
-We propagate the induced polarization $\mathbf{P}_{R/S}(\mathbf{r}, q\omega)$ with the exact forward outgoing vector Helmholtz Green's function (Eq. (115) of `arXiv:2610.05271`), streaming slices in $z$ with trapezoidal weights:
-$$\tilde{\mathbf{E}}_{\mathrm{ach/ch}}^{(+)}(k_x, k_y, z_{\mathrm{out}}) = \frac{i k_{0,q}^2}{2\epsilon_0 k_{qz}}\int_{-L/2}^{L/2} dz'\;(\mathbf{I}_3 - \hat{\mathbf{k}}_q\hat{\mathbf{k}}_q^T)\tilde{\mathbf{P}}_{\mathrm{ach/ch}}(k_x, k_y, z')\,e^{i(q k_1\cos\alpha - k_{qz})z'},$$
-where the common carrier $q k_1\cos\alpha$ is factored out analytically and $k_q - k_{qz} = (k_x^2+k_y^2)/(k_q + \sqrt{k_q^2-k_x^2-k_y^2})$ eliminates floating-point cancellation at $k_q \sim 10^8\;\mathrm{m}^{-1}$. All crossing-beam coordinates $(x_\pm, y, z_\pm)$, Gouy phases, wavefront curvatures, and neutral+plasma wave vectors are evaluated in full 3D; dispersion models use our 1-term Sellmeier fit to `arXiv:2610.05271` Table II for carvone ($S_0 = 2.858\times 10^{-5}$, $\lambda_0 = 159.35\;\mathrm{nm}$ at $50\;\mathrm{mbar}, 404\;\mathrm{K}$; fitted $\chi^{(1)} = (2.976, 3.397, 4.445)\times 10^{-5}$ vs. Table II $(2.92, 3.52, 4.37)\times 10^{-5}$, residuals $+1.91\%, -3.50\%, +1.72\%$) and Peck–Fisher (1964) / Bideau-Mehu *et al.* (1981) for Argon.
+$$
+\tilde k_q=k_q+i\mu_q/2,\quad
+\kappa=\sqrt{\tilde k_q^2-k_x^2-k_y^2},\quad {\rm Im}\,\kappa\ge0,\quad
+\Pi=I-\mathbf K\mathbf K^T/\tilde k_q^2,\quad \mathbf K=(k_x,k_y,\kappa).
+$$
 
----
+The positive real branch is used for propagating waves. Write the transverse Fourier transform of the polarization as $P_j(k_x,k_y,z)e^{iK_jz}$ with a real carrier $K_j$. The forward solution at the gas exit $b$, for entrance $b-L$ and no incident harmonic, is
 
-## 5. Benchmarks & Limiting-Case Verification
+$$
+\mathbf E_j(b)=\frac{i(q k_0)^2}{2\epsilon_0\kappa}\Pi\, e^{iK_jb}
+\int_0^L P_j(k_x,k_y,b-u)\, e^{-D_j u}\,du,\qquad
+ D_j={\rm Im}\,\kappa+i(K_j-{\rm Re}\,\kappa).
+$$
 
-| Benchmark | Quantity | Analytic / Reference | Our 3D Maxwell / Code | Error / Check |
-|---|---|---:|---:|---:|
-| `2610.05271` Table I (capillary) | $L_c^{\mathrm{THG}}$ (mm) | 4.69 | 4.713 | +0.49% |
-| `2610.05271` Table I (capillary) | $L_c^{\mathrm{FWM}}$ (mm) | 38.82 | 39.947 | +2.90% |
-| `2610.05271` Table I (capillary) | $L_c^{\mathrm{SFG}}$ (mm) | 8.40 | 8.431 | +0.37% |
-| `2610.05271` lock-in ($m=3, \alpha=0.5^\circ$) | Ch. 1 $R/S$ phase diff. (rad) | $\pi = 3.141593$ | 3.141593 | $5.6\times 10^{-9}$ |
-| `2610.05271` lock-in ($m=3, \alpha=0.5^\circ$) | Ch. 1 $|\mathrm{CD}|$ (%) | 200.00 | 200.00 | exact |
-| `2610.05271` THG $m=3$ buildup | $L_c^{\mathrm{SFG}}$ / $\mathrm{sinc}^2$ | 22.44 mm | max rel. err $3.67\times 10^{-2}$ | Gouy + wing mix |
-| `2610.05271` free-space ($w_0=28.6\;\mu\mathrm{m}$) | Full / half-ap. CD (%) | 0 (parity) / small | $-1.16\times 10^{-14}$ / $+0.0020$ | parity exact |
-| Thin-plane focal limit ($L=1\;\mu\mathrm{m}$) | Rel. err $(E_{\mathrm{ach}}, E_{\mathrm{ch}})$ | 0 as $L\to 0$ | $(6.93\times 10^{-6},\, 7.05\times 10^{-6})$ | $<10^{-5}$ |
-| Plane-wave crossing ($w_0=1\;\mathrm{m}, N_z=161$) | Norm. $\mathrm{sinc}^2$ ($L_c=0.948\;\mathrm{mm}$) | $\Delta k_{\mathrm{ch}}=+3312.3\;\mathrm{m}^{-1}$ | max err $2.08\times 10^{-2}$ | $O(\Delta z)$ endpt |
+For the SFA calculation $K_j=qk_1\cos\alpha$ for both terms, so the envelope still contains the full local two-colour slip. This is a 3D volume integral, including the distance from each source slice to the exit. The solver interpolates the **source** linearly on each axial interval and integrates its product with the complex exponential analytically. It uses only decaying factors and a series near $D_j=0$. The common output carrier phase cancels from the intensities. Interface reflections and further absorbers outside the gas are excluded.
 
-*(Note on `2610.05271` capillary attenuation:* From exact Stratton Eq. (18) with fused-silica cladding $n_{\mathrm{cl}}(800,400,267\;\mathrm{nm}) = (1.4533, 1.4701, 1.5000)$ at $a = 35\;\mu\mathrm{m}$, we obtain power losses $\mathrm{TM}_0 = 0.966$, $\mathrm{TE}_1 = 0.375$, $\mathrm{TM}_2 = 0.760\;\mathrm{dB\,cm^{-1}}$; over $2.1\;\mathrm{cm}$ this is $2.028\;\mathrm{dB} = 37.3\%$ power loss for $\mathrm{TM}_0$, exceeding the paper's "below 10%" estimate.)
+### 3.3 Phase lengths versus attenuation
 
-**Nonperturbative dipole-phase check (H22, $\lambda_0=1770\;\mathrm{nm}$, $\varepsilon_1=0.20, r_2=0.08$, $F_1 \in [0.0190, 0.0205]\;\mathrm{a.u.}$):**
-- Short trajectory: $\alpha_{\mathrm{ach}} = +10.17$, $\alpha_{\mathrm{ch}} = +10.11$, $\partial_{I_{14}}\operatorname{Re}S = +11.09\;\mathrm{rad}/(10^{14}\;\mathrm{W\,cm^{-2}})$, $\Delta\alpha = -0.060$ ($0.59\%$), $\max|\Delta\phi_{\mathrm{ch-ach}}| = 0.0012\;\mathrm{rad}$.
-- Long trajectory: $\alpha_{\mathrm{ach}} = +244.46$, $\alpha_{\mathrm{ch}} = +244.61$, $\partial_{I_{14}}\operatorname{Re}S = +243.73$, $\Delta\alpha = +0.149$ ($0.06\%$), $\max|\Delta\phi_{\mathrm{ch-ach}}| = 0.0031\;\mathrm{rad}$.
+For a single pair with constant envelopes at a fixed exit and nearly normal output, a term with real mismatch $\Delta_j$ has complex effective length
 
-**3D beam-tilt walk-off effect:** In the quasi-collimated crossing Gaussian case ($w_0=350\;\mu\mathrm{m}$, $\alpha=0.5^\circ$, $0.5\;\mathrm{bar}$ carvone, $\eta=0.5\%$, $r_2=0.08$), the analytic formula gives $\Delta k_{\mathrm{ch}} = +3215.8\;\mathrm{m}^{-1}$ ($L_{c,\mathrm{ch}} = 0.977\;\mathrm{mm}$, $L_{c,\mathrm{slip}} = 8.54\;\mathrm{mm}$), while 3D Maxwell peaks at $0.900\;\mathrm{mm}$ with a large deviation from pure $\mathrm{sinc}^2$ (`0.987`). Diagnostic isolation at $r_2 = 0$ confirms the exact cause: at $w_0 = 1.0\;\mathrm{m}$, $\partial_z\phi(P_{\mathrm{ch}}) = 0.00\;\mathrm{m}^{-1}$ and $|P_{\mathrm{ch}}(2\;\mathrm{mm})/P_{\mathrm{ch}}(0)| = 1.0000$; at $w_0 = 350\;\mu\mathrm{m}$, beam-tilt walk-off $\pm z\sin\alpha$ makes $|E_{1,+}| \ne |E_{1,-}|$ off-axis for $z \ne 0$, lifting the mirror cancellation between $+x$ and $-x$ chiral grating lobes so $|P_{\mathrm{ch}}(2\;\mathrm{mm})/P_{\mathrm{ch}}(0)| = 1.2614$ and $\partial_z\phi = -364.0\;\mathrm{m}^{-1}$ (3.6$\times$ the on-axis Gouy rate $-101.2\;\mathrm{m}^{-1}$).
+$$
+F_j(L)=\frac{1-e^{-(\mu_q/2+i\Delta_j)L}}{\mu_q/2+i\Delta_j}.
+$$
 
----
+In the transparent limit this is $Le^{-i\Delta_j L/2}\operatorname{sinc}(\Delta_j L/2)$ with $\operatorname{sinc}x=\sin x/x$. Each term has a $\pi$ phase length $L_j=\pi/\lvert\Delta_j\rvert$. The relative source phase length is $L_s=\pi/\lvert\Delta_a-\Delta_c\rvert$. The measured interference includes $F_a^*F_c$, both microscopic phases and any relative exit phase. There need be no zero of $\Delta I$ exactly at $L_s$.
 
-## 6. Quantitative Parameter Scans
+With positive absorption, the matched length is $\ell_F(1-e^{-L/\ell_F})$. Its square reaches 90% of its limiting value at $-\ell_F\log(1-\sqrt{0.9})\simeq5.94\ell_{\rm abs}$. For a long uniform slab the interference **magnitude factor**, relative to both paths perfectly matched with the same loss, is
 
-Baseline focused parameters: $\lambda_0 = 1770\;\mathrm{nm}$, $F_{1,\mathrm{peak}} = 0.022\;\mathrm{a.u.}$ ($I_1 = 1.70\times 10^{13}\;\mathrm{W\,cm^{-2}}$, cutoff $\approx\mathrm{H35}$), $r_2 = 0.08$, $w_0 = 60\;\mu\mathrm{m}$ ($z_{R,1} = 6.39\;\mathrm{mm}$), $\alpha = 1.0^\circ$, $p = 0.5\;\mathrm{bar}$ carvone, $\eta = 0.5\%$, $L = 1.2\;\mathrm{mm}$, grid $512\times 24\times 97$ ($\Delta z = 12.5\;\mu\mathrm{m} \le L_c/24$).
+$$
+R_\infty=\frac{1}{\sqrt{1+(\Delta_c\ell_F)^2}\sqrt{1+(\Delta_a\ell_F)^2}} .
+$$
 
-![Coherence lengths vs crossing angle, focal waist, and thin-plane vs 3D Maxwell CD](fig1_coherence_lengths.png)
+This is a product of field magnitudes, independent of the sign of the detected cross term. With varying sources the [integral bound](proof.md#3-absorption-bound-and-the-axial-node) still excludes unlimited quadratic growth. Small slip over the contributing depth is useful only if the individual mismatches also allow buildup and the projected amplitudes overlap.
 
-### 6.1 Harmonic Order $q$ (Carvone $0.5\;\mathrm{bar}, \eta=0.5\%$; Ar $1.0\;\mathrm{bar}, \eta=0.4\%$)
+## 4. Mismatches for the crossing beams
 
-| $q$ | $m_{\mathrm{det}}$ | $\Delta k_{\mathrm{ch}}$ ($\mathrm{m}^{-1}$) | $L_{c,\mathrm{ch}}$ (mm) | $L_{c,\mathrm{ach}}$ (mm) | $L_{c,\mathrm{slip}}$ (mm) | Ar $L_{c,\mathrm{ch}}$ / $L_{c,\mathrm{slip}}$ (mm) | $\mathrm{CD}_{\mathrm{thin}}$ (%) | $\mathrm{CD}_{\mathrm{3D}}$ (%) |
-|---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| 16 | 0 | $-6420.3$ | 0.489 | 0.539 | 5.27 | 0.803 / 3.03 | $+0.129$ | $+0.040$ |
-| 18 | 0 | $-7245.7$ | 0.434 | 0.472 | 5.27 | 0.709 / 3.03 | $+0.193$ | $+0.010$ |
-| 20 | 0 | $-8070.8$ | 0.389 | 0.420 | 5.27 | 0.635 / 3.03 | $+0.022$ | $+0.626$ |
-| 21 | 1 | $-7861.9$ | 0.400 | 0.371 | 5.27 | 0.759 / 3.03 | $+0.018$ | $-0.114$ |
-| 22 | 0 | $-8895.7$ | 0.353 | 0.379 | 5.27 | 0.575 / 3.03 | $+0.188$ | $+1.171$ |
-| 23 | 1 | $-8688.9$ | 0.362 | 0.338 | 5.27 | 0.675 / 3.03 | $+0.339$ | $-0.250$ |
-| 26 | 0 | $-10544.9$ | 0.298 | 0.316 | 5.27 | 0.484 / 3.03 | $+0.530$ | $+2.169$ |
+### 4.1 Carrier calculation
 
-3D propagation alters both magnitude and sign of far-field CD (e.g. H21 flips $+0.018\%\to -0.114\%$, H23 flips $+0.339\%\to -0.250\%$, H22 jumps $+0.188\%\to +1.171\%$).
+For signed phase Fourier indices $n_{j,\pm}$ define $N_j=n_{j,+}+n_{j,-}$, $d_j=n_{j,+}-n_{j,-}$. A channel producing $q\omega$ has $N_1+2N_2=q$, $m=d_1+2d_2\equiv q\bmod 2$. Inversion of the isotropic ensemble makes $N_1+N_2$ odd for the enantiomer-even term $a$ and even for the enantiomer-odd term $c$. Reflection in $y$ selects $y$ polarization for even $q$ and the $xz$ plane for odd $q$. The projection onto the same detection polarization still matters. The signed indices label a strong-field response expanded in optical phases.
 
-### 6.2 Crossing Half-Angle $\alpha$ (H22, $m=0$, $0.5\;\mathrm{bar}$ carvone, $\eta=0.5\%$, $w_0=60\;\mu\mathrm{m}$)
+Put $\delta=k_2-2k_1$. At equal half-angles the source carrier has
+$$
+ K_x=(m k_1+d_2\delta)\sin\alpha,\qquad K_z=(q k_1+N_2\delta)\cos\alpha .
+$$
+Compute both mismatches against **one** outgoing $k_x,k_y$. Different $K_x$ centres can contribute at that output through finite beam widths. Their displacement matters for overlap, and must not be counted as a difference of two output propagation phases.
 
-| $\alpha$ (deg) | $L$ (mm) / $\Delta z$ ($\mu\mathrm{m}$) | $\Delta k_{\mathrm{geom}}$ ($\mathrm{m}^{-1}$) | $\Delta k_{\mathrm{ch}}$ ($\mathrm{m}^{-1}$) | $L_{c,\mathrm{ch}}$ (mm) | $L_{c,\mathrm{slip}}$ (mm) | $I_{\mathrm{ch}}$ (a.u.) | $\mathrm{CD}_{\mathrm{3D}}$ (%) |
-|---:|---:|---:|---:|---:|---:|---:|---:|
-| 0.25 | 2.00 / 31.25 | $-743.5$ | $+2256.2$ | 1.392 | 5.27 | $1.43\times 10^{-2}$ | $+0.06$ |
-| 0.50 | 2.00 / 31.25 | $-2973.9$ | $+25.8$ | **121.82** | 5.27 | $2.62\times 10^{-1}$ | $+0.33$ |
-| 1.00 | 1.20 / 12.50 | $-11895.4$ | $-8895.7$ | 0.353 | 5.27 | $2.54\times 10^{-1}$ | $+1.17$ |
-| 2.00 | 0.40 / 5.00 | $-47577.9$ | $-44578.2$ | 0.070 | 5.28 | $6.78\times 10^{-2}$ | $+0.94$ |
-| 5.00 | 0.06 / 0.94 | $-297203.1$ | $-294203.4$ | 0.0107 | 5.29 | $6.51\times 10^{-3}$ | $+2.66$ |
-| 10.00 | analytic | $-1186550.4$ | $-1183550.7$ | 0.00265 | 5.32 | — | — |
-| 14.48 | analytic | $-2480923.1$ | $-2477923.4$ | 0.00127 | 5.38 | — | — |
+For comparison with the original numbers define a nominal focal mismatch at the order centre $(k_x,k_y)=(m k_f,0)$,
+$$
+\Delta(N_2)=(q k_1+N_2\delta)\cos\alpha-\sqrt{k_q^2-m^2 k_f^2}
+-\frac{q-2N_2}{z_{R1}}-\frac{N_2}{z_{R2}}+\frac1{z_{R1}},
+\qquad z_{Rj}=\frac{\pi j w_{0j}^2}{\lambda}.
+$$
+The last three terms are a near-axis Gaussian Gouy estimate with effective output Rayleigh range $z_{R1}$. Omit them for the plane-wave value. At small angles the purely geometric part is approximately $-k_1\alpha^2(q^2-m^2)/(2q)$. The estimates use real $k_q$, omit additional local dipole and beam-overlap gradients and use the minimal pair $(N_2^c,N_2^a)=(0,+1)$ for even $q$, $(+1,0)$ for odd $q$. Thus
+$$
+\Delta_a-\Delta_c=(N_2^a-N_2^c)\left(\delta\cos\alpha+2/z_{R1}-1/z_{R2}\right).
+$$
+Other pairs have other slips. Neither the effective output Gouy term nor a fitted dipole phase is added to the numerical propagator.
 
-### 6.3 Focal Waist $w_0$, Diffraction Order $m$, Pressure/Ionization, Trajectory, & Plasma Profile
+For H22, $m=0$, $\alpha=1^\circ$, $w_{01}=w_{02}=60$ µm and $\eta=0.005$, the main point gives in m$^{-1}$
 
-- **Focal waist $w_0$** (H22, $m=0$, $\alpha=1^\circ$, $0.5\;\mathrm{bar}$ carvone, $\eta=0.5\%$, $L=1.2\;\mathrm{mm}$):
-  - $10\;\mu\mathrm{m}$ ($z_{R,1}=0.18\;\mathrm{mm}$): $\Delta k_{\mathrm{Gouy},21}=+8451.1\;\mathrm{m}^{-1}$, $L_{c,\mathrm{ch}}=0.03\;\mathrm{mm}$, $L_{c,\mathrm{slip}}=0.36\;\mathrm{mm}$, $\mathrm{CD}=+0.34\%$.
-  - $20\;\mu\mathrm{m}$ ($z_{R,1}=0.71\;\mathrm{mm}$): $\Delta k_{\mathrm{Gouy},21}=+2112.8\;\mathrm{m}^{-1}$, $L_{c,\mathrm{ch}}=0.09\;\mathrm{mm}$, $L_{c,\mathrm{slip}}=1.27\;\mathrm{mm}$, $\mathrm{CD}=+0.38\%$.
-  - $40\;\mu\mathrm{m}$ ($z_{R,1}=2.84\;\mathrm{mm}$): $\Delta k_{\mathrm{Gouy},21}=+528.2\;\mathrm{m}^{-1}$, $L_{c,\mathrm{ch}}=0.24\;\mathrm{mm}$, $L_{c,\mathrm{slip}}=3.53\;\mathrm{mm}$, $\mathrm{CD}=+0.73\%$.
-  - $80\;\mu\mathrm{m}$ ($z_{R,1}=11.36\;\mathrm{mm}$): $\Delta k_{\mathrm{Gouy},21}=+132.0\;\mathrm{m}^{-1}$, $L_{c,\mathrm{ch}}=0.42\;\mathrm{mm}$, $L_{c,\mathrm{slip}}=6.37\;\mathrm{mm}$, $\mathrm{CD}=+0.23\%$.
-  - $160\;\mu\mathrm{m}$ ($z_{R,1}=45.44\;\mathrm{mm}$): $\Delta k_{\mathrm{Gouy},21}=+33.0\;\mathrm{m}^{-1}$, $L_{c,\mathrm{ch}}=0.52\;\mathrm{mm}$, $L_{c,\mathrm{slip}}=7.98\;\mathrm{mm}$, $\mathrm{CD}=+0.39\%$.
-- **Diffraction order $m$** (focused baseline H22): exact $m\leftrightarrow -m$ symmetry: $m=\pm 4$ ($\pm 3.17\;\mathrm{mrad}$): $L_{c,\mathrm{ch}}=0.369\;\mathrm{mm}, \mathrm{CD}=+0.32\%$; $m=\pm 2$ ($\pm 1.59\;\mathrm{mrad}$): $L_{c,\mathrm{ch}}=0.357\;\mathrm{mm}, \mathrm{CD}=+1.15\%$; $m=0$: $L_{c,\mathrm{ch}}=0.353\;\mathrm{mm}, \mathrm{CD}=+1.17\%$.
-- **Pressure/ionization highlights (H22, $m=0, \alpha=1^\circ, w_0=60\;\mu\mathrm{m}$):**
-  - Carvone $0.5\;\mathrm{bar}$: $\eta=0\to L_{c,\mathrm{ch}}=0.799\;\mathrm{mm}, L_{c,\mathrm{slip}}=12.06\;\mathrm{mm}$; $\eta=1.0\%\to 0.227/3.38\;\mathrm{mm}$; $\eta=2.0\%\to 0.132/1.96\;\mathrm{mm}$.
-  - Carvone $2.0\;\mathrm{bar}$: $\eta=0.5\%\to \Delta k_{\mathrm{ch}}=+9960\;\mathrm{m}^{-1}, L_{c,\mathrm{slip}}=1.87\;\mathrm{mm}$; $\eta=1.0\%\to -9894\;\mathrm{m}^{-1}, L_{c,\mathrm{slip}}=1.04\;\mathrm{mm}$ (sign flip!).
-  - Argon $1.0\;\mathrm{bar}$: $\eta=0\to +6238\;\mathrm{m}^{-1}, L_{c,\mathrm{slip}}=12.84\;\mathrm{mm}$; $\eta=0.4\%\to -5461\;\mathrm{m}^{-1}, L_{c,\mathrm{slip}}=3.03\;\mathrm{mm}$; $\eta=1.0\%\to -23009\;\mathrm{m}^{-1}, L_{c,\mathrm{slip}}=1.41\;\mathrm{mm}$.
-  - Transverse walk-off $|\Delta k_{21}| w_0 \tan\alpha$ stays $\le 0.006\;\mathrm{rad}$ at $\alpha \le 5^\circ, p \le 2\;\mathrm{bar}$, growing to $\sim 0.4\;\mathrm{rad}$ at exact $p_{\mathrm{comp}}(\alpha=10^\circ, \eta=0)=53.54\;\mathrm{bar}$ ($53.69\;\mathrm{bar}$ at $w_0=60\;\mu\mathrm{m}$; small-angle $52.73\;\mathrm{bar}$).
-- **XUV dispersion sensitivity** ($Z_{\mathrm{eff}} = 0, 2, 8, 16$ at $0.5\;\mathrm{bar}$ carvone, $\eta=0.5\%$): $\Delta k_{\mathrm{ch}} = -8896, -4851, +7281, +23459\;\mathrm{m}^{-1}$ ($L_{c,\mathrm{ch}} = 0.353, 0.648, 0.431, 0.134\;\mathrm{mm}$), while **$L_{c,\mathrm{slip}} = 5.275\;\mathrm{mm}$ is strictly invariant to $Z_{\mathrm{eff}}$**.
-- **Trajectory class (H22):** `short`: $I_{\mathrm{ach}}=9.73\times 10^3, I_{\mathrm{ch}}=0.254, \mathrm{CD}=+1.17\%$; `long`: $5.95\times 10^4, 1.10, +0.48\%$; `both`: $1.22\times 10^5, 2.35, +0.60\%$.
-- **Nonuniform Gaussian plasma profile vs. uniform $\eta=0.5\%$:** $\mathrm{CD} = +0.58\%$ vs. $+1.17\%$, and $I_{\mathrm{ch}}$ increases by $4.725\times$ (demonstrating strong sensitivity to longitudinal plasma localization).
+$$
+\Delta_c=\underbrace{-11895.2}_{\rm geometry}+\underbrace{5182.9}_{22k_1-k_{22}}
+-\underbrace{3286.5}_{\rm focal\ estimate}=-9998.8,\qquad
+\Delta_a=-9466.5,\qquad \Delta_a-\Delta_c=+532.3 .
+$$
 
----
-
-## 7. Two-Color vs. Three-Color vs. Capillary Comparison
-
-![Comparison of 2-color slip beating, 3-color exact L^2 buildup, and 2-color capillary tuning](fig2_two_vs_three_color.png)
-
-### 7.1 Free-Space 2-Color $(\omega,2\omega)$ vs. 3-Color $(\omega,2\omega,4\omega)$ vs. 3-Color $(\omega,3\omega,4\omega)$ (H22, $1770\;\mathrm{nm}$)
-
-| Gas, $p$ (bar), $\eta$ | 2-color $L_{c,\mathrm{slip}}$ (mm) | $(\omega,2\omega,4\omega)$ $L_{c,\mathrm{slip}}$ (mm) | $(\omega,3\omega,4\omega)$ match angle | $\eta_{\mathrm{slip}}$ | $\eta_{\mathrm{both}}$ |
+| Density case | $\Delta_c$ (m$^{-1}$) | $L_c$ (mm) | $L_a$ (mm) | $L_s$ (mm) | $R_\infty$ at 250 Mb |
 |---|---:|---:|---:|---:|---:|
-| Carvone, 0.05, 0.000 | 1222.36 | 134.07 | $\omega$ @ 1.42 mrad | 0.00100 | 0.01133 |
-| Carvone, 0.05, 0.005 | 87.05 | 78.38 | $3\omega$ @ 1.63 mrad | 0.00100 | 0.01133 |
-| Carvone, 0.50, 0.005 | 8.70 | 7.84 | $3\omega$ @ 5.16 mrad | 0.00100 | 0.01133 |
-| Carvone, 0.50, 0.010 | 4.51 | 5.54 | $3\omega$ @ 7.74 mrad | 0.00100 | 0.01133 |
-| Argon, 1.00, 0.000 | 318.12 | 38.36 | $\omega$ @ 2.48 mrad | 0.00010 | 0.00732 |
-| Argon, 1.00, 0.005 | 3.14 | 5.44 | $3\omega$ @ 9.81 mrad | 0.00010 | 0.00732 |
-| Argon, 1.00, 0.010 | 1.58 | 2.93 | $3\omega$ @ 13.95 mrad | 0.00010 | 0.00732 |
+| Main | −9998.8 | 0.3142 | 0.3319 | 5.902 | 0.989 |
+| Dilute | −14929.6 | 0.2104 | 0.2140 | 12.607 | 0.083 |
+| Old, formal | −8895.7 | 0.3532 | 0.3785 | 5.275 | 0.994 |
 
-*(Note: in the $\eta < \eta_{\mathrm{slip}}$ rows where $\omega$ is crossed at $1.42 / 2.48\;\mathrm{mrad}$, a separate polarization arrangement from the $3\omega$-crossed tensor construction of Sec. 3.5 is required.)*
+**The old 0.353 mm and 5.27 mm are phase scales at the formal density.** At 250 Mb its field length is only 8.97 µm. Neither old length measures the usable gas depth. At lower density the geometric and Gouy terms persist as absorption weakens. For example, in the dilute case $\lvert\Delta_c\rvert\ell_F=3.35$ while the slip over $\ell_F$ is only 0.056 rad. Individual mismatch can still dominate.
 
-**Direct 3D Maxwell 20 mm buildup comparison ($0.5\;\mathrm{bar}$ carvone, $w_0=300\;\mu\mathrm{m}$):**
-- **2-color $(\omega, 2\omega)$ H22 at exact $\Delta k_{\mathrm{ch}}=0$** ($\alpha = 0.5^\circ$, $\eta = 0.820\%$, $\Delta k_{\mathrm{slip}}=+585.1\;\mathrm{m}^{-1}$, $L_{c,\mathrm{slip}}=5.37\;\mathrm{mm}$): $\Delta I / \max|\Delta I| = [-0.080,\, +0.977,\, +0.767,\, +0.679]$ and $\mathrm{CD} = [-0.136\%,\, +0.209\%,\, +0.048\%,\, +0.090\%]$ at $L = 5, 10, 15, 20\;\mathrm{mm}$ (sign reversal + beating; $I_{\mathrm{ch}}(20)/I_{\mathrm{ch}}(5) = 1.45$ because of $n_2 = \pm 2$ slip + beam-tilt walk-off!).
-- **3-color $(\omega, 3\omega, 4\omega)$ H21** ($\eta = 1.413\%$, matched $\alpha_{3\omega} = 9.35\;\mathrm{mrad}$; Pathway B includes its full $(|E_{3+}|^2+|E_{3-}|^2)\,2\sin\alpha_{3\omega}$ factor with illustrative microscopic prefactor $0.05(1+0.3i)$, and Gouy slip $2/z_{R,1}+1/z_{R,4}-2/z_{R,3}=+9.91\;\mathrm{m}^{-1}$ produces only $0.198\;\mathrm{rad}$ over $20\;\mathrm{mm}$):
-  - Collinear ($\alpha_{3\omega}=0$, holding $2\sin\alpha_{3\omega}$ fixed to isolate phase mismatch): $\Delta k_A = +930.3\;\mathrm{m}^{-1}$, $\Delta k_B = 0$, $\Delta I_{\mathrm{end}}/\max|\Delta I| = +0.460$ (oscillatory, $\mathrm{CD}_{\mathrm{end}} = +28.31\%$).
-  - Angle-matched ($\alpha_{3\omega}=9.35\;\mathrm{mrad}$): $\Delta k_A = 2.98\times 10^{-8}\;\mathrm{m}^{-1}$, $\Delta k_B = 1.49\times 10^{-8}\;\mathrm{m}^{-1}$, $\Delta I_{\mathrm{end}}/\max|\Delta I| = +1.000$, illustrative $\mathrm{CD}_{\mathrm{end}} = +0.65\%$, and $\Delta I(5,10,15,20\;\mathrm{mm})/\Delta I(5\;\mathrm{mm}) = [1.00,\, 4.30,\, 9.89,\, 16.79]$ (monotonic $\sim L^2$!). Note that the illustrative CD excludes the bounded parasitic pure-$\omega$ channel $q\omega$ ($\Delta k_0 = 4k_1 - k_4 = -2651.1\;\mathrm{m}^{-1}$, $L_{c,0} = 1.185\;\mathrm{mm}$), which can dominate $I_{\mathrm{ach}}$ when $|E_1|\gg|E_3|,|E_4|$.
+### 4.2 Angular and material dependence
 
-### 7.2 Two-Color Capillary Simultaneous Phase Matching (H22, $1770\;\mathrm{nm}$, $\mathrm{TM}_0+\mathrm{TE}_m\to\mathrm{TM}_0$)
+For the main H22 density, with the same waists and nominal order, the uniform-source diagnostic gives
 
-| Gas | Mode pair | Possible? | $\eta_{\mathrm{crit}}$ | $\eta_*$ | $(p a^2)_*$ ($\mathrm{bar\,m^2}$) | $a$ @ 0.5 bar ($\mu\mathrm{m}$) | Stratton loss $\mathrm{TM}_0/\mathrm{TE}_m$ ($\mathrm{dB\,cm^{-1}}$) |
-|---|---|---|---:|---:|---:|---:|---:|
-| Carvone | $\mathrm{TM}_0+\mathrm{TE}_1$ | **No** | 1.133% | — | — | — | — |
-| Carvone | $\mathrm{TM}_0+\mathrm{TE}_2$ | **Yes** | 1.133% | 0.556% | $3.96\times 10^{-9}$ | 89.0 | 0.287 / 0.240 |
-| Carvone | $\mathrm{TM}_0+\mathrm{TE}_3$ | **Yes** | 1.133% | 0.819% | $7.28\times 10^{-9}$ | 120.6 | 0.115 / 0.165 |
-| Argon | $\mathrm{TM}_0+\mathrm{TE}_1$ | **No** | 0.732% | — | — | — | — |
-| Argon | $\mathrm{TM}_0+\mathrm{TE}_2$ | **Yes** | 0.732% | 0.368% | $4.26\times 10^{-9}$ | 92.3 | 0.258 / 0.215 |
-| Argon | $\mathrm{TM}_0+\mathrm{TE}_3$ | **Yes** | 0.732% | 0.534% | $7.82\times 10^{-9}$ | 125.1 | 0.103 / 0.148 |
+| Half-angle | $L_c$ (µm) | $L_s$ (mm) | $R_\infty$ at 250 Mb |
+|---:|---:|---:|---:|
+| 0.5° | 2916 | 5.90 | 0.9999 |
+| 1° | 314.2 | 5.90 | 0.989 |
+| 2° | 68.77 | 5.90 | 0.804 |
+| 5° | 10.64 | 5.91 | 0.0885 |
+| 10° | 2.652 | 5.95 | 0.0060 |
 
-*(Note on indexing & radial overlap:* Following `arXiv:2610.05271`'s 0-indexed labeling of $J_1$ roots $u = 3.8317, 7.0156, 10.1735$, $\mathrm{TM}_0/\mathrm{TE}_1/\mathrm{TE}_2$ correspond to standard $\mathrm{TM}_{01}/\mathrm{TE}_{02}/\mathrm{TE}_{03}$. All preserve cylindrical $\mathrm{TM}\perp\mathrm{TE}$ synthetic chiral symmetry; however, because $\mathrm{TE}_{03}$ has two radial nodes, its lowest-order chiral radial overlap integral $\int_0^1 r J_1(u_1 r)^2 J_0(u_1 r) J_1(u_3 r)\,dr = -0.00021$ is strongly suppressed compared with $\mathrm{TE}_{02}$ ($+0.00861$) and $\mathrm{TE}_{01}$ ($+0.00825$).)
+The individual phase length falls below $\ell_F$ at large angles. At 1°, taking 20 rather than 250 Mb would also give significant individual mismatch ($1.36$ rad per field length) with relatively little slip ($0.072$ rad). These values describe a chosen pair. They do not include its strength, polarization or near-cancellation with other channels.
 
----
+As a sensitivity test only, add $-N_n r_e(\lambda/q)^2 Z_{\rm eff}/(2\pi)$ to the real harmonic index. Taking $Z_{\rm eff}=0,2,8,16$ gives $\Delta_c=-9999,-6664,+3339,+16677$ m$^{-1}$ at 1°. The common output contribution cancels from the pair slip. A measured dispersive spectrum could substantially shift any setting based on individual mismatch, including the tuning examples in Section 6.
 
-## 8. Convergence Suite & Model Sensitivity
+![H22 phase lengths, attenuation scales and the angular matching factor](fig1_coherence_lengths.png)
 
-![Convergence of orientation quadrature, dx, and dz](fig3_convergence.png)
+### 4.3 Local phase of the actual projected source
 
-| Sweep | Grids tested | Rel. error / CD (%) |
+The balanced central ray has zero amplitude. For the displaced H22 ray of Section 3 I instead measure the local slope of each nonzero Fourier component using
+$$
+\Delta_j^{\rm loc}(z)=22k_1\cos\alpha-{\rm Re}\,\kappa
+ +\frac{\arg[P_j(z+h)P_j^*(z-h)]}{2h}
+$$
+for the carrier-free $y$ component. Here $h=1$ µm. Filtering the Fourier index of the **common** $2\omega$ phase isolates $N_2$ while retaining the transverse mode integral. At focus the $(0,+1)$ pair gives $-9037$ and $-8695$ m$^{-1}$, hence **0.348 mm** for the chiral phase length and **9.18 mm** for the slip. The $(0,-1)$ slip slope is instead $-404$ m$^{-1}$. At the exit $z=+0.6$ mm the $(0,+1)$ slip is about $410$ m$^{-1}$ (7.67 mm). This local derivative uses the prescribed beams smoothly continued through the evaluation point. It is not a fitted oscillation period of the integrated intensity. Both the dependence on $z$ and the presence of multiple $N_2$ explain why a single constant slip cannot describe the full trace.
+
+## 5. Three-dimensional propagation results
+
+### 5.1 Focused two-colour HHG
+
+The gas extends from $-0.6$ to $+0.6$ mm, with the beam waists at zero. The fundamental peak field parameter is 0.022 a.u. ($1.70\times10^{13}$ W cm$^{-2}$ for the corresponding linear field), and the second-harmonic field ratio is 0.08 in each beam. The model has $I_p=8.59$ eV and the monochromatic $I_p+3.17 U_p$ cutoff estimate is H34.75. The full SFA source includes both half cycles of the short trajectory. Section 7 gives its numerical specification.
+
+For an absorption-only comparison I reuse exactly the same source at the **main** density for all rows. Let $Y=(I_a+I_c)/(I_a+I_c)_{\sigma=0}$ and $J=\Delta I/(I_a+I_c)_{\sigma=0}$ in the H22 window. Only $C$ is normalized to the surviving signal in that row.
+
+| $\sigma$ (Mb) | $Y$ | $J$ | Window $C$ (%) | Displaced ray $C$ (%) |
+|---:|---:|---:|---:|---:|
+| 0, lossless control | 1 | $-5.13\times10^{-5}$ | −0.00513 | +0.00880 |
+| 20 | 0.3016 | $+6.04\times10^{-4}$ | +0.2003 | +0.2043 |
+| 100 | 0.02668 | $+5.99\times10^{-5}$ | +0.2245 | +0.2271 |
+| 250, proxy | 0.004390 | $+9.87\times10^{-6}$ | +0.2248 | +0.2273 |
+
+The ratio can increase while far less light exits. Suppressing upstream contributions changes cancellations. In particular the small lossless window difference is sensitive to phase and source modelling. In the **dilute** case the same H22 calculation gives $C=+0.249\%$ at 250 Mb. Relative contrast alone gives no absolute sensitivity.
+
+For context, the following two-colour runs use identical beam parameters, pressure and temperature. The thin reference is the single source plane $z=0$ with the same projection. The lossless controls also use the revised density, source cutoff and quadrature.
+
+| $q$ | $m$ | Proxy (Mb) | $\ell_{\rm abs}$ (µm) | Thin $C$ (%) | Lossless 3D $C$ (%) | Absorbing 3D $C$ (%) |
+|---:|---:|---:|---:|---:|---:|---:|
+| 16 | 0 | 130 | 10.46 | +0.066 | +0.160 | +0.048 |
+| 18 | 0 | 170 | 8.00 | +0.123 | +0.190 | +0.090 |
+| 20 | 0 | 210 | 6.48 | +0.206 | +0.153 | +0.148 |
+| 21 | 1 | 230 | 5.91 | −0.018 | −0.043 | +0.085 |
+| 22 | 0 | 250 | 5.44 | +0.311 | −0.005 | +0.225 |
+| 23 | 1 | 270 | 5.04 | +0.116 | +0.112 | +0.166 |
+| 26 | 0 | 325 | 4.18 | +0.599 | +1.362 | +0.450 |
+
+### 5.2 What becomes of the 20 mm comparison?
+
+I reran the wide-beam comparison with the operating points of Section 6, both with loss and with $\sigma=0$. Both use 300 µm waists. H22 is the two-colour SFA window. H21 here is the on-axis three-colour illustration, **not** the H21 SFA row above. The different orders, detectors and microscopic models preclude an absolute comparison between them. Normalize within each trace.
+
+* **Fixed exit** at $+10$ mm. Add gas upstream, keeping the emitting end and the optical phases there fixed. At the proxy losses the 20 mm signal has effectively saturated after about 0.1 mm. Even at 20 Mb, the H22 and H21 fractions at 1 mm are 0.9977 and 0.9986.
+* **Fixed entrance** at $-10$ mm. Move the exit from $-10$ to $+10$ mm, as in the original comparison. Although the contributing depth is short, the exit samples different beam envelopes and relative optical phases. Sign changes in such a scan are not evidence of coherent accumulation over the whole gas.
+
+| Fixed exit, proxy loss | $\ell_{\rm abs}$ (µm) | $\Delta I(10\,\mu{\rm m})/\Delta I(20\,{\rm mm})$ | 50 µm | 100 µm | 5 mm |
+|---|---:|---:|---:|---:|---:|
+| Two colours, H22 | 5.45 | 0.3560 | 0.9788 | 0.99977 | 1.0000 |
+| Three colours, H21 | 5.97 | 0.3218 | 0.9699 | 0.99954 | 1.0000 |
+
+| Moving exit, $\Delta I(L)/\Delta I(5\,{\rm mm})$ | 5 mm | 10 mm | 15 mm | 20 mm |
+|---|---:|---:|---:|---:|
+| Two colours, H22, lossless | 1 | 1.456 | 1.121 | 0.227 |
+| Two colours, H22, 250 Mb | 1 | $\simeq0$ | 1.134 | 0.264 |
+| Three colours, H21, lossless | 1 | 4.177 | 8.862 | 13.473 |
+| Three colours, H21, 230 Mb | 1 | 1.115 | 1.032 | 0.795 |
+
+**I withdraw the interpretation of the 20 mm lossless curves as physical coherent buildup in this vapour.** For a perfectly matched, uniform H21 source at the three-colour point, $\ell_F=11.93$ µm. At 20 mm the squared effective length divided by $L^2$ is only $3.56\times10^{-7}$ (even at 20 Mb, $4.71\times10^{-5}$). Exact real matching cannot change this limit.
+
+![Absorbing H22 and H21 with a fixed or moving exit, with lossless controls](fig2_two_vs_three_color.png)
+
+## 6. When do two frequencies suffice?
+
+There are two questions.
+
+1. **Interference over a finite emitting depth.** For approximately constant sources compare $\min(L,\ell_F)$ to both individual phase scales and to $L_s$, allowing also for the actual overlap length of the beams. A useful small-phase criterion is that the absolute phases and their difference be small in radians across that depth. A common polarization, nonzero modal projections and suitable relative phase are also needed. The main H22 example meets this criterion at the proxy loss. A third frequency is unnecessary there. It cannot compensate attenuation. An isolated $I_c$ measurement would not by itself distinguish the signs of the two enantiomers.
+2. **Exact simultaneous matching of real carriers.** For the equal-angle plane waves, the parity rules force $\delta N_2=N_2^a-N_2^c$ to be odd. In a homogeneous medium at positive density with $n_{2,0}>n_{1,0}$, $0\le\eta<1$ and $\omega_p^2\ge0$,
+$$
+k_2-2k_1=2k_0(1-\eta)(n_{2,0}-n_{1,0})+\frac{3\omega_p^2}{4c\omega}>0 .
+$$
+Consequently $\delta N_2(k_2-2k_1)\cos\alpha$ cannot vanish for forward propagation. The **focal estimate** has the same obstruction for $w_{02}\ge w_{01}/2$ with negligible differential dipole-phase gradient. At unequal angles a minimal exchange of two fundamental photons against one second harmonic still fails the vector triangle test. These statements concern the specified channels and carrier model. Finite beams have angular width and additional phase gradients. See [proof.md](proof.md) for the derivations, including the precise minimal-exchange restriction.
+
+If long, transparent, simultaneously matched buildup is required and the equal-angle geometry, normal dispersion and negligible differential phase terms are held fixed, one must change the available phase-matching degrees of freedom. An independently injected third carrier can supply that freedom. It is neither a general requirement for detection nor sufficient for matching just by being present. For example, a spectator exchange with collinear $2\omega,4\omega$ still has $k_4-2k_2>0$ under normal dispersion between those two frequencies.
+
+### 6.1 Two-colour settings
+
+The wide-beam example of Section 5.2 uses $\alpha=0.5^\circ$ and tunes $\eta$ to zero the **focal estimate** of $\Delta_c$. This gives $\eta=0.7538\%$, $\Delta_a-\Delta_c=447.23$ m$^{-1}$ and $L_s=7.025$ mm. Its plane-wave $\Delta_c$ before the focal correction is $+131.46$ m$^{-1}$. At 250 Mb the nominal slip in one field length is 0.00488 rad, with $R_\infty=0.99999$. Even at 20 Mb it is only 0.0610 rad, with $R_\infty=0.9981$. The potential gain from eliminating this slip alone is small.
+
+**Unequal angles.** A nonminimal exchange can satisfy $\mathbf k_{2,+}+\mathbf k_{1,-}-3\mathbf k_{1,+}=0$. One obtains
+$$
+\sin^2\alpha_1=(k_2^2-4k_1^2)/(12k_1^2),\qquad
+\sin\alpha_2=(4k_1/k_2)\sin\alpha_1 .
+$$
+For H22 let $n^c=(11+m/2,11-m/2,0,0)$, $n^a=n^c+(-3,1,1,0)$. Here $m$ labels the **fundamental** imbalance of the chiral source. I solve $22k_1\cos\alpha_1=\sqrt{k_{22}^2-(m k_1\sin\alpha_1)^2}$ together with these equations. This distinguishes the on-axis setting from the $m=+2$ setting, which requires the transverse term. This is a vector construction only. Symmetry may cancel a matched amplitude, especially on axis.
+
+**Capillary.** Use $\beta_j=k_j-u_j^2/(2j k_0a^2)$ at large $k_0 a$, with positive zeros $u_j$ of $J_1$ for the chosen modes. Set $22\beta_1=\beta_{22}$ and $\beta_2=2\beta_1$. The coefficient of $a^{-2}$ in the latter mismatch has sign $2u_1^2-u_2^2/2$. TM$_{01}$ with TE$_{02}$ has $7.0156<2(3.8317)$, so the waveguide and gas slips have the same sign. TE$_{03}$ uses $10.1735$ and permits cancellation. For even H22 the local polarization is **azimuthal** in this geometry, so I use TE$_{01}$ output, which has the same leading root as the original TM$_{01}$ assignment. For the three selected modes the locus of simultaneous zeros has $pa^2/T=9.800\times10^{-12}$ bar m$^2$ K$^{-1}$. Only the zero locus has this scaling. The unknown high-order overlap with a two-node TE$_{03}$ field, wall losses and gas absorption preclude deducing a guided yield from the real propagation constants alone. The bulk gas intensity length at the main capillary point is about 5.44 µm for 250 Mb.
+
+### 6.2 Three-colour example and updated settings
+
+For H21 take collinear $x$-polarized $\omega$ and $y$-polarized $4\omega$, and counter-rotating $3\omega$ beams at $\pm\alpha_3$ in the $yz$ plane. Two on-axis contributions have
+$$
+K_A=15 k_1+2k_3\cos\alpha_3,\qquad K_B=17 k_1+k_4.
+$$
+Path $A$ takes one photon from each $3\omega$ beam. Path $B$ uses a zero-net-number spin term from the $3\omega$ field. Imposing $K_A=K_B=k_{21}$ (here $k_{21}$ is the H21 wave number) fixes $\eta$ and $\cos\alpha_3=(2k_1+k_4)/(2k_3)$. Transverse carrier momenta cancel.
+
+To test propagation, let $g_j$ be the unit-peak Gaussian envelopes including phase in their own tilted frames. The two retained $x$-polarized tensor terms are proportional to
+$$
+P_A=g_1^{15} g_{3+}g_{3-}\cos^2\alpha_3,\qquad
+P_B=0.05(1+0.3i)\,g_1^{17}g_4
+(\lvert g_{3+}\rvert^2+\lvert g_{3-}\rvert^2)\sin\alpha_3.
+$$
+These use the actual fundamental phase powers and one spin projection per beam ([tensor check](proof.md#2-checks-on-the-exceptions)). The arbitrary coefficient is illustrative. I integrate over $x,y$ for the axial Fourier component at each $z$ and use the same absorbing vector propagator. This changes the old envelope prescription and detector. The lossless row in Section 5.2 uses these **same revised sources**, so the loss comparison itself does not change them.
+
+The neglected achiral $21\omega$ term driven by the fundamental alone has $21k_1-k_{21}=4k_1-k_4=-2186$ m$^{-1}$ at the main point. This is only 0.026 rad in one field length. Absorption therefore also prevents relying on destructive propagation to filter that background. The comparison predicts no advantage in absolute yield or contrast for the three-colour scheme.
+
+| Real-phase condition | 0.500 bar, 490 K | 0.020 bar, 404 K |
 |---|---|---|
-| Orientation $\mathrm{SO}(3)$ | $6\times 12\times 12$ ($864$) $\to$ $8\times 16\times 16$ ($2048$) $\to$ $10\times 20\times 20$ ($4000$) $\to$ $14\times 28\times 28$ ($10976$) | ach: `1.92e-7 -> 2.42e-10 -> 4.93e-14 -> 0`; ch: `1.31e-6 -> 1.25e-10 -> 9.15e-14 -> 0` |
-| Dipole table $(k_r, k_i, \cos\theta)$ | $11\times 9\times 7 \to 15\times 13\times 11 \to 19\times 17\times 13$ | ach: `1.53e-4 -> 4.76e-5 -> 8.03e-6`; ch: `8.26e-3 -> 1.71e-3 -> 8.59e-5` |
-| $\Delta x$ ($L_x=600\;\mu\mathrm{m}, N_y=24, N_z=97$) | $N_x = 64, 128, 256, 512, 1024$ ($\Delta x = 9.38\to 0.59\;\mu\mathrm{m}$) | CD: `0.3030 -> 0.1885 -> 0.8618 -> 1.1709 -> 1.1759%` (`0.43%` change `512->1024`) |
-| $\Delta y$ ($L_y=420\;\mu\mathrm{m}, N_x=512, N_z=97$) | $N_y = 8, 16, 24, 48$ ($\Delta y = 52.5\to 8.75\;\mu\mathrm{m}$) | CD: `0.9557 -> 0.9138 -> 1.1709 -> 1.1391%` (`2.7%` change `24->48`) |
-| $\Delta z$ ($L=1.2\;\mathrm{mm}, N_x=512, N_y=24$) | $N_z = 17, 33, 49, 97, 193$ ($\Delta z = 75.0\to 6.25\;\mu\mathrm{m}$) | CD: `1.1445 -> 1.1644 -> 1.1683 -> 1.1709 -> 1.1718%` (`0.08%` change `97->193`) |
-| $\Delta k_x$ (fixed $\Delta x = 1.17\;\mu\mathrm{m}$) | $L_x = 300, 450, 600, 900\;\mu\mathrm{m}$ ($\Delta k_x = 20.9\to 7.0\;\mathrm{mm}^{-1}$) | CD: `1.1991 -> 1.1804 -> 1.1709 -> 1.2041%` (`2.8%` range; window bin-edge sensitivity) |
-| **Finer combined run** | $1024\times 48\times 193$, $L_x=900\;\mu\mathrm{m}, L_y=600\;\mu\mathrm{m}$ | **CD = `1.1657%`** vs. baseline `1.1709%` (**`0.44%` difference**); $I_{\mathrm{ch}}=0.2168$ |
+| H22, equal angles, $w_0=300$ µm, nominal $\Delta_c=0$ | $\eta=0.7538\%$, $\alpha=0.500^\circ$, $L_s=7.025$ mm | $\eta=0.5000\%$, $\alpha=0.1004^\circ$, $L_s=131.85$ mm |
+| H22, unequal angles, $m=0$ | $\eta=0.9007\%$, $0.4000^\circ,\ 0.8000^\circ$ | $\eta=0.9007\%$, $0.08810^\circ,\ 0.17621^\circ$ |
+| H22, unequal angles, $m=+2$ | $\eta=0.9022\%$, $0.4003^\circ,\ 0.8006^\circ$ | $\eta=0.9022\%$, $0.08818^\circ,\ 0.17635^\circ$ |
+| H22, TM$_{01}$ + TE$_{03}$ to TE$_{01}$ | $\eta=0.5556\%$, radius 98.0 µm | $\eta=0.5556\%$, radius 444.9 µm |
+| H21, $(\omega,3\omega,4\omega)$ | $\eta=1.4132\%$, $\alpha_3=8.486$ mrad | $\eta=1.4132\%$, $\alpha_3=1.869$ mrad |
 
-**Additional diagnostics:**
-- **5-voxel un-interpolated SFA vs. `CanonicalSFATable`:** max rel. error `1.10e-2` (achiral), `9.29e-2` (chiral, occurring at a near-linear voxel $\varepsilon_1 = -0.049, r_2 = 0.0275$ where $|\mathbf{d}_{\mathrm{ch}}|$ is small; typical error at larger $|\varepsilon_1|$ is `2.6%–5.2%`).
-- **First-Born PV vs. on-shell-only sensitivity:** Including the Cauchy principal-value part raises $|\mathbf{M}_{\mathrm{ch}}|/|\mathbf{M}_{\mathrm{ach}}|$ from `0.00768` to `0.02312` ($3.0\times$ larger chiral contrast) while leaving all macroscopic wave-vector, coherence-length, and 2-vs-3-color laws unchanged.
+The dilute equal-angle example tunes the angle at fixed $\eta$ because the smaller gas term leaves less geometric mismatch to compensate. These are separate operating points. The quoted digits facilitate checking the equations and carry no experimental tolerance claim.
 
----
+## 7. Microscopic model and numerical checks
 
-## 9. Scope, Limitations & Weakest Step
+### 7.1 Local high-order response
 
-- **Microscopic model scope:** Our 4-center $C_1$ first-Born SFA captures exact $\mathrm{SO}(3)$ parity/polarization rules, authentic scattering-phase chirality, and nonperturbative dipole-phase scaling, but is not an ab-initio DFT/Tiresia continuum dipole of fenchone or carvone; therefore absolute single-atom CD magnitudes (typically ~0.2–2.7% here vs. higher in full molecular resonances) are model-dependent, whereas all wave-vector mismatches, coherence lengths, selection rules, and 2-vs-3-color conditions are model-independent.
-- **Propagation approximations (weakest step):** Our Maxwell solver is unidirectional (no backward waves), neglects driver depletion, Kerr self-phase modulation, time-dependent pulse walk-off/broadening (CW carrier), and XUV photoabsorption in carvone (which at $0.5\;\mathrm{bar}$ and $10\text{--}25\;\mathrm{eV}$ can limit effective length to sub-mm–mm scales), and uses an idealized $n_{\mathrm{XUV}} = 1$ baseline (plus $Z_{\mathrm{eff}}$ tail check, omitting molecular autoionizing resonances). For the 3-color $(\omega, 3\omega, 4\omega)$ 3D Maxwell demonstration, microscopic amplitudes were held fixed at $0.05(1+0.3i)$ rather than solving a 3-color saddle-point SFA table; the parasitic pure-$\omega$ channel ($L_{c,0} = 1.185\;\mathrm{mm}$) is analyzed separately.
-- **Exact scope of Proposition 1:** Applies to free-space homogeneous media with normal neutral dispersion ($n_0(2\omega) > n_0(\omega)$), $\omega_p^2 \ge 0$, and $w_{0,2} \ge w_{0,1}/2$ for equal crossing angles $\alpha_1=\alpha_2$ (all channels) or unequal crossing angles restricted to minimal $|\Delta\mathbf{n}_1|\le 2$ pathways; all five exceptions — including the exact non-minimal $\alpha_2\approx 2\alpha_1$ solution $\mathbf{k}_{2+}+\mathbf{k}_{1-}-3\mathbf{k}_{1+}=\mathbf{0}$ — are stated explicitly in Section 3.3.
+`chiral_sfa.py` uses four centres at $(0,0,0),(1.6,0,0),(0,2.1,0),(0,0,2.7)$ bohr and their inversions. The momentum-space orbital is proportional to $\sum_a c_a\exp(-0.5 k^2-i\mathbf k\cdot\mathbf R_a)$ with $c=(1,-0.70,0.55,-0.45)$. The scattering potential is $-\sum_a Z_a\exp(-0.80\lvert\mathbf r-\mathbf R_a\rvert^2)$ with $Z=(6,2,1.5,1)$ in atomic units. Recombination includes the plane-wave term and the on-shell first-Born term. The principal-value contribution is omitted in the propagated model. Orientation averaging uses $8\times16\times16$ Euler nodes. For real recombination and ionization momenta, rotational covariance gives
 
----
+$$
+\mathbf M_{R,S}=A\mathbf k_r+B\mathbf k_i\pm C_m(\mathbf k_r\times\mathbf k_i).
+$$
 
-## 10. Reproduction Command & Files
+I tabulate these coefficients on $15\times13\times11$ nodes in the two magnitudes and their angle cosine. The SFA solves the complex-time return equations for $\mathbf p=-\int_{t_i}^{t_r}\mathbf A\,dt/(t_r-t_i)$, $(\mathbf p+\mathbf A(t_i))^2/2=-I_p$, $(\mathbf p+\mathbf A(t_r))^2/2=q\omega-I_p$, using continuation from linear driving. Each saddle contributes its Hessian and spreading factors, the action phase $e^{-iS}$ with
+$$
+S=\int_{t_i}^{t_r}\left[\tfrac12(\mathbf p+\mathbf A)^2+I_p\right]dt-q\omega t_r,
+$$
+and the tabulated molecular factor at the **real parts** of the saddle momenta. This last replacement and clamping of the molecular interpolation coordinates at their table edges are model approximations. A prescribed $\eta$ is used independently of the microscopic ionization amplitude.
 
-All files reside in `submission/PC-005269/`:
-- `chiral_sfa.py` — 4-center 1st-Born chiral dipole, exact $\mathrm{SO}(3)$ Euler quadrature, `ChiralDipoleTable`, 3D two-color saddle-point SFA.
-- `dispersion.py` — Carvone (`2610.05271` Table II), Argon (Peck–Fisher 1964 / Bideau-Mehu 1981), plasma, Stratton/Marcatili capillary modes, and exact crossing-beam $\Delta k_z$ formula.
-- `maxwell_3d.py` — Canonical field decomposition, demodulated cubic `CanonicalSFATable`, 3D crossing Gaussian beams, carrier-factored angular-spectrum Maxwell propagator.
-- `three_color_and_capillary.py` — High-$q$ capillary $(p a^2, \eta_*)$ solver and 2- vs. 3-color free-space phase-matching comparison.
-- `benchmarks_and_scans.py` — Reproduces all benchmarks, scans, 2- vs. 3-color / capillary runs, and convergence tables into `results_data.json` (~344 s single-threaded, <200 MB RAM).
-- `make_figures.py` — Generates `fig1_coherence_lengths.png`, `fig2_two_vs_three_color.png`, `fig3_convergence.png` from `results_data.json`.
-- `results_data.json` — Compact complete dataset (86 KB).
+At each voxel the fundamental ellipse is reduced by a rotation and a common phase to $F(\hat x+i\varepsilon\hat z)/\sqrt{1+\varepsilon^2}$. The orthogonal field is $r F e^{-i\phi}\hat y$ in this frame. The canonical table demodulates the action, Fourier analyzes 12 phases of $\phi$ using reflection symmetry, retains $\lvert N_2\rvert\le3$, and uses cubic interpolation on 11 field, 5 nonnegative ellipticity and 5 ratio nodes. I solve the spline equations directly to resolve weak chiral coefficients. The table covers the active field region. For the propagated model the low-field cutoff is
+$$
+F_{\min}=\max\left(0.011,\ 1.05\times2\omega^{3/2}\sqrt{(q-I_p/\omega)/3.17}\right)
+$$
+in atomic units. Below it I set the source to zero. Across the next 0.001 a.u. I multiply by $\sin^2[\pi(F-F_{\min})/(2\times0.001)]$. This replaces clipping weak-field voxels up to the lowest plateau sample. It is a restriction of the SFA calculation near cutoff. The new lossless controls also use this restriction.
 
-**Exact reproduction command:**
-```bash
-OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 NUMEXPR_NUM_THREADS=1 \
-  python3 -u submission/PC-005269/benchmarks_and_scans.py && \
-OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 NUMEXPR_NUM_THREADS=1 \
-  python3 submission/PC-005269/make_figures.py
-```
+### 7.2 Checks on what is numerically resolved
 
----
+* **Propagation.** Analytic constant and linearly varying sources test both choices of exit, zero loss and nonzero loss up to optical depth 5883. The maximum error normalized to the largest analytic amplitude is below $2\times10^{-14}$. A two-carrier oblique test at $k_x=0.45 k_q$ including the complex longitudinal wave number gives relative error below $10^{-12}$. This checks the sign and factor of two in the field attenuation.
+* **Model probes.** At the test momenta in `material_checks` the chiral norm is $1.982\times10^{-3}$, falling below $10^{-15}$ for a planar control. Relative changes in the achiral and chiral norms at 2048 versus 10976 orientations are $2.42\times10^{-10}$ and $1.25\times10^{-10}$. Molecular table errors there are $4.76\times10^{-5}$ and $1.71\times10^{-3}$. At five in-plateau H22 fields, direct saddle evaluation and the canonical interpolant differ by at most 0.21% and 0.47%, respectively. These are probes, not global error bounds.
+* **Low-order reference.** The separate characteristic-equation test `verify_2610_table1` gives 4.713, 39.947 and 8.431 mm versus 4.69, 38.82 and 8.40 mm in [Löhr et al., Table I](https://arxiv.org/pdf/2610.05271) for their THG, FWM and SFG parameters. It checks the low-order mode convention only.
 
-## 11. References (Opened Primary Sources Only)
+The production transverse box spans $2.4w_0$ in both directions. The tapered source vanishes at its edges. There is a direct Fourier sum at Gauss–Legendre nodes in the specified $k_x$ aperture and an FFT along $y$. The following are independent changes for H22 with 250 Mb. $\Delta I$ uses a common arbitrary scale throughout this table.
 
-1. O. Neufeld, M. Even Tzur, O. Kfir, A. Fleischer, and O. Cohen, *Light's symmetry, asymmetry, and their role in nonlinear optics and ultrafast phenomena*, `arXiv:2503.19433` (2025), Sec. 4.2.3.2.3.
-2. A. Löhr, J. Terentjevas, P. Vindel-Zandbergen, A. Rodriguez, D. Ayuso, L. Rego, S. Patchkovskii, M. Ivanov, and O. Smirnova, *Photonic architectures for synthetic chiral light-driven chiral sensing*, `arXiv:2610.05271` (2026).
-3. G. Li, J. Terentjevas, Y. Zhang *et al.*, *Topologically protected chiral sensing using Synthetic Chiral Light*, `arXiv:2609.12944` (2026).
-4. A. Rodriguez, J. Edginton, A. Löhr, J. Terentjevas, P. Vindel-Zandbergen, A. Ordóñez, J. Vogwell, O. Smirnova, D. Ayuso, and L. Rego, *Chiral Vector Beams for Topological Enantio-Sensitive Imaging*, `arXiv:2610.17111` (2026).
-5. N. Mayer, A. Weber, D. Toffoli, E. Pisanty, and M. Khokhlova, *Bright chiral high harmonics in molecular enantiomers driven by focused vector beams*, `arXiv:2612.09919` (2026).
-6. A. Ordóñez, P. Vindel-Zandbergen, and D. Ayuso, *All-optical coherent control of chiral electronic transitions for highly enantioselective photochemistry*, `arXiv:2309.02392v2` (2025).
-7. C. Ye, Y. Sun, L. Fu, and X. Zhang, *Phase-matched locally chiral light for global control of chiral light-matter interaction*, *Opt. Lett.* **48**, 5511–5514 (2023), `arXiv:2210.07023v3`.
-8. E. R. Peck and D. J. Fisher, *Dispersion of argon*, *J. Opt. Soc. Am.* **54**, 1362–1364 (1964) (`refractiveindex.info` `Peck-0C.yml`).
-9. A. Bideau-Mehu, Y. Guern, R. Abjean, and A. Johannin-Gilles, *Measurement of refractive indices of neon, argon, krypton and xenon in the 253.7-140.4 nm wavelength range*, *J. Quant. Spectrosc. Radiat. Transfer* **25**, 395–402 (1981) (`refractiveindex.info` `Bideau-Mehu.yml`).
-10. A. Börzsönyi, Z. Heiner, M. P. Kalashnikov, A. P. Kovács, and K. Osvay, *Dispersion measurement of inert gases and gas mixtures at 800 nm*, *Appl. Opt.* **47**, 4856–4863 (2008) (`refractiveindex.info` `Borzsonyi.yml`).
+| Check | $N_x,N_y,N_z,N_{k_x}$ | Window $C$ (%) | $\Delta I$ |
+|---|---|---:|---:|
+| Coarse | 256, 32, 61, 12 | 0.224811 | 0.0066896 |
+| Main | 384, 48, 121, 16 | 0.224842 | 0.0066937 |
+| Finer $x$ | 512, 48, 121, 16 | 0.224843 | 0.0066927 |
+| Finer $y$ | 384, 64, 121, 16 | 0.224842 | 0.0066930 |
+| Finer $z$ | 384, 48, 481, 16 | 0.224853 | 0.0066946 |
+| Wider box, same spacing | 480, 60, 121, 16 | 0.224842 | 0.0066937 |
+| Combined | 512, 64, 241, 24 | 0.224851 | 0.0066934 |
+
+With the same real-space grid, increasing aperture quadrature from 16 to 24 nodes changes $C$ by less than $10^{-6}$ percentage points. The proxy on-axis to displaced-ray power ratio is below $10^{-25}$. On the wide-beam grids the interior step changes from 50 to 25 µm, with 5 µm spacing within 100 µm of either end. Refining the two-colour transverse grid from $512\times48$ to $768\times64$ and the axial grid together changes the moving-exit 20-to-5 mm ratio from 0.26373 to 0.26387. For the illustrative three-colour calculation the corresponding change ($64^2$ to $96^2$) is 0.79548 to 0.79547. Near zeros, ratios of small differences are sensitive and I round accordingly.

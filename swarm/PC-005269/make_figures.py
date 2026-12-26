@@ -1,176 +1,167 @@
-"""Generate 3 publication-grade figures for PC-005269 directly from results_data.json."""
+"""Draw the three figures in solution.md from results_data.json, offline."""
 import json
 import os
+from pathlib import Path
+os.environ['OPENBLAS_NUM_THREADS'] = '1'
+
 import numpy as np
-import matplotlib
-matplotlib.use('Agg')
+import matplotlib as mpl
+mpl.use('Agg')
 import matplotlib.pyplot as plt
+from matplotlib.ticker import ScalarFormatter
 
-DIR = os.path.dirname(os.path.abspath(__file__))
-d = json.load(open(os.path.join(DIR, 'results_data.json')))
-
-plt.rcParams.update({
-    'font.size': 9.5,
-    'axes.labelsize': 10,
-    'axes.titlesize': 10.5,
-    'legend.fontsize': 8,
-    'figure.dpi': 150,
+HERE = Path(__file__).resolve().parent
+BLUE, GOLD, TEAL, GREY = '#125DA0', '#C55615', '#007967', '#586576'
+INK, GRID = '#162537', '#DCE4EA'
+mpl.rcParams.update({
+    'font.family':'DejaVu Sans', 'font.size':10, 'axes.labelsize':10,
+    'axes.titlesize':11, 'axes.titleweight':'bold', 'axes.titlepad':10,
+    'axes.edgecolor':'#A2B5C7','axes.labelcolor':INK,'text.color':INK,
+    'axes.spines.top':False, 'axes.spines.right':False, 'axes.axisbelow':True,
+    'xtick.color':GREY,'ytick.color':GREY, 'xtick.minor.size':0, 'ytick.minor.size':0,
+    'legend.frameon':False, 'legend.fontsize':9, 'legend.handlelength':2.4,
+    'lines.linewidth':2.2, 'lines.markersize':5, 'lines.solid_capstyle':'round',
+    'grid.color':GRID, 'grid.linewidth':.75, 'mathtext.fontset':'dejavusans',
+    'savefig.facecolor':'white'
 })
 
-# --- Figure 1: Coherence length vs crossing angle, waist, and (p, eta) phase map ---
-fig, axes = plt.subplots(1, 3, figsize=(13.5, 3.8))
 
-# Panel (a): L_c vs crossing half-angle alpha (H22, m=0, 0.5 bar carvone, eta=0.5%, w0=60 um)
-ax = axes[0]
-sa = d['parameter_scans']['scan_alpha']
-al = np.array([r['alpha_deg'] for r in sa])
-lc_ch = np.array([r['Lc_ch_mm'] for r in sa])
-lc_sl = np.array([r['Lc_slip_mm'] for r in sa])
-lc_gm = np.array([np.pi / abs(r['dk_geom']) * 1e3 for r in sa])
-ax.loglog(al, lc_ch, 'o-', color='#1f77b4', lw=1.8, label=r'$L_{c,\mathrm{ch}}$ (total)')
-ax.loglog(al, lc_gm, '--', color='#7f7f7f', lw=1.3, label=r'$L_{c,\mathrm{geom}}=\pi/|\Delta k_{\mathrm{geom}}|$')
-ax.loglog(al, lc_sl, 's-', color='#d62728', lw=1.6, label=r'$L_{c,\mathrm{slip}}$ (chiral-achiral)')
-ax.axhline(0.00265, color='#2ca02c', ls=':', lw=1.0)
-ax.annotate('10 deg: 2.65 um', xy=(10.0, 0.00265), xytext=(2.4, 0.0012),
-            fontsize=7.5, color='#2ca02c', arrowprops=dict(arrowstyle='->', color='#2ca02c', lw=0.8))
-ax.set_xlabel(r'Crossing half-angle $\alpha$ (deg)')
-ax.set_ylabel('Coherence length (mm)')
-ax.set_title(r'(a) H22 ($m=0$): $L_c$ vs $\alpha$')
-ax.grid(True, which='both', alpha=0.25)
-ax.legend(loc='lower left')
+def save(fig, name):
+    fig.savefig(HERE/name, dpi=180, bbox_inches='tight', pad_inches=.14,
+                metadata={'Software':'Matplotlib'})
+    plt.close(fig)
 
-# Panel (b): L_c vs focal waist w0 (H22, m=0, alpha=1 deg, 0.5 bar carvone, eta=0.5%)
-ax = axes[1]
-sw = d['parameter_scans']['scan_w0']
-w0s = np.array([r['w0_um'] for r in sw])
-ax.loglog(w0s, [r['Lc_ch_mm'] for r in sw], 'o-', color='#1f77b4', lw=1.8, label=r'$L_{c,\mathrm{ch}}$')
-ax.loglog(w0s, [r['Lc_slip_mm'] for r in sw], 's-', color='#d62728', lw=1.8, label=r'$L_{c,\mathrm{slip}}$')
-ax.loglog(w0s, [r['zR1_mm'] for r in sw], '^--', color='#2ca02c', lw=1.3, label=r'$z_{R,1}$')
-ax.set_xlabel(r'Focal waist $w_{0,1}$ ($\mu$m)')
-ax.set_ylabel('Length (mm)')
-ax.set_title(r'(b) Gouy clamping vs waist $w_0$')
-ax.grid(True, which='both', alpha=0.25)
-ax.legend(loc='upper left')
 
-# Panel (c): 3D Maxwell H22 |CD| and L_c vs diffraction order m & harmonic q
-ax = axes[2]
-sq = d['parameter_scans']['scan_q']
-qs = np.array([r['q'] for r in sq])
-cd_th = np.array([r['CD_thin_pct'] for r in sq])
-cd_3d = np.array([r['CD_3d_pct'] for r in sq])
-w_bar = 0.36
-ax.bar(qs - w_bar/2, cd_th, width=w_bar, color='#aec7e8', edgecolor='#1f77b4', label='Thin plane (z=0)')
-ax.bar(qs + w_bar/2, cd_3d, width=w_bar, color='#ff7f0e', edgecolor='#b44c00', label='3D Maxwell (L=1.2 mm)')
-ax.axhline(0.0, color='k', lw=0.7)
-ax.set_xlabel('Harmonic order $q$')
-ax.set_ylabel('Far-field CD (%)')
-ax.set_title(r'(c) Thin-plane vs 3D Maxwell CD')
-ax.set_xticks(qs)
-ax.grid(True, axis='y', alpha=0.25)
-ax.legend(loc='upper left')
+def angle_plot(data):
+    case = data['analytic']['states']['main']
+    ref = case['H22']
+    angle = np.geomspace(.5, 13, 800)
+    co = np.cos(np.deg2rad(angle))
+    # The expressions in Section 4.1, q=22, m=0, N2^c=0 and N2^a=1.
+    ch = 22*ref['k1']*co - ref['kq'] + ref['dk_gouy_ch']
+    slip = ref['dk21']*co + ref['dk_gouy_21']
+    lf = {s['sigma_Mb']:s['Lfield_um'] for s in case['H22_by_sigma'] if s['sigma_Mb']}
+    proxy = ref['slab']['sigma_Mb']
+    fig, (a,b) = plt.subplots(1,2,figsize=(10.4,4.35),layout='constrained')
+    fig.suptitle('H22 at 0.50 bar and 490 K  ·  60 μm waists, 0.5% ionization',
+                 weight='bold', size=13)
+    for ax in (a,b):
+        ax.set_xscale('log')
+        ax.set_xlim(.50, 13)
+        ax.set_xticks([.5,1,2,5,10],['0.5','1','2','5','10'])
+        ax.set_xlabel('Crossing half-angle (degrees)')
+        ax.grid(axis='y')
+        ax.axvline(1., color=GREY, lw=1, ls=':')
+    a.set_title('A    Focal phase and field lengths', loc='left')
+    a.set_yscale('log')
+    a.set_ylim(1,13500)
+    a.set_yticks([1,10,100,1000,10000])
+    a.yaxis.set_major_formatter(ScalarFormatter())
+    a.set_ylabel('Length (μm)')
+    a.axhspan(lf[100],lf[20],color=GOLD,alpha=.12)
+    a.axhline(lf[proxy], color=GOLD, lw=1.9)
+    a.plot(angle,np.pi*1e6/np.abs(slip),color=TEAL,ls='--')
+    a.plot(angle,np.pi*1e6/np.abs(ch),color=BLUE)
+    a.plot(1.,ref['Lc_ch']*1e6,'o',color=BLUE)
+    a.text(2.,7000,r'Slip $L_s$',color=TEAL)
+    a.text(1.10,403,r'Chiral $L_c$',color=BLUE)
+    a.text(.565,51,r'$\ell_F$  20–100 Mb',color='#963F0D',size=9.5)
+    a.text(.565,4.25,rf'$\ell_F$  {proxy:g} Mb',color=GOLD,size=9.5)
+    b.set_title('B    Uniform-source interference factor',loc='left')
+    b.set_ylabel(r'$R_\infty$ relative to matching with the same loss')
+    b.set_ylim(-.025,1.045)
+    for loss,color,style in [(20,TEAL,':'),(100,BLUE,'--'),(proxy,GOLD,'-')]:
+        weight = lf[loss]*1e-6
+        r = 1/np.hypot(1,ch*weight)/np.hypot(1,(ch+slip)*weight)
+        b.plot(angle,r,style,color=color,label=f'{loss:g} Mb')
+    b.plot(1,ref['slab']['R_inf'],'o',color=GOLD)
+    b.legend(loc='upper right',bbox_to_anchor=(1.,.94))
+    save(fig,'fig1_coherence_lengths.png')
 
-plt.tight_layout()
-plt.savefig(os.path.join(DIR, 'fig1_coherence_lengths.png'), bbox_inches='tight')
-plt.close()
 
-# --- Figure 2: 2-color slip-limited vs 3-color exact phase-matched buildup + capillary ---
-fig, axes = plt.subplots(1, 3, figsize=(13.5, 3.8))
+def lengths_plot(data):
+    fig, ax = plt.subplots(2,2,figsize=(10.6,7.3),layout='constrained')
+    fig.suptitle('Wide beams  ·  gas added upstream or downstream of a fixed boundary',
+                 weight='bold',size=13)
+    for j, (tag,name) in enumerate([('two','H22 two-colour window'),
+                                    ('three','H21 three-colour illustration')]):
+        d = data['wide'][tag]
+        top, bottom = ax[:,j]
+        top.set_title('AB'[j]+'    '+name+'  ·  fixed exit',loc='left')
+        bottom.set_title('CD'[j]+'    '+name+'  ·  moving exit',loc='left')
+        for row, col, ls in zip(d['fixed_exit'][1:], [TEAL,BLUE,GOLD], [':','--','-']):
+            L = np.array(row['curve']['L_mm'])*1e3
+            y = np.array(row['curve']['dI'])
+            top.plot(L[1:],y[1:]/y[-1],ls,color=col,label=f"{row['sigma_Mb']:g} Mb")
+        top.set_xscale('log')
+        top.set_xlim(5,2000)
+        top.set_xticks([5,10,30,100,300,1000,2000],['5','10','30','100','300','1000','2000'])
+        top.set_ylim(-.035,1.06)
+        top.set_xlabel('Length upstream of exit at +10 mm (μm)')
+        top.set_ylabel(r'$\Delta I(L) \,/\, \Delta I(20\,\mathrm{mm})$')
+        top.legend(loc='lower right')
+        top.grid(axis='y')
+        for row, col, ls in zip([d['losses'][0], d['losses'][-1]], [GREY,GOLD], ['--','-']):
+            L = np.array(row['curve']['L_mm'])
+            y = np.array(row['curve']['dI'])
+            label = 'Lossless' if not row['sigma_Mb'] else f"{row['sigma_Mb']:g} Mb"
+            bottom.plot(L,y/np.max(np.abs(y)),ls,color=col,label=label)
+        bottom.grid(axis='y')
+        bottom.set_xlim(0,20)
+        bottom.set_xticks([0,5,10,15,20])
+        bottom.set_ylim((-.06,1.09) if j else (-1.09,.30))
+        bottom.axhline(0, color=GREY, lw=.8)
+        bottom.set_xlabel('Length from entrance at −10 mm (mm)')
+        bottom.set_ylabel(r'$\Delta I$  /  peak $|\Delta I|$ of each trace')
+        bottom.legend(loc='lower left' if j else 'lower right')
+    save(fig,'fig2_two_vs_three_color.png')
 
-# Panel (a): 2-color H22 at exact dk_ch=0 (0.5 bar carvone, alpha=0.5 deg, w0=300 um, eta=0.820%)
-ax = axes[0]
-c2 = d['two_vs_three_vs_capillary']['two_color_dkch0']
-Lz2 = np.array(c2['Lz_mm'])
-dI2 = np.array(c2['dI'])
-dI2_n = dI2 / np.max(np.abs(dI2))
-CD2 = np.array(c2['CD_pct'])
-ax.plot(Lz2, dI2_n, color='#d62728', lw=1.8, label=r'Normalized $\Delta I = I_R - I_S$')
-ax.axhline(0.0, color='k', lw=0.7)
-ax.axvline(c2['Lc_slip_mm'], color='#d62728', ls='--', lw=1.0, label=rf"$L_{{c,\mathrm{{slip}}}}={c2['Lc_slip_mm']:.2f}$ mm")
-ax.set_xlabel('Medium length $L$ (mm)')
-ax.set_ylabel(r'$\Delta I(L) / \max|\Delta I|$')
-ax.set_title(r'(a) 2-color ($\omega,2\omega$) at $\Delta k_{\mathrm{ch}}=0$')
-ax.grid(True, alpha=0.25)
-ax.legend(loc='lower right')
 
-# Panel (b): 3-color (w, 3w, 4w) H21 monotonic L^2 buildup vs collinear mismatch
-ax = axes[1]
-c3 = d['two_vs_three_vs_capillary']['three_color_w3w4w_3d']
-Lz3 = np.array(c3['Lz_mm'])
-dI_m = np.array(c3['dI_matched'])
-dI_c = np.array(c3['dI_collinear'])
-sc = np.max(np.abs(dI_m))
-ax.plot(Lz3, dI_m / sc, color='#1f77b4', lw=2.0, label=rf"Matched ($\alpha_{{3\omega}}={c3['alpha_3w_mrad']:.2f}$ mrad)")
-ax.plot(Lz3, dI_c / sc, color='#ff7f0e', ls='--', lw=1.6, label=r'Collinear ($\alpha_{3\omega}=0$)')
-# Ideal L^2 guide
-ax.plot(Lz3, (Lz3 / Lz3[-1])**2, 'k:', lw=1.2, label=r'Ideal $L^2$')
-ax.set_xlabel('Medium length $L$ (mm)')
-ax.set_ylabel(r'$\Delta I(L) / \Delta I_{\mathrm{matched}}(20\mathrm{mm})$')
-ax.set_title(r'(b) 3-color ($\omega,3\omega,4\omega$) H21')
-ax.grid(True, alpha=0.25)
-ax.legend(loc='upper left')
+def convergence_plot(data):
+    d = data['convergence']
+    rows = d['axial']
+    fig, (a,b) = plt.subplots(1,2,figsize=(10.7,4.55),layout='constrained')
+    fig.suptitle('Focused H22  ·  numerical checks at 250 Mb',weight='bold',size=13)
+    a.set_title('A    Power in the displaced ray',loc='left')
+    a.set_ylabel('Absolute relative difference')
+    a.set_xlabel('Axial step (μm)')
+    # The power from exponential integration at 2.5 μm is the reference,
+    # so its own zero error is excluded from these log axes.
+    for col, marker, ls, name, key, use in [
+            (GOLD,'s','--','Trapezoid on full integrand','trap',rows),
+            (BLUE,'o','-','Exponential integrated exactly','kernel',rows[:-1])]:
+        x = [r['dz_um'] for r in use]
+        y = [abs(r[key+'_ray_power_over_fine']-1) for r in use]
+        a.loglog(x,y,ls,marker=marker,color=col,label=name)
+    a.set_xticks([2.5,5,10,20,40],['2.5','5','10','20','40'])
+    a.set_xlim(2.25,45)
+    a.grid(axis='y')
+    a.legend(loc='upper left')
+    a.text(.04,.045,'Reference: exponential integration at 2.5 μm',
+           transform=a.transAxes,fontsize=8.8,color=GREY)
+    a.set_ylim(2.5e-6,20)
+    b.set_title('B    Change in window contrast',loc='left')
+    base = d['spatial']['base']['CD_pct']
+    cases = [('Coarse grid',d['spatial']['coarse']),('Finer z',rows[-1]),
+             ('Combined grid',d['spatial']['combined']),('No taper',d['plateau_edge'][0]),
+             ('0.0005 a.u. taper',d['plateau_edge'][1]),('0.0015 a.u. taper',d['plateau_edge'][2]),
+             ('Finer SFA table',d['fine_table'])]
+    b.axvline(0,lw=1.1,color=GREY)
+    for i,(name,r) in enumerate(cases):
+        diff = (r['CD_pct']-base)*1e3
+        color = [BLUE,BLUE,BLUE,GOLD,GOLD,GOLD,TEAL][i]
+        b.plot([0,diff],[i,i],color=color,lw=2.5)
+        b.plot(diff,i,'o',color=color)
+    b.set_yticks(range(len(cases)),[n for n,r in cases])
+    b.set_xlabel(r'Change from main result ($10^{-3}$ percentage points)')
+    b.set_xlim(-1.65,1.65)
+    b.set_ylim(len(cases)-.4,-.6)
+    b.grid(axis='x')
+    save(fig,'fig3_convergence.png')
 
-# Panel (c): Capillary 2-color simultaneous phase-matching curve a(p) for TM0 + TE2/TE3 -> TM0
-ax = axes[2]
-p_vals = np.linspace(0.05, 2.0, 200)
-for rec in d['two_vs_three_vs_capillary']['capillary_high_q']:
-    if rec['pa2_star'] is None:
-        continue
-    m_lbl = 'TE2' if abs(rec['u2'] - 10.1735) < 0.01 else 'TE3'
-    ls = '-' if rec['gas'] == 'carvone' else '--'
-    col = '#1f77b4' if m_lbl == 'TE2' else '#2ca02c'
-    a_um = np.sqrt(rec['pa2_star'] / p_vals) * 1e6
-    ax.plot(p_vals, a_um, ls=ls, color=col, lw=1.8,
-            label=f"{rec['gas'].capitalize()} TM0+{m_lbl} ($\\eta_*={100*rec['eta_star']:.2f}\\%$)")
-ax.set_xlabel('Gas pressure $p$ (bar)')
-ax.set_ylabel(r'Capillary radius $a$ ($\mu$m)')
-ax.set_title(r'(c) 2-color capillary $\Delta k_{\mathrm{ch}}=\Delta k_{21}=0$')
-ax.set_ylim(30, 420)
-ax.grid(True, alpha=0.25)
-ax.legend(loc='upper right', fontsize=7.2)
 
-plt.tight_layout()
-plt.savefig(os.path.join(DIR, 'fig2_two_vs_three_color.png'), bbox_inches='tight')
-plt.close()
-
-# --- Figure 3: Convergence suite (orientation, dipole table, dx/dy/dz + finer run) ---
-fig, axes = plt.subplots(1, 3, figsize=(13.5, 3.6))
-cv = d['convergence']
-
-# Panel (a): Orientation & dipole-table convergence
-ax = axes[0]
-n_ori = [r['n_ori'] for r in cv['conv_orientation'][:-1]]
-ax.loglog(n_ori, [max(r['rel_err_ach'], 1e-16) for r in cv['conv_orientation'][:-1]], 'o-', label='SO(3) achiral')
-ax.loglog(n_ori, [max(r['rel_err_ch'], 1e-16) for r in cv['conv_orientation'][:-1]], 's-', label='SO(3) chiral')
-ax.set_xlabel(r'Orientation grid size $N_{\mathrm{ori}}$')
-ax.set_ylabel('Relative error vs 14x28x28')
-ax.set_title('(a) Orientation quadrature')
-ax.grid(True, which='both', alpha=0.25)
-ax.legend()
-
-# Panel (b): dx and dy convergence of far-field CD
-ax = axes[1]
-ref_cd = cv['finer_run']['CD_pct']
-ax.semilogx([r['Nx'] for r in cv['conv_dx']], [r['CD_pct'] for r in cv['conv_dx']], 'o-', color='#1f77b4', label='Scan $N_x$ ($N_y=24,N_z=97$)')
-ax.axhline(ref_cd, color='#d62728', ls='--', lw=1.2, label=f'Finer ($1024\\times48\\times193$): {ref_cd:.3f}%')
-ax.set_xlabel(r'Transverse grid $N_x$ ($L_x=600\,\mu$m)')
-ax.set_ylabel('Far-field H22 ($m=0$) CD (%)')
-ax.set_title(r'(b) Transverse $\Delta x$ convergence')
-ax.grid(True, which='both', alpha=0.25)
-ax.legend(loc='lower right')
-
-# Panel (c): dz convergence of far-field CD & Ich
-ax = axes[2]
-ax.semilogx([r['dz_um'] for r in cv['conv_dz']], [r['CD_pct'] for r in cv['conv_dz']], 'o-', color='#2ca02c', label='Scan $\\Delta z$ ($N_x=512,N_y=24$)')
-ax.axhline(ref_cd, color='#d62728', ls='--', lw=1.2, label=f'Finer run: {ref_cd:.3f}%')
-ax.set_xlabel(r'Axial step $\Delta z$ ($\mu$m)')
-ax.set_ylabel('Far-field H22 ($m=0$) CD (%)')
-ax.set_title(r'(c) Axial $\Delta z$ convergence')
-ax.invert_xaxis()
-ax.grid(True, which='both', alpha=0.25)
-ax.legend(loc='lower right')
-
-plt.tight_layout()
-plt.savefig(os.path.join(DIR, 'fig3_convergence.png'), bbox_inches='tight')
-plt.close()
-
-print("Generated fig1_coherence_lengths.png, fig2_two_vs_three_color.png, fig3_convergence.png")
+if __name__=='__main__':
+    results = json.loads((HERE/'results_data.json').read_text())
+    angle_plot(results)
+    lengths_plot(results)
+    convergence_plot(results)

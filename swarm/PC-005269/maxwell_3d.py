@@ -2,14 +2,13 @@
 orientationally averaged chiral SFA dipole for crossing (omega + 2*omega) beams
 and comparative 3-color (omega, 3*omega, 4*omega) / perturbative THG benchmarks.
 
-Precision note:
-  All longitudinal carrier phases exp(i q k1 z) are factored out analytically
-  before summing over slices, and k_qz - k_q is computed as
-  -(kx^2 + ky^2) / (k_q + sqrt(k_q^2 - kx^2 - ky^2)) to prevent floating-point
-  cancellation at XUV harmonic wave vectors k_q ~ 1e8 m^-1.
+The longitudinal carrier is removed analytically. Each angular component
+uses its own complex outgoing wave vector. Product integration treats the
+phase and attenuation exactly for a piecewise linear source envelope.
 """
 import numpy as np
-from scipy.interpolate import RegularGridInterpolator
+from scipy.interpolate import RegularGridInterpolator, CubicSpline
+from scipy.sparse.linalg import spsolve
 import chiral_sfa as cs
 import dispersion as disp
 
@@ -40,16 +39,12 @@ def decompose_crossing_field(E1, E2):
     u = E1t.real
     v = E1t.imag
     u_norm = np.sqrt(np.maximum(np.sum(u * u, axis=-1), 1e-30))
-    v_norm = np.sqrt(np.sum(v * v, axis=-1))
     F1 = np.sqrt(np.sum(np.abs(E1)**2, axis=-1))
     # Major-axis angle theta in xz-plane using R_y(theta) xhat = (cos th, 0, -sin th)
     # and R_y(theta) zhat = (sin th, 0, cos th)
     cth = u[..., 0] / u_norm
     sth = -u[..., 2] / u_norm
     # Signed ellipticity: v = eps1 * |u| * R_y(theta) zhat
-    vy_cross = -(v[..., 2] * u[..., 0] - v[..., 0] * u[..., 2])  # -y . (v x u)
-    # Check: (sin, 0, cos) x (cos, 0, -sin) = (0, cos^2+sin^2, 0) = +y? Wait:
-    # (a x b)_y = a_z b_x - a_x b_z = cos^2 + sin^2 = +1! So v . R_y(th) zhat directly:
     v_proj_z = v[..., 0] * sth + v[..., 2] * cth
     eps1 = np.clip(v_proj_z / u_norm, -1.0, 1.0)
     # E2 along y -> E2t = E2 * exp(-2 i gamma1) = r2 * F1 * exp(-i phi21)
@@ -73,10 +68,10 @@ class CanonicalSFATable:
 
     For each harmonic order q and trajectory ('short', 'long', or 'both'),
     precomputes Fourier coefficients c_{ach/ch}^{(n2)}(F1, eps1, r2) for
-    n2 in {-2, -1, 0, +1, +2} using symmetry eps1 -> -eps1 to halve grid size.
+    |n2| <= max_order using mirror symmetries in eps1 and phi21.
     """
     def __init__(self, q, omega_au, dip_table, F1_grid=None, eps_grid=None, r2_grid=None,
-                 n_phi=8, trajectory='short'):
+                 n_phi=8, trajectory='short', max_order=3):
         self.q = q
         self.omega_au = omega_au
         self.dip_table = dip_table
@@ -85,7 +80,9 @@ class CanonicalSFATable:
         self.eps_grid = np.linspace(0.0, 0.60, 7) if eps_grid is None else np.asarray(eps_grid)
         self.r2_grid = np.array([0.0, 0.025, 0.05, 0.08, 0.11]) if r2_grid is None else np.asarray(r2_grid)
         self.n_phi = n_phi
-        self.n2_list = [-3, -2, -1, 0, 1, 2, 3]
+        if n_phi % 2 or n_phi <= 2*max_order:
+            raise ValueError('need an even phase count above twice the Fourier cutoff')
+        self.n2_list = list(range(-max_order, max_order+1))
         self._build()
 
     def _build(self):
@@ -110,11 +107,11 @@ class CanonicalSFATable:
             elif iF > 0:
                 S_ref[iF] = S_ref[iF - 1]
         S_ref = np.unwrap(S_ref)
-        self._S_ref_interp = lambda F: np.interp(F, self.F1_grid, S_ref)
         # Use cubic spline interpolation of S_ref(F) for smooth dipole phase
-        from scipy.interpolate import CubicSpline
         self._S_ref_cs = CubicSpline(self.F1_grid, S_ref)
 
+        self.missing_saddle_pairs = 0
+        self.saddle_samples = 0
         for iF, F1 in enumerate(self.F1_grid):
             demod = np.exp(+1j * S_ref[iF])
             for iE, eps in enumerate(self.eps_grid):
@@ -122,14 +119,25 @@ class CanonicalSFATable:
                 for iR, r2 in enumerate(self.r2_grid):
                     da_p = np.zeros((self.n_phi, 3), dtype=complex)
                     dc_p = np.zeros((self.n_phi, 3), dtype=complex)
-                    for ip, ph in enumerate(phis):
+                    # Reflection y -> -y reverses the handedness and E2 sign.
+                    half = self.n_phi // 2
+                    for ip, ph in enumerate(phis[:half]):
+                        if ip and r2 == 0:
+                            da_p[ip], dc_p[ip] = da_p[0], dc_p[0]
+                            continue
                         E2 = r2 * F1 * np.array([0.0, 1.0, 0.0]) * np.exp(-1j * ph)
-                        da, dc, _ = cs.solve_sfa_orbits(
+                        da, dc, info = cs.solve_sfa_orbits(
                             E1, E2, self.omega_au, Ip, self.q,
                             trajectory=self.trajectory, dip_table=self.dip_table
                         )
                         da_p[ip] = da * demod
                         dc_p[ip] = dc * demod
+                        if 'n_orbits' in info:
+                            self.saddle_samples += 1
+                            self.missing_saddle_pairs += int(info['n_orbits'] != 2)
+                    mirror = np.array([1., -1., 1.])
+                    da_p[half:] = mirror * da_p[:half]
+                    dc_p[half:] = -mirror * dc_p[:half]
                     # d(phi) = sum c^{(n2)} exp(-i n2 phi) -> c^{(n2)} = (1/N) sum d(phi) exp(+i n2 phi)
                     for idx, n2 in enumerate(self.n2_list):
                         wt = np.exp(1j * n2 * phis) / self.n_phi
@@ -153,56 +161,47 @@ class CanonicalSFATable:
             c_ach_full, c_ch_full = c_ach, c_ch
         self.eps_full = eps_full
         pts = (self.F1_grid, eps_full, self.r2_grid)
-        kw = dict(method='cubic', bounds_error=False, fill_value=None)
-        self._ia = [[(RegularGridInterpolator(pts, c_ach_full[idx, j].real, **kw),
-                      RegularGridInterpolator(pts, c_ach_full[idx, j].imag, **kw))
-                     for j in range(3)] for idx in range(nH)]
-        self._ic = [[(RegularGridInterpolator(pts, c_ch_full[idx, j].real, **kw),
-                      RegularGridInterpolator(pts, c_ch_full[idx, j].imag, **kw))
-                     for j in range(3)] for idx in range(nH)]
+        # Solve the spline equations directly. The default iterative absolute
+        # tolerance can exceed weak chiral Fourier components.
+        self.is_ach = (np.asarray(self.n2_list) + self.q) % 2 == 1
+        self.components = [1] if self.q % 2 == 0 else [0, 2]
+        coeffs = np.where(self.is_ach[:, None, None, None, None],
+                          c_ach_full, c_ch_full)[:, self.components]
+        values = np.transpose(coeffs, (2, 3, 4, 0, 1))
+        self.interp = RegularGridInterpolator(pts, values, method='cubic', solver=spsolve)
         self.c_ach = c_ach
         self.c_ch = c_ch
 
-    def eval_field(self, E1, E2_y, F_cutoff=0.0145):
-        """Evaluate orientation-averaged (d_ach, d_ch) on arbitrary voxel arrays (..., 3)."""
+    def eval_field(self, E1, E2_y, F_cutoff=None, taper=0.0, orders=None):
+        """Dipoles within the tabulated plateau. Optionally taper the lower edge."""
         shape = E1.shape[:-1]
         gamma1, cth, sth, F1, eps1, r2, phi21 = decompose_crossing_field(E1, E2_y)
-        mask = F1 >= F_cutoff
+        lower = self.F1_grid[0] if F_cutoff is None else max(self.F1_grid[0], F_cutoff)
+        mask = F1 >= lower
         d_ach = np.zeros(shape + (3,), dtype=complex)
-        d_ch = np.zeros(shape + (3,), dtype=complex)
+        d_ch = np.zeros_like(d_ach)
         if not np.any(mask):
             return d_ach, d_ch
-        F_m = np.clip(F1[mask], self.F1_grid[0], self.F1_grid[-1])
-        e_m = np.clip(eps1[mask], self.eps_full[0], self.eps_full[-1])
-        r2_m = np.clip(r2[mask], self.r2_grid[0], self.r2_grid[-1])
-        pts = np.stack([F_m, e_m, r2_m], axis=-1)
-        ph_m = phi21[mask]
-        da_can = np.zeros((pts.shape[0], 3), dtype=complex)
-        dc_can = np.zeros((pts.shape[0], 3), dtype=complex)
-        for idx, n2 in enumerate(self.n2_list):
-            fac = np.exp(-1j * n2 * ph_m)
-            for j in range(3):
-                if (self.q % 2 == 0 and j != 1) or (self.q % 2 == 1 and j == 1):
-                    continue
-                if (self.q % 2 == 0 and n2 % 2 != 0) or (self.q % 2 == 1 and n2 % 2 == 0):
-                    vr = self._ia[idx][j][0](pts)
-                    vi = self._ia[idx][j][1](pts)
-                    da_can[:, j] += (vr + 1j * vi) * fac
-                else:
-                    vr = self._ic[idx][j][0](pts)
-                    vi = self._ic[idx][j][1](pts)
-                    dc_can[:, j] += (vr + 1j * vi) * fac
-        # Restore demodulated action phase exp(-i S_ref(F)) and overall phase exp(i q gamma1)
-        ph_g = np.exp(1j * (self.q * gamma1[mask] - self._S_ref_cs(F_m)))[:, None]
-        d_ach[mask] = ph_g * rotate_y(da_can, cth[mask], sth[mask])
-        d_ch[mask] = ph_g * rotate_y(dc_can, cth[mask], sth[mask])
+        fm = F1[mask]
+        pts = np.stack([fm, eps1[mask], r2[mask]], axis=-1)
+        coef = self.interp(pts)
+        fac = np.exp(-1j * np.outer(phi21[mask], self.n2_list))
+        ph_g = np.exp(1j * (self.q * gamma1[mask] - self._S_ref_cs(fm)))
+        if taper > 0:
+            ph_g *= np.sin(0.5*np.pi*np.minimum((fm - lower)/taper, 1.0))**2
+        retain = (np.ones(len(self.n2_list), bool) if orders is None
+                  else np.isin(self.n2_list, orders))
+        for dest, pick in ((d_ach, self.is_ach & retain), (d_ch, ~self.is_ach & retain)):
+            can = np.zeros((len(fm), 3), dtype=complex)
+            can[:, self.components] = np.einsum('ij,ijk->ik', fac[:, pick], coef[:, pick])
+            dest[mask] = ph_g[:, None] * rotate_y(can, cth[mask], sth[mask])
         return d_ach, d_ch
 
 
 def crossing_beam_fields(x, y, z, F1_peak, r2_peak, alpha, lam0, w01, w02=None,
                          p_bar=0.050, eta=0.0, gas='carvone', T_K=None, xuv_zeff=0.0,
                          phi21_0=0.0, dphi1=0.0, dphi2=np.pi, asym_1=1.0,
-                         nonparaxial_ez=False, plasma_profile='uniform'):
+                         nonparaxial_ez=False):
     """Evaluate complex driving fields (E1, E2_y) for two crossing Gaussian beams.
 
     Returns (E1 [shape (Nx,Ny,3)], E2_y [shape (Nx,Ny)], k1, k2) at fixed slice z,
@@ -263,178 +262,151 @@ def crossing_beam_fields(x, y, z, F1_peak, r2_peak, alpha, lam0, w01, w02=None,
         amp2 = a2 * (w02 / wz2) * np.exp(-r2t / wz2**2)
         # Factored carrier: k2*za - 2*k1*ca*z = sgn*k2*sa*X + dk21*ca*z
         ph_2 = sgn * k2 * sa * X + dk21 * ca * z + 0.5 * k2_vac * r2t * curv2 - gouy2 + ph2
-        if plasma_profile == 'gaussian':
-            # Simple local intensity-dependent plasma phase correction (relative to uniform eta)
-            # Adds extra phase shift only when ionization is localized around z=0
-            pass
         E2_y += amp2 * np.exp(1j * ph_2)
 
     return E1, E2_y, k1, k2
 
 
-def propagate_3d_maxwell(q, sfa_table, x, y, z_grid, F1_peak, r2_peak, alpha, lam0,
-                         w01, w02=None, p_bar=0.050, eta=0.0, gas='carvone',
-                         T_K=None, xuv_zeff=0.0, phi21_0=0.0, dphi1=0.0, dphi2=np.pi,
-                         asym_1=1.0, abs_len_m=None, keep_z_profile=False,
-                         dipole_fn=None, nonparaxial_ez=False, plasma_fn=None,
-                         F_cutoff=0.0085):
-    """Run full 3D angular-spectrum Maxwell propagation for harmonic q.
+def interval_weights(s):
+    """Moments of exp(-s*t), 0 <= t <= 1, for a linearly varying source.
 
-    Integrates forward outgoing Green's function (Eq. 115 of arXiv:2610.05271)
-    with analytical carrier factoring exp(i q k1 cos(alpha) z).
-
-    If keep_z_profile=True, returns cumulative far-field spectra at each z_l
-    so coherence length L_c and buildup curves I(L) are extracted from one pass!
-    If dipole_fn is provided, calls dipole_fn(E1, E2_y) -> (d_ach, d_ch) instead
-    of sfa_table.eval_field (used for perturbative THG benchmark!).
+    Inputs s = D*h with Re D >= 0. Returns the multiplier of the incoming
+    field, then weights of upstream and downstream sources, divided by h.
+    Avoids exp(+mu*z) even for very large optical depths.
     """
-    Nx, Ny, Nz = len(x), len(y), len(z_grid)
-    dx = x[1] - x[0]
-    dy = y[1] - y[0]
-    dz = z_grid[1] - z_grid[0] if Nz > 1 else 1.0
-    kx = 2.0 * np.pi * np.fft.fftfreq(Nx, d=dx)
-    ky = 2.0 * np.pi * np.fft.fftfreq(Ny, d=dy)
-    KX, KY = np.meshgrid(kx, ky, indexing='ij')
-    Kt2 = KX**2 + KY**2
+    s = np.asarray(s, dtype=complex)
+    small = np.abs(s) < 1e-3
+    u = np.where(small, 1., s)
+    em = np.expm1(-u)
+    e = np.exp(-s)
+    up = (-em - u * e) / u**2
+    down = (u + em) / u**2
+    v = np.where(small, s, 0.)
+    up_series = 0.5 + v*(-1/3 + v*(1/8 + v*(-1/30 + v/144)))
+    down_series = 0.5 + v*(-1/6 + v*(1/24 + v*(-1/120 + v/720)))
+    return e, np.where(small, up_series, up), np.where(small, down_series, down)
 
-    w1 = 2.0 * np.pi * disp.C_LIGHT / lam0
-    k1 = disp.gas_wavevector(w1, p_bar, eta, gas, T_K=T_K, xuv_zeff=xuv_zeff)
-    kq = disp.gas_wavevector(q * w1, p_bar, eta, gas, T_K=T_K, xuv_zeff=xuv_zeff)
-    k0q = q * w1 / disp.C_LIGHT
-    ca = np.cos(alpha)
 
-    prop_mask = Kt2 < (0.999 * kq**2)
-    kqz = np.where(prop_mask, np.sqrt(np.maximum(kq**2 - Kt2, 0.0)), 1.0)
-    # Exact difference kq - kqz avoiding cancellation!
-    kq_minus_kqz = np.where(prop_mask, Kt2 / (kq + kqz), 0.0)
-    # Residual carrier mismatch: q*k1*ca - kqz = (q*k1*ca - kq) + (kq - kqz)
-    dk_res = (q * k1 * ca - kq) + kq_minus_kqz
+def integrate_slices(z, sources, D, fixed_exit=False):
+    """Convolve a piecewise linear envelope with a constant exponential.
 
-    # Unit wave vector k_hat for transverse projection I - k_hat k_hat^T
-    khx = np.where(prop_mask, KX / kq, 0.0)
-    khy = np.where(prop_mask, KY / kq, 0.0)
-    khz = np.where(prop_mask, kqz / kq, 1.0)
-
-    # Number density prefactor (in arbitrary-normalized SI-consistent units: keep N_mol * k0q^2 / (2 eps0 kqz))
-    N_mol = disp.number_density(p_bar, T_K if T_K is not None else (404.0 if gas == 'carvone' else 273.15))
-    # Atomic dipole to SI: 1 e*a0 = 8.47835e-30 C m
-    DIP_AU_TO_SI = 8.4783536255e-30
-    pref_k = np.where(prop_mask, (1j * (k0q**2) / (2.0 * disp.EPS0 * kqz)), 0.0)
-    if dipole_fn is None:
-        pref_k = pref_k * (N_mol * DIP_AU_TO_SI)
-    abs_coeff = 0.0 if abs_len_m is None else 0.5 / abs_len_m
-
-    # Trapezoidal weights in z
-    wz = np.ones(Nz) * dz
-    if Nz > 1:
-        wz[0] *= 0.5
-        wz[-1] *= 0.5
-
-    E_ach_k = np.zeros((Nx, Ny, 3), dtype=complex)
-    E_ch_k = np.zeros((Nx, Ny, 3), dtype=complex)
-    # Optional z-profile snapshots (store cumulative integral up to z_l, referenced to z=0 carrier)
-    hist_ach = [] if keep_z_profile else None
-    hist_ch = [] if keep_z_profile else None
-
-    for iz, zl in enumerate(z_grid):
-        E1, E2_y, _, _ = crossing_beam_fields(
-            x, y, zl, F1_peak, r2_peak, alpha, lam0, w01, w02=w02,
-            p_bar=p_bar, eta=eta, gas=gas, T_K=T_K, xuv_zeff=xuv_zeff,
-            phi21_0=phi21_0, dphi1=dphi1, dphi2=dphi2, asym_1=asym_1,
-            nonparaxial_ez=nonparaxial_ez,
-        )
-        if plasma_fn is not None:
-            # Optional custom nonuniform plasma phase factor exp(i dphi_pl(x,y,zl))
-            dph1, dph2 = plasma_fn(x, y, zl)
-            E1 = E1 * np.exp(1j * dph1)[..., None]
-            E2_y = E2_y * np.exp(1j * dph2)
-        if dipole_fn is None:
-            Pa, Pc = sfa_table.eval_field(E1, E2_y, F_cutoff=F_cutoff)
+    z must increase. D broadcasts over the source dimensions after z.
+    Default: fixed entrance and successive exits. fixed_exit: add material
+    upstream of a fixed exit, starting with the last interval. The returned
+    length axis always increases from zero. A single plane returns the source.
+    """
+    z = np.asarray(z, float)
+    if len(z) != len(sources) or len(z) == 0 or np.any(np.diff(z) <= 0):
+        raise ValueError('require a nonempty increasing source grid')
+    if np.any(np.real(D) < 0):
+        raise ValueError('passive propagation requires Re D >= 0')
+    if len(z) == 1:
+        return np.array(sources, dtype=complex)
+    out = np.zeros_like(sources, dtype=complex)
+    last_h = -1.
+    attenuation = 1.
+    for j in range(1, len(z)):
+        i = len(z) - 1 - j if fixed_exit else j - 1
+        h = z[i+1] - z[i]
+        if abs(h-last_h) > h*1e-11:
+            e, wa, wb = interval_weights(h * D)
+            last_h = h
+        add = h * (wa * sources[i] + wb * sources[i+1])
+        if fixed_exit:
+            out[j] = out[j-1] + attenuation * add
+            attenuation = attenuation * e
         else:
-            Pa, Pc = dipole_fn(E1, E2_y)
-
-        # 2D FFT along (x, y) with dx*dy Jacobian
-        Pa_k = np.fft.fft2(Pa, axes=(0, 1)) * (dx * dy)
-        Pc_k = np.fft.fft2(Pc, axes=(0, 1)) * (dx * dy)
-        # Transverse projection (I - k_hat k_hat^T) P_k
-        dot_a = khx * Pa_k[..., 0] + khy * Pa_k[..., 1] + khz * Pa_k[..., 2]
-        dot_c = khx * Pc_k[..., 0] + khy * Pc_k[..., 1] + khz * Pc_k[..., 2]
-        Pa_k[..., 0] -= khx * dot_a
-        Pa_k[..., 1] -= khy * dot_a
-        Pa_k[..., 2] -= khz * dot_a
-        Pc_k[..., 0] -= khx * dot_c
-        Pc_k[..., 1] -= khy * dot_c
-        Pc_k[..., 2] -= khz * dot_c
-
-        # Propagation phase: exp(i * dk_res * zl) * exp(-abs_coeff * (z_end - zl))
-        # (Factor exp(-i kqz z_end) out as constant phase on the whole spectrum!)
-        ph_z = np.exp(1j * dk_res * zl) * (1.0 if abs_coeff == 0.0 else np.exp(abs_coeff * zl))
-        wt = wz[iz] * ph_z
-        E_ach_k += wt[..., None] * Pa_k
-        E_ch_k += wt[..., None] * Pc_k
-        if keep_z_profile:
-            att = 1.0 if abs_coeff == 0.0 else np.exp(-abs_coeff * zl)
-            hist_ach.append(np.fft.fftshift(att * pref_k[..., None] * E_ach_k, axes=(0, 1)).copy())
-            hist_ch.append(np.fft.fftshift(att * pref_k[..., None] * E_ch_k, axes=(0, 1)).copy())
-
-    att_end = 1.0 if abs_coeff == 0.0 else np.exp(-abs_coeff * z_grid[-1])
-    E_ach_out = np.fft.fftshift(att_end * pref_k[..., None] * E_ach_k, axes=(0, 1))
-    E_ch_out = np.fft.fftshift(att_end * pref_k[..., None] * E_ch_k, axes=(0, 1))
-    kx_s = np.fft.fftshift(kx)
-    ky_s = np.fft.fftshift(ky)
-    out = dict(
-        kx=kx_s, ky=ky_s, kq=kq, k1=k1,
-        E_ach=E_ach_out, E_ch=E_ch_out,
-        prop_mask=np.fft.fftshift(prop_mask),
-    )
-    if keep_z_profile:
-        out['hist_ach'] = hist_ach
-        out['hist_ch'] = hist_ch
+            out[j] = e * out[j-1] + add
     return out
 
 
-def extract_mode_observables(res, m_order, alpha, w_mode_k=None, ky_slice='int',
-                             theta_mode=None):
-    """Project far-field spectra onto diffraction order m (or a specified Gaussian k-mode).
+def sample_crossing_source(q, sfa_table, x, y, z_grid, kx, F1_peak, r2_peak, alpha, lam0,
+                           w01, w02=None, p_bar=0.050, eta=0.0, gas='carvone',
+                           T_K=None, xuv_zeff=0.0, phi21_0=0.0, dphi1=0.0,
+                           dphi2=np.pi, asym_1=1.0, F_cutoff=None, taper=0.0, orders=None):
+    """Fourier-transform the microscopic polarization on selected kx and all FFT ky.
 
-    If w_mode_k is None, integrates over a window of half-width 0.8 * k1*sin(alpha)
-    around kx = m * k1 * sin(alpha). Otherwise projects onto a Gaussian mode in (kx, ky).
+    Both spatial grids are uniform and centered with endpoint=False. The
+    explicit x transform allows a fixed aperture as the real grid changes.
+    Save the carrier-free Fourier source once and reuse it for all losses.
     """
-    kx, ky = res['kx'], res['ky']
-    dkx = kx[1] - kx[0]
-    dky = ky[1] - ky[0]
+    x, y, z_grid, kx = map(np.asarray, (x, y, z_grid, kx))
+    dx, dy = x[1] - x[0], y[1] - y[0]
+    ky = 2*np.pi*np.fft.fftfreq(len(y), d=dy)
+    mat_x = np.exp(-1j * np.outer(kx, x)) * (dx * dy)
+    y_origin = np.exp(-1j * ky * y[0])
+    w1 = 2*np.pi*disp.C_LIGHT / lam0
+    kq = disp.gas_wavevector(q*w1, p_bar, eta, gas, T_K=T_K, xuv_zeff=xuv_zeff)
+    T = T_K if T_K is not None else (404. if gas == 'carvone' else 273.15)
+    neutral_density = (1-eta)*disp.number_density(p_bar, T)
+    dipole_au = 8.4783536255e-30
+    components = [1] if q % 2 == 0 else [0, 2]
+    P = np.empty((len(z_grid), len(kx), len(y), 2, len(components)), complex)
+    edge_max = 0.
+    for i, z in enumerate(z_grid):
+        E1, E2, k1, _ = crossing_beam_fields(
+            x, y, z, F1_peak, r2_peak, alpha, lam0, w01, w02=w02,
+            p_bar=p_bar, eta=eta, gas=gas, T_K=T, xuv_zeff=xuv_zeff,
+            phi21_0=phi21_0, dphi1=dphi1, dphi2=dphi2, asym_1=asym_1)
+        a, c = sfa_table.eval_field(E1, E2, F_cutoff=F_cutoff, taper=taper, orders=orders)
+        src = np.stack((a[..., components], c[..., components]), axis=2)
+        edge_max = max(edge_max, np.max(abs(src[[0, -1]])), np.max(abs(src[:, [0, -1]])))
+        Px = (mat_x @ src.reshape(len(x), -1)).reshape(P[i].shape)
+        P[i] = np.fft.fft(Px, axis=1) * y_origin[None, :, None, None]
+    P *= neutral_density * dipole_au
+    return dict(z=z_grid, kx=kx, ky=ky, k1=k1, kq=kq, k0q=q*w1/disp.C_LIGHT,
+                carriers=np.repeat(q*k1*np.cos(alpha), 2), P=P,
+                components=components, edge_max_au=edge_max)
+
+
+def propagate_3d_maxwell(src, mu_int=0., fixed_exit=False):
+    """Forward vector Helmholtz Green function in a uniform absorbing gas.
+
+    mu_int is the intensity attenuation coefficient along propagation, in
+    1/m. k = kq + i*mu_int/2 includes the real neutral and plasma dispersion
+    already stored in kq. Kz is the outgoing square root. The large real
+    common carrier is suppressed, retaining relative phases of the pathways.
+    """
+    if mu_int < 0:
+        raise ValueError('negative absorption')
+    kx, ky, z = src['kx'], src['ky'], src['z']
     KX, KY = np.meshgrid(kx, ky, indexing='ij')
-    Ea, Ec = res['E_ach'], res['E_ch']
-    k1_sa = res['k1'] * np.sin(alpha)
-    kx_c = (res['kq'] * np.sin(theta_mode)) if theta_mode is not None else (m_order * k1_sa)
-    if w_mode_k is not None:
-        # Coherent complex projection onto specified far-field Gaussian mode!
-        g = np.exp(-((KX - kx_c)**2 + KY**2) / w_mode_k**2)
-        g /= np.sqrt(np.sum(np.abs(g)**2) * dkx * dky)
-        ea_m = np.sum(np.conj(g)[..., None] * Ea, axis=(0, 1)) * (dkx * dky)
-        ec_m = np.sum(np.conj(g)[..., None] * Ec, axis=(0, 1)) * (dkx * dky)
-        IR = float(np.sum(np.abs(ea_m + ec_m)**2))
-        IS = float(np.sum(np.abs(ea_m - ec_m)**2))
-        Iach = float(np.sum(np.abs(ea_m)**2))
-        Ich = float(np.sum(np.abs(ec_m)**2))
-        dI = IR - IS
-        CD = 2.0 * dI / max(IR + IS, 1e-300)
-        return dict(IR=IR, IS=IS, Iach=Iach, Ich=Ich, dI=dI, CD=CD, e_ach=ea_m, e_ch=ec_m)
-    # Angular window integration around order m
-    hw = max(0.8 * abs(k1_sa), 2.5 * dkx) if abs(k1_sa) > 0 else (kx.max() - kx.min())
-    sel = np.abs(kx - kx_c) <= hw
-    Ia = np.sum(np.abs(Ea[sel])**2, axis=-1)
-    Ic = np.sum(np.abs(Ec[sel])**2, axis=-1)
-    IR_m = np.sum(np.abs(Ea[sel] + Ec[sel])**2, axis=-1)
-    IS_m = np.sum(np.abs(Ea[sel] - Ec[sel])**2, axis=-1)
-    wt = dkx * dky
-    IR = float(np.sum(IR_m) * wt)
-    IS = float(np.sum(IS_m) * wt)
-    Iach = float(np.sum(Ia) * wt)
-    Ich = float(np.sum(Ic) * wt)
-    dI = IR - IS
-    CD = 2.0 * dI / max(IR + IS, 1e-300)
-    return dict(IR=IR, IS=IS, Iach=Iach, Ich=Ich, dI=dI, CD=CD)
+    kt2 = KX**2 + KY**2
+    if np.any(kt2 >= src['kq']**2):
+        raise ValueError('select propagating modes')
+    k = src['kq'] + 0.5j * mu_int
+    kz = np.sqrt(k*k - kt2)
+    K = np.stack([KX, KY, kz], axis=-1) / k
+    carriers = src['carriers']
+    # D = i*(carrier - kz), rationalizing k-kz.
+    D = 1j * ((carriers - k) + (kt2 / (k + kz))[..., None])
+    length = z[-1] - z[::-1] if fixed_exit else z - z[0]
+    exits = np.full_like(z, z[-1]) if fixed_exit else z
+    amp = integrate_slices(z, src['P'], D[..., None], fixed_exit=fixed_exit)
+    rel = np.exp(1j * np.outer(exits, carriers-carriers[0]))
+    pref = 1j * src['k0q']**2 / (2*disp.EPS0*kz)
+    amp *= rel[:, None, None, :, None] * pref[None, :, :, None, None]
+    # I - K K^T is the analytic transverse projector (no complex conjugation).
+    K = K[None, :, :, None, :]
+    field = -K * np.sum(K[..., src['components']] * amp, axis=-1, keepdims=True)
+    field[..., src['components']] += amp
+    return dict(L=length, exits=exits, E_ach=field[..., 0, :],
+                E_ch=field[..., 1, :], kx=kx, ky=ky, kq=src['kq'])
+
+
+def observables(a, c, weights=1.):
+    """Integrate intensities over independent angular bins for each length.
+
+    a,c have shape (L,kx,ky,3) or (L,3) for a single plane-wave sample.
+    Compute the weak difference without subtracting two large intensities.
+    """
+    axes = tuple(range(1, a.ndim-1))
+    def combine(x, y):
+        prod = np.real(np.sum(np.conj(x)*y, axis=-1))
+        return np.sum(prod * weights, axis=axes)
+    Ia, Ic, delta = combine(a, a), combine(c, c), 4 * combine(a, c)
+    cd = np.divide(100*delta, Ia+Ic, out=np.zeros_like(Ia), where=Ia+Ic > 0)
+    return dict(Iach=Ia, Ich=Ic, dI=delta, CD_pct=cd)
 
 
 if __name__ == '__main__':

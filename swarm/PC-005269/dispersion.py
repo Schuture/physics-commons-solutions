@@ -1,6 +1,6 @@
 """Gas, plasma, and hollow-capillary waveguide dispersion models for PC-005269.
 
-Sources directly opened in this work:
+Input models carried over from the posted calculation:
   - Carvone vapor: 1-term Sellmeier fit to Table II of Lohr et al.,
     arXiv:2610.05271 (50 mbar, 404 K: chi1 = 2.92e-5, 3.52e-5, 4.37e-5 at
     800, 400, 266.67 nm).
@@ -11,9 +11,10 @@ Sources directly opened in this work:
         Bideau-Mehu.yml (0.1404 - 0.5677 um)
   - Fused silica capillary cladding (for 2610.05271 benchmark): standard values
     at 800, 400, 266.67 nm (1.4533, 1.4701, 1.5000).
-  - High-frequency XUV response (q*omega > Ip): idealized n_XUV = 1 benchmark
+  - High-frequency XUV response (q*omega > Ip): neutral real n_XUV = 1 reference
     (clearly labeled), plus optional valence-electron Drude/Henke-like shift
     delta_n_XUV = -N * r_e * lam_q^2 * Z_eff / (2*pi) for sensitivity checking.
+    See absorption.py and maxwell_3d.py for the imaginary part.
 """
 import numpy as np
 from scipy.special import jv, hankel1, jn_zeros
@@ -157,11 +158,12 @@ def verify_2610_table1():
 def analytic_crossing_phase_mismatch(q, m, alpha, lam0, p_bar, eta=0.0, gas='carvone',
                                      w01=None, w02=None, N2_ch=None, N2_ach=None,
                                      xuv_zeff=0.0, T_K=None):
-    """Exact photon-channel longitudinal phase mismatch Delta k_z for crossing (w, 2w) beams.
+    """Plane-wave mismatch and optional focal Gouy estimate for a common output mode.
 
     Uses wave vectors K_z = (q k1 + N2 dk21) cos(alpha) + Gouy_drive,
     emitted mode k_qz = sqrt(k_q^2 - K_x^2) + Gouy_q, where
-    K_x = (m k1 + dn2 dk21) sin(alpha) and m = dn1 + 2 dn2 = q (mod 2).
+    K_x = m k1 sin(alpha) is fixed for both pathways. Source centers can
+    shift by dn2 dk21 sin(alpha). A finite source must cover the selected K_x.
     """
     w1 = 2.0 * np.pi * C_LIGHT / lam0
     k1 = gas_wavevector(w1, p_bar, eta, gas, T_K=T_K, xuv_zeff=xuv_zeff)
@@ -175,16 +177,14 @@ def analytic_crossing_phase_mismatch(q, m, alpha, lam0, p_bar, eta=0.0, gas='car
     if N2_ach is None:
         N2_ach = 1 if (q % 2 == 0) else 0
     Kx_0 = m * k1 * sa
-    kqz_0 = np.sqrt(max(kq**2 - Kx_0**2, 1e-30))
+    if abs(Kx_0) >= kq:
+        raise ValueError('Output mode must propagate')
+    kqz_0 = np.sqrt(kq**2 - Kx_0**2)
     # Geometric + neutral + plasma terms (exact non-paraxial k_qz)
     dk_ch_pw = (q * k1 + N2_ch * dk21) * ca - kqz_0
     dk_ach_pw = (q * k1 + N2_ach * dk21) * ca - kqz_0
-    # Wait: include exact transverse shift on kqz when dn2 = N2 (minimal-order)
-    Kx_ch = (m * k1 + N2_ch * dk21) * sa
-    Kx_ach = (m * k1 + N2_ach * dk21) * sa
-    dk_ch = (q * k1 + N2_ch * dk21) * ca - np.sqrt(max(kq**2 - Kx_ch**2, 1e-30))
-    dk_ach = (q * k1 + N2_ach * dk21) * ca - np.sqrt(max(kq**2 - Kx_ach**2, 1e-30))
-    # Gouy phase mismatch at focus z=0 (z_Rj = pi w0j^2 / lam_j)
+    dk_ch, dk_ach = dk_ch_pw, dk_ach_pw
+    # Near-axis focal Gaussian estimate in the convention of the original paper (z_Rj = pi w0j^2 / lam_j)
     dk_gouy_ch = 0.0
     dk_gouy_ach = 0.0
     dk_gouy_21 = 0.0
@@ -199,7 +199,7 @@ def analytic_crossing_phase_mismatch(q, m, alpha, lam0, p_bar, eta=0.0, gas='car
         dk_gouy_21 = 2.0 / zR1 - 1.0 / zR2
     dk_ch_tot = dk_ch + dk_gouy_ch
     dk_ach_tot = dk_ach + dk_gouy_ach
-    dk_slip = dk_ach_tot - dk_ch_tot
+    dk_slip = (N2_ach - N2_ch) * (dk21 * ca + dk_gouy_21)
     return dict(
         k1=k1, k2=k2, kq=kq, dk21=dk21,
         dk_geom=q * k1 * (ca - np.sqrt(max(1.0 - (m / q)**2 * sa**2, 0.0))),

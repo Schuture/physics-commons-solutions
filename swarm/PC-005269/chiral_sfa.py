@@ -2,16 +2,16 @@
 for PC-005269: 3D Maxwell propagation of chiral HHG driven by locally chiral light.
 
 Model:
-  - 4-center C_1 chiral molecular model matched to fenchone ionization potential
+  - 4-center C_1 chiral molecular model with model ionization potential
     Ip = 8.59 eV (0.31568 a.u.), with asymmetric tetrahedral geometry R_a,
     distinct orbital weights c_a, and short-range chiral scattering potential
     V(r) = -sum_a Z_a exp(-gamma |r - R_a|^2).
   - Continuum recombination dipole d^*(k) = d_PW^*(k) + d_1B^*(k), including
-    first-Born scattering off the chiral multi-center potential (on-shell exact
-    K-matrix/unitarity phase; optional principal-value part for model check).
-  - Exact SO(3) orientation averaging via Gauss-Legendre x trapezoidal x
-    trapezoidal Euler quadrature, compressed losslessly (exact by rotational
-    invariance) to scalar functions A, B (achiral) and pseudoscalar C (chiral):
+    first-Born scattering off the chiral multi-center potential (on-shell
+    term, optional principal-value part).
+  - SO(3) orientation averaging via Gauss-Legendre x trapezoidal x
+    trapezoidal Euler quadrature, with rotationally covariant interpolation
+    of scalar functions A, B (achiral) and pseudoscalar C (chiral).
       M_{R/S}(k_r, k_i) = A k_r + B k_i +/- C (k_r x k_i).
   - Full 3D two-color saddle-point Lewenstein SFA solver for an arbitrary
     elliptical omega field in the (x, z) plane plus an orthogonal y-polarized
@@ -31,7 +31,7 @@ NM_TO_OMEGA_AU = 45.563352529120  # E_au = 45.56335 / lambda_nm
 
 
 def default_chiral_molecule(achiral=False):
-    """Return parameters of the 4-center C_1 chiral fenchone-like model molecule."""
+    """Return parameters of the 4-center C_1 chiral model molecule."""
     if achiral:
         # Planar geometry -> strictly achiral control
         R = np.array([
@@ -49,7 +49,7 @@ def default_chiral_molecule(achiral=False):
             [0.0, 0.0, 2.7],
         ], dtype=float)
     return dict(
-        Ip=8.59 * EV_TO_AU,  # fenchone experimental Ip = 8.59 eV (0.31568 a.u.)
+        Ip=8.59 * EV_TO_AU,  # chosen Ip = 8.59 eV
         R=R,
         c=np.array([1.0, -0.70, 0.55, -0.45], dtype=float),
         beta=0.50,  # k-space Gaussian orbital width (bohr^2)
@@ -132,7 +132,7 @@ def _d_1B_conj_mol(k_mol, mol, enant=1, qhats=None, wqs=None,
                    include_pv=False, pv_qmax=5.0, pv_nq=20):
     """First-Born recombination dipole <Psi_0 | r | psi_k^{(-)}> in molecular frame.
 
-    Includes the exact on-shell scattering term:
+    Includes the on-shell first-Born contribution
       i * k / (8 pi^2) * int dOmega_q d_PW^*(k qhat) V~(k qhat - k),
     and optionally the Cauchy principal-value radial integral:
       P int dq q^2 / (4 pi^3 (k^2 - q^2)) int dOmega_q d_PW^*(q qhat) V~(q qhat - k).
@@ -221,11 +221,10 @@ def orientation_avg_pair(k_r, k_i, mol, Rmats, weights, qhats=None, wqs=None,
 
 
 class ChiralDipoleTable:
-    """SO(3)-exact invariant table for M_{R/S}(k_r, k_i) = A k_r + B k_i +/- C (k_r x k_i).
+    """SO(3)-covariant interpolated table for M_{R/S}(k_r, k_i) = A k_r + B k_i +/- C (k_r x k_i).
 
     Tabulates complex scalars A, B, C on (k_r, k_i, cos_theta) directly from
-    Euler-angle quadrature so evaluation at any (k_r, k_i) pair is both fast
-    and SO(3)-exact.
+    Euler-angle quadrature. Only the tensor form is fixed by symmetry.
     """
     def __init__(self, mol=None, n_th=8, n_ph=16, n_ch=16,
                  q_nth=10, q_nph=20, include_pv=False,
@@ -258,8 +257,6 @@ class ChiralDipoleTable:
                                    include_pv=self.include_pv)
             d_R_lab = np.einsum('nij,nj->ni', Rmats, d_R_m)
             d_S_lab = np.einsum('nij,nj->ni', Rmats, d_S_m)
-            wd_ach = weights[:, None] * 0.5 * (d_R_lab + d_S_lab)
-            wd_ch = weights[:, None] * 0.5 * (d_R_lab - d_S_lab)
             for ii, ki in enumerate(self.ki_grid):
                 ion_fac = 0.5 * ki**2 + self.mol['Ip']
                 for ic, ct in enumerate(self.ct_grid):
@@ -269,7 +266,6 @@ class ChiralDipoleTable:
                     up_R = ion_fac * _psi0_mol(ki_m, self.mol, +1)
                     up_S = ion_fac * _psi0_mol(ki_m, self.mol, -1)
                     # M_R = sum w d_R up_R; M_S = sum w d_S up_S
-                    # Fast split: up_R = up_S^* because real orbital! Verify explicitly:
                     M_R = np.sum(weights[:, None] * d_R_lab * up_R[:, None], axis=0)
                     M_S = np.sum(weights[:, None] * d_S_lab * up_S[:, None], axis=0)
                     M_ach = 0.5 * (M_R + M_S)
@@ -355,8 +351,8 @@ def solve_sfa_orbits(E1, E2, omega, Ip, q, trajectory='short', dip_table=None):
     """Solve 3D two-color saddle-point SFA equations over BOTH half-cycles.
 
     Returns (d_ach, d_ch, info) where d_R = d_ach + d_ch, d_S = d_ach - d_ch.
-    Uses exact analytical continuation from the unperturbed monochromatic (eps=0, E2=0)
-    saddle points so branch tracking is smooth and robust across the plateau & cutoff.
+    Numerically continues from monochromatic (eps=0, E2=0) saddle points.
+    The caller can check n_orbits to detect missing roots.
     """
     E1 = np.asarray(E1, dtype=complex)
     E2 = np.asarray(E2, dtype=complex)
@@ -383,7 +379,7 @@ def solve_sfa_orbits(E1, E2, omega, Ip, q, trajectory='short', dip_table=None):
     ti_s0 = np.arcsinh(omega * np.sqrt(2.0 * Ip) / F_mag) / omega
     ti_p0 = 0.01 * T if x_q < 0.98 else 0.08 * T
 
-    def solve_one(ts_init, tp_init, f_A_of, f_I_A, f_I_A2, f_E_of):
+    def solve_one(ts_init, tp_init, f_A_of, f_I_A, f_I_A2, f_E_of, last_step):
         def res(x):
             ts = x[0] + 1j * x[1]
             tp = x[2] + 1j * x[3]
@@ -417,6 +413,10 @@ def solve_sfa_orbits(E1, E2, omega, Ip, q, trajectory='short', dip_table=None):
         S = 0.5 * (np.dot(p, p) * dt + 2.0 * np.dot(p, f_I_A(ts, tp)) + f_I_A2(ts, tp)) + Ip * dt - q * omega * tp
         if (-1j * S).real > 2.0:  # unphysical growing saddle (wrong Riemann sheet)
             return None
+        # The next continuation step needs only the roots. Evaluating
+        # matrix elements at intermediate artificial fields is unnecessary.
+        if not last_step:
+            return dict(ts=ts, tp=tp)
         # Hessian of S(ts, tp):
         # dS/dts = -0.5*ks^2 - Ip, dS/dtp = +0.5*kr^2 + Ip - q*w
         # dp/dts = (p + A(ts))/dt = ks/dt, dp/dtp = -(p + A(tp))/dt = -kr/dt
@@ -436,11 +436,10 @@ def solve_sfa_orbits(E1, E2, omega, Ip, q, trajectory='short', dip_table=None):
         return dict(ts=ts, tp=tp, p=p, ks=ks, kr=kr, S=S, detH=detH,
                     d_ach=amp * M_ach, d_ch=amp * M_ch)
 
-    # Solve by 2-step homotopy from linear 1-color E1_lin -> full (E1, E2)
-    # Wait: first find phase of major axis of E1 so seed aligns with real field peak!
+    # Start the homotopy with a linear carrier aligned with the field peak.
     # E1(t) = Re[E1 e^{-iwt}]: find t_max maximizing |E1(t)|^2
     t_scan = np.linspace(0, 0.5 * T, 64, endpoint=False)
-    e1_vals = np.array([np.sum(np.real(E1 * np.exp(-1j * omega * tt))**2) for tt in t_scan])
+    e1_vals = np.sum(np.real(E1[None,:] * np.exp(-1j*omega*t_scan[:,None]))**2, axis=1)
     t_peak = t_scan[int(np.argmax(e1_vals))]
     E1_lin_vec = np.real(E1 * np.exp(-1j * omega * t_peak))
     # Linear complex amplitude producing E1_lin_vec at t_peak
@@ -453,13 +452,13 @@ def solve_sfa_orbits(E1, E2, omega, Ip, q, trajectory='short', dip_table=None):
     for hc in (0, 1):
         ts_c = (t_peak + hc * 0.5 * T + tr_s0) + 1j * ti_s0
         tp_c = (t_peak + hc * 0.5 * T + tr_s0 + dt0) + 1j * ti_p0
-        # Homotopy lam = 0 -> 0.5 -> 1.0 (if needed, finer)
+        # Four continuation steps after the initial monochromatic root.
         ok = True
         for lam in (0.0, 0.25, 0.5, 0.75, 1.0):
             E1_l = (1.0 - lam) * E1_hom0 + lam * E1
             E2_l = lam * E2
             fE, fA, fIA, fIA2 = _field_funcs(E1_l, E2_l, omega)
-            o = solve_one(ts_c, tp_c, fA, fIA, fIA2, fE)
+            o = solve_one(ts_c, tp_c, fA, fIA, fIA2, fE, lam == 1.0)
             if o is None:
                 ok = False
                 break
