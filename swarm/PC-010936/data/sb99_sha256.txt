@@ -1,0 +1,3 @@
+2231a62a1a7a11d3d90cdeb2acce2d05a3bf54680348e1db0334c5a093b5e5b1  .tmp/PC-010936/sb99/galaxy.tar.gz
+25cd4d3bde0ad7c31dbee0898c74165be4853663732c6c5c06edda989640ad64  .tmp/PC-010936/sb99/WM-Basic-UV-Spectra.zip
+fbcb4828ede037cd429a2c56c70f5f49f35b53c013fab0af056c9b717cb406ab  .tmp/PC-010936/sb99/Standard.zip
