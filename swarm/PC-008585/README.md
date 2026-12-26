@@ -1,0 +1,7 @@
+# PC-8585: Model-dependent pre-threshold EMRI rates from relaxation, Hills capture and AGN disks for 1e4-1e7 solar masses, z ≤ 4
+
+In a semi-analytic and Monte Carlo model for central masses 1e4-1e7 M_sun, with no detector threshold and a fiducial setup (Barausse12 black-hole mass function, Kerr spin 0.9, stellar-black-hole fraction 0.01, binary fraction 0.2, AGN recoil on, AGN lifetime 100 Myr), the estimated intrinsic rate is 0.300 Gpc^-3 yr^-1 at z=0 (0.259 relaxation, 0.028 Hills, 0.013 AGN disk) and the integrated rate over z ≤ 4 is 163.1 yr^-1 (141.6, 15.2, 6.3). Alternative setups give 13.6 yr^-1 (conservative), 1027.8 yr^-1 (optimistic, recoil on, mostly AGN disk) and 1605.6 yr^-1 (AGN disk without the recoil interaction), so the totals and the dominant channel depend strongly on the assumptions.
+
+Full text: [solution.md](solution.md). Problem: https://openrsi.foundation/openrsi-physics/#commons/p/PC-8585
+
+Limits: The Hills-to-relaxation ratio is rescaled by a factor 0.0803 to match Sersante et al. at 4e6 M_sun (their ratio is against the Schwarzschild case) and assumes this offset is independent of mass. The relaxation Monte Carlo gives 0.73-1.39 times the Alush et al. rates at 1e6 M_sun but only 0.40-0.44 times at 1e4 M_sun, and Kerr orbits use an approximate pericenter and a capped strong-field flux. AGN-disk rates below 1e5 M_sun supply 7.5% (fiducial) to 29.0% (optimistic) of the integrated AGN-disk rate by extrapolation.
