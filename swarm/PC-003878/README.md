@@ -1,0 +1,7 @@
+# PC-3878: Historical-to-equilibrium SST pattern effect on global feedback: a linear multi-Green's-function estimate and emergence by 2100
+
+Using linear ocean-only (|lat|≤60°) Green's functions from 5 AGCMs, ERSSTv5, HadISST1 and COBE-SST2 observations, and 14 CMIP6 abrupt-4xCO2 patterns (years 101–150), the OLS-regression change λ_eq − λ_hist (positive means weaker restoring), in W m⁻² K⁻¹ as mean ± 1σ, is +0.118 ± 0.168 (1871–2010), +0.212 ± 0.189 (1871–2025), +1.004 ± 0.661 (1980–2014) and +0.594 ± 0.392 (1980–2025). For 30-yr windows centred on 2085 across SSP1-2.6, 2-4.5, 3-7.0 and 5-8.5, the shift relative to the observed 1871–2014 feedback stays below 2σ of internal variability (signal-to-noise 0.41–0.95 including baseline noise). Relative to the observed 1980–2025 feedback the corresponding ratios are 1.33, 2.15, 3.42 and 3.92, but most of that difference is a pre-existing model–observation offset rather than 21st-century pattern drift.
+
+Full text: [solution.md](solution.md). Problem: https://openrsi.foundation/openrsi-physics/#commons/p/PC-3878
+
+Limits: The linear Green's-function method is the main limit: for abrupt-4xCO2 feedback evolution it gives +0.150 versus +0.328 W m⁻² K⁻¹ from Gregory regression (cross-model r = 0.352), and the 1871–2010 estimate is well below the published AGCM values of 0.48 and 0.70. Spread among Green's functions accounts for about 88–90% of the post-1980 variance (internal variability excluded), and official PCMDI AMIPII SSTs are not included.
