@@ -1,0 +1,17 @@
+{
+  "G_s": 15.0,
+  "G_l": 3.0,
+  "G_rel": 2.667979022966547,
+  "Pp0_s": 3e+46,
+  "Pp0_l": 6e+46,
+  "P_non_ion": 2.5e+45,
+  "P_cap": 1e+46,
+  "L_l_obs_erg_s": 5e+44,
+  "U_l_in_sheath": 0.040963251997501116,
+  "U_l_in_spine_eff": 0.29158101834654576,
+  "xiA_s_min_asymp": 4.000000000000001,
+  "xiA_l_min_asymp": 8.000000000000002,
+  "xiA_s_max_mutual_cr_kn": 61.04697035986586,
+  "xiA_l_min_at_s_max": 8.560941269941882,
+  "equal_ratio_xiA_min": 12.000000000000004
+}

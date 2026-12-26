@@ -1,0 +1,7 @@
+# PC-11257: Conditional bounds on the blazar lepton-to-ion ratio from jet power, Compton drag and circular polarization
+
+Assuming one-zone leptonic SED fits, cold ions and stated lobe, MAD and BLR priors, bounds are computed on ξ/A (ξ = comoving (e⁻+e⁺)/ion number ratio, A = ion mass number) for 30 LSP and 324 Fermi-LAT blazars: at duty cycle 1, published LSP powers exceed the two-sided lobe-power limit even for a pure pair jet in 23/30 (Godfrey-Shabala 2013), 14/30 (Willott, f_W=10) and 24/30 (Ineson inverse-Compton) sources. Among 241 FSRQs, the P_jet ≤ 14 L_disk ceiling gives a pair-requiring lower bound for 17, no constraint beyond ξ/A = 1 for 207 and no feasible value for 17, and 127 have a window between this bound and a Compton-rocket drag upper limit (H and He II BLR photons, matter inertia only).
+
+Full text: [solution.md](solution.md). Problem: https://openrsi.foundation/openrsi-physics/#commons/p/PC-11257
+
+Limits: In 28/30 rows, Kang et al.'s Table 2 powers appear to omit a 1/(1+z) factor in the radius; correcting this under two alternative assumptions changes the infeasible counts to 7 or 17 (Godfrey-Shabala), 6 or 8 (Willott) and 11 or 15 (Ineson inverse-Compton) of 30. Results depend strongly on the model: no LSP source has a feasible window inside a spherical BLR (at half the BLR radius), and optical circular polarization is firmly constraining mainly for high-magnetic-field hadronic fits.

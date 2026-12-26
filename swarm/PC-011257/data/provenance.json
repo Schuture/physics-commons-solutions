@@ -1,0 +1,73 @@
+{
+  "prepared_utc": "2026-12-26",
+  "sources": {
+    "kang2014": {
+      "citation": "Kang, Chen & Wu (2014), ApJS 215, 5 (arXiv:1409.3233)",
+      "url": "https://arxiv.org/html/1409.3233",
+      "output_csv": "kang2014_lsp30.csv",
+      "sha256": "0a58b74dc2b8942c9dc491f8e4c5805cb09f0b82315667ba9a6e89947bd7e951",
+      "n_rows": 30,
+      "notes": "Parsed directly from HTML Tables 1 & 2 (IR-torus one-zone fits). All P_k in Table 2 are ONE-SIDED (Eq. 2: pi R^2 Gamma^2 c U'_k), while P_jet^151 (Eq. 7) calibrates TWO-SIDED lobe power."
+    },
+    "rodrigues2024": {
+      "citation": "Rodrigues et al. (2024), A&A 681, A119 (arXiv:2307.13024)",
+      "url": "https://raw.githubusercontent.com/xrod/lephad-blazars/bc3731f2a59ac58c68a82698c28df9b32e442ec0/model_parameters.csv",
+      "git_commit": "bc3731f2a59ac58c68a82698c28df9b32e442ec0",
+      "commit_date": "2024-07-15T11:12:43Z",
+      "output_csv": "rodrigues2024_324_clean.csv",
+      "sha256": "4b924efba9849dcfc55e8c3fa19670fc7e877795c71fb09ed1229972acddf5e2",
+      "n_rows": 324,
+      "upstream_bugs_flagged": [
+        "Fermi Name column is identical across all 324 rows (['3FGL J2036.8-2830']); dropped and keyed on CGRABS Name (324 unique).",
+        "README states BLR Radius units are [erg/s] (typo for [cm]; values ~1e17 cm)."
+      ]
+    },
+    "liodakis_cp": {
+      "citations": [
+        "Liodakis, Blinov, Potter & Rieger (2022a), MNRASL (doi:10.1093/mnrasl/slab118, arXiv:2110.11434)",
+        "Liodakis et al. (2024), A&A Letters (arXiv:2311.03450)"
+      ],
+      "sources": {
+        "3C 279": {
+          "mjd": 59316.519,
+          "band": "R",
+          "nu_obs_Hz": 468000000000000.0,
+          "Pi_l": 0.3146,
+          "Pi_l_err": 0.0042,
+          "Pi_c_val": -0.0004,
+          "Pi_c_err": 0.003,
+          "Pi_c_2sig": 0.0064,
+          "Pi_c_3sig": 0.0094,
+          "delta_lit": 18.3,
+          "delta_lit_err": 1.9
+        },
+        "PKS 1510-089": {
+          "mjd": 59312.645,
+          "band": "R",
+          "nu_obs_Hz": 468000000000000.0,
+          "Pi_l": 0.0707,
+          "Pi_l_err": 0.0051,
+          "Pi_c_val": -0.0052,
+          "Pi_c_err": 0.0037,
+          "Pi_c_2sig": 0.0126,
+          "Pi_c_3sig": 0.0163,
+          "delta_lit": 35.3,
+          "delta_lit_err": 4.6
+        },
+        "S4 0954+65": {
+          "mjd": 59737.8737,
+          "band": "z-SDSS",
+          "nu_obs_Hz": 328000000000000.0,
+          "Pi_l": 0.309,
+          "Pi_l_err": 0.005,
+          "Pi_c_val": 0.0,
+          "Pi_c_err": null,
+          "Pi_c_3sig": 0.00184,
+          "delta_lit": 11.6,
+          "delta_lit_ep": 11.1,
+          "delta_lit_em": 5.5
+        }
+      }
+    }
+  }
+}
