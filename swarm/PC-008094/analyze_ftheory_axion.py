@@ -1,44 +1,31 @@
 #!/usr/bin/env python3
-"""
-Reproducible analysis for PC-008094:
-"Suppressed axion-nucleon cooling couplings from an F-theory compactification"
+"""Numerical companion to PC-008094 (partial result).
 
-Parts:
-  1. Pure closed-string C_4 axion in weakly curved F-theory (no Stuckelberg/open-string mixing):
-     - Exact verification of K^{ab} = 4 (tau_a tau_b - V t_{ab}) and the curve-derivative identity
-       sum_b r_b d(ln t_C)/dtau_b = (-D_3.C + tau_3 t_C/(2V)) / (t_C (-t_{33} + tau_3^2/V))
-     - Analytic bounds for P^2 and Hirzebruch F_n surfaces (with -D_3|_{D_3} nef)
-     - Systematic scan of (4,6)-free smooth toric threefolds (blow-ups of P^3) with convergence
-       table across h^{1,1} bins and sample sizes, separating strictly-negative NHCs,
-       mixed-normal-bundle NHCs, and mixed tuned-SU(3) candidate divisors.
-  2. Exact 4-stack U(3)_a x U(2)_b x U(1)_c x U(1)_d orientifold/F-theory quiver realization
-     of the M1 astrophobic QCD axion (arXiv:1712.04940):
-     - Complete chiral spectrum, exact RR chirality tadpoles, all 64 mixed cubic anomalies,
-       non-Abelian and gravitational anomalies, homological masslessness of U(1)_Y,
-       exact gauge invariance of all SM Yukawas (no texture zeros) and forbidden mu terms,
-       exact matter parity Z_2^M, and neutrino seesaw via vector-like (S_cd, Sbar_cd).
-     - Exact 5-axion (theta_a, theta_b, theta_c, theta_d, alpha_Phibar) mixing (with anomaly-free
-       U(1)_{3(B-L)} eating an orthogonal orientifold-odd C_2/B_2 axion, cf. arXiv:1107.3842):
-       open-string fraction w_open, QCD axion decay constant f_a and mass m_a, and residual
-       ALP couplings to nucleons, electrons, and photons across benchmark hierarchies.
-     - 1-loop SM/MSSM gauge coupling running (with 4HDM contribution) and E3 instanton quality.
-  3. Low-energy matching, finite-density in-medium nucleon couplings, and SN1987A cooling:
-     - 1-loop top-Yukawa RG running from f_a to 2 GeV (arXiv:2410.04613; cross-checked w/ 1511.02867)
-     - Vacuum HBChPT couplings c_p, c_n (FLAG 2024 inputs + 1511.02867 cross-check)
-     - Finite-density couplings (c_p)_n, (c_n)_n for n/n_0 in [0, 2] using Park et al. (HBChPT)
-       and constant/Dominguez-like g_A(n) comparison, kappa in [-0.3, 0.3]
-     - SN1987A luminosity suppression ratios (vacuum, proxy PNS radial profile, residual pion
-       and residual ALP emission) + HB/CAST g_{agamma}, 1-loop g_{ae}, K+->pi+ a, mu->e gamma a.
+1. Closed-string metric identities and a sampled toric scan.
+2. Local four-stack charge checks, gauge running, E3 scales and a diagonal
+   five-phase model. Kinetic data and the singlet VEV are inputs.
+3. Shared QCD axion and ALP_1 top-Yukawa matching. The derivative-coupling
+   diagnostics and the separate arXiv:2410.19902v2 rescaling use different
+   normalizations. They are never added to infer a cooling bound.
 
-Single-core execution (<10 s, <200 MB RAM):
-  OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 NUMEXPR_NUM_THREADS=1 \
-    python3 submission/PC-008094/analyze_ftheory_axion.py
+Run with Python 3, NumPy and SciPy as described in solution.md, section 5.
 """
+import argparse
 import json
 import math
-import os
+from pathlib import Path
+import warnings
+
 import numpy as np
-from scipy.optimize import linprog
+from scipy.optimize import OptimizeWarning, brentq, linprog as scipy_linprog
+
+
+def linprog(*args, **kwargs):
+    """Pass a single-thread limit to HiGHS even when SciPy does not expose it."""
+    with warnings.catch_warnings():
+        warnings.filterwarnings("ignore", "Unrecognized options detected.*threads", OptimizeWarning)
+        return scipy_linprog(*args, options={"threads": 1}, **kwargs)
+
 
 OUT = {}
 
@@ -109,7 +96,9 @@ def build_toric_ops(rays, cones):
     Q = np.zeros((n, h11))
     Q[free, np.arange(h11)] = 1.0
     Q[c0, :] = -np.linalg.inv(R[c0].T) @ R[free].T
-    assert np.max(np.abs(Q.T @ R)) < 1e-10
+    assert np.max(np.abs(Q - np.rint(Q))) < 1e-9
+    Q = np.rint(Q)
+    assert np.all(Q.T @ R == 0)
     faces = {}
     for c in cones:
         det = round(np.linalg.det(R[list(c)]))
@@ -124,6 +113,11 @@ def build_toric_ops(rays, cones):
         A = np.column_stack([R[a], R[b]])
         sol, _, _, _ = np.linalg.lstsq(A, R[c] + R[d], rcond=None)
         assert np.max(np.abs(A @ sol - (R[c] + R[d]))) < 1e-9
+        # A smooth cone has a unimodular ray triple. Restore the integral
+        # relation and check it before using the sign of an intersection.
+        assert np.max(np.abs(np.rint(sol) - sol)) < 1e-9
+        sol = np.rint(sol)
+        assert np.all(A @ sol == R[c] + R[d])
         row = np.zeros(n)
         row[c] += 1.0
         row[d] += 1.0
@@ -152,7 +146,49 @@ def build_toric_ops(rays, cones):
 
     return R, Q, free, W, WB, wall_info, eval_x
 
-def run_part1():
+def sample_blowups(rng, rays, cones, F, G):
+    """Original sampling rule. Set iteration in this generator can depend
+    on Python version, so the default run replays the archived accepted moves.
+    Each move is a pair of ray indices (curve) or a cone index (point).
+    """
+    moves = []
+    target_steps = int(rng.choice([6, 10, 14, 18, 22, 26, 30]))
+    for _ in range(target_steps):
+        faces = list(set(tuple(sorted([c[(k + 1) % 3], c[(k + 2) % 3]]))
+                         for c in cones for k in range(3)))
+        for _ in range(30):
+            if rng.random() < 0.78:
+                weights = np.array([1.0 + 0.4 * (a + b) for a, b in faces])
+                weights /= weights.sum()
+                move = list(faces[int(rng.choice(len(faces), p=weights))])
+                r2, c2 = blowup_curve(rays, cones, move)
+            else:
+                move = [int(rng.integers(len(cones)))]
+                r2, c2 = blowup_point(rays, cones, move[0])
+            ok, F2, G2 = check_46_free(F, G, r2[-1], c2, np.array(r2, dtype=np.int32))
+            if ok:
+                rays, cones, F, G = r2, c2, F2, G2
+                moves.append(move)
+                break
+        else:
+            break
+    return moves
+
+
+def replay_blowups(moves, rays, cones, F, G):
+    for move in moves:
+        if len(move) == 2:
+            assert sum(set(move).issubset(c) for c in cones) == 2
+            rays, cones = blowup_curve(rays, cones, move)
+        else:
+            assert len(move) == 1 and 0 <= move[0] < len(cones)
+            rays, cones = blowup_point(rays, cones, move[0])
+        ok, F, G = check_46_free(F, G, rays[-1], cones, np.array(rays, dtype=np.int32))
+        assert ok
+    return rays, cones, F, G
+
+
+def run_part1(verify_paths=False):
     print("=" * 72)
     print("PART 1: PURE CLOSED-STRING C_4 AXION — EXACT IDENTITY & TORIC SCAN")
     print("=" * 72)
@@ -196,39 +232,26 @@ def run_part1():
     print(f"Identity checks (2-blowup P^3): |M-M_num|={M_err:.2e}, "
           f"rel|K^-1-exact|={Kinv_err:.2e}, max|R_num-R_ana|={max_id_err:.2e}")
 
-    # 1b. Scan 400 biased Tree-like (4,6)-free smooth toric 3-folds across h^{1,1} = 5..30
-    rng = np.random.default_rng(2026)
-    n_trials = 400
+    # 1b. Same biased sample of toric fans used for the original scan.
+    histories = json.loads(Path(__file__).with_name("toric_paths.json").read_text(encoding="utf-8"))
+    n_trials = len(histories)
+    assert n_trials == 400
+    if verify_paths:
+        rng = np.random.default_rng(2026)
+        for trial, moves in enumerate(histories):
+            regenerated = sample_blowups(rng, base_rays, base_cones, F0, G0)
+            assert regenerated == moves, f"Sample changed at trial {trial}, see section 5"
+        print("All 400 histories regenerated from seed 2026.")
     n_valid = 0
+    lp_audit = None
     neg_nhc_curves = []     # (h11, R_max, tau_at_max, dc, min_mtdd)
     neg_nhc_tip_R = []      # (h11, R_asym, tau_d)
     mixed_nhc_info = []     # (h11, (of,og), min_tau_at_eps025, max_R_if_tau45)
     mixed_tun_tau45 = []    # (h11, trial, d, tau_d, V, max_R, dc, tc, tau_j)
     per_trial_meta = []     # (trial_idx, h11, n_neg_nhc, maxR_neg_nhc_lp, maxR_neg_nhc_tip, n_mix_nhc)
 
-    for trial in range(n_trials):
-        rays, cones = list(base_rays), list(base_cones)
-        F, G = F0, G0
-        target_steps = int(rng.choice([6, 10, 14, 18, 22, 26, 30]))
-        for step in range(target_steps):
-            faces = list(set(tuple(sorted([c[(k + 1) % 3], c[(k + 2) % 3]]))
-                             for c in cones for k in range(3)))
-            moved = False
-            for _ in range(30):
-                if rng.random() < 0.78:
-                    weights = np.array([1.0 + 0.4 * (a + b) for a, b in faces])
-                    weights /= weights.sum()
-                    f = faces[int(rng.choice(len(faces), p=weights))]
-                    r2, c2 = blowup_curve(rays, cones, f)
-                else:
-                    r2, c2 = blowup_point(rays, cones, int(rng.integers(len(cones))))
-                ok, F2, G2 = check_46_free(F, G, r2[-1], c2, np.array(r2, dtype=np.int32))
-                if ok:
-                    rays, cones, F, G = r2, c2, F2, G2
-                    moved = True
-                    break
-            if not moved:
-                break
+    for trial, moves in enumerate(histories):
+        rays, cones, F, G = replay_blowups(moves, base_rays, base_cones, F0, G0)
         R, Q, free, W, WB, wall_info, eval_x = build_toric_ops(rays, cones)
         h11 = len(free)
         if h11 < 5:
@@ -258,6 +281,9 @@ def run_part1():
             ea = np.zeros(h11); ea[a] = 1.0
             T_lin[:, a] = np.diag(eval_x(ea)[1])
 
+        # The coefficients of -t_dd are intersection numbers in an integral basis.
+        assert np.max(np.abs(T_lin - np.rint(T_lin))) < 1e-8
+        T_lin = np.rint(T_lin)
         t_neg_nhc = 0
         t_mix_nhc = 0
         t_maxR_lp = 0.0
@@ -269,6 +295,21 @@ def run_part1():
                 continue  # check tuned mixed divisors on first 180 trials for speed
             res_min = linprog(-T_lin[d], A_ub=-WB, b_ub=-np.ones(len(WB)),
                               bounds=(None, None), method="highs")
+            # A finite minimum or a reported unbounded objective can be used.
+            # Do not silently classify numerical failures as mixed divisors.
+            assert res_min.status in (0, 3), (trial, d, res_min.message)
+            if (trial, d) == (232, 9):
+                # This particular LP returned a numerical failure with the
+                # unrounded wall matrix. Export integer primal/dual witnesses.
+                W_int = WB.astype(np.int64)
+                obj = -T_lin[d].astype(np.int64)
+                x_int = np.rint(res_min.x).astype(np.int64)
+                y_int = -np.rint(res_min.ineqlin.marginals).astype(np.int64)
+                assert np.min(W_int @ x_int) >= 1 and np.min(y_int) >= 0
+                assert np.array_equal(W_int.T @ y_int, obj)
+                assert x_int @ obj == y_int.sum()
+                lp_audit = {"trial": trial, "divisor": d, "primal": x_int.tolist(),
+                            "dual": y_int.tolist(), "minimum": int(y_int.sum())}
             strict_neg = res_min.success and res_min.fun >= 1e-6
             adj_idx = [idx for idx, ((a, b), _, _) in enumerate(wall_info) if d == a or d == b]
 
@@ -283,11 +324,15 @@ def run_part1():
                     Rt = (-dc) / (cvols[idx] * mt_dd_tip)
                     neg_nhc_tip_R.append((h11, float(Rt), float(tau_all[d])))
                     t_maxR_tip = max(t_maxR_tip, float(Rt))
-                    # Exact LP maximization of R = (-dc) / (t_C * (-t_dd)) at t_C = 1
+                    # LP restricted to t_C=1. This does not optimize off the slice.
                     res_c = linprog(-T_lin[d], A_ub=-WB, b_ub=-np.ones(len(WB)),
                                     A_eq=WB[idx:idx + 1], b_eq=[1.0],
                                     bounds=(None, None), method="highs")
-                    if res_c.success and res_c.fun > 1e-6:
+                    assert res_c.status in (0, 2), (trial, d, idx, res_c.message)
+                    if res_c.success:
+                        assert res_c.fun > 1e-6
+                        assert np.min(WB @ res_c.x) >= 1 - 1e-7
+                        assert abs(WB[idx] @ res_c.x - 1) < 1e-7
                         Rl = float((-dc) / res_c.fun)
                         tau_c = float(eval_x(res_c.x)[2][d])
                         neg_nhc_curves.append((h11, Rl, tau_c, float(dc), float(res_c.fun)))
@@ -298,15 +343,18 @@ def run_part1():
                 res_eq = linprog(c_obj, A_ub=-WB, b_ub=-np.ones(len(WB)),
                                  A_eq=-T_lin[d:d + 1], b_eq=[0.25],
                                  bounds=(None, None), method="highs")
+                assert res_eq.status in (0, 2), (trial, d, res_eq.message)
                 if not res_eq.success:
                     continue
+                assert np.min(WB @ res_eq.x) >= 1 - 1e-7
+                assert abs(-T_lin[d] @ res_eq.x - 0.25) < 1e-7
                 ev = eval_x(res_eq.x)
                 tau_d = float(ev[2][d])
                 V_d = float(ev[4])
                 if is_nhc:
                     t_mix_nhc += 1
                     mixed_nhc_info.append((h11, (int(ord_f[d]), int(ord_g[d])), tau_d, V_d))
-                elif tau_d <= 45.0:
+                elif tau_d <= 45.0 + 1e-8:
                     maxR, maxR_ex, bc = 0.0, 0.0, None
                     for idx in adj_idx:
                         (a, b), _, sol = wall_info[idx]
@@ -321,16 +369,17 @@ def run_part1():
                                 maxR = Rr
                                 maxR_ex = Rr_ex
                                 bc = (int(j), float(dc), tc_val, float(ev[2][j]))
-                    if maxR > 1.0:
+                    if maxR > 1.0 + 1e-8:
                         mixed_tun_tau45.append((h11, trial, d, tau_d, V_d, maxR, maxR_ex, bc))
 
         per_trial_meta.append((trial, h11, t_neg_nhc, t_maxR_lp, t_maxR_tip, t_mix_nhc))
 
-    # Convergence table by h^{1,1} bin
+    assert n_valid == n_trials and lp_audit is not None
+    # Summary by h^{1,1} bin
     bins = [(5, 10), (11, 16), (17, 22), (23, 28), (29, 40)]
     conv_h11 = []
-    print(f"\nValid (4,6)-free smooth Kähler toric 3-folds: {n_valid}/{n_trials}")
-    print("h11_bin   n_base  n_neg_nhc  n_mix_nhc  maxR_tip  maxR_LP_K1  min_tau_mix_nhc")
+    print(f"\nSmooth toric trials passing the toric (4,6) and metric screens: {n_valid}/{n_trials}")
+    print("h11_bin   n_base  n_neg_nhc  n_mix_nhc  maxR_tip  maxR_slice  min_tau_mix_nhc")
     for lo, hi in bins:
         sub = [m for m in per_trial_meta if lo <= m[1] <= hi]
         if not sub:
@@ -363,20 +412,20 @@ def run_part1():
 
     # Tip-R distribution for strictly-negative NHCs
     tip_vals = np.array([x[1] for x in neg_nhc_tip_R])
-    tip_tau20 = np.array([x[1] for x in neg_nhc_tip_R if x[2] >= 20.0])
+    tip_tau20 = np.array([x[1] for x in neg_nhc_tip_R if x[2] >= 20.0 - 1e-8])
     lp_vals = np.array([x[1] for x in neg_nhc_curves])
-    lp_tau20 = np.array([x[1] for x in neg_nhc_curves if x[2] >= 20.0])
+    lp_tau20 = np.array([x[1] for x in neg_nhc_curves if x[2] >= 20.0 - 1e-8])
     print(f"\nStrictly-negative NHC curves at tip: count={len(tip_vals)}, "
           f"pct(50,95,99,100)={np.round(np.percentile(tip_vals, [50,95,99,100]), 4)}")
     if len(tip_tau20):
         print(f"  subset with tau_d >= 20: count={len(tip_tau20)}, max={tip_tau20.max():.4f}")
-    print(f"Strictly-negative NHC curves LP-max (t_C=1): count={len(lp_vals)}, "
+    print(f"Selected NHC curves on LP slice (t_C=1): count={len(lp_vals)}, "
           f"pct(50,95,99,100)={np.round(np.percentile(lp_vals, [50,95,99,100]), 4)}")
     if len(lp_tau20):
         print(f"  subset with tau_d >= 20: count={len(lp_tau20)}, max={lp_tau20.max():.4f}")
 
     # Mixed NHC summary
-    mix_le45 = [x for x in mixed_nhc_info if x[2] <= 45.0]
+    mix_le45 = [x for x in mixed_nhc_info if x[2] <= 45.0 + 1e-8]
     print(f"\nMixed-normal-bundle NHCs at -t_dd=0.25: total={len(mixed_nhc_info)}, "
           f"tau_d <= 45: {len(mix_le45)}, "
           f"min tau_d={min(x[2] for x in mixed_nhc_info):.2f}" if mixed_nhc_info else "none")
@@ -392,23 +441,31 @@ def run_part1():
     alpha3_max = 1.0 / 19.9         # M_SUSY=1e4, mu=4e9 (our 1-loop RG below)
     c4_bulk_bound_246 = alpha3_low_msusy / math.pi  # lambda_u = lambda_d = 1
     c4_bulk_bound_199 = alpha3_max / math.pi
-    c4_curve_neg_nhc_bound = 1.0 / math.pi          # R <= 1, gamma_q <= 1 (4 Weyl quarks)
-    print(f"\nPure C_4 axial coupling upper bounds (C_auu^0 + C_add^0):")
+    c4_curve_R_le_one = 1.0 / math.pi          # R <= 1, gamma_q <= 1 (4 Weyl quarks)
+    print(f"\nPure C_4 leading large-volume scales (C_auu^0 + C_add^0):")
     print(f"  Bulk/single-cycle (lambda<=1, tau_3=24.6): <= {c4_bulk_bound_246:.4f}")
     print(f"  Bulk/single-cycle (lambda<=1, tau_3=19.9): <= {c4_bulk_bound_199:.4f}")
-    print(f"  Curve-localized on strictly-neg NHC (R<=1, gamma<=1): <= {c4_curve_neg_nhc_bound:.4f}")
-    print(f"  Curve-localized on strictly-neg NHC with tau_3>=20 (R_max={lp_tau20.max() if len(lp_tau20) else 0:.4f}): "
+    print(f"  Curve-localized in the analytic cases (R<=1, gamma<=1): <= {c4_curve_R_le_one:.4f}")
+    print(f"  Illustrative scale for sampled LP points with tau_3>=20 (R_max={lp_tau20.max() if len(lp_tau20) else 0:.4f}): "
           f"<= {(lp_tau20.max() if len(lp_tau20) else 0)/math.pi:.4f}")
 
     OUT["part1"] = {
         "n_trials": n_trials,
         "n_valid": n_valid,
+        "lp_audit": lp_audit,
         "identity_M_err": M_err,
         "identity_Kinv_rel_err": float(Kinv_err),
         "identity_R_err": float(max_id_err),
         "conv_h11": conv_h11,
         "conv_N": conv_N,
+        "n_neg_nhc": sum(m[2] for m in per_trial_meta),
         "n_neg_nhc_curves_tip": int(len(tip_vals)),
+        "neg_nhc_tip_median": float(np.median(tip_vals)),
+        "n_neg_nhc_curves_lp": int(len(lp_vals)),
+        "neg_nhc_lp_median": float(np.median(lp_vals)),
+        "neg_nhc_lp_p95": float(np.percentile(lp_vals, 95)),
+        "lp_scope": "Minimum of -t_dd restricted to t_C=1. Tau cuts apply to the returned points.",
+        "mixed_scope": "Minimum adjacent curve sum at -t_dd=0.25, not a minimization of tau_d.",
         "neg_nhc_tip_maxR": float(tip_vals.max()),
         "neg_nhc_tip_p95": float(np.percentile(tip_vals, 95)),
         "neg_nhc_tip_tau20_count": int(len(tip_tau20)),
@@ -429,12 +486,102 @@ def run_part1():
         ],
         "c4_bulk_bound_tau246": round(c4_bulk_bound_246, 5),
         "c4_bulk_bound_tau199": round(c4_bulk_bound_199, 5),
-        "c4_curve_neg_nhc_bound": round(c4_curve_neg_nhc_bound, 5),
+        "c4_curve_R_le_one": round(c4_curve_R_le_one, 5),
     }
 
 # ==============================================================================
-# PART 2: 4-STACK U(3)_a x U(2)_b x U(1)_c x U(1)_d M1 MODEL & 6-AXION SYSTEM
+# PART 2: 4-STACK U(3)_a x U(2)_b x U(1)_c x U(1)_d M1 MODEL & 5-AXION SYSTEM
 # ==============================================================================
+
+# Five phases (theta_a, theta_b, theta_c, theta_d, alpha_Phibar), diagonal metric.
+# (U(1)_{3(B-L)} eats an orthogonal orientifold-odd C_2/B_2 axion c_-.)
+# Rows are local shift vectors for a,b,c,d. Their first four columns
+# factorize the cubic anomaly tensor. The last is Q_I(Phi_bar).
+SHIFTS = np.array([[0, -9, 18, 0, 0],
+                   [2,  2,  0, -2, -2],
+                   [0,  0,  0, 0, 0],
+                   [0,  3, -6, 0, 0]], dtype=int)
+
+
+def solve_5axion(f3, fb, fc, fd, vphi, ms_val, label=""):
+    fs = np.array([f3, fb, fc, fd, vphi], dtype=float)
+    qa, qb = SHIFTS[:2]
+    gq = np.array([1, 0, 0, 0, 1], dtype=float)
+    assert abs(gq @ qb) < 1e-12 and abs(gq @ qa) < 1e-12
+    e1, e2 = qb * fs, qa * fs
+    gc = gq / fs
+    M = np.vstack([e1 / np.linalg.norm(e1), e2 / np.linalg.norm(e2),
+                   gc / np.linalg.norm(gc)])
+    _, _, Vt = np.linalg.svd(M)
+    V_alp = Vt[3:].T  # (5, 2)
+    f_a = 1.0 / np.linalg.norm(gc)
+    m_a_meV = 5.7e9 / f_a
+    w_open = float((gc * f_a / fs)[4] * f_a)
+    assert abs(w_open - f3**2 / (f3**2 + vphi**2)) < 1e-12
+    alp_ta = (V_alp / fs[:, None])[0, :]
+    alp_alpha = (V_alp / fs[:, None])[4, :]
+    alp_tb = (V_alp / fs[:, None])[1, :]
+    alp_tc = (V_alp / fs[:, None])[2, :]
+    alp_td = (V_alp / fs[:, None])[3, :]
+    # Gauge invariance: theta_em = (1/6)*theta_a + theta_b + (1/2)*(theta_c+theta_d) + (2/3)*alpha_Phibar
+    q_em = np.array([1.0 / 6.0, 1.0, 0.5, 0.5, 2.0 / 3.0], dtype=float)
+    assert abs(q_em @ qb) < 1e-12 and abs(q_em @ qa) < 1e-12
+    assert np.max(np.abs(M @ V_alp)) < 1e-14
+    assert np.linalg.norm(alp_ta + alp_alpha) < 1e-13 * np.linalg.norm(alp_alpha)
+    # ALP_1 carries the entire *residual* projection of alpha_Phibar.
+    aq = float(np.linalg.norm(alp_alpha))
+    # Independent analytic projection after removing the two gauge directions
+    # and the QCD direction. This check is sensitive at aq ~ 1e-9 GeV^-1.
+    S = f3**2 + vphi**2
+    H = fd**2 + 4*fb**2*fc**2 / (fb**2 + 4*fc**2)
+    assert math.isclose(aq**2, H / (S * (S + H)), rel_tol=1e-12)
+    u1 = alp_alpha / aq
+    u2 = np.array([-u1[1], u1[0]])
+    c_em_vec = (1.0 / 6.0) * alp_ta + alp_tb + 0.5 * (alp_tc + alp_td) + (2.0 / 3.0) * alp_alpha
+    assert np.linalg.norm(c_em_vec - (alp_tb + 0.5*(alp_tc + alp_td) + 0.5*alp_alpha)) < 1e-13 * aq
+    assert abs(alp_alpha @ u2) < 1e-13 * aq
+    tb = opt_tanb(w_open, PEAK_N, PEAK_Y)
+    uv_alp, ir_alp = m1_quarks(1.0, tb)
+    s2 = uv_alp[0]
+    Cp_alp, Cn_alp = alp_nucleons(tb)
+    Cp_pk, Cn_pk = alp_nucleons(tb, PEAK_N, PEAK_Y)
+    mp, me, alpha_em = M_N_GEV, M_E_GEV, ALPHA_EM
+    gap_res = mp * aq * abs(Cp_alp)
+    gan_res = mp * aq * abs(Cn_alp)
+    gN_rss = math.hypot(gap_res, gan_res)
+    # Electron coupling: under Option A (delta_e = s_beta^2), tree-level (-s_beta^2+delta_e)*alp_alpha=0!
+    # Residual is 1-loop photon-induced + direct C_4 Kahler (~m_e/(4pi*tau_b*f_b)).
+    g_ag1 = float((alpha_em / (2 * math.pi)) * abs(c_em_vec @ u1))
+    g_ag2 = float((alpha_em / (2 * math.pi)) * abs(c_em_vec @ u2))
+    gae_1l_1 = float((3 * alpha_em**2 / (4 * math.pi**2)) * abs(c_em_vec @ u1) * math.log(f_a / me) * me)
+    gae_noMix_1 = float(me * s2 * aq)
+    # Implied |t_II| = ms^2 / (2*pi*g_s^2*f_I^2) (with K_TTbar ~ 1/(4 V |t_II|), theta_YM = 2*pi*theta,
+    # L = -M_pl^2 K_TTbar (d theta)^2 = -0.5 [M_pl^2/(8 pi^2 V |t_II|)] (d theta_YM)^2, m_s = g_s M_pl/sqrt(4 pi V)).
+    t_imp = [round(ms_val**2 / (2 * math.pi * f**2), 1) for f in (f3, fb, fc, fd)]
+    E_over_N_eff = (1.0 / 6.0) * (1.0 - w_open) + (2.0 / 3.0) * w_open
+    print(f"  {label}: m_a={m_a_meV:5.1f} meV, w={w_open:.4f}, E/N_eff={E_over_N_eff:.4f}, "
+          f"g_N,res={gN_rss:.2e} (p={gap_res:.2e},n={gan_res:.2e}), "
+          f"gae_1l={gae_1l_1:.1e} [noMix={gae_noMix_1:.1e}], "
+          f"g_ag=({g_ag1:.2e}, {g_ag2:.2e}), |t_II|={t_imp}")
+    return {
+        "label": label, "f_input_GeV": [f3, fb, fc, fd, vphi],
+        "ms_GeV": ms_val, "volume": (2.435e18/ms_val)**2 / (4*math.pi),
+        "t_II_implied": t_imp,
+        "f_a_GeV": float(f_a), "m_a_meV": float(m_a_meV), "w_open": w_open,
+        "E_over_N_eff": E_over_N_eff, "tanb": tb,
+        "aq_ALP1_GeVinv": aq,
+        "ALP1_UV_udst": list(uv_alp), "ALP1_2GeV_uds": list(ir_alp),
+        "Cp_ALP1_vac": Cp_alp, "Cn_ALP1_vac": Cn_alp,
+        "Cp_ALP1_peak": Cp_pk, "Cn_ALP1_peak": Cn_pk,
+        "g_ap_res": gap_res, "g_an_res": gan_res,  # magnitudes as in the original table
+        "g_N_rss_res": gN_rss,
+        "g_N_rss_res_peak": mp*aq*math.hypot(Cp_pk, Cn_pk),
+        "g_ae_res_1loop": float(f"{gae_1l_1:.3e}"),
+        "g_ae_res_noMix": float(f"{gae_noMix_1:.3e}"),
+        "g_agamma_ALP1_GeVinv": float(f"{g_ag1:.3e}"),
+        "g_agamma_ALP2_GeVinv": float(f"{g_ag2:.3e}"),
+    }
+
 
 def run_part2():
     print("\n" + "=" * 72)
@@ -467,7 +614,7 @@ def run_part2():
     c_Y = np.array([1.0 / 6.0, 0.0, -0.5, 0.5])
     c_BL = np.array([1.0, 0.0, 0.0, 3.0]) # 3(B-L) = Q_a + 3 Q_d
 
-    # 2a. Exact chirality tadpoles
+    # 2a. Local chiral-index conditions, not global tadpole equations.
     tadpoles = {}
     for idx, (nm, N) in enumerate(zip(unames, N_vec)):
         fnet, nA = 0, 0
@@ -483,7 +630,7 @@ def run_part2():
         val = fnet + (N - 4) * nA
         tadpoles[nm] = {"fund_net": fnet, "n_A": nA, "total": val}
         assert val == 0, f"Tadpole failed for {nm}: {val}"
-    print("RR chirality tadpoles (all ZERO):", tadpoles)
+    print("Local chiral-index checks:", tadpoles)
 
     # 2b. Exact anomalies (SU(3)^3, SU(N_J)^2 U(1)_I, U(1)_I U(1)_J^2, U(1)_I U(1)_J U(1)_K, grav^2 U(1)_I)
     a333 = sum(f[1] * f[3] * (1 if f[4] > 0 else -1) for f in fields if f[2] == 3)
@@ -502,13 +649,22 @@ def run_part2():
         for J in range(2):
             if I != J:
                 assert abs(A_ab2[I, J] / (2 * N_vec[J]) - A_nonab[I, J]) < 1e-12
-    # Distinct triple anomalies = 0
+    # Compute all ordered Abelian triples directly as integers. In particular,
+    # a diagonal (I,I,I) entry has three equal contributions to the polynomial.
+    assert np.array_equal(SHIFTS[:, :2], -2*A_nonab)
+    assert np.array_equal(SHIFTS[:, 4], np.array(fields[-1][4:]))
+    tensor = np.zeros((4, 4, 4), dtype=int)
     for I in range(4):
-        for J in range(I + 1, 4):
-            for K in range(J + 1, 4):
-                assert sum(f[1] * f[2] * f[3] * f[4 + I] * f[4 + J] * f[4 + K] for f in fields) == 0
-    # U(1)_Y AND U(1)_{3(B-L)} anomaly-free (vanishing GS shift on all C_4 axions!)
+        for J in range(4):
+            for K in range(4):
+                tensor[I,J,K] = sum(f[1]*f[2]*f[3]*f[4+I]*f[4+J]*f[4+K] for f in fields)
+                predicted = -sum(N_vec[j]*SHIFTS[i,j]
+                                 for i,j,k in ((I,J,K), (J,K,I), (K,I,J)) if j == k)
+                assert tensor[I,J,K] == predicted
+    # The cubic polynomial vanishes on the span of Y and 3(B-L). Mixed
+    # triangles involving the massive Abelian directions need not vanish.
     for cname, cvec in [("U(1)_Y", c_Y), ("U(1)_{3(B-L)}", c_BL)]:
+        assert np.allclose(cvec @ SHIFTS, 0)
         assert np.allclose(cvec @ A_nonab, 0.0)
         assert np.allclose(cvec @ A_ab2, 0.0)
         assert abs(cvec @ A_grav) < 1e-12
@@ -533,8 +689,8 @@ def run_part2():
         else:
             E_pq += f[1] * f[2] * (Y**2) * Qb
     assert abs(E_pq / N_pq - 2.0 / 3.0) < 1e-12
-    print(f"All 64 mixed anomalies factorize; U(1)_Y & U(1)_{{3(B-L)}} 100% anomaly-free; "
-          f"q_c=0, q_d=-q_a/3; N_PQ={N_pq:+.1f}, E_PQ={E_pq:+.4f}, E/N={E_pq/N_pq:.6f} (=2/3)")
+    print(f"Checked 64 cubic tensor entries and vanishing Y and 3(B-L) shifts in this sector. "
+          f"N_PQ={N_pq:+.1f}, E_PQ={E_pq:+.4f}, E/N={E_pq/N_pq:.6f}")
     print(f"A_nonab (33,22):\n{A_nonab}\nA_ab2/(2N):\n{A_ab2 / (2 * np.array(N_vec))[None, :]}\nA_grav: {A_grav}")
 
     # 2c. Exact gauge invariance of all Yukawas + mu terms + forbidden operators
@@ -567,7 +723,22 @@ def run_part2():
         par = (-1) ** (qa + 3 * qd_)
         expected = -1 if nm in {"Q_12", "Q_3", "u_c", "d_c", "L_12", "L_3", "e_c", "nu_c"} else +1
         assert par == expected, f"Parity mismatch for {nm}: {par}"
-    print("All 11 allowed operators exact zero-charge; all 7 forbidden operators blocked; Z_2^M exact.")
+    print("11 allowed and 7 forbidden charge sums checked, along with matter parity.")
+
+    # Verify that the matter charges actually give the axial UV inputs of
+    # m1_quarks. The coefficients are affine functions of sin^2(beta).
+    def axial_before_mixing(left, right_c, tanb):
+        d = (1.0 - tanb**2) / (1.0 + tanb**2)
+        effective = np.array([0., 1., 0., 0.]) - 2*d*c_Y
+        return float((qd[left] + qd[right_c]) @ effective / (2*N_pq))
+
+    for tanb in (0.5, 1.0, 2.5):
+        from_fields = [axial_before_mixing(l, r, tanb) for l, r in
+                       [("Q_12", "u_c"), ("Q_12", "d_c"), ("Q_12", "d_c"), ("Q_3", "u_c")]]
+        assert np.allclose(from_fields, m1_quarks(1.0, tanb)[0], rtol=0, atol=1e-14)
+        assert abs(axial_before_mixing("Q_3", "d_c", tanb) + from_fields[0]) < 1e-14
+        assert abs(axial_before_mixing("L_12", "e_c", tanb) + from_fields[0]) < 1e-14
+        assert abs(axial_before_mixing("L_3", "e_c", tanb) - from_fields[1]) < 1e-14
 
     # 2d. 1-loop gauge coupling running (incl. 4HDM: 2 pairs of (H_u, H_d) in MSSM or 4 doublets in SM)
     MZ = 91.1876
@@ -595,88 +766,17 @@ def run_part2():
     m_s_bench = M_pl / math.sqrt(4 * math.pi * V_bench)
     Lambda_QCD4 = (0.0755) ** 4
     print(f"\nBenchmark N~8,791: V={V_bench:.1e}, m_s={m_s_bench:.2e} GeV")
+    def e3_amplitude(tau):
+        return (8 * math.pi * tau / (128.0 * V_bench**2)) * (M_pl**4) * math.exp(-2 * math.pi * tau)
+
+    tau_equal = brentq(lambda t: e3_amplitude(t)/Lambda_QCD4 - 1, 16, 17)
     e3_table = []
-    for tau in [16.0, 17.0, 18.0, 20.0, 21.0, 22.0, 22.8, 25.0, 67.0]:
-        lam4 = (8 * math.pi * tau / (128.0 * V_bench**2)) * (M_pl**4) * math.exp(-2 * math.pi * tau)
+    for tau in [16.0, 17.0, 18.0, 20.0, 21.0, 22.0, 22.8, 22.82, 25.0, 67.0]:
+        lam4 = e3_amplitude(tau)
         ratio = lam4 / Lambda_QCD4
         print(f"  tau={tau:4.1f}: Lambda_E3^4={lam4:.2e} GeV^4, ratio/Lambda_QCD^4={ratio:.2e}")
         e3_table.append({"tau": tau, "Lambda_E3_4_GeV4": float(f"{lam4:.3e}"),
                          "ratio_to_QCD": float(f"{ratio:.3e}")})
-
-    # 2e. Exact 5-axion (theta_a, theta_b, theta_c, theta_d, alpha_Phibar) diagonalization
-    # (U(1)_{3(B-L)} eats an orthogonal orientifold-odd C_2/B_2 axion c_-.)
-    # Eaten C_4/open generators:
-    #   q_b = (+2, +2,   0, -2, -2)  [U(1)_b, from -2*A_{b,J} and Q_b(Phi_bar)=-2]
-    #   q_a = ( 0, -9, +18,  0,  0)  [U(1)_a, from -2*A_{a,J}; note q_d = -q_a/3]
-    # QCD potential direction (gauge-invariant!): g_QCD = (1, 0, 0, 0, +1)!
-    # Check: g_QCD . q_b = 2 - 2 = 0; g_QCD . q_a = 0!
-    def solve_5axion(fa, fb, fc, fd, vphi, ms_val, label=""):
-        fs = np.array([fa, fb, fc, fd, vphi], dtype=float)
-        qb = np.array([2, 2, 0, -2, -2], dtype=float)
-        qa = np.array([0, -9, 18, 0, 0], dtype=float)
-        gq = np.array([1, 0, 0, 0, 1], dtype=float)
-        assert abs(gq @ qb) < 1e-12 and abs(gq @ qa) < 1e-12
-        e1, e2 = qb * fs, qa * fs
-        gc = gq / fs
-        M = np.vstack([e1 / np.linalg.norm(e1), e2 / np.linalg.norm(e2),
-                       gc / np.linalg.norm(gc)])
-        _, _, Vt = np.linalg.svd(M)
-        V_alp = Vt[3:].T  # (5, 2)
-        f_a = 1.0 / np.linalg.norm(gc)
-        m_a_meV = 5.7e9 / f_a
-        w_open = float((gc * f_a / fs)[4] * f_a)
-        assert abs(w_open - fa**2 / (fa**2 + vphi**2)) < 1e-12
-        alp_ta = (V_alp / fs[:, None])[0, :]
-        alp_alpha = (V_alp / fs[:, None])[4, :]
-        alp_tb = (V_alp / fs[:, None])[1, :]
-        alp_tc = (V_alp / fs[:, None])[2, :]
-        alp_td = (V_alp / fs[:, None])[3, :]
-        # Gauge invariance: theta_em = (1/6)*theta_a + theta_b + (1/2)*(theta_c+theta_d) + (2/3)*alpha_Phibar
-        q_em = np.array([1.0 / 6.0, 1.0, 0.5, 0.5, 2.0 / 3.0], dtype=float)
-        assert abs(q_em @ qb) < 1e-12 and abs(q_em @ qa) < 1e-12
-        assert np.allclose(alp_ta, -alp_alpha)
-        # Rotate 2D ALP basis so ALP_1 carries 100% of alpha_Phibar and ALP_2 is purely closed-string
-        aq = float(np.linalg.norm(alp_alpha))
-        u1 = alp_alpha / aq
-        u2 = np.array([-u1[1], u1[0]])
-        c_em_vec = (1.0 / 6.0) * alp_ta + alp_tb + 0.5 * (alp_tc + alp_td) + (2.0 / 3.0) * alp_alpha
-        assert np.allclose(c_em_vec, alp_tb + 0.5 * (alp_tc + alp_td) + 0.5 * alp_alpha)
-        # Residual ALP_1 nucleon couplings (no gluon coupling! M1 at tanb=1.19)
-        s2, c2 = 0.5861, 0.4139
-        Cp_alp = 0.847 * s2 - 0.407 * c2 - 0.035 * c2
-        Cn_alp = 0.847 * c2 - 0.407 * s2 - 0.035 * c2
-        mp, me, alpha_em = 0.93827, 0.511e-3, 1.0 / 137.036
-        gap_res = mp * aq * abs(Cp_alp)
-        gan_res = mp * aq * abs(Cn_alp)
-        gN_rss = math.hypot(gap_res, gan_res)
-        # Electron coupling: under Option A (delta_e = s_beta^2), tree-level (-s_beta^2+delta_e)*alp_alpha=0!
-        # Residual is 1-loop photon-induced + direct C_4 Kahler (~m_e/(4pi*tau_b*f_b)).
-        g_ag1 = float((alpha_em / (2 * math.pi)) * abs(c_em_vec @ u1))
-        g_ag2 = float((alpha_em / (2 * math.pi)) * abs(c_em_vec @ u2))
-        gae_1l_1 = float((3 * alpha_em**2 / (4 * math.pi**2)) * abs(c_em_vec @ u1) * math.log(f_a / me) * me)
-        gae_noMix_1 = float(me * s2 * aq)
-        # Implied |t_II| = ms^2 / (2*pi*g_s^2*f_I^2) (with K_TTbar ~ 1/(4 V |t_II|), theta_YM = 2*pi*theta,
-        # L = -M_pl^2 K_TTbar (d theta)^2 = -0.5 [M_pl^2/(8 pi^2 V |t_II|)] (d theta_YM)^2, m_s = g_s M_pl/sqrt(4 pi V)).
-        t_imp = [round(ms_val**2 / (2 * math.pi * f**2), 1) for f in (fa, fb, fc, fd)]
-        E_over_N_eff = (1.0 / 6.0) * (1.0 - w_open) + (2.0 / 3.0) * w_open
-        print(f"  {label}: m_a={m_a_meV:5.1f} meV, w={w_open:.4f}, E/N_eff={E_over_N_eff:.4f}, "
-              f"g_N,res={gN_rss:.2e} (p={gap_res:.2e},n={gan_res:.2e}), "
-              f"gae_1l={gae_1l_1:.1e} [noMix={gae_noMix_1:.1e}], "
-              f"g_ag=({g_ag1:.2e}, {g_ag2:.2e}), |t_II|={t_imp}")
-        return {
-            "label": label, "f_input_GeV": [fa, fb, fc, fd, vphi],
-            "ms_GeV": float(f"{ms_val:.3e}"),
-            "t_II_implied": t_imp,
-            "f_a_GeV": float(f_a), "m_a_meV": round(m_a_meV, 2), "w_open": round(w_open, 5),
-            "E_over_N_eff": round(E_over_N_eff, 5),
-            "aq_ALP1_GeVinv": float(f"{aq:.6e}"),
-            "g_ap_res": float(f"{gap_res:.3e}"), "g_an_res": float(f"{gan_res:.3e}"),
-            "g_N_rss_res": float(f"{gN_rss:.3e}"),
-            "g_ae_res_1loop": float(f"{gae_1l_1:.3e}"),
-            "g_ae_res_noMix": float(f"{gae_noMix_1:.3e}"),
-            "g_agamma_ALP1_GeVinv": float(f"{g_ag1:.3e}"),
-            "g_agamma_ALP2_GeVinv": float(f"{g_ag2:.3e}"),
-        }
 
     print("\n5-axion diagonalization (alpha-aligned ALP basis; U(1)_{3(B-L)} eats odd C_2/B_2 axion):")
     V_eq7 = 10 ** (4.7 * math.log10(8791) - 2.1)
@@ -687,102 +787,359 @@ def run_part2():
         solve_5axion(3.8e8, 3.8e8, 3.8e8, 3.8e8, 5.0e7, m_s_bench, "B1 (all local 3.8e8, vp=5e7)"),
         solve_5axion(3.8e8, 2.21e8, 1.49e8, 1.49e8, 6.0e7, m_s_bench, "B2 (N=8791 V=2.5e16, vp=6e7)"),
         solve_5axion(3.8e8, 2.21e8, 1.49e8, 1.49e8, 8.0e7, m_s_bench, "B3 (N=8791 V=2.5e16, vp=8e7)"),
-        solve_5axion(3.2e8, 2.11e8, 1.43e8, 1.43e8, 6.0e7, ms_eq7,    "B4 (N=8791 eq7 V=2.74e16, vp=6e7)"),
-        solve_5axion(2.3e8, 1.55e8, 1.06e8, 1.06e8, 5.0e7, ms_10k,    "B5 (N=10000 eq7 V=5.0e16, vp=5e7)"),
+        solve_5axion(3.2e8, 2.11e8, 1.43e8, 1.43e8, 6.0e7, ms_eq7,    "B4 (N=8791 fit V=2.74e16, vp=6e7)"),
+        solve_5axion(2.3e8, 1.55e8, 1.06e8, 1.06e8, 5.0e7, ms_10k,    "B5 (N=10000 fit V=5.01e16, vp=5e7)"),
         solve_5axion(3.8e8, 2.40e8, 1.70e8, 1.70e8, 6.0e7, m_s_bench, "B6 (N=8791 tighter, vp=6e7)"),
     ]
 
     OUT["part2"] = {
         "tadpoles": tadpoles,
+        "local_shifts": SHIFTS.tolist(),
+        "abelian_cubic_entries_checked": int(tensor.size),
+        "charged_fields": {f[0]: list(f[1:]) for f in fields},
+        "field_columns": ["multiplicity", "dim3", "dim2", "Qa", "Qb", "Qc", "Qd"],
+        "allowed_ops": [nm for nm, _ in allowed_ops],
+        "forbidden_ops": [nm for nm, _ in forbidden_ops],
         "A_nonab": A_nonab.tolist(),
         "A_ab2": A_ab2.tolist(),
         "A_grav": A_grav.tolist(),
         "E_over_N": float(E_pq / N_pq),
         "rg_table": rg_table,
         "e3_table": e3_table,
+        "tau_E3_equal_QCD": tau_equal,
+        "V_fit_8791": V_eq7, "V_fit_10000": V_10k,
         "m_s_bench_GeV": float(f"{m_s_bench:.3e}"),
         "axion_benchmarks": ax_benches,
     }
 
 # ==============================================================================
+# SHARED MATCHING FOR THE QCD AXION AND THE RESIDUAL ALP
+# ==============================================================================
+
+# FLAG 2024 inputs (arXiv:2410.04613 Sec. II.1)
+PEAK_N, PEAK_Y = 0.98, 0.25
+z0 = 0.465
+w0 = 0.0233
+Du, Dd, Ds = 0.847, -0.407, -0.035
+gA0_exp = 1.2754
+g0ud = Du + Dd         # 0.440
+# 1-loop top-Yukawa RG coefficients at f_a = 1e8 GeV (2410.04613 Sec. II.1)
+rt_u, rt_d, rt_s = -0.2276, 0.2290, 0.2290
+
+def m1_quarks(weight, tanb, use_rg=True):
+    """Return (u,d,s,t) before running and (u,d,s) at 2 GeV.
+
+    weight=w_open for the QCD axion, 1 for ALP_1 per unit open phase.
+    The dimensional factor 1/f_a or aq is applied only to the matched result.
+    Both particles have the same Higgs angle and the same r_q^t coefficients.
+    """
+    s2 = tanb**2 / (1.0 + tanb**2)
+    c2 = 1.0 - s2
+    uv = (weight*s2, weight*c2, weight*c2, -weight*c2)
+    ct = uv[3]
+    ir = tuple(q + r*ct for q, r in zip(uv[:3], (rt_u, rt_d, rt_s))) if use_rg else uv[:3]
+    return uv, ir
+
+
+def gdC_cp_cn(w_open, tanb, use_rg=True):
+    """Auxiliary coefficient comparison using arXiv:1511.02867 Eq. (50).
+
+    Feeding evolved u,d,s into this UV fit is only a numerical diagnostic.
+    """
+    (cc0, _, _, ct0), (cu, cd, cs) = m1_quarks(w_open, tanb, use_rg)
+    cb0 = -cc0
+    cp = -0.47 + 0.88*cu - 0.39*cd - 0.038*cs - 0.012*cc0 - 0.009*cb0 - 0.0035*ct0
+    cn = -0.02 + 0.88*cd - 0.39*cu - 0.038*cs - 0.012*cc0 - 0.009*cb0 - 0.0035*ct0
+    return cp, cn
+
+# In-medium functions (arXiv:2410.04613 eqs. (14)-(24))
+b1, b2, b3 = 0.35, -0.022, 0.017
+fpi = 92.2  # MeV
+Lam_chi = 700.0
+mN = 938.27
+mpi = 135.0
+cD_c, c43_c = -0.85, 9.1  # central LECs from 2410.04613 eq. (22)
+n0_MeV3 = 0.16 * (197.327**3)  # 0.16 fm^-3 in MeV^3
+
+def gA_in_medium(n_over_n0, model="park"):
+    if model == "const" or n_over_n0 <= 0:
+        return gA0_exp
+    kF = 270.0 * (n_over_n0 ** (1.0 / 3.0))
+    x = mpi / kF
+    I_x = 1.0 - 3.0 * x**2 + 3.0 * (x**3) * math.atan(1.0 / x)
+    n_val = n_over_n0 * n0_MeV3
+    corr = (n_val / (fpi**2 * Lam_chi)) * (cD_c / (4.0 * gA0_exp) - (I_x / 3.0) * (c43_c + Lam_chi / (2.0 * mN)))
+    if model == "dominguez":
+        # Mild linear shift proxy (~0.25x Park shift, noted qualitatively in 2410.04613 Fig. 2)
+        corr *= 0.25
+    return gA0_exp * (1.0 + corr)
+
+def cp_cn_medium(weight, tanb, n_over_n0=0.0, Yp=0.3, kappa=0.0,
+                 gA_model="park", use_rg=True, *, gluon=1):
+    """Return (p,n,p+n,p-n) for gluon anomaly 1 (QCD) or 0 (ALP).
+
+    See arXiv:2410.04613v2 Eqs. (4)-(6), (18)-(22), (24).
+    Only a QCD-anomalous field has the chiral-rotation subtraction.
+    """
+    _, (cu, cd, cs) = m1_quarks(weight, tanb, use_rg)
+    Z = 1.0 - 2.0 * b2 * (1.0 - 2.0 * Yp) * n_over_n0
+    W = 1.0 - (b1 + b2 * (1.0 - 2.0 * Yp) - b3) * n_over_n0
+    z = z0 * Z
+    w = w0 * W
+    g0_n = g0ud * (1.0 + kappa * n_over_n0)
+    gA_n = gA_in_medium(n_over_n0, model=gA_model)
+    subtraction = gluon / (1.0 + z + w)
+    c_sum = (cu + cd - (1.0 + z)*subtraction)*g0_n + 2.0*(cs - w*subtraction)*Ds
+    c_diff = (cu - cd - (1.0 - z)*subtraction)*gA_n
+    return 0.5*(c_sum + c_diff), 0.5*(c_sum - c_diff), c_sum, c_diff
+
+
+def alp_nucleons(tanb, n_over_n0=0.0, Yp=0.3, kappa=0.0, gA_model="park"):
+    """Per-unit-open-phase ALP_1 coefficients. There is no ALP_2 open phase."""
+    return cp_cn_medium(1.0, tanb, n_over_n0, Yp, kappa, gA_model, gluon=0)[:2]
+
+
+def opt_tanb(w_open, n_over_n0=0.0, Yp=0.3):
+    """Original grid, minimizing the QCD isovector coupling, never re-fit for ALP_1."""
+    grid = np.linspace(0.5, 2.5, 4001)
+    vals = [abs(cp_cn_medium(w_open, tb, n_over_n0, Yp)[3]) for tb in grid]
+    return float(grid[int(np.argmin(vals))])
+
+
+# ==============================================================================
 # PART 3: LOW-ENERGY MATCHING, FINITE-DENSITY EFFECTS & SN1987A EMISSIVITY
 # ==============================================================================
+
+# Schematic sampling points (radius in km, n/n0, Yp, T in MeV).
+# No simulated data or radial bin widths. Maximum T defines the peak.
+PNS_SHELLS = (
+    (1.0,  1.80, 0.28, 17.0),
+    (3.0,  1.65, 0.28, 19.0),
+    (5.0,  1.45, 0.27, 23.0),
+    (7.0,  1.20, 0.26, 30.0),
+    (8.5,  PEAK_N, PEAK_Y, 36.0),
+    (10.0, 0.72, 0.23, 33.0),
+    (11.5, 0.45, 0.20, 26.0),
+    (13.0, 0.25, 0.16, 18.0),
+    (15.0, 0.10, 0.12, 11.0),
+    (17.0, 0.03, 0.10, 6.0),
+)
+M_N_GEV, M_E_GEV, ALPHA_EM = 0.93827, 0.511e-3, 1.0/137.036
+K15_F = 3.8e8
+SN_BOUND_SQ = 3.6e-19
+
+# Springmann, Stadlbauer, Stelzl & Weiler, arXiv:2410.19902v2,
+# Sec. III, Eqs. (12)-(15). The quoted f and m bounds are rounded
+# independently. Use f throughout the luminosity rescaling.
+SSSW = {
+    "source": "https://arxiv.org/pdf/2410.19902v2#page=4",
+    "channel": "QCD shift breaking, NN to NN a, published LO+NLO normalization",
+    "time_s": 1.0, "L_nu_erg_per_s": 5.5e52, "CL_percent": 68,
+    "f_lower_limit_GeV": {"central": 1.1e8, "plus": 0.4e8, "minus": 0.6e8},
+    "m_upper_limit_meV": {"central": 53.0, "plus": 73.0, "minus": 13.0},
+    "scope": "Separate rescaling, not added to the derivative shell ratios.",
+}
+
+
+def shift_breaking(f_a):
+    """Approximate luminosity for the published channel in its own SN model.
+
+    At fixed stellar input and for negligible axion mass, L scales as 1/f_a^2.
+    Endpoint values vary the quoted f limit, not the local model or mixing.
+    """
+    lim = SSSW["f_lower_limit_GeV"]
+    central = lim["central"]
+    ratio = (central / f_a)**2
+    return {
+        "L_over_Lnu": ratio,
+        "L_erg_per_s": ratio * SSSW["L_nu_erg_per_s"],
+        "L_over_Lnu_at_f_limit_endpoints": [
+            ((central - lim["minus"]) / f_a)**2,
+            ((central + lim["plus"]) / f_a)**2,
+        ],
+        "above_central_f_lower_limit": f_a > central,
+    }
+
+
+def pns_proxy_integral(nucleons, inverse_scale, with_np=False):
+    """Derivative-only sample sum. inverse_scale = 1/f_a for Q or aq for A."""
+    if inverse_scale == 0:
+        return 0.0
+    total = 0.0
+    for r, n, y, T in PNS_SHELLS:
+        cp, cn = nucleons(n, y)
+        val = (cn * (1.0 - y))**2 + (cp * y)**2
+        if with_np:
+            val += 2.0 * y * (1.0 - y) * (cn**2 + cp**2)
+        total += n**2 * T**3.5 * r**2 * val
+    return total * inverse_scale**2
+
+
+def k15_normalizations():
+    """Both denominators use *vacuum* KSVZ coefficients at all sample points."""
+    k_vac = cp_cn_medium(0.0, 1.0)[:2]
+    return {name: pns_proxy_integral(lambda n, y: k_vac, 1.0/K15_F, name == "np")
+            for name in ("nonp", "np")}
+
+
+def compare_benchmark(info, k15):
+    """Compare the two ALP prescriptions at one fixed benchmark, without retuning."""
+    label = info["label"].split()[0]
+    if label.startswith("B"):
+        label = "M1-" + label
+    f_a = info["f_a_GeV"]
+    w_open = info["w_open"]
+    tb = info["tanb"]
+    aq = info["aq_ALP1_GeVinv"]
+    mass = 5.7e9 / f_a
+    e_over_n = info["E_over_N_eff"]
+    uv_q, ir_q = m1_quarks(w_open, tb)
+
+    def qcd(n, y, kappa=0.0, gA_model="park"):
+        return cp_cn_medium(w_open, tb, n, y, kappa, gA_model)[:2]
+
+    def alp(n, y, kappa=0.0, gA_model="park"):
+        return alp_nucleons(tb, n, y, kappa, gA_model) if aq else (0.0, 0.0)
+
+    qv, qp = qcd(0.0, PEAK_Y), qcd(PEAK_N, PEAK_Y)
+    av, ap = alp(0.0, PEAK_Y), alp(PEAK_N, PEAK_Y)
+    # The same top term must run the direct current carried by both fields.
+    # Check the identity Q = KSVZ + w_open A at every density before squaring.
+    if aq:
+        for _, n, y, _ in PNS_SHELLS + ((0.0, 0.0, PEAK_Y, 0.0),):
+            k = cp_cn_medium(0.0, 1.0, n, y)[:2]
+            for qn, kn, an in zip(qcd(n, y), k, alp(n, y)):
+                assert math.isclose(qn, kn + w_open*an, abs_tol=2e-15)
+
+    gqv = M_N_GEV * math.hypot(*qv) / f_a
+    gqp = M_N_GEV * math.hypot(*qp) / f_a
+    gav = M_N_GEV * math.hypot(*av) * aq
+    gap = M_N_GEV * math.hypot(*ap) * aq
+    if aq:
+        assert math.isclose(gav, info["g_N_rss_res"], rel_tol=1e-13)
+        assert math.isclose(gap, info["g_N_rss_res_peak"], rel_tol=1e-13)
+
+    # Unitless g^2 ratios, summed incoherently over different emitted particles.
+    vac = (gqv**2 + gav**2) / SN_BOUND_SQ
+    peak = (gqp**2 + gap**2) / SN_BOUND_SQ
+    peak_fixed = (gqp**2 + gav**2) / SN_BOUND_SQ
+    values = {
+        "label": label, "f_a_GeV": f_a, "m_a_meV": mass,
+        "w_open": w_open, "E_over_N_eff": e_over_n, "tanb": tb, "aq_ALP1_GeVinv": aq,
+        "QCD_UV_udst": list(uv_q), "QCD_2GeV_uds": list(ir_q),
+        "cp_vac": qv[0], "cn_vac": qv[1],
+        "cp_peak": qp[0], "cn_peak": qp[1],
+        "g_ap_vac": M_N_GEV*abs(qv[0])/f_a, "g_an_vac": M_N_GEV*abs(qv[1])/f_a,
+        "g_ap_peak": M_N_GEV*abs(qp[0])/f_a, "g_an_peak": M_N_GEV*abs(qp[1])/f_a,
+        "g_rss_vac": gqv, "g_rss_peak_n098": gqp,
+        "Cp_ALP1_vac": av[0], "Cn_ALP1_vac": av[1],
+        "Cp_ALP1_peak": ap[0], "Cn_ALP1_peak": ap[1],
+        "g_rss_alp1": gav, "g_rss_alp1_peak": gap,
+        "g_tot_vac_sq_over_3p6em19": vac,
+        "g_tot_peak_sq_over_3p6em19": peak,
+        "g_tot_peak_vac_alp_sq_over_3p6em19": peak_fixed,
+    }
+    # Q is evaluated in medium. For each kernel the main result uses A in
+    # medium too. The sensitivity column freezes only A at its evolved vacuum value.
+    for suffix, reference in k15.items():
+        use_np = suffix == "np"
+        q = pns_proxy_integral(qcd, 1.0/f_a, use_np) / reference
+        a = pns_proxy_integral(alp, aq, use_np) / reference
+        a_fixed = pns_proxy_integral(lambda n, y: av, aq, use_np) / reference
+        values[f"L_qcd_pns_{suffix}_over_KSVZ15"] = q
+        values[f"L_alp1_pns_{suffix}_over_KSVZ15"] = a
+        values[f"L_tot_pns_{suffix}_over_KSVZ15"] = q + a
+        values[f"L_alp1_pns_{suffix}_vac_alp_over_KSVZ15"] = a_fixed
+        values[f"L_tot_pns_{suffix}_vac_alp_over_KSVZ15"] = q + a_fixed
+
+    q_fixed = pns_proxy_integral(lambda n, y: qv, 1.0/f_a) / k15["nonp"]
+    r_med = values["L_qcd_pns_nonp_over_KSVZ15"] / q_fixed
+    # Original "conservative" prescription uses only the QCD med/vac factor.
+    worst = (gqv**2 * r_med + gav**2) / SN_BOUND_SQ
+    values["med_over_vac_ratio"] = r_med
+    values["g_tot_worst_medvac_over_3p6em19"] = worst
+    values["L_qcd_vac_nonp_over_KSVZ15"] = q_fixed
+
+    # Retain the original Q-only variations. Also vary g0 for both particles
+    # together to show the sensitivity of the joint peak and shell diagnostics.
+    sensitivity = []
+    for kappa, model in [(-0.3, "park"), (0.3, "park"), (0.0, "dominguez")]:
+        q = pns_proxy_integral(lambda n, y: qcd(n, y, kappa, model), 1.0/f_a) / k15["nonp"]
+        a = pns_proxy_integral(lambda n, y: alp(n, y, kappa, model), aq) / k15["nonp"]
+        qpk = qcd(PEAK_N, PEAK_Y, kappa, model)
+        apk = alp(PEAK_N, PEAK_Y, kappa, model)
+        gpk2 = M_N_GEV**2 * ((math.hypot(*qpk)/f_a)**2 + (math.hypot(*apk)*aq)**2)
+        sensitivity.append({
+            "kappa": kappa, "gA": "park" if model == "park" else "quarter_shift",
+            "peak_ratio": gpk2/SN_BOUND_SQ, "L_qcd_nonp": q, "L_alp1_nonp": a,
+            "L_tot_nonp": q + a,
+        })
+    values["sensitivity"] = sensitivity
+    values["L_qcd_pns_nonp_kappa_endpoints"] = [s["L_qcd_nonp"] for s in sensitivity[:2]]
+
+    # This is only the squared isovector derivative coupling, not a pion rate.
+    def isovector(pair):
+        return pair[0] - pair[1]
+
+    k_diff = isovector(cp_cn_medium(0.0, 1.0))
+    values["isovector_sq_over_K15"] = {
+        tag: {"Q": (isovector(q)*K15_F/f_a/k_diff)**2,
+              "A": (isovector(a)*K15_F*aq/k_diff)**2}
+        for tag, q, a in [("vac", qv, av), ("peak", qp, ap),
+                          ("n1p80", qcd(1.8, 0.28), alp(1.8, 0.28))]
+    }
+    # Stand-alone shift-breaking channel for the QCD axion ONLY.
+    values["SSSW"] = shift_breaking(f_a)
+
+    # Ancillary photon and flavour estimates in the conventions of the original.
+    values["g_agamma_GeVinv"] = ALPHA_EM/(2*math.pi*f_a) * abs(e_over_n - 1.92)
+    c_e = (3*ALPHA_EM**2/(4*math.pi**2)) * (
+        e_over_n*math.log(f_a/M_E_GEV) - 1.92*math.log(1.0/M_E_GEV))
+    values["g_ae_1loop"] = abs(c_e) * M_E_GEV / f_a
+    values["Br_K_pi_a_CKM"] = 1e-2*(mass/200.0)**2*(0.0086*0.041)**2 if w_open else 0.0
+    print(f"  {label:18s} m={mass:6.2f} tb={tb:.4f} A_v=({av[0]:+.5f},{av[1]:+.5f}) "
+          f"vac={vac:.4f} peak={peak:.4f} peak(A vac)={peak_fixed:.4f} proxy={worst:.4f}")
+    print(f"    PNS/K15: {values['L_qcd_pns_nonp_over_KSVZ15']:.4f} + "
+          f"{values['L_alp1_pns_nonp_over_KSVZ15']:.4f} = {values['L_tot_pns_nonp_over_KSVZ15']:.4f} "
+          f"(np: {values['L_tot_pns_np_over_KSVZ15']:.4f}). "
+          f"Separately, SSSW/Lnu ~ {values['SSSW']['L_over_Lnu']:.3f}")
+    return values
+
+
+def benchmarks_and_controls():
+    """The controls carry no ALP by construction. The second one is Q-only."""
+    f3, vphi = 3.8e8, 1.33e8
+    w = f3**2/(f3**2 + vphi**2)
+    yield {"label": "KSVZ15", "f_a_GeV": K15_F, "w_open": 0.0, "tanb": 1.0,
+           "E_over_N_eff": 0.0, "aq_ALP1_GeVinv": 0.0}
+    yield from OUT["part2"]["axion_benchmarks"]
+    yield {"label": "M1-Q-only", "f_a_GeV": vphi * math.sqrt(w), "w_open": w,
+           "tanb": opt_tanb(w, PEAK_N, PEAK_Y), "E_over_N_eff": (1.0-w)/6.0 + 2.0*w/3.0,
+           "aq_ALP1_GeVinv": 0.0}
+
+
+def below_one(rows):
+    """Strict comparisons only for the actual B1-B6 benchmarks."""
+    tests = {
+        "vacuum": "g_tot_vac_sq_over_3p6em19",
+        "peak_medium": "g_tot_peak_sq_over_3p6em19",
+        "peak_vac_alp": "g_tot_peak_vac_alp_sq_over_3p6em19",
+        "conservative": "g_tot_worst_medvac_over_3p6em19",
+        "shell_nonp": "L_tot_pns_nonp_over_KSVZ15",
+        "shell_np": "L_tot_pns_np_over_KSVZ15",
+        "shell_nonp_vac_alp": "L_tot_pns_nonp_vac_alp_over_KSVZ15",
+        "shell_np_vac_alp": "L_tot_pns_np_vac_alp_over_KSVZ15",
+    }
+    benches = [r for r in rows if r["label"].startswith("M1-B")]
+    passed = {name: [r["label"] for r in benches if r[key] < 1] for name, key in tests.items()}
+    passed["SSSW_central"] = [r["label"] for r in benches if r["SSSW"]["L_over_Lnu"] < 1]
+    return passed
+
 
 def run_part3():
     print("\n" + "=" * 72)
     print("PART 3: RG RUNNING, VACUUM/FINITE-DENSITY MATCHING & SN1987A EMISSIVITY")
     print("=" * 72)
-
-    # FLAG 2024 inputs (arXiv:2410.04613 Sec. II.1)
-    z0 = 0.465
-    w0 = 0.0233
-    Du, Dd, Ds = 0.847, -0.407, -0.035
-    gA0 = Du - Dd          # 1.254 from FLAG central (2410.04613 uses beta-decay 1.2754)
-    gA0_exp = 1.2754
-    g0ud = Du + Dd         # 0.440
-    # 1-loop top-Yukawa RG coefficients at f_a = 1e8 GeV (2410.04613 Sec. II.1)
-    rt_u, rt_d, rt_s = -0.2276, 0.2290, 0.2290
-
-    # Cross-check with Grilli di Cortona et al. 2015 (1511.02867 eq. (54)):
-    #   c_p = -0.47 + 0.88 c_u^0 - 0.39 c_d^0 - 0.038 c_s^0 - 0.012 c_c^0 - 0.009 c_b^0 - 0.0035 c_t^0
-    #   c_n = -0.02 + 0.88 c_d^0 - 0.39 c_u^0 - 0.038 c_s^0 - 0.012 c_c^0 - 0.009 c_b^0 - 0.0035 c_t^0
-    def gdC_cp_cn(w_open, tanb, use_rg=True):
-        s2 = tanb**2 / (1.0 + tanb**2)
-        c2 = 1.0 - s2
-        cu0, cc0, ct0 = w_open * s2, w_open * s2, -w_open * c2
-        cd0, cs0, cb0 = w_open * c2, w_open * c2, -w_open * s2
-        cu = cu0 + (rt_u * ct0 if use_rg else 0.0)
-        cd = cd0 + (rt_d * ct0 if use_rg else 0.0)
-        cs = cs0 + (rt_s * ct0 if use_rg else 0.0)
-        cp = -0.47 + 0.88*cu - 0.39*cd - 0.038*cs - 0.012*cc0 - 0.009*cb0 - 0.0035*ct0
-        cn = -0.02 + 0.88*cd - 0.39*cu - 0.038*cs - 0.012*cc0 - 0.009*cb0 - 0.0035*ct0
-        return cp, cn
-
-    # In-medium functions (arXiv:2410.04613 eqs. (14)-(24))
-    b1, b2, b3 = 0.35, -0.022, 0.017
-    fpi = 92.2  # MeV
-    Lam_chi = 700.0
-    mN = 938.27
-    mpi = 135.0
-    cD_c, c43_c = -0.85, 9.1  # central LECs from 2410.04613 eq. (22)
-    n0_MeV3 = 0.16 * (197.327**3)  # 0.16 fm^-3 in MeV^3
-
-    def gA_in_medium(n_over_n0, model="park"):
-        if model == "const" or n_over_n0 <= 0:
-            return gA0_exp
-        kF = 270.0 * (n_over_n0 ** (1.0 / 3.0))
-        x = mpi / kF
-        I_x = 1.0 - 3.0 * x**2 + 3.0 * (x**3) * math.atan(1.0 / x)
-        n_val = n_over_n0 * n0_MeV3
-        corr = (n_val / (fpi**2 * Lam_chi)) * (cD_c / (4.0 * gA0_exp) - (I_x / 3.0) * (c43_c + Lam_chi / (2.0 * mN)))
-        if model == "dominguez":
-            # Mild linear shift proxy (~0.25x Park shift, noted qualitatively in 2410.04613 Fig. 2)
-            corr *= 0.25
-        return gA0_exp * (1.0 + corr)
-
-    def cp_cn_medium(w_open, tanb, n_over_n0=0.0, Yp=0.3, kappa=0.0, gA_model="park", use_rg=True):
-        s2 = tanb**2 / (1.0 + tanb**2)
-        c2 = 1.0 - s2
-        cu = w_open * (s2 - (rt_u * c2 if use_rg else 0.0))
-        cd = w_open * (c2 - (rt_d * c2 if use_rg else 0.0))
-        cs = w_open * (c2 - (rt_s * c2 if use_rg else 0.0))
-        # Note sign: c_t^0 = -w_open * c2, so c_q = c_q^0 + r_q^t * c_t^0 = w_open*(... - r_q^t * c2)!
-        Z = 1.0 - 2.0 * b2 * (1.0 - 2.0 * Yp) * n_over_n0
-        W = 1.0 - (b1 + b2 * (1.0 - 2.0 * Yp) - b3) * n_over_n0
-        z = z0 * Z
-        w = w0 * W
-        g0_n = g0ud * (1.0 + kappa * n_over_n0)
-        gA_n = gA_in_medium(n_over_n0, model=gA_model)
-        # Use exact (2)-(3) written in terms of (g0_n, gA_n, Ds)
-        c_sum = (cu + cd - (1.0 + z) / (1.0 + z + w)) * g0_n + 2.0 * (cs - w / (1.0 + z + w)) * Ds
-        c_diff = (cu - cd - (1.0 - z) / (1.0 + z + w)) * gA_n
-        return 0.5 * (c_sum + c_diff), 0.5 * (c_sum - c_diff), c_sum, c_diff
-
-    # Find optimal tan(beta) minimizing |c_p - c_n| in vacuum (w_open = 1.0 and 0.98)
-    def opt_tanb(w_open, n_over_n0=0.0, Yp=0.3):
-        grid = np.linspace(0.5, 2.5, 4001)
-        vals = [abs(cp_cn_medium(w_open, tb, n_over_n0, Yp)[3]) for tb in grid]
-        return float(grid[int(np.argmin(vals))])
 
     tb_vac_100 = opt_tanb(1.0)
     tb_vac_098 = opt_tanb(0.983)
@@ -796,7 +1153,7 @@ def run_part3():
     cp_k1, cn_k1, _, _ = cp_cn_medium(0.0, 1.0, 1.0, 0.3)
     print(f"KSVZ n=n0,Yp=0.3:  c_p={cp_k1:+.4f}, c_n={cn_k1:+.4f}")
 
-    # Cross-check with 1511.02867 eq. (54) (both no-RG at tanb=sqrt(2) and RG-evolved at tanb=1.19)
+    # Cross-check with 1511.02867 eq. (50) (both no-RG at tanb=sqrt(2) and RG-evolved at tanb=1.19)
     cp_g_norg, cn_g_norg = gdC_cp_cn(0.983, math.sqrt(2.0), use_rg=False)
     cp_f_norg, cn_f_norg, _, _ = cp_cn_medium(0.983, math.sqrt(2.0), 0.0, 0.3, use_rg=False)
     cp_g_rg, cn_g_rg = gdC_cp_cn(0.983, 1.19, use_rg=True)
@@ -821,144 +1178,15 @@ def run_part3():
     print(f"Pure C_4 optimistic max (NHC 1/pi):   c_p={cp_c4_nhc:+.4f}, c_n={cn_c4_nhc:+.4f}, "
           f"m_a_max_rel={15.0 * abs(cp_k) / math.hypot(cp_c4_nhc, cn_c4_nhc):.1f} meV")
 
-    # Table across w_open values (B1..B6) at optimal tan(beta), vacuum and finite density
-    print("\nM1 vacuum & SN1987A benchmark table (alpha_em=1/137.036, m_N=0.9383 GeV):")
-    mN_GeV = 0.93827
-    alpha_em = 1.0 / 137.036
-    # Use a 10-point schematic PNS shell profile mimicking SFHo-s18.8 at t_pb=1 s (Fig. 1 of 2410.04613)
-    # (r_km, n/n0, Yp, T_MeV) — explicitly labeled as schematic proxy!
-    pns_shells = [
-        (1.0,  1.80, 0.28, 17.0),
-        (3.0,  1.65, 0.28, 19.0),
-        (5.0,  1.45, 0.27, 23.0),
-        (7.0,  1.20, 0.26, 30.0),
-        (8.5,  0.98, 0.25, 36.0),  # peak T shell
-        (10.0, 0.72, 0.23, 33.0),
-        (11.5, 0.45, 0.20, 26.0),
-        (13.0, 0.25, 0.16, 18.0),
-        (15.0, 0.10, 0.12, 11.0),
-        (17.0, 0.03, 0.10,  6.0),
-    ]
-    def pns_proxy_integral(cp_cn_fn, f_eff, with_np=False):
-        """Schematic PNS integral sum_shells wt * [((c_n X_n)^2 + (c_p X_p)^2) (+ 2 X_n X_p (c_n^2+c_p^2))] / f_eff^2."""
-        tot = 0.0
-        for r, nn0, Yp, T in pns_shells:
-            wt = (nn0**2) * (T**3.5) * (r**2)
-            cp, cn = cp_cn_fn(nn0, Yp)
-            val = (cn * (1 - Yp))**2 + (cp * Yp)**2
-            if with_np:
-                val += 2.0 * Yp * (1 - Yp) * (cn**2 + cp**2)
-            tot += wt * val / (f_eff**2)
-        return tot
+    k15 = k15_normalizations()
+    m1_table = [compare_benchmark(b, k15) for b in benchmarks_and_controls()]
+    passes = below_one(m1_table)
+    print("Benchmark ratios below 1 (excluding controls):", passes)
 
-    # Reference KSVZ(15 meV) vacuum-coupling PNS integrals
-    L_K15_nonp = pns_proxy_integral(lambda n, y: cp_cn_medium(0.0, 1.0, 0.0, y, 0.0, "const")[:2], 3.80e8, False)
-    L_K15_np = pns_proxy_integral(lambda n, y: cp_cn_medium(0.0, 1.0, 0.0, y, 0.0, "const")[:2], 3.80e8, True)
-    s2_alp, c2_alp = 0.5861, 0.4139
-    Cp_alp_ref = 0.847 * s2_alp - 0.407 * c2_alp - 0.035 * c2_alp
-    Cn_alp_ref = 0.847 * c2_alp - 0.407 * s2_alp - 0.035 * c2_alp
-
-    m1_table = []
-    b_map = {b["label"].split()[0]: b for b in OUT["part2"]["axion_benchmarks"]}
-    for label, fa, vphi, bkey in [
-        ("KSVZ (15 meV)",    3.80e8, np.inf, None),
-        ("M1-B1 (115 meV)",  3.80e8, 5.0e7,  "B1"),
-        ("M1-B2 (96 meV)",   3.80e8, 6.0e7,  "B2"),
-        ("M1-B3 (73 meV)",   3.80e8, 8.0e7,  "B3"),
-        ("M1-B4 (97 meV)",   3.20e8, 6.0e7,  "B4"),
-        ("M1-B5 (117 meV)",  2.30e8, 5.0e7,  "B5"),
-        ("M1-B6 (96 meV)",   3.80e8, 6.0e7,  "B6"),
-        ("M1 (45 meV)",      3.80e8, 1.33e8, None),
-    ]:
-        if np.isinf(vphi):
-            w_open = 0.0
-            f_a = fa
-            tb = 1.0
-        else:
-            f_a = 1.0 / math.sqrt(1.0 / fa**2 + 1.0 / vphi**2)
-            w_open = (f_a / vphi) ** 2
-            tb = opt_tanb(w_open, 0.98, 0.25)
-        m_a_meV = 5.7e9 / f_a
-        cp, cn, csum, cdiff = cp_cn_medium(w_open, tb, 0.0, 0.25)
-        cp_m, cn_m, csum_m, cdiff_m = cp_cn_medium(w_open, tb, 0.98, 0.25, 0.0, "park")
-        gap = mN_GeV * abs(cp) / f_a
-        gan = mN_GeV * abs(cn) / f_a
-        g_rss = math.hypot(gap, gan)
-        gap_m = mN_GeV * abs(cp_m) / f_a
-        gan_m = mN_GeV * abs(cn_m) / f_a
-        g_rss_m = math.hypot(gap_m, gan_m)
-        g_rss_res = b_map[bkey]["g_N_rss_res"] if bkey else 0.0
-        aq_alp1 = b_map[bkey]["aq_ALP1_GeVinv"] if bkey else 0.0
-        g_rss_tot_vac = math.hypot(g_rss, g_rss_res)
-        g_rss_tot_peak = math.hypot(g_rss_m, g_rss_res)
-        # Strict 1712.04940 SN1987A bound: g_ap^2 + g_an^2 < 3.6e-19 (g_rss < 6.00e-10)
-        sn_bound_sq = 3.6e-19
-        frac_vac = (g_rss_tot_vac**2) / sn_bound_sq
-        frac_peak = (g_rss_tot_peak**2) / sn_bound_sq
-        # Effective E/N along g_QCD = (1, 0, 0, 0, 1): (1/6)(1 - w_open) + (2/3) w_open
-        E_over_N = 0.0 if w_open == 0.0 else (1.0 / 6.0) * (1.0 - w_open) + (2.0 / 3.0) * w_open
-        gag = (alpha_em / (2 * math.pi * f_a)) * abs(E_over_N - 1.92)
-        # 1-loop photon-induced electron coupling (separating UV (E/N)*ln(f_a/m_e) and IR -1.92*ln(Lambda_QCD/m_e))
-        C_ae_1l = (3 * alpha_em**2 / (4 * math.pi**2)) * (
-            E_over_N * math.log(f_a / 0.511e-3) - 1.92 * math.log(1.0 / 0.511e-3)
-        )
-        gae_1l = abs(C_ae_1l) * 0.511e-3 / f_a
-        Br_K_CKM = 1e-2 * (m_a_meV / 200.0)**2 * (0.0086 * 0.041)**2 if w_open > 0 else 0.0
-        # Consistent PNS integrals for BOTH QCD axion AND ALP_1 (no np and with schematic np term)
-        Lq_nonp = pns_proxy_integral(lambda n, y: cp_cn_medium(w_open, tb, n, y, 0.0, "park")[:2], f_a, False)
-        Lq_vac_nonp = pns_proxy_integral(lambda n, y: cp_cn_medium(w_open, tb, 0.0, y, 0.0, "const")[:2], f_a, False)
-        Lq_kp_nonp = pns_proxy_integral(lambda n, y: cp_cn_medium(w_open, tb, n, y, 0.3, "park")[:2], f_a, False)
-        Lq_km_nonp = pns_proxy_integral(lambda n, y: cp_cn_medium(w_open, tb, n, y, -0.3, "park")[:2], f_a, False)
-        La_nonp = pns_proxy_integral(lambda n, y: (Cp_alp_ref, Cn_alp_ref), 1.0 / aq_alp1, False) if aq_alp1 > 0 else 0.0
-        Lq_np = pns_proxy_integral(lambda n, y: cp_cn_medium(w_open, tb, n, y, 0.0, "park")[:2], f_a, True)
-        La_np = pns_proxy_integral(lambda n, y: (Cp_alp_ref, Cn_alp_ref), 1.0 / aq_alp1, True) if aq_alp1 > 0 else 0.0
-        r_med_over_vac = Lq_nonp / Lq_vac_nonp
-        frac_worst_medvac = (g_rss**2 * r_med_over_vac + g_rss_res**2) / sn_bound_sq
-        L_q_r_nonp = Lq_nonp / L_K15_nonp
-        L_a_r_nonp = La_nonp / L_K15_nonp
-        L_tot_r_nonp = L_q_r_nonp + L_a_r_nonp
-        L_q_r_np = Lq_np / L_K15_np
-        L_a_r_np = La_np / L_K15_np
-        L_tot_r_np = L_q_r_np + L_a_r_np
-        L_kp = Lq_kp_nonp / L_K15_nonp
-        L_km = Lq_km_nonp / L_K15_nonp
-        _, _, _, cd_18 = cp_cn_medium(w_open, tb, 1.80, 0.28, 0.0, "park")
-        scale_f = (3.80e8 / f_a) ** 2
-        pi_sup_18 = (cd_18 / (cp_k - cn_k)) ** 2 * scale_f
-        print(f"  {label:16s} w={w_open:.3f} E/N={E_over_N:.3f} tb={tb:.3f} | vac({cp:+.3f},{cn:+.3f}) | "
-              f"pk/SN17={frac_peak:.3f} (vac={frac_vac:.3f}, wst={frac_worst_medvac:.3f}) | "
-              f"PNS/K15={L_q_r_nonp:.3f}+{L_a_r_nonp:.3f}={L_tot_r_nonp:.3f} [np:{L_tot_r_np:.3f}] | "
-              f"med/vac={r_med_over_vac:.2f} | gag={gag:.2e} | gae1l={gae_1l:.1e} | BrK={Br_K_CKM:.1e}")
-        m1_table.append({
-            "label": label, "f_a_GeV": float(f_a), "m_a_meV": round(m_a_meV, 2),
-            "w_open": round(w_open, 4), "E_over_N_eff": round(E_over_N, 4), "tanb": round(tb, 4),
-            "cp_vac": round(cp, 4), "cn_vac": round(cn, 4),
-            "cp_n1": round(cp_m, 4), "cn_n1": round(cn_m, 4),
-            "g_ap_vac": float(f"{gap:.3e}"), "g_an_vac": float(f"{gan:.3e}"),
-            "g_rss_vac": float(f"{g_rss:.3e}"),
-            "g_rss_peak_n098": float(f"{g_rss_m:.3e}"),
-            "g_rss_alp1": float(f"{g_rss_res:.3e}"),
-            "g_tot_vac_sq_over_3p6em19": round(frac_vac, 3),
-            "g_tot_peak_sq_over_3p6em19": round(frac_peak, 3),
-            "g_tot_worst_medvac_over_3p6em19": round(frac_worst_medvac, 3),
-            "g_ap_n1": float(f"{gap_m:.3e}"), "g_an_n1": float(f"{gan_m:.3e}"),
-            "L_qcd_pns_nonp_over_KSVZ15": round(L_q_r_nonp, 4),
-            "L_alp1_pns_nonp_over_KSVZ15": round(L_a_r_nonp, 4),
-            "L_tot_pns_nonp_over_KSVZ15": round(L_tot_r_nonp, 4),
-            "L_qcd_pns_np_over_KSVZ15": round(L_q_r_np, 4),
-            "L_alp1_pns_np_over_KSVZ15": round(L_a_r_np, 4),
-            "L_tot_pns_np_over_KSVZ15": round(L_tot_r_np, 4),
-            "L_qcd_pns_nonp_kappa_range": [round(min(L_kp, L_km), 4), round(max(L_kp, L_km), 4)],
-            "med_over_vac_ratio": round(r_med_over_vac, 3),
-            "pi_N_ratio_at_1p8n0": round(pi_sup_18, 4),
-            "g_agamma_GeVinv": float(f"{gag:.3e}"),
-            "g_ae_1loop": float(f"{gae_1l:.3e}"),
-            "Br_K_pi_a_CKM": float(f"{Br_K_CKM:.3e}"),
-        })
-
-    # Finite-density sweep table for M1-B2 (N=8,791 benchmark, w=0.9757, m_a=96.2 meV)
-    w_b2 = 1.0 - (1.0 / (1.0 + (3.8e8 / 6.0e7) ** 2))
-    tb_b2 = opt_tanb(w_b2, 0.98, 0.25)
+    # Finite-density sweep at the same angle and open weight used in the B2 row.
+    b2_row = next(b for b in m1_table if b["label"] == "M1-B2")
+    w_b2 = b2_row["w_open"]
+    tb_b2 = b2_row["tanb"]
     fd_table = []
     print(f"\nFinite-density sweep for M1-B2 (w={w_b2:.4f}, tanb={tb_b2:.4f}, Yp=0.25, kappa=0, Park):")
     for nn0 in [0.0, 0.5, 0.98, 1.5, 2.0]:
@@ -967,7 +1195,9 @@ def run_part3():
         print(f"  n/n0={nn0:4.2f}: gA_park/gA0={gA_in_medium(nn0,'park')/gA0_exp:.3f}, "
               f"cp={cp:+.4f}, cn={cn:+.4f}, cp+cn={cs:+.4f}, cp-cn={cd:+.4f} "
               f"(dominguez: cp={cp_d:+.4f}, cn={cn_d:+.4f})")
+        cp_a, cn_a = alp_nucleons(tb_b2, nn0, PEAK_Y)
         fd_table.append({"n_over_n0": nn0,
+                         "Cp_ALP1_park": cp_a, "Cn_ALP1_park": cn_a,
                          "gA_park_ratio": round(gA_in_medium(nn0, "park") / gA0_exp, 4),
                          "cp_park": round(cp, 4), "cn_park": round(cn, 4),
                          "csum_park": round(cs, 4), "cdiff_park": round(cd, 4),
@@ -976,7 +1206,7 @@ def run_part3():
     # Exact mu -> e gamma a constraint for Option A lepton-mixing electrophobia
     # 1712.04940: f_a / omega_{emu} > 2e9 GeV, omega_{emu} = sqrt(delta_e * delta_mu), delta_e = s_beta^2
     s2_b2 = tb_b2**2 / (1.0 + tb_b2**2)
-    f_a_b2 = 1.0 / math.sqrt(1.0 / 3.8e8**2 + 1.0 / 6.0e7**2)
+    f_a_b2 = b2_row["f_a_GeV"]
     delta_mu_max = (f_a_b2 / 2e9) ** 2 / s2_b2
     br_tau_ea = 7e-6 * ((5.7e9 / f_a_b2) / 200.0) ** 2
     print(f"\nOption-A lepton-mixing electrophobia (M1-B2): delta_e={s2_b2:.3f}, "
@@ -997,7 +1227,23 @@ def run_part3():
             "bulk_0013": {"cp": round(cp_c4_bulk, 4), "cn": round(cn_c4_bulk, 4)},
             "nhc_invpi": {"cp": round(cp_c4_nhc, 4), "cn": round(cn_c4_nhc, 4)},
         },
+        "conventions": {
+            "running": "u,d,s at 2 GeV = UV + r_q^t C_t^0 for QCD and ALP1",
+            "rt_uds": [rt_u, rt_d, rt_s],
+            "gA_vac": gA0_exp, "g0ud_vac": g0ud, "Delta_s": Ds,
+            "mass_ratio_z": z0, "mass_ratio_w": w0, "mN_GeV": M_N_GEV,
+            "g_sq_reference": SN_BOUND_SQ,
+            "normalization": "g magnitudes, signed c or C. QCD uses 1/f_a, ALP1 uses aq.",
+            "default": "Park kappa=0 for both in peak and derivative shell columns.",
+            "vac_alp": "QCD in medium, ALP1 frozen at its RG-evolved vacuum values.",
+            "worst_medvac": "QCD vacuum g^2 times QCD no-np med/vac plus ALP1 vacuum g^2.",
+            "K15_vac_reference_sums": k15,
+            "shell_columns": ["r_km", "n_over_n0", "Yp", "T_MeV"],
+            "shells": PNS_SHELLS,
+        },
+        "SSSW_inputs": SSSW,
         "m1_table": m1_table,
+        "benchmarks_below_one": passes,
         "fd_table_b2": fd_table,
         "lepton_mixing_b2": {
             "delta_e": round(s2_b2, 4),
@@ -1006,11 +1252,32 @@ def run_part3():
         },
     }
 
-if __name__ == "__main__":
-    run_part1()
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--verify-paths", action="store_true",
+                        help="also regenerate the archived 400 blow-up histories with the original sampler")
+    parser.add_argument("--matching-only", action="store_true",
+                        help="skip the toric scan and print parts 2 and 3 without replacing the full JSON")
+    parser.add_argument("--output", type=Path,
+                        help="optional destination for the calculated JSON")
+    args = parser.parse_args()
+    if args.matching_only and args.verify_paths:
+        parser.error("path verification requires the full run")
+    if not args.matching_only:
+        run_part1(verify_paths=args.verify_paths)
     run_part2()
     run_part3()
-    out_path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "results_data.json")
-    with open(out_path, "w") as f:
-        json.dump(OUT, f, indent=2)
-    print(f"\nSaved summary data to {out_path}")
+    if args.matching_only and args.output is None:
+        return
+    default = Path(__file__).resolve().with_name("results_data.json")
+    path = args.output or default
+    if args.matching_only and path.resolve() == default:
+        parser.error("use a separate output file for a partial run")
+    with path.open("w", encoding="utf-8") as f:
+        json.dump(OUT, f, indent=2, allow_nan=False)
+        f.write("\n")
+    print(f"\nSaved summary data to {path.name}")
+
+
+if __name__ == "__main__":
+    main()
