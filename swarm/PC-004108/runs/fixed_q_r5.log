@@ -1,0 +1,7 @@
+=== FREE_ENERGY csp_rank5_id14_Z2 | N=36 P=8 T=50.00 K P_ext=0.000 GPa qH=0.060 rc=10.50 spin=0 kE=700.0 krot=0.0 ===
+  NPT: V/N=49.689+/-0.137 A^3 (a_fcc=5.836 A)  P_inst=-0.0005+/-0.0064 GPa
+       U=-1200.56+/-3.30 K  K_tr(vir)=106.41+/-0.51 (prim=100.19+/-3.42)  K_rot=119.23+/-5.26  E=-974.91  H=-974.91 K
+       <L>=0.202 [0.070,0.470] f_free=0.78  sig_tr=0.116 A  w_link=0.278 rad  rot_spread=0.350 rad
+       acc: tr=73.4% cm=29.9% stg=66.3% rot=29.7% rcm=31.4% grot=8.5% rstg=26.6% vol=70.9%
+  Cell: det/N=49.689187  shape accepts=0/0  mean-cell correction=1.00002145
+  TI blocks completed: 4/12

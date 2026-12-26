@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Quantify non-Gaussian orientational delocalization of CH4 from P(c) histograms
+"""Describe projected orientational overlaps from CH4 P(c) histograms
 where c = (9/32) T_{abc}(q) T_{abc}(q_ref) in [-1, 1] (T_d-invariant octupolar overlap)."""
 import sys, os
 import numpy as np
@@ -12,7 +12,7 @@ def quat_to_oct_dot_ref(q):
     # q shape (M, 4): w, x, y, z
     w, x, y, z = q[:,0], q[:,1], q[:,2], q[:,3]
     # Rotate all 4 TET vectors, accumulate T_xyz!
-    # Wait: oct_dot(q, identity) = (9/32) * 6 * T_xyz(q) * T_xyz(id) = (9/32)*6*(4/(3*sqrt(3))) * T_xyz(q)
+    # oct_dot(q, identity) = (9/32) * 6 * T_xyz(q) * T_xyz(id) = (9/32)*6*(4/(3*sqrt(3))) * T_xyz(q)
     # = (3*sqrt(3)/4) * sum_{m=1..4} u_x u_y u_z
     txyz = np.zeros(len(q))
     for v in TET:
@@ -73,7 +73,7 @@ def main():
     print(f"\n{'File / Subset':36s} {'<c>':>7s} {'P(c<0)':>7s} {'KL||Haar':>9s} {'KL||Gauss':>10s} {'sig*':>5s} {'KL||G(s<0.5)':>12s}")
     for path in sys.argv[1:]:
         cc, pall, pord, pfree = load_hist(path)
-        for tag, p in [("all", pall), ("ord(24d/all)", pord), ("free(8a/plast)", pfree)]:
+        for tag, p in [("all", pall), ("tagged", pord), ("untagged", pfree)]:
             if p.sum() < 1e-6:
                 continue
             p = p / p.sum()

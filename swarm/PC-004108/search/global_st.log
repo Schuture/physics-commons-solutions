@@ -1,0 +1,19 @@
+Finished random search Z=1 (8 candidates), total valid=8
+Finished random search Z=2 (12 candidates), total valid=20
+Finished random search Z=4 (16 candidates), total valid=36
+Finished random search Z=8 (12 candidates), total valid=48
+
+Top 12 discovered candidates (qH=0.060, T=50.0 K, P=0.00 GPa, Trotter P=1, STATIC):
+  # 1 id= 51 Z=2* H=-1613.03 K  U=-1613.03 K  Ktr= 0.00  Krot= 0.00  V=40.95 A3  <L>=0.999 [1.00,1.00] f_free=0.00 sig=0.000 A
+  # 2 id= 24 Z=4  H=-1612.73 K  U=-1612.73 K  Ktr= 0.00  Krot= 0.00  V=40.93 A3  <L>=0.998 [1.00,1.00] f_free=0.00 sig=0.000 A
+  # 3 id= 59 Z=2* H=-1612.73 K  U=-1612.73 K  Ktr= 0.00  Krot= 0.00  V=40.95 A3  <L>=0.998 [1.00,1.00] f_free=0.00 sig=0.000 A
+  # 4 id= 12 Z=2  H=-1612.60 K  U=-1612.60 K  Ktr= 0.00  Krot= 0.00  V=40.97 A3  <L>=0.999 [1.00,1.00] f_free=0.00 sig=0.000 A
+  # 5 id= 55 Z=2* H=-1612.59 K  U=-1612.59 K  Ktr= 0.00  Krot= 0.00  V=40.92 A3  <L>=0.998 [1.00,1.00] f_free=0.00 sig=0.000 A
+  # 6 id= 34 Z=4  H=-1612.47 K  U=-1612.47 K  Ktr= 0.00  Krot= 0.00  V=40.94 A3  <L>=0.998 [1.00,1.00] f_free=0.00 sig=0.000 A
+  # 7 id= 53 Z=4* H=-1612.16 K  U=-1612.16 K  Ktr= 0.00  Krot= 0.00  V=41.04 A3  <L>=0.998 [1.00,1.00] f_free=0.00 sig=0.000 A
+  # 8 id= 58 Z=2* H=-1612.04 K  U=-1612.04 K  Ktr= 0.00  Krot= 0.00  V=40.96 A3  <L>=0.998 [1.00,1.00] f_free=0.00 sig=0.000 A
+  # 9 id= 57 Z=2* H=-1611.82 K  U=-1611.82 K  Ktr= 0.00  Krot= 0.00  V=40.96 A3  <L>=0.998 [1.00,1.00] f_free=0.00 sig=0.000 A
+  #10 id= 17 Z=2  H=-1611.33 K  U=-1611.33 K  Ktr= 0.00  Krot= 0.00  V=40.98 A3  <L>=0.997 [1.00,1.00] f_free=0.00 sig=0.000 A
+  #11 id= 50 Z=2* H=-1610.49 K  U=-1610.49 K  Ktr= 0.00  Krot= 0.00  V=40.84 A3  <L>=0.997 [1.00,1.00] f_free=0.00 sig=0.000 A
+  #12 id= 16 Z=2  H=-1610.20 K  U=-1610.20 K  Ktr= 0.00  Krot= 0.00  V=41.03 A3  <L>=0.998 [1.00,1.00] f_free=0.00 sig=0.000 A
+Saved 64 candidates to fresh_st.json

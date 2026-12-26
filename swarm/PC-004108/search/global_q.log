@@ -1,0 +1,19 @@
+Finished random search Z=1 (8 candidates), total valid=8
+Finished random search Z=2 (12 candidates), total valid=20
+Finished random search Z=4 (16 candidates), total valid=36
+Finished random search Z=8 (12 candidates), total valid=48
+
+Top 12 discovered candidates (qH=0.060, T=50.0 K, P=0.00 GPa, Trotter P=4, QUANTUM):
+  # 1 id= 48 Z=4* H=-1335.91 K  U=-1335.91 K  Ktr=103.04  Krot=103.30  V=45.04 A3  <L>=0.358 [0.17,0.46] f_free=0.25 sig=0.109 A
+  # 2 id= 20 Z=4  H=-1323.42 K  U=-1323.42 K  Ktr=102.15  Krot=125.16  V=45.98 A3  <L>=0.559 [0.32,0.69] f_free=0.00 sig=0.105 A
+  # 3 id= 46 Z=8  H=-1304.01 K  U=-1304.01 K  Ktr=106.52  Krot=134.31  V=46.67 A3  <L>=0.525 [0.35,0.68] f_free=0.00 sig=0.108 A
+  # 4 id= 31 Z=4  H=-1268.71 K  U=-1268.71 K  Ktr=102.96  Krot=112.93  V=47.77 A3  <L>=0.440 [0.41,0.48] f_free=0.00 sig=0.111 A
+  # 5 id= 37 Z=8  H=-1263.20 K  U=-1263.20 K  Ktr=102.08  Krot=125.41  V=46.90 A3  <L>=0.580 [0.46,0.73] f_free=0.00 sig=0.106 A
+  # 6 id= 52 Z=4* H=-1260.81 K  U=-1260.81 K  Ktr=102.29  Krot=127.87  V=47.74 A3  <L>=0.298 [0.08,0.54] f_free=0.50 sig=0.107 A
+  # 7 id= 29 Z=4  H=-1260.23 K  U=-1260.23 K  Ktr=95.83  Krot=122.13  V=48.39 A3  <L>=0.410 [0.33,0.52] f_free=0.00 sig=0.111 A
+  # 8 id= 25 Z=4  H=-1259.71 K  U=-1259.71 K  Ktr=104.98  Krot=73.43  V=47.70 A3  <L>=0.306 [0.18,0.51] f_free=0.50 sig=0.115 A
+  # 9 id= 50 Z=8* H=-1258.53 K  U=-1258.53 K  Ktr=106.37  Krot=97.07  V=47.77 A3  <L>=0.373 [0.25,0.57] f_free=0.12 sig=0.115 A
+  #10 id= 35 Z=4  H=-1257.49 K  U=-1257.49 K  Ktr=94.60  Krot=128.23  V=48.12 A3  <L>=0.313 [0.18,0.53] f_free=0.50 sig=0.116 A
+  #11 id= 33 Z=4  H=-1255.32 K  U=-1255.32 K  Ktr=97.21  Krot=106.85  V=48.11 A3  <L>=0.373 [0.27,0.51] f_free=0.00 sig=0.112 A
+  #12 id= 10 Z=2  H=-1251.86 K  U=-1251.86 K  Ktr=85.28  Krot=105.94  V=47.44 A3  <L>=0.067 [0.02,0.11] f_free=1.00 sig=0.116 A
+Saved 64 candidates to fresh_q.json

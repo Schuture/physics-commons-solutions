@@ -8,6 +8,9 @@
 #include <algorithm>
 #include <fstream>
 #include <sstream>
+#include <iomanip>
+#include <stdexcept>
+#include <cctype>
 
 using namespace ch4;
 
@@ -33,7 +36,7 @@ static void block_stats(const std::vector<double>& v, double& mean, double& se, 
     tau_int = 1.0 + 2.0 * sum_rho;
 }
 
-// Compute exact optimal James-Keenan Fm-3c 24d orientations on a 2a cubic cell (32 mol) or tiled supercell
+// Prototype starting arrangements. Labels refer to initial conditions only.
 void build_proto(const std::string& proto, double vpm, int rep, Cell& cell,
                  std::vector<Vec3>& pos, std::vector<Quat>& q, std::vector<int>& is_ord, std::mt19937_64& rng) {
     pos.clear(); q.clear(); is_ord.clear();
@@ -175,6 +178,9 @@ bool load_csp_candidate(const std::string& path, int rank_idx, int target_min_N,
     auto pv = parse_floats("cent");
     auto qv = parse_floats("rep_q");
     auto lv = parse_floats("L_mol");
+    if (out_Z<1 || cv.size()!=9 || pv.size()!=3u*out_Z || qv.size()!=4u*out_Z || lv.size()!=size_t(out_Z)) {
+        fprintf(stderr,"Invalid data in candidate %d\n",rank_idx); return false;
+    }
     Cell base;
     base.a = {cv[0], cv[1], cv[2]};
     base.b = {cv[3], cv[4], cv[5]};
@@ -203,8 +209,8 @@ bool load_csp_candidate(const std::string& path, int rank_idx, int target_min_N,
     return true;
 }
 
-// Compute exact single-molecule orientational tether free energy F_rot(k_rot) - F_rot(0)
-// via independent N=1, GL-16 PIMC-TI (with exact rotational kinetic propagator!)
+// Estimate single-molecule orientational tether free energy F_rot(k_rot) - F_rot(0)
+// via independent N=1, GL-12 PIMC-TI (with exact rotational kinetic propagator!)
 double single_mol_rot_teth_dF(double T, int P, int spin_mode, double k_rot, double& se_out, std::mt19937_64& rng) {
     if (k_rot <= 0.0) { se_out = 0.0; return 0.0; }
     Model m0 = Model::opls_aa(0.0, 10.0);
@@ -243,21 +249,57 @@ double single_mol_rot_teth_dF(double T, int P, int spin_mode, double k_rot, doub
     return dF;
 }
 
+// Matrix rows in the files are the three direct vectors. Each production
+// block carries the mean matrix and the mean fractional centroids after
+// removing just the translation of the system as a whole.
+struct CellBlock {
+    Vec3 a{},b{},c{};
+    std::vector<Vec3> frac;
+    explicit CellBlock(int n):frac(n) {}
+    void add(const PIMCSys& sys, const std::vector<Vec3>& start, double weight) {
+        a+=sys.cell.a*weight; b+=sys.cell.b*weight; c+=sys.cell.c*weight;
+        // r is unwrapped. Cell proposals act on centroids in fractional
+        // coordinates without wrapping, preserving site labels.
+        Vec3 drift{};
+        std::vector<Vec3> f(sys.N);
+        for(int i=0;i<sys.N;++i) {
+            f[i]=sys.cell.cart_to_frac(sys.centroid(i));
+            drift+=f[i]-start[i];
+        }
+        drift=drift*(1./sys.N);
+        for(int i=0;i<sys.N;++i) frac[i]+=(f[i]-drift)*weight;
+    }
+};
+static void vec_json(FILE *f,Vec3 v) { fprintf(f,"[%.14g,%.14g,%.14g]",v.x,v.y,v.z); }
+static void vecs_json(FILE *f,const std::vector<Vec3>& v) {
+    fprintf(f,"[");
+    for(size_t i=0;i<v.size();++i) { if(i) fprintf(f,","); vec_json(f,v[i]); }
+    fprintf(f,"]");
+}
+template<class V> static void array_json(FILE *f,const V& v) {
+    fprintf(f,"[");
+    for(size_t i=0;i<v.size();++i) fprintf(f,"%s%.15g",i?",":"",double(v[i]));
+    fprintf(f,"]");
+}
+
 int main(int argc, char** argv) {
-    // Simple flag parser
+    // --strain 1 samples shape. It defaults on for saved search candidates.
     std::string proto = "fm3m", json_path = "", hist_out = "", json_out = "";
     int json_rank = 0;
     double qH = 0.06, rc = 10.5, T = 30.0, P_GPa = 0.0;
-    double vpm_init = 45.0, kE = -1.0, k_rot = 0.0;
+    double vpm_init = 45.0, kE = -1.0, k_rot = 0.0, dstr=0.045;
     int P = 8, rep = 2, spin_mode = 0, n_lam = 12;
     int npt_eq = 200, npt_prod = 350, ti_eq = 220, ti_blocks = 24, ti_bs = 40;
-    int fix_vol = 0, all_rot_teth = 0, do_npt_strain = 0;
+    int fix_vol = 0, all_rot_teth = 0, do_npt_strain = -1;
     int seed = 2026;
     std::string mode = "full"; // full | npt | ti
 
     for (int i=1; i<argc; i++) {
         std::string a = argv[i];
-        auto next = [&]() { return argv[++i]; };
+        auto next = [&]() {
+            if(i+1>=argc) { fprintf(stderr,"Missing value for %s\n",a.c_str()); exit(2); }
+            return argv[++i];
+        };
         if (a=="--proto") proto = next();
         else if (a=="--json") json_path = next();
         else if (a=="--rank") json_rank = std::atoi(next());
@@ -279,11 +321,19 @@ int main(int argc, char** argv) {
         else if (a=="--ti_blocks") ti_blocks = std::atoi(next());
         else if (a=="--ti_bs") ti_bs = std::atoi(next());
         else if (a=="--fix_vol") fix_vol = std::atoi(next());
+        else if (a=="--dstr") dstr = std::atof(next());
         else if (a=="--strain") do_npt_strain = std::atoi(next());
         else if (a=="--seed") seed = std::atoi(next());
         else if (a=="--mode") mode = next();
         else if (a=="--hist") hist_out = next();
         else if (a=="--out") json_out = next();
+        else { fprintf(stderr,"Unknown argument %s\n",a.c_str()); return 2; }
+    }
+    if (do_npt_strain<0) do_npt_strain=!json_path.empty();
+    if (T<=0 || P<1 || rep<1 || rc<=0 || n_lam<2 || ti_blocks<2 || ti_bs<1 ||
+        ti_eq<0 || npt_eq<0 || npt_prod<1 || spin_mode<0 || spin_mode>2 ||
+        (do_npt_strain && dstr<=0) || (mode!="full" && mode!="npt")) {
+        fprintf(stderr,"Invalid parameters (mode must be full or npt)\n"); return 2;
     }
 
     std::mt19937_64 rng((uint64_t)seed);
@@ -301,10 +351,15 @@ int main(int argc, char** argv) {
     } else {
         build_proto(proto, vpm_init, rep, cell, pos, q_init, is_ord, rng);
     }
+    if(do_npt_strain && (cell.a.y!=0 || cell.a.z!=0 || cell.b.z!=0 ||
+        cell.a.x<=0 || cell.b.y<=0 || cell.c.z<=0)) {
+        fprintf(stderr,"Strain requires upper triangular direct columns with positive diagonal\n");
+        return 2;
+    }
     int N = (int)pos.size();
     if (all_rot_teth) std::fill(is_ord.begin(), is_ord.end(), 1);
 
-    // Default Einstein spring constant kE: give 1D classical RMS ~ 0.25-0.30 A (zero overlap even at lambda=0!)
+    // Set the 1D classical displacement scale to about 0.27 A at 50 K.
     if (kE <= 0.0) {
         kE = std::max(180.0, 14.0 * T); // at T=10 -> 180, T=30 -> 420, T=50 -> 700
     }
@@ -330,11 +385,17 @@ int main(int argc, char** argv) {
     double dlnV = 0.015 * std::sqrt(32.0 / N);
 
     for (int s=0; s<npt_eq; s++) {
-        npt.sweep(rng, step_tr, step_cm, ang_b, ang_w, !fix_vol, P_ext, dlnV, do_npt_strain != 0, 0.015, 0.25);
+        npt.sweep(rng, step_tr, step_cm, ang_b, ang_w, !fix_vol, P_ext, dlnV, do_npt_strain != 0, dstr, 0.25);
     }
 
-    int nb_npt = 20;
-    int bs_npt = std::max(1, npt_prod / nb_npt);
+    int nb_npt = std::min(20,npt_prod);
+    while(npt_prod%nb_npt) --nb_npt;
+    int bs_npt = npt_prod / nb_npt;
+    std::vector<Vec3> start_frac;
+    for(auto v:pos) start_frac.push_back(cell.cart_to_frac(v));
+    std::vector<CellBlock> cells(nb_npt,CellBlock(N));
+    std::array<long,5> eq_att=npt.shape_att,eq_acc=npt.shape_acc;
+    auto eq_start=npt.cell;
     std::vector<double> vb_V(nb_npt), vb_U(nb_npt), vb_Ktr(nb_npt), vb_Kpr(nb_npt), vb_Krot(nb_npt), vb_P(nb_npt), vb_sig(nb_npt);
     std::vector<std::array<double,10>> avg_oct(N);
     for (int i=0; i<N; i++) avg_oct[i] = {};
@@ -354,7 +415,8 @@ int main(int argc, char** argv) {
         double sV=0, sU=0, sKv=0, sKp=0, sKr=0, sPr=0, sSig=0;
         int ne=0;
         for (int s=0; s<bs_npt; s++) {
-            npt.sweep(rng, step_tr, step_cm, ang_b, ang_w, !fix_vol, P_ext, dlnV, do_npt_strain != 0, 0.015, 0.25);
+            npt.sweep(rng, step_tr, step_cm, ang_b, ang_w, !fix_vol, P_ext, dlnV, do_npt_strain != 0, dstr, 0.25);
+            cells[b].add(npt,start_frac,1./bs_npt);
             sV += npt.cell.V / N;
             if (s % 4 == 0) {
                 double u, kp, kv, kr, pr;
@@ -441,6 +503,7 @@ int main(int argc, char** argv) {
 
     if (!hist_out.empty()) {
         FILE* hf = fopen(hist_out.c_str(), "w");
+        if(!hf) { perror(hist_out.c_str()); return 2; }
         fprintf(hf, "# bin c_center P_all P_ord P_free\n");
         double sa=0, so=0, sf=0;
         for (int i=0;i<NHIST;i++){ sa+=hist_all[i]; so+=hist_ord[i]; sf+=hist_free[i]; }
@@ -452,29 +515,77 @@ int main(int argc, char** argv) {
         fclose(hf);
     }
 
-    if (mode == "npt") return 0;
+    // STEP B: TI at the measured full cell and measured site centers.
+    // The tiny common rescaling enforces det H = <V> instead of det <H>.
+    // Never project a strained cell onto a prototype or back onto its input.
+    Cell eq_cell;
+    std::vector<Vec3> mean_frac(N), r_ref(N);
+    for(const auto& h:cells) {
+        eq_cell.a+=h.a*(1./nb_npt);
+        eq_cell.b+=h.b*(1./nb_npt);
+        eq_cell.c+=h.c*(1./nb_npt);
+        for(int i=0;i<N;++i) mean_frac[i]+=h.frac[i]*(1./nb_npt);
+    }
+    eq_cell.update();
+    double sc=std::cbrt(N*Vm/eq_cell.V);
+    eq_cell.a=eq_cell.a*sc; eq_cell.b=eq_cell.b*sc; eq_cell.c=eq_cell.c*sc;
+    eq_cell.update();
+    for(int i=0;i<N;++i) r_ref[i]=eq_cell.frac_to_cart(mean_frac[i]);
+    printf("  Cell: det/N=%.6f  shape accepts=%ld/%ld  mean-cell correction=%.8f\n",
+           eq_cell.V/N,npt.n_strain_acc,npt.n_strain_att,sc);
+    fflush(stdout);
 
-    // ---------------------------------------------------------------
-    // STEP B: Exact Path-Integral Frenkel-Ladd + Free-Rotor TI (with Replica Exchange!)
-    // ---------------------------------------------------------------
-    // Scale reference cell & lattice positions isotropically to equilibrium <V>!
-    double sc = std::cbrt(Vm / (cell.V / N));
-    Cell eq_cell = cell;
-    eq_cell.a = cell.a * sc; eq_cell.b = cell.b * sc; eq_cell.c = cell.c * sc; eq_cell.update();
-    std::vector<Vec3> r_ref(N);
-    for (int i=0; i<N; i++) r_ref[i] = pos[i] * sc;
+    auto write_cell=[&](FILE* fp,const Cell& used,const std::vector<Vec3>& used_ref) {
+        fprintf(fp,"  \"strain\": %d, \"dstr\": %.10g, \"fix_vol\": %d, \"npt_eq\": %d, \"npt_prod\": %d, \"ti_eq\": %d,\n",
+                do_npt_strain,dstr,fix_vol,npt_eq,npt_prod,ti_eq);
+        fprintf(fp,"  \"input_cell\": "); vecs_json(fp,{cell.a,cell.b,cell.c});
+        fprintf(fp,",\n  \"input_centers\": "); vecs_json(fp,pos);
+        fprintf(fp,",\n  \"after_eq\": "); vecs_json(fp,{eq_start.a,eq_start.b,eq_start.c});
+        fprintf(fp,",\n  \"prod_shape_att\": ");
+        auto att=npt.shape_att,acc=npt.shape_acc;
+        for(int d=0;d<5;++d) {att[d]-=eq_att[d]; acc[d]-=eq_acc[d];}
+        array_json(fp,att);
+        fprintf(fp,", \"prod_shape_acc\": "); array_json(fp,acc);
+        fprintf(fp,",\n  \"cell_blocks\": [");
+        for(int b=0;b<nb_npt;++b) {
+            const auto& h=cells[b];
+            fprintf(fp,"%s\n    {\"V_pm\":%.14g,\"U_pm\":%.14g,\"cell\":",b?",":"",vb_V[b],vb_U[b]);
+            vecs_json(fp,{h.a,h.b,h.c});
+            fprintf(fp,",\"frac\":"); vecs_json(fp,h.frac); fprintf(fp,"}");
+        }
+        fprintf(fp,"\n  ],\n  \"ti_cell\": "); vecs_json(fp,{used.a,used.b,used.c});
+        fprintf(fp,",\n  \"ti_centers\": "); vecs_json(fp,used_ref);
+        fprintf(fp,",\n  \"hist_all_counts\": "); array_json(fp,hist_all);
+        fprintf(fp,",\n  \"L_sites\": [");
+        for(int i=0;i<N;++i) fprintf(fp,"%s%.12g",i?",":"",octupole_L(avg_oct[i]));
+        fprintf(fp,"]");
+    };
+    // Save the measured geometry before TI and a recoverable block record
+    // during TI. A successful run removes the intermediate file.
+    std::string partial=json_out+".partial";
+    if(!json_out.empty()) {
+            FILE* fp=fopen((mode=="npt"?json_out:partial).c_str(),"w");
+            if(!fp) { perror(json_out.c_str()); return 2; }
+            fprintf(fp,"{\n  \"mode\":\"npt\", \"label\":\"%s\", \"N\":%d, \"P\":%d, \"T\":%.10g, \"V_pm\":%.14g, \"L_mean\":%.10g,\n",
+                    label.c_str(),N,P,T,Vm,L_mean);
+            fprintf(fp,"  \"U_pm\":%.12g, \"seed\":%d, \"rc\":%.8g, \"qH\":%.8g, \"P_GPa\":%.8g, \"spin_mode\":%d,\n",
+                    Um,seed,rc,qH,P_GPa,spin_mode);
+            write_cell(fp,eq_cell,r_ref);
+            fprintf(fp,"\n}\n"); fclose(fp);
+    }
+    if(mode=="npt") return 0;
     std::vector<int> rteth(N, 0);
     int n_teth = 0;
     if (k_rot > 0.0) {
         for (int i=0; i<N; i++) { rteth[i] = is_ord[i]; n_teth += rteth[i]; }
     }
 
-    // Exact reference free energy per molecule (including exact all-slice-CM-pinned quantum correction!)
+    // Reference free energy with the center of mass pinned on every slice.
     // Since pair moves (i+=dr, j-=dr) pin sum_i r_{i,k} = N*cm0 for every slice k=0..P-1,
-    // the exact factorized free energy for ALL N>=1, ALL P>=1 is:
-    //   F_phys/N = 3*((N-1)/N)*F_HO^(1D)(kE, P) + F_rot_ref + (1/N)*TI_int
+    // use the free CM contribution in the single-solid convention:
+    //   F_phys/N = 3*((N-1)/N)*F_HO^(1D)(kE, P) + F_rot_ref + TI_int_per_molecule
     //              + (3T/(2N))*ln(Lambda^2/N) - (T/N)*ln(V/N)
-    // (Verified analytically and by exact normal-mode test at N=8, P=4 in test_limits.cpp!)
+    // The separate N=8 harmonic test checks the mode counting.
     double F1d, E1d; einstein_ho_exact_1d(T, kE, M_CH4, P, F1d, E1d);
     double F_E_3d = 3.0 * F1d;
     double F_rot_free, E_rot_free, Cv_rf, Z_rf;
@@ -506,14 +617,13 @@ int main(int argc, char** argv) {
         reps[g].ti_mode = true;
         reps[g].lambda = lx[g];
         reps[g].set_reference(r_ref, q_init, kE, k_rot, rteth, true);
-        for (int i=0; i<N; i++) for (int k=0; k<P; k++) {
-            reps[g].r[k*N+i] = r_ref[i];
-            reps[g].q[k*N+i] = (n_teth > 0 && rteth[i]) ? q_init[i] : ((g < n_lam/2) ? rand_quat(rng) : q_init[i]);
-        }
-        // Ensure same initial quat across beads for each molecule!
         for (int i=0; i<N; i++) {
-            Quat qi = (n_teth > 0 && rteth[i]) ? q_init[i] : ((g < n_lam/2) ? rand_quat(rng) : q_init[i]);
-            for (int k=0; k<P; k++) reps[g].q[k*N+i] = qi;
+            Quat qi = (n_teth>0 && rteth[i]) ? q_init[i] :
+                      (g<n_lam/2 ? rand_quat(rng) : npt.q[i]);
+            for (int k=0; k<P; k++) {
+                reps[g].r[k*N+i]=r_ref[i];
+                reps[g].q[k*N+i]=qi;
+            }
         }
         reps[g].rebuild_sites();
     }
@@ -537,6 +647,7 @@ int main(int argc, char** argv) {
                 std::swap(reps[g].q, reps[g+1].q);
                 std::swap(reps[g].sites, reps[g+1].sites);
                 std::swap(reps[g].nlist, reps[g+1].nlist);
+                std::swap(reps[g].edges, reps[g+1].edges);
                 std::swap(reps[g].nlist_ref_r, reps[g+1].nlist_ref_r);
                 std::swap(reps[g].use_nlist, reps[g+1].use_nlist);
                 std::swap(cache_dU[g], cache_dU[g+1]);
@@ -558,6 +669,63 @@ int main(int argc, char** argv) {
         }
     }
 
+    auto write_result = [&](int completed) {
+        bool final=(completed==ti_blocks);
+        double ti_int = 0.0, ti_var = 0.0;
+        double max_tau = 1.0;
+        if(final) printf("  TI nodes (GL-%d, replica-exchange):\n", n_lam);
+        for (int g=0; g<n_lam; g++) {
+            double mn, se, tau; block_stats(std::vector<double>(blk_dU[g].begin(),blk_dU[g].begin()+completed), mn, se, tau);
+            ti_int += lw[g] * mn;
+            ti_var += (lw[g] * se) * (lw[g] * se);
+            if (tau > max_tau) max_tau = tau;
+            double pta = (g+1<n_lam) ? 100.0*pt_acc[g]/std::max(1L,pt_att[g]) : -1.0;
+            if(final) printf("    g=%2d lam=%.4f w=%.4f <dU>/N=%9.2f +/- %5.2f K  tau=%.2f%s\n",
+                   g, lx[g], lw[g], mn, se, tau, (pta>=0)?(std::string("  PT=")+std::to_string((int)pta)+"%").c_str():"");
+        }
+        double se_ti = std::sqrt(ti_var + ((double)n_teth/N)*((double)n_teth/N)*se_rot_teth*se_rot_teth);
+        double F_pm = F_ref_pm + ti_int + F_cm_corr_pm;
+        double G_pm = F_pm + P_ext * Vm;
+        if(final) printf("  SUMMARY %s: F_ref=%.2f  TI_int=%.2f+/-%.2f  CM_corr=%.2f  => F/N = %.3f +/- %.3f K  G/N = %.3f +/- %.3f K  (max_tau=%.2f)\n",
+               label.c_str(), F_ref_pm, ti_int, se_ti, F_cm_corr_pm, F_pm, se_ti, G_pm, se_ti, max_tau);
+        fflush(stdout);
+
+        if (!json_out.empty()) {
+            std::string tmp_output=json_out+".tmp";
+            FILE* fp = fopen(tmp_output.c_str(), "w");
+            if(!fp) { perror(json_out.c_str()); return 2; }
+            fprintf(fp, "{\n");
+            write_cell(fp,reps[0].cell,reps[0].ref);
+            fprintf(fp,",\n  \"lambda\": "); array_json(fp,lx);
+            fprintf(fp,",\n  \"weight\": "); array_json(fp,lw);
+            fprintf(fp,",\n  \"dU_blocks\": [");
+            for(int g=0;g<n_lam;++g) {
+                fprintf(fp,"%s\n    ",g?",":""); array_json(fp,std::vector<double>(blk_dU[g].begin(),blk_dU[g].begin()+completed));
+            }
+            fprintf(fp,"\n  ],\n  \"swap_attempts\": "); array_json(fp,pt_att);
+            fprintf(fp,", \"swap_accepts\": "); array_json(fp,pt_acc);
+            fprintf(fp,",\n  \"F1d\": %.14g, \"Frot\": %.14g, \"tether_dF\": %.14g, \"tether_se\": %.14g,\n",F1d,F_rot_free,dF_rot_teth,se_rot_teth);
+            fprintf(fp, "  \"label\": \"%s\", \"N\": %d, \"P\": %d, \"T\": %.4f, \"P_GPa\": %.4f, \"qH\": %.4f, \"rc\": %.3f, \"spin_mode\": %d,\n",
+                    label.c_str(), N, P, T, P_GPa, qH, rc, spin_mode);
+            fprintf(fp, "  \"kE\": %.2f, \"k_rot\": %.2f, \"n_teth\": %d, \"n_lam\": %d, \"ti_blocks\": %d, \"ti_bs\": %d, \"seed\": %d,\n",
+                    kE, k_rot, n_teth, n_lam, completed, ti_bs, seed);
+            fprintf(fp, "  \"V_pm\": %.13g, \"V_se\": %.4f, \"a_eff\": %.4f, \"P_inst_GPa\": %.5f, \"P_inst_se\": %.5f,\n",
+                    Vm, Vse, a_eff, Prm, Prse);
+            fprintf(fp, "  \"U_pm\": %.4f, \"U_se\": %.4f, \"K_tr_vir\": %.4f, \"K_tr_prim\": %.4f, \"K_rot\": %.4f, \"E_pm\": %.4f, \"H_pm\": %.4f,\n",
+                    Um, Use, Kvm, Kpm, Krm, E_tot_pm, H_pm);
+            fprintf(fp, "  \"L_mean\": %.4f, \"L_min\": %.4f, \"L_max\": %.4f, \"f_free\": %.4f, \"sig_tr\": %.4f, \"w_link\": %.4f, \"rot_spread\": %.4f,\n",
+                    L_mean, L_min, L_max, (double)nfree_obs/N, Sigm, w_link, rgyr_rot);
+            fprintf(fp, "  \"F_ref\": %.13g, \"TI_int\": %.13g, \"CM_corr\": %.13g, \"F_pm\": %.13g, \"F_se\": %.4f, \"G_pm\": %.4f, \"max_tau\": %.3f\n",
+                    F_ref_pm, ti_int, F_cm_corr_pm, F_pm, se_ti, G_pm, max_tau);
+            fprintf(fp, "}\n");
+            if(fclose(fp) || std::rename(tmp_output.c_str(), (final?json_out:partial).c_str())) {
+                perror("writing TI record"); return 2;
+            }
+            if(final) std::remove(partial.c_str());
+        }
+        return 0;
+    };
+
     for (int b=0; b<ti_blocks; b++) {
         std::vector<double> acc(n_lam, 0.0);
         int n_samp = 0;
@@ -575,44 +743,11 @@ int main(int argc, char** argv) {
             }
         }
         for (int g=0; g<n_lam; g++) blk_dU[g][b] = acc[g] / n_samp;
+        if ((b+1)%4==0 || b+1==ti_blocks) {
+            if (write_result(b+1)) return 2;
+            printf("  TI blocks completed: %d/%d\n",b+1,ti_blocks); fflush(stdout);
+        }
     }
 
-    double ti_int = 0.0, ti_var = 0.0;
-    double max_tau = 1.0;
-    printf("  TI nodes (GL-%d, replica-exchange):\n", n_lam);
-    for (int g=0; g<n_lam; g++) {
-        double mn, se, tau; block_stats(blk_dU[g], mn, se, tau);
-        ti_int += lw[g] * mn;
-        ti_var += (lw[g] * se) * (lw[g] * se);
-        if (tau > max_tau) max_tau = tau;
-        double pta = (g+1<n_lam) ? 100.0*pt_acc[g]/std::max(1L,pt_att[g]) : -1.0;
-        printf("    g=%2d lam=%.4f w=%.4f <dU>/N=%9.2f +/- %5.2f K  tau=%.2f%s\n",
-               g, lx[g], lw[g], mn, se, tau, (pta>=0)?(std::string("  PT=")+std::to_string((int)pta)+"%").c_str():"");
-    }
-    double se_ti = std::sqrt(ti_var + ((double)n_teth/N)*((double)n_teth/N)*se_rot_teth*se_rot_teth);
-    double F_pm = F_ref_pm + ti_int + F_cm_corr_pm;
-    double G_pm = F_pm + P_ext * Vm;
-    printf("  SUMMARY %s: F_ref=%.2f  TI_int=%.2f+/-%.2f  CM_corr=%.2f  => F/N = %.3f +/- %.3f K  G/N = %.3f +/- %.3f K  (max_tau=%.2f)\n",
-           label.c_str(), F_ref_pm, ti_int, se_ti, F_cm_corr_pm, F_pm, se_ti, G_pm, se_ti, max_tau);
-    fflush(stdout);
-
-    if (!json_out.empty()) {
-        FILE* fp = fopen(json_out.c_str(), "w");
-        fprintf(fp, "{\n");
-        fprintf(fp, "  \"label\": \"%s\", \"N\": %d, \"P\": %d, \"T\": %.4f, \"P_GPa\": %.4f, \"qH\": %.4f, \"rc\": %.3f, \"spin_mode\": %d,\n",
-                label.c_str(), N, P, T, P_GPa, qH, rc, spin_mode);
-        fprintf(fp, "  \"kE\": %.2f, \"k_rot\": %.2f, \"n_teth\": %d, \"n_lam\": %d, \"ti_blocks\": %d, \"ti_bs\": %d, \"seed\": %d,\n",
-                kE, k_rot, n_teth, n_lam, ti_blocks, ti_bs, seed);
-        fprintf(fp, "  \"V_pm\": %.4f, \"V_se\": %.4f, \"a_eff\": %.4f, \"P_inst_GPa\": %.5f, \"P_inst_se\": %.5f,\n",
-                Vm, Vse, a_eff, Prm, Prse);
-        fprintf(fp, "  \"U_pm\": %.4f, \"U_se\": %.4f, \"K_tr_vir\": %.4f, \"K_tr_prim\": %.4f, \"K_rot\": %.4f, \"E_pm\": %.4f, \"H_pm\": %.4f,\n",
-                Um, Use, Kvm, Kpm, Krm, E_tot_pm, H_pm);
-        fprintf(fp, "  \"L_mean\": %.4f, \"L_min\": %.4f, \"L_max\": %.4f, \"f_free\": %.4f, \"sig_tr\": %.4f, \"w_link\": %.4f, \"rot_spread\": %.4f,\n",
-                L_mean, L_min, L_max, (double)nfree_obs/N, Sigm, w_link, rgyr_rot);
-        fprintf(fp, "  \"F_ref\": %.4f, \"TI_int\": %.4f, \"CM_corr\": %.4f, \"F_pm\": %.4f, \"F_se\": %.4f, \"G_pm\": %.4f, \"max_tau\": %.3f\n",
-                F_ref_pm, ti_int, F_cm_corr_pm, F_pm, se_ti, G_pm, max_tau);
-        fprintf(fp, "}\n");
-        fclose(fp);
-    }
     return 0;
 }

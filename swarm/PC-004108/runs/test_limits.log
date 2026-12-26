@@ -1,0 +1,38 @@
+=== TEST 1: SO(3) Rotational Propagator J-series vs Poisson-resummed ===
+  Max |d log_rho| = 3.849e-11, Max rel |d(-dln rho/dtb)| = 4.147e-11
+
+=== TEST 2: Free Quantum Spherical-Top Rotor (PIMC vs exact J-sum) ===
+  spin_mode=0 T=10.0 K P=8: E_exact=13.0875 K  E_PIMC=17.2747 +/- 2.3268 K  (z=1.80)
+  spin_mode=1 T=10.0 K P=8: E_exact=5.8911 K  E_PIMC=5.4105 +/- 3.9648 K  (z=0.12)
+  spin_mode=2 T=10.0 K P=8: E_exact=0.0705 K  E_PIMC=0.6793 +/- 3.7323 K  (z=0.16)
+
+=== TEST 3: Ideal 3D Quantum Einstein Crystal (PIMC vs exact discrete-P HO) ===
+  Exact:  E_tot=40.2774 K (U=K=20.1387 K)  F_3D=28.0433 K
+  PIMC:   U=20.2185+/-0.4217  K_vir=20.1163+/-0.0331  K_prim=20.2826+/-0.4240  E_tot=40.3348 K
+  (Continuum P->inf: hw=21.30 K, F_cont=28.1623 K, discrete P=8 F=28.0433 K)
+
+=== TEST 4: Single-molecule Td crystal field (PIMC+TI vs direct Haar Monte Carlo at P=1) ===
+  Direct SO(3) MC(200k): dF = 32.4097 K, <U(1)> = 25.0256 K
+  PIMC-TI (P=1, GL-8):   dF = 32.3991 +/- 0.1463 K (diff = -0.0106 K)
+
+=== TEST 5: Coupled N=8 harmonic crystal (separate TI implementation vs normal modes) ===
+  Exact F_phys/N = -32.1516 K
+  TI    F_phys/N = -32.5170 +/- 0.4799 K (diff = -0.3653 K, z=0.76)
+
+=== TEST 6: Force finite-difference & LJ cutoff tail convergence ===
+  Force vs central-FD rel error = 2.802e-09 (e0=-178.5866 K)
+  Cutoff convergence (FCC a=5.82 A, aligned ferro, OPLS-AA qH=0.06):
+    rc= 8.0 A: E/N = -931.1678 K  (tail=-79.60 K, n_shifts=27)
+    rc=10.5 A: E/N = -931.1205 K  (tail=-35.24 K, n_shifts=125)
+    rc=12.0 A: E/N = -935.2509 K  (tail=-23.61 K, n_shifts=125)
+    rc=15.0 A: E/N = -937.8347 K  (tail=-12.09 K, n_shifts=343)
+    rc=20.0 A: E/N = -936.5846 K  (tail=-5.10 K, n_shifts=343)
+  Cell-size invariance: Z=4 (image-sum, use_mi=0) E/N=-801.8749050425 vs Z=256 (min-img, use_mi=1) E/N=-801.8749050425  diff=4.616e-11
+  Verlet-nlist vs brute-force (N=32, P=2): |dU|=0.000e+00  |dmol|=4.547e-13  |dpair|=0.000e+00  (avg nbrs=137.0 vs N*shifts=864)
+  Pressure virial vs -dU/dV (K/A^3): P_est=9.669665  P_fd=9.669671  diff=6.262e-06
+
+=== TEST 7: Skew cell, moving neighbors, and all-slice CM constraint ===
+  Skew reference U/N including tail = -1135.44325512425894 K
+  Max discrepancies: strain inverse 8.968e-16 A, wrap 1.364e-12 K/molecule, cache 4.547e-12 K, CM 1.356e-15 A
+
+TOTAL FAILS = 0

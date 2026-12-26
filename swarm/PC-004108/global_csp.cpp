@@ -10,7 +10,7 @@
 using namespace ch4;
 
 // Generate a completely random, symmetry-agnostic triclinic cell with Z molecules
-// (NO crystal prototype seeding! Only hard-core C-C overlap rejection > 2.8 A.)
+// (No crystal prototype seeding. Reject C-C separations below 2.9 A.)
 bool make_random_candidate(std::mt19937_64& rng, int Z, double vpm_lo, double vpm_hi,
                            Cell& cell, std::vector<Vec3>& pos, std::vector<Quat>& q) {
     std::uniform_real_distribution<double> U(0.0, 1.0);
@@ -43,6 +43,10 @@ bool make_random_candidate(std::mt19937_64& rng, int Z, double vpm_lo, double vp
     pos.assign(Z, {0,0,0});
     // Place Z molecules randomly with minimum distance 2.9 A across all periodic images
     int na, nb, nc; cell.image_bounds(3.0, na, nb, nc);
+    // A small box can also clash with a copy of the same molecule.
+    if (cell.min_height()<1.6) return false;
+    for (Vec3 sh:cell.shifts(2.9))
+        if (sh.norm2()>0 && sh.norm2()<2.9*2.9) return false;
     for (int i=0; i<Z; i++) {
         bool placed = false;
         for (int tries=0; tries<400; tries++) {
@@ -70,6 +74,7 @@ bool make_random_candidate(std::mt19937_64& rng, int Z, double vpm_lo, double vp
 // Compute translational centroid mean force & apply gentle steepest-descent centroid move
 // (Uses path-integral mean force <F_i>_PI averaged over the extended nuclear ring-polymer cloud!)
 void quantum_mean_force_relax_step(PIMCSys& sys, double eta) {
+    sys.use_nlist = false; // moving centroids invalidates the cached edge energies
     int N = sys.N, P = sys.P;
     double rc2 = sys.model.rc * sys.model.rc;
     std::vector<Vec3> Fmean(N, {0,0,0});
@@ -128,7 +133,7 @@ CandResult run_candidate(int id, int Z, int P, double T, double P_ext_GPa, const
                          std::mt19937_64& rng, bool static_quench, bool mutated=false) {
     double P_ext = P_ext_GPa * GPA_TO_K_A3;
     PIMCSys sys;
-    // Start annealing hot (150 K or 3*T) to erase strained random packing, cool down to target T!
+    // Anneal from a hotter starting temperature.
     double T_start = static_quench ? 120.0 : std::max(140.0, 2.5 * T);
     double T_end = static_quench ? 0.5 : T;
     sys.init(mod, init_cell, Z, P, T_start, 0);
@@ -225,7 +230,7 @@ CandResult run_candidate(int id, int Z, int P, double T, double P_ext_GPa, const
     res.Ktr_pm = static_quench ? 0.0 : (sumKtr / nE);
     res.Krot_pm = static_quench ? 0.0 : (sumKrot / nE);
     res.V_pm = sumV / pr_s;
-    // Rank screening candidates by low-variance <U> + P_ext * <V> (exact F = U - TS + PV is computed in Stage 3!)
+    // This screening criterion omits entropy. TI is a separate calculation.
     res.H_pm = res.U_pm + P_ext * res.V_pm;
     res.sig_tr = std::sqrt(sumSig / (pr_s * Z * P));
     res.L_mol.resize(Z);
@@ -254,7 +259,7 @@ CandResult run_candidate(int id, int Z, int P, double T, double P_ext_GPa, const
 }
 
 int main(int argc, char** argv) {
-    // Args: out_json qH T P_ext_GPa P n_per_Z seed [mode: quantum|static]
+    // Args: out_json qH T P_ext_GPa P n_rand_total seed [mode: quantum|static]
     if (argc < 8) {
         fprintf(stderr, "Usage: %s out.json qH T P_GPa P n_rand_total seed [quantum|static]\n", argv[0]);
         return 1;
@@ -268,8 +273,11 @@ int main(int argc, char** argv) {
     uint64_t seed = std::strtoull(argv[7], nullptr, 10);
     bool static_quench = (argc >= 9 && std::string(argv[8]) == "static");
     if (static_quench) P = 1;
+    if(P<1 || T<=0 || n_tot<1) {
+        fprintf(stderr,"P, T and search size must be positive\n"); return 2;
+    }
 
-    // Screening cutoff: 8.5 A for speed (candidates are re-ranked at rc=10.5 A & 12.0 A in free_energy!)
+    // Use a shorter cutoff for inexpensive screening.
     double rc_search = 8.5;
     Model mod = Model::opls_aa(qH, rc_search);
     std::mt19937_64 rng(seed);
@@ -319,7 +327,7 @@ int main(int argc, char** argv) {
             };
             mc.a = mutv(mc.a); mc.b = mutv(mc.b); mc.c = mutv(mc.c);
             mc.update();
-            if (mc.V < 20.0*base.Z || mc.min_height() < 3.5) mc = base.cell;
+            if (mc.V < 20.0*base.Z || mc.V>90.0*base.Z || mc.min_height() < 3.5) mc = base.cell;
             std::vector<Vec3> mpos(base.Z);
             std::vector<Quat> mq(base.Z);
             for (int i=0; i<base.Z; i++) {
@@ -346,6 +354,7 @@ int main(int argc, char** argv) {
 
     // Write JSON
     FILE* fp = fopen(out_path.c_str(), "w");
+    if(!fp) {perror(out_path.c_str()); return 2;}
     fprintf(fp, "{\n  \"qH\": %.6f, \"T\": %.3f, \"P_GPa\": %.4f, \"Trotter_P\": %d, \"rc_search\": %.2f, \"mode\": \"%s\", \"seed\": %llu,\n",
             qH, T, P_GPa, P, rc_search, static_quench ? "static" : "quantum", (unsigned long long)seed);
     fprintf(fp, "  \"candidates\": [\n");

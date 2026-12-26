@@ -1,7 +1,6 @@
 #!/usr/bin/env python3
 """Harmonic / quantum-harmonic rigid-body normal-mode diagnostic for solid CH4.
-Demonstrates explicitly why a Gaussian/harmonic trial distribution (SSCHA) fails on
-plastic Phase I (Fm-3m) and on the orientationally frustrated 8a sites of Phase II (Fm-3c)."""
+Local curvatures of selected configurations only. This is not an SSCHA calculation."""
 import numpy as np
 
 KCAL_TO_K = 4184.0 / 8.31446261815324
@@ -166,7 +165,7 @@ def main():
                 _, ev = single_mol_rot_hessian(idx, pos, quats, L, mod)
                 hw = [f"{np.sign(x)*np.sqrt(abs(x)*fac):.1f}" for x in ev]
                 print(f"  {name:16s}: eig(K/rad^2) = [{ev[0]:8.1f}, {ev[1]:8.1f}, {ev[2]:8.1f}]   hbar*w(K) = [{', '.join(hw)}]")
-            # Check random orientation in plastic Fm-3m (5 random molecules!)
+            # Check random orientation in plastic Fm-3m (16 random molecules)
             q_rand = quats.copy()
             for i in range(len(pos)):
                 u1,u2,u3 = rng.random(), rng.random()*2*np.pi, rng.random()*2*np.pi
@@ -177,7 +176,7 @@ def main():
                 n_neg += int(np.sum(ev < 0))
                 min_ev = min(min_ev, float(ev.min()))
                 max_ev = max(max_ev, float(ev.max()))
-            print(f"  Fm-3m (plastic) : {n_neg}/48 NEGATIVE rotational modes! eig range [{min_ev:.1f}, {max_ev:.1f}] K/rad^2")
+            print(f"  Fm-3m (plastic) : {n_neg}/48 negative local curvatures eig range [{min_ev:.1f}, {max_ev:.1f}] K/rad^2")
 
 if __name__ == "__main__":
     main()

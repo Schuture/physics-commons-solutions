@@ -28,7 +28,7 @@ int main() {
             double edn = std::fabs(dn1 - dn2) / std::max(1.0, std::fabs(dn2));
             if (elr > max_lr_err) max_lr_err = elr;
             if (edn > max_dn_err) max_dn_err = edn;
-            if (elr > 1e-9 || edn > 1e-9) {
+            if (!std::isfinite(elr+edn) || elr > 1e-9 || edn > 1e-9) {
                 printf("  MISMATCH tb=%.2f w=%.6f: lr=%.12g vs %.12g, dn=%.12g vs %.12g\n", tb, w, lr1, lr2, dn1, dn2);
                 fails++;
             }
@@ -61,7 +61,7 @@ int main() {
         double z = std::fabs(em - Eex) / std::max(ese, 1e-6);
         printf("  spin_mode=%d T=%.1f K P=%d: E_exact=%.4f K  E_PIMC=%.4f +/- %.4f K  (z=%.2f)\n",
                smode, T, P, Eex, em, ese, z);
-        if (z > 4.0) fails++;
+        if (!std::isfinite(z) || z > 4.0) fails++;
     }
 
     printf("\n=== TEST 3: Ideal 3D Quantum Einstein Crystal (PIMC vs exact discrete-P HO) ===\n");
@@ -102,13 +102,13 @@ int main() {
         if (std::fabs(um+vm - E3d) > 4.0*(use+vse)) fails++;
     }
 
-    printf("\n=== TEST 4: Single-molecule Td crystal field (PIMC+TI vs exact 3D SO(3) quadrature at P=1) ===\n");
+    printf("\n=== TEST 4: Single-molecule Td crystal field (PIMC+TI vs direct Haar Monte Carlo at P=1) ===\n");
     {
         // U(q) = k_rot * (1 - oct_dot(q, q0)) at T=15 K, k_rot=40 K
         double T = 15.0, k_rot = 40.0;
         Quat q0{1,0,0,0};
         auto oct0 = octupole_components(q0);
-        // Compute exact classical (P=1) <u_rot> and F_rot - F_free by high-res Halton/Monte Carlo on SO(3) (200k Haar samples!)
+        // Estimate the P=1 field free energy using 200k independent Haar orientations.
         int NS = 200000;
         double sum_w = 0.0, sum_wu = 0.0;
         std::mt19937_64 r2(999);
@@ -152,13 +152,9 @@ int main() {
         if (std::fabs(dF_ti - dF_exact) > 4.0*se_ti + 0.05) fails++;
     }
 
-    printf("\n=== TEST 5: Coupled N=8 harmonic crystal (fixed-CM Frenkel-Ladd TI vs exact normal modes!) ===\n");
+    printf("\n=== TEST 5: Coupled N=8 harmonic crystal (separate TI implementation vs normal modes) ===\n");
     {
-        // Analytical test: 1D-coupled 3D crystal of N=8 sites with nearest-neighbor harmonic spring k_nn,
-        // checked by comparing TI free energy from k_E=100 vs k_E=300 (k_E invariance!) AND exact determinant!
-        // Use exact eigenvalue spectrum of 8-atom ring with spring k_nn: omega_m^2 = (k_nn/M) * 4 sin^2(pi m/8) + k_pin/M
-        // Even better: add a weak global harmonic pin k_pin=5 and spring k_nn=40 on N=8 molecules -> known exact F(N,P,T)!
-        // Test Polson-Frenkel-Vega fixed-CM correction directly using translational-only potential U_harm!
+        // Independent check of the mode normalization, not a test of the production moves.
         int N = 8, P = 4; double T = 20.0; double kE = 150.0, k_nn = 40.0;
         // Build exact eigenvalue spectrum of N-site 1D ring (each coord x,y,z independent, same ring Laplacian!)
         double F_exact_cm = 0.0;
@@ -168,21 +164,12 @@ int main() {
             double F1d, E1d; einstein_ho_exact_1d(T, keff, M_CH4, P, F1d, E1d);
             F_exact_cm += 3.0 * F1d;
         }
-        // Physical Z_phys = (V/N) * Z_cm(1), so F_phys = F_exact_cm - T*ln(V/N) + ...
-        // Wait: Z_cm(1) = prod_{q=1}^{N-1} Z_HO(keff_q)^3 * (M^... / ... ) -> check exact normalization with N^{-3/2} Jacobian!
-        // In our Polson-Frenkel-Vega formula:
-        //   beta F_phys = N * beta F_E^(3D)(P) + int_0^1 <beta(U - U_E)>_lam^cm dlam - 1.5*ln(beta*N*kE/(2*pi)) - ln(V/N)
-        // Here Z_cm(1) = Z_harm_unpinned / [int d^3 c ...] where exact transform sum r^2 = N c^2 + sum (r-c)^2 gives:
-        //   Z_harm_with_cm_mode(k0) = (2*pi/(beta*N*k0))^{3/2} * Z_cm(1)  [exact for ALL P>=1!]
-        // Therefore F_cm(1) = F_exact_cm + 1.5*T*ln(beta*N*k0/(2*pi)) - 3*F_HO(k0, P=1)?
-        // Wait: verify! As k0 -> 0, 3*F_HO(k0, P) = 3*T*ln(beta*hbar*sqrt(k0/M)) = 1.5*T*ln(beta^2*hbar^2*k0/M) = 1.5*T*ln(beta*k0*Lambda^2/(2*pi))!
-        // Subtract 1.5*T*ln(beta*N*k0/(2*pi)): k0 cancels identically! Leaves 1.5*T*ln(Lambda^2/N)!
-        // YES! Exact F_phys(V, N, P, T) = F_exact_cm + 1.5*T*ln(Lambda^2 / N) - T*ln(V / N)!
+        // Restore the free CM of mass N*M in volume V/N in both evaluations.
         double Lambda2 = 2.0 * PI * HBAR2_OVER_M_K / T;
         double V = 400.0;
         double F_exact_phys = F_exact_cm + 1.5*T*std::log(Lambda2 / N) - T*std::log(V / N);
 
-        // Compute F_phys by our EXACT PIMC-TI routine (fixing CM, integrating lam=0->1 using exact Polson formula)!
+        // Integrate between pinned Einstein modes and the harmonic ring.
         auto U_ring = [&](const std::vector<Vec3>& r, int k) {
             double u = 0.0;
             for (int i=0; i<N; i++) {
@@ -295,7 +282,7 @@ int main() {
             printf("    rc=%4.1f A: E/N = %.4f K  (tail=%.2f K, n_shifts=%zu)\n",
                    rc, e, mr.tail_total(4, c.V)/4.0, sys.img_shifts.size());
         }
-        // Check small-cell (Z=4) vs supercell (Z=32, min_image) exact equality!
+        // Compare the four-molecule cell with a 256-molecule supercell.
         Model ms = Model::opls_aa(0.143, 10.5);
         Cell c4; c4.a={5.82,0,0}; c4.b={0,5.82,0}; c4.c={0,0,5.82}; c4.update();
         PIMCSys s4; s4.init(ms, c4, 4, 1, 30.0, 0);
@@ -315,7 +302,7 @@ int main() {
                (int)s4.use_min_image, e4, (int)s32.use_min_image, e32, std::fabs(e4-e32));
         if (std::fabs(e4 - e32) > 1e-8) fails++;
 
-        // Verify Verlet neighbor list EXACT equality vs brute-force (both small-cell N=32 and large-cell N=256)!
+        // Compare the Verlet list with brute force for N=32.
         Cell c32s; c32s.a={2*5.82,0,0}; c32s.b={0,2*5.82,0}; c32s.c={0,0,2*5.82}; c32s.update();
         PIMCSys sv; sv.init(ms, c32s, 32, 2, 30.0, 0);
         int ii=0;
@@ -358,6 +345,61 @@ int main() {
                P_vir_only, P_fd, std::fabs(P_vir_only - P_fd));
         if (std::fabs(P_vir_only - P_fd) > 1e-3) fails++;
         (void)e_ref;
+    }
+
+    printf("\n=== TEST 7: Skew cell, moving neighbors, and all-slice CM constraint ===\n");
+    {
+        Cell h;
+        h.a={5.83,0,0}; h.b={.25,5.79,0}; h.c={-.4,.55,5.92}; h.update();
+        double inv_err=0;
+        for(int m=-1;m<5;++m) {
+            Cell h1=PIMCSys::deformed(h,m,.042);
+            Cell h2=PIMCSys::deformed(h1,m,-.042);
+            inv_err=std::max({inv_err,(h2.a-h.a).norm(),(h2.b-h.b).norm(),(h2.c-h.c).norm()});
+            if(m>=0 && std::abs(h1.V-h.V)>1e-10) ++fails;
+        }
+        std::vector<Vec3> pos={{},(h.b+h.c)*.5,(h.a+h.c)*.5,(h.a+h.b)*.5};
+        std::vector<Quat> ori={{1,0,0,0},{.8,0,.6,0},{.5,.5,.5,.5},{.6,0,0,.8}};
+        Model m=Model::opls_aa(.060,10.5);
+        PIMCSys sys; sys.init(m,h,4,8,50,0);
+        for(int a=0;a<sys.N*sys.P;++a) {
+            sys.r[a]=pos[a%4]; sys.q[a]=ori[a%4];
+        }
+        sys.rebuild_sites();
+        double initial=sys.total_U_ch4()/4;
+        printf("  Skew reference U/N including tail = %.14f K\n",initial);
+        for(int k=0;k<sys.P;++k) sys.r[4*k]+=h.a*3-h.b*2+h.c;
+        double wrap=std::abs(sys.total_U_ch4()/4-initial);
+        for(int k=0;k<sys.P;++k) sys.r[4*k]=pos[0];
+        sys.ti_mode=true; sys.lambda=.75;
+        sys.set_reference(pos,ori,700,0,{0,0,0,0},true);
+        double cm_err=0,cache_err=0;
+        auto check_cache=[&](){
+            double u1=sys.total_U_ch4();
+            sys.use_nlist=false;
+            double u2=sys.total_U_ch4();
+            sys.use_nlist=true;
+            if(!std::isfinite(u1+u2)) ++fails;
+            cache_err=std::max(cache_err,std::abs(u1-u2));
+        };
+        for(int s=0;s<70;++s) {
+            sys.sweep(rng,.05,.15,.6,.9);
+            check_cache();
+            for(int k=0;k<sys.P;++k) {
+                Vec3 drift{};
+                for(int i=0;i<4;++i) drift+=sys.r[4*k+i]-pos[i];
+                cm_err=std::max(cm_err,drift.norm()/4);
+            }
+        }
+        sys.ti_mode=false; sys.cm_pin=false;
+        for(int s=0;s<80;++s) {
+            sys.sweep(rng,.05,.15,.6,.9,true,0,.015,true,.045);
+            check_cache();
+        }
+        printf("  Max discrepancies: strain inverse %.3e A, wrap %.3e K/molecule, cache %.3e K, CM %.3e A\n",
+               inv_err,wrap,cache_err,cm_err);
+        if(!std::isfinite(initial) || inv_err>1e-10 || wrap>1e-8 || cache_err>1e-8 || cm_err>1e-10 ||
+           !sys.n_strain_acc || !sys.n_vol_acc || !sys.n_stg_acc || !sys.n_cm_acc) ++fails;
     }
 
     printf("\nTOTAL FAILS = %d\n", fails);

@@ -1,11 +1,16 @@
 #!/usr/bin/env python3
-"""Classify discovered solid CH4 candidates using spglib + Steinhardt (Q4, Q6) + CN + orientational order."""
+"""Describe search candidates using bond order. Space groups are optional."""
 import json, sys
 import numpy as np
-import spglib
-from scipy.special import sph_harm_y
+from structure import steinhardt
+try:
+    import spglib
+except ImportError:
+    spglib = None
 
 def classify_com(cell_cols, cent_cart, symprec=0.25):
+    if spglib is None:
+        return "-", 0
     lattice = np.array(cell_cols, dtype=float)
     inv_lat = np.linalg.inv(lattice)
     frac = (np.array(cent_cart, dtype=float) @ inv_lat) % 1.0
@@ -16,6 +21,8 @@ def classify_com(cell_cols, cent_cart, symprec=0.25):
     return ds.international, ds.number
 
 def classify_mol(cell_cols, cent_cart, rep_q, symprec=0.25):
+    if spglib is None:
+        return "-", 0
     lattice = np.array(cell_cols, dtype=float)
     inv_lat = np.linalg.inv(lattice)
     s = 1.09 / np.sqrt(3.0)
@@ -35,40 +42,6 @@ def classify_mol(cell_cols, cent_cart, rep_q, symprec=0.25):
         return "P1", 1
     return ds.international, ds.number
 
-def steinhardt(cell, cent, rcut=4.8):
-    H = np.array(cell, float)
-    cent = np.array(cent, float)
-    N = len(cent)
-    vecs = []
-    for i in range(N):
-        vi = []
-        for j in range(N):
-            d0 = cent[j] - cent[i]
-            for ix in range(-2, 3):
-                for iy in range(-2, 3):
-                    for iz in range(-2, 3):
-                        if i == j and ix == 0 and iy == 0 and iz == 0:
-                            continue
-                        d = d0 + np.array([ix, iy, iz]) @ H
-                        r = np.linalg.norm(d)
-                        if 0.5 < r < rcut:
-                            vi.append(d)
-        vecs.append(vi)
-    cns = [len(v) for v in vecs]
-    def ql(l):
-        qsum = 0.0
-        for v in vecs:
-            if not v:
-                continue
-            v = np.array(v)
-            r = np.linalg.norm(v, axis=1)
-            th = np.arccos(np.clip(v[:,2] / r, -1.0, 1.0))
-            ph = np.arctan2(v[:,1], v[:,0])
-            s = sum(abs(sph_harm_y(l, m, th, ph).mean())**2 for m in range(-l, l+1))
-            qsum += np.sqrt(4.0*np.pi/(2*l+1) * s)
-        return qsum / N
-    return float(np.mean(cns)), float(ql(4)), float(ql(6))
-
 def label_motif(cn, q4, q6):
     # Closest ideal lattice motif by Euclidean distance in (Q4, Q6)
     refs = {
@@ -85,6 +58,8 @@ def label_motif(cn, q4, q6):
     return best_k if best_d < 0.10 else "dist/other"
 
 def main():
+    if spglib is None:
+        print("Space-group columns omitted (optional spglib unavailable).")
     for path in sys.argv[1:]:
         data = json.load(open(path))
         cands = data["candidates"]
