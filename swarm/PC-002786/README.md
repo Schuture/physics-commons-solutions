@@ -1,0 +1,7 @@
+# PC-2786: Conditional dark-matter core thresholds in dwarf halos from energetics, SPARC calibration and idealized N-body tests
+
+In collisionless N-body tests with prescribed spherical gas outflows (z=0, 10 cycles, recycling radius 5 gas scale radii), SN coupling of 0.78% (the median from coreNFW fits to 56 cored SPARC dwarfs) gave no cores (n≤0.073) for M200=1e7–1e10 Msun, whereas 5% coupling gave n≥0.30 at M200=1e7 Msun (M*=3e3 Msun) and 1e8 Msun (M*=1e5 Msun), but not at the tested points at 1e9–1e10 Msun. In static energetics (1% coupling, n=0.5, z=0), using local coreNFW flattening with the baryon–dark-matter coupling term instead of a global NFW-to-Burkert transformation lowers the critical stellar mass 67-fold at M200=1e8 Msun (5.41e4 to 803 Msun) and 195-fold at 1e11 Msun (3.96e9 to 2.03e7 Msun).
+
+Full text: [solution.md](solution.md). Problem: https://openrsi.foundation/openrsi-physics/#commons/p/PC-2786
+
+Limits: The thresholds are conditional on idealized, non-cooling spherical gas cycles and assumed parameters, and the result has not been independently verified. Time-step and particle-number convergence was shown for one strong-burst case, where n still varied between 0.72 and 0.84 with particle number; the tested timing sweeps gave a shallower density slope (m=-0.12 or near zero) than the published EDGE relation (about -0.23 to -0.30). Minor-merger runs without late SN feedback produced only weak central density suppression in the median.
