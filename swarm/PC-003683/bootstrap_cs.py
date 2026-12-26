@@ -2,35 +2,32 @@
 """
 2+1D rho-disk numerical S-matrix bootstrap with matter Chern-Simons modified identity
 cos(pi*nu_c), relativistic Aharonov-Bohm forward divergence, and q-deformed / large-N crossing
-(arXiv:2210.07272 eqs. (9)-(10), (124), (204)-(206) and arXiv:1404.6373).
+(arXiv:2210.07272 eqs. (1.9)-(1.10), (1.12), (F.9)-(F.11) and arXiv:1404.6373).
 
 Suites:
   A. Single-channel (no t,u cuts) rho-disk bootstrap vs Theorems 1 & 2 and exact 1404.6373:
-     - Convergence table over (N_max, M_grid) for max g_B^2 (including N_max=160 beyond quoted 120)
+     - Convergence table over (N_max, M_grid) for max g_B^2 (through N_max=160)
      - Scan of max g_B^2 over lambda and m_B^2
-     - Scan & convergence of pole-free [min T(s_*), max T(s_*)] at s_* = 4/3, 2
+     - Pole-free [min T(s_*), max T(s_*)] at s_* = 4/3 (see supplemental_checks.py for 2)
      - 1D left-hand cut (sigma_- <= 0 on s <= 0) relaxation benchmark
-  B. Full 2+1D multi-channel bootstrap, strict N -> inf crossing (2210.07272 eq. (124)):
-     - max g_B^2 across lambda in [0, 0.75] showing small-lambda t/u-cut relaxation vs
-       exact saturation/rigidity at larger lambda (especially lambda = 0.50, Theorem 3)
-     - Convergence table over (N1, N2, m_max, M_s) with full out-of-sample checks on denser s & higher |m|
+  B. Parity-even regular multi-channel bootstrap, strict N -> inf (2210.07272 eq. (1.12)):
+     - Sampled objectives only. See review_checks.py for the two disputed points.
+     - Cutoff dependence in (N1, N2, m_max, M_s, K_th) and out-of-sample residuals
      - Pole-free [min T_I(4/3), max T_I(4/3)] across lambda
-  C. Full 2+1D multi-channel bootstrap, finite-N q-deformed crossing (2210.07272 eq. (10)):
+  C. Truncated finite-N model with q-deformed crossing (2210.07272 eq. (1.10)):
      - max g_B^2 and pole-free [min T_I(4/3), max T_I(4/3)] at N = 10, 20, 50, 100, 500
      - Direct test of Theorem 4 (finite-N parity-even rigidity at lambda = 0.50)
 
 Run with:
-  OMP_NUM_THREADS=2 OPENBLAS_NUM_THREADS=2 MKL_NUM_THREADS=2 python3 submission/PC-003683/bootstrap_cs.py
+  OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 RAYON_NUM_THREADS=1 python3 bootstrap_cs.py
 """
 import json
 import os
 import time
-import warnings
 import numpy as np
 import mpmath as mp
 import cvxpy as cp
 
-warnings.filterwarnings('ignore', category=UserWarning)
 mp.mp.dps = 40
 
 X0 = 4.0 / 3.0
@@ -138,7 +135,7 @@ def solve_1ch(lam, sB=2.0, N_max=40, M_grid=200, has_pole=True, objective='max_g
 
 
 # ---------------------------------------------------------------------------
-# Suites B & C: Full 2+1D multi-channel rho-disk bootstrap
+# Suites B & C: Truncated 2+1D multi-channel rho-disk bootstrap
 # ---------------------------------------------------------------------------
 def build_multich_basis(s_grid, theta_grid, sB=2.0, N1=8, N2=4, has_pole=True, add_odd=False):
     S, TH = np.meshgrid(s_grid, theta_grid, indexing='ij')
@@ -191,7 +188,8 @@ def make_s_grid(M_s, s_hi=1e8, n_geom=30):
 
 def solve_multich_strict(lam, sB=2.0, N1=8, N2=4, m_max=10, M_s=100, K_th=48,
                          has_pole=True, objective='max_gB2', add_odd=False,
-                         tol=1e-9, s_grid_cache=None):
+                         tol=1e-9, s_grid_cache=None, return_solution=False):
+    """Original sampled problem. Optionally save the primal vector for residual checks."""
     sg = make_s_grid(M_s) if s_grid_cache is None else s_grid_cache
     th = 2.0 * np.pi * np.arange(K_th) / K_th
     BdFF, BeFF, BdFA, BeFA, nms = build_multich_basis(sg, th, sB=sB, N1=N1, N2=N2, has_pole=has_pole, add_odd=add_odd)
@@ -240,7 +238,7 @@ def solve_multich_strict(lam, sB=2.0, N1=8, N2=4, m_max=10, M_s=100, K_th=48,
     viol_I = float(np.max(np.abs(SIo)) - 1.0)
     iw = np.unravel_index(np.argmax(np.abs(SIo)), SIo.shape)
     non2 = float(max(abs(xv[i]) for i, nm in enumerate(nms) if any(k in nm for k in ['r1', 'r3', 'sq1', 'sq3', 'odd'])))
-    return {
+    result = {
         'val': float(prob.value), 'status': prob.status,
         'os_viol_I': viol_I, 'os_worst_m': int(ms_os[iw[0]]), 'os_worst_s': float(s_os[iw[1]]),
         'os_min_ImA': float(np.min(FAo.imag)),
@@ -248,6 +246,10 @@ def solve_multich_strict(lam, sB=2.0, N1=8, N2=4, m_max=10, M_s=100, K_th=48,
         'os_min_Ima': float(np.min(Fao[ms_os % 2 == 1].imag)),
         'max_non_arg2_coeff': non2,
     }
+    if return_solution:
+        result['coefficients'] = dict(zip(nms, xv.tolist()))
+        result['iterations'] = prob.solver_stats.num_iters
+    return result
 
 
 def solve_multich_finiteN(lam, N_r, sB=2.0, N1=8, N2=3, m_max=4, M_s=60, K_th=32,
@@ -357,7 +359,7 @@ def main():
     results['A_1D_LHC'] = lhc_1d
 
     # === SUITE B ===
-    print("\n=== SUITE B: Full 2+1D multi-channel strict N->inf (2210.07272 eq. (124)) ===")
+    print("\n=== SUITE B: Parity-even regular multi-channel strict N->inf (2210.07272 eq. (1.12)) ===")
     scan_B = []
     for lam in [0.0, 0.05, 0.10, 0.12, 0.15, 0.20, 0.25, 0.35, 0.50, 0.75]:
         ge = exact_gB2(2.0, lam)
@@ -375,8 +377,6 @@ def main():
             (8, 4, 10, 100, 48),
             (10, 5, 12, 120, 64),
         ]:
-            if lam == 0.0 and N1 == 10:
-                pass
             r = solve_multich_strict(lam, sB=2.0, N1=N1, N2=N2, m_max=mm, M_s=Ms, K_th=Kth)
             r.update({'lam': lam, 'N1': N1, 'N2': N2, 'm_max': mm, 'M_s': Ms, 'K_th': Kth, 'exact_1404': ge, 'ratio': r['val'] / ge})
             conv_B.append(r)
@@ -398,7 +398,7 @@ def main():
     results['B_scan_polefree_T43'] = scan_B_T
 
     # === SUITE C ===
-    print("\n=== SUITE C: Finite-N q-deformed crossing (2210.07272 eq. (10)) ===")
+    print("\n=== SUITE C: Finite-N q-deformed crossing (2210.07272 eq. (1.10)) ===")
     scan_C_gB2 = []
     for lam in [0.0, 0.50]:
         ge = exact_gB2(2.0, lam)

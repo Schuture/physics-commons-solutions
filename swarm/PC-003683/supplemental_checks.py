@@ -1,17 +1,16 @@
 #!/usr/bin/env python3
 """
 Supplemental checks for PC-003683:
-  1. Resolve the [A3] lam=0.00 max T(4/3) threshold-grid artifact using threshold-clustered phi grids.
-  2. Test finite-N q-deformed Theorem 4 convergence (lam=0.50, N=10, parity-even) as (m_max, M_s, K_th) increase,
+  1. Test the sensitivity of [A3] lam=0.00 max T(4/3) to threshold-clustered phi grids.
+  2. Test the cutoffs in the restricted model of Theorem 4 (lam=0.50, N=10, parity-even) as (m_max, M_s, K_th) increase,
      plus finite-N out-of-sample unitarity checks at lam=0.00 and lam=0.50.
-  3. Check exact [A3] lam=0.00, 0.25, 0.50, 0.75 at s_* = 2.0 (in addition to 4/3).
-  4. Verify small-lambda [B1] lam=0.00 relative unitarity violation (normalized to amplitude scale).
+  3. Compare [A3] with the analytic endpoints for lam=0.00, 0.25, 0.50, 0.75 at s_* = 2.0 (in addition to 4/3).
+  4. Check the lam=0.00 [B1] residuals at a higher partial-wave and angle cutoff.
   5. Check finite-N q-deformed max g_B^2 at lam=0.25 and 0.75 (for completeness alongside 0.00 and 0.50).
 """
 import json
 import os
 import sys
-import warnings
 import numpy as np
 import cvxpy as cp
 
@@ -20,8 +19,6 @@ from bootstrap_cs import (
     X0, R0, exact_gB2, exact_T_inf,
     build_multich_basis, make_s_grid, solve_multich_strict
 )
-
-warnings.filterwarnings('ignore', category=UserWarning)
 
 
 def solve_1ch_clustered(lam, N_max=80, M_grid=400, n_thresh=30, eps_lo=1e-6, eps_hi=1e-2,
@@ -58,7 +55,7 @@ def solve_1ch_clustered(lam, N_max=80, M_grid=400, n_thresh=30, eps_lo=1e-6, eps
     prob.solve(solver=cp.CLARABEL, tol_gap_abs=1e-10, tol_gap_rel=1e-10, tol_feas=1e-10)
     xv = x.value
 
-    # Out-of-sample check including near-threshold s = 4 + 1e-8..4+1e-2
+    # Out-of-sample check with additional points near both ends of the angular grid.
     phi_os = np.unique(np.concatenate([
         np.pi * (np.arange(2000) + 0.5) / 2000,
         np.geomspace(1e-6, 1e-2, 100),
@@ -152,7 +149,7 @@ def solve_multich_finiteN_oos(lam, N_r, sB=2.0, N1=8, N2=3, m_max=4, M_s=60, K_t
 def main():
     out = {}
 
-    print("=== [S1] Resolution of [A3] lam=0.00 max T(4/3) threshold-grid artifact ===")
+    print("=== [S1] Sensitivity of [A3] lam=0.00 max T(4/3) to the threshold grid ===")
     s1 = []
     for n_th, eps_lo, M_g, N_m in [
         (0, 1e-6, 400, 80),
@@ -184,7 +181,7 @@ def main():
         print(f"  lam={lam:4.2f}: min={rmin['val']:10.5f} (ex {t_lo:10.5f}) | max={rmax['val']:10.5f} (ex {t_hi:10.5f}) [{rmin['status']}/{rmax['status']}]")
     out['S2_polefree_T2'] = s2
 
-    print("\n=== [S3] Theorem 4 finite-N parity-even convergence at lam=0.50, N=10 ===")
+    print("\n=== [S3] Theorem 4 finite-N parity-even cutoff test at lam=0.50, N=10 ===")
     s3 = []
     for mm, Ms, Kth in [(4, 60, 32), (8, 80, 48), (12, 100, 64), (16, 120, 80)]:
         r = solve_multich_finiteN_oos(0.5, 10, N1=8, N2=3, m_max=mm, M_s=Ms, K_th=Kth, add_odd=False, tol=1e-9)

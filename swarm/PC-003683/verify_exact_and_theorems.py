@@ -1,15 +1,15 @@
 #!/usr/bin/env python3
 """
-High-precision analytic and numerical verification of:
-  1. Modified identity & q-deformed crossing rules (arXiv:2210.07272 eqs. (8)-(10), (115), (124), (204)-(206), App. A.3, B.2, C).
+High-precision numerical checks of formulas used in the analytic bounds:
+  1. Modified identity & q-deformed crossing inputs (arXiv:2210.07272, (1.9)-(1.10), (1.12), App. A, B, F).
   2. Exact large-N U(N) fundamental boson & fermion S-matrices (arXiv:1404.6373 §3.2-3.3, §4.4-4.5, §4.8-4.10, §6.3, §7.2-7.3),
      including unitarity, Bose-Fermi duality, threshold-to-fermion duality, analyticity, bound-state pole/residue,
      and finite-N unitarity residual.
-  3. Exact q-deformed crossing of relativistic Aharonov-Bohm terms at finite (N, k) for Type I U(N)_k (and comparison with SU(N)_k, Type II).
+  3. Trigonometric crossing factors for Type I U(N)_k (and phase shifts for SU(N)_k, Type II).
   4. Exact closed-form dual optimality kernels K(s; m_B^2, lam) (Theorem 1) and K_inf(s; lam) (Theorem 2).
 
 Run with:
-  OMP_NUM_THREADS=2 OPENBLAS_NUM_THREADS=2 MKL_NUM_THREADS=2 python3 submission/PC-003683/verify_exact_and_theorems.py
+  python3 verify_exact_and_theorems.py
 """
 import json
 import os
@@ -20,8 +20,13 @@ M = mp.mpf(1)  # Set particle mass m = c_B = |c_F| = 1
 
 
 def H_M(s, m=M):
-    """One-loop scalar bubble H^M(sqrt(s)) from 1404.6373 eq. (acH), evaluated for s in C \\ [4m^2, inf)."""
+    """One-loop scalar bubble H^M in section 2.3, for s off the physical cut."""
+    if s == 0:
+        return 1 / (8 * mp.pi * m)
     sq = mp.sqrt(s)
+    if abs(sq) < m:
+        # Avoid cancellation in the logarithm as the two arguments coalesce.
+        return mp.atanh(sq / (2 * m)) / (4 * mp.pi * sq)
     z = (mp.mpf('0.5') + m / sq) / (-mp.mpf('0.5') + m / sq)
     return mp.log(z) / (8 * mp.pi * sq)
 
@@ -29,7 +34,7 @@ def H_M(s, m=M):
 def T_boson_singlet(s, lam, b4t, m=M):
     """
     Regular (non-AB, non-delta) singlet amplitude W_1(sqrt(s)) = (sin(pi*lam)/(pi*lam)) * j^M(sqrt(s))
-    from 1404.6373 eq. (nrtwc), where b4t = 2*pi*lam^2*m - b4.
+    from section 2.3, where b4t = 2*pi*lam^2*m - b4.
     Valid for all lam in (-1, 1) (with smooth lam->0 limit) and all s in C \\ [4m^2, inf).
     """
     lam = mp.mpf(lam)
@@ -41,7 +46,7 @@ def T_boson_singlet(s, lam, b4t, m=M):
     arg = a * H_M(s, m)
     # Numerically stable equivalent of ((a+b4t) + (b4t-a)*exp(2*arg)) / ((a+b4t) - (b4t-a)*exp(2*arg)):
     # Divide num and den by exp(arg): (b4t*cosh(arg) - a*sinh(arg)) / (a*cosh(arg) - b4t*sinh(arg))
-    if abs(sq) < mp.mpf('1e-18'):
+    if sq == 0:
         hm0 = 1 / (8 * mp.pi * m)
         return 4 * mp.sin(mp.pi * lam) * b4t / (4 * mp.pi * lam * (1 - b4t * hm0))
     return 4 * sq * mp.sin(mp.pi * lam) * (b4t * mp.cosh(arg) - a * mp.sinh(arg)) / (a * mp.cosh(arg) - b4t * mp.sinh(arg))
@@ -54,7 +59,7 @@ def T_boson_inf(s, lam, m=M):
         return -1 / H_M(s, m)
     sq = mp.sqrt(s)
     arg = 4 * mp.pi * lam * sq * H_M(s, m)
-    if abs(sq) < mp.mpf('1e-18'):
+    if sq == 0:
         return -8 * mp.pi * m * mp.sin(mp.pi * lam) / (mp.pi * lam)
     return -4 * sq * mp.sin(mp.pi * lam) * mp.cosh(arg) / mp.sinh(arg)
 
@@ -78,7 +83,7 @@ def b4t_for_pole(sB, lam, m=M):
 def exact_gB2(sB, lam, m=M):
     """
     Exact singlet bound-state coupling g_B^2 = -Res_{s=sB} T_boson_singlet(s) > 0.
-    Uses exact closed-form derivative of the denominator (zero numerical cancellation).
+    Uses mpmath differentiation of the denominator at fixed pole parameter.
     """
     sB = mp.mpf(sB)
     lam = mp.mpf(lam)
@@ -104,7 +109,7 @@ def K_kernel(s, b4t, lam, m=M):
         return (1 - b4t * H_M(s, m)) ** 2
     sq = mp.sqrt(s)
     arg = 4 * mp.pi * lam * sq * H_M(s, m)
-    sh_over_a = H_M(s, m) if abs(sq) < mp.mpf('1e-18') else mp.sinh(arg) / (4 * mp.pi * lam * sq)
+    sh_over_a = H_M(s, m) if sq == 0 else mp.sinh(arg) / (4 * mp.pi * lam * sq)
     bracket = mp.cosh(arg) - b4t * sh_over_a
     return (mp.pi * lam / mp.sin(mp.pi * lam)) * bracket ** 2
 
@@ -116,7 +121,7 @@ def K_inf(s, lam, m=M):
         return H_M(s, m) ** 2
     sq = mp.sqrt(s)
     arg = 4 * mp.pi * lam * sq * H_M(s, m)
-    sh_over_a = H_M(s, m) if abs(sq) < mp.mpf('1e-18') else mp.sinh(arg) / (4 * mp.pi * lam * sq)
+    sh_over_a = H_M(s, m) if sq == 0 else mp.sinh(arg) / (4 * mp.pi * lam * sq)
     return (mp.pi * lam / mp.sin(mp.pi * lam)) * sh_over_a ** 2
 
 
@@ -125,21 +130,59 @@ def qnum(n, kappa):
 
 
 def j_eucl(q, b4t, lam):
-    """Euclidean j(q) from 1404.6373 eq. (jfd) for q >= 0."""
+    """Euclidean j(q) from 1404.6373, eqs. (4.14)-(4.15), at unit mass."""
     q = mp.mpf(q)
     lam = mp.mpf(lam)
+    if q == 0:
+        return b4t / (1 - b4t / (8 * mp.pi))
     if lam == 0:
-        b4 = -b4t
-        return -b4 / (1 + b4 * (mp.atan(q / 2) / (4 * mp.pi * q) if q > 0 else 1 / (8 * mp.pi)))
-    if q < mp.mpf('1e-18'):
-        return -b4t / (1 - b4t / (8 * mp.pi)) * (mp.sin(mp.pi * lam) / (mp.pi * lam)) if False else (
-            4 * mp.pi * lam * b4t / (4 * mp.pi * lam * (1 - b4t / (8 * mp.pi)))
-        )
+        return b4t / (1 - b4t * mp.atan(q / 2) / (4 * mp.pi * q))
     a = 4 * mp.pi * lam * q
-    ang = 2 * lam * mp.atan(q / 2)
-    # From eq. (jfd) with H(q) = atan(q/2)/(4*pi*q):
-    # j(q) = a * (b4t*cos(ang) + a*sin(ang)) / (a*cos(ang) - b4t*sin(ang))
+    # The exponential in (4.15) is exp(2 i ang). The trigonometric
+    # numerator and denominator each contain the HALF angle of this phase.
+    ang = lam * mp.atan(q / 2)
     return a * (b4t * mp.cos(ang) + a * mp.sin(ang)) / (a * mp.cos(ang) - b4t * mp.sin(ang))
+
+
+def j_exponential(q, b4t, lam):
+    """Direct evaluation of (4.15) for q > 0, lambda != 0.
+
+    The denominator cancels to order q near zero. Keep guard digits here
+    to compare the independent evaluations down to q = 1e-12.
+    """
+    with mp.extradps(20):
+        h = mp.atan(q / 2) / (4 * mp.pi * q)
+        ia = 4j * mp.pi * lam * q
+        left = b4t + ia
+        right = (b4t - ia) * mp.exp(2 * ia * h)
+        return ia * (left + right) / (left - right)
+
+
+def kernel_integrals(lam, b4t, sB, s_star):
+    """Cut integrals using sqrt(x) = 2 coth(u) on the upper lip.
+
+    Write v=tanh(u), w=sech(u). Then |dx/du|=8w^2/v^3,
+    alpha=lambda*(u+i*pi/2) and sqrt(4-x-i0)=-2i*w/v.
+    Evaluating the lip directly avoids an i*epsilon regulator near threshold.
+    """
+    norm = 1 / mp.sincpi(lam)
+
+    def integrand(u, what):
+        v, w = mp.tanh(u), mp.sech(u)
+        z = u + 0.5j * mp.pi
+        h = (mp.sinh(lam * z) / lam if lam else z) / (8 * mp.pi)
+        if what == "lower":
+            # K_inf = norm * (v*h)^2.
+            return 8 * norm * w**2 * v * (h**2).imag / (4 - s_star * v**2)
+        K = norm * (mp.cosh(lam * z) - b4t * v * h)**2
+        if what == "pole":
+            return 8 * w**2 * v**3 * K.imag / (4 - sB * v**2)**3
+        return -16 * w**3 * K.real / (4 - sB * v**2)**2
+
+    def integral(what):
+        return mp.quad(lambda u: integrand(u, what), [0, 1, mp.inf]) / mp.pi
+
+    return integral("pole"), integral("null"), integral("lower") if lam >= 0 else None
 
 
 def main():
@@ -160,20 +203,19 @@ def main():
     out['max_unitarity_err_50dps'] = float(max_unit_err)
     print(f"[1] Max ||S_I^(0)(s+i0)| - 1| = {mp.nstr(max_unit_err, 4)}")
 
-    # 2. Exact Bose-Fermi duality (corrected eq. (conjectf) / (FSchn) of 1404.6373)
+    # 2. Critical Bose-Fermi relation, with both signs of the coupling.
     # Using exact analytic continuation q = sqrt(-t) -> -i*sqrt(s + i*0):
-    #   S_S^F(s; lam_F) = cos(pi*lam_F) + i*sin(pi*lam_F) * (1 + exp(+(lam_F-1)*8*pi*sqrt(s)*H_M(s))) / (1 - exp(...))
-    # For lam_F > 0, lam_B = lam_F - 1 < 0, sgn(m_F) = +1: S_S^B(s; lam_B, b4->+inf) == -S_S^F(s; lam_F).
+    # Use sgn(m_F) = sgn(lam_F), so lam_B = lam_F - sgn(m_F).
     max_bf_err = mp.mpf(0)
-    for lamF in [mp.mpf('0.1'), mp.mpf('0.2'), mp.mpf('0.5'), mp.mpf('0.8'), mp.mpf('0.9')]:
-        lamB = lamF - 1
+    for lamF in [sign * mp.mpf(x) for sign in (-1, 1) for x in ('0.1', '0.2', '0.5', '0.8', '0.9')]:
+        lamB = lamF - mp.sign(lamF)
         for sv in [4.5, 9.0, 25.0, 100.0]:
             s = mp.mpc(sv, mp.mpf('1e-45'))
             sq = mp.sqrt(s)
             SB0 = S0_singlet(s, lamB, T_boson_inf(s, lamB))
             q_eps = -1j * sq
             ln_val = mp.log((1 + 1j * q_eps / 2) / (1 - 1j * q_eps / 2))
-            E_F = mp.exp((lamF - 1) * ln_val)
+            E_F = mp.exp((lamF - mp.sign(lamF)) * ln_val)
             SF0 = mp.cos(mp.pi * lamF) + 1j * mp.sin(mp.pi * lamF) * (1 + E_F) / (1 - E_F)
             max_bf_err = max(max_bf_err, abs(SB0 + SF0))
     out['max_bose_fermi_duality_err_50dps'] = float(max_bf_err)
@@ -235,7 +277,7 @@ def main():
     out['critical_b4'] = crit_checks
 
     exact_gB2_table = {}
-    for lam_f in [0.0, 0.1, 0.25, 0.5, 0.75, 0.9]:
+    for lam_f in [0.0, 0.05, 0.1, 0.12, 0.15, 0.2, 0.25, 0.35, 0.5, 0.75, 0.9]:
         lam = mp.mpf(str(lam_f))
         row = {}
         for sB_f in [0.5, 1.0, 2.0, 3.0, 3.5]:
@@ -300,17 +342,14 @@ def main():
             max_ph = max(max_ph, abs(rat.imag / rat.real))
         # Check Cauchy identity on dT = 1/(sB - s):
         # Res_{s=sB} [K(s)/(sB-s)/(s-sB)^2] = -c, and UHP contour gives c = (1/pi) int_4^inf Im(K(s+i0))/(s-sB)^3 ds
-        rhs_c = mp.quad(lambda t: K_kernel(mp.mpc(4 + mp.tan(t) ** 2, '1e-35'), b4t, lam).imag
-                        / (4 + mp.tan(t) ** 2 - sB) ** 3 * 2 * mp.tan(t) / mp.cos(t) ** 2, [0, mp.pi / 2]) / mp.pi
-        null_sq = mp.quad(lambda t: (K_kernel(mp.mpc(4 + mp.tan(t) ** 2, '1e-35'), b4t, lam) * (-1j * mp.tan(t))).imag
-                          / (4 + mp.tan(t) ** 2 - sB) ** 2 * 2 * mp.tan(t) / mp.cos(t) ** 2, [0, mp.pi / 2]) / mp.pi
+        rhs_c, null_sq, rhs2 = kernel_integrals(lam, b4t, sB, s_star)
+        assert abs(c - rhs_c) < mp.mpf('1e-40') and abs(null_sq) < mp.mpf('1e-40')
         pred_inf = mp.mpf(1) if lam == 0 else (mp.pi * lam / 2) / mp.tan(mp.pi * lam / 2)
         k_inf_val = K_kernel(mp.mpc('1e14', '1e-10'), b4t, lam).real
-        # For lam=0, K(s) = (1 + b4*H_M(s))^2 has K(sB)=0 only if b4t = -1/H_M(sB) -> check!
         th1_checks.append({
             'lam': lam_f, 'K_at_sB': float(k0), 'Kp_at_sB': float(k1),
             'c': float(c), 'cauchy_rhs': float(rhs_c),
-            'cauchy_rel_err': float(abs(c - rhs_c) / abs(c)) if lam_f != 0 else float(abs(c - rhs_c)),
+            'cauchy_rel_err': float(abs(c - rhs_c) / abs(c)),
             'null_sqrt_err': float(abs(null_sq)),
             'min_K_over_Sconj': float(min_pos), 'max_phase_err': float(max_ph),
             'K_inf_num': float(k_inf_val), 'K_inf_exact': float(pred_inf),
@@ -325,8 +364,7 @@ def main():
                 min_pos2 = min(min_pos2, rat.real)
                 max_ph2 = max(max_ph2, abs(rat.imag / rat.real))
             lhs2 = K_inf(s_star, lam)
-            rhs2 = mp.quad(lambda t: K_inf(mp.mpc(4 + mp.tan(t) ** 2, '1e-35'), lam).imag
-                           / (4 + mp.tan(t) ** 2 - s_star) * 2 * mp.tan(t) / mp.cos(t) ** 2, [0, mp.pi / 2]) / mp.pi
+            assert abs(lhs2 - rhs2) < mp.mpf('1e-40')
             th2_checks.append({
                 'lam': lam_f, 'K_inf_at_4_3': float(lhs2), 'cauchy_rhs': float(rhs2),
                 'cauchy_rel_err': float(abs(lhs2 - rhs2) / lhs2),
@@ -338,7 +376,7 @@ def main():
             })
     out['theorem1_kernel_checks'] = th1_checks
     out['theorem2_kernel_checks'] = th2_checks
-    print("[7] Theorem 1 kernel checks (lam=0.25, 0.5, 0.75):")
+    print("[7] Theorem 1 kernel checks (lam=0.0, 0.25, 0.5, 0.75):")
     for r in th1_checks:
         if r['lam'] in (0.0, 0.25, 0.5, 0.75):
             print(f"    lam={r['lam']:4.2f}: c={r['c']:.6f}, cauchy_err={r['cauchy_rel_err']:.2e}, min(K/S*)={r['min_K_over_Sconj']:.4f}, ph={r['max_phase_err']:.2e}, null_sq={r['null_sqrt_err']:.2e}")
@@ -347,18 +385,30 @@ def main():
         if r['lam'] in (0.0, 0.25, 0.5, 0.75):
             print(f"    lam={r['lam']:4.2f}: K_inf(4/3)={r['K_inf_at_4_3']:.6f}, cauchy_err={r['cauchy_rel_err']:.2e}, ph={r['max_phase_err']:.2e}, [T_inf, T_thresh](4/3)=[{r['T_inf_at_4_3']:.4f}, {r['T_thresh_at_4_3']:.4f}]")
 
-    # 8. Exact finite-N unitarity residual of the large-N 1404.6373 amplitude in Adj channel
+    # 8. Adjoint diagnostic from inserting the leading large-N amplitude at finite N
     finN_res = []
+    spacelike = []
     for lam_f in [0.0, 0.25, 0.5, 0.75]:
         lam = mp.mpf(str(lam_f))
         b4t = b4t_for_pole(mp.mpf(2), lam)
-        # Note: j(0) = -b4t / (1 - b4t/(8*pi)) * (sin/pi lam) (for lam=0: -b4/(1+b4/(8*pi)))
-        j0 = b4t / (1 - b4t / (8 * mp.pi)) if lam == 0 else j_eucl(mp.mpf('1e-12'), b4t, lam)
+        j0 = j_eucl(0, b4t, lam)
+        qs = list(map(mp.mpf, ['0', '1e-12', '0.1', '1', '10']))
+        err = max(abs(mp.sincpi(lam) * j_eucl(q, b4t, lam)
+                      - T_boson_singlet(-q**2, lam, b4t)) for q in qs)
+        limit_err = abs(j_eucl(mp.mpf('1e-12'), b4t, lam) - j0)
+        assert err < mp.mpf('1e-40') and limit_err < mp.mpf('1e-20')
+        spacelike.append({'lam': lam_f, 'max_abs_err': float(err),
+                          'abs_j_1e-12_minus_j0': float(limit_err)})
+        if lam:
+            exp_err = max(abs(j_eucl(q, b4t, lam) - j_exponential(q, b4t, lam)) for q in qs[1:])
+            assert exp_err < mp.mpf('1e-40')
+            spacelike[-1]['max_abs_err_exponential'] = float(exp_err)
         for N_r in [10, 20, 50, 100]:
             viol = mp.sqrt(1 + (j0 / (8 * N_r)) ** 2) - 1
             finN_res.append({'lam': lam_f, 'N': N_r, 'j0': float(j0), 'viol_Adj_4plus': float(viol), 'N2_times_viol': float(viol * N_r ** 2)})
     out['exact_1404_finite_N_Adj_residual'] = finN_res
-    print(f"[8] Exact 1404.6373 finite-N |S_Adj(4^+)|-1 at lam=0.5, N=100: { [r['viol_Adj_4plus'] for r in finN_res if r['lam']==0.5 and r['N']==100][0]:.3e} (O(1/N^2))")
+    out['spacelike_j_checks'] = spacelike
+    print(f"[8] Leading-amplitude diagnostic |S_Adj(4^+)|-1 at lam=0.5, N=100: { [r['viol_Adj_4plus'] for r in finN_res if r['lam']==0.5 and r['N']==100][0]:.3e} (O(1/N^2))")
 
     out_path = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'exact_verification.json')
     with open(out_path, 'w') as f:
