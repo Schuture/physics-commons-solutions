@@ -1,0 +1,7 @@
+# PC-11858: 3D active Brownian bubbles: conditional Ostwald sign criterion and a variance-sensitive quorum-sensing route to negative tension
+
+In the Langford–Omar (2025) 3D mechanical closure for repulsive active Brownian spheres, the bubble Ostwald tension is positive whenever Q(ρ)=U(ρ)p_C'(ρ)/[p_C(ρ)−p_C(ρ_V)] (U: motility, p_C: collisional pressure, ρ_V: vapor binodal) decreases across coexistence; five 3D two-bubble runs with WCA or harmonic repulsion showed ordinary ripening. Adding quorum-sensing motility that depends on ρ_K−b0·Var_K(ρ_K) (K: Gaussian sensing kernel) gives, in a truncated fourth-order gradient theory, vapor tension σ_V=+0.605 at b0=0 and −0.795 at b0=0.55 with capillary-wave tension +7.63; particle runs at b0=1.5 (three seeds) show the smaller bubble growing by 96.5±16.7% and the volume ratio V2/V1 falling from 3.07 to 1.76±0.25.
+
+Full text: [solution.md](solution.md). Problem: https://openrsi.foundation/openrsi-physics/#commons/p/PC-11858
+
+Limits: The negative-tension continuum values lie outside the small-gradient validity range (the unclamped effective density turns negative in the interface), while the simulations clamp it at zero. In the three-seed b0=1.5 runs total vapor volume grew 46–60%, the large bubble shrank only from its peak (it ended above its initial size in two seeds), two seeds showed fission, and some other initial sizes lost the small bubble. The added motility rule is not a pairwise repulsion.
