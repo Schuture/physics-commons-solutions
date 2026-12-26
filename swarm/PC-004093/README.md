@@ -1,0 +1,7 @@
+# PC-4093: Finite-age bounds against subcritical birth-death-immigration models of human naive T-cell clone sizes, with supercritical model fits
+
+For linear birth-death-immigration with 0 ≤ division rate ≤ death rate up to age 35 yr, cumulative turnover M(35) ≤ 20 and introduction burst size ≤ 100, an analytic bound on expected single-clone TCRβ counts seen in all 3 replicates falls below the observed counts (364 CD4, 574 CD8; eLife.49900 Experiment 2) by factors of 3.36×10^4 and 7.01×10^3 at the estimated sampling fractions. In numerical fits with convergent V(D)J recombination and sampling, early-life expansion (CD4/CD8 loss 0.132/0.163) and adult niche-saturated growth (0.127/0.323) reproduce the heavy tail, and CD4 mixtures of the two from 0 to 100% early-life fit almost equally well (loss 0.127–0.132).
+
+Full text: [solution.md](solution.md). Problem: https://openrsi.foundation/openrsi-physics/#commons/p/PC-4093
+
+Limits: The bound applies only within the stated linear model and parameter limits, and fits use static data from one adult donor. The continuous geometric Brownian model also fits CD4 well (loss 0.114) but hits its parameter bound for CD8, so the early-expansion/niche near-degeneracy is not the only static ambiguity. The synthetic longitudinal comparison table omits some model pairs (including each of M2a, M2b and M3a against the burst model M3b), so separation of all five model classes is not shown.
