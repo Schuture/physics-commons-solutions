@@ -2,11 +2,11 @@
 
 ## Main result
 
-The result is partial. In the strict large-$N$ limit with only the $s$ cut, the regular boson singlet maximizes $g_B^2$ for one fixed singlet pole and $|\lambda|<1$. At $\lambda=\pm1/2$ the maximum is $16(4-s_B)(2+\sqrt{4-s_B})$. For a pole-free regular singlet and $0<\lambda<1$, the critical boson (dual massive fermion) and threshold limit give the sharp subthreshold endpoints. When crossed cuts are allowed, the proof applies to a parity-even regular singlet at $\lambda=\pm1/2$, with the Aharonov–Bohm term retained. The pole tests at $s_B=2$ and $\lambda=0.35,0.75$ compare well at finite basis size. The tests at $\lambda=0.20,0.25$ and at $0,0.05,0.10,0.12,0.15$ are inconclusive.
+The result is partial. In the strict large-$N$ limit with only the $s$ cut, the regular boson singlet maximizes $g_B^2$ for one fixed singlet pole and $|\lambda|<1$. At $\lambda=\pm1/2$ the maximum is $16(4-s_B)(2+\sqrt{4-s_B})$. For a pole-free regular singlet and $0<\lambda<1$, the critical boson (dual massive fermion) and threshold limit give the sharp subthreshold endpoints. When crossed cuts are allowed, the proof applies to a parity-even regular singlet at $\lambda=\pm1/2$, with the Aharonov–Bohm term retained. The pole tests at $s_B=2$ and $\lambda=0.35,0.75$ give ratios $0.99407$ and $0.99771$ in basis $(12,6)$, with test-grid singlet excesses $1.34\times10^{-5}$ and $6.46\times10^{-5}$. This is finite-basis evidence only. The tests at $\lambda=0.20,0.25$ and at $0,0.05,0.10,0.12,0.15$ are inconclusive.
 
-At $\lambda=0.20$, increasing the basis from $(8,4)$ to $(10,5)$ on the same sample changes the returned objective from $125.5460$ to $194.9963$. At $\lambda=0.25$, the corresponding change from $(10,5)$ to $(12,6)$ gives $124.9134$ and $160.0572$. The two larger runs returned `optimal_inaccurate` after 200 iterations, at $1.50856$ and $1.26054$ times the exact single-channel references. The saved fits violate singlet unitarity even after bounding the angular integration error at the offending waves. No counterexample or transition follows. See §5.3 of `solution.md` and Tables 8a–8b.
+At $\lambda=0.20$, increasing the basis from $(8,4)$ to $(10,5)$ on the same sample changes the returned objective from $125.5460$ to $194.9963$. At $\lambda=0.25$, the corresponding change from $(10,5)$ to $(12,6)$ gives $124.9134$ and $160.0572$. The two larger runs returned `optimal_inaccurate` after 200 iterations, at $1.50856$ and $1.26054$ times the exact single-channel references. Refitting the larger bases with $m_{\max}=20$ gave $176.8856$ and $137.8478$, again with `optimal_inaccurate` status. The four larger fits violate singlet unitarity even after bounding the angular integration error at the offending waves. No counterexample or transition follows. See §5.3 of `solution.md` and Tables 8a–8c.
 
-Section 2.2 distinguishes the zero-mode fixed term $\cos(\pi\nu)$ from the phases at nonzero angular momentum, consistent with the code. A separate correction to the Euclidean angle in the finite-$N$ adjoint diagnostic is explained in §4. The corrected zero-momentum limit is checked against the regular singlet continuation. This diagnostic does not enter the objectives. Rerunning Suites A–C reproduced all saved numerical values and solver statuses.
+Section 2.2 distinguishes the zero-mode fixed term $\cos(\pi\nu)$ from the phases at nonzero angular momentum, consistent with the code. A separate correction to the Euclidean angle in the finite-$N$ adjoint diagnostic is explained in §4. The corrected zero-momentum limit is checked against the regular singlet continuation. This diagnostic does not enter the objectives. Rerunning Suites A–C and S1–S6 reproduced all originally saved numerical values and solver statuses. Only the measured runtime changed.
 
 ## Reproduction
 
@@ -29,7 +29,7 @@ python3 supplemental_checks.py
 python3 make_summary_table.py --check
 ```
 
-Solver termination and last digits may vary with numerical libraries. The table comparison checks the displayed precision. The stored coefficients allow the two reported violations to be checked independently of solver reproducibility.
+Solver termination and last digits may vary with numerical libraries. The table comparison checks the displayed precision. The stored coefficients allow the four reported violations to be checked independently of solver reproducibility. A clean copy passed the coefficient replay for all nine fits, the interval checks for the four larger fits and the comparison of all 14 tables. The format checker does not assess the physics.
 
 ## Sources and scope
 

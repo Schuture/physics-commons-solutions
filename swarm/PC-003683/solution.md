@@ -15,7 +15,7 @@ We take the conjectured identity and crossing rules of [Mehta et al.](https://ar
 2. **Strict large $N$ with $s,t,u$ cuts allowed.**
    - **Theorem 3.** At $\lambda=\pm 1/2$ the opposite nonzero angular momenta have tangent unitarity disks. If the **regular** singlet is parity even, its two coefficients coincide and must vanish. The parity-odd AB term is retained. Analyticity then reduces the regular singlet to $T(s)$ and the preceding bounds apply. The proof does not constrain a general parity-odd regular part this way.
    - **Finite-basis evidence.** Suite B uses parity-even regular terms. At $s_B=2$, the ratios of sampled pole objectives to $g_{B,*}^2$ at $\lambda=0.35$ and $0.75$ are respectively $0.98944$ and $0.99529$ in Table 7. The value $1.00000$ at $\lambda=0.50$ checks the analytic result. Approximate agreement of one objective establishes neither the continuum optimum nor uniqueness.
-   - **Undecided.** At $\lambda=0.20$ and $0.25$ the near agreement in Table 7 fails to persist in the larger bases of §5.3. Both larger runs return `optimal_inaccurate` and violate unitarity on the test grid. At $\lambda=0,0.05,0.10,0.12,0.15$ the runs are also unconverged. Large sampled objectives with residual violations do not furnish admissible competitors. No interval of couplings or critical coupling is inferred.
+   - **Undecided.** At $\lambda=0.20$ and $0.25$ the near agreement in Table 7 fails to persist in the larger bases at $m_{\max}=12$ (§5.3, Table 8a). Both of these runs return `optimal_inaccurate` and violate unitarity on the test grid. At $\lambda=0,0.05,0.10,0.12,0.15$ the runs are also unconverged. Large sampled objectives with residual violations do not furnish admissible competitors. No interval of couplings or critical coupling is inferred.
 
 3. **Finite level.** Theorem 4 shows that all regular amplitudes vanish in a restricted parity-even Type I $U(N)_N$ model with $N\ge2$, in which the regular $O(1/\kappa)$ AB contribution is omitted. The threshold diagnostic in Table 2 tests the direct insertion of a leading large-$N$ amplitude. The finite-level optimizations in §5.4 are illustrative and do not establish physical finite-$N$ bounds.
 
@@ -413,11 +413,15 @@ Here a set of left-hand poles is allowed independently of the crossed-channel un
 | 0.50 | 109.2549 | 109.2548 | 1.00000 | +4.13e-09 (-4, 88.3) | -6.8e-14 | 3.45e-04 | `optimal` |
 | 0.75 | 84.0254 | 84.4234 | 0.99529 | +8.23e-06 (0, 33.47) | -2.4e-11 | 4.76e-04 | `optimal` |
 
-**What Table 7 tests.** The ratios $0.98944$ at $\lambda=0.35$ and $0.99529$ at $0.75$ give finite-basis evidence for the pole objective. The value at $\lambda=0.50$ is a check on Theorem 3. At $\lambda=0.20$ and $0.25$ the larger-basis tests in Tables 8a–8b leave extremality undecided. The `non2` column is the largest absolute coefficient of a basis function involving argument 1 or 3 of the direct amplitude. It is basis dependent and a small value does not establish the absence of crossed cuts.
+**What Table 7 tests.** The ratios $0.98944$ at $\lambda=0.35$ and $0.99529$ at $0.75$ give finite-basis evidence for the pole objective. The value at $\lambda=0.50$ is a check on Theorem 3. At $\lambda=0.20$ and $0.25$ the larger-basis tests in Tables 8a–8c leave extremality undecided.
+
+The crossing construction at the end of Theorem 3 makes the exact $T_*(s)$ an admissible comparison in the strict large-$N$ problem for every coupling tested. Only the step forcing angular independence needs $\lambda=\pm1/2$. Thus a sampled ratio below one cannot be an upper bound on the continuum maximum. A ratio above one would require a feasible amplitude to establish non-extremality.
+
+The `non2` column is the largest absolute coefficient of a basis function involving argument 1 or 3 of the direct amplitude. It is basis dependent and a small value does not establish the absence of crossed cuts.
 
 **The tested points through $\lambda=0.15$ are undecided.** The singlet excesses in the first five rows are $1.44\times10^{-3}$ to $4.40\times10^{-3}$, and the crossed-channel positivity tests also fail. At $\lambda=0$, the objective changes from $646.53$ to $937.28$ to $1123.23$ as the truncation changes (Table 8), against $133.41$ in the single-channel sector. Raising $(m_{\max},K_\theta)$ from $(10,48)$ to $(14,96)$ at fixed $(8,4)$ and $M_s=100$ gives $938.21$, but the singlet excess is $2.16\times10^{-3}$ and the minimum adjoint imaginary part is $-0.102$ (`S5`). Stability in one comparison does not resolve the cutoff dependence or restore unitarity.
 
-**Table 8 (B2). Multi-channel dependence on $(N_1, N_2, m_{\max}, M_s, K_\theta)$.**
+**Table 8 (B2 and added comparisons). Multi-channel dependence on $(N_1, N_2, m_{\max}, M_s, K_\theta)$.**
 
 | $\lambda$ | $(N_1,N_2)$ | $m_{\max}$ | $M_s$ | $K_\theta$ | Sampled $g_B^2$ | Ratio | OOS `viol_I` | OOS `min ImA` | `non2` coeff | Status |
 |---:|---|---:|---:|---:|---:|---:|---:|---:|---:|---|
@@ -427,19 +431,27 @@ Here a set of left-hand poles is allowed independently of the crossed-channel un
 | 0.25 | (6,3) | 6 | 80 | 32 | 123.0505 | 0.96909 | +4.97e-05 | -1.2e-14 | 4.75e-04 | `optimal` |
 | 0.25 | (8,4) | 10 | 100 | 48 | 124.2174 | 0.97828 | +3.62e-05 | -9.6e-15 | 1.02e-04 | `optimal` |
 | 0.25 | (10,5) | 12 | 120 | 64 | 124.9156 | 0.98378 | +1.40e-05 | -9.7e-15 | 4.39e-04 | `optimal` |
+| 0.35 | (8,4) | 10 | 100 | 48 | 119.7746 | 0.98944 | +1.63e-05 | -1.1e-14 | 8.64e-04 | `optimal` |
+| 0.35 | (10,5) | 12 | 120 | 64 | 120.1120 | 0.99222 | +8.59e-06 | -1.1e-14 | 2.15e-04 | `optimal` |
+| 0.35 | (12,6) | 12 | 100 | 56 | 120.3348 | 0.99407 | +1.34e-05 | -1.9e-09 | 1.04e-04 | `optimal` |
 | 0.50 | (6,3) | 6 | 80 | 32 | 109.2549 | 1.00000 | +1.05e-08 | -1.5e-14 | 1.91e-04 | `optimal_inaccurate` |
 | 0.50 | (8,4) | 10 | 100 | 48 | 109.2549 | 1.00000 | +4.13e-09 | -6.8e-14 | 3.45e-04 | `optimal` |
 | 0.50 | (10,5) | 12 | 120 | 64 | 109.2549 | 1.00000 | +3.37e-09 | -1.3e-14 | 5.21e-04 | `optimal` |
 | 0.75 | (6,3) | 6 | 80 | 32 | 83.7877 | 0.99247 | +1.31e-04 | -1.6e-11 | 5.92e-05 | `optimal` |
 | 0.75 | (8,4) | 10 | 100 | 48 | 84.0254 | 0.99529 | +8.23e-06 | -2.4e-11 | 4.76e-04 | `optimal` |
 | 0.75 | (10,5) | 12 | 120 | 64 | 84.1544 | 0.99681 | +1.91e-05 | -2.4e-14 | 2.48e-04 | `optimal` |
+| 0.75 | (12,6) | 12 | 100 | 56 | 84.2297 | 0.99771 | +6.46e-05 | -5.5e-13 | 3.91e-03 | `optimal` |
+
+**Checks at $\lambda=0.35$ and $0.75$.** For each coupling we tested the two larger configurations used below at $0.20$ and $0.25$. Table 8 combines B2, the $0.35$ baseline from Table 7 and the three additional fits labeled `comparison` in [review_results.json](review_results.json). B2 already includes $(10,5)$ at $0.75$. At $(12,6)$ the ratios are $0.99407$ and $0.99771$. Both solves returned `optimal`. The OOS singlet excesses, $1.34\times10^{-5}$ and $6.46\times10^{-5}$, are larger than those at $(10,5)$. The basis increases while $M_s$ and $K_\theta$ decrease between these runs. The objectives agree more closely with the exact values, but this comparison gives no convergence estimate.
 
 **Table 8a. Larger bases and matched controls at $s_B=2$ ([review_results.json](review_results.json)).** At each coupling the smaller basis is a control on the same fit grid. Here $v_I$ is the largest sampled $\lvert S_I^{(m)}\rvert-1$ on the original out-of-sample grid with $K_\theta=80$ and $\lvert m\rvert\le20$.
 
 | $\lambda$ | $(N_1,N_2)$ | $(m_{\max},M_s,K_\theta)$ fitted | $g_B^2$ returned | $g_{B,*}^2$ | Ratio | $v_I$ | Worst $(m,s)$ | Minimum $\mathrm{Im}\,\tilde f_{\rm Adj}$ | Status (iterations) |
 |---:|---:|---:|---:|---:|---:|---:|---:|---:|---|
-| 0.20 | (10,5) | (12,120,64) | 194.9963 | 129.2603 | 1.50856 | +1.02e-03 | (20,896.81) | -5.54e-05 | `optimal_inaccurate` |
-| 0.25 | (12,6) | (12,100,56) | 160.0572 | 126.9756 | 1.26054 | +7.69e-04 | (-18,414.11) | -1.27e-04 | `optimal_inaccurate` |
+| 0.20 | (8,4) | (12,120,64) | 125.5460 | 129.2603 | 0.97127 | +1.50e-05 | (0,16.42) | -9.18e-15 | `optimal` (89) |
+| 0.20 | (10,5) | (12,120,64) | 194.9963 | 129.2603 | 1.50856 | +1.02e-03 | (20,896.81) | -5.54e-05 | `optimal_inaccurate` (200) |
+| 0.25 | (10,5) | (12,100,56) | 124.9134 | 126.9756 | 0.98376 | +3.63e-05 | (0,23.05) | -9.62e-15 | `optimal` (90) |
+| 0.25 | (12,6) | (12,100,56) | 160.0572 | 126.9756 | 1.26054 | +7.69e-04 | (-18,414.11) | -1.27e-04 | `optimal_inaccurate` (200) |
 
 **Both points are undecided.** The $(8,4)$ ratios in Table 7 were $0.97128$ and $0.97828$, respectively. Even the $(10,5)$ result of $0.98378$ at $\lambda=0.25$ in Table 8 misses the change seen in Table 8a. Between Table 7 and Table 8a both basis and sampling change. The worst waves of both larger fits in Table 8a are outside the fitted $\lvert m\rvert\le12$, and the negative adjoint minima violate a separate positivity condition. Neither the smaller near-agreement nor the larger overshoots determine the continuum optimum. In particular, these runs do not establish non-extremality.
 
@@ -451,12 +463,24 @@ The saved coefficients permit a separate Fourier check without a new optimizatio
 
 | $\lambda$ | Fit as solved | Fit, 80 angles | Test, $\lvert m\rvert\le12$ | Test, $\lvert m\rvert\le20$ | Fixed pair, 320 angles | Fixed pair, 1280 angles |
 |---:|---:|---:|---:|---:|---:|---:|
-| 0.20 | +3.82e-05 | +2.62e-04 | +1.02e-03 | +1.01263e-03 | +1.01263e-03 |
-| 0.25 | +1.57e-05 | +1.25e-04 | +7.69e-04 | +7.68581e-04 | +7.68581e-04 |
+| 0.20 | +3.82e-05 | +2.00e-04 | +2.62e-04 | +1.02e-03 | +1.01263e-03 | +1.01263e-03 |
+| 0.25 | +1.57e-05 | +1.57e-05 | +1.25e-04 | +7.69e-04 | +7.68581e-04 | +7.68581e-04 |
 
-**Check with bounded angular error.** Even the fit-grid excesses are positive. To check that quadrature alone does not explain the larger violations, [verify_waves.py](verify_waves.py) encloses the Fourier integral for each larger fit at the corresponding full-precision $(m,s)$ from `review_results.json`. The actual excess $\lvert S_I^{(m)}(s)\rvert-1$ is in $[0.001012627460,0.001012627461]$ at $\lambda=0.20$ and $[0.000768581310,0.000768581311]$ at $\lambda=0.25$.
+**Table 8c. Raising the fitted wave cutoff to $m_{\max}=20$.** We refit the larger bases of Table 8a at $s_B=2$ with their original energy and angle grids, now including the $m=20$ and $m=-18$ waves among the constraints. The test energies are unchanged. The first test uses the same 80 angles, 148 energies and $\lvert m\rvert\le20$ as Table 8a. The second extends that test to $\lvert m\rvert\le28$. The adjoint minimum uses the extended test.
 
-The script uses integer intervals for a 512-angle sum. For these energies the regular angular function is analytic for $\lvert\operatorname{Im}\theta\rvert\le0.1$, where $\operatorname{Re}t,\operatorname{Re}u<4$. The normalized angular part has modulus at most $M=40000$ there by the coefficient bound in the script. Shifting the Fourier contour bounds the omitted aliases by $2M r^{512-|m|}/(1-r^{512})$ with $r=10/11>e^{-0.1}$. The quoted intervals include that error. This excludes **these two fitted amplitudes** as counterexamples. It gives no bound on the optimum of the multi-channel problem.
+| $\lambda$ | Basis | $g_B^2$ (ratio) | Fit $v_I$ | Test $v_I$ to 20 | Test $v_I$ to 28 (worst $m,s$) | Min $\mathrm{Im}\,\tilde f_{\rm Adj}$ | Status (iterations) |
+|---:|---:|---:|---:|---:|---:|---:|---|
+| 0.20 | (10,5) | 176.8856 (1.36845) | +2.84e-05 | +2.79e-05 | +2.23e-04 (28, 1942) | -4.00e-05 | `optimal_inaccurate` (200) |
+| 0.25 | (12,6) | 137.8478 (1.08562) | +1.27e-05 | +4.67e-04 | +4.67e-04 (0, 129.9) | -4.41e-04 | `optimal_inaccurate` (200) |
+
+With the higher cutoff, the objectives fall from $194.9963$ to $176.8856$ and from $160.0572$ to $137.8478$. Both refits still reach 200 iterations with `optimal_inaccurate`. At $\lambda=0.20$ the largest extended-test violation is now at $m=28$, again beyond the fitted cutoff. At $\lambda=0.25$ it is at $m=0$, already included in both fits. The negative adjoint minima also persist. Raising the wave cutoff alone does not settle either case.
+
+**Check with bounded angular error.** [verify_waves.py](verify_waves.py) encloses the continuous angular projection for each of the four larger fits at its reported worst $(m,s)$, using the full-precision energy and saved coefficients in [review_results.json](review_results.json). The following intervals enclose $\lvert S_I^{(m)}(s)\rvert-1$ for $\lambda=0.20$ and $0.25$, respectively.
+
+- At $m_{\max}=12$ (Table 8a) they are $[0.001012627460,0.001012627461]$ and $[0.000768581310,0.000768581311]$.
+- At $m_{\max}=20$ (Table 8c) they are $[0.000177147895,0.000177147896]$ and $[0.000466949219,0.000466949220]$.
+
+The script uses integer intervals for a 1,024-angle sum, including the angle-independent terms for $m=0$. For these energies the regular angular function is analytic on $\lvert\operatorname{Im}\theta\rvert\le1/20$, where $\operatorname{Re}t,\operatorname{Re}u<4$. Each basis factor is bounded by $2\sqrt s$ on this strip. With fewer than 100 coefficients of magnitude below 1,000, the normalized regular singlet is bounded by $M=50000$. Shifting the Fourier contour bounds the omitted aliases by $2M r^{1024-|m|}/(1-r^{1024})$ with $r=20/21>e^{-1/20}$. The intervals include that error. In particular, finer angular integration changes the excess at $m=28$ appreciably, but its sign remains positive. This excludes **these four fitted amplitudes** as counterexamples. It gives no bound on the multi-channel optimum.
 
 **Table 9 (B3). Multi-channel pole-free $T_I(4/3)$ ($(N_1,N_2)=(8,4)$, $m_{\max}=10$, $M_s=100$, $K_\theta=48$).**
 
@@ -518,7 +542,7 @@ Table 9 compares sampled extrema with the single-channel endpoints at the symmet
 **Limitations of the multi-channel calculation.**
 
 1. Theorem 3 at $\lambda=\pm1/2$ uses equality of the two regular Fourier coefficients. General parity-odd regular terms, and the case away from these half couplings with $t,u$ cuts, remain open. The comparisons at $\lambda=0.35$ and $0.75$ provide evidence only at finite truncation for the pole objective at $s_B=2$.
-2. At $\lambda=0.20$ and $0.25$ the larger-basis objectives in §5.3 have substantial out-of-sample violations and inaccurate solver statuses. At the tested points in $0\le\lambda\le0.15$ even the baseline scan has singlet excesses of order $10^{-3}$ and crossed-channel violations. These unconverged results leave extremality undecided. The data establish neither the existence nor the location of a transition $\lambda_c$.
+2. At $\lambda=0.20$ and $0.25$ the larger-basis runs at $m_{\max}=12$ in Table 8a have substantial out-of-sample violations and inaccurate solver statuses. Both problems persist after refitting at $m_{\max}=20$ (Table 8c). At the tested points in $0\le\lambda\le0.15$ even the baseline scan has singlet excesses of order $10^{-3}$ and crossed-channel violations. These unconverged results leave extremality undecided. The data establish neither the existence nor the location of a transition $\lambda_c$.
 3. Theorem 4 concerns only the specified Type I model. Suite C omits the regular $O(1/\kappa)$ AB contribution, approximates the identical-particle braiding phases with integer even/odd modes and uses at most seven parity-odd functions. Its residuals and solver statuses do not establish sharp finite-$N$ bounds. Treating the regular AB term consistently with unitarity, and including the different $SU(N)$ and Type II phases, remain open.
 
 **Reproduction.** The [numerical environment](requirements.txt) was Python 3.10.19, NumPy 2.2.6, SciPy 1.15.3, CVXPY 1.7.5, Clarabel 0.11.1 and mpmath 1.3.0. The saved-coefficient check requires only NumPy and mpmath. Run these commands from the directory containing this document. The first two checks use the saved results without running the optimizer. The interval check uses only the Python standard library. The remaining commands regenerate the results and compare the tables. To solve just the two disputed cases without overwriting the saved data, use `python3 review_checks.py --review-only`.
@@ -534,6 +558,6 @@ python3 supplemental_checks.py
 python3 make_summary_table.py --check
 ```
 
-[review_checks.py](review_checks.py) runs the §5.3 review cases with the same solver as Suite B and writes [review_results.json](review_results.json). [verify_exact_and_theorems.py](verify_exact_and_theorems.py) writes [exact_verification.json](exact_verification.json). [bootstrap_cs.py](bootstrap_cs.py) produces Suites A–C in [bootstrap_results.json](bootstrap_results.json), and [supplemental_checks.py](supplemental_checks.py) produces S1–S6 in [supplemental_results.json](supplemental_results.json). [make_summary_table.py](make_summary_table.py) prints the results without arguments. Its `--check` option compares all numbered tables with the saved data and independently recomputes the reference residues. Solver status and last digits may vary across numerical environments, particularly for inaccurate solves. The tests do not certify continuum feasibility. The interval calculation refers only to the two indicated waves of the saved candidates.
+[review_checks.py](review_checks.py) runs the §5.3 review cases, controls and additional comparisons with the same solver as Suite B and writes [review_results.json](review_results.json). [verify_exact_and_theorems.py](verify_exact_and_theorems.py) writes [exact_verification.json](exact_verification.json). [bootstrap_cs.py](bootstrap_cs.py) produces Suites A–C in [bootstrap_results.json](bootstrap_results.json), and [supplemental_checks.py](supplemental_checks.py) produces S1–S6 in [supplemental_results.json](supplemental_results.json). [make_summary_table.py](make_summary_table.py) prints the results without arguments. Its `--check` option compares all numbered tables with the saved data and independently recomputes the reference residues. Solver status and last digits may vary across numerical environments, particularly for inaccurate solves. The tests do not certify continuum feasibility. The interval calculation refers only to one indicated wave of each of the four larger fits.
 
 **Sources.** [Mehta et al.](https://arxiv.org/abs/2210.07272) give the conjectured finite-level and large-$N$ crossing rules. [Jain et al.](https://arxiv.org/abs/1404.6373) give the large-$N$ amplitudes used for comparison. The numerical expansion follows the higher-dimensional bootstrap of [Paulos et al.](https://arxiv.org/abs/1708.06765). [Copetti, Córdova and Komatsu](https://arxiv.org/abs/2408.13132) discuss the related modified-crossing problem in $1+1$ dimensions and identify the $2+1$-dimensional extension as an open direction.

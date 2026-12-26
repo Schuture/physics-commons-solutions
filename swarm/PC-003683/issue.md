@@ -8,9 +8,9 @@
 
 We obtain sharp bounds for a regular singlet T(s) in the strict large-N limit with only the s-channel cut. **With t,u cuts allowed, we prove extremality only at λ = ±1/2 for a parity-even regular singlet amplitude**, keeping the parity-odd Aharonov–Bohm term.
 
-At λ = 0.35 and 0.75, the ratios of the sampled pole objectives to the exact single-channel values are 0.98944 and 0.99529 at s_B = 2 in basis (8,4). This is finite-basis evidence only.
+At λ = 0.35 and 0.75, the ratios of the sampled pole objectives to the exact single-channel values are 0.98944 and 0.99529 at s_B = 2 in basis (8,4). At (12,6) the ratios are 0.99407 and 0.99771, with positive test-grid unitarity excesses of 1.34 × 10⁻⁵ and 6.46 × 10⁻⁵. This is finite-basis evidence only.
 
-At λ = 0.20 and 0.25, larger bases give ratios of 1.50856 and 1.26054. Both runs return `optimal_inaccurate` and violate unitarity on the test grid. These points and the tested points in 0 ≤ λ ≤ 0.15 are unconverged and extremality is **undecided**. We infer no transition. General crossed cuts, parity-odd regular terms and the full finite-level problem remain open.
+At λ = 0.20 and 0.25, the (10,5) and (12,6) bases at m_max = 12 give ratios of 1.50856 and 1.26054, respectively. Raising m_max to 20 reduces these ratios to 1.36845 and 1.08562. All four runs return `optimal_inaccurate` and violate unitarity on the test grid. Extremality is **undecided** at these two couplings and at the tested points in 0 ≤ λ ≤ 0.15, where the runs have also failed to converge. We infer no transition. General crossed cuts, parity-odd regular terms and the full finite-level problem remain open.
 
 ### Earlier submissions this builds on
 

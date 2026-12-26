@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Reproduce the strict large-N pole runs in Table 8a and their controls.
+"""Reproduce the strict large-N pole checks and controls in section 5.3.
 
 Run "python3 review_checks.py" from this directory to solve and save.
 Run "python3 review_checks.py --review-only" to solve just the two requested
@@ -25,6 +25,11 @@ CASES = (
     ("review", 0.25, 12, 6, 12, 100, 56),
     ("control", 0.20, 8, 4, 12, 120, 64),
     ("control", 0.25, 10, 5, 12, 100, 56),
+    ("comparison", 0.35, 10, 5, 12, 120, 64),
+    ("comparison", 0.35, 12, 6, 12, 100, 56),
+    ("comparison", 0.75, 12, 6, 12, 100, 56),
+    ("waves", 0.20, 10, 5, 20, 120, 64),
+    ("waves", 0.25, 12, 6, 20, 100, 56),
 )
 
 
@@ -57,7 +62,11 @@ def solve(cases=CASES):
 
 
 def explicit_residue(sB, lam):
-    """Derivative evaluated analytically, independent of the solver's mp.diff."""
+    """Evaluate the residue in section 2.3 without the solver's mp.diff.
+
+    For a = atanh(sqrt(s)/2), a' = 1/(sqrt(s)*(4-s)). Differentiating
+    h_lambda and cancelling sech(lambda*a)^2 gives the denominator below.
+    """
     with mp.workdps(50):
         s, l = mp.mpf(str(sB)), mp.mpf(str(lam))
         root = mp.sqrt(s)

@@ -49,7 +49,7 @@ def tables():
     supp = read("supplemental_results.json")
     review = read("review_results.json")
     diag = verify(review, verbose=False)
-    out = {key: [] for key in ("1", "2", "3", "4", "5", "6", "7", "8", "8a", "8b", "9", "10", "11")}
+    out = {key: [] for key in ("1", "2", "3", "4", "5", "6", "7", "8", "8a", "8b", "8c", "9", "10", "11")}
 
     # The independent analytic derivative and mp.diff must agree for every scan.
     for coupling, entries in ev["exact_gB2_table"].items():
@@ -134,6 +134,12 @@ def tables():
                              f"{r['os_min_ImA']:+.1e}", f"{r['max_non_arg2_coeff']:.2e}", status(r)))
 
     for r, d in sorted(zip(review["rows"], diag), key=lambda rd: (rd[0]["lam"], rd[0]["N1"])):
+        if r["role"] == "waves":
+            worst = f"{r['os_viol_I']:+.2e} ({r['os_worst_m']}, {r['os_worst_s']:.4g})"
+            out["8c"].append(line(f"{r['lam']:.2f}", basis(r), pole_pair(r),
+                                  f"{d['fit']['os_viol_I']:+.2e}", f"{d['test']['within_cutoff']:+.2e}",
+                                  worst, f"{r['os_min_ImA']:+.2e}", f"{status(r)} ({r['iterations']})"))
+            continue
         if r["role"] not in ("review", "control"):
             continue
         lam = f"{r['lam']:.2f}"

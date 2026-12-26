@@ -1,22 +1,25 @@
 #!/usr/bin/env python3
-"""Check one violating singlet wave of each saved review fit (standard library).
+"""Check one violating singlet wave of each disputed fit and its higher-cutoff refit (standard library).
 
 This check concerns *only the returned coefficients*.  It does not bound the
 optimum.  The pole and every pure argument-2 term are constant in angle, hence
 have zero projection for the tested nonzero m in both the integral and the
-K-point sum. The remaining function is even, so a cosine projection suffices.
+K-point sum. They are added explicitly for m = 0. The regular function is
+even, so a cosine projection suffices.
 
-At fixed 400 < s < 900 put t,u = -(s-4)(1 -/+ cos(theta))/2. On the closed strip
-|Im theta| <= 1/10, |cos(theta)| <= cosh(1/10) < 1.006 by the power series.
-Thus Re t and Re u are < 896*0.006/2 < 4. Both square roots are analytic
-and have magnitude < 31, and all rho factors have magnitude <= 1 (the fixed
-rho(s+i0) is on the unit circle). With fewer than 100 coefficients of
-magnitude < 1000, the angular part divided by 4 sqrt(s) and multiplied by
-sin(pi lambda)/(pi lambda) is bounded by M = 40000 throughout the strip.
+At fixed 4 < s < 5000 put t,u = -(s-4)(1 -/+ cos(theta))/2. On the strip
+|Im theta| <= 1/20, |cos(theta)| <= cosh(1/20) < 1.0013 by the power series.
+Thus Re t and Re u are < 4996*0.0013/2 < 4. Both square roots are analytic
+and have magnitude < 2 sqrt(s), since |4-t| <= 4+(s-4)*2.0013/2 < 4s and
+likewise for u. All rho factors have magnitude <= 1 (rho(s+i0) has modulus
+one). Each of the fewer than 100 angular terms has coefficient of magnitude
+< 1000 and basis factor bounded by 2 sqrt(s). Thus the angular part divided
+by 4 sqrt(s) and multiplied by sin(pi lambda)/(pi lambda) is bounded in
+modulus by M = 50000 throughout the strip.
 
-Shifting the Fourier contour by +/- i/10 bounds coefficient n by M exp(-|n|/10).
+Shifting the Fourier contour by +/- i/20 bounds coefficient n by M exp(-|n|/20).
 The K-point mean for mode m also contains the modes m+l*K, l nonzero.
-Their absolute sum is at most 2 M r^(K-|m|)/(1-r^K), r=10/11 > exp(-1/10).
+Their absolute sum is at most 2 M r^(K-|m|)/(1-r^K), r=20/21 > exp(-1/20).
 This bounds the change in |S| too. We enclose the K-point mean below using
 integer interval arithmetic, including input rounding, before adding this tail.
 """
@@ -27,7 +30,7 @@ import json
 from pathlib import Path
 
 SCALE = 10**32
-K = 512
+K = 1024
 
 
 class Interval:
@@ -110,9 +113,9 @@ def wave(row):
     n1, n2 = row["N1"], row["N2"]
     c = {name: saved(v) for name, v in row["coefficients"].items()}
     s = saved(row["os_worst_s"])
-    if not (400*SCALE < s.lo <= s.hi < 900*SCALE and 0 < abs(m) < K//2):
+    if not (4*SCALE < s.lo <= s.hi < 5000*SCALE and abs(m) < K//2):
         raise ValueError("Outside the energy or wave range of this check")
-    if row["add_odd"] or not row["has_pole"] or not 1 <= n2 <= n1:
+    if row["add_odd"] or not row["has_pole"] or row["sB"] != 2 or not 1 <= n2 <= n1:
         raise ValueError("Unexpected basis")
     if (len(c) != 5 + 3*n1 + 3*n2*(n2-1)//2 or len(c) >= 100
             or any(max(abs(a.lo), abs(a.hi)) >= 1000*SCALE for a in c.values())):
@@ -131,7 +134,7 @@ def wave(row):
     den = r0*r0 + b
     a2, b2 = (r0*r0 - b) / den, TWO*r0*b.sqrt() / den
     r2 = [(ONE, ZERO)]
-    for _ in range(n2):
+    for _ in range(n1):
         x, y = r2[-1]
         r2.append((x*a2-y*b2, x*b2+y*a2))
 
@@ -153,20 +156,33 @@ def wave(row):
         sum_re += weight * re
         sum_im += weight * im
 
+    if m == 0:
+        # Angle-independent terms have unit projection in the zero mode.
+        # The fixed energy is above 4, hence s-2 > 0 and q2 = -i sqrt(s-4).
+        real = c["c0"] - c["pole2"] / (s - TWO)
+        imag = -c["sq2"] * b.sqrt()
+        for p in range(1, n1 + 1):
+            real += c[f"r2^{p}"] * r2[p][0]
+            imag += c[f"r2^{p}"] * r2[p][1]
+        sum_re += enclose(K) * real
+        sum_im += enclose(K) * imag
+
     norm = sin_l / (PI * enclose(lam) * FOUR * s.sqrt() * enclose(K))
     re_s = cos_l - norm * sum_im
-    im_s = (sin_l if m > 0 else -sin_l) + norm * sum_re
+    fixed_im = ZERO if m == 0 else (sin_l if m > 0 else -sin_l)
+    im_s = fixed_im + norm * sum_re
     excess = (re_s*re_s + im_s*im_s).sqrt() - ONE
-    r = F(10, 11)
-    tail = 80000*r**(K-abs(m)) / (1-r**K)
+    r = F(20, 21)
+    tail = 100000*r**(K-abs(m)) / (1-r**K)
     return excess + enclose(-tail, tail)
 
 
 def main():
     data = json.loads(Path(__file__).with_name("review_results.json").read_text(), parse_float=F)
-    rows = [row for row in data["rows"] if row["role"] == "review"]
-    if [row["lam"] for row in rows] != [F(1, 5), F(1, 4)]:
-        raise ValueError("Expected the two review fits")
+    rows = [row for row in data["rows"] if row["role"] in ("review", "waves")]
+    expected = [(lam, mm) for mm in (12, 20) for lam in (F(1, 5), F(1, 4))]
+    if [(row["lam"], row["m_max"]) for row in rows] != expected:
+        raise ValueError("Expected the two review fits and the two higher-cutoff refits")
     for row in rows:
         excess = wave(row)
         if excess.lo <= 0:
@@ -174,9 +190,10 @@ def main():
         # Round the endpoints outwards to 12 places for display.
         unit = SCALE // 10**12
         lo, hi = excess.lo // unit, -((-excess.hi) // unit)
-        print(f"lambda={row['lam']}, m={row['os_worst_m']}, "
-              f"s={float(row['os_worst_s'])!r}, "
-              f"10^12 * (|S|-1) in [{lo}, {hi}]")
+        # Use integer formatting to keep the outward rounding exact.
+        bounds = [f"{v // 10**12}.{v % 10**12:012d}" for v in (lo, hi)]
+        print(f"lambda={row['lam']}, fitted |m|<={row['m_max']}, m={row['os_worst_m']}, "
+              f"s={float(row['os_worst_s'])!r}, |S|-1 in [{bounds[0]},{bounds[1]}]")
 
 
 if __name__ == "__main__":
