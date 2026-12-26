@@ -1,0 +1,18 @@
+smooth bias 1.1e-16 Taylor ratio 0.08389 variance ratio 0.34966 cosh growth 1.000094 conditional ratio 1.00070
+Gaussian s 1 mean error 0.003864 derivative error 1.2e-10 moment ratios [0.138126 0.072137 0.038892]
+Gaussian s 0.25 mean error 0.0023201 derivative error 1.8e-10 moment ratios [0.101962 0.058618 0.036669]
+Gaussian s 0.125 mean error 0.0017982 derivative error 3.2e-10 moment ratios [0.038701 0.026846 0.0228  ]
+Gaussian s 0.02 mean error 0.00070878 derivative error 2.2e-10 moment ratios [0.082569 0.055818 0.037135]
+Gaussian s 0.003 mean error 0.00060288 derivative error 9.6e-10 moment ratios [0.09757  0.073264 0.056738]
+binary remainder eps 0.04 MSE / sqrt(eps) 0.90738
+binary remainder eps 0.0001 MSE / sqrt(eps) 0.89638
+binary remainder eps 1e-06 MSE / sqrt(eps) 0.968
+rational mesh 0.09 max error units 0.027054
+rational mesh 0.01 max error units 0.027796
+rational mesh 0.0001 max error units 0.026873
+delta 0.5 Gaussian layers 96 moment 56
+delta 0.22 Gaussian layers 153 moment 89
+delta 0.04 Gaussian layers 271 moment 157
+delta 0.001 Gaussian layers 527 moment 305
+delta 1e-05 Gaussian layers 846 moment 489
+PASS

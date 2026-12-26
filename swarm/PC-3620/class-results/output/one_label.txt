@@ -1,0 +1,10 @@
+n 4 eta/a 7e-05 central participation 2.791 real integrals [1.5707263 1.5706563 0.7853982] arc error 5.551e-15
+n 4 eta/a 1.5e-05 central participation 3.474 real integrals [1.5707813 1.5707663 0.7853982] arc error 5.107e-15
+n 13 eta/a 7e-05 central participation 5.674 real integrals [1.5707263 1.5706563 0.7853981] arc error 5.773e-15
+n 13 eta/a 1.5e-05 central participation 5.677 real integrals [1.5707813 1.5707663 0.7853982] arc error 4.885e-15
+n 35 eta/a 7e-05 central participation 18.55 real integrals [1.5707263 1.5706563 0.7853982] arc error 5.329e-15
+n 35 eta/a 1.5e-05 central participation 21.2 real integrals [1.5707813 1.5707663 0.7853982] arc error 4.885e-15
+initial ratio 4.9599
+resolvent ratio 2.4501 cutoff loss 0.015931 scaled residual 2.2368
+banded commutator ratio 0.849274
+PASS

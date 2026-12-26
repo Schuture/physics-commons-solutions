@@ -1,0 +1,10 @@
+d 0.04  s 81.25  a*s 0.65  bend/(d a s) 0.197  Hessian shift 0.001721  density 1.000713  s*transport -2.97e-12  fixed mixed err 0.012035
+d 0.04  s 300  a*s 2.4  bend/(d a s) 0.2035  Hessian shift 0.03159  density 0.991431  s*transport 9.95e-11  fixed mixed err 0.046042
+d 0.04  s 531.2  a*s 4.25  bend/(d a s) 0.1345  Hessian shift 0.07987  density 1.05482  s*transport 1.5e-09  fixed mixed err 0.094147
+d 0.0225  s 256.8  a*s 0.8667  bend/(d a s) 0.225  Hessian shift 0.001945  density 0.9994152  s*transport 5.71e-12  fixed mixed err 0.0041009
+d 0.0225  s 948.1  a*s 3.2  bend/(d a s) 0.1869  Hessian shift 0.01106  density 1.000208  s*transport 3.78e-10  fixed mixed err 0.015543
+d 0.0225  s 1679  a*s 5.667  bend/(d a s) 0.07833  Hessian shift 0.04998  density 0.977591  s*transport 5.79e-09  fixed mixed err 0.058037
+d 0.009  s 1605  a*s 1.37  bend/(d a s) 0.159  Hessian shift 0.002559  density 0.9985988  s*transport 1.69e-11  fixed mixed err 0.0043214
+d 0.009  s 5926  a*s 5.06  bend/(d a s) 0.1154  Hessian shift 0.02801  density 1.013882  s*transport -3.76e-10  fixed mixed err 0.031707
+d 0.009  s 1.049e+04  a*s 8.96  bend/(d a s) 0.01174  Hessian shift 0.0107  density 1.005399  s*transport 7.79e-09  fixed mixed err 0.012024
+PASS

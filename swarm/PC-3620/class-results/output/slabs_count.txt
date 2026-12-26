@@ -1,0 +1,12 @@
+n controlled resolvent error max ratio 0.8861543554148317
+delta 0.01 correction 8.512 comm/delta^2 7.415 exterior/delta^2 9.172
+delta 0.001 correction 7.286 comm/delta^2 4.861 exterior/delta^2 6.186
+delta 0.0001 correction 5.571 comm/delta^2 3.792 exterior/delta^2 4.526
+transfer 1e-10 integrated cost 0.0001666111296234589
+transfer 0.0001 integrated cost 0.4999925112331503
+transfer 0.01 integrated cost 0.4999999250011249
+transfer 0.05 integrated cost 0.4999999850000451
+transfer 0.55 integrated cost 0.4999999986363641
+beta variation 0.0001 axial 1.2001 to 1.2004 planar 1 to 1
+beta variation 0.003 axial 1.2012 to 1.2099 planar 0.99997 to 1
+PASS

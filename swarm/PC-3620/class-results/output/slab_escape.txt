@@ -1,0 +1,11 @@
+N 24 ranks 1 0 remaining 25 identity 1.8e-19 relative residual/t 0.106927
+N 24 ranks 1 1 remaining 24 identity 2e-19 relative residual/t 0.132482
+N 28 ranks 1 0 remaining 29 identity 9.3e-23 relative residual/t 0.130756
+N 28 ranks 1 1 remaining 28 identity 1.1e-22 relative residual/t 0.152597
+delta 1e-05 averaged one-sided rescaled maximum 0.91199 combined ratio 0.00067476
+delta 3e-05 averaged one-sided rescaled maximum 0.84178 combined ratio 0.00082583
+delta 7e-05 averaged one-sided rescaled maximum 0.83978 combined ratio 0.0014875
+Y 10.0 directions 13776 maximum path drift 0.00205
+Y 100.0 directions 13791 maximum path drift 0.002005
+Y 10000.0 directions 13826 maximum path drift 0.0020001
+PASS

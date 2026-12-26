@@ -1,0 +1,12 @@
+binary, -det(F) min, displacement/(a t^2) min, linearization error max: 0.9948038531844349 1.9947970351381765 0.03467777056572143
+near t=0, F= [[-1.00000000e+00 -2.00000000e+00]
+ [-6.35782878e-15  1.00000000e+00]]
+distance formula, isometry errors: 1.6653345369377348e-15 9.373057885397884e-14
+barycentre excess min: 2.9677554393557626e-05 geodesic convexity ratio min: 1.0000000358930947
+exit commuting B=0.282 fraction 0.5743 final/exit cost 1.3787797318475057
+capped second moment / n v, min on sample commuting 3.9422816265065173
+exit random axes B=0.282 fraction 0.6003 final/exit cost 1.4058565007008552
+capped second moment / n v, min on sample random axes 4.1272426429276
+exit outlier B=0.282 fraction 0.6006 final/exit cost 1.385447565722216
+capped second moment / n v, min on sample outlier 10.631829941803812
+bounded-suffix test, premise ratios max: 0.3756062883111821 exit ratio min: 0.9992568328507483 bound: 0.9603999999999999

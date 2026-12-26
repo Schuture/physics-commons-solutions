@@ -1,0 +1,18 @@
+Jacobian                         n=   100 max ratio 0.000310862447
+Schur remainder                  n=   240 max ratio 0.792880831
+compression residual             n=   240 max ratio 0.991482512
+cross-axial weighted square      n=   300 max ratio 0.340984771
+full axial gap                   n=   300 max ratio 0.510043336
+high transverse projection       n=   100 max ratio 0.0788688452
+inverse on high                  n=   240 max ratio 0.996924518
+lifting identity                 n=   240 max ratio 1.66944259e-06
+off-window axial                 n=  1200 max ratio 0.288433959
+off-window residual              n=  1200 max ratio 0.597527236
+opposite detuning                n=  5211 max ratio 1.77635684e-05
+oscillatory comparison           n=   240 max ratio 0.998096774
+power margin                     n=    36 max ratio 0.46581681
+reciprocal separation            n=   300 max ratio 0.347996394
+selected axial pair gap          n=   300 max ratio 0.989484071
+selected graph bound             n=   300 max ratio 0.475045699
+separation of powers             n=   180 max ratio 0.977237221
+PASS

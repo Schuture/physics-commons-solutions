@@ -1,0 +1,32 @@
+eps=0.90 off-resonance= 100 modes=3087 variation=0.0003708 overlap=0.99974612
+eps=0.90 off-resonance= 800 modes=3087 variation=0.0003707 overlap=0.99999603
+eps=0.64 off-resonance= 100 modes=3087 variation=2.186e-08 overlap=0.99984924
+eps=0.64 off-resonance= 800 modes=3087 variation=2.186e-08 overlap=0.99999764
+eps=0.48 off-resonance= 100 modes=3087 variation=7.113e-12 overlap=0.99990900
+eps=0.48 off-resonance= 800 modes=3087 variation=7.08e-12 overlap=0.99999858
+Equality ratios use error divided by tolerance.
+Gaussian quadratic identity                n=    1 max ratio 2.4825342e-06
+Taylor remainder                           n=    3 max ratio 0.042461938
+centres separated                          n=    3 max ratio 0.87673494
+eigen residual                             n=   18 max ratio 1.4585578e-08
+first elimination step                     n=   18 max ratio 0.060546903
+harmonic energy error                      n=   18 max ratio 0.071264644
+harmonic state overlap                     n=   18 max ratio 0.95217219
+large packet amplitude                     n=    4 max ratio 0.99826266
+mixed cost exponent                        n=    4 max ratio 0.99976406
+mixed cost implication                     n= 2000 max ratio 0.48910422
+normal form order                          n=    4 max ratio 0.75
+off-axis weight                            n=   18 max ratio 0.2254376
+opposite beam overlap                      n=    6 max ratio 0.83021077
+packet graph bound                         n=  400 max ratio 0.99994403
+paired first norm                          n=  400 max ratio 0.39692528
+paired second norm                         n=  400 max ratio 0.36652892
+random-sign sample                         n=    6 max ratio 0.038765584
+rationalised second difference             n=    3 max ratio 0.26774229
+relative momentum separation               n=    4 max ratio 0.1
+sector width                               n=    3 max ratio 0.42269148
+sign moment                                n=    6 max ratio 1
+small quasi-momentum variation             n=    6 max ratio 0.011301657
+spectral projection error                  n=  400 max ratio 0.21928043
+weighted paired trace                      n=  400 max ratio 0.00015210055
+PASS

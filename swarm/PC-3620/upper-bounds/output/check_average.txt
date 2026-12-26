@@ -1,0 +1,13 @@
+averaged moving time integral                n=    3 max ratio 8.601901e-06
+derivative across two signs                  n=   90 max ratio 0.4935251
+planar chart edge                            n=    1 max ratio 0.01492078
+rescaled generator                           n=  240 max ratio 1.427769e-06
+scale interval cover                         n=    1 max ratio 0.4375153
+scaled gap distance                          n=    1 max ratio 0.125031
+sign of imaginary generator                  n=   44 max ratio 0.4935247
+small operator tail in logs                  n=    5 max ratio 0.3247498
+square sum and integral                      n=  236 max ratio 0.6584635
+tail integration for gaps                    n=  236 max ratio 3.469447e-08
+time dilation                                n=  240 max ratio 0.0002198389
+time varying Poisson kernel                  n=  360 max ratio 0.4423208
+PASS

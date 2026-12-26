@@ -1,0 +1,7 @@
+Polynomials -256*X**4 + X**2*(32*a**2 + 32) - a**4 + 2*a**2 - 1 -3072*X**6 + X**4*(832*a**2 - 832) + X**2*(-48*a**4 - 32*a**2 + 80) + a**6 - 3*a**4 + 3*a**2 - 1
+Largest scaled finite difference error 0.00022741196838384686
+N 17 single and tail maxima 2.2509 2.2509 peak weighted triple/N^2 2.886703
+N 33 single and tail maxima 2.2517 2.2517 peak weighted triple/N^2 2.054473
+N 65 single and tail maxima 2.252 2.252 peak weighted triple/N^2 1.234165
+N 129 single and tail maxima 2.252 2.252 peak weighted triple/N^2 0.770785
+Curvature area and interpolation margins passed.

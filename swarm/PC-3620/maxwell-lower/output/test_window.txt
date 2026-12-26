@@ -1,0 +1,7 @@
+arc lower bound 8.290909090909092e-08 Fourier power lower after errors 9.885916357881302e-08
+smallest real part in the window 9.999999999964445e-07
+min inner weight 0.9999999999999489 outside weights 2.3253388824933177e-14 3.6611718431250884e-14
+s (2+0.4j) trace error 1.4034183526328552e-14 Riccati comparison / bound 0.043328131539747704
+s (1.3-0.9j) trace error 3.493793717892821e-14 Riccati comparison / bound 0.022209307130913923
+s (3+2j) trace error 5.7005286042539015e-15 Riccati comparison / bound 0.026354537423575273
+test window 0.23 mask error 6.617444900424222e-24 corrected error 8.417442553429653e-11 largest ratio 0.0001220704336925884

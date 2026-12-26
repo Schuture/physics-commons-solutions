@@ -1,0 +1,7 @@
+polarizations 1 two-step error 1.39e-17 max Schur ratio 0.3019 count changes 1
+polarizations 2 two-step error 1.39e-17 max Schur ratio 0.03351 count changes 0
+rank plus weighted count ratio 0.436556
+minimum scaled coefficient for a selected multiple 0.0297744
+cubic reciprocal cell integrated section 0.04156748069 analytic 0.04156748069
+largest normalized error sum 2
+PASS

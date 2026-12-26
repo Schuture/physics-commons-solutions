@@ -1,0 +1,12 @@
+primitive counts by length [54, 414, 9900] imaginary counts Counter({np.int64(1): 72, np.int64(3): 48})
+variable primitive length, Taylor mismatch/(d^length t^order) 2 0.06940858642735093
+variable primitive length, Taylor mismatch/(d^length t^order) 3 1.4164009755457934
+variable primitive length, Taylor mismatch/(d^length t^order) 4 0.1732840271390521
+pair of returns correction /(t² d^4) 0.008217979508000331
+log B, log d/q^.25, log10 of relative errors 29.01731547706671 11.191367692235815 [-2.51069130e+03 -1.24562495e+03 -2.17147242e+11 -4.34294482e+11
+ -4.34294445e+11]
+log B, log d/q^.25, log10 of relative errors 38.22765584902462 11.263288210345141 [-3.31062883e+03 -1.64553125e+03 -2.17147241e+15 -4.34294482e+15
+ -4.34294482e+15]
+log B, log d/q^.25, log10 of relative errors 52.043166406988895 11.342901643124774 [-4.51055968e+03 -2.24542752e+03 -2.17147241e+21 -4.34294482e+21
+ -4.34294482e+21]
+scale checks passed

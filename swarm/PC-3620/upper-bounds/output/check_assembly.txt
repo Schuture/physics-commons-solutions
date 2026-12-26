@@ -1,0 +1,38 @@
+graph tests with positive predicted count: 503
+For equality tests max ratio is error divided by tolerance.
+D weighted inverse vector                n= 1495 max ratio 0.433531174
+active z linear vs quadratic             n=   48 max ratio 0.999999999
+axial far tail                           n=   48 max ratio 0.984748415
+coordinate parallel to q                 n=   18 max ratio 1.94405121e-06
+dyadic levels                            n=    6 max ratio 0.62562396
+endpoint density                         n=    3 max ratio 0.748538012
+error vs t                               n=    6 max ratio 1
+exterior HS constant                     n=    1 max ratio 0.219730854
+filtered leakage vs t                    n=    6 max ratio 3.37091735e-17
+final comparison                         n=    1 max ratio 0.563475716
+full comm large                          n=    1 max ratio 0.0690533966
+full comm small                          n=    1 max ratio 0.78125
+graph rank                               n= 1500 max ratio 0.8
+inactive z channels                      n=   48 max ratio 0.0228359717
+interior cutoff cost                     n=    1 max ratio 0.93254834
+large energy cutoff                      n=    6 max ratio 1.09306878e-19
+large t branch                           n=   11 max ratio 1
+maximizer pure conversion                n=    1 max ratio 0.685232336
+one variable tangency                    n=   21 max ratio 0.25273983
+opposite cost                            n=    1 max ratio 0.777505026
+product of two weights                   n=   27 max ratio 0.499962403
+projection cost                          n=    1 max ratio 0.506103516
+pure power conversion                    n=   11 max ratio 0.684369499
+random strip boundary                    n=  840 max ratio 0.187134503
+shifted forward error                    n=    1 max ratio 0.544194174
+singular rank split                      n= 1500 max ratio 0.0475423374
+small transfer vs energies               n=    9 max ratio 0.335859704
+strip filtered interior                  n=   48 max ratio 0.0591102216
+strip maximal free energy                n=   48 max ratio 0.52251033
+strip residual identity                  n=   48 max ratio 3.45776991e-06
+strip spectral domination                n=   48 max ratio 0.797814842
+strip synthesis                          n=   48 max ratio 0.70710953
+three-way rank split                     n=    6 max ratio 0.500215517
+unweighted tangent integral              n=   18 max ratio 0.0313313152
+weighted leakage integral (quadrature)   n=   27 max ratio 0.0587084366
+PASS

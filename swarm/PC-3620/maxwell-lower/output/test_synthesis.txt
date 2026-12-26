@@ -1,0 +1,17 @@
+fast inverse t 0.6 jet residual 0.002717414131933046 residual/t^6 0.05824361565357182
+fast inverse t 0.3 jet residual 3.261186107411981e-05 residual/t^6 0.044735063201810456
+fast inverse t 0.15 jet residual 4.566092085885484e-07 residual/t^6 0.040086405143576274
+order 0 jet map rank 6 rows 6 min singular 6.505053347706201 right inverse test 2.7201880167252704e-15
+order 1 jet map rank 9 rows 9 min singular 0.5237157817758479 right inverse test 3.334364049815685e-14
+order 2 jet map rank 36 rows 36 min singular 0.09779154894060152 right inverse test 1.0064685812164855e-13
+order 3 jet map rank 30 rows 30 min singular 0.45697874482425505 right inverse test 1.9637659441745368e-14
+shifted radial matching, last set of weights [0.25000731 0.24996716 0.25005834 0.24996719]
+order 0 isotropy error 2.8428753816254453e-16 division by free matrix error 2.8428753816254453e-16
+order 1 isotropy error 2.5193253475789455e-17 division by free matrix error 2.5193253475789455e-17
+order 2 isotropy error 1.4498329602808333e-15 division by free matrix error 1.4502062598106578e-15
+order 3 isotropy error 4.7322824946460695e-17 division by free matrix error 4.732282494646071e-17
+order 4 isotropy error 4.892652560604447e-16 division by free matrix error 5.160325816731655e-16
+elimination t 0.32 residual / t^8 0.03147821495337158
+elimination t 0.22 residual / t^8 0.03269676936238637
+elimination t 0.13 residual / t^8 0.033442572602310164
+elimination t 0.08 residual / t^8 0.033696737079050354

@@ -1,0 +1,30 @@
+Duhamel frame change                             n=   24 max ratio 1.9942241e-05
+a priori finite supremum                         n=   24 max ratio 0.99999964
+axial detuning                                   n=   25 max ratio 0.50001563
+chord deficit                                    n=   25 max ratio 0.00033606643
+direct product term                              n=    4 max ratio 0.99998552
+dyadic indicator estimate                        n=  540 max ratio 0.1485115
+fine integral columns near target edges          n=  960 max ratio 0
+fine integral rows near target edges             n=  960 max ratio 0
+full comm with boundary                          n=    4 max ratio 0.99476942
+last step difference                             n=   60 max ratio 0.98592709
+moving test vector total                         n=   60 max ratio 0.41766346
+real part gives squared difference               n=   24 max ratio 6.5919492e-06
+recursive majorant                               n=   30 max ratio 0.25
+restricted exponent term                         n=    4 max ratio 0.999956
+restricted unitary mean square                   n=    4 max ratio 0.53365654
+sample fixed vector smoothing                    n=    3 max ratio 0.12947707
+solution of A^2 <= k(1+A)                        n=    6 max ratio 1
+two boundary gains                               n=  960 max ratio 0.57310344
+PASS
+Anti weights
+bottom cost absorbed                             n=    1 max ratio 0.99999652
+detuned endpoint                                 n=  240 max ratio 0.82034236
+detuned signal integrated derivative             n=  240 max ratio 0.0013011745
+gain at detuned angular scales                   n=    1 max ratio 0.98318553
+improved detuning estimate                       n=    1 max ratio 0.64523507
+quarter power above sqrt(D)                      n=    1 max ratio 1
+residual ideal cost                              n=  240 max ratio 0.70597201
+smallest group spectral cost                     n=    1 max ratio 0.99999394
+spectral endpoint cost                           n=    1 max ratio 0.004621476
+PASS

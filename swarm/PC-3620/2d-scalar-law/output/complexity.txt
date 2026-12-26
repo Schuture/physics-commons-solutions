@@ -1,0 +1,7 @@
+Bad counts, truncated inverse, commutator, divergence, radial counts 4.75 4.55876 8.0 7.87225 1.53075
+Gauge conjugation error 1.4975310791633178e-12
+Free resonant radius error divided by scale 15.901068334138735
+Selected annulus points / (1 + area * scale) 5.115384615384621
+High cutoff and angular summations passed.
+Mean mask error, twice symmetrized estimate, expected diagonal max 0.143761 0.292227 0.030155
+Trace and sparse-mask constant tests passed.

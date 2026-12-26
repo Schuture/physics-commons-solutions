@@ -1,0 +1,5 @@
+Separated Kernel Bessel constant 14.542587344813288
+Corrected differential residual and anti-direction identity max errors 2.283159873560574e-12 1.18584559954342e-16
+Angular bin count / P, spectral overlap / sqrt(P) 11.53125 17.942834572608643
+Dyadic gradient, primitive, slow phase and angular difference ratios 1.8677167449540144 0.9338583724770072 12.590004831776241 15.801162744997496
+Weight transfer, correction, layer, angular and summation exponents passed.

@@ -1,0 +1,17 @@
+aperture versus remainder exponent           n=   1 max ratio 0.9999994
+fast axial fraction                          n=  52 max ratio 0.9906321
+fast comm before averaging                   n=   1 max ratio 0.9997319
+full split coefficient                       n=   4 max ratio 0.01110223
+masked range                                 n=  52 max ratio 0.9353591
+normal detuning                              n=   4 max ratio 0.3269403
+normal probability mass                      n=   4 max ratio 1
+normal weight for high transfer              n=   1 max ratio 1
+opposite integral                            n=   1 max ratio 0.7502963
+residual axial component                     n=   4 max ratio 0.8718289
+slow comm budget                             n=   1 max ratio 1
+slow tangential support                      n=   4 max ratio 0.8994226
+slow window difference                       n=   1 max ratio 0.8804791
+smallest spectral weight                     n=   1 max ratio 0.9999997
+smoothed fast integral                       n=   1 max ratio 0.7797688
+uniform commutator product                   n=   5 max ratio 0.9999053
+PASS

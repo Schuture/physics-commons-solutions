@@ -1,0 +1,10 @@
+ordinary outside cost 0.1374 projected ratio 0.5
+lift, correction, projection ratios [0.999999 0.06802  0.251217 0.841145 0.999832 0.071539]
+delta 0.5 M 8.8723e+07 dimensionless h 3.14159e-08 margin 6.875e-10
+delta 0.1 M 3.2481e+09 dimensionless h 3.14159e-08 margin 1.01453e-09
+delta 0.003 M 6.1026e+12 dimensionless h 3.14159e-08 margin 1.30228e-09
+delta 1e-16 M 2.5353e+40 dimensionless h 3.14159e-08 margin 1.62853e-09
+skew width 0.01 max slope 0.032604
+skew width 0.001 max slope 0.0032565
+skew width 0.0001 max slope 0.00032593
+PASS

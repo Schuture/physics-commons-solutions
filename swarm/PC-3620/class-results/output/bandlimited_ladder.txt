@@ -1,0 +1,11 @@
+M 4 g 0.4 T 1853.74 turns [245. 428. 558. 661.] sup Q 1.07536
+cut 2.2 waves 2539 sup error 0.480902 edge error 0.135393 threefold distance/g -0.23035881
+cut 4.0 waves 2539 sup error 0.0472008 edge error 0.000376781 threefold distance/g 0.012447365
+cut 7.0 waves 2539 sup error 0.000997628 edge error 4.12707e-05 threefold distance/g 0.013750034
+Lagrange k 1 max interpolation error 0.0003300274
+Lagrange k 2 max interpolation error 1.446193e-05
+Lagrange k 3 max interpolation error 6.903225e-07
+Lagrange k 4 max interpolation error 3.450274e-08
+Lagrange k 5 max interpolation error 1.779006e-09
+circle error 6.5704e-14, ODE error 1.5965e-07, J deviation 0.00425363, derivative 0.00786128
+strip and truncation constants passed

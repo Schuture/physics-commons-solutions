@@ -1,0 +1,7 @@
+N 9 peak scaled row mass 0.38133 shared,near,short 277 426 0
+N 41 peak scaled row mass 0.3883 shared,near,short 918 198 218
+N 161 peak scaled row mass 0.36356 shared,near,short 2199 174 222
+N 641 peak scaled row mass 0.32438 shared,near,short 6905 174 222
+High precision Taylor test, maximum error 1.31338e-6
+Weighted row and Schur complement checks passed, peak ratio 0.977425971773483
+Cutoff, tail and scaling constant tests passed.

@@ -1,0 +1,32 @@
+inverse branch                       n=  1450 max ratio=1.3800589e-05
+real slope lower                     n=  1200 max ratio=0.66666656
+real slope upper                     n=  1200 max ratio=0.7932214
+real approximation                   n=   960 max ratio=0.019760357
+exterior lower density               n=  2400 max ratio=0.49242422
+exterior cutoff                      n=  2400 max ratio=0.81850629
+scaled boundary weight inner + outer n=     5 max ratio=0.0017756592
+two cuts scalar integral             n=     5 max ratio=0.0016812835
+disk bound                           n=   250 max ratio=0.90511591
+upper half disk                      n=   250 max ratio=0.89273188
+bound on h                           n=   250 max ratio=0.15017835
+minor versus excess                  n= 18600 max ratio=0.96014028
+loss on real interval                n=  2800 max ratio=0.99949188
+weighted cut excess + roundoff       n=  5600 max ratio=0.97292871
+cut trace identity                   n=  5600 max ratio=4.1665063e-05
+nonnegative excess                   n= 16573 max ratio=0
+harmonic estimate with tails         n=    10 max ratio=0.00063043759
+quadratic transport                  n=    10 max ratio=4.0508547e-12
+minor at infinity                    n=    20 max ratio=0.19441782
+local coefficient norm               n=    49 max ratio=0.18363327
+rescaled interval evolution          n=   245 max ratio=6.4196899e-06
+scaled approximation in evolution    n=    95 max ratio=0.0023643688
+sum over local intervals             n=     4 max ratio=0.12833542
+zeroth perturbation                  n=    28 max ratio=0.0034768362
+first perturbation                   n=    28 max ratio=0.0043731937
+second perturbation                  n=    28 max ratio=0.0039457071
+trace variation                      n=    28 max ratio=0.21449518
+projection diagonal mismatch         n=   224 max ratio=0.32677542
+time average                         n=    28 max ratio=0.76341484
+free curl decomposition              n=   112 max ratio=1.1245561e-06
+electric and magnetic spectra        n=   112 max ratio=5.4958169e-06
+longitudinal first derivative        n=    14 max ratio=3.1215286e-06

@@ -1,0 +1,9 @@
+Dirichlet cuts max count difference 5 bound 5
+oscillatory energy shift / (a sqrt(d)) max 0.3558868664939313 max shift probability error 0.007815486984419164
+a 0.04 slots*a 4.480, cost*a^2 11.742, nearby slots 14, coverage error 0.166, pair fraction/a 1.502
+a 0.015 slots*a 4.695, cost*a^2 14.640, nearby slots 14, coverage error 0.167, pair fraction/a 1.512
+a 0.006 slots*a 4.824, cost*a^2 17.352, nearby slots 17, coverage error 0.166, pair fraction/a 1.529
+a 0.002 slots*a 4.922, cost*a^2 20.650, nearby slots 15, coverage error 0.165, pair fraction/a 1.545
+two-label tests X,Y,C [4297, 4749, 2954] max change in C/g [np.float64(7.095231954404182), np.float64(6.459618814285838), np.float64(1.636424706852324)] target t/g 2.9347526742107277
+endpoint coupling deviation / d 1.9808658287604315
+local avoidance: max conditional probability/weight 0.5 probability all avoided 0.8419448254839201

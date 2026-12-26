@@ -1,0 +1,16 @@
+free traces divided by g/(2 pi), sigma 0.003 [[1.000018 0.945698]
+ [1.000019 0.986468]
+ [1.000013 0.991001]]
+free traces divided by g/(2 pi), sigma 0.001 [[0.99999  0.945667]
+ [0.999997 0.986418]
+ [0.999993 0.990943]]
+free traces divided by g/(2 pi), sigma 0.0004 [[1.000009 0.945681]
+ [1.000001 0.986412]
+ [0.999989 0.990937]]
+crossed phases, maximum joining errors and mean difference ratio 4.779279845104316e-12 3.084058851019376e-12 0.5966202723426418
+rank and density-change tests 900 minimum upper-count margin over mu 1.2004170096021949 maximum count difference 23
+box 50.0 point evaluation Cauchy bound for retained grid, rank/area and boundary fraction 0.06690863120529311 0.0288 0.48568542494923805
+box 200.0 point evaluation Cauchy bound for retained grid, rank/area and boundary fraction 0.06641957160707361 0.027125 0.2628427124746189
+box 800.0 point evaluation Cauchy bound for retained grid, rank/area and boundary fraction 0.0662052441466524 0.0270546875 0.13642135623730944
+box 1600.0 point evaluation Cauchy bound for retained grid, rank/area and boundary fraction 0.0661400487692664 0.027049609375 0.09750000000000003
+cutoff residual maximum difference 0.00015365961169645082

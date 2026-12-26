@@ -1,0 +1,39 @@
+Equality ratios use error divided by tolerance.
+Fourier moment of extension                    n=   20 max ratio 0.0048787253
+Fourier product reconstruction                 n=   50 max ratio 6.7534959e-05
+arctangent difference                          n=    3 max ratio 0.24687098
+center slope                                   n=   60 max ratio 0.50026187
+compressed Hilbert-Schmidt                     n=   70 max ratio 0.44782457
+dyadic geometric summation                     n=    5 max ratio 0.72855339
+dyadic square norm sum                         n=    8 max ratio 0.3017767
+dyadic trace error sum                         n=    8 max ratio 0.082193901
+energy windows                                 n=    1 max ratio 0.62185922
+extension derivative mean square 1             n=   20 max ratio 0.07015227
+extension derivative mean square 2             n=   20 max ratio 0.068236399
+extension derivative mean square 3             n=   20 max ratio 0.028517492
+free integrated positive commutator            n=   12 max ratio 0.96794751
+free smoothing dual (Gaussian)                 n=   12 max ratio 0.0044368129
+isometric windows                              n=    1 max ratio 9.3284745e-07
+lifted interaction difference                  n=   70 max ratio 0.44387523
+matches dispersion                             n=   20 max ratio 0.0067312401
+rectangular exponential contraction            n=   70 max ratio 0.99999128
+sampled positivity                             n=   16 max ratio 0.12629788
+variation Fourier series bound                 n=   50 max ratio 0.040581145
+weighted periodic commutator                   n=   16 max ratio 4.8262867e-05
+window shift                                   n=    5 max ratio 0.5
+PASS
+Fourier product cost                           n=    1 max ratio 0.0625
+arctan cost                                    n=    1 max ratio 0.125
+cutoff third derivative                        n=    1 max ratio 0.32421875
+final comparison                               n=    1 max ratio 1.1368684e-13
+full commutator budget                         n=    1 max ratio 0.0078201331
+integrated transfer estimates                  n=    1 max ratio 0.25
+intertwining estimate                          n=    1 max ratio 0.0625
+lifted time integral                           n=    1 max ratio 0.09817477
+mixed bound per interval                       n=    1 max ratio 0.5
+mixed summation estimate                       n=    1 max ratio 0.22070312
+moments                                        n=    1 max ratio 0.51602455
+periodic weighted correction                   n=    1 max ratio 0.63493562
+rank estimate                                  n=    1 max ratio 0.078125
+slope variation                                n=    1 max ratio 3.0517578e-05
+MARGINS PASS

@@ -1,0 +1,15 @@
+RMS 0.6605
+  row ratios 0.9677, count*a/v 4.4813
+  row ratios 0.8600, count*a/v 4.4711
+  one shift trace mean 0.053146 <= 0.11598
+RMS 0.1688
+  row ratios 0.4836, count*a/v 4.4813
+  row ratios 0.4411, count*a/v 4.3645
+  one shift trace mean 0.12949 <= 0.15496
+RMS 0.0367
+  row ratios 0.3396, count*a/v 4.4771
+  row ratios 0.9087, count*a/v 4.3377
+  one shift trace mean 0.070245 <= 0.072414
+far row average scaled 0.029909
+shell volume ratios [0.4723 0.4716 0.5467]
+radial compensation passed

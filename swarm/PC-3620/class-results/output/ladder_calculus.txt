@@ -1,0 +1,27 @@
+Dobrushin-type row sum with tail bound 0.9181998861080712 upper variance coefficient 1.445000000000001
+log M / log(2/delta) max 12.862365152855727 sufficient contrast ratio max 0.5511841043812766
+minimum width constant using 0.01/M 9.999999884047557e-10
+tilt 0 monic identity max abs err 8.88e-16 variance quadrature 0.084285388 derivative 0.084285388
+    centered trace log-mgf max bound ratio 0.031988827045081304
+tilt -5 monic identity max abs err 1.78e-15 variance quadrature 0.042073516 derivative 0.042073516
+tilt 7 monic identity max abs err 1.78e-15 variance quadrature 0.039503334 derivative 0.039503334
+tilt 12 monic identity max abs err 7.11e-15 variance quadrature 0.014490045 derivative 0.014490045
+M=  4  d frequency relative err 5.39e-10   ||B||inf=37.6679  ||Jac^-1||inf=35.9827
+       root derivative error/g^2, ||C||inf, var/g^2, derivative/g^2, Var(S)/(M g^2) [2.423214e-11 1.413356e-01 5.830651e-02 6.736732e-02 6.542392e-02]
+       near rational T=3200 max move/g 0.0010582 |T nu - n|inf 9.09495e-13
+M=  5  d frequency relative err 1.07e-09   ||B||inf=49.1167  ||Jac^-1||inf=37.7431
+       root derivative error/g^2, ||C||inf, var/g^2, derivative/g^2, Var(S)/(M g^2) [2.674178e-11 1.550299e-01 5.836616e-02 6.855863e-02 6.637066e-02]
+       near rational T=5000 max move/g 0.0101336 |T nu - n|inf 2.50111e-12
+M= 10  d frequency relative err 2.35e-09   ||B||inf=101.132  ||Jac^-1||inf=46.6682
+       root derivative error/g^2, ||C||inf, var/g^2, derivative/g^2, Var(S)/(M g^2) [6.210462e-11 1.793440e-01 5.831465e-02 7.081233e-02 6.886717e-02]
+       near rational T=20000 max move/g 0.00234202 |T nu - n|inf 2.00089e-11
+M= 25  d frequency relative err 1.22e-08   ||B||inf=235.766  ||Jac^-1||inf=64.9583
+       root derivative error/g^2, ||C||inf, var/g^2, derivative/g^2, Var(S)/(M g^2) [1.696299e-10 1.939414e-01 5.823666e-02 7.218841e-02 7.074040e-02]
+       near rational T=125000 max move/g 0.000779652 |T nu - n|inf 1.67347e-10
+M= 64  d frequency relative err 5.23e-08   ||B||inf=535.572  ||Jac^-1||inf=92.4143
+       root derivative error/g^2, ||C||inf, var/g^2, derivative/g^2, Var(S)/(M g^2) [5.481240e-10 1.997272e-01 5.837626e-02 7.269951e-02 7.187514e-02]
+       near rational T=819200 max move/g 0.00141036 |T nu - n|inf 3.60887e-09
+M=100  d frequency relative err 8.95e-08   ||B||inf=784.438  ||Jac^-1||inf=109.234
+       root derivative error/g^2, ||C||inf, var/g^2, derivative/g^2, Var(S)/(M g^2) [7.075193e-10 2.011941e-01 5.836998e-02 7.283078e-02 7.219609e-02]
+       near rational T=2000000 max move/g 0.00073363 |T nu - n|inf 1.61817e-08
+PASS

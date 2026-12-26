@@ -1,0 +1,18 @@
+Gaussian derivative              n=   600 max ratio 0.913385498
+chart expansion                  n=   400 max ratio 0.0786210205
+coefficient contraction          n=    80 max ratio 0.601561062
+crossed tensor count             n=    11 max ratio 0.0529872898
+decoupled quadratic              n=    20 max ratio 0.0662569432
+disjoint rows square sum         n=    60 max ratio 0
+even self energy                 n=   400 max ratio 4.99600361e-06
+exact decoupling                 n=    20 max ratio 0.000125975507
+external Taylor                  n= 25200 max ratio 0.0329734606
+fast angular count               n= 51200 max ratio 0.0677424291
+fast foreign exclusion           n=   800 max ratio 0.000210004744
+reshuffled Schur                 n=   120 max ratio 1
+shift support variance           n=    60 max ratio 0.625850002
+sign trace moments               n=   120 max ratio 0.489271183
+slow angular count               n= 25600 max ratio 0.0348260301
+slow foreign exclusion           n=   400 max ratio 0.000437531165
+slow quadratic slice             n=  1000 max ratio 0.908872262
+PASS

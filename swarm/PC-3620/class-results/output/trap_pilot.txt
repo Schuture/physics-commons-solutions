@@ -1,0 +1,16 @@
+axial cutoff 4 first band 3.802109294390177e-06 1.535030501390627e-05 second 0.024346002299356503 0.02700972480987514
+axial cutoff 7 first band 7.337535006674001e-11 6.433754020225505e-06 second 0.02432948501576277 0.02700713186735677
+axial cutoff 14 first band 6.746272738073017e-17 6.433478769280192e-06 second 0.0243294845948654 0.027007131859264854
+axial cutoff 22 first band -1.1069651426421744e-15 6.433478769784368e-06 second 0.02432948459486551 0.0270071318592646
+plane cutoff 3 minimum distance at selected phases 0.00026992 endpoint bracket [np.float64(0.9997300829271059), np.float64(1.0059033397018302)]
+plane cutoff 5 minimum distance at selected phases 0.00030491 endpoint bracket [np.float64(0.9996950934962296), np.float64(1.0058604904354627)]
+plane cutoff 7 minimum distance at selected phases 0.00032716 endpoint bracket [np.float64(0.9996728430540885), np.float64(1.0058459605812842)]
+phase [0.5, 0.0] bottom incidence 0.00030205 all bands -0.00030205 axial index 0
+phase [0.47, 0.01] bottom incidence 0.0099218 all bands -0.00015697 axial index 12
+phase [0.18, 0.03] bottom incidence 0.070037 all bands -0.0013915 axial index 10
+direct 3D pencil dimension 637 below one 208 nearest 0.0002651
+separated count 208 nearest 0.0002671
+k 0.5 saturation 4.70094 HS^2 218.82 Bragg entry 9.92302
+k 0.499 saturation 4.5631 HS^2 74.5646 Bragg entry 4.28574
+k 0.498 saturation 4.47188 HS^2 100.989 Bragg entry 2.72728
+PASS

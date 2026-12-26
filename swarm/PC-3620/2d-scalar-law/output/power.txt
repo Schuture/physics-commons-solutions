@@ -1,0 +1,12 @@
+Gaussian replacement through dimension ten. Max ratio to exp bound 0.9579533218039485
+P and Q sublevels, Q/|X|^3, curvature ratios, scaled Q [1.37453433e+00 1.90397547e+00 1.22427615e+03 1.92052021e+00
+ 1.08395192e+01 8.19200000e+03]
+Angle error ratio, area, line and total counts, length-curvature [1.06515483e+00 3.92959479e-01 9.53274216e-01 3.06234556e+04
+ 7.97490357e+03]
+Geometric coefficient and both amplitude bounds 1.6235408063465573 43.09881780381934 2.776766261273207
+Width coefficient with K 12 0.00033455865926109
+Width coefficient with K 500 2.3160819962972633e-06
+Width coefficient with K 28 0.00010810270502464255
+Log of degree sum at 1150.0 -40.07554170329787
+Log of degree sum at 100000.0 -7590.156916129129
+New constant margins passed.

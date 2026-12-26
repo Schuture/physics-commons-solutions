@@ -1,0 +1,13 @@
+b 3e-05 omega 2e-07 chart radius 1.409 axial 0.99974 variation 2.0056
+b 0.0004 omega 2e-07 chart radius 1.4064 axial 1 variation 3.9506
+b 0.001 omega 1e-06 chart radius 1.4112 axial 0.99955 variation 4.5599
+b 0.012 omega 0.000144 chart radius 1.4112 axial 0.99984 variation 4.2566
+b 0.22 omega 0.0484 chart radius 1.405 axial 0.99897 variation 4.1446
+b 0.03 pol 1 roots  4 min jac/b 3.991775 Gram 1.514e-10 Bessel*b 0.250515
+b 0.003 pol 1 roots  1 min jac/b 3.999987 Gram 2.776e-17 Bessel*b 0.250001
+b 0.00075 pol 1 roots  1 min jac/b 3.999943 Gram 7.228e-17 Bessel*b 0.250004
+b 0.03 pol 2 roots 16 min jac/b 3.98925 Gram 2.834e-10 Bessel*b 0.250674
+b 0.003 pol 2 roots  8 min jac/b 3.912635 Gram 6.207e-10 Bessel*b 0.255582
+b 0.00075 pol 2 roots  1 min jac/b 3.999947 Gram 6.081e-16 Bessel*b 0.250003
+volume product maximum 3.434524, interface and interaction ratio 2
+PASS

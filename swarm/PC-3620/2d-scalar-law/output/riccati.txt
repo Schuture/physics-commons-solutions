@@ -1,0 +1,37 @@
+1. arcsine bound and truncated expectations
+max ratios for bad fraction, truncated mean: 0.9597848131671385 0.5348960590846635
+2. first-order uniformity (tiny and huge frequencies included)
+max ratios to first-order threshold; bad fractions: 0.07076803927946189 0.074676513671875 0.0845947265625
+3. polynomial identities, contraction, residual and imaginary mean
+N=1 delta=1e-08 guaranteed=True K*4R=0.000322 B/R=0.00719 phase=2.42e-09 Im(phase)=2.09e-09
+ residual, F, tail, predicted bound, eq. error: 2.7e-18 2.7e-18 5.36e-18 3.946e-13 3.58e-24
+N=1 delta=0.02 guaranteed=False K*4R=643 B/R=0.00718 phase=0.00483 Im(phase)=0.00418
+ residual, F, tail, predicted bound, eq. error: 1.077e-05 1.077e-05 2.139e-05 1.578 7.399e-18
+N=2 delta=1e-08 guaranteed=True K*4R=0.00289 B/R=0.0133 phase=5.22e-09 Im(phase)=4.56e-09
+ residual, F, tail, predicted bound, eq. error: 1.83e-24 1.201e-25 2.115e-25 1.973e-13 6.807e-24
+N=2 delta=0.02 guaranteed=False K*4R=5.79e+03 B/R=0.0135 phase=0.0104 Im(phase)=0.00917
+ residual, F, tail, predicted bound, eq. error: 9.598e-07 9.598e-07 1.705e-06 0.7892 1.544e-17
+N=3 delta=1e-08 guaranteed=True K*4R=0.0116 B/R=0.0133 phase=5.22e-09 Im(phase)=4.56e-09
+ residual, F, tail, predicted bound, eq. error: 1.831e-24 8.551e-34 1.515e-33 9.865e-14 6.827e-24
+N=3 delta=0.02 guaranteed=False K*4R=2.32e+04 B/R=0.0135 phase=0.0104 Im(phase)=0.00917
+ residual, F, tail, predicted bound, eq. error: 1.364e-08 1.364e-08 2.446e-08 0.3946 1.728e-17
+N=4 delta=1e-08 guaranteed=True K*4R=0.0322 B/R=0.0133 phase=5.22e-09 Im(phase)=4.56e-09
+ residual, F, tail, predicted bound, eq. error: 1.831e-24 5.42e-42 9.907e-42 4.933e-14 6.827e-24
+N=4 delta=0.02 guaranteed=False K*4R=6.43e+04 B/R=0.0135 phase=0.0104 Im(phase)=0.00917
+ residual, F, tail, predicted bound, eq. error: 1.728e-10 1.728e-10 3.2e-10 0.1973 2.223e-17
+N=1 delta=1e-08 guaranteed=True K*4R=0.000322 B/R=0.00689 phase=17.1 Im(phase)=2.12e-09
+ residual, F, tail, predicted bound, eq. error: 3.203e-18 3.203e-18 8.744e-18 3.946e-13 3.712e-24
+N=1 delta=0.02 guaranteed=False K*4R=643 B/R=0.00689 phase=3.41e+07 Im(phase)=0.00423
+ residual, F, tail, predicted bound, eq. error: 1.28e-05 1.28e-05 3.494e-05 1.578 6.845e-18
+N=2 delta=1e-08 guaranteed=True K*4R=0.00289 B/R=0.00689 phase=17.1 Im(phase)=2.12e-09
+ residual, F, tail, predicted bound, eq. error: 9.815e-25 4.282e-27 1.222e-26 1.973e-13 3.64e-24
+N=2 delta=0.02 guaranteed=False K*4R=5.79e+03 B/R=0.00692 phase=3.41e+07 Im(phase)=0.00423
+ residual, F, tail, predicted bound, eq. error: 3.421e-08 3.421e-08 9.765e-08 0.7892 8.189e-18
+N=3 delta=1e-08 guaranteed=True K*4R=0.0116 B/R=0.00689 phase=17.1 Im(phase)=2.12e-09
+ residual, F, tail, predicted bound, eq. error: 9.803e-25 5.07e-36 1.746e-35 9.865e-14 3.645e-24
+N=3 delta=0.02 guaranteed=False K*4R=2.32e+04 B/R=0.00692 phase=3.41e+07 Im(phase)=0.00423
+ residual, F, tail, predicted bound, eq. error: 8.094e-11 8.094e-11 2.789e-10 0.3946 7.96e-18
+N=4 delta=1e-08 guaranteed=True K*4R=0.0322 B/R=0.00689 phase=17.1 Im(phase)=2.12e-09
+ residual, F, tail, predicted bound, eq. error: 9.803e-25 6.247e-45 2.407e-44 4.933e-14 3.645e-24
+N=4 delta=0.02 guaranteed=False K*4R=6.43e+04 B/R=0.00692 phase=3.41e+07 Im(phase)=0.00423
+ residual, F, tail, predicted bound, eq. error: 1.991e-13 1.991e-13 7.679e-13 0.1973 9.904e-18

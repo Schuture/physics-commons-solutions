@@ -1,0 +1,30 @@
+Equality ratios are errors divided by tolerances.
+2D Fourier coefficient sum                 n=   70 max ratio 0.030857891
+Fourier H2 to l1                           n=   70 max ratio 0.13038623
+affine period                              n=    3 max ratio 6.6434292e-07
+alpha detuning error                       n=    3 max ratio 0.01020122
+alpha detuning lower slope                 n=    3 max ratio 0.47641128
+clip derivative 0                          n=    1 max ratio 0.69767072
+clip derivative 1                          n=    1 max ratio 0.61132983
+clip derivative 2                          n=    1 max ratio 0.67116477
+dispersion matches                         n=    3 max ratio 1.7678255e-05
+first trace comparison                     n=   50 max ratio 0.099106416
+frame matches                              n=    3 max ratio 3.4661193e-05
+frame norm on contour                      n=   24 max ratio 0.31603062
+frame transfer error                       n=    3 max ratio 0.0018764178
+periodic momenta                           n=    3 max ratio 0.045466017
+periodic trace CS                          n=   50 max ratio 0.99253611
+periodic two-norm to trace                 n=   50 max ratio 0.71179009
+phase derivative bound                     n=    3 max ratio 0.0069013214
+product exchange reconstruction            n=   70 max ratio 7.2815418e-06
+repeated isometry                          n=   50 max ratio 5.7979507e-07
+second shift contour                       n=   24 max ratio 0.23068463
+short length HS                            n=17504 max ratio 0.70646218
+short time trace gain                      n=12496 max ratio 0.70615622
+telescoping in trace                       n=   50 max ratio 0.25776941
+time interpolation                         n=12496 max ratio 0.41088668
+trace can increase after restriction       n=   50 max ratio 0.99513812
+two-coordinate isometry                    n=    1 max ratio 8.0672811e-07
+unfolded squared norm                      n=   50 max ratio 3.7089094e-05
+window motion                              n=    1 max ratio 0.038553142
+PASS

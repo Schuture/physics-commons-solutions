@@ -1,0 +1,11 @@
+local cap R 6 arc and weighted integral ratios [1.         0.01165677]
+local cap R 24 arc and weighted integral ratios [0.99999998 0.02316188]
+local cap R 90 arc and weighted integral ratios [1.00000004 0.03132217]
+clusters M 14 selected 0.9962 mean scaled [0.51133197 0.02361093 0.36507375 0.34305003 0.02201879] max scaled [ 19.95406972   9.16212737 186.01937111 476.91656963   9.15297471]
+tiny M 16 selected 0.99365 mean scaled [7.12784243e-01 4.90694667e+00 1.57307151e+00 2.42897663e-11
+ 4.96207399e+00] max scaled [1.99665050e+01 2.28726180e+03 3.79440635e+02 6.06645682e-09
+ 2.39345608e+03]
+diameter M 14 selected 0.99405 mean scaled [0.49668069 0.1353639  1.39894256 0.         0.15823315] max scaled [ 17.2621263  115.04274423 549.60556142   0.         115.02292737]
+single cluster M 18 selected 0.99655 mean scaled [0.36146386 0.0090935  0.14039416 1.36446782 0.00819746] max scaled [ 19.7919733    2.8112764   53.11478605 905.44115688   2.54963874]
+tangency dot bound ratio without numerical factor 0.98938
+PASS

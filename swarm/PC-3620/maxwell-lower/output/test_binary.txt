@@ -1,0 +1,28 @@
+grid, side count, effective scalar, max flux divergence (unit directions) 5 0 1.0 1.4676477570817467e-50
+grid, side count, effective scalar, max flux divergence (unit directions) 5 1 1.003432494279179 4.711915133403267e-18
+grid, side count, effective scalar, max flux divergence (unit directions) 5 3 1.0957347521930934 3.645098531066862e-17
+grid, side count, effective scalar, max flux divergence (unit directions) 5 5 1.5 6.162975822039155e-33
+fast multiplier 3 two levels [0.44907667 0.44917593] target 0.4494700921133241 error 0.00039341945999921135
+fast multiplier 7 two levels [0.44940188 0.4494179 ] target 0.4494700921133241 error 6.821495885644957e-05
+fast multiplier 15 two levels [0.44945538 0.44945879] target 0.4494700921133241 error 1.4715661262321156e-05
+fast multiplier 31 two levels [0.44946665 0.44946745] target 0.4494700921133241 error 3.4385233905753765e-06
+fast multiplier 63 two levels [0.44946926 0.44946945] target 0.4494700921133241 error 8.321767678287628e-07
+grid, side count, effective scalar, max flux divergence (unit directions) 7 0 1.0 1.232595164407831e-32
+grid, side count, effective scalar, max flux divergence (unit directions) 7 1 1.0012500000000024 2.087089182034596e-18
+grid, side count, effective scalar, max flux divergence (unit directions) 7 3 1.0342278443517279 2.42861286636753e-17
+grid, side count, effective scalar, max flux divergence (unit directions) 7 5 1.165055472805758 8.326672684688674e-17
+grid, side count, effective scalar, max flux divergence (unit directions) 7 7 1.5 3.697785493223493e-32
+fast multiplier 3 two levels [0.47605686 0.47608089] target 0.4762006773359575 error 0.00014381836580379392
+fast multiplier 7 two levels [0.47617561 0.47617943] target 0.4762006773359575 error 2.5063223877686003e-05
+fast multiplier 15 two levels [0.47619527 0.47619608] target 0.4762006773359575 error 5.411288847345652e-06
+fast multiplier 31 two levels [0.47619941 0.4761996 ] target 0.4762006773359575 error 1.2646476310607113e-06
+fast multiplier 63 two levels [0.47620037 0.47620042] target 0.4762006773359575 error 3.060684311551043e-07
+mesh, marker first harmonic sizes 12 [0.0005787 0.0005787 0.0005787]
+mesh, marker first harmonic sizes 20 [0.000125 0.000125 0.000125]
+mesh, marker first harmonic sizes 28 [4.55539359e-05 4.55539359e-05 4.55539359e-05]
+scalar d, grid, selected count, ten-level error 2 6 7 0.004975084337242919
+scalar d, grid, selected count, ten-level error 2 12 7 0.005377771659215824
+scalar d, grid, selected count, ten-level error 2 24 7 0.001403358217842765
+scalar d, grid, selected count, ten-level error 3 6 1 0.008338933261783144
+scalar d, grid, selected count, ten-level error 3 12 1 0.000748262915168052
+scalar d, grid, selected count, ten-level error 3 24 1 8.547144475845592e-05

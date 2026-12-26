@@ -1,0 +1,23 @@
+Integer residual [1000441  996287  997573 1006549 1003404] least eigenvalue 0.00028243790195734645
+Integer residual [1000627  998138 1000137 1001626 1000533] least eigenvalue 0.00999779078715951
+Sample envelopes at small splitting 1 1.58859 2.3099499999999997
+Sample envelopes at small splitting 2 3.46819 4.309989999999999
+Sample envelopes at small splitting 3 5.34779 6.3100299999999985
+Sample envelopes at small splitting 4 7.22739 8.31007
+Earliest next level for any splitting 0.94879
+Peak ratio on sampled bins 1.0000000000000004
+Large-energy bounds passed
+Coarse example outside the range, T for N=513 0.009913273466520045
+Geometry N 1025 conservative finite tail excess 0.0035216461260679024
+Geometry N 4097 conservative finite tail excess 0.0011887128767614913
+Geometry N 65537 conservative finite tail excess 0.0
+N 17 min N+1st from top 0.03313554095100029 min projected 0.033080508565473364
+N 33 min N+1st from top 0.020857381530076165 min projected 0.020832848239322913
+N 65 min N+1st from top 0.01294750683142915 min projected 0.012925424900110762
+N 129 min N+1st from top 0.008345840535602526 min projected 0.008325799437266383
+N 257 min N+1st from top 0.005706127494128632 min projected 0.005687612425599433
+K 7.8 width coefficient 0.012753940406954769
+K 234 width coefficient 0.0001368199341645293
+K 6.1 width coefficient 0.017700983896458883
+K 3.75 width coefficient 0.03386326506151342
+Scalar shift, constants and interpolation passed

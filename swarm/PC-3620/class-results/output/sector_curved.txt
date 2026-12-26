@@ -1,0 +1,7 @@
+q 0.18 species 1 det-min/q 3.982 root err 7.825e-16 max secant product 4.163e-14 base Gram error 2.557e-05 Bessel d||Z||^2 1.000019
+q 0.18 species 2 det-min/q 3.983 root err 6.833e-16 max secant product 1.041e-11 base Gram error 3.236e-05 Bessel d||Z||^2 0.9999895
+q 0.025 species 1 det-min/q 3.999 root err 6.301e-16 max secant product 3.436e-12 base Gram error 3.276e-06 Bessel d||Z||^2 0.9999967
+q 0.025 species 2 det-min/q 3.998 root err 7.999e-16 max secant product 2.616e-11 base Gram error 3.15e-06 Bessel d||Z||^2 1.000001
+q 0.004 species 1 det-min/q 3.999 root err 8.52e-16 max secant product 5.817e-12 base Gram error 8.391e-07 Bessel d||Z||^2 0.9999992
+q 0.004 species 2 det-min/q 4 root err 9.384e-16 max secant product 4.202e-11 base Gram error 7.544e-07 Bessel d||Z||^2 0.9999992
+PASS

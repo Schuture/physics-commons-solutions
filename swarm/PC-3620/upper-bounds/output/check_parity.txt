@@ -1,0 +1,16 @@
+auxiliary projection 100 maximum ratio 0.0842191
+circle parity 22 maximum ratio 6.123234e-08
+fixed fiber determinant 20 maximum ratio 2.220446e-08
+fixed point reality 100 maximum ratio 4.62069e-11
+four corner product 169 maximum ratio 6.246937e-07
+frame parity 22 maximum ratio 3.552714e-07
+general fixed point reality 100 maximum ratio 6.118461e-11
+least singular value 100 maximum ratio 1
+orientation sign 20 maximum ratio 0.95
+partial trace 3050 maximum ratio 1.168367e-08
+puncture independence 5 maximum ratio 4.965068e-08
+real involution 5632 maximum ratio 5.665691e-07
+spin decoupling 100 maximum ratio 0.1684385
+spin determinant 100 maximum ratio 3.376612e-08
+spin involution 12200 maximum ratio 4.440899e-08
+spin reversal 12200 maximum ratio 0

@@ -1,0 +1,13 @@
+s 0.0156 min decay 0.12533
+s 0.007 min decay 0.12547
+s 1e-05 min decay 0.12561
+s 1e-08 min decay 0.12561
+m  8 s 0.0156 normal density 0.467976 derivative 0.437893 error*m 0.016468 finite diff 5.2e-11
+m 16 s 0.004 normal density 0.524063 derivative 0.549273 error*m 0.010987 finite diff 4.9e-11
+m 31 s 0.001 normal density 0.447128 derivative 0.399791 error*m 0.0029985 finite diff 4.7e-11
+m 40 s 0.0001 normal density 0.466601 derivative 0.435362 error*m 0.00080594 finite diff 7.7e-10
+phase lift 0.75389 empirical 1.05811 correction 0.96425
+m 8 bad 0.00282 phase error/s 0.491731 density ratio 1.093000
+m 30 bad 0.00000 phase error/s 0.502083 density ratio 1.130000
+m 150 bad 0.00000 phase error/s 0.500922 density ratio 1.124500
+PASS

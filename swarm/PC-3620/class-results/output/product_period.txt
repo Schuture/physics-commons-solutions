@@ -1,0 +1,20 @@
+d 1 worst Schur derivative 2.34242e-11
+ ball E 0.25 integrated count 1.0644531 predicted 1.0644379
+ ball E 0.75 integrated count 1.84375 predicted 1.8436606
+ ball E 1.0 integrated count 2.1289062 predicted 2.1288759
+d 2 worst Schur derivative 2.49174e-11
+ ball E 0.25 integrated count 0.90087891 predicted 0.90109975
+ ball E 0.75 integrated count 2.7034912 predicted 2.7032993
+ ball E 1.0 integrated count 3.6052246 predicted 3.604399
+d 3 worst Schur derivative 2.74258e-11
+ ball E 0.25 integrated count 0.61295439 predicted 0.61275324
+ ball E 0.75 integrated count 3.1822702 predicted 3.1839592
+ ball E 1.0 integrated count 4.901106 predicted 4.9020259
+intervals 1 near measure 0.443833 endpoint bound 1.04
+intervals 3 near measure 0.473417 endpoint bound 1.04
+intervals 10 near measure 0.48825 endpoint bound 1.04
+intervals 40 near measure 0.490417 endpoint bound 1.04
+intervals 101 near measure 0.495583 endpoint bound 1.04
+intervals 509 near measure 0.494583 endpoint bound 1.04
+PASS
+high mode period and binary layer constants passed

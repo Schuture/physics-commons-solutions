@@ -1,0 +1,13 @@
+components 1 shell op ratio 0.01059 embedding 0 diagonal sum 0.94926 input ratio 0.63386 total 173855.29185
+components 2 shell op ratio 0.01925 embedding 0.003685051 diagonal sum 0.96258 input ratio 2.22881 total 327995.00653
+shell at Q 0.25 J 0.05 volume ratio 1.00665
+shell at Q 0.25 J 0.35 volume ratio 0.99833
+shell at Q 0.70 J 0.05 volume ratio 1.01501
+shell at Q 0.70 J 0.35 volume ratio 1.0064
+shell at Q 1.50 J 0.05 volume ratio 1.01341
+shell at Q 1.50 J 0.35 volume ratio 1.00873
+shell at Q 2.00 J 0.05 volume ratio 0.524428
+shell at Q 2.00 J 0.35 volume ratio 0.50869
+shell at Q 2.20 J 0.05 volume ratio 0
+shell at Q 2.20 J 0.35 volume ratio 0
+PASS

@@ -1,0 +1,37 @@
+3D or equal square                  n=  2899 max log ratio    0.0000
+HS angular sum                      n=     1 max log ratio  -44.0000
+angular coverage                    n=  3874 max log ratio    0.0000
+arc crossing                        n=    30 max log ratio   -4.6513
+arc fixed mismatch                  n=     1 max log ratio  -10.0000
+bottom support                      n=   149 max log ratio    0.0000
+calculus comm                       n=     1 max log ratio  -11.9998
+cutoff                              n=   298 max log ratio    0.0000
+dyadic count high                   n=    10 max log ratio  -66.3079
+edge rank cost                      n=    10 max log ratio  -87.9971
+free leakage                        n=    10 max log ratio -232.2312
+high terms in rank                  n=    10 max log ratio  -52.3034
+log loss absorb                     n=    10 max log ratio  -52.3034
+main trace rate                     n=  3576 max log ratio   -0.0069
+norm gap                            n=    10 max log ratio -218.0017
+pair rank cost                      n=    10 max log ratio   -2.0000
+planar opposite cut time            n=   150 max log ratio    0.0000
+planar opposite square              n=   975 max log ratio -200.0000
+resulting gap                       n=    10 max log ratio   -2.0000
+same bottom trace                   n=  1937 max log ratio    0.0000
+same integration by parts           n=  1937 max log ratio    0.0000
+same low-time error                 n=  1937 max log ratio -122.0176
+separation perturbation             n=     1 max log ratio  -11.0000
+short time cutoff                   n=    11 max log ratio   -0.2973
+strip rank                          n=     5 max log ratio   -1.0000
+strip tail                          n=     5 max log ratio  -94.0000
+summed norm                         n=    10 max log ratio   -3.0000
+summed ranks                        n=    10 max log ratio   -5.0000
+time choice                         n=  3874 max log ratio    0.0000
+time cutoff                         n=    10 max log ratio -499.5050
+time sum n=1                        n=  1800 max log ratio   -4.2606
+time sum n=2                        n=  1776 max log ratio   -4.2606
+trace angular sum                   n=     1 max log ratio  -28.0000
+unitary finite trace                n=     1 max log ratio   -3.0000
+window increment                    n=    60 max log ratio   -6.6971
+window partition                    n=    60 max log ratio   -7.8149
+PASS

@@ -1,0 +1,21 @@
+averaged angular derivative                   n=   45 max ratio 0.0160704944
+averaged transfer                             n=   45 max ratio 1
+axial after averaging                         n=    1 max ratio 0.431116528
+coefficient derivative                        n=    2 max ratio 1
+crossing/weight factors 0                     n=    1 max ratio 0.0117620235
+crossing/weight factors 1                     n=    1 max ratio 0.0307509431
+flat-top filter                               n=    4 max ratio 1.83302392e-07
+integrated mass                               n=   45 max ratio 0.495857866
+interval commutator edge                      n=    2 max ratio 0.999907856
+phase/weight factors 0                        n=    1 max ratio 0.124214103
+phase/weight factors 1                        n=    1 max ratio 0.121371494
+positive tent representation                  n=    4 max ratio 1
+rate at fixed split                           n=  711 max ratio 0.656443544
+relative error HS identity                    n=   60 max ratio 4.24660307e-05
+relative induction                            n=    5 max ratio 0.25
+relative mixed trace product                  n=   60 max ratio 0.986199059
+relative unitary recursion                    n=   60 max ratio 4.58324229e-05
+short time smoothing identity                 n=   60 max ratio 0.000391141221
+two-sided mixed comparison                    n=   60 max ratio 0.434131941
+uniform frequency envelope                    n=  711 max ratio 0.666640226
+PASS

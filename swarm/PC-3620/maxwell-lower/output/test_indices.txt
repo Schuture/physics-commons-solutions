@@ -1,0 +1,5 @@
+grid windings, counts [11. 19.] [11 19]
+signed sum interval -140 140
+M, parity changes, unit coins, amplified sum / number 600 15079 8 36.73076923076923
+M, parity changes, unit coins, amplified sum / number 900 18485 12 36.44736842105263
+M, parity changes, unit coins, amplified sum / number 1200 21337 16 36.27450980392157

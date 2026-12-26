@@ -1,0 +1,22 @@
+circle incidence necessary condition 6074 maximum ratio 0.03541778
+critical scale 159 maximum ratio 0.7237505
+distance to circle 6074 maximum ratio 0.003482504
+edges plus occupied circles 8 maximum ratio 0
+first coordinate uncertainty 2100 maximum ratio 0.9929045
+first radial perturbation 27000 maximum ratio 0.1611877
+first scaled annulus 6074 maximum ratio 0.7028517
+incidence total 8 maximum ratio 0.2049569
+multiplicity disk radius 1951 maximum ratio 0.001939267
+one-third moment 159 maximum ratio 3.13648e-05
+optimized sum of minimum 159 maximum ratio 0.7237505
+sample edge multiplicity 8 maximum ratio 0.09375
+second coordinate uncertainty 1951 maximum ratio 4.279213e-05
+second radial perturbation 27000 maximum ratio 0.1416121
+second scaled annulus 6074 maximum ratio 0.9023443
+simple edge count 8 maximum ratio 0.05202176
+solved crossing estimate 48 maximum ratio 0.1667897
+stereographic local Lipschitz constant 27000 maximum ratio 0.9999683
+thinned crossing estimate 48 maximum ratio 0.2727273
+two-step Schur estimate 50 maximum ratio 0.4246421
+two-transfer formula 27000 maximum ratio 1.345737e-06
+weighted representatives 1 maximum ratio 2.17815e-07

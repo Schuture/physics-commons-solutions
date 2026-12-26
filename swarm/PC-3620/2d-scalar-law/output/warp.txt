@@ -1,0 +1,19 @@
+reduced basis, short dual cases and covering cases, max radius 2318 1586 0.3257645363062354
+angular factorization, minimum sampled distance to forbidden energies {0.0005: np.float64(0.00010062069652683192), 0.01: np.float64(-0.0003004914589486707), 0.035: np.float64(-0.004591107565973973)}
+larger slope samples entering the forbidden interval 33
+max sine log error / slope, localization error / sqrt(slope), two identities (second relative),
+commutator and localized commutator / slope, uncorrected compression error and relative identity
+[2.10365343e+00 5.58506903e+04 2.56596324e-13 2.15767871e-10
+ 1.00739727e+06 1.00937952e+06 1.06664362e+05 1.14227281e-10]
+max logarithmic kernel weighted row sum 8.786831903234503
+mesh patch N=10^40+1 with synthetic rounding errors
+parallel and transverse error, energy model, first offset, change in x,
+chord error, coefficient envelope, change in xi, reversal error
+[9.98554441e-12 3.08936403e-04 1.99710888e-11 4.63186116e-37
+ 6.59263156e-36 3.01393385e-11 1.90985932e-01 2.72330766e-04
+ 3.12865356e-37]
+row sum ratios, one dyadic row, row tail, triple ratio,
+two angle and hit errors, change of fiber
+[ 0.05525163  0.09601177  0.06802452  2.06042932  7.33404269 10.66327068
+  2.99530516]
+exponent margins passed

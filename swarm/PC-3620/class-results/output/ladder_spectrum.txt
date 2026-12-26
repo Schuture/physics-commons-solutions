@@ -1,0 +1,23 @@
+T 1853.74 integer turns [245. 428. 558. 661.] max error 4.547473508864641e-13
+a [0.0648 0.4648 0.8648 1.2648] b [0.33521811 0.73508837 1.13552491 1.53488037] max shift/g 0.0008122677819882851
+max abs errors in trace determinant, transfer conjugacy [1.31838984e-16 6.84979851e-13]
+free discriminant/h^2 -39.47644250804225 predicted limit -39.47841760435743
+free discriminant/h^2 -39.478220198532675 predicted limit -39.47841760435743
+free discriminant/h^2 -39.478397864792036 predicted limit -39.47841760435743
+phase closure error 2.1793721316498704e-07 sup W 1.0753621431631082 mean W 0.09552541118133384
+mean W*a -1.0880531339189231e-11 positive zero-mode rms residual 6.14988440869519e-08
+plane waves 1773 largest edge error 0.0037841497219739395 gap edges
+[[0.06551283 0.33583828]
+ [0.46551063 0.73585839]
+ [0.86736251 1.13679679]
+ [1.26772937 1.53866452]]
+minimum distance from 1 of threefold sums (units g) 0.004029553971797717
+plane waves 2539 largest edge error 4.128451903451236e-05 gap edges
+[[0.0648357  0.33523515]
+ [0.46483213 0.73510429]
+ [0.86482338 1.13554489]
+ [1.26482486 1.53492165]]
+minimum distance from 1 of threefold sums (units g) 0.013750071077121007
+pencil predicted/actual max distance and relative-width ratios [0.99953244 0.99629394]
+Numerical shape test only. Sampled contrast 3.2260864294893246 is above the weak regime.
+PASS

@@ -1,0 +1,8 @@
+log(1/delta), log N0, coefficient of delta^(4/3)/log^(2/3) 56 40.06141159136494 0.009863238632579704
+At L 40 R, Rh, Taylor total, commutator, sums and short estimate 213813760000 2.8536864124019495e-06 9.606131123504191e-06 0.00017535047685848107 4.943153732081068e-06 0.0009572770284584422 4.5971424121133473e-07
+log(1/delta), log N0, coefficient of delta^(4/3)/log^(2/3) 76 53.4796602692258 0.012753940406954769
+At L 53.4 R, Rh, Taylor total, commutator, sums and short estimate 3123756485611776.0 6.316866663352616e-08 8.169611217770303e-06 1.0863538509977154e-08 3.8217534204693116e-09 4.461224489795919e-06 1.23567513009665e-09
+All arithmetic checks passed.
+Sign 1 #boxes, shortest overlap after shrinking in x^2 45 2.9999599999999617e-07
+Sign -1 #boxes, shortest overlap after shrinking in x^2 35 1.5009999999999995e-07
+Sampled derivative bound after taking tensor products 14799742.621193131

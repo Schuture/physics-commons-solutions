@@ -1,0 +1,8 @@
+m 3 phase-group min order 11 covariance error 0.0169833 min carrier sqrt(m) 0.404388 power 0.327059
+m 20 phase-group min order 11 covariance error 0.00133846 min carrier sqrt(m) 0.391547 power 0.306618
+m 80 phase-group min order 11 covariance error 0.000237685 min carrier sqrt(m) 0.389934 power 0.304097
+m 128 phase-group min order 11 covariance error 0.000197681 min carrier sqrt(m) 0.389734 power 0.303784
+sphere m 64 max sinc diff 0.467298 max (1+r) |avg| 7.1553
+sphere m 576 max sinc diff 0.178356 max (1+r) |avg| 2.8076
+sphere m 4900 max sinc diff 0.00690963 max (1+r) |avg| 1.2629
+PASS

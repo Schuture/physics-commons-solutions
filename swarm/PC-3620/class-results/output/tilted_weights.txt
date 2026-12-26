@@ -1,0 +1,11 @@
+delta 0.0002 min L/r 0.94793 max cap fraction 0.000974818
+delta 1e-07 min L/r 0.94689 max cap fraction 0.0226272
+delta 1e-10 min L/r 0.93891 max cap fraction 0.0447462
+delta 0.0009 b 0.09 pol 1 weighted norm max ratio 348.2694
+delta 0.0009 b 0.03 pol 1 weighted norm max ratio 53.75677
+delta 0.0009 b 0.009 pol 1 weighted norm max ratio 1.206445
+delta 0.0009 b 0.09 pol 2 weighted norm max ratio 258.1146
+delta 0.0009 b 0.03 pol 2 weighted norm max ratio 7.90007
+delta 0.0009 b 0.009 pol 2 weighted norm max ratio 0.2302936
+rough axes max ratio 0.954848
+PASS

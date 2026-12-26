@@ -1,0 +1,11 @@
+interval arcsine, linear factor, product smoothing ratios [0.62831853 0.50895477 1.        ]
+rectangle estimates t^-1, tangency, away, combined, #scales [0.30629756 0.44444154 0.00466202 0.00847465 0.70525664]
+    Q 2 x 1 y 1 t 0.02 area integral 38.5669 ratio 1.8537e-05
+    Q 1 x 1 y 0 t 0.01 area integral 111.782 ratio 1.4716e-05
+    Q 0.0001 x 0.52 y 0.52 t 0.024 area integral 255.931 ratio 1.1186e-05
+    Q 0.9 x 0.3 y 0.2 t 0.02 area integral 88.3842 ratio 3.4354e-05
+    Q 1.4 x 0.8 y 0.1 t 0.01 area integral 44.3037 ratio 2.7258e-05
+axial quadratic absolute error, integral ratio, b/sqrt(R), log and dyadic count ratios [1.42108547e-14 6.30524072e-02 1.25972758e-01 6.47805416e-01
+ 7.72420848e-01]
+constant checks 34560 299556 163840000.0 1372081528.0171309 3.0665312350383135e+18
+PASS

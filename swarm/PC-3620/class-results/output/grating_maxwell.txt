@@ -1,0 +1,9 @@
+    b 0.007 delta 0.004 leakage/delta 0.29628 norm defect/delta 0.0052175 compressed ||res||/delta^2 0.15694
+        mask error 0.0075441 HS commutator bound 0.25262
+    b 0.002 delta 0.004 leakage/delta 0.29793 norm defect/delta 0.0051112 compressed ||res||/delta^2 0.15721
+        mask error 0.089907 HS commutator bound 0.88411
+    b 0.0005 delta 0.003 leakage/delta 0.2985 norm defect/delta 0.0038189 compressed ||res||/delta^2 0.15742
+        mask error 0.58376 HS commutator bound 2.6531
+    largest (1+distance)^5 |kernel difference|/delta 11520.475075550623
+    non-tangent grating incidence pairs 13897
+PASS

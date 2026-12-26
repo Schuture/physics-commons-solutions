@@ -1,0 +1,5 @@
+t 0.2 high residual / t^3 0.6301269879422707 slow residual / t^5 0.04704657585487164
+t 0.05 high residual / t^3 0.6909176285271685 slow residual / t^5 0.04189873453746703
+t 0.0125 high residual / t^3 0.5956212699329082 slow residual / t^5 0.05240758797820924
+t 0.003125 high residual / t^3 0.6644429828581305 slow residual / t^5 0.052617596648367286
+max rotated local corrector flux error 8.35273778622477e-16

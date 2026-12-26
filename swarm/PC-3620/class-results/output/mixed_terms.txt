@@ -1,0 +1,11 @@
+moments order 2,4 11.0 285.47091794226543 Taylor ratio 1.363105771323036 isotropy error 6.1382181604464315e-15
+carrier k 8 phase formula 8.56548e-17 scaled Taylor discrepancy 0.0233349
+carrier k 16 phase formula 8.56548e-17 scaled Taylor discrepancy 0.00608482
+carrier k 32 phase formula 8.56548e-17 scaled Taylor discrepancy 0.00153725
+carrier k 128 phase formula 8.56548e-17 scaled Taylor discrepancy 9.63926e-05
+k 16 slow middle error 0.013424 fourth error 1.9378
+k 36 slow middle error 0.0026509 fourth error 0.38275
+k 72 slow middle error 0.00066268 fourth error 0.095687
+large parameter inequalities PASS
+mixture scale factor PASS
+PASS

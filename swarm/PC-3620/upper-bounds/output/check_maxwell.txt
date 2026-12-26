@@ -1,0 +1,28 @@
+Hermite patch                       n=  200 max ratio=0.407522563
+curl-curl on products               n= 1500 max ratio=6.24321544e-08
+dielectric range                    n= 6400 max ratio=0.999900624
+effective lower                     n= 2400 max ratio=1
+effective material                  n= 2400 max ratio=4.42986995e-08
+effective upper                     n= 2400 max ratio=1
+endpoint recovery                   n=  200 max ratio=0.467961873
+label stability                     n= 1500 max ratio=0.00941714645
+lower log slope                     n= 1600 max ratio=0.999805141
+matrix coefficient                  n=  120 max ratio=0.984924516
+monotonicity                        n= 1600 max ratio=0
+near-zero coupling terms            n= 1500 max ratio=7.77156117e-08
+positive lower                      n= 6400 max ratio=0.999975572
+potential corrector                 n= 2400 max ratio=2.22044605e-08
+projective mass motion              n=  120 max ratio=0.649742703
+projective pushforward              n=  120 max ratio=5.55111512e-08
+scalar equations                    n= 1500 max ratio=2.22044605e-08
+scale range                         n=  160 max ratio=0.999887505
+separation constants                n= 1000 max ratio=2.22044605e-08
+small coupling residual             n= 1500 max ratio=0.968878459
+spectral multiplier                 n= 1500 max ratio=3.33066907e-08
+tensor decomposition                n= 1500 max ratio=2.22044605e-08
+uniform average defect              n=  120 max ratio=3.33066907e-08
+unitarity                           n=  120 max ratio=4.16985174e-08
+upper log slope                     n= 1600 max ratio=0.999747174
+vector operator                     n=  500 max ratio=4.09287747e-08
+weighted divergence                 n=  500 max ratio=5.0903292e-08
+PASS

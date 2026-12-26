@@ -1,0 +1,19 @@
+delta 0.01 Gram discrepancy/delta 0.000611177 residual/delta^2 0.0835036
+  aliasing error in Laplacian/delta 3.728e-10
+  off-shell/delta 0.9674 longitudinal/delta 0.171
+  weighted norm 1.00002
+  shift test low norm/delta 3.76e-13 radial commutator/delta 2.529
+delta 0.003 Gram discrepancy/delta 0.000183353 residual/delta^2 0.0835028
+  aliasing error in Laplacian/delta 1.156e-11
+  off-shell/delta 0.9674 longitudinal/delta 0.171
+  weighted norm 1
+  shift test low norm/delta 7.664e-13 radial commutator/delta 2.529
+delta 0.0005 Gram discrepancy/delta 3.05588e-05 residual/delta^2 0.0835027
+  aliasing error in Laplacian/delta 3.43e-11
+  off-shell/delta 0.9674 longitudinal/delta 0.171
+  weighted norm 1
+  shift test low norm/delta 4.552e-12 radial commutator/delta 2.529
+rot 0 anti transform norm 1.00002 reflection diff 5.468e-16
+rot 0.8 anti transform norm 1.00002 reflection diff 5.433e-16
+rot 1.6 anti transform norm 1.00002 reflection diff 5.452e-16
+PASS

@@ -1,0 +1,16 @@
+m, Jacobian error, endpoint min and max, max A, C row sum, right inverse row sum 1 4.1802672434698707e-11 1.0082930776504473 1.0109262613869134 1.0 0.0 2.4138665125652397
+  displacement / h and final frequency error 3.454594158958102e-06 0.0
+m, Jacobian error, endpoint min and max, max A, C row sum, right inverse row sum 2 9.91431381436314e-11 1.0292586341199073 1.0939778837244971 1.109055606660417 0.0691533509933084 2.1837616469237746
+  displacement / h and final frequency error 1.26309870795982e-05 5.551115123125783e-16
+m, Jacobian error, endpoint min and max, max A, C row sum, right inverse row sum 3 2.0282509005653537e-10 1.0340605529390317 1.1171646645144777 1.122731448571247 0.13474301327433363 2.1331171091858936
+  displacement / h and final frequency error 1.7205827285704522e-05 2.220446049250313e-16
+m, Jacobian error, endpoint min and max, max A, C row sum, right inverse row sum 8 4.416140717000694e-10 1.0391275913276832 1.1338094861073895 1.1371049799977242 0.18537908964929234 2.0791341812219777
+  displacement / h and final frequency error 2.8833537469297177e-05 5.551115123125783e-16
+m, Jacobian error, endpoint min and max, max A, C row sum, right inverse row sum 16 8.538626888876522e-10 1.0406119318948064 1.1370675551091751 1.1402390426470719 0.2023738049875899 2.0646469392398616
+  displacement / h and final frequency error 1.7760761309798534e-05 6.661338147750939e-16
+m, Jacobian error, endpoint min and max, max A, C row sum, right inverse row sum 29 2.084871601748528e-09 1.0411290622388754 1.1377394081417362 1.140189852801093 0.21006240364110296 2.058460578755254
+  displacement / h and final frequency error 2.1421051614345377e-05 7.771561172376096e-16
+two gap sums over 2000 intervals, sampled maxima vs proven bounds 0.4007235715585864 0.7425191162654068 0.022206049362267832 0.1471488841031651
+endpoint, continuation, concentration and sum margins passed
+max sampled periodic and antiperiodic count ratio 0.3846153846153846
+gap area and thickened set bounds passed

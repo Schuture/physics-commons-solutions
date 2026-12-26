@@ -1,0 +1,21 @@
+max tested cancellation ratio 18.60966613645106
+scale 1.0
+ delta 0.1 scaled residual 0.2025535 predicted 0.2025535
+ delta 0.03 scaled residual 0.2025535 predicted 0.2025535
+ delta 0.01 scaled residual 0.2025535 predicted 0.2025535
+generator max 0.57485 X1..X3 0.278451 0.142599 0.564872 error 3.75e-17 next 0.2026
+generator max 2.0966 X1..X3 0.21501 1.95738 0.357034 error 1.21e-16 next 0.05547
+generator max 0.57485 X1..X3 0.278451 0.142599 0.564872 error 3.75e-17 next 0.2026
+scale 0.05
+generator max 5.0971 X1..X3 0.182642 0.107217 0.0640071 error 3.34e-17 next 0.01633
+generator max 0.3567 X1..X3 0.216413 0.0924333 0.102682 error 8.97e-17 next 0.03134
+generator max 5.0971 X1..X3 0.0882173 0.134956 0.0308744 error 1.18e-16 next 0.0003555
+scale 0.001
+generator max 254.74 X1..X3 0.181838 0.107176 0.0632232 error 1.8e-16 next 0.01569
+generator max 18.172 X1..X3 0.217232 0.0905998 0.0932151 error 7.68e-17 next 0.02906
+generator max 254.74 X1..X3 0.0837069 0.135515 0.0309874 error 2.5e-13 next 6.614e-06
+scale 3e-05
+generator max 8491.4 X1..X3 0.181838 0.107176 0.0632139 error 5.55e-15 next 0.01569
+generator max 605.99 X1..X3 0.217249 0.0905671 0.0930532 error 5.4e-17 next 0.02902
+generator max 8491.4 X1..X3 0.083705 0.135516 0.030947 error 1.72e-10 next 2.23e-05
+PASS

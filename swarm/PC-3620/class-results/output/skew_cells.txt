@@ -1,0 +1,11 @@
+singular lengths (7.0, 5.0, 4.0) candidate ball fraction 0.41789 S/M 0.0032606 near-2 ratio 0.0023534 tail ratio 0.013359
+singular lengths (28.0, 9.0, 1.0) candidate ball fraction 0.074139 S/M 0.00043552 near-2 ratio 0.0017024 tail ratio 0.0027439
+singular lengths (100.0, 4.0, 0.3) candidate ball fraction 0.092843 S/M 8.2898e-06 near-2 ratio 0.00042324 tail ratio 5.5625e-06
+singular lengths (670.0, 86.0, 0.1) candidate ball fraction 0.22568 S/M 3.0593e-08 near-2 ratio 7.9609e-06 tail ratio 0
+singular lengths (7.0, 5.0, 4.0) candidate ball fraction 0.37263 S/M 0.080934 near-2 ratio 0.0016123 tail ratio 0.0086115
+singular lengths (28.0, 9.0, 1.0) candidate ball fraction 0.25566 S/M 0.024601 near-2 ratio 0.0014641 tail ratio 0.0056705
+singular lengths (100.0, 4.0, 0.3) candidate ball fraction 0.42506 S/M 5.419e-05 near-2 ratio 0.0041167 tail ratio 2.1045e-05
+singular lengths (670.0, 86.0, 0.1) candidate ball fraction 0.83632 S/M 0.00075249 near-2 ratio 2.4277e-05 tail ratio 0
+with additional L2 error: tested 20398 period maximum 0.500856
+admitted 12664 cost/t max 1.999407 period max 0.610079 width max 0.3828266
+PASS

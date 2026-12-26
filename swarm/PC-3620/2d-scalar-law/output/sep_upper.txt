@@ -1,0 +1,15 @@
+period eta diff/eta^2 Poisson/eta^2 area/eta^2 maxdistance/eta max d/(7g)
+4.442883 0.0625 0.1035687 0.1035679 0.4051562 0.6364924 0.202101
+period eta diff/eta^2 Poisson/eta^2 area/eta^2 maxdistance/eta max d/(7g)
+21.1 0.061875 0.02563987 0.02564008 0.03803916 0.1295562 0.2543678
+minimum distance sum, average, bound 0.0 0.003396540157240435 10.9375
+period eta diff/eta^2 Poisson/eta^2 area/eta^2 maxdistance/eta max d/(7g)
+4.442883 0.03125 0.1036216 0.1036193 0.4052526 0.6361274 0.2019005
+period eta diff/eta^2 Poisson/eta^2 area/eta^2 maxdistance/eta max d/(7g)
+21.1 0.0309375 0.0308561 0.03085536 0.05276275 0.1891014 0.254689
+minimum distance sum, average, bound 0.0 0.0008708791220636826 2.734375
+period eta diff/eta^2 Poisson/eta^2 area/eta^2 maxdistance/eta max d/(7g)
+4.442883 0.01 0.1036374 0.1036172 0.4052811 0.6355379 0.2016914
+period eta diff/eta^2 Poisson/eta^2 area/eta^2 maxdistance/eta max d/(7g)
+21.1 0.0099 0.03453118 0.0345023 0.05667273 0.1581098 0.2410633
+minimum distance sum, average, bound 0.0 8.968981717549229e-05 0.28

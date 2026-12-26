@@ -1,0 +1,13 @@
+kappa 0.1 max scaled B,S,one,difference,skew,longitudinal [0.742015 1.362062 2.379486 8.517013 1.34975  0.920739]
+kappa 0.03 max scaled B,S,one,difference,skew,longitudinal [0.699813 1.455652 2.536362 8.759884 1.340767 0.849485]
+kappa 0.003 max scaled B,S,one,difference,skew,longitudinal [ 0.675466  1.479514  2.700214 10.429334  1.413133  0.858134]
+kappa 0.0003 max scaled B,S,one,difference,skew,longitudinal [ 0.711508  1.440788  2.582306 10.317841  1.393673  0.866   ]
+kappa 0.08 first norm 0.0036461 second norm 0.0018616 third/kappa 0.0045292
+kappa 0.02 first norm 0.0046363 second norm 0.046801 third/kappa 0.44957
+kappa 0.005 first norm 0.0049205 second norm 0.033117 third/kappa 0.59247
+kappa 0.001 first norm 0.012433 second norm 0.40945 third/kappa 60.27
+near cancellation kappa 0.04 second 0.100692 shift difference/kappa 0.368418
+near cancellation kappa 0.01 second 0.0984692 shift difference/kappa 0.360206
+near cancellation kappa 0.002 second 0.0978315 shift difference/kappa 0.35752
+near cancellation kappa 0.0005 second 0.0977092 shift difference/kappa 0.357167
+PASS

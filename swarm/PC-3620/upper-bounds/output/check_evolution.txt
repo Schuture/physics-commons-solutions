@@ -1,0 +1,24 @@
+For equality tests max ratio is norm of error divided by tolerance.
+Taylor product identity                       n=  200 max ratio 0.02160238
+boundary frequency weight                     n=   16 max ratio 0.93468450
+commuting exponential                         n=   35 max ratio 0.99998946
+complex shift integral                        n=  720 max ratio 0.02996151
+compressed commutator identity                n=   36 max ratio 0.00000000
+crossing commutator identity                  n=   36 max ratio 0.00000000
+crossing vs full                              n=   36 max ratio 0.45608720
+diagonal vs full                              n=   36 max ratio 0.69725714
+edge support product bound                    n=   36 max ratio 0.55728779
+integral direct short time                    n=   35 max ratio 0.04420408
+interaction product                           n=   35 max ratio 0.00003489
+mixed conjugation error                       n=   35 max ratio 0.99717371
+narrower crossing product                     n=    8 max ratio 0.50786455
+phase derivative                              n=  180 max ratio 0.64326925
+product trace inequality                      n=   35 max ratio 0.82433250
+propagator direct short time                  n=   35 max ratio 0.02532571
+split conjugated integral                     n=   35 max ratio 0.00003650
+trace pinching                                n=   35 max ratio 0.71594731
+two-level integral error                      n=   35 max ratio 0.87246155
+two-level propagator error                    n=   35 max ratio 0.92956746
+unitary L1 to L2                              n=   35 max ratio 0.30912906
+unitary splitting error                       n=   35 max ratio 0.99997938
+PASS

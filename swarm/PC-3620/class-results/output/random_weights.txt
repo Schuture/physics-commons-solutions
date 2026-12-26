@@ -1,0 +1,16 @@
+max fpp/g 0.912953 gp ratio 0.603562 growth 1.033354 remainder 0.464685 trace ratio 0.996067 derivative error 4.7e-12
+m  10 L 0.01 excess 2.64505 ratio 0.27540
+m  10 L 0.2 excess 1.55853 ratio 0.32463
+m  10 L 0.8 excess 0.07997 ratio 0.39308
+m  50 L 0.01 excess 0.28876 ratio 0.51783
+m  50 L 0.2 excess 0.09876 ratio 0.52968
+m  50 L 0.8 excess 0.00000 ratio 0.49159
+m 200 L 0.01 excess 0.00000 ratio 0.53322
+m 200 L 0.2 excess 0.00000 ratio 0.55104
+m 200 L 0.8 excess 0.00000 ratio 0.51761
+union delta 0.5 layers 320 tests 5
+union delta 0.25 layers 480 tests 17
+union delta 0.01 layers 1224 tests 10001
+union delta 0.0001 layers 2287 tests 100000001
+union delta 1e-05 layers 2818 tests 10000000001
+PASS

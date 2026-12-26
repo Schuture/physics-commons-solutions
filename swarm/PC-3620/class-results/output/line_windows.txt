@@ -1,0 +1,9 @@
+preimages 6 det orthogonality and derivative err 1.9504e-11
+frame norm 1.0000019, min Jacobian 2.5598461, Gram correction 3.8066e-07
+two variable average k=32 161.6798 ratio 0.285183
+two variable average k=80 161.2578 ratio 0.284438
+crossing min endpoint margin / s 1.007732
+worst integrated window ratio 0.2
+PASS
+multistep constants passed
+improved depth prefactor passed

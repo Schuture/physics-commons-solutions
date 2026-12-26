@@ -1,0 +1,13 @@
+grid k 7 S2 ratio 0.90531 trace / exact generalized crossings 0.99931
+    moving interval restricted operator / (2u) 0.905309 bound 100
+grid k 11 S2 ratio 0.77844 trace / exact generalized crossings 0.989209
+    moving interval restricted operator / (2u) 0.787431 bound 196
+n 15 delta 0.015 u 0.0025 B 2 low 451 bad 33
+    max debt, identity error, rank, good tail, HS ratios [3.279041e-01 6.071532e-18 9.318411e-01 1.126397e+00 8.283934e-03]
+n 15 delta 0.015 u 0.0003 B 12 low 161 bad 5
+    max debt, identity error, rank, good tail, HS ratios [5.081984e-01 1.734723e-18 8.581924e-01 1.160597e+00 5.538999e-03]
+n 15 delta 0.00015 u 2.4999999999999998e-05 B 2 low 347 bad 5
+    max debt, identity error, rank, good tail, HS ratios [8.380821e-02 3.388132e-20 9.905083e-01 1.072865e+00 9.383530e-03]
+n 15 delta 0.00015 u 2.9999999999999997e-06 B 12 low 163 bad 3
+    max debt, identity error, rank, good tail, HS ratios [2.533083e-01 1.355253e-20 8.959261e-01 1.332546e+00 3.704625e-03]
+PASS

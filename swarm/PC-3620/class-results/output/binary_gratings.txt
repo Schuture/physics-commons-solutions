@@ -1,0 +1,10 @@
+Fourier dimensions 2 sign discrepancy 0.76373 omitted first 1.8645e-08 large support 3.3824e-07
+Fourier dimensions 3 sign discrepancy 0.71975 omitted first 2.7449e-08 large support 2.3321e-06
+Fourier dimensions 4 sign discrepancy 0.68626 omitted first 3.5922e-08 large support 5.2458e-06
+Fourier dimensions 5 sign discrepancy 0.65985 omitted first 4.4074e-08 large support 1.2873e-05
+m 8 small-ball normalized 1.064337 sign error normalized 1.68249 mean abs/sqrt(m) 0.569480
+m 64 small-ball normalized 1.125200 sign error normalized 2.33621 mean abs/sqrt(m) 0.567145
+m 256 small-ball normalized 1.125600 sign error normalized 2.52932 mean abs/sqrt(m) 0.564081
+m 1024 small-ball normalized 1.104000 sign error normalized 2.65618 mean abs/sqrt(m) 0.565167
+independent characters 27 cyclic dimension 343 diagonal error 8.53e-14
+PASS

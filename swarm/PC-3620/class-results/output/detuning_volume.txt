@@ -1,0 +1,23 @@
+u 0.0001 Q 1e-07 product-shell coefficient 6.283185
+u 0.0001 Q 0.0001 product-shell coefficient 5.497787
+u 0.0001 Q 0.3 product-shell coefficient 6.283185
+u 0.0001 Q 1.8 product-shell coefficient 6.283185
+u 0.0001 Q 2.0001 product-shell coefficient 0.392647
+u 0.01 Q 1e-07 product-shell coefficient 6.283159
+u 0.01 Q 0.0001 product-shell coefficient 6.283159
+u 0.01 Q 0.3 product-shell coefficient 6.283185
+u 0.01 Q 1.8 product-shell coefficient 6.283185
+u 0.01 Q 2.0001 product-shell coefficient 3.107557
+ball interface area 0.608212
+L 3 S 0 Z^2 0.00099174 L Z^2 0.0029752 S Z^2 0
+L 6 S 0.093321 Z^2 0.00071624 L Z^2 0.0042974 S Z^2 6.684e-05
+L 12 S 0.27048 Z^2 0.00028734 L Z^2 0.0034481 S Z^2 7.7721e-05
+L 24 S 0.56464 Z^2 0.00015851 L Z^2 0.0038043 S Z^2 8.9503e-05
+L 48 S 1.1472 Z^2 8.1825e-05 L Z^2 0.0039276 S Z^2 9.3868e-05
+delta 0.009 slow 0.013 Maxwell False B 8 S 8.021 test ratios [0.05172 0.13719 0.14981 0.0975  0.     ]
+delta 0.009 slow 0.013 Maxwell True B 8 S 8.021 test ratios [0.10354 0.27445 0.29965 0.19501 0.     ]
+delta 0.009 slow 0.05 Maxwell False B 8 S 2.085 test ratios [0.20894 0.7305  1.18903 0.40649 0.     ]
+delta 0.009 slow 0.05 Maxwell True B 8 S 2.085 test ratios [0.41794 1.45679 2.36799 0.80768 0.     ]
+delta 0.009 slow 0.095 Maxwell False B 32 S 1.098 test ratios [0.36729 0.85807 1.65264 0.      0.01505]
+delta 0.009 slow 0.095 Maxwell True B 32 S 1.098 test ratios [0.73113 1.6941  3.24622 0.      0.02994]
+PASS

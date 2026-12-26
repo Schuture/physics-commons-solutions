@@ -1,0 +1,24 @@
+delta 0.002 t 4e-06 rank>1/8 2 constraint codimension 61 good dimension 155
+   max one-step ratio 0.30716 local norm/sqrt(u) 0.89926 transfer/sqrt(Y) 0.38105 remainder rank 6
+delta 0.009 t 0.0002 rank>1/8 17 constraint codimension 191 good dimension 45
+   max one-step ratio 0.00024344 local norm/sqrt(u) 5.928e-13 transfer/sqrt(Y) 2.6258e-13 remainder rank 8
+delta 0.015 t 0.001 rank>1/8 19 constraint codimension 188 good dimension 76
+   max one-step ratio 8.0561e-08 local norm/sqrt(u) 4.2545e-12 transfer/sqrt(Y) 2.0091e-12 remainder rank 8
+delta 0.045 t 0.002 rank>1/8 64 constraint codimension 180 good dimension 16
+   max one-step ratio 3.8371e-11 local norm/sqrt(u) 1.1637e-13 transfer/sqrt(Y) 6.8815e-14 remainder rank 8
+d 0.01 q 5e-06 radial integral scaled 0.4486016409027842
+d 0.01 q 0.0001 radial integral scaled 0.4134219983340524
+d 0.01 q 0.0005 radial integral scaled 1.4678524589010846
+d 0.01 q 0.1 radial integral scaled 12.962944800309684
+d 0.01 q 0.22 radial integral scaled 14.998043785594142
+d 0.01 q 1.97 radial integral scaled 14.972651813695295
+d 0.0001 q 5e-10 radial integral scaled 0.12806257132801002
+d 0.0001 q 1e-08 radial integral scaled 0.11805988118270144
+d 0.0001 q 5e-08 radial integral scaled 0.4195103864205671
+d 0.0001 q 0.01 radial integral scaled 13.533622232216114
+d 0.0001 q 0.22 radial integral scaled 19.395778503766728
+d 0.0001 q 1.97 radial integral scaled 19.0979154729141
+wall thickness 0.002 sampled belt prob 0.00209 crossing 0.000475
+wall thickness 0.08 sampled belt prob 0.07943 crossing 0.019775
+wall thickness 0.2 sampled belt prob 0.19993 crossing 0.050495
+PASS

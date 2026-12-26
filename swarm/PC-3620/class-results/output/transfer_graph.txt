@@ -1,0 +1,10 @@
+complex free electric inverse error 1.6251e-10 scaled norm 0.8672
+distance 536.67 Schur tail 1.388e-17 commutator 9.7215e-07 majorant 4.9513e-05
+cap r 0.01 points 5 max distance/r 1.111
+cap r 0.06 points 320 max distance/r 1.431
+cap r 0.1 points 910 max distance/r 1.433
+integer normal relation check passed
+three-mode estimates, determinant check, max shell ratio 12.5664
+cutoff derivative constant 12.6507
+largest sampled multiplier norm ratio 0.768862
+PASS

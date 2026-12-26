@@ -1,0 +1,31 @@
+angular nesting                      n= 131072 max ratio=0
+aperture minimum                     n=      2 max ratio=1.593091911e-58
+aperture vs derivative               n=      2 max ratio=4.661462957e-156
+conditional power                    n=      2 max ratio=0.0009765625
+curvature rank cost                  n=    100 max ratio=0.0006146196478
+defect identity                      n=   6400 max ratio=0.03196297353
+detector and switch                  n= 131072 max ratio=1.224646799e-08
+far Jacobian lower                   n= 152800 max ratio=0.2879311751
+far mask squared                     n= 152800 max ratio=0.001124731153
+free detector integrated charge      n=      3 max ratio=0.01170399756
+free graph resolvent bound           n=    144 max ratio=0.2638391611
+graph square integral                n=      3 max ratio=2.102484853e-07
+large chords                         n= 152800 max ratio=0.3313110602
+localized intertwining               n=   9216 max ratio=2.731599177e-12
+localized phase increment            n=19660800 max ratio=0.02128547535
+localized switch identity            n=   9216 max ratio=6.938893904e-10
+localized switch transfer            n=     36 max ratio=0.2470691018
+mean square window change            n=    600 max ratio=0.0001211844863
+one full turn per half circle        n=      4 max ratio=0
+phase slope                          n=      4 max ratio=0.7355421211
+projected unitary formula            n=   9216 max ratio=2.795541576e-05
+radial change                        n=     36 max ratio=0.04112392371
+radial vortex flux                   n=      4 max ratio=5.551115123e-08
+rank of derivative defect            n=    100 max ratio=0.6666666667
+regularized sign integral            n=   1280 max ratio=1.140473618e-05
+regularizer derivative               n=   6400 max ratio=0.04923104689
+singular lower                       n=     36 max ratio=1
+small norm budget                    n=      2 max ratio=0.03125
+smooth and sharp occupancy           n=     36 max ratio=0.9902091148
+smoothed projection derivative       n=     36 max ratio=0.01116344743
+PASS

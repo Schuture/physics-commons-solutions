@@ -1,0 +1,10 @@
+cut levels near 1 [1.039238153861235]
+E=1.0392382 phase=[0.0, 0.0] j=0   diff=-0.012935785 integral=-0.012935785 energy=-0.012935785 residual 2.4e-13, end/interior=0.0347
+E=1.0392382 phase=[0.0, 0.0] j=1   diff=0.012935785 integral=0.012935785 energy=0.012935785 residual 2.4e-13, end/interior=0.0347
+E=1.0389786 phase=[0.01, -0.01] j=0   diff=-0.013020267 integral=-0.013020267 energy=-0.013020267 residual 7.9e-12, end/interior=0.0331
+E=1.0389786 phase=[0.01, -0.01] j=1   diff=0.013020267 integral=0.013020267 energy=0.013020267 residual 7.9e-12, end/interior=0.0331
+E=1.0391993 phase=[0.009, 0.006] j=0   diff=-0.012956434 integral=-0.012956434 energy=-0.012956434 residual 2.2e-12, end/interior=0.0339
+E=1.0391993 phase=[0.009, 0.006] j=1   diff=0.012940438 integral=0.012940438 energy=0.012940438 residual 2.3e-11, end/interior=0.035
+Rolle, n 2 derivative over bound 1.0
+Rolle, n 4 derivative over bound 0.22222222222222227
+Rolle, n 8 derivative over bound 0.0061198990216661696

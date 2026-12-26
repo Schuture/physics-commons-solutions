@@ -1,0 +1,9 @@
+Q derivative tests passed. Maximum scaled lengths [0.170481   0.34590375]
+Area, first-term ratio, total and split bounds [4.00736636e-01 1.72022751e+02 1.85540425e+03 1.42058639e+05]
+Sup gradient test ratio on small models 1.6231567057332261
+Log of expected sum bound 770 -29.032646892246902
+Log of expected sum bound 12000 -216.9090280687003
+Width coefficient 11 0.0023531541800589813
+Width coefficient 375 2.1287873128784457e-05
+Width coefficient 28 0.0006770643104174982
+Refined scalar, product and width constants passed.

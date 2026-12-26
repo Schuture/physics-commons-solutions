@@ -1,0 +1,12 @@
+Complex phases, quadratic forms, angular entries and parity flips, max flip error 0.0
+Sampled means, concentration and all fourth roots on blocks through length six passed.
+Sine integral maximum and normalized product error [1.57079596 0.07522487]
+Threshold, product parameter, log moment bound, maximum coefficient of sqrt(N) 600 0.02 -23.951292520582967 15.452486634278769
+Threshold, product parameter, log moment bound, maximum coefficient of sqrt(N) 1000 0.125 -36.67511157294541 2.7752745702527664
+Threshold, product parameter, log moment bound, maximum coefficient of sqrt(N) 12000 1 -269.5761201872074 0.6144593374599335
+Threshold, product parameter, log moment bound, maximum coefficient of sqrt(N) 60000000.0 64 -2563724.99900861 0.37913895628631
+K and width coefficient 7.8 0.012753940406954769
+K and width coefficient 234 0.0001368199341645293
+K and width coefficient 6.1 0.017700983896458883
+K and width coefficient 3.75 0.03386326506151342
+Amplitude, degree summation, contrast and period constants passed.

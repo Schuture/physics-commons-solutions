@@ -1,0 +1,14 @@
+angular 3 maximum ratios [0.76      0.8261185]
+angular 2 maximum ratios [0.54142659 0.43676429]
+dimension 2 rank 2 product delta 3.158e-05 bad 1 zero labels 1 max contraction 3.125e-05 residual/bound 0.11122
+   energy-current imaginary error 1.7e-23
+dimension 3 rank 2 smooth delta 7.918e-05 bad 3 zero labels 1 max contraction 0.00017234 residual/bound 0.078607
+   energy-current imaginary error 6.5e-25
+dimension 3 rank 3 smooth delta 0.0002612 bad 121 zero labels 1 max contraction 0.00080712 residual/bound 0.25118
+dimension 3 rank 3 product delta 6.13e-05 bad 12 zero labels 7 max contraction 0.00011573 residual/bound 0.00093223
+p 0.25 weighted count ratio 0.047245 3D exponent 5 2D exponent 2.3333
+p 0.54 weighted count ratio 0.70293 3D exponent 2.8519 2D exponent 1.6173
+p 0.75 weighted count ratio 0.98231 3D exponent 2.3333 2D exponent 1.4444
+p 0.95 weighted count ratio 1 3D exponent 2.0526 2D exponent 1.3509
+smooth and bounded support label counts passed
+PASS

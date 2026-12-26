@@ -1,0 +1,4 @@
+near-forward count ratio, far nearly parallel count and harmonic sum, phase factor 53.74158617594122 17.0 8.983731315165377 13.540941808848219
+Resolvent and exceptional-rank checks passed.
+One-way phase action max error 4.8165161334428574e-14 and common-phase subtraction passed.
+Kernel scales and angle variation passed.

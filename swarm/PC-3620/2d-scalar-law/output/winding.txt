@@ -1,0 +1,9 @@
+rank-one test, inner, outer and compensating windings [ 2.  0. -2.]
+at the singular compression |det|, commutator, twice distance 0.0 1.9999999999999996 1.9999999999999996
+largest inverse rel. error, symmetry error, three bound ratios [1.83854642e-14 2.16896684e-17 5.32039578e-01 6.27919016e-01
+ 9.86999133e-01]
+h=0.1 max angle, mass, tail, moment ratios [0.34129017 0.35       0.03379049 0.04080161]
+h=0.02 max angle, mass, tail, moment ratios [0.41798705 0.355      0.02443281 0.03747312]
+h=0.001 max angle, mass, tail, moment ratios [0.46177972 0.356875   0.02826057 0.0347172 ]
+h=0.0001 max angle, mass, tail, moment ratios [0.46913073 0.3569875  0.03064295 0.03302452]
+max analytic path/commutator constant ratio, min trivial bound 0.15447723363452304 14.901161193847656

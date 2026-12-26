@@ -1,0 +1,7 @@
+rho 0.09 min detuning/rho 0.9967641 max core weight 0.61035
+rho 0.003 min detuning/rho 1.011227 max core weight 0.61035
+rho 1e-05 min detuning/rho 1.009957 max core weight 0.61035
+rho 1e-08 min detuning/rho 1.00975 max core weight 0.61035
+cap packing PASS
+core trace inequality PASS
+PASS

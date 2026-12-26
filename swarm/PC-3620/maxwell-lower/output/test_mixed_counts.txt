@@ -1,0 +1,11 @@
+d 0.16 M 1641 N 244 max count / (MNkd√a) 5.993200345423538 max other-axis count / Nk 2.061748892194694
+d 0.09 M 16782 N 1371 max count / (MNkd√a) 5.926861742668092 max other-axis count / Nk 1.9766067389939903
+d 0.05 M 180368 N 7999 max count / (MNkd√a) 5.949520803100138 max other-axis count / Nk 1.9383823430921838
+d 0.03 M 1420463 N 37037 max count / (MNkd√a) 6.104092429646345 max other-axis count / Nk 2.033586970057001
+d 0.02 M 7308677 N 124999 max count / (MNkd√a) 5.867661016615006 max other-axis count / Nk 1.8809649291025594
+R 100 power at t^(9R+12) 9.12 residual degrees left 1086
+R 1000 power at t^(9R+12) 9.012 residual degrees left 10986
+R 100000 power at t^(9R+12) 9.00012 residual degrees left 1099986
+scaled TM grid d 0.02 cost*d^3 5.960000000000061
+scaled TM grid d 0.012 cost*d^3 6.235499999999698
+scaled TM grid d 0.008 cost*d^3 6.377000000000122

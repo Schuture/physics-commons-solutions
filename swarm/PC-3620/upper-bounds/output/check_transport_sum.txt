@@ -1,0 +1,26 @@
+broad bound                                        n=     3 max ratio 0.8684704
+broad interval lower pressure                      n=     3 max ratio 0.8707946
+complementary energies in range                    n=     1 max ratio 0.9887255
+exterior contraction                               n=   176 max ratio 1
+exterior damping gap                               n=    44 max ratio 1
+free diagonal mismatch                             n=   400 max ratio 0
+integral of one cut loss (quadrature)              n=    44 max ratio 0.9892881
+integrated pressure                                n=     1 max ratio 0.9978048
+integrated square transport                        n=    12 max ratio 0.3844538
+integrated velocity transport                      n=    12 max ratio 0.8514785
+long-time average velocity tail                    n=   400 max ratio 0.510109
+minor equals exterior matrix element               n=    88 max ratio 5.076839e-09
+one replacement coefficient                        n=    44 max ratio 5.474279e-08
+outflow versus logarithm                           n= 52800 max ratio 0.9999666
+pressure second derivative                         n=   400 max ratio 0.01715618
+remaining contrasts trivial                        n=     1 max ratio 0.9949798
+scaled imaginary infinity                          n=    44 max ratio 0.3203048
+separable Schur constant                           n=     1 max ratio 0.8955224
+separable complementary pressure                   n=     1 max ratio 0.9738465
+separable power constant                           n=     1 max ratio 0.9674281
+separable pressure 1                               n=     1 max ratio 0.6021351
+separable pressure 2                               n=     1 max ratio 0.9921607
+separable relative width at endpoint               n=     1 max ratio 0.9949798
+two widths add                                     n=   101 max ratio 1
+velocity-weighted endpoint                         n=     1 max ratio 0.9797344
+PASS

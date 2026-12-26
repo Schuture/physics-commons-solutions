@@ -1,0 +1,20 @@
+N=3 h=0.66666667  P=290.1159560  angular velocity error=0.0014895
+  closure residual=5.4628e-08  max |U|=1.494837
+  phases=9  modes=375  sample levels=981  cutoff change=0.0021233
+  j= 0  observed range=[0.00033978, 0.08337808]
+  j= 1  observed range=[0.58339061, 0.75163948]
+  j= 2  observed range=[1.25127909, 1.41726745]
+  max normalized deviation=0.12745922  (comparison 9/64=0.140625)
+  d=2 normalized sum margin=0.247474  (comparison 5/64=0.078125)
+  d=3 normalized sum margin=0.122407  (comparison 5/64=0.078125)
+N=5 h=0.40000000  P=316.5657757  angular velocity error=0.0040983
+  closure residual=1.0312e-07  max |U|=1.459312
+  phases=9  modes=405  sample levels=1008  cutoff change=0.0020781
+  j= 0  observed range=[0.00050138, 0.05098516]
+  j= 1  observed range=[0.35095839, 0.45273586]
+  j= 2  observed range=[0.75232676, 0.84993587]
+  j= 3  observed range=[1.14976287, 1.24978414]
+  max normalized deviation=0.13183964  (comparison 9/64=0.140625)
+  d=2 normalized sum margin=0.236321  (comparison 5/64=0.078125)
+  d=3 normalized sum margin=0.108858  (comparison 5/64=0.078125)
+PASS

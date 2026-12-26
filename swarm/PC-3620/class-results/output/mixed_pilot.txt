@@ -1,0 +1,17 @@
+C4 285.47091794226543 paths 734
+p [0.57735027 0.57735027 0.57735027]
+K 10 d 0.01789  plane waves 341 target levels 2 scaled errors raw 0.599837 omit 17.8744 full 0.147613
+K 20 d 0.007521  plane waves 341 target levels 2 scaled errors raw 0.599855 omit 25.3075 full 0.0504066
+K 40 d 0.003162  plane waves 341 target levels 2 scaled errors raw 0.599859 omit 35.9262 full 0.0175079
+K 80 d 0.00133  plane waves 341 target levels 2 scaled errors raw 0.599852 omit 50.9791 full 0.00613033
+p [0.5        0.5        0.70710678]
+K 10 d 0.01789  plane waves 932 target levels 8 scaled errors raw 0.551404 omit 17.9795 full 0.169885
+K 20 d 0.007521  plane waves 932 target levels 8 scaled errors raw 0.551432 omit 25.4288 full 0.0584381
+K 40 d 0.003162  plane waves 932 target levels 8 scaled errors raw 0.551437 omit 36.054 full 0.0203595
+K 80 d 0.00133  plane waves 932 target levels 8 scaled errors raw 0.551431 omit 51.1091 full 0.00712413
+p [1. 0. 0.]
+K 10 d 0.01789  plane waves 1371 target levels 12 scaled errors raw 0.751671 omit 17.9652 full 0.182183
+K 20 d 0.007521  plane waves 1371 target levels 12 scaled errors raw 0.751553 omit 25.3756 full 0.0620911
+K 40 d 0.003162  plane waves 1371 target levels 12 scaled errors raw 0.751532 omit 35.9868 full 0.0216278
+K 80 d 0.00133  plane waves 1371 target levels 12 scaled errors raw 0.751529 omit 51.0371 full 0.00758712
+PASS pilot only

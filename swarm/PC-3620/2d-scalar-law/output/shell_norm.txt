@@ -1,0 +1,3 @@
+largest commutator ratio to phase range times norm 0.6808418196887412
+phase geometry ratio, algebraic error, norm ratios C, sum, weighted sum, commutator [6.39318209e-01 3.84310882e-16 8.03164021e-01 5.18149554e-01
+ 5.35780013e-01 1.22460902e-03]

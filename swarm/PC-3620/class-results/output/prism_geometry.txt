@@ -1,0 +1,10 @@
+planar core min scaled midpoint slack 1.9816
+overlap min/typical 0.0017247791572353294 joint avg diff 2.9962e-05
+overlap min/typical 0.001190228474166458 joint avg diff 9.9371e-06
+overlap min/typical 0.006512731477458153 joint avg diff 5.7275e-05
+d 0.04 min anti det/d 3.79591
+d 0.006 min anti det/d 3.81228
+d 0.0001 min anti det/d 3.81238
+largest measured azimuth length/d (minus mesh allowance) 12.472
+collar and normal-height tests PASS
+PASS

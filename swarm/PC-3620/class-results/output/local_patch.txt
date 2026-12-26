@@ -1,0 +1,14 @@
+m 18 rank 0 unused 10 residual/sqrt(t) 0.13123
+m 18 rank 1 unused 3 residual/sqrt(t) 0.12342
+d 0.025 r 0 rev identity 2.0199e-14 norms 1.045424 1.044102
+d 0.025 r 1 rev identity 1.8003e-14 norms 1.55058 1.637678
+d 0.025 r 7 rev identity 2.2246e-14 norms 2.117536 1.856575
+m 28 rank 0 unused 10 residual/sqrt(t) 0.021849
+m 28 rank 1 unused 4 residual/sqrt(t) 0.098803
+d 0.002 r 0 rev identity 1.6476e-12 norms 1.046359 1.046104
+d 0.002 r 1 rev identity 1.3258e-12 norms 1.730532 1.704799
+d 0.002 r 7 rev identity 3.3922e-12 norms 2.251665 2.015672
+caps m 40 buffer fraction 0.00042
+caps m 400 buffer fraction 0.000402
+caps m 4000 buffer fraction 0.0004002
+PASS

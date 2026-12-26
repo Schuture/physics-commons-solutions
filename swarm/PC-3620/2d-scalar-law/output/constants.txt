@@ -1,0 +1,17 @@
+spectral comparison, worst of two ratios 0.9979151058793633
+cutoff derivative norms / cutoff norm 1.8137993642342176 5.698218757764056
+m=2 trajectory error/h=0.0001885, combined/h=0.001033, log union bound=-22.486
+ grid test of width/h 0.08071625000000021
+m=3 trajectory error/h=0.0002094, combined/h=0.001147, log union bound=-52.851
+ grid test of width/h 0.08122312499999951
+m=4 trajectory error/h=0.0002199, combined/h=0.001205, log union bound=-74.395
+ grid test of width/h 0.08077074999999978
+m=5 trajectory error/h=0.0002262, combined/h=0.001239, log union bound=-91.106
+ grid test of width/h 0.08093224999999993
+m=10 trajectory error/h=0.0002388, combined/h=0.001308, log union bound=-143.015
+ grid test of width/h 0.08358150000000009
+m=100 trajectory error/h=0.0002501, combined/h=0.00137, log union bound=-315.453
+m=1000 trajectory error/h=0.0002512, combined/h=0.001376, log union bound=-487.891
+m=100000 trajectory error/h=0.0002513, combined/h=0.001377, log union bound=-832.767
+m=1000000000 trajectory error/h=0.0002513, combined/h=0.001377, log union bound=-1522.520
+m, amplitude, width maximum ratios to bounds [0.79503645 0.80093615 0.48000029]

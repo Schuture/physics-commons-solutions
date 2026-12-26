@@ -1,0 +1,32 @@
+short reciprocal                 n=  15960 max ratio=0.12897753
+cross product gap                n=  79604 max ratio=1
+inverse sine sum                 n=     17 max ratio=0.011104326
+thin cone count                  n=     85 max ratio=0.02575031
+total pair weight                n=     24 max ratio=0.0099836293
+two spherical slabs              n=     40 max ratio=0.04489661
+relative product recursion       n=     70 max ratio=0.94304506
+linear comparison cost           n=     70 max ratio=0.99998964
+line invariance                  n=     70 max ratio=0
+from first to squared costs      n=     70 max ratio=0.35762997
+mixed commutator                 n=  10000 max ratio=0.94867255
+coarse edge                      n=  10000 max ratio=0.99977976
+long increment                   n=   9986 max ratio=0.98710382
+short increment                  n=     14 max ratio=0.98804091
+enlarged detuning                n=   5321 max ratio=0.00036045386
+common tilt slope                n=   7000 max ratio=0.031247817
+fixed perpendicular sum          n=   7000 max ratio=1.1081298e-06
+large angles                     n=      3 max ratio=0
+double bands                     n=      3 max ratio=0
+single bands                     n=      3 max ratio=0
+small angles                     n=      3 max ratio=0
+index                            n=      3 max ratio=0
+narrow angular piece             n=    300 max ratio=1
+wide angular piece               n=    300 max ratio=1
+short endpoint comparison        n=    300 max ratio=0.97321429
+large angle second cost          n=    300 max ratio=0.017857143
+quadratic variation small        n=    300 max ratio=0.51351351
+adjusted horizon                 n=    300 max ratio=0.83908046
+second cost exponent             n=    300 max ratio=1.9466924e-06
+horizon through shifted time     n=    300 max ratio=0.68103448
+all width pairs squared          n=   1200 max ratio=0.84149856
+packing update                   n=    150 max ratio=0.99858878

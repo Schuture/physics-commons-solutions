@@ -1,0 +1,30 @@
+disk average |J|^2 at L0=0, vector = False : 0.18765432
+disk average |J|^2 at L0=0, vector = True : 0.1686067
+constants 670.288604 30.797523 123.660253 252.525253 88.388348
+3D sphere overlap                          tests   30, max lhs/rhs   0.9976743
+L exact shift                              tests   72, max lhs/rhs   0.0001253
+Maxwell gradient or scalar                 tests   48, max lhs/rhs   0.8192168
+Maxwell nonzero spectra                    tests   24, max lhs/rhs   0.0000952
+averaged transfer finite pencil            tests   16, max lhs/rhs   0.3956314
+coefficient Maxwell                        tests    1, max lhs/rhs   0.9820928
+coefficient gap                            tests    1, max lhs/rhs   0.9892820
+coefficient scalar                         tests    1, max lhs/rhs   0.9864268
+coefficient shell                          tests    1, max lhs/rhs   0.9989398
+coefficient shift                          tests    1, max lhs/rhs   0.9934685
+exact intertwiner HJ                       tests   48, max lhs/rhs   0.0000245
+filtered axial matrix                      tests   48, max lhs/rhs   0.0506163
+filtered axial remainder                   tests    3, max lhs/rhs   0.4993828
+linear vs radial F                         tests    3, max lhs/rhs   0.9999993
+m axial Lipschitz                          tests    8, max lhs/rhs   0.5703634
+m diameter and Lipschitz                   tests    8, max lhs/rhs   0.9999835
+mass gap reduction                         tests   48, max lhs/rhs   0.9937657
+on-shell beam mass                         tests    2, max lhs/rhs   0.9884937
+outside axial tail                         tests    3, max lhs/rhs   1.0000000
+potential contraction                      tests   24, max lhs/rhs   0.6596104
+preconditioned inverse                     tests   48, max lhs/rhs   0.7815227
+projector <= 2 F                           tests   72, max lhs/rhs   0.6058848
+quadrature cross-check                     tests    2, max lhs/rhs   0.0000016
+shift of free weight                       tests    3, max lhs/rhs   0.9940187
+trace density by direct integration        tests   24, max lhs/rhs   0.0002085
+weighted overlap with tail                 tests   30, max lhs/rhs   0.9892677
+PASS

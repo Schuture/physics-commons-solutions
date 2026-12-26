@@ -1,0 +1,11 @@
+arbitrary change r 0.01 weighted/linear/quadratic comparison 0.6850386262332002 1.1106450538269623 0.19626111635571683
+arbitrary change r 0.003 weighted/linear/quadratic comparison 0.6853057984368092 1.0859575348933215 0.2148391815237145
+arbitrary change r 0.001 weighted/linear/quadratic comparison 0.7042371128198404 1.068080842987246 0.21210814788390633
+line g 0.41 inversion error 6.446456091033475e-16 weighted ratio 0.2331523151894582
+line g 0.62 inversion error 6.565486367009166e-16 weighted ratio 0.25680418348772177
+line g 0.78 inversion error 6.290751460167812e-16 weighted ratio 0.6816800332782949
+s 0.01 global derivative times s^2 3.299746494787783 localized 1.6584590864943025 cross times s 0.4970921702657893
+s 0.004 global derivative times s^2 3.7380873793891154 localized 1.8727967744285765 cross times s 0.49475479203304307
+s 0.0004 global derivative times s^2 2.973549554967619 localized 1.4870727868702394 cross times s 0.4911149301296863
+selection actual/bound 0.11801127883218573
+comparison constants checked

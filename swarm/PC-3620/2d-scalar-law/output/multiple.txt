@@ -1,0 +1,49 @@
+Q leading coefficients 1024*(r - 2)*(r + 2) 1024*(a - 2)*(a + 2)
+Scaled graph curvature error 0.00024476937086370757
+Cutoffs for both determinant arguments and point exponents passed.
+N 25 S2 at 2 near zero over L 5.214618 one and two tail ratios 1.935677 4.593704 S3/N^1.99 2.304606
+S4/N^2.99 1.0 0.0 3.999481
+S4/N^2.99 1.0 1.0 3.866739
+S4/N^2.99 1.0 2j 3.163938
+S4/N^2.99 2.0 0.0 3.559765
+S4/N^2.99 2.0 2.0 3.401551
+S4/N^2.99 2.0 2j 3.459378
+S4/N^2.99 4.0 0.0 2.435618
+S4/N^2.99 4.0 4.0 1.879388
+S4/N^2.99 4.0 2j 2.164163
+N 49 S2 at 2 near zero over L 5.012004 one and two tail ratios 1.931848 3.354365 S3/N^1.99 1.473374
+N 97 S2 at 2 near zero over L 4.854505 one and two tail ratios 2.048524 2.61541 S3/N^1.99 0.914121
+N 193 S2 at 2 near zero over L 4.720597 one and two tail ratios 2.134909 2.455507 S3/N^1.99 skipped
+distance from resonance in spacing units 97 2.661
+distance from resonance in spacing units 193 2.4786
+distance from resonance in spacing units 769 2.3374
+distance from resonance in spacing units 3073 2.3016
+distance from resonance in spacing units 12289 2.2926
+N rho D 49 0.5 0.25 max row and tail (l>9), count ratio 0.108309 0.092472 0.051838
+N rho D 49 0.93 1.0 max row and tail (l>9), count ratio 0.479326 0.321882 0.343091
+N rho D 49 1.2 2.0 max row and tail (l>9), count ratio 1.169776 0.399203 0.533712
+N rho D 49 2.0 400.0 max row and tail (l>9), count ratio 25.901616 9.475124 6.473582
+N rho D 49 5.0 25.0 max row and tail (l>9), count ratio 2.09639 0.813628 1.245144
+N rho D 193 0.5 0.25 max row and tail (l>9), count ratio 0.051848 0.047886 0.041535
+N rho D 193 0.93 1.0 max row and tail (l>9), count ratio 0.195024 0.157607 0.305128
+N rho D 193 1.2 2.0 max row and tail (l>9), count ratio 0.852884 0.257299 0.485749
+N rho D 193 2.0 400.0 max row and tail (l>9), count ratio 20.567991 10.986044 6.102122
+N rho D 193 5.0 25.0 max row and tail (l>9), count ratio 1.254896 0.519427 1.169053
+N rho D 769 0.5 0.25 max row and tail (l>9), count ratio 0.021963 0.02097 0.033453
+N rho D 769 0.93 1.0 max row and tail (l>9), count ratio 0.071083 0.06172 0.28161
+N rho D 769 1.2 2.0 max row and tail (l>9), count ratio 0.517786 0.12867 0.455665
+N rho D 769 2.0 400.0 max row and tail (l>9), count ratio 10.508176 6.590694 3.200679
+N rho D 769 5.0 25.0 max row and tail (l>9), count ratio 0.798479 0.253758 1.12247
+Small odd lags, slope, rounding and summed majorant passed.
+width coefficient 0.030459525727619917
+Reciprocal basis and all degree splits through 49 passed.
+Disk scaling for 2 gaps, delta 1e-10 high-frequency cost 41697320.15455648
+Disk scaling for 2 gaps, delta 1e-22 high-frequency cost 4169.732015455644
+Disk scaling for 2 gaps, delta 1e-35 high-frequency cost 0.193541815620966
+Disk scaling for 2 gaps, delta 1e-50 high-frequency cost 1.935418156209658e-06
+Disk scaling for 2 gaps, delta 1e-120 high-frequency cost 8.983415302234126e-30
+Disk scaling for 4 gaps, delta 1e-10 high-frequency cost 2.6060825096597806e+27
+Disk scaling for 4 gaps, delta 1e-22 high-frequency cost 2.6060825096597778e+23
+Disk scaling for 4 gaps, delta 1e-35 high-frequency cost 1.2096363476310376e+19
+Disk scaling for 4 gaps, delta 1e-50 high-frequency cost 120963634763103.64
+Disk scaling for 4 gaps, delta 1e-120 high-frequency cost 5.61463456389633e-10

@@ -1,0 +1,21 @@
+For equality checks the denominator is the error tolerance.
+HS transfer                                           53 max ratio 0.70673988
+complement angular integral                           75 max ratio 0.17758485
+continued kernel size                                980 max ratio 0.27150869
+geometric trace norm transfer                         53 max ratio 0.7442494
+imaginary part on contour                            980 max ratio 0.51151242
+integrated arc                                        28 max ratio 0.080443853
+interaction group vs kernel generator                106 max ratio 2.6714773e-05
+min-width transfer                                    53 max ratio 1
+one-window trace                                      53 max ratio 7.8021638e-06
+opposite shifts (numerical integral)                  28 max ratio 0.016660721
+resolvent contraction                                980 max ratio 0.58055851
+short average inverse HS                              42 max ratio 0.50254534
+short average inverse trace                           42 max ratio 0.50254534
+short average perturbation HS                         42 max ratio 0.34773804
+short average perturbation trace                      42 max ratio 0.34773804
+spectral indicator vs resolvent                     6160 max ratio 0.91151528
+tangent angular mass                                  75 max ratio 0.98461538
+two spectral windows via difference operator          53 max ratio 7.7372674e-05
+weighted arc integrand                               980 max ratio 0.12927053
+PASS

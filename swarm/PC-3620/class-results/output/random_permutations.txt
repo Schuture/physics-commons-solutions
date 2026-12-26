@@ -1,0 +1,26 @@
+phase count 2 binomial influence 0.4611810 vs sqrt m 1.41421
+phase count 3 binomial influence 0.3710213 vs sqrt m 1.73205
+phase count 4 binomial influence 0.3051544 vs sqrt m 2.00000
+degree 31 max away from origin 0.0124543 bound 0.359211
+degree 301 max away from origin 2.16229e-05 bound 0.115278
+degree 3001 max away from origin 7.12763e-14 bound 0.0365088
+refuted unconditional variant 2.464286 > 2.142857
+fresh s 1 r 1 old 0.12500 ratio 1.25000
+fresh s 1 r 2 old 0.25000 ratio 1.42500
+fresh s 1 r 3 old 0.37500 ratio 1.57237
+fresh s 2 r 1 old 0.03571 ratio 1.07143
+fresh s 2 r 2 old 0.21429 ratio 1.13571
+fresh s 2 r 3 old 0.53571 ratio 1.20822
+fresh s 3 r 1 old 0.01786 ratio 1.03571
+fresh s 3 r 2 old 0.35714 ratio 1.06958
+fresh s 3 r 3 old 1.00000 ratio 1.11390
+triples 1 prob 0.50000 kernel 0.64743 integral 0.63677 Holder 0.47207
+triples 3 prob 0.05078 kernel 0.48135 integral 0.47405 Holder 0.31025
+triples 5 prob 0.03973 kernel 0.40493 integral 0.40697 Holder 0.29146
+random triples 50 proportion 1.00000
+random triples 150 proportion 1.00000
+random triples 450 proportion 0.99556
+trial count 20 lower tail 0.00591 upper 0.101
+trial count 100 lower tail 9.05e-08 upper 1.08e-05
+trial count 500 lower tail 8e-31 upper 1.44e-25
+PASS

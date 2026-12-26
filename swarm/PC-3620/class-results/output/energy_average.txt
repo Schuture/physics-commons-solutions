@@ -1,0 +1,11 @@
+joint surface orthogonality 6.015972806186165e-15 Bessel sum ratio 1.0000000000000002
+joint weighted integral / bound [np.float64(0.0026253983688603708), np.float64(0.0009178210107326477), np.float64(0.0005442694134633461)]
+d 1 mesh crossing count / conservative lower 3.300419560185188
+d 2 mesh crossing count / conservative lower 4.9280237268518565
+d 3 mesh crossing count / conservative lower 2.9613353587962985
+1D Bragg measured gap near 0.5 0.0399990000305564
+threshold 0.002 sampled length 0.035973201339933 t*length/delta^2 0.044966501674916254
+threshold 0.005 sampled length 0.029973501324933753 t*length/delta^2 0.09366719164041798
+threshold 0.012 sampled length 0.015974201289935503 t*length/delta^2 0.11980650967451627
+finite nonseparable plane plus line spectrum identity error 4.440892098500626e-14
+PASS

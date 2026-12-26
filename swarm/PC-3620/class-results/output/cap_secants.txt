@@ -1,0 +1,9 @@
+delta 1e-06 angle 5e-05 m 1 pairs 25 Wmax/Wmin 323.9 max|z| 0.00427 root-error 1.52e-17
+  weighted Gram error 0.00385683 max Bessel ratio 1.000231 mixed determinant 4e-12 secant residual 2.4e-18
+delta 1e-08 angle 1e-06 m 1 pairs 25 Wmax/Wmin 3.233e+04 max|z| 0.00123 root-error 9.48e-18
+  weighted Gram error 0.000790555 max Bessel ratio 1.000601 mixed determinant 3.7e-11 secant residual 5.7e-18
+delta 1e-06 angle 5e-05 m 2 pairs 100 Wmax/Wmin 324 max|z| 0.00205 root-error 1.5e-17
+  weighted Gram error 0.00154131 max Bessel ratio 1.00071 mixed determinant 6.9e-12 secant residual 5.4e-18
+delta 1e-08 angle 1e-06 m 2 pairs 100 Wmax/Wmin 3.241e+04 max|z| 0.00333 root-error 1.76e-17
+  weighted Gram error 0.00210529 max Bessel ratio 1.00071 mixed determinant 2e-11 secant residual 3.3e-18
+PASS

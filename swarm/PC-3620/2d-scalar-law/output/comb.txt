@@ -1,0 +1,17 @@
+m, Jacobian error, endpoint min and max, max A, C row sum, right inverse row sum 1 5.6089577427087534e-11 1.0123595691899507 1.0174016722903532 1.0 1.1102230246251565e-16 2.4684333761205135
+  displacement / h and final frequency error 8.160942442603236e-06 0.0
+m, Jacobian error, endpoint min and max, max A, C row sum, right inverse row sum 2 2.0365054087534418e-10 1.0436284813399332 1.150726411838305 1.180097672835744 0.10125044070286868 2.2330076988669894
+  displacement / h and final frequency error 2.502283912442227e-05 1.1102230246251565e-16
+m, Jacobian error, endpoint min and max, max A, C row sum, right inverse row sum 3 3.547391269620448e-10 1.0508549286799485 1.1848472011187785 1.1960786306397793 0.19428814083892404 2.184882339125205
+  displacement / h and final frequency error 1.7814729322829237e-05 1.1102230246251565e-16
+m, Jacobian error, endpoint min and max, max A, C row sum, right inverse row sum 8 7.432925386297029e-10 1.0585838657258198 1.211582160854177 1.2181676149943244 0.26675886859404 2.130810527139211
+  displacement / h and final frequency error 1.1870119949464186e-05 3.3306690738754696e-16
+m, Jacobian error, endpoint min and max, max A, C row sum, right inverse row sum 16 1.2188388076594947e-09 1.0608633560622442 1.216694490168648 1.223043649845035 0.29065268178416676 2.1147510754752474
+  displacement / h and final frequency error 2.7534437202880735e-05 7.771561172376096e-16
+m, Jacobian error, endpoint min and max, max A, C row sum, right inverse row sum 29 2.4604120962834486e-09 1.0616558619004466 1.2178114148998023 1.2227955841578246 0.3014595824569171 2.1074982374451734
+  displacement / h and final frequency error 2.4452211558889658e-05 7.771561172376096e-16
+two slit sums over 2000 intervals, sampled maxima vs proven bounds 0.2914614042976853 0.5978794745803779 0.027197881131425294 0.05375
+slit, phase, martingale and matrix constants 0.7034299597712765 0.9393960198929086 79108.53388436252
+endpoint, continuation, concentration and sum margins passed
+max sampled periodic and antiperiodic count ratio 0.3846153846153846
+gap area and thickened set bounds passed

@@ -1,0 +1,17 @@
+shape tests d 2 max a/t, weight/a, pairing error, short ratio, rounding
+0.00354581 1.747 1.41291e-14 0.00451813 0.822088
+shape tests d 3 max a/t, weight/a, pairing error, short ratio, rounding
+0.00290133 1.74682 6.92397e-13 0.00281863 0.666658
+scalar 2 plane waves 9 max relative frequency shift / a 0.9890121, pullback error 2.053913e-15
+scalar 3 plane waves 27 max relative frequency shift / a 0.8816336, pullback error 5.551115e-15
+Maxwell 3 plane waves 27 max relative frequency shift / a 0.8071936, pullback error 1.065814e-14
+patch d=2 side 0.12 generator 0.0140613 low norm 0.299881
+patch d=2 side 0.06 generator 0.00357872 low norm 0.0858723
+patch d=2 side 0.03 generator 0.000898668 low norm 0.0222357
+patch d=2 side 0.015 generator 0.000224917 low norm 0.00560838
+patch d=3 side 0.12 generator 0.00168736 low norm 0.164219
+patch d=3 side 0.06 generator 0.000214723 low norm 0.025164
+patch d=3 side 0.03 generator 2.696e-05 low norm 0.0033157
+patch d=3 side 0.015 generator 3.37375e-06 low norm 0.000420007
+interval tests passed
+profile and squared-frequency bounds passed

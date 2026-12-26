@@ -1,0 +1,36 @@
+h=102     layers=     6 log10 B=    77.97 log10 L=    193.56 log10 width >=     -330.68
+h=103     layers=     6 log10 B=    79.77 log10 L=    195.37 log10 width >=     -336.17
+h=200     layers=    14 log10 B=   249.55 log10 L=    536.13 log10 width >=     -851.33
+h=500     layers=    37 log10 B=   772.74 log10 L=   1585.83 log10 width >=    -2428.77
+h=1000    layers=    73 log10 B=  1642.72 log10 L=   3334.81 log10 width >=    -5044.72
+h=1000000 layers= 49323 log10 B=1737098.71 log10 L=3474279.90 log10 width >= -5211472.72
+smallest ratios, each should be >=1
+  scalar upper bound               1.0798309538
+  tensor range                     2.90625
+  multiplier lower                 1
+  multiplier upper                 1.00697329951
+  survivor bound                   1.0323151519
+  remaining variance factor        1.00000001501
+  discard distant step             1.98722977346
+  retention in hierarchy           1.32672978852
+  empirical margin                 1.0000000015
+  inherited margin                 1.0000000025
+  samples, union bound exponent    7.80744918166
+  random growth exponent           1.25
+  prefix size                      7.81284405016
+  length B                         1.25000049897
+  r                                2.29929522142
+  alphabet                         2.0096191729
+  s*                               1.75000011428
+  levels                           13.2
+  final length                     1.62500024458
+  offsets through j=2              1.65901172538e+13
+  dyadic bin count                 1.73286860408
+  fresh-site dispersion            7.52918175337
+  fresh-site single                39.0625
+  subgroup T                       1250000
+  site length bound                3.97935041433
+  label triple counts              2.49999997161
+  small-coupling width mass        833.333333333
+  relative width constant          1.00067808164
+  length constant                  1.00415288351

@@ -1,0 +1,12 @@
+phase, tail, phase change 0.0 7.655738339719112e-06 0.0
+phase, tail, phase change 0.1 7.655731107994848e-06 3.3351698925857806e-09
+phase, tail, phase change 2.0 7.65368862667997e-06 5.615236797708368e-08
+phase, tail, phase change 3.141592653589793 7.652843406083987e-06 6.67311993228815e-08
+order, phase unitary error, local action error 4 1.854541909660368e-15 6.238486210592786e-08
+tested all shifts 0 8
+order, phase unitary error, local action error 5 3.87693349257958e-15 5.277351097974703e-08
+tested all shifts 0 10
+order, phase unitary error, local action error 9 1.3212534840567957e-14 5.44900535246622e-08
+tested all shifts 0 18
+transport checks passed
+lattice scale checks passed

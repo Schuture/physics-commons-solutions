@@ -1,0 +1,15 @@
+physical wavelength cell side at energy 1 1.5 exact length 2 pairs 15
+smooth mean square 0.156393 exact sphere power 0.133154
+  vector 0 modes 123 max sampled interval separation -0.2027538 nearest 0.004521948
+  vector 0 modes 257 max sampled interval separation -0.2027259 nearest 0.004338429
+  vector 1 modes 123 max sampled interval separation -0.0551736 nearest 0.001977741
+  vector 1 modes 257 max sampled interval separation -0.0551322 nearest 0.002026854
+binary mean square 0.533755 exact sphere power 0.338622
+  vector 0 modes 123 max sampled interval separation -0.1921435 nearest 0.0001263206
+  vector 0 modes 257 max sampled interval separation -0.1920721 nearest 0.0006234857
+  vector 1 modes 123 max sampled interval separation -0.0550288 nearest 0.0008092225
+  vector 1 modes 257 max sampled interval separation -0.0549826 nearest 0.0009015182
+  delta 0.4 directions 1875 max sampled cap mass / delta^4 0.06250
+  delta 0.25 directions 12288 max sampled cap mass / delta^4 0.06250
+  delta 0.16 directions 73243 max sampled cap mass / delta^4 0.06250
+PASS

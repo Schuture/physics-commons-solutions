@@ -1,0 +1,14 @@
+Power and number of gaps
+high test and antipodal powers pass
+normalized commutator powers pass
+angular multiplicities, scaled 137 705.6000 6.0335
+angular multiplicities, scaled 439 957.6000 5.9202
+angular multiplicities, scaled 925 934.2000 4.0077
+projection center, scaling and bin error pass
+overlap and Gram norm h=0.017 0.00027717 1.00051237
+overlap and Gram norm h=0.010 0.00012502 1.00023105
+shift identity error 1e-16, localized norm 0.990295
+localization, spacing, Cauchy-Schwarz pass
+variable resolution exponents pass
+angular partition and trace check 100 204 1
+angular partition and trace check 322 740 1

@@ -1,0 +1,6 @@
+numerical effective tensor
+ [[0.75 0.   0.  ]
+ [0.   0.91 0.  ]
+ [0.   0.   0.51]]
+claimed diag [0.75 0.91 0.51]
+max error 1.1e-16

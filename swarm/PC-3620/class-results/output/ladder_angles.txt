@@ -1,0 +1,49 @@
+M 4 gradient error 6.24e-10 Hessian rel error 2.109e-09 velocity error 5.088e-16
+M 12 gradient error 6.538e-10 Hessian rel error 4.896e-09 velocity error 3.212e-15
+M 50 gradient error 9.31e-10 Hessian rel error 3.271e-09 velocity error 9.875e-15
+M   8 mean gradient RMS 0.5487 median ||dphi/dy||/(2pi) 1.972 RMS(Q/g)/sqrtM 0.3784 relErr(trace approx) 0.6578 corr 0.8594
+  covariance length 2 rel error 0.5836 corr 0.8976
+  covariance length 4 rel error 0.5963 corr 0.8880
+  covariance length 8 rel error 0.5968 corr 0.8824
+  distance  1.. 1  k x rms H 0.12895
+  stress Q -0.832 ||A||/(2pi) 2.302 ||H||/(4pi^2 g) 3.583
+  stress Q 5.551e-17 ||A||/(2pi) 4.104 ||H||/(4pi^2 g) 2.466
+  stress Q -5.095e-17 ||A||/(2pi) 1.147 ||H||/(4pi^2 g) 1.961
+M  32 mean gradient RMS 0.5713 median ||dphi/dy||/(2pi) 2.286 RMS(Q/g)/sqrtM 0.4596 relErr(trace approx) 0.5354 corr 0.9033
+  covariance length 2 rel error 0.3699 corr 0.9496
+  covariance length 4 rel error 0.3242 corr 0.9581
+  covariance length 8 rel error 0.3265 corr 0.9575
+  covariance length 16 rel error 0.3554 corr 0.9511
+  distance  1.. 1  k x rms H 0.11432
+  distance  5.. 9  k x rms H 0.16583
+  distance 10..19  k x rms H 0.24325
+  stress Q -0.7092 ||A||/(2pi) 3.406 ||H||/(4pi^2 g) 7.844
+  stress Q 1.575e-15 ||A||/(2pi) 7.93 ||H||/(4pi^2 g) 4.946
+  stress Q -4.343e-17 ||A||/(2pi) 1.152 ||H||/(4pi^2 g) 4.139
+M 100 mean gradient RMS 0.5712 median ||dphi/dy||/(2pi) 2.481 RMS(Q/g)/sqrtM 0.4805 relErr(trace approx) 0.4601 corr 0.9284
+  covariance length 2 rel error 0.3090 corr 0.9647
+  covariance length 4 rel error 0.2305 corr 0.9807
+  covariance length 8 rel error 0.2096 corr 0.9838
+  covariance length 16 rel error 0.2076 corr 0.9834
+  distance  1.. 1  k x rms H 0.1072
+  distance  5.. 9  k x rms H 0.12721
+  distance 10..19  k x rms H 0.14932
+  distance 20..39  k x rms H 0.1985
+  distance 40..79  k x rms H 0.33535
+  stress Q -0.6863 ||A||/(2pi) 4.826 ||H||/(4pi^2 g) 15.75
+  stress Q -4.857e-15 ||A||/(2pi) 13.96 ||H||/(4pi^2 g) 9.19
+  stress Q -4.202e-17 ||A||/(2pi) 1.156 ||H||/(4pi^2 g) 7.41
+M 256 mean gradient RMS 0.5618 median ||dphi/dy||/(2pi) 2.652 RMS(Q/g)/sqrtM 0.4577 relErr(trace approx) 0.4174 corr 0.9297
+  covariance length 2 rel error 0.2685 corr 0.9707
+  covariance length 4 rel error 0.1886 corr 0.9852
+  covariance length 8 rel error 0.1713 corr 0.9865
+  covariance length 16 rel error 0.1676 corr 0.9866
+  distance  1.. 1  k x rms H 0.10632
+  distance  5.. 9  k x rms H 0.11801
+  distance 10..19  k x rms H 0.1244
+  distance 20..39  k x rms H 0.1479
+  distance 40..79  k x rms H 0.19337
+  stress Q -0.68 ||A||/(2pi) 6.51 ||H||/(4pi^2 g) 28.65
+  stress Q -3.331e-15 ||A||/(2pi) 22.47 ||H||/(4pi^2 g) 15.69
+  stress Q -4.164e-17 ||A||/(2pi) 1.16 ||H||/(4pi^2 g) 11.9
+PASS finite-difference checks

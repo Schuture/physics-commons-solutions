@@ -1,0 +1,14 @@
+delta 0.02 ar 4.5962  largest first, residual / eta^2 Xi^2, end displacement ratio [0.0204053 0.0205835 0.0143667 0.2313737]
+delta 0.001 ar 20.555  largest first, residual / eta^2 Xi^2, end displacement ratio [0.0116183 0.0115974 0.0138051 0.1739311]
+delta 0.0001 ar 65  largest first, residual / eta^2 Xi^2, end displacement ratio [0.0038335 0.0038344 0.0094495 0.2695827]
+ar 3 line second moments times ar 1.84677 2.37064 trilinear times ar 0.0280903 variable change error 3.322e-13
+ar 11 line second moments times ar 2.0166 3.3402 trilinear times ar 0.0295349 variable change error 5.8e-15
+ar 50 line second moments times ar 2.07671 3.62333 trilinear times ar 0.0294071 variable change error 5.855e-18
+ar 120 line second moments times ar 2.08702 3.67026 trilinear times ar 0.0294071 variable change error 2.629e-17
+ar 400 line second moments times ar 2.09217 3.69307 trilinear times ar 0.0294071 variable change error 4.499e-18
+r 64 stationary error * sqrt r 16.0027 nonoscillatory error ratio 214.05
+r 200 stationary error * sqrt r 14.3634 nonoscillatory error ratio 115.197
+r 400 stationary error * sqrt r 10.846 nonoscillatory error ratio 44.7511
+r 800 stationary error * sqrt r 7.79017 nonoscillatory error ratio 13.5913
+r 1600 stationary error * sqrt r 5.52901 nonoscillatory error ratio 1.77036
+PASS

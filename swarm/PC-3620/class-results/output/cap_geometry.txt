@@ -1,0 +1,14 @@
+side 0.002 worst area losses / side^3, collar / side^3, triangles [279.6  17.7   7. ]
+side 0.0005 worst area losses / side^3, collar / side^3, triangles [334.8  26.8   7. ]
+side 0.000125 worst area losses / side^3, collar / side^3, triangles [355.2  35.2   7. ]
+tip distance 1e-09 minimum height / squared distance 0.289675
+tip distance 1e-05 minimum height / squared distance 0.873531
+tip distance 0.015 minimum height / squared distance 88.0589
+tip distance 0.25 minimum height / squared distance 7.79764
+Q 1e-06 Lipschitz factors 1 .. 1 sampled area/(R0*height) <= 8.1143
+Q 0.002 Lipschitz factors 0.998 .. 1.002 sampled area/(R0*height) <= 8.1075
+Q 0.03 Lipschitz factors 0.9706 .. 1.031 sampled area/(R0*height) <= 8.0907
+Q 0.21 Lipschitz factors 0.8251 .. 1.269 sampled area/(R0*height) <= 8.0285
+Q 0.25 Lipschitz factors 0.7985 .. 1.338 sampled area/(R0*height) <= 8.0826
+velocity comparison six sum 0.341996 max weight norm 1.10463
+PASS

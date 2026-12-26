@@ -1,0 +1,42 @@
+uniform weighted row upper 0.941675
+within gap ratio bound 14.427181598670135
+left-adjacent product ratio bound 12.638966568272318
+Jacobian lift sup bound 30852483076.731445
+min M 554518.0 max log M/Y 9.54043738318219 max contrast ratio 0.6446559244192887
+m=  4 min nu/sqrt(E)=0.20895 max p sqrt(E)=10.419 min W sqrt(E)=1.1152 W variation=2.041 row bounds 0.14111 0.28673 lift norm 8.2812
+   integrated K derivative max error 5.573319583618286e-14 min d(K^2)/dE lower ratio 2.6627367595040305
+   min A*P 1.7538265234503398
+   independent arcsine partial-fraction identity err 2.6645352591003757e-15
+   pair lift finite difference error 1.1477305911222757e-10
+m=  4 min nu/sqrt(E)=0.20921 max p sqrt(E)=10.407 min W sqrt(E)=1.1153 W variation=2.034 row bounds 0.14075 0.28595 lift norm 8.282
+   T/M 15000.0 move/g 8.294836382427562e-05 max winding error 3.637978807091713e-12
+m=  5 min nu/sqrt(E)=0.20959 max p sqrt(E)=10.433 min W sqrt(E)=1.1098 W variation=2.0321 row bounds 0.15563 0.31504 lift norm 7.9012
+   integrated K derivative max error 4.241051954068098e-14 min d(K^2)/dE lower ratio 2.660095775904729
+   min A*P 1.7535981367190163
+   independent arcsine partial-fraction identity err 6.661338147750939e-16
+   pair lift finite difference error 1.6342305286798364e-10
+m=  5 min nu/sqrt(E)=0.20949 max p sqrt(E)=10.442 min W sqrt(E)=1.1097 W variation=2.0346 row bounds 0.15611 0.31605 lift norm 7.8997
+   T/M 15000.0 move/g 0.00010078505902344492 max winding error 4.3655745685100555e-11
+m= 12 min nu/sqrt(E)=0.21076 max p sqrt(E)=10.489 min W sqrt(E)=1.0919 W variation=2.0268 row bounds 0.18333 0.36907 lift norm 7.2032
+   integrated K derivative max error 6.872280522429719e-14 min d(K^2)/dE lower ratio 2.6898823021094413
+   min A*P 1.7724845803569114
+   independent arcsine partial-fraction identity err 7.549516567451064e-15
+   pair lift finite difference error 1.1540810529453438e-09
+m= 12 min nu/sqrt(E)=0.2106 max p sqrt(E)=10.497 min W sqrt(E)=1.0917 W variation=2.0282 row bounds 0.18332 0.36909 lift norm 7.2014
+   T/M 15000.0 move/g 0.0001031226376046468 max winding error 7.785274647176266e-10
+m= 24 min nu/sqrt(E)=0.21081 max p sqrt(E)=10.52 min W sqrt(E)=1.0823 W variation=2.0335 row bounds 0.19351 0.38904 lift norm 6.9973
+   integrated K derivative max error 9.792167077193881e-14 min d(K^2)/dE lower ratio 2.7100466929925338
+   pair lift finite difference error 3.1144243295422314e-09
+m= 24 min nu/sqrt(E)=0.21075 max p sqrt(E)=10.524 min W sqrt(E)=1.0823 W variation=2.0343 row bounds 0.19324 0.38848 lift norm 6.9969
+   T/M 15000.0 move/g 0.0001410799222495429 max winding error 3.536115400493145e-09
+m= 60 min nu/sqrt(E)=0.2112 max p sqrt(E)=10.52 min W sqrt(E)=1.0749 W variation=2.0284 row bounds 0.19931 0.40043 lift norm 6.8804
+   integrated K derivative max error 2.3148150063434514e-13 min d(K^2)/dE lower ratio 2.705882398450452
+   pair lift finite difference error 2.501802764953709e-08
+m= 60 min nu/sqrt(E)=0.21088 max p sqrt(E)=10.537 min W sqrt(E)=1.0748 W variation=2.0379 row bounds 0.19959 0.40099 lift norm 6.8793
+   T/M 15000.0 move/g 0.0001437715847704135 max winding error 1.2456439435482025e-08
+m=120 min nu/sqrt(E)=0.21103 max p sqrt(E)=10.536 min W sqrt(E)=1.0717 W variation=2.035 row bounds 0.20155 0.40484 lift norm 6.8422
+   integrated K derivative max error 4.028999356364693e-13 min d(K^2)/dE lower ratio 2.7205534154130953
+   pair lift finite difference error 1.0759312663033427e-07
+m=120 min nu/sqrt(E)=0.21107 max p sqrt(E)=10.531 min W sqrt(E)=1.072 W variation=2.0319 row bounds 0.20141 0.40456 lift norm 6.8435
+   T/M 15000.0 move/g 0.00015125158390300042 max winding error 5.878973752260208e-08
+PASS

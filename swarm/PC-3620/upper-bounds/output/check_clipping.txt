@@ -1,0 +1,31 @@
+N= 3 L= 120 L2(U) 0.68204 sup 1.46691 -> 1.22556, RMS edit 0.041698
+N= 5 L= 200 L2(U) 0.53913 sup 1.36473 -> 1.17308, RMS edit 0.025095
+N= 8 L= 320 L2(U) 0.43169 sup 1.27728 -> 1.12327, RMS edit 0.013096
+Bloch far kinetic tails                      n=    978 max ratio 0.0478281243
+Bloch perturbation elements                  n= 124224 max ratio 0.256619407
+Fourier derivative of cut                    n=   6400 max ratio 0.096461053
+Poincare recursion                           n=      3 max ratio 0.572389907
+Schur matrix bound                           n= 559871 max ratio 0.305915914
+averages of high-pass part                   n=      3 max ratio 0.363306594
+exceptional fraction                         n=      3 max ratio 0.467404023
+grid alignment                               n=     16 max ratio 2.04281037e-06
+high-pass spectral zero                      n=    183 max ratio 1.38951242e-06
+inverse of compression                       n=     12 max ratio 0.999999986
+local RMS derivative                         n=      3 max ratio 0.0195868515
+local count                                  n=     33 max ratio 0.05375
+low Schur difference                         n=     12 max ratio 0.0103397089
+low high split                               n=   6400 max ratio 0.755815112
+low momentum multiplication                  n=      3 max ratio 0.347630897
+low pass kernel L1                           n=      3 max ratio 0.297511144
+low pass kernel L2                           n=      3 max ratio 0.220237291
+moment bound                                 n=      3 max ratio 0.236468873
+period of divisor                            n=     16 max ratio 0.000397477546
+quadratic difference                         n=     12 max ratio 0.025852235
+resolvent weights                            n=     33 max ratio 0.00527417042
+sample eigenvalue separation                 n=   4057 max ratio 0.268826378
+smoothed derivative                          n=   6400 max ratio 0.0421452146
+sum of remainders                            n=     12 max ratio 2.9415973e-05
+trimming height                              n=   6400 max ratio 0.741735537
+weighted Schur bound                         n=     33 max ratio 0.127647771
+weighted inverse margin                      n=     33 max ratio 0.993614589
+PASS

@@ -1,0 +1,10 @@
+Witten b 0.15 errors d*d, intertwining, longitudinal, shear, co-closed [1.32235289e-14 3.64361319e-13 2.91949086e-13 3.03205892e-13
+ 5.24186350e-13]
+Witten b 0.007 errors d*d, intertwining, longitudinal, shear, co-closed [1.33585257e-14 3.60720645e-13 2.84848462e-13 2.57878800e-13
+ 5.27911049e-13]
+largest projection expansion ratio 0.9999999320607234
+K 16 max slow Fourier coefficient error/b^2 0.06032927  K*error/b^2 0.9652683
+K 64 max slow Fourier coefficient error/b^2 0.01511153  K*error/b^2 0.9671378
+K 256 max slow Fourier coefficient error/b^2 0.00377834  K*error/b^2 0.967255
+K 1024 max slow Fourier coefficient error/b^2 0.0009445921  K*error/b^2 0.9672624
+PASS

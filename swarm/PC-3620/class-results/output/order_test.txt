@@ -1,0 +1,25 @@
+dim=3 m=4 M=188 D from direction 4.4039 D0 376 sample rejection 0.0396 max relative order defect 1.54e-16
+  delta 0.00329 theta 0.5 majorant 0.1558 |tail|/bound 5.052e-09 |R|/bound 2.526e-09
+  delta 0.000658 theta 0.1 majorant 0.1558 |tail|/bound 5.054e-09 |R|/bound 2.528e-09
+  delta 4.51e-07 theta 0.5 majorant 0.001815 |tail|/bound 1.79e-24 |R|/bound 3.22e-15
+  delta 9.02e-08 theta 0.1 majorant 0.001815 |tail|/bound 1.79e-24 |R|/bound 1.682e-12
+  fixed delta=.008 residual sequence 5.43e-05 5.89e-07 5.32e-09 4.33e-11
+dim=3 m=4 M=188 D from direction 1 D0 376 sample rejection 0.0278 max relative order defect 1.52e-16
+  delta 0.0638 theta 0.5 majorant 0.3301 |tail|/bound 5.968e-06 |R|/bound 2.984e-06
+  delta 0.0128 theta 0.1 majorant 0.3301 |tail|/bound 5.926e-06 |R|/bound 2.963e-06
+  delta 4.51e-07 theta 0.5 majorant 0.0008612 |tail|/bound 1.481e-26 |R|/bound 1.84e-15
+  delta 9.02e-08 theta 0.1 majorant 0.0008612 |tail|/bound 1.481e-26 |R|/bound 2.064e-12
+  fixed delta=.008 residual sequence 8.89e-06 2.37e-08 8.6e-11 3.59e-13
+dim=3 m=3 M=90 D from direction 1 D0 180 sample rejection 0.0139 max relative order defect 1.72e-16
+  delta 0.0638 theta 0.5 majorant 0.4607 |tail|/bound 0.001624 |R|/bound 0.0008122
+  delta 0.0128 theta 0.1 majorant 0.4607 |tail|/bound 0.001612 |R|/bound 0.0008062
+  delta 1.97e-06 theta 0.5 majorant 0.002415 |tail|/bound 4.733e-17 |R|/bound 8.593e-16
+  delta 3.94e-07 theta 0.1 majorant 0.002415 |tail|/bound 4.733e-17 |R|/bound 1.295e-13
+  fixed delta=.008 residual sequence 2.94e-05 1.69e-07 1.56e-09
+dim=2 m=5 M=90 D from direction 1.6395 D0 32400 sample rejection 0.0000 max relative order defect 1.36e-16
+  delta 0.0314 theta 0.5 majorant 0.4206 |tail|/bound 6.915e-06 |R|/bound 3.457e-06
+  delta 0.00628 theta 0.1 majorant 0.4206 |tail|/bound 6.849e-06 |R|/bound 3.424e-06
+  delta 8.05e-11 theta 0.5 majorant 2.055e-05 |tail|/bound 7.519e-49 |R|/bound 5.121e-15
+  delta 1.61e-11 theta 0.1 majorant 2.055e-05 |tail|/bound 7.519e-49 |R|/bound 1.006e-11
+  fixed delta=.008 residual sequence 5.02e-05 3.07e-07 4.67e-09 4.16e-11 6.78e-13
+PASS

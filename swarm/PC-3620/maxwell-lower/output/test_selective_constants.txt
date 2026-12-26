@@ -1,0 +1,29 @@
+power reserve                           1.08573512
+K                                       1
+r                                       1.01980027
+J bound                                 40.1549309
+offset levels                           1
+length L                                1.24695382
+sampling duty                           1
+site reserve                            2.97486098
+product T ratio                         8.2
+packing                                 3.98053184
+smoothing cutoff length                 15258789.1
+step derivative                         100
+homological inverse                     100
+carrier contraction                     490196.078
+residual gain                           2.76309575
+slow contraction                        1e+20
+complex phase residue                   10000
+inactive length reserve                 1.04177388
+carrier count per sweep                 2.35278279
+carrier length logarithmic cost         2.64894639
+offset jumps                            1.21496287
+growth exponent active                  2000000
+growth exponent inactive                2e+11
+grids near min physical momentum        62500
+two-point derivative loss               1.19537117
+LLL triple margin                       1.9795447
+LLL pair margin                         1.56168662
+Rolle roots                             3.91202301e+12
+Floquet expansion                       5.98516997

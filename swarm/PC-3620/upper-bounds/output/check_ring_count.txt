@@ -1,0 +1,16 @@
+C-derivatives                        n=      9 max ratio=1.793662034e-43
+double gate transfer directions      n=   5253 max ratio=0.2503332008
+fixed fraction aperture              n=      9 max ratio=0.0005950927734
+high free tail                       n=     64 max ratio=0.6166803005
+integrated norm estimate             n=    200 max ratio=1.288813023e-05
+localized difference                 n=2250000 max ratio=0.07504314468
+localized row                        n=  12000 max ratio=0.009380393085
+low free tail                        n=     96 max ratio=0.897887644
+resolvent at short times             n=     12 max ratio=0.9999850004
+root resolvent integral              n=     12 max ratio=0.436462856
+scale constraint                     n=    200 max ratio=0.25
+small commutators                    n=      9 max ratio=7.438659668e-05
+truncated logarithm                  n=     96 max ratio=0.3380936438
+truncated weighted sum               n=     96 max ratio=0.7048458623
+upper resolvent integral             n=     12 max ratio=0.74999685
+PASS

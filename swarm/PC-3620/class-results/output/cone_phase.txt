@@ -1,0 +1,11 @@
+phase |Im|max 5902.234 |Re|max/delta 0.0829552 |gradient|max/delta 0.143641 residual identity 4.24e-21
+angular differential order 1 gradient divided by m! delta 0.1288
+angular differential order 2 gradient divided by m! delta 0.1314
+angular differential order 4 gradient divided by m! delta 0.1499
+angular differential order 8 gradient divided by m! delta 0.255
+angular differential order 12 gradient divided by m! delta 0.4718
+radial differences / delta [0.30927 0.1315 ] max anchored phase errors [0.005364 0.005364 0.005361 0.005268 0.005165]
+radial differences / delta [-0.10734  0.67687] max anchored phase errors [0.00693  0.00693  0.006942 0.007391 0.008008]
+radial differences / delta [ 0.25646 -0.0263 ] max anchored phase errors [0.002801 0.002801 0.002797 0.002642 0.002447]
+radial differences / delta [ 0.19694 -0.75985] max anchored phase errors [0.00685  0.00685  0.006864 0.00741  0.008155]
+PASS

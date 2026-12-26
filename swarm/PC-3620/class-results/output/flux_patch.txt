@@ -1,0 +1,8 @@
+directions 63 kept 0.967 union lower 0.4999999999999999
+min max axis height 0.02655170843527779
+d 0.0 endpoint flux/chi 1.9999999999999996
+d 0.001 endpoint flux/chi 1.999999406357524
+d 0.008 endpoint flux/chi 1.9999624801814686
+d 0.016 endpoint flux/chi 1.9998520057056075
+cutoff integral / R^3 0.19985042559692343
+PASS

@@ -1,0 +1,56 @@
+# Report on weak-contrast spectral gaps
+
+## Results [proved]
+
+The main result is a uniform upper bound with explicit constants for all \(0<\delta\le1/2\), with widths measured in \(\lambda\).
+    
+| Problem | Upper bound for any lattice and medium | Lower bound for the supremum |
+|---|---|---|
+| Scalar in 3D | \(\min(64\delta^{3/2},2^{410}\delta^{5/3})\) | \(c\delta^2/(1+\ln\ln(2/\delta))\) |
+| Maxwell | \(\min(23\delta^{3/2},2^{410}\delta^{5/3})\) | \(c\delta^{12}/\ln^{3500}(2/\delta)\) |
+| Scalar in 2D | \(2^{78}\delta^{4/3}\) | \(c\delta^2/(1+\ln\ln(2/\delta))\) |
+
+Here \(c>0\) denotes existential constants. An explicit lower bound in both scalar cases is \(2^{-22}\delta^2/\ln(2/\delta)\). The large constants in the best powers are bounds for a proof, with little numerical value at ordinary contrasts. The strongest common proof is [uniform.md](uniform.md), using the setup in [NOTES.md](NOTES.md) §§1–3. The shorter 3D argument in NOTES.md is independent of the stronger estimates. The [angular averaging refinement](rotated.md) gives the constants in the table for the \(3/2\) bounds and improves them to 26 and 10 when \(\delta\le10^{-8}\). For the smaller constant in 2D use [planar_sharp.md](planar_sharp.md) with the stated sections of [planar.md](planar.md). The scalar construction is in [comb.md](comb.md) with [exact period tuning](periods.md) and [trimming the potential](trim.md), and the vector one in [mirrors.md](mirrors.md). The normalization and cell sizes in midgap wavelengths are given in those files. The Maxwell example can use a cubic cell of side \(O(\delta^{-8}\ln^{3100}(2/\delta))\) in those units.
+
+The main proof uses a model with linear dependence on one momentum coordinate. It has exactly calculable integrated spectral counts. Comparing two transverse evolutions permits estimation of interactions between sectors in two different norms, controlling large singular values by their first power. The critical evolution time is proportional to \(\delta^{-4/3}\). The step I would check first in the long proof is the translation argument of (R19)–(R21), particularly the use of a fixed domain for the kernel generator and the passage from fixed to moving sources. Equations (R15)–(R18) compare the full products before restriction to a window.
+
+In [local.md](local.md) I use the same powers to get spectral concentration on any sufficiently large cube. The side needed is of order the reciprocal of the upper bound in normalized units, and the magnetic trial vectors are compactly supported and divergence-free. This gives a bound \(2^{434}\delta^\nu\), with \(\nu=5/3\) or \(4/3\) as above, also if periodicity is dropped.
+
+For scalar separable media [separable.md](separable.md) gives a square upper bound, so that the power in this subclass is determined. The scalar examples can have cell side at most \(C\delta^{-2}(1+\ln\ln(2/\delta))\) midgap wavelengths. For the explicit single-logarithm lower bound the side can be taken at most \(2^{74}\delta^{-2}\ln(2/\delta)\). I prove that in the fully separated class each factor period must be at least \(2^{-15}\delta^{-2}\) in these units at any gap for \(0<\delta\le1/96\). Thus the required cell length also has the optimal power in this class. For both 3D problems a [directional estimate](anisotropic.md) gives \(12/7\) up to logarithms when all frequencies below a fixed cutoff lie in a plane. The higher frequencies are unrestricted. The [quadratic pencil argument](quadratic.md) proves \(\sum w^2\le2^{95}\delta^2\log_2^2(2/\delta)\) for gaps with midpoints in any one octave in all three problems. The [3D parity test](parity.md) compares determinant signs at the four inversion-fixed points of a slice. For both 3D problems it gives power \(11/6\) for separated backscattering gratings as in (Pf13), strengthened to \(15/8\) by [counting pairs on circles](circles.md), and a square bound with the annulus mass hypothesis of (Pf15), allowing slow frequencies up to \(e\) in both. Other improvements under Fourier support or mass hypotheses and a planar determinant obstruction are linked from the reading guide in NOTES.md.
+
+The [Fourier coefficients of the occupied count](index.md) also give a necessary length for every nonzero period, \(2^{-500}\delta^{-5/6}\) in 3D or \(2^{-500}\delta^{-8/9}\) in 2D midgap wavelengths at \(\delta\le2^{-2000}\). The planar index is at least \(2^{-1600}\delta^{-16/9}\), with the [annulus argument](index_2d.md) giving \(2^{-2800}\delta^{-9/5}\log_2^{-64}(2/\delta)\) for \(\delta\le2^{-12000}\). There is a square width estimate up to logarithms with a missing annulus of backscattering vectors, in both [2D](index_2d.md) and [3D](transport.md). In both 3D problems the [sparsity refinement](sparse.md) gives index at least \(2^{-3000}\delta^{-78/31}\log_2^{-72}(2/\delta)\) for \(\delta\le2^{-12000}\). A further [count of pairs of nearly tangent vectors](lines.md) gives \(2^{-15000}\delta^{-73/29}\log_2^{-288}(2/\delta)\) for \(\delta\le2^{-100000}\). These estimates require only a positive gap, independently of its size. They apply to arbitrary lattice shapes. They do not determine the optimal index.
+
+## Limits and negative results
+
+**Refuted.** The strong weighted singular count specified precisely in [obstruction.md](obstruction.md) fails for every power strictly between \(5/3\) and 2 and also at 2. Equations (O1)–(O16) are the proof certificate. This applies also to the full slow-background weight specified in §6 there. Its large count can come from a small proportion of directions over a comparatively wide range of axial momenta.
+
+**Refuted.** The [planar spectral-count construction](density.md) shows that for any \(q>4/3\) the integrated count in a window of radius \(\delta^q\) need not be bounded below by a positive constant times its width. In these examples the winding estimate still forces spectrum deep in the window when \(q<3/2\). This is a separate limitation of the method, even when counting the actual operator. A [quantitative winding estimate](charge.md) gives a lower count of order \(t^4/\delta^3\) for transfers of length at most \(\sqrt\delta\) or at least \(2-\delta\), for \(2^{70}\delta^{3/2}\le t\le\delta\) and \(\delta\le2^{-200}\). It also controls the cost of intermediate transfers. For the separated ring of (V2) it gives a count of order at least \(t\) whenever \(t=\kappa r^2\) with \(0<\kappa\le1\) fixed and \(r\) sufficiently small, with a constant depending on \(\kappa\).
+
+**Open here.** I do not get a square uniform upper bound in either 3D problem or a construction with true gaps larger than square order. The planar power \(4/3\) is an upper bound only. The obstruction to a method supplies no such gap. See the individual proofs for unsuccessful approaches and numerical stress tests. None of the results is claimed to be refereed or a priority claim.
+
+## Reproduction [numerical]
+
+Read the proof files in place. From the task root run the following with Python 3, NumPy and SciPy.
+
+~~~bash
+set -e
+python3 check.py submission
+export PYTHONDONTWRITEBYTECODE=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 OMP_NUM_THREADS=1
+mkdir -p .tmp/rerun
+for f in submission/scripts/*.py
+do
+    out=$(basename "$f" .py).txt
+    python3 "$f" > ".tmp/rerun/$out"
+    diff -u "submission/output/$out" ".tmp/rerun/$out"
+done
+~~~
+
+The checker confirms format only. I reran the 51 test scripts and the separate exploratory cutoff search. All 52 outputs matched the recorded files byte for byte with Python 3.10.19, NumPy 2.2.6 and SciPy 1.15.3. Some tests cover intermediate estimates from earlier versions of the argument. The exploratory script uses preliminary objectives to choose parameters. The fixed choices used in the proof are checked by check_rotated.py. Small differences in last digits of numerical linear algebra or quadrature are possible. The tests use small models. In particular no numerical calculation here verifies a continuum gap in a general medium.
+
+## Sources and tools
+
+I used the freeze date 2026-12-24. The only outside theorem source used for background results is K. Pankrashkin, [Spectral theory of differential operators, Oldenburg 2022 lectures](https://uol.de/f/5/inst/mathe/personen/konstantin.pankrashkin/spec22/spectral-2022-lectures.pdf), opened and checked by theorem number. The list is in NOTES.md §6. The other analytic arguments, including the finite-gap identities used here, are given in the submission.
+
+I consulted the supplied statement, heuristics, existence proof guide and review, seed summary, independent review and citation check and the supplied attempts A through D. I used the ideas of B §5b for first-order propagation, C §§1 and 5.2 for weighted counts and the sum rule, B Lemma F for the finite-gap equations, and B §§3.1–3.2, 3.5 and 3.9 for tensor separation, lamination, a representation of transfer matrices and counting. The corresponding arguments are proved in the submission. The citation check in the seed, §2.1 [U], credits the earlier [user8485720 manuscript](https://github.com/user8485720/maxwell-bethe-sommerfeld) for the separation idea. No claim in the seed is assumed as a theorem. I do not rely on the cited existence proof, the estimates of Maiwald et al. or the conjecture discussed by Itin.
+
+Web searches provided background leads only, apart from the operator reference above. Search results and previews included material on [periodic operators](https://www.math.lsu.edu/~shipman/courses/17A-7384/Kuchment2016.pdf), [multilinear estimates](https://sites.math.washington.edu/~hart/research/multilin.pdf), [high-energy questions](https://arxiv.org/abs/1004.2939), [spectral estimates](https://arxiv.org/abs/1108.4246), [positive density](https://arxiv.org/abs/1310.0603), [Hill operators](https://epubs.siam.org/doi/10.1137/0518003), [inverse theory](https://arxiv.org/abs/1309.1751), [finite-gap operators](https://arxiv.org/abs/1903.01778), [dispersive estimates](https://arxiv.org/abs/1607.03072), [Lyapunov functions](https://www3.math.tu-berlin.de/numerik/mt/trunk/abstracts5/korotyaev.pdf) and [two-dimensional equations](https://homepage.mi-ras.ru/~snovikov/91.pdf). Other search leads included [arXiv math/0508568](https://arxiv.org/abs/math/0508568), [arXiv 1404.2817](https://arxiv.org/abs/1404.2817), [arXiv 1306.1309](https://arxiv.org/abs/1306.1309), [Yafaev](https://nms.kcl.ac.uk/alexander.pushnitski/scattering/yafaev.pdf), [AHL 184](https://ahl.centre-mersenne.org/item/10.5802/ahl.184.pdf), [Annals 203](https://annals.math.princeton.edu/2026/203-2/p01) and [Krichever](https://www.math.columbia.edu/department/krichever/pdfs/1985-1989/1989-STOTPOAIA0.pdf). I also looked at search results on discrepancy and vector balancing, including [arXiv 2408.13756](https://arxiv.org/abs/2408.13756), [arXiv 1611.01805](https://arxiv.org/abs/1611.01805), [arXiv 1002.2259](https://arxiv.org/abs/1002.2259), [the Toronto notes](https://www.cs.toronto.edu/~anikolov/Files/Discrepancy.pdf) and [a CWI manuscript](https://homepages.cwi.nl/~dadush/papers/vectorbalancing.pdf). I used no theorem from this search list. Tools included the web search and PDF reader, shell and text processing tools, Python with NumPy and SciPy, and the supplied format checker.

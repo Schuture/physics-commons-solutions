@@ -1,0 +1,33 @@
+N 3 v/ell range 0.3617134299687383 0.4575193804072139 qD/v max 13.983602944284556 peak identity quadrature error 1.3574637378443999e-05
+  error p' on imaginary momentum axis 1.354472090042691e-14 deviation / log bound 1.075433537227429
+  peak derivative identity error 3.3306690738754696e-16
+  negative contribution vs log(2i)/i, geometric and actual 165.3176646028319 0.5165400864806109
+  column sum contour error 1.7763568394002505e-14 B inverse 1-norm 1.3542106952024984
+  D_i sqrt(iq) range 5.058056984298115 6.316548376562008 max/kernel 1.0 kernel norm 1.982980646674146
+  max normalized column l2, trace remainder, closed walk ratio, log MGF remainder 0.4065546909387116 0.26567506879092456 0.2887779085637106 0.09042703638094272
+  endpoint difference margin times q 2.232129380810517 two-endpoint right inverse inf norm 10.38539665269855
+  two-endpoint inverse residual 8.659333245884225e-15
+N 8 v/ell range 0.33484148944835146 0.47314157486545527 qD/v max 13.835265307507502 peak identity quadrature error 2.349040473692554e-06
+  error p' on imaginary momentum axis 6.52811138479592e-14 deviation / log bound 1.132592380124428
+  peak derivative identity error 7.882583474838611e-15
+  negative contribution vs log(2i)/i, geometric and actual 173.3918171172894 0.6737975704700553
+  column sum contour error 4.796163466380676e-14 B inverse 1-norm 1.5766337576667755
+  D_i sqrt(iq) range 4.632620842478917 6.481970124555934 max/kernel 1.0 kernel norm 3.382714135227485
+  max normalized column l2, trace remainder, closed walk ratio, log MGF remainder 0.457487072691451 0.23524282973377253 0.13311101175183127 0.04113115319991851
+  endpoint difference margin times q 1.4523760728066586 two-endpoint right inverse inf norm 12.25775100414344
+N 24 v/ell range 0.318921678248262 0.4771390494001321 qD/v max 13.77272421591562 peak identity quadrature error 1.3059592835762412e-06
+  error p' on imaginary momentum axis 2.2071233729548112e-13 deviation / log bound 1.138417686288471
+  peak derivative identity error 1.219024881038422e-13
+  negative contribution vs log(2i)/i, geometric and actual 167.81811872599613 0.9324380463804689
+  column sum contour error 1.8474111129762605e-13 B inverse 1-norm 1.6658320060166907
+  D_i sqrt(iq) range 4.392420320990288 6.545769493589765 max/kernel 1.0 kernel norm 5.365883441267129
+  max normalized column l2, trace remainder, closed walk ratio, log MGF remainder 0.5628354863162593 0.24450365324608886 0.06517500012605357 0.02621545450686584
+  endpoint difference margin times q 1.1427874953673332 two-endpoint right inverse inf norm 13.034905198670808
+N 64 v/ell range 0.313223781713079 0.4768695053274683 qD/v max 13.742514275454171 peak identity quadrature error 7.257946132502302e-07
+  error p' on imaginary momentum axis 1.0111911308285926e-12 deviation / log bound 1.0914339687386785
+  peak derivative identity error 9.543477119677846e-13
+  negative contribution vs log(2i)/i, geometric and actual 171.85845172390324 1.472606871193151
+  column sum contour error 4.973799150320701e-13 B inverse 1-norm 1.687575595843889
+  D_i sqrt(iq) range 4.30448229160373 6.541743123125529 max/kernel 1.0 kernel norm 7.323064961923828
+  max normalized column l2, trace remainder, closed walk ratio, log MGF remainder 0.6290303231206177 0.2576511868390613 0.03915642763410686 0.018299203466198226
+  endpoint difference margin times q 1.0467908145436633 two-endpoint right inverse inf norm 13.121820763746964

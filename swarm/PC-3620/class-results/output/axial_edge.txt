@@ -1,0 +1,8 @@
+d 0.005 sign -1 min velocity 1.58 secant error 0.136 integral/(pi*s) 0.3277
+d 0.005 sign 1 min velocity 1.48 secant error 0.136 integral/(pi*s) 0.3274
+d 0.05 sign -1 min velocity 1.5793 secant error 0.136 integral/(pi*s) 0.3276
+d 0.05 sign 1 min velocity 1.4794 secant error 0.136 integral/(pi*s) 0.3274
+near-projector leakage 1.649e-05 bound 0.0004
+PASS
+single reconstruction error 0.01202 iterated 2.268e-16 graph 1.671e-05
+PASS nested reconstruction

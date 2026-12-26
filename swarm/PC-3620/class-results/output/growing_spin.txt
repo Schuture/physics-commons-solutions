@@ -1,0 +1,16 @@
+R 12 cut coefficient 0.1 residual/d, anti/d, primitive 0.13138 0.11959 0.30252
+ scaled B, DB, D2B and longitudinal 0.01999 0.1984 0.2436 0.1068
+ scaled derivatives, G error, |E-z| and residual 0.0029489 8.0101e-05 0.0241 0.0018558 0.032951
+R 16 cut coefficient 0.1 residual/d, anti/d, primitive 0.13006 0.11831 0.3018
+ scaled B, DB, D2B and longitudinal 0.01483 0.1499 0.1838 0.0804
+ scaled derivatives, G error, |E-z| and residual 0.0061102 3.2597e-05 0.03554 0.0027533 0.060384
+R 20 cut coefficient 0.1 residual/d, anti/d, primitive 0.12946 0.11773 0.30146
+ scaled B, DB, D2B and longitudinal 0.0118 0.1203 0.1475 0.06443
+ scaled derivatives, G error, |E-z| and residual 0.0027894 6.1501e-05 0.077446 0.0024747 0.11936
+R 30 cut coefficient 0.1 residual/d, anti/d, primitive 0.12886 0.11716 0.30113
+ scaled B, DB, D2B and longitudinal 0.007826 0.08046 0.09861 0.04304
+ scaled derivatives, G error, |E-z| and residual 0.0023702 2.8351e-05 0.037557 0.00078322 0.081072
+R 400 cut coefficient 1e-06 residual/d, anti/d, primitive 0.1284 0.11671 0.30087
+ scaled B, DB, D2B and longitudinal 58.45 0.006051 0.007413 0.003233
+ scaled derivatives, G error, |E-z| and residual 0.00028091 2.6769e-10 35.516 0.1047 7.8126
+PASS

@@ -1,0 +1,9 @@
+axial modulus 0.149 largest norm ratio 22.52484925994108
+axial modulus 0.15 largest norm ratio 22.223320142682443
+axial modulus 0.2 largest norm ratio 12.502476981173398
+axial modulus 0.3 largest norm ratio 5.555972152395305
+axial modulus 0.5 largest norm ratio 2.0000310478392045
+axial modulus 0.7 largest norm ratio 1.0204103327843388
+axial modulus 0.86 largest norm ratio 0.7801426174673491
+same-sign divided differences agree
+weighted inversion margin 0.0004833333333333911

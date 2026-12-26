@@ -1,0 +1,12 @@
+m=2 P=400 R=10 n=[ 69 119] dVelocity=0.0077345 closure residual=8.01e-09
+max angle and trace errors, bound: 0.08865051834436599 0.030579637655936548 19.800337206556264
+  midpoint steps 10000, sup|W|=0.79999, min log|tr|=1.1679, samples in bands=0/132
+  midpoint steps 20000, sup|W|=0.79999, min log|tr|=1.389, samples in bands=0/132
+m=3 P=640 R=16 n=[ 86 150 194] dVelocity=0.003198 closure residual=3.48e-08
+max angle and trace errors, bound: 0.05950094784134308 0.01288848796945935 66.31466862820861
+  midpoint steps 16000, sup|W|=0.6996, min log|tr|=10.958, samples in bands=0/193
+  midpoint steps 32000, sup|W|=0.69964, min log|tr|=10.99, samples in bands=0/193
+m=4 P=960 R=20 n=[109 191 248 294] dVelocity=0.0030611 closure residual=1.02e-07
+max angle and trace errors, bound: 0.08784278562029613 0.02187068980629609 250.7626670102036
+  midpoint steps 24000, sup|W|=0.67183, min log|tr|=3.3834, samples in bands=0/254
+  midpoint steps 48000, sup|W|=0.67187, min log|tr|=3.4632, samples in bands=0/254

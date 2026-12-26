@@ -1,0 +1,21 @@
+N 4 shell deviation/s 0.2056 nearest other/s 929.2
+N 4 shell deviation/s 0.2043 nearest other/s 1.8742e+08
+N 11 shell deviation/s 0.2061 nearest other/s 970.86
+N 11 shell deviation/s 0.207 nearest other/s 1.9592e+08
+N 37 shell deviation/s 0.208 nearest other/s 976.36
+N 37 shell deviation/s 0.2083 nearest other/s 1.9705e+08
+N 120 shell deviation/s 0.2087 nearest other/s 977.04
+N 120 shell deviation/s 0.2097 nearest other/s 1.9718e+08
+delta 0.1 lowest/delta -7.81e-18 tail 1.35e-22 residual/delta 1.7e-16
+delta 0.01 lowest/delta 2.551e-18 tail 4.4e-33 residual/delta 1.14e-16
+delta 0.001 lowest/delta 1.062e-17 tail 0 residual/delta 1.41e-16
+delta 1e-05 lowest/delta -1.114e-17 tail 0 residual/delta 1.43e-16
+s 0.01 overlap/s^1.5 1.33068
+s 0.0001 overlap/s^1.5 1.33331
+s 1e-06 overlap/s^1.5 1.33333
+clipping N 8 average cost 4.2071e-06 high share 0.94484
+clipping N 65 average cost 0.0003068 high share 0.98456
+clipping N 210 average cost 0.00025521 high share 0.99595
+rank lower bound 56.521 measured at 1/4 80
+asymptotic constants PASS
+PASS

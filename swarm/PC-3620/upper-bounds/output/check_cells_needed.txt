@@ -1,0 +1,15 @@
+both neighborhoods inside unit energy           n=   2000 max ratio 0.869965278
+common energy length                            n=      1 max ratio 0.95663118
+different spectral gaps and ranks               n=      4 max ratio 0.907944515
+fibre free lower                                n=  16000 max ratio 1
+fibre free upper                                n=  16000 max ratio 1
+gap index lower volume                          n=   4000 max ratio 0.675237237
+gap index upper volume                          n=   4000 max ratio 0.961912373
+normalized trace volume                         n=      4 max ratio 0.50029863
+one factor count by covering                    n=    400 max ratio 0.835331477
+one-dimensional label average                   n=   2000 max ratio 0.50259742
+projected area lower                            n=   2000 max ratio 0.848524306
+proximity to endpoints of both spectra          n= 600000 max ratio 0.999996247
+two-dimensional label average                   n=   2000 max ratio 0.793579394
+weight quadrature                               n=      1 max ratio 0.00702976184
+PASS

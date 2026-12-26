@@ -1,0 +1,49 @@
+  plane       one A  1.0 J  0 m  4 n/steps  12 av.mass 1.0000 arc(.01) 0.4685 arc(.1) 0.7081 maxMoment1-8 0.8573
+  plane       one A  1.0 J  0 m  5 n/steps  18 av.mass 1.0000 arc(.01) 0.4685 arc(.1) 0.7081 maxMoment1-8 0.8573
+floquet       one A  1.0 J  0 m  5 n/steps 384 av.mass 1.0000 arc(.01) 0.4685 arc(.1) 0.7081 maxMoment1-8 0.8573
+floquet       one A  1.0 J  0 m  8 n/steps 192 av.mass 1.0000 arc(.01) 0.4685 arc(.1) 0.7081 maxMoment1-8 0.8573
+floquet       one A  1.0 J  0 m 16 n/steps 384 av.mass 1.0000 arc(.01) 0.4685 arc(.1) 0.7081 maxMoment1-8 0.8573
+  plane       one A  6.0 J  0 m  4 n/steps  12 av.mass 1.0000 arc(.01) 0.4301 arc(.1) 0.7220 maxMoment1-8 0.7052
+  plane       one A  6.0 J  0 m  5 n/steps  18 av.mass 1.0000 arc(.01) 0.4283 arc(.1) 0.7206 maxMoment1-8 0.7111
+floquet       one A  6.0 J  0 m  5 n/steps 384 av.mass 1.0000 arc(.01) 0.4283 arc(.1) 0.7206 maxMoment1-8 0.7110
+floquet       one A  6.0 J  0 m  8 n/steps 192 av.mass 1.0000 arc(.01) 0.4282 arc(.1) 0.7206 maxMoment1-8 0.7111
+floquet       one A  6.0 J  0 m 16 n/steps 384 av.mass 1.0000 arc(.01) 0.4283 arc(.1) 0.7206 maxMoment1-8 0.7111
+  plane     focus A  1.0 J  5 m  4 n/steps  12 av.mass 1.0011 arc(.01) 0.0578 arc(.1) 0.1967 maxMoment1-8 0.2823
+  plane     focus A  1.0 J  5 m  5 n/steps  18 av.mass 1.0002 arc(.01) 0.0648 arc(.1) 0.1817 maxMoment1-8 0.2818
+floquet     focus A  1.0 J  5 m  5 n/steps 384 av.mass 1.0000 arc(.01) 0.0588 arc(.1) 0.1816 maxMoment1-8 0.2816
+floquet     focus A  1.0 J  5 m  8 n/steps 192 av.mass 1.0000 arc(.01) 0.0564 arc(.1) 0.1926 maxMoment1-8 0.2816
+floquet     focus A  1.0 J  5 m 16 n/steps 384 av.mass 1.0000 arc(.01) 0.0564 arc(.1) 0.1927 maxMoment1-8 0.2816
+  plane     focus A  6.0 J  5 m  4 n/steps  12 av.mass 0.8583 arc(.01) 0.1667 arc(.1) 0.4167 maxMoment1-8 0.4437
+  plane     focus A  6.0 J  5 m  5 n/steps  18 av.mass 1.0167 arc(.01) 0.0702 arc(.1) 0.2784 maxMoment1-8 0.2846
+floquet     focus A  6.0 J  5 m  5 n/steps 384 av.mass 1.0000 arc(.01) 0.1431 arc(.1) 0.2691 maxMoment1-8 0.2781
+floquet     focus A  6.0 J  5 m  8 n/steps 192 av.mass 1.0000 arc(.01) 0.0721 arc(.1) 0.3334 maxMoment1-8 0.3236
+floquet     focus A  6.0 J  5 m 16 n/steps 384 av.mass 1.0000 arc(.01) 0.0506 arc(.1) 0.2443 maxMoment1-8 0.2341
+  plane     chirp A  1.0 J  5 m  4 n/steps  12 av.mass 1.0017 arc(.01) 0.0561 arc(.1) 0.1859 maxMoment1-8 0.2533
+  plane     chirp A  1.0 J  5 m  5 n/steps  18 av.mass 1.0003 arc(.01) 0.0546 arc(.1) 0.1954 maxMoment1-8 0.2529
+floquet     chirp A  1.0 J  5 m  5 n/steps 384 av.mass 1.0000 arc(.01) 0.0571 arc(.1) 0.1957 maxMoment1-8 0.2528
+floquet     chirp A  1.0 J  5 m  8 n/steps 192 av.mass 1.0000 arc(.01) 0.0608 arc(.1) 0.2013 maxMoment1-8 0.2528
+floquet     chirp A  1.0 J  5 m 16 n/steps 384 av.mass 1.0000 arc(.01) 0.0608 arc(.1) 0.2013 maxMoment1-8 0.2528
+  plane     chirp A  6.0 J  5 m  4 n/steps  12 av.mass 0.9177 arc(.01) 0.0828 arc(.1) 0.2346 maxMoment1-8 0.2481
+  plane     chirp A  6.0 J  5 m  5 n/steps  18 av.mass 0.9774 arc(.01) 0.0415 arc(.1) 0.1627 maxMoment1-8 0.1316
+floquet     chirp A  6.0 J  5 m  5 n/steps 384 av.mass 1.0000 arc(.01) 0.0852 arc(.1) 0.2282 maxMoment1-8 0.2256
+floquet     chirp A  6.0 J  5 m  8 n/steps 192 av.mass 1.0000 arc(.01) 0.0463 arc(.1) 0.1490 maxMoment1-8 0.1806
+floquet     chirp A  6.0 J  5 m 16 n/steps 384 av.mass 1.0000 arc(.01) 0.0292 arc(.1) 0.1595 maxMoment1-8 0.1411
+  plane quadratic A  1.0 J  5 m  4 n/steps  12 av.mass 1.0011 arc(.01) 0.0568 arc(.1) 0.1849 maxMoment1-8 0.1555
+  plane quadratic A  1.0 J  5 m  5 n/steps  18 av.mass 1.0003 arc(.01) 0.0615 arc(.1) 0.2105 maxMoment1-8 0.1564
+floquet quadratic A  1.0 J  5 m  5 n/steps 384 av.mass 1.0000 arc(.01) 0.0610 arc(.1) 0.2104 maxMoment1-8 0.1568
+floquet quadratic A  1.0 J  5 m  8 n/steps 192 av.mass 1.0000 arc(.01) 0.0402 arc(.1) 0.1915 maxMoment1-8 0.1568
+floquet quadratic A  1.0 J  5 m 16 n/steps 384 av.mass 1.0000 arc(.01) 0.0402 arc(.1) 0.1915 maxMoment1-8 0.1568
+  plane quadratic A  6.0 J  5 m  4 n/steps  12 av.mass 0.8522 arc(.01) 0.1141 arc(.1) 0.2648 maxMoment1-8 0.4083
+  plane quadratic A  6.0 J  5 m  5 n/steps  18 av.mass 1.0305 arc(.01) 0.0711 arc(.1) 0.1901 maxMoment1-8 0.1492
+floquet quadratic A  6.0 J  5 m  5 n/steps 384 av.mass 1.0000 arc(.01) 0.0659 arc(.1) 0.1700 maxMoment1-8 0.2008
+floquet quadratic A  6.0 J  5 m  8 n/steps 192 av.mass 1.0000 arc(.01) 0.0410 arc(.1) 0.1573 maxMoment1-8 0.1170
+floquet quadratic A  6.0 J  5 m 16 n/steps 384 av.mass 1.0000 arc(.01) 0.0317 arc(.1) 0.1302 maxMoment1-8 0.0522
+cross-check theta .121 rule one A 1 maxMomentError 2.2706e-07 mass error 1.11e-15
+cross-check theta .121 rule one A 6 maxMomentError 1.15454e-05 mass error 5.551e-16
+cross-check theta .121 rule focus A 1 maxMomentError 2.68149e-06 mass error 1.577e-14
+cross-check theta .121 rule focus A 6 maxMomentError 0.000294881 mass error 4.088e-05
+cross-check theta .121 rule chirp A 1 maxMomentError 2.58704e-06 mass error 8.66e-15
+cross-check theta .121 rule chirp A 6 maxMomentError 3.76964e-05 mass error 4.247e-09
+cross-check theta .121 rule quadratic A 1 maxMomentError 4.68896e-07 mass error 5.995e-15
+cross-check theta .121 rule quadratic A 6 maxMomentError 9.66241e-06 mass error 2.938e-13
+Free checks PASS. The other rows are diagnostics, not assertions of gap absence.

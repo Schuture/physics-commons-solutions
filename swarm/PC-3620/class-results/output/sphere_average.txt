@@ -1,0 +1,8 @@
+radius 1.100 mean 5.143288 exact 5.143288 absolute 32.850833
+     tilt 1.09001 compared to 595.93379, density 4.81688, mean after smearing 5.11108
+radius 2.000 mean 5.587177 exact 5.587177 absolute 28.773342
+     tilt 1.08730 compared to 595.93379, density 10.46140, mean after smearing 5.48944
+radius 2.700 mean 5.731625 exact 5.731625 absolute 27.338561
+     tilt 1.10177 compared to 595.93379, density 14.47397, mean after smearing 5.65715
+cyclic cross-term ratio 4.2479e-15, diagonal trace 1183.710870
+PASS

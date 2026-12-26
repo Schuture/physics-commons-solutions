@@ -1,0 +1,8 @@
+Max centroid coordinate deviation and bound 0.03154096351007568 0.03604118993135014
+Sine multiplier truncation error and max translated Hessian ratio 0.00010638724226996743 3.5139148359927996
+Disk count, moment errors, wall clearance, node displacement 225 [2.21580562e-04 1.06844718e-07 1.57700772e-15 9.81394031e-17] 0.04551742848952939 0.001133425035850344
+Disk count, moment errors, wall clearance, node displacement 625 [8.12005250e-05 7.49370318e-09 7.81829305e-17 6.59155689e-17] 0.040351894232753815 0.0005988856164761969
+Disk count, moment errors, wall clearance, node displacement 1600 [1.69169431e-05 6.04788906e-10 5.59431511e-17 4.03579605e-17] 0.04318831778798232 0.0002872818931746071
+Disk count, moment errors, wall clearance, node displacement 3600 [7.01471189e-06 1.23146273e-10 8.77708367e-17 8.77708367e-17] 0.044079319564750585 0.000176024168855532
+Max relative high-mode error divided by h 0.5132177065370309
+Geometry, residual and width constants passed.

@@ -1,0 +1,8 @@
+delta 0.03 max rank over charges 7.12859 max weight change 1.51517
+delta 0.0002 max rank over charges 0.318136 max weight change 1.0147
+delta 1e-05 max rank over charges 0.000733803 max weight change 1.00333
+rho/t 1 remaining 7 weighted leakage 1.09187e-08 high fraction 6.22832e-06
+rho/t 10 remaining 7 weighted leakage 1.00035e-07 high fraction 4.98974e-06
+rho/t 1000 remaining 6 weighted leakage 4.67277e-07 high fraction 6.79658e-06
+volume lower ratio 0.954919 product ratio 0.616016
+PASS

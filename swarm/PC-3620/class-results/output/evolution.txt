@@ -1,0 +1,9 @@
+n m T 2 1 0.03 wedge err 1.11e-16 high-y ratio 0.9890987 Jensen integral/bound 0.257882 leakage/bound 0.257871 all cuts 0.257871 velocity 0.257871
+n m T 3 1 0.85 wedge err 1.11e-16 high-y ratio 0.9998955 Jensen integral/bound 0.992662 leakage/bound 0.952686 all cuts 0.910816 velocity 0.464260
+n m T 5 2 1.5 wedge err 7.11e-16 high-y ratio 0.9999583 Jensen integral/bound 0.997049 leakage/bound 0.751895 all cuts 0.709521 velocity 0.614913
+n m T 7 3 3.2 wedge err 2.45e-15 high-y ratio 0.9999856 Jensen integral/bound 0.715049 leakage/bound 0.373011 all cuts 0.380111 velocity 0.213091
+n m T 7 4 1.7 wedge err 2.78e-16 high-y ratio 0.9999426 Jensen integral/bound 0.995919 leakage/bound 0.732865 all cuts 0.720108 velocity 0.483272
+n t 9 0.1 large-jump/time ratio 0.48301 mean error 6.7726e-08
+n t 9 0.05 large-jump/time ratio 0.5018 mean error 5.8408e-07
+n t 9 0.01 large-jump/time ratio 0.50153 mean error 3.0767e-06
+PASS

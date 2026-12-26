@@ -1,0 +1,9 @@
+At minimum log N: Rh, commutator, two far sums and short estimates 6.316866663352616e-08 7.725182940428198e-07 3.8217534204693116e-09 4.461224489795919e-06 1.23567513009665e-09
+Mesh, amplitudes, harmonic and energy estimates passed.
+Peak one-lag and summed count ratios, full and scaled tail sums per log N [0.86134    0.43773035 0.25879718 0.23225973]
+Sign, intervals, second left endpoint and least skip-one separation -1 35 701 177
+Sign, intervals, second left endpoint and least skip-one separation 1 45 12498 496
+Max slope wrt x^2 and finite integrated norm ratio 719731457.8541832 1.0422651908601315
+Short, offset, index product, center error and two separation ratios [8.98706547e-01 4.54369190e-02 1.88218924e+00 3.26075652e-06
+ 1.00000189e+00 1.00000000e+00]
+One-lag sums, unrestricted row and high input row ratios [0.32138187 0.00032837 0.00051878]

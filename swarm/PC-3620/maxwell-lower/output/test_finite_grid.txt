@@ -1,0 +1,50 @@
+N 2 frequency derivative rel error 2.9274049339210756e-10 selected inverse norm 26.982071526205665
+kernel max error 9.769962616701378e-15
+flow direction error 2.859817450874643e-17 local volume density 0.016893139137926415
+  Riccati check -0.4 4.023170685485411e-12
+  Riccati check 0.0 9.50768352936393e-11
+  Riccati check (0.27+0.3j) 1.2637303173500232e-10
+  Riccati check 3.0 2.0367707520563272e-11
+expectation identity verified
+N 3 frequency derivative rel error 7.77926159514854e-10 selected inverse norm 30.932628699865234
+kernel max error 8.704148513061227e-14
+flow direction error 1.5098824252277662e-15 local volume density 0.0025233423798524633
+  Riccati check -0.4 8.1958329012366e-12
+  Riccati check 0.0 8.752915059417887e-11
+  Riccati check (0.27+0.3j) 5.679759175719393e-11
+  Riccati check 3.0 2.9759306130472396e-11
+expectation identity verified
+N 5 frequency derivative rel error 8.260868270046253e-09 selected inverse norm 37.66484483314011
+kernel max error 4.331646152877511e-12
+flow direction error 1.1478049881456532e-14 local volume density 0.00014729185231433228
+  Riccati check -0.4 1.2054857112531181e-11
+  Riccati check 0.0 1.810807059854369e-11
+  Riccati check (0.27+0.3j) 2.306357242015184e-11
+  Riccati check 3.0 2.460254222569347e-13
+expectation identity verified
+N 6 frequency derivative rel error 6.358406457213152e-08 selected inverse norm 40.640140418681895
+kernel max error 2.1299229047144763e-10
+flow direction error 7.993605777301127e-15 local volume density 6.134643504101642e-06
+  Riccati check -0.4 2.5636492928526877e-11
+  Riccati check 0.0 3.802608228298254e-11
+  Riccati check (0.27+0.3j) 7.010601528346255e-11
+  Riccati check 3.0 1.1622702800195839e-11
+expectation identity verified
+period 74.73972158914822 cycles [11. 19.] max endpoint move / q 0.0005431873659468844
+periodicity error 1.7763568394002505e-15
+periodic orbit return error 1.0710417632437714e-10
+z 0.3334678196013843 commutator rel error 1.6280906388509185e-10 monodromy trace -262181318989.36194
+z 0.9997958186451359 commutator rel error 7.114937684245769e-11 monodromy trace -7425952.632422968
+V-(w'+w^2) FFT error 2.6779245973496124e-09
+observed allowed levels in [0,1.2] 209 grid error / q 0.04986027367251378
+sampled distance of 1 to triple sums / q 0.35078701571054055
+Riccati scale 2.0 max |rho_s-s| 0.27609927506560883 max |w_0-w_s|/rho_s 0.3978953931355562
+Riccati scale 1.0 max |rho_s-s| 0.46199692834673356 max |w_0-w_s|/rho_s 0.6012248730490307
+  dyadic change 0.18757575735918058 factor ratio 1.6560389598810956 epsilon 0.7528784704588605
+Riccati scale 0.5 max |rho_s-s| 0.6272645597295208 max |w_0-w_s|/rho_s 0.7063031670259814
+  dyadic change 0.2815829099168608 factor ratio 3.2667351460993155 epsilon 0.8074068952624938
+Riccati scale 0.25 max |rho_s-s| 0.6502999935576765 max |w_0-w_s|/rho_s 0.6515666697534972
+  dyadic change 0.29253979851208745 factor ratio 8.022874594853054 epsilon 0.8074068952624938
+Riccati scale 0.125 max |rho_s-s| 0.4921439913281551 max |w_0-w_s|/rho_s 0.46495783442581784
+  dyadic change 0.22032769362668003 factor ratio 17.55032314691061 epsilon 0.6502999935576765
+orbit norms V,w 1.2000762193122316 0.9167162592053796

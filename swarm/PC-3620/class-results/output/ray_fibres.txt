@@ -1,0 +1,9 @@
+filters min b on core 1.9184   integral g 0.26757
+integrated graph error identity PASS
+step 0.57 delta 0.13 mean count/t, signed/t, signed free/t, projected interaction, majorant, weighted HS2
+[13.404446  1.815384  2.22515   0.360767 19.655717  4.022837]
+step 0.45 delta 0.075 mean count/t, signed/t, signed free/t, projected interaction, majorant, weighted HS2
+[12.769898  1.974692  1.917795  0.48617  40.833043  7.310799]
+step 0.38 delta 0.04 mean count/t, signed/t, signed free/t, projected interaction, majorant, weighted HS2
+[12.662769  1.453977  1.507079  0.517595 30.142617  5.526546]
+PASS

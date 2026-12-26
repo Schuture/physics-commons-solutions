@@ -1,0 +1,29 @@
+n 4 inverse deriv discrepancy 3.144e-11 orbit error 2.01e-10
+n 16 inverse deriv discrepancy 3.698e-11 orbit error 1.907e-10
+n 50 inverse deriv discrepancy 4.375e-11 orbit error 2.563e-10
+ladder M 8 period 960 maximum movement/g 0.018331
+  initial max and rms times sqrt(M) 2.289627 0.765617
+  cycle 0 max 2.17097 rms 0.765617
+  cycle 1 max 2.06817 rms 0.765617
+  cycle 2 max 2.01873 rms 0.765617
+  cycle 3 max 2.00838 rms 0.765617
+  cycle 4 max 1.99116 rms 0.765617
+  fine max 2.25487  orbit disagreement 8.627e-07
+  plane waves 1377 edge error 2.3528e-05 g
+ladder M 16 period 2400 maximum movement/g 0.011392
+  initial max and rms times sqrt(M) 2.404361 0.694269
+  cycle 0 max 2.15953 rms 0.694269
+  cycle 1 max 1.98237 rms 0.694269
+  cycle 2 max 1.90449 rms 0.694269
+  cycle 3 max 1.85919 rms 0.694269
+  cycle 4 max 1.83958 rms 0.694269
+  fine max 1.93627  orbit disagreement 2.434e-05
+ladder M 32 period 4800 maximum movement/g 0.010168
+  initial max and rms times sqrt(M) 2.383194 0.664405
+  cycle 0 max 2.19598 rms 0.664405
+  cycle 1 max 2.02345 rms 0.664405
+  cycle 2 max 1.95587 rms 0.664405
+  cycle 3 max 1.89179 rms 0.664405
+  cycle 4 max 1.85764 rms 0.664405
+  fine max 2.03278  orbit disagreement 9.486e-05
+PASS on numerical identities only

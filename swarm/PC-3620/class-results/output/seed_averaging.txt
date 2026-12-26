@@ -1,0 +1,13 @@
+cert_2d_delta0.5.npz cell side (wavelengths at supplied test energy) 388.9645
+    first-factor bottom 0.182985, S 1.5, pair minimum 1.7674269e-05, quadrature(8,64) 0.0098809062 0.009880857, bound 0.43296536
+    seed stored all-factor interval distance scaled 1.7674269e-05
+cert_3d_delta0.35.npz cell side (wavelengths at supplied test energy) 2212.1011
+    first-factor bottom 0.0878721, S 1.26213, pair minimum 6.2905633e-08, quadrature(8,64) 0.0019999795 0.0019999788, bound 0.12070588
+    seed stored all-factor interval distance scaled 6.51068789e-10
+cert_3d_delta0.5.npz cell side (wavelengths at supplied test energy) 1230.7134
+    first-factor bottom 0.127729, S 1.37227, pair minimum 4.6727156e-08, quadrature(8,64) 0.0044177627 0.0044177571, bound 0.21800853
+    seed stored all-factor interval distance scaled 2.51883839e-09
+cert_3d_delta0.5_recentered.npz cell side (wavelengths at supplied test energy) 1230.7134
+    first-factor bottom 0.127729, S 1.37227, pair minimum 4.7091867e-08, quadrature(8,64) 0.0044177627 0.0044177571, bound 0.21800853
+    seed stored all-factor interval distance scaled 2.8150372e-09
+PASS

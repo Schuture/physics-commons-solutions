@@ -1,0 +1,28 @@
+absorption                         n=    426 max ratio=0.015625
+column mass                        n=   4392 max ratio=0.03125
+commutator block                   n=     36 max ratio=0.0138440242
+compression minimum                n=    600 max ratio=1
+large dyads                        n=    119 max ratio=0.822240401
+log perturbation                   n=    426 max ratio=2.29470583e-09
+log sum                            n=    119 max ratio=0.72134752
+near occupied origin               n=     30 max ratio=0.571227985
+net torus degree                   n=      1 max ratio=0
+opposite angular jump              n=  20546 max ratio=0.322916179
+phase band                         n=    200 max ratio=0.020678912
+projection integral                n=   4900 max ratio=9.63412695e-07
+puncture determinant               n=     30 max ratio=2.22044605e-08
+radial dyads                       n=    119 max ratio=0.853553391
+rectangular Schur                  n=     36 max ratio=0.0783321336
+resolvent graph                    n=    125 max ratio=0.666199623
+resolvent linear integral          n=      9 max ratio=0.996015415
+resolvent norm                     n=    125 max ratio=0.999822036
+resolvent square-root integral     n=      9 max ratio=0.414810667
+rotation of subspace               n=     30 max ratio=0.285613992
+row mass                           n=    144 max ratio=0.196349541
+sector width                       n=     94 max ratio=0.0790846769
+short angular jump                 n=  40000 max ratio=0.286677933
+total tail                         n=    119 max ratio=1
+unrotated determinant              n=     30 max ratio=2.22044605e-08
+weighted free part                 n=    119 max ratio=0.897887643
+weighted tail                      n=    119 max ratio=0.853553391
+PASS

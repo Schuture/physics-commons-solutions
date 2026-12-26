@@ -1,0 +1,40 @@
+number of sphere boxes                          log2(lhs/rhs) =    -2.9329
+angle variation                                 log2(lhs/rhs) =    -0.1486
+minimum cosine via triangle                     log2(lhs/rhs) =    -0.0353
+cap radius unscaled                             log2(lhs/rhs) =    -0.0167
+cap radius scaled                               log2(lhs/rhs) =    -0.0139
+uniform derivative dispersive symbol            log2(lhs/rhs) =    -0.9459
+coarse strips random                            log2(lhs/rhs) =    -2.4150
+coarse strips deterministic                     log2(lhs/rhs) =    -4.7635
+Cauchy displacement                             log2(lhs/rhs) =    -2.5000
+integrated transverse coefficients              log2(lhs/rhs) =   -11.0931
+bivariate series geometric factor               log2(lhs/rhs) =    -0.3626
+full kinetic commutator term                    log2(lhs/rhs) =   -11.0000
+diagonal edge product                           log2(lhs/rhs) =    -3.0000
+commutators after summation                     log2(lhs/rhs) =    -6.0000
+propagator estimates                            log2(lhs/rhs) =    -2.0000
+difference of propagators                       log2(lhs/rhs) =    -5.4150
+slope remainder / phi                           log2(lhs/rhs) =    -6.6781
+arc bound                                       log2(lhs/rhs) =    -2.3485
+moving vector                                   log2(lhs/rhs) =   -27.0000
+contour after area estimate                     log2(lhs/rhs) =   -12.0000
+far estimate                                    log2(lhs/rhs) =   -76.0000
+paired time comparison                          log2(lhs/rhs) =    -2.4150
+final primitive HS bound                        log2(lhs/rhs) =   -22.0000
+final primitive trace bound                     log2(lhs/rhs) =   -24.0000
+short average HS blocks                         log2(lhs/rhs) =   -14.6781
+short average trace blocks                      log2(lhs/rhs) =   -19.0000
+projections discarded for rank                  log2(lhs/rhs) =    -6.0000
+chart pullback small norm sum                   log2(lhs/rhs) =   -11.0000
+rank sum over pairs                             log2(lhs/rhs) =    -6.0000
+closing rank error / t                          log2(lhs/rhs) =   -77.0000
+graph comparison                                log2(lhs/rhs) =    -0.3923
+Schur gap constant                              log2(lhs/rhs) =    -2.0000
+pure exponent conversion                        log2(lhs/rhs) =    -0.9982
+exponent 760, trivial branch
+exponent 1024, log2(t/e)=-62.650, log2(e/sqrt(t))=-480.675
+exponent 1200, log2(t/e)=-177.240, log2(e/sqrt(t))=-511.380
+exponent 1800, log2(t/e)=-570.225, log2(e/sqrt(t))=-614.887
+exponent 4096, log2(t/e)=-2086.662, log2(e/sqrt(t))=-1004.669
+exponent 8192, log2(t/e)=-4805.331, log2(e/sqrt(t))=-1693.334
+PASS

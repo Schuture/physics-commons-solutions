@@ -1,0 +1,11 @@
+delta 1e-06 t/d 0.05 max rescaled one-sided low, high [0.03394583 1.60983596]
+    joint HS, high-low HS, low nuclear estimates scaled without constants [0.00104271 0.15644231 0.00612421]
+    integrated crossing count divided by minimum 1.5000068419291983
+delta 1e-08 t/d 0.01 max rescaled one-sided low, high [0.03870816 1.6941127 ]
+    joint HS, high-low HS, low nuclear estimates scaled without constants [0.0013524  0.1403441  0.00516247]
+    integrated crossing count divided by minimum 1.500010862832831
+delta 1e-07 t/d 0.03 max rescaled one-sided low, high [0.04381179 1.66878142]
+    joint HS, high-low HS, low nuclear estimates scaled without constants [0.00088371 0.12668802 0.00518101]
+    integrated crossing count divided by minimum 1.5000043112095796
+mixed rank inequality maximum excess / upper 0.11904758280037739
+PASS

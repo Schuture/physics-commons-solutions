@@ -1,0 +1,19 @@
+p [0.57735 0.57735 0.57735] b 0.001 K 6 waves 169 shell 1 scalar extrema 4.6047e-06 4.6047e-06
+  max paired error / b^2    raw 0.599777  corrected 0.00411366
+p [0.57735 0.57735 0.57735] b 0.0002 K 12 waves 169 shell 1 scalar extrema 1.8419e-07 1.8419e-07
+  max paired error / b^2    raw 0.599844  corrected 0.00321285
+p [0.57735 0.57735 0.57735] b 0.0001 K 24 waves 169 shell 1 scalar extrema 4.6048e-08 4.6048e-08
+  max paired error / b^2    raw 0.599852  corrected 0.00169209
+p [0.5     0.5     0.70711] b 0.001 K 6 waves 452 shell 4 scalar extrema -0.00069561 0.00069894
+  max paired error / b^2    raw 0.551225  corrected 0.0176191
+p [0.5     0.5     0.70711] b 0.0002 K 12 waves 452 shell 4 scalar extrema -0.00013939 0.00013952
+  max paired error / b^2    raw 0.551396  corrected 0.00996317
+p [0.5     0.5     0.70711] b 0.0001 K 24 waves 452 shell 4 scalar extrema -6.971e-05 6.9744e-05
+  max paired error / b^2    raw 0.551417  corrected 0.00492074
+p [1. 0. 0.] b 0.001 K 6 waves 693 shell 6 scalar extrema -0.00021288 0.00021467
+  max paired error / b^2    raw 0.751985  corrected 0.0595999
+p [1. 0. 0.] b 0.0002 K 12 waves 699 shell 6 scalar extrema -4.2719e-05 4.2791e-05
+  max paired error / b^2    raw 0.751619  corrected 0.0287663
+p [1. 0. 0.] b 0.0001 K 24 waves 699 shell 6 scalar extrema -2.1369e-05 2.1387e-05
+  max paired error / b^2    raw 0.751573  corrected 0.0143811
+Finished finite plane-wave comparisons.

@@ -1,0 +1,15 @@
+axial graph d 0.041 g 0.00125 decomposition 2.395e-22 residual/(delta^2/d^2) 0.057242
+detuning TE d 0.041 delta 2.1e-06 max tail/energy/commutator/generator ratios [6.45807 4.38175 0.01567 0.12128]
+    integrated detuning, excess, rank ratios [0.64166 0.01159 1.26944]
+    mixed signs sublevel ratios [0.      0.00542 0.0344  0.0407  0.0399  0.03824 0.03795 0.0375 ] leakage 0.00030229
+detuning TM d 0.041 delta 2.1e-06 max tail/energy/commutator/generator ratios [6.458   4.38166 0.01567 0.12128]
+    integrated detuning, excess, rank ratios [0.64108 0.01157 1.26944]
+    mixed signs sublevel ratios [0.      0.00542 0.03437 0.04066 0.03987 0.0382  0.03792 0.03746] leakage 0.00030229
+axial graph d 0.013 g 0.00016666666666666666 decomposition 5.345e-24 residual/(delta^2/d^2) 0.057349
+detuning TE d 0.013 delta 2.82e-08 max tail/energy/commutator/generator ratios [6.26845 4.48894 0.01593 0.12128]
+    integrated detuning, excess, rank ratios [0.70534 0.13144 1.26979]
+    mixed signs sublevel ratios [0.      0.00583 0.03478 0.04099 0.04011 0.03829 0.03797 0.03751] leakage 5.4046e-06
+detuning TM d 0.013 delta 2.82e-08 max tail/energy/commutator/generator ratios [6.26844 4.48893 0.01593 0.12128]
+    integrated detuning, excess, rank ratios [0.70528 0.13143 1.26979]
+    mixed signs sublevel ratios [0.      0.00583 0.03478 0.04099 0.0401  0.03829 0.03797 0.03751] leakage 5.4046e-06
+PASS

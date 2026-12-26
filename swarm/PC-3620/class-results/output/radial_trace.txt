@@ -1,0 +1,8 @@
+d 0.16 u 0.001 K 1 low 0.00901818 bad 0.00901818 exc ratio 0.491645 full and frozen 1.05067 1.02109
+d 0.085 u 0.0008 K 2.5 low 0.0101818 bad 0.0101818 exc ratio 0.470115 full and frozen 1.12141 1.09404
+d 0.05 u 0.0014 K 4 low 0.0170909 bad 0.00254545 exc ratio 0.13773 full and frozen 1.06704 0.989389
+d 0.14 lag-normalized cost times d 0.7
+d 0.082 lag-normalized cost times d 0.738
+d 0.031 lag-normalized cost times d 0.744
+d 0.017 lag-normalized cost times d 0.799
+PASS

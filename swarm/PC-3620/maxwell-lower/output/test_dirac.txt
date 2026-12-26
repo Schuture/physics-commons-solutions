@@ -1,0 +1,12 @@
+vertical primary: min growth divided by |eta|, max normalized error 0.7839276724660541 0.7251463391716872
+Brewster correction d = 0.01 growth/d^2 0.7882154567269873
+Brewster correction d = 0.004 growth/d^2 0.7865275073483603
+Brewster correction d = 0.001 growth/d^2 0.7856807542287046
+max Prüfer tail ratio 0.06775189035783062
+vertical minmax derivatives over low levels [-1.00084579 -1.00103492 -1.00155011 -1.00383128 -0.9933757  -0.99826734
+ -0.99905281]
+Dirac transfer first order residue, min growth and transversality 1.2512497403420435 1.57079633475561 0.7031555238382766
+k= 0.7 normalized gain 0.00010495650047959158 phase sensitivity 2.3204328385839435e-08
+k= 0.95 normalized gain 1.9242566804897332e-05 phase sensitivity 4.8768045182775864e-09
+k= 1.08 normalized gain 0.021690376665173264 phase sensitivity 3.025492230081317e-06
+dk/dphi numerical -0.000875555677959383 from integral -0.0008755556788213743 jump test -0.23073019101564785 -0.2307301910155555

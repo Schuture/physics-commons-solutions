@@ -1,0 +1,23 @@
+N= 2 L=  90 derivative/h   max column 0.646628, L2 norm 0.64672
+N= 3 L= 135 derivative/h   max column 0.69144, L2 norm 0.692209
+N= 5 L= 225 derivative/h   max column 0.7319, L2 norm 0.740821
+N= 9 L= 405 derivative/h   max column 0.7687, L2 norm 0.824864
+Fourier lower bound                          n=    800 max ratio 2.66561931e-07
+L2 tail of tangent column                    n=     16 max ratio 0.0240247955
+annihilator multiplier                       n=9600000 max ratio 0.000226043147
+change of energy                             n=     24 max ratio 0.317840891
+complex fundamental solution                 n=     96 max ratio 0.00205043858
+complex transfer estimate                    n=     24 max ratio 0.0117071311
+dyadic Bessel bound                          n=      7 max ratio 0.999999996
+dyadic overlaps                              n=  22050 max ratio 0.1
+frame norm for full derivative               n=      4 max ratio 0.035020677
+grid alignment                               n=     19 max ratio 9.6651444e-06
+period of divisor                            n=     19 max ratio 0.000341247137
+quadratic evolution at real energy           n=     96 max ratio 0.00644626573
+real transfer estimate                       n=     24 max ratio 0.0194345479
+reduced phase on interval                    n=     48 max ratio 0.00199190255
+single phase derivative representation       n=     19 max ratio 3.13082893e-06
+small arcs                                   n=    800 max ratio 0.09875
+tangent representation                       n=     19 max ratio 1.53580852e-07
+uniform free matrix                          n=     24 max ratio 0.778565964
+PASS

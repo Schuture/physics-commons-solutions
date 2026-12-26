@@ -1,0 +1,27 @@
+bad collar dimension 1025 maximum ratio 0.86264473
+curl gradient 1 maximum ratio 0
+divergence free 30 maximum ratio 4.7889346e-09
+dual product bound 60 maximum ratio 0.08228904
+dual residual 60 maximum ratio 3.6429193e-09
+graph discarded dimensions 80 maximum ratio 1
+graph inverse control 80 maximum ratio 2.6610798e-06
+graph projection error 80 maximum ratio 6.1044183e-07
+integrated collar trace 25 maximum ratio 9.0205621e-08
+large axial errors in mismatch 80 maximum ratio 2.9817839e-81
+localized norm 1 maximum ratio 0.51192081
+magnetic leakage 180 maximum ratio 0.41094958
+magnetic tail response 4204 maximum ratio 1
+matching support orthogonality 80 maximum ratio 1
+mismatch truncation rank 80 maximum ratio 0.67157609
+mismatched support square sum 80 maximum ratio 1.7347235e-10
+near-edge mismatch rank budget 80 maximum ratio 5.0026032e-74
+paired second moment 30 maximum ratio 5.6621374e-07
+paired spectral mass 60 maximum ratio 4.6629367e-07
+scalar leakage 180 maximum ratio 0.38289394
+scalar tail response 4204 maximum ratio 1
+second projection error 1 maximum ratio 0.97831834
+sector projection error 1 maximum ratio 0.5109291
+synthesis error on good inputs 80 maximum ratio 0.83451292
+synthesis traces 25 maximum ratio 2.1466835e-08
+trace cost in boundary collar 1 maximum ratio 0.75
+weak cutoff identity 60 maximum ratio 3.8857806e-08

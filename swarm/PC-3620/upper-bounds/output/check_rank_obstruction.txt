@@ -1,0 +1,18 @@
+angular row sum                         n=    6 max ratio 0.72716695
+contraction singular comparison         n=  120 max ratio 0.963026701
+cross blocks square sum                 n=  120 max ratio 0.125218483
+large singular count                    n=  120 max ratio 1
+larger total rank                       n=    5 max ratio 0.999999432
+mixed cost rank                         n=  120 max ratio 0.00346688609
+narrower than packet width              n=    5 max ratio 0.999999352
+packet curvature                        n=    3 max ratio 0.0102474838
+packet separation                       n=    3 max ratio 0.506084231
+parallelogram error                     n=    3 max ratio 0.439747017
+rank loss                               n=  120 max ratio 0
+ray separation                          n=    3 max ratio 0.801979853
+required axial mismatch                 n=    3 max ratio 0.00409319228
+small relative axial scale              n=    5 max ratio 0.799999982
+squared radius motion                   n=    3 max ratio 0.238418579
+tail norm squared                       n=   36 max ratio 0.372259072
+transfer uniqueness                     n=    3 max ratio 0.801628916
+PASS

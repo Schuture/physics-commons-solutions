@@ -1,0 +1,21 @@
+B 1000000000000.0 log(q upper) -999999999999.3069 log(Delta upper) -999999834213.1802
+primitive threshold ratio 4e-48
+log(a/alpha),log t,log y -166666661131.1366 -166666652851.0406 -166666666671.1563
+B 1000000000000000.0 log(q upper) -999999999999999.2 log(Delta upper) -999999999792766.6
+primitive threshold ratio 4e-60
+log(a/alpha),log t,log y -166666666659749.62 -166666666649397.16 -166666666666671.12
+B 1e+25 log(q upper) -1e+25 log(Delta upper) -1e+25
+primitive threshold ratio 3.9999999999999986e-100
+log(a/alpha),log t,log y -1.6666666666666666e+24 -1.666666666666667e+24 -1.666666666666667e+24
+p 4 log B bound / log h 1.0501716659294618
+p 2 log B bound / log h 1.0250858329578274
+p 4 log B bound / log h 1.0430042850947308
+p 2 log B bound / log h 1.0215021425473063
+p 4 log B bound / log h 1.030102999566398
+p 2 log B bound / log h 1.0150514997831992
+parameter tests passed
+kernel H1 and differentiated H1 squares, variation bound 0.9368842985114216 0.2663996433986098 1.9360552409015601
+sharper contrast cost divided by available square 0.5495360661503491
+sharper contrast cost divided by available square 0.5495360661503491
+sharper contrast cost divided by available square 0.5495360661503491
+sharper scales and combined full-range estimate passed

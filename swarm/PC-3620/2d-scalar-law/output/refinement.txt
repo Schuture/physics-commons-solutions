@@ -1,0 +1,5 @@
+Maximum sampled J*m and minimum perturbed weighted gap 49.502464240674406 0.025158334200081765
+Theta, first direction, exception and graph-distance ratios 4.72184325992144 1.566984258836956 4.713419742446029 1.000041674890278
+Normalized amplitude upper bound 364.243611796109
+Log of expected sum upper bound -35.63888745384207 limit -27.631021115928547
+Cutoffs, amplitude and degree-margin tests passed.

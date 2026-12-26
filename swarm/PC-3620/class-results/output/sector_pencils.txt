@@ -1,0 +1,23 @@
+pencils 2 3 angle 0.093 min determinant 0.3519018450054455 Bessel upper 22.68292394007058
+    weight orthogonality error 1.24e-15 generalized eigenvector residual 5.51e-13 Bessel relative error 0
+    weight orthogonality error 2.27e-15 generalized eigenvector residual 6.98e-13 Bessel relative error 0
+    weight orthogonality error 1.41e-15 generalized eigenvector residual 3.27e-12 Bessel relative error 2.22e-16
+    direct mesh integral / full upper 0.4426382466105762
+    one-parameter mesh value / upper 1.0003071320419716
+pencils 4 5 angle 0.88 min determinant 2.8567680189113798 Bessel upper 15.073032643293688
+    weight orthogonality error 4.63e-15 generalized eigenvector residual 9.1e-14 Bessel relative error 2.22e-16
+    weight orthogonality error 3.75e-15 generalized eigenvector residual 8.18e-14 Bessel relative error 3.33e-16
+    weight orthogonality error 3.37e-15 generalized eigenvector residual 6.89e-14 Bessel relative error 1.11e-16
+    direct mesh integral / full upper 0.9998257398592907
+    one-parameter mesh value / upper 0.9995135636106196
+pencils 5 4 angle 2.79 min determinant 1.3130554871682991 Bessel upper 33.73463440081114
+    weight orthogonality error 6.41e-15 generalized eigenvector residual 7.35e-13 Bessel relative error 0
+    weight orthogonality error 9.75e-15 generalized eigenvector residual 2.85e-13 Bessel relative error 2.22e-16
+    weight orthogonality error 5.85e-15 generalized eigenvector residual 1.03e-12 Bessel relative error 2.22e-16
+    direct mesh integral / full upper 0.7667789198793616
+    one-parameter mesh value / upper 1.0002392955700912
+Collinear scalar pencils X=x and Y=-x on [-1,1]^2
+    a=b 0.1 joint area/(4ab) 10.0
+    a=b 0.01 joint area/(4ab) 100.0
+    a=b 0.001 joint area/(4ab) 1000.0
+PASS

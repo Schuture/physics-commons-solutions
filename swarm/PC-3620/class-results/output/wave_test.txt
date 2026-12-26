@@ -1,0 +1,21 @@
+3D cap probability, truncated integral, Hessian factor max ratios [0.99997 0.89339 1.     ]
+circle |d|<t / sqrt(t/(2r)) max ratio (including cap at endpoint) 0.7562703187504055
+N= 32 min|q|=     0.85 delta=  0.09 drop= 1 max|Im F|=   0.0424 G=0.070801
+    score/bound 0.85511; residual/bound scalar,Maxwell [0.37883 0.13427] ; FFT identity errors [3.06023e-14 3.80809e-14]
+    weighted spectral residuals [0.00283 0.00283]
+    radius 1 Galerkin dist(1, spectrum) [1.84643e-04 2.46086e-05]
+    radius 2 Galerkin dist(1, spectrum) [1.83556e-04 2.44618e-05]
+    radius 3 Galerkin dist(1, spectrum) [1.83556e-04 2.44618e-05]
+N= 32 min|q|=     0.85 delta=  0.07 drop= 1 max|Im F|=   0.0275 G=0.043271
+    score/bound 0.82617; residual/bound scalar,Maxwell [0.58605 0.25362] ; FFT identity errors [3.14026e-14 2.82344e-14]
+    weighted spectral residuals [0.00253 0.00254]
+    radius 1 Galerkin dist(1, spectrum) [0.00025 0.00012]
+    radius 2 Galerkin dist(1, spectrum) [0.00025 0.00012]
+    radius 3 Galerkin dist(1, spectrum) [0.00025 0.00012]
+N= 56 min|q|=    0.012 delta= 0.052 drop= 0 max|Im F|=    0.903 G=0.024682
+    score/bound 0.32406; residual/bound scalar,Maxwell [0.15482 0.03954] ; FFT identity errors [4.81035e-13 4.70833e-13]
+N=128 min|q|=  0.00015 delta= 0.011 drop= 0 max|Im F|=     31.7 G=0.0069731
+    score/bound 0.34105; residual/bound scalar,Maxwell [0.15449 0.06229] ; FFT identity errors [4.93360e-16 4.73817e-16]
+N= 64 min|q|=    0.018 delta=  0.12 drop= 0 max|Im F|=    0.855 G=0.018501
+    score/bound 0.12358; residual/bound scalar,Maxwell [0.42933 0.03545] ; FFT identity errors [1.21044e-09 1.00604e-09]
+PASS

@@ -1,0 +1,8 @@
+three-axis spectrum error 1.2989609388114332e-14
+blocks low, total 11 343
+a 0.032 expansion, change error / a^3 0.7269315466523333 1.7928478576860494 ||B-I||/a 1.1781710926941438
+a 0.016 expansion, change error / a^3 0.7266513770412061 1.792483057075381 ||B-I||/a 1.1778770417531916
+a 0.008 expansion, change error / a^3 0.7265813500809303 1.7923918426031793 ||B-I||/a 1.1778034976873333
+t 0.036 shifted inverse max normalized Taylor error 0.6741359784875114 Schur residual/(alpha*t)^2 14.13812609945736 multiplication defect 2.87617268298629e-20
+t 0.018 shifted inverse max normalized Taylor error 0.6884038787387967 Schur residual/(alpha*t)^2 14.132605558867647 multiplication defect 4.336677373031662e-20
+t 0.009 shifted inverse max normalized Taylor error 0.6899887306789897 Schur residual/(alpha*t)^2 14.131227768238059 multiplication defect 2.1696999977040906e-19

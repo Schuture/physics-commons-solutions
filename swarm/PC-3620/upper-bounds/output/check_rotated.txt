@@ -1,0 +1,32 @@
+e0 0.001 H J F A K C1 C2 C3 c0 precondition w 0.1276876 0.0104944905 0.0540988645 1.12720939 0.474105857 28.0349856 1.91841959 3.39571515 0.203873557 1.28062485 60.3355407
+rounded combined 60.8886158
+e0 1e-08 H J F A K C1 C2 C3 c0 precondition w 0.137832019 0.0146137852 0.0667826624 1.16915159 0.51976482 289.375422 1.45712694 3.21773336 0.298670077 1.16472297 25.4321511
+rounded combined 25.5922445
+limiting scalar/vector trial optimization 0 23.87538
+limiting scalar/vector trial optimization 1 24.49261
+adapted inverse bound 40 maximum ratio 0.99999997
+axis moment 2 maximum ratio 3.469447e-09
+cap moment 2 maximum ratio 2.7755576e-08
+coarea normalization 2 maximum ratio 1.3877788e-08
+constant direct 2 maximum ratio 0.97815966
+far shift weight 962 maximum ratio 0.97431872
+full support jump estimate 40000 maximum ratio 0.93531929
+log derivative of weight 1002 maximum ratio 1
+moving trial mismatch 169 maximum ratio 0.16104184
+near-shift perturbation 40 maximum ratio 0.27402157
+positive commutator norm 40 maximum ratio 0.54862004
+projected diameter average 360 maximum ratio 0.99502712
+projected difference average 360 maximum ratio 0.37303657
+projection angle 360 maximum ratio 0.9997251
+rounded constant 0 2 maximum ratio 0.99775646
+rounded constant 1 2 maximum ratio 0.99784628
+rounded constant 2 2 maximum ratio 0.97141796
+rounded constant 3 2 maximum ratio 0.99620228
+rounded constant 4 2 maximum ratio 0.9997622
+rounded constant 5 2 maximum ratio 0.99360422
+rounded constant 6 2 maximum ratio 0.99813403
+rounded constant width 2 maximum ratio 0.9843171
+scalar derivative average 360 maximum ratio 0.92754024
+shifted cutoff 2 maximum ratio 0.99553571
+trial support 2 maximum ratio 0.99937329
+weighted axial shift 2 maximum ratio 1.9698612e-07

@@ -1,0 +1,36 @@
+Wronskian lower                     n=   197 max ratio=0.500082538
+Wronskian upper                     n=   197 max ratio=0.500096167
+angle first variation               n=  4680 max ratio=0.0351823474
+angular displacement                n=   720 max ratio=0.0957541299
+balanced covariance                 n=   240 max ratio=1.03152448e-05
+cell side                           n=     4 max ratio=1
+depth                               n=     4 max ratio=5.3e-05
+exact sign covariance               n=   288 max ratio=5.08867398e-08
+gauge determinant                   n=  4608 max ratio=1.99840144e-07
+grazing cost                        n=     4 max ratio=0.793333333
+harmonic separation                 n=   720 max ratio=0.216592827
+large labels                        n=     4 max ratio=0.983193277
+last threshold                      n=     4 max ratio=0.999999962
+linear concentration scale          n=  4608 max ratio=0.984580795
+middle-copy cut                     n=   200 max ratio=0.999761374
+middle-copy identity                n=   400 max ratio=1.08801856e-06
+mirror probability exponent         n=     4 max ratio=1e-110
+nonlinear quadratic error           n=  4608 max ratio=0.173900704
+observed peak weight times 1/40     n=    45 max ratio=0.606743345
+paired determinant                  n=   197 max ratio=0.0197041246
+paired trace                        n=   197 max ratio=4.81028289e-09
+parent covariance rule              n=   576 max ratio=8.8817842e-08
+per-site determinant                n=   394 max ratio=0.00344923193
+periodic mismatch                   n=   200 max ratio=7.74957992e-08
+periodic trial                      n=   108 max ratio=0.729996884
+prefix to segment                   n=   200 max ratio=0.945832048
+repeated site bound                 n=    45 max ratio=0.00282855177
+scale cost lower                    n=   197 max ratio=4.71165957e-05
+site anisotropy                     n=    60 max ratio=5.0005167e-06
+small labels                        n=     4 max ratio=0.998905109
+stopped sign mgf                    n=   270 max ratio=1
+time overhead                       n=     4 max ratio=3.05851349e-10
+total labels                        n=     4 max ratio=0.989846154
+transfer recurrence                 n=129600 max ratio=9.99200722e-09
+two-step trace weights              n= 32400 max ratio=0.027883103
+PASS

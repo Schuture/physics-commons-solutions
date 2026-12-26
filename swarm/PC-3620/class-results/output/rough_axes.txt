@@ -1,0 +1,10 @@
+beta 0.86956522 admitted 277634, ratio 0.952749, exponent 0
+  dyadic projected moment max 1.84087
+rough beta 0.8695652173913043 max translation & moment ratios [0.83390141 0.07102212]
+beta 0.9 admitted 174027, ratio 0.952049, exponent 0.0972222222
+  dyadic projected moment max 1.87447
+rough beta 0.9 max translation & moment ratios [0.85171137 0.0330586 ]
+beta 1 admitted 16714, ratio 0.947926, exponent 0.375
+  dyadic projected moment max 2
+rough beta 1.0 max translation & moment ratios [0.92404677 0.07471181]
+PASS

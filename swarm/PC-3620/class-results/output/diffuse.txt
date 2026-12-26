@@ -1,0 +1,8 @@
+vol 1 min length 1 shell/vol 54 Poisson 70.8654 convolution 70.8604 normalized tail 6.17346
+vol 4.3875 min length 1.3829 shell/vol 42.849 Poisson 78.8125 convolution 78.8051 normalized tail 2.99324
+binary side 8 vol-normalized max 8 power within .25 of 2 mean 0.085746 max 0.0998555
+binary side 16 vol-normalized max 4.2605 power within .25 of 2 mean 0.0671599 max 0.0803101
+binary side 32 vol-normalized max 8 power within .25 of 2 mean 0.0733944 max 0.0741561
+binary side 64 vol-normalized max 5.9803 power within .25 of 2 mean 0.0722516 max 0.0728671
+skew sign array max shell/expectation 3.103231
+PASS

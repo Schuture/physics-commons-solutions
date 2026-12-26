@@ -1,0 +1,10 @@
+max ratios sum / block / rank / product [0.52554785 1.         0.99987856 0.88573285]
+ d=0.0020 stage=1 parent test count 0.009960189 child and internal 0.02543725 fine sum 0.05087449
+ d=0.0020 stage=2 parent test count 0.00947995 child and internal 0.1425098 fine sum 0.2850195
+ d=0.0090 stage=1 parent test count 0.1854751 child and internal 0.4283627 fine sum 0.8567253
+ d=0.0090 stage=2 parent test count 0.3560411 child and internal 3.160811 fine sum 6.321622
+ d=0.0250 stage=1 parent test count 1.49721 child and internal 3.666976 fine sum 7.333952
+ d=0.0250 stage=2 parent test count 3.176209 child and internal 21.6398 fine sum 44.93105
+ d=0.0700 stage=1 parent test count 9.794614 child and internal 24.012 fine sum 48.02398
+ d=0.0700 stage=2 parent test count 14.03129 child and internal 70.64309 fine sum 209.4242
+PASS

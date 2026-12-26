@@ -1,0 +1,12 @@
+length interval 0.15 0.16 minimum sine/h 0.997181 other-pair determinant/h 3.87807
+length interval 0.8 1.1 minimum sine/h 4.88808 other-pair determinant/h 19.4695
+length interval 1.83 1.85 minimum sine/h 4.68607 other-pair determinant/h 18.6479
+    deterministic shell ratio, expanded, sampled angular belt 1.0000000000000009 0.9999999999999996 12.969679869989276
+    deterministic shell ratio, expanded, sampled angular belt 0.7281566050688288 0.6730383760116464 12.801813534190076
+    deterministic shell ratio, expanded, sampled angular belt 0.4970399296855712 0.4994164264932295 12.598817417085185
+    deterministic shell ratio, expanded, sampled angular belt 0.9999999999999948 1.0 12.631981835844286
+d 0.001 rotation/s 0.9952159262160158 outside/d 3.4693770165464435 residual cost/d^2 104.87572412470016
+d 0.0001 rotation/s 0.9999753327486729 outside/d 8.728732718364276 residual cost/d^2 105.40238265575123
+d 1e-06 rotation/s 0.999072462128539 outside/d 3.1031749481157314 residual cost/d^2 106.25825308751257
+constant checks passed
+PASS

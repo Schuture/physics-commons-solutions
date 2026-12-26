@@ -1,0 +1,22 @@
+Hilbert-Schmidt slice                        n=    150 max ratio 0.0467955631
+cost of one edge                             n=  10800 max ratio 1
+differentiated amplitude                     n=     48 max ratio 0.0362116524
+differentiated time slice                    n=    132 max ratio 0.00303824125
+edge trace                                   n=     48 max ratio 0.260840443
+first smooth derivative                      n=     48 max ratio 0.00478728482
+high projection supports                     n=  16328 max ratio 0
+inner high radius bound                      n=  10800 max ratio 1
+low projection supports                      n=  16328 max ratio 0
+low radius twice                             n=  10800 max ratio 1
+ordered level cost                           n=   1040 max ratio 0.499999999
+outer high radius bound                      n=  10800 max ratio 1
+radial integration once                      n=     18 max ratio 6.98226887e-09
+radial integration twice                     n=     18 max ratio 1.70530301e-08
+second smooth derivative                     n=     48 max ratio 0.00043012983
+simplex quadrature remainder                 n=     80 max ratio 0.994520987
+slope                                        n=3540037 max ratio 0.999747753
+smooth mask                                  n=      8 max ratio 0.310098786
+stationary order                             n=     18 max ratio 0.00776589042
+two chosen factors                           n=     48 max ratio 0.205681105
+two large transfers on diagonal              n=     40 max ratio 3.10301254e-08
+PASS

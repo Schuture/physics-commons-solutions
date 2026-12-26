@@ -1,0 +1,24 @@
+Maxwell mass minimum                         n=    400 max ratio 0.99989391
+Maxwell positive count                       n=    400 max ratio 0
+Schur pencil                                 n= 287200 max ratio 5.55083758e-09
+annulus feedback error                       n=    394 max ratio 0.169015373
+axial Fourier identity                       n=    800 max ratio 6.99567726e-07
+ball unfolding d=2                           n=      3 max ratio 0.0244978618
+ball unfolding d=3                           n=      3 max ratio 0.0693151786
+contour representation                       n=      4 max ratio 1.85661719e-06
+critical exponents                           n=      2 max ratio 0
+density normalization sizes                  n=     10 max ratio 0.97525
+eliminating negative block                   n=    400 max ratio 0.646581876
+endpoint asymptotic                          n=   8000 max ratio 0.234996667
+gauge smallness                              n=     10 max ratio 0.871388889
+inertia after feedback                       n=    394 max ratio 0
+inertia rank                                 n=    400 max ratio 0.333333333
+mass band count                              n=    400 max ratio 0
+occupation diagonal tail                     n=  13200 max ratio 0.994649001
+pair of periods d=2                          n=   8000 max ratio 0.00490152132
+pair of periods d=3                          n=   8000 max ratio 0.00138445085
+propagator error budget                      n=     10 max ratio 0.877046994
+rank error budget                            n=     10 max ratio 0.9941875
+upper small count                            n=    400 max ratio 0.363636364
+zero-axial integral                          n=    800 max ratio 6.32392181e-06
+PASS

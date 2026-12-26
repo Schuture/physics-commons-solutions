@@ -1,0 +1,24 @@
+trial t 0.02 free signed lower integral/t 5.425942
+trial t 0.05 free signed lower integral/t 5.42685
+trial t 0.1 free signed lower integral/t 5.430132
+dyadic d 0.2 max weight ratio 2.76363
+dyadic d 0.03 max weight ratio 2.31037
+dyadic d 0.001 max weight ratio 1.60499
+dyadic d 1e-05 max weight ratio 1.32936
+coherent overlaps at frequency offset 0 4 8 12 [2.98089873e+00 7.36808046e-03 1.11874433e-10 7.11257666e-15]
+r 8 scaled |K| 1.3157  annular d1 1.759 d2 9.991  tail 0.01204
+r 32 scaled |K| 2.0379  annular d1 8.711 d2 39.5  tail 4.609e-07
+r 128 scaled |K| 1.9941  annular d1 15.4 d2 35.81  tail 9.025e-14
+r 256 scaled |K| 1.9608  annular d1 16.55 d2 28.02  tail 1.382e-14
+r 512 scaled |K| 1.9529  annular d1 16.9 d2 25.05  tail 5.421e-14
+r 1024 scaled |K| 1.951  annular d1 16.98 d2 24.23  tail 6.611e-14
+r 16 n 25 transverse L2 times r 0.312755  quadrature spacing bound 0.025088
+r 16 n 20 transverse L2 times r 0.312757  quadrature spacing bound 0.03136
+r 64 n 25 transverse L2 times r 1.20229  quadrature spacing bound 0.10035
+r 64 n 20 transverse L2 times r 1.20237  quadrature spacing bound 0.12544
+r 256 n 25 transverse L2 times r 2.97893  quadrature spacing bound 0.40141
+r 256 n 20 transverse L2 times r 2.9799  quadrature spacing bound 0.50176
+r 512 n 25 transverse L2 times r 3.14536  quadrature spacing bound 0.80282
+r 512 n 20 transverse L2 times r 3.14547  quadrature spacing bound 1.0035
+r 1024 n 25 transverse L2 times r 3.1633  quadrature spacing bound 1.6056
+PASS

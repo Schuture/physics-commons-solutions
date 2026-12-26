@@ -1,0 +1,10 @@
+Cayley n 2 d 0.1 rank 4 diag/kernel-nuc 0.925862 integrated speed/n 5.34499
+flux n 2 d 0.1 abs 3.526019 signed -0.0008445764
+Cayley n 4 d 0.013 rank 8 diag/kernel-nuc 0.873881 integrated speed/n 2.56759
+flux n 4 d 0.013 abs 0.01089641 signed 0.0003287298
+Cayley n 6 d 0.005 rank 12 diag/kernel-nuc 0.709211 integrated speed/n 0.458706
+flux n 6 d 0.005 abs 2.002858 signed 1.999745
+far path d 0.002 far norm 6.406114e-19 bound 2.56e-10
+far path d 0.02 far norm 6.406102e-15 bound 2.56e-06
+far path d 0.1 far norm 4.003639e-12 bound 0.0016
+PASS

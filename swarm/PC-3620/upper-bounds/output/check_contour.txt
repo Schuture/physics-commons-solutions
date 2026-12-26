@@ -1,0 +1,14 @@
+arc cost 12 maximum ratio 0.053105715
+diameter plus arc 12 maximum ratio 1.2150806e-09
+fixed affine term 72 maximum ratio 0.00035247518
+fixed source Poisson estimate 12 maximum ratio 0.14684394
+fixed source integrated bound 12 maximum ratio 0.0017888989
+free translated derivative 9612 maximum ratio 0.43937938
+lower imaginary bound 1920 maximum ratio 0.16476727
+moving source derivative 1920 maximum ratio 0.00051361598
+moving source integrated bound 12 maximum ratio 0.00089444943
+moving source norm 1920 maximum ratio 0.0066554476
+pair mass bound 12 maximum ratio 7.3687547e-18
+real self-adjointness 12 maximum ratio 1.6453255e-09
+resolvent inequality 3840 maximum ratio 0.94296086
+translated clipped points 72 maximum ratio 0.15369403

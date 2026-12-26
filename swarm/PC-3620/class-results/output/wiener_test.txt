@@ -1,0 +1,31 @@
+Expected score components. Worst ratio to the three individual bounds
+[0.98474583 0.997345   1.        ]
+  B=8.0000000 r>=0.707107 E(total score)<=0.93646439
+  B=5.6568542 r>=1.000000 E(total score)<=0.93646439
+  max Hessian coefficient 23.433330961526657 max Maxwell width coefficient 114.44300585605504
+dense EM  pairs 245 delta 0.015 score mean 0.781572 acceptable 7527 chosen 0.999474
+    dropped  22 max |Re F| 0.0075661; l4 gradient/limit 0.0331265; residual/limit 0.0426393
+    Maxwell norm ratio 0.9999996; width certificate / (128 X^2) 0.02132
+dense scalar  pairs 245 delta 0.02 score mean 0.581059 acceptable 8476 chosen 0.999771
+    dropped  48 max |Re F| 0.0078211; l4 gradient/limit 0.0138862; residual/limit 0.0194774
+slow EM  pairs 245 delta 0.015 score mean 0.820263 acceptable 8143 chosen 0.999647
+    dropped  12 max |Re F| 0.070031; l4 gradient/limit 0.0408698; residual/limit 0.0238072
+    Maxwell norm ratio 0.9999994; width certificate / (128 X^2) 0.0119043
+slow scalar  pairs 245 delta 0.02 score mean 0.578352 acceptable 8873 chosen 0.998288
+    dropped  22 max |Re F| 0.025736; l4 gradient/limit 0.0157317; residual/limit 0.012672
+very slow EM  pairs 245 delta 0.032 score mean 0.787158 acceptable 8235 chosen 0.999614
+    dropped  18 max |Re F| 0.031155; l4 gradient/limit 0.0283646; residual/limit 0.0337843
+    Maxwell norm ratio 0.9999988; width certificate / (128 X^2) 0.0168924
+very slow scalar  pairs 245 delta 0.02 score mean 0.583212 acceptable 8869 chosen 0.999982
+    dropped  14 max |Re F| 0.016138; l4 gradient/limit 0.0172663; residual/limit 0.025791
+nearly parallel EM  pairs 245 delta 0.015 score mean 0.724024 acceptable 9311 chosen 0.999698
+    dropped   0 max |Re F| 0.079338; l4 gradient/limit 0.109341; residual/limit 0.0119555
+    Maxwell norm ratio 1.0000000; width certificate / (128 X^2) 0.00597774
+nearly parallel scalar  pairs 245 delta 0.02 score mean 0.518738 acceptable 9127 chosen 0.999671
+    dropped   0 max |Re F| 0.10246; l4 gradient/limit 0.0691214; residual/limit 0.00477777
+mixed EM  pairs 245 delta 0.015 score mean 0.111079 acceptable 9727 chosen 0.989316
+    dropped  20 max |Re F| 0.0006148; l4 gradient/limit 0.00620424; residual/limit 0.0406577
+    Maxwell norm ratio 1.0000000; width certificate / (128 X^2) 0.0203289
+mixed scalar  pairs 245 delta 0.02 score mean 0.080020 acceptable 9817 chosen 0.994738
+    dropped  20 max |Re F| 0.0019889; l4 gradient/limit 0.00497723; residual/limit 0.0125698
+PASS

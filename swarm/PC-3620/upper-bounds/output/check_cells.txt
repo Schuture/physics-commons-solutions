@@ -1,0 +1,26 @@
+Equality ratios are residual divided by tolerance.
+Duhamel difference of exponentials              tests=  110 max ratio 0.9999804
+bivariate Taylor exchange                       tests=  120 max ratio 1.995309e-06
+complex frame derivative                        tests=  800 max ratio 0.03100014
+complex frame multiplier                        tests=  800 max ratio 0.1888139
+complex kinetic shift                           tests=  800 max ratio 0.01731487
+difference by free crossings                    tests=  110 max ratio 0.4052484
+directional detuning slope                      tests=  800 max ratio 0.9995812
+dyadic propagation of actual coupling           tests=  110 max ratio 0.0006508792
+dyadic propagation of finer coupling            tests=  110 max ratio 0.001234247
+fine endpoint support                           tests=  110 max ratio 0
+finite-time Cauchy kernel                       tests= 4320 max ratio 0.552787
+opposite transverse area (sampled)              tests=   15 max ratio 0.4288971
+paired evolution comparison                     tests=  110 max ratio 0.5447522
+real derivative in moving frame                 tests= 4320 max ratio 0.003447722
+same-sign near mass (sampled)                   tests=   15 max ratio 0.36975
+same-sign tail (sampled)                        tests=   15 max ratio 0.3593727
+short interval propagation difference           tests=  110 max ratio 0.3424347
+square contour resolvent                        tests=  324 max ratio 0.1168489
+square pair imaginary part opposite             tests=  162 max ratio 0.1109714
+square pair imaginary part same                 tests=  162 max ratio 0.1109704
+tail in perturbed difference generator          tests=  110 max ratio 0.5857588
+time integral after shift opposite              tests=   18 max ratio 0.0003863419
+time integral after shift same                  tests=   18 max ratio 0.0003957708
+two-polarization correction                     tests=  800 max ratio 0.006544346
+PASS

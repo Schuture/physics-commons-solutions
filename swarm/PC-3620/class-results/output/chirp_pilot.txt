@@ -1,0 +1,32 @@
+M 16 C 0.65 cut 5 peak 0.4584 counts 14 10 of 25
+  energy phase moments interior 0.9111 outer 0.4074 all 0.3616
+  outer alternate phase moment 0.5659 largest mod-1 arc 0.1378, max 3-sum gap*M 0
+M 32 C 0.65 cut 5 peak 0.3241 counts 25 22 of 50
+  energy phase moments interior 0.9259 outer 0.1519 all 0.4425
+  outer alternate phase moment 0.5380 largest mod-1 arc 0.1756, max 3-sum gap*M 0
+M 64 C 0.65 cut 5 peak 0.2292 counts 54 43 of 101
+  energy phase moments interior 0.9241 outer 0.2278 all 0.4224
+  outer alternate phase moment 0.5453 largest mod-1 arc 0.07822, max 3-sum gap*M 0
+M 64 C 0.65 cut 7 peak 0.2292 counts 54 43 of 101
+  energy phase moments interior 0.9241 outer 0.2278 all 0.4224
+  outer alternate phase moment 0.5453 largest mod-1 arc 0.07822, max 3-sum gap*M 0
+  max change of band centre*M 2.643e-06
+M 120 C 0.65 cut 5 peak 0.1657 counts 100 82 of 191
+  energy phase moments interior 0.9096 outer 0.1760 all 0.4238
+  outer alternate phase moment 0.4748 largest mod-1 arc 0.03905, max 3-sum gap*M 0
+M 16 C 1.05 cut 5 peak 0.7405 counts 13 10 of 23
+  energy phase moments interior 0.7529 outer 0.4213 all 0.2482
+  outer alternate phase moment 0.1056 largest mod-1 arc 0.2636, max 3-sum gap*M 0
+M 32 C 1.05 cut 5 peak 0.5236 counts 27 22 of 49
+  energy phase moments interior 0.8097 outer 0.2873 all 0.5106
+  outer alternate phase moment 0.1101 largest mod-1 arc 0.274, max 3-sum gap*M 0
+M 64 C 1.05 cut 5 peak 0.3702 counts 55 45 of 100
+  energy phase moments interior 0.8297 outer 0.1588 all 0.4103
+  outer alternate phase moment 0.1214 largest mod-1 arc 0.07485, max 3-sum gap*M 0
+M 64 C 1.05 cut 7 peak 0.3702 counts 55 45 of 100
+  energy phase moments interior 0.8297 outer 0.1588 all 0.4103
+  outer alternate phase moment 0.1214 largest mod-1 arc 0.07485, max 3-sum gap*M 0
+  max change of band centre*M 1.834e-05
+M 120 C 1.05 cut 5 peak 0.2677 counts 104 86 of 190
+  energy phase moments interior 0.8267 outer 0.0963 all 0.4094
+  outer alternate phase moment 0.0915 largest mod-1 arc 0.03588, max 3-sum gap*M 0

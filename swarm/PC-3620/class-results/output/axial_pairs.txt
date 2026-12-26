@@ -1,0 +1,25 @@
+sigma 0.0 opposite True slope 0.9669..1.033 TT* norm 1.004
+sigma 0.0 opposite False slope 0.9765..1.024 TT* norm 1.0064
+sigma 0.015 opposite True slope 0.9664..1.033 TT* norm 1.0041
+sigma 0.015 opposite False slope 0.9754..1.025 TT* norm 1.0066
+sigma -0.013 opposite True slope 0.9673..1.032 TT* norm 1.004
+sigma -0.013 opposite False slope 0.9774..1.023 TT* norm 1.0063
+opposite True s 0.01 sublevel /sqrt(s) 0.1346 weighted 0.3893
+opposite True s 0.001 sublevel /sqrt(s) 0.03474 weighted 0.5052
+opposite True s 0.0001 sublevel /sqrt(s) 0.001044 weighted 0.5547
+opposite True s 1e-05 sublevel /sqrt(s) 0.0001058 weighted 0.567
+opposite False s 0.01 sublevel /sqrt(s) 9.179e-06 weighted 0.0001396
+opposite False s 0.001 sublevel /sqrt(s) 3.522e-06 weighted 0.0001512
+opposite False s 0.0001 sublevel /sqrt(s) 7.736e-07 weighted 0.0001551
+opposite False s 1e-05 sublevel /sqrt(s) 1.031e-06 weighted 0.0001564
+small sides 6 max axial sum 0.8607
+small sides 8 max axial sum 0.8644
+buffered walk leakage 4.12e-13
+layered 0.01 sublevel/sqrt(s) 0.823 weighted 3.372
+layered 0.0001 sublevel/sqrt(s) 1.209e-27 weighted 4.145
+layered 1e-06 sublevel/sqrt(s) 0 weighted 4.166
+free 0.01 sublevel/sqrt(s) 0.78 weighted 3.326
+free 0.0001 sublevel/sqrt(s) 0 weighted 3.94
+free 1e-06 sublevel/sqrt(s) 0 weighted 3.952
+spectral HS ratio to enlarged free windows 0.8255
+PASS

@@ -1,0 +1,22 @@
+max rel. polynomial error, inverse, speed, det errors and two norm ratios
+1 3.09e-15 2.22e-16 4.441e-16 0 0.3162 0.07906
+2 1.539e-15 6.666e-16 1.11e-15 5.551e-16 0.09616 0.006822
+4 2.344e-15 1.033e-15 1.776e-15 6.661e-16 0.03153 0.0006387
+8 1.619e-15 1.633e-15 2.22e-15 1.665e-15 0.01003 6.122e-05
+12 1.78e-15 2.636e-15 2.887e-15 2.22e-15 0.00485 1.385e-05
+20 2.712e-15 4.585e-15 4.219e-15 3.553e-15 0.001973 2.137e-06
+tilt and row constants
+2 tilt=2.4495 bound=6 row_bound=0.22314
+3 tilt=2.7634 bound=9 row_bound=0.2703
+10 tilt=3.9624 bound=30 row_bound=0.3231
+100 tilt=7.9055 bound=300 row_bound=0.34023
+1000 tilt=15.773 bound=3000 row_bound=0.34186
+10000 tilt=31.472 bound=30000 row_bound=0.34203
+100000 tilt=62.795 bound=300000 row_bound=0.34204
+conditional log-oscillation and TV worst ratios to bounds
+1.0000000000042624 0.6443492327815371
+quadrature of untilted mean, tilted mean, standard deviation and subgaussian mgf ratio
+2 4.90703e-17 0.092654 0.419504 0.084451
+3 3.46945e-18 0.0646393 0.311981 0.0867981
+4 8.50015e-17 0.0507722 0.259067 0.0882685
+5 2.85484e-17 0.0422635 0.226266 0.0892856

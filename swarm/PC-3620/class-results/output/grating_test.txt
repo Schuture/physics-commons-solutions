@@ -1,0 +1,13 @@
+angular core fraction 0.9297533333333333 demo core fraction with wider margins 0.081
+reflection invariance max error 1.504352198367087e-14
+equal-energy entries 2268 max chi variation 0.0
+    polarizations 1 ||L|| 0.3405 commutator/delta^2 0.034 identity err 9.99e-20
+    polarizations 2 ||L|| 0.3208 commutator/delta^2 0.02699 identity err 1.22e-19
+phase b=0.012 delta=0.004 max|Im F| 0.2224 ||G-I||/delta 0.007932 ||[D,T]||/delta 0.3493 residual/delta^2 0.2178 FFT difference 1.46e-16
+phase b=0.001 delta=0.004 max|Im F| 2.601 ||G-I||/delta 0.00765 ||[D,T]||/delta 0.3478 residual/delta^2 0.2151 FFT difference 1.39e-12
+phase b=0.00033 delta=0.003 max|Im F| 5.923 ||G-I||/delta 0.005737 ||[D,T]||/delta 0.3478 residual/delta^2 0.2151 FFT difference 1.63e-15
+phase b=0.00012 delta=0.002 max|Im F| 10.87 ||G-I||/delta 0.003825 ||[D,T]||/delta 0.3478 residual/delta^2 0.215 FFT difference 1.71e-16
+chord b=0.002 max|Im| 1.0105 Bessel norm 1.006906 applied norm 0.973616
+chord b=0.00035 max|Im| 5.7596 Bessel norm 1.006903 applied norm 0.5767106
+localized small-rank construction: inverse/4, tail norm, residual/(4t), far residual/t [5.47018249e-01 1.20203045e-01 2.03581940e-01 1.86114485e-13]
+PASS

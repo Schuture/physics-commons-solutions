@@ -1,0 +1,29 @@
+epsilon=0.7 modes=3703 variation=7.577e-07 paired overlap=0.9996131780
+epsilon=0.5 modes=3703 variation=1.323e-13 paired overlap=0.9995641971
+epsilon=0.4 modes=3703 variation=2.988e-10 paired overlap=0.9995441787
+Equality ratios use error divided by tolerance.
+axial injectivity                          n= 198 max ratio 0.01
+axial solve identity                       n=   9 max ratio 2.383148e-08
+axial solve residual (stress scale 24)     n=   9 max ratio 0.4365284
+distinct anchors                           n=   3 max ratio 0.9
+exact scaled free dispersion               n=   9 max ratio 2.986549e-13
+flat energy variation                      n=   3 max ratio 0.0003155775
+ground approximation                       n=   9 max ratio 0.1292168
+harmonic simple kernel                     n=  12 max ratio 1
+harmonic spectral gap                      n=   9 max ratio 0.500025
+large paired expectation                   n=1000 max ratio 1
+leading packet mass                        n=   9 max ratio 0.9756881
+mixed lower bound                          n=1000 max ratio 0.285677
+motion of translated packet                n= 198 max ratio 0.3740519
+no cross in a diagonal expectation         n=  30 max ratio 0.4522594
+off-axis norm                              n=   9 max ratio 0.9058156
+orthogonal direction                       n=   1 max ratio 0
+packet residual                            n=   9 max ratio 2.749382e-08
+physical paired overlap                    n=   3 max ratio 0.9904515
+polynomial solvability                     n=  12 max ratio 0.0006588662
+quadratic normal form                      n=   3 max ratio 0.0004652593
+radial tuning                              n=   9 max ratio 0.0003791412
+rate separation                            n=   6 max ratio 0.9999821
+sector and annulus support                 n= 198 max ratio 0.3193847
+union bound                                n=   5 max ratio 0
+PASS

@@ -1,0 +1,9 @@
+primary core max linear residue / eta^2 0.3162531849410801 min growth/|eta| 0.7853980652997239 min absolute unit eigenvector coordinate 0.7035072433623258
+power estimates: elliptic peak ratio 0.4989992321115552 traceless estimate constant 1.6720968458732424 hyperbolic peak ratio 1.0
+homological inverse times detuning, max 5.480442074775327
+taper   4  phase change norm 0.006134, relative norm excess 0.001037
+taper  16  phase change norm 0.01011, relative norm excess 0.0145
+taper  64  phase change norm 9.461e-07, relative norm excess 1.036e-06
+taper 128  phase change norm 8.159e-09, relative norm excess 1.003e-08
+slow bump width 10.0 transfer norm minus one 4.665576359075274e-05
+slow bump width 100.0 transfer norm minus one 4.557743071842424e-10

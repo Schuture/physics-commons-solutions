@@ -1,0 +1,10 @@
+d 0.18 signed count/h -0.0565211 contour error/h 2.48e-08 max Taylor ratio 0.3773
+  max inverse comparison 0.99996 max integrated d*y/n factor 1.0665
+d 0.04 signed count/h 0.0223113 contour error/h 9.6e-09 max Taylor ratio 0.4215
+  max inverse comparison 0.99996 max integrated d*y/n factor 1.19645
+d 0.002 signed count/h -0.0639924 contour error/h 1.37e-08 max Taylor ratio 0.3607
+  max inverse comparison 0.99994 max integrated d*y/n factor 0.901893
+d 0.02 per-block signed radial coordinate / d [0.499964,1.00006]
+d 0.001 per-block signed radial coordinate / d [0.499974,1.00005]
+d 1e-05 per-block signed radial coordinate / d [0.499992,1.00004]
+PASS

@@ -1,0 +1,17 @@
+Slow interactions, displaced transverse coordinates
+delta 1e-06 angle 5e-05 m 1 pairs 25 Wmax/Wmin 323.9 max|z| 0.00629 root-error 5.99e-18
+  weighted Gram error 0.00574763 max Bessel ratio 0.9999049 mixed determinant 2.2e-11 secant residual 2.2e-18
+delta 1e-08 angle 1e-06 m 1 pairs 25 Wmax/Wmin 3.233e+04 max|z| 0.00189 root-error 1.73e-17
+  weighted Gram error 0.0015512 max Bessel ratio 0.9998046 mixed determinant 1.2e-10 secant residual 6.3e-18
+delta 1e-06 angle 5e-05 m 2 pairs 100 Wmax/Wmin 324 max|z| 0.00201 root-error 1.76e-17
+  weighted Gram error 0.00136405 max Bessel ratio 0.9998795 mixed determinant 1.6e-12 secant residual 5.3e-18
+delta 1e-08 angle 1e-06 m 2 pairs 100 Wmax/Wmin 3.241e+04 max|z| 0.0045 root-error 1.11e-17
+  weighted Gram error 0.00381783 max Bessel ratio 1.000077 mixed determinant 1.9e-11 secant residual 2.4e-18
+Almost opposite velocities
+q 0.1 species 1 det-min/q 7.96 root err 2.05e-16 max secant product 6.892e-11 base Gram error 0.000267 Bessel d||Z||^2 1.000264
+q 0.1 species 2 det-min/q 7.96 root err 2.765e-16 max secant product 4.501e-11 base Gram error 0.0002716 Bessel d||Z||^2 1.000102
+q 0.025 species 1 det-min/q 7.997 root err 1.892e-16 max secant product 3.289e-10 base Gram error 0.0001907 Bessel d||Z||^2 1.000191
+q 0.025 species 2 det-min/q 7.997 root err 3.027e-16 max secant product 4.742e-10 base Gram error 0.0002216 Bessel d||Z||^2 1.000065
+q 0.007 species 1 det-min/q 8 root err 1.905e-16 max secant product 1.024e-09 base Gram error 0.0004129 Bessel d||Z||^2 1.000411
+q 0.007 species 2 det-min/q 8 root err 3.218e-16 max secant product 1.37e-10 base Gram error 0.0002596 Bessel d||Z||^2 1.000259
+PASS

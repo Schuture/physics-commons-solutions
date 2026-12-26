@@ -1,0 +1,15 @@
+angular and radial powers                    n=  16800 max ratio 1
+bands sum                                    n=      2 max ratio 0.139196514
+exponent through window                      n=    810 max ratio 0.915741217
+exponential products HS                      n=    180 max ratio 0.903318802
+first term with optimal subdivision          n=  16800 max ratio 1
+level sum                                    n=      1 max ratio 0.286431098
+opposite short time to long time             n=  16800 max ratio 1
+pairs sum                                    n=      2 max ratio 0.018831933
+period HS from telescope                     n=    180 max ratio 0.0700439101
+products restriction                         n=    180 max ratio 0.34789478
+second term with optimal subdivision         n=  16800 max ratio 0.999131772
+single restriction                           n=    810 max ratio 0.621920594
+three errors                                 n=    180 max ratio 0.306559507
+unextended HS from telescope                 n=    180 max ratio 0.296049323
+PASS

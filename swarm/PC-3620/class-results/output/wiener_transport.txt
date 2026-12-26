@@ -1,0 +1,16 @@
+angular: mean 0.03142, admissible fraction 0.99317
+b=0.0005 tail=0 min denom 0.1144 counts [7, 4, 62]
+  current err 2.8e-17 slow error/s 0.03072 |B| b^2/X 0.0003789
+  Z derivative ratios 9.51e-05 5.36e-06 |E-Z| 0.0002496 residual/(b^2 (X+tail)) 0.002663
+b=0.0002 tail=0 min denom 0.1142 counts [7, 2, 64]
+  current err 5.59e-17 slow error/s 0.03069 |B| b^2/X 0.0003757
+  Z derivative ratios 6.55e-05 2.18e-06 |E-Z| 0.0001852 residual/(b^2 (X+tail)) 0.0008062
+b=5e-05 tail=0 min denom 0.1142 counts [7, 2, 64]
+  current err 3.47e-17 slow error/s 0.03067 |B| b^2/X 0.000375
+  Z derivative ratios 2.6e-05 5.45e-07 |E-Z| 5.213e-05 residual/(b^2 (X+tail)) 0.0006158
+b=1e-05 tail=0 min denom 0.1141 counts [7, 2, 64]
+  current err 7.38e-17 slow error/s 0.03067 |B| b^2/X 0.0003749
+  Z derivative ratios 8.89e-06 1.09e-07 |E-Z| 2.645e-05 residual/(b^2 (X+tail)) 0.0001766
+b=0.0002 tail=0.08 min denom 0.1142 counts [7, 2, 64]
+  current err 5.59e-17 slow error/s 0.02597 |B| b^2/X 0.000318
+  Z derivative ratios 5.55e-05 1.84e-06 |E-Z| 0.0001669 residual/(b^2 (X+tail)) 0.1419

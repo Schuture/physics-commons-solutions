@@ -1,0 +1,12 @@
+d 0.09 pol 1 full minimum/d 7.7286 roots 9 local minimum/d 7.95952 Gram defect 1.435e-11 Bessel*d 0.12564 remote 0.0033247
+d 0.008 pol 1 full minimum/d 7.3565 roots 3 local minimum/d 7.99968 Gram defect 3.447e-16 Bessel*d 0.12501 remote 5.9133e-05
+d 0.00035 pol 1 full minimum/d -15.184 roots 1 local minimum/d 8 Gram defect 0 Bessel*d 0.125 remote 3.882e-06
+d 0.09 pol 2 full minimum/d 7.7286 roots 36 local minimum/d 7.95952 Gram defect 6.026e-10 Bessel*d 0.12564 remote 0.00067416
+d 0.008 pol 2 full minimum/d 7.3565 roots 8 local minimum/d 7.99968 Gram defect 3.907e-08 Bessel*d 0.12501 remote 0.00012717
+d 0.00035 pol 2 full minimum/d -15.184 roots 2 local minimum/d 8 Gram defect 1.321e-05 Bessel*d 0.125 remote 7.0961e-05
+d 0.5 smallest determinant/d 6.77791
+d 0.19 smallest determinant/d 7.82015
+d 0.01 smallest determinant/d 7.99959
+d 0.0001 smallest determinant/d 8.00013
+outer budget/dyadic loss test 2.0005
+PASS

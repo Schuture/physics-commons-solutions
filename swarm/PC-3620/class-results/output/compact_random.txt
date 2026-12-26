@@ -1,0 +1,8 @@
+pixels  3 Q mean 43.058828 max/mean 1.08121 normalized moment ratios [0.5     0.25155 0.10212 0.05184]
+pixels  6 Q mean 14.826738 max/mean 1.86573 normalized moment ratios [0.5     0.26309 0.11882 0.06825]
+pixels 12 Q mean 4.773499 max/mean 2.97867 normalized moment ratios [0.5     0.2729  0.13485 0.08438]
+delta 0.5 grid 5 p 28 union/delta^10 7.1054e-14
+delta 0.1 grid 101 p 60 union/delta^10 7.5984e-25
+delta 0.01 grid 10001 p 106 union/delta^10 1.5194e-40
+delta 0.001 grid 1000001 p 153 union/delta^10 7.6705e-57
+PASS

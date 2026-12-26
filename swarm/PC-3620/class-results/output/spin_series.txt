@@ -1,0 +1,14 @@
+kappa 0.15 degree 7 identity error 2.6579e-17 omitted order4 / kappa^4 0.00019004
+  delta 0.03 quadratic error ratio 9.9192e-05 full norm 8.4951e-14
+  delta 0.003 quadratic error ratio 0.0001752 full norm 7.767e-18
+  delta 0.0003 quadratic error ratio 0.00018847 full norm 9.0808e-21
+kappa 0.03 degree 7 identity error 2.4981e-17 omitted order4 / kappa^4 0.00019513
+  delta 0.03 quadratic error ratio 4.4267e-05 full norm 2.4061e-15
+  delta 0.003 quadratic error ratio 0.00014485 full norm 1.0957e-19
+  delta 0.0003 quadratic error ratio 0.00018891 full norm 8.2722e-21
+kappa 0.005 degree 7 identity error 2.7705e-17 omitted order4 / kappa^4 0.00033123
+  delta 0.03 quadratic error ratio 4.6958e-05 full norm 2.8161e-15
+  delta 0.003 quadratic error ratio 6.5161e-05 full norm 9.2793e-20
+  delta 0.0003 quadratic error ratio 0.00025437 full norm 1.3599e-20
+three-pair exponent checks passed
+PASS

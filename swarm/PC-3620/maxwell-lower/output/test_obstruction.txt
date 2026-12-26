@@ -1,0 +1,30 @@
+case dirac g 0.6 h 0.017
+ resolved gaps 5 minimum height/semicircle 1.000026116900675
+ positive-axis mass, truncated Poisson integral vs lift 0.00021781125692232428 0.00019261580824163287 0.00019266456226616163
+ resolved fraction of Dirac zeroth moment 0.9596052096954109
+ arc/real v weights 0.0003647677312482627 0.00036476773124827607 linear power error 4.9873299934333204e-18 max scaled difference 171.2856647021613 crude H bound ratio 0.42438980559916933
+case dirac g 0.6 h 0.006
+ resolved gaps 5 minimum height/semicircle 1.0000032540532109
+ positive-axis mass, truncated Poisson integral vs lift 2.7132187626525848e-05 2.3994515616160904e-05 2.400058897895773e-05
+ resolved fraction of Dirac zeroth moment 0.9596048394796328
+ arc/real v weights 4.5786743706225115e-05 4.578674370622447e-05 linear power error 6.2341624917916505e-19 max scaled difference 172.16166300038458 crude H bound ratio 0.42540464630443187
+case dirac g 0.2 h 0.003
+ resolved gaps 5 minimum height/semicircle 1.0000073224421644
+ positive-axis mass, truncated Poisson integral vs lift 6.783047372095043e-06 1.4143932971226901e-05 1.415723660514891e-05
+ resolved fraction of Dirac zeroth moment 0.9596049053292595
+ arc/real v weights 1.2730877993587219e-06 1.2730877993672953e-06 linear power error 2.1387581918171084e-20 max scaled difference 35.402766783415416 crude H bound ratio 0.3097645486355223
+case dirac g 0.3 h 0.004
+ resolved gaps 5 minimum height/semicircle 1.000005757563468
+ positive-axis mass, truncated Poisson integral vs lift 1.2058750571118592e-05 2.056181498348182e-05 2.0572502850522867e-05
+ resolved fraction of Dirac zeroth moment 0.9596048804528701
+ arc/real v weights -1.2694443483522853e-19 0.0 linear power error 3.784017005306619e-21 max scaled difference 78.18364027514589 crude H bound ratio 0.3377719683753601
+case scalar g 0.6 h 0.009
+ resolved gaps 8 minimum height/semicircle 1.0006176892935204
+ positive-axis mass, truncated Poisson integral vs lift 0.007068559831324944 0.01857466905251091 0.018574669295287165
+ resolved fraction of scalar second moment 0.9797872059075748
+ m 20 minimum distance divided by g 4.950000000000012 two proportions 0.4609846338455385 0.9243691876937435
+ m 71 minimum distance divided by g 4.949999999999825 two proportions 0.5363487883737209 0.7608413052898236
+ m 205 minimum distance divided by g 4.9499999999997 two proportions 0.6671444285190493 0.6403786540448652
+ uncompressed comparison Frobenius 0.0003500050921257318 bin width 0.05 max ratio 0.5363464208934288
+ uncompressed comparison Frobenius 0.0003500050921257318 bin width 0.02 max ratio 0.5395196388702994
+ uncompressed comparison Frobenius 0.0003500050921257318 bin width 0.01 max ratio 0.5655711170095773

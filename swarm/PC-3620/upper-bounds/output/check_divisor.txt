@@ -1,0 +1,24 @@
+Cauchy derivative                            n=     35 max ratio 1.84337857e-06
+Cauchy mass                                  n=      7 max ratio 3.80834253e-05
+Riccati identity                             n=    126 max ratio 0.05705875
+bias of exponential                          n=     12 max ratio 0.0012132401
+bottom Riccati primitive                     n=     21 max ratio 1.07691633e-06
+cancellation in phase derivative             n=     63 max ratio 0.014412397
+divisor lower bound                          n=    567 max ratio 0.496988716
+exponential and mean                         n=     12 max ratio 0.00179211788
+inverse dependence matrix                    n=      4 max ratio 0.409295593
+log variance                                 n=     12 max ratio 0.00313546729
+mean derivative in upper half plane          n=     35 max ratio 0.00896379291
+phase derivative error bound                 n=     63 max ratio 0.995813952
+phase integral bound                         n=     63 max ratio 0.0697658978
+primitive                                    n=     21 max ratio 0.104577472
+slit heights positive                        n=   6960 max ratio 0.999996036
+symmetric evolution                          n=   2268 max ratio 0.00254731381
+symmetric matrix control                     n=   1701 max ratio 0.266331191
+tangent representation                       n=    105 max ratio 9.76996262e-07
+tangent size                                 n=    105 max ratio 0.0901179168
+unweighted slit estimate                     n=   6960 max ratio 0.0205097507
+weighted Gibbs concentration                 n=     80 max ratio 0.0366551102
+weighted slit estimate                       n=   6960 max ratio 0.018788816
+z-variation of reduced phase                 n=     63 max ratio 0.0185008648
+PASS

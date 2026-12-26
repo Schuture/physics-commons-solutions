@@ -1,0 +1,32 @@
+M=3 g=0.66667 length=59.22 wavelengths=9.42 cond=6.04 max change/g=0.020671
+    windings [ 9 16 21] max frequency error 1.0658141036401503e-14
+    phase return sup 3.003e-10 sup|W|=1.7133 rms=0.84738
+    plane waves 71 max designed edge error 0.002314
+    plane waves 97 max designed edge error 0.0001397
+    sampled modes through 1.15, max distance in ladder units 0.073995
+    threefold interval-sum distance at 1: 0.213002 (0.319504 g)
+    contrast sufficient for this sampled profile 5.1398 (not a weak-contrast demonstration)
+M=5 g=0.28571 length=108.6 wavelengths=17.3 cond=28.12 max change/g=0.022478
+    windings [11 20 26 31 35] max frequency error 9.237055564881302e-14
+    phase return sup 7.421e-10 sup|W|=1.1033 rms=0.50561
+    plane waves 129 max designed edge error 0.0003169
+    plane waves 175 max designed edge error 8.659e-06
+    sampled modes through 1.15, max distance in ladder units 0.082466
+    threefold interval-sum distance at 1: 0.0848173 (0.29686 g)
+    contrast sufficient for this sampled profile 3.3098 (not a weak-contrast demonstration)
+M=8 g=0.15385 length=249.9 wavelengths=39.8 cond=240.3 max change/g=0.023168
+    windings [19 33 44 53 61 68 74 79] max frequency error 3.481659405224491e-13
+    phase return sup 1.522e-08 sup|W|=1.0201 rms=0.34468
+    plane waves 297 max designed edge error 6.195e-05
+    plane waves 399 max designed edge error 1.344e-06
+    sampled modes through 1.15, max distance in ladder units 0.083166
+    threefold interval-sum distance at 1: 0.0462402 (0.300562 g)
+    contrast sufficient for this sampled profile 3.0602 (not a weak-contrast demonstration)
+M=12 g=0.095238 length=616.9 wavelengths=98.2 cond=4108 max change/g=0.0217
+    windings [ 37  65  86 104 119 133 145 157 167 177 186 194] max frequency error 3.430500328249764e-11
+    phase return sup 1.337e-07 sup|W|=0.75016 rms=0.26556
+    plane waves 729 max designed edge error 2.159e-05
+    plane waves 983 max designed edge error 3.054e-07
+    sampled modes through 1.15, max distance in ladder units 0.079449
+    threefold interval-sum distance at 1: 0.0277979 (0.291878 g)
+    contrast sufficient for this sampled profile 2.2505 (not a weak-contrast demonstration)

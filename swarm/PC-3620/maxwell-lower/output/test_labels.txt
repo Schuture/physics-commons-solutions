@@ -1,0 +1,4 @@
+synthetic label pairs 1000 max diameter/(200 tau) 0.05669464840263317
+max weighted slope / amplitude 0.9518550169161086 max grazing error/(10 d) 0.09610483599488368 free sum identity error 4.440892098500626e-16
+paired-swap tail / bound max 0.8243606353500641 hypersurface linearization error 3.3306690738754696e-16
+toy empirical additive error / allowed max 0.22222222222222218

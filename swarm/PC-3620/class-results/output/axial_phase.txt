@@ -1,0 +1,8 @@
+depth 1 Riccati 2.9228e-05 wave 2.8918e-05 imag correction 2.3553e-06 inverse multiplier 0.501
+depth 2 Riccati 7.5072e-07 wave 7.4512e-07 imag correction 1.1496e-07 inverse multiplier 0.502
+depth 4 Riccati 8.8152e-10 wave 8.8229e-10 imag correction 2.636e-10 inverse multiplier 0.507
+depth 6 Riccati 1.4193e-12 wave 1.4363e-12 imag correction 6.3349e-13 inverse multiplier 0.513
+phase 0.015 intertwinement 3.668e-13 Gram 0.003585 TT* on target 0.002515 spectral leak 1.411e-14
+phase 0.233 intertwinement 4.091e-13 Gram 0.003646 TT* on target 0.002552 spectral leak 1.164e-14
+phase 0.497 intertwinement 4.69e-13 Gram 0.003723 TT* on target 0.002598 spectral leak 1.395e-14
+PASS

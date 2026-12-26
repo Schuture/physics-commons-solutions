@@ -1,0 +1,10 @@
+delta 0.02 gap 0.12 generator 0.050886 conjugation/delta^2 0.06446 frame/delta 0.8532 total/delta^2 0.84236
+delta 0.02 gap 1e-07 generator 0.044629 conjugation/delta^2 0.049198 frame/delta 0.96566 total/delta^2 0.9538
+delta 0.02 gap 1e-13 generator 0.044629 conjugation/delta^2 0.049197 frame/delta 0.96566 total/delta^2 0.9538
+delta 0.0001 gap 0.12 generator 0.050886 conjugation/delta^2 0.06446 frame/delta 0.83338 total/delta^2 0.82287
+delta 0.0001 gap 1e-07 generator 0.044629 conjugation/delta^2 0.049198 frame/delta 0.94184 total/delta^2 0.9303
+delta 0.0001 gap 1e-13 generator 0.044629 conjugation/delta^2 0.049198 frame/delta 0.94184 total/delta^2 0.9303
+delta 1e-06 gap 0.12 generator 0.050886 conjugation/delta^2 0.064487 frame/delta 0.83328 total/delta^2 0.82281
+delta 1e-06 gap 1e-07 generator 0.044629 conjugation/delta^2 0.049379 frame/delta 0.94173 total/delta^2 0.93022
+delta 1e-06 gap 1e-13 generator 0.044629 conjugation/delta^2 0.049379 frame/delta 0.94173 total/delta^2 0.93022
+PASS

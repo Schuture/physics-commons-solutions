@@ -1,0 +1,13 @@
+polarizations 1 t 0.002 max shift, square, weight, embedded and quadratic ratios [1.99749 5.42521 2.69299 2.69296 1.87886]
+polarizations 1 t 0.0001 max shift, square, weight, embedded and quadratic ratios [1.82291 2.66771 1.86558 1.86558 3.39307]
+polarizations 1 t 1e-06 max shift, square, weight, embedded and quadratic ratios [2.00008 1.33902 1.1329  1.1329  1.27915]
+polarizations 2 t 0.002 max shift, square, weight, embedded and quadratic ratios [1.93112 5.19089 2.39261 2.88164 2.96763]
+polarizations 2 t 0.0001 max shift, square, weight, embedded and quadratic ratios [1.99554 3.06569 1.79678 2.56187 2.81546]
+polarizations 2 t 1e-06 max shift, square, weight, embedded and quadratic ratios [1.86829 1.02542 1.01248 1.0215  1.02273]
+window 4 mass, compression ratio, max row ratio, covariance and two bounds [0.31443  0.780952 0.748945 0.91831  1.766483 2.800412]
+window 15 mass, compression ratio, max row ratio, covariance and two bounds [0.340121 0.766579 0.601306 1.671455 3.574295 9.287014]
+window 19 mass, compression ratio, max row ratio, covariance and two bounds [ 0.335473  0.753923  0.587025  1.871304  4.044585 11.457641]
+window 32 mass, compression ratio, max row ratio, covariance and two bounds [ 0.246231  0.609807  0.519535  2.343998  4.901443 17.409757]
+window 66 mass, compression ratio, max row ratio, covariance and two bounds [ 0.171875  0.535531  0.427113  2.856576  5.416743 31.648044]
+3D unit cube Fourier mass in unit ball 0.0160631 lower 0.0089744
+PASS

@@ -1,0 +1,15 @@
+initial scaled error 0.02432666353505648
+tau 0.01 iterations 5 scaled error 2.689e-11 symmetry 3.677e-21
+  N   3 compressed error/tau^2 0.0353197
+  N   8 compressed error/tau^2 0.00536145
+  N  24 compressed error/tau^2 0.000603627
+  N 100 compressed error/tau^2 3.48239e-05
+  N 400 compressed error/tau^2 2.17671e-06
+initial scaled error 0.01443805382944347
+tau 0.003 iterations 4 scaled error 2.467e-11 symmetry 9.361e-22
+  N   3 compressed error/tau^2 0.0352042
+  N   8 compressed error/tau^2 0.00531959
+  N  24 compressed error/tau^2 0.000598686
+  N 100 compressed error/tau^2 3.45375e-05
+  N 400 compressed error/tau^2 2.15879e-06
+PASS

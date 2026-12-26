@@ -1,0 +1,15 @@
+comp 1 shift radius 0.0005   avg norm*radius 0.151512   tail ratio 0.487267
+comp 1 shift radius 0.005   avg norm*radius 1.34797   tail ratio 1.60053
+comp 1 shift radius 0.03   avg norm*radius 2.2266   tail ratio 1.16265
+largest count ratio 0.98958
+comp 2 shift radius 0.0005   avg norm*radius 0.208948   tail ratio 0.817533
+comp 2 shift radius 0.005   avg norm*radius 1.35369   tail ratio 1.75631
+comp 2 shift radius 0.03   avg norm*radius 2.2365   tail ratio 1.4466
+largest count ratio 0.99008
+cyclic L 2 local/(2I) 0.27113  tail/bound 0.50365
+cyclic L 6 local/(2I) 0.29139  tail/bound 0.3902
+cyclic L 11 local/(2I) 0.30357  tail/bound 0.31237
+cyclic L 17 local/(2I) 0.36428  tail/bound 0.26326
+cyclic trace 1.909004 C scaled 49.9435
+ball averages <.5 min 0.97522 and >=10 max 0.02354
+PASS

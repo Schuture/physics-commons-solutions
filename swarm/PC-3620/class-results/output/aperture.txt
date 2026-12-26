@@ -1,0 +1,8 @@
+radius 0.003 largest joint volume / (d^2 min(L,J)) 13.0318
+radius 0.01 largest joint volume / (d^2 min(L,J)) 10.4301
+radius 0.1 largest joint volume / (d^2 min(L,J)) 8.35586
+d, delta, labels, transfers 0.1 0.021 87 125 scaled trace 0.015954 trace rank bound ratio 0.85129
+d, delta, labels, transfers 0.08 0.014 87 125 scaled trace 0.017133 trace rank bound ratio 0.84997
+d, delta, labels, transfers 0.03 0.005 87 125 scaled trace 0.017291 trace rank bound ratio 0.8408
+outer ring pairs 71501 max radial trace ratio 0.993726
+PASS

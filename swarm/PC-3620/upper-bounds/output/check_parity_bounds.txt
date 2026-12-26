@@ -1,0 +1,24 @@
+Lipschitz angular multiplier 18750 maximum ratio 0.1400062
+absorbed logarithm 8 maximum ratio 0.40625
+annulus minimum sum 2527 maximum ratio 0.5437137
+area bound on thickened annulus 600 maximum ratio 0.02143261
+coarse pairing 120 maximum ratio 1.013867e-05
+dyadic angular sum 32 maximum ratio 0.543663
+geometric sums 32 maximum ratio 1
+low integral 24 maximum ratio 0.4611758
+magnetic residual 90 maximum ratio 0.9999986
+magnetic test norm 90 maximum ratio 0.999995
+near back weighted commutator 30 maximum ratio 0.0005286152
+occupied modes at pole 30 maximum ratio 0.02701039
+outer graph recurrence 3048 maximum ratio 0.06078724
+outer graph tail 360 maximum ratio 0.01558237
+projected equation 90 maximum ratio 5.421011e-11
+reflected chord 1369 maximum ratio 0.1618806
+relative graph norm 360 maximum ratio 0.1542462
+short weighted commutator 30 maximum ratio 0.01037241
+square root integral 24 maximum ratio 1
+square root weights 32 maximum ratio 0.8535534
+thin belt cosine 131 maximum ratio 0.05048755
+transverse mass 30 maximum ratio 1.110223e-07
+weighted angular pairing 120 maximum ratio 8.2582e-06
+first moment graph tests passed, max g/e 0.7377218

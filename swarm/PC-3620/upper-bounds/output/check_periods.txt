@@ -1,0 +1,40 @@
+N =  1 P =      500   max edge shift/h 0.000856606, frequency error 0, recurrence 2.69134e-07
+N =  3 P =     1500   max edge shift/h 0.00293773, frequency error 4.441e-16, recurrence 1.04888e-06
+N =  5 P =     2500   max edge shift/h 0.0021054, frequency error 4.441e-16, recurrence omitted
+N = 12 P =     6000   max edge shift/h 0.00324188, frequency error 8.211e-13, recurrence omitted
+Haar mean and critical points                n=     12 max ratio 4.30766534e-06
+conditional influence sum                    n=      1 max ratio 0.832856722
+conditional log series                       n=      1 max ratio 0.912075938
+conditional range                            n=      1 max ratio 0.935384615
+direct time recurrence                       n=      2 max ratio 0.104888113
+direction of all gap frequencies             n=    344 max ratio 0.0161589142
+distance from comb                           n=      1 max ratio 0.902777778
+edge derivative row masses                   n=    376 max ratio 1.65851746e-10
+edge flow length                             n=    229 max ratio 0.000191747598
+expected divisor polynomial                  n=     48 max ratio 1.29053211e-06
+factor log bound                             n=      1 max ratio 0.637469123
+factor upper and lower ratio                 n=    172 max ratio 0.041323728
+full density moment bound                    n=    156 max ratio 1
+imaginary slit lower                         n=      1 max ratio 0.0116007297
+integrated frequency correction              n=    357 max ratio 0.000122517617
+integrated mean                              n=     68 max ratio 3.72202269e-05
+integrated second moment coefficient         n=     68 max ratio 7.5606188e-05
+interior roots                               n=    172 max ratio 0.0135556446
+linearized analytic derivative               n=    192 max ratio 0.0129811557
+mean invariant derivative                    n=     64 max ratio 0.0485560666
+mesh interpolation                           n=    229 max ratio 1.14547959e-06
+midpoint imaginary part                      n=    172 max ratio 3.50658116e-05
+negative energy estimate                     n=      1 max ratio 0.417300766
+off-gap convergence                          n=   2804 max ratio 1.35602079e-09
+period integral via Abel frequencies         n=    172 max ratio 3.66595643e-05
+product ratio at arbitrary points            n=    516 max ratio 0.0737627784
+relative edge change                         n=     46 max ratio 0.0324187551
+second invariant derivative                  n=     64 max ratio 0.0483576142
+sum of velocity kernel                       n=      1 max ratio 0.1875
+symmetric mean bound                         n=    229 max ratio 0.982304065
+time union bound                             n=    229 max ratio 8.73621196e-11
+uniform factor lower                         n=     32 max ratio 3.15713259e-07
+unit logarithm                               n=      1 max ratio 0.996215082
+velocity factor                              n=      1 max ratio 0.57
+worst logarithm                              n=  99999 max ratio 0.8001193
+PASS

@@ -1,0 +1,14 @@
+rank, compressed and full top spacings, scale sigma/r 3 0.0012743751008699178 0.0012745815764545476 0.0003333333333333333
+rank, compressed and full top spacings, scale sigma/r 10 0.0008306170842717897 0.0008309558261969663 0.0001
+rank, compressed and full top spacings, scale sigma/r 20 0.000533077438253482 0.0005333672982454907 5e-05
+rank, compressed and full top spacings, scale sigma/r 6 0.44160976759383885 0.44160976778949035 0.0006666666666666666
+localized bump height, target 0.07076416235702328 0.37
+phase, compressed difference, levels rel target 0.0 1.4416673351018964e-27 [-2.27573756e-03 -1.11022302e-15  1.33076011e+00]
+phase, compressed difference, levels rel target 0.1 4.847308264383967e-13 [-2.27573756e-03 -3.88578059e-16  1.33076011e+00]
+phase, compressed difference, levels rel target 2.0 8.161138567315264e-12 [-2.27573756e-03 -1.66533454e-16  1.33076011e+00]
+phase, compressed difference, levels rel target 3.141592653589793 9.698657131016583e-12 [-2.27573756e-03  7.77156117e-16  1.33076011e+00]
+translation estimate 4.313917983452854e-06
+beta, before and after 0.01 [-1.   -0.01 -0.01] [-0.96722554 -0.01        0.05722554]
+beta, before and after 0.0001 [-1.e+00 -1.e-04 -1.e-04] [-9.99650227e-01 -1.00000000e-04  5.50227454e-04]
+beta, before and after 1e-07 [-1.00000000e+00 -9.99999998e-08 -9.99999998e-08] [-9.99999650e-01 -9.99999997e-08  5.50000228e-07]
+index parameter tests passed

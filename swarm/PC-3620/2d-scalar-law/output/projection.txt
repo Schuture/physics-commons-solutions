@@ -1,0 +1,6 @@
+Row mass, direction count, integrated mass, two harmonic errors [0.3095062  4.14526583 0.405761   0.63323337 0.3960745 ]
+Normalized cutoff test, counts, max slope and commutator ratio [35, 45] 1561352.147420369 0.6645256698897353
+Taylor checks for signed transverse coordinate, exact-scale rounding [9.18181823e+00 2.09985960e-06 1.29974581e+02 1.71311944e+02
+ 3.50563128e-06]
+Hyperbolic pair count ratio 0.9408926792338096
+All new cutoff and exponent margins passed.

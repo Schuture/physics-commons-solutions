@@ -1,0 +1,12 @@
+k 4 shift ratio 1.4142128965726324
+k 32 shift ratio 1.4110081567687551
+k 128 shift ratio 1.4113002131626498
+fast k 3 H1 to H-1 difference 0.013561909  scaled 0.040685727
+fast k 6 H1 to H-1 difference 0.0063177909  scaled 0.037906745
+fast k 10 H1 to H-1 difference 0.0034945267  scaled 0.034945267
+fast k 20 H1 to H-1 difference 0.00025436962  scaled 0.0050873924
+fast k 40 H1 to H-1 difference 2.6943412e-07  scaled 1.0777365e-05
+fast k 80 H1 to H-1 difference 6.7293647e-08  scaled 5.3834917e-06
+conservative summation 28.74074074074074
+derivative margins PASS
+PASS

@@ -1,0 +1,6 @@
+a 0.012 curl identity 1.6136034194504075e-15 congruence error / a^2 3.538519010775659
+a 0.006 curl identity 1.6198318792052457e-15 congruence error / a^2 3.5387255855228528
+a 0.003 curl identity 1.5799805007217026e-15 congruence error / a^2 3.5387852156161297
+a 0.0015 curl identity 1.6148949033218663e-15 congruence error / a^2 3.5388041118806908
+TE and TM block spectra discrepancy 3.019806626980426e-14
+max TM inverse residual 5.057138720453288e-15 max min(gap,1) times inverse norm 1.0255298632300591

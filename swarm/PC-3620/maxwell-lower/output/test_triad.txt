@@ -1,0 +1,12 @@
+static amplitude baseline [0.34375 0.34375 0.34375 1.8125  1.8125  1.8125  1.8125  1.8125  1.8125 ]
+scalar shift / d² 7.9375 gamma 0.46875
+even Taylor error / (t(1+|p|))^4 0.6668573609459361
+variable amplitude cancellation 9.093333837654823e-16
+skew matrix error, multiplication asymmetry 6.377745716588144e-16 1.0355435275801448e-10
+primitive counts by length [54, 414, 9900] imaginary counts Counter({np.int64(1): 72, np.int64(3): 48})
+static iteration d, max xi, error sequence 1e-08 5.062094652110256e-07 [2.35380781e-14 7.38995162e-22 0.00000000e+00 0.00000000e+00
+ 0.00000000e+00 0.00000000e+00]
+static iteration d, max xi, error sequence 1e-09 4.94379052311936e-07 [2.96466573e-15 1.27285756e-23 0.00000000e+00 0.00000000e+00
+ 0.00000000e+00 0.00000000e+00]
+static iteration d, max xi, error sequence 1e-10 4.99437905232791e-07 [3.03636968e-16 2.12105324e-25 0.00000000e+00 0.00000000e+00
+ 0.00000000e+00 0.00000000e+00]

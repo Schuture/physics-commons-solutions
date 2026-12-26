@@ -1,0 +1,24 @@
+nonzero predicted inequalities 558
+asymmetric contraction                        n= 1000 max ratio 0
+bad cutoff increment                          n=    1 max ratio 0.010938049
+bad denominator budget                        n=    1 max ratio 1
+bad same-sign penalty budget                  n=    1 max ratio 0.11549214
+bad weight above good                         n=    1 max ratio 0.11549214
+bad weight smaller than e                     n=    1 max ratio 0.032185752
+cap projection                                n=    4 max ratio 0.022494332
+cross penalty budget                          n=    1 max ratio 1
+fine comparison scale                         n=    1 max ratio 0.0033661511
+first row of weighted small part              n= 1000 max ratio 0.77664868
+local anti term budget                        n=    1 max ratio 1
+local chord versus 2n                         n=    4 max ratio 0.2487011
+local count from one group                    n= 1000 max ratio 0.90909091
+opposite edge area probability                n=   16 max ratio 0.0565375
+opposite edge necessary condition             n=   16 max ratio 0.33211871
+second row of weighted small part             n= 1000 max ratio 0.69057892
+square root gain in opposite edge             n=    1 max ratio 1
+squared penalty for small cross threshold     n= 1000 max ratio 2.4586864e-07
+surface cap area                              n=    4 max ratio 0.25000071
+tail small term                               n=    1 max ratio 0.99997845
+weighted angular bottom squared               n=    1 max ratio 1
+weighted angular first cost                   n=    1 max ratio 1
+PASS

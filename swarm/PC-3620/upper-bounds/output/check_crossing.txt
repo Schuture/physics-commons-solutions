@@ -1,0 +1,24 @@
+axial residual                    n=     1 max ratio 0.561117389
+binary trajectory deletion        n=    65 max ratio 8.01873861e-16
+codimension                       n=     3 max ratio 0.363636364
+contractor                        n=   400 max ratio 1
+cut Plancherel                    n=     1 max ratio 0.00082774676
+deleted dimension                 n=    36 max ratio 1.25549686e-22
+filtered output discrepancy       n=  1000 max ratio 0.0625176087
+full Plancherel                   n=     1 max ratio 0.00153526969
+positive frame discrepancy        n=  1000 max ratio 0.0080949946
+propagation margin                n=    36 max ratio 5.73175729e-44
+sixth-order finite range          n=     2 max ratio 2.17421841e-07
+small time base                   n=    36 max ratio 2.64973491e-169
+stop after product                n=   400 max ratio 0.974004445
+stop threshold                    n=    36 max ratio 0.689383611
+tail at all times                 n=    36 max ratio 8.69258095e-178
+test mass                         n=  1000 max ratio 0.707104822
+time T maximum                    n=    36 max ratio 1.70234586e-304
+trace infimum                     n=   400 max ratio 0.999273777
+trace multiplication              n=   400 max ratio 0.959082322
+trace subadditivity               n=   400 max ratio 0.999564698
+two-half recurrence               n=   120 max ratio 0.451466335
+velocity length                   n=    36 max ratio 0
+word sum                          n=    36 max ratio 1.26945001e-08
+PASS

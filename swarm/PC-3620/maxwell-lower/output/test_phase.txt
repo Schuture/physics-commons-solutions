@@ -1,0 +1,15 @@
+entropy, entropy sum, log inverse probability, remaining signs 0.842801574519225 0.8648625364904058 0.15154989812720093 0.0
+entropy, entropy sum, log inverse probability, remaining signs 2.3433034695482475 2.6566493725537796 0.44989467632302205 0.0
+entropy, entropy sum, log inverse probability, remaining signs 3.8755113216758286 5.108007192557532 0.8067884147052484 0.0
+eta slope max, transition partition err 3.3976182720737524 2.2315482794965646e-14
+packet square sum / weighted local mean 0.451870314403689
+convolution cutoff discrepancy 1.6567570238554017e-08
+packet square sum / weighted local mean 0.4481330202094537
+convolution cutoff discrepancy 1.63674884403063e-08
+packet square sum / weighted local mean 0.470062533280118
+convolution cutoff discrepancy 8.98423416110061e-09
+modulus error, auxiliary multiplier interpolation 1.2434497875801753e-14 3.097354767503529e-10
+k, r, weighted error, product, new spectral distance 0.003 0.14197461372491937 0.03694042722374277 13.84399343992746 0.00038408167456733654
+k, r, weighted error, product, new spectral distance 0.195 0.061780374936870365 0.0625855869152846 3.16020497802345 0.0012515436736212082
+k, r, weighted error, product, new spectral distance 0.566 0.029539447625236234 0.146440893845049 0.2929464359321275 0.027022812162906917
+k, r, weighted error, product, new spectral distance 0.575 0.029170160301332966 0.15251545397245106 0.30414171898971076 0.020096670652164028

@@ -1,0 +1,15 @@
+J 2 N 19 f 0.34203...0.66020 initial 0.00044316 contraction 0.022242 low error 4.58e-16
+k 0.09 field 1 binary 0 inner 0.05848466 actual 0.05904135 extra max 0.131095 residual 0.05907324
+k 0.09 field 1 binary 1 inner 0.05848466 actual 0.05929154 extra max 0.131095 residual 0.05972459
+k 0.09 field 3 binary 0 inner 0.05800402 actual 0.05758902 extra max 0.131095 residual 0.05765516
+k 0.09 field 3 binary 1 inner 0.05800402 actual 0.03254341 extra max 0.131095 residual 0.05514691
+k 0.31 field 1 binary 0 inner 0.02859722 actual 0.02819814 extra max 0.1192 residual 0.02820643
+k 0.31 field 1 binary 1 inner 0.02859722 actual 0.02794769 extra max 0.1192 residual 0.02833999
+k 0.31 field 3 binary 0 inner 0.0270424 actual 0.02690137 extra max 0.1192 residual 0.02693266
+k 0.31 field 3 binary 1 inner 0.0270424 actual 0.02481506 extra max 0.1192 residual 0.03939389
+sample slopes in layer units [0.0447293 0.123803 ]
+max discrete multiplier l1 0.464605
+J 2 N 2000 f 0.35000...0.60741 initial 1.3123e-07 contraction 1.5216e-06 low error 8.99e-17
+J 10 N 10000 f 0.35000...0.64781 initial 1.5377e-07 contraction 1.4844e-06 low error 2.78e-16
+contraction estimate 0.01776545
+PASS

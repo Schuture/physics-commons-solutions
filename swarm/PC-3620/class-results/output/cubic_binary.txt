@@ -1,0 +1,18 @@
+cube cutoff 1 scalar coefficients [1.        1.0004285 1.0033636 1.0110102 1.0254844 1.0495773 1.0868697
+ 1.1410588 1.2153175 1.3116113 1.43     ]
+cube cutoff 2 scalar coefficients [1.        1.0004238 1.0032265 1.010603  1.0252406 1.0495508 1.0857065
+ 1.1375638 1.2111124 1.3096949 1.43     ]
+cube cutoff 3 scalar coefficients [1.        1.0004161 1.0031446 1.0105934 1.0250213 1.0488197 1.0854576
+ 1.1372287 1.2087417 1.3078641 1.43     ]
+separation 4 eigen error 0.001179064 zero-mode error 0.0008170209
+separation 10 eigen error 0.0002651895 zero-mode error 0.0002692049
+separation 40 eigen error 4.392039e-05 zero-mode error 6.093275e-05
+separation 170 eigen error 9.042116e-06 zero-mode error 1.4002e-05
+slow modulation separation    8 error 0.00022425844
+slow modulation separation   16 error 0.00011357201
+slow modulation separation  128 error 1.4503487e-05
+slow modulation separation 1024 error 1.8190498e-06
+graph sampler 7 empirical 0.214314 predicted 0.212949
+graph sampler 17 empirical 0.213222 predicted 0.212949
+graph sampler 22 empirical 0.213236 predicted 0.212949
+PASS
