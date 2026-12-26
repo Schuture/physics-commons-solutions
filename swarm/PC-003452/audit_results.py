@@ -23,20 +23,38 @@ def close(actual, expected, tol=1e-11):
 def compare_reference():
     d = read("eq49_comparison")
     rt = 8.314462618 * 300 / 1000
+    close(d["R_J_per_mol_K"], 8.314462618)
+    close(d["T_K"], 300.0)
     for key, theta in [("Part_II_precharge", 9.22e-7), ("slab_steady_state", 2.66e22 / 8.46e28)]:
         row = d[key]
         close(row["theta_L"], theta, 1e-16)
         eb = rt * log((1 - theta) / theta)
         close(row["Eb_formula_kJ_mol"], eb)
         close(row["Eb_numerical_kJ_mol"], eb, 1e-7)
-        for trial in row["trials_then_stationary_point"]:
-            k = exp(trial["Eb_kJ_mol"] / rt)
+        close(row["K_star"], (1 - theta) / theta)
+        for energy, trial in zip(
+            (30, 35, 40, eb), row["trials_then_stationary_point"], strict=True
+        ):
+            close(trial["Eb_kJ_mol"], energy)
+            k = exp(energy / rt)
             denom = 1 + (k - 1) * theta
             close(trial["theta_T"], k * theta / denom)
             close(
                 trial["fraction_of_max_excess_retardation"], 4 * theta * (1 - theta) * k / denom**2
             )
         print(f"Eq. 49 at {key}: {eb:.6f} kJ/mol")
+    slab = d["slab_steady_state"]
+    close(
+        d["difference_kJ_mol"],
+        slab["Eb_formula_kJ_mol"] - d["Part_II_precharge"]["Eb_formula_kJ_mol"],
+    )
+    bare = 4 * slab["L_m"] ** 2 / (pi**2 * slab["D_L"])
+    close(slab["tau_bare_seconds"], bare)
+    for row in slab["linearised_slab"]:
+        k = exp(row["Eb_kJ_mol"] / rt)
+        b = 1 + slab["N_T"] / slab["N_L"] * k / (1 + (k - 1) * slab["theta_L"]) ** 2
+        close(row["D_L_over_D_eff"], b)
+        close(row["tau_tail_seconds"], b * bare)
 
 
 def window(c, theta_t, capacity, energies, tol):
@@ -104,6 +122,8 @@ def compare_sweeps():
         j = c.index(min(c))
         close(row["Eb_opt_kJ"], curve["Eb_kJ"][j])
         close(row["cL_opt"], c[j])
+        close(row["cL_Eb0"], c[0])
+        close(row["thT_at_opt"], curve["th_mid"][j])
         close(row["cL_Eb100"], c[-1])
         close(row["abs_drop_vs_Eb100"], c[-1] - c[j])
         if row["is_interior"] != (min(c[0], c[-1]) - c[j] > 1e-4):
@@ -112,6 +132,10 @@ def compare_sweeps():
             impurity = 6 * c[idx] * 2.66e22 / 8.46e28
             close(row[name], 0.89 * impurity / (impurity + exp(-30000 / (8.314462618 * 300))))
     b = d["exp2_trap_damage"]
+    close(b["margin"], 1e-4)
+    close(b["R"], 1e24 / 2.66e22)
+    if len(b["grid"]) != len(b["wTs"]) * len(b["t_facs"]):
+        raise ValueError("Incomplete weight and time grid")
     for i, row in enumerate(b["boundaries"]):
         c, z = b["cL_mid_by_time"][i], b["th_mid_by_time"][i]
         if row["t_over_tauD"] == 10.0:
@@ -138,6 +162,8 @@ def compare_sweeps():
             raise ValueError("Incorrect endpoint classification in Experiment 2")
     for row in d["exp3_kinetics_degas"]["degas_retention"]:
         c = row["cL_back"]
+        if row["Eb_kJ"] != list(range(0, 101, 2)) or len(c) != 51:
+            raise ValueError("Incomplete degassing sweep")
         close(row["cL_worst"], max(c))
         close(row["cL_worst_Eb_kJ"], row["Eb_kJ"][c.index(max(c))])
         close(row["cL_Eb0"], c[0])
@@ -193,15 +219,20 @@ def compare_front(d):
     ts = d["times_over_tauD"]
     for run in [d["runs"][-1], *d["wall_refinement"]]:
         curves = {r["Eb_kJ_mol"]: r["cL_mid"] for r in run["ingress"]}
-        early, late = ts.index(19.0), ts.index(19.4)
+        early, before, after = (ts.index(x) for x in (19.0, 19.3, 19.4))
         early_drop = curves[100][early] - curves[70][early]
-        late_drop = curves[100][late] - curves[47][late]
+        before_drop = curves[100][before] - curves[47][before]
+        after_drop = curves[100][after] - curves[47][after]
+        bracket = run["ingress"][-1]["back_cell_half_filled_bracket"]
         print(
-            f"  step {run['late_step_over_tauD']:g}: "
+            f"  step {run['late_step_over_tauD']:g}, last cell half filled in {bracket}: "
             f"C(100)-C(70) at 19 = {early_drop:.8f}, "
-            f"C(100)-C(47) at 19.4 = {late_drop:.8f}"
+            f"C(100)-C(47) at 19.3 and 19.4 = {before_drop:.8f}, {after_drop:.8f}"
         )
-        if late_drop <= 0:
+        close(bracket[1] - bracket[0], run["late_step_over_tauD"])
+        if (early_drop > 0) != (run["late_step_over_tauD"] == 0.025):
+            raise ValueError("Unexpected ordering at 19 diffusion times")
+        if not before_drop < 0 < after_drop:
             raise ValueError("Failed post-wall comparison")
 
 
@@ -220,6 +251,24 @@ def compare_controls():
     print(f"20.5 tau_D = {seconds:.3f} s at capture rate {capture:.6g}/s")
     for energy in (43.0, 100.0):
         print(f"  Eb={energy:g} kJ/mol, 1/lambda = {exp(energy / rt) / capture:.6g} s")
+    experiment = read("phase_diagrams")["exp2_trap_damage"]
+    original = experiment["Eb_kJ"]
+    idx = experiment["t_facs"].index(10)
+    strict_window = window(
+        experiment["cL_mid_by_time"][idx],
+        experiment["th_mid_by_time"][idx],
+        experiment["R"],
+        original,
+        1e-3,
+    )
+    if strict_window[4] != 41:
+        raise ValueError("Unexpected number of weights passing the larger margin")
+    if [(r["cells"], r["late_step_over_tauD"]) for r in d["runs"]] != [
+        (200, 0.05),
+        (200, 0.025),
+        (400, 0.025),
+    ]:
+        raise ValueError("Missing a mesh or time-step comparison")
     for run in d["runs"]:
         t = d["times_over_tauD"]
         k = t.index(20.5)
@@ -231,21 +280,31 @@ def compare_controls():
             )
             if not sign * (c[43] - c[100]) > 0:
                 raise ValueError("Failed matched comparison")
-        if "benign" not in run:
-            continue
         rows = run["ingress"]
         energies = [r["Eb_kJ_mol"] for r in rows]
+        if len(energies) != 86 or len(set(energies)) != 86 or energies != sorted(energies):
+            raise ValueError("Expected 86 distinct energies in increasing order")
         for i, summary in enumerate(run["benign"]):
             y = [r["cL_mid"][i] for r in rows]
             close(summary["t_over_tauD"], t[i])
             close(summary["best"], min(y))
             close(summary["best_Eb_kJ_mol"], energies[y.index(min(y))])
+            close(summary["at_0"], y[0])
+            close(summary["at_100"], y[-1])
             close(summary["gain_over_100"], y[-1] - min(y))
         ref = energies.index(d["Eb_buf_kJ_mol"])
         print(f"  C(Eq. 49 minimum) at 20.5 = {rows[ref]['cL_mid'][k]:.8f}")
+        trial_values = [rows[energies.index(e)]["cL_mid"][k] for e in (30, 35, 40)]
+        print("  C at 30, 35 and 40 kJ/mol at 20.5 =", *[f"{v:.6f}" for v in trial_values])
         c = [r["cL_mid"][t.index(10.0)] for r in rows]
         th = [r["theta_T_mid"][t.index(10.0)] for r in rows]
-        affine_check(f"N={run['cells']}", c, th, d["N_T"] / d["C_env"], energies)
+        affine_check(
+            f"N={run['cells']}, step={run['late_step_over_tauD']}",
+            c,
+            th,
+            d["N_T"] / d["C_env"],
+            energies,
+        )
         for example in run["examples_at_10"]:
             values = [
                 u + example["wT"] * (d["N_T"] / d["C_env"]) * v for u, v in zip(c, th, strict=True)
@@ -254,19 +313,86 @@ def compare_controls():
             close(example["best"], min(values))
             close(example["at_0"], values[0])
             close(example["at_100"], values[-1])
+        common = [energies.index(e) for e in original]
         for w in run["windows_at_10"]:
             recomputed = window(c, th, d["N_T"] / d["C_env"], energies, w["margin"])
             for key, value in zip(
                 ("first", "last", "Eb_at_first", "Eb_at_last", "count"), recomputed, strict=True
             ):
                 close(w[key], value)
+            # Vary only the energy grid while holding the trajectory resolution fixed.
+            restricted = window(
+                [c[j] for j in common],
+                [th[j] for j in common],
+                d["N_T"] / d["C_env"],
+                original,
+                w["margin"],
+            )
+            for index in (0, 1, 4):  # first and last passing weights and count
+                close(restricted[index], recomputed[index])
+                if w["margin"] == 1e-3:
+                    close(recomputed[index], strict_window[index])
+            print(
+                f"  68-energy subset at margin {w['margin']:g}: {restricted[4]} weights, "
+                f"{restricted[0]:.7f} to {restricted[1]:.7f}"
+            )
         print(
             f"N={run['cells']}, step={run['late_step_over_tauD']}: "
             f"best at 20.5 tau_D = {run['benign'][k]['best_Eb_kJ_mol']} kJ/mol"
         )
 
 
+def compare_closed():
+    """Recompute the two examples in §5.4 in units of the fixed inventory."""
+    data = read("phase_diagrams")["exp5_closed_theorems"]
+    rt = 8.314462618 * 300 / 1000
+    h = 4.96e24
+    n, m = 8.46e28 / h, 1e25 / h
+    v, kv = 5e24 / h, exp(30 / rt)
+
+    def damage(e):
+        # Bisection in u=C_L/H for the fixed and the tunable family.
+        k = exp(e / rt)
+        lo, hi = 0.0, 1.0
+        for _ in range(80):
+            u = (lo + hi) / 2
+            q = m * k * u / (n + (k - 1) * u)
+            if u + q + v * kv * u / (n + (kv - 1) * u) < 1.0:
+                lo = u
+            else:
+                hi = u
+        return u + 0.5 * q
+
+    row = next(
+        r
+        for r in data["two_trap_additive"]
+        if (r["NV"], r["EbV_kJ"], r["wV"], r["wT"]) == (5e24, 30, 0, 0.5)
+    )
+    grid = [damage(j / 2) for j in range(201)]
+    close(row["Eb_min_kJ"], grid.index(min(grid)) / 2)
+    close(row["dmg_min"], min(grid))
+    u = (sqrt(v * kv * n) - n) / (kv - 1)
+    q = 1 - u - v * kv * u / (n + (kv - 1) * u)
+    eb = rt * log(((n - u) / u) * q / (m - q))
+    close(row["Eb_anal_stat_kJ"], eb)
+    close(damage(eb), u + q / 2)
+    print(
+        f"Two families at fixed inventory: stationary value {eb:.6f} kJ/mol, "
+        f"sample minimum at {row['Eb_min_kJ']} kJ/mol"
+    )
+
+    # For the competing thresholds the crossing is at C_T/H = 5/7.
+    q = 5 / 7
+    u = 1 - q
+    eb = rt * log(((n - u) / u) * q / (m - q))
+    tests = read("verification_tables")
+    close(tests["check8_two_mode_formula_kJ"], eb)
+    close(tests["check8_two_mode_num_kJ"], eb, 1e-7)
+    print(f"Competing thresholds at fixed inventory: {eb:.6f} kJ/mol")
+
+
 if __name__ == "__main__":
     compare_reference()
     compare_controls()
     compare_sweeps()
+    compare_closed()

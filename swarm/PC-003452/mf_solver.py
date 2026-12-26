@@ -173,7 +173,7 @@ def prepare_traps(traps, x, N, C_scale, T):
 
 
 def closed_eq_cL(C_tot, NL, trap_specs, w_vol):
-    """Exact closed-system Oriani equilibrium cL (log-root for full precision at arbitrary Eb)."""
+    """Uniform closed-system Oriani equilibrium cL by numerical root finding in log(cL)."""
     if not trap_specs:
         return C_tot
     if C_tot <= 0.0:
@@ -537,7 +537,7 @@ def solve_mf_radau_independent(
 # ---------------- Exact Analytical Solutions ---------------- #
 
 def fick_slab_exact(x, t, L, D, C_env, n_terms=400):
-    """Exact solution of c_t = D c_xx on [0, L], c(0,t)=C_env, c_x(L,t)=0, c(x,0)=0."""
+    """Truncated Fourier series for c_t = D c_xx, c(0,t)=C_env, c_x(L,t)=0, c(x,0)=0."""
     n = np.arange(n_terms)[:, None]
     lam = (n + 0.5) * np.pi / L
     terms = (2.0 / (L * lam)) * np.sin(lam * x[None, :]) * np.exp(-D * lam**2 * t)
@@ -586,6 +586,7 @@ def tau_tail_exact(L, DL, NT, C_env, NL, Eb_J, T):
 def two_mode_closed_optimum(C_tot, NT, NL, CL_c, CT_c, T):
     """
     Exact closed-system equilibrium optimum for max(C_L/C_{L,c}, C_T/C_{T,c}).
+    For 0 < C_tot < NL and positive thresholds, NT, and T.
     Returns (exists_interior, Eb_opt_J_or_inf, C_L_opt, C_T_opt).
     """
     cL_star = C_tot * CL_c / (CL_c + CT_c)

@@ -192,7 +192,14 @@ def run_all():
     minimum = minimize_scalar(two_mode_damage, bounds=(0, 100), method="bounded",
                               options={"xatol": 1e-10})
     Eb_num_2m = float(minimum.x)
-    assert minimum.success and abs(Eb_num_2m - Eb_ex/1e3) < 1e-5
+    assert ex_int and minimum.success and abs(Eb_num_2m - Eb_ex/1e3) < 1e-5
+    # Verify both inequalities in proof.md §4. In these scaled tests
+    # the unconstrained crossing lies outside the attainable range.
+    interior, e, u, q = two_mode_closed_optimum(1.0, 10.0, 100.0, 2.0, 0.01, T)
+    assert not interior and e == 0.0
+    assert abs(u - 10/11) < 1e-14 and abs(q - 1/11) < 1e-14
+    interior, e, u, q = two_mode_closed_optimum(1.0, 0.25, 100.0, 1.0, 1.0, T)
+    assert not interior and e == np.inf and u == 0.75 and q == 0.25
     results["check8_two_mode_formula_kJ"] = float(Eb_ex / 1e3)
     results["check8_two_mode_num_kJ"] = Eb_num_2m
     print(f"[8] Two-mode closed optimum: exact={Eb_ex/1e3:.4f} kJ/mol vs num={Eb_num_2m:.4f} kJ/mol")
@@ -259,7 +266,7 @@ def run_all():
     with open(os.path.join(OUT_DIR, "verification_tables.json"), "w") as f:
         json.dump(results, f, indent=2, allow_nan=False)
     with open(os.path.join(OUT_DIR, "convergence_tables.json"), "w") as f:
-        json.dump({"spatial": conv_spatial, "temporal": conv_temporal, "newton_tol": conv_tol}, f, indent=2)
+        json.dump({"spatial": conv_spatial, "temporal": conv_temporal, "newton_tol": conv_tol}, f, indent=2, allow_nan=False)
     print(f"Done in {time.time()-t0:.2f} s")
 
 

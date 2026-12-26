@@ -14,9 +14,10 @@ import numpy as np
 HERE = Path(__file__).resolve().parent
 DATA = json.loads((HERE / "data" / "phase_diagrams.json").read_text())
 REFERENCE = json.loads((HERE / "data" / "eq49_comparison.json").read_text())
+CONTROLS = json.loads((HERE / "data" / "slab_checks.json").read_text())
 OUTPUT = HERE / "figs"
 OUTPUT.mkdir(exist_ok=True)
-INK, BLUE, TEAL, GOLD, RED = "#172c43", "#21659b", "#057769", "#c47c08", "#b34131"
+INK, BLUE, TEAL, GOLD, RED = "#172c43", "#21659b", "#057769", "#a56304", "#b34131"
 
 plt.rcParams.update(
     {
@@ -38,7 +39,10 @@ plt.rcParams.update(
         "axes.labelpad": 7,
         "lines.linewidth": 2.1,
         "legend.fontsize": 9,
-        "legend.frameon": False,
+        "legend.frameon": True,
+        "legend.facecolor": "white",
+        "legend.framealpha": 1.0,
+        "legend.edgecolor": "none",
         "savefig.dpi": 180,
         "savefig.facecolor": "white",
     }
@@ -146,7 +150,7 @@ def weight_map(ax):
         vmax=2.5,
     )
     ax.set_xticks(range(len(t)), [f"{s:g}" for s in t], rotation=50, ha="right")
-    ax.set_yticks(range(0, len(w), 2), [f"{v:g}" for v in w[::2]])
+    ax.set_yticks(range(len(w)), [f"{v:g}" for v in w], fontsize=8)
     ax.set_xlabel(r"Sampled time $t/\tau_D$")
     ax.set_ylabel(r"Direct damage weight $w_T$")
     ax.set_title("A   Which energies reduce damage?")
@@ -186,7 +190,8 @@ def weighted_damage(ax):
                 f"{e[j]:g}",
                 (e[j], values[j]),
                 ha="center",
-                xytext=(0, -15),
+                xytext=(5, -15),
+                bbox={"facecolor": "white", "edgecolor": "none", "pad": 0.2},
                 textcoords="offset points",
                 color=color,
                 weight="bold",
@@ -210,38 +215,46 @@ def release(ax):
         e, v = row["cL_worst_Eb_kJ"], row["cL_worst"]
         ax.scatter(e, v, s=28, color=color, zorder=4)
         ax.annotate(
-            f"{e:g}", (e, v), xytext=(9, 3), textcoords="offset points", color=color, weight="bold"
+            f"{e:g}",
+            (e, v),
+            xytext=(-6, 11) if t == 100 else (9, 3),
+            ha="right" if t == 100 else "left",
+            textcoords="offset points",
+            color=color,
+            weight="bold",
+            bbox={"facecolor": "white", "edgecolor": "none", "pad": 0.2},
         )
     ax.set_ylim(-0.022, 1.06)
     ax.legend(loc="upper right")
 
 
-def capture(ax):
-    ax.set_title(r"D   Slower capture with depth at $t=5\tau_D$")
-    axes_labels(ax, r"Mid-plane $C_L / C_{\rm env}$", 148)
-    row = next(
-        r for r in DATA["exp4_capture_barrier"] if r["alpha_t"] == 0.3 and r["t_over_tauD"] == 5.0
-    )
-    ax.semilogy(row["Eb_kJ_curve"], row["cL_curve"], color=BLUE, label=r"$\alpha_t=0.3$")
-    ax.axvline(
-        row["Eb_cap_estimate_kJ"],
-        ls=":",
-        lw=1.8,
-        color=RED,
-        label=r"Rate estimate $\kappa\theta_{\rm env}t=1$",
-    )
-    x, y = row["Eb_opt_kJ"], row["cL_opt"]
-    ax.scatter(x, y, color=BLUE, s=28, zorder=5)
-    ax.annotate(
-        f"Lowest sample at {x:g}",
-        (x, y),
-        xytext=(0, 16),
-        ha="center",
-        textcoords="offset points",
-        color=BLUE,
-    )
-    ax.set_ylim(0.018, 1.32)
-    ax.legend(loc="upper right", bbox_to_anchor=(0.93, 0.97))
+def matched_capture(ax):
+    """Compare two sampled energies at fixed rate, point and elapsed time."""
+    ax.set_title(r"D   Fixed capture rate at $t=20.5\tau_D$")
+    ax.set_axisbelow(True)
+    ax.grid(axis="y", color="#dbe4e9", lw=0.75)
+    ax.set_ylabel(r"Mid-plane $C_L / C_{\rm env}$")
+    row = CONTROLS["runs"][-1]
+    time = CONTROLS["times_over_tauD"].index(20.5)
+    width = 0.32
+    for energy, offset, color in [(43, -width * 0.55, TEAL), (100, width * 0.55, BLUE)]:
+        values = [
+            next(r for r in row[key] if r["Eb_kJ_mol"] == energy)["cL_mid"][time]
+            for key in ("ingress", "degas")
+        ]
+        x = np.array([0, 1]) + offset
+        bars = ax.bar(x, values, width, color=color, label=f"{energy} kJ/mol")
+        labels = []
+        for value in values:
+            if value > 1e-3:
+                labels.append(f"{value:.4f}")
+            else:
+                mantissa, exponent = f"{value:.2e}".split("e")
+                labels.append(rf"${mantissa}\times 10^{{{int(exponent)}}}$")
+        ax.bar_label(bars, labels, padding=5, fontsize=9, color=color)
+    ax.set_xticks([0, 1], ["Charging", "Degassing"])
+    ax.set(xlim=(-0.5, 1.5), ylim=(0, 1.14))
+    ax.legend(loc="upper right", bbox_to_anchor=(0.98, 0.93))
 
 
 def figure2():
@@ -250,7 +263,7 @@ def figure2():
     weight_map(axs[0, 0])
     weighted_damage(axs[0, 1])
     release(axs[1, 0])
-    capture(axs[1, 1])
+    matched_capture(axs[1, 1])
     fig.savefig(OUTPUT / "fig2_phase_and_capture.png", bbox_inches="tight", pad_inches=0.17)
     plt.close(fig)
 

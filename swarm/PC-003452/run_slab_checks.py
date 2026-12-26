@@ -167,22 +167,21 @@ def full_sweeps():
         "times_over_tauD": TIMES.tolist(),
         "runs": [],
     }
-    for n, dt, sweep in [(200, 0.05, True), (200, 0.025, False), (400, 0.025, True)]:
-        energies = ENERGIES if sweep else CONTROL
+    # Halve the time step at fixed N, then double N at the same time step.
+    for n, dt in [(200, 0.05), (200, 0.025), (400, 0.025)]:
         print(
-            f"N={n}, dt/tau_D={dt}: {len(energies)} ingress and {len(CONTROL)} degas runs",
+            f"N={n}, dt/tau_D={dt}: {len(ENERGIES)} ingress and {len(CONTROL)} degas runs",
             flush=True,
         )
         entry = {"cells": n, "late_step_over_tauD": dt}
         entry["degas"] = [trajectory(e, n, dt, degas=True) for e in CONTROL]
         entry["ingress"] = []
-        for i, energy in enumerate(energies, start=1):
+        for i, energy in enumerate(ENERGIES, start=1):
             entry["ingress"].append(trajectory(energy, n, dt))
             if i % 10 == 0:
                 print(f"  {i} energies done", flush=True)
-        if sweep:
-            entry.update(summarize(entry["ingress"]))
-            print(entry["benign"][-1], entry["windows_at_10"], flush=True)
+        entry.update(summarize(entry["ingress"]))
+        print(entry["benign"][-1], entry["windows_at_10"], flush=True)
         out["runs"].append(entry)
     return out
 

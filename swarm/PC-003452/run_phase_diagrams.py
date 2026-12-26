@@ -5,9 +5,9 @@ Sampled parameter sweeps and endpoint comparisons for PC-003452:
   Exp 2: Trap-site damage (wT>0, linear C_dmg = C_L + wT*C_T) phase diagram in (t/tau_D, wT).
   Exp 3: Kinetic release timescale / Oriani breakdown (kappa sweep) & pre-charge+degas cycle.
   Exp 4: Capture-barrier scaling (Et = ED + alpha_t*Eb, alpha_t > 0) vs a rate estimate.
-  Exp 5: Closed pre-charged equilibrium theorems (1a single linear, 1b two-trap, 1c two-mode).
-  Exp 6: Real ferritic steels with crack-tip hydrostatic stress (Dadfarnia/Sofronis + 42CrMo4)
-         and spatially segregated sacrificial getter layer vs FPZ-colocated traps.
+  Exp 5: Closed equilibrium examples (one family, two families, competing thresholds).
+  Exp 6: Transport sensitivities with prescribed stress or 42CrMo4-inspired parameters
+         and a spatially segregated getter layer.
   Exp 7: Temperature scaling T = 250-400 K using HTM iron.py (volkl_1975 & tahara_1985).
 """
 
@@ -346,7 +346,7 @@ def degas_retention():
             c_rem = np.array(c_rem); th_rem = np.array(th_rem)
             j_cl = int(np.argmin(c_rem))
             j_d01 = int(np.argmin(c_rem + 0.01 * (NT / C_env) * th_rem))
-            # Check worst Eb (maximum retained cL) — classic "slow release" peak!
+            # Largest retained lattice concentration, irrespective of trapped H.
             j_max = int(np.argmax(c_rem))
             degas_rows.append({
                 "kappa_label": kap_label, "t_degas_over_tauD": t_deg_fac,
@@ -398,7 +398,7 @@ def exp4_capture_barrier():
 
 
 def exp5_closed_system_theorems():
-    print("\n=== Exp 5: Closed pre-charged equilibrium theorems (1a, 1b, 1c) ===")
+    print("\n=== Exp 5: Closed equilibrium examples (proof.md, sections 2-4) ===")
     NL = 8.46e28; T = 300.0; C_tot = 4.96e24  # 42CrMo4 1.06 wt ppm
     Ebs = np.linspace(0, 100, 201)
 
@@ -482,7 +482,7 @@ def exp5_closed_system_theorems():
 
 
 def exp6_real_steels_and_spatial():
-    print("\n=== Exp 6: Real ferritic steels (crack-tip stress, 42CrMo4, getter layer) ===")
+    print("\n=== Exp 6: Sensitivity to stress, other trap families and placement ===")
     # 6A: Dadfarnia/Sofronis ferritic steel with blunt-notch hydrostatic stress field
     L = 1e-3; DL = 1.27e-8; tau_D = L**2 / DL; NL = 8.46e28; C_env = 2.66e22; T = 300.0; VH = 2e-6
     NT = 1e24; sy = 595e6; KI = 30e6; rho = 10e-6; nu = 0.3
@@ -554,7 +554,7 @@ def exp6_real_steels_and_spatial():
     # 6C: Spatially segregated sacrificial getter layer (x < 0.3L, Ng = 1e24) vs FPZ at x=0.7L (zero traps at FPZ!)
     getter_rows = []
     NT_get = lambda xv: np.where(xv < 0.3 * L, 1e24, 0.0)
-    # Note: Stefan breakthrough time across 0.3L getter layer is 0.5*(Ng/C_env)*0.09*tau_D = 1.69*tau_D
+    # Large-capacity estimate of the front time across the getter layer is 0.5*(Ng/C_env)*0.09*tau_D = 1.69*tau_D
     for t_fac in [1.0, 3.0, 6.0, 10.0, 15.0]:
         vals = []
         for Eb in Ebs:
