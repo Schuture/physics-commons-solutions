@@ -44,7 +44,7 @@ def fig1_theory(data_dir: Path):
     ax.set_ylim(-2.2, 0.1)
     ax.set_xlabel(r"$\log_{10}(\nu / \nu_{\max})$")
     ax.set_ylabel(r"$\log_{10}(\chi'' / \chi''_{\max})$")
-    ax.set_title("(a) Model Line Shapes (Peak-Normalized)")
+    ax.set_title("(a) Peak-normalized model curves")
     ax.legend(fontsize=7.8, loc="lower left")
     ax.grid(alpha=0.25)
 
@@ -67,7 +67,7 @@ def fig1_theory(data_dir: Path):
     ax.axhline(0.5, color="gray", ls="--", alpha=0.4, lw=1.0)
     ax.set_xlabel(r"Nominal parameter $\beta$")
     ax.set_ylabel(r"$-\min\, d\log_{10}\chi'' / d\log_{10}\nu$")
-    ax.set_title(r"(b) Finite-Window Slope Bias ($\Omega_{\max}=2.0$ dec)")
+    ax.set_title(r"(b) Minimum slopes on finite flanks")
     ax.legend(fontsize=7.8, loc="upper left")
     ax.grid(alpha=0.25)
 
@@ -86,21 +86,18 @@ def fig1_theory(data_dir: Path):
         j = gks.index(gk)
         Z[i, j] = float(r["beta_min_2.0"])
         P[i, j] = int(r["n_peaks"])
-    im = ax.pcolormesh(np.arange(len(gks)), np.arange(len(rs)), Z, vmin=0.45, vmax=1.0,
+    im = ax.pcolormesh(np.arange(len(gks)), np.arange(len(rs)), Z, vmin=0.40, vmax=1.0,
                        cmap="viridis", shading="nearest")
     cbar = fig.colorbar(im, ax=ax)
     cbar.set_label(r"$\beta_{\min}(\Omega_{\max}=2.0)$")
     # Mark bimodal points
     bi_y, bi_x = np.where(P >= 2)
-    ax.scatter(bi_x, bi_y, s=22, facecolors="none", edgecolors="red", lw=1.1, label="Bimodal (2 peaks)")
-    ax.set_xticks(np.arange(len(gks))[::2])
-    ax.set_xticklabels([f"{g:.1f}" for g in gks[::2]])
-    ax.set_yticks(np.arange(len(rs))[::2])
-    ax.set_yticklabels([f"{rv:.2g}" for rv in rs[::2]])
+    ax.scatter(bi_x, bi_y, s=26, facecolors="none", edgecolors="white", lw=1.2)
+    ax.set_xticks(np.arange(len(gks)), [f"{g:g}" for g in gks], fontsize=9)
+    ax.set_yticks(np.arange(len(rs)), [f"{rv:g}" for rv in rs], fontsize=9)
     ax.set_xlabel(r"Kirkwood factor $g_K$")
     ax.set_ylabel(r"Frequency ratio $r = \omega_c / \omega_s$")
-    ax.set_title(r"(c) Self GG(2,0.5) + Debye Cross-Mode")
-    ax.legend(fontsize=7.8, loc="lower left")
+    ax.set_title("(c) GG + Debye (rings mark two peaks)")
 
     fig.tight_layout()
     fig.savefig(FIG / "fig1_theory_audit.png", dpi=180)
@@ -138,7 +135,7 @@ def fig2_paired(data_dir: Path):
         ax.set_xlabel(r"$\log_{10}(\nu / \nu_{\max})$")
     for ax in axes[:, 0]:
         ax.set_ylabel(r"$\log_{10}(\chi'' / \chi''_{\max})$")
-    fig.suptitle("Matched-Time-Scale Dielectric vs Shear Modulus Loss Peaks (Roskilde Open Data)", fontsize=12)
+    fig.suptitle("Dielectric and shear-modulus losses at similar peak frequencies", fontsize=12)
     fig.tight_layout(rect=[0, 0, 1, 0.96])
     fig.savefig(FIG / "fig2_paired_diel_shear.png", dpi=180)
     plt.close(fig)
@@ -158,8 +155,8 @@ def fig3_octanol(data_dir: Path):
             meta, st = ar.extract_peak_and_metrics(cand[0])
             if st == "ok":
                 ax.plot(meta["_dl"], meta["_lyn"], color=col, lw=1.8, label=liq)
-    for ax, ttl in zip(axes, [r"(a) Dielectric $\varepsilon''$ (182.5 K): ring $\to$ chain",
-                              r"(b) Shear Modulus $G''$ (182.5 K): nearly invariant"]):
+    for ax, ttl in zip(axes, [r"(a) Dielectric loss $\varepsilon''$",
+                              r"(b) Shear-modulus loss $G''$"]):
         ax.plot(lib.dl, lib.gg_050, "k--", lw=1.4, label="GG(2,0.5)")
         ax.plot(lib.dl, lib.kww_067, "g:", lw=1.4, label="KWW(0.67)")
         ax.set_xlim(-1.5, 2.5)

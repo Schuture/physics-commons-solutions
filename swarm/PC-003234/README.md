@@ -1,12 +1,12 @@
 # PC-003234 · Tests of a scaled α-loss peak in Roskilde spectra
 
-**Partial result.** For DC704 the 12 dielectric scans covering the full fitting interval at or below 100 kHz give a generalized-gamma shape parameter β of 0.5290 with sample SD 0.0047 from 215.4 to 231.6 K. At higher temperatures the fitted shape is sensitive to the high-frequency data. The liquid's behavior there remains unresolved. The interval is set by coverage.
+**Partial result.** DC704's 12 dielectric scans spanning the full interval [−0.8, 1.5] decades relative to the peak at frequencies up to 100 kHz give a mean generalized-gamma shape parameter β of 0.5290 with sample SD 0.0047 from 215.4 to 231.6 K. At higher temperatures the fitted shape is sensitive to the high-frequency data. The liquid's behavior there remains unresolved. The interval is set by coverage.
 
 [Nielsen et al., J. Chem. Phys. 130, 154508 (2009), Fig. 6 and §V.B](https://arxiv.org/pdf/0811.1116#page=19) already identified DC704's nearly constant dielectric minimum slope near −1/2 and a wider tendency toward −1/2 on cooling. [The analysis](solution.md) quantifies the **peak and flank together**, checks the frequency range and compares probes and representations. A finite-band slope, a fitted β and an isolated self response are different quantities.
 
 ## Read the results
 
-* [Solution and revised result](solution.md) and [machine-readable summary](result.json)
+* [Revised result statement](issue.md), [solution](solution.md) and [machine-readable summary](result.json)
 * [Reply to review](RESPONSE.md) and [data sources](SOURCES.md)
 * [Fixed-frequency refits](results/dc704_cutoff.csv), [residuals](results/dc704_residuals.csv) and [temperature windows](results/frequency_audit.json)
 * [Direct quadrature and shorter-window controls](results/reference_fits.json) use the original measured arrays with an independent implementation of the GG fit.

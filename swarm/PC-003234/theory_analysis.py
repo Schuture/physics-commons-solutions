@@ -25,6 +25,7 @@ os.environ.setdefault("NUMBA_NUM_THREADS", "1")
 
 import csv
 import json
+import math
 from pathlib import Path
 import numpy as np
 from scipy import integrate, optimize, special
@@ -157,21 +158,23 @@ def kww_chi_pp(w, beta):
         return debye_chi_pp(w)
     if abs(beta - 0.5) < 1e-12:
         return kww_chi_pp_half_exact(w)
-    cb = np.cos(0.5 * np.pi * beta)
-    sb = np.sin(0.5 * np.pi * beta)
+    # QUADPACK calls these integrands one scalar at a time. Avoid dispatch
+    # through NumPy for each evaluation of the exponential and sine.
+    beta = float(beta)
+    cb = math.cos(0.5 * math.pi * beta)
+    sb = math.sin(0.5 * math.pi * beta)
     out = np.empty_like(w)
-    # Gauss-Laguerre is noisy for small w (oscillatory in x); switch between x = w*u
-    # (for large w) and y = (x/w)^beta (for small w), using adaptive quad for machine precision!
     for i, wi in enumerate(w):
+        wi = float(wi)
         if wi >= 0.5:
             def integ_x(x):
                 a = (x / wi) ** beta
-                return np.exp(-x - a * cb) * np.sin(a * sb)
+                return math.exp(-x - a * cb) * math.sin(a * sb)
             val, _ = integrate.quad(integ_x, 0.0, np.inf, epsabs=1e-13, epsrel=1e-10, limit=250)
             out[i] = val
         else:
             def integ_t(t):
-                return np.exp(-(t ** beta))
+                return math.exp(-(t ** beta))
             val, _ = integrate.quad(integ_t, 0.0, 60.0 ** (1.0 / beta), weight="cos", wvar=wi,
                                     epsabs=1e-13, epsrel=1e-10, limit=400)
             out[i] = wi * val

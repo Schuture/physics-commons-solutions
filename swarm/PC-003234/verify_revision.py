@@ -42,6 +42,12 @@ def check_survey(survey, limited, analysis, audit):
             len(survey) + rejected == analysis["n_total_records"] == 991, "Survey sizes")
     require(Counter(r["modality"] for r in survey) ==
             {"diel": 320, "shear_G": 147, "bulk_K": 18, "diel_highP": 50}, "Modalities")
+    inventory = analysis["records_by_dataset"]
+    require(sum(rec["before_qc"] for rec in inventory.values()) == analysis["n_total_records"] and
+            {name: rec["after_qc"] for name, rec in inventory.items()} ==
+            Counter(r["dataset"] for r in survey), "Counts by source archive")
+    require(Counter(d["group"] for d in analysis["numerical_overlaps_removed"]) ==
+            {"PCCP20_2018": 7, "Squalane_bulk": 14}, "Numerical overlaps")
     diel = [r for r in survey if r["modality"] == "diel" and "monoalcohol" not in r["chem_class"]]
     shear = [r for r in survey if r["modality"] == "shear_G" and
              r["chem_class"].startswith(("H_bonded", "monoalcohol")) and "mixture" not in r["chem_class"]]
@@ -89,6 +95,8 @@ def check_dc704(limited, audit):
     accepted = [r for r in records if int(r["cut_full_window"])]
     require(len(records) == 22 and sum(r["nominal_QC"] == "ok" for r in records) == 15, "DC704 inventory")
     require(len(dc) == len(accepted) == 12, "DC704 reference population")
+    require(Counter(r["dataset"] for r in accepted) == {"JCP123_2005": 8, "JCP130_2009": 4},
+            "DC704 sources")
     require([(r["temp_K"], r["cut_beta"]) for r in accepted] ==
             [(r["temp_K"], r["beta_GG2_free"]) for r in dc], "DC704 table consistency")
     require(all(r["cut_n"] == r["nominal_n"] and r["cut_beta"] == r["nominal_beta"]
@@ -102,6 +110,9 @@ def check_dc704(limited, audit):
     warm = [r for r in records if float(r["temp_K"]) >= 233.0]
     require([round(float(r["cut_beta"]), 3) for r in warm[:-1]] == [0.523, 0.516, 0.511],
             "Short-window diagnostics")
+    require([round(float(r["nominal_beta"]), 3) for r in warm[1:3]] == [0.576, 0.691] and
+            [round(float(r["cut_hi_dec"]), 3) for r in warm[:-1]] == [1.165, 0.743, 0.347],
+            "Original warm estimates and reduced frequency coverage")
     require(all(not int(r["cut_full_window"]) for r in warm) and
             not warm[-1]["cut_beta"] and warm[-1]["cut_QC"] == "no_interior_peak",
             "Ineligible DC704 diagnostics")
@@ -109,6 +120,9 @@ def check_dc704(limited, audit):
     require(len(residuals) == len(audit["DC704_held_out"]) == 4, "Warm residual groups")
     for meta in audit["DC704_held_out"]:
         group = residuals[str(meta["temp_K"])]
+        origin = next(float(r["log10_fmax"]) for r in warm if float(r["temp_K"]) == meta["temp_K"])
+        require(all(abs(math.log10(float(r["freq_Hz"])) - origin - float(r["x_from_full_peak"]))
+                    < 1.1e-6 for r in group), "Residual coordinates")
         require(all(int(r["held_out"]) == (float(r["freq_Hz"]) > 100000) for r in group),
                 "Alignment used a held-out frequency")
         training = [float(r["log10_obs_minus_model"]) for r in group if not int(r["held_out"])]
@@ -120,6 +134,8 @@ def check_dc704(limited, audit):
         for threshold, name in [(2*rms, "2_RMSE"), (0.01, "0.01")]:
             first = next(f for (f, a), (_, c) in zip(test, test[1:]) if max(a, c) < -threshold)
             require(first == meta["first_pair_below_minus_" + name]["freq_Hz"], "Residual marker")
+    require([g["first_pair_below_minus_2_RMSE"]["freq_Hz"] for g in audit["DC704_held_out"]] ==
+            [150000, 200000, 200000, 200000], "First qualifying held-out frequencies")
     print(f"DC704 n={len(b)}, mean beta={mean(b):.6f}, sample SD={stdev(b):.6f}. "
           "Both residual thresholds verified in four warm scans.")
 
@@ -135,6 +151,8 @@ def check_comparisons(survey, analysis):
             matches = [r for r in survey if r["dataset"] == pair["source"] and r["liquid"] == liquid
                        and r["modality"] == "diel" and float(r["temp_K"]) == pair["T_K"]]
             require(len(matches) == 1 and pair["table_alpha_min"] < 0 and
+                    (pair["our_beta_min_2.0"] is None and not matches[0]["beta_min_2.0"] or
+                     pair["our_beta_min_2.0"] == float(matches[0]["beta_min_2.0"])) and
                     pair["our_beta_GG2"] == float(matches[0]["beta_GG2_free"]) and
                     pair["our_fixed_RMSE"] == float(matches[0][ERR]), f"Nielsen pair {pair}")
     legacy = analysis["nielsen_2009_crosscheck"]
@@ -148,6 +166,16 @@ def check_comparisons(survey, analysis):
             summary["dc704_max_abs_beta_difference_vs_lookup"] < 6.e-5 and
             summary["dc704_max_abs_beta_difference_on_halving_step"] < 1.e-7, "Direct-integration fits")
     require(LIMIT < summary["APAED_median_fixed_rmse"] < LIMIT + 2.e-6, "APAED direct median")
+    inventory = {(r["dataset"], float(r["temp_K"])): r for r in rows("dc704_cutoff.csv")}
+    for case in ref["DC704_fits"]:
+        row = inventory[case["dataset"], case["temp_K"]]
+        require(abs(float(row[case["window"] + "_beta"]) - case["beta"]) < 6.e-5 and
+                int(row[case["window"] + "_n"]) == case["n"], "DC704 quadrature match")
+    hottest, = ref["DC704_no_interior_peak_after_cut"]
+    row = inventory[hottest["dataset"], hottest["temp_K"]]
+    require(int(row["cut_measurement_n"]) == hottest["n_positive"] == 24 and
+            hottest["n_increasing"] == 23 and hottest["min_successive_loss_ratio"] > 1 and
+            hottest["freq_range_Hz"] == [500, 100000], "Truncated scan has only rising losses")
     require(len(ref["DC704_short_window_controls"]) == 3, "Number of short windows")
     for limit in ref["DC704_short_window_controls"]:
         lo, hi = limit["control_beta_range"]

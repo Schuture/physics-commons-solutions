@@ -863,8 +863,9 @@
     }
   },
   "part3_self_cross": {
-    "A_self_high_freq": 0.6706853180124542,
-    "exact_crossover_formula": "omega_x / omega_s = ((g_K - 1) * r / A_self)^2; for omega >> omega_x, slope returns to -1/2",
+    "A_self_high_freq_grid_peak": 0.6706853180124542,
+    "A_self_numeric_at_1e6": 0.6703037245977703,
+    "tail_balance_estimate": "log10_wx_over_ws uses ((g_K-1)*r/A_self)^2 for the equality of the leading terms only",
     "antiparallel_positivity_bound": [
       {
         "r_wc_ws": 0.2,

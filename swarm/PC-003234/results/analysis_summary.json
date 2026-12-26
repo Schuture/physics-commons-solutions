@@ -11,6 +11,177 @@
     "spike_only": 2,
     "too_few_pts": 1
   },
+  "numerical_overlaps_removed": [
+    {
+      "group": "PCCP20_2018",
+      "omitted": "GlyNeat_165K.txt",
+      "retained": "GlyWat03_165K.txt"
+    },
+    {
+      "group": "PCCP20_2018",
+      "omitted": "GlyNeat_170K.txt",
+      "retained": "GlyWat03_170K.txt"
+    },
+    {
+      "group": "PCCP20_2018",
+      "omitted": "GlyNeat_175K.txt",
+      "retained": "GlyWat03_175K.txt"
+    },
+    {
+      "group": "PCCP20_2018",
+      "omitted": "GlyNeat_180K.txt",
+      "retained": "GlyWat03_180K.txt"
+    },
+    {
+      "group": "PCCP20_2018",
+      "omitted": "GlyNeat_185K.txt",
+      "retained": "GlyWat03_185K.txt"
+    },
+    {
+      "group": "PCCP20_2018",
+      "omitted": "GlyNeat_195K.txt",
+      "retained": "GlyWat05_195K.txt"
+    },
+    {
+      "group": "PCCP20_2018",
+      "omitted": "GlyNeat_205K.txt",
+      "retained": "GlyWat06_205K.txt"
+    },
+    {
+      "group": "Squalane_bulk",
+      "omitted": "squalane_bulk_172K.txt",
+      "retained": "JCP154_2021/Squalane/squalane_sp_K",
+      "retained_temp_K": 171.65
+    },
+    {
+      "group": "Squalane_bulk",
+      "omitted": "squalane_bulk_174K.txt",
+      "retained": "JCP154_2021/Squalane/squalane_sp_K",
+      "retained_temp_K": 173.65
+    },
+    {
+      "group": "Squalane_bulk",
+      "omitted": "squalane_bulk_176K.txt",
+      "retained": "JCP154_2021/Squalane/squalane_sp_K",
+      "retained_temp_K": 175.65
+    },
+    {
+      "group": "Squalane_bulk",
+      "omitted": "squalane_bulk_178K.txt",
+      "retained": "JCP154_2021/Squalane/squalane_sp_K",
+      "retained_temp_K": 177.65
+    },
+    {
+      "group": "Squalane_bulk",
+      "omitted": "squalane_bulk_180K.txt",
+      "retained": "JCP154_2021/Squalane/squalane_sp_K",
+      "retained_temp_K": 179.65
+    },
+    {
+      "group": "Squalane_bulk",
+      "omitted": "squalane_bulk_182K.txt",
+      "retained": "JCP154_2021/Squalane/squalane_sp_K",
+      "retained_temp_K": 181.65
+    },
+    {
+      "group": "Squalane_bulk",
+      "omitted": "squalane_bulk_184K.txt",
+      "retained": "JCP154_2021/Squalane/squalane_sp_K",
+      "retained_temp_K": 183.65
+    },
+    {
+      "group": "Squalane_bulk",
+      "omitted": "squalane_bulk_186K.txt",
+      "retained": "JCP154_2021/Squalane/squalane_sp_K",
+      "retained_temp_K": 185.65
+    },
+    {
+      "group": "Squalane_bulk",
+      "omitted": "squalane_bulk_188K.txt",
+      "retained": "JCP154_2021/Squalane/squalane_sp_K",
+      "retained_temp_K": 187.65
+    },
+    {
+      "group": "Squalane_bulk",
+      "omitted": "squalane_bulk_190K.txt",
+      "retained": "JCP154_2021/Squalane/squalane_sp_K",
+      "retained_temp_K": 189.65
+    },
+    {
+      "group": "Squalane_bulk",
+      "omitted": "squalane_bulk_192K.txt",
+      "retained": "JCP154_2021/Squalane/squalane_sp_K",
+      "retained_temp_K": 191.65
+    },
+    {
+      "group": "Squalane_bulk",
+      "omitted": "squalane_bulk_194K.txt",
+      "retained": "JCP154_2021/Squalane/squalane_sp_K",
+      "retained_temp_K": 193.65
+    },
+    {
+      "group": "Squalane_bulk",
+      "omitted": "squalane_bulk_196K.txt",
+      "retained": "JCP154_2021/Squalane/squalane_sp_K",
+      "retained_temp_K": 195.65
+    },
+    {
+      "group": "Squalane_bulk",
+      "omitted": "squalane_bulk_198K.txt",
+      "retained": "JCP154_2021/Squalane/squalane_sp_K",
+      "retained_temp_K": 197.65
+    }
+  ],
+  "records_by_dataset": {
+    "JCP123_2005": {
+      "before_qc": 154,
+      "after_qc": 97
+    },
+    "JCP129_2008": {
+      "before_qc": 93,
+      "after_qc": 65
+    },
+    "JCP130_2009": {
+      "before_qc": 395,
+      "after_qc": 188
+    },
+    "JCP138_2013": {
+      "before_qc": 41,
+      "after_qc": 21
+    },
+    "JCP139_2013_HP": {
+      "before_qc": 61,
+      "after_qc": 50
+    },
+    "JCP141_2014": {
+      "before_qc": 10,
+      "after_qc": 3
+    },
+    "JCP141_2014_2M3H_T": {
+      "before_qc": 10,
+      "after_qc": 4
+    },
+    "JCP146_2017": {
+      "before_qc": 24,
+      "after_qc": 2
+    },
+    "JCP154_2021": {
+      "before_qc": 98,
+      "after_qc": 42
+    },
+    "JNCS357_2011": {
+      "before_qc": 19,
+      "after_qc": 3
+    },
+    "JPCB112_2008": {
+      "before_qc": 39,
+      "after_qc": 30
+    },
+    "PCCP20_2018": {
+      "before_qc": 47,
+      "after_qc": 30
+    }
+  },
   "nielsen_2009_crosscheck": {
     "selection": "Original JCP130_2009 file-stem subset, nearest T with |dT| < 0.6 K and |dlog10_fmax| < 0.15",
     "n_matched_spectra": 85,
