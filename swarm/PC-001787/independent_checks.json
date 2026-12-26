@@ -1,0 +1,16 @@
+{
+  "iso_rad_Npre_DOP853": 6.423865123707562,
+  "iso_rad_Npre_Numba": 6.423865125621433,
+  "iso_rad_phi_i_DOP853": 5.644784274182422,
+  "iso_rad_phi_i_Numba": 5.644784262147648,
+  "iso_rad_Ntot_DOP853": 79.38375137336138,
+  "iso_rad_Ntot_Numba": 79.38374460199407,
+  "iso_rad_Ntot_diff": 6.771367310420828e-06,
+  "iso_rad_rRa4_drift": 1.3739167776984236e-15,
+  "iso_rad_C_rel_t1": 2.5747645550470547e-12,
+  "BI_S05_cas_drift_t15": 2.0982341195526743e-15,
+  "BI_S05_C_rel_t15": 1.1279256126327642e-12,
+  "mpmath_C_rel_t1": 2.9264754674728755e-06,
+  "mpmath_rRa4_drift_t1": 2.604189917686734e-09,
+  "mpmath_vs_DOP853_phi_t1": 1.9985304167136064e-07
+}

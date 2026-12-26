@@ -1,0 +1,552 @@
+{
+  "units": "reduced Planck units M_Pl=1, kappa=1, m_Pl=sqrt(8*pi)",
+  "gamma_BI": 0.2375,
+  "lambda_LQC": 0.45352070889740437,
+  "rho_c": 258.58288773152503,
+  "A_s_target": 2.105209331337507e-09,
+  "k_star_Mpc_inv": 0.05,
+  "W_obs": {
+    "staro": {
+      "label": "Starobinsky (E, alpha=1)",
+      "model": 2,
+      "alpha": 1.0,
+      "ref": {
+        "model": 2,
+        "name": "E",
+        "alpha": 1.0,
+        "N_star": 55.5638,
+        "V0": 4.386543746842309e-10,
+        "V_plat": 1.0966359367105773e-10,
+        "m_eff": 1.2092068677225731e-05,
+        "phi_end": 0.9401775470003005,
+        "phi_star": 5.364601280807369,
+        "rho_end": 4.7240950691766366e-11,
+        "H_star": 5.9703191145223465e-06,
+        "ns": 0.9653237269973183,
+        "r": 0.0034310737534603225
+      },
+      "N_star_inst": 55.5638,
+      "T_max_GeV": 2622700000000000.0,
+      "ns_inst": 0.96532,
+      "r_inst": 0.00343,
+      "W_inst": [
+        71.98,
+        76.585
+      ],
+      "W_inst_third": [
+        71.43,
+        76.035
+      ],
+      "W_canon": [
+        58.435,
+        76.778
+      ],
+      "W_planck": [
+        60.297,
+        90.407
+      ],
+      "W_full": [
+        30.256,
+        90.407
+      ],
+      "shift_omRB09": -0.1783,
+      "shift_gstar_10MeV_w0": -0.0
+    },
+    "T1": {
+      "label": "T-model (alpha=1)",
+      "model": 1,
+      "alpha": 1.0,
+      "ref": {
+        "model": 1,
+        "name": "T",
+        "alpha": 1.0,
+        "N_star": 55.6634,
+        "V0": 1.190080018676426e-10,
+        "V_plat": 1.190080018676426e-10,
+        "m_eff": 6.29835962421017e-06,
+        "phi_end": 1.2083908054137578,
+        "phi_star": 6.148808617797426,
+        "rho_end": 3.7257624355721113e-11,
+        "H_star": 6.215749618068907e-06,
+        "ns": 0.9643233301863623,
+        "r": 0.0037189641153692653
+      },
+      "N_star_inst": 55.6634,
+      "T_max_GeV": 2471600000000000.0,
+      "ns_inst": 0.96432,
+      "r_inst": 0.00372,
+      "W_inst": [
+        72.039,
+        76.644
+      ],
+      "W_inst_third": [
+        71.49,
+        76.095
+      ],
+      "W_canon": [
+        58.509,
+        76.837
+      ],
+      "W_planck": [
+        61.827,
+        90.449
+      ],
+      "W_full": [
+        30.328,
+        90.449
+      ],
+      "shift_omRB09": -0.1783,
+      "shift_gstar_10MeV_w0": 0.0
+    },
+    "T5": {
+      "label": "T-model (alpha=5)",
+      "model": 1,
+      "alpha": 5.0,
+      "ref": {
+        "model": 1,
+        "name": "T",
+        "alpha": 5.0,
+        "N_star": 56.3262,
+        "V0": 5.79684319572843e-10,
+        "V_plat": 5.79684319572843e-10,
+        "m_eff": 6.216560247022159e-06,
+        "phi_end": 1.357886761101526,
+        "phi_star": 9.513518211723845,
+        "rho_end": 5.13268367723019e-11,
+        "H_star": 1.3064787567101992e-05,
+        "ns": 0.9647866777209758,
+        "r": 0.016430079654466436
+      },
+      "N_star_inst": 56.3262,
+      "T_max_GeV": 2677700000000000.0,
+      "ns_inst": 0.96479,
+      "r_inst": 0.01643,
+      "W_inst": [
+        71.959,
+        76.564
+      ],
+      "W_inst_third": [
+        71.41,
+        76.015
+      ],
+      "W_canon": [
+        58.405,
+        76.757
+      ],
+      "W_planck": [
+        61.104,
+        90.395
+      ],
+      "W_full": [
+        30.19,
+        90.395
+      ],
+      "shift_omRB09": -0.1783,
+      "shift_gstar_10MeV_w0": -0.0
+    },
+    "T10": {
+      "label": "T-model (alpha=10)",
+      "model": 1,
+      "alpha": 10.0,
+      "ref": {
+        "model": 1,
+        "name": "T",
+        "alpha": 10.0,
+        "N_star": 56.6011,
+        "V0": 1.1476686837048644e-09,
+        "V_plat": 1.1476686837048644e-09,
+        "m_eff": 6.185112997364086e-06,
+        "phi_end": 1.384534931019834,
+        "phi_star": 11.010291420461563,
+        "rho_end": 5.384960851251858e-11,
+        "H_star": 1.7405501998679544e-05,
+        "ns": 0.9649648087249383,
+        "r": 0.02916137990809099
+      },
+      "N_star_inst": 56.6011,
+      "T_max_GeV": 2710000000000000.0,
+      "ns_inst": 0.96496,
+      "r_inst": 0.02916,
+      "W_inst": [
+        71.947,
+        76.552
+      ],
+      "W_inst_third": [
+        71.398,
+        76.003
+      ],
+      "W_canon": [
+        58.389,
+        76.745
+      ],
+      "W_planck": [
+        65.589,
+        90.386
+      ],
+      "W_full": [
+        30.173,
+        90.386
+      ],
+      "shift_omRB09": -0.1783,
+      "shift_gstar_10MeV_w0": 0.0
+    },
+    "quad": {
+      "label": "Quadratic (benchmark)",
+      "model": 0,
+      "alpha": 1.0,
+      "ref": {
+        "model": 0,
+        "name": "quad",
+        "alpha": 1.0,
+        "N_star": 57.3701,
+        "V0": 3.7225266574921336e-11,
+        "V_plat": NaN,
+        "m_eff": 6.10125123027411e-06,
+        "phi_end": 1.4142135623730951,
+        "phi_star": 15.214479945104927,
+        "rho_end": 5.5837899862382014e-11,
+        "H_star": 3.7896612858471977e-05,
+        "ns": 0.9654398385349257,
+        "r": 0.13824064586029744
+      },
+      "N_star_inst": 57.3701,
+      "T_max_GeV": 2734700000000000.0,
+      "ns_inst": 0.96544,
+      "r_inst": 0.13824,
+      "W_inst": [
+        71.938,
+        76.543
+      ],
+      "W_inst_third": [
+        71.388,
+        75.994
+      ],
+      "W_canon": [
+        58.378,
+        76.736
+      ],
+      "W_planck": null,
+      "W_full": [
+        30.163,
+        90.38
+      ],
+      "shift_omRB09": -0.1783,
+      "shift_gstar_10MeV_w0": -0.0
+    }
+  },
+  "rad_conserved": {
+    "staro": {
+      "x_peak": 2.340347e-05,
+      "max_P_inst": 0.03,
+      "max_P_canon": 0.13,
+      "max_P_planck": 0.20333,
+      "max_P_full": 0.30333,
+      "fwhm_lin": 2.2803190000000005e-05,
+      "fwhm_dex": 0.29542432270761276,
+      "prior_lin_inst": 1.5757915677000001e-06,
+      "prior_lin_planck": 8.757472038095e-05,
+      "prior_log_inst": 0.0010093910382382334,
+      "prior_log_planck": 0.007906112650555911,
+      "frac_pos_at_peak": 0.52,
+      "med_bounce_frac_at_peak": 0.570471
+    },
+    "T1": {
+      "x_peak": 3.107233e-05,
+      "max_P_inst": 0.04,
+      "max_P_canon": 0.245,
+      "max_P_planck": 0.22,
+      "max_P_full": 0.49,
+      "fwhm_lin": 1.344499e-05,
+      "fwhm_dex": 0.24618703926663507,
+      "prior_lin_inst": 4.219491925e-06,
+      "prior_lin_planck": 0.0024795290766,
+      "prior_log_inst": 0.0016952585109160675,
+      "prior_log_planck": 0.013309619756185161,
+      "frac_pos_at_peak": 0.445,
+      "med_bounce_frac_at_peak": 0.365569
+    },
+    "T5": {
+      "x_peak": 0.0001281861,
+      "max_P_inst": 0.2,
+      "max_P_canon": 0.43,
+      "max_P_planck": 0.515,
+      "max_P_full": 0.765,
+      "fwhm_lin": 0.0,
+      "fwhm_dex": 0.0,
+      "prior_lin_inst": 0.00083292779775,
+      "prior_lin_planck": 0.0017075746147,
+      "prior_log_inst": 0.0058905160105845586,
+      "prior_log_planck": 0.0303243181434339,
+      "frac_pos_at_peak": 0.495,
+      "med_bounce_frac_at_peak": 0.145921
+    },
+    "T10": {
+      "x_peak": 0.0009558498,
+      "max_P_inst": 0.02,
+      "max_P_canon": 0.445,
+      "max_P_planck": 0.23,
+      "max_P_full": 0.79,
+      "fwhm_lin": 0.008747606199999999,
+      "fwhm_dex": 1.0065367872875282,
+      "prior_lin_inst": 0.00047629430200000003,
+      "prior_lin_planck": 0.0041435317715,
+      "prior_log_inst": 0.002767976151102201,
+      "prior_log_planck": 0.025824092647997406,
+      "frac_pos_at_peak": 0.51,
+      "med_bounce_frac_at_peak": 0.041723
+    },
+    "quad": {
+      "x_peak": 0.01,
+      "max_P_inst": 0.25,
+      "max_P_canon": 0.66,
+      "max_P_planck": null,
+      "max_P_full": 0.935,
+      "fwhm_lin": 0.0,
+      "fwhm_dex": 0.0,
+      "prior_lin_inst": 0.020783718399999998,
+      "prior_lin_planck": null,
+      "prior_log_inst": 0.014142857436208866,
+      "prior_log_planck": null,
+      "frac_pos_at_peak": 0.54,
+      "med_bounce_frac_at_peak": 0.010532
+    }
+  },
+  "rad_diss": {
+    "staro": {
+      "x_peak": 0.0505,
+      "max_P_inst": 0.024,
+      "max_P_canon": 0.088,
+      "max_P_planck": 0.116,
+      "max_P_full": 0.38,
+      "fwhm_lin": 0.0030000000000000027,
+      "fwhm_dex": 0.026597768493794798,
+      "prior_lin_inst": 0.000132,
+      "prior_lin_planck": 0.0009204043280000001,
+      "prior_log_inst": 0.00016499929595872764,
+      "prior_log_planck": 0.0014644418456603249,
+      "frac_pos_at_peak": 0.532,
+      "med_bounce_frac_at_peak": 0.565339
+    },
+    "T1": {
+      "x_peak": 0.1,
+      "max_P_inst": 0.07,
+      "max_P_canon": 0.14,
+      "max_P_planck": 0.665,
+      "max_P_full": 0.77,
+      "fwhm_lin": 0.0,
+      "fwhm_dex": 0.0,
+      "prior_lin_inst": 0.000525,
+      "prior_lin_planck": 0.0045249999999999995,
+      "prior_log_inst": 0.0003091269009874783,
+      "prior_log_planck": 0.0026335239124983777,
+      "frac_pos_at_peak": 0.5,
+      "med_bounce_frac_at_peak": 0.3571
+    },
+    "T5": {
+      "x_peak": 0.08,
+      "max_P_inst": 0.12,
+      "max_P_canon": 0.51,
+      "max_P_planck": 0.66,
+      "max_P_full": 0.93,
+      "fwhm_lin": 0.0,
+      "fwhm_dex": 0.0,
+      "prior_lin_inst": 0.0009498403125000005,
+      "prior_lin_planck": 0.006189113962500002,
+      "prior_log_inst": 0.0010645867692691195,
+      "prior_log_planck": 0.0057919177875192865,
+      "frac_pos_at_peak": 0.5,
+      "med_bounce_frac_at_peak": 0.110601
+    },
+    "T10": {
+      "x_peak": 0.07,
+      "max_P_inst": 0.105,
+      "max_P_canon": 0.545,
+      "max_P_planck": 0.67,
+      "max_P_full": 0.945,
+      "fwhm_lin": 0.0,
+      "fwhm_dex": 0.0,
+      "prior_lin_inst": 0.0008700109499999997,
+      "prior_lin_planck": 0.0074988762525,
+      "prior_log_inst": 0.0007934474223351167,
+      "prior_log_planck": 0.00789518713632206,
+      "frac_pos_at_peak": 0.5,
+      "med_bounce_frac_at_peak": 0.061337
+    },
+    "quad": {
+      "x_peak": 0.045,
+      "max_P_inst": 0.22,
+      "max_P_canon": 0.9,
+      "max_P_planck": null,
+      "max_P_full": 0.975,
+      "fwhm_lin": 0.009999999999999995,
+      "fwhm_dex": 0.109144469425068,
+      "prior_lin_inst": 0.0030365166732500004,
+      "prior_lin_planck": null,
+      "prior_log_inst": 0.005533185789160932,
+      "prior_log_planck": null,
+      "frac_pos_at_peak": 0.51,
+      "med_bounce_frac_at_peak": 0.007944
+    }
+  },
+  "shear_BI": {
+    "staro": {
+      "x_peak": 0.01378263,
+      "max_P_inst": 0.036,
+      "max_P_canon": 0.156,
+      "max_P_planck": 0.136,
+      "max_P_full": 0.308,
+      "fwhm_lin": 0.0,
+      "fwhm_dex": 0.0,
+      "prior_lin_inst": 0.00024258838500000005,
+      "prior_lin_planck": 0.0012104386924280002,
+      "prior_log_inst": 0.001238560784624658,
+      "prior_log_planck": 0.007257500075359357,
+      "frac_pos_at_peak": 0.5,
+      "med_bounce_frac_at_peak": 0.948525
+    },
+    "T1": {
+      "x_peak": 0.00051021,
+      "max_P_inst": 0.03333,
+      "max_P_canon": 0.12222,
+      "max_P_planck": 0.13889,
+      "max_P_full": 0.38333,
+      "fwhm_lin": 0.01945087,
+      "fwhm_dex": 1.592435068785161,
+      "prior_lin_inst": 0.0005768757328379999,
+      "prior_lin_planck": 0.0021310985037884997,
+      "prior_log_inst": 0.0022117154447663144,
+      "prior_log_planck": 0.009502414089021008,
+      "frac_pos_at_peak": 0.5222,
+      "med_bounce_frac_at_peak": 0.857949
+    },
+    "T5": {
+      "x_peak": 0.002603142,
+      "max_P_inst": 0.06667,
+      "max_P_canon": 0.35556,
+      "max_P_planck": 0.5,
+      "max_P_full": 0.71111,
+      "fwhm_lin": 0.0,
+      "fwhm_dex": 0.0,
+      "prior_lin_inst": 0.00010810316320099999,
+      "prior_lin_planck": 0.0007605620153865,
+      "prior_log_inst": 0.0027301676852504735,
+      "prior_log_planck": 0.016514797861406,
+      "frac_pos_at_peak": 0.5389,
+      "med_bounce_frac_at_peak": 0.791014
+    },
+    "T10": {
+      "x_peak": 0.001152453,
+      "max_P_inst": 0.02222,
+      "max_P_canon": 0.58889,
+      "max_P_planck": 0.45,
+      "max_P_full": 0.75556,
+      "fwhm_lin": 0.0011424529999999999,
+      "fwhm_dex": 2.0616232227759004,
+      "prior_lin_inst": 1.941598465e-05,
+      "prior_lin_planck": 0.0004254242914925001,
+      "prior_log_inst": 0.002453838473029727,
+      "prior_log_planck": 0.015473123687282493,
+      "frac_pos_at_peak": 0.5222,
+      "med_bounce_frac_at_peak": 0.898507
+    },
+    "quad": {
+      "x_peak": 0.0001,
+      "max_P_inst": 0.07222,
+      "max_P_canon": 0.41667,
+      "max_P_planck": null,
+      "max_P_full": 0.73333,
+      "fwhm_lin": 7.782790000000001e-05,
+      "fwhm_dex": 0.2499998998595715,
+      "prior_lin_inst": 1.150702556492e-05,
+      "prior_lin_planck": null,
+      "prior_log_inst": 0.0035883331337453798,
+      "prior_log_planck": null,
+      "frac_pos_at_peak": 0.4667,
+      "med_bounce_frac_at_peak": 0.489102
+    }
+  },
+  "zoom_peaks": {
+    "staro_diss_gm": 0.05075,
+    "staro_diss_P": 0.042,
+    "staro_diss_P2s": 0.109,
+    "staro_diss_omRB": 0.566146,
+    "staro_cons_1m_omR0": 2.195086e-05,
+    "staro_cons_P": 0.055,
+    "staro_cons_P2s": 0.126,
+    "staro_cons_omRB": 0.613937,
+    "T1_diss_gm": 0.101,
+    "T1_diss_P": 0.35167,
+    "T1_diss_P2s": 0.58,
+    "T1_diss_omRB": 0.373693
+  },
+  "diss_turnoff_check": {
+    "gm": 0.05075,
+    "P_inst_off": 0.038,
+    "P_inst_on": 0.018,
+    "med_Ntot_off": 8.766434487235674,
+    "med_Ntot_on": 8.739282560242764
+  },
+  "bounce_crit_shear_staro": {
+    "BI_S0_lo": 0.7330074698315205,
+    "BI_S0_hi": 0.7392899664736576,
+    "BI_S1_lo": 0.7269890723497245,
+    "BI_S1_hi": 0.7332169452219269,
+    "BI_Sm1_lo": 0.7269890647098846,
+    "BI_Sm1_hi": 0.7332169458299084,
+    "proxy_lo": 0.8053667213979683,
+    "proxy_hi": 0.8107677981832307
+  },
+  "joint_2d_staro": {
+    "max_P_inst": 0.05,
+    "max_P_planck": 0.1667,
+    "prior_log1mR_logS_inst": 0.00098368059282241,
+    "prior_log1mR_logS_planck": 0.006135416666666667,
+    "prior_linR_linS_inst": 1.1689228690764993e-06,
+    "prior_linR_logS_inst": 0.00038646755735124104
+  },
+  "attractor_delta_prior": {
+    "uniform": {
+      "staro_diss_P_inst": 0.04,
+      "staro_diss_med_omRB": 0.5670972067730866,
+      "staro_cons_P_inst": 0.063,
+      "staro_cons_med_omRB": 0.594471434289733,
+      "T1_diss_P_inst": 0.34,
+      "T1_diss_med_omRB": 0.37691771664988266
+    },
+    "sin2": {
+      "staro_diss_P_inst": 0.016,
+      "staro_diss_med_omRB": 0.5660015733741663,
+      "staro_cons_P_inst": 0.029,
+      "staro_cons_med_omRB": 0.7020646130597323,
+      "T1_diss_P_inst": 0.58,
+      "T1_diss_med_omRB": 0.36653662701207845
+    },
+    "gauss_pi2_s0.3": {
+      "staro_diss_P_inst": 0.0,
+      "staro_diss_med_omRB": 0.5670616391434231,
+      "staro_cons_P_inst": 0.0,
+      "staro_cons_med_omRB": 0.7099020181937226,
+      "T1_diss_P_inst": 0.848,
+      "T1_diss_med_omRB": 0.36652579797591867
+    }
+  },
+  "peak_conv_staro": {
+    "staro_diss_gm": 0.05075,
+    "staro_diss_P_inst_40k": 0.040675,
+    "staro_diss_P_planck_40k": 0.09465,
+    "staro_diss_med_omRB": 0.5670479080679593,
+    "staro_diss_std_omRB": 0.15010084320997072,
+    "staro_cons_1m_omR0": 2.195086e-05,
+    "staro_cons_P_inst_20k": 0.05605,
+    "staro_cons_P_planck_20k": 0.13655,
+    "staro_cons_med_omRB": 0.5979419563656618,
+    "T1_diss_gm": 0.101,
+    "T1_diss_P_inst_20k": 0.3341,
+    "T1_diss_P_planck_20k": 0.5654,
+    "staro_BI_om_s0": 0.01378263,
+    "staro_BI_P_inst_10k": 0.0258,
+    "staro_BI_P_planck_10k": 0.1373,
+    "staro_BI_med_omSB": 0.9494501262655638
+  },
+  "runtime_part3_sec": 510.1205554008484
+}

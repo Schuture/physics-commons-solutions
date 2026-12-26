@@ -1,0 +1,5 @@
+alpha0,frac_pos_zero_rad,med_Ntot_pos_zero_rad,one_minus_omR0_omRB05,Gamma_over_m_omRB05,Gamma_over_H0_omRB05,om_sig0_omSB088,om_sig0_over_alpha0
+1e-15,0.942,1.011e+09,1.1715e-05,5.3672e-01,22.106,7.3052e-02,7.305e+13
+1e-17,0.942,8.022e+08,3.6006e-05,4.0517e-02,16.688,1.1014e-03,1.101e+14
+1e-19,0.950,8.399e+08,1.1683e-04,4.4916e-03,18.500,7.5603e-06,7.560e+13
+1e-21,NA,NA,3.6935e-04(med_omRB=0.498),NA,NA,NA,NA
