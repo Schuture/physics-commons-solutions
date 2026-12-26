@@ -114,10 +114,10 @@ def make_modes_and_ref(D, L, F, R, w, y_obs, ny_ref=256, c=1.0, mode_type="pw"):
     # Free-space propagation (no lens, distance L) for E_inc at device pts and E_vac_out at y_obs
     dy_obs = y_obs[1] - y_obs[0]
     w_obs = np.sqrt(dy_obs)
-    U_ref_n = U_ref * w_obs  # L2(output aperture)-normalized columns!
+    U_ref_n = U_ref * w_obs  # output quadrature weights only
 
     def field_from_aperture(pts_target):
-        # Propagate U_in_fine from z=0 to arbitrary (y, z) via exact angular spectrum on padded grid
+        # Propagate U_in_fine from z=0 to arbitrary (y, z) via a discrete angular spectrum on the padded grid
         npad = 8 * ny_ref
         s0 = (npad - ny_ref) // 2
         ky = 2 * np.pi * np.fft.fftfreq(npad, dy_f)
@@ -150,7 +150,7 @@ def solve_multifreq_sdp(D, L, F, R, ws, chi_max, eps_tol, eta, ny, nz,
     N = len(pts)
     K = 2
     Nf = len(ws)
-    # Output aperture observation grid at z = L (slightly above back face so no self-singularity)
+    # Output aperture observation grid at z = L + 0.25
     n_obs = 24
     y_obs = -D / 2 + (np.arange(n_obs) + 0.5) * (D / n_obs)
     pts_obs = np.column_stack([y_obs, np.full(n_obs, L + 0.25)])
@@ -171,7 +171,7 @@ def solve_multifreq_sdp(D, L, F, R, ws, chi_max, eps_tol, eta, ny, nz,
         Ur_o = np.column_stack([np.interp(y_obs, y_fine, Ur_f[:, k].real) + 1j * np.interp(y_obs, y_fine, Ur_f[:, k].imag) for k in range(K)]) * w_obs
         Ev = f_inc(pts_obs) * w_obs
         Ei = f_inc(pts)
-        # Also normalize input fields so U_ref has max singular value <= 1; compute exact ||E_in||_L2 = 1 already
+        # The inputs are orthonormal on the fine sampled aperture. Measure s_max directly.
         Gs.append(G)
         Cs.append(C * w_obs)
         Evacs.append(Ev)
@@ -279,7 +279,7 @@ def solve_multifreq_sdp(D, L, F, R, ws, chi_max, eps_tol, eta, ny, nz,
 
 
 def validate_vie_vs_tmm():
-    """Validate our 2D VIE Green's function + exact Hankel self-term on a finite slab."""
+    """Check grid sensitivity of the volume integral model with a disk self-term."""
     # Check accuracy of cell-averaged Hankel self-term by refining N_y, N_z on a D=4, L=0.5 slab with chi=3
     D, L, w, chi0 = 4.0, 0.5, 2 * np.pi, 3.0
     print("=== VIE Grid Validation (D=4 lam, L=0.5 lam, chi=3, Gauss mode) ===")
@@ -341,9 +341,7 @@ def inverse_design_2d(D, L, F, R, ws, chi_max, ny, nz, mode_type="gauss", n_iter
             grad += np.real(np.sum(np.conj(rhs_adj) * E, axis=1) + np.sum(np.conj(G.conj().T @ lam) * E, axis=1))
         return tot_loss, grad
 
-    rng = np.random.default_rng(7)
-    chi0 = rng.uniform(0.2 * chi_max, 0.8 * chi_max, size=N)
-    # Use maximize fidelity + efficiency: minimize max_l ||T_l - alpha_l Ur||_op^2 via smooth sum + best restart
+    # Retain the restart with the smallest sum of squared Frobenius errors.
     best_res = None
     for seed in range(3):
         rng = np.random.default_rng(seed)
@@ -352,7 +350,7 @@ def inverse_design_2d(D, L, F, R, ws, chi_max, ny, nz, mode_type="gauss", n_iter
         if best_res is None or res.fun < best_res.fun:
             best_res = res
     chi_opt = best_res.x
-    # Evaluate exact op-norm error and min transmission
+    # Evaluate operator error and minimum squared field norm at the samples
     errs, etas = [], []
     for G, C, Ev, Ei, Ur in zip(Gs, Cs, Evacs, Eincs, Urefs):
         _, _, T = forward_vie(chi_opt, G, Ei, C, Ev)
@@ -367,7 +365,6 @@ def main():
 
     # Main 2D metalens-spaceplate benchmark: D = 3.0 lam_c, L = 0.5 lam_c, F = 3.0 lam_c, R = 6 (so RL = F = 3.0!)
     # K = 2 localized Gaussian beams (y1 = 0, y2 = 0.3*D = 0.9 lam_c)
-    # Wait: check U_ref singular values first!
     D, L, F, R = 3.0, 0.5, 3.0, 6.0
     wc = 2 * np.pi
     chi_max = 3.0  # n_max = 2
@@ -386,16 +383,13 @@ def main():
 
     results = {"params": {"D": D, "L": L, "F": F, "R": R, "chi_max": chi_max, "eps_tol": eps_tol, "eta": eta, "U_ref_svs": [float(s) for s in svs]}}
 
-    # Sweep R = 2, 6, 12 at ny=6, nz=2 (N=12, dim=1+4*12+2=51, super fast!) for dispersionless AND lossy!
-    # Also test grid convergence at R=12: (ny,nz) = (5,1), (6,2), (8,2) (+1 size beyond!)
+    # Only sampled pairs are tested. The pairs need not be nested in b.
     sdp_rows = []
     for R_test in [6.0, 10.0, 14.0]:
         print(f"\n--- Sweep R = {R_test} (RL/F = {R_test*L/F:.2f}) ---")
         for lossy in [False, True]:
             label = "lossy" if lossy else "disp-free"
-            # Sweep fractional bandwidth b = dw/wc from 0.05 upward!
-            first_infeas = None
-            last_feas = 0.0
+            statuses = {}
             for b in [0.05, 0.10, 0.20, 0.35, 0.50, 0.70, 0.90, 1.10, 1.30]:
                 ws = [wc * (1.0 - b / 2.0), wc * (1.0 + b / 2.0)]
                 try:
@@ -403,31 +397,14 @@ def main():
                 except Exception as ex:
                     st, info = f"err:{ex}", {}
                 print(f"  R={R_test:4.1f} [{label:9s}] b={b:.2f}: {st}")
+                statuses[f"{b:.2f}"] = st
                 if st == "infeasible":
-                    first_infeas = b
                     break
-                elif st in ("optimal", "optimal_inaccurate"):
-                    last_feas = b
-            # Refine with bisection if bracketed
-            if first_infeas is not None and last_feas < first_infeas:
-                lo, hi = last_feas, first_infeas
-                for _ in range(4):
-                    mid = 0.5 * (lo + hi)
-                    ws = [wc * (1.0 - mid / 2.0), wc * (1.0 + mid / 2.0)]
-                    st, _ = solve_multifreq_sdp(D, L, F, R_test, ws, chi_max, eps_tol, eta, ny=6, nz=2, mode_type="gauss", lossy=lossy)
-                    if st == "infeasible":
-                        hi = mid
-                    elif st in ("optimal", "optimal_inaccurate"):
-                        lo = mid
-                    else:
-                        break
-                print(f"  ==> Sampled infeasibility flag ({label}, R={R_test}): b = {hi:.4f} (last feas {lo:.4f})")
-                sdp_rows.append({"R": R_test, "lossy": lossy, "ny": 6, "nz": 2, "last_feas_b": float(lo), "first_infeas_b": float(hi)})
-            else:
-                sdp_rows.append({"R": R_test, "lossy": lossy, "ny": 6, "nz": 2, "last_feas_b": float(last_feas), "first_infeas_b": None})
+            sdp_rows.append({"R": R_test, "lossy": lossy, "ny": 6, "nz": 2,
+                             "statuses": statuses})
     results["sdp_sweep"] = sdp_rows
 
-    # Grid convergence check on the tightest infeasible case (or R=14 disp-free)
+    # Grid sensitivity on the real-material R=14 examples
     print("\n=== SDP Grid Convergence Check (R=14.0, disp-free) ===")
     conv_sdp = []
     for ny, nz in [(4, 1), (6, 2), (8, 2), (10, 2)]:
@@ -444,7 +421,7 @@ def main():
     results["sdp_grid_conv"] = conv_sdp
 
     # Compare against inverse design at R=6, 10, 14 (ny=8, nz=2)
-    print("\n=== 2D Inverse-Design Achievability Check (ny=8, nz=2) ===")
+    print("\n=== 2D Inverse-Design Sample Check (ny=8, nz=2) ===")
     id_rows = []
     for R_test in [6.0, 10.0, 14.0]:
         for b in [0.05, 0.15, 0.30]:

@@ -4,16 +4,17 @@
 
 The revised title, statement and metadata limit Theorem 1 to pure spaceplates ($F=\infty$). The result is a necessary condition for a lossless scalar 2D slab periodic in the transverse direction. It assumes every propagating direction at each frequency, with one complex amplitude for all Bloch wavevectors. Eq. (16) includes the finite-thickness terms. At $n_{\max}=2$, $n_{\min}=1$, $R=100$, unit transmission and zero error, the thick-limit cutoff is $0.01538553$. There is no assertion that a design attains it. `phase_count.md` gives the spectral count, its treatment of threshold resonances and the use of a grazing order to constrain the common phase.
 
-For the former finite-lens example, `lens_test.md` gives an independent proof that $s_{\min}/s_{\max}<0.42$ on the specified full-mode set. This is below the required $0.5431$ even with $\eta=0.60$ and $\varepsilon=0.15$. The tested interval of fractional width $0.1097$ contains 12 distinct Wood anomalies for $W=D=200L/\sqrt3$, $L=\lambda_c$. I withdrew the combined bandwidth columns. The spacing condition only checks the hypotheses of Theorem 2.
+For the former finite-lens example, `lens_test.md` gives the elementary estimate $s_{\min}/s_{\max}<0.42$ on the specified full-mode set. With the same two inputs, `lens_certificate.py` sharpens this to **$s_{\min}/s_{\max}<0.0056$** by exact integer Fourier arithmetic with bounds on aliasing and rounding. The independent numerical trial ratio is $0.00530273$. This is below the required $0.5431$ even with $\eta=0.60$ and $\varepsilon=0.15$. The tested interval of fractional width $0.1097$ contains 12 distinct Wood anomalies for $W=D=200L/\sqrt3$, $L=\lambda_c$. I withdrew the combined bandwidth columns. The spacing condition only checks the hypotheses of Theorem 2.
 
 The Shastri comparison has been recalculated without the extra cosine. At $R=100$ and maximum relative permittivity contrast 3, $v_{gx}=c\sin\alpha_m$ gives $0.00874773$ at both NA values. For $v_{gx}=c$, the results are $0.01767399$ at NA 0.5 and $0.01096235$ at NA 0.8. The plotted points and both analytical tables use the same functions as the saved comparison data.
 
 ## Reproduction
 
-Run the following from the directory containing `solution.md`. The first line checks the saved output with the Python standard library. The remaining commands regenerate it on one thread and check it again.
+Run the following from the directory containing `solution.md`. The first two lines use the Python standard library to check the stored numbers and reproduce the Fourier enclosure. The remaining commands regenerate the data on one thread and check them again.
 
 ```bash
 python3 verify_revision.py
+python3 lens_certificate.py
 export OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 MKL_NUM_THREADS=1
 export NUMEXPR_NUM_THREADS=1 RAYON_NUM_THREADS=1
 python3 review_examples.py
@@ -23,9 +24,13 @@ python3 sdp_certify_check.py
 python3 verify_revision.py
 ```
 
-The first two generation scripts suffice for the new lens and threshold numbers, the scattering examples, Section 6.2 and the figure. The last two drivers do the slower discrete optimizations in Section 6.3. The check of the saved results uses integer square roots and rational bounds for the lens example, exact squared order comparisons for the thresholds and independent formulas for the table. The external command `python3 check.py submission` checks file format only. It reports `format ok`.
+`review_examples.py` and `theorem1_2_verify.py` regenerate the numerical lens and threshold examples, the scattering data, Section 6.2 and the figure. The last two drivers do the slower discrete optimizations in Section 6.3. The check of the saved results uses integer square roots and rational bounds for the lens example, exact squared order comparisons for the thresholds and independent formulas for the table. A midpoint sum over 4,096 Bloch sectors also reproduces the free-propagation average of 17.64 in Section 6.1, including orders that open inside the band. The external command `python3 check.py submission` checks file format only. It reports `format ok`.
 
-Versions used were Python 3.10.19, NumPy 2.2.6, SciPy 1.15.3, Matplotlib 3.10.8, CVXPY 1.7.5, SCS 3.3.2 and Clarabel 0.11.1. Last digits, convergence and termination statuses can depend on numerical libraries.
+Versions used were Python 3.10.19, NumPy 2.2.6, SciPy 1.15.3, Matplotlib 3.10.8, CVXPY 1.7.5, SCS 3.3.2 and Clarabel 0.11.1. Local links and math delimiters were checked separately, with a formula syntax pass using latex2mathml. Last digits, convergence and termination statuses can depend on numerical libraries. Both optional Clarabel probes returned `SolverError`. The sampled results use SCS. The independent formula and Fourier checks use neither optimizer.
+
+## Verification scope
+
+I regenerated the lens and Wood examples, the analytical data and figure, and reran the coarse benchmark cases in stages. I also reran the seven forward grids and all 12 tighter SCS cases. Each status and set of residuals matched the saved data. The numerical model and calls to SCS are unchanged. The data file now encodes unavailable values as JSON null.
 
 ## Sources consulted
 

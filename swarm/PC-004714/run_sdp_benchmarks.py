@@ -247,7 +247,7 @@ def main():
             if st == "infeasible" and first_infeas is None:
                 first_infeas = b
                 break
-            if st in ("optimal", "optimal_inaccurate"):
+            if st == "optimal":
                 last_feas = b
         # Cross-check first infeasible with CLARABEL!
         cb_check = None
@@ -296,7 +296,6 @@ def main():
                 st_l = solve_sdp_2d_clean(D, L, F_val, R, ws, chi2, eps2, eta2, ny=6, nz=2, lossy=True, solver="SCS")
                 row[f"disp_b{int(b*100):02d}"] = st_d
                 row[f"lossy_b{int(b*100):02d}"] = st_l
-            # Cross-check one infeasible with CLARABEL if any
             print(f"  F={F_label:>3s}, R={R:3.1f} (RL/F={row['RL_over_F']:.2f}): "
                   f"b=0.00[d={row['disp_b00']}, l={row['lossy_b00']}] | b=0.20[d={row['disp_b20']}, l={row['lossy_b20']}]")
             rows_2d.append(row)

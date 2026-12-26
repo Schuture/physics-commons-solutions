@@ -171,11 +171,9 @@ def main():
     validate_vie_1d()
     L, chi_max, eps_tol, eta = 1.0, 3.0, 0.15, 0.80
     wc = 2 * np.pi
-    thetas_sin = [0.0, 0.6]  # normal + 36.9 deg (cos = 0.8, diff sec = 0.25!)
-    # Check required differential delay: dtau = (R-1)*L*(1/0.8 - 1) = 0.25*(R-1)*L/c!
+    thetas_sin = [0.0, 0.6]  # two fixed directions, not fixed transverse momenta
     results = {"params": {"L": L, "chi_max": chi_max, "eps_tol": eps_tol, "eta": eta, "thetas_sin": thetas_sin}}
 
-    # Also test N-convergence at R=20, b=0.20, 0.30, 0.40!
     print("\n=== 1D SDP Multi-Frequency Sweep (L=1 lam_c, chi_max=3, sin_th=[0, 0.6], eps=0.15, eta=0.80) ===")
     rows = []
     for R in [5.0, 10.0, 20.0, 40.0]:
@@ -183,32 +181,25 @@ def main():
         sm_c = sm_bw(R, max(thetas_sin), np.sqrt(1 + chi_max), "c")
         sm_s = sm_bw(R, max(thetas_sin), np.sqrt(1 + chi_max), "sin")
         # These are frequency pairs only. Pair feasibility need not be monotone.
-        sdp_disp_hi, sdp_disp_lo = None, 0.0
+        sdp_disp_hi, sdp_disp_lo = None, None
+        statuses = {}
         for b in [0.05, 0.10, 0.15, 0.20, 0.30, 0.40, 0.60, 0.80, 1.00, 1.20]:
             st = solve_sdp_1d(L, R, [wc*(1-b/2), wc*(1+b/2)], thetas_sin, chi_max, eps_tol, eta, N=12, lossy=False)
+            statuses[f"{b:.2f}"] = st
             if st == "infeasible":
                 sdp_disp_hi = b
                 break
-            elif st in ("optimal", "optimal_inaccurate"):
+            elif st == "optimal":
                 sdp_disp_lo = b
-        if sdp_disp_hi is not None:
-            lo, hi = sdp_disp_lo, sdp_disp_hi
-            for _ in range(4):
-                m = 0.5*(lo+hi)
-                st = solve_sdp_1d(L, R, [wc*(1-m/2), wc*(1+m/2)], thetas_sin, chi_max, eps_tol, eta, N=12, lossy=False)
-                if st == "infeasible": hi = m
-                elif st in ("optimal", "optimal_inaccurate"): lo = m
-                else: break
-            sdp_disp_lo, sdp_disp_hi = lo, hi
         # Quick lossy check at sdp_disp_hi
         st_lossy = solve_sdp_1d(L, R, [wc*(1-sdp_disp_hi/2), wc*(1+sdp_disp_hi/2)], thetas_sin, chi_max, eps_tol, eta, N=12, lossy=True) if sdp_disp_hi else None
-        # Inverse design check at b = 0.05 and 0.15
+        # Inverse design at one pair, b = 0.05
         id_err, id_eta = inverse_design_1d(L, R, [wc*0.975, wc*1.025], thetas_sin, chi_max, N=20)
         print(f"  R={R:4.0f}: SM(sin)={sm_s:.3f}, SM(c)={sm_c:.3f}, "
-              f"SDP(disp) flagged b={sdp_disp_hi} (last feas {sdp_disp_lo:.3f}), lossy@hi={st_lossy}, ID@0.05=(err={id_err:.3f},eta={id_eta:.3f})")
+              f"SDP(disp) flagged b={sdp_disp_hi} (last optimal sample {sdp_disp_lo}), lossy@hi={st_lossy}, ID@0.05=(err={id_err:.3f},eta={id_eta:.3f})")
         rows.append({
             "R": R, "SM_sin": float(sm_s), "SM_c": float(sm_c),
-            "SDP_disp_last_feas": float(sdp_disp_lo), "SDP_disp_first_infeas": float(sdp_disp_hi) if sdp_disp_hi else None,
+            "statuses": statuses, "last_optimal_sample": sdp_disp_lo, "first_infeasible_flag": sdp_disp_hi,
             "SDP_lossy_at_disp_hi": st_lossy, "ID_005_err": id_err, "ID_005_eta": id_eta,
         })
     results["sdp_1d_sweep"] = rows
@@ -216,15 +207,17 @@ def main():
     print("\n=== 1D SDP Convergence Table (R=20, b sweep) ===")
     conv = []
     for N in [8, 12, 16, 20]:
-        hi_n, lo_n = None, 0.0
+        hi_n, lo_n = None, None
+        statuses = {}
         for b in [0.05, 0.10, 0.15, 0.20, 0.25, 0.30, 0.40, 0.60]:
             st = solve_sdp_1d(L, 20.0, [wc*(1-b/2), wc*(1+b/2)], thetas_sin, chi_max, eps_tol, eta, N=N, lossy=False)
+            statuses[f"{b:.2f}"] = st
             if st == "infeasible":
                 hi_n = b; break
-            elif st in ("optimal", "optimal_inaccurate"):
+            elif st == "optimal":
                 lo_n = b
-        print(f"  N={N:2d} (dz={L/N:.4f} lam): last_feas={lo_n:.2f}, first_infeas={hi_n}")
-        conv.append({"N": N, "dz": L/N, "last_feas": lo_n, "first_infeas": hi_n})
+        print(f"  N={N:2d} (dz={L/N:.4f} lam): last optimal sample={lo_n}, first infeasibility flag={hi_n}")
+        conv.append({"N": N, "dz": L/N, "statuses": statuses, "last_optimal_sample": lo_n, "first_infeasible_flag": hi_n})
     results["sdp_1d_conv"] = conv
 
     with Path(__file__).with_name("sdp_1d_results.json").open("w") as f:

@@ -4,7 +4,7 @@
 
 ## Summary
 
-Theorem 1 concerns a **pure spaceplate**. Its reference map is free propagation over $RL$. The model is a reciprocal, nonmagnetic scalar dielectric in air, periodic in the transverse coordinate $y$, with thickness $L$. The permittivity can vary in both $y$ and $z$ and is lossless in the operating band. All propagating directions must be accepted at every frequency. A **single** complex amplitude at each frequency must work across the whole angular spectrum, including directions arbitrarily close to grazing.
+Theorem 1 concerns a **pure spaceplate** ($F=\infty$). Its reference map is free propagation over $RL$. The model is a passive, linear, time-invariant scalar dielectric slab in air. The slab is reciprocal, nonmagnetic, periodic in the transverse coordinate $y$ and of thickness $L$. The permittivity can vary in both $y$ and $z$ and is lossless in the operating band. All propagating directions must be accepted at every frequency. A **single** complex amplitude at each frequency must work across the whole angular spectrum, including directions arbitrarily close to grazing.
 
 For exact matching at unit transmission the thick-slab limit of the 2D necessary condition is
 $$
@@ -68,7 +68,7 @@ When $U$ is square unitary the same disk controls the eigenvalues of $U^\dagger 
 
 For $F>0$ the local phase gradient shifts $p/k$ by $-y/\sqrt{F^2+y^2}$. Near the edge this can take a nearly grazing input beyond $|p|=k$. Such components decay under propagation and do not contribute to the outgoing power ports. Finite apertures can lose additional light. One must check the **restricted** operator. A condition on central rays alone does not ensure isometry.
 
-For a concrete test take $F/L=100$, $\mathrm{NA}_{\rm lens}=0.5$, $W=D=200L/\sqrt3$ and $L=\lambda_c$. The zero-Bloch sector has 231 propagating inputs. [The two-input calculation](lens_test.md) gives $s_{\min}/s_{\max}<0.42$ by Parseval, independently of quadrature. In a separate midpoint Fourier calculation with 65,536 samples, a unit-flux localized packet and a normal input have reference norms **0.00517234** and **0.97541103**. Their ratio, $0.00530273$, is a numerical estimate of a trial-vector upper bound on $s_{\min}/s_{\max}$. With the lens removed both norms are one.
+For a concrete test take $F/L=100$, $\mathrm{NA}_{\rm lens}=0.5$, $W=D=200L/\sqrt3$ and $L=\lambda_c$. The zero-Bloch sector has 231 propagating inputs. [The two-input calculation](lens_test.md) gives $s_{\min}/s_{\max}<0.42$ by Parseval, independently of quadrature. A sharper bound from the same inputs is **$s_{\min}/s_{\max}<0.0056$**. The integer calculation in `lens_certificate.py` bounds Fourier aliasing and arithmetic errors explicitly. In a separate midpoint Fourier calculation with 65,536 samples, a unit-flux localized packet and a normal input have reference norms **0.00517234** and **0.97541103**. Their ratio, $0.00530273$, is a numerical estimate of a trial-vector upper bound on $s_{\min}/s_{\max}$. With the lens removed both norms are one.
 
 Eq. (3) requires a ratio of one for $(\eta,\varepsilon)=(1,0)$ and at least $0.5431275$ for $(0.60,0.15)$. Even the coarser analytic estimate excludes both for this full-mode example. This test does not rule out a weak lens, other apertures or selected inputs. The inputs and convergence data are in `review_examples.py` and `review_examples.json`.
 
@@ -122,7 +122,7 @@ This uses the Dirichlet count for the scalar ordinary differential equation and 
 
 ### Delay matrix on an interval of fixed dimension
 
-For an incident vector $a$ held fixed in flux coordinates, let $v$ be its scalar field. Differentiating the wave equation and using Green's identity gives
+For an incident vector $a$ held fixed in flux coordinates, let $v$ be the scattering solution at a regular frequency. Isolated exceptional frequencies can be omitted in the integrals below. Differentiating the wave equation and using Green's identity gives
 $$
 \begin{aligned}
  Q&=Q_++Q_{\rm bdry},\qquad
@@ -201,7 +201,13 @@ $$
 $$
 The first step uses $(a+b_0)\log(a/b_0)/(a-b_0)\ge2$. The symmetrization factor is $1/(2\pi)$. Summing proves (15). For finiteness, use
 $|\log(a/b_0)|\le 4|a-b_0|/(\max(a,b_0)^{3/4}\min(a,b_0)^{1/4})$
-with $a=\psi(x)$, $b_0=\psi(y)$, together with $|\psi'|\le\pi$ and $\int_0^1\psi^{-1/2}\le2$. This gives the conservative $C_{\rm in}\le12\pi$. Section 6.1 reports quadrature separately.
+with $a=\psi(x)$, $b_0=\psi(y)$, together with $|\psi'|\le\pi$ and $\int_0^1\psi^{-1/2}\le2$. In detail, writing $h=\max(a,b_0)$ and $l=\min(a,b_0)$, the factor left under the integral after extracting $2\pi$ is bounded by
+$$
+ \frac{h^2+l^2}{h^{3/2}l^{1/2}}
+ =\sqrt{h/l}+(l/h)^{3/2}
+ \le 1+\psi(x)^{-1/2}+\psi(y)^{-1/2}.
+$$
+This suffices for the conservative $C_{\rm in}\le12\pi$. Section 6.1 reports quadrature separately.
 
 ## 4. Analytical results
 
@@ -233,13 +239,13 @@ The test must hold on **every** narrower centered band, using the same material 
 $$
  0\le 3-(2R-5)b+\tfrac34 b^2 .
 $$
-For $R>4$ the first root is $6/(2R-5+\sqrt{(2R-5)^2-9})$. It is the limiting upper cutoff, because the polynomial becomes negative just beyond it. For finite $L$ the code uses the first sign-changing root of (16) in $(0,2)$ if one exists. This is an exclusion test and gives no design attaining the root.
+For $R>4$ the first root is $6/(2R-5+\sqrt{(2R-5)^2-9})$. It is the limiting upper cutoff, because the polynomial becomes negative just beyond it. For finite $L$ the code uses the first sign-changing root of (16) in $(0,2)$ if one exists. The cutoffs below are rounded values of these roots.
 
-**1D specialization and 3D scope.** The decoupled scalar 1D comparison uses (9) under full angular matching. The 3D vector extension lacks the needed control of the boundary and threshold terms. With positive permittivity and both polarizations counted, the earlier **bulk estimate only** balances $2Rb$ against $\tfrac23(n_{\max}^3 x_+^3-n_{\min}^3 x_-^3)$. The factor $2/3$ comes from the ratio of the volume count $W^2 L k^3/(6\pi^2)$ to the face count $W^2 k^2/(4\pi)$ per polarization times $\pi/(kL)$. At $R=100$ and indices 2 and 1 the estimate gives $0.02444$. Both a vector Maxwell bound and the single-polarization specialization still require proof.
+**1D specialization and 3D scope.** The decoupled scalar 1D comparison uses (9) under full angular matching. The 3D vector extension lacks the needed control of the boundary and threshold terms. With positive permittivity and both polarizations counted, the earlier **bulk estimate only** balances $2Rb$ against $\tfrac23(n_{\max}^3 x_+^3-n_{\min}^3 x_-^3)$. The term $2Rb$ retains the linear part of the free-propagation phase average over a transverse disk, $\tfrac23 R(x_+^3-x_-^3)$. The factor $2/3$ in the count comes from the ratio of the volume count $W^2 L k^3/(6\pi^2)$ to the face count $W^2 k^2/(4\pi)$ per polarization times $\pi/(kL)$. At $R=100$ and indices 2 and 1 the estimate gives $0.02444$. The single-polarization and vector Maxwell bounds still require proof.
 
 ### Theorem 2. A proper subset on a band free of Wood anomalies
 
-Use the scalar lossless model of Section 3 in one periodic cell at $q=0$ with $N_p$ open orders per face and **no opening anywhere in the closed band**, including orders outside the accepted set. Require (1) on the span of $K<N_p$ fixed orthonormal incident vectors $v_j$ in flux coordinates. For the reference-phase interpretation require a differentiable isometry on that subspace, $s_{\min}=s_{\max}=1$. Put $t_j=T_{RL}v_j$, $r_j=R_Lv_j$, $u_j=Uv_j$. Let $\theta_j$ bound the absolute input angles on the support of $v_j$ at the low endpoint, with $\cos\theta_j>0$. Define
+Use the scalar lossless model of Section 3 in one periodic cell at $q=0$ with $N_p$ open orders per face and **no opening anywhere in the closed band**, including orders outside the accepted set. Require (1) on the span of $K<N_p$ fixed orthonormal incident vectors $v_j$ in flux coordinates. For the reference-phase interpretation require a continuously differentiable isometry on that subspace, $s_{\min}=s_{\max}=1$. Put $t_j=T_{RL}v_j$, $r_j=R_Lv_j$, $u_j=Uv_j$. Let $\theta_j$ bound the absolute input angles on the support of $v_j$ at the low endpoint, with $\cos\theta_j>0$. Define
 $$
  B_+= B_S(0)+2\sum_{m\ {\rm open}}
              \log\frac{k_{z,m}(\omega_2)}{k_{z,m}(\omega_1)} .
@@ -264,10 +270,10 @@ $$
  2\operatorname{Im}(e_j^\dagger c_j u_j').
  \tag{18}
 $$
-Since $u_j^\dagger e_j=0$, $u_j^\dagger e_j'=-{u_j'}^\dagger e_j$, which gives the cross term in (18). Here $|c_j|^2\ge\eta-\varepsilon^2$ and $\|e_j\|\le\varepsilon$. For $\varepsilon<\sqrt\eta/2$ and absolutely continuous phases, integrating the phase error in (4) by parts costs at most
+Since $u_j^\dagger e_j=0$, $u_j^\dagger e_j'=-{u_j'}^\dagger e_j$, which gives the cross term in (18). Here $|c_j|^2\ge\eta-\varepsilon^2$ and $\|e_j\|\le\varepsilon$. For $\varepsilon<\sqrt\eta/2$, if $c_j$ and the chosen common amplitude $\alpha$ have absolutely continuous phases, integrating the phase error in (4) by parts costs at most
 $(2+\operatorname{TV}(|c_j|^2))\delta_\phi$ per column, since $\int|w'|=2$. Indeed, writing $\beta_j=\arg(c_j/\alpha)$, the integrated term $\int w|c_j|^2\beta_j'$ equals $-\int(w|c_j|^2)'\beta_j$. The last two terms of (18) involve the frequency dependence of the error or output direction. None of these terms supplies an independent lower bound on the common delay.
 
-**Exact reciprocal case.** At $\eta=1,\varepsilon=0$, $t_j=\alpha u_j$, $|\alpha|=1$, $r_j=0$. For differentiable $U$ and a continuous phase $\phi_0=\arg\alpha$, write $\tau_j=\phi_0'+\operatorname{Im}(u_j^\dagger u_j')$. The $K$ reciprocal right inputs $P_0 u_j^*$, with $P_0$ reversing order, transmit to $\alpha P_0 v_j^*$ with zero reflection by unitarity and reciprocity. They are orthonormal and orthogonal to the left incident ports. For a varying unit vector $a$, its expectation of $Q$ is $\operatorname{Im}[(Sa)^\dagger(Sa)'-a^\dagger a']$. Thus both inputs of a reciprocal pair contribute $\tau_j$ and both boundary expectations vanish. Using $w=1$ now gives
+**Exact reciprocal case.** At $\eta=1,\varepsilon=0$, $t_j=\alpha u_j$, $|\alpha|=1$, $r_j=0$. For such a reference and a continuous phase $\phi_0=\arg\alpha$, write $\tau_j=\phi_0'+\operatorname{Im}(u_j^\dagger u_j')$. The $K$ reciprocal right inputs $P_0 u_j^*$, with $P_0$ reversing order, transmit to $\alpha P_0 v_j^*$ with zero reflection by unitarity and reciprocity. They are orthonormal and orthogonal to the left incident ports. For a varying unit vector $a$, its expectation of $Q$ is $\operatorname{Im}[(Sa)^\dagger(Sa)'-a^\dagger a']$. Thus both inputs of a reciprocal pair contribute $\tau_j$ and both boundary expectations vanish. Using $w=1$ now gives
 $$
  2\sum_{j=1}^K\int_{\omega_1}^{\omega_2}\tau_j\,d\omega\le B_+ .
  \tag{18b}
@@ -321,7 +327,12 @@ The 2D tests use two orthonormalized Gaussian aperture fields, an eightfold padd
 
 **Boundary term.** For a perfectly conducting mirror behind a 0.25-unit air gap, $r=-\exp(2ik_z\,0.25)$. At $\omega=2$ and $p/\omega=0,0.6,0.9$, subtracting the boundary term gives $Q_+=0.079265,0.064566,0.035981$, respectively. The finite differences agree with the integrated scalar term in (10) within $2\times10^{-9}$.
 
-**2D.** The Fourier scattering calculation (RCWA) uses width 12 and thickness 2.5. At $\omega=2.2$, the following Frobenius errors compare the propagating matrix to the run with 18 harmonics on each side of zero and 20 longitudinal slices. The reference is a finer discretization. Its own truncation error is unknown.
+**2D.** The Fourier scattering calculation (RCWA) uses width 12 and thickness 2.5. For $N_z$ slices use $t=(j+1/2)/N_z$, $j=0,\ldots,N_z-1$, and sample the relative permittivity at 128 equally spaced points over one period,
+$$
+ \varepsilon_r(y,t)=\operatorname{clip}_{[1,6]}
+ \left(3+1.5\cos(2\pi y/W+2.8t)+\sin(4\pi y/W-2t)\right).
+$$
+At $\omega=2.2$, the following Frobenius errors compare the propagating matrix to the run with 18 harmonics on each side of zero and 20 longitudinal slices. The unitarity and reciprocity columns use $S^\dagger S-I$ and $S-P S^T P$ at $q=0$, with $P$ reversing the orders on both faces. These residuals can be small even for a poorly resolved $S$. The reference grid itself has unknown truncation error.
 
 | Fourier cutoff | Slices | $\lVert S-S_{\rm ref}\rVert_F$ | Unitarity error | Reciprocity error |
 |---:|---:|---:|---:|---:|
@@ -345,6 +356,15 @@ The 2D tests use two orthonormalized Gaussian aperture fields, an eightfold padd
 The coarse grids miss turns. Separately, changing the excluded radius from $10^{-6}$ to $10^{-8}$ to $10^{-10}$ gives 46.724757, 46.728124 and 46.728448 turns. An independent calculation at the endpoints uses the slice Dirichlet-to-Neumann matrices to get the form index and the phase in (A3). In this discretization, the change in $n_-(A)+\Theta/\pi$ is $(62-15)+(0.51095647-0.78247276)\simeq46.728484$ turns. This comparison checks the sweep for missed windings. An invisible resonance can change the index without winding the scattering phase, so this numerical agreement need not hold generally. The upper count (8) is $117+2(11)=139$ turns. This tests the full scattering phase. It gives no estimate for the integral of $Q_+$ across a threshold in Theorem 2.
 
 **Bloch and threshold checks.** For the four-slice profile without the added dispersion, at $q=\pm0.17$ and $\omega=2.2$ the paired determinant identity in (5) has absolute error below $4\times10^{-14}$. At the $m=4$ opening for $q=0.17$, reducing the frequency offsets from $10^{-4}$ to $10^{-10}$ reduces the old-block difference across the opening from $0.05666$ to $0.00003851$ and the Frobenius norm of the old/new coupling from $0.25651$ to $0.008205$. The opening block's distance from its adjoint falls from $0.01988$ to $0.00002019$. An empty-cell control checks the perfectly transmitting threshold limit, where the two ports are exchanged.
+
+**Full-spectrum average.** At $W=12$, $k_1=1.4$ and $k_2=2.8$, Eq. (13) gives
+$\langle\sum_m[\zeta_m(k_2)-\zeta_m(k_1)]\rangle=17.64$.
+Summing orders at 64, 512 and 4,096 equally spaced Bloch midpoints gives
+$17.639624$, $17.640007$ and $17.640000$, respectively. The orders that
+open inside the interval contribute
+$\frac{W}{\pi}\int_{k_1}^{k_2}\sqrt{k_2^2-p^2}\,dp\simeq9.196372$.
+This illustrates how using only the orders present at the lower edge
+would change the comparison. The calculation is in `verify_revision.py`.
 
 **Schur estimate.** Cosine-stretched midpoint grids with 100, 400 and 1,200 points per dimension give $C_{\rm in}=0.453876,0.452913,0.452812$. Separate quadrature gives $I_{\rm out}=2.43765339$. These are numerical values of the integrals in Lemma 5.
 
@@ -429,6 +449,8 @@ For $F=3$, $R=6$, the pair is $\omega_c(1\mp b/2)$, with two copies of the cente
 
 At $12\times2$ the real model also gave `infeasible` at $b=0.10$ and the lossy relaxation gave `optimal` at $b=0.20$. The $R=1$ control gave `optimal` at $b=0,0.20$ on $8\times2$ and $10\times2$. All 12 rows and the forward tests are in `sdp_certify_results.json`. The coarser sweep uses `eps=2e-4` and `max_iters=4000`. Status labels with `_inaccurate` are inconclusive. An `optimal` status for a feasibility problem describes the relaxation up to solver tolerance.
 
+For clarity, `last_feas` and `first_infeas` in the coarse 1D data label the last sampled `optimal` and first sampled `infeasible` solver statuses. Different pairs of frequencies need not have nested feasible sets. The two optional Clarabel cross-checks (1D at $N=8$ and 2D at $6\times2$) returned `SolverError`. They provide no independent confirmation of the SCS statuses.
+
 ## 7. Scope and remaining questions
 
 - **Finite focal length and finite aperture.** A continuous bandwidth bound for a single transversely inhomogeneous lens-plus-spaceplate volume with the stated power and field requirements remains open here. The singular-value test concerns feasibility at one frequency. No general impossibility claim is made about lenses.
@@ -438,12 +460,13 @@ At $12\times2$ the real model also gave `infeasible` at $b=0.10$ and the lossy r
 
 ## 8. Reproduction
 
-Run from this folder. To check the stored data first, run `python3 verify_revision.py` with standard Python and assertions enabled. This verifies the rational bounds in `lens_test.md`, the threshold count, the Section 6.2 rows and the consistency of saved numerical results. It does not rerun any solver. To regenerate the files, use the commands below. The scripts locate outputs relative to their own files. Use NumPy, SciPy and Matplotlib for the analytical checks. The two SDP drivers additionally use CVXPY, SCS and a small optional Clarabel check.
+Run from this folder. To check the stored data first, run `python3 verify_revision.py` with standard Python and assertions enabled. This verifies the rational bounds in `lens_test.md`, the threshold count, the Section 6.2 rows and the consistency of saved numerical results. It does not rerun any solver. Run `python3 lens_certificate.py` for the sharper $0.0056$ bound using only standard-library integer and rational operations. To regenerate the files, use the commands below. The scripts locate outputs relative to their own files. Use NumPy, SciPy and Matplotlib for the analytical checks. The two SDP drivers additionally use CVXPY, SCS and a small optional Clarabel check.
 
 ```bash
 export OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 MKL_NUM_THREADS=1
 export NUMEXPR_NUM_THREADS=1 RAYON_NUM_THREADS=1
 python3 review_examples.py
+python3 lens_certificate.py
 python3 theorem1_2_verify.py
 python3 run_sdp_benchmarks.py
 python3 sdp_certify_check.py

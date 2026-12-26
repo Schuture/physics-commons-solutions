@@ -161,6 +161,34 @@ def finite_thickness(data, document):
     print("Finite thickness: checked 12 roots against Eq. (16) and the text.")
 
 
+def bloch_average(document):
+    """Check (13) by summing the open orders in each Bloch sector."""
+    W, k1, k2 = 12., 1.4, 2.8
+    expected = W*(k2*k2-k1*k1)/4
+    # Integrate the two outer portions k1 <= |p| < k2 separately.
+    new_exact = W/(2*math.pi)*(k2*k2*math.acos(k1/k2)
+                               - k1*math.sqrt(k2*k2-k1*k1))
+    limit = math.ceil(k2*W/(2*math.pi)+.5)
+    estimates = []
+    for size in (64, 512, 4096):
+        new, old = [], []
+        for i in range(size):
+            q = (2*(i+.5)/size - 1)*math.pi/W
+            for m in range(-limit, limit+1):
+                p = abs(q+2*math.pi*m/W)
+                if p < k1:
+                    old.append(math.sqrt(k2*k2-p*p)-math.sqrt(k1*k1-p*p))
+                elif p < k2:
+                    new.append(math.sqrt(k2*k2-p*p))
+        estimates.append((math.fsum(old)+math.fsum(new))/size)
+    assert abs(estimates[-1]-expected) < 1e-6
+    assert abs(math.fsum(new)/size-new_exact) < 2e-4
+    assert all(f"{a:.6f}" in document for a in estimates)
+    assert f"{new_exact:.6f}" in document
+    print("Bloch averages:", ", ".join(f"{x:.6f}" for x in estimates),
+          f"against {expected:.6f} including {new_exact:.6f} from new orders.")
+
+
 def latex_number(x):
     m, e = f"{x:.2e}".split("e")
     return rf"{m}\times10^{{{int(e)}}}"
@@ -249,6 +277,7 @@ def main():
     bench = read("sdp_benchmarks.json")
     comparisons(data, bench, document)
     finite_thickness(data, document)
+    bloch_average(document)
     scattering_checks(data, document)
     saved_checks(read("sdp_certify_results.json"), bench, document)
     print("All checks passed. The solver results remain numerical.")

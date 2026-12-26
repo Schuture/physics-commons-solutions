@@ -119,8 +119,8 @@ def main():
         row["P0_rel_err_vs_24x6"] = float((row["P0"] - p0_ref) / p0_ref)
     out["vie_conv_chi15"] = vie_rows
 
-    # 2. Flagship 2D SDP check: F=3.0, R=6.0 (RL=F) and pure lens R=1.0, chi_max=1.5, eps=0.15, eta=0.60
-    print("\n=== High-Acc SDP Check: F=3.0, R=6.0 & Pure Lens R=1.0 ===")
+    # 2. 2D finite-grid tests at F=3 with R=6 (RL=F) and R=1 as a control.
+    print("\n=== SCS checks at F=3.0, R=6.0 and R=1.0 ===")
     checks = []
     for R_c, ny, nz, b, lossy in [
         (1.0,  8, 2, 0.00, False),
@@ -134,7 +134,7 @@ def main():
         (6.0, 12, 2, 0.20, False),
         (6.0, 12, 2, 0.20, True),
         (6.0, 10, 3, 0.00, False),
-        (6.0, 10, 3, 0.20, False),  # +1 size beyond in BOTH nz AND N (N=30, dim=123)!
+        (6.0, 10, 3, 0.20, False),
     ]:
         ws = [wc * (1 - b / 2), wc * (1 + b / 2)]
         res = solve_2d_with_stats(D, L, F, R_c, ws, chi2, eps2, eta2, ny, nz, lossy=lossy, eps_scs=1e-4, max_iters=8000)
