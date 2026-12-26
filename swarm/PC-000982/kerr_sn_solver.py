@@ -16,10 +16,13 @@ Includes exact internal self-checks:
 """
 
 from __future__ import annotations
+from pathlib import Path
 import numpy as np
 from scipy.integrate import solve_ivp
 from scipy.linalg import eigh_tridiagonal, eigh
 from math import factorial, sqrt, lgamma, exp
+
+BASE = Path(__file__).resolve().parent
 
 
 # ---------------------------------------------------------------------------
@@ -1189,7 +1192,7 @@ def solve_sn_homogeneous_interval(
 
 if __name__ == "__main__":
     import json
-    d = json.load(open("submission/PC-000982/ref_data/wasabi_schw_benchmarks.json"))["data"]
+    d = json.load(open(BASE / "ref_data/wasabi_schw_benchmarks.json"))["data"]
     f1_inf = dict((round(x, 6), y) for x, y in d["schw_1sf_inf"])
     f1_hor = dict((round(x, 6), y) for x, y in d["schw_1sf_hor"])
     print("=== Schwarzschild circular (l_max=10) vs WaSABI ===")

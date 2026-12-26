@@ -1,43 +1,10 @@
-# PC-000982: First Post-Adiabatic LISA Waveforms for Generic Kerr Inspirals (`partial`)
+# PC-000982 · Phase response for slightly eccentric equatorial Kerr inspirals
 
-## Summary & Scope
+**Partial result.** A first post-adiabatic (1PA) phase model needs both the slow drift of the orbital elements and frequency corrections. Sections 1–3 calculate how supplied corrections affect the azimuthal phase through $e_i^2$. They use a numerical adiabatic (0PA) flux grid. For a one-year circular reference inspiral, the 0.1 rad budget corresponds to a constant error in the second-order circular flux coefficient of about **10.2% of the leading flux at $a=-0.9$ and 0.74% at $a=+0.9$**. Section 3 explains the change from the earlier 10.1% for the retrograde example.
 
-Full generic (eccentric, inclined) Kerr first post-adiabatic (1PA, $\mathcal{O}(\epsilon^0)$) LISA waveforms with complete dissipative second-order gravitational self-force (2GSF) remain **open** as of December 2026: the latest preprints we opened (`arXiv:2611.03888`, `arXiv:2611.05259v2`, `arXiv:2612.31488`) compute *first-order* Kerr metric perturbations intended as inputs to future 2GSF calculations, and `arXiv:2504.09640v2` treats only the puncture/two-timescale setup for eccentric Schwarzschild 2GSF.
+Section 4 treats a separate local resonance model with constant drift, linear detuning and affine forcing amplitudes. Its phase-averaged $O(\epsilon\eta^2)$ action jump includes feedback through the resonant phase. The action-gradient contribution alone gives the opposite sign for one action. We do not convert the tabulated Kerr flux ranges into phase shifts.
 
-Following the problem's entry point (*"Extend 1PA frequency-domain inspiral evolution from Schwarzschild circular orbits to slightly eccentric equatorial Kerr orbits"*), this `partial` submission delivers **four concrete, first-principles, numerically verified results** (all units $G=c=M=1$, $\epsilon=\mu/M\ll 1$, prograde $a>0$, retrograde $a<0$):
-
-1. **Exact Two-Timescale 1PA System at $\mathcal{O}(e^0)+\mathcal{O}(e^2)$ in Kerr, Fubini-Reduced Sensitivity Kernels, and Universal ISCO Pole-Order Theorem** (`kerr_geodesics.py`, `two_timescale_1pa.py`).
-2. **First-Principles Pure-Python Kerr Sasaki–Nakamura / Teukolsky Solver for Exact Strong-Field $\mathcal{O}(e^0)$ and $\mathcal{O}(e^2)$ 0PA Fluxes (Infinity + Horizon)** (`kerr_sn_solver.py`, `generate_sn_grid.py`), benchmarked to $2.4\times10^{-11}$–$10^{-8}$ against published `WaSABI` Schwarzschild/Kerr data and reproducing the Schwarzschild Kennefick eccentricity-growth zero crossing to $0.014\%$.
-3. **Model-Independent Quantitative LISA 2GSF Accuracy Targets & Strong-Field Kerr 1PA Horizon-Absorption Backreaction**, plus exact Schwarzschild circular 1PA validation against `WaSABI` `1PAT1` (`run_1pa_science.py`, `pn_eccentric_check.py`).
-4. **Exact Next-to-Leading-Order (NLO) Transient-Resonance Matched Asymptotic Expansion** (`resonance_1pa.py`), including an exact closed-form phase-averaged $\mathcal{O}(\epsilon\eta^2)$ (1PA) action-gradient DC drift theorem verified against `DOP853` to $5.4\times10^{-5}$, and evaluated at published $3{:}1$ and $2{:}1$ Kerr resonance amplitudes (`arXiv:2609.25392v2`).
-
-**Explicit non-claims:** We do *not* compute strong-field Kerr dissipative 2GSF fluxes $\mathcal{F}_{E,L}^{(1,\mathrm{2GSF})}$, inclined orbits ($\theta\neq\pi/2$), generic 1GSF conservative shifts $\delta\Omega_{\phi,r}^{(1)}$, or a matched eccentric transition-to-plunge waveform. Our sensitivity kernels and accuracy targets are *model-independent* (relying only on exact Kerr geodesics and exact Kerr 0PA SN fluxes), while exact 1PA phase integration is benchmarked only in the Schwarzschild circular limit (using MIT-licensed `WaSABI` data) and in analytic 0PN/1PN/1.5PN checks.
-
----
-
-## Literature Triage (Opened Sources through Dec 2026)
-
-| Reference | Status / What we verified by opening it |
-|---|---|
-| `arXiv:2111.05288v3` (Isoyama et al., PRL 2022) | Analytical **0PA** (adiabatic) generic Kerr waveforms up to $e\lesssim0.3$; approximate transient resonances. |
-| `arXiv:2311.01300v3` (LISA Waveform WG, LRR 2025, rev. May 2026, Sec. 4.3.5) | Explicitly states generic eccentric/inclined Kerr 1PA remains open; identifies dissipative 2GSF, unified 1PA secondary spin, resonance crossings, and plunge matching as the main challenges. |
-| `arXiv:2310.08927v2` (Burke et al., PRD 2024) | Bayesian 1PA accuracy study for **quasicircular Schwarzschild** ($\epsilon\gtrsim10^{-5}$ biased if 1PA omitted); Table 1 benchmark configs `(1)` $r_0:10.6025\to6.3$, $\epsilon=10^{-5}$, $T=2.0$ yr and `(2)` $r_0:15.7905\to7.0$, $\epsilon=10^{-4}$, $T=1.5$ yr. |
-| `arXiv:2501.01413v3` (Mathews & Pound, PRD 2025) | Formal 1PA waveform-generation framework for generic Kerr + generic secondary spin (no numerical Kerr 2GSF evaluation). |
-| `arXiv:2507.08081` (Lewis, Kakehi, Pound, Tanaka, 2025) | Formal invariant pseudo-Hamiltonian 1PA framework on 6D phase space. |
-| `arXiv:2510.16113v2` (Mathews, Wardell, Pound, Warburton, PRD 2026) | `1PAT1R`: quasicircular 1PA with slowly spinning primary ($|\chi_1|\lesssim0.1$) and arbitrary secondary spin $\chi_2$. Public `WaSABI` package (MIT, DOI `10.5281/zenodo.16358046`). |
-| `arXiv:2510.16114` (Honet, Pound, Compère, Oct 2025) | `WaSABI-C`: **quasicircular** Kerr SF+PN hybrid (nonspinning secondary, no eccentricity/resonances). |
-| `arXiv:2504.09640v2` (Wei et al., Sep 2025) | Puncture field and two-timescale equations *toward* eccentric Schwarzschild 2GSF (no completed 2GSF flux). |
-| `arXiv:2508.00087v2` (Upton et al., Mar 2026) | Quasicircular Schwarzschild 2GSF effective source documentation. |
-| `arXiv:2603.13482v2` (Skoupý, PRD 2026) | Generic Kerr linear-in-secondary-spin 1PA fluxes via flux-balance laws (`KerrSpinningFluxes`; no 2GSF). |
-| `arXiv:2609.08995` (Leather et al., Sep 2026) | Second-order Teukolsky calculation for **nonspinning quasicircular** Schwarzschild binaries. |
-| `arXiv:2609.25392v2` (Levati, Keeble, Cárdenas-Avendaño, Sep 2026) | Largest Teukolsky-based **0.5PA** resonance flux modification catalog ($a=0.90$; Table 2 used below). |
-| `arXiv:2611.03888` (Leather et al., Nov 2026) | First-order circular equatorial Kerr metric perturbations aimed at 2GSF ($-0.9\le a/M\le0.9$). |
-| `arXiv:2611.05259v2` (Nishimura et al., Nov 2026) | First-order Lorenz-gauge circular equatorial Kerr metric perturbations via NR/DG (`SpECTRE`) up to $|a|/M=0.998$; Sec. VI explicitly states 2GSF sources and punctures remain in progress. |
-| `arXiv:2611.30437` (Castillo et al., Nov 2026) | Analytical 10PN–$e^{20}$ eccentric-equatorial Kerr **0PA** fluxes to infinity. |
-| `arXiv:2612.31488` (Cunningham, Dolan, Wardell, 18 Dec 2026) | First-order Lorenz-gauge GSF on Kerr for generic eccentric/precessing bound orbits (3 example orbits; input for anticipated 2GSF). |
-| `arXiv:2410.09160v4`, `2511.21897v2` (Becker, Hughes, Khanna) | Eccentric Ori–Thorne transition to plunge and time-domain Teukolsky waveforms. |
-
----
+The platform distinguishes [generic adiabatic Kerr waveforms](https://arxiv.org/abs/2111.05288v3), [1PA progress in special geometries](https://arxiv.org/abs/2311.01300v3) and [first-order Kerr perturbations](https://arxiv.org/abs/2611.05259v2) from its target. Here the generic Kerr dissipative second-order gravitational self-force (2GSF) and the conservative first-order frequency shifts are still inputs. This calculation does not evolve an inclined inspiral through resonance and plunge, include general secondary-spin evolution, or validate a long-observation waveform for LISA. We use $G=c=M=1$ except when converting times, $\epsilon=\mu/M$, and signed dimensionless spin $a$, positive for prograde motion.
 
 ## 1. Exact $\mathcal{O}(e^0)+\mathcal{O}(e^2)$ Two-Timescale 1PA System & ISCO Pole Theorem
 
@@ -105,65 +72,150 @@ We implement a self-contained spectral tridiagonal spin-weighted spheroidal harm
 
 ---
 
-## 3. Schwarzschild 1PA Benchmark, Horizon Backreaction, and Model-Independent LISA 2GSF Targets
+## 3. Phase benchmarks and a circular flux error budget
 
-### 3.1 Exact Schwarzschild circular 1PA validation vs `WaSABI` `1PAT1`
-Using MIT-licensed `WaSABI` data (Wardell et al. PRL 130, 241402 (2023); `arXiv:2510.16113v2`), our quadrature agrees with direct `1PAT1` integration to $7.6\times10^{-4}$–$2.4\times10^{-3}$ rad out of $4.7\times10^4$–$7.9\times10^5$ rad ($\sim10^{-9}$ relative):
-- `r: 10.6025 -> 6.30, eps=1e-5` ($T=1.999$ yr at $M=10^6 M_\odot$, matching `2310.08927` Table 1 Config (1)): $\Phi_0^{\rm orb}=466476.61$ rad, $\Delta\Phi_{\rm 1PA}^{\rm orb}=+7.1184$ rad (`1PAT1`) vs $+7.1192$ rad (ours) = $+14.24$ GW(2,2) rad (`2GSF_diss=+2.0695`, `1GSF_cons=+5.0520`).
-- `r: 15.7905 -> 7.00, eps=1e-4` ($T=1.494$ yr, Config (2)): $\Delta\Phi_{\rm 1PA}^{\rm orb}=+12.2102$ (`1PAT1`) vs $+12.2085$ (ours) = $+24.42$ GW(2,2) rad (`2GSF_diss=+5.8877`, `1GSF_cons=+6.3240`, `chi2=+1` adds $+5.4446$ orb rad).
+### 3.1 Schwarzschild benchmark at fixed final frequency
 
-### 3.2 Exact Strong-Field Kerr 1PA Horizon Backreaction & 2GSF Accuracy Targets
-For a 1.000 yr inspiral ($\epsilon=10^{-5}$, $M=10^6 M_\odot$, ending at $p_f=p_{\rm ISCO}+0.50$, LISA SciRD PSD of Robson–Cornish–Liu 2019, CQG 36, 105011; `data/pc000982_science_results.json`):
+For a consistency check, run_1pa_science.py integrates a circular 1PAT1 frequency ODE using the supplied [WaSABI](https://doi.org/10.5281/zenodo.16358046) subset and compares it with the expanded quadrature using the same inputs. This comparison uses the symmetric mass ratio $\nu=\epsilon/(1+\epsilon)^2$ in the equations, and the two reference parameter ranges from [Burke et al.](https://arxiv.org/abs/2310.08927v2). At fixed final radius the orbital correction includes the endpoint term $-\Omega_f p_1/f_0$. The integrated ODE retains higher powers of $\nu$ in its phase.
 
-| $a/M$ | $p_i\to p_f$ | $\Phi_{0,\rm GW}$ | $\delta M^{(1)}$ | $\delta a^{(1)}$ | $2\Delta\Phi_{\mathcal{H}}$ [rad] | $S_{\rm circ0}$ | $S_{\rm circ,e2}$ | $S_{\mathcal{F}_{E2}}$ | $S_{\mathcal{F}_{L2}}$ | $S_{EL2,\rm coh}$ | Req $|\delta\mathcal{F}_0^{(1)}/\mathcal{F}_0^{(0)}|$ ($0.1$ rad / $\rho=50$) | Req $|\delta\mathcal{F}_{E2}^{(1)}/\mathcal{F}_{E2}^{(0)}|$ ($e_i=0.2$, $0.1$ rad / $\rho=50$) |
-|---:|:---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| $-0.9$ | $11.626\to9.217$ | $3.77\times10^5$ | $+2.17\times10^{-5}$ | $+7.48\times10^{-4}$ | $+0.0072$ | $+0.99$ | $+5.94$ | $-3.25$ | $+2.50$ | $-0.75$ | $10.1\%$ / $46.3\%$ | $77\%$ / $151\%$ |
-| $-0.5$ | $10.687\to8.055$ | $4.34\times10^5$ | $+1.73\times10^{-5}$ | $+4.97\times10^{-4}$ | $+0.0045$ | $+1.43$ | $+5.35$ | $-2.86$ | $+2.35$ | $-0.50$ | $7.0\%$ / $33.5\%$ | $88\%$ / $163\%$ |
-| $0.0$ | $9.493\to6.500$ | $5.32\times10^5$ | $+8.24\times10^{-6}$ | $+1.73\times10^{-4}$ | $+0.0014$ | $+2.47$ | $+4.51$ | $-2.21$ | $+2.12$ | $-0.09$ | $4.1\%$ / $20.1\%$ | $113\%$ / $178\%$ |
-| $+0.5$ | $8.253\to4.733$ | $6.83\times10^5$ | $-4.19\times10^{-5}$ | $-6.25\times10^{-4}$ | $-0.0055$ | $+5.06$ | $+4.12$ | $-1.39$ | $+1.77$ | $+0.37$ | $2.0\%$ / $10.6\%$ | $179\%$ / $183\%$ |
-| $+0.9$ | $7.169\to2.821$ | $9.23\times10^5$ | $-1.22\times10^{-3}$ | $-8.82\times10^{-3}$ | **$-0.0880$** | $+13.50$ | $+6.33$ | $-0.78$ | $+1.02$ | $+0.24$ | **$0.74\%$** / **$5.0\%$** | $319\%$ / $161\%$ |
+| $p_i\to p_f$ | $\epsilon$ | 1PA orbital change, ODE [rad] | Quadrature [rad] |
+|---|---:|---:|---:|
+| $10.6025\to6.30$ | $10^{-5}$ | $+7.1184$ | $+7.1192$ |
+| $15.7905\to7.00$ | $10^{-4}$ | $+12.2102$ | $+12.2085$ |
 
-*(Sensitivities are GW $(2,2)$ rad per unit $\delta\mathcal{F}^{(1)}/\mathcal{F}^{(0)}$ for $S_{\rm circ0}$ at **fixed $t_f$** — compare fixed-$p_f$ values `-3.77` to `-9.23` rad stored as `S_circ0_fixed_pf` in `pc000982_science_results.json` — and per $e_i^2\cdot(\delta\mathcal{F}^{(1)}/\mathcal{F}^{(0)})$ for the $\mathcal{O}(e_i^2)$ columns. Note $2\Delta\Phi_{\mathcal{H}}$ at $a=0$ is `+0.001423` rad vs exact `1PAT1R.m` `+0.001496` rad, a `5%` `l_max=5` difference; both exclude the `delta_a^(1) dF_E^(0)/da` term and the `-2 F_E^(0) delta_M^(1)` mass-normalization term omitted in `1PAT1R.m`, which would add `+2.2e-5` rad at $a=0$ and `-0.0040` rad at $a=+0.9$.)*
+### 3.2 What the one-year percentages measure
 
-**Key quantitative takeaways:**
-1. Circular 2GSF flux accuracy tightens **$14\times$** from $a=-0.9$ ($10.1\%$) to $a=+0.9$ (**$0.74\%$** for $|\Delta\Phi_{\rm GW}|<0.1$ rad, independent of $\epsilon$).
-2. Circular 2GSF flux *leaks into $\mathcal{O}(e_i^2)$* with larger sensitivity ($+4.1$ to $+6.3$ rad/$e_i^2$) than either $\mathcal{F}_{E2}^{(1)}$ or $\mathcal{F}_{L2}^{(1)}$ individually.
-3. Coherent errors in $(\mathcal{F}_{E2}^{(1)},\mathcal{F}_{L2}^{(1)})$ cancel by up to **$24\times$** at $a=0$ ($-0.09$ vs $-2.21,+2.12$), so **unbalanced** errors that perturb the eccentricity evolution rate $\alpha_1(p;a)$ dominate the eccentric 2GSF error budget.
-4. Superradiant horizon-absorption backreaction reverses sign between $a=0$ and $a=+0.5$, reaching **$-0.088$ GW rad** at $a=+0.9$ (near the $0.1$ rad LISA threshold even before $p_{\rm ISCO}+0.5$).
+Write the scaled circular energy flux as $\mathcal F_0^{(0)}+\epsilon\mathcal F_0^{(1)}+\cdots$. Consider a single coherent coefficient error
+$$
+\delta\mathcal F_{E0}^{(1)}(p)=r\mathcal F_{E0}^{(0)}(p),\qquad
+\delta\mathcal F_{L0}^{(1)}(p)=r\mathcal F_{L0}^{(0)}(p)
+$$
+with **constant** $r$, preserving the circular balance identity. All other inputs remain fixed. The percentage is $100|r|$, the allowed error in the second-order coefficient **in units of the leading (0PA) circular flux**. Converting this to $|\delta\mathcal F_0^{(1)}/\mathcal F_0^{(1)}|$ requires the unknown coefficient itself. The relative perturbation of the physical flux at this order is $\epsilon r$.
 
----
+For $\epsilon=10^{-5}$, $M=10^6M_\odot$, a year of 365.25 days corresponds to slow time $\mathcal T=\epsilon T_{\rm sec}/(GM/c^3)=64.0699584$. Define $q=E_0'/\mathcal F_{E0}^{(0)}=-1/f_0>0$. With $p_f=p_{\rm ISCO}+0.50$, solve $\int_{p_f}^{p_i}q\,dp=\mathcal T$ for the **reference** orbit. Perturbations have the same $p_i$, duration and initial phase. The perturbed endpoint is free to move.
 
-## 4. Exact NLO Transient-Resonance Matched Asymptotics (`resonance_1pa.py`)
+The induced change in $f_0$ is $\epsilon r f_0$. Thus $p_1=r f_0\tilde t$ along the reference trajectory, and integrating the frequency perturbation by parts gives $\delta\Phi_{22}=rS_t$ at 1PA with
+$$
+S_t=2\int_{p_f}^{p_i}(\Omega_f-\Omega_0(p))\,q(p)\,dp,\qquad
+S_{p_f}=-2\int_{p_f}^{p_i}\Omega_0(p)\,q(p)\,dp .
+$$
+The second expression applies if the stopping radius is fixed instead. The difference is $2\Omega_f\mathcal T$. The table uses $|r|_{\rm lim}=0.1/|S_t|$ for an illustrative 0.1 rad $(2,2)$ phase budget. These numbers depend on the leading flux, error shape, duration and endpoints. A general $r(p)$ belongs inside the integral.
 
-For $\dot J_i = \epsilon[F_i^{(0)}(J) + 2\eta\mathrm{Re}(g_{i,s}(J)e^{is\chi})]$, $\dot\chi=\omega(J)$, $\alpha=\omega_i F_i^{(0)}\neq0$, $\tau=\sqrt{\epsilon}(t-t_r)$:
-1. **Exact $\mathcal{O}(\epsilon\eta^2)$ (1PA phase!) action-gradient DC drift theorem** (from $K_{\rm DC}=\int_{-\infty}^\infty e^{-ia\tau^2/2}\mathcal{I}_a(\tau)\,d\tau = \pi/|a|$ and $K_2=\frac{1}{2}\mathcal{I}_a(\infty)^2 = i\,\mathrm{sgn}(a)\pi/|a|$):
-   $$\langle\Delta J_i^{(1,\mathrm{grad})}\rangle_{\chi_0} = \sum_{s>0}\frac{2\pi}{|s\alpha|}\,\mathrm{Re}\!\left[g_{i,s,j}\,g_{j,s}^*\right].$$
-   Verified against `DOP853` (16-phase average, super-Gaussian window): with $b\cdot F^{(0)}=0$ at $\epsilon=10^{-3}$, `num=[-3.05045, -5.22934]` vs exact `[-3.05029, -5.22906]` (`rel=5.37e-5`); for general $b$, $\sqrt{\epsilon}$-extrapolation across $\epsilon\in[10^{-2},3\times10^{-4}]$ gives `[+0.42758, +0.73300]` vs exact `[+0.42733, +0.73257]` (`rel=5.84e-4`).
-2. **Exact $\mathcal{O}(\epsilon^{1/2}\eta^2)$ nonlinear pendulum jump**: using $L_2=(2i/(s\alpha))\sqrt{\pi/|s\alpha|}e^{i\,\mathrm{sgn}(s\alpha)\pi/4}$, the $2\chi_0$ harmonic matches `DOP853` to `rel_h2=1.05e-3` at $\eta=0.02$; for asymptotic incoming phase $\chi_{-\infty}$, the Abel-regularized $L_{\rm DC}=0$ identically (the residual `dc=[0.0822, 0.1409]` saved in `pc000982_science_results.json` Test C is a finite-window $1/W$ transient that vanishes as `W -> inf` and in the Abel limit `lam -> 0+`), whereas fixing the instantaneous crossing phase $\chi(t_r)$ induces a nonzero DC offset $-(2/\alpha)\mathrm{Re}[g_{i,s}c_s^*\mathcal{I}_{s\alpha}(\infty)]$.
-3. **Evaluation on published Kerr resonances (`arXiv:2609.25392v2` Table 2, $a=0.90, e=0.30, x_I=0.34202$):** $3{:}1$ ($p=5.04884$, $\Delta_E^{\rm tot}=1.8\times10^{-3}\%$, $\eta_E=9.0\times10^{-6}$) and $2{:}1$ ($p=6.12789$, $\Delta_E^{\rm tot}=2.3\times10^{-2}\%$, $\Delta_Q^{\rm tot}=1.2\times10^{-2}\%$, $\eta_E=1.15\times10^{-4}$) give $\Delta\Phi_{\rm pend}\sim10^{-8}$–$5\times10^{-6}$ rad and $\Delta\Phi_{\rm grad,1PA}\sim10^{-10}$–$10^{-8}$ rad; even the stronger $3{:}2$ resonance ($p=8.65334$, $\Delta_E^{\rm tot}=2.1\times10^{-1}\%$, $\Delta_E^H=10\%$, $\Delta_L^{\rm tot}=1.2\times10^{-2}\%$, $\Delta_Q^{\rm tot}=6.0\times10^{-2}\%$) gives only $\Delta\Phi_{\rm pend}\sim10^{-4}$ rad and $\Delta\Phi_{\rm grad,1PA}\sim10^{-6}$ rad, confirming that the *main* 1PA impact on resonances is the $\mathcal{O}(1)$ pre-resonance conservative phase shift altering the entry phase $\chi_0$.
+| $a$ | $p_i$ | $p_f$ | $S_t$ [rad] | $S_{p_f}$ [rad] | $100|r|_{\rm lim}$ [%] |
+|---:|---:|---:|---:|---:|---:|
+| $-0.9$ | 11.618241 | 9.217352 | 0.980669 | −3.750541 | 10.1971 |
+| $-0.5$ | 10.678017 | 8.054585 | 1.414854 | −4.316066 | 7.0679 |
+| $0$ | 9.483806 | 6.500000 | 2.443724 | −5.288678 | 4.0921 |
+| $+0.5$ | 8.250038 | 4.733003 | 5.048481 | −6.819769 | 1.9808 |
+| $+0.9$ | 7.168926 | 2.820883 | 13.495405 | −9.233265 | 0.7410 |
 
----
+The extra digits identify the numerical calculation on the supplied $\ell_{\max}=5$ grid. We spline the total circular energy flux against $\log(p-p_{\rm ISCO})$, split quadrature at the knots, and use a bracketed root solve. The old 2,001-point scan took the first radius meeting or exceeding one year. At the extreme spins these were $11.625602$ and $7.169383$, giving 1.005983 and 1.000254 yr. They reproduce the earlier **10.1% and 0.74%** (10.1094% and 0.7408%). Using one year gives **10.2% and 0.74%**.
 
-## Files & Exact Reproduction Command
+As an independent endpoint check, circular_targets.py rescales the flux by $1+\lambda$, solves for the moved endpoint at fixed time, and differences $2\int\Omega_0\,d\tilde t$ at $\pm\lambda$. At $\lambda=10^{-6}$ the maximum relative deviation from $S_t$ across the five spins is below $4\times10^{-10}$. This tests quadrature and normalization on the same spline. It does not measure the error due to truncating the modes or interpolating sparse flux samples.
 
-- `kerr_geodesics.py` — exact equatorial Kerr geodesics, $\mathcal{O}(y=e^2)$ expansions, separatrix, MPD $\chi_2$ shifts.
-- `kerr_sn_solver.py` — first-principles spectral spheroidal harmonics & Sasaki–Nakamura $\mathcal{O}(e^0)+\mathcal{O}(e^2)$ solver.
-- `two_timescale_1pa.py` — exact 1PA quadratures, Fubini kernels, LISA SciRD PSD, ISCO pole test.
-- `resonance_1pa.py` — exact NLO transient-resonance matched asymptotics & `DOP853` verification.
-- `generate_sn_grid.py`, `pn_eccentric_check.py`, `run_1pa_science.py` — drivers producing `data/*.json`.
-- `ref_data/wasabi_schw_benchmarks.json` — compact MIT-licensed benchmark subset parsed from `BlackHolePerturbationToolkit/WaSABI` (DOI `10.5281/zenodo.16358046`).
-- `data/kerr_sn_convergence.json`, `data/kerr_sn_flux_grid.json`, `data/pc000982_science_results.json`, `data/o_e4_and_pcrit.json`.
+## 4. Incoming-phase average at an isolated resonance
 
-Exact reproduction (single thread, $<10$ min total, $<500$ MB RAM):
-```bash
-export OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 NUMEXPR_NUM_THREADS=1 TMPDIR=$PWD/.tmp/PC-000982
-python3 submission/PC-000982/kerr_geodesics.py
-python3 submission/PC-000982/generate_sn_grid.py
-python3 submission/PC-000982/run_1pa_science.py
-python3 submission/PC-000982/pn_eccentric_check.py
-```
+### 4.1 Local assumptions and the corrected coefficient
 
-## Weakest Step & Remaining Open Problem
+This calculation is separate from the equatorial inspiral. A radial–polar resonance requires polar motion. Translate the action origin to the unperturbed resonance, and take the local equations
+$$
+\dot J=\epsilon\!\left[F+2\eta\,{\rm Re}\sum_{s>0}(g_s+B_sJ)e^{is\chi}\right],
+\qquad \dot\chi=w\cdot J .
+$$
+Here $F,w$ are real constants, $g_s$ are complex column vectors, $(B_s)_{ij}=\partial_j g_{i,s}$, and the sum is finite. The factor $\eta$ is outside these coefficients. Define $D=F\cdot\nabla$, $\alpha=w\cdot F\ne0$, $c_s(J)=w\cdot(g_s+B_sJ)$, $h_s=Dg_s=B_sF$, and $d_s=Dc_s=w\cdot h_s$. Unless an argument is shown, evaluate at $J=0$.
 
-- **Weakest step:** In `kerr_sn_flux_grid.json`, the grid uses `l_max=5` (`rel_inf=3.38e-3` at $p=6.25$ down to `1.17e-5` at $p=26$) and a `log(r-r_+)` spline (`rel_hor=3.4e-7`–`6.1e-7` vs `WaSABI SMRfluxdata2025`), shifting $p_{\rm crit}(0)$ by $\sim0.066$ (`6.614` vs `6.6799` at `l_max=7`), and the horizon-backreaction phase $2\Delta\Phi_{\mathcal{H}}$ omits $\delta a^{(1)}\partial_a\mathcal{F}_E^{(0)}$ and $-2\mathcal{F}_E^{(0)}\delta M^{(1)}$. In `pn_eccentric_check.py`, the earlier truncated `d_ln_x=-1+2/p` (missing $+6/p^2+\dots$) caused nearly half of the `diff=0.054` residual at $p=40$ against 1.5PN (with exact `d(ln x)/dy` from `kerr_y_expansion` and 1PN `e_t^2/y=1-6/p+1/p^2`, the remaining $\mathcal{O}(1/p^2)$ residual is 2PN; by contrast, extending `rs_out: 500 -> 2000` moves `FE2/FE0` at $p=40$ by only `4.19e-4`).
-- **Still open for full `PC-000982`:** Strong-field Kerr dissipative 2GSF fluxes (circular, eccentric, and inclined), complete 1GSF conservative frequency shifts across Kerr $(a,p,e,x_I)$, unified 1PA secondary-spin evolution, exact transition-to-plunge matching beyond the $\delta p\sim e$ small-$e$ breakdown, and full Bayesian LISA global-fit accuracy validation.
+Use $\delta=\sqrt{\epsilon}$, $\tau=\delta(t-t_r)$ and $j=J/\delta$. The incoming reference is $j=F\tau$, $\chi=\chi_0+\alpha\tau^2/2$. Average uniformly over the **incoming intercept** $\chi_0$ with zero incoming perturbations. This does not fix the actual phase at the perturbed crossing. Define the jump by subtracting the background drift and smoothly switching the resonant forcing off in both tails. Extract the series coefficient at finite window before removing the window as in §4.2.
+
+The coefficient of $\epsilon\eta^2$ in $\langle\Delta J_i\rangle$ is
+$$
+\boxed{
+C_i=\sum_{s>0}\frac{2\pi}{|s\alpha|}\,
+{\rm Re}\!\left[
+ (B_s)_{ij}g_{j,s}^{*}
+ -\frac{h_{i,s}c_s^*+g_{i,s}d_s^*}{\alpha}
+\right] .}
+$$
+Repeated action indices are summed. The **partial action-gradient contribution** is the first term. It gives the drift at this order only when the summed phase back-reaction vanishes. For example, $c_s(J)\equiv0$ implies $c_s=d_s=0$. A zero at the crossing alone leaves the $g_{i,s}d_s^*$ term. In one dimension $h=FB$, $c=wg$, $d=wFB$, and $\alpha=wF$. The real part of the feedback is minus twice the action term, so the sum **reverses sign**. This reduction uses the stated linear detuning. No claim is made for a general curved frequency map, variable background drift or a full matched Kerr crossing.
+
+### 4.2 Derivation by even-window moments
+
+For each positive $s$ write $a_s=s\alpha$ and $A(\tau)=W(\tau)e^{ia_s\tau^2/2}$, with an even real decaying window applied to the force. Define
+$$
+I(\tau)=\int_{-\infty}^{\tau}A(u)\,du,\quad
+U(\tau)=\int_{-\infty}^{\tau}uA(u)\,du,\quad
+H(\tau)=\int_{-\infty}^{\tau}I(v)\,dv,\quad
+V(\tau)=\int_{-\infty}^{\tau}U(v)\,dv .
+$$
+Suppress the harmonic index. At first order in $\eta$ the coefficients of $e^{is\chi_0}$ in $j$ and $\chi$ are respectively
+$$
+j_{1,+}=gI+\delta hU,\qquad \chi_{1,+}=cH+\delta dV.
+$$
+Indeed $j'=F+2\eta\,{\rm Re}[(g+\delta Bj)e^{is\chi}]W$ and $\chi'=w\cdot j$, with primes here denoting $d/d\tau$. The phase average pairs only opposite harmonics. The $\delta\eta^2$ coefficient of $j'$ (hence the $\epsilon\eta^2$ coefficient of $\dot J$ after integration in physical time) is
+$$
+2\,{\rm Re}\left[A\,B g^* I^*
+ + is\,\tau A\,h c^* H^* + is\,A\,g d^* V^*\right].
+$$
+The last two terms come from varying the phase in the force, including the slope in the outer and inner factors respectively.
+
+Let $M_n=\int_{\mathbb R} u^n A(u)\,du$. The three integrals over $\tau$ reduce to
+$$
+\int A I^*=\tfrac12|M_0|^2,\qquad
+\int\tau A H^*=\tfrac12 M_2 M_0^*,\qquad
+\int A V^*=-\tfrac12 M_0 M_2^* .
+$$
+To see this, write each as a double integral over $\tau>u$ with common factor $A(\tau)A(u)^*$ and weights $1,\ \tau(\tau-u),\ u(\tau-u)$ respectively. Simultaneous sign reversal maps the half-plane to its complement and preserves the integrand. Half the integral over the whole plane gives the identities since $M_1=0$.
+
+For Abel regularization $W=e^{-\lambda\tau^2}$, take $z=\lambda-ia_s/2$, $M_0=\sqrt{\pi/z}$ and $M_2=M_0/(2z)$. As $\lambda\downarrow0$, $|M_0|^2\to2\pi/|a_s|$ and $M_2/M_0\to i/a_s$. Both phase terms therefore acquire the factor $is(i/a_s)=-1/\alpha$. This also shows why a finite-window mean at a different order must not be divided by $\epsilon\eta^2$ without separation.
+
+### 4.3 Direct phase-coupled tests
+
+The routine paired_ode in resonance_1pa.py integrates the nonlinear equations with DOP853, evolving $j-F\tau$ and $\chi-\chi_0-\alpha\tau^2/2$ from zero. Use 16 equally spaced incoming phases, $\epsilon=10^{-3}$, $W=\exp[-(\tau/T)^8]$, $L=T\sqrt{|s\alpha|}=16$, and endpoints $\pm2T$. For each amplitude take
+$$
+C_{\rm num}(\eta)=\frac{\langle\Delta J(B)\rangle-\langle\Delta J(-B)\rangle}
+{2\epsilon\eta^2}.
+$$
+At order $\eta^2$, the gradient-independent term, including the finite-window $O(\sqrt\epsilon\,\eta^2)$ mean, cancels. The quadratic-in-$B$ piece cancels as well. Only the linear-in-$B$ coefficient survives. For a single harmonic changing the sign of $\eta$ is a phase shift by $\pi/s$, sampled on both phase grids. Hence we remove the leading $O(\eta^2)$ bias in the normalized estimate by $(4C_{\rm num}(0.002)-C_{\rm num}(0.004))/3$. The comparison is to the infinite-window formula, without fitting its value.
+
+* Scalar, $s=1$, $F=w=1$, $g=0.8+0.3i$, $B=0.6-0.2i$. The action contribution is $+2.63893783$ and the feedback is $-5.27787566$.
+* Two actions, $s=2$, $F=(-1,-0.4)$, $w=(1.2,-0.7)$, $g=(0.8+0.3i,0.2-0.5i)^T$,
+  $B=\left(\begin{smallmatrix}0.6-0.2i&-0.3+0.5i\\0.1+0.4i&0.7-0.2i\end{smallmatrix}\right)$.
+  Here $\alpha=-0.92$, $c=0.82+0.71i$, $h=(-0.48,-0.38-0.32i)^T$, $d=-0.31+0.224i$. The action contribution $(0.375625,1.502501)$ receives a correction $(-2.132007,-2.645708)$.
+
+| Estimate | Scalar | Two actions |
+|---|---:|---:|
+| $\eta=0.008$ | $-2.63906111$ | $(-1.75643594,-1.14317783)$ |
+| $0.004$ | $-2.63896778$ | $(-1.75639504,-1.14319939)$ |
+| $0.002$ | $-2.63894445$ | $(-1.75638481,-1.14320479)$ |
+| Extrapolated | $-2.63893667$ | $(-1.75638140,-1.14320658)$ |
+| Formula | $-2.63893783$ | $(-1.75638190,-1.14320716)$ |
+| Relative Euclidean error after extrapolation | $4.40\times10^{-7}$ | $3.64\times10^{-7}$ |
+
+The independent finite-window moments, smaller windows, a Gaussian check, a 32-phase grid, $\epsilon=2.5\times10^{-4}$ and tighter integration tolerances are recorded in data/resonance_checks.json. The original null-feedback geometry gives $(0.427335,0.732574)$. As a check of the distinction between a pointwise and an identically vanishing $c$, choose $F=w=(1,0)$, $g=(0,1)$, $B={\rm diag}(1,1/4)$, $s=1$. Then $c=0$ but $d=1$. The second component changes from $+\pi/2$ to $-3\pi/2$, with numerical value $-4.712388$.
+
+### 4.4 What the Kerr flux ranges constrain
+
+[Levati, Keeble & Cárdenas-Avendaño, Eq. (69) and Table 2](https://arxiv.org/html/2609.25392v2) give peak-to-trough ranges normalized by the midpoint of the two flux magnitudes. For $a=0.90$, $e=0.30$, $x_I=0.34202$, the dimensionless energy half-ranges are as follows.
+
+| Resonance | $p/M$ | Total energy range in percent | Half-range as a fraction |
+|---|---:|---:|---:|
+| $3{:}1$ | 5.04884 | 0.0018 | $9.0\times10^{-6}$ |
+| $2{:}1$ | 6.12789 | 0.023 | $1.15\times10^{-4}$ |
+| $3{:}2$ | 8.65334 | 0.21 | $1.05\times10^{-3}$ |
+
+For a single sinusoid of fixed-sign total flux the half-range is $2\eta |g_E|/|F_E|$. Even knowing the entire modulation at the crossing would leave its normal derivative undetermined. For example, the two scalar amplitudes $g+BJ$ and $g-BJ$ of §4.3 agree for every phase at $J=0$, but give opposite $C$. This is a counterexample to inferring the drift from those ranges. A Kerr phase also needs the complex mode data, sweep, gradients, and propagation of the action perturbation into the subsequent waveform. The earlier numerical phase estimates based on assumed prefactors, and the inference about which phase effect dominates, are withdrawn for all three examples.
+
+## Reproduction and limitations
+
+Use Python 3.10 or newer, NumPy and SciPy. Run from the directory containing this file. For the two review checks alone, run the first two Python commands. The third recalculates the science tables using the included flux grid and Schwarzschild data. To rebuild the leading-flux grid and its convergence data, run generate_sn_grid.py before the science driver.
+
+~~~bash
+export OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 MKL_NUM_THREADS=1
+python3 circular_targets.py
+python3 resonance_1pa.py
+python3 run_1pa_science.py
+python3 kerr_geodesics.py
+python3 two_timescale_1pa.py
+python3 pn_eccentric_check.py
+~~~
+
+The leading numerical fluxes and the imposed error model control the interpretation of §3. The local coefficients in §4 are illustrative. Completing PC-000982 would require the self-force and spin inputs on generic Kerr orbits, a prescribed matching of the inclined dynamics across resonances and into plunge, and waveform accuracy tests under LISA observing conditions.

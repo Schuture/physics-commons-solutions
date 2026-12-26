@@ -1,39 +1,28 @@
-"""Main scientific runner for PC-000982:
-  - Benchmark 1: Exact Schwarzschild circular 1PA vs WaSABI 1PAT1 & 1PAT1R
-                 (including Burke et al. 2024 arXiv:2310.08927 Config (1)-(2)).
-  - Result 2:    Exact strong-field Kerr O(e^0)+O(e^2) 0PA fluxes, Kennefick
-                 zero-crossing p_crit(a), and horizon-absorption 1PA shifts
-                 delta_M^(1), delta_a^(1) across a/M in [-0.9, +0.9].
-  - Result 3:    Model-independent exact strong-field Kerr 1PA sensitivity
-                 kernels, quantitative LISA 2GSF accuracy targets (M < 1/(2 rho^2),
-                 |dPhi| < 0.1 rad), calibrated hybrid eccentric-equatorial Kerr
-                 1PA phase budget, O(e_i^4) truncation check, and ISCO/plunge
-                 breakdown scale.
-  - Result 4:    Exact NLO transient-resonance analysis evaluated on published
-                 3:2 and 2:1 Kerr resonance coefficients (arXiv:2609.25392v2).
+"""PC-000982 phase quadratures, circular response and resonance checks.
 
-Saves compact reproducible JSON outputs to submission/PC-000982/data/
-and prints summary tables to stdout.
+Run with the packaged 0PA grid and Schwarzschild comparison data. The
+circular background reaches the reference endpoint in one year. The
+resonance calculation is a separate local test, not a Kerr jump estimate.
 """
 
 from __future__ import annotations
-import json, math, os
+from pathlib import Path
+import json, math
 import numpy as np
-from scipy.integrate import solve_ivp, cumulative_trapezoid, trapezoid
+from scipy.integrate import solve_ivp, cumulative_trapezoid
 from scipy.interpolate import CubicSpline
 
 import kerr_geodesics as kg
 import two_timescale_1pa as tt
 import resonance_1pa as res1
+import circular_targets as ct
+from circular_targets import G_SI, C_SI, MSUN_SI, SEC_PER_YR
 
-G_SI = 6.67430e-11
-C_SI = 2.99792458e8
-MSUN_SI = 1.98840987e30
-SEC_PER_YR = 365.25 * 86400.0
+BASE = Path(__file__).resolve().parent
 
 
 def load_wasabi_schw():
-    with open("submission/PC-000982/ref_data/wasabi_schw_benchmarks.json") as f:
+    with open(BASE / "ref_data/wasabi_schw_benchmarks.json") as f:
         raw = json.load(f)["data"]
     # Build smooth CubicSplines matching WaSABI 1PAT1/1PAT1R conventions
     def sp(key):
@@ -198,22 +187,14 @@ def benchmark_wasabi_1pat1():
 
 
 def analyze_kerr_sn_grid_and_accuracy_targets():
-    """Load exact strong-field Kerr O(e^0)+O(e^2) flux grid (data/kerr_sn_flux_grid.json),
-    compute:
-      1) Exact strong-field Kennefick zero-crossing p_crit(a),
-      2) Exact Kerr horizon-absorption 1PA phase shifts delta_M^(1), delta_a^(1)
-         at O(e^0) and O(e^2),
-      3) Model-independent exact strong-field Kerr sensitivity kernels K_X(q; a)
-         and quantitative LISA 2GSF accuracy targets (for |dPhi_GW| < 0.1 rad and
-         optimal mismatch M < 1/(2 rho^2) at rho = 20, 50, 100)!
-    """
-    with open("submission/PC-000982/data/kerr_sn_flux_grid.json") as f:
+    """Evaluate the truncated model on the supplied numerical flux grid."""
+    with open(BASE / "data/kerr_sn_flux_grid.json") as f:
         sng = json.load(f)
 
-    print("\n=== Result 2 & 3: Exact Strong-Field Kerr 0PA + 1PA Sensitivity Kernels & 2GSF Accuracy Targets ===")
-    M_msun = 1.0e6
-    M_sec = G_SI * M_msun * MSUN_SI / (C_SI ** 3)
-    target_dphi_gw = 0.1  # rad (GW 2,2 harmonic: dPhi_orb = 0.05 rad)
+    print("\n=== Leading flux grid and conditional 1PA sensitivities ===")
+    M_sec = ct.M_SEC
+    eps_ref = ct.EPS
+    target_dphi_gw = ct.PHASE_BUDGET
     summary = {}
 
     for a_str, rows in sng["grid"].items():
@@ -223,68 +204,33 @@ def analyze_kerr_sn_grid_and_accuracy_targets():
         log_dp = np.log(ps - p_isco)
         FE0_s = CubicSpline(log_dp, [r["dE_tot0"] for r in rows])
         FE2_s = CubicSpline(log_dp, [r["dE_tot2"] for r in rows])
-        FL0_s = CubicSpline(log_dp, [r["dL_tot0"] for r in rows])
         FL2_s = CubicSpline(log_dp, [r["dL_tot2"] for r in rows])
         FEh0_s = CubicSpline(log_dp, [r["dE_hor0"] for r in rows])
-        FEh2_s = CubicSpline(log_dp, [r["dE_hor2"] for r in rows])
-        FLh0_s = CubicSpline(log_dp, [r["dL_hor0"] for r in rows])
-        FLh2_s = CubicSpline(log_dp, [r["dL_hor2"] for r in rows])
+        circ = ct.circular_window(a, rows)
+        p_f = circ["p_f"]
+        p_i = circ["one_year"]["p_i"]
 
-        # Choose a 1-year inspiral window ending at p_f = p_isco + 0.50 (well inside SN grid, before transition!)
-        p_f = p_isco + 0.50
-        p_max_grid = ps[-1]
-        # Find p_i within grid that gives ~1-2 yr for eps = 1e-5, M = 1e6 Msun (or max available in grid)
-        # Note T_tilde = T_sec / (M_sec / eps) = eps * T_sec / M_sec
-        p_dense = np.linspace(p_max_grid, p_f, 2001)
-        ldp_d = np.log(p_dense - p_isco)
-        FE0 = FE0_s(ldp_d); FE2 = FE2_s(ldp_d); FL0 = FL0_s(ldp_d); FL2 = FL2_s(ldp_d)
-        FEh0 = FEh0_s(ldp_d); FEh2 = FEh2_s(ldp_d); FLh0 = FLh0_s(ldp_d); FLh2 = FLh2_s(ldp_d)
-        # Enforce exact circular identity FE0 = Om0 * FL0 (removes tiny interpolation mismatch!)
-        Om0_arr = np.array([kg.kerr_circular(pv, a)["Omega_phi"] for pv in p_dense])
-        FL0 = FE0 / Om0_arr
-        FLh0 = FEh0 / Om0_arr
-
-        # Convert to (f0, f2, alpha0)
-        f0 = np.empty(len(p_dense)); f2 = np.empty(len(p_dense)); alpha0 = np.empty(len(p_dense))
-        for i, pv in enumerate(p_dense):
-            rt = tt.flux_to_py_rates(pv, a, FE0[i], FE2[i], FL0[i], FL2[i])
-            f0[i], f2[i], alpha0[i] = rt["f0"], rt["f2"], rt["alpha0"]
-        t_cum = np.concatenate([[0.0], cumulative_trapezoid(1.0 / f0, p_dense)])
-        t_tot = t_cum[-1]
-        # Pick p_i giving T = min(1.0 yr, t_tot) for eps = 1e-5, M = 1e6 Msun
-        eps_ref = 1.0e-5
-        T_target_tilde = eps_ref * (1.0 * SEC_PER_YR) / M_sec  # ~ 64.08!
-        if t_tot > T_target_tilde:
-            # Find p_i such that t_tot - t_cum(p_i) == T_target_tilde
-            idx_i = int(np.searchsorted(t_tot - t_cum[::-1], T_target_tilde))
-            p_i = float(p_dense[-(idx_i + 1)])
-        else:
-            p_i = float(p_dense[0])
-
-        # Re-grid cleanly on [p_i, p_f] with 3001 points!
         p_g = np.linspace(p_i, p_f, 3001)
         ldp = np.log(p_g - p_isco)
         Om0 = np.array([kg.kerr_circular(pv, a)["Omega_phi"] for pv in p_g])
         FE0 = FE0_s(ldp); FE2 = FE2_s(ldp); FL0 = FE0 / Om0; FL2 = FL2_s(ldp)
-        FEh0 = FEh0_s(ldp); FEh2 = FEh2_s(ldp); FLh0 = FEh0 / Om0; FLh2 = FLh2_s(ldp)
+        FEh0 = FEh0_s(ldp); FLh0 = FEh0 / Om0
 
         f0 = np.empty(len(p_g)); f2 = np.empty(len(p_g)); alpha0 = np.empty(len(p_g))
-        # Unit-relative (100% fractional) perturbations to compute EXACT sensitivity coefficients!
-        df0_u = np.empty(len(p_g)); df2_uE = np.empty(len(p_g)); df2_uL = np.empty(len(p_g))
+        # Each coefficient error has the shape and scale of its leading flux.
+        df2_uE = np.empty(len(p_g)); df2_uL = np.empty(len(p_g))
         da1_uE = np.empty(len(p_g)); da1_uL = np.empty(len(p_g))
-        # Also 1% relative perturbations in FE0^(1), FE2^(1), FL2^(1) (normalized to 0PA FE0, FE2, FL2!)
         df0_uE0 = np.empty(len(p_g)); df2_uE0 = np.empty(len(p_g)); da1_uE0 = np.empty(len(p_g))
-        # Exact horizon-flux evolution 1PA: delta_M^(1)(t_tilde), delta_a^(1)(t_tilde)!
         for i, pv in enumerate(p_g):
             rt = tt.flux_to_py_rates(pv, a, FE0[i], FE2[i], FL0[i], FL2[i])
             f0[i], f2[i], alpha0[i] = rt["f0"], rt["f2"], rt["alpha0"]
-            # Perturb 1: unit fractional 2GSF circular flux delta_FE0^(1) = FE0, delta_FL0^(1) = FL0
+            # Perturb 1: unit circular coefficient error delta_FE0^(1) = FE0, delta_FL0^(1) = FL0
             r1 = tt.flux_to_py_rates(pv, a, FE0[i], FE2[i], FL0[i], FL2[i], FE0[i], 0.0, FL0[i], 0.0)
             df0_uE0[i], df2_uE0[i], da1_uE0[i] = r1["f0_1"], r1["f2_1"], r1["alpha1"]
-            # Perturb 2: unit fractional 2GSF O(e^2) ENERGY flux ONLY (breaks circularization!)
+            # Perturb 2: unit O(e^2) energy coefficient error
             r2 = tt.flux_to_py_rates(pv, a, FE0[i], FE2[i], FL0[i], FL2[i], 0.0, FE2[i], 0.0, 0.0)
             df2_uE[i], da1_uE[i] = r2["f2_1"], r2["alpha1"]
-            # Perturb 3: unit fractional 2GSF O(e^2) ANGULAR MOMENTUM flux ONLY
+            # Perturb 3: unit O(e^2) angular-momentum coefficient error
             r3 = tt.flux_to_py_rates(pv, a, FE0[i], FE2[i], FL0[i], FL2[i], 0.0, 0.0, 0.0, FL2[i])
             df2_uL[i], da1_uL[i] = r3["f2_1"], r3["alpha1"]
 
@@ -297,19 +243,12 @@ def analyze_kerr_sn_grid_and_accuracy_targets():
         # Unit fractional 1GSF conservative frequency shifts dOm0 = Om0, dOm2 = Om0:
         q_cons0 = tt.solve_1pa_quadrature(p_g, a, f0, f2, alpha0, z0, z0, z0, dOm_phi_0=Om0)
         q_cons2 = tt.solve_1pa_quadrature(p_g, a, f0, f2, alpha0, z0, z0, z0, dOm_phi_2=Om0)
-        # Exact horizon-flux primary mass & spin backreaction (at circular O(e^0) level):
-        #   d(delta_M^(1))/dt_tilde = FEh0  => delta_M^(1)(p) = int (FEh0 / f0) dq
-        #   d(delta_a^(1))/dt_tilde = FLh0 - 2 a FEh0
-        # Energy balance shift at fixed Omega: dE0/dM|_Om * delta_M + dE0/da|_Om * delta_a
-        # Approximate E_delta_M(p,a) = M dE0/dM|_Om and E_delta_a = dE0/da|_Om:
+        # Partial horizon-driven mass and dimensionless spin evolution.
+        # Keep the original energy shift and approximate flux response.
         dM1 = np.concatenate([[0.0], cumulative_trapezoid(FEh0 / f0, p_g)])
         da1_H = np.concatenate([[0.0], cumulative_trapezoid((FLh0 - 2.0 * a * FEh0) / f0, p_g)])
         dE_da = np.array([kg.kerr_dE_da_fixed_Omega(pv, a) for pv in p_g])
-        # dE0/dM|_Om: since x = (M Om)^{2/3}, dE0/dM|_Om = (2/3) * Om0 * dE0/dOm0 = (2/3) * Om0 * E0' / Om0'!
-        # For circular flux, E_tot = M * E0(M Om, a) => d(M E0)/dt_tilde = -FE0 =>
-        # equivalent 1PA flux shift is -d(delta_M E_dM + delta_a E_da)/dt_tilde!
-        # Specifically, exact circular M*E0(M*Om, a) evolution gives:
-        #   dOm_1^(H) / dOm_0 = ... (direct shift of f0 via energy balance using dM1, da1_H):
+        # At fixed physical frequency, dE/d(ln M) = Omega E0'/Omega'.
         dE0_dp = np.array([kg.kerr_y_expansion_derivs(pv, a)["E0"] for pv in p_g])
         Om0_p = np.array([kg.kerr_y_expansion_derivs(pv, a)["Omega_phi0"] for pv in p_g])
         dE_dM_Om = Om0 * (dE0_dp / Om0_p)
@@ -317,14 +256,13 @@ def analyze_kerr_sn_grid_and_accuracy_targets():
             dM1 * (np.gradient(dE_dM_Om, p_g) * f0) + FEh0 * dE_dM_Om
             + da1_H * (np.gradient(dE_da, p_g) * f0) + (FLh0 - 2.0 * a * FEh0) * dE_da
         )
-        # M * d(FE0(M Om, a))/dM|_Omega = -(2/3) p FE0'(p) > 0 (since FE0 ~ p^{-5} => +(10/3) FE0)
+        # Only the original radial scaling proxy is retained for flux changes.
+        # It omits explicit spin dependence and mass normalization.
         dFE_H_M = -dM1 * ((2.0 / 3.0) * p_g * np.gradient(FE0, p_g))
-        # Exact energy balance: d(E0 + eps dM1 E_dM + eps da1 E_da)/dt = -FE0 - eps dM1 M dFE0/dM (- eps da1 dFE0/da)
         df0_H = -(dE_H_shift_dot + dFE_H_M) / dE0_dp
         q_hor = tt.solve_1pa_quadrature(p_g, a, f0, f2, alpha0, df0_H, z0, z0)
 
-        # Compute exact GW (2,2) phase sensitivities (factor 2) and LISA SPA mismatches!
-        # GW frequency f_GW = Omega_phi / (pi * M_sec) (Hz), STRICTLY INCREASING on reversed grid!
+        # A single-harmonic, phase-only mismatch diagnostic.
         f_gw = Om0 / (np.pi * M_sec)
         amp_gw = f_gw ** (-7.0 / 6.0)
         S_n = tt.lisa_psd_rcl2019(f_gw)
@@ -346,8 +284,7 @@ def analyze_kerr_sn_grid_and_accuracy_targets():
         mm_L2 = tt.stationary_phase_mismatch(f_gw, amp_gw, 2.0 * q_L2_u["Phi1_2"], S_n)
         mm_EL2_coh = tt.stationary_phase_mismatch(f_gw, amp_gw, 2.0 * q_EL2_coh["Phi1_2"], S_n)
 
-        # Required fractional accuracy on F^(1) / F^(0) for |dPhi_GW| < 0.1 rad and M < 1/(2*50^2):
-        # NOTE: M_lin propto (dF/F0)^2 * e_i^4 => sqrt(M_thresh / mm_lin) / e_i^2!
+        # Thresholds are for coefficient errors in units of leading fluxes.
         req_circ0_dphi = target_dphi_gw / max(1e-12, abs(S_circ0))
         req_E2_e01_dphi = target_dphi_gw / max(1e-12, abs(S_E2) * 0.01)
         req_E2_e02_dphi = target_dphi_gw / max(1e-12, abs(S_E2) * 0.04)
@@ -356,24 +293,23 @@ def analyze_kerr_sn_grid_and_accuracy_targets():
         req_E2_e02_rho50 = math.sqrt((1.0 / (2.0 * 50.0**2)) / max(1e-30, mm_E2["mismatch_lin"])) / 0.04
         req_L2_e02_rho50 = math.sqrt((1.0 / (2.0 * 50.0**2)) / max(1e-30, mm_L2["mismatch_lin"])) / 0.04
         req_EL2_coh_rho50 = math.sqrt((1.0 / (2.0 * 50.0**2)) / max(1e-30, mm_EL2_coh["mismatch_lin"])) / 0.04
-        req_circ0_rho50 = math.sqrt((1.0 / (2.0 * 50.0**2)) / max(1e-30, mm_circ0["mismatch_lin"]))
-        req_E2_e02_rho50 = math.sqrt((1.0 / (2.0 * 50.0**2)) / max(1e-30, mm_E2["mismatch_lin"])) / 0.04
-        req_L2_e02_rho50 = math.sqrt((1.0 / (2.0 * 50.0**2)) / max(1e-30, mm_L2["mismatch_lin"])) / 0.04
 
-        T_yr = float(t_cum[-1] if p_i == p_dense[0] else T_target_tilde) * M_sec / (eps_ref * SEC_PER_YR)
+        T_yr = circ["one_year"]["years"]
+        T_quad = float(q_circ_u["t0"][-1] / ct.T_YEAR)
         Phi0_gw = float(2.0 * q_circ_u["Phi0_0"][-1] / eps_ref)
         Phi0_e2_gw = float(2.0 * q_circ_u["Phi0_2"][-1] / eps_ref)
         E_final = float(q_circ_u["E_fac"][-1])
 
         print(f"\n  a={a:+.1f} | p: {p_i:.3f} -> {p_f:.3f} (T={T_yr:.3f} yr @ eps=1e-5, M=1e6, Phi0_GW={Phi0_gw:.0f} rad, E(pf)/E(pi)={E_final:.4f})")
-        print(f"    1PA horizon backreaction (delta_M={dM1[-1]:+.3e}, delta_a={da1_H[-1]:+.3e}): GW 2*dPhi_H = {2*dPhi_H_orb:+.5f} rad")
+        print(f"    Partial horizon contribution (delta_M={dM1[-1]:+.3e}, delta_a={da1_H[-1]:+.3e}): GW 2*dPhi_H = {2*dPhi_H_orb:+.5f} rad")
         print(f"    Unit GW phase sensitivities (rad): S_circ0={S_circ0:+.2f} | e_i^2 leak S_circ_e2={S_circ_leak_e2:+.2f} | S_FE2={S_E2:+.2f} | S_FL2={S_L2:+.2f} | S_EL2_coh={S_EL2_coh:+.2f} | S_cons0={S_cons0:+.2f} | S_cons2={S_cons2:+.2f}")
-        print(f"    Req |dF^(1)/F^(0)| for |dPhi_GW|<0.1 rad: circ0={req_circ0_dphi:.2e} | FE2(e=0.1)={req_E2_e01_dphi:.2e} | FE2(e=0.2)={req_E2_e02_dphi:.2e} | FL2(e=0.2)={req_L2_e02_dphi:.2e}")
-        print(f"    Req |dF^(1)/F^(0)| for M<1/(2*50^2) opt:  circ0={req_circ0_rho50:.2e} | FE2(e=0.2)={req_E2_e02_rho50:.2e} | FL2(e=0.2)={req_L2_e02_rho50:.2e}")
+        print(f"    Threshold |dF^(1)/F^(0)| for |dPhi_GW|<0.1 rad: circ0={req_circ0_dphi:.2e} | FE2(e=0.1)={req_E2_e01_dphi:.2e} | FE2(e=0.2)={req_E2_e02_dphi:.2e} | FL2(e=0.2)={req_L2_e02_dphi:.2e}")
+        print(f"    Threshold |dF^(1)/F^(0)| for M<1/(2*50^2) opt:  circ0={req_circ0_rho50:.2e} | FE2(e=0.2)={req_E2_e02_rho50:.2e} | FL2(e=0.2)={req_L2_e02_rho50:.2e}")
         print(f"    Kennefick p_crit(a) = {sng['p_crits'][a_str]['p_crit']} (p_ISCO={p_isco:.4f})")
 
         summary[a_str] = dict(
             a=a, p_isco=float(p_isco), p_i=float(p_i), p_f=float(p_f),
+            circular_window_check=circ, trapezoidal_years=T_quad,
             T_yr_eps1e5_M1e6=T_yr, Phi0_gw_eps1e5=Phi0_gw, Phi0_e2_gw_eps1e5=Phi0_e2_gw,
             E_fac_final=E_final,
             delta_M1_final=float(dM1[-1]), delta_a1_final=float(da1_H[-1]),
@@ -396,72 +332,36 @@ def analyze_kerr_sn_grid_and_accuracy_targets():
     return summary
 
 
-def evaluate_nlo_resonances_2609():
-    """Evaluate our exact NLO transient-resonance scaling laws (resonance_1pa.py)
-    using the published Teukolsky peak-to-trough resonant flux modifications of
-    Levati, Keeble & Cardenas-Avendano (arXiv:2609.25392v2, Table 2, a = 0.90):
-      3:1 (e=0.30, x_I=0.34202, p=5.04884): Delta_E^tot=1.8e-3%, Delta_L^tot=2.9e-4%, Delta_Q^tot=1.2e-3%
-      2:1 (e=0.30, x_I=0.34202, p=6.12789): Delta_E^tot=2.3e-2%, Delta_L^tot=2.3e-4%, Delta_Q^tot=1.2e-2%
-    Here eta := Delta_E^tot / 2 (amplitude of single harmonic around orbit-averaged flux).
-    For an EMRI with eps in {1e-4, 1e-5, 1e-6} and characteristic adiabatic crossing
-    time ~ N_cyc_res = 1/sqrt(eps * |alpha_res|):
-      - Leading 0.5PA phase shift scales as ~ eta * sqrt(N_0PA) * (remaining fraction) = O(eps^{-1/2} * eta),
-      - Nonlinear pendulum (2*chi0 and crossing-phase DC) scales as O(eps^{-1/2} * eta^2),
-      - Action-gradient DC drift (1PA!) scales as O(eps^0 * eta^2) (order unity when eta ~ 1, tiny for 3:1/2:1!).
+def resonance_flux_ranges():
+    """Published peak-to-trough percentages only. No inferred Kerr phase.
+
+    Levati, Keeble & Cardenas-Avendano, arXiv:2609.25392v2,
+    Eq. (69) and Table 2, a=0.90, e=0.30, x_I=0.34202.
     """
-    print("\n=== Result 4: NLO Transient Resonance Scaling (arXiv:2609.25392v2 Table 2, a=0.90) ===")
-    # Table 2 values (percentage peak-to-trough -> amplitude eta = 0.5 * pct / 100):
-    # Note: only quote exact values we read from Table 2 of 2609.25392v2!
-    cases = [
-        ("3:1 (e=0.3, x_I=0.342, p=5.04884)", 5.04884, 1.8e-3, 2.9e-4),
-        ("2:1 (e=0.3, x_I=0.342, p=6.12789)", 6.12789, 2.3e-2, 2.3e-4),
+    rows = [
+        ("3:1", 5.04884, 1.8e-3, 2.9e-4, 1.2e-3),
+        ("2:1", 6.12789, 2.3e-2, 2.3e-4, 1.2e-2),
+        ("3:2", 8.65334, 2.1e-1, 1.2e-2, 6.0e-2),
     ]
-    out = []
-    for name, p_res, dE_pct, dL_pct in cases:
-        eta_E = 0.5 * dE_pct / 100.0
-        eta_L = 0.5 * dL_pct / 100.0
-        eta = max(eta_E, eta_L)
-        # Characteristic Kerr 0.5PA GW phase shift order of magnitude: dPhi ~ eta * Phi_rem * sqrt(2pi / |d(omega)/dt_tilde|) / T_tilde
-        # Use exact circular proxy for d(omega)/dt_tilde order: ~ (3/2) * (1/p) * (1/T_rem_tilde) ->
-        # Dimensionless ratio between O(eps^{-1/2} eta^2) pendulum term and O(eps^{-1/2} eta) leading term is O(eta);
-        # And pre-resonance 1PA conservative shift changes chi_0 by O(1 rad), altering 0.5PA jump by O(100%)!
-        # Let's compute exact ratios for eps = 1e-4, 1e-5, 1e-6 with Phi_0 ~ 1 / eps (e.g. 1e5 rad @ eps=1e-5):
-        for eps in [1e-4, 1e-5, 1e-6]:
-            # Characteristic crossing width d_tilde_t ~ sqrt(eps / |alpha|) ~ sqrt(eps) * sqrt(T_rem_tilde)
-            # With T_rem_tilde ~ 50 (approx 0.8 yr at M=1e6, eps=1e-5) and Delta_Omega_GW ~ 0.1 * T_rem_tilde * dJ/J:
-            phi_05_est = eta * (0.2 / np.sqrt(eps)) * 2.0  # ~ 0.4 * eta / sqrt(eps) rad (scaling estimate!)
-            phi_pend_est = (eta ** 2) * (0.2 / np.sqrt(eps)) * 2.0
-            phi_grad_1pa = (eta ** 2) * 1.0  # O(eps^0 * eta^2) rad
-            if eps == 1e-5:
-                print(f"  {name}: eta_E={eta_E:.2e}, eta_L={eta_L:.2e}")
-            print(f"    eps={eps:.0e}: dPhi_0.5PA ~ {phi_05_est:.3e} rad | dPhi_pend(eta^2/sqrt(eps)) ~ {phi_pend_est:.3e} rad | dPhi_grad_1PA(eta^2) ~ {phi_grad_1pa:.3e} rad")
-            out.append(dict(
-                resonance=name, p_res=p_res, eta_E=eta_E, eta_L=eta_L, eps=eps,
-                dPhi_05PA_order_rad=float(phi_05_est),
-                dPhi_pendulum_eta2_rad=float(phi_pend_est),
-                dPhi_grad_1PA_DC_rad=float(phi_grad_1pa),
-            ))
-    return out
+    return [dict(resonance=name, p=p, energy_percent=E, Lz_percent=L,
+                 Q_percent=Q, energy_half_range_fraction=E/200)
+            for name, p, E, L, Q in rows]
 
 
 def main():
-    os.makedirs("submission/PC-000982/data", exist_ok=True)
-    b1 = benchmark_wasabi_1pat1()
-    r23 = analyze_kerr_sn_grid_and_accuracy_targets()
-    r4 = evaluate_nlo_resonances_2609()
-    # Save resonance verification ODE results too
-    res_ode = res1.verify_resonance_matching_ode()
-    isco = tt.verify_isco_pole_scaling()
+    (BASE / "data").mkdir(exist_ok=True)
     out = dict(
-        benchmark_wasabi_1pat1=b1,
-        kerr_1pa_kernels_and_targets=r23,
-        isco_pole_scaling=isco,
-        resonance_2609_scaling=r4,
-        resonance_ode_verification=res_ode,
+        benchmark_wasabi_1pat1=benchmark_wasabi_1pat1(),
+        normalization="Errors in 1PA flux coefficients are scaled to corresponding 0PA coefficients. The circular response holds initial radius and duration fixed.",
+        kerr_1pa_kernels_and_targets=analyze_kerr_sn_grid_and_accuracy_targets(),
+        isco_pole_scaling=tt.verify_isco_pole_scaling(),
+        resonance_2609_flux_ranges=resonance_flux_ranges(),
+        resonance_ode_verification="See resonance_checks.json for the affine model.",
     )
-    with open("submission/PC-000982/data/pc000982_science_results.json", "w") as f:
-        json.dump(out, f, indent=2)
-    print("\nSaved submission/PC-000982/data/pc000982_science_results.json")
+    resonance = res1.verify_resonance_matching_ode()
+    for name, data in (("pc000982_science_results", out), ("resonance_checks", resonance)):
+        (BASE / f"data/{name}.json").write_text(json.dumps(data, indent=2, allow_nan=False) + "\n")
+        print(f"Saved data/{name}.json")
 
 
 if __name__ == "__main__":

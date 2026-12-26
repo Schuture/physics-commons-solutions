@@ -2,15 +2,18 @@
 and numerical convergence tables from our first-principles Sasaki-Nakamura solver.
 
 Output:
-  submission/PC-000982/data/kerr_sn_flux_grid.json
-  submission/PC-000982/data/kerr_sn_convergence.json
+  data/kerr_sn_flux_grid.json
+  data/kerr_sn_convergence.json
 """
 
 from __future__ import annotations
+from pathlib import Path
 import json, os, time
 import numpy as np
 from scipy.optimize import brentq
 from scipy.interpolate import CubicSpline
+
+BASE = Path(__file__).resolve().parent
 
 import kerr_geodesics as kg
 import kerr_sn_solver as snm
@@ -18,9 +21,9 @@ import two_timescale_1pa as tt
 
 
 def run_convergence_tables():
-    os.makedirs("submission/PC-000982/data", exist_ok=True)
+    (BASE / "data").mkdir(exist_ok=True)
     # 1. Circular convergence against WaSABI exact Schw (r0=6, r0=10) and Kerr (a=0.480706, r=10.18569)
-    with open("submission/PC-000982/ref_data/wasabi_schw_benchmarks.json") as f:
+    with open(BASE / "ref_data/wasabi_schw_benchmarks.json") as f:
         ws = json.load(f)["data"]
     f1_inf = dict((round(x, 6), y) for x, y in ws["schw_1sf_inf"])
     f1_hor = dict((round(x, 6), y) for x, y in ws["schw_1sf_hor"])
@@ -67,7 +70,7 @@ def run_convergence_tables():
 
     # 3. Kerr circular benchmarks vs WaSABI SMRfluxdata2025 (already parsed inline for reproducibility)
     out = dict(schw_circ_lmax=conv_l, kerr_e2_conv=conv_e)
-    with open("submission/PC-000982/data/kerr_sn_convergence.json", "w") as f:
+    with open(BASE / "data/kerr_sn_convergence.json", "w") as f:
         json.dump(out, f, indent=2)
     return out
 
@@ -78,7 +81,7 @@ def run_kerr_flux_grid(l_max: int = 5):
     Also locates the exact Kennefick eccentricity-growth zero-crossing p_crit(a)
     where alpha0(p_crit, a) = 0!
     """
-    os.makedirs("submission/PC-000982/data", exist_ok=True)
+    (BASE / "data").mkdir(exist_ok=True)
     spins = [-0.9, -0.5, 0.0, 0.5, 0.9]
     # Include fine coverage near ISCO (0.3..1.5) to accurately resolve p_crit(a)!
     dps = [0.25, 0.45, 0.70, 1.00, 1.50, 2.50, 4.00, 7.00, 12.00, 20.00]
@@ -126,7 +129,7 @@ def run_kerr_flux_grid(l_max: int = 5):
         elapsed_sec=time.time() - t_start,
         p_crits=p_crits, grid=grid,
     )
-    with open("submission/PC-000982/data/kerr_sn_flux_grid.json", "w") as f:
+    with open(BASE / "data/kerr_sn_flux_grid.json", "w") as f:
         json.dump(out, f, indent=2)
     print(f"\nSaved data/kerr_sn_flux_grid.json in {out['elapsed_sec']:.1f}s")
     return out
