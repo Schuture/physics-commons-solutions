@@ -1,0 +1,3 @@
+steel,sy_MPa,uts_MPa,H_0h_ppm,H_24h_ppm,H_48h_ppm,H_72h_ppm,HD_pct,HD_ppm,Ea1_kJ,Ea2_kJ,slope1_K,ic1_Kh,slope2_K,ic2_Kh,P_app_mol_ms,C_app_ppm,D_app_m2s,J02_air,J02_1mm_min,EI_1mm_min,J02_001mm_min,EI_001mm_min
+V-free,430,580,0.6,0.2,0.2,0.2,67.0,0.4,13.0,18.0,1578.0,-2.4,2109.0,-2.4,1.1e-09,1.7,1.7e-10,904.0,502.0,44.5,465.0,48.6
+V-added,567,714,4.3,4.2,4.1,4.1,5.0,0.2,17.0,35.0,1999.0,-2.0,4244.0,-0.80,8.8e-10,7.1,2.6e-11,672.0,542.0,19.3,448.0,33.3
