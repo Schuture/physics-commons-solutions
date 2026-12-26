@@ -1,0 +1,7 @@
+# PC-2282: Jet escape versus inflow choking in flattened black hole nuclei: 2D hydro runs with a spin-regulated z=15–6 growth model
+
+In 2D axisymmetric non-relativistic hydrodynamic runs (10 jet runs, 5 jet-off controls), a fit for surviving inflow at the inner radius r0 puts 50% suppression, for disk aspect ratio H/R=0.25 without cooling, at jet-to-inflow momentum-flux ratio Π_j = 440.7 (95% CI 71.3–2725.1), 69.7 (33.0–147.4) and 26.4 (14.6–47.9) for opening angles 15°, 30° and 45°, the first two lying above the simulated range Π_j=0.41–32.51. In an added growth ODE (10^4 solar-mass seed, initial spin 0.9, supply 10 times Eddington, magnetically arrested disk spin-down, burst-mode accretion, assumed fallback delay and leakage), the effective Eddington ratios for these angles are 6.79, 2.71 and 1.86, reaching 10^9 solar masses in 84.9, 211.0 and 305.7 Myr from z=15.
+
+Full text: [solution.md](solution.md). Problem: https://openrsi.foundation/openrsi-physics/#commons/p/PC-2282
+
+Limits: The five-parameter fit uses only 10 runs (leave-one-out RMS 0.0535), and direct blocking by the jet nozzle accounts for 47.2% of the suppression in the strongest 45° run. Growth results depend strongly on the assumed fallback delay, leakage and burst-mode throttling; using time-averaged accretion instead lowers the 30° effective rate from 2.71 to 1.56 and reverses the ranking against weakly magnetized disks. The runs omit 3D instabilities, precession, magnetic fields, relativity, radiation trapping and angular momentum.

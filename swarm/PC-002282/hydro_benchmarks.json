@@ -1,0 +1,35 @@
+{
+  "sod_N400": {
+    "L1_rho": 0.00159,
+    "L1_vx": 0.00281,
+    "L1_p": 0.001
+  },
+  "sedov_128x16": {
+    "E_tot_0": 1.0,
+    "E_tot_end": 1.0,
+    "E_drift": 0.0,
+    "R_end": 0.307031,
+    "R_exact": 0.3117,
+    "slope_Rs": 0.4086
+  },
+  "bondi_128x8_gam15": {
+    "Mdot_0": 6.28319,
+    "Mdot_end": 6.27737,
+    "Mdot_exact": 6.28319,
+    "Mdot_rel_err": 0.00093,
+    "max_rel_err_rho": 0.00071
+  },
+  "bubble_iso_128x32": {
+    "slope_R": 0.5762,
+    "exact_weaver1977": 0.6,
+    "E_coc_end": 595.978,
+    "E_injected": 600.0
+  },
+  "bubble_jet_128x64": {
+    "slope_zh": 0.5809,
+    "exact_bromberg2011": 0.6,
+    "E_coc_end": 1884.44,
+    "E_injected": 2000.0,
+    "theta_c_tr_max_deg": 89.2969
+  }
+}
