@@ -1,0 +1,121 @@
+{
+  "provenance": "Secondary vector-digitized data from Bos et al. (2025) arXiv:2508.15349v1 (PipePoole.pdf and VirkPrandtlLog.pdf), NOT primary raw experimental tables.",
+  "main_pdf_p7_magenta_circles": 183,
+  "PipePoole": {
+    "calib": {
+      "x_a": 82.98196775301939,
+      "x_b": -15.000273205382953,
+      "x_max_resid_pt": 0.02621186182625479,
+      "x_rms_resid_pt": 0.014553673108572432,
+      "x_max_rel_err": 0.0007275917671017851,
+      "y_a": -1.776428658621656,
+      "y_b": 134.00000000000017,
+      "y_max_resid_pt": 0.02142987932487017,
+      "y_rms_resid_pt": 0.013363877712203254,
+      "y_max_abs_err": 0.012063461834426192,
+      "quant_pt": 0.05,
+      "dx_rel_per_0.05pt": 0.0013883637606033616,
+      "dy_abs_per_0.05pt": 0.028146359696085612
+    },
+    "curve_audit": {
+      "Virk_11.7_ln_m17.0": {
+        "n_vertices": 99,
+        "y_range": [
+          5.277757285307405,
+          1000.1211800085472
+        ],
+        "max_abs_U": 0.021502396244172495,
+        "rms_U": 0.009664930708808127,
+        "max_abs_pt": 0.03819747291718668
+      },
+      "Newt_2.5_ln_p5.0": {
+        "n_vertices": 99,
+        "y_range": [
+          5.277757285307405,
+          1000.1211800085472
+        ],
+        "max_abs_U": 0.015276599402884727,
+        "rms_U": 0.008071393417324164,
+        "max_abs_pt": 0.02713778898556691
+      },
+      "Theory_Bos_eq26_U0_3.5": {
+        "n_vertices": 68,
+        "y_range": [
+          10.576018876986916,
+          381.84712388324715
+        ],
+        "mean_bias_U": 7.1418237593223,
+        "max_abs_U": 7.195581095422298,
+        "rms_U": 7.1418537360042595
+      },
+      "Theory_Bos_no_minus1_U0_3.5": {
+        "n_vertices": 68,
+        "y_range": [
+          10.576018876986916,
+          381.84712388324715
+        ],
+        "mean_bias_U": -0.02150002291265812,
+        "max_abs_U": 0.05827474710836711,
+        "rms_U": 0.029840044282024178,
+        "max_abs_pt": 0.10352093083723281
+      }
+    },
+    "n_raw": 37,
+    "n_unique": 36,
+    "n_extra_duplicate_circles": 1,
+    "n_consecutive_identical_in_draw_order": 1
+  },
+  "VirkPrandtlLog": {
+    "calib": {
+      "x_a": 95.4701899189007,
+      "x_b": -147.9327660287962,
+      "x_max_resid_pt": 0.025789432741419205,
+      "x_rms_resid_pt": 0.013661878340716978,
+      "x_max_rel_err": 0.00062180560634161,
+      "y_a": -156.21934587175036,
+      "y_b": 275.0607702080062,
+      "y_max_resid_pt": 0.014719903489549324,
+      "y_rms_resid_pt": 0.010820662397202906,
+      "y_max_rel_err": 0.00021698661761195836,
+      "quant_pt": 0.05,
+      "dx_rel_per_0.05pt": 0.0012066457697534894,
+      "dy_rel_per_0.05pt": 0.0007372434440713338
+    },
+    "curve_audit": {
+      "Virk_19_log10_m32.4": {
+        "n_vertices": 64,
+        "x_range": [
+          210.40582026403024,
+          3941.9071637631187
+        ],
+        "max_abs_finv": 0.014136419202070982,
+        "rms_finv": 0.006718159805655267,
+        "max_abs_pt": 0.056867763023069125
+      },
+      "Newt_4_log10_m0.4": {
+        "n_vertices": 64,
+        "x_range": [
+          210.40582026403024,
+          3941.9071637631187
+        ],
+        "max_abs_finv": 0.007073987302918638,
+        "rms_finv": 0.003613363042838379,
+        "max_abs_pt": 0.041184630939162116
+      },
+      "Theory_Bos_eq33_G0.348_U0_5.6": {
+        "n_vertices": 64,
+        "x_range": [
+          210.40582026403024,
+          3941.9071637631187
+        ],
+        "max_abs_finv": 0.034826994168440706,
+        "rms_finv": 0.015382725242851279,
+        "max_abs_pt": 0.06734704004289134
+      }
+    },
+    "n_raw": 144,
+    "n_unique": 93,
+    "n_extra_duplicate_circles": 51,
+    "n_consecutive_identical_in_draw_order": 51
+  }
+}

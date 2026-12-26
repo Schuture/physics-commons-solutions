@@ -1,0 +1,58 @@
+{
+  "mmb_lin_profile_verified": true,
+  "Xi_max_exact": "Re_tau/(sqrt(R_alpha + 1) + 1)**2",
+  "Xi_max_Ra11_Ret310": 15.55584296375696,
+  "Y_star_Ra11": 0.22400923773979586,
+  "serafini_eq10_extra_factor_verified": true,
+  "serafini_eq10_implied_mu_delta_ratio": "mu_eff(delta)/mu_0 = 1 (instead of 1 + alpha*delta)",
+  "virk_shifted_visc_intercept": -17.07718944910341,
+  "class1_C_pipe": "(-11*R_alpha**3/6 + R_alpha**2*(6*(R_alpha + 1)*log(R_alpha + 1) - 15)/6 - R_alpha + (R_alpha + 1)*(2*R_alpha + 1)*log(R_alpha + 1))/R_alpha**4",
+  "class1_C_chan": "(-3*R_alpha**2/2 + R_alpha*((R_alpha + 1)*log(R_alpha + 1) - 1) + (R_alpha + 1)*log(R_alpha + 1))/R_alpha**3",
+  "class1_C_pipe_Ra11": 0.10520128571593455,
+  "class1_C_chan_Ra11": 0.12421228968405112,
+  "class1_fReb_pipe_lam": 16.0,
+  "class1_fReb_pipe_Ra11": 38.022348992966066,
+  "class1_fRe2h_chan_lam": 12.0,
+  "class1_fReDh_chan_lam": 24.0,
+  "class1_fReDh_chan_Ra11": 64.40586531613708,
+  "class1_I_p": "R_alpha**2*log(R_alpha + 1)/2 - 3*R_alpha**2/4 + R_alpha*log(R_alpha + 1) - R_alpha/2 + log(R_alpha + 1)/2",
+  "class1_C_pipe_clean": "-11*R_alpha**3/6 + R_alpha**2*((R_alpha + 1)*log(R_alpha + 1) - 5/2) - R_alpha + (R_alpha + 1)*(2*R_alpha + 1)*log(R_alpha + 1)",
+  "class1_C_chan_clean": "-3*R_alpha**2/2 + R_alpha*((R_alpha + 1)*log(R_alpha + 1) - 1) + (R_alpha + 1)*log(R_alpha + 1)",
+  "class1_C_pipe_hand_diff_zero": true,
+  "class2_shifted_pipe_finv_rem": "3*sqrt(2)*d_sym**2/(4*Re_tau) - sqrt(2)*d_sym**3/(4*Re_tau**2) + sqrt(2)*d_sym**4/(24*Re_tau**3)",
+  "class2_shifted_chan_finv_rem": "sqrt(2)*d_sym**2/(2*Re_tau) - sqrt(2)*d_sym**3/(12*Re_tau**2)",
+  "class2_shifted_pipe_lead_coeff_d11p7": 145.19377091493973,
+  "class2_shifted_chan_lead_coeff_d11p7": 96.79584727662647,
+  "class2_pipe_chan_offset_pure_log": 4.136574669941303,
+  "class2_pipe_chan_offset_1mY": 2.757716446627535,
+  "class2_virk_slope_19": 19.04963034212722,
+  "class2_virk_intercept_nowake": -33.032304498931715,
+  "class2_virk_intercept_with_1mY": -35.79002094555925,
+  "class2_sublayer_coeff_over_Ret": 96.79584727662649,
+  "class2b_a1_verified": true,
+  "class3_pipe_mmb_factor": "3/(Gamma + 3)",
+  "class3_chan_mmb_factor": "2/(Gamma + 2)",
+  "class3_pipe_mmb_factor_G0348": 0.8960573476702509,
+  "class3_chan_mmb_factor_G0348": 0.8517887563884157,
+  "class3_chan_over_pipe_pure_G0348": 1.174,
+  "class3_chan_over_pipe_mmb_G0348": 1.1159999999999999,
+  "class3_f_Reb_exp_G0348": -0.5163204747774481,
+  "class2_plateau_Re_tau_reqs": {
+    "0.1": {
+      "Re_tau_exists": 4211.999999999999,
+      "Re_tau_1_decade": 12741.299999999997
+    },
+    "0.05": {
+      "Re_tau_exists": 17783.999999999996,
+      "Re_tau_1_decade": 53796.59999999998
+    },
+    "0.02": {
+      "Re_tau_exists": 114659.99999999999,
+      "Re_tau_1_decade": 346846.5
+    },
+    "0.01": {
+      "Re_tau_exists": 463319.99999999994,
+      "Re_tau_1_decade": 1401543.0
+    }
+  }
+}
