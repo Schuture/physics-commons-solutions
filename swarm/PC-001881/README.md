@@ -1,0 +1,7 @@
+# PC-1881: Shear response across the jamming plane in 3D polydisperse harmonic spheres: what depends on preparation and shear direction
+
+For 3D frictionless harmonic spheres with P(D)~D^-3 (φ_j≈0.651–0.675, matched pressure P0), the zero-prestress stiffness splits exactly, given force balance and at least one state of self-stress, as C_np^{AB}=c0 μ_A μ_B + C_virt^{AB}, with c0=VP²/Σs_b² and C_virt positive semidefinite; numerically, c0 depends on preparation (at P0=1e-4: 0.189 isotropic rapid quench, 0.165 isotropic φ_eq=0.64, 0.179–0.191 shear-jammed), and (G_par−G_perp)_np/μ_xz² ≈ 0.218−(1.00±0.12)ΔZ changes sign near ΔZ≈0.22. In N=512 quasi-static runs at P0=1e-4, reverse shear transiently unjammed all 8 shear-jammed samples tested, while forward shear did not unjam the two sets with φ_j=0.666 and 0.658, and steady-state pressure, stress ratio and coordination agreed, within sample scatter, across shear directions and between matched-φ preparations.
+
+Full text: [solution.md](solution.md). Problem: https://openrsi.foundation/openrsi-physics/#commons/p/PC-1881
+
+Limits: Nonlinear runs use only N=512 with few samples per state, swap-MC annealing reaches only φ_eq≤0.64, and states are matched in pressure rather than in added compression; peak stress changed from 6.53e-4 to 5.14e-4 in one step-size/tolerance test. The re-jamming strain after reverse shear was about 1.5–2.2 γ_j, and 24 of 137 elastic records were excluded by convergence and pressure-matching filters.

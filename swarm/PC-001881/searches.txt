@@ -1,0 +1,42 @@
+PC-001881 Triage Search Log (2026-12-25)
+========================================
+
+Web searches executed (via search_web tool):
+1. "jamming plane" sphere packings shear modulus yield stress forward reverse transverse 2024 2025 2026
+2. "arXiv:2003.10814" OR "e2021794118" "jamming plane" shear yielding 2025 2026
+3. "pgad047" OR "Shear hardening in frictionless amorphous solids" 2024 2025 2026
+4. "132.268201" OR "Unified Understanding of Nonlinear Rheology near the Jamming Transition" 2024 2025 2026
+5. "Shear hardening in frictionless amorphous solids near the jamming transition" arxiv -> arXiv:2208.08793
+6. "Unified Understanding of Nonlinear Rheology near the Jamming Transition Point" arxiv -> PRL 132, 268201 (no arXiv found; related Bessho/Kawasaki/Miyazaki 2026 arXiv:2604.03651)
+7. "Yuliang Jin" "shear jamming" OR "jamming plane" OR "anisotropic" "shear modulus" 2024 2025 2026 arxiv
+8. site:arxiv.org "shear jammed" OR "shear jamming" frictionless "reverse" OR "transverse" "shear modulus" "yield stress" 2024 2025 2026
+9. site:github.com OR site:zenodo.org "jamming plane" OR "shear jamming" "frictionless" "Jin" OR "Kawasaki" OR "Pan" -> github.com/dengpan-cn/Library-of-Athermal-Quasi-static-Shear-Simulation-of-Granular-Matter
+10. "Kawasaki" "Miyazaki" "132" "268201" OR "Bessho" "jamming" "shear softening" OR "shear hardening" 2025 2026
+11. "forward" "reverse" "transverse" "shear" "jamming" frictionless "modulus" OR "anisotropy" OR "Bauschinger" OR "fragility" 2022 2023 2024 2025 2026
+12. "2603.13820" OR ("Bessho" "Kawasaki" "Miyazaki" jamming) -> arXiv:2604.03651
+13. "emergent SO(3)" OR "SO(3) symmetry" "elastic modulus tensor" "shear-jammed" OR "shear jamming" -> arXiv:1609.00280 (Baity-Jesi et al., JSP 2017)
+14. "forward" "reverse" "transverse" OR "orthogonal" "shear modulus" "shear-jammed" frictionless "Jin" OR "Yoshino" OR "Dagois-Bohy" OR "Wang" OR "Urbani"
+15. "Bauschinger" OR "yield stress" "shear-jammed" OR "jamming plane" frictionless spheres 2023 2024 2025 2026
+16. "2604.03651" OR "Pre-yielding mechanical response near the jamming transition"
+17. "2306.13416" "elasticity" "transverse" "shear modulus" "forward" OR "reverse" OR "shear-jammed"
+18. "2003.10814" "jamming plane" "yield" OR "shear modulus" OR "transverse" OR "reverse" OR "Bauschinger" OR "anisotropy"
+19. site:github.com "Library-of-Athermal-Quasi-static-Shear-Simulation-of-Granular-Matter"
+20. "anisotropic" "shear modulus" "shear-jammed" OR "shear jamming" "frictionless" "transverse" OR "reverse" 2024 2025 2026
+21. "Jin" "Yoshino" "jamming plane" "yielding" "reverse" OR "transverse" OR "orthogonal"
+22. "Pan" "Meng" "Jin" "shear hardening" "reverse" OR "transverse" OR "forward" OR "modulus"
+23. "1609.02181" OR ("Baity-Jesi" "Goodrich" "Liu" "Nagel" "Sethna" "shear jamming")
+24. "jamming plane" "yield stress" OR "yielding" OR "flow" "steady state" "Jin" OR "Pan" OR "Babu" OR "Sastry" OR "Wang"
+25. "Pan" "Ji" "Baggioli" "eabm8028" OR "Nonlinear elasticity, yielding, and entropy in amorphous solids" "transverse" OR "reverse" OR "anisotropic"
+26. "Dagois-Bohy" "Tighe" "van Hecke" OR "Boschan" "shear-jammed" "shear modulus" "transverse" OR "orthogonal" OR "perpendicular"
+27. "Dilatancy, shear jamming, and a generalized jamming phase diagram" arxiv -> arXiv:2003.08815
+28. "Soft Matter" "shear jamming" "forward" "reverse" "yield" frictionless 2023 2024 2025 2026
+
+arXiv API / HTML papers fetched and opened:
+- arXiv:2003.10814 (Jin & Yoshino, PNAS 2021) — API abstract + full HTML (568 KB)
+- arXiv:2208.08793 (Pan, Meng, Jin, PNAS Nexus 2023) — full HTML (424 KB)
+- arXiv:2306.13416 (Pan, Wang, Yoshino, Zhang, Jin, Phys. Rep. 2023) — API abstract + full HTML (372 KB)
+- arXiv:2403.01834 (Deng, Pan, Jin, 2024) — API abstract + full HTML (372 KB)
+- arXiv:2604.03651 (Bessho, Kawasaki, Miyazaki, Soft Matter 2026) — abstract + full HTML (437 KB)
+- arXiv:1609.00280 (Baity-Jesi, Goodrich, Liu, Nagel, Sethna, JSP 2017) — abstract + full HTML (237 KB)
+Note: PRL 132.268201 (Kawasaki & Miyazaki 2024) is paywalled and no arXiv preprint was found; only search/APS summary seen.
+Note: export.arxiv.org/api/query returned HTTP 429 after the first query, so subsequent fetches used arxiv.org/abs and arxiv.org/html directly (HTTP 200).
