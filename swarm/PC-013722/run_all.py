@@ -2,10 +2,10 @@
 
 Usage:
     OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 NUMEXPR_NUM_THREADS=1 \
-    python3 submission/PC-013722/run_all.py
+    python3 run_all.py
 
-Outputs (all in submission/PC-013722/outputs/ and figures/):
-  - summary.json                 (all main numbers, benchmarks, convergence, sensitivity)
+Outputs (all in outputs/ and figures/):
+  - summary.json                 (all main numbers, controlled dilute splits, convergence, sensitivity)
   - chang_refsdal_convergence.csv
   - conditional_vs_mu_galaxy.csv
   - conditional_vs_mu_cluster.csv
@@ -15,6 +15,8 @@ Outputs (all in submission/PC-013722/outputs/ and figures/):
   - sensitivity_table.csv
   - mass_sheet_sensitivity.csv
   - asymptotic_3img_check.csv
+  - three_image_corner_check.csv
+  - three_image_box_sensitivity.csv
   - embedded_binary_check.json
   - figures/fig1_conditional_vs_mu.png
   - figures/fig2_gw231123_prior_odds_vs_mu.png
@@ -66,68 +68,124 @@ def main():
     bounds = po.load_pbh_bh_bounds()
 
     # 1. Exact Chang-Refsdal grid across log-spaced mu_macro in [2.2, 1000]
-    print("[2/7] Generating exact Chang-Refsdal cross-section grid (N=400x400, 18 mu points)...")
-    mu_grid = np.array([2.2, 2.6, 3.2, 4.0, 5.0, 7.0, 10.0, 15.0, 22.0, 32.0, 48.0, 75.0, 100.0, 150.0, 220.0, 320.0, 550.0, 1000.0])
-    cr_data = cr.generate_cr_grid(mu_grid, N1=400, N2=400, n_bins=72)
+    # Include exact kappa_*|mu| = 1 boundaries: mu = 1/0.15 = 6.6667 (galaxy) and mu = 100 (cluster)!
+    print("[2/7] Generating exact Chang-Refsdal cross-section grid (N=600x600, smooth sinh quadrature, 19 mu points)...")
+    mu_grid = np.array([
+        2.2, 2.6, 3.2, 4.0, 5.0, 1.0 / 0.15, 7.0, 10.0, 15.0, 22.0,
+        32.0, 48.0, 75.0, 100.0, 150.0, 220.0, 320.0, 550.0, 1000.0
+    ])
+    cr_data = cr.generate_cr_grid(mu_grid, N1=600, N2=600, n_bins=72, use_sinh=True)
 
-    # 2. Grid & domain convergence table (INCLUDING finer N=1200x1200 beyond relied-upon N=400!)
-    print("[3/7] Running Chang-Refsdal grid/domain convergence and asymptotic 3-image sliver check...")
+    # 2. Grid & domain convergence table (INCLUDING high-mu=100, 320 checks & finer N=1200x1200!)
+    print("[3/7] Running Chang-Refsdal convergence, exact 3-image corner, and rounding-box checks...")
     bins_conv = np.geomspace(1e-2, 300.0, 73)
+    m_grid_conv = np.geomspace(0.08, 30.0, 120)
+    df_star_conv = po.chabrier_remnant_mass_pdf(m_grid_conv, f_rem_mass=0.20, m_bh_max=27.0)
+    lb_c = np.log10(bins_conv)
+    dl_c = np.diff(lb_c)
+    T_ms_c = cp.T_E_1MSUN * 1e3 * 2.0 * m_grid_conv  # z_L = 1.0 diagnostic
     conv_rows = []
-    for br, mu_c in [('I', 30.0), ('I', 75.0), ('II', 30.0)]:
+    for br, mu_c in [('I', 30.0), ('I', 75.0), ('I', 100.0), ('I', 320.0), ('II', 30.0)]:
         k = 0.5 * (1.0 - 1.0 / mu_c) if br == 'I' else 0.5 * (1.0 + 1.0 / mu_c)
         a = 1.0 - 2.0 * k
         y1m = 3.5 if br == 'I' else max(4.0, 2.5 / np.sqrt(abs(a)) + 1.5)
         y2m = max(4.0, 2.5 / np.sqrt(abs(a)) + 1.5) if br == 'I' else 3.5
-        for N in [100, 200, 400, 800, 1200]:
-            r = cr.compute_cr_catalog(a, 1.0, y1m, y2m, N, N, bins_conv, use_bl_y1=(br == 'I'))
+        for N in [150, 300, 600, 1200]:
+            r = cr.compute_cr_catalog(a, 1.0, y1m, y2m, N, N, bins_conv, use_sinh=True)
+            A_m2 = po.integrate_binned_dphi_vec(r[2], lb_c, dl_c, 15.0 / T_ms_c, 28.0 / T_ms_c)
+            tau2 = (0.15 / np.pi) * mu_c * float(np.trapezoid(A_m2 * df_star_conv, np.log(m_grid_conv)))
+            A_m3 = po.integrate_binned_dphi_vec(r[5], lb_c, dl_c, 15.0 / T_ms_c, 28.0 / T_ms_c)
+            tau3 = (0.15 / np.pi) * mu_c * float(np.trapezoid(A_m3 * df_star_conv, np.log(m_grid_conv)))
             conv_rows.append({
                 'branch': br, 'mu_macro': mu_c, 'domain': '1x', 'N': N,
                 'A4': float(r[10]), 'A_2broad': float(r[0].sum()),
                 'A_2gw': float(r[2].sum()), 'A_2gw_sp': float(r[3].sum()),
                 'A_3any': float(r[4].sum()), 'A_3ssd': float(r[5].sum()),
                 'A_3full': float(r[6].sum()), 'max_r_ssd': float(r[13]),
+                'tau_2gw_stars_zL1': tau2, 'tau_3ssd_stars_zL1': tau3,
                 'A_3dss': float(r[11]), 'A_3dss_r': float(r[12]), 'max_r_dss': float(r[14]),
             })
-        # Doubled domain check at N=400
-        r2 = cr.compute_cr_catalog(a, 1.0, 2.0 * y1m, 2.0 * y2m, 400, 400, bins_conv, use_bl_y1=(br == 'I'))
+        # Doubled domain check at N=600
+        r2 = cr.compute_cr_catalog(a, 1.0, 2.0 * y1m, 2.0 * y2m, 600, 600, bins_conv, use_sinh=True)
+        A_m2 = po.integrate_binned_dphi_vec(r2[2], lb_c, dl_c, 15.0 / T_ms_c, 28.0 / T_ms_c)
+        tau2 = (0.15 / np.pi) * mu_c * float(np.trapezoid(A_m2 * df_star_conv, np.log(m_grid_conv)))
+        A_m3 = po.integrate_binned_dphi_vec(r2[5], lb_c, dl_c, 15.0 / T_ms_c, 28.0 / T_ms_c)
+        tau3 = (0.15 / np.pi) * mu_c * float(np.trapezoid(A_m3 * df_star_conv, np.log(m_grid_conv)))
         conv_rows.append({
-            'branch': br, 'mu_macro': mu_c, 'domain': '2x', 'N': 400,
+            'branch': br, 'mu_macro': mu_c, 'domain': '2x', 'N': 600,
             'A4': float(r2[10]), 'A_2broad': float(r2[0].sum()),
             'A_2gw': float(r2[2].sum()), 'A_2gw_sp': float(r2[3].sum()),
             'A_3any': float(r2[4].sum()), 'A_3ssd': float(r2[5].sum()),
             'A_3full': float(r2[6].sum()), 'max_r_ssd': float(r2[13]),
+            'tau_2gw_stars_zL1': tau2, 'tau_3ssd_stars_zL1': tau3,
             'A_3dss': float(r2[11]), 'A_3dss_r': float(r2[12]), 'max_r_dss': float(r2[14]),
         })
     write_csv(os.path.join(OUT_DIR, 'chang_refsdal_convergence.csv'), conv_rows)
 
-    # Ultra-fine boundary-layer scan near a/b = 0.0134 (mu_macro ~ 75) for the exact 3-image sliver!
+    # Exact closed-form 3-image corner verification, rounding sensitivity, erratum check, and off-axis check
+    corner_rows = []
+    for label, m21, m31 in [
+        ('NRSur_exact_corner',     0.490, 0.0100),
+        ('NRSur_mu21_0p495_edge',  0.495, 0.0100),
+        ('NRSur_mu31_0p0095_edge', 0.490, 0.0095),
+        ('NRSur_round_2dec_edge',  0.495, 0.0050),
+        ('NRSur_mu21_0p500_edge',  0.500, 0.0100),
+        ('XPNR_mu21_0p520_edge',   0.520, 0.0100),
+        ('Relaxed_corner',         0.520, 0.0050),
+        ('NRSur_median',           0.270, 0.0400),
+    ]:
+        c = cr.exact_type1_corner(m21, m31)
+        corner_rows.append({
+            'case': label, 'y2': 0.0, 'a_over_b': c['a_over_b'], 'mu_SIS': 1.0 / c['a_over_b'],
+            'y1': c['y1'], 'mu21': c['mu21'], 'mu31': c['mu31'],
+            'dphi21': c['dphi21'], 'dphi32': c['dphi32'], 'r': c['r'],
+        })
+    # Erratum check at previously misquoted a/b = 0.013167 with mu21 = 0.49 on y2 = 0:
+    _, c_err = cr.find_y1_for_mu21_y2zero(0.013167, 0.49)
+    corner_rows.append({
+        'case': 'erratum_check_ab_0p013167', 'y2': 0.0, 'a_over_b': c_err['a_over_b'],
+        'mu_SIS': 1.0 / c_err['a_over_b'], 'y1': c_err['y1'], 'mu21': c_err['mu21'],
+        'mu31': c_err['mu31'], 'dphi21': c_err['dphi21'], 'dphi32': c_err['dphi32'], 'r': c_err['r'],
+    })
+    # Off-axis y2 > 0 check keeping (mu21, mu31) = (0.49, 0.01) exact:
+    for row_oa in cr.check_off_axis_corner(0.49, 0.01, y2_vals=(1e-3, 1e-2, 5e-2, 0.1, 0.2, 0.5)):
+        corner_rows.append({
+            'case': f"off_axis_y2_{row_oa['y2']:.4g}", 'y2': row_oa['y2'],
+            'a_over_b': row_oa['a_over_b'], 'mu_SIS': row_oa['mu_SIS'],
+            'y1': row_oa['y1'], 'mu21': row_oa['mu21'], 'mu31': row_oa['mu31'],
+            'dphi21': row_oa['dphi21'], 'dphi32': row_oa['dphi32'], 'r': row_oa['r'],
+        })
+    r1_thresholds = cr.find_r1_thresholds()
+    write_csv(os.path.join(OUT_DIR, 'three_image_corner_check.csv'), corner_rows)
+
+    # Ultra-fine smooth sinh-coordinate scan near a/b = 0.01332 (mu_macro ~ 75.1) for exact vs rounding vs relaxed boxes
     asymp_rows = []
-    for a_t in [0.10, 0.05, 0.03, 0.02, 0.015, 0.0134, 0.012, 0.010, 0.007, 0.003, 0.001]:
-        r_ex = cr.compute_cr_catalog(a_t, 1.0, 0.5, 2.5, 1000, 800, bins_conv,
+    for a_t in [0.10, 0.05, 0.03, 0.02, 0.015, 0.01332, 0.012, 0.010, 0.007, 0.003, 0.001]:
+        y2_scan = max(4.0, 2.5 / np.sqrt(a_t) + 1.5)
+        r_ex = cr.compute_cr_catalog(a_t, 1.0, 3.5, y2_scan, 900, 900, bins_conv,
                                      m21_lo=0.12, m21_hi=0.49, m31_lo=0.01, m31_hi=0.09, r_lo=1.0, r_hi=3.0,
-                                     use_bl_y1=True, s1max=2.0)
-        r_rl = cr.compute_cr_catalog(a_t, 1.0, 0.5, 2.5, 800, 600, bins_conv,
+                                     use_sinh=True)
+        r_ed = cr.compute_cr_catalog(a_t, 1.0, 3.5, y2_scan, 800, 800, bins_conv,
+                                     m21_lo=0.12, m21_hi=0.495, m31_lo=0.01, m31_hi=0.09, r_lo=1.0, r_hi=3.0,
+                                     use_sinh=True)
+        r_rl = cr.compute_cr_catalog(a_t, 1.0, 3.5, y2_scan, 800, 800, bins_conv,
                                      m21_lo=0.10, m21_hi=0.52, m31_lo=0.005, m31_hi=0.10, r_lo=1.0, r_hi=3.0,
-                                     use_bl_y1=True, s1max=2.0)
-        # Note y2max=2.5 verified for a_t >= 0.003; also compute y2max=10 for a_t=0.001
-        if a_t <= 0.0015:
-            r_ex = cr.compute_cr_catalog(a_t, 1.0, 0.5, 10.0, 1000, 800, bins_conv,
-                                         m21_lo=0.12, m21_hi=0.49, m31_lo=0.01, m31_hi=0.09, r_lo=1.0, r_hi=3.0,
-                                         use_bl_y1=True, s1max=2.0)
-            r_rl = cr.compute_cr_catalog(a_t, 1.0, 0.5, 10.0, 800, 600, bins_conv,
-                                         m21_lo=0.10, m21_hi=0.52, m31_lo=0.005, m31_hi=0.10, r_lo=1.0, r_hi=3.0,
-                                         use_bl_y1=True, s1max=2.0)
+                                     use_sinh=True)
         asymp_rows.append({
             'a_over_b': a_t, 'mu_SIS': 1.0 / a_t,
             'A_3ssd_NRSur90': float(r_ex[5].sum()),
             'A_3full_NRSur90': float(r_ex[6].sum()),
             'max_r_NRSur90': float(r_ex[13]),
+            'A_3full_mu21_0p495': float(r_ed[6].sum()),
+            'max_r_mu21_0p495': float(r_ed[13]),
             'A_3ssd_relaxed': float(r_rl[5].sum()),
             'A_3full_relaxed': float(r_rl[6].sum()),
             'max_r_relaxed': float(r_rl[13]),
         })
     write_csv(os.path.join(OUT_DIR, 'asymptotic_3img_check.csv'), asymp_rows)
+
+    box_sens_rows = po.compute_three_image_box_sensitivity(bounds, pop, gal, cl, N1=600, N2=500)
+    write_csv(os.path.join(OUT_DIR, 'three_image_box_sensitivity.csv'), box_sens_rows)
 
     # 3. Conditional tables vs mu_macro (galaxy & cluster)
     print("[4/7] Computing conditional probabilities vs mu_macro (galaxy & cluster)...")
@@ -169,14 +227,17 @@ def main():
         })
     write_csv(os.path.join(OUT_DIR, 'mc_convergence.csv'), mc_conv_rows)
 
-    # Save gw231123 differential vs mu table
+    # Save gw231123 differential vs mu table (including kappa_*|mu| and controlled-dilute flag)
     gw_mu_rows = []
     for env in ('galaxy', 'cluster'):
         for br in ('I', 'II'):
             d = main_res['environments'][env]['gw231123'][br]
             for im, mu_m in enumerate(d['mu_grid']):
+                ksmu = d['kappa_star_mu'][im]
                 gw_mu_rows.append({
                     'env': env, 'branch': br, 'mu_macro': mu_m,
+                    'kappa_star_mu': ksmu,
+                    'in_controlled_dilute': bool(ksmu <= 1.0 + 1e-9),
                     'z_S': d['z_S'][im], 'm1_src': d['m1_src'][im], 'm2_src': d['m2_src'][im],
                     'source_ratio': d['source_ratio'][im],
                     'source_mass_fac': d['source_mass_fac'][im],
@@ -229,6 +290,12 @@ def main():
                 z_L=0.5, grid_n=120, r_pad_sigma=4.0, max_stars=3000, seed=1000 + int(mu_m)
             )
             sf_rows.append(dict(label=f'gal_k0.15_{br}', **r))
+    # Dedicated GW231123-peak redshift check at mu=100, <z_L>=1.274 (corresponding to z_S=4.28), n_real=300
+    r_peak = sf.simulate_stellar_field(
+        100.0, 'I', 0.15, n_real=300, mass_mode='chabrier_rem', m_bh_max=27.0,
+        z_L=1.274, grid_n=120, r_pad_sigma=4.0, max_stars=3000, seed=1127
+    )
+    sf_rows.append(dict(label='gal_k0.15_I_zL1p27', **r_peak))
     # Cluster stellar field (kappa_*=0.01)
     for mu_m in [10.0, 30.0, 100.0, 300.0]:
         r = sf.simulate_stellar_field(
@@ -307,13 +374,18 @@ def main():
         'event_prior_odds': {
             env: main_res['environments'][env]['event_prior_odds'] for env in ('galaxy', 'cluster')
         },
+        'event_prior_odds_controlled_dilute': {
+            env: main_res['environments'][env]['event_prior_odds_ctrl'] for env in ('galaxy', 'cluster')
+        },
         'P_cond_SL_det': {
             env: main_res['environments'][env]['P_cond_SL_det'] for env in ('galaxy', 'cluster')
         },
         'gw231123_marginal_prior_odds': {
             env: {
                 br: {
+                    'mu_cut_controlled_dilute': main_res['environments'][env]['gw231123'][br]['mu_cut_controlled_dilute'],
                     'Pi_SL_only_total': main_res['environments'][env]['gw231123'][br]['Pi_SL_only_total'],
+                    'Pi_SL_only_ctrl': main_res['environments'][env]['gw231123'][br]['Pi_SL_only_ctrl'],
                     'configs': {
                         cfg: {k: v for k, v in vals.items() if not isinstance(v, list)}
                         for cfg, vals in main_res['environments'][env]['gw231123'][br]['configs'].items()
@@ -323,6 +395,8 @@ def main():
             }
             for env in ('galaxy', 'cluster')
         },
+        'three_image_r1_thresholds': r1_thresholds,
+        'three_image_box_sensitivity': box_sens_rows,
         'embedded_binary_check': bin_res,
     }
     with open(os.path.join(OUT_DIR, 'summary.json'), 'w') as fp:
@@ -334,51 +408,61 @@ def main():
 
 
 def _make_figures(cond_gal, cond_cl, main_res, sf_rows, asymp_rows):
-    # Fig 1: Conditional probability P(C | SL, mu_macro) vs mu_macro (galaxy & cluster, Type I & II)
+    # Fig 1: Formal dilute-limit conditional probability P(C | SL, mu_macro) vs mu_macro
     fig, axes = plt.subplots(1, 2, figsize=(11.5, 4.6), sharey=True)
-    for ax, cond, title in [(axes[0], cond_gal, r'Galaxy SIS ($\kappa_* = 0.15$)'),
-                            (axes[1], cond_cl, r'Cluster NFW ($\kappa_* = 0.01$)')]:
+    for ax, cond, title, mu_cut in [
+        (axes[0], cond_gal, r'Galaxy SIS ($\kappa_* = 0.15$; controlled $\mu \leq 6.7$)', 1.0 / 0.15),
+        (axes[1], cond_cl, r'Cluster NFW ($\kappa_* = 0.01$; controlled $\mu \leq 100$)', 100.0),
+    ]:
         mu_I = [r['mu_macro'] for r in cond['I']]
+        ax.axvspan(mu_cut, 1000.0, color='0.90', alpha=0.65, label=r'Extrapolated ($\kappa_*|\mu|>1$)')
+        ax.axvline(mu_cut, color='0.35', ls='--', lw=1.2)
         ax.loglog(mu_I, [max(r['star_p_2_broad'], 1e-12) for r in cond['I']], '-', lw=2, label=r'Stars+rem, 2-img broad (Type I)')
         ax.loglog(mu_I, [max(r['star_p_2_gw'], 1e-12) for r in cond['I']], '--', lw=2, label=r'Stars+rem, 2-img GW231123 (I)')
         ax.loglog(mu_I, [max(r['star_p_2_gw'], 1e-12) for r in cond['II']], ':', lw=2, label=r'Stars+rem, 2-img GW231123 (II)')
         ax.loglog(mu_I, [max(r['pbh_cons_p_2_gw'], 1e-12) for r in cond['I']], '-.', lw=1.8, label=r'PBH ($f_{\rm PBH}$ cons, opt $M$, I)')
-        ax.loglog(mu_I, [max(r['bh_all_p_2_gw'], 1e-12) for r in cond['I']], '-', lw=1.5, alpha=0.8, label=r'BH ($f_{\rm BH}$ upper, opt $M$, I)')
+        ax.loglog(mu_I, [max(r['bh_all_p_2_gw'], 1e-12) for r in cond['I']], '-', lw=1.5, alpha=0.85, label=r'BH ($f_{\rm BH}$ all, opt $M$, I)')
         ax.loglog(mu_I, [max(r['imbh_gc_p_2_gw'], 1e-12) for r in cond['I']], '--', lw=1.3, alpha=0.8, label=r'IMBH-GC ($f=2\times10^{-7}$, I)')
-        ax.loglog(mu_I, [max(r['star_p_3_ssd'], 1e-12) for r in cond['I']], '-', lw=1.2, color='k', alpha=0.7, label=r'Stars+rem, 3-img SSD any $r$ (I)')
+        ax.loglog(mu_I, [max(r['star_p_3_ssd'], 1e-12) for r in cond['I']], '-', lw=1.2, color='k', alpha=0.75, label=r'Stars+rem, 3-img SSD any $r$ (I)')
         ax.set_xlabel(r'$|\mu_{\rm macro}|$')
         ax.set_title(title)
         ax.set_ylim(1e-10, 2.0)
+        ax.set_xlim(2.0, 1000.0)
         ax.grid(True, which='both', alpha=0.25)
-    axes[0].set_ylabel(r'Dilute-limit $P(\mathcal{C}\mid{\rm SL}, \mu_{\rm macro})$')
-    axes[1].legend(fontsize=7.5, loc='lower right')
+    axes[0].set_ylabel(r'Formal dilute-limit $P(\mathcal{C}\mid{\rm SL}, \mu_{\rm macro})$')
+    axes[1].legend(fontsize=7.2, loc='lower right')
     fig.tight_layout()
     fig.savefig(os.path.join(FIG_DIR, 'fig1_conditional_vs_mu.png'), dpi=160)
     plt.close(fig)
 
-    # Fig 2: Differential GW231123 prior odds d(Pi)/d(log10 mu_macro)
+    # Fig 2: Differential GW231123 formal dilute-limit integrand d(Pi)/d(log10 mu_macro)
     fig, axes = plt.subplots(1, 2, figsize=(11.5, 4.6), sharey=True)
-    for ax, env, title in [(axes[0], 'galaxy', r'Galaxy macro-lens ($\kappa_* = 0.15$)'),
-                           (axes[1], 'cluster', r'Cluster macro-lens ($\kappa_* = 0.01$)')]:
+    for ax, env, title, mu_cut in [
+        (axes[0], 'galaxy', r'Galaxy macro-lens ($\kappa_* = 0.15$; controlled $\mu \leq 6.7$)', 1.0 / 0.15),
+        (axes[1], 'cluster', r'Cluster macro-lens ($\kappa_* = 0.01$; controlled $\mu \leq 100$)', 100.0),
+    ]:
         gI = main_res['environments'][env]['gw231123']['I']
         gII = main_res['environments'][env]['gw231123']['II']
         mu = np.array(gI['mu_grid'])
+        ax.axvspan(mu_cut, 1000.0, color='0.90', alpha=0.65, label=r'Extrapolated ($\kappa_*|\mu|>1$)')
+        ax.axvline(mu_cut, color='0.35', ls='--', lw=1.2)
         ax.loglog(mu, np.maximum(gI['Pi_SL_only_dlog10mu'], 1e-20), 'k--', lw=1.5, label='Macro SL only (no micro req.)')
         ax.loglog(mu, np.maximum(gI['configs']['2_gw']['stars_rem_dlog10mu'], 1e-20), '-', lw=2, label='Stars+rem, 2-img GW231123 (I)')
         ax.loglog(mu, np.maximum(gII['configs']['2_gw']['stars_rem_dlog10mu'], 1e-20), ':', lw=2, label='Stars+rem, 2-img GW231123 (II)')
         ax.loglog(mu, np.maximum(gI['configs']['2_gw']['pbh_strict_dlog10mu'], 1e-20), '-.', lw=1.8, label=r'PBH strict, 2-img GW231123 (I)')
-        ax.loglog(mu, np.maximum(gI['configs']['2_gw']['bh_all_dlog10mu'], 1e-20), '-', lw=1.6, alpha=0.85, label=r'BH upper, 2-img GW231123 (I)')
+        ax.loglog(mu, np.maximum(gI['configs']['2_gw']['bh_all_dlog10mu'], 1e-20), '-', lw=1.6, alpha=0.85, label=r'BH all, 2-img GW231123 (I)')
         ax.set_xlabel(r'$|\mu_{\rm macro}|$')
         ax.set_title(title)
         ax.set_ylim(1e-12, 1e1)
+        ax.set_xlim(2.0, 1000.0)
         ax.grid(True, which='both', alpha=0.25)
-    axes[0].set_ylabel(r'${\rm d}\Pi_{\rm GW231123} / {\rm d}\log_{10}\mu_{\rm macro}$')
-    axes[1].legend(fontsize=7.5, loc='best')
+    axes[0].set_ylabel(r'Formal dilute ${\rm d}\Pi_{\rm GW231123} / {\rm d}\log_{10}\mu_{\rm macro}$')
+    axes[1].legend(fontsize=7.2, loc='best')
     fig.tight_layout()
     fig.savefig(os.path.join(FIG_DIR, 'fig2_gw231123_prior_odds_vs_mu.png'), dpi=160)
     plt.close(fig)
 
-    # Fig 3: Multi-star time-delay spread & Chang-Refsdal 3-image ratio max_r
+    # Fig 3: Multi-star time-delay spread & Chang-Refsdal 3-image box sensitivity
     fig, axes = plt.subplots(1, 2, figsize=(11.5, 4.5))
     for lbl, ls, mk in [('gal_k0.15_I', '-', 'o'), ('gal_k0.15_II', '--', 's'),
                         ('cl_k0.01_I', '-.', '^'), ('gal_k0.15_mBH80_I', ':', 'D')]:
@@ -389,22 +473,34 @@ def _make_figures(cond_gal, cond_cl, main_res, sf_rows, asymp_rows):
             q95 = [r['dt_spread_q95_ms'] for r in sub]
             axes[0].loglog(mu, np.maximum(q50, 1e-3), ls, marker=mk, lw=1.8, label=f'{lbl} (med)')
             axes[0].loglog(mu, np.maximum(q95, 1e-3), ls, alpha=0.45, lw=1.1)
+    sub_pk = [r for r in sf_rows if r['label'] == 'gal_k0.15_I_zL1p27']
+    if sub_pk:
+        rpk = sub_pk[0]
+        axes[0].loglog([rpk['mu_macro']], [rpk['dt_spread_q50_ms']], '*', color='C3', ms=10, zorder=5,
+                       label=r'gal_I ($z_L=1.274$, med / 95th)')
+        axes[0].loglog([rpk['mu_macro']], [rpk['dt_spread_q95_ms']], '*', color='C3', ms=8, mfc='none', zorder=5)
     axes[0].axhspan(15.0, 28.0, color='gray', alpha=0.2, label=r'GW231123 $\Delta t_{21}$ (90% CI)')
     axes[0].set_xlabel(r'$|\mu_{\rm macro}|$')
     axes[0].set_ylabel(r'Bright-image time spread $\Delta t_{\rm spread}$ [ms]')
     axes[0].set_title('Multi-star field time spread (thin = 95th pct)')
-    axes[0].legend(fontsize=7.5)
+    axes[0].legend(fontsize=7.2)
     axes[0].grid(True, which='both', alpha=0.25)
 
     abs_v = [r['a_over_b'] for r in asymp_rows]
-    axes[1].semilogx(abs_v, [r['max_r_NRSur90'] for r in asymp_rows], 'o-', lw=2, label='NRSur 90% CI [0.12,0.49]x[0.01,0.09]')
+    axes[1].semilogx(abs_v, [r['max_r_NRSur90'] for r in asymp_rows], 'o-', lw=2, label='Exact box [0.12,0.49]x[0.01,0.09]')
+    axes[1].semilogx(abs_v, [r['max_r_mu21_0p495'] for r in asymp_rows], '^-', lw=1.6, label=r'+0.005 edge [0.12,0.495]x[0.01,0.09]')
     axes[1].semilogx(abs_v, [r['max_r_relaxed'] for r in asymp_rows], 's--', lw=1.8, label='Relaxed [0.10,0.52]x[0.005,0.10]')
+    axes[1].axhline(1.0, color='0.35', ls='-', lw=0.9, alpha=0.8)
     axes[1].axhspan(1.0, 3.0, color='C3', alpha=0.15, label=r'GW231123 $\Delta t_{32}/\Delta t_{21}$ range')
     axes[1].axhline(1.73, color='C3', ls=':', lw=1.5, label='NRSur median ratio 1.73')
+    axes[1].annotate('Exact corner: 0.998\n+0.005 edge: 1.020',
+                     xy=(0.01332, 1.00), xytext=(0.0014, 0.50),
+                     fontsize=7.5, arrowprops=dict(arrowstyle='->', color='0.3', lw=0.9),
+                     bbox=dict(boxstyle='round,pad=0.25', fc='white', ec='0.7', alpha=0.9))
     axes[1].set_xlabel(r'$a/b = (1-\tilde{\gamma})/(1+\tilde{\gamma}) \simeq \mu_{\rm macro}^{-1}$')
     axes[1].set_ylabel(r'$\max\,(\Delta t_{32}/\Delta t_{21})$ (Type I, SSD)')
-    axes[1].set_title('Single embedded point mass 3-image tension')
-    axes[1].legend(fontsize=7.5)
+    axes[1].set_title('Single embedded point mass 3-image box sensitivity')
+    axes[1].legend(fontsize=7.0, loc='upper right')
     axes[1].grid(True, which='both', alpha=0.25)
     fig.tight_layout()
     fig.savefig(os.path.join(FIG_DIR, 'fig3_stellar_field_and_3img.png'), dpi=160)

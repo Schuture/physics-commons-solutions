@@ -405,6 +405,30 @@ def compute_conditional_vs_mu(
     return results
 
 
+def _trapz_up_to(y: np.ndarray, x: np.ndarray, x_cut: float, axis: int = 0):
+    """Exact trapezoid integral of y(x) over [x[0], min(x[-1], x_cut)] with linear endpoint interpolation."""
+    if x_cut <= x[0]:
+        if y.ndim == 1:
+            return 0.0
+        return np.zeros(y.shape[1], dtype=float)
+    if x_cut >= x[-1] - 1e-12:
+        return integrate.trapezoid(y, x, axis=axis)
+    idx = int(np.searchsorted(x, x_cut, side='right')) - 1
+    if abs(x[idx] - x_cut) < 1e-12:
+        xs = x[:idx + 1]
+        ys = y[:idx + 1]
+    else:
+        t = (x_cut - x[idx]) / (x[idx + 1] - x[idx])
+        y_cut = (1.0 - t) * y[idx] + t * y[idx + 1]
+        xs = np.append(x[:idx + 1], x_cut)
+        if y.ndim == 1:
+            ys = np.append(y[:idx + 1], y_cut)
+        else:
+            ys = np.vstack([y[:idx + 1], y_cut[None, :]])
+    val = integrate.trapezoid(ys, xs, axis=axis)
+    return float(val) if y.ndim == 1 else val
+
+
 def compute_marginal_and_gw231123_odds(
     cr_data: dict,
     bounds: dict,
@@ -494,8 +518,29 @@ def compute_marginal_and_gw231123_odds(
     lgmu = np.log10(mu_grid)
 
     for lens_env in ('galaxy', 'cluster'):
-        env_out = {'R_SL_det_yr': {}, 'event_prior_odds': {}, 'P_cond_SL_det': {}, 'gw231123': {}}
+        ks_base = kappa_star_gal if lens_env == 'galaxy' else kappa_star_cl
+        mu_cut_star = 1.0 / max(ks_base, 1e-30)
+        lgmu_cut_star = float(np.log10(mu_cut_star))
+        lnmu_cut_star = float(np.log(mu_cut_star))
+        env_out = {
+            'kappa_star_base': ks_base,
+            'mu_cut_controlled_dilute': mu_cut_star,
+            'R_SL_det_yr': {},
+            'event_prior_odds': {},
+            'event_prior_odds_ctrl': {},
+            'P_cond_SL_det': {},
+            'gw231123': {},
+        }
         for branch in ('I', 'II'):
+            # Total discrete convergence kappa_tot * mu <= 1 cutoff (relevant for unit DM f=1)
+            # For Type I SIS, kappa_tot = 0.5*(1 - 1/mu) -> kappa_tot*mu = 0.5*(mu - 1) <= 1 => mu <= 3.0.
+            # For Type II SIS, kappa_tot = 0.5*(1 + 1/mu) -> kappa_tot*mu = 0.5*(mu + 1) <= 1 => mu <= 1.0 (below grid!).
+            ktot_mu = cr_data[branch]['kappa'] * mu_grid
+            if np.any(ktot_mu <= 1.0):
+                mu_cut_tot = float(np.interp(1.0, ktot_mu, mu_grid)) if ktot_mu[-1] > 1.0 else float(mu_grid[-1])
+            else:
+                mu_cut_tot = 0.0
+            lgmu_cut_tot = float(np.log10(mu_cut_tot)) if mu_cut_tot > 0 else -1e9
             if lens_env == 'galaxy':
                 dtau_dlnmu = np.array([mu_grid * gal.dtau_dmu(mu_grid, z, branch) for z in zs_grid])
             else:
@@ -532,8 +577,24 @@ def compute_marginal_and_gw231123_odds(
                 zl_gw[im] = _zl_interp(zs_i)
 
             base_gw_dlog10mu = np.log(10.0) * dtau_gw_dlnmu * src_ratio
+            k_tot_arr = cr_data[branch]['kappa']
+            k_s_arr = np.array([get_k_star(lens_env, float(kt)) for kt in k_tot_arr])
+            k_d_arr = np.maximum(0.0, k_tot_arr - k_s_arr)
+            # Determine actual kappa_star * mu <= 1 cutoff (handles radial_kappa_star too!)
+            ksmu_arr = k_s_arr * mu_grid
+            if not radial_kappa_star:
+                mu_cut_eff = mu_cut_star
+            elif np.any(ksmu_arr <= 1.0):
+                mu_cut_eff = float(np.interp(1.0, ksmu_arr, mu_grid)) if ksmu_arr[-1] > 1.0 else float(mu_grid[-1])
+            else:
+                mu_cut_eff = 0.0
+            lgmu_cut_eff = float(np.log10(mu_cut_eff)) if mu_cut_eff > 0 else -1e9
+            lnmu_cut_eff = float(np.log(mu_cut_eff)) if mu_cut_eff > 0 else -1e9
+
             br_gw = {
                 'mu_grid': mu_grid.tolist(),
+                'mu_cut_controlled_dilute': mu_cut_eff,
+                'kappa_star_mu': ksmu_arr.tolist(),
                 'z_S': zs_gw.tolist(),
                 'm1_src': m1_gw.tolist(),
                 'm2_src': m2_gw.tolist(),
@@ -544,12 +605,10 @@ def compute_marginal_and_gw231123_odds(
                 'dtau_SL_dlog10mu': (np.log(10.0) * dtau_gw_dlnmu).tolist(),
                 'Pi_SL_only_dlog10mu': base_gw_dlog10mu.tolist(),
                 'Pi_SL_only_total': float(integrate.trapezoid(base_gw_dlog10mu, lgmu)),
+                'Pi_SL_only_ctrl': float(_trapz_up_to(base_gw_dlog10mu, lgmu, lgmu_cut_eff)),
                 'configs': {},
             }
 
-            k_tot_arr = cr_data[branch]['kappa']
-            k_s_arr = np.array([get_k_star(lens_env, float(kt)) for kt in k_tot_arr])
-            k_d_arr = np.maximum(0.0, k_tot_arr - k_s_arr)
             M_imbh_arr = np.array([1000.0])
 
             for cfg in cfgs_eval:
@@ -568,31 +627,44 @@ def compute_marginal_and_gw231123_odds(
                     p_imbh_nsc_gw[im] = 1.0 - np.exp(-ti_1 * f_imbh_nsc)
                     tu_mat[im] = embedded_tau_mono_vec(cr_data, im, branch, k_d_arr[im], zl_gw[im:im+1], M_scan, cfg)[0]
 
-                R_star = float(integrate.trapezoid(
-                    integrate.trapezoid(dndz_grid[:, None] * dtau_dlnmu * pdet_z_mu * p_star_zmu, zs_grid, axis=0),
-                    lnmu
-                ))
+                dR_star_dlnmu = integrate.trapezoid(dndz_grid[:, None] * dtau_dlnmu * pdet_z_mu * p_star_zmu, zs_grid, axis=0)
+                R_star = float(integrate.trapezoid(dR_star_dlnmu, lnmu))
+                R_star_ctrl = float(_trapz_up_to(dR_star_dlnmu, lnmu, lnmu_cut_eff))
                 env_out['event_prior_odds'].setdefault('stars_rem', {})[f'{branch}_{cfg}'] = R_star / R_U_det
+                env_out['event_prior_odds_ctrl'].setdefault('stars_rem', {})[f'{branch}_{cfg}'] = R_star_ctrl / R_U_det
                 env_out['P_cond_SL_det'].setdefault('stars_rem', {})[f'{branch}_{cfg}'] = R_star / max(R_sl, 1e-300)
 
                 pi_star_d = base_gw_dlog10mu * p_star_gw
                 pi_imbh_gc_d = base_gw_dlog10mu * p_imbh_gc_gw
                 pi_imbh_nsc_d = base_gw_dlog10mu * p_imbh_nsc_gw
 
-                # Vectorized optimization over M_scan (axis=1)
+                # Vectorized optimization over M_scan (axis=1) for full integral AND controlled kappa_*|mu|<=1
                 best = {}
                 for name, f_vec in [('pbh_strict', fs_arr), ('pbh_cons', fc_arr),
                                     ('bh_all', fa_arr), ('bh_noLeoI', fn_arr),
                                     ('dm_unit', np.ones_like(M_scan))]:
                     p_mat = 1.0 - np.exp(-tu_mat * f_vec[None, :])  # (nmu, nM)
-                    vals = integrate.trapezoid(base_gw_dlog10mu[:, None] * p_mat, lgmu, axis=0)
-                    j_opt = int(np.argmax(vals))
-                    best[name] = (float(vals[j_opt]), float(M_scan[j_opt]), p_mat[:, j_opt])
+                    integrand_mat = base_gw_dlog10mu[:, None] * p_mat
+                    vals_full = integrate.trapezoid(integrand_mat, lgmu, axis=0)
+                    j_opt = int(np.argmax(vals_full))
+                    ctrl_at_opt = float(_trapz_up_to(integrand_mat[:, j_opt], lgmu, lgmu_cut_eff))
+                    vals_ctrl = _trapz_up_to(integrand_mat, lgmu, lgmu_cut_eff, axis=0)
+                    j_ctrl = int(np.argmax(vals_ctrl))
+                    best[name] = {
+                        'full': float(vals_full[j_opt]),
+                        'Mopt': float(M_scan[j_opt]),
+                        'p_opt': p_mat[:, j_opt],
+                        'ctrl_at_Mopt': ctrl_at_opt,
+                        'ctrl_reopt': float(vals_ctrl[j_ctrl]),
+                        'ctrl_Mopt': float(M_scan[j_ctrl]),
+                    }
+                    if name == 'dm_unit':
+                        best[name]['ctrl_disc_at_Mopt'] = float(_trapz_up_to(integrand_mat[:, j_opt], lgmu, lgmu_cut_tot))
 
                 for name, M_use, f_use in [
-                    ('pbh_strict', best['pbh_strict'][1], interp_loglog(best['pbh_strict'][1], bounds['M'], bounds['f_PBH_strict'])),
-                    ('pbh_cons', best['pbh_cons'][1], interp_loglog(best['pbh_cons'][1], bounds['M'], bounds['f_PBH_cons'])),
-                    ('bh_all', best['bh_all'][1], interp_loglog(best['bh_all'][1], bounds['M'], bounds['f_BH_all'])),
+                    ('pbh_strict', best['pbh_strict']['Mopt'], interp_loglog(best['pbh_strict']['Mopt'], bounds['M'], bounds['f_PBH_strict'])),
+                    ('pbh_cons', best['pbh_cons']['Mopt'], interp_loglog(best['pbh_cons']['Mopt'], bounds['M'], bounds['f_PBH_cons'])),
+                    ('bh_all', best['bh_all']['Mopt'], interp_loglog(best['bh_all']['Mopt'], bounds['M'], bounds['f_BH_all'])),
                     ('imbh_gc', 1000.0, f_imbh_gc),
                 ]:
                     p_ev = np.empty((len(zs_grid), len(mu_grid)))
@@ -600,35 +672,188 @@ def compute_marginal_and_gw231123_odds(
                     for im in range(len(mu_grid)):
                         t_z = embedded_tau_mono_vec(cr_data, im, branch, k_d_arr[im] * f_use, zl_mean_z, Mu_arr, cfg)[:, 0]
                         p_ev[:, im] = 1.0 - np.exp(-t_z)
-                    R_ev = float(integrate.trapezoid(
-                        integrate.trapezoid(dndz_grid[:, None] * dtau_dlnmu * pdet_z_mu * p_ev, zs_grid, axis=0),
-                        lnmu
-                    ))
+                    dR_ev = integrate.trapezoid(dndz_grid[:, None] * dtau_dlnmu * pdet_z_mu * p_ev, zs_grid, axis=0)
+                    R_ev = float(integrate.trapezoid(dR_ev, lnmu))
+                    R_ev_ctrl = float(_trapz_up_to(dR_ev, lnmu, lnmu_cut_eff))
                     env_out['event_prior_odds'].setdefault(name, {})[f'{branch}_{cfg}'] = R_ev / R_U_det
+                    env_out['event_prior_odds_ctrl'].setdefault(name, {})[f'{branch}_{cfg}'] = R_ev_ctrl / R_U_det
                     env_out['P_cond_SL_det'].setdefault(name, {})[f'{branch}_{cfg}'] = R_ev / max(R_sl, 1e-300)
 
+                st_tot = float(integrate.trapezoid(pi_star_d, lgmu))
+                st_ctrl = float(_trapz_up_to(pi_star_d, lgmu, lgmu_cut_eff))
+                igc_tot = float(integrate.trapezoid(pi_imbh_gc_d, lgmu))
+                igc_ctrl = float(_trapz_up_to(pi_imbh_gc_d, lgmu, lgmu_cut_eff))
+                insc_tot = float(integrate.trapezoid(pi_imbh_nsc_d, lgmu))
+                insc_ctrl = float(_trapz_up_to(pi_imbh_nsc_d, lgmu, lgmu_cut_eff))
+
                 br_gw['configs'][cfg] = {
-                    'stars_rem_total': float(integrate.trapezoid(pi_star_d, lgmu)),
+                    'stars_rem_total': st_tot,
+                    'stars_rem_ctrl': st_ctrl,
                     'stars_rem_dlog10mu': pi_star_d.tolist(),
                     'stars_rem_p_cond': p_star_gw.tolist(),
-                    'imbh_gc_total': float(integrate.trapezoid(pi_imbh_gc_d, lgmu)),
-                    'imbh_nsc_total': float(integrate.trapezoid(pi_imbh_nsc_d, lgmu)),
-                    'pbh_strict_total': best['pbh_strict'][0],
-                    'pbh_strict_Mopt': best['pbh_strict'][1],
-                    'pbh_cons_total': best['pbh_cons'][0],
-                    'pbh_cons_Mopt': best['pbh_cons'][1],
-                    'bh_all_total': best['bh_all'][0],
-                    'bh_all_Mopt': best['bh_all'][1],
-                    'bh_noLeoI_total': best['bh_noLeoI'][0],
-                    'bh_noLeoI_Mopt': best['bh_noLeoI'][1],
-                    'dm_unit_total': best['dm_unit'][0],
-                    'dm_unit_Mopt': best['dm_unit'][1],
-                    'pbh_strict_dlog10mu': (base_gw_dlog10mu * best['pbh_strict'][2]).tolist(),
-                    'bh_all_dlog10mu': (base_gw_dlog10mu * best['bh_all'][2]).tolist(),
+                    'imbh_gc_total': igc_tot,
+                    'imbh_gc_ctrl': igc_ctrl,
+                    'imbh_nsc_total': insc_tot,
+                    'imbh_nsc_ctrl': insc_ctrl,
+                    'pbh_strict_total': best['pbh_strict']['full'],
+                    'pbh_strict_Mopt': best['pbh_strict']['Mopt'],
+                    'pbh_strict_ctrl': best['pbh_strict']['ctrl_at_Mopt'],
+                    'pbh_strict_ctrl_reopt': best['pbh_strict']['ctrl_reopt'],
+                    'pbh_strict_ctrl_Mopt': best['pbh_strict']['ctrl_Mopt'],
+                    'pbh_cons_total': best['pbh_cons']['full'],
+                    'pbh_cons_Mopt': best['pbh_cons']['Mopt'],
+                    'pbh_cons_ctrl': best['pbh_cons']['ctrl_at_Mopt'],
+                    'pbh_cons_ctrl_reopt': best['pbh_cons']['ctrl_reopt'],
+                    'pbh_cons_ctrl_Mopt': best['pbh_cons']['ctrl_Mopt'],
+                    'bh_all_total': best['bh_all']['full'],
+                    'bh_all_Mopt': best['bh_all']['Mopt'],
+                    'bh_all_ctrl': best['bh_all']['ctrl_at_Mopt'],
+                    'bh_all_ctrl_reopt': best['bh_all']['ctrl_reopt'],
+                    'bh_all_ctrl_Mopt': best['bh_all']['ctrl_Mopt'],
+                    'bh_noLeoI_total': best['bh_noLeoI']['full'],
+                    'bh_noLeoI_Mopt': best['bh_noLeoI']['Mopt'],
+                    'bh_noLeoI_ctrl': best['bh_noLeoI']['ctrl_at_Mopt'],
+                    'bh_noLeoI_ctrl_reopt': best['bh_noLeoI']['ctrl_reopt'],
+                    'bh_noLeoI_ctrl_Mopt': best['bh_noLeoI']['ctrl_Mopt'],
+                    'dm_unit_total': best['dm_unit']['full'],
+                    'dm_unit_Mopt': best['dm_unit']['Mopt'],
+                    'dm_unit_ctrl': best['dm_unit']['ctrl_at_Mopt'],
+                    'dm_unit_ctrl_disc': best['dm_unit']['ctrl_disc_at_Mopt'],
+                    'pbh_strict_dlog10mu': (base_gw_dlog10mu * best['pbh_strict']['p_opt']).tolist(),
+                    'bh_all_dlog10mu': (base_gw_dlog10mu * best['bh_all']['p_opt']).tolist(),
                 }
             env_out['gw231123'][branch] = br_gw
         out['environments'][lens_env] = env_out
     return out
+
+
+def compute_three_image_box_sensitivity(
+    bounds: dict, pop: BBHPopulation, gal: GalaxySISPopulation, cl: ClusterNFWPopulation,
+    N1: int = 600, N2: int = 500,
+) -> list[dict]:
+    """Compute single-perturber Type I 3_full sliver cross-sections and dilute/controlled odds
+    for the exact stated NRSur 90% CI box vs rounding-widened and relaxed boxes.
+    """
+    dphi_bins = np.geomspace(1e-2, 300.0, 73)
+    lb = np.log10(dphi_bins)
+    dl = np.diff(lb)
+    mu_grid = np.array([
+        2.2, 4.0, 1.0 / 0.15, 10.0, 22.0, 48.0, 60.0, 70.0, 75.0, 80.0, 90.0,
+        100.0, 125.0, 150.0, 220.0, 320.0, 550.0, 1000.0
+    ])
+    lgmu = np.log10(mu_grid)
+    m_grid = np.geomspace(0.08, 30.0, 120)
+    df_star = chabrier_remnant_mass_pdf(m_grid, f_rem_mass=0.20, m_bh_max=27.0)
+    M_scan = np.geomspace(1.0, 1e4, 49)
+    fs_arr = np.array([interp_loglog(M, bounds['M'], bounds['f_PBH_strict']) for M in M_scan])
+    fc_arr = np.array([interp_loglog(M, bounds['M'], bounds['f_PBH_cons']) for M in M_scan])
+    fa_arr = np.array([interp_loglog(M, bounds['M'], bounds['f_BH_all']) for M in M_scan])
+    fn_arr = np.array([interp_loglog(M, bounds['M'], bounds['f_BH_noLeoI']) for M in M_scan])
+
+    zs_grid = np.linspace(0.05, 5.5, 40)
+    tau_cl10_z = np.array([cl.tau_mu_gt_10(z, 10.0) for z in zs_grid])
+    zl_mean_z = np.array([
+        float(integrate.trapezoid(
+            np.linspace(0, z, 60) * gal.p_zl_given_zs_sl(np.linspace(0, z, 60), z),
+            np.linspace(0, z, 60)
+        )) for z in zs_grid
+    ])
+    src_ratio = np.empty(len(mu_grid))
+    dtau_gal = np.empty(len(mu_grid))
+    dtau_cl = np.empty(len(mu_grid))
+    zl_gw = np.empty(len(mu_grid))
+    for im, mu_m in enumerate(mu_grid):
+        sr, _, zs_i, _, _ = source_prior_ratio_at_mu(pop, mu_m)
+        src_ratio[im] = sr
+        dtau_gal[im] = mu_m * float(gal.dtau_dmu(mu_m, zs_i, 'I'))
+        dtau_cl[im] = (mu_m * 0.5 * 2.0 * float(np.interp(zs_i, zs_grid, tau_cl10_z)) * 100.0 / mu_m**3) if mu_m >= 5.0 else 0.0
+        zl_gw[im] = float(np.interp(zs_i, zs_grid, zl_mean_z))
+    base_gal = np.log(10.0) * dtau_gal * src_ratio
+    base_cl = np.log(10.0) * dtau_cl * src_ratio
+    T_1Msun_ms = T_E_1MSUN * 1e3
+
+    boxes = [
+        ('exact_NRSur90',      0.12,  0.490, 0.010, 0.090),
+        ('mu21_edge_0p495',    0.12,  0.495, 0.010, 0.090),
+        ('rounding_2dec',      0.115, 0.495, 0.005, 0.095),
+        ('relaxed_XPNR_like',  0.10,  0.520, 0.005, 0.100),
+    ]
+    rows = []
+    for box_name, m21_lo, m21_hi, m31_lo, m31_hi in boxes:
+        corner = cr.exact_type1_corner(m21_hi, m31_lo)
+        p_st_gal = np.zeros(len(mu_grid))
+        p_st_cl = np.zeros(len(mu_grid))
+        tu_gal = np.zeros((len(mu_grid), len(M_scan)))
+        tu_cl = np.zeros((len(mu_grid), len(M_scan)))
+        max_A = 0.0
+        max_r_grid = 0.0
+        for im, mu_m in enumerate(mu_grid):
+            a = 1.0 / mu_m
+            if a > 0.025:
+                continue
+            # Focused high-resolution domain covering the entire r >= 1 corner neighborhood
+            y1m = max(0.25, 2.5 * np.sqrt(a))
+            y2m = 2.0
+            r = cr.compute_cr_catalog(
+                a, 1.0, y1m, y2m, N1, N2, dphi_bins,
+                m21_lo=m21_lo, m21_hi=m21_hi, m31_lo=m31_lo, m31_hi=m31_hi,
+                r_lo=1.0, r_hi=3.0, use_bl_y1=True, s1max=1.5, use_2d_strips=False
+            )
+            h3 = r[6]
+            A3 = float(h3.sum())
+            if A3 > max_A:
+                max_A = A3
+            if float(r[13]) > max_r_grid:
+                max_r_grid = float(r[13])
+            if A3 > 0.0:
+                k_tot = 0.5 * (1.0 - 1.0 / mu_m)
+                T_ms = T_1Msun_ms * (1.0 + zl_gw[im]) * m_grid
+                A_m = integrate_binned_dphi_vec(h3, lb, dl, 15.0 / T_ms, 28.0 / T_ms)
+                A_star_avg = float(integrate.trapezoid(A_m * df_star, np.log(m_grid)))
+                T_M = T_1Msun_ms * (1.0 + zl_gw[im]) * M_scan
+                A_M = integrate_binned_dphi_vec(h3, lb, dl, 15.0 / T_M, 28.0 / T_M)
+                p_st_gal[im] = 1.0 - np.exp(-(0.15 / np.pi) * mu_m * A_star_avg)
+                p_st_cl[im] = 1.0 - np.exp(-(0.01 / np.pi) * mu_m * A_star_avg)
+                tu_gal[im] = (max(0.0, k_tot - 0.15) / np.pi) * mu_m * A_M
+                tu_cl[im] = (max(0.0, k_tot - 0.01) / np.pi) * mu_m * A_M
+
+        def opt_val(base, tu, f_vec, lg_cut=None):
+            mat = base[:, None] * (1.0 - np.exp(-tu * f_vec[None, :]))
+            vals = integrate.trapezoid(mat, lgmu, axis=0)
+            j = int(np.argmax(vals))
+            if lg_cut is None:
+                return float(vals[j]), float(M_scan[j]) if vals[j] > 0 else 0.0
+            return float(_trapz_up_to(mat[:, j], lgmu, lg_cut)), float(M_scan[j]) if vals[j] > 0 else 0.0
+
+        gal_st = float(integrate.trapezoid(base_gal * p_st_gal, lgmu))
+        gal_pbh_s, _ = opt_val(base_gal, tu_gal, fs_arr)
+        gal_pbh_c, m_pc = opt_val(base_gal, tu_gal, fc_arr)
+        gal_bh_a, m_ba = opt_val(base_gal, tu_gal, fa_arr)
+        gal_bh_nl, m_bn = opt_val(base_gal, tu_gal, fn_arr)
+        cl_bh_nl, _ = opt_val(base_cl, tu_cl, fn_arr)
+        cl_bh_nl_ctrl, _ = opt_val(base_cl, tu_cl, fn_arr, lg_cut=2.0)  # mu <= 100
+        cl_pbh_c_ctrl, _ = opt_val(base_cl, tu_cl, fc_arr, lg_cut=2.0)
+
+        rows.append({
+            'box': box_name,
+            'mu21_lo': m21_lo, 'mu21_hi': m21_hi, 'mu31_lo': m31_lo, 'mu31_hi': m31_hi,
+            'exact_corner_a_over_b': corner['a_over_b'],
+            'exact_corner_mu_SIS': 1.0 / corner['a_over_b'],
+            'exact_corner_dphi21': corner['dphi21'],
+            'exact_corner_r': corner['r'],
+            'grid_max_r': max_r_grid,
+            'max_A_3full': max_A,
+            'gal_I_dilute_stars': gal_st,
+            'gal_I_dilute_pbh_strict': gal_pbh_s,
+            'gal_I_dilute_pbh_cons': gal_pbh_c,
+            'gal_I_dilute_bh_all': gal_bh_a,
+            'gal_I_dilute_bh_noLeoI': gal_bh_nl,
+            'gal_I_ctrl_all_species': 0.0,
+            'cl_I_dilute_bh_noLeoI': cl_bh_nl,
+            'cl_I_ctrl_bh_noLeoI': cl_bh_nl_ctrl,
+            'cl_I_ctrl_pbh_cons': cl_pbh_c_ctrl,
+        })
+    return rows
 
 
 def compute_sensitivity_suite(cr_data: dict, bounds: dict, gal: GalaxySISPopulation, cl: ClusterNFWPopulation):
@@ -668,11 +893,14 @@ def compute_sensitivity_suite(cr_data: dict, bounds: dict, gal: GalaxySISPopulat
             'I_SL_only': g['I']['Pi_SL_only_total'],
             'II_SL_only': g['II']['Pi_SL_only_total'],
             'I_2gw_stars': g['I']['configs']['2_gw']['stars_rem_total'],
+            'I_2gw_stars_ctrl': g['I']['configs']['2_gw']['stars_rem_ctrl'],
             'II_2gw_stars': g['II']['configs']['2_gw']['stars_rem_total'],
             'I_2gw_sp_stars': g['I']['configs']['2_gw_sp']['stars_rem_total'],
             'I_2gw_pbh_cons': g['I']['configs']['2_gw']['pbh_cons_total'],
+            'I_2gw_pbh_cons_ctrl': g['I']['configs']['2_gw']['pbh_cons_ctrl'],
             'I_2gw_pbh_strict': g['I']['configs']['2_gw']['pbh_strict_total'],
             'I_2gw_bh_all': g['I']['configs']['2_gw']['bh_all_total'],
+            'I_2gw_bh_all_ctrl': g['I']['configs']['2_gw']['bh_all_ctrl'],
             'I_2broad_stars': g['I']['configs']['2_broad']['stars_rem_total'],
             'I_3ssd_stars': g['I']['configs']['3_ssd']['stars_rem_total'],
             'I_3ssd_bh_all': g['I']['configs']['3_ssd']['bh_all_total'],

@@ -1,4 +1,4 @@
-"""Exact Chang-Refsdal (embedded point-mass) lens engine and 3-image theorem checker.
+"""Exact Chang-Refsdal (embedded point-mass) lens engine and 3-image diagnostic tools.
 
 Solves the dimensionless Chang-Refsdal lens equation:
     y1 = a x1 - x1 / r^2,    y2 = b x2 - x2 / r^2
@@ -7,12 +7,14 @@ By setting s = 1/r^2 > 0, the equation reduces exactly to the quartic:
     (s - a)^2 (s - b)^2 - s [y1^2 (s - b)^2 + y2^2 (s - a)^2] = 0.
 
 We solve this quartic in closed form (Ferrari's method) + Newton polishing in Numba,
-and validate against numpy.roots and the exact analytical a/b -> 0+ asymptotics.
+and validate against numpy.roots and exact closed-form y2 = 0 algebraic solutions.
 
-Also implements the mass-sheet-invariant theorem for GW231123 3-image compatibility:
+Also implements the mass-sheet-invariant parity classification and exact y2 = 0
+corner solver for GW231123 3-image compatibility:
   - Type I (a > 0, b > 0, b >= a): time-ordered 4-image parities are (min, min, saddle, saddle)
-    = SSD, matching Liu et al. (2026) arXiv:2611.31389. Along the symmetry axis y2 = 0 as
-    a/b -> 0+, dphi_32/dphi_21 is uniquely fixed by (mu_21, mu_31)!
+    = SSD, matching Liu et al. (2026) arXiv:2611.31389. Along the symmetry axis y2 = 0,
+    exact closed-form solutions fix dphi_32/dphi_21 from (mu_21, mu_31), giving r = 0.99802
+    at the exact corner (0.49, 0.01) (a/b = 0.013320), just 0.20% below 1.000.
   - Type II (a < 0 < b): time-ordered 4-image parities are (min, saddle, saddle, saddle) = DSS
     (never SSD); 2-image parities are (saddle, saddle).
   - Type III (a < 0, b < 0): dead zone with 0 images inside the inner caustic, 2 images
@@ -21,6 +23,7 @@ Also implements the mass-sheet-invariant theorem for GW231123 3-image compatibil
 from __future__ import annotations
 import numpy as np
 import numba as nb
+from scipy import optimize
 
 
 @nb.njit(inline='always')
@@ -214,7 +217,8 @@ def solve_cr(y1, y2, a, b):
 @nb.njit
 def compute_cr_catalog(a, b, y1max, y2max, N1, N2, dphi_bins,
                        m21_lo=0.12, m21_hi=0.49, m31_lo=0.01, m31_hi=0.09,
-                       r_lo=1.0, r_hi=3.0, use_bl_y1=False, s1max=2.5):
+                       r_lo=1.0, r_hi=3.0, use_bl_y1=False, s1max=2.5,
+                       use_2d_strips=False, use_sinh=False):
     """Integrate Chang-Refsdal source plane over first quadrant (x4 symmetry).
 
     Stores differential dimensionless cross-section d(A)/d(log10 dphi_21) in bins of
@@ -228,8 +232,10 @@ def compute_cr_catalog(a, b, y1max, y2max, N1, N2, dphi_bins,
       - h_3full:  >=3 images, same + SSD parity + r = dphi_32/dphi_21 in [r_lo, r_hi]
     Also tracks mean(log10(|mu_1| / |mu_macro|)) in each category, A_4img, and
     max(dphi_32/dphi_21) in SSD box.
-    For Type I with small a, combining an inner boundary-layer strip (y1 < s1max*sqrt(a))
-    and outer strip (y1 >= s1max*sqrt(a)) prevents under-resolving the boundary layer!
+    When use_sinh=True, integrates via the smooth exact coordinate map
+    y_k = eta * sinh(u_k) with eta = 0.1 * sqrt(|a|) and exact Jacobian
+    dy_1 dy_2 = eta^2 cosh(u_1) cosh(u_2) du_1 du_2, resolving all scales from O(a)
+    through O(sqrt(|a|)), O(1), and O(1/sqrt(|a|)) simultaneously without strip jumps.
     """
     nbins = len(dphi_bins) - 1
     h_2broad = np.zeros(nbins)
@@ -244,7 +250,7 @@ def compute_cr_catalog(a, b, y1max, y2max, N1, N2, dphi_bins,
     mu1_sum_2gw_sp = np.zeros(nbins)
     ld_lo = np.log10(dphi_bins[0])
     ld_hi = np.log10(dphi_bins[nbins])
-    inv_dl = nbins / (ld_lo * -1.0 + ld_hi)
+    inv_dl = nbins / (ld_hi - ld_lo)
     mu_macro_abs = abs(1.0 / (a * b))
 
     A4 = 0.0
@@ -254,24 +260,38 @@ def compute_cr_catalog(a, b, y1max, y2max, N1, N2, dphi_bins,
     max_r_dss = 0.0
     n_bad_missing = 0
 
-    # Adaptive 2-region grid in y1 when use_bl_y1 is True (exact disjoint partition!)
-    n_strips = 2 if use_bl_y1 else 1
-    y1_split = min(y1max, s1max * np.sqrt(abs(a)))
-
-    for strip in range(n_strips):
-        if not use_bl_y1:
-            y1a, y1b, n1_s = 0.0, y1max, N1
-        elif strip == 0:
-            y1a, y1b, n1_s = 0.0, y1_split, N1 // 2
-        else:
-            y1a, y1b, n1_s = y1_split, y1max, N1 - N1 // 2
-        if y1b <= y1a or n1_s <= 0:
-            continue
-        da = 4.0 * (y1b - y1a) * y2max / (n1_s * N2)
-        for i in range(n1_s):
-            y1 = y1a + (i + 0.5) / n1_s * (y1b - y1a)
+    if use_sinh:
+        eta = max(0.1 * np.sqrt(abs(a)), 1e-4)
+        u1max = np.arcsinh(y1max / eta)
+        u2max = np.arcsinh(y2max / eta)
+        du1 = u1max / N1
+        du2 = u2max / N2
+        # For Type II (a < 0), snap an exact disjoint sub-box around the narrow outside-cusp
+        # 2-saddle sliver near (y1 = 1 - a, y2 = 0) of size O(|a|) x O(|a|^{3/2}).
+        has_t2_patch = (a < 0.0) and (b > 0.0) and (1.0 - a < y1max)
+        i_lo_p = -1
+        i_hi_p = -1
+        j_hi_p = -1
+        if has_t2_patch:
+            y1a_req = max(0.0, (1.0 - a) - 0.1 * abs(a))
+            y1b_req = min(y1max, (1.0 - a) + min(0.5, 1.5 * abs(a)))
+            y2b_req = min(y2max, min(0.5, 0.5 * (abs(a) ** 1.5)))
+            i_lo_p = max(0, int(np.floor(np.arcsinh(y1a_req / eta) / du1)))
+            i_hi_p = min(N1, int(np.ceil(np.arcsinh(y1b_req / eta) / du1)))
+            j_hi_p = min(N2, max(1, int(np.ceil(np.arcsinh(y2b_req / eta) / du2))))
+            if i_hi_p <= i_lo_p:
+                has_t2_patch = False
+        for i in range(N1):
+            u1 = (i + 0.5) * du1
+            y1 = eta * np.sinh(u1)
+            dy1 = eta * np.cosh(u1) * du1
             for j in range(N2):
-                y2 = (j + 0.5) / N2 * y2max
+                if has_t2_patch and i_lo_p <= i < i_hi_p and j < j_hi_p:
+                    continue
+                u2 = (j + 0.5) * du2
+                y2 = eta * np.sinh(u2)
+                dy2 = eta * np.cosh(u2) * du2
+                da = 4.0 * dy1 * dy2
                 n, phis, mus, mns, _, _ = solve_cr(y1, y2, a, b)
                 if n < 2:
                     n_bad_missing += 1
@@ -292,7 +312,6 @@ def compute_cr_catalog(a, b, y1max, y2max, N1, N2, dphi_bins,
                         mu1_sum_2broad[idx] += da * mu1_ratio
                     if mu21 >= 0.1 and mu21 <= 1.0:
                         h_2vuj[idx] += da
-                    # Note: allow bright-second-image convention separately; Liu+2026 has mu_21 < 1!
                     if m21_lo <= mu21 <= m21_hi:
                         h_2gw[idx] += da
                         mu1_sum_2gw[idx] += da * mu1_ratio
@@ -317,6 +336,178 @@ def compute_cr_catalog(a, b, y1max, y2max, N1, N2, dphi_bins,
                                         max_r_dss = r
                                     if r_lo <= r <= r_hi:
                                         A_3dss_r += da
+        if has_t2_patch:
+            # Integrate exact skipped rectangle [y1_pa, y1_pb] x [0, y2_pb]
+            y1_pa = eta * np.sinh(i_lo_p * du1)
+            y1_pb = eta * np.sinh(i_hi_p * du1)
+            y2_pb = eta * np.sinh(j_hi_p * du2)
+            N1p = max(120, N1 // 4)
+            N2p = max(100, N2 // 5)
+            dy1p = (y1_pb - y1_pa) / N1p
+            dy2p = y2_pb / N2p
+            dap = 4.0 * dy1p * dy2p
+            for ip in range(N1p):
+                y1 = y1_pa + (ip + 0.5) * dy1p
+                for jp in range(N2p):
+                    y2 = (jp + 0.5) * dy2p
+                    n, phis, mus, mns, _, _ = solve_cr(y1, y2, a, b)
+                    if n < 2:
+                        n_bad_missing += 1
+                        continue
+                    if n == 4:
+                        A4 += dap
+                    dp21 = phis[1] - phis[0]
+                    if dp21 <= 0.0:
+                        continue
+                    mu21 = abs(mus[1] / mus[0])
+                    ld = np.log10(dp21)
+                    idx = int((ld - ld_lo) * inv_dl)
+                    mu1_ratio = abs(mus[0]) / mu_macro_abs
+                    if 0 <= idx < nbins:
+                        if 0.01 <= mu21 <= 100.0:
+                            h_2broad[idx] += dap
+                            mu1_sum_2broad[idx] += dap * mu1_ratio
+                        if mu21 >= 0.1 and mu21 <= 1.0:
+                            h_2vuj[idx] += dap
+                        if m21_lo <= mu21 <= m21_hi:
+                            h_2gw[idx] += dap
+                            mu1_sum_2gw[idx] += dap * mu1_ratio
+                            if mns[0] == mns[1]:
+                                h_2gw_sp[idx] += dap
+                                mu1_sum_2gw_sp[idx] += dap * mu1_ratio
+                            if n >= 3:
+                                mu31 = abs(mus[2] / mus[0])
+                                dp32 = phis[2] - phis[1]
+                                if m31_lo <= mu31 <= m31_hi:
+                                    h_3any[idx] += dap
+                                    r = dp32 / dp21
+                                    if mns[0] == mns[1] and mns[2] != mns[0]:
+                                        h_3ssd[idx] += dap
+                                        if r > max_r_ssd:
+                                            max_r_ssd = r
+                                        if r_lo <= r <= r_hi:
+                                            h_3full[idx] += dap
+                                    elif mns[0] != mns[1] and mns[1] == mns[2]:
+                                        A_3dss += dap
+                                        if r > max_r_dss:
+                                            max_r_dss = r
+                                        if r_lo <= r <= r_hi:
+                                            A_3dss_r += dap
+        mean_mu1_2broad = np.where(h_2broad > 0, mu1_sum_2broad / np.maximum(h_2broad, 1e-30), 1.0)
+        mean_mu1_2gw = np.where(h_2gw > 0, mu1_sum_2gw / np.maximum(h_2gw, 1e-30), 1.0)
+        mean_mu1_2gw_sp = np.where(h_2gw_sp > 0, mu1_sum_2gw_sp / np.maximum(h_2gw_sp, 1e-30), 1.0)
+        return (h_2broad, h_2vuj, h_2gw, h_2gw_sp, h_3any, h_3ssd, h_3full,
+                mean_mu1_2broad, mean_mu1_2gw, mean_mu1_2gw_sp,
+                A4, A_3dss, A_3dss_r, max_r_ssd, max_r_dss, n_bad_missing)
+
+    # Build exact disjoint strips in y1 and y2
+    if use_2d_strips:
+        if a > 0.0:
+            # Type I: resolve boundary layer y1 ~ sqrt(a), cusp region y1 <= 1.15, and outer tail
+            s1 = min(y1max, s1max * np.sqrt(abs(a)))
+            s2 = min(y1max, 1.15)
+            if s1 < 0.85 * s2:
+                y1_edges = np.array([0.0, s1, s2, y1max])
+                n1_s1 = max(2, N1 // 3)
+                n1_s2 = max(2, N1 // 3)
+                n1_list = np.array([n1_s1, n1_s2, max(2, N1 - n1_s1 - n1_s2)])
+            else:
+                y1_edges = np.array([0.0, s1, y1max])
+                n1_list = np.array([max(2, N1 // 2), max(2, N1 - N1 // 2)])
+            # Resolve cusp y2 scales: O(a), O(sqrt(a)), O(1), outer tail
+            t1 = min(y2max, max(3.0 * abs(a), 1e-4))
+            t2 = min(y2max, max(2.0 * np.sqrt(abs(a)), t1 * 2.0))
+            t3 = min(y2max, max(1.2, t2 * 1.5))
+            if t3 < 0.95 * y2max:
+                y2_edges = np.array([0.0, t1, t2, t3, y2max])
+                n2_1 = max(2, N2 // 5)
+                n2_2 = max(2, N2 // 4)
+                n2_3 = max(2, N2 // 4)
+                n2_list = np.array([n2_1, n2_2, n2_3, max(2, N2 - n2_1 - n2_2 - n2_3)])
+            else:
+                y2_edges = np.array([0.0, t1, t2, y2max])
+                n2_1 = max(2, N2 // 4)
+                n2_2 = max(2, N2 // 3)
+                n2_list = np.array([n2_1, n2_2, max(2, N2 - n2_1 - n2_2)])
+        else:
+            # Type II: caustic extended along y1 up to ~2/sqrt(|a|), narrow along y2
+            y1_edges = np.array([0.0, min(y1max, 1.5), y1max])
+            n1_list = np.array([max(2, N1 // 2), max(2, N1 - N1 // 2)])
+            y2_edges = np.array([0.0, min(y2max, 0.25), y2max])
+            n2_list = np.array([max(2, N2 // 3), max(2, N2 - N2 // 3)])
+    elif use_bl_y1:
+        y1_split = min(y1max, s1max * np.sqrt(abs(a)))
+        y1_edges = np.array([0.0, y1_split, y1max])
+        n1_list = np.array([N1 // 2, N1 - N1 // 2])
+        y2_edges = np.array([0.0, y2max])
+        n2_list = np.array([N2])
+    else:
+        y1_edges = np.array([0.0, y1max])
+        n1_list = np.array([N1])
+        y2_edges = np.array([0.0, y2max])
+        n2_list = np.array([N2])
+
+    for s1_i in range(len(n1_list)):
+        y1a = y1_edges[s1_i]
+        y1b = y1_edges[s1_i + 1]
+        n1_s = n1_list[s1_i]
+        if y1b <= y1a or n1_s <= 0:
+            continue
+        for s2_i in range(len(n2_list)):
+            y2a = y2_edges[s2_i]
+            y2b = y2_edges[s2_i + 1]
+            n2_s = n2_list[s2_i]
+            if y2b <= y2a or n2_s <= 0:
+                continue
+            da = 4.0 * (y1b - y1a) * (y2b - y2a) / (n1_s * n2_s)
+            for i in range(n1_s):
+                y1 = y1a + (i + 0.5) / n1_s * (y1b - y1a)
+                for j in range(n2_s):
+                    y2 = y2a + (j + 0.5) / n2_s * (y2b - y2a)
+                    n, phis, mus, mns, _, _ = solve_cr(y1, y2, a, b)
+                    if n < 2:
+                        n_bad_missing += 1
+                        continue
+                    if n == 4:
+                        A4 += da
+                    dp21 = phis[1] - phis[0]
+                    if dp21 <= 0.0:
+                        continue
+                    mu21 = abs(mus[1] / mus[0])
+                    ld = np.log10(dp21)
+                    idx = int((ld - ld_lo) * inv_dl)
+                    mu1_ratio = abs(mus[0]) / mu_macro_abs
+                    in_bin = (0 <= idx < nbins)
+                    if in_bin:
+                        if 0.01 <= mu21 <= 100.0:
+                            h_2broad[idx] += da
+                            mu1_sum_2broad[idx] += da * mu1_ratio
+                        if mu21 >= 0.1 and mu21 <= 1.0:
+                            h_2vuj[idx] += da
+                        if m21_lo <= mu21 <= m21_hi:
+                            h_2gw[idx] += da
+                            mu1_sum_2gw[idx] += da * mu1_ratio
+                            if mns[0] == mns[1]:
+                                h_2gw_sp[idx] += da
+                                mu1_sum_2gw_sp[idx] += da * mu1_ratio
+                            if n >= 3:
+                                mu31 = abs(mus[2] / mus[0])
+                                dp32 = phis[2] - phis[1]
+                                if m31_lo <= mu31 <= m31_hi:
+                                    h_3any[idx] += da
+                                    r = dp32 / dp21
+                                    if mns[0] == mns[1] and mns[2] != mns[0]:
+                                        h_3ssd[idx] += da
+                                        if r > max_r_ssd:
+                                            max_r_ssd = r
+                                        if r_lo <= r <= r_hi:
+                                            h_3full[idx] += da
+                                    elif mns[0] != mns[1] and mns[1] == mns[2]:
+                                        A_3dss += da
+                                        if r > max_r_dss:
+                                            max_r_dss = r
+                                        if r_lo <= r <= r_hi:
+                                            A_3dss_r += da
     # Normalize mean mu1 ratio
     mean_mu1_2broad = np.where(h_2broad > 0, mu1_sum_2broad / np.maximum(h_2broad, 1e-30), 1.0)
     mean_mu1_2gw = np.where(h_2gw > 0, mu1_sum_2gw / np.maximum(h_2gw, 1e-30), 1.0)
@@ -326,14 +517,128 @@ def compute_cr_catalog(a, b, y1max, y2max, N1, N2, dphi_bins,
             A4, A_3dss, A_3dss_r, max_r_ssd, max_r_dss, n_bad_missing)
 
 
-def asymptotic_type1_y2zero(mu21, mu31):
-    """Exact analytical a/b -> 0+, y2 = 0 limit for Type I Chang-Refsdal 3-image ratio.
+def exact_type1_y2zero(a: float, y1: float) -> dict:
+    """Exact closed-form 4-image Type I Chang-Refsdal solution on y2 = 0 (b = 1, 0 < a < 1, 0 < y1 < 1 - a).
 
-    Along y2 = 0 with y1 = c sqrt(a/b) and c = (1 - mu21)/sqrt(mu21):
-      mu_pm = (1 / (ab)) * [1 / (1 + mu21)] * {1, mu21}   (wait: check c=0 -> 1/(2ab)!),
-      mu_3 = mu_4 = -1 / (2 b^2),
-      => mu_31 = |mu_3| / mu_+ = (a / (2b)) * (1 + mu21)
-      => b / a = (1 + mu21) / (2 * mu_31).
+    Two minima lie on x2 = 0: x1 = (y1 +- sqrt(y1^2 + 4a)) / (2a).
+    Two symmetric saddles lie on r^2 = 1/b = 1: x1 = -y1 / (1 - a), x2 = +-sqrt(1 - x1^2).
+    """
+    sq = np.sqrt(y1 * y1 + 4.0 * a)
+    xp = (y1 + sq) / (2.0 * a)
+    xm = (y1 - sq) / (2.0 * a)
+    mu1 = 1.0 / ((a + 1.0 / (xp * xp)) * (1.0 - 1.0 / (xp * xp)))
+    mu2 = 1.0 / ((a + 1.0 / (xm * xm)) * (1.0 - 1.0 / (xm * xm)))
+    phi1 = 0.5 * a * xp * xp - xp * y1 - np.log(abs(xp))
+    phi2 = 0.5 * a * xm * xm - xm * y1 - np.log(abs(xm))
+    x1s = -y1 / (1.0 - a)
+    x2s2 = 1.0 - x1s * x1s
+    phi3 = 0.5 * (a * x1s * x1s + x2s2) - x1s * y1
+    mu3 = -1.0 / (2.0 * (1.0 - a) * x2s2)
+    mu21 = abs(mu2 / mu1)
+    mu31 = abs(mu3 / mu1)
+    dphi21 = phi2 - phi1
+    dphi32 = phi3 - phi2
+    return {
+        'a_over_b': float(a), 'y1': float(y1), 'y2': 0.0,
+        'mu1': float(mu1), 'mu2': float(mu2), 'mu3': float(mu3),
+        'mu21': float(mu21), 'mu31': float(mu31),
+        'dphi21': float(dphi21), 'dphi32': float(dphi32),
+        'r': float(dphi32 / dphi21),
+    }
+
+
+def find_y1_for_mu21_y2zero(a: float, target_mu21: float):
+    """Find inner-branch y1 on y2 = 0 attaining target_mu21 for given a/b in (0, 1)."""
+    res_min = optimize.minimize_scalar(
+        lambda y: exact_type1_y2zero(a, y)['mu21'],
+        bounds=(1e-10, 0.999 * (1.0 - a)), method='bounded'
+    )
+    if res_min.fun > target_mu21:
+        return None, None
+    y1 = optimize.brentq(
+        lambda y: exact_type1_y2zero(a, y)['mu21'] - target_mu21,
+        1e-12, res_min.x, xtol=1e-15, rtol=1e-15
+    )
+    return float(y1), exact_type1_y2zero(a, y1)
+
+
+def exact_type1_corner(target_m21: float, target_m31: float) -> dict:
+    """Solve exactly on y2 = 0 for (a/b, y1) matching (mu21, mu31) = (target_m21, target_m31)."""
+    a_hi = 0.002
+    while a_hi < 0.8:
+        _, r = find_y1_for_mu21_y2zero(a_hi, target_m21)
+        if r is None:
+            a_hi *= 0.8
+            break
+        if r['mu31'] > target_m31:
+            break
+        a_hi *= 1.5
+    a_sol = optimize.brentq(
+        lambda a: find_y1_for_mu21_y2zero(a, target_m21)[1]['mu31'] - target_m31,
+        1e-5, a_hi, xtol=1e-15, rtol=1e-15
+    )
+    _, res = find_y1_for_mu21_y2zero(a_sol, target_m21)
+    return res
+
+
+def check_off_axis_corner(target_m21: float = 0.49, target_m31: float = 0.01,
+                          y2_vals=(0.0, 1e-4, 1e-3, 1e-2, 5e-2, 0.1, 0.2, 0.5)) -> list[dict]:
+    """Track r = dphi_32/dphi_21 as y2 moves off-axis while holding (mu21, mu31) exact."""
+    base = exact_type1_corner(target_m21, target_m31)
+    a_cur, y1_cur = base['a_over_b'], base['y1']
+    rows = []
+    for y2 in y2_vals:
+        if y2 == 0.0:
+            rows.append({
+                'y2': 0.0, 'a_over_b': base['a_over_b'], 'mu_SIS': 1.0 / base['a_over_b'],
+                'y1': base['y1'], 'mu21': base['mu21'], 'mu31': base['mu31'],
+                'dphi21': base['dphi21'], 'dphi32': base['dphi32'], 'r': base['r'],
+            })
+            continue
+        def res_fn(p):
+            a_p, y1_p = p
+            if a_p <= 1e-6 or a_p >= 0.5 or y1_p <= 0.0:
+                return [10.0, 10.0]
+            n, phis, mus, mns, _, _ = solve_cr(y1_p, y2, a_p, 1.0)
+            if n < 4:
+                return [10.0, 10.0]
+            return [abs(mus[1] / mus[0]) - target_m21, abs(mus[2] / mus[0]) - target_m31]
+        sol = optimize.root(res_fn, [a_cur, y1_cur], method='hybr', tol=1e-13)
+        if sol.success:
+            a_cur, y1_cur = float(sol.x[0]), float(sol.x[1])
+            n, phis, mus, mns, _, _ = solve_cr(y1_cur, y2, a_cur, 1.0)
+            if n == 4:
+                dp21 = float(phis[1] - phis[0])
+                dp32 = float(phis[2] - phis[1])
+                rows.append({
+                    'y2': float(y2), 'a_over_b': a_cur, 'mu_SIS': 1.0 / a_cur,
+                    'y1': y1_cur, 'mu21': float(abs(mus[1] / mus[0])),
+                    'mu31': float(abs(mus[2] / mus[0])),
+                    'dphi21': dp21, 'dphi32': dp32, 'r': dp32 / dp21,
+                })
+    return rows
+
+
+def find_r1_thresholds() -> dict:
+    """Compute exact (mu21, mu31) edges on y2 = 0 where r = dphi_32/dphi_21 crosses 1.000."""
+    m21_th = float(optimize.brentq(
+        lambda m21: exact_type1_corner(m21, 0.01)['r'] - 1.0, 0.48, 0.51, xtol=1e-14
+    ))
+    c_m21 = exact_type1_corner(m21_th, 0.01)
+    m31_th = float(optimize.brentq(
+        lambda m31: exact_type1_corner(0.49, m31)['r'] - 1.0, 0.005, 0.015, xtol=1e-14
+    ))
+    c_m31 = exact_type1_corner(0.49, m31_th)
+    return {
+        'mu21_at_mu31_0p01': m21_th, 'a_over_b_at_mu31_0p01': c_m21['a_over_b'],
+        'mu31_at_mu21_0p49': m31_th, 'a_over_b_at_mu21_0p49': c_m31['a_over_b'],
+    }
+
+
+def asymptotic_type1_y2zero(mu21, mu31):
+    """Exact analytical a/b -> 0+, y2 = 0 asymptotic limit for Type I Chang-Refsdal 3-image ratio.
+
+    For finite a/b (e.g. a/b ~ 0.0133 at the NRSur corner), use exact_type1_corner() instead.
     """
     dphi21 = (1.0 - mu21**2) / (2.0 * mu21) - np.log(mu21)
     ab_ratio = 2.0 * mu31 / (1.0 + mu21)
@@ -359,9 +664,9 @@ def check_box_convergence(branch: str, mu_m: float, N: int = 300, dphi_bins=None
     return r1, r2
 
 
-def generate_cr_grid(mu_grid, N1=400, N2=400, n_bins=72, dphi_min=1e-2, dphi_max=300.0,
+def generate_cr_grid(mu_grid, N1=600, N2=600, n_bins=72, dphi_min=1e-2, dphi_max=300.0,
                      m21_lo=0.12, m21_hi=0.49, m31_lo=0.01, m31_hi=0.09, r_lo=1.0, r_hi=3.0,
-                     kappa_over_gamma=1.0):
+                     kappa_over_gamma=1.0, use_2d_strips=False, use_sinh=True):
     """Build full Chang-Refsdal dimensionless cross-section table over mu_grid for Type I & II."""
     dphi_bins = np.geomspace(dphi_min, dphi_max, n_bins + 1)
     out = {'mu_grid': np.array(mu_grid, dtype=float), 'dphi_bins': dphi_bins,
@@ -413,7 +718,8 @@ def generate_cr_grid(mu_grid, N1=400, N2=400, n_bins=72, dphi_min=1e-2, dphi_max
                 y2max = 3.5
             r = compute_cr_catalog(a_n, 1.0, y1max, y2max, N1, N2, dphi_bins,
                                    m21_lo, m21_hi, m31_lo, m31_hi, r_lo, r_hi,
-                                   use_bl_y1=(branch == 'I'))
+                                   use_bl_y1=(branch == 'I'), use_2d_strips=use_2d_strips,
+                                   use_sinh=use_sinh)
             # Rescale areas back to physical (unit Einstein radius of unperturbed m=1) y-plane!
             scale_A = abs(b_raw)
             res_b['h_2broad'].append(r[0] * scale_A)

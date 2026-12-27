@@ -302,8 +302,14 @@ def sample_chabrier_plus_remnants(rng: np.random.Generator, n: int,
         return m
 
     # Mean masses to match target remnant mass ratio f_rem_mass = M_rem / M_star
-    # Chabrier [0.1,1.5] mean ~ 0.38 M_sun; remnant mean ~ 0.80-1.1 M_sun (for m_bh_max=27)
-    m_star_mean = 0.38
+    # Exact Chabrier [0.1, 1.5] mean = 0.3601 M_sun (computed directly from PDF!)
+    _mg = np.geomspace(0.1, 1.5, 400)
+    _lm = np.log10(_mg)
+    _lmc = np.log10(0.08)
+    _p1 = np.exp(-0.5 * ((_lm - _lmc) / 0.69) ** 2)
+    _p1_at_1 = np.exp(-0.5 * ((0.0 - _lmc) / 0.69) ** 2)
+    _dn_dlnm = np.where(_mg <= 1.0, _p1, _p1_at_1 * _mg ** (-1.3))
+    m_star_mean = float(np.trapezoid(_mg * _dn_dlnm, np.log(_mg)) / np.trapezoid(_dn_dlnm, np.log(_mg)))
     m_rem_mean = 0.80 * 0.65 + 0.15 * 1.4 + 0.05 * (
         (m_bh_max**0.5 - 5.0**0.5) / (5.0**(-0.5) - m_bh_max**(-0.5))
     )
@@ -389,8 +395,8 @@ def simulate_stellar_field(
     b_bg = b_tot + 2.0 * kappa_tot_c * R1 / (R1 + R2)
     L1 = 0.90 * R1
     L2 = 0.90 * R2
-    # Choose grid resolution proportional to aspect ratio
-    nx = int(np.clip(round(grid_n * np.sqrt(R1 / R2)), 80, 260))
+    # Choose grid resolution proportional to aspect ratio (allow up to nx=800 to keep high-mu flux >85%)
+    nx = int(np.clip(round(grid_n * np.sqrt(R1 / R2)), 80, 800))
     ny = int(np.clip(round(grid_n * np.sqrt(R2 / R1)), 60, 220))
 
     sum_abs_mu = []
@@ -406,6 +412,9 @@ def simulate_stellar_field(
     n_3full_m = 0
     n_2gw_m = 0
     n_2broad_m = 0
+    n_2gw_top2_raw = 0
+    n_2gw_top2_cl = 0
+    n_2gw_top2_cl_clean = 0
     dt21_all = []
     dt32_all = []
     mu21_all = []
@@ -446,7 +455,7 @@ def simulate_stellar_field(
 
         ni, phis, mus, mns, ix1, ix2 = solve_field(
             a_bg, b_bg, xs1, xs2, ms, L1, L2, nx, ny, R1, R2,
-            max_imgs=1024, tol_res=1e-9, check_near_stars=(n_tot <= 2500)
+            max_imgs=2048, tol_res=1e-9, check_near_stars=(n_tot <= 2500)
         )
         if ni == 0:
             n_fail += 1
@@ -488,6 +497,13 @@ def simulate_stellar_field(
                 n_2gw += 1
                 if br_mn[0] == br_mn[1]:
                     n_2gw_sp += 1
+            # Also check the two brightest individual images (time-ordered)
+            ob = np.argsort(np.abs(br_mu))[::-1][:2]
+            i0, i1 = (ob[0], ob[1]) if br_t[ob[0]] <= br_t[ob[1]] else (ob[1], ob[0])
+            dt_t2 = br_t[i1] - br_t[i0]
+            mu_t2 = abs(br_mu[i1] / br_mu[i0])
+            if 15.0 <= dt_t2 <= 28.0 and 0.12 <= mu_t2 <= 0.49:
+                n_2gw_top2_raw += 1
         if len(br_t) >= 3:
             n_bright_ge3 += 1
             dt21 = br_t[1] - br_t[0]
@@ -540,6 +556,16 @@ def simulate_stellar_field(
                 n_2broad_m += 1
             if 15.0 <= dt21 <= 28.0 and 0.12 <= mu21 <= 0.49:
                 n_2gw_m += 1
+            # Also check the two brightest merged clusters (time-ordered)
+            oc = np.argsort(cl_mu)[::-1][:2]
+            c0, c1 = (oc[0], oc[1]) if cl_t[oc[0]] <= cl_t[oc[1]] else (oc[1], oc[0])
+            dt_c2 = cl_t[c1] - cl_t[c0]
+            mu_c2 = cl_mu[c1] / cl_mu[c0] if cl_mu[c0] > 0 else 0.0
+            f_c2 = (cl_mu[c0] + cl_mu[c1]) / max(sum(cl_mu), 1e-30)
+            if 15.0 <= dt_c2 <= 28.0 and 0.12 <= mu_c2 <= 0.49:
+                n_2gw_top2_cl += 1
+                if f_c2 >= 0.70:
+                    n_2gw_top2_cl_clean += 1
             if len(cl_t) >= 3:
                 dt32 = cl_t[2] - cl_t[1]
                 mu31 = cl_mu[2] / cl_mu[0]
@@ -581,6 +607,10 @@ def simulate_stellar_field(
         'p_2gw_raw': n_2gw / n_ok,
         'p_2gw_sp_raw': n_2gw_sp / n_ok,
         'p_2gw_merged': n_2gw_m / n_ok,
+        'p_2gw_top2_raw': n_2gw_top2_raw / n_ok,
+        'p_2gw_top2_cl': n_2gw_top2_cl / n_ok,
+        'p_2gw_top2_cl_clean': n_2gw_top2_cl_clean / n_ok,
+        'p_2gw_95ul_if_zero': float(1.0 - 0.05 ** (1.0 / n_ok)),
         'p_3any_raw': n_3any / n_ok,
         'p_3ssd_raw': n_3ssd / n_ok,
         'p_3full_raw': n_3full / n_ok,
