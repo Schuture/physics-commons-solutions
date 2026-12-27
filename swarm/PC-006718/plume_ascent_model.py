@@ -27,12 +27,14 @@ from scipy.integrate import cumulative_trapezoid
 
 from mineral_physics import build_reference_profile
 
+BASE_DIR = os.path.dirname(os.path.abspath(__file__))
+
 
 def _trapz(y, x):
     return float(np.trapezoid(y, x) if hasattr(np, "trapezoid") else np.trapz(y, x))
 
 
-def solve_axisymmetric_stokes(r, drho_eff, g, eta, bc="no_slip"):
+def solve_axisymmetric_stokes(r, drho_eff, g, eta, bc="no_slip", return_dw=False):
     """Exact two-quadrature solution of -(1/r) d/dr(r eta dw/dr) = drho_eff*g (- dP/dz)."""
     F_buoy = cumulative_trapezoid(r * drho_eff * g, r, initial=0.0)
     inv_r_eta = np.zeros_like(r)
@@ -40,13 +42,16 @@ def solve_axisymmetric_stokes(r, drho_eff, g, eta, bc="no_slip"):
     dw1 = -F_buoy * inv_r_eta
     w1 = cumulative_trapezoid(dw1[::-1], r[::-1], initial=0.0)[::-1]
     if bc == "no_slip":
-        return w1
+        return (w1, dw1) if return_dw else w1
     dw2 = 0.5 * r / eta
     w2 = cumulative_trapezoid(dw2[::-1], r[::-1], initial=0.0)[::-1]
     I1 = _trapz(r * w1, r)
     I2 = _trapz(r * w2, r)
     C = -I1 / I2 if abs(I2) > 0 else 0.0
-    return w1 + C * w2
+    w_tot = w1 + C * w2
+    if return_dw:
+        return w_tot, dw1 + C * dw2
+    return w_tot
 
 
 def solve_tridiag(a, b, c, rhs):
@@ -102,6 +107,7 @@ def _radial_stokes_on_psi(psi_c, dpsi, dT, dlnrho_C, rho_s, g_s, alpha_s, eta_m_
     else:
         w = np.maximum(w_init.copy(), 1e-14)
 
+    dw_zf_exact = np.zeros(n)
     for it in range(n_iter):
         # Map psi -> r via r_f[i+1]^2 - r_f[i]^2 = dpsi[i] / (pi * rho_s * w[i])
         dr2 = dpsi / (np.pi * rho_s * w)
@@ -123,8 +129,9 @@ def _radial_stokes_on_psi(psi_c, dpsi, dT, dlnrho_C, rho_s, g_s, alpha_s, eta_m_
             drho_all = np.concatenate([[drho_psi[0]], drho_psi, [0.0]])
             eta_all = np.concatenate([[eta_psi[0]], eta_psi, [eta_m_s]])
 
-        w_all = solve_axisymmetric_stokes(r_all, drho_all, g_s, eta_all, bc=bc)
+        w_all, dw_all = solve_axisymmetric_stokes(r_all, drho_all, g_s, eta_all, bc=bc, return_dw=True)
         w_new = np.maximum(w_all[1:n + 1], 1e-13)
+        dw_zf_exact = np.where(w_all[1:n + 1] > 0.0, dw_all[1:n + 1], 0.0)
         # Check relative change over active core
         m_act = dT > 0.01 * max(float(dT.max()), 1e-12)
         if not np.any(m_act):
@@ -142,20 +149,17 @@ def _radial_stokes_on_psi(psi_c, dpsi, dT, dlnrho_C, rho_s, g_s, alpha_s, eta_m_
     r2_f[1:] = np.cumsum(dr2)
     r_f = np.sqrt(r2_f)
     r_c = np.sqrt(0.5 * (r2_f[:-1] + r2_f[1:]))
-    # Exact shear stress from momentum balance: -r*eta*dw/dr = F_buoy(r) (+ C*0.5*r^2)
-    # Using numerical gradient of w on r_c with exact dw/dr(0)=0
+    # Exact analytical shear stress from momentum balance (avoids finite-difference instability on stretched r_c)
     dw_dr = np.zeros(n)
     if bc == "no_slip":
         # Exact analytical shear stress: tau = F_buoy / r => dw/dr = -F_buoy / (r * eta)
         F_psi = cumulative_trapezoid(drho_psi * g_s / (2.0 * np.pi * rho_s * w), psi_c, initial=0.0)
-        # Wait: r*dr = dpsi/(2*pi*rho*w), so F(r) = int_0^r r'*drho*g dr' = int_0^psi (drho*g)/(2*pi*rho*w) dpsi'!
         # Add cell-0 half-ring contribution 0.5*r_c[0]^2 * drho_psi[0] * g_s
         F_psi += 0.5 * (r_c[0] ** 2) * drho_psi[0] * g_s
         dw_dr = -F_psi / (np.maximum(r_c, 1.0) * eta_psi)
     else:
-        r_ext = np.concatenate([[0.0], r_c])
-        w_ext = np.concatenate([[w[0]], w])
-        dw_dr = np.gradient(w_ext, r_ext, edge_order=2)[1:]
+        # Exact analytical zero-flux momentum balance: dw/dr = (-F_buoy/r + 0.5*C*r)/eta (zeroed in clamped return-flow tail)
+        dw_dr = dw_zf_exact
     return r_c, r_f, w, eta_psi, drho_psi, dw_dr
 
 
@@ -558,7 +562,9 @@ def validate_limits_and_convergence():
     return checks
 
 
-def run_suite(out_path="submission/PC-006718/data/ascent_suite.json"):
+def run_suite(out_path=None):
+    if out_path is None:
+        out_path = os.path.join(BASE_DIR, "data", "ascent_suite.json")
     os.makedirs(os.path.dirname(out_path), exist_ok=True)
     checks = validate_limits_and_convergence()
     print("Analytical checks:")
@@ -574,9 +580,9 @@ def run_suite(out_path="submission/PC-006718/data/ascent_suite.json"):
               f"dT200={c['dT_max_200']:.1f} K, R200={c['R_eff_200_km']:.0f} km, resid={c['budget_rel_resid']:.2e}")
 
     cases = []
-    for dT_base in [350.0, 550.0, 800.0, 1000.0, 1200.0]:
+    for dT_base in [250.0, 400.0, 550.0, 800.0, 1000.0, 1280.0, 1400.0]:
         for R_base_km in [150.0, 250.0, 400.0]:
-            for B_r in [0.0, 0.3, 0.5]:
+            for B_r in [0.0, 0.25, 0.45, 0.65]:
                 for dT_sub in [0.0, 150.0, 300.0]:
                     res = run_conduit(
                         dT_base=dT_base, R_base_km=R_base_km, B_r=B_r,
@@ -646,7 +652,58 @@ def run_suite(out_path="submission/PC-006718/data/ascent_suite.json"):
                     "w_avg_cmyr": float(np.sum((vol * w_g)[m]) / np.sum(vol[m]) * 3.15576e7 * 100.0),
                 })
 
-    out = {"validation": checks, "grid_cases": cases, "sensitivity": sens, "C_geom_calibration": c_geom_table}
+    # 27-case zero-flux vs no-slip BC sub-grid check (dT_sub=150 K)
+    ns_lookup = {
+        (c["params"]["dT_base"], c["params"]["R_base_km"], c["params"]["B_r"], c["params"]["dT_sub"]): c
+        for c in cases
+    }
+    zf_subgrid = []
+    for dT_base in [400.0, 800.0, 1280.0]:
+        for R_base_km in [150.0, 250.0, 400.0]:
+            for B_r in [0.0, 0.25, 0.45]:
+                r_zf = run_conduit(
+                    dT_base=dT_base, R_base_km=R_base_km, B_r=B_r,
+                    eta_scale=1.0, T_dep_visc=True, r_creep_lm=0.5,
+                    k_scale=1.0, dT_sub=150.0, N_psi=140, N_s=250, bc="zero_flux",
+                )
+                r_ns = ns_lookup[(dT_base, R_base_km, B_r, 150.0)]
+                rel_L200_1800 = (
+                    (r_zf["L_200_over_1800"] - r_ns["L_200_over_1800"]) / r_ns["L_200_over_1800"]
+                    if r_ns["L_200_over_1800"] > 0 else 0.0
+                )
+                rel_L1800_2700 = (
+                    (r_zf["L_1800_over_2700"] - r_ns["L_1800_over_2700"]) / r_ns["L_1800_over_2700"]
+                    if r_ns["L_1800_over_2700"] > 0 else 0.0
+                )
+                zf_subgrid.append({
+                    "dT_base": dT_base, "R_base_km": R_base_km, "B_r": B_r, "dT_sub": 150.0,
+                    "L_200_over_1800_ns": r_ns["L_200_over_1800"],
+                    "L_200_over_1800_zf": r_zf["L_200_over_1800"],
+                    "rel_diff_L_200_1800": float(rel_L200_1800),
+                    "rel_diff_L_1800_2700": float(rel_L1800_2700),
+                    "budget_rel_resid_zf": r_zf["budget_TW"]["rel_residual"],
+                })
+    zf_summary = {
+        "n_cases": len(zf_subgrid),
+        "median_rel_diff_L_200_1800": float(np.median([x["rel_diff_L_200_1800"] for x in zf_subgrid])),
+        "min_rel_diff_L_200_1800": float(np.min([x["rel_diff_L_200_1800"] for x in zf_subgrid])),
+        "max_rel_diff_L_200_1800": float(np.max([x["rel_diff_L_200_1800"] for x in zf_subgrid])),
+        "median_rel_diff_L_1800_2700": float(np.median([x["rel_diff_L_1800_2700"] for x in zf_subgrid])),
+        "max_budget_rel_resid_zf": float(np.max([x["budget_rel_resid_zf"] for x in zf_subgrid])),
+        "cases": zf_subgrid,
+    }
+    print(f"\nZero-flux BC sub-grid ({zf_summary['n_cases']} cases, dT_sub=150 K):")
+    print(f"  L(200/1800) rel diff (zf vs ns): med={zf_summary['median_rel_diff_L_200_1800']:+.3f} "
+          f"[{zf_summary['min_rel_diff_L_200_1800']:+.3f}, {zf_summary['max_rel_diff_L_200_1800']:+.3f}], "
+          f"max resid={zf_summary['max_budget_rel_resid_zf']:.4f}")
+
+    out = {
+        "validation": checks,
+        "grid_cases": cases,
+        "sensitivity": sens,
+        "zero_flux_subgrid": zf_summary,
+        "C_geom_calibration": c_geom_table,
+    }
     with open(out_path, "w") as f:
         json.dump(out, f, indent=2)
 

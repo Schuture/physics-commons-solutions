@@ -32,7 +32,9 @@ from collections import deque
 
 import numpy as np
 from scipy.io import netcdf_file
-from scipy.special import sph_harm
+from scipy.special import sph_harm_y
+
+BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 
 
 EARTH_RADIUS_M = 6371.0e3
@@ -411,10 +413,214 @@ def synthetic_filtering_test():
     return results
 
 
+def sh_spectral_decomposition(lat, lon, raw_sl, depth_km, Lmax=40, assoc_deg=8.0):
+    """
+    Compute the spherical harmonic degree power spectrum (l=0..Lmax) of a depth slice
+    and decompose it into planetary degrees (l=1..5, giant LLSVP/superplume lobes) vs.
+    conduit-scale degrees (l>=6, half-wavelength < ~2400 km at 1800 km depth).
+    """
+    r_m = EARTH_RADIUS_M - depth_km * 1e3
+    area = cell_areas_at_radius(lat, lon, r_m)
+    tot = area.sum()
+    sl0 = raw_sl - float(np.sum(raw_sl * area) / tot)
+    var = float(np.sum((sl0 ** 2) * area) / tot)
+    nlat, nlon = sl0.shape
+    w_lat = area[:, 0] * nlon / (2.0 * np.pi * (r_m ** 2))
+    F = np.fft.rfft(sl0, axis=1) / nlon
+    theta = np.deg2rad(90.0 - lat)
+
+    power_l = np.zeros(Lmax + 1)
+    F_lp = np.zeros_like(F)
+    F_hp = np.zeros_like(F)
+    clm_L1_5 = []
+    for m in range(0, Lmax + 1):
+        mult = 1.0 if m == 0 else 2.0
+        for l in range(m, Lmax + 1):
+            Y = sph_harm_y(l, m, theta, np.zeros_like(theta)).real
+            clm = 2.0 * np.pi * np.sum(F[:, m] * Y * w_lat)
+            power_l[l] += mult * (abs(clm) ** 2) / (4.0 * np.pi)
+            if 1 <= l <= 5:
+                F_lp[:, m] += clm * Y
+                clm_L1_5.append([int(l), int(m), float(clm.real), float(clm.imag)])
+            elif l >= 6:
+                F_hp[:, m] += clm * Y
+
+    sl_lp = np.fft.irfft(F_lp * nlon, n=nlon, axis=1)
+    sl_hp = np.fft.irfft(F_hp * nlon, n=nlon, axis=1)
+    cum = np.cumsum(power_l) / max(var, 1e-30)
+
+    def slim(res):
+        return {
+            "rms_pct": res["rms_pct"],
+            "mag_comp": res["mag_comp"],
+            "all_comp": res["all_comp"],
+            "n_hotspots_matched_mag": res["n_hotspots_matched_mag"],
+        }
+
+    return {
+        "depth_km": float(depth_km),
+        "rms_full_pct": float(np.sqrt(var)),
+        "power_by_degree": power_l.tolist(),
+        "cum_var_frac": {str(L): float(cum[L]) for L in [5, 8, 12, 16, 20, 24, 32, Lmax]},
+        "band_var_frac": {
+            "L1_5": float(np.sum(power_l[1:6]) / max(var, 1e-30)),
+            "L6_12": float(np.sum(power_l[6:13]) / max(var, 1e-30)),
+            "L13_20": float(np.sum(power_l[13:21]) / max(var, 1e-30)),
+            "L21_30": float(np.sum(power_l[21:31]) / max(var, 1e-30)),
+            "L31_40": float(np.sum(power_l[31:41]) / max(var, 1e-30)),
+        },
+        "L1_5_clm": clm_L1_5,
+        "L1_5_slice_05": slim(analyze_slice(depth_km, lat, lon, sl_lp, -0.5, assoc_deg=assoc_deg)),
+        "Lge6_slice_05": slim(analyze_slice(depth_km, lat, lon, sl_hp, -0.5, assoc_deg=assoc_deg)),
+        "Lge6_slice_03": slim(analyze_slice(depth_km, lat, lon, sl_hp, -0.3, assoc_deg=assoc_deg)),
+    }
+
+
+def stacked_plume_radial_profile(lat, lon, raw_sl, depth_km=1800.0):
+    """
+    Extract azimuthally averaged radial dlnVs(r) profiles around the 22 French &
+    Romanowicz (2015) deep-rooted hotspots on the native grid (re-centered on the
+    local L>=6 minimum within 8 deg to allow modest plume tilt; retaining plumes
+    with conduit-scale anomaly <= -0.25%), and fit forward-filtered Gaussian radii
+    R_true directly to the stacked L>=6 profile.
+    """
+    from numpy.polynomial.legendre import leggauss
+    r_m = EARTH_RADIUS_M - depth_km * 1e3
+    area = cell_areas_at_radius(lat, lon, r_m)
+    tot = area.sum()
+    sl_full = raw_sl - float(np.sum(raw_sl * area) / tot)
+
+    # Reconstruct L>=6 band on native grid
+    nlat, nlon = sl_full.shape
+    w_lat = area[:, 0] * nlon / (2.0 * np.pi * (r_m ** 2))
+    F = np.fft.rfft(sl_full, axis=1) / nlon
+    theta = np.deg2rad(90.0 - lat)
+    F_hp = np.zeros_like(F)
+    Lmax = 40
+    for m in range(0, Lmax + 1):
+        for l in range(max(m, 6), Lmax + 1):
+            Y = sph_harm_y(l, m, theta, np.zeros_like(theta)).real
+            clm = 2.0 * np.pi * np.sum(F[:, m] * Y * w_lat)
+            F_hp[:, m] += clm * Y
+    sl_hp = np.fft.irfft(F_hp * nlon, n=nlon, axis=1)
+
+    gx, gy, gz = unit_vecs(lat[:, None], lon[None, :])
+    gz = np.broadcast_to(gz, (nlat, nlon))
+    r_bins = np.linspace(0.0, 1200.0, 13)  # 100 km bins (always populated on 1-deg grid)
+    r_mid = 0.5 * (r_bins[:-1] + r_bins[1:])
+    r_eval = np.concatenate([[0.0], r_mid])
+
+    fr15 = sorted([(k, v[0], v[1], v[3]) for k, v in HOTSPOTS.items() if v[4]], key=lambda x: -x[3])
+    profs_full, profs_hp = [], []
+    from scipy.stats import spearmanr
+    r1e_full_indiv, r1e_hp_indiv = [], []
+    qb_all_fr15, I_full_8_fr15, I_hp_8_fr15 = [], [], []
+    for hname, hlat, hlon, hqb in fr15:
+        hx, hy, hz = unit_vecs(hlat, hlon)
+        near = (gx * hx + gy * hy + gz * hz) >= np.cos(np.deg2rad(8.0))
+        qb_all_fr15.append(hqb)
+        I_full_8_fr15.append(float(np.sum(np.maximum(-sl_full[near] / 100.0, 0.0) * area[near])) / 1e10)
+        I_hp_8_fr15.append(float(np.sum(np.maximum(-sl_hp[near] / 100.0, 0.0) * area[near])) / 1e10)
+        i_min = int(np.argmin(np.where(near, sl_hp, 99.0)))
+        ri, ci = np.unravel_index(i_min, sl_hp.shape)
+        pk_hp = float(sl_hp[ri, ci])
+        pk_full = float(sl_full[ri, ci])
+        if pk_hp > -0.25:
+            continue
+        cx, cy, cz = unit_vecs(lat[ri], lon[ci])
+        dist_km = r_m * np.arccos(np.clip(gx * cx + gy * cy + gz * cz, -1.0, 1.0)) / 1e3
+        pf, ph = [pk_full], [pk_hp]
+        for b in range(len(r_mid)):
+            mb = (dist_km >= r_bins[b]) & (dist_km < r_bins[b + 1])
+            if np.any(mb):
+                pf.append(float(np.sum(sl_full[mb] * area[mb]) / np.sum(area[mb])))
+                ph.append(float(np.sum(sl_hp[mb] * area[mb]) / np.sum(area[mb])))
+            else:
+                pf.append(np.nan)
+                ph.append(np.nan)
+        pf, ph = np.array(pf), np.array(ph)
+        profs_full.append(pf)
+        profs_hp.append(ph)
+        nh = ph / abs(pk_hp)
+        ic = np.where(nh >= -1.0 / np.e)[0]
+        if len(ic) > 0 and ic[0] > 0:
+            r1e_hp_indiv.append(float(np.interp(-1.0 / np.e, [nh[ic[0] - 1], nh[ic[0]]], [r_eval[ic[0] - 1], r_eval[ic[0]]])))
+        if pk_full < -0.1:
+            nf = pf / abs(pk_full)
+            icf = np.where(nf >= -1.0 / np.e)[0]
+            if len(icf) > 0 and icf[0] > 0:
+                r1e_full_indiv.append(float(np.interp(-1.0 / np.e, [nf[icf[0] - 1], nf[icf[0]]], [r_eval[icf[0] - 1], r_eval[icf[0]]])))
+
+    stack_f = np.nanmean(profs_full, axis=0)
+    stack_h = np.nanmean(profs_hp, axis=0)
+    nh_s = stack_h / abs(stack_h[0])
+    nf_s = stack_f / abs(stack_f[0])
+    ic_h = np.where(nh_s >= -1.0 / np.e)[0][0]
+    r1e_sh = float(np.interp(-1.0 / np.e, [nh_s[ic_h - 1], nh_s[ic_h]], [r_eval[ic_h - 1], r_eval[ic_h]]))
+    ic_f = np.where(nf_s >= -1.0 / np.e)[0]
+    r1e_sf = float(np.interp(-1.0 / np.e, [nf_s[ic_f[0] - 1], nf_s[ic_f[0]]], [r_eval[ic_f[0] - 1], r_eval[ic_f[0]]])) if len(ic_f) > 0 else float("nan")
+
+    # Fit forward-filtered Gaussian conduit radius R_true directly to the L>=6 stacked radial profile
+    mu, w_gl = leggauss(240)
+    s_gl = r_m * np.arccos(mu)
+    P_gl = np.zeros((Lmax + 1, len(mu)))
+    P_gl[0] = 1.0
+    P_gl[1] = mu
+    for l in range(1, Lmax):
+        P_gl[l + 1] = ((2 * l + 1) * mu * P_gl[l] - l * P_gl[l - 1]) / (l + 1)
+    mu_ev = np.cos((r_eval * 1e3) / r_m)
+    P_ev = np.zeros((Lmax + 1, len(r_eval)))
+    P_ev[0] = 1.0
+    P_ev[1] = mu_ev
+    for l in range(1, Lmax):
+        P_ev[l + 1] = ((2 * l + 1) * mu_ev * P_ev[l] - l * P_ev[l - 1]) / (l + 1)
+
+    mfit = r_eval <= 850.0
+    fits = {}
+    for flab, Lm, sg in [("L24_s3.5", 24, 3.5), ("L32_s3.0", 32, 3.0), ("L40_s2.5", 40, 2.5)]:
+        best_R, best_err, best_pred = None, 1e9, None
+        l_arr = np.arange(Lm + 1)
+        g_tap = np.exp(-0.5 * l_arr * (l_arr + 1) * (np.deg2rad(sg) ** 2))
+        mask = (l_arr >= 6) & (l_arr <= Lm)
+        for R_try in np.linspace(100.0, 600.0, 51):
+            f_true = np.exp(-(s_gl / (R_try * 1e3)) ** 2)
+            f_anom = f_true - 0.5 * np.sum(f_true * w_gl)
+            c_l = np.array([(2 * l + 1) * 0.5 * np.sum(f_anom * P_gl[l] * w_gl) for l in range(Lm + 1)])
+            pred = -np.sum((c_l[mask] * g_tap[mask])[:, None] * P_ev[:Lm + 1][mask, :], axis=0)
+            pred = pred / abs(pred[0])
+            err = float(np.sqrt(np.mean((pred[mfit] - nh_s[mfit]) ** 2)))
+            if err < best_err:
+                best_err, best_R, best_pred = err, float(R_try), pred.tolist()
+        fits[flab] = {"best_R_true_km": best_R, "rmse_norm": best_err, "pred_norm_profile": best_pred}
+
+    rho_full, p_full = spearmanr(qb_all_fr15, I_full_8_fr15)
+    rho_hp, p_hp = spearmanr(qb_all_fr15, I_hp_8_fr15)
+
+    return {
+        "n_fr15_plumes": len(profs_hp),
+        "r_eval_km": r_eval.tolist(),
+        "full_stack_dvs_pct": stack_f.tolist(),
+        "Lge6_stack_dvs_pct": stack_h.tolist(),
+        "Lge6_stack_norm": nh_s.tolist(),
+        "full_stack_R_1e_km": r1e_sf,
+        "full_indiv_median_R_1e_km": float(np.nanmedian(r1e_full_indiv)) if r1e_full_indiv else float("nan"),
+        "Lge6_stack_R_1e_km": r1e_sh,
+        "Lge6_indiv_median_R_1e_km": float(np.nanmedian(r1e_hp_indiv)) if r1e_hp_indiv else float("nan"),
+        "gaussian_fits_Lge6": fits,
+        "fr15_qb_correlation": {
+            "n_hotspots": len(fr15),
+            "spearman_I_full_8deg": float(rho_full),
+            "p_I_full_8deg": float(p_full),
+            "spearman_I_hp_8deg": float(rho_hp),
+            "p_I_hp_8deg": float(p_hp),
+        },
+    }
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--tomo-dir", default=".tmp/plume-heat")
-    ap.add_argument("--out", default="submission/PC-006718/data/tomography_summary.json")
+    ap.add_argument("--out", default=os.path.join(BASE_DIR, "data", "tomography_summary.json"))
     ap.add_argument("--grid-step", type=int, default=1, help="1=native 1-deg, 2=2-deg for convergence check")
     args = ap.parse_args()
 
@@ -451,7 +657,7 @@ def main():
             mres["slices_abs"][str(td)] = {}
             for thr in abs_thresholds:
                 res = analyze_slice(d_act, sl_lat, sl_lon, sl, thr, assoc_deg=8.0)
-                if thr != -0.5 or td not in (1500, 2000, 2500):
+                if thr != -0.5 or td not in (1500, 1800, 2000, 2500):
                     res.pop("largest_comps", None)
                 mres["slices_abs"][str(td)][f"{thr:.1f}"] = res
             # Compute rms first for sigma thresholds
@@ -466,6 +672,12 @@ def main():
         # Association-radius sensitivity at 1800 km, -0.5%
         idx18 = int(np.argmin(np.abs(dep - 1800)))
         sl_lat, sl_lon, sl18 = downsample_grid(lat, lon, v[idx18], step=args.grid_step)
+        # Spherical harmonic degree power spectrum & L<=5 vs L>=6 decomposition at 1800 km (2-deg grid if native 1-deg)
+        sh_step = 2 if len(lat) > 120 else 1
+        sh_lat, sh_lon, sh_sl = downsample_grid(lat, lon, v[idx18], step=sh_step)
+        mres["sh_1800"] = sh_spectral_decomposition(sh_lat, sh_lon, sh_sl, float(dep[idx18]), Lmax=40, assoc_deg=8.0)
+        # Empirical stacked FR15 radial plume profiles & forward-filtered R_true fits on native grid
+        mres["radial_stack_1800"] = stacked_plume_radial_profile(sl_lat, sl_lon, sl18, float(dep[idx18]))
         for adeg in [4.0, 6.0, 8.0, 10.0, 12.0]:
             r = analyze_slice(float(dep[idx18]), sl_lat, sl_lon, sl18, -0.5, assoc_deg=adeg)
             r.pop("largest_comps", None)
