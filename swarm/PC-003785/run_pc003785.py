@@ -7,7 +7,7 @@ for inhomogeneous inflation with non-zero momentum (Pi != 0) and shear (A^r_r !=
 plus direct forward null-ray causal-connection tests and convergence ladders.
 
 Usage:
-  OMP_NUM_THREADS=1 python3 -u submission/PC-003785/run_pc003785.py
+  OMP_NUM_THREADS=1 python3 -u run_pc003785.py
 """
 
 import csv
@@ -26,9 +26,8 @@ import matplotlib.pyplot as plt
 import numpy as np
 from scipy import integrate, optimize
 
-ROOT = Path(__file__).resolve().parent.parent.parent
 OUT_DIR = Path(__file__).resolve().parent
-TMP_DIR = ROOT / ".tmp" / "pc003785"
+TMP_DIR = Path(os.environ.get("TMPDIR", str(OUT_DIR / ".tmp_build")))
 TMP_DIR.mkdir(parents=True, exist_ok=True)
 SRC = OUT_DIR / "gr1d_iso_sph.cpp"
 BIN = TMP_DIR / "gr1d_iso_sph"

@@ -9,7 +9,7 @@ comparing:
   - AF   : asymptotically flat Painleve-Gullstrand exterior (phi_bg = 0.0, sinh-stretched)
 
 Usage:
-  OMP_NUM_THREADS=5 python3 -u .tmp/pc003785_tierb/run_tierb.py
+  OMP_NUM_THREADS=2 python3 -u run_tierb.py
 """
 
 import csv
@@ -20,7 +20,7 @@ import subprocess
 import time
 from pathlib import Path
 
-os.environ.setdefault("OMP_NUM_THREADS", "5")
+os.environ.setdefault("OMP_NUM_THREADS", "2")
 
 import matplotlib
 matplotlib.use("Agg")
@@ -28,8 +28,7 @@ import matplotlib.pyplot as plt
 import numpy as np
 from scipy import integrate, optimize
 
-ROOT = Path(__file__).resolve().parent.parent.parent
-OUT_DIR = ROOT / ".tmp" / "pc003785_tierb"
+OUT_DIR = Path(__file__).resolve().parent
 SRC = OUT_DIR / "bssn3d_oct.cpp"
 BIN = OUT_DIR / "bssn3d_oct"
 

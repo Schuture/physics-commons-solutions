@@ -15,7 +15,7 @@
 // Hamiltonian constraint H = 0 is NOT enforced during evolution -> serves as exact 4th-order check!
 //
 // Units: Geometrized G = c = 1, length scale L_infl = sqrt(3 / (8*pi*V(phi_0))) = 1.
-// Compile: g++ -O3 -std=c++17 -Wall -Wextra submission/PC-003785/gr1d_iso_sph.cpp -o .tmp/pc003785/gr1d_iso_sph
+// Compile: g++ -O3 -std=c++17 -Wall -Wextra gr1d_iso_sph.cpp -o gr1d_iso_sph
 
 #include <algorithm>
 #include <cmath>

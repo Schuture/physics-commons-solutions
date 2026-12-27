@@ -7,7 +7,7 @@
 //   AF   : Asymptotically flat Painleve-Gullstrand-exterior (phi_bg = 0, sinh-stretched, exact r^{-3/2} tail subtraction)
 //
 // Evolved fields (20): chi=psi^{-4}, gt_{6}, K, At_{6}, Gam^i_{3}, alpha, phi, Pi. Zero shift (beta^i = 0).
-// Compile: g++ -O3 -std=c++17 -fopenmp -Wall -Wextra .tmp/pc003785_tierb/bssn3d_oct.cpp -o .tmp/pc003785_tierb/bssn3d_oct
+// Compile: g++ -O3 -std=c++17 -fopenmp -Wall -Wextra bssn3d_oct.cpp -o bssn3d_oct
 
 #include <algorithm>
 #include <cmath>
@@ -538,6 +538,60 @@ static bool solve_initial_data(Grid3D &g, const Params &P, const Coords &C, doub
     return true;
 }
 
+struct IdStats {
+    double max_abs_Aij = 0, max_sqrt_A2 = 0, rms_sqrt_A2 = 0, max_omA = 0;
+    double A_c_norm = 0, A_0_norm = 0, A_zz_0 = 0;
+    double K_min = 1e9, K_max = -1e9, K_mean = 0, K_corner = 0, K_0 = 0;
+    double r_max_A2 = 0;
+};
+
+static IdStats compute_id_stats(const Grid3D &g, const Coords &C) {
+    IdStats s;
+    int n = g.n;
+    double sumA2 = 0, sumK = 0;
+    size_t cnt = 0;
+    for (int i = NG; i < NG + n; ++i) for (int j = NG; j < NG + n; ++j) for (int k = NG; k < NG + n; ++k) {
+        size_t q = g.idx(i,j,k);
+        double Kv = g.ptr(K_TR)[q];
+        double A[6];
+        for (int m = 0; m < 6; ++m) A[m] = g.ptr(AXX + m)[q];
+        double max_c = 0;
+        for (int m = 0; m < 6; ++m) max_c = std::max(max_c, std::abs(A[m]));
+        double a2 = A[0]*A[0] + A[3]*A[3] + A[5]*A[5] + 2.0*(A[1]*A[1] + A[2]*A[2] + A[4]*A[4]);
+        double sa2 = std::sqrt(a2);
+        double omK = std::max(1e-30, (2.0/3.0)*Kv*Kv);
+        double omA = a2 / omK;
+        if (max_c > s.max_abs_Aij) s.max_abs_Aij = max_c;
+        if (sa2 > s.max_sqrt_A2) {
+            s.max_sqrt_A2 = sa2;
+            s.r_max_A2 = std::sqrt(C.x[i]*C.x[i] + C.x[j]*C.x[j] + C.x[k]*C.x[k]);
+        }
+        if (omA > s.max_omA) s.max_omA = omA;
+        if (Kv < s.K_min) s.K_min = Kv;
+        if (Kv > s.K_max) s.K_max = Kv;
+        sumA2 += a2; sumK += Kv; cnt++;
+    }
+    s.rms_sqrt_A2 = std::sqrt(sumA2 / std::max((size_t)1, cnt));
+    s.K_mean = sumK / std::max((size_t)1, cnt);
+    s.K_corner = g.ptr(K_TR)[g.idx(NG+n-1, NG+n-1, NG+n-1)];
+    size_t q0 = g.idx(NG, NG, NG);
+    double A0[6];
+    for (int m = 0; m < 6; ++m) A0[m] = g.ptr(AXX + m)[q0];
+    s.A_c_norm = std::sqrt(A0[0]*A0[0] + A0[3]*A0[3] + A0[5]*A0[5] + 2.0*(A0[1]*A0[1] + A0[2]*A0[2] + A0[4]*A0[4]));
+    double x0 = C.x[NG], x1 = C.x[NG+1];
+    double w0 = (x0*x0) / (x1*x1 - x0*x0);
+    auto at0 = [&](const double *u) {
+        double u000 = u[g.idx(NG,NG,NG)];
+        double u100 = u[g.idx(NG+1,NG,NG)], u010 = u[g.idx(NG,NG+1,NG)], u001 = u[g.idx(NG,NG,NG+1)];
+        return u000 - w0 * ((u100 - u000) + (u010 - u000) + (u001 - u000));
+    };
+    s.K_0 = at0(g.ptr(K_TR));
+    double axx0 = at0(g.ptr(AXX)), ayy0 = at0(g.ptr(AYY)), azz0 = at0(g.ptr(AZZ));
+    s.A_0_norm = std::sqrt(axx0*axx0 + ayy0*ayy0 + azz0*azz0);
+    s.A_zz_0 = azz0;
+    return s;
+}
+
 static void enforce_algebraic(Grid3D &g) {
     int n = g.n;
     #pragma omp parallel for collapse(2)
@@ -954,16 +1008,31 @@ int main(int argc, char **argv) {
     solve_initial_data(g, P, C, K_bg, id_H, id_M, C_pg);
     double dx0 = C.dx[NG];
     double R_vol = std::cbrt(P.a_sig * P.a_sig * P.c_sig);
+    IdStats ids = compute_id_stats(g, C);
     if (P.id_only) {
         std::cout << std::setprecision(10)
                   << "{\"ok\":true,\"n\":" << P.n << ",\"dx0\":" << dx0 << ",\"K_bg\":" << K_bg
-                  << ",\"K_c\":" << g.ptr(K_TR)[g.idx(NG,NG,NG)] << ",\"C_pg\":" << C_pg
+                  << ",\"K_c\":" << g.ptr(K_TR)[g.idx(NG,NG,NG)] << ",\"K_0\":" << ids.K_0
+                  << ",\"K_min\":" << ids.K_min << ",\"K_max\":" << ids.K_max
+                  << ",\"K_mean\":" << ids.K_mean << ",\"K_corner\":" << ids.K_corner
+                  << ",\"max_abs_Aij\":" << ids.max_abs_Aij << ",\"max_sqrt_A2\":" << ids.max_sqrt_A2
+                  << ",\"rms_sqrt_A2\":" << ids.rms_sqrt_A2 << ",\"max_omA\":" << ids.max_omA
+                  << ",\"A_c_norm\":" << ids.A_c_norm << ",\"A_0_norm\":" << ids.A_0_norm
+                  << ",\"A_zz_0\":" << ids.A_zz_0 << ",\"r_max_A2\":" << ids.r_max_A2
+                  << ",\"C_pg\":" << C_pg
                   << ",\"R_vol\":" << R_vol << ",\"id_H_l2\":" << id_H << ",\"id_M_l2\":" << id_M << "}\n";
         return 0;
     }
     BgState bg{1.0, K_bg, P.phi_bg, 0.0};
     Grid3D k1(P.n), k2(P.n), k3(P.n), k4(P.n), tmp(P.n);
-    double t = 0.0, tau_c = 0.0, N_c = 0.0;
+    double t = 0.0, tau_c = 0.0, N_c = 0.0, N_c_0 = 0.0;
+    double x0_c = C.x[NG], x1_c = C.x[NG+1];
+    double w0_c = (x0_c*x0_c) / (x1_c*x1_c - x0_c*x0_c);
+    auto at0_main = [&](const double *u) {
+        double u000 = u[g.idx(NG,NG,NG)];
+        double u100 = u[g.idx(NG+1,NG,NG)], u010 = u[g.idx(NG,NG+1,NG)], u001 = u[g.idx(NG,NG,NG+1)];
+        return u000 - w0_c * ((u100 - u000) + (u010 - u000) + (u001 - u000));
+    };
     Diag3D d = compute_diag(g, P, C, t, N_c);
     // Exact principal-axis radial null rays: dx/dt = +-al*sqrt(chi/gt_xx), dz/dt = +-al*sqrt(chi/gt_zz) (beta=0)
     double r_in_bdry_x = P.L, r_in_bdry_z = P.L;
@@ -1036,6 +1105,7 @@ int main(int argc, char **argv) {
 
         size_t q0 = g.idx(NG, NG, NG);
         double al_old = g.ptr(AL)[q0], K_old = g.ptr(K_TR)[q0];
+        double al0_old = at0_main(g.ptr(AL)), K0_old = at0_main(g.ptr(K_TR));
         #pragma omp parallel for
         for (size_t m = 0; m < sz; ++m) g.data[m] += (h/6.0)*(k1.data[m] + 2*k2.data[m] + 2*k3.data[m] + k4.data[m]);
         bg = BgState{
@@ -1048,8 +1118,10 @@ int main(int argc, char **argv) {
         enforce_algebraic(g);
         fill_ghosts(g, P, bg);
         double al_new = g.ptr(AL)[q0], K_new = g.ptr(K_TR)[q0];
+        double al0_new = at0_main(g.ptr(AL)), K0_new = at0_main(g.ptr(K_TR));
         tau_c += 0.5*(al_old + al_new)*h;
         N_c   += -(1.0/6.0)*(al_old*K_old + al_new*K_new)*h;
+        N_c_0 += -(1.0/6.0)*(al0_old*K0_old + al0_new*K0_new)*h;
         t += h;
 
         r_in_bdry_x = std::max(0.0, r_in_bdry_x - h * axis_speed(0, r_in_bdry_x));
@@ -1091,14 +1163,23 @@ int main(int argc, char **argv) {
         }
     }
     double final_N = infl_confirmed ? infl_N_extrap : d.N_extrap;
+    double phi0_fin = blew_up ? d.phi_c : at0_main(g.ptr(PHI));
+    double Pi0_fin  = blew_up ? d.Pi_c  : at0_main(g.ptr(PI_F));
+    double final_N0 = blew_up ? final_N : (N_c_0 + flrw_efolds_from(phi0_fin, Pi0_fin, P));
     std::cout << std::setprecision(10)
               << "{\"ok\":true,\"blew_up\":" << (blew_up ? "true" : "false")
               << ",\"infl_confirmed\":" << (infl_confirmed ? "true" : "false")
               << ",\"ever_bh\":" << (ever_bh ? "true" : "false")
               << ",\"n\":" << P.n << ",\"dx0\":" << dx0 << ",\"K_bg\":" << K_bg << ",\"C_pg\":" << C_pg
               << ",\"R_vol\":" << R_vol << ",\"id_H_l2\":" << id_H << ",\"id_M_l2\":" << id_M
+              << ",\"K_0\":" << ids.K_0 << ",\"K_min\":" << ids.K_min << ",\"K_max\":" << ids.K_max
+              << ",\"K_mean\":" << ids.K_mean << ",\"K_corner\":" << ids.K_corner
+              << ",\"max_abs_Aij\":" << ids.max_abs_Aij << ",\"max_sqrt_A2\":" << ids.max_sqrt_A2
+              << ",\"rms_sqrt_A2\":" << ids.rms_sqrt_A2 << ",\"max_omA\":" << ids.max_omA
+              << ",\"A_c_norm\":" << ids.A_c_norm << ",\"A_0_norm\":" << ids.A_0_norm << ",\"A_zz_0\":" << ids.A_zz_0
               << ",\"t_final\":" << t << ",\"tau_c\":" << tau_c << ",\"N_c\":" << d.N_c
-              << ",\"N_extrap\":" << final_N << ",\"al_c\":" << d.al_c << ",\"al_min\":" << min_al
+              << ",\"N_extrap\":" << final_N << ",\"N_c_0\":" << N_c_0 << ",\"N_extrap_0\":" << final_N0
+              << ",\"al_c\":" << d.al_c << ",\"al_min\":" << min_al
               << ",\"max_H_l2\":" << max_H << ",\"max_M_l2\":" << max_M
               << ",\"max_R3_peak\":" << max_Rpk << ",\"r_at_max_R3\":" << r_at_max_Rpk
               << ",\"r_Hx\":" << d.r_Hx << ",\"r_Hz\":" << d.r_Hz
