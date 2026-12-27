@@ -16,21 +16,35 @@ def load_sol(path):
         if tag == 2:
             a, k, delta, L, sx, ay, sz = struct.unpack('7d', f.read(56))
             p_base, gamma = 0.0, 0.0
+            ymap, symx = 0, 0
+        elif tag == 4:
+            a, k, delta, L, sx, ay, sz = struct.unpack('7d', f.read(56))
+            p_base, gamma = 0.0, 0.0
+            ymap, symx = 1, 0
+        elif tag == 5:
+            a, k, delta, L, sx, ay, sz = struct.unpack('7d', f.read(56))
+            p_base, gamma = 0.0, 0.0
+            ymap, symx = 0, 1
+        elif tag == 6:
+            a, k, delta, L, sx, ay, sz = struct.unpack('7d', f.read(56))
+            p_base, gamma = 0.0, 0.0
+            ymap, symx = 1, 1
         elif tag == 3:
             a, k, delta, L, sx, ay, sz = struct.unpack('7d', f.read(56))
             p_base, gamma = 0.1, 5.0 / 3.0
+            ymap, symx = 0, 0
         else:
             raise ValueError(f"Unknown tag {tag} in {path}")
         xv = np.fromfile(f, float, nx + 1)
         yv = np.fromfile(f, float, ny)
         zv = np.fromfile(f, float, nz + 1)
-        if tag == 2:
+        if tag in (2, 4, 5, 6):
             g = np.fromfile(f, float, (nx + 1) * ny * (nz + 1)).reshape(nx + 1, ny, nz + 1)
             phi = np.zeros_like(g)
         else:
             gp = np.fromfile(f, float, 2 * (nx + 1) * ny * (nz + 1)).reshape(nx + 1, ny, nz + 1, 2)
             g, phi = gp[..., 0], gp[..., 1]
-    return dict(nx=nx, ny=ny, nz=nz, tag=tag, a=a, k=k, delta=delta, L=L,
+    return dict(nx=nx, ny=ny, nz=nz, tag=tag, ymap=ymap, symx=symx, a=a, k=k, delta=delta, L=L,
                 sx=sx, ay=ay, sz=sz, p_base=p_base, gamma=gamma,
                 xv=xv, yv=yv, zv=zv, g=g, phi=phi)
 
@@ -67,7 +81,20 @@ def cheb_coeffs(f, axis=0):
     c[0] *= 0.5; c[-1] *= 0.5
     return np.moveaxis(c, 0, axis)
 
-def fourier_mats(ny, ay, uq):
+def ymap_derivs(u, ay, ymap=0):
+    if ymap == 1:
+        b = ay
+        cs = np.cos(np.pi * u)
+        sn = np.sin(np.pi * u)
+        D = cs * cs + b * b * sn * sn
+        yp = b / D
+        ypp = np.pi * b * (1.0 - b * b) * np.sin(2.0 * np.pi * u) / (D * D)
+        return yp, ypp
+    yp = 1.0 - ay * np.cos(2.0 * np.pi * u)
+    ypp = 2.0 * np.pi * ay * np.sin(2.0 * np.pi * u)
+    return yp, ypp
+
+def fourier_mats(ny, ay, uq, ymap=0):
     un = np.arange(ny) / ny
     K = (ny - 1) // 2
     B = np.zeros((len(uq), ny))
@@ -83,8 +110,7 @@ def fourier_mats(ny, ay, uq):
             dv += -2.0 * wk * np.sin(ang)
             d2v += -2.0 * wk * wk * np.cos(ang)
         u = v - 1.0 if v > 0.5 else v
-        yp = 1.0 - ay * np.cos(2.0 * np.pi * u)
-        ypp = 2.0 * np.pi * ay * np.sin(2.0 * np.pi * u)
+        yp, ypp = ymap_derivs(u, ay, ymap)
         B[q] = val / ny
         BD[q] = (dv / ny) / yp
         BD2[q] = (d2v / ny) / (yp * yp) - (ypp / (yp ** 3)) * (dv / ny)
@@ -93,18 +119,23 @@ def fourier_mats(ny, ay, uq):
 def analyze(path, oversamp=3, dump_prefix=None):
     d = load_sol(path)
     nx, ny, nz = d['nx'], d['ny'], d['nz']
-    a, L, sx, ay, sz = d['a'], d['L'], d['sx'], d['ay'], d['sz']
+    a, L, sx, ay, sz, ymap, symx = d['a'], d['L'], d['sx'], d['ay'], d['sz'], d['ymap'], d['symx']
     g, phi = d['g'], d['phi']
+    i0 = nx // 2 if symx else 0
+    hx = nx // 2 if symx else nx
 
     # Nodal derivatives
     sxn, bwx, Dxu = cheb_lobatto(nx)
+    if symx:
+        sxn = 2.0 * sxn - 1.0
+        Dxu = 0.5 * Dxu
     szn, bwz, Dzu = cheb_lobatto(nz)
     xp = a * sx * np.cosh(sx * sxn) / np.sinh(sx) if sx > 1e-10 else np.full(nx + 1, a)
     zp = (0.5 * L) * sz * np.cosh(sz * szn) / np.sinh(sz) if sz > 1e-10 else np.full(nz + 1, 0.5 * L)
     Dx = Dxu / xp[:, None]
     Dz = Dzu / zp[:, None]
     un = np.arange(ny) / ny
-    _, Dy, Dyy = fourier_mats(ny, ay, un)
+    _, Dy, Dyy = fourier_mats(ny, ay, un, ymap)
 
     # Compute g derivatives on nodes
     gx = np.einsum('ia,ajm->ijm', Dx, g)
@@ -161,13 +192,13 @@ def analyze(path, oversamp=3, dump_prefix=None):
     else:
         res = res_inc
 
-    int_res = res[1:nx, :, 1:nz]
-    jz_ax = jz[0, 0, :]
-    h_ax = h[0, 0, :]
-    J_ax = J[0, 0, :]
+    int_res = res[i0 + 1:nx, :, 1:nz]
+    jz_ax = jz[i0, 0, :]
+    h_ax = h[i0, 0, :]
+    J_ax = J[i0, 0, :]
 
     # Oversampled positivity & energy check
-    mx = max(oversamp * nx, 64)
+    mx = max(oversamp * hx, 64)
     my = max(oversamp * ny, 49); my = my if my % 2 == 1 else my + 1
     mz = max(oversamp * nz, 48)
     sqx, wqx = np.polynomial.legendre.leggauss(mx)
@@ -179,14 +210,14 @@ def analyze(path, oversamp=3, dump_prefix=None):
     xpq = a * sx * np.cosh(sx * sqx) / np.sinh(sx) if sx > 1e-10 else np.full(mx, a)
     xq = a * np.sinh(sx * sqx) / np.sinh(sx) if sx > 1e-10 else a * sqx
     zpq = (0.5 * L) * sz * np.cosh(sz * sqz) / np.sinh(sz) if sz > 1e-10 else np.full(mz, 0.5 * L)
-    ypq = 1.0 - ay * np.cos(2.0 * np.pi * uqs)
+    ypq, _ = ymap_derivs(uqs, ay, ymap)
     wxq = wqx * xpq; wyq = ypq / my; wzq = wqz * zpq
 
     BxI = cheb_interp_mat(nx, sxn, bwx, sqx)
     BDxI = (BxI @ Dxu) / xpq[:, None]
     BzI = cheb_interp_mat(nz, szn, bwz, sqz)
     BDzI = (BzI @ Dzu) / zpq[:, None]
-    ByI, BDyI, BD2yI = fourier_mats(ny, ay, uq)
+    ByI, BDyI, BD2yI = fourier_mats(ny, ay, uq, ymap)
 
     A0 = np.einsum('mc,ijc->ijm', BzI, g)
     A1 = np.einsum('mc,ijc->ijm', BDzI, g)
@@ -232,7 +263,7 @@ def analyze(path, oversamp=3, dump_prefix=None):
 
     print(f"FILE {path} tag={d['tag']} ({nx},{ny},{nz})->({mx},{my},{mz}) L={L} d={d['delta']} sx={sx} ay={ay} sz={sz}")
     print(f"  V={V_full:.12e} volErr={vol_err:.2e} min_h_ov={hq.min():.6f} min_K_ov={Kq.min():.6f} J_ov=[{Jq.min():.6f},{Jq.max():.6f}]")
-    print(f"  h_mid={h[0,0,-1]:.8f} K_mid={K[0,0,-1]:.8f} j_ax={jz_ax.mean():.6f}+-{jz_ax.std():.3e} (z0={jz_ax[0]:.6f} zm={jz_ax[-1]:.6f})")
+    print(f"  h_mid={h[i0,0,-1]:.8f} K_mid={K[i0,0,-1]:.8f} j_ax={jz_ax.mean():.6f}+-{jz_ax.std():.3e} (z0={jz_ax[0]:.6f} zm={jz_ax[-1]:.6f})")
     if d['tag'] == 3:
         jzJ = jz_ax * J_ax
         print(f"  j*J_ax={jzJ.mean():.6f}+-{jzJ.std():.3e} (z0={jzJ[0]:.6f} zm={jzJ[-1]:.6f})")
@@ -240,13 +271,13 @@ def analyze(path, oversamp=3, dump_prefix=None):
     print(f"  tail_ratio=(x:{cx[-1]/cx.max():.2e}, y:{cy[-1]/cy.max():.2e}, z:{cz[-1]/cz.max():.2e})")
     if dump_prefix:
         np.savetxt(f"{dump_prefix}_xmid.csv",
-                   np.column_stack([d['xv'], d['xv'] + gy[:, 0, -1] + phi[:, 0, -1], h[:, 0, -1], jz[:, 0, -1]]),
+                   np.column_stack([d['xv'][i0:], d['xv'][i0:] + gy[i0:, 0, -1] + phi[i0:, 0, -1], h[i0:, 0, -1], jz[i0:, 0, -1]]),
                    delimiter=',', header='x0,x,h,jz', comments='')
         np.savetxt(f"{dump_prefix}_ymid.csv",
-                   np.column_stack([d['yv'], h[0, :, -1], jz[0, :, -1]]),
+                   np.column_stack([d['yv'], h[i0, :, -1], jz[i0, :, -1]]),
                    delimiter=',', header='y,h,jz', comments='')
         np.savetxt(f"{dump_prefix}_axis.csv",
-                   np.column_stack([d['zv'], h_ax, K[0, 0, :], J_ax, jz_ax]),
+                   np.column_stack([d['zv'], h_ax, K[i0, 0, :], J_ax, jz_ax]),
                    delimiter=',', header='z,h,K,J,jz', comments='')
 
 if __name__ == '__main__':

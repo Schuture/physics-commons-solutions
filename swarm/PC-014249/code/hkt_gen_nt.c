@@ -32,6 +32,9 @@
 #include <string.h>
 #include <math.h>
 #include <omp.h>
+#ifdef USE_CBLAS
+#include <cblas.h>
+#endif
 
 #ifndef M_PI
 #define M_PI 3.14159265358979323846
@@ -40,15 +43,17 @@
 typedef struct {
     double a, k, delta, L;
     double sx, ay, sz, over;
+    int ymap; /* 0 = sin map (ay in [0,1)), 1 = Mobius arctan map (ay = beta in (0,1]) */
     int nx, ny, nz;
     int max_iter, m_lbfgs, n_threads;
     double gtol;
-    int newton, cg_max, pre_lbfgs;
+    int newton, cg_max, pre_lbfgs, spec_pre;
     double cgtol;
 } Params;
 
 typedef struct {
     int nx, ny, nz, nxp, nyp, nzp, mx, my, mz, nn, nq, n_dofs;
+    int ymap;
     double a, k, delta, L, sx, ay, sz;
     double *xv, *yv, *zv, *w_sin;
     double *Dx, *Dy, *Dz, *Dxx, *Dyy;
@@ -169,7 +174,7 @@ static Gen *create_gen(const Params *P) {
     s->mx=mx; s->my=my; s->mz=mz;
     s->nn=s->nxp*s->nyp*s->nzp; s->nq=mx*my*mz;
     s->a=P->a; s->k=P->k; s->delta=P->delta; s->L=P->L;
-    s->sx=P->sx; s->ay=P->ay; s->sz=P->sz;
+    s->sx=P->sx; s->ay=P->ay; s->sz=P->sz; s->ymap=P->ymap;
     s->vol_exact = P->a * 1.0 * 0.5 * P->L;
 
     /* X */
@@ -209,10 +214,12 @@ static Gen *create_gen(const Params *P) {
     transpose(mx,s->nxp,s->Bx,s->BxT); transpose(mx,s->nxp,s->BDx,s->BDxT);
     free(sn); free(bwx); free(Dxu); free(cwx); free(sqx); free(wqx);
 
-    /* Y (periodic odd, mapped: y(u) = u - (ay/(2pi)) sin(2pi u), exact chain rule for d^2/dy^2!)
-     * dy/du = yp, d^2y/du^2 = ypp = 2*pi*ay*sin(2*pi*u)
-     * d/dy = (1/yp) d/du
-     * d^2/dy^2 = (1/yp^2) d^2/du^2 - (ypp/yp^3) d/du
+    /* Y (periodic odd, mapped):
+     * ymap==0: y(u) = u - (ay/(2pi)) sin(2pi u)
+     * ymap==1: y(u) = (1/pi) atan2(beta*sin(pi*u), cos(pi*u)), beta = ay in (0, 1]
+     *          yp  = beta / (cos^2(pi*u) + beta^2*sin^2(pi*u))
+     *          ypp = pi * beta * (1 - beta^2) * sin(2*pi*u) / D^2
+     * Exact chain rule: d/dy = (1/yp) d/du,  d^2/dy^2 = (1/yp^2) d^2/du^2 - (ypp/yp^3) d/du
      */
     double *un=(double*)malloc(s->nyp*sizeof(double)), *Dyu=(double*)malloc(s->nyp*s->nyp*sizeof(double)), *D2yu=(double*)malloc(s->nyp*s->nyp*sizeof(double));
     fourier_odd_01(s->ny, un, Dyu, D2yu);
@@ -221,8 +228,18 @@ static Gen *create_gen(const Params *P) {
     s->Dy=(double*)malloc(s->nyp*s->nyp*sizeof(double)); s->Dyy=(double*)malloc(s->nyp*s->nyp*sizeof(double));
     for (int j=0;j<s->nyp;j++) {
         double u=(un[j]>0.5)?(un[j]-1.0):un[j];
-        double yp=1.0-P->ay*cos(2*M_PI*u), ypp=2*M_PI*P->ay*sin(2*M_PI*u);
-        s->yv[j]=u-(P->ay/(2*M_PI))*sin(2*M_PI*u);
+        double yval, yp, ypp;
+        if (P->ymap==1) {
+            double b=P->ay, cs=cos(M_PI*u), sn=sin(M_PI*u), D=cs*cs + b*b*sn*sn;
+            yval=atan2(b*sn, cs)/M_PI;
+            yp=b/D;
+            ypp=M_PI*b*(1.0-b*b)*sin(2*M_PI*u)/(D*D);
+        } else {
+            yval=u-(P->ay/(2*M_PI))*sin(2*M_PI*u);
+            yp=1.0-P->ay*cos(2*M_PI*u);
+            ypp=2*M_PI*P->ay*sin(2*M_PI*u);
+        }
+        s->yv[j]=yval;
         s->wny[j]=yp/s->ny; s->dy_eff[j]=yp/s->ny;
         for (int j2=0;j2<s->nyp;j2++) {
             s->Dy[j*s->nyp+j2]=Dyu[j*s->nyp+j2]/yp;
@@ -236,8 +253,18 @@ static Gen *create_gen(const Params *P) {
     s->yq=(double*)malloc(my*sizeof(double)); s->wyq=(double*)malloc(my*sizeof(double));
     for (int q=0;q<my;q++) {
         double u=(uq[q]>0.5)?(uq[q]-1.0):uq[q];
-        double yp=1.0-P->ay*cos(2*M_PI*u), ypp=2*M_PI*P->ay*sin(2*M_PI*u);
-        s->yq[q]=u-(P->ay/(2*M_PI))*sin(2*M_PI*u);
+        double yval, yp, ypp;
+        if (P->ymap==1) {
+            double b=P->ay, cs=cos(M_PI*u), sn=sin(M_PI*u), D=cs*cs + b*b*sn*sn;
+            yval=atan2(b*sn, cs)/M_PI;
+            yp=b/D;
+            ypp=M_PI*b*(1.0-b*b)*sin(2*M_PI*u)/(D*D);
+        } else {
+            yval=u-(P->ay/(2*M_PI))*sin(2*M_PI*u);
+            yp=1.0-P->ay*cos(2*M_PI*u);
+            ypp=2*M_PI*P->ay*sin(2*M_PI*u);
+        }
+        s->yq[q]=yval;
         s->wyq[q]=yp/my;
         for (int j=0;j<s->nyp;j++) {
             double d1=s->BDy[q*s->nyp+j], d2=s->BD2y[q*s->nyp+j];
@@ -384,52 +411,135 @@ static void free_work(Work *w) {
 }
 
 static void ap_z(int nx,int ny,int nz,int mz,const double *M,const double *in,double *out,int nt){
+#ifdef USE_CBLAS
+    int nxy = nx * ny;
+    #pragma omp parallel num_threads(nt)
+    {
+        int tid = omp_get_thread_num(), nth = omp_get_num_threads();
+        int r0 = (nxy * tid) / nth, r1 = (nxy * (tid + 1)) / nth;
+        if (r1 > r0)
+            cblas_dgemm(CblasRowMajor, CblasNoTrans, CblasTrans,
+                        r1 - r0, mz, nz, 1.0,
+                        in + (size_t)r0 * nz, nz,
+                        M, nz, 0.0,
+                        out + (size_t)r0 * mz, mz);
+    }
+#else
     #pragma omp parallel for num_threads(nt) collapse(2)
     for (int i=0;i<nx;i++) for (int j=0;j<ny;j++) {
         const double *iv=in+(size_t)(i*ny+j)*nz; double *o=out+(size_t)(i*ny+j)*mz;
         for (int q=0;q<mz;q++) { const double *r=M+q*nz; double sm=0; for (int m=0;m<nz;m++) sm+=r[m]*iv[m]; o[q]=sm; }
     }
+#endif
 }
 static void ap_zT(int nx,int ny,int nz,int mz,const double *MT,const double *in,double *out,int add,int nt){
+#ifdef USE_CBLAS
+    int nxy = nx * ny;
+    double beta = add ? 1.0 : 0.0;
+    #pragma omp parallel num_threads(nt)
+    {
+        int tid = omp_get_thread_num(), nth = omp_get_num_threads();
+        int r0 = (nxy * tid) / nth, r1 = (nxy * (tid + 1)) / nth;
+        if (r1 > r0)
+            cblas_dgemm(CblasRowMajor, CblasNoTrans, CblasTrans,
+                        r1 - r0, nz, mz, 1.0,
+                        in + (size_t)r0 * mz, mz,
+                        MT, mz, beta,
+                        out + (size_t)r0 * nz, nz);
+    }
+#else
     #pragma omp parallel for num_threads(nt) collapse(2)
     for (int i=0;i<nx;i++) for (int j=0;j<ny;j++) {
         const double *iv=in+(size_t)(i*ny+j)*mz; double *o=out+(size_t)(i*ny+j)*nz;
         for (int m=0;m<nz;m++) { const double *r=MT+m*mz; double sm=0; for (int q=0;q<mz;q++) sm+=r[q]*iv[q]; o[m]=add?(o[m]+sm):sm; }
     }
+#endif
 }
 static void ap_y(int nx,int ny,int my,int mz,const double *M,const double *in,double *out,int nt){
+#ifdef USE_CBLAS
+    #pragma omp parallel for num_threads(nt)
+    for (int i=0;i<nx;i++) {
+        cblas_dgemm(CblasRowMajor, CblasNoTrans, CblasNoTrans,
+                    my, mz, ny, 1.0,
+                    M, ny,
+                    in + (size_t)i * ny * mz, mz, 0.0,
+                    out + (size_t)i * my * mz, mz);
+    }
+#else
     #pragma omp parallel for num_threads(nt) collapse(2)
     for (int i=0;i<nx;i++) for (int q=0;q<my;q++) {
         const double *r=M+q*ny; double *o=out+(size_t)(i*my+q)*mz;
         for (int k=0;k<mz;k++) o[k]=0;
         for (int j=0;j<ny;j++) { double c=r[j]; const double *iv=in+(size_t)(i*ny+j)*mz; for (int k=0;k<mz;k++) o[k]+=c*iv[k]; }
     }
+#endif
 }
 static void ap_yT(int nx,int ny,int my,int mz,const double *MT,const double *in,double *out,int add,int nt){
+#ifdef USE_CBLAS
+    double beta = add ? 1.0 : 0.0;
+    #pragma omp parallel for num_threads(nt)
+    for (int i=0;i<nx;i++) {
+        cblas_dgemm(CblasRowMajor, CblasNoTrans, CblasNoTrans,
+                    ny, mz, my, 1.0,
+                    MT, my,
+                    in + (size_t)i * my * mz, mz, beta,
+                    out + (size_t)i * ny * mz, mz);
+    }
+#else
     #pragma omp parallel for num_threads(nt) collapse(2)
     for (int i=0;i<nx;i++) for (int j=0;j<ny;j++) {
         const double *r=MT+j*my; double *o=out+(size_t)(i*ny+j)*mz;
         if (!add) for (int k=0;k<mz;k++) o[k]=0;
         for (int q=0;q<my;q++) { double c=r[q]; const double *iv=in+(size_t)(i*my+q)*mz; for (int k=0;k<mz;k++) o[k]+=c*iv[k]; }
     }
+#endif
 }
 static void ap_x(int nx,int mx,int my,int mz,const double *M,const double *in,double *out,int nt){
     size_t yz=(size_t)my*mz;
+#ifdef USE_CBLAS
+    #pragma omp parallel num_threads(nt)
+    {
+        int tid = omp_get_thread_num(), nth = omp_get_num_threads();
+        int r0 = (mx * tid) / nth, r1 = (mx * (tid + 1)) / nth;
+        if (r1 > r0)
+            cblas_dgemm(CblasRowMajor, CblasNoTrans, CblasNoTrans,
+                        r1 - r0, (int)yz, nx, 1.0,
+                        M + (size_t)r0 * nx, nx,
+                        in, (int)yz, 0.0,
+                        out + (size_t)r0 * yz, (int)yz);
+    }
+#else
     #pragma omp parallel for num_threads(nt)
     for (int q=0;q<mx;q++) {
         const double *r=M+q*nx; double *o=out+(size_t)q*yz;
         for (size_t k=0;k<yz;k++) o[k]=0;
         for (int i=0;i<nx;i++) { double c=r[i]; const double *iv=in+(size_t)i*yz; for (size_t k=0;k<yz;k++) o[k]+=c*iv[k]; }
     }
+#endif
 }
 static void ap_xT(int nx,int mx,int my,int mz,const double *MT,const double *in,double *out,int add,int nt){
     size_t yz=(size_t)my*mz;
+#ifdef USE_CBLAS
+    double beta = add ? 1.0 : 0.0;
+    #pragma omp parallel num_threads(nt)
+    {
+        int tid = omp_get_thread_num(), nth = omp_get_num_threads();
+        int r0 = (nx * tid) / nth, r1 = (nx * (tid + 1)) / nth;
+        if (r1 > r0)
+            cblas_dgemm(CblasRowMajor, CblasNoTrans, CblasNoTrans,
+                        r1 - r0, (int)yz, mx, 1.0,
+                        MT + (size_t)r0 * mx, mx,
+                        in, (int)yz, beta,
+                        out + (size_t)r0 * yz, (int)yz);
+    }
+#else
     #pragma omp parallel for num_threads(nt)
     for (int i=0;i<nx;i++) {
         const double *r=MT+i*mx; double *o=out+(size_t)i*yz;
         if (!add) for (size_t k=0;k<yz;k++) o[k]=0;
         for (int q=0;q<mx;q++) { double c=r[q]; const double *iv=in+(size_t)q*yz; for (size_t k=0;k<yz;k++) o[k]+=c*iv[k]; }
     }
+#endif
 }
 
 static int eval_gen(const Gen *s, const double *g, double *V_out, double *grad,
@@ -736,7 +846,7 @@ static void diagnostics(const Gen *s, const double *g, const char *axis_csv, dou
 
 static void save_sol(const char *path, const Gen *s, const double *g) {
     FILE *f=fopen(path,"wb"); if (!f) { perror(path); return; }
-    int hdr[4]={s->nx,s->ny,s->nz,2};
+    int hdr[4]={s->nx,s->ny,s->nz, s->ymap==1 ? 4 : 2};
     double dhr[7]={s->a,s->k,s->delta,s->L,s->sx,s->ay,s->sz};
     fwrite(hdr,sizeof(int),4,f); fwrite(dhr,sizeof(double),7,f);
     fwrite(s->xv,sizeof(double),s->nxp,f); fwrite(s->yv,sizeof(double),s->nyp,f); fwrite(s->zv,sizeof(double),s->nzp,f);
@@ -747,7 +857,7 @@ static int load_interp(const char *path, const Gen *s, double *gout) {
     FILE *f=fopen(path,"rb"); if (!f) return 0;
     int hdr[4]; double dhr[7];
     if (fread(hdr,sizeof(int),4,f)!=4 || fread(dhr,sizeof(double),7,f)!=7) { fclose(f); return 0; }
-    int ox=hdr[0], oy=hdr[1], oz=hdr[2];
+    int ox=hdr[0], oy=hdr[1], oz=hdr[2], otag=hdr[3];
     double oa=dhr[0], oL=dhr[3], osx=dhr[4], oay=dhr[5], osz=dhr[6];
     int oxp=ox+1, oyp=oy, ozp=oz+1, on=oxp*oyp*ozp;
     double *oxv=(double*)malloc(oxp*sizeof(double)), *oyv=(double*)malloc(oyp*sizeof(double)), *ozv=(double*)malloc(ozp*sizeof(double));
@@ -775,12 +885,18 @@ static int load_interp(const char *path, const Gen *s, double *gout) {
     double *ou=(double*)malloc(oyp*sizeof(double)), *ntu=(double*)malloc(s->nyp*sizeof(double));
     for (int j=0;j<oyp;j++) ou[j]=(double)j/oyp;
     for (int j=0;j<s->nyp;j++) {
-        /* Invert y = u - (oay/(2pi))*sin(2pi u) via Newton */
-        double y=s->yv[j], u=y;
-        for (int it=0;it<20;it++) {
-            double ff = u - (oay/(2*M_PI))*sin(2*M_PI*u) - y;
-            double fp = 1.0 - oay*cos(2*M_PI*u);
-            u -= ff/fp;
+        double y=s->yv[j], u;
+        if (otag==4) {
+            /* Exact analytical inverse of Mobius map: tan(pi*y) = oay * tan(pi*u) */
+            u = atan2(sin(M_PI*y), oay*cos(M_PI*y)) / M_PI;
+        } else {
+            /* Invert y = u - (oay/(2pi))*sin(2pi u) via Newton */
+            u=y;
+            for (int it=0;it<25;it++) {
+                double ff = u - (oay/(2*M_PI))*sin(2*M_PI*u) - y;
+                double fp = 1.0 - oay*cos(2*M_PI*u);
+                u -= ff/fp;
+            }
         }
         if (u<0) u+=1.0; if (u>=1.0) u-=1.0;
         ntu[j]=u;
@@ -925,6 +1041,419 @@ static double solve_lbfgs(Gen *s, double *gfield, const Params *P, int verbose) 
 }
 
 
+/* =========================================================================
+ * Exact Even/Odd-y Separable Spectral Preconditioner
+ * ========================================================================= */
+
+static int chol_decomp(int n, double *A) {
+    for (int i=0;i<n;i++) {
+        for (int j=0;j<=i;j++) {
+            double s=A[i*n+j];
+            for (int k=0;k<j;k++) s-=A[i*n+k]*A[j*n+k];
+            if (i==j) {
+                if (s<=1e-30 || !isfinite(s)) return 0;
+                A[i*n+i]=sqrt(s);
+            } else {
+                A[i*n+j]=s/A[j*n+j];
+            }
+        }
+    }
+    return 1;
+}
+
+static void chol_solve(int n, const double *L, double *b) {
+    for (int i=0;i<n;i++) {
+        double s=b[i];
+        for (int k=0;k<i;k++) s-=L[i*n+k]*b[k];
+        b[i]=s/L[i*n+i];
+    }
+    for (int i=n-1;i>=0;i--) {
+        double s=b[i];
+        for (int k=i+1;k<n;k++) s-=L[k*n+i]*b[k];
+        b[i]=s/L[i*n+i];
+    }
+}
+
+static void sym_eigh(int n, double *A, double *evals, double *V) {
+    for (int i=0;i<n;i++) for (int j=0;j<n;j++) V[i*n+j]=(i==j)?1.0:0.0;
+    for (int sw=0;sw<80;sw++) {
+        double off=0.0;
+        for (int i=0;i<n;i++) for (int j=i+1;j<n;j++) off+=A[i*n+j]*A[i*n+j];
+        if (sqrt(off)<1e-14) break;
+        for (int p=0;p<n-1;p++) for (int q=p+1;q<n;q++) {
+            double apq=A[p*n+q];
+            if (fabs(apq)<1e-16) continue;
+            double app=A[p*n+p], aqq=A[q*n+q];
+            double tau=(aqq-app)/(2.0*apq);
+            double t=(tau>=0.0)?(1.0/(tau+sqrt(1.0+tau*tau))):(-1.0/(-tau+sqrt(1.0+tau*tau)));
+            double c=1.0/sqrt(1.0+t*t), s=t*c;
+            A[p*n+p]=app - t*apq;
+            A[q*n+q]=aqq + t*apq;
+            A[p*n+q]=A[q*n+p]=0.0;
+            for (int r=0;r<n;r++) if (r!=p && r!=q) {
+                double arp=A[r*n+p], arq=A[r*n+q];
+                double np=c*arp - s*arq, nq=s*arp + c*arq;
+                A[r*n+p]=A[p*n+r]=np;
+                A[r*n+q]=A[q*n+r]=nq;
+            }
+            for (int r=0;r<n;r++) {
+                double vrp=V[r*n+p], vrq=V[r*n+q];
+                V[r*n+p]=c*vrp - s*vrq;
+                V[r*n+q]=s*vrp + c*vrq;
+            }
+        }
+    }
+    for (int i=0;i<n;i++) evals[i]=A[i*n+i];
+}
+
+static int gen_eigh(int n, const double *A, const double *B, double *evals, double *V, double *VT) {
+    double *L=(double*)malloc((size_t)n*n*sizeof(double));
+    double *X=(double*)malloc((size_t)n*n*sizeof(double));
+    double *C=(double*)malloc((size_t)n*n*sizeof(double));
+    double *U=(double*)malloc((size_t)n*n*sizeof(double));
+    memcpy(L, B, (size_t)n*n*sizeof(double));
+    if (!chol_decomp(n, L)) { free(L); free(X); free(C); free(U); return 0; }
+    /* Solve L * X = A column-by-column */
+    for (int j=0;j<n;j++) {
+        for (int i=0;i<n;i++) {
+            double s=A[i*n+j];
+            for (int k=0;k<i;k++) s-=L[i*n+k]*X[k*n+j];
+            X[i*n+j]=s/L[i*n+i];
+        }
+    }
+    /* Solve L * C^T = X^T row-by-row of X */
+    for (int i=0;i<n;i++) {
+        for (int j=0;j<n;j++) {
+            double s=X[i*n+j];
+            for (int k=0;k<j;k++) s-=L[j*n+k]*C[i*n+k];
+            C[i*n+j]=s/L[j*n+j];
+        }
+    }
+    for (int i=0;i<n;i++) for (int j=i+1;j<n;j++) { double avg=0.5*(C[i*n+j]+C[j*n+i]); C[i*n+j]=C[j*n+i]=avg; }
+    sym_eigh(n, C, evals, U);
+    /* Back-substitute L^T * V = U */
+    for (int p=0;p<n;p++) {
+        for (int i=n-1;i>=0;i--) {
+            double s=U[i*n+p];
+            for (int k=i+1;k<n;k++) s-=L[k*n+i]*V[k*n+p];
+            V[i*n+p]=s/L[i*n+i];
+        }
+    }
+    for (int i=0;i<n;i++) for (int p=0;p<n;p++) VT[p*n+i]=V[i*n+p];
+    free(L); free(X); free(C); free(U);
+    return 1;
+}
+
+typedef struct {
+    int nxe, nye, nze;
+    int nxo, nyo, nzo;
+    double *Vxe, *VxeT, *lxe, *Vze, *VzeT, *lze, *Ke_chol; /* Ke_chol: [nxe*nze, nye*nye] */
+    double *Vxo, *VxoT, *lxo, *Vzo, *VzoT, *lzo, *Ko_chol; /* Ko_chol: [nxo*nzo, nyo*nyo] */
+    double *re, *ro, *tmp1, *tmp2;
+    int ok;
+} SpecPre;
+
+static SpecPre *alloc_spec_pre(const Gen *s) {
+    SpecPre *sp=(SpecPre*)calloc(1,sizeof(SpecPre));
+    int nhy=s->ny/2;
+    sp->nxe=s->nx;   sp->nye=nhy+1; sp->nze=s->nz-1;
+    sp->nxo=s->nx-1; sp->nyo=nhy;   sp->nzo=s->nz;
+    size_t se=(size_t)sp->nxe*sp->nye*sp->nze;
+    size_t so=(size_t)sp->nxo*sp->nyo*sp->nzo;
+    if ((int)(se+so) != s->n_dofs) {
+        fprintf(stderr,"SpecPre DOF mismatch: %zu + %zu != %d\n", se, so, s->n_dofs);
+        exit(1);
+    }
+    sp->Vxe=(double*)malloc((size_t)sp->nxe*sp->nxe*sizeof(double));
+    sp->VxeT=(double*)malloc((size_t)sp->nxe*sp->nxe*sizeof(double));
+    sp->lxe=(double*)malloc(sp->nxe*sizeof(double));
+    sp->Vze=(double*)malloc((size_t)sp->nze*sp->nze*sizeof(double));
+    sp->VzeT=(double*)malloc((size_t)sp->nze*sp->nze*sizeof(double));
+    sp->lze=(double*)malloc(sp->nze*sizeof(double));
+    sp->Ke_chol=(double*)malloc((size_t)sp->nxe*sp->nze*sp->nye*sp->nye*sizeof(double));
+
+    sp->Vxo=(double*)malloc((size_t)sp->nxo*sp->nxo*sizeof(double));
+    sp->VxoT=(double*)malloc((size_t)sp->nxo*sp->nxo*sizeof(double));
+    sp->lxo=(double*)malloc(sp->nxo*sizeof(double));
+    sp->Vzo=(double*)malloc((size_t)sp->nzo*sp->nzo*sizeof(double));
+    sp->VzoT=(double*)malloc((size_t)sp->nzo*sp->nzo*sizeof(double));
+    sp->lzo=(double*)malloc(sp->nzo*sizeof(double));
+    sp->Ko_chol=(double*)malloc((size_t)sp->nxo*sp->nzo*sp->nyo*sp->nyo*sizeof(double));
+
+    size_t smax=(se>so)?se:so;
+    sp->re=(double*)malloc(se*sizeof(double));
+    sp->ro=(double*)malloc(so*sizeof(double));
+    sp->tmp1=(double*)malloc(smax*sizeof(double));
+    sp->tmp2=(double*)malloc(smax*sizeof(double));
+    return sp;
+}
+
+static void free_spec_pre(SpecPre *sp) {
+    if (!sp) return;
+    free(sp->Vxe); free(sp->VxeT); free(sp->lxe); free(sp->Vze); free(sp->VzeT); free(sp->lze); free(sp->Ke_chol);
+    free(sp->Vxo); free(sp->VxoT); free(sp->lxo); free(sp->Vzo); free(sp->VzoT); free(sp->lzo); free(sp->Ko_chol);
+    free(sp->re); free(sp->ro); free(sp->tmp1); free(sp->tmp2);
+    free(sp);
+}
+
+static void build_1d_gram(int n_sub, int i_off, int n_full, int mq, const double *B, const double *w, double *G) {
+    for (int a=0;a<n_sub;a++) for (int b=a;b<n_sub;b++) {
+        int ia=a+i_off, ib=b+i_off;
+        double sm=0.0;
+        for (int q=0;q<mq;q++) sm+=w[q]*B[q*n_full+ia]*B[q*n_full+ib];
+        G[a*n_sub+b]=G[b*n_sub+a]=sm;
+    }
+}
+
+static void project_y_eo(int ny, const double *S, int nye, double *Se, int nyo, double *So) {
+    int nhy=ny/2;
+    double s2=1.0/sqrt(2.0);
+    /* Se[a,b] = e_a^T S e_b */
+    for (int a=0;a<nye;a++) for (int b=a;b<nye;b++) {
+        double v;
+        if (a==0 && b==0) v=S[0];
+        else if (a==0) v=s2*(S[b] + S[ny-b]);
+        else if (b==0) v=s2*(S[a*ny] + S[(ny-a)*ny]);
+        else v=0.5*(S[a*ny+b] + S[a*ny+(ny-b)] + S[(ny-a)*ny+b] + S[(ny-a)*ny+(ny-b)]);
+        Se[a*nye+b]=Se[b*nye+a]=v;
+    }
+    /* So[a,b] = o_a^T S o_b, j = a+1 */
+    for (int a=0;a<nyo;a++) for (int b=a;b<nyo;b++) {
+        int ja=a+1, jb=b+1;
+        double v=0.5*(S[ja*ny+jb] - S[ja*ny+(ny-jb)] - S[(ny-ja)*ny+jb] + S[(ny-ja)*ny+(ny-jb)]);
+        So[a*nyo+b]=So[b*nyo+a]=v;
+    }
+}
+
+static void update_spec_pre(const Gen *s, const Work *w, SpecPre *sp, int nt) {
+    int mx=s->mx, my=s->my, mz=s->mz, nxp=s->nxp, nyp=s->nyp, nzp=s->nzp;
+    /* Compute rank-1 positive weights from exact local Hessian diagonals:
+     *   Waa = (1+c^2)*By^2/h,  Wbb = (1+c^2)/h,  Wcc = q^2/h,  Wdd = h
+     */
+    double *phx=(double*)calloc(mx,sizeof(double)), *tphx=(double*)calloc(mx,sizeof(double));
+    double *chz=(double*)calloc(mz,sizeof(double)), *tchz=(double*)calloc(mz,sizeof(double));
+    double *wya=(double*)calloc(my,sizeof(double)), *wyb=(double*)calloc(my,sizeof(double));
+    double *wyc=(double*)calloc(my,sizeof(double)), *wyd=(double*)calloc(my,sizeof(double));
+
+    for (int i=0;i<mx;i++) {
+        double sbb=0.0, sdd=0.0, wt=0.0;
+        for (int j=0;j<my;j++) for (int m=0;m<mz;m++) {
+            size_t k=(size_t)(i*my+j)*mz+m;
+            double wyz=s->wyq[j]*s->wzq[m];
+            double h=fmax(w->h0[k], 1e-6), c=w->gyy0[k];
+            sbb += wyz * ((1.0+c*c)/h);
+            sdd += wyz * h;
+            wt  += wyz;
+        }
+        phx[i]=fmax(sbb/wt, 1e-6);
+        tphx[i]=fmax(sdd/wt, 1e-6);
+    }
+    for (int m=0;m<mz;m++) {
+        double sbb=0.0, wt=0.0;
+        for (int i=0;i<mx;i++) for (int j=0;j<my;j++) {
+            size_t k=(size_t)(i*my+j)*mz+m;
+            double wxy=s->wxq[i]*s->wyq[j];
+            double h=fmax(w->h0[k], 1e-6), c=w->gyy0[k];
+            sbb += wxy * ((1.0+c*c)/h);
+            wt  += wxy;
+        }
+        chz[m]=fmax(sbb/wt, 1e-6);
+        tchz[m]=1.0;
+    }
+    /* Normalize phx, tphx, chz to unit weighted average */
+    double mph=0, mtph=0, mch=0, wx_tot=0, wz_tot=0;
+    for (int i=0;i<mx;i++) { mph+=s->wxq[i]*phx[i]; mtph+=s->wxq[i]*tphx[i]; wx_tot+=s->wxq[i]; }
+    for (int m=0;m<mz;m++) { mch+=s->wzq[m]*chz[m]; wz_tot+=s->wzq[m]; }
+    mph/=wx_tot; mtph/=wx_tot; mch/=wz_tot;
+    for (int i=0;i<mx;i++) { phx[i]/=mph; tphx[i]/=mtph; }
+    for (int m=0;m<mz;m++) { chz[m]/=mch; }
+
+    double d_bb=0, d_aa=0, d_cc=0, d_dd=0;
+    for (int i=0;i<mx;i++) for (int m=0;m<mz;m++) {
+        double wxz=s->wxq[i]*s->wzq[m];
+        d_bb += wxz * phx[i] * chz[m];
+        d_aa += wxz * phx[i] * tchz[m];
+        d_cc += wxz * tphx[i] * tchz[m];
+        d_dd += wxz * tphx[i] * chz[m];
+    }
+    for (int j=0;j<my;j++) {
+        double sa=0, sb=0, sc=0, sd=0;
+        for (int i=0;i<mx;i++) for (int m=0;m<mz;m++) {
+            size_t k=(size_t)(i*my+j)*mz+m;
+            double wxz=s->wxq[i]*s->wzq[m];
+            double h=fmax(w->h0[k], 1e-6), c=w->gyy0[k], By=w->By0[k], q=w->q0[k];
+            sa += wxz * ((1.0+c*c)*By*By/h);
+            sb += wxz * ((1.0+c*c)/h);
+            sc += wxz * (q*q/h);
+            sd += wxz * h;
+        }
+        wya[j]=fmax(sa/d_aa, 1e-8);
+        wyb[j]=fmax(sb/d_bb, 1e-8);
+        wyc[j]=fmax(sc/d_cc, 1e-8);
+        wyd[j]=fmax(sd/d_dd, 1e-8);
+    }
+    /* Symmetrize y-weights (even in y) and multiply by wyq */
+    double *wyqa=(double*)malloc(my*sizeof(double)), *wyqb=(double*)malloc(my*sizeof(double));
+    double *wyqc=(double*)malloc(my*sizeof(double)), *wyqd=(double*)malloc(my*sizeof(double));
+    for (int j=0;j<my;j++) {
+        int jo=(my-j)%my;
+        wyqa[j]=s->wyq[j]*0.5*(wya[j]+wya[jo]);
+        wyqb[j]=s->wyq[j]*0.5*(wyb[j]+wyb[jo]);
+        wyqc[j]=s->wyq[j]*0.5*(wyc[j]+wyc[jo]);
+        wyqd[j]=s->wyq[j]*0.5*(wyd[j]+wyd[jo]);
+    }
+
+    double *wxA=(double*)malloc(mx*sizeof(double)), *wxM=(double*)malloc(mx*sizeof(double));
+    double *wzA=(double*)malloc(mz*sizeof(double)), *wzM=(double*)malloc(mz*sizeof(double));
+    for (int i=0;i<mx;i++) { wxA[i]=s->wxq[i]*phx[i]; wxM[i]=s->wxq[i]*tphx[i]; }
+    for (int m=0;m<mz;m++) { wzA[m]=s->wzq[m]*chz[m]; wzM[m]=s->wzq[m]*tchz[m]; }
+
+    /* Build 1D Gram matrices in x and z for even and odd sectors and diagonalize */
+    double *Axe=(double*)malloc((size_t)sp->nxe*sp->nxe*sizeof(double)), *Mxe=(double*)malloc((size_t)sp->nxe*sp->nxe*sizeof(double));
+    double *Aze=(double*)malloc((size_t)sp->nze*sp->nze*sizeof(double)), *Mze=(double*)malloc((size_t)sp->nze*sp->nze*sizeof(double));
+    build_1d_gram(sp->nxe, 0, nxp, mx, s->BDx, wxA, Axe);
+    build_1d_gram(sp->nxe, 0, nxp, mx, s->Bx,  wxM, Mxe);
+    build_1d_gram(sp->nze, 1, nzp, mz, s->BDz, wzA, Aze);
+    build_1d_gram(sp->nze, 1, nzp, mz, s->Bz,  wzM, Mze);
+
+    double *Axo=(double*)malloc((size_t)sp->nxo*sp->nxo*sizeof(double)), *Mxo=(double*)malloc((size_t)sp->nxo*sp->nxo*sizeof(double));
+    double *Azo=(double*)malloc((size_t)sp->nzo*sp->nzo*sizeof(double)), *Mzo=(double*)malloc((size_t)sp->nzo*sp->nzo*sizeof(double));
+    build_1d_gram(sp->nxo, 1, nxp, mx, s->BDx, wxA, Axo);
+    build_1d_gram(sp->nxo, 1, nxp, mx, s->Bx,  wxM, Mxo);
+    build_1d_gram(sp->nzo, 1, nzp, mz, s->BDz, wzA, Azo);
+    build_1d_gram(sp->nzo, 1, nzp, mz, s->Bz,  wzM, Mzo);
+
+    int ok=1;
+    ok &= gen_eigh(sp->nxe, Axe, Mxe, sp->lxe, sp->Vxe, sp->VxeT);
+    ok &= gen_eigh(sp->nze, Aze, Mze, sp->lze, sp->Vze, sp->VzeT);
+    ok &= gen_eigh(sp->nxo, Axo, Mxo, sp->lxo, sp->Vxo, sp->VxoT);
+    ok &= gen_eigh(sp->nzo, Azo, Mzo, sp->lzo, sp->Vzo, sp->VzoT);
+
+    /* Build full ny x ny Gram matrices in y and project onto even/odd blocks */
+    double *Myb=(double*)malloc((size_t)nyp*nyp*sizeof(double));
+    double *Aya=(double*)malloc((size_t)nyp*nyp*sizeof(double));
+    double *Byc=(double*)malloc((size_t)nyp*nyp*sizeof(double));
+    double *Ayd=(double*)malloc((size_t)nyp*nyp*sizeof(double));
+    build_1d_gram(nyp, 0, nyp, my, s->By,   wyqb, Myb);
+    build_1d_gram(nyp, 0, nyp, my, s->BDy,  wyqa, Aya);
+    build_1d_gram(nyp, 0, nyp, my, s->BD2y, wyqc, Byc);
+    build_1d_gram(nyp, 0, nyp, my, s->BDy,  wyqd, Ayd);
+
+    double *Mybe=(double*)malloc((size_t)sp->nye*sp->nye*sizeof(double)), *Mybo=(double*)malloc((size_t)sp->nyo*sp->nyo*sizeof(double));
+    double *Ayae=(double*)malloc((size_t)sp->nye*sp->nye*sizeof(double)), *Ayao=(double*)malloc((size_t)sp->nyo*sp->nyo*sizeof(double));
+    double *Byce=(double*)malloc((size_t)sp->nye*sp->nye*sizeof(double)), *Byco=(double*)malloc((size_t)sp->nyo*sp->nyo*sizeof(double));
+    double *Ayde=(double*)malloc((size_t)sp->nye*sp->nye*sizeof(double)), *Aydo=(double*)malloc((size_t)sp->nyo*sp->nyo*sizeof(double));
+    project_y_eo(nyp, Myb, sp->nye, Mybe, sp->nyo, Mybo);
+    project_y_eo(nyp, Aya, sp->nye, Ayae, sp->nyo, Ayao);
+    project_y_eo(nyp, Byc, sp->nye, Byce, sp->nyo, Byco);
+    project_y_eo(nyp, Ayd, sp->nye, Ayde, sp->nyo, Aydo);
+
+    /* Cholesky factor K_{p,r} for even and odd sectors */
+    if (ok) {
+        int bad=0;
+        #pragma omp parallel for num_threads(nt) collapse(2) reduction(|:bad)
+        for (int p=0;p<sp->nxe;p++) for (int r=0;r<sp->nze;r++) {
+            double lx=fmax(sp->lxe[p], 1e-12), lz=fmax(sp->lze[r], 1e-12);
+            double *K=sp->Ke_chol + (size_t)(p*sp->nze+r)*sp->nye*sp->nye;
+            int n2=sp->nye*sp->nye;
+            for (int k=0;k<n2;k++) K[k] = lx*lz*Mybe[k] + lx*Ayae[k] + Byce[k] + lz*Ayde[k];
+            if (!chol_decomp(sp->nye, K)) bad=1;
+        }
+        #pragma omp parallel for num_threads(nt) collapse(2) reduction(|:bad)
+        for (int p=0;p<sp->nxo;p++) for (int r=0;r<sp->nzo;r++) {
+            double lx=fmax(sp->lxo[p], 1e-12), lz=fmax(sp->lzo[r], 1e-12);
+            double *K=sp->Ko_chol + (size_t)(p*sp->nzo+r)*sp->nyo*sp->nyo;
+            int n2=sp->nyo*sp->nyo;
+            for (int k=0;k<n2;k++) K[k] = lx*lz*Mybo[k] + lx*Ayao[k] + Byco[k] + lz*Aydo[k];
+            if (!chol_decomp(sp->nyo, K)) bad=1;
+        }
+        if (bad) ok=0;
+    }
+    sp->ok=ok;
+
+    free(phx); free(tphx); free(chz); free(tchz);
+    free(wya); free(wyb); free(wyc); free(wyd);
+    free(wyqa); free(wyqb); free(wyqc); free(wyqd);
+    free(wxA); free(wxM); free(wzA); free(wzM);
+    free(Axe); free(Mxe); free(Aze); free(Mze);
+    free(Axo); free(Mxo); free(Azo); free(Mzo);
+    free(Myb); free(Aya); free(Byc); free(Ayd);
+    free(Mybe); free(Mybo); free(Ayae); free(Ayao);
+    free(Byce); free(Byco); free(Ayde); free(Aydo);
+}
+
+static void solve_sector(int nx, int ny, int nz, const double *Vx, const double *VxT,
+                         const double *Vz, const double *VzT, const double *Kchol,
+                         double *arr, double *tmp1, double *tmp2, int nt) {
+    /* arr layout: [nx, ny, nz]
+     * Step 1: z-transform tmp1[i,j,r] = sum_m VzT[r,m] arr[i,j,m]
+     */
+    ap_z(nx, ny, nz, nz, VzT, arr, tmp1, nt);
+    /* Step 2: x-transform tmp2[p,j,r] = sum_i VxT[p,i] tmp1[i,j,r] */
+    ap_x(nx, nx, ny, nz, VxT, tmp1, tmp2, nt);
+    /* Step 3: solve ny x ny Cholesky for each (p, r) */
+    #pragma omp parallel for num_threads(nt) collapse(2)
+    for (int p=0;p<nx;p++) for (int r=0;r<nz;r++) {
+        double b[256];
+        double *bp=(ny<=256)?b:(double*)malloc(ny*sizeof(double));
+        for (int j=0;j<ny;j++) bp[j]=tmp2[((size_t)p*ny + j)*nz + r];
+        chol_solve(ny, Kchol + (size_t)(p*nz+r)*ny*ny, bp);
+        for (int j=0;j<ny;j++) tmp2[((size_t)p*ny + j)*nz + r]=bp[j];
+        if (ny>256) free(bp);
+    }
+    /* Step 4: x back-transform tmp1[i,j,r] = sum_p Vx[i,p] tmp2[p,j,r] */
+    ap_x(nx, nx, ny, nz, Vx, tmp2, tmp1, nt);
+    /* Step 5: z back-transform arr[i,j,m] = sum_r Vz[m,r] tmp1[i,j,r] */
+    ap_z(nx, ny, nz, nz, Vz, tmp1, arr, nt);
+}
+
+static void apply_spec_pre(const Gen *s, SpecPre *sp, const double *ru, double *zu, int nt) {
+    int nx=s->nx, ny=s->ny, nz=s->nz, nhy=ny/2;
+    int nye=sp->nye, nze=sp->nze, nyo=sp->nyo, nzo=sp->nzo;
+    double s2=1.0/sqrt(2.0);
+    /* Forward P^{-T}: ru -> (re, ro) */
+    for (int i=1;i<nx;i++) for (int m=1;m<nz;m++) {
+        sp->re[((size_t)i*nye + 0)*nze + (m-1)] = ru[s->dof_map[idN(s,i,0,m)]];
+        for (int k=1;k<=nhy;k++) {
+            double a=ru[s->dof_map[idN(s,i,k,m)]], b=ru[s->dof_map[idN(s,i,ny-k,m)]];
+            sp->re[((size_t)i*nye + k)*nze + (m-1)] = s2*(a+b);
+            sp->ro[((size_t)(i-1)*nyo + (k-1))*nzo + (m-1)] = s2*(a-b);
+        }
+    }
+    for (int m=1;m<nz;m++) {
+        sp->re[((size_t)0*nye + 0)*nze + (m-1)] = ru[s->dof_map[idN(s,0,0,m)]];
+        for (int k=1;k<=nhy;k++)
+            sp->re[((size_t)0*nye + k)*nze + (m-1)] = s2*ru[s->dof_map[idN(s,0,k,m)]];
+    }
+    for (int i=1;i<nx;i++) {
+        for (int k=1;k<=nhy;k++)
+            sp->ro[((size_t)(i-1)*nyo + (k-1))*nzo + (nz-1)] = s2*ru[s->dof_map[idN(s,i,k,nz)]];
+    }
+
+    solve_sector(sp->nxe, nye, nze, sp->Vxe, sp->VxeT, sp->Vze, sp->VzeT, sp->Ke_chol, sp->re, sp->tmp1, sp->tmp2, nt);
+    solve_sector(sp->nxo, nyo, nzo, sp->Vxo, sp->VxoT, sp->Vzo, sp->VzoT, sp->Ko_chol, sp->ro, sp->tmp1, sp->tmp2, nt);
+
+    /* Backward P^{-1}: (ze, zo) -> zu */
+    for (int i=1;i<nx;i++) for (int m=1;m<nz;m++) {
+        zu[s->dof_map[idN(s,i,0,m)]] = sp->re[((size_t)i*nye + 0)*nze + (m-1)];
+        for (int k=1;k<=nhy;k++) {
+            double e=sp->re[((size_t)i*nye + k)*nze + (m-1)];
+            double o=sp->ro[((size_t)(i-1)*nyo + (k-1))*nzo + (m-1)];
+            zu[s->dof_map[idN(s,i,k,m)]]    = s2*(e+o);
+            zu[s->dof_map[idN(s,i,ny-k,m)]] = s2*(e-o);
+        }
+    }
+    for (int m=1;m<nz;m++) {
+        zu[s->dof_map[idN(s,0,0,m)]] = sp->re[((size_t)0*nye + 0)*nze + (m-1)];
+        for (int k=1;k<=nhy;k++)
+            zu[s->dof_map[idN(s,0,k,m)]] = s2*sp->re[((size_t)0*nye + k)*nze + (m-1)];
+    }
+    for (int i=1;i<nx;i++) {
+        for (int k=1;k<=nhy;k++)
+            zu[s->dof_map[idN(s,i,k,nz)]] = s2*sp->ro[((size_t)(i-1)*nyo + (k-1))*nzo + (nz-1)];
+    }
+}
+
 static void build_diag_precond(const Gen *s, const Work *w, double *invM, int nt) {
     /* Diagonal weighting aware of 1/h^2 near current sheet + Cheb/Fourier scaling */
     int n=s->n_dofs, nxp=s->nxp, nyp=s->nyp, nzp=s->nzp, mx=s->mx, my=s->my, mz=s->mz;
@@ -973,8 +1502,10 @@ static void build_diag_precond(const Gen *s, const Work *w, double *invM, int nt
 static double solve_newton_cg(Gen *s, double *gfield, const Params *P, int verbose, double *V_final, double *gnorm_final) {
     int n=s->n_dofs, nn=s->nn, nt=P->n_threads;
     Work *wk=alloc_work(s);
+    SpecPre *sp = P->spec_pre ? alloc_spec_pre(s) : NULL;
     double *u=(double*)malloc(n*sizeof(double)), *un=(double*)malloc(n*sizeof(double));
-    double *g=(double*)malloc(n*sizeof(double)), *gf=(double*)malloc(nn*sizeof(double)), *gw=(double*)malloc(nn*sizeof(double));
+    double *g=(double*)malloc(n*sizeof(double)), *gn=(double*)malloc(n*sizeof(double));
+    double *gf=(double*)malloc(nn*sizeof(double)), *gw=(double*)malloc(nn*sizeof(double));
     double *gt=(double*)malloc(nn*sizeof(double)), *dgt=(double*)malloc(nn*sizeof(double)), *hgf=(double*)malloc(nn*sizeof(double));
     double *p=(double*)malloc(n*sizeof(double)), *r=(double*)malloc(n*sizeof(double)), *z=(double*)malloc(n*sizeof(double));
     double *d=(double*)malloc(n*sizeof(double)), *Hd=(double*)malloc(n*sizeof(double)), *invM=(double*)malloc(n*sizeof(double));
@@ -989,8 +1520,8 @@ static double solve_newton_cg(Gen *s, double *gfield, const Params *P, int verbo
     double gnorm=sqrt(dot(n,g,g));
     double t0=omp_get_wtime();
     if (verbose) {
-        printf("  [nt-init] ndofs=%d nn=%d nq=%d V=%.14e |g|_2=%.3e minh=%.6f volErr=%.2e\n",
-               n, nn, s->nq, V, gnorm, minh, fabs(volh-s->vol_exact)/s->vol_exact);
+        printf("  [nt-init] ndofs=%d nn=%d nq=%d V=%.14e |g|_2=%.3e minh=%.6f volErr=%.2e specpre=%d\n",
+               n, nn, s->nq, V, gnorm, minh, fabs(volh-s->vol_exact)/s->vol_exact, P->spec_pre);
         fflush(stdout);
     }
 
@@ -1001,14 +1532,18 @@ static double solve_newton_cg(Gen *s, double *gfield, const Params *P, int verbo
             break;
         }
         cache_base(s, gfield, wk, nt);
-        build_diag_precond(s, wk, invM, nt);
+        int use_sp=0;
+        if (sp) { update_spec_pre(s, wk, sp, nt); use_sp = sp->ok; }
+        if (!use_sp) build_diag_precond(s, wk, invM, nt);
         /* Steihaug / Truncated Newton-CG with Eisenstat-Walker forcing term */
-        double eta = fmin(P->cgtol, fmax(1e-7, sqrt(gnorm)));
-        if (gnorm < 1e-4) eta = fmin(eta, 1e-3);
+        double eta = fmin(P->cgtol, fmax(1e-4, sqrt(gnorm)));
         double r_target = eta * gnorm;
-        /* Actually use preconditioned residual norm rz for stopping? Check true ||r||_2! */
-        for (int i=0;i<n;i++) { p[i]=0.0; r[i]=-g[i]; z[i]=invM[i]*r[i]; d[i]=z[i]; }
+        for (int i=0;i<n;i++) { p[i]=0.0; r[i]=-g[i]; }
+        if (use_sp) apply_spec_pre(s, sp, r, z, nt);
+        else for (int i=0;i<n;i++) z[i]=invM[i]*r[i];
+        for (int i=0;i<n;i++) d[i]=z[i];
         double rz = dot(n,r,z);
+        double rz0 = rz;
         int cg_it=0, neg_curv=0;
         double min_rayleigh=1e300;
         for (cg_it=1; cg_it<=P->cg_max; cg_it++) {
@@ -1021,17 +1556,19 @@ static double solve_newton_cg(Gen *s, double *gfield, const Params *P, int verbo
             if (dHd <= 1e-18 * fmax(dd, 1e-30) || !isfinite(dHd)) {
                 neg_curv = 1;
                 if (cg_it == 1) {
-                    /* steepest preconditioned descent */
-                    for (int i=0;i<n;i++) p[i] = -invM[i]*g[i];
+                    if (use_sp) { apply_spec_pre(s, sp, g, p, nt); for (int i=0;i<n;i++) p[i]=-p[i]; }
+                    else for (int i=0;i<n;i++) p[i] = -invM[i]*g[i];
                 }
                 break;
             }
             double alpha = rz / dHd;
             for (int i=0;i<n;i++) { p[i] += alpha * d[i]; r[i] -= alpha * Hd[i]; }
             double rnorm = sqrt(dot(n,r,r));
-            if (rnorm <= r_target) break;
-            for (int i=0;i<n;i++) z[i] = invM[i] * r[i];
+            if (use_sp) apply_spec_pre(s, sp, r, z, nt);
+            else for (int i=0;i<n;i++) z[i] = invM[i] * r[i];
             double rz_new = dot(n,r,z);
+            if (rz_new <= eta*eta*rz0 || (rnorm <= r_target && rz_new <= 10.0*eta*eta*rz0)) break;
+            if (rz_new <= 1e-30 || !isfinite(rz_new)) break;
             double beta = rz_new / rz;
             for (int i=0;i<n;i++) d[i] = z[i] + beta * d[i];
             rz = rz_new;
@@ -1039,15 +1576,24 @@ static double solve_newton_cg(Gen *s, double *gfield, const Params *P, int verbo
         total_cg += cg_it;
         double gTp = dot(n,g,p);
         if (gTp >= 0 || !isfinite(gTp)) {
-            for (int i=0;i<n;i++) p[i] = -invM[i]*g[i];
+            if (use_sp) { apply_spec_pre(s, sp, g, p, nt); for (int i=0;i<n;i++) p[i]=-p[i]; }
+            else for (int i=0;i<n;i++) p[i] = -invM[i]*g[i];
             gTp = dot(n,g,p);
         }
-        /* Armijo line search maintaining minh > 0 */
+        /* Armijo line search maintaining minh > 0; near float64 floor of V, also accept gradient-reducing Newton step */
         double step=1.0, Vt=0, mht=0, vht=0; int ok=0;
         for (int ls=0;ls<60;ls++) {
             for (int i=0;i<n;i++) un[i] = u[i] + step*p[i];
             unpack_u(s, un, gt);
-            if (eval_gen(s, gt, &Vt, NULL, &mht, &vht, wk, nt) && isfinite(Vt) && Vt <= V + 1e-4*step*gTp) { ok=1; break; }
+            if (eval_gen(s, gt, &Vt, NULL, &mht, &vht, wk, nt) && isfinite(Vt)) {
+                if (Vt <= V + 1e-4*step*gTp) { ok=1; break; }
+                if (ls<=4 && Vt <= V + 1e-13*fabs(V)) {
+                    eval_gen(s, gt, &Vt, gf, &mht, &vht, wk, nt);
+                    pack_grad(s, gf, gw, gn);
+                    double gnt = sqrt(dot(n,gn,gn));
+                    if (gnt < 0.85 * gnorm) { ok=2; break; }
+                }
+            }
             step *= 0.5;
         }
         if (!ok || step < 1e-13) {
@@ -1056,8 +1602,8 @@ static double solve_newton_cg(Gen *s, double *gfield, const Params *P, int verbo
         }
         memcpy(u, un, n*sizeof(double));
         memcpy(gfield, gt, (size_t)nn*sizeof(double));
-        eval_gen(s, gfield, &V, gf, &minh, &volh, wk, nt);
-        pack_grad(s, gf, gw, g);
+        if (ok==2) { V=Vt; minh=mht; volh=vht; memcpy(g, gn, n*sizeof(double)); }
+        else { eval_gen(s, gfield, &V, gf, &minh, &volh, wk, nt); pack_grad(s, gf, gw, g); }
         gnorm = sqrt(dot(n,g,g));
         if (verbose) {
             printf("  nt=%3d cg=%4d%s t=%5.1fs V=%.14e |g|_2=%.3e step=%.2e minh=%.6f lmin=%.2e\n",
@@ -1066,14 +1612,15 @@ static double solve_newton_cg(Gen *s, double *gfield, const Params *P, int verbo
         }
     }
     *V_final = V; *gnorm_final = gnorm;
-    free_work(wk); free(u); free(un); free(g); free(gf); free(gw); free(gt); free(dgt); free(hgf);
+    free_spec_pre(sp);
+    free_work(wk); free(u); free(un); free(g); free(gn); free(gf); free(gw); free(gt); free(dgt); free(hgf);
     free(p); free(r); free(z); free(d); free(Hd); free(invM);
     return volh;
 }
 
 int main(int argc, char **argv) {
-    Params P = { .a=0.25, .k=2*M_PI, .delta=0.05, .L=6.0, .sx=1.5, .ay=0.0, .sz=0.5, .over=2.0,
-                 .nx=20, .ny=13, .nz=12, .max_iter=3000, .m_lbfgs=40, .gtol=1e-11, .n_threads=4, .newton=0, .cg_max=400, .pre_lbfgs=0, .cgtol=0.1 };
+    Params P = { .a=0.25, .k=2*M_PI, .delta=0.05, .L=6.0, .sx=1.5, .ay=0.0, .sz=0.5, .over=2.0, .ymap=0,
+                 .nx=20, .ny=13, .nz=12, .max_iter=3000, .m_lbfgs=40, .gtol=1e-11, .n_threads=2, .newton=0, .cg_max=400, .pre_lbfgs=0, .spec_pre=1, .cgtol=0.1 };
     const char *init_path=NULL, *save_path=NULL, *axis_csv=NULL;
     int verbose=1, test_grad=0, test_hv=0;
     for (int i=1;i<argc;i++) {
@@ -1085,6 +1632,8 @@ int main(int argc, char **argv) {
         else if (!strcmp(argv[i],"-over") && i+1<argc) P.over=atof(argv[++i]);
         else if (!strcmp(argv[i],"-sx") && i+1<argc) P.sx=atof(argv[++i]);
         else if (!strcmp(argv[i],"-ay") && i+1<argc) P.ay=atof(argv[++i]);
+        else if (!strcmp(argv[i],"-by") && i+1<argc) { P.ymap=1; P.ay=atof(argv[++i]); }
+        else if (!strcmp(argv[i],"-ymap") && i+1<argc) P.ymap=atoi(argv[++i]);
         else if (!strcmp(argv[i],"-sz") && i+1<argc) P.sz=atof(argv[++i]);
         else if (!strcmp(argv[i],"-maxit") && i+1<argc) P.max_iter=atoi(argv[++i]);
         else if (!strcmp(argv[i],"-m") && i+1<argc) P.m_lbfgs=atoi(argv[++i]);
@@ -1100,6 +1649,7 @@ int main(int argc, char **argv) {
         else if (!strcmp(argv[i],"-cgmax") && i+1<argc) P.cg_max=atoi(argv[++i]);
         else if (!strcmp(argv[i],"-cgtol") && i+1<argc) P.cgtol=atof(argv[++i]);
         else if (!strcmp(argv[i],"-pre") && i+1<argc) P.pre_lbfgs=atoi(argv[++i]);
+        else if (!strcmp(argv[i],"-specpre") && i+1<argc) P.spec_pre=atoi(argv[++i]);
         else { fprintf(stderr,"Unknown arg: %s\n",argv[i]); return 1; }
     }
     Gen *s=create_gen(&P);

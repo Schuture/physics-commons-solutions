@@ -46,18 +46,18 @@ def I_cos(u, L):
     return (I_exp(u + om, L) + I_exp(u - om, L)) / 2.0
 
 
-def solve_fredholm(L, n_quad=160):
-    """Solve 1D Fredholm eq for f(x0) using composite Gauss-Legendre refined near x0=0."""
-    # Breakpoints symmetric around 0, clustering at scale 1/L
+def solve_fredholm(L, n_quad=240):
+    """Solve 1D Fredholm eq for f(x0) using composite Gauss-Legendre with a smooth central
+    subinterval [-s0, s0] across x0=0 (no breakpoint at x0=0, avoiding Nystrom cusp artifacts)."""
     scale = min(a, 1.0 / max(L, 1.0))
-    pts = [0.0]
+    pts = []
     s = 0.25 * scale
     while s < a * 0.99:
         pts.append(s)
         s *= 2.5
     pts.append(a)
-    breaks = np.array([-p for p in reversed(pts[1:])] + pts)
-    n_sub = max(12, n_quad // (len(breaks) - 1))
+    breaks = np.array([-p for p in reversed(pts)] + pts)
+    n_sub = max(16, n_quad // (len(breaks) - 1))
     gl_x, gl_w = leggauss(n_sub)
     xs, ws = [], []
     for i in range(len(breaks) - 1):
@@ -149,14 +149,10 @@ def solve_fredholm(L, n_quad=160):
     xi_e = -k * np.imag(chi_e)
     dxi_dx0_0 = (xi_e[1] - xi_e[0]) / (2.0 * eps)
 
-    # Interpolate f(0) cleanly
-    G_0 = green_dirichlet(np.array([0.0]), x[None, :])
-    # Evaluate exact f(0) from closest points (or check max |f|)
-    i0 = np.argmin(np.abs(x))
+    # Interpolate f(0) cleanly via local quadratic fit on symmetric nodes around x=0
     j_max = np.max(np.abs(f))
-    # sign check: dj_z = -Re(f(0)) at y=0
     f0_idx = np.argsort(np.abs(x))[:4]
-    f0 = np.mean(f[f0_idx])
+    f0 = np.polyfit(x[f0_idx], np.real(f[f0_idx]), 2)[-1] + 1j * np.polyfit(x[f0_idx], np.imag(f[f0_idx]), 2)[-1]
     return {
         "L": L,
         "n": len(x),
@@ -174,12 +170,12 @@ def solve_fredholm(L, n_quad=160):
 def main():
     print(f"{'L':>5} {'n_pts':>6} {'Re(f0)':>12} {'Im(f0)':>10} {'j_l(0)':>10} {'j_l_max':>10} {'dxi_x/dx0(0)':>14} {'res':>10}")
     for L in [6, 8, 10, 12, 14, 16, 18, 20, 24, 28, 29, 30, 32, 48, 64, 100]:
-        r = solve_fredholm(L, n_quad=180)
+        r = solve_fredholm(L, n_quad=320)
         print(f"{L:5d} {r['n']:6d} {np.real(r['f0']):12.6f} {np.imag(r['f0']):10.2e} {r['j_l_0']:10.6f} {r['j_l_max']:10.6f} {r['dxi_dx0_0']:14.6f} {r['max_chi_end_err']:10.2e}")
 
     # Convergence check at L=32 and L=100
     print("\nConvergence check at L=32:")
-    for nq in [80, 160, 240, 320]:
+    for nq in [160, 240, 320, 480]:
         r = solve_fredholm(32, n_quad=nq)
         print(f"  nq={nq:3d} (n={r['n']:3d}): j_l(0)={r['j_l_0']:.10f}  dxi/dx0(0)={r['dxi_dx0_0']:.10f}")
 
@@ -187,7 +183,7 @@ def main():
     lo, hi = 20.0, 40.0
     for _ in range(40):
         mid = 0.5 * (lo + hi)
-        val = solve_fredholm(mid, n_quad=220)["dxi_dx0_0"]
+        val = solve_fredholm(mid, n_quad=360)["dxi_dx0_0"]
         if abs(val) < 1.0:
             lo = mid
         else:
