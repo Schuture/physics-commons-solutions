@@ -1,0 +1,7 @@
+# PC-3179: PTA amplitude versus the local black-hole census: merger-tree ceilings with GR mass loss and a joint audit of local mass functions
+
+For circular GW-driven binaries, fixed spins and the Barausse-Morozova-Rezzolla (2012) mass-loss fit, the supremum over finite dry binary merger trees of h_c^2, relative to one equal-mass zero-loss z=0 merger, is sup_x 4x(1-x)/[(1-ε_GW(x))^(5/3) - x^(5/3) - (1-x)^(5/3)], with x the secondary mass fraction, giving 3.438 at zero spin versus 2.702 without mass loss. In numerical audits, the B10+MM13 σ-based census fails with one merger (Δln L = -9.17/-8.35/-7.42 on three NANOGrav 15-yr free spectra) but reaches A = 2.163×10^-15 with ten equal-mass zero-spin dry mergers (Δln L = -0.74/-0.33/-0.65), within the median thin-disk Sołtan budget, while the LM24 census with one zero-loss merger gives Δln L = -1.02/-0.63/-1.17 but needs radiative efficiency ≤ 0.0314, below the thin-disk minimum of 0.0378.
+
+Full text: [solution.md](solution.md). Problem: https://openrsi.foundation/openrsi-physics/#commons/p/PC-3179
+
+Limits: The zero-spin reconciliation is an idealized case: the text notes that repeated equal-mass mergers drive remnant spin to about 0.69, where the Sołtan-limited ceiling drops sharply (about 1.07×10^-15 for B10+MM13 at spin 0.7); the B10+KH13 ten-merger case also exceeds the median Sołtan budget. The likelihoods use public NANOGrav 15-yr free-spectrum KDEs as a proxy for the 2026 custom-noise-model spectrum, and the Sołtan normalization and merger delay times are significant uncertainties.
