@@ -414,20 +414,28 @@ def run_self_tests():
     u = 0.5 * (gx + 1.0)
     wu = 0.5 * gw
     pref = C_LIGHT * SIGMA_LO_COEFF / (2.0 * np.pi ** 2 * HBAR_C ** 3)
-    E = np.concatenate([4 * T * u, 4 * T + 6 * T * u / np.maximum(1 - u, 1e-12)])
-    dE = np.concatenate([4 * T * wu, wu * 6 * T / np.maximum((1 - u) ** 2, 1e-24)])
-    # Check identity with Fermi-Dirac Pauli blocking:
-    # nu_e + n <-> p + e^-  =>  lambda(nu_e n->p e^-)/lambda(e^- p->n nu_e) = exp((Delta - mu_e)/T)
-    E_e = E + DELTA
-    p_e = np.sqrt(E_e ** 2 - M_E ** 2)
-    f_nu = 1.0 / (np.exp(np.clip(E / T, -500, 500)) + 1.0)
-    f_em = 1.0 / (np.exp(np.clip(E_e / T - eta_e, -500, 500)) + 1.0)
-    lam_fwd = pref * np.sum(dE * E ** 2 * p_e * E_e * f_nu * (1.0 - f_em))
-    lam_rev = pref * np.sum(dE * E ** 2 * p_e * E_e * f_em * (1.0 - f_nu))
-    expected_ratio = np.exp((DELTA - eta_e * T) / T)
-    db_err = abs(lam_fwd / lam_rev - expected_ratio) / expected_ratio
-    print(f"Detailed balance (T={T}, eta_e={eta_e:.4f}): ratio={lam_fwd/lam_rev:.10f}, exact={expected_ratio:.10f}, rel_err={db_err:.2e}")
-    assert db_err < 1e-9
+    # Check identity with Fermi-Dirac Pauli blocking for BOTH channels (with and without WM):
+    # nu_e + n <-> p + e^-    => ratio = exp((Delta - mu_e)/T)
+    # nubar_e + p <-> n + e^+ => ratio = exp((-Delta + mu_e)/T)
+    for sp, E_min, is_em in [("nue", 0.0, True), ("nuebar", DELTA + M_E, False)]:
+        E = np.concatenate([E_min + 4 * T * u, E_min + 4 * T + 6 * T * u / np.maximum(1 - u, 1e-12)])
+        dE = np.concatenate([4 * T * wu, wu * 6 * T / np.maximum((1 - u) ** 2, 1e-24)])
+        E_e = (E + DELTA) if is_em else (E - DELTA)
+        p_e = np.sqrt(np.maximum(0.0, E_e ** 2 - M_E ** 2))
+        f_nu = 1.0 / (np.exp(np.clip(E / T, -500, 500)) + 1.0)
+        f_lep = (
+            1.0 / (np.exp(np.clip(E_e / T - eta_e, -500, 500)) + 1.0)
+            if is_em
+            else 1.0 / (np.exp(np.clip(E_e / T + eta_e, -500, 500)) + 1.0)
+        )
+        expected_ratio = np.exp((DELTA - eta_e * T) / T) if is_em else np.exp((-DELTA + eta_e * T) / T)
+        for u_wm in (False, True):
+            wm = weak_mag_recoil_factor(E, sp) if u_wm else 1.0
+            lam_fwd = pref * np.sum(dE * E ** 2 * p_e * E_e * f_nu * (1.0 - f_lep) * wm)
+            lam_rev = pref * np.sum(dE * E ** 2 * p_e * E_e * f_lep * (1.0 - f_nu) * wm)
+            db_err = abs(lam_fwd / lam_rev - expected_ratio) / expected_ratio
+            print(f"Detailed balance {sp:6s} (WM={str(u_wm):5s}, T={T}, eta_e={eta_e:.4f}): ratio={lam_fwd/lam_rev:.10f}, exact={expected_ratio:.10f}, rel_err={db_err:.2e}")
+            assert db_err < 1e-9
     # Check electron-capture limit vs exact unblocked function
     lem, lep = lepton_capture_rates(T, rho, Ye, eta_e=eta_e, use_wm=False, fine=True)
     print(f"Unblocked capture rates at T={T} MeV, rho={rho:.1e}: lam_em_p={lem:.3e} s^-1, lam_ep_n={lep:.3e} s^-1")

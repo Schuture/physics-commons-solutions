@@ -7,8 +7,8 @@ real 3D Fornax l=0,1,2 neutrino emission archive (Princeton, 9 spectral +
 
 Usage:
     OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 python3 analyze_pc004778.py \
-        --data-dir .tmp/pc004778/princeton \
-        --out-dir submission/PC-004778
+        --data-dir .cache/pc004778/princeton \
+        --out-dir .
 """
 import argparse
 import json
@@ -25,7 +25,9 @@ import numpy as np
 import pandas as pd
 from scipy.integrate import solve_ivp
 from scipy.interpolate import CubicSpline
+from scipy.optimize import brentq
 from scipy.special import lpmv
+from scipy.stats import spearmanr
 
 import weak_rates as wr
 
@@ -355,6 +357,7 @@ def integrate_freezeout_rays(
     t_grid, lam0_1e7, lam1_1e7, t0, tau_exp, s_splines, rho0,
     r0_cm=5.0e6, dt_step=0.0005, traj_mode="exp_coast",
     use_alpha=True, use_lepton_cap=True, use_retardation=True, t_max_override=None,
+    Ye_init_override=None,
 ):
     """Vectorized RK4 integration of dY_e/dt across all angular pixels simultaneously.
 
@@ -410,9 +413,12 @@ def integrate_freezeout_rays(
             Xp = Ye
         return p_rate * Xn - m_rate * Xp
 
-    # Initialize at equilibrium at t0, r0
+    # Initialize at equilibrium at t0, r0 (or uniform non-equilibrium override if provided)
     l0_i, l1_i = get_nu_stage(0)
-    Ye_init = (l0_i + lep_all[0]) / np.maximum(l0_i + l1_i + lem_all[0] + lep_all[0], 1e-30)
+    if Ye_init_override is not None:
+        Ye_init = np.full_like(l0_i, float(Ye_init_override))
+    else:
+        Ye_init = (l0_i + lep_all[0]) / np.maximum(l0_i + l1_i + lem_all[0] + lep_all[0], 1e-30)
     Ye = Ye_init.copy()
 
     # Track Gamma(t) for freeze-out epoch diagnostic
@@ -454,6 +460,110 @@ def integrate_freezeout_rays(
         "X_alpha_final_mean": float(np.mean(Xa_f)),
         "residual_50ms_max_dYe": res_drift,
     }
+
+
+def integrate_nonlinear_mixing_rays(
+    t_grid, lam0_1e7, lam1_1e7, t0, tau_exp, dur, D_omega,
+    s_splines, rho0, Y_mat, ll1, w_pix,
+    r0_cm=5.0e6, dt_step=0.0005, traj_mode="exp_coast",
+    use_alpha=True, use_lepton_cap=True, use_retardation=True,
+    D_radial_power=0.0, return_tau_mix=False,
+):
+    """Strang-split spectral spherical diffusion + RK4 nonlinear weak-rate PDE on S^2:
+      dYe/dt = (lam_nue + lam_ep) X_n(Ye,T,rho) - (lam_nuebar + lam_em) X_p(Ye,T,rho) + D_Omega(t) nabla_{S^2}^2 Ye,
+    where D_Omega(t) = D_omega * (r0 / r(t))^D_radial_power.
+    Exact SH half-step damping exp(-l(l+1) D_Omega(t_mid) h/2) brackets each RK4 reaction step
+    (unconditionally stable for arbitrary D_omega >= 0, conserves monopole identically).
+    """
+    r_ref = 1.0e7
+    r_emit = 2.5e7
+    T_spl, lem_spl, lep_spl = s_splines
+    n_steps = max(20, int(math.ceil(dur / dt_step)))
+    h = dur / n_steps
+
+    ts_full = t0 + np.arange(n_steps + 1, dtype=float) * h
+    ts_mid = t0 + (np.arange(n_steps, dtype=float) + 0.5) * h
+    ts_all = np.concatenate([ts_full, ts_mid])
+    r_all, rr_all = wind_trajectory(ts_all - t0, r0_cm, tau_exp, mode=traj_mode)
+    rho_all = rho0 * rr_all
+    lrho_all = np.clip(np.log10(np.maximum(rho_all, 1e1)), 1.0, 10.0)
+    T_all = 10.0 ** T_spl(lrho_all)
+    if use_lepton_cap:
+        lem_all = 10.0 ** lem_spl(lrho_all)
+        lep_all = 10.0 ** lep_spl(lrho_all)
+    else:
+        lem_all = np.zeros_like(lrho_all)
+        lep_all = np.zeros_like(lrho_all)
+    t_ret_all = ts_all - (r_all - r_emit) / wr.C_LIGHT if use_retardation else ts_all
+    t_ret_all = np.clip(t_ret_all, t_grid[0], t_grid[-1])
+    idx_all = np.clip(np.searchsorted(t_grid, t_ret_all, side="right") - 1, 0, len(t_grid) - 2)
+    dt_seg = np.maximum(t_grid[idx_all + 1] - t_grid[idx_all], 1e-12)
+    w_all = (t_ret_all - t_grid[idx_all]) / dt_seg
+    sc_all = (r_ref / r_all) ** 2
+
+    const_damp_half = np.exp(-ll1 * D_omega * (0.5 * h)) if D_radial_power == 0.0 else None
+    Yw = Y_mat * w_pix[None, :]
+
+    def diff_half(Ye_vec, damp_vec):
+        if D_omega <= 0.0:
+            return Ye_vec
+        return np.clip(((Yw @ Ye_vec) * damp_vec) @ Y_mat, 0.0, 1.0)
+
+    def get_nu(sidx):
+        i = int(idx_all[sidx])
+        wt = float(w_all[sidx])
+        sc = float(sc_all[sidx])
+        l0 = sc * ((1.0 - wt) * lam0_1e7[i] + wt * lam0_1e7[i + 1])
+        l1 = sc * ((1.0 - wt) * lam1_1e7[i] + wt * lam1_1e7[i + 1])
+        return l0, l1
+
+    def rhs(p_rate, m_rate, T, rho, Ye):
+        if use_alpha:
+            Xn, Xp, _ = saha_alpha_vec(T, rho, Ye)
+        else:
+            Xn = 1.0 - Ye
+            Xp = Ye
+        return p_rate * Xn - m_rate * Xp
+
+    l0_cur, l1_cur = get_nu(0)
+    Ye = (l0_cur + lep_all[0]) / np.maximum(l0_cur + l1_cur + lem_all[0] + lep_all[0], 1e-30)
+
+    t_fo_reached = False
+    tau_mix_tot = 0.0
+    tau_mix_post_fo = 0.0
+    for k in range(n_steps):
+        sm = n_steps + 1 + k
+        sn = k + 1
+        if D_radial_power == 0.0:
+            Dm = D_omega
+            damp_vec = const_damp_half
+        else:
+            Dm = D_omega * (r0_cm / float(r_all[sm])) ** D_radial_power
+            damp_vec = np.exp(-ll1 * Dm * (0.5 * h))
+        if return_tau_mix:
+            if not t_fo_reached and float(np.mean(l0_cur + l1_cur)) * tau_exp <= 1.0:
+                t_fo_reached = True
+            tau_mix_tot += 2.0 * Dm * h
+            if t_fo_reached:
+                tau_mix_post_fo += 2.0 * Dm * h
+        Ye = diff_half(Ye, damp_vec)
+        l0_m, l1_m = get_nu(sm)
+        l0_n, l1_n = get_nu(sn)
+        k1 = rhs(l0_cur + lep_all[k], l1_cur + lem_all[k], float(T_all[k]), float(rho_all[k]), Ye)
+        k2 = rhs(l0_m + lep_all[sm], l1_m + lem_all[sm], float(T_all[sm]), float(rho_all[sm]), np.clip(Ye + 0.5 * h * k1, 0.0, 1.0))
+        k3 = rhs(l0_m + lep_all[sm], l1_m + lem_all[sm], float(T_all[sm]), float(rho_all[sm]), np.clip(Ye + 0.5 * h * k2, 0.0, 1.0))
+        k4 = rhs(l0_n + lep_all[sn], l1_n + lem_all[sn], float(T_all[sn]), float(rho_all[sn]), np.clip(Ye + h * k3, 0.0, 1.0))
+        Ye = np.clip(Ye + (h / 6.0) * (k1 + 2.0 * k2 + 2.0 * k3 + k4), 0.0, 1.0)
+        Ye = diff_half(Ye, damp_vec)
+        l0_cur, l1_cur = l0_n, l1_n
+
+    a = Yw @ Ye
+    v, _ = alm_to_dipole_vec_and_amp(a[1], a[2], a[3])
+    ye_mean = float(a[0] / math.sqrt(4.0 * math.pi))
+    d1_val = float(np.linalg.norm(v))
+    if return_tau_mix:
+        return ye_mean, d1_val, tau_mix_tot, tau_mix_post_fo
+    return ye_mean, d1_val
 
 
 def solve_spherical_mixing_dipole(t_grid, y1_eq_vec, gam_mean, D_omega, t0, dur, dt=0.0005):
@@ -569,8 +679,8 @@ def run_analytic_and_grid_tests(data_dir):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--data-dir", default=".tmp/pc004778/princeton")
-    ap.add_argument("--out-dir", default="submission/PC-004778")
+    ap.add_argument("--data-dir", default=".cache/pc004778/princeton")
+    ap.add_argument("--out-dir", default=".")
     ap.add_argument("--n-boot", type=int, default=400)
     args = ap.parse_args()
 
@@ -899,21 +1009,22 @@ def main():
               f"med S={sub['survival_S_vs_eq0'].median():.2f}  med cos(eq_tfo)={sub['cos_vs_eq_tfo'].median():+.3f}")
 
     # Stage 2B: Physics ablations at representative epoch (t0=0.35 s, tau=30 ms) across all 9 models
-    print("\n=== Stage 2B: Physics ablations (alpha-effect, WM, e+- capture, trajectory, entropy, retardation) ===")
+    print("\n=== Stage 2B: Physics ablations (alpha-effect, WM, e+- capture, trajectory, entropy, retardation, Ye0) ===")
     ab_configs = [
-        ("baseline_alpha_WM_s50", 50.0, True, True, True, True, "exp_coast", 5.0e6),
-        ("no_alpha_WM_s50", 50.0, False, True, True, True, "exp_coast", 5.0e6),
-        ("alpha_noWM_s50", 50.0, True, False, True, True, "exp_coast", 5.0e6),
-        ("alpha_WM_nolepcap_s50", 50.0, True, True, False, True, "exp_coast", 5.0e6),
-        ("alpha_WM_noretard_s50", 50.0, True, True, True, False, "exp_coast", 5.0e6),
-        ("alpha_WM_linear_s50", 50.0, True, True, True, True, "linear", 5.0e6),
-        ("alpha_WM_r0_30km_s50", 50.0, True, True, True, True, "exp_coast", 3.0e6),
-        ("alpha_WM_r0_80km_s50", 50.0, True, True, True, True, "exp_coast", 8.0e6),
-        ("alpha_WM_s20", 20.0, True, True, True, True, "exp_coast", 5.0e6),
-        ("alpha_WM_s90", 90.0, True, True, True, True, "exp_coast", 5.0e6),
+        ("baseline_alpha_WM_s50", 50.0, True, True, True, True, "exp_coast", 5.0e6, None),
+        ("no_alpha_WM_s50", 50.0, False, True, True, True, "exp_coast", 5.0e6, None),
+        ("alpha_noWM_s50", 50.0, True, False, True, True, "exp_coast", 5.0e6, None),
+        ("alpha_WM_nolepcap_s50", 50.0, True, True, False, True, "exp_coast", 5.0e6, None),
+        ("alpha_WM_noretard_s50", 50.0, True, True, True, False, "exp_coast", 5.0e6, None),
+        ("alpha_WM_linear_s50", 50.0, True, True, True, True, "linear", 5.0e6, None),
+        ("alpha_WM_r0_30km_s50", 50.0, True, True, True, True, "exp_coast", 3.0e6, None),
+        ("alpha_WM_r0_80km_s50", 50.0, True, True, True, True, "exp_coast", 8.0e6, None),
+        ("alpha_WM_s20", 20.0, True, True, True, True, "exp_coast", 5.0e6, None),
+        ("alpha_WM_s90", 90.0, True, True, True, True, "exp_coast", 5.0e6, None),
+        ("alpha_WM_Ye0_0p30_s50", 50.0, True, True, True, True, "exp_coast", 5.0e6, 0.30),
     ]
     ab_rows = []
-    for name, s_val, u_al, u_wm, u_lep, u_ret, tmode, r0_c in ab_configs:
+    for name, s_val, u_al, u_wm, u_lep, u_ret, tmode, r0_c, ye0_ov in ab_configs:
         d1s, yes, res_drifts = [], [], []
         for m in MODELS_SPEC:
             cm = cached_models[m]
@@ -925,6 +1036,7 @@ def main():
                 cm["time"], l0, l1, 0.35, 0.030, splines[s_val], rho0_map[s_val],
                 r0_cm=r0_c, dt_step=0.0005, traj_mode=tmode,
                 use_alpha=u_al, use_lepton_cap=u_lep, use_retardation=u_ret,
+                Ye_init_override=ye0_ov,
             )
             a_inf = (res["Ye_final"] * w) @ Y6.T
             v_inf, _ = alm_to_dipole_vec_and_amp(a_inf[1], a_inf[2], a_inf[3])
@@ -944,10 +1056,18 @@ def main():
     pd.DataFrame(ab_rows).to_csv(os.path.join(args.out_dir, "physics_ablations.csv"), index=False)
 
     # Stage 3: Spherical advection-diffusion angular mixing survival bounds
-    print("\n=== Stage 3: Spherical angular-mixing survival bounds (D_Omega_crit) ===")
+    # Computes BOTH (a) linearized no-alpha multipole PDE upper bound AND
+    # (b) full nonlinear (alpha-recombined + e+- + retardation) Strang-split spectral diffusion on S^2.
+    print("\n=== Stage 3: Spherical angular-mixing survival bounds (linear no-alpha vs nonlinear alpha+e+-) ===")
     D_grid = np.concatenate([[0.0], np.logspace(-1, 2.5, 40)])  # s^-1
+    th16, ph16, w16 = make_gl_grid(16, 32)
+    Y6_16, modes6_16 = build_ylm_matrix(th16, ph16, lmax=6)
+    Y9_16 = Y6_16[:9]
+    ll1_6 = np.array([l * (l + 1.0) for (l, mv) in modes6_16], dtype=float)
+
     mix_rows = []
     mix_curves = []
+    nl_lams16_cache = {}
     for m in MODELS_SPEC:
         cm = cached_models[m]
         t = cm["time"]
@@ -964,26 +1084,53 @@ def main():
         y1_eq = cm["a_ye123"] * math.sqrt(3.0 / (4.0 * math.pi))
         d1_eq_t0 = float(np.linalg.norm([np.interp(t0, t, y1_eq[:, c]) for c in range(3)]))
 
+        # GL 16x32 capture fields for exact nonlinear Strang-split mixing (verified <3e-9 vs GL 32x64)
+        spm_nl = load_spec_h5(args.data_dir, m)
+        lams16, _, _ = compute_capture_fields(spm_nl, Y9_16, r_cm=1.0e7, use_wm=True, bin_quad="subbin", clamp_neg=True)
+        if m in ("10", "15"):
+            nl_lams16_cache[m] = lams16
+
         amps_D = []
+        amps_nl = []
         for D_om in D_grid:
             yf = solve_spherical_mixing_dipole(t, y1_eq, gam_traj, float(D_om), t0, dur, dt=0.0005)
             aD = float(np.linalg.norm(yf))
             amps_D.append(aD)
-            mix_curves.append({"model": f"{m}M", "D_omega_s": float(D_om), "d1_inf": aD, "d1_ratio": aD / max(amps_D[0], 1e-30)})
+            _, aD_nl = integrate_nonlinear_mixing_rays(
+                t, lams16["nu0"], lams16["nu1"], t0, tau_exp, dur, float(D_om),
+                splines[50.0], rho0_map[50.0], Y6_16, ll1_6, w16,
+                dt_step=0.0005, use_alpha=True, use_lepton_cap=True, use_retardation=True,
+            )
+            amps_nl.append(aD_nl)
+            mix_curves.append({
+                "model": f"{m}M",
+                "D_omega_s": float(D_om),
+                "d1_inf": aD,
+                "d1_ratio": aD / max(amps_D[0], 1e-30),
+                "d1_inf_nl": aD_nl,
+                "d1_ratio_nl": aD_nl / max(amps_nl[0], 1e-30),
+            })
         amps_D = np.array(amps_D)
-        # Find D_omega where d1_inf crosses 0.02, 0.01, and 0.5*d1(D=0)
-        def cross_D(thr):
-            if amps_D[0] < thr:
+        amps_nl = np.array(amps_nl)
+
+        def cross_D(arr, thr, use_log=False):
+            if arr[0] < thr:
                 return 0.0
-            if amps_D[-1] >= thr:
+            if arr[-1] >= thr:
                 return float(D_grid[-1])
-            idx = int(np.where(amps_D < thr)[0][0])
-            # log-linear interpolation
-            f = (thr - amps_D[idx - 1]) / (amps_D[idx] - amps_D[idx - 1])
+            idx = int(np.where(arr < thr)[0][0])
+            if use_log and arr[idx - 1] > 0.0 and arr[idx] > 0.0 and thr > 0.0:
+                f = (math.log(thr) - math.log(arr[idx - 1])) / (math.log(arr[idx]) - math.log(arr[idx - 1]))
+            else:
+                f = (thr - arr[idx - 1]) / (arr[idx] - arr[idx - 1])
             return float(D_grid[idx - 1] + f * (D_grid[idx] - D_grid[idx - 1]))
-        D05 = cross_D(0.5 * amps_D[0])
-        D02 = cross_D(0.02)
-        D01 = cross_D(0.01)
+
+        D05 = cross_D(amps_D, 0.5 * amps_D[0], use_log=False)
+        D02 = cross_D(amps_D, 0.02, use_log=False)
+        D01 = cross_D(amps_D, 0.01, use_log=False)
+        D05_nl = cross_D(amps_nl, 0.5 * amps_nl[0], use_log=True)
+        D02_nl = cross_D(amps_nl, 0.02, use_log=True)
+        D01_nl = cross_D(amps_nl, 0.01, use_log=True)
         mix_rows.append({
             "model": f"{m}M",
             "explodes": m not in NON_EXPLODING,
@@ -995,12 +1142,21 @@ def main():
             "D_crit_0p02_s": D02,
             "D_crit_0p01_s": D01,
             "gamma_mix_tau_half": 2.0 * D05 * tau_exp,
+            "d1_no_mix_nl": float(amps_nl[0]),
+            "D_half_nl_s": D05_nl,
+            "D_crit_0p02_nl_s": D02_nl,
+            "D_crit_0p01_nl_s": D01_nl,
+            "gamma_mix_tau_half_nl": 2.0 * D05_nl * tau_exp,
         })
-        print(f"  {m:>2}M ({'EXP' if m not in NON_EXPLODING else 'NON'}): d1(D=0)={amps_D[0]:.4f}  D_half={D05:.2f} s^-1  D_crit(0.02)={D02:.2f}  D_crit(0.01)={D01:.2f} s^-1")
+        print(
+            f"  {m:>2}M ({'EXP' if m not in NON_EXPLODING else 'NON'}): "
+            f"lin d1(0)={amps_D[0]:.4f} Dh={D05:.2f} D02={D02:.2f} D01={D01:.2f} | "
+            f"nl(alpha+e+-) d1(0)={amps_nl[0]:.4f} Dh={D05_nl:.2f} D02={D02_nl:.2f} D01={D01_nl:.2f} s^-1"
+        )
     pd.DataFrame(mix_rows).to_csv(os.path.join(args.out_dir, "mixing_survival_bounds.csv"), index=False)
     pd.DataFrame(mix_curves).to_csv(os.path.join(args.out_dir, "mixing_curves.csv"), index=False)
 
-    # Also test ODE & mixing consistency: compare non-alpha mixing(D=0) vs full ray ODE (no alpha, no lep) on 10M
+    # Cross-checks for linear and nonlinear spherical mixing solvers on 10M
     cm10 = cached_models["10"]
     res_noal = integrate_freezeout_rays(
         cm10["time"], cm10["lam0"], cm10["lam1"], 0.35, 0.030, splines[50.0], rho0_map[50.0],
@@ -1010,6 +1166,79 @@ def main():
     d1_noal = float(np.linalg.norm(alm_to_dipole_vec_and_amp(a_noal[1], a_noal[2], a_noal[3])[0]))
     d1_mix0_10 = [r["d1_no_mix"] for r in mix_rows if r["model"] == "10M"][0]
     print(f"  Cross-check 10M (no-alpha ray ODE vs linear multipole PDE D=0): {d1_noal:.5f} vs {d1_mix0_10:.5f}")
+
+    # Strang-split nonlinear mixing verification: (a) no-alpha vs linear PDE at D=1.34, (b) lmax=6 vs 12, (c) dt=0.5 vs 0.25 ms, (d) GL16x32 vs GL32x64
+    r_tr10, _ = wind_trajectory(cm10["time"] - 0.35, 5.0e6, 0.030, mode="exp_coast")
+    r_tr10 = np.where(cm10["time"] >= 0.35, r_tr10, 5.0e6)
+    gam_tr10 = cm10["gam_mean"] * (1.0e7 / r_tr10) ** 2
+    y1_eq10 = cm10["a_ye123"] * math.sqrt(3.0 / (4.0 * math.pi))
+    d1_lin_1p34 = float(np.linalg.norm(solve_spherical_mixing_dipole(cm10["time"], y1_eq10, gam_tr10, 1.34, 0.35, 0.30, dt=0.0005)))
+    nl_lams16_10 = nl_lams16_cache["10"]
+    _, d1_strang_noal_1p34 = integrate_nonlinear_mixing_rays(
+        cm10["time"], nl_lams16_10["nu0"], nl_lams16_10["nu1"], 0.35, 0.030, 0.30, 1.34,
+        splines[50.0], rho0_map[50.0], Y6_16, ll1_6, w16,
+        dt_step=0.0005, use_alpha=False, use_lepton_cap=False, use_retardation=False,
+    )
+    nl_noal_rel = abs(d1_strang_noal_1p34 - d1_lin_1p34) / d1_lin_1p34
+    _, d1_nl_g16_l6 = integrate_nonlinear_mixing_rays(
+        cm10["time"], nl_lams16_10["nu0"], nl_lams16_10["nu1"], 0.35, 0.030, 0.30, 1.0,
+        splines[50.0], rho0_map[50.0], Y6_16, ll1_6, w16, dt_step=0.0005,
+    )
+    Y12_16, modes12_16 = build_ylm_matrix(th16, ph16, lmax=12)
+    ll1_12 = np.array([l * (l + 1.0) for (l, mv) in modes12_16], dtype=float)
+    _, d1_nl_g16_l12 = integrate_nonlinear_mixing_rays(
+        cm10["time"], nl_lams16_10["nu0"], nl_lams16_10["nu1"], 0.35, 0.030, 0.30, 1.0,
+        splines[50.0], rho0_map[50.0], Y12_16, ll1_12, w16, dt_step=0.0005,
+    )
+    _, d1_nl_g16_dt025 = integrate_nonlinear_mixing_rays(
+        cm10["time"], nl_lams16_10["nu0"], nl_lams16_10["nu1"], 0.35, 0.030, 0.30, 1.0,
+        splines[50.0], rho0_map[50.0], Y6_16, ll1_6, w16, dt_step=0.00025,
+    )
+    _, d1_nl_g32_l6 = integrate_nonlinear_mixing_rays(
+        cm10["time"], cm10["lam0"], cm10["lam1"], 0.35, 0.030, 0.30, 1.0,
+        splines[50.0], rho0_map[50.0], Y6, ll1_6, w, dt_step=0.0005,
+    )
+    nl_mix_checks = {
+        "noalpha_strang_vs_linear_D1p34_rel": float(nl_noal_rel),
+        "lmax6_vs_lmax12_D1p0_abs": float(abs(d1_nl_g16_l6 - d1_nl_g16_l12)),
+        "dt0p5_vs_dt0p25_D1p0_abs": float(abs(d1_nl_g16_l6 - d1_nl_g16_dt025)),
+        "gl16x32_vs_gl32x64_D1p0_abs": float(abs(d1_nl_g16_l6 - d1_nl_g32_l6)),
+    }
+    print(
+        f"  [NL mixing checks 10M] no-alpha D=1.34 rel={nl_noal_rel:.3e}, "
+        f"lmax6vs12={nl_mix_checks['lmax6_vs_lmax12_D1p0_abs']:.2e}, "
+        f"dt0.5vs0.25={nl_mix_checks['dt0p5_vs_dt0p25_D1p0_abs']:.2e}, "
+        f"GL16vs32={nl_mix_checks['gl16x32_vs_gl32x64_D1p0_abs']:.2e}"
+    )
+    assert nl_mix_checks["lmax6_vs_lmax12_D1p0_abs"] < 1e-10
+    assert nl_mix_checks["dt0p5_vs_dt0p25_D1p0_abs"] < 1e-5
+    assert nl_mix_checks["gl16x32_vs_gl32x64_D1p0_abs"] < 1e-7
+
+    # Expanding-wind time-dependent diffusivity check D_Omega(t) = D0 * (r0/r(t))^p (p=0,1,2) on 10M & 15M
+    expanding_mix_tau = {}
+    for mm in ("10", "15"):
+        cmm = cached_models[mm]
+        lm16 = nl_lams16_cache[mm]
+        d1_0 = [r["d1_no_mix_nl"] for r in mix_rows if r["model"] == f"{mm}M"][0]
+        expanding_mix_tau[f"{mm}M"] = {}
+        for p_pow, plbl, hi_D in [(0.0, "const", 5.0), (1.0, "r_inv1", 50.0), (2.0, "r_inv2", 500.0)]:
+            D_h = float(brentq(
+                lambda D: integrate_nonlinear_mixing_rays(
+                    cmm["time"], lm16["nu0"], lm16["nu1"], 0.35, 0.030, 0.30, D,
+                    splines[50.0], rho0_map[50.0], Y6_16, ll1_6, w16,
+                    dt_step=0.0005, D_radial_power=p_pow,
+                )[1] - 0.5 * d1_0,
+                0.0, hi_D, xtol=1e-3,
+            ))
+            _, _, tm_tot, tm_post = integrate_nonlinear_mixing_rays(
+                cmm["time"], lm16["nu0"], lm16["nu1"], 0.35, 0.030, 0.30, D_h,
+                splines[50.0], rho0_map[50.0], Y6_16, ll1_6, w16,
+                dt_step=0.0005, D_radial_power=p_pow, return_tau_mix=True,
+            )
+            expanding_mix_tau[f"{mm}M"][plbl] = {
+                "D0_half_s": D_h, "tau_mix_tot": tm_tot, "tau_mix_post_fo": tm_post,
+            }
+            print(f"  [Expanding-wind D~r^-{int(p_pow)} {mm}M] D0_half={D_h:6.2f} s^-1  tau_tot={tm_tot:.3f}  tau_post_fo={tm_post:.3f}")
 
     # Stage 4: Convergence & Numerical Robustness Table (10M and 15M representative, + one level beyond prod)
     print("\n=== Stage 4: Numerical Convergence Table (10M & 15M, t0=0.35s, tau=30ms) ===")
@@ -1126,6 +1355,33 @@ def main():
     df_fo_le80 = df_fo[df_fo["tau_exp_ms"] <= 80.0]
     eqw_exp = df_fo[df_fo["explodes"]].groupby("model")["d1_inf"].median()
     eqw_non = df_fo[~df_fo["explodes"]].groupby("model")["d1_inf"].median()
+
+    # Post-freeze-out quadrupole-to-dipole ratio and correlation with LESA coherence time tau_coh
+    fo_exp_le80 = df_fo_le80[df_fo_le80["explodes"]]
+    fo_non_le80 = df_fo_le80[~df_fo_le80["explodes"]]
+    per_m_le80 = df_fo_le80.groupby("model")["d1_inf"].median().reset_index(name="med_d1_le80")
+    per_m_80 = df_fo[df_fo["tau_exp_ms"] == 80.0].groupby("model").agg(
+        med_d1_80=("d1_inf", "median"),
+        med_Stfo_80=("survival_S_vs_eq_tfo", "median"),
+    ).reset_index()
+    mrg_corr = df_ye[["model", "tau_coh_ms"]].merge(per_m_le80, on="model").merge(per_m_80, on="model")
+    rho_d1_le80, p_d1_le80 = spearmanr(mrg_corr["tau_coh_ms"], mrg_corr["med_d1_le80"])
+    rho_d1_80, p_d1_80 = spearmanr(mrg_corr["tau_coh_ms"], mrg_corr["med_d1_80"])
+    rho_Stfo_80, p_Stfo_80 = spearmanr(mrg_corr["tau_coh_ms"], mrg_corr["med_Stfo_80"])
+    mp_corr_stats = {
+        "strictly_frozen_le80_d2_over_d1_med_exp": float((fo_exp_le80["d2_inf"] / fo_exp_le80["d1_inf"]).median()),
+        "strictly_frozen_le80_d2_over_d1_med_non": float((fo_non_le80["d2_inf"] / fo_non_le80["d1_inf"]).median()),
+        "strictly_frozen_le80_frac_d1_gt_d2_exp": float((fo_exp_le80["d1_inf"] > fo_exp_le80["d2_inf"]).mean()),
+        "strictly_frozen_le80_frac_d1_gt_d2_non": float((fo_non_le80["d1_inf"] > fo_non_le80["d2_inf"]).mean()),
+        "med_cos_vs_eln_tfo_exp": float(df_fo[df_fo["explodes"]]["cos_vs_eln_tfo"].median()),
+        "med_cos_vs_eln_tfo_non": float(df_fo[~df_fo["explodes"]]["cos_vs_eln_tfo"].median()),
+        "spearman_tau_coh_vs_med_d1_le80": {"rho": float(rho_d1_le80), "p": float(p_d1_le80), "n": int(len(mrg_corr))},
+        "spearman_tau_coh_vs_med_d1_80ms": {"rho": float(rho_d1_80), "p": float(p_d1_80), "n": int(len(mrg_corr))},
+        "spearman_tau_coh_vs_med_Stfo_80ms": {"rho": float(rho_Stfo_80), "p": float(p_Stfo_80), "n": int(len(mrg_corr))},
+    }
+    print(f"  [Post-FO d2/d1 (tau<=80ms)] EXP med={mp_corr_stats['strictly_frozen_le80_d2_over_d1_med_exp']:.3f} (d1>d2: {100*mp_corr_stats['strictly_frozen_le80_frac_d1_gt_d2_exp']:.1f}%) | "
+          f"NON med={mp_corr_stats['strictly_frozen_le80_d2_over_d1_med_non']:.3f} (d1>d2: {100*mp_corr_stats['strictly_frozen_le80_frac_d1_gt_d2_non']:.1f}%)")
+    print(f"  [Spearman vs tau_coh (n=9)] d1(tau<=80ms): rho={rho_d1_le80:+.3f} (p={p_d1_le80:.4f}) | d1(80ms): rho={rho_d1_80:+.3f} (p={p_d1_80:.4f}) | S_tfo(80ms): rho={rho_Stfo_80:+.3f} (p={p_Stfo_80:.4f})")
     print(f"  [Strictly frozen tau<=80ms] EXP(n={int(df_fo_le80['explodes'].sum())}) med={df_fo_le80[df_fo_le80['explodes']]['d1_inf'].median():.4f} "
           f"(>=0.01: {np.mean(df_fo_le80[df_fo_le80['explodes']]['d1_inf']>=0.01):.2f}, >=0.02: {np.mean(df_fo_le80[df_fo_le80['explodes']]['d1_inf']>=0.02):.2f}) | "
           f"NON(n={int((~df_fo_le80['explodes']).sum())}) med={df_fo_le80[~df_fo_le80['explodes']]['d1_inf'].median():.4f} "
@@ -1140,6 +1396,9 @@ def main():
         "self_tests": tests,
         "rk4_vs_radau_10M_max_dYe": float(max_radau_diff),
         "no_alpha_ray_vs_mix0_10M": {"ray_ode": float(d1_noal), "linear_pde_D0": float(d1_mix0_10)},
+        "nonlinear_mixing_checks_10M": nl_mix_checks,
+        "expanding_wind_mixing_tau_half": expanding_mix_tau,
+        "post_fo_multipole_and_coherence_corr": mp_corr_stats,
         "lepton_spline_Ye052_vs_Ye050_rel": {
             "lam_em_p": float(abs(lem_sp - lem_ex) / lem_ex),
             "lam_ep_n": float(abs(lep_sp - lep_ex) / lep_ex),
@@ -1179,6 +1438,8 @@ def main():
             "med_survival_S_nonexploding": float(df_fo[~df_fo["explodes"]]["survival_S_vs_eq0"].median()),
             "med_D_half_exploding_s": float(pd.DataFrame(mix_rows).query("explodes")["D_half_s"].median()),
             "med_D_half_nonexploding_s": float(pd.DataFrame(mix_rows).query("not explodes")["D_half_s"].median()),
+            "med_D_half_nl_exploding_s": float(pd.DataFrame(mix_rows).query("explodes")["D_half_nl_s"].median()),
+            "med_D_half_nl_nonexploding_s": float(pd.DataFrame(mix_rows).query("not explodes")["D_half_nl_s"].median()),
         },
     }
     with open(os.path.join(args.out_dir, "summary.json"), "w") as f:
@@ -1268,33 +1529,38 @@ def make_figures(out_dir, cached_models, df_ye, df_fo, df_mix, df_mcurves):
     fig.savefig(os.path.join(out_dir, "fig3_freezeout_survival.png"), dpi=160)
     plt.close(fig)
 
-    # Fig 4: Turbulent angular-mixing attenuation curves & critical D_Omega (distinct color per model)
-    fig, ax = plt.subplots(figsize=(7.8, 4.8))
+    # Fig 4: Turbulent angular-mixing attenuation curves: nonlinear (alpha+e+-) vs linearized no-alpha upper bound
+    fig, axes = plt.subplots(1, 2, figsize=(12.0, 4.6), sharey=True)
     exp_palette = ["#084594", "#2171b5", "#4292c6", "#2ca02c", "#17becf"]
     non_palette = ["#a50f15", "#de2d26", "#fb6a4a"]
-    ei = ni = 0
-    for _, row in df_mix.iterrows():
-        mm = row["model"]
-        sub = df_mcurves[(df_mcurves["model"] == mm) & (df_mcurves["D_omega_s"] > 0)]
-        if row["explodes"]:
-            col = exp_palette[ei % len(exp_palette)]
-            ls = "-"
-            mk = ["o", "s", "^", "D", "v"][ei % 5]
-            ei += 1
-        else:
-            col = non_palette[ni % len(non_palette)]
-            ls = "--"
-            mk = ["P", "X", "*"][ni % 3]
-            ni += 1
-        ax.plot(sub["D_omega_s"], sub["d1_inf"], color=col, ls=ls, lw=1.6, marker=mk, markevery=5, ms=4.5,
-                label=f"{mm} ({'EXP' if row['explodes'] else 'SASI'}, Δt={row['dur_s']:.2f}s)")
-    ax.set_xscale("log")
-    ax.axhline(0.01, color="k", ls=":", lw=0.9, label="0.01 threshold")
-    ax.axhline(0.02, color="k", ls="--", lw=0.9, label="0.02 threshold")
-    ax.set_xlabel(r"Lateral turbulent angular diffusivity $D_\Omega$ [s$^{-1}$]")
-    ax.set_ylabel(r"Frozen dipole amplitude $\Delta Y_e^{(1),\infty}$")
-    ax.set_title(r"Spherical Advection–Diffusion Survival Bound ($t_0=0.35$ s, $\tau_{\mathrm{exp}}=30$ ms)")
-    ax.legend(fontsize=7.5, ncol=2, loc="upper right")
+    for ax, col_y, title in [
+        (axes[0], "d1_inf_nl", r"Full Nonlinear ($\alpha + e^\pm$) Mixing Bound"),
+        (axes[1], "d1_inf", r"Linearized No-$\alpha$ Upper Bound"),
+    ]:
+        ei = ni = 0
+        for _, row in df_mix.iterrows():
+            mm = row["model"]
+            sub = df_mcurves[(df_mcurves["model"] == mm) & (df_mcurves["D_omega_s"] > 0)]
+            if row["explodes"]:
+                col = exp_palette[ei % len(exp_palette)]
+                ls = "-"
+                mk = ["o", "s", "^", "D", "v"][ei % 5]
+                ei += 1
+            else:
+                col = non_palette[ni % len(non_palette)]
+                ls = "--"
+                mk = ["P", "X", "*"][ni % 3]
+                ni += 1
+            ax.plot(sub["D_omega_s"], sub[col_y], color=col, ls=ls, lw=1.6, marker=mk, markevery=5, ms=4.5,
+                    label=f"{mm} ({'EXP' if row['explodes'] else 'SASI'}, Δt={row['dur_s']:.2f}s)")
+        ax.set_xscale("log")
+        ax.axhline(0.01, color="k", ls=":", lw=0.9, label="0.01 threshold")
+        ax.axhline(0.02, color="k", ls="--", lw=0.9, label="0.02 threshold")
+        ax.set_xlabel(r"Lateral turbulent angular diffusivity $D_\Omega$ [s$^{-1}$]")
+        ax.set_title(title)
+    axes[0].set_ylabel(r"Frozen dipole amplitude $\Delta Y_e^{(1),\infty}$")
+    axes[1].legend(fontsize=7.5, ncol=2, loc="upper right")
+    fig.suptitle(r"Spherical Advection–Diffusion Survival Bounds ($t_0=0.35$ s, $\tau_{\mathrm{exp}}=30$ ms)", fontsize=11)
     fig.tight_layout()
     fig.savefig(os.path.join(out_dir, "fig4_mixing_survival_curves.png"), dpi=160)
     plt.close(fig)

@@ -29,19 +29,20 @@ def sha256_file(path):
     return h.hexdigest()
 
 
-def fetch(url, dest):
+def fetch(url, dest, base_dir=None):
     os.makedirs(os.path.dirname(dest), exist_ok=True)
     if not os.path.exists(dest):
         req = urllib.request.Request(url, headers={"User-Agent": "PC-004778-repro/1.0"})
         with urllib.request.urlopen(req, timeout=60) as r, open(dest, "wb") as out:
             out.write(r.read())
-    return {"url": url, "path": dest, "bytes": os.path.getsize(dest), "sha256": sha256_file(dest)}
+    rel = os.path.relpath(dest, base_dir) if base_dir is not None else dest
+    return {"url": url, "path": rel, "bytes": os.path.getsize(dest), "sha256": sha256_file(dest)}
 
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--data-dir", default=".tmp/pc004778/princeton")
-    ap.add_argument("--manifest", default="submission/PC-004778/data_manifest.json")
+    ap.add_argument("--data-dir", default=".cache/pc004778/princeton")
+    ap.add_argument("--manifest", default="data_manifest.json")
     args = ap.parse_args()
 
     d = args.data_dir
@@ -49,11 +50,11 @@ def main():
     # 1. Tarballs and docs
     lums_tgz = os.path.join(d, "all.3D.lums.tar.gz")
     spec_tgz = os.path.join(d, "all.3D.lum_spec.tar.gz")
-    records.append(fetch(DATA_BASE + "all.3D.lums.tar.gz", lums_tgz))
-    records.append(fetch(DATA_BASE + "all.3D.lum_spec.tar.gz", spec_tgz))
-    records.append(fetch(BASE + "README_ALL.pdf", os.path.join(d, "README_ALL.pdf")))
-    records.append(fetch(BASE + "README_SPH.pdf", os.path.join(d, "README_SPH.pdf")))
-    records.append(fetch(BASE + "spectra_reader_ALL.py", os.path.join(d, "spectra_reader_ALL.py")))
+    records.append(fetch(DATA_BASE + "all.3D.lums.tar.gz", lums_tgz, d))
+    records.append(fetch(DATA_BASE + "all.3D.lum_spec.tar.gz", spec_tgz, d))
+    records.append(fetch(BASE + "README_ALL.pdf", os.path.join(d, "README_ALL.pdf"), d))
+    records.append(fetch(BASE + "README_SPH.pdf", os.path.join(d, "README_SPH.pdf"), d))
+    records.append(fetch(BASE + "spectra_reader_ALL.py", os.path.join(d, "spectra_reader_ALL.py"), d))
 
     os.makedirs(os.path.join(d, "lums"), exist_ok=True)
     with tarfile.open(lums_tgz, "r:gz") as tf:
@@ -63,10 +64,10 @@ def main():
         tf.extractall(os.path.join(d, "lum_spec"))
 
     # 2. Angle-dependent spectral SH HDF5 files (9 models) + grid.h5
-    records.append(fetch(DATA_BASE + "grid.h5", os.path.join(d, "h5", "grid.h5")))
+    records.append(fetch(DATA_BASE + "grid.h5", os.path.join(d, "h5", "grid.h5"), d))
     for m in MODELS_SPEC:
         fn = f"lum_spec_{m}M.h5"
-        records.append(fetch(DATA_BASE + fn, os.path.join(d, "h5", fn)))
+        records.append(fetch(DATA_BASE + fn, os.path.join(d, "h5", fn), d))
 
     # 3. Angle-averaged verification files
     idx_html = urllib.request.urlopen(
@@ -75,9 +76,9 @@ def main():
     ).read().decode("utf-8", errors="replace")
     ang_files = sorted(set(re.findall(r'href="([^"]+\.dat)"', idx_html)))
     for fn in ang_files:
-        records.append(fetch(ANGAVE_BASE + fn, os.path.join(d, "angave", fn)))
+        records.append(fetch(ANGAVE_BASE + fn, os.path.join(d, "angave", fn), d))
 
-    os.makedirs(os.path.dirname(args.manifest), exist_ok=True)
+    os.makedirs(os.path.dirname(os.path.abspath(args.manifest)), exist_ok=True)
     manifest = {
         "source": "Princeton/Fornax 3D CCSN neutrino emission archive (Burrows group)",
         "primary_url": BASE,
