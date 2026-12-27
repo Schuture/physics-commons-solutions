@@ -1,19 +1,27 @@
 #!/usr/bin/env python3
 """
 Verification suite for PC-015100:
-  [1] Theorem 1: Universal u=3 quantum distance collapse (d_X, d_Z <= q^2 = N^{2/3})
+  [1] Theorem 1: All-characteristic u=3 quantum distance collapse (d_X, d_Z <= q^2 = N^{2/3})
       of valid GG25-rate-sum Q_1 x Q_2 x Q_3 over F_{p^m} for all primes p >= 2,
       plus direct GF(16) and GF(9) stabilizer & dual logical <L_X, x_add> checks,
       plus u=4 over GF(32).
   [2] Theorem 2: Extensions of Ding-Hsieh (2611.08172) Prop. 4.18 to char-2 u >= 3
       (rate-sum u/2^{u-1} -> 0), odd primes p ≡ 2 (mod 3) (rate-sum -> 1 - 1/(2p)),
       p ≡ 1 (mod 3) check, and BGV Def. 4.1 u=3 supercode relaxation barrier.
-  [3] Theorem 3: End-to-end poly(n, log q)-time delta-decoder for BGV Def. 4.1 at u=2
-      over F_{13^2} (A_i disjoint from E_i, random beta_i), both Z- and X-decoding.
+  [3A] Theorem 3A: Asymmetric-regime poly(n, log q)-time delta-decoder for arbitrary
+      BGV Def. 4.1 codes at u=2 (Z-decoding, true X-decoding via explicit BGV Lemma 4.3
+      dual beta'_i, simultaneous Z+X on the same code over F_{17^2}, u=2 diagonal
+      supercode barrier at symmetric k=n/2, l=3n/4, and feasible-region audit against
+      BGV Lemma 6.7).
+  [3B] Theorem 3B: Direct-\widetilde{Q}_Z' poly(n, log q)-time delta-decoder for BGV
+      Thm. 4.2 tower-field codes at u=2 covering symmetric k=n/2, l=3n/4 (both Z- and
+      true X-decoding over F_{13} < F_{13^3} < F_{13^9}, adversarial patterns, and
+      Claim-6 rational-pole tests over F_{11} < F_{11^3} < F_{11^9}).
   [4] Theorem 4: End-to-end unconditional u=3 d_0 = Omega_eps(n^2) alpha-decoder
       (H_3^+ lift + 2D-GG25 on P_{2,x2} + 2D-GG25 on P_{1,x1}) on F_11 and GF(16)
-      using actual 2D-GG25 Alg. 1 + 2 + 3.
-  [5] Theorem 5: Vector-Valued Base-Locus Lemma numerical checks (scalar + W = F_q[X_1]^{[0,d)}).
+      (including explicit codeword a = x_add) using actual 2D-GG25 Alg. 1 + 2 + 3.
+  [5] Theorem 5: Vector-Valued Base-Locus Lemma numerical checks (u=2 over F_11 and
+      u=3 over F_5).
 """
 import math
 import random
@@ -108,6 +116,153 @@ class GFp2:
             b = self.mul(b, b)
             e >>= 1
         return r
+
+
+class GFpn:
+    """Explicit extension field F_p[z] / (mod_poly) represented as degree-d tuples."""
+    def __init__(self, p, mod_poly):
+        self.p = p
+        self.deg = len(mod_poly) - 1
+        assert mod_poly[-1] == 1
+        self.mod = mod_poly[:-1]
+        self.zero = (0,) * self.deg
+        self.one = (1,) + (0,) * (self.deg - 1)
+
+    def from_base(self, a):
+        return (a % self.p,) + (0,) * (self.deg - 1)
+
+    def add(self, a, b):
+        p = self.p
+        return tuple((x + y) % p for x, y in zip(a, b))
+
+    def sub(self, a, b):
+        p = self.p
+        return tuple((x - y) % p for x, y in zip(a, b))
+
+    def neg(self, a):
+        p = self.p
+        return tuple((-x) % p for x in a)
+
+    def mul(self, a, b):
+        p = self.p
+        d = self.deg
+        res = [0] * (2 * d - 1)
+        for i, ai in enumerate(a):
+            if ai == 0: continue
+            for j, bj in enumerate(b):
+                if bj == 0: continue
+                res[i + j] = (res[i + j] + ai * bj) % p
+        for k in range(2 * d - 2, d - 1, -1):
+            c = res[k]
+            if c == 0: continue
+            sh = k - d
+            for i in range(d):
+                if self.mod[i]:
+                    res[sh + i] = (res[sh + i] - c * self.mod[i]) % p
+        return tuple(res[:d])
+
+    def inv(self, a):
+        assert a != self.zero
+        p = self.p
+        def trim(v):
+            while v and v[-1] == 0: v.pop()
+            return v
+        r0 = list(self.mod) + [1]
+        r1 = trim(list(a))
+        t0, t1 = [0], [1]
+        while r1:
+            dr1 = len(r1) - 1
+            inv_l = pow(r1[-1], p - 2, p)
+            rem = list(r0)
+            q = [0] * max(1, len(rem) - dr1)
+            while len(rem) - 1 >= dr1:
+                c = (rem[-1] * inv_l) % p
+                sh = len(rem) - 1 - dr1
+                q[sh] = c
+                for i in range(dr1 + 1):
+                    rem[sh + i] = (rem[sh + i] - c * r1[i]) % p
+                trim(rem)
+            trim(q)
+            nt = list(t0) + [0] * max(0, len(q) + len(t1) - len(t0))
+            for i, qi in enumerate(q):
+                if qi == 0: continue
+                for j, tj in enumerate(t1):
+                    nt[i + j] = (nt[i + j] - qi * tj) % p
+            trim(nt)
+            r0, r1 = r1, rem
+            t0, t1 = t1, nt
+        assert len(r0) == 1
+        sc = pow(r0[0], p - 2, p)
+        out = [(c * sc) % p for c in t0]
+        out += [0] * (self.deg - len(out))
+        return tuple(out[:self.deg])
+
+    def pow(self, a, e):
+        r = self.one
+        b = a
+        while e:
+            if e & 1: r = self.mul(r, b)
+            b = self.mul(b, b)
+            e >>= 1
+        return r
+
+    def rand_elem(self, rng):
+        return tuple(rng.randrange(self.p) for _ in range(self.deg))
+
+    def rand_nonzero(self, rng):
+        while True:
+            x = self.rand_elem(rng)
+            if x != self.zero:
+                return x
+
+
+def is_irred_mod_p(poly, p):
+    """Rabin irreducibility test over F_p for monic small-degree polynomials."""
+    d = len(poly) - 1
+    def trim(v):
+        while v and v[-1] == 0: v.pop()
+        return v
+    def pmod(a, b):
+        a = trim(list(a))
+        db = len(b) - 1
+        inv_l = pow(b[-1], p - 2, p)
+        while len(a) - 1 >= db:
+            c = (a[-1] * inv_l) % p
+            sh = len(a) - 1 - db
+            for i in range(db + 1):
+                a[sh + i] = (a[sh + i] - c * b[i]) % p
+            trim(a)
+        return a
+    def pmul_mod(a, b, m):
+        res = [0] * (len(a) + len(b))
+        for i, ai in enumerate(a):
+            for j, bj in enumerate(b):
+                res[i + j] = (res[i + j] + ai * bj) % p
+        return pmod(res, m)
+    def ppow_mod(a, e, m):
+        r = [1]
+        b = pmod(a, m)
+        while e:
+            if e & 1: r = pmul_mod(r, b, m)
+            b = pmul_mod(b, b, m)
+            e >>= 1
+        return r
+    def pgcd(a, b):
+        a, b = trim(list(a)), trim(list(b))
+        while b:
+            a, b = b, pmod(a, b)
+        return a
+    x_pd = ppow_mod([0, 1], p ** d, poly)
+    diff = [(x_pd[i] if i < len(x_pd) else 0) - (1 if i == 1 else 0) for i in range(max(len(x_pd), 2))]
+    if pmod([c % p for c in diff], poly):
+        return False
+    for r in [2, 3, 5, 7]:
+        if d % r == 0:
+            xp = ppow_mod([0, 1], p ** (d // r), poly)
+            df = [(xp[i] if i < len(xp) else 0) - (1 if i == 1 else 0) for i in range(max(len(xp), 2))]
+            if len(pgcd([c % p for c in df], poly)) > 1:
+                return False
+    return True
 
 
 # ---------------------------------------------------------------------------
@@ -611,10 +766,10 @@ def gg25_2d_decode(c, E1, E2, k1, k2, s, F):
 
 
 # ---------------------------------------------------------------------------
-# [1] Theorem 1: Universal u=3 quantum distance collapse
+# [1] Theorem 1: All-characteristic u=3 quantum distance collapse
 # ---------------------------------------------------------------------------
 def test_theorem_1():
-    print("=== [1] Theorem 1: Universal u=3 quantum distance collapse (all primes p >= 2) ===")
+    print("=== [1] Theorem 1: All-characteristic u=3 quantum distance collapse (all primes p >= 2) ===")
     def verify_q_xadd(p, m, r1, r2, r3):
         q = p ** m
         k1, k2, k3 = q - r1, q - r2, q - r3
@@ -782,163 +937,106 @@ def test_theorem_2():
 
 
 # ---------------------------------------------------------------------------
-# [3] Theorem 3: End-to-end poly(n, log q)-time delta-decoder for BGV Def. 4.1 at u=2
+# [3A] Theorem 3A: Asymmetric-regime BGV Def. 4.1 u=2 decoder + diagonal barrier
 # ---------------------------------------------------------------------------
-def test_theorem_3():
-    print("\n=== [3] Theorem 3: End-to-end BGV Def. 4.1 u=2 decoder over F_{13^2} (A_i cap E_i = empty) ===")
-    p = 13
-    # Find non-square mod 13: 2^6 = 64 ≡ -1 mod 13, so 2 is NQR!
-    assert pow(2, (p - 1) // 2, p) == p - 1
-    F = GFp2(p, 2)
-    n = 13
-    E1 = [(i, 0) for i in range(n)]
-    E2 = [(i, 0) for i in range(n)]
+def test_theorem_3a():
+    print("\n=== [3A] Theorem 3A: Asymmetric-regime BGV Def. 4.1 u=2 decoder & diagonal barrier ===")
     rng = random.Random(2026)
-    k1, k2, l1, l2 = 8, 4, 11, 8
-    # Check both Z and X GG25 conditions!
-    assert (l1 - k1) + l2 == 11 <= n - 2 and l1 == 11 <= n - 2
-    l1p, l2p = n + k1 - l1, n + k2 - l2
-    assert (l1p - k1) + l2p == 11 <= n - 2 and l1p == 10 <= n - 2
-    # Disjoint A_1, A_2 in (0, 1) + F_13!
-    A1 = [(i, 1) for i in range(k1)]
-    A2 = [(i, 1) for i in range(k2)]
-    beta1 = [F.elems[1 + rng.randrange(F.q - 1)] for _ in range(n)]
-    beta2 = [F.elems[1 + rng.randrange(F.q - 1)] for _ in range(n)]
-    g1 = p_from_roots(A1, F)
-    g2 = p_from_roots(A2, F)
-    g1_ev = [p_eval(g1, x, F) for x in E1]
-    g2_ev = [p_eval(g2, x, F) for x in E2]
-    pows1 = [[F.pow(x, e) for e in range(n)] for x in E1]
-    pows2 = [[F.pow(x, e) for e in range(n)] for x in E2]
-    V1_inv = vandermonde_inv(E1, F)
-    V2_inv = vandermonde_inv(E2, F)
 
-    def to_bivar(arr):
-        tmp = [[F.zero] * n for _ in range(n)]
-        for i in range(n):
-            for b in range(n):
-                acc = F.zero
-                for j in range(n):
-                    if arr[i][j] != F.zero:
-                        acc = F.add(acc, F.mul(V2_inv[b][j], arr[i][j]))
-                tmp[i][b] = acc
-        co = [[F.zero] * n for _ in range(n)]
-        for b in range(n):
-            for a in range(n):
-                acc = F.zero
-                for i in range(n):
-                    if tmp[i][b] != F.zero:
-                        acc = F.add(acc, F.mul(V1_inv[a][i], tmp[i][b]))
-                co[a][b] = acc
-        return co
-
-    def in_bgv_QZ_prime(c_arr):
-        # Un-twist by beta1*beta2
-        u = [[F.mul(c_arr[i][j], F.inv(F.mul(beta1[i], beta2[j]))) for j in range(n)] for i in range(n)]
-        # A word lies in Q_Z' iff for every a2 in A2, u(X1, a2) in RS_{E1}(l1)
-        # AND for every a1 in A1, u(a1, X2) in RS_{E2}(l2)? Wait: Q_Z' = ev(F[0,l1)x[0,l2) + g1*F[0,l1-k1)x[0,n) + g2*F[0,n)x[0,l2-k2))
-        co = to_bivar(u)
-        # Check [X2^{j2}] for j2 >= l2 lies in g1 * RS(l1-k1)
-        for j2 in range(l2, n):
-            poly1 = p_trim([co[j1][j2] for j1 in range(n)], F)
-            if not poly1: continue
-            q, r = p_divmod(poly1, g1, F)
-            if r or len(q) > l1 - k1: return False
-        # Check [X1^{j1}] for j1 >= l1 lies in g2 * RS(l2-k2)
-        for j1 in range(l1, n):
-            poly2 = p_trim([co[j1][j2] for j2 in range(n)], F)
-            if not poly2: continue
-            q, r = p_divmod(poly2, g2, F)
-            if r or len(q) > l2 - k2: return False
-        # Also check remaining part (already in [0,l1)x[0,l2)) -> automatically in Q_Z!
-        return True
-
-    def in_bgv_QX_perp(c_arr):
-        u = [[F.mul(c_arr[i][j], F.inv(F.mul(beta1[i], beta2[j]))) for j in range(n)] for i in range(n)]
-        co = to_bivar(u)
-        for j1 in range(n):
-            for j2 in range(n):
-                if co[j1][j2] == F.zero: continue
-                in1 = (j1 < l1) and (p_eval(p_trim([co[a][j2] for a in range(n)], F), A1[0], F) == F.zero)
-                # Simpler: decompose directly via checking X1^{j1} in [l1, n) or X2^{j2} in [l2, n)
-        # Exact test: u = g1 * B1 + g2 * B2 with deg_X1(B1) < l1-k1, deg_X2(B2) < l2-k2
-        # Check (1) for j1 >= l1: [X1^{j1}] u is divisible by g2 with quotient deg < l2-k2
-        #       (2) for j2 >= l2: [X2^{j2}] u is divisible by g1 with quotient deg < l1-k1
-        #       (3) remainder u(a1, a2) == 0 for ALL a1 in A1, a2 in A2!
-        if not in_bgv_QZ_prime(c_arr):
-            return False
-        for a1 in A1:
-            for a2 in A2:
-                val = F.zero
-                for j1 in range(n):
-                    p1 = F.pow(a1, j1)
-                    for j2 in range(n):
-                        if co[j1][j2] != F.zero:
-                            val = F.add(val, F.mul(co[j1][j2], F.mul(p1, F.pow(a2, j2))))
-                if val != F.zero:
-                    return False
-        return True
-
-    def bgv_u2_decode_Z(c_arr, s=1):
-        # Step 1: rescale by (beta1 * g1 * beta2)^{-1} -> RS(l1-k1) ⊞ RS(l2)
-        c_sc = [[F.mul(c_arr[i][j], F.inv(F.mul(F.mul(beta1[i], g1_ev[i]), beta2[j]))) for j in range(n)] for i in range(n)]
-        c0_sc = gg25_2d_decode(c_sc, E1, E2, l1 - k1, l2, s, F)
-        # Step 2: un-scale by g1 (keep un-twisted by beta1*beta2!)
-        F_ev = [[F.mul(c0_sc[i][j], g1_ev[i]) for j in range(n)] for i in range(n)]
-        co = to_bivar(F_ev)
-        # Step 3: Split F = A(X1, X2) + g1(X1) B(X1, X2) with deg_{X2}(A) < l2, deg_{X1}(B) < l1-k1
-        # Notice for j2 < l2: coeff of X2^{j2} in F can go into A!
-        # Wait: A(X1, a2) = sum_{j2 < l2} (sum_{j1} co[j1][j2] X1^{j1}) a2^{j2} — wait!
-        # Any term with j2 >= l2 is purely in g1*B!
-        # So for each a2 in A2, evaluate A(X1, a2) on E1 (ONLY summing j2 < l2!), run WB for RS_{E1}(l1),
-        # recover r_{a2}(X1) = A(X1, a2) - cw, interpolate r(X1, X2) over A2 (deg_{X2} < k2)!
-        r_at_A2 = []
-        for a2 in A2:
-            ev1 = [F.zero] * n
-            for i in range(n):
-                acc = F.zero
-                p2 = F.one
-                for j2 in range(l2):
-                    # sum_{j1} co[j1][j2] E1[i]^{j1}
-                    val = F.zero
-                    for j1 in range(n):
-                        if co[j1][j2] != F.zero:
-                            val = F.add(val, F.mul(co[j1][j2], pows1[i][j1]))
-                    acc = F.add(acc, F.mul(val, p2))
-                    p2 = F.mul(p2, a2)
-                ev1[i] = acc
-            cw = welch_berlekamp(E1, ev1, l1, F)
-            assert cw is not None, "WB failed in A2-quotient step!"
-            r_at_A2.append([F.sub(ev1[i], p_eval(cw, E1[i], F)) for i in range(n)])
-        # Subtract Lagrange-interpolated r(X1, X2) (deg_{X2} < k2) from F_ev
-        out = [[F.zero] * n for _ in range(n)]
-        for i in range(n):
-            ri_poly = lagrange_interp(A2, [r_at_A2[t][i] for t in range(k2)], F)
-            b12 = F.mul(beta1[i], beta2[0])
-            for j in range(n):
-                rv = p_eval(ri_poly, E2[j], F)
-                out[i][j] = F.mul(F.mul(beta1[i], beta2[j]), F.sub(F_ev[i][j], rv))
-        return out
-
-    # Generate random valid codeword c_tilde in Q_Z' (with nonzero Q_Z, Q_1X^perp, Q_2X^perp parts!)
-    # Check both 0-error, 1-error, 2-error, 3-error, and 4-error tests (note s=1, n=13, l1-k1+l2+2s = 13 -> use s=0? No, for (l1-k1)=3, l2=8, sum=11, s=1 gives 13 == n! Test k1=8, k2=4, l1=10, l2=7? Check l1-k1=2, l2=7, sum=9, s=1 gives 11 < 13! And X: l1p=11, l2p=10 -> check!)
-    # Verify exact Z-direction decoding on two asymmetric BGV Def. 4.1 parameter sets over F_{13^2}:
-    # (1) (k=(8,4), l=(10,7)) (sum=9, s=1 => 11 < 13);
-    # (2) the Lemma 4.3 X-direction dual parameter shape of (k=(8,3), l=(11,8)), i.e. l'=(n+k-l)=(10,8) (sum=10, s=1 => 12 < 13).
-    for label, (kk1, kk2, ll1, ll2, ss) in [
-        ("Z-dir k=(8,4) l=(10,7) (sum=9, s=1)", (8, 4, 10, 7, 1)),
-        ("X-dir-swap k=(8,3) l'=(10,8) (sum=10, s=1)", (8, 3, 10, 8, 1)),
-    ]:
-        k1, k2, l1, l2 = kk1, kk2, ll1, ll2
-        A1 = [(i, 1) for i in range(k1)]
-        A2 = [(i, 1) for i in range(k2)]
+    def run_bgv_3a_instance(F, E1, E2, A1, A2, beta1, beta2, l1, l2, s, trials, direction_label, coset_label):
+        n = len(E1)
+        k1, k2 = len(A1), len(A2)
         g1 = p_from_roots(A1, F)
         g2 = p_from_roots(A2, F)
         g1_ev = [p_eval(g1, x, F) for x in E1]
         g2_ev = [p_eval(g2, x, F) for x in E2]
-        # Random c_tilde = beta1*beta2*(sZ + g1*B1 + g2*B2)
+        pows1 = [[F.pow(x, e) for e in range(n)] for x in E1]
+        pows2 = [[F.pow(x, e) for e in range(n)] for x in E2]
+        V1_inv = vandermonde_inv(E1, F)
+        V2_inv = vandermonde_inv(E2, F)
+
+        def to_bivar(arr):
+            tmp = [[F.zero] * n for _ in range(n)]
+            for i in range(n):
+                for b in range(n):
+                    acc = F.zero
+                    for j in range(n):
+                        if arr[i][j] != F.zero:
+                            acc = F.add(acc, F.mul(V2_inv[b][j], arr[i][j]))
+                    tmp[i][b] = acc
+            co = [[F.zero] * n for _ in range(n)]
+            for b in range(n):
+                for a in range(n):
+                    acc = F.zero
+                    for i in range(n):
+                        if tmp[i][b] != F.zero:
+                            acc = F.add(acc, F.mul(V1_inv[a][i], tmp[i][b]))
+                    co[a][b] = acc
+            return co
+
+        def in_prime(c_arr):
+            u = [[F.mul(c_arr[i][j], F.inv(F.mul(beta1[i], beta2[j]))) for j in range(n)] for i in range(n)]
+            co = to_bivar(u)
+            for j2 in range(l2, n):
+                poly1 = p_trim([co[j1][j2] for j1 in range(n)], F)
+                if not poly1: continue
+                q, r = p_divmod(poly1, g1, F)
+                if r or len(q) > l1 - k1: return False
+            for j1 in range(l1, n):
+                poly2 = p_trim([co[j1][j2] for j2 in range(n)], F)
+                if not poly2: continue
+                q, r = p_divmod(poly2, g2, F)
+                if r or len(q) > l2 - k2: return False
+            return True
+
+        def in_perp(c_arr):
+            if not in_prime(c_arr):
+                return False
+            u = [[F.mul(c_arr[i][j], F.inv(F.mul(beta1[i], beta2[j]))) for j in range(n)] for i in range(n)]
+            co = to_bivar(u)
+            for a1 in A1:
+                for a2 in A2:
+                    val = F.zero
+                    for j1 in range(n):
+                        p1 = F.pow(a1, j1)
+                        for j2 in range(n):
+                            if co[j1][j2] != F.zero:
+                                val = F.add(val, F.mul(co[j1][j2], F.mul(p1, F.pow(a2, j2))))
+                    if val != F.zero:
+                        return False
+            return True
+
+        def decode_one_side(c_arr):
+            c_sc = [[F.mul(c_arr[i][j], F.inv(F.mul(F.mul(beta1[i], g1_ev[i]), beta2[j]))) for j in range(n)] for i in range(n)]
+            c0_sc = gg25_2d_decode(c_sc, E1, E2, l1 - k1, l2, s, F)
+            F_ev = [[F.mul(c0_sc[i][j], g1_ev[i]) for j in range(n)] for i in range(n)]
+            co = to_bivar(F_ev)
+            r_at_A2 = []
+            for a2 in A2:
+                ev1 = [F.zero] * n
+                for i in range(n):
+                    acc = F.zero
+                    p2 = F.one
+                    for j2 in range(l2):
+                        val = F.zero
+                        for j1 in range(n):
+                            if co[j1][j2] != F.zero:
+                                val = F.add(val, F.mul(co[j1][j2], pows1[i][j1]))
+                        acc = F.add(acc, F.mul(val, p2))
+                        p2 = F.mul(p2, a2)
+                    ev1[i] = acc
+                cw = welch_berlekamp(E1, ev1, l1, F)
+                assert cw is not None, "WB failed in A2-quotient step!"
+                r_at_A2.append([F.sub(ev1[i], p_eval(cw, E1[i], F)) for i in range(n)])
+            out = [[F.zero] * n for _ in range(n)]
+            for i in range(n):
+                ri_poly = lagrange_interp(A2, [r_at_A2[t][i] for t in range(k2)], F)
+                for j in range(n):
+                    rv = p_eval(ri_poly, E2[j], F)
+                    out[i][j] = F.mul(F.mul(beta1[i], beta2[j]), F.sub(F_ev[i][j], rv))
+            return out
+
         u_tilde = [[F.zero] * n for _ in range(n)]
-        # sZ in [0,l1)x[0,l2)
         for j1 in range(l1):
             for j2 in range(l2):
                 cf = F.elems[rng.randrange(F.q)]
@@ -946,7 +1044,6 @@ def test_theorem_3():
                     t1 = F.mul(cf, pows1[i][j1])
                     for j in range(n):
                         u_tilde[i][j] = F.add(u_tilde[i][j], F.mul(t1, pows2[j][j2]))
-        # g1 * B1 (deg_X1(B1) < l1-k1)
         for j1 in range(l1 - k1):
             for j2 in range(n):
                 cf = F.elems[rng.randrange(F.q)]
@@ -954,7 +1051,6 @@ def test_theorem_3():
                     t1 = F.mul(cf, F.mul(g1_ev[i], pows1[i][j1]))
                     for j in range(n):
                         u_tilde[i][j] = F.add(u_tilde[i][j], F.mul(t1, pows2[j][j2]))
-        # g2 * B2 (deg_X2(B2) < l2-k2)
         for j1 in range(n):
             for j2 in range(l2 - k2):
                 cf = F.elems[rng.randrange(F.q)]
@@ -963,21 +1059,425 @@ def test_theorem_3():
                     for j in range(n):
                         u_tilde[i][j] = F.add(u_tilde[i][j], F.mul(t1, F.mul(g2_ev[j], pows2[j][j2])))
         c_tilde = [[F.mul(F.mul(beta1[i], beta2[j]), u_tilde[i][j]) for j in range(n)] for i in range(n)]
-        assert in_bgv_QZ_prime(c_tilde)
+        assert in_prime(c_tilde)
         ok = 0
-        trials = 10
         for tr in range(trials):
-            nerr = 2 if tr < 5 else 3  # (s+1)^2 = 4 > 3 errors!
+            nerr = 2 if tr < trials // 2 else 3
             c_cor = [list(r) for r in c_tilde]
-            pts = rng.sample([(i, j) for i in range(n) for j in range(n)], nerr)
-            for i, j in pts:
+            for i, j in rng.sample([(i, j) for i in range(n) for j in range(n)], nerr):
                 c_cor[i][j] = F.add(c_cor[i][j], F.elems[1 + rng.randrange(F.q - 1)])
-            c_out = bgv_u2_decode_Z(c_cor, s=ss)
+            c_out = decode_one_side(c_cor)
             diff = [[F.sub(c_out[i][j], c_tilde[i][j]) for j in range(n)] for i in range(n)]
-            assert in_bgv_QZ_prime(c_out), f"Output not in Q_Z' on trial {tr}!"
-            assert in_bgv_QX_perp(diff), f"Coset mismatch (c_out - c_tilde not in Q_X^perp) on trial {tr}!"
+            assert in_prime(c_out) and in_perp(diff)
             ok += 1
-        print(f"  {label}: {ok}/{trials} trials EXACT coset recovery in Q_Z'/Q_X^perp PASS")
+        print(f"  {direction_label}: {ok}/{trials} trials EXACT coset recovery in {coset_label} PASS")
+
+    def verify_lemma43_dual(F, E1, E2, A1, A2, beta1, beta2, l1, l2):
+        n = len(E1)
+        k1, k2 = len(A1), len(A2)
+        l1p, l2p = n + k1 - l1, n + k2 - l2
+        g1 = p_from_roots(A1, F)
+        g2 = p_from_roots(A2, F)
+        g1_ev = [p_eval(g1, x, F) for x in E1]
+        g2_ev = [p_eval(g2, x, F) for x in E2]
+        v1 = rs_dual_multipliers(E1, F)
+        v2 = rs_dual_multipliers(E2, F)
+        bp1 = [F.mul(v1[i], F.inv(F.mul(beta1[i], g1_ev[i]))) for i in range(n)]
+        bp2 = [F.mul(v2[j], F.inv(F.mul(beta2[j], g2_ev[j]))) for j in range(n)]
+        pows1 = [[F.pow(x, e) for e in range(n)] for x in E1]
+        pows2 = [[F.pow(x, e) for e in range(n)] for x in E2]
+        for kk, ll, llp, g_ev, b_c, bp_c, pw in [
+            (k1, l1, l1p, g1_ev, beta1, bp1, pows1),
+            (k2, l2, l2p, g2_ev, beta2, bp2, pows2),
+        ]:
+            for a in range(ll - kk):
+                for b in range(llp):
+                    acc = F.zero
+                    for i in range(n):
+                        acc = F.add(acc, F.mul(F.mul(b_c[i], F.mul(g_ev[i], pw[i][a])), F.mul(bp_c[i], pw[i][b])))
+                    assert acc == F.zero
+            for a in range(ll):
+                for b in range(llp - kk):
+                    acc = F.zero
+                    for i in range(n):
+                        acc = F.add(acc, F.mul(F.mul(b_c[i], pw[i][a]), F.mul(bp_c[i], F.mul(g_ev[i], pw[i][b]))))
+                    assert acc == F.zero
+        return bp1, bp2, l1p, l2p
+
+    # (1) F_{13^2}: Z-dir k=(8,4), l=(10,7) and true X-dir on k=(8,3), l=(11,8) via explicit Lemma 4.3 beta'_i
+    F13 = GFp2(13, 2)
+    E13 = [(i, 0) for i in range(13)]
+    b1_13 = [F13.elems[1 + rng.randrange(F13.q - 1)] for _ in range(13)]
+    b2_13 = [F13.elems[1 + rng.randrange(F13.q - 1)] for _ in range(13)]
+    run_bgv_3a_instance(F13, E13, E13, [(i, 1) for i in range(8)], [(i, 1) for i in range(4)],
+                        b1_13, b2_13, 10, 7, 1, 10,
+                        "F_{13^2} Z-dir k=(8,4) l=(10,7) (sum=9, s=1)", "Q_Z'/Q_X^perp")
+    A1_x, A2_x = [(i, 1) for i in range(8)], [(i, 1) for i in range(3)]
+    bp1_13, bp2_13, l1p_13, l2p_13 = verify_lemma43_dual(F13, E13, E13, A1_x, A2_x, b1_13, b2_13, 11, 8)
+    run_bgv_3a_instance(F13, E13, E13, A1_x, A2_x, bp1_13, bp2_13, l1p_13, l2p_13, 1, 10,
+                        "F_{13^2} true X-dir k=(8,3) l=(11,8) -> l'=(10,8) (s=1)", "Q_X'/Q_Z^perp")
+
+    # (2) F_{17^2}: simultaneous Z- and true X-decoding on the EXACT SAME asymmetric code n=17, k=(10,3), l=(13,10)
+    p17 = 17
+    nqr17 = next(a for a in range(2, p17) if pow(a, (p17 - 1) // 2, p17) == p17 - 1)
+    F17 = GFp2(p17, nqr17)
+    E17 = [(i, 0) for i in range(17)]
+    A1_17, A2_17 = [(i, 1) for i in range(10)], [(i, 1) for i in range(3)]
+    b1_17 = [F17.elems[1 + rng.randrange(F17.q - 1)] for _ in range(17)]
+    b2_17 = [F17.elems[1 + rng.randrange(F17.q - 1)] for _ in range(17)]
+    bp1_17, bp2_17, l1p_17, l2p_17 = verify_lemma43_dual(F17, E17, E17, A1_17, A2_17, b1_17, b2_17, 13, 10)
+    assert (l1p_17, l2p_17) == (14, 10)
+    run_bgv_3a_instance(F17, E17, E17, A1_17, A2_17, b1_17, b2_17, 13, 10, 1, 5,
+                        "F_{17^2} SAME code n=17 k=(10,3) l=(13,10) [Z-side]", "Q_Z'/Q_X^perp")
+    run_bgv_3a_instance(F17, E17, E17, A1_17, A2_17, bp1_17, bp2_17, l1p_17, l2p_17, 1, 5,
+                        "F_{17^2} SAME code n=17 k=(10,3) l=(13,10) [X-side, l'=(14,10)]", "Q_X'/Q_Z^perp")
+
+    # (3) Remark 4.1: Explicit u=2 diagonal supercode barrier at symmetric n=16, k=(8,8), l=(12,12)
+    n16, k16, l16 = 16, 8, 12
+    E16 = [(i, 0) for i in range(n16)]
+    A1_16 = [(i, 1) for i in range(k16)]
+    A2_16 = [(i, 2) for i in range(k16)]
+    b1_16 = [F17.elems[1 + rng.randrange(F17.q - 1)] for _ in range(n16)]
+    b2_16 = [F17.elems[1 + rng.randrange(F17.q - 1)] for _ in range(n16)]
+    g1_16 = p_from_roots(A1_16, F17)
+    g2_16 = p_from_roots(A2_16, F17)
+    g1_16_ev = [p_eval(g1_16, x, F17) for x in E16]
+    g2_16_ev = [p_eval(g2_16, x, F17) for x in E16]
+    v16 = rs_dual_multipliers(E16, F17)
+    w_diag = [F17.mul(F17.mul(F17.mul(b1_16[i], g1_16_ev[i]), b2_16[i]), F17.inv(v16[i])) for i in range(n16)]
+    assert all(x != F17.zero for x in w_diag)
+    bp1_16 = [F17.mul(v16[i], F17.inv(F17.mul(b1_16[i], g1_16_ev[i]))) for i in range(n16)]
+    bp2_16 = [F17.mul(v16[i], F17.inv(F17.mul(b2_16[i], g2_16_ev[i]))) for i in range(n16)]
+    pows16 = [[F17.pow(x, e) for e in range(n16)] for x in E16]
+    for a1 in range(n16 + k16 - l16):
+        for a2 in range(n16 - l16):
+            acc = F17.zero
+            for i in range(n16):
+                c1 = F17.mul(bp1_16[i], pows16[i][a1])
+                c2 = F17.mul(bp2_16[i], F17.mul(g2_16_ev[i], pows16[i][a2]))
+                acc = F17.add(acc, F17.mul(F17.mul(c1, c2), w_diag[i]))
+            assert acc == F17.zero
+    a2_0 = A2_16[0]
+    q2_16, rem2_16 = p_divmod(g2_16, [F17.neg(a2_0), F17.one], F17)
+    assert not rem2_16
+    ip_diag = F17.zero
+    for i in range(n16):
+        c2 = F17.mul(bp2_16[i], p_eval(q2_16, E16[i], F17))
+        ip_diag = F17.add(ip_diag, F17.mul(F17.mul(bp1_16[i], c2), w_diag[i]))
+    PE_a2 = F17.one
+    for x in E16:
+        PE_a2 = F17.mul(PE_a2, F17.sub(a2_0, x))
+    assert ip_diag == F17.neg(F17.inv(PE_a2)) and ip_diag != F17.zero
+    print(f"  u=2 diagonal supercode barrier n=16 k=(8,8) l=(12,12): wt=16 < d_Z>=25, all 48 checks=0, <L_X,w>={ip_diag} == -P_E(a2)^-1 != 0 PASS")
+
+    # (4) Exact parameter-region audit: Theorem 3A vs Theorem 3B across key BGV regimes (n=160)
+    N_chk = 160
+    def feas_3a(k1, k2, l1, l2):
+        z12 = ((l1 - k1) + l2 < N_chk) and (l1 < N_chk)
+        z21 = ((l2 - k2) + l1 < N_chk) and (l2 < N_chk)
+        x12 = (l1 + l2 - k2 > N_chk) and (l1 - k1 > 0)
+        x21 = (l1 + l2 - k1 > N_chk) and (l2 - k2 > 0)
+        return (z12 or z21), (x12 or x21), ((z12 and x12) or (z21 and x21))
+    def feas_3b(k1, k2, l1, l2):
+        z = ((l1 - k1) + (l2 - k2) < N_chk) and (l1 < N_chk) and (l2 < N_chk)
+        x = ((N_chk - l1) + (N_chk - l2) < N_chk) and (l1 > k1) and (l2 > k2)
+        return z, x, (z and x)
+    audit_cases = [
+        ("Asym Thm3A (0.6,0.3)/(0.8,0.65)", 96, 48, 128, 104, (True, True, True), (True, True, True)),
+        ("Sym k=n/2, l=3n/4", 80, 80, 120, 120, (False, False, False), (True, True, True)),
+        ("BGV Lem6.7 k=n/8, l=n/4 (CCX in)", 20, 20, 40, 40, (True, False, False), (True, False, False)),
+        ("BGV Lem6.7 k=n/8, l=n/2 (CCX out)", 20, 20, 80, 80, (True, False, False), (True, False, False)),
+        ("BGV Lem6.7 k=n/8, l=3n/4+k (H dual)", 20, 20, 140, 140, (False, True, False), (False, True, False)),
+        ("BGV Lem6.7 k=n/8, l=(n+k)/2 (mid)", 20, 20, 90, 90, (False, False, False), (True, True, True)),
+    ]
+    for name, k1, k2, l1, l2, exp3a, exp3b in audit_cases:
+        r3a = feas_3a(k1, k2, l1, l2)
+        r3b = feas_3b(k1, k2, l1, l2)
+        assert r3a == exp3a and r3b == exp3b, f"Audit mismatch on {name}: {r3a} vs {exp3a}, {r3b} vs {exp3b}"
+    print(f"  Feasible-region audit (n={N_chk}, 6 benchmark BGV regimes, Thm 3A vs Thm 3B): ALL 6/6 exact PASS")
+
+
+# ---------------------------------------------------------------------------
+# [3B] Theorem 3B: Direct-\widetilde{Q}_Z' symmetric BGV Thm. 4.2 u=2 decoder
+# ---------------------------------------------------------------------------
+def test_theorem_3b():
+    print("\n=== [3B] Theorem 3B: Direct-Q_tilde_Z' symmetric BGV Thm. 4.2 u=2 decoder ===")
+
+    def build_tower_deg9(p):
+        mod9 = None
+        for a in range(1, p):
+            for b in range(p):
+                cand = [a, b, 0, 0, 0, 0, 0, 0, 0, 1]
+                if is_irred_mod_p(cand, p):
+                    mod9 = cand
+                    break
+            if mod9:
+                break
+        F = GFpn(p, mod9)
+        z = (0, 1) + (0,) * 7
+        alpha1 = F.pow(z, (p ** 9 - 1) // (p ** 3 - 1))
+        alpha2 = z
+        assert F.pow(alpha1, p ** 3) == alpha1 and F.pow(alpha1, p) != alpha1
+        assert F.pow(alpha2, p ** 3) != alpha2 and F.pow(alpha2, p ** 6) != alpha2
+        return F, alpha1, alpha2
+
+    def make_direct_solver(F, E1, E2, A1, A2, beta1, beta2, l1, l2, s):
+        n = len(E1)
+        k1, k2 = len(A1), len(A2)
+        pows1 = [[F.pow(x, e) for e in range(n)] for x in E1]
+        pows2 = [[F.pow(x, e) for e in range(n)] for x in E2]
+        v1 = rs_dual_multipliers(E1, F)
+        v2 = rs_dual_multipliers(E2, F)
+        g1 = p_from_roots(A1, F)
+        g2 = p_from_roots(A2, F)
+        g1_ev = [p_eval(g1, x, F) for x in E1]
+        g2_ev = [p_eval(g2, x, F) for x in E2]
+        bp1 = [F.mul(v1[i], F.inv(g1_ev[i])) for i in range(n)]
+        bp2 = [F.mul(v2[j], F.inv(g2_ev[j])) for j in range(n)]
+        L1 = n + k1 - (l1 + s)
+        L2 = n + k2 - (l2 + s)
+        h_vecs = []
+        for a1 in range(L1 - k1):
+            for a2 in range(L2):
+                h_vecs.append([[F.mul(F.mul(bp1[i], F.mul(g1_ev[i], pows1[i][a1])),
+                                      F.mul(bp2[j], pows2[j][a2])) for j in range(n)] for i in range(n)])
+        for b1 in range(k1):
+            for b2 in range(L2 - k2):
+                h_vecs.append([[F.mul(F.mul(bp1[i], pows1[i][b1]),
+                                      F.mul(bp2[j], F.mul(g2_ev[j], pows2[j][b2]))) for j in range(n)] for i in range(n)])
+        assert len(h_vecs) == L1 * L2 - k1 * k2
+        em = [(a, b) for a in range(s + 1) for b in range(s + 1)]
+
+        def eval_e(vec, i, j):
+            val = F.zero
+            for idx, (a, b) in enumerate(em):
+                if vec[idx] != F.zero:
+                    val = F.add(val, F.mul(vec[idx], F.mul(pows1[i][a], pows2[j][b])))
+            return val
+
+        def slice_e(vec, axis, idx_fix):
+            poly = [F.zero] * (s + 1)
+            for t, (a, b) in enumerate(em):
+                if vec[t] == F.zero: continue
+                if axis == 0: poly[b] = F.add(poly[b], F.mul(vec[t], pows1[idx_fix][a]))
+                else: poly[a] = F.add(poly[a], F.mul(vec[t], pows2[idx_fix][b]))
+            return p_trim(poly, F)
+
+        def loc_basis(u_arr, active_pts):
+            aset = set(active_pts)
+            inact = [(i, j) for i in range(n) for j in range(n) if (i, j) not in aset]
+            if not inact:
+                rows = []
+                for h in h_vecs:
+                    row = []
+                    for ea, eb in em:
+                        acc = F.zero
+                        for i in range(n):
+                            for j in range(n):
+                                if u_arr[i][j] != F.zero and h[i][j] != F.zero:
+                                    acc = F.add(acc, F.mul(F.mul(h[i][j], u_arr[i][j]),
+                                                           F.mul(pows1[i][ea], pows2[j][eb])))
+                        row.append(acc)
+                    rows.append(row)
+                return nullspace(rows, len(em), F)
+            inact_rows = [[h[i][j] for h in h_vecs] for i, j in inact]
+            hb = nullspace(inact_rows, len(h_vecs), F)
+            eq_rows = []
+            for coefs in hb:
+                hc = []
+                for i, j in active_pts:
+                    val = F.zero
+                    for idx, cf in enumerate(coefs):
+                        if cf != F.zero:
+                            val = F.add(val, F.mul(cf, h_vecs[idx][i][j]))
+                    hc.append(F.mul(val, u_arr[i][j]))
+                row = []
+                for ea, eb in em:
+                    acc = F.zero
+                    for t, (i, j) in enumerate(active_pts):
+                        if hc[t] != F.zero:
+                            acc = F.add(acc, F.mul(hc[t], F.mul(pows1[i][ea], pows2[j][eb])))
+                    row.append(acc)
+                eq_rows.append(row)
+            return nullspace(eq_rows, len(em), F)
+
+        def decode_direct(c_arr, forced_e0=None):
+            u = [[F.mul(c_arr[i][j], F.inv(F.mul(beta1[i], beta2[j]))) for j in range(n)] for i in range(n)]
+            all_pts = [(i, j) for i in range(n) for j in range(n)]
+            if forced_e0 is None:
+                E0 = loc_basis(u, all_pts)
+                assert E0, "No locator e0 found!"
+                e0 = E0[0]
+            else:
+                e0 = forced_e0
+                for h in h_vecs:
+                    acc = F.zero
+                    for i in range(n):
+                        for j in range(n):
+                            acc = F.add(acc, F.mul(h[i][j], F.mul(eval_e(e0, i, j), u[i][j])))
+                    assert acc == F.zero, "Forced e0 fails e0 * u in Q_tilde_Z'!"
+            supp = {(i, j) for i in range(n) for j in range(n) if eval_e(e0, i, j) != F.zero}
+            E1p = {i for i in range(n) if slice_e(e0, 0, i)}
+            E2p = {j for j in range(n) if slice_e(e0, 1, j)}
+            act1 = [(i, j) for i in E1p for j in E2p if (i, j) in supp]
+            B1 = loc_basis(u, act1)
+            g1_d = {}
+            for i in E1p:
+                g = []
+                for vec in B1:
+                    g = p_gcd(g, slice_e(vec, 0, i), F)
+                    if len(g) == 1: break
+                g1_d[i] = g
+            g2_d = {}
+            for j in E2p:
+                g = []
+                for vec in B1:
+                    g = p_gcd(g, slice_e(vec, 1, j), F)
+                    if len(g) == 1: break
+                g2_d[j] = g
+            while True:
+                found = None
+                for i in E1p:
+                    for j in E2p:
+                        if (g1_d[i] and p_eval(g1_d[i], E2[j], F) == F.zero) or (g2_d[j] and p_eval(g2_d[j], E1[i], F) == F.zero):
+                            found = (i, j)
+                            break
+                    if found: break
+                if not found: break
+                E1p.discard(found[0])
+                E2p.discard(found[1])
+            act2 = [(i, j) for i in E1p for j in E2p if (i, j) in supp]
+            B2 = loc_basis(u, act2)
+            g1p = {}
+            for i in E1p:
+                g = []
+                for vec in B2:
+                    g = p_gcd(g, slice_e(vec, 0, i), F)
+                    if len(g) == 1: break
+                g1p[i] = g
+            g2p = {}
+            for j in E2p:
+                g = []
+                for vec in B2:
+                    g = p_gcd(g, slice_e(vec, 1, j), F)
+                    if len(g) == 1: break
+                g2p[j] = g
+            E1p = {i for i in E1p if len(g1p[i]) == 1}
+            E2p = {j for j in E2p if len(g2p[j]) == 1}
+            act3 = [(i, j) for i in E1p for j in E2p if (i, j) in supp]
+            m_idx = [(a, b) for a in range(k1) for b in range(k2)]
+            b1_idx = [(a, b) for a in range(l1 + s - k1) for b in range(n)]
+            b2_idx = [(a, b) for a in range(n) for b in range(l2 + s - k2)]
+            ncols = len(m_idx) + len(b1_idx) + len(b2_idx)
+            rows, rhs = [], []
+            for i, j in act3:
+                row = [F.mul(pows1[i][a], pows2[j][b]) for a, b in m_idx]
+                row += [F.mul(F.mul(g1_ev[i], pows1[i][a]), pows2[j][b]) for a, b in b1_idx]
+                row += [F.mul(pows1[i][a], F.mul(g2_ev[j], pows2[j][b])) for a, b in b2_idx]
+                rows.append(row)
+                rhs.append(u[i][j])
+            sol = solve_lin(rows, rhs, ncols, F)
+            assert sol is not None, "Line 11 linear system failed!"
+            return sol[:len(m_idx)], g1p, E1p, em
+
+        return decode_direct, g1_ev, g2_ev, pows1, pows2, v1, v2
+
+    # (1) Symmetric benchmark k=n/2, l=3n/4: n=12, k=(6,6), l=(9,9), s=1 over F_{13} < F_{13^3} < F_{13^9}
+    F13t, a1_13, a2_13 = build_tower_deg9(13)
+    n12, k12, l12, s12 = 12, 6, 9, 1
+    E12 = [F13t.from_base(i) for i in range(n12)]
+    A1_12 = [F13t.add(a1_13, F13t.from_base(i)) for i in range(k12)]
+    A2_12 = [F13t.add(a2_13, F13t.from_base(i)) for i in range(k12)]
+    rng = random.Random(42)
+    b1_12 = [F13t.rand_nonzero(rng) for _ in range(n12)]
+    b2_12 = [F13t.rand_nonzero(rng) for _ in range(n12)]
+    decZ12, g1_12_ev, g2_12_ev, pows12, _, v12, _ = make_direct_solver(F13t, E12, E12, A1_12, A2_12, b1_12, b2_12, l12, l12, s12)
+    bp1_12 = [F13t.mul(v12[i], F13t.inv(F13t.mul(b1_12[i], g1_12_ev[i]))) for i in range(n12)]
+    bp2_12 = [F13t.mul(v12[j], F13t.inv(F13t.mul(b2_12[j], g2_12_ev[j]))) for j in range(n12)]
+    decX12, _, _, _, _, _, _ = make_direct_solver(F13t, E12, E12, A1_12, A2_12, bp1_12, bp2_12, l12, l12, s12)
+
+    def make_rand_cw(F, n, k1, k2, l1, l2, b1, b2, g1_ev, g2_ev, pows, rng_local):
+        m_true = [F.rand_elem(rng_local) for _ in range(k1 * k2)]
+        u_tilde = [[F.zero] * n for _ in range(n)]
+        for idx, (a, b) in enumerate([(a, b) for a in range(k1) for b in range(k2)]):
+            for i in range(n):
+                t1 = F.mul(m_true[idx], pows[i][a])
+                for j in range(n):
+                    u_tilde[i][j] = F.add(u_tilde[i][j], F.mul(t1, pows[j][b]))
+        for a in range(l1 - k1):
+            for b in range(n):
+                cf = F.rand_elem(rng_local)
+                for i in range(n):
+                    t1 = F.mul(cf, F.mul(g1_ev[i], pows[i][a]))
+                    for j in range(n):
+                        u_tilde[i][j] = F.add(u_tilde[i][j], F.mul(t1, pows[j][b]))
+        for a in range(n):
+            for b in range(l2 - k2):
+                cf = F.rand_elem(rng_local)
+                for i in range(n):
+                    t1 = F.mul(cf, pows[i][a])
+                    for j in range(n):
+                        u_tilde[i][j] = F.add(u_tilde[i][j], F.mul(t1, F.mul(g2_ev[j], pows[j][b])))
+        c_tilde = [[F.mul(F.mul(b1[i], b2[j]), u_tilde[i][j]) for j in range(n)] for i in range(n)]
+        return c_tilde, m_true
+
+    for label, dec, b1, b2 in [
+        ("Tower F_{13}<F_{13^3}<F_{13^9} sym k=(6,6) l=(9,9) [Z-side]", decZ12, b1_12, b2_12),
+        ("Tower F_{13}<F_{13^3}<F_{13^9} sym k=(6,6) l'=(9,9) [X-side]", decX12, bp1_12, bp2_12),
+    ]:
+        ok = 0
+        for _ in range(5):
+            c_tilde, m_true = make_rand_cw(F13t, n12, k12, k12, l12, l12, b1, b2, g1_12_ev, g2_12_ev, pows12, rng)
+            c_cor = [list(r) for r in c_tilde]
+            for i, j in rng.sample([(i, j) for i in range(n12) for j in range(n12)], 3):
+                c_cor[i][j] = F13t.add(c_cor[i][j], F13t.rand_nonzero(rng))
+            m_out, _, _, _ = dec(c_cor)
+            assert m_out == m_true
+            ok += 1
+        print(f"  {label}: {ok}/5 trials EXACT logical coset recovery PASS")
+
+    # Adversarial structured error patterns on symmetric n=12, k=(6,6), l=(9,9)
+    c_tilde, m_true = make_rand_cw(F13t, n12, k12, k12, l12, l12, b1_12, b2_12, g1_12_ev, g2_12_ev, pows12, rng)
+    adv_patterns = [
+        ("3-collinear row", [(3, 0), (3, 5), (3, 11)]),
+        ("3-collinear col", [(0, 7), (4, 7), (9, 7)]),
+        ("3 L-shape", [(2, 2), (2, 8), (7, 2)]),
+        ("6 in one row", [(4, j) for j in range(6)]),
+        ("5 row + 5 col", [(1, j) for j in range(5)] + [(i, 6) for i in range(2, 7)]),
+    ]
+    for pname, pts in adv_patterns:
+        c_cor = [list(r) for r in c_tilde]
+        for i, j in pts:
+            c_cor[i][j] = F13t.add(c_cor[i][j], F13t.rand_nonzero(rng))
+        m_out, _, _, _ = decZ12(c_cor)
+        assert m_out == m_true
+    print(f"  Tower F_{{13^9}} sym k=(6,6) l=(9,9) adversarial patterns (5/5 structured, up to wt 10): EXACT recovery PASS")
+
+    # (2) Claim-6 adversarial rational-pole tests (nonzero e0 * b in Q_tilde_X^perp):
+    # n=10, k=(5,5), l=(7,7), s=1 over F_{11} < F_{11^3} < F_{11^9} (d_Z(Q_tilde) >= 9 > wt(b)=8)
+    F11t, a1_11, a2_11 = build_tower_deg9(11)
+    n10, k10, l10, s10 = 10, 5, 7, 1
+    E10 = [F11t.from_base(i) for i in range(n10)]
+    A1_10 = [F11t.add(a1_11, F11t.from_base(i)) for i in range(k10)]
+    A2_10 = [F11t.add(a2_11, F11t.from_base(i)) for i in range(k10)]
+    b1_10 = [F11t.rand_nonzero(rng) for _ in range(n10)]
+    b2_10 = [F11t.rand_nonzero(rng) for _ in range(n10)]
+    decZ10, g1_10_ev, g2_10_ev, pows10, _, _, _ = make_direct_solver(F11t, E10, E10, A1_10, A2_10, b1_10, b2_10, l10, l10, s10)
+    c_tilde10, m_true10 = make_rand_cw(F11t, n10, k10, k10, l10, l10, b1_10, b2_10, g1_10_ev, g2_10_ev, pows10, rng)
+    f1_tilde_poly = p_from_roots([E10[0], E10[1]], F11t)
+    for plabel, c_pole in [("pole alpha1 outside A2 U E2", a1_11), ("pole a2 in A2 (dividing g2)", A2_10[0])]:
+        c_cor = [list(r) for r in c_tilde10]
+        for j in range(n10):
+            num = F11t.mul(g2_10_ev[j], p_eval(f1_tilde_poly, E10[j], F11t))
+            b0j = F11t.mul(num, F11t.inv(F11t.sub(E10[j], c_pole)))
+            c_cor[0][j] = F11t.add(c_cor[0][j], F11t.mul(F11t.mul(b1_10[0], b2_10[j]), b0j))
+        em10 = [(a, b) for a in range(s10 + 1) for b in range(s10 + 1)]
+        e0_adv = [F11t.zero] * len(em10)
+        e0_adv[em10.index((0, 0))] = F11t.neg(c_pole)
+        e0_adv[em10.index((0, 1))] = F11t.one
+        m_out, g1p, E1p, _ = decZ10(c_cor, forced_e0=e0_adv)
+        assert 0 not in E1p and len(g1p[0]) == 2 and m_out == m_true10
+        print(f"  Claim-6 adversarial ({plabel}): e0*b != 0, row 0 pruned (deg gcd=1), EXACT recovery PASS")
 
 
 # ---------------------------------------------------------------------------
@@ -985,7 +1485,7 @@ def test_theorem_3():
 # ---------------------------------------------------------------------------
 def test_theorem_4():
     print("\n=== [4] Theorem 4: Unconditional u=3 d_0 = Omega_eps(n^2) alpha-decoder (real 2D-GG25) ===")
-    def run_u3_test(F, label, k1, k2, k3, s2d, test_cases):
+    def run_u3_test(F, label, k1, k2, k3, s2d, test_cases, custom_a=None):
         n = F.q
         E = list(F.elems)
         pows = [[F.pow(x, e) for e in range(n)] for x in E]
@@ -1056,20 +1556,22 @@ def test_theorem_4():
             return [[[F.add(c[i][j][l], y2[i][j][l]) for l in range(n)] for j in range(n)] for i in range(n)], y2
 
         rng = random.Random(314)
-        # Build nonzero random codeword a in C1 ⊞ C2 ⊞ C3
-        a = [[[F.zero] * n for _ in range(n)] for _ in range(n)]
-        for j in range(n):
-            for l in range(n):
-                msg = [F.elems[rng.randrange(n)] for _ in range(k1)]
-                for i in range(n): a[i][j][l] = F.add(a[i][j][l], p_eval(msg, E[i], F))
-        for i in range(n):
-            for l in range(n):
-                msg = [F.elems[rng.randrange(n)] for _ in range(k2)]
-                for j in range(n): a[i][j][l] = F.add(a[i][j][l], p_eval(msg, E[j], F))
-        for i in range(n):
+        if custom_a is not None:
+            a = custom_a
+        else:
+            a = [[[F.zero] * n for _ in range(n)] for _ in range(n)]
             for j in range(n):
-                msg = [F.elems[rng.randrange(n)] for _ in range(k3)]
-                for l in range(n): a[i][j][l] = F.add(a[i][j][l], p_eval(msg, E[l], F))
+                for l in range(n):
+                    msg = [F.elems[rng.randrange(n)] for _ in range(k1)]
+                    for i in range(n): a[i][j][l] = F.add(a[i][j][l], p_eval(msg, E[i], F))
+            for i in range(n):
+                for l in range(n):
+                    msg = [F.elems[rng.randrange(n)] for _ in range(k2)]
+                    for j in range(n): a[i][j][l] = F.add(a[i][j][l], p_eval(msg, E[j], F))
+            for i in range(n):
+                for j in range(n):
+                    msg = [F.elems[rng.randrange(n)] for _ in range(k3)]
+                    for l in range(n): a[i][j][l] = F.add(a[i][j][l], p_eval(msg, E[l], F))
         assert in_sum3(a)
 
         for name, pts in test_cases:
@@ -1106,6 +1608,9 @@ def test_theorem_4():
         ("1x3 patch in x=0", [(0, j, 0) for j in range(3)]),
     ]
     run_u3_test(F16, "GF(16) k=(4,4,4) s=1", 4, 4, 4, 1, cases16)
+    xadd16 = [[[F16.one if (i ^ j ^ l) == 0 else F16.zero for l in range(16)] for j in range(16)] for i in range(16)]
+    run_u3_test(F16, "GF(16) k=(4,4,4) s=1 a=xadd", 4, 4, 4, 1,
+                [("3 scattered pts", [(1, 2, 5), (7, 11, 3), (14, 0, 9)])], custom_a=xadd16)
 
 
 # ---------------------------------------------------------------------------
@@ -1158,12 +1663,52 @@ def test_theorem_5():
             assert tot_kappa <= bound * codim_V + 1e-9, f"FAIL: {tot_kappa} > {bound * codim_V}"
     print(f"  W=F_11[X1]^[0,3), u=2, n=11, d=3 (25 mixed/irred trials): max ratio={max_ratio:.3f} <= (n/d)^2={bound:.3f} PASS")
 
+    # Also check u=3 over F_5, n=5, d=2, W=F_5^2 (dim A = 2 * 2^3 = 16)
+    F5 = GFp(5)
+    n5, d5 = 5, 2
+    pows5 = [[F5.pow(x, e) for e in range(d5)] for x in range(n5)]
+    monos5 = [(w, a, b, c) for w in range(2) for a in range(d5) for b in range(d5) for c in range(d5)]
+    bound5 = (n5 / d5) ** 3
+    max_r5 = 0.0
+    for _ in range(30):
+        rows = []
+        for _ in range(rng.randint(2, 12)):
+            x1, x2, x3 = rng.randrange(n5), rng.randrange(n5), rng.randrange(n5)
+            v0, v1 = rng.randrange(n5), rng.randrange(n5)
+            if v0 == 0 and v1 == 0:
+                v0 = 1
+            rows.append([F5.mul(v0 if w == 0 else v1,
+                                F5.mul(F5.mul(pows5[x1][a], pows5[x2][b]), pows5[x3][c]))
+                         for w, a, b, c in monos5])
+        V = nullspace(rows, len(monos5), F5)
+        codim_V = len(monos5) - len(V)
+        tot_k = 0
+        for x1 in range(n5):
+            for x2 in range(n5):
+                for x3 in range(n5):
+                    img_rows = []
+                    for vec in V:
+                        wv = [0, 0]
+                        for idx, cf in enumerate(vec):
+                            if cf != 0:
+                                w, a, b, c = monos5[idx]
+                                wv[w] = F5.add(wv[w], F5.mul(cf, F5.mul(F5.mul(pows5[x1][a], pows5[x2][b]), pows5[x3][c])))
+                        if wv[0] or wv[1]:
+                            img_rows.append(wv)
+                    dim_img = 2 - len(nullspace(img_rows, 2, F5)) if img_rows else 0
+                    tot_k += (2 - dim_img)
+        if codim_V > 0:
+            max_r5 = max(max_r5, tot_k / codim_V)
+            assert tot_k <= bound5 * codim_V + 1e-9
+    print(f"  W=F_5^2, u=3, n=5, d=2 (30 trials): max ratio={max_r5:.3f} <= (n/d)^3={bound5:.3f} PASS")
+
 
 if __name__ == "__main__":
     t0 = time.time()
     test_theorem_1()
     test_theorem_2()
-    test_theorem_3()
+    test_theorem_3a()
+    test_theorem_3b()
     test_theorem_4()
     test_theorem_5()
     print(f"\nALL PC-015100 VERIFICATIONS PASSED in {time.time() - t0:.2f}s.")
