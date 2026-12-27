@@ -424,6 +424,7 @@
       {
         "L_xi0": 8.0,
         "N": 48,
+        "h_over_xi0": 0.16666666666666666,
         "rho_disl_m2": 7174012855831.038,
         "mean_abs_trsb": 0.09060005459123192,
         "max_abs_trsb": 0.24493690467692186,
@@ -431,12 +432,19 @@
         "dc66_dimless_excess": 49.65882229439812,
         "exc_times_L2": 3178.1646268414797,
         "R_eff_xi0": 2.249045598296376,
+        "dc66_direct_MPa_g5_5": 0.04418717475571053,
+        "dc66_direct_MPa_g5_Mattoni": 7.77905174436686e-05,
         "dc66_hrstem_MPa_g5_5": 0.0006159338663548001,
-        "dc66_hrstem_MPa_g5_Mattoni": 1.0843375807507851e-06
+        "dc66_hrstem_MPa_g5_Mattoni": 1.0843375807507851e-06,
+        "shortfall_Benhabib_Mattoni": 23719.55049477462,
+        "shortfall_Ghosh_Mattoni": 1057096.9966810034,
+        "shortfall_Benhabib_g5_5": 41.75772985534189,
+        "shortfall_Ghosh_g5_5": 1860.995250648742
       },
       {
         "L_xi0": 12.0,
         "N": 64,
+        "h_over_xi0": 0.1875,
         "rho_disl_m2": 3188450158147.128,
         "mean_abs_trsb": 0.08607758534538873,
         "max_abs_trsb": 0.3471712686132329,
@@ -444,12 +452,19 @@
         "dc66_dimless_excess": 36.056059573315935,
         "exc_times_L2": 5192.072578557494,
         "R_eff_xi0": 2.874620002312146,
+        "dc66_direct_MPa_g5_5": 0.03208322976173656,
+        "dc66_direct_MPa_g5_Mattoni": 5.6481797223459154e-05,
         "dc66_hrstem_MPa_g5_5": 0.001006232751663296,
-        "dc66_hrstem_MPa_g5_Mattoni": 1.7714499026787938e-06
+        "dc66_hrstem_MPa_g5_Mattoni": 1.7714499026787938e-06,
+        "shortfall_Benhabib_Mattoni": 14519.18000114263,
+        "shortfall_Ghosh_Mattoni": 647068.8210073771,
+        "shortfall_Benhabib_g5_5": 25.560686588152706,
+        "shortfall_Ghosh_g5_5": 1139.1499611846825
       },
       {
         "L_xi0": 16.0,
         "N": 96,
+        "h_over_xi0": 0.16666666666666666,
         "rho_disl_m2": 1793503213957.7595,
         "mean_abs_trsb": 0.06830112435268407,
         "max_abs_trsb": 0.37698780886825234,
@@ -457,12 +472,19 @@
         "dc66_dimless_excess": 27.27411033640526,
         "exc_times_L2": 6982.172246119747,
         "R_eff_xi0": 3.3335375001475525,
+        "dc66_direct_MPa_g5_5": 0.024268917869146117,
+        "dc66_direct_MPa_g5_Mattoni": 4.272487863901708e-05,
         "dc66_hrstem_MPa_g5_5": 0.0013531571998464064,
-        "dc66_hrstem_MPa_g5_Mattoni": 2.382202513299948e-06
+        "dc66_hrstem_MPa_g5_Mattoni": 2.382202513299948e-06,
+        "shortfall_Benhabib_Mattoni": 10796.731116017232,
+        "shortfall_Ghosh_Mattoni": 481172.3577657368,
+        "shortfall_Benhabib_g5_5": 19.007399881491533,
+        "shortfall_Ghosh_g5_5": 847.0930059937664
       },
       {
         "L_xi0": 24.0,
         "N": 128,
+        "h_over_xi0": 0.1875,
         "rho_disl_m2": 797112539536.782,
         "mean_abs_trsb": 0.04319615688751813,
         "max_abs_trsb": 0.393478967906932,
@@ -470,8 +492,150 @@
         "dc66_dimless_excess": 17.356685747209948,
         "exc_times_L2": 9997.450990392928,
         "R_eff_xi0": 3.988914317756148,
+        "dc66_direct_MPa_g5_5": 0.015444242751975874,
+        "dc66_direct_MPa_g5_Mattoni": 2.7189238548150593e-05,
         "dc66_hrstem_MPa_g5_5": 0.001937523497115079,
-        "dc66_hrstem_MPa_g5_Mattoni": 3.410966105733427e-06
+        "dc66_hrstem_MPa_g5_Mattoni": 3.410966105733427e-06,
+        "shortfall_Benhabib_Mattoni": 7540.38568626283,
+        "shortfall_Ghosh_Mattoni": 336048.4872814451,
+        "shortfall_Benhabib_g5_5": 13.274677720449015,
+        "shortfall_Ghosh_g5_5": 591.6057285017373
+      },
+      {
+        "L_xi0": 36.0,
+        "N": 144,
+        "h_over_xi0": 0.25,
+        "rho_disl_m2": 354272239794.12537,
+        "mean_abs_trsb": 0.024473578807837106,
+        "max_abs_trsb": 0.39840400110429547,
+        "dc66_dimless_tot": 39.022631185756104,
+        "dc66_dimless_excess": 10.451202614327531,
+        "exc_times_L2": 13544.75858816848,
+        "R_eff_xi0": 4.642968104880127,
+        "dc66_direct_MPa_g5_5": 0.009299638915897626,
+        "dc66_direct_MPa_g5_Mattoni": 1.637180306970094e-05,
+        "dc66_hrstem_MPa_g5_5": 0.0026249979172237236,
+        "dc66_hrstem_MPa_g5_Mattoni": 4.621249206320801e-06,
+        "shortfall_Benhabib_Mattoni": 5565.594680507813,
+        "shortfall_Ghosh_Mattoni": 248038.9931000031,
+        "shortfall_Benhabib_g5_5": 9.798103012288193,
+        "shortfall_Ghosh_g5_5": 436.66701313512215
+      },
+      {
+        "L_xi0": 48.0,
+        "N": 192,
+        "h_over_xi0": 0.25,
+        "rho_disl_m2": 199278134884.1955,
+        "mean_abs_trsb": 0.015508357160813304,
+        "max_abs_trsb": 0.3996442894970769,
+        "dc66_dimless_tot": 35.66099120305699,
+        "dc66_dimless_excess": 7.089562631628414,
+        "exc_times_L2": 16334.352303271866,
+        "R_eff_xi0": 5.098718379426543,
+        "dc66_direct_MPa_g5_5": 0.0063084005715668915,
+        "dc66_direct_MPa_g5_Mattoni": 1.1105795910626833e-05,
+        "dc66_hrstem_MPa_g5_5": 0.0031656260608986676,
+        "dc66_hrstem_MPa_g5_Mattoni": 5.573012772866743e-06,
+        "shortfall_Benhabib_Mattoni": 4615.0979816918125,
+        "shortfall_Ghosh_Mattoni": 205678.69601532817,
+        "shortfall_Benhabib_g5_5": 8.124775164599994,
+        "shortfall_Ghosh_g5_5": 362.09267233369917
+      },
+      {
+        "L_xi0": 67.75963568181182,
+        "N": 272,
+        "h_over_xi0": 0.24911630765371992,
+        "rho_disl_m2": 99999999999.99997,
+        "mean_abs_trsb": 0.008566774628278324,
+        "max_abs_trsb": 0.400289998021792,
+        "dc66_dimless_tot": 32.89732859457217,
+        "dc66_dimless_excess": 4.3259000231436,
+        "exc_times_L2": 19861.799922606064,
+        "R_eff_xi0": 5.622369283838424,
+        "dc66_direct_MPa_g5_5": 0.0038492515824311347,
+        "dc66_direct_MPa_g5_Mattoni": 6.776519974938669e-06,
+        "dc66_hrstem_MPa_g5_5": 0.0038492515824311356,
+        "dc66_hrstem_MPa_g5_Mattoni": 6.776519974938671e-06,
+        "shortfall_Benhabib_Mattoni": 3795.4584499299394,
+        "shortfall_Ghosh_Mattoni": 169150.24293282244,
+        "shortfall_Benhabib_g5_5": 6.681818387083858,
+        "shortfall_Ghosh_g5_5": 297.7851604274834
+      }
+    ],
+    "dislocation_hrstem_grid_convergence": [
+      {
+        "N": 192,
+        "h_over_xi0": 0.3529147691761032,
+        "dc66_dimless_tot": 32.89672012747602,
+        "dc66_dimless_excess": 4.32529155604745,
+        "dc66_MPa_g5_5": 0.003848710159161946,
+        "dc66_MPa_g5_Mattoni": 6.775566811571718e-06
+      },
+      {
+        "N": 272,
+        "h_over_xi0": 0.24911630765371992,
+        "dc66_dimless_tot": 32.89732859457217,
+        "dc66_dimless_excess": 4.3259000231436,
+        "dc66_MPa_g5_5": 0.0038492515824311347,
+        "dc66_MPa_g5_Mattoni": 6.776519974938669e-06
+      },
+      {
+        "N": 360,
+        "h_over_xi0": 0.18822121022725505,
+        "dc66_dimless_tot": 32.89759413355186,
+        "dc66_dimless_excess": 4.32616556212329,
+        "dc66_MPa_g5_5": 0.003849487863050728,
+        "dc66_MPa_g5_Mattoni": 6.776935941602338e-06
+      }
+    ],
+    "dislocation_hrstem_direct_mattoni": {
+      "L_xi0": 67.75963568181182,
+      "N": 272,
+      "t": 0.75,
+      "g5_Mattoni": 0.2097902097902098,
+      "dc66_dimless_tot": 0.05799193394939728,
+      "dc66_dimless_bulk": 0.050299350998651696,
+      "dc66_dimless_excess": 0.007692582950745583,
+      "dc66_MPa_direct_Mattoni": 6.8449772157753966e-06,
+      "shortfall_Benhabib": 3757.499724136985,
+      "shortfall_Ghosh": 167458.55594059173
+    },
+    "dislocation_hrstem_T_sweep": [
+      {
+        "T_over_Tc": 0.7,
+        "max_abs_trsb": 0.4550080511754663,
+        "dc66_dimless_tot": 39.632930848299,
+        "dc66_dimless_bulk": 35.294117647058826,
+        "dc66_dimless_excess": 4.338813201240171,
+        "dc66_MPa_g5_5": 0.0038607419245464203,
+        "dc66_MPa_g5_Mattoni": 6.7967484612289666e-06
+      },
+      {
+        "T_over_Tc": 0.75,
+        "max_abs_trsb": 0.400289998021792,
+        "dc66_dimless_tot": 32.89732859457217,
+        "dc66_dimless_bulk": 28.571428571428573,
+        "dc66_dimless_excess": 4.3259000231436,
+        "dc66_MPa_g5_5": 0.0038492515824311347,
+        "dc66_MPa_g5_Mattoni": 6.776519974938669e-06
+      },
+      {
+        "T_over_Tc": 0.9,
+        "max_abs_trsb": 0.21808740125201762,
+        "dc66_dimless_tot": 14.393000702904446,
+        "dc66_dimless_bulk": 10.526315789473683,
+        "dc66_dimless_excess": 3.8666849134307633,
+        "dc66_MPa_g5_5": 0.003440634998996112,
+        "dc66_MPa_g5_Mattoni": 6.057159761546288e-06
+      },
+      {
+        "T_over_Tc": 0.98,
+        "max_abs_trsb": 0.08285969483167076,
+        "dc66_dimless_tot": 5.5229778467681765,
+        "dc66_dimless_bulk": 2.020202020202022,
+        "dc66_dimless_excess": 3.5027758265661544,
+        "dc66_MPa_g5_5": 0.003116823163082084,
+        "dc66_MPa_g5_Mattoni": 5.487096379820775e-06
       }
     ],
     "point_defect_catch22": [
@@ -644,6 +808,343 @@
         "dTc_mK_required_for_Ghosh_exc": 80.07744573039503
       }
     ],
+    "point_defect_cusp_max": [
+      {
+        "d_imp_xi0": 2.0,
+        "N": 32,
+        "t_cusp": 0.96,
+        "g5_max_Mattoni": 1.7872576601803303,
+        "dc66_MPa_max_Mattoni": 0.011357106775520267,
+        "dc66_bulk_MPa_max_Mattoni": 0.0004640535080034346,
+        "dc66_defect_exc_MPa_max_Mattoni": 0.010893053267516831,
+        "dTc_mK_required_for_Benhabib_tot": 1.3361835757951954,
+        "dTc_mK_required_for_Ghosh_tot": 34.17675817326428,
+        "dTc_mK_required_for_Benhabib_exc": 1.3913703637501305,
+        "dTc_mK_required_for_Ghosh_exc": 35.17647149605651
+      },
+      {
+        "d_imp_xi0": 3.0,
+        "N": 48,
+        "t_cusp": 0.96,
+        "g5_max_Mattoni": 1.8002606928348541,
+        "dc66_MPa_max_Mattoni": 0.01135666597212812,
+        "dc66_bulk_MPa_max_Mattoni": 0.00047083043036888294,
+        "dc66_defect_exc_MPa_max_Mattoni": 0.010885835541759236,
+        "dTc_mK_required_for_Benhabib_tot": 1.3362384814403725,
+        "dTc_mK_required_for_Ghosh_tot": 34.181442068490824,
+        "dTc_mK_required_for_Benhabib_exc": 1.3922698906060615,
+        "dTc_mK_required_for_Ghosh_exc": 35.196520975922944
+      },
+      {
+        "d_imp_xi0": 4.0,
+        "N": 48,
+        "t_cusp": 0.96,
+        "g5_max_Mattoni": 1.850435510277748,
+        "dc66_MPa_max_Mattoni": 0.0113531292830573,
+        "dc66_bulk_MPa_max_Mattoni": 0.0004974410643195041,
+        "dc66_defect_exc_MPa_max_Mattoni": 0.010855688218737796,
+        "dTc_mK_required_for_Benhabib_tot": 1.3366772815728354,
+        "dTc_mK_required_for_Ghosh_tot": 34.21710149133385,
+        "dTc_mK_required_for_Benhabib_exc": 1.396057402529145,
+        "dTc_mK_required_for_Ghosh_exc": 35.2937939108749
+      },
+      {
+        "d_imp_xi0": 6.0,
+        "N": 64,
+        "t_cusp": 0.96,
+        "g5_max_Mattoni": 2.1086608059704304,
+        "dc66_MPa_max_Mattoni": 0.01130947438223414,
+        "dc66_bulk_MPa_max_Mattoni": 0.0006459623077584635,
+        "dc66_defect_exc_MPa_max_Mattoni": 0.010663512074475677,
+        "dTc_mK_required_for_Benhabib_tot": 1.3420977902904418,
+        "dTc_mK_required_for_Ghosh_tot": 34.63699035664436,
+        "dTc_mK_required_for_Benhabib_exc": 1.4209188459693676,
+        "dTc_mK_required_for_Ghosh_exc": 36.08411471014242
+      },
+      {
+        "d_imp_xi0": 8.0,
+        "N": 64,
+        "t_cusp": 0.96,
+        "g5_max_Mattoni": 2.524338476359844,
+        "dc66_MPa_max_Mattoni": 0.011183633041666854,
+        "dc66_bulk_MPa_max_Mattoni": 0.0009257397233976047,
+        "dc66_defect_exc_MPa_max_Mattoni": 0.01025789331826925,
+        "dTc_mK_required_for_Benhabib_tot": 1.3580364193964167,
+        "dTc_mK_required_for_Ghosh_tot": 35.894131271489805,
+        "dTc_mK_required_for_Benhabib_exc": 1.4769334947860602,
+        "dTc_mK_required_for_Ghosh_exc": 38.16121134487536
+      },
+      {
+        "d_imp_xi0": 12.0,
+        "N": 96,
+        "t_cusp": 0.96,
+        "g5_max_Mattoni": 3.440676536411047,
+        "dc66_MPa_max_Mattoni": 0.010756912574285895,
+        "dc66_bulk_MPa_max_Mattoni": 0.0017198137523541854,
+        "dc66_defect_exc_MPa_max_Mattoni": 0.00903709882193171,
+        "dTc_mK_required_for_Benhabib_tot": 1.4158652706116648,
+        "dTc_mK_required_for_Ghosh_tot": 40.93879302953312,
+        "dTc_mK_required_for_Benhabib_exc": 1.678295956429794,
+        "dTc_mK_required_for_Ghosh_exc": 46.66955484922854
+      },
+      {
+        "d_imp_xi0": 20.0,
+        "N": 128,
+        "t_cusp": 0.96,
+        "g5_max_Mattoni": 4.828069638460875,
+        "dc66_MPa_max_Mattoni": 0.009820291742281852,
+        "dc66_bulk_MPa_max_Mattoni": 0.003386419661535444,
+        "dc66_defect_exc_MPa_max_Mattoni": 0.006433872080746408,
+        "dTc_mK_required_for_Benhabib_tot": 1.5648150405970052,
+        "dTc_mK_required_for_Ghosh_tot": 56.44655677224616,
+        "dTc_mK_required_for_Benhabib_exc": 2.3799670014265213,
+        "dTc_mK_required_for_Ghosh_exc": 79.88001055590782
+      }
+    ],
+    "point_defect_T_profile": [
+      {
+        "d_imp_xi0": 2.0,
+        "N": 32,
+        "profile": [
+          {
+            "t": 0.8,
+            "tot_MPa": 0.011358022264476304,
+            "bulk_MPa": 0.002526513543574252,
+            "exc_MPa": 0.008831508720902052,
+            "max_abs_trsb": 0.1570637057910188
+          },
+          {
+            "t": 0.9,
+            "tot_MPa": 0.011357442560617948,
+            "bulk_MPa": 0.0011967695732720144,
+            "exc_MPa": 0.010160672987345933,
+            "max_abs_trsb": 0.06969308831098807
+          },
+          {
+            "t": 0.95,
+            "tot_MPa": 0.011357209858373636,
+            "bulk_MPa": 0.0005830415869786743,
+            "exc_MPa": 0.010774168271394963,
+            "max_abs_trsb": 0.02102285166680785
+          },
+          {
+            "t": 0.958,
+            "tot_MPa": 0.011357103677932124,
+            "bulk_MPa": 0.0004877538914561126,
+            "exc_MPa": 0.010869349786476011,
+            "max_abs_trsb": 0.008753004746572202
+          },
+          {
+            "t": 0.962,
+            "tot_MPa": 0.010522541260773562,
+            "bulk_MPa": 0.0004404014433753289,
+            "exc_MPa": 0.010082139817398233,
+            "max_abs_trsb": 2.777261256831722e-08
+          },
+          {
+            "t": 0.98,
+            "tot_MPa": 0.004542410676474663,
+            "bulk_MPa": 0.00022968304941584143,
+            "exc_MPa": 0.004312727627058821,
+            "max_abs_trsb": 7.93713151262231e-07
+          }
+        ]
+      },
+      {
+        "d_imp_xi0": 6.0,
+        "N": 64,
+        "profile": [
+          {
+            "t": 0.8,
+            "tot_MPa": 0.012809534364222441,
+            "bulk_MPa": 0.0035169058977960748,
+            "exc_MPa": 0.009292628466426367,
+            "max_abs_trsb": 0.252548080001972
+          },
+          {
+            "t": 0.9,
+            "tot_MPa": 0.01190819520972038,
+            "bulk_MPa": 0.0016659027936928776,
+            "exc_MPa": 0.010242292416027502,
+            "max_abs_trsb": 0.1120618420399848
+          },
+          {
+            "t": 0.95,
+            "tot_MPa": 0.011411905162323481,
+            "bulk_MPa": 0.0008115936687221719,
+            "exc_MPa": 0.010600311493601309,
+            "max_abs_trsb": 0.03301750201133762
+          },
+          {
+            "t": 0.958,
+            "tot_MPa": 0.011330043261115945,
+            "bulk_MPa": 0.0006789532325673738,
+            "exc_MPa": 0.01065109002854857,
+            "max_abs_trsb": 0.013602016517721822
+          },
+          {
+            "t": 0.962,
+            "tot_MPa": 0.01047561199771618,
+            "bulk_MPa": 0.0006130386427350964,
+            "exc_MPa": 0.009862573354981084,
+            "max_abs_trsb": 6.62014001884591e-06
+          },
+          {
+            "t": 0.98,
+            "tot_MPa": 0.004531740863649822,
+            "bulk_MPa": 0.00031971871798146175,
+            "exc_MPa": 0.00421202214566836,
+            "max_abs_trsb": 6.076427089655408e-07
+          }
+        ]
+      },
+      {
+        "d_imp_xi0": 12.0,
+        "N": 96,
+        "profile": [
+          {
+            "t": 0.8,
+            "tot_MPa": 0.018145251268464013,
+            "bulk_MPa": 0.009363430429483885,
+            "exc_MPa": 0.008781820838980128,
+            "max_abs_trsb": 0.24467753598157974
+          },
+          {
+            "t": 0.9,
+            "tot_MPa": 0.013428502775093443,
+            "bulk_MPa": 0.004435309150808157,
+            "exc_MPa": 0.008993193624285287,
+            "max_abs_trsb": 0.10774057454043856
+          },
+          {
+            "t": 0.95,
+            "tot_MPa": 0.011194391054169974,
+            "bulk_MPa": 0.002160791637573207,
+            "exc_MPa": 0.009033599416596767,
+            "max_abs_trsb": 0.031480960096518025
+          },
+          {
+            "t": 0.958,
+            "tot_MPa": 0.010844162660115718,
+            "bulk_MPa": 0.0018076489797471467,
+            "exc_MPa": 0.009036513680368572,
+            "max_abs_trsb": 0.012943696178290616
+          },
+          {
+            "t": 0.962,
+            "tot_MPa": 0.00998415810375383,
+            "bulk_MPa": 0.0016321575977999456,
+            "exc_MPa": 0.008352000505953885,
+            "max_abs_trsb": 1.6578416013177824e-05
+          },
+          {
+            "t": 0.98,
+            "tot_MPa": 0.0044132154864973535,
+            "bulk_MPa": 0.0008512209481348999,
+            "exc_MPa": 0.0035619945383624538,
+            "max_abs_trsb": 3.1450645062502686e-06
+          }
+        ]
+      }
+    ],
+    "point_defect_pair_breaking_sweep": [
+      {
+        "d_imp_xi0": 4.0,
+        "N": 48,
+        "tc_d": 0.8408963131537696,
+        "V_0_tuned": 2.344353759661317,
+        "g5_max_Mattoni": 1.8621217459440231,
+        "exc_MPa_at_off_0p10": 0.010415711968930371,
+        "tot_MPa_at_off_0p10": 0.012300169338748232,
+        "off_peak": 0.04,
+        "t_peak": 0.8008963131537695,
+        "tot_MPa_at_peak": 0.01229202246056393,
+        "bulk_MPa_at_peak": 0.0007148823640955309,
+        "exc_MPa_at_peak": 0.011577140096468399,
+        "dTc_mK_Benhabib_exc_peak": 1.3115604645816101,
+        "dTc_mK_Ghosh_exc_peak": 33.75935574953368
+      },
+      {
+        "d_imp_xi0": 6.0,
+        "N": 64,
+        "tc_d": 0.9381691178784166,
+        "V_0_tuned": 3.586033249273896,
+        "g5_max_Mattoni": 2.1981331519782543,
+        "exc_MPa_at_off_0p10": 0.013421214865110167,
+        "tot_MPa_at_off_0p10": 0.015422495547482788,
+        "off_peak": 0.038,
+        "t_peak": 0.9001691178784166,
+        "tot_MPa_at_peak": 0.015058955818615966,
+        "bulk_MPa_at_peak": 0.0007278321609954653,
+        "exc_MPa_at_peak": 0.014331123657620501,
+        "dTc_mK_Benhabib_exc_peak": 1.0656925022052566,
+        "dTc_mK_Ghosh_exc_peak": 29.348501191021192
+      },
+      {
+        "d_imp_xi0": 8.0,
+        "N": 64,
+        "tc_d": 0.9682606757426265,
+        "V_0_tuned": 3.8691317718476057,
+        "g5_max_Mattoni": 2.7584453113377094,
+        "exc_MPa_at_off_0p10": 0.016099048507955675,
+        "tot_MPa_at_off_0p10": 0.019049806582009426,
+        "off_peak": 0.038,
+        "t_peak": 0.9302606757426265,
+        "tot_MPa_at_peak": 0.017841061321460072,
+        "bulk_MPa_at_peak": 0.001075331246082482,
+        "exc_MPa_at_peak": 0.01676573007537759,
+        "dTc_mK_Benhabib_exc_peak": 0.9144710213602159,
+        "dTc_mK_Ghosh_exc_peak": 26.943330947053056
+      },
+      {
+        "d_imp_xi0": 12.0,
+        "N": 96,
+        "tc_d": 0.9874776439136588,
+        "V_0_tuned": 3.97743702493608,
+        "g5_max_Mattoni": 3.991830814629793,
+        "exc_MPa_at_off_0p10": 0.01726611134022027,
+        "tot_MPa_at_off_0p10": 0.023246748964277947,
+        "off_peak": 0.036,
+        "t_peak": 0.9514776439136587,
+        "tot_MPa_at_peak": 0.019792517718194756,
+        "bulk_MPa_at_peak": 0.0020637390923353162,
+        "exc_MPa_at_peak": 0.01772877862585944,
+        "dTc_mK_Benhabib_exc_peak": 0.8670096838455043,
+        "dTc_mK_Ghosh_exc_peak": 28.501049366359982
+      },
+      {
+        "d_imp_xi0": 16.0,
+        "N": 96,
+        "tc_d": 0.993485191630682,
+        "V_0_tuned": 3.994084792211652,
+        "g5_max_Mattoni": 4.969691578298807,
+        "exc_MPa_at_off_0p10": 0.015284122063946498,
+        "tot_MPa_at_off_0p10": 0.024498514731567958,
+        "off_peak": 0.036,
+        "t_peak": 0.957485191630682,
+        "tot_MPa_at_peak": 0.018858636194432184,
+        "bulk_MPa_at_peak": 0.00318126914046111,
+        "exc_MPa_at_peak": 0.015677367053971075,
+        "dTc_mK_Benhabib_exc_peak": 0.9811023997757329,
+        "dTc_mK_Ghosh_exc_peak": 35.11002357271498
+      },
+      {
+        "d_imp_xi0": 20.0,
+        "N": 128,
+        "tc_d": 0.9960598663209795,
+        "V_0_tuned": 4.0041949432343245,
+        "g5_max_Mattoni": 5.641505122184753,
+        "exc_MPa_at_off_0p10": 0.012637290566761961,
+        "tot_MPa_at_off_0p10": 0.024500948630479812,
+        "off_peak": 0.036,
+        "t_peak": 0.9600598663209795,
+        "tot_MPa_at_peak": 0.017064675655056184,
+        "bulk_MPa_at_peak": 0.004099082898046778,
+        "exc_MPa_at_peak": 0.012965592757009406,
+        "dTc_mK_Benhabib_exc_peak": 1.1871489505276223,
+        "dTc_mK_Ghosh_exc_peak": 45.09415756656856
+      }
+    ],
     "point_defect_grid_convergence": [
       {
         "d_imp_xi0": 2.0,
@@ -652,7 +1153,7 @@
         "beta_ph": 0.25,
         "Vd_amp": 0.0,
         "V_0_tuned": 1.2833068873733282,
-        "tc_0": 1.0000000000001745,
+        "tc_0": 0.999999999999864,
         "mean_d2": 0.0880549427042252,
         "mean_g2": 0.04778102349251537,
         "mean_abs_trsb": 0.0648297533702876,
@@ -664,10 +1165,10 @@
         "dc66_MPa_max_Mattoni": 0.011357442560617948,
         "dc66_bulk_MPa_max_Mattoni": 0.0011967695732720144,
         "dc66_defect_exc_MPa_max_Mattoni": 0.010160672987345935,
-        "dTc_mK_required_for_Benhabib_tot": 1.336145229503125,
-        "dTc_mK_required_for_Ghosh_tot": 34.17605812866938,
-        "dTc_mK_required_for_Benhabib_exc": 1.4883995797033345,
-        "dTc_mK_required_for_Ghosh_exc": 36.898283717535065
+        "dTc_mK_required_for_Benhabib_tot": 1.3361452301548427,
+        "dTc_mK_required_for_Ghosh_tot": 34.17605812906645,
+        "dTc_mK_required_for_Benhabib_exc": 1.4883995798238345,
+        "dTc_mK_required_for_Ghosh_exc": 36.89828371781782
       },
       {
         "d_imp_xi0": 2.0,
@@ -676,7 +1177,7 @@
         "beta_ph": 0.25,
         "Vd_amp": 0.0,
         "V_0_tuned": 1.2836338710039854,
-        "tc_0": 0.9999999999997927,
+        "tc_0": 0.9999999999996408,
         "mean_d2": 0.0880553300688397,
         "mean_g2": 0.047781674623915235,
         "mean_abs_trsb": 0.06483047083841842,
@@ -688,10 +1189,10 @@
         "dc66_MPa_max_Mattoni": 0.011357455386723097,
         "dc66_bulk_MPa_max_Mattoni": 0.0011967645842773846,
         "dc66_defect_exc_MPa_max_Mattoni": 0.010160690802445712,
-        "dTc_mK_required_for_Benhabib_tot": 1.3361437634311935,
-        "dTc_mK_required_for_Ghosh_tot": 34.17603082386511,
-        "dTc_mK_required_for_Benhabib_exc": 1.4883970522351209,
-        "dTc_mK_required_for_Ghosh_exc": 36.89823882253608
+        "dTc_mK_required_for_Benhabib_tot": 1.3361437630866801,
+        "dTc_mK_required_for_Ghosh_tot": 34.176030825056145,
+        "dTc_mK_required_for_Benhabib_exc": 1.4883970535160118,
+        "dTc_mK_required_for_Ghosh_exc": 36.898238822103295
       },
       {
         "d_imp_xi0": 12.0,
@@ -700,7 +1201,7 @@
         "beta_ph": 0.25,
         "Vd_amp": 0.0,
         "V_0_tuned": 4.019125258550048,
-        "tc_0": 1.0000000000000075,
+        "tc_0": 1.0000000000000124,
         "mean_d2": 0.09934675753627781,
         "mean_g2": 0.0026304850684502907,
         "mean_abs_trsb": 0.00798528479252605,
@@ -712,10 +1213,10 @@
         "dc66_MPa_max_Mattoni": 0.013428502775093441,
         "dc66_bulk_MPa_max_Mattoni": 0.004435309150808157,
         "dc66_defect_exc_MPa_max_Mattoni": 0.008993193624285283,
-        "dTc_mK_required_for_Benhabib_tot": 1.1392144536318272,
-        "dTc_mK_required_for_Ghosh_tot": 34.548661385445,
-        "dTc_mK_required_for_Benhabib_exc": 1.6862762598241043,
-        "dTc_mK_required_for_Ghosh_exc": 46.83951102053892
+        "dTc_mK_required_for_Benhabib_tot": 1.1392144536029325,
+        "dTc_mK_required_for_Ghosh_tot": 34.54866138548501,
+        "dTc_mK_required_for_Benhabib_exc": 1.6862762598021952,
+        "dTc_mK_required_for_Ghosh_exc": 46.83951102054718
       },
       {
         "d_imp_xi0": 12.0,
@@ -724,7 +1225,7 @@
         "beta_ph": 0.25,
         "Vd_amp": 0.0,
         "V_0_tuned": 4.0221639554947615,
-        "tc_0": 0.9999999999999512,
+        "tc_0": 0.9999999999999765,
         "mean_d2": 0.09934566411049636,
         "mean_g2": 0.0026351266600081985,
         "mean_abs_trsb": 0.007994256151142503,
@@ -736,10 +1237,10 @@
         "dc66_MPa_max_Mattoni": 0.01342738620470761,
         "dc66_bulk_MPa_max_Mattoni": 0.0044334124849302135,
         "dc66_defect_exc_MPa_max_Mattoni": 0.008993973719777395,
-        "dTc_mK_required_for_Benhabib_tot": 1.1393057534128403,
-        "dTc_mK_required_for_Ghosh_tot": 34.548987823750956,
-        "dTc_mK_required_for_Benhabib_exc": 1.6861287453788032,
-        "dTc_mK_required_for_Ghosh_exc": 46.83338911547082
+        "dTc_mK_required_for_Benhabib_tot": 1.1393057532985318,
+        "dTc_mK_required_for_Ghosh_tot": 34.54898782368809,
+        "dTc_mK_required_for_Benhabib_exc": 1.6861287452746554,
+        "dTc_mK_required_for_Ghosh_exc": 46.83338911548638
       }
     ],
     "point_defect_sensitivity": [
@@ -750,7 +1251,7 @@
         "beta_ph": 0.25,
         "Vd_amp": 0.0,
         "V_0_tuned": 3.158702692016959,
-        "tc_0": 1.0000000000000249,
+        "tc_0": 1.00000000000001,
         "mean_d2": 0.09124191450555948,
         "mean_g2": 0.0350644410271505,
         "mean_abs_trsb": 0.05470989430032352,
@@ -762,10 +1263,10 @@
         "dc66_MPa_max_Mattoni": 0.011445532335858124,
         "dc66_bulk_MPa_max_Mattoni": 0.0012828743237713513,
         "dc66_defect_exc_MPa_max_Mattoni": 0.010162658012086772,
-        "dTc_mK_required_for_Benhabib_tot": 1.3261994534561403,
-        "dTc_mK_required_for_Ghosh_tot": 34.02524802276006,
-        "dTc_mK_required_for_Benhabib_exc": 1.4881708645731173,
-        "dTc_mK_required_for_Ghosh_exc": 36.930192167011455,
+        "dTc_mK_required_for_Benhabib_tot": 1.3261994534437571,
+        "dTc_mK_required_for_Ghosh_tot": 34.02524802295407,
+        "dTc_mK_required_for_Benhabib_exc": 1.4881708645283462,
+        "dTc_mK_required_for_Ghosh_exc": 36.93019216706194,
         "label": "baseline (t_cg=0.97, beta_ph=0.25, Vd=0)"
       },
       {
@@ -775,7 +1276,7 @@
         "beta_ph": 0.05,
         "Vd_amp": 0.0,
         "V_0_tuned": 3.158702692016959,
-        "tc_0": 0.99999999999998,
+        "tc_0": 1.000000000000002,
         "mean_d2": 0.09022433783031761,
         "mean_g2": 0.021746220890396947,
         "mean_abs_trsb": 0.042794907336331324,
@@ -787,10 +1288,10 @@
         "dc66_MPa_max_Mattoni": 0.05702537807403598,
         "dc66_bulk_MPa_max_Mattoni": 0.0013392644039371248,
         "dc66_defect_exc_MPa_max_Mattoni": 0.055686113670098854,
-        "dTc_mK_required_for_Benhabib_tot": 0.272664489299419,
-        "dTc_mK_required_for_Ghosh_tot": 9.933618027209086,
-        "dTc_mK_required_for_Benhabib_exc": 0.27918007723386706,
-        "dTc_mK_required_for_Ghosh_exc": 10.13414372449331,
+        "dTc_mK_required_for_Benhabib_tot": 0.27266448930354675,
+        "dTc_mK_required_for_Ghosh_tot": 9.933618027032225,
+        "dTc_mK_required_for_Benhabib_exc": 0.2791800770928865,
+        "dTc_mK_required_for_Ghosh_exc": 10.13414372448029,
         "label": "fine-tuned phase stiffness (beta_ph=0.05)"
       },
       {
@@ -800,7 +1301,7 @@
         "beta_ph": 0.5,
         "Vd_amp": 0.0,
         "V_0_tuned": 3.158702692016959,
-        "tc_0": 1.0000000000000586,
+        "tc_0": 0.9999999999999868,
         "mean_d2": 0.09999996926203641,
         "mean_g2": 0.052396834161103585,
         "mean_abs_trsb": 0.07013765295916558,
@@ -812,10 +1313,10 @@
         "dc66_MPa_max_Mattoni": 0.005745857143774921,
         "dc66_bulk_MPa_max_Mattoni": 0.0012187306075827837,
         "dc66_defect_exc_MPa_max_Mattoni": 0.004527126536192137,
-        "dTc_mK_required_for_Benhabib_tot": 2.5696291298656693,
-        "dTc_mK_required_for_Ghosh_tot": 53.901988024596925,
-        "dTc_mK_required_for_Benhabib_exc": 3.2157778892583218,
-        "dTc_mK_required_for_Ghosh_exc": 62.721480765586506,
+        "dTc_mK_required_for_Benhabib_tot": 2.569629129971246,
+        "dTc_mK_required_for_Ghosh_tot": 53.90198802474759,
+        "dTc_mK_required_for_Benhabib_exc": 3.215777889361676,
+        "dTc_mK_required_for_Ghosh_exc": 62.721480765638105,
         "label": "stronger phase stiffness (beta_ph=0.50)"
       },
       {
@@ -825,7 +1326,7 @@
         "beta_ph": 0.25,
         "Vd_amp": 0.0,
         "V_0_tuned": 3.2728423420339823,
-        "tc_0": 0.9999999999999416,
+        "tc_0": 1.000000000000016,
         "mean_d2": 0.08661548231192993,
         "mean_g2": 0.05361644611435644,
         "mean_abs_trsb": 0.06579911980492173,
@@ -837,10 +1338,10 @@
         "dc66_MPa_max_Mattoni": 0.0020502444051874024,
         "dc66_bulk_MPa_max_Mattoni": 0.00023027105265954834,
         "dc66_defect_exc_MPa_max_Mattoni": 0.001819973352527854,
-        "dTc_mK_required_for_Benhabib_tot": 4.85860124393696,
-        "dTc_mK_required_for_Ghosh_tot": 47.591445940209994,
-        "dTc_mK_required_for_Benhabib_exc": 5.285529883467008,
-        "dTc_mK_required_for_Ghosh_exc": 50.72076959469962,
+        "dTc_mK_required_for_Benhabib_tot": 4.858601243967759,
+        "dTc_mK_required_for_Ghosh_tot": 47.591445940211585,
+        "dTc_mK_required_for_Benhabib_exc": 5.285529883292688,
+        "dTc_mK_required_for_Ghosh_exc": 50.72076959458658,
         "label": "near-degenerate onset (t_cg=0.995)"
       },
       {
@@ -850,23 +1351,52 @@
         "beta_ph": 0.25,
         "Vd_amp": 2.0,
         "V_0_tuned": 2.344353759661317,
-        "tc_0": 0.8408963131538097,
-        "mean_d2": 0.08688136162709109,
-        "mean_g2": 0.0431046745863216,
-        "mean_abs_trsb": 0.05884270528802934,
-        "max_abs_trsb": 0.0667472103081114,
+        "tc_0": 0.8408963131537558,
+        "mean_d2": 0.08688102671579115,
+        "mean_g2": 0.043104789837862124,
+        "mean_abs_trsb": 0.05884267020288057,
+        "max_abs_trsb": 0.06674715292880694,
         "g5_max_Mattoni": 1.8621217459440231,
-        "dc66_dimless_at_g5_2": 15.94612379697026,
-        "dc66_dimless_bulk_at_g5_2": 2.443038959586835,
-        "dc66_dimless_exc_at_g5_2": 13.503084837383426,
-        "dc66_MPa_max_Mattoni": 0.01230016968166796,
-        "dc66_bulk_MPa_max_Mattoni": 0.001884457572538916,
-        "dc66_defect_exc_MPa_max_Mattoni": 0.010415712109129043,
-        "dTc_mK_required_for_Benhabib_tot": 1.2365577727328545,
-        "dTc_mK_required_for_Ghosh_tot": 32.36261936282163,
-        "dTc_mK_required_for_Benhabib_exc": 1.4531641017307595,
-        "dTc_mK_required_for_Ghosh_exc": 36.31652416169324,
+        "dc66_dimless_at_g5_2": 15.946124968819335,
+        "dc66_dimless_bulk_at_g5_2": 2.4430395082798704,
+        "dc66_dimless_exc_at_g5_2": 13.503085460539465,
+        "dc66_MPa_max_Mattoni": 0.012300170585583083,
+        "dc66_bulk_MPa_max_Mattoni": 0.0018844579957776626,
+        "dc66_defect_exc_MPa_max_Mattoni": 0.01041571258980542,
+        "dTc_mK_required_for_Benhabib_tot": 1.2365576844210757,
+        "dTc_mK_required_for_Ghosh_tot": 32.3626176979595,
+        "dTc_mK_required_for_Benhabib_exc": 1.4531640367838095,
+        "dTc_mK_required_for_Ghosh_exc": 36.31652301139744,
         "label": "pair-breaking core (Vd=+2.0)"
+      }
+    ],
+    "point_defect_beta_ph_ece_check": [
+      {
+        "d_imp_xi0": 4.0,
+        "N": 48,
+        "beta_g": 1.0,
+        "beta_ph": 0.05,
+        "t2_eff": 0.9454545454545454,
+        "dC2_over_dC1": 0.2620212990937034,
+        "dc66_defect_exc_MPa_t0p90": 0.05568611367009886
+      },
+      {
+        "d_imp_xi0": 12.0,
+        "N": 96,
+        "beta_g": 1.0,
+        "beta_ph": 0.05,
+        "t2_eff": 0.9454545454545454,
+        "dC2_over_dC1": 0.017729125447810468,
+        "dc66_defect_exc_MPa_t0p90": 0.048988182626200624
+      },
+      {
+        "d_imp_xi0": 4.0,
+        "N": 48,
+        "beta_g": 30.0,
+        "beta_ph": 0.05,
+        "t2_eff": 0.9454545454545454,
+        "dC2_over_dC1": 0.0074388571840176,
+        "dc66_defect_exc_MPa_t0p90": 0.055589987728928515
       }
     ]
   },

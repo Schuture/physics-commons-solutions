@@ -27,7 +27,7 @@ Covers:
      HR-STEM rho_disl < 10^11 m^-2.
 
 Run with:
-  OMP_NUM_THREADS=2 OPENBLAS_NUM_THREADS=2 python3 submission/PC-008008/gl_c66_analysis.py
+  OMP_NUM_THREADS=2 OPENBLAS_NUM_THREADS=2 python3 gl_c66_analysis.py
 """
 
 import json
@@ -37,6 +37,7 @@ import time
 import numpy as np
 from scipy.optimize import minimize
 from scipy.sparse.linalg import LinearOperator, cg
+from scipy.ndimage import zoom
 
 # =============================================================================
 # 1. PHYSICAL CONSTANTS & EXPERIMENTAL BENCHMARKS (FROM OPENED PAPERS ONLY)
@@ -247,7 +248,8 @@ def spectral_homogenization_1comp(eps6_0, L, t):
 # =============================================================================
 def solve_2comp_gl(N, L, t, t_cg, V_d, V_g, eps6_0, g5_tilde,
                    beta_g=1.0, beta_dg=0.5, beta_ph=0.25, kappa_g=1.0,
-                   delta_eps=2e-4, u_init=None, real_only=False):
+                   delta_eps=2e-4, u_init=None, real_only=False,
+                   gtol=1e-10, ftol=1e-15, maxiter=4000):
     """
     Minimize dimensionless 2D coupled GL free energy for complex (psi_d, psi_g)
     parameterized by 4 real fields u = (d_r, d_i, g_r, g_i):
@@ -341,7 +343,7 @@ def solve_2comp_gl(N, L, t, t_cg, V_d, V_g, eps6_0, g5_tilde,
 
     res0 = minimize(
         energy_and_grad, u0_flat, args=(0.0,), jac=True, method='L-BFGS-B',
-        options={'ftol': 1e-15, 'gtol': 1e-10, 'maxiter': 4000, 'maxcor': 20}
+        options={'ftol': ftol, 'gtol': gtol, 'maxiter': maxiter, 'maxcor': 20}
     )
     u_opt = res0.x
     f0 = res0.fun
@@ -349,11 +351,11 @@ def solve_2comp_gl(N, L, t, t_cg, V_d, V_g, eps6_0, g5_tilde,
     # Compute exact macroscopic -d^2 f_min / d(delta_eps)^2 by central difference
     resp = minimize(
         energy_and_grad, u_opt, args=(+delta_eps,), jac=True, method='L-BFGS-B',
-        options={'ftol': 1e-15, 'gtol': 1e-10, 'maxiter': 2000, 'maxcor': 20}
+        options={'ftol': ftol, 'gtol': gtol, 'maxiter': max(2000, maxiter // 2), 'maxcor': 20}
     )
     resm = minimize(
         energy_and_grad, u_opt, args=(-delta_eps,), jac=True, method='L-BFGS-B',
-        options={'ftol': 1e-15, 'gtol': 1e-10, 'maxiter': 2000, 'maxcor': 20}
+        options={'ftol': ftol, 'gtol': gtol, 'maxiter': max(2000, maxiter // 2), 'maxcor': 20}
     )
     dc66_dimless = -(resp.fun + resm.fun - 2.0 * f0) / (delta_eps * delta_eps)
 
@@ -703,36 +705,137 @@ def main():
         conv_2comp_delta.append({'delta_eps': de, 'dc66_dimless': r_de['dc66_dimless']})
         print(f"  Step check N=96, delta_eps={de:.1e}: dc66_dim={r_de['dc66_dimless']:.6f}")
 
-    # Third: Dislocation-density / Box-size scaling L = 8, 12, 16, 24 xi_0 (fixed h <= 0.1875 xi_0!)
-    # Proves exact volume-fraction scaling: dc66_excess * L^2 -> const as L increases!
-    print("\nDislocation-density scaling (t=0.75, bulk split dc66_bulk subtracted):")
+    # Third: Dislocation-density / Box-size scaling L = 8..67.76 xi_0 (exact HR-STEM density rho=1e11 m^-2!)
+    # Because the unscreened 1/r dilatational potential V_g creates a O(V_g^2) ~ 1/r^2 bulk-susceptibility
+    # tail whose 2D integral grows logarithmically as ln(L/r_0), extrapolating from small L=24 xi_0
+    # underestimates the response; evaluating directly at L_HRSTEM = sqrt(2/rho_disl)/xi_0 = 67.76 xi_0
+    # incorporates the physical inter-dislocation cutoff with no small-box extrapolation error.
+    print("\nDislocation-density scaling through exact HR-STEM spacing L=67.76 xi_0 (t=0.75, bulk split subtracted):")
     dc_bulk_075 = 2.0 * g5_w**2 * 0.25 / ((0.75 - t_cg_w) + 0.75 * 0.25)
+    g5_mattoni = DTC_DEPS6_MATTONI / TC_GHOSH  # 0.2097902...
+    dc_bulk_chiral = (g5_w ** 2) / 0.25
+
+    def interp_u4(u_flat, N_old, N_new):
+        u = u_flat.reshape(4, N_old, N_old)
+        fac = N_new / N_old
+        return np.stack([zoom(u[k], fac, order=3, mode='grid-wrap') for k in range(4)], axis=0).ravel()
+
     disl_L_scaling = []
-    for L_box, N_box in [(8.0, 48), (12.0, 64), (16.0, 96), (24.0, 128)]:
+    u_hr_192 = None
+    u_hr_272 = None
+    # Pre-solve coarse L_HRSTEM at N=192 to also warm-start N=272 and populate grid convergence
+    Vd_h192, Vg_h192, e6_h192 = build_dislocation_fields(192, L_disl_hrstem, rc=0.5, A_mix=0.20, A_dil=45.0)
+    r_h192 = solve_2comp_gl(192, L_disl_hrstem, t=0.75, t_cg=t_cg_w, V_d=Vd_h192, V_g=Vg_h192,
+                            eps6_0=e6_h192, g5_tilde=g5_w, beta_g=1.0, beta_dg=0.5,
+                            beta_ph=0.25, kappa_g=1.0, delta_eps=2e-4, gtol=1e-12, ftol=1e-16, maxiter=6000)
+    u_hr_192 = r_h192['u_opt']
+
+    for L_box, N_box in [(8.0, 48), (12.0, 64), (16.0, 96), (24.0, 128), (36.0, 144), (48.0, 192), (L_disl_hrstem, 272)]:
         Vd_b, Vg_b, e6_b = build_dislocation_fields(N_box, L_box, rc=0.5, A_mix=0.20, A_dil=45.0)
+        u_in_b = interp_u4(u_hr_192, 192, N_box) if abs(L_box - L_disl_hrstem) < 1e-6 else None
+        gtol_b = 1e-12 if L_box >= 36.0 else 1e-10
+        ftol_b = 1e-16 if L_box >= 36.0 else 1e-15
         r_b = solve_2comp_gl(N_box, L_box, t=0.75, t_cg=t_cg_w, V_d=Vd_b, V_g=Vg_b,
                              eps6_0=e6_b, g5_tilde=g5_w, beta_g=1.0, beta_dg=0.5,
-                             beta_ph=0.25, kappa_g=1.0, delta_eps=2e-4)
+                             beta_ph=0.25, kappa_g=1.0, delta_eps=2e-4,
+                             u_init=u_in_b, gtol=gtol_b, ftol=ftol_b, maxiter=6000)
+        if abs(L_box - L_disl_hrstem) < 1e-6:
+            u_hr_272 = r_b['u_opt']
+            Vd_h272, Vg_h272, e6_h272 = Vd_b, Vg_b, e6_b
         rho_phys = 2.0 / ((L_box * XI_AB_0)**2)
         exc_dim = r_b['dc66_dimless'] - dc_bulk_075
-        dc_bulk_chiral = (g5_w ** 2) / 0.25
         A_eff_xi2 = exc_dim * (L_box * L_box / 2.0) / dc_bulk_chiral
         R_eff_xi = math.sqrt(max(A_eff_xi2, 0.0) / np.pi)
+        dc_direct_5 = (F_REF / 1e6) * exc_dim
+        dc_direct_mat = dc_direct_5 * (g5_mattoni / g5_w) ** 2
         dc_at_hrstem_MPa = (F_REF / 1e6) * dc_bulk_chiral * (RHO_DISL_MAX * A_eff_xi2 * XI_AB_0**2)
-        # Also rescale to Mattoni-allowed g5 (g5_tilde_max = 0.3 / 1.43 = 0.21)
-        dc_at_hrstem_mattoni_MPa = dc_at_hrstem_MPa * ((DTC_DEPS6_MATTONI / TC_GHOSH) / g5_w) ** 2
+        dc_at_hrstem_mattoni_MPa = dc_at_hrstem_MPa * (g5_mattoni / g5_w) ** 2
         disl_L_scaling.append({
-            'L_xi0': L_box, 'N': N_box, 'rho_disl_m2': rho_phys,
+            'L_xi0': L_box, 'N': N_box, 'h_over_xi0': L_box / N_box, 'rho_disl_m2': rho_phys,
             'mean_abs_trsb': r_b['mean_abs_trsb'], 'max_abs_trsb': r_b['max_abs_trsb'],
             'dc66_dimless_tot': r_b['dc66_dimless'], 'dc66_dimless_excess': exc_dim,
             'exc_times_L2': exc_dim * L_box * L_box,
             'R_eff_xi0': R_eff_xi,
+            'dc66_direct_MPa_g5_5': dc_direct_5,
+            'dc66_direct_MPa_g5_Mattoni': dc_direct_mat,
             'dc66_hrstem_MPa_g5_5': dc_at_hrstem_MPa,
             'dc66_hrstem_MPa_g5_Mattoni': dc_at_hrstem_mattoni_MPa,
+            'shortfall_Benhabib_Mattoni': (DC66_BENHABIB / 1e6) / dc_at_hrstem_mattoni_MPa,
+            'shortfall_Ghosh_Mattoni': (DC66_GHOSH / 1e6) / dc_at_hrstem_mattoni_MPa,
+            'shortfall_Benhabib_g5_5': (DC66_BENHABIB / 1e6) / dc_at_hrstem_MPa,
+            'shortfall_Ghosh_g5_5': (DC66_GHOSH / 1e6) / dc_at_hrstem_MPa,
         })
-        print(f"  L={L_box:4.1f} xi0 (N={N_box:3d}, rho={rho_phys:.2e} m^-2): "
-              f"max|TRSB|={r_b['max_abs_trsb']:.4f}, exc_dim={exc_dim:.4f}, exc*L^2={exc_dim*L_box**2:.1f}, "
-              f"R_eff={R_eff_xi:.2f} xi0, HR-STEM ext: {dc_at_hrstem_MPa:.3e} MPa (g5=5), {dc_at_hrstem_mattoni_MPa:.3e} MPa (Mattoni g5)")
+        print(f"  L={L_box:5.2f} xi0 (N={N_box:3d}, h={L_box/N_box:.3f}, rho={rho_phys:.2e} m^-2): "
+              f"max|TRSB|={r_b['max_abs_trsb']:.4f}, exc={exc_dim:.4f}, exc*L^2={exc_dim*L_box**2:.1f}, "
+              f"R_eff={R_eff_xi:.2f} xi0, HR-STEM: {dc_at_hrstem_MPa:.3e} MPa (g5=5), {dc_at_hrstem_mattoni_MPa:.3e} MPa (Mattoni g5)")
+
+    # Grid convergence, step-size check, direct Mattoni solve, and temperature sweep directly at L_HRSTEM=67.76 xi_0!
+    print(f"\nGrid convergence, direct Mattoni g5={g5_mattoni:.5f}, and T-sweep at L_HRSTEM={L_disl_hrstem:.4f} xi_0:")
+    Vd_h360, Vg_h360, e6_h360 = build_dislocation_fields(360, L_disl_hrstem, rc=0.5, A_mix=0.20, A_dil=45.0)
+    r_h360 = solve_2comp_gl(360, L_disl_hrstem, t=0.75, t_cg=t_cg_w, V_d=Vd_h360, V_g=Vg_h360,
+                            eps6_0=e6_h360, g5_tilde=g5_w, beta_g=1.0, beta_dg=0.5,
+                            beta_ph=0.25, kappa_g=1.0, delta_eps=2e-4,
+                            u_init=interp_u4(u_hr_272, 272, 360), gtol=1e-12, ftol=1e-16, maxiter=6000)
+    disl_hrstem_grid_conv = []
+    for N_hc, r_hc in [(192, r_h192), (272, {'dc66_dimless': disl_L_scaling[-1]['dc66_dimless_tot'], 'max_abs_trsb': disl_L_scaling[-1]['max_abs_trsb'], 'f0': 0.0}), (360, r_h360)]:
+        exc_hc = r_hc['dc66_dimless'] - dc_bulk_075
+        dc5_hc = (F_REF / 1e6) * exc_hc
+        dcM_hc = dc5_hc * (g5_mattoni / g5_w) ** 2
+        disl_hrstem_grid_conv.append({
+            'N': N_hc, 'h_over_xi0': L_disl_hrstem / N_hc,
+            'dc66_dimless_tot': r_hc['dc66_dimless'], 'dc66_dimless_excess': exc_hc,
+            'dc66_MPa_g5_5': dc5_hc, 'dc66_MPa_g5_Mattoni': dcM_hc,
+        })
+        print(f"  L_HRSTEM Grid N={N_hc:3d} (h={L_disl_hrstem/N_hc:.4f}): exc={exc_hc:.5f}, "
+              f"dc(g5=5)={dc5_hc:.5e} MPa, dc(Mat)={dcM_hc:.5e} MPa")
+
+    # Direct Mattoni g5=0.20979 solve (no rescaling!) at L_HRSTEM, N=272, t=0.75
+    dc_bulk_mat_075 = 2.0 * g5_mattoni**2 * 0.25 / ((0.75 - t_cg_w) + 0.75 * 0.25)
+    r_mat_dir = solve_2comp_gl(272, L_disl_hrstem, t=0.75, t_cg=t_cg_w, V_d=Vd_h272, V_g=Vg_h272,
+                               eps6_0=e6_h272, g5_tilde=g5_mattoni, beta_g=1.0, beta_dg=0.5,
+                               beta_ph=0.25, kappa_g=1.0, delta_eps=1e-3,
+                               u_init=u_hr_272, gtol=1e-12, ftol=1e-16, maxiter=6000)
+    exc_mat_dir = r_mat_dir['dc66_dimless'] - dc_bulk_mat_075
+    dc_mat_dir_MPa = (F_REF / 1e6) * exc_mat_dir
+    disl_hrstem_direct_mattoni = {
+        'L_xi0': L_disl_hrstem, 'N': 272, 't': 0.75, 'g5_Mattoni': g5_mattoni,
+        'dc66_dimless_tot': r_mat_dir['dc66_dimless'], 'dc66_dimless_bulk': dc_bulk_mat_075,
+        'dc66_dimless_excess': exc_mat_dir, 'dc66_MPa_direct_Mattoni': dc_mat_dir_MPa,
+        'shortfall_Benhabib': (DC66_BENHABIB / 1e6) / dc_mat_dir_MPa,
+        'shortfall_Ghosh': (DC66_GHOSH / 1e6) / dc_mat_dir_MPa,
+    }
+    print(f"  Direct Mattoni g5={g5_mattoni:.5f} at L_HRSTEM, N=272, t=0.75: "
+          f"dc66_exc={dc_mat_dir_MPa:.5e} MPa "
+          f"(shortfall: {disl_hrstem_direct_mattoni['shortfall_Benhabib']:.0f}x Benh, "
+          f"{disl_hrstem_direct_mattoni['shortfall_Ghosh']:.2e}x Ghosh)")
+
+    # Temperature sweep directly at L_HRSTEM=67.76 xi_0, N=272, g5=5.0
+    disl_hrstem_T_sweep = []
+    u_ts = u_hr_272
+    for t_hs in [0.70, 0.75, 0.90, 0.98]:
+        if abs(t_hs - 0.75) < 1e-9:
+            tot_hs = disl_L_scaling[-1]['dc66_dimless_tot']
+            max_i_hs = disl_L_scaling[-1]['max_abs_trsb']
+            u_ts = u_hr_272
+        else:
+            r_hs = solve_2comp_gl(272, L_disl_hrstem, t=t_hs, t_cg=t_cg_w, V_d=Vd_h272, V_g=Vg_h272,
+                                  eps6_0=e6_h272, g5_tilde=g5_w, beta_g=1.0, beta_dg=0.5,
+                                  beta_ph=0.25, kappa_g=1.0, delta_eps=2e-4,
+                                  u_init=u_ts, gtol=1e-12, ftol=1e-16, maxiter=6000)
+            tot_hs = r_hs['dc66_dimless']
+            max_i_hs = r_hs['max_abs_trsb']
+            u_ts = r_hs['u_opt']
+        blk_hs = 2.0 * g5_w**2 * (1.0 - t_hs) / ((t_hs - t_cg_w) + 0.75 * (1.0 - t_hs))
+        exc_hs = tot_hs - blk_hs
+        dc5_hs = (F_REF / 1e6) * exc_hs
+        dcM_hs = dc5_hs * (g5_mattoni / g5_w) ** 2
+        disl_hrstem_T_sweep.append({
+            'T_over_Tc': t_hs, 'max_abs_trsb': max_i_hs,
+            'dc66_dimless_tot': tot_hs, 'dc66_dimless_bulk': blk_hs, 'dc66_dimless_excess': exc_hs,
+            'dc66_MPa_g5_5': dc5_hs, 'dc66_MPa_g5_Mattoni': dcM_hs,
+        })
+        print(f"  L_HRSTEM T-sweep t={t_hs:.2f}: max|I|={max_i_hs:.4f}, exc={exc_hs:.4f}, "
+              f"dc(g5=5)={dc5_hs:.4e} MPa, dc(Mat)={dcM_hs:.4e} MPa")
 
     # Fourth: Point-defect-localized secondary component (Dilute -> Percolated Catch-22!)
     # At each spacing d_imp / xi_0 from 2.0 (percolated) to 12.0 (dilute), tune the local defect well
@@ -872,6 +975,116 @@ def main():
               f"dTc_req(exc): Benh={row['dTc_mK_required_for_Benhabib_exc']:.2f} mK, "
               f"Ghosh={row['dTc_mK_required_for_Ghosh_exc']:.1f} mK")
 
+    # Point-defect temperature maximum scan (exact linear-response cusp at analytical t_2^eff = 0.9600
+    # plus full nonlinear T-scan across representative spacings) — addresses temperature dependence of Catch-22!
+    print("\nPoint-defect temperature-scan maximum (baseline V_d=0, t_cg^eff=0.97 -> analytical t_2^eff=0.9600):")
+    pt_cusp_table = []
+    t_cusp = (t_cg_target - (0.5 - 0.25)) / (1.0 - (0.5 - 0.25))  # exact 0.9600
+    for row in point_defect_table:
+        d_imp = row['d_imp_xi0']
+        N_p = row['N']
+        V_0_tuned = row['V_0_tuned']
+        g5_max = row['g5_max_Mattoni']
+        tc_0 = row['tc_0']
+        coords = (np.arange(N_p) + 0.5) * (d_imp / N_p) - 0.5 * d_imp
+        X, Y = np.meshgrid(coords, coords, indexing='ij')
+        env_p = np.exp(-(X * X + Y * Y) / (2.0 * r_d_pt * r_d_pt))
+        Vd_p = np.zeros_like(env_p)
+        Vg_p = -V_0_tuned * env_p
+        h = d_imp / N_p
+        inv_h2 = 1.0 / (h * h)
+        diag = (t_cusp - t_cg_pt + Vg_p) + 0.75 * (1.0 - t_cusp)
+        def mv_cusp(v):
+            a = v.reshape(N_p, N_p)
+            lap = inv_h2 * (np.roll(a, -1, 0) + np.roll(a, 1, 0) + np.roll(a, -1, 1) + np.roll(a, 1, 1) - 4.0 * a)
+            return (diag * a - lap).ravel()
+        op_c = LinearOperator((N_p * N_p, N_p * N_p), matvec=mv_cusp, dtype=np.float64)
+        u_c, _ = cg(op_c, np.ones(N_p * N_p), rtol=1e-12, maxiter=5000)
+        dc_tot_dim = 2.0 * (g5_max ** 2) * (1.0 - t_cusp) * float(np.mean(u_c))
+        dc_blk_dim = 2.0 * (g5_max ** 2) * (1.0 - t_cusp) / ((t_cusp - t_cg_pt) + 0.75 * (1.0 - t_cusp))
+        tot_MPa = F_REF * dc_tot_dim / 1e6
+        blk_MPa = F_REF * dc_blk_dim / 1e6
+        exc_MPa = tot_MPa - blk_MPa
+        def dTc_req_cusp(target_MPa, base_MPa):
+            g5_req = g5_max * math.sqrt(target_MPa / base_MPa)
+            return (linearized_Tc_shift(N_p, d_imp, t_cg_pt, Vd_p, Vg_p, g5_req, EPS6_MAX_MATTONI) - tc_0) * TC_GHOSH * 1e3
+        pt_cusp_table.append({
+            'd_imp_xi0': d_imp, 'N': N_p, 't_cusp': t_cusp, 'g5_max_Mattoni': g5_max,
+            'dc66_MPa_max_Mattoni': tot_MPa, 'dc66_bulk_MPa_max_Mattoni': blk_MPa,
+            'dc66_defect_exc_MPa_max_Mattoni': exc_MPa,
+            'dTc_mK_required_for_Benhabib_tot': dTc_req_cusp(DC66_BENHABIB / 1e6, tot_MPa),
+            'dTc_mK_required_for_Ghosh_tot': dTc_req_cusp(DC66_GHOSH / 1e6, tot_MPa),
+            'dTc_mK_required_for_Benhabib_exc': dTc_req_cusp(DC66_BENHABIB / 1e6, exc_MPa),
+            'dTc_mK_required_for_Ghosh_exc': dTc_req_cusp(DC66_GHOSH / 1e6, exc_MPa),
+        })
+        print(f"  Cusp t={t_cusp:.3f}, d_imp={d_imp:4.1f} xi0: tot={tot_MPa:.5f}, blk={blk_MPa:.5f}, "
+              f"exc={exc_MPa:.5f} MPa | dTc_req(exc): Benh={pt_cusp_table[-1]['dTc_mK_required_for_Benhabib_exc']:.2f} mK, "
+              f"Ghosh={pt_cusp_table[-1]['dTc_mK_required_for_Ghosh_exc']:.1f} mK")
+
+    # Nonlinear temperature profile check (confirms cusp peak at t=0.958-0.960 across t in [0.80, 0.98])
+    pt_T_profile = []
+    for d_imp, N_p in [(2.0, 32), (6.0, 64), (12.0, 96)]:
+        row_ref = [r for r in point_defect_table if abs(r['d_imp_xi0'] - d_imp) < 1e-9][0]
+        coords = (np.arange(N_p) + 0.5) * (d_imp / N_p) - 0.5 * d_imp
+        X, Y = np.meshgrid(coords, coords, indexing='ij')
+        env_p = np.exp(-(X * X + Y * Y) / (2.0 * r_d_pt * r_d_pt))
+        Vd_p = np.zeros_like(env_p)
+        Vg_p = -row_ref['V_0_tuned'] * env_p
+        Z_p = np.zeros_like(env_p)
+        g5_max = row_ref['g5_max_Mattoni']
+        scale_mat = (g5_max / g5_pt) ** 2
+        t_entries = []
+        for tv in [0.80, 0.90, 0.95, 0.958, 0.962, 0.98]:
+            rp = solve_2comp_gl(N_p, d_imp, t=tv, t_cg=t_cg_pt, V_d=Vd_p, V_g=Vg_p,
+                                eps6_0=Z_p, g5_tilde=g5_pt, beta_g=1.0, beta_dg=0.5,
+                                beta_ph=0.25, kappa_g=1.0, delta_eps=2e-4)
+            dc_blk = 2.0 * g5_pt**2 * (1.0 - tv) / ((tv - t_cg_pt) + 0.75 * (1.0 - tv))
+            tot_m = F_REF * rp['dc66_dimless'] * scale_mat / 1e6
+            blk_m = F_REF * dc_blk * scale_mat / 1e6
+            t_entries.append({'t': tv, 'tot_MPa': tot_m, 'bulk_MPa': blk_m, 'exc_MPa': tot_m - blk_m, 'max_abs_trsb': rp['max_abs_trsb']})
+        pt_T_profile.append({'d_imp_xi0': d_imp, 'N': N_p, 'profile': t_entries})
+
+    # Pair-breaking core (Vd = +2.0, beta_ph = 0.25, relative split 0.03) crossover sweep across d_imp = 4..20 xi_0
+    print("\nPair-breaking core (Vd=+2.0, beta_ph=0.25, split=0.03) dilute-to-dense crossover (t=tc_d-0.10 & near onset):")
+    pt_pair_breaking_sweep = []
+    for d_imp, N_p, off_peak in [(4.0, 48, 0.040), (6.0, 64, 0.038), (8.0, 64, 0.038), (12.0, 96, 0.036), (16.0, 96, 0.036), (20.0, 128, 0.036)]:
+        r10 = eval_point_defect_case(d_imp, N_p, t_cg_tgt=0.97, beta_ph_val=0.25, Vd_amp=2.0)
+        # Also evaluate near TRSB onset (t = tc_d - off_peak)
+        coords = (np.arange(N_p) + 0.5) * (d_imp / N_p) - 0.5 * d_imp
+        X, Y = np.meshgrid(coords, coords, indexing='ij')
+        env_p = np.exp(-(X * X + Y * Y) / (2.0 * r_d_pt * r_d_pt))
+        Vd_p = 2.0 * env_p
+        Vg_p = -r10['V_0_tuned'] * env_p
+        Z_p = np.zeros_like(env_p)
+        tv_pk = r10['tc_0'] - off_peak
+        rp_pk = solve_2comp_gl(N_p, d_imp, t=tv_pk, t_cg=t_cg_pt, V_d=Vd_p, V_g=Vg_p,
+                               eps6_0=Z_p, g5_tilde=g5_pt, beta_g=1.0, beta_dg=0.5,
+                               beta_ph=0.25, kappa_g=1.0, delta_eps=2e-4)
+        rb_pk = solve_2comp_gl(N_p, d_imp, t=tv_pk, t_cg=t_cg_pt, V_d=Vd_p, V_g=Z_p,
+                               eps6_0=Z_p, g5_tilde=g5_pt, beta_g=1.0, beta_dg=0.5,
+                               beta_ph=0.25, kappa_g=1.0, delta_eps=2e-4)
+        sc = (r10['g5_max_Mattoni'] / g5_pt) ** 2
+        tot_pk = F_REF * rp_pk['dc66_dimless'] * sc / 1e6
+        blk_pk = F_REF * rb_pk['dc66_dimless'] * sc / 1e6
+        exc_pk = tot_pk - blk_pk
+        g5_req_B = r10['g5_max_Mattoni'] * math.sqrt((DC66_BENHABIB / 1e6) / exc_pk)
+        g5_req_G = r10['g5_max_Mattoni'] * math.sqrt((DC66_GHOSH / 1e6) / exc_pk)
+        dTc_B_pk = (linearized_Tc_shift(N_p, d_imp, t_cg_pt, Vd_p, Vg_p, g5_req_B, EPS6_MAX_MATTONI) - r10['tc_0']) * TC_GHOSH * 1e3
+        dTc_G_pk = (linearized_Tc_shift(N_p, d_imp, t_cg_pt, Vd_p, Vg_p, g5_req_G, EPS6_MAX_MATTONI) - r10['tc_0']) * TC_GHOSH * 1e3
+        entry_pb = {
+            'd_imp_xi0': d_imp, 'N': N_p, 'tc_d': r10['tc_0'], 'V_0_tuned': r10['V_0_tuned'],
+            'g5_max_Mattoni': r10['g5_max_Mattoni'],
+            'exc_MPa_at_off_0p10': r10['dc66_defect_exc_MPa_max_Mattoni'],
+            'tot_MPa_at_off_0p10': r10['dc66_MPa_max_Mattoni'],
+            'off_peak': off_peak, 't_peak': tv_pk,
+            'tot_MPa_at_peak': tot_pk, 'bulk_MPa_at_peak': blk_pk, 'exc_MPa_at_peak': exc_pk,
+            'dTc_mK_Benhabib_exc_peak': dTc_B_pk, 'dTc_mK_Ghosh_exc_peak': dTc_G_pk,
+        }
+        pt_pair_breaking_sweep.append(entry_pb)
+        print(f"  Vd=+2, d_imp={d_imp:4.1f} (N={N_p:3d}, tc_d={r10['tc_0']:.4f}, g5_max={r10['g5_max_Mattoni']:.3f}): "
+              f"exc(off=0.10)={r10['dc66_defect_exc_MPa_max_Mattoni']:.5f}, exc(off={off_peak:.3f})={exc_pk:.5f} MPa "
+              f"| dTc_req(Benh)={dTc_B_pk:.2f} mK, (Ghosh)={dTc_G_pk:.1f} mK")
+
     # Point-defect grid convergence checks (running one refinement beyond relied-on grids!)
     print("\nPoint-defect grid convergence & parameter-sensitivity checks:")
     pt_grid_conv = []
@@ -896,6 +1109,39 @@ def main():
         print(f"  Sens ({label:44s}): g5_max={rs['g5_max_Mattoni']:.3f}, "
               f"tot={rs['dc66_MPa_max_Mattoni']:.5f}, exc={rs['dc66_defect_exc_MPa_max_Mattoni']:.5f} MPa")
 
+    # Fine-tuned beta_ph=0.05 specific-heat jump dC2/dC1 check vs Jerzembeck <2% ECE bound
+    print("\nFine-tuned beta_ph=0.05 specific-heat jump dC2/dC1 vs Jerzembeck <2% ECE bound:")
+    pt_beta_ph_ece = []
+    t2_005 = (t_cg_target - (0.5 - 0.05)) / (1.0 - (0.5 - 0.05))  # 0.94545
+    for d_e, N_e, bg_e in [(4.0, 48, 1.0), (12.0, 96, 1.0), (4.0, 48, 30.0)]:
+        row_ref = [r for r in point_defect_table if abs(r['d_imp_xi0'] - d_e) < 1e-9][0]
+        coords = (np.arange(N_e) + 0.5) * (d_e / N_e) - 0.5 * d_e
+        X, Y = np.meshgrid(coords, coords, indexing='ij')
+        env_e = np.exp(-(X * X + Y * Y) / (2.0 * r_d_pt * r_d_pt))
+        Vd_e = np.zeros_like(env_e)
+        Vg_e = -row_ref['V_0_tuned'] * env_e
+        Z_e = np.zeros_like(env_e)
+        g5_max = row_ref['g5_max_Mattoni']
+        dt_fd = 2e-3
+        t_below = t2_005 - 0.015
+        fs = [solve_2comp_gl(N_e, d_e, t=tc_fd, t_cg=t_cg_pt, V_d=Vd_e, V_g=Vg_e,
+                             eps6_0=Z_e, g5_tilde=0.0, beta_g=bg_e, beta_dg=0.5,
+                             beta_ph=0.05, kappa_g=1.0, delta_eps=2e-4)['f0']
+              for tc_fd in [t_below - dt_fd, t_below, t_below + dt_fd]]
+        dC2_dC1 = -(fs[0] + fs[2] - 2.0 * fs[1]) / (dt_fd ** 2) - 1.0
+        r90 = solve_2comp_gl(N_e, d_e, t=0.90, t_cg=t_cg_pt, V_d=Vd_e, V_g=Vg_e,
+                             eps6_0=Z_e, g5_tilde=g5_pt, beta_g=bg_e, beta_dg=0.5,
+                             beta_ph=0.05, kappa_g=1.0, delta_eps=2e-4)
+        dc_blk_90 = 2.0 * g5_pt**2 * 0.10 / ((0.90 - t_cg_pt) + 0.55 * 0.10)
+        sc = (g5_max / g5_pt) ** 2
+        exc_90 = F_REF * (r90['dc66_dimless'] - dc_blk_90) * sc / 1e6
+        pt_beta_ph_ece.append({
+            'd_imp_xi0': d_e, 'N': N_e, 'beta_g': bg_e, 'beta_ph': 0.05,
+            't2_eff': t2_005, 'dC2_over_dC1': dC2_dC1,
+            'dc66_defect_exc_MPa_t0p90': exc_90,
+        })
+        print(f"  beta_ph=0.05, d_imp={d_e:4.1f}, beta_g={bg_e:4.1f}: dC2/dC1={dC2_dC1*100:.2f}%, exc(t=0.90)={exc_90:.5f} MPa")
+
     out['mechanism_I2_coupled_d_g'] = {
         'homog_deg_chiral_rel_err': err_deg,
         'homog_split_checks': split_checks,
@@ -904,9 +1150,16 @@ def main():
         'dislocation_grid_convergence': conv_2comp_N,
         'dislocation_delta_convergence': conv_2comp_delta,
         'dislocation_L_scaling': disl_L_scaling,
+        'dislocation_hrstem_grid_convergence': disl_hrstem_grid_conv,
+        'dislocation_hrstem_direct_mattoni': disl_hrstem_direct_mattoni,
+        'dislocation_hrstem_T_sweep': disl_hrstem_T_sweep,
         'point_defect_catch22': point_defect_table,
+        'point_defect_cusp_max': pt_cusp_table,
+        'point_defect_T_profile': pt_T_profile,
+        'point_defect_pair_breaking_sweep': pt_pair_breaking_sweep,
         'point_defect_grid_convergence': pt_grid_conv,
         'point_defect_sensitivity': pt_sensitivity,
+        'point_defect_beta_ph_ece_check': pt_beta_ph_ece,
     }
 
     # -------------------------------------------------------------------------
@@ -945,9 +1198,10 @@ def main():
               f"w*tau(169MHz)={wt_pe:.3e} -> dc/c={dc_pe_max*1e6:.3e} ppm")
     out['mechanism_I3_granato_lucke'] = gl_checks
 
-    with open('submission/PC-008008/gl_c66_results.json', 'w') as f:
+    out_path = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'gl_c66_results.json')
+    with open(out_path, 'w') as f:
         json.dump(out, f, indent=2)
-    print(f"\nSaved submission/PC-008008/gl_c66_results.json in {time.time()-t0_wall:.1f} s.")
+    print(f"\nSaved {out_path} in {time.time()-t0_wall:.1f} s.")
 
 
 if __name__ == '__main__':

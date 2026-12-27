@@ -4,7 +4,7 @@ Master reproduction script for PC-008008:
   Shear ultrasound c66 jump and muSR TRSB signatures with a single bulk d_{x^2-y^2} gap in Sr2RuO4.
 
 Usage:
-  OMP_NUM_THREADS=2 OPENBLAS_NUM_THREADS=2 python3 submission/PC-008008/run_all.py
+  OMP_NUM_THREADS=2 OPENBLAS_NUM_THREADS=2 python3 run_all.py
 """
 import os
 import subprocess
@@ -34,18 +34,24 @@ def main():
     print("1. Pure B1g + quenched strain upper bound (Mattoni Taylor k6=300K, HR-STEM b=c): "
           f"{gl['mechanism_I1_pure_B1g']['upper_bounds'][2]['dc66_upper_bound_MPa']:.3e} MPa")
     last_disl = gl['mechanism_I2_coupled_d_g']['dislocation_L_scaling'][-1]
-    print(f"2. Dislocation-localized d+ig TRSB halo extrapolated to HR-STEM rho=1e11 m^-2: "
+    dir_mat = gl['mechanism_I2_coupled_d_g']['dislocation_hrstem_direct_mattoni']
+    print(f"2. Dislocation-localized d+ig TRSB halo directly at HR-STEM L={last_disl['L_xi0']:.2f} xi0 (rho=1e11 m^-2): "
           f"{last_disl['dc66_hrstem_MPa_g5_5']:.3e} MPa (g5=5), "
-          f"{last_disl['dc66_hrstem_MPa_g5_Mattoni']:.3e} MPa (Mattoni g5)")
+          f"{last_disl['dc66_hrstem_MPa_g5_Mattoni']:.3e} MPa (Mattoni rescaled), "
+          f"{dir_mat['dc66_MPa_direct_Mattoni']:.3e} MPa (Mattoni direct)")
     pts = gl['mechanism_I2_coupled_d_g']['point_defect_catch22']
-    print(f"3. Point-defect d+ig Catch-22 max defect-excess Delta c66 under Mattoni bound (d_imp=2..20 xi0): "
-          f"{max(p['dc66_defect_exc_MPa_max_Mattoni'] for p in pts):.5f} MPa "
-          f"(total max {max(p['dc66_MPa_max_Mattoni'] for p in pts):.5f} MPa; vs Benhabib 0.0257, Ghosh 1.146 MPa)")
+    cusps = gl['mechanism_I2_coupled_d_g']['point_defect_cusp_max']
+    pbs = gl['mechanism_I2_coupled_d_g']['point_defect_pair_breaking_sweep']
+    print(f"3. Point-defect d+ig Catch-22 defect-excess Delta c66 (beta_ph=0.25, t_cg^eff=0.97, Mattoni bound): "
+          f"max at t=0.90 = {max(p['dc66_defect_exc_MPa_max_Mattoni'] for p in pts):.5f} MPa, "
+          f"max over T (cusp t=0.960) = {max(c['dc66_defect_exc_MPa_max_Mattoni'] for c in cusps):.5f} MPa (Vd=0), "
+          f"pair-breaking Vd=+2 max = {max(p['exc_MPa_at_peak'] for p in pbs):.5f} MPa "
+          f"(vs Benhabib 0.0257, Ghosh 1.146 MPa)")
     xy = ml['module_2A_dipolar_lattice']['spin_anisotropy_results']['xy_ab']['ring_4site']
     print(f"4. Dipolar 4-site apical-O ring (easy-plane ab Ru moments): "
           f"ZF_c/TF_c={xy['ratio_ZF_c_over_TF_c']:.3f}, ZF_ab/TF_c={xy['ratio_ZF_ab_over_TF_c']:.3f} "
           f"(exp 1.4-1.5), ZF_ab/ZF_c={xy['ratio_ZF_ab_over_ZF_c']:.3f} (exp 0.77+/-0.13)")
-    print("5. All JSON outputs verified in submission/PC-008008/.")
+    print("5. All JSON outputs verified.")
 
 if __name__ == "__main__":
     main()

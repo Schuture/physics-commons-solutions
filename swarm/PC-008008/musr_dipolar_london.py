@@ -28,11 +28,12 @@ Covers:
      plus quantitative flux/moment test on Fermin et al. (2504.19361v2) rings.
 
 Run with:
-  OMP_NUM_THREADS=2 OPENBLAS_NUM_THREADS=2 python3 submission/PC-008008/musr_dipolar_london.py
+  OMP_NUM_THREADS=2 OPENBLAS_NUM_THREADS=2 python3 musr_dipolar_london.py
 """
 
 import json
 import math
+import os
 import time
 import numpy as np
 from scipy.optimize import curve_fit
@@ -802,9 +803,10 @@ def main():
     print(f"  Random 800 ppm dilute 1-mu_B moments in ring: N={fr['N_dilute_800ppm_moments_in_ring']:.2e}, "
           f"m_rms={fr['m_rms_random_800ppm_muB']:.2e} mu_B (shortfall: {fr['ratio_req_over_random_rms']:.1f}x!)")
 
-    with open('submission/PC-008008/musr_london_results.json', 'w') as f:
+    out_path = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'musr_london_results.json')
+    with open(out_path, 'w') as f:
         json.dump(out, f, indent=2)
-    print(f"\nSaved submission/PC-008008/musr_london_results.json in {time.time()-t0:.1f} s.")
+    print(f"\nSaved {out_path} in {time.time()-t0:.1f} s.")
 
 
 if __name__ == '__main__':
