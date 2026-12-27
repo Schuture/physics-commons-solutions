@@ -5,7 +5,7 @@ for PC-003243: shear-induced Gardner criticality vs spanning avalanches in
 swap-equilibrated 2D polydisperse hard-disk glasses.
 
 Usage:
-    python3 analyze.py --runs work/PC-003243/runs --out work/PC-003243/analysis
+    python3 analyze.py --runs runs --out analysis
 """
 import argparse
 import glob
@@ -454,8 +454,8 @@ def fss_compare_models(N_arr, y_arr, se_arr, N_holdout=None):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--runs", default="work/PC-003243/runs")
-    ap.add_argument("--out", default="work/PC-003243/analysis")
+    ap.add_argument("--runs", default="runs")
+    ap.add_argument("--out", default="analysis")
     ap.add_argument("--camps", default="A_0820_0820,B_0820_0835,C_0805_0818")
     args = ap.parse_args()
     os.makedirs(args.out, exist_ok=True)

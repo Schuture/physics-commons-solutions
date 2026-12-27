@@ -14,7 +14,7 @@
  *     radial C_ab(r)/C_na(r), cluster-size histogram, and per-sample output.
  *
  * Compile:
- *   gcc -O3 -march=native -Wall -Wextra -o hd_shear hd_shear.c -lm
+ *   gcc -O3 -ffp-contract=off -Wall -Wextra -o hd_shear hd_shear.c -lm
  */
 
 #define _GNU_SOURCE

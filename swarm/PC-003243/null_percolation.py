@@ -104,11 +104,11 @@ def cluster_stats(N, x, y, L, adj, active):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--runs", default="work/PC-003243/runs")
+    ap.add_argument("--runs", default="runs")
     ap.add_argument("--camp", default="A_0820_0820")
     ap.add_argument("--phi", type=float, default=0.820)
     ap.add_argument("--trials", type=int, default=40)
-    ap.add_argument("--out", default="work/PC-003243/analysis/null_percolation.csv")
+    ap.add_argument("--out", default="analysis/null_percolation.csv")
     args = ap.parse_args()
     os.makedirs(os.path.dirname(args.out), exist_ok=True)
     rng = np.random.default_rng(777)

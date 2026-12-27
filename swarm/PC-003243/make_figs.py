@@ -61,9 +61,9 @@ def load_merged_sums(runs_dir, camp):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--runs", default="work/PC-003243/runs")
-    ap.add_argument("--analysis", default="work/PC-003243/analysis")
-    ap.add_argument("--out", default="work/PC-003243/figs")
+    ap.add_argument("--runs", default="runs")
+    ap.add_argument("--analysis", default="analysis")
+    ap.add_argument("--out", default="figs")
     args = ap.parse_args()
     os.makedirs(args.out, exist_ok=True)
 

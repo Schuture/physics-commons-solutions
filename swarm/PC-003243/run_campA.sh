@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 set -euo pipefail
 export OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 NUMBA_NUM_THREADS=1
-BIN=./work/PC-003243/hd_shear
-OUT=./work/PC-003243/runs
+BIN="${BIN:-./hd_shear}"
+OUT="${OUT:-./runs}"
 mkdir -p "$OUT"
 
 run_one() {

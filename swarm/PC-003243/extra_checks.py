@@ -7,6 +7,10 @@ extra_checks.py - Reproduces all auxiliary checks quoted in solution.md:
   4. Real-space correlation lengths xi_AB(gamma), xi_na(gamma) at N=1024, 2048
   5. Normalized cluster-size density n(s) collapse + power-law-cutoff fit
   6. smax_010(N) power-law vs log(N) test and |Psi_6| ~ N^{-1/2} exponent
+  7. Bessel-corrected (ddof=1) chib_ub_max and P_span(0.10/0.15) audit
+  8. Fixed-strain bootstrap power-law fits (N=64..1024, holdout N=2048)
+  9. Yielding-only Campaign B gamma_Y WLS fit (N=512, 1024, 2048)
+ 10. Real-space correlation length xi cutoff sensitivity (C > 0.01, 0.015, 0.03)
 """
 import argparse
 import glob
@@ -151,6 +155,108 @@ def main():
         Ns = np.array(Ns)[order]; ps = np.array(ps)[order]
         b, _ = np.polyfit(np.log(Ns), np.log(ps), 1)
         print(f"  |Psi_6| {camp}: Ns={Ns.tolist()} psi6={np.round(ps,4).tolist()} slope={b:.3f} (disorder=-0.500)")
+
+    print("\n=== 7. BESSEL-CORRECTED (ddof=1) chib_ub_max AND P_span(0.10 / 0.15) AUDIT ===")
+    for camp, Ns in [("A_0820_0820", [64, 128, 256, 512, 1024, 2048]),
+                     ("B_0820_0835", [64, 128, 256, 512, 1024, 2048]),
+                     ("C_0805_0818", [64, 128, 256, 512])]:
+        chib_ub, ps10_max, ps15_max, ps10_056 = [], [], [], []
+        for N in Ns:
+            fs = glob.glob(os.path.join(R, f"{camp}_N{N}_*.sum"))
+            if not fs:
+                continue
+            hdr = open(fs[0]).readline()
+            ns = int(re.search(r"n_samples=(\d+)", hdr).group(1))
+            df = pd.read_csv(fs[0], sep=r"\s+", comment="#")
+            chib_ub.append(round(float(df["chi_bar"].max() * ns / max(ns - 1, 1)), 2))
+            ps10_max.append(round(float(df["pspan_010"].max()), 4))
+            ps15_max.append(round(float(df["pspan_015"].max()), 4))
+            sub056 = df[np.isclose(df["gamma"], 0.056)]
+            ps10_056.append(round(float(sub056["pspan_010"].iloc[0]), 4) if len(sub056) else np.nan)
+        print(f"  {camp}: chib_ub_max={chib_ub}")
+        print(f"    pspan_010_max={ps10_max} | pspan_010(g=0.056)={ps10_056} | pspan_015_max={ps15_max}")
+
+    print("\n=== 8. FIXED-STRAIN BOOTSTRAP POWER-LAW FITS (N=64..1024, holdout N=2048) ===")
+    for camp, gs in [("A_0820_0820", [0.056, 0.080, 0.112]),
+                     ("B_0820_0835", [0.048, 0.088, 0.120])]:
+        print(f"-- {camp} --")
+        Ns_all = [64, 128, 256, 512, 1024, 2048]
+        for g in gs:
+            chi_v, chi_se, chit_v, chit_se = [], [], [], []
+            for N in Ns_all:
+                sf = glob.glob(os.path.join(R, f"{camp}_N{N}_*.sum"))[0]
+                pf = sf[:-4] + ".pairs"
+                df = pd.read_csv(sf, sep=r"\s+", comment="#")
+                dp = pd.read_csv(pf, sep=r"\s+")
+                row = df[np.isclose(df["gamma"], g)].iloc[0]
+                ig = int(row["ig"])
+                c_pt = float(row["chi_ab"])
+                ct_pt = float(row["chi_tilde"])
+                subp = dp[dp["ig"] == ig]
+                sids = sorted(subp["sample"].unique())
+                ns = len(sids)
+                by_s = [subp[subp["sample"] == sid]["Dab"].values for sid in sids]
+                allp = np.concatenate(by_s)
+                c0 = N * np.var(allp) / c_pt if c_pt > 1e-12 else 1e-30
+                rng = np.random.default_rng(123 + N)
+                bc, bct = [], []
+                for _ in range(1000):
+                    idx = rng.integers(0, ns, size=ns)
+                    pb = [by_s[k] for k in idx]
+                    ap = np.concatenate(pb)
+                    sm = np.array([x.mean() for x in pb])
+                    mu = ap.mean()
+                    v2 = np.mean((ap - mu) ** 2)
+                    vs = np.mean((sm - mu) ** 2)
+                    bc.append(N * v2 / c0 if c0 > 1e-29 else 0.0)
+                    bct.append(N * max(v2 - vs, 0.0) / c0 if c0 > 1e-29 else 0.0)
+                chi_v.append(c_pt); chi_se.append(float(np.std(bc, ddof=1)))
+                chit_v.append(ct_pt); chit_se.append(float(np.std(bct, ddof=1)))
+            Nf = np.array(Ns_all[:5], dtype=float)
+            p_c, cov_c = curve_fit(lambda x, A, a: A * (x ** a), Nf, chi_v[:5], p0=[1.0, 0.1], sigma=chi_se[:5], absolute_sigma=True, maxfev=10000)
+            p_ct, cov_ct = curve_fit(lambda x, A, a: A * (x ** a), Nf, chit_v[:5], p0=[1.0, 0.1], sigma=chit_se[:5], absolute_sigma=True, maxfev=10000)
+            print(f"  g={g:.3f}: chi_ab alpha={p_c[1]:+.3f}+/-{np.sqrt(cov_c[1,1]):.3f} (N2048={chi_v[5]:.2f}+/-{chi_se[5]:.2f})"
+                  f" | chi_tilde alpha={p_ct[1]:+.3f}+/-{np.sqrt(cov_ct[1,1]):.3f} (N2048={chit_v[5]:.2f}+/-{chit_se[5]:.2f})")
+
+    print("\n=== 9. YIELDING-ONLY CAMPAIGN B gamma_Y WLS FIT (N=512, 1024, 2048) ===")
+    import analyze as an
+    merged_B = an.load_campaign(R, "B_0820_0835")
+    Ns_y, gY_y, gY_se_y = [], [], []
+    for N in [512, 1024, 2048]:
+        if N in merged_B:
+            m = an.bootstrap_metrics(merged_B[N], N, n_boot=1000, seed=42 + N)
+            Ns_y.append(N); gY_y.append(m["gamma_Y"]); gY_se_y.append(m["gamma_Y_se"])
+    if len(Ns_y) >= 3:
+        p_y, cov_y = curve_fit(lambda x, A, a: A * (x ** a), np.array(Ns_y, dtype=float), np.array(gY_y),
+                               p0=[0.5, -0.2], sigma=np.array(gY_se_y), absolute_sigma=True, maxfev=10000)
+        print(f"  B yielding-only N={Ns_y}: gamma_Y={[round(v,4) for v in gY_y]} SE={[round(v,4) for v in gY_se_y]}")
+        print(f"  WLS power-law slope: alpha={p_y[1]:+.3f}+/-{np.sqrt(cov_y[1,1]):.3f}")
+
+    print("\n=== 10. CORRELATION LENGTH xi CUTOFF SENSITIVITY (C > 0.01, 0.015, 0.03) ===")
+    for camp in ["A_0820_0820", "B_0820_0835"]:
+        for N in [1024, 2048]:
+            fs = glob.glob(os.path.join(R, f"{camp}_N{N}_*.corr"))
+            if not fs:
+                continue
+            dc = pd.read_csv(fs[0], sep=r"\s+")
+            parts = []
+            for thr in [0.01, 0.015, 0.03]:
+                xab, xna = [], []
+                for ig, sub in dc.groupby("ig"):
+                    if ig == 0:
+                        continue
+                    r = sub["r"].values
+                    for col, lst in [("C_ab", xab), ("C_na", xna)]:
+                        c = sub[col].values
+                        m = (r >= 1.0) & (c > thr)
+                        if m.sum() >= 3:
+                            sl = np.polyfit(r[m], np.log(c[m]), 1)[0]
+                            if sl < -1e-4:
+                                lst.append(float(-1.0 / sl))
+                ab_rng = f"{min(xab):.2f}-{max(xab):.2f}" if xab else "nan"
+                na_rng = f"{min(xna):.2f}-{max(xna):.2f}" if xna else "nan"
+                parts.append(f"C>{thr}: xi_ab={ab_rng}, xi_na={na_rng}")
+            print(f"  {camp} N={N}: " + " | ".join(parts))
 
 
 if __name__ == "__main__":
