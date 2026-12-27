@@ -27,27 +27,48 @@ def make_epm_figs(epm_data_dir, epm_out_dir, fig_dir):
 
     fig, axes = plt.subplots(2, 2, figsize=(10.5, 7.6))
 
-    # (a) Individual-specimen CV R^2 vs l0 at N=128 (Gaussian)
+    # (a) Individual-specimen CV R^2 vs l0 at N=128 (Gaussian) + independent post-yield replay
     ax = axes[0, 0]
     sub = fdf[(fdf.N == 128) & (fdf.dist == 'Gauss')]
+    rep_path = os.path.join(epm_out_dir, 'epm_replay_forecast.csv')
+    if os.path.exists(rep_path):
+        rdf = pd.read_csv(rep_path)
+        rg = rdf[(rdf.N == 128) & (rdf.dist == 'Gauss')].sort_values('l0')
+        if len(rg) > 0:
+            yr = np.maximum(rg.r2_rerun.values, -0.15)
+            ax.plot(rg.l0, yr, marker='*', ms=7, ls='-', color='#111111', lw=2.0,
+                    label='Indep. post-yield replay')
+            ax.fill_between(rg.l0, np.maximum(rg.r2_rerun_lo, -0.15),
+                            np.minimum(rg.r2_rerun_hi, 1.02), color='#111111', alpha=0.10)
+    nuc_path = os.path.join(epm_out_dir, 'epm_unloaded_nuclei_forecast.csv')
+    if os.path.exists(nuc_path):
+        ndf = pd.read_csv(nuc_path)
+        ng = ndf[ndf.model == 'g2d_span'].sort_values('l0')
+        if len(ng) > 0:
+            yn = np.maximum(ng.r2.values, -0.15)
+            ax.plot(ng.l0, yn, marker='h', ms=5, ls='--', color='#17becf', lw=1.7,
+                    label='Unloaded 2D Eshelby nuc.')
+            ax.fill_between(ng.l0, np.maximum(ng.r2_lo, -0.15),
+                            np.minimum(ng.r2_hi, 1.02), color='#17becf', alpha=0.14)
     for m, lab, col, mk in [
         ('x1_weakest', 'Weakest site $x_{(1)}$', '#1f77b4', 'o'),
         ('min_w2', 'Min pair gap $w=2$', '#ff7f0e', 's'),
-        ('min_w4', 'Min quad gap $w=4$', '#2ca02c', '^'),
+        ('min_line', 'Min line ($\\equiv$ mean)', '#2ca02c', '^'),
         ('all_unloaded_ridge', 'All unloaded (Ridge)', '#9467bd', 'D'),
-        ('early_g1+0.01', 'Early $\\gamma_1+0.01$ (cond.)', '#d62728', 'v'),
+        ('early_g1+0.01', 'Early $\\gamma_1+0.01$', '#d62728', 'v'),
+        ('early_g1+0.05', 'Early $\\gamma_1+0.05$', '#8c564b', 'P'),
     ]:
         s = sub[sub.model == m].sort_values('l0')
         if len(s) == 0: continue
         y = np.maximum(s.r2.values, -0.15)
-        ax.plot(s.l0, y, marker=mk, label=lab, color=col, lw=1.6)
-        ax.fill_between(s.l0, np.maximum(s.r2_lo, -0.15), np.minimum(s.r2_hi, 1.02), color=col, alpha=0.14)
+        ax.plot(s.l0, y, marker=mk, label=lab, color=col, lw=1.35, ms=4.2)
+        ax.fill_between(s.l0, np.maximum(s.r2_lo, -0.15), np.minimum(s.r2_hi, 1.02), color=col, alpha=0.11)
     ax.axhline(0, color='k', ls='--', lw=0.8)
     ax.set_xlabel('Annealing disorder $l_0$')
-    ax.set_ylabel('Held-out 5-fold CV $R^2$ (clipped at $-0.15$)')
-    ax.set_title('(a) 2D EPM ($N=128$): Forecast Collapse')
+    ax.set_ylabel('Out-of-sample / replay $R^2$ (clipped at $-0.15$)')
+    ax.set_title('(a) 2D EPM ($N=128$): Tested Models vs. Field Replay')
     ax.set_ylim(-0.17, 1.05)
-    ax.legend(loc='upper right')
+    ax.legend(loc='upper right', bbox_to_anchor=(0.99, 0.99), fontsize=6.1, framealpha=0.92, ncol=1)
 
     # (b) Non-monotonic std(gam_f) & f_1st vs l0
     ax = axes[0, 1]
