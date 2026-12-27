@@ -109,13 +109,14 @@ def make_adaptive_eval_grid(m_min=3.8693, m_max=3.9035):
 
 
 class UnbinnedFitContext:
-    """Fast extended weighted unbinned maximum-likelihood + 57-bin chi2 evaluator for LHCb Fig 1."""
-    def __init__(self, m_ev, w_ev, d57, res_scale=1.05, bg_order=2):
+    """Fast extended weighted unbinned ML + true binned refit evaluator for LHCb Fig 1."""
+    def __init__(self, m_ev, w_ev, d57, res_scale=1.05, bg_order=2, bg3_order=-1):
         self.m_ev = m_ev
         self.w_ev = w_ev
         self.d57 = d57
         self.res_scale = res_scale
         self.bg_order = bg_order
+        self.bg3_order = bg3_order
         self.sW_glob = float(np.sum(w_ev) / np.sum(w_ev ** 2))
         self.m_min = 3.871
         self.m_max = 3.900
@@ -123,15 +124,95 @@ class UnbinnedFitContext:
         self.m_fine = make_adaptive_eval_grid()
         self.W_norm = tc.make_conv_matrix(self.m_fine, self.m_norm, scale=res_scale)
         self.W_b57 = tc.make_conv_matrix(self.m_fine, d57["x"], scale=res_scale)
-        self.bg_ev = tc.build_lhcb_bg_templates(m_ev, order=bg_order, res_scale=res_scale, m_min=self.m_min, m_max=self.m_max)
-        self.bg_norm = tc.build_lhcb_bg_templates(self.m_norm, order=bg_order, res_scale=res_scale, m_min=self.m_min, m_max=self.m_max)
-        self.bg_b57 = tc.build_lhcb_bg_templates(d57["x"], order=bg_order, res_scale=res_scale, m_min=self.m_min, m_max=self.m_max)
+        self.bg_ev = tc.build_lhcb_bg_templates(m_ev, order=bg_order, res_scale=res_scale, m_min=self.m_min, m_max=self.m_max, bg3_order=bg3_order)
+        self.bg_norm = tc.build_lhcb_bg_templates(self.m_norm, order=bg_order, res_scale=res_scale, m_min=self.m_min, m_max=self.m_max, bg3_order=bg3_order)
+        self.bg_b57 = tc.build_lhcb_bg_templates(d57["x"], order=bg_order, res_scale=res_scale, m_min=self.m_min, m_max=self.m_max, bg3_order=bg3_order)
         self.bw57 = d57["xhi"] - d57["xlo"]
-        # Pre-normalize each Bernstein background basis template to unit integral on [m_min, m_max]
-        # so the extended NLL is globally convex in the non-negative template yields a = (a_s, a_0, ..., a_n) >= 0!
-        self.bg_norms = np.array([float(np.trapezoid(self.bg_norm[k], self.m_norm)) for k in range(bg_order + 1)])
+        n_bg = self.bg_norm.shape[0]
+        # Pre-normalize each background basis template to unit integral on [m_min, m_max]
+        # so the extended NLL is globally convex in the non-negative template yields a = (N_s, a_0, ..., a_k) >= 0!
+        self.bg_norms = np.array([float(np.trapezoid(self.bg_norm[k], self.m_norm)) for k in range(n_bg)])
         self.bg_ev_unit = self.bg_ev / self.bg_norms[:, None]
         self.bg_b57_unit = self.bg_b57 / self.bg_norms[:, None]
+
+        # Full 58-bin (including omitted empty bin [3.8715, 3.8720)) & 5-pt Gauss-Legendre bin-integrated matrices
+        edges58 = np.linspace(self.m_min, self.m_max, 59)
+        self.d58 = tc.rebin_unbinned(m_ev, w_ev, edges58, drop_empty=False)
+        self.bw58 = self.d58["xhi"] - self.d58["xlo"]
+        self.W_b58 = tc.make_conv_matrix(self.m_fine, self.d58["x"], scale=res_scale)
+        xg5, wg5 = np.polynomial.legendre.leggauss(5)
+        self.W_b57_int = np.zeros((len(d57["x"]), len(self.m_fine)))
+        self.bg_b57_int_unit = np.zeros((n_bg, len(d57["x"])))
+        for b in range(len(d57["x"])):
+            pts = 0.5 * self.bw57[b] * xg5 + d57["x"][b]
+            wts = 0.5 * self.bw57[b] * wg5
+            self.W_b57_int[b] = wts @ tc.make_conv_matrix(self.m_fine, pts, scale=res_scale)
+            bt = tc.build_lhcb_bg_templates(pts, order=bg_order, res_scale=res_scale, m_min=self.m_min, m_max=self.m_max, bg3_order=bg3_order) / self.bg_norms[:, None]
+            self.bg_b57_int_unit[:, b] = bt @ wts
+        self.W_b58_int = np.zeros((len(self.d58["x"]), len(self.m_fine)))
+        self.bg_b58_int_unit = np.zeros((n_bg, len(self.d58["x"])))
+        for b in range(len(self.d58["x"])):
+            pts = 0.5 * self.bw58[b] * xg5 + self.d58["x"][b]
+            wts = 0.5 * self.bw58[b] * wg5
+            self.W_b58_int[b] = wts @ tc.make_conv_matrix(self.m_fine, pts, scale=res_scale)
+            bt = tc.build_lhcb_bg_templates(pts, order=bg_order, res_scale=res_scale, m_min=self.m_min, m_max=self.m_max, bg3_order=bg3_order) / self.bg_norms[:, None]
+            self.bg_b58_int_unit[:, b] = bt @ wts
+
+    def fit_binned_neyman_57(self, y_raw_fine, bin_int=False):
+        """True NNLS fit of (N_s, a_bg) >= 0 minimizing Neyman chi2_57 on LHCb Fig 1."""
+        fs_norm = self.W_norm @ y_raw_fine
+        norm_s = float(np.trapezoid(fs_norm, self.m_norm))
+        if norm_s <= 0 or not np.isfinite(norm_s):
+            return 1e12, {}
+        if bin_int:
+            fs_b = (self.W_b57_int @ y_raw_fine) / norm_s
+            B = np.vstack([fs_b[None, :], self.bg_b57_int_unit])
+        else:
+            fs_b = self.bw57 * (self.W_b57 @ y_raw_fine) / norm_s
+            B = np.vstack([fs_b[None, :], self.bw57[None, :] * self.bg_b57_unit])
+        X = (B / self.d57["err"][None, :]).T
+        a_opt, rnorm = optimize.nnls(X, self.d57["y"] / self.d57["err"])
+        return float(rnorm ** 2), {"Ns": float(a_opt[0]), "Nb": float(np.sum(a_opt[1:])), "a_bg": a_opt[1:].tolist()}
+
+    def fit_binned_scaled_poisson_58(self, y_raw_fine, mode="global_sW"):
+        """
+        True extended binned scaled-Poisson likelihood fit of (N_s, a_bg) >= 0 across all 58 bins
+        in [3.871, 3.900] GeV (including the empty bin [3.8715, 3.8720) omitted from the 57-bin CSV).
+        Modes: 'global_sW' (exact weighted extended, preserving y_3 = -0.397),
+               'global_sW_clamp0' (clamping y < 0 to 0),
+               'bohm_zech' (per-bin effective scale s_b = y_b / err_b^2 for y_b > 0, Bohm & Zech 1309.1287).
+        """
+        fs_norm = self.W_norm @ y_raw_fine
+        norm_s = float(np.trapezoid(fs_norm, self.m_norm))
+        if norm_s <= 0 or not np.isfinite(norm_s):
+            return 1e12, {}
+        fs_b = (self.W_b58_int @ y_raw_fine) / norm_s
+        B = np.vstack([fs_b[None, :], self.bg_b58_int_unit])
+        y = self.d58["y"]
+        err = self.d58["err"]
+        if mode == "global_sW":
+            s_vec = np.full_like(y, self.sW_glob)
+            y_use = y
+        elif mode == "global_sW_clamp0":
+            s_vec = np.full_like(y, self.sW_glob)
+            y_use = np.maximum(y, 0.0)
+        elif mode == "bohm_zech":
+            s_vec = np.where((y > 0) & (err > 0), y / np.maximum(err ** 2, 1e-12), self.sW_glob)
+            y_use = np.maximum(y, 0.0)
+        else:
+            raise ValueError(mode)
+        n_par = B.shape[0]
+        a0 = np.full(n_par, 239.0 / (n_par - 1), dtype=np.float64)
+        a0[0] = 185.0
+        def fg(a):
+            mu = a @ B
+            if np.any(mu <= 1e-30):
+                return 1e12, np.zeros_like(a)
+            return float(2.0 * np.sum(s_vec * (mu - y_use * np.log(mu)))), 2.0 * (B @ (s_vec * (1.0 - y_use / mu)))
+        res = optimize.minimize(fg, a0, method="L-BFGS-B", jac=True, bounds=[(1e-8, 600.0)] * n_par,
+                                options={"ftol": 1e-13, "gtol": 1e-10, "maxiter": 300})
+        a_opt = res.x
+        return float(res.fun), {"Ns": float(a_opt[0]), "Nb": float(np.sum(a_opt[1:])), "a_bg": a_opt[1:].tolist()}
 
     def fit_signal_profile(self, y_raw_fine):
         """
@@ -272,10 +353,23 @@ def run_all():
     _gs = np.array([r["g_GeV"] for r in b1a_scan])
     _d2s = np.array([r["d2nll_sW"] for r in b1a_scan])
     _p_g = interpolate.PchipInterpolator(_d2s, _gs)
+    # Cross-check LHCb 2109.01056 Eq. (2) 3-body background B'_20 systematic limit on |g|
+    ctx_b20_ubw = UnbinnedFitContext(m_ev, w_ev, d57, res_scale=1.05, bg_order=2, bg3_order=0)
+    _nlls_b20 = []
+    for gv in [50.0, 10.0, 7.7, 6.2, 5.1, 4.3, 3.0]:
+        _r = optimize.minimize_scalar(
+            lambda d: ctx_b20_ubw.fit_signal_profile(ubw.profile_d0d0pip(ctx_b20_ubw.m_fine, d, gv))[0],
+            bounds=(-0.0008, -0.00005), method="bounded", options={"xatol": 2e-6}
+        )
+        _nlls_b20.append(float(_r.fun))
+    _d2_b20 = 2.0 * sW_glob * (np.array(_nlls_b20) - _nlls_b20[0])
+    _p_g_b20 = interpolate.PchipInterpolator(_d2_b20, _gs)
     results["benchmark_1A_lhcb_ubw"] = {
         "baseline": b1a_base, "scan": b1a_scan,
         "g_min_stat_90CL_GeV": float(_p_g(2.7055)),
         "g_min_stat_95CL_GeV": float(_p_g(3.8415)),
+        "g_min_Bp20_90CL_GeV": float(_p_g_b20(2.7055)),
+        "g_min_Bp20_95CL_GeV": float(_p_g_b20(3.8415)),
     }
     print(f"  1A LHCb UBW: dm_U={b1a_base['dm_U_keV']:.1f} keV, Ns={b1a_base['Ns']:.1f}, Gamma={b1a_base['Gamma_pole_keV']:.1f} keV, a={b1a_base['a_re_fm']:.2f}+{b1a_base['a_im_fm']:.2f}i fm, c57={b1a_base['chi2_57']:.2f}, |g|_stat>{float(_p_g(2.7055)):.2f} ({float(_p_g(3.8415)):.2f}) GeV")
 
@@ -556,12 +650,12 @@ def run_all():
     fw_cache = {}
     ctx_cache = {}
 
-    def run_profile_scan(Lambda=0.5, reg="sharp", res_scale=1.05, bg_order=2,
+    def run_profile_scan(Lambda=0.5, reg="sharp", res_scale=1.05, bg_order=2, bg3_order=-1,
                          a1_fm=-0.5, include_ope=True, include_D=True,
                          delta_m4q_mev=50.0, free_c4=False, N_gl=96, detailed=False):
-        ck = (res_scale, bg_order)
+        ck = (res_scale, bg_order, bg3_order)
         if ck not in ctx_cache:
-            ctx_cache[ck] = UnbinnedFitContext(m_ev, w_ev, d57, res_scale=res_scale, bg_order=bg_order)
+            ctx_cache[ck] = UnbinnedFitContext(m_ev, w_ev, d57, res_scale=res_scale, bg_order=bg_order, bg3_order=bg3_order)
         ctx = ctx_cache[ck]
         fk = (Lambda, reg, include_ope, include_D, N_gl)
         if fk not in fw_cache:
@@ -652,6 +746,39 @@ def run_all():
             if detailed:
                 y4a, y4b = fw.predict_dd_spectra(d4a["x"][:16], d4b["x"][:16], C0=c0_opt, C1=c1, g0=g0v, m4q=m4q, c4=c4_opt)
                 row["chi2_4a"], row["chi2_4b"] = evaluate_dd_chi2(y4a, y4b, d4a, d4b, 16, 16)
+                # Real binned profile refits (optimizing C_0 AND yields directly to each binned statistic!)
+                c0_c_bin = c0_mol + (g0v * g0v) / d0_ref if lamZ > 0 else c0_mol
+                c0_n57, chi2_n57 = optimize_c0_two_stage(
+                    lambda c0: ctx.fit_binned_neyman_57(fw.eval_lineshape_fast(M_f, M0_f, H_f, C0=c0, C1=c1, g0=g0v, m4q=m4q), bin_int=False)[0],
+                    c0_c_bin, 1.5
+                )
+                _, info_n57 = ctx.fit_binned_neyman_57(fw.eval_lineshape_fast(M_f, M0_f, H_f, C0=c0_n57, C1=c1, g0=g0v, m4q=m4q), bin_int=False)
+                mp_n57, _ = sol.find_pole(c0_n57, C1=c1, g0=g0v, m4q=m4q, init_dE=-360e-6, init_im=-15e-6)
+                st_n57 = sol.pole_structure_and_compositeness(mp_n57, c0_n57, C1=c1, g0=g0v, m4q=m4q)
+                c0_n57i, chi2_n57i = optimize_c0_two_stage(
+                    lambda c0: ctx.fit_binned_neyman_57(fw.eval_lineshape_fast(M_f, M0_f, H_f, C0=c0, C1=c1, g0=g0v, m4q=m4q), bin_int=True)[0],
+                    c0_c_bin, 1.5
+                )
+                c0_p58, nll_p58 = optimize_c0_two_stage(
+                    lambda c0: ctx.fit_binned_scaled_poisson_58(fw.eval_lineshape_fast(M_f, M0_f, H_f, C0=c0, C1=c1, g0=g0v, m4q=m4q), mode="global_sW")[0],
+                    c0_c_bin, 1.5
+                )
+                c0_p58c, nll_p58c = optimize_c0_two_stage(
+                    lambda c0: ctx.fit_binned_scaled_poisson_58(fw.eval_lineshape_fast(M_f, M0_f, H_f, C0=c0, C1=c1, g0=g0v, m4q=m4q), mode="global_sW_clamp0")[0],
+                    c0_c_bin, 1.5
+                )
+                c0_bz, nll_bz = optimize_c0_two_stage(
+                    lambda c0: ctx.fit_binned_scaled_poisson_58(fw.eval_lineshape_fast(M_f, M0_f, H_f, C0=c0, C1=c1, g0=g0v, m4q=m4q), mode="bohm_zech")[0],
+                    c0_c_bin, 1.5
+                )
+                row["chi2_57_refit"] = chi2_n57
+                row["Z_bare_n57"] = st_n57["Z_bare"].real
+                row["Ns_n57"] = info_n57["Ns"]
+                row["Nb_n57"] = info_n57["Nb"]
+                row["chi2_57_refit_int"] = chi2_n57i
+                row["poiss58_sW_refit"] = nll_p58
+                row["poiss58_c0_refit"] = nll_p58c
+                row["poiss58_bz_refit"] = nll_bz
             scan_rows.append(row)
 
         min_nll = min(r["nll_w"] for r in scan_rows)
@@ -660,6 +787,17 @@ def run_all():
             r["d2nll_sW"] = 2.0 * (r["nll_w"] - min_nll) * ctx.sW_glob
             r["d2nll_raw"] = 2.0 * (r["nll_w"] - min_nll)
             r["dchi2_57"] = r["chi2_57"] - min_c57
+        if detailed:
+            for k_raw, k_del in [
+                ("chi2_57_refit", "dchi2_57_refit"),
+                ("chi2_57_refit_int", "dchi2_57_refit_int"),
+                ("poiss58_sW_refit", "dpoiss58_sW_refit"),
+                ("poiss58_c0_refit", "dpoiss58_c0_refit"),
+                ("poiss58_bz_refit", "dpoiss58_bz_refit"),
+            ]:
+                m_v = min(r[k_raw] for r in scan_rows)
+                for r in scan_rows:
+                    r[k_del] = r[k_raw] - m_v
 
         def interp_bound(key_obs, key_stat, thresh):
             xs = np.array([r[key_stat] for r in scan_rows])
@@ -677,11 +815,21 @@ def run_all():
             return float(pchip(thresh))
 
         bounds_cl = {}
-        for stat_name, stat_key in [("sPlot_scaled", "d2nll_sW"), ("raw_unscaled", "d2nll_raw"), ("binned_57", "dchi2_57")]:
+        stat_pairs = [("sPlot_scaled", "d2nll_sW"), ("raw_unscaled", "d2nll_raw"), ("binned_57_unb_pars", "dchi2_57")]
+        if detailed:
+            stat_pairs.extend([
+                ("binned_neyman57_refit", "dchi2_57_refit"),
+                ("binned_neyman57_int_refit", "dchi2_57_refit_int"),
+                ("binned_poiss58_sW_refit", "dpoiss58_sW_refit"),
+                ("binned_poiss58_c0_refit", "dpoiss58_c0_refit"),
+                ("binned_bohmzech58_refit", "dpoiss58_bz_refit"),
+            ])
+        for stat_name, stat_key in stat_pairs:
             bounds_cl[stat_name] = {}
+            z_obs = "Z_bare_n57" if (detailed and "neyman57" in stat_name) else "Z_bare"
             for cl_lbl, thr in [("68CL", 1.0), ("90CL", 2.7055), ("95CL", 3.8415)]:
                 bounds_cl[stat_name][cl_lbl] = {
-                    "Z_bare_max": interp_bound("Z_bare", stat_key, thr),
+                    "Z_bare_max": interp_bound(z_obs, stat_key, thr),
                     "Z_res_max": interp_bound("Z_res", stat_key, thr),
                     "Z_BH_1MeV_max": interp_bound("Z_BH_1.0MeV", stat_key, thr),
                     "Z_W_sub_max": interp_bound("Z_W_sub", stat_key, thr),
@@ -690,7 +838,7 @@ def run_all():
                     "neg_r0_max_fm": interp_bound("r0_fm", stat_key, thr),
                 }
         return {
-            "config": {"Lambda": Lambda, "reg": reg, "res_scale": res_scale, "bg_order": bg_order,
+            "config": {"Lambda": Lambda, "reg": reg, "res_scale": res_scale, "bg_order": bg_order, "bg3_order": bg3_order,
                        "a1_fm": a1_fm, "C1": c1, "include_ope": include_ope, "include_D": include_D,
                        "delta_m4q_mev": delta_m4q_mev, "free_c4": free_c4, "N_GL": N_gl},
             "mol_baseline": {"C0": c0_mol, "nll_w": nll_mol, "chi2_57": chi2_57_mol, "Ns": info_mol["Ns"],
@@ -751,8 +899,10 @@ def run_all():
         ("Regulator Dipole Lam=1.0",          dict(Lambda=1.0, reg="dipole",   res_scale=1.05, bg_order=2, a1_fm=-0.5, include_ope=True,  include_D=True,  delta_m4q_mev=50.0,  free_c4=False, N_gl=64)),
         ("Resolution scale 1.00",             dict(Lambda=0.5, reg="sharp",    res_scale=1.00, bg_order=2, a1_fm=-0.5, include_ope=True,  include_D=True,  delta_m4q_mev=50.0,  free_c4=False, N_gl=64)),
         ("Resolution scale 1.10",             dict(Lambda=0.5, reg="sharp",    res_scale=1.10, bg_order=2, a1_fm=-0.5, include_ope=True,  include_D=True,  delta_m4q_mev=50.0,  free_c4=False, N_gl=64)),
-        ("Background order n=1",              dict(Lambda=0.5, reg="sharp",    res_scale=1.05, bg_order=1, a1_fm=-0.5, include_ope=True,  include_D=True,  delta_m4q_mev=50.0,  free_c4=False, N_gl=64)),
-        ("Background order n=3",              dict(Lambda=0.5, reg="sharp",    res_scale=1.05, bg_order=3, a1_fm=-0.5, include_ope=True,  include_D=True,  delta_m4q_mev=50.0,  free_c4=False, N_gl=64)),
+        ("Background order n=1",              dict(Lambda=0.5, reg="sharp",    res_scale=1.05, bg_order=1, bg3_order=-1, a1_fm=-0.5, include_ope=True,  include_D=True,  delta_m4q_mev=50.0,  free_c4=False, N_gl=64)),
+        ("Background order n=3",              dict(Lambda=0.5, reg="sharp",    res_scale=1.05, bg_order=3, bg3_order=-1, a1_fm=-0.5, include_ope=True,  include_D=True,  delta_m4q_mev=50.0,  free_c4=False, N_gl=64)),
+        ("Background B'_20 (+3-body Phi)",    dict(Lambda=0.5, reg="sharp",    res_scale=1.05, bg_order=2, bg3_order=0,  a1_fm=-0.5, include_ope=True,  include_D=True,  delta_m4q_mev=50.0,  free_c4=False, N_gl=64)),
+        ("Background B'_21 (+3-body Phi*P1)", dict(Lambda=0.5, reg="sharp",    res_scale=1.05, bg_order=2, bg3_order=1,  a1_fm=-0.5, include_ope=True,  include_D=True,  delta_m4q_mev=50.0,  free_c4=False, N_gl=64)),
         ("Lattice I=1 a0=0.0 fm",             dict(Lambda=0.5, reg="sharp",    res_scale=1.05, bg_order=2, a1_fm=0.0,  include_ope=True,  include_D=True,  delta_m4q_mev=50.0,  free_c4=False, N_gl=64)),
         ("Lattice I=1 a0=-1.0 fm",            dict(Lambda=0.5, reg="sharp",    res_scale=1.05, bg_order=2, a1_fm=-1.0, include_ope=True,  include_D=True,  delta_m4q_mev=50.0,  free_c4=False, N_gl=64)),
         ("Bare mass dm4q=+5 MeV",             dict(Lambda=0.5, reg="sharp",    res_scale=1.05, bg_order=2, a1_fm=-0.5, include_ope=True,  include_D=True,  delta_m4q_mev=5.0,   free_c4=False, N_gl=64)),

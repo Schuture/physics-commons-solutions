@@ -149,6 +149,25 @@ def two_body_phase_space(m, m1=MCS, m2=M0):
     return np.where(m > (m1 + m2), np.sqrt(np.maximum(lam, 0.0)) / (2.0 * s), 0.0)
 
 
+def three_body_phase_space(m, m1=M0, m2=M0, m3=MPIP):
+    """Exact relativistic 3-body phase space Phi_{D0 D0 pi+}(m) (arXiv:2109.01056 Eq. 2)."""
+    m = np.asarray(m, dtype=np.float64)
+    xg, wg = np.polynomial.legendre.leggauss(16)
+    out = np.zeros_like(m)
+    mth = m1 + m2 + m3
+    for i, mv in enumerate(m):
+        if mv <= mth + 1e-10:
+            continue
+        s = mv * mv
+        lo, hi = (m1 + m2) ** 2, (mv - m3) ** 2
+        s12 = 0.5 * (hi - lo) * xg + 0.5 * (hi + lo)
+        w12 = 0.5 * (hi - lo) * wg
+        l1 = np.maximum((s - (np.sqrt(s12) + m3) ** 2) * (s - (np.sqrt(s12) - m3) ** 2), 0.0)
+        l2 = np.maximum((s12 - (m1 + m2) ** 2) * (s12 - (m1 - m2) ** 2), 0.0)
+        out[i] = float(np.sum(w12 * np.sqrt(l1 * l2) / (s * s12)))
+    return out
+
+
 def bernstein_basis(m, order, m_min=3.871, m_max=3.900):
     """Bernstein basis polynomials B_{k,n}(u) for k=0..n (non-negative for c_k >= 0)."""
     u = np.clip((m - m_min) / (m_max - m_min), 0.0, 1.0)
@@ -158,15 +177,24 @@ def bernstein_basis(m, order, m_min=3.871, m_max=3.900):
     return np.array(out)  # shape (order+1, len(m))
 
 
-def build_lhcb_bg_templates(m_eval, order=2, res_scale=1.05, m_min=3.871, m_max=3.900):
-    """Precompute convolved background basis templates (Phi_{D*+D0} * B_{k,n}) * R."""
+def build_lhcb_bg_templates(m_eval, order=2, res_scale=1.05, m_min=3.871, m_max=3.900, bg3_order=-1):
+    """
+    Precompute convolved background basis templates:
+      B_n = (Phi_{D*+D0} * P_n) * R (for bg3_order < 0)
+      B'_{n,m} = (Phi_{D*+D0} * P_n) * R + (Phi_{D0D0pi+} * P_m) * R (arXiv:2109.01056 Eq. 2, bg3_order >= 0).
+    """
     m_fine = np.linspace(m_min - 0.004, m_max + 0.004, 1801)
     phi = two_body_phase_space(m_fine, MCS, M0)
     B = bernstein_basis(m_fine, order, m_min, m_max)
     templates = []
     for k in range(order + 1):
         templates.append(convolve_lhcb(m_fine, phi * B[k], m_eval, scale=res_scale))
-    return np.array(templates)  # shape (order+1, len(m_eval))
+    if bg3_order >= 0:
+        phi3 = three_body_phase_space(m_fine, M0, M0, MPIP)
+        B3 = bernstein_basis(m_fine, bg3_order, m_min, m_max)
+        for k in range(bg3_order + 1):
+            templates.append(convolve_lhcb(m_fine, phi3 * B3[k], m_eval, scale=res_scale))
+    return np.array(templates)  # shape (order+1 + max(0,bg3_order+1), len(m_eval))
 
 
 # ==============================================================================
