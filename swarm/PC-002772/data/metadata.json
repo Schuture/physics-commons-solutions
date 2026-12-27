@@ -1,0 +1,31 @@
+{
+  "maps": [
+    "pr3_smica",
+    "pr3_smica_nosz",
+    "pr3_commander",
+    "pr3_nilc",
+    "pr3_sevem",
+    "pr3_smica_hm1",
+    "pr3_smica_hm2",
+    "pr3_sevem_070",
+    "pr4_sevem"
+  ],
+  "masks": [
+    "common",
+    "inpaint",
+    "gal097",
+    "gal090",
+    "gal080",
+    "gal070",
+    "gal060"
+  ],
+  "lmax_alm": 96,
+  "units": "uK_CMB",
+  "provenance": {
+    "PR3_maps": "https://irsa.ipac.caltech.edu/data/Planck/release_3/all-sky-maps/maps/component-maps/cmb/",
+    "PR3_masks": "https://irsa.ipac.caltech.edu/data/Planck/release_3/ancillary-data/masks/",
+    "PR2_gal_masks": "https://irsa.ipac.caltech.edu/data/Planck/release_2/ancillary-data/masks/HFI_Mask_GalPlane-apo0_2048_R2.00.fits",
+    "PR4_sevem": "https://pla.esac.esa.int/pla/aio/product-action?MAP.MAP_ID=COM_CMB_IQU-sevem_2048_R4.00.fits",
+    "theory_and_QML_Cl": "https://irsa.ipac.caltech.edu/data/Planck/release_3/ancillary-data/cosmoparams/"
+  }
+}

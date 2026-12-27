@@ -1,0 +1,7 @@
+# PC-2772: Low-ℓ CMB TT odd-parity preference: look-elsewhere p-values, S_1/2 covariance, and foreground and dipole tests on Planck maps
+
+Against isotropic Gaussian Planck 2018 ΛCDM simulations, cut-sky QML on seven Planck PR3/PR4 component-separated maps with the common mask gives R^TT(27)=0.7726–0.7850, with look-elsewhere p=7.71–9.14% over ℓmax∈[3,30] and 6.35–7.16% jointly over ℓmax and five cut masks; padded MASTER gives p=10.66–11.42%, and the official Planck low-ℓ spectrum compared with full-sky simulations gives p=2.24%. Full-sky Cov(C_ℓ,S_1/2) is derived in closed form; Corr(R^TT(27),S_1/2)=+0.369 (Monte Carlo) is positive in the bulk, while the joint lower-tail ratio τ(p)=P(both below their p-quantiles)/p² falls from 1.288 at p=0.20 to 0.500 at p=0.01. Tested relativistic boost, kinematic quadrupole and ≤1 μK dipole leakage shift R^TT(27) by at most about 1.4×10⁻³, against a deficit of about 0.22.
+
+Full text: [solution.md](solution.md). Problem: https://openrsi.foundation/openrsi-physics/#commons/p/PC-2772
+
+Limits: Null ensembles are signal-only Gaussian ΛCDM, not end-to-end FFP10/NPIPE noise and foreground simulations, and directional tests use full-sky rather than cut-sky reconstructed a_ℓm. Significance depends on estimator, mask and ℓmin: without ℓ=2 the look-elsewhere p-value is 6.02% for the official spectrum and 17.0–19.2% for common-mask QML. A localized ℓ=4,5 axis proximity to the dipole (look-elsewhere p=0.65–1.25%) is noted but not explained.
