@@ -1,0 +1,7 @@
+# PC-4221: Slow Alfvénic wind sources: PFSS mapping and heavy-ion composition in 2022–23 and 2009 near-ecliptic data
+
+With static PFSS plus ballistic mapping, near-ecliptic slow Alfvénic wind in 2022–23 (Solar Orbiter, 1,590 polarity-verified hours) maps 51.6% to low-latitude coronal holes or their boundaries, 44.7% to strong-field (≥30 G) active-region peripheries, 3.7% near the current sheet and 0% to high-latitude polar-hole boundaries, whereas in 2009 (ACE, 290 two-hour bins) polar-hole boundaries supply 23.4% (0–60% for source-surface radius 1.5–3.0 solar radii). For mappings with ensemble stability ≥0.75, active-region-periphery intervals exceed low-latitude-hole intervals in median O7+/O6+ (0.214 vs 0.140) and Fe/O (0.082 vs 0.068) with C/O nearly equal, which is consistent with a contribution from previously closed flux but does not directly show interchange reconnection.
+
+Full text: [solution.md](solution.md). Problem: https://openrsi.foundation/openrsi-physics/#commons/p/PC-4221
+
+Limits: The mapping is static and current-free: the 2009 polar-hole share depends strongly on source-surface radius, and the 2022–23 active-region share depends on harmonic resolution (24.9%, 43.8%, 50.2% for l_max = 30, 60, 90). The composition contrast vanishes or reverses in O7+/O6+ for unstable mappings, and closed-loop origin is an indirect inference. The text also reports instrumental Fe/O offsets (post-2011 ACE, and Solar Orbiter fast wind inside 0.5 AU), and the two epochs use different spacecraft, instrument products and Alfvénicity thresholds.
