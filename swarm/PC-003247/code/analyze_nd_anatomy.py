@@ -504,10 +504,44 @@ def analyze_prefix(prefix):
     int_orth = float(np.trapezoid(K_orth, t))
     int_mct = float(np.trapezoid(K_mct, t))
 
-    # R_par and R_perp at Fs(k1, t) = 1/e
+    def window_ratios(tcut):
+        if tcut > t[-1] + 1e-12:
+            return {"Om_over_ex": float('nan'), "orth_over_Om": float('nan'),
+                    "mct_over_orth": float('nan'), "mct_over_ex": float('nan'),
+                    "int_ex": float('nan'), "int_mct": float('nan')}
+        tc = min(tcut, float(t[-1]))
+        mask = t < tc
+        ts = np.append(t[mask], tc)
+        def ii(arr):
+            if np.any(np.isnan(arr)):
+                return float('nan')
+            return float(np.trapezoid(np.append(arr[mask], np.interp(tc, t, arr)), ts))
+        ie = ii(K_ex)
+        io = ii(K_Om) if meta['mode'] == 'wca' else float('nan')
+        ir = ii(K_orth)
+        im = ii(K_mct)
+        return {
+            "Om_over_ex": (io / ie) if (not math.isnan(io) and ie != 0) else float('nan'),
+            "orth_over_Om": (ir / io) if (not math.isnan(io) and io != 0) else float('nan'),
+            "mct_over_orth": (im / ir) if ir != 0 else float('nan'),
+            "mct_over_ex": (im / ie) if ie != 0 else float('nan'),
+            "int_ex": ie,
+            "int_mct": im,
+        }
+
+    win_t002 = window_ratios(0.02)
+    win_that = {}
+    for th in [0.36, 0.50, 1.00, 1.44]:
+        win_that[f"{th:.2f}"] = window_ratios(th / (2.0 * d * d))
+
+    # R_par and R_perp at Fs(k1, t) = 1/e, and at matched t_hat = 1.44
     i_fs = np.argmin(np.abs(Fs_k1 - math.exp(-1.0)))
     R_par_tau = float(R_par[i_fs])
     R_perp_tau = float(R_perp[i_fs])
+    Fs_at_R = float(Fs_k1[i_fs])
+    tc144 = 1.44 / (2.0 * d * d)
+    R_par_th144 = float(np.interp(tc144, t, R_par)) if tc144 <= t[-1] + 1e-12 else float('nan')
+    R_perp_th144 = float(np.interp(tc144, t, R_perp)) if tc144 <= t[-1] + 1e-12 else float('nan')
 
     # Save full anatomy table
     out_csv = prefix + "_anatomy.csv"
@@ -528,13 +562,17 @@ def analyze_prefix(prefix):
         "tau_offdiag_rr": tau_rr, "tau_offdiag_orth": tau_orth, "tau_mct": tau_mct, "tau_scmct": tau_sc,
         "scMCT_glass": is_glass_sc, "scMCT_f_inf": f_inf_sc,
         "K0_ex": float(K_ex[0]), "K0_Om": float(K_Om[0]), "K0_orth": float(K_orth[0]), "K0_mct": float(K_mct[0]),
+        "K0_orth_over_Om": float(K_orth[0] / K_Om[0]) if (meta['mode'] == 'wca' and K_Om[0] != 0) else float('nan'),
         "intK_ex": int_ex, "intK_Om": int_Om, "intK_rr": int_rr, "intK_orth": int_orth, "intK_mct": int_mct,
         "ratio_Om_over_ex": int_Om / int_ex if int_ex != 0 else float('nan'),
         "ratio_orth_over_Om": int_orth / int_Om if (not math.isnan(int_Om) and int_Om != 0) else float('nan'),
         "ratio_mct_over_orth": int_mct / int_orth if int_orth != 0 else float('nan'),
         "ratio_mct_over_ex": int_mct / int_ex if int_ex != 0 else float('nan'),
+        "win_t002": win_t002,
+        "win_that": win_that,
         "pred_gmax_sq_over_4": (meta['g_max'] ** 2) / 4.0,
-        "R_par_at_1e": R_par_tau, "R_perp_at_1e": R_perp_tau,
+        "R_par_at_1e": R_par_tau, "R_perp_at_1e": R_perp_tau, "Fs_at_R_eval": Fs_at_R,
+        "R_par_th144": R_par_th144, "R_perp_th144": R_perp_th144,
     }
     with open(prefix + "_anatomy.json", "w") as f:
         json.dump(res, f, indent=2)

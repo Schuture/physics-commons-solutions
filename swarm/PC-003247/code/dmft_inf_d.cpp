@@ -382,7 +382,7 @@ static void solve_scmct_gaussian(double phi_hat, double dt, int NS,
 }
 
 int main(int argc, char** argv) {
-    const char* out_csv = (argc > 1) ? argv[1] : "submission/PC-003247/data/dmft_inf_d_anatomy.csv";
+    const char* out_csv = (argc > 1) ? argv[1] : "data/dmft_inf_d_anatomy.csv";
     // 1. Exact analytical plateau benchmark
     double phi_d, Delta_d, M_inf_55, M_inf_60;
     find_exact_plateau_info(5.5, phi_d, Delta_d, M_inf_55);
@@ -490,6 +490,6 @@ int main(int argc, char** argv) {
         }
     }
     std::fclose(f_out);
-    printf("\nSaved submission/PC-003247/data/dmft_inf_d_anatomy.csv successfully.\n");
+    printf("\nSaved %s successfully.\n", out_csv);
     return 0;
 }

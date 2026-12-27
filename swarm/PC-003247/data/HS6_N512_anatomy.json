@@ -28,6 +28,7 @@
   "K0_Om": 33.64007,
   "K0_orth": 5056.39,
   "K0_mct": 758.726649954059,
+  "K0_orth_over_Om": NaN,
   "intK_ex": 13.12489879247069,
   "intK_Om": NaN,
   "intK_rr": 17.58157689505,
@@ -37,7 +38,52 @@
   "ratio_orth_over_Om": NaN,
   "ratio_mct_over_orth": 29.0530089804824,
   "ratio_mct_over_ex": 1.4208493034301002,
+  "win_t002": {
+    "Om_over_ex": NaN,
+    "orth_over_Om": NaN,
+    "mct_over_orth": 1.9251254354501868,
+    "mct_over_ex": 1.0194546097743153,
+    "int_ex": 7.000910213557542,
+    "int_mct": 7.137110189827323
+  },
+  "win_that": {
+    "0.36": {
+      "Om_over_ex": NaN,
+      "orth_over_Om": NaN,
+      "mct_over_orth": 0.9592266145982286,
+      "mct_over_ex": 0.7076101844952093,
+      "int_ex": 3.7164401315667837,
+      "int_mct": 2.6297908871633715
+    },
+    "0.50": {
+      "Om_over_ex": NaN,
+      "orth_over_Om": NaN,
+      "mct_over_orth": 1.0796411060898146,
+      "mct_over_ex": 0.8000301990652218,
+      "int_ex": 4.225454625929599,
+      "int_mct": 3.380491305523519
+    },
+    "1.00": {
+      "Om_over_ex": NaN,
+      "orth_over_Om": NaN,
+      "mct_over_orth": 1.4834712833878227,
+      "mct_over_ex": 0.9582187969427739,
+      "int_ex": 5.824596818773692,
+      "int_mct": 5.581238156362035
+    },
+    "1.44": {
+      "Om_over_ex": NaN,
+      "orth_over_Om": NaN,
+      "mct_over_orth": 1.9251254354501868,
+      "mct_over_ex": 1.0194546097743153,
+      "int_ex": 7.000910213557542,
+      "int_mct": 7.137110189827323
+    }
+  },
   "pred_gmax_sq_over_4": 5.05989708466225,
   "R_par_at_1e": 1.654786,
-  "R_perp_at_1e": 1.003183
+  "R_perp_at_1e": 1.003183,
+  "Fs_at_R_eval": 0.6240836,
+  "R_par_th144": 1.234424470852018,
+  "R_perp_th144": 0.9969200865470852
 }

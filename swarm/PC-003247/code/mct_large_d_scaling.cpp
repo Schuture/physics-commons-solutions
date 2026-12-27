@@ -198,7 +198,7 @@ static void solve_high_d_exact_angle(int d, int M, int Nmu, double ktilde_max, d
 }
 
 int main(int argc, char** argv) {
-    const char* out_dir = "submission/PC-003247/data";
+    const char* out_dir = "data";
     bool quick = false;
     for (int a = 1; a < argc; ++a) {
         if (std::string(argv[a]) == "--quick") quick = true;

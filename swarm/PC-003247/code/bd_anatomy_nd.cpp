@@ -422,7 +422,7 @@ struct SimND {
         for (int i = 0; i < N; ++i) feff[i].fill(0.0);
         double rmax2 = r_ceff_cut * r_ceff_cut;
         int ntab = (int)cprime_tab.size();
-        if (r_ceff_cut <= rlist) {
+        if (r_ceff_cut <= rlist + 1e-9) {
             for (int i = 0; i < N; ++i) {
                 for (int j : nlist[i]) {
                     if (j <= i) continue;
@@ -475,7 +475,8 @@ struct SimND {
 template<int D>
 void run_dimension(int N, double phi, double T, double dt, const std::string& mode, int n_exp,
                    int n_eq_steps, int n_stat_samples, int stat_stride,
-                   int n_traj, int max_lag_steps, uint64_t seed, const std::string& prefix) {
+                   int n_traj, int max_lag_steps, uint64_t seed, const std::string& prefix,
+                   int origin_stride = 0, int n_target_kvecs = 32) {
     printf("=== Running d=%d | mode=%s (n=%d) | N=%d | phi=%.4f | T=%.2f | dt=%.2e ===\n",
            D, mode.c_str(), n_exp, N, phi, T, dt);
     SimND<D> sim(N, phi, T, dt, mode, n_exp, seed);
@@ -654,7 +655,7 @@ void run_dimension(int N, double phi, double T, double dt, const std::string& mo
 
     // Build two dedicated high-statistics target shells: k1 = k_peak, k2 = 1.45 * k_peak (or ~10)
     double k1_t = k_peak, k2_t = 1.45 * k_peak;
-    auto target_shells = sim.build_kshells({k1_t, k2_t}, 0.25, 32);
+    auto target_shells = sim.build_kshells({k1_t, k2_t}, 0.25, n_target_kvecs);
     double k_tgt[2] = {target_shells[0].k_mean, target_shells[1].k_mean};
     double S_tgt[2], rhoc_tgt[2];
     for (int t = 0; t < 2; ++t) {
@@ -668,12 +669,23 @@ void run_dimension(int N, double phi, double T, double dt, const std::string& mo
     // Build quasi-logarithmic lag schedule (steps from 0 to max_lag_steps)
     std::vector<int> lag_steps;
     lag_steps.push_back(0);
-    for (int s = 1; s <= std::min(20, max_lag_steps); ++s) lag_steps.push_back(s);
-    double cur = 20.0;
-    while ((int)std::round(cur) < max_lag_steps) {
-        cur *= 1.12;
-        int si = (int)std::round(cur);
-        if (si > lag_steps.back() && si <= max_lag_steps) lag_steps.push_back(si);
+    if (origin_stride > 0) {
+        // Fine short-time resolution plus clean multiples of 10 at longer lags so overlapping origins share step evaluations!
+        for (int s : {1, 2, 4, 6, 8, 10, 14, 20}) if (s <= max_lag_steps) lag_steps.push_back(s);
+        double cur = 20.0;
+        while ((int)std::round(cur) < max_lag_steps) {
+            cur *= 1.15;
+            int si = 10 * (int)std::round(cur / 10.0);
+            if (si > lag_steps.back() && si <= max_lag_steps) lag_steps.push_back(si);
+        }
+    } else {
+        for (int s = 1; s <= std::min(20, max_lag_steps); ++s) lag_steps.push_back(s);
+        double cur = 20.0;
+        while ((int)std::round(cur) < max_lag_steps) {
+            cur *= 1.12;
+            int si = (int)std::round(cur);
+            if (si > lag_steps.back() && si <= max_lag_steps) lag_steps.push_back(si);
+        }
     }
     if (lag_steps.back() != max_lag_steps) lag_steps.push_back(max_lag_steps);
     int Nlag = (int)lag_steps.size();
@@ -686,6 +698,7 @@ void run_dimension(int N, double phi, double T, double dt, const std::string& mo
     std::vector<double> msd_acc(Nlag, 0.0);
     std::vector<std::vector<double>> F_q_acc(Nk_shells, std::vector<double>(Nlag, 0.0));
     std::vector<std::vector<double>> Fs_q_acc(Nk_shells, std::vector<double>(Nlag, 0.0));
+    int n_fs_q_origins = 0;
 
     // Target shell (t=0,1) accumulators:
     // Store raw correlators: <rho* rho>, <rho* h>, <h* rho>, <h* h>, <A* A>, <rho* A>, <A* rho>, Fs
@@ -723,6 +736,263 @@ void run_dimension(int N, double phi, double T, double dt, const std::string& mo
 
     std::vector<typename SimND<D>::Vec> feff(N), pos0(N), disp0(N);
 
+    // Helper structs & lambdas shared by single-origin and overlapping multi-origin production
+    struct Modes { std::vector<double> rr, ri, hr, hi, Ar, Ai; };
+    struct Bond { int i, j; typename SimND<D>::Vec rhat; };
+    double invT = 1.0 / T;
+    auto eval_target_modes = [&](int t, Modes& md) {
+        size_t nv = target_shells[t].kvecs.size();
+        md.rr.resize(nv); md.ri.resize(nv);
+        md.hr.resize(nv); md.hi.resize(nv);
+        md.Ar.resize(nv); md.Ai.resize(nv);
+        for (size_t iv = 0; iv < nv; ++iv) {
+            const auto& kv = target_shells[t].kvecs[iv];
+            double k2 = 0.0; for (int a = 0; a < D; ++a) k2 += kv[a] * kv[a];
+            double knorm = std::sqrt(k2);
+            double rr = 0, ri = 0, hr = 0, hi = 0, Ar = 0, Ai = 0;
+            for (int i = 0; i < N; ++i) {
+                double kr = 0.0, kF = 0.0, kFeff = 0.0;
+                for (int a = 0; a < D; ++a) {
+                    kr += kv[a] * sim.pos[i][a];
+                    kF += kv[a] * sim.force[i][a];
+                    kFeff += kv[a] * feff[i][a];
+                }
+                double c = std::cos(kr), s = std::sin(kr);
+                rr += c; ri += s;
+                double bkF = invT * kF;
+                hr -= bkF * s; hi += bkF * c;
+                double khFe = kFeff / knorm;
+                Ar -= khFe * s; Ai += khFe * c;
+            }
+            md.rr[iv] = rr; md.ri[iv] = ri;
+            md.hr[iv] = hr; md.hi[iv] = hi;
+            md.Ar[iv] = Ar; md.Ai[iv] = Ai;
+        }
+    };
+
+    auto eval_rho_all = [&](std::vector<std::vector<std::pair<double, double>>>& rho_out) {
+        rho_out.resize(Nk_shells);
+        for (int s = 0; s < Nk_shells; ++s) {
+            rho_out[s].resize(shells[s].kvecs.size());
+            for (size_t iv = 0; iv < shells[s].kvecs.size(); ++iv) {
+                const auto& kv = shells[s].kvecs[iv];
+                double cr = 0.0, ci = 0.0;
+                for (int i = 0; i < N; ++i) {
+                    double kr = 0.0; for (int a = 0; a < D; ++a) kr += kv[a] * sim.pos[i][a];
+                    cr += std::cos(kr); ci += std::sin(kr);
+                }
+                rho_out[s][iv] = {cr, ci};
+            }
+        }
+    };
+
+    auto eval_qpairs = [&](std::vector<double>& r1v, std::vector<double>& i1v,
+                           std::vector<double>& r2v, std::vector<double>& i2v, bool acc_S3) {
+        r1v.resize(qpairs.size()); i1v.resize(qpairs.size());
+        r2v.resize(qpairs.size()); i2v.resize(qpairs.size());
+        for (size_t iq = 0; iq < qpairs.size(); ++iq) {
+            double r1 = 0, i1 = 0, r2 = 0, i2 = 0, r3 = 0, i3 = 0;
+            for (int i = 0; i < N; ++i) {
+                double a1 = 0, a2 = 0;
+                for (int d = 0; d < D; ++d) {
+                    a1 += qpairs[iq].q1[d] * sim.pos[i][d];
+                    a2 += qpairs[iq].q2[d] * sim.pos[i][d];
+                }
+                r1 += std::cos(a1); i1 += std::sin(a1);
+                r2 += std::cos(a2); i2 += std::sin(a2);
+                if (acc_S3) { r3 += std::cos(a1 + a2); i3 += std::sin(a1 + a2); }
+            }
+            r1v[iq] = r1; i1v[iq] = i1;
+            r2v[iq] = r2; i2v[iq] = i2;
+            if (acc_S3) {
+                double p12r = r1 * r2 - i1 * i2, p12i = r1 * i2 + i1 * r2;
+                S3_ratio_sum += (r3 * p12r + i3 * p12i) / N;
+                S3_cnt++;
+            }
+        }
+    };
+
+    if (origin_stride > 0) {
+        // Overlapping multi-origin production along one continuous equilibrated trajectory!
+        // Uses cumulative unwrapped displacement disp[i], evaluating forces/feff/modes at most ONCE per step!
+        struct ActiveOrigin {
+            int t0;
+            int next_lag;
+            bool track_fs_q;
+            std::vector<typename SimND<D>::Vec> disp0;
+            std::vector<Bond> bonds;
+            std::vector<std::vector<std::pair<double, double>>> rho0_all;
+            Modes m0[2];
+            std::vector<double> qp1r0, qp1i0, qp2r0, qp2i0;
+        };
+        for (int i = 0; i < N; ++i) disp[i].fill(0.0);
+        int total_steps = (n_traj - 1) * origin_stride + max_lag_steps;
+        printf("  Overlapping multi-origin mode: %d origins, origin_stride=%d, total_prod_steps=%d (T_prod=%.4f)\n",
+               n_traj, origin_stride, total_steps, total_steps * dt);
+        fflush(stdout);
+
+        std::vector<ActiveOrigin> active;
+        int launched = 0;
+        Modes mt_cur[2];
+        std::vector<std::vector<std::pair<double, double>>> rho_cur_all;
+        std::vector<double> qp1r_cur, qp1i_cur, qp2r_cur, qp2i_cur;
+
+        for (int st = 0; st <= total_steps; ++st) {
+            if (st > 0) sim.step_bd(disp, U, vir);
+
+            bool launch_now = (launched < n_traj && st == launched * origin_stride);
+            bool any_hit = launch_now;
+            if (!any_hit) {
+                for (const auto& o : active) {
+                    if (o.next_lag < Nlag && st - o.t0 == lag_steps[o.next_lag]) { any_hit = true; break; }
+                }
+            }
+            if (!any_hit) continue;
+
+            // Evaluate current state ONCE
+            if (mode == "wca") { sim.check_nlist(); sim.compute_forces_wca(U, vir); }
+            sim.compute_feff(feff);
+            eval_target_modes(0, mt_cur[0]);
+            eval_target_modes(1, mt_cur[1]);
+            eval_rho_all(rho_cur_all);
+            eval_qpairs(qp1r_cur, qp1i_cur, qp2r_cur, qp2i_cur, launch_now);
+
+            if (launch_now) {
+                ActiveOrigin ao;
+                ao.t0 = st;
+                ao.next_lag = 0;
+                ao.track_fs_q = (launched % 8 == 0);
+                if (ao.track_fs_q) n_fs_q_origins++;
+                ao.disp0 = disp;
+                double r_cont = d_eff * 1.08;
+                for (int i = 0; i < N; ++i) {
+                    for (int j = i + 1; j < N; ++j) {
+                        typename SimND<D>::Vec dr; double r2 = 0.0;
+                        for (int a = 0; a < D; ++a) { dr[a] = sim.min_img(sim.pos[j][a] - sim.pos[i][a]); r2 += dr[a] * dr[a]; }
+                        if (r2 < r_cont * r_cont && r2 > 1e-12) {
+                            double r = std::sqrt(r2);
+                            for (int a = 0; a < D; ++a) dr[a] /= r;
+                            ao.bonds.push_back({i, j, dr});
+                        }
+                    }
+                }
+                ao.rho0_all = rho_cur_all;
+                ao.m0[0] = mt_cur[0];
+                ao.m0[1] = mt_cur[1];
+                ao.qp1r0 = qp1r_cur; ao.qp1i0 = qp1i_cur;
+                ao.qp2r0 = qp2r_cur; ao.qp2i0 = qp2i_cur;
+                active.push_back(std::move(ao));
+                launched++;
+            }
+
+            // Accumulate all origins hitting their next lag at step st
+            for (auto& o : active) {
+                if (o.next_lag >= Nlag || st - o.t0 != lag_steps[o.next_lag]) continue;
+                int il = o.next_lag;
+                o.next_lag++;
+
+                // Relative displacement dd[i] = disp[i] - o.disp0[i]
+                double msd = 0.0;
+                for (int i = 0; i < N; ++i) {
+                    for (int a = 0; a < D; ++a) {
+                        double da = disp[i][a] - o.disp0[i][a];
+                        msd += da * da;
+                    }
+                }
+                msd_acc[il] += msd / N;
+
+                for (int s = 0; s < Nk_shells; ++s) {
+                    size_t nv = shells[s].kvecs.size();
+                    if (nv == 0) continue;
+                    double accF = 0.0, accFs = 0.0;
+                    for (size_t iv = 0; iv < nv; ++iv) {
+                        accF += (o.rho0_all[s][iv].first * rho_cur_all[s][iv].first +
+                                 o.rho0_all[s][iv].second * rho_cur_all[s][iv].second) / N;
+                        if (o.track_fs_q) {
+                            const auto& kv = shells[s].kvecs[iv];
+                            double fs = 0.0;
+                            for (int i = 0; i < N; ++i) {
+                                double kd = 0.0;
+                                for (int a = 0; a < D; ++a) kd += kv[a] * (disp[i][a] - o.disp0[i][a]);
+                                fs += std::cos(kd);
+                            }
+                            accFs += fs / N;
+                        }
+                    }
+                    F_q_acc[s][il] += accF / nv;
+                    if (o.track_fs_q) Fs_q_acc[s][il] += accFs / nv;
+                }
+
+                for (int t = 0; t < 2; ++t) {
+                    size_t nv = target_shells[t].kvecs.size();
+                    double rr = 0, rh = 0, hr = 0, hh = 0, AA = 0, rA = 0, Ar = 0, Fs = 0;
+                    for (size_t iv = 0; iv < nv; ++iv) {
+                        rr += o.m0[t].rr[iv] * mt_cur[t].rr[iv] + o.m0[t].ri[iv] * mt_cur[t].ri[iv];
+                        rh += o.m0[t].rr[iv] * mt_cur[t].hr[iv] + o.m0[t].ri[iv] * mt_cur[t].hi[iv];
+                        hr += o.m0[t].hr[iv] * mt_cur[t].rr[iv] + o.m0[t].hi[iv] * mt_cur[t].ri[iv];
+                        hh += o.m0[t].hr[iv] * mt_cur[t].hr[iv] + o.m0[t].hi[iv] * mt_cur[t].hi[iv];
+                        AA += o.m0[t].Ar[iv] * mt_cur[t].Ar[iv] + o.m0[t].Ai[iv] * mt_cur[t].Ai[iv];
+                        rA += o.m0[t].rr[iv] * mt_cur[t].Ar[iv] + o.m0[t].ri[iv] * mt_cur[t].Ai[iv];
+                        Ar += o.m0[t].Ar[iv] * mt_cur[t].rr[iv] + o.m0[t].Ai[iv] * mt_cur[t].ri[iv];
+                        const auto& kv = target_shells[t].kvecs[iv];
+                        double fs = 0.0;
+                        for (int i = 0; i < N; ++i) {
+                            double kd = 0.0;
+                            for (int a = 0; a < D; ++a) kd += kv[a] * (disp[i][a] - o.disp0[i][a]);
+                            fs += std::cos(kd);
+                        }
+                        Fs += fs / N;
+                    }
+                    double inv = 1.0 / (nv * (double)N);
+                    tacc[t].rr[il] += rr * inv;
+                    tacc[t].rh[il] += rh * inv;
+                    tacc[t].hr[il] += hr * inv;
+                    tacc[t].hh[il] += hh * inv;
+                    tacc[t].AA[il] += AA * inv;
+                    tacc[t].rA[il] += rA * inv;
+                    tacc[t].Ar[il] += Ar * inv;
+                    tacc[t].Fs[il] += Fs / nv;
+                }
+
+                double bpar = 0.0, bperp = 0.0;
+                for (const auto& b : o.bonds) {
+                    double d_par = 0.0;
+                    typename SimND<D>::Vec dd;
+                    for (int a = 0; a < D; ++a) {
+                        dd[a] = (disp[b.i][a] - o.disp0[b.i][a]) - (disp[b.j][a] - o.disp0[b.j][a]);
+                        d_par += dd[a] * b.rhat[a];
+                    }
+                    bpar += std::cos(k_peak * d_par);
+                    typename SimND<D>::Vec ep;
+                    int pmin = 0;
+                    for (int a = 1; a < D; ++a) if (std::fabs(b.rhat[a]) < std::fabs(b.rhat[pmin])) pmin = a;
+                    for (int a = 0; a < D; ++a) ep[a] = ((a == pmin) ? 1.0 : 0.0) - b.rhat[pmin] * b.rhat[a];
+                    double en = 0.0; for (int a = 0; a < D; ++a) en += ep[a] * ep[a];
+                    en = std::sqrt(en);
+                    double d_perp = 0.0; for (int a = 0; a < D; ++a) d_perp += dd[a] * (ep[a] / en);
+                    bperp += std::cos(k_peak * d_perp);
+                }
+                if (!o.bonds.empty()) {
+                    bond_par_acc[il] += bpar / o.bonds.size();
+                    bond_perp_acc[il] += bperp / o.bonds.size();
+                    bond_cnt_acc[il] += 1.0;
+                }
+
+                for (size_t iq = 0; iq < qpairs.size(); ++iq) {
+                    double c1 = (o.qp1r0[iq] * qp1r_cur[iq] + o.qp1i0[iq] * qp1i_cur[iq]) / N;
+                    double c2 = (o.qp2r0[iq] * qp2r_cur[iq] + o.qp2i0[iq] * qp2i_cur[iq]) / N;
+                    double c1i = (o.qp1r0[iq] * qp1i_cur[iq] - o.qp1i0[iq] * qp1r_cur[iq]) / N;
+                    double c2i = (o.qp2r0[iq] * qp2i_cur[iq] - o.qp2i0[iq] * qp2r_cur[iq]) / N;
+                    diag4_num_q[iq][il] += (c1 * c2 - c1i * c2i);
+                    diag4_c1_q[iq][il] += c1;
+                    diag4_c2_q[iq][il] += c2;
+                }
+            }
+            // Remove finished origins
+            active.erase(std::remove_if(active.begin(), active.end(),
+                         [&](const ActiveOrigin& o) { return o.next_lag >= Nlag; }), active.end());
+        }
+    } else
     for (int tr = 0; tr < n_traj; ++tr) {
         // Decorrelate between trajectories
         if (tr > 0) {
@@ -734,7 +1004,6 @@ void run_dimension(int N, double phi, double T, double dt, const std::string& mo
 
         // Find contacting pairs at t = 0 for R_par, R_perp (r_ij < r_contact = d_eff * 1.08)
         double r_cont = d_eff * 1.08;
-        struct Bond { int i, j; typename SimND<D>::Vec rhat; };
         std::vector<Bond> bonds;
         for (int i = 0; i < N; ++i) {
             for (int j = i + 1; j < N; ++j) {
@@ -753,81 +1022,17 @@ void run_dimension(int N, double phi, double T, double dt, const std::string& mo
         sim.compute_feff(feff);
 
         // Store rho(0) for all Nk_shells
-        std::vector<std::vector<std::pair<double, double>>> rho0_all(Nk_shells);
-        for (int s = 0; s < Nk_shells; ++s) {
-            rho0_all[s].resize(shells[s].kvecs.size());
-            for (size_t iv = 0; iv < shells[s].kvecs.size(); ++iv) {
-                const auto& kv = shells[s].kvecs[iv];
-                double cr = 0.0, ci = 0.0;
-                for (int i = 0; i < N; ++i) {
-                    double kr = 0.0; for (int a = 0; a < D; ++a) kr += kv[a] * sim.pos[i][a];
-                    cr += std::cos(kr); ci += std::sin(kr);
-                }
-                rho0_all[s][iv] = {cr, ci};
-            }
-        }
+        std::vector<std::vector<std::pair<double, double>>> rho0_all;
+        eval_rho_all(rho0_all);
 
         // Store rho0, h0, A0 for target shells 0 and 1
-        struct Modes { std::vector<double> rr, ri, hr, hi, Ar, Ai; };
         Modes m0[2];
-        double invT = 1.0 / T;
-        auto eval_target_modes = [&](int t, Modes& md) {
-            size_t nv = target_shells[t].kvecs.size();
-            md.rr.resize(nv); md.ri.resize(nv);
-            md.hr.resize(nv); md.hi.resize(nv);
-            md.Ar.resize(nv); md.Ai.resize(nv);
-            for (size_t iv = 0; iv < nv; ++iv) {
-                const auto& kv = target_shells[t].kvecs[iv];
-                double k2 = 0.0; for (int a = 0; a < D; ++a) k2 += kv[a] * kv[a];
-                double knorm = std::sqrt(k2);
-                double rr = 0, ri = 0, hr = 0, hi = 0, Ar = 0, Ai = 0;
-                for (int i = 0; i < N; ++i) {
-                    double kr = 0.0, kF = 0.0, kFeff = 0.0;
-                    for (int a = 0; a < D; ++a) {
-                        kr += kv[a] * sim.pos[i][a];
-                        kF += kv[a] * sim.force[i][a];
-                        kFeff += kv[a] * feff[i][a];
-                    }
-                    double c = std::cos(kr), s = std::sin(kr);
-                    rr += c; ri += s;
-                    // h_k = i * beta * sum (k . F_j) e^{i k.r_j} => Re(h_k) = -beta (k.F) sin, Im(h_k) = +beta (k.F) cos
-                    double bkF = invT * kF;
-                    hr -= bkF * s; hi += bkF * c;
-                    // A_k^eff = i * sum (k_hat . feff_l) e^{i k.r_l} => Re(A_k) = -(k_hat.feff) sin, Im(A_k) = +(k_hat.feff) cos
-                    // (Exact Parseval phase +i matching h_k so <rho_k^* A_k^eff> is real and singlet projection Q A_k^eff is exact!)
-                    double khFe = kFeff / knorm;
-                    Ar -= khFe * s; Ai += khFe * c;
-                }
-                md.rr[iv] = rr; md.ri[iv] = ri;
-                md.hr[iv] = hr; md.hi[iv] = hi;
-                md.Ar[iv] = Ar; md.Ai[iv] = Ai;
-            }
-        };
         eval_target_modes(0, m0[0]);
         eval_target_modes(1, m0[1]);
 
         // Initial qpair modes for diagonal 4-point factorization & S^(3)
-        std::vector<double> qp1r0(qpairs.size()), qp1i0(qpairs.size()), qp2r0(qpairs.size()), qp2i0(qpairs.size());
-        for (size_t iq = 0; iq < qpairs.size(); ++iq) {
-            double r1 = 0, i1 = 0, r2 = 0, i2 = 0, r3 = 0, i3 = 0;
-            for (int i = 0; i < N; ++i) {
-                double a1 = 0, a2 = 0;
-                for (int d = 0; d < D; ++d) {
-                    a1 += qpairs[iq].q1[d] * sim.pos[i][d];
-                    a2 += qpairs[iq].q2[d] * sim.pos[i][d];
-                }
-                r1 += std::cos(a1); i1 += std::sin(a1);
-                r2 += std::cos(a2); i2 += std::sin(a2);
-                r3 += std::cos(a1 + a2); i3 += std::sin(a1 + a2);
-            }
-            qp1r0[iq] = r1; qp1i0[iq] = i1;
-            qp2r0[iq] = r2; qp2i0[iq] = i2;
-            // S^(3)(-k, q1, q2) = Re(rho_k^* rho_q1 rho_q2) / N
-            double p12r = r1 * r2 - i1 * i2, p12i = r1 * i2 + i1 * r2;
-            double s3 = (r3 * p12r + i3 * p12i) / N;
-            S3_ratio_sum += s3;
-            S3_cnt++;
-        }
+        std::vector<double> qp1r0, qp1i0, qp2r0, qp2i0;
+        eval_qpairs(qp1r0, qp1i0, qp2r0, qp2i0, true);
 
         // Advance through lags
         int cur_step = 0;
@@ -954,6 +1159,7 @@ void run_dimension(int N, double phi, double T, double dt, const std::string& mo
 
     // Normalize all averages
     double inv_tr = 1.0 / n_traj;
+    double inv_fs_q = (origin_stride > 0 && n_fs_q_origins > 0) ? (1.0 / n_fs_q_origins) : inv_tr;
     std::vector<double> diag4_ratio(Nlag, 0.0);
     for (int il = 0; il < Nlag; ++il) {
         msd_acc[il] *= inv_tr;
@@ -963,7 +1169,7 @@ void run_dimension(int N, double phi, double T, double dt, const std::string& mo
             sum_den += (diag4_c1_q[iq][il] * inv_tr) * (diag4_c2_q[iq][il] * inv_tr);
         }
         diag4_ratio[il] = (std::fabs(sum_den) > 1e-8) ? (sum_num / sum_den) : 0.0;
-        for (int s = 0; s < Nk_shells; ++s) { F_q_acc[s][il] *= inv_tr; Fs_q_acc[s][il] *= inv_tr; }
+        for (int s = 0; s < Nk_shells; ++s) { F_q_acc[s][il] *= inv_tr; Fs_q_acc[s][il] *= inv_fs_q; }
         for (int t = 0; t < 2; ++t) {
             tacc[t].rr[il] *= inv_tr; tacc[t].rh[il] *= inv_tr; tacc[t].hr[il] *= inv_tr; tacc[t].hh[il] *= inv_tr;
             tacc[t].AA[il] *= inv_tr; tacc[t].rA[il] *= inv_tr; tacc[t].Ar[il] *= inv_tr; tacc[t].Fs[il] *= inv_tr;
@@ -1051,7 +1257,7 @@ void run_dimension(int N, double phi, double T, double dt, const std::string& mo
 
 int main(int argc, char** argv) {
     if (argc < 14) {
-        fprintf(stderr, "Usage: %s d N phi T dt mode n_exp n_eq n_stat stat_stride n_traj max_lag seed prefix\n", argv[0]);
+        fprintf(stderr, "Usage: %s d N phi T dt mode n_exp n_eq n_stat stat_stride n_traj max_lag seed prefix [origin_stride] [n_target_kvecs]\n", argv[0]);
         return 1;
     }
     int d = std::atoi(argv[1]);
@@ -1068,11 +1274,13 @@ int main(int argc, char** argv) {
     int max_lag = std::atoi(argv[12]);
     uint64_t seed = std::strtoull(argv[13], nullptr, 10);
     std::string prefix = argv[14];
+    int origin_stride = (argc >= 16) ? std::atoi(argv[15]) : 0;
+    int n_target_kvecs = (argc >= 17) ? std::atoi(argv[16]) : 32;
 
-    if (d == 3) run_dimension<3>(N, phi, T, dt, mode, n_exp, n_eq, n_stat, stat_stride, n_traj, max_lag, seed, prefix);
-    else if (d == 4) run_dimension<4>(N, phi, T, dt, mode, n_exp, n_eq, n_stat, stat_stride, n_traj, max_lag, seed, prefix);
-    else if (d == 5) run_dimension<5>(N, phi, T, dt, mode, n_exp, n_eq, n_stat, stat_stride, n_traj, max_lag, seed, prefix);
-    else if (d == 6) run_dimension<6>(N, phi, T, dt, mode, n_exp, n_eq, n_stat, stat_stride, n_traj, max_lag, seed, prefix);
+    if (d == 3) run_dimension<3>(N, phi, T, dt, mode, n_exp, n_eq, n_stat, stat_stride, n_traj, max_lag, seed, prefix, origin_stride, n_target_kvecs);
+    else if (d == 4) run_dimension<4>(N, phi, T, dt, mode, n_exp, n_eq, n_stat, stat_stride, n_traj, max_lag, seed, prefix, origin_stride, n_target_kvecs);
+    else if (d == 5) run_dimension<5>(N, phi, T, dt, mode, n_exp, n_eq, n_stat, stat_stride, n_traj, max_lag, seed, prefix, origin_stride, n_target_kvecs);
+    else if (d == 6) run_dimension<6>(N, phi, T, dt, mode, n_exp, n_eq, n_stat, stat_stride, n_traj, max_lag, seed, prefix, origin_stride, n_target_kvecs);
     else { fprintf(stderr, "Unsupported d=%d\n", d); return 1; }
     return 0;
 }

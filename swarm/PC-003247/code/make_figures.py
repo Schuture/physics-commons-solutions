@@ -1,12 +1,12 @@
 #!/usr/bin/env python3
 """
-Generate summary tables and publication figures for PC-003247:
+Generate publication figures for PC-003247 (revised):
   - figures/fig1_inf_d_anatomy.png: Exact d->inf Brownian HS DMFT vs unprojected & MCT kernels + high-d scaling/step profile
-  - figures/fig2_finite_d_anatomy.png: d=3,4,5,6 time-dependent Mori-Zwanzig memory kernels & correlators
-  - figures/fig3_dimensional_crossover.png: Dimensional evolution d=3,4,5,6 -> inf of static/dynamic cancellation,
-    projected-dynamics suppression, net MCT/exact ratio, and contact-bond pair correlation R_par, R_perp!
+  - figures/fig2_finite_d_anatomy.png: Seed-averaged high-SNR d=3,4,5,6 time-dependent Mori-Zwanzig memory kernels vs matched t_hat = 2 d^2 t
+  - figures/fig3_dimensional_crossover.png: Dimensional evolution d=3,4,5,6 -> inf with independent-seed SEM error bars,
+    system-size comparison (N=512 vs N=1024 vs HS), matched t_hat windows, and heuristic vs exact d->inf references.
 """
-import os, json, math
+import os, json, math, glob
 import numpy as np
 import matplotlib
 matplotlib.use('Agg')
@@ -14,6 +14,7 @@ import matplotlib.pyplot as plt
 
 BASE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 DAT = os.path.join(BASE, "data")
+REP = os.path.join(DAT, "replicates")
 FIG = os.path.join(BASE, "figures")
 os.makedirs(FIG, exist_ok=True)
 
@@ -48,7 +49,7 @@ t = dmft[m, 1]
 ax.semilogx(t, dmft[m, 8], 'k-', lw=2.2, label=r'Exact $\hat K_{\mathrm{exact}}(\hat k=1,\hat t)$')
 ax.semilogx(t, dmft[m, 9], 'C0--', lw=1.8, label=r'Unprojected $\hat K_{\Omega^\dagger}$')
 ax.semilogx(t, dmft[m, 10], 'C3-.', lw=1.8, label=r'Standard MCT $\hat K_{\mathrm{mct}}[F_{\mathrm{ex}}]$')
-ax.semilogx(t, 0.25 * dmft[m, 9], 'C2:', lw=1.8, label=r'Static-diag. $\hat K_{\mathrm{offdiag}}\approx \frac{1}{4}\hat K_{\Omega^\dagger}$')
+ax.semilogx(t, 0.25 * dmft[m, 9], 'C2:', lw=1.8, label=r'Contact-layer heur. $\frac{1}{4}\hat K_{\Omega^\dagger}$')
 ax.set_xlabel(r'Scaled time $\hat t$')
 ax.set_ylabel(r'$\hat K(\hat k=1, \hat t)$')
 ax.set_title(r'(b) $d\to\infty$ kernel anatomy at $\hat\varphi=4.5, \hat k=1$')
@@ -98,94 +99,115 @@ plt.tight_layout()
 plt.savefig(os.path.join(FIG, "fig1_inf_d_anatomy.png"))
 plt.close()
 
-# 2. Figure 2: Finite-d (d=3, 4, 5, 6) Time-Dependent Memory Kernels (Series H, WCA-18, N=512)
+# 2. Figure 2: Seed-averaged High-SNR Finite-d (d=3, 4, 5, 6) Time-Dependent Memory Kernels vs matched t_hat = 2 d^2 t
 fig, axes = plt.subplots(2, 2, figsize=(11, 8.2), dpi=150)
-names_H = [("H3_wca18_N512", 3), ("H4_wca18_N512", 4), ("H5_wca18_N512", 5), ("H6_wca18_N512", 6)]
-for ax, (nm, d) in zip(axes.flat, names_H):
-    an = np.loadtxt(os.path.join(DAT, nm + "_anatomy.csv"), delimiter=",", skiprows=1)
-    with open(os.path.join(DAT, nm + "_anatomy.json")) as f: info = json.load(f)
-    t = an[1:, 0] # t > 0
-    ax.loglog(t, np.maximum(1e-2, an[1:, 9]), 'k-', lw=2.2, label=r'$K_{\mathrm{exact}}$')
-    ax.loglog(t, np.maximum(1e-2, an[1:, 10]), 'C0--', lw=1.6, label=r'$K_{\Omega^\dagger}$ (unproj.)')
-    ax.loglog(t, np.maximum(1e-2, an[1:, 12]), 'C2:', lw=2.0, label=r'$K_{\mathrm{offdiag}}^{\mathrm{orth}}$')
-    ax.loglog(t, np.maximum(1e-2, an[1:, 13]), 'C3-.', lw=1.8, label=r'$K_{\mathrm{mct}}^{(2)}[F_{\mathrm{sim}}]$')
-    ax.set_title(rf'$d={d}$ ($\phi_{{\mathrm{{eff}}}}={info["phi_eff"]:.3f}$, $g_{{\max}}={info["g_max"]:.2f}$, $S(k_1)={info["S_k1"]:.2f}$)')
-    ax.set_xlabel(r'Time $t$')
+for ax, d in zip(axes.flat, [3, 4, 5, 6]):
+    rep_files = sorted(glob.glob(os.path.join(REP, f"H{d}_wca18_N512_s*_anatomy.csv")))
+    if rep_files:
+        arrs = [np.loadtxt(fp, delimiter=",", skiprows=1) for fp in rep_files]
+        an = np.mean(arrs, axis=0)
+        infos = [json.load(open(fp.replace("_anatomy.csv", "_anatomy.json"))) for fp in rep_files]
+        phi_eff = np.mean([x["phi_eff"] for x in infos])
+        g_max = np.mean([x["g_max"] for x in infos])
+        S_k1 = np.mean([x["S_k1"] for x in infos])
+    else:
+        an = np.loadtxt(os.path.join(DAT, f"H{d}_wca18_N512_anatomy.csv"), delimiter=",", skiprows=1)
+        info = json.load(open(os.path.join(DAT, f"H{d}_wca18_N512_anatomy.json")))
+        phi_eff, g_max, S_k1 = info["phi_eff"], info["g_max"], info["S_k1"]
+    th = 2.0 * d * d * an[1:, 0]
+    ax.loglog(th, np.maximum(1e-1, an[1:, 9]), 'k-', lw=2.2, label=r'$K_{\mathrm{exact}}$')
+    ax.loglog(th, np.maximum(1e-1, an[1:, 10]), 'C0--', lw=1.8, label=r'$K_{\Omega^\dagger}$ (unproj.)')
+    ax.loglog(th, np.maximum(1e-1, an[1:, 12]), 'C2:', lw=2.2, label=r'$K_{\mathrm{offdiag}}^{\mathrm{orth}}$')
+    ax.loglog(th, np.maximum(1e-1, an[1:, 13]), 'C3-.', lw=2.0, label=r'$K_{\mathrm{mct}}^{(2)}[F_{\mathrm{sim}}]$')
+    ax.axvline(0.36, color='gray', ls=':', lw=0.9, alpha=0.7)
+    ax.axvline(1.44, color='gray', ls='--', lw=0.9, alpha=0.7)
+    ax.set_title(rf'$d={d}$ (5-seed avg, $\phi_{{\mathrm{{eff}}}}={phi_eff:.3f}$, $g_{{\max}}={g_max:.2f}$, $S(k_1)={S_k1:.2f}$)')
+    ax.set_xlabel(r'Scaled time $\hat t = 2 d^2 D_0 t / \sigma^2$')
     ax.set_ylabel(r'Memory kernel $K(k_1, t)$')
-    ax.set_xlim(5e-5, t[-1]); ax.set_ylim(0.5, 8e3)
+    ax.set_xlim(1e-3, 1.6); ax.set_ylim(2.0, 6e3)
     ax.legend(fontsize=8, loc='lower left', frameon=False)
     ax.grid(True, alpha=0.25)
 plt.tight_layout()
 plt.savefig(os.path.join(FIG, "fig2_finite_d_anatomy.png"))
 plt.close()
 
-# 3. Figure 3: Dimensional Crossover Synthesis (d = 3, 4, 5, 6 -> infinity)
-def load_j(nm):
-    p = os.path.join(DAT, nm + "_anatomy.json")
-    return json.load(open(p)) if os.path.exists(p) else None
+# 3. Figure 3: Dimensional Crossover Synthesis (d = 3, 4, 5, 6 -> infinity) with Replicate SEM Error Bars
+rep_sum = json.load(open(os.path.join(DAT, "replicates_summary.json")))
+def get_series(group):
+    sub = sorted([r for r in rep_sum if r["group"] == group], key=lambda x: x["d"])
+    return sub
 
-def cage_ratios(nm, tcut=0.0201):
-    an = np.loadtxt(os.path.join(DAT, nm + "_anatomy.csv"), delimiter=",", skiprows=1)
-    t = an[:, 0]
-    m = t <= tcut
-    ie = float(np.trapezoid(an[m, 9], t[m]))
-    io = float(np.trapezoid(an[m, 10], t[m])) if not np.any(np.isnan(an[m, 10])) else float('nan')
-    ir = float(np.trapezoid(an[m, 12], t[m]))
-    im = float(np.trapezoid(an[m, 13], t[m]))
-    return io / ie, (ir / io if not math.isnan(io) else float('nan')), im / ir, im / ie
-
-H_names = [f"H{d}_wca18_N512" for d in [3, 4, 5, 6]]
-HS_names = [f"HS{d}_N512" for d in [3, 4, 5, 6]]
-H_list = [load_j(nm) for nm in H_names]
-HS_list = [load_j(nm) for nm in HS_names]
-H_c = [cage_ratios(nm) for nm in H_names]
-HS_c = [cage_ratios(nm) for nm in HS_names]
+S512 = get_series("WCA18_H_N512")
+S1024 = get_series("WCA18_H_N1024")
+SHS = get_series("HS_N512")
 dims = np.array([3, 4, 5, 6])
 
-fig, axes = plt.subplots(2, 2, figsize=(11, 8.0), dpi=150)
+fig, axes = plt.subplots(2, 2, figsize=(11.2, 8.4), dpi=150)
 
-# (a) Static vs dynamic off-diagonal cancellation ratios over high-SNR cage window [0, 0.02] vs d
+# (a) Static vs dynamic off-diagonal ratios over matched window t_hat <= 1.44 vs d
 ax = axes[0, 0]
-ax.semilogy(dims, [c[1] for c in H_c], 'C2o-', lw=2, ms=7, label=r'Static diag.: $\int_0^{0.02} K_{\mathrm{offdiag}}^{\mathrm{orth}}/\int_0^{0.02} K_{\Omega^\dagger}$ (WCA-18 H)')
-ax.semilogy(dims, [x['K0_orth']/x['K0_Om'] for x in H_list], 'C2d:', lw=1.6, ms=6, label=r'Equal-time static: $K_{\mathrm{offdiag}}^{\mathrm{orth}}(0)/K_{\Omega^\dagger}(0)$')
-ax.semilogy(dims, [c[2] for c in H_c], 'C3s-', lw=2, ms=7, label=r'Dynamic diag.: $\int_0^{0.02} K_{\mathrm{mct}}/\int_0^{0.02} K_{\mathrm{offdiag}}^{\mathrm{orth}}$ (WCA-18 H)')
-ax.semilogy(dims, [c[2] for c in HS_c], 'C3^--', lw=1.6, ms=6, label=r'Dynamic diag.: $\int_0^{0.02} K_{\mathrm{mct}}/\int_0^{0.02} K_{\mathrm{offdiag}}^{\mathrm{orth}}$ (Exact HS)')
+ax.set_yscale('log')
+ax.errorbar(dims - 0.06, [r['th144_orth_Om_mean'] for r in S512], yerr=[r['th144_orth_Om_sem'] for r in S512],
+            fmt='C2o-', lw=1.8, ms=6, capsize=3, label=r'Static $\int K_{\mathrm{orth}}/\int K_{\Omega^\dagger}$ ($N=512$, $\hat t\leq 1.44$)')
+ax.errorbar(dims, [r['K0_orth_over_Om_mean'] for r in S512], yerr=[r['K0_orth_over_Om_sem'] for r in S512],
+            fmt='C2d:', lw=1.6, ms=6, capsize=3, label=r'Equal-time $K_{\mathrm{orth}}(0)/K_{\Omega^\dagger}(0)$ ($N=512$)')
+ax.errorbar(dims + 0.06, [r['K0_orth_over_Om_mean'] for r in S1024], yerr=[r['K0_orth_over_Om_sem'] for r in S1024],
+            fmt='C2s--', lw=1.3, ms=5, mfc='white', capsize=3, label=r'Equal-time $K_{\mathrm{orth}}(0)/K_{\Omega^\dagger}(0)$ ($N=1024$)')
+ax.errorbar(dims - 0.06, [r['th144_mct_orth_mean'] for r in S512], yerr=[r['th144_mct_orth_sem'] for r in S512],
+            fmt='C3o-', lw=1.8, ms=6, capsize=3, label=r'Dynamic $\int K_{\mathrm{mct}}/\int K_{\mathrm{orth}}$ ($N=512$, $\hat t\leq 1.44$)')
+ax.errorbar(dims + 0.06, [r['th144_mct_orth_mean'] for r in S1024], yerr=[r['th144_mct_orth_sem'] for r in S1024],
+            fmt='C3s--', lw=1.5, ms=5, mfc='white', capsize=3, label=r'Dynamic $\int K_{\mathrm{mct}}/\int K_{\mathrm{orth}}$ ($N=1024$, $\hat t\leq 1.44$)')
+ax.errorbar(dims, [r['th144_mct_orth_mean'] for r in SHS], yerr=[r['th144_mct_orth_sem'] for r in SHS],
+            fmt='C3^:', lw=1.4, ms=5, capsize=3, label=r'Dynamic $\int K_{\mathrm{mct}}/\int K_{\mathrm{orth}}$ (Exact HS, $\hat t\leq 1.44$)')
 ax.axhline(1.0, color='k', ls=':', lw=1)
-ax.axhline(0.25, color='C2', ls=':', lw=1.2, label=r'$d\to\infty$ static limit: $1/4$')
-ax.axhline(2.0, color='C3', ls=':', lw=1.2, label=r'$d\to\infty$ dynamic limit: $2.0$')
+ax.axhline(0.25, color='C2', ls=':', lw=1.2, label=r'Heur. $d\to\infty$ static ($\sim 0.25$)')
+ax.axhline(7.31, color='C3', ls=':', lw=1.2, label=r'Heur. $d\to\infty$ dynamic ($\sim 7.3$, $\hat t\leq 1.44$)')
 ax.set_xticks([3, 4, 5, 6]); ax.set_xlabel('Dimension $d$'); ax.set_ylabel('Kernel ratio')
-ax.set_title('(a) Static vs. dynamic off-diagonal cancellation fades with $d$')
-ax.set_ylim(0.14, 7.0)
-ax.legend(fontsize=6.6, frameon=False, loc='lower left'); ax.grid(True, alpha=0.25)
+ax.set_title(r'(a) Static vs. dynamic ratios ($\hat t \leq 1.44$, mean $\pm$ SEM)')
+ax.set_ylim(0.08, 12.5)
+ax.legend(fontsize=5.8, frameon=True, facecolor='white', framealpha=0.88, edgecolor='none', loc='lower center', ncol=2); ax.grid(True, alpha=0.25)
 
-# (b) Net MCT / exact ratio and Projected-dynamics ratio vs d
+# (b) Net MCT / exact ratio over matched t_hat windows (0.36 and 1.44) across N=512, N=1024, Exact HS + Projected-dynamics ratio
 ax = axes[0, 1]
-ax.plot(dims, [c[3] for c in H_c], 'C3o-', lw=2, ms=7, label=r'$\int_0^{0.02} K_{\mathrm{mct}}/\int_0^{0.02} K_{\mathrm{ex}}$ (WCA-18 H)')
-ax.plot(dims, [c[3] for c in HS_c], 'C3^--', lw=1.6, ms=6, label=r'$\int_0^{0.02} K_{\mathrm{mct}}/\int_0^{0.02} K_{\mathrm{ex}}$ (Exact HS)')
-ax.plot(dims, [c[0] for c in H_c], 'C0s-', lw=2, ms=7, label=r'$\int_0^{0.02} K_{\Omega^\dagger}/\int_0^{0.02} K_{\mathrm{ex}}$ (unproj. WCA-18 H)')
+ax.errorbar(dims - 0.08, [r['th036_mct_ex_mean'] for r in S512], yerr=[r['th036_mct_ex_sem'] for r in S512],
+            fmt='C3o-', lw=1.8, ms=6, capsize=3, label=r'MCT/exact ($N=512$, $\hat t\leq 0.36$)')
+ax.errorbar(dims + 0.08, [r['th036_mct_ex_mean'] for r in S1024], yerr=[r['th036_mct_ex_sem'] for r in S1024],
+            fmt='C3s--', lw=1.5, ms=5, mfc='white', capsize=3, label=r'MCT/exact ($N=1024$, $\hat t\leq 0.36$)')
+ax.errorbar(dims, [r['th036_mct_ex_mean'] for r in SHS], yerr=[r['th036_mct_ex_sem'] for r in SHS],
+            fmt='C1^:', lw=1.6, ms=6, capsize=3, label=r'MCT/exact (Exact HS, $\hat t\leq 0.36$)')
+ax.errorbar(dims + 0.14, [r['th144_mct_ex_mean'] for r in S1024], yerr=[r['th144_mct_ex_sem'] for r in S1024],
+            fmt='C4D-.', lw=1.3, ms=5, mfc='white', capsize=3, label=r'MCT/exact ($N=1024$, $\hat t\leq 1.44$)')
+ax.errorbar(dims - 0.04, [r['th144_Om_ex_mean'] for r in S512], yerr=[r['th144_Om_ex_sem'] for r in S512],
+            fmt='C0o-', lw=1.8, ms=6, capsize=3, label=r'Unproj./exact ($N=512$, $\hat t\leq 1.44$)')
 ax.axhline(1.0, color='k', ls=':', lw=1)
-ax.axhline(0.488, color='C3', ls=':', lw=1.3, label=r'$d\to\infty$ ($\hat\varphi=4.5, \hat k=1$): $K_{\mathrm{mct}}/K_{\mathrm{ex}}=0.488$')
-ax.axhline(0.270, color='C0', ls=':', lw=1.3, label=r'$d\to\infty$ ($\hat\varphi=4.5, \hat k=1$): $K_{\Omega^\dagger}/K_{\mathrm{ex}}=0.270$')
+ax.axhline(0.494, color='C3', ls=':', lw=1.2, label=r'$d\to\infty$ DMFT ($\hat\varphi=4.5, \hat k=1$): MCT/ex $= 0.49$')
+ax.axhline(0.272, color='C0', ls=':', lw=1.2, label=r'$d\to\infty$ DMFT ($\hat\varphi=4.5, \hat k=1$): Unproj./ex $= 0.27$')
 ax.set_xticks([3, 4, 5, 6]); ax.set_xlabel('Dimension $d$'); ax.set_ylabel('Ratio to exact kernel')
-ax.set_title(r'(b) Approach from 3D overestimation toward high-$d$ deficit')
-ax.set_ylim(0.1, 1.8)
-ax.legend(fontsize=7.3, frameon=False); ax.grid(True, alpha=0.25)
+ax.set_title(r'(b) Net MCT/exact and unprojected/exact (matched $\hat t$)')
+ax.set_ylim(0.15, 2.45)
+ax.legend(fontsize=6.0, frameon=True, facecolor='white', framealpha=0.88, edgecolor='none', loc='upper center', ncol=2); ax.grid(True, alpha=0.25)
 
-# (c) Contact-bond pair factorization ratios R_par and R_perp vs d
+# (c) Contact-bond pair factorization ratios R_par and R_perp at matched t_hat = 1.44 vs d
 ax = axes[1, 0]
-ax.plot(dims, [x['R_par_at_1e'] for x in H_list], 'C1o-', lw=2, ms=7, label=r'$R_\parallel(F_s=1/e)$ (WCA-18 H)')
-ax.plot(dims, [x['R_par_at_1e'] for x in HS_list], 'C1^--', lw=1.6, ms=6, label=r'$R_\parallel(F_s=1/e)$ (Exact HS)')
-ax.plot(dims, [x['R_perp_at_1e'] for x in H_list], 'C0s-', lw=2, ms=7, label=r'$R_\perp(F_s=1/e)$ (WCA-18 H)')
-ax.plot(dims, [x['R_perp_at_1e'] for x in HS_list], 'C0v--', lw=1.6, ms=6, label=r'$R_\perp(F_s=1/e)$ (Exact HS)')
+ax.errorbar(dims - 0.05, [r['R_par_th144_mean'] for r in S512], yerr=[r['R_par_th144_sem'] for r in S512],
+            fmt='C1o-', lw=2.0, ms=6, capsize=3, label=r'$R_\parallel(\hat t=1.44)$ (WCA-18 $N=512$)')
+ax.errorbar(dims + 0.05, [r['R_par_th144_mean'] for r in S1024], yerr=[r['R_par_th144_sem'] for r in S1024],
+            fmt='C1s--', lw=1.5, ms=5, mfc='white', capsize=3, label=r'$R_\parallel(\hat t=1.44)$ (WCA-18 $N=1024$)')
+ax.errorbar(dims, [r['R_par_th144_mean'] for r in SHS], yerr=[r['R_par_th144_sem'] for r in SHS],
+            fmt='C1^:', lw=1.6, ms=6, capsize=3, label=r'$R_\parallel(\hat t=1.44)$ (Exact HS $N=512$)')
+ax.errorbar(dims - 0.05, [r['R_perp_th144_mean'] for r in S512], yerr=[r['R_perp_th144_sem'] for r in S512],
+            fmt='C0o-', lw=1.8, ms=6, capsize=3, label=r'$R_\perp(\hat t=1.44)$ (WCA-18 $N=512$)')
+ax.errorbar(dims + 0.05, [r['R_perp_th144_mean'] for r in SHS], yerr=[r['R_perp_th144_sem'] for r in SHS],
+            fmt='C0v--', lw=1.5, ms=5, capsize=3, label=r'$R_\perp(\hat t=1.44)$ (Exact HS $N=512$)')
 ax.axhline(1.0, color='k', ls=':', lw=1, label='Factorized ($R=1$)')
 ax.set_xticks([3, 4, 5, 6]); ax.set_xlabel('Dimension $d$'); ax.set_ylabel(r'Pair factorization ratio $R = \mathrm{Re}\,\phi_2 / F_s^2$')
-ax.set_title(r'(c) Contact-bond correlation $R_\parallel, R_\perp$ vs. dimension $d$')
-ax.legend(fontsize=7.5, frameon=False); ax.grid(True, alpha=0.25)
+ax.set_title(r'(c) Contact-bond correlation at matched $\hat t = 1.44$')
+ax.legend(fontsize=7.0, frameon=False); ax.grid(True, alpha=0.25)
 
 # (d) Steepness convergence in d=3 (n = 6, 12, 18, 36 -> exact HS) at phi_eff = 0.475
 ax = axes[1, 1]
 st_names = ["H3_wca6_N512", "H3_wca12_N512", "H3_wca18_N512", "H3_wca36_N512", "HS3_N512"]
-st_list = [load_j(nm) for nm in st_names]
+st_list = [json.load(open(os.path.join(DAT, nm + "_anatomy.json"))) for nm in st_names]
 inv_n = [1/6, 1/12, 1/18, 1/36, 0.0]
 ax.plot(inv_n, [x['g_max'] for x in st_list], 'C0o-', lw=2, ms=7, label=r'Contact peak $g_{\max}$ (CS: $5.28$)')
 ax.plot(inv_n, [x['R_par_at_1e'] for x in st_list], 'C1s-', lw=2, ms=7, label=r'Bond $R_\parallel(F_s=1/e)$')
@@ -199,4 +221,4 @@ ax.legend(fontsize=8, frameon=False); ax.grid(True, alpha=0.25)
 plt.tight_layout()
 plt.savefig(os.path.join(FIG, "fig3_dimensional_crossover.png"))
 plt.close()
-print("All 3 figures saved successfully in", FIG)
+print("All 3 revised figures saved successfully in", FIG)

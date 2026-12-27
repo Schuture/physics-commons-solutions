@@ -13,7 +13,7 @@
   "k1": 7.034846,
   "S_k1": 2.488459,
   "Gamma1": 19.887431636894963,
-  "GLE_rec_err": 0.028793936959427002,
+  "GLE_rec_err": 0.02879393808443287,
   "tau_bare": 0.0502830138279299,
   "tau_sim": NaN,
   "tau_ex": NaN,
@@ -24,11 +24,12 @@
   "tau_scmct": 0.32198207305752236,
   "scMCT_glass": false,
   "scMCT_f_inf": 4.644276317999052e-25,
-  "K0_ex": 1300.4942166233984,
+  "K0_ex": 1300.4943520180948,
   "K0_Om": 44.0627,
   "K0_orth": 2851.519,
   "K0_mct": 279.10977764996136,
-  "intK_ex": 3.0938849050113357,
+  "K0_orth_over_Om": NaN,
+  "intK_ex": 3.0938848712594127,
   "intK_Om": NaN,
   "intK_rr": 44.05524418825,
   "intK_orth": 4.75537314875,
@@ -36,8 +37,53 @@
   "ratio_Om_over_ex": NaN,
   "ratio_orth_over_Om": NaN,
   "ratio_mct_over_orth": 0.8222593660661127,
-  "ratio_mct_over_ex": 1.2638317942485529,
+  "ratio_mct_over_ex": 1.2638318080359932,
+  "win_t002": {
+    "Om_over_ex": NaN,
+    "orth_over_Om": NaN,
+    "mct_over_orth": 0.6873881686516244,
+    "mct_over_ex": 1.1378759570117045,
+    "int_ex": 1.7773033002763963,
+    "int_mct": 2.0223506937020654
+  },
+  "win_that": {
+    "0.36": {
+      "Om_over_ex": NaN,
+      "orth_over_Om": NaN,
+      "mct_over_orth": 0.6873881686516244,
+      "mct_over_ex": 1.1378759570117045,
+      "int_ex": 1.7773033002763963,
+      "int_mct": 2.0223506937020654
+    },
+    "0.50": {
+      "Om_over_ex": NaN,
+      "orth_over_Om": NaN,
+      "mct_over_orth": 0.7733389071675735,
+      "mct_over_ex": 1.18696675230893,
+      "int_ex": 1.98050901045681,
+      "int_mct": 2.3507983480604926
+    },
+    "1.00": {
+      "Om_over_ex": NaN,
+      "orth_over_Om": NaN,
+      "mct_over_orth": 0.607603730735824,
+      "mct_over_ex": 1.30401744337967,
+      "int_ex": 2.3245923219354747,
+      "int_mct": 3.0313089365503085
+    },
+    "1.44": {
+      "Om_over_ex": NaN,
+      "orth_over_Om": NaN,
+      "mct_over_orth": 0.7781265216148842,
+      "mct_over_ex": 1.345874691908097,
+      "int_ex": 2.483982166836745,
+      "int_mct": 3.3431287334966115
+    }
+  },
   "pred_gmax_sq_over_4": 6.976167226292249,
   "R_par_at_1e": 4.090299,
-  "R_perp_at_1e": 0.926919
+  "R_perp_at_1e": 0.926919,
+  "Fs_at_R_eval": 0.3568735,
+  "R_par_th144": 2.987107847301952,
+  "R_perp_th144": 0.9989705493685419
 }
