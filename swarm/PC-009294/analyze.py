@@ -1,5 +1,9 @@
 #!/usr/bin/env python3
-"""Full analysis pipeline for PC-009294: fragility m_phi, m_Z, m_rel across kinetic rules."""
+"""PC-009294. Refit from the supplied point table or summarize raw MC runs.
+
+The excluded density is removed at both entry points, before any pooling,
+fitting or resampling. No run at phi = 0.638 enters this revision.
+"""
 import argparse, glob, json, os
 from collections import defaultdict
 import numpy as np
@@ -8,12 +12,22 @@ from scipy.optimize import curve_fit, brentq
 from scipy.interpolate import PchipInterpolator
 
 
+DEFAULT_PREFIX = os.path.join(os.path.dirname(os.path.abspath(__file__)), "data", "summary")
+EXCLUDED_PHI = 0.638
+
+
+def retained_points(frame):
+    """Apply the same cut to a CSV of group means as to raw metadata."""
+    keep = ~np.isclose(frame["phi"].to_numpy(), EXCLUDED_PHI, rtol=0, atol=5e-6)
+    return frame.loc[keep].copy()
+
+
 def kww(t, tau, beta):
     return np.exp(-np.power(np.maximum(t, 1e-30) / tau, beta))
 
 
 def fit_tau_kww(lag, fs):
-    """Fit F_s(t) = exp(-(t/tau)^beta) on the decay window and also find exact 1/e crossing."""
+    """Fit exp(-(t/tau)^beta) and interpolate the first 1/e crossing in log time."""
     m = np.isfinite(fs) & np.isfinite(lag) & (lag > 0)
     t = lag[m].astype(float)
     y = fs[m].astype(float)
@@ -47,6 +61,7 @@ def fit_tau_kww(lag, fs):
 
 def interp_crossing_and_slope(x, logtau, target_logtau):
     """Find x_g where log10(tau)=target_logtau strictly inside bracketed data; return PCHIP/quad/lin slopes."""
+    x, logtau = np.asarray(x, float), np.asarray(logtau, float)
     m = np.isfinite(x) & np.isfinite(logtau)
     x = np.asarray(x[m], float)
     y = np.asarray(logtau[m], float)
@@ -66,11 +81,11 @@ def interp_crossing_and_slope(x, logtau, target_logtau):
         return None
     m_pchip = float(xg_p * float(pchip.derivative()(xg_p)))
 
-    # Local quadratic fit on nearest 4-5 points bracketing target_logtau
+    # Local quadratic in the nearest log-times (up to five finite points).
     dists = np.abs(uy - target_logtau)
     k = min(len(ux), 5)
     near = np.sort(np.argsort(dists)[:k])
-    xg_q, m_quad, curv_q = xg_p, m_pchip, np.nan
+    xg_q, m_quad, curv_q = np.nan, np.nan, np.nan
     if len(near) >= 3:
         xspan = float(ux[near].max() - ux[near].min())
         xs = (ux[near] - xg_p) / max(xspan, 1e-12)
@@ -80,12 +95,14 @@ def interp_crossing_and_slope(x, logtau, target_logtau):
         real_r = [float(r.real) for r in roots if abs(r.imag) < 1e-8 and abs(r.real) < 1.0]
         if real_r:
             ds = min(real_r, key=lambda r: abs(r))
-            xg_q = xg_p + ds * xspan
-            dydx_q = (2.0 * c2 * ds + c1) / max(xspan, 1e-12)
-            m_quad = float(xg_q * dydx_q)
-            curv_q = float(2.0 * c2 * xg_q * xg_q / max(xspan * xspan, 1e-24))
+            root = xg_p + ds * xspan
+            if ux[near[0]] <= root <= ux[near[-1]]:
+                xg_q = root
+                dydx_q = (2.0 * c2 * ds + c1) / xspan
+                m_quad = float(xg_q * dydx_q)
+                curv_q = float(2.0 * c2 * xg_q * xg_q / (xspan * xspan))
 
-    # Local linear fit on 2 strictly bracketing points (or nearest 2)
+    # Local linear fit on the bracketing pair.
     br_i = None
     for i in range(len(ux) - 1):
         if uy[i] <= target_logtau <= uy[i + 1] and uy[i] != uy[i + 1]:
@@ -102,7 +119,89 @@ def interp_crossing_and_slope(x, logtau, target_logtau):
         "xg_pchip": xg_p, "m_pchip": m_pchip,
         "xg_quad": xg_q, "m_quad": m_quad, "curv_quad": curv_q,
         "xg_lin": xg_l, "m_lin": m_lin,
+        "bracket_lo": ux[br_i] if br_i is not None else np.nan,
+        "bracket_hi": ux[br_i+1] if br_i is not None else np.nan,
+        "anchors": ux[near],
     }
+
+
+def bootstrap_fits(x, samples, target):
+    """Fit the same local quadratic to many curves on one fixed grid.
+
+    Recompute the nearest five and the first bracket in every draw. The cubic
+    interpolation and quadratic solve are vectorized over bootstrap replicates.
+    Identical (possibly missing) columns must be used across draws. Return NaN
+    for a missing bracket or a quadratic root outside the local x range.
+    """
+    x = np.asarray(x, float)
+    y = np.asarray(samples, float)
+    count = len(y)
+    out = {k: np.full(count, np.nan) for k in
+           ("xg_pchip", "m_pchip", "m_lin", "xg_quad", "m_quad")}
+    if not count:
+        return out
+    valid = np.isfinite(x) & np.all(np.isfinite(y), axis=0)
+    order = np.flatnonzero(valid)[np.argsort(x[valid])]
+    x, y = x[order], y[:, order]
+    if len(x) < 3:
+        return out
+    if np.any(np.diff(x) == 0):
+        # As in the scalar estimator, average duplicate abscissas.
+        ux = np.unique(x)
+        y = np.column_stack([y[:, x == v].mean(axis=1) for v in ux])
+        x = ux
+        if len(x) < 3:
+            return out
+    crossed = ((y[:, :-1] - target) * (y[:, 1:] - target) <= 0) & (np.diff(y) != 0)
+    take = np.flatnonzero(crossed.any(axis=1))
+    if not len(take):
+        return out
+    y = y[take]
+    left = np.argmax(crossed[take], axis=1)
+    rows = np.arange(len(take))
+
+    # The PCHIP pieces are monotone on bracketing intervals. Bisect within
+    # each piece rather than constructing a separate root solver per curve.
+    c = PchipInterpolator(x, y, axis=1).c[:, left, rows]
+    lo, hi = np.zeros(len(take)), x[left + 1] - x[left]
+    up = y[rows, left + 1] > y[rows, left]
+    for _ in range(44):
+        t = (lo + hi) / 2
+        value = ((c[0] * t + c[1]) * t + c[2]) * t + c[3]
+        lower = (value < target) == up
+        lo, hi = np.where(lower, t, lo), np.where(lower, hi, t)
+    center = x[left] + (lo + hi) / 2
+    out["xg_pchip"][take] = center
+    t = center - x[left]
+    out["m_pchip"][take] = center * ((3*c[0]*t + 2*c[1])*t + c[2])
+    # A noisy point can move across the reference. Re-select the bracket
+    # rather than keeping the two adjacent densities fixed.
+    secant = (y[rows, left+1] - y[rows, left]) / (x[left+1] - x[left])
+    out["m_lin"][take] = x[left]*secant + target - y[rows, left]
+
+    near = np.sort(np.argsort(np.abs(y - target), axis=1)[:, :5], axis=1)
+    anchors = x[near]
+    span = anchors[:, -1] - anchors[:, 0]
+    u = (anchors - center[:, None]) / span[:, None]
+    design = np.stack((u**2, u, np.ones_like(u)), axis=2)
+    rhs = np.take_along_axis(y, near, axis=1) - target
+    a, b, d = np.einsum("ijk,ik->ij", np.linalg.pinv(design), rhs).T
+    # Stable root with smaller absolute value in the centered coordinate.
+    disc = b*b - 4*a*d
+    with np.errstate(invalid="ignore", divide="ignore"):
+        step = -2*d / (b + np.copysign(np.sqrt(disc), b))
+    root = center + step * span
+    inside = (root >= anchors[:, 0]) & (root <= anchors[:, -1])
+    out["xg_quad"][take[inside]] = root[inside]
+    out["m_quad"][take[inside]] = (root * (2*a*step + b) / span)[inside]
+    return out
+
+
+def standard_error(values):
+    """Population SD across usable parametric draws, as in the posted fit."""
+    finite = values[np.isfinite(values)]
+    return float(finite.std()) if len(finite) > 15 else np.nan
+
 
 
 def fit_dynamic_models(x, logtau, label="phi"):
@@ -149,6 +248,7 @@ def fit_dynamic_models(x, logtau, label="phi"):
         pred = popt[0] - popt[1] * np.log10(popt[2] - x)
         out["mct_rmse"] = float(np.sqrt(np.mean((y - pred) ** 2)))
         out["mct_xc"] = float(popt[2])
+        out["mct_A"] = float(popt[0])
         out["mct_gamma"] = float(popt[1])
     except Exception:
         pass
@@ -181,6 +281,9 @@ def load_runs(data_dir):
             continue
         with open(mp) as f:
             meta = json.load(f)
+        # Do not let a legacy directory silently reinstate any of the seven runs.
+        if abs(float(meta["phi"]) - EXCLUDED_PHI) <= 5e-6:
+            continue
         dyn = pd.read_csv(dp)
         dl_ratio = float(meta["dl_planar"]) / max(float(meta["dl_free"]), 1e-12)
         mmsd = 1 if (float(meta["f_P"]) > 0 and dl_ratio > 1.1) else 0
@@ -202,7 +305,9 @@ def summarize_groups(groups, n_boot=300, seed=0):
     rows = []
     for key, runs in sorted(groups.items()):
         N, dist, psw, fR, fP, mmsd, phi = key
-        # Use union of lags across runs (handles combining pilot + prod_main runs cleanly!)
+        if abs(phi - EXCLUDED_PHI) <= 5e-6:
+            continue
+        # Use the union of observed lags for runs of different lengths.
         all_lags = sorted(set().union(*[set(d["lag"].values) for _, d, _, _ in runs]))
         lags = np.array(all_lags, float)
         if len(lags) < 5:
@@ -212,8 +317,9 @@ def summarize_groups(groups, n_boot=300, seed=0):
             return np.array([d.set_index("lag")[col].reindex(lags).values for _, d, _, _ in runs], float)
 
         def safe_nanmean(arr):
-            with np.errstate(all="ignore"):
-                return np.nanmean(arr, axis=0)
+            count = np.sum(np.isfinite(arr), axis=0)
+            return np.divide(np.nansum(arr, axis=0), count,
+                             out=np.full(arr.shape[1], np.nan), where=count > 0)
 
         # Weight each lag by sample counts across runs
         cnt_m = np.nan_to_num(stack_col("cnt"), nan=0.0)
@@ -237,7 +343,7 @@ def summarize_groups(groups, n_boot=300, seed=0):
         h1_avg = safe_nanmean(h1_m)
         h2_avg = safe_nanmean(h2_m)
 
-        # Restrict to lags with good tail stats (drop last point if single origin & noisy? Keep if >=1)
+        # Use every sampled lag, subject to the decay requirement in fit_tau_kww.
         tau1, b1, t1e1, r21 = fit_tau_kww(lags, fs1_avg)
         tau2, b2, t1e2, r22 = fit_tau_kww(lags, fs2_avg)
         tau_f, bf, _, _ = fit_tau_kww(lags, fs1f_avg) if fP < 1.0 else (np.nan,)*4
@@ -249,7 +355,7 @@ def summarize_groups(groups, n_boot=300, seed=0):
         max_prod = max(m["prod_sweeps"] for m, _, _, _ in runs)
         fs1_m = stack_col("fs1_all")
         long_idx = [i for i, (m, _, _, _) in enumerate(runs) if m["prod_sweeps"] >= 0.5 * max_prod]
-        # Bootstrap across all runs weighted, or long runs if >=2
+        # The archived run bootstrap averaged the resampled curves per lag.
         b_pool = long_idx if len(long_idx) >= 2 else list(range(len(runs)))
         logtau1_se = np.nan
         if len(b_pool) >= 2 and np.isfinite(tau1):
@@ -271,12 +377,12 @@ def summarize_groups(groups, n_boot=300, seed=0):
         if (not np.isfinite(logtau1_se)) and len(indiv_logtau) >= 2:
             logtau1_se = float(np.std(indiv_logtau, ddof=1) / np.sqrt(len(indiv_logtau)))
 
-        # Exact short-time diffusive clock tau_0 = 6 / (k1_eff^2 * MSD(lag=1))
+        # Short-time diffusive proxy tau_0 = 6 / (k1_eff^2 * MSD(lag=1))
         k1_eff_mean = float(np.mean([m["k1_eff"] for m, _, _, _ in runs]))
         msd_lag1 = float(msd_avg[lags == 1.0][0]) if np.any(lags == 1.0) else np.nan
         tau0 = (6.0 / (k1_eff_mean ** 2 * msd_lag1)) if (np.isfinite(msd_lag1) and msd_lag1 > 0) else np.nan
 
-        # Average Z (weight by prod_sweeps/n_struct)
+        # Z is an unweighted mean over runs. Z_se refers only to Z_lin.
         Z_lin = float(np.mean([m["Z_lin"] for m, _, _, _ in runs]))
         Z_quad = float(np.mean([m["Z_quad"] for m, _, _, _ in runs]))
         Z_exp_vals = [compute_z_exp(sp) for _, _, sp, _ in runs]
@@ -284,9 +390,9 @@ def summarize_groups(groups, n_boot=300, seed=0):
         Z_bmcsl = float(np.mean([m["Z_BMCSL"] for m, _, _, _ in runs]))
         n_r = len(runs)
         Z_se = float(np.std([m["Z_lin"] for m, _, _, _ in runs], ddof=1) / np.sqrt(n_r)) if n_r > 1 else np.nan
-        # Min fs1 reached (confirms no uncontrolled extrapolation!)
+        # Minimum observed pooled fs1 for the decay check
         fs1_min = float(np.nanmin(fs1_avg))
-        # Prefer longest runs for eq_sweeps & end lag
+        # Longest observed lag
         end_lag = float(np.max(lags[np.isfinite(fs1_avg)]))
 
         rows.append({
@@ -322,23 +428,44 @@ def summarize_groups(groups, n_boot=300, seed=0):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("data_dir")
-    ap.add_argument("--out", default="submission/PC-009294/data/summary")
+    source = ap.add_mutually_exclusive_group()
+    source.add_argument("data_dir", nargs="?", help="directory of raw MC files (optional)")
+    source.add_argument("--points", metavar="CSV", help="state-point input (default: supplied filtered table)")
+    ap.add_argument("--out", help="output prefix (default: data/summary, or RAW_DIR/summary for raw runs)")
     ap.add_argument("--targets", default="3.5,4.0,4.5,5.0,5.3,5.5,5.7,6.0")
-    ap.add_argument("--rel-targets", default="1.0,1.4,1.7,2.0")
+    ap.add_argument("--rel-targets", default="1.0,1.3,1.6,1.9,2.1")
     ap.add_argument("--nboot", type=int, default=400)
+    ap.add_argument("--verbose", action="store_true", help="print all data tables")
     args = ap.parse_args()
+    if args.nboot < 0:
+        ap.error("nboot must be nonnegative")
+    if args.data_dir and os.path.isfile(args.data_dir):
+        args.points, args.data_dir = args.data_dir, None
+    if not args.out:
+        args.out = os.path.join(args.data_dir, "summary") if args.data_dir else DEFAULT_PREFIX
 
     os.makedirs(os.path.dirname(os.path.abspath(args.out)), exist_ok=True)
-    groups = load_runs(args.data_dir)
-    df = summarize_groups(groups, n_boot=args.nboot)
-    df.to_csv(args.out + "_points.csv", index=False)
-    print(f"Loaded {len(groups)} state-point groups ({int(df['n_runs'].sum())} total trajectories).")
+    point_input = args.points or DEFAULT_PREFIX + "_points.csv"
+    point_output = args.out + "_points.csv"
+    if args.data_dir:
+        groups = load_runs(args.data_dir)
+        if not groups:
+            ap.error("no retained raw runs found")
+        df = summarize_groups(groups, n_boot=args.nboot)
+        df.to_csv(point_output, index=False)
+    else:
+        source_df = pd.read_csv(point_input, float_precision="round_trip")
+        df = retained_points(source_df)
+        if len(df) != len(source_df) or os.path.realpath(point_input) != os.path.realpath(point_output):
+            df.to_csv(point_output, index=False)
+    print(f"Loaded {len(df)} retained state-point groups ({int(df['n_runs'].sum())} total trajectories).")
 
     cols = ["N", "dist", "f_R", "f_P", "mmsd", "phi", "n_runs", "fs1_min", "log10_tau1", "log10_tau1_se", "log10_tau1_rel", "beta1", "planar_free_ratio", "aging_ratio", "chi4_star", "Z_exp", "Z_BMCSL"]
     pd.set_option("display.max_rows", 300)
     pd.set_option("display.width", 220)
-    print(df[cols].to_string(index=False))
+    print(f"Usable k1 decays: {df.tau1.count()} groups, {df.loc[df.tau1.notna(), 'n_runs'].sum()} trajectories.")
+    if args.verbose:
+        print(df[cols].to_string(index=False))
 
     targets = [float(x) for x in args.targets.split(",")]
     rel_targets = [float(x) for x in args.rel_targets.split(",")]
@@ -353,7 +480,12 @@ def main():
             continue
         phi = sub["phi"].values
         lt1 = sub["log10_tau1"].values
-        lt1_se = np.where(np.isfinite(sub["log10_tau1_se"].values) & (sub["log10_tau1_se"].values > 0), sub["log10_tau1_se"].values, 0.03)
+        # Do not impute a sampling error where a fitted decay has no run SE.
+        # Retain the full array length (including missing decays) for the RNG.
+        lt1_se = sub["log10_tau1_se"].to_numpy()
+        known_se = np.isfinite(lt1_se) & (lt1_se > 0)
+        boot_count = args.nboot if np.all(~np.isfinite(lt1) | known_se) else 0
+        lt1_se = np.where(known_se, lt1_se, 0.0)
         lt2 = sub["log10_tau2"].values
         lt1e = sub["log10_tau1_1e"].values
         lt_rel = sub["log10_tau1_rel"].values
@@ -362,13 +494,15 @@ def main():
         Z = np.where(np.isfinite(sub["Z_exp"].values), sub["Z_exp"].values, sub["Z_lin"].values)
         Zb = sub["Z_BMCSL"].values
 
-        # Global model fits on activated-side points
+        # Descriptive model fits on the full finite KWW window
         fm_phi = fit_dynamic_models(phi, lt1, "phi")
         fm_Z = fit_dynamic_models(Z, lt1, "Z")
         fm_phi_rel = fit_dynamic_models(phi, lt_rel, "phi")
         fit_rows.append({
             "N": N, "dist": dist, "f_R": fR, "f_P": fP, "mmsd": mmsd,
             "n_pts": int(np.isfinite(lt1).sum()),
+            "log10_tau_max": sub["log10_tau1"].max(),
+            "log10_rel_max": sub["log10_tau1_rel"].max(),
             "phi_min": float(phi[np.isfinite(lt1)].min()) if np.any(np.isfinite(lt1)) else np.nan,
             "phi_max": float(phi[np.isfinite(lt1)].max()) if np.any(np.isfinite(lt1)) else np.nan,
             **{f"phi_{k}": v for k, v in fm_phi.items()},
@@ -388,27 +522,15 @@ def main():
             rpf = interp_crossing_and_slope(phi, lt_free, tstar) if fP < 1.0 else None
             rpp = interp_crossing_and_slope(phi, lt_pl, tstar) if fP > 0.0 else None
 
-            mp_b, mz_b, mzb_b, pg_b, zg_b, mp1e_b, mz1e_b = [], [], [], [], [], [], []
-            for _ in range(args.nboot):
-                lt_s = lt1 + rng.normal(0.0, lt1_se)
-                lt1e_s = lt1e + rng.normal(0.0, lt1_se)
-                bp = interp_crossing_and_slope(phi, lt_s, tstar)
-                if bp:
-                    mp_b.append(bp["m_quad"])
-                    pg_b.append(bp["xg_pchip"])
-                bz = interp_crossing_and_slope(Z, lt_s, tstar)
-                if bz:
-                    mz_b.append(bz["m_quad"])
-                    zg_b.append(bz["xg_pchip"])
-                bzb = interp_crossing_and_slope(Zb, lt_s, tstar)
-                if bzb:
-                    mzb_b.append(bzb["m_quad"])
-                bp1e = interp_crossing_and_slope(phi, lt1e_s, tstar)
-                if bp1e:
-                    mp1e_b.append(bp1e["m_quad"])
-                bz1e = interp_crossing_and_slope(Z, lt1e_s, tstar)
-                if bz1e:
-                    mz1e_b.append(bz1e["m_quad"])
+            # Interleave KWW and 1/e draws as in the original scalar loop.
+            # All time definitions use the archived KWW log-time SE as a proxy.
+            noise = rng.normal(0.0, lt1_se, (boot_count, 2, len(phi)))
+            lt_s, lt1e_s = lt1 + noise[:, 0], lt1e + noise[:, 1]
+            bp = bootstrap_fits(phi, lt_s, tstar)
+            bz = bootstrap_fits(Z, lt_s, tstar)
+            bzb = bootstrap_fits(Zb, lt_s, tstar)
+            bp1e = bootstrap_fits(phi, lt1e_s, tstar)
+            bz1e = bootstrap_fits(Z, lt1e_s, tstar)
 
             # Interpolate beta1, chi4*, tau_rel at phi_g
             m_ok = np.isfinite(lt1)
@@ -423,29 +545,46 @@ def main():
             frag_rows.append({
                 "N": N, "dist": dist, "p_swap": psw, "f_R": fR, "f_P": fP, "mmsd": mmsd,
                 "log10_tau_star": tstar,
-                "phi_g": rp["xg_pchip"], "phi_g_se": float(np.std(pg_b)) if len(pg_b) > 15 else np.nan,
+                "phi_g": rp["xg_pchip"], "phi_g_se": standard_error(bp["xg_pchip"]),
                 "m_phi_pchip": rp["m_pchip"],
-                "m_phi_quad": rp["m_quad"], "m_phi_se": float(np.std(mp_b)) if len(mp_b) > 15 else np.nan,
+                "m_phi_quad": rp["m_quad"], "m_phi_se": standard_error(bp["m_quad"]),
                 "m_phi_lin": rp["m_lin"],
                 "curv_phi_quad": rp["curv_quad"],
                 "m_phi_k2": rp2["m_quad"] if rp2 else np.nan,
                 "m_phi_1e": rp1e["m_quad"] if rp1e else np.nan,
-                "m_phi_1e_se": float(np.std(mp1e_b)) if len(mp1e_b) > 15 else np.nan,
+                "m_phi_1e_se": standard_error(bp1e["m_quad"]),
                 "m_Z_1e": rz1e["m_quad"] if rz1e else np.nan,
-                "m_Z_1e_se": float(np.std(mz1e_b)) if len(mz1e_b) > 15 else np.nan,
+                "m_Z_1e_se": standard_error(bz1e["m_quad"]),
                 "m_phi_free": rpf["m_quad"] if rpf else np.nan,
                 "m_phi_planar": rpp["m_quad"] if rpp else np.nan,
                 "Z_g": rz["xg_pchip"] if rz else np.nan,
                 "m_Z_pchip": rz["m_pchip"] if rz else np.nan,
                 "m_Z_quad": rz["m_quad"] if rz else np.nan,
-                "m_Z_se": float(np.std(mz_b)) if len(mz_b) > 15 else np.nan,
+                "m_Z_se": standard_error(bz["m_quad"]),
                 "m_Z_lin": rz["m_lin"] if rz else np.nan,
                 "m_Zb_quad": rzb["m_quad"] if rzb else np.nan,
-                "m_Zb_se": float(np.std(mzb_b)) if len(mzb_b) > 15 else np.nan,
+                "m_Zb_se": standard_error(bzb["m_quad"]),
                 "curv_Z_quad": rz["curv_quad"] if rz else np.nan,
                 "beta1_at_g": interp_at("beta1"),
                 "chi4_at_g": interp_at("chi4_star"),
                 "log10_rel_at_g": interp_at("log10_tau1_rel"),
+                "phi_lo": rp["bracket_lo"], "phi_hi": rp["bracket_hi"],
+                "fit_phi": " ".join(f"{v:g}" for v in rp["anchors"]),
+                "phi_g_quad": rp["xg_quad"], "phi_g_quad_se": standard_error(bp["xg_quad"]),
+                "Z_g_quad": rz["xg_quad"] if rz else np.nan,
+                "Z_g_quad_se": standard_error(bz["xg_quad"]),
+                "Zb_g_quad": rzb["xg_quad"] if rzb else np.nan,
+                "m_phi_pchip_se": standard_error(bp["m_pchip"]),
+                "m_Z_pchip_se": standard_error(bz["m_pchip"]),
+                "m_phi_lin_se": standard_error(bp["m_lin"]),
+                "m_Z_lin_se": standard_error(bz["m_lin"]),
+                "nboot": boot_count,
+                "n_bracket": int(np.isfinite(bp["xg_pchip"]).sum()),
+                "n_phi": int(np.isfinite(bp["m_quad"]).sum()),
+                "n_Z": int(np.isfinite(bz["m_quad"]).sum()),
+                "n_Zb": int(np.isfinite(bzb["m_quad"]).sum()),
+                "n_phi_1e": int(np.isfinite(bp1e["m_quad"]).sum()),
+                "n_Z_1e": int(np.isfinite(bz1e["m_quad"]).sum()),
             })
 
         for rstar in rel_targets:
@@ -454,26 +593,28 @@ def main():
                 continue
             rzr = interp_crossing_and_slope(Z, lt_rel, rstar)
             rzbr = interp_crossing_and_slope(Zb, lt_rel, rstar)
-            mr_b, mzr_b = [], []
-            for _ in range(args.nboot):
-                lt_s = lt_rel + rng.normal(0.0, lt1_se)
-                bp = interp_crossing_and_slope(phi, lt_s, rstar)
-                if bp:
-                    mr_b.append(bp["m_quad"])
-                bz = interp_crossing_and_slope(Z, lt_s, rstar)
-                if bz:
-                    mzr_b.append(bz["m_quad"])
+            lt_s = lt_rel + rng.normal(0.0, lt1_se, (boot_count, len(phi)))
+            bp = bootstrap_fits(phi, lt_s, rstar)
+            bz = bootstrap_fits(Z, lt_s, rstar)
             rel_rows.append({
                 "N": N, "dist": dist, "f_R": fR, "f_P": fP, "mmsd": mmsd,
                 "log10_rel_star": rstar,
                 "phi_g_rel": rr["xg_pchip"],
                 "m_phi_rel_pchip": rr["m_pchip"],
                 "m_phi_rel_quad": rr["m_quad"],
-                "m_phi_rel_se": float(np.std(mr_b)) if len(mr_b) > 15 else np.nan,
+                "m_phi_rel_se": standard_error(bp["m_quad"]),
                 "Z_g_rel": rzr["xg_pchip"] if rzr else np.nan,
                 "m_Z_rel_quad": rzr["m_quad"] if rzr else np.nan,
-                "m_Z_rel_se": float(np.std(mzr_b)) if len(mzr_b) > 15 else np.nan,
+                "m_Z_rel_se": standard_error(bz["m_quad"]),
                 "m_Zb_rel_quad": rzbr["m_quad"] if rzbr else np.nan,
+                "phi_lo": rr["bracket_lo"], "phi_hi": rr["bracket_hi"],
+                "fit_phi": " ".join(f"{v:g}" for v in rr["anchors"]),
+                "phi_g_rel_quad": rr["xg_quad"],
+                "Z_g_rel_quad": rzr["xg_quad"] if rzr else np.nan,
+                "nboot": boot_count,
+                "n_bracket": int(np.isfinite(bp["xg_pchip"]).sum()),
+                "n_phi": int(np.isfinite(bp["m_quad"]).sum()),
+                "n_Z": int(np.isfinite(bz["m_quad"]).sum()),
             })
 
     fdf = pd.DataFrame(frag_rows)
@@ -482,6 +623,12 @@ def main():
     fdf.to_csv(args.out + "_fragility.csv", index=False)
     rdf.to_csv(args.out + "_fragility_rel.csv", index=False)
     mdf.to_csv(args.out + "_models.csv", index=False)
+
+    if not args.verbose:
+        if len(fdf):
+            shown = fdf.query("N == 512 and dist == 'power3' and f_R == 0 and mmsd == 0 and log10_tau_star == 5.5")
+            print(shown[["f_P", "phi_g", "phi_g_quad", "m_phi_quad", "m_phi_se", "m_Z_quad", "m_Z_se", "m_Zb_quad", "n_phi", "n_Z"]].to_string(index=False))
+        return
 
     print("\n=== RAW FRAGILITY (log10 tau_alpha = target) ===")
     if len(fdf):

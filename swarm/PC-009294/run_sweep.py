@@ -1,7 +1,16 @@
 #!/usr/bin/env python3
-"""Parallel resumable driver for hs_swap production sweeps (PC-009294)."""
+"""Resumable driver for the independent equilibration check and legacy production stages.
+
+The original release did not include its pilot stage. Legacy production
+stages alone will not reproduce the archived group means.
+"""
 import argparse, json, os, subprocess, time
 from concurrent.futures import ProcessPoolExecutor, as_completed
+
+# This is a separate check of the endpoint used by the refit. The tuple lists
+# phi, unrestricted preparation, production and seeds. Tuning is 5,000 sweeps.
+VALIDATION_RUNS = [(0.628, 2400000, 2800000, [1001, 1003]),
+                   (0.615, 1000000, 1100000, [1002, 1004])]
 
 
 def run_one(task):
@@ -10,7 +19,13 @@ def run_one(task):
         try:
             with open(meta_path) as f:
                 m = json.load(f)
-            if "Z_lin" in m and m.get("max_plane_err", 1.0) < 1e-9:
+            prefix = meta_path.removesuffix("_meta.json")
+            present = all(os.path.isfile(prefix + ext) and os.path.getsize(prefix + ext) > 0
+                          for ext in ("_dyn.csv", "_struct.csv"))
+            expected = all(m.get(field) == int(args[args.index(flag) + 1])
+                           for field, flag in (("eq_sweeps", "--eq"), ("prod_sweeps", "--prod"),
+                                               ("seed", "--seed")))
+            if present and expected and "Z_lin" in m and m.get("max_plane_err", 1.0) < 1e-9:
                 return f"SKIP {os.path.basename(meta_path)}", 0.0
         except Exception:
             pass
@@ -22,9 +37,9 @@ def run_one(task):
     return f"OK ({dt:.1f}s) {p.stdout.strip()}", dt
 
 
-def build_tasks(stage, out_dir):
+def build_tasks(stage, out_dir, exe="./.tmp/glass-frag/hs_swap"):
     os.makedirs(out_dir, exist_ok=True)
-    exe = os.path.abspath("./.tmp/glass-frag/hs_swap")
+    exe = os.path.abspath(exe)
     tasks = []
 
     def add(tag, N, phi, fR, fP, eq, tune, prod, seeds, pswap=0.20, dist="power3", extra=None):
@@ -42,14 +57,18 @@ def build_tasks(stage, out_dir):
                 args += extra
             tasks.append((exe, args, pref + "_meta.json"))
 
-    if stage == "prod_main":
-        # Push all 4 primary rules cleanly to log10(tau_alpha) ~ 5.5 - 6.0+ (N=512, power3, delta=0.23)
+    if stage == "validation":
+        # New runs are a separate sensitivity check, never added to the main pool.
+        for phi, eq, prod, seeds in VALIDATION_RUNS:
+            add("val", 512, phi, 0.0, 0.0, eq, 5000, prod, seeds)
+
+    elif stage == "prod_main":
+        # Legacy production runs, with the excluded density removed
         # (0, 0): unrestricted swap
         add("prd", 512, 0.580, 0.0, 0.0, 40000, 5000, 200000, [10, 11])
         add("prd", 512, 0.600, 0.0, 0.0, 80000, 5000, 450000, [10, 11, 12])
         add("prd", 512, 0.615, 0.0, 0.0, 120000, 5000, 850000, [10, 11, 12])
         add("prd", 512, 0.628, 0.0, 0.0, 200000, 5000, 1500000, [10, 11, 12])
-        add("prd", 512, 0.638, 0.0, 0.0, 300000, 5000, 2200000, [10, 11, 12])
         # (0, 0.5): 50% planar-restricted + swap
         add("prd", 512, 0.550, 0.0, 0.5, 40000, 5000, 200000, [10, 11])
         add("prd", 512, 0.570, 0.0, 0.5, 60000, 5000, 450000, [10, 11, 12])
@@ -67,7 +86,7 @@ def build_tasks(stage, out_dir):
         add("prd", 512, 0.589, 1.0, 0.0, 120000, 5000, 1800000, [10, 11, 12])
 
     elif stage == "prod_controls":
-        # 1) Matched-phi_g control (f_R=0.63, f_P=0.0) matching (0, 0.5)
+        # 1) Partially swap-restricted control
         for phi, eq, prod, ns in [
             (0.470, 20000, 40000, 2), (0.505, 20000, 80000, 2),
             (0.535, 30000, 150000, 2), (0.555, 50000, 350000, 3),
@@ -93,7 +112,7 @@ def build_tasks(stage, out_dir):
             add("mmsd", 512, phi, 0.0, 0.5, eq, 5000, prod, [30, 31], extra=["--planar_match_msd", "1"])
 
     elif stage == "prod_fss_dist":
-        # 1) Finite-size checks: N=1000 (one size beyond 512!) and N=256
+        # 1) Finite-size checks
         for phi, eq, prod in [
             (0.550, 30000, 100000), (0.580, 50000, 200000),
             (0.600, 80000, 400000), (0.615, 120000, 800000),
@@ -117,7 +136,7 @@ def build_tasks(stage, out_dir):
         ]:
             add("fss", 256, phi, 0.0, 0.5, eq, 5000, prod, [40, 41])
 
-        # 2) Uniform diameter distribution (delta=0.23, matching arXiv:2611.17092)
+        # 2) Uniform diameter distribution (delta=0.23)
         for phi, eq, prod in [
             (0.520, 20000, 60000), (0.550, 30000, 120000),
             (0.580, 50000, 250000), (0.600, 80000, 500000),
@@ -131,28 +150,22 @@ def build_tasks(stage, out_dir):
         ]:
             add("uni", 512, phi, 0.0, 0.5, eq, 5000, prod, [50, 51], dist="uniform")
 
-        # 3) Deep equilibration / aging check at phi=0.638 (0,0) eq=800k, prod=2.2M (cures aging_ratio=1.74!)
-        add("eqchk", 512, 0.638, 0.0, 0.0, 800000, 5000, 2200000, [60, 61])
-
-    elif stage == "prod_ultra":
-        # Push (0,0) to phi=0.644 and 0.648 (checking if m_phi climbs steeply past phi=0.64!)
-        add("ult", 512, 0.644, 0.0, 0.0, 500000, 5000, 3500000, [70, 71])
-        add("ult", 512, 0.602, 0.0, 0.5, 250000, 5000, 2800000, [70, 71])
-        add("ult", 512, 0.579, 0.0, 0.8, 200000, 5000, 2600000, [70, 71])
-        add("ult", 512, 0.596, 1.0, 0.0, 200000, 5000, 2800000, [70, 71])
+    else:
+        raise ValueError(f"Unknown stage: {stage}")
 
     return tasks
 
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--stage", default="prod_main")
-    ap.add_argument("--out-dir", default="./.tmp/glass-frag/data")
-    ap.add_argument("--workers", type=int, default=4)
+    ap.add_argument("--stage", choices=["validation", "prod_main", "prod_controls", "prod_fss_dist"], required=True)
+    ap.add_argument("--exe", default="./.tmp/glass-frag/hs_swap")
+    ap.add_argument("--out-dir", required=True)
+    ap.add_argument("--workers", type=int, default=1)
     args = ap.parse_args()
 
-    tasks = build_tasks(args.stage, args.out_dir)
-    # Sort longest tasks last? No, longest tasks FIRST (LPT scheduling) to minimize tail wait!
+    tasks = build_tasks(args.stage, args.out_dir, args.exe)
+    # Longest first.
     def est_cost(t):
         a = t[1]
         eq = int(a[a.index("--eq") + 1])
@@ -174,6 +187,8 @@ def main():
             else:
                 n_ok += 1
     print(f"DONE stage={args.stage}: ok={n_ok} fail={n_fail} wall={time.time()-t_start:.1f}s", flush=True)
+    if n_fail:
+        raise SystemExit(1)
 
 
 if __name__ == "__main__":

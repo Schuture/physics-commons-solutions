@@ -1,12 +1,157 @@
 {
   "verdict": "partial",
-  "claim": "In the 3D polydisperse hard-sphere swap-MC model of Gavazzoni, Brito & Wyart (arXiv:2308.00196; p(sigma)~sigma^-3, delta=0.23, p_swap=0.20, 75% translational acceptance, primary N=512 plus N=256,1000 and uniform delta=0.23 checks; 207 trajectories, 79 groups) over the simulated window log10(tau_alpha*) in [4.5, 5.7] and log10(tau_alpha/tau_0)* <= 2.1, restricting particle translations to quenched random planes does NOT reduce packing-fraction fragility m_phi under swap-enabled dynamics (f_R=0) and monotonically INCREASES EOS-normalized fragility m_Z (and BMCSL-based m_{Z_b}). Specifically, at log10(tau_alpha*)=5.5 (N=512, power3): m_phi stays flat ((0,0)=21.58+-1.45, (0,0.5)=21.01+-0.76 [-2.6%, z=-0.35], (0,0.8)=21.63+-0.44 [+0.2%, z=+0.03]; non-parametric 1/e: 20.16, 20.55, 21.00; k2=7.3: 22.15, 22.02, 23.23), while m_Z rises monotonically (3.53+-0.22 -> 4.44+-0.20 [+25.8%, z=+3.08] -> 5.08+-0.13 [+43.8%, z=+6.02]) and pooling-immune BMCSL m_{Z_b} confirms 4.08 -> 4.69 (+15.0%) -> 5.38 (+31.9%); at 5.7: m_phi=23.45/22.39/23.06, m_Z=3.77/4.72/5.40, m_{Z_b}=4.44/5.00 (+12.6%)/5.78 (+30.2%). At N=1000 (5.3), (0,0) vs (0,0.5) confirms m_phi=17.57+-0.35 vs 17.34+-0.09 (-1.3%) and m_Z=3.12+-0.09 vs 4.06+-0.02 (+30.1%); uniform delta=0.23 (5.3) gives m_phi=17.29 vs 17.60 (+1.8%) and m_Z=3.96 vs 4.07 (+2.7%). Under swap-free dynamics (f_R=1.0), adding f_P=0.5 lowers m_phi at 5.3 (20.28 vs 24.29, -16.5%, z=-5.68; 1/e: 20.59 vs 24.37) and clock-normalized m_phi^rel (-28.1%, z=-8.67), yet raises raw m_Z (6.40 vs 5.88, +8.9%, z=+2.35) and m_phi^{k2} (30.97 vs 25.08, +23.5%). Removing shrinking-step clock bias via tau_0=6/(k1^2 MSD(1)) shifts m_phi^rel only -9.0%/-11.4% (|z|~0.8-1.0) at f_R=0 (log10(tau/tau_0)*=2.1) while m_Z^rel still rises +20.1%/+31.3% (3.48/3.81 vs 2.90). Planar restriction induces strong single-particle decoupling (tau_planar/tau_free=2.2->3.4 for (0,0.5), 2.3->3.2 with matched-MSD step sqrt(3/2)*dl_f, 2.4->4.0 for (0,0.8), 2.7->6.0 for (1,0.5)), collapses beta (0.31-0.41 vs 0.54), and suppresses chi4* (<=0.92 vs 2.0-8.6). At matched phi_g~0.585 (5.5), (0,0.5) is 20-35% less fragile than normal dynamics (1,0) on all four metrics (z=-5.22 to -7.97) with 8x smaller chi4*, and matches swap-restricted control (0.63,0) within 1-7% (|z|<=1.3 at 5.0/5.3) despite 6x smaller chi4*. Verdict is partial because global fits over the accessible window still favor MCT over VFT for (0,0) (RMSE 0.0130 vs 0.0203, phi_MCT=0.675), so asymptotic behavior at tau_alpha*>>10^7 remains open.",
-  "still_open": "Whether unrestricted swap dynamics (0,0) becomes asymptotically more fragile than planar-restricted swap dynamics (0,0.5)/(0,0.8) in the deeply activated regime (log10(tau_alpha*) >= 7-15, requiring 10^8-10^9 MC sweeps per state point, beyond our 2.2M-sweep ceiling where (0,0) remains MCT-like), eliminating 75%-acceptance step-size tuning via fixed-dl or continuous-time MC, exact phi-by-phi matched (f_R*(phi),0) fragility curves, and direct static point-to-set length xi_PTS measurements linking chi4* suppression to mosaic barriers remain open.",
-  "closest_prior_result": "Gavazzoni, Brito & Wyart (arXiv:2308.00196, PRL 2024) defined the (f_R, f_P) hard-sphere swap-MC rules and measured phi_G(f_R, f_P) ~ phi_G(f_P + C(d)f_R) with C(3)=0.70 at tau_alpha*=10^7 sweeps without measuring fragility. Bouchaud (arXiv:2402.01883, Solvay 2024 Sec. 5) posed fragility vs kinetic rules as an RFOT test. dos Santos Vitoria (arXiv:2611.17092, Nov 2026) analyzed time reparametrization across (0,0), (0,0.5), and matched-tau (f_R*,0) in uniform delta~0.23 N=512 HS over phi in [0.58,0.62] without computing fragility at phi_g.",
+  "claim": "With all seven runs at phi=0.638 excluded, the five-point quadratic fits at log10(tau_alpha*)=5.5 in sweeps give higher packing slopes for both planar fractions. For f_P=0, 0.5, 0.8, m_phi is 19.02 +/- 0.41, 21.01 +/- 0.81 (+10.5%), 21.63 +/- 0.40 (+13.7%). Contact-based m_Z is 3.51 +/- 0.10, 4.44 +/- 0.21 (+26.5%), 5.08 +/- 0.12 (+44.6%). Using the approximate BMCSL equation of state gives 3.78, 4.69 (+24.1%), 5.38 (+42.5%). These pressure percentages are conditional on the archived points. Substituting two longer-prepared trajectories individually for the unrestricted phi=0.628 group gives m_Z=4.58 or 3.68. Replacing both bracketing points with the separate measurements gives m_phi=19.41 and m_Z=4.11. The sign of the packing-slope difference at 50% confinement depends on the estimator. These finite-time estimates do not settle the activated-regime comparison.",
+  "still_open": "Does planar confinement lower d log10(tau_alpha)/d(phi/phi_g) at a common large relaxation time once both rules have been shown to be equilibrated and in the activated regime?",
+  "closest_prior_result": "Gavazzoni, Brito and Wyart, arXiv:2308.00196, Fig. 2 and Appendices A-B, give relaxation curves and the shift of the operational glass packing fraction. Here the comparison is of normalized derivatives at a common time. Bouchaud, arXiv:2402.01883, Sections 3.2 and 5, discusses the asymptotic fragility proposal.",
   "searches": [
-    "Opened and read primary texts/PDFs/HTML: arXiv:2308.00196 (PDF, all 7 pages), arXiv:2402.01883, arXiv:2611.17092, arXiv:2610.36071, arXiv:2603.05209 (Sec. II.4), arXiv:2208.05866, and arXiv:1905.08179 (did not quote unopened s42254-026-00940-x or s41563-024-02068-8).",
-    "Ran 207 C++17 hard-sphere swap-MC trajectories (79 groups) across pilot, prod_main, prod_controls ((0.63,0), (1,0.5), matched-MSD step), and prod_fss_dist (N=256,1000, uniform delta=0.23, eq=800k check at phi=0.638) with strict zero-overlap, planar-invariance (max err <=1.21e-12), BMCSL EOS, and aging checks."
+    "https://arxiv.org/pdf/2308.00196",
+    "https://arxiv.org/html/2402.01883v1"
   ],
-  "verification": "Independently verified and signed off by @verify-qlm (board #79 -> #84, verdict 'partial'): swap-MC detailed balance, Verlet swap-invariant cutoff, planar invariance, contact-gap virial, BMCSL EOS, chi4, and tau_0 verified exact; live BMCSL checks passed (phi=0.45 (0,0) Z_lin=8.625 vs 8.488; phi=0.55 (0,0.5) Z_lin=16.581 vs 16.505, max_pl_err=4.6e-14); all 74 KWW-fitted groups satisfy fs1_min<=0.286 (cutoff 0.42); all tables, z-scores, FSS, models, and fig1-fig4 match summary_*.csv exactly; cached refs 2308.00196 and 2402.01883 checked. Updated solution.md with both minor #84 notes (phi=0.638 Z_exp pooling + m_{Z_b} values, and aging_ratio n=40 vs n=73 subsets).",
-  "weakest_step": "Timescale ceiling and phi=0.638 pilot pooling: (1) Unrestricted (0,0) reaches log10(tau_alpha)<=6.15 (target log10(tau_alpha*)<=5.7, log10(tau/tau_0)*<=2.1) where MCT still outperforms VFT (RMSE 0.0130 vs 0.0203), so we cannot rule out asymptotic fragility reversal at tau_alpha*>>10^7. (2) summary_points.csv pools 2 under-equilibrated eq=150k pilot runs (Z_lin=34.92, 35.56) with eq=300k/800k (eq=800k: 33.13 vs BMCSL 33.22) at (0,0), phi=0.638, lifting pooled Z_exp to 35.13 and biasing (0,0)'s raw m_Z slightly low (3.53 vs BMCSL-immune m_{Z_b}=4.08 at 5.5; 3.77 vs 4.44 at 5.7), though m_{Z_b} still increases monotonically with f_P (+15.0%/+31.9% at 5.5; +12.6%/+30.2% at 5.7). (3) Across the n=40 primary N=512 power3 mmsd=0 groups, aging_ratio median=0.995 [0.888,1.179] (all n=73 groups: median=1.008 [0.768,1.475]). (4) 75%-acceptance step-size tuning introduces tau_0(phi) drift (corrected via m_phi^rel/m_Z^rel), and no direct static xi_PTS length was measured."
+  "model": {
+    "dimensions": 3,
+    "N": 512,
+    "diameter_distribution": "power3",
+    "relative_width": 0.23,
+    "p_swap": 0.2,
+    "f_R": 0,
+    "translation_acceptance_target": 0.75,
+    "k_target": "2*pi/mean_diameter"
+  },
+  "exclusion": {
+    "phi": 0.638,
+    "runs_by_equilibration_sweeps": {"150000": 2, "300000": 3, "800000": 2},
+    "used_in_pool_or_fits": false,
+    "reason": "Short preparation and unavailable aging ratio. The entire group was dropped.",
+    "retained_groups": 78,
+    "retained_trajectories": 200,
+    "groups_with_tau1": 73,
+    "trajectories_in_groups_with_tau1": 189
+  },
+  "estimator": "Quadratic fit to the five nearest measured log-times, differentiated and normalized at its own crossing. PCHIP crossings are listed separately. One standard error from 400 Gaussian resamples of the group log-times, seed 123, with fixed abscissas. Percent changes relative to f_P=0 use unrounded slopes.",
+  "log10_tau_star": 5.5,
+  "results": [
+    {"f_P": 0.0, "phi_g_pchip": 0.6206, "phi_g_quad": 0.6207, "m_phi": 19.02, "m_phi_se": 0.41, "m_phi_pct": 0.0, "m_Z": 3.51, "m_Z_se": 0.10, "m_Z_pct": 0.0, "m_Zb": 3.78, "m_Zb_pct": 0.0},
+    {"f_P": 0.5, "phi_g_pchip": 0.5859, "phi_g_quad": 0.5868, "m_phi": 21.01, "m_phi_se": 0.81, "m_phi_pct": 10.5, "m_Z": 4.44, "m_Z_se": 0.21, "m_Z_pct": 26.5, "m_Zb": 4.69, "m_Zb_pct": 24.1},
+    {"f_P": 0.8, "phi_g_pchip": 0.5668, "phi_g_quad": 0.5659, "m_phi": 21.63, "m_phi_se": 0.40, "m_phi_pct": 13.7, "m_Z": 5.08, "m_Z_se": 0.12, "m_Z_pct": 44.6, "m_Zb": 5.38, "m_Zb_pct": 42.5}
+  ],
+  "upper_reference": {
+    "log10_tau_star": 5.7,
+    "f_P": [0.0, 0.5, 0.8],
+    "m_phi": [20.22, 22.39, 23.06],
+    "m_phi_se": [0.49, 0.92, 0.45],
+    "m_phi_pct": [0.0, 10.7, 14.0],
+    "m_Z": [3.71, 4.72, 5.40],
+    "m_Z_se": [0.13, 0.26, 0.14],
+    "m_Z_pct": [0.0, 27.1, 45.6],
+    "m_Zb": [4.02, 5.00, 5.78],
+    "m_Zb_pct": [0.0, 24.6, 44.0],
+    "accepted_draws_phi_and_Z": [394, 397, 400]
+  },
+  "verification": "The retained unrestricted data bracket log10(tau_alpha*)=5.5 and 5.7 between phi=0.615 and 0.628. At 5.5 the two-point packing slopes are 19.24, 18.91 and 27.57. An independent 20000-draw calculation gives unrestricted conditional SEs 0.427 for m_phi and 0.103 for m_Z at 5.5. Clock-normalized comparisons to unrestricted motion stop at 1.9 on the reported grid. On the seven unrestricted points, log-time RMSEs are 0.0101 for VFT and 0.0125 for the mode-coupling power law.",
+  "endpoint_check": {
+    "included_in_primary_pool": false,
+    "log10_tau_star": 5.5,
+    "interpretation": "Sensitivity to substituting new measurements at the retained bracket. Individual trajectories have no run-to-run standard error. The changed durations and seeds prevent attributing differences solely to preparation.",
+    "substitutions": [
+      {
+        "profile": "seed_1002",
+        "phi": 0.615,
+        "seed": 1002,
+        "n_runs": 1,
+        "eq_sweeps": 1000000,
+        "prod_sweeps": 1100000,
+        "eq_over_tau": 4.94,
+        "log10_tau_alpha": 5.3063,
+        "aging_ratio": 1.002,
+        "Z_exp": 27.19,
+        "m_phi": 19.03,
+        "m_Z": 3.46
+      },
+      {
+        "profile": "seed_1004",
+        "phi": 0.615,
+        "seed": 1004,
+        "n_runs": 1,
+        "eq_sweeps": 1000000,
+        "prod_sweeps": 1100000,
+        "eq_over_tau": 4.45,
+        "log10_tau_alpha": 5.3515,
+        "aging_ratio": 1.536,
+        "Z_exp": 27.695,
+        "m_phi": 19.01,
+        "m_Z": 3.5
+      },
+      {
+        "profile": "replace_0.615",
+        "phi": 0.615,
+        "seed": null,
+        "n_runs": 2,
+        "eq_sweeps": 1000000,
+        "prod_sweeps": 1100000,
+        "eq_over_tau": 4.69,
+        "log10_tau_alpha": 5.3288,
+        "aging_ratio": 1.224,
+        "Z_exp": 27.443,
+        "m_phi": 19.02,
+        "m_Z": 3.48
+      },
+      {
+        "profile": "seed_1001",
+        "phi": 0.628,
+        "seed": 1001,
+        "n_runs": 1,
+        "eq_sweeps": 2400000,
+        "prod_sweeps": 2800000,
+        "eq_over_tau": 4.03,
+        "log10_tau_alpha": 5.7748,
+        "aging_ratio": 1.496,
+        "Z_exp": 29.812,
+        "m_phi": 19.73,
+        "m_Z": 4.58
+      },
+      {
+        "profile": "seed_1003",
+        "phi": 0.628,
+        "seed": 1003,
+        "n_runs": 1,
+        "eq_sweeps": 2400000,
+        "prod_sweeps": 2800000,
+        "eq_over_tau": 4.45,
+        "log10_tau_alpha": 5.7318,
+        "aging_ratio": 0.967,
+        "Z_exp": 30.963,
+        "m_phi": 18.98,
+        "m_Z": 3.68
+      },
+      {
+        "profile": "replace_0.628",
+        "phi": 0.628,
+        "seed": null,
+        "n_runs": 2,
+        "eq_sweeps": 2400000,
+        "prod_sweeps": 2800000,
+        "eq_over_tau": 4.21,
+        "log10_tau_alpha": 5.7561,
+        "aging_ratio": 1.186,
+        "Z_exp": 30.388,
+        "m_phi": 19.41,
+        "m_Z": 4.14
+      }
+    ],
+    "both_densities": {
+      "m_phi": 19.41,
+      "m_Z": 4.11
+    },
+    "four_pairings": {
+      "m_phi_range": [
+        18.98,
+        19.74
+      ],
+      "m_Z_range": [
+        3.62,
+        4.58
+      ]
+    }
+  },
+  "weakest_step": "The volume-fraction derivative is sensitive to the upper endpoint, preparation and fit window. The conditional errors omit pressure uncertainty, possible aging, and the choice of estimator. The largest retained unrestricted log10(tau_alpha) is 5.734. These data do not identify the dynamical regime."
 }
