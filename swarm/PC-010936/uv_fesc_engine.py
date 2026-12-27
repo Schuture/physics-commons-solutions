@@ -253,12 +253,51 @@ def convolve_to_resolution(wave_in, flux_in, R_target, R_native=None):
     return np.interp(wave_in, np.exp(logw_u), f_conv)
 
 def jwst_prism_R(wave_obs_um):
-    """Approximate JWST/NIRSpec PRISM resolving power R(lambda_obs) matching JDox Figure 4.
-    ~35 at 1.0 um (rest 1430 A at z=6), ~50 at 1.4 um, ~95 at 2.5 um, ~230 at 4.5 um.
+    """Exact JWST/NIRSpec PRISM resolving power R(lambda_obs) digitized from Jakobsen et al. (2022) Fig. 5.
+    Ranges from R=64.2 at 0.6 um through a minimum R=30.5 at 1.15-1.20 um to R=328.8 at 5.3 um.
     """
-    xp = np.array([0.6, 0.8, 1.0, 1.2, 1.5, 2.0, 2.5, 3.0, 3.5, 4.0, 4.5, 5.0, 5.3])
-    rp = np.array([35., 32., 34., 38., 47., 68., 96., 128., 162., 198., 236., 274., 295.])
+    xp = np.array([
+        0.60, 0.65, 0.70, 0.75, 0.80, 0.85, 0.90, 0.95, 1.00, 1.05, 1.10, 1.15, 1.20,
+        1.30, 1.40, 1.50, 1.65, 1.80, 2.00, 2.25, 2.50, 2.75, 3.00, 3.25, 3.50, 3.75,
+        4.00, 4.25, 4.50, 4.75, 5.00, 5.15, 5.30,
+    ])
+    rp = np.array([
+        64.24, 55.82, 49.33, 44.31, 40.36, 37.44, 35.12, 33.44, 32.12, 31.26, 30.77,
+        30.51, 30.51, 31.12, 32.35, 34.21, 37.78, 42.33, 49.60, 60.49, 73.07, 87.37,
+        103.38, 120.91, 140.17, 161.02, 183.72, 208.01, 233.99, 261.92, 291.59, 310.40, 328.76,
+    ])
     return np.interp(wave_obs_um, xp, rp)
+
+def convolve_variable_R_matrix(wave_in, wave_out, R_out, R_native=None):
+    """Build exact flux-preserving variable-R Gaussian convolution matrix K (len(wave_out), len(wave_in))
+    mapping a spectrum on wave_in to output centers wave_out with resolving power R_out(lambda).
+    Handles R_out approaching/exceeding R_native cleanly via linear interpolation fallback.
+    """
+    wave_in = np.asarray(wave_in, dtype=np.float64)
+    wave_out = np.asarray(wave_out, dtype=np.float64)
+    R_out = np.asarray(R_out, dtype=np.float64)
+    dw_in = np.gradient(wave_in)
+    K = np.zeros((len(wave_out), len(wave_in)), dtype=np.float64)
+    for i, (wc, Rt) in enumerate(zip(wave_out, R_out)):
+        inv_r2 = (1.0 / Rt) ** 2 - ((1.0 / R_native) ** 2 if R_native else 0.0)
+        sig = wc * np.sqrt(max(inv_r2, 0.0)) / 2.354820045
+        idx = int(np.clip(np.searchsorted(wave_in, wc) - 1, 0, len(wave_in) - 2))
+        local_dw = wave_in[idx + 1] - wave_in[idx]
+        if sig < 0.75 * local_dw:
+            # Kernel narrower than native grid spacing: exact linear interpolation
+            f = np.clip((wc - wave_in[idx]) / max(local_dw, 1e-30), 0.0, 1.0)
+            K[i, idx] = 1.0 - f
+            K[i, idx + 1] = f
+        else:
+            m = np.abs(wave_in - wc) <= 5.0 * sig
+            if np.sum(m) < 2:
+                f = np.clip((wc - wave_in[idx]) / max(local_dw, 1e-30), 0.0, 1.0)
+                K[i, idx] = 1.0 - f
+                K[i, idx + 1] = f
+            else:
+                g = np.exp(-0.5 * ((wave_in[m] - wc) / sig) ** 2) * dw_in[m]
+                K[i, m] = g / np.sum(g)
+    return K
 
 def rebin_spectrum(wave_in, flux_in, wave_out_edges):
     """Exact flux-conserving boxcar rebinning onto output pixel edges."""

@@ -1288,6 +1288,16 @@ def main():
 
     summary["convergence"] = conv
 
+    # ============================================================
+    # EXP 5: Full Pixel-Level PRISM & Exact Jakobsen+22 Filter-Specific Grating Suite
+    # ============================================================
+    import full_prism_grating as FPG
+    fpg_out, fpg_contours = FPG.run_full_prism_and_filter_suite(sb99, bpass, n_mc=args.n_mc, seed=args.seed)
+    summary["full_prism_and_filters"] = fpg_out
+    saved_contours.update(fpg_contours)
+    np.savez_compressed(os.path.join(args.out_dir, "contours.npz"),
+                        tq_grid=np.array(tq_grid), fesc_grid=fesc_grid, **saved_contours)
+
     out_json = os.path.join(args.out_dir, "summary.json")
     with open(out_json, "w") as f:
         json.dump(summary, f, indent=2)
