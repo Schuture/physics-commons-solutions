@@ -1,273 +1,267 @@
-# PC-011337: Identifying Gluon Saturation via the Small-Angle Transition in Far-Forward Nucleon Energy Correlators
+# PC-011337 · How much of the far-forward NEC contrast survives fragmentation?
 
-**Recommended verdict:** `partial` (quantitative analytic/numerical rcBK + Pythia 8.319 event-level answer; independent cluster/hybrid hadronization engines, native folded-GLR nonlinear multi-gluon ISR showering, and detector simulation/unfolding remain outside scope).
+**Partial result.** In a running-coupling Balitsky–Kovchegov (rcBK) plus Pythia 8.319 model, showering and fragmentation with the hard pair connected to the remnant substantially reduce the low-angle nuclear contrast at two benchmarks. At $89$ GeV the inclusive normalized Au/p ratio in the lowest band rises from $0.7292\pm0.0108$ for the hard pair to $0.9673\pm0.0032$ in the final state. Halving the nuclear initial-condition factor still changes the final ratio by $+0.01741\pm0.00276$. These are Monte Carlo (MC) errors within the model. The location of a hadron-level plateau and the precision attainable on $Q_s$ remain open.
 
-**Reproducible pipeline:** `bash submission/PC-011337/run_all.sh` (total runtime ~11.5 min on 1 CPU core: `nec_cgc_parton.py` 105.8 s, `pythia_nec_study.py` 584.2 s, `qs_identifiability.py` < 1 s; `OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1`, `PYTHONUSERBASE="$PWD/.local"` with `pythia8mc==8.319.0`; zero NaN/inf; 4-momentum conservation checked over `(E, px, py, pz)` for `i < 200` gives `max_ep_err = 1.34e-10`).
-
----
-
-## Executive Summary
-
-Does the hadron-level far-forward Breit-frame nucleon/nuclear energy correlator (NEC) $\theta^2 \Sigma(Q^2, x_B, \theta)$ in $e+\mathrm{Au}$ versus $e+p$ DIS retain a measurable suppression-to-plateau transition that yields a quantitative determination of $Q_s(x_B, A)$?
-
-**No for the inclusive, charged, meson, baryon-veto, $E_h < Q$, $E_h < Q/2$, and $p_T$-cut NEC at EIC ($\sqrt{s}=89, 140$ GeV), HERA ($318$ GeV), LHeC ($1300$ GeV), and FCC-eh ($3464$ GeV)** — within Pythia 8.319 Lund string hadronization, **three** compounding mechanisms defeat the extraction:
-
-1. **Kinematic small-angle barrier (already at parton level, `nec_cgc_parton.py`):** In the exact small-angle LL CGC formula of Liu–Liu–Pan–Yuan–Zhu (`2301.01788` SM Eqs. (9), (12), (14)), the active-quark rapidity cut forces $\xi_{\rm cut} = 1/2$ and $k_t = \frac{1-\xi}{2\xi} Q\theta \le Q\theta/2$. Evaluating the plateau asymptote at $\theta_{\max} = 40.0\text{ rad}$ (eliminating the $\theta_{\max}=4.0\text{ rad}$ truncation bias), the true LL half-plateau sits at $\theta_{1/2}(\mathrm{Au}) = (3.12\text{–}5.07)\,Q_s/Q$ across all 23 facility points, with $\partial\ln\theta_{1/2}/\partial\ln Q_s$ falling from `0.696` at $x_B=3\times10^{-3}$ to `0.299` at $x_B=10^{-6}$. **Only `HERA_318` ($x_B=3\times10^{-3}, Q^2=100\text{ GeV}^2$) satisfies $\theta_{1/2}(\mathrm{Au}) \le 0.5\text{ rad}$ (`0.462 rad`)**; every EIC 140 GeV point with $x_B\le 3\times10^{-3}$ has $\theta_{1/2}(\mathrm{Au}) = 0.920\text{–}7.432\text{ rad}$, and **6 of 23 scan points exceed $\theta = \pi$** (never completing the LL transition within the physical hemisphere).
-2. **Color-octet string flooding *plus* $2k^0 \ge Q$ hard-quark feed-down (`pythia_nec_study.py`):**
-   - Because the incoming small-$x$ gluon is a color octet, Lund fragmentation of the color-connected $q\bar q$–remnant system floods $\theta \in [0.10, 0.25]\text{ rad}$ with **`bg_p/sig_p = 45–152×` (`bg_au/sig_au = 97–571×`)** relative to the $2E_q < Q$ hard pair across EIC–FCC-eh, driving the surviving suppression fraction $D_{\rm surv} = (1-R_{\rm had})/(1-R_{\rm det})$ down to **`-0.052` to `0.109`** for `had_EQ2`.
-   - Event-by-event decomposition of `had_EQ2` into (`both hard 2k^0 < Q`) versus (`at least one hard 2k^0 >= Q`) reveals a second universal dilution channel: **in color-octet events, `67.7–95.3%` of `had_EQ2` energy comes from fragmented $2k^0 \ge Q$ quarks (and `98.1–100.0%` in color-singlet events!)**. At $Q_s^A = 5.0\text{ GeV}$ ($Q=10\text{ GeV}$, GBW), pure `both 2k^0 < Q` singlet events recover the hard dip (`R(lt)=0.251` vs `Rh_det=0.218`), yet `2k^0 >= Q` feed-down lifts total `had_EQ2_singlet` to `0.858` — while **on the very same pure `both 2k^0 < Q` events, color-octet string fragmentation alone drives `R(lt)` from `0.251` up to `0.915`**, proving Lund string flooding is genuine and irreducible even if $2k^0\ge Q$ events were vetoed.
-   - Inside `[0.10, 0.25]` with $2k^0 < Q$, every signal particle obeys $p_T = E\sin\theta \le \frac{Q}{2}\sin(0.25)$ (`0.39 GeV` at EIC $Q=3.16\text{ GeV}$; `1.24 GeV` at LHeC $Q=10\text{ GeV}$), and at the saturation onset $\theta \sim Q_s/Q$, $p_T \lesssim Q_s/2 \approx 0.74\text{–}1.26\text{ GeV}$ independently of $\sqrt{s}$ (note that near $\theta_{1/2}\approx (3.1\text{–}5.1)Q_s/Q$, signal $p_T$ can exceed $Q_s/2$). Even at $Q_s^A=5.0\text{ GeV}$ ($Q=10\text{ GeV}$), octet `had_EQ2` remains `0.914 ± 0.004` ($D=0.110 \pm 0.006$, `bg_p=66.7×`, `bg_au=526.6×`) and `had_EQ2_pt05` remains `0.867 ± 0.011` ($D=0.169$).
-3. **Systematics & color-topology degeneracy (`qs_identifiability.py`):** At EIC 140 GeV ($x_B=10^{-3}, Q^2=10\text{ GeV}^2$), the symmetric variation half-range across 11 remnant/Lund/FSR/CR/ISR variants is $\sigma_{\rm sym} = 0.0104$ (`had_all`) and $0.0152$ (`had_EQ2`), while switching color topology (`octet → singlet`) shifts `had_all` `0.962 → 0.805` (`0.157`, `15.1×` $\sigma_{\rm sym}$) and `had_EQ2` `0.962 → 0.835` (`0.127`, `8.4×` $\sigma_{\rm sym}$), swamping the $c_A=1.0\to0.5$ saturation shift (`0.962 → 0.984` and `0.962 → 0.983`). At high energy, `|R_sing - R_oct|` shrinks or flips sign (`+0.014` to `+0.102` at LHeC/FCC-eh) because `2k^0>=Q` feed-down dominates `singlet`.
-4. **Narrow exception — charm-tagged ($D$-meson) NEC:** Disabling only weak decays of ground-state charm hadrons (allowing $D^*\to D\pi$ and light resonance decays) **eliminates octet-string flooding (`bg_p/sig_p = 0.84–1.19×` on `had_charm`, `1.89–2.05×` on `had_charm_EQ2`)**. However, $m_c=1.4\text{ GeV}$ closes `had_charm_EQ2` at EIC ($Q=3.16\text{ GeV}$, `cnt_p=0`) and suppresses the parton-level contrast (`R_charm(0.2) = 0.728` vs `R_full(0.2) = 0.511` at `318 GeV, Q^2=100`). At `LHeC_1300` ($Q=10\text{ GeV}, x_B=10^{-4}, N=30\text{k}$), `had_charm_EQ2` gives **`0.915 ± 0.056`** vs deterministic `R_det = 0.805` (`D = 0.437 ± 0.287`, `cnt = 744/644`), consistent with disabling all hadron decays (`0.916 ± 0.062`, `D = 0.430 ± 0.316`).
+## 1. Observable and scope
 
-These results reinforce and generalize `2609.04964` (which advocated global hadronic recoil $C_T$, yielding unfolding $D_{\rm TV}=0.068\text{–}0.073$ across four hadronization models).
+In the Breit frame the positive $z$ axis points along the target. The energy correlator is
 
----
+$$
+ H_T(\theta)=\theta^2\sum_i \int d\sigma_T\,
+ \frac{E_i}{E_T}\,\delta(\theta^2-\theta_i^2),\qquad T=p,\mathrm{Au}.
+$$
 
-## 1. Literature Context & Exact Relation to Prior Work
+We compare **shapes** at fixed $x_B,Q^2$. Overall factors such as the target area, the event rate and the choice of beam energy per nucleon versus per nucleus cancel in each normalization. There are two distinct questions.
 
-| Source | Status in our check | Key content verified / relation to this work |
-|---|---|---|
-| Liu, Liu, Pan, Yuan & Zhu, *PRL* **130**, 181901 (2023), `arXiv:2301.01788` | Full `beam-eec.tex` + `sm.pdf` pp. 1–3 + Fig. 5 PDF opened | Defines Breit-frame NEC (`eq:eec-def1`), LL CGC (`eq:feecx`–`eq:Asmall-x`, SM Eq. (14)), exact full dipole (SM Eqs. (3)–(4) with $2k^0<Q$), and $\xi_{\rm cut}=1/2$ (SM Eqs. (9), (12)). Assumes energetic remnants do not hit $\theta>0.1$. We reproduce Fig. 5 to $\pm0.01\text{–}0.03$ (both Fig. 5 curves reach $\sim1.10$ at $\theta=1.0$). |
-| Ke, Liu, Shi, Wang & Zhou (2026), `arXiv:2609.04964` | Full `main.tex` + Fig. 3 PDF opened | Exclusive `eHIJING` with folded GLR nonlinear ISR ($x_{\rm sw}=0.01, C_{\rm nl}=5$), PYTHIA/HERWIG 7/AHADIC++/JETSCAPE. Reports strong NEC dilution at $18\times110\text{ GeV}$ ($0.002<x_B<0.004, 15\le Q^2<23\text{ GeV}^2$) and proposes global recoil $C_T$ ($D_{\rm TV}=0.068\text{–}0.073$ for $e+\mathrm{Au}$, `0.0023–0.0045` for $e+p$ closure). Note source discrepancy: Eq. `eq:energy-angular` prose/caption write $\theta\widehat\Sigma(\theta)$, whereas Fig. 3 y-axis (`neec_hadron_vs_hard_unit_area.pdf`) reads `Normalized θ² Σ̂(θ)`. |
-| `arXiv:2612.00729` | `main_v2.tex` lines 2065–2180 opened | Reviews NEC saturation probe, notes $\sqrt{s}=318\text{ GeV}$ exceeds EIC max $\sim140\text{ GeV}$. |
-| Moult & Zhu (2025), `arXiv:2506.09119` | Metadata/web summary only | Review *"Energy Correlators: A Journey From Theory to Experiment"*. |
-| Kang, Kao, Li & Penttala (2026), `arXiv:2603.02300` | Metadata/web summary only | One-point energy correlator (OPEC) in small-$x$ DIS within CGC. |
-| Mäntysaari, Shi, Tawabutr & Tong (2026), `arXiv:2608.10955` | Metadata/web summary only | Gluonic NECs and fracture functions for CGC. |
-| Pan (2026), `arXiv:2611.35376` | Metadata/web summary only | *"Energy-weighted inclusive DIS at NLO in the CGC"* (partonic NLO). |
-| Gao, Li & Zhu (2025), `arXiv:2509.17596`; Huang, Tong & Wang (2025), `arXiv:2508.08516` | Metadata/web summary only | Spin-dependent energy correlators and light-quark dipole NEC operators at EIC. |
-
----
-
-## 2. Part 1 — Exact Parton-Level rcBK & GBW NEC Calculations (`nec_cgc_parton.py`)
-
-### 2.1 Numerical Method & Convergence
-We solve the Balitsky running-coupling BK equation with the AAMQS MV-like initial condition ($x_0=0.01, \gamma=1.119, \Lambda=0.241\text{ GeV}, C^2=7.2, n_f=3, Q_{s0}^2=c_A A^{1/3}0.168\text{ GeV}^2, A=197, c_A\in\{0.5,1.0\}$), using RK4, smooth $C^\infty$ IR-frozen $\alpha_s(r)$ ($\alpha_{\max}=0.7$), and exact $r_1\le r_2$ symmetry. The Hankel transform $F_g(x, g_t)$ uses a log-log cubic spline of $-\ln S(r)$ and $J_0$-zero panel quadrature with Euler tail acceleration. For the full dipole (SM Eqs. (3)–(4)), we use the exact smooth $k_t$-Jacobian on $(0, \sin\theta\sqrt{Q^2/4 - m_f^2})$ with $|du/d\theta|_{k_t} = k_t\csc^2\theta(a/(k^0 Q))$, removing both the $2k^0<Q$ GL staircase and the massive-quark double root.
-
-**rcBK grid convergence (Au, $c_A=1.0$):**
-
-| $(N_r, N_\phi, \Delta Y)$ | $Q_s(Y=2.0)$ [GeV] | $Q_s(Y=4.6)$ [GeV] | $S(r=1, Y=4.6)$ |
-|---|---:|---:|---:|
-| (100, 16, 0.080) | 1.56581 | 1.97737 | 0.449781 |
-| (160, 24, 0.040) [prod] | 1.56259 | 1.97568 | 0.449523 |
-| (220, 32, 0.020) | 1.55989 | 1.97029 | 0.450656 |
-
-**LL CGC quadrature convergence (`PRL_fig4L_105GeV`, Au):** `(24,24,12)` → ratio(0.2/0.8)=`0.140715`; `(48,48,20)` [prod] → `0.140513`; `(80,72,28)` → `0.140512` (`[0.00569, 0.02350, 0.07753, 0.16725]` at $\theta=0.1,0.2,0.4,0.8$). At $\theta_{\max}=40.0$, `(40,40,16)` vs `(64,64,20)` agree to `2.7–4.2e-5`.
-
-### 2.2 Saturation Scales $Q_s(x)$ [GeV] ($S(\sqrt{2}/Q_s)=e^{-1/2}$)
-
-| $x$ | $Y$ | rcBK $p$ | rcBK Au ($c_A=1.0$) | rcBK Au ($c_A=0.5$) | GBW $p$ | GBW Au |
-|---|---:|---:|---:|---:|---:|---:|
-| $10^{-2}$ | 0.00 | 0.500 | 1.369 | 0.917 | 0.599 | 1.339 |
-| $3\times10^{-3}$ | 1.20 | 0.547 | 1.473 | 0.992 | 0.704 | 1.575 |
-| $2\times10^{-3}$ | 1.61 | 0.567 | 1.517 | 1.024 | 0.744 | 1.664 |
-| $10^{-3}$ | 2.30 | 0.607 | 1.600 | 1.086 | 0.817 | 1.827 |
-| $3\times10^{-4}$ | 3.51 | 0.695 | 1.777 | 1.218 | 0.961 | 2.150 |
-| $10^{-4}$ | 4.61 | 0.794 | 1.977 | 1.368 | 1.115 | 2.493 |
-| $3\times10^{-5}$ | 5.81 | 0.927 | 2.241 | 1.569 | 1.312 | 2.933 |
-| $10^{-5}$ | 6.91 | 1.072 | 2.530 | 1.788 | 1.522 | 3.402 |
-| $10^{-6}$ | 9.21 | 1.466 | 3.302 | 2.376 | 2.076 | 4.643 |
-
-### 2.3 Validation Against `2301.01788` Fig. 5 & Charm Mass Effect
-
-Normalized to $\theta=1.3\text{ rad}$ (parentheses divide by $R_{\rm full}(1.0)$ for comparison to `rpa_differentxb0003gn.pdf`, where both curves reach $\sim1.10$ at $\theta=1.0$):
-
-| Benchmark | $y$ | $R_{\rm ll}(0.1/0.2/0.3/0.5/1.0)$ | $R_{\rm full}(0.1/0.2/0.3/0.5/1.0)$ | `2301.01788` Fig. 5 approx. | $R_{\rm charm}(0.1/0.2/0.5)$ |
-|---|---:|---|---|---|---|
-| `PRL_fig4L_105GeV` ($3\times10^{-3}, Q^2=25$) | 0.756 | 0.197/0.291/0.414/0.640/0.929 | 0.222/0.327/0.460/0.694/0.952 (÷$R(1.0)$: 0.233/0.344/0.484/0.729) | 0.23/0.34/0.49/0.75 | 0.770/0.785/0.863 |
-| `PRL_fig4R_318GeV` ($3\times10^{-3}, Q^2=100$) | 0.330 | 0.262/0.481/0.654/0.836/0.971 | 0.280/0.511/0.688/0.866/0.981 (÷$R(1.0)$: 0.286/0.521/0.701/0.883) | 0.28/0.50/0.70/0.91 | 0.667/0.728/0.902 |
-| `Review_318GeV_Q10` ($3\times10^{-4}, Q^2=10$) | 0.330 | 0.298/0.343/0.414/0.571/0.880 | 0.344/0.397/0.479/0.650/0.924 | — | 0.960/0.962/0.970 |
-| `eHIJING_89GeV_Q18` ($3\times10^{-3}, Q^2=18$) | 0.757 | 0.196/0.269/0.372/0.586/0.911 | 0.226/0.310/0.425/0.650/0.940 | — | 0.826/0.835/0.886 |
-
-Agreement with `2301.01788` Fig. 5 is $\pm0.01\text{–}0.03$ across $\theta=0.1\text{–}0.5$ (`PRL_fig4R` at $\theta=0.5$ is `0.883` vs `~0.91`). Sampled `full_p_norm[::3]` ($\theta=0.10\text{–}1.136\text{ rad}$) is smooth and monotonic: `PRL_fig4L` `[0.126, 0.241, 0.399, 0.568, 0.729, 0.903, 1.172]`, `PRL_fig4R` `[0.243, 0.360, 0.471, 0.575, 0.690, 0.857, 1.184]`. Charm mass $m_c=1.4\text{ GeV}$ screens $\Delta^2=z(1-z)Q^2+m_c^2$, reducing $1-R(0.2)$ from `0.673→0.215` (`105 GeV`) and `0.489→0.272` (`318 GeV`).
-
-### 2.4 Full Facility Kinematic Scan (Converged LL Plateau $\theta_{\max} = 40.0\text{ rad}$)
-
-`pf4` is the fraction of the $\theta=40.0$ asymptote reached at $\theta=4.0\text{ rad}$ (showing why a $\theta_{\max}=4.0$ cutoff previously biased low-$Q^2$ rows). Physical polar angles satisfy $\theta < \pi$; entries with $\theta_{1/2}(\mathrm{Au}) > \pi$ (6 of 23) never complete the LL transition in the physical hemisphere.
-
-| Facility | $x_B$ | $Q^2$ | $y$ | $Q_s^{\rm Au}/Q$ | $\theta_{1/2}(\mathrm{Au})$ [rad] | `pf4` | $\theta_{1/2}/(Q_s/Q)$ | $\partial\ln\theta_{1/2}/\partial\ln Q_s$ | $\le 0.5$ | $>\pi$ |
-|---|---:|---:|---:|---:|---:|---:|---:|---:|:---:|:---:|
-| `EIC_89` | $3\times10^{-3}$ | 18.0 | 0.76 | 0.35 | 1.083 | 0.843 | 3.12 | 0.696 | False | False |
-| `EIC_89` | $2\times10^{-3}$ | 10.0 | 0.63 | 0.48 | 1.664 | 0.751 | 3.47 | 0.626 | False | False |
-| `EIC_89` | $10^{-3}$ | 5.0 | 0.63 | 0.72 | 2.848 | 0.606 | 3.98 | 0.541 | False | False |
-| `EIC_89` | $3\times10^{-4}$ | 2.0 | 0.84 | 1.26 | 5.609 | 0.387 | 4.46 | 0.450 | False | True |
-| `EIC_140` | $3\times10^{-3}$ | 25.0 | 0.43 | 0.29 | 0.920 | 0.872 | 3.12 | 0.696 | False | False |
-| `EIC_140` | $2\times10^{-3}$ | 25.0 | 0.64 | 0.30 | 1.059 | 0.851 | 3.49 | 0.628 | False | False |
-| `EIC_140` | $10^{-3}$ | 10.0 | 0.51 | 0.51 | 2.034 | 0.703 | 4.02 | 0.541 | False | False |
-| `EIC_140` | $3\times10^{-4}$ | 4.0 | 0.68 | 0.89 | 4.080 | 0.493 | 4.59 | 0.451 | False | True |
-| `EIC_140` | $10^{-4}$ | 1.5 | 0.77 | 1.61 | 7.432 | 0.293 | 4.60 | 0.398 | False | True |
-| `HERA_318` | $3\times10^{-3}$ | 100.0 | 0.33 | 0.15 | **0.462** | 0.957 | 3.13 | **0.695** | **True** | False |
-| `HERA_318` | $10^{-3}$ | 25.0 | 0.25 | 0.32 | 1.296 | 0.819 | 4.05 | 0.541 | False | False |
-| `HERA_318` | $3\times10^{-4}$ | 10.0 | 0.33 | 0.56 | 2.627 | 0.637 | 4.67 | 0.452 | False | False |
-| `HERA_318` | $10^{-4}$ | 4.0 | 0.40 | 0.99 | 4.795 | 0.437 | 4.85 | 0.401 | False | True |
-| `LHeC_1300` | $10^{-3}$ | 100.0 | 0.06 | 0.16 | 0.651 | 0.939 | 4.07 | 0.542 | False | False |
-| `LHeC_1300` | $3\times10^{-4}$ | 100.0 | 0.20 | 0.18 | 0.844 | 0.923 | 4.75 | 0.453 | False | False |
-| `LHeC_1300` | $10^{-4}$ | 100.0 | 0.59 | 0.20 | 0.994 | 0.912 | 5.03 | 0.403 | False | False |
-| `LHeC_1300` | $10^{-4}$ | 25.0 | 0.15 | 0.40 | 1.975 | 0.740 | 5.00 | 0.402 | False | False |
-| `LHeC_1300` | $3\times10^{-5}$ | 25.0 | 0.49 | 0.45 | 2.256 | 0.709 | 5.03 | 0.365 | False | False |
-| `LHeC_1300` | $10^{-5}$ | 10.0 | 0.59 | 0.80 | 3.875 | 0.511 | 4.84 | 0.338 | False | True |
-| `FCCeh_3464` | $10^{-4}$ | 100.0 | 0.08 | 0.20 | 0.994 | 0.912 | 5.03 | 0.403 | False | False |
-| `FCCeh_3464` | $3\times10^{-5}$ | 100.0 | 0.28 | 0.22 | 1.136 | 0.901 | 5.07 | 0.366 | False | False |
-| `FCCeh_3464` | $10^{-5}$ | 100.0 | 0.83 | 0.25 | 1.248 | 0.892 | 4.93 | 0.339 | False | False |
-| `FCCeh_3464` | $10^{-6}$ | 10.0 | 0.83 | 1.04 | 4.486 | 0.452 | 4.30 | 0.299 | False | True |
-
-Without the truncation bias, $\theta_{1/2}/(Q_s/Q)$ grows cleanly from `3.12` ($x_B=3\times10^{-3}$) to `5.07` ($x_B=3\times10^{-5}$) due to $k_t = \frac{1-\xi}{2\xi}Q\theta$ and rcBK's UV tail, while $\partial\ln\theta_{1/2}/\partial\ln Q_s$ falls from `0.696` to `0.299`.
-
----
-
-## 3. Part 2 — Pythia 8.319 Hadronization, Remnants, Decomposition & $Q_s$-Barrier Scan (`pythia_nec_study.py`)
-
-We sample $\gamma^* g^* \to q\bar q$ from `rcbk_dipoles.npz` (`n_pool >= 300,000`), build 4-momentum-conserving Breit-frame color-singlet chains (`max_ep_err = 1.34e-10` across `(E, px, py, pz)` for `i < 200`), run Pythia 8.319 `TimeShower` FSR + Lund fragmentation, and compute 10-block leave-one-out jackknife MC $1\sigma$ error bars on `R_lo` and `D_surv`. Hard references `Rh_lo` for all `EQ`/`EQ2` observables come deterministically from exact `nec_full_dipole` band integrals ($x_F = x_B$, zero MC spikes); `hard_qq` and `hard_ptw` use the $300\text{k}+$ pool. Note on `x_g > 0.01` dipole clipping in `eval_Fg_batch`: points with `x_g_max > 0.01` freeze the dipole at $x=0.01$ for `13.4–23.6%` of resampled events (`EIC_140_x2e-3_Q25`: `13.4%/19.9%` p/Au; `HERA_318_x3e-3_Q100`: `17.8%/23.6%`; `EIC_140_c_Q10`: `21.8%` p; `LHeC_1300_c_Q100`: `0.3%` p; all `x_g_max <= 0.01` points have `0.0%` clipped).
-
-### 3.1 Benchmark Validation vs `eHIJING` (`2609.04964` Fig. 3: $18\times110\text{ GeV}, x_B=3\times10^{-3}, Q^2=18, x_g<0.01$)
-
-| Observable | $R([0.20,0.35])$ | $R([0.35,0.60])$ | $R([0.60,1.00])$ | $R_{h,\rm lo}$ | $D_{\rm surv}$ | bg$_p$/sig$_p$ | $D_{\rm TV}$ |
-|---|---:|---:|---:|---:|---:|---:|---:|
-| `hard_qq` | 0.708 ± 0.028 | 1.023 | 1.207 | 0.715 | 1.025 | 1.0 | 0.0856 |
-| `hard_EQ2` ($2E<Q$) | 0.542 ± 0.047 | 0.936 | 1.271 | 0.583 | 1.100 | 1.0 | 0.1212 |
-| `had_all` | 0.974 ± 0.005 | 1.017 | 1.037 | 0.715 | 0.092 | 9.7 | 0.0129 |
-| `had_chg` | 0.991 ± 0.008 | 1.003 | 1.016 | 0.715 | 0.031 | 5.9 | 0.0043 |
-| `had_meson` | 0.986 ± 0.008 | 1.009 | 1.020 | 0.715 | 0.050 | 5.8 | 0.0070 |
-| `had_baryon` | 0.957 ± 0.030 | 1.014 | 1.092 | 0.715 | 0.152 | 0.9 | 0.0219 |
-| `had_EQ` ($E<Q$) | 0.969 ± 0.006 | 1.020 | 1.040 | 0.583 | 0.074 | 35.9 | 0.0148 |
-| `had_EQ2` ($2E<Q$) | 0.959 ± 0.008 | 1.017 | 1.044 | 0.583 | 0.099 | 24.5 | 0.0168 |
-| `had_pt05` ($p_T>0.5$) | 0.962 ± 0.011 | 1.018 | 1.050 | 0.715 | 0.134 | 3.8 | 0.0175 |
-| `had_pt10` ($p_T>1.0$) | 1.006 ± 0.085 | 0.964 | 1.031 | 0.715 | $-0.022$ | 0.4 | 0.0125 |
-| `had_ptw` (vs `hard_ptw`) | 0.964 ± 0.007 | 1.006 | 1.027 | 0.684 | 0.114 | 9.3 | 0.0115 |
-
-Matches `2609.04964` Fig. 3 dilution (`hard_qq` `0.708→1.207` vs `~0.69→1.12`; `had_all` `0.974→1.037` vs `~0.95→1.05`) and shape inversion (`hard` rises with $\theta$ while `hadrons` fall steeply).
-
-### 3.2 Remnant & Hadronization Systematics at EIC 140 GeV ($x_B=10^{-3}, Q^2=10$, `[0.10, 0.25]`)
-
-Common random numbers (`Rh_qq = 0.835`, deterministic `Rh_EQ2 = 0.513` except `cA_0p5_weak_sat`: `0.956`, `0.653`):
-
-| Variant | $\langle N\rangle_{p/\rm Au}$ | `had_all` ($D$) | `had_EQ2` ($D$, bg$_p$, `ge_au`) | `had_meson` | `had_pt05` | `had_ptw` (bg$_p$) |
-|---|---:|---|---|---|---|---|
-| `baseline_beta05_1` | 37.2/39.1 | 0.962 ± 0.008 (0.229) | 0.962 ± 0.009 (0.078, 90.1, 0.886) | 0.962 | 0.939 | 0.938 (9.9) |
-| `rem_hard_beta3_1` | 37.9/39.8 | 0.958 ± 0.007 (0.253) | 0.969 ± 0.009 (0.063, 90.7, 0.892) | 0.951 | 0.928 | 0.932 (10.0) |
-| `rem_soft_beta1_3` | 37.8/39.8 | 0.968 ± 0.006 (0.196) | 0.979 ± 0.007 (0.043, 89.2, 0.889) | 0.964 | 0.956 | 0.943 (9.8) |
-| **`color_singlet`** | **10.7/11.4** | **0.805 ± 0.022 (1.183)** | **0.835 ± 0.024 (0.340, 10.0, 0.997)** | **0.756** | **0.784** | **0.776 (0.8)** |
-| `rem_kT_0p5_sym` | 37.3/39.2 | 0.964 ± 0.003 (0.216) | 0.967 ± 0.005 (0.068, 90.5, 0.888) | 0.965 | 0.937 | 0.938 (9.9) |
-| `rem_kT_1p0_sym` | 37.3/39.2 | 0.975 ± 0.006 (0.149) | 0.983 ± 0.010 (0.036, 89.7, 0.882) | 0.968 | 0.955 | 0.955 (10.1) |
-| `rem_kT_Au_asym03` | 37.2/39.2 | 0.962 ± 0.007 (0.232) | 0.975 ± 0.009 (0.052, 89.8, 0.886) | 0.963 | 0.936 | 0.936 (9.9) |
-| `target_gluon_isr` | 39.3/41.0 | 0.967 ± 0.003 (0.198) | 0.958 ± 0.010 (0.087, 91.7, 0.887) | 0.973 | 0.948 | 0.948 (9.9) |
-| `lund_hard` | 33.3/35.4 | 0.957 ± 0.010 (0.257) | 0.972 ± 0.008 (0.058, 81.0, 0.895) | 0.955 | 0.926 | 0.929 (7.6) |
-| `lund_soft` | 39.1/40.8 | 0.974 ± 0.005 (0.160) | 0.980 ± 0.012 (0.041, 88.0, 0.886) | 0.977 | 0.964 | 0.958 (13.6) |
-| `fsr_pTmin15` | 35.3/36.5 | 0.965 ± 0.008 (0.210) | 0.961 ± 0.008 (0.080, 82.5, 0.887) | 0.960 | 0.948 | 0.940 (8.8) |
-| `fsr_off` | 35.0/35.9 | 0.955 ± 0.007 (0.275) | 0.969 ± 0.013 (0.064, 81.3, 0.879) | 0.957 | 0.914 | 0.926 (8.5) |
-| `cr_mode1` | 37.4/39.1 | 0.975 ± 0.007 (0.149) | 0.988 ± 0.012 (0.024, 89.5, 0.890) | 0.969 | 0.950 | 0.955 (9.9) |
-| **`cA_0p5_weak_sat`** | 37.3/38.2 | **0.984 ± 0.003 (0.370)** | **0.983 ± 0.006 (0.049, 90.6, 0.817)** | 0.988 | 0.968 | 0.972 (9.9) |
-
-### 3.3 Facility Comparison, Rescue Cuts & $2k^0\ge Q$ Feed-Down Decomposition (`[0.10, 0.25]`)
-
-`ge_au` is the fraction of Au `had_EQ2` energy in `[0.10, 0.25]` coming from events with at least one hard quark having $2k^0 \ge Q$; `lt` and `ge` give `R_lo` restricted to (`both 2k^0 < Q`) and (`at least one >= Q`) events separately:
-
-| Facility point | $R_{h,\rm det}^{\rm EQ2}$ (pool, `ess_au`) | `had_all` (`s` / $c_A0.5$) | `had_EQ2` octet ($D$, bg$_p$/bg$_{\rm au}$, `ge_au`, `lt`/`ge`) | `had_EQ2` singlet (`ge_au`, `lt`/`ge`) | `had_EQ2_pt05` ($D$) |
-|---|---:|---|---|---|---|
-| `EIC_140_x3e-4_Q4` | 0.641 (0.739, 7) | 0.976±0.006 (0.941/0.979) | 1.019±0.011 ($-0.052$, 152/368×, 0.953, 1.066/1.013) | 0.953±0.031 (1.000, None/0.947) | None |
-| `EIC_140_x1e-3_Q10` | **0.513** (0.446, 312) | 0.949±0.005 (0.826/0.978) | 0.947±0.009 (0.109, 95/323×, 0.893, 0.945/0.951) | 0.880±0.013 (0.997, 0.718/0.865) | None |
-| `EIC_140_x2e-3_Q25`* | 0.474 (0.472, 249) | 0.976±0.004 (0.932/0.983) | 0.970±0.007 (0.057, 69/222×, 0.808, 0.969/0.985) | 0.885±0.025 (0.994, 0.688/0.865) | 1.073±0.055 ($-0.138$) |
-| `HERA_318_x3e-4_Q10` | 0.554 (0.513, 178) | 0.963±0.005 (0.976/0.981) | 0.969±0.011 (0.070, 132/459×, 0.921, 0.987/0.968) | 0.987±0.026 (0.999, None/0.975) | None |
-| `HERA_318_x3e-3_Q100`* | 0.571 (0.558, 2806) | 0.982±0.006 (0.973/0.999) | 0.960±0.006 (0.092, 45/97×, 0.677, 0.955/0.988) | 0.925±0.025 (0.981, 0.657/0.904) | 0.934±0.014 (0.155) |
-| `LHeC_1300_x1e-4_Q25` | 0.560 (0.524, 250) | 0.974±0.009 (1.076/1.001) | 0.968±0.011 (0.073, 149/571×, 0.893, 0.980/0.977) | 1.024±0.018 (0.999, 0.436/1.014) | 0.839±0.033 (0.367) |
-| `LHeC_1300_x1e-4_Q100` | 0.614 (0.639, 215) | 0.978±0.009 (1.038/0.984) | 0.961±0.006 (0.100, 97/225×, 0.839, 0.977/0.974) | 0.975±0.020 (0.996, 0.717/0.963) | 0.943±0.013 (0.148) |
-| `FCCeh_3464_x1e-5_Q100` | 0.631 (0.612, 563) | 0.991±0.008 (1.006/1.008) | 0.971±0.004 (0.079, 139/312×, 0.870, 0.962/0.984) | 1.003±0.012 (0.997, 0.752/0.992) | 0.963±0.009 (0.100) |
-
-*\*`x_g > 0.01` clipped at `x = 0.01` for `13.4%/19.9%` (`EIC_140_x2e-3_Q25`) and `17.8%/23.6%` (`HERA_318_x3e-3_Q100`) of p/Au events.* Notice `bg/sig` mixes **both** color-octet string flooding and `2k^0 >= Q` hard-quark fragmentation feed-down (`98.1–100.0%` of `had_EQ2_singlet`), explaining why `had_EQ2_singlet` rises to `0.975–1.024` at LHeC/FCC-eh while `lt` still shows `0.436–0.752`. Table 3.2 and Table 3.3 now share the exact same deterministic `Rh_det = 0.513` at `EIC_140 (xB=1e-3, Q2=10)`.
-
-### 3.4 Explicit $Q_s$-Barrier Scan (GBW at $Q=10\text{ GeV}, x_B=10^{-4}, \sqrt{s}=1300\text{ GeV}, Q_s^p=0.8\text{ GeV}$)
-
-| $Q_s^A$ [GeV] | $R_{\rm det}^{\rm EQ2}$ (pool, `ess_au`) | `had_EQ2` octet ($D$, bg$_p$/bg$_{\rm au}$, `ge_au`, `lt`/`ge`) | `had_EQ2` singlet (`ge_au`, `lt`/`ge`) | `had_EQ2_pt05` ($D$, bg$_p$/bg$_{\rm au}$) |
-|---:|---:|---|---|---|
-| 1.6 | 0.567 (0.567, 2230.4) | 0.970±0.007 (0.069±0.016, 66.7/140.6×, 0.758, 0.958/0.989) | 0.945 (0.994, 0.579/0.936) | 0.959±0.016 (0.094, 20.0/43.0×) |
-| 2.5 | 0.368 (0.360, 630.3) | 0.971±0.007 (0.046±0.012, 66.7/274.3×, 0.829, 0.948/1.000) | 0.951 (0.997, 0.510/0.931) | 0.968±0.017 (0.050, 20.0/87.0×) |
-| 3.5 | 0.275 (0.289, 141.1) | 0.942±0.008 (0.079±0.011, 66.7/407.1×, 0.882, 0.931/0.974) | 0.911 (0.999, 0.461/0.886) | 0.916±0.016 (0.116, 20.0/129.9×) |
-| 5.0 | 0.218 (0.324, 8.8) | 0.914±0.004 (0.110±0.006, 66.7/526.6×, 0.939, 0.915/0.949) | 0.858 (1.000, **0.251**/0.831) | 0.867±0.011 (0.169, 20.0/170.4×) |
-
-The `bg_p/sig_p = 66.7×` stays constant because $Q_s^p=0.8\text{ GeV}$ is fixed, while `bg_au/sig_au` climbs from `140.6×` to `526.6×`. Using deterministic `R_det` eliminates the `ess_au=8.8` pool spike at $Q_s^A=5.0\text{ GeV}$. Note that inside `[0.10, 0.25]` at $Q=10\text{ GeV}$, the `2k^0 < Q` cut limits $p_T \le (Q/2)\sin(0.25) = 1.24\text{ GeV}$ even when $Q_s^A/2 = 2.50\text{ GeV}$.
-
-### 3.5 Charm-Tagged ($D$-Meson) Test — Weak Charm Decays Off vs All Decays Off
-
-| Point (`N_mc`) | $N_{D,\rm reco}$ | $R_{h,cc}$ ($R_{h,\rm det}^{\rm EQ2}$, `ess_au`) | `had_charm` (`s`, bg$_p$/bg$_{\rm au}$, `cnt`) | `had_charm_EQ2` ($D$, bg$_p$/bg$_{\rm au}$, `cnt`) |
-|---|---:|---|---|---|
-| `EIC_140_c_Q10` (10k)* | $1.45\times10^5$ | 1.043 (0.982, 9.1) | 1.067±0.013 (1.027, 1.19/1.11×, 3678/3905) | N/A (closed, 0/0) |
-| `HERA_318_c_Q25` (10k) | $5.03\times10^3$ | 0.994 (0.896, 57.0) | 0.992±0.023 (0.914, 0.96/0.94×, 2680/2774) | 1.070±0.189 ($-0.670$, 67/64) |
-| `LHeC_1300_c_Q100` (30k, weak-off) | $6.06\times10^6$ | 1.266 (0.805, 789.2) | 1.130±0.026 (1.280, 0.84/0.71×, 6623/7042) | **0.915±0.056** (0.437±0.287, 2.05/3.03×, 744/644) |
-| `LHeC_1300_c_Q100_allDecayOff` (30k) | $6.06\times10^6$ | 1.266 (0.805, 789.2) | 1.133±0.020 (1.276, 0.89/0.74×, 6685/7017) | 0.916±0.062 (0.430±0.316, 1.89/2.87×, 691/604) |
-
-*\*`EIC_140_c_Q10` has `21.8%` of p events clipped at `x=0.01`; `LHeC_1300_c_Q100` has `0.3%`.* Weak-only charm stability (allowing $D^*\to D\pi$ and light resonance decays) agrees identically with disabling all hadron decays (`0.915±0.056` vs `0.916±0.062`). On `LHeC_1300`, the raw two-sample Poisson error for `cnt = 744/644` is `5.4%` (matching the jackknife `0.056`!), and the proof-of-principle dip is only `~1.5σ` below `1` in our `30k` MC sample (note `hcc=1.266` reflects finite `300k` pool noise on `hard_qq` without the `2k^0<Q` cut; `had_charm` tracks it at `1.130`).
-
-### 3.6 MC Convergence & Native Pythia 8.319 $e+p$ DIS Cross-Check
-
-**MC convergence (`EIC_140, xB=1e-3, Q2=10`, band `[0.10, 0.25]`):**
-
-| $N_{\rm events}$ | `R_hard` | `R_hard_EQ2` (10k/N) | `R_had_all` | `R_had_EQ2` | $D_{\rm EQ2}$ (vs `Rh_det=0.513`) |
-|---:|---:|---:|---:|---:|---:|
-| 5,000 | 0.897 | 0.422 | 0.967 | 0.959 | 0.084 |
-| 10,000 | 0.800 | 0.386 | 0.960 | 0.970 | 0.062 |
-| 20,000 | 0.856 | 0.495 | 0.973 | 0.977 | 0.048 |
-| 40,000 | 0.818 | 0.543 | 0.967 | 0.977 | 0.047 |
-
-**Native Pythia 8.319 `e+p` DIS (`18×275 GeV, 60k` events):** `native_default` (`n_sel=16637`, `lo/hi all=3.193, EQ2=0.912`); `native_kT0` (`16428`, `3.177, 0.908`); `native_kT18` (`16636`, `3.092, 0.885`); `native_dipOff` (`17560`, `2.795, 0.841`).
-
----
-
-## 4. Part 3 — $Q_s(x_B, A)$ Identifiability & Systematic Error Budget (`qs_identifiability.py`)
-
-### 4.1 EIC 140 GeV Systematic Budget ($x_B=10^{-3}, Q^2=10$, band `[0.10, 0.25]`)
-
-| Observable | $R_{\rm base}$ | $R_{\rm hard}$ | $D_{\rm surv}$ | bg$_p$/sig$_p$ | $\sigma_{\rm sym}$ | $\sigma_{\rm rem}$ | $\sigma_{\rm lund}$ | $\sigma_{\rm asym}$ | $R_{\rm sing}$ | $R_{c_A=0.5}$ | $\mathrm{SSR}_{\rm sym}$ |
-|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| `had_all` | 0.962 | 0.835 | 0.229 | 10.9 | 0.0104 | 0.0086 | 0.0104 | 0.0006 | 0.805 | 0.984 | 3.63 |
-| `had_chg` | 0.964 | 0.835 | 0.217 | 6.7 | 0.0135 | 0.0106 | 0.0107 | 0.0000 | 0.763 | 0.983 | 2.66 |
-| `had_meson` | 0.962 | 0.835 | 0.228 | 6.5 | 0.0130 | 0.0110 | 0.0112 | 0.0011 | 0.756 | 0.988 | 2.90 |
-| `had_baryon` | 0.968 | 0.835 | 0.193 | 0.9 | 0.0281 | 0.0187 | 0.0177 | 0.0235 | 0.875 | 0.968 | 1.13 |
-| `had_EQ` | 0.948 | 0.513 | 0.108 | 235.0 | 0.0098 | 0.0084 | 0.0098 | 0.0018 | 0.786 | 0.972 | 5.33 |
-| `had_EQ2` | 0.962 | 0.513 | 0.078 | 90.1 | 0.0152 | 0.0124 | 0.0135 | 0.0123 | 0.835 | 0.983 | 2.49 |
-| `had_EQ2_mes` | 0.970 | 0.513 | 0.061 | 35.5 | 0.0202 | 0.0078 | 0.0202 | 0.0030 | 0.805 | 0.990 | 1.46 |
-| `had_pt05` | 0.939 | 0.835 | 0.368 | 4.4 | 0.0249 | 0.0143 | 0.0249 | 0.0032 | 0.784 | 0.968 | 2.43 |
-| `had_pt10` | 0.926 | 0.835 | 0.447 | 0.6 | 0.0662 | 0.0439 | 0.0426 | 0.0021 | 0.840 | 0.979 | 1.12 |
-| `had_ptw` | 0.938 | 0.820 | 0.347 | 9.9 | 0.0161 | 0.0117 | 0.0161 | 0.0014 | 0.776 | 0.972 | 3.88 |
-
-### 4.2 Facility Identifiability Summary
-
-Using $F_2(x,Q^2)=0.18(x/10^{-3})^{-0.28}(Q^2/10)^{0.22}$, $\Delta\ln x_B=\Delta\ln Q^2=0.5$, $f_{q\bar q}=0.25$, variance penalty `1.5`, and luminosities $10\text{ fb}^{-1}/A$ (EIC), $0.5\text{ fb}^{-1}$ (HERA), and $1000\text{ fb}^{-1}/A$ (LHeC, assumed FCC-eh):
-
-| Facility point | Observable | $N_{\rm evt}$ | $R_{\rm lo}$ | $\sigma_{\rm stat}$ | $Z_{\rm sym}$ | $Z_{\rm asym}$ | $\Delta Q_s/Q_s|_{\rm sym}$ | $\Delta Q_s/Q_s|_{\rm col}$ |
-|---|---|---:|---:|---:|---:|---:|---:|---:|
-| `EIC_140_x1e-3_Q10` | `had_all` | $7.27\times10^6$ | 0.949 | 0.0016 | 4.80* | 4.79* | 0.14* | **1.66** |
-| `EIC_140_x1e-3_Q10` | `had_EQ2` | $7.27\times10^6$ | 0.947 | 0.0016 | 3.47* | 2.70* | 0.23* | **1.04** |
-| `HERA_318_x3e-3_Q100` | `had_all` | $5.18\times10^4$ | 0.982 | 0.0186 | 0.85 | 0.85 | 0.49* | **0.53** |
-| `HERA_318_x3e-3_Q100` | `had_EQ2` | $5.18\times10^4$ | 0.960 | 0.0186 | 1.65 | 1.47 | 0.35* | **0.64** |
-| `HERA_318_x3e-3_Q100` | `had_EQ2_pt05`† | $5.18\times10^4$ | 0.934 | 0.0236 | 2.37 | 2.17 | 0.19* | 0.20* |
-| `LHeC_1300_x1e-4_Q25` | `had_EQ2_pt05`† | $9.44\times10^8$ | 0.839±0.033* | 0.0006 | 10.61* | 8.24* | 1.44 | **3.34** |
-| `LHeC_1300_x1e-4_Q100` | `had_all` | $2.16\times10^8$ | 0.978 | 0.0003 | 2.07 | 2.07 | 0.65 | **3.79** |
-| `LHeC_1300_x1e-4_Q100` | `had_EQ2` | $2.16\times10^8$ | 0.961 | 0.0003 | 2.54 | 1.97 | 0.60 | **0.80** |
-| `LHeC_1300_x1e-4_Q100` | `had_EQ2_pt05`† | $2.16\times10^8$ | 0.943 | 0.0003 | 3.75 | 2.91 | 0.31* | **0.68** |
-| `FCCeh_3464_x1e-5_Q100` | `had_all` | $3.63\times10^8$ | 0.991 | 0.0002 | 0.89 | 0.89 | 0.21* | 0.37* |
-| `FCCeh_3464_x1e-5_Q100` | `had_EQ2` | $3.63\times10^8$ | 0.971 | 0.0002 | 1.91 | 1.49 | 0.41 | **0.96** |
-| `FCCeh_3464_x1e-5_Q100` | `had_EQ2_pt05`† | $3.63\times10^8$ | 0.963 | 0.0002 | 2.42 | 1.88 | 0.53 | **0.63** |
-
-*\*MC fluctuation caveat:* `qs_identifiability.py` propagates collider `sig_stat` + `sig_sym` + `sig_asym`/`sig_color_topo` without adding finite-MC `R_lo_err` (`0.004–0.033`). Thus `EIC_140` `had_all` (`0.949±0.005` vs Table 4.1's `0.962±0.008`, `SSR=3.63`) and `LHeC_1300_x1e-4_Q25` `had_EQ2_pt05` (`0.839±0.033`, `cnt=520/512` tail bin, vs `0.975` in an earlier seed draw) show inflated `Z_sym`, and `dQs_over_Qs` from a single $c_A=1.0\to0.5$ difference carries $\sim30\text{–}70\%$ MC slope uncertainty (e.g., `HERA_318 had_EQ2_pt05` `R_cA05` has `err=0.017`; `FCCeh had_all` has `R_cA05 err=0.008`).
-*†Proxy caveat:* `had_EQ2_pt05` is empty at EIC $Q=3.16\text{ GeV}$, so `sig_sym`/`sig_asym` use `had_EQ2` (`sys_source: "proxy_had_EQ2"`).
-
-Notice that even without `R_lo_err`, `EIC_140` gives `dQs_col = 1.04–1.66` (`>100%` uncertainty!) and `LHeC_1300` gives `dQs_col = 0.68–3.79`, far inferior to global hadronic recoil $C_T$ (`2609.04964`, $D_{\rm TV}=0.068\text{–}0.073$).
-
----
-
-## 5. Weakest Steps & Scope Limitations
-
-1. **Single hadronization engine (`Pythia 8.319` Lund string):** `Herwig 7` cluster, `Sherpa/AHADIC++`, and `JETSCAPE` hybrid hadronization are not installed here (bounded via Lund $a,b,\sigma_{p_T}$, FSR cutoffs, CR mode 1, remnant splitting, remnant $k_T$, and color topology).
-2. **No native folded-GLR nonlinear multi-gluon backward ISR shower:** Unlike `eHIJING` (`2609.04964`), we inject solved rcBK dipole $k_T$ into $\gamma^* g^*\to q\bar q$ and approximate ISR with a single-gluon `target_gluon_isr` proxy.
-3. **`x_g > 0.01` dipole clipping in `eval_Fg_batch`:** High-$Q^2$/high-$x_B$ points freeze `13.4–23.6%` of events at $x=0.01$ (`EIC_140_x2e-3_Q25`, `HERA_318_x3e-3_Q100`, `EIC_140_c_Q10`, and `0.3%` at `LHeC_1300_c_Q100`).
-4. **Finite-MC noise & yield/detector idealizations:** `qs_identifiability.py` uses a HERA-like $F_2$ parameterization ($f_{q\bar q}=0.25$, variance factor `1.5`), no detector simulation/unfolding, `proxy_had_EQ2` for `had_EQ2_pt05`, and does not propagate MC `R_lo_err` into `Z_sym` or `dQs_over_Qs`. `hard_qq` (`pool`) at `LHeC_1300_c_Q100` fluctuated to `1.266`; `had_charm_EQ2` has `cnt = 744/644` (`±0.056` jackknife error).
-
----
-
-## 6. Deliverables
-
-- [nec_cgc_parton.py](file://nec_cgc_parton.py) → [nec_cgc_parton_results.json](file://nec_cgc_parton_results.json), [rcbk_dipoles.npz](file://rcbk_dipoles.npz)
-- [pythia_nec_study.py](file://pythia_nec_study.py) → [pythia_nec_results.json](file://pythia_nec_results.json)
-- [qs_identifiability.py](file://qs_identifiability.py) → [qs_identifiability_results.json](file://qs_identifiability_results.json)
-- [run_all.sh](file://run_all.sh)
-- [solution.md](file://solution.md)
+* For a parton curve, how stable is the angle where $H_T$ reaches half its value at a specified reference angle? Section 2 tests the small-angle calculation of [Liu, Liu, Pan, Yuan and Zhu](https://arxiv.org/pdf/2301.01788), including its sensitivity to the upper transverse momentum limit.
+* For a generated event sample, how does the Au/p ratio of normalized band heights change between the hard pair and the final state, and when the nuclear input changes? Sections 3–4 test this in one fragmentation model. A ratio below one in a single band does not locate a transition.
+
+[Ke, Liu, Shi, Wang and Zhou](https://arxiv.org/pdf/2609.04964) already found strong dilution with exclusive eHIJING events. Our added test is the response of this binned observable in a simpler model at several kinematics, with the same colour channel at both nuclear settings. The $89$ GeV benchmark samples one point inside their Fig. 3 window. Their calculation includes nonlinear initial-state showering. Our generator, normalization and final-particle selection differ from theirs.
+
+Energies are per electron–nucleon collision. The [EIC beam tables](https://indico.bnl.gov/event/11538/contributions/48986/attachments/34920/56826/2021.06.03.ecce_computing_status%20%281%29.pdf#page=13) give about $89$ GeV for $18\times110$ GeV $e+\mathrm{Au}$ and $141$ GeV for $18\times275$ GeV $e+p$. We retain the posted `EIC_140` label for a common-energy **hypothetical** Au/p comparison. The $318$, $1300$ and $3464$ GeV labels are also kinematic benchmarks, with no assumed gold running or luminosity. Here $y=Q^2/(x_B s)$. A point with $0<y<1$ passes only this DIS kinematic test.
+
+## 2. A finite-reference parton marker
+
+### 2.1 Definition and numerical input
+
+Write $H_T^{\rm LL}(\theta;L)$ for the leading-logarithmic small-angle expression with $\ell_{\min}=10^{-3}$ GeV and $\ell_t<L$. We define
+
+$$
+ H_T^{\rm LL}(h_T(a;L);L)=\tfrac12 H_T^{\rm LL}(a;L),\qquad 0<h_T<a.
+$$
+
+We solve this equation directly with a bracketed root finder. The working reference is $a=0.5$ rad, the forward interval used for the earlier angular test. We repeat the construction at $0.3$ rad and, as a wide-angle diagnostic, $1.3$ rad. **No flat region is assumed.** Even a pure $H\propto\theta^2$ would have $h=a/\sqrt{2}$, independent of any density scale.
+
+`nec_cgc_parton.py` uses the posted Balitsky running-coupling kernel and
+
+$$
+ S(r,0)=\exp\left[-\frac{(r^2 Q_{s0}^2)^{1.119}}{4}
+                 \ln\!\left(e+\frac1{r\Lambda}\right)\right],\quad
+ Q_{s0}^2=0.168\,c_A A^{1/3}\ {\rm GeV}^2.
+$$
+
+Here $A=197$ for gold, $(A,c_A)=(1,1)$ for the proton, $Y=\ln(0.01/x)$, $\Lambda=0.241$ GeV, $C^2=7.2$, $n_f=3$ and $\alpha_{\rm max}=0.7$. We define the **evolved** $Q_s$ by $S(\sqrt{2}/Q_s,Y)=e^{-1/2}$. For example, at $x=10^{-3}$ the proton scale is $0.6074$ GeV and the two gold scales are $1.5998$ and $1.0858$ GeV for $c_A=1,0.5$. Halving $c_A$ changes the dipole distribution over a range of momenta and $x$.
+
+We evolve on a log-$r$ grid with fourth-order Runge–Kutta. At $Y=4.6$ the gold $Q_s$ values for $(N_r,N_\phi,\Delta Y)=(100,16,0.08),(160,24,0.04),(220,32,0.02)$ are $1.9852,1.9757,1.9703$ GeV respectively, with interpolation in $Y$ where needed. The middle grid is used below. This is a separate discretization check from the cutoff variation.
+
+### 2.2 Why the previous plateau moved
+
+The step function in Eqs. (9), (12) of the [Liu et al. supplement](https://arxiv.org/pdf/2301.01788#page=9) gives $\xi>1/2$. Set $u=1-\xi$ and $k=\frac{u}{2\xi}Q\theta$. The bound $k\le Q\theta/2$ survives. It does not specify a half-plateau angle.
+
+For clarity, the azimuthal average of the kernel in Eq. (14), including $u$, can be written
+
+$$
+ \overline K=k^2\left[-\xi+\frac{u\ell^2+2\xi k^2}{B}
+                  -\frac{\xi k^4 A_k}{B^3}\right],\qquad
+ A_k=k^2+u\ell^2,\quad B^2=A_k^2-4u^2k^2\ell^2.
+$$
+
+This follows by averaging $1/(A_k-2uk\ell\cos\phi)$ and its square, which give $1/B$ and $A_k/B^3$. In the normalization of the code,
+
+$$
+ H^{\rm LL}=2\pi\int_{1/2}^1\frac{d\xi}{\xi}
+ \int_{\ell_{\min}}^L d\ell\,\ell F_g(x_B,\ell)\,\overline K.
+$$
+
+For fixed $\xi<1$ and $k\gg \ell$, expansion gives $\overline K\simeq u(\xi^2+u^2)\ell^2$. To check the endpoint, put $\mathbf p=\mathbf k-\boldsymbol\ell$, $D=\xi k^2+u p^2$. Before averaging,
+
+$$
+ \sqrt K=\sqrt u\,kp\left|\frac{\mathbf k}{D}-\frac{\mathbf p}{p^2}\right|
+ \le \frac{\sqrt u\,k\ell}{D}[(1+\xi)p+\xi k]
+ \le \ell\left[\frac{1+\xi}{2\sqrt{\xi}}+\sqrt u\right].
+$$
+
+The first inequality follows by adding and subtracting $\mathbf p/D$ and using $|p^2-k^2|\le\ell(p+k)$. The second uses $D\ge 2\sqrt{u\xi}\,kp$ and $D\ge \xi k^2$. Thus for finite $L$ the angular limit of the *mathematical kernel* can be integrated even near $\xi=1$. It is
+
+$$
+ H^{\rm LL}(\infty;L)=(\ln 2-7/12)\,2\pi\int_{\ell_{\min}}^L d\ell\,\ell^3 F_g(x_B,\ell).
+$$
+
+At $x_B=10^{-3}$ the truncated Au second moment including $2\pi$ grows from $4.798$ to $6.702$ GeV$^2$ between $L=25$ and $200$ GeV. At $Q^2=10$ GeV$^2$, $H(40;L)/H(\infty;L)$ is $0.9905$ and $0.8874$ respectively. Both the formal limiting value and how closely $40$ approaches it depend on the momentum cutoff.
+
+### 2.3 Cutoff and reference checks
+
+The old event-generator table ends at $30$ GeV. For this test we transform the stored $S(r,Y)$ afresh using $F_g=(2\pi)^{-1}\int r\,dr\,J_0(\ell r)S(r,Y)$ through **420 GeV**. The interpolator rejects out-of-range evaluations. Increasing $L$ adds log-momentum quadrature panels while keeping the previous nodes. We use 64 Gauss points in the variable $t$ where $u=t^2/2$, and 32 per log-momentum panel, with the azimuthal integral above.
+
+The cutoff table covers the same 23 Au points at $c_A=1$. Each percentage is $100\max_i|h_i(a;L)/h_i(a;200)-1|$. The last column **only diagnoses the withdrawn extrapolation**. It uses $H(40)/2$ as a target for the mathematical kernel outside its domain, with no physical angle assigned to it.
+
+| $L$ (GeV) | $a=0.3$ | $a=0.5$ | $a=1.3$ | Old diagnostic $h(40)Q/Q_s$ |
+|---:|---:|---:|---:|---:|
+| 25  | 0.05845% | 0.18981% | 1.55692% | 3.12–5.07 |
+| 50  | 0.01454% | 0.04659% | 0.35256% | 3.51–7.62 |
+| 100 | 0.00302% | 0.00965% | 0.07123% | 3.80–11.46 |
+| 200 | reference | reference | reference | 3.90–16.38 |
+| 400 | 0.00078% | 0.00250% | 0.01832% | 3.91–20.11 |
+
+At $a=0.5$ the maximum change of the **height** $H(a)$ is $1.173\%$ for $25$ versus $200$ GeV and $0.0191\%$ for $400$ versus $200$ GeV. For $h(0.5;200)$, increasing the orders to $(96,64)$, inserting geometric midpoints in the transform grid and lowering $\ell_{\min}$ to $10^{-4}$ GeV separately change the roots by at most $1.4\times10^{-6}$, $4.4\times10^{-6}$ and $1.5\times10^{-12}$ in relative terms. The original two-component kernel with 32 azimuthal points agrees with the analytic average within $10^{-12}$ at eight angles for each of three Au benchmarks. These checks quantify numerical changes within the specified model.
+
+| $a$ (rad) | Au $h(a;200)$ (rad) | $hQ/Q_s$ | Au $h$ at the nominal 140 GeV, $10^{-3},10$ point |
+|---:|---:|---:|---:|
+| 0.3 | 0.1765–0.2154 | 0.133–1.198 | 0.2130 |
+| 0.5 | 0.2375–0.3587 | 0.222–1.612 | 0.3408 |
+| 1.3 | 0.3430–0.8965 | 0.555–2.711 | 0.7110 |
+
+At $L=200$ GeV a separate test repeats the half-height construction with the massless **finite-angle** dipole integral (supplement Eqs. (3)–(4), $2E_q<Q$, $x_F=x_B$). Here $k_z=k_t\cot\theta$, $E=k_t/\sin\theta$, $1-z=(E-k_z)/Q$ and $0<k_t<(Q/2)\sin\theta$. Across the scan $h_{\rm full}/h_{\rm LL}-1$ ranges from $-1.08\%$ to $+3.57\%$ at $a=0.5$, but from $-2.93\%$ to $+77.95\%$ at $1.3$. The latter maximum occurs at $x_B=0.003,\ Q^2=100$ GeV$^2$. This is why we use $1.3$ only for comparison. Cutoff stability alone says little about finite-angle corrections.
+
+At the nominal central point and $L=200$ GeV, $h_p(0.5)=0.2731$ rad, compared with $0.3408$ and $0.3201$ rad for Au at $c_A=1$ and $0.5$. The log secant $\ln(h_1/h_{0.5})/\ln(Q_{s,1}/Q_{s,0.5})$ at this reference is $0.161$ there and spans $0.017$–$0.552$ across the scan. A common conversion coefficient is unsupported.
+
+All 23 roots are below $0.5$ rad **by construction** for $a=0.5$. With $a=1.3$ three are at or below $0.5$ rad (318 GeV at $x_B=0.003$, and 1300 GeV at $0.001$ and $0.0003$, all at $Q^2=100$ GeV$^2$). All roots at these finite references lie below $\pi$ by design. The old one-point and six-point counts and the inference of a kinematic barrier are withdrawn. These finite-reference counts do not measure accessibility of a plateau. [The numerical appendix](tables.md) lists each point.
+
+### 2.4 Independent numerical cross-check
+
+`angle_audit.py` keeps the evolved $S(r)$ and its interpolation rule, but integrates the transform by parts using $d[rJ_1(\ell r)]/dr=\ell rJ_0(\ell r)$. It uses the derivative of the spline, ordinary radial panels, a single 144-node log-$\ell$ rule, 52 nodes linear in $\xi$ and the two Cartesian components of the original kernel at 28 azimuths. It evaluates $H(h)/H(a)$ at the saved roots. Across four points (including the largest cutoff change), three reference angles and $L=25,200,400$ GeV, the largest absolute deviation from $1/2$ is $3.93\times10^{-6}$ or less. The maximum relative change in the reference height is $1.69\times10^{-5}$. A higher-order repeat of the finite-angle integral at those points shifts its roots by at most $3.45\times10^{-6}$ in relative terms. See [the audit data](angle_audit.json).
+
+## 3. Event model and normalized band ratios
+
+### 3.1 What is simulated
+
+We sample $\gamma^*g^*\to q\bar q$ using the dipole weight, with light flavours $u,d,s$ in the ratio $4:1:1$. If $z,1-z$ are the two minus-momentum fractions, the momentum fraction in the dipole table is
+
+$$
+ x_g=x_B\left(1+\frac{m_f^2+k_{1t}^2}{zQ^2}
+              +\frac{m_f^2+k_{2t}^2}{(1-z)Q^2}\right).
+$$
+
+The event calculation retains the posted $30$ GeV momentum grid, $\min(z,1-z)\ge0.002$ and the sampling restriction $k_{1t}^2/[k_{1t}^2+z(1-z)Q^2+m_f^2]<0.999$. It uses a tabulated proposal distribution, importance weights and systematic resampling. The upper cut on $x_g$ is $0.01$ at the two main points. Where a looser cut is used we freeze $F_g$ at $x=0.01$ for $x_g>0.01$. These cuts, interpolation and the small-$x$ model are held fixed in the MC error calculation.
+
+For a single gluon the pair carries colour $T^a_{ij}$, whose projection on the singlet is proportional to $\mathrm{Tr}\,T^a=0$. In the octet model the quark connects to the remnant diquark and the antiquark to the remnant quark. We use a $\mathrm{Beta}(1/2,1)$ remnant split clipped to $[0.02,0.98]$, with the transverse recoil shared by the endpoints. Pythia 8.319 applies a time-like shower and Lund fragmentation. The original switch to a separate singlet pair and singlet remnant is a counterfactual test of colour connections. **No singlet fraction, uncertainty or prior enters the response calculation.**
+
+This is a one-remnant model for either target. Nuclear dependence enters through the dipole table. The pair exhausts the photon's minus momentum and the code assigns the leftover target plus momentum to the on-shell remnant. It neglects the photon plus component in that assignment and the remnant minus component in the hard scattering. The momentum check compares final particles with the assembled shower input for successful events in the first 200 attempts of each batch. At the two baseline benchmarks, the largest absolute energy or momentum component discrepancy divided by the input energy is below $2.2\times10^{-10}$. It tests the shower and fragmentation step, leaving the approximate incoming DIS kinematics and the nuclear breakup model untested. There is no nonlinear multi-gluon initial-state shower here.
+
+### 3.2 Normalization and controls
+
+For $b=[l_b,u_b)$ and $N_T$ accepted events define
+
+$$
+ B_{Tb}=\frac{l_bu_b}{u_b^2-l_b^2}\,
+ \frac1{N_T}\sum_{\rm events}\sum_{i\in b}\frac{E_i}{Q/(2x_B)},
+ \qquad P_{Tb}=\frac{B_{Tb}}{\sum_j B_{Tj}},
+ \qquad R_b(c_A)=\frac{P_{\mathrm{Au},b}(c_A)}{P_{p,b}}.
+$$
+
+The prefactor uses the geometric centre in $\theta$ and the bin width in $\theta^2$. The three heights sum to one after normalization. This is the posted discrete convention, so the ratio depends on the other two bins too. At 89 GeV the edges in radians are $(0.20,0.35,0.60,1.00)$, elsewhere $(0.10,0.25,0.50,1.00)$. $R$ below means the first bin. Only Section 2 normalizes to a single reference angle.
+
+* `hard_qq` uses both pre-shower partons. `hard_EQ2` keeps individual partons satisfying $2E_q<Q$. The matched comparisons below use the hard and final states of the same accepted events.
+* `had_all` uses **all** Pythia final particles after fragmentation and decays, including nonhadronic decay products. `had_EQ2` keeps those with $2E_i<Q$. Neither selection simulates a detector. For the latter the exact bound in the usual first bin is $p_T\le E_i\sin\theta < (Q/2)\sin(0.25)$, about $0.39$ GeV at $Q^2=10$ GeV$^2$.
+* We also retain the original **fixed-$x$ comparison** $D=(1-R_{\rm had,cut})/(1-R_{\rm det})$. $R_{\rm det}$ is computed deterministically from the finite-angle massless $2E_q<Q$ formula with $x_F=x_B$, using $2\int_b H(\theta)\,d\theta/\theta$ in the band estimator. It differs from the sampled hard ratio because it lacks the event generator's $x_g$ and sampling cuts. At the nominal central point $R_{\rm det}=0.51316,0.51311,0.51311$ at $L=25,200,400$ GeV. We use $200$ GeV. The MC error on $D$ holds this reference fixed. $D$ is a contrast ratio and can have either sign.
+* The fraction $f_{\ge}$ of Au low-bin `had_EQ2` energy in events with **at least one** hard quark satisfying $2E_q\ge Q$ labels the whole event. It includes remnant fragments. It does not identify the ancestor of an individual particle or give an additive background subtraction.
+
+### 3.3 Statistical design
+
+`octet_replicas.py` rebuilds a pool of 300,000 weighted configurations for **each** independent batch and target. Within a batch the three samples $p,\mathrm{Au}(1),\mathrm{Au}(0.5)$ have separate pool, event and shower random streams. The two ratios then share the **same** proton sample. We exclude events with failed hadronization from both matched profiles and retain counts by target. For each observable we pool energy sums before normalizing. [The appendix](tables.md) gives the sample sizes, rejections, $x_g$ clipping, band ratios and checks with disjoint samples.
+
+`qs_identifiability.py` computes the signed change and the two finite slopes
+
+$$
+ \delta R=R(0.5)-R(1),\qquad S_c=\frac{\delta R}{-0.5},\qquad
+ S_Q=\frac{\delta R}{\ln[Q_s(x_B,0.5)/Q_s(x_B,1)]}.
+$$
+
+The denominator of $S_Q$ is $-0.38753$ at $x_B=10^{-3}$. This labels the change of an **initial condition** by the evolved scale at $x_B$. It is a two-point secant along a model variation, with $x_g$ sampled in the events.
+
+For $m$ batches we delete batch $j$ jointly from all three targets, then redo the sums, normalization, ratios, differences and slopes. The MC variance of any statistic $t$ is estimated by
+
+$$
+ \widehat V(t)=\frac{m-1}{m}\sum_{j=1}^m(t_{(-j)}-\bar t_{(-)})^2 .
+$$
+
+In particular $\widehat V(\delta R)=\widehat V(R_{0.5})+\widehat V(R_1)-2\widehat{\mathrm{Cov}}(R_{0.5},R_1)$. This includes fluctuations of the hard pool and the shared proton denominator. It estimates sampling error at fixed model and numerical settings. All new error bars below are one MC standard error. No collider counting error, model probability or detector resolution is folded into them.
+
+## 4. What the octet simulations constrain
+
+### 4.1 Matched hard and final states
+
+The $89$ GeV benchmark has $x_B=0.003$, $Q^2=18$ GeV$^2$ and first bin $[0.20,0.35)$ rad. The nominal $140$ GeV point has $x_B=0.001$, $Q^2=10$ GeV$^2$ and first bin $[0.10,0.25)$ rad. The two rows per energy compare the inclusive selections and the same individual-energy criterion before and after fragmentation. The last column is computed on matched events, retaining the covariance.
+
+| $\sqrt{s}$ (GeV) | Selection | Hard $R(1)$ | Final $R(1)$ | Final minus hard |
+|---:|---|---:|---:|---:|
+| 89 | inclusive | 0.7292 ± 0.0108 | 0.9673 ± 0.0032 | 0.2381 ± 0.0112 |
+| 89 | $2E<Q$ | 0.5701 ± 0.0188 | 0.9591 ± 0.0037 | 0.3890 ± 0.0186 |
+| 140 | inclusive | 0.8421 ± 0.0054 | 0.9665 ± 0.0009 | 0.1244 ± 0.0053 |
+| 140 | $2E<Q$ | 0.4991 ± 0.0241 | 0.9664 ± 0.0014 | 0.4673 ± 0.0243 |
+
+At 89 GeV the 12 batches of 5,000 attempts per target retained 59,977 proton, 59,995 Au(1) and 59,996 Au(0.5) events. At the nominal 140 GeV benchmark all 30 batches of 10,000 per target succeeded. The results are conditional on successful hadronization. The possible bias from failures is outside the MC error.
+
+The cut comparison gives $D=0.0982\pm0.0090$ at 89 GeV and $0.0690\pm0.0030$ at 140 GeV against the fixed-$x$ reference. At the latter point the final low-bin energy passing the cut is $87.8\pm1.5$ times the cut hard energy for protons and $299\pm16$ times for Au(1). These ratios compare total energies in the selections. They do not separate a signal from a background. The event-class fractions $f_{\ge}$ for Au(1) are $0.6989\pm0.0027$ and $0.8899\pm0.0009$ respectively. Thus cutting on the *particle* energy still admits substantial energy in events with a hard quark above the cut.
+
+### 4.2 Response to the nuclear input
+
+All rows below use the baseline octet topology. The MC errors on the shifts account for the proton sample common to the two columns.
+
+| GeV | Final selection | $R(1)$ | $R(0.5)$ | $\delta R$ | $S_c$ | $S_Q$ |
+|---:|---|---:|---:|---:|---:|---:|
+| 89 | inclusive | 0.96729 ± 0.00325 | 0.98470 ± 0.00312 | 0.01741 ± 0.00276 | −0.03481 ± 0.00551 | −0.04401 ± 0.00697 |
+| 89 | $2E<Q$ | 0.95910 ± 0.00373 | 0.97787 ± 0.00314 | 0.01877 ± 0.00329 | −0.03754 ± 0.00657 | −0.04746 ± 0.00831 |
+| 140 | inclusive | 0.96651 ± 0.00085 | 0.98352 ± 0.00100 | 0.01701 ± 0.00081 | −0.03401 ± 0.00162 | −0.04388 ± 0.00209 |
+| 140 | $2E<Q$ | 0.96641 ± 0.00144 | 0.98130 ± 0.00157 | 0.01489 ± 0.00146 | −0.02979 ± 0.00291 | −0.03843 ± 0.00376 |
+
+For example, at 140 GeV the estimated covariances of $R(1)$ and $R(0.5)$ are $5.40\times10^{-7}$ inclusive and $1.22\times10^{-6}$ with the cut. As a check we delete batches within each target independently, keeping the same proton deletion in both ratios, and sum the three target variance contributions. This gives errors of $0.00096$ and $0.00146$ on $\delta R$. Splitting the same data into five disjoint 60,000-event groups gives shifts spanning $0.01394$–$0.02032$ and $0.01085$–$0.01836$. The corresponding estimates of the error on the full-sample mean are $0.00103$ and $0.00126$. These are cross-checks on the same data.
+
+At the nominal 140 GeV point the three inclusive Au(1)/p ratios run from $0.9665\pm0.0009$ through $1.0285\pm0.0016$ to $1.0642\pm0.0024$. For the cut they are $0.9664\pm0.0014$, $0.9955\pm0.0013$, $1.0353\pm0.0015$. Normalizing each shape ties its bins together. The inclusive Au(1) heights themselves **decrease** from $0.53521\pm0.00039$ through $0.29138\pm0.00035$ to $0.17341\pm0.00025$ in this normalization. The increasing ratio therefore has a different interpretation from a rising $H_{\rm Au}$ reaching a plateau.
+
+![Normalized final and hard profiles at the nominal 140 GeV point](profiles.png)
+
+**Figure 1.** The upper panels compare Au(1) hard and final heights. The lower panels give final Au/p ratios for both nuclear settings. Each distribution is normalized separately over eight logarithmic bins here. Some MC bars are smaller than the symbols. The lines connect bin estimates and carry no information on the shape within a bin.
+
+### 4.3 Replaying the two posted comparisons
+
+The nominal 140 GeV entry in the original facility scan and the corresponding entry in the variation study were sampled separately. In the former, both ratios used the same proton events. In the latter, the proton hard pairs were reused but the remnant and fragmentation were generated again. We replayed the original sequences, retained ten blocks of 1,000 attempts per sample and deleted corresponding blocks jointly. We verified that the individual ratio estimates and their errors reproduce the posted values. These conditional errors omit independent redraws of the importance pool. The replay also retains the original treatment of failed hadronizations for comparison. It does not contribute events to Sections 4.1–4.2.
+
+| Original run | Selection | $\delta R$ | $S_Q$ |
+|---|---|---:|---:|
+| facility scan | inclusive | 0.02894 ± 0.00688 | −0.07467 ± 0.01776 |
+| facility scan | $2E<Q$ | 0.02542 ± 0.00976 | −0.06560 ± 0.02519 |
+| variation study | inclusive | 0.02135 ± 0.00779 | −0.05509 ± 0.02010 |
+| variation study | $2E<Q$ | 0.02086 ± 0.01393 | −0.05382 ± 0.03594 |
+
+The larger point estimates in the facility scan came with substantial sampling uncertainty. The 300,000-event estimates in Section 4.2 supersede them. The 60,000-event rerun reported in the review gave changes around $0.015$–$0.016$, within the spread of our five disjoint groups for each selection.
+
+The 11 original octet settings applied symmetrically to both targets, including the baseline, give half-ranges of $0.01042$ inclusive and $0.01519$ with the cut. The individual conditional MC errors span $0.00299$–$0.01032$ and $0.00517$–$0.01329$ respectively. The extrema were selected from noisy estimates, some sharing events. Their half-range has no calibrated coverage. [Appendix F](tables.md#f-historical-10000-event-samples) gives the individual values.
+
+### 4.4 Varying fragmentation within the octet model
+
+At the nominal 140 GeV benchmark we repeat the comparison for two of the posted Lund variations with independent pools and showers for each setting. Both targets use the same parameters. In the order `StringZ:aLund`, `StringZ:bLund` (GeV$^{-2}$), `StringPT:sigma` (GeV), the settings are $(0.30,1.50,0.25)$ and $(1.00,0.60,0.50)$, labelled hard and soft. The baseline uses the Pythia 8.319 defaults $(0.68,0.98,0.335)$. All three have `TimeShower:pTmin` set to $0.5$ GeV. Run `python3 octet_replicas.py --check-settings` to query the initialized generator. We add the MC variances of the two independent ensembles when subtracting the reference. The choices probe specific changes within one generator. They carry no weights or assumed confidence level.
+
+Each variation uses eight independent batches of 10,000 events per target and nuclear setting. In the table, $\Delta_{\rm Lund}$ means the indicated setting minus baseline. The last column compares two paired nuclear responses. The two Lund comparisons share the same baseline.
+
+| Setting | Selection | $\Delta_{\rm Lund}R(1)$ | $\delta R$ in this setting | $\Delta_{\rm Lund}\delta R$ |
+|---|---|---:|---:|---:|
+| hard | inclusive | −0.0099 ± 0.0028 | 0.0209 ± 0.0019 | +0.0039 ± 0.0021 |
+| hard | $2E<Q$ | −0.0103 ± 0.0048 | 0.0160 ± 0.0024 | +0.0011 ± 0.0028 |
+| soft | inclusive | +0.0101 ± 0.0017 | 0.0128 ± 0.0020 | −0.0042 ± 0.0022 |
+| soft | $2E<Q$ | +0.0215 ± 0.0035 | 0.0058 ± 0.0039 | −0.0091 ± 0.0042 |
+
+For the cut, changing to the soft parameters at $c_A=1$ moves $R$ in the same direction as halving $c_A$ at the baseline parameters. The two shifts are comparable in magnitude. The response to changing $c_A$ itself is smaller in the soft run, with appreciable MC uncertainty. Thus interpretation of one band depends on the fragmentation parameters even within the octet channel. This comparison gives no estimate of how well other measurements could constrain those parameters or separate their effects using several bins.
+
+### 4.5 Scope of the scan
+
+[Appendices B–C](tables.md#b-octet-samples) compare the original facility kinematics using the same octet analysis. Ratios at different points can depend on $x_B$, $Q^2$, the $x_g$ cut and $y$. For a specified $x_B,Q^2$ the LL marker in Section 2 has no explicit beam-energy dependence. The event calculation also depends on $y$ through the photon polarization weights. These comparisons do not isolate a beam-energy effect.
+
+Two auxiliary points allow $x_g<0.02$. The Au(1) fractions with $x_g>0.01$ are $(20.12\pm0.27)\%$ at $140$ GeV, $x_B=0.002,\ Q^2=25$ GeV$^2$, and $(23.26\pm0.28)\%$ at $318$ GeV, $x_B=0.003,\ Q^2=100$ GeV$^2$. Their results depend on the freezing prescription for these events. Neither main benchmark samples that region.
+
+Across the eight baseline points from 140 to 3464 GeV, the smallest and largest cut $D$ estimates are $-0.0493\pm0.0094$ and $0.0942\pm0.0137$. The errors refer to those individual points. This replaces the old facility range with the larger octet samples and $L=200$ GeV reference. The upper endpoint is at $1300$ GeV, $x_B=10^{-4}$, $Q^2=100$ GeV$^2$. There the inclusive $\delta R=0.0037\pm0.0058$ is consistent with zero within MC errors, while the cut gives $0.0124\pm0.0038$.
+
+At the lower endpoint ($140$ GeV, $x_B=0.0003$, $Q^2=4$ GeV$^2$) we find $\delta R=+0.0084\pm0.0021$ inclusive and $-0.0211\pm0.0078$ with the cut. Here the cut $R(1)=1.0177\pm0.0034$ is above unity. A negative $D$ labels a reversal of the sign relative to the fixed-$x$ contrast. Each of the seven auxiliary points has six independent batches of 5,000 attempts per target. Their error estimates are less precise than those for the nominal 140 GeV benchmark.
+
+The old GBW scan, alternative cuts, native proton DIS check and charm runs are retained as historical controls in `pythia_nec_results.json`. In particular, the old low-bin energy-cut charm ratio at $1300$ GeV, $Q^2=100$ GeV$^2$, was $0.915\pm0.056$ with weak charm decays disabled. Its error is a single-sample block estimate. The study provides no corresponding precision estimate on the nuclear scale from charm.
+
+## 5. Implications for the open question
+
+At the two benchmarks, final particles show a smaller nuclear contrast than the matched hard pair, even with the individual-energy cut. Changing the nuclear input nevertheless shifts the final shapes by more than the estimated MC errors. Dilution of a contrast does not by itself imply poor determination of the underlying parameter.
+
+We withdraw both sets of projected fractional $Q_s$ errors from the old facility table, including the nominal $0.14$–$0.23$ without the topology switch and $1.04$–$1.66$ with it. The former used an uncalibrated spread divided by a noisy slope. The latter also treated a disconnected singlet pair as an uncertainty in the one-gluon channel. There is no independent constraint on such a contribution in this study. The projected rejection significances are withdrawn as well. The standalone command `python3 archival_check.py` reconstructs the four withdrawn entries for comparison. It supplies no input to the revised analysis.
+
+The simulation estimates a *bin ratio*. It depends on normalization and can move even if there is no plateau in the observed interval. The finite-reference partonic angles do not calibrate a final-state angle. The secant in Section 4.2 varies the whole dipole distribution and does not supply a local inverse relation for $Q_s$. A quantitative extraction would require a resolved angular feature or a validated shape fit, constraints on remnant and fragmentation effects, and correlated experimental and theory errors. The single-gluon model leaves nonlinear initial-state radiation, higher orders, nuclear breakup and detector response outside this test. Whether a measurable transition permits a useful $Q_s$ extraction at EIC or future collider energies remains open.
+
+## 6. Reproduction
+
+Run from the folder containing this file. `requirements.txt` pins the numerical libraries, plotting package and Pythia binding. Use `python3 -m pip install -r requirements.txt` in a suitable Python environment for regeneration. Reading the saved data with `python3 verify.py` requires only NumPy beyond the standard library.
+
+| Command | Work performed |
+|---|---|
+| `bash run_all.sh --verify` | Check saved results, including a separate scalar reconstruction of band ratios, slopes and jackknife errors, and repeat the analysis after deleting the archival singlet records in memory. |
+| `bash run_all.sh --analysis` | Rebuild `qs_identifiability_results.json`, `tables.md` and `profiles.png` from the stored samples and parton results, then check them. |
+| `bash run_all.sh --from-grid` | Also recompute the transforms, scan and `angle_audit.json` starting from `rcbk_dipoles.npz`. |
+| `bash run_all.sh --full` | Regenerate the BK grid, parton scan, historical controls and independent generator samples, then redo the analysis and checks. This is the longest option. |
+
+`study_config.py` specifies the kinematics, sample sizes and seeds. `python3 octet_replicas.py EIC_140_x1e-3_Q10` regenerates just the nominal sample. The files in `replicas/` contain heights per accepted event before shape normalization, counts, pool diagnostics and the random seeds. A batch contains all three targets. The auxiliary profile fields in the JSON are left null for sparse selections (fewer than 15 particles in any target bin, or an empty leave-one-out bin). `python3 pythia_nec_study.py --central-replay` regenerates `historical_blocks.json`, stopping after the two historical comparisons. The separate `nec_cgc_parton_results.json` contains the scan, numerical checks, evolved scales and deterministic band references.

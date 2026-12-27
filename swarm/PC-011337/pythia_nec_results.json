@@ -12128,7 +12128,7 @@
       }
     }
   },
-  "qs_barrier_scan": [
+  "gbw_fixed_scales": [
     {
       "QsA": 1.6,
       "QsA_over_Q": 0.16,
@@ -15016,5 +15016,5 @@
       "ratio_lo_hi_EQ2": 0.8407897020653216
     }
   },
-  "runtime_s": 584.1538689136505
+  "scope": "Historical controls only. R_lo_err uses ten blocks within one sample. Disconnected singlet outputs are counterfactual. The revised octet estimates use separate independent batches and require successful hadronization."
 }

@@ -1,18 +1,9 @@
-"""
-Part 2 of PC-011337: Real Pythia 8.319 hadronization, final-state shower, and
-beam-remnant study of the far-forward Breit-frame nucleon/nuclear energy correlator (NEC)
-in e+p and e+Au small-x DIS across EIC (89, 140 GeV), HERA (318 GeV), LHeC (1300 GeV),
-and FCC-eh (3464 GeV), plus an explicit Q_s-barrier scan proving where the signal
-breaks free of Lund color-octet string dilution.
-
-Hard events gamma* g* -> q qbar are sampled with exact-CDF importance sampling
-(ESS/N ~ 20-25%) from the exact solved rcBK dipole distribution (rcbk_dipoles.npz)
-using the off-shell dipole cross section (2301.01788 sm.pdf Eqs. (3)-(4) /
-2609.04964 Eq. (supp-hard-weight)), assembled into momentum-conserving Breit-frame
-color-singlet chains, showered (Pythia8 TimeShower), and hadronized (Pythia8 Lund).
-
-Outputs:
-  submission/PC-011337/pythia_nec_results.json
+"""Pythia 8.319 shower and Lund fragmentation of sampled hard pairs.
+ 
+The default colour flow connects each member of the pair to the remnant.
+The alternate disconnected pair is a counterfactual diagnostic only.
+The event generator uses the original 30 GeV dipole tables. The extended
+momentum grid in the LL scan is separate. See solution.md for limitations.
 """
 import json
 import math
@@ -24,9 +15,10 @@ import pythia8mc
 from scipy import interpolate
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from nec_cgc_parton import nec_full_dipole
+from nec_cgc_parton import HERE, nec_full_dipole
+from study_config import CENTRAL, FACILITIES
 
-_data = np.load("submission/PC-011337/rcbk_dipoles.npz")
+_data = np.load(HERE / "rcbk_dipoles.npz")
 G_GRID = _data["g_grid"]
 X_LIST = _data["x_list"]
 _ord = np.argsort(np.log(X_LIST))
@@ -53,13 +45,13 @@ def eval_Fg_batch(tab_asc, x_g, g_t):
 
 
 def make_gbw_tab(Qs2):
-    """Constant-Q_s GBW F_g table on (X_LIST, G_GRID) for the Q_s-barrier scan."""
+    """Constant-Q_s GBW F_g table on (X_LIST, G_GRID) for the fixed-scale GBW test."""
     Fg = np.exp(-(G_GRID**2) / Qs2) / (math.pi * Qs2)
     return np.tile(Fg[None, :], (len(_lnx_asc), 1))
 
 
 def sample_hard_qqbar(rng, tab_asc, Q2, xB, s_cm, n_events, mf=0.0, x_g_max=0.01):
-    """Exact-CDF importance-sampled gamma* g* -> q qbar in Breit frame."""
+    """Tabulated-CDF importance-sampled gamma* g* -> q qbar in Breit frame."""
     y = Q2 / (xB * s_cm)
     f_t = 1.0 - y + 0.5 * y * y
     f_l = 1.0 - y
@@ -187,7 +179,8 @@ def make_pythia(seed=42, tune="monash", fsr_mode="default", cr_mode=0, decay="al
         py.readString("StringZ:bLund = 0.60")
         py.readString("StringPT:sigma = 0.50")
 
-    py.init()
+    if not py.init():
+        raise RuntimeError("Pythia initialization failed")
     return py
 
 
@@ -221,7 +214,7 @@ def _tab_Fg_func(tab_asc, xB):
 
 
 def _det_hard_EQ2_bands(tab_asc, Q2, xB, s_cm, mf, band_edges, n_th=10):
-    """Deterministic exact band-averaged theta^2 Sigma(2k^0 < Q) from nec_full_dipole (x_F = x_B)."""
+    """Deterministic band-averaged theta^2 Sigma(2k^0 < Q) from nec_full_dipole (x_F = x_B)."""
     Fg = _tab_Fg_func(tab_asc, xB)
     nb = len(band_edges) - 1
     ug, dug = np.polynomial.legendre.leggauss(n_th)
@@ -280,6 +273,7 @@ def run_event_sample(
     mf=0.0, flavor_mode="light", x_g_max=0.01,
     rem_beta=(0.5, 1.0), color_mode="octet", sigma_rem=0.0,
     isr_gluon=False, band_edges=None, fsr_on=True, cache_tag=None,
+    replay_original=False,
 ):
     if band_edges is None:
         band_edges = np.array([0.10, 0.25, 0.50, 1.00])
@@ -330,6 +324,7 @@ def run_event_sample(
     m_q_hard = mf if mf > 0.0 else 0.0
 
     n_done = 0
+    n_failed = 0
     sum_mult = 0
     max_ep_err = 0.0
     kt_sum = 0.0
@@ -370,26 +365,6 @@ def run_event_sample(
             continue
 
         blk = min((i * n_blk) // n_events, n_blk - 1)
-        kt_sum += math.hypot(k1x + k2x, k1y + k2y)
-        hard_e_pair = []
-        for (px, py_, kp, km) in ((k1x, k1y, k1p, k1m), (k2x, k2y, k2p, k2m)):
-            pz = (kp - km) / rt2; en = (kp + km) / rt2
-            hard_e_pair.append(en)
-            pt_h = math.hypot(px, py_)
-            th = math.atan2(pt_h, pz)
-            if th_min <= th < th_max:
-                wE = en / EP
-                wP = pt_h / Q
-                b = find_bin(th, b_edges_list)
-                hists["hard_qq"][b] += wE; bhists["hard_qq"][blk, b] += wE; cnts["hard_qq"][b] += 1
-                hists["hard_ptw"][b] += wP; bhists["hard_ptw"][blk, b] += wP; cnts["hard_ptw"][b] += 1
-                fb = find_bin(th, f_edges_list)
-                fh_hard[fb] += wE
-                if 2.0 * en < Q:
-                    hists["hard_EQ2"][b] += wE; bhists["hard_EQ2"][blk, b] += wE; cnts["hard_EQ2"][b] += 1
-                    fh_hard_eq2[fb] += wE
-        both_lt_Q = (2.0 * hard_e_pair[0] < Q) and (2.0 * hard_e_pair[1] < Q)
-
         if flavor_mode == "charm":
             qf = 4
         else:
@@ -457,7 +432,33 @@ def run_event_sample(
 
         if fsr_on:
             py.forceTimeShower(1, n_in, q_fsr, 0)
-        py.forceHadronLevel()
+        if not py.forceHadronLevel():
+            n_failed += 1
+            if not replay_original:
+                continue
+
+        # Fill both hard and final-state profiles only after successful
+        # hadronization in the new samples. The historical replay below
+        # preserves the original handling for exact comparisons.
+        kt_sum += math.hypot(k1x + k2x, k1y + k2y)
+        hard_e_pair = []
+        for (px, py_, kp, km) in ((k1x, k1y, k1p, k1m), (k2x, k2y, k2p, k2m)):
+            pz = (kp - km) / rt2; en = (kp + km) / rt2
+            hard_e_pair.append(en)
+            pt_h = math.hypot(px, py_)
+            th = math.atan2(pt_h, pz)
+            if th_min <= th < th_max:
+                wE = en / EP
+                wP = pt_h / Q
+                b = find_bin(th, b_edges_list)
+                hists["hard_qq"][b] += wE; bhists["hard_qq"][blk, b] += wE; cnts["hard_qq"][b] += 1
+                hists["hard_ptw"][b] += wP; bhists["hard_ptw"][blk, b] += wP; cnts["hard_ptw"][b] += 1
+                fb = find_bin(th, f_edges_list)
+                fh_hard[fb] += wE
+                if 2.0 * en < Q:
+                    hists["hard_EQ2"][b] += wE; bhists["hard_EQ2"][blk, b] += wE; cnts["hard_EQ2"][b] += 1
+                    fh_hard_eq2[fb] += wE
+        both_lt_Q = (2.0 * hard_e_pair[0] < Q) and (2.0 * hard_e_pair[1] < Q)
 
         n_fin = 0
         e_fin = 0.0; px_fin = 0.0; py_fin = 0.0; pz_fin = 0.0
@@ -512,6 +513,8 @@ def run_event_sample(
             if pt > 1.5:
                 hists["had_pt15"][b] += wE; bhists["had_pt15"][blk, b] += wE; cnts["had_pt15"][b] += 1
         if n_fin < 2:
+            if not replay_original:
+                raise RuntimeError("Fewer than two particles after successful hadronization")
             continue
         if i < 200:
             de = max(
@@ -528,7 +531,7 @@ def run_event_sample(
     norm = max(n_done, 1)
     eq2_tot0 = float(hists["had_EQ2"][0])
     return {
-        "n_done": n_done, "ess_pool": ess,
+        "n_done": n_done, "n_failed": n_failed, "ess_pool": ess,
         "ess_e0": pool_hard["ess_e0"],
         "frac_xg_clipped": frac_xg_clip,
         "eq2_frac_from_ge": float(hists["had_EQ2_from_ge"][0] / max(eq2_tot0, 1e-30)) if eq2_tot0 > 0 else 0.0,
@@ -552,7 +555,7 @@ def run_event_sample(
 
 
 def summarize_pair(res_p, res_au, obs_key="had_all", hard_ref="hard_qq"):
-    """Unit-area normalized shape ratio across the 3 angle bands with 10-block jackknife MC errors."""
+    """Sum-normalized shape ratio across the 3 angle bands with 10-block jackknife MC errors."""
     yp = np.array(res_p["th2_sigma"][obs_key])
     ya = np.array(res_au["th2_sigma"][obs_key])
     cp = np.array(res_p["counts"][obs_key])
@@ -714,7 +717,18 @@ def run_native_pythia_dis_check(n_events=50000):
     return out
 
 
-def main():
+def original_sample(*args, **kwargs):
+    """Historical data replay only. No new estimates use this event selection."""
+    return run_event_sample(*args, **kwargs, replay_original=True)
+
+
+def block_replay(sample):
+    """Sufficient statistics for the original conditional, within-run jackknife."""
+    return {k: sample["block_th2_sigma"][k] for k in ("had_all", "had_EQ2")}
+
+
+def main(central_replay=False):
+    replay = {}
     t0 = time.time()
     rng = np.random.default_rng(20261225)
     out = {}
@@ -735,8 +749,8 @@ def main():
     # ------------------------------------------------------------------
     print("=== 1. Benchmark vs eHIJING (2609.04964 Fig. 3): 18x110 GeV, xB=3e-3, Q2=18, xg<0.01 ===")
     eh_edges = np.array([0.20, 0.35, 0.60, 1.00])
-    eh_p = run_event_sample(rng, py_def, _Fp_asc, 18.0, 3e-3, 89.0**2, 10000, x_g_max=0.01, band_edges=eh_edges)
-    eh_au = run_event_sample(rng, py_def, _Fau10_asc, 18.0, 3e-3, 89.0**2, 10000, x_g_max=0.01, band_edges=eh_edges)
+    eh_p = original_sample(rng, py_def, _Fp_asc, 18.0, 3e-3, 89.0**2, 10000, x_g_max=0.01, band_edges=eh_edges)
+    eh_au = original_sample(rng, py_def, _Fau10_asc, 18.0, 3e-3, 89.0**2, 10000, x_g_max=0.01, band_edges=eh_edges)
     print(f"  ESS(p)={eh_p['ess_pool']:.0f}, ESS(Au)={eh_au['ess_pool']:.0f}, <kT>(p/Au)={eh_p['mean_hard_kt']:.3f}/{eh_au['mean_hard_kt']:.3f}, max_ep_err={max(eh_p['max_ep_rel_err'], eh_au['max_ep_rel_err']):.2e}")
     eh_sum = {}
     for obs in ["hard_qq", "hard_EQ2", "had_all", "had_chg", "had_meson", "had_baryon", "had_EQ", "had_EQ2", "had_pt05", "had_pt10", "had_ptw"]:
@@ -769,13 +783,16 @@ def main():
     eic_sys = {}
     for (name, pyobj, fautab, rb, cm, sp, sa, gis, fon) in variants:
         atag = "Au05" if fautab is _Fau05_asc else "Au10"
-        rp = run_event_sample(rng, pyobj, _Fp_asc, 10.0, 1e-3, 140.0**2, 10000, x_g_max=0.01, rem_beta=rb, color_mode=cm, sigma_rem=sp, isr_gluon=gis, fsr_on=fon, cache_tag="p")
-        ra = run_event_sample(rng, pyobj, fautab, 10.0, 1e-3, 140.0**2, 10000, x_g_max=0.01, rem_beta=rb, color_mode=cm, sigma_rem=sa, isr_gluon=gis, fsr_on=fon, cache_tag=atag)
+        rp = original_sample(rng, pyobj, _Fp_asc, 10.0, 1e-3, 140.0**2, 10000, x_g_max=0.01, rem_beta=rb, color_mode=cm, sigma_rem=sp, isr_gluon=gis, fsr_on=fon, cache_tag="p")
+        ra = original_sample(rng, pyobj, fautab, 10.0, 1e-3, 140.0**2, 10000, x_g_max=0.01, rem_beta=rb, color_mode=cm, sigma_rem=sa, isr_gluon=gis, fsr_on=fon, cache_tag=atag)
         entry = {"mean_mult_p": rp["mean_mult"], "mean_mult_au": ra["mean_mult"], "max_ep_err": max(rp["max_ep_rel_err"], ra["max_ep_rel_err"])}
         for obs in ["hard_qq", "hard_EQ2", "had_all", "had_chg", "had_meson", "had_baryon", "had_EQ", "had_EQ2", "had_EQ2_mes", "had_EQ2_from_lt", "had_EQ2_from_ge", "had_pt05", "had_pt10", "had_ptw"]:
             hr = "hard_EQ2" if "EQ" in obs else ("hard_ptw" if obs == "had_ptw" else "hard_qq")
             entry[obs] = summarize_pair(rp, ra, obs, hard_ref=hr)
         eic_sys[name] = entry
+        if name in ("baseline_beta05_1", "cA_0p5_weak_sat"):
+            replay[name] = {"p": block_replay(rp), "au": block_replay(ra)}
+
         print(f"  {name:18s}: hard={entry['hard_qq']['R_lo']:.3f}(EQ2={entry['hard_EQ2']['R_lo']:.3f}), "
               f"all={entry['had_all']['R_lo']:.3f}(D={entry['had_all']['dilution_factor']:.2f}), "
               f"EQ2={entry['had_EQ2']['R_lo']:.3f}(D={entry['had_EQ2']['dilution_factor']:.2f}, bg={entry['had_EQ2']['bg_over_sig']:.0f}x), "
@@ -786,23 +803,13 @@ def main():
     # 3. Facility comparison: EIC (140) vs HERA (318) vs LHeC (1300) vs FCC-eh (3464)
     # ------------------------------------------------------------------
     print("\n=== 3. Facility comparison (band [.10,.25] vs [.50,1.00]; octet vs singlet vs cA=0.5) ===")
-    fac_pts = [
-        ("EIC_140_x3e-4_Q4",     140.0,  3e-4,   4.0, 0.010),
-        ("EIC_140_x1e-3_Q10",    140.0,  1e-3,  10.0, 0.010),
-        ("EIC_140_x2e-3_Q25",    140.0,  2e-3,  25.0, 0.020),
-        ("HERA_318_x3e-4_Q10",   318.0,  3e-4,  10.0, 0.010),
-        ("HERA_318_x3e-3_Q100",  318.0,  3e-3, 100.0, 0.020),
-        ("LHeC_1300_x1e-4_Q25",  1300.0, 1e-4,  25.0, 0.010),
-        ("LHeC_1300_x1e-4_Q100", 1300.0, 1e-4, 100.0, 0.010),
-        ("FCCeh_3464_x1e-5_Q100",3464.0, 1e-5, 100.0, 0.005),
-    ]
     fac_out = {}
-    for (tag, sqs, xB, Q2, xgmax) in fac_pts:
-        rp = run_event_sample(rng, py_def, _Fp_asc, Q2, xB, sqs**2, 10000, x_g_max=xgmax, color_mode="octet", cache_tag=f"f_{tag}_p")
-        ra = run_event_sample(rng, py_def, _Fau10_asc, Q2, xB, sqs**2, 10000, x_g_max=xgmax, color_mode="octet", cache_tag=f"f_{tag}_au")
-        rp_s = run_event_sample(rng, py_def, _Fp_asc, Q2, xB, sqs**2, 10000, x_g_max=xgmax, color_mode="singlet", cache_tag=f"f_{tag}_p")
-        ra_s = run_event_sample(rng, py_def, _Fau10_asc, Q2, xB, sqs**2, 10000, x_g_max=xgmax, color_mode="singlet", cache_tag=f"f_{tag}_au")
-        ra_c05 = run_event_sample(rng, py_def, _Fau05_asc, Q2, xB, sqs**2, 10000, x_g_max=xgmax, color_mode="octet", cache_tag=f"f_{tag}_c05")
+    for (tag, sqs, xB, Q2, xgmax) in FACILITIES:
+        rp = original_sample(rng, py_def, _Fp_asc, Q2, xB, sqs**2, 10000, x_g_max=xgmax, color_mode="octet", cache_tag=f"f_{tag}_p")
+        ra = original_sample(rng, py_def, _Fau10_asc, Q2, xB, sqs**2, 10000, x_g_max=xgmax, color_mode="octet", cache_tag=f"f_{tag}_au")
+        rp_s = original_sample(rng, py_def, _Fp_asc, Q2, xB, sqs**2, 10000, x_g_max=xgmax, color_mode="singlet", cache_tag=f"f_{tag}_p")
+        ra_s = original_sample(rng, py_def, _Fau10_asc, Q2, xB, sqs**2, 10000, x_g_max=xgmax, color_mode="singlet", cache_tag=f"f_{tag}_au")
+        ra_c05 = original_sample(rng, py_def, _Fau05_asc, Q2, xB, sqs**2, 10000, x_g_max=xgmax, color_mode="octet", cache_tag=f"f_{tag}_c05")
         res_f = {}
         for obs in ["hard_qq", "hard_EQ2", "had_all", "had_meson", "had_EQ", "had_EQ2", "had_EQ2_from_lt", "had_EQ2_from_ge", "had_EQ2_pt05", "had_EQ_pt10", "had_pt05", "had_pt10", "had_ptw"]:
             hr = "hard_EQ2" if "EQ" in obs else ("hard_ptw" if obs == "had_ptw" else "hard_qq")
@@ -813,32 +820,39 @@ def main():
         print(f"  {tag:22s}: hEQ2={res_f['hard_EQ2']['R_lo']:.3f}, all={res_f['had_all']['R_lo']:.3f}(s={res_f['had_all_singlet']['R_lo']:.3f}), "
               f"EQ2={res_f['had_EQ2']['R_lo']:.3f}(s={res_f['had_EQ2_singlet']['R_lo']:.3f}, bg={res_f['had_EQ2']['bg_over_sig']:.0f}x), "
               f"EQ2pt05={res_f['had_EQ2_pt05']['R_lo']}")
+        if tag == CENTRAL:
+            replay["facility"] = {k: block_replay(v) for k, v in
+                                  (("p", rp), ("au10", ra), ("au05", ra_c05))}
+            (HERE / "historical_blocks.json").write_text(
+                json.dumps(replay, indent=2, allow_nan=False) + "\n")
+            if central_replay:
+                print("Saved both 10k comparisons in historical_blocks.json")
+                return
     out["facility_scan"] = fac_out
 
     # ------------------------------------------------------------------
-    # 4. Q_s-barrier scan (GBW dipole at fixed Q=10 GeV, sqrt(s)=1300 GeV, xB=1e-4)
-    #    Proves quantitatively where signal p_T ~ Q_s/2 breaks free of Lund color-octet string floor!
+    # 4. fixed-scale GBW test (GBW dipole at fixed Q=10 GeV, sqrt(s)=1300 GeV, xB=1e-4)
     # ------------------------------------------------------------------
-    print("\n=== 4. Q_s-barrier scan (Q=10 GeV, xB=1e-4, sqrt(s)=1300 GeV, Qs_p=0.8 GeV vs Qs_A=1.6..6.0 GeV) ===")
+    print("\n=== 4. fixed-scale GBW test (Q=10 GeV, xB=1e-4, sqrt(s)=1300 GeV, Qs_p=0.8 GeV vs Qs_A=1.6..5.0 GeV) ===")
     tab_gbw_p = make_gbw_tab(0.8**2)
-    rp_q = run_event_sample(rng, py_def, tab_gbw_p, 100.0, 1e-4, 1300.0**2, 10000, x_g_max=0.01, color_mode="octet", cache_tag="gbw_p")
-    rp_qs = run_event_sample(rng, py_def, tab_gbw_p, 100.0, 1e-4, 1300.0**2, 10000, x_g_max=0.01, color_mode="singlet", cache_tag="gbw_p")
-    qs_barrier = []
+    rp_q = original_sample(rng, py_def, tab_gbw_p, 100.0, 1e-4, 1300.0**2, 10000, x_g_max=0.01, color_mode="octet", cache_tag="gbw_p")
+    rp_qs = original_sample(rng, py_def, tab_gbw_p, 100.0, 1e-4, 1300.0**2, 10000, x_g_max=0.01, color_mode="singlet", cache_tag="gbw_p")
+    gbw_rows = []
     for QsA in [1.6, 2.5, 3.5, 5.0]:
         tab_a = make_gbw_tab(QsA**2)
-        ra_q = run_event_sample(rng, py_def, tab_a, 100.0, 1e-4, 1300.0**2, 10000, x_g_max=0.01, color_mode="octet", cache_tag=f"gbw_{QsA}")
-        ra_qs = run_event_sample(rng, py_def, tab_a, 100.0, 1e-4, 1300.0**2, 10000, x_g_max=0.01, color_mode="singlet", cache_tag=f"gbw_{QsA}")
+        ra_q = original_sample(rng, py_def, tab_a, 100.0, 1e-4, 1300.0**2, 10000, x_g_max=0.01, color_mode="octet", cache_tag=f"gbw_{QsA}")
+        ra_qs = original_sample(rng, py_def, tab_a, 100.0, 1e-4, 1300.0**2, 10000, x_g_max=0.01, color_mode="singlet", cache_tag=f"gbw_{QsA}")
         row = {"QsA": QsA, "QsA_over_Q": QsA / 10.0}
         for obs in ["hard_qq", "hard_EQ2", "had_all", "had_EQ2", "had_EQ2_from_lt", "had_EQ2_from_ge", "had_EQ2_pt05", "had_EQ_pt10", "had_pt10"]:
             hr = "hard_EQ2" if "EQ" in obs else "hard_qq"
             row[obs] = summarize_pair(rp_q, ra_q, obs, hard_ref=hr)
             row[obs + "_singlet"] = summarize_pair(rp_qs, ra_qs, obs, hard_ref=hr)
-        qs_barrier.append(row)
+        gbw_rows.append(row)
         print(f"  QsA={QsA:.1f} GeV: hEQ2_det={row['hard_EQ2']['Rh_lo']:.3f}(pl={row['hard_EQ2']['Rh_pool_lo']:.3f}, ess={row['hard_EQ2']['ess_e0_au']:.0f}), "
               f"had_all={row['had_all']['R_lo']:.3f}(D={row['had_all']['dilution_factor']}), "
               f"had_EQ2={row['had_EQ2']['R_lo']:.3f}+-{row['had_EQ2']['R_lo_err']:.3f}(D={row['had_EQ2']['dilution_factor']:.3f}, s={row['had_EQ2_singlet']['R_lo']:.3f}, bg_p={row['had_EQ2']['bg_over_sig']:.0f}x, bg_au={row['had_EQ2']['bg_over_sig_au']:.0f}x), "
               f"EQ2pt05={row['had_EQ2_pt05']['R_lo']:.3f}(D={row['had_EQ2_pt05']['dilution_factor']:.3f})")
-    out["qs_barrier_scan"] = qs_barrier
+    out["gbw_fixed_scales"] = gbw_rows
 
     # ------------------------------------------------------------------
     # 5. Dedicated charm-tagged (gamma* g* -> c cbar, D-meson tagged) NEC test
@@ -852,10 +866,10 @@ def main():
         ("LHeC_1300_c_Q100_allDecayOff",1300.0,  1e-4, 100.0, 0.015, 30000, py_charm_alloff),
     ]:
         ctag = f"c_{tag.replace('_allDecayOff', '')}_{nev}"
-        rp = run_event_sample(rng, pyobj, _Fp_asc, Q2, xB, sqs**2, nev, mf=1.4, flavor_mode="charm", x_g_max=xgmax, cache_tag=f"{ctag}_p")
-        ra = run_event_sample(rng, pyobj, _Fau10_asc, Q2, xB, sqs**2, nev, mf=1.4, flavor_mode="charm", x_g_max=xgmax, cache_tag=f"{ctag}_au")
-        rp_s = run_event_sample(rng, pyobj, _Fp_asc, Q2, xB, sqs**2, nev, mf=1.4, flavor_mode="charm", x_g_max=xgmax, color_mode="singlet", cache_tag=f"{ctag}_p")
-        ra_s = run_event_sample(rng, pyobj, _Fau10_asc, Q2, xB, sqs**2, nev, mf=1.4, flavor_mode="charm", x_g_max=xgmax, color_mode="singlet", cache_tag=f"{ctag}_au")
+        rp = original_sample(rng, pyobj, _Fp_asc, Q2, xB, sqs**2, nev, mf=1.4, flavor_mode="charm", x_g_max=xgmax, cache_tag=f"{ctag}_p")
+        ra = original_sample(rng, pyobj, _Fau10_asc, Q2, xB, sqs**2, nev, mf=1.4, flavor_mode="charm", x_g_max=xgmax, cache_tag=f"{ctag}_au")
+        rp_s = original_sample(rng, pyobj, _Fp_asc, Q2, xB, sqs**2, nev, mf=1.4, flavor_mode="charm", x_g_max=xgmax, color_mode="singlet", cache_tag=f"{ctag}_p")
+        ra_s = original_sample(rng, pyobj, _Fau10_asc, Q2, xB, sqs**2, nev, mf=1.4, flavor_mode="charm", x_g_max=xgmax, color_mode="singlet", cache_tag=f"{ctag}_au")
         entry = {"n_events": nev}
         for obs in ["hard_qq", "hard_EQ2", "had_all", "had_charm", "had_charm_EQ2", "had_EQ2"]:
             hr = "hard_EQ2" if "EQ" in obs else "hard_qq"
@@ -874,8 +888,8 @@ def main():
     print("\n=== 6. MC statistics convergence check (EIC 140 GeV, xB=1e-3, Q2=10, band [.10,.25]) ===")
     mc_conv = []
     for n_ev in [5000, 10000, 20000, 40000]:
-        rp = run_event_sample(rng, py_def, _Fp_asc, 10.0, 1e-3, 140.0**2, n_ev, x_g_max=0.01)
-        ra = run_event_sample(rng, py_def, _Fau10_asc, 10.0, 1e-3, 140.0**2, n_ev, x_g_max=0.01)
+        rp = original_sample(rng, py_def, _Fp_asc, 10.0, 1e-3, 140.0**2, n_ev, x_g_max=0.01)
+        ra = original_sample(rng, py_def, _Fau10_asc, 10.0, 1e-3, 140.0**2, n_ev, x_g_max=0.01)
         s_h = summarize_pair(rp, ra, "hard_qq")
         s_he = summarize_pair(rp, ra, "hard_EQ2", hard_ref="hard_EQ2")
         s_a = summarize_pair(rp, ra, "had_all")
@@ -893,11 +907,16 @@ def main():
     print("\n=== 7. Native Pythia 8.319 e+p DIS cross-check (18x275 GeV) ===")
     out["native_pythia_dis"] = run_native_pythia_dis_check(n_events=60000)
 
-    out["runtime_s"] = time.time() - t0
-    with open("submission/PC-011337/pythia_nec_results.json", "w") as f:
-        json.dump(out, f, indent=2)
-    print(f"\nDone in {out['runtime_s']:.1f}s -> submission/PC-011337/pythia_nec_results.json")
+    out["scope"] = 'Historical controls only. R_lo_err uses ten blocks within one sample. Disconnected singlet outputs are counterfactual. The revised octet estimates use separate independent batches and require successful hadronization.'
+    with open(HERE / "pythia_nec_results.json", "w") as f:
+        json.dump(out, f, indent=2, allow_nan=False)
+        f.write("\n")
+    print(f"\nDone in {time.time()-t0:.1f}s -> pythia_nec_results.json")
 
 
 if __name__ == "__main__":
-    main()
+    import argparse
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--central-replay", action="store_true",
+                        help="Stop once the two historical 10k block comparisons are reproduced.")
+    main(parser.parse_args().central_replay)

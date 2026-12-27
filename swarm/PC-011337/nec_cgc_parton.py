@@ -1,21 +1,22 @@
 """
-Part 1 of PC-011337: Exact parton-level LL CGC and full gamma*->qqbar dipole
+Part 1 of PC-011337: Parton-level LL CGC and full gamma*->qqbar dipole
 calculations of the far-forward nucleon/nuclear energy correlator (NEC)
 Sigma(Q^2, x_B, theta) using solved numerical rcBK (Balitsky running coupling)
 and GBW dipoles, following Liu-Liu-Pan-Yuan-Zhu (PRL 130, 181901, arXiv:2301.01788).
 
 Outputs:
-  submission/PC-011337/nec_cgc_parton_results.json
-  submission/PC-011337/rcbk_dipoles.npz  (reused by pythia_nec_study.py)
+  nec_cgc_parton_results.json
+  rcbk_dipoles.npz  (reused by pythia_nec_study.py)
 """
 import json
 import math
-import os
+from functools import lru_cache
+from pathlib import Path
 import time
 import numpy as np
-from scipy import integrate, interpolate, special
+from scipy import interpolate, optimize, special
 
-os.makedirs("submission/PC-011337", exist_ok=True)
+HERE = Path(__file__).resolve().parent
 
 
 # ---------------------------------------------------------------------------
@@ -31,8 +32,7 @@ def alpha_s_coord(r, Lam=0.241, C2=7.2, nf=3, alpha_max=0.7):
 def solve_rcbk(Qs02, Y_max=11.0, dY=0.05, N_r=160, N_r1=None, N_phi=24, gamma=1.119, Lam=0.241, C2=7.2):
     """
     Solve rcBK for N(Y, r) = 1 - S(Y, r) with Balitsky running-coupling kernel
-    using RK4 and the exact r1 <-> r2 symmetry (r1 <= r2), eliminating the
-    collinear r2 -> 0 singularity and UV sawtooth instability completely.
+    using RK4 and the exact r1 <-> r2 symmetry (r1 <= r2), keeping r2 >= r/2.
     """
     r_min, r_max = 1e-4, 40.0
     lnr = np.linspace(math.log(r_min), math.log(r_max), N_r)
@@ -95,9 +95,9 @@ def solve_rcbk(Qs02, Y_max=11.0, dY=0.05, N_r=160, N_r1=None, N_phi=24, gamma=1.
     return Ys, r, S_hist
 
 
-def dipole_to_F(r, S_r, g_grid):
+def dipole_to_F(r, S_r, g_grid, n_zeros=100):
     """
-    Ringing-free Hankel transform F_g(g_t) = (1 / 2pi) int_0^inf r dr J_0(g_t r) S(r),
+    Numerical Hankel transform F_g(g_t) = (1 / 2pi) int_0^inf r dr J_0(g_t r) S(r),
     using a smooth log-log cubic spline of -ln(S(r)) and exact J_0-zero panel quadrature
     (with repeated-average Euler acceleration for high g_t).
     """
@@ -122,7 +122,6 @@ def dipole_to_F(r, S_r, g_grid):
     rl = np.geomspace(1e-6, r_cut, 2000)
     Fg[0] = float(np.trapezoid(rl * rl * eval_S(rl), np.log(rl))) / (2.0 * math.pi)
 
-    n_zeros = 100
     jz = np.concatenate([[0.0], special.jn_zeros(0, n_zeros)])
     xg, wg = np.polynomial.legendre.leggauss(12)
     t = 0.5 * (xg + 1.0)
@@ -171,78 +170,82 @@ def gbw_Fg(g, Qs2):
     return np.exp(-(g**2) / Qs2) / (math.pi * Qs2)
 
 
-def nec_ll_cgc(Q2, xB, thetas, Fg_func, n_xi=48, n_l=48, n_phi=20):
+@lru_cache(maxsize=None)
+def gauss(n):
+    return np.polynomial.legendre.leggauss(n)
+
+
+def radial_rule(n_l, l_max, l_min=1.e-3, split=True):
+    """Nodes and d log(l) weights. Increasing L adds panels without moving old nodes."""
+    if not 0 < l_min < l_max:
+        raise ValueError("Expected 0 < l_min < l_max")
+    edges = [0.01, 0.1, 1., 5., 12.5, 25., 50., 100., 200.] if split else []
+    cuts = [l_min] + [c for c in edges if l_min < c < l_max] + [l_max]
+    lo, hi = np.log(cuts[:-1])[:, None], np.log(cuts[1:])[:, None]
+    x, w = gauss(n_l)
+    return np.exp(((hi-lo)*x + (hi+lo))/2).ravel(), ((hi-lo)*w/2).ravel()
+
+
+def ll_function(Q2, Fg_func, n_xi=64, n_l=32, n_phi=None, l_max=200.,
+                l_min=1.e-3, split=True):
+    """Return theta -> H(theta), the small-angle LL kernel integrated at fixed x.
+
+    SM (12)-(14) of 2301.01788, dropping theta-independent constants.
+    n_l is per log-l panel. By default average over phi analytically. With
+    n_phi specified compute the original vector kernel directly as a check.
     """
-    Exact 2301.01788 Eq. (14) / sm.pdf Eq. (14) small-theta LL CGC NEC:
-      theta^2 * f_{q,EEC}(xB, theta) = (N_c S_perp / 8 pi^4) int_{xi_cut}^1 dxi/xi
-        int d^2 l_t (1-xi) k_t^2 (k_t-l_t)^2 | k_t/(xi k_t^2 + (1-xi)(k_t-l_t)^2) - (k_t-l_t)/(k_t-l_t)^2 |^2 F_g(l_t)
-    Returns theta^2 * f_{q,EEC} (up to overall target-species-independent constants times S_perp).
+    x, w = gauss(n_xi)
+    t = 0.5 * (x+1.)
+    u = (0.5 * t**2)[:, None]       # u = 1 - xi in (0,1/2)
+    xi = 1. - u
+    dlnxi = (0.5 * t*w)[:, None] / xi
+    ell, dlnl = radial_rule(n_l, l_max, l_min, split)
+    F = Fg_func(ell)
+    if not np.all(np.isfinite(F)) or np.any(F < 0):
+        raise ValueError("Invalid F_g on integration domain")
+    l2 = ell[None, :]**2
+    alpha = 0.5 * math.sqrt(Q2) * u / xi
+    weights = 2.*math.pi * dlnxi * l2 * (F*dlnl)[None, :]
+    c = u*l2
+    if n_phi is None:
+        def analytic(theta):
+            # Write D = k^2 + u l^2 - 2 u k l cos(phi) = A - b cos(phi),
+            # B = sqrt(A^2-b^2). <1/D> = 1/B and <1/D^2> = A/B^3.
+            # The expression below avoids cancellation of O(k^2) terms at k >> l.
+            k2 = (alpha*theta)**2
+            A = k2+c
+            b2 = 4.*u*k2*c
+            B = np.sqrt((k2-c)**2 + 4.*xi*k2*c)
+            v = k2/B
+            av = k2 * (c/B - xi*((1.-v)**2 + v**2*b2/(B*(A+B))))
+            return float(np.sum(weights * av))
+        return analytic
+
+    z, wz = gauss(n_phi)
+    phi = 0.5*math.pi*(z+1.)
+    lx = ell[:, None]*np.cos(phi)
+    ly = ell[:, None]*np.sin(phi)
+    def direct(theta):
+        total = 0.
+        for i, k in enumerate((alpha*theta).ravel()):
+            p2 = (k-lx)**2 + ly**2
+            D = xi[i, 0]*k**2 + u[i, 0]*p2
+            kernel = u[i, 0]*k**2*p2*((k/D - (k-lx)/p2)**2 + (ly/p2)**2)
+            total += np.sum(weights[i, :, None] * kernel * (0.5*wz))
+        return float(total)
+    return direct
+
+
+def nec_ll_cgc(Q2, xB, thetas, Fg_func, n_xi=64, n_l=32, n_phi=None,
+               l_max=200., l_min=1.e-3, split=True):
+    """H(theta) for each angle. Fg_func must be evaluated at xB and cover [l_min, l_max]."""
+    f = ll_function(Q2, Fg_func, n_xi, n_l, n_phi, l_max, l_min, split)
+    return np.asarray([f(th) for th in thetas])
+
+
+def nec_full_dipole(Q2, xB, s_cm, thetas, Fg_func, mf=0.0, n_z=64, n_l=40, n_phi=18, l_max=25., split=False):
     """
-    Q = math.sqrt(Q2)
-    # Exact kinematic bound from 2301.01788 sm.pdf Eqs. (9), (12):
-    #   theta(Q * (1 - xi) / xi < xB * (Q / xB)) = theta((1 - xi) / xi < 1) => xi_cut = 1/2!
-    xi_cut = 0.5
-
-    # Gauss-Legendre in xi on [0.5, 1.0] (linear + endpoint resolution via u = 1 - xi)
-    u_g, du_g = np.polynomial.legendre.leggauss(n_xi)
-    # Map u = 1 - xi in [0, 0.5] with quadratic clustering near u=0 (xi=1)
-    t_g = 0.5 * (u_g + 1.0)
-    dt_g = 0.5 * du_g
-    u_xi = 0.5 * (t_g**2)
-    du_xi = t_g * dt_g
-    xi = 1.0 - u_xi
-    dlnxi = du_xi / xi
-
-    # Gauss-Legendre in l_t (with log mapping resolving both small l_t ~ 0.1 and tail l_t ~ 15 GeV)
-    l_min, l_max = 1e-3, 25.0
-    ul, dul = np.polynomial.legendre.leggauss(n_l)
-    lnl = 0.5 * (math.log(l_max) - math.log(l_min)) * ul + 0.5 * (math.log(l_max) + math.log(l_min))
-    dlnl = 0.5 * (math.log(l_max) - math.log(l_min)) * dul
-    lt = np.exp(lnl)
-    Fl = Fg_func(lt)
-
-    up, dup = np.polynomial.legendre.leggauss(n_phi)
-    phi = 0.5 * math.pi * (up + 1.0)
-    dphi = math.pi * dup  # 2 * 0.5 * pi
-    cphi = np.cos(phi)
-
-    w_lphi = (lt**2 * Fl * dlnl)[:, None] * dphi[None, :]  # d^2 l_t * F_g(l_t)
-
-    out = np.zeros(len(thetas))
-    for it, th in enumerate(thetas):
-        kt = 0.5 * ((1.0 - xi) / xi) * Q * th  # shape (n_xi,)
-        # Vectorize over (n_l, n_phi) inside loop over xi
-        acc = 0.0
-        for ix in range(n_xi):
-            x_v = xi[ix]
-            k_v = kt[ix]
-            if k_v > 1e5:
-                continue
-            k2 = k_v * k_v
-            # (k - l)^2 = k^2 + l^2 - 2 k l cos(phi)
-            kml2 = k2 + lt[:, None] ** 2 - 2.0 * k_v * lt[:, None] * cphi[None, :]
-            kml2_s = np.maximum(kml2, 1e-18)
-            k_dot_kml = k2 - k_v * lt[:, None] * cphi[None, :]
-            den1 = x_v * k2 + (1.0 - x_v) * kml2_s
-            # |k/den1 - (k-l)/kml2|^2 = k2/den1^2 + 1/kml2 - 2 k_dot_kml/(den1 * kml2)
-            # Multiply by k2 * kml2:
-            # = k2^2 * kml2 / den1^2 + k2 - 2 * k2 * k_dot_kml / den1
-            # Rewrite stably using sm.pdf Eq. (13): k2 * |k/k2 - (k-l)/(x*k2+(1-x)*kml2)|^2!
-            # Check: |k/den1 - kml/kml2|^2 * k2 * kml2 = k2 * |1 - (k2-k.l)/den1...
-            # Actually exact identity:
-            #   k2 * kml2 * |k/den1 - kml/kml2|^2 = k2 * (1 - 2 k.kml/den1 + k2*kml2/den1^2)
-            # Even better: evaluate vector components directly!
-            vx = k_v / den1 - (k_v - lt[:, None] * cphi[None, :]) / kml2_s
-            vy = (lt[:, None] * np.sqrt(np.maximum(1.0 - cphi[None, :] ** 2, 0.0))) / kml2_s
-            kern = (1.0 - x_v) * k2 * kml2_s * (vx * vx + vy * vy)
-            acc += dlnxi[ix] * np.sum(w_lphi * kern)
-        out[it] = acc
-    return out
-
-
-def nec_full_dipole(Q2, xB, s_cm, thetas, Fg_func, mf=0.0, n_z=64, n_l=40, n_phi=18):
-    """
-    Exact full gamma*->qqbar dipole NEC without small-theta approximation (sm.pdf Eqs. (3)-(4)),
+    Full gamma*->qqbar dipole NEC without small-theta approximation (sm.pdf Eqs. (3)-(4)),
     including transverse (f_t = 1-y+y^2/2) and longitudinal (f_l = 1-y) polarizations
     and quark mass m_f (for charm-tagged test!).
     Uses the exact smooth k_t change of variables on (0, sin(th)*sqrt(Q^2/4 - m_f^2)),
@@ -264,16 +267,14 @@ def nec_full_dipole(Q2, xB, s_cm, thetas, Fg_func, mf=0.0, n_z=64, n_l=40, n_phi
     #   |du/dtheta|_{k_t} = (k_t csc^2(th) * a) / (k^0 * Q).
     # Measure: int du pi k_t dkt (1/th) delta(th - th(u,k_t)) * th^2
     #        = int_0^{kt_max} dkt * pi * th * k_t * |du/dth|_{k_t}.
-    uk, duk = np.polynomial.legendre.leggauss(n_z)
+    uk, duk = gauss(n_z)
 
-    l_min, l_max = 1e-3, 25.0
-    ul, dul = np.polynomial.legendre.leggauss(n_l)
-    lnl = 0.5 * (math.log(l_max) - math.log(l_min)) * ul + 0.5 * (math.log(l_max) + math.log(l_min))
-    dlnl = 0.5 * (math.log(l_max) - math.log(l_min)) * dul
-    lt = np.exp(lnl)
+    lt, dlnl = radial_rule(n_l, l_max, split=split)
     Fl = Fg_func(lt)
+    if not np.all(np.isfinite(Fl)):
+        raise ValueError("Invalid F_g on integration domain")
 
-    up, dup = np.polynomial.legendre.leggauss(n_phi)
+    up, dup = gauss(n_phi)
     phi = 0.5 * math.pi * (up + 1.0)
     dphi = math.pi * dup
     cphi = np.cos(phi)
@@ -323,55 +324,15 @@ def nec_full_dipole(Q2, xB, s_cm, thetas, Fg_func, mf=0.0, n_z=64, n_l=40, n_phi
     return out
 
 
-def find_transition_angles(thetas, y_vals, R_vals=None):
-    """Extract robust transition angles: inflection in ln(theta), half-plateau, and R=0.8 crossing."""
-    lth = np.log(thetas)
-    ymax = float(np.max(y_vals))
-    # 1. Half-plateau angle (where theta^2 Sigma reaches 0.5 * value at theta_max)
-    th_half = None
-    target = 0.5 * y_vals[-1]
-    if y_vals[0] < target <= y_vals[-1]:
-        for i in range(len(thetas) - 1):
-            if y_vals[i] <= target <= y_vals[i + 1]:
-                f = (target - y_vals[i]) / max(y_vals[i + 1] - y_vals[i], 1e-30)
-                th_half = float(math.exp(lth[i] + f * (lth[i + 1] - lth[i])))
-                break
-    # 2. Maximum log-derivative d(ln y)/d(ln theta) or inflection d^2 y / d(ln theta)^2 = 0
-    dy = np.gradient(y_vals, lth)
-    d2y = np.gradient(dy, lth)
-    th_infl = None
-    for i in range(len(thetas) - 1):
-        if d2y[i] > 0.0 and d2y[i + 1] <= 0.0:
-            f = d2y[i] / max(d2y[i] - d2y[i + 1], 1e-30)
-            th_infl = float(math.exp(lth[i] + f * (lth[i + 1] - lth[i])))
-            break
-    # 3. R_{eA/ep} = 0.8 crossing (if provided)
-    th_R08 = None
-    if R_vals is not None:
-        for i in range(len(thetas) - 1):
-            if R_vals[i] <= 0.8 <= R_vals[i + 1]:
-                f = (0.8 - R_vals[i]) / max(R_vals[i + 1] - R_vals[i], 1e-30)
-                th_R08 = float(math.exp(lth[i] + f * (lth[i + 1] - lth[i])))
-                break
-    return {"theta_half": th_half, "theta_infl": th_infl, "theta_R08": th_R08}
-
-
-def normalize_shape(thetas, vals):
-    area = float(np.trapezoid(vals, thetas))
-    return vals / max(area, 1e-300)
-
-
-def main():
-    t0 = time.time()
-    out = {}
+def build_grid():
 
     # ------------------------------------------------------------------
     # 1. Solve rcBK for proton (cA=1), Au (cA=1.0), Au (cA=0.5)
     # ------------------------------------------------------------------
     A_au = 197.0
     Qs02_p = 0.168
-    Qs02_au_10 = Qs02_p * (A_au ** (1.0 / 3.0))  # 0.9776 GeV^2
-    Qs02_au_05 = 0.5 * Qs02_au_10                # 0.4888 GeV^2
+    Qs02_au_10 = Qs02_p * (A_au ** (1.0 / 3.0))
+    Qs02_au_05 = 0.5 * Qs02_au_10
 
     print("Solving rcBK (p, Au cA=1.0, Au cA=0.5)...")
     Ys, r_rcbk, S_p = solve_rcbk(Qs02_p, Y_max=11.0, dY=0.04, N_r=160, N_phi=24)
@@ -383,16 +344,15 @@ def main():
     rcbk_conv = []
     for (Nr, Nph, dY) in [(100, 16, 0.08), (160, 24, 0.04), (220, 32, 0.02)]:
         Yc, rc, Sc = solve_rcbk(Qs02_au_10, Y_max=5.0, dY=dY, N_r=Nr, N_phi=Nph)
-        i2 = int(round(2.0 / dY))
-        i46 = int(round(4.6 / dY))
+        S2, S46 = interpolate.interp1d(Yc, Sc, axis=0)([2.0, 4.6])
         rcbk_conv.append({
             "N_r": Nr, "N_phi": Nph, "dY": dY,
-            "Qs_Y2": get_Qs_from_S(rc, Sc[i2]),
-            "Qs_Y46": get_Qs_from_S(rc, Sc[i46]),
-            "S_r1_Y46": float(np.interp(1.0, rc, Sc[i46])),
+            "Qs_Y2": get_Qs_from_S(rc, S2),
+            "Qs_Y46": get_Qs_from_S(rc, S46),
+            "S_r1_Y46": float(np.interp(1.0, rc, S46)),
         })
         print(f"  N_r={Nr:3d}, N_phi={Nph:2d}, dY={dY:.3f}: Qs(Y=2)={rcbk_conv[-1]['Qs_Y2']:.5f}, Qs(Y=4.6)={rcbk_conv[-1]['Qs_Y46']:.5f}, S(r=1,Y=4.6)={rcbk_conv[-1]['S_r1_Y46']:.6f}")
-    out["rcbk_convergence"] = rcbk_conv
+
 
     # Precompute F_g(g_t) tables for several x values
     g_grid = np.concatenate([[0.0], np.geomspace(1e-3, 30.0, 220)])
@@ -421,182 +381,285 @@ def main():
     Fp_tab = np.array(Fp_tab)
     Fau10_tab = np.array(Fau10_tab)
     Fau05_tab = np.array(Fau05_tab)
-    out["Qs_table"] = Qs_table
+
     print("\nSaturation scales Q_s [GeV] (N(r=sqrt(2)/Q_s) = 1-e^{-1/2}):")
     for q in Qs_table:
         print(f"  x={q['x']:.0e}: rcBK p={q['Qs_rcbk_p']:.3f}, Au(cA=1)={q['Qs_rcbk_au_cA10']:.3f}, Au(cA=0.5)={q['Qs_rcbk_au_cA05']:.3f} | GBW p={q['Qs_gbw_p']:.3f}, Au={q['Qs_gbw_au']:.3f}")
 
     # Save dipole & F_g tables for Pythia study reuse
     np.savez(
-        "submission/PC-011337/rcbk_dipoles.npz",
+        HERE / "rcbk_dipoles.npz",
         g_grid=g_grid, x_list=np.array(x_eval_list),
         Fp_tab=Fp_tab, Fau10_tab=Fau10_tab, Fau05_tab=Fau05_tab,
         r=r_rcbk, Ys=Ys, S_p=S_p, S_au10=S_au10, S_au05=S_au05,
+        rcbk_convergence=json.dumps(rcbk_conv),
+        Qs_table=json.dumps(Qs_table),
     )
 
-    def make_F_interp(tab, xv):
-        ix = x_eval_list.index(xv)
-        cs = interpolate.PchipInterpolator(g_grid, tab[ix], extrapolate=False)
-        return lambda g: np.nan_to_num(cs(g), nan=0.0)
 
-    # ------------------------------------------------------------------
-    # 2. Benchmark validation against 2301.01788 Figs. 4 & 5
-    # ------------------------------------------------------------------
-    print("\nBenchmarking against 2301.01788 (Figs. 4 & 5)...")
-    thetas_bench = np.geomspace(0.1, 1.3, 20)
-    benchmarks = []
-    for (label, s_cm, xB, Q2) in [
-        ("PRL_fig4L_105GeV", 105.0**2, 3e-3, 25.0),
-        ("PRL_fig4R_318GeV", 318.0**2, 3e-3, 100.0),
-        ("Review_318GeV_Q10", 318.0**2, 3e-4, 10.0),
-        ("eHIJING_89GeV_Q18", 89.0**2, 3e-3, 18.0),
+
+SCAN = [
+    ("EIC_89",   89.0,   [(3e-3, 18.0), (2e-3, 10.0), (1e-3, 5.0), (3e-4, 2.0)]),
+    ("EIC_140",  140.0,  [(3e-3, 25.0), (2e-3, 25.0), (1e-3, 10.0), (3e-4, 4.0), (1e-4, 1.5)]),
+    ("HERA_318", 318.0,  [(3e-3, 100.0), (1e-3, 25.0), (3e-4, 10.0), (1e-4, 4.0)]),
+    ("LHeC_1300", 1300.0, [(1e-3, 100.0), (3e-4, 100.0), (1e-4, 100.0), (1e-4, 25.0), (3e-5, 25.0), (1e-5, 10.0)]),
+    ("FCCeh_3464", 3464.0, [(1e-4, 100.0), (3e-5, 100.0), (1e-5, 100.0), (1e-6, 10.0)]),
+]
+
+LIMITS = (25., 50., 100., 200., 400.)
+REFERENCES = (0.3, 0.5, 1.3)
+PRODUCTION = 200.
+OBSERVED = (0.05, 0.1, 0.2, 0.3, 0.5, 0.8, 1.0, 1.3)
+SPECIES = ("p", "au10", "au05")
+
+
+def extended_transforms(d, xb, fine=False):
+    """Hankel transform of the stored S(r), including momenta beyond 30 GeV.
+
+    Use separate momentum grids for the LL study and the original event
+    generator. An out-of-range LL evaluation is an error, never a zero.
+    """
+    g = np.r_[d["g_grid"], np.geomspace(30., 420., 81)[1:]]
+    if fine:
+        g = np.sort(np.r_[g, np.sqrt(g[1:-1]*g[2:])])
+    y = math.log(0.01/xb)
+    iy = y/d["Ys"][1]
+    j = int(iy)
+    f = iy-j
+    tables = {}
+    for target in SPECIES:
+        a = d["S_" + target]
+        s = (1.-f)*a[j] + f*a[j+1]
+        vals = dipole_to_F(d["r"], s, g)
+        if np.min(vals[1:]) <= 0.0:
+            raise ValueError(f"Nonpositive transform at {xb} for {target}")
+        tables[target] = interpolate.PchipInterpolator(g, vals, extrapolate=False)
+    return tables
+
+
+def half_reference(func, ref):
+    """Solve H(t) = H(ref)/2 inside (0, ref), in radians."""
+    h = func(ref)
+    if not h > 0.:
+        raise ValueError("nonpositive reference")
+    root = optimize.brentq(lambda th: func(th) / h - 0.5, 1.e-5, ref, xtol=1.e-11)
+    return dict(theta=root, H_ref=h, residual=func(root)/h-0.5)
+
+
+def finite_scan(q2, tab, qs, limit, n_xi=64, n_l=32, l_min=1.e-3,
+                refs=REFERENCES, targets=SPECIES):
+    scales = dict(p=qs["Qs_rcbk_p"], au10=qs["Qs_rcbk_au_cA10"], au05=qs["Qs_rcbk_au_cA05"])
+    funcs = {k: ll_function(q2, tab[k], n_xi=n_xi, n_l=n_l, l_max=limit, l_min=l_min)
+             for k in targets}
+    results = {}
+    for ref in refs:
+        r = {k: half_reference(funcs[k], ref) for k in targets}
+        for k in targets:
+            r[k]["theta_Q_over_Qs"] = r[k]["theta"] * math.sqrt(q2) / scales[k]
+        if "au05" in targets:
+            r["log_secant"] = (math.log(r["au10"]["theta"]/r["au05"]["theta"])
+                               / math.log(scales["au10"]/scales["au05"]))
+        results[str(ref)] = r
+    return results
+
+
+def formal_diagnostic(q2, F, qs, limit):
+    """Diagnostic outside the angular approximation. No physical interpretation."""
+    fn = ll_function(q2, F, l_max=limit)
+    r = half_reference(fn, 40.)
+    r["theta_Q_over_Qs"] = r["theta"]*math.sqrt(q2)/qs
+    # Infinite-theta limit at fixed finite radial limits.
+    l, dl = radial_rule(32, limit)
+    second = float(2.*math.pi*np.sum(l**4 * F(l)*dl))
+    z, w = gauss(64)
+    xi = 0.75+0.25*z
+    r["ell_second_moment"] = second
+    r["H_limit_fixed_cut"] = second*float(0.25*np.sum(w*(1.-xi)*(xi**2+(1.-xi)**2)/xi))
+    return r
+
+
+def full_reference(q2, xb, sqs, F, ref):
+    def full(t):
+        return float(nec_full_dipole(q2, xb, sqs**2, [t], F, n_z=48,
+                                     n_l=20, n_phi=20, l_max=PRODUCTION, split=True)[0])
+    return half_reference(full, ref)
+
+
+def scan_one(fac, sqs, xb, q2, qs, tab, fine):
+    y = q2/(xb*sqs**2)
+    assert 0. < y < 1.
+    row = dict(facility=fac, sqrt_s=sqs, xB=xb, Q2=q2, y=y,
+               Qs_au_over_Q=qs["Qs_rcbk_au_cA10"]/math.sqrt(q2))
+    row["by_cut"] = {str(int(L)): finite_scan(q2, tab, qs, L) for L in LIMITS}
+    row["diagnostic_only_40rad"] = {
+        str(int(L)): formal_diagnostic(q2, tab["au10"], qs["Qs_rcbk_au_cA10"], L)
+        for L in LIMITS}
+    row["au10_checks"] = {
+        "finer_quadrature": finite_scan(q2, tab, qs, PRODUCTION, n_xi=96, n_l=64,
+                                        targets=("au10",)),
+        "finer_F_grid": finite_scan(q2, fine, qs, PRODUCTION, targets=("au10",)),
+        "lower_l_min": finite_scan(q2, tab, qs, PRODUCTION, l_min=1.e-4, targets=("au10",)),
+        "full_dipole": {str(ref): full_reference(q2, xb, sqs, tab["au10"], ref)
+                        for ref in (0.5, 1.3)},
+    }
+    r = row["by_cut"][str(int(PRODUCTION))]
+    row["H_ll"] = {k: nec_ll_cgc(q2, xb, OBSERVED, tab[k]).tolist() for k in SPECIES}
+    for target in SPECIES:
+        assert np.all(np.diff(row["H_ll"][target]) > 0.)
+    print(f"  {fac:12s} x={xb:.0e}, Q2={q2:5.1f}, h(.5)={r['0.5']['au10']['theta']:.6f}, "
+          f"h(1.3)={r['1.3']['au10']['theta']:.6f}", flush=True)
+    return row
+
+
+def minmax(v):
+    return [float(min(v)), float(max(v))]
+
+
+def scan_summary(rows):
+    result = {}
+    for L in LIMITS:
+        key = str(int(L))
+        part = {}
+        for ref in REFERENCES:
+            pts = [r["by_cut"][key][str(ref)] for r in rows]
+            angles = np.asarray([a["au10"]["theta"] for a in pts])
+            ratios = np.asarray([a["au10"]["theta_Q_over_Qs"] for a in pts])
+            part[str(ref)] = dict(
+                au10_theta_range=minmax(angles), au10_theta_Q_over_Qs_range=minmax(ratios),
+                n_au10_le_0p5=int(np.sum(angles <= 0.5)),
+                n_au10_above_p=sum(int(a["au10"]["theta"]>a["p"]["theta"]) for a in pts),
+                log_secant_range=minmax([a["log_secant"] for a in pts]))
+            for k in SPECIES:
+                vals = np.asarray([a[k]["theta"] for a in pts])
+                href = np.asarray([a[k]["H_ref"] for a in pts])
+                change = {}
+                for lref in ("25", "200", "400"):
+                    t = [r["by_cut"][lref][str(ref)][k] for r in rows]
+                    change[lref] = dict(
+                        max_abs_rel_theta=float(np.max(abs(vals/[s["theta"] for s in t]-1.))),
+                        max_abs_rel_H=float(np.max(abs(href/[s["H_ref"] for s in t]-1.))))
+                part[str(ref)][k+"_relative_to"] = change
+        part["diagnostic_only_40rad"] = minmax(
+            [r["diagnostic_only_40rad"][key]["theta_Q_over_Qs"] for r in rows])
+        result[key] = part
+    return result
+
+
+def numerical_checks(rows, tabs):
+    out = {}
+    for ref in map(str, REFERENCES):
+        h = np.asarray([r["by_cut"][str(int(PRODUCTION))][ref]["au10"]["theta"] for r in rows])
+        err = {}
+        for k in ("finer_quadrature", "finer_F_grid", "lower_l_min"):
+            val = [r["au10_checks"][k][ref]["au10"]["theta"] for r in rows]
+            err[k+"_max_abs_relative"] = float(np.max(np.abs(val/h-1.)))
+        if ref in ("0.5", "1.3"):
+            full = np.asarray([r["au10_checks"]["full_dipole"][ref]["theta"] for r in rows])
+            err["full_over_LL_minus_one_range"] = minmax(full/h-1.)
+        out[ref] = err
+    direct = []
+    for xb, q2 in [(3.e-3, 100.), (1.e-3, 10.), (1.e-6, 10.)]:
+        F = tabs[xb]["au10"]
+        v = nec_ll_cgc(q2, xb, OBSERVED, F)
+        w = nec_ll_cgc(q2, xb, OBSERVED, F, n_phi=32)
+        direct.append(dict(xB=xb, Q2=q2, direct=w.tolist(), analytic=v.tolist(),
+                           max_abs_rel=float(np.max(abs(v/w-1.)))))
+    out["azimuthal_average"] = direct
+    return out
+
+
+def benchmarks(tabs):
+    results = []
+    angles = np.asarray(OBSERVED)
+    for label, sqs, xb, q2 in [
+        ("PRL_fig4L_105GeV", 105., 3.e-3, 25.),
+        ("PRL_fig4R_318GeV", 318., 3.e-3, 100.),
+        ("Review_318GeV_Q10", 318., 3.e-4, 10.),
+        ("eHIJING_89GeV_Q18", 89., 3.e-3, 18.),
     ]:
-        Fp = make_F_interp(Fp_tab, xB)
-        Fau10 = make_F_interp(Fau10_tab, xB)
-        Fau05 = make_F_interp(Fau05_tab, xB)
-        Fgp = lambda g, x=xB: gbw_Fg(g, gbw_Qs2(x, 1.0))
-        Fga = lambda g, x=xB: gbw_Fg(g, gbw_Qs2(x, 5.0))
+        tab = tabs[xb]
+        row = dict(label=label, sqrt_s=sqs, xB=xb, Q2=q2, y=q2/(xb*sqs**2),
+                   thetas=angles.tolist())
+        for mode in ("ll", "full", "charm", "ll_gbw"):
+            curves = {}
+            for k in ("p", "au10"):
+                if mode == "ll_gbw":
+                    qsat2 = gbw_Qs2(xb, 1. if k == "p" else 5.)
+                    h = nec_ll_cgc(q2, xb, angles, lambda l: gbw_Fg(l, qsat2))
+                elif mode == "ll":
+                    h = nec_ll_cgc(q2, xb, angles, tab[k])
+                else:
+                    h = nec_full_dipole(q2, xb, sqs**2, angles, tab[k],
+                                        mf=1.4 if mode == "charm" else 0.,
+                                        n_l=24, n_phi=24, split=True, l_max=PRODUCTION)
+                curves[k] = h/h[-1]
+                row[mode+"_"+k+"_over_1p3"] = curves[k].tolist()
+            row["R_"+mode+"_cA10"] = (curves["au10"]/curves["p"]).tolist()
+        results.append(row)
+    return results
 
-        ll_p = nec_ll_cgc(Q2, xB, thetas_bench, Fp)
-        ll_au = nec_ll_cgc(Q2, xB, thetas_bench, Fau10)
-        ll_au05 = nec_ll_cgc(Q2, xB, thetas_bench, Fau05)
-        ll_gp = nec_ll_cgc(Q2, xB, thetas_bench, Fgp)
-        ll_ga = nec_ll_cgc(Q2, xB, thetas_bench, Fga)
-        full_p = nec_full_dipole(Q2, xB, s_cm, thetas_bench, Fp, mf=0.0)
-        full_au = nec_full_dipole(Q2, xB, s_cm, thetas_bench, Fau10, mf=0.0)
-        # Charm full dipole (m_c = 1.4 GeV)
-        full_p_c = nec_full_dipole(Q2, xB, s_cm, thetas_bench, Fp, mf=1.4)
-        full_au_c = nec_full_dipole(Q2, xB, s_cm, thetas_bench, Fau10, mf=1.4)
 
-        # Area-normalized shape ratio and physical R_{eA/ep} (at large theta, S_perp_A * QsA^2 / (A S_perp_p Qsp^2) -> 1)
-        R_ll = (ll_au / ll_au[-1]) / np.maximum(ll_p / ll_p[-1], 1e-30)
-        R_ll05 = (ll_au05 / ll_au05[-1]) / np.maximum(ll_p / ll_p[-1], 1e-30)
-        R_full = (full_au / full_au[-1]) / np.maximum(full_p / full_p[-1], 1e-30)
-        R_charm = (full_au_c / np.maximum(full_au_c[-1], 1e-30)) / np.maximum(full_p_c / np.maximum(full_p_c[-1], 1e-30), 1e-30)
+def deterministic_ratios(tabs):
+    """Re-evaluate the fixed-x light-parton band reference with extended F_g."""
+    points = [(89., 3.e-3, 18.), (140., 3.e-4, 4.), (140., 1.e-3, 10.), (140., 2.e-3, 25.),
+              (318., 3.e-4, 10.), (318., 3.e-3, 100.), (1300., 1.e-4, 25.),
+              (1300., 1.e-4, 100.), (3464., 1.e-5, 100.)]
+    out = []
+    z, w = gauss(10)
+    for sqs, xb, q2 in points:
+        bands = [0.20, 0.35, 0.60, 1.] if sqs == 89. else [0.1, 0.25, 0.5, 1.]
+        lo = np.array(bands[:-1])[:, None]
+        hi = np.array(bands[1:])[:, None]
+        th = (hi+lo + (hi-lo)*z)*0.5
+        weights = (lo*hi)/(hi**2-lo**2) * (hi-lo)*w/th
+        row = dict(sqrt_s=sqs, xB=xb, Q2=q2, band_edges=bands)
+        for limit in (25., PRODUCTION, 400.):
+            a = {}
+            for k in SPECIES:
+                vals = nec_full_dipole(q2, xb, sqs**2, th.ravel(), tabs[xb][k],
+                                       n_z=48, n_l=20, n_phi=20, l_max=limit, split=True)
+                y = np.sum(vals.reshape(th.shape)*weights, axis=1)
+                a[k] = y/np.sum(y)
+            row[str(int(limit))] = {k: (a[k]/a["p"]).tolist() for k in ("au10", "au05")}
+        out.append(row)
+    return out
 
-        row = {
-            "label": label, "sqrt_s": math.sqrt(s_cm), "xB": xB, "Q2": Q2, "y": Q2 / (xB * s_cm),
-            "thetas": thetas_bench.tolist(),
-            "ll_p_norm": normalize_shape(thetas_bench, ll_p).tolist(),
-            "ll_au10_norm": normalize_shape(thetas_bench, ll_au).tolist(),
-            "ll_au05_norm": normalize_shape(thetas_bench, ll_au05).tolist(),
-            "ll_gbw_p_norm": normalize_shape(thetas_bench, ll_gp).tolist(),
-            "ll_gbw_au_norm": normalize_shape(thetas_bench, ll_ga).tolist(),
-            "full_p_norm": normalize_shape(thetas_bench, full_p).tolist(),
-            "full_au10_norm": normalize_shape(thetas_bench, full_au).tolist(),
-            "full_charm_p_norm": normalize_shape(thetas_bench, full_p_c).tolist(),
-            "full_charm_au10_norm": normalize_shape(thetas_bench, full_au_c).tolist(),
-            "R_ll_cA10": R_ll.tolist(),
-            "R_ll_cA05": R_ll05.tolist(),
-            "R_full_cA10": R_full.tolist(),
-            "R_charm_cA10": R_charm.tolist(),
-            "trans_p": find_transition_angles(thetas_bench, ll_p),
-            "trans_au10": find_transition_angles(thetas_bench, ll_au, R_ll),
-            "trans_au05": find_transition_angles(thetas_bench, ll_au05, R_ll05),
-            "R_at_0p2": float(np.interp(0.2, thetas_bench, R_ll)),
-            "R_full_at_0p2": float(np.interp(0.2, thetas_bench, R_full)),
-            "R_charm_at_0p2": float(np.interp(0.2, thetas_bench, R_charm)),
-        }
-        benchmarks.append(row)
-        print(f"  {label}: y={row['y']:.3f}, R_ll(0.2)={row['R_at_0p2']:.3f}, R_full(0.2)={row['R_full_at_0p2']:.3f}, "
-              f"R_charm(0.2)={row['R_charm_at_0p2']:.3f}, th_half(p/Au)={row['trans_p']['theta_half']}/{row['trans_au10']['theta_half']}, "
-              f"th_R08={row['trans_au10']['theta_R08']}")
-    out["benchmarks"] = benchmarks
 
-    # ------------------------------------------------------------------
-    # 3. Quadrature convergence check on LL CGC integral (PRL Fig. 4L, Au)
-    # ------------------------------------------------------------------
-    print("\nNEC quadrature convergence check...")
-    Fau_q = make_F_interp(Fau10_tab, 3e-3)
-    th_q = np.array([0.1, 0.2, 0.4, 0.8])
-    qconv = []
-    for (nxi, nl, nph) in [(24, 24, 12), (48, 48, 20), (80, 72, 28)]:
-        vals = nec_ll_cgc(25.0, 3e-3, th_q, Fau_q, n_xi=nxi, n_l=nl, n_phi=nph)
-        qconv.append({"n_xi": nxi, "n_l": nl, "n_phi": nph, "vals": vals.tolist(), "ratio_02_to_08": float(vals[1] / vals[3])})
-        print(f"  ({nxi},{nl},{nph}): ratio(0.2/0.8)={qconv[-1]['ratio_02_to_08']:.6f}, vals={[round(v, 5) for v in vals]}")
-    out["ll_quadrature_convergence"] = qconv
+def generate_scan(d, qs_table):
+    qmap = {a["x"]: a for a in qs_table}
+    xs = sorted({x for _, _, pts in SCAN for x, _ in pts})
+    tabs = {x: extended_transforms(d, x) for x in xs}
+    fine = {x: extended_transforms(d, x, fine=True) for x in xs}
+    rows = [scan_one(fac, sqs, xb, q2, qmap[xb], tabs[xb], fine[xb])
+            for fac, sqs, pts in SCAN for xb, q2 in pts]
+    return dict(Qs_table=qs_table, scan_definition=dict(
+        references=REFERENCES, limits_GeV=LIMITS, production_limit_GeV=PRODUCTION,
+        H_ll_angles=OBSERVED, Fg_tabulated_max_GeV=420., n_xi=64, n_l_per_panel=32,
+        note="h is half of H at a finite reference. 40 rad is a cutoff diagnostic only."),
+        kinematic_scan=rows, cutoff_summary=scan_summary(rows),
+        checks=numerical_checks(rows, tabs), benchmarks=benchmarks(tabs),
+        deterministic_light_bands=deterministic_ratios(tabs))
 
-    # ------------------------------------------------------------------
-    # 4. Full facility kinematic scan: EIC (89, 140), HERA (318), LHeC (1300), FCC-eh (3464)
-    # ------------------------------------------------------------------
-    print("\nKinematic phase-space scan across facilities...")
-    scan_configs = [
-        ("EIC_89",   89.0,   [(3e-3, 18.0), (2e-3, 10.0), (1e-3, 5.0), (3e-4, 2.0)]),
-        ("EIC_140",  140.0,  [(3e-3, 25.0), (2e-3, 25.0), (1e-3, 10.0), (3e-4, 4.0), (1e-4, 1.5)]),
-        ("HERA_318", 318.0,  [(3e-3, 100.0), (1e-3, 25.0), (3e-4, 10.0), (1e-4, 4.0)]),
-        ("LHeC_1300", 1300.0, [(1e-3, 100.0), (3e-4, 100.0), (1e-4, 100.0), (1e-4, 25.0), (3e-5, 25.0), (1e-5, 10.0)]),
-        ("FCCeh_3464", 3464.0, [(1e-4, 100.0), (3e-5, 100.0), (1e-5, 100.0), (1e-6, 10.0)]),
-    ]
-    thetas_scan = np.geomspace(0.03, 1.0, 24)
-    thetas_asym = np.geomspace(0.02, 40.0, 48)
-    scan_rows = []
-    for fac, sqs, pts in scan_configs:
-        for (xB, Q2) in pts:
-            y = Q2 / (xB * sqs**2)
-            if y >= 0.96:
-                continue
-            Fp = make_F_interp(Fp_tab, xB)
-            Fau10 = make_F_interp(Fau10_tab, xB)
-            Fau05 = make_F_interp(Fau05_tab, xB)
-            # Extend to theta_max=40.0 so the LL plateau asymptote is converged (zero cutoff bias!)
-            ll_p_e = nec_ll_cgc(Q2, xB, thetas_asym, Fp, n_xi=48, n_l=48, n_phi=18)
-            ll_au10_e = nec_ll_cgc(Q2, xB, thetas_asym, Fau10, n_xi=48, n_l=48, n_phi=18)
-            ll_au05_e = nec_ll_cgc(Q2, xB, thetas_asym, Fau05, n_xi=48, n_l=48, n_phi=18)
-            ll_p = np.interp(thetas_scan, thetas_asym, ll_p_e)
-            ll_au10 = np.interp(thetas_scan, thetas_asym, ll_au10_e)
-            ll_au05 = np.interp(thetas_scan, thetas_asym, ll_au05_e)
-            R10_e = (ll_au10_e / ll_au10_e[-1]) / np.maximum(ll_p_e / ll_p_e[-1], 1e-30)
-            R05_e = (ll_au05_e / ll_au05_e[-1]) / np.maximum(ll_p_e / ll_p_e[-1], 1e-30)
-            R10 = np.interp(thetas_scan, thetas_asym, R10_e)
-            tr_p = find_transition_angles(thetas_asym, ll_p_e)
-            tr_au10 = find_transition_angles(thetas_asym, ll_au10_e, R10_e)
-            tr_au05 = find_transition_angles(thetas_asym, ll_au05_e, R05_e)
-            # Also record truncated theta_max=4.0 values for comparison
-            mask4 = thetas_asym <= 4.05
-            tr_au10_4 = find_transition_angles(thetas_asym[mask4], ll_au10_e[mask4], R10_e[mask4])
-            plateau_frac_4 = float(np.interp(4.0, thetas_asym, ll_au10_e) / max(ll_au10_e[-1], 1e-30))
-            # Sensitivity d ln theta_half / d ln Q_s (from cA=0.5 -> cA=1.0)
-            qs_row = [q for q in Qs_table if q["x"] == xB][0]
-            dln_th_dln_Qs = None
-            if tr_au10["theta_half"] and tr_au05["theta_half"]:
-                dln_th_dln_Qs = float(
-                    math.log(tr_au10["theta_half"] / tr_au05["theta_half"])
-                    / math.log(qs_row["Qs_rcbk_au_cA10"] / qs_row["Qs_rcbk_au_cA05"])
-                )
-            # Full-dipole vs LL check at theta=0.2
-            full_p_02 = nec_full_dipole(Q2, xB, sqs**2, np.array([0.2, 0.8]), Fp, mf=0.0, n_z=48, n_l=32, n_phi=14)
-            full_au_02 = nec_full_dipole(Q2, xB, sqs**2, np.array([0.2, 0.8]), Fau10, mf=0.0, n_z=48, n_l=32, n_phi=14)
-            R_full_02 = float((full_au_02[0] / max(full_au_02[1], 1e-30)) / max(full_p_02[0] / max(full_p_02[1], 1e-30), 1e-30))
-            Qs_au_o_Q = float(qs_row["Qs_rcbk_au_cA10"] / math.sqrt(Q2))
-            row = {
-                "facility": fac, "sqrt_s": sqs, "xB": xB, "Q2": Q2, "Q": math.sqrt(Q2), "y": float(y),
-                "Qs_p": qs_row["Qs_rcbk_p"], "Qs_au10": qs_row["Qs_rcbk_au_cA10"],
-                "Qs_au_over_Q": Qs_au_o_Q,
-                "theta_half_p": tr_p["theta_half"], "theta_half_au10": tr_au10["theta_half"],
-                "theta_half_au05": tr_au05["theta_half"], "theta_half_au10_4rad": tr_au10_4["theta_half"],
-                "plateau_frac_4rad": plateau_frac_4,
-                "theta_R08_au10": tr_au10["theta_R08"],
-                "theta_half_au_times_Q": float(tr_au10["theta_half"] * math.sqrt(Q2)) if tr_au10["theta_half"] else None,
-                "theta_half_over_QsoQ": float(tr_au10["theta_half"] / Qs_au_o_Q) if tr_au10["theta_half"] else None,
-                "dln_th_dln_Qs": dln_th_dln_Qs,
-                "R_ll_0p1": float(np.interp(0.1, thetas_scan, R10)),
-                "R_ll_0p2": float(np.interp(0.2, thetas_scan, R10)),
-                "R_full_0p2_over_0p8": R_full_02,
-                "small_angle_valid": bool((tr_au10["theta_half"] is not None) and (tr_au10["theta_half"] <= 0.5) and (tr_au10["theta_half"] >= 0.05)),
-                "beyond_pi": bool((tr_au10["theta_half"] is not None) and (tr_au10["theta_half"] > math.pi)),
-                "ll_p_01_to_1": [float(np.interp(t, thetas_scan, ll_p)) for t in [0.05, 0.1, 0.2, 0.3, 0.5, 0.8, 1.0]],
-                "ll_au10_01_to_1": [float(np.interp(t, thetas_scan, ll_au10)) for t in [0.05, 0.1, 0.2, 0.3, 0.5, 0.8, 1.0]],
-            }
-            scan_rows.append(row)
-            print(f"  {fac:10s} x={xB:.0e} Q2={Q2:5.1f} y={y:.2f} Qs/Q={Qs_au_o_Q:.2f}: "
-                  f"th1/2(Au)={row['theta_half_au10'] if row['theta_half_au10'] is None else round(row['theta_half_au10'],3)} (pf4={plateau_frac_4:.3f}, th/QsoQ={None if row['theta_half_over_QsoQ'] is None else round(row['theta_half_over_QsoQ'],2)}), "
-                  f"dlnth/dlnQs={None if dln_th_dln_Qs is None else round(dln_th_dln_Qs,3)}, valid={row['small_angle_valid']}")
-    out["kinematic_scan"] = scan_rows
 
-    out["runtime_s"] = time.time() - t0
-    with open("submission/PC-011337/nec_cgc_parton_results.json", "w") as f:
-        json.dump(out, f, indent=2)
-    print(f"\nDone in {out['runtime_s']:.1f}s -> submission/PC-011337/nec_cgc_parton_results.json")
+def main():
+    import argparse
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--from-grid", action="store_true",
+                        help="Reuse the supplied BK grid. Recompute extended F_g and all angle tests.")
+    args = parser.parse_args()
+    start = time.monotonic()
+    if not args.from_grid:
+        build_grid()
+    with np.load(HERE / "rcbk_dipoles.npz") as z:
+        d = dict(z)
+    out = generate_scan(d, json.loads(str(d["Qs_table"])))
+    out["rcbk_convergence"] = json.loads(str(d["rcbk_convergence"]))
+    for L, row in out["cutoff_summary"].items():
+        print(L, row["0.5"]["au10_theta_range"], row["1.3"]["au10_theta_range"],
+              row["diagnostic_only_40rad"])
+    (HERE / "nec_cgc_parton_results.json").write_text(
+        json.dumps(out, indent=2, allow_nan=False)+"\n")
+    print(f"Parton scan finished in {time.monotonic()-start:.1f} s")
 
 
 if __name__ == "__main__":

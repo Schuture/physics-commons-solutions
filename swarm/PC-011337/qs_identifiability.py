@@ -1,330 +1,300 @@
-"""
-Part 3 of PC-011337: Quantitative Q_s(x_B, A) identifiability, null-rejection
-significance, and systematic-error budget for far-forward NEC observables across
-EIC (89, 140 GeV), HERA (318 GeV), LHeC (1300 GeV), and FCC-eh (3464 GeV),
-combining Part 1 (rcBK parton-level scan), Part 2 (Pythia 8.319 hadronization
-and remnant systematics), and the explicit Q_s-barrier scan.
+"""Estimate octet-model finite responses and paired Monte Carlo errors.
 
-Outputs:
-  submission/PC-011337/qs_identifiability_results.json
+All primary inputs are the per-batch band sums in replicas/. No fitted nuisance
+distribution, topology uncertainty, luminosity, or inverse Q_s error is assumed.
+This program needs NumPy only. It does not initialize a generator.
 """
 import json
 import math
+from pathlib import Path
+
+import numpy as np
+
+from study_config import (BENCHMARK, CENTRAL, CONFIGS, DESIGN, FINE, OBS,
+                          TARGETS, edges, seeds)
+
+HERE = Path(__file__).resolve().parent
+MAIN = ("had_all", "had_EQ2")
+SYMMETRIC = (
+    "baseline_beta05_1", "rem_hard_beta3_1", "rem_soft_beta1_3",
+    "rem_kT_0p5_sym", "rem_kT_1p0_sym", "target_gluon_isr",
+    "lund_hard", "lund_soft", "fsr_pTmin15", "fsr_off", "cr_mode1",
+)
 
 
-def dis_yield(xB, Q2, sqs, lumi_fb_inv, dlnx=0.5, dlnQ2=0.5):
+def read(path):
+    return json.loads((HERE / path).read_text())
+
+
+def load_group(name):
+    sample = read("replicas/" + name + ".json")
+    design, batches = sample["design"], sample["batches"]
+    site_id, tag, tune, nb, n = DESIGN[name]
+    assert (design["name"], design["point"], design["tune"]) == (name, tag, tune)
+    assert (design["n_batches"], len(batches), design["n_each"]) == (nb, nb, n)
+    assert design["n_pool"] == max(300000, 10*n)
+    assert design["band_edges"] == edges(tag).tolist()
+    assert (tag, design["sqrt_s"], design["xB"], design["Q2"], design["xg_max"]) in CONFIGS
+    for ib, batch in enumerate(batches):
+        for it, target in enumerate(TARGETS):
+            r = batch[target]
+            assert r["n_done"] + r["n_failed"] == n and r["n_done"] > 0
+            assert (r["numpy_seed"], r["pythia_seed"]) == seeds(site_id, ib, it)
+            v = r["bands"]
+            assert set(v) == set(OBS)
+            np.testing.assert_allclose(np.add(v["had_EQ2_from_ge"], v["had_EQ2_from_lt"]),
+                                       v["had_EQ2"], rtol=1.e-12, atol=0.)
+    return design, batches
+
+
+def family(x):
+    """Full estimate followed by one deletion per independent, equal-size batch."""
+    total = x.sum(axis=0)
+    n = len(x)
+    return np.concatenate([(total/n)[None, ...], (total-x)/(n-1)], axis=0)
+
+
+def covariance(x, y):
+    """Delete-batch jackknife covariance. Axis zero indexes the full sample then deletions."""
+    n = len(x)-1
+    a, b = x[1:], y[1:]
+    return ((n-1)/n)*np.sum((a-a.mean(axis=0))*(b-b.mean(axis=0)), axis=0)
+
+
+def estimate(x):
+    x = np.asarray(x)
+    if not np.all(np.isfinite(x)):
+        raise ValueError("Nonfinite estimate or leave-one-out replicate")
+    return dict(value=x[0].tolist(), mc_se=np.sqrt(covariance(x, x)).tolist())
+
+
+def shapes(v):
+    """Divide each target's profile by the sum of its bins, independently."""
+    return v/v.sum(axis=-1, keepdims=True)
+
+
+def ratios(v):
+    u = shapes(v)
+    return u[:, 1]/u[:, 0], u[:, 2]/u[:, 0]
+
+
+def paired(v, log_step):
+    """The argument includes both the full sample and joint leave-one-out samples."""
+    return response(*ratios(v), log_step)
+
+
+def response(r1, rh, log_step):
+    shift = rh-r1
+    cov = covariance(r1, rh)
+    check = covariance(r1, r1)+covariance(rh, rh)-2*cov
+    np.testing.assert_allclose(covariance(shift, shift), check, atol=1.e-18, rtol=1.e-11)
+    return dict(R1=estimate(r1), R05=estimate(rh), delta_R=estimate(shift),
+                cov_R1_R05=cov.tolist(), secant_cA=estimate(shift/(-0.5)),
+                secant_log_Qs=estimate(-shift/log_step))
+
+
+def array(batches, field, obs):
+    x = np.asarray([[b[k][field][obs] for k in TARGETS] for b in batches])
+    if field in ("bands", "fine"):
+        # Files give per-accepted-event heights. Recover totals per attempt
+        # before pooling so batches with rejected events are weighted correctly.
+        scale = np.asarray([[b[k]["n_done"]/(b[k]["n_done"]+b[k]["n_failed"])
+                             for k in TARGETS] for b in batches])
+        x = x * scale[:, :, None]
+    return x
+
+
+def profile(batches, field, obs, log_step):
+    v = family(array(batches, field, obs))
+    if (v <= 0).any():
+        return None
+    return dict(**paired(v, log_step), normalized_shapes=estimate(shapes(v)))
+
+
+def separate_target_check(batches, obs):
+    """Cross-check by deleting one batch in a single target at a time.
+
+    Batches for distinct targets are independent. Sum contributions to
+    the variance of the difference while sharing the p profile.
     """
-    Approximate inclusive DIS yield per (x_B, Q^2) bin with widths (dln x_B, dln Q^2):
-      d^2 sigma / (dln x dln Q^2) = (2 pi alpha^2 / Q^2) * [1 + (1-y)^2] * F_2(x, Q^2)
-    Using HERA-like parameterization F_2(x, Q^2) = 0.18 * (x/1e-3)^{-0.28} * (Q^2/10)^{0.22}.
-    1 GeV^{-2} = 0.389379 mb = 3.89379e11 fb.
-    """
-    y = Q2 / (xB * sqs**2)
-    if y <= 0.0 or y >= 1.0:
-        return 0.0
-    alpha = 1.0 / 137.036
-    F2 = 0.18 * ((xB / 1e-3) ** (-0.28)) * ((Q2 / 10.0) ** 0.22)
-    dsigma_gev2 = (2.0 * math.pi * alpha**2 / Q2) * (1.0 + (1.0 - y) ** 2) * F2
-    sigma_fb = dsigma_gev2 * 3.89379e11 * dlnx * dlnQ2
-    return float(sigma_fb * lumi_fb_inv)
+    v = family(array(batches, "bands", obs))
+    parts = {}
+    for it, target in enumerate(TARGETS):
+        w = np.broadcast_to(v[0], v.shape).copy()
+        w[:, it] = v[:, it]
+        r, h = ratios(w)
+        change = (h-r)[:, 0]
+        parts[target] = float(covariance(change, change))
+    return dict(variance_parts=parts, mc_se=math.sqrt(sum(parts.values())))
 
 
-def fmt_opt(val, fmt=".3f"):
-    return f"{val:{fmt}}" if val is not None else "   N/A"
+def matched_results(batches):
+    out = {}
+    for obs, hard in (("had_all", "hard_qq"), ("had_EQ2", "hard_EQ2")):
+        h = family(array(batches, "bands", obs))
+        p = family(array(batches, "bands", hard))
+        rh, _ = ratios(h)
+        rp, _ = ratios(p)
+        delta = rh[:, 0] - rp[:, 0]
+        out[obs] = dict(
+            R_had_minus_hard=estimate(delta),
+            contrast_change=estimate(abs(1.-rp[:, 0]) - abs(1.-rh[:, 0])),
+            energy_had_over_hard=estimate(h[:, :, 0]/p[:, :, 0]),
+        )
+    eq2 = family(array(batches, "bands", "had_EQ2"))
+    ge = family(array(batches, "bands", "had_EQ2_from_ge"))
+    out["event_class_fraction_ge"] = estimate(ge[:, :, 0]/eq2[:, :, 0])
+    return out
+
+
+def summarize(design, batches, qs, reference):
+    step = math.log(qs["Qs_rcbk_au_cA10"]/qs["Qs_rcbk_au_cA05"])
+    assert step > 0
+    base = {}
+    for obs in OBS:
+        cnt = array(batches, "counts", obs).sum(axis=0)
+        base[obs] = {"counts": cnt.tolist()}
+        # Skip a sparse channel as a whole instead of dividing by an empty bin.
+        if np.min(cnt) >= 15:
+            base[obs]["profile"] = profile(batches, "bands", obs, step)
+        else:
+            base[obs]["profile"] = None
+    out = dict(design=design, attempts_per_target=len(batches)*design["n_each"],
+               accepted={t: sum(b[t]["n_done"] for b in batches) for t in TARGETS},
+               rejected={t: sum(b[t]["n_failed"] for b in batches) for t in TARGETS},
+               log_Qs1_over_Qs05=step, observables=base,
+               matched=matched_results(batches),
+               separate_target_check={obs: separate_target_check(batches, obs) for obs in MAIN},
+               xg_clipped=estimate(family(np.array(
+                   [[b[t]["frac_xg_clipped"] for t in TARGETS] for b in batches]))),
+               max_shower_balance_check=max(b[t]["max_ep_rel_err"] for t in TARGETS for b in batches))
+    out["pool"] = {key: profile(batches, "pool_hard_th2_sigma", key, step)
+                   for key in ("hard_qq", "hard_EQ2")}
+    if "fine_edges" in design:
+        out["fine"] = {key: profile(batches, "fine", key, step) for key in FINE}
+    if reference is not None:
+        eq = family(array(batches, "bands", "had_EQ2"))
+        r, _ = ratios(eq)
+        out["fixed_x_reference"] = {
+            L: dict(Rdet=reference[L]["au10"][0],
+                    D=estimate((1.-r[:, 0])/(1.-reference[L]["au10"][0])))
+            for L in ("25", "200", "400")}
+    return out
+
+
+def tune_comparison(base, varied):
+    """Differences of independent ensembles. Each within-ensemble response was paired."""
+    result = {}
+    for obs in MAIN:
+        a = base["observables"][obs]["profile"]
+        b = varied["observables"][obs]["profile"]
+        result[obs] = {}
+        for key in ("R1", "R05", "delta_R", "secant_log_Qs"):
+            result[obs][key] = dict(value=b[key]["value"][0]-a[key]["value"][0],
+                                    mc_se=math.hypot(a[key]["mc_se"][0], b[key]["mc_se"][0]))
+    return result
+
+
+def size_check(batches, step):
+    """Disjoint 60k chunks at the nominal point, for comparison to a single run."""
+    out = {}
+    assert len(batches) == 30
+    for obs in MAIN:
+        v = array(batches, "bands", obs)
+        sets = []
+        for block in np.split(v, 5):
+            m = paired(family(block), step)
+            sets.append({k: {q: m[k][q][0] for q in ("value", "mc_se")}
+                         for k in ("R1", "R05", "delta_R", "secant_log_Qs")})
+        values = [a["delta_R"]["value"] for a in sets]
+        out[obs] = dict(groups_of_60000=sets,
+                        range_delta_R=[min(values), max(values)],
+                        se_from_five_groups=float(np.std(values, ddof=1)/math.sqrt(len(values))))
+    return out
+
+
+def original_paired(blocks, old, step):
+    """Two historical 10k runs. Conditional errors do not include pool redraws."""
+    fac = blocks["facility"]
+    sys = old["eic_140_systematics"]
+    orig = old["facility_scan"][CENTRAL]["obs"]
+    result = {}
+    for obs in MAIN:
+        def ratio(p, au):
+            a, b = [shapes(family(np.asarray(x[obs]))) for x in (p, au)]
+            return b/a
+
+        base, weak = blocks["baseline_beta05_1"], blocks["cA_0p5_weak_sat"]
+        sets = {
+            "facility": (ratio(fac["p"], fac["au10"]), ratio(fac["p"], fac["au05"]),
+                         orig[obs], orig[obs+"_cA05"]),
+            "variants": (ratio(base["p"], base["au"]), ratio(weak["p"], weak["au"]),
+                         sys["baseline_beta05_1"][obs], sys["cA_0p5_weak_sat"][obs]),
+        }
+        for key, (r1, rh, posted1, posted05) in sets.items():
+            for estimate_set, posted in ((r1, posted1), (rh, posted05)):
+                np.testing.assert_allclose(
+                    [estimate_set[0, 0], estimate(estimate_set)["mc_se"][0]],
+                    [posted["R_lo"], posted["R_lo_err"]], atol=1.e-12, rtol=1.e-12)
+            result.setdefault(key, {})[obs] = response(r1[:, 0], rh[:, 0], step)
+    return result
+
+
+def historical_context(old):
+    """Keep descriptive ranges separate. No topology variation enters any calculation."""
+    variants = old["eic_140_systematics"]
+    rows = {}
+    for obs in MAIN:
+        vals = [variants[k][obs]["R_lo"] for k in SYMMETRIC]
+        err = [variants[k][obs]["R_lo_err"] for k in SYMMETRIC]
+        hist = old["facility_scan"][CENTRAL]["obs"]
+        rows[obs] = dict(
+            original_symmetric_range=[min(vals), max(vals)],
+            descriptive_half_range=(max(vals)-min(vals))/2,
+            single_run_error_range=[min(err), max(err)],
+            original_facility_R1=hist[obs]["R_lo"],
+            original_facility_se_R1=hist[obs]["R_lo_err"],
+            original_facility_R05=hist[obs+"_cA05"]["R_lo"],
+            original_facility_se_R05=hist[obs+"_cA05"]["R_lo_err"],
+            original_facility_delta=hist[obs+"_cA05"]["R_lo"]-hist[obs]["R_lo"])
+    return dict(variants=SYMMETRIC, values=rows)
+
+
+def analyze(parton, old, blocks):
+    qmap = {q["x"]: q for q in parton["Qs_table"]}
+    references = {(r["sqrt_s"], r["xB"], r["Q2"]): r for r in parton["deterministic_light_bands"]}
+    results = {}
+    for name in DESIGN:
+        design, batches = load_group(name)
+        key = (design["sqrt_s"], design["xB"], design["Q2"])
+        item = summarize(design, batches, qmap[design["xB"]], references.get(key))
+        if name == CENTRAL:
+            size = size_check(batches, item["log_Qs1_over_Qs05"])
+        results[name] = item
+    variants = {k: tune_comparison(results[CENTRAL], results[k])
+                for k in ("central_hard", "central_soft")}
+    return dict(
+        conventions=dict(target_order=TARGETS, delta_R="R(0.5) - R(1)",
+                         secant_log_Qs="delta_R / log[Qs(0.5)/Qs(1)]",
+                         errors="Paired delete-one-batch MC standard errors, including independent hard pools",
+                         fixed_x_reference="Massless full-dipole 2E<Q, x_F=x_B. No MC error on Rdet.",
+                         inference="No nuisance prior, experimental projection, or inverse Qs estimate."),
+        octet=results, nominal_60k_checks=size, changes_relative_to_nominal=variants,
+        historical_10k=historical_context(old),
+        original_conditional_MC=original_paired(blocks, old, results[CENTRAL]["log_Qs1_over_Qs05"]))
 
 
 def main():
-    p1 = json.load(open("submission/PC-011337/nec_cgc_parton_results.json"))
-    p2 = json.load(open("submission/PC-011337/pythia_nec_results.json"))
-
-    # 1. Systematic error budget at EIC 140 GeV (x_B = 1e-3, Q^2 = 10)
-    eic_sys = p2["eic_140_systematics"]
-    sym_keys = [
-        "baseline_beta05_1", "rem_hard_beta3_1", "rem_soft_beta1_3",
-        "rem_kT_0p5_sym", "rem_kT_1p0_sym", "target_gluon_isr",
-        "lund_hard", "lund_soft", "fsr_pTmin15", "fsr_off", "cr_mode1",
-    ]
-    rem_keys = [
-        "baseline_beta05_1", "rem_hard_beta3_1", "rem_soft_beta1_3",
-        "rem_kT_0p5_sym", "rem_kT_1p0_sym", "target_gluon_isr",
-    ]
-    lund_keys = [
-        "baseline_beta05_1", "lund_hard", "lund_soft",
-        "fsr_pTmin15", "fsr_off", "cr_mode1",
-    ]
-    obs_list = [
-        "hard_qq", "hard_EQ2",
-        "had_all", "had_chg", "had_meson", "had_baryon",
-        "had_EQ", "had_EQ2", "had_EQ2_mes",
-        "had_pt05", "had_pt10", "had_ptw",
-    ]
-
-    qs_lookup = {q["x"]: q for q in p1["Qs_table"]}
-    dlnQs_1e3 = math.log(qs_lookup[1e-3]["Qs_rcbk_au_cA10"] / qs_lookup[1e-3]["Qs_rcbk_au_cA05"])
-
-    sys_budget = {}
-    print("=== 1. EIC 140 GeV (xB=1e-3, Q2=10) Systematic Envelope on [0.10, 0.25] ===")
-    print(f"  {'obs':12s} | {'R_base':6s} | {'D_surv':6s} | {'bg/sig':7s} | {'sig_sym':7s} | {'sig_rem':7s} | {'sig_lund':8s} | {'sig_asym':8s} | {'R_sing':6s} | {'R_cA05':6s} | {'SSR_sym':7s}")
-    for obs in obs_list:
-        base_d = eic_sys["baseline_beta05_1"][obs]
-        r_base = base_d["R_lo"]
-        if r_base is None:
-            sys_budget[obs] = {"R_base": None, "cnt_p_lo": base_d["cnt_p_lo"], "bg_over_sig": base_d["bg_over_sig"]}
-            print(f"  {obs:12s} |    N/A |    N/A | {base_d['bg_over_sig']:7.1f} | (cnt_p={base_d['cnt_p_lo']})")
-            continue
-        vals = [eic_sys[k][obs]["R_lo"] for k in sym_keys if eic_sys[k][obs]["R_lo"] is not None]
-        rem_vals = [eic_sys[k][obs]["R_lo"] for k in rem_keys if eic_sys[k][obs]["R_lo"] is not None]
-        lund_vals = [eic_sys[k][obs]["R_lo"] for k in lund_keys if eic_sys[k][obs]["R_lo"] is not None]
-        r_hard = base_d["Rh_lo"]
-        d_surv = base_d["dilution_factor"]
-        r_sing = eic_sys["color_singlet"][obs]["R_lo"]
-        r_asym = eic_sys["rem_kT_Au_asym03"][obs]["R_lo"]
-        r_c05 = eic_sys["cA_0p5_weak_sat"][obs]["R_lo"]
-        sig_sym = 0.5 * (max(vals) - min(vals))
-        sig_rem = 0.5 * (max(rem_vals) - min(rem_vals))
-        sig_lund = 0.5 * (max(lund_vals) - min(lund_vals))
-        sig_asym = abs(r_asym - r_base) if r_asym is not None else None
-        sig_col = abs(r_sing - r_base) if r_sing is not None else None
-        ssr = abs(1.0 - r_base) / max(sig_sym, 1e-6)
-        dR_dlnQs = ((r_c05 - r_base) / dlnQs_1e3) if r_c05 is not None else None
-        sys_budget[obs] = {
-            "R_base": r_base, "R_hard": r_hard, "D_surv": d_surv,
-            "bg_over_sig": base_d["bg_over_sig"],
-            "raw_p_lo": base_d["raw_p_lo"], "raw_au_lo": base_d["raw_au_lo"],
-            "cnt_p_lo": base_d["cnt_p_lo"], "cnt_au_lo": base_d["cnt_au_lo"],
-            "n_sym_valid": len(vals),
-            "R_min_sym": float(min(vals)), "R_max_sym": float(max(vals)),
-            "sig_sym": float(sig_sym), "sig_rem": float(sig_rem), "sig_lund": float(sig_lund),
-            "sig_asym": float(sig_asym) if sig_asym is not None else None,
-            "sig_color_topo": float(sig_col) if sig_col is not None else None,
-            "R_singlet": r_sing, "R_cA05": r_c05,
-            "dR_dlnQs_emp": float(dR_dlnQs) if dR_dlnQs is not None else None,
-            "SSR_sym": float(ssr),
-        }
-        print(
-            f"  {obs:12s} | {r_base:6.3f} | {fmt_opt(d_surv):>6s} | {base_d['bg_over_sig']:7.1f} | "
-            f"{sig_sym:7.4f} | {sig_rem:7.4f} | {sig_lund:8.4f} | {fmt_opt(sig_asym, '.4f'):>8s} | "
-            f"{fmt_opt(r_sing):>6s} | {fmt_opt(r_c05):>6s} | {ssr:7.2f}"
-        )
-
-    # 2. Facility-level identifiability table (stat + EIC-calibrated sym/asym/color systematics)
-    lumi_map = {
-        "EIC_140_x3e-4_Q4":      10.0,
-        "EIC_140_x1e-3_Q10":     10.0,
-        "EIC_140_x2e-3_Q25":     10.0,
-        "HERA_318_x3e-4_Q10":    0.5,
-        "HERA_318_x3e-3_Q100":   0.5,
-        "LHeC_1300_x1e-4_Q25":   1000.0,
-        "LHeC_1300_x1e-4_Q100":  1000.0,
-        "FCCeh_3464_x1e-5_Q100": 1000.0,
-    }
-    fac_obs = [
-        "hard_qq", "hard_EQ2",
-        "had_all", "had_meson", "had_EQ", "had_EQ2",
-        "had_EQ2_pt05", "had_EQ_pt10", "had_pt05", "had_pt10", "had_ptw",
-    ]
-    n_mc = 10000.0
-    fac_ident = {}
-    print("\n=== 2. Facility Identifiability (stat + EIC-calibrated sym/asym/color systematics) ===")
-    print(f"  {'tag':22s} | {'obs':12s} | {'N_evt':9s} | {'R_lo':6s} | {'R_sing':6s} | {'D_surv':6s} | {'sig_st':7s} | {'Z_sym':6s} | {'Z_asym':6s} | {'dQs/Qs':7s}")
-    for tag, frow in p2["facility_scan"].items():
-        sqs = frow["sqrt_s"]; xB = frow["xB"]; Q2 = frow["Q2"]
-        lumi = lumi_map[tag]
-        n_evt = dis_yield(xB, Q2, sqs, lumi)
-        qs_r = qs_lookup[xB]
-        dlnQs = math.log(qs_r["Qs_rcbk_au_cA10"] / qs_r["Qs_rcbk_au_cA05"])
-        entries = {}
-        for obs in fac_obs:
-            o_d = frow["obs"][obs]
-            o_s = frow["obs"][obs + "_singlet"]
-            o_c05 = frow["obs"][obs + "_cA05"]
-            r_lo = o_d["R_lo"]
-            r_s = o_s["R_lo"]
-            r_c05 = o_c05["R_lo"]
-            d_surv = o_d["dilution_factor"]
-            cnt_per_evt = o_d["cnt_p_lo"] / n_mc
-            # Statistical error estimate on unit-area band ratio (equal per-nucleon luminosity => sqrt(2));
-            # assumes small-x qqbar dipole fraction f_qq ~ 0.25 and energy-weight variance penalty ~ 1.5.
-            f_evt_eff = min(cnt_per_evt, 1.0) * 0.25
-            sig_stat = (1.5 * math.sqrt(2.0 / max(f_evt_eff * n_evt, 1.0))) if cnt_per_evt > 0 else None
-            if obs in sys_budget and sys_budget[obs].get("sig_sym") is not None:
-                sig_sym = sys_budget[obs]["sig_sym"]
-                sig_asym = sys_budget[obs]["sig_asym"]
-                sys_src = "eic_140_exact"
-            else:
-                # For rescue cuts empty at EIC Q=3.16 (had_EQ2_pt05, had_EQ_pt10), use had_EQ2/had_EQ as proxy and flag it.
-                proxy = "had_EQ2" if obs == "had_EQ2_pt05" else ("had_EQ" if obs == "had_EQ_pt10" else None)
-                sig_sym = sys_budget[proxy]["sig_sym"] if (proxy and sys_budget[proxy].get("sig_sym") is not None) else None
-                sig_asym = sys_budget[proxy]["sig_asym"] if (proxy and sys_budget[proxy].get("sig_asym") is not None) else None
-                sys_src = f"proxy_{proxy}" if proxy else "none"
-            sig_col = abs(r_s - r_lo) if (r_s is not None and r_lo is not None) else None
-            if r_lo is None or sig_stat is None or sig_sym is None:
-                entries[obs] = {
-                    "N_evt": n_evt, "R_lo": r_lo, "R_singlet": r_s, "R_cA05": r_c05,
-                    "D_surv": d_surv, "bg_over_sig": o_d["bg_over_sig"],
-                    "cnt_p_lo": o_d["cnt_p_lo"], "cnt_au_lo": o_d["cnt_au_lo"],
-                    "sig_stat": sig_stat, "sig_sym": sig_sym, "sys_source": sys_src,
-                    "Z_sym": None, "Z_asym": None, "dQs_over_Qs_sym": None,
-                }
-                continue
-            tot_sym = math.hypot(sig_stat, sig_sym)
-            tot_asym = math.sqrt(sig_stat**2 + sig_sym**2 + (sig_asym or 0.0) ** 2)
-            tot_col = math.sqrt(sig_stat**2 + sig_sym**2 + (sig_col or 0.0) ** 2)
-            z_sym = abs(1.0 - r_lo) / max(tot_sym, 1e-6)
-            z_asym = abs(1.0 - r_lo) / max(tot_asym, 1e-6)
-            z_col = abs(1.0 - r_lo) / max(tot_col, 1e-6)
-            dR_dlnQs = abs(r_lo - r_c05) / max(dlnQs, 1e-6) if r_c05 is not None else 0.0
-            dQs_sym = float(tot_sym / dR_dlnQs) if dR_dlnQs > 1e-3 else None
-            dQs_col = float(tot_col / dR_dlnQs) if dR_dlnQs > 1e-3 else None
-            entries[obs] = {
-                "N_evt": n_evt, "R_lo": r_lo, "R_singlet": r_s, "R_cA05": r_c05,
-                "D_surv": d_surv, "bg_over_sig": o_d["bg_over_sig"],
-                "cnt_p_lo": o_d["cnt_p_lo"], "cnt_au_lo": o_d["cnt_au_lo"],
-                "sig_stat": float(sig_stat), "sig_sym": float(sig_sym),
-                "sig_asym": float(sig_asym) if sig_asym is not None else None,
-                "sig_color_topo": float(sig_col) if sig_col is not None else None,
-                "sys_source": sys_src,
-                "Z_sym": float(z_sym), "Z_asym": float(z_asym), "Z_color": float(z_col),
-                "dR_dlnQs": float(dR_dlnQs), "dQs_over_Qs_sym": dQs_sym, "dQs_over_Qs_color": dQs_col,
-            }
-            if obs in ("had_all", "had_meson", "had_EQ2", "had_EQ2_pt05", "had_pt10"):
-                dq_s = f"{dQs_sym:.2f}" if (dQs_sym is not None and dQs_sym < 99) else ">99"
-                print(
-                    f"  {tag:22s} | {obs:12s} | {n_evt:9.2e} | {r_lo:6.3f} | {fmt_opt(r_s):>6s} | "
-                    f"{fmt_opt(d_surv):>6s} | {sig_stat:7.4f} | {z_sym:6.2f} | {z_asym:6.2f} | {dq_s:>7s}"
-                )
-        fac_ident[tag] = entries
-
-    # 3. Q_s-barrier scan summary (GBW dipole at Q=10 GeV, sqrt(s)=1300 GeV, xB=1e-4)
-    barrier_summary = []
-    print("\n=== 3. Q_s-barrier scan summary (Q=10 GeV, Qs_p=0.8 vs Qs_A=1.6..5.0 GeV) ===")
-    sig_sym_eq2 = sys_budget["had_EQ2"].get("sig_sym", 0.01) or 0.01
-    sig_sym_all = sys_budget["had_all"].get("sig_sym", 0.01) or 0.01
-    for row in p2["qs_barrier_scan"]:
-        qsa = row["QsA"]
-        b_item = {
-            "QsA": qsa, "QsA_over_Q": row["QsA_over_Q"],
-            "pT_sig_half_QsA": 0.5 * qsa,
-            "hard_EQ2_R_det": row["hard_EQ2"]["Rh_lo"],
-            "hard_EQ2_R_pool": row["hard_EQ2"]["Rh_pool_lo"],
-            "ess_e0_au": row["hard_EQ2"]["ess_e0_au"],
-            "had_all_R_lo": row["had_all"]["R_lo"],
-            "had_all_R_lo_err": row["had_all"]["R_lo_err"],
-            "had_all_D_surv": row["had_all"]["dilution_factor"],
-            "had_all_SSR_sym": abs(1.0 - row["had_all"]["R_lo"]) / sig_sym_all if row["had_all"]["R_lo"] is not None else None,
-            "had_EQ2_R_lo": row["had_EQ2"]["R_lo"],
-            "had_EQ2_R_lo_err": row["had_EQ2"]["R_lo_err"],
-            "had_EQ2_singlet_R_lo": row["had_EQ2_singlet"]["R_lo"],
-            "had_EQ2_from_lt_R_lo": row["had_EQ2_from_lt"]["R_lo"],
-            "had_EQ2_from_ge_R_lo": row["had_EQ2_from_ge"]["R_lo"],
-            "had_EQ2_singlet_from_lt_R_lo": row["had_EQ2_from_lt_singlet"]["R_lo"],
-            "had_EQ2_singlet_from_ge_R_lo": row["had_EQ2_from_ge_singlet"]["R_lo"],
-            "eq2_frac_from_ge_au": row["had_EQ2"]["eq2_frac_from_ge_au"],
-            "eq2_singlet_frac_from_ge_au": row["had_EQ2_singlet"]["eq2_frac_from_ge_au"],
-            "had_EQ2_D_surv": row["had_EQ2"]["dilution_factor"],
-            "had_EQ2_D_surv_err": row["had_EQ2"]["D_surv_err"],
-            "had_EQ2_bg_over_sig_p": row["had_EQ2"]["bg_over_sig"],
-            "had_EQ2_bg_over_sig_au": row["had_EQ2"]["bg_over_sig_au"],
-            "had_EQ2_SSR_sym": abs(1.0 - row["had_EQ2"]["R_lo"]) / sig_sym_eq2 if row["had_EQ2"]["R_lo"] is not None else None,
-            "had_EQ2_pt05_R_lo": row["had_EQ2_pt05"]["R_lo"],
-            "had_EQ2_pt05_R_lo_err": row["had_EQ2_pt05"]["R_lo_err"],
-            "had_EQ2_pt05_D_surv": row["had_EQ2_pt05"]["dilution_factor"],
-            "had_EQ2_pt05_bg_over_sig_p": row["had_EQ2_pt05"]["bg_over_sig"],
-            "had_EQ2_pt05_bg_over_sig_au": row["had_EQ2_pt05"]["bg_over_sig_au"],
-            "had_EQ_pt10_R_lo": row["had_EQ_pt10"]["R_lo"],
-            "had_EQ_pt10_D_surv": row["had_EQ_pt10"]["dilution_factor"],
-            "had_pt10_R_lo": row["had_pt10"]["R_lo"],
-            "had_pt10_D_surv": row["had_pt10"]["dilution_factor"],
-        }
-        barrier_summary.append(b_item)
-        print(
-            f"  QsA={qsa:.1f}: hEQ2_det={fmt_opt(b_item['hard_EQ2_R_det'])}, "
-            f"EQ2={fmt_opt(b_item['had_EQ2_R_lo'])}+-{fmt_opt(b_item['had_EQ2_R_lo_err'])}(D={fmt_opt(b_item['had_EQ2_D_surv'])}, s={fmt_opt(b_item['had_EQ2_singlet_R_lo'])}, bg_p={b_item['had_EQ2_bg_over_sig_p']:.0f}x, bg_au={b_item['had_EQ2_bg_over_sig_au']:.0f}x), "
-            f"EQ2pt05={fmt_opt(b_item['had_EQ2_pt05_R_lo'])}(D={fmt_opt(b_item['had_EQ2_pt05_D_surv'])})"
-        )
-
-    # 4. Charm-tagged identifiability
-    charm_lumi = {
-        "EIC_140_c_Q10":                (140.0,  1e-3,  10.0,   10.0, 0.25),
-        "HERA_318_c_Q25":               (318.0,  1e-3,  25.0,    0.5, 0.28),
-        "LHeC_1300_c_Q100":            (1300.0,  1e-4, 100.0, 1000.0, 0.35),
-        "LHeC_1300_c_Q100_allDecayOff":(1300.0,  1e-4, 100.0, 1000.0, 0.35),
-    }
-    charm_ident = {}
-    print("\n=== 4. Charm-tagged (D-meson) NEC Identifiability (F_2^c/F_2 * eps_D=0.08) ===")
-    for tag, (sqs, xB, Q2, lumi, fc) in charm_lumi.items():
-        crow = p2["charm_tagged"][tag]
-        n_mc_c = float(crow.get("n_events", 10000))
-        n_c = dis_yield(xB, Q2, sqs, lumi) * fc * 0.08
-        ch = crow["had_charm"]
-        chs = crow["had_charm_singlet"]
-        che = crow["had_charm_EQ2"]
-        r_lo = ch["R_lo"]
-        r_sing = chs["R_lo"]
-        cnt_f = max(ch["cnt_p_lo"] / n_mc_c, 1e-4)
-        sig_stat = (1.5 * math.sqrt(2.0 / max(cnt_f * n_c, 1.0))) if r_lo is not None else None
-        drag_sys = abs(r_lo - r_sing) if (r_lo is not None and r_sing is not None) else None
-        z_st = abs(1.0 - r_lo) / max(sig_stat, 1e-6) if (r_lo is not None and sig_stat is not None) else None
-        charm_ident[tag] = {
-            "n_mc_events": int(n_mc_c),
-            "N_charm_reco": n_c,
-            "R_hard_cc": crow["hard_qq"]["Rh_lo"],
-            "R_hard_cc_EQ2_det": crow["hard_EQ2"]["Rh_lo"],
-            "R_hard_cc_EQ2_pool": crow["hard_EQ2"]["Rh_pool_lo"],
-            "ess_e0_au": crow["hard_EQ2"]["ess_e0_au"],
-            "R_charm_had": r_lo,
-            "R_charm_had_err": ch["R_lo_err"],
-            "R_charm_singlet": r_sing,
-            "D_surv": ch["dilution_factor"],
-            "bg_over_sig": ch["bg_over_sig"],
-            "bg_over_sig_au": ch["bg_over_sig_au"],
-            "cnt_p_lo": ch["cnt_p_lo"],
-            "cnt_au_lo": ch["cnt_au_lo"],
-            "R_charm_EQ2": che["R_lo"],
-            "R_charm_EQ2_err": che["R_lo_err"],
-            "D_surv_EQ2": che["dilution_factor"],
-            "D_surv_EQ2_err": che["D_surv_err"],
-            "bg_over_sig_EQ2": che["bg_over_sig"],
-            "bg_over_sig_EQ2_au": che["bg_over_sig_au"],
-            "cnt_p_lo_EQ2": che["cnt_p_lo"],
-            "cnt_au_lo_EQ2": che["cnt_au_lo"],
-            "frac_xg_clipped_p": ch["frac_xg_clipped_p"],
-            "sig_stat": float(sig_stat) if sig_stat is not None else None,
-            "color_drag_shift": float(drag_sys) if drag_sys is not None else None,
-            "Z_stat_only": float(z_st) if z_st is not None else None,
-        }
-        print(
-            f"  {tag:28s}: N_D={n_c:.2e}, hcc={fmt_opt(crow['hard_qq']['Rh_lo'])}(EQ2_det={fmt_opt(crow['hard_EQ2']['Rh_lo'])}), "
-            f"R_D={fmt_opt(r_lo)}(s={fmt_opt(r_sing)}, bg={ch['bg_over_sig']:.2f}, cnt={ch['cnt_p_lo']}), "
-            f"R_D_EQ2={fmt_opt(che['R_lo'])}+-{fmt_opt(che['R_lo_err'])}(D={fmt_opt(che['dilution_factor'])}, cnt={che['cnt_p_lo']}/{che['cnt_au_lo']})"
-        )
-
-    out = {
-        "eic_140_sys_budget": sys_budget,
-        "facility_identifiability": fac_ident,
-        "qs_barrier_summary": barrier_summary,
-        "charm_identifiability": charm_ident,
-        "assumptions": {
-            "EIC_lumi_fb_inv_per_A": 10.0,
-            "HERA_lumi_fb_inv": 0.5,
-            "LHeC_lumi_fb_inv_per_A": 1000.0,
-            "FCCeh_lumi_fb_inv_per_A_assumed": 1000.0,
-            "bin_widths": {"dln_xB": 0.5, "dln_Q2": 0.5},
-            "f_qq_dipole_fraction": 0.25,
-            "energy_weight_variance_factor": 1.5,
-            "charm_reco_eff": 0.08,
-            "note": (
-                "sig_sym is the half-range across 11 symmetric Pythia 8.319 remnant/Lund/FSR/CR/ISR "
-                "variants at EIC 140 GeV (xB=1e-3, Q2=10); sig_asym is |R(Au kT kick +0.3 GeV) - R(base)|; "
-                "sig_color_topo is |R(color_singlet) - R(color_octet)|. "
-                "For had_EQ2_pt05 and had_EQ_pt10 (empty at EIC Q=3.16 GeV), sig_sym/sig_asym use had_EQ2/had_EQ "
-                "as explicitly flagged proxies. D_TV_global_recoil_ref from arXiv:2609.04964 = 0.068-0.073."
-            ),
-        },
-    }
-    with open("submission/PC-011337/qs_identifiability_results.json", "w") as f:
-        json.dump(out, f, indent=2)
-    print("\nSaved submission/PC-011337/qs_identifiability_results.json")
+    out = analyze(read("nec_cgc_parton_results.json"), read("pythia_nec_results.json"),
+                  read("historical_blocks.json"))
+    dest = HERE / "qs_identifiability_results.json"
+    dest.write_text(json.dumps(out, indent=2, allow_nan=False)+"\n")
+    for tag, block in out["octet"].items():
+        for obs in MAIN:
+            p = block["observables"][obs]["profile"]
+            line = "  ".join(f"{q}={p[q]['value'][0]:.5f} +/- {p[q]['mc_se'][0]:.5f}"
+                             for q in ("R1", "R05", "delta_R", "secant_log_Qs"))
+            print(f"{tag:24s} {obs:8s}  {line}")
 
 
 if __name__ == "__main__":
