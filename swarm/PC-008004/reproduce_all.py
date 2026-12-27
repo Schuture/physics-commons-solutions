@@ -24,6 +24,6 @@ def run_step(script):
 
 if __name__ == "__main__":
     t_start = time.time()
-    for s in ["verify_unit_benchmarks.py", "exp1_onsite_scan.py", "exp2_nonlocal_scan.py", "exp3_convergence.py"]:
+    for s in ["verify_unit_benchmarks.py", "exp1_onsite_scan.py", "exp2_nonlocal_scan.py", "exp3_convergence.py", "exp4_revision_crossings.py"]:
         run_step(s)
     print(f"\nALL PC-008004 EXPERIMENTS REPRODUCED IN {time.time()-t_start:.1f}s TOTAL.")

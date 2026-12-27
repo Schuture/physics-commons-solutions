@@ -996,7 +996,8 @@ def compute_pi0_ibz_and_map(p, nk, nq, T_meV, n_harm=9, kz=0.0):
 
 
 def solve_rpa_on_grid(pi0_cache, U, J, V_nn=0.0, V_nnn=0.0,
-                      U_prime=None, J_prime=None, alpha_nn=0.0, beta_nnn=0.0):
+                      U_prime=None, J_prime=None, alpha_nn=0.0, beta_nnn=0.0,
+                      compute_T_full=True):
     """
     Solve RPA on the IBZ and unfold T_PH(Q) and chi_phys(Q) to the full nq x nq grid!
     Note: T_PH(g*Q) = W_g @ T_PH(Q) @ W_g^dag (exact whenever H_NS and H_int are D4h invariant!).
@@ -1085,6 +1086,36 @@ def solve_rpa_on_grid(pi0_cache, U, J, V_nn=0.0, V_nnn=0.0,
         H_all = I_dim + SU @ S_all
     H_all = 0.5 * (H_all + H_all.conj().transpose(0, 2, 1))
 
+    def _classify_mode(S_q, v_min):
+        """Classify leading RPA mode (S_q @ v_min) into m=0 charge (CDW), m=0 spin (SDW), and m>=1 exchange weights."""
+        w = S_q @ v_min
+        w0 = w[:36].reshape(6, 6)
+        # Decompose 6x6 matrix W[a1, a3] in orbital-spin basis into spin-charge (I) vs spin (sigma_x,y,z)
+        # Map to (orb1, spin1, orb2, spin2) where spin 0=up, 1=dn
+        W_os = np.zeros((3, 2, 3, 2), dtype=np.complex128)
+        for a1 in range(6):
+            o1 = ORB_OF_A[a1]; s1 = 0 if SPIN_OF_A[a1] == 1 else 1
+            for a3 in range(6):
+                o3 = ORB_OF_A[a3]; s3 = 0 if SPIN_OF_A[a3] == 1 else 1
+                W_os[o1, s1, o3, s3] = w0[a1, a3]
+        # Spin-even (charge/orbital): (up,up + dn,dn)/sqrt(2); Spin-odd (spin): (up,up - dn,dn)/sqrt(2), (up,dn), (dn,up)
+        w_chg = 0.5 * float(np.sum(np.abs(W_os[:, 0, :, 0] + W_os[:, 1, :, 1]) ** 2))
+        w_spn = (0.5 * float(np.sum(np.abs(W_os[:, 0, :, 0] - W_os[:, 1, :, 1]) ** 2))
+                 + float(np.sum(np.abs(W_os[:, 0, :, 1]) ** 2))
+                 + float(np.sum(np.abs(W_os[:, 1, :, 0]) ** 2)))
+        w_ex = float(np.sum(np.abs(w[36:]) ** 2)) if len(w) > 36 else 0.0
+        tot = max(w_chg + w_spn + w_ex, 1e-30)
+        fc, fs, fe = w_chg / tot, w_spn / tot, w_ex / tot
+        # Total symmetric charge (CDW) projection within m=0
+        c_sym = abs(float(np.trace(w0).real) + 1j * float(np.trace(w0).imag)) ** 2 / (6.0 * tot)
+        if fc >= fs and fc >= fe:
+            ch = "CDW"
+        elif fs >= fc and fs >= fe:
+            ch = "SDW"
+        else:
+            ch = "bond_exchange"
+        return ch, {"charge_m0": round(fc, 4), "spin_m0": round(fs, 4), "exch_mge1": round(fe, 4), "sym_cdw": round(c_sym, 4)}
+
     # Exact stability check via Cholesky on H_all - 1e-4 * I (positive definite iff alpha_max < 0.9999)
     try:
         _ = np.linalg.cholesky(H_all - 1e-4 * I_dim)
@@ -1095,14 +1126,17 @@ def solve_rpa_on_grid(pi0_cache, U, J, V_nn=0.0, V_nnn=0.0,
                 np.linalg.cholesky(H_all[idx] - 1e-4 * np.eye(dim))
             except np.linalg.LinAlgError:
                 bad_qs.append(idx)
-        ev_bad = np.linalg.eigvalsh(H_all[bad_qs])
+        ev_bad, evec_bad = np.linalg.eigh(H_all[bad_qs])
         min_eigs = ev_bad[:, 0]
         worst = int(np.argmin(min_eigs))
         idx_bad = bad_qs[worst]
+        ch_instab, w_instab = _classify_mode(S_all[idx_bad], evec_bad[worst, :, 0])
         return {
             "stable": False,
             "alpha_max": float(1.0 - min_eigs[worst]),
             "Q_instab": (ibz_q[idx_bad, 0] * dq, ibz_q[idx_bad, 1] * dq),
+            "instab_channel": ch_instab,
+            "instab_weights": w_instab,
             "n_harm": n_harm,
         }
 
@@ -1110,6 +1144,7 @@ def solve_rpa_on_grid(pi0_cache, U, J, V_nn=0.0, V_nnn=0.0,
     L_all = np.linalg.cholesky(H_all)
     Y_all = np.linalg.solve(L_all, S_all)
     Pi_rpa_all = Y_all.conj().transpose(0, 2, 1) @ Y_all
+    del Y_all
     if dim == 36:
         T_ibz = (U_all @ Pi_rpa_all) @ U_all
     else:
@@ -1120,17 +1155,18 @@ def solve_rpa_on_grid(pi0_cache, U, J, V_nn=0.0, V_nnn=0.0,
         T_ibz = np.empty_like(Pi_rpa_all)
         T_ibz[:, :, :36] = UP[:, :, :36] @ U_all[:, :36, :36]
         T_ibz[:, :, 36:] = UP[:, :, 36:] * u_diag[:, None, :]
+        del UP
 
     # Compute exact alpha_max = max_Q (1 - lambda_min(H_Q)):
-    # Note ||H^{-1}||_F^2 = sum_k (1 - alpha_k)^{-2} is sharply maximized at the Q with largest alpha!
-    # Also include top 8 Qs by ||L^{-1}||_F proxy (using ||Y_all||_F and min(diag(L_all))) -> check top 12 Qs with exact eigvalsh!
     diag_min = np.min(np.diagonal(L_all, axis1=1, axis2=2).real, axis=1)
+    del L_all
     P00_all = Pi_rpa_all[:, :36, :36].reshape(n_ibz, 6, 6, 6, 6)
     I6 = np.eye(6, dtype=np.complex128)
     chi_ibz[:, 0] = 1000.0 * np.einsum('ji,kl,qijkl->q', SIGMA_X, SIGMA_X, P00_all).real
     chi_ibz[:, 1] = 1000.0 * np.einsum('ji,kl,qijkl->q', SIGMA_Y, SIGMA_Y, P00_all).real
     chi_ibz[:, 2] = 1000.0 * np.einsum('ji,kl,qijkl->q', SIGMA_Z, SIGMA_Z, P00_all).real
     chi_ibz[:, 3] = 1000.0 * np.einsum('ji,kl,qijkl->q', I6, I6, P00_all).real
+    del Pi_rpa_all, P00_all
 
     if dim <= 36:
         ev_all = np.linalg.eigvalsh(H_all)
@@ -1146,11 +1182,13 @@ def solve_rpa_on_grid(pi0_cache, U, J, V_nn=0.0, V_nnn=0.0,
         alpha_ibz[:] = 0.0
         for pos, idx_q in enumerate(cand_list):
             alpha_ibz[idx_q] = 1.0 - float(ev_cand[pos, 0])
-    alpha_max = float(np.max(alpha_ibz))
 
     alpha_max = float(np.max(alpha_ibz))
     idx_max = int(np.argmax(alpha_ibz))
     Q_alpha_max = (ibz_q[idx_max, 0] * dq, ibz_q[idx_max, 1] * dq)
+    _, evec_max = np.linalg.eigh(H_all[idx_max])
+    alpha_channel, alpha_weights = _classify_mode(S_all[idx_max], evec_max[:, 0])
+    del H_all, U_all
 
     # Physical spin susceptibility diagnostics on IBZ:
     # Steffens measures average of in-plane & out-of-plane, or separately chi_zz and chi_xx=chi_yy
@@ -1183,29 +1221,41 @@ def solve_rpa_on_grid(pi0_cache, U, J, V_nn=0.0, V_nnn=0.0,
     idx_M = nearest_ibz(math.pi, math.pi)
     idx_Q3 = nearest_ibz(math.pi, 0.5 * math.pi)
 
-    # Fast exact D4h unfolding of T_ibz using contiguous BLAS matmul + signed harmonic permutation!
-    reps_sub = get_d4h_group_reps(n_harm)
-    q_to_ibz = pi0_cache["q_to_ibz"]
-    T_qmn = np.ascontiguousarray(T_ibz.reshape(n_ibz, n_harm, 36, n_harm, 36).transpose(0, 1, 3, 2, 4))
-    T_flat = T_qmn.reshape(-1, 36, 36)
-    T_ops = np.empty((len(reps_sub), n_ibz, dim, dim), dtype=np.complex128)
-    T_ops[0] = T_ibz
-    for op_id in range(1, len(reps_sub)):
-        _, _, Ug, Rg, _ = reps_sub[op_id]
-        U_pair = np.kron(Ug, Ug.conj())  # 36x36
-        tmp = (U_pair @ T_flat @ U_pair.conj().T).reshape(n_ibz, n_harm, n_harm, 36, 36)
-        if n_harm > 1:
-            # Rg is an exact signed permutation matrix: Rg[p, col_idx[p]] = signs[p]
-            col_idx = np.argmax(np.abs(Rg), axis=1)
-            signs = Rg[np.arange(n_harm), col_idx]
-            tmp = tmp[:, col_idx][:, :, col_idx] * (signs[None, :, None, None, None] * signs[None, None, :, None, None])
-        T_ops[op_id] = tmp.transpose(0, 1, 3, 2, 4).reshape(n_ibz, dim, dim)
-
-    T_full = T_ops[q_to_ibz[:, :, 1], q_to_ibz[:, :, 0]]
+    # Low-memory exact D4h unfolding of T_ibz directly into T_full (avoids 2 GB T_ops buffer!)
+    if compute_T_full:
+        reps_sub = get_d4h_group_reps(n_harm)
+        q_to_ibz = pi0_cache["q_to_ibz"]
+        T_full = np.empty((nq, nq, dim, dim), dtype=np.complex128)
+        mask0 = (q_to_ibz[:, :, 1] == 0)
+        T_full[mask0] = T_ibz[q_to_ibz[mask0, 0]]
+        T_qmn = np.ascontiguousarray(T_ibz.reshape(n_ibz, n_harm, 36, n_harm, 36).transpose(0, 1, 3, 2, 4))
+        T_flat = T_qmn.reshape(-1, 36, 36)
+        del T_ibz, T_qmn
+        for op_id in range(1, len(reps_sub)):
+            mask = (q_to_ibz[:, :, 1] == op_id)
+            if not np.any(mask):
+                continue
+            _, _, Ug, Rg, _ = reps_sub[op_id]
+            U_pair = np.kron(Ug, Ug.conj())  # 36x36
+            tmp = (U_pair @ T_flat @ U_pair.conj().T).reshape(n_ibz, n_harm, n_harm, 36, 36)
+            if n_harm > 1:
+                # Rg is an exact signed permutation matrix: Rg[p, col_idx[p]] = signs[p]
+                col_idx = np.argmax(np.abs(Rg), axis=1)
+                signs = Rg[np.arange(n_harm), col_idx]
+                tmp = tmp[:, col_idx][:, :, col_idx] * (signs[None, :, None, None, None] * signs[None, None, :, None, None])
+            tmp_mat = tmp.transpose(0, 1, 3, 2, 4).reshape(n_ibz, dim, dim)
+            T_full[mask] = tmp_mat[q_to_ibz[mask, 0]]
+            del tmp, tmp_mat
+        del T_flat
+    else:
+        del T_ibz
+        T_full = None
 
     return {
         "stable": True,
         "alpha_max": alpha_max,
+        "alpha_channel": alpha_channel,
+        "alpha_weights": alpha_weights,
         "Q_alpha_max": Q_alpha_max,
         "Q_spin_max": Q_spin_max,
         "chi_spin_max": chi_spin_max,

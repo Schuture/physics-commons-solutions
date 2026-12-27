@@ -13,7 +13,7 @@ Experiment 2 (PC-008004): Extended-Hubbard nonlocal Coulomb repulsion (V_NN, V_N
 
 Saves structured results to submission/PC-008004/data_exp2_nonlocal.json.
 """
-import os, sys, json, time, math
+import os, sys, json, time, math, gc
 os.environ.setdefault("OMP_NUM_THREADS", "3")
 os.environ.setdefault("OPENBLAS_NUM_THREADS", "3")
 os.environ.setdefault("MKL_NUM_THREADS", "3")
@@ -141,6 +141,7 @@ def run_scan_2B_vnn_vnnn(name, p, ju_list=(0.12, 0.20), uf=0.86,
             V_nn = vf * U
             for vr in vnnn_ratio_grid:
                 V_nnn = vr * V_nn
+                rpa = None; gc.collect()
                 rpa = core.solve_rpa_on_grid(pi0, U=U, J=J, V_nn=V_nn, V_nnn=V_nnn,
                                              alpha_nn=alpha_nn, beta_nnn=beta_nnn)
                 if not rpa["stable"]:
@@ -381,15 +382,15 @@ def run_scan_2C_diagnostics(p_base, nk=128, nq=32, nfs_per_sheet=80, T_meV=2.0):
         "gap_structures": {
             "d_x2y2_V0": struct_d,
             "s_id_x2y2_V0": struct_sid,
-            "s_idxy_Vnn024": struct_sdxy,
-            "d_ig_ksoc_Vnn025_Vnnn065": struct_dg,
+            "s_idxy_Vnn_max": struct_sdxy,
+            "d_ig_ksoc_Vnn016_Vnnn080": struct_dg,
         },
         "knight_shifts": {
             "d_x2y2_l35": {k: round(float(v), 5) for k, v in ks_d.items()},
             "s_prime_l35": {k: round(float(v), 5) for k, v in ks_s.items()},
             "s_id_x2y2_l35": {k: round(float(v), 5) for k, v in ks_sid.items()},
             "d_x2y2_l45": {k: round(float(v), 5) for k, v in ks_d_l45.items()},
-            "s_idxy_Vnn024": {k: round(float(v), 5) for k, v in ks_sdxy.items()},
+            "s_idxy_Vnn_max": {k: round(float(v), 5) for k, v in ks_sdxy.items()},
             "d_ig_ksoc": {k: round(float(v), 5) for k, v in ks_dg.items()},
         },
         "pressure_test": {
