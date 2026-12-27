@@ -1,0 +1,170 @@
+{
+  "N_confirmed_catalog": 33,
+  "N_total_with_candidates": 34,
+  "baseline_params": {
+    "BC": 1.5,
+    "eps_wave": 0.2,
+    "eps_shock": 0.3
+  },
+  "baseline_feasibility_confirmed": {
+    "M1_wave_strict": "0/33 (0.0%)",
+    "M1_wave_generous": "0/33 (0.0%)",
+    "M2_pure_erupt_strict": "9/33 (27.3%)",
+    "M3_shock_csm_strict": "27/33 (81.8%)",
+    "M4_binary_co_strict": "33/33 (100.0%)",
+    "M1_wave_median_E_shortfall_x": 47.7,
+    "M1_wave_median_L_shortfall_x": 24.0,
+    "M1_wave_iqr_E_shortfall_x": [
+      5.0,
+      225.0
+    ],
+    "M1_wave_iqr_L_shortfall_x": [
+      15.6,
+      77.1
+    ]
+  },
+  "by_subtype": {
+    "II_flash": {
+      "N": 1,
+      "median_log10_L_bol": 40.0,
+      "median_log10_E_bol": 47.0,
+      "median_dur_d": 130.0,
+      "M1_wave_ok": "0/1",
+      "M2_erupt_ok": "1/1",
+      "M3_shock_ok": "1/1",
+      "M4_binary_ok": "1/1",
+      "M1_med_E_shortfall_x": 5.0,
+      "M1_med_L_shortfall_x": 2.5
+    },
+    "IIn": {
+      "N": 25,
+      "median_log10_L_bol": 41.41,
+      "median_log10_E_bol": 48.08,
+      "median_dur_d": 63.0,
+      "M1_wave_ok": "0/25",
+      "M2_erupt_ok": "8/25",
+      "M3_shock_ok": "22/25",
+      "M4_binary_ok": "25/25",
+      "M1_med_E_shortfall_x": 60.0,
+      "M1_med_L_shortfall_x": 24.7
+    },
+    "Ibn": {
+      "N": 4,
+      "median_log10_L_bol": 41.06,
+      "median_log10_E_bol": 47.35,
+      "median_dur_d": 32.5,
+      "M1_wave_ok": "0/4",
+      "M2_erupt_ok": "0/4",
+      "M3_shock_ok": "3/4",
+      "M4_binary_ok": "4/4",
+      "M1_med_E_shortfall_x": 11.4,
+      "M1_med_L_shortfall_x": 14.7
+    },
+    "Ibn/IIn": {
+      "N": 2,
+      "median_log10_L_bol": 41.69,
+      "median_log10_E_bol": 47.9,
+      "median_dur_d": 45.0,
+      "M1_wave_ok": "0/2",
+      "M2_erupt_ok": "0/2",
+      "M3_shock_ok": "1/2",
+      "M4_binary_ok": "2/2",
+      "M1_med_E_shortfall_x": 147.4,
+      "M1_med_L_shortfall_x": 123.7
+    },
+    "Ic-bl": {
+      "N": 1,
+      "median_log10_L_bol": 41.01,
+      "median_log10_E_bol": 49.29,
+      "median_dur_d": 4380.0,
+      "M1_wave_ok": "0/1",
+      "M2_erupt_ok": "0/1",
+      "M3_shock_ok": "0/1",
+      "M4_binary_ok": "1/1",
+      "M1_med_E_shortfall_x": 9661.5,
+      "M1_med_L_shortfall_x": 51.1
+    }
+  },
+  "tsuna24_analytical_amplification_grid": [
+    {
+      "system": "RSG + BH (10 Msun)",
+      "v_esc_km_s": 107.0,
+      "t_bullet_d": 125.4,
+      "E_kin0_erg": 1.14e+46,
+      "L_wind_peak_erg_s": 2e+41,
+      "E_wind_erg": 1.08e+48,
+      "energy_amplification": 95.2
+    },
+    {
+      "system": "RSG + BH (close 3 R*)",
+      "v_esc_km_s": 107.0,
+      "t_bullet_d": 75.3,
+      "E_kin0_erg": 3.41e+46,
+      "L_wind_peak_erg_s": 1.63e+42,
+      "E_wind_erg": 5.3e+48,
+      "energy_amplification": 155.3
+    },
+    {
+      "system": "RSG + NS (1.4 Msun)",
+      "v_esc_km_s": 107.0,
+      "t_bullet_d": 125.4,
+      "E_kin0_erg": 1.14e+46,
+      "L_wind_peak_erg_s": 1.9e+40,
+      "E_wind_erg": 1.03e+47,
+      "energy_amplification": 9.1
+    },
+    {
+      "system": "Extended He + BH (10 Msun)",
+      "v_esc_km_s": 211.0,
+      "t_bullet_d": 3.8,
+      "E_kin0_erg": 4.43e+46,
+      "L_wind_peak_erg_s": 5.94e+43,
+      "E_wind_erg": 9.79e+48,
+      "energy_amplification": 221.3
+    },
+    {
+      "system": "Compact WR + BH (10 Msun)",
+      "v_esc_km_s": 1127.7,
+      "t_bullet_d": 0.1,
+      "E_kin0_erg": 6.32e+47,
+      "L_wind_peak_erg_s": 1.86e+45,
+      "E_wind_erg": 5.74e+48,
+      "energy_amplification": 9.1
+    },
+    {
+      "system": "Compact WR + NS (1.4 Msun)",
+      "v_esc_km_s": 1127.7,
+      "t_bullet_d": 0.1,
+      "E_kin0_erg": 6.32e+47,
+      "L_wind_peak_erg_s": 0.0,
+      "E_wind_erg": 0.0,
+      "energy_amplification": 0.0
+    }
+  ],
+  "nearby_nondetection_anchors": [
+    {
+      "sn_name": "SN2023ixf",
+      "subtype": "II_flash",
+      "dist_Mpc": 6.85,
+      "window_yr": 5.0,
+      "limit_desc": "M_r > -9 (100 d), M_r > -8 (200 d); excludes SN 2020tlf-like (-11.5); M_CSM_erupt < 0.015 Msun",
+      "source_ref": "Dong+23 (2307.02539, Abstract)"
+    },
+    {
+      "sn_name": "SN2024ggi",
+      "subtype": "II_flash",
+      "dist_Mpc": 7.2,
+      "window_yr": 8.0,
+      "limit_desc": "80% detection thresholds M > -11.28 (2 d) and M > -8.98 (300 d) in ATLAS",
+      "source_ref": "Geron+26 (2609.31844, Abstract)"
+    },
+    {
+      "sn_name": "SN2022ablq",
+      "subtype": "Ibn",
+      "dist_Mpc": 63.0,
+      "window_yr": 2.0,
+      "limit_desc": "No precursor brighter than M ~ -14 over 2 yr pre-explosion",
+      "source_ref": "Pellegrino+24 (2407.18291, Abstract)"
+    }
+  ]
+}

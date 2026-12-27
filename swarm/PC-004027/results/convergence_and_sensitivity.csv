@@ -1,0 +1,109 @@
+axis,variant,subtype,N_sn,k_det,N_eff_lf,f_med,f_lo68,f_hi68,f_ul95
+N_inj_convergence,N_inj=50,IIn,132,13,27.71,0.4568,0.3532,0.5721,0.6511
+N_inj_convergence,N_inj=50,II_nonflash,98,0,44.65,0.0051,0.0004,0.0221,0.0425
+N_inj_convergence,N_inj=50,II_flash,33,0,15.49,0.0147,0.0013,0.0631,0.1198
+N_inj_convergence,N_inj=50,Ibn,12,0,4.64,0.05,0.0045,0.2098,0.3866
+N_inj_convergence,N_inj=100,IIn,132,13,27.9,0.4527,0.3501,0.5669,0.6451
+N_inj_convergence,N_inj=100,II_nonflash,98,0,44.92,0.0051,0.0004,0.022,0.0423
+N_inj_convergence,N_inj=100,II_flash,33,0,15.71,0.0145,0.0013,0.0623,0.1183
+N_inj_convergence,N_inj=100,Ibn,12,0,4.76,0.0489,0.0044,0.2055,0.3798
+N_inj_convergence,N_inj=200,IIn,132,13,27.69,0.4599,0.3555,0.5762,0.6561
+N_inj_convergence,N_inj=200,II_nonflash,98,0,44.58,0.0051,0.0004,0.0222,0.0426
+N_inj_convergence,N_inj=200,II_flash,33,0,15.67,0.0145,0.0013,0.0624,0.1185
+N_inj_convergence,N_inj=200,Ibn,12,0,4.77,0.0486,0.0043,0.2045,0.3779
+N_inj_convergence,N_inj=500,IIn,132,13,27.72,0.4577,0.3539,0.5735,0.653
+N_inj_convergence,N_inj=500,II_nonflash,98,0,44.72,0.0051,0.0004,0.0221,0.0425
+N_inj_convergence,N_inj=500,II_flash,33,0,15.74,0.0144,0.0013,0.0621,0.118
+N_inj_convergence,N_inj=500,Ibn,12,0,4.72,0.0493,0.0044,0.2071,0.3826
+template,tophat (baseline),IIn,132,13,27.47,0.4609,0.3564,0.5774,0.6573
+template,tophat (baseline),II_nonflash,98,0,44.8,0.0051,0.0004,0.0221,0.0424
+template,tophat (baseline),II_flash,33,0,15.66,0.0145,0.0013,0.0625,0.1186
+template,tophat (baseline),Ibn,12,0,4.77,0.0489,0.0043,0.2056,0.3805
+template,gaussian (FWHM=30d),IIn,132,13,25.77,0.4819,0.3735,0.6018,0.6834
+template,gaussian (FWHM=30d),II_nonflash,98,0,43.19,0.0053,0.0005,0.0229,0.0439
+template,gaussian (FWHM=30d),II_flash,33,0,15.36,0.0148,0.0013,0.0636,0.1208
+template,gaussian (FWHM=30d),Ibn,12,0,4.47,0.0523,0.0047,0.2197,0.4056
+template,FRED eruption,IIn,132,13,21.67,0.5581,0.4342,0.6938,0.7854
+template,FRED eruption,II_nonflash,98,0,38.85,0.0059,0.0005,0.0254,0.0489
+template,FRED eruption,II_flash,33,0,14.37,0.0158,0.0014,0.068,0.129
+template,FRED eruption,Ibn,12,0,3.79,0.0624,0.0056,0.2612,0.4791
+color,g-r=+0.5 (Reguitti+24 LBV),IIn,132,13,24.87,0.5032,0.3898,0.6292,0.7153
+color,g-r=+0.5 (Reguitti+24 LBV),II_nonflash,98,0,42.18,0.0054,0.0005,0.0234,0.045
+color,g-r=+0.5 (Reguitti+24 LBV),II_flash,33,0,14.82,0.0154,0.0014,0.0661,0.1254
+color,g-r=+0.5 (Reguitti+24 LBV),Ibn,12,0,4.33,0.0544,0.0048,0.2288,0.4234
+color,g-r=+1.0 (cool/reddened),IIn,132,13,23.88,0.521,0.4036,0.6512,0.7403
+color,g-r=+1.0 (cool/reddened),II_nonflash,98,0,41.43,0.0055,0.0005,0.0239,0.0458
+color,g-r=+1.0 (cool/reddened),II_flash,33,0,14.61,0.0156,0.0014,0.067,0.1272
+color,g-r=+1.0 (cool/reddened),Ibn,12,0,4.2,0.0562,0.005,0.2365,0.4376
+noise_model,empirical_residual_bootstrap,IIn,132,13,27.51,0.4609,0.3562,0.5776,0.6578
+noise_model,empirical_residual_bootstrap,II_nonflash,98,0,44.44,0.0051,0.0005,0.0222,0.0427
+noise_model,empirical_residual_bootstrap,II_flash,33,0,15.63,0.0145,0.0013,0.0626,0.1188
+noise_model,empirical_residual_bootstrap,Ibn,12,0,4.63,0.0503,0.0045,0.2112,0.3897
+snr_threshold,SNR>=4.5,IIn,132,13,29.75,0.4321,0.3335,0.5426,0.6187
+snr_threshold,SNR>=4.5,II_nonflash,98,0,47.04,0.0048,0.0004,0.021,0.0404
+snr_threshold,SNR>=4.5,II_flash,33,0,16.34,0.0139,0.0012,0.0599,0.1137
+snr_threshold,SNR>=4.5,Ibn,12,0,5.09,0.0454,0.004,0.1912,0.3538
+snr_threshold,SNR>=5.5,IIn,132,13,25.64,0.4878,0.3777,0.61,0.6935
+snr_threshold,SNR>=5.5,II_nonflash,98,0,42.8,0.0053,0.0005,0.0231,0.0443
+snr_threshold,SNR>=5.5,II_flash,33,0,15.09,0.0151,0.0013,0.0648,0.1231
+snr_threshold,SNR>=5.5,Ibn,12,0,4.44,0.0529,0.0047,0.2225,0.4118
+snr_threshold,SNR>=6.0,IIn,132,13,24.13,0.5128,0.3977,0.6402,0.727
+snr_threshold,SNR>=6.0,II_nonflash,98,0,40.96,0.0056,0.0005,0.0241,0.0463
+snr_threshold,SNR>=6.0,II_flash,33,0,14.54,0.0156,0.0014,0.0673,0.1277
+snr_threshold,SNR>=6.0,Ibn,12,0,4.2,0.0563,0.005,0.2367,0.4381
+cosmology,Planck13 (H0=67.3),IIn,132,13,27.52,0.4601,0.3557,0.5764,0.6562
+cosmology,Planck13 (H0=67.3),II_nonflash,98,0,44.85,0.0051,0.0004,0.022,0.0423
+cosmology,Planck13 (H0=67.3),II_flash,33,0,15.67,0.0145,0.0013,0.0624,0.1186
+cosmology,Planck13 (H0=67.3),Ibn,12,0,4.77,0.0488,0.0043,0.2053,0.3799
+LF_slope,alpha=0.0 (flat LF),IIn,132,13,39.29,0.3388,0.2598,0.4286,0.4916
+LF_slope,alpha=0.0 (flat LF),II_nonflash,98,0,53.57,0.0042,0.0004,0.0184,0.0354
+LF_slope,alpha=0.0 (flat LF),II_flash,33,0,18.34,0.0124,0.0011,0.0533,0.1014
+LF_slope,alpha=0.0 (flat LF),Ibn,12,0,6.22,0.0366,0.0033,0.1545,0.2863
+LF_slope,alpha=0.24 (-1sig),IIn,132,13,30.06,0.4293,0.3311,0.5395,0.6156
+LF_slope,alpha=0.24 (-1sig),II_nonflash,98,0,46.76,0.0049,0.0004,0.0211,0.0406
+LF_slope,alpha=0.24 (-1sig),II_flash,33,0,16.29,0.0139,0.0012,0.06,0.1141
+LF_slope,alpha=0.24 (-1sig),Ibn,12,0,5.03,0.0461,0.0041,0.194,0.3592
+LF_slope,alpha=0.41 (+1sig),IIn,132,13,25.06,0.4973,0.3854,0.6211,0.7055
+LF_slope,alpha=0.41 (+1sig),II_nonflash,98,0,42.54,0.0053,0.0005,0.0232,0.0446
+LF_slope,alpha=0.41 (+1sig),II_flash,33,0,15.05,0.0151,0.0013,0.065,0.1233
+LF_slope,alpha=0.41 (+1sig),Ibn,12,0,4.31,0.0546,0.0049,0.2295,0.4244
+subsample,Volume-matched eps(-14)>=0.25,IIn,16,1,10.25,0.1155,0.0417,0.2417,0.349
+subsample,Volume-matched eps(-14)>=0.25,II_nonflash,36,0,26.59,0.0085,0.0008,0.0368,0.0702
+subsample,Volume-matched eps(-14)>=0.25,II_flash,18,0,11.19,0.0201,0.0018,0.0858,0.1612
+subsample,Volume-matched eps(-14)>=0.25,Ibn,2,0,1.5,0.1441,0.0133,0.5329,0.8342
+prior,"Flat Beta(1,1)",IIn,132,13,27.61,0.462,0.3595,0.5755,0.6528
+prior,"Flat Beta(1,1)",II_nonflash,98,0,44.74,0.0152,0.0038,0.0401,0.0648
+prior,"Flat Beta(1,1)",II_flash,33,0,15.7,0.042,0.0106,0.109,0.1736
+prior,"Flat Beta(1,1)",Ibn,12,0,4.69,0.1285,0.0329,0.322,0.4935
+prior,"Weak Beta(0.1,1)",IIn,132,13,27.61,0.4386,0.3374,0.5516,0.6292
+prior,"Weak Beta(0.1,1)",II_nonflash,98,0,44.74,0.0,0.0,0.0027,0.0128
+prior,"Weak Beta(0.1,1)",II_flash,33,0,15.7,0.0,0.0,0.0075,0.0358
+prior,"Weak Beta(0.1,1)",Ibn,12,0,4.69,0.0001,0.0,0.024,0.1132
+false_alarm,Empirical p_FA=0.02839,IIn,132,13,27.61,0.4303,0.3124,0.5607,0.6495
+false_alarm,Empirical p_FA=0.02839,II_nonflash,98,0,44.74,0.0053,0.0005,0.0229,0.0439
+false_alarm,Empirical p_FA=0.02839,II_flash,33,0,15.7,0.015,0.0013,0.0644,0.1222
+false_alarm,Empirical p_FA=0.02839,Ibn,12,0,4.69,0.0523,0.0047,0.2201,0.407
+candidates,Include SN2019mge (Flash II),IIn,132,13,27.61,0.4606,0.356,0.5772,0.6573
+candidates,Include SN2019mge (Flash II),II_nonflash,98,0,44.74,0.0051,0.0004,0.0221,0.0424
+candidates,Include SN2019mge (Flash II),II_flash,33,1,15.7,0.0733,0.0262,0.1563,0.2296
+candidates,Include SN2019mge (Flash II),Ibn,12,0,4.69,0.0498,0.0044,0.2096,0.3879
+candidates,Include all unvetted B23,IIn,132,13,27.61,0.4606,0.356,0.5772,0.6573
+candidates,Include all unvetted B23,II_nonflash,98,2,44.74,0.048,0.0229,0.0867,0.1194
+candidates,Include all unvetted B23,II_flash,33,1,15.7,0.0733,0.0262,0.1563,0.2296
+candidates,Include all unvetted B23,Ibn,12,0,4.69,0.0498,0.0044,0.2096,0.3879
+candidates,Include S21 cand SN2020cxu (IIn),IIn,132,14,27.61,0.4943,0.3869,0.6127,0.6933
+candidates,Include S21 cand SN2020cxu (IIn),II_nonflash,98,0,44.74,0.0051,0.0004,0.0221,0.0424
+candidates,Include S21 cand SN2020cxu (IIn),II_flash,33,0,15.7,0.0145,0.0013,0.0623,0.1183
+candidates,Include S21 cand SN2020cxu (IIn),Ibn,12,0,4.69,0.0498,0.0044,0.2096,0.3879
+posterior_grid,n_grid=500,IIn,132,13,27.61,0.4606,0.356,0.5773,0.6573
+posterior_grid,n_grid=500,II_nonflash,98,0,44.74,0.0051,0.0005,0.0221,0.0424
+posterior_grid,n_grid=500,II_flash,33,0,15.7,0.0145,0.0013,0.0623,0.1183
+posterior_grid,n_grid=500,Ibn,12,0,4.69,0.0498,0.0044,0.2096,0.3879
+posterior_grid,n_grid=1000,IIn,132,13,27.61,0.4606,0.356,0.5772,0.6573
+posterior_grid,n_grid=1000,II_nonflash,98,0,44.74,0.0051,0.0004,0.0221,0.0424
+posterior_grid,n_grid=1000,II_flash,33,0,15.7,0.0145,0.0013,0.0623,0.1183
+posterior_grid,n_grid=1000,Ibn,12,0,4.69,0.0498,0.0044,0.2096,0.3879
+posterior_grid,n_grid=2000,IIn,132,13,27.61,0.4606,0.356,0.5772,0.6573
+posterior_grid,n_grid=2000,II_nonflash,98,0,44.74,0.0051,0.0004,0.0221,0.0424
+posterior_grid,n_grid=2000,II_flash,33,0,15.7,0.0145,0.0013,0.0623,0.1183
+posterior_grid,n_grid=2000,Ibn,12,0,4.69,0.0498,0.0044,0.2096,0.3879

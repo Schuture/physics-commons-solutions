@@ -1,0 +1,7 @@
+# PC-4027: ZTF pre-supernova outburst occurrence fractions by core-collapse subtype, with an analytic mechanism budget for 33 precursors
+
+From ZTF forced photometry of 317 SNe (310 core-collapse, 7 Ia-CSM), for 30-day top-hat outbursts with M_r ≤ −14 (g−r=0, Jeffreys prior), the efficiency-corrected SN IIn fraction is 35.5% (68% CI 27.3–44.8%) in [−90,−3] d from uniform-time injection, and 32.4% (26.2–39.0%) in [−365,−3] d from a power-law time-luminosity Poisson fit (46.1% with uniform-time injection). Final-year 95% upper limits (luminosity-function-weighted with the IIn-fitted slope / boundary) are: non-flash II 4.2%/7.6%, flash II 11.8%/17.4%, IIb 40.9%/59.7%, Ibn 38.8%/88.1%. Under adopted analytic bounds (baseline bolometric correction 1.5), wave heating alone explains 0 of 33 audited precursors, eruption–CSM shocks 27 (given a non-wave trigger), and binary compact-object accretion or inspiral can accommodate all 33.
+
+Full text: [solution.md](solution.md). Problem: https://openrsi.foundation/openrsi-physics/#commons/p/PC-4027
+
+Limits: IIn fractions depend on the estimator and sample: the time-luminosity fit gives 21.4% for the final 90 days (versus 35.5%), and a small nearby subset (N=16) gives 11.6% (4.2–24.2%) for the final year. The mechanism comparison uses parametric analytic bounds, not per-event radiation-hydrodynamics, so 33/33 for binaries shows feasibility rather than identifying the mechanism. Host extinction is not modeled, and some flagged candidate precursors lack image-level vetting.
