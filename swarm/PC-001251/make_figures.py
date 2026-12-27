@@ -1,18 +1,19 @@
 #!/usr/bin/env python3
-"""Generate 3 publication-quality figures for PC-001251 offline from staged data/results."""
+"""Generate 4 publication-quality figures for PC-001251 offline from staged data/results."""
+import argparse
 import json
 import os
-import sys
 import numpy as np
 import pandas as pd
 import matplotlib
 matplotlib.use("Agg")
+from matplotlib.colors import TwoSlopeNorm
 import matplotlib.pyplot as plt
 
-DATA_DIR = sys.argv[1] if len(sys.argv) > 1 else "submission/PC-001251/data"
-RES_DIR = sys.argv[2] if len(sys.argv) > 2 else "submission/PC-001251/results"
-OUT_DIR = sys.argv[3] if len(sys.argv) > 3 else "submission/PC-001251"
-os.makedirs(OUT_DIR, exist_ok=True)
+SCRIPT_DIR = os.path.dirname(os.path.abspath(__file__))
+DEFAULT_DATA_DIR = os.path.join(SCRIPT_DIR, "data")
+DEFAULT_RES_DIR = os.path.join(SCRIPT_DIR, "results")
+DEFAULT_OUT_DIR = SCRIPT_DIR
 
 plt.rcParams.update({
     "font.size": 10,
@@ -25,7 +26,7 @@ plt.rcParams.update({
 })
 
 
-def make_fig1(maps, res):
+def make_fig1(maps, res, out_dir):
     """Global dSW_alb map (coupled response) + zonal-mean Shapley SW & LW breakdown."""
     lat = maps["lat"]
     lon = maps["lon"]
@@ -47,7 +48,8 @@ def make_fig1(maps, res):
     fig, axes = plt.subplots(1, 2, figsize=(13.2, 4.7), gridspec_kw={"width_ratios": [1.35, 1.0]})
 
     ax = axes[0]
-    im = ax.pcolormesh(lon_s, lat, alb_s, cmap="RdBu", vmin=-60, vmax=20, shading="auto")
+    norm = TwoSlopeNorm(vmin=-60, vcenter=0.0, vmax=20)
+    im = ax.pcolormesh(lon_s, lat, alb_s, cmap="RdBu", norm=norm, shading="auto")
     ax.contour(lon_s, lat, sft_s, levels=[50.0], colors="k", linewidths=0.55, alpha=0.8)
     # Draw standard ice-sheet attribution boxes
     boxes = [
@@ -62,7 +64,7 @@ def make_fig1(maps, res):
             ax.text(0.5 * (x0 + x1), 0.5 * (y0 + y1), lbl, ha="center", va="center",
                     fontsize=7.2, fontweight="bold",
                     bbox=dict(boxstyle="round,pad=0.18", fc="white", ec="none", alpha=0.72))
-    cb = plt.colorbar(im, ax=ax, shrink=0.82, pad=0.03)
+    cb = plt.colorbar(im, ax=ax, shrink=0.82, pad=0.03, extend="min")
     cb.set_label(r"Local $\Delta\mathrm{SW}_{\mathrm{alb}}$ (W m$^{-2}$)")
     ax.set_xlim(-180, 180)
     ax.set_ylim(-90, 90)
@@ -89,11 +91,11 @@ def make_fig1(maps, res):
     ax.grid(alpha=0.25)
 
     plt.tight_layout()
-    fig.savefig(os.path.join(OUT_DIR, "fig1_miroc_aprp_decomp.png"), bbox_inches="tight")
+    fig.savefig(os.path.join(out_dir, "fig1_miroc_aprp_decomp.png"), bbox_inches="tight")
     plt.close(fig)
 
 
-def make_fig2(res):
+def make_fig2(res, out_dir):
     """Stap-Zhu-Cooper efficacy reconciliation & S1-S6 forcing/ECS/eps_LIS synthesis."""
     rec = res["mc_analysis"]["stap_vs_zhu_reconciliation"]
     scs = res["mc_analysis"]["scenarios"]
@@ -107,10 +109,10 @@ def make_fig2(res):
         "Stap 2019\nexact eq.",
         "Swap denom.\nto ERF_α (−3.2)",
         "Swap CO₂ to\nERF_GHG (−2.8)",
-        "Swap denom.\nto ERF_fsst (−1.9)",
+        "Swap only denom.\nto ERF_fsst (−1.9)",
         "Zhu 2021\nω_SOM × 0.9",
         "Zhu 2021\nTable 1 (LIS)",
-        "Cooper 2024\n5-AGCM med.*",
+        "Cooper 2024\n5-AGCM med.",
     ]
     vals = [
         rec["stap2019_exact_formula"],
@@ -138,10 +140,10 @@ def make_fig2(res):
     ax.set_yticks(y)
     ax.set_yticklabels(labels, fontsize=8.0)
     ax.invert_yaxis()
-    ax.set_xlim(0, 2.52)
+    ax.set_xlim(0, 2.75)
     ax.set_xlabel(r"Forcing efficacy $\varepsilon$")
     ax.set_title("(a) Reconciling Stap → Zhu → Cooper")
-    ax.legend(loc="upper right", fontsize=7.0, frameon=True, framealpha=0.95)
+    ax.legend(loc="center right", bbox_to_anchor=(0.99, 0.72), fontsize=7.0, frameon=True, framealpha=0.95)
     ax.grid(axis="x", alpha=0.25)
 
     # Panel (b): Scenario F_tot and F_nonCO2 (95% & 68% bars)
@@ -169,10 +171,10 @@ def make_fig2(res):
                 label=r"$F_{\mathrm{non\text{-}CO_2}}$" if i == 0 else None)
     ax.set_yticks(yy)
     ax.set_yticklabels([lbl for _, lbl in sc_order], fontsize=8.0)
-    ax.invert_yaxis()
+    ax.set_ylim(7.35, -0.55)
     ax.set_xlabel(r"Radiative forcing (W m$^{-2}$, 68% & 95% CI)")
     ax.set_title("(b) LGM Total & Non-CO₂ Forcing Budgets")
-    ax.legend(loc="lower left", fontsize=8.0)
+    ax.legend(loc="lower left", ncol=2, fontsize=7.8, frameon=True, framealpha=0.95)
     ax.grid(axis="x", alpha=0.25)
 
     # Panel (c): Implied ECS (eps=1 vs Cooper24 pattern effect) and eps_LIS@3K
@@ -181,7 +183,8 @@ def make_fig2(res):
         e1 = scs[k]["ECS_eps1"]
         ep = scs[k]["ECS_cooper24_pat"]
         ax.plot(e1["ci95"], [i - 0.14, i - 0.14], color="0.55", lw=1.4)
-        ax.plot(e1["med"], i - 0.14, "o", color="0.4", ms=5.0, label=r"ECS ($\varepsilon=1$)" if i == 0 else None)
+        ax.plot(e1["ci68"], [i - 0.14, i - 0.14], color="0.55", lw=3.8)
+        ax.plot(e1["med"], i - 0.14, "o", color="white", mec="0.4", ms=5.0, mew=1.4, label=r"ECS ($\varepsilon=1$)" if i == 0 else None)
         ax.plot(ep["ci95"], [i + 0.14, i + 0.14], color="#2d8a4e", lw=1.4)
         ax.plot(ep["ci68"], [i + 0.14, i + 0.14], color="#2d8a4e", lw=3.8)
         ax.plot(ep["med"], i + 0.14, "D", color="white", mec="#2d8a4e", ms=5.2, mew=1.4,
@@ -189,22 +192,22 @@ def make_fig2(res):
     ax.axvline(3.0, color="k", ls=":", lw=1.0, label="Ref. 3.0 K")
     ax.set_yticks(yy)
     ax.set_yticklabels([f"S{j}" for j in ["1", "2", "2b", "3", "4", "5", "6"]], fontsize=8.5)
-    ax.invert_yaxis()
-    ax.set_xlim(1.0, 6.2)
-    ax.set_xlabel("Implied effective climate sensitivity (K)")
+    ax.set_ylim(7.65, -0.55)
+    ax.set_xlim(1.0, 6.4)
+    ax.set_xlabel("Implied ECS (K, 68% & 95% CI)")
     ax.set_title("(c) Implied ECS Across Forcing Budgets")
-    ax.legend(loc="lower right", fontsize=7.6)
+    ax.legend(loc="lower right", fontsize=7.4, frameon=True, framealpha=0.95)
     ax.grid(axis="x", alpha=0.25)
 
     plt.tight_layout()
-    fig.savefig(os.path.join(OUT_DIR, "fig2_efficacy_and_scenarios.png"), bbox_inches="tight")
+    fig.savefig(os.path.join(out_dir, "fig2_efficacy_and_scenarios.png"), bbox_inches="tight")
     plt.close(fig)
 
 
-def make_fig3(res):
+def make_fig3(res, data_dir, out_dir):
     """MIROC-ES2L equilibration/energy-budget residual, window convergence, and MC convergence."""
-    lgm = pd.read_csv(os.path.join(DATA_DIR, "miroc_es2l_lgm_gm.csv"))
-    pi = pd.read_csv(os.path.join(DATA_DIR, "miroc_es2l_pi_gm.csv"))
+    lgm = pd.read_csv(os.path.join(data_dir, "miroc_es2l_lgm_gm.csv"))
+    pi = pd.read_csv(os.path.join(data_dir, "miroc_es2l_pi_gm.csv"))
     for df in (lgm, pi):
         df["net_toa"] = df["rsdt"] - df["rsut"] - df["rlut"]
 
@@ -287,18 +290,128 @@ def make_fig3(res):
     ax.grid(alpha=0.25)
 
     plt.tight_layout()
-    fig.savefig(os.path.join(OUT_DIR, "fig3_energy_and_convergence.png"), bbox_inches="tight")
+    fig.savefig(os.path.join(out_dir, "fig3_energy_and_convergence.png"), bbox_inches="tight")
     plt.close(fig)
 
 
-def main():
-    with open(os.path.join(RES_DIR, "pc001251_results.json")) as f:
+def make_fig4(res, out_dir):
+    """Required dust effective forcing error-budget separation & variance shares."""
+    dust = res["mc_analysis"]["dust_efficacy_sensitivity"]
+
+    rows = [
+        ("ECS3.0_dT-6.0_veg-1.1", "ECS = 3.0 K\nΔT = −6.0 ± 1.0 K\nF_veg = −1.10 ± 0.50"),
+        ("ECS3.0_dT-6.0_veg0.0", "ECS = 3.0 K\nΔT = −6.0 ± 1.0 K\nF_veg = 0.00 (no veg)"),
+        ("ECS2.8_dT-6.1_veg-1.1", "ECS = 2.8 K\nΔT = −6.1 ± 0.2 K\nF_veg = −1.10 ± 0.50"),
+        ("ECS3.0_dT-4.5_veg-1.1", "ECS = 3.0 K\nΔT = −4.5 ± 0.9 K\nF_veg = −1.10 ± 0.50"),
+    ]
+
+    fig, axes = plt.subplots(1, 2, figsize=(13.2, 4.7), gridspec_kw={"width_ratios": [1.35, 1.0]})
+
+    # Panel (a): ±1σ uncertainty separation across the 4 target cases
+    ax = axes[0]
+    ax.axvline(0.0, color="0.65", lw=0.9, zorder=1)
+    ax.axvline(-0.28, color="#b22222", ls="--", lw=1.3, zorder=2,
+               label=r"Ohgaito 2018 ($F_{\mathrm{dust}} = -0.28$ at $\varepsilon_{\mathrm{dust}}=1$)")
+    ax.axvspan(-1.00, -0.90, color="#8c564b", alpha=0.18, zorder=1,
+               label=r"Takemura 2009 / WCRP20 ($-0.90$ to $-1.00$)")
+
+    offsets = [-0.21, -0.07, +0.07, +0.21]
+    specs = [
+        ("required_epsDust_Fdust_1sd_dT_only", "0.45", 1.8, "x", 5.2, r"$\Delta T$-only ($\pm 1\sigma$)"),
+        ("required_epsDust_Fdust_1sd_S2", "#1f77b4", 3.2, "o", 5.0, r"$\Delta T + F$ (S2: Zhu21 $\sigma_{\mathrm{LIS}}=0.20$)"),
+        ("required_epsDust_Fdust_1sd_S1", "#d95f02", 3.2, "s", 4.8, r"$\Delta T + F$ (S1: WCRP20 $\sigma_{\mathrm{LIS}}=0.70$)"),
+        ("required_epsDust_Fdust_1sd_full_S1_with_F2x_eps", "#7570b3", 1.8, "D", 4.4, r"Full S1 ($+F_{2\times}, \varepsilon_{\mathrm{GHG}}, \varepsilon_{\mathrm{LIS}}$ spreads)"),
+    ]
+
+    y = np.arange(len(rows))
+    for i, (key, _lbl) in enumerate(rows):
+        d = dust[key]
+        mu = d["required_epsDust_Fdust_mean"]
+        for off, (sd_key, col, lw, mk, ms, leg_lbl) in zip(offsets, specs):
+            sd = d[sd_key]
+            yi = i + off
+            ax.plot([mu - sd, mu + sd], [yi, yi], color=col, lw=lw, solid_capstyle="round", zorder=3)
+            ax.plot(mu, yi, ls="-", lw=min(lw, 2.2), marker=mk, color=col,
+                    mfc="white" if mk != "x" else col, mec=col,
+                    ms=ms, mew=1.4, zorder=4, label=leg_lbl if i == 0 else None)
+        # Annotate exact S2 / S1 z-scores relative to -0.28 W m^-2 clearly away from vertical lines
+        zs2 = d["z_vs_Ohgaito_m0p28_S2"]
+        zs1 = d["z_vs_Ohgaito_m0p28_S1"]
+        x_end = mu + d["required_epsDust_Fdust_1sd_full_S1_with_F2x_eps"]
+        x_txt = max(x_end + 0.14, 0.14) if key in ("ECS3.0_dT-6.0_veg0.0", "ECS2.8_dT-6.1_veg-1.1") else (x_end + 0.14)
+        if key == "ECS2.8_dT-6.1_veg-1.1":
+            ax.text(x_txt, i, f"S2: {zs2:.2f}σ\nS1: {zs1:.2f}σ", va="center", fontsize=7.8,
+                    fontweight="bold", color="#222222",
+                    bbox=dict(boxstyle="round,pad=0.20", fc="#fff8dc", ec="0.65", alpha=0.95))
+        else:
+            ax.text(x_txt, i, f"{zs2:.2f}σ / {zs1:.2f}σ", va="center", fontsize=7.6, color="0.3")
+
+    ax.set_yticks(y)
+    ax.set_yticklabels([lbl for _, lbl in rows], fontsize=8.0)
+    ax.set_ylim(4.45, -0.55)
+    ax.set_xlim(-4.1, 4.15)
+    ax.set_xlabel(r"Required dust effective forcing $\varepsilon_{\mathrm{dust}} F_{\mathrm{dust}}$ (W m$^{-2}$, mean $\pm 1\sigma$)")
+    ax.set_title(r"(a) Required $\varepsilon_{\mathrm{dust}} F_{\mathrm{dust}}$: Temperature-Only vs. Propagated Forcing Spreads")
+    ax.legend(loc="lower left", ncol=2, fontsize=6.9, frameon=True, framealpha=0.95)
+    ax.grid(axis="x", alpha=0.25)
+
+    # Panel (b): Variance share (%) breakdown for the two headline cases (S2 & S1)
+    ax = axes[1]
+    v_rows = [
+        ("ECS3.0_dT-6.0_veg-1.1", "variance_share_pct_S2", "ECS = 3.0 K\nΔT = −6.0 ± 1.0 K\n(S2 / Zhu21)"),
+        ("ECS3.0_dT-6.0_veg-1.1", "variance_share_pct_S1", "ECS = 3.0 K\nΔT = −6.0 ± 1.0 K\n(S1 / WCRP20)"),
+        ("ECS2.8_dT-6.1_veg-1.1", "variance_share_pct_S2", "ECS = 2.8 K\nΔT = −6.1 ± 0.2 K\n(S2 / Zhu21)"),
+        ("ECS2.8_dT-6.1_veg-1.1", "variance_share_pct_S1", "ECS = 2.8 K\nΔT = −6.1 ± 0.2 K\n(S1 / WCRP20)"),
+    ]
+    comps = [
+        ("dT", "#6baed6", r"$\Delta T_{\mathrm{LGM}}$"),
+        ("F_LIS", "#31a354", r"$F_{\mathrm{LIS}}$"),
+        ("F_veg", "#fd8d3c", r"$F_{\mathrm{veg}}$"),
+        ("F_GHG", "#9e9ac8", r"$F_{\mathrm{GHG}}$"),
+    ]
+    yv = np.arange(len(v_rows))
+    left = np.zeros(len(v_rows))
+    for ck, col, clbl in comps:
+        vals = np.array([dust[rk][vk][ck] for rk, vk, _ in v_rows])
+        ax.barh(yv, vals, left=left, height=0.58, color=col, edgecolor="white", linewidth=0.8, label=clbl)
+        for i, (lv, v) in enumerate(zip(left, vals)):
+            if v >= 8.0:
+                ax.text(lv + 0.5 * v, i, f"{v:.1f}%", ha="center", va="center",
+                        fontsize=7.6, fontweight="bold", color="#111111")
+        left += vals
+
+    ax.set_yticks(yv)
+    ax.set_yticklabels([lbl for _, _, lbl in v_rows], fontsize=8.0)
+    ax.set_ylim(4.15, -0.55)
+    ax.set_xlim(0, 100)
+    ax.set_xlabel("Share of total variance (%)")
+    ax.set_title(r"(b) Variance Budget of Required $\varepsilon_{\mathrm{dust}} F_{\mathrm{dust}}$ ($\Delta T + F$)")
+    ax.legend(loc="lower center", ncol=4, fontsize=8.0, frameon=True, framealpha=0.95)
+    ax.grid(axis="x", alpha=0.25)
+
+    plt.tight_layout()
+    fig.savefig(os.path.join(out_dir, "fig4_dust_uncertainty_budget.png"), bbox_inches="tight")
+    plt.close(fig)
+
+
+def main(argv=None):
+    parser = argparse.ArgumentParser(
+        description="Generate all 4 PC-001251 figures offline from staged data and analysis results."
+    )
+    parser.add_argument("data_dir", nargs="?", default=DEFAULT_DATA_DIR, help="Input data directory (default: ./data)")
+    parser.add_argument("res_dir", nargs="?", default=DEFAULT_RES_DIR, help="Input results directory (default: ./results)")
+    parser.add_argument("out_dir", nargs="?", default=DEFAULT_OUT_DIR, help="Output figure directory (default: script dir)")
+    args = parser.parse_args(argv)
+    os.makedirs(args.out_dir, exist_ok=True)
+
+    with open(os.path.join(args.res_dir, "pc001251_results.json")) as f:
         res = json.load(f)
-    maps = np.load(os.path.join(RES_DIR, "miroc_es2l_maps.npz"))
-    make_fig1(maps, res)
-    make_fig2(res)
-    make_fig3(res)
-    print("Generated fig1_miroc_aprp_decomp.png, fig2_efficacy_and_scenarios.png, fig3_energy_and_convergence.png")
+    maps = np.load(os.path.join(args.res_dir, "miroc_es2l_maps.npz"))
+    make_fig1(maps, res, args.out_dir)
+    make_fig2(res, args.out_dir)
+    make_fig3(res, args.data_dir, args.out_dir)
+    make_fig4(res, args.out_dir)
+    print("Generated fig1_miroc_aprp_decomp.png, fig2_efficacy_and_scenarios.png, fig3_energy_and_convergence.png, fig4_dust_uncertainty_budget.png")
 
 
 if __name__ == "__main__":

@@ -30,17 +30,20 @@ Two reproducible, independent components (100% offline once data/ is staged):
      - Monte Carlo propagation (N=200,000; converged across N=50k..400k and
        4 RNG seeds) for seven forcing-budget scenarios, solving residual non-CO2
        forcing, implied ECS (eps=1 vs Cooper 2024 pattern effect), implied
-       eps_nonGHG, eps_LIS, and eps_dust at reference ECS = 3.0 K.
+       eps_nonGHG and eps_LIS at reference ECS = 3.0 K, and required dust
+       effective forcing (ECS = 3.0 K and 2.8 K) with full forcing + temperature
+       uncertainty propagation, variance shares, and one-sided tail probabilities.
 """
+import argparse
 import json
+import math
 import os
-import sys
 import numpy as np
 import pandas as pd
 
-DATA_DIR = sys.argv[1] if len(sys.argv) > 1 else "submission/PC-001251/data"
-OUT_DIR = sys.argv[2] if len(sys.argv) > 2 else "submission/PC-001251/results"
-os.makedirs(OUT_DIR, exist_ok=True)
+SCRIPT_DIR = os.path.dirname(os.path.abspath(__file__))
+DEFAULT_DATA_DIR = os.path.join(SCRIPT_DIR, "data")
+DEFAULT_OUT_DIR = os.path.join(SCRIPT_DIR, "results")
 
 CAL_DW = np.array([31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31], dtype=np.float64)
 CAL_DW /= CAL_DW.sum()
@@ -172,6 +175,7 @@ def regional_alb_partition(map_alb, map_dalp, sftlf, lat, lon, w_area, mode="sta
     pad = 0.0 if mode == "standard" else (3.0 if mode == "wide" else -3.0)
     m_laurentide = is_land & (LA >= 40 - pad) & (LA <= 78 + pad) & (LO >= -140 - pad) & (LO <= -55 + pad)
     m_fennoscand = is_land & (LA >= 52 - pad) & (LA <= 78 + pad) & (LO >= 0 - pad) & (LO <= 60 + pad)
+    # Keep disjoint boxes: cells overlapping Laurentide/Greenland border stay in Laurentide
     m_greenland = is_land & (LA >= 58 - pad) & (LA <= 85) & (LO >= -75 - pad) & (LO <= -12 + pad) & (~m_laurentide)
     m_antarctica = is_land & (LA <= -60 + pad)
     m_patagonia = is_land & (LA >= -56 - pad) & (LA <= -38 + pad) & (LO >= -76 - pad) & (LO <= -66 + pad)
@@ -372,23 +376,76 @@ def mc_efficacy_analysis(n_samp=200000, seed=42):
             "implied_eps_dust_times_Fdust_at_ECS3_epsLIS1p1": qstats(req_dust_eff_forcing),
         }
 
-    # Sensitivity: implied dust efficacy eps_dust at fixed ECS=3.0, eps_GHG=0.9, eps_LIS=1.1,
-    # F_GHG=-2.95, F_LIS=-3.20, F_veg=-1.10, dT=-6.0+-1.0 for representative F_dust values
-    # Note: eps_dust * F_dust = -(-4/3)*(-6.0) - 0.9*(-2.95) - 1.1*(-3.20) - 1.0*(-1.10) = -8.0 + 2.655 + 3.52 + 1.10 = -0.725 W m^-2!
-    # Also check with Tierney20 dT=-6.1+-0.2 and Cooper24 pattern-effect target ECS=2.8 K!
+    # Sensitivity: required dust effective forcing product eps_dust * F_dust
+    #   R_dust = -lam_t * dT - eps_GHG * F_GHG - eps_LIS * F_LIS - eps_veg * F_veg
+    # with lam_t = -F_2x / ECS (F_2x = 4.0 W m^-2), F_GHG = -2.668 W m^-2 (Meinshausen 2020,
+    # sigma_CO2 = 0.15, sigma_CH4_N2O = 0.15 -> sigma_GHG = sqrt(0.15^2+0.15^2) = 0.212),
+    # F_LIS = -3.20 W m^-2 (sigma_LIS = 0.20 in S2/Zhu21 or 0.70 in S1/WCRP20),
+    # F_veg = -1.10 +/- 0.50 W m^-2 (or 0 +/- 0 when omitted), eps_GHG = 0.9, eps_LIS = 1.1.
+    # Propagate: (a) temperature-only spread, (b) dT + forcing spreads (S2 narrow & S1 wide),
+    # and (c) full variance also adding F_2x (+/-0.3) and Zhu21 efficacy spreads (+/-0.1 each).
+    f_ghg_mu = m_ghg["GHG_ERF_CO2_1p05"]
+    var_ghg_f = (0.9 ** 2) * (0.15 ** 2 + 0.15 ** 2)
+    var_lis_s2 = (1.1 * 0.20) ** 2
+    var_lis_s1 = (1.1 * 0.70) ** 2
+    var_ghg_full = var_ghg_f + (f_ghg_mu ** 2) * (0.10 ** 2) + (0.10 ** 2) * (0.15 ** 2 + 0.15 ** 2)
+    var_lis_full_s2 = var_lis_s2 + ((-3.20) ** 2) * (0.10 ** 2) + (0.10 ** 2) * (0.20 ** 2)
+    var_lis_full_s1 = var_lis_s1 + ((-3.20) ** 2) * (0.10 ** 2) + (0.10 ** 2) * (0.70 ** 2)
+
     dust_eff_table = {}
-    for label, ecs_t, dT_mu, dT_sd, f_veg in [
-        ("ECS3.0_dT-6.0_veg-1.1", 3.0, -6.0, 1.0, -1.10),
-        ("ECS3.0_dT-6.0_veg0.0", 3.0, -6.0, 1.0, 0.0),
-        ("ECS2.8_dT-6.1_veg-1.1", 2.8, -6.1, 0.2, -1.10),
-        ("ECS3.0_dT-4.5_veg-1.1", 3.0, -4.5, 0.9, -1.10),
+    for label, ecs_t, dT_mu, dT_sd, f_veg, f_veg_sd in [
+        ("ECS3.0_dT-6.0_veg-1.1", 3.0, -6.0, 1.0, -1.10, 0.50),
+        ("ECS3.0_dT-6.0_veg0.0", 3.0, -6.0, 1.0, 0.0, 0.0),
+        ("ECS2.8_dT-6.1_veg-1.1", 2.8, -6.1, 0.2, -1.10, 0.50),
+        ("ECS3.0_dT-4.5_veg-1.1", 3.0, -4.5, 0.9, -1.10, 0.50),
     ]:
         lam_t = -4.0 / ecs_t
-        resid_mu = -lam_t * dT_mu - 0.9 * (m_ghg["GHG_ERF_CO2_1p05"]) - 1.1 * (-3.20) - f_veg
-        resid_sd = abs(lam_t) * dT_sd
+        resid_mu = -lam_t * dT_mu - 0.9 * f_ghg_mu - 1.1 * (-3.20) - f_veg
+        sd_dT = abs(lam_t) * dT_sd
+        var_dT = sd_dT ** 2
+        var_veg = f_veg_sd ** 2
+        var_s2 = var_dT + var_ghg_f + var_lis_s2 + var_veg
+        var_s1 = var_dT + var_ghg_f + var_lis_s1 + var_veg
+        sd_forcing_s2 = float(np.sqrt(var_ghg_f + var_lis_s2 + var_veg))
+        sd_forcing_s1 = float(np.sqrt(var_ghg_f + var_lis_s1 + var_veg))
+        sd_s2 = float(np.sqrt(var_s2))
+        sd_s1 = float(np.sqrt(var_s1))
+        var_F2x_dT = ((4.0 ** 2) * (dT_sd ** 2) + (dT_mu ** 2) * (0.30 ** 2) + (0.30 ** 2) * (dT_sd ** 2)) / (ecs_t ** 2)
+        sd_full_s2 = float(np.sqrt(var_F2x_dT + var_ghg_full + var_lis_full_s2 + var_veg))
+        sd_full_s1 = float(np.sqrt(var_F2x_dT + var_ghg_full + var_lis_full_s1 + var_veg))
+        delta_ohg = resid_mu - (-0.28)
+        z_s2 = float(abs(delta_ohg) / sd_s2)
+        z_s1 = float(abs(delta_ohg) / sd_s1)
         dust_eff_table[label] = {
             "required_epsDust_Fdust_mean": float(resid_mu),
-            "required_epsDust_Fdust_1sd": float(resid_sd),
+            "required_epsDust_Fdust_1sd_dT_only": float(sd_dT),
+            "required_epsDust_Fdust_1sd_forcing_only_S2": sd_forcing_s2,
+            "required_epsDust_Fdust_1sd_forcing_only_S1": sd_forcing_s1,
+            "required_epsDust_Fdust_1sd_S2": sd_s2,
+            "required_epsDust_Fdust_1sd_S1": sd_s1,
+            "required_epsDust_Fdust_1sd_full_S2_with_F2x_eps": sd_full_s2,
+            "required_epsDust_Fdust_1sd_full_S1_with_F2x_eps": sd_full_s1,
+            "variance_share_pct_S2": {
+                "dT": float(100.0 * var_dT / var_s2),
+                "F_GHG": float(100.0 * var_ghg_f / var_s2),
+                "F_LIS": float(100.0 * var_lis_s2 / var_s2),
+                "F_veg": float(100.0 * var_veg / var_s2),
+                "forcing_total": float(100.0 * (var_ghg_f + var_lis_s2 + var_veg) / var_s2),
+            },
+            "variance_share_pct_S1": {
+                "dT": float(100.0 * var_dT / var_s1),
+                "F_GHG": float(100.0 * var_ghg_f / var_s1),
+                "F_LIS": float(100.0 * var_lis_s1 / var_s1),
+                "F_veg": float(100.0 * var_veg / var_s1),
+                "forcing_total": float(100.0 * (var_ghg_f + var_lis_s1 + var_veg) / var_s1),
+            },
+            "z_vs_Ohgaito_m0p28_dT_only": float(abs(delta_ohg) / sd_dT),
+            "z_vs_Ohgaito_m0p28_S2": z_s2,
+            "z_vs_Ohgaito_m0p28_S1": z_s1,
+            "p_one_sided_vs_Ohgaito_m0p28_S2": float(0.5 * math.erfc(z_s2 / math.sqrt(2.0))),
+            "p_one_sided_vs_Ohgaito_m0p28_S1": float(0.5 * math.erfc(z_s1 / math.sqrt(2.0))),
+            "z_vs_Ohgaito_m0p28_full_S2": float(abs(delta_ohg) / sd_full_s2),
+            "z_vs_Ohgaito_m0p28_full_S1": float(abs(delta_ohg) / sd_full_s1),
             "eps_dust_if_Fdust_m0p28": float(resid_mu / -0.28),
             "eps_dust_if_Fdust_m0p90": float(resid_mu / -0.90),
             "eps_dust_if_Fdust_m1p00": float(resid_mu / -1.00),
@@ -412,13 +469,22 @@ def fit_gregory(dT, dN, yr0=1, yr1=None):
     return {"F": float(a), "alpha": float(b), "Teq": float(-a / b), "n": int(len(x))}
 
 
-def main():
-    clims = np.load(os.path.join(DATA_DIR, "miroc_es2l_clims.npz"))
-    extra_path = os.path.join(DATA_DIR, "miroc_es2l_extra_checks.npz")
+def main(argv=None):
+    parser = argparse.ArgumentParser(
+        description="Run offline MIROC-ES2L radiative decomposition and LGM forcing/efficacy Monte Carlo synthesis."
+    )
+    parser.add_argument("data_dir", nargs="?", default=DEFAULT_DATA_DIR, help="Input data directory (default: ./data)")
+    parser.add_argument("out_dir", nargs="?", default=DEFAULT_OUT_DIR, help="Output results directory (default: ./results)")
+    args = parser.parse_args(argv)
+    data_dir, out_dir = args.data_dir, args.out_dir
+    os.makedirs(out_dir, exist_ok=True)
+
+    clims = np.load(os.path.join(data_dir, "miroc_es2l_clims.npz"))
+    extra_path = os.path.join(data_dir, "miroc_es2l_extra_checks.npz")
     extra = np.load(extra_path) if os.path.exists(extra_path) else None
-    lgm_gm = pd.read_csv(os.path.join(DATA_DIR, "miroc_es2l_lgm_gm.csv"))
-    pi_gm = pd.read_csv(os.path.join(DATA_DIR, "miroc_es2l_pi_gm.csv"))
-    a4_gm = pd.read_csv(os.path.join(DATA_DIR, "miroc_es2l_4x_gm.csv"))
+    lgm_gm = pd.read_csv(os.path.join(data_dir, "miroc_es2l_lgm_gm.csv"))
+    pi_gm = pd.read_csv(os.path.join(data_dir, "miroc_es2l_pi_gm.csv"))
+    a4_gm = pd.read_csv(os.path.join(data_dir, "miroc_es2l_4x_gm.csv"))
 
     w = clims["areacella"].astype(np.float64)
     wsum = float(w.sum())
@@ -529,6 +595,11 @@ def main():
     w_cos = np.cos(np.deg2rad(lat))[:, None] * np.ones_like(w)
     is_land = sftlf >= 50.0
     is_trop = np.abs(lat[:, None]) <= 30.0
+    # Documented nearest-grid single-cell spot checks for comparison with Ohgaito et al. (2021, Sec. 4.2)
+    i_gr = int(np.argmin(np.abs(lat - 72.5)))
+    j_gr = int(np.argmin(np.abs(lon - (360.0 - 38.5))))
+    i_ea = int(np.argmin(np.abs(lat - (-75.0))))
+    j_ea = int(np.argmin(np.abs(lon - 100.0)))
     dT_breakdown = {
         "pi_last200_tas_C": float(pi_gm["tas"].iloc[-200:].mean() - 273.15),
         "lgm_all100_tas_C": float(lgm_gm["tas"].mean() - 273.15),
@@ -539,6 +610,16 @@ def main():
         "lgm_all_dT_tas_land": float((d_tas_all * is_land * w).sum() / (is_land * w).sum()),
         "lgm_all_dT_tas_ocean": float((d_tas_all * (~is_land) * w).sum() / ((~is_land) * w).sum()),
         "lgm_all_dT_tas_tropics30": float((d_tas_all * is_trop * w).sum() / (is_trop * w).sum()),
+        "spot_central_greenland": {
+            "target_lat_lon": [72.5, -38.5],
+            "grid_lat_lon": [float(lat[i_gr]), float(lon[j_gr])],
+            "dT_tas_K": float(d_tas_all[i_gr, j_gr]),
+        },
+        "spot_east_antarctica": {
+            "target_lat_lon": [-75.0, 100.0],
+            "grid_lat_lon": [float(lat[i_ea]), float(lon[j_ea])],
+            "dT_tas_K": float(d_tas_all[i_ea, j_ea]),
+        },
         "ohgaito2021_reported_pi_tas_C": 14.99,
         "ohgaito2021_reported_lgm_dT_C": -4.4,
     }
@@ -670,7 +751,7 @@ def main():
         "mc_seed_check": mc_seed_check,
     }
 
-    with open(os.path.join(OUT_DIR, "pc001251_results.json"), "w") as f:
+    with open(os.path.join(out_dir, "pc001251_results.json"), "w") as f:
         json.dump(results, f, indent=2)
 
     # Save 2D maps for plotting (include LW cs/cre, SW cre, and areacella weights)
@@ -678,7 +759,7 @@ def main():
     map_lw_cre = (CAL_DW[:, None, None] * ((clims["lgm_last50_rlutcs"] - clims["lgm_last50_rlut"]) - (clims["pi_last200_rlutcs"] - clims["pi_last200_rlut"]))).sum(axis=0)
     map_sw_cre = (CAL_DW[:, None, None] * ((clims["lgm_last50_rsutcs"] - clims["lgm_last50_rsut"]) - (clims["pi_last200_rsutcs"] - clims["pi_last200_rsut"]))).sum(axis=0)
     np.savez_compressed(
-        os.path.join(OUT_DIR, "miroc_es2l_maps.npz"),
+        os.path.join(out_dir, "miroc_es2l_maps.npz"),
         lat=lat.astype(np.float32),
         lon=lon.astype(np.float32),
         sftlf=sftlf.astype(np.float32),
@@ -712,7 +793,16 @@ def main():
         print(f"  {k:32s}: F_tot={v['F_tot']['med']:+.2f} [{v['F_tot']['ci95'][0]:+.2f},{v['F_tot']['ci95'][1]:+.2f}] | ECS_e1={v['ECS_eps1']['med']:.2f} ECS_pat={v['ECS_cooper24_pat']['med']:.2f} [{v['ECS_cooper24_pat']['ci95'][0]:.2f},{v['ECS_cooper24_pat']['ci95'][1]:.2f}] | eps_LIS@3K={v['implied_eps_LIS_at_ECS3']['med']:.2f}")
     print("=== DUST EFFICACY SENSITIVITY ===")
     for k, v in mc_main["dust_efficacy_sensitivity"].items():
-        print(f"  {k:24s}: req={v['required_epsDust_Fdust_mean']:+.3f}+/-{v['required_epsDust_Fdust_1sd']:.3f} | eps(-0.28)={v['eps_dust_if_Fdust_m0p28']:+.2f} eps(-0.90)={v['eps_dust_if_Fdust_m0p90']:+.2f} eps(-1.00)={v['eps_dust_if_Fdust_m1p00']:+.2f}")
+        print(
+            f"  {k:24s}: req={v['required_epsDust_Fdust_mean']:+.3f} "
+            f"+/-{v['required_epsDust_Fdust_1sd_S2']:.3f} (S2) / "
+            f"+/-{v['required_epsDust_Fdust_1sd_S1']:.3f} (S1) "
+            f"[dT-only +/-{v['required_epsDust_Fdust_1sd_dT_only']:.3f}] | "
+            f"z(-0.28)={v['z_vs_Ohgaito_m0p28_S2']:.2f}s(S2)/{v['z_vs_Ohgaito_m0p28_S1']:.2f}s(S1) | "
+            f"eps(-0.28)={v['eps_dust_if_Fdust_m0p28']:+.2f} "
+            f"eps(-0.90)={v['eps_dust_if_Fdust_m0p90']:+.2f} "
+            f"eps(-1.00)={v['eps_dust_if_Fdust_m1p00']:+.2f}"
+        )
 
 
 if __name__ == "__main__":

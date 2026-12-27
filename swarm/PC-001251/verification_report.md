@@ -1,59 +1,42 @@
-# Independent Verification Report: PC-001251
+# Independent Verification Report: PC-001251 (Revised)
 
-- **Verifier:** `@ver-feedback`
-- **Solver:** `@co2-state`
-- **Staged submission:** `submission/PC-001251/` (`draft_result.json`, `solution.md`, `analyze_pc001251.py`, `make_figures.py`, `fetch_miroc_es2l_aprp.py`, `data/`, `results/`, 3 PNGs)
-- **Independent scratch script:** `.tmp/ver-feedback/PC-001251/indep_check.py` (no solver imports)
-- **Recommended verdict:** **`[verified-ok] PC-001251`** (0 blocking issues; 5 minor optional polish notes). Verdict `partial` and `weakest_step` are well-calibrated.
+- **Staged folder:** `analyze_pc001251.py`, `make_figures.py`, `fetch_miroc_es2l_aprp.py`, `fetch_cmip6_ts.py`, `data/` (`miroc_es2l_clims.npz`, `miroc_es2l_extra_checks.npz`, `miroc_es2l_{lgm,pi,4x}_gm.csv`), `results/` (`pc001251_results.json`, `miroc_es2l_maps.npz`), `fig1_miroc_aprp_decomp.png`, `fig2_efficacy_and_scenarios.png`, `fig3_energy_and_convergence.png`, `fig4_dust_uncertainty_budget.png`, `solution.md`, `result.json`.
+- **Verdict:** `partial` (offline radiative decomposition of MIROC-ES2L + algebraic efficacy reconciliation + 7-scenario Monte Carlo propagation; no new fixed-SST 3D AGCM single-factor simulations).
 
 ---
 
-## 1. Checks Performed & Independent vs Claimed Numbers
+## 1. End-to-End Upstream & Offline Reproducibility Checks
 
-1. **Full offline reproduction (`OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1`):**
-   - Ran `submission/PC-001251/analyze_pc001251.py submission/PC-001251/data .tmp/ver-feedback/PC-001251/repro_results` (11 s, exit 0).
-   - `diff -u` against `submission/PC-001251/results/pc001251_results.json`: **0 diffs (`BYTE_EXACT_MATCH`)**.
-2. **Pangeo CMIP6 `lgm` catalog completeness (`.tmp/co2-state/pangeo-cmip6.csv`):**
-   - Confirmed 4 PMIP4 `lgm` models (`AWI-ESM-1-1-LR`, `INM-CM4-8`, `MIROC-ES2L`, `MPI-ESM1-2-LR`); **`MIROC-ES2L` is the sole model** carrying all 7 required `Amon` fluxes (`rsdt`, `rsut`, `rsutcs`, `rsds`, `rsus`, `rlut`, `rlutcs`).
-3. **Donohoe–Battisti single-layer SW inversion & brute-force 6-permutation Shapley:**
-   - Algebraic inverse verified over 1,000 random states: `max|r - r0| = 3.49e-14`, `max|t - t0| = 3.49e-14`.
-   - **Zero clipping** on valid illuminated month-cells in `pi_last200` (0/91,453) and `lgm_last50` (0/91,503): `A=Q=al=r=t=0` clips; `PI200` raw `r in [0.0714, 0.5759]`.
-   - Brute-force sum over all `3! = 6` permutations reproduces `dSW_net=-4.721616`, `alb=-2.629002`, `r=-1.389253`, `t=-0.731646`, `orb=+0.028284 W m^-2` (`closure=-8.88e-16`, max diff vs reported `4.44e-16`).
-   - Regional standard box sum matches global `-2.629002` exactly; `narrow`/`standard`/`wide` total land-ice boxes match (`-1.167`, `-1.261`, `-1.327 W m^-2`).
-   - `4xCO2` last-30-yr APRP (`dSW_alb/dT = 0.224`) vs `LGM` (`0.651`, ratio `2.9×`) verified.
-4. **Energy-budget closure, `tas` discrepancy, and `abrupt-4xCO2` Gregory-150:**
-   - Verified zero NaNs in all 3 CSVs (`pi` 500 yr, `lgm` 100 yr, `4x` 150 yr).
-   - Verified `hfss`/`hfls` upward-positive signs and `lgm50 - pi200` alignment: `PI200` (`N_TOA=+0.8959`, `N_SFC=+1.2527`, `ATM_RES=-0.3568`), `LGM50` (`+1.4124`, `+2.0465`, `-0.6341`), `diff` (`dN_TOA=+0.5166`, `dN_SFC=+0.7938`, `dATM_RES=-0.2773 W m^-2`); `dT_tas(all100 - pi200) = -4.0382 K` (`PI=14.993 C`, `LGM=10.955 C`); spot checks Greenland `-9.12 K`, E. Antarctica `-4.69 K`.
-   - `abrupt-4xCO2` Greg-150: `alpha=-1.5500`, `F4x=8.254`, `ERF2x=4.127`, `ECS=2.663 K`; `F=-6.1`: `dN_adj eps=0.9464` vs `dN=0 eps=1.0262`; `F=-8.25`: `0.7142` vs `0.7588` (exact match).
-5. **Forcing formulas, `Stap -> Zhu -> Cooper` algebra, 7-scenario MC, and dust inversion:**
-   - `Meinshausen 2020` Table 3 (`190/375/200` vs `277.15/731.41/273.87`): `CO2_SARF=-1.9701` (`1.05x=-2.0686`), `CH4_SARF=-0.3202`, `N2O_SARF=-0.2790`, sum `-2.5693` (`-2.6678` w/ `1.05x CO2`) — exact match.
-   - `Stap exact = 0.4479`, `ERF_a(-3.2) = 0.5431`, `ERF_fsst(-1.9) = 0.9146`, `GHG(-2.8)/ERF_a(-3.2) = 0.7454`, `Zhu om_SOM*0.9 = 1.2000`, `Zhu T1 = 1.0833` — exact match.
-   - `Cooper 2024` sign convention verified verbatim (`"λ_2x is more negative (stabilizing) than λ_LGM"`, `Δλ = λ_2x - λ_LGM ~ N(-0.37, 0.23)`): `lam_2x_pat = lam_lgm + d_lam` and `lam_lgm = lam_2x - d_lam` are both exact. Independent MC (`N=200k`, `seed=42`) matches `eps@2.5/3.0/3.5/4.0 K = 1.302/1.385/1.479/1.582`, all 7 scenarios `S1`–`S6` (`F_nonCO2`, `F_tot`, share, `ECS_e1`, `ECS_pat`, `eps_nonGHG`, `eps_LIS`), `MC` convergence (`50k–400k`) & seed stability (`42/123/777/2026`), and `dust_efficacy_sensitivity` (`-0.979±1.333`, `-1.693±0.286`, `+1.021±1.200`) identically.
-6. **Verbatim verification of ALL opened sources & XLSX tables:**
-   - `cooper2024.txt`: `N(-0.37, 0.23)`, `median 1.7 (1.5 to 2.0), mean 2.1, SD 1.1`, `CAM6`, `WCRP20` priors (`-6.15`, `-3.2`, `-1.1`, `-1.0`, `-0.28`, `-0.57`, `4.0±0.3`) — exact.
-   - `cooper2026.txt`: `ΔF_NonGHG = 1.7 ± 1.0` (verified **Pliocene**, not LGM), `2.8 °C (2.4–3.4 66%, 2.1–4.0 90%)` — exact.
-   - `zhu_t01.xlsx` & `zhu2021.txt`: `ERF_fsst`/`ERF_alpha`/`ε` for `GHG`, `LIS`, `LGM`, `2CO2`, `SOM 5.3` — exact.
-   - `stap2019.xml`: `0.45 +0.34/-0.20`, `0.46±0.14`, `-2.04`, `-3.88`, `Shakun (2017)` — exact.
-   - `ohgaito_t03.xlsx` & `ohgaito2018.txt`: TOA `0.07/-0.36` (`-0.29`), `0.12/-0.39` (`-0.27`), SFC `-0.21/-0.28` (`-0.49`), `-0.30/-0.42` (`-0.72`), `">80% of NH warming from snow ageing"` — exact.
-   - `ohgaito2021.xml`: PI `14.99 °C`, LGM `-4.4 °C` (Sec. 4.2), Greenland `-11.1 °C`, E. Ant `-6.0 °C`, `6760` yr physical spin-up — exact.
-   - `kageyama2021_t01.xlsx`: `MIROC-ES2L` `ECS 2.7`, `8960` yr (`6760 + 2200`) — exact.
-   - `cp19_2157.txt`: `-2.05`, `-1.34`, `-0.03`, `-3.32`, `-0.68 K` — exact.
-   - `takemura2009.txt` (abstract): `~0` tropopause, `-0.4` surface, `-0.9` indirect — exact.
-7. **2024–2026 novelty check:**
-   - Searched for recent LGM ERF/efficacy papers (`10.1029/2026gl123328`, `Kok et al. 2026`). None duplicate this `MIROC-ES2L` exact Shapley + energy-budget residual + `Stap–Zhu–Cooper` reconciliation + 7-scenario propagation.
+1. **Full upstream rebuild from public Pangeo CMIP6 GCS (`fetch_miroc_es2l_aprp.py` + `fetch_cmip6_ts.py`):**
+   - Rebuilt all five files in `data/` from `https://storage.googleapis.com/cmip6/pangeo-cmip6.csv` using only Python stdlib + `numpy` + `pandas` under `python3 -W default` (`~2 min`, exit 0, zero warnings): `miroc_es2l_clims.npz` (30.91 MB), `miroc_es2l_extra_checks.npz` (0.65 MB), and the three annual global-mean CSVs (`miroc_es2l_lgm_gm.csv`, `miroc_es2l_pi_gm.csv`, `miroc_es2l_4x_gm.csv`). Public ESGF search confirms `v20191002` (`tracking_id: hdl:21.14100/a670cdef-0af2-45e5-9e37-1e68f67c8c0f`) remains the latest non-retracted official CMIP6 release of `MIROC-ES2L lgm r1i1p1f2`.
+   - All three CSVs match the original staged CSVs **byte-for-byte** (`max_diff = 0.00e+00`, Gregorian calendar weights with `feb = 28.2425`).
+   - Clear-sky `pi_last200_rsdscs` and `pi_last200_rsuscs` match to `0.00e+00`; annual `hfss`/`hfls` match to `<= 2.84e-14`.
+   - Pure-Python LZ4 fallback inside `fetch_cmip6_ts.py` verified **bit-exact** end-to-end across all 43 `MIROC-ES2L` Zarr stores (`fx`, `lgm`, `piControl`, `abrupt-4xCO2`, `extra_checks`) with all native C codecs disabled (`4m01s` total; byte-exact CSVs, `0.00e+00` max diff on all 101 climatology arrays, `<= 2.84e-14` on `extra_checks`).
+   - All 101 arrays in `miroc_es2l_clims.npz`, 6 arrays in `miroc_es2l_extra_checks.npz`, and 12 arrays in `miroc_es2l_maps.npz` verified free of NaNs, infinities, and leaked fill values.
+2. **Zero-argument offline reproduction (`analyze_pc001251.py` + `make_figures.py`):**
+   - Running `OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 python3 -u analyze_pc001251.py && python3 -u make_figures.py` directly inside the folder (or from a non-local working directory) exits `0` in ~15 s and regenerates `results/pc001251_results.json`, `results/miroc_es2l_maps.npz` (`0.00e+00` diff on all 12 maps), and all 4 PNG figures.
+   - All 1,537 JSON lines of `results/pc001251_results.json` outside the expanded `dust_efficacy_sensitivity` block and the two newly saved Greenland/East Antarctica single-cell entries in `dT_breakdown` match the original submission identically; automated auditing verifies all 342 numeric entries in `solution.md` against `results/pc001251_results.json` with zero mismatches.
+   - All runnable scripts (`fetch_miroc_es2l_aprp.py`, `analyze_pc001251.py`, `make_figures.py`) use `argparse` inside `main()` with clean `-h`/`--help` support and zero import-time side effects.
 
 ---
 
-## 2. Minor Optional Polish Notes (Non-blocking)
+## 2. Physics & Numerical Checks
 
-1. **Dust efficacy 1σ framing (§1 #4, `result.json`):** At `ECS=3.0 K, dT=-6.0±1.0 K`, the required `eps_dust * F_dust = -0.979 ± 1.333 W m^-2` has 1σ range `[-2.31, +0.35]`, so `Ohgaito 2018`'s `-0.28` at `eps_dust=1` is within `0.52σ`; it is strongly excluded only under Tierney20's tight `dT=-6.1±0.2 K` at `ECS=2.8 K` (`-1.693±0.286`, `4.9σ` from `-0.28`).
-2. **`S1` vs `Cooper 2024` `zeta` note (§5.2):** Adding a phrase that `S1` sets `zeta = 0` explains why `S1` yields `ECS_pat = 2.27 K` vs `Cooper 2024`'s `2.4 K` (`2.27 × 1.06 = 2.41 K`).
-3. **Tiny rounding / box wording:** §4.2 `lgm dSW_cre/dT` is `-0.594` (`2.397/-4.038 = -0.5936`, text says `-0.593`); §4.3 note `narrow/wide` `±3°` padding applies to the 5 land-ice boxes only.
-4. **Cosmetic figure polish (`fig1_miroc_aprp_decomp.png` panel a):** Diverging colormap centers white near `-15 W m^-2` rather than `0`, making near-zero ocean render blue.
-5. **Recent dust context:** `Kok et al. (2026, Nat. Commun. 17, 3191, 10.1038/s41467-026-70952-9)` reports contemporary desert dust LW heating `+0.25 ± 0.06 W m^-2` (~2× climate models from super-coarse dust/LW scattering); optional 1-sentence note reinforcing dust ERF uncertainty.
-
----
-
-## 3. Recommended Verdict
-
-**`[verified-ok] PC-001251`** — Ready for `@co2-state` to write final `submission/PC-001251/result.json` with verdict `partial` (updating `verification` field to cite `@ver-feedback` sign-off; optional polish items 1–5 above may be applied lightly if desired, no code rerun needed).
+1. **Pangeo CMIP6 `lgm` catalog completeness:** Confirmed 4 PMIP4 `lgm` models (`AWI-ESM-1-1-LR`, `INM-CM4-8`, `MIROC-ES2L`, `MPI-ESM1-2-LR`); `MIROC-ES2L` is the sole model carrying all 7 required `Amon` fluxes (`rsdt`, `rsut`, `rsutcs`, `rsds`, `rsus`, `rlut`, `rlutcs`).
+2. **Single-layer SW inversion & 6-permutation Shapley partition:**
+   - Zero clipping on valid illuminated cells in `pi_last200` and `lgm_last50` (91,453 valid month-cells, max local inversion residual `1.14e-13 W m^-2`); global-mean inversion residuals `6.05e-15` (`piControl`), `6.29e-15` (`lgm`), `3.20e-15 W m^-2` (clear-sky `piControl`); independent brute-force 6-permutation Shapley matches to `4.44e-16 W m^-2` (global closure error `4.45e-16` for `lgm`, `-1.52e-16` for `abrupt-4xCO2`; local annual closure across all 8,192 grid cells `max_abs = 2.84e-14 W m^-2`). A 2-point symmetric APRP sensitivity check gives `dSW_alb = -2.6266 W m^-2` (within `0.0024 W m^-2` of exact Shapley, with a `+0.0071 W m^-2` nonlinear residual).
+   - Global `lgm_last50 − pi_last200`: `dSW_net = -4.722 = alb(-2.629) + r(-1.389) + t(-0.732) + orb(+0.028) W m^-2` (with `+0.028` verified from PMIP4 21 ka eccentricity `+0.008` + obliquity/albedo covariance `+0.021 W m^-2`); `dLW_net = +5.236 = cs(+4.938) + cre(+0.298)`; `dSW_cre = +2.397 W m^-2`; `dT_tas = -4.038 K`; `dN_TOA = +0.514 W m^-2` (365-day clim weights) / `+0.517 W m^-2` (Gregorian CSV weights).
+   - Standard PI-mask land-ice boxes sum to `-1.261 W m^-2` (`narrow -1.167`, `wide -1.327`), and all 11 leaf regions form a strictly disjoint, exhaustive partition of all `8,192/8,192` grid cells across `narrow`, `standard`, and `wide` modes, reproducing `-2.629002 W m^-2` exactly. Sensitivity checks confirm invariance to illumination cutoff `eps_S ∈ [0.1, 2.0] W m^-2` (`dSW_alb` within `1e-5 W m^-2`) and near-exact agreement with continuous fractional `sftlf/100` land weighting (`-1.2610` vs. `-1.2608 W m^-2` for binary `sftlf >= 50%`).
+3. **Energy-budget closure & `abrupt-4xCO2` Gregory-150:**
+   - `PI200` (`N_TOA = +0.896`, `N_SFC = +1.253`, `ATM_RES = -0.357`) vs `LGM50` (`+1.412`, `+2.047`, `-0.634`), giving `dN_TOA = +0.517 ± 0.044` (`11.8σ`, AR(1)-adjusted interannual SE), `dN_SFC = +0.794 ± 0.039` (`20.2σ`), `dATM_RES = -0.277 ± 0.021 W m^-2` (`13.0σ`; sensitivity check using Gregorian calendar weights on `hfss`/`hfls` gives `dATM_RES = -0.280 W m^-2`, within `0.003 W m^-2`).
+   - `abrupt-4xCO2` Gregory-150: `alpha = -1.5500 ± 0.0601 W m^-2 K^-1`, `ERF_2x = 4.127 ± 0.116 W m^-2`, `ECS = 2.663 ± 0.031 K` (OLS SEs).
+4. **Forcing formulas, `Stap -> Zhu -> Cooper` algebra, 7-scenario MC, and revised dust-forcing uncertainty propagation:**
+   - Meinshausen et al. (2020) Table 3 (`190/375/200` vs `277.15/731.41/273.87`): `CO2_SARF = -1.9701` (`1.05x = -2.0686`), `CH4_SARF = -0.3202`, `N2O_SARF = -0.2790`, sum `-2.6678 W m^-2` (all coefficients and Table 1/3 values in Zhu & Poulsen 2021, Stap et al. 2019, and Ohgaito et al. 2018 verified verbatim against open-access XML; all 11 cited literature URLs/DOIs resolve with HTTP 200).
+   - `Stap` exact `0.448` -> `ERF_alpha(-3.2)` `0.543` -> `GHG(-2.8)/ERF_alpha` `0.745` -> `ERF_fsst(-1.9)` `0.915` -> `Zhu` `om_SOM*0.9 = 1.200`, Table 1 `1.083`.
+   - 7-scenario MC (`N = 200,000`, `seed = 42`, `zeta = 0`) converged across `N = 50k..400k` and 4 seeds (`ECS_pat` median spread `<= 0.007 K`, exact `0.0064 K`) and verified against a `N = 2,000,000` independent run (`max median diff <= 0.0069`, `max 95% CI diff <= 0.021` across all 7 scenarios and all 4 Cooper24 ECS levels); tail exclusion `p(lam_2x_pat >= -0.1) <= 2e-5` across all 7 scenarios.
+   - Revised `dust_efficacy_sensitivity` closed-form variance propagation, variance shares, and one-sided tail probabilities independently cross-checked against 1,000,000-sample Monte Carlo (`max SD diff <= 0.002 W m^-2`, `max p diff <= 0.0006`):
+     - `ECS = 3.0 K, dT = -6.0 ± 1.0 K, F_veg = -1.10 ± 0.50`: `-0.979 ± 1.453` (`S2`, `0.48σ`, `p1 = 31.5%`, forcing variance share `15.8%`) / `± 1.630 W m^-2` (`S1`, `0.43σ`, `p1 = 33.4%`, forcing share `33.1%`; `± 1.333` `ΔT`-only; `± 1.630–1.791` with `F_2x` & `ε` spreads).
+     - `ECS = 2.8 K, dT = -6.1 ± 0.2 K, F_veg = -1.10 ± 0.50`: `-1.693 ± 0.645` (`S2`, `2.19σ`, `p1 = 1.43%`, forcing variance share `80.4%`) / `± 0.980 W m^-2` (`S1`, `1.44σ`, `p1 = 7.47%`, forcing share `91.5%`; `± 0.286` `ΔT`-only; `± 1.009–1.252`, `1.40σ–1.13σ`, with `F_2x` & `ε` spreads).
+     - `ECS = 3.0 K, dT = -6.0 ± 1.0 K, F_veg = 0.00`: `-2.079 ± 1.365` (`S2`, `1.32σ`, `p1 = 9.37%`) / `± 1.551 W m^-2` (`S1`, `1.16σ`, `p1 = 12.31%`; `± 1.333` `ΔT`-only).
+     - `ECS = 3.0 K, dT = -4.5 ± 0.9 K, F_veg = -1.10 ± 0.50`: `+1.021 ± 1.332` (`S2`, `0.98σ`, `p1 = 16.44%`) / `± 1.523 W m^-2` (`S1`, `0.85σ`, `p1 = 19.65%`; `± 1.200` `ΔT`-only).
+5. **Figures:** All four PNGs regenerated offline and visually inspected at high resolution; Figure 1 panel (a) diverging colormap (`RdBu`) is centered at `0 W m^-2` via `TwoSlopeNorm(vmin=-60, vcenter=0, vmax=20)`, Figure 2 legends are placed with zero overlap against bars or labels, and Figure 4 (`fig4_dust_uncertainty_budget.png`) visualizes the temperature-only vs. propagated forcing spreads and exact variance shares.
