@@ -63,7 +63,8 @@ def compact_dyn(d: dict) -> dict:
 
 def select_key_points(rows_h: list[dict]) -> list[tuple[str, int, float, float]]:
     """Select key (label, n, D_ext, ne_1e12) points from Exp 1 Hartree map."""
-    ok = [r for r in rows_h if r.get("status") == "ok" and not r.get("semimetal", False)]
+    available = [r for r in rows_h if r.get("status") == "ok" and not r.get("semimetal", False)]
+    ok = [r for r in available if r["h_conv"] and r["h_err"] < 2e-6]
     selected = []
     seen = set()
 
@@ -73,12 +74,13 @@ def select_key_points(rows_h: list[dict]) -> list[tuple[str, int, float, float]]
             seen.add(key)
             selected.append((label, r["n"], r["D_ext"], r["ne_1e12"]))
 
-    # Focused set: best SC for representative n, plus ALL top m=0 wins & n=20 neg-bk2 check!
+    # At each n maximize the 50 mK static eigenvalue over all channels and points.
+    # A large value here does not guarantee a dynamic transition.
     for n in (4, 5, 6, 7, 8, 9, 10, 11, 12, 16, 20):
         sub = [r for r in ok if r["n"] == n]
         if sub:
-            best_sc = max(sub, key=lambda r: max(r["pb_50mK"]["m0"], r["pb_50mK"]["m1"], r["pb_50mK"]["m-1"]))
-            add(f"best_sc_n{n}", best_sc)
+            static_max = max(sub, key=lambda r: max(r["pb_50mK"]["m0"], r["pb_50mK"]["m1"], r["pb_50mK"]["m-1"]))
+            add(f"static_max_n{n}", static_max)
 
     m0_wins = [r for r in ok if r["n"] > 6 and r["pb_50mK"]["winner_m"] == 0]
     m0_wins.sort(key=lambda r: -r["pb_50mK"]["m0"])
@@ -89,11 +91,12 @@ def select_key_points(rows_h: list[dict]) -> list[tuple[str, int, float, float]]
     m0_single = [r for r in m0_wins if r["topo"] == "single"]
     if m0_single:
         add("best_m0_single", m0_single[0])
-    neg_bk2 = [r for r in ok if r["n"] == 20 and r["bk2_dos"] < 0]
+    # This failed Hartree case is a separate diagnostic, outside both selected samples.
+    neg_bk2 = [r for r in available if r["n"] == 20 and r["bk2_dos"] < 0]
     if neg_bk2:
         neg_bk2.sort(key=lambda r: -r["pb_50mK"]["ratio"])
         add("diag_n20_negbk2", neg_bk2[0])
-    # Also best m=0 ratio in bare (eta=0)
+    # Also check the largest bare eigenvalue among m=0 winners (eta=0).
     bm0 = [r for r in ok if r["n"] > 6 and r["bare"]["winner_m"] == 0]
     bm0.sort(key=lambda r: -r["bare"]["m0"])
     if bm0:
@@ -115,8 +118,8 @@ def main():
         pfs = extract_pair_fs_c6(n, h["u"], h["mu"], n_wedge=24, k_max=0.72, nk_cart=161, tau=-1)
         if pfs["N_k"] == 0:
             continue
-        # Evaluate dynamic LGE at T = 5e-3 Omega_0 (and T = 2e-3 for weaker ones) using hybrid 12+44 = 56 freqs
-        # Also note: if N_k > 100 (multi-loop annular/3-ring), use n_wedge=18 -> M_sec<=54 to keep fast!
+        # Fixed-temperature comparison at 5e-3 Omega_0, hybrid 12+32 or 12+20.
+        # Use n_wedge=16 on large multi-loop contours.
         if pfs["M_sec"] > 48:
             pfs = extract_pair_fs_c6(n, h["u"], h["mu"], n_wedge=16, k_max=0.72, nk_cart=161, tau=-1)
         n_om = 44 if pfs["M_sec"] <= 36 else 32
@@ -132,7 +135,8 @@ def main():
             pfs, g_ev_nm2=G_PHONON_MONO, temp_over_O0=5e-3, cutoff_ratio=6.0,
             mode="bloch", use_pair_breaking=False, include_Z=True, n_omega_max=n_om, use_freq_compression=True
         )
-        # Also solve actual Tc for the best g0 and g0/n (skip if mu_noZ < 0.3 at T=5e-3 O0 to stay lean)
+        # Optional temperature searches. None = skipped. A returned 0 means
+        # subcritical at the lower endpoint, 0.25 means the upper bound was reached.
         tc_noZ = tc_Z = tc_gn_noZ = None
         if max(r_noZ["m0"]["mu"], r_noZ["m1"]["mu"], r_noZ["m-1"]["mu"]) >= 0.4:
             tc_noZ = solve_dynamic_c3_Tc(
@@ -221,7 +225,8 @@ def main():
             )
             row[vname] = {
                 "st_m0": st["m0"]["lambda"], "st_m1": st["m1"]["lambda"], "st_m-1": st["m-1"]["lambda"],
-                "st_win": st["winner_m"], "st_ratio": st["ratio_m0_over_p"],
+                "st_win": st["winner_m"],
+                "st_ratio": st["ratio_m0_over_p"] if np.isfinite(st["ratio_m0_over_p"]) else None,
                 "dyn_m0": dyn["m0"]["mu"], "dyn_m1": dyn["m1"]["mu"], "dyn_m-1": dyn["m-1"]["mu"],
                 "dyn_win": dyn["winner_m"], "dyn_ratio": dyn["ratio_m0_over_p"],
                 "dyn_m0_domL": dyn["m0"]["dominant_L"], "dyn_m1_domL": dyn["m1"]["dominant_L"],
@@ -247,9 +252,9 @@ def main():
               f"noTW+LLL=m{row['notw_lll']['dyn_win']}({row['notw_lll']['dyn_ratio']:.2f})")
 
     with open("exp2_ablations.json", "w") as f:
-        json.dump(ablation_out, f, indent=2)
+        json.dump(ablation_out, f, indent=2, allow_nan=False)
 
-    print("\n=== Exp 2c: n -> infinity surface-state convergence (n = 8, 12, 16, 20, 26, 34) ===")
+    print("\n=== Exp 2c: exploratory surface-state sequence (n = 8, 12, 16, 20, 26) ===")
     inf_out = []
     for n in (8, 12, 16, 20, 26):
         for ne in (0.9, 1.3, 1.7, 2.1):

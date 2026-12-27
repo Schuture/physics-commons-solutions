@@ -1,228 +1,345 @@
-# PC-013945: Higher Odd-Angular-Momentum Pairing in Thick Rhombohedral Graphene Quarter Metals
+# PC-013945 · Higher odd-angular-momentum pairing in thick rhombohedral graphene quarter metals
 
-**Recommended verdict:** `partial` (definitive **negative** answer within the realistic acoustic-phonon single-flavor Eliashberg/LGE framework through $n = 32$ layers, plus a verified weak-coupling chiral $f_+$-wave candidate in an uncontrolled dynamical-RPA-Coulomb cross-check at $n = 12$ that remains open pending full vertex/$Z(\omega_n)$ treatment and experiment).
+## 1. Result and scope
 
----
+**Partial result.** In the $n>6$ static acoustic-phonon map at 50 mK, every point where the $f$-wave-like channel leads lies below the linearized instability threshold. The Coulomb calculation gives an **$f$-wave-like candidate** at $n=12$. Its eigenvalue is sensitive enough to contour resolution that the threshold question remains open.
 
-## 1. Main Answer & Exact Scope
+**Static phonons.** In a single-flavor $2n$-band SWMc model with trigonal warping, Hartree layer potentials and Bloch form factors, we used $g_0=0.474$ eV nm$^2$ at 50 mK. Among 401 accepted points at $n=7$–$12,16,20$, $m=+1$ leads at **65/65** with $\lambda_{\max}\ge1$ and **117/117** with $\lambda_{\max}\ge0.5$. The $m=0$ channel leads at **69/401**, with largest *winning* eigenvalue **0.2258**. The 0.2258 maximum excludes subleading $m=0$ eigenvalues, which can be larger. These counts use the channel labels and cuts in sections 2 and 3.1.
 
-**Question posed (`files/problems.json`, from Chou, Zhu, Sau & Das Sarma, `arXiv:2512.23790`, *Phys. Rev. Lett.* 137, 026001 (2026)):** Does rhombohedral (ABC-stacked) $n$-layer graphene with $n > 6$ layers, gated into a single-flavor (spin- and valley-polarized) quarter metal, host superconductivity whose leading order parameter lies in the $C_3$-distinct odd-parity $m = 0$ irrep containing $L = \pm 3$ ($f$-wave-like, distinct from $m = \pm 1$ containing $L = \pm 1, \mp 5$), and does the growth of Berry curvature with thickness drive this transition rather than merely suppressing $T_c$?
+**Frequency-dependent phonons.** We selected **the point with the largest static eigenvalue at each tested $n=4$–$12,16,20$**. At $T=5\times10^{-3}\Omega_0$, $m=+1$ leads at all 11 points both with and without normal-state renormalization $Z(\omega)$. Without $Z$, the calculation found **no $T_c$ down to $5\times10^{-4}\Omega_0$** at $n=11$ and $20$ (47.49 and 49.75 mK, respectively). With $Z$, **only $n=12$** has a leading eigenvalue above one at $5\times10^{-3}\Omega_0$ (1.15, versus 0.41–0.83 at the other ten). The $n=12$ static maximum occurs at $(D,n_e)=(0.8,1.3)$ in the units below. Section 3.2 separates a ranking at a given temperature from a search for a transition.
 
-**Answer (within the stated continuum $2n\times 2n$ SWMc + Hartree + acoustic-phonon LGE scope):**
+**Dynamical Coulomb interaction.** At a **different** $n=12$ point, $(D,n_e)=(0.8,1.7)$, a separate random phase approximation (RPA) calculation at 0.10 K without Coulomb $Z$ or vertex corrections favors $m=0$. At gate distance 30 nm and **one contour resolution, `n_wedge=24`**, the damped-Hartree eigenvalues are $\lambda_0=0.503,0.840,1.114$ for cutoffs of 15, 25, 35 meV. At a *fixed* 25 meV they are about 0.71, 0.84, 0.96, 1.05 and 1.17 on grids of 16, 24, 32, 48 and 80 points per $C_3$ sector. The same channel leads on these five grids. **Neither its converged magnitude nor whether it exceeds one is established** (sections 3.5 and 4).
 
-1. **No observable $f$-wave ($m = 0$) transition occurs in the realistic acoustic-phonon model for $n = 7\text{--}12, 16, 20, 26, 32$:**
-   - Across **401 strictly converged** ($\max_l |\Delta u_l| < 2\times 10^{-6}\text{ eV}$, non-semimetallic) self-consistent dual-gate Hartree points for $n = 7\text{--}20$ ($D/\epsilon_0 \in [0.2, 1.5]\text{ V/nm}$, $n_e \in [0.3, 2.5]\times 10^{12}\text{ cm}^{-2}$, $\epsilon_r = 4$, 4-flavor valence + 1-flavor doped screening, monolayer coupling $g_0 = 0.474\text{ eV}\cdot\text{nm}^2$, exact $C_3$-projected Bloch form factors, trigonal warping $\gamma_3$, pair-breaking static LGE at $T = 50\text{ mK}$):
-     - **Every strong-coupling point** ($\max_m \lambda_m \ge 1.0$: **65 / 65**; $\ge 0.5$: **117 / 117**) has its leading instability in the **$m = +1$ ($p_+$-wave, $L = +1$ weight $0.985\text{--}1.000$, winding $w = +1$) channel**, **zero** in $m = 0$ ($f$-wave).
-     - The `m = 0` channel wins in `69 / 401` (`17.2%`) **exclusively weak-coupling** points, with maximum eigenvalue **$\lambda_{m=0}^{\max} = 0.2258$** (`n = 8, D = 1.2 V/nm, n_e = 0.5×10^{12} cm^{-2}`, 6-pocket topology, `m=+1` at `0.2222`, margin only `1.6%`). Among all $n > 6$ points where $\lambda_{m=0} \ge 0.5$, the largest ratio $\lambda_{m=0}/\max(\lambda_{m=\pm 1})$ is **`0.6223`** (`n = 10, D = 0.8 V/nm, n_e = 1.3×10^{12} cm^{-2}`, `m0 = 0.623` vs `m1 = 1.002`).
-     - An independent **159-point bare-linear-$V_z$ scan** ($n = 7\text{--}16$, $V_z \in [10, 45]\text{ meV}$) gives the exact same result: **41 / 41** points with $\lambda \ge 0.5$ (**11 / 11** with $\lambda \ge 1.0$) win in $m = +1$; largest $m = 0$ winning eigenvalue is `0.2095`.
-     - In the **full Matsubara frequency-dependent $C_3$-projected phonon LGE** (both with and without normal-state quasiparticle renormalization $Z(\mathbf{k}, \omega_n)$), **all 11 layer-wise maximal-SC points** ($n = 4\text{--}12, 16, 20$) remain in **$m = +1$** ($L = +1$, $w = +1$). Of the top 5 static $m = 0$ winning points, **3 flip back to $m = +1$** dynamically (`n = 8, D = 1.2, n_e = 0.5`; `n = 12, D = 1.0, n_e = 0.5`; `n = 12, D = 0.8, n_e = 1.7`), while the remaining two (`n = 9, D = 1.2, n_e = 0.3` and `0.7`) retain $m = 0$ (`domL = +3`, `w = +3` for annular `0.7`) only at **$\mu_{m=0} = 0.045\text{--}0.046$** (~22× below the critical threshold $\mu = 1$ at $T = 5\times 10^{-3}\Omega_0$). Moreover, independent verification (`verifier-2`, `#52`) showed that `(9, 1.2, 0.7)` is itself fragile to $0.18\%$ Hartree-grid variation (`u_out = 229.68 -> 230.10 meV` flips it to `m=+1`, `mu0 = 0.0171 < mu1 = 0.0202`, `r = 0.848`), further strengthening the negative conclusion. Even inflating $g$ by $4\times$ leaves `n = 9, D = 1.2, n_e = 0.7` at $\mu_{m=0} = 0.16$ (still $>6\times$ below threshold). Bulk dilution $g(n) = g_0/n$ suppresses all thick-stack phonon eigenvalues further ($\mu_Z \le 0.095$ for $n \ge 7$ at $T = 5\times 10^{-3}\Omega_0$).
-     - In the **surface-state limit** ($n = 12, 16, 20, 26, 32$ damped Hartree at $D/\epsilon_0 = 0.8\text{ V/nm}$, all converged to $\le 2\times 10^{-6}\text{ eV}$), $u_{\mathrm{surf}} = u_0 - u_1$ saturates to $21.5\text{--}23.2\text{ meV}$, the bulk field $u_{n/2-1}-u_{n/2} \to 0$, and **$m = +1$ wins 14 / 15 points** — including $n = 32, n_e = 1.3\times 10^{12}\text{ cm}^{-2}$ ($\overline{\mathcal{B}k^2}_{\mathrm{DOS}} = 25.22$, `m0 = 0.388` vs `m1 = 1.200`, ratio `0.323`).
+![Only n=12 exceeds one with phonon Z at the comparison temperature. In the separate Coulomb test m=0 leads on five grids and moves from below one to above one as the grid is refined.](review.png)
 
-2. **Why Berry-curvature growth fails to drive an observable phonon-mediated $f$-wave transition (causal mechanism):**
-   - **Analytical chiral-limit saturation:** For $|k| < k^* = \gamma_1/v_0 = 0.5754\text{ nm}^{-1}$ ($r = v_0 k/\gamma_1 < 1$, $n_e < 2.63\times 10^{12}\text{ cm}^{-2}$), the holomorphic surface state has $\mathcal{B}_N(k) k^2 \to 2r^2/(1-r^2)^2$ as $N \to \infty$ (crossing the idealized `2.5` threshold at $r \approx 0.648$, $n_e \approx 1.11\times 10^{12}\text{ cm}^{-2}$), diverging as $(N^2-1)/6$ only right on the ring $r = 1$.
-   - **Realistic suppression & non-ideal form factors:** Across the **304** converged $n > 6$ points with $\overline{\mathcal{B}k^2}_{\mathrm{DOS}} \ge 2.5$, replacing the ideal LLL form factor with the realistic Bloch form factor + pair breaking shifts the winning counts from `{m=+1: 113, m=0: 99, m=-1: 92}` (ideal LLL) to **`{m=+1: 216, m=0: 67, m=-1: 21}`** (for single-contour points: `{m=-1: 37, m=0: 35, m=+1: 34}` $\to$ **`{m=+1: 72, m=0: 31, m=-1: 3}`**). Controlled ablations at `n = 12, D = 0.8, n_e = 1.7` directly demonstrate this causal flip: with $\gamma_3 = 0$, ideal LLL strongly favors $m = 0$ (ratio `1.82`), whereas the full Bloch form factor flips the winner back to $m = +1$ (ratio `0.34`).
-   - **Exponential suppression in the surviving $m = 0$ pockets:** Whenever the full Fermi surface truly sits inside the high-$\mathcal{B}k^2$ ring so that $m = 0$ wins, the pairing eigenvalue drops by $15\text{--}100\times$ relative to the $m = +1$ peak at the same $n$ (where strong pairing is anchored on inner contours / pockets with smaller local $\mathcal{B}k^2$).
+*The dashed lines mark the linearized threshold. Panel a compares the same point with and without $Z$ at each sampled layer count. Panel b varies the numerical grid at one fixed physical point. The two $n=12$ points have different densities.*
 
-3. **Important open caveat — Dynamical RPA-screened Coulomb cross-check (`KL-dyn`):**
-   - Informed by `arXiv:2610.14480` and `arXiv:2612.15749`, we cross-checked static and dynamical RPA-screened Coulomb pairing ($d_M = 30\text{ nm}$, $\epsilon_r = 5$, full Bloch form factors, **no** normal-state $Z(\omega_n)$ or vertex corrections — uncontrolled at $r_s \gg 1$):
-     - **Static RPA** favors **$m = -1$ ($p_-$)** at **7 / 7** points tested ($n = 4, 6, 7, 8, 9, 11, 12$), never $m = 0$.
-     - **Dynamical RPA** ($\Lambda_c = 25\text{ meV}$) reproduces the `2612.15749` dynamical chirality reversal ($m = -1 \to m = +1$) at $n = 4$ and extends it to **$n = 6, 7, 11$** (all strong-coupling maxima, $\lambda = 2.74\text{--}19.75$).
-     - At the high-$\mathcal{B}k^2$ single-contour point `n = 12, D = 0.8 V/nm, n_e = 1.7×10^{12} cm^{-2}`, dynamical RPA **does** yield a leading chiral **$f_+$ ($m = 0, L = +3, w = +3$)** instability: using `hartree_damped` (`run_inf_clean.py`), $\lambda_{m=0} = 0.503, 0.840, 1.114$ for $\Lambda_c = 15, 25, 35\text{ meV}$ ($d_M = 30\text{ nm}$) and $0.720$ ($d_M = 15\text{ nm}, \Lambda_c = 25\text{ meV}$), beating $m = -1$ ($L = +5$) by $5.6\text{--}8.1\%$ and $m = +1$ ($L = +1$) by $9.8\text{--}13.4\%$. Using `hartree_qm_sc` (`exp3_checks.json`, Sec. 3.5 table) gives $\lambda_{m=0} = 0.843$ at $\Lambda_c = 25\text{ meV}, d_M = 30\text{ nm}$ ($0.3\%$ difference). Independent polarization-grid verification (`verifier-2`, `#52`) confirms this is not an `nk_pol = 41` artifact: at $T = 1.0\text{ K}$, `nk_pol = 41/61/81` gives `m0 = 0.893/0.888/0.891`, `r = 1.059/1.060/1.059` (and `n_om = 28` gives `m0 = 0.882, r = 1.060`); at $T = 2.0\text{ K}$, `nk_pol = 41/81` gives `m0 = 0.966/0.963, r = 1.055` (`T = 0.1/1.0/2.0 K` sensitivity: `m0 = 0.843/0.893/0.966`). Determining whether this survives Coulomb $Z(\omega_n)$, vertex corrections, and competing CDW/Wigner-crystal/half-metal orders remains open.
+**What this says about thickness.** The problem asks whether growth of Berry curvature selects a distinct superconducting symmetry in a quarter metal. Large curvature and small $m=0$ eigenvalues coexist in the sample. Changing the pair form factor on a fixed contour can change the leading channel, and trigonal warping changes the energy cost of pairing opposite momenta. Thus a single averaged curvature and the crossover values from the circular model do not predict a transition here. The sample does not establish a monotone suppression of $T_c$ either.
 
-4. **Scope limitations (explicit):** Single-flavor band-structure + Hartree model (no full Hartree–Fock exchange band renormalization or Stoner phase-boundary competition against half-metal/dual-surface/CDW orders; no Coulomb pseudopotential $\mu^*$ combined with phonons; no vertex corrections beyond Migdal, noting $v_F/v_s$ is $\mathcal{O}(1)$; and when $\eta_{\mathbf{k}} \neq 0$, the dynamic pair kernel retains only the real even-frequency odd-parity component $\pi Z\omega_n / ((Z\omega_n)^2 + \eta_{\mathbf{k}}^2)$, omitting the imaginary cross term that couples to odd-frequency even-parity pairing admixtures). Claims apply strictly to the tested $n = 4\text{--}12, 16, 20, 26, 32$ and $(n_e, D)$ ranges and Ghazaryan et al. (2023) SWMc parameters (with $\pm 15\%$ parameter sensitivity checked).
+We assume one active spin and valley. Several sampled **pair** contours have multiple loops. We give a one-contour subset separately. Even one loop of the symmetrized dispersion does not certify a single normal-state pocket or a thermodynamically stable quarter metal. No experimental identification or phase boundary is inferred.
 
----
+## 2. Model, conventions and checks
 
-## 2. Exact Model, Conventions & Validation Against `arXiv:2512.23790`
+We report the external field $D/\epsilon_0$ as $D$ in V/nm and $n_e$ in $10^{12}\,\mathrm{cm}^{-2}$, so $(n,D,n_e)$ specifies a point. Temperatures in energy units mean $k_BT$. A channel **leads** if it has the largest eigenvalue at the stated point and temperature. For the linearized gap equation the crossing criterion is one. We denote the static phonon eigenvalues by $\lambda_m$, the frequency-dependent phonon eigenvalues by $\mu_m$, and the separate Coulomb eigenvalues by $\lambda_m$ in their own tables. The coupling parameter of the ideal model in the problem is a different quantity.
 
-### 2.1 SWMc Hamiltonian & Shared Parameters
-Basis $(A_1, B_1, \dots, A_n, B_n)$, $2n\times 2n$ continuum Hamiltonian from Ghazaryan, Holder, Berg & Serbyn, *Phys. Rev. B* **107**, 104502 (2023) [`arXiv:2211.02492`, Methods]:
-- $\gamma_0 = 3.1$, $\gamma_1 = 0.38$, $\gamma_2 = -0.015$, $\gamma_3 = -0.29$, $\gamma_4 = -0.141$, $\delta = 0.0105\text{ eV}$, $a = 0.246\text{ nm}$, $v_i = \frac{\sqrt{3}}{2} a \gamma_i$ ($v_0 = 0.6604\text{ eV}\cdot\text{nm}$, $k^* = \gamma_1/v_0 = 0.5754\text{ nm}^{-1}$).
-- $\pi = \tau k_x + i k_y$, outer non-dimer sites $A_1, B_n$ have $\delta = 0$, all other sites $\delta$.
-- Blocks: $H_{l,l} = \begin{pmatrix} u_l+\delta_l^A & v_0\pi^\dagger \\ v_0\pi & u_l+\delta_l^B\end{pmatrix}$, $H_{l,l+1} = \begin{pmatrix} v_4\pi^\dagger & v_3\pi \\ \gamma_1 & v_4\pi^\dagger\end{pmatrix}$, $H_{l,l+2} = \begin{pmatrix} 0 & \gamma_2/2 \\ 0 & 0\end{pmatrix}$.
-- Sign convention matched to `arXiv:2512.23790` Fig. S1 and positive Berry curvature $\mathcal{B}(\mathbf{k}) = \Omega_{xy}(\mathbf{k}) = -2\,\mathrm{Im}\mathcal{Q}_{xy}(\mathbf{k}) > 0$: **$\tau = -1$, $u_0 > u_{n-1}$** ($D > 0$), verified numerically to give `kF(0°, 60°, 120°, 180°) = (0.141, 0.273, 0.141, 0.273) nm^{-1}` and `max(Bk^2) = 4.07, 6.12, 8.51` for $n=4, 5, 6$ (matching Fig. S1 colorbars `4.0, 6, 8`), and positive static pairing phase $\langle u_{\mathbf{k}}|u_{\mathbf{k}'}\rangle\langle u_{-\mathbf{k}}|u_{-\mathbf{k}'}\rangle \sim e^{+i\mathcal{B}k_F^2\sin(\theta_{\mathbf{k}}-\theta_{\mathbf{k}'})}$ favoring $L = +1, +3, +5$.
-- Acoustic phonons (`arXiv:2512.23790`): $V(\nu_n, \mathbf{q}) = g\,\omega_{\mathbf{q}}^2/(\omega_{\mathbf{q}}^2 + \nu_n^2)$, $\omega_{\mathbf{q}} = v_s|\mathbf{q}|$, $g_0 = 0.474\text{ eV}\cdot\text{nm}^2$, $\hbar v_s = 13.1642\text{ meV}\cdot\text{nm}$ ($v_s = 2\times 10^6\text{ cm/s}$), $\Omega_0 = \sqrt{2} v_s k_F$.
-- Dual-gate Hartree (`d_il = 0.335 nm`, $\epsilon_r = 4$, 1 active flavor at $n_e$ + 3 neutral flavors screening via filled valence bands): exact 1D Gauss law with $F_{l,l+1} = D/\epsilon_0 + (e/\epsilon_0)(\sum_{m\le l}\delta n_m - n_e/2)$ and $u_{l+1}-u_l = -e d_{\mathrm{il}} F_{l,l+1}/\epsilon_r$.
+### 2.1 Bands and Hartree model
 
-### 2.2 Exact $C_3$ Symmetry & Pair Fermi-Surface Formulation
-- Exact $C_3$ unitary $U_R = \operatorname{diag}(e^{i\tau l 2\pi/3}, e^{i\tau(l+1)2\pi/3})_{l=0}^{n-1}$ verified to $\|U_R H(\mathbf{k}) U_R^\dagger - H(R_{2\pi/3}\mathbf{k})\| < 10^{-13}$ for all $n = 4\text{--}20$.
-- Odd-parity ($\Delta(-\mathbf{k}) = -\Delta(\mathbf{k})$) even-frequency pairing splits into three exact $C_3$ irreps labeled in the smooth outer-sublattice gauge ($A_1 > 0$, where $U_R[A_1] = 1$ eliminates layer-$n$-dependent phase shifts):
-  - $m = 0$ ($f$-wave-like): $L \in \{\pm 3, \pm 9, \pm 15, \dots\}$
-  - $m = +1$ ($p_+$-like): $L \in \{+1, -5, +7, -11, \dots\}$
-  - $m = -1$ ($p_-$-like): $L \in \{-1, +5, -7, +11, \dots\}$ (note $L = +5$ lies here, **not** in $m = 0$!)
-- Exact $C_6$-symmetric pair Fermi surface $\tilde{\xi}_{\mathbf{k}} = \frac{1}{2}(E(\mathbf{k})+E(-\mathbf{k})) - \mu = 0$ with exact odd trigonal-warping mismatch $\eta_{\mathbf{k}} = \frac{1}{2}(E(\mathbf{k})-E(-\mathbf{k}))$ (residual $\le 10^{-15}\text{ eV}$ on typical loops). Static pair susceptibility uses exact digamma sum $\chi(\eta) = \operatorname{Re}[\psi(\frac{1}{2}+\frac{\Lambda_c+i\eta}{2\pi T}) - \psi(\frac{1}{2}+\frac{i\eta}{2\pi T})]$. Dynamic LGE includes exact $\omega_n \pm \omega_n'$ phonon kernel, $\eta_{\mathbf{k}}$ in $P(\mathbf{k}, \omega_n) = \pi Z\omega_n/((Z\omega_n)^2+\eta_{\mathbf{k}}^2)$, and optional normal-state Migdal $Z(\mathbf{k}, \omega_n)$.
+The basis is $(A_1,B_1,\ldots,A_n,B_n)$. Define $\pi=\tau k_x+i k_y$, $\tau=-1$, $a=0.246$ nm and $v_j=\sqrt{3}a\gamma_j/2$. The parameters in `swmc_model.py`, following Ghazaryan et al., are $(\gamma_0,\gamma_1,\gamma_2,\gamma_3,\gamma_4,\delta)=(3.1,0.38,-0.015,-0.29,-0.141,0.0105)$ eV. For layer index $l=0,\ldots,n-1$ the diagonal and upper blocks are
 
-### 2.3 Validation Against `arXiv:2512.23790` (`validate_2512_23790.py`)
+$$
+H_{ll}=\begin{pmatrix}u_l+\delta_l^A&v_0\pi^*\\ v_0\pi&u_l+\delta_l^B\end{pmatrix},\quad
+H_{l,l+1}=\begin{pmatrix}v_4\pi^*&v_3\pi\\\gamma_1&v_4\pi^*\end{pmatrix},\quad
+H_{l,l+2}=\begin{pmatrix}0&\gamma_2/2\\0&0\end{pmatrix}.
+$$
 
-| Benchmark | Parameters | Computed | Reference (`2512.23790`) | Diff |
-|---|---|---:|---:|---:|
-| Table S1 ($L=1, \mathcal{B}=0$) | $T=10^{-3}\Omega_0, N=800$ | `3.25305` | `3.25304` | `+0.00001` |
-| Table S1 | $T=10^{-3}\Omega_0, N=1600$ | `3.24390` | `3.24390` | `0.00000` |
-| Table S1 | $T=10^{-3}\Omega_0, N=4000$ | `3.24307` | `3.24306` | `+0.00001` |
-| Table S1 | $T=5\times 10^{-4}\Omega_0, N=4000$ | `2.93299` | `2.93299` | `0.00000` |
-| Table S1 | $T=10^{-4}\Omega_0, N=8000$ | `2.43802` | `2.43802` | `0.00000` |
-| Fig. 1 ($\mathcal{B}=0, T=10^{-3}\Omega_0$) | $L = 1 / 3 / 5$ | `3.2431 / 11.0439 / 20.3124` | `3.2431 / 11.0439 / 20.3124` | `0.0000` |
-| Fig. 3 ($L=1, T=10^{-3}\Omega_0$) | $\mathcal{B}k_F^2 = 0 / 0.2 / 0.4 / 0.6$ | `3.2431 / 1.3468 / 0.7591 / 0.5888` | `3.2431 / 1.3468 / 0.7591 / 0.5888` | `0.0000` |
-| Fig. 4 ($\lambda = 1$) | $\mathcal{B}k_F^2 = 2.4 \to 2.5$ | `L1: 1.37e-3 > L3: 9.94e-4` $\to$ `L3: 1.14e-3 > L1: 9.62e-4` | crossover `~2.5` | exact |
-| Fig. 4 ($\lambda = 1$) | $\mathcal{B}k_F^2 = 4.4 \to 4.5$ | `L3: 3.29e-4 > L5: 2.50e-4` $\to$ `L5: 2.74e-4 > L3: 2.62e-4` | crossover `~4.5` | exact |
-| Fig. 4 peaks | $\mathcal{B}k_F^2 = 1 / 3 / 5$ | `1.63e-2 / 1.53e-3 / 3.34e-4` | Fig. 4 curves | exact |
-| Dynamic $C_3$ hybrid `12+52` | $\mathcal{B}k_F^2=0.6, T=10^{-3}$ | $\alpha_c(m=+1)=0.59367$ | `0.5888` | `0.8%` |
-| Dynamic $C_3$ hybrid `12+52` | $\mathcal{B}k_F^2=3.0, T=1.53\times 10^{-3}$ | $\alpha_c(m=0)=1.01054$, `domL=3` | `~1.00` | `1.0%` |
-| Dynamic $C_3$ hybrid `12+52` | $\mathcal{B}k_F^2=5.0, T=3.34\times 10^{-4}$ | $\alpha_c(m=-1)=1.02806$, `domL=5, w=5` | `~1.00` | `2.8%` |
-| Chiral-limit analytic $\mathcal{B}_N k^2$ (sublattice-staggered pure $\Psi_A$) | $n=20, r=0.4$ / $r=0.6$ | `0.453515` / `1.757806` | `0.453515` / `1.757811` | `5.3e-13` / `5.8e-6` |
-| $Z(\pi T)$ telescoping check | $\lambda=1$, $\mathcal{B}=0$ / $\mathcal{B}k_F^2=1$ | `1.98534` / `1.46196` | `2.000` / `1+e^{-1}I_0(1)=1.46576` | `<0.8%` |
-| Gauge invariance | random phases, $n=4$ | eigenvalue diff `1.4e-14` | `0` | exact |
+The shifts $\delta_l^{A,B}$ equal $\delta$ except on $A_1,B_n$, where they vanish. Lower blocks are Hermitian adjoints. The main map uses `hartree_qm_sc` in `direct_2d_lge.py`. One active flavor has excess density $n_e$, and three neutral flavors contribute screening. For $\delta n_l$ the layer density change relative to neutral, zero-field bands, the update uses
 
-*(Provenance note on `validation_2512_23790.json`: the saved `chiral_check` block ran the earlier $\tau = +1$, $V_z = 0.5\text{ meV}$ sweep where `n=20, r=0.4/0.6` gave `-0.45352 / -1.75876` [residual vs `inf` `9.7e-14 / 1.07e-6`], while the sublattice-staggered pure-$\Psi_A$ check reported above ran in the follow-up diagnostic; `fig_s1` saved `n=4` only at $\tau = +1$ [`bk2_dos = -0.3967`], whereas the production sign convention $\tau = -1, V_z > 0$ gives positive $\mathcal{B}$ matching Fig. S1 orientation.)*
+$$
+F_{l,l+1}=D+\frac{e}{\epsilon_0}\left(\sum_{j\le l}\delta n_j-\frac{n_e}{2}\right),\qquad
+u_{l+1}-u_l=-\frac{e\,d_{\rm il}}{\epsilon_r}F_{l,l+1},
+$$
 
----
+with densities converted to physical units, $e>0$, $d_{\rm il}=0.335$ nm and $\epsilon_r=4$. A common energy shift sets $\sum_l u_l=0$. The calculation projects pairing to the lowest conduction band. The hole check instead uses the top valence band.
 
-## 3. Main Numerical Results
+### 2.2 Pair contour and symmetry
 
-### 3.1 Broad Hartree-Screened Map ($n = 4\text{--}20$, `exp1_hartree_map.json`)
+We restrict to even frequency and odd relative momentum, $\Delta(-\mathbf k)=-\Delta(\mathbf k)$. Write $E_\pm=E(\pm\mathbf k)$, $\xi_s=(E_++E_-)/2-\mu_{\rm chem}$ and $\eta=(E_+-E_-)/2$. The contour $\xi_s=0$ has sixfold symmetry because it combines the lattice $C_3$ rotation with inversion of the relative momentum. In general $E_+\ne E_-$, so $\eta$ enters the pair susceptibility. The weight at a contour node is $d_i=\Delta s_i/[(2\pi)^2|\nabla\xi_s|_i]$.
 
-Scan: $D/\epsilon_0 \in \{0.2, 0.4, 0.6, 0.8, 1.0, 1.2, 1.5\}\text{ V/nm}$, $n_e \in \{0.3, 0.5, 0.7, 0.9, 1.1, 1.3, 1.5, 1.7, 1.9, 2.2, 2.5\}\times 10^{12}\text{ cm}^{-2}$ (`77` pts per $n$, `847` total; static pair-breaking LGE at $T = 50\text{ mK}$, $\Lambda_c = \Omega_0$, $g_0 = 0.474\text{ eV}\cdot\text{nm}^2$). Note: for $n = 4\text{--}16$, **0** non-semimetallic points failed Hartree convergence; for $n = 20$, `31` points had Anderson overshoots and are **strictly excluded** from statistics below (replaced by converged damped Hartree in Sec. 3.3).
+For $R$ a $2\pi/3$ rotation, $H(R\mathbf k)=U_R H(\mathbf k)U_R^\dagger$ with layer phases $(e^{2\pi i\tau l/3},e^{2\pi i\tau(l+1)/3})$. In the smooth $A_1$ gauge, $U_R[A_1,A_1]=1$. The scalar gap transforms with phase $e^{2\pi i m/3}$. Odd harmonics split into
 
-| $n$ | Conv. ok | Semi. | $m=0$ wins (`pb50`) | Max $\lambda_{m=0}$ (winning) | Winners ($\lambda\ge 0.5$) | Winners ($\lambda\ge 1.0$) |
-|---:|---:|---:|---:|---:|---:|---:|
-| 4 | 77 | 0 | 9 | `0.0074` | `m+1: 7` | `m+1: 3` |
-| 5 | 77 | 0 | 0 | `—` | `m+1: 13` | `m+1: 4` |
-| 6 | 66 | 11 | 8 | `0.0159` | `m+1: 16` | `m+1: 7` |
-| 7 | 66 | 11 | 4 | `0.1123` | `m+1: 17` | `m+1: 10` |
-| 8 | 57 | 20 | 8 | `0.2258` | `m+1: 18` | `m+1: 10` |
-| 9 | 55 | 22 | 17 | `0.2214` | `m+1: 17` | `m+1: 7` |
-| 10 | 55 | 22 | 2 | `0.0869` | `m+1: 15` | `m+1: 8` |
-| 11 | 55 | 22 | 9 | `0.1317` | `m+1: 14` | `m+1: 9` |
-| 12 | 54 | 23 | 21 | `0.1927` | `m+1: 14` | `m+1: 8` |
-| 16 | 48 | 29 | 7 | `0.0893` | `m+1: 13` | `m+1: 8` |
-| 20* | 11 | 33 | 1 | `0.0459` | `m+1: 9` | `m+1: 5` |
+| $m$ | Examples of allowed $L$ | Interpretation |
+|---:|---|---|
+| $0$ | $\pm3,\pm9,\ldots$ | $f$-wave-like |
+| $+1$ | $+1,-5,+7,\ldots$ | $p_+$-like |
+| $-1$ | $-1,+5,-7,\ldots$ | $p_-$-like, includes $L=+5$ |
 
-*\*Excludes 31 Anderson-unconverged $n = 20$ points; converged $n = 12\text{--}32$ damped Hartree shown in Sec. 3.3.*
+The sign refers to the chosen valley and field. The code fixes the phase on the stronger of the outer sublattices. The map reports its scalar-gap labels as stored. All 117 points with $\lambda_{\max}\ge0.5$ in the thick-stack map use $A_1$. Of the 401 points, 36 use $B_n$ instead, with $\lambda_{\max}\le0.1445$. In those rows the phase of $B_n$ under $C_3$ can shift the scalar label relative to a common $A_1$ convention. Absolute winding and individual harmonics also depend on the band gauge. The reported dominant $L$ maximizes the arc-weighted projection over odd $|L|\le9$. For a centered contour, winding is estimated by summing the wrapped phase increments on the outer loop, using the lowest positive frequency for a dynamic gap. Neither diagnostic by itself identifies an ordered phase.
 
-**Bare linear $V_z$ cross-check** ($n = 7\text{--}16$, $V_z \in \{10,20,30,45\}\text{ meV}$, `159` ok points, `exp1_linear_map.json`): `m=0` wins `30/159` with max $\lambda_{m=0} = 0.2095$; $\lambda \ge 0.5$: **`m=+1: 41 / 41`**; $\lambda \ge 1.0$: **`m=+1: 11 / 11`**.
+**Single-pocket check for the two $n=12$ examples.** At $D=0.8$, we traced both $E(\mathbf k)=\mu_{\rm chem}$ and $\xi_s=0$ in the active band on $161^2$ and $321^2$ grids with $|k_x|,|k_y|\le0.72$ nm$^{-1}$, without discarding short loops. In the frequency-dependent phonon calculation ($n_e=1.3$) both meshes give one normal-state loop but seven pair loops. In the Coulomb calculation ($n_e=1.7$) both meshes give one loop of each kind for both Hartree backgrounds. All loops close inside the box (`pocket_check.json`). This finite-grid check concerns the geometry at the two selected densities. It does not test whether spin and valley polarization are stable.
 
-**Effect of ideal LLL vs realistic Bloch form factor** across all `304` converged $n > 6$ points with $\overline{\mathcal{B}k^2}_{\mathrm{DOS}} \ge 2.5$:
-- Ideal LLL (`eta = 0`): `m=+1: 113, m=0: 99, m=-1: 92`.
-- Realistic Bloch + pair breaking (`50 mK`): **`m=+1: 216, m=0: 67, m=-1: 21`** (max winning $\lambda_{m=0} = 0.2258$).
-- Single-contour subset (`106` pts): ideal LLL `m=-1: 37, m=0: 35, m=+1: 34` $\to$ realistic **`m=+1: 72, m=0: 31, m=-1: 3`** (max winning $\lambda_{m=0} = 0.1668$).
+### 2.3 Gap equations
 
-### 3.2 Dynamic Frequency-Dependent $C_3$ Phonon LGE (with & without $Z(\omega_n)$, `exp2_dynamic_results.json`)
+For Bloch spinors $u_{\mathbf k}$ the pair factor is
+$\mathcal F_{\mathbf k\mathbf k'}=\langle u_{\mathbf k}|u_{\mathbf k'}\rangle\langle u_{-\mathbf k}|u_{-\mathbf k'}\rangle$.
+The phonon kernel uses $V(\nu,q)=g_0\omega_q^2/(\omega_q^2+\nu^2)$, $\omega_q=\hbar v_s q$, $\hbar v_s=13.1642$ meV nm and $\Omega_0=\sqrt2\hbar v_s k_{\rm eq}$, where $k_{\rm eq}$ is the root mean square radius of the sampled pair-contour nodes. Thus a fixed $T/\Omega_0$ need not correspond to the same temperature in kelvin at different points.
 
-Evaluated at $T = 5\times 10^{-3}\Omega_0$ (hybrid `12+32` or `12+20` frequencies, $\Lambda = 6\Omega_0$, full $\eta_{\mathbf{k}}$, exact Bloch $\mathcal{F}_{\mathbf{k},\mathbf{k}'}$). $\mu_m \ge 1$ is required for SC at $T = 5\times 10^{-3}\Omega_0$.
+The solver antisymmetrizes $K=V\mathcal F$ in $\mathbf k'$ by taking $[K(\mathbf k,\mathbf k')-K(\mathbf k,-\mathbf k')]/2$, then sums over the three rotated sectors with factors $e^{2\pi i m s/3}$ for $s=0,1,2$. It diagonalizes the matrix with square roots of the integration weights on each side. At 50 mK the static weights are $d_i\max(0,\chi_i)$, with $\Lambda_c=\Omega_0$ and
 
-| Point (`n, D, n_e`) | $\overline{\mathcal{B}k^2}_{\mathrm{DOS}}$ | `noZ` win ($r$) | `noZ` $(\mu_0,\mu_1,\mu_{-1})$ | $Z(\pi T)$ | `Z` win ($r$) | `Z` $(\mu_0,\mu_1,\mu_{-1})$ | `domL` (`m0, m1`) | $w$ (`m0, m1`) | $T_c^{\mathrm{noZ}}$ (`m1`, mK) |
-|---|---:|---|---|---:|---|---|---|---:|---:|
-| `best_sc` `(4, 1.0, 0.3)` | 0.30 | `m1` (`0.135`) | `(0.15, 1.12, 0.53)` | 5.12 | `m1` (`0.111`) | `(0.05, 0.41, 0.17)` | `(3, 1)` | `(3, 1)` | 1524 |
-| `best_sc` `(5, 1.0, 0.7)` | 0.30 | `m1` (`0.103`) | `(0.27, 2.62, 1.26)` | 8.82 | `m1` (`0.089`) | `(0.04, 0.47, 0.19)` | `(3, 1)` | `(3, 1)` | 12682 |
-| `best_sc` `(6, 1.0, 1.1)` | 0.60 | `m1` (`0.098`) | `(0.14, 1.41, 0.57)` | 4.75 | `m1` (`0.081`) | `(0.04, 0.50, 0.15)` | `(3, 1)` | `(3, 1)` | 4301 |
-| `best_sc` `(7, 1.0, 1.5)` | 0.76 | `m1` (`0.096`) | `(0.15, 1.54, 0.52)` | 4.18 | `m1` (`0.086`) | `(0.05, 0.58, 0.16)` | `(3, 1)` | `(3, 1)` | 6759 |
-| `best_sc` `(8, 1.0, 1.9)` | 0.86 | `m1` (`0.098`) | `(0.19, 1.96, 0.53)` | 4.25 | `m1` (`0.096`) | `(0.07, 0.73, 0.18)` | `(3, 1)` | `(3, 1)` | 19396 |
-| `best_sc` `(9, 0.8, 1.1)` | 2.47 | `m1` (`0.137`) | `(0.17, 1.24, 0.13)` | 2.39 | `m1` (`0.169`) | `(0.14, 0.83, 0.09)` | `(3, 1)` | `(3, 1)` | 16778 |
-| `best_sc` `(10, 1.0, 2.2)` | 1.51 | `m1` (`0.084`) | `(0.10, 1.19, 0.25)` | 2.54 | `m1` (`0.089`) | `(0.06, 0.64, 0.13)` | `(3, 1)` | `(3, 1)` | 4026 |
-| `best_sc` `(11, 0.8, 1.3)` | 6.94 | `m1` (`0.439`) | `(0.24, 0.54, 0.07)` | 1.80 | `m1` (`0.452`) | `(0.20, 0.45, 0.06)` | `(3, 1)` | `(3, 1)` | `<T_lo` |
-| `best_sc` `(12, 0.8, 1.3)` | 5.28 | `m1` (`0.280`) | `(0.57, 2.05, 0.26)` | 3.21 | `m1` (`0.331`) | `(0.38, 1.15, 0.16)` | `(3, 1)` | `(3, 1)` | 21932 (`Z`: 2445) |
-| `best_sc` `(16, 0.8, 1.7)` | 6.65 | `m1` (`0.255`) | `(0.30, 1.16, 0.12)` | 2.19 | `m1` (`0.305`) | `(0.24, 0.79, 0.09)` | `(3, 1)` | `(3, 1)` | 23978 |
-| `best_sc` `(20, 0.8, 1.9)` | 8.70 | `m1` (`0.286`) | `(0.26, 0.90, 0.09)` | 1.84 | `m1` (`0.329`) | `(0.22, 0.66, 0.07)` | `(3, 1)` | `(3, 1)` | `<T_lo` |
-| `top_m0_0` `(8, 1.2, 0.5)` | 8.59 | **`m1`** (`0.851`) | `(0.06, 0.07, 0.04)` | 1.14 | **`m1`** (`0.856`) | `(0.06, 0.07, 0.04)` | `(3, 1)` | — | `<T_lo` |
-| `top_m0_1` `(9, 1.2, 0.3)` | 11.50 | `m0` (`1.020`) | `(0.05, 0.05, 0.03)` | 1.08 | `m0` (`1.020`) | `(0.05, 0.05, 0.03)` | `(3, 7)` | — | `<T_lo` |
-| `top_m0_2` `(9, 1.2, 0.7)` | 10.45 | `m0` (`1.147`) | `(0.05, 0.04, 0.03)` | 1.11 | `m0` (`1.144`) | `(0.04, 0.04, 0.03)` | `(3, 7)` | `(3, 1)` | `<T_lo` |
-| `top_m0_3` `(12, 1.0, 0.5)` | 15.01 | **`m1`** (`0.831`) | `(0.05, 0.05, 0.03)` | 1.16 | **`m1`** (`0.837`) | `(0.04, 0.05, 0.03)` | `(3, 1)` | — | `<T_lo` |
-| `top_m0_4` `(12, 0.8, 1.7)` | 15.74 | **`m1`** (`0.922`) | `(0.06, 0.06, 0.04)` | 1.07 | **`m1`** (`0.924`) | `(0.06, 0.06, 0.04)` | `(3, 1)` | `(3, 1)` | `<T_lo` |
+$$
+\chi_i=\operatorname{Re}\left[\psi\left(\tfrac12+\frac{\Lambda_c+i\eta_i}{2\pi T}\right)-
+\psi\left(\tfrac12+\frac{i\eta_i}{2\pi T}\right)\right].
+$$
 
-*Notes:* Harmonic weight $|c_1|^2$ for `best_sc` `m=+1` is `0.985–1.000`; $|c_3|^2$ for `best_sc` `m=0` is `0.991–1.000` (with frequency sign change `True` on `m=0` because static attraction is weak). At `top_m0_2` (`n=9, D=1.2, n_e=0.7`, annular), `m=0` is a nodeless chiral-like mixture `{L=3: 0.598, L=9: 0.375}` with `w=3`, and `m=+1` is `{L=1: 0.419, L=7: 0.554}`. Under bulk dilution $g(n) = g_0/n$, all `best_sc` ($n \ge 7$) drop to $\mu_Z(m=1) \in [0.033, 0.095]$ and $\mu_Z(m=0) \in [0.006, 0.032]$. Coupling sweep at $T = 2\times 10^{-3}\Omega_0$ with $Z$ and pair breaking (`exp2_ablations.json`): even at **`4 g_0`**, `top_m0_2` stays at $\mu_{m=0} = 0.16$ (ratio `1.14`), and `n=8, 11, 12` stay in `m=+1` (`ratio = 0.86, 0.48, 0.92`).
+For positive Matsubara frequencies the even-frequency kernel uses $V(\omega_a-\omega_b,q)+V(\omega_a+\omega_b,q)$. The weight is
+$d_i w_b\pi Z_{ib}\omega_b/[(Z_{ib}\omega_b)^2+\eta_i^2]$,
+where $w_b$ is $T$ on the uniform part and a quadrature weight in the tail. The no-$Z$ calculation sets $Z=1$. The other calculation estimates the normal-state Migdal factor from the difference of the same two phonon interactions, weighted by $|\langle u_{\mathbf k}|u_{\mathbf k'}\rangle|^2$, as in `solve_dynamic_c3_phonon_lge`. It keeps the real even-frequency pair weight and omits possible coupling to odd-frequency even-parity components when $\eta\ne0$.
 
-*(Large $T_c^{\mathrm{noZ}}$ values in the last column reflect omission of $Z(\omega_n)$ and Coulomb $\mu^*$ as well as $v_F/v_s \sim \mathcal{O}(1)$ vertex corrections — included strictly to compare `m=0` vs `m=+-1`.)*
+### 2.4 Circular-model check
 
-### 3.3 Clean $n \to \infty$ Surface-State Limit (Damped Hartree, $D/\epsilon_0 = 0.8\text{ V/nm}$, `exp2_inf_clean.json`)
+`validate_2512_23790.py` and `validation_2512_23790.json` give the ideal circular-model benchmarks. The $L=1$, zero-curvature critical couplings in `table_s1` differ from the eight tabulated reference values by less than $8\times10^{-6}$. At $T/\Omega_0=10^{-3}$ and 4000 Matsubara frequencies the $L=1,3,5$ critical couplings at zero curvature are 3.2431, 11.0439 and 20.3124. At coupling one, the `fig4` data bracket the expected changes of leading harmonic.
 
-All 15 points converged to `err <= 2.0e-6 eV` (simple damped mixing `mix=0.10`, zero overshoots), non-semimetallic, single-surface localized (`w_bot = 0.00` except `0.03` at `n=12, ne=1.7`):
+| $\mathcal B k_F^2$ | $T_{c,1}/\Omega_0$ | $T_{c,3}/\Omega_0$ | $T_{c,5}/\Omega_0$ | Leading $L$ |
+|---:|---:|---:|---:|---:|
+| 2.4 | 0.001373 | 0.000994 | — | 1 |
+| 2.5 | 0.000962 | 0.001141 | — | 3 |
+| 4.4 | — | 0.000329 | 0.000250 | 3 |
+| 4.5 | — | 0.000262 | 0.000274 | 5 |
 
-| $n$ | $n_e$ | $u_{\mathrm{out}}$ (meV) | $u_{\mathrm{surf}}/u_{\mathrm{bulk}}$ (meV) | $\overline{\mathcal{B}k^2}_{\mathrm{DOS}}$ | Topo | $\lambda_{m=0}$ | $\lambda_{m=+1}$ | Ratio | Winner |
-|---:|---:|---:|---:|---:|---|---:|---:|---:|---|
-| 12 | 0.9 | 112.5 | `24.5 / 3.5` | 1.23 | `single` | 0.212 | 1.178 | 0.180 | `m+1` |
-| 12 | 1.3 | 122.7 | `24.1 / 4.4` | 5.50 | `mixed_c1_p6` | 1.495 | 3.176 | 0.471 | `m+1` |
-| 12 | 1.7 | 132.3 | `23.4 / 5.3` | 15.77 | `single` | 0.166 | 0.160 | 1.036 | `m0`* |
-| 16 | 0.9 | 108.9 | `24.0 / 1.3` | 1.16 | `single` | 0.180 | 1.055 | 0.170 | `m+1` |
-| 16 | 1.3 | 120.2 | `23.3 / 2.0` | 9.37 | `mixed_c1_p6` | 0.648 | 1.583 | 0.409 | `m+1` |
-| 16 | 1.7 | 131.1 | `22.5 / 2.8` | 6.22 | `mixed_c3_p0` | 1.445 | 3.047 | 0.474 | `m+1` |
-| 20 | 0.9 | 105.0 | `23.7 / 0.4` | 1.12 | `single` | 0.166 | 1.011 | 0.164 | `m+1` |
-| 20 | 1.3 | 117.9 | `23.1 / 1.0` | 16.02 | `mixed_c1_p6` | 0.606 | 1.492 | 0.407 | `m+1` |
-| 20 | 1.7 | 130.0 | `22.1 / 1.6` | 10.28 | `mixed_c3_p0` | 0.705 | 1.645 | 0.429 | `m+1` |
-| 26 | 0.9 | 98.9 | `23.4 / -0.2` | 1.09 | `single` | 0.154 | 0.974 | 0.159 | `m+1` |
-| 26 | 1.3 | 114.2 | `22.8 / 0.3` | 1.53 | `mixed_c1_p4` | 0.236 | 1.047 | 0.226 | `m+1` |
-| 26 | 1.7 | 127.1 | `21.7 / 0.8` | 14.67 | `mixed_c3_p0` | 0.570 | 1.387 | 0.411 | `m+1` |
-| 32 | 0.9 | 92.4 | `23.2 / -0.4` | 1.13 | `single` | 0.161 | 0.969 | 0.166 | `m+1` |
-| 32 | 1.3 | 107.8 | `22.4 / -0.0` | 25.22 | `mixed_c1_p6` | 0.388 | 1.200 | 0.323 | `m+1` |
-| 32 | 1.7 | 122.0 | `21.5 / 0.3` | 19.65 | `mixed_c3_p0` | 0.544 | 1.301 | 0.418 | `m+1` |
+A dash denotes no crossing found down to $8\times10^{-5}\Omega_0$ in that ideal-model search. These benchmarks check the ideal solver. They cannot establish convergence on a warped contour. The auxiliary `fig_s1` and `chiral_check` records use the opposite valley, $\tau=+1$. The former contains only the $n=4$ single-loop case. We do not use those records as a quantitative validation of the thick-stack bands.
 
-*\*Flips to `m+1` dynamically (`r=0.924`) and in direct 2D-BZ (`m1=0.180 > m0=0.167`).*
+## 3. Numerical results
 
-### 3.4 Controlled Ablations (`exp2_ablations.json`, dynamic $T = 5\times 10^{-3}\Omega_0$, no $Z$)
+### 3.1 Static Hartree map at 50 mK
 
-| `(n, D, n_e)` | $\overline{\mathcal{B}k^2}$ (full / $\gamma_3=0$) | `Tr g/|Ω|` | `full+pb` | `full+nopb` | `full+LLL` | `γ3=0+Bloch` | `γ3=0+LLL` |
-|---|---:|---:|---|---|---|---|---|
-| `(4, 0.8, 0.52)` | `1.16 / 0.99` | 1.06 | `m1 (0.11)` | `m1 (0.11)` | `m1 (0.14)` | `m1 (0.11)` | `m1 (0.11)` |
-| `(6, 0.8, 0.80)` | `1.74 / 1.51` | 1.04 | `m1 (0.11)` | `m1 (0.14)` | `m1 (0.40)` | `m1 (0.13)` | `m1 (0.27)` |
-| `(8, 1.2, 0.50)` | `8.59 / 8.89` | 1.13 | `m1 (0.85)` | `m1 (0.94)` | `m1 (0.97)` | `m1 (0.94)` | **`m0 (1.03)`** |
-| `(9, 1.2, 0.70)` | `10.45 / 10.81` | 1.16 | `m0 (1.15)` | `m0 (1.08)` | `m0 (1.07)` | `m0 (1.03)` | `m0 (1.05)` |
-| `(11, 0.8, 1.30)` | `6.94 / 5.05` | 1.04 | `m1 (0.44)` | `m1 (0.52)` | `m1 (0.61)` | `m1 (0.40)` | **`m-1 (0.80)`** |
-| `(12, 0.8, 1.70)` | `15.74 / 4.16` | 1.08 | **`m1 (0.92)`** | **`m1 (0.98)`** | **`m0 (1.14)`** | **`m1 (0.34)`** | **`m0 (1.82)`** |
+`exp1_hartree_map.json` contains 77 points per layer count, 847 total. The field values are $0.2,0.4,0.6,0.8,1.0,1.2,1.5$, and the densities are $0.3,0.5,0.7,0.9,1.1,1.3,1.5,1.7,1.9,2.2,2.5$. For the Hartree iteration `nk=37`, $k_{\max}=0.88$ nm$^{-1}$. The contour extraction uses `nk_cart=161`, $k_{\max}=0.72$ nm$^{-1}$, `n_wedge=24`. Each centered loop has $3\,\texttt{n\_wedge}$ nodes. Accepted rows have a nonempty pair contour (`status=ok`), no semimetal flag and a converged Hartree residual $\max_l|\Delta u_l|<2\times10^{-6}$ eV. None of these rows has the second-conduction-band flag.
 
-### 3.5 Cross-Checks: Direct 2D-BZ, Finite-$\mathbf{Q}$, Parameter Sensitivity, Holes & RPA Coulomb
+The two rightmost columns count points by $\lambda_{\max}=\max_m\lambda_m$ in `pb_50mK`. **Every entry in both columns has $m=+1$ leading.** The peak in the preceding column is restricted to points where $m=0$ leads.
 
-- **Direct 2D-BZ Cooper-bubble (no `E_sym` linearization, `exp3_checks.json`):** Agrees on winner at `n=4 (m1)`, `n=6 (m1)`, `n=9 D=1.2 ne=0.7 (m0: 0.039)`, `n=11 (m1)`, and flips both marginal static `m0` wins `n=8 D=1.2 ne=0.5 (0.092, m1)` and `n=12 D=0.8 ne=1.7 (0.180, m1)` back to `m=+1`. (Magnitude differs because `2D-BZ` caps `M <= 650` points while `pfs` integrates the exact contour.)
-- **Finite-$\mathbf{Q}$ pair-momentum scan ($|\mathbf{Q}| \le 0.12\text{ nm}^{-1}$):** `best_Q / Q=0` ratio is `1.032` (`n=6`), `2.230` (`n=9, D=1.2, ne=0.7`: `0.054 -> 0.119`, still far below `1.0`), `1.107` (`n=11`), `1.138` (`n=12`).
-- **Hartree & SWMc sensitivity (`n=8 D=0.8 ne=1.5` and `n=10 D=0.8 ne=1.7`, 20 runs):** `m=+1` wins **19 / 20** runs across $\epsilon_r \in \{4,5,6\}$, `val_deg = 1 vs 4`, $\gamma_3 \times \{0.85, 1.15\}$, $\gamma_2 = 0$, $\gamma_4 \times \{0.85, 1.15\}$, and $\delta = 0$ (sole flip: `n=10, delta=0`, `m0=0.082` vs `m1=0.082`, ratio `1.004`).
-- **Hole-doping spot check (`n=7, 8, 10`, $V_z = 25\text{ meV}$, $n_h \in \{0.6, 1.0, 1.4, 1.8\}\times 10^{12}\text{ cm}^{-2}$):** $\overline{\mathcal{B}k^2} < 0$, so `m=-1` ($p_-$) wins `11 / 12` points (sole `m=0`: `n=8, nh=0.6`, `m0=0.158` vs `m-1=0.141`).
-- **Static & Dynamical RPA-screened Coulomb (`d_M = 30 nm`, $\epsilon_r = 5$, no $Z(\omega_n)$):**
+| $n$ | Accepted | Semimetal | Other exclusions | $m=0$ leads | Peak winning $\lambda_0$ | $\ge0.5$ | $\ge1$ |
+|---:|---:|---:|---:|---:|---:|---:|---:|
+| 4 | 77 | 0 | 0 | 9 | 0.0074 | 7 | 3 |
+| 5 | 77 | 0 | 0 | 0 | — | 13 | 4 |
+| 6 | 66 | 11 | 0 | 8 | 0.0159 | 16 | 7 |
+| 7 | 66 | 11 | 0 | 4 | 0.1123 | 17 | 10 |
+| 8 | 57 | 20 | 0 | 8 | 0.2258 | 18 | 10 |
+| 9 | 55 | 22 | 0 | 17 | 0.2214 | 17 | 7 |
+| 10 | 55 | 22 | 0 | 2 | 0.0869 | 15 | 8 |
+| 11 | 55 | 22 | 0 | 9 | 0.1317 | 14 | 9 |
+| 12 | 54 | 23 | 0 | 21 | 0.1927 | 14 | 8 |
+| 16 | 48 | 29 | 0 | 7 | 0.0893 | 13 | 8 |
+| 20 | 11 | 33 | 33 | 1 | 0.0459 | 9 | 5 |
 
-| `(n, D, n_e)` | $\overline{\mathcal{B}k^2}$ | `KL-stat` `(m0, m1, m-1)` | `KL-stat` win | `KL-dyn` ($\Lambda_c=25\text{ meV}$) `(m0, m1, m-1)` | `KL-dyn` win |
-|---|---:|---|---|---|---|
-| `(4, 0.8, 0.52)` | 1.16 | `(0.031, 0.000, 0.500)` | `m-1` | `(1.753, 2.740, 2.253)` | `m+1` |
-| `(6, 0.8, 0.80)` | 1.74 | `(0.123, 0.006, 1.290)` | `m-1` | `(4.120, 5.885, 4.482)` | `m+1` |
-| `(7, 1.0, 1.50)` | 0.76 | `(0.134, 1.119, 3.806)` | `m-1` | `(7.017, 19.753, 12.312)` | `m+1` |
-| `(8, 1.2, 0.50)` | 8.59 | `(0.263, 0.052, 0.481)` | `m-1` | `(1.016, 1.015, 1.014)` | `m0` (`0.1%`) |
-| `(9, 1.2, 0.70)` | 10.45 | `(0.155, 0.024, 0.248)` | `m-1` | `(0.505, 0.500, 0.501)` | `m0` (`1.0%`) |
-| `(11, 0.8, 1.30)` | 6.94 | `(0.093, 0.003, 1.653)` | `m-1` | `(7.377, 7.979, 6.416)` | `m+1` |
-| `(12, 0.8, 1.70)` | 15.74 | `(0.028, 0.001, 0.203)` | `m-1` | `(0.843, 0.764, 0.791)` | **`m0` (`L=3, w=3`)** |
+For $n=20$ the other exclusions are 31 rows with a contour but failed Hartree convergence and two failed rows with empty contours. The damped runs in section 3.3 are a separate sample. Hartree convergence here refers to the iteration residual on a specified grid. It does not bound the discretization error in a pairing eigenvalue.
 
-Additional `KL-dyn` checks at `(12, 0.8, 1.70)` using `hartree_damped` (`run_inf_clean.py`): `d_M=30nm, Lc=15meV`: `m0=0.503 > m-1=0.468 > m1=0.457` (`L=3, w=3`); `Lc=25meV`: `m0=0.840 > m-1=0.789 > m1=0.762` (vs `0.843` above from `hartree_qm_sc`, `0.3%` diff); `Lc=35meV`: `m0=1.114 > m-1=1.055 > m1=1.015`; `d_M=15nm, Lc=25meV`: `m0=0.720 > m-1=0.666 > m1=0.635`. Independent polarization-grid & temperature convergence (`verifier-2`, `#52`, `T=1.0 K, n_om=20`): `nk_pol=41/61/81` gives `Pi0=3.311/3.436/3.469`, `m0=0.893/0.888/0.891 (L=3,w=3)`, `r=1.059/1.060/1.059` (`n_om=28`: `m0=0.882, r=1.060`); at `T=2.0 K`, `nk_pol=41/81` gives `m0=0.966/0.963, r=1.055`.
+The largest $m=0$ win is at $(8,1.2,0.5)$, with six pair pockets and $\lambda_0=0.22584$ versus $\lambda_{+1}=0.22224$. Among points with $\lambda_0\ge0.5$ the largest ratio $\lambda_0/\max(\lambda_{+1},\lambda_{-1})$ is 0.6223 at $(10,0.8,1.3)$. Restricting the 401 points to `topo=single` leaves 171. Here $m=+1$ leads at 56/56 with $\lambda_{\max}\ge0.5$ and 20/20 with $\lambda_{\max}\ge1$. The largest of the 31 $m=0$ wins in that subset is 0.1668 at $(12,0.8,1.7)$.
 
----
+The linear-potential check (`exp1_linear_map.json`) uses $n=7,8,9,10,12,16$ for the thick sample, with adjacent-layer drops of 10, 20, 30 and 45 meV. Of 159 accepted rows, $m=+1$ leads at 41/41 with $\lambda_{\max}\ge0.5$ and 11/11 with $\lambda_{\max}\ge1$. The largest of the 30 $m=0$ wins is 0.2095.
 
-## 4. Convergence Tables (`n = 8, D = 0.8 V/nm, n_e = 1.30×10^{12} cm^{-2}`, `exp3_checks.json`)
+### 3.2 Frequency-dependent phonons
 
-| Parameter | Values tested | `m0` | `m1` | Ratio `m0/m1` |
-|---|---|---:|---:|---:|
-| `n_wedge` (`N_k = 3 n_wedge`) | `12 / 16 / 24 / 36 / 48` | `0.3930 / 0.3836 / 0.4079 / 0.3981 / 0.4001` | `0.7420 / 0.7253 / 0.7696 / 0.7515 / 0.7552` | `0.5296 / 0.5289 / 0.5300 / 0.5297 / 0.5298` |
-| `nk_cart` | `101 / 161 / 221` | `0.407921 / 0.407944 / 0.407950` | `0.769602 / 0.769643 / 0.769654` | `0.530042 / 0.530043 / 0.530043` |
-| `n_omega` (dyn, `T=5e-3 Ω0`) | `28 / 40 / 56 / 76` | `0.147512 / 0.147511 / 0.147510 / 0.147510` | `0.390412 / 0.390373 / 0.390360 / 0.390354` | `0.377838 / 0.377871 / 0.377883 / 0.377888` |
-| `cutoff_ratio` (`Λ/Ω0`) | `5.0 / 8.0 / 12.0 / 18.0` | `0.147510 / 0.147510 / 0.147510 / 0.147511` | `0.390358 / 0.390362 / 0.390364 / 0.390366` | `0.377884 / 0.377881 / 0.377879 / 0.377877` |
-| Hartree `(nk, k_max)` | `(35,0.88) / (45,0.88) / (61,0.88) / (45,1.05)` | `u_out`: `121.35 / 121.21 / 121.41 / 119.80 meV` | `gap`: `67.48 / 67.28 / 67.42 / 66.44 meV` | — |
+**Selection.** For each layer count we maximized the 50 mK static eigenvalue over the accepted $(D,n_e)$ points and the three channels. `audit.py` recalculates these 11 maxima from the map, then joins to `exp2_dynamic_results.json` by $(n,D,n_e)$. The labels `static_max_n*` describe this selection. No dynamic eigenvalue or $T_c$ entered it.
 
-*(Note: `n=20, D=1.0, n_e=2.2` in `exp1_hartree_map.json` was an Anderson overshoot giving spurious `bk2=-0.21`; damped Hartree gives `u_out=212.1 meV`, `bk2=5.00`, `m1=1.202 > m0=0.173`.)*
+**Fixed temperature.** The two triples are $(\mu_0,\mu_{+1},\mu_{-1})$ at $T_{\rm ref}=5\times10^{-3}\Omega_0$ and $g_0$, with the full Bloch pair factor and mismatch $\eta$. The dynamic calculation recomputes the Hartree background with `nk=49`, tolerance $10^{-6}$ eV, and uses `n_wedge=24`, reduced to 16 if the sector size exceeds 48. The positive-frequency grid contains 12 exact Matsubara frequencies and 32 or 20 quadrature nodes in the tail up to $6\Omega_0$. The static column gives $\lambda_{\max}$ at 50 mK first on the selection grid, then repeated on the dynamic Hartree and contour grids. The last two columns describe separate temperature searches for $m=+1$.
 
----
+| $n$ | $(D,n_e)$ | Static map / repeat | No $Z$ at $T_{\rm ref}$ | With $Z$ at $T_{\rm ref}$ | No-$Z$ search (K) | With-$Z$ search (K) |
+|---:|---:|---:|---|---|---:|---:|
+| 4 | (1.0, 0.3) | 2.491 / 2.530 | (0.151, 1.122, 0.528) | (0.045, 0.407, 0.174) | 1.524 | skipped |
+| 5 | (1.0, 0.7) | 6.473 / 5.378 | (0.270, 2.623, 1.258) | (0.042, 0.469, 0.191) | cap | skipped |
+| 6 | (1.0, 1.1) | 3.313 / 3.320 | (0.138, 1.410, 0.569) | (0.040, 0.501, 0.152) | 4.301 | none |
+| 7 | (1.0, 1.5) | 3.272 / 3.716 | (0.148, 1.543, 0.518) | (0.050, 0.576, 0.164) | 6.759 | none |
+| 8 | (1.0, 1.9) | 4.347 / 4.786 | (0.193, 1.963, 0.525) | (0.071, 0.731, 0.182) | cap | none |
+| 9 | (0.8, 1.1) | 2.517 / 2.582 | (0.169, 1.237, 0.128) | (0.140, 0.829, 0.094) | 16.778 | none |
+| 10 | (1.0, 2.2) | 2.767 / 2.782 | (0.100, 1.188, 0.250) | (0.057, 0.642, 0.127) | 4.026 | none |
+| 11 | (0.8, 1.3) | 11.122 / 1.328 | (0.237, 0.539, 0.072) | (0.202, 0.446, 0.064) | none | skipped |
+| 12 | (0.8, 1.3) | 7.145 / 4.283 | (0.574, 2.053, 0.262) | (0.379, 1.146, 0.159) | cap | 2.445 |
+| 16 | (0.8, 1.7) | 2.839 / 2.568 | (0.296, 1.161, 0.116) | (0.241, 0.792, 0.087) | cap | none |
+| 20 | (0.8, 1.9) | 1.662 / 1.992 | (0.256, 0.895, 0.090) | (0.216, 0.658, 0.074) | none | none |
 
-## 5. Sources Opened & Checked
+The largest entry in each dynamic triple is $\mu_{+1}$. The corresponding outer-loop harmonic diagnostic gives $L=+1$ and winding $+1$. Without $Z$, nine of the eleven exceed one at $T_{\rm ref}$. With $Z$, $\mu_{+1}=1.14593$ at $n=12$ and the other ten range from 0.40746 to 0.82941. This last statement concerns a single reduced temperature.
 
-- Chou, Zhu, Sau & Das Sarma, *Phys. Rev. Lett.* **137**, 026001 (2026), [`arXiv:2512.23790`](https://arxiv.org/abs/2512.23790) (LaTeX source `arXiv_update.tex`, `Fig4.pdf`, `S1.pdf` opened).
-- Ghazaryan, Holder, Berg & Serbyn, *Phys. Rev. B* **107**, 104502 (2023), [`arXiv:2211.02492`](https://arxiv.org/abs/2211.02492) (SWMc Hamiltonian & parameters opened).
-- Chou & Das Sarma, *Pairing from dynamical screening in a single-flavor metal with Berry curvature* (Dec 9, 2026), [`arXiv:2612.15749`](https://arxiv.org/abs/2612.15749) (LaTeX source opened: $n=4$ dynamical chirality reversal, no $n>6$).
-- Primeau, Zhang & Lin, *Quantum Geometry and Pair Breaking in Intra- and Intervalley Superconductivity of Rhombohedral Graphene* (Oct 10, 2026), [`arXiv:2610.14480`](https://arxiv.org/abs/2610.14480) (LaTeX source opened: $n=4$, Berry curvature / quantum metric & exact chiral-limit form factor).
-- Sourounis & Oppeneer, *Phonon-Mediated Superconductivity near Phase Boundaries in Rhombohedral Multilayer Graphene* (Oct 13, 2026), [`arXiv:2610.18286`](https://arxiv.org/abs/2610.18286) (LaTeX source opened: $s$-wave only, $n=3\text{--}6$).
-- Hua et al. (Jul 2026), [`arXiv:2607.06520`](https://arxiv.org/abs/2607.06520) (PDF extracted: R6G QM/QM′ SC quartet, $n=6$ only).
-- Thick-stack experimental abstracts opened: [`arXiv:2605.17890`](https://arxiv.org/abs/2605.17890) (R7G, half-metal), [`arXiv:2507.18598`](https://arxiv.org/abs/2507.18598) (R8G/hBN-R7G, dual-surface semimetal), [`arXiv:2511.17423`](https://arxiv.org/abs/2511.17423) (R~13G, unpolarized side of spin transition), [`arXiv:2611.31861`](https://arxiv.org/abs/2611.31861) (hBN-R17G, valley-imbalanced spin-polarized), [`arXiv:2611.23232`](https://arxiv.org/abs/2611.23232) (VHS CDW/PDW RG).
+**Static control.** The input coordinates are shared, but the grids differ. At $(11,0.8,1.3)$, the selection value 11.122 was obtained on a pair contour with a central loop and six pockets. On the dynamic Hartree grid the extracted pair contour has one loop. Repeating the *static* 50 mK calculation there gives 1.328. The no-$Z$ frequency calculation at $T_{\rm ref}$ gives 0.539. The difference from 11.122 thus cannot be ascribed to frequency dependence alone. All 11 fixed-temperature reruns use the $A_1$ gauge.
 
-## 6. Reproduce Commands
+**Temperature searches.** In the last two columns a number is a bisection estimate in kelvin. The searches use a $5.5\Omega_0$ cutoff and at most 40 positive frequency nodes. They are model diagnostics and the displayed digits do not imply physical precision.
 
-```bash
-cd submission/PC-013945
-OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 python3 -u validate_2512_23790.py
-OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 python3 -u run_exp1_map.py
-OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 python3 -u run_exp2_dynamic_and_ablation.py
-OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 python3 -u run_exp3_checks.py
-OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 python3 -u run_inf_clean.py
+- **none** means the solver found no $T_c$ down to $T_{\rm lo}=5\times10^{-4}\Omega_0$. The solver stores zero when the eigenvalue is below one at that endpoint. This endpoint test alone can miss a reentrant interval or a transition below the search range.
+- **cap** means the eigenvalue is still at least one at $T_{\rm hi}=0.25\Omega_0$. At $n=5,8,12,16$ the no-$Z$ values of $\mu_{+1}(T_{\rm hi})$ are 1.126, 1.341, 1.704 and 1.062, respectively (`verify_searches.py`). The solver returns the search limit in these cases and skips bisection.
+- **skipped** means no search was run (`null`). The driver requires a fixed-temperature maximum of at least 0.4 without $Z$ or 0.5 with $Z$ to run the respective search.
+
+For $n=11,20$, all three no-$Z$ channels were subcritical at the lower endpoint. The two $\Omega_0/k_B$ values are 94.982 and 99.507 K, giving search floors of 47.49 and 49.75 mK. Thus the floors are both about 50 mK. The fixed-temperature comparison is at ten times the corresponding floor.
+
+**Direct temperature check.** Since the search stops if the lower endpoint is subcritical, we evaluated all three channels without $Z$ at 18 temperatures per point spanning $0.0005\le T/\Omega_0\le0.25$, using the search settings. The leading eigenvalues at the lower endpoint were 0.5361 ($n=11$) and 0.8823 ($n=20$). Their largest sampled values were 0.6650 at $T/\Omega_0=0.15$ and 0.9382 at $0.03$, respectively. No sampled value reached one. This finite check does not exclude a crossing between samples. The grid and all eigenvalues are in `phonon_checks.json`, together with fresh evaluations of all 66 fixed-temperature eigenvalues in the table (11 points, three channels, two treatments of $Z$).
+
+**Additional five points.** We also ranked the thick-sample *static* $m=0$ wins by $\lambda_0$ and took the five largest. The triples below use the same $T_{\rm ref}$ and channel order as above.
+
+| $(n,D,n_e)$ | Static $\lambda_0$ | No $Z$ | With $Z$ | Leading $m$ in both |
+|---|---:|---|---|---:|
+| (8, 1.2, 0.5) | 0.2258 | (0.063, 0.074, 0.044) | (0.062, 0.072, 0.043) | +1 |
+| (9, 1.2, 0.3) | 0.2214 | (0.047, 0.046, 0.032) | (0.046, 0.045, 0.031) | 0 |
+| (9, 1.2, 0.7) | 0.2089 | (0.046, 0.040, 0.031) | (0.045, 0.039, 0.030) | 0 |
+| (12, 1.0, 0.5) | 0.1927 | (0.045, 0.055, 0.029) | (0.045, 0.053, 0.028) | +1 |
+| (12, 0.8, 1.7) | 0.1668 | (0.057, 0.062, 0.036) | (0.056, 0.060, 0.036) | +1 |
+
+The dynamic calculation favors $m=+1$ at three of these points. Both $n=9$ cases still favor $m=0$, with $\mu_0=0.04637,0.04463$ including $Z$. No temperature search ran for any of these five points. The `diag_n20_negbk2` diagnostic came from a row that failed the static Hartree convergence cut. It is excluded from both samples.
+
+### 3.3 Finite sequence with damped Hartree mixing
+
+`exp2_inf_clean.json` gives 15 separate static calculations at $D=0.8$, $g=g_0$, $T=50$ mK and `n_wedge=24`. They use `hartree_damped` with 18 radial nodes, 12 angles in the $C_3$ sector, $k_{\max}=0.85$ nm$^{-1}$, mixing 0.10 and residual below $2\times10^{-6}$ eV. The three energy differences in meV are $u_{\rm out}=u_0-u_{n-1}$, $u_{\rm surf}=u_0-u_1$ and $u_{\rm mid}=u_{n/2-1}-u_{n/2}$. The curvature column $b$ is defined in section 3.4.
+
+| $n$ | $n_e$ | $u_{\rm out}$ | $u_{\rm surf}$ | $u_{\rm mid}$ | $b$ | $\lambda_0$ | $\lambda_{+1}$ | $\lambda_{-1}$ |
+|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| 12 | 0.9 | 112.5 | 24.5 | 3.5 | 1.23 | 0.212 | 1.178 | 0.029 |
+| 12 | 1.3 | 122.7 | 24.1 | 4.4 | 5.50 | 1.495 | 3.176 | 0.668 |
+| 12 | 1.7 | 132.3 | 23.4 | 5.3 | 15.77 | 0.166 | 0.160 | 0.133 |
+| 16 | 0.9 | 108.9 | 24.0 | 1.3 | 1.16 | 0.180 | 1.055 | 0.023 |
+| 16 | 1.3 | 120.2 | 23.3 | 2.0 | 9.37 | 0.648 | 1.583 | 0.349 |
+| 16 | 1.7 | 131.1 | 22.5 | 2.8 | 6.22 | 1.445 | 3.047 | 0.583 |
+| 20 | 0.9 | 105.0 | 23.7 | 0.4 | 1.12 | 0.166 | 1.011 | 0.021 |
+| 20 | 1.3 | 117.9 | 23.1 | 1.0 | 16.02 | 0.606 | 1.492 | 0.330 |
+| 20 | 1.7 | 130.0 | 22.1 | 1.6 | 10.28 | 0.705 | 1.645 | 0.301 |
+| 26 | 0.9 | 98.9 | 23.4 | -0.2 | 1.09 | 0.154 | 0.974 | 0.019 |
+| 26 | 1.3 | 114.2 | 22.8 | 0.3 | 1.53 | 0.236 | 1.047 | 0.040 |
+| 26 | 1.7 | 127.1 | 21.7 | 0.8 | 14.67 | 0.570 | 1.387 | 0.240 |
+| 32 | 0.9 | 92.4 | 23.2 | -0.4 | 1.13 | 0.161 | 0.969 | 0.020 |
+| 32 | 1.3 | 107.8 | 22.4 | 0.0 | 25.22 | 0.388 | 1.200 | 0.174 |
+| 32 | 1.7 | 122.0 | 21.5 | 0.3 | 19.65 | 0.544 | 1.301 | 0.233 |
+
+Here $m=+1$ leads at 14/15, including $n=32,n_e=1.3$ despite $b=25.22$. The exception is the small $m=0$ lead at $n=12,n_e=1.7$. The $n=26,n_e=1.3$ row carries the contour flag `mixed_c1_p4`. The solver omits incomplete off-center groups that do not contain six symmetry partners, so this row warrants particular caution. The finite sequence does not justify extrapolation to an infinite stack.
+
+### 3.4 Curvature, form factors and pair breaking
+
+For the active band, $\mathcal B=-2\,\mathrm{Im}\,\mathcal Q_{xy}$ with $\mathcal Q$ the quantum geometric tensor computed from the velocity matrix elements. The diagnostic in the map is
+
+$$
+b=\overline{\mathcal B k^2}_{\rm DOS}
+ =\frac{\sum_i d_i\,\mathcal B(\mathbf k_i)|\mathbf k_i|^2}{\sum_i d_i}.
+$$
+
+The circular lowest-Landau-level (LLL) model has constant curvature. On a warped contour, equal $b$ need not give equal pair overlaps, velocity weights or mismatch $\eta_i$. The LLL control on the actual contour uses $\mathcal F=\exp[-B|\mathbf k-\mathbf k'|^2/2-iB(\mathbf k\times\mathbf k')_z]$ with $B=b/k_{\rm eq}^2$. For the static controls without pair breaking, the solver uses the bare weights $d_i$. These controls compare rankings only.
+
+| Static kernel | Leading counts $(+1,0,-1)$ for $b\ge2.5$ | Of these, one pair contour |
+|---|---:|---:|
+| Ideal LLL, bare | (113, 99, 92) | (34, 35, 37) |
+| Bloch, bare | (208, 65, 31) | (71, 28, 7) |
+| Bloch, 50 mK with mismatch | (216, 67, 21) | (72, 31, 3) |
+
+Each row compares the same 304 accepted $n>6$ points, including 106 with one pair contour. Separating the bare Bloch row avoids attributing the entire difference between the first and last rows to pair breaking.
+
+For frequency-dependent phonons, `exp2_ablations.json` compares kernels at $T=5\times10^{-3}\Omega_0$ without $Z$, using 36 frequency nodes. The entries are the leading $m$ followed by $R=\mu_0/\max(\mu_{+1},\mu_{-1})$ in parentheses. **Only the first kernel column includes $\eta$.** For the last two columns the code sets $\gamma_3=0$, holds the layer potentials fixed and recomputes the chemical potential at the target density.
+
+| $(n,D,n_e)$ | $b$ full / $\gamma_3=0$ | Bloch with $\eta$ | Bloch | LLL | $\gamma_3=0$, Bloch | $\gamma_3=0$, LLL |
+|---|---:|---:|---:|---:|---:|---:|
+| (4, 0.8, 0.52) | 1.16 / 0.99 | +1 (0.11) | +1 (0.11) | +1 (0.14) | +1 (0.11) | +1 (0.11) |
+| (6, 0.8, 0.8) | 1.74 / 1.51 | +1 (0.11) | +1 (0.14) | +1 (0.40) | +1 (0.13) | +1 (0.27) |
+| (8, 1.2, 0.5) | 8.59 / 8.89 | +1 (0.85) | +1 (0.94) | +1 (0.97) | +1 (0.94) | 0 (1.03) |
+| (9, 1.2, 0.7) | 10.45 / 10.81 | 0 (1.15) | 0 (1.08) | 0 (1.07) | 0 (1.03) | 0 (1.05) |
+| (11, 0.8, 1.3) | 6.94 / 5.05 | +1 (0.44) | +1 (0.52) | +1 (0.61) | +1 (0.40) | -1 (0.80) |
+| (12, 0.8, 1.7) | 15.74 / 4.16 | +1 (0.92) | +1 (0.98) | 0 (1.14) | +1 (0.34) | 0 (1.82) |
+
+At $(12,0.8,1.7)$ with $\gamma_3=0$ the same contour and $b=4.16$ give $R=1.82$ with the ideal overlap and $R=0.34$ with Bloch overlaps. With $\gamma_3$ restored, the two $\eta=0$ ratios are 1.14 and 0.98. The full Bloch calculation with mismatch gives 0.92. At $(9,1.2,0.7)$ the Bloch calculation retains $m=0$, but its eigenvalue falls from 0.263 without mismatch to 0.046 with mismatch. Even the separate $4g_0$ test there with $Z$ at $2\times10^{-3}\Omega_0$ gives $\mu_0=0.160$. These comparisons illustrate why a leading harmonic and a transition temperature must be evaluated separately.
+
+For context, in the ideal chiral surface-state ansatz with amplitudes proportional to $r^l e^{-i l\theta}$, $l=0,\ldots,n-1$, $r=v_0 k/\gamma_1$, the layer weights are $p_l=x^l/\sum_{j=0}^{n-1}x^j$ with $x=r^2$. The azimuthal Berry connection $i\langle u|\partial_\theta u\rangle$ is $\langle l\rangle$. Consequently $\mathcal B_n k^2=2x\partial_x\langle l\rangle=2\,\mathrm{Var}(l)$. For fixed $r<1$ the geometric distribution gives $2r^2/(1-r^2)^2$ as $n\to\infty$. At $r=1$ the uniform distribution gives $(n^2-1)/6$. This distinction concerns the ansatz (`chiral_analytic_bk2` in `swmc_model.py`). It supplies no transition criterion for the SWMc bands.
+
+### 3.5 Cross-checks and separate RPA Coulomb calculation
+
+**Phonon checks.** The direct 2D calculation (`exp3_checks.json`, `bz_crosscheck`) uses a Cartesian Cooper bubble at 50 mK and retains at most 650 opposite-momentum pairs. Its channel labels are harmonic diagnostics. At $(8,1.2,0.5)$ and $(12,0.8,1.7)$ the leader changes from $m=0$ on the static pair contour to $m=+1$ on the 2D grid, with 2D eigenvalues 0.092 and 0.180. At $(9,1.2,0.7)$, $m=0$ leads with 0.039. In a separate coarser finite-momentum scan up to $|\mathbf Q|=0.12$ nm$^{-1}$, the largest enhancement at the four tested points is at $(9,1.2,0.7)$, from 0.054 to 0.119. These truncated calculations test sensitivity to the contour approximation.
+
+The Hartree and hopping variations at $(8,0.8,1.5)$ and $(10,0.8,1.7)$ favor $m=+1$ in 19/20 trials. The exception is $\delta=0$ at $n=10$, with $\lambda_0=0.08221$ and $\lambda_{+1}=0.08186$. The linear-potential hole checks at $n=7,8,10$ favor $m=-1$ at 11/12 points. The sole $m=0$ lead has $\lambda_0=0.158$ at $n=8,n_h=0.6$ (`exp2_sensitivity_and_holes.json`).
+
+**Coulomb setup.** This is a separate pairing kernel, with no simultaneous phonon attraction. For gate distance $d_M$ and dielectric constant 5 the bare interaction is $V_q=2\pi[e^2/(4\pi\epsilon_0)]\tanh(qd_M)/(5q)$. In the positive-static-polarization convention the code uses
+
+$$
+W(\nu,\mathbf q)=\frac{V_q}{1+V_q\,\mathrm{Re}\,\Pi(\nu,\mathbf q)},\qquad K=-W\mathcal F .
+$$
+
+The active-band polarization uses `nk_pol=41`, a temperature floor of 1 K for the Fermi functions, and interpolation on 18 radii and six angles per $60^\circ$. In the dynamic calculation $W$ is tabulated at zero and 14 positive frequency transfers and interpolated linearly between nodes. The pairing sum uses 20 positive frequencies (six Matsubara plus 14 quadrature nodes). The Coulomb calculation omits normal-state $Z$ and vertex corrections. A positive leading eigenvalue of this kernel alone is insufficient evidence for a transition.
+
+**Experiment 3.** These single-grid comparisons use `hartree_qm_sc` with `nk=49` and $d_M=30$ nm. Static RPA uses 50 mK and 15 meV, dynamical RPA 0.10 K and 25 meV. Each triple is $(\lambda_0,\lambda_{+1},\lambda_{-1})$. The static leader is $m=-1$ in all seven cases. Small differences in the dynamic columns, particularly at $n=8,9$, are unresolved with respect to discretization.
+
+| $(n,D,n_e)$ | `n_wedge` | Static | Dynamical | Dynamic leader |
+|---|---:|---|---|---:|
+| (4, 0.8, 0.52) | 24 | (0.031, 0.000, 0.500) | (1.753, 2.740, 2.253) | +1 |
+| (6, 0.8, 0.8) | 24 | (0.123, 0.006, 1.290) | (4.120, 5.885, 4.482) | +1 |
+| (7, 1.0, 1.5) | 16 | (0.134, 1.119, 3.806) | (7.017, 19.753, 12.312) | +1 |
+| (8, 1.2, 0.5) | 24 | (0.263, 0.052, 0.481) | (1.016, 1.015, 1.014) | 0 |
+| (9, 1.2, 0.7) | 16 | (0.155, 0.024, 0.248) | (0.505, 0.500, 0.501) | 0 |
+| (11, 0.8, 1.3) | 24 | (0.093, 0.003, 1.653) | (7.377, 7.979, 6.416) | +1 |
+| (12, 0.8, 1.7) | 24 | (0.028, 0.001, 0.203) | (0.843, 0.764, 0.791) | 0 |
+
+**Cutoff comparison at one fixed contour grid.** For $(12,0.8,1.7)$, `run_coulomb_grid.py` also repeats the `run_inf_clean.py` calculation with the damped Hartree solution in section 3.3. All rows in the next table use **`n_wedge=24`, $N_k=72$, $T=0.10$ K**. The first three vary the cutoff and the associated frequency grids at fixed gate distance. The last changes gate distance. At the reference cutoff and gate distance, 0.840 here and 0.843 in experiment 3 use different Hartree backgrounds.
+
+| $d_M$ (nm) | $\Lambda_c$ (meV) | $\lambda_0$ | $\lambda_{+1}$ | $\lambda_{-1}$ |
+|---:|---:|---:|---:|---:|
+| 30 | 15 | 0.503 | 0.457 | 0.468 |
+| 30 | 25 | 0.840 | 0.762 | 0.789 |
+| 30 | 35 | 1.114 | 1.015 | 1.055 |
+| 15 | 25 | 0.720 | 0.635 | 0.666 |
+
+These are values on one numerical grid. The spread measures sensitivity to the cutoff at fixed contour resolution. At 25 meV and 30 nm the leading $m=0$ mode has dominant $L=+3$ and winding $+3$ in the outer-sublattice gauge on each of the five contour grids in section 4.1. This motivates an $f$-wave-like candidate for further testing.
+
+## 4. Numerical sensitivity and limits
+
+### 4.1 Coulomb contour resolution at $(12,0.8,1.7)$
+
+We reused the **same damped Hartree solution** throughout, with $d_M=30$ nm, $\epsilon_r=5$ in the interaction, $T=0.10$ K, $\Lambda_c=25$ meV, `nk_cart=161`, `nk_pol=41` and `n_omega=20`. We varied the number of points per $120^\circ$ sector of the single pair contour. The code regenerates the polarization interpolation domain from the maximum momentum transfer on each contour, using the same interpolation rule. The last column compares $m=0$ with its closest competitor. Data for both this test and the previous table are in `coulomb_grid.json`.
+
+| `n_wedge` | $N_k$ | $\lambda_0$ | $\lambda_{+1}$ | $\lambda_{-1}$ | $\lambda_0/\max(\lambda_{+1},\lambda_{-1})$ |
+|---:|---:|---:|---:|---:|---:|
+| 16 | 48 | 0.708064 | 0.638865 | 0.659497 | 1.07364 |
+| 24 | 72 | 0.839825 | 0.762149 | 0.788960 | 1.06447 |
+| 32 | 96 | 0.957679 | 0.874680 | 0.904448 | 1.05885 |
+| 48 | 144 | 1.054310 | 0.971492 | 1.003165 | 1.05098 |
+| 80 | 240 | 1.165158 | 1.081738 | 1.114532 | 1.04542 |
+
+The order $\lambda_0>\lambda_{-1}>\lambda_{+1}$ holds at all five resolutions. The relative lead decreases from 7.4% to 4.5%. **At fixed physical inputs, $\lambda_0$ is below one on the first three grids and above one on the last two.** Increasing `n_wedge` from 48 to 80 still changes it by 0.111. There is no extrapolation here. Convergence of a Hartree iteration, refinement of the polarization grid or a close channel ratio cannot settle this contour error. Neither the continuum ordering nor the sign of $\lambda_0-1$ in that limit follows from these data.
+
+**Holding the screening table fixed.** To isolate contour sampling, we set the polarization ranges once from the 80-point sector ($q_{\max}=1.028216$ nm$^{-1}$, $k_{\max}^{\rm pol}=0.68$ nm$^{-1}$). Each row below uses a common table across the two contour sizes. Starting from the first row, we change one setting at a time. The first three columns give the number of positive pairing frequencies, the linear size of the polarization integration grid and the number of transfer radii.
+
+| `n_omega` | `nk_pol` | `nq_r` | $\lambda_0$ at `n_wedge=24` | $\lambda_0$ at `n_wedge=80` |
+|---:|---:|---:|---:|---:|
+| 20 | 41 | 18 | 0.839821 | 1.165158 |
+| 28 | 41 | 18 | 0.799350 | 1.151506 |
+| 20 | 61 | 18 | 0.834551 | 1.156070 |
+| 20 | 41 | 35 | 0.874981 | 1.290436 |
+
+With the first row's settings, further contour refinement to 160 and 320 points per sector gives 1.266470 and 1.311534. The $m=0$ channel leads in all ten tests. The change from 24 to 80 persists with screening held fixed. Changing just the transfer radii from 18 to 35 at 80 changes $\lambda_0$ by 0.125. These sensitivities preclude interpreting the finer contour alone as evidence of joint convergence.
+
+For this control `run_screening_control.py` uses one representative of each six-point orbit on a $60^\circ$ arc and sums $K(\mathbf k,R^s\mathbf k')-K(\mathbf k,-R^s\mathbf k')$ with the $C_3$ phases. The two opposite points have opposite gap signs, canceling the factor of $1/2$ in the redundant representation. An iterative solver applies the frequency interpolation and momentum blocks separately. At the common 80-point setting in the first row all three eigenvalues agree with the original dense calculation within $10^{-10}$. The largest eigenpair residual in `screening_control.json` is below $10^{-9}$. These are checks of the discrete operator only.
+
+### 4.2 Phonon discretizations at $(8,0.8,1.3)$
+
+For comparison, `exp3_checks.json` records separate phonon checks at **another point** using `hartree_qm_sc` with `nk=61`. The first two rows use the static calculation at 50 mK. The last two are dynamic without $Z$ at $T=5\times10^{-3}\Omega_0$. This table tests neither the Coulomb kernel nor the other thicknesses.
+
+| Parameter | Values | $m=0$ | $m=+1$ |
+|---|---|---|---|
+| `n_wedge` | 12 / 16 / 24 / 36 / 48 | 0.3930 / 0.3836 / 0.4079 / 0.3981 / 0.4001 | 0.7420 / 0.7253 / 0.7696 / 0.7515 / 0.7552 |
+| `nk_cart` | 101 / 161 / 221 | 0.407921 / 0.407944 / 0.407950 | 0.769602 / 0.769643 / 0.769654 |
+| Frequency nodes | 28 / 40 / 56 / 76 | 0.147512 / 0.147511 / 0.147510 / 0.147510 | 0.390412 / 0.390373 / 0.390360 / 0.390354 |
+| $\Lambda/\Omega_0$ | 5 / 8 / 12 / 18 | 0.147510 / 0.147510 / 0.147510 / 0.147511 | 0.390358 / 0.390362 / 0.390364 / 0.390366 |
+
+### 4.3 What remains open
+
+The phonon map is a finite, static survey. Dynamic calculations cover selected points only. The Coulomb estimate depends on contour resolution and cutoff. Neither calculation includes exchange-induced band reshaping, competition with half-metallic, dual-surface or density-ordered phases, a combined Coulomb–phonon pairing equation, or vertex corrections. The calculations give no bound on the size of the omitted corrections. Whether a stable $n>6$ quarter metal actually develops an $m=0$ superconducting state, and whether Berry-curvature growth drives such a transition, remain open.
+
+## 5. References
+
+The ideal-model comparison and band parameters come from the sources identified in the problem and original submission.
+
+- Chou, Zhu, Sau and Das Sarma, [arXiv:2512.23790](https://arxiv.org/abs/2512.23790), circular phonon model and numerical benchmarks.
+- Ghazaryan, Holder, Berg and Serbyn, [arXiv:2211.02492](https://arxiv.org/abs/2211.02492), continuum Hamiltonian and SWMc parameters.
+
+The original submission also cites [Chou and Das Sarma](https://arxiv.org/abs/2612.15749) for dynamical screening, [Primeau, Zhang and Lin](https://arxiv.org/abs/2610.14480) for geometry and pair breaking, and [Sourounis and Oppeneer](https://arxiv.org/abs/2610.18286) for phonon pairing near phase boundaries. All numerical comparisons reported here use the code and data included with this submission.
+
+## 6. Reproduction
+
+Run from the folder containing `solution.md`. The quick audit uses only the Python standard library. It recomputes the static winners and point selection without relying on the labels in the dynamic file.
+
+```sh
+python3 audit.py --maps-only
+python3 audit.py
 ```
 
-Outputs stored in `submission/PC-013945/`: `validation_2512_23790.json`, `exp1_hartree_map.json`, `exp1_linear_map.json`, `exp2_dynamic_results.json`, `exp2_ablations.json`, `exp2_inf_limit.json`, `exp2_inf_clean.json`, `exp2_sensitivity_and_holes.json`, `exp3_checks.json`.
+For a fresh numerical calculation use Python 3.10, NumPy, SciPy, Matplotlib and ContourPy. See `requirements.txt` for the tested versions. The first two scripts write `phonon_checks.json` and `coulomb_grid.json`. The next two use the saved Hartree backgrounds in `coulomb_grid.json` to generate `screening_control.json` and `pocket_check.json`. The pocket check also recomputes the phonon background.
+
+```sh
+export OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1
+python3 run_phonon_checks.py
+python3 run_coulomb_grid.py
+python3 run_screening_control.py
+python3 run_pocket_check.py
+python3 audit.py
+python3 plot_review.py
+```
+
+An optional `python3 verify_searches.py` checks the original point-selection routine and reruns all 19 temperature searches at the 11 static maxima, comparing all three channels. The plot command reads the two sets of measured values and regenerates `review.png`. To rebuild the original experiments as well, run the following sequence **before** the focused scripts. The full scans are much more costly than the audit. Scripts replace the corresponding JSON files.
+
+```sh
+export OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1
+python3 validate_2512_23790.py
+python3 run_exp1_map.py
+python3 run_exp2_dynamic_and_ablation.py
+python3 run_exp3_checks.py
+python3 run_inf_clean.py
+```
+
+The map and ablation files use `null` for a ratio when the larger of the two $p$-channel eigenvalues is at most $10^{-15}$. The earlier exploratory `exp2_inf_limit.json` includes unstable iterates. Section 3.3 uses the separate damped sequence in `exp2_inf_clean.json`. The independent contour scan saves the additional cutoff results that `run_inf_clean.py` prints.
+

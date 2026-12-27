@@ -107,7 +107,8 @@ def run_point(n: int, ne: float, u_layers: np.ndarray, mu: float, meta: dict) ->
         "m0": s_lll["m0"]["lambda"],
         "m1": s_lll["m1"]["lambda"],
         "m-1": s_lll["m-1"]["lambda"],
-        "ratio": s_lll["ratio_m0_over_p"],
+        # The solver flags denominators at or below 1e-15 as numerically zero.
+        "ratio": s_lll["ratio_m0_over_p"] if np.isfinite(s_lll["ratio_m0_over_p"]) else None,
         "winner_m": s_lll["winner_m"],
     }
     return row
@@ -125,12 +126,12 @@ def main():
         tn = time.time()
         m0_wins_bare = 0
         m0_wins_pb = 0
-        m0_wins_pb_sc = 0
+        m0_wins_pb_ge1 = 0
         m0_wins_lll = 0
         n_ok = 0
         n_semi = 0
         best_ratio_pb = (0.0, None)
-        best_sc = (0.0, None)
+        static_max = (0.0, None)
         for d in ds:
             u_prev = None
             for ne in nes:
@@ -161,27 +162,28 @@ def main():
                     continue
                 r = run_point(n, ne, h["u"], h["mu"], meta)
                 rows_h.append(r)
-                if r.get("status") == "ok":
+                # Keep failed iterates for diagnosis, but exclude them from the statistics.
+                if r.get("status") == "ok" and r["h_conv"]:
                     n_ok += 1
                     if r["bare"]["winner_m"] == 0:
                         m0_wins_bare += 1
                     if r["pb_50mK"]["winner_m"] == 0:
                         m0_wins_pb += 1
                         if r["pb_50mK"]["m0"] >= 1.0:
-                            m0_wins_pb_sc += 1
+                            m0_wins_pb_ge1 += 1
                     if r["ideal_lll_bare"]["winner_m"] == 0:
                         m0_wins_lll += 1
                     if r["pb_50mK"]["ratio"] > best_ratio_pb[0]:
                         best_ratio_pb = (r["pb_50mK"]["ratio"], (d, ne, r["bk2_dos"], r["pb_50mK"]["m0"], r["pb_50mK"]["m1"], r["pb_50mK"]["m-1"]))
                     lmax = max(r["pb_50mK"]["m0"], r["pb_50mK"]["m1"], r["pb_50mK"]["m-1"])
-                    if lmax > best_sc[0]:
-                        best_sc = (lmax, (d, ne, r["bk2_dos"], r["pb_50mK"]["winner_m"], r["topo"]))
+                    if lmax > static_max[0]:
+                        static_max = (lmax, (d, ne, r["bk2_dos"], r["pb_50mK"]["winner_m"], r["topo"]))
         print(f"  n={n:2d} ({time.time()-tn:5.1f}s): ok={n_ok:2d}, semi={n_semi:2d} | "
-              f"m0_wins(bare={m0_wins_bare:2d}, pb50={m0_wins_pb:2d}, pb50>=1={m0_wins_pb_sc:2d}, LLL={m0_wins_lll:2d}) | "
-              f"max_ratio_pb={best_ratio_pb[0]:.3f}@{best_ratio_pb[1]} | max_lam={best_sc[0]:.2f}@{best_sc[1]}")
+              f"m0_wins(bare={m0_wins_bare:2d}, pb50={m0_wins_pb:2d}, pb50>=1={m0_wins_pb_ge1:2d}, LLL={m0_wins_lll:2d}) | "
+              f"max_ratio_pb={best_ratio_pb[0]:.3f}@{best_ratio_pb[1]} | max_lam={static_max[0]:.2f}@{static_max[1]}")
 
     with open("exp1_hartree_map.json", "w") as f:
-        json.dump(rows_h, f)
+        json.dump(rows_h, f, allow_nan=False)
 
     print(f"\n=== Exp 1b: Bare linear V_z scan (robustness vs Hartree) ===")
     rows_lin = []
@@ -222,7 +224,7 @@ def main():
         print(f"  [lin] n={n:2d}: ok={n_ok:2d} | m0_wins(bare={m0_b:2d}, pb50={m0_p:2d}, pb50>=1={m0_ps:2d}, LLL={m0_l:2d}) | max_ratio={best_r[0]:.3f}@{best_r[1]}")
 
     with open("exp1_linear_map.json", "w") as f:
-        json.dump(rows_lin, f)
+        json.dump(rows_lin, f, allow_nan=False)
     print(f"\nExp 1 done in {time.time()-t0:.1f}s. Saved exp1_hartree_map.json and exp1_linear_map.json")
 
 

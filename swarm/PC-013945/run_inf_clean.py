@@ -1,5 +1,6 @@
-"""Clean damped-Hartree n -> infinity surface-state sequence (n = 12, 16, 20, 26, 32)
-plus n=12 KL-dyn sensitivity check and n=20 D=1.0 ne=2.2 diagnostic.
+"""Finite damped-Hartree surface-state sequence (n = 12, 16, 20, 26, 32)
+plus a printed n=12 dynamical RPA sensitivity check at n_wedge=24.
+See run_coulomb_grid.py for the saved cutoff, gate and contour checks.
 Produces exp2_inf_clean.json (eliminating the Anderson overshoot at n=26 in exp2_inf_limit.json).
 """
 from __future__ import annotations

@@ -1,17 +1,9 @@
 """C3-projected realistic linearized gap equation (LGE) solver for rhombohedral n-layer graphene.
 
-Supports:
-  1. Exact C3 symmetry operator U_R verification (and unambiguous pair irrep labeling via
-     the smooth dominant-outer-sublattice gauge).
-  2. Exact symmetrized pair Fermi-surface extraction E_sym(k) = 0.5*(E(k)+E(-k)) = mu
-     (handles single, flower/clover, annular, and 6-pocket pair FS topologies with exact
-     C3 and inversion k <-> -k pairing!).
-  3. Static acoustic-phonon LGE (both eta=0 and exact trigonal-warping pair-breaking eta(k)).
-  4. Full Matsubara frequency-dependent acoustic-phonon LGE (with exact Bloch form factors,
-     trigonal-warping pair breaking eta(k), and optional normal-state Z(k, omega_n)).
-  5. Direct 2D BZ shell static LGE cross-check (no pair-FS linearization).
-  6. Finite-Q pair-momentum LGE scan.
-  7. Static & dynamical RPA-screened Coulomb (Kohn-Luttinger) LGE with full Bloch form factors.
+The pair contour uses exact threefold orbits and inversion on a finite
+quadrature. The solvers compare three odd-parity channels for static or
+frequency-dependent phonons and RPA-screened Coulomb interactions. The
+direct 2D and finite-Q checks are in direct_2d_lge.py.
 """
 from __future__ import annotations
 
@@ -61,16 +53,12 @@ def extract_pair_fs_c6(
     params: SWMcParams = SWMcParams(),
     band_idx: int | None = None,
 ) -> dict:
-    """Extract the exact C6-symmetric pair Fermi surface:
-        E_sym(k) = 0.5 * (E(k) + E(-k)) = mu
-    with exact C3 orbit structure (3 * n_wedge points per loop) and exact k <-> -k pairing.
+    """Sample the C6-symmetric pair contour (E(k)+E(-k))/2=mu.
 
-    Returns dict with:
-      topo, n_loops, kx, ky (shape (N_k,)), ds, v_sym, dw (eV^-1 nm^-2),
-      eta (eV, = 0.5*(E(k) - E(-k))), u (smooth gauge), u_minus (at -k),
-      geom_p (at +k), geom_m (at -k), pair_map_inv (index of -k),
-      c3_shift (points per C3 sector), phi_B_outer, loop_ids,
-      dos_pair, dos_real (summed over E(k)=mu), bk2_pair_mean, bk2_pair_dos, etc.
+    A centered loop uses 3*n_wedge nodes. Inversion is represented by
+    inv_idx and a 120-degree rotation shifts an index by M_sec. For
+    off-center contours only groups of six symmetry partners are kept.
+    The stored topology describes the symmetrized dispersion.
     """
     assert n_wedge % 2 == 0, "n_wedge must be even so -k lands exactly on the mesh"
     if band_idx is None:
@@ -143,29 +131,9 @@ def extract_pair_fs_c6(
     sec0_kx, sec0_ky, sec0_ds, sec0_loop = [], [], [], []
     sec_inv_map = []  # map (s=0, a) -> (s_inv, b) such that -k_{0,a} = k_{s_inv, b}
 
-    # For centered loops: take the wedge theta in [0, pi/3), resample uniformly by arc length
-    # into nw2 = n_wedge // 2 points, then build theta in [0, pi/3), [pi/3, 2pi/3) by rotating
-    # the [0, pi/3) wedge by +pi (inversion) and -2pi/3? Wait:
-    #   theta in [0, pi/3) -> +pi gives [4pi/3, 5pi/3) -> rotate by +2pi/3 gives [0, pi/3)? NO:
-    #   [4pi/3, 5pi/3) rotated by -2pi/3 gives [2pi/3, pi), rotated by +2pi/3 gives [0, pi/3)?
-    #   Wait: 4pi/3 + 2pi/3 = 2pi = 0!
-    #   CHECK: E_sym(k) is C6-symmetric (invariant under R_{pi/3})!
-    #   So rotating [0, pi/3) by +pi/3 lands in [pi/3, 2pi/3), by +2pi/3 in [2pi/3, pi), ..., by +5pi/3 in [5pi/3, 2pi)!
-    #   Let's check! Is E_sym(k) = 0.5*(E(k)+E(-k)) EXACTLY invariant under R_{pi/3}?
-    #   YES!! Because R_{pi/3} = -R_{-2pi/3} = I * R_{2pi/3}^2!
-    #   So E_sym(R_{pi/3} k) = 0.5*(E(-R^2 k) + E(R^2 k)) = 0.5*(E(-k) + E(k)) = E_sym(k)!!
-    #   WHAT A GORGEOUS SYMMETRY!
-    #   So for ANY centered loop:
-    #     - Wedge [0, pi/3): sample nw2 = n_wedge // 2 points uniformly in arc-length (from 0 to pi/3).
-    #     - Wedge [pi/3, 2pi/3): rotate [0, pi/3) by +pi (then +2pi/3, i.e., +5pi/3 = -pi/3? Wait:
-    #       theta + pi = theta + 2pi/3 + pi/3. So the exact C6 orbit of theta_a in [0, pi/3) is:
-    #       sector 0 (0..2pi/3): {theta_a, theta_a + pi/3}
-    #       sector 1 (2pi/3..4pi/3): R_{2pi/3} {theta_a, theta_a + pi/3}
-    #       sector 2 (4pi/3..2pi):   R_{4pi/3} {theta_a, theta_a + pi/3}
-    #       CHECK INVERSION I(theta) = theta + pi:
-    #       theta_a + pi = (theta_a + pi/3) + 2pi/3 = R_{2pi/3} (theta_a + pi/3)!
-    #       (theta_a + pi/3) + pi = theta_a + 4pi/3 = R_{4pi/3} (theta_a)!
-    #       EXACT, EVEN FOR ARBITRARILY FOLDED / CLOVER / FLOWER LOOPS!!
+    # R_(pi/3) = inversion * R_(-2pi/3) preserves E_sym. Resample half
+    # of sector 0 by arc length, then generate its pi/3 partner. For the
+    # two halves, inversion shifts sectors by one and two, respectively.
     nw2 = n_wedge // 2
 
     def resample_centered_loop(seg: np.ndarray, lid: int):
@@ -230,8 +198,7 @@ def extract_pair_fs_c6(
         pts_b = np.column_stack([c60 * pts_a[:, 0] - s60 * pts_a[:, 1], s60 * pts_a[:, 0] + c60 * pts_a[:, 1]])
         ds_val = np.full(nw2, L_arc / nw2, dtype=np.float64)
         # Combine into sector 0: [pts_a (0..nw2-1), pts_b (nw2..2*nw2-1)]
-        # Verify ds precisely using finite differences on full periodic loop
-        # (recompute arc lengths on the exact refined nw2*6 loop)
+        # Equal arc weights from the interpolated wedge, before Newton refinement.
         pts_sec0 = np.vstack([pts_a, pts_b])
         ds_sec0 = np.concatenate([ds_val, ds_val])
         # Build exact inverse map inside sector indexing (s, idx_in_sec):
@@ -385,12 +352,7 @@ def extract_pair_fs_c6(
     u_c3[M_sec:2 * M_sec] = (U_R @ u0.T).T
     u_c3[2 * M_sec:] = (U_R @ u_c3[M_sec:2 * M_sec].T).T
 
-    # Check that u_c3 are exact eigenstates of H(k) at sectors 1, 2!
-    # Compute C3-covariant phase shift of dom_sub for unambiguous irrep relabeling:
-    # For A_1 (dom_sub=0), U_R[0,0] = 1 -> pair phase shift = 1 (m_smooth == m_c3).
-    # For B_n (dom_sub=2n-1), U_R[2n-1,2n-1] = exp(i tau n 2pi/3) -> pair phase shift = exp(i tau 2n 2pi/3)!
-    # m_smooth = (m_c3 - tau * 2 * n) mod 3 (check sign explicitly below!).
-    # Better: directly construct smooth outer-layer gauge u_smooth if dom_min > 1e-3!
+    # In the smooth gauge the selected outer component has fixed phase.
     if dom_min > 1e-3:
         u_smooth = u_raw.copy()
         ph_all = u_smooth[:, dom_sub] / np.abs(u_smooth[:, dom_sub])
@@ -400,17 +362,12 @@ def extract_pair_fs_c6(
         u_smooth = u_c3.copy()
         gauge_mode = "c3_raw"
 
-    # Note: for centered loops check that u_smooth is exact C3-covariant up to scalar!
-    # Compute |<u_c3(k)|u_smooth(k)>| = 1 identically.
     ov_c3_s = np.sum(np.conj(u_c3) * u_smooth, axis=1)
-    # Check ratio ov_c3_s[R k] / ov_c3_s[k] -> constant scalar = U_R[dom_sub, dom_sub]!
+    # The outer component's rotation phase sets the band-gauge convention.
     c3_dom_phase = float(np.round(np.angle(U_R[dom_sub, dom_sub]) / (2.0 * np.pi / 3.0)))
-    # In smooth gauge: Delta_smooth(k) = ov_c3_s(k) * ov_c3_s(-k) * Delta_c3(k)
-    # Check: Delta ~ <u_k | <u_{-k} | pair> -> replacing u_k -> e^{i alpha_k} u_k multiplies Delta by e^{-i(alpha_k + alpha_{-k})}
-    # Here u_smooth = ov_c3_s^* * u_c3 => alpha_k = -angle(ov_c3_s) => Delta_smooth = ov_c3_s * ov_c3_s[-k] * Delta_c3!
-    # Verify C3 shift: u_smooth(R k) = U_R[d,d]^* U_R u_smooth(k), so:
-    # Delta_smooth(R k) = U_R[d,d]^2 * exp(i 2pi m_c3 / 3) * Delta_smooth(k).
-    # We'll directly read m_smooth from u_smooth when dom_min > 1e-3 (NO ambiguity!).
+    # If the reference orbital has rotation phase rho, the scalar gap in
+    # this gauge acquires rho^2 in addition to the covariant pair phase.
+    # For A1 rho=1, while for B_n rho=exp(i*tau*n*2pi/3).
     if len(centered) == 1 and not off_origin:
         topo = "single"
     elif len(centered) == 2 and not off_origin:
@@ -423,7 +380,7 @@ def extract_pair_fs_c6(
     k_mag = np.hypot(kx, ky)
     bk2 = gp["omega_xy"] * (k_mag ** 2)
     tr_g_ratio = gp["tr_g"] / np.maximum(np.abs(gp["omega_xy"]), 1e-12)
-    # Also compute exact real-FS DOS (using contour area/weights at E(k)=mu) for comparison
+    # Unsymmetrized speed evaluated on the pair contour.
     v_real = np.sqrt(gp["vx"] ** 2 + gp["vy"] ** 2)
     kF_eq = float(np.sqrt(np.mean(k_mag ** 2)))
 
@@ -532,12 +489,9 @@ def decompose_harmonics(pfs: dict, vec_full: np.ndarray, L_list=(-9, -7, -5, -3,
 
 
 def build_c3_static_kernel(pfs: dict, g_ev_nm2: float, mode: str = "bloch", bk2_ideal: float | None = None) -> dict:
-    """Build exact C3-decomposed static phonon BCS kernel K(k, k') = g * F_{k,k'} * F_{-k,-k'}.
+    """Antisymmetrize the static kernel and project to the three C3 sectors.
 
-    Uses pfs['u'] (smooth outer-layer gauge whenever dom_min > 1e-3, guaranteeing unambiguous
-    m = 0, +1, -1 irrep labels!).
-    Returns K_m (m in {0, 1, -1}) on the full sector-0 (size M_sec x M_sec) with antisymmetrization
-    projected to odd parity!
+    The labels refer to the scalar gap in the band gauge stored in pfs.
     """
     u = pfs["u"]
     N_k = pfs["N_k"]
@@ -557,9 +511,7 @@ def build_c3_static_kernel(pfs: dict, g_ev_nm2: float, mode: str = "bloch", bk2_
         dy = pfs["ky"][:, None] - pfs["ky"][None, :]
         q2 = dx * dx + dy * dy
         cross = pfs["kx"][:, None] * pfs["ky"][None, :] - pfs["ky"][:, None] * pfs["kx"][None, :]
-        # Sign matched to validate_2512_23790: <u_k|u_k'><u_{-k}|u_{-k'}> ~ exp(-B q^2/2 - i B k x k')
-        # Wait: check sign! Earlier we had k=(1,0), k'=(cos t, sin t), k x k' = +sin t = -sin(theta_k - theta_k')!
-        # So exp(-i B (k x k')) = exp(+i B kF^2 sin(theta_k - theta_k')) -> favors L = +1, +3!
+        # For a circle, -B(k x k')_z = B*k_F^2*sin(theta_k - theta_k').
         K = g_ev_nm2 * np.exp(-0.5 * B * q2 - 1j * B * cross)
     elif mode == "ideal_lll_projected":
         # Circular-angle ideal form factor exp(-bk2 + bk2 exp(i (theta_k - theta_k')))
@@ -658,23 +610,16 @@ def solve_dynamic_c3_phonon_lge(
     bk2_ideal: float | None = None,
     use_freq_compression: bool = False,
 ) -> dict:
-    """Solve the full Matsubara frequency-dependent C3-projected phonon LGE on the realistic FS!
+    """Frequency-dependent C3-projected phonon LGE on the pair contour.
 
-    Returns critical coupling multiplier alpha_c (equivalently lambda_eff = 1/alpha_c, i.e.,
-    the factor by which g must be multiplied to reach T_c = T; SC exists at T iff g_ratio = 1/alpha_c >= 1,
-    i.e., mu_max >= 1!).
+    The largest mu ranks the channels at the specified temperature. The
+    linearized instability criterion is mu=1. With Z fixed, alpha_c=1/mu
+    rescales the pairing kernel. Varying g also changes Z when it is included.
 
-    For even-frequency pairing Delta(-omega_n) = +Delta(omega_n) and odd-parity Delta(-k) = -Delta(k):
-      Delta(k, w_i) = T * sum_{w_j > 0} sum_{k'} [V(w_i - w_j; k, k') + V(w_i + w_j; k, k')]_anti
-                      * Re[pi / (Z(k', w_j)*w_j + i*eta(k'))] * dw_{k'} * Delta(k', w_j)
-    NOTE on Z(k, omega_n):
-      Normal-state acoustic-phonon self-energy (Migdal approximation, on pair FS):
-        i w_n (1 - Z(k, w_n)) = -i * T * sum_{w_j, k'} V(w_n - w_j, k - k') |F_{k,k'}|^2
-                                * dw_{k'} * pi * sgn(w_j) * w_j / (w_j^2 + eta(k')^2)
-      Wait: exact sign check! Z(k, w_n) = 1 + (T / w_n) * sum_{w_j > 0, k'} [V(w_n-w_j) - V(w_n+w_j)] |F_{k,k'}|^2 * dw_{k'} * pi * w_j / (w_j^2 + eta_{k'}^2) >= 1!
-      Check at eta=0, circular B=0, w_n = pi T: V(0) - V(2 pi T) > 0, so Z = 1 + lambda_0 > 1!
-      (Recall standard Eliashberg: Z(w_n) = 1 + (pi T / w_n) sum_{w_j} lambda(w_n - w_j) sgn(w_j)!)
-      100% exact!
+    The even-frequency, odd-parity kernel uses the antisymmetrized sum of
+    V(w_i-w_j) and V(w_i+w_j) including the pair form factor. The pair weight
+    contains Re[pi/(Z_j w_j + i eta)]. The normal-state approximation for Z
+    uses the difference of the two interactions, as given in the code below.
     """
     kF_eq = pfs["kF_eq"]
     omega0_ev = np.sqrt(2.0) * HBAR_VS * 1e-3 * kF_eq  # eV
@@ -688,7 +633,7 @@ def solve_dynamic_c3_phonon_lge(
         grid_kind = f"exact_N{2 * n_pos_exact}"
     else:
         # Hybrid quadrature: keep first n_low exact Matsubara frequencies + Gauss-Legendre in log(omega)
-        # up to cutoff_ratio * omega0_ev! Very accurate for smooth/slowly varying tails and low T!
+        # for the tail up to cutoff_ratio * omega0_ev.
         n_low = min(12, n_pos_exact)
         w_low = (2.0 * np.arange(n_low, dtype=np.float64) + 1.0) * np.pi * T_ev
         wt_low = np.full(n_low, T_ev, dtype=np.float64)
@@ -741,7 +686,7 @@ def solve_dynamic_c3_phonon_lge(
     # Compute optional normal-state quasiparticle renormalization Z(k, w_n) on sector 0 (C3 symmetric!)
     if include_Z:
         Z = np.ones((M_sec, Nw), dtype=np.float64)
-        # Exact Migdal normal-state acoustic-phonon self-energy:
+        # Normal-state Migdal approximation for the acoustic self-energy:
         #   Z(k, wi) = 1 + (pi/wi) * sum_{wj>0, k'} wt_w[j] * [V(wi-wj,q) - V(wi+wj,q)] * |F|^2 * dw_{k'}
         # Note: int dxi 1/(i wj - xi) = -i pi sgn(wj), dimensionless (independent of eta after shifting xi)!
         dw_pz = dw[:, None] * (np.pi * wt_w[None, :])  # (N_k, Nw)
@@ -771,13 +716,7 @@ def solve_dynamic_c3_phonon_lge(
     P_sec = (np.pi * Zw) / (Zw * Zw + eta[:M_sec, None] ** 2) * dw[:M_sec, None] * wt_w[None, :]
     sqrt_P = np.sqrt(np.maximum(P_sec, 0.0))  # (M_sec, Nw)
 
-    # Precompute antisymmetrized phonon interaction for each pair of frequencies (i, j)
-    # Wait: even faster! Build the 3 C3 blocks directly as Hermitian matrices of size (M_sec * Nw) x (M_sec * Nw)!
-    # Notice: for (M_sec=24, Nw=60), matrix size is only 1440 x 1440 (~32 MB)! eigh or eigsh takes <0.5 s!
-    # Actually we only need to compute V_sum(i, j; a, b_full) = [V(wi-wj) + V(wi+wj)] * FF[a, b_full]
-    # Note that V_m(wi, wj; a, b) = sum_s exp(i 2pi m s / 3) * 0.5 * (V_full[a, s*M+b] - V_full[a, inv[s*M+b]])
-    # Let's index inv[s*M+b] = (s_b * M + b_inv) -> just evaluate V_full_anti directly!
-    # Factor out FF_anti? Wait: V(nu, q) depends on q = k_a - k_b, so V(nu, k_a - k_b) * FF[a,b] minus V(nu, k_a + k_b) * FF[a,-b]!
+    # Odd projection uses both V(k-k')F(k,k') and V(k+k')F(k,-k').
     inv_pos = inv  # for full N_k indices
     wq2_inv = wq2[:, inv_pos]
     FF_inv = FF[:, inv_pos]
@@ -796,23 +735,18 @@ def solve_dynamic_c3_phonon_lge(
         "use_pair_breaking": use_pair_breaking,
     }
 
-    # Build distinct matrices for m = 0, +1, -1 simultaneously using (M_sec, Nw, M_sec, Nw) -> fast matvec or dense if <= 1800!
+    # Each sector matrix acts on M_sec * Nw momentum-frequency pairs.
     D = M_sec * Nw
     use_dense = (D <= 1000)
 
-    # Precompute unique frequency differences/sums? For general hybrid grid just loop over (i <= j) using symmetry!
-    # Notice V(wi-wj) + V(wi+wj) is symmetric in (i, j) AND Hermiticity holds: K_m[a,i; b,j]^* = K_m[b,j; a,i]!
-    # Vectorize across (a, b) for each (i, j) block!
-    # Wait: even cleaner: compute V(nu) tensor ONLY for needed C3 blocks using a small helper.
+    # Assemble only the upper frequency triangle, then use Hermiticity.
     ph_m = {m: np.array([np.exp(1j * (2.0 * np.pi / 3.0) * m * s) for s in range(3)], dtype=np.complex128) for m in (0, 1, -1)}
 
     # Precompute FF_m coefficients? No, wq2 depends on s! Compute block (i, j) of size (M_sec, M_sec) directly.
     def c3_blocks_for_nu(nu_m: float, nu_p: float) -> dict[int, np.ndarray]:
         dm2 = nu_m * nu_m
         dp2 = nu_p * nu_p
-        # V(nu, q) = g * (wq2/(wq2+dm2) + wq2/(wq2+dp2)), with exact limit 0 at q=0 when dm2=0?
-        # Wait: at q=0 and nu=0, V(0, 0) = g (same limit as R_m(0) = 0 in 2512.23790: lim_{q->0} wq2/(wq2+0) = 1!).
-        # When nu != 0 and q=0, V(nu, 0) = 0!
+        # Static q->0 limit is g. At nonzero transfer V(nu,0) vanishes.
         with np.errstate(divide="ignore", invalid="ignore"):
             v_m = np.where(dm2 == 0.0, 1.0, wq2 / (wq2 + dm2))
             v_p = np.where(dp2 == 0.0, 1.0, wq2 / (wq2 + dp2))
@@ -859,9 +793,7 @@ def solve_dynamic_c3_phonon_lge(
                 **harm,
             }
     else:
-        # Matrix-free eigsh for larger Nw * M_sec!
-        # Precompute blocks only for each m if needed -> actually store single compressed array if D <= 2500
-        # For M_sec <= 36 and Nw <= 64, D <= 2304 (80 MB per m) — still fits easily in <300 MB!
+        # Compute only the two largest eigenpairs of each stored matrix.
         from scipy.sparse.linalg import eigsh
         Hm = {m: np.zeros((D, D), dtype=np.complex128) for m in (0, 1, -1)}
         for i in range(Nw):
@@ -913,7 +845,12 @@ def solve_dynamic_c3_Tc(
     T_lo_over_O0: float = 5e-4,
     T_hi_over_O0: float = 0.25,
 ) -> dict:
-    """Solve for T_c (in K and T_c/Omega_0) for each C3 irrep m = 0, +1, -1 via log-T bisection."""
+    """Estimate T_c for each channel by log-T bisection when bracketed.
+
+    If mu(T_lo) < 1, return zero as a sentinel without searching the
+    interior. If both endpoints are at or above one, return T_hi as a
+    bound. The search assumes a single crossing and can miss reentrance.
+    """
     kF_eq = pfs["kF_eq"]
     omega0_ev = np.sqrt(2.0) * HBAR_VS * 1e-3 * kF_eq
     omega0_k = omega0_ev / (KB_MEV * 1e-3)
@@ -970,9 +907,8 @@ def compute_rpa_polarization_grid(
 ) -> np.ndarray:
     """Compute realistic active-band single-flavor RPA polarization Pi(nu, q) > 0 (static convention):
         Pi(nu, q) = -(1/A) sum_k |<u_k | u_{k+q}>|^2 * [f(E_k) - f(E_{k+q})] / (E_k - E_{k+q} + i*nu)
-    Returns array of shape (len(nu_list), len(q_pts)), real part (exact for even-in-k? Wait:
-    without inversion, Pi(nu, q) has a tiny odd-in-nu imaginary part; take real part, since
-    Pi(nu, q) + Pi(-nu, q) = 2 Re Pi(nu, q), and for W(nu, q) we use symmetrized Re Pi(nu, q)!).
+    Returns the real part with shape (len(nu_list), len(q_pts)).
+    The pairing calculation uses only this even-frequency component.
     """
     if band_idx is None:
         band_idx = n
@@ -1055,12 +991,12 @@ def solve_rpa_coulomb_c3_lge(
     dy = (ky[:M_sec, None] - ky[None, :]).reshape(-1)
     q_mag = np.hypot(dx, dy)
 
-    # Interpolate Pi(nu, |q|, angle) on a C3-reduced polar grid in q-space for speed & accuracy!
+    # The transfer domain follows the maximum separation on this contour.
+    # run_screening_control.py separately holds this domain fixed.
     q_max = float(np.max(q_mag)) * 1.02 + 1e-4
     nq_r = 18
-    nq_th = 12  # covers [0, 2pi/3) exploiting C3 symmetry of |Pi(nu, q)| (actually C6 symmetric via |Pi(-q)|=|Pi(q)|!)
-    # Wait: Pi(nu, -q) = Pi(-nu, q) -> Re Pi(nu, -q) = Re Pi(nu, q) -> EXACT C6 symmetry!
-    # So polar grid over [0, pi/3) with 6 angles x 18 radii = only 108 q points!
+    nq_th = 12  # Nominal angular count in 120 degrees.
+    # Combine C3 with evenness of Re Pi in q to sample one 60-degree arc.
     qr_grid = np.linspace(0.0, q_max, nq_r)
     qth_grid = np.linspace(0.0, np.pi / 3.0, 6, endpoint=False)
     QR, QTH = np.meshgrid(qr_grid, qth_grid, indexing="ij")
@@ -1073,7 +1009,7 @@ def solve_rpa_coulomb_c3_lge(
         # Logarithmic grid up to 2 * lambda_c_ev for interpolating W(nu, q)
         nu_list = np.concatenate(([0.0], np.geomspace(1e-5, 2.2 * lambda_c_ev, 14)))
 
-    # Set k_max for polarization integral covering the active Fermi pocket + q_max
+    # Set the polarization integration radius using the largest contour radius.
     k_max_pol = max(0.68, float(np.max(pfs["k_mag"])) + 0.15)
     Pi_flat = compute_rpa_polarization_grid(
         n, u_layers, mu, q_eval, nu_list, k_max=k_max_pol, nk=nk_pol, tau=tau, params=params, temp_k=max(temp_k, 1.0)
@@ -1087,11 +1023,7 @@ def solve_rpa_coulomb_c3_lge(
     qth_pad = np.append(qth_grid, np.pi / 3.0)
     Pi_pad = np.concatenate([Pi_grid, Pi_grid[:, :, :1]], axis=2)
 
-    # Bare dual-gate Coulomb potential V_q = 2 pi e^2 / (eps q) * tanh(q d_M) [eV nm^2]
-    # Note: e^2 / (4 pi eps0) = 1.43996 eV nm -> 2 pi e^2 / eps0 = 8 pi^2 * 1.43996?
-    # Wait: CAREFUL! E2_OVER_4PI_EPS0 = e^2/(4 pi eps0) -> e^2/eps0 = 4 pi * E2_OVER_4PI_EPS0.
-    # In SI, V_q = e^2 / (2 eps0 eps_r q) * tanh(q d_M) = (2 pi * (e^2 / (4 pi eps0))) / (eps_r * q) * tanh(q d_M)!
-    # Check: 2D Fourier transform of e^2 / (4 pi eps0 eps_r r) is e^2 / (2 eps0 eps_r q) = 2 pi * 1.43996 / (eps_r * q) = 9.0476 / (eps_r * q) eV nm^2!
+    # Dual-gate potential V(q) = 2*pi*[e^2/(4*pi*eps0)]*tanh(q*d)/(eps_r*q).
     coul_pref = 2.0 * np.pi * E2_OVER_4PI_EPS0 / eps_r  # eV * nm
     V_q = np.where(q_mag > 1e-8, coul_pref * np.tanh(q_mag * d_gate_nm) / np.maximum(q_mag, 1e-8), coul_pref * d_gate_nm)
     V_q = V_q.reshape(M_sec, N_k)
@@ -1131,14 +1063,14 @@ def solve_rpa_coulomb_c3_lge(
         out["ratio_m0_over_p"] = float(l0 / max(lp, lm)) if max(lp, lm) > 1e-15 else 0.0
         return out
 
-    # Dynamical RPA screening on hybrid Matsubara/Gauss-Legendre grid (matches 2612.15749 style!)
+    # Dynamical RPA on the hybrid Matsubara/Gauss-Legendre grid.
     interps = [RegularGridInterpolator((qr_grid, qth_pad), Pi_pad[k], bounds_error=False, fill_value=None) for k in range(len(nu_list))]
     W_nu = np.empty((len(nu_list), M_sec, N_k), dtype=np.float64)
     for k in range(len(nu_list)):
         Pi_k = np.maximum(interps[k](pts_interp).reshape(M_sec, N_k), 0.0)
         W_nu[k] = V_q / (1.0 + V_q * Pi_k)
 
-    # Interpolate W(|nu|) linearly in log(1 + nu / nu_scale)
+    # Interpolate W linearly in |nu| between the tabulated frequency nodes.
     T_ev = temp_k * KB_MEV * 1e-3
     n_low = 6
     w_low = (2.0 * np.arange(n_low, dtype=np.float64) + 1.0) * np.pi * T_ev

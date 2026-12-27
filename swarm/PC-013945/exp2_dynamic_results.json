@@ -1,6 +1,6 @@
 [
   {
-    "label": "best_sc_n4",
+    "label": "static_max_n4",
     "n": 4,
     "D_ext": 1.0,
     "ne_1e12": 0.3,
@@ -266,7 +266,7 @@
     "tc_gn_noZ": null
   },
   {
-    "label": "best_sc_n5",
+    "label": "static_max_n5",
     "n": 5,
     "D_ext": 1.0,
     "ne_1e12": 0.7,
@@ -541,7 +541,7 @@
     }
   },
   {
-    "label": "best_sc_n6",
+    "label": "static_max_n6",
     "n": 6,
     "D_ext": 1.0,
     "ne_1e12": 1.1,
@@ -816,7 +816,7 @@
     "tc_gn_noZ": null
   },
   {
-    "label": "best_sc_n7",
+    "label": "static_max_n7",
     "n": 7,
     "D_ext": 1.0,
     "ne_1e12": 1.5,
@@ -1091,7 +1091,7 @@
     "tc_gn_noZ": null
   },
   {
-    "label": "best_sc_n8",
+    "label": "static_max_n8",
     "n": 8,
     "D_ext": 1.0,
     "ne_1e12": 1.9,
@@ -1366,7 +1366,7 @@
     "tc_gn_noZ": null
   },
   {
-    "label": "best_sc_n9",
+    "label": "static_max_n9",
     "n": 9,
     "D_ext": 0.8,
     "ne_1e12": 1.1,
@@ -1641,7 +1641,7 @@
     "tc_gn_noZ": null
   },
   {
-    "label": "best_sc_n10",
+    "label": "static_max_n10",
     "n": 10,
     "D_ext": 1.0,
     "ne_1e12": 2.2,
@@ -1916,7 +1916,7 @@
     "tc_gn_noZ": null
   },
   {
-    "label": "best_sc_n11",
+    "label": "static_max_n11",
     "n": 11,
     "D_ext": 0.8,
     "ne_1e12": 1.3,
@@ -2182,7 +2182,7 @@
     "tc_gn_noZ": null
   },
   {
-    "label": "best_sc_n12",
+    "label": "static_max_n12",
     "n": 12,
     "D_ext": 0.8,
     "ne_1e12": 1.3,
@@ -2457,7 +2457,7 @@
     "tc_gn_noZ": null
   },
   {
-    "label": "best_sc_n16",
+    "label": "static_max_n16",
     "n": 16,
     "D_ext": 0.8,
     "ne_1e12": 1.7,
@@ -2732,7 +2732,7 @@
     "tc_gn_noZ": null
   },
   {
-    "label": "best_sc_n20",
+    "label": "static_max_n20",
     "n": 20,
     "D_ext": 0.8,
     "ne_1e12": 1.9,

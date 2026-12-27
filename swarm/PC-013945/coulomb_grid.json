@@ -1,0 +1,369 @@
+{
+  "n": 12,
+  "D_V_nm": 0.8,
+  "ne_1e12_cm2": 1.7,
+  "contour": {
+    "k_max": 0.72,
+    "nk_cart": 161,
+    "tau": -1
+  },
+  "rpa": {
+    "eps_r": 5.0,
+    "dynamical": true,
+    "temp_k": 0.1,
+    "n_omega": 20,
+    "nk_pol": 41,
+    "tau": -1
+  },
+  "temperature_Pi_K": 1.0,
+  "hartree": {
+    "damped": {
+      "settings": {
+        "eps_r": 4.0,
+        "k_max": 0.85,
+        "n_r": 18,
+        "mix": 0.1,
+        "max_iter": 180,
+        "tol_ev": 2e-06
+      },
+      "u_eV": [
+        0.0614686075557082,
+        0.03809101538877001,
+        0.025069076843499294,
+        0.016517245273759876,
+        0.01008818189441759,
+        0.004597136158349509,
+        -0.000720976972522637,
+        -0.006551110906436043,
+        -0.013770724226460494,
+        -0.023878907197969805,
+        -0.04006285882561223,
+        -0.07084668498550337
+      ],
+      "mu_eV": 0.06781700506818117,
+      "u_outer_meV": 132.3152925412116,
+      "residual_eV": 1.7629226810034204e-06,
+      "iterations": 70
+    },
+    "exp3": {
+      "settings": {
+        "eps_r": 4.0,
+        "tau": -1,
+        "k_max": 0.88,
+        "nk": 49,
+        "tol_ev": 1e-06,
+        "val_deg": 4.0
+      },
+      "u_eV": [
+        0.061247288408062005,
+        0.03792472482187538,
+        0.024963567105322063,
+        0.016455637829812277,
+        0.010056794416371605,
+        0.004587279193164873,
+        -0.0007127999226148457,
+        -0.00652304858423159,
+        -0.01371461687170563,
+        -0.023779002321354777,
+        -0.039897908119400645,
+        -0.07060791595530055
+      ],
+      "mu_eV": 0.06768908613525361,
+      "u_outer_meV": 131.85520436336256,
+      "residual_eV": 4.4950380199970663e-07,
+      "iterations": 8
+    }
+  },
+  "contour_scan": [
+    {
+      "hartree": "damped",
+      "n_wedge": 16,
+      "N_k": 48,
+      "topology": "single",
+      "contour_residual_eV": 2.7755575615628914e-16,
+      "bk2_dos": 15.768398041415349,
+      "k_max_on_contour_nm_inv": 0.5029046653689401,
+      "gate_nm": 30,
+      "cutoff_meV": 25,
+      "Pi0_q0": 3.3529776260387503,
+      "winner_m": 0,
+      "ratio_m0_over_p": 1.0736428101991233,
+      "m0": {
+        "lambda": 0.7080644603801841,
+        "dominant_L": 3,
+        "winding": 3,
+        "freq_sign_change": true
+      },
+      "m1": {
+        "lambda": 0.6388645397370796,
+        "dominant_L": 1,
+        "winding": 1,
+        "freq_sign_change": true
+      },
+      "m-1": {
+        "lambda": 0.6594972309728063,
+        "dominant_L": 5,
+        "winding": 5,
+        "freq_sign_change": true
+      }
+    },
+    {
+      "hartree": "damped",
+      "n_wedge": 24,
+      "N_k": 72,
+      "topology": "single",
+      "contour_residual_eV": 2.3592239273284576e-16,
+      "bk2_dos": 15.768407439557592,
+      "k_max_on_contour_nm_inv": 0.503523854615318,
+      "gate_nm": 30,
+      "cutoff_meV": 25,
+      "Pi0_q0": 3.3529776260387503,
+      "winner_m": 0,
+      "ratio_m0_over_p": 1.0644710873693093,
+      "m0": {
+        "lambda": 0.8398253939808361,
+        "dominant_L": 3,
+        "winding": 3,
+        "freq_sign_change": true
+      },
+      "m1": {
+        "lambda": 0.7621486594076422,
+        "dominant_L": 1,
+        "winding": 1,
+        "freq_sign_change": true
+      },
+      "m-1": {
+        "lambda": 0.7889602676352127,
+        "dominant_L": 5,
+        "winding": 5,
+        "freq_sign_change": true
+      }
+    },
+    {
+      "hartree": "damped",
+      "n_wedge": 32,
+      "N_k": 96,
+      "topology": "single",
+      "contour_residual_eV": 1.8041124150158794e-16,
+      "bk2_dos": 15.768407489037843,
+      "k_max_on_contour_nm_inv": 0.503742050824306,
+      "gate_nm": 30,
+      "cutoff_meV": 25,
+      "Pi0_q0": 3.3529776260387503,
+      "winner_m": 0,
+      "ratio_m0_over_p": 1.0588539002153112,
+      "m0": {
+        "lambda": 0.9576786772196383,
+        "dominant_L": 3,
+        "winding": 3,
+        "freq_sign_change": true
+      },
+      "m1": {
+        "lambda": 0.8746803193914982,
+        "dominant_L": 1,
+        "winding": 1,
+        "freq_sign_change": true
+      },
+      "m-1": {
+        "lambda": 0.9044483634851799,
+        "dominant_L": 5,
+        "winding": 5,
+        "freq_sign_change": true
+      }
+    },
+    {
+      "hartree": "damped",
+      "n_wedge": 48,
+      "N_k": 144,
+      "topology": "single",
+      "contour_residual_eV": 3.0531133177191805e-16,
+      "bk2_dos": 15.768407291733597,
+      "k_max_on_contour_nm_inv": 0.5038983838631106,
+      "gate_nm": 30,
+      "cutoff_meV": 25,
+      "Pi0_q0": 3.3529776260387503,
+      "winner_m": 0,
+      "ratio_m0_over_p": 1.0509836666070234,
+      "m0": {
+        "lambda": 1.0543096276607375,
+        "dominant_L": 3,
+        "winding": 3,
+        "freq_sign_change": true
+      },
+      "m1": {
+        "lambda": 0.9714923536004723,
+        "dominant_L": 1,
+        "winding": 1,
+        "freq_sign_change": true
+      },
+      "m-1": {
+        "lambda": 1.0031646172622755,
+        "dominant_L": 5,
+        "winding": 5,
+        "freq_sign_change": true
+      }
+    },
+    {
+      "hartree": "damped",
+      "n_wedge": 80,
+      "N_k": 240,
+      "topology": "single",
+      "contour_residual_eV": 2.7755575615628914e-16,
+      "bk2_dos": 15.768407745195045,
+      "k_max_on_contour_nm_inv": 0.5039785612055236,
+      "gate_nm": 30,
+      "cutoff_meV": 25,
+      "Pi0_q0": 3.3529776260387503,
+      "winner_m": 0,
+      "ratio_m0_over_p": 1.0454235821846725,
+      "m0": {
+        "lambda": 1.1651578747804079,
+        "dominant_L": 3,
+        "winding": 3,
+        "freq_sign_change": true
+      },
+      "m1": {
+        "lambda": 1.0817379614990559,
+        "dominant_L": 1,
+        "winding": 1,
+        "freq_sign_change": true
+      },
+      "m-1": {
+        "lambda": 1.1145318458815716,
+        "dominant_L": 5,
+        "winding": 5,
+        "freq_sign_change": true
+      }
+    }
+  ],
+  "other_cutoffs_or_gate": [
+    {
+      "hartree": "damped",
+      "n_wedge": 24,
+      "N_k": 72,
+      "topology": "single",
+      "contour_residual_eV": 2.3592239273284576e-16,
+      "bk2_dos": 15.768407439557592,
+      "k_max_on_contour_nm_inv": 0.503523854615318,
+      "gate_nm": 30,
+      "cutoff_meV": 15,
+      "Pi0_q0": 3.3529776260387503,
+      "winner_m": 0,
+      "ratio_m0_over_p": 1.0765862411180376,
+      "m0": {
+        "lambda": 0.5034100960119917,
+        "dominant_L": 3,
+        "winding": 3,
+        "freq_sign_change": true
+      },
+      "m1": {
+        "lambda": 0.45712367684303584,
+        "dominant_L": 1,
+        "winding": 1,
+        "freq_sign_change": true
+      },
+      "m-1": {
+        "lambda": 0.46759848564402884,
+        "dominant_L": 5,
+        "winding": 5,
+        "freq_sign_change": true
+      }
+    },
+    {
+      "hartree": "damped",
+      "n_wedge": 24,
+      "N_k": 72,
+      "topology": "single",
+      "contour_residual_eV": 2.3592239273284576e-16,
+      "bk2_dos": 15.768407439557592,
+      "k_max_on_contour_nm_inv": 0.503523854615318,
+      "gate_nm": 30,
+      "cutoff_meV": 35,
+      "Pi0_q0": 3.3529776260387503,
+      "winner_m": 0,
+      "ratio_m0_over_p": 1.0555391962309604,
+      "m0": {
+        "lambda": 1.1140455002262541,
+        "dominant_L": 3,
+        "winding": 3,
+        "freq_sign_change": true
+      },
+      "m1": {
+        "lambda": 1.0154980948693881,
+        "dominant_L": 1,
+        "winding": 1,
+        "freq_sign_change": true
+      },
+      "m-1": {
+        "lambda": 1.0554278838760358,
+        "dominant_L": 5,
+        "winding": 5,
+        "freq_sign_change": true
+      }
+    },
+    {
+      "hartree": "damped",
+      "n_wedge": 24,
+      "N_k": 72,
+      "topology": "single",
+      "contour_residual_eV": 2.3592239273284576e-16,
+      "bk2_dos": 15.768407439557592,
+      "k_max_on_contour_nm_inv": 0.503523854615318,
+      "gate_nm": 15,
+      "cutoff_meV": 25,
+      "Pi0_q0": 3.3529776260387503,
+      "winner_m": 0,
+      "ratio_m0_over_p": 1.0799384946656676,
+      "m0": {
+        "lambda": 0.7196233191339918,
+        "dominant_L": 3,
+        "winding": 3,
+        "freq_sign_change": true
+      },
+      "m1": {
+        "lambda": 0.6350925826628054,
+        "dominant_L": 1,
+        "winding": 1,
+        "freq_sign_change": true
+      },
+      "m-1": {
+        "lambda": 0.6663558366412118,
+        "dominant_L": 5,
+        "winding": 5,
+        "freq_sign_change": true
+      }
+    }
+  ],
+  "exp3_check": {
+    "hartree": "exp3",
+    "n_wedge": 24,
+    "N_k": 72,
+    "topology": "single",
+    "contour_residual_eV": 2.220446049250313e-16,
+    "bk2_dos": 15.73604873068095,
+    "k_max_on_contour_nm_inv": 0.5030741021550891,
+    "gate_nm": 30,
+    "cutoff_meV": 25,
+    "Pi0_q0": 3.278649617263417,
+    "winner_m": 0,
+    "ratio_m0_over_p": 1.0651084418010948,
+    "m0": {
+      "lambda": 0.8428813660417928,
+      "dominant_L": 3,
+      "winding": 3,
+      "freq_sign_change": true
+    },
+    "m1": {
+      "lambda": 0.7638367194717102,
+      "dominant_L": 1,
+      "winding": 1,
+      "freq_sign_change": true
+    },
+    "m-1": {
+      "lambda": 0.7913573237824341,
+      "dominant_L": 5,
+      "winding": 5,
+      "freq_sign_change": true
+    }
+  }
+}
