@@ -3,10 +3,10 @@
 Deriving and relating the distance exponents of urban gravity models.
 
 Single-process execution:
-  OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 python3 submission/PC-007809/verify_urban_gravity.py
+  OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 python3 verify_urban_gravity.py
 
 Outputs:
-  submission/PC-007809/results_data.json
+  results_data.json (in the same directory as this script)
 """
 
 from __future__ import annotations
@@ -19,6 +19,7 @@ from typing import Dict, List, Tuple
 
 import numpy as np
 from scipy import integrate, optimize, special
+from scipy.ndimage import label
 
 # ---------------------------------------------------------------------------
 # Experiment 1: Exact lattice normalization, outer-mass fraction, mean step,
@@ -725,7 +726,7 @@ def soneira_peebles(eta: int, lam: float, L_depth: int, R0: float, rng: np.rando
 
 
 def schlapfer_covis_integral(r: float, r_eps: float = 1.0, R_max: float = 500.0) -> float:
-    """Exact 2D integral I(r) = int_{B(0, R_max) \ (B(0, r_eps) U B(r e1, r_eps))} |z|^-2 |z - r e1|^-2 d^2z.
+    r"""Exact 2D integral I(r) = int_{B(0, R_max) \ (B(0, r_eps) U B(r e1, r_eps))} |z|^-2 |z - r e1|^-2 d^2z.
     Uses bipolar-free polar coordinates around 0 with angular analytic integration?!
     Wait: int_0^{2pi} dtheta / (s^2 + r^2 - 2 s r cos(theta)) = 2 pi / |s^2 - r^2| (Poisson integral!).
     EXACT 1D reduction excluding disks of radius r_eps around 0 and r e1!"""
@@ -919,6 +920,138 @@ def run_exp4() -> Dict:
         xc = optimize.brentq(lambda x: bernoulli_langevin(x) - chic, -80.0, 60.0)
         const_rg_test.append({"R_km": R_km, "chi": float(chic), "gamma": float(D_me - xc / Lc)})
 
+    # 5. MaxEnt with INDEPENDENT empirical commuting distances (Dong et al. 2022, arXiv:2204.12865:
+    #    50M smartphone users across 234 Chinese cities, <Cd> = 7.84 +- 0.066 km, Shanghai 8.82 km;
+    #    built-up areas from Extended Data Table 2 -> R = sqrt(A/pi)) and exact R_crit where gamma = D_p.
+    def maxent_from_mean_r(mean_r_km: float, R_km: float, r1_km: float = 0.05, D_p_val: float = 2.0) -> Tuple[float, float, float]:
+        eps = r1_km / R_km
+        phi_tgt = mean_r_km / R_km
+        def phi_of_q(q: float) -> float:
+            if abs(q) < 1e-8:
+                return (1.0 - eps) / (-math.log(eps))
+            if abs(q + 1.0) < 1e-8:
+                return (-math.log(eps)) / (1.0 / eps - 1.0)
+            return (q / (q + 1.0)) * (1.0 - eps ** (q + 1.0)) / (1.0 - eps ** q)
+        q_sol = optimize.brentq(lambda q: phi_of_q(q) - phi_tgt, -10.0, 25.0)
+        g_sol = D_p_val - q_sol
+        L_val = math.log(R_km / r1_km)
+        chi_val = bernoulli_langevin(q_sol * L_val)
+        r_g_val = r1_km * math.exp(chi_val * L_val)
+        return float(g_sol), float(r_g_val), float(phi_tgt)
+
+    cities_dong = [
+        ("Changsha", 269.0, 7.84),
+        ("Chengdu", 690.0, 7.84),
+        ("Guangzhou", 1144.0, 7.84),
+        ("Shanghai", 2174.0, 8.82),
+        ("Beijing", 2598.0, 7.84),
+        ("Megacity_R100km", math.pi * 100.0 ** 2, 7.84),
+        ("Megacity_R300km", math.pi * 300.0 ** 2, 7.84),
+    ]
+    maxent_indep = {}
+    for Dp_val in [1.67, 2.00, 2.14]:
+        rows_d = []
+        for cname, area_km2, cd_km in cities_dong:
+            R_km = math.sqrt(area_km2 / math.pi)
+            gam_s, rg_s, phi_s = maxent_from_mean_r(cd_km, R_km, r1_km=0.05, D_p_val=Dp_val)
+            beta_s = (2.0 - gam_s / Dp_val) if gam_s < Dp_val else 1.0
+            rows_d.append({
+                "city": cname,
+                "built_up_area_km2": area_km2,
+                "R_eq_km": float(R_km),
+                "mean_commute_km": cd_km,
+                "phi_mean_over_R": phi_s,
+                "r_g_implied_km": rg_s,
+                "gamma_exact": gam_s,
+                "gamma_asymp": float(Dp_val - phi_s / (1.0 - phi_s)),
+                "beta_super_unnorm": float(beta_s),
+            })
+        maxent_indep[f"Dp_{Dp_val:.2f}"] = rows_d
+
+    maxent_R_crit = []
+    for r1_km in [0.01, 0.05, 0.10]:
+        R_cr = float(optimize.brentq(lambda R: (R - r1_km) / math.log(R / r1_km) - 7.84, 10.0, 500.0))
+        maxent_R_crit.append({"r1_m": r1_km * 1000.0, "mean_commute_km": 7.84, "R_crit_km": R_cr, "A_crit_km2": float(math.pi * R_cr * R_cr)})
+
+    # Sensitivity of Shanghai & Beijing MaxEnt gamma (D_p = 2.0) to UV cutoff r_1 in {10, 50, 200} m
+    maxent_r1_sens = {}
+    for cname, area_km2, cd_km in [("Shanghai", 2174.0, 8.82), ("Beijing", 2598.0, 7.84)]:
+        R_km = math.sqrt(area_km2 / math.pi)
+        maxent_r1_sens[cname] = [
+            {"r1_m": r1_m, "gamma_exact": maxent_from_mean_r(cd_km, R_km, r1_km=r1_m / 1000.0, D_p_val=2.0)[0]}
+            for r1_m in [10.0, 50.0, 200.0]
+        ]
+
+    # Exact MaxEnt scaling required for a constant superlinear exponent gamma = 1.76 (D_p = 2.0,
+    # matching Schlapfer et al. 2014 Portugal beta = 1.12) across city radii R = 5..100 km (r_1 = 50 m)
+    q_const = 2.0 - 1.76
+    r1_const = 0.05
+    maxent_const_gamma_req = []
+    for R_km in [5.0, 10.0, 20.0, 30.0, 50.0, 100.0]:
+        eps_c = r1_const / R_km
+        phi_c = (q_const / (q_const + 1.0)) * (1.0 - eps_c ** (q_const + 1.0)) / (1.0 - eps_c ** q_const)
+        L_c = math.log(R_km / r1_const)
+        chi_c = bernoulli_langevin(q_const * L_c)
+        rg_c = r1_const * math.exp(chi_c * L_c)
+        maxent_const_gamma_req.append({
+            "R_km": R_km,
+            "required_mean_r_km": float(phi_c * R_km),
+            "phi_mean_over_R": float(phi_c),
+            "required_r_g_km": float(rg_c),
+            "r_g_over_R": float(rg_c / R_km),
+        })
+
+    # Empirical contact-distance and contact-scaling benchmarks (primary opened PDFs)
+    contact_benchmarks = {
+        "Lambiotte_2008_Belgium_mobile": {"observable": "pair-normalized P_d = L_d/N_d (5-100 km)", "gamma_emp": 2.0, "N_users": 2.5e6},
+        "Krings_2009_Belgium_intercity": {"observable": "inter-city call intensity L_AB / (P_A P_B) (>10 km)", "gamma_emp": 2.0, "n_cities": 571},
+        "Onnela_2011_Europe_mobile": {"observable": "MLE tie probability P(d) (<800 km)", "gamma_voice": 1.58, "dmin_voice_km": 7.1, "gamma_text": 1.49, "dmin_text_km": 4.1, "N_users": 3.4e6},
+        "Goldenberg_Levy_2009_FB_email": {
+            "observable": "raw link-length PDF f(r) ~ r^(-alpha_f)",
+            "alpha_f_fb_ols": 1.03,
+            "alpha_f_fb_mle": 1.12,
+            "alpha_f_email_mle": 1.20,
+            "gamma_pairwise_D2_2": [2.03, 2.12, 2.20],
+            "gamma_pairwise_D2_167": [1.03 + 0.67, 1.12 + 0.67, 1.20 + 0.67],
+        },
+        "Schlapfer_2014_Portugal_UK_contacts": {
+            "observable": "cumulative reciprocated contacts K_r ~ N^beta",
+            "beta_portugal_stat": 1.12,
+            "beta_portugal_ci": [1.11, 1.14],
+            "beta_portugal_all_defs": [1.05, 1.15],
+            "beta_uk_landline": [1.08, 1.14],
+            "gamma_implied_Dp2_pt": (2.0 - 1.12) * 2.0,
+            "gamma_implied_Dp214_pt": (2.0 - 1.12) * 2.14,
+        },
+        "Louf_Barthelemy_2014_US_commuting": {"observable": "daily driven distance per capita L_tot/P (441 US UAs)", "mean_miles": 23.0, "sd_miles": 7.0, "mean_km": 37.0, "scale_invariant": True},
+        "Dong_2022_China_commuting": {"observable": "mean geodesic home-work commuting distance <C_d> (234 cities, 50M users)", "mean_km": 7.84, "se_km": 0.0663, "shanghai_km": 8.82, "daqing_km": 8.64, "scale_invariant": True},
+    }
+
+    # Finite-span comparison against Schlapfer et al. (2014) Portugal contact-degree scaling
+    # over exact empirical city-size range N in [4e3, 5e5] (Lixa -> Lisbon, beta = 1.12 [1.11, 1.14])
+    Ns_pt = np.geomspace(4e3, 5e5, 30)
+    portugal_span = []
+    for N0_pt in [1.0, 4.0, 10.0, 50.0]:
+        Y_rk = Ns_pt * np.log(Ns_pt / N0_pt)
+        Y_cv = Ns_pt * (np.log(Ns_pt / N0_pt) ** 2)
+        rat_rk = math.log(5e5 / N0_pt) / math.log(4e3 / N0_pt)
+        portugal_span.append({
+            "N0": N0_pt,
+            "rank_ols_slope": float(np.polyfit(np.log(Ns_pt), np.log(Y_rk), 1)[0]),
+            "rank_k_ratio": float(rat_rk),
+            "covis2d_ols_slope": float(np.polyfit(np.log(Ns_pt), np.log(Y_cv), 1)[0]),
+            "covis2d_k_ratio": float(rat_rk ** 2),
+        })
+    portugal_span_summary = {
+        "N_range": [4e3, 5e5],
+        "empirical_beta_portugal": 1.12,
+        "empirical_beta_ci": [1.11, 1.14],
+        "empirical_k_ratio_pt": float((5e5 / 4e3) ** 0.12),
+        "thm3b_scale_free_slope": 2.0 - 0.86,
+        "thm3b_k_ratio": float((5e5 / 4e3) ** 0.14),
+        "by_N0": portugal_span,
+    }
+
     return {
         "schlapfer_covis_integral": covis_rows,
         "generalized_schlapfer_3D": {
@@ -936,6 +1069,19 @@ def run_exp4() -> Dict:
         },
         "maxent_log_cost": maxent_rows,
         "maxent_const_rg_collapse": const_rg_test,
+        "maxent_independent_commuting": maxent_indep,
+        "maxent_R_crit_dong2022": maxent_R_crit,
+        "maxent_r1_sensitivity_Dp2": maxent_r1_sens,
+        "maxent_required_scaling_for_const_gamma176": {
+            "D_p": 2.0,
+            "gamma_target": 1.76,
+            "r1_m": 50.0,
+            "asymp_phi_limit": float(q_const / (q_const + 1.0)),
+            "asymp_rg_over_R_limit": float(math.exp(-1.0 / q_const)),
+            "rows": maxent_const_gamma_req,
+        },
+        "portugal_contact_span_comparison": portugal_span_summary,
+        "empirical_contact_benchmarks": contact_benchmarks,
     }
 
 
@@ -1116,39 +1262,837 @@ def run_exp6() -> Dict:
     return {"amm_logit_sensitivity": amm_rows, "master_comparison": summary_table}
 
 
+# ---------------------------------------------------------------------------
+# Experiment 7: Review Points 1 & 2 —
+#   (7a) Comparison of Theorem 2 with Li, Rybski & Kropp (2021) "Singularity
+#        cities" Eq. (1), Eq. (5) (alpha = 2*gamma - 3), and Fig. 6(b) allometry
+#        via exact Fourier-space discrete-time mean-field (M=512, 1024, 2048),
+#        exact 2D isotropic stable crossover slopes, and open-boundary stochastic
+#        simulations (N=257, 3 seeds each).
+#   (7b) City-relevant density-threshold sensitivity of Theorem 2 area inversion
+#        (both total-mass beta_A(M) and enclosed-mass beta_A(M_in)), cross-checked
+#        against full finite-a Bessel Hankel inversion.
+# ---------------------------------------------------------------------------
+
+
+def _c_nu_const(gamma: float) -> float:
+    nu = 0.5 * (gamma - 2.0)
+    return float(special.gamma(1.0 - nu) / (nu * special.gamma(nu) * (2.0 ** (2.0 * nu))))
+
+
+def _stable2d_f_exact(x: float, gamma: float) -> float:
+    """Exact dimensionless 2D isotropic (gamma-2)-stable density f_nu(x) for gamma in (2, 4)."""
+    nu = 0.5 * (gamma - 2.0)
+    if abs(gamma - 3.0) < 1e-12:
+        return 1.0 / (2.0 * math.pi * (1.0 + x * x) ** 1.5)
+    if gamma < 3.0:
+        if x >= 8.0:
+            s = 0.0
+            for m in range(1, 50):
+                rg = special.rgamma(-m * nu)
+                if rg == 0.0:
+                    continue
+                term = ((-1.0) ** m) / math.gamma(m + 1) * special.gamma(1.0 + m * nu) * rg * ((2.0 / x) ** (2.0 * m * nu))
+                s += term
+                if m > 4 and abs(term) < 1e-15 * max(1e-300, abs(s)):
+                    break
+            return float(s / (math.pi * x * x))
+        c_ang = math.cos(math.pi * nu)
+        s_ang = math.sin(math.pi * nu)
+        def integrand_t(t: float) -> float:
+            z = (t / x) ** (2.0 * nu)
+            return (t / (x * x)) * special.k0(t) * math.exp(-z * c_ang) * math.sin(z * s_ang)
+        pts = [p for p in [0.1 * x, x, 5.0 * x] if 0.0 < p < 40.0]
+        val, _ = integrate.quad(integrand_t, 0.0, 40.0, points=pts, epsabs=1e-14, epsrel=1e-11, limit=300)
+        return float(val / (math.pi * math.pi))
+    else:
+        if x >= 6.0:
+            s = 0.0
+            prev = float("inf")
+            for m in range(1, 35):
+                rg = special.rgamma(-m * nu)
+                if rg == 0.0:
+                    continue
+                term = ((-1.0) ** m) / math.gamma(m + 1) * special.gamma(1.0 + m * nu) * rg * ((2.0 / x) ** (2.0 * m * nu))
+                if abs(term) > prev and m > 3:
+                    break
+                prev = abs(term)
+                s += term
+                if m > 4 and abs(term) < 1e-14 * max(1e-300, abs(s)):
+                    break
+            return float(s / (math.pi * x * x))
+        umax = 35.0 ** (1.0 / (2.0 * nu))
+        def integrand_u(u: float) -> float:
+            return (u / (2.0 * math.pi)) * special.j0(u * x) * math.exp(-(u ** (2.0 * nu)))
+        dk = max(2.0 * math.pi / max(x, 0.5), 0.5)
+        tot = 0.0
+        u0 = 0.0
+        while u0 < umax:
+            u1 = min(umax, u0 + dk)
+            v, _ = integrate.quad(integrand_u, u0, u1, epsabs=1e-14, epsrel=1e-11, limit=200)
+            tot += v
+            u0 = u1
+        return float(tot)
+
+
+def _stable2d_cdf_exact(x: float, gamma: float) -> float:
+    """Exact enclosed mass fraction F_nu(x) = 2*pi * int_0^x u f_nu(u) du."""
+    nu = 0.5 * (gamma - 2.0)
+    if abs(gamma - 3.0) < 1e-12:
+        return 1.0 - 1.0 / math.sqrt(1.0 + x * x)
+    if gamma < 3.0:
+        if x >= 8.0:
+            tail = 0.0
+            for m in range(1, 50):
+                rg = special.rgamma(-m * nu)
+                if rg == 0.0:
+                    continue
+                term = ((-1.0) ** m) / math.gamma(m + 1) * special.gamma(1.0 + m * nu) * rg * ((2.0 / x) ** (2.0 * m * nu)) / (m * nu)
+                tail += term
+                if m > 4 and abs(term) < 1e-15 * max(1e-300, abs(tail)):
+                    break
+            return float(1.0 - tail)
+        c_ang = math.cos(math.pi * nu)
+        s_ang = math.sin(math.pi * nu)
+        def integrand_t(t: float) -> float:
+            z = (t / x) ** (2.0 * nu)
+            return special.k1(t) * math.exp(-z * c_ang) * math.sin(z * s_ang)
+        pts = [p for p in [0.1 * x, x, 5.0 * x] if 0.0 < p < 40.0]
+        val, _ = integrate.quad(integrand_t, 0.0, 40.0, points=pts, epsabs=1e-13, epsrel=1e-10, limit=300)
+        return float(1.0 - (2.0 / math.pi) * val)
+    else:
+        if x >= 6.0:
+            tail = 0.0
+            prev = float("inf")
+            for m in range(1, 35):
+                rg = special.rgamma(-m * nu)
+                if rg == 0.0:
+                    continue
+                term = ((-1.0) ** m) / math.gamma(m + 1) * special.gamma(1.0 + m * nu) * rg * ((2.0 / x) ** (2.0 * m * nu)) / (m * nu)
+                if abs(term) > prev and m > 3:
+                    break
+                prev = abs(term)
+                tail += term
+                if m > 4 and abs(term) < 1e-14 * max(1e-300, abs(tail)):
+                    break
+            return float(1.0 - tail)
+        umax = 35.0 ** (1.0 / (2.0 * nu))
+        def integrand_u(u: float) -> float:
+            return x * special.j1(u * x) * math.exp(-(u ** (2.0 * nu)))
+        dk = max(2.0 * math.pi / max(x, 0.5), 0.5)
+        tot = 0.0
+        u0 = 0.0
+        while u0 < umax:
+            u1 = min(umax, u0 + dk)
+            v, _ = integrate.quad(integrand_u, u0, u1, epsabs=1e-13, epsrel=1e-10, limit=200)
+            tot += v
+            u0 = u1
+        return float(tot)
+
+
+def _stable2d_local_slope(x: float, gamma: float) -> float:
+    return float(-(math.log(_stable2d_f_exact(x * 1.001, gamma)) - math.log(_stable2d_f_exact(x, gamma))) / math.log(1.001))
+
+
+def _lattice_eff_scale(gamma: float) -> Tuple[float, float, float]:
+    R = 400
+    xs = np.arange(-R, R + 1, dtype=np.float64)
+    XX, YY = np.meshgrid(xs, xs)
+    R2 = XX * XX + YY * YY
+    m = (R2 > 0) & (R2 <= R * R)
+    Z_inf = float(np.sum(R2[m] ** (-0.5 * gamma))) + 2.0 * math.pi * (R ** (2.0 - gamma)) / (gamma - 2.0)
+    a_eff = float((2.0 * math.pi / ((gamma - 2.0) * Z_inf)) ** (1.0 / (gamma - 2.0)))
+    c_lat = float(_c_nu_const(gamma) * (a_eff ** (gamma - 2.0)))
+    return Z_inf, a_eff, c_lat
+
+
+def _fit_radial_slope(D: np.ndarray, r1: int, r2: int) -> float:
+    rs = np.arange(max(1, r1), min(len(D) - 1, r2) + 1)
+    vals = D[rs]
+    m = vals > 0
+    if m.sum() < 4:
+        return float("nan")
+    return float(-np.polyfit(np.log(rs[m] + 0.5), np.log(vals[m]), 1)[0])
+
+
+def _fourier_lrk_meanfield(M: int, gamma: float, g_param: float, target_S: float = 5e5) -> Tuple[np.ndarray, float, float, float, int]:
+    coords = np.fft.fftfreq(M) * M
+    XX, YY = np.meshgrid(coords, coords)
+    R2 = XX * XX + YY * YY
+    K = np.zeros((M, M), dtype=np.float64)
+    m = R2 > 0
+    K[m] = R2[m] ** (-0.5 * gamma)
+    P_hat = np.fft.rfft2(K / float(K.sum())).real
+    wt = np.full(P_hat.shape[1], 2.0, dtype=np.float64)
+    wt[0] = 1.0
+    if M % 2 == 0:
+        wt[-1] = 1.0
+    wt = wt[None, :] / (M * M)
+    cos_kx = np.cos(2.0 * math.pi * np.fft.rfftfreq(M))[None, :]
+    w_hat = np.ones_like(P_hat)
+    tau_sum = 0.0
+    tau_eff = 0.0
+    it = 0
+    while float(w_hat[0, 0]) < target_S and it < 20000:
+        qh = P_hat * w_hat
+        pmax = max(float(np.sum(qh * wt)), float(np.sum(qh * cos_kx * wt)))
+        G = g_param / pmax
+        w_hat *= (1.0 + G * P_hat)
+        tau_sum += G
+        tau_eff += G / (1.0 + G)
+        it += 1
+    w = np.fft.irfft2(w_hat, s=(M, M))
+    rr = np.sqrt(R2)
+    r_max = M // 2 - 2
+    r_int = np.floor(rr).astype(np.int64)
+    mask = r_int <= r_max
+    D = np.bincount(r_int[mask], weights=w[mask], minlength=r_max + 1) / np.maximum(np.bincount(r_int[mask], minlength=r_max + 1), 1)
+    return D, float(w_hat[0, 0]), tau_sum, tau_eff, it
+
+
+def _sim_lrk_open_stoch(N: int, gamma: float, g_param: float, max_iter: int, seed: int) -> Dict:
+    rng = np.random.default_rng(seed)
+    K_fft, _ = build_kernel_fft(N, gamma)
+    denom = conv_field(np.ones((N, N), dtype=np.float64), K_fft)
+    w = np.zeros((N, N), dtype=np.float64)
+    c = N // 2
+    w[c, c] = 1.0
+    yy, xx = np.ogrid[:N, :N]
+    rr = np.sqrt((xx - c) ** 2 + (yy - c) ** 2)
+    tau_eff = 0.0
+    hist = []
+    for it in range(1, max_iter + 1):
+        pot = conv_field(w, K_fft) / denom
+        G = g_param / float(pot.max())
+        w += (rng.random((N, N)) < pot * G)
+        tau_eff += G / (1.0 + G)
+        if it % 20 == 0 or it == max_iter:
+            labeled, _ = label(w > 0)
+            mc = (labeled == labeled[c, c])
+            Ac, Sc, Rc = int(mc.sum()), float(w[mc].sum()), float(rr[mc].max())
+            hist.append((it, float(w.sum()), Sc, Ac, Rc, tau_eff))
+            if Rc >= 0.44 * N:
+                break
+    pot = conv_field(w, K_fft) / denom
+    py, px = np.unravel_index(np.argmax(pot), pot.shape)
+    drift = float(math.hypot(py - c, px - c))
+    r_max = N // 2 - 2
+    def rprof(cy: int, cx: int) -> np.ndarray:
+        rr_c = np.sqrt((xx - cx) ** 2 + (yy - cy) ** 2)
+        ri = np.floor(rr_c).astype(np.int64)
+        mk = ri <= r_max
+        cnt = np.bincount(ri[mk], minlength=r_max + 1)
+        ws = np.bincount(ri[mk], weights=w[mk], minlength=r_max + 1)
+        return np.where(cnt > 0, ws / np.maximum(cnt, 1), 0.0)
+    D_seed = rprof(c, c)
+    D_peak = rprof(int(py), int(px))
+    it_f, St, Sc, Ac, Rc, te = hist[-1]
+    r_lo = max(5, int(0.35 * (St ** (1.0 / 3.0))))
+    r_hi = min(int(Rc), int(3.0 * (St ** (1.0 / 3.0))))
+    pts = [(x[2], x[3]) for x in hist if x[3] >= 200]
+    delta_fit = float(np.polyfit(np.log([p[1] for p in pts]), np.log([p[0] for p in pts]), 1)[0]) if len(pts) >= 3 else float("nan")
+    return {
+        "final_iter": it_f,
+        "S_tot": St,
+        "S_c": Sc,
+        "A_c": Ac,
+        "R_c": Rc,
+        "tau_eff": te,
+        "peak_drift": drift,
+        "r_fit_band": [r_lo, r_hi],
+        "slope_seed": _fit_radial_slope(D_seed, r_lo, r_hi),
+        "slope_peak": _fit_radial_slope(D_peak, r_lo, r_hi),
+        "delta_allometry": delta_fit,
+    }
+
+
+def run_exp7() -> Dict:
+    # 7a. Singularity cities (Li, Rybski & Kropp 2021) comparison
+    lrk_mf_1024 = []
+    for gamma, g_p in [(2.15, 0.1), (2.25, 0.1), (2.35, 0.2), (2.50, 0.5), (2.65, 1.0), (2.75, 1.0), (3.00, 1.0)]:
+        D, S, tsum, teff, it = _fourier_lrk_meanfield(1024, gamma, g_p, target_S=5e5)
+        Z_inf, a_eff, c_lat = _lattice_eff_scale(gamma)
+        L_lat = a_eff * (_c_nu_const(gamma) * teff) ** (1.0 / (gamma - 2.0))
+        lrk_mf_1024.append({
+            "gamma": gamma,
+            "eq5_2gamma_minus_3": 2.0 * gamma - 3.0,
+            "g_param": g_p,
+            "iters": it,
+            "S_tot": S,
+            "ln_S": math.log(S),
+            "tau_sum": tsum,
+            "tau_eff": teff,
+            "Z_inf": Z_inf,
+            "a_eff": a_eff,
+            "c_lat": c_lat,
+            "L_lat": L_lat,
+            "mf_slope_30_300": _fit_radial_slope(D, 30, 300),
+            "stable_slope_r100": _stable2d_local_slope(100.0 / L_lat, gamma),
+            "stable_slope_r300": _stable2d_local_slope(300.0 / L_lat, gamma),
+            "stable_slope_r1e4": _stable2d_local_slope(1e4 / L_lat, gamma),
+            "stable_slope_r1e6": _stable2d_local_slope(1e6 / L_lat, gamma),
+        })
+
+    # Finite-size lattice convergence M = 512 -> 1024 -> 2048 at S = 5e5
+    lrk_mf_size_conv = {}
+    for gamma, g_p in [(2.25, 0.1), (2.50, 0.5), (2.75, 1.0)]:
+        rows_m = []
+        for M in [512, 1024, 2048]:
+            D, S, _, teff, _ = _fourier_lrk_meanfield(M, gamma, g_p, target_S=5e5)
+            r_outer_hi = min(800, M // 2 - 10)
+            rows_m.append({
+                "M": M,
+                "tau_eff": teff,
+                "slope_30_200": _fit_radial_slope(D, 30, 200),
+                "slope_200_outer": _fit_radial_slope(D, 200, r_outer_hi) if M >= 1024 else None,
+                "outer_band": [200, r_outer_hi] if M >= 1024 else None,
+            })
+        lrk_mf_size_conv[f"{gamma:.2f}"] = rows_m
+
+    # Direct open-boundary stochastic LRK (2021) simulations on N=257 (3 seeds each)
+    lrk_stoch_257 = {}
+    for gamma, g_p, max_it in [(2.25, 0.1, 250), (2.50, 0.5, 250), (2.75, 1.0, 360)]:
+        runs = [_sim_lrk_open_stoch(257, gamma, g_p, max_it, seed=10 + s) for s in range(3)]
+        delta_lrk = 0.45 * gamma * gamma - 1.66 * gamma + 2.53
+        lrk_stoch_257[f"{gamma:.2f}"] = {
+            "g_param": g_p,
+            "eq5_2gamma_minus_3": 2.0 * gamma - 3.0,
+            "delta_lrk_parabola": delta_lrk,
+            "mean_S_tot": float(np.mean([r["S_tot"] for r in runs])),
+            "mean_R_c": float(np.mean([r["R_c"] for r in runs])),
+            "mean_tau_eff": float(np.mean([r["tau_eff"] for r in runs])),
+            "mean_peak_drift": float(np.mean([r["peak_drift"] for r in runs])),
+            "mean_slope_seed": float(np.mean([r["slope_seed"] for r in runs])),
+            "mean_slope_peak": float(np.mean([r["slope_peak"] for r in runs])),
+            "mean_delta": float(np.mean([r["delta_allometry"] for r in runs])),
+            "seeds": runs,
+        }
+
+    # Open-boundary (exact Z_j border normalization) inside-Rc vs outside-Rc crossover check
+    # on N=257 (deterministic OpenMF + 8-seed stochastic ensemble at modest Rc ~ 40-55 so
+    # both r <= Rc and Rc < r <= 115 lie strictly inside the open lattice!)
+    lrk_open_inside_outside = {}
+    N_io = 257
+    c_io = N_io // 2
+    yy_io, xx_io = np.ogrid[:N_io, :N_io]
+    rr_io = np.sqrt((xx_io - c_io) ** 2 + (yy_io - c_io) ** 2)
+    rmax_io = N_io // 2 - 2
+    ri_io = np.floor(rr_io).astype(np.int64)
+    mk_io = ri_io <= rmax_io
+    cnt_io = np.bincount(ri_io[mk_io], minlength=rmax_io + 1)
+    for gamma, g_p, n_it in [(2.50, 0.5, 65), (2.75, 1.0, 95), (3.00, 1.0, 140)]:
+        K_fft_io, _ = build_kernel_fft(N_io, gamma)
+        denom_io = conv_field(np.ones((N_io, N_io), dtype=np.float64), K_fft_io)
+        # Open-boundary deterministic MF
+        w_mf = np.zeros((N_io, N_io), dtype=np.float64)
+        w_mf[c_io, c_io] = 1.0
+        te_mf = 0.0
+        for _ in range(n_it):
+            pot_mf = conv_field(w_mf, K_fft_io) / denom_io
+            G_mf = g_p / float(pot_mf.max())
+            w_mf += pot_mf * G_mf
+            te_mf += G_mf / (1.0 + G_mf)
+        D_mf = np.bincount(ri_io[mk_io], weights=w_mf[mk_io], minlength=rmax_io + 1) / np.maximum(cnt_io, 1)
+        # 8-seed stochastic ensemble
+        n_sd = 8
+        D_ens = np.zeros(rmax_io + 1, dtype=np.float64)
+        Rcs_io, Sts_io, tes_io = [], [], []
+        for s in range(n_sd):
+            rng_s = np.random.default_rng(500 + s)
+            w_s = np.zeros((N_io, N_io), dtype=np.float64)
+            w_s[c_io, c_io] = 1.0
+            te_s = 0.0
+            for _ in range(n_it):
+                pot_s = conv_field(w_s, K_fft_io) / denom_io
+                G_s = g_p / float(pot_s.max())
+                w_s += (rng_s.random((N_io, N_io)) < pot_s * G_s)
+                te_s += G_s / (1.0 + G_s)
+            lbl_s, _ = label(w_s > 0)
+            mc_s = (lbl_s == lbl_s[c_io, c_io])
+            Rcs_io.append(float(rr_io[mc_s].max()))
+            Sts_io.append(float(w_s.sum()))
+            tes_io.append(te_s)
+            ws_s = np.bincount(ri_io[mk_io], weights=w_s[mk_io], minlength=rmax_io + 1)
+            D_ens += (ws_s / np.maximum(cnt_io, 1)) / n_sd
+        rc_m = int(round(float(np.mean(Rcs_io))))
+        out_lo = max(rc_m + 5, 40)
+        lrk_open_inside_outside[f"{gamma:.2f}"] = {
+            "g_param": g_p,
+            "n_iter": n_it,
+            "n_seeds": n_sd,
+            "eq5_2gamma_minus_3": 2.0 * gamma - 3.0,
+            "mean_S_tot": float(np.mean(Sts_io)),
+            "mean_R_c": float(np.mean(Rcs_io)),
+            "mean_tau_eff": float(np.mean(tes_io)),
+            "inside_band": [6, rc_m],
+            "outside_band": [out_lo, 115],
+            "ens_slope_inside": _fit_radial_slope(D_ens, 6, rc_m),
+            "ens_slope_outside": _fit_radial_slope(D_ens, out_lo, 115),
+            "open_mf_slope_inside": _fit_radial_slope(D_mf, 6, rc_m),
+            "open_mf_slope_outside": _fit_radial_slope(D_mf, out_lo, 115),
+        }
+
+    # 7b. Point 2: City-relevant density-threshold sensitivity of Theorem 2
+    # Cross-check finite-a full Bessel vs stable2d at gamma=2.50, t=ln(2.4e6)
+    t_fr = math.log(2.4e6)
+    L_fr = (_c_nu_const(2.50) * t_fr) ** 2.0
+    bessel_vs_stable = []
+    for r_chk in [10.0, 30.0, 80.0, 250.0]:
+        vb = pa_normalized_density_smooth(r_chk, t_fr, 2.50, a=1.0, kmax=25.0)
+        vs = _stable2d_f_exact(r_chk / L_fr, 2.50) / (L_fr * L_fr)
+        bessel_vs_stable.append({
+            "r": r_chk,
+            "x": r_chk / L_fr,
+            "full_bessel": vb,
+            "stable2d": vs,
+            "rel_diff": abs(vb - vs) / vb,
+        })
+
+    # Exact finite-a full-Bessel check of beta_A^total at M=2.4e6, rho_* a^2 = 3.0 (a=100m, 300/km^2)
+    dt_b = 0.2
+    def _solve_r_bessel(tt: float, rho_dl: float = 3.0) -> float:
+        tgt_b = math.log(rho_dl) - tt
+        return float(math.exp(optimize.brentq(
+            lambda lr: math.log(pa_normalized_density_smooth(math.exp(lr), tt, 2.50, a=1.0, kmax=25.0)) - tgt_b,
+            math.log(50.0), math.log(400.0)
+        )))
+    r1_bes, r2_bes = _solve_r_bessel(t_fr - dt_b, 3.0), _solve_r_bessel(t_fr + dt_b, 3.0)
+    beta_A_total_full_bessel_rho3 = float(2.0 * (math.log(r2_bes) - math.log(r1_bes)) / (2.0 * dt_b))
+
+    # Exact 5% tail-accuracy bound on rho_* a^2 (and cell scale a at 300 and 1500 km^-2) for gamma=2.50
+    tail_5pct_bounds = {}
+    for label_b, M_b in [("France_M2.4e6", 2.4e6), ("Paris_M1.15e7", 1.15e7)]:
+        tb = math.log(M_b)
+        b_asy = (2.0 / 2.50) * (1.0 + 1.0 / tb)
+        def _btot_x(x_v: float) -> float:
+            al_v = _stable2d_local_slope(x_v, 2.50)
+            return (2.0 / al_v) * (1.0 + (al_v - 2.0) / (0.5 * tb))
+        x_5 = float(optimize.brentq(lambda x_v: _btot_x(x_v) - 1.05 * b_asy, 1.0, 200.0))
+        Lb = (_c_nu_const(2.50) * tb) ** 2.0
+        rho_a2_5 = float(M_b * _stable2d_f_exact(x_5, 2.50) / (Lb * Lb))
+        tail_5pct_bounds[label_b] = {
+            "x_star_min_5pct": x_5,
+            "rho_a2_max_5pct": rho_a2_5,
+            "a_max_m_at_300km2": float(math.sqrt(rho_a2_5 / 300.0) * 1000.0),
+            "a_max_m_at_1500km2": float(math.sqrt(rho_a2_5 / 1500.0) * 1000.0),
+        }
+
+    def solve_x_stable(tt: float, rho_dl: float, gam: float) -> float | None:
+        nu_g = 0.5 * (gam - 2.0)
+        L_tt = (_c_nu_const(gam) * tt) ** (1.0 / (2.0 * nu_g))
+        tgt = math.log(rho_dl) - tt + 2.0 * math.log(L_tt)
+        if math.log(max(_stable2d_f_exact(1e-3, gam), 1e-300)) <= tgt:
+            return None
+        lo, hi = -7.0, 15.0
+        while math.log(max(_stable2d_f_exact(math.exp(lo), gam), 1e-300)) <= tgt and lo > -14:
+            lo -= 2.0
+        while math.log(max(_stable2d_f_exact(math.exp(hi), gam), 1e-300)) >= tgt and hi < 25:
+            hi += 2.0
+        lx = optimize.brentq(lambda l: math.log(max(_stable2d_f_exact(math.exp(l), gam), 1e-300)) - tgt, lo, hi)
+        return float(math.exp(lx))
+
+    threshold_cases = [
+        ("orig_1e-5", 1e-5),
+        ("a10m_300km2", 0.03),
+        ("a50m_300km2", 0.75),
+        ("a100m_300km2", 3.0),
+        ("a100m_1500km2", 15.0),
+        ("a250m_300km2", 18.75),
+        ("a250m_1500km2", 93.75),
+    ]
+
+    # Fixed total M sweep at gamma = 2.50
+    thresh_fixed_M = {}
+    for label_c, M_val, M0_val in [("France_M2.4e6_M0_1", 2.4e6, 1.0),
+                                    ("Paris_M1.15e7_M0_1", 1.15e7, 1.0),
+                                    ("Paris_M1.15e7_M0_100", 1.15e7, 100.0)]:
+        t_val = math.log(M_val / M0_val)
+        cnu = _c_nu_const(2.50)
+        Lt = (cnu * t_val) ** 2.0
+        rows_t = []
+        for cname, rho_cell in threshold_cases:
+            rho_dl = rho_cell if cname == "orig_1e-5" else (rho_cell / M0_val)
+            x0 = solve_x_stable(t_val, rho_dl, 2.50)
+            if x0 is None:
+                rows_t.append({"case": cname, "rho_a2_over_M0": rho_dl, "above_peak": True})
+                continue
+            dt = 0.2
+            x1, x2 = solve_x_stable(t_val - dt, rho_dl, 2.50), solve_x_stable(t_val + dt, rho_dl, 2.50)
+            L1, L2 = (cnu * (t_val - dt)) ** 2.0, (cnu * (t_val + dt)) ** 2.0
+            bM = 2.0 * (math.log(x2 * L2) - math.log(x1 * L1)) / (2.0 * dt)
+            F0 = _stable2d_cdf_exact(x0, 2.50)
+            F1, F2 = _stable2d_cdf_exact(x1, 2.50), _stable2d_cdf_exact(x2, 2.50)
+            bMin = 2.0 * (math.log(x2 * L2) - math.log(x1 * L1)) / (2.0 * dt + math.log(F2 / F1))
+            al = _stable2d_local_slope(x0, 2.50)
+            q0 = 2.0 * math.pi * x0 * x0 * _stable2d_f_exact(x0, 2.50) / F0
+            rows_t.append({
+                "case": cname,
+                "rho_a2_over_M0": rho_dl,
+                "x_star": x0,
+                "r_star_over_a": x0 * Lt,
+                "F_in": F0,
+                "rho_star_over_mean_rho_in": 0.5 * q0,
+                "alpha_eff": al,
+                "q_boundary": q0,
+                "beta_A_total_M": bM,
+                "gamma_hat_total_M": (2.0 / bM) * (1.0 + 1.0 / t_val),
+                "beta_A_enclosed_M_in": bMin,
+                "gamma_hat_enclosed_M_in": (2.0 / bMin) * (1.0 + 1.0 / (t_val + math.log(F0))),
+            })
+        thresh_fixed_M[label_c] = {"t": t_val, "L_over_a": Lt, "beta_A_asymp_logcorr": (2.0 / 2.50) * (1.0 + 1.0 / t_val), "rows": rows_t}
+
+    # Fixed ENCLOSED city population M_in sweep at gamma = 2.50 (M0 = 1)
+    thresh_fixed_Min = {}
+    for label_c, Min_tgt in [("France_Min2.4e6", 2.4e6), ("Paris_Min1.15e7", 1.15e7)]:
+        cnu = _c_nu_const(2.50)
+        rows_m = []
+        for cname, rho_dl in threshold_cases:
+            def min_res(tt: float) -> float:
+                x = solve_x_stable(tt, rho_dl, 2.50)
+                if x is None:
+                    return -1e9
+                return tt + math.log(_stable2d_cdf_exact(x, 2.50)) - math.log(Min_tgt)
+            t_lo = math.log(Min_tgt)
+            while min_res(t_lo) < -1e6:
+                t_lo += 0.5
+            t_hi = t_lo + 4.0
+            while min_res(t_hi) < 0.0:
+                t_hi += 2.0
+            t_sol = float(optimize.brentq(min_res, t_lo, t_hi))
+            x0 = solve_x_stable(t_sol, rho_dl, 2.50)
+            L0 = (cnu * t_sol) ** 2.0
+            F0 = _stable2d_cdf_exact(x0, 2.50)
+            dt = 0.2
+            x1, x2 = solve_x_stable(t_sol - dt, rho_dl, 2.50), solve_x_stable(t_sol + dt, rho_dl, 2.50)
+            L1, L2 = (cnu * (t_sol - dt)) ** 2.0, (cnu * (t_sol + dt)) ** 2.0
+            F1, F2 = _stable2d_cdf_exact(x1, 2.50), _stable2d_cdf_exact(x2, 2.50)
+            bM = 2.0 * (math.log(x2 * L2) - math.log(x1 * L1)) / (2.0 * dt)
+            bMin = 2.0 * (math.log(x2 * L2) - math.log(x1 * L1)) / (2.0 * dt + math.log(F2 / F1))
+            rows_m.append({
+                "case": cname,
+                "rho_a2": rho_dl,
+                "t_total": t_sol,
+                "M_total": math.exp(t_sol),
+                "F_in": F0,
+                "x_star": x0,
+                "r_star_over_a": x0 * L0,
+                "alpha_eff": _stable2d_local_slope(x0, 2.50),
+                "beta_A_total_M": bM,
+                "beta_A_enclosed_M_in": bMin,
+            })
+        thresh_fixed_Min[label_c] = rows_m
+
+    # Cross-gamma check (gamma = 2.25, 2.50, 2.75, 3.00 at M = 2.4e6, M0 = 1)
+    cross_gamma_thresh = {}
+    for gam in [2.25, 2.50, 2.75, 3.00]:
+        nu_g = 0.5 * (gam - 2.0)
+        c_g = _c_nu_const(gam)
+        rows_g = []
+        for rho_dl in [1e-5, 0.03, 0.75, 3.0, 15.0]:
+            x0 = solve_x_stable(t_fr, rho_dl, gam)
+            if x0 is None:
+                rows_g.append({"rho_a2": rho_dl, "above_peak": True})
+                continue
+            dt = 0.2
+            x1, x2 = solve_x_stable(t_fr - dt, rho_dl, gam), solve_x_stable(t_fr + dt, rho_dl, gam)
+            L1 = (c_g * (t_fr - dt)) ** (1.0 / (2.0 * nu_g))
+            L2 = (c_g * (t_fr + dt)) ** (1.0 / (2.0 * nu_g))
+            F0 = _stable2d_cdf_exact(x0, gam)
+            F1, F2 = _stable2d_cdf_exact(x1, gam), _stable2d_cdf_exact(x2, gam)
+            bM = 2.0 * (math.log(x2 * L2) - math.log(x1 * L1)) / (2.0 * dt)
+            bMin = 2.0 * (math.log(x2 * L2) - math.log(x1 * L1)) / (2.0 * dt + math.log(F2 / F1))
+            al = _stable2d_local_slope(x0, gam)
+            q0 = 2.0 * math.pi * x0 * x0 * _stable2d_f_exact(x0, gam) / F0
+            rows_g.append({
+                "rho_a2": rho_dl,
+                "x_star": x0,
+                "F_in": F0,
+                "alpha_eff": al,
+                "q_boundary": q0,
+                "alpha_plus_q": al + q0,
+                "beta_A_total_M": bM,
+                "beta_A_enclosed_M_in": bMin,
+            })
+        cross_gamma_thresh[f"{gam:.2f}"] = {
+            "beta_A_asymp_logcorr": (2.0 / gam) * (1.0 + 1.0 / t_fr),
+            "lrk_1_over_delta": 1.0 / (0.45 * gam * gam - 1.66 * gam + 2.53),
+            "rows": rows_g,
+        }
+
+    # 7a-extra: Exact perturbation near gamma=3^- explaining Eq. (5) alpha ~ 2*gamma - 3
+    #           and Li et al. Eq. (2) S^(1/3) rescaling collapse check across S = 1e4..1e6.
+    eps_g = 1e-3
+    fixed_x_pert = []
+    for x_p in [4.0, 8.0, 15.0, 30.0]:
+        a3_p = _stable2d_local_slope(x_p, 3.0)
+        alo_p = _stable2d_local_slope(x_p, 3.0 - eps_g)
+        fixed_x_pert.append({
+            "x": x_p,
+            "alpha_at_3": a3_p,
+            "dalpha_dgamma_at_3": float((a3_p - alo_p) / eps_g),
+            "analytic_1_plus_4_over_x": float(1.0 + 4.0 / x_p),
+        })
+    tau_ref = 10.5
+    _, ae_225, _ = _lattice_eff_scale(2.25)
+    _, ae_250, _ = _lattice_eff_scale(2.50)
+    _, ae_275, _ = _lattice_eff_scale(2.75)
+    L_225 = ae_225 * (_c_nu_const(2.25) * tau_ref) ** (1.0 / 0.25)
+    L_250 = ae_250 * (_c_nu_const(2.50) * tau_ref) ** (1.0 / 0.50)
+    L_275 = ae_275 * (_c_nu_const(2.75) * tau_ref) ** (1.0 / 0.75)
+    linear_crossover_fits = []
+    for r_lin in [50.0, 100.0, 150.0, 200.0, 300.0]:
+        vals_l = [_stable2d_local_slope(r_lin / L_225, 2.25),
+                  _stable2d_local_slope(r_lin / L_250, 2.50),
+                  _stable2d_local_slope(r_lin / L_275, 2.75)]
+        m_l, b_l = np.polyfit([2.25, 2.50, 2.75], vals_l, 1)
+        linear_crossover_fits.append({
+            "r": r_lin,
+            "alpha_225": vals_l[0],
+            "alpha_250": vals_l[1],
+            "alpha_275": vals_l[2],
+            "linear_slope_m": float(m_l),
+            "linear_intercept_b": float(b_l),
+        })
+    s13_collapse = {}
+    for g_c, ae_c in [(2.25, ae_225), (2.50, ae_250), (2.75, ae_275)]:
+        cnu_c = _c_nu_const(g_c)
+        d_stars = []
+        for S_c in [1e4, 1e5, 1e6]:
+            t_c = math.log(S_c)
+            L_c = ae_c * (cnu_c * t_c) ** (1.0 / (g_c - 2.0))
+            r_c = 1.5 * (S_c ** (1.0 / 3.0))
+            D_c = S_c * _stable2d_f_exact(r_c / L_c, g_c) / (L_c * L_c)
+            d_stars.append(float(D_c / (S_c ** (1.0 / 3.0))))
+        s13_collapse[f"{g_c:.2f}"] = {
+            "r_star": 1.5,
+            "D_star_S_1e4_1e5_1e6": d_stars,
+            "max_over_min_spread": float(max(d_stars) / min(d_stars)),
+        }
+
+    # 7b-extra: Exact fourth-order suppression C_1(gamma) = (zeta(3)/2)*(gamma-2)^4 + O((gamma-2)^5)
+    #           and 15-city French FUA cross-sectional OLS regression over M in [5e5, 1.15e7].
+    zeta3 = float(special.zeta(3.0))
+    c1_suppression = []
+    for g_c1 in [2.02, 2.05, 2.10, 2.25, 2.50, 2.75, 3.00]:
+        nu_c1 = 0.5 * (g_c1 - 2.0)
+        B1 = float(-special.gamma(1.0 + nu_c1) * special.rgamma(-nu_c1) * (2.0 ** (2.0 * nu_c1)))
+        B2 = float(-0.5 * special.gamma(1.0 + 2.0 * nu_c1) * special.rgamma(-2.0 * nu_c1) * (2.0 ** (4.0 * nu_c1)))
+        C1_val = float(2.0 * B1 - (g_c1 - 2.0) * (B2 / B1))
+        asymp_c1 = float(0.5 * zeta3 * ((g_c1 - 2.0) ** 4))
+        c1_suppression.append({
+            "gamma": g_c1,
+            "B1": B1,
+            "B2": B2,
+            "C1_exact": C1_val,
+            "C1_fourth_order_asymp": asymp_c1,
+            "ratio_exact_to_asymp": float(C1_val / asymp_c1),
+            "cancellation_fraction": float(1.0 - C1_val / (2.0 * B1)),
+        })
+
+    Ms_fua = np.geomspace(5e5, 1.15e7, 15)
+    cnu_25 = _c_nu_const(2.50)
+    french_fua_ols = []
+    for cname, rho_dl in threshold_cases:
+        lnMs_f, lnMins_f, lnAs_f = [], [], []
+        for M_f in Ms_fua:
+            t_f = math.log(M_f)
+            x_f = solve_x_stable(t_f, rho_dl, 2.50)
+            if x_f is None:
+                continue
+            L_f = (cnu_25 * t_f) ** 2.0
+            F_f = _stable2d_cdf_exact(x_f, 2.50)
+            lnMs_f.append(t_f)
+            lnMins_f.append(t_f + math.log(F_f))
+            lnAs_f.append(math.log(math.pi) + 2.0 * math.log(x_f * L_f))
+        half_f = len(lnMs_f) // 2
+        french_fua_ols.append({
+            "case": cname,
+            "rho_a2": rho_dl,
+            "n_crossed_of_15": len(lnMs_f),
+            "ols_beta_total_M": float(np.polyfit(lnMs_f, lnAs_f, 1)[0]),
+            "ols_beta_total_lo_half": float(np.polyfit(lnMs_f[:half_f + 1], lnAs_f[:half_f + 1], 1)[0]),
+            "ols_beta_total_hi_half": float(np.polyfit(lnMs_f[half_f:], lnAs_f[half_f:], 1)[0]),
+            "r2_total_M": float(np.corrcoef(lnMs_f, lnAs_f)[0, 1] ** 2),
+            "ols_beta_enclosed_M_in": float(np.polyfit(lnMins_f, lnAs_f, 1)[0]),
+            "r2_enclosed_M_in": float(np.corrcoef(lnMins_f, lnAs_f)[0, 1] ** 2),
+        })
+
+    # 7b-contrast: Parameter-free peak-to-boundary density-contrast bound rho(0)/rho_* = f_nu(0)/f_nu(x_*),
+    #              independent of microscopic cutoff a and seed mass M_0 (plus 1 km^2 central disk avg
+    #              and finite-a Bessel peak cross-check showing f_nu(0) is a conservative lower bound).
+    t_par = math.log(1.15e7)
+    contrast_min_5pct = []
+    for gam_c in [2.25, 2.50, 2.75, 3.00]:
+        nu_c = 0.5 * (gam_c - 2.0)
+        f0_c = float(special.gamma(1.0 / nu_c) / (4.0 * math.pi * nu_c))
+        # Exact finite-a smooth peak density ratio bessel(0)/stable(0) at Paris t_par
+        L_p_c = (_c_nu_const(gam_c) * t_par) ** (1.0 / (gam_c - 2.0))
+        def _phat_c(k: float) -> float:
+            if k < 1e-12:
+                return 1.0
+            return float((2.0 ** (1.0 - nu_c)) / special.gamma(nu_c) * (k ** nu_c) * special.kv(nu_c, k))
+        bes_p0, _ = integrate.quad(
+            lambda k: k * (math.exp(t_par * (_phat_c(k) - 1.0)) - math.exp(-t_par)),
+            0.0, 40.0, epsabs=1e-15, epsrel=1e-11, limit=300
+        )
+        bessel_over_stable_peak = float((bes_p0 / (2.0 * math.pi)) / (f0_c / (L_p_c * L_p_c)))
+        rec_g = {"gamma": gam_c, "f_nu_0": f0_c, "bessel_over_stable_peak_Paris": bessel_over_stable_peak}
+        for tag_c, M_c in [("France_M2.4e6", 2.4e6), ("Paris_M1.15e7", 1.15e7)]:
+            tc = math.log(M_c)
+            b_as = (2.0 / gam_c) * (1.0 + 1.0 / tc)
+            def _err_c(xv: float) -> float:
+                alv = _stable2d_local_slope(xv, gam_c)
+                btv = (2.0 / alv) * (1.0 + (alv - 2.0) / ((gam_c - 2.0) * tc))
+                return abs(btv - b_as) / b_as - 0.05
+            hi_c = 2.0
+            while _err_c(hi_c) > 0.0 and hi_c < 1e7:
+                hi_c *= 2.0
+            x5_c = float(optimize.brentq(_err_c, 0.5 * hi_c, hi_c, xtol=1e-8))
+            f5_c = _stable2d_f_exact(x5_c, gam_c)
+            c5_c = float(f0_c / f5_c)
+            L300 = math.sqrt(M_c * f5_c / 300.0)
+            L1500 = math.sqrt(M_c * f5_c / 1500.0)
+            r_1km2 = 1.0 / math.sqrt(math.pi)
+            rec_g[tag_c] = {
+                "x_star_5pct": x5_c,
+                "min_contrast_rho0_over_rho_star": c5_c,
+                "min_rho0_km2_at_300": float(c5_c * 300.0),
+                "min_rho0_km2_at_1500": float(c5_c * 1500.0),
+                "central_1km2_avg_at_300": float(M_c * _stable2d_cdf_exact(r_1km2 / L300, gam_c)),
+                "central_1km2_avg_at_1500": float(M_c * _stable2d_cdf_exact(r_1km2 / L1500, gam_c)),
+            }
+        contrast_min_5pct.append(rec_g)
+
+    f0_25 = 6.0 / math.pi
+    contrast_sweep_g25 = []
+    for c_val in [20.0, 50.0, 100.0, 150.0, 300.0, 1000.0, 10000.0]:
+        tgt_f = f0_25 / c_val
+        hi_s = 1.0
+        while _stable2d_f_exact(hi_s, 2.50) > tgt_f:
+            hi_s *= 2.0
+        xs = float(optimize.brentq(lambda u: _stable2d_f_exact(u, 2.50) - tgt_f, 1e-3, hi_s, xtol=1e-10))
+        als = _stable2d_local_slope(xs, 2.50)
+        Fs = _stable2d_cdf_exact(xs, 2.50)
+        qs = 2.0 * math.pi * xs * xs * tgt_f / Fs
+        bt_p = (2.0 / als) * (1.0 + (als - 2.0) / (0.5 * t_par))
+        bi_p = bt_p / (1.0 + (qs / als) * (1.0 - 2.0 / (0.5 * t_par)))
+        L_p300 = math.sqrt(1.15e7 * f0_25 / (c_val * 300.0))
+        r_p300 = xs * L_p300
+        contrast_sweep_g25.append({
+            "contrast_rho0_over_rho_star": c_val,
+            "x_star": xs,
+            "alpha_eff": als,
+            "F_in": Fs,
+            "beta_A_total_Paris": float(bt_p),
+            "beta_A_in_Paris": float(bi_p),
+            "Paris_300km2_r_star_km": float(r_p300),
+            "Paris_300km2_A_star_km2": float(math.pi * r_p300 * r_p300),
+        })
+
+    # Boundary-effect separation at S=1e5 on r in [30, 180]:
+    # compare OpenMF (exact Z_j border normalization, N=513) vs Periodic MF (M=512, 2048) vs Infinite 2D stable!
+    lrk_boundary_sep = {}
+    N_sep = 513
+    c_sep = N_sep // 2
+    yy_sp, xx_sp = np.ogrid[:N_sep, :N_sep]
+    rr_sp = np.sqrt((xx_sp - c_sep) ** 2 + (yy_sp - c_sep) ** 2)
+    rmax_sp = N_sep // 2 - 2
+    ri_sp = np.floor(rr_sp).astype(np.int64)
+    mk_sp = ri_sp <= rmax_sp
+    cnt_sp = np.bincount(ri_sp[mk_sp], minlength=rmax_sp + 1)
+    rs_180 = np.arange(30, 181, dtype=np.float64)
+    for gamma, g_p in [(2.25, 0.1), (2.50, 0.5), (2.75, 1.0)]:
+        K_fft_sp, _ = build_kernel_fft(N_sep, gamma)
+        denom_sp = conv_field(np.ones((N_sep, N_sep), dtype=np.float64), K_fft_sp)
+        w_sp = np.zeros((N_sep, N_sep), dtype=np.float64)
+        w_sp[c_sep, c_sep] = 1.0
+        te_op = 0.0
+        it_op = 0
+        while float(w_sp.sum()) < 1e5 and it_op < 2000:
+            pot_sp = conv_field(w_sp, K_fft_sp) / denom_sp
+            G_sp = g_p / float(pot_sp.max())
+            w_sp += pot_sp * G_sp
+            te_op += G_sp / (1.0 + G_sp)
+            it_op += 1
+        D_op = np.bincount(ri_sp[mk_sp], weights=w_sp[mk_sp], minlength=rmax_sp + 1) / np.maximum(cnt_sp, 1)
+        D_p512, _, _, te_512, _ = _fourier_lrk_meanfield(512, gamma, g_p, target_S=1e5)
+        D_p2048, _, _, te_2048, _ = _fourier_lrk_meanfield(2048, gamma, g_p, target_S=1e5)
+        _, ae_sp, _ = _lattice_eff_scale(gamma)
+        L_inf_sp = ae_sp * (_c_nu_const(gamma) * te_2048) ** (1.0 / (gamma - 2.0))
+        fs_sp = np.array([_stable2d_f_exact(float(r + 0.5) / L_inf_sp, gamma) for r in rs_180])
+        sl_inf = float(-np.polyfit(np.log(rs_180 + 0.5), np.log(fs_sp), 1)[0])
+        lrk_boundary_sep[f"{gamma:.2f}"] = {
+            "Z_200_over_Z_0": float(denom_sp[c_sep, c_sep + 200] / denom_sp[c_sep, c_sep]),
+            "tau_eff_open_N513": te_op,
+            "tau_eff_periodic_M2048": te_2048,
+            "slope_open_N513_30_180": _fit_radial_slope(D_op, 30, 180),
+            "slope_periodic_M512_30_180": _fit_radial_slope(D_p512, 30, 180),
+            "slope_periodic_M2048_30_180": _fit_radial_slope(D_p2048, 30, 180),
+            "slope_infinite_stable_30_180": sl_inf,
+        }
+
+    return {
+        "singularity_cities_mf_M1024": lrk_mf_1024,
+        "singularity_cities_mf_size_conv": lrk_mf_size_conv,
+        "singularity_cities_stoch_N257": lrk_stoch_257,
+        "singularity_cities_open_inside_outside_N257": lrk_open_inside_outside,
+        "singularity_cities_boundary_separation_S1e5": lrk_boundary_sep,
+        "singularity_cities_analytic_tangent_g3": fixed_x_pert,
+        "singularity_cities_linear_crossover_fits": linear_crossover_fits,
+        "singularity_cities_S13_collapse": s13_collapse,
+        "threshold_bessel_vs_stable_g25": bessel_vs_stable,
+        "threshold_full_bessel_beta_total_rho3": beta_A_total_full_bessel_rho3,
+        "threshold_5pct_tail_bounds_g25": tail_5pct_bounds,
+        "threshold_fixed_M_g25": thresh_fixed_M,
+        "threshold_fixed_Min_g25": thresh_fixed_Min,
+        "threshold_cross_gamma_M24e5": cross_gamma_thresh,
+        "threshold_C1_fourth_order_cancellation": c1_suppression,
+        "threshold_french_fua_ols_g25": french_fua_ols,
+        "threshold_density_contrast_parameter_free": {
+            "min_contrast_for_5pct_beta_total": contrast_min_5pct,
+            "gamma25_Paris_contrast_sweep": contrast_sweep_g25,
+        },
+    }
+
+
 def main() -> None:
     t0 = time.time()
     out_dir = os.path.dirname(os.path.abspath(__file__))
     results = {}
 
-    print("[1/6] Running Experiment 1 (lattice moments & Theorem 1)...")
+    print("[1/7] Running Experiment 1 (lattice moments & Theorem 1)...")
     t1 = time.time()
     results["exp1"] = run_exp1()
     print(f"      done in {time.time() - t1:.2f}s")
 
-    print("[2/6] Running Experiment 2 (exact PA gravity growth & Yule BRW MC)...")
+    print("[2/7] Running Experiment 2 (exact PA gravity growth & Yule BRW MC)...")
     t1 = time.time()
     results["exp2"] = run_exp2()
     print(f"      done in {time.time() - t1:.2f}s")
 
-    print("[3/6] Running Experiment 3 (binary Rybski 2013 FFT & MLE recovery)...")
+    print("[3/7] Running Experiment 3 (binary Rybski 2013 FFT & MLE recovery)...")
     t1 = time.time()
     results["exp3"] = run_exp3()
     print(f"      done in {time.time() - t1:.2f}s")
 
-    print("[4/6] Running Experiment 4 (Soneira-Peebles, Schlapfer co-vis, MaxEnt)...")
+    print("[4/7] Running Experiment 4 (Soneira-Peebles, Schlapfer co-vis, MaxEnt & contacts)...")
     t1 = time.time()
     results["exp4"] = run_exp4()
     print(f"      done in {time.time() - t1:.2f}s")
 
-    print("[5/6] Running Experiment 5 (Boucherie Eq. 158-162 & RoL)...")
+    print("[5/7] Running Experiment 5 (Boucherie Eq. 158-162 & RoL)...")
     t1 = time.time()
     results["exp5"] = run_exp5()
     print(f"      done in {time.time() - t1:.2f}s")
 
-    print("[6/6] Running Experiment 6 (AMM-logit & master comparison)...")
+    print("[6/7] Running Experiment 6 (AMM-logit & master comparison)...")
     t1 = time.time()
     results["exp6"] = run_exp6()
+    print(f"      done in {time.time() - t1:.2f}s")
+
+    print("[7/7] Running Experiment 7 (Singularity cities crossover & threshold sensitivity)...")
+    t1 = time.time()
+    results["exp7"] = run_exp7()
     print(f"      done in {time.time() - t1:.2f}s")
 
     results["runtime_seconds"] = time.time() - t0
