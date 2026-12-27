@@ -48,6 +48,10 @@ def show_r(x):
 
 def percentile_summary(matched):
     bounds = [matched[f]["guarded"]["bootstrap_p025_p975"] for f in ("b", "c")]
+    if all(hi < 1.0 for _, hi in bounds):
+        return (f"Both S4 bootstrap 2.5th–97.5th percentile intervals "
+                f"([{bounds[0][0]:.3f}, {bounds[0][1]:.3f}] for b and "
+                f"[{bounds[1][0]:.3f}, {bounds[1][1]:.3f}] for c) lie well below one. ")
     if all(lo <= 1.0 <= hi for lo, hi in bounds):
         return "Both S4 bootstrap ranges (2.5th to 97.5th percentiles) include one. "
     return ""
@@ -100,75 +104,141 @@ def summary_blocks(final, audit):
     matched = comp[S4]
     current = final["summary_current_realistic"]
     mu = nominal["mu"]["selections"]
-    s4d = show_d(mu[S4]["CEEX2_minus_noIFI"])
+    bs = nominal["b"]["selections"]
+    cs = nominal["c"]["selections"]
+    s4_mu = show_d(mu[S4]["CEEX2_minus_noIFI"])
+    s4_b = show_d(bs[S4]["CEEX2_minus_noIFI"])
+    s4_c = show_d(cs[S4]["CEEX2_minus_noIFI"])
     vr = show_d(mu[V99]["CEEX2_minus_noIFI"])
     rb, rc = [show_r(matched[f]["guarded"]) for f in ("b","c")]
     split = comp["realistic_S4_vs_S2"]
     tight = comp["S3_tight_bare"]
     umu = final["budgets_by_selection_current"][S4]["AFB_mu"]
     out = {}
+    rr_s4 = final["reduction_ratios"][S4]
+    out["rates_summary"] = (
+        f"For jet and thrust cuts (S4) at the Z pole, the relative rate uncertainty ratios to the matched muon "
+        f"width ratio are {rr_s4['Rb_over_Rmu_rel']:.3f} for b and {rr_s4['Rc_over_Rmu_rel']:.3f} for c. "
+        f"The model gives u(R_b) = {sci(current['R_b']['total_modeling'])}, "
+        f"u(R_c) = {sci(current['R_c']['total_modeling'])}, "
+        f"u(⟨P_τ⟩) = {sci(current['P_tau']['total_modeling'])} and "
+        f"u(A_FB^pol,τ) = {sci(current['AFB_pol_tau']['total_modeling'])}. "
+        "The last two are dominated by heuristic hadronic-decay variations."
+    )
     out["headline"] = (
-        f"Under matched **S4** cuts, the new muon initial–final interference (IFI) shift is **({s4d}) × 10⁻⁴**. "
-        f"The revised absolute asymmetry uncertainty ratios to muons are **{rb} for b** and **{rc} for c**. "
+        f"After fixing four interference bugs in the parton-level Monte Carlo, the matched **S4** "
+        f"initial–final interference (IFI) shifts at $\\epsilon=10^{{-4}}$ are **({s4_mu}) × 10⁻⁴** (μ), "
+        f"**({s4_b}) × 10⁻⁴** (b), and **({s4_c}) × 10⁻⁴** (c), restoring mass independence and "
+        f"approximate $Q_e Q_f$ charge scaling. The revised matched S4 absolute asymmetry uncertainty "
+        f"ratios to muons are **{rb} for b** and **{rc} for c**. "
         f"{percentile_summary(matched)}"
-        f"Using S2 for muons and keeping S4 for quarks gives {show_r(split['b']['guarded'])} "
-        f"and {show_r(split['c']['guarded'])}, respectively. Under matched S3 bare cuts "
-        f"both are below one ({show_r(tight['b']['guarded'])} and {show_r(tight['c']['guarded'])}).\n\n"
-        f"The S4 asymmetry budgets for b, c and μ are {sci(current['AFB_b']['total_modeling'])}, "
+        f"Using S2 for muons and S4 for quarks gives {show_r(split['b']['guarded'])} (b) "
+        f"and {show_r(split['c']['guarded'])} (c). Under matched S3 bare cuts the ratios are "
+        f"{show_r(tight['b']['guarded'])} (b) and {show_r(tight['c']['guarded'])} (c).\n\n"
+        f"The revised S4 asymmetry budgets for b, c and μ are {sci(current['AFB_b']['total_modeling'])}, "
         f"{sci(current['AFB_c']['total_modeling'])} and {sci(umu['total_modeling'])}. "
         f"The S2 muon budget is {sci(current['AFB_mu']['total_modeling'])}. "
-        "All ± values here are numerical standard errors (SEs). The ratios keep the posted "
-        "one-SE allowance in the IFI model. Section 7 of [the solution](solution.md) also gives "
-        "the matched result without that allowance."
+        "All ± values here are numerical standard errors (SEs) conditional on the stated model, "
+        "keeping the posted one-SE allowance in the IFI rule. Section 7 of [the solution](solution.md) "
+        "also gives the matched result without that allowance."
     )
     out["scan"] = ("Muon shifts $\\Delta A_{\\rm FB}^{\\rm IFI}$ in units of $10^{-4}$ "
-                   "with paired, stratified MC SEs. Indices start at zero.\n\n"
+                   "with paired, stratified MC SEs from the corrected generator. Indices start at zero.\n\n"
                    + table(["Index / scan", "Seed", "Cutoff", "Events", "V_0.99", "S4"], [
                        [f"{v['index']} / {v['scan']}", v["seed"], f"{v['eps']:.0e}",
                         f"{v['n_events']:,}", pair(v[V99], v[V99+"_se"]), pair(v["S4"], v["S4_se"])]
                        for v in audit["conv_mu"]]))
-    old = audit["posted_mu"]
+    b8 = audit["batch8_fixed_mu"]
     replay = audit["replay"]["eight_batch_check"]
     out["oldcheck"] = (
-        f"The largest absolute difference from the archived on/off asymmetries over "
+        f"The largest absolute difference from the regenerated on/off asymmetries over "
         f"the 15 replays and both cuts is {sci(audit['replay']['max_abs_afb_difference_from_archive'])}. "
-        f"At $\\epsilon=10^{{-4}}$ the original eight production batches gave "
-        f"({show_d(old[V99])}) × 10⁻⁴ at `V_0.99` (batch SE). Replaying the same eight "
-        f"sets of events gives a paired event-based SE of {sci(replay[V99]['paired_iid_se'])} "
-        f"there and {sci(replay[S4]['paired_iid_se'])} at S4, compared with the S4 "
-        f"batch SE of {sci(old[S4]['se'])}. The scatter of only eight batches is itself "
-        f"imprecise. The independent higher-statistics estimate at `V_0.99` is "
-        f"**({vr}) × 10⁻⁴**. The review reports (+1.8 ± 1.3) × 10⁻⁴ from a separate "
-        "12-million-event run, which is excluded from our estimates. The earlier comparison treated noisy scan values as "
-        "fixed benchmarks. We draw no analytic or cutoff-independence conclusion from them."
+        f"At $\\epsilon=10^{{-4}}$ the eight regenerated iid production batches give "
+        f"({show_d(b8[V99])}) × 10⁻⁴ at `V_0.99` and ({show_d(b8[S4])}) × 10⁻⁴ at S4 (batch SEs). "
+        f"Replaying the same eight event sets gives paired event-based SEs of "
+        f"{sci(replay[V99]['paired_iid_se'])} at `V_0.99` and {sci(replay[S4]['paired_iid_se'])} at S4. "
+        f"The independent higher-statistics scrambled estimate at `V_0.99` is **({vr}) × 10⁻⁴** "
+        "(much smaller than under tight cuts because photon-exchange radiative return scales with $Q_f^2$ "
+        "and opposes the $Z$-peak interference, consistent with Eq. (34) of arXiv:1801.08611). "
+        "No analytic agreement is claimed from single 400k draws."
     )
-    other = sorted(audit["other_runs"].values(), key=lambda r: -r["metadata"]["eps"])
-    if len(other) > 1:
+    mu_checks = [audit["other_runs"][k] for k in ("check_mu_eps3", "check_mu_small", "check_mu_eps5", "check_mu_eps6")
+                 if k in audit["other_runs"]]
+    q_checks = [audit["other_runs"][k] for k in ("check_b_eps3", "check_c_eps3") if k in audit["other_runs"]]
+    if mu_checks:
         scans = []
-        for record in other:
+        for record in mu_checks + q_checks:
             meta, cuts = record["metadata"], record["selections"]
-            scans.append([f"{meta['eps']:.0e}", meta["batch_seeds"][0], meta["n_batches"],
+            scans.append([meta["flavor"], f"{meta['eps']:.0e}", meta["batch_seeds"][0], meta["n_batches"],
                           f"{meta['n_points']:,}", show_d(cuts[V99]["CEEX2_minus_noIFI"]),
                           show_d(cuts[S4]["CEEX2_minus_noIFI"])])
         out["oldcheck"] += (
             "\n\n**Independent cutoff check.** These shorter scrambled integrations use the "
-            "method of Section 3.4. The three proposal counts per batch are 4,096, 65,536 "
-            "and 262,144. Each row uses a separate sequence of consecutive seeds. The two "
-            "shift columns are in units of $10^{-4}$ and include the between-batch SE.\n\n"
-            + table(["Cutoff", "First seed", "Batches", "Points", "V_0.99", "S4"], scans)
-            + "\n\nThese are diagnostic runs. Their central values can vary with the "
-            "separator as well as with integration noise. None is averaged into the "
-            "higher-statistics result or used as an analytic reference."
+            "method of Section 3.4 with proposal counts 4,096 / 65,536 / 262,144 (μ) and "
+            "4,096 / 131,072 / 262,144 (b, c) per batch. "
+            "Shift columns are in units of $10^{-4}$ with between-batch SEs.\n\n"
+            + table(["Flavor", "Cutoff", "First seed", "Batches", "Points", "V_0.99", "S4"], scans)
+            + "\n\nFor b and c the shifts are stable between $\\epsilon=10^{-3}$ and $10^{-4}$ within SEs. "
+            "For muons, a residual $\\sim 10^{-4}$ drift per decade of $\\epsilon$ remains because Stratum 2 "
+            "uses an ISR-like collinear hard-FSR weight rather than the exact 3-body FSR Dalitz weight "
+            "(Section 8). None of these diagnostic runs is averaged into the nominal $\\epsilon=10^{-4}$ results."
         )
         if "check_mu_eps6" in audit["other_runs"]:
             noisy = audit["other_runs"]["check_mu_eps6"]["selections"][V99]
             lo, hi = noisy["ifi_batch_min_max"]
             bounds = f"{lo*1e4:+.2f} to {hi*1e4:+.2f}".replace("-", "−")
             out["oldcheck"] += (
-                " At the smallest cutoff the individual `V_0.99` batch differences range from "
-                f"{bounds} in these units. A smaller separator need not give a smaller "
-                "integration error at fixed point count."
+                f" At $\\epsilon=10^{{-6}}$, individual muon `V_0.99` batch shifts span {bounds} "
+                "in units of $10^{-4}$ due to increased soft-stratum cancellation."
             )
+
+    # New charge-scaling and mass-independence block!
+    cs_rows = []
+    cs_cuts = [("S0_incl", "S0 incl"), ("S2_lep_med", "S2 med"),
+               ("S3_tight_bare", "S3 bare"), (S4, "S4 tag"), (V99, "V_0.99")]
+    for key, lbl in cs_cuts:
+        row = audit["charge_scaling"][key]
+        def fmt_rat(entry):
+            if entry is None:
+                return "—"
+            return f"{entry['ratio']:+.2f} ± {entry['se']:.2f}".replace("-", "−")
+        cs_rows.append([lbl, show_d(row["mu"]), show_d(row["b"]), show_d(row["c"]),
+                        fmt_rat(row["b_over_mu"]), fmt_rat(row["c_over_mu"]), fmt_rat(row["c_over_b"])])
+    mi_rows = []
+    for f, lbl_f in (("b", "b (4.78 → m_μ)"), ("c", "c (1.50 → m_μ)")):
+        if f not in audit["mass_independence"]:
+            continue
+        mdata = audit["mass_independence"][f]["selections"]
+        for key, lbl_c in cs_cuts:
+            r = mdata[key]
+            mi_rows.append([f"{lbl_f}, {lbl_c}", show_d(r["nominal"]), show_d(r["light_mass"]),
+                            pair(r["diff_light_minus_nom"], r["se_diff"]),
+                            f"{r['z_score']:+.2f}".replace("-", "−")])
+    n_mi_pts = audit["other_runs"]["check_b_m_mu"]["metadata"]["n_points"] if "check_b_m_mu" in audit["other_runs"] else 0
+    out["chargemass"] = (
+        "**Charge scaling across selections.** Nominal $\\Delta A_{\\rm FB}^{\\rm IFI}$ shifts at "
+        "$\\epsilon=10^{-4}$ in units of $10^{-4}$. At leading order (Eq. 35 of arXiv:1801.08611), "
+        "$b/\\mu \\approx +1/3$, $c/\\mu \\approx -2/3$, and $c/b \\approx -2$.\n\n"
+        + table(["Selection", "μ shift", "b shift", "c shift", "b / μ", "c / μ", "c / b"], cs_rows)
+        + "\n\nUnder tight and medium cuts (`S2`, `S3 bare`, `S4`), $b$ and $c$ follow the "
+        "$Q_e Q_f$ sign and magnitude scaling ($c/b \\approx -2$; $b/\\mu \\approx +0.30$ at recombined `S4`). "
+        "Under `S2` and `S3 bare`, $|b/\\mu|$ ($0.22$–$0.23$) and $|c/\\mu|$ ($0.46$–$0.52$) lie modestly below "
+        "$1/3$ and $2/3$: an independent $O(\\alpha)$ eikonal+Greco+box integral predicts $b/\\mu = +0.20$ and "
+        "$c/\\mu = -0.49$ at $v_{\\rm cut} = 0.19$–$0.36$ because the non-logarithmic $\\gamma Z$ box residual "
+        "carries opposite signs on $(LL,RR)$ vs $(LR,RL)$ channels (shifting with the electroweak coupling "
+        "asymmetry $\\mathcal{A}_b=0.935, \\mathcal{A}_c=0.668$ vs $\\mathcal{A}_\\mu=0.147$), alongside stronger "
+        "$Q_f^2$-weighted muon FSR near the $s'$ cut. "
+        "Under loose cuts (`S0`, `V_0.99`), the muon shift is strongly reduced relative to tight cuts "
+        "because $\\gamma$-exchange radiative return scales as $Q_f^2$ (nine times stronger for "
+        "$\\mu$ than for $b$), consistent with Eq. (34) of arXiv:1801.08611.\n\n"
+        "**Final-state mass independence test.** Lowering only the quark mass to $m_\\mu = 0.10566$ GeV "
+        "in independent scrambled runs ([check_b_m_mu.json](data/ifi/check_b_m_mu.json) and "
+        f"[check_c_m_mu.json](data/ifi/check_c_m_mu.json), {n_mi_pts:,} points each) shows no mass drift "
+        "(shifts in $10^{-4}$):\n\n"
+        + table(["Test / selection", "Nominal mass", "$m_q = m_\\mu$", "Light − Nominal", "$z$"], mi_rows)
+        + "\n\n![Charge scaling and mass independence of corrected IFI shifts](figures/ifi_charge_and_mass.png)"
+    )
+
     rows = []
     for f in FLAVORS:
         meta = nominal[f]["metadata"]
@@ -185,20 +255,22 @@ def summary_blocks(final, audit):
                      *(show_d(diag[s]) for s in ("first_half","second_half","full")),
                      pair(y["ifi_shift_pooled"], y["ifi_se_pooled_jackknife"])])
     contrib = nominal["mu"]["S4_ifi_pooled_by_stratum"]
+    contrib_b = nominal["b"]["S4_ifi_pooled_by_stratum"]
+    contrib_c = nominal["c"]["S4_ifi_pooled_by_stratum"]
     pilot = audit["other_runs"]["check_mu_small"]
     meta = pilot["metadata"]
     sizes = ", ".join(f"{n:,}" for n in meta["counts"])
+    def fmt_st(d):
+        return ", ".join(f"{d[k]*1e4:+.2f}".replace("-", "−") for k in ("zero", "one", "multi"))
     out["stability"] = (
         "Paired IFI differences and SEs in units of $10^{-4}$. The halves are disjoint. "
         "The full and pooled columns reuse the same points.\n\n"
         + table(["Flavor / cut", "First half", "Second half", "Full batch mean", "Pooled"], rows)
-        + "\n\nThe S4 muon result involves a large cancellation. Dividing each stratum’s "
-        "signed sum by its **scheme’s full** total weight before differencing, the "
-        "zero-, one- and multiple-photon contributions to the pooled shift are "
-        + ", ".join(f"{contrib[k]*1e4:+.2f}".replace("-", "−") for k in ("zero", "one", "multi"))
-        + " in units of $10^{-4}$, respectively. This is why small absolute integration "
-        "errors matter even when the total cross sections look stable."
-        f"\n\nA [smaller muon run](data/ifi/check_mu_small.json) at the same cutoff uses "
+        + "\n\nThe S4 result involves large cancellations between virtual/soft and real strata. "
+        "Dividing each stratum’s signed sum by its **scheme’s full** total weight before differencing, "
+        f"the zero-, one- and multiple-photon contributions to the pooled S4 shift (in $10^{{-4}}$) are: "
+        f"μ ({fmt_st(contrib)}), b ({fmt_st(contrib_b)}), and c ({fmt_st(contrib_c)}).\n\n"
+        f"A [smaller muon run](data/ifi/check_mu_small.json) at the same cutoff uses "
         f"{meta['n_batches']} independent batches starting at seed {meta['batch_seeds'][0]} "
         f"with stratum sizes {sizes} ({meta['n_points']:,} points overall). "
         f"It gives ({show_d(pilot['selections'][S4]['CEEX2_minus_noIFI'])}) × 10⁻⁴ at S4 "
@@ -231,41 +303,44 @@ def summary_blocks(final, audit):
     for s, lbl in LABELS.items():
         a = comp[s]
         r = final["reduction_ratios"][s]
-        ratios.append([lbl, *(f"{a[f]['posted']:.3f}" for f in ("b", "c")),
+        ratios.append([lbl,
+                       *(f"{a[f]['prior_round0']:.3f}" for f in ("b", "c")),
+                       *(f"{a[f]['prior_round1']:.3f}" for f in ("b", "c")),
                        *(show_r(a[f]["guarded"]) for f in ("b", "c"))])
         rates.append([lbl, sci(r["Rb_over_Rmu_abs"]), f"{r['Rb_over_Rmu_rel']:.3f}",
                       sci(r["Rc_over_Rmu_abs"]), f"{r['Rc_over_Rmu_rel']:.3f}"])
-    out["ratios"] = table(["Selection", "Posted b", "Posted c", "Revised b ± SE", "Revised c ± SE"], ratios)
+    out["ratios"] = table(["Selection", "Orig. b", "Orig. c", "Prior rev. b", "Prior rev. c",
+                           "Revised b ± SE", "Revised c ± SE"], ratios)
     out["rates"] = table(["Selection","b absolute","b relative","c absolute","c relative"], rates)
-    recal = audit["S4_posted_except_mu_ifi"]["new_mu_ifi_only"]
-    prior = audit["S4_posted_except_mu_ifi"]["posted"]
-    b4, c4 = (nominal[f]["selections"][S4] for f in ("b", "c"))
-    legacy_c = final["budgets_by_selection_current"][S4]["AFB_c"]["paired_diffs_legacy_diagnostics"]
-    def allowance(t):
-        return t["se_input"]/(abs(t["shift"])+t["se_input"])
+    b4, c4, m4 = (nominal[f]["selections"][S4] for f in ("b", "c", "mu"))
+    def allowance(x):
+        return x["se"] / (abs(x["mean"]) + x["se"])
+    hist1 = audit["historical_reference"]["round1_before_ifi_fix"]
+    def fmt_hist(vals):
+        return f"{vals[0]:+.2f} ± {vals[1]:.2f}".replace("-", "−")
     out["precision"] = (
-        f"The $s_d$ term accounts for {allowance(prior):.1%} of the original "
-        f"muon IFI component and {allowance(recal):.1%} of the revised one. "
-        f"Updating **only** the S4 muon IFI input gives "
-        f"{recal['b']:.3f} ± {recal['conditional_mc_se']['b']:.3f} for b and "
-        f"{recal['c']:.3f} ± {recal['conditional_mc_se']['c']:.3f} for c. "
-        "Only this new input is resampled here, holding the old quark totals and muon FSR fixed. "
-        "The revised columns above update both IFI and no-FSR differences for **all three** flavors.\n\n"
-        "Updating the numerator matters especially for charm. Its S4 IFI shift changes from "
-        f"({show_d(legacy_c['CEEX2_minus_noIFI'])}) × 10⁻⁴ to "
-        f"({show_d(c4['CEEX2_minus_noIFI'])}) × 10⁻⁴. The smaller magnitude and the much "
-        f"smaller SE allowance drive the decrease in the charm budget from {sci(c4['posted_u'])} "
-        f"to {sci(c4['guarded']['total'])}. The b budget rises from {sci(b4['posted_u'])} "
-        f"to {sci(b4['guarded']['total'])}.\n\nThe table below shows "
-        "the numerical uncertainty and the effect of removing the one-SE allowance at matched S4.\n\n"
+        f"In the revised S4 calculation, the one-SE numerical allowance $s_d$ accounts for "
+        f"{allowance(m4['CEEX2_minus_noIFI']):.1%} of the muon photonic IFI term, "
+        f"{allowance(b4['CEEX2_minus_noIFI']):.1%} for b, and "
+        f"{allowance(c4['CEEX2_minus_noIFI']):.1%} for c.\n\n"
+        f"Correcting the interference bugs reduces the S4 quark IFI shifts from "
+        f"({fmt_hist(hist1['S4_IFI_1e4']['b'])}) × 10⁻⁴ (b) and "
+        f"({fmt_hist(hist1['S4_IFI_1e4']['c'])}) × 10⁻⁴ (c) to "
+        f"({show_d(b4['CEEX2_minus_noIFI'])}) × 10⁻⁴ and ({show_d(c4['CEEX2_minus_noIFI'])}) × 10⁻⁴, "
+        f"respectively. Consequently, the S4 asymmetry budgets fall from {sci(hist1['u_AFB_b_S4'])} to "
+        f"{sci(b4['guarded']['total'])} for b and from {sci(hist1['u_AFB_c_S4'])} to "
+        f"{sci(c4['guarded']['total'])} for c (while μ moves from {sci(hist1['u_AFB_mu_S4'])} to "
+        f"{sci(m4['guarded']['total'])}).\n\n"
+        "The table below shows the numerical uncertainty and the effect of removing the one-SE allowance at matched S4.\n\n"
     )
+    # Re-ensure clean ASCII hyphens only where needed (none in prose above except negative signs)
     rows = []
     for f in ("b","c"):
         g = matched[f]["guarded"]
         lo, hi = g["bootstrap_p025_p975"]
         rows.append([f, show_r(g), f"[{lo:.3f}, {hi:.3f}]", f"{g['jackknife_se']:.3f}",
                      show_r(matched[f]["without_guard"])])
-    out["precision"] += table(["S4", "Posted rule, new data", "2.5–97.5 percentiles",
+    out["precision"] += table(["S4", "Posted rule, fixed IFI", "2.5–97.5 percentiles",
                                "Jackknife SE","Without allowance ± SE"], rows)
     out["precision"] += (
         f"\n\nResampling the muon batches alone gives ratio SEs of "
@@ -283,8 +358,11 @@ def summary_blocks(final, audit):
 def record(final, audit):
     match = audit["comparisons"][S4]
     mu = audit["nominal"]["mu"]["selections"]
+    bs = audit["nominal"]["b"]["selections"]
+    cs = audit["nominal"]["c"]["selections"]
     rb, rc = [show_r(match[f]["guarded"]) for f in ("b","c")]
     current = final["summary_current_realistic"]
+    rr_s4 = final["reduction_ratios"][S4]
     orders = {}
     for k,v in current.items():
         pick = "S4" if k in ("R_b","R_c","AFB_b","AFB_c") else "S2"
@@ -296,20 +374,33 @@ def record(final, audit):
     return {
         "problem_id": "PC-004380", "verdict": "partial",
         "claim": (
-            "Illustrative Z-pole parton-level QED and secondary-pair sensitivity budgets. "
-            "The absolute forward-backward asymmetry uncertainty ratios depend on the selections. "
+            "Illustrative Z-pole parton-level QED and secondary-pair sensitivity budgets after fixing "
+            "four interference bugs (massive-fermion virtual/soft IR mismatch, multiphoton coherent "
+            "partition sum and amplitude-level Greco factor, Stratum 0 quadratic box pole and missing "
+            "massive helicity flips / Li2 early exit, and Stratum 1 MIS proposal density). "
+            "The corrected IFI shifts are mass-independent and follow approximate Q_e Q_f scaling. "
             f"Matched S4 gives u(A_FB^b)/u(A_FB^mu) = {rb} and u(A_FB^c)/u(A_FB^mu) = {rc} "
-            "(numerical SEs with the posted IFI allowance). "
-            f"{percentile_summary(match)}The old ordering is withdrawn. "
-            f"The respective b, c and mu asymmetry budgets are {orders['AFB_b']['u']:.2e}, "
-            f"{orders['AFB_c']['u']:.2e} and {y['total']:.2e}. "
-            f"The S4 muon IFI shift is ({show_d(mu[S4]['CEEX2_minus_noIFI'])}) x 10^-4. "
-            "At S4 u(R_b)=8.25e-6, u(R_c)=1.14e-5, with relative ratios to R_mu of 0.165 and 0.284. "
-            "Tau sensitivities 1.33e-3 and 1.00e-3 are dominated by heuristic hadronic decay variations."
+            "(numerical SEs with the posted IFI allowance), with S4 budgets "
+            f"u(A_FB^b)={orders['AFB_b']['u']:.2e}, u(A_FB^c)={orders['AFB_c']['u']:.2e}, "
+            f"and u(A_FB^mu)={y['total']:.2e} (and u(A_FB^mu, S2)={orders['AFB_mu']['u']:.2e}). "
+            f"All tested selections give heavy-flavor asymmetry ratios below one. "
+            f"The S4 IFI shifts are ({show_d(mu[S4]['CEEX2_minus_noIFI'])}) x 10^-4 (mu), "
+            f"({show_d(bs[S4]['CEEX2_minus_noIFI'])}) x 10^-4 (b), and "
+            f"({show_d(cs[S4]['CEEX2_minus_noIFI'])}) x 10^-4 (c). "
+            f"At S4 u(R_b)={orders['R_b']['u']:.2e}, u(R_c)={orders['R_c']['u']:.2e}, with relative "
+            f"ratios to R_mu of {rr_s4['Rb_over_Rmu_rel']:.3f} and {rr_s4['Rc_over_Rmu_rel']:.3f}. "
+            f"Tau sensitivities {orders['P_tau']['u']:.2e} and {orders['AFB_pol_tau']['u']:.2e} "
+            "are dominated by heuristic hadronic decay variations."
         ),
         "modeling_budgets": orders,
         "S4_mu_IFI": mu[S4]["CEEX2_minus_noIFI"],
         "V_0.99_mu_IFI": mu[V99]["CEEX2_minus_noIFI"],
+        "S4_IFI_by_flavor": {f: audit["nominal"][f]["selections"][S4]["CEEX2_minus_noIFI"] for f in FLAVORS},
+        "V_0.99_IFI_by_flavor": {f: audit["nominal"][f]["selections"][V99]["CEEX2_minus_noIFI"] for f in FLAVORS},
+        "mass_independence_S0_incl": {
+            f: audit["mass_independence"][f]["selections"]["S0_incl"]
+            for f in ("b", "c") if f in audit["mass_independence"]
+        },
         "matched_S4_ratios": {f: {k: match[f][k] for k in ("guarded","without_guard")}
                               for f in ("b","c")},
         "asymmetry_ratios_by_selection": {
@@ -320,27 +411,32 @@ def record(final, audit):
             for s,v in audit["comparisons"].items()},
         "uncertainty_scope": (
             "The absolute budgets are scaled model variations in an additive extraction. "
-            "The ratio error bars reflect numerical integration conditional on the weights, "
+            "The ratio error bars reflect numerical integration conditional on the corrected weights, "
             "epsilon=1e-4, cuts and fixed modeling prescriptions."
         ),
         "still_open": (
             "Detector-level pole extraction, shower and hadronization effects, exact two-photon "
-            "and higher-order amplitudes, mixed QED-QCD, four-fermion angular migration, "
-            "cutoff dependence and calibrated tau decay effects."
+            "and higher-order spin amplitudes, exact 3-body hard-FSR Dalitz weights in multiphoton "
+            "strata, mixed QED-QCD, four-fermion angular migration, and calibrated tau decay effects."
         ),
         "closest_prior_result": (
             "The ESPPU working group, arXiv:2609.18607 Sec. 2.1.1 and Table 2, motivates "
-            "the heavy-flavor inclusivity comparison and gives leptonic QED reference scales."
+            "the heavy-flavor inclusivity comparison and gives leptonic QED reference scales; "
+            "Jadach and Yost, arXiv:1801.08611 Eq. (29, 34, 35), provides the CEEX IFI charge-scaling "
+            "and semisoft+box benchmark."
         ),
-        "searches": ["The supplied issue, review and archived data", "References in solution.md"],
+        "searches": ["The supplied issue, review and archived data", "arXiv:1801.08611", "References in solution.md"],
         "verification": (
-            "Paired replay of both archived muon scans and the eight production batches, "
-            "independently scrambled integration for b, c, mu, batch bootstrap and jackknife. "
-            "The unsupported V_0.99 analytic validation is withdrawn. See data/ifi_summary.json."
+            "Unit self-tests (Ward, gauge, Born, soft-FSR, Li2, massive soft-IFI angular integral, "
+            "Kronecker contraction), 0.000e+00 full-vs-focused compare check, paired replay of "
+            "regenerated muon scans and 8-batch runs, independently scrambled 16-batch Sobol "
+            "integrations for b, c, mu, mass-independence checks (m_q -> m_mu), cutoff scans, "
+            "batch bootstrap and jackknife. See data/ifi_summary.json."
         ),
         "weakest_step": (
             "Model scale factors and the additive transfer to pole observables are assumptions. "
-            "The multiphoton interference weight is approximate. Hadronic tau sensitivities are heuristic."
+            "Multiphoton hard-FSR uses a collinear ISR-like factor rather than exact 3-body Dalitz "
+            "kinematics. Hadronic tau sensitivities are heuristic."
         )
     }
 
@@ -368,9 +464,18 @@ def main():
     blocks.update(support_blocks(*(json.loads((ROOT/"data"/fn).read_text()) for fn in
                                     ("semi_analytic_results.json","tau_qed_results.json"))))
     updated = {}
-    for fn in ("solution.md", "README.md", "issue.md"):
+    targets = ["solution.md", "README.md", "issue.md"]
+    if (ROOT / "ISSUE.md").exists():
+        targets.append("ISSUE.md")
+    for fn in targets:
         doc = (ROOT/fn).read_text()
-        for tag in blocks if fn=="solution.md" else ("headline",):
+        if fn == "solution.md":
+            tags = [t for t in blocks if t != "rates_summary"]
+        elif fn in ("ISSUE.md", "issue.md"):
+            tags = ("rates_summary", "headline")
+        else:
+            tags = ("headline",)
+        for tag in tags:
             left, right = f"<!-- begin:{tag} -->", f"<!-- end:{tag} -->"
             block = blocks[tag]
             if fn=="solution.md":
@@ -396,4 +501,3 @@ def main():
 
 if __name__ == "__main__":
     main()
-

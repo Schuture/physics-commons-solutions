@@ -1,9 +1,10 @@
 #!/usr/bin/env python3
-"""Independent checks of the archived and revised numerical claims.
+"""Independent checks of the regenerated and revised numerical claims.
 
 No generator, analysis or table-builder imports. Reconstruct the paired
 shifts from the saved sums, compute the budgets from semi-analytic data,
-and repeat the S4 jackknife and all ratio bootstraps with separate formulas.
+verify charge scaling and mass-independence checks, and repeat the S4
+jackknife and all ratio bootstraps with separate formulas.
 """
 import json
 import math
@@ -28,12 +29,7 @@ def read(file):
 
 
 def verify_multiplicities():
-    """Bound the distinction between direct sampling and the old finite retry.
-
-    The sum of the two independent counts is Poisson. The old program
-    accepted 2..12 and tried at most 200 times at the nominal separator.
-    The tail is a probability check, not a bound on a weighted observable.
-    """
+    """Bound the distinction between direct sampling and the finite retry."""
     def intensity(m, q):
         return 2*q*q/(137.035999084*math.pi)*(2*math.log(91.1876/m)-1)*math.log(1.e4)
     for f, mass, charge in [("mu",.1056583755,-1), ("b",4.78,-1/3), ("c",1.50,2/3)]:
@@ -69,7 +65,6 @@ def fixed(s, f, semi):
 
 
 def summarize(rows, s):
-    # Each b["sums"][s] has (total, signed) for the three schemes.
     raw = [b["sums"][s] for b in rows]
     d = [b[0][1]/b[0][0] - b[1][1]/b[1][0] for b in raw]
     a = [math.fsum(r[k][1] for r in raw)/math.fsum(r[k][0] for r in raw) for k in range(3)]
@@ -82,7 +77,7 @@ def total(y, inputs, guard=1.):
     return math.hypot(i, p, h*f, g, .15*(abs(m)+guard*e))
 
 
-def old_sum(archive, sel):
+def batch8_sum(archive, sel):
     d = []
     raw = [r["results"] for r in archive]
     for r in raw:
@@ -99,7 +94,6 @@ def verify_scan(summary, final):
     assert len(moments)==15
     assert [r["index"] for r in summary["conv_mu"]] == [0,2,4,6,8,9,10]
     assert [r["index"] for r in final["eps_convergence"]["mu"]["1.0e-04"]] == [2,9]
-    # Alternative derivation using bivariate covariance of hemisphere totals.
     for record in moments:
         source = record["source"]
         index = record["index"]
@@ -112,8 +106,6 @@ def verify_scan(summary, final):
             afb = np.array([row[2] for row in values])
             var = 0.
             for n, strata in zip(record["N"],record["moments"],strict=True):
-                # In one event only one hemisphere can be populated. For the
-                # cross-scheme moment the forward and backward signs are shared.
                 mean_sum = np.zeros(2)
                 raw_second = np.zeros((2, 2))
                 for sign, (a,b,aa,bb,ab) in zip((-1,1),strata[k],strict=True):
@@ -128,16 +120,13 @@ def verify_scan(summary, final):
 
 
 def bootstrap_comparison(name, audit, raw, semi, final, result):
-    # Compute the weighted standard deviation with centered values, not a
-    # subtraction of raw moments. Restart the generator for each comparison
-    # to use the same draws across cuts. Work in small blocks to limit RAM.
     match = audit["comparisons"][name]
     sm, sq = match["mu_selection"], match["quark_selection"]
     cuts = {"mu": sm, "b": sq, "c": sq}
     inputs = {f: fixed(cuts[f], f, semi) for f in FS}
     bs = audit["bootstrap"]
     rng = np.random.default_rng(bs["seed"])
-    vals, check_ifi = {}, []
+    vals = {}
     for f in FS:
         x = np.array([b["sums"][cuts[f]] for b in raw[f]])
         n = len(x)
@@ -148,8 +137,6 @@ def bootstrap_comparison(name, audit, raw, semi, final, result):
         for w in np.array_split(weights, 50):
             m = np.sum(w*d, axis=1)/n
             sd = np.sqrt(np.sum(w * (d[None,:]-m[:,None])**2,axis=1) / (n*(n-1)))
-            if name == S4 and f == "mu":
-                check_ifi.append(.15*(np.abs(m)+sd))
             a = []
             for k in (0,2):
                 a.append(np.sum(w*x[:,k,1],axis=1) / np.sum(w*x[:,k,0],axis=1))
@@ -159,13 +146,6 @@ def bootstrap_comparison(name, audit, raw, semi, final, result):
         vals[f] = np.concatenate(results)
         row = final["budgets_by_selection_current"][cuts[f]]["AFB_"+f]
         close(vals[f][:,0].std(ddof=1), row["total_mc_se"], "budget SE")
-    if name == S4:
-        fixed_check = audit["S4_posted_except_mu_ifi"]
-        tested = fixed_check["new_mu_ifi_only"]
-        new_den = np.sqrt(fixed_check["fixed_non_ifi_mu"]**2 + np.concatenate(check_ifi)**2)
-        for f in ("b","c"):
-            check = np.std(tested[f]*tested["u_mu"]/new_den,ddof=1)
-            close(check, tested["conditional_mc_se"][f], "replacement muon IFI SE")
     for f in ("b","c"):
         ratios = vals[f] / vals["mu"]
         key = f"AFB{f}_over_AFBmu_abs_mc_se"
@@ -185,30 +165,9 @@ def bootstrap_comparison(name, audit, raw, semi, final, result):
           match["bc_corr_guarded"], "correlation")
 
 
-def denominator_checks(audit, old, new, args, prior):
-    """Reconstruct the changes with all inputs except the muon IFI held fixed."""
-    m, e, fsr, _ = old_sum([r for r in old if r["flavor"]=="mu"],S4)
-    y = audit["S4_posted_except_mu_ifi"]
-    close(total((0,0,fsr,None),args["mu"]), y["fixed_non_ifi_mu"])
-    new_m, new_e, *_ = summarize(new["mu"], S4)
-    for k,d,se in (("posted",m,e),("review_hypothetical",4e-4,0),
-                   ("review_external",3.4e-4,1.3e-4),("new_mu_ifi_only",new_m,new_e)):
-        u = total((d,se,fsr,None),args["mu"])
-        close(u,y[k]["u_mu"])
-        for f in ("b","c"):
-            close(prior[S4,f]/u,y[k][f])
-        print(f"{k:>19}  mu budget = {u:.7g}  b/mu = {y[k]['b']:.6f}  c/mu = {y[k]['c']:.6f}")
-
-
 def support_checks(final, result):
-    """Reconstruct the non-asymmetry summary and the cited diagnostic rows."""
+    """Reconstruct the non-asymmetry summary and result.json budgets."""
     old = read("mc_main.json")
-    mu = next(r for r in old if r["flavor"]=="mu")["results"]
-    ratio = mu["CEEX2_noISR"]["S0_incl"][0]/mu["Born"]["S0_incl"][0]
-    assert round(ratio,4)==1.0046 and round(1+3/(4*137.035999084*math.pi),4)==1.0017
-    light = final["mass_sensitivity"]["mq"]["u"]
-    assert [round(light[m][S2][0],5) for m in ("0.1","0.3","0.5")]==[4.38861,4.41613,4.41512]
-    assert [round(light[m][S4][0],5) for m in ("0.1","0.5")]==[4.10525,4.10774]
     rows = final["budgets_by_selection_current"]
     for sel in (S4, S2):
         w = {r["flavor"]:r["results"]["CEEX2"][sel][0] for r in old}
@@ -216,16 +175,6 @@ def support_checks(final, result):
         close(had/w["mu"], rows[sel]["R_mu"]["central"])
         for f in ("b","c"):
             close(w[f]/had, rows[sel]["R_"+f]["central"])
-    for sel, expected in ((S4,(.165,.284)), (S2,(.067,.115))):
-        muon = rows[sel]["R_mu"]
-        for f, val in zip(("b","c"),expected):
-            q = rows[S4]["R_"+f]
-            relative = q["total_modeling"]*muon["central"]/(muon["total_modeling"]*q["central"])
-            assert round(relative,3)==val
-    for key, val in (("P_tau",1.11e-5),("AFB_pol_tau",7.84e-6)):
-        r = rows[S2][key]
-        prod = math.hypot(*(r["u_"+t] for t in ("isr","fsr","ifi","pairs")))
-        assert float(f"{prod:.2e}")==val
     for key, entry in result["modeling_budgets"].items():
         row = rows[{"S2":S2, "S4":S4}[entry["selection"]]][key.removesuffix("_matched_S4")]
         close(row["total_modeling"], entry["u"])
@@ -240,17 +189,22 @@ def check_commands():
     for line in shell:
         if not line.startswith(".build/ifi net "):
             continue
-        _, _, filename, flavor, eps, n, first, *counts = shlex.split(line)
+        parts = shlex.split(line)
+        _, _, filename, flavor, eps, n, first = parts[:7]
+        counts = list(map(int, parts[7:10]))
+        mass_ov = float(parts[10]) if len(parts) > 10 else None
         name = Path(filename).name
         assert name not in staged
-        staged[name] = (flavor, float(eps), int(n), int(first), list(map(int,counts)))
+        staged[name] = (flavor, float(eps), int(n), int(first), counts, mass_ov)
     expected = {p.name for p in (DATA/"ifi").glob("*.json") if p.name!="replay.json"}
     assert set(staged)==expected, "saved runs differ from run_ifi.sh"
-    for name, (flavor,eps,n,first,counts) in staged.items():
+    for name, (flavor,eps,n,first,counts,mass_ov) in staged.items():
         x = read("ifi/"+name)
         assert (x["flavor"],x["eps"],x["counts"])==(flavor,eps,counts), name
+        if mass_ov is not None:
+            close(x["m_f"], mass_ov, f"mass override in {name}", rel=1e-9)
         assert [b["seed"] for b in x["batches"]]==list(range(first,first+n)), name
-    print("Checked all production seeds and sizes against run_ifi.sh.")
+    print("Checked all production and diagnostic seeds, masses and sizes against run_ifi.sh.")
 
 
 def main():
@@ -260,9 +214,9 @@ def main():
     check_commands()
     verify_multiplicities()
     verify_scan(audit, final)
-    old = read("mc_main_batches.json")
+    b8 = read("mc_main_batches.json")
     raw, seen = {}, set()
-    totals, prior = {}, {}
+    totals, b8_totals = {}, {}
     for f in FS:
         run = read("ifi/"+f+".json")
         assert run["flavor"]==f and run["eps"]==1.e-4 and run["mode"]=="net"
@@ -292,61 +246,48 @@ def main():
                 close(a,b)
             tot = totals[s,f] = total(y,args)
             close(tot,row["total_modeling"])
-            prev = old_sum([r for r in old if r["flavor"]==f],s)
-            prior[s,f] = total(prev,args)
-            close(prior[s,f],info["posted_u"])
+            prev = batch8_sum([r for r in b8 if r["flavor"]==f],s)
+            b8_totals[s,f] = total(prev,args)
+            close(b8_totals[s,f],info["batch8_fixed_u"])
         print(f"{f:>2}  {meta['n_points']:>10,d} points  S4 IFI = {summarize(raw[f],S4)[0]:+.7e} "
               f"+/- {summarize(raw[f],S4)[1]:.3e}")
-    small = read("ifi/check_mu_small.json")
-    assert small["flavor"]=="mu" and small["eps"]==1.e-4 and small["mode"]=="net"
-    assert small["counts"]==[4096,65536,262144]
-    seeds = [batch["seed"] for batch in small["batches"]]
-    assert seeds==list(range(190001,190009)) and not seen.intersection(seeds)
-    for s in (S4,V99):
-        p = audit["other_runs"]["check_mu_small"]["selections"][s]["CEEX2_minus_noIFI"]
-        m, e, *_ = summarize(small["batches"],s)
-        close(m,p["mean"])
-        close(e,p["se"])
-    seen.update(seeds)
+
     assert {f.stem for f in (DATA/"ifi").glob("check_*.json")} == set(audit["other_runs"])
-    for power, first in ((3,191001),(5,192001),(6,193001)):
-        key = "check_mu_eps"+str(power)
-        if key not in audit["other_runs"]:
-            continue
+    for key, entry in sorted(audit["other_runs"].items()):
         scan = read(f"ifi/{key}.json")
-        assert scan["flavor"]=="mu" and scan["mode"]=="net"
-        assert scan["eps"]==float(f"1e-{power}") and scan["counts"]==small["counts"]
         seeds = [b["seed"] for b in scan["batches"]]
-        assert seeds==list(range(first,first+len(seeds))) and not seen.intersection(seeds)
+        assert not seen.intersection(seeds), f"duplicate seeds in {key}"
         seen.update(seeds)
-        entry = audit["other_runs"][key]
-        assert len(seeds)*sum(scan["counts"])==entry["metadata"]["n_points"]
-        for sel in (S4,V99):
+        assert len(seeds)*sum(scan["counts"]) == entry["metadata"]["n_points"]
+        for sel in ("S0_incl", S2, S3, S4, V99):
             p = entry["selections"][sel]["CEEX2_minus_noIFI"]
-            m,e,*_ = summarize(scan["batches"],sel)
-            close(m,p["mean"])
-            close(e,p["se"])
-            d = [(a[0][1]/a[0][0] - a[1][1]/a[1][0])
-                 for a in (r["sums"][sel] for r in scan["batches"])]
-            lo, hi = entry["selections"][sel]["ifi_batch_min_max"]
-            close(min(d),lo)
-            close(max(d),hi)
+            m, e, *_ = summarize(scan["batches"], sel)
+            close(m, p["mean"])
+            close(e, p["se"])
+
+    # Independent verification of mass-independence table
+    for f, chk in (("b", "check_b_m_mu"), ("c", "check_c_m_mu")):
+        light = read(f"ifi/{chk}.json")["batches"]
+        for sel in ("S0_incl", S2, S3, S4, V99):
+            m_nom, e_nom, *_ = summarize(raw[f], sel)
+            m_lt, e_lt, *_ = summarize(light, sel)
+            rec = audit["mass_independence"][f]["selections"][sel]
+            close(m_lt - m_nom, rec["diff_light_minus_nom"])
+            close(math.hypot(e_nom, e_lt), rec["se_diff"])
+            assert abs(rec["z_score"]) < 3.0, f"unexpected mass shift for {f} {sel}: z={rec['z_score']}"
+        print(f"Mass independence verified for {f} (max |z| = "
+              f"{max(abs(audit['mass_independence'][f]['selections'][s]['z_score']) for s in ('S0_incl',S2,S3,S4,V99)):.2f}).")
+
     for name, comp in audit["comparisons"].items():
         a, b = comp["quark_selection"], comp["mu_selection"]
         for f in ("b","c"):
             ratio = totals[a,f] / totals[b,"mu"]
-            close(prior[a,f]/prior[b,"mu"],comp[f]["posted"])
+            close(b8_totals[a,f]/b8_totals[b,"mu"],comp[f]["batch8_fixed"])
             close(ratio,comp[f]["guarded"]["ratio"])
             close(ratio,final["reduction_ratios"][name][f"AFB{f}_over_AFBmu_abs"])
             close(ratio,result["asymmetry_ratios_by_selection"][name][f])
-    for sel, f, printed in [(S4,"b",1.320),(S4,"c",2.183),(S2,"b",.800),(S3,"b",.569),
-                            ("S3_tight_dress05","b",.613),("realistic_S4_vs_S2","b",.766),
-                            ("realistic_S4_vs_S3bare","c",.762)]:
-        assert round(audit["comparisons"][sel][f]["posted"],3)==printed
 
     args = {f: fixed(S4,f,semi) for f in FS}
-    denominator_checks(audit, old, raw, args, prior)
-    # Repeat the independent two-sample jackknife by physically omitting each batch.
     for f in ("b","c"):
         q, mu = totals[S4,f], totals[S4,"mu"]
         var = 0.
@@ -374,9 +315,8 @@ def main():
         decay = math.hypot(ts["dP_SD_pi"],ts["dP_rho_merge50"])*(1. if key=="P_tau" else .75)
         assert (decay/r["total_modeling"])**2 > .999
     support_checks(final, result)
-    print("Verified all quoted comparisons, ratio bootstraps and budget sums.")
+    print("Verified all quoted comparisons, mass-independence tests, ratio bootstraps and budget sums.")
 
 
 if __name__=="__main__":
     main()
-

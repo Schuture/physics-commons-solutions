@@ -122,7 +122,7 @@ def make_plots(fig_dir: str, mc_main_by_f: dict, semi: dict, tau: dict, ifi_benc
     fig.subplots_adjust(left=.105,right=.97,top=.757,bottom=.302,wspace=.315)
     fig.text(.035,.934,"Rate sensitivity to the invariant-mass cut and photon dressing",
              color=dark,fontsize=14.1,weight="bold")
-    fig.text(.035,.88,"Diagnostic variations from the original event sample. The full budgets also include secondary pairs.",
+    fig.text(.035,.88,"Diagnostic variations from the regenerated 8-batch event sample. The full budgets also include secondary pairs.",
              color=muted,fontsize=10)
     v_vals = [0.01,0.05,0.10,0.20,0.36,0.64,0.90,0.99]
     d_labels = ["0\nbare", "0.01","0.05","0.20","0.50",r"$\pi$"]
@@ -234,19 +234,26 @@ def make_plots(fig_dir: str, mc_main_by_f: dict, semi: dict, tau: dict, ifi_benc
         ax.plot(rts,fit,ls="--",color=muted,lw=1.4,label="Linear fit")
         ax.plot(rts,y,ls="",marker="o",color="#006b78",ms=6,label="S1 rate shift")
         if ch == "had":
+            all_y = list(y) + list(fit)
             for f, color, marker, name in (("b","#b2431a","s","b"),("c","#5366ac","^","c")):
                 curve = 100.*np.array(ifi_bench[f]["CEEX2"]["deltas"])
                 ax.plot(rts,curve,color=color,marker=marker,lw=0,ms=5,label=name+" only")
-            ax.set_ylim(-.115,.105)
+                all_y.extend(curve)
+            lo, hi = min(all_y), max(all_y)
+            pad = max(0.01, 0.18 * (hi - lo))
+            ax.set_ylim(lo - pad, hi + pad)
         else:
-            ax.set_ylim(-.005,.34)
+            all_y = list(y) + list(fit)
+            lo, hi = min(all_y), max(all_y)
+            pad = max(0.02, 0.18 * (hi - lo))
+            ax.set_ylim(lo - pad, hi + pad)
         ax.axhline(0, color=dark, lw=.65)
         ax.set_xlabel(r"$\sqrt{s}$ [GeV]",color=dark)
         ax.set_ylabel(r"$(W_+/W_- - 1)$ [%]",color=dark)
         ax.set_title(title,loc="left",color=dark,weight="bold",fontsize=11)
         ax.tick_params(colors=muted,length=0,pad=6)
-        ax.legend(fontsize=8.5,ncol=2,frameon=False,loc="upper right" if ch=="mu" else "upper left")
-    fig.text(.035,.048,"The archived energy scan gives point estimates. Its single-curve errors omit the on/off covariance.",
+        ax.legend(fontsize=8.5,ncol=2,frameon=False,loc="upper left" if ch=="mu" else "upper right")
+    fig.text(.035,.048,"The regenerated energy scan gives point estimates. Its single-curve errors omit the on/off covariance.",
              fontsize=9.5,color=muted)
     plt.savefig(os.path.join(fig_dir,"ifi_lineshape_benchmark.png"),dpi=160)
     plt.close()
@@ -271,7 +278,7 @@ def plot_review(fig_dir, audit):
         fig.text(.032, .89, "Matched cuts in the first six rows. The last two rows use S4 for quarks only.",
                  color=muted)
         y = np.arange(len(names))[::-1]
-        xmax = max(max(t[f]["posted"], t[f]["guarded"]["bootstrap_p025_p975"][1])
+        xmax = max(max(t[f]["prior_round1"], t[f]["guarded"]["bootstrap_p025_p975"][1], 1.15)
                    for f in ("b","c") for t in rows)
         xmax = .5 * math.ceil((xmax+.08)/.5)
         for ax, f, color, label in zip(axes, ("b", "c"), palette, ("Bottom", "Charm")):
@@ -285,16 +292,16 @@ def plot_review(fig_dir, audit):
             ax.axvspan(0., 1., color="#f0f6f7", lw=0)
             ax.axvline(1., color=dark, lw=1.05, ls="--")
             ax.axhline(1.5, color=grid, lw=1.)
-            ax.plot([t[f]["posted"] for t in rows], y+.11, lw=0, marker="x", ms=6,
+            ax.plot([t[f]["prior_round1"] for t in rows], y+.11, lw=0, marker="x", ms=6,
                     mew=1.35, color="#8797a3")
             centers = np.array([t[f]["guarded"]["ratio"] for t in rows])
             lo, hi = np.array([t[f]["guarded"]["bootstrap_p025_p975"] for t in rows]).T
             ax.errorbar(centers, y-.10, xerr=[centers-lo, hi-centers],
                         fmt="o", color=color, elinewidth=1.9, ms=5.0, capsize=3.4)
         fig.legend(handles=[Line2D([0], [0], color=dark, marker="o", markersize=5,
-                                   label="Revised, 2.5–97.5 bootstrap percentiles"),
+                                   label="Revised (fixed IFI), 2.5–97.5 percentiles"),
                             Line2D([0], [0], marker="x", lw=0, color="#8797a3",
-                                   label="Posted estimate (superseded)"),
+                                   label="Prior revision (before IFI fix, superseded)"),
                             Line2D([0], [0], color=dark, lw=1., ls="--", label="Equal budgets")],
                    loc="lower center", ncol=3, frameon=False, bbox_to_anchor=(.5, .028))
         fig.savefig(os.path.join(fig_dir, "asymmetry_ratios.png"), dpi=165)
@@ -302,12 +309,12 @@ def plot_review(fig_dir, audit):
 
         fig, axes = plt.subplots(1, 2, figsize=(10.3, 4.8), sharey=True)
         fig.subplots_adjust(left=.23, right=.975, top=.785, bottom=.235, wspace=.12)
-        fig.text(.036, .932, "Muon interference shifts in the posted generator", fontsize=15, weight="bold")
+        fig.text(.036, .932, "Muon interference shifts in the corrected generator", fontsize=15, weight="bold")
         fig.text(.036, .877, "CEEX2 minus CEEX2_noIFI in units of 10⁻⁴. Bars show one numerical SE.",
                  color=muted)
         scan = [r for r in audit["conv_mu"] if r["n_events"] == 400000]
         tags = [rf"$10^{{{round(math.log10(r['eps']))}}}$   /   {r['seed']}" for r in scan]
-        tags += ["Original, 8 batches", "Small scrambled run", "Revised estimate"]
+        tags += ["8-batch iid (fixed)", "Small scrambled run", "Revised estimate"]
         ymax = len(tags)-1
         for ax, key, short, title, color in zip(axes, (V99, S4), (V99, "S4"),
                                                  ("V_0.99", "S4 tag"), palette):
@@ -322,7 +329,7 @@ def plot_review(fig_dir, audit):
             ax.errorbar([v[short]*1e4 for v in scan], ymax-np.arange(len(scan)),
                         xerr=[v[short+"_se"]*1e4 for v in scan],
                         fmt="o", color=muted, mfc="white", ms=5.5, elinewidth=1.4, capsize=3.)
-            for y0, a, col in [(2, audit["posted_mu"][key], muted),
+            for y0, a, col in [(2, audit["batch8_fixed_mu"][key], muted),
                                 (1, audit["other_runs"]["check_mu_small"]["selections"][key]["CEEX2_minus_noIFI"], muted),
                                 (0, audit["nominal"]["mu"]["selections"][key]["CEEX2_minus_noIFI"], color)]:
                 ax.errorbar(a["mean"]*1e4, y0, xerr=a["se"]*1e4, color=col,
@@ -333,6 +340,65 @@ def plot_review(fig_dir, audit):
                  color=muted, fontsize=9.5)
         fig.savefig(os.path.join(fig_dir, "muon_ifi_scan.png"), dpi=165)
         plt.close(fig)
+
+        # Fig 6: Charge scaling (Q_e Q_f) and final-state mass independence diagnostic
+        if "mass_independence" in audit and "b" in audit["mass_independence"] and "c" in audit["mass_independence"]:
+            fig, axes = plt.subplots(1, 2, figsize=(10.5, 5.25), sharey=True)
+            fig.subplots_adjust(left=.13, right=.975, top=.79, bottom=.28, wspace=.10)
+            fig.text(.032, .938, "Charge scaling and mass independence of corrected IFI shifts",
+                     fontsize=14.5, weight="bold")
+            fig.text(.032, .885, r"$\Delta A_{\rm FB}^{\rm IFI}$ in units of $10^{-4}$ at $\epsilon=10^{-4}$ ($\pm 1$ numerical SE).",
+                     color=muted)
+            cut_list = ["S0_incl", "S2_lep_med", "S3_tight_bare", S4, V99]
+            cut_lbls = ["S0 incl", "S2 med", "S3 bare", "S4 tag", "V_0.99"]
+            yc = np.arange(len(cut_list))[::-1]
+            # Left panel: b and c vs (1/3)*mu and (-2/3)*mu
+            ax = axes[0]
+            ax.set_title(r"Comparison with $Q_e Q_f$-scaled $\mu$ shift", loc="left", fontsize=11, weight="bold")
+            ax.axvline(0., color=dark, lw=.85, ls="--")
+            ax.grid(axis="x", color=grid, lw=.7)
+            ax.set_yticks(yc, cut_lbls)
+            ax.tick_params(axis="y", length=0, pad=9)
+            ax.set_xlabel(r"$\Delta A_{\rm FB}^{\rm IFI}$ [$10^{-4}$]")
+            cs = audit["charge_scaling"]
+            b_m = [cs[s]["b"]["mean"]*1e4 for s in cut_list]
+            b_e = [cs[s]["b"]["se"]*1e4 for s in cut_list]
+            c_m = [cs[s]["c"]["mean"]*1e4 for s in cut_list]
+            c_e = [cs[s]["c"]["se"]*1e4 for s in cut_list]
+            mu_b = [cs[s]["mu"]["mean"]*1e4/3.0 for s in cut_list]
+            mu_be = [cs[s]["mu"]["se"]*1e4/3.0 for s in cut_list]
+            mu_c = [-2.0*cs[s]["mu"]["mean"]*1e4/3.0 for s in cut_list]
+            mu_ce = [2.0*cs[s]["mu"]["se"]*1e4/3.0 for s in cut_list]
+            ax.errorbar(b_m, yc+.15, xerr=b_e, fmt="o", color="#006b78", ms=5.5, capsize=3, lw=1.6, label=r"$b$ ($Q_e Q_b = +1/3$)")
+            ax.errorbar(mu_b, yc+.03, xerr=mu_be, fmt="s", color="#006b78", mfc="white", ms=5.0, capsize=2.5, lw=1.2, label=r"$+\frac{1}{3}\,\Delta A_{\rm FB}^{\rm IFI}(\mu)$")
+            ax.errorbar(c_m, yc-.15, xerr=c_e, fmt="o", color="#b2431a", ms=5.5, capsize=3, lw=1.6, label=r"$c$ ($Q_e Q_c = -2/3$)")
+            ax.errorbar(mu_c, yc-.27, xerr=mu_ce, fmt="s", color="#b2431a", mfc="white", ms=5.0, capsize=2.5, lw=1.2, label=r"$-\frac{2}{3}\,\Delta A_{\rm FB}^{\rm IFI}(\mu)$")
+            ax.legend(fontsize=8.6, frameon=False, loc="upper center", bbox_to_anchor=(0.48, -0.20), ncol=2, columnspacing=1.0)
+
+            # Right panel: nominal mass vs m_q = m_mu
+            ax = axes[1]
+            ax.set_title(r"Mass independence: nominal $m_q$ vs $m_q = m_\mu$", loc="left", fontsize=11, weight="bold")
+            ax.axvline(0., color=dark, lw=.85, ls="--")
+            ax.grid(axis="x", color=grid, lw=.7)
+            ax.tick_params(axis="y", length=0)
+            ax.set_xlabel(r"$\Delta A_{\rm FB}^{\rm IFI}$ [$10^{-4}$]")
+            mb = audit["mass_independence"]["b"]["selections"]
+            mc = audit["mass_independence"]["c"]["selections"]
+            ax.errorbar([mb[s]["nominal"]["mean"]*1e4 for s in cut_list], yc+.15,
+                        xerr=[mb[s]["nominal"]["se"]*1e4 for s in cut_list],
+                        fmt="o", color="#006b78", ms=5.5, capsize=3, lw=1.6, label=r"$b$ ($m_b = 4.78$ GeV)")
+            ax.errorbar([mb[s]["light_mass"]["mean"]*1e4 for s in cut_list], yc+.03,
+                        xerr=[mb[s]["light_mass"]["se"]*1e4 for s in cut_list],
+                        fmt="^", color="#006b78", mfc="white", ms=5.5, capsize=2.5, lw=1.2, label=r"$b$ ($m_b = m_\mu$)")
+            ax.errorbar([mc[s]["nominal"]["mean"]*1e4 for s in cut_list], yc-.15,
+                        xerr=[mc[s]["nominal"]["se"]*1e4 for s in cut_list],
+                        fmt="o", color="#b2431a", ms=5.5, capsize=3, lw=1.6, label=r"$c$ ($m_c = 1.50$ GeV)")
+            ax.errorbar([mc[s]["light_mass"]["mean"]*1e4 for s in cut_list], yc-.27,
+                        xerr=[mc[s]["light_mass"]["se"]*1e4 for s in cut_list],
+                        fmt="^", color="#b2431a", mfc="white", ms=5.5, capsize=2.5, lw=1.2, label=r"$c$ ($m_c = m_\mu$)")
+            ax.legend(fontsize=8.6, frameon=False, loc="upper center", bbox_to_anchor=(0.48, -0.20), ncol=2, columnspacing=1.0)
+            fig.savefig(os.path.join(fig_dir, "ifi_charge_and_mass.png"), dpi=165)
+            plt.close(fig)
 
 
 

@@ -188,8 +188,8 @@ int main(int argc, char** argv) {
         check_net();
         return 0;
     }
-    if (argc!=10) {
-        std::cerr << "Usage: ifi net|iid|compare out.json mu|b|c eps batches firstseed N0 N1 N2\n";
+    if (argc != 10 && argc != 11) {
+        std::cerr << "Usage: ifi net|iid|compare out.json mu|b|c eps batches firstseed N0 N1 N2 [mass_GeV]\n";
         return 2;
     }
     run_self_tests();
@@ -200,13 +200,21 @@ int main(int argc, char** argv) {
     c.count0=std::stoll(argv[7]); c.count1=std::stoll(argv[8]);
     const auto n2=std::stoll(argv[9]);
     c.n_events=c.count0+c.count1+n2;
+    if (argc == 11) {
+        double m_ov = std::stod(argv[10]);
+        if (!(m_ov > 0.0 && m_ov < 0.49 * MZ)) return 2;
+        if (c.flavor == "b") c.m_b = m_ov;
+        else if (c.flavor == "c") c.m_c = m_ov;
+        else return 2;
+    }
     if ((mode!="net" && mode!="iid" && mode!="compare") ||
         (c.flavor!="mu" && c.flavor!="b" && c.flavor!="c") ||
         !(c.eps>0 && c.eps<1) || batches<=0 ||
         std::min({c.count0,c.count1,n2})<=0 || c.n_events>=(1LL<<32)) return 2;
+    const double m_eff = make_flavor(c.flavor, c.m_b, c.m_c, c.m_q).m;
     std::ofstream out(argv[2]); out.exceptions(std::ios::failbit | std::ios::badbit);
     out << "{\"mode\":\"" << mode << "\",\"flavor\":\"" << c.flavor
-        << "\",\"eps\":" << c.eps << ",\"rts\":" << MZ
+        << "\",\"eps\":" << c.eps << ",\"rts\":" << MZ << ",\"m_f\":" << std::setprecision(12) << m_eff
         << ",\"counts\":[" << c.count0 << "," << c.count1 << "," << n2
         << "],\"schemes\":[\"CEEX2\",\"CEEX2_noIFI\",\"CEEX2_noFSR\"],"
            "\"columns\":[\"sum_w_nb\",\"sum_signed_w_nb\"],\"batches\":[\n";

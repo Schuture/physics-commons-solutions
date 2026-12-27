@@ -24,6 +24,41 @@ COMPARISONS.update(realistic_S4_vs_S2=(S4, "S2_lep_med"),
 B_REPS = 50000
 B_SEED = 43802026
 
+# Frozen superseded ratios from prior rounds for audit traceability only.
+PRIOR_ROUND0_RATIOS = {
+    "S0_incl": {"b": 1.007102800782, "c": 0.973239728888},
+    "S1_had_loose": {"b": 1.073094753505, "c": 1.377649349880},
+    "S2_lep_med": {"b": 0.800066072675, "c": 1.482252673597},
+    "S3_tight_bare": {"b": 0.569124670780, "c": 1.074624499761},
+    "S3_tight_dress05": {"b": 0.612514581558, "c": 1.154319239958},
+    "S4_hf_tag": {"b": 1.319542943062, "c": 2.183171359904},
+    "realistic_S4_vs_S2": {"b": 0.765741992605, "c": 1.266912908080},
+    "realistic_S4_vs_S3bare": {"b": 0.460821585321, "c": 0.762424968727},
+}
+PRIOR_ROUND1_RATIOS = {
+    "S0_incl": {"b": 0.876457517637, "c": 0.629707884865},
+    "S1_had_loose": {"b": 1.485260189338, "c": 1.171336461088},
+    "S2_lep_med": {"b": 1.086618572559, "c": 0.926791429133},
+    "S3_tight_bare": {"b": 0.763823465826, "c": 0.798850904943},
+    "S3_tight_dress05": {"b": 0.868717535075, "c": 0.900920841054},
+    "S4_hf_tag": {"b": 1.083532813319, "c": 0.966344064607},
+    "realistic_S4_vs_S2": {"b": 1.004409525070, "c": 0.895778301364},
+    "realistic_S4_vs_S3bare": {"b": 0.613656526186, "c": 0.547286925230},
+}
+HISTORICAL_REFERENCE = {
+    "round0_posted": {
+        "u_AFB_b_S4": 6.20e-5, "u_AFB_c_S4": 1.03e-4, "u_AFB_mu_S4": 4.70e-5,
+        "S4_ratio_b": 1.320, "S4_ratio_c": 2.183,
+    },
+    "round1_before_ifi_fix": {
+        "u_AFB_b_S4": 6.88e-5, "u_AFB_c_S4": 6.14e-5, "u_AFB_mu_S4": 6.35e-5,
+        "S4_ratio_b": 1.084, "S4_ratio_c": 0.966,
+        "S4_IFI_1e4": {"mu": [3.1159, 0.2323], "b": [4.3726, 0.1450], "c": [-3.7611, 0.1433]},
+        "V99_IFI_1e4": {"mu": [1.5111, 0.2027], "b": [4.5225, 0.1601], "c": [-3.1881, 0.1196]},
+        "S0_IFI_1e4": {"mu": [10.0634, 1.2291], "b": [10.0614, 0.1567], "c": [-6.7443, 0.3129]},
+    },
+}
+
 
 def read_run(path):
     with open(path, encoding="utf-8") as stream:
@@ -267,7 +302,6 @@ def analyze(data_dir, budgets, paired_old, mc_conv):
         recorded["V_0.99_se"] = replay[V99]["se"]
     seen = set()
     models = {}
-    mu_ifi_resampled = None
     rng = np.random.default_rng(B_SEED)
     for f in FLAVORS:
         meta, data, partial = read_run(folder / (f + ".json"))
@@ -288,10 +322,8 @@ def analyze(data_dir, budgets, paired_old, mc_conv):
             if s == V99:
                 continue
             row = budgets[s]["AFB_"+f]
-            sel["posted_u"] = row["total_modeling"]
+            sel["batch8_fixed_u"] = row["total_modeling"]
             inputs = estimates(x, w)
-            if f == "mu" and s == S4:
-                mu_ifi_resampled = .15*(np.abs(inputs[0][n+1:]) + inputs[1][n+1:])
             for guard, key in [(True, "guarded"), (False, "without_guard")]:
                 uf, ui, u = afb_model(row, s, f, *inputs, guard=guard)
                 models[s, f, key] = (u[0], u[1:n+1], u[n+1:])
@@ -303,8 +335,12 @@ def analyze(data_dir, budgets, paired_old, mc_conv):
         comp = {"quark_selection": sq, "mu_selection": smu}
         result["comparisons"][name] = comp
         for f in ("b", "c"):
-            comp[f] = {"posted": budgets[sq]["AFB_"+f]["total_modeling"] /
-                                 budgets[smu]["AFB_mu"]["total_modeling"]}
+            comp[f] = {
+                "prior_round0": PRIOR_ROUND0_RATIOS[name][f],
+                "prior_round1": PRIOR_ROUND1_RATIOS[name][f],
+                "batch8_fixed": budgets[sq]["AFB_"+f]["total_modeling"] /
+                                budgets[smu]["AFB_mu"]["total_modeling"],
+            }
         for key in ("guarded", "without_guard"):
             mu0, muj, mur = models[smu, "mu", key]
             joint = []
@@ -319,31 +355,12 @@ def analyze(data_dir, budgets, paired_old, mc_conv):
                                 "mu_only_se": float(np.std(q0/mur, ddof=1))}
             comp["bc_corr_"+key] = float(np.corrcoef(joint)[0, 1])
 
-    result["posted_mu"] = {s: paired_old["diffs"][s]["CEEX2_minus_noIFI"]["AFB_mu"]
-                           for s in (S4, V99, "S2_lep_med")}
+    result["batch8_fixed_mu"] = {s: paired_old["diffs"][s]["CEEX2_minus_noIFI"]["AFB_mu"]
+                                 for s in (S4, V99, "S2_lep_med")}
     n_old = paired_old["n_batches"]
-    result["posted_mu"]["V99_batch_sd"] = result["posted_mu"][V99]["se"] * math.sqrt(n_old)
+    result["batch8_fixed_mu"]["V99_batch_sd"] = result["batch8_fixed_mu"][V99]["se"] * math.sqrt(n_old)
+    result["historical_reference"] = HISTORICAL_REFERENCE
 
-    # Denominator-only checks: do not treat numbers supplied in the review as new data.
-    row = budgets[S4]["AFB_mu"]
-    fixed = math.sqrt(row["u_isr"]**2 + row["u_pairs"]**2 + row["u_fsr"]**2)
-    new = result["nominal"]["mu"]["selections"][S4]["CEEX2_minus_noIFI"]
-    old = result["posted_mu"][S4]
-    test = {"fixed_non_ifi_mu": fixed}
-    for k, a, err in [("posted", old["mean"], old["se"]),
-                      ("review_hypothetical", 4.e-4, 0.),
-                      ("review_external", 3.4e-4, 1.3e-4),
-                      ("new_mu_ifi_only", new["mean"], new["se"])]:
-        den = math.hypot(fixed, .15 * (abs(a) + err))
-        test[k] = {"shift": a, "se_input": err, "u_mu": den,
-                   **{f: budgets[S4]["AFB_"+f]["total_modeling"]/den for f in ("b","c")}}
-    # Sensitivity of the old result to replacing only the muon IFI input.
-    # The errors here condition on the old estimates of *all* other inputs.
-    den_draws = np.hypot(fixed, mu_ifi_resampled)
-    test["new_mu_ifi_only"]["conditional_mc_se"] = {
-        f: float(np.std(budgets[S4]["AFB_"+f]["total_modeling"]/den_draws, ddof=1))
-        for f in ("b","c")}
-    result["S4_posted_except_mu_ifi"] = test
     result["other_runs"] = {}
     for path in sorted(folder.glob("check_*.json")):
         meta, data, partial = read_run(path)
@@ -351,5 +368,54 @@ def analyze(data_dir, budgets, paired_old, mc_conv):
             raise ValueError(f"duplicate random seed in {path}")
         seen.update(meta["batch_seeds"])
         result["other_runs"][path.stem] = {"metadata": meta, "selections":
-            {s: sums_stats(data[s]) for s in (S4, V99, "S2_lep_med")}}
+            {s: sums_stats(data[s]) for s in (*CUTS, V99)}}
+
+    # Charge-scaling audit (leading-order Q_e Q_f scaling: b/mu = +1/3, c/mu = -2/3, c/b = -2)
+    def ratio_err(a, sa, b, sb):
+        if abs(b) < 1e-15:
+            return None
+        r = a / b
+        se = abs(r) * math.hypot(sa / abs(a) if abs(a) > 1e-15 else 0.0, sb / abs(b))
+        return {"ratio": float(r), "se": float(se)}
+
+    charge_scaling = {}
+    for s in (*CUTS, V99):
+        smu = result["nominal"]["mu"]["selections"][s]["CEEX2_minus_noIFI"]
+        sb = result["nominal"]["b"]["selections"][s]["CEEX2_minus_noIFI"]
+        sc = result["nominal"]["c"]["selections"][s]["CEEX2_minus_noIFI"]
+        charge_scaling[s] = {
+            "mu": smu, "b": sb, "c": sc,
+            "b_over_mu": ratio_err(sb["mean"], sb["se"], smu["mean"], smu["se"]),
+            "c_over_mu": ratio_err(sc["mean"], sc["se"], smu["mean"], smu["se"]),
+            "c_over_b": ratio_err(sc["mean"], sc["se"], sb["mean"], sb["se"]),
+            "lo_reference": {"b_over_mu": 1.0 / 3.0, "c_over_mu": -2.0 / 3.0, "c_over_b": -2.0},
+        }
+    result["charge_scaling"] = charge_scaling
+
+    # Mass-independence audit: nominal m_q vs m_q = m_mu across cuts
+    mass_indep = {}
+    for f, check_key in (("b", "check_b_m_mu"), ("c", "check_c_m_mu")):
+        if check_key not in result["other_runs"]:
+            continue
+        nom_meta = result["nominal"][f]["metadata"]
+        chk_meta = result["other_runs"][check_key]["metadata"]
+        rows = {}
+        for s in ("S0_incl", "S2_lep_med", "S3_tight_bare", S4, V99):
+            a = result["nominal"][f]["selections"][s]["CEEX2_minus_noIFI"]
+            b = result["other_runs"][check_key]["selections"][s]["CEEX2_minus_noIFI"]
+            diff = b["mean"] - a["mean"]
+            se_d = math.hypot(a["se"], b["se"])
+            rows[s] = {
+                "nominal": a, "light_mass": b,
+                "diff_light_minus_nom": float(diff),
+                "se_diff": float(se_d),
+                "z_score": float(diff / se_d) if se_d > 0 else None,
+            }
+        mass_indep[f] = {
+            "m_nominal_GeV": nom_meta.get("m_f"),
+            "m_light_GeV": chk_meta.get("m_f"),
+            "check_file": f"ifi/{check_key}.json",
+            "selections": rows,
+        }
+    result["mass_independence"] = mass_indep
     return result
