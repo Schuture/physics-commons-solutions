@@ -120,7 +120,8 @@ def find_map_and_cov(
     x_init: np.ndarray,
     scales: np.ndarray,
     maxiter: int = 120,
-) -> tuple[np.ndarray, np.ndarray, float]:
+    compute_cov: bool = True,
+) -> tuple[np.ndarray, np.ndarray | None, float]:
     """Optimize logp_fn in scaled coordinates z = (x - x_init) / scales using L-BFGS-B."""
     def nll(z: np.ndarray) -> float:
         x = x_init + scales * z
@@ -137,6 +138,8 @@ def find_map_and_cov(
     if not math.isfinite(lp_map):
         x_map = x_init.copy()
         lp_map = float(logp_fn(x_map))
+    if not compute_cov:
+        return x_map, None, lp_map
     # Hessian in scaled coordinates (using eps ~ 1e-3 sigma for low noise)
     H = numerical_hessian_neg_logp(logp_fn, x_map, scales * 2e-2)
     cov = safe_posdef_cov(H, scales, min_eig=1e-4)

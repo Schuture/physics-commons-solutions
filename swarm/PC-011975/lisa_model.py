@@ -859,29 +859,11 @@ def mbhb_tdi_fast(
 
 
 if HAS_NUMBA:
+    # Factored out to share the same angle, spin and orbit conventions with
+    # the chain-rule Jacobian in derivatives.py. Frequency loop unchanged.
     @njit(cache=True)
-    def _mbhb_tdi_demod_kernel(
-        freqs: np.ndarray,
-        log_mc: float, log_eta: float, chi_s: float, chi_a: float,
-        tc: float, phic: float, log_dl: float, cos_iota: float,
-        lam: float, bet: float, psi_pol: float,
-        dphi_m2: float, dphi_0: float, dphi_2: float,
-        df_220: float, dtau_220: float,
-        include_33: bool,
-        f_knots: np.ndarray,
-    ):
-        """Exact IEEE-754 float64 MBHB TDI using K=len(f_knots) demodulated orbital knots.
-
-        Evaluates the slow orbital geometry + arm transfer (with spacecraft-0 Doppler factored out)
-        at f_knots and linearly interpolates onto freqs, while evaluating exact waveform amplitude,
-        exact phase, and exact Doppler carrier exp(-2pi i f k.r_0(t(f))/c) at every frequency bin.
-        """
-        n_f = freqs.shape[0]
-        n_k = f_knots.shape[0]
-        hA = np.empty(n_f, dtype=np.complex128)
-        hE = np.empty(n_f, dtype=np.complex128)
-        hT = np.empty(n_f, dtype=np.complex128)
-
+    def _demod_coefficients(log_mc, log_eta, chi_s, chi_a, log_dl, cos_iota, dphi_m2,
+                            dphi_0, dphi_2, df_220, dtau_220, include_33):
         mc_sun = math.exp(log_mc)
         eta = min(0.25, max(0.04, math.exp(log_eta)))
         mc_sec = mc_sun * M_SUN_SEC
@@ -957,6 +939,15 @@ if HAS_NUMBA:
         inc_x = -cos_iota
         denom_33 = f_damp_gr / ((f_merg_33 - f_220_33) ** 2 + f_damp_gr * f_damp_gr)
 
+        return (M_sec, eta, delta, chi_a_s, pi_M, f_merg, f_merg_33, f_220, f_220_gr,
+                f_220_33, f_damp, f_damp_gr, w_qnm, w_qnm_gr, p0, p2, p3, p4, p5_log,
+                p6, p6_log, p7, psi_m, dpsi_m, lor_m_cur, lor_m_33, amp_pref,
+                amp_at_m, has_ppe, do_33, sin_i, inc_p, inc_x, denom_33)
+
+    @njit(cache=True)
+    def _demod_geometry(f_knots, M_sec, eta, chi_a_s, tc, f_merg, lam, bet, psi_pol):
+        pi_M = math.pi * M_sec
+        n_k = f_knots.shape[0]
         cl, sl = math.cos(lam), math.sin(lam)
         cb, sb = math.cos(bet), math.sin(bet)
         kx, ky, kz = -cb * cl, -cb * sl, -sb
@@ -1090,6 +1081,42 @@ if HAS_NUMBA:
             Ex_k[kk] = (Xx - 2.0 * Yx + Zx) * inv_s6
             Tp_k[kk] = (Xp + Yp + Zp) * inv_s3
             Tx_k[kk] = (Xx + Yx + Zx) * inv_s3
+
+        return Ap_k, Ax_k, Ep_k, Ex_k, Tp_k, Tx_k, kr0_k
+
+
+if HAS_NUMBA:
+    @njit(cache=True)
+    def _mbhb_tdi_demod_kernel(
+        freqs: np.ndarray,
+        log_mc: float, log_eta: float, chi_s: float, chi_a: float,
+        tc: float, phic: float, log_dl: float, cos_iota: float,
+        lam: float, bet: float, psi_pol: float,
+        dphi_m2: float, dphi_0: float, dphi_2: float,
+        df_220: float, dtau_220: float,
+        include_33: bool,
+        f_knots: np.ndarray,
+    ):
+        """Exact IEEE-754 float64 MBHB TDI using K=len(f_knots) demodulated orbital knots.
+
+        Evaluates the slow orbital geometry + arm transfer (with spacecraft-0 Doppler factored out)
+        at f_knots and linearly interpolates onto freqs, while evaluating exact waveform amplitude,
+        exact phase, and exact Doppler carrier exp(-2pi i f k.r_0(t(f))/c) at every frequency bin.
+        """
+        n_f = freqs.shape[0]
+        n_k = f_knots.shape[0]
+        hA = np.empty(n_f, dtype=np.complex128)
+        hE = np.empty(n_f, dtype=np.complex128)
+        hT = np.empty(n_f, dtype=np.complex128)
+
+        (M_sec, eta, delta, chi_a_s, pi_M, f_merg, f_merg_33, f_220, f_220_gr,
+                f_220_33, f_damp, f_damp_gr, w_qnm, w_qnm_gr, p0, p2, p3, p4, p5_log,
+                p6, p6_log, p7, psi_m, dpsi_m, lor_m_cur, lor_m_33, amp_pref,
+                amp_at_m, has_ppe, do_33, sin_i, inc_p, inc_x, denom_33) = _demod_coefficients(
+                log_mc, log_eta, chi_s, chi_a, log_dl, cos_iota, dphi_m2,
+                            dphi_0, dphi_2, df_220, dtau_220, include_33)
+        Ap_k, Ax_k, Ep_k, Ex_k, Tp_k, Tx_k, kr0_k = _demod_geometry(
+                f_knots, M_sec, eta, chi_a_s, tc, f_merg, lam, bet, psi_pol)
 
         # Sweep all uniform frequency bins with linear interpolation over f_knots
         kk = 0

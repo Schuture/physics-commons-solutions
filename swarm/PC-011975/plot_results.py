@@ -1,214 +1,187 @@
-#!/usr/bin/env python3
-"""Generate publication-quality summary figures for PC-011975 from data/exp{A,B,C,D}.json."""
-from __future__ import annotations
-
+"""Figures for the fixed-catalog comparisons. All points come from saved fits."""
 import json
-import math
 from pathlib import Path
-
 import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
+from matplotlib.ticker import FuncFormatter
 import numpy as np
+import lisa_model as lm
 
 HERE = Path(__file__).resolve().parent
-DATA = HERE / "data"
-FIGS = HERE / "figures"
-FIGS.mkdir(parents=True, exist_ok=True)
-
+DATA, FIGS = HERE/'data', HERE/'figures'
+FIGS.mkdir(parents=True,exist_ok=True)
+INK = '#172c42'
+BLUE = '#145b87'
+ORANGE = '#bf4814'
+GREEN = '#137562'
+GRAY = '#586a7e'
 plt.rcParams.update({
-    "font.size": 10,
-    "axes.titlesize": 11,
-    "axes.labelsize": 10,
-    "legend.fontsize": 8.5,
-    "figure.dpi": 150,
-    "savefig.bbox": "tight",
+    'font.size':10, 'axes.titlesize':12, 'axes.titleweight':'bold',
+    'axes.labelsize':10, 'legend.fontsize':9, 'figure.dpi':150,
+    'savefig.bbox':'tight', 'axes.spines.right':False, 'axes.spines.top':False,
+    'axes.labelcolor':INK, 'axes.titlecolor':INK, 'text.color':INK,
+    'axes.edgecolor':'#91a3b0','xtick.color':INK, 'ytick.color':INK,
+    'axes.grid':True, 'axes.axisbelow':True,'grid.alpha':.32,
+    'grid.color':'#b0bfcd', 'legend.frameon':False, 'axes.titlepad':10,
+    'mathtext.fontset':'dejavusans',
 })
 
 
-def plot_expA():
-    f = DATA / "expA.json"
-    if not f.exists():
-        return
-    d = json.loads(f.read_text())
+def load(stem):
+    return json.loads((DATA/(stem+'.json')).read_text())
 
-    # Fig 1: Masking ratio vs merger-time separation & cross-source relocation bar chart
-    fig, axes = plt.subplots(1, 2, figsize=(11.2, 4.3))
-    reg = d["fisher_overlap_regimes"]
-    dtcs = np.array([max(1.0, r["dtc_s"]) for r in reg])  # plot 0s at 1s with label
-    ax = axes[0]
-    for tk, lbl, mk in [
-        ("dphi_m2", r"$\delta\varphi_{-2}$ ($-1$PN)", "o-"),
-        ("dphi_0", r"$\delta\varphi_{0}$ ($0$PN)", "s-"),
-        ("dphi_2", r"$\delta\varphi_{2}$ ($1$PN)", "^-"),
-        ("df_220", r"$\delta f_{220}$ (ringdown)", "D-"),
-        ("dtau_220", r"$\delta\tau_{220}$ (damping)", "v-"),
-    ]:
-        vals = [r[tk]["R"] for r in reg]
-        ax.semilogx(dtcs, vals, mk, label=lbl, lw=1.6, ms=5.5)
-    vals_w = [r["rd_2param"]["sqrt_w_min"] for r in reg]
-    ax.semilogx(dtcs, vals_w, "k--", label=r"2-param RD $\sqrt{w_{\min}}$", lw=1.5)
-    ax.axhline(1.0, color="gray", ls=":", lw=1.0)
-    ax.set_xlabel(r"Merger-time separation $\Delta t_c$ [s] ($\Delta t_c=0$ shown at $1$)")
-    ax.set_ylabel(r"Masking ratio $\mathcal{R}$")
-    ax.set_title("LISA TDI-1.5 (A,E,T) Masking Ratio (2 MBHBs)")
-    ax.set_ylim(0.65, 1.03)
-    ax.grid(alpha=0.25)
-    ax.legend(loc="lower right", frameon=True)
 
-    # Panel B: Cross-source relocation
-    ax = axes[1]
-    rel = d["relocation_tests"]
-    labels = [f"{r['tgr_param']}\n({r['mbhb1_inj_sigma']:.0f}$\\sigma$)" for r in rel]
-    x = np.arange(len(labels))
-    w = 0.36
-    z_pp = [abs(r["pp_mbhb2_z_spurious"]) for r in rel]
-    z_j = [abs(r["joint_gr1_tgr2_z_spurious"]) for r in rel]
-    ax.bar(x - w/2, z_pp, w, label="Two-step PP on MBHB #2", color="#d62728", alpha=0.88)
-    ax.bar(x + w/2, z_j, w, label="Joint (GR1 + TGR2)", color="#1f77b4", alpha=0.88)
-    ax.axhline(3.0, color="black", ls="--", lw=1.1, label=r"$3\sigma$ false-positive threshold")
-    ax.set_xticks(x)
-    ax.set_xticklabels(labels)
-    ax.set_ylabel(r"Spurious $|z|$ on GR-true MBHB #2")
-    ax.set_title("Cross-Source Relocation of Missed Deviation")
-    ax.grid(axis="y", alpha=0.25)
-    ax.legend(loc="upper left", frameon=True)
-
-    fig.tight_layout()
-    fig.savefig(FIGS / "fig1_masking_and_relocation.png")
+def save(fig, name):
+    fig.savefig(FIGS/(name+'.png'),dpi=175,pad_inches=.13)
     plt.close(fig)
+
+
+def plot_expA():
+    data = load('expA')
+    fig,(ax,bx) = plt.subplots(1,2,figsize=(12,4.5),layout='constrained')
+    rows = data['fisher_overlap_regimes']
+    time = [r['dtc_s'] for r in rows]
+    x = np.arange(len(time))
+    for key,legend,marker,col in [
+        ('dphi_m2',r'$\delta\varphi_{-2}$','o',BLUE),
+        ('dphi_0',r'$\delta\varphi_0$','s','#6f4fa1'),
+        ('dphi_2',r'$\delta\varphi_2$','^',GREEN),
+        ('df_220',r'$\delta f_{220}$','D',ORANGE),
+        ('dtau_220',r'$\delta\tau_{220}$','v','#ac7714'),
+    ]:
+        ax.plot(x,[r[key]['R'] for r in rows],marker=marker,color=col,
+                label=legend,lw=1.7,ms=5.4)
+    ax.plot(x,[r['rd_2param']['sqrt_w_min'] for r in rows],ls='--',
+            label=r'2-parameter $\sqrt{w_{\min}}$',color=GRAY,lw=1.4)
+    ax.set_xticks(x,[f'{v:,.0f}' for v in time])
+    ax.set_ylim(.66,1.025)
+    ax.set_xlabel('Sampled merger-time separations (s)')
+    ax.set_ylabel(r'Masking ratio $R$')
+    ax.set_title('A    Two-binary Fisher scan',loc='left')
+    ax.legend(loc='lower right',ncol=2,columnspacing=1.1)
+    records = load('relocation_8sig')['records']
+    pp = np.array([r['PP']['z'] for r in records])
+    joint = np.array([r['joint']['z'] for r in records])
+    order = np.argsort(abs(pp))
+    xx = np.arange(1,len(order)+1)
+    bx.vlines(xx,abs(pp[order]),abs(joint[order]),color='#a4b4c5',lw=1.25)
+    for z,col,m,label in [(pp,ORANGE,'o','PP'),(joint,BLUE,'D','Joint')]:
+        bx.scatter(xx,abs(z[order]),s=23,c=col,marker=m,zorder=4,
+                   label=f'{label}   {sum(abs(z)>3)}/{len(z)} above 3')
+    bx.axhline(3,ls='--',lw=1.2,color=GRAY)
+    bx.set_xlim(0,len(order)+1)
+    bx.set_ylim(0,max(6.3,abs(joint).max()+1.4))
+    bx.set_title(r'B    GR neighbour, $8\sigma$ injected in source 1',loc='left')
+    bx.set_ylabel(r'$|z|$ for the deviation in source 2')
+    bx.set_xlabel(r'Paired draws ordered by PP $|z|$')
+    bx.legend(loc='upper left')
+    save(fig,'fig1_masking_and_relocation')
 
 
 def plot_expB():
-    f = DATA / "expB.json"
-    if not f.exists():
-        return
-    d = json.loads(f.read_text())
-    cal = d["df220_calibration"]
-
-    fig, axes = plt.subplots(1, 3, figsize=(13.8, 4.1))
-    # Panel A: Null P-P plot
-    ax = axes[0]
-    null = cal["0sig"]
-    for key, lbl, col, ls in [
-        ("GF", f"GF-TGR (KS p={null['GF']['ks_pval']:.2f})", "#1f77b4", "-"),
-        ("PP", f"PP-bestfit (KS p={null['PP']['ks_pval']:.2f})", "#d62728", "--"),
-        ("PP_sub2", f"Local S={{2}} (KS p={null['PP_sub2']['ks_pval']:.2f})", "#2ca02c", "-."),
-    ]:
-        cdfs = np.sort(np.asarray(null[key]["cdfs"]))
-        y = np.arange(1, len(cdfs) + 1) / len(cdfs)
-        ax.step(cdfs, y, where="post", label=lbl, color=col, ls=ls, lw=1.8)
-    ax.plot([0, 1], [0, 1], "k:", lw=1.0)
-    ax.set_xlabel("Posterior CDF at true $\\delta f_{220} = 0$")
-    ax.set_ylabel("Empirical cumulative fraction")
-    ax.set_title(f"Null GR P-P Plot (N={null['n_real']})")
-    ax.grid(alpha=0.25)
-    ax.legend(loc="upper left")
-
-    # Panel B: 90% Credible-interval coverage vs injected amplitude
-    ax = axes[1]
-    amps = [float(k.replace("sig", "")) for k in cal]
-    order = np.argsort(amps)
-    amps_s = [amps[i] for i in order]
-    keys_s = [list(cal.keys())[i] for i in order]
-    for key, lbl, col, mk in [
-        ("GF", "GF-TGR", "#1f77b4", "o-"),
-        ("PP", "PP-bestfit ($S=\\emptyset$)", "#d62728", "s--"),
-        ("PP_sub2", "Local refit ($S=\\{2\\}$)", "#2ca02c", "^-."),
-    ]:
-        cov = [cal[k][key]["cov90"] for k in keys_s]
-        err = [math.sqrt(max(1e-6, c * (1 - c)) / cal[k]["n_real"]) for k, c in zip(keys_s, cov)]
-        ax.errorbar(amps_s, cov, yerr=err, fmt=mk, color=col, lw=1.6, ms=5.5, capsize=3, label=lbl)
-    ax.axhline(0.90, color="k", ls=":", lw=1.1, label="Nominal 90%")
-    ax.set_xlabel(r"Injected $\delta f_{220} / \sigma_{\mathrm{GF}}$")
-    ax.set_ylabel("Empirical 90% CI coverage")
-    ax.set_title("Coverage Breakdown Under Missed Deviation")
-    ax.set_ylim(-0.04, 1.05)
-    ax.grid(alpha=0.25)
-    ax.legend(loc="lower left")
-
-    # Panel C: Detection power (|z| > 3) vs injected amplitude
-    ax = axes[2]
-    for key, lbl, col, mk in [
-        ("GF", "GF-TGR", "#1f77b4", "o-"),
-        ("PP", "PP-bestfit ($S=\\emptyset$)", "#d62728", "s--"),
-        ("PP_sub2", "Local refit ($S=\\{2\\}$)", "#2ca02c", "^-."),
-    ]:
-        det = [cal[k][key]["rate_z_gt_3"] for k in keys_s]
-        err = [math.sqrt(max(1e-6, c * (1 - c)) / cal[k]["n_real"]) for k, c in zip(keys_s, det)]
-        ax.errorbar(amps_s, det, yerr=err, fmt=mk, color=col, lw=1.6, ms=5.5, capsize=3, label=lbl)
-    ax.set_xlabel(r"Injected $\delta f_{220} / \sigma_{\mathrm{GF}}$")
-    ax.set_ylabel(r"Detection rate ($|z| > 3$)")
-    ax.set_title("Power Loss (False-Negative Rate) vs True Amplitude")
-    ax.set_ylim(-0.04, 1.05)
-    ax.grid(alpha=0.25)
-    ax.legend(loc="lower right")
-
-    fig.tight_layout()
-    fig.savefig(FIGS / "fig2_calibration_pp_coverage_power.png")
-    plt.close(fig)
+    cal = load('expB')['df220_calibration']
+    fig,axes = plt.subplots(1,3,figsize=(13.7,4),layout='constrained')
+    keys = sorted(cal,key=lambda k:cal[k]['mult'])
+    amps = np.array([cal[k]['mult'] for k in keys])
+    null = cal['0sig']
+    axes[0].plot([0,1],[0,1],color=GRAY,ls=':',lw=1.5)
+    for i,(key,label,col,marker,ls) in enumerate([
+        ('GF','GF',BLUE,'o','-'),('PP','PP',ORANGE,'s','--'),
+        ('PP_sub2','Refit #2',GREEN,'^','-.')]):
+        cdfs = np.clip(np.sort(null[key]['cdfs']),0.,1.)
+        n = len(cdfs)
+        axes[0].step(np.r_[0.,cdfs,1.],np.r_[0.,np.arange(1,n+1)/n,1.],where='post',
+                     color=col,label=label,ls=ls,lw=1.8)
+        for ax,field in zip(axes[1:],['cov90','rate_z_gt_3']):
+            p = np.array([cal[k][key][field] for k in keys])
+            ax.plot(amps,p,ls=ls,marker=marker,color=col,label=label,lw=1.6,ms=5)
+    axes[0].set_xlabel('Posterior CDF at the injection')
+    axes[0].set_ylabel('Empirical cumulative fraction')
+    axes[0].set_title(f"A    Null P–P plot (N = {null['n_real']})",loc='left')
+    axes[0].legend(loc='upper left')
+    axes[1].axhline(.90,color=GRAY,ls=':',lw=1.3)
+    axes[1].set_title('B    Central 90% coverage',loc='left')
+    axes[1].set_ylabel('Fraction containing the injection')
+    axes[2].set_title(r'C    Detection rate ($|z|>3$)',loc='left')
+    axes[2].set_ylabel('Fraction above threshold')
+    for ax in axes[1:]:
+        ax.set_ylim(-.035,1.045)
+        ax.set_xticks(amps)
+        ax.set_xlabel(r'Injected $\delta f_{220}^{(1)} / \sigma_{\rm GF,0}$')
+    axes[2].legend(loc='lower right')
+    fig.suptitle('Original importance sampling on source 1 · known PSD · low effective sample size in GF',
+                 fontsize=12,color=INK)
+    save(fig,'fig2_calibration_pp_coverage_power')
 
 
 def plot_expC():
-    f = DATA / "expC.json"
-    if not f.exists():
-        return
-    d = json.loads(f.read_text())
-    rows = [r for r in d["rows"] if r["K_splines"] == 12 and r["mult_sig"] > 0]
+    rows = load('expC')['rows']
+    fits = load('expC_fits')
+    selected = []
+    for key,m in [('dphi_m2',30),('df_220',50)]:
+        selected.extend(sorted((r for r in rows if r['K_splines']==12 and r['mult_sig']==m
+                                and r['tgr_param']==key), key=lambda r:r['T_days']))
+    assert len(selected)==6
+    fig,axes = plt.subplots(2,2,figsize=(12.2,7.7),layout='constrained')
+    gf = np.array([r['z_GF'] for r in selected])
+    fix = np.array([r['z_allS_fixedPSD'] for r in selected])
+    x = np.array([0,1,2,3.5,4.5,5.5])
+    ax,bx = axes[0]
+    for a in [ax,bx]:
+        a.axvline(2.75,color='#c0cdda',lw=1)
+        a.set_xticks(x,[f"{r['T_days']} d" for r in selected])
+        a.set_xlim(-.65,6.15)
+        a.set_xlabel(' ', labelpad=6)
+        for xgroup,label in [(1,r'$-1$PN, $30\sigma$'),(4.5,r'Ringdown, $50\sigma$')]:
+            a.text(xgroup,-.105,label,transform=a.get_xaxis_transform(),
+                   ha='center',va='top',color=INK)
+    ax.vlines(x,fix,gf,color='#97aabd',lw=2)
+    ax.scatter(x,gf,s=46,color=BLUE,zorder=4,label='Joint fit with free PSD')
+    ax.scatter(x,fix,s=50,marker='D',color=ORANGE,zorder=4,label='Refit with GR PSD fixed')
+    for xx,y,z in zip(x,gf,fix):
+        ax.text(xx,y+1.7,f'{y:.1f}',ha='center',fontsize=9,color=BLUE)
+        ax.text(xx,z-2.9,f'{z:.1f}',ha='center',fontsize=9,color=ORANGE)
+    ax.set_ylim(min(fix)-6,max(gf)+7)
+    ax.set_ylabel(r'Local significance $\hat b/\sigma$')
+    ax.set_title('A    Both sources free',loc='left')
+    ax.legend(loc='upper left',fontsize=8.8)
+    bx.axhspan(-1,1,color='#e9f2f7')
+    bx.axhline(0,lw=1,color=GRAY)
+    for shift,ident,col,marker in [(-.11,'GF',BLUE,'o'),(.11,'allS_fixedPSD',ORANGE,'D')]:
+        vals = [r['error_sigma_'+ident] for r in selected]
+        bx.scatter(x+shift,vals,c=col,marker=marker,s=47,zorder=3)
+    bx.set_ylim(-1.6,1.6)
+    bx.set_yticks([-1.5,-1,-.5,0,.5,1,1.5])
+    bx.set_ylabel(r'Signed error $(\hat b-b_{\rm inj})/\sigma$')
+    bx.set_title('B    Error in the same noise realization',loc='left')
+    for ax,r,title in [(axes[1,0],selected[0],r'C    $-1$PN, $30\sigma$, 2 days'),
+                       (axes[1,1],selected[3],r'D    Ringdown, $50\sigma$, 2 days')]:
+        df = r['df_hz']
+        f = (np.arange(r['n_f'])+int(np.ceil(.0003/df)))*df
+        nom = lm.noise_psd_aet(f)[0]
+        B = lm.make_bspline_basis(f,r['K_splines'])
+        for mode,lab,col,ls in [('GR','GR-only PSD',ORANGE,'-'),('GF','PSD with deviation free',BLUE,'--')]:
+            eta = np.asarray(fits[r['id']][mode]['eta'])
+            s = lm.noise_psd_aet(f,*eta[:3],eta[3:],B)[0]
+            ax.plot(f*1e3,s/nom,color=col,lw=2,ls=ls,label=lab)
+        l,h = r['band_bins']
+        ax.axvspan(f[l]*1e3,f[h]*1e3,color='#e9f2f7',zorder=-2,label='Derivative band')
+        ax.axhline(1.,lw=1.,color=GRAY,ls=':')
+        ax.set_xscale('log')
+        ax.set_xlim(.30,20.)
+        ax.set_xticks([.3,.5,1,2,3,5,10,20])
+        ax.xaxis.set_major_formatter(FuncFormatter(lambda x,pos:f'{x:g}'))
+        ax.set_ylabel(r'$S_{AE,\,\mathrm{fit}}/S_{AE,\,\mathrm{nominal}}$')
+        ax.set_xlabel('Frequency (mHz)')
+        ax.set_title(title,loc='left')
+        ax.legend(loc='upper right',fontsize=8.5)
+    fig.suptitle('Noise fitted with 12 spline coefficients · one draw per duration',fontsize=13)
+    save(fig,'fig3_noise_psd_absorption')
 
-    fig, axes = plt.subplots(1, 2, figsize=(11.4, 4.3))
-    ax = axes[0]
-    for tk, mk_base, lbl_tk in [("df_220", "o", r"$\delta f_{220}$"), ("dphi_m2", "s", r"$\delta\varphi_{-2}$")]:
-        for td, col in [(2.0, "#d62728"), (5.0, "#ff7f0e"), (10.0, "#1f77b4")]:
-            sub = sorted([r for r in rows if r["tgr_param"] == tk and r["T_days"] == td], key=lambda x: x["mult_sig"])
-            if not sub:
-                continue
-            x = [r["psd_ratio_band"] - 1.0 for r in sub]
-            y = [r["z_ratio_allS_vs_GF"] for r in sub]
-            ls = "-" if tk == "df_220" else "--"
-            ax.plot(x, y, marker=mk_base, linestyle=ls, color=col, lw=1.5, ms=5.5,
-                    label=f"{lbl_tk}, $T_{{\\rm seg}}={td:.0f}$ d")
-    xg = np.linspace(0, 16.0, 300)
-    ax.plot(xg, 1.0 / np.sqrt(1.0 + xg), "k:", lw=1.4, label=r"$(1 + \Delta S_{\rm band}/S)^{-1/2}$")
-    ax.set_xscale("symlog", linthresh=0.2)
-    ax.set_xlabel(r"Measured band-avg PSD inflation $\Delta S_{\rm band}/S$")
-    ax.set_ylabel(r"$z_{\mathrm{all}\,S,\ \mathrm{fixed\ PSD}}\ /\ z_{\mathrm{GF}}$")
-    ax.set_title("PSD-Induced Significance Loss (Even With All Sources Freed)")
-    ax.set_ylim(0.18, 1.08)
-    ax.grid(alpha=0.25)
-    ax.legend(loc="lower left", fontsize=7.5, ncol=2)
 
-    ax = axes[1]
-    fsup = DATA / "convergence_supplement.json"
-    if fsup.exists():
-        mc = json.loads(fsup.read_text())["clean_expC_mcmc"]
-        title_sfx = "Clean Init at Step-1 MAP"
-    else:
-        mc = d["mcmc_psd_check"]
-        title_sfx = "raw"
-    fr = np.array(mc["psd_profile_freqs_mhz"])
-    ax.plot(fr, mc["psd_ratio_gr_profile"], color="#d62728", lw=1.8, label="Step-1 GR-only GF PSD")
-    ax.plot(fr, mc["psd_ratio_gf_profile"], color="#1f77b4", lw=1.8, ls="--", label="Joint TGR GF PSD")
-    ax.axvline(4.35, color="gray", ls=":", lw=1.2, label=r"$f_{220} \approx 4.35$ mHz")
-    ax.axhline(1.0, color="k", ls=":", lw=0.9)
-    ax.set_xlim(1.0, 10.0)
-    ax.set_xlabel("Frequency [mHz]")
-    ax.set_ylabel(r"Fitted $S_{AE}(f)\ /\ S_{AE,\mathrm{true}}(f)$")
-    ax.set_title(f"Spline PSD Absorption ($M_z=5\\times10^6 M_\\odot$, $T_{{\\rm seg}}=2$ d, $50\\sigma$; {title_sfx})")
-    ax.grid(alpha=0.25)
-    ax.legend(loc="upper right")
-
-    fig.tight_layout()
-    fig.savefig(FIGS / "fig3_noise_psd_absorption.png")
-    plt.close(fig)
-
-
-def main():
+if __name__ == '__main__':
     plot_expA()
     plot_expB()
     plot_expC()
-    print("Generated figures in", FIGS)
-
-
-if __name__ == "__main__":
-    main()
+    print('Generated figures in',FIGS)

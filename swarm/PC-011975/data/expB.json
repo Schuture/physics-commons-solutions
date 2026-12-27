@@ -4,7 +4,7 @@
     "df_hz": 2.3148148148148148e-06,
     "n_f": 8468,
     "snr1": 4886.126942604627,
-    "runtime_s": 2506.3853157963604
+    "relocation_method": "nonlinear multi-start MAP and final source Fisher, known PSD"
   },
   "fisher_info": {
     "df_220": {
@@ -1207,38 +1207,42 @@
     }
   },
   "relocation_ensemble": {
-    "0sig": {
-      "n_real": 40,
-      "pp_z_mean": 0.16262021847161606,
-      "pp_z_std": 0.7745234789487991,
-      "pp_fpr_2sig": 0.025,
-      "pp_fpr_3sig": 0.0,
-      "joint_z_mean": 0.22721337133964803,
-      "joint_z_std": 1.064918139122994,
-      "joint_fpr_2sig": 0.075,
-      "joint_fpr_3sig": 0.0
-    },
-    "4sig": {
-      "n_real": 40,
-      "pp_z_mean": 1.3365916220342366,
-      "pp_z_std": 0.5944408329789845,
-      "pp_fpr_2sig": 0.125,
-      "pp_fpr_3sig": 0.0,
-      "joint_z_mean": 1.7276503561074947,
-      "joint_z_std": 0.8232750139125738,
-      "joint_fpr_2sig": 0.375,
-      "joint_fpr_3sig": 0.05
-    },
     "8sig": {
       "n_real": 40,
-      "pp_z_mean": 2.896050804153647,
-      "pp_z_std": 0.49681132336932965,
-      "pp_fpr_2sig": 1.0,
-      "pp_fpr_3sig": 0.45,
-      "joint_z_mean": 3.4216251968650355,
-      "joint_z_std": 0.5999123927532591,
+      "pp_z_mean": 2.685777622533016,
+      "pp_z_std": 0.4996041265561014,
+      "pp_n_gt_2": 37,
+      "pp_fpr_2sig": 0.925,
+      "pp_n_gt_3": 13,
+      "pp_fpr_3sig": 0.325,
+      "pp_wilson95_gt_3": [
+        0.200845022317827,
+        0.47982253810122333
+      ],
+      "pp_min_distance_to_3": 0.01849157557158021,
+      "pp_linear_population_fpr_3sig": 0.2546874190934641,
+      "pp_linear_same_seeds_n_gt_3": 8,
+      "joint_z_mean": 4.05175871439638,
+      "joint_z_std": 0.8564223143104782,
+      "joint_n_gt_2": 40,
       "joint_fpr_2sig": 1.0,
-      "joint_fpr_3sig": 0.725
+      "joint_n_gt_3": 35,
+      "joint_fpr_3sig": 0.875,
+      "joint_wilson95_gt_3": [
+        0.738878801611489,
+        0.945404997490546
+      ],
+      "joint_min_distance_to_3": 0.07015444068287469,
+      "joint_linear_population_fpr_3sig": 0.8341159302573086,
+      "joint_linear_same_seeds_n_gt_3": 33,
+      "paired_counts": {
+        "neither": 5,
+        "PP_only": 0,
+        "joint_only": 22,
+        "both": 13
+      },
+      "max_score_norm": 0.0004859783508803226,
+      "max_loglike_range": 7.8440007027675165
     }
   }
 }

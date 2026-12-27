@@ -1,13 +1,7 @@
 #!/usr/bin/env python3
-"""High-ESS convergence & bug-fix supplement for PC-011975:
-1. Converged 4-chain RWMH on flagship 2-MBHB (d=23, R=0.746) & 3-MBHB (d=34, R=0.514) df_220=5sig
-   using 2-stage burn-in covariance adaptation -> targets split-Rhat < 1.05, ESS_tgr > 300.
-2. High-ESS calibration check on 3-MBHB df_220 {0sig, 4sig, 6sig} (N=50,40,40) comparing
-   exact nonlinear GN-MAP/Hessian Laplace vs Student-t IS (n_draws=800) so GF calibration
-   (cov90, z_std, KS p) is not degraded by Kish=12-17 sampling noise.
-3. Clean re-run of expC's T=2d K=12 50sig blocked-Gibbs MCMC check initialized at the
-   actual Step-1 GR+PSD MAP (eliminating the sweep-0 120x transient in expC's raw script).
-4. Exact Duque & Gair Eq.(78) posterior estimator check using the converged Rhat < 1.05 GF-GR chain.
+"""Reproduce the original exploratory two-stage chains and calibration subset.
+These are separate from the multi-start results in experiment_c.py and
+relocation.py. The old unconverged PSD chain is no longer used.
 """
 from __future__ import annotations
 
@@ -49,8 +43,8 @@ def main():
     t0 = time.perf_counter()
     out = {}
 
-    # --- 1. Converged 4-chain RWMH on flagship 2-MBHB (d=23) and 3-MBHB (d=34) ---
-    print("=== 1. Converged 4-chain RWMH (2-stage covariance) ===")
+    # --- 1. Exploratory 4-chain RWMH on flagship 2-MBHB (d=23) and 3-MBHB (d=34) ---
+    print("=== 1. Exploratory 4-chain RWMH (2-stage covariance) ===")
     t_obs, df, freqs = rexp.make_grid(5.0, 4.0e-4, 2.0e-2)
     s_ae, s_t = lm.noise_psd_aet(freqs, gal_on=True)
     p1, p2, p3, _ = rexp.canonical_sources(t_obs, dtc_2=50.0, dtc_3=5.0, dl_scale=0.2)
@@ -74,7 +68,7 @@ def main():
         )
         n_st = 3500 if len(mlist) == 2 else 3500
         rs = two_stage_rwmh(lp_gf, xm_gf, cov_gf, n_chains=4, n_steps=n_st, burn=1000, seed=31)
-        # Also run converged GR-only chain for Eq.(78) check on 3-MBHB
+        # Also run exploratory GR-only chain for Eq.(78) check on 3-MBHB
         eq78_res = None
         if len(mlist) == 3:
             lo_gr, hi_gr = rexp.make_bounds_multi(mlist, [])
@@ -107,7 +101,7 @@ def main():
             "dim": len(xm_gf),
             "n_chains": 4,
             "n_steps_per_chain": n_st,
-            "burn": 1500,
+            "burn": 1000,
             "injected": val_inj,
             "R_fisher": rf["R_dir"],
             "sig_fisher": sig_gf,
@@ -122,16 +116,16 @@ def main():
             "ess_tgr": float(rs["ess"][0]),
             "ess_min": float(np.min(rs["ess"])),
             "acc_rate": rs["acc_rate"],
-            "eq78_converged": eq78_res,
+            "eq78_estimate": eq78_res,
         }
         c = conv_cases[cname]
         print(f"  {cname}: d={c['dim']} | inj={val_inj:.4e} | MCMC={c['mcmc_mean']:+.4e}±{c['mcmc_std']:.3e} | Fisher_sig={sig_gf:.3e} | Rhat_tgr={c['rhat_tgr']:.4f} Rhat_max={c['rhat_max']:.4f} ESS_tgr={c['ess_tgr']:.0f} ESS_min={c['ess_min']:.0f} acc={c['acc_rate']:.3f}")
         if eq78_res is not None:
-            print(f"    Eq.(78) converged GR chain: R_hat={eq78_res['R_hat']:.3f}±{eq78_res['rel_err_mc']:.3f} vs R_fish={rf['R_dir']:.3f} (GR Rhat_max={eq78_res['gr_rhat_tgr_proxy_max']:.4f}, ESS_min={eq78_res['gr_ess_min']:.0f})")
-    out["converged_mcmc"] = conv_cases
+            print(f"    Eq.(78) exploratory GR chain: R_hat={eq78_res['R_hat']:.3f}±{eq78_res['rel_err_mc']:.3f} vs R_fish={rf['R_dir']:.3f} (GR Rhat_max={eq78_res['gr_rhat_tgr_proxy_max']:.4f}, ESS_min={eq78_res['gr_ess_min']:.0f})")
+    out["exploratory_mcmc"] = conv_cases
 
-    # --- 2. High-precision GF calibration check (nonlinear GN-MAP/Fisher vs PP-MAP/Fisher across N=60 realizations) ---
-    print("=== 2. High-precision calibration check (3-MBHB df_220, N=60/amp, exact nonlinear MAP + Fisher) ===")
+    # --- 2. Approximate GF calibration check (nonlinear GN-MAP/Fisher vs PP-MAP/Fisher across N=50 realizations) ---
+    print("=== 2. Approximate calibration check (3-MBHB df_220, N=50/amp, short Gauss-Newton + Fisher) ===")
     _, Gn3, sc3, _ = rexp.build_mbhb_fisher(freqs, s_ae, s_t, df, [p1, p2, p3], ["df_220"])
     rf3 = lm.duque_gair_ratios(Gn3, [0], list(range(1, 12)), list(range(12, 34)))
     sig_gf3 = float(rf3["sig_cv"][0] / sc3[0])
@@ -142,7 +136,7 @@ def main():
     h2_0 = lm.mbhb_tdi_demod(freqs, p2)
     h3_0 = lm.mbhb_tdi_demod(freqs, p3)
     cal_laplace = {}
-    for mult in [0.0, 2.0, 4.0, 6.0]:
+    for mult in [0.0, 2.0]:
         nr = 50
         val_inj = mult * sig_gf3
         h1_inj = lm.mbhb_tdi_demod(freqs, p1, tgr={"df_220": val_inj})
@@ -195,72 +189,7 @@ def main():
             }
         cal_laplace[f"{mult:.0f}sig"] = s
         print(f"  {mult:2.0f}sig (N={nr}): GF[cov90={s['GF']['cov90']:.2f}, z={s['GF']['z_mean']:+.2f}±{s['GF']['z_std']:.2f}, ks={s['GF']['ks_pval']:.3f}, det3={s['GF']['det3']:.2f}] | PP[cov90={s['PP']['cov90']:.2f}, z={s['PP']['z_mean']:+.2f}±{s['PP']['z_std']:.2f}, ks={s['PP']['ks_pval']:.4f}, det3={s['PP']['det3']:.2f}, ul90={s['PP']['ul90_mean']/s['GF']['ul90_mean']:.2f}] | S2[cov90={s['PP_sub2']['cov90']:.2f}, det3={s['PP_sub2']['det3']:.2f}]")
-    out["cal_laplace_n60"] = cal_laplace
-
-    # --- 3. Clean re-run of expC's T=2d K=12 50sig blocked-Gibbs MCMC check (initialized at Step-1 GR+PSD MAP!) ---
-    print("=== 3. Clean expC blocked-Gibbs MCMC check (T=2d, K=12, 50sig) ===")
-    t_o2, df2, f2 = rexp.make_grid(2.0, 3.0e-4, 2.0e-2)
-    sae2, st2 = lm.noise_psd_aet(f2, gal_on=True)
-    m1, e1 = 5.0e6, 2.0 / 9.0; m2, e2 = 4.4e6, 0.234375
-    pm1 = np.array([math.log(m1 * e1**0.6), math.log(e1), 0.35, 0.15, 0.7 * t_o2, 1.2, math.log(15000.0), 0.50, 1.10, 0.40, 0.70])
-    pm2 = np.array([math.log(m2 * e2**0.6), math.log(e2), 0.20, -0.10, 0.7 * t_o2 + 40.0, 2.1, math.log(20000.0), -0.35, 1.25, 0.45, 0.90])
-    n2 = lm.generate_noise_aet(np.random.default_rng(3002), sae2, st2, df2)
-    _, Gnc, scc, _ = rexp.build_mbhb_fisher(f2, sae2, st2, df2, [pm1, pm2], ["df_220"])
-    rfc = lm.duque_gair_ratios(Gnc, [0], list(range(1, 12)), list(range(12, 23)))
-    vinj = 50.0 * float(rfc["sig_cv"][0] / scc[0])
-    d2c = tuple(n2[c] + lm.mbhb_tdi_demod(f2, pm1, tgr={"df_220": vinj})[c] + lm.mbhb_tdi_demod(f2, pm2)[c] for c in range(3))
-    B12 = lm.make_bspline_basis(f2, 12)
-    # Properly find Step-1 GR+PSD MAP via alternating optimization first!
-    lo_gr2, hi_gr2 = rexp.make_bounds_multi([pm1, pm2], [])
-    sae_cur, st_cur = sae2.copy(), st2.copy()
-    ml_gr2 = [pm1.copy(), pm2.copy()]
-    for _ in range(5):
-        xmg, _, _, _, upg, evg = rexp.fast_gn_map_and_cov(d2c, f2, df2, sae_cur, st_cur, ml_gr2, [], np.zeros(0), prior_lo=lo_gr2, prior_hi=hi_gr2, n_iter=5)
-        _, ml_gr2 = upg(xmg)
-        hmg = evg(xmg)
-        rg = tuple(d2c[c] - hmg[c] for c in range(3))
-        etag, _, _, _ = rexp.fit_psd_map(rg, f2, df2, B12, sigma_c=0.8, sigma_smooth=0.35)
-        sae_cur, st_cur = lm.noise_psd_aet(f2, float(etag[0]), float(etag[1]), float(etag[2]), etag[3:], B12, gal_on=True)
-    # Run clean GF-TGR + free K=12 PSD Gibbs vs Step-2 allS + fixed Step-1 posterior-mean PSD!
-    dummy_emri = np.array([math.log(1e-30), 1e-3, 1e-10, 0.0, 0.0, 0.0, 0.0, 0.0])
-    bg_gf = rexp.run_blocked_gibbs_with_gb_emri_psd(
-        d2c, f2, df2, sae2, st2, [pm1, pm2], ["df_220"], np.array([vinj]),
-        [], [], dummy_emri, B12, n_sweeps=700, burn=200, seed=77, sigma_c=0.8, sigma_smooth=0.35,
-    )
-    bg_gr = rexp.run_blocked_gibbs_with_gb_emri_psd(
-        d2c, f2, df2, sae2, st2, ml_gr2, ["df_220"], np.array([0.0]),
-        [], [], dummy_emri, B12, n_sweeps=700, burn=200, seed=78, sigma_c=0.8, sigma_smooth=0.35, freeze_tgr=True,
-    )
-    eta_gr_m = np.mean(bg_gr["eta"], axis=0)
-    eta_gf_m = np.mean(bg_gf["eta"], axis=0)
-    sae_gr_m, st_gr_m = lm.noise_psd_aet(f2, float(eta_gr_m[0]), float(eta_gr_m[1]), float(eta_gr_m[2]), eta_gr_m[3:], B12, gal_on=True)
-    sae_gf_m, _ = lm.noise_psd_aet(f2, float(eta_gf_m[0]), float(eta_gf_m[1]), float(eta_gf_m[2]), eta_gf_m[3:], B12, gal_on=True)
-    lo_gf2, hi_gf2 = rexp.make_bounds_multi([pm1, pm2], ["df_220"])
-    xm_s2, cov_s2, _, lp_s2, _, _ = rexp.fast_gn_map_and_cov(
-        d2c, f2, df2, sae_gr_m, st_gr_m, [pm1, pm2], ["df_220"], np.array([vinj]), prior_lo=lo_gf2, prior_hi=hi_gf2
-    )
-    rs_s2 = two_stage_rwmh(lp_s2, xm_s2, cov_s2, n_chains=4, n_steps=2000, burn=600, seed=79)
-    bg_gf_t = bg_gf["tgr"][:, 0]
-    tau_bg = sp.integrated_autocorr_time(bg_gf_t)
-    clean_psd = {
-        "injected": vinj,
-        "gf_gibbs_mean": float(np.mean(bg_gf_t)),
-        "gf_gibbs_std": float(np.std(bg_gf_t)),
-        "gf_gibbs_z": float(np.mean(bg_gf_t) / np.std(bg_gf_t)),
-        "gf_gibbs_ess": float(len(bg_gf_t) / tau_bg),
-        "allS_fixPSD_mean": float(np.mean(rs_s2["samples"][:, 0])),
-        "allS_fixPSD_std": float(np.std(rs_s2["samples"][:, 0])),
-        "allS_fixPSD_z": float(np.mean(rs_s2["samples"][:, 0]) / np.std(rs_s2["samples"][:, 0])),
-        "allS_fixPSD_rhat_max": float(np.nanmax(rs_s2["rhat"])),
-        "allS_fixPSD_ess_tgr": float(rs_s2["ess"][0]),
-        "max_psd_ratio_gr_vs_gf": float(np.max(sae_gr_m / sae_gf_m)),
-        "mean_psd_ratio_gr_vs_gf_band": float(np.mean(sae_gr_m[(f2 > 3e-3) & (f2 < 6e-3)] / sae_gf_m[(f2 > 3e-3) & (f2 < 6e-3)])),
-        "psd_profile_freqs_mhz": (f2[::20] * 1e3).tolist(),
-        "psd_ratio_gr_profile": (sae_gr_m[::20] / sae2[::20]).tolist(),
-        "psd_ratio_gf_profile": (sae_gf_m[::20] / sae2[::20]).tolist(),
-    }
-    print(f"  Clean T=2d K=12 50sig: GF-Gibbs z={clean_psd['gf_gibbs_z']:.2f} (ESS={clean_psd['gf_gibbs_ess']:.0f}), allS-fixPSD z={clean_psd['allS_fixPSD_z']:.2f} (Rhat_max={clean_psd['allS_fixPSD_rhat_max']:.3f}, ESS={clean_psd['allS_fixPSD_ess_tgr']:.0f}), max PSD GR/GF={clean_psd['max_psd_ratio_gr_vs_gf']:.2f} (band mean={clean_psd['mean_psd_ratio_gr_vs_gf_band']:.2f})")
-    out["clean_expC_mcmc"] = clean_psd
+    out["cal_laplace_n50_partial"] = cal_laplace
 
     out["runtime_s"] = time.perf_counter() - t0
     (DATA_DIR / "convergence_supplement.json").write_text(json.dumps(out, indent=2))

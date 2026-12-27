@@ -3,20 +3,14 @@
 Can a GR-only LISA global fit precede unbiased a-posteriori tests of general relativity?
 
 Experiments:
-  --part expA : Multi-source LISA TDI-1.5 (A,E,T) overlap regimes (2 & 3 MBHBs + EMRI + N_GB=30 GBs
-                + fitted noise PSD), full 4-chain RWMH Bayesian MCMC vs Duque & Gair (2610.27069v2)
-                Fisher & Eq. (78) posterior estimator, averaged PP, and cross-source relocation.
-  --part expB : Full Bayesian calibration ensemble (P-P, KS p-value, 68/90/95% coverage, z-score
-                bias, FPR, FNR, upper-bound tightness) across noise realizations and deviation
-                amplitudes (null GR through strongly nonlinear), plus 2-param ringdown and
-                cross-source relocation FPR ensemble.
-  --part expC : Direct quantitative stress-test of Duque & Gair's noise-PSD absorption claim
-                (golden heavy MBHB Mz=5e6 Msun, spline knots K=0..40, T_seg=2,5,10 d,
-                localized ringdown df_220 vs broadband inspiral dphi_m2, fixed vs free Step-2 PSD,
-                with vs without null channel T).
-  --part expD : Comprehensive convergence & verification tables (MCMC length/ESS/Rhat,
-                T_obs/df/f_min/f_max, TDI demod knots, Fisher FD steps, N_GB=0..200 incl.
-                full blocked-Gibbs MCMC at N_GB=200, XYZ vs AET unitarity, uncoupled limit).
+  --part expA : fixed-catalog masking and exploratory sampling comparisons.
+  --part expB : original importance sampling calibration, followed by new
+                converged relocation fits (also available in relocation.py).
+  --part expC : multi-start fits with profiled and fixed PSDs (experiment_c.py).
+  --part expD : response, bandwidth, derivative and Gibbs diagnostics.
+The legacy fixed-step initializer is retained for reproducing the original
+A, calibration-only B, D and the controlled old-PSD comparison. The revised
+C and relocation estimates use refit.py throughout.
 """
 from __future__ import annotations
 
@@ -67,8 +61,7 @@ def canonical_sources(t_obs: float, dtc_2: float = 50.0, dtc_3: float = 5.0, dl_
 
     Default dl_scale=0.2 corresponds to canonical z~1 golden LISA MBHBs
     (D_L = 6, 8, 7 Gpc -> SNR ~ 5070, 2690, 9910 on 10 d) where posteriors are
-    well-behaved for exact high-ESS MCMC/IS; dl_scale=1.0 (z~2, SNR ~ 1014, 538, 1983)
-    is also benchmarked in expD for LSA curvature breakdown.
+    sampled in A and B. The calculations use distances, without a redshift conversion.
     """
     # Target MBHB #1: M_z = 2.0e6 Msun, q=0.5 (eta=2/9), chi1=0.5, chi2=0.2
     m1, e1 = 2.0e6, 2.0 / 9.0
@@ -197,7 +190,9 @@ def fast_gn_map_and_cov(
     prior_hi: np.ndarray | None = None,
     use_t: bool = True,
 ):
-    """Damped Gauss-Newton MAP finder + exact Fisher covariance (super fast & accurate for high-SNR MBHBs!)."""
+    """Legacy finite-step initializer. Returned curvature can predate the last
+    step. Kept to reproduce the exploratory A/B/D calculations and to
+    diagnose early stopping. Use refit.Problem.fit for the reviewed fits."""
     nb = len(tgr_keys)
     nm = len(mbhb_init)
     s_t_eff = s_t if use_t else (s_t * 1e30)
@@ -303,7 +298,7 @@ def fast_gn_map_and_cov(
         if not accepted or (float(np.max(np.abs(dx * sc))) < 1e-2 and it >= 1):
             break
 
-    # Final exact un-damped Fisher covariance at MAP
+    # Legacy proposal covariance, using derivatives from the last iteration.
     cov = (np.linalg.pinv(Gn, rcond=1e-10)) / np.outer(sc, sc)
     cov = 0.5 * (cov + cov.T)
     return x, cov, lp, eval_logp, unpack, eval_model
@@ -327,7 +322,7 @@ def make_bounds_multi(mbhb_init, tgr_keys, target_idx=0):
     return np.array(los), np.array(his)
 
 
-def fit_psd_map(res, freqs, df, spline_basis, sigma_c=0.5, sigma_smooth=0.25, fit_gal=True):
+def fit_psd_map(res, freqs, df, spline_basis, sigma_c=0.5, sigma_smooth=0.25, fit_gal=True, compute_cov=True):
     """Fit noise PSD parameters eta = (log_a_oms, log_a_acc, log_a_gal, c_1..c_K) to residual res."""
     K = spline_basis.shape[0]
     r2_ae = (res[0].real**2 + res[0].imag**2) + (res[1].real**2 + res[1].imag**2)
@@ -359,7 +354,7 @@ def fit_psd_map(res, freqs, df, spline_basis, sigma_c=0.5, sigma_smooth=0.25, fi
 
     eta0 = np.zeros(n_p + K, dtype=np.float64)
     sc = np.full(n_p + K, 0.05, dtype=np.float64)
-    eta_map, cov_eta, lp_map = sp.find_map_and_cov(logp_eta, eta0, sc, maxiter=120)
+    eta_map, cov_eta, lp_map = sp.find_map_and_cov(logp_eta, eta0, sc, maxiter=120, compute_cov=compute_cov)
     return eta_map, cov_eta, logp_eta, unpack_eta
 
 
@@ -376,7 +371,7 @@ def run_blocked_gibbs_with_gb_emri_psd(
     sigma_smooth: float = 0.25,
     freeze_tgr: bool = False,
 ):
-    """Exact blocked-Gibbs MCMC jointly sampling MBHBs + TGR + N_GB GBs + EMRI + noise PSD splines."""
+    """Exploratory Metropolis-within-Gibbs sampler for MBHBs + TGR + N_GB GBs + EMRI + noise PSD splines."""
     rng = np.random.default_rng(seed)
     nm = len(mbhb_init)
     nb = 0 if freeze_tgr else len(tgr_keys)
@@ -574,7 +569,7 @@ def run_blocked_gibbs_with_gb_emri_psd(
 def run_expA():
     print("=== Running Experiment A: Realistic LISA TDI Multi-Source Overlap, MCMC vs Fisher/Eq.78, Relocation ===")
     t0_all = time.perf_counter()
-    # Use T=5 d (df=2.315 uHz, N_f=8425) for fast converged 4-chain RWMH; T=10..30 d checked in expD!
+    # Use T=5 d for the illustrative chains. See expD for the duration dependence.
     t_obs, df, freqs = make_grid(5.0, 4.0e-4, 2.0e-2)
     s_ae, s_t = lm.noise_psd_aet(freqs, gal_on=True)
     p1, p2, p3, p_emri = canonical_sources(t_obs, dtc_2=50.0, dtc_3=5.0, dl_scale=0.2)
@@ -881,7 +876,7 @@ def run_expA():
 def run_expB():
     print("=== Running Experiment B: Multi-Realization Bayesian Calibration (P-P, Coverage, z-bias, FPR, FNR) ===")
     t0_all = time.perf_counter()
-    # T = 5 d (df = 2.315 uHz, N_f = 8425) captures full IMR from 0.5 mHz (tau=0.6 d) to 20 mHz for Mz=2e6!
+    # T = 5 d, 0.4 to 20 mHz.
     t_obs, df, freqs = make_grid(5.0, 4.0e-4, 2.0e-2)
     s_ae, s_t = lm.noise_psd_aet(freqs, gal_on=True)
     p1, p2, p3, _ = canonical_sources(t_obs, dtc_2=50.0, dtc_3=5.0)
@@ -890,7 +885,7 @@ def run_expB():
     snr1 = lm.snr_aet(lm.mbhb_tdi_demod(freqs, p1), s_ae, s_t, df)
     print(f"  Grid: T=5 d, N_f={len(freqs)}, SNR1={snr1:.1f}")
 
-    # Compute exact Fisher masking ratios for 3-MBHB cluster (df_220 and dphi_0) and 2-param ringdown
+    # Original finite-difference injection normalization for the 3-MBHB cluster.
     fisher_info = {}
     for tk in ["df_220", "dphi_0"]:
         _, Gn, sc, _ = build_mbhb_fisher(freqs, s_ae, s_t, df, [p1, p2, p3], [tk])
@@ -898,8 +893,7 @@ def run_expB():
         fisher_info[tk] = {"sig_gf": float(r["sig_cv"][0] / sc[0]), "sig_pp": float(r["sig_v"][0] / sc[0]), "R": r["R_dir"]}
         print(f"  3-MBHB {tk:8s}: R={r['R_dir']:.3f}, sig_GF={fisher_info[tk]['sig_gf']:.4e}, sig_PP={fisher_info[tk]['sig_pp']:.4e}")
 
-    # Calibration sweep across amplitudes on 3-MBHB df_220 (n_real=60 per amplitude; 100 for null & 5sig)
-    # Using exact Student-t IS around exact nonlinear GN MAP (verified against 4-chain RWMH in expA!).
+    # Archived calibration sweep. The 34-D IS fits often have low Kish ESS.
     def run_ensemble(tk: str, mults: list[float], n_reals: dict[float, int], use_cluster: bool = True, seed_base: int = 5000):
         mbhb_true_list = [p1, p2, p3] if use_cluster else [p1, p2]
         nm = len(mbhb_true_list)
@@ -1040,47 +1034,8 @@ def run_expB():
     df220_cal = run_ensemble("df_220", [0.0, 2.0, 4.0, 6.0, 12.0], {0.0: 50, 2.0: 30, 4.0: 30, 6.0: 40, 12.0: 25}, use_cluster=True, seed_base=5000)
     dphi0_cal = run_ensemble("dphi_0", [0.0, 5.0], {0.0: 40, 5.0: 35}, use_cluster=True, seed_base=7000)
 
-    # Cross-source relocation FPR ensemble (MBHB1 injected df_220 in {0, 4, 8} sig -> test GR-true MBHB2)
-    print("  Running relocation FPR ensemble (N_real=40 per amplitude)...")
-    reloc_ens = {}
-    sig_gf_df = fisher_info["df_220"]["sig_gf"]
-    lo_gr, hi_gr = make_bounds_multi([p1, p2, p3], [])
-    for mult in [0.0, 4.0, 8.0]:
-        nr = 40
-        h1_r = lm.mbhb_tdi_demod(freqs, p1, tgr={"df_220": mult * sig_gf_df})
-        h_tot = (h1_r[0] + h2_0[0] + h3_0[0], h1_r[1] + h2_0[1] + h3_0[1], h1_r[2] + h2_0[2] + h3_0[2])
-        zs_pp, zs_j = [], []
-        for r_i in range(nr):
-            rng = np.random.default_rng(9000 + int(mult * 100) + r_i)
-            n_vec = lm.generate_noise_aet(rng, s_ae, s_t, df)
-            d = (h_tot[0] + n_vec[0], h_tot[1] + n_vec[1], h_tot[2] + n_vec[2])
-            xm_gr, _, _, _, unpack_gr, _ = fast_gn_map_and_cov(
-                d, freqs, df, s_ae, s_t, [p1, p2, p3], [], np.zeros(0), prior_lo=lo_gr, prior_hi=hi_gr, n_iter=5,
-            )
-            _, ml_gr = unpack_gr(xm_gr)
-            h1_bf = lm.mbhb_tdi_demod(freqs, ml_gr[0])
-            h3_bf = lm.mbhb_tdi_demod(freqs, ml_gr[2])
-            d_m2 = (d[0] - h1_bf[0] - h3_bf[0], d[1] - h1_bf[1] - h3_bf[1], d[2] - h1_bf[2] - h3_bf[2])
-            lo_m2, hi_m2 = make_bounds_multi([ml_gr[1]], ["df_220"])
-            xm_m2, cov_m2, _, _, _, _ = fast_gn_map_and_cov(
-                d_m2, freqs, df, s_ae, s_t, [ml_gr[1]], ["df_220"], np.array([0.0]), prior_lo=lo_m2, prior_hi=hi_m2, n_iter=4,
-            )
-            zs_pp.append(float(xm_m2[0] / math.sqrt(cov_m2[0, 0])))
-            lo_j, hi_j = make_bounds_multi(ml_gr, ["df_220"], target_idx=1)
-            xm_j, cov_j, _, _, _, _ = fast_gn_map_and_cov(
-                d, freqs, df, s_ae, s_t, ml_gr, ["df_220"], np.array([0.0]), target_idx=1, prior_lo=lo_j, prior_hi=hi_j, n_iter=4,
-            )
-            zs_j.append(float(xm_j[0] / math.sqrt(cov_j[0, 0])))
-        zp, zj = np.array(zs_pp), np.array(zs_j)
-        reloc_ens[f"{mult:.0f}sig"] = {
-            "n_real": nr,
-            "pp_z_mean": float(np.mean(zp)), "pp_z_std": float(np.std(zp, ddof=1)),
-            "pp_fpr_2sig": float(np.mean(np.abs(zp) > 2.0)), "pp_fpr_3sig": float(np.mean(np.abs(zp) > 3.0)),
-            "joint_z_mean": float(np.mean(zj)), "joint_z_std": float(np.std(zj, ddof=1)),
-            "joint_fpr_2sig": float(np.mean(np.abs(zj) > 2.0)), "joint_fpr_3sig": float(np.mean(np.abs(zj) > 3.0)),
-        }
-        print(f"    Reloc MBHB1={mult:.0f}sig -> innocent MBHB2: PP z={np.mean(zp):+.2f}±{np.std(zp,ddof=1):.2f} FPR(>3s)={np.mean(np.abs(zp)>3):.2f} | joint z={np.mean(zj):+.2f}±{np.std(zj,ddof=1):.2f} FPR(>3s)={np.mean(np.abs(zj)>3):.2f}")
-
+    import relocation
+    reloc_ens = relocation.run(amps=(8,))
     out = {
         "meta": {"t_obs_days": 5.0, "df_hz": df, "n_f": len(freqs), "snr1": snr1, "runtime_s": time.perf_counter() - t0_all},
         "fisher_info": fisher_info,
@@ -1089,186 +1044,13 @@ def run_expB():
         "relocation_ensemble": reloc_ens,
     }
     (DATA_DIR / "expB.json").write_text(json.dumps(out, indent=2))
+    relocation.update_b()
     print(f"=== Experiment B done in {time.perf_counter() - t0_all:.1f} s -> data/expB.json ===")
 
 
 def run_expC():
-    print("=== Running Experiment C: Stress-Testing Duque & Gair's Noise-PSD Absorption Claim ===")
-    t0_all = time.perf_counter()
-    # Golden heavy MBHB: M_z = 5e6 Msun, q=0.5, D_L=15 Gpc -> f_220 = 4.35 mHz, SNR ~ 5100
-    m1, e1 = 5.0e6, 2.0 / 9.0
-    m2, e2 = 4.4e6, 0.234375
-    rows = []
-    for t_days in [2.0, 5.0, 10.0]:
-        t_obs, df, freqs = make_grid(t_days, 3.0e-4, 2.0e-2)
-        s_ae, s_t = lm.noise_psd_aet(freqs, gal_on=True)
-        p1 = np.array([math.log(m1 * e1**0.6), math.log(e1), 0.35, 0.15, 0.7 * t_obs, 1.2, math.log(15000.0), 0.50, 1.10, 0.40, 0.70])
-        p2 = np.array([math.log(m2 * e2**0.6), math.log(e2), 0.20, -0.10, 0.7 * t_obs + 40.0, 2.1, math.log(20000.0), -0.35, 1.25, 0.45, 0.90])
-        rng = np.random.default_rng(3000 + int(t_days))
-        noise = lm.generate_noise_aet(rng, s_ae, s_t, df)
-        h2_0 = lm.mbhb_tdi_demod(freqs, p2)
-
-        for tk in ["df_220", "dphi_m2"]:
-            _, Gn, sc, derivs = build_mbhb_fisher(freqs, s_ae, s_t, df, [p1, p2], [tk])
-            rf = lm.duque_gair_ratios(Gn, [0], list(range(1, 12)), list(range(12, 23)))
-            sig_gf = float(rf["sig_cv"][0] / sc[0])
-            # Effective number of bins carrying 90% of target orthogonal deviation SNR^2
-            pwr = 4.0 * df * (np.abs(derivs[0][0])**2 + np.abs(derivs[0][1])**2) / s_ae
-            cum = np.cumsum(pwr) / np.sum(pwr)
-            i_lo = int(np.searchsorted(cum, 0.05)); i_hi = int(np.searchsorted(cum, 0.95))
-            N_B = max(1, i_hi - i_lo)
-            K_list = [12] if (t_days != 2.0 or tk != "df_220") else [0, 6, 12, 24, 40]
-            mult_list = [0.0, 15.0, 30.0, 50.0] if (tk == "df_220") else [30.0, 50.0]
-
-            for K in K_list:
-                B = lm.make_bspline_basis(freqs, K)
-                for mult in mult_list:
-                    if K != 12 and mult != 30.0:
-                        continue
-                    val_inj = mult * sig_gf
-                    h1_inj = lm.mbhb_tdi_demod(freqs, p1, tgr={tk: val_inj})
-                    d = (noise[0] + h1_inj[0] + h2_0[0], noise[1] + h1_inj[1] + h2_0[1], noise[2] + h1_inj[2] + h2_0[2])
-                    # Step 1: GR-only global fit WITH alternating PSD refinement (exact MAP of joint GR + noise PSD!)
-                    lo_gr, hi_gr = make_bounds_multi([p1, p2], [])
-                    s_ae_gr, s_t_gr = s_ae.copy(), s_t.copy()
-                    ml_gr = [p1.copy(), p2.copy()]
-                    eta_gr = np.zeros(3 + K)
-                    for _alt in range(4):
-                        xm_gr, _, _, _, unpack_gr, ev_gr = fast_gn_map_and_cov(
-                            d, freqs, df, s_ae_gr, s_t_gr, ml_gr, [], np.zeros(0), prior_lo=lo_gr, prior_hi=hi_gr, n_iter=5,
-                        )
-                        _, ml_gr = unpack_gr(xm_gr)
-                        hm_gr = ev_gr(xm_gr)
-                        r_gr = (d[0] - hm_gr[0], d[1] - hm_gr[1], d[2] - hm_gr[2])
-                        eta_gr, _, _, _ = fit_psd_map(r_gr, freqs, df, B, sigma_c=0.8, sigma_smooth=0.35)
-                        s_ae_gr, s_t_gr = lm.noise_psd_aet(
-                            freqs, float(eta_gr[0]), float(eta_gr[1]), float(eta_gr[2]),
-                            eta_gr[3:] if K > 0 else None, B, gal_on=True,
-                        )
-                    # Measure PSD inflation ratio in the deviation band [i_lo:i_hi]
-                    psd_ratio_band = float(np.mean(s_ae_gr[i_lo:i_hi] / s_ae[i_lo:i_hi]))
-                    psd_ratio_max = float(np.max(s_ae_gr / s_ae))
-                    # Residual SNR^2 in true PSD
-                    snr_res2 = lm.inner_product(r_gr, r_gr, s_ae, s_t, df) - lm.inner_product(noise, noise, s_ae, s_t, df)
-                    pred_dS = max(0.0, snr_res2) / (4.0 * N_B)
-
-                    # Strategy 1: Gold-standard GF-TGR (true/joint PSD)
-                    lo_gf, hi_gf = make_bounds_multi([p1, p2], [tk])
-                    s_ae_gf, s_t_gf = s_ae.copy(), s_t.copy()
-                    x_gf_cur = [p1.copy(), p2.copy()]; t_gf_cur = np.array([val_inj])
-                    for _alt in range(2):
-                        xm_gf, cov_gf, _, _, unpack_gf, ev_gf = fast_gn_map_and_cov(
-                            d, freqs, df, s_ae_gf, s_t_gf, x_gf_cur, [tk], t_gf_cur, prior_lo=lo_gf, prior_hi=hi_gf, n_iter=5,
-                        )
-                        t_gf_cur, x_gf_cur = unpack_gf(xm_gf)
-                        hgf = ev_gf(xm_gf)
-                        rgf = (d[0] - hgf[0], d[1] - hgf[1], d[2] - hgf[2])
-                        eta_gf, _, _, _ = fit_psd_map(rgf, freqs, df, B, sigma_c=0.8, sigma_smooth=0.35)
-                        s_ae_gf, s_t_gf = lm.noise_psd_aet(
-                            freqs, float(eta_gf[0]), float(eta_gf[1]), float(eta_gf[2]),
-                            eta_gf[3:] if K > 0 else None, B, gal_on=True,
-                        )
-                    z_gf = float(xm_gf[0] / math.sqrt(cov_gf[0, 0]))
-                    sig_gf_meas = float(math.sqrt(cov_gf[0, 0]))
-
-                    # Strategy 2: PP-subS={2} (ALL nuisance sources freed!) WITH FIXED Step-1 inflated PSD!
-                    xm_s_fix, cov_s_fix, _, _, _, _ = fast_gn_map_and_cov(
-                        d, freqs, df, s_ae_gr, s_t_gr, ml_gr, [tk], np.array([val_inj]), prior_lo=lo_gf, prior_hi=hi_gf, n_iter=5,
-                    )
-                    z_s_fix = float(xm_s_fix[0] / math.sqrt(cov_s_fix[0, 0]))
-                    sig_s_fix = float(math.sqrt(cov_s_fix[0, 0]))
-
-                    # Strategy 3: PP-subS={2} WITH FIXED Step-1 PSD and NO null channel T!
-                    xm_noT, cov_noT, _, _, _, _ = fast_gn_map_and_cov(
-                        d, freqs, df, s_ae_gr, s_t_gr, ml_gr, [tk], np.array([val_inj]), prior_lo=lo_gf, prior_hi=hi_gf, n_iter=5, use_t=False,
-                    )
-                    z_noT = float(xm_noT[0] / math.sqrt(cov_noT[0, 0]))
-
-                    # Strategy 4: Naive PP (S=empty) with fixed Step-1 inflated PSD vs true PSD
-                    h2_bf = lm.mbhb_tdi_demod(freqs, ml_gr[1])
-                    d_pp = (d[0] - h2_bf[0], d[1] - h2_bf[1], d[2] - h2_bf[2])
-                    lo_pp, hi_pp = make_bounds_multi([ml_gr[0]], [tk])
-                    xm_pp_fix, cov_pp_fix, _, _, _, _ = fast_gn_map_and_cov(
-                        d_pp, freqs, df, s_ae_gr, s_t_gr, [ml_gr[0]], [tk], np.array([val_inj * rf["R_dir"]**2]),
-                        prior_lo=lo_pp, prior_hi=hi_pp, n_iter=5,
-                    )
-                    z_pp_fix = float(xm_pp_fix[0] / math.sqrt(cov_pp_fix[0, 0]))
-
-                    # Also compute masking ratio in true vs inflated PSD
-                    _, Gn_inf, _, _ = build_mbhb_fisher(freqs, s_ae_gr, s_t_gr, df, ml_gr, [tk])
-                    r_inf = lm.duque_gair_ratios(Gn_inf, [0], list(range(1, 12)), list(range(12, 23)))
-
-                    row = {
-                        "T_days": t_days, "df_hz": df, "n_f": len(freqs),
-                        "tgr_param": tk, "K_splines": K, "mult_sig": mult, "injected": val_inj,
-                        "N_B_90": N_B, "psd_ratio_band": psd_ratio_band, "psd_ratio_max": psd_ratio_max,
-                        "pred_dS_over_S": pred_dS,
-                        "pred_sig_supp": 1.0 / math.sqrt(1.0 + pred_dS),
-                        "z_GF": z_gf, "sig_GF": sig_gf_meas, "mu_GF": float(xm_gf[0]),
-                        "z_allS_fixedPSD": z_s_fix, "sig_allS_fixedPSD": sig_s_fix, "mu_allS_fixedPSD": float(xm_s_fix[0]),
-                        "z_allS_fixedPSD_noT": z_noT,
-                        "z_PP_fixedPSD": z_pp_fix, "mu_PP_fixedPSD": float(xm_pp_fix[0]),
-                        "sig_ratio_PSD_loss": sig_gf_meas / sig_s_fix,
-                        "z_ratio_allS_vs_GF": z_s_fix / max(1e-9, z_gf) if mult > 0 else float("nan"),
-                        "R_true_PSD": rf["R_dir"], "R_inflated_PSD": r_inf["R_dir"],
-                        "bias_shift_sigma_allS": float((xm_s_fix[0] - val_inj) / sig_s_fix),
-                    }
-                    rows.append(row)
-                    print(f"  T={t_days:4.1f}d {tk:7s} K={K:2d} {mult:2.0f}s: dS/S_band={psd_ratio_band-1:+.3f} (max={psd_ratio_max-1:+.3f}, pred={pred_dS:.3f}) | z_GF={z_gf:5.1f} z_allS_fixPSD={z_s_fix:5.1f} (rat={row['z_ratio_allS_vs_GF']:.3f}, pred={row['pred_sig_supp']:.3f}) | R:{rf['R_dir']:.3f}->{r_inf['R_dir']:.3f}")
-
-    # Full Bayesian MCMC verification on the strongest PSD-inflation case (T=2d, df_220, K=12, 50sig)!
-    t_obs, df, freqs = make_grid(2.0, 3.0e-4, 2.0e-2)
-    s_ae, s_t = lm.noise_psd_aet(freqs, gal_on=True)
-    p1 = np.array([math.log(m1 * e1**0.6), math.log(e1), 0.35, 0.15, 0.7 * t_obs, 1.2, math.log(15000.0), 0.50, 1.10, 0.40, 0.70])
-    p2 = np.array([math.log(m2 * e2**0.6), math.log(e2), 0.20, -0.10, 0.7 * t_obs + 40.0, 2.1, math.log(20000.0), -0.35, 1.25, 0.45, 0.90])
-    rng = np.random.default_rng(3002)
-    noise = lm.generate_noise_aet(rng, s_ae, s_t, df)
-    _, Gn, sc, _ = build_mbhb_fisher(freqs, s_ae, s_t, df, [p1, p2], ["df_220"])
-    rf = lm.duque_gair_ratios(Gn, [0], list(range(1, 12)), list(range(12, 23)))
-    val_inj = 50.0 * float(rf["sig_cv"][0] / sc[0])
-    h1_inj = lm.mbhb_tdi_demod(freqs, p1, tgr={"df_220": val_inj})
-    h2_0 = lm.mbhb_tdi_demod(freqs, p2)
-    d = (noise[0] + h1_inj[0] + h2_0[0], noise[1] + h1_inj[1] + h2_0[1], noise[2] + h1_inj[2] + h2_0[2])
-    B12 = lm.make_bspline_basis(freqs, 12)
-    # Joint blocked-Gibbs MCMC: GF-TGR + free K=12 PSD vs Step-1 GR + free K=12 PSD -> Step-2 fixed PSD!
-    bg_gf = run_blocked_gibbs_with_gb_emri_psd(
-        d, freqs, df, s_ae, s_t, [p1, p2], ["df_220"], np.array([val_inj]),
-        [], [], np.array([math.log(1e-30), 1e-3, 1e-10, 0, 0, 0, 0, 0]), B12,
-        n_sweeps=800, burn=250, seed=77, sigma_c=0.8, sigma_smooth=0.35,
-    )
-    bg_gr = run_blocked_gibbs_with_gb_emri_psd(
-        d, freqs, df, s_ae, s_t, [p1, p2], ["df_220"], np.array([0.0]),
-        [], [], np.array([math.log(1e-30), 1e-3, 1e-10, 0, 0, 0, 0, 0]), B12,
-        n_sweeps=800, burn=250, seed=78, sigma_c=0.8, sigma_smooth=0.35, freeze_tgr=True,
-    )
-    eta_gr_mean = np.mean(bg_gr["eta"], axis=0)
-    s_ae_gr_m, s_t_gr_m = lm.noise_psd_aet(freqs, float(eta_gr_mean[0]), float(eta_gr_mean[1]), float(eta_gr_mean[2]), eta_gr_mean[3:], B12, gal_on=True)
-    eta_gf_mean = np.mean(bg_gf["eta"], axis=0)
-    s_ae_gf_m, _ = lm.noise_psd_aet(freqs, float(eta_gf_mean[0]), float(eta_gf_mean[1]), float(eta_gf_mean[2]), eta_gf_mean[3:], B12, gal_on=True)
-    # Run Step-2 MCMC with all nuisance sources freed, fixed at Step-1 posterior-mean PSD
-    lo_gf, hi_gf = make_bounds_multi([p1, p2], ["df_220"])
-    xm_s2, cov_s2, _, lp_s2, _, _ = fast_gn_map_and_cov(
-        d, freqs, df, s_ae_gr_m, s_t_gr_m, [p1, p2], ["df_220"], np.array([val_inj]), prior_lo=lo_gf, prior_hi=hi_gf,
-    )
-    rs_s2 = sp.preconditioned_rwmh(lp_s2, xm_s2, cov_s2, n_chains=4, n_steps=1000, burn=350, seed=79)
-    mcmc_check = {
-        "injected": val_inj,
-        "gf_gibbs_mean": float(np.mean(bg_gf["tgr"][:, 0])),
-        "gf_gibbs_std": float(np.std(bg_gf["tgr"][:, 0])),
-        "gf_gibbs_z": float(np.mean(bg_gf["tgr"][:, 0]) / np.std(bg_gf["tgr"][:, 0])),
-        "allS_fixPSD_mean": float(np.mean(rs_s2["samples"][:, 0])),
-        "allS_fixPSD_std": float(np.std(rs_s2["samples"][:, 0])),
-        "allS_fixPSD_z": float(np.mean(rs_s2["samples"][:, 0]) / np.std(rs_s2["samples"][:, 0])),
-        "max_psd_ratio_gr_vs_gf": float(np.max(s_ae_gr_m / s_ae_gf_m)),
-        "psd_profile_freqs_mhz": (freqs[::20] * 1e3).tolist(),
-        "psd_ratio_gr_profile": (s_ae_gr_m[::20] / s_ae[::20]).tolist(),
-        "psd_ratio_gf_profile": (s_ae_gf_m[::20] / s_ae[::20]).tolist(),
-    }
-    print(f"  [MCMC check T=2d K=12 50s] GF-Gibbs z={mcmc_check['gf_gibbs_z']:.2f}, allS-fixPSD z={mcmc_check['allS_fixPSD_z']:.2f}, max PSD ratio GR/GF={mcmc_check['max_psd_ratio_gr_vs_gf']:.2f}")
-
-    out = {"rows": rows, "mcmc_psd_check": mcmc_check, "runtime_s": time.perf_counter() - t0_all}
-    (DATA_DIR / "expC.json").write_text(json.dumps(out, indent=2))
-    print(f"=== Experiment C done in {time.perf_counter() - t0_all:.1f} s -> data/expC.json ===")
+    import experiment_c
+    experiment_c.run()
 
 
 def run_expD():
