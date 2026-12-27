@@ -24,7 +24,7 @@ $$
 \tag{A}
 $$
 
-**Claim.** For the fixed background below, there is a family of nonzero smooth constrained solutions for which $\sup_{t<2}\|V(t)\|_{H^4}/\|V(0)\|_{H^4}$ is at least $cK^{1/4}$ for arbitrarily large positive integers $K$, with $c>0$ independent of $K$. First we prove this for single modes $e^{iKz}$ on $\mathbb R_m\times\mathbb T^2_{y,z}$ with periods $2\pi$. We then localize the initial perturbations to obtain the same lower bound on $\mathbb R^3_{m,y,z}$. The cutoff there introduces other transverse frequencies. Thus (A) fails on this background. The background is the plane wave itself. Only the perturbations are localized in the last step. The lower bound concerns a flux component. It gives neither an upper bound for this PDE nor a statement about controlling $\delta U$ alone, or about the nonlinear solution map in the problem.
+**Claim.** For the fixed plane background below (whose first contact at $t^*=2$ occupies an interval of mass labels, $|m|\le1/2$), there is a family of nonzero smooth constrained solutions for which $\sup_{t<2}\|V(t)\|_{H^4}/\|V(0)\|_{H^4}$ is at least $cK^{1/4}$ for arbitrarily large positive integers $K$, with $c>0$ independent of $K$. First we prove this for single modes $e^{iKz}$ on $\mathbb R_m\times\mathbb T^2_{y,z}$ with periods $2\pi$. We then localize the initial perturbations to obtain the same lower bound on $\mathbb R^3_{m,y,z}$. The cutoff there introduces other transverse frequencies. Thus (A) fails on this background. The background is this one special plane wave itself; only the perturbations are localized in the last step. The result uses an equal-order spatial $H^4$ norm on all 14 components including $\delta\beta_1$ and gives a **lower bound only**: it yields neither an upper bound for this PDE nor any conclusion for $\delta U$ alone, for the distinct isolated-contact profiles in Section 8 of [solution.md](solution.md), or for the nonlinear constrained $H^4_1$ stability question in PC-001618.
 
 ## 1. An exact region with time-dependent coefficient
 
@@ -128,7 +128,7 @@ $$
 E_0=\frac{(u')^2}{\omega}+\omega u^2,\qquad F=E_0+b_0uu'.
 $$
 
-Here $b_0=\cos s/(K\sin^2s)$ is positive and decreasing. Since $\sin s\ge 2s/\pi$, $b_0\le\pi^2/16<1$. Thus $E_0/2\le F\le 3E_0/2$. Direct differentiation gives $F'=b_0'uu'$, so $|F'|\le |b_0'|F$ and $\int_{s_1}^{s_0}|b_0'|<1$. At $s_1$ the frequency is comparable to $\sqrt K$, giving $E_0(s_1)\le C\sqrt K$. Consequently $E_0(s_0)\le C\sqrt K$. Since $\omega(s_0)=K\sin(1/8)$, this proves (E) with the exact coefficient. No approximation to $\sin s$ by $s$ in the equation was used.
+Here $b_0=\cos s/(K\sin^2s)$ is positive and decreasing. Since $\sin s\ge 2s/\pi$, $b_0\le\pi^2/16<1$. Thus $E_0/2\le F\le 3E_0/2$. Direct differentiation gives $F'=b_0'uu'$, so $|F'|\le |b_0'|F$ and $\int_{s_1}^{s_0}|b_0'|<1$. At $s_1$ the frequency is comparable to $\sqrt K$, giving $E_0(s_1)\le C\sqrt K$. Consequently $E_0(s_0)\le C\sqrt K$. Since $\omega(s_0)=K\sin(1/8)$, this proves (E) with the exact coefficient. No approximation to $\sin s$ by $s$ in the equation was used. (The $K^{-1/4}$ decay in $s$ / reciprocal $K^{1/4}$ growth toward $s=0$ matches the classical Bessel / generalized Tricomi $m=2$ exponent $m/(2(m+2))=1/4$ for the quadratic model $u''+K^2s^2u=0$ in [Ruan, Witt, and Yin, arXiv:1608.01826v1](https://arxiv.org/abs/1608.01826v1), eqs. (2.5) and (2.13) with $m=2$.)
 
 ## 4. Localization in the mass label and transport of the initial norm
 

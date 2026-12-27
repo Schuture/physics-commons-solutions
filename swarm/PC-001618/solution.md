@@ -45,9 +45,9 @@ We obtain a localized example with finite lifetime and a conditional criterion f
 2. **Theorem 2.** For the smooth bounded plane data of Section 4, the mass coordinate has $X_m=1/w$ and $X_{tt}=Z^2X_{mm}$, $Z^2=1+B_1^2+D_1^2$. Loss of a positive lower bound on $X_m$ on a finite time interval corresponds to unbounded field energy density. Along sequences with $w\to\infty$ the limiting spatial optical form has rank at most one, and its mass-coordinate counterpart has rank at most two.
 3. **Theorem 3.** The partial-Lagrangian equations for $(U,X,\rho,\beta_1,\delta_1)$ have no $1/X_m$ coefficients. The $U$ block has symmetric divergence-free principal matrices. For (3.10) at $\Phi=\pi/2$ with $\cos\Psi>0$, the pulled-back spatial form loses its $z$ direction. Equivalence to the Eulerian equations requires the constraints and $X_m>0$.
 4. **Theorem 4.** For a fixed normal $\mathbf n$, the identity for $L_\pm W_\mp$ contains tangential derivatives only and gives $|L_\pm W_\mp|\le\sqrt2\,|\nabla_{\mathbf n^\perp}U|$. A crossing argument gives a conditional finite-lifetime criterion. The near-contact sign example in the original frame assumes $v_1^*=0$. Section 6 also describes a constant translation of the criterion.
-5. **Theorem 5.** For the constrained linearization at a polarized plane wave with $k_y=0$ and $k_z=K\ne0$, Polarization I reduces to (7.2) and Polarization II gives $(\partial_t^2-\partial_m^2+K^2\cos^2\Phi)\,\delta\beta_1=0$. Part (3) treats the **model ODE** $u''+(k^2+K^2s^2)u=f$. In this model the homogeneous endpoint amplitude $|Ku(0)|/\sqrt{E(1)}$ is bounded by $C K^{1/4}$ and that order is attained for $k=0$ along the sequence in (7.5). The model also has a uniform energy comparison between $s=1$ and $s=-1$.
+5. **Theorem 5.** For the constrained linearization at a polarized plane wave with $k_y=0$ and $k_z=K\ne0$, Polarization I reduces to (7.2) and Polarization II gives $(\bar\partial_t^2-\bar\partial_m^2+K^2\cos^2\Phi)\,\delta\beta_1=0$. Part (3) treats the **model ODE** $u''+(k^2+K^2s^2)u=f$. In this model the homogeneous endpoint amplitude $|Ku(0)|/\sqrt{E(1)}$ is bounded by $C K^{1/4}$ and that order is attained for $k=0$ along the sequence in (7.5); this $K^{1/4}$ exponent is the classical Bessel / generalized Tricomi behavior for $\partial_s^2 - s^m\Delta$ at $m=2$ ([Ruan, Witt, and Yin, arXiv:1608.01826v1](https://arxiv.org/abs/1608.01826v1), eqs. (2.5) and (2.13) with $m=2$). The model also has a uniform energy comparison between $s=1$ and $s=-1$.
 
-Theorem 5(3) alone does not decide a uniform-in-$K$ $H^4$ estimate for the PDE. **Section 7.1** gives an independent lower bound for one plane wave with affine angles near contact, using the exact sine coefficient. It concerns an ordinary spatial $H^4$ norm on all 14 components, including $\delta\beta_1$. For the bump profiles in Section 8 we report finite-frequency observations only. The nonlinear stability question in the topology (1.3) remains unresolved.
+Theorem 5(3) alone does not decide a uniform-in-$K$ $H^4$ estimate for the PDE. **Section 7.1** (with full proof in [linearized_bound.md](linearized_bound.md)) gives an independent $K^{1/4}$ **lower bound** for the constrained linearized PDE using the exact $K^2\sin^2(2-t)$ coefficient, with explicit limits: it applies to one special plane background with first contact on an interval of mass labels ($|m|\le 1/2$ at $t^*=2$), uses an equal-order ordinary spatial $H^4$ norm on all 14 components including $\delta\beta_1$, is a lower bound only (no upper bound), and yields no conclusion for $\delta U$ alone, for the distinct isolated-contact bump profiles tested at finite frequencies in Section 8, or for the nonlinear stability question in the topology (1.3), which remains unresolved.
 
 ---
 
@@ -59,6 +59,7 @@ Theorem 5(3) alone does not decide a uniform-in-$K$ $H^4$ estimate for the PDE. 
 - [Yan, Theorem 1.2](https://arxiv.org/abs/1807.04227v4) concerns a scalar Born–Infeld equation in one spatial dimension on a time interval ending strictly before the proposed blow-up time.
 - [Wong, equation (6) and Proposition 7](https://arxiv.org/abs/1607.06846v1) discusses a co-moving gauge for timelike minimal surfaces and constraints in axial symmetry.
 - [Moschidis and Rodnianski, Theorem 1.1](https://arxiv.org/abs/2504.01244v1) concerns local well-posedness for the timelike minimal surface equation. We use a scalar reduction only in a special symmetry class in Section 7.
+- [Ruan, Witt, and Yin (2016), eqs. (2.5) and (2.13)](https://arxiv.org/abs/1608.01826v1) (*Pacific J. Math.* 296 (2018), 181–226) express the Fourier multipliers for the linear generalized Tricomi operator $\partial_t^2 - t^m\Delta$ via confluent hypergeometric functions and establish their symbol decay $(1+\varphi(t)|\xi|)^{-m/(2(m+2))}$. At $m=2$ ($\varphi(s)=s^2/2$, exponent $1/4$), the $k=0$ model ODE $u''+K^2s^2u=0$ in Theorem 5(3) is the single-frequency reduction, and its $K^{1/4}$ factor between $s=1$ and $s=0$ is this classical Bessel / generalized Tricomi behavior.
 
 ---
 
@@ -779,12 +780,14 @@ Let $U_0 = (\tilde\tau, v_1, 0, 0, 0, \tilde b_2, 0, 0, 0, \tilde d_3)^T$ be a s
    - **(a) Weighted propagator bound.** For $0 < s \le s' \le 1$ with $u(s') = 0, u'(s') = 1$, $|K u(s)| \le \sqrt{3}\,e\,(s s')^{-1/2}$.
    - **(b) $K^{1/4}$ upper bound at $s=0$.** $|K u(0)| \le \sqrt{3}\,e\,K^{1/4}\sqrt{E(1)}$ uniformly in $k \in \mathbb{R}, K \ge 1$.
    - **(c) Model energy comparison across $s=0$.** $E(-1) \le 9 e^4 E(1)$ uniformly in $k \in \mathbb{R}, K \ge 1$.
-   - **(d) Sharp $K^{1/4}$ lower bound for the model at $k=0$.** The even entire extension from $s>0$ of $\sqrt{s}\,J_{-1/4}(K s^2/2)$, given by $u(s)=(K/4)^{-1/4}\sum_{n=0}^\infty \frac{(-1)^n (K s^2/4)^{2n}}{n!\,\Gamma(n + 3/4)}$ solves $u'' + K^2 s^2 u = 0$ on $\mathbb{R}$, and along $K_n = 2(2\pi n + \pi/8)$ ($n \to \infty$),
+   - **(d) Sharp $K^{1/4}$ lower bound for the model at $k=0$ (classical Bessel / generalized Tricomi behavior).** The even entire extension from $s>0$ of $\sqrt{s}\,J_{-1/4}(K s^2/2)$, given by $u(s)=(K/4)^{-1/4}\sum_{n=0}^\infty \frac{(-1)^n (K s^2/4)^{2n}}{n!\,\Gamma(n + 3/4)}$, solves $u'' + K^2 s^2 u = 0$ on $\mathbb{R}$, and along $K_n = 2(2\pi n + \pi/8)$ ($n \to \infty$),
 
      $$
      \frac{|u(0)|}{|u(1)| + K_n^{-1}|u'(1)|} \sim \frac{\sqrt{\pi}}{\sqrt{2}\,\Gamma(3/4)}\,K_n^{1/4} \approx 1.022766\,K_n^{1/4}.
      \tag{7.5}
      $$
+
+     This $K^{1/4}$ exponent is the classical Bessel / generalized Tricomi behavior for $\partial_s^2 - s^m\Delta$ at $m=2$ ([Ruan, Witt, and Yin, arXiv:1608.01826v1](https://arxiv.org/abs/1608.01826v1), eqs. (2.5) and (2.13) with $m=2$).
 
 ### Proof
 
@@ -929,11 +932,19 @@ For the homogeneous equation $f=0$ the conclusions follow as below.
   \frac{u'(1)}{K_n}=\frac{J_\nu(z)}{2K_n}+J'_\nu(z)=O(K_n^{-3/2}).
   $$
 
-  This gives (7.5). At $k=0$ the denominator there is asymptotic along this sequence to $\sqrt{E(1)}/K_n$, so the example also attains the order in part (3b). $\square$
+  This gives (7.5). At $k=0$ the denominator there is asymptotic along this sequence to $\sqrt{E(1)}/K_n$, so the example also attains the order in part (3b).
+
+  *Classical Bessel / generalized Tricomi identification.* The ODE $u''(s)+K^2s^2u(s)=0$ is the single-frequency ($|\xi|=K$) reduction of the linear generalized Tricomi equation $\partial_s^2 u - s^m\Delta u = 0$ at $m=2$. With $\varphi(s)=\frac{2}{m+2}s^{(m+2)/2}=s^2/2$ (so $2i\varphi(s)K=iKs^2$), Kummer's Bessel identity ([NIST DLMF 13.6.9](https://dlmf.nist.gov/13.6#E9) at $\nu=-1/4$ with $I_\nu(iy)=e^{i\pi\nu/2}J_\nu(y)$) identifies the normalized even solution $u(s)/u(0)=\Gamma(3/4)(K/4)^{1/4}\sqrt{s}\,J_{-1/4}(Ks^2/2)$ with the Fourier multiplier
+
+  $$
+  V_0(s,K)=e^{-iKs^2/2}\,\Phi\!\left(\frac14,\frac12;\,iKs^2\right)
+  $$
+
+  in [eq. (2.5) of Ruan, Witt, and Yin](https://arxiv.org/pdf/1608.01826v1#page=7) for $m=2$. In [eq. (2.13)](https://arxiv.org/pdf/1608.01826v1#page=8) of the same reference, the oscillatory symbol amplitudes of $V_0$ obey the decay $(1+\varphi(s)K)^{-m/(2(m+2))}=(1+Ks^2/2)^{-1/4}$ from $s=0$ to $s=1$; reversing direction from $s=1$ to $s=0$ yields the reciprocal $K^{1/4}$ factor attained along $K_n$ in (7.5). $\square$
 
 ### Scope of the model estimate
 
-Equation (7.5) gives a sharp example for the ODE with coefficient $K^2s^2$. Even when $J=a^{-2}$ is constant, $s=\pi/2-\Phi$ gives $(K/a)^2\sin^2s$ in (7.3). The error in replacing it by $(K/a)^2s^2$ is $O(K^2s^4)$ for fixed $a$. A Taylor expansion alone gives no uniform control of the propagator on a fixed interval. In general $J$ also depends on $\Psi$. Thus (7.4)–(7.5) neither establish nor exclude a uniform $H^4\to H^4$ estimate for the 14-variable system, and they give no PDE recovery theorem after $t^*$. Section 8 measures selected $L^2$ amplitudes for finite $K$ on two bump profiles.
+Equation (7.5) exhibits this classical Bessel / generalized Tricomi ($m=2$) scaling for the model ODE with coefficient $K^2s^2$. Even when $J=a^{-2}$ is constant, $s=\pi/2-\Phi$ gives $(K/a)^2\sin^2s$ in (7.3). The error in replacing it by $(K/a)^2s^2$ is $O(K^2s^4)$ for fixed $a$. A Taylor expansion alone gives no uniform control of the propagator on a fixed interval. In general $J$ also depends on $\Psi$. Thus (7.4)–(7.5) neither establish nor exclude a uniform $H^4\to H^4$ estimate for the 14-variable system, and they give no PDE recovery theorem after $t^*$. Section 8 measures selected $L^2$ amplitudes for finite $K$ on two bump profiles.
 
 ### 7.1 A separate lower bound for one specified plane background
 
@@ -961,7 +972,7 @@ This holds for single modes $e^{iKz}$ on $\mathbb R_m\times\mathbb T^2_{y,z}$ an
 
 At $t_0=2-1/8$ cut off the scalar data $(u(1/8),-u'(1/8))$ in $m$, keeping them unchanged for $|m|\le1/4$. Finite propagation in (7.1) gives the amplitude $q=u(2-t)$ for $|m|\le1/8$, $t_0\le t\le2$. The lift has $\delta\beta_1=q$, $\delta\tilde B_1=\tilde\tau q$, $\delta\tilde B_3=-q_m/(iK)$, $\delta\tilde D_2=q_t/(iK)$, $\delta v_2=\tilde d_3 q$, and all other amplitudes zero. On $[0,t_0]$ the coefficient $\cos^2\Phi$ is bounded away from zero. A backwards energy estimate for the scaled derivatives $K^{-j}\partial_m^j q$ controls the initial norm in (7.8). Taking curls of transversely cut off initial potentials then preserves the divergence constraints and the central solution up to $t_K=2-1/K$.
 
-The [full proof](linearized_bound.md) checks the lift, the exact sine estimate, the backwards derivative bounds and localization, including propagation of the Eulerian linearized constraints on each regular slab. The example gives a **lower bound only**. In fact $\delta\tilde B_1=\tilde\tau q$ and $\tilde\tau=\sin s\cos m$ on the comparison region, so the flux amplitude does not transfer directly to this normalized component near contact. The example supplies no rate for the profiles in Section 8 and no conclusion about a norm of $\delta U$ alone or the nonlinear $H^4_1$ stability question.
+The [full proof](linearized_bound.md) checks the lift, the exact sine estimate, the backwards derivative bounds and localization, including propagation of the Eulerian linearized constraints on each regular slab. Its limits are explicit: it applies to **one special plane background** whose first contact occupies an interval of mass labels ($|m|\le1/2$ at $t^*=2$), uses an **equal-order spatial $H^4_{m,y,z}$ norm on all 14 components including $\delta\beta_1$**, gives a **lower bound only** (with no upper bound), and yields **no conclusion for $\delta U$ alone** (in fact $\delta\tilde B_1=\tilde\tau q$ and $\delta v_2=\tilde d_3 q$ with $\tilde\tau=\sin s\cos m$ and $\tilde d_3=\sin s\sin m$ on the comparison region, so the flux amplitude does not transfer directly to these normalized components near contact), **no conclusion for the distinct isolated-contact bump profiles in Section 8**, and **no conclusion for the nonlinear $H^4_1$ stability question**.
 
 ---
 
@@ -1117,7 +1128,7 @@ These differences measure sensitivity to discretization. We have no certified bo
 
 ## 9. What remains open for PC-001618
 
-1. **Nonlinear estimate in the stated topology.** Theorem 5(3d) is a model lower bound. The separate estimate (7.8) obstructs an equal-order estimate including $\delta\beta_1$ on one plane background with simultaneous contact on an interval. For the profiles of Section 8 the $K$ dependence of the PDE at $t^*$ is only a finite-frequency observation. The experiments do not decide the uniform $H^4$ estimate on those backgrounds. In the nonlinear problem the coefficient of $\bar\xi_z^2$ in the positive spatial part of (5.9) is $\bar Q^{zz}=\tilde\tau^2+\tilde B_3^2+\tilde D_3^2$. Its small-value region moves with the solution. The full metric coefficient is $\bar G^{zz}=\bar Q^{zz}-v_3^2$. We lack estimates from constrained $H^4_1$ data up to contact or to a time from which crossing can be forced.
+1. **Nonlinear estimate in the stated topology.** Theorem 5(3d) gives only the classical Bessel / generalized Tricomi ($m=2$) scaling for the model ODE. The separate estimate (7.8) is a lower bound only and obstructs an equal-order spatial $H^4$ estimate including $\delta\beta_1$ on one special plane background with simultaneous contact on an interval, yielding no conclusion for $\delta U$ alone. For the profiles of Section 8 the $K$ dependence of the PDE at $t^*$ is only a finite-frequency observation. The experiments do not decide the uniform $H^4$ estimate on those backgrounds. In the nonlinear problem the coefficient of $\bar\xi_z^2$ in the positive spatial part of (5.9) is $\bar Q^{zz}=\tilde\tau^2+\tilde B_3^2+\tilde D_3^2$. Its small-value region moves with the solution. The full metric coefficient is $\bar G^{zz}=\bar Q^{zz}-v_3^2$. We lack estimates from constrained $H^4_1$ data up to contact or to a time from which crossing can be forced.
 2. **Crossing hypotheses.** Section 6 gives the near-contact signs in the original frame for $v_1^*=0$, or relative signs in a frame translating at $v_1^*$. For an isolated plane contact, the sign intervals have sufficient width at $t_0$ when $s$ is small. We have no derivation of the full criterion, including the tangential-gradient and graph bounds, from an $H^4_1$ neighborhood. The normal in (6.2) is fixed. Allowing it to depend on spacetime would introduce derivatives of the normal.
 3. **Behavior beyond first contact.** Section 8.4 shows large amplitudes in some `dd1` runs at $t=2.40$. Their high-frequency asymptotics are undetermined. Evolving the regularized linearized equations beyond $X_m=0$ gives no classical Eulerian continuation.
 4. **Constraint propagation.** Theorem 3(6) assumes the algebraic and divergence constraints throughout the interval. The Eulerian linearized calculation in the proof of (7.8) uses $X_m>0$ on each regular slab. A nonlinear iteration in the partial-Lagrangian equations would need to ensure the constraints there.

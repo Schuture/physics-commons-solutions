@@ -4,7 +4,11 @@
 This checks the identities, not the energy estimates or an existence theorem.
 Use: python3 -B verify_identities.py
 """
-from sympy import Matrix, cos, diff, expand, eye, sin, symbols, trigsimp, zeros
+from sympy import (
+    Function, I, Integer, Matrix, Rational, Symbol, besselj, cos, diff, exp,
+    expand, eye, factorial, gamma, hyper, series, simplify, sin, sqrt, symbols,
+    trigsimp, zeros,
+)
 
 
 def vector(name, size=3):
@@ -198,6 +202,99 @@ def energy_and_signs():
         diff(wm,s).subs(s,0)-a*cos(psi)*(M-1)]))
 
 
+def tricomi_bessel_model():
+    """Verify the m=2 generalized Tricomi (Ruan-Witt-Yin eq. (2.5)) and Bessel ODE match."""
+    s, K, w0, w1 = symbols("s K w0 w1", positive=True)
+    # Both Bessel solutions sqrt(s)*J_{\pm 1/4}(K s^2/2) solve u'' + K^2 s^2 u = 0.
+    for label, nu in [("u0 (nu=-1/4)", -Rational(1, 4)), ("u1 (nu=+1/4)", Rational(1, 4))]:
+        u = sqrt(s) * besselj(nu, K * s**2 / 2)
+        zero(f"Model ODE for {label}", simplify(diff(u, s, 2) + K**2 * s**2 * u))
+    # Kummer reduction for V0, V1 in arXiv:1608.01826v1 eq. (2.5) with m=2:
+    # z = 2*i*phi(s)*K = i*K*s^2, where w(z) solves Kummer's ODE z*w'' + (c-z)*w' - a*w = 0.
+    z = I * K * s**2
+    zs, zss = diff(z, s), diff(z, s, 2)
+    for label, f, a, c in [
+        ("Tricomi V0 (m=2)", Integer(1), Rational(1, 4), Rational(1, 2)),
+        ("Tricomi V1 (m=2)", s, Rational(3, 4), Rational(3, 2)),
+    ]:
+        w2 = ((z - c) * w1 + a * w0) / z
+        g = f * exp(-z / 2)
+        gs, gss = diff(g, s), diff(g, s, 2)
+        V = g * w0
+        Vss = gss * w0 + 2 * gs * zs * w1 + g * (zss * w1 + zs**2 * w2)
+        zero(f"Model ODE for {label}", simplify(Vss + K**2 * s**2 * V))
+    # Power-series agreement of e^{-i y} Phi(nu+1/2, 2nu+1; 2 i y) with Gamma(nu+1)(y/2)^{-nu} J_nu(y).
+    y = Symbol("y")
+    for label, a, c, nu in [
+        ("Kummer-Bessel V0 series", Rational(1, 4), Rational(1, 2), -Rational(1, 4)),
+        ("Kummer-Bessel V1 series", Rational(3, 4), Rational(3, 2), Rational(1, 4)),
+    ]:
+        kummer_ser = series(exp(-I * y) * hyper([a], [c], 2 * I * y), y, 0, 8).removeO()
+        bessel_ser = sum(
+            (-1) ** n * (y / 2) ** (2 * n) * gamma(nu + 1) / (factorial(n) * gamma(n + nu + 1))
+            for n in range(4)
+        )
+        zero(label, simplify(kummer_ser - bessel_ser))
+    # Generalized Tricomi exponent m / (2*(m+2)) equals 1/4 at m = 2 (arXiv:1608.01826v1 eq. (2.13)).
+    m = Integer(2)
+    zero("Generalized Tricomi m=2 exponent", Rational(m, 2 * (m + 2)) - Rational(1, 4))
+
+
+def curl_localization_3d():
+    """Verify all 7 linearized constraints for the 3D curl data (G) in linearized_bound.md, including the cutoff annulus."""
+    m, y, z, K = symbols("m y z K", real=True, positive=True)
+    Phi, Psi = Function("Phi")(m), Function("Psi")(m)
+    tau0 = cos(Phi) * cos(Psi)
+    b2 = sin(Phi) * cos(Psi)
+    d3 = cos(Phi) * sin(Psi)
+    v1 = -sin(Phi) * sin(Psi)
+    q0, q1 = Function("q0")(m), Function("q1")(m)
+    zeta = Function("zeta")(y, z)
+    p = I * K
+    phase = exp(p * z)
+
+    def dx1(f):
+        return diff(f, m) / tau0
+
+    def curl_x(A):
+        return Matrix([
+            diff(A[2], y) - diff(A[1], z),
+            diff(A[0], z) - dx1(A[2]),
+            dx1(A[1]) - diff(A[0], y),
+        ])
+
+    def div_x(A):
+        return dx1(A[0]) + diff(A[1], y) + diff(A[2], z)
+
+    dBE = curl_x(Matrix([0, -zeta * q0 / p * phase, 0]))
+    dDE = curl_x(Matrix([zeta * q1 / (p**2 * tau0) * phase, 0, 0]))
+    zero("(G) 3D Eulerian divergences", Matrix([simplify(div_x(dBE)), simplify(div_x(dDE))]))
+
+    B0, D0, V0 = Matrix([0, b2 / tau0, 0]), Matrix([0, 0, d3 / tau0]), Matrix([v1, 0, 0])
+    U0 = Matrix([tau0, v1, 0, 0, 0, b2, 0, 0, 0, d3])
+    E0, H0 = tau0 * D0 + B0.cross(V0), tau0 * B0 + V0.cross(D0)
+    drho = tau0 * (E0.dot(dDE) + H0.dot(dBE))
+    dP = dDE.cross(B0) + D0.cross(dBE)
+    dU = Matrix([0, *(tau0 * dP), *(tau0 * dBE), *(tau0 * dDE)]) - U0 * drho
+    dbeta1, ddel1 = dBE[0], dDE[0]
+    mom = (
+        tau0 * dU[1:4, :] + V0 * dU[0]
+        - dU[7:10, :].cross(Matrix([0, b2, 0]))
+        - Matrix([0, 0, d3]).cross(dU[4:7, :])
+    )
+    zero("(G) 3D unit-sphere constraint", trigsimp(U0.dot(dU)))
+    zero("(G) 3D momentum constraint", mom.applyfunc(trigsimp))
+    zero("(G) 3D geometric relations (5.4)", Matrix([
+        simplify(drho * tau0 + dU[0]),
+        simplify(dU[4] - tau0 * dbeta1),
+        simplify(dU[7] - tau0 * ddel1),
+    ]))
+    zero("(G) 3D flux divergences", Matrix([
+        simplify(diff(dbeta1, m) + diff(dU[5] + drho * b2, y) + diff(dU[6], z)),
+        simplify(diff(ddel1, m) + diff(dU[8], y) + diff(dU[9] + drho * d3, z)),
+    ]))
+
+
 if __name__ == '__main__':
     eulerian_residuals()
     crossing_identity()
@@ -205,3 +302,5 @@ if __name__ == '__main__':
     constrained_lift()
     physical_mode()
     energy_and_signs()
+    tricomi_bessel_model()
+    curl_localization_3d()

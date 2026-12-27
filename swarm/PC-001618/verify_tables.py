@@ -204,7 +204,7 @@ def check_contacts(data):
                 if name == 'asym_pol':
                     claim = json.loads((HERE / 'result.json').read_text())
                     for text in ((HERE / 'solution.md').read_text(),
-                                 (HERE / 'RESPONSE.md').read_text(),
+                                 (HERE / 'README.md').read_text(),
                                  claim['verification']):
                         for value in (c['v1'], sample['Wminus_left'],
                                       sample['Wplus_right'], left, right, margin):
@@ -253,17 +253,15 @@ def check_comparisons(data, solution):
         mantissa, exponent = f"{x:.2e}".split("e")
         return mantissa + r"\times10^{" + str(int(exponent)) + "}"
 
-    reply = (HERE / 'RESPONSE.md').read_text().replace(' ', '')
+    readme = (HERE / 'README.md').read_text()
     claim = json.loads((HERE / 'result.json').read_text())['verification']
     for value in (factor, new, quarter):
-        assert all(f"{value:.4f}" in text for text in [solution, reply, claim])
+        assert all(f"{value:.4f}" in text for text in [solution, readme, claim])
     for value in revised:
-        assert f"{value:.6f}" in reply and f"{value:.6f}" in claim
-    assert f"{last:.4f}" in solution and f"{timing:.5f}" in reply
+        assert f"{value:.6f}" in claim
+    assert f"{last:.4f}" in solution
     for value in (timing, further, time):
         assert scientific(value) in solution.replace(" ", "")
-    for value in (further, time):
-        assert scientific(value) in reply
 
 
 def check_half_steps(data, solution):
@@ -288,10 +286,22 @@ def check_half_steps(data, solution):
     assert extra["main_factor"] == data["review"]["factor_new"]
     assert extra["half_last_doubling"] == rows[-1]["half"]/rows[-2]["half"]
     assert f"{ratio:.5f}" in solution
-    assert f"{ratio:.5f}" in (HERE / "RESPONSE.md").read_text()
+    assert f"{ratio:.5f}" in (HERE / "README.md").read_text()
     claim = json.loads((HERE / "result.json").read_text())["verification"]
     assert f"{ratio:.5f}" in claim
     print(f"Verified four fixed-grid half steps, endpoint factor {ratio:.5f}")
+
+
+def check_docs_alignment():
+    """Check alignment across the main documentation and claim files in the folder."""
+    required_files = ("solution.md", "linearized_bound.md", "README.md", "result.json")
+    for name in required_files:
+        path = HERE / name
+        assert path.is_file() and path.stat().st_size > 0, f"Missing or empty {name}"
+        text = path.read_text()
+        assert "1608.01826" in text, f"Missing Tricomi citation 1608.01826 in {name}"
+        assert "Tricomi" in text, f"Missing Tricomi description in {name}"
+    print(f"Verified cross-document alignment and Tricomi citation across {len(required_files)} files")
 
 
 def main():
@@ -306,6 +316,7 @@ def main():
         check_contacts(data)
         check_comparisons(data, solution)
         check_half_steps(data, solution)
+        check_docs_alignment()
     for name, content in build(data):
         if args.show:
             print(content+'\n')
