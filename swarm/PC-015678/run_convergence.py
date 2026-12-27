@@ -43,6 +43,7 @@ def main():
         "V_R": {"kind": "b1g_cos2th", "gaps_meV": [0.35, 0.35, 0.175]},
         "VVH": {"kind": "band_selective", "types": ["V", "V", "H_sin2"], "gaps_meV": [0.25, 0.25, 0.25]},
         "VxH": {"kind": "b1g_times_sinkz2", "gaps_meV": [0.35, 0.35, 0.35]},
+        "VVX": {"kind": "band_selective", "types": ["V", "V", "VxH_cos"], "gaps_meV": [0.28, 0.24, 0.70]},
     }
     results = {"ts": ts, "kmesh": {}, "qgrid": {}, "diffuse_qgrid": {}, "matsubara": {}, "sc_lamL": {}}
 
@@ -101,7 +102,7 @@ def main():
         print(f"  nmf={nmf:4.0f}: " + " ".join(f"{v:.7f}" for v in vals) + f" | max|d-ref|={np.max(np.abs(vals - ref)):.2e}")
 
     print("\n=== 4. Self-consistent lambda_L (so lambda(0) = 134.0 nm) vs fixed lambda_L = 134.0 nm ===")
-    for gname in ("V_R", "VVH", "VxH"):
+    for gname in ("V_R", "VVH", "VxH", "VVX"):
         vals_fix, lrat_fix = eval_points(fs_p, gaps[gname], ts, q_max=8000.0, n_q=200, n_mats_factor=12.0, lam0_nm=134.0)
         lamL = 134.0
         for _ in range(5):

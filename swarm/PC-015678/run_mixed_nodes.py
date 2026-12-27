@@ -247,9 +247,12 @@ def main():
         ("Mix_VHV_eq_035", {"kind": "band_selective", "types": ["V", "H_sin2", "V"], "gaps_meV": [0.35, 0.35, 0.35]}, "3d", "specular", 1.0),
         ("Mix_VHV_STM", {"kind": "band_selective", "types": ["V", "H_sin2", "V"], "gaps_meV": [0.35, 0.35, 0.175]}, "3d", "specular", 1.0),
         ("Mix_HVH_eq_035", {"kind": "band_selective", "types": ["H_sin2", "V", "H_sin2"], "gaps_meV": [0.35, 0.35, 0.35]}, "3d", "specular", 1.0),
+        ("Mix_HVH_3Dbest", {"kind": "band_selective", "types": ["H_sin2", "V", "H_sin2"], "gaps_meV": [0.40, 0.26, 0.22]}, "3d", "specular", 1.0),
         ("Mix_VHH_eq_035", {"kind": "band_selective", "types": ["V", "H_sin2", "H_sin2"], "gaps_meV": [0.35, 0.35, 0.35]}, "3d", "specular", 1.0),
+        ("Mix_VHH_3Dbest", {"kind": "band_selective", "types": ["V", "H_sin2", "H_sin2"], "gaps_meV": [0.26, 0.40, 0.20]}, "3d", "specular", 1.0),
 
-        # Group C: crossing mixed vertical + horizontal on all 3 sheets & symmetry-allowed 3D irreps
+        # Group C: crossing mixed vertical + horizontal (all-sheet & single-irrep B1g partial-sheet) & symmetry-allowed 3D irreps
+        ("B1g_x_coskz_060", {"kind": "b1g_times_coskz", "gaps_meV": [0.60, 0.60, 0.60]}, "3d", "specular", 1.0),
         ("B1g_x_sinkz_035", {"kind": "b1g_times_sinkz", "gaps_meV": [0.35, 0.35, 0.35]}, "3d", "specular", 1.0),
         ("B1g_x_sinkz_060", {"kind": "b1g_times_sinkz", "gaps_meV": [0.60, 0.60, 0.60]}, "3d", "specular", 1.0),
         ("B1g_x_sinkz_080", {"kind": "b1g_times_sinkz", "gaps_meV": [0.80, 0.80, 0.80]}, "3d", "specular", 1.0),
@@ -266,7 +269,12 @@ def main():
         ("d_ig_H_060", {"kind": "d_plus_ig_horiz", "gaps_meV": [0.60, 0.60, 0.60], "r_g": 0.3}, "3d", "specular", 1.0),
         ("s_prime_iEg_r05", {"kind": "s_plus_i_dxz_dyz", "gaps_meV": [0.35, 0.35, 0.35], "r_eg": 0.5}, "3d", "specular", 1.0),
         ("s_prime_iEg_r10", {"kind": "s_plus_i_dxz_dyz", "gaps_meV": [0.35, 0.35, 0.35], "r_eg": 1.0}, "3d", "specular", 1.0),
-        # Also hybrid: vertical on alpha,beta + crossing VxH on gamma!
+        # Single-irrep even-parity B1g partial-sheet crossing (cos 2th on V sheets, cos 2th cos kz on X sheets)
+        ("B1g_VVX_040", {"kind": "band_selective", "types": ["V", "V", "VxH_cos"], "gaps_meV": [0.40, 0.26, 0.40]}, "3d", "specular", 1.0),
+        ("B1g_VVX_055", {"kind": "band_selective", "types": ["V", "V", "VxH_cos"], "gaps_meV": [0.28, 0.26, 0.55]}, "3d", "specular", 1.0),
+        ("B1g_VVX_070", {"kind": "band_selective", "types": ["V", "V", "VxH_cos"], "gaps_meV": [0.28, 0.24, 0.70]}, "3d", "specular", 1.0),
+        ("B1g_XVX", {"kind": "band_selective", "types": ["VxH_cos", "V", "VxH_cos"], "gaps_meV": [0.75, 0.22, 0.85]}, "3d", "specular", 1.0),
+        # Also hybrid: vertical on alpha,beta + crossing VxH2 proxy on gamma
         ("Mix_VV_VxH_035", {"kind": "band_selective", "types": ["V", "V", "VxH2"], "gaps_meV": [0.35, 0.35, 0.35]}, "3d", "specular", 1.0),
         ("Mix_VV_VxH_045", {"kind": "band_selective", "types": ["V", "V", "VxH2"], "gaps_meV": [0.30, 0.30, 0.55]}, "3d", "specular", 1.0),
 
@@ -290,8 +298,11 @@ def main():
         ("DIFF_H_eq_0228", {"kind": "horiz_sinkz2", "gaps_meV": [0.228, 0.228, 0.228]}, "3d", "diffuse", 1.0),
         ("DIFF_H_eq_0280", {"kind": "horiz_sinkz2", "gaps_meV": [0.280, 0.280, 0.280]}, "3d", "diffuse", 1.0),
         ("DIFF_Mix_VVH_0228", {"kind": "band_selective", "types": ["V", "V", "H_sin2"], "gaps_meV": [0.228, 0.228, 0.228]}, "3d", "diffuse", 1.0),
+        ("DIFF_Mix_HVH_2D", {"kind": "band_selective", "types": ["H_sin2", "V", "H_sin2"], "gaps_meV": [0.22, 0.26, 0.22]}, "3d", "diffuse", 1.0),
+        ("DIFF_Mix_VHH_2D", {"kind": "band_selective", "types": ["V", "H_sin2", "H_sin2"], "gaps_meV": [0.35, 0.22, 0.22]}, "3d", "diffuse", 1.0),
         ("DIFF_Mix_HHV_0280", {"kind": "band_selective", "types": ["H_sin2", "H_sin2", "V"], "gaps_meV": [0.280, 0.280, 0.280]}, "3d", "diffuse", 1.0),
         ("DIFF_Mix_VVH_STM", {"kind": "band_selective", "types": ["V", "V", "H_sin2"], "gaps_meV": [0.35, 0.35, 0.175]}, "3d", "diffuse", 1.0),
+        ("DIFF_B1g_VVX_045", {"kind": "band_selective", "types": ["V", "V", "VxH_cos"], "gaps_meV": [0.20, 0.24, 0.45]}, "3d", "diffuse", 1.0),
         ("DIFF_B1g_x_sinkz2_035", {"kind": "b1g_times_sinkz2", "gaps_meV": [0.35, 0.35, 0.35]}, "3d", "diffuse", 1.0),
         ("DIFF_Eg_chiral_0280", {"kind": "s_plus_i_eg_chiral", "gaps_meV": [0.280, 0.280, 0.280]}, "3d", "diffuse", 1.0),
         ("DIFF_Eg_nem_dxz_035", {"kind": "eg_nematic_dxz", "gaps_meV": [0.35, 0.35, 0.35]}, "3d", "diffuse", 1.0),
@@ -319,54 +330,92 @@ def main():
               f"{st['dl_at']['0.04']:7.5f} {st['dl_at']['0.30']:7.5f} {st['dl_at']['0.50']:7.5f}")
 
     # ---- Fast exact single-sheet K_b(q; T) caching for 1D scans, 2D maps, and 3D constrained optimization ----
-    print("\n=== Precomputing exact single-sheet kernels K_b(q; T) for V and H_sin2 ===")
-    t_scan = np.array([0.04, 0.07, 0.10, 0.14, 0.20, 0.24, 0.30, 0.34, 0.40, 0.44, 0.50])
+    print("\n=== Precomputing exact single-sheet kernels K_b(q; T) for V, H_sin2, and VxH_cos ===")
+    t_scan = t_eval[:15]  # 15 temperatures on [0.04, 0.50], matching catalog spacing
     d_grid = [0.15, 0.18, 0.22, 0.26, 0.30, 0.35, 0.40, 0.46, 0.55, 0.68, 0.85]
-    lamL_cache = 124.0  # representative self-consistent lamL; winning points re-verified exactly!
+    d3_orig = [0.15, 0.18, 0.22, 0.26, 0.30, 0.35, 0.40]
+    d3_fine = [0.15, 0.18, 0.20, 0.22, 0.24, 0.26, 0.28, 0.30, 0.35, 0.40]
+    d_vh_all = sorted(set(d_grid) | set(d3_fine))
+    d_x_grid = [0.15, 0.20, 0.24, 0.28, 0.35, 0.40, 0.45, 0.55, 0.65, 0.70, 0.75, 0.85, 1.00, 1.20]
+    lamL_spec = 124.5   # representative specular self-consistent lamL; winning points re-verified exactly
+    lamL_spec_x = 123.5
+    lamL_diff = 113.5   # representative diffuse self-consistent lamL; winning points re-verified exactly
     # Sheet superfluid weights w_s (sum to 1) and DOS weights d_s (sum to 1)
     w_sheet = np.array([fs3d["meta"]["sheet_stats"][s]["superfluid_frac"] for s in ("alpha", "beta", "gamma")])
     dos_sheet = np.array([fs3d["meta"]["sheet_stats"][s]["dos_frac"] for s in ("alpha", "beta", "gamma")])
     K0_cache, KT_cache, dsh_cache = {}, {}, {}
+    u_t, u_w = np.polynomial.legendre.leggauss(64)
+    u_sh = 0.5 * (u_t + 1.0); wu_sh = 0.5 * u_w
+    xi_sh = 3.0 * u_sh / (1.0 - u_sh + 1e-15); dxi_sh = 3.0 / (1.0 - u_sh + 1e-15) ** 2 * wu_sh
+    kBT_sh = KB_MEV_PER_K * 0.04 * TC
+
     for b in range(3):
         mb = (fs3d["band_id"] == b)
         vy_b = fs3d["vy"][mb]
         wk_b = fs3d["weight_k"][mb] / np.sum(fs3d["weight_k"][mb])
         wd_b = fs3d["weight_dos"][mb] / np.sum(fs3d["weight_dos"][mb])
         th_b, kz_b = fs3d["theta"][mb], fs3d["kz"][mb]
-        for typ, g_unit in [("V", np.abs(np.cos(2.0 * th_b))), ("H", np.abs(np.sin(0.5 * kz_b)))]:
-            for D in d_grid:
+        g_map = {
+            "V": np.abs(np.cos(2.0 * th_b)),
+            "H": np.abs(np.sin(0.5 * kz_b)),
+            "X": np.abs(np.cos(2.0 * th_b) * np.cos(kz_b)),
+        }
+        for typ, d_list, lam_s in [("V", d_vh_all, lamL_spec), ("H", d_vh_all, lamL_spec), ("X", d_x_grid, lamL_spec_x)]:
+            g_unit = g_map[typ]
+            for D in d_list:
                 d0_b = D * g_unit
-                K0_cache[(b, typ, D)] = eval_K0_exact(qs, d0_b, vy_b, wk_b, lam0_nm=lamL_cache)
-                KT_list = []
-                for t in t_scan:
-                    KT_list.append(eval_K_matsubara(qs, t * TC, d0_b * gap_temp_factor(t), vy_b, wk_b,
-                                                    lam0_nm=lamL_cache, n_mats_factor=N_MATS_FACTOR))
-                KT_cache[(b, typ, D)] = KT_list
-                # Exact single-band specific heat C_s/C_n at 0.04 Tc
-                T_sh = 0.04 * TC; kBT = KB_MEV_PER_K * T_sh
-                u_t, u_w = np.polynomial.legendre.leggauss(64)
-                u = 0.5 * (u_t + 1.0); wu = 0.5 * u_w
-                xi = 3.0 * u / (1.0 - u + 1e-15); dxi = 3.0 / (1.0 - u + 1e-15) ** 2 * wu
-                E2 = xi[None, :] ** 2 + (d0_b / kBT)[:, None] ** 2
+                for lam_c in (lam_s, lamL_diff):
+                    K0_cache[(b, typ, D, lam_c)] = eval_K0_exact(qs, d0_b, vy_b, wk_b, lam0_nm=lam_c)
+                    KT_cache[(b, typ, D, lam_c)] = [
+                        eval_K_matsubara(qs, t * TC, d0_b * gap_temp_factor(t), vy_b, wk_b,
+                                         lam0_nm=lam_c, n_mats_factor=N_MATS_FACTOR)
+                        for t in t_scan
+                    ]
+                E2 = xi_sh[None, :] ** 2 + (d0_b / kBT_sh)[:, None] ** 2
                 hE = 0.5 * np.sqrt(E2)
                 sech2 = np.where(hE > 300.0, 0.0, 1.0 / np.cosh(np.minimum(hE, 300.0)) ** 2)
-                cs_k = 2.0 * np.sum(0.25 * E2 * sech2 * dxi[None, :], axis=1)
+                cs_k = 2.0 * np.sum(0.25 * E2 * sech2 * dxi_sh[None, :], axis=1)
                 dsh_cache[(b, typ, D)] = float(np.sum(wd_b * cs_k) / (np.pi ** 2 / 3.0))
 
-    def eval_cached_partition(types_VH, gaps_tuple, bc="specular"):
-        K0 = (w_sheet[0] * K0_cache[(0, types_VH[0], gaps_tuple[0])]
-              + w_sheet[1] * K0_cache[(1, types_VH[1], gaps_tuple[1])]
-              + w_sheet[2] * K0_cache[(2, types_VH[2], gaps_tuple[2])])
+    def _lam_for(typ, bc):
+        if bc == "diffuse":
+            return lamL_diff
+        return lamL_spec_x if typ == "X" else lamL_spec
+
+    def eval_cached_partition(types_3, gaps_tuple, bc="specular"):
+        K0 = sum(w_sheet[b] * K0_cache[(b, types_3[b], gaps_tuple[b], _lam_for(types_3[b], bc))] for b in range(3))
         lrat = penetration_depth_from_K(qs, ws, K0, bc=bc)
         dl = np.empty(len(t_scan))
         for it in range(len(t_scan)):
-            KT = (w_sheet[0] * KT_cache[(0, types_VH[0], gaps_tuple[0])][it]
-                  + w_sheet[1] * KT_cache[(1, types_VH[1], gaps_tuple[1])][it]
-                  + w_sheet[2] * KT_cache[(2, types_VH[2], gaps_tuple[2])][it])
+            KT = sum(w_sheet[b] * KT_cache[(b, types_3[b], gaps_tuple[b], _lam_for(types_3[b], bc))][it] for b in range(3))
             dl[it] = delta_lambda_exact_diff(qs, ws, KT, K0, bc=bc) / lrat
-        cscn = sum(dos_sheet[b] * dsh_cache[(b, types_VH[b], gaps_tuple[b])] for b in range(3))
-        dsh = (27.0 * 1.2020569031595942 / np.pi ** 2) * (KB_MEV_PER_K * 0.04 * TC) / max(cscn, 1e-12)
+        cscn = sum(dos_sheet[b] * dsh_cache[(b, types_3[b], gaps_tuple[b])] for b in range(3))
+        dsh = (27.0 * 1.2020569031595942 / np.pi ** 2) * kBT_sh / max(cscn, 1e-12)
         return dl, float(dsh)
+
+    # Fast chi2_05 helper for large 3D scans (full compute_stats called for winning points)
+    m5_exp = t_exp <= 0.505
+    te5_exp, ye5_exp = t_exp[m5_exp], y_exp[m5_exp]
+    s1_exp = np.sqrt(0.005 ** 2 + (0.05 * ye5_exp) ** 2)
+    def fast_chi2_05(dl):
+        ym = np.interp(te5_exp, t_scan, dl)
+        return float(np.sum(((ym - ye5_exp) / s1_exp) ** 2) / len(te5_exp))
+
+    type_to_spec = {"V": "V", "H": "H_sin2", "X": "VxH_cos"}
+    def verify_exact_3d(types_3, gaps_list, bc="specular"):
+        spec = {"kind": "band_selective", "types": [type_to_spec[tp] for tp in types_3], "gaps_meV": list(gaps_list)}
+        dl_ex, lamL_ex, lrat_ex, dsh_ex, _ = eval_model_full(fs3d, qs, ws, spec, t_scan, bc=bc)
+        st_ex = compute_stats(t_scan, dl_ex, t_exp, y_exp)
+        return {
+            "gaps": list(gaps_list),
+            "lamL_nm": lamL_ex,
+            "chi2_05": st_ex["le050"]["chi2_base"],
+            "chi2_03": st_ex["le030"]["chi2_base"],
+            "chi2_tight05": st_ex["le050"]["chi2_tight"],
+            "R_010_040": st_ex["R_010_040"],
+            "p_004_030": st_ex["p_004_030"],
+            "D_SH": dsh_ex,
+        }
 
     # ---- Equal-gap 1D optimization (cached for V/H/partitions, direct for Eg/VxH) ----
     print("\n=== 1D equal-gap best-fit scans (specular, 3D, T/Tc <= 0.50) ===")
@@ -487,35 +536,115 @@ def main():
         bd = diffuse_opt[pname]
         print(f"  {pname:8s} (DIFFUSE eq-gap): best D={bd['D_meV']:.2f} meV, chi2_05={bd['chi2_05']:.2f}, chi2_03={bd['chi2_03']:.2f}, R1/4={bd['R_010_040']:.3f}, D_SH={bd['D_SH']:.3f}")
 
-    # ---- Full 3D (d_alpha, d_beta, d_gamma) unconstrained-per-sheet check (<=0.40 meV) for VVH/HVV/VHV/HHV ----
-    print("\n=== Full 3D (da, db, dg in [0.15..0.40] meV) best-fit check with SH constraint (0.174..0.234) ===")
-    d3 = [0.15, 0.18, 0.22, 0.26, 0.30, 0.35, 0.40]
-    best_3d = {}
-    for pname, types_VH in [("VVH", ("V", "V", "H")), ("HVV", ("H", "V", "V")), ("VHV", ("V", "H", "V")), ("HHV", ("H", "H", "V"))]:
+    # ---- Full 3D (d_alpha, d_beta, d_gamma) independent per-sheet scans for ALL 6 mixed partitions ----
+    def run_3d_grid_scan(types_3, grids_3, bc="specular", exact_narrow_thresh=15):
         best_any, best_sh = None, None
         n_ok, n_ok_sh = 0, 0
-        for da in d3:
-            for db in d3:
-                for dg in d3:
-                    # Fast DOS filter first? Actually evaluation takes ~0.1 ms!
-                    cscn = dos_sheet[0] * dsh_cache[(0, types_VH[0], da)] + dos_sheet[1] * dsh_cache[(1, types_VH[1], db)] + dos_sheet[2] * dsh_cache[(2, types_VH[2], dg)]
-                    dsh = (27.0 * 1.2020569031595942 / np.pi ** 2) * (KB_MEV_PER_K * 0.04 * TC) / max(cscn, 1e-12)
-                    dl, _ = eval_cached_partition(types_VH, (da, db, dg), bc="specular")
-                    st = compute_stats(t_scan, dl, t_exp, y_exp)
-                    c5 = st["le050"]["chi2_base"]
-                    rec = {"gaps": [da, db, dg], "chi2_05": c5, "chi2_03": st["le030"]["chi2_base"],
-                           "chi2_tight05": st["le050"]["chi2_tight"], "R_010_040": st["R_010_040"], "D_SH": dsh}
+        sh_candidates = []
+        n_tot = len(grids_3[0]) * len(grids_3[1]) * len(grids_3[2])
+        for da in grids_3[0]:
+            for db in grids_3[1]:
+                for dg in grids_3[2]:
+                    cscn = (dos_sheet[0] * dsh_cache[(0, types_3[0], da)]
+                            + dos_sheet[1] * dsh_cache[(1, types_3[1], db)]
+                            + dos_sheet[2] * dsh_cache[(2, types_3[2], dg)])
+                    dsh = (27.0 * 1.2020569031595942 / np.pi ** 2) * kBT_sh / max(cscn, 1e-12)
+                    dl, _ = eval_cached_partition(types_3, (da, db, dg), bc=bc)
+                    c5 = fast_chi2_05(dl)
+                    sh_ok = 0.174 <= dsh <= 0.234
                     if c5 <= 1.5:
                         n_ok += 1
-                        if 0.174 <= dsh <= 0.234:
+                        if sh_ok:
                             n_ok_sh += 1
+                    if sh_ok and c5 <= 1.75:
+                        sh_candidates.append((c5, [da, db, dg], float(dsh)))
+                    rec = {"gaps": [da, db, dg], "chi2_05": c5, "D_SH": float(dsh)}
                     if best_any is None or c5 < best_any["chi2_05"]:
                         best_any = rec
-                    if 0.174 <= dsh <= 0.234 and (best_sh is None or c5 < best_sh["chi2_05"]):
+                    if sh_ok and (best_sh is None or c5 < best_sh["chi2_05"]):
                         best_sh = rec
-        best_3d[pname] = {"n_ok": n_ok, "n_ok_sh": n_ok_sh, "n_tot": len(d3) ** 3, "best_any": best_any, "best_sh": best_sh}
-        print(f"  {pname}: {n_ok}/{len(d3)**3} ok (chi2<=1.5), {n_ok_sh} also SH-ok | "
-              f"best_sh={best_sh['gaps'] if best_sh else None} chi2_05={best_sh['chi2_05'] if best_sh else None} D_SH={best_sh['D_SH'] if best_sh else None}")
+        # Re-verify best_sh with exact self-consistent lambda_L; for narrow pockets also verify all candidates <= 1.75
+        best_sh_exact = verify_exact_3d(types_3, best_sh["gaps"], bc=bc) if best_sh else None
+        exact_sh_list = None
+        if 0 < len(sh_candidates) <= exact_narrow_thresh:
+            sh_candidates.sort(key=lambda x: x[0])
+            exact_sh_list = []
+            for _, gpts, _ in sh_candidates:
+                vx = verify_exact_3d(types_3, gpts, bc=bc)
+                if vx["chi2_05"] <= 1.5 and 0.174 <= vx["D_SH"] <= 0.234:
+                    exact_sh_list.append(vx)
+            if exact_sh_list:
+                best_sh_exact = min(exact_sh_list, key=lambda r: r["chi2_05"])
+        return {
+            "n_ok": n_ok, "n_ok_sh": n_ok_sh, "n_tot": n_tot,
+            "n_ok_sh_exact": len(exact_sh_list) if exact_sh_list is not None else None,
+            "best_any": best_any, "best_sh_cached": best_sh, "best_sh": best_sh_exact,
+        }
+
+    all_6_parts = [
+        ("VVH", ("V", "V", "H")),
+        ("HVH", ("H", "V", "H")),
+        ("VHH", ("V", "H", "H")),
+        ("HVV", ("H", "V", "V")),
+        ("VHV", ("V", "H", "V")),
+        ("HHV", ("H", "H", "V")),
+    ]
+
+    print("\n=== Full 3D specular scan: Original 7-pt grid [0.15..0.40]^3 (343 pts, all 6 partitions) ===")
+    best_3d_orig7 = {}
+    for pname, types_VH in all_6_parts:
+        res = run_3d_grid_scan(types_VH, (d3_orig, d3_orig, d3_orig), bc="specular")
+        best_3d_orig7[pname] = res
+        bs = res["best_sh"]
+        print(f"  {pname}: {res['n_ok']:3d}/343 ok, {res['n_ok_sh']:3d} +SH | "
+              f"best_sh(exact)={bs['gaps'] if bs else None} chi2_05={bs['chi2_05']:.3f} D_SH={bs['D_SH']:.3f}" if bs else f"  {pname}: NONE")
+
+    print("\n=== Full 3D specular scan: Refined 10-pt grid [0.15..0.40]^3 incl. 0.20 (1000 pts, all 6 partitions) ===")
+    best_3d = {}
+    for pname, types_VH in all_6_parts:
+        res = run_3d_grid_scan(types_VH, (d3_fine, d3_fine, d3_fine), bc="specular")
+        best_3d[pname] = res
+        bs = res["best_sh"]
+        ex_str = f" (exact {res['n_ok_sh_exact']})" if res["n_ok_sh_exact"] is not None else ""
+        print(f"  {pname}: {res['n_ok']:3d}/1000 ok, {res['n_ok_sh']:3d}{ex_str} +SH | "
+              f"best_sh(exact)={bs['gaps']} chi2_05={bs['chi2_05']:.3f} chi2_03={bs['chi2_03']:.3f} "
+              f"R1/4={bs['R_010_040']:.3f} p={bs['p_004_030']:.2f} D_SH={bs['D_SH']:.3f}")
+
+    print("\n=== Full 3D DIFFUSE scan: Refined 10-pt grid [0.15..0.40]^3 (1000 pts, all 6 partitions) ===")
+    best_3d_diffuse = {}
+    for pname, types_VH in all_6_parts:
+        res = run_3d_grid_scan(types_VH, (d3_fine, d3_fine, d3_fine), bc="diffuse")
+        best_3d_diffuse[pname] = res
+        bs = res["best_sh"]
+        ex_str = f" (exact {res['n_ok_sh_exact']})" if res["n_ok_sh_exact"] is not None else ""
+        print(f"  DIFF {pname}: {res['n_ok']:3d}/1000 ok, {res['n_ok_sh']:3d}{ex_str} +SH | "
+              f"best_sh(exact)={bs['gaps']} chi2_05={bs['chi2_05']:.3f} D_SH={bs['D_SH']:.3f}")
+
+    # ---- Single-irrep even-parity B1g crossing-node 3D scans (V = cos 2th, X = cos 2th cos kz) ----
+    print("\n=== Single-B1g crossing-node 3D scans (specular & diffuse, V<=0.40 meV, X<=1.20 meV) ===")
+    crossing_3d = {"specular": {}, "diffuse": {}, "specular_VVX_by_dg": {}}
+    cross_configs = [
+        ("VVX", ("V", "V", "X"), (d3_fine, d3_fine, d_x_grid)),
+        ("VVX_le040", ("V", "V", "X"), (d3_fine, d3_fine, [d for d in d_x_grid if d <= 0.40])),
+        ("XVV", ("X", "V", "V"), (d_x_grid, d3_fine, d3_fine)),
+        ("VXV", ("V", "X", "V"), (d3_fine, d_x_grid, d3_fine)),
+        ("XVX", ("X", "V", "X"), (d_x_grid, d3_fine, d_x_grid)),
+        ("VXX", ("V", "X", "X"), (d3_fine, d_x_grid, d_x_grid)),
+        ("XXV", ("X", "X", "V"), (d_x_grid, d_x_grid, d3_fine)),
+        ("XXX", ("X", "X", "X"), (d_x_grid, d_x_grid, d_x_grid)),
+    ]
+    for bc_c in ("specular", "diffuse"):
+        for cname, t3, g3 in cross_configs:
+            res = run_3d_grid_scan(t3, g3, bc=bc_c, exact_narrow_thresh=0)
+            crossing_3d[bc_c][cname] = res
+            bs = res["best_sh"]
+            print(f"  {bc_c[:4].upper()} {cname:10s}: {res['n_ok']:4d}/{res['n_tot']:4d} ok, {res['n_ok_sh']:4d} +SH | "
+                  f"best_sh(exact)={bs['gaps'] if bs else None} chi2_05={bs['chi2_05']:.3f} D_SH={bs['D_SH']:.3f}" if bs else
+                  f"  {bc_c[:4].upper()} {cname:10s}: {res['n_ok']:4d}/{res['n_tot']:4d} ok, 0 +SH")
+
+    for dg in d_x_grid:
+        res_s = run_3d_grid_scan(("V", "V", "X"), (d3_fine, d3_fine, [dg]), bc="specular", exact_narrow_thresh=0)
+        crossing_3d["specular_VVX_by_dg"][f"{dg:.2f}"] = res_s
 
     # ---- Crossing node asymptotic scaling check down to T/Tc = 0.01 (log-log divergence!) ----
     print("\n=== Crossing node vs pure H vs pure V asymptotic scaling (T/Tc = 0.01..0.30, cylinder) ===")
@@ -545,11 +674,15 @@ def main():
                      "p_eff_005_030": float(p_exp), "R_010_040": float(R_exp), "sig_R_010_040": float(sig_R_exp)},
         "fs3d_meta": fs3d["meta"],
         "t_eval": t_eval.tolist(),
+        "t_scan": t_scan.tolist(),
         "catalog": all_res,
         "opt_1d": opt_results,
         "diffuse_opt": diffuse_opt,
         "maps_2d": maps_2d,
+        "best_3d_orig7": best_3d_orig7,
         "best_3d": best_3d,
+        "best_3d_diffuse": best_3d_diffuse,
+        "crossing_3d": crossing_3d,
         "asymptotics": asy_out,
     }
     out_path = os.path.join(HERE, "mixed_nodes_results.json")

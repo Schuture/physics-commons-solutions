@@ -62,9 +62,10 @@ def main():
     fs8 = build_fermi_surface(kz_mode="3d", graded=True, gl_th=8, gl_kz=8)
     qs, ws = make_q_grid(q_max=4000.0, n_q=140)
     qs8, ws8 = make_q_grid(q_max=8000.0, n_q=200)
-    t_scan = np.array([0.04, 0.07, 0.10, 0.14, 0.20, 0.24, 0.30, 0.34, 0.40, 0.44, 0.50])
+    t_scan = np.array([0.04, 0.07, 0.10, 0.14, 0.17, 0.20, 0.24, 0.27, 0.30,
+                       0.34, 0.37, 0.40, 0.44, 0.47, 0.50])
 
-    out = {}
+    out = {"t_scan": t_scan.tolist()}
 
     # 1. Optimal Delta_0 for B1g_mod_rcoskz, NearH_eps, and diffuse crossing/chiral/nematic models!
     print("=== 1. Optimal Delta_0 for B1g_mod_rcoskz & NearH_eps (specular, 3D) ===")
@@ -104,7 +105,8 @@ def main():
     print("\n=== 2. Diffuse BC optimal D_0 for non-separable 3D models & Eg nematic d_xz vs d_yz ===")
     diff_3d = {}
     for label, kind in [("Eg_chiral", "s_plus_i_eg_chiral"), ("B1g_x_sinkz2", "b1g_times_sinkz2"),
-                        ("B2g_bct", "b2g_bct_interlayer"), ("Eg_nem_dxz", "eg_nematic_dxz")]:
+                        ("B1g_x_coskz", "b1g_times_coskz"), ("B2g_bct", "b2g_bct_interlayer"),
+                        ("Eg_nem_dxz", "eg_nematic_dxz")]:
         best = None
         for D in [0.26, 0.32, 0.38, 0.45, 0.55, 0.68, 0.85, 1.05]:
             spec = {"kind": kind, "gaps_meV": [D, D, D]}
@@ -217,11 +219,25 @@ def main():
         ("VVH_eq_026", {"kind": "band_selective", "types": ["V", "V", "H_sin2"], "gaps_meV": [0.26, 0.26, 0.26]}, "specular"),
         ("VVH_STM", {"kind": "band_selective", "types": ["V", "V", "H_sin2"], "gaps_meV": [0.35, 0.35, 0.175]}, "specular"),
         ("VVH_3Dbest", {"kind": "band_selective", "types": ["V", "V", "H_sin2"], "gaps_meV": [0.35, 0.26, 0.22]}, "specular"),
+        ("VVH_3Dbest10", {"kind": "band_selective", "types": ["V", "V", "H_sin2"], "gaps_meV": [0.30, 0.26, 0.24]}, "specular"),
         ("HVH_best", {"kind": "band_selective", "types": ["H_sin2", "V", "H_sin2"], "gaps_meV": [0.22, 0.35, 0.22]}, "specular"),
+        ("HVH_3Dbest", {"kind": "band_selective", "types": ["H_sin2", "V", "H_sin2"], "gaps_meV": [0.40, 0.26, 0.22]}, "specular"),
+        ("VHH_3Dbest", {"kind": "band_selective", "types": ["V", "H_sin2", "H_sin2"], "gaps_meV": [0.26, 0.40, 0.20]}, "specular"),
         ("HVV_026_035", {"kind": "band_selective", "types": ["H_sin2", "V", "V"], "gaps_meV": [0.35, 0.26, 0.26]}, "specular"),
+        ("VVX_B1g_070", {"kind": "band_selective", "types": ["V", "V", "VxH_cos"], "gaps_meV": [0.28, 0.24, 0.70]}, "specular"),
+        ("VVX_B1g_055", {"kind": "band_selective", "types": ["V", "V", "VxH_cos"], "gaps_meV": [0.28, 0.26, 0.55]}, "specular"),
+        ("VVX_B1g_040", {"kind": "band_selective", "types": ["V", "V", "VxH_cos"], "gaps_meV": [0.40, 0.26, 0.40]}, "specular"),
+        ("XVX_B1g", {"kind": "band_selective", "types": ["VxH_cos", "V", "VxH_cos"], "gaps_meV": [0.75, 0.22, 0.85]}, "specular"),
+        ("XXX_B1g_060", {"kind": "b1g_times_coskz", "gaps_meV": [0.60, 0.60, 0.60]}, "specular"),
+        ("XXX_B1g_3Dbest", {"kind": "b1g_times_coskz", "gaps_meV": [0.75, 0.45, 0.85]}, "specular"),
         ("Eg_chiral_045", {"kind": "s_plus_i_eg_chiral", "gaps_meV": [0.45, 0.45, 0.45]}, "specular"),
         ("VxH_055", {"kind": "b1g_times_sinkz2", "gaps_meV": [0.55, 0.55, 0.55]}, "specular"),
         ("DIFF_VVH_0228", {"kind": "band_selective", "types": ["V", "V", "H_sin2"], "gaps_meV": [0.228, 0.228, 0.228]}, "diffuse"),
+        ("DIFF_HVH_2D", {"kind": "band_selective", "types": ["H_sin2", "V", "H_sin2"], "gaps_meV": [0.22, 0.26, 0.22]}, "diffuse"),
+        ("DIFF_VHH_2D", {"kind": "band_selective", "types": ["V", "H_sin2", "H_sin2"], "gaps_meV": [0.35, 0.22, 0.22]}, "diffuse"),
+        ("DIFF_VHH_3D", {"kind": "band_selective", "types": ["V", "H_sin2", "H_sin2"], "gaps_meV": [0.22, 0.28, 0.22]}, "diffuse"),
+        ("DIFF_HVV_3D", {"kind": "band_selective", "types": ["H_sin2", "V", "V"], "gaps_meV": [0.35, 0.26, 0.15]}, "diffuse"),
+        ("DIFF_VVX_045", {"kind": "band_selective", "types": ["V", "V", "VxH_cos"], "gaps_meV": [0.20, 0.24, 0.45]}, "diffuse"),
         ("DIFF_V_0228", {"kind": "b1g_cos2th", "gaps_meV": [0.228, 0.228, 0.228]}, "diffuse"),
         ("DIFF_H_026", {"kind": "horiz_sinkz2", "gaps_meV": [0.26, 0.26, 0.26]}, "diffuse"),
     ]

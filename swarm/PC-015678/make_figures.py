@@ -19,10 +19,11 @@ def main():
     t_exp = np.array(mixed["exp_data"]["t"])
     y_exp = np.array(mixed["exp_data"]["y"])
     m5 = t_exp <= 0.505
-    t_scan = np.array([0.04, 0.07, 0.10, 0.14, 0.20, 0.24, 0.30, 0.34, 0.40, 0.44, 0.50])
+    t_scan = np.array(fol.get("t_scan", [0.04, 0.07, 0.10, 0.14, 0.17, 0.20, 0.24, 0.27, 0.30,
+                                         0.34, 0.37, 0.40, 0.44, 0.47, 0.50]))
     hl = fol["headline_gl8x8"]
 
-    fig, axes = plt.subplots(2, 2, figsize=(11.2, 8.6), dpi=160)
+    fig, axes = plt.subplots(2, 2, figsize=(11.4, 8.8), dpi=160)
     plt.subplots_adjust(wspace=0.28, hspace=0.32, left=0.07, right=0.97, top=0.93, bottom=0.08)
 
     # Panel (a): Delta lambda / lambda_0 vs (T/Tc)^2
@@ -31,14 +32,15 @@ def main():
     ax.errorbar(t_exp[m5] ** 2, y_exp[m5], yerr=err_b, fmt="o", color="#1f77b4", ms=4.5, lw=1.0,
                 capsize=2, label="Landaeta et al. (2024)", zorder=10)
     curves = [
-        ("V_Roising", "V_3b Røising (spec)", "#111111", "-", 1.8),
+        ("V_Roising", "V_3b Røising (spec)", "#111111", "-", 1.6),
         ("VVH_eq_026", "VVH 0.26 meV (spec)", "#00897b", "-", 2.0),
-        ("VVH_STM", "VVH STM (spec)", "#26a69a", "--", 1.5),
-        ("H_eq_030", "H 0.30 meV (spec)", "#9c27b0", "--", 1.6),
-        ("Eg_chiral_045", "Eg chiral 0.45 (spec)", "#e65100", "-.", 1.6),
-        ("VxH_055", "B1g×H 0.55 (spec)", "#d32f2f", ":", 2.0),
-        ("DIFF_VVH_0228", "VVH 0.228 (diff)", "#0288d1", "-.", 1.5),
-        ("DIFF_V_0228", "V 0.228 (diff)", "#757575", ":", 1.5),
+        ("HVH_3Dbest", "HVH (0.40,0.26,0.22) (spec)", "#43a047", "--", 1.6),
+        ("VHH_3Dbest", "VHH (0.26,0.40,0.20) (spec)", "#8bc34a", "-.", 1.5),
+        ("VVX_B1g_070", r"$B_{1g}$ VVX (0.28,0.24,0.70)", "#1565c0", "-", 1.8),
+        ("H_eq_030", "H 0.30 meV (spec)", "#9c27b0", "--", 1.5),
+        ("XXX_B1g_060", r"All-sheet $B_{1g}\times H$ 0.60", "#d32f2f", ":", 2.0),
+        ("DIFF_VVH_0228", "VVH 0.228 (diff)", "#00acc1", "-.", 1.5),
+        ("DIFF_VHH_2D", "VHH (0.35,0.22,0.22) (diff)", "#757575", ":", 1.5),
     ]
     for key, lbl, col, ls, lw in curves:
         ax.plot(t_scan ** 2, hl[key]["dl_scan"], color=col, ls=ls, lw=lw, label=lbl)
@@ -47,7 +49,7 @@ def main():
     ax.set_xlim(0, 0.255)
     ax.set_ylim(0, 0.265)
     ax.set_title("(a) Nonlocal penetration depth (3D warped, GL 8×8)")
-    ax.legend(fontsize=7.0, loc="upper left", frameon=True, framealpha=0.9)
+    ax.legend(fontsize=6.6, loc="upper left", frameon=True, framealpha=0.9)
     ax.grid(alpha=0.25)
 
     # Panel (b): Compatibility map (chi2 vs R_{0.1/0.4})
@@ -57,41 +59,49 @@ def main():
         ("V_3b_Roising", "V_R", "o"),
         ("V_3b_eq_0280", "V_0.28", "o"),
         ("H_3b_sin2_0350", "H_0.35", "s"),
-        ("Mix_VVH_eq_028", "VVH_0.28", "^"),
         ("Mix_VVH_STM", "VVH_STM", "^"),
         ("Mix_HVV_eq_028", "HVV_0.28", "v"),
-        ("Mix_HVH_eq_035", "HVH_0.35", "D"),
         ("Eg_chiral_0450", "Eg_0.45", "P"),
-        ("B1g_x_sinkz2_060", "B1g×H_0.6", "X"),
-        ("DIFF_Mix_VVH_0228", "DIFF VVH", "*"),
         ("DIFF_V_Roising", "DIFF V_R", "*"),
         ("DIFF_V_eq_0228", "DIFF V", "*"),
         ("DIFF_H_eq_0280", "DIFF H", "*"),
     ]
-    xs, ys, cs = [], [], []
     offsets = {
-        "V_R": (5, -2), "V_0.28": (-30, 5), "H_0.35": (5, 3),
-        "VVH_0.28": (5, 3), "VVH_STM": (5, 2), "HVV_0.28": (5, -3),
-        "HVH_0.35": (5, 2), "Eg_0.45": (-36, 4), "B1g×H_0.6": (-20, 9),
-        "DIFF VVH": (6, -3), "DIFF V_R": (6, 2), "DIFF V": (5, -2), "DIFF H": (6, 2),
+        "V_R": (-20, 7), "V_0.28": (-36, 3), "H_0.35": (-26, 7),
+        "VVH_STM": (6, 4), "HVV_0.28": (8, -15),
+        "Eg_0.45": (-38, 4),
+        "DIFF V_R": (6, 2), "DIFF V": (6, -2), "DIFF H": (6, 2),
     }
+    arrow_keys = {"HVV_0.28"}
     for key, lbl, mk in pts_plot:
         r = cat[key]
         x = r["stats"]["R_010_040"]
         y = max(r["stats"]["le050"]["chi2_base"], 0.3)
         dsh = r["delta_eff_SH_meV"]
         sh_ok = 0.174 <= dsh <= 0.234
-        ax.scatter([x], [y], s=70 if mk != "*" else 100, marker=mk,
+        ax.scatter([x], [y], s=65 if mk != "*" else 95, marker=mk,
                    c="#00897b" if sh_ok else "#d32f2f", edgecolor="k", lw=0.6, zorder=5)
-        ax.annotate(lbl, (x, y), textcoords="offset points", xytext=offsets[lbl], fontsize=6.4)
-    # Add optimal headline points
-    hl_offsets = {"VVH*": (6, -3), "H*_0.30": (6, -3), "B1g×H*_0.55": (-28, -13)}
-    for key, lbl in [("VVH_3Dbest", "VVH*"), ("H_eq_030", "H*_0.30"), ("VxH_055", "B1g×H*_0.55")]:
+        ap = dict(arrowstyle="-", color="#555555", lw=0.6, shrinkA=1, shrinkB=3) if lbl in arrow_keys else None
+        ax.annotate(lbl, (x, y), textcoords="offset points", xytext=offsets[lbl], fontsize=6.2, arrowprops=ap)
+    # Add optimal GL_8x8 headline points
+    hl_pts = [
+        ("VVH_3Dbest10", "VVH*", "^", (-34, -10), True),
+        ("HVH_3Dbest", "HVH*", "D", (18, -5), True),
+        ("VHH_3Dbest", "VHH*", "p", (7, -10), False),
+        ("VVX_B1g_070", "B1g VVX*", "h", (-74, 56), True),
+        ("H_eq_030", "H*_0.30", "s", (6, -3), False),
+        ("XXX_B1g_3Dbest", "All-sheet B1g×H*", "X", (-62, -18), True),
+        ("DIFF_VVH_0228", "DIFF VVH", "*", (-16, -13), False),
+        ("DIFF_HVH_2D", "DIFF HVH", "*", (16, -10), True),
+        ("DIFF_VHH_2D", "DIFF VHH", "*", (12, 7), True),
+    ]
+    for key, lbl, mk, off, use_arr in hl_pts:
         r = hl[key]
         sh_ok = 0.174 <= r["D_SH"] <= 0.234
-        ax.scatter([r["R_010_040"]], [r["chi2_05"]], s=80, marker="o",
+        ax.scatter([r["R_010_040"]], [r["chi2_05"]], s=85 if mk != "*" else 105, marker=mk,
                    c="#00897b" if sh_ok else "#d32f2f", edgecolor="k", lw=0.8, zorder=6)
-        ax.annotate(lbl, (r["R_010_040"], r["chi2_05"]), textcoords="offset points", xytext=hl_offsets[lbl], fontsize=6.4)
+        ap = dict(arrowstyle="-", color="#555555", lw=0.6, shrinkA=1, shrinkB=4) if use_arr else None
+        ax.annotate(lbl, (r["R_010_040"], r["chi2_05"]), textcoords="offset points", xytext=off, fontsize=6.2, arrowprops=ap)
     ax.axhline(1.5, color="#555555", ls="--", lw=1.0, label=r"$\chi^2_\nu = 1.5$")
     ax.axvspan(1.168 - 0.436, 1.168 + 0.436, color="#1f77b4", alpha=0.08, label=r"Exp. $R_{0.1/0.4}\pm 1\sigma$")
     ax.set_yscale("log")

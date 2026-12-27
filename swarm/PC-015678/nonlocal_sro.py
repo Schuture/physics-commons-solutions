@@ -625,8 +625,13 @@ def make_gap_fn(spec):
             inp = (np.sin(0.5 * kx) * np.cos(0.5 * ky) + np.cos(0.5 * kx) * np.sin(0.5 * ky)) / np.sqrt(2.0)
             return _band_amp(bid) * inp * np.sin(0.5 * kz)
         return fn
+    elif kind == "b1g_times_coskz":
+        # Exact I4/mmm bct-periodic even-parity B1g crossing state: cos(2*th) * cos(kz)
+        # (4 vertical + 2 horizontal node planes at kz = +/- pi/2 per 2pi, sigma_h-even, I-even)
+        return lambda kx, ky, kz, th, bid: _band_amp(bid) * np.cos(2.0 * th) * np.cos(kz)
     elif kind == "b1g_times_sinkz":
-        # Product crossing nodes: cos(2*th) * sin(kz) (B1g symmetry, 4 vertical + 2 horizontal per 2pi!)
+        # Exact I4/mmm bct-periodic odd-parity B2u crossing state: cos(2*th) * sin(kz)
+        # (4 vertical + 2 horizontal node planes at kz = 0, pi per 2pi, sigma_h-odd, I-odd)
         return lambda kx, ky, kz, th, bid: _band_amp(bid) * np.cos(2.0 * th) * np.sin(kz)
     elif kind == "b1g_times_coskz2":
         # Product crossing nodes with 1 horizontal node plane per 2pi: cos(2*th) * cos(kz/2)
@@ -663,6 +668,8 @@ def make_gap_fn(spec):
                 return np.sin(0.5 * kz)
             elif typ == "VxH":
                 return np.cos(2.0 * th) * np.sin(kz)
+            elif typ == "VxH_cos":
+                return np.cos(2.0 * th) * np.cos(kz)
             elif typ == "VxH2":
                 return np.cos(2.0 * th) * np.sin(0.5 * kz)
             elif typ == "full":
