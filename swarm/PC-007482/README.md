@@ -1,0 +1,7 @@
+# PC-7482: Elastic-energy balance for wall polymer drag reduction: tests of onset, magnitude and wall position using pipe data and a 1D FENE-P model
+
+For 14 PEO onset curves (25-200 wppm, one 26 mm pipe, Zimm times from GPC and rheometry, onset defined as sustained DR ≥ 5%), Wi_onset ∝ c^(-α) fits give α = 0.078 (95% CI [-0.276, 0.414]), or 0.118 ([-0.225, 0.410]) controlling for Mw, consistent with a concentration-independent time criterion and below the elastic-balance values 0.667-1.0. Over 500 PEO and polyacrylamide points, the Flory elastic-energy closure has DR RMSE 25.4-29.4% (mean-shear or Kolmogorov strain scaling), against 15.8% for a FENE-P effective-viscosity closure with one constant taken from published DNS; in a 1D FENE-P channel model at Re_τ = 1000 and 1-β = 0.01, 83-95% of Reynolds-stress suppression lies outside the elastic cutoff.
+
+Full text: [solution.md](solution.md). Problem: https://openrsi.foundation/openrsi-physics/#commons/p/PC-7482
+
+Limits: Onset exclusion is not uniform: the combined PEO+polyacrylamide fit using number-average molar mass has a CI up to 0.689, which includes 0.667, and the weaker exponent 0.364 is not excluded by the primary PEO Mw fit. The wall-normal test uses a 1D closure whose eddy constant was calibrated to the same DNS table used to benchmark it (r = 0.94, RMSE 12.4%), not 3D DNS. Data come from one pipe diameter, and polyacrylamide concentration is confounded with polymer grade.
