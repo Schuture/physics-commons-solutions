@@ -5,10 +5,10 @@ Unified production, benchmark, and convergence driver for PC-002765:
   around k = 10 h/kpc (= 10^4 h/Mpc = 6736 Mpc^-1, Planck 2018 h = 0.6736).
 
 Outputs:
-  - submission/PC-002765/results_data.npz
-  - submission/PC-002765/summary.json
+  - results_data.npz (in the same directory as this script)
+  - summary.json (in the same directory as this script)
 Run with <= 2 busy CPU cores:
-  OMP_NUM_THREADS=2 OPENBLAS_NUM_THREADS=2 NUMBA_NUM_THREADS=2 python3 submission/PC-002765/solve_pc002765.py
+  OMP_NUM_THREADS=2 OPENBLAS_NUM_THREADS=2 NUMBA_NUM_THREADS=2 python3 solve_pc002765.py
 """
 from __future__ import annotations
 import json
@@ -231,7 +231,7 @@ def run_regime_II(
 
 def main():
     t_start = time.time()
-    out_dir = Path("submission/PC-002765")
+    out_dir = Path(__file__).resolve().parent
     out_dir.mkdir(parents=True, exist_ok=True)
     summary: dict = {}
 
